@@ -22,7 +22,7 @@ def seed_favorites(url: str, ids: list[str]) -> None:
     for item_id in ids:
         body = json.dumps({"id": item_id, "favorite": True}).encode("utf-8")
         request = urllib.request.Request(f"{url.rstrip('/')}/api/favorites", data=body, method="POST", headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(request) as response:  # noqa: S310 -- テストが立てた配信の URL
+        with urllib.request.urlopen(request) as response:
             assert response.status == 200
 
 
