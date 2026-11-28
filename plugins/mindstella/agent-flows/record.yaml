@@ -74,6 +74,15 @@ steps:
       - {server: mindstella, tool: create_preset}
       - {server: mindstella, tool: update_preset}
       - {server: mindstella, tool: delete_preset}
+  - name: 項目をお気に入りに登録・解除する
+    when: 利用者が項目をお気に入りにする・外すよう頼んだ
+    body: |-
+      指された項目の ID を `search_docs` で確かめ、`set_favorite` に `favorite: true`（登録）か `false`（解除）で渡す。
+      複数の項目を頼まれたら 1 件ずつ呼ぶ。利用者に頼まれないときは呼ばない。
+      記録に無い ID の登録はエラーになるので、ID が分からないときは候補を示して利用者に確かめる。
+    calls:
+      - {server: project-index, tool: search_docs}
+      - {server: mindstella, tool: set_favorite}
   - name: 呼び名と概要を記載する
     body: |-
       資料・調査に、タイトル以外の呼び名・略称・英語名を `aliases` に、タイトルだけで中身が分からないときは「何について書いてあるか」と「どんなときに読むか」を 1 文で `description` に書く。

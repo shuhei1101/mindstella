@@ -25,19 +25,27 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 「項目をお気に入りにする」に詳細パネル・詳細の全画面のヘッダーの星を追加し、お気に入りの残り先の説明（今は「この端末に残り、サーバーへは送信しない」）を新しい残り先に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-28T14:05:53.721638+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: AI がお気に入りを登録・解除する MCP のツールを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-28T14:05:53.721638+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 記録のフォルダのファイルの一覧に `favorites.yaml`（お気に入りの項目の ID と登録した日時）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-28T14:05:53.721638+00:00'
   - page: plugins/mindstella/agent-flows/record.yaml
     new: false
     change: 利用者がお気に入りを指示したときに、AI が項目をお気に入りに登録・解除する手順を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-28T14:05:53.721638+00:00'
 scope_out:
   - item: aituber の台本作成の手順で、台本の資料をお気に入りに登録する工程
     reason: aituber のエージェントフローの変更で、mindstella の要望に含まれない。本 PR の手段が決まらないと中身が決まらない
