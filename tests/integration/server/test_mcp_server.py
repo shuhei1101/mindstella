@@ -41,6 +41,7 @@ TOOL_NAMES = [
     "create_preset",
     "update_preset",
     "delete_preset",
+    "set_favorite",
     "adopt",
     "edit_option",
     "changes_since_read",

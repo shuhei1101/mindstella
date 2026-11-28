@@ -115,3 +115,18 @@ def test_fullscreen_size(page: Page, spa_preview: str) -> None:
     assert abs(box["height"] - 1000 * 0.9) <= 2
     assert abs(box["x"] - 1920 * 0.05) <= 2
     assert abs(box["y"] - 1000 * 0.05) <= 2
+
+
+def test_favorite_star_in_fullscreen(page: Page, write_preview: WritePreview, make_item: _MakeItem) -> None:
+    """詳細の全画面の見出しの星で開いている項目を登録し、全画面のまま星を塗る（正常系）。"""
+    # 準備
+    url = write_preview(make_item("T-1", title="星の項目"))
+    open_spa(page, url, "?tab=tasks&id=T-1&full=1")
+    star = page.get_by_role("button", name="星の項目をお気に入りに登録")
+    expect(star).to_have_attribute("aria-pressed", "false")
+    # 実行
+    with page.expect_response("**/api/favorites"):
+        star.click()
+    # 検証
+    expect(star).to_have_attribute("aria-pressed", "true")
+    expect(page).to_have_url(re.compile(r"full=1"))

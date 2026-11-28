@@ -1529,6 +1529,26 @@ files:
   related:
   - to: CMP-659-1
     type: tests
+- path: integration/server/test_favorites_endpoint.py
+  name: 画面からのお気に入りの登録・解除の結合テスト
+  description: 画面からのお気に入りの登録・解除（POST /api/favorites）の結合テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:お気に入り
+  - topic:結合テスト
+  related:
+  - to: IF-727-2
+    type: tests
+- path: integration/server/test_set_favorite.py
+  name: お気に入りの登録・解除のツールの結合テスト
+  description: set_favorite（お気に入りの登録・解除）の結合テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:お気に入り
+  - topic:結合テスト
+  related:
+  - to: IF-727-1
+    type: tests
 - path: integration/server/test_preset_create_endpoint.py
   name: 画面からのプリセットの作成の結合テスト
   description: 画面からのプリセットの作成（POST /api/presets）の結合テスト。テストの期待値や準備を確認・修正するときに参照する。
