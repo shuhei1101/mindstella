@@ -12,7 +12,7 @@ export const SCREEN_STATE_KEY = "mindmap-filters";
 /** 一覧のスクロール位置を持つ sessionStorage のキー */
 export const LIST_SCROLL_KEY = "mindmap-list-scroll";
 
-/** 端末の保存領域から消す、前の版が持っていた項目 */
+/** 端末の保存領域から削除する、前のバージョンが持っていた項目 */
 const LEGACY_KEYS = ["filters", "diffSel"] as const;
 
 /** 画面の一時的な状態 */
@@ -27,14 +27,14 @@ export type ScreenState = {
 /** 一覧のスクロール位置 */
 export type ListScroll = { top: number; left: number };
 
-/** 保存領域を使えない環境・配る書き出しで、開いている間だけ持つ値 */
+/** 保存領域を使用できない環境・配る書き出しで、開いている間だけ持つ値 */
 let memory: ScreenState = {};
 
 const listeners = new Set<() => void>();
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** 読んだ値のうち、構造の合う項目だけを残す */
+/** 読み込んだ値のうち、構造の合う項目だけを残す */
 const sanitize = (value: unknown): ScreenState => {
   if (!isRecord(value)) return {};
   const state: ScreenState = {};
@@ -53,7 +53,7 @@ const sanitize = (value: unknown): ScreenState => {
   return state;
 };
 
-/** 保存領域の JSON の文字列を読む。読めない・使えないときは null */
+/** 保存領域の JSON の文字列を読み込む。読み込めない・使用できないときは null */
 const readText = (): string | null => {
   try {
     return sessionStorage.getItem(workspaceKey(SCREEN_STATE_KEY));
@@ -71,7 +71,7 @@ const parse = (text: string | null): ScreenState => {
   }
 };
 
-/** 保存領域を使える環境か（配る書き出しでは使わない） */
+/** 保存領域を使用できる環境か（配る書き出しでは使用しない） */
 const usesStorage = (): boolean => {
   if (isEmbedded()) return false;
   try {
@@ -81,17 +81,17 @@ const usesStorage = (): boolean => {
   }
 };
 
-/** 画面の一時的な状態を読む。読めない項目は持たないものとして扱う */
+/** 画面の一時的な状態を読み込む。読み込めない項目は持たないものとして扱う */
 export const readScreenState = (): ScreenState => (usesStorage() ? parse(readText()) : memory);
 
-/** 変えた項目だけを書き、ほかの項目を残して購読へ知らせる */
+/** 変えた項目だけを書き込み、ほかの項目を残して購読へ通知する */
 export const writeScreenState = (patch: Partial<ScreenState>): void => {
   const next = { ...readScreenState(), ...patch };
   if (usesStorage()) {
     try {
       sessionStorage.setItem(workspaceKey(SCREEN_STATE_KEY), JSON.stringify(next));
     } catch {
-      // 書けない保存領域: 開いている間だけ持つ
+      // 書き込めない保存領域: 開いている間だけ持つ
       memory = next;
     }
   } else {
@@ -114,7 +114,7 @@ const fromSnapshot = (value: string): ScreenState => {
   return usesStorage() ? parse(text) : held;
 };
 
-/** 描画の中で画面の一時的な状態を参照する。書き換えると描き直す（`readScreenState` の結果は React Compiler が覚えるので描画では使わない） */
+/** 描画の中で画面の一時的な状態を参照する。書き換えると描き直す（`readScreenState` の結果は React Compiler が覚えるので描画では使用しない） */
 export const useScreenState = (): ScreenState => fromSnapshot(useSyncExternalStore(subscribe, snapshot));
 
 /** 端末の保存領域に残った絞り込みの条件と選んだ時点を、参照せずに削除する */
@@ -127,14 +127,14 @@ export const dropLegacyScreenState = (): void => {
     if (!isRecord(value) || !LEGACY_KEYS.some((name) => name in value)) return;
     localStorage.setItem(key, JSON.stringify(Object.fromEntries(Object.entries(value).filter(([name]) => !(LEGACY_KEYS as readonly string[]).includes(name)))));
   } catch {
-    // 読めない・書けない保存領域: 何もしない
+    // 読み込めない・書き込めない保存領域: 何もしない
   }
 };
 
 const isScroll = (value: unknown): value is ListScroll =>
   isRecord(value) && typeof value["top"] === "number" && typeof value["left"] === "number" && value["top"] >= 0 && value["left"] >= 0;
 
-/** 一覧のスクロール位置の全てを読む（構造の合う位置だけ） */
+/** 一覧のスクロール位置の全てを読み込む（構造の合う位置だけ） */
 const readScrolls = (): Record<string, ListScroll> => {
   try {
     const value: unknown = JSON.parse(sessionStorage.getItem(workspaceKey(LIST_SCROLL_KEY)) ?? "{}");
@@ -145,7 +145,7 @@ const readScrolls = (): Record<string, ListScroll> => {
   }
 };
 
-/** `{画面}:{表示形式}` のキーのスクロール位置を読む。無い・読めないときは null */
+/** `{画面}:{表示形式}` のキーのスクロール位置を読み込む。無い・読み込めないときは null */
 export const readListScroll = (key: string): ListScroll | null => readScrolls()[key] ?? null;
 
 /** `{画面}:{表示形式}` のキーのスクロール位置を残し、ほかのキーの位置を残す */
@@ -153,6 +153,6 @@ export const writeListScroll = (key: string, position: ListScroll): void => {
   try {
     sessionStorage.setItem(workspaceKey(LIST_SCROLL_KEY), JSON.stringify({ ...readScrolls(), [key]: position }));
   } catch {
-    // 書けない保存領域では残さない
+    // 書き込めない保存領域では残さない
   }
 };

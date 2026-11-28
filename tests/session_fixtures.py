@@ -1,7 +1,7 @@
 """MindStella の API の結合テストの共通の fixture（project-index の Mock・偽の claude と claude-balancer・専用の tmux・常駐サーバー）。
 
 常駐サーバーは子プロセスで起動し、`PATH` の先頭に偽の `claude`・`claude-balancer` と、
-`TMUX_TMPDIR` をテストごとの一時フォルダにした tmux のラッパーを置く（利用者の tmux のサーバーに触れない）。
+`TMUX_TMPDIR` をテストごとの一時フォルダにした tmux のラッパーを配置する（利用者の tmux のサーバーに触れない）。
 状態のフォルダ（`XDG_STATE_HOME`）と mindstella のホームの設定のフォルダ（`XDG_CONFIG_HOME`）もテストごとの一時フォルダにする。fixture は `tests/conftest.py` が読み込む。
 """
 
@@ -41,7 +41,7 @@ WATCHDOG_SCRIPT = Path(__file__).resolve().parent / "server_watchdog.py"
 # 偽のコマンドのほかに常駐サーバーへ見せる PATH（利用者の `~/.local/bin` の claude・claude-balancer を見せない）
 SYSTEM_PATH = "/usr/local/bin:/usr/bin:/bin"
 
-# 待つ上限秒数と確かめる間隔
+# 待つ上限秒数と確認する間隔
 WAIT_SEC = 30.0
 POLL_SEC = 0.1
 
@@ -96,7 +96,7 @@ for line in sys.stdin:
         sys.exit(0)
 """
 
-# 偽の claude-balancer（受けた引数を記録し、`claude-balancer-exit` があれば理由を書いてその終了コードで終わる。
+# 偽の claude-balancer（受けた引数を記録し、`claude-balancer-exit` があれば理由を書き込んでその終了コードで終わる。
 # `claude-balancer-account-exit` があれば、`--account` を受けたときだけ同じく終わる。
 # `--account` を受けたら、その値を `CLAUDE_CONFIG_DIR` に入れて `--` の後のコマンドを実行する。
 # `claude-balancer-accounts` があれば、n 回目の exec で空白区切りの n 番目（足りなければ最後）のアカウント名を、
@@ -126,7 +126,7 @@ rest = sys.argv[separator + 1:]
 os.execvp(rest[0], rest)
 """
 
-# 本物の tmux を、呼び出し元の `TMUX` を外して呼ぶラッパー（ソケットは `TMUX_TMPDIR` の下の既定の名前）
+# 本物の tmux を、呼び出し元の `TMUX` を除外して呼ぶラッパー（ソケットは `TMUX_TMPDIR` の下の既定の名前）
 TMUX_WRAPPER = """#!/bin/sh
 unset TMUX TMUX_PANE
 exec {tmux} -u "$@"
@@ -137,7 +137,7 @@ class FakeProjectIndex:
     """project-index の端末の設定の API と読み取り API の Mock。受けた要求を記録する。"""
 
     def __init__(self, root: Path, allowed: list[Path]) -> None:
-        """許可するフォルダを書いた端末の設定のファイルを作り、空きポートで待ち受ける。"""
+        """許可するフォルダを書き込んだ端末の設定のファイルを作り、空きポートで待ち受ける。"""
         self.settings_path = root / "pi-settings.yaml"
         self.allowed = allowed
         self.rows: dict[str, dict[str, Any]] = {}
@@ -153,16 +153,16 @@ class FakeProjectIndex:
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
-            """要求を記録して答える。"""
+            """要求を記録して回答する。"""
 
             def _body(self) -> Any:
-                """JSON の本文を読む。"""
+                """JSON の本文を読み込む。"""
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b""
                 return json.loads(raw) if raw else None
 
             def _send(self, status: int, payload: Any) -> None:
-                """JSON を返す。"""
+                """JSON を返却する。"""
                 data = json.dumps(payload).encode("utf-8")
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
@@ -171,13 +171,13 @@ class FakeProjectIndex:
                 self.wfile.write(data)
 
             def do_GET(self) -> None:
-                """端末の設定・文書の一覧・文書を返す。"""
+                """端末の設定・文書の一覧・文書を返却する。"""
                 fake.requests.append(("GET", self.path, None))
                 status, payload = fake.get(self.path)
                 self._send(status, payload)
 
             def do_POST(self) -> None:
-                """配信元の行を足す。"""
+                """配信元の行を追加する。"""
                 body = self._body()
                 fake.requests.append(("POST", self.path, body))
                 status, payload = fake.post(body)
@@ -197,7 +197,7 @@ class FakeProjectIndex:
                 self._send(status, payload)
 
             def do_PUT(self) -> None:
-                """端末の設定の配信元の行を丸ごと置き換え、全ての配信元を読み直したことにする。"""
+                """端末の設定の配信元の行を丸ごと置き換え、全ての配信元を再読み込みしたことにする。"""
                 body = self._body()
                 fake.requests.append(("PUT", self.path, body))
                 status, payload = fake.put(body)
@@ -236,7 +236,7 @@ class FakeProjectIndex:
         return 404, {}
 
     def post(self, body: Any) -> tuple[int, Any]:
-        """行を足す。`post_status` があればその応答だけを返す。`expectedVersion` が無ければ 400、古ければ 409。"""
+        """行を追加する。`post_status` があればその応答だけを返却する。`expectedVersion` が無ければ 400、古ければ 409。"""
         if self.post_status is not None:
             return self.post_status, {"detail": "Mock の失敗"}
         if "expectedVersion" not in body:
@@ -261,7 +261,7 @@ class FakeProjectIndex:
         return 201, {"result": "added"}
 
     def patch(self, path: str, body: Any) -> tuple[int, Any]:
-        """行のキーを変える。版が古ければ 409。"""
+        """行のキーを変える。バージョンが古ければ 409。"""
         if self.patch_delay_sec:
             time.sleep(self.patch_delay_sec)
         if self.patch_status is not None:
@@ -285,7 +285,7 @@ class FakeProjectIndex:
         return 200, {"version": str(self.version)}
 
     def delete(self, path: str) -> tuple[int, Any]:
-        """行を削除する。`delete_status` があればその応答だけを返す。版が古ければ 409、行が無ければ 404。"""
+        """行を削除する。`delete_status` があればその応答だけを返却する。バージョンが古ければ 409、行が無ければ 404。"""
         if self.delete_status is not None:
             return self.delete_status, {"detail": "Mock の失敗"}
         parsed = urllib.parse.urlsplit(path)
@@ -302,7 +302,7 @@ class FakeProjectIndex:
         return 200, {"version": str(self.version)}
 
     def put(self, body: Any) -> tuple[int, Any]:
-        """行を丸ごと受ける（行は変えない）。版が古ければ 409。"""
+        """行を丸ごと受ける（行は変えない）。バージョンが古ければ 409。"""
         with self._lock:
             if body.get("expectedVersion") != str(self.version):
                 return 409, {"current": str(self.version)}
@@ -310,7 +310,7 @@ class FakeProjectIndex:
         return 200, {"version": str(self.version)}
 
     def save(self) -> None:
-        """端末の設定のファイルに、許可するフォルダと行（ファイルの形の snake_case）を書く。"""
+        """端末の設定のファイルに、許可するフォルダと行（ファイルの構造の snake_case）を書き込む。"""
         sources = [
             {
                 "id": row["id"],
@@ -332,7 +332,7 @@ class FakeProjectIndex:
         )
 
     def changes(self) -> list[tuple[str, str, Any]]:
-        """行を変える要求（POST・PATCH・DELETE）だけを返す。"""
+        """行を変える要求（POST・PATCH・DELETE）だけを返却する。"""
         return [request for request in self.requests if request[0] in ("POST", "PATCH", "DELETE")]
 
     def close(self) -> None:
@@ -357,7 +357,7 @@ class SessionWorld:
     port: int = 0
 
     def server_env(self, extra: dict[str, str] | None = None) -> dict[str, str]:
-        """常駐サーバーに渡す環境変数（呼び出し元の `TMUX` を渡さない）。"""
+        """常駐サーバーに引き渡す環境変数（呼び出し元の `TMUX` を引き渡さない）。"""
         env = {
             key: value
             for key, value in os.environ.items()
@@ -394,7 +394,7 @@ class SessionWorld:
         host: str | None = None,
         origin: str | None = None,
     ) -> tuple[int, dict[str, Any]]:
-        """MindStella の API を呼び、ステータスと JSON の本文を返す。"""
+        """MindStella の API を呼び、ステータスと JSON の本文を返却する。"""
         headers = {"Content-Type": "application/json", "Host": host or f"127.0.0.1:{self.port}"}
         if origin is not None:
             headers["Origin"] = origin
@@ -416,7 +416,7 @@ class SessionWorld:
         return self.allowed / name
 
     def create_workspace(self, name: str = "家計簿", **body: Any) -> dict[str, Any]:
-        """ワークスペースを作り、応答を返す。"""
+        """ワークスペースを作り、応答を返却する。"""
         status, payload = self.api(
             "POST", "/workspaces", {"folder": str(self.folder(name)), **body}
         )
@@ -444,7 +444,7 @@ class SessionWorld:
         return listed.stdout.split() if listed.returncode == 0 else []
 
     def pane_text(self, workspace_id: str) -> str:
-        """ペインの表示を返す。"""
+        """ペインの表示を返却する。"""
         return self.tmux("capture-pane", "-p", "-t", f"={workspace_id}").stdout
 
     def session_file(self, workspace_id: str) -> Path:
@@ -452,12 +452,12 @@ class SessionWorld:
         return self.state_root / "workspaces" / workspace_id / "session.json"
 
     def read_session(self, workspace_id: str) -> dict[str, Any] | None:
-        """session.json を読む。"""
+        """session.json を読み込む。"""
         path = self.session_file(workspace_id)
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
     def write_session(self, workspace_id: str, **values: Any) -> dict[str, Any]:
-        """session.json を書く。"""
+        """session.json を書き込む。"""
         data = {
             "session": "S-0123456789ab",
             "status": "running",
@@ -495,14 +495,14 @@ class SessionWorld:
         (self.record_dir / "claude-balancer-accounts").write_text(" ".join(names), encoding="utf-8")
 
     def write_home_settings(self, text: str) -> Path:
-        """mindstella のホームの設定（`XDG_CONFIG_HOME/mindstella/settings.yaml`）を書く。"""
+        """mindstella のホームの設定（`XDG_CONFIG_HOME/mindstella/settings.yaml`）を書き込む。"""
         path = self.root / "config" / "mindstella" / "settings.yaml"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
         return path
 
     def remove_balancer(self) -> None:
-        """`PATH` から claude-balancer を外す。"""
+        """`PATH` から claude-balancer を除外する。"""
         (self.tools_dir / "claude-balancer").unlink()
 
     def claude_records(self) -> list[dict[str, Any]]:
@@ -546,7 +546,7 @@ class SessionWorld:
         for name in self.sessions():
             self.tmux("kill-session", "-t", f"={name}")
         for pid in self.alive_claude_pids():
-            # 確かめた後に自分で終わったプロセスは送らずに済ませる
+            # 確認した後に自分で終わったプロセスは送信せずに済ませる
             try:
                 os.kill(pid, signal.SIGTERM)
             except ProcessLookupError:
@@ -613,7 +613,7 @@ def balancer_api() -> Iterator[FakeBalancerApi]:
 
 
 def wait_until(condition: Callable[[], Any], timeout: float = WAIT_SEC) -> Any:
-    """condition が真の値を返すまで待ち、その値を返す。上限を過ぎたらテストを止める。"""
+    """condition が真の値を返却するまで待ち、その値を返却する。上限を過ぎたらテストを止める。"""
     deadline = time.monotonic() + timeout
     while True:
         value = condition()
@@ -624,7 +624,7 @@ def wait_until(condition: Callable[[], Any], timeout: float = WAIT_SEC) -> Any:
 
 
 def _write_script(path: Path, text: str) -> None:
-    """実行できるスクリプトを書く。"""
+    """実行できるスクリプトを書き込む。"""
     path.write_text(text, encoding="utf-8")
     path.chmod(0o755)
 
@@ -642,7 +642,7 @@ def session_world(tmp_path: Path) -> Iterator[SessionWorld]:
     record_dir = tmp_path / "records"
     record_dir.mkdir()
     state_home = tmp_path / "state"
-    # ソケットのパスが長いとつながらないため、短い一時フォルダに置く
+    # ソケットのパスが長いとつながらないため、短い一時フォルダに配置する
     tmux_tmpdir = Path(tempfile.mkdtemp(prefix="mss", dir="/tmp"))
     python = shutil.which("python3", path=SYSTEM_PATH) or sys.executable
     _write_script(
@@ -742,7 +742,7 @@ sys.exit(1)
 
 @dataclass
 class FakeSystemctl:
-    """systemctl の Mock を置いたフォルダと、受けた引数・起動したプロセス。"""
+    """systemctl の Mock を配置したフォルダと、受けた引数・起動したプロセス。"""
 
     bin_dir: Path
     record_dir: Path
@@ -768,7 +768,7 @@ class FakeSystemctl:
 
 @pytest.fixture
 def fake_systemctl(tmp_path: Path) -> Iterator[FakeSystemctl]:
-    """systemctl の Mock を置いたフォルダを返し、テストの後で起動した常駐サーバーを止める。"""
+    """systemctl の Mock を配置したフォルダを返却し、テストの後で起動した常駐サーバーを止める。"""
     bin_dir = tmp_path / "systemctl-bin"
     bin_dir.mkdir()
     record_dir = tmp_path / "systemctl-records"

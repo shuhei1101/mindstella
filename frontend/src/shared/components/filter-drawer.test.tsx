@@ -62,7 +62,7 @@ describe("FilterDrawer", () => {
     expect(screen.getByRole("combobox", { name: "条件の組み合わせ" })).toBeInTheDocument();
   });
 
-  // 列の文字の条件を打ち終えたときに知らせる（正常系）
+  // 列の文字の条件を打ち終えたときに通知する（正常系）
   test.each([
     { name: "idle", finish: (input: HTMLElement) => { void input; act(() => { vi.advanceTimersByTime(500); }); } },
     { name: "enter", finish: (input: HTMLElement) => { fireEvent.keyDown(input, { key: "Enter" }); } },
@@ -80,7 +80,7 @@ describe("FilterDrawer", () => {
     act(() => {
       vi.advanceTimersByTime(499);
     });
-    // 検証（打つたびに知らせ、500ms の前には区切らない）
+    // 検証（打つたびに通知し、500ms の前には区切らない）
     expect(onTextChange).toHaveBeenNthCalledWith(1, "title", "画");
     expect(onTextChange).toHaveBeenNthCalledWith(2, "title", "画面");
     expect(onTextCommit).not.toHaveBeenCalled();

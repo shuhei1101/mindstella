@@ -34,7 +34,7 @@ from workspace_fixtures import (
     free_port,
 )
 
-# 書き換えの知らせ・接続の状態を待つ上限ミリ秒
+# 書き換えの通知し・接続の状態を待つ上限ミリ秒
 UPDATE_TIMEOUT_MS = 10_000
 
 # 書き換えてから画面に出るまでの上限秒数（非機能要件『画面への反映の時間』）
@@ -43,16 +43,16 @@ REFLECT_LIMIT_SEC = 2.0
 # トップバーの開いている画面のタブ
 CURRENT_TAB = 'nav[aria-label="項目の種類"] a[aria-current="page"]'
 
-# タブの帯の検討事項のタブの件数
+# タブのバーの検討事項のタブの件数
 DECISIONS_COUNT = 'nav[aria-label="項目の種類"] a[data-tab="decisions"] > span'
 
 # トップバーの接続の状態
 CONNECTION = 'header [role="status"]'
 
-# 本文の区画のスクロールの位置を読む
+# 本文の区画のスクロールの位置を読み込む
 SCROLL_TOP_SCRIPT = "document.querySelector('main#main').scrollTop"
 
-# 本文の区画をスクロールの範囲の中ほどへ送り、送った後の位置を返す
+# 本文の区画をスクロールの範囲の中ほどへ送信し、送信した後の位置を返却する
 SCROLL_TO_MIDDLE_SCRIPT = """() => {
     const main = document.querySelector('main#main');
     main.scrollTop = Math.floor((main.scrollHeight - main.clientHeight) / 2);
@@ -81,7 +81,7 @@ flowchart LR
 MAP_NODE_NAMES = ".mdmark-map .mdmark-diagram-stage .mdmark-diagram-node-name"
 
 
-# 足す検討事項
+# 追加する検討事項
 NEW_DECISION = {
     "title": "新しい問い",
     "status": "未決定",
@@ -97,7 +97,7 @@ def test_normal(
     make_post: MakePost,
     page: Page,
 ) -> None:
-    """`/w/{ワークスペース}/` を開くと、記録を読んでトップバーと概要を描く（正常系）。"""
+    """`/w/{ワークスペース}/` を開くと、記録を読み込んでトップバーと概要を描く（正常系）。"""
     # 準備
     url, _root = write_review_preview(
         make_item("D-1"),
@@ -155,7 +155,7 @@ def test_normal_when_records_changed(
 # 保留の間にも出さない「更新があります」のバーの文言
 STALE_TEXT = "更新があります"
 
-# 入力中に書き換えてから、画面に反映していないことを確かめるまで待つミリ秒（インターフェース定義の期待の 3 秒）
+# 入力中に書き換えてから、画面に反映していないことを確認するまで待つミリ秒（インターフェース定義の期待の 3 秒）
 HOLD_CHECK_MS = 3_000
 
 
@@ -165,7 +165,7 @@ def test_normal_when_records_changed_while_typing(
     call_tool: CallTool,
     page: Page,
 ) -> None:
-    """入力する欄にフォーカスがある間は読み直さず、保留を画面に出さない。フォーカスが外れたら 1 回だけ読み直す（正常系）。"""
+    """入力する欄にフォーカスがある間は再読み込みせず、保留を画面に出さない。フォーカスが除外されたら 1 回だけ再読み込みする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     served = call_tool("preview_url", workspace=str(root))
@@ -183,7 +183,7 @@ def test_normal_when_records_changed_while_typing(
         if request.method == "GET" and request.url.split("?")[0].endswith("/api/records")
         else None,
     )
-    # 実行（入力欄にフォーカスを置いたまま検討事項を足す）
+    # 実行（入力欄にフォーカスを配置したまま検討事項を追加する）
     added = write_tool(call_tool, "add", workspace=str(root), kind="decision", item=NEW_DECISION)
     page.wait_for_timeout(HOLD_CHECK_MS)
     held = {
@@ -191,7 +191,7 @@ def test_normal_when_records_changed_while_typing(
         "added_shown": main.get_by_text(NEW_DECISION["title"]).count(),
         "value": entry.input_value(),
         "focused": entry.evaluate("e => document.activeElement === e"),
-        # 更新のボタンのツールチップ（読み上げから外した要素）の文言は帯に数えない
+        # 更新のボタンのツールチップ（読み上げから除外した要素）の文言はバーに数えない
         "stale_bar": page.get_by_text(STALE_TEXT).and_(page.locator(":not([aria-hidden='true'] *)")).count(),
     }
     # 実行（入力欄の外を押す）
@@ -214,7 +214,7 @@ def test_normal_when_search_invalid(
     call_tool: CallTool,
     page: Page,
 ) -> None:
-    """`tab` が決めた値でなければ概要を開き、URL から外す（正常系）。"""
+    """`tab` が決めた値でなければ概要を開き、URL から除外する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     served = call_tool("preview_url", workspace=str(root))
@@ -233,7 +233,7 @@ def test_error_when_records_invalid(
     call_tool: CallTool,
     page: Page,
 ) -> None:
-    """記録がスキーマに合わず読めないとき、読めなかった箇所を画面に出す（異常系）。"""
+    """記録がスキーマに合わず読み込めないとき、読み込めなかった箇所を画面に出す（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", status="不明"))
     served = call_tool("preview_url", workspace=str(root))
@@ -256,8 +256,8 @@ def test_error_when_server_stopped(
     start_server: StartServer,
     page: Page,
 ) -> None:
-    """書き換えの知らせが切れたら、トップバーに接続が切れたことを出し、立ち上がり直すとつなぎ直す（異常系）。"""
-    # 準備（再起動も同じポートで待ち受けるよう、常駐サーバーのポートを決めて渡す）
+    """書き換えの通知が切れたら、トップバーに接続が切れたことを出し、立ち上がり直すとつなぎ修正する（異常系）。"""
+    # 準備（再起動も同じポートで待ち受けるよう、常駐サーバーのポートを決めて引き渡す）
     port_env = {PORT_ENV: str(free_port())}
     server = start_server(extra_env=port_env)
     root = make_workspace(make_item("D-1"))
@@ -293,7 +293,7 @@ def test_normal_when_item(page: Page, spa_preview: str) -> None:
 
 
 def test_normal_when_search_mismatched(page: Page, spa_preview: str) -> None:
-    """記録・画面に合わない値を外す（正常系）。"""
+    """記録・画面に合わない値を除外する（正常系）。"""
     open_spa(page, spa_preview, "?tab=tasks&view=map&id=T-99")
     page.wait_for_url("**/w/*/?tab=tasks")
 
@@ -308,8 +308,8 @@ def test_normal_when_filter(page: Page, spa_preview: str) -> None:
 
 
 def test_normal_when_diff(make_workspace: MakeWorkspace, call_tool: CallTool, page: Page) -> None:
-    """`diff` が指すまとまりの差分の表示で開き、時点を選び直すと履歴に積まずに `diff` を置き換える（正常系）。"""
-    # 準備（V-1 で D-1・D-2 を足し、V-2 で D-1 の本文を変えて D-3 を足し、D-2 を消す）
+    """`diff` が指すまとまりの差分の表示で開き、時点を選び直すと履歴に追加せずに `diff` を置き換える（正常系）。"""
+    # 準備（V-1 で D-1・D-2 を追加し、V-2 で D-1 の本文を変えて D-3 を追加し、D-2 を削除する）
     root = make_workspace()
     workspace = str(root)
     decision = {"status": "未決定", "options": [{"key": "A", "content": "案 A"}]}
@@ -352,7 +352,7 @@ def test_normal_when_diff(make_workspace: MakeWorkspace, call_tool: CallTool, pa
 
 
 def test_normal_when_diff_missing(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """記録に無い時点は外す（正常系）。"""
+    """記録に無い時点は除外する（正常系）。"""
     url, _ = write_history_preview()
     open_spa(page, url, "?tab=decisions&diff=V-99")
     page.wait_for_function("!location.search.includes('V-99')")
@@ -477,7 +477,7 @@ def test_normal_when_option_chosen(make_workspace: MakeWorkspace, make_item: Mak
 
 
 def test_normal_when_records_changed_with_item(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """書き換えの知らせで、開いている項目を保ったまま描き直す（正常系）。"""
+    """書き換えの通知しで、開いている項目を保ったまま描き直す（正常系）。"""
     root = make_workspace(make_item("D-1"))
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
@@ -489,7 +489,7 @@ def test_normal_when_records_changed_with_item(make_workspace: MakeWorkspace, ma
 
 
 def _served_with_commit(make_workspace: MakeWorkspace, call_tool: CallTool, *items: tuple[str, dict[str, Any]]) -> str:
-    """実際のツールで項目を足して `commit`（V-1）したワークスペースの配信の URL を返す。"""
+    """実際のツールで項目を追加して `commit`（V-1）したワークスペースの配信の URL を返却する。"""
     root = make_workspace()
     for kind, item in items:
         added = write_tool(call_tool, "add", workspace=str(root), kind=kind, item=item)
@@ -502,7 +502,7 @@ def _served_with_commit(make_workspace: MakeWorkspace, call_tool: CallTool, *ite
 
 
 def _history_length(page: Page) -> int:
-    """ブラウザの履歴の数を返す。"""
+    """ブラウザの履歴の数を返却する。"""
     length: int = page.evaluate("history.length")
     return length
 
@@ -588,7 +588,7 @@ def test_normal_when_edits_saved(page: Page, spa_preview: str) -> None:
 
 
 def test_normal_when_item_added_and_removed(page: Page, spa_preview: str) -> None:
-    """一覧から足した項目を保存し、詳細から消す編集を保存する（正常系）。"""
+    """一覧から追加した項目を保存し、詳細から削除する編集を保存する（正常系）。"""
     open_spa(page, spa_preview, "?tab=tasks")
     page.get_by_role("button", name="タスクの項目を追加").click()
     title = page.get_by_role("complementary", name="タスクを追加").get_by_role("textbox", name="タイトル")
@@ -617,7 +617,7 @@ def test_normal_when_settings(page: Page, spa_preview: str) -> None:
 
 
 def test_error_when_library_unavailable(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """描画のライブラリが読めないとき、原文とライブラリの名前を出す（異常系）。"""
+    """描画のライブラリが読み込めないとき、原文とライブラリの名前を出す（異常系）。"""
     url = write_preview(make_item("D-1", title="本文あり", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": "本文の原文"})
 
     def _abort(route: Route) -> None:
@@ -632,7 +632,7 @@ def test_error_when_library_unavailable(page: Page, write_preview: WritePreview,
 
 
 def test_error_when_save_blocked(page: Page, spa_preview: str) -> None:
-    """保存が 409 のとき、溜めた編集を残して書き込めない編集を知らせる（異常系）。"""
+    """保存が 409 のとき、溜めた編集を残して書き込めない編集を通知する（異常系）。"""
     open_spa(page, spa_preview, "?tab=settings")
     title = page.get_by_role("textbox", name="題名")
     title.fill("断られる題名")
@@ -660,7 +660,7 @@ def test_error_when_save_blocked(page: Page, spa_preview: str) -> None:
 # 本文が 3 行の資料の本文
 THREE_LINE_BODY = "一行目の文\n二行目の文\n三行目の文\n"
 
-# 本文の中の文字を選び、選び終えたことを知らせる（文字を持つ本文のテキストの中の範囲）
+# 本文の中の文字を選び、選び終えたことを通知する（文字を持つ本文のテキストの中の範囲）
 SELECT_TEXT_JS = """(text) => {
   const walker = document.createTreeWalker(document.querySelector('.md'), NodeFilter.SHOW_TEXT);
   let node = walker.nextNode();
@@ -683,12 +683,12 @@ PREFS_KEY = "mindmap-preview"
 
 
 def _history_length(page: Page) -> int:
-    """ブラウザの履歴の数を返す。"""
+    """ブラウザの履歴の数を返却する。"""
     return int(page.evaluate("history.length"))
 
 
 def _workspace_yaml(root: Path, name: str) -> Any:
-    """ワークスペースの記録のフォルダの YAML を返す（無ければ None）。"""
+    """ワークスペースの記録のフォルダの YAML を返却する（無ければ None）。"""
     path = root / RECORD_DIR / name
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
 
@@ -701,7 +701,7 @@ def test_normal_when_comment_sent(page: Page, write_review_preview: WriteReviewP
     open_spa(page, url, "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     expect(panel.locator(".md")).to_contain_text("二行目の文")
-    # 実行（本文の 2 行目の文を選び、入口からコメントを溜める）
+    # 実行（本文の 2 行目の文を選び、起点からコメントを溜める）
     page.evaluate(SELECT_TEXT_JS, "二行目の文")
     page.get_by_role("button", name="選んだ箇所にコメント").click()
     field = panel.get_by_role("textbox", name="A-1 へのコメント")
@@ -760,7 +760,7 @@ def test_normal_when_thread_replied_and_closed(
     # 実行（クローズにする）
     before = _history_length(page)
     panel.get_by_role("button", name="クローズにする").click()
-    # 検証（一覧へ戻り、履歴に積まない）
+    # 検証（一覧へ戻り、履歴に追加しない）
     expect(panel.get_by_role("group", name="スレッドの状態で絞る")).to_be_visible()
     assert "thread=" not in page.url
     assert _history_length(page) == before
@@ -775,7 +775,7 @@ def test_normal_when_comment_draft_restored(page: Page, write_review_preview: Wr
     url, root = write_review_preview(make_item("D-1"))
     open_spa(page, url, "?tab=decisions&id=D-1")
     field = page.get_by_role("complementary", name="詳細").get_by_role("textbox", name="D-1 へのコメント")
-    # 実行（書いて入力を止め、下書きの保存を待つ）
+    # 実行（書き込んで入力を止め、下書きの保存を待つ）
     with page.expect_response(lambda response: response.url.endswith("/api/drafts") and response.request.method == "PUT"):
         field.fill("下書きの文")
     # 検証
@@ -787,14 +787,14 @@ def test_normal_when_comment_draft_restored(page: Page, write_review_preview: Wr
 
 
 def test_normal_when_display_settings(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """表示の設定のパネルで表示する種類を個人の上書きとして変え、既定の保存の確かめを経てワークスペースの既定にする（正常系）。"""
+    """表示の設定のパネルで表示する種類を個人の上書きとして変え、既定の保存の確認を経てワークスペースの既定にする（正常系）。"""
     # 準備
     url, root = write_review_preview(make_item("D-1"), make_item("N-1"))
     config_before = (root / RECORD_DIR / "config.yaml").read_bytes()
     open_spa(page, url, "?tab=notes&panel=display")
     panel = page.get_by_role("dialog", name="表示の設定")
     before = _history_length(page)
-    # 実行（メモを外す）
+    # 実行（メモを除外する）
     panel.get_by_role("checkbox", name="メモ").click()
     # 検証
     expect(page.get_by_role("navigation", name="項目の種類").get_by_role("link", name="メモ")).to_have_count(0)
@@ -824,7 +824,7 @@ def test_normal_when_display_settings(page: Page, write_review_preview: WriteRev
 def test_normal_when_comment_search_mismatched(
     page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread
 ) -> None:
-    """無いスレッド・無いタグ・無い項目を指す値と、コメントの一覧を開いていないときのコメントの値を外して開く（正常系）。"""
+    """無いスレッド・無いタグ・無い項目を指す値と、コメントの一覧を開いていないときのコメントの値を除外して開く（正常系）。"""
     # 準備
     url, _ = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", tags=["画面"]),))
     # 実行
@@ -847,7 +847,7 @@ def test_normal_when_comment_target_filtered(
     make_post: MakePost,
     make_comment: MakeComment,
 ) -> None:
-    """詳細パネルのボタンで、開いている項目で絞ったスレッドの一覧を開き、項目の絞り込みを外す（正常系）。"""
+    """詳細パネルのボタンで、開いている項目で絞ったスレッドの一覧を開き、項目の絞り込みを除外する（正常系）。"""
     # 準備
     url, _ = write_review_preview(
         make_item("D-1"),
@@ -923,7 +923,7 @@ def test_error_when_comment_server_unreachable(
 
 
 def test_error_when_comment_send_stale(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment, call_tool: CallTool) -> None:
-    """まとめて送信の 409 では、箇所が合わない書き込みの行に理由を出し、どれも送らない（異常系）。"""
+    """まとめて送信の 409 では、箇所が合わない書き込みの行に理由を出し、どれも送信しない（異常系）。"""
     # 準備
     url, root = write_review_preview(
         make_item("A-1", title="手引き"),
@@ -992,7 +992,7 @@ def test_normal_when_embedded_files(make_workspace: MakeWorkspace, make_item: Ma
 
 
 def _export_url(call_tool: CallTool, root: Path, out: Path) -> str:
-    """ワークスペースを `out` へ書き出し、書き出した HTML の `file://` の URL を返す。"""
+    """ワークスペースを `out` へ書き出し、書き出した HTML の `file://` の URL を返却する。"""
     result = call_tool("export", workspace=str(root), out=str(out))
     assert result.is_error is False, result.text
     return out.as_uri()
@@ -1119,7 +1119,7 @@ _PREFS_KEY_JS = "'mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? 
 
 
 def _snapshot(root: Path) -> dict[str, bytes]:
-    """ワークスペースの記録と設定のファイルの中身を、相対パスごとに返す（開いた時刻の印は除く）。"""
+    """ワークスペースの記録と設定のファイルの中身を、相対パスごとに返却する（開いた時刻のマーカーは除く）。"""
     return {
         str(path.relative_to(root)): path.read_bytes()
         for path in sorted(root.rglob("*"))
@@ -1167,7 +1167,7 @@ def test_normal_when_favorites(make_workspace: MakeWorkspace, make_item: MakeIte
 
 @pytest.fixture
 def outside_page() -> Iterator[str]:
-    """別のポートで 1 枚のページを配り、その URL を返す（テストの後に止める）。"""
+    """別のポートで 1 枚のページを配り、その URL を返却する（テストの後に止める）。"""
     body = b"<!doctype html><title>outside</title><p>outside</p>"
 
     class _Handler(BaseHTTPRequestHandler):
@@ -1216,7 +1216,7 @@ def test_normal_when_external_links(
     expect(body_link).to_have_attribute("target", "_blank", timeout=UPDATE_TIMEOUT_MS)
     expect(body_link).to_have_attribute("rel", "noopener noreferrer")
     before = page.url
-    # 実行（本文の外のページへのリンク）
+    # 実行（本文の外部のページへのリンク）
     with page.context.expect_page() as opened:
         body_link.click()
     # 検証
@@ -1229,7 +1229,7 @@ def test_normal_when_external_links(
     id_link.click()
     page.wait_for_url(re.compile(r"id=D-1"))
     assert len(page.context.pages) == 1
-    # 実行（スレッドの書き込みの外のページの URL）
+    # 実行（スレッドの書き込みの外部のページの URL）
     open_spa(page, served.data["url"], "?tab=docs&panel=comments&thread=TH-1")
     post_link = page.locator(f'a[href="{outside_page}"]').first
     expect(post_link).to_have_attribute("target", "_blank", timeout=UPDATE_TIMEOUT_MS)

@@ -11,13 +11,13 @@ NARROW_SIZE = {"width": 390, "height": 844}
 # 入力欄の始めの高さの行数
 MIN_ROWS = 1
 
-# 入力欄の最大の高さの行数（これを超えたら入力欄の中を送る）
+# 入力欄の最大の高さの行数（これを超えたら入力欄の中を送信する）
 MAX_ROWS = 8
 
 # 入力欄の上下の余白と枠の合計（ピクセル）
 TEXTAREA_PADDING_PX = 18
 
-# 入力欄の高さと、行の高さ・中身の高さを読む
+# 入力欄の高さと、行の高さ・中身の高さを読み込む
 TEXTAREA_SIZES_SCRIPT = """e => ({
   height: e.clientHeight,
   lineHeight: parseFloat(getComputedStyle(e).lineHeight),
@@ -31,19 +31,19 @@ MESSAGE = "form [role=status]"
 SAVING_NOTICE_TIMEOUT_MS = 3_000
 
 
-# 入力欄と「レビューに追加」の位置（同じ行で、ボタンは入力欄の右・下端を合わせる）を読む
+# 入力欄と「レビューに追加」の位置（同じ行で、ボタンは入力欄の右・下端を合わせる）を読み込む
 LINE_GEOMETRY_SCRIPT = """() => {
   const field = document.querySelector('textarea').getBoundingClientRect();
   const button = document.querySelector('button[aria-label="レビューに追加"]').getBoundingClientRect();
   return { fieldRight: field.right, fieldBottom: field.bottom, buttonLeft: button.left, buttonBottom: button.bottom };
 }"""
 
-# 位置を比べるときに許す誤差（ピクセル。小数の丸め）
+# 位置を比べるときに許可する誤差（ピクセル。小数の丸め）
 POSITION_TOLERANCE_PX = 1
 
 
 def assert_submit_beside_field(page: Page) -> None:
-    """「レビューに追加」が文字を持たず、入力欄の右の同じ行で下端を合わせて置かれている。"""
+    """「レビューに追加」が文字を持たず、入力欄の右の同じ行で下端を合わせて配置されている。"""
     button = page.get_by_role("button", name="レビューに追加")
     assert button.inner_text().strip() == ""
     assert button.get_attribute("title") == "レビューに追加（Ctrl+Enter）"
@@ -78,7 +78,7 @@ def test_empty(open_story: OpenStory) -> None:
 
 
 def test_typing(open_story: OpenStory) -> None:
-    """入力中。入力欄に印の色の輪を出し、「レビューに追加」を押せる（正常系）。"""
+    """入力中。入力欄にマーカーの色の輪を出し、「レビューに追加」を押せる（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--typing")
     # 検証
@@ -101,7 +101,7 @@ def test_saving(open_story: OpenStory) -> None:
 
 
 def test_saved(open_story: OpenStory) -> None:
-    """溜めた。入力欄を空にし、「レビューに追加しました（レビュー中 3 件）。」を出す。入力を始めたら消す（正常系）。"""
+    """溜めた。入力欄を空にし、「レビューに追加しました（レビュー中 3 件）。」を出す。入力を始めたら削除する（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--saved")
     # 検証
@@ -111,7 +111,7 @@ def test_saved(open_story: OpenStory) -> None:
 
 
 def test_failed_unreachable(open_story: OpenStory) -> None:
-    """サーバーに届かなかった。本文を残し、印のアイコンと立ち上げ直しの案内を出す（異常系）。"""
+    """サーバーに届かなかった。本文を残し、マーカーのアイコンと立ち上げ修正の案内を出す（異常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--failed-unreachable")
     # 検証
@@ -124,7 +124,7 @@ def test_failed_unreachable(open_story: OpenStory) -> None:
 
 
 def test_failed_detail(open_story: OpenStory) -> None:
-    """サーバーが溜めなかった理由を返した。本文を残し、理由を続けて出す（異常系）。"""
+    """サーバーが溜めなかった理由を返却した。本文を残し、理由を続けて出す（異常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--failed-detail")
     # 検証
@@ -165,7 +165,7 @@ def test_narrow(open_story: OpenStory) -> None:
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
-# 音声入力の結果の行（録音中・文字起こし中・送信・挿入・失敗）を読む場所
+# 音声入力の結果の行（録音中・文字起こし中・送信・挿入・失敗）を読み込む場所
 VOICE_MESSAGE = "form [role=status]"
 
 # 最も狭い幅（Storybook の画面幅を 320px にしたときの幅と高さ）
@@ -177,7 +177,7 @@ BAR_WIDTH_PX = 3
 BAR_GAP_PX = 2
 BAR_SIZE_TOLERANCE_PX = 0.01
 
-# 録音中の波形の中身の幅（枠線と余白を除く）と、棒ごとの幅・隣の棒との間隔・棒の並びの幅を読む
+# 録音中の波形の中身の幅（枠線と余白を除く）と、棒ごとの幅・隣の棒との間隔・棒の並びの幅を読み込む
 RECORDING_BARS_SCRIPT = """() => {
   const wave = document.querySelector('.send-wave, [data-part="voice-wave"]');
   const style = getComputedStyle(wave);
@@ -193,7 +193,7 @@ RECORDING_BARS_SCRIPT = """() => {
   };
 }"""
 
-# 録音中の波形（入力欄の場所）と 2 つのボタンの位置と大きさ、入力欄を隠しているかを読む
+# 録音中の波形（入力欄の場所）と 2 つのボタンの位置と大きさ、入力欄を隠しているかを読み込む
 RECORDING_GEOMETRY_SCRIPT = """() => {
   const textarea = document.querySelector('textarea');
   const wave = document.querySelector('.send-wave, [data-part="voice-wave"]');
@@ -212,7 +212,7 @@ RECORDING_GEOMETRY_SCRIPT = """() => {
 
 
 def assert_recording_buttons(page: Page, bars: int = 10) -> None:
-    """マイクと「レビューに追加」の位置に、アイコンだけの × の「キャンセル」と ✓ の「文字起こし」を置いている。"""
+    """マイクと「レビューに追加」の位置に、アイコンだけの × の「キャンセル」と ✓ の「文字起こし」を配置している。"""
     cancel = page.get_by_role("button", name="キャンセル")
     done = page.get_by_role("button", name="文字起こし", exact=True)
     assert cancel.get_attribute("title") == "キャンセル（録音を破棄）"
@@ -242,7 +242,7 @@ def assert_bars_keep_size(page: Page, *, overflows: bool) -> None:
 
 
 def assert_mic_blocked(page: Page, reason: str) -> None:
-    """マイクのボタンを押せない見た目にし、フォーカスは受けたまま理由をツールチップと読み上げの説明に出す。"""
+    """マイクのボタンを押せない確認した目にし、フォーカスは受けたまま理由をツールチップと読み上げの説明に出す。"""
     mic = page.get_by_role("button", name="音声で入力")
     assert mic.get_attribute("aria-disabled") == "true"
     assert mic.get_attribute("disabled") is None
@@ -262,7 +262,7 @@ def assert_mic_ready(page: Page) -> None:
 
 
 def test_recording(open_story: OpenStory) -> None:
-    """録音中。マイクと「レビューに追加」の位置に × の「キャンセル」と ✓ の「文字起こし」を置き、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
+    """録音中。マイクと「レビューに追加」の位置に × の「キャンセル」と ✓ の「文字起こし」を配置し、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--recording")
     # 検証
@@ -274,7 +274,7 @@ def test_recording(open_story: OpenStory) -> None:
 
 
 def test_transcribing(open_story: OpenStory) -> None:
-    """文字起こし中。2 つのボタンを押せなくし、✓ の位置と結果の行に回る印だけを出す。入力欄は読み取りだけ（正常系）。"""
+    """文字起こし中。2 つのボタンを押せなくし、✓ の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--transcribing")
     # 検証
@@ -317,7 +317,7 @@ def test_inserted(open_story: OpenStory) -> None:
 
 
 def test_voice_disabled(open_story: OpenStory) -> None:
-    """文字起こしのサービスが起動していない。マイクのボタンを押せない見た目にし、理由のツールチップを出す。「レビューに追加」は押せるまま（正常系）。"""
+    """文字起こしのサービスが起動していない。マイクのボタンを押せない確認した目にし、理由のツールチップを出す。「レビューに追加」は押せるまま（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--voice-disabled")
     # 検証
@@ -342,7 +342,7 @@ def test_recording_narrow(open_story: OpenStory) -> None:
     page.wait_for_function(f"innerWidth === {NARROWEST_WIDTH}")
     # 検証
     assert_recording_buttons(page, bars=80)
-    # 80 本の棒は波形の枠を超え、古い棒を左で切っても、棒を縮めない
+    # 80 本の棒は波形のブロックを超え、旧棒を左で切っても、棒を縮めない
     assert_bars_keep_size(page, overflows=True)
     form = page.locator("form").bounding_box()
     assert form is not None
@@ -371,7 +371,7 @@ def test_voice_review_failed(open_story: OpenStory) -> None:
 
 
 def test_voice_busy(open_story: OpenStory) -> None:
-    """ほかの入力欄で音声入力中。マイクのボタンを押せない見た目にして理由を出し、入力欄は書き換えられるまま（正常系）。"""
+    """ほかの入力欄で音声入力中。マイクのボタンを押せない確認した目にして理由を出し、入力欄は書き換えられるまま（正常系）。"""
     # 準備
     page = open_story("comments-replyform--voice-busy")
     # 実行・検証

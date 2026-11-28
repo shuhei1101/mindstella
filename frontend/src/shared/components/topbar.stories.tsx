@@ -38,10 +38,10 @@ export default meta;
 
 type Story = StoryObj<TopbarProps>;
 
-/** 概要を開いている。開いている画面のタブに印の色の下線 */
+/** 概要を開いている。開いている画面のタブにマーカーの色の下線 */
 export const Overview: Story = { args: { current: "overview" } };
 
-/** 題名が長い。1 行で末尾を省略し、検索の入口とテーマの切り替えを押し出さない */
+/** 題名が長い。1 行で末尾を省略し、検索の起点とテーマの切り替えを押し出さない */
 export const LongTitle: Story = {
   args: {
     title:
@@ -52,7 +52,7 @@ export const LongTitle: Story = {
 /** ダーク */
 export const Dark: Story = { args: { theme: "dark" } };
 
-/** 幅 390px。検索の入口を虫眼鏡だけにし、題名を隠す。タブは帯の中で横に送る */
+/** 幅 390px。検索の起点を虫眼鏡だけにし、題名を隠す。タブはバーの中で横に送信する */
 export const Narrow: Story = {
   parameters: {
     viewport: {
@@ -62,7 +62,7 @@ export const Narrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** サーバーにつながらない。検索の入口の左にマーカーだけを出し、「サーバーにつながりません（{日時} に読んだ記録）」をツールチップと読み上げに持つ */
+/** サーバーにつながらない。検索の起点の左にマーカーだけを出し、「サーバーにつながりません（{日時} に読み込んだ記録）」をツールチップと読み上げに持つ */
 export const Offline: Story = {
   args: { connection: "offline", readAt: "2026-10-04T02:21:00+00:00" },
   parameters: {
@@ -73,7 +73,7 @@ export const Offline: Story = {
   globals: { viewport: { value: "wide", isRotated: false } },
 };
 
-/** 幅 390px でサーバーにつながらない。`Offline` と同じくマーカーだけを出し、状態と読んだ日時をツールチップと読み上げに持つ */
+/** 幅 390px でサーバーにつながらない。`Offline` と同じくマーカーだけを出し、状態と読み込んだ日時をツールチップと読み上げに持つ */
 export const OfflineNarrow: Story = {
   args: { connection: "offline", readAt: "2026-10-04T02:21:00+00:00" },
   parameters: {
@@ -84,7 +84,7 @@ export const OfflineNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 変更履歴でまとまりを選んだ間。「変更履歴」のボタンの左上にオレンジの点を付け、差分の表示をやめる × は置かない。変わった項目を持つ検討事項・資料のタブに点 */
+/** 変更履歴でまとまりを選んだ間。「変更履歴」のボタンの左上にオレンジの点を付け、差分の表示をやめる × は配置しない。変わった項目を持つ検討事項・資料のタブに点 */
 export const DiffOn: Story = {
   args: {
     diffPoint: { name: "フェーズの切り方を見直しに戻す", sub: "10/04 14:45" },
@@ -126,19 +126,19 @@ export const DiffOnNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** コメントのボタンを右端に置き、全体の検索の入口を中央へ寄せる。件数を塗りで出す */
+/** コメントのボタンを右端に配置し、全体の検索の起点を中央へ統一する。件数を塗りで出す */
 export const Comments: Story = { args: { comments: true, commentCount: 3 } };
 
-/** レビュー中のコメントが 0 件。押せるまま、件数の塗りを外して目立たせない */
+/** レビュー中のコメントが 0 件。押せるまま、件数の塗りを除外して目立たせない */
 export const CommentsZero: Story = { args: { comments: true, commentCount: 0 } };
 
 /** 100 件以上。件数を 99+ にし、読み上げの名前には実際の件数を持つ */
 export const CommentsMany: Story = { args: { comments: true, commentCount: 120 } };
 
-/** コメントの一覧を開いている。ボタンを枠と面で選んだ見た目にする */
+/** コメントの一覧を開いている。ボタンを枠と面で選んだ確認した目にする */
 export const CommentsOpen: Story = { args: { comments: true, commentCount: 3, commentsOpen: true } };
 
-/** 幅 390px。コメントのボタンの文字を隠し、印と件数だけにする */
+/** 幅 390px。コメントのボタンの文字を隠し、マーカーと件数だけにする */
 export const CommentsNarrow: Story = {
   args: { comments: true, commentCount: 3 },
   parameters: {
@@ -149,16 +149,16 @@ export const CommentsNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** オープンのスレッドに未読がある。吹き出しの印の右上に点を重ね、レビュー中の件数はそのまま出す。ボタンの幅は `Comments` と同じ */
+/** オープンのスレッドに未読がある。吹き出しのマーカーの右上に点を重ね、レビュー中の件数はそのまま出す。ボタンの幅は `Comments` と同じ */
 export const CommentsUnread: Story = { args: { comments: true, commentCount: 3, commentsUnread: true } };
 
-/** 未読があり、レビュー中は 0 件。点を出し、件数は塗りを外した 0 のまま */
+/** 未読があり、レビュー中は 0 件。点を出し、件数は塗りを除外した 0 のまま */
 export const CommentsUnreadZero: Story = { args: { comments: true, commentCount: 0, commentsUnread: true } };
 
-/** 未読があり、コメントの一覧を開いている。選んだ見た目の枠と面に点を重ねる */
+/** 未読があり、コメントの一覧を開いている。選んだ確認した目のブロックと面に点を重ねる */
 export const CommentsUnreadOpen: Story = { args: { comments: true, commentCount: 3, commentsUnread: true, commentsOpen: true } };
 
-/** 幅 390px で未読がある。コメントのボタンは印と件数だけで、点を重ねてもボタンと × を押し出さず 390px の中に収める */
+/** 幅 390px で未読がある。コメントのボタンはマーカーと件数だけで、点を重ねてもボタンと × を押し出さず 390px の中に収める */
 export const CommentsUnreadNarrow: Story = {
   args: { comments: true, commentCount: 3, commentsUnread: true },
   parameters: {
@@ -169,10 +169,10 @@ export const CommentsUnreadNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ見た目にし、コメントのボタンは選んでいない見た目のまま */
+/** 表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ確認した目にし、コメントのボタンは選んでいない確認した目のまま */
 export const SettingsOpen: Story = { args: { comments: true, commentCount: 3, settingsOpen: true } };
 
-/** 表示の設定でタスクと資料を外した。タブの帯からその 2 つを外し、概要は残す */
+/** 表示の設定でタスクと資料を除外した。タブのバーからその 2 つを除外し、概要は残す */
 export const KindsHidden: Story = {
   args: {
     comments: true,
@@ -191,15 +191,15 @@ export const KindsHidden: Story = {
 /** 配る書き出し。表示の設定のボタンを出し、コメントのボタンは出さない */
 export const Export: Story = { args: { comments: false } };
 
-/** 絞り込みのボタンをコメントのボタンの左に置き、絞っていないのでバッジを出さない */
+/** 絞り込みのボタンをコメントのボタンの左に配置し、絞っていないのでバッジを出さない */
 export const Filter: Story = { args: { filter: true, onToggleFilter: fn(), comments: true, commentCount: 3 } };
 
-/** 2 つの条件で絞り込み中。「絞り込み」の右に印の色のバッジ「2」を出す */
+/** 2 つの条件で絞り込み中。「絞り込み」の右にマーカーの色のバッジ「2」を出す */
 export const FilterOn: Story = {
   args: { filter: true, filterCount: 2, onToggleFilter: fn(), comments: true, commentCount: 3 },
 };
 
-/** 絞り込みのドロワーを開いている。ボタンを枠と面で選んだ見た目にする */
+/** 絞り込みのドロワーを開いている。ボタンを枠と面で選んだ確認した目にする */
 export const FilterOpen: Story = {
   args: { filter: true, filterCount: 2, filterOpen: true, onToggleFilter: fn(), comments: true, commentCount: 3 },
 };
@@ -217,7 +217,7 @@ export const FilterDiffMedium: Story = {
   },
 };
 
-/** サーバーにつながらず、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。幅 1440px 以下では、3 つのボタンと「変更履歴」の文字を隠し、接続の状態を「つながりません」だけにして、トップバーもページも横にはみ出さない（幅 900px 以下は印だけにする）。札は 5.5em 以上を取る */
+/** サーバーにつながらず、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。幅 1440px 以下では、3 つのボタンと「変更履歴」の文字を隠し、接続の状態を「つながりません」だけにして、トップバーもページも横にはみ出さない（幅 900px 以下はマーカーだけにする）。札は 5.5em 以上を取る */
 export const FilterDiffOffline: Story = {
   args: {
     connection: "offline",
@@ -254,7 +254,7 @@ const narrowViewport = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 } satisfies Story;
 
-/** 幅 390〜900px で、サーバーにつながらず、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。接続の状態を印だけにし、要素の間隔は差分を出している間のどの幅でも 8px にする。幅 480px 以下ではツール名の印も隠す。トップバーもページも横にはみ出さず、札は 5.5em 以上を取る */
+/** 幅 390〜900px で、サーバーにつながらず、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。接続の状態をマーカーだけにし、要素の間隔は差分を出している間のどの幅でも 8px にする。幅 480px 以下ではツール名のマーカーも隠す。トップバーもページも横にはみ出さず、札は 5.5em 以上を取る */
 export const FilterDiffOfflineNarrow: Story = {
   args: {
     connection: "offline",
@@ -270,7 +270,7 @@ export const FilterDiffOfflineNarrow: Story = {
   ...narrowViewport,
 };
 
-/** 幅 390〜900px で、サーバーにつながらず、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。接続の状態を印だけにし、幅 481〜900px は要素の間隔を 8px に詰めて、トップバーもページも横にはみ出さない */
+/** 幅 390〜900px で、サーバーにつながらず、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。接続の状態をマーカーだけにし、幅 481〜900px は要素の間隔を 8px に詰めて、トップバーもページも横にはみ出さない */
 export const FilterOfflineNarrow: Story = {
   args: {
     connection: "offline",
@@ -328,7 +328,7 @@ const fitViewport = {
   globals: { viewport: { value: "w320", isRotated: false } },
 } satisfies Story;
 
-/** 幅 320〜389px で、サーバーにつながり、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。ツール名の文字を隠し（印は残す）、印だけのボタンを高さ 32px・幅 28px に揃えて縮ませず、要素の間隔 1px・左右の余白 8px、表示の設定・絞り込み・コメントのボタンの左右の余白 2px・ボタンの中の印と件数の間隔 2px に詰める。ボタンを 1 つも隠さず、絞り込みのバッジ 2 桁・コメントの件数 `99+` までトップバーもページも横にはみ出さない */
+/** 幅 320〜389px で、サーバーにつながり、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。ツール名の文字を隠し（マーカーは残す）、マーカーだけのボタンを高さ 32px・幅 28px に統一して縮ませず、要素の間隔 1px・左右の余白 8px、表示の設定・絞り込み・コメントのボタンの左右の余白 2px・ボタンの中のマーカーと件数の間隔 2px に詰める。ボタンを 1 つも隠さず、絞り込みのバッジ 2 桁・コメントの件数 `99+` までトップバーもページも横にはみ出さない */
 export const FitNarrowest: Story = {
   args: {
     filter: true,
@@ -341,7 +341,7 @@ export const FitNarrowest: Story = {
   ...fitViewport,
 };
 
-/** 幅 320〜389px で、サーバーにつながり、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。`FitNarrowest` の詰め方に加えてツール名の印も隠し、差分の間の要素の間隔も 1px にする。札は空いた幅まで伸び、どの幅でも 5.5em 以上を取る。トップバーもページも横にはみ出さない */
+/** 幅 320〜389px で、サーバーにつながり、絞り込み・表示の設定・コメントのボタンを出し、差分を表示している間。`FitNarrowest` の詰め方に加えてツール名のマーカーも隠し、差分の間の要素の間隔も 1px にする。札は空いた幅まで伸び、どの幅でも 5.5em 以上を取る。トップバーもページも横にはみ出さない */
 export const FitNarrowestDiff: Story = {
   args: {
     filter: true,
@@ -355,7 +355,7 @@ export const FitNarrowestDiff: Story = {
   ...fitViewport,
 };
 
-/** 幅 320〜389px で、サーバーにつながらず、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。`FitNarrowest` と同じ詰め方で、接続の状態は印だけにする。ツール名の印は残す。トップバーもページも横にはみ出さない */
+/** 幅 320〜389px で、サーバーにつながらず、絞り込み・表示の設定・コメント・変更履歴のボタンを出し、差分を表示していない間。`FitNarrowest` と同じ詰め方で、接続の状態はマーカーだけにする。ツール名のマーカーは残す。トップバーもページも横にはみ出さない */
 export const FitNarrowestOffline: Story = {
   args: {
     connection: "offline",
@@ -370,7 +370,7 @@ export const FitNarrowestOffline: Story = {
   ...fitViewport,
 };
 
-/** 幅 320〜389px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。収める中身が最も広い組み合わせ。`FitNarrowestDiff` と同じ詰め方で、接続の状態は印だけにする。札はどの幅でも 5.5em 以上を取り、トップバーもページも横にはみ出さない */
+/** 幅 320〜389px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。収める中身が最も広い組み合わせ。`FitNarrowestDiff` と同じ詰め方で、接続の状態はマーカーだけにする。札はどの幅でも 5.5em 以上を取り、トップバーもページも横にはみ出さない */
 export const FitNarrowestOfflineDiff: Story = {
   args: {
     connection: "offline",
@@ -386,7 +386,7 @@ export const FitNarrowestOfflineDiff: Story = {
   ...fitViewport,
 };
 
-/** 幅 320〜389px で、サーバーにつながり、絞り込み（件数なし）・表示の設定・コメント（0 件）・変更履歴のボタンを出し、差分を表示していない間。`FitNarrowest` と同じ詰め方で、件数の札を持たない表示の設定・絞り込みのボタンも幅 `--target-min`（24px）を割らず、印を中央に置く */
+/** 幅 320〜389px で、サーバーにつながり、絞り込み（件数なし）・表示の設定・コメント（0 件）・変更履歴のボタンを出し、差分を表示していない間。`FitNarrowest` と同じ詰め方で、件数の札を持たない表示の設定・絞り込みのボタンも幅 `--target-min`（24px）を割らず、マーカーを中央に配置する */
 export const FitNarrowestNoCount: Story = {
   args: {
     filter: true,
@@ -426,7 +426,7 @@ export const FitWide: Story = {
   ...fitWideViewport,
 };
 
-/** 幅 390〜480px で、サーバーにつながり、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。件数の札に `data-wide` があり差分の札を出しているので、`FitNarrowestDiff` と同じ詰め方（ツール名の文字と印を隠し、要素の間隔 1px・左右の余白 8px、印だけのボタンを幅 28px、3 つのボタンの左右の余白と印と件数の間隔 2px）にする。札はどの幅でも `5.5em` 以上を取り、トップバーもページも横にはみ出さない。幅 481px 以上は `FilterDiffNarrow` と同じ */
+/** 幅 390〜480px で、サーバーにつながり、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。件数の札に `data-wide` があり差分の札を出しているので、`FitNarrowestDiff` と同じ詰め方（ツール名の文字とマーカーを隠し、要素の間隔 1px・左右の余白 8px、マーカーだけのボタンを幅 28px、3 つのボタンの左右の余白とマーカーと件数の間隔 2px）にする。札はどの幅でも `5.5em` 以上を取り、トップバーもページも横にはみ出さない。幅 481px 以上は `FilterDiffNarrow` と同じ */
 export const FitWideDiff: Story = {
   args: {
     filter: true,
@@ -440,7 +440,7 @@ export const FitWideDiff: Story = {
   ...fitWideViewport,
 };
 
-/** 幅 390〜480px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）・変更履歴のボタンを出し、差分を表示していない間。件数の札に `data-wide` があり接続の状態を出しているので、`FitNarrowestOffline` と同じ詰め方（ツール名の文字を隠し、印は残す）にする。トップバーもページも横にはみ出さない。幅 481px 以上は `FilterOfflineNarrow` と同じ */
+/** 幅 390〜480px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）・変更履歴のボタンを出し、差分を表示していない間。件数の札に `data-wide` があり接続の状態を出しているので、`FitNarrowestOffline` と同じ詰め方（ツール名の文字を隠し、マーカーは残す）にする。トップバーもページも横にはみ出さない。幅 481px 以上は `FilterOfflineNarrow` と同じ */
 export const FitWideOffline: Story = {
   args: {
     connection: "offline",
@@ -455,7 +455,7 @@ export const FitWideOffline: Story = {
   ...fitWideViewport,
 };
 
-/** 幅 390〜480px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。`FitNarrowestOfflineDiff` と同じ詰め方で、接続の状態は印だけにする。札はどの幅でも `5.5em` 以上を取り、トップバーもページも横にはみ出さない。幅 481px 以上は `FilterDiffOfflineNarrow` と同じ */
+/** 幅 390〜480px で、サーバーにつながらず、絞り込み（バッジ 2 桁）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。`FitNarrowestOfflineDiff` と同じ詰め方で、接続の状態はマーカーだけにする。札はどの幅でも `5.5em` 以上を取り、トップバーもページも横にはみ出さない。幅 481px 以上は `FilterDiffOfflineNarrow` と同じ */
 export const FitWideOfflineDiff: Story = {
   args: {
     connection: "offline",
@@ -471,7 +471,7 @@ export const FitWideOfflineDiff: Story = {
   ...fitWideViewport,
 };
 
-/** 幅 390〜480px で、サーバーにつながらず、絞り込み（件数なし）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。コメントの件数に `data-wide` が付き `FitWideOfflineDiff` と同じ詰め方になるので、件数の札を持たない表示の設定・絞り込みのボタンも幅 `--target-min`（24px）を割らず、印を中央に置く */
+/** 幅 390〜480px で、サーバーにつながらず、絞り込み（件数なし）・表示の設定・コメント（`99+`）のボタンを出し、差分を表示している間。コメントの件数に `data-wide` が付き `FitWideOfflineDiff` と同じ詰め方になるので、件数の札を持たない表示の設定・絞り込みのボタンも幅 `--target-min`（24px）を割らず、マーカーを中央に配置する */
 export const FitWideOfflineDiffNoFilter: Story = {
   args: {
     connection: "offline",
@@ -487,17 +487,17 @@ export const FitWideOfflineDiffNoFilter: Story = {
   ...fitWideViewport,
 };
 
-/** 保存待ちが 5 件。絞り込みとコメントのボタンの間に、重ねた紙の印・「保存待ち」・印の色の塗りの件数「5」を出す */
+/** 保存待ちが 5 件。絞り込みとコメントのボタンの間に、重ねた紙のマーカー・「保存待ち」・マーカーの色の塗りの件数「5」を出す */
 export const Pending: Story = {
   args: { pending: true, pendingCount: 5, onTogglePending: fn(), filter: true, onToggleFilter: fn(), comments: true, commentCount: 3 },
 };
 
-/** 保存待ちのパネルを開いている。保存待ちのボタンを枠と面で選んだ見た目にし、コメントのボタンは選んでいない見た目のまま */
+/** 保存待ちのパネルを開いている。保存待ちのボタンを枠と面で選んだ確認した目にし、コメントのボタンは選んでいない確認した目のまま */
 export const PendingOpen: Story = {
   args: { pending: true, pendingCount: 5, pendingOpen: true, onTogglePending: fn(), comments: true, commentCount: 3 },
 };
 
-/** 直前の保存で書き込めない編集があった。印を警告に替え、件数の塗りを失敗の赤にする */
+/** 直前の保存で書き込めない編集があった。マーカーを警告に替え、件数の塗りを失敗の赤にする */
 export const PendingBlocked: Story = {
   args: { pending: true, pendingCount: 3, pendingBlocked: true, onTogglePending: fn(), comments: true, commentCount: 3 },
 };
@@ -507,7 +507,7 @@ export const PendingMany: Story = {
   args: { pending: true, pendingCount: 120, onTogglePending: fn(), comments: true, commentCount: 3 },
 };
 
-/** 幅 390px。保存待ちのボタンの文字を隠して印と件数だけにし、ツール名の文字を隠す（印は残す）。絞り込み・表示の設定・コメント・変更履歴のボタンを 1 つも隠さず、トップバーもページも横にはみ出さない */
+/** 幅 390px。保存待ちのボタンの文字を隠してマーカーと件数だけにし、ツール名の文字を隠す（マーカーは残す）。絞り込み・表示の設定・コメント・変更履歴のボタンを 1 つも隠さず、トップバーもページも横にはみ出さない */
 export const PendingNarrow: Story = {
   args: {
     pending: true,
@@ -528,7 +528,7 @@ export const PendingNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 幅 320〜389px で、保存待ち（99+）・絞り込み（バッジ 2 桁）・表示の設定・コメント（99+）・変更履歴のボタンを出す間。`FitNarrowest` の詰め方に保存待ちのボタンも加え（左右の余白 2px・印と件数の間隔 2px・幅の下限 `--target-min`）、トップバーもページも横にはみ出さない */
+/** 幅 320〜389px で、保存待ち（99+）・絞り込み（バッジ 2 桁）・表示の設定・コメント（99+）・変更履歴のボタンを出す間。`FitNarrowest` の詰め方に保存待ちのボタンも加え（左右の余白 2px・マーカーと件数の間隔 2px・幅の下限 `--target-min`）、トップバーもページも横にはみ出さない */
 export const PendingFitNarrowest: Story = {
   args: {
     pending: true,
@@ -544,10 +544,10 @@ export const PendingFitNarrowest: Story = {
   ...fitViewport,
 };
 
-/** 録音中。コメントのボタンの左隣に、失敗の色の枠・マイクのアイコン・「音声入力中」・経過の時間のボタンを出す */
+/** 録音中。コメントのボタンの左隣に、失敗の色のブロック・マイクのアイコン・「音声入力中」・経過の時間のボタンを出す */
 export const VoiceRecording: Story = { args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 12 }, onOpenVoice: fn() } };
 
-/** 文字起こし中。アイコンを回る印に替え、「文字起こし中」にして、枠をトップバーの線の色にする */
+/** 文字起こし中。アイコンを回るマーカーに替え、「文字起こし中」にして、枠をトップバーの線の色にする */
 export const VoiceTranscribing: Story = { args: { comments: true, commentCount: 3, voice: { state: "transcribing", label: "D-022 へのコメント", elapsed: 0 }, onOpenVoice: fn() } };
 
 /** 幅 390px の録音中。マイクのアイコンだけのボタンにし、名前は読み上げとツールチップに持つ */
@@ -562,18 +562,18 @@ export const VoiceRecordingNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 録音中に行き先の項目が削除され、録音を破棄した。トップバーの下の帯に理由を出し、× で閉じる */
+/** 録音中に行き先の項目が削除され、録音を破棄した。トップバーの下のバーに理由を出し、× で閉じる */
 export const VoiceDiscarded: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "discarded", text: "D-022 が削除されたため、録音を破棄しました。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
 
-/** 入力欄が画面に無い間に、レビュー中への追加に失敗した。帯に理由と「入力欄を開く」を出す */
+/** 入力欄が画面に無い間に、レビュー中への追加に失敗した。バーに理由と「入力欄を開く」を出す */
 export const VoiceFailed: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "failed", text: "D-022 へのコメントをレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
 
-/** 重なった ID の通知を出している。タブの帯の下に帯を出し、本文を下げる */
+/** 重なった ID の通知を出している。タブのバーの下にバーを出し、本文を下げる */
 export const DuplicateIds: Story = {
   args: { duplicateIds: [{ id: "D-12", kind: "検討事項" }], onOpenDuplicate: fn(), onCloseDuplicate: fn() },
 };
 
-/** MindStella のセッションの再起動に失敗している。タブの帯の下に状態のバー（理由と「再起動」）を出し、本文を下げる */
+/** MindStella のセッションの再起動に失敗している。タブのバーの下に状態のバー（理由と「再起動」）を出し、本文を下げる */
 export const SessionFailed: Story = {
   args: { sessionStatus: { kind: "failed", reason: "空いたアカウントがありません。", retrying: false }, onRestartSession: fn(), onCloseSessionWarning: fn() },
 };
@@ -603,21 +603,21 @@ export const RefreshStale: Story = {
   globals: { viewport: { value: "w1280", isRotated: false } },
 };
 
-/** 接続し直して読み込み直している間。更新のボタンを回る読み込み中のアイコンにして押せなくする */
+/** 再接続して読み込み直している間。更新のボタンを回る読み込み中のアイコンにして押せなくする */
 export const Refreshing: Story = {
   args: { comments: true, commentCount: 3, onRefresh: fn(), refreshing: true },
   parameters: refreshViewports,
   globals: { viewport: { value: "w1280", isRotated: false } },
 };
 
-/** サーバーにつながらない間。つながらない印のすぐ右に更新のボタンを出す */
+/** サーバーにつながらない間。つながらないマーカーのすぐ右に更新のボタンを出す */
 export const RefreshOffline: Story = {
   args: { comments: true, commentCount: 3, filter: true, onToggleFilter: fn(), onRefresh: fn(), onOpenHistory: fn(), connection: "offline", readAt: "2026-10-04T02:21:00+00:00" },
   parameters: refreshViewports,
   globals: { viewport: { value: "w1280", isRotated: false } },
 };
 
-/** 幅 390px でつながらない間に音声入力中。つながらない印・更新のボタン・音声入力中の表示と経過時間が並んでも横にはみ出さない */
+/** 幅 390px でつながらない間に音声入力中。つながらないマーカー・更新のボタン・音声入力中の表示と経過時間が並んでも横にはみ出さない */
 export const RefreshOfflineVoiceNarrow: Story = {
   args: {
     comments: true,

@@ -37,17 +37,17 @@ SEND_PATH = "/api/comments/send"
 # 資料 A-1 の本文
 A_BODY = "1 行目\n言い換えたい文\n3 行目"
 
-# 入力が入ったと確かめて返るまでの上限秒数と、入らないと分かって返るまでの上限秒数（貼り付けの上限 0.5 秒と確かめの上限 5 秒の和に余裕を足す）
+# 入力が入ったと確認して返るまでの上限秒数と、入らないと分かって返るまでの上限秒数（貼り付けの上限 0.5 秒と確認の上限 5 秒の和に余裕を追加する）
 ENTERED_RESPONSE_SEC = 0.5
 NOT_ENTERED_RESPONSE_SEC = 6.0
 
-# 偽のコマンドが書き足した行を待つ上限秒数と、確かめる間隔
+# 偽のコマンドが追記した行を待つ上限秒数と、確認する間隔
 TRANSCRIPT_WAIT_SEC = 5
 POLL_INTERVAL_SEC = 0.05
 
 
 def _read(root: Path, name: str) -> dict[str, object]:
-    """ワークスペースの YAML を読む。"""
+    """ワークスペースの YAML を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
 
 
@@ -81,7 +81,7 @@ def test_normal(
         {"comment": "C-1", "thread": "TH-1", "post": "TH-1-1", "decision": None},
         {"comment": "C-2", "thread": "TH-2", "post": "TH-2-1", "decision": None},
     ]
-    # tmux の外で立てたサーバーなので、入力しない
+    # tmux の外で起動したサーバーなので、入力しない
     assert result.json()["entered"] is False
     threads = read_threads(root)
     assert [(item["id"], item["status"], item["target"], item["summary"]) for item in threads] == [
@@ -102,7 +102,7 @@ def test_normal(
         None,
         "C-1",
     )
-    # 利用者が書いたものは利用者の既読
+    # 利用者が書き込んだものは利用者の既読
     assert [thread["posts"][0]["seen"] for thread in threads] == [True, True]
     assert [item["id"] for item in _read(root, "comments.yaml")["items"]] == ["C-3"]
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == decisions_before
@@ -120,7 +120,7 @@ def test_normal_when_reply(
     call_tool: CallTool,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """返信は向けたスレッドの末尾に足し、新規スレッドは作らない（正常系）。"""
+    """返信は向けたスレッドの末尾に追加し、新規スレッドは作らない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -205,7 +205,7 @@ def test_error_when_comment_not_found(
     write_comments: WriteComments,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """消えたコメントを含むと、どれも送らない（異常系）。"""
+    """消えたコメントを含むと、どれも送信しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"))
@@ -227,7 +227,7 @@ def test_error_when_location_stale(
     write_comments: WriteComments,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """本文が書き換わって箇所が合わないコメントがあれば、どれも送らない（異常系）。"""
+    """本文が書き換わって箇所が合わないコメントがあれば、どれも送信しない（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": "1 行目\n2 行目\n3 行目"}
@@ -254,7 +254,7 @@ def test_error_when_html_body_location_stale(
     write_comments: WriteComments,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """HTML の本文が書き換わって選んだ文が無くなったコメントがあれば、どれも送らない（異常系）。"""
+    """HTML の本文が書き換わって選んだ文が無くなったコメントがあれば、どれも送信しない（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", body="docs/A-1.html"),
@@ -282,7 +282,7 @@ def test_error_when_thread_closed(
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """送る前にクローズになったスレッドへの返信があれば、どれも送らない（異常系）。"""
+    """送信する前にクローズになったスレッドへの返信があれば、どれも送信しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", status="closed"))
@@ -312,7 +312,7 @@ def test_error_when_not_json(
     write_comments: WriteComments,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """フォームの形の本文は受けない（異常系）。"""
+    """フォームの構造の本文は受けない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"))
@@ -367,7 +367,7 @@ def test_normal_when_entered_to_claude_code(
     start_server: StartServer,
     start_claude_pane: StartClaudePane,
 ) -> None:
-    """tmux の中で立てたとき、届いた件数を Claude Code のペインへ 1 回の入力として貼り、会話の記録で確かめる（正常系）。"""
+    """tmux の中で起動したとき、届いた件数を Claude Code のペインへ 1 回の入力として貼り、会話の記録で確認する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
     loc = {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"}
@@ -412,7 +412,7 @@ def test_normal_when_queued(
     start_server: StartServer,
     start_claude_pane: StartClaudePane,
 ) -> None:
-    """Claude Code が処理中で入力が待ち行列に入ったときも、入力したと返す（正常系）。"""
+    """Claude Code が処理中で入力が待ち行列に入ったときも、入力したと返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1", body="案 A にする"))
@@ -437,7 +437,7 @@ def test_normal_when_not_entered(
     start_server: StartServer,
     start_claude_pane: StartClaudePane,
 ) -> None:
-    """上限までに会話の記録に入らなければ、スレッドを残したまま入力できなかったと返す（正常系）。"""
+    """上限までに会話の記録に入らなければ、スレッドを残したまま入力できなかったと返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1", body="案 A にする"))
@@ -472,7 +472,7 @@ def test_normal_when_two_sessions(
     start_server: StartServer,
     start_claude_pane: StartClaudePane,
 ) -> None:
-    """別々のペインのセッションが別々のワークスペースのプレビューを開くと、それぞれから送ったコメントがそれぞれのペインに貼られる（正常系）。"""
+    """別々のペインのセッションが別々のワークスペースのプレビューを開くと、それぞれから送信したコメントがそれぞれのペインに貼られる（正常系）。"""
     # 準備
     first_root = make_workspace(make_item("D-1"), name="a")
     second_root = make_workspace(make_item("D-1"), name="b")
@@ -505,7 +505,7 @@ def test_normal_when_other_pane_not_entered(
     start_server: StartServer,
     start_claude_pane: StartClaudePane,
 ) -> None:
-    """一方のペインへの入力が届かずに確かめを待つ間も、別のペインへの送信は待たずに入力して返る（正常系）。"""
+    """一方のペインへの入力が届かずに確認を待つ間も、別のペインへの送信は待たずに入力して返る（正常系）。"""
     # 準備
     first_root = make_workspace(make_item("D-1"), name="a")
     second_root = make_workspace(make_item("D-1"), name="b")
@@ -522,7 +522,7 @@ def test_normal_when_other_pane_not_entered(
     returned: list[str] = []
 
     def _send_first() -> None:
-        """A へ送り、応答と返った順を控える。"""
+        """A へ送信し、応答と返った順を記録する。"""
         first_results.append(post_json(str(first.data["url"]), SEND_PATH, {"ids": ["C-1"]}))
         returned.append("a")
 
@@ -558,7 +558,7 @@ def test_normal_when_session_ended(
     start_server: StartServer,
     start_claude_pane: StartClaudePane,
 ) -> None:
-    """宛先の Claude Code のプロセスが終わっていれば、ペインへ貼らずに入力できなかったと返す（正常系）。"""
+    """宛先の Claude Code のプロセスが終わっていれば、ペインへ貼らずに入力できなかったと返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1", body="案 A にする"))
@@ -620,7 +620,7 @@ def test_normal_when_mindstella_session(
     }
     session_file.write_text(json.dumps(values), encoding="utf-8")
     server = start_server(extra_env={"XDG_STATE_HOME": str(state_home)})
-    # session を渡さずに配信を立てる（最後にツールを呼んだセッションの宛先を持たない）
+    # session を引き渡さずに配信を起動する（最後にツールを呼んだセッションの宛先を持たない）
     opened = server.call("preview_url", workspace=str(root))
     assert opened.data is not None
     # 実行

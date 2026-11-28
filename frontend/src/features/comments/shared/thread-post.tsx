@@ -28,7 +28,7 @@ export type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapse
   /** 記録の索引（本文の項目の ID のツールチップ） */
   index?: RecordIndex | null;
   editing?: boolean;
-  /** 修正・削除の応答を受けてレビュー中の書き込みを読み直し終えるまでか */
+  /** 修正・削除の応答を受けてレビュー中の書き込みを再読み込みし終えるまでか */
   busy?: boolean;
   editError?: string | null;
   editBody?: string | null;
@@ -55,7 +55,7 @@ export type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapse
 
 const noop = (): void => undefined;
 
-/** 状態の記録（枠の無い 1 行に、書き手・したこと・日時と、あれば理由） */
+/** 状態の記録（枠の無い 1 行に、作成者・したこと・日時と、あれば理由） */
 const EventItem = ({ event }: { event: ThreadEvent }) => {
   const closed = event.kind === "closed";
   return (
@@ -104,7 +104,7 @@ export const ThreadPost = ({
   onToggle = noop,
   fold = false,
 }: ThreadPostProps) => {
-  // 畳んだ送信した書き込みの開閉（使用する側が `open` を渡さないときは部品が覚える）
+  // 畳んだ送信した書き込みの開閉（使用する側が `open` を引き渡さないときは部品が覚える）
   const [postOpenState, setPostOpen] = useState(false);
   const postOpen = open || postOpenState;
   if (event !== null) return <EventItem event={event} />;

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { LeftPanel } from "@/shared/components/left-panel";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
 
-/** 表示の幅を差し替え、901px 以上かの matchMedia もその幅で返す */
+/** 表示の幅を差し替え、901px 以上かの matchMedia もその幅で返却する */
 const stubViewport = (width: number): void => {
   window.innerWidth = width;
   vi.stubGlobal("matchMedia", (query: string) => ({

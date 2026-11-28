@@ -1,4 +1,4 @@
-"""落ちたことの見回り（常駐サーバーが running の MindStella のセッションを間隔ごとに確かめる）の結合テスト。"""
+"""落ちたことの見回り（常駐サーバーが running の MindStella のセッションを間隔ごとに確認する）の結合テスト。"""
 
 from __future__ import annotations
 

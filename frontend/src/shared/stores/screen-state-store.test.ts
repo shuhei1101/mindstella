@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 describe("readScreenState", () => {
-  // 読めない JSON（異常系）
+  // 読み込めない JSON（異常系）
   test("read_screen_state_when_invalid", () => {
     // 準備
     sessionStorage.setItem("mindmap-filters", "{broken");
@@ -27,7 +27,7 @@ describe("readScreenState", () => {
 });
 
 describe("writeScreenState", () => {
-  // そのタブの保存領域に書き、端末の保存領域に書かない（正常系）
+  // そのタブの保存領域に書き込み、端末の保存領域に書き込まない（正常系）
   test("write_screen_state", () => {
     // 準備
     history.replaceState(null, "", "/w/mindstella-x-1/");
@@ -38,7 +38,7 @@ describe("writeScreenState", () => {
     expect(localStorage.length).toBe(0);
   });
 
-  // 配る書き出しでは保存領域に書かない（正常系）
+  // 配る書き出しでは保存領域に書き込まない（正常系）
   test("write_screen_state_when_embedded", () => {
     // 準備
     const data = document.createElement("script");
@@ -68,7 +68,7 @@ describe("dropLegacyScreenState", () => {
 });
 
 describe("readListScroll", () => {
-  // 壊れた値は読まない（異常系）
+  // 壊れた値は読み込まない（異常系）
   test("read_list_scroll_when_broken", () => {
     // 準備
     sessionStorage.setItem("mindmap-list-scroll", JSON.stringify({ "tasks:board": { top: -1, left: 0 }, "decisions:table": { top: "a", left: 0 } }));

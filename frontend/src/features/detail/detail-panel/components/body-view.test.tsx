@@ -26,7 +26,7 @@ type MountOptions = { markdown: string; baseMarkdown?: string; diffMode?: string
 const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (root: HTMLElement, options: MountOptions) => unknown }, "mount");
 
 describe("BodyView", () => {
-  // 見出しへ送る（正常系）
+  // 見出しへ送信する（正常系）
   test("body_view_when_heading", async () => {
     // 準備
     record();

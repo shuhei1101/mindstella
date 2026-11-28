@@ -9,7 +9,7 @@ import { threadsQuery } from "@/shared/hooks/preview-queries";
 /** スレッドの query に入る値（orval の応答） */
 type ThreadsResponse = { data: Threads; status: number };
 
-/** スレッドをクローズにするかオープンに戻し、スレッドを読み直す */
+/** スレッドをクローズにするかオープンに戻し、スレッドを再読み込みする */
 export const useSetThreadStatus = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -18,7 +18,7 @@ export const useSetThreadStatus = () => {
   });
 };
 
-/** スレッドを既読にする。応答を待たずにスレッドの query の値を既読にし、失敗したらスレッドを読み直してサーバーの値に戻す（失敗は画面に出さない） */
+/** スレッドを既読にする。応答を待たずにスレッドの query の値を既読にし、失敗したらスレッドを再読み込みしてサーバーの値に戻す（失敗は画面に出さない） */
 export const useMarkThreadSeen = () => {
   const queryClient = useQueryClient();
   const { queryKey } = threadsQuery();
@@ -31,7 +31,7 @@ export const useMarkThreadSeen = () => {
         return { ...current, data: { ...current.data, threads: withSeen({ threads: current.data.threads as unknown as Thread[], id }) as unknown as Threads["threads"] } };
       });
     },
-    // 画面が読んでいない間でも戻すため、使われていない query も読み直す
+    // 画面が読み込んでいない間でも戻すため、使用されていない query も再読み込みする
     onError: () => queryClient.refetchQueries({ queryKey }),
   });
 };

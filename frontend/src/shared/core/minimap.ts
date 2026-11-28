@@ -2,22 +2,22 @@
 import { NO_VALUE, PRESS_SLOP_PX } from "@/shared/core/format";
 import { h } from "@/shared/core/dom-parts";
 
-/** 印の種類（足した・消した・変わった） */
+/** マーカーの種類（追加した・削除した・変わった） */
 export type MinimapKind = "add" | "del" | "chg";
 
-/** 帯に並べる 1 つの印が指す箇所。`first`・`last` は印が指す範囲の先頭と末尾の要素 */
+/** バーに並べる 1 つのマーカーが指す箇所。`first`・`last` はマーカーが指す範囲の先頭と末尾の要素 */
 export type MinimapTarget = {
   kind: MinimapKind;
   first: Element;
   last: Element;
-  /** HTML の本文の枠の中の箇所のとき、その枠 */
+  /** HTML の本文のブロックの中の箇所のとき、そのブロック */
   frame: HTMLIFrameElement | null;
 };
 
-/** 印が指す箇所の、本文の中身の上端からの位置と高さ（px） */
+/** マーカーが指す箇所の、本文の中身の上端からの位置と高さ（px） */
 export type MinimapExtent = { top: number; size: number };
 
-/** 帯の中の印の始まりと長さ（px） */
+/** バーの中のマーカーの始まりと長さ（px） */
 export type MinimapMark = { start: number; size: number };
 
 /** 差分のミニマップの引数 */
@@ -28,22 +28,22 @@ export type DiffMinimapFrameProps = {
   body: HTMLElement;
 };
 
-/** 印の帯の向きの最小の長さ（px）。押せる的を保つ */
+/** マーカーのバーの向きの最小の長さ（px）。押せる的を保つ */
 const MINIMAP_MARK_MIN_PX = 12;
 
-/** 印が帯に収まらないほど多いときに縮める、最小の長さの下限（px） */
+/** マーカーがバーに収まらないほど多いときに縮める、最小の長さの下限（px） */
 const MINIMAP_MARK_FLOOR_PX = 4;
 
-/** 重なる印をずらすときに空ける間（px） */
+/** 重なるマーカーをずらすときに空ける間（px） */
 const MINIMAP_MARK_GAP_PX = 2;
 
-/** 印を押したとき、その箇所の上端を置く本文のスクロール領域の高さに対する割合 */
+/** マーカーを押したとき、その箇所の上端を配置する本文のスクロール領域の高さに対する割合 */
 const MINIMAP_JUMP_RATIO = 0.25;
 
 /** 飛んだ箇所に枠を付けておくミリ秒 */
 const MINIMAP_HIT_MS = 1600;
 
-/** 印の種類 → 読み上げの名前と `title` の頭 */
+/** マーカーの種類 → 読み上げの名前と `title` の頭 */
 const MINIMAP_KIND_NAME: Record<MinimapKind, string> = {
   add: "追加した箇所",
   del: "削除した箇所",
@@ -53,7 +53,7 @@ const MINIMAP_KIND_NAME: Record<MinimapKind, string> = {
 /** mdmark が比較元の Markdown の色分けで付ける差分のブロック */
 const MDMARK_DIFF_BLOCK = ".mdmark-diff-block";
 
-/** 印にする要素（キーの差分の行・mdmark の差分のブロック・図の差分の枠・Raw の行・埋め込んだ HTML の範囲の差分） */
+/** マーカーにする要素（キーの差分の行・mdmark の差分のブロック・図の差分のブロック・Raw の行・埋め込んだ HTML の範囲の差分） */
 const MINIMAP_TARGET_SELECTOR = [
   ".df-kv",
   `.md ${MDMARK_DIFF_BLOCK}`,
@@ -82,28 +82,28 @@ const isNewKey = (row: Element): boolean => {
   return text === NO_VALUE;
 };
 
-/** 印にする要素の種類 */
+/** マーカーにする要素の種類 */
 const minimapKindOf = (element: Element): MinimapKind => {
   if (element.matches(".diagram, .html-diff-range")) return "chg";
   if (element.matches(".df-kv")) return isNewKey(element) ? "add" : "chg";
   return element.matches('.df-del, [data-kind="del"]') ? "del" : "add";
 };
 
-/** 本文のスクロール領域の中の差分の印を、文書の順にミニマップの印にまとめて返す */
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+/** 本文のスクロール領域の中の差分のマーカーを、文書の順にミニマップのマーカーにまとめて返却する */
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const minimapTargets = (body: HTMLElement): MinimapTarget[] => {
   const found: MinimapTarget[] = [];
   for (const element of body.querySelectorAll(MINIMAP_TARGET_SELECTOR)) {
-    // 見えていない印と、Raw を出している図の枠（Raw の行を並べる）は飛ばす。Raw を畳んだ図は枠を印にする
+    // 見えていないマーカーと、Raw を出している図のブロック（Raw の行を並べる）は飛ばす。Raw を畳んだ図は枠をマーカーにする
     if (!isRendered(element)) continue;
     if (element.matches(".diagram") && [...element.querySelectorAll(".df-raw")].some(isRendered)) continue;
-    // 埋め込んだ HTML の範囲の差分は、中の Raw の行を拾わず、範囲の差分の高さに印を 1 つ置く
+    // 埋め込んだ HTML の範囲の差分は、中の Raw の行を取得せず、範囲の差分の高さにマーカーを 1 つ配置する
     if (element.matches(".df-line") && element.closest(".html-diff-range") !== null) continue;
     const kind = minimapKindOf(element);
     const previous = found.at(-1);
     const follows = previous !== undefined && previous.frame === null && previous.last.nextElementSibling === element;
     if (previous !== undefined && follows && previous.kind === "del" && kind === "add" && element.matches(MDMARK_DIFF_BLOCK) && previous.last.matches(MDMARK_DIFF_BLOCK)) {
-      // 消した塊のすぐ後ろの足した塊: 書き換えた箇所
+      // 削除した塊のすぐ後ろの追加した塊: 書き換えた箇所
       previous.kind = "chg";
       previous.last = element;
     } else if (previous !== undefined && follows && previous.kind === kind && !element.matches(".html-diff-range")) {
@@ -113,7 +113,7 @@ export const minimapTargets = (body: HTMLElement): MinimapTarget[] => {
       found.push({ kind, first: element, last: element, frame: null });
     }
   }
-  // HTML の本文の枠の中の印
+  // HTML の本文のブロックの中のマーカー
   for (const frame of body.querySelectorAll<HTMLIFrameElement>("iframe.html-frame")) {
     if (!isRendered(frame)) continue;
     for (const element of frame.contentDocument?.querySelectorAll("[data-df]") ?? []) {
@@ -123,19 +123,19 @@ export const minimapTargets = (body: HTMLElement): MinimapTarget[] => {
   return found;
 };
 
-/** 印が指す箇所の、本文の中身の上端からの位置と高さ */
+/** マーカーが指す箇所の、本文の中身の上端からの位置と高さ */
 const minimapExtent = ({ body, target }: { body: HTMLElement; target: MinimapTarget }): MinimapExtent => {
   const base = body.getBoundingClientRect().top - body.scrollTop;
-  // 枠の中の要素の位置は枠の上端から測るため、枠の上端を足す
+  // 枠の中の要素の位置は枠の上端から測るため、枠の上端を追加する
   const shift = target.frame === null ? 0 : target.frame.getBoundingClientRect().top;
   const top = target.first.getBoundingClientRect().top + shift - base;
   const bottom = target.last.getBoundingClientRect().bottom + shift - base;
   return { top, size: bottom - top };
 };
 
-/** 印の本文の中の位置と高さから、帯の中の印の始まりと長さを決める。位置と長さは本文の全体の高さに対する割合で置き、最小の長さと重なりを直す */
+/** マーカーの本文の中の位置と高さから、バーの中のマーカーの始まりと長さを決める。位置と長さは本文の全体の高さに対する割合で配置し、最小の長さと重なりを修正する */
 export const minimapLayout = ({ extents, total, length }: { extents: MinimapExtent[]; total: number; length: number }): MinimapMark[] => {
-  // 印が多いときは最小の長さを詰める
+  // マーカーが多いときは最小の長さを詰める
   const min = Math.max(MINIMAP_MARK_FLOOR_PX, Math.min(MINIMAP_MARK_MIN_PX, Math.floor(length / Math.max(extents.length, 1)) - MINIMAP_MARK_GAP_PX));
   const placed: MinimapMark[] = [];
   let end = 0;
@@ -145,7 +145,7 @@ export const minimapLayout = ({ extents, total, length }: { extents: MinimapExte
     placed.push({ start, size });
     end = start + size + MINIMAP_MARK_GAP_PX;
   }
-  // 帯の終わりを出た印は、後ろから前へ詰める
+  // バーの終了を出たマーカーは、後ろから前へ詰める
   let limit = length;
   for (const mark of [...placed].reverse()) {
     mark.start = Math.max(0, Math.min(mark.start, limit - mark.size));
@@ -154,12 +154,12 @@ export const minimapLayout = ({ extents, total, length }: { extents: MinimapExte
   return placed;
 };
 
-/** 印の箇所まで本文を送り、その箇所を少しの間だけ枠で示す（履歴にもハッシュにも触れない） */
+/** マーカーの箇所まで本文を送信し、その箇所を少しの間だけ枠で示す（履歴にもハッシュにも触れない） */
 const jumpToTarget = ({ body, target }: { body: HTMLElement; target: MinimapTarget }): void => {
   const { top } = minimapExtent({ body, target });
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   body.scrollTo({ top: Math.max(0, top - body.clientHeight * MINIMAP_JUMP_RATIO), behavior: reduce ? "auto" : "smooth" });
-  // 枠の中の要素には枠の外のスタイルが当たらないため、示すのは枠の外の箇所だけ
+  // 枠の中の要素には枠の外部のスタイルが該当しないため、示すのは枠の外部の箇所だけ
   if (target.frame !== null) return;
   const hits: Element[] = [];
   for (let element: Element | null = target.first; element !== null; element = element.nextElementSibling) {
@@ -170,11 +170,11 @@ const jumpToTarget = ({ body, target }: { body: HTMLElement; target: MinimapTarg
   window.setTimeout(() => hits.forEach((element) => element.classList.remove("df-map-hit")), MINIMAP_HIT_MS);
 };
 
-/** 帯のマウスの操作。押したまま上下に動かすと本文をスクロールバーと同じように送り、印の無い所を押すとその位置まで本文をすぐ送る */
+/** バーのマウスの操作。押したまま上下に動かすと本文をスクロールバーと同じように送信し、マーカーの無い所を押すとその位置まで本文をすぐ送信する */
 const bindMinimapPointer = ({ map, view, body }: { map: HTMLElement; view: HTMLElement; body: HTMLElement }): { justDragged: () => boolean } => {
   let drag: { id: number; startY: number; grab: number } | null = null;
   let dragged = false;
-  /** ドラッグの間の指の位置に、見えている範囲の面が来るまで本文を送る */
+  /** ドラッグの間の指の位置に、見えている範囲の面が来るまで本文を送信する */
   const dragTo = (clientY: number): void => {
     if (drag === null) return;
     const rect = map.getBoundingClientRect();
@@ -186,13 +186,13 @@ const bindMinimapPointer = ({ map, view, body }: { map: HTMLElement; view: HTMLE
     drag = null;
     map.classList.remove("is-dragging");
     document.body.classList.remove("df-map-dragging");
-    // 離した直後の click まで印を押した扱いにしないよう、次のコマで戻す
+    // 離した直後の click までマーカーを押した扱いにしないよう、次のコマで戻す
     requestAnimationFrame(() => {
       dragged = false;
     });
   };
   map.addEventListener("pointerdown", (event) => {
-    // マウスの左ボタンだけ（タッチの端末ではドラッグしない）。本文が送れないときは何もしない
+    // マウスの左ボタンだけ（タッチの端末ではドラッグしない）。本文が送信できないときは何もしない
     if (event.pointerType !== "mouse" || event.button !== 0 || view.hidden) return;
     const face = view.getBoundingClientRect();
     const inside = event.clientY >= face.top && event.clientY <= face.bottom;
@@ -202,12 +202,12 @@ const bindMinimapPointer = ({ map, view, body }: { map: HTMLElement; view: HTMLE
   });
   map.addEventListener("pointermove", (event) => {
     if (drag === null || event.pointerId !== drag.id) return;
-    // ボタンを押していない動き（帯の外で離して pointerup が届かなかった）は、ドラッグを終えて送らない
+    // ボタンを押していない動き（バーの外で離して pointerup が届かなかった）は、ドラッグを終えて送信しない
     if ((event.buttons & 1) === 0) {
       endDrag(event);
       return;
     }
-    // 押した位置から少し動くまでは、印を押しただけとして扱う
+    // 押した位置から少し動くまでは、マーカーを押しただけとして扱う
     if (!dragged && Math.abs(event.clientY - drag.startY) <= PRESS_SLOP_PX) return;
     if (!dragged) {
       dragged = true;
@@ -219,9 +219,9 @@ const bindMinimapPointer = ({ map, view, body }: { map: HTMLElement; view: HTMLE
   });
   map.addEventListener("pointerup", endDrag);
   map.addEventListener("pointercancel", endDrag);
-  // ドラッグの間に帯が文書から外れたときも、ドラッグの見た目を戻す
+  // ドラッグの間にバーが文書から除外されたときも、ドラッグの確認した目を戻す
   map.addEventListener("lostpointercapture", endDrag);
-  // 印の無い所を動かさずに押して離すと、押した位置に見えている範囲の面の中央を合わせるまで本文をすぐ送る（タッチの端末も同じ）
+  // マーカーの無い所を動かさずに押して離すと、押した位置に見えている範囲の面の中央を合わせるまで本文をすぐ送信する（タッチの端末も同じ）
   map.addEventListener("click", (event) => {
     if (dragged || view.hidden || (event.target as Element).closest(".df-map-m") !== null) return;
     const rect = map.getBoundingClientRect();
@@ -230,7 +230,7 @@ const bindMinimapPointer = ({ map, view, body }: { map: HTMLElement; view: HTMLE
   return { justDragged: () => dragged };
 };
 
-/** 枠に帯を足して本文を見張り、片付ける関数を返す。帯は印があるときだけ出す */
+/** 枠にバーを追加して本文を見張り、片付ける関数を返却する。バーはマーカーがあるときだけ出す */
 export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => void => {
   // 見えている範囲の面
   const view = h({ tag: "span", attrs: { class: "df-map-view", "aria-hidden": "true" } });
@@ -241,10 +241,10 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
   });
   const pointer = bindMinimapPointer({ map, view, body });
   let targets: MinimapTarget[] = [];
-  // タブの止まりにする印（最後に選んだ印）
+  // タブの止まりにするマーカー（最後に選んだマーカー）
   let current = 0;
 
-  /** 見えている範囲の面を、本文の送りに合わせて置く */
+  /** 見えている範囲の面を、本文の送信しに合わせて配置する */
   const placeView = (): void => {
     const scrollable = body.scrollHeight > body.clientHeight;
     view.hidden = !scrollable;
@@ -253,10 +253,10 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
     view.style.height = `${(body.clientHeight / body.scrollHeight) * 100}%`;
   };
 
-  /** 印を集め直して並べ直す。印が無ければ帯ごと出さない */
+  /** マーカーを集め修正して並べ直す。マーカーが無ければバーごと出さない */
   const rebuild = (): void => {
     const focused = map.contains(document.activeElement);
-    // 後から足された子の高さの変化も見張る（同じ要素を重ねて見張っても 1 回だけ数える）
+    // 後から追加された子の高さの変化も見張る（同じ要素を重ねて見張っても 1 回だけ数える）
     for (const child of body.children) resized.observe(child);
     targets = minimapTargets(body);
     map.hidden = targets.length === 0;
@@ -284,7 +284,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
           tabindex: at === current ? "0" : "-1",
           style: `top:${start}px;height:${size}px`,
           onclick: () => {
-            // ドラッグで送った後に離した印は、飛ばない
+            // ドラッグで送信した後に離したマーカーは、飛ばない
             if (pointer.justDragged()) return;
             current = at;
             jumpToTarget({ body, target });
@@ -300,7 +300,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
     if (focused) marks[current]?.focus();
   };
 
-  // 上下の矢印と Home / End で印の間を移る
+  // 上下の矢印と Home / End でマーカーの間を移る
   map.addEventListener("keydown", (event) => {
     const moves: Record<string, number> = { ArrowUp: current - 1, ArrowDown: current + 1, Home: 0, End: targets.length - 1 };
     const next = moves[event.key];
@@ -313,7 +313,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
   });
   frame.append(map);
 
-  // 本文の高さが変わったとき（図の描き終わり・HTML の本文の枠の高さ・Raw の切り替え・パネルの幅）だけ置き直す
+  // 本文の高さが変わったとき（図の描き終わり・HTML の本文のブロックの高さ・Raw の切り替え・パネルの幅）だけ置き直す
   let queued = false;
   const schedule = (): void => {
     if (queued) return;
@@ -328,7 +328,7 @@ export const attachMinimap = ({ frame, body }: DiffMinimapFrameProps): () => voi
   const mutated = new MutationObserver(schedule);
   mutated.observe(body, { childList: true, subtree: true });
   body.addEventListener("load", schedule, true);
-  // 送るたびに動かすのは、見えている範囲の面だけ
+  // 送信するたびに動かすのは、見えている範囲の面だけ
   body.addEventListener("scroll", placeView, { passive: true });
   schedule();
   return () => {

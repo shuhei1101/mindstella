@@ -15,7 +15,7 @@ afterEach(() => {
   sessionStorage.clear();
 });
 
-/** スクロールできる要素を作り、ref に渡す */
+/** スクロールできる要素を作り、ref に引き渡す */
 const attach = (ref: (element: HTMLElement | null) => void): HTMLElement => {
   const element = document.createElement("div");
   Object.defineProperty(element, "scrollHeight", { value: 2000 });

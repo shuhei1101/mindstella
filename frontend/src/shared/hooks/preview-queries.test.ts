@@ -6,14 +6,14 @@ import { invalidatePreview, previewQueries } from "@/shared/hooks/preview-querie
 const KEYS = [["/api/records"], ["/api/comments"], ["/api/edits"], ["/api/threads"]];
 
 describe("previewQueries", () => {
-  // 4 つを返す（正常系）
+  // 4 つを返却する（正常系）
   test("preview_queries", () => {
     expect(previewQueries().map((query) => query.queryKey)).toEqual(KEYS);
   });
 });
 
 describe("invalidatePreview", () => {
-  // 4 つを読み直す（正常系）
+  // 4 つを再読み込みする（正常系）
   test("invalidate_preview", async () => {
     // 準備
     const queryClient = new QueryClient();

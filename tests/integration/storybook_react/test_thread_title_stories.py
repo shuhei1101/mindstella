@@ -25,7 +25,7 @@ STATES = (
 # 全文を開いた間の見出しの中の最大の高さ（px。部品設計『スレッドの見出しのタイトル』の LongTextExpanded）
 _EXPANDED_MAX_HEIGHT_PX = 288
 
-# 開閉のボタンの見た目の高さと、指の端末の押せる領域の下限・上下に広げる幅（px。部品設計のアクセシビリティ）
+# 開閉のボタンの確認した目の高さと、指の端末の押せる領域の下限・上下に広げる幅（px。部品設計のアクセシビリティ）
 _BUTTON_HEIGHT_PX = 28
 _TOUCH_TARGET_PX = 44
 _TOUCH_EXTEND_PX = 8
@@ -33,13 +33,13 @@ _TOUCH_EXTEND_PX = 8
 # ページ全体が横にスクロールしない
 _NO_PAGE_SCROLL_JS = "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"
 
-# 開閉のボタンの高さと、::after の高さ・ボタンの上端からの位置を返す
+# 開閉のボタンの高さと、::after の高さ・ボタンの上端からの位置を返却する
 _AFTER_RECT_JS = """(element) => {
   const style = getComputedStyle(element, "::after");
   return { button: element.getBoundingClientRect().height, after: parseFloat(style.height) || (element.getBoundingClientRect().height - parseFloat(style.top) - parseFloat(style.bottom)), top: parseFloat(style.top) };
 }"""
 
-# 要素の高さと行の高さを返す
+# 要素の高さと行の高さを返却する
 _LINES_JS = """(element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)"""
 
 
@@ -128,7 +128,7 @@ def test_short(open_story: OpenStory) -> None:
 
 
 def test_touch_target(browser: Browser, storybook_react_url: str) -> None:
-    """指の端末では開閉のボタンの押せる領域を、見た目の高さを変えずに上下 8px ずつ広げて 44px 以上にする（正常系）。"""
+    """指の端末では開閉のボタンの押せる領域を、確認した目の高さを変えずに上下 8px ずつ広げて 44px 以上にする（正常系）。"""
     # 準備
     context = browser.new_context(has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844})
     page = context.new_page()

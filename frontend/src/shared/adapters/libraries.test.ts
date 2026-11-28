@@ -25,10 +25,10 @@ afterEach(() => {
 });
 
 describe("loadLibrary", () => {
-  // 1 度だけ読む（正常系）
+  // 1 度だけ読み込む（正常系）
   test("load_library", async () => {
     // 準備
-    // script が読めたときにグローバルが置かれる
+    // script が読み込めたときにグローバルが配置される
     const append = vi.spyOn(document.head, "appendChild").mockImplementation((node) => {
       queueMicrotask(() => {
         vi.stubGlobal("marked", {});
@@ -43,7 +43,7 @@ describe("loadLibrary", () => {
     expect(append).toHaveBeenCalledTimes(1);
   });
 
-  // 読めない（異常系）
+  // 読み込めない（異常系）
   test("load_library_when_failed", async () => {
     // 準備
     fireOn(false);
@@ -80,7 +80,7 @@ describe("setMdmarkSettings", () => {
 });
 
 describe("loadLibrary (mdmark)", () => {
-  // mdmark は設定のバージョンの URL から integrity なしで読む（正常系）
+  // mdmark は設定のバージョンの URL から integrity なしで読み込む（正常系）
   test("load_library_when_mdmark", async () => {
     // 準備
     setMdmarkSettings({ version: "v0.13.0" }, "v0.13.0");
@@ -96,7 +96,7 @@ describe("loadLibrary (mdmark)", () => {
     expect(link.getAttribute("integrity")).toBeNull();
   });
 
-  // 配る書き出しは HTML が中に持つ配布ファイルを読む（正常系）
+  // 配る書き出しは HTML が中に持つ配布ファイルを読み込む（正常系）
   test("load_library_when_embedded", async () => {
     // 準備
     const marked = { parse: () => "" };
@@ -111,7 +111,7 @@ describe("loadLibrary (mdmark)", () => {
       element.textContent = text as string;
       document.body.append(element);
     }
-    // jsdom は Blob の URL を持たないため、URL を返すだけの実装を置く
+    // jsdom は Blob の URL を持たないため、URL を返却するだけの実装を配置する
     Object.assign(URL, { createObjectURL: vi.fn(() => "blob:mdmark"), revokeObjectURL: vi.fn() });
     const append = vi.spyOn(document.head, "appendChild");
     const setPartModuleLoader = vi.fn();

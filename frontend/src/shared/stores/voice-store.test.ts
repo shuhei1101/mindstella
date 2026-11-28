@@ -39,7 +39,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** 文字起こしの応答を差し替え、レビュー中への追加・すぐ送る・下書きの保存の本文を控える */
+/** 文字起こしの応答を差し替え、レビュー中への追加・すぐ送信する・下書きの保存の本文を記録する */
 const stubVoiceApi = (options: { transcribe?: () => Response | Promise<Response>; comments?: number; drafts?: number } = {}) => {
   const added: unknown[] = [];
   const sent: unknown[] = [];
@@ -125,7 +125,7 @@ describe("finishVoice", () => {
     }
   });
 
-  // 入力欄が画面に無い間に終わったら下書きへ当て、失敗だけ知らせる（正常系）
+  // 入力欄が画面に無い間に終わったら下書きへ適用し、失敗だけ通知する（正常系）
   test("finish_voice_when_unmounted", async () => {
     // 準備
     installFakeMedia();
@@ -157,7 +157,7 @@ describe("finishVoice", () => {
     expect(readVoiceState().notice).toEqual({ kind: "failed", text: VOICE_TEXT.awayReviewFailed("D-1 へのコメント"), key: "D-1#" });
   });
 
-  // 文字起こし中に行き先が無くなって録音を捨てたら、溜めず・下書きも知らせも当てない（正常系）
+  // 文字起こし中に行き先が無くなって録音を捨てたら、溜めず・下書きも通知も適用しない（正常系）
   test("finish_voice_when_discarded", async () => {
     // 準備
     installFakeMedia();
@@ -233,7 +233,7 @@ describe("discardVoice", () => {
 });
 
 describe("dismissVoiceNotice", () => {
-  // 知らせを消す（正常系）
+  // 通知を削除する（正常系）
   test("dismiss_voice_notice", async () => {
     // 準備
     installFakeMedia();
@@ -281,7 +281,7 @@ describe("subscribeVoice", () => {
 });
 
 describe("finishVoice の修正の入力", () => {
-  // 修正の入力は挿入だけにし、画面に無い間も下書きへ当てない（正常系）
+  // 修正の入力は挿入だけにし、画面に無い間も下書きへ適用しない（正常系）
   test("finish_voice_when_review", async () => {
     // 準備
     installFakeMedia();
@@ -308,7 +308,7 @@ describe("finishVoice の修正の入力", () => {
 });
 
 describe("discardVoice の修正の入力", () => {
-  // 無くなったコメントへの結果を消す（正常系）
+  // 無くなったコメントへの結果を削除する（正常系）
   test("discard_voice_when_review_result", async () => {
     // 準備
     installFakeMedia();
@@ -324,7 +324,7 @@ describe("discardVoice の修正の入力", () => {
 });
 
 describe("voiceEditingOf", () => {
-  // 録音中と結果待ちの修正の入力を返す（正常系）
+  // 録音中と結果待ちの修正の入力を返却する（正常系）
   test("voice_editing_of", async () => {
     // 準備
     installFakeMedia();
@@ -348,7 +348,7 @@ describe("voiceEditingOf", () => {
 });
 
 describe("discardReviewVoice", () => {
-  // 削除・送信した書き込みへの録音と結果を、読み直しを待たずに捨てる（正常系）
+  // 削除・送信した書き込みへの録音と結果を、再読み込みを待たずに捨てる（正常系）
   test("discard_review_voice", async () => {
     // 準備
     const media = installFakeMedia();

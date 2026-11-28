@@ -25,7 +25,7 @@ const TAG_MATCH_BUTTON: Record<TagMatch, string> = { all: "すべて含む", any
 /** 文字の欄の入力が止まってから打ち終えたとみなすまでのミリ秒 */
 const TEXT_COMMIT_MS = 500;
 
-/** ドロワーの後ろの本文（`main` の中でドロワーを含まない要素）を操作できなくし、元に戻す関数を返す。トップバーとタブの帯は `main` の外なので操作できる */
+/** ドロワーの後ろの本文（`main` の中でドロワーを含まない要素）を操作できなくし、元に戻す関数を返却する。トップバーとタブのバーは `main` の外なので操作できる */
 const inertBehind = (drawer: HTMLElement | null): (() => void) => {
   const main = drawer?.closest("main");
   if (drawer === null || main === null || main === undefined) return () => undefined;
@@ -99,7 +99,7 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
   const filtering = Object.values(selected).some((values) => values.length > 0) || complex;
   return (
     <>
-    {/* 後ろの画面をトップバーとタブの帯の下からグレーアウトし、押すと閉じる */}
+    {/* 後ろの画面をトップバーとタブのバーの下からグレーアウトし、押すと閉じる */}
     <div data-scrim aria-hidden="true" className="fixed inset-x-0 top-below-topbar bottom-0 z-20 bg-foreground/40" onClick={onClose} />
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- ドロワーが Esc を受ける */}
     <div

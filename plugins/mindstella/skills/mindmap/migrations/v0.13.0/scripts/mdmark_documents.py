@@ -1,4 +1,4 @@
-"""資料の Markdown を mdmark の今の書き方（JSON のマーカー・map の図）へ移す（v0.13.0 の移し替え）。"""
+"""資料の Markdown を mdmark の今の記載方法（JSON のマーカー・map の図）へ移す（v0.13.0 の移し替え）。"""
 
 from __future__ import annotations
 
@@ -13,16 +13,16 @@ import yaml
 from kinds import RECORD_DIR, SETTINGS_FILE
 from store import dump_yaml, remove_files, write_temp
 
-# `npx` に渡す mdmark の取得元の書式（`{ref}` にタグ）
+# `npx` に引き渡す mdmark の取得元の書式（`{ref}` にタグ）
 MDMARK_REPO_SPEC = "github:shuhei1101/mdmark#{ref}"
 
-# 一時の mdmark の設定の `version`。ここから `v0.11.0`（マーカーの JSON）と `v0.13.0`（map）の手順が当たる
+# 一時の mdmark の設定の `version`。ここから `v0.11.0`（マーカーの JSON）と `v0.13.0`（map）の手順が該当する
 MDMARK_BASE_VERSION = "v0.10.0"
 
 # 設定されていれば `npx -y {取得元}` の代わりに呼ぶコマンド（空白区切り）
 MDMARK_COMMAND_ENV = "MINDSTELLA_MDMARK_COMMAND"
 
-# 一時の mdmark の設定のファイル名と、mdmark が写しを置くフォルダ名（どちらも `.mindstella/` の下）
+# 一時の mdmark の設定のファイル名と、mdmark がコピーを配置するフォルダ名（どちらも `.mindstella/` の下）
 TEMP_CONFIG = "mdmark.config.yaml"
 MDMARK_WORK_DIR = ".mdmark"
 
@@ -32,7 +32,7 @@ LATEST = "latest"
 # 設定の mdmark のバージョンが無いか `latest` のときに呼ぶ mdmark のタグ。この移し替えが前提にした `v0.11.0`（マーカーの JSON）と `v0.13.0`（map）の手順までを適用する
 MDMARK_MIGRATION_REF = "v0.13.0"
 
-# 一時の設定が対象にする資料の Markdown と、mdmark の点検が求める書き出し先（どちらも `.mindstella/` からの相対。書き出し先は終わりに消す `.mdmark/` の下）
+# 一時の設定が対象にする資料の Markdown と、mdmark の点検が求める書き出し先（どちらも `.mindstella/` からの相対。書き出し先は終わりに削除する `.mdmark/` の下）
 DOCS_GLOB = "docs/**/*.md"
 BUILD_OUT = f"{MDMARK_WORK_DIR}/site.html"
 
@@ -41,7 +41,7 @@ REPORT_PREFIX = "  docs/"
 
 
 def migrate(root: Path) -> tuple[list[str], list[str]]:
-    """mdmark の `upgrade` で資料を移し、書き足された map の種類を config.yaml へ移す。変えたファイルと報告の行を返す。"""
+    """mdmark の `upgrade` で資料を移し、追記された map の種類を config.yaml へ移す。変えたファイルと報告の行を返却する。"""
     record = root / RECORD_DIR
     config_path = record / SETTINGS_FILE
     settings = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
@@ -91,7 +91,7 @@ def _run_upgrade(record: Path, temp_config: Path, ref: str) -> subprocess.Comple
 
 
 def _snapshot(record: Path) -> dict[str, bytes]:
-    """資料の Markdown の中身を、記録のフォルダからの相対パスごとに読む。"""
+    """資料の Markdown の中身を、記録のフォルダからの相対パスごとに読み込む。"""
     return {
         path.relative_to(record).as_posix(): path.read_bytes()
         for path in sorted((record / "docs").rglob("*.md"))
@@ -100,7 +100,7 @@ def _snapshot(record: Path) -> dict[str, bytes]:
 
 
 def _remove_temp(record: Path) -> None:
-    """一時の mdmark の設定と mdmark の写しを消す。"""
+    """一時の mdmark の設定と mdmark のコピーを削除する。"""
     (record / TEMP_CONFIG).unlink(missing_ok=True)
     shutil.rmtree(record / MDMARK_WORK_DIR, ignore_errors=True)
 

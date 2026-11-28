@@ -16,16 +16,16 @@ VOCABULARY_KEY = "tags"
 
 
 def migrate(root: Path) -> list[str]:
-    """設定から `tags` を削除して書き、変えたファイルの名前を返す（設定か `tags` が無ければ空）。"""
+    """設定から `tags` を削除して書き込み、変えたファイルの名前を返却する（設定か `tags` が無ければ空）。"""
     config_path = root / CONFIG_PATH
-    # 設定が無い: 何も書かない
+    # 設定が無い: 何も書き込まない
     if not config_path.is_file():
         return []
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     # 一番上が辞書でない
     if not isinstance(config, dict):
         raise ValueError(f"{CONFIG_PATH} の形が崩れています")
-    # tags が無い: 何も書かない
+    # tags が無い: 何も書き込まない
     if VOCABULARY_KEY not in config:
         return []
     # 他のキーの並びを保って tags を削除する
@@ -34,7 +34,7 @@ def migrate(root: Path) -> list[str]:
     try:
         os.replace(temp, config_path)
     except OSError:
-        # 置き換えられなかった一時ファイルは残さず、元の失敗を送り直す
+        # 置き換えられなかった一時ファイルは残さず、元の失敗を再送信する
         remove_files([temp])
         raise
     return [CONFIG_PATH]

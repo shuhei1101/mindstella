@@ -1,4 +1,4 @@
-"""html_body.py（HTML の本文の行の印と、行の範囲の描いた文）の単体テスト。"""
+"""html_body.py（HTML の本文の行のマーカーと、行の範囲の描いた文）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ DOCUMENT_WITH_FRAME = (
 # 1 行目が style、2 行目がコメント、4 行目が段落の文書
 STYLE_COMMENT_PARAGRAPH = "<style>p{}</style>\n<!-- メモ -->\n\n<p>言い<b>換え</b>たい文</p>\n"
 
-# 開きタグの名前と、そこに足した終わりの行の印
+# 開きタグの名前と、そこに追加した終了の行のマーカー
 END_MARK = re.compile(r'<(\w+) data-line="\d+" data-line-end="(\d+)"')
 
 # 段落を 1 行ずつ持つ文書
@@ -35,7 +35,7 @@ THREE_PARAGRAPHS = "<p>一</p>\n<p>二</p>\n<p>三</p>\n"
 
 
 def _squash(text: str) -> str:
-    """空白と改行を全て外した文を返す（断片のつなぎ方に依らず、文の中身だけを比べる）。"""
+    """空白と改行を全て除外した文を返却する（断片のつなぎ方に依らず、文の中身だけを比べる）。"""
     return "".join(text.split())
 
 
@@ -66,7 +66,7 @@ def _squash(text: str) -> str:
     ],
 )
 def test_mark_lines(source: str, expected: str) -> None:
-    """開きタグに中身が始まる行の印を足す（正常系）。"""
+    """開きタグに中身が始まる行のマーカーを追加する（正常系）。"""
     # 実行
     marked = html_body.mark_lines(source)
     # 検証
@@ -74,7 +74,7 @@ def test_mark_lines(source: str, expected: str) -> None:
 
 
 def test_mark_lines_when_unmarked() -> None:
-    """文書の外枠と描いた文を持たない要素には足さず、印を消すと原文に戻る（正常系）。"""
+    """文書の外枠と描いた文を持たない要素には追加せず、マーカーを削除すると原文に戻る（正常系）。"""
     # 実行
     marked = html_body.mark_lines(DOCUMENT_WITH_FRAME)
     # 検証
@@ -98,7 +98,7 @@ def test_mark_lines_when_unmarked() -> None:
     ],
 )
 def test_mark_lines_when_end_line(source: str, expected: dict[str, int]) -> None:
-    """要素が閉じる行の印を足す（正常系）。"""
+    """要素が閉じる行のマーカーを追加する（正常系）。"""
     # 実行
     marked = html_body.mark_lines(source)
     # 検証
@@ -119,7 +119,7 @@ def test_mark_lines_when_end_line(source: str, expected: dict[str, int]) -> None
     ],
 )
 def test_text_of_lines(source: str, start: int, end: int, expected: str) -> None:
-    """タグをまたぐ文をつなぎ、隠れた中身と範囲の外を外す（正常系）。"""
+    """タグをまたぐ文をつなぎ、隠れた中身と範囲の外を除外する（正常系）。"""
     # 実行
     text = html_body.text_of_lines(source, start, end)
     # 検証

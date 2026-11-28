@@ -114,7 +114,7 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
       );
     } else {
       parts.push(
-        // マーカーはフォーカスを受けず、キーボードでは行のボタンを押す。押下はポインターでボタンの外のマーカーを押したときだけ受ける
+        // マーカーはフォーカスを受けず、キーボードでは行のボタンを押す。押下はポインターでボタンの外部のマーカーを押したときだけ受ける
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
         <span
           key={key}
@@ -126,7 +126,7 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
           }}
           onMouseLeave={hide}
           onClick={(event) => {
-            // マーカーはボタンの ::after より上にあるため、ボタンの外のマーカー（カードの関係する項目の行）を押したときはカードのタイトルのボタンを押したことにする（先頭のお気に入りの星は押さない）
+            // マーカーはボタンの ::after より上にあるため、ボタンの外部のマーカー（カードの関係する項目の行）を押したときはカードのタイトルのボタンを押したことにする（先頭のお気に入りの星は押さない）
             if (event.currentTarget.closest(MARKER_HOST) !== null) return;
             const card = event.currentTarget.closest("[data-card]");
             (card?.querySelector<HTMLElement>("button[data-id]") ?? card?.querySelector<HTMLElement>(MARKER_HOST))?.click();

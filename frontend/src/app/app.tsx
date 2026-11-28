@@ -1,4 +1,4 @@
-// QueryClientProvider と RouterProvider を組み、サーバーの配信では書き換えの知らせへつなぐ
+// QueryClientProvider と RouterProvider を組み、サーバーの配信では書き換えの通知しへつなぐ
 import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 import { useEffect } from "react";
@@ -8,7 +8,7 @@ import { connectEvents } from "@/shared/adapters/events-client";
 import { isEmbedded } from "@/shared/core/embedded";
 
 export const App = ({ queryClient, router }: { queryClient: QueryClient; router: ReturnType<typeof createAppRouter> }) => {
-  // 配る書き出しは書き換えの知らせを持たない
+  // 配る書き出しは書き換えの通知を持たない
   useEffect(() => (isEmbedded() ? undefined : connectEvents(queryClient)), [queryClient]);
   return (
     <QueryClientProvider client={queryClient}>

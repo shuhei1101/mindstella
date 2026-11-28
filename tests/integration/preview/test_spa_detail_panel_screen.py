@@ -37,13 +37,13 @@ from workspace_fixtures import ADOPTED_OPTIONS, RECORD_DIR, CallTool, MakeCommen
 from record_write_helpers import call_or_write, write_tool
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
 
-# 送る本文のスクロールの位置（px）
+# 送信する本文のスクロールの位置（px）
 SCROLLED_TOP = 600
 
 # 本文の高さの変化でブラウザが補正する位置のずれ（px）
 SCROLL_TOLERANCE = 10
 
-# 矢印でコードブロックを送り直す回数と、1 回ごとに待つ時間（ms）
+# 矢印でコードブロックを再送信する回数と、1 回ごとに待つ時間（ms）
 ARROW_SCROLL_ATTEMPTS = 5
 ARROW_SCROLL_WAIT_MS = 2000
 
@@ -80,7 +80,7 @@ def test_remove_can_be_cancelled(page: Page, spa_preview: str) -> None:
 
 
 def test_back_keeps_trail_over_reload(page: Page, spa_preview: str) -> None:
-    """見てきた項目の位置は履歴に持つので、再読み込みしても戻る・進むを押せる（正常系）。"""
+    """確認してきた項目の位置は履歴に持つので、再読み込みしても戻る・進むを押せる（正常系）。"""
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     back = panel.get_by_role("button", name="前の項目へ戻る")
@@ -98,7 +98,7 @@ def test_back_keeps_trail_over_reload(page: Page, spa_preview: str) -> None:
 
 
 def test_back_keeps_trail_over_filter(page: Page, spa_preview: str) -> None:
-    """絞り込みを変えても、見てきた項目の位置を保つ（正常系）。"""
+    """絞り込みを変えても、確認してきた項目の位置を保つ（正常系）。"""
     open_spa(page, spa_preview, "?tab=decisions&view=table&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     panel.get_by_role("tab", name="関連").click()
@@ -109,7 +109,7 @@ def test_back_keeps_trail_over_filter(page: Page, spa_preview: str) -> None:
 
 
 def test_restores_body_scroll(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """本文を送った項目を開き直すと、その位置へ戻る（正常系）。"""
+    """本文を送信した項目を開き直すと、その位置へ戻る（正常系）。"""
     long_body = "\n\n".join(f"段落 {number}" for number in range(200))
     url = write_preview(make_item("D-1", title="長い本文", status="未決定", body="../docs/D-1.mark.md"), make_item("D-2", title="別の項目", status="未決定"), bodies={"D-1.mark.md": long_body})
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -147,7 +147,7 @@ LINKED_BODY = (
 HTML_BODY = "<style>p { color: rgb(51, 51, 51); }</style>\n\n<h1>画面のモック</h1>\n<p>言い換えたい文</p>\n"
 
 def _panel(page: Page) -> Locator:
-    """詳細パネルを返す。"""
+    """詳細パネルを返却する。"""
     return page.get_by_role("complementary", name="詳細")
 
 
@@ -179,7 +179,7 @@ def _diff(page: Page, url: str, sel: str, item: str = "D-1", tab: str = "decisio
 
 
 def test_back_forward_label(page: Page, spa_preview: str) -> None:
-    """戻る・進むは矢印の印のボタンで、読み上げの名前は「前の項目へ戻る」「次の項目へ進む」（正常系）。"""
+    """戻る・進むは矢印のマーカーのボタンで、読み上げの名前は「前の項目へ戻る」「次の項目へ進む」（正常系）。"""
     # 準備・実行
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     panel = _panel(page)
@@ -189,7 +189,7 @@ def test_back_forward_label(page: Page, spa_preview: str) -> None:
 
 
 def test_back_forward_enabled(page: Page, spa_preview: str) -> None:
-    """戻る・進むは、その向きに見てきた項目があるときだけ押せる（正常系）。"""
+    """戻る・進むは、その向きに確認してきた項目があるときだけ押せる（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     panel = _panel(page)
@@ -223,7 +223,7 @@ def test_full_hidden_when_narrow(page: Page, spa_preview: str) -> None:
 
 
 def test_options_visible(page: Page, spa_preview: str) -> None:
-    """案の節は案を持つ検討事項にだけ出す（正常系）。"""
+    """案のセクションは案を持つ検討事項にだけ出す（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     expect(_panel(page).get_by_role("heading", name="案", exact=True)).to_be_visible()
@@ -234,7 +234,7 @@ def test_options_visible(page: Page, spa_preview: str) -> None:
 
 
 def _scroll_by_arrow(page: Page, code: Locator) -> None:
-    """コードブロックへフォーカスを移して矢印で送り、フォーカスしたまま横に送れたかを待つ。読み込みで本文が描き直されて送った位置が消えたときは送り直す。"""
+    """コードブロックへフォーカスを移して矢印で送信し、フォーカスしたまま横に送信できたかを待つ。読み込みで本文が描き直されて送信した位置が消えたときは再送信する。"""
     for _ in range(ARROW_SCROLL_ATTEMPTS):
         code.focus()
         page.keyboard.press("ArrowRight")
@@ -247,7 +247,7 @@ def _scroll_by_arrow(page: Page, code: Locator) -> None:
 
 
 def test_code_block_when_long_line(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """本文のコードブロックは、長い行を折り返さずコードブロックの中だけで横に送り、フォーカスで止まって矢印で送れ、axe の `scrollable-region-focusable` に当たらない（正常系）。"""
+    """本文のコードブロックは、長い行を折り返さずコードブロックの中だけで横に送信し、フォーカスで止まって矢印で送信でき、axe の `scrollable-region-focusable` に該当しない（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1"), bodies={"A-1.mark.md": LONG_LINES_BODY})
     open_spa(page, url, "?tab=docs&id=A-1")
@@ -276,7 +276,7 @@ def test_body_visible(page: Page, write_preview: WritePreview, make_item: MakeIt
 
 @pytest.mark.parametrize(("name", "title"), [pytest.param("図を拡大表示", "拡大表示", id="zoom"), pytest.param("原文をコピー", "コピー", id="copy")])
 def test_diagram_tool_label(page: Page, write_sample_preview: WriteSamplePreview, name: str, title: str) -> None:
-    """図の拡大表示・コピーのボタンは、印に `title` の「拡大表示」「コピー」を持つ（正常系）。"""
+    """図の拡大表示・コピーのボタンは、マーカーに `title` の「拡大表示」「コピー」を持つ（正常系）。"""
     # 準備・実行
     open_spa(page, write_sample_preview(), "?tab=decisions&id=D-3")
     _panel(page).locator(".mermaid svg").wait_for(timeout=DIAGRAM_TIMEOUT_MS)
@@ -294,7 +294,7 @@ def test_diagram_raw_label(page: Page, write_sample_preview: WriteSamplePreview)
 
 
 def test_related_visible(page: Page, write_sample_preview: WriteSamplePreview) -> None:
-    """関係する項目は、その種類の項目が 1 件以上あるときだけ節を出す（正常系）。"""
+    """関係する項目は、その種類の項目が 1 件以上あるときだけセクションを出す（正常系）。"""
     # 準備
     url = write_sample_preview()
     open_spa(page, url, "?tab=decisions&id=D-2")
@@ -311,7 +311,7 @@ def test_related_visible(page: Page, write_sample_preview: WriteSamplePreview) -
 # 詳細のコメントのテストの本文（3 行目と 5 行目の段落）
 COMMENT_BODY = "## 見出し\n\n一つ目の段落\n\n二つ目の段落\n"
 
-# 本文の中の文字が一致する段落を選び、選び終えたことを知らせる
+# 本文の中の文字が一致する段落を選び、選び終えたことを通知する
 SELECT_PARAGRAPH_JS = """(text) => {
   const block = [...document.querySelectorAll('.md [data-line-start]')].find((element) => element.textContent === text);
   const range = document.createRange();
@@ -328,7 +328,7 @@ LONG_COMMENT = "\n\n".join(f"{index} 行目のコメント" for index in range(1
 
 @pytest.fixture
 def comment_preview(write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> tuple[str, Path]:
-    """D-1 へのレビュー中のコメント C-1（5 行目の箇所つき）・C-2・C-3（長い本文）を持つワークスペースの配信の URL とフォルダを返す。"""
+    """D-1 へのレビュー中のコメント C-1（5 行目の箇所つき）・C-2・C-3（長い本文）を持つワークスペースの配信の URL とフォルダを返却する。"""
     return write_review_preview(
         make_item("D-1", title="記録の形", status="未決定", body="../docs/D-1.mark.md"),
         make_item("D-2", title="画面の幅", status="保留"),
@@ -342,7 +342,7 @@ def comment_preview(write_review_preview: WriteReviewPreview, make_item: MakeIte
 
 
 def _comments(page: Page) -> Locator:
-    """詳細パネルのレビュー中のコメントの行を上から返す。"""
+    """詳細パネルのレビュー中のコメントの行を上から返却する。"""
     return _panel(page).locator("li[data-comment]")
 
 
@@ -366,7 +366,7 @@ def test_comment_input(page: Page, comment_preview: tuple[str, Path]) -> None:
 
 
 def test_comment_input_when_toggle_open(page: Page, comment_preview: tuple[str, Path]) -> None:
-    """開閉のボタンで閉じると端末に残し、項目を移っても開き直しても閉じた形で出す。入口を押すと開いて箇所を添えた入力欄へ移る（正常系）。"""
+    """開閉のボタンで閉じると端末に残し、項目を移っても開き直しても閉じた構造で出す。起点を押すと開いて箇所を添えた入力欄へ移る（正常系）。"""
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -377,7 +377,7 @@ def test_comment_input_when_toggle_open(page: Page, comment_preview: tuple[str, 
     expect(_panel(page).get_by_role("button", name="コメントの入力を開く")).to_have_attribute("aria-expanded", "false")
     expect(_panel(page).get_by_role("textbox", name="D-2 へのコメント")).to_have_count(0)
     assert page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').commentFormClosed") is True
-    # 実行（D-1 の本文を選んで入口を押す）
+    # 実行（D-1 の本文を選んで起点を押す）
     open_spa(page, url, "?tab=decisions&id=D-1")
     expect(_panel(page).locator(".md [data-line-start='5']")).to_have_text("二つ目の段落")
     page.evaluate(SELECT_PARAGRAPH_JS, "二つ目の段落")
@@ -426,7 +426,7 @@ def test_review_order(page: Page, comment_preview: tuple[str, Path]) -> None:
 
 
 def test_selection_comment(page: Page, comment_preview: tuple[str, Path]) -> None:
-    """本文の文を選ぶと入口を出し、押すとコメントの入力に箇所を添えて入力欄へフォーカスを移す（正常系）。"""
+    """本文の文を選ぶと起点を出し、押すとコメントの入力に箇所を添えて入力欄へフォーカスを移す（正常系）。"""
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -440,7 +440,7 @@ def test_selection_comment(page: Page, comment_preview: tuple[str, Path]) -> Non
 
 
 def test_location_highlight(page: Page, comment_preview: tuple[str, Path]) -> None:
-    """レビュー中の書き込みの行から箇所を持つ書き込みの項目を開くと、その箇所に印の色の地を付けて示す（正常系）。"""
+    """レビュー中の書き込みの行から箇所を持つ書き込みの項目を開くと、その箇所にマーカーの色の背景を付けて示す（正常系）。"""
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=overview&panel=comments&review=1")
@@ -472,7 +472,7 @@ def test_row_edit(page: Page, comment_preview: tuple[str, Path]) -> None:
 
 
 def test_row_edit_when_empty(page: Page, comment_preview: tuple[str, Path]) -> None:
-    """空白だけの本文は送らず、入れてから直すよう `role="alert"` で出す（異常系）。"""
+    """空白だけの本文は送信せず、入れてから修正するよう `role="alert"` で出す（異常系）。"""
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -560,7 +560,7 @@ def test_diff_point_visible(page: Page, write_history_preview: WriteReviewPrevie
 
 
 def test_new_badge_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """差分の表示の間、開いた項目がその時点で足されたときだけ題の横に新規の札を出す（正常系）。"""
+    """差分の表示の間、開いた項目がその時点で追加されたときだけタイトルの横に新規の札を出す（正常系）。"""
     # 準備
     url, _ = write_history_preview()
     expect(_diff(page, url, "V-2").get_by_role("heading", level=2)).not_to_contain_text("新規")
@@ -590,7 +590,7 @@ def test_body_diff_visible(page: Page, write_history_preview: WriteReviewPreview
 
 
 def test_id_link_when_diff_visible(page: Page, make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
-    """差分の表示の間も、残した・足したブロックの項目の ID はリンクにし、削除したブロックの中の ID はリンクにしない（正常系）。"""
+    """差分の表示の間も、残した・追加したブロックの項目の ID はリンクにし、削除したブロックの中の ID はリンクにしない（正常系）。"""
     # 準備（D-1 の本文の 2 段落目を、まとまり V-2 で書き換える）
     root = make_workspace()
     workspace = str(root)
@@ -623,7 +623,7 @@ def test_diagram_diff_visible(page: Page, write_history_preview: WriteReviewPrev
 
 
 def test_diagram_raw_diff_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """差分の表示の間、図の Raw を押すと記法の行ごとに足した行と消した行を印つきで出す（正常系）。"""
+    """差分の表示の間、図の Raw を押すと記法の行ごとに追加した行と削除した行をマーカーつきで出す（正常系）。"""
     # 準備
     url, _ = write_history_preview()
     panel = _diff(page, url, "V-2")
@@ -654,8 +654,8 @@ def test_trimmed_note_visible(page: Page, write_history_preview: WriteReviewPrev
 
 
 def test_body_unavailable_label(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """変更履歴の本文の差分が今の本文に当たらないと、本文の差分を出せない旨を出す（正常系）。"""
-    # 準備（D-1 の変更履歴の本文の差分を今の本文に当たらなくする）
+    """変更履歴の本文の差分が今の本文に該当しないと、本文の差分を出せない旨を出す（正常系）。"""
+    # 準備（D-1 の変更履歴の本文の差分を今の本文に該当しなくする）
     url, root = write_history_preview()
     mismatch_body_diff(root, "D-1")
     # 実行
@@ -700,7 +700,7 @@ def test_body_too_large_visible(page: Page, write_history_preview: WriteReviewPr
 
 
 def test_library_note_label(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """jsdiff を読めないときは、差分のライブラリを読めない旨を出す（異常系）。"""
+    """jsdiff を読み込めないときは、差分のライブラリを読み込めない旨を出す（異常系）。"""
     # 準備
     url, _ = write_history_preview()
     page.route(JSDIFF_URL_PATTERN, lambda route: route.abort())
@@ -711,7 +711,7 @@ def test_library_note_label(page: Page, write_history_preview: WriteReviewPrevie
 
 
 def test_library_note_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """jsdiff を読めたときは、差分のライブラリを読めない旨を出さない（正常系）。"""
+    """jsdiff を読み込めたときは、差分のライブラリを読み込めない旨を出さない（正常系）。"""
     # 準備・実行
     url, _ = write_history_preview()
     panel = _diff(page, url, "V-2")
@@ -721,7 +721,7 @@ def test_library_note_visible(page: Page, write_history_preview: WriteReviewPrev
 
 
 def test_scroll_region_visible(page: Page, spa_preview: str) -> None:
-    """本文のスクロール領域を常に出し、読み上げの名前は「詳細の本文」で、キーボードで送れる（正常系）。"""
+    """本文のスクロール領域を常に出し、読み上げの名前は「詳細の本文」で、キーボードで送信できる（正常系）。"""
     # 準備・実行
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     region = _panel(page).get_by_role("region", name="詳細の本文")
@@ -731,7 +731,7 @@ def test_scroll_region_visible(page: Page, spa_preview: str) -> None:
 
 
 def test_heading_link_label(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """見出しのリンクは「#」の印で、読み上げの名前は「見出し「{見出し}」へのリンク」（正常系）。"""
+    """見出しのリンクは「#」のマーカーで、読み上げの名前は「見出し「{見出し}」へのリンク」（正常系）。"""
     # 準備・実行
     panel = _linked(page, write_preview, make_item)
     link = panel.get_by_role("link", name="見出し「保存先」へのリンク")
@@ -740,7 +740,7 @@ def test_heading_link_label(page: Page, write_preview: WritePreview, make_item: 
 
 
 def test_heading_link_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """見出しの無い本文には、見出しのリンクを置かない（正常系）。"""
+    """見出しの無い本文には、見出しのリンクを配置しない（正常系）。"""
     # 準備・実行
     url = write_preview(make_item("A-1"), bodies={"A-1.mark.md": "見出しの無い段落\n"})
     open_spa(page, url, "?tab=docs&id=A-1")
@@ -750,7 +750,7 @@ def test_heading_link_visible(page: Page, write_preview: WritePreview, make_item
 
 
 def test_term_mark_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """本文の文中に用語のタイトルが出てくるときだけ印を付け、コードブロックの中には付けない（正常系）。"""
+    """本文の文中に用語のタイトルが出てくるときだけマーカーを付け、コードブロックの中には付けない（正常系）。"""
     # 準備・実行
     panel = _linked(page, write_preview, make_item)
     # 検証
@@ -759,7 +759,7 @@ def test_term_mark_visible(page: Page, write_preview: WritePreview, make_item: M
 
 
 def test_term_tip_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """本文の印に乗せている間だけツールチップを出す（正常系）。"""
+    """本文のマーカーに乗せている間だけツールチップを出す（正常系）。"""
     # 準備
     panel = _linked(page, write_preview, make_item)
     tip = page.locator("[popover]:popover-open")
@@ -795,7 +795,7 @@ def test_id_link_tooltip_action(page: Page, write_preview: WritePreview, make_it
 
 
 def _thread_linked(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_post: MakePost) -> Locator:
-    """本文にスレッドの ID（TH-2）・書き込みの ID（TH-2-2）・スレッドに無い書き込みの ID（TH-2-9）・記録に無い ID（TH-99）を持つ D-1 を開いた詳細パネルを返す。"""
+    """本文にスレッドの ID（TH-2）・書き込みの ID（TH-2-2）・スレッドに無い書き込みの ID（TH-2-9）・記録に無い ID（TH-99）を持つ D-1 を開いた詳細パネルを返却する。"""
     url, _ = write_review_preview(
         make_item("D-1", title="本文の題", status="未決定", body="../docs/D-1.mark.md"),
         bodies={"D-1.mark.md": "続きは TH-2 で、比較は TH-2-2 にあります。TH-2-9 と TH-99 は記録にありません。\n"},
@@ -894,7 +894,7 @@ def test_lead_visible(page: Page, write_sample_preview: WriteSamplePreview) -> N
 
 
 def test_recommended_label(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """推奨の印の文言は「推奨」（正常系）。"""
+    """推奨のマーカーの文言は「推奨」（正常系）。"""
     # 準備・実行
     url = write_preview(make_item("D-1", status="未決定", options=[{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B", "recommended": True}]))
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -903,7 +903,7 @@ def test_recommended_label(page: Page, write_preview: WritePreview, make_item: M
 
 
 def test_recommended_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """採用した案があるときは、推奨の印を出さない（正常系）。"""
+    """採用した案があるときは、推奨のマーカーを出さない（正常系）。"""
     # 準備・実行
     url = write_preview(make_item("D-1", status="決定済み", options=[{"key": "A", "content": "案 A", "adopted": True}, {"key": "B", "content": "案 B", "recommended": True}]))
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -912,7 +912,7 @@ def test_recommended_visible(page: Page, write_preview: WritePreview, make_item:
 
 
 def test_adopted_label(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """採用した案と理由の節の見出しは「採用した案と理由」（正常系）。"""
+    """採用した案と理由のセクションの見出しは「採用した案と理由」（正常系）。"""
     # 準備・実行
     url = write_preview(make_item("D-1", status="決定済み", answer="種類ごとに分ける", reason="探しやすい", options=ADOPTED_OPTIONS))
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -921,7 +921,7 @@ def test_adopted_label(page: Page, write_preview: WritePreview, make_item: MakeI
 
 
 def test_adopted_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """`answer`・`reason` のどちらも持たない検討事項には、採用した案と理由の節を置かない（正常系）。"""
+    """`answer`・`reason` のどちらも持たない検討事項には、採用した案と理由のセクションを配置しない（正常系）。"""
     # 準備・実行
     url = write_preview(make_item("D-1", status="未決定"))
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -941,7 +941,7 @@ def test_value_text_visible(page: Page, write_preview: WritePreview, make_item: 
 
 
 def test_withdrawn_badge_visible(page: Page, write_removed_preview: WriteReviewPreview) -> None:
-    """取り下げた項目は、差分の表示によらず題の右に取り下げの札を置く（正常系）。"""
+    """取り下げた項目は、差分の表示によらずタイトルの右に取り下げの札を配置する（正常系）。"""
     # 準備
     url, _ = write_removed_preview()
     open_spa(page, url, "?tab=docs&id=A-2")
@@ -953,7 +953,7 @@ def test_withdrawn_badge_visible(page: Page, write_removed_preview: WriteReviewP
 
 
 def test_withdrawn_reason_label(page: Page, write_removed_preview: WriteReviewPreview) -> None:
-    """取り下げた理由の節の見出しは「取り下げた理由」で、理由を出す（正常系）。"""
+    """取り下げた理由のセクションの見出しは「取り下げた理由」で、理由を出す（正常系）。"""
     # 準備・実行
     url, _ = write_removed_preview()
     open_spa(page, url, "?tab=docs&id=A-2")
@@ -964,7 +964,7 @@ def test_withdrawn_reason_label(page: Page, write_removed_preview: WriteReviewPr
 
 
 def test_withdrawn_reason_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """検討事項とタスクの `reason` は、取り下げた理由の節に出さない（正常系）。"""
+    """検討事項とタスクの `reason` は、取り下げた理由のセクションに出さない（正常系）。"""
     # 準備・実行
     url = write_preview(make_item("T-1", status="中止", reason="タスクの理由"))
     open_spa(page, url, "?tab=tasks&id=T-1")
@@ -974,7 +974,7 @@ def test_withdrawn_reason_visible(page: Page, write_preview: WritePreview, make_
 
 
 def test_format_badge_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """資料の見出しにだけ本文の形式の札を置く（正常系）。"""
+    """資料の見出しにだけ本文の形式の札を配置する（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1", body="../docs/A-1.html"), make_item("D-1"), bodies={"A-1.html": HTML_BODY})
     open_spa(page, url, "?tab=docs&id=A-1")
@@ -997,7 +997,7 @@ def test_html_body_visible(page: Page, write_preview: WritePreview, make_item: M
 
 
 def test_html_body_action(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """HTML の本文の中の外のページへのリンクは、枠の中では移らず新しいタブで開く（正常系）。"""
+    """HTML の本文の中の外部のページへのリンクは、枠の中では移らず新規のタブで開く（正常系）。"""
     # 準備
     body = '<p><a id="out" href="https://example.com/">外のページ</a></p>\n'
     url = write_preview(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": body})
@@ -1022,7 +1022,7 @@ def test_html_code_block_visible(page: Page, write_preview: WritePreview, make_i
 
 
 def test_html_code_block_action(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """`html` のコードブロックの枠の中の相対の URL のリンクは、押しても移らない（正常系）。"""
+    """`html` のコードブロックのブロックの中の相対の URL のリンクは、押しても移らない（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1"), bodies={"A-1.mark.md": '```html\n<p><a id="rel" href="other.html">相対</a></p>\n```\n'})
     open_spa(page, url, "?tab=docs&id=A-1")
@@ -1046,7 +1046,7 @@ def test_html_body_diff_visible(page: Page, write_html_body_layout_preview: Writ
 
 
 def test_html_body_diff_action(page: Page, write_html_body_layout_preview: WriteReviewPreview) -> None:
-    """HTML の本文の差分の描いた結果の枠の中のリンク以外の文も、本文と同じ枠で描く（正常系）。"""
+    """HTML の本文の差分の描いた結果のブロックの中のリンク以外の文も、本文と同じ枠で描く（正常系）。"""
     # 準備・実行
     url, _ = write_html_body_layout_preview()
     panel = _diff(page, url, "V-2", item="A-1", tab="docs")
@@ -1055,7 +1055,7 @@ def test_html_body_diff_action(page: Page, write_html_body_layout_preview: Write
 
 
 def test_description_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """説明の節は `description` を持つ資料・調査にだけ出す（正常系）。"""
+    """説明のセクションは `description` を持つ資料・調査にだけ出す（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1", description="資料の説明"), make_item("A-2"), bodies={"A-1.mark.md": "本文\n", "A-2.mark.md": "本文\n"})
     open_spa(page, url, "?tab=docs&id=A-1")
@@ -1067,7 +1067,7 @@ def test_description_visible(page: Page, write_preview: WritePreview, make_item:
 
 
 def test_aliases_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """エイリアスの節は `aliases` を持つ資料・調査にだけ出す（正常系）。"""
+    """エイリアスのセクションは `aliases` を持つ資料・調査にだけ出す（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1", aliases=["特殊効果"]), make_item("A-2"), bodies={"A-1.mark.md": "本文\n", "A-2.mark.md": "本文\n"})
     open_spa(page, url, "?tab=docs&id=A-1")
@@ -1088,7 +1088,7 @@ def test_kind_and_id_visible(page: Page, spa_preview: str) -> None:
 
 
 def test_head_title_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """見出しのタイトルは本文の先頭のタイトルが外れている間だけ出す（正常系）。"""
+    """見出しのタイトルは本文の先頭のタイトルが除外されている間だけ出す（正常系）。"""
     # 準備
     long_body = "\n\n".join(f"{number} 番目の段落" for number in range(1, 121)) + "\n"
     url = write_preview(make_item("A-1", title="長い本文の資料"), bodies={"A-1.mark.md": long_body})
@@ -1187,7 +1187,7 @@ def test_edit_visible(page: Page, write_history_preview: WriteReviewPreview) -> 
 
 
 def test_head_pending_mark_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """保存待ちの編集がある項目の見出しにだけ、保存待ちの印を出す（正常系）。"""
+    """保存待ちの編集がある項目の見出しにだけ、保存待ちのマーカーを出す（正常系）。"""
     # 準備
     url, _ = write_edit_preview(*edit_items(make_item, "D"), make_item("D-4"), edits=edit_edits(make_edit, "D"))
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -1199,7 +1199,7 @@ def test_head_pending_mark_visible(page: Page, write_edit_preview: WriteReviewPr
 
 
 def test_key_pending_mark_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """保存待ちの編集があるキーの名前の右にだけ、保存待ちの印を出す（正常系）。"""
+    """保存待ちの編集があるキーの名前の右にだけ、保存待ちのマーカーを出す（正常系）。"""
     # 準備・実行
     url, _ = write_edit_preview(*edit_items(make_item, "D"), edits=edit_edits(make_edit, "D"))
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -1296,7 +1296,7 @@ def test_resizer_visible(page: Page, spa_preview: str) -> None:
 
 
 def test_resizer_when_coarse_pointer(browser: Browser, spa_preview: str) -> None:
-    """指で操作する端末では幅の区切りを 44px の帯にし、パネルの左端の線を帯の中央に挟む。マウスの端末では 24px の帯をパネルの内側の左端に置く（正常系）。"""
+    """指で操作する端末では幅の区切りを 44px のバーにし、パネルの左端の線をバーの中央に挟む。マウスの端末では 24px のバーをパネルの内側の左端に配置する（正常系）。"""
     # 準備
     touch = browser.new_context(has_touch=True, viewport={"width": 1280, "height": 800})
     mouse = browser.new_context(viewport={"width": 1280, "height": 800})
@@ -1316,7 +1316,7 @@ def test_resizer_when_coarse_pointer(browser: Browser, spa_preview: str) -> None
     assert abs(mouse_box["left"] - mouse_box["panelLeft"]) <= 2
 
 
-# 幅の区切りの幅・左端・中央と、詳細パネルの左端を返す
+# 幅の区切りの幅・左端・中央と、詳細パネルの左端を返却する
 _SEPARATOR_BOX_JS = """(e) => {
     const box = e.getBoundingClientRect();
     const panel = e.closest('aside, [role=complementary]').getBoundingClientRect();
@@ -1379,7 +1379,7 @@ def test_export_label(page: Page, write_preview: WritePreview, make_item: MakeIt
 
 
 def test_export_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """エクスポートは本文が Markdown の資料にだけ置き、HTML の資料・資料以外・編集の表示の間は置かない（正常系）。"""
+    """エクスポートは本文が Markdown の資料にだけ配置し、HTML の資料・資料以外・編集の表示の間は配置しない（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1"), make_item("A-2", body="../docs/A-2.html"), make_item("D-1"), bodies={"A-1.mark.md": "本文\n", "A-2.html": HTML_BODY})
     # 実行・検証（HTML の資料と資料以外）
@@ -1440,7 +1440,7 @@ def test_embedded_diff_visible(make_workspace: MakeWorkspace, call_tool: CallToo
 
 
 def test_tags_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """タグは項目がタグを持つときだけ並べ、主題のタグに印を付ける（正常系）。"""
+    """タグは項目がタグを持つときだけ並べ、主題のタグにマーカーを付ける（正常系）。"""
     # 準備
     url = write_preview(make_item("D-1", tags=[{"name": "画面", "main": True}]), make_item("D-2", tags=[]))
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -1469,7 +1469,7 @@ def test_voice_input(
     start_fake_transcriber: Callable[..., Any],
     start_voice_preview: _StartVoicePreview,
 ) -> None:
-    """コメントの入力の音声入力の状態を、文字起こしの可否で決める。使えるときはマイクのボタンを押せる（正常系）。"""
+    """コメントの入力の音声入力の状態を、文字起こしの可否で決める。使用できるときはマイクのボタンを押せる（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, _ = start_voice_preview(fake.url, make_item("D-1"))
@@ -1542,7 +1542,7 @@ def test_voice_input_reviewed_after_moving(
     expect(done).to_be_focused()
     # 実行（文字起こし）
     done.click()
-    # 検証（レビュー中に溜めて入力欄を空にし、トップバーの表示を消す）
+    # 検証（レビュー中に溜めて入力欄を空にし、トップバーの表示を削除する）
     expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
     expect(form.locator("textarea")).to_have_value("")
     expect(page.get_by_role("button", name=re.compile("^音声入力中"))).to_have_count(0)
@@ -1566,27 +1566,27 @@ def test_voice_input_when_service_stopped(
 
 
 def test_edit_relations(page: Page, spa_preview: str) -> None:
-    """関係の入力は種類ごとに見出しを置き、ID かタイトルで足すと保存待ちに溜め、当たらない値は誤りを出す（正常系）。"""
+    """関係の入力は種類ごとに見出しを配置し、ID かタイトルで追加すると保存待ちに溜め、該当しない値は誤りを出す（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     page.get_by_role("button", name="編集する").click()
     # 検証（種類ごとの見出し）
     for name in ("前提", "親", "関連"):
         expect(page.get_by_role("group", name=name)).to_be_visible()
-    # 実行（タイトルで前提を足す）
+    # 実行（タイトルで前提を追加する）
     adding = page.get_by_role("combobox", name="前提を追加")
     adding.fill("画面の幅")
     adding.press("Enter")
-    # 検証（タイトルで前提を足す）
+    # 検証（タイトルで前提を追加する）
     expect(page.get_by_role("group", name="前提").get_by_role("button", name="D-2 を解除")).to_be_visible()
     page.get_by_role("button", name="保存待ち").first.click()
     expect(page.get_by_role("complementary", name="保存待ちの編集")).to_contain_text("D-2")
     page.keyboard.press("Escape")
-    # 実行（当たらない ID を入れる）
+    # 実行（該当しない ID を入れる）
     parent = page.get_by_role("combobox", name="親を追加")
     parent.fill("D-99")
     parent.press("Enter")
-    # 検証（当たらない ID を入れる）
+    # 検証（該当しない ID を入れる）
     expect(parent).to_have_attribute("aria-invalid", "true")
     expect(parent).to_have_value("D-99")
     expect(page.locator(f"#{parent.get_attribute('aria-describedby')}")).to_have_text(
@@ -1620,7 +1620,7 @@ def test_related_items_by_type(page: Page, write_preview: WritePreview, make_ite
     ],
 )
 def test_comments_button(page: Page, spa_preview: str, search: str, expected: int) -> None:
-    """見出しのコメントの一覧のボタンは、詳細パネルにだけ置き、押すとその項目で絞ったコメントの一覧を開いて履歴に積まない（正常系）。"""
+    """見出しのコメントの一覧のボタンは、詳細パネルにだけ配置し、押すとその項目で絞ったコメントの一覧を開いて履歴に追加しない（正常系）。"""
     # 準備
     open_spa(page, spa_preview, search)
     page.get_by_text("記録の形").first.wait_for()
@@ -1733,7 +1733,7 @@ OVERFLOW_BODY = "\n\n".join(f"{index} 段落目の本文。詳細パネルの高
 
 @pytest.fixture
 def long_comment_preview(write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> tuple[str, Path]:
-    """本文があふれる D-3 とレビュー中のコメント C-1、本文の短い D-2 を持つワークスペースの配信の URL とフォルダを返す。"""
+    """本文があふれる D-3 とレビュー中のコメント C-1、本文の短い D-2 を持つワークスペースの配信の URL とフォルダを返却する。"""
     return write_review_preview(
         make_item("D-3", title="長い記録", status="未決定", body="../docs/D-3.mark.md"),
         make_item("D-2", title="画面の幅", status="保留"),
@@ -1789,12 +1789,12 @@ def test_review_comments_scroll_with_body(page: Page, long_comment_preview: tupl
     assert form.bounding_box() == before
     assert_bottom_aligned(form, _panel(page))
 
-# 本文の目次を確かめる、見出しを持つ資料の本文
+# 本文の目次を確認する、見出しを持つ資料の本文
 TOC_BODY = "# 目的\n\n本文\n\n## 保存先\n\n本文\n\n### 決め方\n\n本文\n"
 
 
 def _tabs(panel: Locator) -> Locator:
-    """詳細の本文の切り替えのタブを返す。"""
+    """詳細の本文の切り替えのタブを返却する。"""
     return panel.get_by_role("tablist", name="詳細の表示").get_by_role("tab")
 
 
@@ -1846,7 +1846,7 @@ def test_supplement_tabs_when_arrow(page: Page, spa_preview: str) -> None:
 
 
 def test_body_toc(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
-    """見出しを持つ Markdown の本文は目次のボタンを出し、項目を押すと「本文」を選んで search の `h` を置き換え、履歴に積まない（正常系）。"""
+    """見出しを持つ Markdown の本文は目次のボタンを出し、項目を押すと「本文」を選んで search の `h` を置き換え、履歴に追加しない（正常系）。"""
     # 準備
     url = write_preview(
         make_item("A-1", title="目次の資料", status="確認中", body="../docs/A-1.mark.md"),
@@ -1895,7 +1895,7 @@ def test_body_toc_when_hidden(write_preview: WritePreview, make_item: MakeItem, 
 
 
 def _ordered_tasks(make_item: MakeItem) -> tuple[dict[str, Any], ...]:
-    """同じ状態の 3 件のタスクを返す（ボードの列の並びは連番の順）。"""
+    """同じ状態の 3 件のタスクを返却する（ボードの列の並びは連番の順）。"""
     return tuple(make_item(f"T-{number}", title=f"{number} 件目のタスク") for number in (1, 2, 3))
 
 
@@ -1946,7 +1946,7 @@ def test_sibling_nav_keys(page: Page, write_preview: WritePreview, make_item: Ma
 
 
 def test_sibling_nav_off_by_setting(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """表示の設定で「1 文字のショートカットを使用する」を外すと、`j`・`k` で移らずボタンはキーを持たない（正常系）。"""
+    """表示の設定で「1 文字のショートカットを使用する」を除外すると、`j`・`k` で移らずボタンはキーを持たない（正常系）。"""
     # 準備
     url = write_preview(*_ordered_tasks(make_item))
     open_spa(page, url, "?tab=tasks&panel=display")
@@ -1988,7 +1988,7 @@ def test_back_skips_sort(page: Page, write_preview: WritePreview, make_item: Mak
 
 
 def test_tab_switch_replaces_history(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """タブの帯で画面を移っても履歴は増えない（正常系）。"""
+    """タブのバーで画面を移っても履歴は増えない（正常系）。"""
     # 準備
     _open_from_board(page, write_preview(*_ordered_tasks(make_item), make_item("D-1")), "T-1")
     before = page.evaluate("history.length")
@@ -2044,7 +2044,7 @@ def test_related_title_id_links(page: Page, write_preview: WritePreview, make_it
 
 
 def _touch_page(browser: Browser) -> Page:
-    """指で操作するスマホ（幅 390px）のページを返す。"""
+    """指で操作するスマホ（幅 390px）のページを返却する。"""
     context = browser.new_context(has_touch=True, is_mobile=True, viewport=TOUCH_VIEWPORT)
     return context.new_page()
 
@@ -2089,7 +2089,7 @@ CHOICE_OPTIONS = [{"key": "A", "content": "種類ごとに分ける"}, {"key": "
 
 @pytest.fixture
 def choice_preview(write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> tuple[str, Path]:
-    """未決定の D-1・要見直しの D-2・案 A を採用した決定済みの D-3 と、D-1 へのコメント C-1 を持つワークスペースの配信の URL とフォルダを返す。"""
+    """未決定の D-1・要見直しの D-2・案 A を採用した決定済みの D-3 と、D-1 へのコメント C-1 を持つワークスペースの配信の URL とフォルダを返却する。"""
     return write_review_preview(
         make_item("D-1", title="キーの分け方", status="未決定", options=CHOICE_OPTIONS),
         make_item("D-2", title="保存先", status="要見直し", options=[{**CHOICE_OPTIONS[0], "adopted": True}, CHOICE_OPTIONS[1]]),

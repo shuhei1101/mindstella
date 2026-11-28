@@ -32,10 +32,10 @@ CREATED: dict[str, Any] = {
 
 
 class _Requests:
-    """MindStella の API の呼び出しを控え、決めた応答を順に返す偽の request。"""
+    """MindStella の API の呼び出しを記録し、決めた応答を順に返却する偽の request。"""
 
     def __init__(self, *responses: tuple[int, dict[str, Any]]) -> None:
-        """返す応答を呼ばれる順に受け取る。"""
+        """返却する応答を呼ばれる順に受け取る。"""
         self.calls: list[tuple[str, str, dict[str, Any] | None]] = []
         self._responses = list(responses)
 
@@ -47,7 +47,7 @@ class _Requests:
         body: dict[str, Any] | None = None,
         timeout: float = 0,
     ) -> tuple[int, dict[str, Any]]:
-        """呼び出しを控え、次の応答を返す。"""
+        """呼び出しを記録し、次の応答を返却する。"""
         self.calls.append((method, path, body))
         return self._responses[len(self.calls) - 1]
 
@@ -55,7 +55,7 @@ class _Requests:
 def _run_start(
     argv: list[str], request: _Requests, environ: dict[str, str] | None = None
 ) -> tuple[int, str, str]:
-    """run_start を呼び、終了コードと標準出力・標準エラーを返す。"""
+    """run_start を呼び、終了コードと標準出力・標準エラーを返却する。"""
     stdout = io.StringIO()
     stderr = io.StringIO()
     code = launch.run_start(
@@ -65,7 +65,7 @@ def _run_start(
 
 
 def test_find_plugin_dir() -> None:
-    """mindstella の installPath を返す（正常系）。"""
+    """mindstella の installPath を返却する（正常系）。"""
     # 実行
     result = launch.find_plugin_dir([OTHER_PLUGIN, MINDSTELLA_PLUGIN])
     # 検証
@@ -105,7 +105,7 @@ def test_run_launch_when_plugin_missing(capsys: pytest.CaptureFixture[str]) -> N
     "text", [pytest.param("{", id="not_json"), pytest.param("{}", id="not_array")]
 )
 def test_run_launch_when_listing_invalid(capsys: pytest.CaptureFixture[str], text: str) -> None:
-    """一覧を読めなければ 1（正常系）。"""
+    """一覧を読み込めなければ 1（正常系）。"""
     # 実行
     exit_code = launch.run_launch(["--find-plugin"], stdin=io.StringIO(text))
     # 検証
@@ -114,13 +114,13 @@ def test_run_launch_when_listing_invalid(capsys: pytest.CaptureFixture[str], tex
 
 
 class _ApiHandler(BaseHTTPRequestHandler):
-    """パスで 201 か 409 の problem+json を返し、受けた Host を控える偽の常駐サーバー。"""
+    """パスで 201 か 409 の problem+json を返却し、受けた Host を記録する偽の常駐サーバー。"""
 
     # 受けた Host
     hosts: ClassVar[list[str]] = []
 
     def do_POST(self) -> None:
-        """/conflict なら 409、ほかは 201 を返す。"""
+        """/conflict なら 409、ほかは 201 を返却する。"""
         self.hosts.append(self.headers["Host"])
         length = int(self.headers.get("Content-Length") or 0)
         self.rfile.read(length)
@@ -145,7 +145,7 @@ class _ApiHandler(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def api_port() -> Iterator[int]:
-    """偽の常駐サーバーを空きポートで立て、そのポートを返す。"""
+    """偽の常駐サーバーを空きポートで起動し、そのポートを返却する。"""
     _ApiHandler.hosts = []
     server = ThreadingHTTPServer(("127.0.0.1", 0), _ApiHandler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -155,7 +155,7 @@ def api_port() -> Iterator[int]:
 
 
 def test_api_request(api_port: int) -> None:
-    """ステータスと JSON の本文を返し、Host を 127.0.0.1:{port} で送る（正常系）。"""
+    """ステータスと JSON の本文を返却し、Host を 127.0.0.1:{port} で送信する（正常系）。"""
     # 実行
     created = launch.api_request(api_port, "POST", "/workspaces", {"folder": "/w"}, 5.0)
     conflict = launch.api_request(api_port, "POST", "/conflict", {}, 5.0)
@@ -234,7 +234,7 @@ def test_run_start_exists() -> None:
     ],
 )
 def test_run_start_error(responses: list[tuple[int, dict[str, Any]]], texts: list[str]) -> None:
-    """作成に失敗したら 1 を返し、理由を出す（異常系）。"""
+    """作成に失敗したら 1 を返却し、理由を出す（異常系）。"""
     # 実行
     code, _stdout, stderr = _run_start(["/w/家計簿"], _Requests(*responses))
     # 検証

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-# 偽の Claude Code を動かす tmux のペインを立てる fixture
+# 偽の Claude Code を動かす tmux のペインを起動する fixture
 from claude_pane_fixtures import start_claude_pane  # noqa: F401
 
 # 起動スクリプトを隔離して動かす fixture
@@ -48,10 +48,10 @@ type RunClaude = Callable[..., subprocess.CompletedProcess[str]]
 # claude の 1 コマンドを待つ上限秒数（マーケットプレイスの取り込みを含む）
 CLAUDE_COMMAND_TIMEOUT_SEC = 180
 
-# このファイルから見たリポジトリの直下（tests/conftest.py の 1 つ上）
+# このファイルから確認したリポジトリの直下（tests/conftest.py の 1 つ上）
 REPO_ROOT_PARENT_DEPTH = 1
 
-# 手元のシェルの値をテストへ持ち込まないよう消す、配信のフックと許可するホスト名の環境変数
+# 手元のシェルの値をテストへ持ち込まないよう削除する、配信のフックと許可するホスト名の環境変数
 ISOLATED_ENV_NAMES = (
     "MINDSTELLA_PREVIEW_START_HOOK",
     "MINDSTELLA_PREVIEW_STOP_HOOK",
@@ -61,7 +61,7 @@ ISOLATED_ENV_NAMES = (
 
 @pytest.fixture(scope="session", autouse=True)
 def isolate_preview_env() -> Iterator[None]:
-    """テスト全体の始まる前に手元のフックと許可するホスト名の環境変数を消し、終わったら戻す。"""
+    """テスト全体の始まる前に手元のフックと許可するホスト名の環境変数を削除し、終わったら戻す。"""
     with pytest.MonkeyPatch.context() as patch:
         for name in ISOLATED_ENV_NAMES:
             patch.delenv(name, raising=False)
@@ -70,13 +70,13 @@ def isolate_preview_env() -> Iterator[None]:
 
 @pytest.fixture
 def repo_root() -> Path:
-    """マーケットプレイスとして登録するリポジトリの作業ツリーの直下を返す。"""
+    """マーケットプレイスとして登録するリポジトリの作業ツリーの直下を返却する。"""
     return Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
 
 
 @pytest.fixture
 def run_claude(tmp_path: Path) -> RunClaude:
-    """テストごとの空の一時フォルダを設定のフォルダにして claude を実行する関数を返す。"""
+    """テストごとの空の一時フォルダを設定のフォルダにして claude を実行する関数を返却する。"""
     # 利用者の環境を汚さないよう、設定のフォルダをテストごとの空のフォルダに差し替える
     config_dir = tmp_path / "claude-config"
     config_dir.mkdir()
@@ -85,7 +85,7 @@ def run_claude(tmp_path: Path) -> RunClaude:
     def _run(
         *args: str, extra_env: dict[str, str] | None = None
     ) -> subprocess.CompletedProcess[str]:
-        """claude にサブコマンドを渡して実行し、終了コードが 0 以外なら例外にする。extra_env は環境変数に足す。"""
+        """claude にサブコマンドを引き渡して実行し、終了コードが 0 以外なら例外にする。extra_env は環境変数に追加する。"""
         return subprocess.run(
             ["claude", *args],
             env={**env, **(extra_env or {})},

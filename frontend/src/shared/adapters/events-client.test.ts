@@ -23,7 +23,7 @@ const startRecording = async (): Promise<void> => {
   await startVoice(T1);
 };
 
-/** 記録の query の読み直しの回数 */
+/** 記録の query の再読み込みの回数 */
 const recordsInvalidations = (invalidate: { mock: { calls: readonly (readonly unknown[])[] } }): number =>
   invalidate.mock.calls.filter((args) => JSON.stringify((args[0] as { queryKey?: unknown } | undefined)?.queryKey) === JSON.stringify(["/api/records"])).length;
 
@@ -41,7 +41,7 @@ describe("connectEvents", () => {
     useConnectionStore.setState({ connection: "online" });
   });
 
-  // changed で読み直す（正常系）
+  // changed で再読み込みする（正常系）
   test("connect_events_when_changed", () => {
     // 準備
     const queryClient = new QueryClient();
@@ -98,7 +98,7 @@ describe("connectEvents", () => {
     // 検証
     expect(useDuplicateIdsStore.getState().ids).toEqual(["D-1"]);
   });
-  // 入力中の changed は保留し、離れたら 1 回だけ読み直す（正常系）
+  // 入力中の changed は保留し、離れたら 1 回だけ再読み込みする（正常系）
   test("connect_events_when_typing", () => {
     // 準備
     const textarea = document.createElement("textarea");
@@ -152,7 +152,7 @@ describe("checkVoiceDestination", () => {
     expect(readVoiceState().notice).toBeNull();
   });
 
-  // 読めなければ何もしない（正常系）
+  // 読み込めなければ何もしない（正常系）
   test("check_voice_destination_when_unreadable", async () => {
     // 準備
     await startRecording();

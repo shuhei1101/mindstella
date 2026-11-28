@@ -1,7 +1,7 @@
-"""PreToolUse のフックで、mindstella のツールを呼んだセッションの値をツールの入力の `session` に入れて返す。
+"""PreToolUse のフックで、mindstella のツールを呼んだセッションの値をツールの入力の `session` に入れて返却する。
 
-ツールを呼ぶたびにシステムの `python3` で起動するため、Python 3.8 で読める構文と標準ライブラリだけで書く。
-使い方（Claude Code がフックの入力の JSON を標準入力へ渡す）:
+ツールを呼ぶたびにシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
+使用方法（Claude Code がフックの入力の JSON を標準入力へ引き渡す）:
 python3 inject_session.py
 """
 
@@ -18,13 +18,13 @@ from typing import Any, TextIO
 # 親をたどるときに Claude Code とみなす `ps -o comm=` の値
 CLAUDE_COMMAND = "claude"
 
-# フックのプロセスの親から `ps` でたどる段の上限
+# フックのプロセスの親から `ps` でたどる段階の上限
 PARENT_DEPTH_MAX = 32
 
 # `CLAUDE_CONFIG_DIR` が無いか空のときの Claude Code の設定のフォルダ
 DEFAULT_CONFIG_DIR = Path.home() / ".claude"
 
-# 起動時刻の starttime を読む /proc（無い OS では `ps -o lstart=` を使う）
+# 起動時刻の starttime を読み込む /proc（無い OS では `ps -o lstart=` を使用する）
 PROC_DIR = Path("/proc")
 
 # `/proc/{PID}/stat` のコマンドの名前を閉じる最後の `)` より後ろを空白で分けたときの、22 番目の欄 starttime の位置
@@ -51,7 +51,7 @@ def main(
         hook_input = json.loads((sys.stdin if stdin is None else stdin).read())
     except ValueError:
         hook_input = None
-    # 読めない入力: ツールの呼び出しを止めないよう、何も出さずに終える
+    # 読み込めない入力: ツールの呼び出しを止めないよう、何も出さずに終える
     if not isinstance(hook_input, dict):
         return 0
     cwd = hook_input.get("cwd")
@@ -80,7 +80,7 @@ def main(
 
 
 def _inside_tmux(environ: Mapping[str, str]) -> bool:
-    """`TMUX`・`TMUX_PANE` がどちらも空でなければ真を返す。"""
+    """`TMUX`・`TMUX_PANE` がどちらも空でなければ真を返却する。"""
     return bool(environ.get("TMUX")) and bool(environ.get("TMUX_PANE"))
 
 
@@ -99,7 +99,7 @@ def build_session(
         if config_dir
         else str(DEFAULT_CONFIG_DIR),
     }
-    # Claude Code のセッションの ID（MindStella のセッションに限るツールの確かめに使う）
+    # Claude Code のセッションの ID（MindStella のセッションに限るツールの確認しに使用する）
     if session_id is not None:
         session["claude_session_id"] = session_id
     # tmux の外: 入力を貼る先を持たない
@@ -117,7 +117,7 @@ def build_session(
 def find_claude_process(
     pid: int, run: Callable[..., Any] = subprocess.run, proc_dir: Path = PROC_DIR
 ) -> tuple[int, str] | None:
-    """渡した PID から親へたどり、最初に名前が `CLAUDE_COMMAND` のプロセスの PID と起動時刻を返す。"""
+    """引き渡した PID から親へたどり、最初に名前が `CLAUDE_COMMAND` のプロセスの PID と起動時刻を返却する。"""
     current = pid
     for _ in range(PARENT_DEPTH_MAX):
         result = run(
@@ -127,7 +127,7 @@ def find_claude_process(
             check=False,
         )
         words = (result.stdout or "").split() if result.returncode == 0 else []
-        # 親の PID とコマンドの名前がそろわない: 読めない
+        # 親の PID とコマンドの名前がそろわない: 読み込めない
         if len(words) <= 1 or not words[0].isdigit():
             return None
         parent = int(words[0])
@@ -146,7 +146,7 @@ def find_claude_process(
 def process_started_at(
     pid: int, run: Callable[..., Any] = subprocess.run, proc_dir: Path = PROC_DIR
 ) -> str | None:
-    """同じ PID の使い回しを見分ける、時計の補正で変わらない起動時刻の文字列を返す。プロセスが無ければ None。"""
+    """同じ PID の再利用を見分ける、時計の補正で変わらない起動時刻の文字列を返却する。プロセスが無ければ None。"""
     # /proc がある: OS の起動からの clock ticks（`ps -o lstart=` は時計の補正で変わる）
     if proc_dir.is_dir():
         try:

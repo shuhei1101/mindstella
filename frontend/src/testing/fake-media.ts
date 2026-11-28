@@ -10,8 +10,8 @@ export type FakeMedia = {
 
 /**
  * getUserMedia・MediaRecorder・AudioContext を差し替える。
- * failure を渡すと getUserMedia がその名前の DOMException で断る。
- * peaks は音量を取るたびに順に返す波形の最大の値（128 が無音、255 が最大。無ければ 192）
+ * failure を引き渡すと getUserMedia がその名前の DOMException で断る。
+ * peaks は音量を取るたびに順に返却する波形の最大の値（128 が無音、255 が最大。無ければ 192）
  */
 export const installFakeMedia = (failure?: string, peaks: readonly number[] = [192]): FakeMedia => {
   let stopped = 0;
@@ -69,7 +69,7 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
   return { stoppedTracks: () => stopped, closedContexts: () => closed };
 };
 
-/** マイクを使えないページにする（mediaDevices を外す） */
+/** マイクを使用できないページにする（mediaDevices を除外する） */
 export const removeFakeMedia = (): void => {
   Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
   vi.unstubAllGlobals();

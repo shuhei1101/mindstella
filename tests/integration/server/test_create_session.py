@@ -18,7 +18,7 @@ READY_TIMEOUT_SEC = 3
 
 
 def _workspace(world: SessionWorld, **body: object) -> str:
-    """ワークスペースを作り、ID を返す。"""
+    """ワークスペースを作り、ID を返却する。"""
     return str(world.create_workspace(**body)["id"])
 
 
@@ -48,7 +48,7 @@ def _no_session_left(world: SessionWorld, workspace_id: str) -> bool:
 
 
 def test_normal(session_world: SessionWorld) -> None:
-    """claude-balancer exec で起動し、フックの登録の後に ID・ペイン・URL を返す（正常系）。"""
+    """claude-balancer exec で起動し、フックの登録の後に ID・ペイン・URL を返却する（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -63,7 +63,7 @@ def test_normal(session_world: SessionWorld) -> None:
     record = world.claude_records()[0]
     for option in ("--mcp-config", "--plugin-dir"):
         assert option in record["args"]
-    # 起動の指示は SessionStart の注入で渡す
+    # 起動の指示は SessionStart の注入で引き渡す
     assert "--append-system-prompt" not in record["args"]
     assert record["env"]["MINDSTELLA_SESSION"] == body["session"]
     assert record["env"]["MINDSTELLA_WORKSPACE"] == workspace_id
@@ -74,7 +74,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert session["claude_session_id"]
     assert session["pane"]
     assert session["pid"] == record["pid"]
-    # 起動したアカウントは、Mock の Claude Code が使う設定のフォルダ（CLAUDE_CONFIG_DIR か ~/.claude）の絶対パス
+    # 起動したアカウントは、Mock の Claude Code が使用する設定のフォルダ（CLAUDE_CONFIG_DIR か ~/.claude）の絶対パス
     expected_account = os.path.abspath(
         os.path.expanduser(record["env"].get("CLAUDE_CONFIG_DIR", "~/.claude"))
     )
@@ -99,7 +99,7 @@ def test_normal_when_no_balancer(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_account_specified(session_world: SessionWorld) -> None:
-    """claude_config_dir を claude-balancer exec の --account に渡して起動し、そのアカウントを返す（正常系）。"""
+    """claude_config_dir を claude-balancer exec の --account に引き渡して起動し、そのアカウントを返却する（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -121,7 +121,7 @@ def test_normal_when_account_specified(session_world: SessionWorld) -> None:
 
 
 def test_error_when_session_exists(session_world: SessionWorld) -> None:
-    """起動中の MindStella のセッションがあれば 409 と起動中の ID・ペインを返す（異常系）。"""
+    """起動中の MindStella のセッションがあれば 409 と起動中の ID・ペインを返却する（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -167,7 +167,7 @@ def test_error_when_no_account(session_world: SessionWorld) -> None:
 
 
 def test_error_when_specified_account_unavailable(session_world: SessionWorld) -> None:
-    """指定したアカウントを claude-balancer が貸せず 125 で終われば、ほかのアカウントで起動し直さず 503（異常系）。"""
+    """指定したアカウントを claude-balancer が貸せず 125 で終われば、ほかのアカウントで再起動せず 503（異常系）。"""
     # 準備
     world = session_world
     world.set_balancer_exit(125)

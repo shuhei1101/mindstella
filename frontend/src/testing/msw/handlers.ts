@@ -1,7 +1,7 @@
 // 配信の API の MSW の handler（Storybook・Vitest で共有する）
 import { http, HttpResponse } from "msw";
 
-// 概要とトップバーが読む記録の最小の形
+// 概要とトップバーが読み込む記録の最小の構造
 export const RECORDS = {
   settings: { summary: "要件出しのスキル mindmap を設計する", links: [] },
   decisions: [

@@ -1,7 +1,7 @@
 """常駐サーバーの待ち受けの `/w/{workspace}` の下で、全てのワークスペースのプレビューを配る。
 
-画面・記録・スレッド・書き換えの知らせを返し、レビュー中のコメント・下書き・まとめて送る・スレッドの状態の書き換え・設定の既定の書き換え・設定の再読み込みを受け付ける。
-まとめて送った後は Claude Code へ入力する。
+画面・記録・スレッド・書き換えの通知を返却し、レビュー中のコメント・下書き・まとめて送信する・スレッドの状態の書き換え・設定の既定の書き換え・設定の再読み込みを受け付ける。
+まとめて送信した後は Claude Code へ入力する。
 """
 
 from __future__ import annotations
@@ -109,48 +109,48 @@ from threads import (
 
 logger = logging.getLogger(__name__)
 
-# 常駐サーバーの待ち受けのアドレス（画面の URL に使う）
+# 常駐サーバーの待ち受けのアドレス（画面の URL に使用する）
 LISTEN_HOST = "127.0.0.1"
 
-# 許可するホスト名・起動時のフック・終了時のフックを読む環境変数の名前
+# 許可するホスト名・起動時のフック・終了時のフックを読み込む環境変数の名前
 ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
 START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"
 STOP_HOOK_ENV = "MINDSTELLA_PREVIEW_STOP_HOOK"
 
-# 配信のフックの終了を待つ上限の秒数（非機能要件『配信のフックの終わりを待つ上限』）
+# 配信のフックの終了を待つ上限の秒数（非機能要件『配信のフックの終了を待つ上限』）
 HOOK_TIMEOUT_SEC = 30.0
 
 # `Origin` で許可するホスト名を受けるスキーム
 ORIGIN_SCHEMES = ("https", "http")
 
-# 書き換えの印を作り直す間隔（秒）
+# 書き換えのマーカーを作り直す間隔（秒）
 POLL_INTERVAL_SEC = 0.25
 
-# 知らせが無いままこの秒数が過ぎたら保つための行を送る
+# 通知が無いままこの秒数が過ぎたら保つための行を送信する
 KEEPALIVE_SEC = 15
 
-# 書き込む要求の本文を読む上限（バイト）。`Content-Length` がこれを超えたら読まずに 400 にする
+# 書き込む要求の本文を読み込む上限（バイト）。`Content-Length` がこれを超えたら読み込まずに 400 にする
 MAX_REQUEST_BYTES = 131072
 
-# POST /api/transcriptions の本文を読む上限（非機能要件「録音の大きさの上限」）
+# POST /api/transcriptions の本文を読み込む上限（非機能要件「録音の大きさの上限」）
 MAX_AUDIO_BYTES = 80_000_000
 
 # 受ける音声の Content-Type の頭
 AUDIO_TYPE_PREFIX = "audio/"
 
-# GET で文字起こしの可否を返すパス
+# GET で文字起こしの可否を返却するパス
 TRANSCRIPTION_PATH = "/api/transcription"
 
 # POST で音声を受けて文字起こしするパス
 TRANSCRIPTIONS_PATH = "/api/transcriptions"
 
-# POST で書き込み 1 件をすぐスレッドへ送るパス
+# POST で書き込み 1 件をすぐスレッドへ送信するパス
 SEND_NOW_PATH = "/api/comments/send-now"
 
 # config.yaml に transcription.action が無いときの文字起こし後の挙動
 DEFAULT_TRANSCRIPTION_ACTION = "review"
 
-# レビュー中のコメント・まとめて送る・下書きのパス
+# レビュー中のコメント・まとめて送信する・下書きのパス
 COMMENTS_PATH = "/api/comments"
 SEND_PATH = "/api/comments/send"
 DRAFTS_PATH = "/api/drafts"
@@ -158,7 +158,7 @@ DRAFTS_PATH = "/api/drafts"
 # スレッドの読み取りと、スレッド 1 件の状態の書き換え（`/api/threads/{id}`）のパス
 THREADS_PATH = "/api/threads"
 
-# スレッド 1 件の利用者の既読にする口（`/api/threads/{id}/seen`）の、`{id}` の後ろ
+# スレッド 1 件の利用者の既読にするインターフェース（`/api/threads/{id}/seen`）の、`{id}` の後ろ
 SEEN_SUFFIX = "/seen"
 
 # 保存待ちの編集の読み取り・追加と、1 件の取り消し（`/api/edits/{id}`）のパス
@@ -174,13 +174,13 @@ EVENTS_PATH = "/api/events"
 SESSION_PATH = "/api/session"
 SESSION_RESTART_PATH = "/api/session/restart"
 
-# 配信が画面を返すパス（ワークスペースのパスの頭より後ろ）。画面の URL はこのパスで終わる
+# 配信が画面を返却するパス（ワークスペースのパスの頭より後ろ）。画面の URL はこのパスで終わる
 PAGE_PATH = "/"
 
 # 前の画面の URL のパス（`/w/{workspace}` より後ろ）。このパスと、`/spa/` で始まるパスは search を残して `PAGE_PATH` へ再送信する
 OLD_PAGE_PATHS = ("/mindstella.html", "/spa")
 
-# 画面のビルドの出力の資産を返すパスの頭
+# 画面のビルドの出力の資産を返却するパスの頭
 ASSETS_PATH = "/assets"
 
 # 全てのワークスペースの画面と、画面が呼ぶ経路の頭（`/w/{workspace}`）
@@ -210,10 +210,10 @@ SPA_TYPES = {
 # 書き込む要求が持つべきメディアタイプ
 REQUEST_JSON_TYPE = "application/json"
 
-# 書き換えの知らせの応答の `Content-Type`
+# 書き換えの通知の応答の `Content-Type`
 EVENT_STREAM_TYPE = "text/event-stream"
 
-# 記録の応答の `ETag` に使う、本文の SHA-256 の先頭の文字数
+# 記録の応答の `ETag` に使用する、本文の SHA-256 の先頭の文字数
 ETAG_DIGEST_LENGTH = 32
 
 # 弱い `ETag` の頭
@@ -244,18 +244,18 @@ class RecordsCache:
         self._guard = threading.Lock()
 
     def get_or_build(self, build: Callable[[], dict[str, Any]]) -> CachedRecords:
-        """保持した応答があれば返却し、無ければ `build` で記録を読んで作り、保持して返却する。"""
+        """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持して返却する。"""
         with self._guard:
             cached = self._cached
             generation = self._generation
-        # 保持した応答がある: 読まずに返却する
+        # 保持した応答がある: 読み込まずに返却する
         if cached is not None:
             return cached
         body = json.dumps(build(), ensure_ascii=False).encode("utf-8")
         digest = hashlib.sha256(body).hexdigest()[:ETAG_DIGEST_LENGTH]
         built = CachedRecords(body=body, gzip_body=gzip.compress(body), etag=f'{WEAK_ETAG_PREFIX}"{digest}"')
         with self._guard:
-            # 組み立てている間に捨てられていない: 保持する（捨てられていれば古い中身のため保持しない）
+            # 組み立てている間に捨てられていない: 保持する（捨てられていれば旧中身のため保持しない）
             if self._generation == generation:
                 self._cached = built
         return built
@@ -273,13 +273,13 @@ class SettingsHolder:
     def __init__(self, settings: dict[str, Any]) -> None:
         """初めの設定を受け取り、回数を 0 にする。"""
         self._settings = settings
-        # 再読み込みで差し替えた回数。書き換えの印に混ぜ、ファイルが変わらない再読み込みでも知らせる
+        # 再読み込みで差し替えた回数。書き換えのマーカーに混ぜ、ファイルが変わらない再読み込みでも通知する
         self._revision = 0
         # 要求ごとのスレッドから触るため、触る間だけ取る鍵
         self._guard = threading.Lock()
 
     def current(self) -> dict[str, Any]:
-        """最後に検査に通った設定を返す。"""
+        """最後に検査に通った設定を返却する。"""
         with self._guard:
             return self._settings
 
@@ -295,7 +295,7 @@ class SettingsHolder:
             self._revision += 1
 
     def revision(self) -> int:
-        """再読み込みの回数を返す。"""
+        """再読み込みの回数を返却する。"""
         with self._guard:
             return self._revision
 
@@ -304,18 +304,18 @@ class SettingsHolder:
 class SessionAccess:
     """画面からの MindStella のセッションの操作。配信は『セッションの管理』を import せず、この 2 つだけを呼ぶ。"""
 
-    # ワークスペースの ID から、画面の MindStella のセッションの状態の応答を返す
+    # ワークスペースの ID から、画面の MindStella のセッションの状態の応答を返却する
     status: Callable[[str], dict[str, Any]]
-    # ワークスペースの ID から、契機 api で再起動を依頼してステータスコードと応答を返す（ApiError を送る）
+    # ワークスペースの ID から、契機 api で再起動を依頼してステータスコードと応答を返却する（ApiError を送信する）
     restart: Callable[[str], tuple[int, dict[str, Any]]]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ServeContext:
-    """要求の受け口が使う、配っているワークスペースと待ち受けの値。"""
+    """要求のエンドポイントが使用する、配っているワークスペースと待ち受けの値。"""
 
     root: Path
-    # 常駐サーバーの待ち受けのポート（`check_host`・`check_origin` と画面の URL に使う）
+    # 常駐サーバーの待ち受けのポート（`check_host`・`check_origin` と画面の URL に使用する）
     port: int
     # プロセスの中の書き換えの鍵
     write_lock: threading.Lock
@@ -323,17 +323,17 @@ class ServeContext:
     settings: SettingsHolder
     # 雛形のフォルダ
     preview_dir: Path = PREVIEW_DIR
-    # 許可するホスト名（`check_host`・`check_origin` に渡す）
+    # 許可するホスト名（`check_host`・`check_origin` に引き渡す）
     allowed_hosts: frozenset[str] = frozenset()
-    # ワークスペースごとの Claude Code への入力の宛先（None ならまとめて送った後に入力しない）
+    # ワークスペースごとの Claude Code への入力の宛先（None ならまとめて送信した後に入力しない）
     input_targets: InputTargets | None = None
     # 文字起こしのインターフェース（None なら文字起こしの可否は stopped）
     transcriber: Transcriber | None = None
-    # ワークスペースの ID（画面のパスに使う）
+    # ワークスペースの ID（画面のパスに使用する）
     workspace_id: str = ""
     # 組み立てた記録の応答
     records_cache: RecordsCache = field(default_factory=RecordsCache)
-    # 常駐サーバーの状態のフォルダ（session.json の書き換えで event: session を送る。None なら送らない）
+    # 常駐サーバーの状態のフォルダ（session.json の書き換えで event: session を送信する。None なら送信しない）
     state_root: Path | None = None
     # 画面からの MindStella のセッションの操作（None なら状態は none、再起動は 404）
     sessions: SessionAccess | None = None
@@ -341,7 +341,7 @@ class ServeContext:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExternalAccess:
-    """環境変数から読んだ、許可するホスト名と起動時・終了時のフック。どれも無ければ今と同じ動きになる。"""
+    """環境変数から読み込んだ、許可するホスト名と起動時・終了時のフック。どれも無ければ今と同じ動きになる。"""
 
     # 許可するホスト名（小文字）
     allowed_hosts: frozenset[str] = frozenset()
@@ -353,7 +353,7 @@ class ExternalAccess:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class HookTarget:
-    """1 回のフックの呼び出しの対象と、失敗したときの通知に使う値。"""
+    """1 回のフックの呼び出しの対象と、失敗したときの通知に使用する値。"""
 
     # フックの種類
     kind: notify.HookKind
@@ -369,12 +369,12 @@ class HookTarget:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Response:
-    """処理の関数が返す、書く前の応答。"""
+    """処理の関数が返却する、書き込む前の応答。"""
 
     status: int
     content_type: str
     body: bytes
-    # 送り直しの宛先（送り直す応答だけが持つ）
+    # 再送信の宛先（再送信する応答だけが持つ）
     location: str | None = None
     # 既定（`Content-Type`・`Cache-Control: no-store`）に加える・上書きするヘッダー
     headers: dict[str, str] = field(default_factory=dict)
@@ -395,9 +395,9 @@ class PreviewRegistry:
         public_url: str | None = None,
         sessions: SessionAccess | None = None,
     ) -> None:
-        """ツールと共有する書き換えの鍵と、常駐サーバーのポートと、外から見る設定（無ければ空）と文字起こしと入力の宛先の台帳と状態のフォルダを受け取り、空の台帳を作る。
+        """ツールと共有する書き換えの鍵と、常駐サーバーのポートと、外から確認する設定（無ければ空）と文字起こしと入力の宛先の台帳と状態のフォルダを受け取り、空の台帳を作る。
 
-        状態のフォルダを渡すと、配り始めるたびにそのワークスペースの変更の検知を始める。
+        状態のフォルダを引き渡すと、配り始めるたびにそのワークスペースの変更の検知を始める。
         """
         self._servers: dict[Path, ServeContext] = {}
         self._by_id: dict[str, Path] = {}
@@ -406,19 +406,19 @@ class PreviewRegistry:
         self._write_lock = write_lock
         self._port = port
         self._external = ExternalAccess() if external is None else external
-        # ワークスペースごとの Claude Code への入力の宛先（配信の文脈へ渡す。配る前に受けたセッションも持つ）
+        # ワークスペースごとの Claude Code への入力の宛先（配信の文脈へ引き渡す。配る前に受けたセッションも持つ）
         self._input_targets = InputTargets() if input_targets is None else input_targets
-        # 文字起こしのインターフェース（配信の文脈へ渡す）
+        # 文字起こしのインターフェース（配信の文脈へ引き渡す）
         self._transcriber = transcriber
         # 画面の公開 URL の基底（末尾の `/` は除いた値。None なら 127.0.0.1 の URL）
         self._public_url = public_url
-        # 画面からの MindStella のセッションの操作（立てる配信の文脈へ渡す）
+        # 画面からの MindStella のセッションの操作（起動する配信の文脈へ引き渡す）
         self._sessions = sessions
         # 台帳を触る間だけ取る鍵（フックの中から同じスレッドで呼び直されても戻れるよう、再入できる鍵）
         self._guard = threading.RLock()
 
     def start(self, root: Path) -> tuple[str, bool]:
-        """そのワークスペースを配り始め、画面の URL と今配り始めたかを返す。配っていればその URL を返す。
+        """そのワークスペースを配り始め、画面の URL と今配り始めたかを返却する。配っていればその URL を返却する。
 
         同じ ID の別のフォルダを配っていて、そのフォルダに同じ ID の記録が無ければ（フォルダを移した）、
         前のフォルダの配信をやめてから root を配る。
@@ -431,7 +431,7 @@ class PreviewRegistry:
             self._release(*moved)
         with self._guard:
             existing = self._servers.get(key)
-            # 配っている: その URL を返す（検査しない・フックを呼ばない）
+            # 配っている: その URL を返却する（検査しない・フックを呼ばない）
             if existing is not None:
                 return self._url(existing.workspace_id), False
             workspace_id = workspace_id_of(key)
@@ -479,12 +479,12 @@ class PreviewRegistry:
             return url, True
 
     def _take_moved(self, key: Path) -> tuple[ServeContext, ChangeDetector | None] | None:
-        """key と同じ ID の別のフォルダを配っていて、そのフォルダに同じ ID の記録が無ければ、台帳から外して返す（鍵を取って呼ぶ）。"""
+        """key と同じ ID の別のフォルダを配っていて、そのフォルダに同じ ID の記録が無ければ、台帳から除外して返却する（鍵を取って呼ぶ）。"""
         if key in self._servers:
             return None
         workspace_id = workspace_id_of(key)
         served = self._by_id.get(workspace_id)
-        # 同じ ID の記録が前のフォルダに残っている（コピー・クローン）か、配っていない: 外さない
+        # 同じ ID の記録が前のフォルダに残っている（コピー・クローン）か、配っていない: 除外しない
         if served is None or _has_record_of(served, workspace_id):
             return None
         del self._by_id[workspace_id]
@@ -492,7 +492,7 @@ class PreviewRegistry:
         return self._servers.pop(served), self._detectors.pop(served, None)
 
     def _release(self, context: ServeContext, detector: ChangeDetector | None) -> None:
-        """台帳から外したワークスペースの変更の検知を止め、終了時のフックを呼ぶ（鍵の外で呼ぶ）。"""
+        """台帳から除外したワークスペースの変更の検知を止め、終了時のフックを呼ぶ（鍵の外で呼ぶ）。"""
         if detector is not None:
             detector.stop()
         if self._external.stop_hook:
@@ -505,13 +505,13 @@ class PreviewRegistry:
             return None if root is None else self._servers.get(root)
 
     def url_of(self, root: Path) -> str | None:
-        """そのワークスペースを配っていれば画面の URL を、配っていなければ None を返す（配り始めない）。"""
+        """そのワークスペースを配っていれば画面の URL を、配っていなければ None を返却する（配り始めない）。"""
         with self._guard:
             context = self._servers.get(root.resolve())
         return None if context is None else self._url(context.workspace_id)
 
     def listing(self) -> list[dict[str, Any]]:
-        """配っているワークスペースと画面の URL を、ワークスペースの絶対パスの昇順で返す。"""
+        """配っているワークスペースと画面の URL を、ワークスペースの絶対パスの昇順で返却する。"""
         with self._guard:
             servers = sorted(self._servers.items())
         return [{"workspace": str(root), "url": self._url(context.workspace_id)} for root, context in servers]
@@ -529,7 +529,7 @@ class PreviewRegistry:
 
     def stop_workspace(self, workspace_id: str) -> None:
         """ワークスペースの ID が一致するワークスペースを配るのをやめ、変更の検知を止める。無ければ何もしない。"""
-        # 鍵の中では台帳から外して手元に取るだけにし、フックと停止は鍵の外で呼ぶ
+        # 鍵の中では台帳から除外して手元に取るだけにし、フックと停止は鍵の外で呼ぶ
         with self._guard:
             root = self._by_id.pop(workspace_id, None)
             context = None if root is None else self._servers.pop(root, None)
@@ -560,7 +560,7 @@ class PreviewRegistry:
         return run_hook(self._external.stop_hook, self._port, context.root.name, page_path(context.workspace_id))
 
     def _hook_target(self, kind: notify.HookKind, context: ServeContext) -> HookTarget:
-        """配信の文脈から、フックの対象と通知に使う名前と URL を作る。"""
+        """配信の文脈から、フックの対象と通知に使用する名前と URL を作る。"""
         summary = context.settings.current().get("summary")
         title = str(summary).strip() if summary else ""
         return HookTarget(
@@ -572,19 +572,19 @@ class PreviewRegistry:
         )
 
     def _url(self, workspace_id: str) -> str:
-        """ワークスペースの画面の URL を組み立てる。公開 URL の基底があればそれを使う。"""
+        """ワークスペースの画面の URL を組み立てる。公開 URL の基底があればそれを使用する。"""
         if self._public_url is not None:
             return f"{self._public_url}{page_path(workspace_id)}"
         return f"http://{LISTEN_HOST}:{self._port}{page_path(workspace_id)}"
 
 
 def _has_record_of(folder: Path, workspace_id: str) -> bool:
-    """folder に workspace_id の記録（`.mindstella/config.yaml`）が残っていれば真を返す。"""
+    """folder に workspace_id の記録（`.mindstella/config.yaml`）が残っていれば真を返却する。"""
     return (records_root(folder) / SETTINGS_FILE).is_file() and workspace_id_of(folder) == workspace_id
 
 
 def page_path(workspace_id: str) -> str:
-    """ワークスペースの画面のパス（`/w/{パーセントエンコードした ID}/`）を返す。"""
+    """ワークスペースの画面のパス（`/w/{パーセントエンコードした ID}/`）を返却する。"""
     return f"{PREVIEW_PREFIX}/{quote(workspace_id, safe='')}{PAGE_PATH}"
 
 
@@ -600,7 +600,7 @@ class PreviewEndpoint:
         self._registry = registry
 
     async def __call__(self, request: Request) -> StarletteResponse:
-        """配信の文脈を引き、`Host` を確かめ、メソッドとパスで処理の関数へ振り分ける。"""
+        """配信の文脈を引き、`Host` を確認し、メソッドとパスで処理の関数へ振り分ける。"""
         workspace = str(request.path_params["workspace"])
         context = self._registry.context_of(workspace)
         # 配っていないワークスペース
@@ -611,7 +611,7 @@ class PreviewEndpoint:
             return _to_starlette(problem_response(HTTPStatus.FORBIDDEN, "接続先が合いません"))
         base = f"{PREVIEW_PREFIX}/{quote(workspace, safe='')}"
         rest = request.path_params.get("rest")
-        # `/w/{workspace}`: 末尾に `/` を付けて送り直す
+        # `/w/{workspace}`: 末尾に `/` を付けて再送信する
         if rest is None:
             return _to_starlette(redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
         path = f"/{rest}"
@@ -626,7 +626,7 @@ class PreviewEndpoint:
         if handler is None:
             return _to_starlette(problem_response(HTTPStatus.METHOD_NOT_ALLOWED, f"メソッドを受けません: {request.method}"))
         response = await handler(request, context, path, base)
-        # 画面の保存・書き込み: 書いたファイルを次の記録の取得で読み直させる
+        # 画面の保存・書き込み: 書き込んだファイルを次の記録の取得で再読み込みさせる
         if request.method != "GET":
             context.records_cache.discard()
         return response
@@ -636,7 +636,7 @@ class PreviewEndpoint:
         origin = request.headers.get("origin")
         if path == PAGE_PATH or path.startswith(f"{ASSETS_PATH}/"):
             return await _call(lambda: spa_response(context.preview_dir / SPA_DIR, path))
-        # 前の画面の URL: search を残して画面へ送り直す
+        # 前の画面の URL: search を残して画面へ再送信する
         if path in OLD_PAGE_PATHS or path.startswith(f"{OLD_PAGE_PATHS[1]}/"):
             return _to_starlette(redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
         if path.startswith(FILES_PATH):
@@ -680,7 +680,7 @@ class PreviewEndpoint:
                 request, context, lambda root, data: _added_body(*add_comment(root, data)), HTTPStatus.CREATED
             )
         if path == SEND_PATH:
-            # 書き換えの鍵を外した後に、足した書き込みを Claude Code へ入力する
+            # 書き換えの鍵を除外した後に、追加した書き込みを Claude Code へ入力する
             return await _write(
                 request,
                 context,
@@ -689,7 +689,7 @@ class PreviewEndpoint:
                 after=lambda body: _entered_body(context, body),
             )
         if path == SEND_NOW_PATH:
-            # まとめて送信するのと同じく、鍵を外した後に Claude Code へ入力する（件数は 1）
+            # まとめて送信するのと同じく、鍵を除外した後に Claude Code へ入力する（件数は 1）
             return await _write(
                 request,
                 context,
@@ -740,7 +740,7 @@ class PreviewEndpoint:
         return _to_starlette(problem_response(HTTPStatus.NOT_FOUND, f"パスがありません: {path}"))
 
     async def _send_file(self, context: ServeContext, sub_path: str, range_header: str | None) -> StarletteResponse:
-        """ワークスペースのファイルを解決し、200・206・416 で本文を分けて返す。解決できなければ 404。"""
+        """ワークスペースのファイルを解決し、200・206・416 で本文を分けて返却する。解決できなければ 404。"""
         path = resolve_file(context.root / FILES_DIR, sub_path)
         # フォルダの外部・無い・フォルダは、パスを含めずに 404 にする
         if path is None:
@@ -750,7 +750,7 @@ class PreviewEndpoint:
         try:
             plan = plan_file(path, range_header)
         except OSError:
-            # 解決した後に消された
+            # 解決した後に削除された
             return _to_starlette(
                 problem_response(HTTPStatus.NOT_FOUND, "ファイルがありません"), FILE_SECURITY_HEADERS
             )
@@ -759,13 +759,13 @@ class PreviewEndpoint:
         return StreamingResponse(iterate_in_threadpool(_file_chunks(plan)), status_code=plan.status, headers=headers)
 
     def _stream(self, request: Request, context: ServeContext) -> StreamingResponse:
-        """`text/event-stream` で、画面が閉じるまで書き換えを知らせ続ける。知らせの見張りは別のスレッドで動かす。"""
+        """`text/event-stream` で、画面が閉じるまで書き換えを通知し続ける。通知の見張りは別のスレッドで動かす。"""
         loop = asyncio.get_running_loop()
         queue: asyncio.Queue[bytes] = asyncio.Queue()
         closed = threading.Event()
 
         def _write(chunk: bytes) -> None:
-            """画面が閉じていれば書き出しをやめさせ、閉じていなければキューへ渡す。"""
+            """画面が閉じていれば書き出しをやめさせ、閉じていなければキューへ引き渡す。"""
             if closed.is_set():
                 raise BrokenPipeError("画面が閉じました")
             loop.call_soon_threadsafe(queue.put_nowait, chunk)
@@ -782,7 +782,7 @@ class PreviewEndpoint:
                     context.root,
                     _write,
                     sleep=_sleep,
-                    # 再読み込みはファイルが変わらなくても知らせるため、回数を印に混ぜる
+                    # 再読み込みはファイルが変わらなくても通知するため、回数をマーカーに混ぜる
                     signature=lambda root: (
                         f"{workspace_signature(root)}|settings:{context.settings.revision()}"
                     ),
@@ -796,7 +796,7 @@ class PreviewEndpoint:
         watcher.start()
 
         async def _chunks() -> AsyncIterator[bytes]:
-            """キューの片を順に返し、画面が閉じたら見張りを終わらせる。"""
+            """キューの片を順に返却し、画面が閉じたら見張りを終わらせる。"""
             try:
                 while True:
                     try:
@@ -809,18 +809,18 @@ class PreviewEndpoint:
             finally:
                 closed.set()
 
-        # media_type で渡すと charset が付くため、ヘッダーで渡す
+        # media_type で引き渡すと charset が付くため、ヘッダーで引き渡す
         return StreamingResponse(
             _chunks(), headers={"Content-Type": EVENT_STREAM_TYPE, "Cache-Control": "no-store"}
         )
 
     async def _transcribe(self, request: Request, context: ServeContext) -> StarletteResponse:
-        """音声の本文を上限まで数えながら読み、文字起こしの受け付けへ渡す。上限を超えたら 413。"""
+        """音声の本文を上限まで数えながら読み込み、文字起こしの受け付けへ引き渡す。上限を超えたら 413。"""
         too_large = problem_response(
             HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"録音が大きすぎます（{MAX_AUDIO_BYTES} バイトまで）"
         )
         length = _content_length(request)
-        # 長さが分かる: 読む前に上限と比べる
+        # 長さが分かる: 読み込む前に上限と比べる
         if length is not None and length > MAX_AUDIO_BYTES:
             return _to_starlette(too_large)
         chunks: list[bytes] = []
@@ -842,11 +842,11 @@ class PreviewEndpoint:
 
 
 def _file_chunks(plan: FilePlan) -> Iterator[bytes]:
-    """計画の範囲のファイルの中身を、書き出しの単位ごとに読んでは返す（全体を読み込まない。接続が切れたら読むのをやめる）。"""
+    """計画の範囲のファイルの中身を、書き出しの単位ごとに読み込んでは返却する（全体を読み込まない。接続が切れたら読み込むのをやめる）。"""
     remaining = plan.length
     if remaining == 0:
         return
-    # 先読みのバッファを持たず、書き出しの単位だけを読む
+    # 先読みのバッファを持たず、書き出しの単位だけを読み込む
     with plan.path.open("rb", buffering=0) as stream:
         stream.seek(plan.start)
         while remaining > 0:
@@ -859,7 +859,7 @@ def _file_chunks(plan: FilePlan) -> Iterator[bytes]:
 
 
 def _content_length(request: Request) -> int | None:
-    """`Content-Length` を整数で返す（無い・整数でない・負のときは None）。"""
+    """`Content-Length` を整数で返却する（無い・整数でない・負のときは None）。"""
     text = request.headers.get("content-length")
     if text is None:
         return None
@@ -883,9 +883,9 @@ async def _write(
     *,
     after: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> StarletteResponse:
-    """本文の長さを確かめて読み、書き込む受け付けの関数へ渡して応答にする。after は鍵を外した後に呼ぶ処理。"""
+    """本文の長さを確認して読み込み、書き込む受け付けの関数へ引き渡して応答にする。after は鍵を除外した後に呼ぶ処理。"""
     length = _content_length(request)
-    # 長さが無いか、上限を超える: 本文を読まずに断る
+    # 長さが無いか、上限を超える: 本文を読み込まずに断る
     if length is None or length > MAX_REQUEST_BYTES:
         return _to_starlette(
             problem_response(HTTPStatus.BAD_REQUEST, f"本文の長さが要ります（{MAX_REQUEST_BYTES} バイトまで）")
@@ -905,11 +905,11 @@ async def _write(
 
 
 def _to_starlette(response: Response, extra_headers: tuple[tuple[str, str], ...] = ()) -> StarletteResponse:
-    """処理の関数が返した応答を、控えさせない Starlette の応答にする（extra_headers を加える）。"""
+    """処理の関数が返却した応答を、記録させない Starlette の応答にする（extra_headers を加える）。"""
     headers = {"Content-Type": response.content_type, "Cache-Control": "no-store"}
     headers.update(response.headers)
     headers.update(dict(extra_headers))
-    # 送り直す応答は宛先を持つ
+    # 再送信する応答は宛先を持つ
     if response.location is not None:
         headers["Location"] = response.location
     # 204・304 は本文を持たない
@@ -918,16 +918,16 @@ def _to_starlette(response: Response, extra_headers: tuple[tuple[str, str], ...]
 
 
 def host_part(value: str) -> str:
-    """`Host` か `Origin` の `netloc` から、末尾の `:{数字}` を外して小文字にしたホスト名を返す。"""
+    """`Host` か `Origin` の `netloc` から、末尾の `:{数字}` を除外して小文字にしたホスト名を返却する。"""
     head, separator, tail = value.rpartition(":")
-    # 最後の `:` より後ろが全て数字: ポートを外す
+    # 最後の `:` より後ろが全て数字: ポートを除外する
     if separator and tail.isdigit():
         value = head
     return value.lower()
 
 
 def check_host(host: str | None, port: int, *, allowed_hosts: frozenset[str]) -> bool:
-    """`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` か、ポートを外したホスト名が許可するホスト名かを返す。"""
+    """`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` か、ポートを除外したホスト名が許可するホスト名かを返却する。"""
     # 無い: 合わない
     if host is None:
         return False
@@ -937,8 +937,8 @@ def check_host(host: str | None, port: int, *, allowed_hosts: frozenset[str]) ->
 
 
 def check_origin(origin: str | None, port: int, *, allowed_hosts: frozenset[str]) -> bool:
-    """`Origin` が無いか、配信の URL と同じか、許可するホスト名の https / http かを返す。"""
-    # 無い（同じ送り元からの要求など）: 通す
+    """`Origin` が無いか、配信の URL と同じか、許可するホスト名の https / http かを返却する。"""
+    # 無い（同じ送信元からの要求など）: 通す
     if origin is None:
         return True
     if origin in {f"http://{LISTEN_HOST}:{port}", f"http://localhost:{port}"}:
@@ -946,7 +946,7 @@ def check_origin(origin: str | None, port: int, *, allowed_hosts: frozenset[str]
     try:
         parts = urlsplit(origin)
     except ValueError:
-        # URL として分けられない送り元は合わない
+        # URL として分けられない送信元は合わない
         return False
     return parts.scheme in ORIGIN_SCHEMES and host_part(parts.netloc) in allowed_hosts
 
@@ -954,7 +954,7 @@ def check_origin(origin: str | None, port: int, *, allowed_hosts: frozenset[str]
 def load_external_access(
     environ: Mapping[str, str], *, public_host: str | None = None
 ) -> ExternalAccess:
-    """環境変数から許可するホスト名とフックを読み、公開 URL のホスト名も加えた `ExternalAccess` を返す。"""
+    """環境変数から許可するホスト名とフックを読み込み、公開 URL のホスト名も加えた `ExternalAccess` を返却する。"""
     allowed: set[str] = set()
     # 公開 URL のホスト名は、MINDSTELLA_ALLOWED_HOSTS に重ねて記載しなくても受ける
     if public_host is not None:
@@ -964,7 +964,7 @@ def load_external_access(
         # 空の要素は捨てる
         if not name:
             continue
-        # スキーム・ポート・パスを含む要素は、ホスト名として使えない
+        # スキーム・ポート・パスを含む要素は、ホスト名として使用できない
         if ":" in name or "/" in name:
             logger.warning("許可するホスト名に使えない値を外した: %s", name)
             continue
@@ -977,7 +977,7 @@ def load_external_access(
 
 
 def _split_hook(environ: Mapping[str, str], key: str) -> tuple[str, ...]:
-    """環境変数 key のフックのコマンドをシェルの書き方で分ける。分けられなければ空にする。"""
+    """環境変数 key のフックのコマンドをシェルの記載方法で分ける。分けられなければ空にする。"""
     try:
         return tuple(shlex.split(environ.get(key, "")))
     except ValueError as error:
@@ -986,7 +986,7 @@ def _split_hook(environ: Mapping[str, str], key: str) -> tuple[str, ...]:
 
 
 def run_hook(command: tuple[str, ...], port: int, name: str, path: str) -> subprocess.Popen[bytes] | None:
-    """フックのコマンドの末尾に常駐サーバーのポート・ワークスペースの名前・画面のパスを追加し、新しいセッションで起動して終了を待たずに子プロセスを返却する。"""
+    """フックのコマンドの末尾に常駐サーバーのポート・ワークスペースの名前・画面のパスを追加し、新規のセッションで起動して終了を待たずに子プロセスを返却する。"""
     try:
         return subprocess.Popen(
             [*command, str(port), name, path],
@@ -1090,7 +1090,7 @@ def problem_response(status: int, detail: str) -> Response:
 
 
 def session_response(context: ServeContext) -> Response:
-    """画面の MindStella のセッションの状態を返す。操作が無ければ none を返す。"""
+    """画面の MindStella のセッションの状態を返却する。操作が無ければ none を返却する。"""
     # 画面からのセッションの操作を持たない（MCP のツールだけで配っている）
     if context.sessions is None:
         body: dict[str, Any] = {"status": "none", "last_error": None, "waiting": 0, "warnings": []}
@@ -1107,7 +1107,7 @@ def session_response(context: ServeContext) -> Response:
 
 
 def session_restart_response(context: ServeContext, *, origin: str | None) -> Response:
-    """送り元を確かめ、画面からの MindStella のセッションの再起動を受け付ける（本文は読まない）。"""
+    """送信元を確認し、画面からの MindStella のセッションの再起動を受け付ける（本文は読み込まない）。"""
     # 別のサイトからの依頼
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
@@ -1135,13 +1135,13 @@ def session_restart_response(context: ServeContext, *, origin: str | None) -> Re
 
 
 def _session_signature(context: ServeContext) -> Callable[[], str] | None:
-    """`session.json` の更新日時と大きさを返す関数を作る。状態のフォルダが無ければ None。"""
+    """`session.json` の更新日時と大きさを返却する関数を作る。状態のフォルダが無ければ None。"""
     if context.state_root is None:
         return None
     path = state.workspace_dir(context.state_root, context.workspace_id) / state.SESSION_FILE
 
     def _signature() -> str:
-        """session.json の印（無ければ `-`）。"""
+        """session.json のマーカー（無ければ `-`）。"""
         try:
             stat = path.stat()
         except OSError:
@@ -1152,18 +1152,18 @@ def _session_signature(context: ServeContext) -> Callable[[], str] | None:
 
 
 def _with_search(location: str, request: Request) -> str:
-    """要求に search があれば `?{search}` を付けた location を返す。"""
+    """要求に search があれば `?{search}` を付けた location を返却する。"""
     query = request.url.query
     return f"{location}?{query}" if query else location
 
 
 def redirect_response(location: str) -> Response:
-    """本文を持たない 302 で、location へ送り直す応答を作る。"""
+    """本文を持たない 302 で、location へ再送信する応答を作る。"""
     return Response(status=HTTPStatus.FOUND, content_type=HTML_TYPE, body=b"", location=location)
 
 
 def spa_response(spa_dir: Path, sub_path: str) -> Response:
-    """画面のビルドの出力のファイルを返す。`/` は `index.html`、出力に無いパスと出力の外を指すパスは 404。"""
+    """画面のビルドの出力のファイルを返却する。`/` は `index.html`、出力に無いパスと出力の外を指すパスは 404。"""
     base = spa_dir.resolve()
     if sub_path == PAGE_PATH:
         target = base / "index.html"
@@ -1185,12 +1185,12 @@ def records_response(
     if_none_match: str | None = None,
     accept_encoding: str | None = None,
 ) -> Response:
-    """記録の JSON を返却する。保持した応答があれば読まずに使い、`If-None-Match` が合えば 304、`gzip` を受けるなら圧縮して返却する。"""
+    """記録の JSON を返却する。保持した応答があれば読み込まずに使用し、`If-None-Match` が合えば 304、`gzip` を受けるなら圧縮して返却する。"""
 
     def _build() -> dict[str, Any]:
-        """ワークスペースを読み、config.yaml が検査に通れば最後に通った設定を差し替える。"""
+        """ワークスペースを読み込み、config.yaml が検査に通れば最後に通った設定を差し替える。"""
         data = read(context.root, last_settings=context.settings.current())
-        # config.yaml が検査に通った: 最後に通った設定として控える
+        # config.yaml が検査に通った: 最後に通った設定として記録する
         if data.get("settings_problem") is None:
             context.settings.accept(data["settings"])
         return data
@@ -1198,7 +1198,7 @@ def records_response(
     try:
         cached = context.records_cache.get_or_build(_build)
     except SchemaMismatchError as error:
-        # 読めない・スキーマに合わない: 合わない箇所の行を detail にする
+        # 読み込めない・スキーマに合わない: 合わない箇所の行を detail にする
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, "\n".join(error.lines))
     except WorkspaceNotFoundError as error:
         # 配っている間に config.yaml が無くなった
@@ -1238,7 +1238,7 @@ def _accepts_gzip(accept_encoding: str | None) -> bool:
 
 
 def seen_response(context: ServeContext, thread_id: str, *, origin: str | None) -> Response:
-    """送り元を確かめ、そのスレッドの利用者の未読の書き込みを全て既読にして、既読にした ID を返す。"""
+    """送信元を確認し、そのスレッドの利用者の未読の書き込みを全て既読にして、既読にした ID を返却する。"""
     # 別のサイトからの書き込み
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
@@ -1248,11 +1248,11 @@ def seen_response(context: ServeContext, thread_id: str, *, origin: str | None) 
         # 無いスレッド
         if thread is None:
             raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
-        # 未読が無い: 鍵を取らず、書かずに空を返す
+        # 未読が無い: 鍵を取らず、書き込まずに空を返却する
         if all(post.seen for post in thread.posts):
             seen: list[str] = []
         else:
-            # 鍵を取るまでに足された書き込みも既読にする（画面は書き換えの知らせでその書き込みを描く）
+            # 鍵を取るまでに追加された書き込みも既読にする（画面は書き換えの通知しでその書き込みを描く）
             with workspace_lock(context.root, context.write_lock):
                 seen = mark_seen(context.root, thread_id)
     except MindmapError as error:
@@ -1265,7 +1265,7 @@ def seen_response(context: ServeContext, thread_id: str, *, origin: str | None) 
 
 
 def reload_response(context: ServeContext, *, origin: str | None) -> Response:
-    """config.yaml を検査し、通れば最後に検査に通った設定を差し替えて知らせ、通らなければ違う箇所を返す。"""
+    """config.yaml を検査し、通れば最後に検査に通った設定を差し替えて通知し、通らなければ違う箇所を返却する。"""
     # 別のサイトからの要求
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
@@ -1273,11 +1273,11 @@ def reload_response(context: ServeContext, *, origin: str | None) -> Response:
         settings, problems = check_settings(context.root)
     except WorkspaceNotFoundError as error:
         return error_response(error)
-    # 検査に通らない: 最後に通った設定のまま、合わない箇所を返す
+    # 検査に通らない: 最後に通った設定のまま、合わない箇所を返却する
     if problems:
         lines = [f"{problem.file}: {problem.key}: {problem.detail}" for problem in problems]
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, "\n".join(lines))
-    # 通った: 差し替えて回数を進める（書き換えの印が変わり、開いている画面へ知らせが届く）
+    # 通った: 差し替えて回数を進める（書き換えのマーカーが変わり、開いている画面へ通知が届く）
     context.settings.reload(settings)
     context.records_cache.discard()
     return Response(
@@ -1288,7 +1288,7 @@ def reload_response(context: ServeContext, *, origin: str | None) -> Response:
 
 
 def workspace_signature(root: Path) -> str:
-    """見ているファイルの名前・更新日時（ナノ秒）・大きさをつないだ、書き換えの印を返す。"""
+    """確認しているファイルの名前・更新日時（ナノ秒）・大きさをつないだ、書き換えのマーカーを返却する。"""
     names = [
         SETTINGS_FILE,
         *(spec.file for spec in KINDS.values()),
@@ -1296,7 +1296,7 @@ def workspace_signature(root: Path) -> str:
         CHANGES_FILE,
         EDITS_FILE,
     ]
-    # 本文の Markdown と HTML（直下の `docs/` の直下）も、記録のフォルダからの名前で見る
+    # 本文の Markdown と HTML（直下の `docs/` の直下）も、記録のフォルダからの名前で確認する
     records = records_root(root)
     body_dir = body_root(root)
     if body_dir.is_dir():
@@ -1310,7 +1310,7 @@ def workspace_signature(root: Path) -> str:
         try:
             stat = (records / name).stat()
         except OSError:
-            # 無い（足される・消されると印が変わる）
+            # 無い（追加される・削除されるとマーカーが変わる）
             parts.append(f"{name}:-")
             continue
         parts.append(f"{name}:{stat.st_mtime_ns}:{stat.st_size}")
@@ -1327,7 +1327,7 @@ def stream_events(
     on_changed: Callable[[], None] | None = None,
     session_signature: Callable[[], str] | None = None,
 ) -> None:
-    """書き換えの印が変わったら（知らせる前に on_changed を呼び） `changed` を、重なった ID の集まりが変わったら `duplicate_ids` を、知らせが無いまま一定時間過ぎたら保つ行を書き続ける。"""
+    """書き換えのマーカーが変わったら（通知する前に on_changed を呼び） `changed` を、重なった ID の集まりが変わったら `duplicate_ids` を、通知が無いまま一定時間過ぎたら保つ行を書き込み続ける。"""
     last_signature = signature(root)
     last_written = clock()
     last_duplicates: tuple[str, ...] = ()
@@ -1338,19 +1338,19 @@ def stream_events(
         current = signature(root)
         found = read_duplicates(root)
         try:
-            # 重なった ID の集まりが前に書いたものと違う: その集まりを知らせる
+            # 重なった ID の集まりが前に書き込んだものと違う: その集まりを通知する
             if found != last_duplicates:
                 write(f"event: duplicate_ids\ndata: {json.dumps(list(found))}\n\n".encode())
                 last_duplicates = found
                 last_written = clock()
             if current != last_signature:
-                # 印が変わった: 保持した記録の応答を捨ててから、変わったことだけを知らせる（画面が記録を読み直す）
+                # マーカーが変わった: 保持した記録の応答を捨ててから、変わったことだけを通知する（画面が記録を再読み込みする）
                 if on_changed is not None:
                     on_changed()
                 write(f"event: changed\ndata: {current}\n\n".encode())
                 last_signature = current
                 last_written = clock()
-            # MindStella のセッションの状態が変わった: 画面に取得し直させる
+            # MindStella のセッションの状態が変わった: 画面に再取得させる
             session_current = None if session_signature is None else session_signature()
             if session_current != last_session:
                 write(b"event: session\ndata: {}\n\n")
@@ -1366,13 +1366,13 @@ def stream_events(
 
 
 def _detected_duplicates(root: Path) -> tuple[str, ...]:
-    """そのワークスペースの変更の検知が最後に求めた重なった ID を返す（検知が動いていなければ空）。"""
+    """そのワークスペースの変更の検知が最後に求めた重なった ID を返却する（検知が動いていなければ空）。"""
     detector = detector_of(root)
     return () if detector is None else detector.duplicate_ids()
 
 
 def comments_response(root: Path) -> Response:
-    """レビュー中のコメントと下書きをその場で読んだ JSON を返す。"""
+    """レビュー中のコメントと下書きをその場で読み込んだ JSON を返却する。"""
     try:
         data = list_review(load_workspace(root))
     except (SchemaMismatchError, WorkspaceNotFoundError) as error:
@@ -1385,7 +1385,7 @@ def comments_response(root: Path) -> Response:
 
 
 def threads_response(root: Path) -> Response:
-    """全てのスレッドをその場で読んだ JSON を返す。"""
+    """全てのスレッドをその場で読み込んだ JSON を返却する。"""
     try:
         data = threads_for_preview(load_workspace(root))
     except (SchemaMismatchError, WorkspaceNotFoundError) as error:
@@ -1398,7 +1398,7 @@ def threads_response(root: Path) -> Response:
 
 
 def edits_response(root: Path) -> Response:
-    """保存待ちの編集をその場で読んだ JSON を返す。"""
+    """保存待ちの編集をその場で読み込んだ JSON を返却する。"""
     try:
         data = list_edits(root)
     except MindmapError as error:
@@ -1411,7 +1411,7 @@ def edits_response(root: Path) -> Response:
 
 
 def edit_delete_response(context: ServeContext, *, origin: str | None, edit_id: str) -> Response:
-    """送り元を確かめ、書き換えの鍵を取って保存待ちの編集 1 件を取り消す。"""
+    """送信元を確認し、書き換えの鍵を取って保存待ちの編集 1 件を取り消す。"""
     # 別のサイトからの書き込み
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
@@ -1428,7 +1428,7 @@ def edit_delete_response(context: ServeContext, *, origin: str | None, edit_id: 
 
 
 def edits_save_response(context: ServeContext, *, origin: str | None) -> Response:
-    """送り元を確かめ、書き換えの鍵を取って保存待ちの編集をまとめて保存する。"""
+    """送信元を確認し、書き換えの鍵を取って保存待ちの編集をまとめて保存する。"""
     # 別のサイトからの書き込み
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
@@ -1445,7 +1445,7 @@ def edits_save_response(context: ServeContext, *, origin: str | None) -> Respons
 
 
 def patch_thread_status(root: Path, thread_id: str, data: dict[str, Any]) -> dict[str, Any]:
-    """画面からのクローズ・オープンへの戻しを、書き手を利用者にして書く。"""
+    """画面からのクローズ・オープンへの戻しを、作成者を利用者にして書き込む。"""
     require_workspace(root)
     status = data.get("status")
     changed = set_thread_status(
@@ -1464,7 +1464,7 @@ def write_response(
     status: int,
     after: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> Response:
-    """本文の形と送り元を確かめ、書き換えの鍵を取って渡した処理を呼び、結果の応答を返す。after があれば、鍵を外した後に結果を渡して呼び、返った値を応答の本文にする。"""
+    """本文の構造と送信元を確認し、書き換えの鍵を取って引き渡した処理を呼び、結果の応答を返却する。after があれば、鍵を除外した後に結果を引き渡して呼び、返った値を応答の本文にする。"""
     media_type = (content_type or "").split(";")[0].strip().lower()
     # JSON でない
     if media_type != REQUEST_JSON_TYPE:
@@ -1478,7 +1478,7 @@ def write_response(
         data = json.loads(body.decode("utf-8"))
     except ValueError:
         data = None
-    # JSON として読めないか、オブジェクトでない
+    # JSON として読み込めないか、オブジェクトでない
     if not isinstance(data, dict):
         return problem_response(
             HTTPStatus.BAD_REQUEST, "本文は JSON のオブジェクトで送ってください"
@@ -1488,10 +1488,10 @@ def write_response(
             result = handle(context.root, data)
     except MindmapError as error:
         return error_response(error)
-    # 結果で成功のステータスコードが変わる処理は、本文とステータスコードの組を返す
+    # 結果で成功のステータスコードが変わる処理は、本文とステータスコードの組を返却する
     if isinstance(result, tuple):
         result, status = result
-    # 鍵を外した後の処理がある: 結果を渡して、返った値を応答の本文にする
+    # 鍵を除外した後の処理がある: 結果を引き渡して、返った値を応答の本文にする
     if after is not None and result is not None:
         result = after(result)
     return Response(
@@ -1504,7 +1504,7 @@ def write_response(
 
 
 def delete_response(context: ServeContext, *, origin: str | None, comment_id: str) -> Response:
-    """送り元を確かめ、書き換えの鍵を取ってコメントを消し、消した中身を返す。"""
+    """送信元を確認し、書き換えの鍵を取ってコメントを削除し、削除した中身を返却する。"""
     # 別のサイトからの書き込み
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
@@ -1543,7 +1543,7 @@ def error_response(error: MindmapError) -> Response:
         return problem_response(HTTPStatus.NOT_FOUND, detail)
     if isinstance(error, CommentConflictError):
         response = problem_response(HTTPStatus.CONFLICT, detail)
-        # まとめて送るでは、合わないコメントを全て返す
+        # まとめて送信するでは、合わないコメントを全て返却する
         if error.stale:
             problem = json.loads(response.body)
             problem["stale"] = [{"id": item, "reason": reason} for item, reason in error.stale]
@@ -1555,7 +1555,7 @@ def error_response(error: MindmapError) -> Response:
         return response
     if isinstance(error, (EditConflictError, ConcurrentWriteError, PresetNameTakenError)):
         return problem_response(HTTPStatus.CONFLICT, detail)
-    # 書き込めない編集は、全てを返す
+    # 書き込めない編集は、全てを返却する
     if isinstance(error, EditsBlockedError):
         problem = json.loads(problem_response(HTTPStatus.CONFLICT, detail).body)
         problem["blocked"] = [
@@ -1569,14 +1569,14 @@ def error_response(error: MindmapError) -> Response:
         )
     if isinstance(error, (WorkspaceNotFoundError, SchemaMismatchError)):
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, "\n".join([detail, *error.lines]))
-    # 書き込めなかった・渡された種類のないエラー
+    # 書き込めなかった・引き渡された種類のないエラー
     if not isinstance(error, WriteFailedError):
         logger.error("渡された種類のないエラー: %s %s", type(error).__name__, detail)
     return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, detail)
 
 
 def _edit_added(body: dict[str, Any], created: bool) -> tuple[dict[str, Any], HTTPStatus]:
-    """保存待ちの編集の追加の本文と、新しく溜めたとき 201・同じ編集の書き換えと外したとき 200 のステータスコードの組を返す。"""
+    """保存待ちの編集の追加の本文と、新規に溜めたとき 201・同じ編集の書き換えと除外したとき 200 のステータスコードの組を返却する。"""
     return body, HTTPStatus.CREATED if created else HTTPStatus.OK
 
 
@@ -1586,14 +1586,14 @@ def _added_body(comment: ReviewComment, count: int) -> dict[str, Any]:
 
 
 def _sent_body(sent: str, items: list[SentItem]) -> dict[str, Any]:
-    """まとめて送った応答の本文を作る。"""
+    """まとめて送信した応答の本文を作る。"""
     return {"sent": sent, "items": [asdict(item) for item in items]}
 
 
 def _entered_body(context: ServeContext, body: dict[str, Any]) -> dict[str, Any]:
-    """まとめて送った応答の本文に、Claude Code へ入力したか（`entered`）と起動し直したか（`restarted`）を足す。"""
+    """まとめて送信した応答の本文に、Claude Code へ入力したか（`entered`）と再起動したか（`restarted`）を追加する。"""
     targets = context.input_targets
-    # まとめて送るはスレッドへ送った件数と案の選択の件数、すぐ送るは 1 件
+    # まとめて送信するはスレッドへ送信した件数と案の選択の件数、すぐ送信するは 1 件
     rows = body.get("items")
     count = 1 if rows is None else sum(1 for row in rows if row.get("thread") is not None)
     choices = 0 if rows is None else sum(1 for row in rows if row.get("decision") is not None)
@@ -1605,7 +1605,7 @@ def _entered_body(context: ServeContext, body: dict[str, Any]) -> dict[str, Any]
 
 
 def _sent_now_body(sent: str, post: SentPost) -> dict[str, Any]:
-    """すぐ送った応答の本文を作る。"""
+    """すぐ送信した応答の本文を作る。"""
     return {"sent": sent, "thread": post.thread, "post": post.post}
 
 
@@ -1625,7 +1625,7 @@ def _saved_draft(root: Path, data: dict[str, Any]) -> None:
 
 
 def _comment_id_of(path: str | None) -> str | None:
-    """`/api/comments/{id}` のパスからコメントの ID を取り出す（送る口の `send` は ID でない）。"""
+    """`/api/comments/{id}` のパスからコメントの ID を取り出す（送信するインターフェースの `send` は ID でない）。"""
     prefix = f"{COMMENTS_PATH}/"
     # 別のパス
     if path is None or not path.startswith(prefix) or path in (SEND_PATH, SEND_NOW_PATH):
@@ -1664,7 +1664,7 @@ def _seen_thread_id_of(path: str | None) -> str | None:
 
 
 def transcription_response(context: ServeContext, *, origin: str | None) -> Response:
-    """文字起こしを使えるかと理由・プリセットの候補・ワークスペースの文字起こしの設定を返す。"""
+    """文字起こしを使用できるかと理由・プリセットの候補・ワークスペースの文字起こしの設定を返却する。"""
     # 別のサイトからの読み取り
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
@@ -1690,9 +1690,9 @@ def transcription_response(context: ServeContext, *, origin: str | None) -> Resp
 def transcribe_response(
     context: ServeContext, *, content_type: str | None, origin: str | None, body: bytes
 ) -> Response:
-    """受けた音声を文字起こしのインターフェースへ渡し、起こした文字を返す（ワークスペースを書き換えないので鍵を取らない）。"""
+    """受けた音声を文字起こしのインターフェースへ引き渡し、作成した文字を返却する（ワークスペースを書き換えないので鍵を取らない）。"""
     media_type = (content_type or "").split(";")[0].strip().lower()
-    # 音声でない（別のサイトのフォームから送れる形を受けない）
+    # 音声でない（別のサイトのフォームから送信できる構造を受けない）
     if not media_type.startswith(AUDIO_TYPE_PREFIX):
         return problem_response(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "録音した音声で送ってください")
     # 別のサイトからの送信
@@ -1730,7 +1730,7 @@ def transcribe_response(
 
 
 def _transcription_settings(root: Path) -> dict[str, Any] | Response:
-    """config.yaml を検査して transcription を返す。読めない・スキーマに合わなければ 422 の応答を返す。"""
+    """config.yaml を検査して transcription を返却する。読み込めない・スキーマに合わなければ 422 の応答を返却する。"""
     try:
         settings, problems = check_settings(root)
     except WorkspaceNotFoundError as error:
@@ -1742,7 +1742,7 @@ def _transcription_settings(root: Path) -> dict[str, Any] | Response:
 
 
 def _unavailable_response(reason: UnavailableReason) -> Response:
-    """使えない理由を本文の reason に足した 503 の応答を作る。"""
+    """使用できない理由を本文の reason に追加した 503 の応答を作る。"""
     problem = json.loads(
         problem_response(HTTPStatus.SERVICE_UNAVAILABLE, UNAVAILABLE_DETAILS[reason]).body
     )

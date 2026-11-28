@@ -1,4 +1,4 @@
-// レビュー中の書き込みを溜める・書き換える・消す・まとめて送る mutation と、下書きの保存
+// レビュー中の書き込みを溜める・書き換える・削除する・まとめて送信する mutation と、下書きの保存
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
@@ -17,7 +17,7 @@ const draftKey = ({ target, loc, thread }: Pick<DraftInput, "target" | "loc" | "
 /** 向けた先ごとの、予約した下書きの保存 */
 const draftTimers = new Map<string, number>();
 
-/** 下書きを送る。保てなかったときは画面に出さない（入力欄の中身は残り、次の入力か溜めたときに送り直す） */
+/** 下書きを送信する。保てなかったときは画面に出さない（入力欄の中身は残り、次の入力か溜めたときに再送信する） */
 const sendDraft = (draft: DraftInput): void => {
   saveDraft(draft).catch(() => undefined);
 };
@@ -28,7 +28,7 @@ const cancelDraft = (key: string): void => {
   draftTimers.delete(key);
 };
 
-/** 書き込みを溜め、レビュー中の書き込みを読み直す。溜めた向けた先の予約した下書きの保存は取り消す（サーバーがその下書きを消すため。案の選択は下書きを消さない） */
+/** 書き込みを溜め、レビュー中の書き込みを再読み込みする。溜めた向けた先の予約した下書きの保存は取り消す（サーバーがその下書きを削除するため。案の選択は下書きを削除しない） */
 export const useAddComment = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -40,7 +40,7 @@ export const useAddComment = () => {
   });
 };
 
-/** 書き込みの本文か案の選択の記号を書き換えるか箇所を外し、読み直す（案の選択の一言は null で削除する） */
+/** 書き込みの本文か案の選択の記号を書き換えるか箇所を除外し、再読み込みする（案の選択の一言は null で削除する） */
 export const useUpdateComment = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -49,7 +49,7 @@ export const useUpdateComment = () => {
   });
 };
 
-/** 書き込みを消し、「元に戻す」のために消した中身を返す。その書き込みの修正の入力の録音と結果は、読み直しを待たずに捨てる */
+/** 書き込みを削除し、「元に戻す」のために削除した中身を返却する。その書き込みの修正の入力の録音と結果は、再読み込みを待たずに捨てる */
 export const useRemoveComment = () => {
   const queryClient = useQueryClient();
   return useMutation<RemovedComment, Error, string>({
@@ -61,20 +61,20 @@ export const useRemoveComment = () => {
   });
 };
 
-/** チェックした書き込みをまとめて送り、送った書き込みの修正の入力の録音と結果を捨てて、レビュー中の書き込みとスレッドを読み直す。409 の `stale` は AppError の `body` で受ける */
+/** チェックした書き込みをまとめて送信し、送信した書き込みの修正の入力の録音と結果を捨てて、レビュー中の書き込みとスレッドを再読み込みする。409 の `stale` は AppError の `body` で受ける */
 export const useSendComments = () => {
   const queryClient = useQueryClient();
   return useMutation<SendReply, Error, string[]>({
     mutationFn: async (ids) => (await sendComments({ ids })).data as SendReply,
     onSuccess: async (_reply, ids) => {
       discardReviewVoice(ids);
-      // 送信の後は MindStella のセッションの状態も取得し直す（再起動の途中に送ったコメントの件数）
+      // 送信の後は MindStella のセッションの状態も再取得する（再起動の途中に送信したコメントの件数）
       await Promise.all([queryClient.invalidateQueries({ queryKey: commentsQuery().queryKey }), queryClient.invalidateQueries({ queryKey: threadsQuery().queryKey }), queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY })]);
     },
   });
 };
 
-/** 下書きの保存を予約する関数（入力が止まって 500ms 後に `PUT /api/drafts`。向けた先ごとに待ちを分ける）。入力欄を離れたときは `now` を真にしてすぐ送る */
+/** 下書きの保存を予約する関数（入力が止まって 500ms 後に `PUT /api/drafts`。向けた先ごとに待ちを分ける）。入力欄を離れたときは `now` を真にしてすぐ送信する */
 export const useSaveDraft = () =>
   useCallback((draft: DraftInput, now = false) => {
     const key = draftKey(draft);

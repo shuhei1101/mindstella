@@ -31,20 +31,20 @@ OLD_PYTHON_NAMES = ("python3.8", "python3.9", "python3.10", "python3.11")
 # 読み取りだけにするフォルダの権限
 READ_ONLY_MODE = 0o500
 
-# 書き込みの権限を外したファイルの権限
+# 書き込みの権限を除外したファイルの権限
 READ_ONLY_FILE_MODE = 0o400
 
 
 @pytest.fixture
 def lock_dirs() -> Iterator[LockDirs]:
-    """フォルダを読み取りだけにする関数を返し、テストの後で元に戻す。"""
-    # 権限を外しても書けてしまう環境（root・Windows）では、書き込めない場合を作れない
+    """フォルダを読み取りだけにする関数を返却し、テストの後で元に戻す。"""
+    # 権限を除外しても書き込めてしまう環境（root・Windows）では、書き込めない場合を作れない
     if sys.platform == "win32" or os.geteuid() == 0:
         pytest.skip("書き込みの権限を外せない環境（root か Windows）")
     locked: list[Path] = []
 
     def _lock(*paths: Path) -> None:
-        """渡したフォルダを読み取りだけにして、後で戻せるよう記録する。"""
+        """引き渡したフォルダを読み取りだけにして、後で戻せるよう記録する。"""
         for path in paths:
             path.chmod(READ_ONLY_MODE)
             locked.append(path)
@@ -57,10 +57,10 @@ def lock_dirs() -> Iterator[LockDirs]:
 
 @pytest.fixture
 def find_old_python() -> FindOldPython:
-    """下限（3.12）より古い Python を探す関数を返す。無ければ skip する。"""
+    """下限（3.12）より古い Python を探す関数を返却する。無ければ skip する。"""
 
     def _find() -> str:
-        """手元にある 3.8〜3.11 の Python のうち最初のものを返す。無ければ skip する。"""
+        """手元にある 3.8〜3.11 の Python のうち最初のものを返却する。無ければ skip する。"""
         for name in OLD_PYTHON_NAMES:
             found = shutil.which(name)
             if found is not None:
@@ -72,10 +72,10 @@ def find_old_python() -> FindOldPython:
 
 @pytest.fixture
 def serve_preview(call_tool: CallTool) -> Callable[[Path], str]:
-    """ワークスペースの配信を立てて（立っていればそのまま）、URL を返す関数を返す。"""
+    """ワークスペースの配信を起動して（立っていればそのまま）、URL を返却する関数を返却する。"""
 
     def _serve(root: Path) -> str:
-        """`preview_url` を呼び、配信の URL を返す。エラーならテストを止める。"""
+        """`preview_url` を呼び、配信の URL を返却する。エラーならテストを止める。"""
         result = call_tool("preview_url", workspace=str(root))
         assert result.is_error is False, result.text
         assert result.data is not None
@@ -86,7 +86,7 @@ def serve_preview(call_tool: CallTool) -> Callable[[Path], str]:
 
 @pytest.fixture
 def open_events() -> Iterator[Callable[[str], EventStream]]:
-    """書き換えの知らせにつなぐ関数を返し、テストの後でつないだものを全て閉じる。"""
+    """書き換えの通知しにつなぐ関数を返却し、テストの後でつないだものを全て閉じる。"""
     opened: list[EventStream] = []
 
     def _open(base_url: str) -> EventStream:
@@ -100,17 +100,17 @@ def open_events() -> Iterator[Callable[[str], EventStream]]:
         stream.close()
 
 
-# 文字起こしのサービスの URL を渡す環境変数
+# 文字起こしのサービスの URL を引き渡す環境変数
 TRANSCRIBER_URL_ENV = "MINDSTELLA_TRANSCRIBER_URL"
 
 
 @pytest.fixture
 def start_fake_transcriber() -> Iterator[StartFakeTranscriber]:
-    """偽の文字起こしのサービスを立てる関数を返し、テストの後で全て止める。"""
+    """偽の文字起こしのサービスを起動する関数を返却し、テストの後で全て止める。"""
     started: list[FakeTranscriber] = []
 
     def _start(mode: FakeMode) -> FakeTranscriber:
-        """振る舞いの種類で偽のサーバーを空きポートに立てる。"""
+        """振る舞いの種類で偽のサーバーを空きポートに起動する。"""
         fake = FakeTranscriber(mode=mode)
         fake.start()
         started.append(fake)
@@ -123,12 +123,12 @@ def start_fake_transcriber() -> Iterator[StartFakeTranscriber]:
 
 @pytest.fixture
 def start_voice_server(start_server: StartServer, tmp_path: Path) -> StartVoiceServer:
-    """文字起こしのサービスの URL を環境変数に入れて常駐サーバーを立てる関数を返す。"""
+    """文字起こしのサービスの URL を環境変数に入れて常駐サーバーを起動する関数を返却する。"""
 
     def _start(transcriber_url: str, overrides: dict[str, dict[str, object]] | None = None) -> McpServer:
-        """overrides（モジュール名 → 定数名 → 値）があれば、読み込んだ後に差し替える sitecustomize を通して立てる。"""
+        """overrides（モジュール名 → 定数名 → 値）があれば、読み込んだ後に差し替える sitecustomize を通して起動する。"""
         extra_env = {TRANSCRIBER_URL_ENV: transcriber_url}
-        # 上限を差し替える: sitecustomize を置いたフォルダを PYTHONPATH に入れる
+        # 上限を差し替える: sitecustomize を配置したフォルダを PYTHONPATH に入れる
         if overrides:
             hook_dir = tmp_path / "transcriber-overrides"
             hook_dir.mkdir(exist_ok=True)
@@ -142,10 +142,10 @@ def start_voice_server(start_server: StartServer, tmp_path: Path) -> StartVoiceS
 
 @pytest.fixture
 def start_mdmark_ref_server(start_server: StartServer, tmp_path: Path) -> StartMdmarkRefServer:
-    """mdmark の ref の解決が問い合わせる GitHub と jsDelivr の基点を差し替えて常駐サーバーを立てる関数を返す。"""
+    """mdmark の ref の解決が問い合わせる GitHub と jsDelivr の基点を差し替えて常駐サーバーを起動する関数を返却する。"""
 
     def _start(github_url: str, jsdelivr_url: str) -> McpServer:
-        """2 つの基点の URL を、読み込んだ後に差し替える sitecustomize を通して立てる。"""
+        """2 つの基点の URL を、読み込んだ後に差し替える sitecustomize を通して起動する。"""
         hook_dir = tmp_path / "mdmark-ref-overrides"
         hook_dir.mkdir(exist_ok=True)
         overrides = {"mdmark_ref": {"GITHUB_API_BASE_URL": github_url, "JSDELIVR_BASE_URL": jsdelivr_url}}
@@ -166,7 +166,7 @@ def start_mdmark_ref_server(start_server: StartServer, tmp_path: Path) -> StartM
 
 @pytest.fixture
 def unreachable_transcriber_url() -> Iterator[str]:
-    """誰も待ち受けない文字起こしのサービスの URL を返し、テストの間はそのポートを押さえておく。"""
+    """誰も待ち受けない文字起こしのサービスの URL を返却し、テストの間はそのポートを押さえておく。"""
     held = bind_closed_port()
     yield f"http://127.0.0.1:{held.getsockname()[1]}"
     held.close()
@@ -174,7 +174,7 @@ def unreachable_transcriber_url() -> Iterator[str]:
 
 @pytest.fixture
 def register_sandbox(tmp_path: Path) -> RegisterSandbox:
-    """空のホームのフォルダ（`~/.bashrc` に利用者の行を 1 行持つ）と、偽の `claude`・起動スクリプトを置く場所を作る。"""
+    """空のホームのフォルダ（`~/.bashrc` に利用者の行を 1 行持つ）と、偽の `claude`・起動スクリプトを配置する場所を作る。"""
     home = tmp_path / "home"
     tools_dir = tmp_path / "tools"
     records_dir = tmp_path / "records"
@@ -188,14 +188,14 @@ def register_sandbox(tmp_path: Path) -> RegisterSandbox:
 
 @pytest.fixture
 def lock_files() -> Iterator[LockFiles]:
-    """ファイルを読み取りだけにする関数を返し、テストの後で元に戻す。"""
-    # 権限を外しても書けてしまう環境（root・Windows）では、書き込めない場合を作れない
+    """ファイルを読み取りだけにする関数を返却し、テストの後で元に戻す。"""
+    # 権限を除外しても書き込めてしまう環境（root・Windows）では、書き込めない場合を作れない
     if sys.platform == "win32" or os.geteuid() == 0:
         pytest.skip("書き込みの権限を外せない環境（root か Windows）")
     locked: list[Path] = []
 
     def _lock(*paths: Path) -> None:
-        """渡したファイルを読み取りだけにして、後で戻せるよう記録する。"""
+        """引き渡したファイルを読み取りだけにして、後で戻せるよう記録する。"""
         for path in paths:
             path.chmod(READ_ONLY_FILE_MODE)
             locked.append(path)

@@ -25,12 +25,12 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
     assert page_errors == []
 
 
-# 札の高さ・枠の太さを返す
+# 札の高さ・枠の太さを返却する
 _BADGE_JS = """(element) => ({ height: element.getBoundingClientRect().height, border: getComputedStyle(element).borderTopWidth })"""
 
 
 def test_default(open_story: OpenStory) -> None:
-    """表の行・カードのタイトルの右に置く大きさ。枠付きの × と「取り下げ」で、× は読み上げに出さない（正常系）。"""
+    """表の行・カードのタイトルの右に配置する大きさ。枠付きの × と「取り下げ」で、× は読み上げに出さない（正常系）。"""
     # 準備・実行
     page = open_story("shared-withdrawnbadge--default")
     badge = page.locator("#storybook-root span", has_text="取り下げ").first
@@ -41,7 +41,7 @@ def test_default(open_story: OpenStory) -> None:
 
 
 def test_large(open_story: OpenStory) -> None:
-    """詳細パネルの題の右に置く大きさ。既定より一回り大きい（正常系）。"""
+    """詳細パネルのタイトルの右に配置する大きさ。既定より一回り大きい（正常系）。"""
     # 準備
     default = (
         open_story("shared-withdrawnbadge--default")
@@ -63,7 +63,7 @@ def test_beside_status_badges(open_story: OpenStory) -> None:
     page = open_story("shared-withdrawnbadge--beside-status-badges")
     statuses = page.locator("[data-status]")
     badge = page.locator("#storybook-root > div > span:not([data-status])")
-    # 検証（状態は印と文言で並び、枠を持たない）
+    # 検証（状態はマーカーと文言で並び、枠を持たない）
     expect(statuses).to_have_text(["取り下げ", "中止", "完成"])
     assert statuses.evaluate_all(
         "items => items.map((e) => getComputedStyle(e).borderTopWidth)"

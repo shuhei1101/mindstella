@@ -1,4 +1,4 @@
-// 保存待ちの印（部品設計『保存待ちの印.tsx』）。差分の印・コメントの印と形で見分けられるよう、破線の枠（書き込めない編集は実線）にする
+// 保存待ちのマーカー（部品設計『保存待ちのマーカー.tsx』）。差分のマーカー・コメントのマーカーと構造で見分けられるよう、破線のブロック（書き込めない編集は実線）にする
 import { Icon, type IconName } from "@/shared/components/icon";
 import type { PendingMarkKind } from "@/shared/core/edits";
 import { cn } from "@/shared/lib/cn";
@@ -9,7 +9,7 @@ const PENDING_MARKS: Record<PendingMarkKind, { label: string; icon: IconName }> 
   blocked: { label: "書き込めない", icon: "alert" },
 };
 
-/** 枠の線の種類と色（書き換え・追加は印の色の破線、削除は文字色の破線、書き込めない編集は失敗の赤の実線） */
+/** 枠の線の種類と色（書き換え・追加はマーカーの色の破線、削除は文字色の破線、書き込めない編集は失敗の赤の実線） */
 const PENDING_TONE: Record<PendingMarkKind, string> = {
   pending: "border-dashed border-mark-line text-foreground",
   remove: "border-dashed border-foreground text-foreground",

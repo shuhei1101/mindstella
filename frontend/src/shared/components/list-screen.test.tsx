@@ -6,7 +6,7 @@ import { stubRecords } from "@/testing/msw/fixtures";
 import { renderRoute } from "@/testing/render";
 
 describe("ListScreen", () => {
-  // 絞り込みの値と値を加える処理をストアへ渡す（正常系）
+  // 絞り込みの値と値を加える処理をストアへ引き渡す（正常系）
   test("list_screen_when_candidates", async () => {
     // 準備
     stubRecords({ tasks: [{ id: "T-1", title: "作業 1", status: "保留", kind: "作業" }] });

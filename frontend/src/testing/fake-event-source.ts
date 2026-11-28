@@ -1,4 +1,4 @@
-// テスト用の EventSource: テストから open・changed・duplicate_ids・error を送る
+// テスト用の EventSource: テストから open・changed・duplicate_ids・error を送信する
 type Listener = (event: Event) => void;
 
 export class FakeEventSource {
@@ -16,12 +16,12 @@ export class FakeEventSource {
     FakeEventSource.last = this;
   }
 
-  /** 種類ごとに受け手を足す */
+  /** 種類ごとに受け手を追加する */
   addEventListener(type: string, listener: Listener): void {
     this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
   }
 
-  /** テストから種類の知らせを送る（data を渡すと MessageEvent で送る） */
+  /** テストから種類の通知を送信する（data を引き渡すと MessageEvent で送信する） */
   emit(type: string, data?: string): void {
     for (const listener of this.listeners.get(type) ?? []) {
       listener(data === undefined ? new Event(type) : new MessageEvent(type, { data }));

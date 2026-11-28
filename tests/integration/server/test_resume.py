@@ -18,7 +18,7 @@ from .history_helpers import read_changes
 # 状態に無い MindStella のセッションの ID
 UNKNOWN_SESSION_ID = "S-ffffffffffff"
 
-# 前回参照した時点より前に足す項目（要見直しの D-1・進行中の T-1・未決定の D-2）
+# 前回参照した時点より前に追加する項目（要見直しの D-1・進行中の T-1・未決定の D-2）
 ITEMS = [
     ("decision", {"title": "見直す問い", "status": "要見直し", "options": [{"key": "A", "content": "案 A"}]}),
     ("task", {"title": "進めている作業", "kind": "作業", "status": "進行中"}),
@@ -27,7 +27,7 @@ ITEMS = [
 
 
 def _start(world: SessionWorld) -> tuple[Path, Path]:
-    """ワークスペースを作り、MindStella のセッションを状態に書いて、フォルダと状態のフォルダを返す。"""
+    """ワークスペースを作り、MindStella のセッションを状態に書き込んで、フォルダと状態のフォルダを返却する。"""
     world.start()
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(workspace_id, session=TEST_SESSION_ID)
@@ -45,7 +45,7 @@ def test_normal(
     make_post: MakePost,
     write_threads: WriteThreads,
 ) -> None:
-    """再開のとき、前回参照した後の変更と要見直し・進行中・取り込み待ちを返し、前回参照した時点は進めない（正常系）。"""
+    """再開のとき、前回参照した後の変更と要見直し・進行中・取り込み待ちを返却し、前回参照した時点は進めない（正常系）。"""
     # 準備
     world = session_world
     root, state = _start(world)
@@ -64,7 +64,7 @@ def test_normal(
     assert body["changed"] == [{"id": "D-1", "kind": "decision", "title": "書き換えた問い", "updated_by": "ai"}]
     assert body["needs_review"] == [{"id": "D-1", "title": "書き換えた問い"}]
     assert body["in_progress"] == [{"id": "T-1", "title": "進めている作業"}]
-    # 次の候補を返さず、未決定の D-2 を並べない
+    # 次の候補を返却せず、未決定の D-2 を並べない
     assert "next" not in body
     assert "D-2" not in json.dumps(body, ensure_ascii=False)
     # 前回参照した時点は進めない
@@ -81,7 +81,7 @@ def test_normal(
 
 
 def test_normal_when_startup(session_world: SessionWorld) -> None:
-    """前回参照した時点が無いときは変更を返さず、今の通し番号を until_seq で返す（正常系）。"""
+    """前回参照した時点が無いときは変更を返却せず、今の通し番号を until_seq で返却する（正常系）。"""
     # 準備
     world = session_world
     root, state = _start(world)
@@ -98,7 +98,7 @@ def test_normal_when_startup(session_world: SessionWorld) -> None:
 
 
 def test_error_when_unknown_session(session_world: SessionWorld, snapshot_tree: SnapshotTree) -> None:
-    """状態に無い session には 404 を返し、何も書かない（異常系）。"""
+    """状態に無い session には 404 を返却し、何も書き込まない（異常系）。"""
     # 準備
     world = session_world
     _start(world)

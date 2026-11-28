@@ -21,20 +21,20 @@ ENSURE_SCRIPT = PLUGIN_DIR / "skills" / "mindmap" / "scripts" / "ensure_server.p
 # 起動の確認 1 回を待つ上限秒数（常駐サーバーが待ち受けるまでの上限 10 秒を含む）
 COMMAND_TIMEOUT_SEC = 60
 
-# 古いバージョンの常駐サーバーの代わりが返す状態
+# 旧バージョンの常駐サーバーの代わりが返却する状態
 OUTDATED_STATUS = {"name": "mindstella", "version": "0.0.1"}
 
-# 起動の確認が呼び出しの間に、mindstella の常駐サーバーかを確かめる状態の名前
+# 起動の確認が呼び出しの間に、mindstella の常駐サーバーかを確認する状態の名前
 SERVER_NAME = "mindstella"
 
 
-# 呼び出し元の環境から外す、ユニットの置き場所・状態のフォルダ・mindstella の設定の環境変数
+# 呼び出し元の環境から除外する、ユニットの配置先・状態のフォルダ・mindstella の設定の環境変数
 ISOLATED_PREFIXES = ("XDG_", "MINDSTELLA_", "PROJECT_INDEX_PORT")
 
 
 @pytest.fixture
 def home(tmp_path: Path) -> Path:
-    """テストの一時フォルダのホーム（ユニットのファイルは `.config/systemd/user/` に書かれる）。"""
+    """テストの一時フォルダのホーム（ユニットのファイルは `.config/systemd/user/` に書き込まれる）。"""
     folder = tmp_path / "home"
     folder.mkdir()
     return folder
@@ -42,7 +42,7 @@ def home(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def run_ensure(home: Path, resident_port: int, fake_systemctl: FakeSystemctl) -> object:
-    """システムの python3 で起動の確認を呼ぶ関数を返す。`PATH` は systemctl の Mock のフォルダだけにする。"""
+    """システムの python3 で起動の確認を呼ぶ関数を返却する。`PATH` は systemctl の Mock のフォルダだけにする。"""
     system_python = shutil.which("python3", path="/usr/bin:/bin")
     assert system_python is not None
 
@@ -56,7 +56,7 @@ def run_ensure(home: Path, resident_port: int, fake_systemctl: FakeSystemctl) ->
         script: Path = ENSURE_SCRIPT,
         path: str | None = None,
     ) -> subprocess.CompletedProcess[str]:
-        """フックの入力（hook のときだけ）を標準入力に渡して起動の確認を呼び、終わるまで待つ。"""
+        """フックの入力（hook のときだけ）を標準入力に引き渡して起動の確認を呼び、終わるまで待つ。"""
         env = {
             key: value for key, value in os.environ.items() if not key.startswith(ISOLATED_PREFIXES)
         }
@@ -84,18 +84,18 @@ def run_ensure(home: Path, resident_port: int, fake_systemctl: FakeSystemctl) ->
 
 
 def _hook_input(cwd: Path) -> str:
-    """SessionStart のフックの入力の JSON を返す。"""
+    """SessionStart のフックの入力の JSON を返却する。"""
     return json.dumps({"hook_event_name": "SessionStart", "cwd": str(cwd), "source": "startup"})
 
 
 def _server_pids(port: int) -> list[int]:
-    """そのポートで待ち受けている mindstella の常駐サーバーの PID を返す（無ければ空）。"""
+    """そのポートで待ち受けている mindstella の常駐サーバーの PID を返却する（無ければ空）。"""
     status = read_server_status(port)
     return [] if status is None else [int(status["pid"])]
 
 
 def _changes(fake_systemctl: FakeSystemctl) -> list[list[str]]:
-    """systemctl の Mock が受けた引数のうち、状態を読むだけの is-active を除いたもの。"""
+    """systemctl の Mock が受けた引数のうち、状態を読み込むだけの is-active を除いたもの。"""
     return [call for call in fake_systemctl.calls() if call[:1] != ["is-active"]]
 
 
@@ -120,7 +120,7 @@ def test_normal(
     run_ensure: object,
     fake_systemctl: FakeSystemctl,
 ) -> None:
-    """常駐サーバーが落ちていればユニットを書いて起動し、待ち受けを確かめて、つなぎ直す案内を出す（正常系）。"""
+    """常駐サーバーが落ちていればユニットを書き込んで起動し、待ち受けを確認して、つなぎ修正する案内を出す（正常系）。"""
     # 実行
     completed = run_ensure(ready_venv, stdin=_hook_input(tmp_path))
     # 検証
@@ -165,7 +165,7 @@ def test_normal_when_outdated(
     serve_fake_status: ServeFakeStatus,
     fake_systemctl: FakeSystemctl,
 ) -> None:
-    """古いコードの常駐サーバーが待ち受けていれば、起動し直さずに違いと手順を示す（正常系）。"""
+    """旧コードの常駐サーバーが待ち受けていれば、再起動せずに違いと手順を示す（正常系）。"""
     # 準備
     serve_fake_status(resident_port, 200, OUTDATED_STATUS)
     other_port = free_port()
@@ -194,7 +194,7 @@ def test_normal_when_outdated(
 def test_normal_when_called_by_launcher(
     ready_venv: Path, resident_port: int, run_ensure: object
 ) -> None:
-    """`--hook` を付けずに呼ぶと、標準入力を読まず、起動したことを標準エラーに出す（正常系）。"""
+    """`--hook` を付けずに呼ぶと、標準入力を読み込まず、起動したことを標準エラーに出す（正常系）。"""
     # 実行
     completed = run_ensure(ready_venv, hook=False)
     # 検証
@@ -210,7 +210,7 @@ def test_normal_when_restarted(
     run_ensure: object,
     fake_systemctl: FakeSystemctl,
 ) -> None:
-    """--restart では、このスクリプトのプラグインのフォルダでユニットを書き直して起動し直す（正常系）。"""
+    """--restart では、このスクリプトのプラグインのフォルダでユニットを書き直して再起動する（正常系）。"""
     # 準備
     old_plugin = copy_plugin(tmp_path / "old-plugin")
     old_script = old_plugin / "skills" / "mindmap" / "scripts" / "ensure_server.py"
@@ -239,7 +239,7 @@ def test_error_when_port_in_use(
     serve_fake_status: ServeFakeStatus,
     fake_systemctl: FakeSystemctl,
 ) -> None:
-    """ポートを mindstella でないプロセスが使っていれば、起動せずに使われているポートを示す（異常系）。"""
+    """ポートを mindstella でないプロセスが使用していれば、起動せずに使用されているポートを示す（異常系）。"""
     # 準備
     serve_fake_status(resident_port, 404, None)
     guide = (
@@ -280,7 +280,7 @@ def test_error_when_dependency_missing(
 def test_error_when_systemd_unavailable(
     tmp_path: Path, home: Path, ready_venv: Path, resident_port: int, run_ensure: object
 ) -> None:
-    """systemd --user が使えなければ、ユニットを書かずに起動せず、要ることを示す（異常系）。"""
+    """systemd --user が使用できなければ、ユニットを書き込まずに起動せず、要ることを示す（異常系）。"""
     # 準備
     empty = tmp_path / "empty-bin"
     empty.mkdir()

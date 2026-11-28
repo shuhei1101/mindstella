@@ -1,4 +1,4 @@
-"""AI が前回参照した時点・変更履歴の今回の差分の始まりと、まだ知らせていない移し替えの報告を、常駐サーバーの状態のフォルダに読み書きする。"""
+"""AI が前回参照した時点・変更履歴の今回の差分の始まりと、まだ通知していない移し替えの報告を、常駐サーバーの状態のフォルダに読み書きする。"""
 
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ READ_POINT_FILE = "read_point.json"
 # `workspaces/{ID}/` の下の今回の差分の始まり（`{"turn_seq": 整数, "at": UTC の日時}`）
 TURN_POINT_FILE = "turn_point.json"
 
-# `workspaces/{ID}/` の下の、まだ知らせていない移し替えの報告（`{not_carried, provisional}`）
+# `workspaces/{ID}/` の下の、まだ通知していない移し替えの報告（`{not_carried, provisional}`）
 MIGRATION_REPORT_FILE = "migration.json"
 
 
 def load_read_seq(root: Path, *, state_root: Path | None = None) -> int | None:
-    """ワークスペースの `read_point.json` の `read_seq` を返す。ファイルが無ければ `None`。"""
+    """ワークスペースの `read_point.json` の `read_seq` を返却する。ファイルが無ければ `None`。"""
     path = _workspace_state_dir(root, state_root) / READ_POINT_FILE
     try:
         text = path.read_text(encoding="utf-8")
@@ -42,12 +42,12 @@ def load_read_seq(root: Path, *, state_root: Path | None = None) -> int | None:
 
 
 def save_read_seq(root: Path, read_seq: int, *, state_root: Path | None = None) -> None:
-    """`read_point.json` を一時ファイルから置き換えて書く（フォルダが無ければ作る）。"""
+    """`read_point.json` を一時ファイルから置き換えて書き込む（フォルダが無ければ作る）。"""
     _replace_json(_workspace_state_dir(root, state_root) / READ_POINT_FILE, {"read_seq": read_seq})
 
 
 def load_turn_point(root: Path, *, state_root: Path | None = None) -> tuple[int, str | None]:
-    """ワークスペースの `turn_point.json` の `turn_seq` と `at` を返す。ファイルが無ければ `(0, None)`。"""
+    """ワークスペースの `turn_point.json` の `turn_seq` と `at` を返却する。ファイルが無ければ `(0, None)`。"""
     path = _workspace_state_dir(root, state_root) / TURN_POINT_FILE
     try:
         text = path.read_text(encoding="utf-8")
@@ -74,7 +74,7 @@ def load_turn_point(root: Path, *, state_root: Path | None = None) -> tuple[int,
 def save_turn_point(
     root: Path, turn_seq: int, at: str, *, state_root: Path | None = None
 ) -> None:
-    """`turn_point.json` を一時ファイルから置き換えて書く（フォルダが無ければ作る）。"""
+    """`turn_point.json` を一時ファイルから置き換えて書き込む（フォルダが無ければ作る）。"""
     if turn_seq < 0:
         raise ArgumentError("turn_seq", "0 以上の整数で渡してください")
     _replace_json(
@@ -83,8 +83,8 @@ def save_turn_point(
 
 
 def advance_read_seq(root: Path, until_seq: int, *, state_root: Path | None = None) -> int:
-    """今の時点より大きいときだけ `until_seq` を書き、移し替えの報告を消して、書き換えた後の時点を返す。"""
-    # 履歴が前回参照した時点を読むため、関数の中で読む
+    """今の時点より大きいときだけ `until_seq` を書き込み、移し替えの報告を削除して、書き換えた後の時点を返却する。"""
+    # 履歴が前回参照した時点を読み込むため、関数の中で読み込む
     from history import load_changes
 
     last_seq = load_changes(root)["last_seq"]
@@ -92,7 +92,7 @@ def advance_read_seq(root: Path, until_seq: int, *, state_root: Path | None = No
     if until_seq < 0 or until_seq > last_seq:
         raise ArgumentError("until_seq", f"0〜{last_seq} の整数で渡してください")
     current = load_read_seq(root, state_root=state_root)
-    # 無いか、今の時点より進む: 書く
+    # 無いか、今の時点より進む: 書き込む
     if current is None or current < until_seq:
         save_read_seq(root, until_seq, state_root=state_root)
         current = until_seq
@@ -101,7 +101,7 @@ def advance_read_seq(root: Path, until_seq: int, *, state_root: Path | None = No
 
 
 def load_migration_report(root: Path, *, state_root: Path | None = None) -> dict[str, Any] | None:
-    """`migration.json` を返す。無ければ `None`。"""
+    """`migration.json` を返却する。無ければ `None`。"""
     path = _workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE
     try:
         return json.loads(path.read_text(encoding="utf-8"))
@@ -112,7 +112,7 @@ def load_migration_report(root: Path, *, state_root: Path | None = None) -> dict
 def save_migration_report(
     root: Path, report: dict[str, Any], *, state_root: Path | None = None
 ) -> None:
-    """移し替えの報告を `migration.json` に書く。既にあれば `not_carried`・`provisional` を末尾に足す。"""
+    """移し替えの報告を `migration.json` に書き込む。既にあれば `not_carried`・`provisional` を末尾に追加する。"""
     current = load_migration_report(root, state_root=state_root) or {
         "not_carried": [],
         "provisional": [],
@@ -124,13 +124,13 @@ def save_migration_report(
 
 
 def clear_migration_report(root: Path, *, state_root: Path | None = None) -> None:
-    """`migration.json` を消す（無ければ何もしない）。"""
+    """`migration.json` を削除する（無ければ何もしない）。"""
     (_workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE).unlink(missing_ok=True)
 
 
 def _workspace_state_dir(root: Path, state_root: Path | None) -> Path:
-    """ワークスペースの状態を置くフォルダ（`workspaces/{ID}/`）を返す。"""
-    # ワークスペースの管理がこのモジュールを読むため、関数の中で読む
+    """ワークスペースの状態を配置するフォルダ（`workspaces/{ID}/`）を返却する。"""
+    # ワークスペースの管理がこのモジュールを読み込むため、関数の中で読み込む
     from workspaces import workspace_id_of
 
     base = state_root if state_root is not None else state.state_root(os.environ)
@@ -138,7 +138,7 @@ def _workspace_state_dir(root: Path, state_root: Path | None) -> Path:
 
 
 def _replace_json(path: Path, value: dict[str, Any]) -> None:
-    """同じフォルダの一時ファイルに書いてから置き換える。書けなければ一時ファイルを消して送る。"""
+    """同じフォルダの一時ファイルに書き込んでから置き換える。書き込めなければ一時ファイルを削除して送信する。"""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         temp = write_temp(path, json.dumps(value, ensure_ascii=False) + "\n")

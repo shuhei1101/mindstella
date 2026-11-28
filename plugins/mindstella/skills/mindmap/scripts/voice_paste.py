@@ -1,7 +1,7 @@
 """文字起こしのインターフェースの voice-paste の実装。
 
-プリセットの一覧を読み、音声を multipart/form-data で依頼し、ジョブの状態を取りに行って終わるまで待つ。
-HTTP は標準ライブラリの urllib.request で送り、文字起こし（抽象）だけに依存する。
+プリセットの一覧を読み込み、音声を multipart/form-data で依頼し、ジョブの状態を取りに行って終わるまで待つ。
+HTTP は標準ライブラリの urllib.request で送信し、文字起こし（抽象）だけに依存する。
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ logger = logging.getLogger(__name__)
 # プリセットの一覧のパス
 PRESETS_PATH = "/web/glossary-presets"
 
-# 文字起こしのジョブのパス（`/{job_id}` を足すと状態の読み取り）
+# 文字起こしのジョブのパス（`/{job_id}` を追加すると状態の読み取り）
 JOBS_PATH = "/web/transcriptions"
 
 # 1 回の要求を打ち切る秒数（非機能要件「文字起こしのサービスの応答の上限」）
@@ -54,14 +54,14 @@ AUDIO_EXTENSIONS = {
 # 一覧に無い Content-Type の拡張子
 UNKNOWN_EXTENSION = "bin"
 
-# 待つ間に読み直す state（これ以外は終わり）
+# 待つ間に再読み込みする state（これ以外は終わり）
 PENDING_STATES = ("queued", "running")
 
 type Opener = Callable[..., HTTPResponse]
 
 
 def _default_opener() -> Opener:
-    """環境変数のプロキシを通さずに送る opener の open を返す。"""
+    """環境変数のプロキシを通さずに送信する opener の open を返却する。"""
     return urllib.request.build_opener(urllib.request.ProxyHandler({})).open
 
 
@@ -71,7 +71,7 @@ class VoicePasteTranscriber:
 
     # 待ち受けの URL（末尾の `/` を除いたもの）
     base_url: str
-    # 要求を送る関数。`opener(要求, timeout=秒数)` で呼ぶ（2 番目の位置引数は data のため、待ちの上限はキーワードで渡す）
+    # 要求を送信する関数。`opener(要求, timeout=秒数)` で呼ぶ（2 番目の位置引数は data のため、待ちの上限はキーワードで引き渡す）
     opener: Opener = field(default_factory=_default_opener)
     # 状態を取りに行く前に待つ関数
     sleep: Callable[[float], None] = time.sleep
@@ -79,7 +79,7 @@ class VoicePasteTranscriber:
     clock: Callable[[], float] = time.monotonic
 
     def presets(self) -> list[str]:
-        """GET /web/glossary-presets を読み、presets を返す。"""
+        """GET /web/glossary-presets を読み込み、presets を返却する。"""
         try:
             status, payload = self._request("GET", PRESETS_PATH)
         except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
@@ -91,7 +91,7 @@ class VoicePasteTranscriber:
             logger.warning("文字起こしのサービスがプリセットの一覧に %s を返した", status)
             raise TranscriberStoppedError(f"{PRESETS_PATH} が {status} を返した")
         presets = payload.get("presets") if isinstance(payload, dict) else None
-        # 形が違う: 使えないとして扱う
+        # 構造が違う: 使用できないとして扱う
         if not isinstance(presets, list) or not all(isinstance(name, str) for name in presets):
             logger.warning("文字起こしのサービスのプリセットの一覧の形が違う")
             raise TranscriberStoppedError(f"{PRESETS_PATH} の presets が文字列の配列でない")
@@ -103,7 +103,7 @@ class VoicePasteTranscriber:
         return self._wait(job_id)
 
     def _submit(self, audio: bytes, content_type: str, preset: str | None) -> str:
-        """POST /web/transcriptions で依頼し、job_id を返す（再試行しない）。"""
+        """POST /web/transcriptions で依頼し、job_id を返却する（再試行しない）。"""
         body, multipart_type = self._multipart(audio, content_type, preset=preset)
         try:
             status, payload = self._request("POST", JOBS_PATH, body=body, content_type=multipart_type)
@@ -114,7 +114,7 @@ class VoicePasteTranscriber:
         if status == HTTPStatus.NOT_FOUND:
             logger.warning("文字起こしに失敗した: %s が 404", JOBS_PATH)
             raise TranscriberUnsupportedError(f"{JOBS_PATH} が 404 です")
-        # 依頼を受け付けなかった（上限・音声として読めない・ジョブの待ちが一杯など）
+        # 依頼を受け付けなかった（上限・音声として読み込めない・ジョブの待ちが一杯など）
         if status != HTTPStatus.ACCEPTED:
             detail = payload.get("detail") if isinstance(payload, dict) else None
             logger.warning("文字起こしに失敗した: 依頼が %s（%s）", status, detail)
@@ -159,7 +159,7 @@ class VoicePasteTranscriber:
                     logger.warning("文字起こしに失敗した: %s", payload.get("error"))
                     raise TranscriptionFailedError(f"文字起こしに失敗しました: {payload.get('error')}")
                 seen = (state, payload.get("progress"))
-                # 進んだ: 控えと最後に進んだ時刻を書き換える
+                # 進んだ: 記録と最後に進んだ時刻を書き換える
                 if seen != last_seen:
                     last_seen = seen
                     last_progress_at = self.clock()
@@ -176,7 +176,7 @@ class VoicePasteTranscriber:
         body: bytes | None = None,
         content_type: str | None = None,
     ) -> tuple[int, Any]:
-        """1 回の要求を REQUEST_TIMEOUT_SEC で送り、ステータスと本文の JSON（読めなければ None）を返す。"""
+        """1 回の要求を REQUEST_TIMEOUT_SEC で送信し、ステータスと本文の JSON（読み込めなければ None）を返却する。"""
         headers = {} if content_type is None else {"Content-Type": content_type}
         # Origin を付けない（voice-paste は Origin の無い要求だけを受ける）
         request = urllib.request.Request(f"{self.base_url}{path}", data=body, method=method, headers=headers)
@@ -185,7 +185,7 @@ class VoicePasteTranscriber:
                 status = response.status
                 raw = response.read()
         except urllib.error.HTTPError as error:
-            # 4xx・5xx も、ステータスと本文で返す
+            # 4xx・5xx も、ステータスと本文で返却する
             status = error.code
             raw = error.read()
         try:

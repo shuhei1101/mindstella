@@ -12,7 +12,7 @@ PATCH_DELAY_SEC = 1.0
 
 
 def _stopped(world: SessionWorld) -> str:
-    """MindStella のセッションを起動して止めたワークスペースの ID を返す。"""
+    """MindStella のセッションを起動して止めたワークスペースの ID を返却する。"""
     workspace_id = str(world.create_workspace()["id"])
     status, body = world.create_session(workspace_id)
     assert status == 201, body
@@ -39,7 +39,7 @@ def test_normal(session_world: SessionWorld) -> None:
 
 
 def test_error_when_session_running(session_world: SessionWorld) -> None:
-    """MindStella のセッションがあれば 409 を返し、配信元の行を変えない（異常系）。"""
+    """MindStella のセッションがあれば 409 を返却し、配信元の行を変えない（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -63,7 +63,7 @@ def test_error_when_create_during_close(session_world: SessionWorld) -> None:
     results: dict[str, tuple[int, dict[str, object]]] = {}
 
     def close() -> None:
-        """クローズを送る。"""
+        """クローズを送信する。"""
         results["close"] = world.api("POST", f"/workspaces/{workspace_id}/close")
 
     # 実行

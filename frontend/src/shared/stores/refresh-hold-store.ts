@@ -6,7 +6,7 @@ import { readVoiceState } from "@/shared/stores/voice-store";
 /** 文字を入力する欄とみなす input の type */
 export const TEXT_INPUT_TYPES: readonly string[] = ["text", "search", "email", "url", "tel", "password", "number"];
 
-/** 帯を出す・消す直前の基準の要素と、その画面の上の位置 */
+/** バーを出す・削除する直前の基準の要素と、その画面の上の位置 */
 type Anchor = { element: HTMLElement; top: number };
 
 type RefreshHoldState = {
@@ -14,9 +14,9 @@ type RefreshHoldState = {
   focused: boolean;
   /** 画面への反映を保留しているか */
   pending: boolean;
-  /** 保留を始めたときにフォーカスがあった要素（帯を消すときの基準。`restoreAnchor` では消さない） */
+  /** 保留を始めたときにフォーカスがあった要素（バーを削除するときの基準。`restoreAnchor` では削除しない） */
   heldElement: HTMLElement | null;
-  /** 帯を出す・消して描いた後に位置を戻す基準 */
+  /** バーを出す・削除して描いた後に位置を戻す基準 */
   anchor: Anchor | null;
 };
 
@@ -27,11 +27,11 @@ export const isTextEntry = (element: Element | null): boolean => {
   if (element === null) return false;
   if (element instanceof HTMLTextAreaElement) return true;
   if (element instanceof HTMLInputElement) return TEXT_INPUT_TYPES.includes(element.type);
-  // jsdom は isContentEditable を持たないため、属性でも確かめる
+  // jsdom は isContentEditable を持たないため、属性でも確認する
   return element instanceof HTMLElement && (element.isContentEditable || element.getAttribute("contenteditable") === "true");
 };
 
-/** 文書の focusin・focusout を受けて `focused` を書き換え、見張りをやめる関数を返す */
+/** 文書の focusin・focusout を受けて `focused` を書き換え、見張りをやめる関数を返却する */
 export const watchTextFocus = (doc: Document): (() => void) => {
   useRefreshHoldStore.setState({ focused: isTextEntry(doc.activeElement) });
   const onFocusIn = (event: FocusEvent): void => {
@@ -61,14 +61,14 @@ const focusedElement = (): HTMLElement | null => {
 /** 要素とその画面の上の位置 */
 const anchorOf = (element: HTMLElement | null): Anchor | null => (element === null ? null : { element, top: element.getBoundingClientRect().top });
 
-/** 保留する間なら `pending` を立てて読み直さず、そうでなければすぐ読み直す */
+/** 保留する間なら `pending` を起動して再読み込みせず、そうでなければすぐ再読み込みする */
 export const requestRefresh = (refresh: () => void): void => {
   if (!isHolding()) {
     refresh();
     return;
   }
   const { pending } = useRefreshHoldStore.getState();
-  // 保留を始めるときだけ、帯を出す前の位置を控える
+  // 保留を始めるときだけ、バーを出す前の位置を記録する
   if (!pending) {
     const element = focusedElement();
     useRefreshHoldStore.setState({ heldElement: element, anchor: anchorOf(element) });
@@ -76,7 +76,7 @@ export const requestRefresh = (refresh: () => void): void => {
   useRefreshHoldStore.setState({ pending: true });
 };
 
-/** 保留していて、保留する間でなくなっていれば、`pending` を下ろして 1 回だけ読み直す */
+/** 保留していて、保留する間でなくなっていれば、`pending` を下ろして 1 回だけ再読み込みする */
 export const releaseRefresh = (refresh: () => void): void => {
   const { pending, heldElement } = useRefreshHoldStore.getState();
   if (!pending || isHolding()) return;
@@ -94,7 +94,7 @@ const scrollerOf = (element: HTMLElement): Element | null => {
   return document.scrollingElement;
 };
 
-/** 帯を出した後と消した後、基準の要素の画面の上の位置が出す・消す直前と同じになるよう、スクロールする祖先を差の分だけ送る */
+/** バーを出した後と削除した後、基準の要素の画面の上の位置が出す・削除する直前と同じになるよう、スクロールする祖先を差の分だけ送信する */
 export const restoreAnchor = (): void => {
   const { anchor } = useRefreshHoldStore.getState();
   if (anchor === null || !anchor.element.isConnected) return;

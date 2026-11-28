@@ -13,7 +13,7 @@ describe("MarkdownBody", () => {
     renderMarkdown.mockReset();
   });
 
-  // mdmark で描いた本文を置き、外すと片付ける（正常系）
+  // mdmark で描いた本文を配置し、除外すると片付ける（正常系）
   test("markdown_body", async () => {
     // 準備
     useLibrary.mockReturnValue({ status: "ready", library: {} });
@@ -32,7 +32,7 @@ describe("MarkdownBody", () => {
     expect(host?.childNodes).toHaveLength(0);
   });
 
-  // 読めない（異常系）
+  // 読み込めない（異常系）
   test("markdown_body_when_library_failed", () => {
     // 準備
     useLibrary.mockReturnValue({ status: "failed", library: null });

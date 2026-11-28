@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { embedWarning, linkBody, linkHeadings, markExternalLinks, renderMarkdown, resolveFileSources, watchEmbedFailures } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 
-// mdmark の代わりに、決まった HTML を描く（mdmark と同じ属性のフェンスのコードブロック 2 つ（1 つはバーを持つ）・属性の無い字下げのコードブロック・mermaid のコードブロック・範囲の中の pre）
+// mdmark の代わりに、決定した HTML を描く（mdmark と同じ属性のフェンスのコードブロック 2 つ（1 つはバーを持つ）・属性の無い字下げのコードブロック・mermaid のコードブロック・範囲の中の pre）
 const CODE_BLOCK_HTML = [
   '<div class="mdmark-code"><div class="mdmark-code-bar"><span class="mdmark-code-lang">json</span><button type="button" class="mdmark-code-copy">コピー</button></div><pre tabindex="0" aria-label="コード: json" data-source-line="0"><code class="language-json">{"type": "http"}</code></pre></div>',
   '<pre tabindex="0" aria-label="コード" data-source-line="4"><code>plugins/mindstella/</code></pre>',
@@ -118,7 +118,7 @@ describe("renderMarkdown", () => {
     expect([...root.querySelectorAll(".mdmark-code-bar .mdmark-code-lang")].map((lang) => lang.textContent)).toEqual(["json"]);
   });
 
-  // mount が例外を投げても投げ返さず、mdmark の知らせと原文を返す（異常系）
+  // mount が例外を投げても投げ返却せず、mdmark の通知と原文を返却する（異常系）
   test("render_markdown_when_mount_failed", () => {
     // 準備
     mount.error = new TypeError("Failed to construct 'URL': Invalid URL");
@@ -134,7 +134,7 @@ describe("renderMarkdown", () => {
     expect(root.querySelector("pre.md-raw")?.textContent).toBe("# 見出し\n\n<!-- map -->");
   });
 
-  // 比較元の Markdown を渡す（正常系）
+  // 比較元の Markdown を引き渡す（正常系）
   test("render_markdown_when_base", () => {
     // 準備
     mount.options.length = 0;
@@ -160,7 +160,7 @@ describe("renderMarkdown", () => {
     expect(off).toEqual(["anchors", "back-to-top", "backlinks", "comments", "diagram-resize", "glossary", "lightbox", "mermaid", "sections", "side-toc", "toc", "views"].sort());
   });
 
-  // 取り出し元を渡す（正常系）
+  // 取り出し元を引き渡す（正常系）
   test("render_markdown_when_diff_source", async () => {
     // 準備
     mount.options.length = 0;
@@ -264,7 +264,7 @@ describe("embedWarning", () => {
 });
 
 describe("watchEmbedFailures", () => {
-  // 読み込めない動画と画像の後ろに理由ごとの警告を 1 つずつ置く（異常系）
+  // 読み込めない動画と画像の後ろに理由ごとの警告を 1 つずつ配置する（異常系）
   test("watch_embed_failures", async () => {
     // 準備
     const root = document.createElement("div");

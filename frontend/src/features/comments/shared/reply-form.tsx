@@ -20,7 +20,7 @@ export type ReplyFormProps = VoiceProps & {
   count?: number | null;
   detail?: string | null;
   onSubmit: (thread: string, body: string) => void;
-  /** 部品の form（使う側が溜めた後のフォーカスを `focusAfterAdded` で移すのに使う） */
+  /** 部品の form（使用する側が溜めた後のフォーカスを `focusAfterAdded` で移すのに使用する） */
   formRef?: RefObject<HTMLFormElement | null>;
   onInput: (body: string) => void;
   /** 録音中の ✓（スレッドの ID と入力欄の中身そのまま） */
@@ -72,7 +72,7 @@ export const ReplyForm = ({ thread, body, status, count = null, detail = null, v
       event.preventDefault();
       trySave();
     }
-    // Esc は入力から外れるだけにする（使う側の「一覧へ戻る」へ伝えない）
+    // Esc は入力から除外されるだけにする（使用する側の「一覧へ戻る」へ伝えない）
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();

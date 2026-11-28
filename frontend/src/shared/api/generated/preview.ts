@@ -103,7 +103,7 @@ export const getGetRecordsUrl = () => {
 }
 
 /**
- * @summary ワークスペースの記録をその場で読んで返す
+ * @summary ワークスペースの記録をその場で読み込んで返却する
  */
 export const getRecords = async ( options?: Parameters<typeof apiClient>[1]): Promise<getRecordsResponse> => {
 
@@ -174,7 +174,7 @@ export function useGetRecords<TData = Awaited<ReturnType<typeof getRecords>>, TE
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary ワークスペースの記録をその場で読んで返す
+ * @summary ワークスペースの記録をその場で読み込んで返却する
  */
 
 export function useGetRecords<TData = Awaited<ReturnType<typeof getRecords>>, TError = Problem>(
@@ -216,7 +216,7 @@ export const getGetCommentsUrl = () => {
 }
 
 /**
- * @summary レビュー中のコメントと書きかけを返す
+ * @summary レビュー中のコメントと書き込みかけを返却する
  */
 export const getComments = async ( options?: Parameters<typeof apiClient>[1]): Promise<getCommentsResponse> => {
 
@@ -287,7 +287,7 @@ export function useGetComments<TData = Awaited<ReturnType<typeof getComments>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary レビュー中のコメントと書きかけを返す
+ * @summary レビュー中のコメントと書き込みかけを返却する
  */
 
 export function useGetComments<TData = Awaited<ReturnType<typeof getComments>>, TError = unknown>(
@@ -346,7 +346,7 @@ export const getAddCommentUrl = () => {
 }
 
 /**
- * @summary コメントか返信 1 件をレビュー中に溜める（元に戻すときは id と created を渡す）
+ * @summary コメントか返信 1 件をレビュー中に溜める（元に戻すときは id と created を引き渡す）
  */
 export const addComment = async (commentInput: CommentInput, options?: Parameters<typeof apiClient>[1]): Promise<addCommentResponse> => {
 
@@ -431,7 +431,7 @@ export function useAddComment<TData = Awaited<ReturnType<typeof addComment>>, TE
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary コメントか返信 1 件をレビュー中に溜める（元に戻すときは id と created を渡す）
+ * @summary コメントか返信 1 件をレビュー中に溜める（元に戻すときは id と created を引き渡す）
  */
 
 export function useAddComment<TData = Awaited<ReturnType<typeof addComment>>, TError = Problem>(
@@ -473,7 +473,7 @@ export const getGetEditsUrl = () => {
 }
 
 /**
- * @summary 保存待ちの編集を返す
+ * @summary 保存待ちの編集を返却する
  */
 export const getEdits = async ( options?: Parameters<typeof apiClient>[1]): Promise<getEditsResponse> => {
 
@@ -544,7 +544,7 @@ export function useGetEdits<TData = Awaited<ReturnType<typeof getEdits>>, TError
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 保存待ちの編集を返す
+ * @summary 保存待ちの編集を返却する
  */
 
 export function useGetEdits<TData = Awaited<ReturnType<typeof getEdits>>, TError = unknown>(
@@ -732,7 +732,7 @@ export const getCancelEditUrl = (id: string,) => {
 }
 
 /**
- * @summary 保存待ちの編集 1 件を外す
+ * @summary 保存待ちの編集 1 件を除外する
  */
 export const cancelEdit = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<cancelEditResponse> => {
 
@@ -803,7 +803,7 @@ export function useCancelEdit<TData = Awaited<ReturnType<typeof cancelEdit>>, TE
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 保存待ちの編集 1 件を外す
+ * @summary 保存待ちの編集 1 件を除外する
  */
 
 export function useCancelEdit<TData = Awaited<ReturnType<typeof cancelEdit>>, TError = Problem>(
@@ -965,7 +965,7 @@ export const getGetThreadsUrl = () => {
 }
 
 /**
- * @summary スレッドを書き込みと状態の記録ごと返す
+ * @summary スレッドを書き込みと状態の記録ごと返却する
  */
 export const getThreads = async ( options?: Parameters<typeof apiClient>[1]): Promise<getThreadsResponse> => {
 
@@ -1036,7 +1036,7 @@ export function useGetThreads<TData = Awaited<ReturnType<typeof getThreads>>, TE
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary スレッドを書き込みと状態の記録ごと返す
+ * @summary スレッドを書き込みと状態の記録ごと返却する
  */
 
 export function useGetThreads<TData = Awaited<ReturnType<typeof getThreads>>, TError = unknown>(
@@ -1090,7 +1090,7 @@ export const getUpdateCommentUrl = (id: string,) => {
 }
 
 /**
- * @summary レビュー中のコメント 1 件の本文を書き換えるか、箇所を外す
+ * @summary レビュー中のコメント 1 件の本文を書き換えるか、箇所を除外する
  */
 export const updateComment = async (id: string,
     commentPatch: CommentPatch, options?: Parameters<typeof apiClient>[1]): Promise<updateCommentResponse> => {
@@ -1181,7 +1181,7 @@ export function useUpdateComment<TData = Awaited<ReturnType<typeof updateComment
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary レビュー中のコメント 1 件の本文を書き換えるか、箇所を外す
+ * @summary レビュー中のコメント 1 件の本文を書き換えるか、箇所を除外する
  */
 
 export function useUpdateComment<TData = Awaited<ReturnType<typeof updateComment>>, TError = Problem>(
@@ -1231,7 +1231,7 @@ export const getRemoveCommentUrl = (id: string,) => {
 }
 
 /**
- * @summary レビュー中のコメント 1 件を消し、元に戻すための中身を返す
+ * @summary レビュー中のコメント 1 件を削除し、元に戻すための中身を返却する
  */
 export const removeComment = async (id: string, options?: Parameters<typeof apiClient>[1]): Promise<removeCommentResponse> => {
 
@@ -1302,7 +1302,7 @@ export function useRemoveComment<TData = Awaited<ReturnType<typeof removeComment
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary レビュー中のコメント 1 件を消し、元に戻すための中身を返す
+ * @summary レビュー中のコメント 1 件を削除し、元に戻すための中身を返却する
  */
 
 export function useRemoveComment<TData = Awaited<ReturnType<typeof removeComment>>, TError = Problem>(
@@ -1495,7 +1495,7 @@ export const getSaveDraftUrl = () => {
 }
 
 /**
- * @summary コメントの入力欄の書きかけを向けた先ごとに保つ
+ * @summary コメントの入力欄の書き込みかけを向けた先ごとに保つ
  */
 export const saveDraft = async (draftInput: DraftInput, options?: Parameters<typeof apiClient>[1]): Promise<saveDraftResponse> => {
 
@@ -1580,7 +1580,7 @@ export function useSaveDraft<TData = Awaited<ReturnType<typeof saveDraft>>, TErr
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary コメントの入力欄の書きかけを向けた先ごとに保つ
+ * @summary コメントの入力欄の書き込みかけを向けた先ごとに保つ
  */
 
 export function useSaveDraft<TData = Awaited<ReturnType<typeof saveDraft>>, TError = Problem>(
@@ -1900,7 +1900,7 @@ export const getPutConfigDisplayUrl = () => {
 }
 
 /**
- * @summary 見た目の既定と表示する種類の既定を config.yaml に書く
+ * @summary 確認した目の既定と表示する種類の既定を config.yaml に書き込む
  */
 export const putConfigDisplay = async (displayInput: DisplayInput, options?: Parameters<typeof apiClient>[1]): Promise<putConfigDisplayResponse> => {
 
@@ -1985,7 +1985,7 @@ export function usePutConfigDisplay<TData = Awaited<ReturnType<typeof putConfigD
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 見た目の既定と表示する種類の既定を config.yaml に書く
+ * @summary 確認した目の既定と表示する種類の既定を config.yaml に書き込む
  */
 
 export function usePutConfigDisplay<TData = Awaited<ReturnType<typeof putConfigDisplay>>, TError = Problem>(
@@ -2193,7 +2193,7 @@ export const getGetTranscriptionUrl = () => {
 }
 
 /**
- * @summary 文字起こしを使えるかと理由・用語集のプリセットの候補・ワークスペースの文字起こしの設定
+ * @summary 文字起こしを使用できるかと理由・用語集のプリセットの候補・ワークスペースの文字起こしの設定
  */
 export const getTranscription = async ( options?: Parameters<typeof apiClient>[1]): Promise<getTranscriptionResponse> => {
 
@@ -2264,7 +2264,7 @@ export function useGetTranscription<TData = Awaited<ReturnType<typeof getTranscr
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 文字起こしを使えるかと理由・用語集のプリセットの候補・ワークスペースの文字起こしの設定
+ * @summary 文字起こしを使用できるかと理由・用語集のプリセットの候補・ワークスペースの文字起こしの設定
  */
 
 export function useGetTranscription<TData = Awaited<ReturnType<typeof getTranscription>>, TError = Problem>(
@@ -2328,7 +2328,7 @@ export const getPostTranscriptionUrl = () => {
 }
 
 /**
- * @summary 録音した音声を文字起こしし、起こした文字を返す
+ * @summary 録音した音声を文字起こしし、作成した文字を返却する
  */
 export const postTranscription = async (postTranscriptionBody: Blob, options?: Parameters<typeof apiClient>[1]): Promise<postTranscriptionResponse> => {
 
@@ -2413,7 +2413,7 @@ export function usePostTranscription<TData = Awaited<ReturnType<typeof postTrans
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 録音した音声を文字起こしし、起こした文字を返す
+ * @summary 録音した音声を文字起こしし、作成した文字を返却する
  */
 
 export function usePostTranscription<TData = Awaited<ReturnType<typeof postTranscription>>, TError = Problem | UnavailableProblem>(
@@ -2467,7 +2467,7 @@ export const getSendNowUrl = () => {
 }
 
 /**
- * @summary 書き込み 1 件をレビュー中に溜めずにすぐスレッドへ送る
+ * @summary 書き込み 1 件をレビュー中に溜めずにすぐスレッドへ送信する
  */
 export const sendNow = async (sendNowInput: SendNowInput, options?: Parameters<typeof apiClient>[1]): Promise<sendNowResponse> => {
 
@@ -2552,7 +2552,7 @@ export function useSendNow<TData = Awaited<ReturnType<typeof sendNow>>, TError =
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 書き込み 1 件をレビュー中に溜めずにすぐスレッドへ送る
+ * @summary 書き込み 1 件をレビュー中に溜めずにすぐスレッドへ送信する
  */
 
 export function useSendNow<TData = Awaited<ReturnType<typeof sendNow>>, TError = Problem>(

@@ -1,4 +1,4 @@
-"""HTML の本文の枠を描く部品のストーリーの結合テストが共有する、枠の中を読む関数。"""
+"""HTML の本文のブロックを描く部品のストーリーの結合テストが共有する、枠の中を読み込む関数。"""
 
 from __future__ import annotations
 
@@ -26,16 +26,16 @@ FRAME_SETTLE_MS = 400
 # 枠を描き終えるまで待つ上限ミリ秒
 FRAME_RENDER_TIMEOUT_MS = 15_000
 
-# 枠の高さが伸び続けないかを確かめるために、置く間隔のミリ秒
+# 枠の高さが伸び続けないかを確認するために、配置する間隔のミリ秒
 FRAME_LATER_MS = 1_500
 
-# 外のページへのリンクの先として返すページの題
+# 外部のページへのリンクの先として返却するページのタイトル
 EXTERNAL_PAGE_TITLE = "外のページ"
 
-# 外のページへの要求を、テストが返すページで受ける条件
+# 外部のページへの要求を、テストが返却するページで受ける条件
 EXTERNAL_PAGE_PATTERN = "https://example.com/**"
 
-# 枠の高さと、枠の中の最後の要素の下端（px）を返す
+# 枠の高さと、枠の中の最後の要素の下端（px）を返却する
 FRAME_METRICS_SCRIPT = """(selector) => {
     const frame = document.querySelector(selector);
     const bottoms = [...frame.contentDocument.body.querySelectorAll('*')].map(
@@ -46,7 +46,7 @@ FRAME_METRICS_SCRIPT = """(selector) => {
 
 
 class FrameFit(TypedDict):
-    """枠の高さと中身の下端（px）、時間を置いた後の枠の高さ。"""
+    """枠の高さと中身の下端（px）、時間を配置した後のブロックの高さ。"""
 
     height: float
     bottom: float
@@ -54,7 +54,7 @@ class FrameFit(TypedDict):
 
 
 def serve_external_pages(page: Page) -> None:
-    """`https://example.com/` への要求を、外へ通信せず、題だけを持つページで答えるようにする（新しいタブにも効く）。"""
+    """`https://example.com/` への要求を、外へ通信せず、タイトルだけを持つページで回答するようにする（新規のタブにも有効になる）。"""
     page.context.route(
         EXTERNAL_PAGE_PATTERN,
         lambda route: route.fulfill(
@@ -72,7 +72,7 @@ def wait_frame_rendered(page: Page, selector: str = FRAME_SELECTOR) -> None:
 
 
 def frame_of(page: Page, selector: str = FRAME_SELECTOR) -> Frame:
-    """枠（iframe）の中の文書の Frame を返す。"""
+    """枠（iframe）の中の文書の Frame を返却する。"""
     handle = page.locator(selector).first.element_handle()
     frame = handle.content_frame()
     assert frame is not None, f"{selector} の中の文書がありません"
@@ -80,7 +80,7 @@ def frame_of(page: Page, selector: str = FRAME_SELECTOR) -> Frame:
 
 
 def frame_fit(page: Page, selector: str = FRAME_SELECTOR) -> FrameFit:
-    """枠の高さと枠の中の最後の要素の下端を測り、時間を置いて枠の高さを測り直して返す。"""
+    """枠の高さと枠の中の最後の要素の下端を測り、時間を配置して枠の高さを測り直して返却する。"""
     metrics = page.evaluate(FRAME_METRICS_SCRIPT, selector)
     page.wait_for_timeout(FRAME_LATER_MS)
     later = page.evaluate(FRAME_METRICS_SCRIPT, selector)

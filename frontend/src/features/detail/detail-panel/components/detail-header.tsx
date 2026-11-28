@@ -27,7 +27,7 @@ export type DetailHeaderProps = {
   /** コメントの一覧のボタンに出す件数。0 のときはバッジを描かない */
   commentCount?: number;
   pending: PendingMarkKind | null;
-  /** 本文の先頭のタイトルがスクロール領域の上へ外れているか（外れている間だけ見出しにタイトルを出す） */
+  /** 本文の先頭のタイトルがスクロール領域の上へ除外されているか（除外されている間だけ見出しにタイトルを出す） */
   showTitle: boolean;
   /** 見出しのタイトルの中の ID から記録の項目・スレッドを検索する */
   lookup: LookupRecordId;
@@ -40,7 +40,7 @@ export type DetailHeaderProps = {
   toc?: readonly TocEntry[];
   /** 目次で押した見出し */
   onHeading?: (slug: string) => void;
-  /** 元の画面の今の並び。null・渡さないとき（一覧から開いていないとき）は前後の項目へ移るボタンを描かず、キーも受けない */
+  /** 元の画面の今の並び。null・引き渡さないとき（一覧から開いていないとき）は前後の項目へ移るボタンを描かず、キーも受けない */
   sibling?: SiblingNavProps | null;
 };
 
@@ -59,7 +59,7 @@ const CommentListButton = ({ id, count, onOpen }: { id: string; count: number; o
   </Button>
 );
 
-/** 一覧の並びの前後へ移る `k`・`j` を受け、受けている間だけボタンに添えるキーを返す */
+/** 一覧の並びの前後へ移る `k`・`j` を受け、受けている間だけボタンに添えるキーを返却する */
 const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"] => {
   const prevKey = useShortcut("item.prev", () => sibling?.onPrev(), sibling !== null && sibling.position > 1);
   const nextKey = useShortcut("item.next", () => sibling?.onNext(), sibling !== null && sibling.position < sibling.total);

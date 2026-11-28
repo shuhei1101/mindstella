@@ -23,10 +23,10 @@ OPTION_B: dict[str, Any] = {"key": "B", "content": "1 つにまとめる"}
 
 @pytest.fixture
 def decision_workspace(make_workspace: MakeWorkspace, call_tool: CallTool):
-    """案の並びを渡すと、その案を持つ検討事項 D-1 を足して commit したワークスペースを作る関数を返す。"""
+    """案の並びを引き渡すと、その案を持つ検討事項 D-1 を追加して commit したワークスペースを作る関数を返却する。"""
 
     def _make(options: list[dict[str, Any]], **item: Any) -> Path:
-        """D-1 を足して commit したワークスペース（保持する回数は既定の 5）を作る。"""
+        """D-1 を追加して commit したワークスペース（保持する回数は既定の 5）を作る。"""
         root = make_workspace()
         add_item(
             call_tool,
@@ -41,7 +41,7 @@ def decision_workspace(make_workspace: MakeWorkspace, call_tool: CallTool):
 
 
 def test_normal_when_added(decision_workspace, call_tool: CallTool) -> None:
-    """案を並びの末尾に足し、変更履歴を積む（正常系）。"""
+    """案を並びの末尾に追加し、変更履歴を追加する（正常系）。"""
     # 準備
     root = decision_workspace([OPTION_A])
     option = {"content": "1 つにまとめる", "pros": "ファイルが少ない"}
@@ -69,7 +69,7 @@ def test_normal_when_added(decision_workspace, call_tool: CallTool) -> None:
 
 
 def test_normal_when_updated(decision_workspace, call_tool: CallTool) -> None:
-    """指した案の渡したキーだけを置き換え、ほかの案はそのまま残す（正常系）。"""
+    """指した案の引き渡したキーだけを置き換え、ほかの案はそのまま残す（正常系）。"""
     # 準備
     root = decision_workspace([OPTION_A, OPTION_B])
     # 実行
@@ -95,7 +95,7 @@ def test_normal_when_updated(decision_workspace, call_tool: CallTool) -> None:
 
 
 def test_normal_when_removed(decision_workspace, call_tool: CallTool) -> None:
-    """採用していない案を消す（正常系）。"""
+    """採用していない案を削除する（正常系）。"""
     # 準備
     adopted_a = {**OPTION_A, "adopted": True}
     option_c = {"key": "C", "content": "ファイルを分けない"}
@@ -115,7 +115,7 @@ def test_normal_when_removed(decision_workspace, call_tool: CallTool) -> None:
 
 
 def test_normal_when_recommendation_moved(decision_workspace, call_tool: CallTool) -> None:
-    """案 B に推奨の印を立て、案 A の印を外す（正常系）。"""
+    """案 B に推奨のマーカーを起動し、案 A のマーカーを除外する（正常系）。"""
     # 準備
     root = decision_workspace([{**OPTION_A, "recommended": True}, OPTION_B])
     # 実行
@@ -140,7 +140,7 @@ def test_normal_when_recommendation_moved(decision_workspace, call_tool: CallToo
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
-    """config.yaml が無いフォルダを指すと、何も書かずに終わる（異常系）。"""
+    """config.yaml が無いフォルダを指すと、何も書き込まずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -157,7 +157,7 @@ def test_error_when_id_not_found(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """存在しない検討事項を指すと、何も書かずに渡した ID を返す（異常系）。"""
+    """存在しない検討事項を指すと、何も書き込まずに引き渡した ID を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = snapshot_tree(root)
@@ -175,7 +175,7 @@ def test_error_when_key_exists(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """既にある記号の案は足さない（異常系）。"""
+    """既にある記号の案は追加しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=[OPTION_A, OPTION_B]))
     before = snapshot_tree(root)
@@ -201,7 +201,7 @@ def test_error_when_key_not_found(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """無い記号の案は直さない（異常系）。"""
+    """無い記号の案は修正しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=[OPTION_A]))
     before = snapshot_tree(root)
@@ -227,7 +227,7 @@ def test_error_when_adopted_option_removed(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """採用している案は消さず、採用を先に移すよう示す（異常系）。"""
+    """採用している案は削除せず、採用を先に移すよう示す（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", options=[{**OPTION_A, "adopted": True}, OPTION_B])
@@ -249,7 +249,7 @@ def test_error_when_schema_mismatch(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """案の中身がスキーマに合わないと、何も書かない（異常系）。"""
+    """案の中身がスキーマに合わないと、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=[OPTION_A]))
     before = snapshot_tree(root)
@@ -277,7 +277,7 @@ def test_error_when_write_fails(
     snapshot_tree: SnapshotTree,
     lock_dirs: LockDirs,
 ) -> None:
-    """書き込めないワークスペースでは何も書き換えず、エラーの行を返す（異常系）。"""
+    """書き込めないワークスペースでは何も書き換えず、エラーの行を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=[OPTION_A]))
     before = snapshot_tree(root)
@@ -304,7 +304,7 @@ def test_error_when_argument_invalid(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """採用の印を option で渡すと、何も書かずに引数の誤りを返す（異常系）。"""
+    """採用のマーカーを option で引き渡すと、何も書き込まずに引数の誤りを返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=[OPTION_A, OPTION_B]))
     before = snapshot_tree(root)
@@ -330,7 +330,7 @@ def test_error_when_last_option_removed(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """案を必須にする状態の検討事項の最後の案は消さず、案を残すよう示す（異常系）。"""
+    """案を必須にする状態の検討事項の最後の案は削除せず、案を残すよう示す（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", status="未決定", options=[OPTION_A]))
     before = snapshot_tree(root)

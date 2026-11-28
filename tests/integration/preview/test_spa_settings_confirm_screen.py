@@ -1,4 +1,4 @@
-"""画面設計『既定の保存の確かめ.tsx』の結合テスト。"""
+"""画面設計『既定の保存の確認し.tsx』の結合テスト。"""
 
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ from preview_pending_helpers import assert_waiting, hold_requests, press_twice
 from preview_spa_helpers import open_spa
 from workspace_fixtures import RECORD_DIR, MakeItem
 
-# 確かめのモーダルの見出し
+# 確認のモーダルの見出し
 DIALOG_TITLE = "ワークスペースの既定を書き換えますか"
 
 
 def _open(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> Path:
-    """タスクを表示しないにして確かめを開き、ワークスペースのフォルダを返す。"""
+    """タスクを表示しないにして確認を開き、ワークスペースのフォルダを返却する。"""
     url, root = write_review_preview(make_item("D-1"), make_item("T-1"))
     open_spa(page, url, "?tab=decisions&panel=display")
     panel = page.get_by_role("dialog", name="表示の設定")
@@ -27,17 +27,17 @@ def _open(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeI
 
 
 def _dialog(page: Page) -> Locator:
-    """確かめのモーダルを返す。"""
+    """確認のモーダルを返却する。"""
     return page.get_by_role("dialog", name=DIALOG_TITLE)
 
 
 def _config(root: Path) -> dict[str, object]:
-    """ワークスペースの config.yaml を返す。"""
+    """ワークスペースの config.yaml を返却する。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
 
 def test_save(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """「保存する」で既定を書いてモーダルを閉じ、表示の設定に保存した旨を残す（正常系）。"""
+    """「保存する」で既定を書き込んでモーダルを閉じ、表示の設定に保存した旨を残す（正常系）。"""
     # 準備
     root = _open(page, write_review_preview, make_item)
     expect(_dialog(page)).to_contain_text("タスクを表示しない")
@@ -53,7 +53,7 @@ def test_save(page: Page, write_review_preview: WriteReviewPreview, make_item: M
 
 
 def test_cancel(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """「取り消す」と Esc は何も書かずに閉じて表示の設定に戻る（正常系）。"""
+    """「取り消す」と Esc は何も書き込まずに閉じて表示の設定に戻る（正常系）。"""
     # 準備
     root = _open(page, write_review_preview, make_item)
     before = _config(root)

@@ -10,12 +10,12 @@ from workspace_fixtures import is_listening
 
 from .fixture_types import MakeWorkspace, StartServer
 
-# 終了時のフックを渡す環境変数
+# 終了時のフックを引き渡す環境変数
 STOP_HOOK_ENV = "MINDSTELLA_PREVIEW_STOP_HOOK"
 
 
 def test_normal(tmp_path: Path, make_workspace: MakeWorkspace, start_server: StartServer) -> None:
-    """止めた配信を返してから、配信ごとに終了時のフックを呼び、全ての配信を止めて常駐サーバーを終える（正常系）。"""
+    """止めた配信を返却してから、配信ごとに終了時のフックを呼び、全ての配信を止めて常駐サーバーを終える（正常系）。"""
     # 準備
     first = make_workspace(name="a")
     second = make_workspace(name="b")

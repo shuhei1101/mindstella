@@ -1,4 +1,4 @@
-// スレッド（画面設計『スレッド.tsx』）。書き込みと状態の変更を書いた順に並べ、下端で返信を溜め、上端でクローズとオープンへの戻しをする
+// スレッド（画面設計『スレッド.tsx』）。書き込みと状態の変更を書き込んだ順に並べ、下端で返信を溜め、上端でクローズとオープンへの戻しをする
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -24,11 +24,11 @@ import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { ThreadTitle } from "@/shared/components/thread-title";
 
 export type ThreadViewProps = {
-  /** 開くスレッドの ID（まだ送っていない新規スレッドはコメントの ID） */
+  /** 開くスレッドの ID（まだ送信していない新規スレッドはコメントの ID） */
   id: string;
   data: CommentData;
   onBack: () => void;
-  /** クローズにできたとき（一覧へ戻るのは使う側） */
+  /** クローズにできたとき（一覧へ戻るのは使用する側） */
   onClosed: () => void;
   onOpenItem: (id: string) => void;
   onOpenChangeSet: (id: string) => void;
@@ -37,7 +37,7 @@ export type ThreadViewProps = {
 /** 失敗の理由（届かなければ null） */
 const detailOf = (error: unknown): string | null => (error instanceof AppError ? error.message : null);
 
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChangeSet }: ThreadViewProps) => {
   const { threads, items, drafts, titles, changeSets, index } = data;
   const thread = threads.find((one) => one.id === id) ?? null;
@@ -55,7 +55,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   const removeComment = useRemoveComment();
   const flight = useSingleFlight();
   const saveDraft = useSaveDraft();
-  // 開いている間に既読を呼んだスレッド（失敗して読み直しても、開いている間は呼び直さない）
+  // 開いている間に既読を呼んだスレッド（失敗して再読み込みしても、開いている間は呼び直さない）
   const seenCalled = useRef(new Set<string>());
   useEffect(() => {
     if (thread === null || !hasUnseen(thread) || seenCalled.current.has(thread.id)) return;
@@ -64,7 +64,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
   }, [thread, markSeen]);
   const draft = drafts.find((one) => one.thread === id && one.target === null)?.body ?? "";
   const [reply, setReply] = useState<{ body: string; status: ReplyStatus; count: number | null; detail: string | null }>({ body: draft, status: "idle", count: null, detail: null });
-  // 音声入力（録音・文字起こし・レビュー中に溜める・すぐ送る）。開くスレッドが変わっても録音は続ける
+  // 音声入力（録音・文字起こし・レビュー中に溜める・すぐ送信する）。開くスレッドが変わっても録音は続ける
   const voice = useVoiceInput({
     key: `thread:${id}`,
     destination: { thread: id },
@@ -160,7 +160,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     };
   }, [latestPostId]);
   const closed = thread?.status === "closed";
-  // オープンに戻してスレッドを読み直し終え、押せるようになった「状態を変える」へフォーカスを戻す
+  // オープンに戻してスレッドを再読み込みし終え、押せるようになった「状態を変える」へフォーカスを戻す
   useEffect(() => {
     if (!focusStatusButton.current || closed || setStatus.isPending) return;
     focusStatusButton.current = false;

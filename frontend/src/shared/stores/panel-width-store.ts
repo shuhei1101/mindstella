@@ -3,10 +3,10 @@ import { create } from "zustand";
 
 import { workspaceKey } from "@/shared/core/workspace-path";
 
-/** 左のパネル（コメントの一覧・保存待ちのパネル・表示の設定）の幅の決まり（px） */
+/** 左のパネル（コメントの一覧・保存待ちのパネル・表示の設定）の幅の決定し（px） */
 export const LEFT_PANEL_WIDTH = { default: 384, min: 320, step: 16, resizableFrom: 901 } as const;
 
-/** 詳細パネルの幅の決まり（px） */
+/** 詳細パネルの幅の決定し（px） */
 export const DETAIL_PANEL_WIDTH = { default: 640, min: 480, step: 16, resizableFrom: 901 } as const;
 
 /** 左のパネルと詳細パネルの上限の、表示の幅に対する比 */

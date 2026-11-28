@@ -1,4 +1,4 @@
-// 関係する項目の節
+// 関係する項目のセクション
 import { StatusMark } from "@/shared/components/icon";
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";

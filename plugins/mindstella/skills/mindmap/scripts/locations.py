@@ -1,4 +1,4 @@
-"""コメントが指す箇所（本文の行の範囲か項目の値のキーと、選んだ文）の形を確かめ、今の項目に合うかを確かめる。"""
+"""コメントが指す箇所（本文の行の範囲か項目の値のキーと、選んだ文）の構造を確認し、今の項目に合うかを確認する。"""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from html_body import text_of_lines
 from store import Workspace, body_format, read_body
 from threads import MAX_BODY_CHARS
 
-# 比べる前に、選んだ文と元の文の両方から外す Markdown の書式の記号
+# 比べる前に、選んだ文と元の文の両方から除外する Markdown の書式の記号
 MARK_CHARS = "*_~`\\|#>"
 
-# 本文の元の文から、記号を外す前に行ごとに並びの順で当てる正規表現と置き換え先（画像はリンクより先に当てる）
+# 本文の元の文から、記号を除外する前に行ごとに並びの順で適用する正規表現と置き換え先（画像はリンクより先に適用する）
 LINE_MARKUP_PATTERNS = (
     # 行頭のリストの記号
     (re.compile(r"^\s*(?:[-+]|\d+[.)])\s+"), ""),
@@ -29,7 +29,7 @@ LINE_MARKUP_PATTERNS = (
     (re.compile(r"\[([^\]]*)\]\([^)]*\)"), r"\1"),
 )
 
-# キーのパスの 1 段が `name[{key}]` の形のとき、名前と案の key に分ける
+# キーのパスの 1 段階が `name[{key}]` の構造のとき、名前と案の key に分ける
 INDEXED_STEP = re.compile(r"^([^\[\]]+)\[([^\]]*)\]$")
 
 
@@ -41,7 +41,7 @@ class Location:
     kind: Literal["body", "value"]
     # `body` のときの始めの行（1 始まり）
     start: int | None = None
-    # `body` のときの終わりの行（`start` 以上）
+    # `body` のときの終了の行（`start` 以上）
     end: int | None = None
     # `value` のときの項目のキーのパス
     key: str | None = None
@@ -50,7 +50,7 @@ class Location:
 
 
 def parse_location(value: Any) -> Location:
-    """要求の `loc` の形を確かめ、`Location` にする。"""
+    """要求の `loc` の構造を確認し、`Location` にする。"""
     # オブジェクトでない
     if not isinstance(value, dict):
         raise CommentInvalidError("loc: オブジェクトで渡してください")
@@ -83,12 +83,12 @@ def parse_location(value: Any) -> Location:
 
 
 def location_to_dict(location: Location) -> dict[str, Any]:
-    """`Location` を YAML・JSON に書く辞書にする（`None` のキーは書かない）。"""
+    """`Location` を YAML・JSON に書き込む辞書にする（`None` のキーは書き込まない）。"""
     return {name: item for name, item in asdict(location).items() if item is not None}
 
 
 def check_location(workspace: Workspace, item: dict[str, Any], location: Location) -> str | None:
-    """箇所が今の項目に合うかを確かめ、合わなければ理由を返す。"""
+    """箇所が今の項目に合うかを確認し、合わなければ理由を返却する。"""
     item_id = item["id"]
     if location.kind == "body":
         name = item.get("body")
@@ -100,7 +100,7 @@ def check_location(workspace: Workspace, item: dict[str, Any], location: Locatio
         # 行の範囲が本文に収まらない
         if location.end is None or location.start is None or location.end > len(lines):
             return f"{item_id} の本文は {len(lines)} 行しかありません"
-        # Markdown は行の範囲の書式を外した文、HTML は行の範囲の描いた文を元の文にする
+        # Markdown は行の範囲の書式を除外した文、HTML は行の範囲の描いた文を元の文にする
         if body_format(name) == "html":
             source = normalize_selected(text_of_lines(text, location.start, location.end))
         else:
@@ -151,15 +151,15 @@ def value_at(item: dict[str, Any], key: str) -> Any | None:
 
 
 def normalize_selected(text: str) -> str:
-    """`MARK_CHARS` と空白・改行を外す。"""
+    """`MARK_CHARS` と空白・改行を除外する。"""
     return "".join(char for char in text if char not in MARK_CHARS and not char.isspace())
 
 
 def normalize_source(markdown: str) -> str:
-    """本文の Markdown の行から、描いた文に現れない書式を外してから記号と空白を外す。"""
+    """本文の Markdown の行から、描いた文に現れない書式を除外してから記号と空白を除外する。"""
     lines = []
     for line in markdown.split("\n"):
-        # 行ごとに並びの順で書式を外す
+        # 行ごとに並びの順で書式を除外する
         for pattern, replacement in LINE_MARKUP_PATTERNS:
             line = pattern.sub(replacement, line)
         lines.append(line)

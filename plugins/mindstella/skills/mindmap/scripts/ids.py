@@ -1,4 +1,4 @@
-"""種類ごとの次の ID を、常駐サーバーのメモリに持つ予約と合わせて振る（ファイルは書かない）。"""
+"""種類ごとの次の ID を、常駐サーバーのメモリに持つ予約と合わせて振る（ファイルは書き込まない）。"""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ class IdReservations:
         *,
         count: int = 1,
     ) -> list[str]:
-        """その種類の連番の最大（項目・消した ID・予約）+ 1 から `count` 個の ID を振り、予約を進める。"""
+        """その種類の連番の最大（項目・削除した ID・予約）+ 1 から `count` 個の ID を振り、予約を進める。"""
         key = (root, kind)
         with self._guard:
             numbers = [
@@ -44,11 +44,11 @@ class IdReservations:
 
 
 def _number_of(item_id: str) -> int:
-    """`D-12` の形の ID の連番を返す。"""
+    """`D-12` の構造の ID の連番を返却する。"""
     return int(item_id.split("-", 1)[1])
 
 
-# 常駐サーバーのプロセスに 1 つの予約（起動し直すと空になる）
+# 常駐サーバーのプロセスに 1 つの予約（再起動すると空になる）
 RESERVATIONS = IdReservations()
 
 

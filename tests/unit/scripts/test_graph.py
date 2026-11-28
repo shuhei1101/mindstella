@@ -30,7 +30,7 @@ def test_build_reverse_edges(make_workspace: MakeWorkspace, make_item: MakeItem)
 
 
 def test_trace_impact(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """間接の影響まで、経路つきで近い順に返す（正常系）。"""
+    """間接の影響まで、経路つきで近い順に返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"),
@@ -99,7 +99,7 @@ def test_is_settled_when_missing() -> None:
 
 
 def test_list_ready(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """前提が決着した未決定だけを連番の順に返す（正常系）。"""
+    """前提が決着した未決定だけを連番の順に返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", status="決定済み", options=ADOPTED_OPTIONS),

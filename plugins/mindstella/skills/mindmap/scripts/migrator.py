@@ -1,4 +1,4 @@
-"""ワークスペースの版とプラグインの版を比べ、版ごとの手順を並べる・写しを取って当てる・値を入れる・版を書き換える。"""
+"""ワークスペースのバージョンとプラグインのバージョンを比べ、バージョンごとの手順を並べる・コピーを取って適用する・値を入れる・バージョンを書き換える。"""
 
 from __future__ import annotations
 
@@ -45,34 +45,34 @@ from versions import (
     write_workspace_version,
 )
 
-# 手順の報告の行の頭（手順の版と番号）
+# 手順の報告の行の頭（手順のバージョンと番号）
 REPORT_PREFIX = re.compile(r"^v\d+\.\d+\.\d+ #\d+: ")
 
 # 移せなかった値の報告の行を分けた数（項目の ID・キー・値）
 REPORT_FIELDS = 3
 
-# 版ごとの手順を置く場所（このファイルから見た `skills/mindmap/migrations/`）
+# バージョンごとの手順を配置する場所（このファイルから確認した `skills/mindmap/migrations/`）
 MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations"
 
-# 1 つの版の手順を持つファイルの名前
+# 1 つのバージョンの手順を持つファイルの名前
 STEPS_FILE = "steps.yaml"
 
-# `steps.yaml` の形のスキーマ
+# `steps.yaml` の構造のスキーマ
 STEPS_SCHEMA = SCHEMA_DIR / "migration-steps.schema.json"
 
-# 写しから戻せなかったときに、`StepFailedError` の `lines` へ足す 1 行
+# コピーしから戻せなかったときに、`StepFailedError` の `lines` へ追加する 1 行
 RESTORE_FAILED_LINE = "写しから戻せませんでした。写しは {ref} にあります"
 
 # `values` のキーのパスの区切り
 KEY_PATH_SEPARATOR = "."
 
-# 版のファイルが 2 行目を持たないとき、この版以上ならその版の手順を全て当て直し、より前なら当て直さない（2 行目を書く前に同じ版へ後から手順を足したのは v0.14.0 だけ。`migrations/v0.14.0/` の版の番号を変えるときは一緒に直す）
+# バージョンのファイルが 2 行目を持たないとき、この版以上ならそのバージョンの手順を全て当て直し、より前なら当て直さない（2 行目を書き込む前に同じバージョンへ後から手順を追加したのは v0.14.0 だけ。`migrations/v0.14.0/` のバージョンの番号を変えるときは一緒に修正する）
 UNTRACKED_STEPS_FROM = Version(0, 14, 0)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MigrationStep:
-    """`steps.yaml` の 1 つの手順と、その版・番号。"""
+    """`steps.yaml` の 1 つの手順と、そのバージョン・番号。"""
 
     version: Version
     index: int
@@ -113,30 +113,30 @@ class MigrationReport:
 
 
 def list_versions(*, migrations_dir: Path = MIGRATIONS_DIR) -> list[Version]:
-    """手順の置き場所にある版のフォルダを、版の順に返す。版の形でないフォルダとファイルは含めない。"""
+    """手順の配置先にあるバージョンのフォルダを、バージョンの順に返却する。バージョンの構造でないフォルダとファイルは含めない。"""
     found: list[Version] = []
     for path in migrations_dir.iterdir():
-        # フォルダだけを見る
+        # フォルダだけを確認する
         if not path.is_dir():
             continue
         try:
             found.append(parse_release_version(path.name))
         except ValueError:
-            # 版の形でない名前のフォルダは手順の置き場所ではない
+            # バージョンの構造でない名前のフォルダは手順の配置先ではない
             continue
     return sorted(found)
 
 
 def count_steps(version: Version, *, migrations_dir: Path = MIGRATIONS_DIR) -> int:
-    """1 つの版の移し替えの手順の数を返す。版のフォルダか `steps.yaml` が無ければ 0。"""
-    # 手順の無い版
+    """1 つのバージョンの移し替えの手順の数を返却する。バージョンのフォルダか `steps.yaml` が無ければ 0。"""
+    # 手順の無いバージョン
     if not (migrations_dir / str(version) / STEPS_FILE).is_file():
         return 0
     return len(load_steps(version, migrations_dir=migrations_dir))
 
 
 def load_steps(version: Version, *, migrations_dir: Path = MIGRATIONS_DIR) -> list[MigrationStep]:
-    """1 つの版の `steps.yaml` を読み、スキーマと突き合わせて手順に並べる。"""
+    """1 つのバージョンの `steps.yaml` を読み込み、スキーマと突き合わせて手順に並べる。"""
     folder = migrations_dir / str(version)
     try:
         data = yaml.safe_load((folder / STEPS_FILE).read_text(encoding="utf-8"))
@@ -169,28 +169,28 @@ def plan_migration(
     to_version: Version | None = None,
     migrations_dir: Path = MIGRATIONS_DIR,
 ) -> MigrationReport:
-    """版を比べ、`from` より後で `to` 以下の版の手順と値が要るキーを返す。何も書かない。"""
+    """バージョンを比べ、`from` より後で `to` 以下のバージョンの手順と値が要るキーを返却する。何も書き込まない。"""
     require_migratable(root)
     workspace_version = read_workspace_version(root)
     plugin_version = read_plugin_version()
     relation = compare_versions(workspace_version, plugin_version)
-    # 省いた版は、ワークスペースの版・プラグインの版で埋める
+    # 省いたバージョンは、ワークスペースのバージョン・プラグインのバージョンで埋める
     lower = from_version if from_version is not None else workspace_version
     upper = to_version if to_version is not None else plugin_version
     steps: list[MigrationStep] = []
-    # ワークスペースの版で埋めた: その版に後から足した手順（当て終えた数より後ろ）を先に並べる
+    # ワークスペースのバージョンで埋めた: そのバージョンに後から追加した手順（適用し終えた数より後ろ）を先に並べる
     if from_version is None and lower is not None and lower <= upper and lower in list_versions(
         migrations_dir=migrations_dir
     ):
         applied = read_applied_steps(root)
-        # 当て終えた数が無い: v0.14.0 以上はその版の手順を全て当て直し、より前は当て終えたものとして扱う
+        # 適用し終えた数が無い: v0.14.0 以上はそのバージョンの手順を全て当て直し、より前は適用し終えたものとして扱う
         if applied is None:
             applied = 0 if lower >= UNTRACKED_STEPS_FROM else len(
                 load_steps(lower, migrations_dir=migrations_dir)
             )
         steps.extend(load_steps(lower, migrations_dir=migrations_dir)[applied:])
     for version in list_versions(migrations_dir=migrations_dir):
-        # lower より後で upper 以下の版（lower が None なら全て）
+        # lower より後で upper 以下のバージョン（lower が None なら全て）
         if (lower is None or version > lower) and version <= upper:
             steps.extend(load_steps(version, migrations_dir=migrations_dir))
     return MigrationReport(
@@ -209,17 +209,17 @@ def apply_migration(
     to_version: Version | None = None,
     migrations_dir: Path = MIGRATIONS_DIR,
 ) -> MigrationReport:
-    """写しを取ってから手順を版の順に当てる。失敗したら写しから戻して送る。版のファイルは書かない。"""
+    """コピーを取ってから手順をバージョンの順に適用する。失敗したらコピーしから戻して送信する。バージョンのファイルは書き込まない。"""
     plan = plan_migration(
         root, from_version=from_version, to_version=to_version, migrations_dir=migrations_dir
     )
-    # ワークスペースの版の方が新しい
+    # ワークスペースのバージョンの方が新規の
     if plan.relation == "newer":
         raise WorkspaceNewerError(
             f"ワークスペースの版 {plan.workspace_version} はプラグインの版 "
             f"{plan.plugin_version} より新しいため移し替えられません。プラグインを更新してください"
         )
-    # 当てる手順が無い: 写しを取らずに返す
+    # 適用する手順が無い: コピーを取らずに返却する
     if not plan.steps:
         return plan
     target_version = to_version if to_version is not None else plan.plugin_version
@@ -243,12 +243,12 @@ def apply_migration(
 
 
 def migrate(root: Path, *, to_version: Version | None = None) -> MigrationReport:
-    """手順を当て、値が要るキーに仮の値を入れ、版を書き、スキーマの複製と配信の設定をそろえる。"""
+    """手順を適用し、値が要るキーに仮の値を入れ、バージョンを書き込み、スキーマの複製と配信の設定をそろえる。"""
     report = apply_migration(root, to_version=to_version, migrations_dir=MIGRATIONS_DIR)
-    # 当てる手順が無く、版が同じ: スキーマの複製と配信の設定だけをそろえる
+    # 適用する手順が無く、バージョンが同じ: スキーマの複製と配信の設定だけをそろえる
     if not report.steps and report.relation == "same":
         return replace(report, source_files=_sync_source_files(root))
-    # プラグインの版より前までを当てた: 仮の値も版も書かない
+    # プラグインのバージョンより前までを適用した: 仮の値もバージョンも書き込まない
     if to_version is not None and to_version < report.plugin_version:
         return report
     # 題名はフォルダの名前、ほかのキーは空文字を仮の値にする
@@ -264,11 +264,11 @@ def migrate(root: Path, *, to_version: Version | None = None) -> MigrationReport
         set_values(root, [(entry["file"], entry["key"], entry["value"]) for entry in provisional])
         recorded = record_version(root)
     except (SchemaMismatchError, WriteFailedError):
-        # 当てた後のワークスペースが合わない・書けない: 写しから戻して送る
+        # 適用した後のワークスペースが合わない・書き込めない: コピーしから戻して送信する
         if report.backup is not None:
             restore_backup(root, report.backup)
         raise
-    # 版を書いた後なので、スキーマの複製・配信の設定が書けなくても写しから戻さない
+    # バージョンを書き込んだ後なので、スキーマの複製・配信の設定が書き込めなくてもコピーしから戻さない
     source_files = _sync_source_files(root)
     return replace(
         report,
@@ -280,13 +280,13 @@ def migrate(root: Path, *, to_version: Version | None = None) -> MigrationReport
 
 
 def _sync_source_files(root: Path) -> list[str]:
-    """スキーマの複製と配信の設定をそろえ、書き直したファイルのパスを返す。"""
+    """スキーマの複製と配信の設定をそろえ、書き直したファイルのパスを返却する。"""
     return [*sync_source_schemas(root), *add_write_dates(root)]
 
 
 def _not_carried_of(line: str) -> dict[str, str]:
     """手順の報告の 1 行を `{item, key, value}` にする（`{ID}: {キー}: {値}` でない行は値だけにする）。"""
-    # 手順の版と番号の頭（`v0.14.0 #1: `）を外す
+    # 手順のバージョンと番号の頭（`v0.14.0 #1: `）を除外する
     body = REPORT_PREFIX.sub("", line, count=1)
     parts = body.split(": ", REPORT_FIELDS - 1)
     # 項目の ID・キー・値の 3 つに分かれる
@@ -296,9 +296,9 @@ def _not_carried_of(line: str) -> dict[str, str]:
 
 
 def set_values(root: Path, assignments: list[tuple[str, str, str]]) -> None:
-    """値が要るキーに値を入れる。版のファイルは書かない。"""
+    """値が要るキーに値を入れる。バージョンのファイルは書き込まない。"""
     require_migratable(root)
-    # ファイルごとに、入れる値を渡した順にまとめる
+    # ファイルごとに、入れる値を引き渡した順にまとめる
     by_file: dict[str, list[tuple[str, str]]] = {}
     for file_name, key_path, value in assignments:
         by_file.setdefault(file_name, []).append((key_path, value))
@@ -313,10 +313,10 @@ def set_values(root: Path, assignments: list[tuple[str, str, str]]) -> None:
 
 
 def record_version(root: Path, *, to_version: Version | None = None) -> Version:
-    """ワークスペースを点検し、スキーマに合えば版のファイルを書く。"""
+    """ワークスペースを点検し、スキーマに合えばバージョンのファイルを書き込む。"""
     target = to_version if to_version is not None else read_plugin_version()
     current = read_workspace_version(root)
-    # ワークスペースの版の方が新しい
+    # ワークスペースのバージョンの方が新規の
     if current is not None and current > target:
         raise WorkspaceNewerError(
             f"ワークスペースの版 {current} は書く版 {target} より新しいため書き換えられません。"
@@ -330,12 +330,12 @@ def record_version(root: Path, *, to_version: Version | None = None) -> Version:
 
 
 def _validate_steps(data: Any) -> list[str]:
-    """`steps.yaml` の中身を手順の形のスキーマと突き合わせ、合わない箇所の行を返す。"""
+    """`steps.yaml` の中身を手順の構造のスキーマと突き合わせ、合わない箇所の行を返却する。"""
     schema = json.loads(STEPS_SCHEMA.read_text(encoding="utf-8"))
     validator = Draft202012Validator(schema)
     lines: list[str] = []
     for error in validator.iter_errors(data):
-        # oneOf で外れたときは、最も近い候補の理由を出す
+        # oneOf で除外されたときは、最も近い候補の理由を出す
         chosen = best_match(error.context) if error.context else error
         lines.append(f"{chosen.json_path}: {chosen.message}")
     return lines
@@ -344,18 +344,18 @@ def _validate_steps(data: Any) -> list[str]:
 def _collect_needed_values(
     root: Path, steps: list[MigrationStep], *, applied: bool
 ) -> list[NeededValue]:
-    """各手順の値が要るキーを集める。同じファイル・キーは 1 つにし、ファイル名は全ての手順を当てた後の名前にする。"""
+    """各手順の値が要るキーを集める。同じファイル・キーは 1 つにし、ファイル名は全ての手順を適用した後の名前にする。"""
     needed: dict[tuple[str, str], NeededValue] = {}
     for position, step in enumerate(steps):
         later_steps = steps[position + 1 :]
-        # 手順を当てた後は、後の手順で改めた先のファイルを読む。当てる前は、今のファイルを読む
+        # 手順を適用した後は、後の手順で改めた先のファイルを読み込む。適用する前は、今のファイルを読み込む
         target = (
             replace(step, args={**step.args, "file": renamed_file(step.args["file"], later_steps)})
             if applied and "file" in step.args
             else step
         )
         for value in list_needed_values(root, target):
-            # 値が要るキーは、改めた先の名前で返す
+            # 値が要るキーは、改めた先の名前で返却する
             file_name = renamed_file(value.file, later_steps)
             needed.setdefault((file_name, value.key), replace(value, file=file_name))
     return list(needed.values())
@@ -364,18 +364,18 @@ def _collect_needed_values(
 def _step_failed(
     root: Path, step: MigrationStep, backup: Backup, error: StepError
 ) -> StepFailedError:
-    """写しから戻し、失敗した版・番号・操作・理由を持つ例外を作る。戻せなければ写しの場所を添える。"""
+    """コピーしから戻し、失敗したバージョン・番号・操作・理由を持つ例外を作る。戻せなければコピーの場所を添える。"""
     lines: list[str] = []
     try:
         restore_backup(root, backup)
     except OSError:
-        # 戻せなかった: 利用者が戻せるよう、写しの場所を知らせる
+        # 戻せなかった: 利用者が戻せるよう、コピーの場所を通知する
         lines.append(RESTORE_FAILED_LINE.format(ref=backup.ref))
     return StepFailedError(f"{step.version} の手順 {step.index}（{step.op}）: {error}", lines)
 
 
 def require_migratable(root: Path) -> None:
-    """`.mindstella/config.yaml`、直下の `config.yaml`・`mindmap.yaml`（前の版の設定ファイル）のどれかがあるかを確かめ、どれも無ければ送る。"""
+    """`.mindstella/config.yaml`、直下の `config.yaml`・`mindmap.yaml`（前のバージョンの設定ファイル）のどれかがあるかを確認し、どれも無ければ送信する。"""
     if (
         (records_root(root) / SETTINGS_FILE).is_file()
         or (root / SETTINGS_FILE).is_file()
@@ -396,7 +396,7 @@ def renamed_file(file: str, later_steps: list[MigrationStep]) -> str:
 
 
 def _inside(root: Path, file_name: str) -> Path:
-    """ワークスペースの中のファイルのパスを組む。外を指すなら送る。"""
+    """ワークスペースの中のファイルのパスを組む。外を指すなら送信する。"""
     path = (root / file_name).resolve()
     # ワークスペースの外を指している
     if not path.is_relative_to(root.resolve()):
@@ -405,7 +405,7 @@ def _inside(root: Path, file_name: str) -> Path:
 
 
 def _load_mapping(path: Path, file_name: str) -> dict[str, Any]:
-    """YAML を読み、一番上が辞書であることを確かめる。"""
+    """YAML を読み込み、一番上が辞書であることを確認する。"""
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as error:
@@ -417,7 +417,7 @@ def _load_mapping(path: Path, file_name: str) -> dict[str, Any]:
 
 
 def _put(data: dict[str, Any], key_path: str, value: str, file_name: str) -> None:
-    """キーのパスを辿って値を置く。途中の辞書が無ければ作る。"""
+    """キーのパスを辿って値を配置する。途中の辞書が無ければ作る。"""
     *parents, last = key_path.split(KEY_PATH_SEPARATOR)
     current = data
     for part in parents:
@@ -430,7 +430,7 @@ def _put(data: dict[str, Any], key_path: str, value: str, file_name: str) -> Non
 
 
 def _replace_all(targets: dict[Path, str]) -> None:
-    """全てのファイルを一時ファイルに書いてから、置き換える。失敗したら残った一時ファイルを消す。"""
+    """全てのファイルを一時ファイルに書き込んでから、置き換える。失敗したら残った一時ファイルを削除する。"""
     temps: dict[Path, Path] = {}
     try:
         for path, text in targets.items():

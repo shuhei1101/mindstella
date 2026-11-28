@@ -1,4 +1,4 @@
-// コメントの入力。詳細パネル・詳細の全画面の下端と、コメントの一覧の新規スレッドの入力に置く、コメントをレビュー中に溜める入力欄と「レビューに追加」のボタン
+// コメントの入力。詳細パネル・詳細の全画面の下端と、コメントの一覧の新規スレッドの入力に配置する、コメントをレビュー中に溜める入力欄と「レビューに追加」のボタン
 import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode, type RefObject, type SyntheticEvent, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
@@ -41,13 +41,13 @@ export type SendFormProps = VoiceProps & {
   status: SendStatus;
   /** 溜めた後のレビュー中のコメントの件数 */
   count?: number | null;
-  /** サーバーが返した溜められなかった理由。`failed` で null なら届かなかった */
+  /** サーバーが返却した溜められなかった理由。`failed` で null なら届かなかった */
   detail?: string | null;
-  /** 畳んだ形（`target` が null のときだけ使う） */
+  /** 畳んだ構造（`target` が null のときだけ使用する） */
   collapsed?: boolean;
   /** `target` が null のときの入力欄の読み上げの名前 */
   label?: string;
-  /** 開いているか（`target` があるときだけ使う）。偽なら見出しの行だけを出す */
+  /** 開いているか（`target` があるときだけ使用する）。偽なら見出しの行だけを出す */
   open?: boolean;
   onSubmit: (target: string | null, loc: Location | null, body: string) => void;
   onInput: (body: string) => void;
@@ -57,16 +57,16 @@ export type SendFormProps = VoiceProps & {
   onBlur?: (body: string) => void;
   /** 開閉のボタンを押したとき（押した後の開閉） */
   onToggleOpen?: (open: boolean) => void;
-  /** 部品の form（使う側が溜めた後のフォーカスを `focusAfterAdded` で移すのに使う） */
+  /** 部品の form（使用する側が溜めた後のフォーカスを `focusAfterAdded` で移すのに使用する） */
   formRef?: RefObject<HTMLFormElement | null>;
   /** 録音中の ✓（入力欄の中身そのまま） */
   onVoiceDone?: (target: string | null, loc: Location | null, body: string) => void;
 };
 
-/** 溜めている印と文言を出すまでの待ち（ミリ秒）。すぐ終わる処理では点滅させない */
+/** 溜めているマーカーと文言を出すまでの待ち（ミリ秒）。すぐ終わる処理では点滅させない */
 const SENDING_NOTICE_DELAY_MS = 1000;
 
-/** 結果の行の文字の色（空・失敗は文言を本文の色で読ませる。印の色は `ResultMessage` が付ける） */
+/** 結果の行の文字の色（空・失敗は文言を本文の色で読み込ませる。マーカーの色は `ResultMessage` が付ける） */
 const RESULT_TONE = { idle: "", saving: "", saved: "", empty: "text-foreground", failed: "text-foreground", sent: "", inserted: "", reviewed: "", "voice-failed": "text-foreground" } as const satisfies Record<SendStatus, string>;
 
 /** 項目を指さないコメントの入力欄の読み上げの名前 */
@@ -112,7 +112,7 @@ export const VoiceResult = ({ status, detail, entered }: { status: string; detai
 /** 録音中・文字起こし中の結果の行。どちらでもなければ null */
 export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: number }) => {
   if (voice === "recording") {
-    // 丸と経過の時間は見た目だけにし、読み上げは「録音中」だけにする
+    // 丸と経過の時間は確認した目だけにし、読み上げは「録音中」だけにする
     return (
       <>
         <span aria-hidden="true" className="mt-1 size-2.5 shrink-0 rounded-full bg-st-review" />
@@ -139,7 +139,7 @@ export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readon
   voice === "recording" ? (
     <div data-part="voice-wave" className="wave-send text-small" aria-hidden="true">
       {levels.map((level, index) => (
-        // 棒は音量の並びの位置で見分ける（古い棒が左で捨てられ、並びが詰まる）
+        // 棒は音量の並びの位置で見分ける（旧棒が左で捨てられ、並びが詰まる）
         <i key={index} className="wave-bar" style={{ "--lv": level } as CSSProperties} />
       ))}
     </div>
@@ -148,7 +148,7 @@ export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readon
 /** 入力欄を書き換えられないか（溜めている間・録音中・文字起こし中） */
 export const fieldLocked = (saving: boolean, voice: VoicePhase): boolean => saving || voice === "recording" || voice === "transcribing";
 
-/** 録音を始めたとき・録音中の入力欄が付いたときは ✓ へ、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで外さないため、選んだ範囲が残る）。溜めた・送った（`reviewed`・`sent`）後は、入力欄へ戻さない設定なら ✓ の位置に戻った「レビューに追加」へ移す */
+/** 録音を始めたとき・録音中の入力欄が付いたときは ✓ へ、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで除外しないため、選んだ範囲が残る）。溜めた・送信した（`reviewed`・`sent`）後は、入力欄へ戻さない設定なら ✓ の位置に戻った「レビューに追加」へ移す */
 export const useVoiceFocus = (voice: VoicePhase, field: RefObject<HTMLTextAreaElement | null>, done: RefObject<HTMLButtonElement | null>, submit: RefObject<HTMLButtonElement | null>, status: string): void => {
   const previous = useRef<VoicePhase>("idle");
   const target = useFocusAfterAddTarget();
@@ -199,7 +199,7 @@ export const VoiceButtons = ({ voice, voiceReason, submit, doneRef, onStart, onC
   );
 };
 
-/** 結果の印と文言 */
+/** 結果のマーカーと文言 */
 const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status: SendStatus; count: number | null; detail: string | null; showSpinner: boolean; onCopy: () => void }) => {
   if (status === "saving") {
     // 回るマーカーは「レビューに追加」に重ねるので、結果の行は文言だけ
@@ -252,19 +252,19 @@ const FormMessage = ({ voice, elapsed, status, count, detail, entered, showSpinn
   return <ResultMessage status={status} count={count} detail={detail} showSpinner={showSpinner} onCopy={onCopy} />;
 };
 
-/** 入力欄の形ごとのクラス（畳んだ形は 1 行のまま伸ばさない） */
+/** 入力欄の構造ごとのクラス（畳んだ構造は 1 行のまま伸ばさない） */
 const FIELD_CLASS = {
   folded: "field-sizing-fixed h-8 resize-none overflow-hidden py-1",
   open: "field-sizing-content min-w-0 flex-1 resize-y field-send pointer-coarse:min-h-11",
 } as const;
 
-/** 入力欄の `aria-describedby`（畳んだ形は結果を出さないので指さない。添えた箇所があれば箇所も指す） */
+/** 入力欄の `aria-describedby`（畳んだ構造は結果を出さないので指さない。添えた箇所があれば箇所も指す） */
 const describedByOf = (folded: boolean, locId: string | null, messageId: string): string | undefined => {
   if (folded) return undefined;
   return locId === null ? messageId : `${locId} ${messageId}`;
 };
 
-/** 見出しの行（「{ID} へのコメント」・下書きの印・開閉のボタン） */
+/** 見出しの行（「{ID} へのコメント」・下書きのマーカー・開閉のボタン） */
 const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { target: string; fieldId: string; bodyId: string; open: boolean; hasDraft: boolean; onToggleOpen?: (open: boolean) => void }) => {
   const toggleLabel = open ? "コメントの入力を閉じる" : "コメントの入力を開く";
   const name = (
@@ -294,7 +294,7 @@ const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { t
   );
 };
 
-/** 添えた箇所（名前・選んだ文・外す ×） */
+/** 添えた箇所（名前・選んだ文・除外する ×） */
 const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onClearLoc?: () => void }) => (
   <div id={id} className="grid gap-1 rounded-control bg-muted p-2">
     <div className="flex items-center gap-1">
@@ -319,7 +319,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
   useVoiceFocus(voice, fieldRef, doneRef, submitRef, status);
   // 空白だけで溜めようとしたか（次に書き換えるまで出す）
   const [empty, setEmpty] = useState(false);
-  // 溜めている印は待ちの後に出す
+  // 溜めているマーカーは待ちの後に出す
   const [showSpinner, setShowSpinner] = useState(false);
   useEffect(() => {
     if (status !== "saving") return undefined;
@@ -355,7 +355,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
     }
   };
   const handleBlur = (event: FocusEvent<HTMLFormElement>): void => {
-    // フォーカスが部品の外へ出たときだけ知らせる
+    // フォーカスが部品の外へ出たときだけ通知する
     const next = event.relatedTarget as Node | null;
     if (next === null || !event.currentTarget.contains(next)) onBlur?.(body);
   };
@@ -375,7 +375,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
       aria-keyshortcuts="Control+Enter"
       aria-invalid={shown === "empty" ? true : undefined}
       readOnly={fieldLocked(status === "saving", voice)}
-      // 録音中は波形と入れ替えて隠す（外さないので中身と選んだ範囲が残る）
+      // 録音中は波形と入れ替えて隠す（除外しないので中身と選んだ範囲が残る）
       hidden={voice === "recording"}
       onChange={(event) => {
         setEmpty(false);

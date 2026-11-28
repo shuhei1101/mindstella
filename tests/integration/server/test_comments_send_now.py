@@ -1,4 +1,4 @@
-"""書き込みをすぐ送る（POST /api/comments/send-now）の結合テスト。"""
+"""書き込みをすぐ送信する（POST /api/comments/send-now）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from .http_helpers import post_json
 from .thread_helpers import read_threads, threads_path
 from workspace_fixtures import RECORD_DIR
 
-# すぐ送るのパス
+# すぐ送信するのパス
 SEND_NOW_PATH = "/api/comments/send-now"
 
 # クローズにした記録
@@ -31,7 +31,7 @@ CLOSED_EVENT = {"kind": "closed", "author": "user", "reason": None, "created": "
 
 
 def _comment_ids(root: Path) -> list[str]:
-    """comments.yaml のレビュー中の書き込みの ID を並びのまま返す。"""
+    """comments.yaml のレビュー中の書き込みの ID を並びのまま返却する。"""
     saved = yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))
     return [item["id"] for item in saved["items"]]
 
@@ -78,7 +78,7 @@ def test_normal_when_reply(
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """オープンのスレッドへの返信 1 件を、そのスレッドの末尾に足す（正常系）。"""
+    """オープンのスレッドへの返信 1 件を、そのスレッドの末尾に追加する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -111,7 +111,7 @@ def test_normal_when_entered_to_claude_code(
     start_server: StartServer,
     start_claude_pane: StartClaudePane,
 ) -> None:
-    """送った後、Claude Code のペインへ届いた件数を入力する（正常系）。"""
+    """送信した後、Claude Code のペインへ届いた件数を入力する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     pane = start_claude_pane(mode="user", cwd=root)
@@ -162,7 +162,7 @@ def test_error_when_target_stale(
     serve_preview: Callable[[Path], str],
     payload: dict[str, str],
 ) -> None:
-    """無い項目への書き込みと、クローズか無いスレッドへの返信は送らない（異常系）。"""
+    """無い項目への書き込みと、クローズか無いスレッドへの返信は送信しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(

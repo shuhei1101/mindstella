@@ -20,7 +20,7 @@ DISPLAY = {"visible_kinds": ["decisions", "tasks"]}
 
 
 def _read_yaml(root: Path, file_name: str) -> Any:
-    """ワークスペースの YAML を読む。"""
+    """ワークスペースの YAML を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
 
 
@@ -31,7 +31,7 @@ def test_normal(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """題名・話し合いの概要・関連する場所を置き換え、渡さないキーを残す（正常系）。"""
+    """題名・話し合いの概要・関連する場所を置き換え、引き渡さないキーを残す（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"),
@@ -68,7 +68,7 @@ def test_normal(
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
-    """config.yaml が無いフォルダを指すと、何も書かずに終わる（異常系）。"""
+    """config.yaml が無いフォルダを指すと、何も書き込まずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -82,7 +82,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> 
 def test_error_when_schema_mismatch(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """空の題名を渡すと、何も書かない（異常系）。"""
+    """空の題名を引き渡すと、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     before = snapshot_tree(root)
@@ -101,7 +101,7 @@ def test_error_when_write_fails(
     snapshot_tree: SnapshotTree,
     lock_dirs: LockDirs,
 ) -> None:
-    """書き込めないワークスペースでは、どのファイルも書き換えずにエラーの行を返す（異常系）。"""
+    """書き込めないワークスペースでは、どのファイルも書き換えずにエラーの行を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = snapshot_tree(root)
@@ -118,7 +118,7 @@ def test_error_when_write_fails(
 def test_error_when_removed_key_given(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """削除したキー（playbooks）を渡すと、何も書かずにエラーで終わる（異常系）。"""
+    """削除したキー（playbooks）を引き渡すと、何も書き込まずにエラーで終わる（異常系）。"""
     # 準備
     root = make_workspace()
     before = snapshot_tree(root)
@@ -164,7 +164,7 @@ def test_normal_when_links_and_history_limit(
 def test_normal_when_display(
     make_workspace: MakeWorkspace, call_tool: CallTool, valid_settings: dict[str, Any]
 ) -> None:
-    """見た目の既定と表示する種類の既定を書き換え、ほかのキーを変えない（正常系）。"""
+    """確認した目の既定と表示する種類の既定を書き換え、ほかのキーを変えない（正常系）。"""
     # 準備
     root = make_workspace()
     before = _read_yaml(root, "config.yaml")
@@ -204,7 +204,7 @@ def test_normal_when_transcription(make_workspace: MakeWorkspace, call_tool: Cal
 def test_error_when_transcription_action_invalid(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """review・send・insert のどれでもない挙動を渡すと、何も書かない（異常系）。"""
+    """review・send・insert のどれでもない挙動を引き渡すと、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     before = snapshot_tree(root)
@@ -240,7 +240,7 @@ def test_normal_when_mdmark_version(
 def test_error_when_mdmark_version_invalid(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """latest でもタグでもないバージョンを渡すと、何も書かない（異常系）。"""
+    """latest でもタグでもないバージョンを引き渡すと、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     before = snapshot_tree(root)
@@ -291,7 +291,7 @@ def test_normal_when_mdmark_map(
 def test_error_when_mdmark_map_invalid(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """mdmark の設定のスキーマに合わない図の種類を渡すと、何も書かない（異常系）。"""
+    """mdmark の設定のスキーマに合わない図の種類を引き渡すと、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     before = snapshot_tree(root)

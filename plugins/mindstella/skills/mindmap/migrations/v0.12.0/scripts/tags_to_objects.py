@@ -1,4 +1,4 @@
-"""項目の文字列のタグを `{name}` にし、表記をそろえて重なるタグを外す（v0.12.0 の移し替え）。"""
+"""項目の文字列のタグを `{name}` にし、表記をそろえて重なるタグを除外する（v0.12.0 の移し替え）。"""
 
 from __future__ import annotations
 
@@ -13,9 +13,9 @@ from tag_text import normalize_tag, tag_name
 
 
 def migrate(root: Path) -> list[str]:
-    """種類ごとの YAML の項目のタグを移し、変えたファイルの名前を種類の順に返す（変えなければ空）。"""
+    """種類ごとの YAML の項目のタグを移し、変えたファイルの名前を種類の順に返却する（変えなければ空）。"""
     loaded: list[tuple[str, dict[str, Any]]] = []
-    # 全てのファイルを先に読み、形の崩れたファイルがあれば何も書かない
+    # 全てのファイルを先に読み込み、構造の崩れたファイルがあれば何も書き込まない
     for spec in KINDS.values():
         relative = f"{RECORD_DIR}/{spec.file}"
         path = root / relative
@@ -34,7 +34,7 @@ def migrate(root: Path) -> list[str]:
         try:
             os.replace(temp, path)
         except OSError:
-            # 置き換えられなかった一時ファイルは残さず、元の失敗を送り直す
+            # 置き換えられなかった一時ファイルは残さず、元の失敗を再送信する
             remove_files([temp])
             raise
         changed.append(relative)
@@ -42,7 +42,7 @@ def migrate(root: Path) -> list[str]:
 
 
 def _convert_items(items: list[Any]) -> bool:
-    """項目の `tags` を移し、1 件でも変えたかを返す（`updated`・`history` は変えない）。"""
+    """項目の `tags` を移し、1 件でも変えたかを返却する（`updated`・`history` は変えない）。"""
     changed = False
     for item in items:
         if not isinstance(item, dict) or not isinstance(item.get("tags"), list):
@@ -55,7 +55,7 @@ def _convert_items(items: list[Any]) -> bool:
 
 
 def _convert_tags(tags: list[Any]) -> list[Any]:
-    """文字列の要素を `{name}` にし、正規化した名前が前の要素と同じ要素を外す。"""
+    """文字列の要素を `{name}` にし、正規化した名前が前の要素と同じ要素を除外する。"""
     seen: set[str] = set()
     converted: list[Any] = []
     for entry in tags:

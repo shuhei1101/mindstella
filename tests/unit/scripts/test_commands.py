@@ -45,39 +45,39 @@ from fixture_types import (
 )
 from workspace_fixtures import RECORD_DIR, write_yaml
 
-# now の代わりに返す日時
+# now の代わりに返却する日時
 FIXED_NOW = "2026-10-02T08:00:00+00:00"
 
-# スレッドの書き換えで now の代わりに返す日時
+# スレッドの書き換えで now の代わりに返却する日時
 THREAD_NOW = "2026-10-13T03:00:00+00:00"
 
-# 古い更新日時（書き換えたかを更新日時で確かめるため、先にファイルをこの時刻へ戻す）
+# 旧更新日時（書き換えたかを更新日時で確認するため、先にファイルをこの時刻へ戻す）
 OLD_MTIME_SEC = 1_000_000_000
 
 # make_item が項目に入れる既定の日時
 DEFAULT_TIMESTAMP = "2026-10-01T00:00:00+00:00"
 
-# 案の書き換えの単体テストで使う案
+# 案の書き換えの単体テストで使用する案
 OPTION_A = {"key": "A", "content": "案 A", "pros": "p", "cons": "c"}
 OPTION_B = {"key": "B", "content": "案 B"}
 
 
 def _fixed_now() -> str:
-    """今の日時の代わりに、決めた日時を返す。"""
+    """今の日時の代わりに、決めた日時を返却する。"""
     return FIXED_NOW
 
 
 def _thread_now() -> str:
-    """スレッドの書き換えで、今の日時の代わりに決めた日時を返す。"""
+    """スレッドの書き換えで、今の日時の代わりに決めた日時を返却する。"""
     return THREAD_NOW
 
 
 def _counting_lock(calls: list[int]) -> Callable[[], AbstractContextManager[None]]:
-    """取られた回数を calls に控える、何もしない鍵の文脈を返す関数を作る。"""
+    """取られた回数を calls に記録する、何もしない鍵の文脈を返却する関数を作る。"""
 
     @contextmanager
     def _lock() -> Iterator[None]:
-        """鍵を取った回数を 1 つ控えて、そのまま通す。"""
+        """鍵を取った回数を 1 つ記録して、そのまま通す。"""
         calls.append(1)
         yield
 
@@ -85,7 +85,7 @@ def _counting_lock(calls: list[int]) -> Callable[[], AbstractContextManager[None
 
 
 def _read_threads(root: Path) -> list[dict[str, Any]]:
-    """ワークスペースの threads.yaml のスレッドの並びを返す。"""
+    """ワークスペースの threads.yaml のスレッドの並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
@@ -93,7 +93,7 @@ def _read_threads(root: Path) -> list[dict[str, Any]]:
 def _make_staged(
     root: Path, last_seq: int, pending: dict[str, Any] | None = None
 ) -> commands.Staged:
-    """ワークスペースを読み、last_seq の記録を持つ、まだ何も当てていない Staged を作る。"""
+    """ワークスペースを読み込み、last_seq の記録を持つ、まだ何も適用していない Staged を作る。"""
     workspace = store.load_workspace(root)
     return commands.Staged(
         workspace=workspace,
@@ -110,56 +110,56 @@ def _make_staged(
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
-    """ワークスペースの YAML を読んで、項目の並びを返す。"""
+    """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
     return data["items"]
 
 
 def _read_history(root: Path) -> dict[str, Any]:
-    """ワークスペースの項目の履歴（history.yaml）の行を読む。"""
+    """ワークスペースの項目の履歴（history.yaml）の行を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
 
 def _read_changes(root: Path) -> dict[str, Any]:
-    """ワークスペースの書き換えのまとまり（changes.yaml）を読む。"""
+    """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))
 
 
 class _FakeRegistry:
-    """start の呼び出しを控え、決めた URL を返す偽の配信の台帳。"""
+    """start の呼び出しを記録し、決めた URL を返却する偽の配信の台帳。"""
 
     def __init__(self) -> None:
-        """start に渡されたワークスペースを控える入れ物を作る。"""
+        """start に引き渡されたワークスペースを記録する入れ物を作る。"""
         self.started: list[Path] = []
 
     def start(self, root: Path) -> tuple[str, bool]:
-        """渡されたワークスペースを控えて、決めた URL と今立てたことを返す。"""
+        """引き渡されたワークスペースを記録して、決めた URL と今立てたことを返却する。"""
         self.started.append(root)
         return "http://127.0.0.1:1/w/mindstella-x-1/", True
 
 
 class _SequenceRegistry:
-    """start が、決めた結果を呼ばれた順に 1 つずつ返す偽の配信の台帳。"""
+    """start が、決めた結果を呼ばれた順に 1 つずつ返却する偽の配信の台帳。"""
 
     def __init__(self, *results: tuple[str, bool]) -> None:
-        """start が返す結果を、返す順に受け取る。"""
+        """start が返却する結果を、返却する順に受け取る。"""
         self._results = iter(results)
 
     def start(self, root: Path) -> tuple[str, bool]:
-        """次の結果を返す。"""
+        """次の結果を返却する。"""
         return next(self._results)
 
 
 class _UrlRegistry:
-    """url_of が、決めた URL（配っていなければ None）を返す偽の配信の台帳。"""
+    """url_of が、決めた URL（配っていなければ None）を返却する偽の配信の台帳。"""
 
     def __init__(self, url: str | None) -> None:
-        """url_of が返す URL を受け取る。"""
+        """url_of が返却する URL を受け取る。"""
         self.url = url
 
     def url_of(self, root: Path) -> str | None:
-        """決めた URL を返す。"""
+        """決めた URL を返却する。"""
         return self.url
 
 
@@ -173,7 +173,7 @@ class _UrlRegistry:
     ],
 )
 def test_validate_input_keys(kind: str, data: dict[str, Any]) -> None:
-    """渡せるキーだけなら何もしない（正常系）。"""
+    """引き渡せるキーだけなら何もしない（正常系）。"""
     # 実行
     result = commands.validate_input_keys(kind, data, index=0)
     # 検証
@@ -221,7 +221,7 @@ def test_validate_input_keys_when_html_body(
 
 
 def test_merge_changes() -> None:
-    """置き換え・消す・同じ値を見分ける（正常系）。"""
+    """置き換え・削除する・同じ値を見分ける（正常系）。"""
     # 準備
     item = {"id": "D-1", "status": "未決定", "reason": "r", "lead": "l"}
     changes = {"status": "決定済み", "reason": None, "lead": "l", "answer": "a"}
@@ -234,7 +234,7 @@ def test_merge_changes() -> None:
 
 
 def test_switch_adopted() -> None:
-    """採用を切り替え、前の記号を返す（正常系）。"""
+    """採用を切り替え、前の記号を返却する（正常系）。"""
     # 準備
     item = {
         "options": [
@@ -254,7 +254,7 @@ def test_switch_adopted() -> None:
 
 
 def test_switch_adopted_when_none_adopted() -> None:
-    """採用が無ければ前の記号は None を返す（正常系）。"""
+    """採用が無ければ前の記号は None を返却する（正常系）。"""
     # 準備
     item = {
         "options": [
@@ -292,7 +292,7 @@ def test_switch_adopted_when_option_missing() -> None:
 
 @pytest.mark.parametrize("status", ["未決定", "要見直し", "保留"])
 def test_switch_adopted_when_undecided(status: str) -> None:
-    """どの状態からも決定済みにし、推奨の印は残す（正常系）。"""
+    """どの状態からも決定済みにし、推奨のマーカーは残す（正常系）。"""
     # 準備
     item = {
         "id": "D-1",
@@ -316,7 +316,7 @@ def test_switch_adopted_when_undecided(status: str) -> None:
 
 
 def test_run_init(tmp_path: Path, valid_settings: dict[str, Any], scripts_dir: Path) -> None:
-    """作ったワークスペースとファイルを返す（正常系）。"""
+    """作ったワークスペースとファイルを返却する（正常系）。"""
     # 準備
     root = tmp_path / "ws"
     plugin_version = (scripts_dir.parents[2] / "version.ini").read_text(encoding="utf-8")
@@ -335,7 +335,7 @@ def test_run_init(tmp_path: Path, valid_settings: dict[str, Any], scripts_dir: P
 
 
 def test_stage_add(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """通し番号と編集した人を付けて足す（正常系）。"""
+    """通し番号と編集した人を付けて追加する（正常系）。"""
     # 準備
     staged = _make_staged(make_workspace(make_item("D-1")), 3)
     item = {"title": "問い", "status": "未決定"}
@@ -351,7 +351,7 @@ def test_stage_add(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     assert "updated_by" not in added
     assert new_staged.changes["last_seq"] == 4
     assert new_staged.changes["pending"]["added"] == ["D-2"]
-    # 渡した Staged はそのまま
+    # 引き渡した Staged はそのまま
     assert len(staged.items["decision"]) == 1
     assert staged.changes["last_seq"] == 3
     assert staged.touched == frozenset()
@@ -387,7 +387,7 @@ def test_stage_add_when_doc_has_html_body(make_workspace: MakeWorkspace) -> None
 
 
 def test_stage_add_skips_removed_id(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """消した ID を振らない（正常系）。"""
+    """削除した ID を振らない（正常系）。"""
     # 準備
     removed = {"id": "N-2", "kind": "note", "title": "消したメモ", "seq": 2, "added_seq": 1}
     pending = {"added": [], "changed": [], "removed": [removed]}
@@ -400,7 +400,7 @@ def test_stage_add_skips_removed_id(make_workspace: MakeWorkspace, make_item: Ma
 
 
 def test_stage_add_when_user_editor(make_workspace: MakeWorkspace) -> None:
-    """編集した人を渡すと、足した項目の updated_by にその人を書く（正常系）。"""
+    """編集した人を引き渡すと、追加した項目の updated_by にその人を書き込む（正常系）。"""
     # 準備
     staged = _make_staged(make_workspace(), 0)
     item = {"title": "画面を作る", "status": "未着手"}
@@ -412,7 +412,7 @@ def test_stage_add_when_user_editor(make_workspace: MakeWorkspace) -> None:
 
 
 def test_stage_add_when_main_false(make_workspace: MakeWorkspace) -> None:
-    """main が偽のタグは main を除いて書く（正常系）。"""
+    """main が偽のタグは main を除いて書き込む（正常系）。"""
     # 準備
     staged = _make_staged(make_workspace(), 0)
     item = {
@@ -446,7 +446,7 @@ def test_stage_update_when_limit_zero(
 
 
 def test_stage_update_sets_editor(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """編集した人を ai にし、変更履歴の回にも書く（正常系）。"""
+    """編集した人を ai にし、変更履歴の回にも書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", updated_by="user"))
     staged = _make_staged(root, 3)
@@ -460,7 +460,7 @@ def test_stage_update_sets_editor(make_workspace: MakeWorkspace, make_item: Make
 
 
 def test_stage_update_when_user_editor(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """編集した人を渡すと、項目と変更履歴の回にその人を書く（正常系）。"""
+    """編集した人を引き渡すと、項目と変更履歴の回にその人を書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", updated_by="ai"))
     staged = _make_staged(root, 3)
@@ -506,7 +506,7 @@ def test_stage_update_when_nothing_changed(
 def test_stage_update_when_body_format_changed(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """形式を替えると前の形式の本文を消す書き込みにし、前の body を変更履歴に積む（正常系）。"""
+    """形式を替えると前の形式の本文を削除する書き込みにし、前の body を変更履歴に追加する（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": "a\nb\n"})
     staged = _make_staged(root, 3)
@@ -558,7 +558,7 @@ def test_apply_option_edit(
     option: dict[str, Any] | None,
     expected: list[dict[str, Any]],
 ) -> None:
-    """足す・直す・消すで指した案だけが変わる（正常系）。"""
+    """追加する・修正する・削除するで指した案だけが変わる（正常系）。"""
     # 準備
     item = make_item("D-1", options=[OPTION_A, OPTION_B])
     # 実行
@@ -635,7 +635,7 @@ def test_apply_option_edit_when_recommended(
     option: dict[str, Any],
     expected: list[dict[str, Any]],
 ) -> None:
-    """推奨の印を 1 つに付け替え、外した案はキーを持たない（正常系）。"""
+    """推奨のマーカーを 1 つに付け替え、除外した案はキーを持たない（正常系）。"""
     # 準備
     item = make_item(
         "D-1",
@@ -655,7 +655,7 @@ def test_apply_option_edit_when_recommended(
     [pytest.param("未決定", id="required"), pytest.param("未整理", id="optional")],
 )
 def test_apply_option_edit_when_last_option(make_item: MakeItem, status: str) -> None:
-    """案を必須にする状態の最後の案は消さず、必須でない状態では消せる（異常系）。"""
+    """案を必須にする状態の最後の案は削除せず、必須でない状態では削除できる（異常系）。"""
     # 準備
     item = make_item("D-1", status=status, options=[{"key": "A", "content": "案 A"}])
     # 実行・検証
@@ -669,7 +669,7 @@ def test_apply_option_edit_when_last_option(make_item: MakeItem, status: str) ->
 
 
 def test_run_edit_option(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """案を足して変更履歴と通し番号を付ける（正常系）。"""
+    """案を追加して変更履歴と通し番号を付ける（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=[{"key": "A", "content": "案 A"}]))
     # 実行
@@ -689,7 +689,7 @@ def test_run_edit_option(make_workspace: MakeWorkspace, make_item: MakeItem) -> 
 
 
 def test_run_changes_since_read(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """変更を返して読んだ時点を進める（正常系）。"""
+    """変更を返却して読み込んだ時点を進める（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("T-1", added_seq=3, seq=3),
@@ -711,7 +711,7 @@ def test_run_changes_since_read(make_workspace: MakeWorkspace, make_item: MakeIt
 def test_run_changes_since_read_when_schema_mismatch(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """ワークスペースにスキーマ違反があっても読んだ時点を進める（正常系）。"""
+    """ワークスペースにスキーマ違反があっても読み込んだ時点を進める（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", status="完了"),
@@ -767,7 +767,7 @@ def test_run_adopt_when_not_decision(make_workspace: MakeWorkspace, make_item: M
 
 
 def test_run_adopt_when_undecided(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """未決定の検討事項を採用で決定済みにし、前の状態を変更履歴に積む（正常系）。"""
+    """未決定の検討事項を採用で決定済みにし、前の状態を変更履歴に追加する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item(
@@ -828,7 +828,7 @@ def test_run_commit_when_summary_blank(make_workspace: MakeWorkspace) -> None:
 
 
 def test_run_pending_when_empty(make_workspace: MakeWorkspace) -> None:
-    """まとまりのファイルが無ければ空を返す（正常系）。"""
+    """まとまりのファイルが無ければ空を返却する（正常系）。"""
     # 準備
     root = make_workspace()
     # 実行
@@ -860,7 +860,7 @@ def test_run_check_when_problems(make_workspace: MakeWorkspace, make_item: MakeI
 
 
 def test_run_check_when_legacy_format(make_legacy_workspace: MakeLegacyWorkspace) -> None:
-    """前の版の形式の問題に開き直しを案内する（正常系）。"""
+    """前のバージョンの形式の問題に開き直しを案内する（正常系）。"""
     # 準備
     root = make_legacy_workspace(legacy_docs={"A-1": True})
     # 実行
@@ -890,11 +890,11 @@ def test_run_check_when_decision_state(make_workspace: MakeWorkspace, make_item:
 
 def _patch_export_offline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """配る書き出しを、通信せず小さな書き出し用のビルドと取る中身を差し込んだものに差し替える。"""
-    # 差し替える前の本物を控える
+    # 差し替える前の本物を記録する
     real_export = builder.export_preview
     scripts = [("marked", b"/* marked */")]
     preview_dir = tmp_path / "preview"
-    # mdmark のライセンスはプレビューのフォルダのファイルから読み、束ねた依存のライセンスは取る
+    # mdmark のライセンスはプレビューのフォルダのファイルから読み込み、グループ化した依存のライセンスは取る
     write_export_preview_dir(preview_dir, scripts)
     responses = make_responses(scripts, mdmark=(b"/* mdmark */", b".mdmark{}"))
     responses[mdmark_url("THIRD_PARTY_LICENSES.txt")] = "束ねた本文".encode()
@@ -915,7 +915,7 @@ def test_run_export(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """配る書き出しを書いてそのパスを返す（正常系）。"""
+    """配る書き出しを書き込んでそのパスを返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     out = tmp_path / "配る.html"
@@ -928,7 +928,7 @@ def test_run_export(
 
 
 def test_run_export_when_out_invalid(tmp_path: Path) -> None:
-    """.html で終わらない out はワークスペースを読む前に弾く（異常系）。"""
+    """.html で終わらない out はワークスペースを読み込む前に弾く（異常系）。"""
     # 準備
     root = tmp_path / "空のフォルダ"
     root.mkdir()
@@ -938,7 +938,7 @@ def test_run_export_when_out_invalid(tmp_path: Path) -> None:
 
 
 def test_run_preview_url(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """台帳の結果を返す（正常系）。"""
+    """台帳の結果を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     previews = _FakeRegistry()
@@ -963,7 +963,7 @@ def test_run_preview_url(make_workspace: MakeWorkspace, make_item: MakeItem) -> 
 def test_run_preview_url_when_not_workspace(
     tmp_path: Path, files: dict[str, str], expects_hint: bool
 ) -> None:
-    """ワークスペースでなければ配信を立てない（異常系）。"""
+    """ワークスペースでなければ配信を起動しない（異常系）。"""
     # 準備
     for file_name, text in files.items():
         (tmp_path / file_name).write_text(text, encoding="utf-8")
@@ -976,12 +976,12 @@ def test_run_preview_url_when_not_workspace(
 
 
 def test_run_preview_url_when_started(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """立てたときだけ README に URL を書く（正常系）。"""
+    """起動したときだけ README に URL を書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = "http://127.0.0.1:1/w/mindstella-x-1/"
     previews = _SequenceRegistry((url, True), (url, False))
-    # 実行（1 回目は立てる。README を消してから、立っている配信を引くだけの 2 回目を呼ぶ）
+    # 実行（1 回目は起動する。README を削除してから、立っている配信を引くだけの 2 回目を呼ぶ）
     commands.run_preview_url(root, previews=previews)
     written_after_first = (root / "README.md").read_text(encoding="utf-8")
     (root / "README.md").unlink()
@@ -994,7 +994,7 @@ def test_run_preview_url_when_started(make_workspace: MakeWorkspace, make_item: 
 def test_run_preview_url_when_readme_write_fails(
     make_workspace: MakeWorkspace, make_item: MakeItem, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """README を書けなくても URL を返す（正常系）。"""
+    """README を書き込めなくても URL を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     (root / "README.md").mkdir()
@@ -1008,7 +1008,7 @@ def test_run_preview_url_when_readme_write_fails(
 
 
 def _make_workspace_with_set(make_workspace: MakeWorkspace, make_item: MakeItem) -> Path:
-    """検討事項 D-1 を足して commit し、まとまり V-1 を持つワークスペースを作る。"""
+    """検討事項 D-1 を追加して commit し、まとまり V-1 を持つワークスペースを作る。"""
     root = make_workspace(
         make_item("D-1"),
         raw_files={"changes.yaml": "last_seq: 1\nsets: []\npending: {added: [D-1], changed: []}\n"},
@@ -1018,12 +1018,12 @@ def _make_workspace_with_set(make_workspace: MakeWorkspace, make_item: MakeItem)
 
 
 def test_run_preview_url_when_diff_given(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """まとまりを指す URL を返し、README には search を書かない（正常系）。"""
+    """まとまりを指す URL を返却し、README には search を書き込まない（正常系）。"""
     # 準備
     root = _make_workspace_with_set(make_workspace, make_item)
     url = "http://127.0.0.1:1/w/mindstella-x-1/"
     previews = _SequenceRegistry((url, True), (url, False))
-    # 実行（1 回目は立てて README を書く。2 回目は立っている配信を引く）
+    # 実行（1 回目は起動して README を書き込む。2 回目は立っている配信を引く）
     first = commands.run_preview_url(root, previews=previews, diff="V-1")
     written_after_first = (root / "README.md").read_text(encoding="utf-8")
     second = commands.run_preview_url(root, previews=previews, diff="V-1")
@@ -1035,7 +1035,7 @@ def test_run_preview_url_when_diff_given(make_workspace: MakeWorkspace, make_ite
 
 
 def test_run_preview_url_when_diff_not_found(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """記録に無いまとまりでは配信を立てない（異常系）。"""
+    """記録に無いまとまりでは配信を起動しない（異常系）。"""
     # 準備
     root = _make_workspace_with_set(make_workspace, make_item)
     previews = _FakeRegistry()
@@ -1047,7 +1047,7 @@ def test_run_preview_url_when_diff_not_found(make_workspace: MakeWorkspace, make
 
 
 def test_run_preview_url_when_changes_invalid(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """changes.yaml が読めなければ配信を立てない（異常系）。"""
+    """changes.yaml が読み込めなければ配信を起動しない（異常系）。"""
     # 準備
     root = _make_workspace_with_set(make_workspace, make_item)
     (root / RECORD_DIR / "changes.yaml").write_text("sets: [\n", encoding="utf-8")
@@ -1060,7 +1060,7 @@ def test_run_preview_url_when_changes_invalid(make_workspace: MakeWorkspace, mak
 
 
 def test_run_readme(make_workspace: MakeWorkspace) -> None:
-    """配っていなければ URL なしで書く（正常系）。"""
+    """配っていなければ URL なしで書き込む（正常系）。"""
     # 準備
     root = make_workspace()
     previews = _UrlRegistry(None)
@@ -1073,7 +1073,7 @@ def test_run_readme(make_workspace: MakeWorkspace) -> None:
 
 
 def test_run_readme_when_serving(make_workspace: MakeWorkspace) -> None:
-    """配っていればその URL を書く（正常系）。"""
+    """配っていればその URL を書き込む（正常系）。"""
     # 準備
     root = make_workspace()
     url = "http://127.0.0.1:1/w/mindstella-x-1/"
@@ -1086,7 +1086,7 @@ def test_run_readme_when_serving(make_workspace: MakeWorkspace) -> None:
 
 
 def test_run_readme_when_user_file(make_workspace: MakeWorkspace) -> None:
-    """利用者の README は書かず written を偽にする（正常系）。"""
+    """利用者の README は書き込まず written を偽にする（正常系）。"""
     # 準備
     root = make_workspace()
     (root / "README.md").write_text("# 家計簿アプリの話し合い\n", encoding="utf-8")
@@ -1100,7 +1100,7 @@ def test_run_readme_when_user_file(make_workspace: MakeWorkspace) -> None:
 
 
 def test_run_readme_when_not_workspace(tmp_path: Path) -> None:
-    """ワークスペースでなければ書かない（異常系）。"""
+    """ワークスペースでなければ書き込まない（異常系）。"""
     # 準備
     previews = _UrlRegistry(None)
     # 実行・検証
@@ -1116,7 +1116,7 @@ def test_run_threads(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """取り込み待ちのスレッドをキーだけで返す（正常系）。"""
+    """取り込み待ちのスレッドをキーだけで返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="最初の問い"))
     write_threads(
@@ -1136,7 +1136,7 @@ def test_run_threads(
 def test_run_threads_when_invalid_status(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """決まった値でない status は引数の誤り（異常系）。"""
+    """決定した値でない status は引数の誤り（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行・検証
@@ -1152,7 +1152,7 @@ def test_run_thread(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """未読を返して既読にする（正常系）。"""
+    """未読を返却して既読にする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -1185,7 +1185,7 @@ def test_run_thread_when_nothing_unread(
     unread_only: bool,
     expected_post_ids: list[str],
 ) -> None:
-    """未読が無ければ鍵を取らず書かない（正常系）。"""
+    """未読が無ければ鍵を取らず書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
@@ -1208,7 +1208,7 @@ def test_run_set_thread_status(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """書き手を AI にして記録する（正常系）。"""
+    """作成者を AI にして記録する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -1229,13 +1229,13 @@ def test_run_set_thread_status(
 def _concurrent_once(
     real: Callable[..., Any], root: Path, item: dict[str, Any]
 ) -> Callable[..., Any]:
-    """1 回目だけ decisions.yaml を item で書き換えて ConcurrentWriteError を送り、2 回目からは本物を呼ぶ関数を返す。"""
+    """1 回目だけ decisions.yaml を item で書き換えて ConcurrentWriteError を送信し、2 回目からは本物を呼ぶ関数を返却する。"""
     calls: list[int] = []
 
     def _save(*args: Any, **kwargs: Any) -> Any:
-        """呼ばれた回数で、書き換えて送るか本物へ渡すかを分ける。"""
+        """呼ばれた回数で、書き換えて送信するか本物へ引き渡すかを分ける。"""
         calls.append(1)
-        # 1 回目: project-index が間に書いた形にする
+        # 1 回目: project-index が間に書き込んだ構造にする
         if len(calls) == 1:
             write_yaml(root / RECORD_DIR / "decisions.yaml", {"items": [item]})
             raise errors.ConcurrentWriteError("decisions.yaml")
@@ -1245,14 +1245,14 @@ def _concurrent_once(
 
 
 def _always_concurrent(*args: Any, **kwargs: Any) -> None:
-    """いつも ConcurrentWriteError を送る。"""
+    """いつも ConcurrentWriteError を送信する。"""
     raise errors.ConcurrentWriteError("decisions.yaml")
 
 
 def test_run_adopt_when_concurrent_write(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """読み直して当て直す（正常系）。"""
+    """再読み込みして当て直す（正常系）。"""
     # 準備
     options = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
     root = make_workspace(make_item("D-1", options=options))
@@ -1274,7 +1274,7 @@ def test_run_adopt_when_concurrent_write(
 def test_run_adopt_when_concurrent_write_twice(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """2 回目も書き換えられていれば送る（異常系）。"""
+    """2 回目も書き換えられていれば送信する（異常系）。"""
     # 準備
     options = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
     root = make_workspace(make_item("D-1", options=options))
@@ -1287,7 +1287,7 @@ def test_run_adopt_when_concurrent_write_twice(
 def test_run_edit_option_when_concurrent_write(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """読み直して当て直す（正常系）。"""
+    """再読み込みして当て直す（正常系）。"""
     # 準備
     options = [{"key": "A", "content": "案 A"}]
     root = make_workspace(make_item("D-1", options=options))
@@ -1309,7 +1309,7 @@ def test_run_edit_option_when_concurrent_write(
 def test_run_edit_option_when_concurrent_write_twice(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """2 回目も書き換えられていれば送る（異常系）。"""
+    """2 回目も書き換えられていれば送信する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=[{"key": "A", "content": "案 A"}]))
     monkeypatch.setattr(commands, "save_batch", _always_concurrent)
@@ -1413,7 +1413,7 @@ def test_check_hand_back_when_open_tasks(make_workspace: MakeWorkspace, make_ite
     ],
 )
 def test_check_hand_back_when_tasks_invalid(make_workspace: MakeWorkspace, tasks_yaml: str) -> None:
-    """読めない・スキーマに合わない tasks.yaml はスキーマの誤り（異常系）。"""
+    """読み込めない・スキーマに合わない tasks.yaml はスキーマの誤り（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"tasks.yaml": tasks_yaml})
     # 実行・検証
@@ -1424,7 +1424,7 @@ def test_check_hand_back_when_tasks_invalid(make_workspace: MakeWorkspace, tasks
 
 
 def test_run_commit_when_hand_back_open_tasks(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """手番を返す commit は、未着手のタスクが残っていれば外部の変更もまとめずに拒む（異常系）。"""
+    """手番を返却する commit は、未着手のタスクが残っていれば外部の変更もまとめずに拒む（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("T-1"),
@@ -1487,7 +1487,7 @@ def test_switch_adopted_when_user_choice(chosen: str) -> None:
 
 
 def test_run_adopt_when_user_choice(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """利用者の選択を片付けて返し、削除する前の選択を変更履歴に残す（正常系）。"""
+    """利用者の選択を片付けて返却し、削除する前の選択を変更履歴に残す（正常系）。"""
     # 準備
     chosen = {"key": "B", "note": "費用を優先する", "at": DEFAULT_TIMESTAMP}
     root = make_workspace(make_item("D-1", options=CHOICE_OPTIONS, user_choice=chosen))
@@ -1548,7 +1548,7 @@ def test_run_edit_option_when_user_chosen_option_removed(
 def test_run_user_choices(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """利用者の選択を持つ検討事項だけを送信した日時の古い順に返す（正常系）。"""
+    """利用者の選択を持つ検討事項だけを送信した日時の古い順に返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item(

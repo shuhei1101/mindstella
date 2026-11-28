@@ -18,7 +18,7 @@ CONFIG_PATH = Path(".mindstella") / "config.yaml"
 
 @pytest.fixture
 def remove_preview_port(scripts_dir: Path) -> ModuleType:
-    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_remove_preview_port", path)
     assert spec is not None
@@ -29,7 +29,7 @@ def remove_preview_port(scripts_dir: Path) -> ModuleType:
 
 
 def _write_config(root: Path, text: str | None) -> Path:
-    """ワークスペースの設定のファイルに中身を書いて、そのパスを返す。text が None なら書かない。"""
+    """ワークスペースの設定のファイルに中身を書き込んで、そのパスを返却する。text が None なら書き込まない。"""
     path = root / CONFIG_PATH
     # 設定を持たないワークスペースは、記録のフォルダだけを作る
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -39,7 +39,7 @@ def _write_config(root: Path, text: str | None) -> Path:
 
 
 def _read_config(path: Path) -> str | None:
-    """設定のファイルの中身を返す。ファイルが無ければ None を返す。"""
+    """設定のファイルの中身を返却する。ファイルが無ければ None を返却する。"""
     if not path.exists():
         return None
     return path.read_text(encoding="utf-8")
@@ -87,7 +87,7 @@ def test_migrate_when_already_current(
 
 
 def test_migrate_when_unreadable(remove_preview_port: ModuleType, tmp_path: Path) -> None:
-    """読めない設定は書き換えずに失敗する（異常系）。"""
+    """読み込めない設定は書き換えずに失敗する（異常系）。"""
     # 準備
     broken = "summary: [題名\n"
     path = _write_config(tmp_path, broken)

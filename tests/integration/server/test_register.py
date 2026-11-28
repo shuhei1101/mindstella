@@ -1,7 +1,7 @@
 """`bin/mindstella register`（起動スクリプトの alias と環境変数の登録）の結合テスト。
 
 隔離したホームのフォルダ・偽の `claude`・偽の起動スクリプトは `register_helpers.py` と `conftest.py`。
-登録のサブコマンドは実物の起動のコマンドを子プロセスで動かし、alias は `bash -ic` で呼んで確かめる。
+登録のサブコマンドは実物の起動のコマンドを子プロセスで動かし、alias は `bash -ic` で呼んで確認する。
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ TRANSCRIBER_URL = "MINDSTELLA_TRANSCRIBER_URL"
 
 @pytest.fixture
 def stubbed(register_sandbox: RegisterSandbox) -> RegisterSandbox:
-    """既定のアカウントの偽の `claude` と偽の起動スクリプトを置いたホームのフォルダを返す。"""
+    """既定のアカウントの偽の `claude` と偽の起動スクリプトを配置したホームのフォルダを返却する。"""
     install = register_sandbox.make_install("default")
     register_sandbox.write_claude({"": str(install)})
     return register_sandbox
@@ -42,7 +42,7 @@ def stubbed(register_sandbox: RegisterSandbox) -> RegisterSandbox:
 
 @pytest.fixture
 def registered(stubbed: RegisterSandbox) -> RegisterSandbox:
-    """`MINDSTELLA_ALLOWED_HOSTS=preview.example.com` で登録を済ませたホームのフォルダを返す。"""
+    """`MINDSTELLA_ALLOWED_HOSTS=preview.example.com` で登録を済ませたホームのフォルダを返却する。"""
     result = stubbed.run("set", "--env", f"{ALLOWED_HOSTS}=preview.example.com")
     assert result.returncode == 0, result.stderr
     return stubbed
@@ -59,21 +59,21 @@ def test_normal(stubbed: RegisterSandbox) -> None:
     assert report["aliases"] == ["mindstella"]
     assert report["env"] == {ALLOWED_HOSTS: "preview.example.com"}
     assert report["rc_file"] == str(stubbed.bashrc)
-    # 新しいシェルで alias が関数として使え、環境変数が入る
+    # 新規のシェルで alias が関数として使用でき、環境変数が入る
     defined = stubbed.bash("type mindstella")
     assert "mindstella is a function" in defined.stdout
     assert "[preview.example.com]" in stubbed.bash(f"echo [${ALLOWED_HOSTS}]").stdout
-    # alias が installPath の起動スクリプトへ引数をそのまま渡す
+    # alias が installPath の起動スクリプトへ引数をそのまま引き渡す
     stubbed.bash("mindstella 家計簿アプリ")
     assert stubbed.launch_record("default") == (["家計簿アプリ"], CONFIG_UNSET)
-    # 利用者の行はそのままで、印の範囲は 1 つだけ
+    # 利用者の行はそのままで、マーカーの範囲は 1 つだけ
     rc_text = stubbed.bashrc.read_text(encoding="utf-8")
     assert rc_text.splitlines()[0] == BASHRC_USER_LINE
     assert rc_text.splitlines().count(MARK_BEGIN) == 1
 
 
 def test_normal_when_show(registered: RegisterSandbox, snapshot_tree: SnapshotTree) -> None:
-    """登録済みの alias と環境変数を、何も書かずに返す（正常系）。"""
+    """登録済みの alias と環境変数を、何も書き込まずに返却する（正常系）。"""
     # 準備
     before = snapshot_tree(registered.home)
     # 実行
@@ -87,7 +87,7 @@ def test_normal_when_show(registered: RegisterSandbox, snapshot_tree: SnapshotTr
 
 
 def test_normal_when_set_again(stubbed: RegisterSandbox) -> None:
-    """登録し直すと、渡した環境変数だけを書き換え、印の範囲は重ねない（正常系）。"""
+    """再登録すると、引き渡した環境変数だけを書き換え、マーカーの範囲は重ねない（正常系）。"""
     # 準備
     first = stubbed.run(
         "set", "--env", f"{ALLOWED_HOSTS}=a.example.com", "--env", f"{VENV}=~/venvs/mindstella"
@@ -108,7 +108,7 @@ def test_normal_when_set_again(stubbed: RegisterSandbox) -> None:
 
 
 def test_normal_when_transcriber_set(registered: RegisterSandbox) -> None:
-    """文字起こしのサービスと接続先の環境変数を登録し、新しく開いた bash に入れる（正常系）。"""
+    """文字起こしのサービスと接続先の環境変数を登録し、新規に開いた bash に入れる（正常系）。"""
     # 実行
     result = registered.run(
         "set",
@@ -124,13 +124,13 @@ def test_normal_when_transcriber_set(registered: RegisterSandbox) -> None:
         TRANSCRIBER: "voice-paste",
         TRANSCRIBER_URL: "http://127.0.0.1:47900",
     }
-    # 新しいシェルに 2 つの環境変数が入る
+    # 新規のシェルに 2 つの環境変数が入る
     assert "[voice-paste]" in registered.bash(f"echo [${TRANSCRIBER}]").stdout
     assert "[http://127.0.0.1:47900]" in registered.bash(f"echo [${TRANSCRIBER_URL}]").stdout
 
 
 def test_normal_when_account_added(registered: RegisterSandbox) -> None:
-    """アカウントを足すと、`mindstella-{名前}` がそのアカウントの `installPath` で起動スクリプトを叩く（正常系）。"""
+    """アカウントを追加すると、`mindstella-{名前}` がそのアカウントの `installPath` で起動スクリプトを叩く（正常系）。"""
     # 準備
     sub1_dir = registered.home / ".claude-sub1"
     sub1_dir.mkdir()
@@ -144,7 +144,7 @@ def test_normal_when_account_added(registered: RegisterSandbox) -> None:
     report = read_report(result)
     assert report["aliases"] == ["mindstella", "mindstella-sub1"]
     assert report["accounts"] == [{"name": "sub1", "config_dir": str(sub1_dir)}]
-    # アカウントの alias は、そのアカウントで引いた installPath の起動スクリプトに設定のフォルダを渡す
+    # アカウントの alias は、そのアカウントで引いた installPath の起動スクリプトに設定のフォルダを引き渡す
     registered.bash("mindstella-sub1 家計簿アプリ")
     assert registered.launch_record("sub1") == (["家計簿アプリ"], str(sub1_dir))
     # 既定の alias は、既定のアカウントの起動スクリプトを設定のフォルダなしで動かす
@@ -153,7 +153,7 @@ def test_normal_when_account_added(registered: RegisterSandbox) -> None:
 
 
 def test_normal_when_removed(registered: RegisterSandbox) -> None:
-    """外すと、登録のファイルと印の範囲だけを消す（正常系）。"""
+    """除外すると、登録のファイルとマーカーの範囲だけを削除する（正常系）。"""
     # 実行
     result = registered.run("remove")
     # 検証
@@ -167,7 +167,7 @@ def test_normal_when_removed(registered: RegisterSandbox) -> None:
 def test_error_when_unknown_env_key(
     register_sandbox: RegisterSandbox, snapshot_tree: SnapshotTree
 ) -> None:
-    """許さない環境変数のキーを渡すと、何も書かず 2 で終わる（異常系）。"""
+    """許可しない環境変数のキーを引き渡すと、何も書き込まず 2 で終わる（異常系）。"""
     # 準備
     before = snapshot_tree(register_sandbox.home)
     # 実行
@@ -180,7 +180,7 @@ def test_error_when_unknown_env_key(
 def test_error_when_not_writable(
     register_sandbox: RegisterSandbox, snapshot_tree: SnapshotTree, lock_files: LockFiles
 ) -> None:
-    """ログインシェルの設定ファイルに書き込めないと、何も書かず手で書く行を返す（異常系）。"""
+    """ログインシェルの設定ファイルに書き込めないと、何も書き込まず手で書き込む行を返却する（異常系）。"""
     # 準備
     lock_files(register_sandbox.bashrc)
     before = snapshot_tree(register_sandbox.home)

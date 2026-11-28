@@ -1,4 +1,4 @@
-"""migrator.py（手順の読み込みと、並べる・当てる・値を入れる・版を書く処理）の単体テスト。"""
+"""migrator.py（手順の読み込みと、並べる・適用する・値を入れる・バージョンを書き込む処理）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -34,19 +34,19 @@ from migrator import NeededValue
 from versions import Version
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
 
-# 版のファイル
+# バージョンのファイル
 VERSION_FILE = "mindstella-version.ini"
 
-# v0.3.0 の手順の版
+# v0.3.0 の手順のバージョン
 V030 = Version(0, 3, 0)
 
-# v0.5.0 の手順の版（設定の分野をプレイブックの配列へ移す）
+# v0.5.0 の手順のバージョン（設定の分野をプレイブックの配列へ移す）
 V050 = Version(0, 5, 0)
 
-# v0.6.0 の手順の版（設定ファイルの名前を改める）
+# v0.6.0 の手順のバージョン（設定ファイルの名前を改める）
 V060 = Version(0, 6, 0)
 
-# 手順を当てる前に値が要るキー（v0.3.0 の set_default の ask）
+# 手順を適用する前に値が要るキー（v0.3.0 の set_default の ask）
 SUMMARY_NEEDED = NeededValue(file="mindmap.yaml", key="summary", description="話し合いの題名")
 
 # 設定ファイルの名前を改めた後に値が要るキー（v0.6.0 の手順で改めて記録のフォルダへ移した先の名前）
@@ -54,7 +54,7 @@ RENAMED_SUMMARY_NEEDED = NeededValue(
     file=".mindstella/config.yaml", key="summary", description="話し合いの題名"
 )
 
-# v0.6.0 の手順の並び（設定ファイルの名前を改め、直下の記録を .mindstella/ へ移し、前の版のファイルを消す）
+# v0.6.0 の手順の並び（設定ファイルの名前を改め、直下の記録を .mindstella/ へ移し、前のバージョンのファイルを削除する）
 V060_STEPS = [
     make_step("rename_file", {"from": "mindmap.yaml", "to": "config.yaml"}),
     make_step("rename_file", {"from": "decisions.yaml", "to": ".mindstella/decisions.yaml"}),
@@ -65,28 +65,28 @@ V060_STEPS = [
     make_step("delete", {"path": "preview.html"}),
 ]
 
-# 手順が読めない docs.yaml（閉じていないフローの配列）
+# 手順が読み込めない docs.yaml（閉じていないフローの配列）
 BROKEN_DOCS = "items: [\n"
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
-    """ワークスペースの YAML を読んで、項目の並びを返す。"""
+    """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
     data = yaml.safe_load((root / file_name).read_text(encoding="utf-8"))
     return data["items"]
 
 
 def _keys_except(settings: dict[str, Any], key: str) -> list[str]:
-    """key を除いた設定のキーの名前を、並びのまま返す。"""
+    """key を除いた設定のキーの名前を、並びのまま返却する。"""
     return [name for name in settings if name != key]
 
 
 def _fail_restore(*args: Any, **kwargs: Any) -> None:
-    """写しから戻せないときの restore_backup の代わり。"""
+    """コピーしから戻せないときの restore_backup の代わり。"""
     raise OSError("戻せません")
 
 
 def test_list_versions(tmp_path: Path) -> None:
-    """版のフォルダだけを版の順に返す（正常系）。"""
+    """バージョンのフォルダだけをバージョンの順に返却する（正常系）。"""
     # 準備
     (tmp_path / "v0.10.0").mkdir()
     (tmp_path / "v0.3.0").mkdir()
@@ -99,7 +99,7 @@ def test_list_versions(tmp_path: Path) -> None:
 
 
 def test_load_steps() -> None:
-    """v0.3.0 の手順を読む（正常系）。"""
+    """v0.3.0 の手順を読み込む（正常系）。"""
     # 実行
     steps = migrator.load_steps(V030)
     # 検証
@@ -134,7 +134,7 @@ def test_load_steps() -> None:
 
 
 def test_load_steps_when_v0_5_0() -> None:
-    """v0.5.0 の手順は field_to_playbooks を呼ぶ 1 つだけを読む（正常系）。"""
+    """v0.5.0 の手順は field_to_playbooks を呼ぶ 1 つだけを読み込む（正常系）。"""
     # 実行
     steps = migrator.load_steps(V050)
     # 検証
@@ -144,7 +144,7 @@ def test_load_steps_when_v0_5_0() -> None:
 
 
 def test_load_steps_when_invalid(tmp_path: Path) -> None:
-    """決まっていない操作は送る（異常系）。"""
+    """決定していない操作は送信する（異常系）。"""
     # 準備
     folder = tmp_path / "v0.3.0"
     folder.mkdir()
@@ -159,7 +159,7 @@ def test_load_steps_when_invalid(tmp_path: Path) -> None:
 def test_plan_migration(
     make_legacy_workspace: MakeLegacyWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """版を記録する前の形式に v0.3.0 の手順を並べる（正常系）。"""
+    """バージョンを記録する前の形式に v0.3.0 の手順を並べる（正常系）。"""
     # 準備
     root = make_legacy_workspace(
         legacy_docs={"A-1": True}, without_summary=True, settings_file="mindmap.yaml", top=True
@@ -184,7 +184,7 @@ def test_plan_migration(
 def test_plan_migration_when_same(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """版が同じなら手順は空（正常系）。"""
+    """バージョンが同じなら手順は空（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v0.3.0\n3\n"})
     patch_plugin_version("v0.3.0")
@@ -199,7 +199,7 @@ def test_plan_migration_when_same(
 def test_plan_migration_when_newer(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """版が新しくても送らずに newer を返す（正常系）。"""
+    """バージョンが新規にても送信せずに newer を返却する（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v99.0.0\n"})
     patch_plugin_version("v0.3.0")
@@ -211,7 +211,7 @@ def test_plan_migration_when_newer(
 
 
 def test_plan_migration_when_workspace_missing(tmp_path: Path) -> None:
-    """設定ファイルがどこにも無ければ送る（異常系）。"""
+    """設定ファイルがどこにも無ければ送信する（異常系）。"""
     # 実行・検証
     with pytest.raises(WorkspaceNotFoundError):
         migrator.plan_migration(tmp_path)
@@ -220,7 +220,7 @@ def test_plan_migration_when_workspace_missing(tmp_path: Path) -> None:
 def test_plan_migration_when_settings_renamed(
     make_legacy_workspace: MakeLegacyWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """後の手順で名前を改めるファイルの値が要るキーは、改めた先の名前で返す（正常系）。"""
+    """後の手順で名前を改めるファイルの値が要るキーは、改めた先の名前で返却する（正常系）。"""
     # 準備
     root = make_legacy_workspace(without_summary=True, settings_file="mindmap.yaml", top=True)
     patch_plugin_version("v0.6.0")
@@ -243,7 +243,7 @@ def test_plan_migration_when_settings_renamed(
 def test_apply_migration(
     make_legacy_workspace: MakeLegacyWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """v0.3.0 の手順を当てて、値が要るキーを返す（正常系）。"""
+    """v0.3.0 の手順を適用して、値が要るキーを返却する（正常系）。"""
     # 準備
     root = make_legacy_workspace(
         legacy_docs={"A-1": True, "A-2": False},
@@ -271,7 +271,7 @@ def test_apply_migration_when_already_current(
     snapshot_tree: SnapshotTree,
     patch_plugin_version: PatchPluginVersion,
 ) -> None:
-    """今の形のワークスペースは何も変えない（正常系）。"""
+    """今の構造のワークスペースは何も変えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", status="完成"))
     patch_plugin_version("v0.3.0")
@@ -288,7 +288,7 @@ def test_apply_migration_when_already_current(
 def test_apply_migration_when_newer(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """版が新しければ写しも取らずに送る（異常系）。"""
+    """バージョンが新しければコピーも取らずに送信する（異常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v99.0.0\n"})
     patch_plugin_version("v0.3.0")
@@ -305,7 +305,7 @@ def test_apply_migration_when_step_fails(
     snapshot_tree: SnapshotTree,
     patch_plugin_version: PatchPluginVersion,
 ) -> None:
-    """手順が失敗したら写しから戻して送る（異常系）。"""
+    """手順が失敗したらコピーしから戻して送信する（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"docs.yaml": BROKEN_DOCS}, top=True)
     patch_plugin_version("v0.3.0")
@@ -322,7 +322,7 @@ def test_apply_migration_when_restore_fails(
     patch_plugin_version: PatchPluginVersion,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """戻せなかったときは写しの場所を添える（異常系）。"""
+    """戻せなかったときはコピーの場所を添える（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"docs.yaml": BROKEN_DOCS}, top=True)
     patch_plugin_version("v0.3.0")
@@ -338,7 +338,7 @@ def test_apply_migration_when_restore_fails(
 def test_apply_migration_when_settings_renamed(
     make_legacy_workspace: MakeLegacyWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """前の版の手順を当ててから設定ファイルの名前を改めて記録を .mindstella/ へ移し、値が要るキーを移した先で返す（正常系）。"""
+    """前のバージョンの手順を適用してから設定ファイルの名前を改めて記録を .mindstella/ へ移し、値が要るキーを移した先で返却する（正常系）。"""
     # 準備
     root = make_legacy_workspace(
         legacy_docs={"A-1": True}, without_summary=True, settings_file="mindmap.yaml", top=True
@@ -346,7 +346,7 @@ def test_apply_migration_when_settings_renamed(
     legacy_settings = yaml.safe_load((root / "mindmap.yaml").read_text(encoding="utf-8"))
     legacy_settings["field"] = "システム開発"
     write_yaml(root / "mindmap.yaml", legacy_settings)
-    # 前の版の画面と、直下のロックのファイル
+    # 前のバージョンの画面と、直下のロックのファイル
     (root / "preview.html").write_text("<html></html>\n", encoding="utf-8")
     (root / ".mindstella.lock").write_text("", encoding="utf-8")
     patch_plugin_version("v0.6.0")
@@ -371,7 +371,7 @@ def test_apply_migration_when_config_current(
     snapshot_tree: SnapshotTree,
     patch_plugin_version: PatchPluginVersion,
 ) -> None:
-    """版のファイルを持たない今の形（.mindstella/config.yaml）にも全ての手順を当てて何も変えない（正常系）。"""
+    """バージョンのファイルを持たない今の構造（.mindstella/config.yaml）にも全ての手順を適用して何も変えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", status="完成"))
     patch_plugin_version("v0.6.0")
@@ -409,7 +409,7 @@ def test_set_values_when_write_fails(
     failing_replace: FailingReplace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """置き換えられなければ送る（異常系）。"""
+    """置き換えられなければ送信する（異常系）。"""
     # 準備
     root = make_legacy_workspace(without_summary=True)
     before = snapshot_tree(root)
@@ -423,7 +423,7 @@ def test_set_values_when_write_fails(
 
 
 def test_record_version(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """合うワークスペースに版を書く（正常系）。"""
+    """合うワークスペースにバージョンを書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -437,7 +437,7 @@ def test_record_version(make_workspace: MakeWorkspace, make_item: MakeItem) -> N
 def test_record_version_when_schema_mismatch(
     make_legacy_workspace: MakeLegacyWorkspace,
 ) -> None:
-    """題名が無ければ書かない（異常系）。"""
+    """題名が無ければ書き込まない（異常系）。"""
     # 準備
     root = make_legacy_workspace(without_summary=True)
     # 実行・検証
@@ -452,7 +452,7 @@ def test_record_version_when_schema_mismatch(
 def test_record_version_when_decision_state(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """案と状態の合わない検討事項が残っていれば書かない（異常系）。"""
+    """案と状態の合わない検討事項が残っていれば書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=[]))
     before = snapshot_tree(root)
@@ -475,7 +475,7 @@ def test_record_version_when_decision_state(
     ],
 )
 def test_require_migratable(tmp_path: Path, files: list[str], expectation: Any) -> None:
-    """どれかの設定ファイルがあれば通し、無ければ送る（正常系）。"""
+    """どれかの設定ファイルがあれば通し、無ければ送信する（正常系）。"""
     # 準備
     for file_name in files:
         (tmp_path / file_name).parent.mkdir(parents=True, exist_ok=True)
@@ -501,10 +501,10 @@ def test_renamed_file(file_name: str, later_steps: list[Any], expected: str) -> 
     assert result == expected
 
 
-# migrate を確かめる手順の版
+# migrate を確認する手順のバージョン
 V0140 = "v0.14.0"
 
-# プラグインが持つ v0.14.0 の手順を全て当て終えたワークスペースの版のファイル
+# プラグインが持つ v0.14.0 の手順を全て適用し終えたワークスペースのバージョンのファイル
 V0140_APPLIED_ALL = f"{V0140}\n{migrator.count_steps(Version(0, 14, 0))}\n"
 
 # 題名に仮の値を入れる v0.14.0 の手順
@@ -530,7 +530,7 @@ REPORT_SCRIPT = (
 
 
 def _migrations_dir(base: Path, steps: str, scripts: dict[str, str] | None = None) -> Path:
-    """v0.14.0 の手順だけを持つ手順の置き場所を base の下に作って返す。"""
+    """v0.14.0 の手順だけを持つ手順の配置先を base の下に作って返却する。"""
     folder = base / "migrations" / V0140
     (folder / "scripts").mkdir(parents=True)
     (folder / STEPS_FILE).write_text(steps, encoding="utf-8")
@@ -546,7 +546,7 @@ def test_migrate(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """手順を当て、題名に仮の値を入れて版を書く（正常系）。"""
+    """手順を適用し、題名に仮の値を入れてバージョンを書き込む（正常系）。"""
     # 準備
     settings = {key: value for key, value in valid_settings.items() if key != "summary"}
     root = make_workspace(settings=settings, name="家計簿")
@@ -566,7 +566,7 @@ def test_migrate_when_to_version_before_plugin(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """プラグインの版より前までの手順だけを当て、仮の値も版も書かない（正常系）。"""
+    """プラグインのバージョンより前までの手順だけを適用し、仮の値もバージョンも書き込まない（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v0.13.0\n"})
     monkeypatch.setattr(migrator, "MIGRATIONS_DIR", _migrations_dir(tmp_path, SUMMARY_STEPS))
@@ -584,10 +584,10 @@ def test_migrate_when_same(
     patch_plugin_version: PatchPluginVersion,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """版が同じなら何も書かない（正常系）。"""
+    """バージョンが同じなら何も書き込まない（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: V0140_APPLIED_ALL})
-    # 作成で置かれる、プラグインと同じ中身のスキーマの複製を持たせる
+    # 作成で配置される、プラグインと同じ中身のスキーマの複製を持たせる
     _place_schema_copies(root, None)
     patch_plugin_version(V0140)
     before = snapshot_tree(root)
@@ -607,7 +607,7 @@ def test_migrate_when_schema_mismatch(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """当てた後にスキーマに合わなければ写しから戻す（異常系）。"""
+    """適用した後にスキーマに合わなければコピーしから戻す（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", status="完了"))
     monkeypatch.setattr(migrator, "MIGRATIONS_DIR", _migrations_dir(tmp_path, SUMMARY_STEPS))
@@ -641,7 +641,7 @@ def test_migrate_when_not_carried(
 
 
 def _place_schema_copies(root: Path, stale: str | None) -> Path:
-    """プラグインのスキーマを `.mindstella/schemas/` に複製し、stale のファイルがあればそれだけ別の中身にして、その場所を返す。"""
+    """プラグインのスキーマを `.mindstella/schemas/` に複製し、stale のファイルがあればそれだけ別の中身にして、その場所を返却する。"""
     copies = root / RECORD_DIR / "schemas"
     copies.mkdir(parents=True, exist_ok=True)
     for name in store.source_schema_files():
@@ -656,7 +656,7 @@ def _place_schema_copies(root: Path, stale: str | None) -> Path:
 def test_migrate_when_same_with_stale_schema(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """版が同じでも、中身が違うスキーマの複製を書き直して返す（正常系）。"""
+    """バージョンが同じでも、中身が違うスキーマの複製を書き直して返却する（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: V0140_APPLIED_ALL})
     copies = _place_schema_copies(root, "docs.schema.json")
@@ -681,7 +681,7 @@ def test_migrate_when_schema_synced_after_steps(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """手順を当てて版を書いた後に、スキーマの複製をそろえる（正常系）。"""
+    """手順を適用してバージョンを書き込んだ後に、スキーマの複製をそろえる（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v0.13.0\n"})
     copies = _place_schema_copies(root, "docs.schema.json")
@@ -700,7 +700,7 @@ def test_migrate_when_schema_synced_after_steps(
 def test_migrate_when_same_without_write_dates(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion
 ) -> None:
-    """版が同じでも、配信の設定の write_dates を持たない行に false を足す（正常系）。"""
+    """バージョンが同じでも、配信の設定の write_dates を持たない行に false を追加する（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: V0140_APPLIED_ALL})
     _place_schema_copies(root, None)
@@ -718,12 +718,12 @@ def test_migrate_when_same_without_write_dates(
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == config_before
 
 
-# 何もしない手順 1 つ（計画と数えるだけに使う）
+# 何もしない手順 1 つ（計画と数えるだけに使用する）
 NOOP_STEP = "  - op: set_default\n    file: .mindstella/config.yaml\n    each_item: false\n    key: summary\n    ask: 話し合いの題名\n"
 
 
 def _versioned_migrations(base: Path, counts: dict[str, int]) -> Path:
-    """版ごとに渡した数の手順を持つ手順の置き場所を base の下に作って返す。"""
+    """バージョンごとに引き渡した数の手順を持つ手順の配置先を base の下に作って返却する。"""
     for version, count in counts.items():
         folder = base / "migrations" / version
         (folder / "scripts").mkdir(parents=True)
@@ -746,7 +746,7 @@ def test_plan_migration_when_steps_added_to_same_version(
     version_text: str,
     expected: list[int],
 ) -> None:
-    """同じ版に後から足した手順を集める（正常系）。"""
+    """同じバージョンに後から追加した手順を集める（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: version_text})
     patch_plugin_version("v0.14.0")
@@ -762,7 +762,7 @@ def test_plan_migration_when_steps_added_to_same_version(
 def test_plan_migration_when_older_with_applied(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion, tmp_path: Path
 ) -> None:
-    """古い版の残りの手順の後に、後の版の手順を並べる（正常系）。"""
+    """旧バージョンの残りの手順の後に、後のバージョンの手順を並べる（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v0.1.0\n1\n"})
     patch_plugin_version("v0.2.0")
@@ -779,7 +779,7 @@ def test_plan_migration_when_older_with_applied(
 def test_plan_migration_when_older_without_applied(
     make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion, tmp_path: Path
 ) -> None:
-    """2 行目を持たない v0.14.0 より前の版は、その版の手順を当て直さない（正常系）。"""
+    """2 行目を持たない v0.14.0 より前のバージョンは、そのバージョンの手順を当て直さない（正常系）。"""
     # 準備
     root = make_workspace(raw_files={VERSION_FILE: "v0.13.0\n"})
     patch_plugin_version("v0.14.0")
@@ -792,7 +792,7 @@ def test_plan_migration_when_older_without_applied(
 
 @pytest.mark.parametrize(("counts", "expected"), [({"v0.2.0": 3}, 3), ({}, 0)])
 def test_count_steps(tmp_path: Path, counts: dict[str, int], expected: int) -> None:
-    """手順の数を返す（正常系）。"""
+    """手順の数を返却する（正常系）。"""
     # 準備
     migrations = _versioned_migrations(tmp_path / "steps", counts)
     migrations.mkdir(parents=True, exist_ok=True)
@@ -803,7 +803,7 @@ def test_count_steps(tmp_path: Path, counts: dict[str, int], expected: int) -> N
 
 
 def test_record_version_writes_applied(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """版のフォルダの手順の数を 2 行目に書く（正常系）。"""
+    """バージョンのフォルダの手順の数を 2 行目に書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     expected = migrator.count_steps(Version(0, 14, 0))

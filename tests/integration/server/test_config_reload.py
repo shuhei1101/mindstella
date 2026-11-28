@@ -14,7 +14,7 @@ from .http_helpers import EventStream, http_request
 # 再読み込みのパス
 RELOAD_PATH = "/api/config/reload"
 
-# 再読み込みしてから知らせが届くまでを待つ上限秒数
+# 再読み込みしてから通知が届くまでを待つ上限秒数
 CHANGED_WITHIN_SEC = 2
 
 
@@ -24,7 +24,7 @@ def test_normal(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """手で直した config.yaml が検査に通れば、新しい設定を使い知らせる（正常系）。"""
+    """手で修正した config.yaml が検査に通れば、新規の設定を使い通知する（正常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)
@@ -47,7 +47,7 @@ def test_error_when_check_fails(
     valid_settings: dict[str, Any],
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """崩れた config.yaml では、最後に通った設定のまま違う箇所を返す（異常系）。"""
+    """崩れた config.yaml では、最後に通った設定のまま違う箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(settings={**valid_settings, "display": {"visible_kinds": ["decisions"]}})
     url = serve_preview(root)

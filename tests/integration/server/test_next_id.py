@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, McpServer, SnapshotTree
 
-# 消した D-3 を、まだまとめていない変更に持つ changes.yaml
+# 削除した D-3 を、まだまとめていない変更に持つ changes.yaml
 CHANGES_WITH_REMOVED = """last_seq: 3
 sets: []
 pending:
@@ -28,7 +28,7 @@ def test_normal(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """種類の連番の最大 + 1 を返す（正常系）。"""
+    """種類の連番の最大 + 1 を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"), make_item("D-2"), raw_files={"changes.yaml": CHANGES_WITH_REMOVED}
@@ -45,7 +45,7 @@ def test_normal(
 def test_normal_when_parallel(
     make_workspace: MakeWorkspace, make_item: MakeItem, mcp_server: McpServer
 ) -> None:
-    """書き込む前に続けて取っても、同じ ID を返さない（正常系）。"""
+    """書き込む前に続けて取っても、同じ ID を返却しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     first = mcp_server.client

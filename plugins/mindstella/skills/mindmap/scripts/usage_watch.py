@@ -1,4 +1,4 @@
-"""起動中の MindStella のセッションが使用中のアカウントの利用枠を claude-balancer に問い合わせ、しきい値以上なら起動し直す。"""
+"""起動中の MindStella のセッションが使用中のアカウントの利用枠を claude-balancer に問い合わせ、しきい値以上なら再起動する。"""
 
 from __future__ import annotations
 
@@ -29,12 +29,12 @@ USAGE_QUERY_TIMEOUT_SEC = 5.0
 # 貸せない理由のうち、利用枠がしきい値以上を表す値
 OVER_THRESHOLD_REASONS = ("five_hour_over_threshold", "seven_day_over_threshold")
 
-# 起動し直しの契機
+# 再起動しの契機
 RESTART_REASON = "usage_threshold"
 
 
 class BalancerUnavailableError(Exception):
-    """claude-balancer につながらないか、応答が読めない。"""
+    """claude-balancer につながらないか、応答が読み込めない。"""
 
 
 def fetch_accounts(base_url: str) -> list[dict[str, Any]]:
@@ -79,7 +79,7 @@ def watch_usage_once(
     fetch: Callable[[str], list[dict[str, Any]]] = fetch_accounts,
     restart: Callable[[str], bool] | None = None,
 ) -> int | None:
-    """見回る対象を 1 回照らして起動し直し、起動し直した数を返却する。問い合わせに失敗したら None。"""
+    """見回る対象を 1 回照らして再起動し、再起動した数を返却する。問い合わせに失敗したら None。"""
     targets: dict[str, dict[str, Any]] = {}
     for workspace_id in state.read_ids(ctx.state_root):
         current = state.read_session(ctx.state_root, workspace_id)

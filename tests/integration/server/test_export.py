@@ -18,7 +18,7 @@ from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, Star
 from .http_helpers import http_request
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, free_port
 
-# このファイルから見たリポジトリの直下（tests/integration/server の 3 つ上）
+# このファイルから確認したリポジトリの直下（tests/integration/server の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
 PREVIEW_DIR = (
     Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
@@ -42,20 +42,20 @@ MDMARK_CSS_ELEMENT_OPEN = '<style id="mindmap-mdmark-css">'
 # 配る書き出しが中身を持つ mdmark の部品の名前
 MDMARK_PARTS = ("map", "view", "comments")
 
-# 配る書き出しが書き出し用のビルドに足す `</script>` を持つ要素の数（mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・記録・ライセンスの表示）
+# 配る書き出しが書き出し用のビルドに追加する `</script>` を持つ要素の数（mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・記録・ライセンスの表示）
 EXPORT_ADDED_ELEMENTS = 9
 
 # ライセンスの表示の、React の画面が中に持つライブラリの見出しと、その中にあるライブラリの例
 FRONTEND_LICENSES_HEADING = "React の画面が中に持つライブラリ"
 FRONTEND_LICENSE_EXAMPLE = "## react - "
 
-# 設定の mdmark のバージョンが無いとき（latest）に読む mdmark の ref（develop の先頭の commit の SHA。問い合わせられなければ develop）
+# 設定の mdmark のバージョンが無いとき（latest）に読み込む mdmark の ref（develop の先頭の commit の SHA。問い合わせられなければ develop）
 MDMARK_LATEST_REF = re.compile(r"mdmark (?:[0-9a-f]{40}|develop)\n")
 
 # 資料の本文（要素を閉じる文字列を含む）
 BODY_WITH_SCRIPT_TAG = "本文に </script> を含む\n"
 
-# HTML で書いた資料の本文（`<style>` と `<script>` と段落を持つ。`</script>` で埋め込みの要素を閉じない）
+# HTML で書き込んだ資料の本文（`<style>` と `<script>` と段落を持つ。`</script>` で埋め込みの要素を閉じない）
 HTML_BODY = (
     "<style>p { color: red; }</style>\n"
     "<script>window.opened = true;</script>\n"
@@ -65,7 +65,7 @@ HTML_BODY = (
 
 
 def _refusing_proxy_env() -> dict[str, str]:
-    """jsDelivr に届かないようにする環境変数を返す（空きを確認して閉じたポート＝接続をすぐ拒否する宛先のプロキシを通す）。"""
+    """jsDelivr に届かないようにする環境変数を返却する（空きを確認して閉じたポート＝接続をすぐ拒否する宛先のプロキシを通す）。"""
     proxy = f"http://127.0.0.1:{free_port()}"
     return {"HTTPS_PROXY": proxy, "https_proxy": proxy}
 
@@ -85,7 +85,7 @@ COMMITTED_CHANGES = (
 # mdmark の表示に出るライセンスの名前と著作権の表示
 EXPECTED_MDMARK_LICENSE = ("mdmark", "MIT", "Copyright (c) 2026 shuhei1101")
 
-# mdmark の配布物が中に束ねた依存のライセンスの本文の先頭の行（`THIRD_PARTY_LICENSES.txt` の最初の依存）
+# mdmark の配布物が中にグループ化した依存のライセンスの本文の先頭の行（`THIRD_PARTY_LICENSES.txt` の最初の依存）
 MDMARK_BUNDLED_LICENSES_HEAD = "dayjs 1.11.23 (MIT)"
 
 
@@ -99,7 +99,7 @@ class _ExternalReferences(HTMLParser):
         self.import_maps = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        """外のファイルや URL を指す属性を持つ要素と、import map の要素を控える（ファビコンの `data:image/svg+xml` は外を指さない）。"""
+        """外部のファイルや URL を指す属性を持つ要素と、import map の要素を記録する（ファビコンの `data:image/svg+xml` は外を指さない）。"""
         values = dict(attrs)
         if tag == "script" and values.get("type") == "importmap":
             self.import_maps += 1
@@ -109,24 +109,24 @@ class _ExternalReferences(HTMLParser):
 
 
 def _stamped(item: dict[str, Any]) -> dict[str, Any]:
-    """項目に、history.yaml の行の作成日時・更新日時（make_workspace の既定の日時）を合わせた形を返す。"""
+    """項目に、history.yaml の行の作成日時・更新日時（make_workspace の既定の日時）を合わせた構造を返却する。"""
     return {**item, "created": DEFAULT_TIMESTAMP, "updated": DEFAULT_TIMESTAMP}
 
 
 
 def _read_element(html: str, open_tag: str) -> str:
-    """HTML の指定した script 要素の中身を返す。"""
+    """HTML の指定した script 要素の中身を返却する。"""
     return html.split(open_tag, 1)[1].split("</script>", 1)[0]
 
 
 def _library_versions() -> dict[str, str]:
-    """描画のライブラリの一覧から、パッケージ名 → バージョンを読む。"""
+    """描画のライブラリの一覧から、パッケージ名 → バージョンを読み込む。"""
     rows = json.loads(LIBRARIES_PATH.read_text(encoding="utf-8"))
     return {row["package"]: row["version"] for row in rows}
 
 
 def _build_closes() -> int:
-    """書き出し用のビルドの中の `</script>` の数を返す。"""
+    """書き出し用のビルドの中の `</script>` の数を返却する。"""
     return EXPORT_HTML_PATH.read_text(encoding="utf-8").count("</script>")
 
 
@@ -170,14 +170,14 @@ def test_normal(
     assert data["logs"] == [_stamped(make_item("L-1"))]
     assert data["bodies"] == {"../docs/A-1.mark.md": BODY_WITH_SCRIPT_TAG}
     assert [entry["id"] for entry in data["changes"]["sets"]] == ["V-1"]
-    # script・link・img が外のファイルや URL を指さず、import map も無い
+    # script・link・img が外部のファイルや URL を指さず、import map も無い
     references = _ExternalReferences()
     references.feed(html)
     assert references.found == []
     # ファビコンの link は data:image/svg+xml を指す
     assert re.search(r'<link rel="icon" type="image/svg\+xml" href="data:image/svg\+xml,', html) is not None
     assert references.import_maps == 0
-    # 本文の </script> で要素が閉じていない（書き出し用のビルドの閉じタグの数に、足した要素の 9 つを足した数）
+    # 本文の </script> で要素が閉じていない（書き出し用のビルドの閉じタグの数に、追加した要素の 9 つを追加した数）
     assert html.count("</script>") == _build_closes() + EXPORT_ADDED_ELEMENTS
     # mdmark の JavaScript と部品の要素が中身を持つ
     assert _read_element(html, MDMARK_ELEMENT_OPEN) != ""
@@ -185,21 +185,21 @@ def test_normal(
         assert _read_element(html, f'<script type="text/plain" id="mindmap-mdmark-{part}">') != ""
     # mdmark の CSS が id を持つ `<style>` の中身になる
     assert html.split(MDMARK_CSS_ELEMENT_OPEN, 1)[1].split("</style>", 1)[0] != ""
-    # ライセンスの表示に、ライブラリごとの名前・版・著作権の表示・ライセンスの名前がある
+    # ライセンスの表示に、ライブラリごとの名前・バージョン・著作権の表示・ライセンスの名前がある
     licenses = _read_element(html, LICENSES_ELEMENT_OPEN)
     versions = _library_versions()
     for package, (name, license_name, notice) in EXPECTED_LICENSES.items():
         assert f"{name} {versions[package]}" in licenses
         assert notice in licenses
         assert f"License: {license_name}" in licenses
-    # mdmark は、名前・版・著作権の表示・ライセンスの名前と、配布物が中に束ねた依存のライセンスの本文を持つ
+    # mdmark は、名前・バージョン・著作権の表示・ライセンスの名前と、配布物が中にグループ化した依存のライセンスの本文を持つ
     _, mdmark_license, mdmark_notice = EXPECTED_MDMARK_LICENSE
     # 設定のバージョンが無いワークスペースは develop の最新（先頭の commit）を書き出す
     assert MDMARK_LATEST_REF.search(licenses) is not None, licenses[:500]
     assert mdmark_notice in licenses
     assert f"License: {mdmark_license}" in licenses
     assert MDMARK_BUNDLED_LICENSES_HEAD in licenses
-    # React の画面が中に束ねたライブラリのライセンスが、見出しの後に続く
+    # React の画面が中にグループ化したライブラリのライセンスが、見出しの後に続く
     assert FRONTEND_LICENSES_HEADING in licenses
     assert FRONTEND_LICENSE_EXAMPLE in licenses.split(FRONTEND_LICENSES_HEADING, 1)[1]
     # ワークスペースは書き換えない
@@ -213,7 +213,7 @@ def test_normal_when_html_body(
     serve_preview: Callable[[Path], str],
     tmp_path: Path,
 ) -> None:
-    """HTML の本文も、原文と行の印を足したものを埋め込みのデータに入れる（正常系）。"""
+    """HTML の本文も、原文と行のマーカーを追加したものを埋め込みのデータに入れる（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": HTML_BODY}
@@ -226,7 +226,7 @@ def test_normal_when_html_body(
     html = out.read_text(encoding="utf-8")
     data = json.loads(_read_element(html, DATA_ELEMENT_OPEN))
     assert data["bodies"]["../docs/A-1.html"] == HTML_BODY
-    # 『記録の取得』と同じ行の印つきの本文を持つ
+    # 『記録の取得』と同じ行のマーカーつきの本文を持つ
     records = http_request(serve_preview(root), "/api/records").json()
     assert data["marked_bodies"]["../docs/A-1.html"] == records["marked_bodies"]["../docs/A-1.html"]
     # 本文の `</script>` で埋め込みの要素が閉じていない
@@ -240,7 +240,7 @@ def test_error_when_out_not_html(
     snapshot_tree: SnapshotTree,
     tmp_path: Path,
 ) -> None:
-    """書き出す先が .html で終わらないと、何も書かずに終わる（異常系）。"""
+    """書き出す先が .html で終わらないと、何も書き込まずに終わる（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = snapshot_tree(root)
@@ -255,7 +255,7 @@ def test_error_when_out_not_html(
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
-    """config.yaml が無いフォルダを指すと何も書かずに終わる（異常系）。"""
+    """config.yaml が無いフォルダを指すと何も書き込まずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -321,13 +321,13 @@ def test_error_when_download_fails(
     start_server: StartServer,
     tmp_path: Path,
 ) -> None:
-    """jsDelivr に届かないと、何も書かずに終わる（異常系）。"""
+    """jsDelivr に届かないと、何も書き込まずに終わる（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     out = tmp_path / "配る.html"
     assert call_tool("export", workspace=str(root), out=str(out)).is_error is False
     before = out.read_bytes()
-    # 接続をすぐ拒否する宛先のプロキシを通すため、環境変数を足したサーバーを立てる
+    # 接続をすぐ拒否する宛先のプロキシを通すため、環境変数を追加したサーバーを起動する
     offline_server = start_server(extra_env=_refusing_proxy_env())
     # 実行
     result = offline_server.call("export", workspace=str(root), out=str(out))

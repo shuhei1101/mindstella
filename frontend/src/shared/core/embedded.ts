@@ -1,4 +1,4 @@
-// 配る書き出しの 1 枚の HTML が持つ埋め込みの記録を読み、API の応答の代わりに返す
+// 配る書き出しの 1 枚の HTML が持つ埋め込みの記録を読み込み、API の応答の代わりに返却する
 
 /** 記録の JSON を中身に持つ要素の ID */
 export const EMBEDDED_DATA_ID = "mindmap-data";
@@ -12,7 +12,7 @@ const EMPTY_RESPONSES = {
 
 let cached: { data: unknown } | null | undefined;
 
-/** 埋め込みの記録を返す。要素が無いか中身が空なら null。1 度読んだ結果を控える */
+/** 埋め込みの記録を返却する。要素が無いか中身が空なら null。1 度読んだ結果を記録する */
 export const readEmbeddedData = (): unknown => {
   if (cached === undefined) {
     const text = document.getElementById(EMBEDDED_DATA_ID)?.textContent?.trim() ?? "";
@@ -24,7 +24,7 @@ export const readEmbeddedData = (): unknown => {
 /** 配る書き出しで開いているか */
 export const isEmbedded = (): boolean => readEmbeddedData() !== null;
 
-/** 配る書き出しで、GET の記録と空の応答を orval が期待する形で返す。ほかの要求は null */
+/** 配る書き出しで、GET の記録と空の応答を orval が期待する構造で返却する。ほかの要求は null */
 export const embeddedResponse = ({ url, method }: { url: string; method: string }): { data: unknown; status: number; headers: Headers } | null => {
   if (method.toUpperCase() !== "GET") return null;
   const path = url.split("?")[0] ?? url;
@@ -33,7 +33,7 @@ export const embeddedResponse = ({ url, method }: { url: string; method: string 
   return null;
 };
 
-/** テストの間で控えた埋め込みの記録を消す */
+/** テストの間で記録した埋め込みの記録を削除する */
 export const resetEmbeddedDataForTest = (): void => {
   cached = undefined;
 };

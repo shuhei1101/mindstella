@@ -1,8 +1,8 @@
 """常駐する mindstella の MCP サーバー。ワークスペースを読み書きするツールを登録し、`127.0.0.1` の HTTP で待ち受ける。
 
-常駐サーバーの起動の確認（`ensure_server.py`）が書いた systemd --user のユニットが `{仮想環境の Python} server.py` を起動する。
+常駐サーバーの起動の確認（`ensure_server.py`）が書き込んだ systemd --user のユニットが `{仮想環境の Python} server.py` を起動する。
 プレビューの配信、ワークスペースと MindStella のセッションの API、常駐サーバーの状態と停止も同じプロセスに持つ。
-記録は `logging` で標準エラーへ書く。
+記録は `logging` で標準エラーへ書き込む。
 """
 
 import json
@@ -114,7 +114,7 @@ INSTRUCTIONS = (
 # `MINDSTELLA_PORT` が無いか空のときに待ち受けるポート（`ensure_server.py` の同じ名前の定数と合わせる）
 DEFAULT_PORT = 8784
 
-# 待ち受けのポートを読む環境変数の名前
+# 待ち受けのポートを読み込む環境変数の名前
 PORT_ENV = "MINDSTELLA_PORT"
 
 # ポートの値の範囲
@@ -124,13 +124,13 @@ PORT_MAX = 65535
 # Streamable HTTP で待ち受けるパス（プラグインの `.mcp.json` の URL のパス）
 MCP_PATH = "/mcp"
 
-# `server_status` と同じ JSON を返す GET のパス（`ensure_server.py` の同じ名前の定数と合わせる）
+# `server_status` と同じ JSON を返却する GET のパス（`ensure_server.py` の同じ名前の定数と合わせる）
 STATUS_PATH = "/_admin/status"
 
-# 終わり始めてから、返している途中のレスポンスとつながったままの MCP の通り道を待つ秒数
+# 終わり始めてから、返却している途中のレスポンスとつながったままの MCP の通り道を待つ秒数
 SHUTDOWN_GRACE_SEC = 2
 
-# project-index のポートを渡す環境変数
+# project-index のポートを引き渡す環境変数
 PI_PORT_ENV = "PROJECT_INDEX_PORT"
 
 # `MindmapError` でない例外をツールのエラーにするときの文言
@@ -157,7 +157,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class ServerContext:
-    """ワークスペースの管理・セッションの管理・MindStella の API に渡す値。`main` が 1 つ作る。"""
+    """ワークスペースの管理・セッションの管理・MindStella の API に引き渡す値。`main` が 1 つ作る。"""
 
     port: int
     pi_port: int
@@ -203,7 +203,7 @@ def main(
     """待ち受けのポートを取り、MCP サーバーを HTTP で動かし、終わり方を受けたら終了時のフックを呼んで配信を止めて終える。"""
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
     source = os.environ if environ is None else environ
-    # 待ち受けを始める前にポートを取り、使われていれば止まる
+    # 待ち受けを始める前にポートを取り、使用されていれば止まる
     try:
         port = read_port(source)
         listening = bind_socket(port)
@@ -223,7 +223,7 @@ def main(
         )
         return 1
 
-    # ホームの設定を読む（読めない・値が誤っていれば待ち受けずに止まる）
+    # ホームの設定を読み込む（読み込めない・値が誤っていれば待ち受けずに止まる）
     try:
         home = load_home_settings(home_settings_path(source))
     except InvalidSettingsError as error:
@@ -311,13 +311,13 @@ def main(
         version,
         os.getpid(),
     )
-    # uvicorn は終わり終えてから受けたシグナルを元の受け口へ送り直すので、SIGTERM を SystemExit にして finally まで進める
+    # uvicorn は終わり終えてから受けたシグナルを元のエンドポイントへ再送信するので、SIGTERM を SystemExit にして finally まで進める
     previous_sigterm = signal.signal(signal.SIGTERM, _exit_on_sigterm)
     try:
-        # 走っている間の SIGTERM・SIGINT の受け口は uvicorn が置き、受けると should_exit を真にする
+        # 走っている間の SIGTERM・SIGINT のエンドポイントは uvicorn が配置し、受けると should_exit を真にする
         http_server.run(sockets=[listening])
     finally:
-        # シグナルで終えたときと run が例外で戻ったときも、立てた配信を止める（終了時のフックもここで呼ぶ）
+        # シグナルで終えたときと run が例外で戻ったときも、起動した配信を止める（終了時のフックもここで呼ぶ）
         signal.signal(signal.SIGTERM, previous_sigterm)
         stop_watch.set()
         previews.stop_all()
@@ -327,9 +327,9 @@ def main(
 
 
 def _restart_for_comment(root: Path, context: ServerContext) -> bool:
-    """落ちていればコメントの契機で MindStella のセッションを起動し直し、準備ができたかを返す。"""
+    """落ちていればコメントの契機で MindStella のセッションを再起動し、準備ができたかを返却する。"""
     workspace_id = workspaces.workspace_id_of(root)
-    # running で生きている（貼れなかったのは別の理由）: 起動し直さない
+    # running で生きている（貼れなかったのは別の理由）: 再起動しない
     if sessions.is_alive(
         context.state_root,
         workspace_id,
@@ -344,19 +344,19 @@ def _restart_for_comment(root: Path, context: ServerContext) -> bool:
 
 
 def _exit_on_sigterm(signum: int, frame: object) -> None:
-    """uvicorn が送り直した SIGTERM を、終了コード 0 の SystemExit にする。"""
+    """uvicorn が再送信した SIGTERM を、終了コード 0 の SystemExit にする。"""
     raise SystemExit(0)
 
 
 def _make_http_server(app: Starlette) -> uvicorn.Server:
-    """アプリを動かす uvicorn の HTTP のサーバーを作る（記録の設定は `logging` のものを使う）。"""
+    """アプリを動かす uvicorn の HTTP のサーバーを作る（記録の設定は `logging` のものを使用する）。"""
     return uvicorn.Server(
         uvicorn.Config(app, log_config=None, timeout_graceful_shutdown=SHUTDOWN_GRACE_SEC)
     )
 
 
 def read_port(environ: Mapping[str, str]) -> int:
-    """`MINDSTELLA_PORT` を読み、待ち受けのポートにする（無いか空なら既定のポート）。"""
+    """`MINDSTELLA_PORT` を読み込み、待ち受けのポートにする（無いか空なら既定のポート）。"""
     value = environ.get(PORT_ENV) or ""
     if not value:
         return DEFAULT_PORT
@@ -370,7 +370,7 @@ def read_port(environ: Mapping[str, str]) -> int:
 
 
 def bind_socket(port: int) -> socket.socket:
-    """`LISTEN_HOST` のポートに bind したソケットを返す（使われていれば PortInUseError）。"""
+    """`LISTEN_HOST` のポートに bind したソケットを返却する（使用されていれば PortInUseError）。"""
     listening = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listening.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
@@ -384,7 +384,7 @@ def bind_socket(port: int) -> socket.socket:
 def build_status(
     previews: PreviewRegistry, *, port: int, started_at: str, plugin_root: Path, version: str
 ) -> dict[str, Any]:
-    """`server_status` と `GET /_admin/status` が返す常駐サーバーの状態を作る。"""
+    """`server_status` と `GET /_admin/status` が返却する常駐サーバーの状態を作る。"""
     return {
         "name": SERVER_NAME,
         "version": version,
@@ -399,7 +399,7 @@ def build_status(
 def run_server_stop(
     previews: PreviewRegistry, *, request_stop: Callable[[], None]
 ) -> dict[str, Any]:
-    """止める配信を結果にし、HTTP のサーバーに終わり始めるよう頼む（このレスポンスは返し終えてから閉じる）。"""
+    """止める配信を結果にし、HTTP のサーバーに終わり始めるよう頼む（このレスポンスは返却し終えてから閉じる）。"""
     stopping = previews.listing()
     request_stop()
     logger.info("server_stop で終わり始めた")
@@ -434,7 +434,7 @@ def build_server(
         *,
         render: Callable[[dict[str, Any]], str] | None = None,
     ) -> CallToolResult:
-        """ワークスペースを読むだけのツールの処理を、鍵を取らずに呼ぶ。render は結果を本文の文字にする関数。"""
+        """ワークスペースを読み込むだけのツールの処理を、鍵を取らずに呼ぶ。render は結果を本文の文字にする関数。"""
         try:
             root = locate(workspace, session)
         except ArgumentError as error:
@@ -450,17 +450,17 @@ def build_server(
         require: Callable[[Path], None] = require_workspace,
         tool: str | None = None,
     ) -> CallToolResult:
-        """ワークスペースを書き換えるツールの処理を、書き換えの鍵を取って呼ぶ。tool を渡すと MindStella のセッションに限る。"""
+        """ワークスペースを書き換えるツールの処理を、書き換えの鍵を取って呼ぶ。tool を引き渡すと MindStella のセッションに限る。"""
         try:
             root = locate(workspace, session)
-            # MindStella のセッションに限るツール: 違うセッションの呼び出しは何も書かない
+            # MindStella のセッションに限るツール: 違うセッションの呼び出しは何も書き込まない
             if tool is not None:
                 require_mindstella_session(context, root, parse_session(session), tool)
         except (ArgumentError, NotMindStellaSessionError) as error:
             return error_result(error)
 
         def run_and_discard(path: Path) -> dict[str, Any]:
-            """ツールの処理を呼び、書いたファイルを開いている画面の次の記録の取得で読み直させる。"""
+            """ツールの処理を呼び、書き込んだファイルを開いている画面の次の記録の取得で再読み込みさせる。"""
             payload = run(path)
             previews.discard_records(path)
             return payload
@@ -624,7 +624,7 @@ def build_server(
             lambda root: commands.run_commit(root, summary, hand_back=hand_back),
             tool="commit",
         )
-        # 手番を返す commit が成功した: 鍵を放した後に作業の完了を通知する
+        # 手番を返却する commit が成功した: 鍵を放した後に作業の完了を通知する
         if hand_back and not result.is_error:
             workspace_id = workspaces.workspace_id_of(locate(workspace, session))
             notify.notify_work_done(
@@ -1008,7 +1008,7 @@ def build_server(
         ] = False,
         session: SessionArg = None,
     ) -> CallToolResult:
-        # SDK は省いた引数に既定値を入れて渡すので、null でない引数だけを本文にする
+        # SDK は省いた引数に既定値を入れて引き渡すので、null でない引数だけを本文にする
         given = {
             "settings": settings,
             "flow": flow,
@@ -1042,19 +1042,19 @@ def build_server(
             lambda: run_server_stop(previews, request_stop=request_stop), write_lock=write_lock
         )
 
-    # MindStella の API の経路を、MCP と同じ待ち受けに足す
+    # MindStella の API の経路を、MCP と同じ待ち受けに追加する
     for route in api.build_routes(context):
         methods = sorted((route.methods or set()) - {"HEAD"})
         server.custom_route(route.path, methods=methods)(route.endpoint)
 
-    # 全てのワークスペースの画面と、画面が呼ぶ経路を、MCP と同じ待ち受けに足す
+    # 全てのワークスペースの画面と、画面が呼ぶ経路を、MCP と同じ待ち受けに追加する
     endpoint = PreviewEndpoint(previews)
     for path in (f"{PREVIEW_PREFIX}/{{workspace}}", f"{PREVIEW_PREFIX}/{{workspace}}/{{rest:path}}"):
         server.custom_route(path, methods=PREVIEW_METHODS)(endpoint.__call__)
 
     @server.custom_route(STATUS_PATH, methods=["GET"])
     async def admin_status(request: Request) -> JSONResponse:
-        """常駐サーバーの状態を JSON で返す（起動の確認が待ち受けているかを見分ける）。"""
+        """常駐サーバーの状態を JSON で返却する（起動の確認が待ち受けているかを見分ける）。"""
         return JSONResponse(server_state())
 
     return server
@@ -1069,10 +1069,10 @@ def call_tool(
     lock_require: Callable[[Path], None] = require_workspace,
     render: Callable[[dict[str, Any]], str] | None = None,
 ) -> CallToolResult:
-    """ツールの処理を呼び、結果を構造化の結果（render を渡したときは本文だけ）に、エラーをツールのエラーにする。"""
+    """ツールの処理を呼び、結果を構造化の結果（render を引き渡したときは本文だけ）に、エラーをツールのエラーにする。"""
     try:
         if lock_root is not None:
-            # 書き換えるツール: 読む前から書き終えるまで鍵を持つ
+            # 書き換えるツール: 読み込む前から書き込み終えるまで鍵を持つ
             with workspace_lock(lock_root, write_lock, create=lock_create, require=lock_require):
                 payload = handler()
         else:
@@ -1080,7 +1080,7 @@ def call_tool(
     except MindmapError as error:
         return error_result(error)
     except Exception as error:
-        # 想定していない例外: トレースバックは記録に残し、利用者には文言だけ返す
+        # 想定していない例外: トレースバックは記録に残し、利用者には文言だけ返却する
         logger.exception("ツールの予期しないエラー")
         message = UNEXPECTED_ERROR.format(type=type(error).__name__, message=error)
         return error_result(MindmapError(message))
@@ -1103,7 +1103,7 @@ def ok_result(payload: dict[str, Any]) -> CallToolResult:
 def error_result(error: MindmapError) -> CallToolResult:
     """`MindmapError` を、`エラー: {内容}` で始まる本文のツールのエラーにする。"""
     lines = [f"エラー: {error}", *error.lines]
-    # 前の版の形式のスキーマ違反: 移し替えのスキルを案内する
+    # 前のバージョンの形式のスキーマ違反: 移し替えのスキルを案内する
     if isinstance(error, SchemaMismatchError) and error.legacy:
         lines.append(LEGACY_HINT)
     return CallToolResult(content=[TextContent(type="text", text="\n".join(lines))], is_error=True)
@@ -1112,7 +1112,7 @@ def error_result(error: MindmapError) -> CallToolResult:
 def require_mindstella_session(
     context: Any, root: Path, session: Session | None, tool: str
 ) -> None:
-    """呼んだセッションが、そのワークスペースの MindStella のセッションかを確かめ、違えば送る。"""
+    """呼んだセッションが、そのワークスペースの MindStella のセッションかを確認し、違えば送信する。"""
     recorded = state.read_session(context.state_root, workspaces.workspace_id_of(root))
     # MindStella のセッションが無い・ID を持たない・呼んだセッションが無い・ID が違う
     if (
@@ -1125,11 +1125,11 @@ def require_mindstella_session(
 
 
 def resolve_workspace(path: str, session: Session | None, *, argument: str = "workspace") -> Path:
-    """ツールに渡されたパスを、セッションの作業フォルダを基準にした絶対パスにする。"""
+    """ツールに引き渡されたパスを、セッションの作業フォルダを基準にした絶対パスにする。"""
     expanded = Path(path).expanduser()
     if expanded.is_absolute():
         return expanded
-    # 相対パスでセッションが無い: 常駐サーバーの作業フォルダは使わない
+    # 相対パスでセッションが無い: 常駐サーバーの作業フォルダは使用しない
     if session is None:
         raise ArgumentError(
             argument,

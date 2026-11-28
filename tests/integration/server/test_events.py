@@ -1,4 +1,4 @@
-"""書き換えの知らせ（GET /api/events）の結合テスト。"""
+"""書き換えの通知し（GET /api/events）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -13,16 +13,16 @@ from workspace_fixtures import RECORD_DIR, STATE_SESSION_PATH, McpServer, worksp
 from .fixture_types import MakeItem, MakeWorkspace, StartServer
 from .http_helpers import EventStream
 
-# 書き換えてから知らせが届くまでを待つ上限秒数
+# 書き換えてから通知が届くまでを待つ上限秒数
 CHANGED_WITHIN_SEC = 1
 
-# 書き換えが無いことを確かめる間の秒数
+# 書き換えが無いことを確認する間の秒数
 QUIET_SEC = 2
 
-# つないでから、サーバーが見張りの基準を取り終えるまで待つ秒数（直後の書き換えは基準に入って知らせが無い）
+# つないでから、サーバーが見張りの基準を取り終えるまで待つ秒数（直後の書き換えは基準に入って通知が無い）
 WATCH_START_SEC = 0.5
 
-# 足す検討事項
+# 追加する検討事項
 NEW_DECISION = {
     "title": "新しい問い",
     "status": "未決定",
@@ -43,7 +43,7 @@ def test_normal(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """ツールで書き換えると changed を知らせる（正常系）。"""
+    """ツールで書き換えると changed を通知する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     stream = open_events(serve_preview(root))
@@ -62,7 +62,7 @@ def test_normal_when_other_process_writes(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """同じワークスペースを別の MCP サーバーのツールで書き換えても知らせる（正常系）。"""
+    """同じワークスペースを別の MCP サーバーのツールで書き換えても通知する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     stream = open_events(serve_preview(root))
@@ -79,7 +79,7 @@ def test_normal_when_unchanged(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """書き換えが無ければ changed を送らない（正常系）。"""
+    """書き換えが無ければ changed を送信しない（正常系）。"""
     # 準備
     stream = open_events(serve_preview(make_workspace(make_item("D-1"))))
     # 実行・検証
@@ -92,7 +92,7 @@ def test_normal_when_html_body_rewritten(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """YAML を書き換えずに HTML の本文のファイルだけが変わっても知らせる（正常系）。"""
+    """YAML を書き換えずに HTML の本文のファイルだけが変わっても通知する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": "<p>一覧の画面</p>\n"}
@@ -111,7 +111,7 @@ def test_normal_when_duplicate_ids(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """同じ ID の項目が 2 件になったら duplicate_ids を知らせる（正常系）。"""
+    """同じ ID の項目が 2 件になったら duplicate_ids を通知する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     stream = open_events(serve_preview(root))
@@ -133,7 +133,7 @@ def test_normal_when_session_changed(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """session.json の書き換えで event: session を送る（正常系）。"""
+    """session.json の書き換えで event: session を送信する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     stream = open_events(serve_preview(root))

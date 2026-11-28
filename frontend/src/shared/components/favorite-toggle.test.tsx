@@ -11,7 +11,7 @@ describe("FavoriteToggle", () => {
     const onToggle = vi.fn();
     const onParent = vi.fn();
     render(
-      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 親へ伝わらないことを確かめる
+      // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- 親へ伝わらないことを確認する
       <div onClick={onParent}>
         <FavoriteToggle title="題" on={on} onToggle={onToggle} />
       </div>,

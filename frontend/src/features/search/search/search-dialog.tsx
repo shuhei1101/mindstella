@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialo
 import { KIND_LABEL, searchItems, type Item, type RecordIndex, type SearchHit, type SearchTier } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
-/** 段ごとの見出し */
+/** 段階ごとの見出し */
 const TIER_LABEL: Record<SearchTier, string> = { 1: "完全に一致", 2: "タイトルに一致", 3: "ほかの所に一致" };
 
 /** 結果 1 件に添える、項目の要約 */
@@ -52,7 +52,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
     },
     [returnTo],
   );
-  // 検索の言葉は、ポータルの中に付いた時点でフォーカスを置く（画面設計の autofocus）
+  // 検索の言葉は、ポータルの中に付いた時点でフォーカスを配置する（画面設計の autofocus）
   const attachInput = (node: HTMLInputElement | null): void => {
     input.current = node;
     node?.focus();

@@ -22,7 +22,7 @@ describe("buildDocHtml", () => {
     const html = buildDocHtml({ item: { id: "A-1", title: "題" } as Item, source: "本文", index: buildIndex(empty), assets: { css: "", js: "" } });
     const parsed = new DOMParser().parseFromString(html, "text/html");
     document.body.replaceChildren(...[...parsed.body.children].filter((element) => !element.matches("script:not([type])")).map((element) => document.importNode(element, true)));
-    // jsdom は Blob の URL の import() を持たないため、起動のスクリプトの読み込みを、外部と項目の ID のリンクを描く mount の代わりに置き換えて流す
+    // jsdom は Blob の URL の import() を持たないため、起動のスクリプトの読み込みを、外部と項目の ID のリンクを描く mount の代わりに置き換えて実行する
     const boot = [...parsed.querySelectorAll("script:not([type])")].map((script) => script.textContent).join("\n");
     const stub = '({ mount: (root) => { root.innerHTML = \'<a href="https://example.com/">外部</a><a href="#id=D-1">D-1</a>\'; } })';
     const created = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:doc-mdmark");

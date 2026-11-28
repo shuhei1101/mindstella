@@ -1,4 +1,4 @@
-// 一覧の画面の枠。表示形式の切り替え・項目の追加・削除した項目の帯・絞り込みのドロワーと、表の状態を持つ
+// 一覧の画面のブロック。表示形式の切り替え・項目の追加・削除した項目のバー・絞り込みのドロワーと、表の状態を持つ
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode, type RefCallback } from "react";
 
@@ -40,7 +40,7 @@ import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { readPrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useUnreadSetIds } from "@/shared/stores/read-changes-store";
 
-/** 画面の枠が中身に渡す値 */
+/** 画面のブロックが中身に引き渡す値 */
 export type ListContext = {
   index: RecordIndex;
   /** タイトルの中の ID から記録の項目・スレッドを検索する（部品『記録の文字』の `lookup`） */
@@ -91,7 +91,7 @@ const hasOtherConditions = (filters: Filters): boolean => Object.entries(filters
 const presetSaveOf = (filters: Filters, onSave: (name: string) => Promise<PresetSaveResult>): { presetSave?: Omit<PresetSaveProps, "hasTagCondition"> } =>
   isEmbedded() ? {} : { presetSave: { hasOtherConditions: hasOtherConditions(filters), onSave } };
 
-/** 値を条件に加えて履歴に積む。既にあれば何もしない。タグは押したタグと同じ加え方にする */
+/** 値を条件に加えて履歴に追加する。既にあれば何もしない。タグは押したタグと同じ加え方にする */
 const addValue = ({ filters, key, value, setFilters, addTag }: { filters: Filters; key: string; value: string; setFilters: (next: Filters, options: { push: boolean }) => void; addTag: (tag: string) => void }): void => {
   if (key === TAG_FILTER_KEY) {
     addTag(value);
@@ -101,7 +101,7 @@ const addValue = ({ filters, key, value, setFilters, addTag }: { filters: Filter
   if (!current.includes(value)) setFilters({ ...filters, [key]: [...current, value] }, { push: true });
 };
 
-/** 描いている間、絞り込みの値と値を加える処理を全体の検索へ渡す。中身が変わったときだけ登録し直す */
+/** 描いている間、絞り込みの値と値を加える処理を全体の検索へ引き渡す。中身が変わったときだけ再登録する */
 const PublishCandidates = ({ groups, apply }: { groups: readonly FilterGroup[]; apply: (key: string, value: string) => void }) => {
   const latest = useRef(apply);
   useLayoutEffect(() => {
@@ -131,7 +131,7 @@ const PublishOrders = ({ orders }: { orders: readonly (readonly string[])[] }) =
   return null;
 };
 
-/** ボードの並び。項目を状態ごとにまとめ、まとめの中は渡した順 */
+/** ボードの並び。項目を状態ごとにまとめ、まとめの中は引き渡した順 */
 const boardOrders = (items: readonly Item[]): string[][] => {
   const byStatus = new Map<string, string[]>();
   for (const item of items) {
@@ -147,43 +147,43 @@ const onlyFavoritesIfSet = <T extends { id: string }>(rows: T[], favorites: { id
 /** 「お気に入りだけを表示する」の間だけ、絞り込みのチップに「お気に入りのみ」を出す引数 */
 const favoritesChipOf = (favorites: { only: boolean; clearOnly: () => void }): { onClearFavoritesOnly?: () => void } => (favorites.only ? { onClearFavoritesOnly: favorites.clearOnly } : {});
 
-/** カード・ボードの表示で受け付けない `sort`（表の列の並べ替え）は、無いものとして URL から外す（置き換える） */
+/** カード・ボードの表示で受け付けない `sort`（表の列の並べ替え）は、無いものとして URL から除外する（置き換える） */
 const useDropCardSort = ({ view, sort, setSort }: { view: View; sort: string | undefined; setSort: (sort: string | undefined, options: { replace: boolean }) => void }): void => {
   useEffect(() => {
     if (view !== "table" && sort !== undefined && !isCardSortParam(sort)) setSort(undefined, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 表示形式と並べ替えが変わったときだけ確かめる
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 表示形式と並べ替えが変わったときだけ確認する
   }, [view, sort]);
 };
 
 /** カード・ボードの表示のときだけ「並べ替え」を出す */
 const CardSortControl = ({ shown, ...props }: { shown: boolean } & ComponentProps<typeof CardSort>) => (shown ? <CardSort {...props} /> : null);
 
-/** カード・ボードの「並べ替え」の並び（資料は更新日時の新しい順、ほかは連番が既定）と、詳細の一覧の並びの前後に使う描いた並び */
+/** カード・ボードの「並べ替え」の並び（資料は更新日時の新しい順、ほかは連番が既定）と、詳細の一覧の並びの前後に使用する描いた並び */
 const listOrders = ({ kind, view, sort, filtered, sorted, favorites }: { kind: Kind; view: View; sort: string | undefined; filtered: Item[]; sorted: Row[]; favorites: { ids: ReadonlySet<string>; first: boolean } }) => {
   const initialCardSort = kind === "docs" ? INITIAL_CARD_SORT.docs : INITIAL_CARD_SORT.other;
   const cardSort = cardSortFromParam(sort, initialCardSort);
   const cardRowSort = cardSortToRowSort(cardSort);
   const sortedCards = view === "table" ? [] : sortItems(filtered, cardRowSort);
-  // カードの一覧だけお気に入りを先頭に寄せる（ボードは並びを変えない）
+  // カードの一覧だけお気に入りを先頭に統一する（ボードは並びを変えない）
   const cards = view === "cards" && favorites.first ? favoritesFirst(sortedCards, favorites.ids) : sortedCards;
   const orders = view === "table" ? [sorted.map((row) => row.id)] : view === "board" ? boardOrders(cards) : [cards.map((item) => item.id)];
   return { initialCardSort, cardSort, cardRowSort, cards, orders };
 };
 
-/** 未読のまとまりで追加・変更された項目に絞る「変更」の列（表には出さず、絞り込みとドロワーの条件だけに使う。配る書き出しでは出さない） */
+/** 未読のまとまりで追加・変更された項目に絞る「変更」の列（表には出さず、絞り込みとドロワーの条件だけに使用する。配る書き出しでは出さない） */
 const changedColumns = (index: RecordIndex, unreadSets: readonly string[]): ListColumn<Row>[] =>
   isEmbedded() ? [] : [changedColumn<Row>(unreadChangedIds(index.data.changes, unreadSets))];
 
 export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content }: ListScreenProps) => {
   const { search, openItem, closeItem, setSort, setView } = usePreviewSearch();
   const { index } = useRecords();
-  // 「変更」の条件に使う未読のまとまり（配る書き出しでは条件を出さない）
+  // 「変更」の条件に使用する未読のまとまり（配る書き出しでは条件を出さない）
   const unreadSets = useUnreadSetIds(workspaceIdOf(), index?.data.changes.sets.map((set) => set.id) ?? []);
   const record = useRecordLookup({ index, onOpenItem: openItem });
   const { point } = useDiffView();
   const { filters, tagMatch, setFilters, setTagMatch, clearAll, setTextFilter, commitTextFilter, addTag, tagExpr, setTagExpr } = useScreenFilters(kind);
   const view = search.view ?? views?.[0]?.key ?? "table";
-  // 一覧のスクロール位置は画面と表示形式ごとに残し、記録を読み終えて行を描いたら戻す
+  // 一覧のスクロール位置は画面と表示形式ごとに残し、記録を読み込み終えて行を描いたら戻す
   const scrollRef = useListScroll(`${kind}:${view}`, index !== null);
   useDropCardSort({ view, sort: search.sort, setSort });
   const onSelectTag = (name: string): void => {
@@ -212,7 +212,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
   const edit = useScreenEdit(kind, point !== null || isEmbedded(), onAdd);
   const counts = useMemo(() => {
     const result: Record<string, number> = {};
-    // 案の選択は詳細パネルの件数と揃えて数えない
+    // 案の選択は詳細パネルの件数と統一して数えない
     for (const item of comments.data?.status === 200 ? ((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []) : []) {
       if (typeof item.target === "string" && !isChoice(item)) result[item.target] = (result[item.target] ?? 0) + 1;
     }
@@ -220,17 +220,17 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
   }, [comments.data]);
   const columnsWithFavorite = (records: RecordIndex): TableColumn[] => [favoriteColumn(favorites.ids, favorites.toggle), ...columnsOf(records, openItem)];
   const columnKeys = index === null ? null : columnsWithFavorite(index).map((column) => column.key);
-  // 記録に合わない並べ替えの列は URL から外す
+  // 記録に合わない並べ替えの列は URL から除外する
   useEffect(() => {
     if (search.sort !== undefined && columnKeys !== null && !columnKeys.includes(search.sort.replace(/^-/, ""))) setSort(undefined, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 列の並びと並べ替えが変わったときだけ確かめる
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 列の並びと並べ替えが変わったときだけ確認する
   }, [search.sort, columnKeys?.join()]);
   if (index === null) return null;
   const columns = columnsWithFavorite(index);
   const presets = index.data.settings.presets ?? [];
   const changed = changedColumns(index, unreadSets);
   const list = [...asColumns(columns), ...changed];
-  // 追加する項目は絞り込みに関わらず先頭に置く
+  // 追加する項目は絞り込みに関わらず先頭に配置する
   const rows = index.data[kind].filter((item) => !item.id.startsWith(NEW_ID_PREFIX)) as unknown as Row[];
   // 簡易で表せないタグの式は、簡易の条件の代わりに式で絞る
   const complexExpr = tagExpr !== null && simpleTagsOf(tagExpr) === null ? tagExpr : null;

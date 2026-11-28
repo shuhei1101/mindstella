@@ -1,4 +1,4 @@
-"""記録を project-index で配信する設定（`.mindstella/dev-docs.yaml`）とスキーマの複製を置く（v0.13.0 の移し替え）。"""
+"""記録を project-index で配信する設定（`.mindstella/dev-docs.yaml`）とスキーマの複製を配置する（v0.13.0 の移し替え）。"""
 
 from __future__ import annotations
 
@@ -24,12 +24,12 @@ from workspaces import workspace_id_for
 
 
 def migrate(root: Path) -> list[str]:
-    """設定に ID が無ければ記録し、配信の設定が無ければ作り、スキーマの複製をプラグインのスキーマで置き換え、書いたファイルを返す。"""
+    """設定に ID が無ければ記録し、配信の設定が無ければ作り、スキーマの複製をプラグインのスキーマで置き換え、書き込んだファイルを返却する。"""
     records = root / RECORD_DIR
     written: list[str] = []
     settings_path = records / SETTINGS_FILE
     settings = _read_settings(settings_path)
-    # 読めた設定に ID が無い: フォルダから振った ID を記録する（フォルダを移した後も同じワークスペースとして開く）
+    # 読み込めた設定に ID が無い: フォルダから振った ID を記録する（フォルダを移した後も同じワークスペースとして開く）
     if settings and not settings.get("id"):
         settings = {**settings, "id": workspace_id_for(root)}
         _replace(settings_path, dump_yaml(settings))
@@ -46,7 +46,7 @@ def migrate(root: Path) -> list[str]:
     for name in source_schema_files():
         source = SCHEMA_DIR / name
         target = schema_dir / name
-        # 中身が同じファイルは書かない
+        # 中身が同じファイルは書き込まない
         if target.is_file() and target.read_bytes() == source.read_bytes():
             continue
         shutil.copyfile(source, target)
@@ -55,7 +55,7 @@ def migrate(root: Path) -> list[str]:
 
 
 def _replace(path: Path, text: str) -> None:
-    """一時ファイルに書いてから置き換える。"""
+    """一時ファイルに書き込んでから置き換える。"""
     temp = write_temp(path, text)
     try:
         os.replace(temp, path)
@@ -65,7 +65,7 @@ def _replace(path: Path, text: str) -> None:
 
 
 def _read_settings(path: Path) -> dict[str, Any]:
-    """`config.yaml` を読む（読めなければ空）。"""
+    """`config.yaml` を読み込む（読み込めなければ空）。"""
     if not path.is_file():
         return {}
     value = yaml.safe_load(path.read_text(encoding="utf-8"))

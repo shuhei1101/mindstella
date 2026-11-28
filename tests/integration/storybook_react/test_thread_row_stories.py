@@ -15,7 +15,7 @@ NARROW_SIZE = {"width": 390, "height": 844}
 # 要約を出す行数の上限（超えたら末尾を省く）
 TITLE_MAX_LINES = 2
 
-# 行と、行の 1 行目の題・2 行目・タグの札
+# 行と、行の 1 行目のタイトル・2 行目・タグの札
 ROW = "#storybook-root li"
 STATE = "#storybook-root li [data-state]"
 TITLE = "#storybook-root li [data-part=title]"
@@ -39,16 +39,16 @@ MANY_ROWS = 100
 # ページ全体が横にスクロールしない
 NO_PAGE_SCROLL_JS = "() => document.documentElement.scrollWidth <= document.documentElement.clientWidth"
 
-# 行の角丸・背景色・上の線の幅・下の線の種類と幅を読む
+# 行の角丸・背景色・上の線の幅・下の線の種類と幅を読み込む
 ROW_STYLE_SCRIPT = "rows => rows.map((e) => { const s = getComputedStyle(e); return { radius: s.borderTopLeftRadius, background: s.backgroundColor, top: s.borderTopWidth, bottom: s.borderBottomStyle, bottomWidth: s.borderBottomWidth }; })"
 
-# 要素の背景色と、枠の線の種類を読む
+# 要素の背景色と、枠の線の種類を読み込む
 BACKGROUND_SCRIPT = "e => getComputedStyle(e).backgroundColor"
 BORDER_STYLE_SCRIPT = "e => getComputedStyle(e).borderTopStyle"
 
 
 def test_replied(open_story: OpenStory) -> None:
-    """オープンで AI が返信した。1 行目に状態の札と要約、2 行目に向けた項目の ID・最後の書き手・日時、行の下にタグを出す（正常系）。"""
+    """オープンで AI が返信した。1 行目に状態の札と要約、2 行目に向けた項目の ID・最後の作成者・日時、行の下にタグを出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--replied")
     # 検証
@@ -64,7 +64,7 @@ def test_replied(open_story: OpenStory) -> None:
 
 
 def test_pending_reply(open_story: OpenStory) -> None:
-    """レビュー中の返信を持つ。2 行目の末尾に破線の枠・鉛筆の印・「レビュー中」の印を出す（正常系）。"""
+    """レビュー中の返信を持つ。2 行目の末尾に破線のブロック・鉛筆のマーカー・「レビュー中」のマーカーを出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--pending-reply")
     # 検証
@@ -74,7 +74,7 @@ def test_pending_reply(open_story: OpenStory) -> None:
 
 
 def test_asking(open_story: OpenStory) -> None:
-    """AI が立てたスレッド（利用者の返事待ち）。最後の書き手は「AI」（正常系）。"""
+    """AI が起動したスレッド（利用者の返事待ち）。最後の作成者は「AI」（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--asking")
     # 検証
@@ -84,7 +84,7 @@ def test_asking(open_story: OpenStory) -> None:
 
 
 def test_no_summary(open_story: OpenStory) -> None:
-    """要約がまだ無く、最後の書き手が利用者。題は最初の書き込みの 1 行目を太さを落として出す（正常系）。"""
+    """要約がまだ無く、最後の作成者が利用者。タイトルは最初の書き込みの 1 行目を太さを落として出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--no-summary")
     # 検証
@@ -94,7 +94,7 @@ def test_no_summary(open_story: OpenStory) -> None:
 
 
 def test_pending_new_to_item(open_story: OpenStory) -> None:
-    """まだ送っていない、項目へ向けた新しいスレッド。状態の札の代わりに鉛筆の印と「レビュー中」の札、行の下の区切りの線を破線にする。タグは出さない（正常系）。"""
+    """まだ送信していない、項目へ向けた新規のスレッド。状態の札の代わりに鉛筆のマーカーと「レビュー中」の札、行の下の区切りの線を破線にする。タグは出さない（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--pending-new-to-item")
     # 検証
@@ -109,7 +109,7 @@ def test_pending_new_to_item(open_story: OpenStory) -> None:
 
 
 def test_pending_new_free(open_story: OpenStory) -> None:
-    """まだ送っていない、項目を指さない新しいスレッド。2 行目に ID を出さない（正常系）。"""
+    """まだ送信していない、項目を指さない新規のスレッド。2 行目に ID を出さない（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--pending-new-free")
     # 検証
@@ -119,7 +119,7 @@ def test_pending_new_free(open_story: OpenStory) -> None:
 
 
 def test_closed(open_story: OpenStory) -> None:
-    """クローズ。状態の札をチェックの印と「クローズ」にし、薄い文字で出す（正常系）。"""
+    """クローズ。状態の札をチェックのマーカーと「クローズ」にし、薄い文字で出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--closed")
     # 検証
@@ -172,39 +172,39 @@ def test_narrow(open_story: OpenStory) -> None:
 
 
 def test_unread(open_story: OpenStory) -> None:
-    """オープンで AI の返信が利用者の未読。2 行目の先頭に塗りつぶしの札「未読」を出し、向けた項目の ID・最後の書き手・日時をその右に並べる（正常系）。"""
+    """オープンで AI の返信が利用者の未読。2 行目の先頭に塗りつぶしの札「未読」を出し、向けた項目の ID・最後の作成者・日時をその右に並べる（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--unread")
     # 検証
     assert page.inner_text(STATE) == "オープン"
     assert page.inner_text(UNREAD) == "未読"
-    # 札は塗りつぶしで、点の印を持つ（色だけに頼らない）
+    # 札は塗りつぶしで、点のマーカーを持つ（色だけに頼らない）
     assert page.eval_on_selector(UNREAD, BACKGROUND_SCRIPT) != TRANSPARENT
     assert page.locator(f"{UNREAD} [data-part=dot]").count() == 1
-    # 2 行目の並びは 未読の札 → 向けた項目の ID → 最後の書き手 → 日時
+    # 2 行目の並びは 未読の札 → 向けた項目の ID → 最後の作成者 → 日時
     assert page.evaluate(
         "(selector) => [...document.querySelector(selector).children].map((e) => e.dataset.part ?? e.tagName.toLowerCase())",
         LINE2,
     ) == ["unread", "target", "author", "time"]
     assert page.inner_text(f"{LINE2} [data-part=target]") == "D-16"
     assert page.inner_text(f"{LINE2} [data-part=author]") == "AI"
-    # 行を開くボタンの読み上げの名前は、状態の次に「未読」を読む
+    # 行を開くボタンの読み上げの名前は、状態の次に「未読」を読み込む
     label = page.get_attribute(OPEN_BUTTON, "aria-label") or ""
     assert label.split("、")[:2] == ["オープン", "未読"]
     assert page.get_attribute(ROW, "data-unread") == ""
 
 
 def test_unread_pending_reply(open_story: OpenStory) -> None:
-    """未読で、レビュー中の返信も持つ。先頭に「未読」、末尾に破線の枠の「レビュー中」を出し、形で見分ける（正常系）。"""
+    """未読で、レビュー中の返信も持つ。先頭に「未読」、末尾に破線のブロックの「レビュー中」を出し、構造で見分ける（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--unread-pending-reply")
     # 検証
     assert page.inner_text(UNREAD) == "未読"
     assert page.inner_text(f"{LINE2} [data-part=pending]") == "レビュー中"
-    # 未読の札は枠を持たない（塗りつぶしの形）
+    # 未読の札は枠を持たない（塗りつぶしの構造）
     assert page.eval_on_selector(UNREAD, "e => getComputedStyle(e).borderTopWidth") == "0px"
     assert page.eval_on_selector(f"{LINE2} [data-part=pending]", BORDER_STYLE_SCRIPT) == "dashed"
-    # 未読の札が先頭、レビュー中の印が末尾
+    # 未読の札が先頭、レビュー中のマーカーが末尾
     order = page.evaluate(
         "(selector) => [...document.querySelector(selector).children].map((e) => e.dataset.part ?? e.tagName.toLowerCase())",
         LINE2,
@@ -251,11 +251,11 @@ def test_unread_fill(open_story: OpenStory) -> None:
 
 
 def test_long_values_narrow(open_story: OpenStory) -> None:
-    """幅 390px で値を最大の長さにした行。札と書き手は折り返さず、要約は 2 行まで、2 行目は 1 行に収める（正常系）。"""
+    """幅 390px で値を最大の長さにした行。札と作成者は折り返さず、要約は 2 行まで、2 行目は 1 行に収める（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadrow--long-values-narrow")
     line2 = page.locator(LINE2)
-    # 検証（札と書き手は 1 行の高さ）
+    # 検証（札と作成者は 1 行の高さ）
     for selector in (STATE, UNREAD, f"{LINE2} [data-part=author]"):
         element = page.locator(selector).first
         assert element.evaluate(TEXT_LINES_JS) == 1, selector

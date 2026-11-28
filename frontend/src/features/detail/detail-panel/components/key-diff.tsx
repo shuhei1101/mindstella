@@ -1,4 +1,4 @@
-// 変わったキーの前の値と今の値を並べる。文字どうしは変わった語に面を付ける
+// 変わったキーの前の値と今の値を並べる。文字どうしは変わった単語に面を付ける
 import { createContext, useContext, type ReactNode } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
@@ -16,7 +16,7 @@ export const valueText = (value: unknown): string | null => {
   return toText(value);
 };
 
-/** 前の版と後の版で値が変わったキーの見分けと、前の版 */
+/** 前のバージョンと後のバージョンで値が変わったキーの見分けと、前のバージョン */
 export type KeyDiffs = { has: (key: string) => boolean; left: Record<string, unknown>; right: Record<string, unknown> };
 
 export const keyDiffs = (before: Item, after: Item): KeyDiffs => {
@@ -26,10 +26,10 @@ export const keyDiffs = (before: Item, after: Item): KeyDiffs => {
   return { has: (key) => changed.has(key), left, right };
 };
 
-/** 1 回の描画で本文の差分と共有する、語の差分を打ち切る時刻 */
+/** 1 回の描画で本文の差分と共有する、単語の差分を打ち切る時刻 */
 export const DiffDeadlineContext = createContext(0);
 
-/** 今から語の差分に使える時間の後の時刻を返す */
+/** 今から単語の差分に使用できる時間の後の時刻を返却する */
 export const nextDiffDeadline = (): number => performance.now() + LINE_DIFF_TIMEOUT_MS;
 
 const WORD_CLASS = { added: "df-word df-add", removed: "df-word df-del" };

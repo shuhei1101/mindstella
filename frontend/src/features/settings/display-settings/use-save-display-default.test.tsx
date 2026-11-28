@@ -14,7 +14,7 @@ import { gateRefetch } from "@/testing/gated-get";
 const queryKeys = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map(([filters]) => (filters as { queryKey?: unknown } | undefined)?.queryKey);
 
 describe("useSaveDisplayDefault", () => {
-  // 読み直す（正常系）
+  // 再読み込みする（正常系）
   test("use_save_display_default", async () => {
     // 準備
     server.use(http.put("/api/config/display", () => HttpResponse.json({ display: { visible_kinds: ["decisions"] } })));
@@ -27,7 +27,7 @@ describe("useSaveDisplayDefault", () => {
     expect(queryKeys(invalidate)).toContainEqual(["/api/records"]);
   });
 
-  // 書けない（異常系）
+  // 書き込めない（異常系）
   test("use_save_display_default_when_error", async () => {
     // 準備
     server.use(

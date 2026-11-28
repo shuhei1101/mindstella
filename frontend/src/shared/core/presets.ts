@@ -32,13 +32,13 @@ const matchesNode = (names: ReadonlySet<string>, node: PresetFilter): boolean =>
   return values.some((value) => names.has(value));
 };
 
-/** URL の式（JSON）を読む。式として読めない値は null */
+/** URL の式（JSON）を読み込む。式として読み込めない値は null */
 export const parseTagExpr = (text: string): PresetFilter | null => {
   let value: unknown;
   try {
     value = JSON.parse(text);
   } catch {
-    // URL は利用者が書き換えられる外部入力のため、読めない値は条件を持たないものとして扱う
+    // URL は利用者が書き換えられる外部入力のため、読み込めない値は条件を持たないものとして扱う
     return null;
   }
   return isTagExpr(value) ? value : null;

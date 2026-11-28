@@ -1,4 +1,4 @@
-"""移し替える前の写しの取り方と戻し方（git のコミットか、フォルダの複製）。"""
+"""移し替える前のコピーの取り方と戻し方（git のコミットか、フォルダの複製）。"""
 
 from __future__ import annotations
 
@@ -12,16 +12,16 @@ from typing import Literal
 from store import write_failed
 from versions import Version
 
-# git の写しのコミットのメッセージ（`{version}` は移し替える先の版）
+# git のコピーのコミットのメッセージ（`{version}` は移し替える先のバージョン）
 BACKUP_COMMIT_MESSAGE = "mindstella: {version} へ移し替える前の写し"
 
-# 同じ名前の写しがあるときに、複製のフォルダ名の末尾へ足す日時の形
+# 同じ名前のコピーがあるときに、複製のフォルダ名の末尾へ追加する日時の構造
 COPY_SUFFIX_FORMAT = "%Y%m%d%H%M%S"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Backup:
-    """取った写し。`kind` は git のコミットか、フォルダの複製か。`ref` はコミットの ID か、複製したフォルダの絶対パス。"""
+    """取ったコピーし。`kind` は git のコミットか、フォルダの複製か。`ref` はコミットの ID か、複製したフォルダの絶対パス。"""
 
     kind: Literal["git", "copy"]
     ref: str
@@ -36,13 +36,13 @@ def take_backup(root: Path, version: Version) -> Backup:
 
 
 def restore_backup(root: Path, backup: Backup) -> None:
-    """ワークスペースを写しの中身に戻す。戻せなければ OSError を送る。"""
+    """ワークスペースをコピーの中身に戻す。戻せなければ OSError を送信する。"""
     if backup.kind == "git":
-        # コミットの中身に戻し、コミットに無いファイルを消す
+        # コミットの中身に戻し、コミットに無いファイルを削除する
         _run_git(root, "checkout", backup.ref, "--", ".")
         _run_git(root, "clean", "-fdq", "--", ".")
         return
-    # 中身を全て消してから、複製の中身を書き戻す
+    # 中身を全て削除してから、複製の中身を書き戻す
     for child in root.iterdir():
         if child.is_dir():
             shutil.rmtree(child)
@@ -52,19 +52,19 @@ def restore_backup(root: Path, backup: Backup) -> None:
 
 
 def _commit_workspace(root: Path, version: Version) -> str | None:
-    """ワークスペースのパスだけをコミットし、そのコミットの ID を返す。コミットできない条件のときは None。"""
+    """ワークスペースのパスだけをコミットし、そのコミットの ID を返却する。コミットできない条件のときは None。"""
     # git の作業ツリーの外（git が無い場合も含む）
     inside = _git(root, "rev-parse", "--is-inside-work-tree")
     if inside is None or inside.returncode != 0:
         return None
-    # ignore されたファイルがあると、コミットでは写せない
+    # ignore されたファイルがあると、コミットではコピーできない
     ignored = _git(root, "ls-files", "--others", "--ignored", "--exclude-standard", "--", ".")
     if ignored is None or ignored.returncode != 0 or ignored.stdout.strip():
         return None
     staged = _git(root, "add", "-A", "--", ".")
     if staged is None or staged.returncode != 0:
         return None
-    # 変更が無ければ、コミットを増やさず今の HEAD を写しにする
+    # 変更が無ければ、コミットを増やさず今の HEAD をコピーしにする
     unchanged = _git(root, "diff", "--cached", "--quiet", "--", ".")
     if unchanged is not None and unchanged.returncode == 0:
         head = _git(root, "rev-parse", "--verify", "HEAD")
@@ -79,9 +79,9 @@ def _commit_workspace(root: Path, version: Version) -> str | None:
 
 
 def _copy_workspace(root: Path, version: Version) -> Backup:
-    """ワークスペースの隣のフォルダへ複製する。同じ名前があれば末尾に日時を足す。"""
+    """ワークスペースの隣のフォルダへ複製する。同じ名前があれば末尾に日時を追加する。"""
     destination = root.parent / f"{root.name}.before-{version}"
-    # 同じ名前の写しがある
+    # 同じ名前のコピーがある
     if destination.exists():
         stamp = datetime.now(UTC).strftime(COPY_SUFFIX_FORMAT)
         destination = root.parent / f"{root.name}.before-{version}-{stamp}"
@@ -95,7 +95,7 @@ def _copy_workspace(root: Path, version: Version) -> Backup:
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
-    """root で git を呼び、終了コードが 0 以外でも結果を返す。git が無ければ None。"""
+    """root で git を呼び、終了コードが 0 以外でも結果を返却する。git が無ければ None。"""
     try:
         return subprocess.run(
             ["git", *args],
@@ -110,7 +110,7 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess[str] | None:
 
 
 def _run_git(root: Path, *args: str) -> str:
-    """root で git を呼び、標準出力を返す。失敗したら OSError を送る。"""
+    """root で git を呼び、標準出力を返却する。失敗したら OSError を送信する。"""
     result = _git(root, *args)
     if result is None:
         raise OSError("git を起動できません")

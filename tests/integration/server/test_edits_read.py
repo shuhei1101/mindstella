@@ -20,7 +20,7 @@ def test_normal(
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """溜めた順に保存待ちの編集を返し、書き込めるかの確かめ用の控えは返さない（正常系）。"""
+    """溜めた順に保存待ちの編集を返却し、書き込めるかの確認用の記録は返却しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(
@@ -55,7 +55,7 @@ def test_normal_when_empty(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """edits.yaml が無ければ 0 件を返し、ファイルは作らない（正常系）。"""
+    """edits.yaml が無ければ 0 件を返却し、ファイルは作らない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -74,7 +74,7 @@ def test_error_when_schema_mismatch(
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """スキーマに合わない edits.yaml は読まず、合わない箇所を 422 で返す（異常系）。"""
+    """スキーマに合わない edits.yaml は読み込まず、合わない箇所を 422 で返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(root, make_edit("E-1", op="rename"))

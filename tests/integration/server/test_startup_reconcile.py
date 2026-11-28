@@ -25,7 +25,7 @@ CURRENT_AGENT_FLOWS_CONFIG = str(REPO_ROOT / "plugins" / "mindstella" / "agent-f
 # 更新の前のプラグインの配信の設定
 OLD_AGENT_FLOWS_CONFIG = "/old/plugin/agent-flows/dev-docs.yaml"
 
-# 待ち受けの後のスレッドが要求を出し終えるまで、追加の要求が来ないことを確かめて待つ秒数
+# 待ち受けの後のスレッドが要求を出し終えるまで、追加の要求が来ないことを確認して待つ秒数
 SETTLE_SEC = 1.0
 
 
@@ -39,7 +39,7 @@ def webhook() -> Iterator[FakeWebhook]:
 
 
 def _prepare_workspaces(world: SessionWorld, *names: str) -> list[str]:
-    """常駐サーバーを 1 度起動してワークスペースを作り、常駐サーバーを止めて ID を返す。"""
+    """常駐サーバーを 1 度起動してワークスペースを作り、常駐サーバーを止めて ID を返却する。"""
     server = world.start()
     # ID の一覧が無いので、待ち受けの前の作り直しと待ち受けの後の確認の GET が 2 件届いてから作る
     # （後から届く要求を次の起動の分と混ぜない）
@@ -51,7 +51,7 @@ def _prepare_workspaces(world: SessionWorld, *names: str) -> list[str]:
 
 
 def _webhook_env(world: SessionWorld, webhook: FakeWebhook) -> dict[str, str]:
-    """Webhook の URL を記載した設定のファイルを置き、常駐サーバーへ指定する環境変数を返す。"""
+    """Webhook の URL を記載した設定のファイルを配置し、常駐サーバーへ指定する環境変数を返却する。"""
     path = world.root / "webhook.ini"
     path.write_text(f"{webhook.url}\n", encoding="utf-8")
     return {WEBHOOK_FILE_ENV: str(path)}
@@ -144,7 +144,7 @@ def test_normal_when_plugin_updated(session_world: SessionWorld) -> None:
     patch_calls: list[int] = []
 
     def patch_once_conflict(path: str, body: Any) -> tuple[int, Any]:
-        """最初の PATCH だけ版が更新前として 409 を返却し、2 回目からは Mock の処理に任せる。"""
+        """最初の PATCH だけバージョンが更新前として 409 を返却し、2 回目からは Mock の処理に任せる。"""
         patch_calls.append(1)
         if len(patch_calls) == 1:
             return 409, {"current": str(world.pi.version)}
@@ -197,7 +197,7 @@ def test_error_when_project_index_down(session_world: SessionWorld) -> None:
 
 
 def test_error_when_ids_unreadable(session_world: SessionWorld) -> None:
-    """読めない workspaces.yaml を書き換えず、照合を飛ばして待ち受ける（異常系）。"""
+    """読み込めない workspaces.yaml を書き換えず、照合を飛ばして待ち受ける（異常系）。"""
     # 準備
     world = session_world
     world.state_root.mkdir(parents=True, exist_ok=True)

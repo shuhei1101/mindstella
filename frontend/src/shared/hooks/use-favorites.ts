@@ -1,4 +1,4 @@
-// お気に入りと、その並び・絞り込みの上書きを端末の保存領域から読み、登録・解除する
+// お気に入りと、その並び・絞り込みの上書きを端末の保存領域から読み込み、登録・解除する
 import { readPrefs, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { toggleFavorite } from "@/shared/core/favorites";
 
@@ -11,7 +11,7 @@ export type Favorites = {
   only: boolean;
   /** 項目をお気に入りに登録・解除する */
   toggle: (id: string) => void;
-  /** 「お気に入りだけを表示する」の上書きを外す */
+  /** 「お気に入りだけを表示する」の上書きを除外する */
   clearOnly: () => void;
 };
 

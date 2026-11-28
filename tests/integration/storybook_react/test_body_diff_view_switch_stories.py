@@ -46,7 +46,7 @@ def test_source(open_story: OpenStory) -> None:
 
 
 def test_focus_on_other(open_story: OpenStory) -> None:
-    """「描いた結果」を押したまま「原文の差分」にフォーカスを置くと、マーカーの色の輪を出す（正常系）。"""
+    """「描いた結果」を押したまま「原文の差分」にフォーカスを配置すると、マーカーの色の輪を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-bodydiffviewswitch--focus-on-other")
     other = page.get_by_role("button", name="原文の差分")

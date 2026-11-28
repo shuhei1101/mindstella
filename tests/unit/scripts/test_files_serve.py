@@ -1,4 +1,4 @@
-"""files_serve.py（ファイルのフォルダのパスの解決・Range の解釈・返す範囲の決定・分けた書き出し）の単体テスト。"""
+"""files_serve.py（ファイルのフォルダのパスの解決・Range の解釈・返却する範囲の決定・分けた書き出し）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ import pytest
 
 import files_serve
 
-# 応答の計画のテストで使うファイルの大きさ（バイト）
+# 応答の計画のテストで使用するファイルの大きさ（バイト）
 FILE_SIZE = 1000
 
 

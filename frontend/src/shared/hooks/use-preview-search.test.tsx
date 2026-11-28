@@ -5,7 +5,7 @@ import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { renderPreviewHook } from "@/testing/render";
 
 describe("usePreviewSearch", () => {
-  // 項目の移動は積む（正常系）
+  // 項目の移動は追加する（正常系）
   test("use_preview_search_when_open_item", async () => {
     // 準備
     const { result, history } = await renderPreviewHook("/?tab=decisions", usePreviewSearch);
@@ -42,7 +42,7 @@ describe("usePreviewSearch", () => {
     expect(result.current.search.sort).toBeUndefined();
   });
 
-  // 画面の移動でタグの条件を外す（正常系）
+  // 画面の移動でタグの条件を除外する（正常系）
   test("use_preview_search_when_change_tab_with_tag_condition", async () => {
     // 準備
     const { result } = await renderPreviewHook(`/?tab=decisions&tagmatch=any&tx=${encodeURIComponent('{"field":"tags","op":"ne","values":["廃止"]}')}`, usePreviewSearch);
@@ -93,7 +93,7 @@ describe("usePreviewSearch", () => {
     expect(result.current.search.ttag).toBeUndefined();
   });
 
-  // 並べ替えは積み、初期設定に戻すときは置き換える（正常系）
+  // 並べ替えは追加し、初期設定に戻すときは置き換える（正常系）
   test("use_preview_search_when_set_sort", async () => {
     // 準備
     const { result, history } = await renderPreviewHook("/?tab=decisions&view=table", usePreviewSearch);
@@ -110,7 +110,7 @@ describe("usePreviewSearch", () => {
     expect(history.length).toBe(before + 1);
   });
 
-  // ドロワーのタグの条件は 1 つ積む（正常系）
+  // ドロワーのタグの条件は 1 つ追加する（正常系）
   test("use_preview_search_when_push_tag_condition", async () => {
     // 準備
     const { result, history } = await renderPreviewHook("/?tab=tasks", usePreviewSearch);

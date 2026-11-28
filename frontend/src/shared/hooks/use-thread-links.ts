@@ -1,4 +1,4 @@
-// 本文と書き込みのスレッドの ID のリンクに渡す、スレッドの引き方と開き方
+// 本文と書き込みのスレッドの ID のリンクに引き渡す、スレッドの引き方と開き方
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
@@ -8,7 +8,7 @@ import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 
 /** スレッドの読み取りからスレッドの引き方を作り、押したスレッドをコメントの一覧で開いて書き込みまでスクロールする（配る書き出しではスレッドが無いので null） */
 export const useThreadLinks = (): { threads: LookupThread | null; onOpenThread: OpenThread } => {
-  // スレッドは外枠が読む。ここでは読み込みを起こさず、読み込んだ分を使う
+  // スレッドは外枠が読み込む。ここでは読み込みを作成せず、読み込んだ分を使用する
   const { data } = useQuery({ ...threadsQuery(), enabled: false });
   const { openThread } = usePreviewSearch();
   const list = data?.status === 200 ? (data.data.threads as unknown as Parameters<typeof threadLookupOf>[0]) : undefined;

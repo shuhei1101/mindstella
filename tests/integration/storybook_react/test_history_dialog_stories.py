@@ -58,7 +58,7 @@ def test_unread(open_story: OpenStory) -> None:
 
 
 def test_change_set_selected(open_story: OpenStory) -> None:
-    """未読のまとまりを選んだ後。その行にチェックを付けてマーカーを外し、未読を 1 件にする（正常系）。"""
+    """未読のまとまりを選んだ後。その行にチェックを付けてマーカーを除外し、未読を 1 件にする（正常系）。"""
     # 準備・実行
     dialog = open_story("shared-historydialog--change-set-selected").get_by_role("dialog", name="変更履歴")
     row = dialog.locator("button[data-sel='V-3']")
@@ -130,7 +130,7 @@ def test_long_text(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 390px。モーダルを画面幅に合わせ、画面を横に送らず、「すべて既読にする」の押す領域を縦横 24px 以上にする（正常系）。"""
+    """幅 390px。モーダルを画面幅に合わせ、画面を横に送信せず、「すべて既読にする」の押す領域を縦横 24px 以上にする（正常系）。"""
     # 準備
     page = open_story("shared-historydialog--narrow")
     # 実行

@@ -44,7 +44,7 @@ BODY_VIDEO = "aside.panel .md:not(.md-value) video"
 BODY_IMAGE = "aside.panel .md:not(.md-value) img"
 BODY_CODE = "aside.panel .md:not(.md-value) code"
 
-# 動画のメタデータが読み込まれ、画像の読み込みが終わったことを確かめる JavaScript（真偽値を返却する）
+# 動画のメタデータが読み込まれ、画像の読み込みが終わったことを確認する JavaScript（真偽値を返却する）
 MEDIA_READY_JS = (
     "([video, image]) => {"
     " const v = document.querySelector(video); const i = document.querySelector(image);"

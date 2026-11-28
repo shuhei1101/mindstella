@@ -1,4 +1,4 @@
-// 今の画面の絞り込みの値と、値を絞り込みに加える処理を、全体の検索へ渡すストア
+// 今の画面の絞り込みの値と、値を絞り込みに加える処理を、全体の検索へ引き渡すストア
 import { create } from "zustand";
 
 import type { FilterGroup } from "@/shared/components/filter-drawer";
@@ -6,7 +6,7 @@ import type { FilterGroup } from "@/shared/components/filter-drawer";
 type FilterCandidatesState = {
   /** 今の画面の絞り込みの条件。並びはドロワーと同じ */
   groups: readonly FilterGroup[];
-  /** 値を今の画面の絞り込みに加え、履歴に 1 つ積む処理 */
+  /** 値を今の画面の絞り込みに加え、履歴に 1 つ追加する処理 */
   apply: ((key: string, value: string) => void) | null;
   /** `groups` と `apply` を置き換える */
   publish: (groups: readonly FilterGroup[], apply: (key: string, value: string) => void) => void;

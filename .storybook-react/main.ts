@@ -15,7 +15,7 @@ const FONT_TAGS = /<link rel="(?:preconnect|stylesheet)" href="https:\/\/fonts\.
 // 起動時に 1 回だけ決めた、画面が読み込む mdmark の ref
 const mdmarkRef = await resolveMdmarkRef();
 
-/** SPA の HTML から、文字を読む link 要素を取り出す */
+/** SPA の HTML から、文字を読み込む link 要素を取り出す */
 const fontTags = (): string => (readFileSync(INDEX_HTML, "utf8").match(FONT_TAGS) ?? []).join("\n");
 
 const config: StorybookConfig = {
@@ -23,9 +23,9 @@ const config: StorybookConfig = {
   stories: ["../frontend/src/**/*.stories.tsx"],
   core: { disableTelemetry: true },
   staticDirs: ["./public"],
-  // ストーリーの画面も SPA と同じ文字で描き、起動時に決めた mdmark の ref を渡す
+  // ストーリーの画面も SPA と同じ文字で描き、起動時に決めた mdmark の ref を引き渡す
   previewHead: (head) => `${head}\n${fontTags()}\n<meta name="${MDMARK_REF_META}" content="${mdmarkRef}">`,
-  // vite.config.ts の root（frontend/）と出力の設定はストーリーのビルドに使わない
+  // vite.config.ts の root（frontend/）と出力の設定はストーリーのビルドに使用しない
   viteFinal: (viteConfig) => ({ ...viteConfig, root: undefined, build: { ...viteConfig.build, outDir: undefined } }),
 };
 

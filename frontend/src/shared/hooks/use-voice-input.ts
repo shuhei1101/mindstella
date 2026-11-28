@@ -1,4 +1,4 @@
-// 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまとめて、部品へ渡す音声入力の props を返す
+// 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまとめて、部品へ引き渡す音声入力の props を返却する
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -33,7 +33,7 @@ export type VoiceInputOptions = {
 /** 文字起こしの可否の query のキー */
 const transcriptionKey = () => getGetTranscriptionQueryOptions().queryKey;
 
-/** 文字起こしの可否。マイクのボタンを描く画面と設定の画面が開いたときに読む（書き換えの知らせでは読み直さない） */
+/** 文字起こしの可否。マイクのボタンを描く画面と設定の画面が開いたときに読み込む（書き換えの通知しでは再読み込みしない） */
 export const useTranscriptionStatus = () =>
   useQuery({
     ...getGetTranscriptionQueryOptions(),
@@ -41,7 +41,7 @@ export const useTranscriptionStatus = () =>
     select: (response) => (response.status === 200 ? response.data : null),
   });
 
-/** 503 の結果から、使えない旨の可否を組む（知っている挙動とプリセットは残す） */
+/** 503 の結果から、使用できない旨の可否を組む（知っている挙動とプリセットは残す） */
 const unavailableStatus = (result: VoiceResult, known: TranscriptionStatus | null): TranscriptionStatus => ({
   presets: [],
   action: known?.action ?? "review",
@@ -67,10 +67,10 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
   const records = useQuery(recordsQuery());
   const session = useVoiceSessionFor(key);
   const [result, setResult] = useState<LocalResult>({ key, status: "idle", detail: null, entered: false });
-  // 画面に出ている入力欄の識別（外れたら null）。文字起こしを待つ間に外れたかを見る
+  // 画面に出ている入力欄の識別（除外されたら null）。文字起こしを待つ間に除外されたかを確認する
   const shownKey = useRef<string | null>(null);
 
-  /** 文字起こしを終えた結果を入力欄と `status` に当てる */
+  /** 文字起こしを終えた結果を入力欄と `status` に適用する */
   const apply = useCallback(
     (owner: string, done: VoiceResult): void => {
       const show = (next: Omit<LocalResult, "key">): void => {
@@ -99,7 +99,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
           // 文字起こし中に録音を捨てた: 入力欄はそのまま
           return;
         case "unavailable":
-          // サービスが使えない: 可否を書き換えてマイクのボタンを押せなくする
+          // サービスが使用できない: 可否を書き換えてマイクのボタンを押せなくする
           queryClient.setQueryData(transcriptionKey(), { status: 200, data: unavailableStatus(done, status.data ?? null), headers: new Headers() });
           show({ status: "voice-failed", detail: done.detail, entered: false });
           return;
@@ -158,11 +158,11 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
 
   const onVoiceBlocked = useCallback(() => {
     setResult({ key, status: "voice-failed", detail: blockedReason, entered: false });
-    // マイクを使えるページなら、サービスが使えるようになったかを読み直す（録音は始めない）
+    // マイクを使用できるページなら、サービスが使用できるようになったかを再読み込みする（録音は始めない）
     if (micSupported()) void queryClient.invalidateQueries({ queryKey: transcriptionKey() });
   }, [blockedReason, key, queryClient]);
 
-  /** 音声入力の結果を消す（入力を始めたとき） */
+  /** 音声入力の結果を削除する（入力を始めたとき） */
   const clearResult = useCallback(() => {
     setResult((current) => (current.status === "idle" ? current : { key, status: "idle", detail: null, entered: false }));
   }, [key]);

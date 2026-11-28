@@ -34,7 +34,7 @@ def test_normal(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """状態を渡さなければオープンのスレッドだけを新しい順に返す（正常系）。"""
+    """状態を引き渡さなければオープンのスレッドだけを新しい順に返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="写しの取り方"))
     long_body = "1 行目\n" + "あ" * 99
@@ -86,7 +86,7 @@ def test_normal_when_awaiting(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """状態を渡さずに取り込み待ちで絞ると、クローズのスレッドも返す（正常系）。"""
+    """状態を引き渡さずに取り込み待ちで絞ると、クローズのスレッドも返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -142,7 +142,7 @@ def test_normal_when_filtered(
 def test_normal_when_empty(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> None:
-    """threads.yaml が無ければ 0 件を返す（正常系）。"""
+    """threads.yaml が無ければ 0 件を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -172,7 +172,7 @@ def test_error_when_schema_mismatch(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """手で崩した threads.yaml は読まずに、合わない箇所を返す（異常系）。"""
+    """手で崩した threads.yaml は読み込まずに、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))

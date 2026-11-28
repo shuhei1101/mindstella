@@ -21,7 +21,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-/** D-1 のコメントの入力の音声入力の hook を、中身の書き換えを控えて描く */
+/** D-1 のコメントの入力の音声入力の hook を、中身の書き換えを記録して描く */
 const renderVoice = async (body: string, key = "D-1#") => {
   const onBodyChange = vi.fn();
   const rendered = await renderPreviewHook("/", () =>
@@ -39,7 +39,7 @@ const renderVoice = async (body: string, key = "D-1#") => {
 };
 
 describe("useTranscriptionStatus", () => {
-  // 可否を読む（正常系）
+  // 可否を読み込む（正常系）
   test("use_transcription_status", async () => {
     // 準備
     server.use(http.get("/api/transcription", () => HttpResponse.json({ ...AVAILABLE, available: false, reason: "stopped", detail: "x" })));
@@ -139,7 +139,7 @@ describe("useVoiceInput", () => {
     expect(result.current.levels).toEqual([]);
   });
 
-  // 部品が外れても録音を続け、付き直したら結果を受け取る（正常系）
+  // 部品が除外されても録音を続け、付き直したら結果を受け取る（正常系）
   test("use_voice_input_when_unmounted", async () => {
     // 準備
     const media = installFakeMedia();

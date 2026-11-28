@@ -31,7 +31,7 @@ describe("commonColumns", () => {
 });
 
 describe("favoriteColumn", () => {
-  // 登録した行は ★ で、星を押すと行の ID で知らせる（正常系）
+  // 登録した行は ★ で、星を押すと行の ID で通知する（正常系）
   test("favorite_column", async () => {
     // 準備
     const onToggle = vi.fn();

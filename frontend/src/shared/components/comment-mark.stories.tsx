@@ -1,4 +1,4 @@
-// コメントの印のストーリー（部品設計『コメントの印.tsx』の状態）
+// コメントのマーカーのストーリー（部品設計『コメントのマーカー.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { CommentMark } from "@/shared/components/comment-mark";

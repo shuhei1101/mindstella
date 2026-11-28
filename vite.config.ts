@@ -1,4 +1,4 @@
-// React のプレビュー（SPA）のビルド。root を frontend/ にし、出力をプラグインのプレビューのフォルダの spa/ へ書く
+// React のプレビュー（SPA）のビルド。root を frontend/ にし、出力をプラグインのプレビューのフォルダの spa/ へ書き込む
 import babel from "@rolldown/plugin-babel";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";

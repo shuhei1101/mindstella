@@ -1,4 +1,4 @@
-"""ensure_server.py（常駐サーバーの起動の確認：状態を読む・ユニットを書いて起動する・待ち受けるまで待つ）の単体テスト。"""
+"""ensure_server.py（常駐サーバーの起動の確認：状態を読み込む・ユニットを書き込んで起動する・待ち受けるまで待つ）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -18,16 +18,16 @@ import pytest
 import check_env
 import ensure_server
 
-# インストールしたプラグインのバージョン（テストの中で置く version.ini の 1 行目）
+# インストールしたプラグインのバージョン（テストの中で配置する version.ini の 1 行目）
 CURRENT_VERSION = "v0.12.0"
 
-# 待ち受けている常駐サーバーが返す、同じバージョンの状態（plugin_root は fixture が足す）
+# 待ち受けている常駐サーバーが返却する、同じバージョンの状態（plugin_root は fixture が追加する）
 RUNNING_STATUS: dict[str, Any] = {"name": "mindstella", "version": CURRENT_VERSION}
 
 # プラグインのフォルダの末尾のフォルダ名（インストールの単位）
 PLUGIN_TAIL = "c938"
 
-# SessionStart のフックが標準入力へ渡す入力
+# SessionStart のフックが標準入力へ引き渡す入力
 HOOK_INPUT = json.dumps({"hook_event_name": "SessionStart"})
 
 # 依存がそろっているときの依存の確認の結果
@@ -56,39 +56,39 @@ MISSING_MCP_REPORT: dict[str, Any] = {
     "install": '"/v/bin/python" -m pip install "mcp>=2.3.0"',
 }
 
-# 起動してから記録のファイルに書き足される 30 行と、そのうち示す末尾の 20 行
+# 起動してから記録のファイルに追記される 30 行と、そのうち示す末尾の 20 行
 APPENDED_LOG_LINES = [f"line {number}" for number in range(1, 31)]
 TAIL_LOG_LINES = [f"line {number}" for number in range(11, 31)]
 
 
 class _FakeTime:
-    """時刻を控え、待つと待った分だけ進む偽の時計と待ち。"""
+    """時刻を記録し、待つと待った分だけ進む偽の時計と待ち。"""
 
     def __init__(self) -> None:
-        """時刻を 0 から始め、待った秒を控える入れ物を作る。"""
+        """時刻を 0 から始め、待った秒を記録する入れ物を作る。"""
         self.now = 0.0
         self.sleeps: list[float] = []
 
     def clock(self) -> float:
-        """今の時刻を返す。"""
+        """今の時刻を返却する。"""
         return self.now
 
     def sleep(self, seconds: float) -> None:
-        """待たずに、待った秒を控えて時刻を進める。"""
+        """待たずに、待った秒を記録して時刻を進める。"""
         self.sleeps.append(seconds)
         self.now += seconds
 
 
 class _Recorder:
-    """呼ばれた引数を控え、決めた値を順に返す偽の関数。最後の値は繰り返す。"""
+    """呼ばれた引数を記録し、決めた値を順に返却する偽の関数。最後の値は繰り返す。"""
 
     def __init__(self, *results: Any) -> None:
-        """返す値を呼ばれる順に受け取る。"""
+        """返却する値を呼ばれる順に受け取る。"""
         self.calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
         self._results = list(results)
 
     def __call__(self, *args: Any, **kwargs: Any) -> Any:
-        """引数を控え、次の値を返す。"""
+        """引数を記録し、次の値を返却する。"""
         self.calls.append((args, kwargs))
         index = min(len(self.calls), len(self._results)) - 1
         return self._results[index]
@@ -96,7 +96,7 @@ class _Recorder:
 
 @pytest.fixture
 def installed_version(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    """プラグインのフォルダを version.ini に CURRENT_VERSION を書いた一時フォルダに差し替え、その版を返す。"""
+    """プラグインのフォルダを version.ini に CURRENT_VERSION を書き込んだ一時フォルダに差し替え、そのバージョンを返却する。"""
     plugin_root = tmp_path / "plugin" / PLUGIN_TAIL
     plugin_root.mkdir(parents=True)
     (plugin_root / "version.ini").write_text(f"{CURRENT_VERSION}\n", encoding="utf-8")
@@ -117,17 +117,17 @@ def _patch_check_env(monkeypatch: pytest.MonkeyPatch, run: Callable[..., dict[st
 
 
 def _raising(error: Exception) -> Callable[..., Any]:
-    """呼ばれると error を送る関数を作る。"""
+    """呼ばれると error を送信する関数を作る。"""
 
     def _raise(*args: Any, **kwargs: Any) -> Any:
-        """何もせずに決めた例外を送る。"""
+        """何もせずに決めた例外を送信する。"""
         raise error
 
     return _raise
 
 
 class _Systemctl:
-    """systemctl --user の引数を控え、show-environment だけ決めた終了コードを返す偽の関数。"""
+    """systemctl --user の引数を記録し、show-environment だけ決めた終了コードを返却する偽の関数。"""
 
     def __init__(self, show_environment: int = 0) -> None:
         """show-environment の終了コードを受け取る。"""
@@ -135,12 +135,12 @@ class _Systemctl:
         self._show_environment = show_environment
 
     def __call__(self, args: list[str]) -> int:
-        """引数を控え、終了コードを返す。"""
+        """引数を記録し、終了コードを返却する。"""
         self.calls.append(list(args))
         return self._show_environment if args[:1] == ["show-environment"] else 0
 
     def commands(self) -> list[str]:
-        """控えた呼び出しを 1 つの文字列ずつにして返す。"""
+        """記録した呼び出しを 1 つの文字列ずつにして返却する。"""
         return [" ".join(call) for call in self.calls]
 
 
@@ -157,7 +157,7 @@ def _run_main(
     log_file: Path,
     environ: dict[str, str] | None = None,
 ) -> tuple[int, dict[str, str]]:
-    """main を呼び、終了コードと、標準出力・標準エラーに出た文字列を返す。"""
+    """main を呼び、終了コードと、標準出力・標準エラーに出た文字列を返却する。"""
     stdout = io.StringIO()
     stderr = io.StringIO()
     code = ensure_server.main(
@@ -178,7 +178,7 @@ def _run_main(
 def test_main(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, running_status: dict[str, Any]
 ) -> None:
-    """落ちていればユニットを書いて起動し、つなぎ直す案内を出す（正常系）。"""
+    """落ちていればユニットを書き込んで起動し、つなぎ修正する案内を出す（正常系）。"""
     # 準備
     fetch = _Recorder(None, running_status)
     systemctl = _Systemctl()
@@ -230,7 +230,7 @@ def test_main_when_outdated(
     changes: dict[str, str],
     expected_texts: list[str],
 ) -> None:
-    """古いコードで待ち受けていれば起動し直さずに違いと手順を示す（正常系）。"""
+    """旧コードで待ち受けていれば再起動せずに違いと手順を示す（正常系）。"""
     # 準備
     systemctl = _Systemctl()
     # 実行
@@ -257,7 +257,7 @@ def test_main_when_outdated(
 def test_main_when_port_invalid(
     tmp_path: Path, argv: list[str], expected_code: int, stream: str
 ) -> None:
-    """ポートの値が誤りなら確かめずに案内する（異常系）。"""
+    """ポートの値が誤りなら確認せずに案内する（異常系）。"""
     # 準備
     fetch = _Recorder(None)
     systemctl = _Systemctl()
@@ -306,7 +306,7 @@ def test_main_when_dependency_missing(
 
 
 def test_main_when_port_in_use(tmp_path: Path, installed_version: str) -> None:
-    """ポートが別のプロセスに使われていれば起動せずに示す（異常系）。"""
+    """ポートが別のプロセスに使用されていれば起動せずに示す（異常系）。"""
     # 準備
     systemctl = _Systemctl()
     # 実行
@@ -338,7 +338,7 @@ def test_main_when_systemd_unavailable(
     expected_code: int,
     stream: str,
 ) -> None:
-    """systemd --user が使えなければユニットを書かずに示す（異常系）。"""
+    """systemd --user が使用できなければユニットを書き込まずに示す（異常系）。"""
     # 準備
     systemctl = _Systemctl(show_environment=1)
     _patch_check_env(monkeypatch, lambda *args, **kwargs: GOOD_REPORT)
@@ -355,7 +355,7 @@ def test_main_when_systemd_unavailable(
 def test_main_when_restart(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, running_status: dict[str, Any]
 ) -> None:
-    """--restart では待ち受けていてもユニットを書き直して起動し直す（正常系）。"""
+    """--restart では待ち受けていてもユニットを書き直して再起動する（正常系）。"""
     # 準備
     systemctl = _Systemctl()
     _patch_check_env(monkeypatch, lambda *args, **kwargs: GOOD_REPORT)
@@ -399,7 +399,7 @@ def test_main_when_start_failed(
 
 
 def test_main_when_old_syntax(scripts_dir: Path) -> None:
-    """Python 3.8 の構文で読め、型注釈を実行時に評価しない（正常系）。"""
+    """Python 3.8 の構文で読み込め、型注釈を実行時に評価しない（正常系）。"""
     # 準備
     source = (scripts_dir / "ensure_server.py").read_text(encoding="utf-8")
     # 実行
@@ -414,14 +414,14 @@ def test_main_when_old_syntax(scripts_dir: Path) -> None:
 
 
 class _StatusHandler(BaseHTTPRequestHandler):
-    """決めた終了コードと本文を、どのパスの GET にも返す偽の常駐サーバー。"""
+    """決めた終了コードと本文を、どのパスの GET にも返却する偽の常駐サーバー。"""
 
-    # テストごとに差し替える、返す終了コードと本文
+    # テストごとに差し替える、返却する終了コードと本文
     status_code = 200
     body = b""
 
     def do_GET(self) -> None:
-        """決めた終了コードと本文を返す。"""
+        """決めた終了コードと本文を返却する。"""
         self.send_response(self.status_code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(self.body)))
@@ -434,11 +434,11 @@ class _StatusHandler(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def status_server() -> Iterator[Callable[[int, bytes], int]]:
-    """決めた応答を返す HTTP のサーバーを空きポートで立てる関数を返し、テストの後に止める。"""
+    """決めた応答を返却する HTTP のサーバーを空きポートで起動する関数を返却し、テストの後に止める。"""
     servers: list[ThreadingHTTPServer] = []
 
     def _start(status_code: int, body: bytes) -> int:
-        """status_code と body を返すサーバーを立て、そのポートを返す。"""
+        """status_code と body を返却するサーバーを起動し、そのポートを返却する。"""
         handler = type("_Handler", (_StatusHandler,), {"status_code": status_code, "body": body})
         server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
         servers.append(server)
@@ -456,11 +456,11 @@ def _status_port(
     status_server: Callable[[int, bytes], int],
     free_port: int,
 ) -> int:
-    """response があればそれを返すサーバーを立ててそのポートを、無ければ待ち受けていないポートを返す。"""
+    """response があればそれを返却するサーバーを起動してそのポートを、無ければ待ち受けていないポートを返却する。"""
     # 応答を決めていない: 待ち受けていないポート
     if response is None:
         return free_port
-    # 応答を決めた: その応答を返すサーバーのポート
+    # 応答を決めた: その応答を返却するサーバーのポート
     return status_server(*response)
 
 
@@ -484,7 +484,7 @@ def test_fetch_status(
     response: tuple[int, bytes] | None,
     expected: dict[str, Any] | str | None,
 ) -> None:
-    """mindstella の状態を返し、つながるのに mindstella でなければ PORT_IN_USE を返す（正常系）。"""
+    """mindstella の状態を返却し、つながるのに mindstella でなければ PORT_IN_USE を返却する（正常系）。"""
     # 準備
     port = _status_port(response, status_server, free_port)
     # 実行
@@ -494,7 +494,7 @@ def test_fetch_status(
 
 
 def test_read_installed_version(tmp_path: Path) -> None:
-    """1 行目を返す（正常系）。"""
+    """1 行目を返却する（正常系）。"""
     # 準備
     (tmp_path / "version.ini").write_text("v0.12.0\n", encoding="utf-8")
     # 実行
@@ -523,7 +523,7 @@ def test_is_outdated(
     status: dict[str, str],
     expected: list[tuple[str, str, str]] | None,
 ) -> None:
-    """バージョンとプラグインのフォルダの末尾のフォルダ名の違う組を返す（正常系）。"""
+    """バージョンとプラグインのフォルダの末尾のフォルダ名の違う組を返却する（正常系）。"""
     # 実行
     result = ensure_server.is_outdated({**running_status, **status}, ensure_server.PLUGIN_ROOT)
     # 検証
@@ -531,7 +531,7 @@ def test_is_outdated(
 
 
 def test_unit_text(tmp_path: Path) -> None:
-    """ExecStart・渡す環境変数・記録の書き足し先を持つユニットを返す（正常系）。"""
+    """ExecStart・引き渡す環境変数・記録の書き足し先を持つユニットを返却する（正常系）。"""
     # 準備
     log_file = tmp_path / "server.log"
     plugin_root = tmp_path / "plugin"
@@ -561,7 +561,7 @@ def test_unit_text(tmp_path: Path) -> None:
 
 
 def test_write_unit(tmp_path: Path) -> None:
-    """中身が変わったときだけ書く（正常系）。"""
+    """中身が変わったときだけ書き込む（正常系）。"""
     # 準備
     environ = {"XDG_CONFIG_HOME": str(tmp_path)}
     # 実行
@@ -575,12 +575,12 @@ def test_write_unit(tmp_path: Path) -> None:
 
 
 def test_run_systemctl(monkeypatch: pytest.MonkeyPatch) -> None:
-    """systemctl --user を呼び、終了コードを返す（正常系）。"""
+    """systemctl --user を呼び、終了コードを返却する（正常系）。"""
     # 準備
     calls: list[list[str]] = []
 
     def run(args: list[str], **kwargs: Any) -> SimpleNamespace:
-        """引数を控えて 3 を返す。"""
+        """引数を記録して 3 を返却する。"""
         calls.append(args)
         return SimpleNamespace(returncode=3)
 
@@ -593,7 +593,7 @@ def test_run_systemctl(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_wait_until_ready(tmp_path: Path) -> None:
-    """応答したら状態を返す（正常系）。"""
+    """応答したら状態を返却する（正常系）。"""
     # 準備
     fake = _FakeTime()
     fetch = _Recorder(None, None, RUNNING_STATUS)
@@ -613,7 +613,7 @@ def test_wait_until_ready(tmp_path: Path) -> None:
 
 
 def _write_exit_log(log_file: Path) -> int:
-    """起動前の 1 行を書いて大きさを控え、起動してから書き足された 30 行を足して、控えた大きさを返す。"""
+    """起動前の 1 行を書き込んで大きさを記録し、起動してから追記された 30 行を追加して、記録した大きさを返却する。"""
     log_file.write_text("before start\n", encoding="utf-8")
     offset = log_file.stat().st_size
     with log_file.open("a", encoding="utf-8") as stream:
@@ -625,7 +625,7 @@ def _write_exit_log(log_file: Path) -> int:
     "unit_state", [pytest.param("failed", id="failed"), pytest.param("activating", id="activating")]
 )
 def test_wait_until_ready_when_exited(tmp_path: Path, unit_state: str) -> None:
-    """ユニットが落ちたら、書き足された記録の末尾を持つ ServerExitedError（異常系）。"""
+    """ユニットが落ちたら、追記された記録の末尾を持つ ServerExitedError（異常系）。"""
     # 準備
     log_file = tmp_path / "server.log"
     offset = _write_exit_log(log_file)

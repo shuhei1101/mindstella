@@ -123,7 +123,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
   useEffect(() => {
     heading.current?.focus();
   }, []);
-  // 書き込めない編集の知らせを出したら、知らせへフォーカスを移す
+  // 書き込めない編集の通知を出したら、通知しへフォーカスを移す
   useEffect(() => {
     if (blocked.length > 0) alert.current?.focus();
   }, [blocked]);
@@ -248,7 +248,7 @@ export const PendingEditsPanel = ({ edits, index, lookup, onClose, onOpen }: Pen
           onClick={() => {
             setFailure(null);
             setSaved(null);
-            // 全て書けたらパネルを閉じる（保存した知らせは外枠が出す）。書き込めない編集があれば開いたまま知らせを出す
+            // 全て書き込めたらパネルを閉じる（保存した通知は外枠が出す）。書き込めない編集があれば開いたまま通知を出す
             flight.run(() => save.mutateAsync(edits.length, { onSuccess: ({ blocked: refused }) => { if (refused.length === 0) onClose(); }, onError: (error) => { setFailure(error instanceof AppError ? { kind: "refused", message: error.message } : { kind: "unreachable" }); } }));
           }}
         >

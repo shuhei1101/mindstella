@@ -8,7 +8,7 @@ import type { BlockedEdit } from "@/shared/core/edits";
 import { editsQuery, invalidatePreview } from "@/shared/hooks/preview-queries";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 
-/** 編集を溜め、保存待ちの編集を読み直す */
+/** 編集を溜め、保存待ちの編集を再読み込みする */
 export const useAddEdit = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -17,7 +17,7 @@ export const useAddEdit = () => {
   });
 };
 
-/** 編集を取り消し、保存待ちの編集を読み直す */
+/** 編集を取り消し、保存待ちの編集を再読み込みする */
 export const useCancelEdit = () => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -26,10 +26,10 @@ export const useCancelEdit = () => {
   });
 };
 
-/** まとめて保存した結果。書き込めない編集があれば `blocked` を返す */
+/** まとめて保存した結果。書き込めない編集があれば `blocked` を返却する */
 export type SaveOutcome = { blocked: BlockedEdit[] };
 
-/** まとめて保存する。409 の `blocked` は結果として返す。保存でパネルが外れても通知を出すため、結果は mutation の側で store へ書く（引数は保存する編集の件数） */
+/** まとめて保存する。409 の `blocked` は結果として返却する。保存でパネルが除外されても通知を出すため、結果は mutation の側で store へ書き込む（引数は保存する編集の件数） */
 export const useSaveEdits = () => {
   const queryClient = useQueryClient();
   return useMutation<SaveOutcome, Error, number>({

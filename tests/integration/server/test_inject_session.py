@@ -24,7 +24,7 @@ TMUX_PANE_VALUE = "%3"
 # 子プロセス 1 回を待つ上限秒数
 COMMAND_TIMEOUT_SEC = 30
 
-# Claude Code の代わりに立てるプロセスのコード。スクリプトを子として起動し、自分の PID・起動時刻（`/proc/{PID}/stat` の starttime）と子の出力を JSON で出す
+# Claude Code の代わりに起動するプロセスのコード。スクリプトを子として起動し、自分の PID・起動時刻（`/proc/{PID}/stat` の starttime）と子の出力を JSON で出す
 CLAUDE_CODE = """\
 import json, os, subprocess, sys
 script, payload = sys.argv[1:3]
@@ -44,8 +44,8 @@ print(json.dumps({
 
 @pytest.fixture
 def run_hook(tmp_path: Path) -> Any:
-    """`claude` の名前のプロセスの子としてフックのスクリプトを起動し、結果を返す関数を返す。"""
-    # 実行ファイルを `claude` という名前のリンクにして、`ps -o comm=` が claude になるプロセスを立てる
+    """`claude` の名前のプロセスの子としてフックのスクリプトを起動し、結果を返却する関数を返却する。"""
+    # 実行ファイルを `claude` という名前のリンクにして、`ps -o comm=` が claude になるプロセスを起動する
     claude = tmp_path / "bin" / "claude"
     claude.parent.mkdir()
     claude.symlink_to(sys.executable)
@@ -56,7 +56,7 @@ def run_hook(tmp_path: Path) -> Any:
     }
 
     def _run(payload: str, env: dict[str, str]) -> dict[str, Any]:
-        """payload を標準入力に渡してフックを起動し、Claude Code の代わりの PID と出力を返す。"""
+        """payload を標準入力に引き渡してフックを起動し、Claude Code の代わりの PID と出力を返却する。"""
         completed = subprocess.run(
             [str(claude), "-c", CLAUDE_CODE, str(INJECT_SCRIPT), payload],
             env={**base_env, "PYTHONUTF8": "1", **env},
@@ -72,7 +72,7 @@ def run_hook(tmp_path: Path) -> Any:
 
 
 def _payload(cwd: Path, tool_input: dict[str, Any]) -> str:
-    """PreToolUse のフックの入力の JSON を返す。"""
+    """PreToolUse のフックの入力の JSON を返却する。"""
     return json.dumps(
         {"hook_event_name": "PreToolUse", "cwd": str(cwd), "tool_input": tool_input},
         ensure_ascii=False,
@@ -80,7 +80,7 @@ def _payload(cwd: Path, tool_input: dict[str, Any]) -> str:
 
 
 def test_normal(tmp_path: Path, run_hook: Any) -> None:
-    """tmux の中のセッションの値を `session` に入れた入力を返す（正常系）。"""
+    """tmux の中のセッションの値を `session` に入れた入力を返却する（正常系）。"""
     # 準備
     env = {"TMUX": TMUX_VALUE, "TMUX_PANE": TMUX_PANE_VALUE, "CLAUDE_CONFIG_DIR": str(tmp_path)}
     # 実行
@@ -115,7 +115,7 @@ def test_normal_when_outside_tmux(tmp_path: Path, run_hook: Any) -> None:
 
 
 def test_normal_when_session_given(tmp_path: Path, run_hook: Any) -> None:
-    """AI が `session` を書いて呼んでも、フックの値で置き換える（正常系）。"""
+    """AI が `session` を書き込んで呼んでも、フックの値で置き換える（正常系）。"""
     # 実行
     result = run_hook(_payload(tmp_path, {"workspace": "talk", "session": {"cwd": "/etc"}}), {})
     # 検証

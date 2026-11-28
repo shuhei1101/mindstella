@@ -1,4 +1,4 @@
-"""書きかけの保存（PUT /api/drafts）の結合テスト。"""
+"""書き込みかけの保存（PUT /api/drafts）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ from .fixture_types import MakeDraft, MakeItem, MakeThread, MakeWorkspace, Write
 from .http_helpers import http_request, send_json
 from workspace_fixtures import RECORD_DIR
 
-# 書きかけの保存のパス
+# 書き込みかけの保存のパス
 DRAFTS_PATH = "/api/drafts"
 
 
 def _read_drafts(root: Path) -> list[dict[str, object]]:
-    """ワークスペースの書きかけの並びを読む。"""
+    """ワークスペースの書き込みかけの並びを読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))["items"]
 
 
@@ -25,7 +25,7 @@ def test_normal(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """向けた先ごとに書きかけを保ち、同じ向けた先は上書きする（正常系）。"""
+    """向けた先ごとに書き込みかけを保ち、同じ向けた先は上書きする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -47,7 +47,7 @@ def test_normal_when_empty_body(
     write_drafts: WriteDrafts,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """空の本文はその向けた先の書きかけを消す（正常系）。"""
+    """空の本文はその向けた先の書き込みかけを削除する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_drafts(root, make_draft(target="D-1"))
@@ -64,7 +64,7 @@ def test_error_when_origin_mismatch(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """別のサイトのページからの書きかけは保たない（異常系）。"""
+    """別のサイトのページからの書き込みかけは保たない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -86,7 +86,7 @@ def test_error_when_target_not_found(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """ワークスペースに無い項目への書きかけは保たない（異常系）。"""
+    """ワークスペースに無い項目への書き込みかけは保たない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -105,7 +105,7 @@ def test_normal_when_thread(
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """スレッドごとに返信の書きかけを保つ（正常系）。"""
+    """スレッドごとに返信の書き込みかけを保つ（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"), make_thread("TH-2"))

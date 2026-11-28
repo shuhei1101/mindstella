@@ -17,7 +17,7 @@ const POINTS = [
 const meta = {
   title: "Shared/HistoryDialog",
   component: HistoryDialog,
-  // モーダルは文書の末尾に描くので、ストーリーの根に入れ物を置く
+  // モーダルは文書の末尾に描くので、ストーリーの根に入れ物を配置する
   decorators: [
     (Story) => (
       <div>
@@ -35,7 +35,7 @@ type Story = StoryObj<typeof meta>;
 /** 差分を出していない（「最新」にチェック）。未読のまとまり 2 つにマーカーを付け、「すべて既読にする」を出す */
 export const Unread: Story = { args: { current: "" } };
 
-/** 未読のまとまり「通知の方法の検討事項を足す」を選んで既読にした後 */
+/** 未読のまとまり「通知の方法の検討事項を追加する」を選んで既読にした後 */
 export const ChangeSetSelected: Story = { args: { current: "V-3", points: POINTS.map((point) => (point.sel === "V-3" ? { ...point, unread: false } : point)) } };
 
 /** 未読が無い。「すべて既読にする」を押せない */
@@ -44,7 +44,7 @@ export const AllRead: Story = { args: { points: POINTS.map((point) => ({ ...poin
 /** まとまりがまだ無い */
 export const Empty: Story = { args: { points: POINTS.slice(0, 1) } };
 
-/** まとまりが多い。一覧を縦に送る */
+/** まとまりが多い。一覧を縦に送信する */
 export const Many: Story = {
   args: { points: [LATEST, ...Array.from({ length: 30 }, (_, index) => ({ sel: `V-${String(30 - index)}`, name: `まとまり ${String(30 - index)}`, sub: "10/04 15:20", count: index + 1, unread: index < 12 }))] },
 };
@@ -62,7 +62,7 @@ export const LongText: Story = {
   },
 };
 
-/** 幅 390px。モーダルを画面幅に合わせ、一覧を縦に送る */
+/** 幅 390px。モーダルを画面幅に合わせ、一覧を縦に送信する */
 export const Narrow: Story = {
   parameters: {
     viewport: {

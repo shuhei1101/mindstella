@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- 正規表現の捕捉と描いた直後の要素を指す */
-// 本文の印のツールチップ
+// 本文のマーカーのツールチップ
 import { HTML_BODY_ATTR } from "@/shared/core/body-render";
 import { hashWith, LINE_ATTR, MARK_KINDS, TERM_TIP_ID, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { h } from "@/shared/core/dom-parts";
@@ -17,18 +17,18 @@ export type TermTipEntry =
   | { kind: "item"; itemKind: Kind; item: Item }
   | { kind: "thread"; id: string; title: string; status: "open" | "closed" | undefined };
 
-/** 本文の印のツールチップの引数 */
+/** 本文のマーカーのツールチップの引数 */
 export type TermTipProps = {
-  /** 印の語に一致した項目。用語 → 資料 → 調査の順。開いている項目自身と取り下げた資料・調査は含めない（取り下げた用語は含める） */
+  /** マーカーの単語に一致した項目。用語 → 資料 → 調査の順。開いている項目自身と取り下げた資料・調査は含めない（取り下げた用語は含める） */
   entries: TermTipEntry[];
-  /** 本文の印の要素。置き場所とフォーカスの戻し先 */
+  /** 本文のマーカーの要素。配置先とフォーカスの戻し先 */
   anchor: HTMLElement;
   /** 押して残した状態か。真のときは外を押すと閉じる */
   pinned?: boolean;
   on: {
-    /** 中の項目のリンクを押した（項目の ID）。使う側がツールチップを閉じ、その項目へ移る */
+    /** 中の項目のリンクを押した（項目の ID）。使用する側がツールチップを閉じ、その項目へ移る */
     open: (id: string) => void;
-    /** 閉じる操作があった（Esc・押して残した状態での外の押下・中からフォーカスが外へ出た） */
+    /** 閉じる操作があった（Esc・押して残した状態での外部の押下・中からフォーカスが外へ出た） */
     close: () => void;
   };
 };
@@ -36,7 +36,7 @@ export type TermTipProps = {
 /** 種類ごとの見出しの名前 */
 const KIND_LABELS: Record<(typeof MARK_KINDS)[number], string> = { terms: "用語", docs: "資料", research: "調査" };
 
-/** 印との間の空きと、画面の端から内側に収める幅（px） */
+/** マーカーとの間の空きと、画面の端から内側に収める幅（px） */
 const TIP_GAP = 6;
 const SCREEN_EDGE = 8;
 
@@ -103,7 +103,7 @@ const itemContent = ({ item, itemKind }: { item: Item; itemKind: Kind }): HTMLEl
   ];
 };
 
-/** スレッドの状態 → 状態名と、同じ形のマーカーを持つ項目の状態 */
+/** スレッドの状態 → 状態名と、同じ構造のマーカーを持つ項目の状態 */
 const THREAD_STATES = { open: { label: "オープン", mark: "未決定" }, closed: { label: "クローズ", mark: "完了" } } as const satisfies Record<"open" | "closed", { label: string; mark: string }>;
 
 /** スレッドの ID のツールチップの中身。1 行目にタイトルと ID、2 行目に「スレッド」と状態のマーカー・状態名 */
@@ -115,7 +115,7 @@ const threadContent = ({ id, title, status }: { id: string; title: string; statu
   ];
 };
 
-/** ツールチップを返す。使う側が文書に入れて `showPopover()` で開く。開くと印の上に置き、上に収まらなければ下に、どちらにも収まらなければ広い側の高さに縮める */
+/** ツールチップを返却する。使用する側が文書に入れて `showPopover()` で開く。開くとマーカーの上に配置し、上に収まらなければ下に、どちらにも収まらなければ広い側の高さに縮める */
 export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): HTMLElement => {
   // 用語 2 件以上か、資料・調査を含むときは、種類ごとの見出しとリンクで並べる（項目の ID の 1 件はリンクを持たない）
   const first = entries[0]!;
@@ -125,7 +125,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     attrs: {
       id: TERM_TIP_ID,
       class: multi ? "term-tip is-multi" : "term-tip",
-      // リンクを持たない用語 1 件だけのツールチップは tooltip の役割にし、リンクを持つ方は印の aria-details で指す
+      // リンクを持たない用語 1 件だけのツールチップは tooltip の役割にし、リンクを持つ方はマーカーの aria-details で指す
       role: multi ? null : "tooltip",
       popover: "manual",
     },
@@ -137,7 +137,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
   } else if (multi) {
     tip.append(...groupedContent(entries));
   } else {
-    // 用語 1 件だけに一致した印は、用語・ID・意味だけを出す
+    // 用語 1 件だけに一致したマーカーは、用語・ID・意味だけを出す
     const term = first.item;
     tip.append(
       h({ tag: "span", attrs: { class: "tt-head" }, children: [term.title, h({ tag: "span", attrs: { class: "mono" }, children: [term.id] })] }),
@@ -145,7 +145,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     );
   }
 
-  /** 印の上に 6px 空けて下端を留める。上に収まらなければ下に出し、どちらにも収まらなければ広い側の余白（印との 6px と画面の端の 8px を除く）の高さに縮めて固定する */
+  /** マーカーの上に 6px 空けて下端を留める。上に収まらなければ下に出し、どちらにも収まらなければ広い側の余白（マーカーとの 6px と画面の端の 8px を除く）の高さに縮めて固定する */
   const place = (): void => {
     const rect = anchor.getBoundingClientRect();
     tip.style.height = "";
@@ -163,14 +163,14 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     else tip.style.top = `${rect.bottom + TIP_GAP}px`;
   };
 
-  /** 押して残した状態で、ツールチップと印の外を押したら閉じる */
+  /** 押して残した状態で、ツールチップとマーカーの外を押したら閉じる */
   const closeOnOutsidePress = (event: Event): void => {
     const target = event.target;
     if (target instanceof Node && (tip.contains(target) || anchor.contains(target))) return;
     on.close();
   };
 
-  // 開いたとき（と、開いた直後の描画の前）に置き場所を決める。押して残した状態なら外の押下も見る
+  // 開いたとき（と、開いた直後の描画の前）に配置先を決める。押して残した状態なら外部の押下も確認する
   tip.addEventListener("toggle", (event) => {
     if ((event).newState === "open") {
       place();
@@ -182,7 +182,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
   requestAnimationFrame(() => {
     if (tip.matches(":popover-open")) place();
   });
-  // 開いた後に書体を読み終えると印の位置が動くので、開いている間なら置き直す
+  // 開いた後に書体を読み込み終えるとマーカーの位置が動くので、開いている間なら置き直す
   void document.fonts.ready.then(() => {
     if (tip.matches(":popover-open")) place();
   });
@@ -196,7 +196,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
   });
 
   tip.addEventListener("keydown", (event) => {
-    // Esc: ツールチップだけを閉じて印へフォーカスを戻す（全画面を閉じる Esc として受けさせない）
+    // Esc: ツールチップだけを閉じてマーカーへフォーカスを戻す（全画面を閉じる Esc として受けさせない）
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -205,7 +205,7 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
       return;
     }
     if (event.key !== "Tab") return;
-    // 最初のリンクの Shift+Tab は印へ、最後のリンクの次は本文の印の次の要素へ移す
+    // 最初のリンクの Shift+Tab はマーカーへ、最後のリンクの次は本文のマーカーの次の要素へ移す
     const inside = focusablesIn(tip);
     const edge = event.shiftKey ? inside[0] : inside.at(-1);
     if (document.activeElement !== edge) return;
@@ -217,11 +217,11 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
     const after = focusablesIn(anchor.closest(".md") ?? document.body);
     const next = after[after.indexOf(anchor) + 1] ?? anchor;
     next.focus();
-    // 印へ戻るときは focusout で閉じないため、ここで閉じる
+    // マーカーへ戻るときは focusout で閉じないため、ここで閉じる
     if (next === anchor) on.close();
   });
 
-  // 中から印でもツールチップでもない所へフォーカスが出たら閉じる
+  // 中からマーカーでもツールチップでもない所へフォーカスが出たら閉じる
   tip.addEventListener("focusout", (event) => {
     const to = event.relatedTarget;
     if (to instanceof Node && !tip.contains(to) && to !== anchor) on.close();
@@ -231,9 +231,9 @@ export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): 
 };
 
 
-/** 本文の見出しを、本文のスクロール領域の中で画面に入れる（見えている見出しが本文に無ければ false。左右に並べるときは同じ見出しが 3 か所にあるので、矩形を持つ最初のものへ送る） */
+/** 本文の見出しを、本文のスクロール領域の中で画面に入れる（見えている見出しが本文に無ければ false。左右に並べるときは同じ見出しが 3 か所にあるので、矩形を持つ最初のものへ送信する） */
 export const scrollToHeading = ({ root, slug }: { root: ParentNode; slug: string }): boolean => {
-  // 畳んだ節の中の見出しは、包む入れ物を開いてから送る
+  // 畳んだセクションの中の見出しは、包む入れ物を開いてから送信する
   revealHeading({ root, slug });
   const target = [...root.querySelectorAll(`[data-heading="${CSS.escape(slug)}"]`)].find(isRendered);
   if (target === undefined) return false;
@@ -244,24 +244,24 @@ export const scrollToHeading = ({ root, slug }: { root: ParentNode; slug: string
 /** 項目の ID のリンク（本文）とボタン（スレッドの書き込み） */
 const ITEM_ID_SELECTOR = "a.idref, button.idlink";
 
-/** 本文の印のツールチップを隠すまで待つミリ秒（印からツールチップへポインターを動かす間に消さない） */
+/** 本文のマーカーのツールチップを隠すまで待つミリ秒（マーカーからツールチップへポインターを動かす間に削除しない） */
 const TIP_HIDE_DELAY_MS = 150;
 
 /** ツールチップを隠す待ちのタイマー */
 let tipTimer = 0;
 
-/** 今出している（出していた）ツールチップの印と、押して残しているか */
+/** 今出している（出していた）ツールチップのマーカーと、押して残しているか */
 let tipState: { mark: HTMLElement; pinned: boolean } | null = null;
 
-/** Esc で閉じて印へフォーカスを戻すとき、その印のフォーカスでツールチップを出し直さない */
+/** Esc で閉じてマーカーへフォーカスを戻すとき、そのマーカーのフォーカスでツールチップを出し直さない */
 let refocused: Element | null = null;
 
-/** 今のツールチップの要素（使い回す 1 つ。隠していても文書に残る） */
+/** 今のツールチップの要素（再利用する 1 つ。隠していても文書に残る） */
 const currentTip = (): HTMLElement | null => {
   return document.getElementById(TERM_TIP_ID);
 };
 
-/** 押して残しているか。ツールチップがまだ文書にあって開いているときに限る（詳細パネルの描き直しで外れたものは残していないとみなす） */
+/** 押して残しているか。ツールチップがまだ文書にあって開いているときに限る（詳細パネルの描き直しで除外されたものは残していないとみなす） */
 const isPinned = (): boolean => {
   return tipState?.pinned === true && currentTip()?.matches(":popover-open") === true;
 };
@@ -278,7 +278,7 @@ export const hideTermTip = (now: boolean): void => {
   else tipTimer = window.setTimeout(hide, TIP_HIDE_DELAY_MS);
 };
 
-/** 印の上に、一致した項目のツールチップを出す。重ねる面の上にも出せるよう、印のある詳細パネル・全画面のモーダルの中に置く（モーダルの外は操作できない） */
+/** マーカーの上に、一致した項目のツールチップを出す。重ねる面の上にも出せるよう、マーカーのある詳細パネル・全画面のモーダルの中に配置する（モーダルの外は操作できない） */
 const showTermTip = ({
   mark,
   entries,
@@ -292,7 +292,7 @@ const showTermTip = ({
 }): void => {
   window.clearTimeout(tipTimer);
   const previous = currentTip();
-  // 同じ印を同じ出し方で出しているときは出し直さない（中のスクロールを保つ）
+  // 同じマーカーを同じ出し方で出しているときは出し直さない（中のスクロールを保つ）
   if (tipState?.mark === mark && tipState.pinned === pinned && previous?.matches(":popover-open") === true) return;
   if (previous !== null) {
     if (previous.matches(":popover-open")) previous.hidePopover();
@@ -310,7 +310,7 @@ const showTermTip = ({
       close: () => hideTermTip(true),
     },
   });
-  // ツールチップに乗せている間は消さない。押して残した間は、外れても消さない
+  // ツールチップに乗せている間は削除しない。押して残した間は、除外されても削除しない
   tip.addEventListener("mouseenter", () => window.clearTimeout(tipTimer));
   tip.addEventListener("mouseleave", () => {
     if (!pinned) hideTermTip(false);
@@ -320,7 +320,7 @@ const showTermTip = ({
   tipState = { mark, pinned };
 };
 
-/** Esc でツールチップを隠す。中にフォーカスがあれば印へ戻し、全画面の Esc（元の大きさに戻す）を起こさない */
+/** Esc でツールチップを隠す。中にフォーカスがあればマーカーへ戻し、全画面の Esc（元の大きさに戻す）を作成しない */
 document.addEventListener(
   "keydown",
   (event) => {
@@ -338,9 +338,9 @@ document.addEventListener(
   true,
 );
 
-/** 本文の印に乗せる・フォーカスするとツールチップを出し、外れると隠す（本文の要素に委ねて付ける）。用語 2 件以上か、資料・調査にも一致した印は、押すとツールチップを残し、Tab で中へ移れる */
+/** 本文のマーカーに乗せる・フォーカスするとツールチップを出し、除外されると隠す（本文の要素に委ねて付ける）。用語 2 件以上か、資料・調査にも一致したマーカーは、押すとツールチップを残し、Tab で中へ移れる */
 export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: HTMLElement; index: RecordIndex; onOpen: (id: string) => void; threads?: LookupThread | null }): void => {
-  /** イベントの先の印と、一致した項目（用語 → 資料 → 調査の順）。用語 2 件以上か、資料・調査を含むか */
+  /** イベントの先のマーカーと、一致した項目（用語 → 資料 → 調査の順）。用語 2 件以上か、資料・調査を含むか */
   const markOf = (event: Event): { mark: HTMLElement; entries: TermTipEntry[]; multi: boolean } | null => {
     // 項目の ID のリンク・ボタンは、その項目 1 件のタイトルと状態を出す
     const idMark = (event.target as Element).closest?.<HTMLElement>(ITEM_ID_SELECTOR) ?? null;
@@ -367,7 +367,7 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
     // 指で押したときの互換のイベントではツールチップを出さない（ID は 1 回の押下で移り、用語は押下で出す）
     if (isTouchInput()) return;
     const found = markOf(event);
-    // 押して残している間は、ほかの印に乗せても替えない
+    // 押して残している間は、ほかのマーカーに乗せても替えない
     if (found !== null && !isPinned()) showTermTip({ ...found, pinned: false, onOpen });
   });
   root.addEventListener("focusin", (event) => {
@@ -385,7 +385,7 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
     if (to === null && isPinned()) return;
     hideTermTip(true);
   });
-  // 用語 2 件以上か、資料・調査にも一致した印から Tab で、ツールチップの中の最初のリンクへ移る
+  // 用語 2 件以上か、資料・調査にも一致したマーカーから Tab で、ツールチップの中の最初のリンクへ移る
   root.addEventListener("keydown", (event) => {
     const found = markOf(event);
     const tip = currentTip();
@@ -414,17 +414,17 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
   root.addEventListener("click", (event) => {
     const found = markOf(event);
     if (found === null) return;
-    // 用語 2 件以上か、資料・調査にも一致した印は、押すとツールチップを残す（移る先は中のリンクで選ぶ）
+    // 用語 2 件以上か、資料・調査にも一致したマーカーは、押すとツールチップを残す（移る先は中のリンクで選ぶ）
     if (found.multi) {
       showTermTip({ ...found, pinned: true, onOpen });
       return;
     }
-    // 用語 1 件だけに一致した印を押して項目へ移るときは、ツールチップを残さない
+    // 用語 1 件だけに一致したマーカーを押して項目へ移るときは、ツールチップを残さない
     hideTermTip(true);
   });
 };
 
-/** コメントの一覧から開いたとき、そのコメントの箇所に印の色の地を付け、描いた後にその箇所までスクロールする。合わなければ示さず、項目の先頭を出す */
+/** コメントの一覧から開いたとき、そのコメントの箇所にマーカーの色の背景を付け、描いた後にその箇所までスクロールする。合わなければ示さず、項目の先頭を出す */
 export const applyHighlight = ({ root, loc }: { root: ParentNode; loc: Location }): void => {
   let hits: Element[] = [];
   if (loc.kind === "value") {
@@ -440,7 +440,7 @@ export const applyHighlight = ({ root, loc }: { root: ParentNode; loc: Location 
     }
     const blocks = [...root.querySelectorAll(`.md [${LINE_ATTR}]`)];
     const lineOf = (element: Element): number => Number(element.getAttribute(LINE_ATTR));
-    // 始まりの行を含む（始まりの行以前で最も後ろの）ブロックから、終わりの行までのブロック
+    // 始まりの行を含む（始まりの行以前で最も後ろの）ブロックから、終了の行までのブロック
     const first = blocks.filter((element) => lineOf(element) <= start).at(-1);
     if (first !== undefined) hits = blocks.filter((element) => lineOf(element) >= lineOf(first) && lineOf(element) <= end);
   }

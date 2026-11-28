@@ -1,4 +1,4 @@
-// 資料の画面（画面設計『資料.tsx』）。カード（既定）・ボード・表で見る。カード・ボードは「並べ替え」の順（既定は更新日時の新しい順）に並べる
+// 資料の画面（画面設計『資料.tsx』）。カード（既定）・ボード・表で確認する。カード・ボードは「並べ替え」の順（既定は更新日時の新しい順）に並べる
 import { DocCard, DocCards } from "@/features/docs/docs/components/doc-cards";
 import { AddedCard, addedCards, Board, boardColumns } from "@/shared/components/board";
 import { BodyFormatBadge } from "@/shared/components/body-format-badge";

@@ -1,12 +1,12 @@
-"""mindstella の常駐サーバーが待ち受けているかを確かめ、落ちていれば systemd --user のユニットを書いて起動する。
+"""mindstella の常駐サーバーが待ち受けているかを確認し、落ちていれば systemd --user のユニットを書き込んで起動する。
 
-依存が揃う前のシステムの `python3` で起動するため、Python 3.8 で読める構文と標準ライブラリだけで書く。
-使い方:
+依存が統一される前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
+使用方法:
 # SessionStart のフックから呼ぶ（案内を標準出力に出し、どの結末も終了コード 0）
 python3 ensure_server.py --hook
 # 起動スクリプトから呼ぶ（案内を標準エラーに出し、起動できなければ終了コード 1）
 python3 ensure_server.py
-# このスクリプトのプラグインのフォルダでユニットを書き直し、待ち受けていても起動し直す
+# このスクリプトのプラグインのフォルダでユニットを書き直し、待ち受けていても再起動する
 python3 ensure_server.py --restart
 """
 
@@ -26,13 +26,13 @@ from typing import Any, TextIO
 
 import check_env
 
-# `MINDSTELLA_PORT` が無いか空のときに確かめるポート（`server.py` の同じ名前の定数と合わせる）
+# `MINDSTELLA_PORT` が無いか空のときに確認するポート（`server.py` の同じ名前の定数と合わせる）
 DEFAULT_PORT = 8784
 
 # 待ち受けているのが mindstella かを見分ける、状態の `name`（`server.py` の同じ名前の定数と合わせる）
 SERVER_NAME = "mindstella"
 
-# 常駐サーバーの状態を読む GET のパス（`server.py` の同じ名前の定数と合わせる）
+# 常駐サーバーの状態を読み込む GET のパス（`server.py` の同じ名前の定数と合わせる）
 STATUS_PATH = "/_admin/status"
 
 # 状態の GET 1 回を打ち切る秒数
@@ -41,7 +41,7 @@ STATUS_TIMEOUT_SEC = 1.0
 # 起動してから待ち受けるまで待つ秒数
 START_TIMEOUT_SEC = 10.0
 
-# 起動を待つ間に状態を確かめる間隔の秒数
+# 起動を待つ間に状態を確認する間隔の秒数
 START_POLL_SEC = 0.2
 
 # 常駐サーバーが起動直後に終わったときに示す、記録の末尾の行数
@@ -50,22 +50,22 @@ LOG_TAIL_LINES = 20
 # プラグインのフォルダ（`version.ini` を持つ）
 PLUGIN_ROOT = Path(__file__).resolve().parents[3]
 
-# プラグインのフォルダから常駐サーバーの入口へのパス
+# プラグインのフォルダから常駐サーバーの起点へのパス
 SERVER_ENTRY = Path("skills") / "mindmap" / "scripts" / "server.py"
 
 # systemd --user のユニットの名前
 UNIT_NAME = "mindstella.service"
 
-# 常駐サーバーが落ちたときに起動し直すまでの秒数
+# 常駐サーバーが落ちたときに再起動するまでの秒数
 UNIT_RESTART_SEC = 5
 
-# 起動し直しの上限（この秒数の間にこの回数を超えて落ちたら諦める）
+# 再起動しの上限（この秒数の間にこの回数を超えて落ちたら諦める）
 UNIT_START_LIMIT = (60, 3)
 
-# ユニットの Environment= に書く、呼び出し元の環境変数の名前の頭
+# ユニットの Environment= に書き込む、呼び出し元の環境変数の名前の頭
 PASS_ENV_PREFIXES = ("MINDSTELLA_",)
 
-# ユニットの Environment= に書く、呼び出し元の環境変数の名前（PATH は claude-balancer・claude・tmux を探すため、TMUX_TMPDIR は利用者と同じ tmux のサーバーを使うため）
+# ユニットの Environment= に書き込む、呼び出し元の環境変数の名前（PATH は claude-balancer・claude・tmux を探すため、TMUX_TMPDIR は利用者と同じ tmux のサーバーを使用するため）
 PASS_ENV_NAMES = ("PATH", "TMUX_TMPDIR", "PROJECT_INDEX_PORT", "XDG_STATE_HOME")
 
 # 呼んだコマンドが見つからないときの終了コード（シェルと同じ）
@@ -88,18 +88,18 @@ PORT_MAX = 65535
 MESSAGE_PREFIX = "[mindstella] "
 ERROR_PREFIX = "[mindstella] エラー: "
 
-# 起動したときに、会話の始まりにつなげなかったツールをつなぎ直す案内
+# 起動したときに、会話の始まりにつなげなかったツールをつなぎ修正する案内
 RECONNECT_GUIDE = "mindstella のツールが無ければ、/mcp で mindstella につなぎ直してください"
 
-# 古いコードの常駐サーバーが待ち受けているときの、起動し直す手順の案内
+# 旧コードの常駐サーバーが待ち受けているときの、再起動する手順の案内
 RESTART_GUIDE = (
     "{プラグインのフォルダ}/bin/mindstella server restart で常駐サーバーを起動し直してください"
 )
 
-# 待ち受けのポートが使われているときの案内
+# 待ち受けのポートが使用されているときの案内
 PORT_GUIDE = "環境変数 MINDSTELLA_PORT で別のポートを渡してください"
 
-# systemd --user が使えないときの案内
+# systemd --user が使用できないときの案内
 SYSTEMD_GUIDE = "常駐サーバーは systemd --user のユニットで動かします。systemd --user が動く端末で使ってください"
 
 # 依存をそろえるコマンドを作れないとき（仮想環境を作る Python が古い）の案内
@@ -107,10 +107,10 @@ PYTHON_GUIDE = "Python 3.12 以上を入れてから、スキル専用の仮想�
 
 
 class ServerExitedError(Exception):
-    """起動した常駐サーバーが待ち受ける前に落ちた（ユニットが failed か、起動し直しを待っている）。"""
+    """起動した常駐サーバーが待ち受ける前に落ちた（ユニットが failed か、再起動しを待っている）。"""
 
     def __init__(self, state: str, log_tail: list[str]) -> None:
-        """ユニットの状態と、起動してから記録に書き足された行の末尾を持つ。"""
+        """ユニットの状態と、起動してから記録に追記された行の末尾を持つ。"""
         super().__init__(f"常駐サーバーが待ち受ける前に落ちました（ユニットの状態 {state}）")
         self.state = state
         self.log_tail = log_tail
@@ -135,7 +135,7 @@ def main(
     systemctl: Callable[[list[str]], int] | None = None,
     log_file: Path | None = None,
 ) -> int:
-    """同じコードで待ち受けていれば何もせず、違えば違いと手順を示し、落ちていればユニットを書いて起動して待つ。"""
+    """同じコードで待ち受けていれば何もせず、違えば違いと手順を示し、落ちていればユニットを書き込んで起動して待つ。"""
     parser = argparse.ArgumentParser(description="mindstella の常駐サーバーの起動の確認")
     parser.add_argument("--hook", action="store_true", help="SessionStart のフックからの呼び出し")
     parser.add_argument(
@@ -158,7 +158,7 @@ def main(
         failure = 1
 
     def say(*lines: str) -> None:
-        """案内の行を出力先へ書く。"""
+        """案内の行を出力先へ書き込む。"""
         for line in lines:
             print(line, file=out)
 
@@ -171,17 +171,17 @@ def main(
         return failure
 
     status = read_status(port)
-    # ポートを別のプロセスが使っている: 起動しても待ち受けられないので起動しない
+    # ポートを別のプロセスが使用している: 起動しても待ち受けられないので起動しない
     if status == PORT_IN_USE:
         say(f"{ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", PORT_GUIDE)
         return failure
-    # 待ち受けている（起動し直しでない）: バージョンとプラグインのフォルダを比べる
+    # 待ち受けている（再起動しでない）: バージョンとプラグインのフォルダを比べる
     if isinstance(status, dict) and not args.restart:
         differences = is_outdated(status, PLUGIN_ROOT)
         # 同じコード: 何もしない
         if differences is None:
             return 0
-        # 古いコード: 並行する別のセッションが使っているため起動し直さず、違いと手順を示す
+        # 旧コード: 並行する別のセッションが使用しているため再起動せず、違いと手順を示す
         say(
             f"{MESSAGE_PREFIX}常駐サーバーは古いコードで動いています",
             *[
@@ -192,7 +192,7 @@ def main(
         )
         return 0
 
-    # 落ちているか起動し直す: 依存を確かめてからユニットを書いて起動する
+    # 落ちているか再起動する: 依存を確認してからユニットを書き込んで起動する
     venv = env.get("MINDSTELLA_VENV") or ""
     venv_dir = Path(venv).expanduser() if venv else check_env.default_venv_dir()
     try:
@@ -205,7 +205,7 @@ def main(
         say(*_dependency_lines(error.report))
         return failure
 
-    # systemd --user が使えない: ユニットを書かずに止める
+    # systemd --user が使用できない: ユニットを書き込まずに止める
     if run(["show-environment"]) != 0:
         say(f"{ERROR_PREFIX}systemd --user を使えません", SYSTEMD_GUIDE)
         return failure
@@ -231,7 +231,7 @@ def main(
         return failure
 
     started = f"{MESSAGE_PREFIX}常駐サーバーを{'起動し直しました' if args.restart else '起動しました'}（ポート {port}）"
-    # フックからの呼び出しだけ、つなぎ直す案内を添える
+    # フックからの呼び出しだけ、つなぎ修正する案内を添える
     if args.hook:
         say(started, RECONNECT_GUIDE)
     else:
@@ -268,9 +268,9 @@ def _dependency_lines(report: dict[str, Any]) -> list[str]:
 def fetch_status(
     port: int, opener: urllib.request.OpenerDirector | None = None
 ) -> dict[str, Any] | str | None:
-    """`http://127.0.0.1:{port}/_admin/status` を読み、mindstella の状態なら返す。
+    """`http://127.0.0.1:{port}/_admin/status` を読み込み、mindstella の状態なら返却する。
 
-    つながらないときは None、つながるのに mindstella の応答でないときは `PORT_IN_USE` を返す。
+    つながらないときは None、つながるのに mindstella の応答でないときは `PORT_IN_USE` を返却する。
     """
     # 環境変数のプロキシを通さない
     client = (
@@ -299,13 +299,13 @@ def fetch_status(
 
 
 def read_installed_version(plugin_root: Path) -> str:
-    """プラグインのフォルダの `version.ini` の 1 行目を返す。"""
+    """プラグインのフォルダの `version.ini` の 1 行目を返却する。"""
     text = (plugin_root / "version.ini").read_text(encoding="utf-8")
     return text.splitlines()[0].strip()
 
 
 def is_outdated(status: dict[str, Any], plugin_root: Path) -> list[tuple[str, str, str]] | None:
-    """動いている常駐サーバーとこのプラグインの、バージョンとプラグインのフォルダの末尾の名前の違う組を返す。同じなら None。"""
+    """動いている常駐サーバーとこのプラグインの、バージョンとプラグインのフォルダの末尾の名前の違う組を返却する。同じなら None。"""
     differences: list[tuple[str, str, str]] = []
     installed = read_installed_version(plugin_root)
     if status.get("version") != installed:
@@ -320,7 +320,7 @@ def is_outdated(status: dict[str, Any], plugin_root: Path) -> list[tuple[str, st
 def unit_text(
     python_path: str, plugin_root: Path, environ: Mapping[str, str], log_file: Path
 ) -> str:
-    """`mindstella.service` の中身を返す。"""
+    """`mindstella.service` の中身を返却する。"""
     interval, burst = UNIT_START_LIMIT
     passed = sorted(
         (name, value)
@@ -341,7 +341,7 @@ def unit_text(
         f"StandardError=append:{log_file}",
         "Restart=on-failure",
         f"RestartSec={UNIT_RESTART_SEC}",
-        # 常駐サーバーが立てた tmux のサーバー（MindStella のセッション）を、起動し直しで止めない
+        # 常駐サーバーが起動した tmux のサーバー（MindStella のセッション）を、再起動しで止めない
         "KillMode=process",
         "",
         "[Install]",
@@ -352,7 +352,7 @@ def unit_text(
 
 
 def write_unit(text: str, environ: Mapping[str, str]) -> bool:
-    """ユニットのファイルを書く。中身が同じなら書かずに False を返す。"""
+    """ユニットのファイルを書き込む。中身が同じなら書き込まずに False を返却する。"""
     base = environ.get("XDG_CONFIG_HOME") or ""
     path = (Path(base) if base else Path.home() / ".config") / "systemd" / "user" / UNIT_NAME
     if path.exists() and path.read_text(encoding="utf-8") == text:
@@ -365,7 +365,7 @@ def write_unit(text: str, environ: Mapping[str, str]) -> bool:
 
 
 def run_systemctl(args: list[str]) -> int:
-    """`systemctl --user {引数}` を子プロセスで呼び、終了コードを返す。`systemctl` が無ければ 127。"""
+    """`systemctl --user {引数}` を子プロセスで呼び、終了コードを返却する。`systemctl` が無ければ 127。"""
     try:
         completed = subprocess.run(["systemctl", "--user", *args], capture_output=True, check=False)
     except OSError:
@@ -374,7 +374,7 @@ def run_systemctl(args: list[str]) -> int:
 
 
 def read_unit_state() -> str:
-    """`systemctl --user is-active mindstella.service` の出力を返す。"""
+    """`systemctl --user is-active mindstella.service` の出力を返却する。"""
     try:
         completed = subprocess.run(
             ["systemctl", "--user", "is-active", UNIT_NAME],
@@ -397,7 +397,7 @@ def wait_until_ready(
     clock: Callable[[], float] | None = None,
     sleep: Callable[[float], None] | None = None,
 ) -> dict[str, Any]:
-    """起動した常駐サーバーが状態の GET に応答するまで待ち、落ちたか上限を過ぎたら理由の例外を送る。"""
+    """起動した常駐サーバーが状態の GET に応答するまで待ち、落ちたか上限を過ぎたら理由の例外を送信する。"""
     read_status = fetch_status if fetch is None else fetch
     read_state = read_unit_state if unit_state is None else unit_state
     now = time.monotonic if clock is None else clock
@@ -410,7 +410,7 @@ def wait_until_ready(
         if isinstance(status, dict):
             return status
         state = read_state()
-        # 待ち受ける前に落ちた: 書き足された記録の末尾を添える
+        # 待ち受ける前に落ちた: 追記された記録の末尾を添える
         if state in EXITED_UNIT_STATES:
             raise ServerExitedError(state, _read_log_tail(log_file, log_offset))
         # 上限に届いた: これ以上待たない
@@ -430,7 +430,7 @@ def _unit_quote(value: str) -> str:
 
 
 def _read_log_tail(log_file: Path, offset: int) -> list[str]:
-    """記録のファイルの offset より後ろに書き足された行の末尾 `LOG_TAIL_LINES` 行を返す。"""
+    """記録のファイルの offset より後ろに追記された行の末尾 `LOG_TAIL_LINES` 行を返却する。"""
     if not log_file.exists():
         return []
     with log_file.open("rb") as log:

@@ -41,7 +41,7 @@ def _read_seq(server: McpServer, root: Path) -> int | None:
 def test_normal(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree, mcp_server: McpServer
 ) -> None:
-    """読んだ時点より後の追加と変更を、読んだ時点の値つきで返し、読んだ時点を進める（正常系）。"""
+    """読み込んだ時点より後の追加と変更を、読み込んだ時点の値つきで返却し、読み込んだ時点を進める（正常系）。"""
     # 準備
     root = make_workspace()
     add_item(
@@ -70,12 +70,12 @@ def test_normal(
     changed = result.data["changed"][0]
     assert changed["id"] == "D-1"
     assert changed["before"] == {"title": "問い A"}
-    # 読んだ後の 2 回の書き換えは AI がした
+    # 読み込んだ後の 2 回の書き換えは AI がした
     assert changed["updated_by"] == "ai"
     assert changed["by"] == ["ai"]
     # 本文は変えた 2 行目だけの差分で、1 行目・3 行目を含まない
     assert changed["body_diff"] == [{"line": 2, "now": ["書き換えた 2 行目"], "before": ["2 行目"]}]
-    # 読んだ後、状態のフォルダの読んだ時点が last_seq と同じ
+    # 読み込んだ後、状態のフォルダの読み込んだ時点が last_seq と同じ
     assert _read_seq(mcp_server, root) == read_changes(root)["last_seq"] == result.data["until_seq"]
     # 2 回目は空
     assert again.data is not None
@@ -91,7 +91,7 @@ def test_normal(
 def test_normal_when_no_read_point(
     make_workspace: MakeWorkspace, call_tool: CallTool, mcp_server: McpServer
 ) -> None:
-    """読んだ時点が無ければ差分を返さず、今の last_seq を記録する（正常系）。"""
+    """読み込んだ時点が無ければ差分を返却せず、今の last_seq を記録する（正常系）。"""
     # 準備
     root = make_workspace()
     add_item(call_tool, root, "decision", {"title": "問い", "status": "未決定", "options": OPTIONS})
@@ -109,7 +109,7 @@ def test_normal_when_no_read_point(
 
 
 def test_normal_when_history_limit_zero(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
-    """変更履歴が無いときは、変えた項目を ID だけで返す（正常系）。"""
+    """変更履歴が無いときは、変えた項目を ID だけで返却する（正常系）。"""
     # 準備
     root = make_workspace()
     write_settings(root, history_limit=0)
@@ -131,7 +131,7 @@ def test_normal_when_history_limit_zero(make_workspace: MakeWorkspace, call_tool
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
-    """config.yaml が無いフォルダを指すと、何も書かずに終わる（異常系）。"""
+    """config.yaml が無いフォルダを指すと、何も書き込まずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -150,7 +150,7 @@ def test_error_when_write_fails(
     lock_dirs: LockDirs,
     mcp_server: McpServer,
 ) -> None:
-    """読んだ時点を書けないときは書き換えず、次に呼んだときに同じ変更を返す（異常系）。"""
+    """読み込んだ時点を書き込めないときは書き換えず、次に呼んだときに同じ変更を返却する（異常系）。"""
     # 準備
     root = make_workspace()
     call_tool("changes_since_read", workspace=str(root))
@@ -178,7 +178,7 @@ def test_error_when_write_fails(
 def test_normal_when_item_removed(
     make_workspace: MakeWorkspace, call_tool: CallTool, mcp_server: McpServer
 ) -> None:
-    """読んだ時点に有って後で消した項目だけを、消した項目として返す（正常系）。"""
+    """読み込んだ時点に有って後で削除した項目だけを、削除した項目として返却する（正常系）。"""
     # 準備
     root = make_workspace()
     add_item(call_tool, root, "note", {"title": "メモ", "content": "中身"})
@@ -194,7 +194,7 @@ def test_normal_when_item_removed(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["removed"] == [{"id": "N-2", "kind": "note", "title": "重複したメモ"}]
-    # 読んだ後に足して消した N-3 は、どこにも出ない
+    # 読み込んだ後に追加して削除した N-3 は、どこにも出ない
     returned = [
         entry["id"]
         for key in ("added", "changed", "removed")
@@ -204,11 +204,11 @@ def test_normal_when_item_removed(
     assert _read_seq(mcp_server, root) == read_changes(root)["last_seq"]
 
 
-# 外部の変更を自動で commit するまでの秒数を縮める環境変数と、テストで渡す秒数
+# 外部の変更を自動で commit するまでの秒数を縮める環境変数と、テストで引き渡す秒数
 EXTERNAL_DELAY_ENV = "MINDSTELLA_EXTERNAL_COMMIT_DELAY_SEC"
 EXTERNAL_DELAY_SEC = 1
 
-# 外部の変更のまとまりができるのを待つ上限秒数と、確かめる間隔
+# 外部の変更のまとまりができるのを待つ上限秒数と、確認する間隔
 EXTERNAL_WAIT_SEC = 10
 EXTERNAL_POLL_SEC = 0.05
 
@@ -216,7 +216,7 @@ EXTERNAL_POLL_SEC = 0.05
 def test_normal_when_external(
     make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
 ) -> None:
-    """MindStella のセッションの応答の途中でない間の変更を、外部の変更として返す（正常系）。"""
+    """MindStella のセッションの応答の途中でない間の変更を、外部の変更として返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", answer="読んだ答え"))
     server = start_server(extra_env={EXTERNAL_DELAY_ENV: str(EXTERNAL_DELAY_SEC)})

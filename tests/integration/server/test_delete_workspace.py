@@ -9,7 +9,7 @@ from workspace_fixtures import RECORD_DIR
 
 
 def _closed(world: SessionWorld) -> str:
-    """クローズしたワークスペースの ID を返す。状態のフォルダに session.json・launch.json・snapshot/・read_point.json を持つ。"""
+    """クローズしたワークスペースの ID を返却する。状態のフォルダに session.json・launch.json・snapshot/・read_point.json を持つ。"""
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(workspace_id, status="stopped", pane=None)
     folder = world.state_root / "workspaces" / workspace_id
@@ -21,7 +21,7 @@ def _closed(world: SessionWorld) -> str:
 
 
 def _ids(world: SessionWorld) -> list[str]:
-    """状態のフォルダの ID の一覧を読む。"""
+    """状態のフォルダの ID の一覧を読み込む。"""
     loaded = yaml.safe_load((world.state_root / "workspaces.yaml").read_text(encoding="utf-8"))
     return list(loaded.get("ids") or [])
 
@@ -65,7 +65,7 @@ def test_normal_when_source_row_missing(session_world: SessionWorld) -> None:
 
 
 def test_error_when_workspace_missing(session_world: SessionWorld) -> None:
-    """ID の一覧に無いワークスペースは 404 を返し、何も変えない（異常系）。"""
+    """ID の一覧に無いワークスペースは 404 を返却し、何も変えない（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -78,7 +78,7 @@ def test_error_when_workspace_missing(session_world: SessionWorld) -> None:
 
 
 def test_error_when_not_closed(session_world: SessionWorld) -> None:
-    """クローズしていなければ 409 を返し、何も変えない（異常系）。"""
+    """クローズしていなければ 409 を返却し、何も変えない（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -95,7 +95,7 @@ def test_error_when_not_closed(session_world: SessionWorld) -> None:
 
 
 def test_error_when_source_failed(session_world: SessionWorld) -> None:
-    """project-index が失敗したら 502 を返し、状態のフォルダを変えない（異常系）。"""
+    """project-index が失敗したら 502 を返却し、状態のフォルダを変えない（異常系）。"""
     # 準備
     world = session_world
     world.start()

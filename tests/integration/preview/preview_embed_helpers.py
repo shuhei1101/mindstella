@@ -40,17 +40,17 @@ CHART = f"{RANGE} figure.mdmark-diagram"
 ZOOM_IN = 'button[data-tool="in"]'
 ZOOM_FIT = "button.mdmark-diagram-zoom"
 
-# 「エクスポート」の入口の読み上げの名前と、メニューの要素
+# 「エクスポート」の起点の読み上げの名前と、メニューの要素
 EXPORT_ENTRY_NAME = "エクスポート"
 EXPORT_MENU = "div.doc-export"
 
-# クリップボードの読み書きを許す権限
+# クリップボードの読み書きを許可する権限
 CLIPBOARD_PERMISSIONS = ["clipboard-read", "clipboard-write"]
 
 # mdmark の CSS と JavaScript の配信元の URL
 MDMARK_URL_PATTERN = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@*/dist/index.*"
 
-# 埋め込んだ HTML の範囲に置くチャート（JSON の定義）
+# 埋め込んだ HTML の範囲に配置するチャート（JSON の定義）
 CHART_DEFINITION: dict[str, Any] = {
     "type": "bar",
     "title": "件数",
@@ -61,7 +61,7 @@ CHART_DEFINITION: dict[str, Any] = {
     "series": [{"name": "自動返信", "points": [10, 20]}],
 }
 
-# 埋め込んだ HTML の範囲に置く、キー rps のスライダーを持つ操作できる部品（JSON の定義）
+# 埋め込んだ HTML の範囲に配置する、キー rps のスライダーを持つ操作できる部品（JSON の定義）
 PARAM_DEFINITION: dict[str, Any] = {
     "title": "リクエスト数の見積もり",
     "knob": {"key": "rps", "label": "リクエスト数", "min": 0, "max": 10, "step": 1, "value": 5},
@@ -75,7 +75,7 @@ PARAM_DEFINITION: dict[str, Any] = {
     "table": {str(value): [value * 10, value * 10 + 5] for value in range(11)},
 }
 
-# 本文に置くチャートと操作できる部品の要素
+# 本文に配置するチャートと操作できる部品の要素
 CHART_ELEMENT = f"<mdmark-chart>{json.dumps(CHART_DEFINITION, ensure_ascii=False)}</mdmark-chart>"
 PARAM_ELEMENT = f"<mdmark-param>{json.dumps(PARAM_DEFINITION, ensure_ascii=False)}</mdmark-param>"
 
@@ -90,7 +90,7 @@ EMBEDDED_BODY = (
     "後ろの文\n"
 )
 
-# エクスポートする本文（用語に当たる段落と、チャートと部品を持つ範囲）
+# エクスポートする本文（用語に該当する段落と、チャートと部品を持つ範囲）
 EXPORT_BODY = (
     "応答時間の段落\n\n"
     "<!-- html -->\n```html\n"
@@ -98,7 +98,7 @@ EXPORT_BODY = (
     "```\n<!-- /html -->\n"
 )
 
-# Markdown でエクスポートする本文（範囲の外の段落と、範囲の中の段落）
+# Markdown でエクスポートする本文（範囲の外部の段落と、範囲の中の段落）
 MARKDOWN_EXPORT_BODY = "範囲の外の文\n\n<!-- html -->\n```html\n<p>範囲の中の文</p>\n```\n<!-- /html -->\n"
 
 # 範囲の差分の本文（段落 1 つと、段落 3 つを 1 行ずつ持つ範囲 1 つ。2 つ目の段落を書き換える）
@@ -110,7 +110,7 @@ DIFF_BODY_BEFORE = (
 )
 DIFF_BODY_AFTER = DIFF_BODY_BEFORE.replace("<p>2 つ目の段落</p>", "<p>書き直した 2 つ目の段落</p>")
 
-# 範囲の外の段落だけを書き換える本文（範囲の中身は同じ）
+# 範囲の外部の段落だけを書き換える本文（範囲の中身は同じ）
 OUTSIDE_ONLY_BEFORE = DIFF_BODY_BEFORE
 OUTSIDE_ONLY_AFTER = DIFF_BODY_BEFORE.replace("範囲の外の段落", "書き直した範囲の外の段落")
 
@@ -122,7 +122,7 @@ def build_embedded_diff_workspace(
     before: str = DIFF_BODY_BEFORE,
     after: str = DIFF_BODY_AFTER,
 ) -> Path:
-    """範囲を持つ Markdown の本文の資料 A-1 を `before` で足して `commit`（V-1）し、`after` へ書き換えて `commit`（V-2、説明「直す」）したワークスペースを作る。"""
+    """範囲を持つ Markdown の本文の資料 A-1 を `before` で追加して `commit`（V-1）し、`after` へ書き換えて `commit`（V-2、説明「修正する」）したワークスペースを作る。"""
     root = make_workspace()
     workspace = str(root)
     doc = {"title": "範囲を持つ資料", "kind": "図", "status": "下書き"}
@@ -139,21 +139,21 @@ def build_embedded_diff_workspace(
 
 
 def save_download(download: Download, directory: Path) -> Path:
-    """ダウンロードを、提案された名前のまま `directory` に保存して返す（ブラウザの一時のファイル名には拡張子が無く、HTML として開けない）。"""
+    """ダウンロードを、提案された名前のまま `directory` に保存して返却する（ブラウザの一時のファイル名には拡張子が無く、HTML として開けない）。"""
     path = directory / download.suggested_filename
     download.save_as(str(path))
     return path
 
 
 def viewport_scroll(figure: Locator) -> dict[str, float]:
-    """チャートの表示の領域のスクロールの位置（左・上）を返す。"""
+    """チャートの表示の領域のスクロールの位置（左・上）を返却する。"""
     return figure.evaluate(
         "figure => { const v = figure.querySelector('.mdmark-diagram-viewport'); return {left: v.scrollLeft, top: v.scrollTop}; }"
     )
 
 
 def drag_in_viewport(page: Page, figure: Locator, *, dx: int, dy: int) -> None:
-    """チャートの表示の領域の中央から `dx`・`dy` だけマウスでドラッグする（領域を画面の中へ送ってから始める）。"""
+    """チャートの表示の領域の中央から `dx`・`dy` だけマウスでドラッグする（領域を画面の中へ送信してから始める）。"""
     viewport = figure.locator(".mdmark-diagram-viewport")
     viewport.scroll_into_view_if_needed()
     box = viewport.bounding_box()

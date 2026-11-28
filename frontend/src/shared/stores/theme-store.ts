@@ -8,7 +8,7 @@ export type Theme = "light" | "dark";
 /** 端末の保存領域のキー（読み書きは workspaceKey で末尾にワークスペースの ID を付ける） */
 export const PREFS_KEY = "mindmap-preview";
 
-/** 保存領域の値の JSON（読めなければ空） */
+/** 保存領域の値の JSON（読み込めなければ空） */
 const readPrefs = (): Record<string, unknown> => {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(workspaceKey(PREFS_KEY)) ?? "{}");
@@ -27,7 +27,7 @@ const initialTheme = (): Theme => {
   return prefersDark ? "dark" : "light";
 };
 
-/** 文書にテーマを当てる */
+/** 文書にテーマを適用する */
 const applyTheme = (theme: Theme): void => {
   document.documentElement.dataset["theme"] = theme;
 };
@@ -36,7 +36,7 @@ type ThemeState = {
   theme: Theme;
   /** テーマを書き換え、保存領域の `theme` だけを書き換えて残す */
   setTheme: (theme: Theme) => void;
-  /** 保存領域の `theme` を外し、OS の設定のテーマに戻す */
+  /** 保存領域の `theme` を除外し、OS の設定のテーマに戻す */
   clearTheme: () => void;
 };
 

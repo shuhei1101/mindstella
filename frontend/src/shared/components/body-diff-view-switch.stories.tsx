@@ -20,7 +20,7 @@ export const Rendered: Story = { args: { view: "rendered" } };
 /** 「原文の差分」を押した状態 */
 export const Source: Story = { args: { view: "source" } };
 
-/** 「描いた結果」を押したまま、「原文の差分」にキーボードのフォーカスを置いた。マーカーの色の輪を出す */
+/** 「描いた結果」を押したまま、「原文の差分」にキーボードのフォーカスを配置した。マーカーの色の輪を出す */
 export const FocusOnOther: Story = {
   args: { view: "rendered" },
   play: ({ canvasElement }) => {

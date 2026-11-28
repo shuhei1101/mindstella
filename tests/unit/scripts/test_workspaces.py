@@ -38,10 +38,10 @@ PREVIEW_URL = "http://127.0.0.1:9100/w/mindstella-x-1/"
 
 
 class FakePreviews:
-    """配信を立てたことにして URL を返す配信の台帳。"""
+    """配信を起動したことにして URL を返却する配信の台帳。"""
 
     def start(self, root: Path) -> tuple[str, bool]:
-        """立てたことにする。"""
+        """起動したことにする。"""
         return PREVIEW_URL, True
 
     def __init__(self) -> None:
@@ -49,7 +49,7 @@ class FakePreviews:
         self.stopped: list[str] = []
 
     def url_of(self, root: Path) -> str:
-        """配っている URL を返す。"""
+        """配っている URL を返却する。"""
         return PREVIEW_URL
 
     def stop_workspace(self, workspace_id: str) -> None:
@@ -58,7 +58,7 @@ class FakePreviews:
 
 
 class FakeProjectIndex:
-    """配信元の行を持ち、project_index の関数の代わりに答える。"""
+    """配信元の行を持ち、project_index の関数の代わりに回答する。"""
 
     def __init__(self, settings_path: Path) -> None:
         """空の行で始める。"""
@@ -74,7 +74,7 @@ class FakeProjectIndex:
         self.delete_error: ProjectIndexError | None = None
 
     def get_settings(self, port: int) -> dict[str, Any]:
-        """設定のファイルのパスと行を返す。"""
+        """設定のファイルのパスと行を返却する。"""
         return {
             "settingsPath": str(self.settings_path),
             "version": "v1",
@@ -82,7 +82,7 @@ class FakeProjectIndex:
         }
 
     def add_source(self, port: int, row: dict[str, Any]) -> str:
-        """行を足す。同じ ID があれば足さない。"""
+        """行を追加する。同じ ID があれば追加しない。"""
         if self.add_error is not None:
             raise self.add_error
         self.added.append(row)
@@ -105,14 +105,14 @@ class FakeProjectIndex:
             self.rows[source_id]["outsideRead"] = changes["outside_read"]
 
     def delete_source(self, port: int, source_id: str) -> bool:
-        """行を削除する。行が無ければ偽を返す。"""
+        """行を削除する。行が無ければ偽を返却する。"""
         if self.delete_error is not None:
             raise self.delete_error
         self.deleted.append(source_id)
         return self.rows.pop(source_id, None) is not None
 
     def reload_sources(self, port: int) -> None:
-        """全ての配信元を読み直させたことを数える。"""
+        """全ての配信元を再読み込みさせたことを数える。"""
         if self.reload_error is not None:
             raise self.reload_error
         self.reloads += 1
@@ -128,7 +128,7 @@ def allowed(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def fake_pi(tmp_path: Path, allowed: Path, monkeypatch: pytest.MonkeyPatch) -> FakeProjectIndex:
-    """許可するフォルダを書いた設定のファイルと、偽の project-index の関数。"""
+    """許可するフォルダを書き込んだ設定のファイルと、偽の project-index の関数。"""
     settings_path = tmp_path / "settings.yaml"
     settings_path.write_text(
         yaml.safe_dump({"mindstella": {"allowed_dirs": [str(allowed)]}, "sources": []}),
@@ -147,7 +147,7 @@ def fake_pi(tmp_path: Path, allowed: Path, monkeypatch: pytest.MonkeyPatch) -> F
 
 @pytest.fixture
 def ctx(tmp_path: Path) -> SimpleNamespace:
-    """入口が渡す値。"""
+    """起点が引き渡す値。"""
     return SimpleNamespace(
         port=8784,
         pi_port=8786,
@@ -173,7 +173,7 @@ def _request(folder: Path, **changes: object) -> dict[str, Any]:
 
 
 def _write_session(ctx: SimpleNamespace, workspace_id: str, **changes: object) -> None:
-    """MindStella のセッションの状態を書く。"""
+    """MindStella のセッションの状態を書き込む。"""
     values: dict[str, Any] = {
         "session": "S-0123456789ab",
         "status": "stopped",
@@ -198,7 +198,7 @@ def test_workspace_id_for(tmp_path: Path) -> None:
 
 
 def test_validate_options(tmp_path: Path) -> None:
-    """形が合えば LaunchOptions を返す。"""
+    """構造が合えば LaunchOptions を返却する。"""
     plugin = tmp_path / "plugin"
     (plugin / ".claude-plugin").mkdir(parents=True)
     (plugin / ".claude-plugin" / "plugin.json").write_text('{"name": "aituber"}', encoding="utf-8")
@@ -224,7 +224,7 @@ def test_validate_options(tmp_path: Path) -> None:
 def test_validate_options_error(
     mcp_config: dict[str, Any] | None, plugin_json: str | None, stage: str, tmp_path: Path
 ) -> None:
-    """読めない指定は ApiError 422。"""
+    """読み込めない指定は ApiError 422。"""
     plugin = tmp_path / "plugin"
     (plugin / ".claude-plugin").mkdir(parents=True)
     if plugin_json is not None:
@@ -244,7 +244,7 @@ def _flow_settings(folder: Path) -> dict[str, Any]:
 
 
 def test_check_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """3 段とも通れば例外を送らない。"""
+    """3 段階とも通れば例外を送信しない。"""
     monkeypatch.setattr(project_index, "get_settings", lambda _port: _flow_settings(tmp_path))
     monkeypatch.setattr(project_index, "find_doc_path", lambda *_args: "docs/flow.yaml")
     monkeypatch.setattr(project_index, "doc_exists", lambda *_args: True)
@@ -342,7 +342,7 @@ def test_create_workspace_reopened(
 
 
 def _moved(allowed: Path, ctx: SimpleNamespace) -> tuple[str, Path, Path]:
-    """前のフォルダに作ったワークスペースを移した先のフォルダへ移し、ID と 2 つのフォルダを返す。"""
+    """前のフォルダに作ったワークスペースを移した先のフォルダへ移し、ID と 2 つのフォルダを返却する。"""
     before = allowed / "家計簿"
     after = allowed / "家計簿-移動後"
     _status, created = workspaces.create_workspace(_request(before), ctx)
@@ -420,7 +420,7 @@ def test_create_workspace_duplicate(
 def test_create_workspace_moved_patch_failed(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """行の変更が失敗すれば 502 で記録は消さない。"""
+    """行の変更が失敗すれば 502 で記録は削除しない。"""
     # 準備
     workspace_id, _before, after = _moved(allowed, ctx)
 
@@ -440,7 +440,7 @@ def test_create_workspace_moved_patch_failed(
 def test_create_workspace_rollback(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """配信元の登録に失敗したら、作った記録とこの依頼で書いた README を消す。"""
+    """配信元の登録に失敗したら、作った記録とこの依頼で書き込んだ README を削除する。"""
     folder = allowed / "家計簿"
     fake_pi.add_error = ProjectIndexError(None, "つながりません")
     with pytest.raises(ApiError) as caught:
@@ -456,7 +456,7 @@ def test_create_workspace_rollback(
 def test_create_workspace_rollback_keeps_user_readme(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """作成の前からあった利用者の README は、巻き戻しで消さない。"""
+    """作成の前からあった利用者の README は、巻き戻しで削除しない。"""
     folder = allowed / "家計簿"
     folder.mkdir()
     (folder / "README.md").write_text("利用者のメモ\n", encoding="utf-8")
@@ -472,7 +472,7 @@ def test_create_workspace_rollback_keeps_user_readme(
 def test_create_workspace_folder_not_allowed(
     has_key: bool, tmp_path: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """許可するフォルダの外は 403 で、何も書かない。"""
+    """許可するフォルダの外は 403 で、何も書き込まない。"""
     other = tmp_path / "other"
     other.mkdir()
     content: dict[str, Any] = {"sources": []}
@@ -498,7 +498,7 @@ def test_create_workspace_root_folder_exists(
     fake_pi: FakeProjectIndex,
     ctx: SimpleNamespace,
 ) -> None:
-    """記録が無く直下に docs/ か files/ があれば 409 で、何も書かない（異常系）。"""
+    """記録が無く直下に docs/ か files/ があれば 409 で、何も書き込まない（異常系）。"""
     # 準備
     folder = allowed / "家計簿"
     (folder / folder_name).mkdir(parents=True)
@@ -516,7 +516,7 @@ def test_create_workspace_root_folder_exists(
 
 
 def _legacy_folder(allowed: Path, version: str) -> Path:
-    """版 version の記録を持ち、設定に削除したキー playbooks を持つワークスペースのフォルダを作る。"""
+    """バージョン version の記録を持ち、設定に削除したキー playbooks を持つワークスペースのフォルダを作る。"""
     folder = allowed / "家計簿"
     records = folder / ".mindstella"
     (records / "docs").mkdir(parents=True)
@@ -533,7 +533,7 @@ def test_create_workspace_migrated(
     ctx: SimpleNamespace,
     patch_plugin_version: PatchPluginVersion,
 ) -> None:
-    """前の版の記録は移し替えて開き、報告を残す（正常系）。"""
+    """前のバージョンの記録は移し替えて開き、報告を残す（正常系）。"""
     # 準備
     patch_plugin_version("v0.14.0")
     folder = _legacy_folder(allowed, "v0.13.0")
@@ -545,7 +545,7 @@ def test_create_workspace_migrated(
     config = yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
     assert "playbooks" not in config
     assert read_point.load_migration_report(folder, state_root=ctx.state_root) is not None
-    # 配信の検知を立てない台帳でも、移し替えた後に前回の中身（rebase_snapshot の書き出し）がある
+    # 配信の検知を起動しない台帳でも、移し替えた後に前回の中身（rebase_snapshot の書き出し）がある
     assert (ctx.state_root / "workspaces" / body["id"] / "snapshot" / "docs").is_dir()
 
 
@@ -556,7 +556,7 @@ def test_create_workspace_newer(
     patch_plugin_version: PatchPluginVersion,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """記録の版が新しければ 409（異常系）。"""
+    """記録のバージョンが新しければ 409（異常系）。"""
     # 準備
     patch_plugin_version("v0.14.0")
     folder = _legacy_folder(allowed, "v9.0.0")
@@ -582,7 +582,7 @@ def test_create_workspace_migration_failed(
     folder = _legacy_folder(allowed, "v0.13.0")
 
     def _fail(*_args: object, **_kwargs: object) -> None:
-        """手順の失敗を送る。"""
+        """手順の失敗を送信する。"""
         raise StepFailedError("v0.14.0 の手順 1（call）: 手順が失敗しました")
 
     monkeypatch.setattr(migrator, "migrate", _fail)
@@ -594,7 +594,7 @@ def test_create_workspace_migration_failed(
 
 
 def test_ensure_agent_flows_source(fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
-    """行が無ければ足す（正常系）。"""
+    """行が無ければ追加する（正常系）。"""
     # 実行
     workspaces.ensure_agent_flows_source(ctx, [Path("/w")])
     # 検証
@@ -607,7 +607,7 @@ def test_ensure_agent_flows_source(fake_pi: FakeProjectIndex, ctx: SimpleNamespa
 
 
 def test_ensure_agent_flows_source_when_exists(fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
-    """行があれば何も送らない（正常系）。"""
+    """行があれば何も送信しない（正常系）。"""
     # 準備
     fake_pi.rows["mindstella-agent-flows"] = {"id": "mindstella-agent-flows", "config": [], "scope": {}}
     # 実行
@@ -619,7 +619,7 @@ def test_ensure_agent_flows_source_when_exists(fake_pi: FakeProjectIndex, ctx: S
 def test_ensure_agent_flows_source_when_failed(
     fake_pi: FakeProjectIndex, ctx: SimpleNamespace, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """足せなくても止めずに記録する（正常系）。"""
+    """追加できなくても止めずに記録する（正常系）。"""
     # 準備
     fake_pi.add_error = ProjectIndexError(None, "つながりません")
     # 実行
@@ -636,12 +636,12 @@ def test_create_workspace_rollback_failed(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """巻き戻しの削除に失敗しても 502 を返し、記録する。"""
+    """巻き戻しの削除に失敗しても 502 を返却し、記録する。"""
     folder = allowed / "家計簿"
     fake_pi.add_error = ProjectIndexError(500, "壊れています")
 
     def fail(*_args: object, **_kwargs: object) -> None:
-        """消せない。"""
+        """削除できない。"""
         raise OSError("busy")
 
     monkeypatch.setattr(workspaces.shutil, "rmtree", fail)
@@ -685,7 +685,7 @@ def test_close_workspace_unknown(ctx: SimpleNamespace) -> None:
 
 
 def _closed(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> str:
-    """クローズしたワークスペースを作り、ID を返す。"""
+    """クローズしたワークスペースを作り、ID を返却する。"""
     _status, created = workspaces.create_workspace(_request(allowed / "家計簿"), ctx)
     fake_pi.rows[created["id"]]["outsideRead"] = False
     _write_session(ctx, created["id"], close_pending=True)
@@ -880,7 +880,7 @@ def test_delete_workspace_concurrent(
 
 
 def _plugin_dir(base: Path, name: str) -> str:
-    """プラグインの定義を持つフォルダを作り、絶対パスを返す。"""
+    """プラグインの定義を持つフォルダを作り、絶対パスを返却する。"""
     folder = base / name
     manifest = folder / workspaces.PLUGIN_MANIFEST
     manifest.parent.mkdir(parents=True)
@@ -891,7 +891,7 @@ def _plugin_dir(base: Path, name: str) -> str:
 def _updatable(
     allowed: Path, ctx: SimpleNamespace, *, plugin_dirs: list[str] | None = None
 ) -> tuple[str, Path]:
-    """書き換えられるワークスペースを作り、ID と記録のフォルダを返す。"""
+    """書き換えられるワークスペースを作り、ID と記録のフォルダを返却する。"""
     ctx.write_lock = threading.Lock()
     body = _request(allowed / "家計簿", plugin_dirs=plugin_dirs or [])
     _status, created = workspaces.create_workspace(body, ctx)
@@ -899,12 +899,12 @@ def _updatable(
 
 
 def _config(folder: Path) -> dict[str, Any]:
-    """記録のフォルダの config.yaml を読む。"""
+    """記録のフォルダの config.yaml を読み込む。"""
     return yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
 
 
 def _launch_text(ctx: SimpleNamespace, workspace_id: str) -> str | None:
-    """launch.json の中身を読む。無ければ None。"""
+    """launch.json の中身を読み込む。無ければ None。"""
     path = state.workspace_dir(ctx.state_root, workspace_id) / state.LAUNCH_FILE
     return path.read_text(encoding="utf-8") if path.exists() else None
 
@@ -912,7 +912,7 @@ def _launch_text(ctx: SimpleNamespace, workspace_id: str) -> str | None:
 def test_update_workspace(
     tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """4 つの指定を書き換え、変わったキーを返す（正常系）。"""
+    """4 つの指定を書き換え、変わったキーを返却する（正常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     plugin = _plugin_dir(tmp_path, "aituber")
@@ -945,7 +945,7 @@ def test_update_workspace(
 def test_update_workspace_keeps_other_launch_key(
     tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """プラグインだけを渡すと、追加の MCP の記録を残す（正常系）。"""
+    """プラグインだけを引き渡すと、追加の MCP の記録を残す（正常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     before = (folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8")
@@ -980,7 +980,7 @@ def test_update_workspace_launch_record_missing(
 def test_update_workspace_flow_removed(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """flow: null は確かめずに flow を外す（正常系）。"""
+    """flow: null は確認せずに flow を除外する（正常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     called: list[object] = []
@@ -996,7 +996,7 @@ def test_update_workspace_flow_removed(
 def test_update_workspace_unchanged(
     tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """同じ値は書かず、changed が空（正常系）。"""
+    """同じ値は書き込まず、changed が空（正常系）。"""
     # 準備
     plugin = _plugin_dir(tmp_path, "aituber")
     workspace_id, folder = _updatable(allowed, ctx, plugin_dirs=[plugin])
@@ -1027,7 +1027,7 @@ def test_update_workspace_unchanged(
 def test_update_workspace_error_when_body_invalid(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, body: dict[str, Any]
 ) -> None:
-    """指定が無い・知らないキー・空の settings・形の違う値は 400（異常系）。"""
+    """指定が無い・知らないキー・空の settings・構造の違う値は 400（異常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     before = _config(folder)
@@ -1066,7 +1066,7 @@ def test_update_workspace_error_when_records_missing(
 def test_update_workspace_error_when_plugin_dir_unreadable(
     tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """読めないプラグインのフォルダは 422 で、ほかの指定も書かない（異常系）。"""
+    """読み込めないプラグインのフォルダは 422 で、ほかの指定も書き込まない（異常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     before = _config(folder)
@@ -1086,7 +1086,7 @@ def test_update_workspace_error_when_plugin_dir_unreadable(
 def test_update_workspace_error_when_settings_invalid(
     tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """スキーマに合わない設定は 422 で、何も書かない（異常系）。"""
+    """スキーマに合わない設定は 422 で、何も書き込まない（異常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     before = _config(folder)
@@ -1106,7 +1106,7 @@ def test_update_workspace_error_when_settings_invalid(
 def test_update_workspace_error_when_flow_unreadable(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """参照できない進め方の文書は 422 で、何も書かない（異常系）。"""
+    """参照できない進め方の文書は 422 で、何も書き込まない（異常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     before = _config(folder)
@@ -1132,7 +1132,7 @@ def test_update_workspace_error_when_launch_write_failed(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """launch.json を書けなければ config.yaml を戻して 500（異常系）。"""
+    """launch.json を書き込めなければ config.yaml を戻して 500（異常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     before = _config(folder)
@@ -1160,7 +1160,7 @@ def test_update_workspace_error_when_config_write_failed(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """config.yaml を書けなければ 500 で、launch.json を書かない（異常系）。"""
+    """config.yaml を書き込めなければ 500 で、launch.json を書き込まない（異常系）。"""
     # 準備
     workspace_id, _folder = _updatable(allowed, ctx)
     launch = _launch_text(ctx, workspace_id)
@@ -1226,7 +1226,7 @@ def _stale_schema(folder: Path) -> None:
 def test_create_workspace_schema_reloaded(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """スキーマの複製を書き直し、行を送らないときは全ての配信元を読み直させる（正常系）。"""
+    """スキーマの複製を書き直し、行を送信しないときは全ての配信元を再読み込みさせる（正常系）。"""
     # 準備
     folder = allowed / "家計簿"
     workspaces.create_workspace(_request(folder), ctx)
@@ -1243,7 +1243,7 @@ def test_create_workspace_schema_reloaded(
 def test_create_workspace_schema_rewritten_row_added(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """行を追加するときは読み直しを重ねて送らない（正常系）。"""
+    """行を追加するときは再読み込みを重ねて送信しない（正常系）。"""
     # 準備
     folder = allowed / "家計簿"
     _status, created = workspaces.create_workspace(_request(folder), ctx)
@@ -1261,7 +1261,7 @@ def test_create_workspace_schema_rewritten_row_added(
 def test_create_workspace_schema_reload_failed(
     allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
 ) -> None:
-    """読み直しに失敗したら 502（異常系）。"""
+    """再読み込みしに失敗したら 502（異常系）。"""
     # 準備
     folder = allowed / "家計簿"
     workspaces.create_workspace(_request(folder), ctx)
@@ -1277,7 +1277,7 @@ def test_create_workspace_schema_reload_failed(
 # 状態の取得のテストのワークスペースの ID
 STATUS_ID = "mindstella-家計簿-3f2a9c"
 
-# セッションの管理が返す MindStella のセッション
+# セッションの管理が返却する MindStella のセッション
 RUNNING_SESSION = {
     "id": "S-0123456789ab",
     "status": "running",
@@ -1302,7 +1302,7 @@ def _status_folder(tmp_path: Path, name: str, workspace_id: str) -> Path:
 
 
 def _write_rows(settings_path: Path, rows: list[tuple[str, Path, bool]]) -> None:
-    """グローバルの設定のファイルに配信元の行（ID・フォルダ・outside_read）を書く。"""
+    """グローバルの設定のファイルに配信元の行（ID・フォルダ・outside_read）を書き込む。"""
     settings_path.write_text(
         yaml.safe_dump(
             {
@@ -1333,7 +1333,7 @@ def _snapshot(*roots: Path) -> dict[str, bytes]:
 
 @pytest.fixture
 def status_ctx(tmp_path: Path) -> SimpleNamespace:
-    """グローバルの設定のファイルの場所を持つ、入口が渡す値。"""
+    """グローバルの設定のファイルの場所を持つ、起点が引き渡す値。"""
     return SimpleNamespace(
         port=8784,
         pi_port=8786,
@@ -1349,7 +1349,7 @@ def status_ctx(tmp_path: Path) -> SimpleNamespace:
 
 @pytest.fixture
 def listed_sessions(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
-    """セッションの管理の一覧の代わりに返す値（テストが close_pending を書き換える）。"""
+    """セッションの管理の一覧の代わりに返却する値（テストが close_pending を書き換える）。"""
     body: dict[str, Any] = {"sessions": [RUNNING_SESSION], "close_pending": False}
     monkeypatch.setattr(sessions, "list_sessions", lambda _workspace_id, _ctx: dict(body))
     return body
@@ -1420,7 +1420,7 @@ def test_workspace_status_by_state(
 def test_workspace_status_without_launch(
     status_workspace: Path, status_ctx: SimpleNamespace, listed_sessions: dict[str, Any]
 ) -> None:
-    """launch.json が無ければ偽で、中身を返さない（正常系）。"""
+    """launch.json が無ければ偽で、中身を返却しない（正常系）。"""
     # 準備
     state.delete_launch(status_ctx.state_root, STATUS_ID)
     # 実行
@@ -1526,7 +1526,7 @@ def test_workspace_status_unknown(status_ctx: SimpleNamespace) -> None:
 
 @pytest.fixture
 def listed_workspaces(tmp_path: Path, status_ctx: SimpleNamespace) -> None:
-    """ID の一覧に 4 つ（開いている 2 つ・クローズ済み 1 つ・配信元の行が無い 1 つ）を書く。"""
+    """ID の一覧に 4 つ（開いている 2 つ・クローズ済み 1 つ・配信元の行が無い 1 つ）を書き込む。"""
     folders = {
         name: _status_folder(tmp_path, name, f"mindstella-{name}-000000")
         for name in ("a", "b", "c", "d")

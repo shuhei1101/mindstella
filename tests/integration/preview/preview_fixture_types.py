@@ -1,4 +1,4 @@
-"""conftest の fixture が返す関数の型と、テストが共有する値（テストの引数の注釈・期待値に使う）。"""
+"""conftest の fixture が返却する関数の型と、テストが共有する値（テストの引数の注釈・期待値に使用する）。"""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ type WritePreview = Callable[..., str]
 type WriteReviewPreview = Callable[..., tuple[str, Path]]
 type WriteSamplePreview = Callable[[], str]
 type OpenPreview = Callable[..., Page]
-# 文字起こしのサービスの URL を渡して常駐サーバーを起動し、ワークスペースの配信の URL とフォルダを返す
+# 文字起こしのサービスの URL を引き渡して常駐サーバーを起動し、ワークスペースの配信の URL とフォルダを返却する
 type StartVoicePreview = Callable[..., tuple[str, Path]]
 
 # 本文に見出しと mermaid の図を持つ本文
@@ -45,7 +45,7 @@ MAIN_SELECTOR = "main#main"
 # ID のボタンの見えている枠の縦横の下限（px。デザイン方針の `--target-min`）
 ID_BUTTON_MIN_SIZE_PX = 24
 
-# ID のボタンの数と、全てのボタンの外形の幅と高さのうち一番小さい値を返す（`eval_on_selector_all` に渡す）
+# ID のボタンの数と、全てのボタンの外形の幅と高さのうち一番小さい値を返却する（`eval_on_selector_all` に引き渡す）
 ID_BUTTON_SIZE_JS = (
     "buttons => ({ count: buttons.length, smallest: Math.min(...buttons.flatMap("
     "b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; })) })"

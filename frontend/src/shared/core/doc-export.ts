@@ -4,7 +4,7 @@ import { MDMARK_PARAM_COPY_LABEL, embeddedHtmlRanges } from "@/shared/core/body-
 import { h } from "@/shared/core/dom-parts";
 import type { Item, RecordIndex } from "@/shared/core/records";
 
-/** エクスポートした 1 枚の HTML の `mdmark.mount` に渡す機能のオフ。用語と資料・調査のエイリアスのツールチップ（`glossary`・`backlinks`）は mdmark が描き、ファイルの外を指す機能を止める */
+/** エクスポートした 1 枚の HTML の `mdmark.mount` に引き渡す機能のオフ。用語と資料・調査のエイリアスのツールチップ（`glossary`・`backlinks`）は mdmark が描き、ファイルの外を指す機能を止める */
 export const MDMARK_EXPORT_FEATURES: Record<string, boolean> = {
   comments: false,
   print: false,
@@ -17,14 +17,14 @@ export type MdmarkAssets = { css: string; js: string };
 /** `mdmarkAssets` の結果。取れたら CSS と JavaScript の中身、取れなければ理由 */
 export type MdmarkAssetsResult = ({ ok: true } & MdmarkAssets) | { ok: false; reason: string };
 
-/** URL を読み、本文を返す。200 台でないときは投げる */
+/** URL を読み込み、本文を返却する。200 台でないときは投げる */
 const fetchText = async (url: string): Promise<string> => {
   const response = await fetch(url, { mode: "cors", credentials: "omit" });
   if (!response.ok) throw new Error(`${url} が ${response.status} を返しました`);
   return response.text();
 };
 
-/** 1 枚の HTML に入れる、設定のバージョンの mdmark の CSS と JavaScript の中身を `integrity` なしで取る。取れないときは拒否せず理由を返す */
+/** 1 枚の HTML に入れる、設定のバージョンの mdmark の CSS と JavaScript の中身を `integrity` なしで取る。取れないときは拒否せず理由を返却する */
 export const mdmarkAssets = async (): Promise<MdmarkAssetsResult> => {
   const urls = mdmarkUrls();
   try {
@@ -35,7 +35,7 @@ export const mdmarkAssets = async (): Promise<MdmarkAssetsResult> => {
   }
 };
 
-/** `script` 要素を閉じるタグ。このファイル自身が雛形の `script` 要素の中に入るため、閉じるタグをそのまま書かず、つないで作る */
+/** `script` 要素を閉じるタグ。このファイル自身が雛形の `script` 要素の中に入るため、閉じるタグをそのまま書き込まず、つないで作る */
 const SCRIPT_CLOSE = `<${"/"}script>`;
 
 /** HTML の文字として出す文字列にする（`&`・`<`・`>`・`"` を文字参照にする） */
@@ -43,7 +43,7 @@ const escapeHtml = (text: string): string => {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 };
 
-/** エクスポートした HTML が起動のときに流す JavaScript。mdmark の中身から Blob の URL を作って `import()` し、本文を描き */
+/** エクスポートした HTML が起動のときに実行する JavaScript。mdmark の中身から Blob の URL を作って `import()` し、本文を描き */
 const DOC_BOOT_SCRIPT = [
   "(async () => {",
   '  const data = JSON.parse(document.getElementById("doc-data").textContent);',
@@ -73,7 +73,7 @@ const DOC_BOOT_SCRIPT = [
   "})();",
 ].join("\n");
 
-/** エクスポートした HTML の、本文を置く枠の幅と余白 */
+/** エクスポートした HTML の、本文を配置する枠の幅と余白 */
 const DOC_PAGE_STYLE = "body{margin:0}.doc-page{max-width:60rem;margin:0 auto;padding:24px 16px}.doc-title{margin:0 0 16px}";
 
 /** 資料 1 件の本文を、mdmark の CSS と JavaScript を中に持ち、ネットにつながらなくても開ける 1 枚の HTML にする。`item` 自身と取り下げた資料・調査は、ツールチップの索引に入れない。JavaScript が `script` 要素を閉じるタグを含むときは組み立てずに投げる */
@@ -90,7 +90,7 @@ export const buildDocHtml = ({
 }): string => {
   if (/<\/script/i.test(assets.js)) throw new Error("mdmark の JavaScript が script 要素を閉じるタグを含むため、1 枚の HTML に入れられません");
   if (/<\/style/i.test(assets.css)) throw new Error("mdmark の CSS が </style を含むため、1 枚の HTML に入れられません");
-  // mdmark に渡す索引。用語集の用語と、item 自身と取り下げたものを除いた資料・調査
+  // mdmark に引き渡す索引。用語集の用語と、item 自身と取り下げたものを除いた資料・調査
   const documents = [...index.data.docs, ...index.data.research]
     .filter((entry) => entry.id !== item.id && entry.withdrawn !== true)
     .map((entry) => ({
@@ -106,7 +106,7 @@ export const buildDocHtml = ({
     meaning: term.meaning ?? "",
     ...(term.aliases === undefined ? {} : { aliases: term.aliases }),
   }));
-  // 本文・索引・文言を 1 つの JSON にする。`<` は HTML を壊さないよう、エスケープした形で入れる
+  // 本文・索引・文言を 1 つの JSON にする。`<` は HTML を壊さないよう、エスケープした構造で入れる
   const data = JSON.stringify({
     source,
     index: { docs: documents, terms },
@@ -138,7 +138,7 @@ export const buildDocHtml = ({
   ].join("\n");
 };
 
-/** 本文から `<!-- html -->` 〜 `<!-- /html -->` の範囲を印の行ごと除き、空行が 3 つ以上続くところを 2 つにまとめた Markdown を返す */
+/** 本文から `<!-- html -->` 〜 `<!-- /html -->` の範囲をマーカーの行ごと除き、空行が 3 つ以上続くところを 2 つにまとめた Markdown を返却する */
 export const stripEmbeddedHtml = (source: string): string => {
   const removed = new Set<number>();
   for (const { open, close } of embeddedHtmlRanges(source)) {

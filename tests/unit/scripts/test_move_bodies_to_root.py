@@ -43,7 +43,7 @@ def _source_config(paths_prefix: str) -> dict[str, Any]:
 # 移し替える前の配信の設定（paths_base を持たず、paths は記録のフォルダからの YAML の名前）
 OLD_SOURCE_CONFIG: dict[str, Any] = _source_config("")
 
-# 移し替えた後の配信の設定（paths_base を足し、paths を直下からのパスにする）
+# 移し替えた後の配信の設定（paths_base を追加し、paths を直下からのパスにする）
 NEW_SOURCE_CONFIG: dict[str, Any] = {**_source_config(".mindstella/"), "paths_base": ".."}
 
 # D-1 の変更履歴（移す前の本文の回）
@@ -54,7 +54,7 @@ D1_HISTORY: list[dict[str, Any]] = [
 
 @pytest.fixture
 def move_bodies_to_root(scripts_dir: Path) -> ModuleType:
-    """版のフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_move_bodies_to_root", path)
     assert spec is not None
@@ -65,19 +65,19 @@ def move_bodies_to_root(scripts_dir: Path) -> ModuleType:
 
 
 def _read_yaml(root: Path, name: str) -> Any:
-    """ワークスペースの記録のフォルダの YAML を読む。"""
+    """ワークスペースの記録のフォルダの YAML を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
 
 
 def _item(root: Path, name: str, item_id: str) -> dict[str, Any]:
-    """種類の YAML から ID の項目を返す。"""
+    """種類の YAML から ID の項目を返却する。"""
     return next(item for item in _read_yaml(root, name)["items"] if item["id"] == item_id)
 
 
 def _old_workspace(make_workspace: MakeWorkspace, make_item: MakeItem, *, with_files: bool = True) -> Path:
     """本文と release/ を記録のフォルダに持つ、移し替える前のワークスペースを作る。
 
-    with_files が真なら、埋め込むファイルの `.mindstella/files/clip.mp4` も置く。
+    with_files が真なら、埋め込むファイルの `.mindstella/files/clip.mp4` も配置する。
     """
     root = make_workspace(
         make_item("D-1", body="docs/D-1.mark.md", updated="2026-11-02T00:00:00+00:00", history=D1_HISTORY),
@@ -97,7 +97,7 @@ def _old_workspace(make_workspace: MakeWorkspace, make_item: MakeItem, *, with_f
 
 
 def test_migrate(move_bodies_to_root: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """本文と埋め込むファイルを直下へ移し、参照と配信の設定を書き換え、release/ を消す（正常系）。"""
+    """本文と埋め込むファイルを直下へ移し、参照と配信の設定を書き換え、release/ を削除する（正常系）。"""
     # 準備
     root = _old_workspace(make_workspace, make_item)
     # 実行
@@ -161,7 +161,7 @@ def test_migrate_when_root_folder_exists(
     file_name: str,
     with_files: bool,
 ) -> None:
-    """移し替えていないワークスペースの直下に docs/ か files/ があれば何も書かずに失敗する（異常系）。"""
+    """移し替えていないワークスペースの直下に docs/ か files/ があれば何も書き込まずに失敗する（異常系）。"""
     # 準備
     root = _old_workspace(make_workspace, make_item, with_files=with_files)
     (root / folder).mkdir()

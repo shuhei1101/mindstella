@@ -24,7 +24,7 @@ from workspace_fixtures import RECORD_DIR
 # 保存のパス
 SAVE_PATH = "/api/edits/save"
 
-# 別のサイトのページから送る送り元
+# 別のサイトのページから送信する送信元
 FOREIGN_ORIGIN = {"Origin": "https://attacker.example"}
 
 # edits.yaml の置き換えだけを失敗させる sitecustomize
@@ -45,12 +45,12 @@ os.replace = _failing_replace
 
 
 def _read_edits(root: Path) -> dict[str, Any]:
-    """ワークスペースの edits.yaml を読む。"""
+    """ワークスペースの edits.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
 
 
 def _find(items: list[dict[str, Any]], item_id: str) -> dict[str, Any]:
-    """項目の並びから、ID の項目を返す。"""
+    """項目の並びから、ID の項目を返却する。"""
     return next(item for item in items if item["id"] == item_id)
 
 
@@ -61,7 +61,7 @@ def test_normal(
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """検討事項のキー・案・採用の編集を当て、編集した人を利用者にして 1 つのまとまりにする（正常系）。"""
+    """検討事項のキー・案・採用の編集を適用し、編集した人を利用者にして 1 つのまとまりにする（正常系）。"""
     # 準備
     options = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
     root = make_workspace(make_item("D-1", tags=[{"name": "画面"}], options=options))
@@ -106,7 +106,7 @@ def test_normal_when_add_remove_settings(
     valid_settings: dict[str, Any],
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """足す項目に ID を振り、消す項目を消し、設定を書き換える（正常系）。"""
+    """追加する項目に ID を振り、削除する項目を削除し、設定を書き換える（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("T-1"), make_item("N-1"), settings={**valid_settings, "summary": "話し合い"}
@@ -230,7 +230,7 @@ def test_error_when_item_changed(
     serve_preview: Callable[[Path], str],
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """溜めた後に書き換わった項目への編集があれば、どの編集も当てない（異常系）。"""
+    """溜めた後に書き換わった項目への編集があれば、どの編集も適用しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("T-1"))
     write_edits(
@@ -260,7 +260,7 @@ def test_error_when_item_referenced(
     serve_preview: Callable[[Path], str],
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """ほかの項目が指している項目の削除があれば、どの編集も当てない（異常系）。"""
+    """ほかの項目が指している項目の削除があれば、どの編集も適用しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("D-2", related=[{"to": "D-1", "type": "depends_on"}]))
     write_edits(
@@ -289,7 +289,7 @@ def test_error_when_invalid_value(
     serve_preview: Callable[[Path], str],
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """当てた後の項目が参照の指す先に合わなければ、どの編集も当てない。まだ使われていないタグは止めない（異常系）。"""
+    """適用した後の項目が参照の指す先に合わなければ、どの編集も適用しない。まだ使用されていないタグは止めない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", tags=[{"name": "画面"}]))
     write_edits(
@@ -319,7 +319,7 @@ def test_error_when_write_fails(
     tmp_path: Path,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """edits.yaml だけ書けなければ、先に書いたファイルを前の中身に戻す（異常系）。"""
+    """edits.yaml だけ書き込めなければ、先に書き込んだファイルを前の中身に戻す（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(root, make_edit("E-1"))

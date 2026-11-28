@@ -24,7 +24,7 @@ WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
 # 送信しないことを確認するときに、送信のスレッドを待つ秒数
 NO_SEND_WAIT_SEC = 1.0
 
-# 状態のフォルダに書く MindStella のセッションの ID
+# 状態のフォルダに書き込む MindStella のセッションの ID
 SESSION_ID = "S-0123456789ab"
 
 
@@ -50,7 +50,7 @@ def _start(world: SessionWorld, webhook: FakeWebhook | None = None) -> None:
 def _write_unread(
     world: SessionWorld, make_post: MakePost, make_thread: MakeThread, write_threads: WriteThreads
 ) -> None:
-    """利用者が読んでいない AI の書き込み 2 件と、取り込み待ちの利用者の書き込み 1 件を持つスレッドを書く。"""
+    """利用者が読み込んでいない AI の書き込み 2 件と、取り込み待ちの利用者の書き込み 1 件を持つスレッドを書き込む。"""
     write_threads(
         world.folder(),
         make_thread(
@@ -85,7 +85,7 @@ def test_normal(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """起動中の MindStella のセッションと、未読の数・最後の更新を返す（正常系）。"""
+    """起動中の MindStella のセッションと、未読の数・最後の更新を返却する（正常系）。"""
     # 準備
     world = session_world
     world.set_claude_mode("responding")
@@ -115,7 +115,7 @@ def test_normal(
 
 
 def test_normal_when_stopped(session_world: SessionWorld) -> None:
-    """クローズ待ちのワークスペースを stopped で返す（正常系）。"""
+    """クローズ待ちのワークスペースを stopped で返却する（正常系）。"""
     # 準備
     world = session_world
     _start(world)
@@ -136,7 +136,7 @@ def test_normal_when_closed(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """クローズしたワークスペースも記録の数と日時を返す（正常系）。"""
+    """クローズしたワークスペースも記録の数と日時を返却する（正常系）。"""
     # 準備
     world = session_world
     _start(world)
@@ -154,7 +154,7 @@ def test_normal_when_closed(
 
 
 def test_normal_when_crashed(session_world: SessionWorld, webhook: FakeWebhook) -> None:
-    """ペインが無ければ crashed を返し、状態は書き換えない（正常系）。"""
+    """ペインが無ければ crashed を返却し、状態は書き換えない（正常系）。"""
     # 準備
     world = session_world
     _start(world, webhook)
@@ -174,7 +174,7 @@ def test_normal_when_crashed(session_world: SessionWorld, webhook: FakeWebhook) 
 
 
 def test_normal_when_launch_options_missing(session_world: SessionWorld) -> None:
-    """launch.json が無ければ偽を返し、中身は返さない（正常系）。"""
+    """launch.json が無ければ偽を返却し、中身は返却しない（正常系）。"""
     # 準備
     world = session_world
     _start(world)
@@ -203,7 +203,7 @@ def test_error_when_unknown(session_world: SessionWorld) -> None:
 
 
 def test_error_when_records_missing(session_world: SessionWorld) -> None:
-    """記録のフォルダが無くても、セッションの状態と警告を返す（異常系）。"""
+    """記録のフォルダが無くても、セッションの状態と警告を返却する（異常系）。"""
     # 準備
     world = session_world
     _start(world)
@@ -225,7 +225,7 @@ def test_error_when_records_missing(session_world: SessionWorld) -> None:
 
 
 def test_error_when_settings_unreadable(session_world: SessionWorld) -> None:
-    """グローバルの設定のファイルを読めなくても、セッションの状態と警告を返す（異常系）。"""
+    """グローバルの設定のファイルを読み込めなくても、セッションの状態と警告を返却する（異常系）。"""
     # 準備
     world = session_world
     _start(world)

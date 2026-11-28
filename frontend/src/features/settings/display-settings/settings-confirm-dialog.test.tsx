@@ -36,7 +36,7 @@ describe("SettingsConfirmDialog", () => {
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
 
-  // 書けない（異常系）
+  // 書き込めない（異常系）
   test("settings_confirm_dialog_when_error", async () => {
     // 準備
     server.use(

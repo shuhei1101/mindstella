@@ -7,7 +7,7 @@
 import * as zod from 'zod';
 
 /**
- * @summary ワークスペースの記録をその場で読んで返す
+ * @summary ワークスペースの記録をその場で読み込んで返却する
  */
 export const GetRecordsResponse = zod.looseObject({
   "settings": zod.looseObject({
@@ -64,7 +64,7 @@ export const GetRecordsResponse = zod.looseObject({
 
 
 /**
- * @summary レビュー中のコメントと書きかけを返す
+ * @summary レビュー中のコメントと書き込みかけを返却する
  */
 export const GetCommentsResponse = zod.looseObject({
   "items": zod.array(zod.looseObject({
@@ -74,7 +74,7 @@ export const GetCommentsResponse = zod.looseObject({
 
 
 /**
- * @summary コメントか返信 1 件をレビュー中に溜める（元に戻すときは id と created を渡す）
+ * @summary コメントか返信 1 件をレビュー中に溜める（元に戻すときは id と created を引き渡す）
  */
 export const AddCommentBody = zod.object({
   "target": zod.string().nullish(),
@@ -102,7 +102,7 @@ export const AddCommentResponse = zod.object({
 
 
 /**
- * @summary 保存待ちの編集を返す
+ * @summary 保存待ちの編集を返却する
  */
 export const GetEditsResponse = zod.looseObject({
   "items": zod.array(zod.looseObject({
@@ -130,7 +130,7 @@ export const AddEditResponse = zod.object({
 
 
 /**
- * @summary 保存待ちの編集 1 件を外す
+ * @summary 保存待ちの編集 1 件を除外する
  */
 export const CancelEditParams = zod.object({
   "id": zod.string()
@@ -159,7 +159,7 @@ export const SaveEditsResponse = zod.object({
 
 
 /**
- * @summary スレッドを書き込みと状態の記録ごと返す
+ * @summary スレッドを書き込みと状態の記録ごと返却する
  */
 export const GetThreadsResponse = zod.looseObject({
   "threads": zod.array(zod.looseObject({
@@ -173,7 +173,7 @@ export const GetThreadsResponse = zod.looseObject({
 
 
 /**
- * @summary レビュー中のコメント 1 件の本文を書き換えるか、箇所を外す
+ * @summary レビュー中のコメント 1 件の本文を書き換えるか、箇所を除外する
  */
 export const UpdateCommentParams = zod.object({
   "id": zod.string()
@@ -204,7 +204,7 @@ export const UpdateCommentResponse = zod.object({
 
 
 /**
- * @summary レビュー中のコメント 1 件を消し、元に戻すための中身を返す
+ * @summary レビュー中のコメント 1 件を削除し、元に戻すための中身を返却する
  */
 export const RemoveCommentParams = zod.object({
   "id": zod.string()
@@ -250,7 +250,7 @@ export const SendCommentsResponse = zod.looseObject({
 
 
 /**
- * @summary コメントの入力欄の書きかけを向けた先ごとに保つ
+ * @summary コメントの入力欄の書き込みかけを向けた先ごとに保つ
  */
 export const SaveDraftBody = zod.object({
   "target": zod.string().nullish(),
@@ -301,7 +301,7 @@ export const MarkThreadSeenResponse = zod.object({
 
 
 /**
- * @summary 見た目の既定と表示する種類の既定を config.yaml に書く
+ * @summary 確認した目の既定と表示する種類の既定を config.yaml に書き込む
  */
 export const PutConfigDisplayBody = zod.object({
   "visible_kinds": zod.array(zod.enum(['decisions', 'tasks', 'research', 'docs', 'terms', 'notes', 'logs']))
@@ -336,7 +336,7 @@ export const PostPresetResponse = zod.object({
 
 
 /**
- * @summary 文字起こしを使えるかと理由・用語集のプリセットの候補・ワークスペースの文字起こしの設定
+ * @summary 文字起こしを使用できるかと理由・用語集のプリセットの候補・ワークスペースの文字起こしの設定
  */
 export const GetTranscriptionResponse = zod.object({
   "available": zod.boolean(),
@@ -349,7 +349,7 @@ export const GetTranscriptionResponse = zod.object({
 
 
 /**
- * @summary 録音した音声を文字起こしし、起こした文字を返す
+ * @summary 録音した音声を文字起こしし、作成した文字を返却する
  */
 export const PostTranscriptionResponse = zod.object({
   "text": zod.string()
@@ -357,7 +357,7 @@ export const PostTranscriptionResponse = zod.object({
 
 
 /**
- * @summary 書き込み 1 件をレビュー中に溜めずにすぐスレッドへ送る
+ * @summary 書き込み 1 件をレビュー中に溜めずにすぐスレッドへ送信する
  */
 export const SendNowBody = zod.object({
   "target": zod.string().nullish(),

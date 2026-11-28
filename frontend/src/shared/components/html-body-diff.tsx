@@ -1,4 +1,4 @@
-// HTML の本文の差分（部品設計『HTMLの本文の差分.tsx』）。描いた結果の印と原文の差分を切り替える
+// HTML の本文の差分（部品設計『HTMLの本文の差分.tsx』）。描いた結果のマーカーと原文の差分を切り替える
 import { useCallback } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";

@@ -1,4 +1,4 @@
-"""部品設計『コメントの印.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
+"""部品設計『コメントのマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
 
 from __future__ import annotations
 

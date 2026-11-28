@@ -1,4 +1,4 @@
-// 差分の表示の時点と、項目ごとの印を返す。まとまりを開いたら既読にする（インターフェース定義『プレビューを開く』の制約「既読のまとまり」）
+// 差分の表示の時点と、項目ごとのマーカーを返却する。まとまりを開いたら既読にする（インターフェース定義『プレビューを開く』の制約「既読のまとまり」）
 import { useEffect } from "react";
 
 import { isEmbedded } from "@/shared/core/embedded";
@@ -26,7 +26,7 @@ export const useDiffView = (): DiffView => {
   useEffect(() => {
     if (openedSet !== null && !isEmbedded()) markRead(workspaceIdOf(), [openedSet]);
   }, [openedSet]);
-  // 端末の時点で差分を出せたときはその時点を URL に書き、解決できない時点は URL から外す
+  // 端末の時点で差分を出せたときはその時点を URL に書き込み、解決できない時点は URL から除外する
   const unresolved = changes !== null && search.diff !== undefined && point === null;
   useEffect(() => {
     if (search.diff === undefined && point !== null) setDiff(point.sel);

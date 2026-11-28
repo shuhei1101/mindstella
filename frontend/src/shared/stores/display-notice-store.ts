@@ -1,4 +1,4 @@
-// 表示の設定の知らせ（ワークスペースの既定が変わった知らせと、表示の設定のパネルの `message`）。パネルを開いていなくても知らせ、自分が既定にした直後は知らせない
+// 表示の設定の通知し（ワークスペースの既定が変わった通知と、表示の設定のパネルの `message`）。パネルを開いていなくても通知し、自分が既定にした直後は通知しない
 import { create } from "zustand";
 
 import type { SettingsDisplay } from "@/shared/api/generated/model";
@@ -8,11 +8,11 @@ import { formatJst } from "@/shared/core/format";
 export type DisplayMessage = { kind: "ok" | "info"; text: string };
 
 type DisplayNoticeState = {
-  /** 自分が既定にしようとしている値（読み直した記録で同じ値が届いたら、知らせずに外す） */
+  /** 自分が既定にしようとしている値（再読み込みした記録で同じ値が届いたら、通知せずに除外する） */
   saving: SettingsDisplay | null;
   /** パネルの `message` */
   message: DisplayMessage | null;
-  /** 画面の下に出している知らせを出した日時（出していなければ null） */
+  /** 画面の下に出している通知を出した日時（出していなければ null） */
   noticeAt: string | null;
 };
 
@@ -27,15 +27,15 @@ const useDisplayNoticeStore = create<DisplayNoticeState>()(() => ({ saving: null
 /** パネルの `message` */
 export const useDisplayMessage = (): DisplayMessage | null => useDisplayNoticeStore((state) => state.message);
 
-/** 画面の下に出している知らせの日時 */
+/** 画面の下に出している通知の日時 */
 export const useDisplayNoticeAt = (): string | null => useDisplayNoticeStore((state) => state.noticeAt);
 
-/** 既定にする前に、保存しようとしている値を控える */
+/** 既定にする前に、保存しようとしている値を記録する */
 export const expectDisplaySave = (display: SettingsDisplay): void => {
   useDisplayNoticeStore.setState({ saving: display });
 };
 
-/** 既定にできなかったとき、控えた値を外す */
+/** 既定にできなかったとき、記録した値を除外する */
 export const cancelDisplaySave = (): void => {
   useDisplayNoticeStore.setState({ saving: null });
 };
@@ -45,7 +45,7 @@ export const markDisplaySaved = (at: string): void => {
   useDisplayNoticeStore.setState({ message: { kind: "ok", text: `ワークスペースの既定にしました（${formatJst(at)}）。` } });
 };
 
-/** 読み直した記録の既定が前と違うとき、画面の下の知らせとパネルの `message` を出す。自分が既定にした値と同じなら知らせない */
+/** 再読み込みした記録の既定が前と違うとき、画面の下の通知とパネルの `message` を出す。自分が既定にした値と同じなら通知しない */
 export const displayChanged = ({ next, at }: { next: SettingsDisplay | undefined; at: string }): void => {
   const { saving } = useDisplayNoticeStore.getState();
   if (saving !== null && sameDisplay(saving, next)) {
@@ -55,7 +55,7 @@ export const displayChanged = ({ next, at }: { next: SettingsDisplay | undefined
   useDisplayNoticeStore.setState({ saving: null, noticeAt: at, message: { kind: "info", text: `ワークスペースの既定が変わりました（${formatJst(at)}）。` } });
 };
 
-/** 画面の下の知らせを消す */
+/** 画面の下の通知を削除する */
 export const clearDisplayNotice = (): void => {
   useDisplayNoticeStore.setState({ noticeAt: null });
 };

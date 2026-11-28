@@ -1,4 +1,4 @@
-// 表・ボード・カードが今描いている並び（ボードは列ごと）。詳細の一覧の並びの前後に使い、URL には持たせない
+// 表・ボード・カードが今描いている並び（ボードは列ごと）。詳細の一覧の並びの前後に使用し、URL には持たせない
 import { create } from "zustand";
 
 type ListOrderState = {
@@ -23,7 +23,7 @@ export const useListOrderStore = create<ListOrderState>()((set) => ({
 /** 並びの中の位置と前後 */
 export type Sibling = { position: number; total: number; prev: string | null; next: string | null };
 
-/** 開いている項目を含む並びを探し、位置・件数・前後の ID を返す。含む並びが無ければ null */
+/** 開いている項目を含む並びを探し、位置・件数・前後の ID を返却する。含む並びが無ければ null */
 export const siblingOf = (orders: readonly (readonly string[])[], id: string): Sibling | null => {
   for (const order of orders) {
     const index = order.indexOf(id);

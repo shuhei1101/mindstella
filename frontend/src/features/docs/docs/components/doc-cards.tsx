@@ -27,9 +27,9 @@ export type DocCardProps = {
   comments: Record<string, number>;
   edit: ScreenEdit | null;
   onOpen: (id: string) => void;
-  /** 渡すとタグを押せるようにし、押したタグを絞り込みに加える */
+  /** 引き渡すとタグを押せるようにし、押したタグを絞り込みに加える */
   onSelectTag?: (name: string) => void;
-  /** 渡すとカードの右上に星を配置し、押すとお気に入りに登録・解除する */
+  /** 引き渡すとカードの右上に星を配置し、押すとお気に入りに登録・解除する */
   favorite?: { on: boolean; onToggle: () => void };
 };
 
@@ -39,7 +39,7 @@ export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit,
   const pending = edit?.marks[doc.id];
   const count = comments[doc.id] ?? 0;
   return (
-    // カードの中にタグのボタンを置くため、外枠は div にし、タイトルのボタンの ::after をカード全体へ広げる
+    // カードの中にタグのボタンを配置するため、外枠は div にし、タイトルのボタンの ::after をカード全体へ広げる
     <div data-card={doc.id} className={cn("relative flex w-full flex-col gap-1 rounded-card border border-border-soft bg-card p-3 text-left hover:bg-row-hover has-focus-visible:outline-2 has-focus-visible:outline-ring", selected && inBoard && "border-mark bg-row-selected", pending === "remove" && "opacity-60", favorite !== undefined && "pr-9")}>
       {favorite === undefined ? null : <FavoriteToggle title={doc.title} on={favorite.on} onToggle={favorite.onToggle} className="absolute top-2 right-2" />}
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -92,7 +92,7 @@ export type DocCardsProps = {
   /** カードを押した。`order` は描いた並びの ID */
   onOpen: (id: string, order: string[]) => void;
   onSelectTag?: (name: string) => void;
-  /** お気に入りに登録した項目の ID（渡すと各カードに星を配置する） */
+  /** お気に入りに登録した項目の ID（引き渡すと各カードに星を配置する） */
   favorites?: ReadonlySet<string>;
   /** お気に入りを先頭に並べるか */
   favoritesFirst?: boolean;

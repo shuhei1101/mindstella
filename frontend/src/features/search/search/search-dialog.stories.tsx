@@ -1,4 +1,4 @@
-// 全体の検索のストーリー。記録は props で渡す
+// 全体の検索のストーリー。記録は props で引き渡す
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
@@ -37,14 +37,14 @@ type Story = StoryObj<typeof meta>;
 /** 開いたとき（言葉が空） */
 export const Empty: Story = {};
 
-/** 段ごとの見出しの下に結果を並べる */
+/** 段階ごとの見出しの下に結果を並べる */
 export const Hits: Story = { args: { initial: "D-1" } };
 
-/** 当たらない */
+/** 該当しない */
 export const NoHit: Story = { args: { initial: "無い言葉" } };
 
 /** 開いている画面の絞り込みの値が検索の文字で始まる。結果の先頭に絞り込みの候補を並べる */
 export const FilterCandidates: Story = { args: { initial: "下書き", filterCandidates: docFilters } };
 
-/** 絞り込みの値が当たり、項目は当たらない */
+/** 絞り込みの値が該当し、項目は該当しない */
 export const FilterCandidatesOnly: Story = { args: { initial: "確認", filterCandidates: docFilters } };

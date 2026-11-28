@@ -14,19 +14,19 @@ NARROW_POST_RATIO = 0.9
 
 POST = "#storybook-root > article"
 
-# 書き込みの線の太さと種類（左・上）と角丸を読む
+# 書き込みの線の太さと種類（左・上）と角丸を読み込む
 LINES_JS = "e => { const s = getComputedStyle(e); return { left: s.borderLeftWidth !== '0px', leftStyle: s.borderLeftStyle, top: s.borderTopWidth, radius: s.borderTopLeftRadius }; }"
 
-# 本文が mdmark で描き終わり、mermaid を読み終えた後の描き直しも済んだか（本文を持たない記録の行は待たない）
+# 本文が mdmark で描き終わり、mermaid を読み込み終えた後の描き直しも済んだか（本文を持たない記録の行は待たない）
 BODY_RENDERED_JS = "() => !document.querySelector('#storybook-root [data-part=body]') || (document.querySelector('#storybook-root [data-part=body] .md') !== null && window.mermaid !== undefined)"
 
 
 @pytest.fixture
 def open_story(open_story: OpenStory) -> OpenStory:
-    """ストーリーを開き、本文を mdmark で描き終えるまで待つ関数を返す。"""
+    """ストーリーを開き、本文を mdmark で描き終えるまで待つ関数を返却する。"""
 
     def _open(story_id: str) -> Page:
-        """ストーリーを開いて、本文の描き終わりを待つ。"""
+        """ストーリーを開いて、本文の描き終了を待つ。"""
         page = open_story(story_id)
         page.wait_for_function(BODY_RENDERED_JS)
         return page
@@ -35,7 +35,7 @@ def open_story(open_story: OpenStory) -> OpenStory:
 
 
 def test_user_post(open_story: OpenStory) -> None:
-    """利用者の書き込み。右に寄せ、左に線を引き、頭に「あなた」と日時を出し、カードの見た目を重ねない（正常系）。"""
+    """利用者の書き込み。右に統一し、左に線を引き、頭に「あなた」と日時を出し、カードの確認した目を重ねない（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--user-post")
     # 検証
@@ -54,7 +54,7 @@ def test_user_post(open_story: OpenStory) -> None:
 
 
 def test_ai_post(open_story: OpenStory) -> None:
-    """AI の書き込み。左に寄せ、頭に「AI」と日時を出し、記録にある項目の ID はその項目を開くボタン、段落の中の改行は改行（`br`）として出す（正常系）。"""
+    """AI の書き込み。左に統一し、頭に「AI」と日時を出し、記録にある項目の ID はその項目を開くボタン、段落の中の改行は改行（`br`）として出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--ai-post")
     # 検証
@@ -139,7 +139,7 @@ def test_thread_id_links(open_story: OpenStory) -> None:
 
 
 def test_closed_event(open_story: OpenStory) -> None:
-    """利用者がクローズにした記録。枠の無い 1 行にチェックの印・「あなたがクローズにしました」・日時、次の行に理由を出す（正常系）。"""
+    """利用者がクローズにした記録。枠の無い 1 行にチェックのマーカー・「あなたがクローズにしました」・日時、次の行に理由を出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--closed-event")
     # 検証
@@ -152,7 +152,7 @@ def test_closed_event(open_story: OpenStory) -> None:
 
 
 def test_reopened_event(open_story: OpenStory) -> None:
-    """利用者が理由を書かずにオープンに戻した記録。戻す印と「あなたがオープンに戻しました」・日時の 1 行だけを出す（正常系）。"""
+    """利用者が理由を書き込まずにオープンに戻した記録。戻すマーカーと「あなたがオープンに戻しました」・日時の 1 行だけを出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--reopened-event")
     # 検証
@@ -162,7 +162,7 @@ def test_reopened_event(open_story: OpenStory) -> None:
 
 
 def test_ai_closed_event(open_story: OpenStory) -> None:
-    """AI がクローズにした記録。書き手を「AI が」にする（正常系）。"""
+    """AI がクローズにした記録。作成者を「AI が」にする（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--ai-closed-event")
     # 検証
@@ -180,7 +180,7 @@ def test_ai_reopened_event(open_story: OpenStory) -> None:
 
 
 def test_pending(open_story: OpenStory) -> None:
-    """レビュー中の返信。利用者の書き込みと同じく右に寄せ、破線の左の線と頭に「レビュー中」の印、右上に「修正」「削除」を出し、日時は出さない（正常系）。"""
+    """レビュー中の返信。利用者の書き込みと同じく右に統一し、破線の左の線と頭に「レビュー中」のマーカー、右上に「修正」「削除」を出し、日時は出さない（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending")
     # 検証
@@ -212,7 +212,7 @@ def test_pending_editing(open_story: OpenStory) -> None:
 
 
 def test_pending_edit_failed(open_story: OpenStory) -> None:
-    """書き換えを保てなかった。入力を残し、印のアイコンと理由を出す（異常系）。"""
+    """書き換えを保てなかった。入力を残し、マーカーのアイコンと理由を出す（異常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-edit-failed")
     # 検証
@@ -226,7 +226,7 @@ def test_pending_edit_failed(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 390px。AI の書き込みは左に寄せたまま、書き込みの幅を部品の幅の 9 割以上に広げる（正常系）。"""
+    """幅 390px。AI の書き込みは左に統一したまま、書き込みの幅を部品の幅の 9 割以上に広げる（正常系）。"""
     # 準備
     page = open_story("comments-threadpost--narrow")
     page.set_viewport_size(NARROW_SIZE)
@@ -245,7 +245,7 @@ def test_narrow(open_story: OpenStory) -> None:
 # まとまりのリンク
 SET_LINK = f"{POST} [data-part=body] a.setlink"
 
-# 本文の色の付いた文字の色（`--accent`）の実際の色を読む
+# 本文の色の付いた文字の色（`--accent`）の実際の色を読み込む
 ACCENT_COLOR_JS = """(() => {
   const probe = document.createElement('i');
   probe.style.color = 'var(--mark)';
@@ -263,7 +263,7 @@ ACTIVE_TEXT_JS = "document.activeElement?.textContent ?? ''"
 
 
 def _assert_link_looks_like_body_link(page: Page, selector: str) -> None:
-    """まとまりのリンクが、詳細の本文のリンクと同じ色の付いた文字と下線で出ていることを確かめる。"""
+    """まとまりのリンクが、詳細の本文のリンクと同じ色の付いた文字と下線で出ていることを確認する。"""
     style = page.eval_on_selector(selector, LINK_STYLE_JS)
     assert style == {"color": page.evaluate(ACCENT_COLOR_JS), "line": "underline"}
 
@@ -280,7 +280,7 @@ def test_change_set_link(open_story: OpenStory) -> None:
     assert page.get_by_role("link", name="A-14 の手引きの書き直し").count() == 1
     assert page.locator(f"{SET_LINK} button").count() == 0
     _assert_link_looks_like_body_link(page, SET_LINK)
-    # 検証（外の A-14・D-12 は項目を開くボタンで、記録に無いまとまりを指す書き方はリンクにせず文言だけを出す）
+    # 検証（外部の A-14・D-12 は項目を開くボタンで、記録に無いまとまりを指す記載方法はリンクにせず文言だけを出す）
     assert page.eval_on_selector_all(
         f"{POST} button.idlink", "buttons => buttons.map(b => b.textContent)"
     ) == ["A-14", "D-12"]
@@ -303,7 +303,7 @@ def test_change_set_link(open_story: OpenStory) -> None:
 
 
 def test_change_set_link_not_linked(open_story: OpenStory) -> None:
-    """まとまりのリンクにしない書き方（`since`・`diff` の無いハッシュ）はリンクにせず文言だけを出し、他の引数つきは `diff` だけを読んでリンクにする（正常系）。"""
+    """まとまりのリンクにしない記載方法（`since`・`diff` の無いハッシュ）はリンクにせず文言だけを出し、他の引数つきは `diff` だけを読み込んでリンクにする（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--change-set-link-not-linked")
     # 検証
@@ -317,7 +317,7 @@ def test_change_set_link_not_linked(open_story: OpenStory) -> None:
 
 
 def test_pending_change_set_link(open_story: OpenStory) -> None:
-    """レビュー中の返信の中でも、破線の左の線の中に同じ見た目のまとまりのリンクを出し、外の項目の ID はボタンにする（正常系）。"""
+    """レビュー中の返信の中でも、破線の左の線の中に同じ確認した目のまとまりのリンクを出し、外部の項目の ID はボタンにする（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-change-set-link")
     # 検証
@@ -361,7 +361,7 @@ def _wait_more_measured(page: Page) -> None:
     page.wait_for_selector("button[data-part=more]")
 
 
-# レビュー中の書き込みの本文を畳んでいるかと、開閉のボタンの文字・読み上げの名前・開いているか・置いた行を返す
+# レビュー中の書き込みの本文を畳んでいるかと、開閉のボタンの文字・読み上げの名前・開いているか・配置した行を返却する
 FOLD_STATE_SCRIPT = """(post) => {
     const more = document.querySelector(`${post} button[data-part=more]`);
     return {
@@ -375,7 +375,7 @@ FOLD_STATE_SCRIPT = """(post) => {
 
 
 def test_pending_folded(open_story: OpenStory) -> None:
-    """改行で 8 行のレビュー中の返信。行の高さの 5 行分までを出し、本文の下の行に下向きの印と「続きを表示」を出す（正常系）。"""
+    """改行で 8 行のレビュー中の返信。行の高さの 5 行分までを出し、本文の下の行に下向きのマーカーと「続きを表示」を出す（正常系）。"""
     # 準備
     page = open_story("comments-threadpost--pending-folded")
     _wait_more_measured(page)
@@ -400,7 +400,7 @@ def test_pending_folded(open_story: OpenStory) -> None:
 
 
 def test_pending_opened(open_story: OpenStory) -> None:
-    """開いたレビュー中の返信。全文を出し、本文の下の行に上向きの印と「折りたたむ」を出す（`aria-expanded="true"`）（正常系）。"""
+    """開いたレビュー中の返信。全文を出し、本文の下の行に上向きのマーカーと「折りたたむ」を出す（`aria-expanded="true"`）（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-opened")
     _wait_more_measured(page)
@@ -412,7 +412,7 @@ def test_pending_opened(open_story: OpenStory) -> None:
 
 
 def test_long_ai_post(open_story: OpenStory) -> None:
-    """改行で 8 行の AI の書き込み。送った書き込みは畳まず全文を出し、「続きを表示」を出さない（正常系）。"""
+    """改行で 8 行の AI の書き込み。送信した書き込みは畳まず全文を出し、「続きを表示」を出さない（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--long-ai-post")
     page.wait_for_selector(f"{POST} [data-part=body] ol")
@@ -422,12 +422,12 @@ def test_long_ai_post(open_story: OpenStory) -> None:
     assert page.locator(f"{POST} [data-part=body] ol > li").count() == 7
 
 
-# ボタンの読み上げの名前（アイコンだけのボタンは aria-label、文字のボタンは文字）を並びの順に返す
+# ボタンの読み上げの名前（アイコンだけのボタンは aria-label、文字のボタンは文字）を並びの順に返却する
 BUTTON_NAMES_JS = "(buttons) => buttons.map((button) => button.getAttribute('aria-label') ?? button.textContent.trim())"
 
 
 def test_pending_editing_recording(open_story: OpenStory) -> None:
-    """レビュー中の返信の修正の入力で録音中。「キャンセル」「修正」とマイクの位置に × と ✓ を置き、入力欄の場所に入力欄の幅の波形、下に経過の時間を出す（正常系）。"""
+    """レビュー中の返信の修正の入力で録音中。「キャンセル」「修正」とマイクの位置に × と ✓ を配置し、入力欄の場所に入力欄の幅の波形、下に経過の時間を出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-recording")
     # 検証
@@ -464,7 +464,7 @@ def test_pending_editing_inserted(open_story: OpenStory) -> None:
 
 
 def test_pending_editing_voice_disabled(open_story: OpenStory) -> None:
-    """ほかの入力欄で音声入力中。修正の入力のマイクを押せない見た目にし、理由をツールチップに出す。入力と「修正」はできる（正常系）。"""
+    """ほかの入力欄で音声入力中。修正の入力のマイクを押せない確認した目にし、理由をツールチップに出す。入力と「修正」はできる（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-voice-disabled")
     # 検証
@@ -510,7 +510,7 @@ FITS_JS = "(e) => e.scrollWidth <= e.clientWidth + 1"
 
 
 def _assert_fits_pane(page: Page) -> None:
-    """書き込みがパネルの幅を超えず、本文・ページが横にスクロールしないことを確かめる。"""
+    """書き込みがパネルの幅を超えず、本文・ページが横にスクロールしないことを確認する。"""
     post = page.locator(PANE_POST)
     box = post.bounding_box()
     assert box is not None

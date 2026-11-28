@@ -15,7 +15,7 @@ from workspace_fixtures import RECORD_DIR
 # 既定の書き換えのパス
 DISPLAY_PATH = "/api/config/display"
 
-# 書き換えてから知らせが届くまでを待つ上限秒数
+# 書き換えてから通知が届くまでを待つ上限秒数
 CHANGED_WITHIN_SEC = 2
 
 # 用語集を除いた 6 種類
@@ -28,7 +28,7 @@ def _put(url: str, payload: dict[str, Any], **headers: str) -> Any:
 
 
 def _read_settings(root: Path) -> dict[str, Any]:
-    """ワークスペースの config.yaml を読む。"""
+    """ワークスペースの config.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
 
@@ -37,7 +37,7 @@ def test_normal(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """表示する種類の既定を書き、ほかのキーを残す（正常系）。"""
+    """表示する種類の既定を書き込み、ほかのキーを残す（正常系）。"""
     # 準備
     root = make_workspace()
     before = _read_settings(root)
@@ -57,7 +57,7 @@ def test_normal(
 def test_error_when_value_invalid(
     make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]
 ) -> None:
-    """選べない種類は書かない（異常系）。"""
+    """選べない種類は書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)
@@ -75,7 +75,7 @@ def test_error_when_value_invalid(
 def test_error_when_origin_mismatch(
     make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]
 ) -> None:
-    """別のサイトのページからは書かない（異常系）。"""
+    """別のサイトのページからは書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)
@@ -96,7 +96,7 @@ def test_error_when_write_fails(
     serve_preview: Callable[[Path], str],
     lock_dirs: LockDirs,
 ) -> None:
-    """ワークスペースのフォルダに書けないと、理由を返して何も変えない（異常系）。"""
+    """ワークスペースのフォルダに書き込めないと、理由を返却して何も変えない（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)
@@ -116,7 +116,7 @@ def test_error_when_write_fails(
 def test_error_when_removed_key_sent(
     make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]
 ) -> None:
-    """削除したネットワークの見た目の既定を送ると、書かずに知らないキーを返す（異常系）。"""
+    """削除したネットワークの確認した目の既定を送信すると、書き込まずに知らないキーを返却する（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)

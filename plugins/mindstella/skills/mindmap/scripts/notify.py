@@ -15,7 +15,7 @@ from typing import Any, Literal
 
 logger = logging.getLogger("mindstella.notify")
 
-# 停止の通知に渡す止まった理由
+# 停止の通知に引き渡す止まった理由
 StopReason = Literal[
     "stop_requested",
     "force_stopped",

@@ -14,7 +14,7 @@ import pytest
 
 import session_hook
 
-# 常駐サーバーのポート（post を差し替えるテストでは使わない）
+# 常駐サーバーのポート（post を差し替えるテストでは使用しない）
 PORT = 8784
 
 # MindStella のセッションの環境変数
@@ -25,7 +25,7 @@ ENVIRON = {
     "TMUX": "/tmp/tmux-1000/default,123,0",
 }
 
-# 再開の状況として返す注入文
+# 再開の状況として返却する注入文
 CONTEXT = "再開しました。取り込み待ちのコメントが 1 件あります。mindstella/startup を参照して先に進めてください。"
 
 type ServeJson = Callable[[dict[str, Any]], tuple[int, list[tuple[str, Any]]]]
@@ -33,19 +33,19 @@ type ServeJson = Callable[[dict[str, Any]], tuple[int, list[tuple[str, Any]]]]
 
 @pytest.fixture
 def serve_json() -> Iterator[ServeJson]:
-    """受けた経路と本文を記録し、決めた JSON を 200 で返す HTTP のサーバーを空きポートで立てる関数を返す。"""
+    """受けた経路と本文を記録し、決めた JSON を 200 で返却する HTTP のサーバーを空きポートで起動する関数を返却する。"""
     servers: list[ThreadingHTTPServer] = []
 
     def _serve(response: dict[str, Any]) -> tuple[int, list[tuple[str, Any]]]:
-        """サーバーを立て、ポートと受けた要求の記録を返す。"""
+        """サーバーを起動し、ポートと受けた要求の記録を返却する。"""
         received: list[tuple[str, Any]] = []
         payload = json.dumps(response).encode("utf-8")
 
         class Handler(BaseHTTPRequestHandler):
-            """受けた経路と本文を記録して 200 を返す。"""
+            """受けた経路と本文を記録して 200 を返却する。"""
 
             def do_POST(self) -> None:
-                """記録して 200 を返す。"""
+                """記録して 200 を返却する。"""
                 length = int(self.headers.get("Content-Length") or 0)
                 received.append((self.path, json.loads(self.rfile.read(length))))
                 self.send_response(200)
@@ -68,7 +68,7 @@ def serve_json() -> Iterator[ServeJson]:
 
 
 def _resume_status(**changes: Any) -> dict[str, Any]:
-    """注入文と until_seq を持ち、超えた件数が 0 の再開の状況に渡したキーを重ねて返す。"""
+    """注入文と until_seq を持ち、超えた件数が 0 の再開の状況に引き渡したキーを重ねて返却する。"""
     status: dict[str, Any] = {
         "trigger": "resume",
         "awaiting_threads": 1,
@@ -87,14 +87,14 @@ def _context_of(stdout: io.StringIO) -> str:
 
 
 def test_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """SessionStart で設定のフォルダとともに送り、状況を注入してから時点を進める（正常系）。"""
+    """SessionStart で設定のフォルダとともに送信し、状況を注入してから時点を進める（正常系）。"""
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
     calls: list[tuple[str, Any]] = []
     stdout = io.StringIO()
 
     def _advance(port: int, session: str, until_seq: int) -> None:
-        """時点を進めた順と、その時点で書き終えていた標準出力を控える。"""
+        """時点を進めた順と、その時点で書き込み終えていた標準出力を記録する。"""
         calls.append(("advance", (until_seq, stdout.getvalue())))
 
     # 実行
@@ -124,7 +124,7 @@ def test_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_main_without_config_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """CLAUDE_CONFIG_DIR が無ければ ~/.claude の絶対パスを送る（正常系）。"""
+    """CLAUDE_CONFIG_DIR が無ければ ~/.claude の絶対パスを送信する（正常系）。"""
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
@@ -165,7 +165,7 @@ def test_main_ordinary_session() -> None:
 
 
 def test_main_server_down(capsys: pytest.CaptureFixture[str]) -> None:
-    """送れなくても 0（異常系）。"""
+    """送信できなくても 0（異常系）。"""
 
     # 準備
     def fail(*_args: object) -> None:
@@ -316,7 +316,7 @@ def test_fallback_context(
 
 
 def test_main_when_rate_limit() -> None:
-    """stop-failure で error を送る（正常系）。"""
+    """stop-failure で error を送信する（正常系）。"""
     # 準備
     sent: list[dict[str, Any]] = []
     stdout = io.StringIO()
@@ -388,7 +388,7 @@ def test_balancer_account_from(environ: dict[str, str], expected: str | None) ->
 
 
 def test_main_when_balancer_account(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """SessionStart で借りたアカウント名を balancer_account で送る（正常系）。"""
+    """SessionStart で借りたアカウント名を balancer_account で送信する（正常系）。"""
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
     sent: list[dict[str, Any]] = []

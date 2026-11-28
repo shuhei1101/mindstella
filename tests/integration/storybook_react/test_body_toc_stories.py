@@ -44,7 +44,7 @@ def test_default(open_story: OpenStory) -> None:
 
 
 def test_open(open_story: OpenStory) -> None:
-    """開いた目次の上端に「目次」を置き、下の階層の見出しを字下げする。Esc で閉じてボタンへフォーカスを戻す（正常系）。"""
+    """開いた目次の上端に「目次」を配置し、下の階層の見出しを字下げする。Esc で閉じてボタンへフォーカスを戻す（正常系）。"""
     # 準備
     page = open_story("shared-bodytoc--open")
     nav = page.get_by_role("navigation", name="本文の目次")

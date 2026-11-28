@@ -8,12 +8,12 @@ from .fixture_types import CallTool, MakeWorkspace, SnapshotTree
 from .history_helpers import DECISION_ITEM, add_item, commit, remove_item, update_item
 from workspace_fixtures import RECORD_DIR
 
-# 手で崩した `changes.yaml`（`pending` から `added` を消した）
+# 手で崩した `changes.yaml`（`pending` から `added` を削除した）
 BROKEN_CHANGES = "last_seq: 0\nsets: []\npending:\n  changed: []\n"
 
 
 def test_normal(make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree) -> None:
-    """足した項目と、変えた項目・変えたキーを返し、何も書き換えない（正常系）。"""
+    """追加した項目と、変えた項目・変えたキーを返却し、何も書き換えない（正常系）。"""
     # 準備
     root = make_workspace()
     decision_id = add_item(call_tool, root, "decision", DECISION_ITEM)
@@ -36,7 +36,7 @@ def test_normal(make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tre
 
 
 def test_normal_when_empty(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
-    """まとめていない変更が無ければ、空の一覧を返し、changes.yaml を作らない（正常系）。"""
+    """まとめていない変更が無ければ、空の一覧を返却し、changes.yaml を作らない（正常系）。"""
     # 準備
     root = make_workspace()
     # 実行
@@ -50,7 +50,7 @@ def test_normal_when_empty(make_workspace: MakeWorkspace, call_tool: CallTool) -
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
-    """config.yaml が無いフォルダを指すと、何も書かずに終わる（異常系）。"""
+    """config.yaml が無いフォルダを指すと、何も書き込まずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -62,7 +62,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> 
 
 
 def test_error_when_schema_mismatch(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
-    """手で崩した changes.yaml が残っていると、合わない箇所を返す（異常系）。"""
+    """手で崩した changes.yaml が残っていると、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"changes.yaml": BROKEN_CHANGES})
     # 実行
@@ -73,7 +73,7 @@ def test_error_when_schema_mismatch(make_workspace: MakeWorkspace, call_tool: Ca
 
 
 def test_normal_when_item_removed(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
-    """まとめた後に消した項目を、ID・種類・消したときのタイトルで返す（正常系）。"""
+    """まとめた後に削除した項目を、ID・種類・削除したときのタイトルで返却する（正常系）。"""
     # 準備
     root = make_workspace()
     add_item(call_tool, root, "note", {"title": "メモ", "content": "中身"})

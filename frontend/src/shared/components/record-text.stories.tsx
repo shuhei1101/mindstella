@@ -15,7 +15,7 @@ const TARGETS: Record<string, RecordIdTarget> = {
 
 const lookup: LookupRecordId = (id) => TARGETS[id] ?? null;
 
-/** 見出しのタイトルに描き、押して開いた ID を下に並べて出す（指で押したストーリーで、1 回で開いたかを確かめる） */
+/** 見出しのタイトルに描き、押して開いた ID を下に並べて出す（指で押したストーリーで、1 回で開いたかを確認する） */
 const OpenedIds = (args: RecordTextProps) => {
   const [opened, setOpened] = useState<string[]>([]);
   return (

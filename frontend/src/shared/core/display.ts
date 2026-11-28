@@ -19,7 +19,7 @@ export const SINGLE_KEY_SHORTCUTS_LABEL = "1 文字のショートカット";
 export const FAVORITES_FIRST_LABEL = "お気に入りを一番上にする";
 export const FAVORITES_ONLY_LABEL = "お気に入りだけを表示する";
 
-/** 表示する種類を、外した種類の名前で書く（全て出すときは「すべて表示」） */
+/** 表示する種類を、除外した種類の名前で書き込む（全て出すときは「すべて表示」） */
 export const kindsText = (kinds: ReadonlySet<Kind>): string => {
   const hidden = KIND_KEYS.filter((kind) => !kinds.has(kind)).map((kind) => KIND_LABEL[kind]);
   return hidden.length > 0 ? `${hidden.join("・")}を表示しない` : "すべて表示";
@@ -47,7 +47,7 @@ export const overrideNames = ({ prefs, theme }: { prefs: Prefs; theme: Theme | n
   ];
 };
 
-/** 既定に戻した保存領域の値（`diffSel`・`commentsPinned`・`commentFormClosed`・`favorites` と知らない項目は残し、渡した値は変えない） */
+/** 既定に戻した保存領域の値（`diffSel`・`commentsPinned`・`commentFormClosed`・`favorites` と知らない項目は残し、引き渡した値は変えない） */
 export const resetPrefs = (prefs: Record<string, unknown>): Record<string, unknown> => ({
   ...prefs,
   theme: null,

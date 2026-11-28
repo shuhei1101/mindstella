@@ -21,7 +21,7 @@ from workspace_fixtures import RECORD_DIR, mindstella_session
 def _write_open_thread(
     root: Path, make_post: MakePost, make_thread: MakeThread, write_threads: WriteThreads
 ) -> None:
-    """既読で取り込んでいない利用者の書き込みと、その後の未読の書き込みを持つオープンの TH-1 を書く。"""
+    """既読で取り込んでいない利用者の書き込みと、その後の未読の書き込みを持つオープンの TH-1 を書き込む。"""
     write_threads(
         root,
         make_thread(
@@ -41,7 +41,7 @@ def test_normal(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """返信を足し、要約を書き直し、読んだ利用者の書き込みを取り込み済みにする（正常系）。"""
+    """返信を追加し、要約を書き直し、読み込んだ利用者の書き込みを取り込み済みにする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     _write_open_thread(root, make_post, make_thread, write_threads)
@@ -72,7 +72,7 @@ def test_normal(
         True,
     )
     assert (thread["status"], thread["summary"]) == ("open", "D-1 の案の相談。案 A で決定")
-    # 足した AI の書き込みは利用者の未読で、利用者の書き込みの既読は呼ぶ前と同じ
+    # 追加した AI の書き込みは利用者の未読で、利用者の書き込みの既読は呼ぶ前と同じ
     assert reply["seen"] is False
     assert [first["seen"], second["seen"]] == seen_before
 
@@ -85,7 +85,7 @@ def test_normal_when_not_take(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """take を偽にすると返信と要約だけを書く（正常系）。"""
+    """take を偽にすると返信と要約だけを書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     _write_open_thread(root, make_post, make_thread, write_threads)
@@ -110,7 +110,7 @@ def test_error_when_thread_closed(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """クローズのスレッドには返信せず、オープンに戻すよう返す（異常系）。"""
+    """クローズのスレッドには返信せず、オープンに戻すよう返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -141,7 +141,7 @@ def test_error_when_thread_not_found(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """無い ID を指すと何も書かずに終わる（異常系）。"""
+    """無い ID を指すと何も書き込まずに終わる（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -196,7 +196,7 @@ def test_error_when_schema_mismatch(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """手で崩した threads.yaml には書かずに、合わない箇所を返す（異常系）。"""
+    """手で崩した threads.yaml には書き込まずに、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))

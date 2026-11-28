@@ -1,4 +1,4 @@
-// 概要の画面（画面設計『概要.tsx』）。トップバーと、未読の AI の書き込み・未決定・要見直し・確認中の資料のタイルを描き、記録が読めないときは detail の行を出す
+// 概要の画面（画面設計『概要.tsx』）。トップバーと、未読の AI の書き込み・未決定・要見直し・確認中の資料のタイルを描き、記録が読み込めないときは detail の行を出す
 import { useQuery } from "@tanstack/react-query";
 
 import { ListTile, type ListTileRow } from "@/features/overview/overview/components/list-tile";

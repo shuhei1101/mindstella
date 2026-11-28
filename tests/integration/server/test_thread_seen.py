@@ -29,7 +29,7 @@ AI_CLOSED = {
     "created": "2026-10-12T02:00:00+00:00",
 }
 
-# 古い更新日時（書き換えたかを更新日時で確かめるため、先にファイルをこの時刻へ戻す）
+# 旧更新日時（書き換えたかを更新日時で確認するため、先にファイルをこの時刻へ戻す）
 OLD_MTIME_SEC = 1_000_000_000
 
 
@@ -83,7 +83,7 @@ def test_normal_when_nothing_unseen(
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """未読が無ければ書かずに空を返す（正常系）。"""
+    """未読が無ければ書き込まずに空を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
