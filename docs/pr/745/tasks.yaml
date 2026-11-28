@@ -92,7 +92,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T14:58:22.764081+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: test_notify.py に notify_hook_failed・build_hook_failed_content、test_serve.py に run_hook・watch_hook・wait_hooks・report_hook_failure・stop_all の単体テストを追加し、Red を確認（#652）
+    updated_by: planner
+    updated_at: '2026-11-28T15:12:08.353477+00:00'
   - process: 実装
     status: todo
     note: '#652 の serve.py・notify.py、#641 のコードのコメント・docstring の単語、#714 の再検査、#627 の計測'
