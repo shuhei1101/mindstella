@@ -15,8 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T13:18:19.884047+00:00'
   - process: PoC 検証
-    status: todo
-    note: mdmark の部品のカスタム要素（`<mdmark-table>`・`<mdmark-view>`・`<mdmark-map>`・`<mdmark-comments>`）を React の画面に配置し、今の画面の機能（列の固定・並べ替え・絞り込み・行の選択・キーボード操作・狭い幅での出し分け・独自の列の描き方・カードのマーカー・タグの押下・選んだ箇所へのコメント）が失われないかを確認する。失われる機能があれば `議論中` を付けて利用者に通知する
+    status: done
+    note: 不成立。表・ボード・図の拡大の部品が、状態の変更のイベント・絞り込みの値・配列の値・行とカードの見た目・図の差分を外から指定・受け取れない（計画書『プレビュー』の `## PoC 結果`）
+    updated_by: planner
+    updated_at: '2026-11-28T13:40:39.356884+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: 部品の置き換えと箇所の形式の変更で、複合ユースケースの流れは変わらない
