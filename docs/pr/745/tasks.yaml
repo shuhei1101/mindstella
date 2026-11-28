@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T13:56:12.509611+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-652-1『配信のフックの失敗の通知』を新規作成し、IF-489-17・IF-489-1 のフックの制約を終了を待つ作りに変え、NFR-489-1 に NFR-36『配信のフックの終わりを待つ上限』を追加（#652）
+    updated_by: planner
+    updated_at: '2026-11-28T14:21:31.462486+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP のツールを追加しない（判定フローチャート『機能を呼ぶインターフェースの選び方』）
