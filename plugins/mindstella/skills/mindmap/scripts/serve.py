@@ -474,7 +474,9 @@ class PreviewRegistry:
                 self._detectors[key] = detector
             # 配り始めた直後に起動時のフックを呼び、終了を待たずに裏で見守る
             if self._external.start_hook:
-                process = run_hook(self._external.start_hook, self._port, key.name, page_path(workspace_id))
+                process = run_hook(
+                    self._external.start_hook, self._port, key.name, page_path(workspace_id)
+                )
                 watch_hook(process, self._hook_target("start", context))
             return url, True
 
@@ -552,12 +554,17 @@ class PreviewRegistry:
             detector.stop()
         # 全てのフックを起動してから、まとめて終了と失敗の通知の送信を待つ
         if self._external.stop_hook:
-            hooks = [(self._run_stop_hook(context), self._hook_target("stop", context)) for context in taken]
+            hooks = [
+                (self._run_stop_hook(context), self._hook_target("stop", context))
+                for context in taken
+            ]
             wait_hooks(hooks)
 
     def _run_stop_hook(self, context: ServeContext) -> subprocess.Popen[bytes] | None:
         """そのワークスペースの終了時のフックを起動する（鍵の外で呼ぶ）。"""
-        return run_hook(self._external.stop_hook, self._port, context.root.name, page_path(context.workspace_id))
+        return run_hook(
+            self._external.stop_hook, self._port, context.root.name, page_path(context.workspace_id)
+        )
 
     def _hook_target(self, kind: notify.HookKind, context: ServeContext) -> HookTarget:
         """配信の文脈から、フックの対象と通知に使用する名前と URL を作る。"""
@@ -985,7 +992,9 @@ def _split_hook(environ: Mapping[str, str], key: str) -> tuple[str, ...]:
         return ()
 
 
-def run_hook(command: tuple[str, ...], port: int, name: str, path: str) -> subprocess.Popen[bytes] | None:
+def run_hook(
+    command: tuple[str, ...], port: int, name: str, path: str
+) -> subprocess.Popen[bytes] | None:
     """フックのコマンドの末尾に常駐サーバーのポート・ワークスペースの名前・画面のパスを追加し、新規のセッションで起動して終了を待たずに子プロセスを返却する。"""
     try:
         return subprocess.Popen(
@@ -1001,7 +1010,10 @@ def run_hook(command: tuple[str, ...], port: int, name: str, path: str) -> subpr
 
 
 def watch_hook(
-    process: subprocess.Popen[bytes] | None, target: HookTarget, *, timeout: float = HOOK_TIMEOUT_SEC
+    process: subprocess.Popen[bytes] | None,
+    target: HookTarget,
+    *,
+    timeout: float = HOOK_TIMEOUT_SEC,
 ) -> threading.Thread:
     """daemon のスレッドで 1 つのフックの終了を上限まで待ち、失敗したら報告する。"""
 
@@ -1059,7 +1071,9 @@ def _hook_failure(
     return None
 
 
-def report_hook_failure(target: HookTarget, reason: notify.HookFailure, detail: str) -> threading.Thread | None:
+def report_hook_failure(
+    target: HookTarget, reason: notify.HookFailure, detail: str
+) -> threading.Thread | None:
     """フックの失敗をログに 1 行記録し、Webhook の設定があれば通知する。"""
     exit_code = detail if reason == "exit_code" else None
     logger.warning(
@@ -1069,7 +1083,13 @@ def report_hook_failure(target: HookTarget, reason: notify.HookFailure, detail: 
         target.path,
         reason,
         exit_code,
-        extra={"kind": target.kind, "folder": target.name, "path": target.path, "reason": reason, "exit_code": exit_code},
+        extra={
+            "kind": target.kind,
+            "folder": target.name,
+            "path": target.path,
+            "reason": reason,
+            "exit_code": exit_code,
+        },
     )
     return notify.notify_hook_failed(target.title, target.kind, reason, detail, target.url)
 
