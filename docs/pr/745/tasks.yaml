@@ -82,7 +82,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T14:33:01.820491+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-489-169（serve.py）にフックの終了を待ち失敗を報告する `watch_hook`・`wait_hooks`・`report_hook_failure`、MOD-568-1（notify.py）に `notify_hook_failed` を追加（#652）
+    updated_by: planner
+    updated_at: '2026-11-28T14:41:04.957391+00:00'
   - process: ドキュメント修正
     status: todo
     note: '#736 の配信元の設定の改名・setup の突き合わせと、#641 のコメントの単語'
