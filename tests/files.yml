@@ -1565,7 +1565,7 @@ files:
   - to: IF-531-7
     type: see_also
 - path: integration/preview/preview_favorites_helpers.py
-  name: 画面の結合テストの共通の手順の結合テストの補助
+  name: お気に入りの画面の結合テストの補助
   description: 画面のお気に入りの星・星の列・「お気に入りのみ」のチップを確かめる、画面の結合テストの共通の手順。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:playwright
@@ -1574,7 +1574,7 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
 - path: integration/preview/preview_record_id_helpers.py
-  name: 記録の文字の中の IDの結合テストの補助
+  name: 記録の文字の中の ID の画面の結合テストの補助
   description: 記録の文字の中の ID（部品『記録の文字』）を確かめる画面の結合テストが共有する値と関数。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:playwright
@@ -1583,7 +1583,7 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
 - path: integration/preview/preview_voice_helpers.py
-  name: 画面の結合テストで確認する関数
+  name: 音声入力の画面の結合テストの補助
   description: コメント・返信の入力の音声入力を、画面の結合テストで確認する関数。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:playwright
@@ -1592,7 +1592,7 @@ files:
   - topic:ヘルパー
   - topic:結合テスト
 - path: integration/preview/preview_width_helpers.py
-  name: 横幅の確かめの結合テストの補助
+  name: 横幅の画面の結合テストの補助
   description: 横幅の確かめ（モジュール構成『React』の補足「横幅」）の結合テストが使う場面と検証。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:playwright
@@ -1667,7 +1667,7 @@ files:
   - to: SCR-489-4
     type: see_also
 - path: integration/server/mdmark_ref_helpers.py
-  name: mdmark の ref の解決が問い合わせる GitHの結合テストの補助
+  name: mdmark の ref の解決の結合テストの補助
   description: mdmark の ref の解決が問い合わせる GitHub と jsDelivr の代わりの偽のサーバー（結合テストの共通の関数）。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:pytest
@@ -1854,7 +1854,7 @@ files:
   - to: IF-597-1
     type: see_also
 - path: integration/server/transcriber_helpers.py
-  name: 常駐サーバーの上限を差し替える sitecustomizの結合テストの補助
+  name: 文字起こしのサービスの結合テストの補助
   description: 文字起こしのサービスの代わりの偽のサーバーと、常駐サーバーの上限を差し替える sitecustomize（結合テストの共通の関数）。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:pytest
