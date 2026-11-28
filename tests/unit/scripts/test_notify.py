@@ -388,3 +388,72 @@ def test_notify_stopped_when_workspace_missing(webhook_file: Path) -> None:
     thread.join(timeout=5)
     # 検証
     assert sent == []
+
+
+@pytest.mark.parametrize(
+    ("kind", "reason", "detail", "first_line"),
+    [
+        pytest.param("start", "exit_code", "2", "家計簿: 起動時のフックが失敗しました（終了コード 2）", id="exit_code"),
+        pytest.param("stop", "not_started", "", "家計簿: 終了時のフックが失敗しました（起動できない）", id="not_started"),
+        pytest.param("start", "timeout", "30", "家計簿: 起動時のフックが失敗しました（30 秒で終了しない）", id="timeout"),
+    ],
+)
+def test_build_hook_failed_content(kind: str, reason: str, detail: str, first_line: str) -> None:
+    """種類と理由ごとの文言と URL の 2 行（正常系）。"""
+    # 実行
+    content = notify.build_hook_failed_content("家計簿", kind, reason, detail, "http://127.0.0.1:8784/w/mindstella-x-1/")
+    # 検証
+    assert content == f"{first_line}\nhttp://127.0.0.1:8784/w/mindstella-x-1/"
+
+
+def test_build_hook_failed_content_when_too_long() -> None:
+    """上限を超える名前を切り詰める（正常系）。"""
+    # 実行
+    content = notify.build_hook_failed_content(
+        "家" * 3000, "start", "exit_code", "2", "http://127.0.0.1:8784/w/mindstella-x-1/"
+    )
+    # 検証
+    assert len(content) <= 2000
+    assert content.endswith("起動時のフックが失敗しました（終了コード 2）\nhttp://127.0.0.1:8784/w/mindstella-x-1/")
+
+
+def test_notify_hook_failed(webhook_file: Path) -> None:
+    """1 回送信する（正常系）。"""
+    # 準備
+    sent: list[tuple[str, str]] = []
+    # 実行
+    thread = notify.notify_hook_failed(
+        "家計簿",
+        "start",
+        "exit_code",
+        "2",
+        "http://127.0.0.1:8784/w/mindstella-x-1/",
+        environ={"MINDSTELLA_DISCORD_WEBHOOK_FILE": str(webhook_file)},
+        send=_recording_send(sent),
+    )
+    assert thread is not None
+    thread.join(timeout=5)
+    # 検証
+    assert thread.daemon is True
+    assert sent == [
+        (WEBHOOK_URL, "家計簿: 起動時のフックが失敗しました（終了コード 2）\nhttp://127.0.0.1:8784/w/mindstella-x-1/")
+    ]
+
+
+def test_notify_hook_failed_when_not_configured() -> None:
+    """Webhook の設定が無ければ送信しない（正常系）。"""
+    # 準備
+    sent: list[tuple[str, str]] = []
+    # 実行
+    thread = notify.notify_hook_failed(
+        "家計簿",
+        "start",
+        "exit_code",
+        "2",
+        "http://127.0.0.1:8784/w/mindstella-x-1/",
+        environ={},
+        send=_recording_send(sent),
+    )
+    # 検証
+    assert thread is None
+    assert sent == []
