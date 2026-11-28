@@ -17,7 +17,7 @@ type Story = StoryObj<typeof meta>;
 /** 登録していない。線だけの星を薄い色で出し、`aria-pressed` は false */
 export const Off: Story = {};
 
-/** 登録している。塗った星を印の色で出し、`aria-pressed` は true */
+/** 登録している。塗った星をマーカーの色で出し、`aria-pressed` は true */
 export const On: Story = { args: { on: true } };
 
 /** キーボードで移った。フォーカスの輪を出し、Enter で `onToggle` を呼ぶ */

@@ -1,7 +1,7 @@
 """エージェントフローの参照（plugins/mindstella/agent-flows/ を project-index の配信元として配る）の結合テスト。
 
 project-index は、手元のクローンの `project-index serve` をテストごとの一時フォルダの端末の設定で起動する。
-常駐サーバーは、git の外へ写したプラグインのフォルダ（インストールしたプラグインと同じく git の作業ツリーでない）の
+常駐サーバーは、git の外へコピーしたプラグインのフォルダ（インストールしたプラグインと同じく git の作業ツリーでない）の
 `server.py` で起動する。
 """
 
@@ -34,7 +34,7 @@ from workspace_fixtures import (
     free_port,
 )
 
-# project-index のクローンを指す環境変数（無ければ利用者の端末の設定の `clone` を読む）
+# project-index のクローンを指す環境変数（無ければ利用者の端末の設定の `clone` を読み込む）
 CLONE_ENV = "MINDSTELLA_TEST_PROJECT_INDEX_CLONE"
 
 # エージェントフローの配信元の ID
@@ -49,7 +49,7 @@ REQUIRED_KEYS = {"id", "title", "summary", "condition", "steps"}
 # 削除したツール（工程が指してはいけない）
 REMOVED_TOOLS = {"next", "goal", "write_release", "clear_release", "status", "migrate"}
 
-# project-index が待ち受けるまで待つ上限秒数と、確かめる間隔
+# project-index が待ち受けるまで待つ上限秒数と、確認する間隔
 PI_START_TIMEOUT_SEC = 60
 PI_POLL_SEC = 0.5
 
@@ -62,7 +62,7 @@ HTTP_TIMEOUT_SEC = 30
 
 @dataclass
 class AgentFlowWorld:
-    """実際の project-index と、写したプラグインの常駐サーバー。"""
+    """実際の project-index と、コピーしたプラグインの常駐サーバー。"""
 
     pi_port: int
     server: McpServer
@@ -85,7 +85,7 @@ class AgentFlowWorld:
             return error.code, json.loads(error.read() or b"{}")
 
     def pi_sources(self) -> list[dict[str, Any]]:
-        """project-index の端末の設定の配信元の行を返す。"""
+        """project-index の端末の設定の配信元の行を返却する。"""
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(f"http://{LISTEN_HOST}:{self.pi_port}/settings/sources", timeout=HTTP_TIMEOUT_SEC) as response:
             return json.loads(response.read())["sources"]
@@ -96,7 +96,7 @@ class AgentFlowWorld:
 
 
 def _project_index_command() -> Path:
-    """project-index のクローンの `project-index` を返す。見つからなければ skip する。"""
+    """project-index のクローンの `project-index` を返却する。見つからなければ skip する。"""
     clone = os.environ.get(CLONE_ENV)
     if not clone:
         config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
@@ -125,7 +125,7 @@ def _wait_pi(port: int, process: subprocess.Popen[str]) -> None:
 
 @pytest.fixture
 def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
-    """実際の project-index と、git の外へ写したプラグインの常駐サーバーを立て、テストの後で止める。"""
+    """実際の project-index と、git の外へコピーしたプラグインの常駐サーバーを起動し、テストの後で止める。"""
     command = _project_index_command()
     allowed = tmp_path / "allowed"
     allowed.mkdir()
@@ -185,7 +185,7 @@ def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
 
 
 def _flow_files() -> list[dict[str, Any]]:
-    """プラグインの `agent-flows/` のエージェントフローを、ファイルの名前の順に読む。"""
+    """プラグインの `agent-flows/` のエージェントフローを、ファイルの名前の順に読み込む。"""
     return [
         yaml.safe_load(path.read_text(encoding="utf-8"))
         for path in sorted((PLUGIN_DIR / "agent-flows").glob("*.yaml"))

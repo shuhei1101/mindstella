@@ -20,10 +20,10 @@ const tableSource = (count: number): string => {
 /** 2 列の小さな表 */
 const SMALL_TABLE_SOURCE = "| 項目 | 値 |\n| --- | --- |\n| 状態 | 検討中 |\n| 担当 | 佐藤 |\n";
 
-/** 見出しの階層を 3 つ使い、中身の無い見出しも持つ本文 */
+/** 見出しの階層を 3 つ使用し、中身の無い見出しも持つ本文 */
 const SECTIONS_SOURCE = ["## 候補", "", "候補の説明です。", "", "### 料金", "", "料金の説明です。", "", "#### 内訳", "", "内訳の説明です。", "", "## まとめ", "", "まとめの説明です。", "", "## 付録", ""].join("\n");
 
-/** 言語を書いたコードブロックと、書かないコードブロック */
+/** 言語を書き込んだコードブロックと、書き込まないコードブロック */
 const CODE_SOURCE = [
   "言語を書いたコードブロック。",
   "",
@@ -40,7 +40,7 @@ const CODE_SOURCE = [
   "",
 ].join("\n");
 
-/** Alert の 5 種類と、印の無い引用 */
+/** Alert の 5 種類と、マーカーの無い引用 */
 const CALLOUT_SOURCE = [
   "> [!NOTE]",
   "> 知っておくと理解が早いこと。",
@@ -61,7 +61,7 @@ const CALLOUT_SOURCE = [
   "",
 ].join("\n");
 
-/** 埋め込んだ HTML の範囲に置くチャート（JSON の定義） */
+/** 埋め込んだ HTML の範囲に配置するチャート（JSON の定義） */
 const EMBEDDED_CHART = JSON.stringify({
   type: "bar",
   title: "件数",
@@ -72,7 +72,7 @@ const EMBEDDED_CHART = JSON.stringify({
   series: [{ name: "自動返信", points: [10, 20] }],
 });
 
-/** 埋め込んだ HTML の範囲に置く、キー rps のスライダーを持つ操作できる部品（JSON の定義） */
+/** 埋め込んだ HTML の範囲に配置する、キー rps のスライダーを持つ操作できる部品（JSON の定義） */
 const EMBEDDED_PARAM = JSON.stringify({
   title: "リクエスト数の見積もり",
   knob: { key: "rps", label: "リクエスト数", min: 0, max: 10, step: 1, value: 5 },
@@ -98,7 +98,7 @@ const EMBEDDED_SOURCE = [
   "",
 ].join("\n");
 
-/** mdmark が描き、見せ方を当て終わった要素を待って返す */
+/** mdmark が描き、見せ方を適用し終わった要素を待って返却する */
 const rendered = async (canvas: HTMLElement, selector: string): Promise<HTMLElement> =>
   waitFor(() => {
     const element = canvas.querySelector<HTMLElement>(selector);
@@ -121,7 +121,7 @@ export default meta;
 
 type Story = StoryObj<Args>;
 
-/** 8 列の表。mdmark の表の機能で描かれ、列の幅と折り返し・並べ替え・ピン止め・列の幅の変更のボタンは mdmark のまま。表が本文の幅からはみ出し、表の中だけが横にスクロールする。描いた直後はどの列も左端に留まらない。画面の CSS が当てた列の幅・フェード・しま模様は無い */
+/** 8 列の表。mdmark の表の機能で描かれ、列の幅と折り返し・並べ替え・ピン止め・列の幅の変更のボタンは mdmark のまま。表が本文の幅からはみ出し、表の中だけが横にスクロールする。描いた直後はどの列も左端に留まらない。画面の CSS が適用した列の幅・フェード・しま模様は無い */
 export const MdmarkTable: Story = {};
 
 /** 「ID」と「名前」のピン止めのボタンを押して右へスクロールした。ID と名前の 2 列が左端に留まり、その間の状態の列は留まらない */
@@ -143,7 +143,7 @@ export const OpaqueBackground: Story = {
   },
 };
 
-/** 本文で使っている上位 2 つの階層の見出しの頭に開閉の矢印を置き、開いた状態で描く。中身の無い見出しには置かない。見出しの文言は選べる */
+/** 本文で使用している上位 2 つの階層の見出しの頭に開閉の矢印を配置し、開いた状態で描く。中身の無い見出しには配置しない。見出しの文言は選べる */
 export const Sections: Story = { args: { source: SECTIONS_SOURCE } };
 
 /** 「料金」の矢印を押して畳んだ。次の同じか上の階層の見出しまでを隠し、下の階層の見出しも一緒に隠す。矢印は `aria-expanded="false"` */
@@ -154,18 +154,18 @@ export const Folded: Story = {
   },
 };
 
-/** 表示の設定でセクションの折りたたみをオフにした。見出しに開閉を置かない */
+/** 表示の設定でセクションの折りたたみをオフにした。見出しに開閉を配置しない */
 export const FoldOff: Story = { args: { source: SECTIONS_SOURCE, display: { ...BODY_VIEW_DEFAULT, fold: false } } };
 
-/** 言語を書いたコードブロックは mdmark のコードブロックのバー（言語の札・コピー）と行の部品と色分けで描き、画面の言語の札とコピーのボタンを重ねない。長い行は折り返さず、コードブロックの中だけで横にスクロールできる。言語の札とコピーのボタンは横にスクロールしても同じ位置に残る */
+/** 言語を書き込んだコードブロックは mdmark のコードブロックのバー（言語の札・コピー）と行の部品と色分けで描き、画面の言語の札とコピーのボタンを重ねない。長い行は折り返さず、コードブロックの中だけで横にスクロールできる。言語の札とコピーのボタンは横にスクロールしても同じ位置に残る */
 export const CodeBlock: Story = { args: { source: CODE_SOURCE } };
 
-/** mdmark のコピーのボタンを押した直後。ボタンの見た目は mdmark のままで、クリップボードには札とボタンを含まないコードだけが入る */
+/** mdmark のコピーのボタンを押した直後。ボタンの確認した目は mdmark のままで、クリップボードには札とボタンを含まないコードだけが入る */
 export const CodeCopied: Story = {
   args: { source: CODE_SOURCE },
   play: async ({ canvasElement }) => {
     const button = await rendered(canvasElement, "button.mdmark-code-copy");
-    // ストーリーの画面ではクリップボードの許可に左右されないよう、書き込みを受けるだけの代わりを置く
+    // ストーリーの画面ではクリップボードの許可に左右されないよう、書き込みを受けるだけの代わりを配置する
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.resolve() } });
     // 元のコピーのマーカーへ戻す待ちを止め、押した直後の状態のまま残す
     const setTimer = window.setTimeout.bind(window);
@@ -229,7 +229,7 @@ export const ExternalLink: Story = {
   args: { source: ["[外部のページ](https://example.com/)", "", "[同じオリジン](/w/sample/)", "", "[D-1](#id=D-1)"].join("\n") },
 };
 
-/** `> [!NOTE]`・`[!TIP]`・`[!IMPORTANT]`・`[!WARNING]`・`[!CAUTION]` の引用を、種類の色の薄い面と細い枠で囲み、見出しにアイコンと「補足」「ヒント」「重要」「警告」「注意」を出す。印の無い引用は今の見た目のまま */
+/** `> [!NOTE]`・`[!TIP]`・`[!IMPORTANT]`・`[!WARNING]`・`[!CAUTION]` の引用を、種類の色の薄い面と細い枠で囲み、見出しにアイコンと「補足」「ヒント」「重要」「警告」「注意」を出す。マーカーの無い引用は今の確認した目のまま */
 export const Callouts: Story = { args: { source: CALLOUT_SOURCE } };
 
 /** 画面の幅 320px。表は mdmark の表のまま表の中だけで横にスクロールし、本文の区画は横にスクロールしない */
@@ -260,15 +260,15 @@ export const AudioEmbedNarrow: Story = {
   globals: { viewport: { value: "narrow390", isRotated: false } },
 };
 
-/** スレッドの書き込みの本文。コードブロックの言語の札とコピーのボタン、Alert の見出しのアイコンを当て、表は mdmark の表の機能をオフにした共通のスタイルのまま描き、セクションの開閉は当てない */
+/** スレッドの書き込みの本文。コードブロックの言語の札とコピーのボタン、Alert の見出しのアイコンを適用し、表は mdmark の表の機能をオフにした共通のスタイルのまま描き、セクションの開閉は適用しない */
 export const InThreadPost: Story = {
   args: { source: [CODE_SOURCE, CALLOUT_SOURCE, tableSource(3)].join("\n"), fold: false, tables: false },
 };
 
-/** 本文に `<!-- html -->` の範囲（`.mdmark-html`）があり、中に表・見出し・チャート・スライダーを持つ。範囲の中の見出しには開閉を当てず、範囲の中の表・見出しは書いた HTML と mdmark の部品の見た目のまま描く。範囲の前後の見出しには今までどおり開閉を当てる */
+/** 本文に `<!-- html -->` の範囲（`.mdmark-html`）があり、中に表・見出し・チャート・スライダーを持つ。範囲の中の見出しには開閉を適用せず、範囲の中の表・見出しは書き込んだ HTML と mdmark の部品の確認した目のまま描く。範囲の前後の見出しには今までどおり開閉を適用する */
 export const EmbeddedHtml: Story = { args: { source: EMBEDDED_SOURCE } };
 
-/** 本文の差分の中の表。足した行・消した行を持ち、mdmark の表で描かれる。足した行・消した行の面の色と消した行の取り消し線は、ピン止めのボタンで左端に留めた列のセルにも付き、開閉を置かない */
+/** 本文の差分の中の表。追加した行・削除した行を持ち、mdmark の表で描かれる。追加した行・削除した行の面の色と削除した行の取り消し線は、ピン止めのボタンで左端に留めた列のセルにも付き、開閉を配置しない */
 export const TableInDiff: Story = {
   args: { source: `${SECTIONS_SOURCE}\n${tableSource(6)}`, fold: false },
   play: async ({ canvasElement }) => {
@@ -327,7 +327,7 @@ export const WideTableInNarrowPane: Story = {
   ),
 };
 
-/** ファイルの置き場に無い動画を埋め込んだ本文。動画の場所に「ファイルが見つかりません。」と本文のパスの警告を出し、ほかの段落は描く */
+/** ファイルの配置先に無い動画を埋め込んだ本文。動画の場所に「ファイルが見つかりません。」と本文のパスの警告を出し、ほかの段落は描く */
 export const EmbedMissing: Story = {
   args: { source: ["打ち合わせの録画を確かめる。", "", "![打ち合わせの録画](../files/missing.mp4)", "", "録画の後ろの段落。", ""].join("\n") },
 };

@@ -30,15 +30,15 @@ from .fixture_types import (
 )
 from .http_helpers import EventStream, post_json
 
-# 外部の変更を自動で commit するまでの秒数を縮める環境変数と、テストで渡す秒数
+# 外部の変更を自動で commit するまでの秒数を縮める環境変数と、テストで引き渡す秒数
 EXTERNAL_DELAY_ENV = "MINDSTELLA_EXTERNAL_COMMIT_DELAY_SEC"
 EXTERNAL_DELAY_SEC = 1
 
-# 記録されるのを待つ上限秒数と、確かめる間隔
+# 記録されるのを待つ上限秒数と、確認する間隔
 WAIT_SEC = 10
 POLL_SEC = 0.05
 
-# 記録されないことを確かめるために待つ秒数（変更の検知が見る間隔 250ms を数回過ぎる長さ）
+# 記録されないことを確認するために待つ秒数（変更の検知が確認する間隔 250ms を数回過ぎる長さ）
 QUIET_SEC = 1.5
 
 # 保存待ちの編集をまとめて保存する API のパス
@@ -53,12 +53,12 @@ BODY_AFTER = "# 概要\n\n書き換えた段落です。\n\n足した段落で�
 
 
 def _start(start_server: StartServer) -> McpServer:
-    """外部の変更を自動で commit するまでの時間を縮めた常駐サーバーを立てる。"""
+    """外部の変更を自動で commit するまでの時間を縮めた常駐サーバーを起動する。"""
     return start_server(extra_env={EXTERNAL_DELAY_ENV: str(EXTERNAL_DELAY_SEC)})
 
 
 def _serve(server: McpServer, root: Path) -> str:
-    """配信を立てて変更の検知を始め、配信の URL を返す。"""
+    """配信を起動して変更の検知を始め、配信の URL を返却する。"""
     result = server.call("preview_url", workspace=str(root))
     assert result.is_error is False, result.text
     assert result.data is not None
@@ -66,21 +66,21 @@ def _serve(server: McpServer, root: Path) -> str:
 
 
 def _replace(path: Path, text: str) -> None:
-    """project-index の write_docs と同じく、一時ファイルに書いて置き換える。"""
+    """project-index の write_docs と同じく、一時ファイルに書き込んで置き換える。"""
     temporary = path.with_name(f".{path.name}.tmp")
     temporary.write_text(text, encoding="utf-8")
     os.replace(temporary, path)
 
 
 def _write_decisions(root: Path, *items: dict[str, Any]) -> str:
-    """`decisions.yaml` を items で置き換え、書いた中身を返す。"""
+    """`decisions.yaml` を items で置き換え、書き込んだ中身を返却する。"""
     text = yaml.safe_dump({"items": list(items)}, allow_unicode=True, sort_keys=False)
     _replace(root / RECORD_DIR / "decisions.yaml", text)
     return text
 
 
 def _read(root: Path, name: str) -> Any:
-    """記録のフォルダの YAML を読む（無ければ None）。"""
+    """記録のフォルダの YAML を読み込む（無ければ None）。"""
     path = root / RECORD_DIR / name
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
 
@@ -94,17 +94,17 @@ def _wait(condition: Callable[[], bool]) -> None:
 
 
 def _history_of(root: Path, item_id: str) -> dict[str, Any]:
-    """`history.yaml` の項目の行を返す（無ければ空）。"""
+    """`history.yaml` の項目の行を返却する（無ければ空）。"""
     return ((_read(root, "history.yaml") or {}).get("items") or {}).get(item_id, {})
 
 
 def _last_seq(root: Path) -> int:
-    """`changes.yaml` の `last_seq` を返す（無ければ 0）。"""
+    """`changes.yaml` の `last_seq` を返却する（無ければ 0）。"""
     return int((_read(root, "changes.yaml") or {}).get("last_seq", 0))
 
 
 def _write_session(state_home: Path, root: Path, **values: Any) -> None:
-    """状態のフォルダにワークスペースの MindStella のセッションを書く。"""
+    """状態のフォルダにワークスペースの MindStella のセッションを書き込む。"""
     path = state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root), STATE_SESSION_FILE)
     path.parent.mkdir(parents=True, exist_ok=True)
     session = {
@@ -118,7 +118,7 @@ def _write_session(state_home: Path, root: Path, **values: Any) -> None:
 
 
 def _revert(body: str, hunks: list[dict[str, Any]]) -> str:
-    """書き換えた後の本文に変更履歴の `body_diff` を後ろの行から当て、書き換える前の本文を返す。"""
+    """書き換えた後の本文に変更履歴の `body_diff` を後ろの行から適用し、書き換える前の本文を返却する。"""
     lines = body.splitlines()
     for hunk in sorted(hunks, key=lambda entry: entry["line"], reverse=True):
         start = hunk["line"] - 1
@@ -199,7 +199,7 @@ def test_normal_when_screen_save(
     write_edits: WriteEdits,
     start_server: StartServer,
 ) -> None:
-    """画面の保存が書いた変更を二重に記録しない（正常系）。"""
+    """画面の保存が書き込んだ変更を二重に記録しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(root, make_edit("E-1", value="画面の答え"))
@@ -292,7 +292,7 @@ def test_normal_when_history_limit_exceeded(
     valid_settings: dict[str, Any],
     start_server: StartServer,
 ) -> None:
-    """保持する回数を超えた古い変更履歴を消し、同じ中身の書き換えでは積まない（正常系）。"""
+    """保持する回数を超えた旧変更履歴を削除し、同じ中身の書き換えでは追加しない（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", body="../docs/D-1.mark.md"),
@@ -323,7 +323,7 @@ def test_normal_when_history_limit_zero(
     valid_settings: dict[str, Any],
     start_server: StartServer,
 ) -> None:
-    """保持する回数が 0 なら、変更履歴を積まずに通し番号だけ進める（正常系）。"""
+    """保持する回数が 0 なら、変更履歴を追加せずに通し番号だけ進める（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), settings={**valid_settings, "history_limit": 0})
     server = _start(start_server)
@@ -345,7 +345,7 @@ def test_normal_when_unread(
     valid_settings: dict[str, Any],
     start_server: StartServer,
 ) -> None:
-    """AI がまだ読んでいない回は、保持する回数を超えても消さない（正常系）。"""
+    """AI がまだ読み込んでいない回は、保持する回数を超えても削除しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), settings={**valid_settings, "history_limit": 1})
     server = _start(start_server)
@@ -388,7 +388,7 @@ def test_normal_when_server_was_stopped(
 def test_normal_when_partial_write(
     make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
 ) -> None:
-    """読めない YAML の回は飛ばし、読めるようになってから記録する（正常系）。"""
+    """読み込めない YAML の回は飛ばし、読み込めるようになってから記録する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     server = _start(start_server)

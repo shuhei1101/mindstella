@@ -1,4 +1,4 @@
-"""migrations/v0.13.0/scripts/mdmark_documents.py（資料を mdmark の今の書き方へ移す変換）の単体テスト。"""
+"""migrations/v0.13.0/scripts/mdmark_documents.py（資料を mdmark の今の記載方法へ移す変換）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ DOC_PATH = f"{RECORD_DIR}/docs/A-1.md"
 # 代わりのコマンドが出す移行の報告の行
 REPORT_LINE = "  docs/A-1.md:5: flow: scope: 範囲: map の範囲に写す先がありません"
 
-# mdmark の CLI の代わり。`--config` の設定のフォルダの docs/A-1.md を書き換え、設定に map.kinds.llm を書き足し、報告の行を出す
+# mdmark の CLI の代わり。`--config` の設定のフォルダの docs/A-1.md を書き換え、設定に map.kinds.llm を追記し、報告の行を出す
 FAKE_UPGRADE = f"""\
 import sys
 from pathlib import Path
@@ -51,7 +51,7 @@ sys.exit(1)
 
 @pytest.fixture
 def mdmark_documents(scripts_dir: Path) -> ModuleType:
-    """版のフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_13_0_mdmark_documents", path)
     assert spec is not None
@@ -62,14 +62,14 @@ def mdmark_documents(scripts_dir: Path) -> ModuleType:
 
 
 def _use_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, body: str) -> None:
-    """mdmark の CLI の代わりのスクリプトを置き、環境変数で差し替える。"""
+    """mdmark の CLI の代わりのスクリプトを配置し、環境変数で差し替える。"""
     fake = tmp_path / "fake_mdmark.py"
     fake.write_text(body, encoding="utf-8")
     monkeypatch.setenv("MINDSTELLA_MDMARK_COMMAND", f"{sys.executable} {fake}")
 
 
 def _read_config(root: Path) -> dict[str, Any]:
-    """ワークスペースの config.yaml を読む。"""
+    """ワークスペースの config.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
 
@@ -85,7 +85,7 @@ def test_mdmark_documents_migrate(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """map の種類を config.yaml へ移し、一時のファイルを消す（正常系）。"""
+    """map の種類を config.yaml へ移し、一時のファイルを削除する（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"docs/A-1.md": "# 前の本文\n"}, legacy_bodies=True)
     version_before = _read_config(root).get("mdmark", {}).get("version")
@@ -107,7 +107,7 @@ def test_mdmark_documents_migrate_when_command_fails(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """CLI が失敗したら理由つきで送り、一時のファイルを残さない（異常系）。"""
+    """CLI が失敗したら理由つきで送信し、一時のファイルを残さない（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"docs/A-1.md": "# 前の本文\n"}, legacy_bodies=True)
     _use_command(monkeypatch, tmp_path, FAILING_UPGRADE)

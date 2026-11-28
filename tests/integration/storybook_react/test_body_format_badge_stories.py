@@ -25,18 +25,18 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
     assert page_errors == []
 
 
-# 札の枠の太さ・地の色・書体を返す
+# 札のブロックの太さ・背景の色・書体を返却する
 _BADGE_JS = """(element) => {
     const style = getComputedStyle(element);
     return { border: style.borderTopWidth, background: style.backgroundColor, font: style.fontFamily };
 }"""
 
-# 地を敷かない札の背景
+# 背景を敷かない札の背景
 TRANSPARENT = "rgba(0, 0, 0, 0)"
 
 
 def test_markdown(open_story: OpenStory) -> None:
-    """Markdown の資料は、地を敷かず、細い枠と `MD` の文字で出し、`title` に「本文は Markdown」を持つ（正常系）。"""
+    """Markdown の資料は、背景を敷かず、細い枠と `MD` の文字で出し、`title` に「本文は Markdown」を持つ（正常系）。"""
     # 準備・実行
     page = open_story("shared-bodyformatbadge--markdown")
     badge = page.locator("#storybook-root span").first
@@ -49,7 +49,7 @@ def test_markdown(open_story: OpenStory) -> None:
 
 
 def test_html(open_story: OpenStory) -> None:
-    """HTML の資料は、地の面を敷いた `HTML` の文字で出し、`title` に「本文は HTML」を持つ（正常系）。"""
+    """HTML の資料は、背景の面を敷いた `HTML` の文字で出し、`title` に「本文は HTML」を持つ（正常系）。"""
     # 準備・実行
     page = open_story("shared-bodyformatbadge--html")
     badge = page.locator("#storybook-root span").first

@@ -39,7 +39,7 @@ export const Narrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 画面の幅 390px の警告。警告の文を折り返し、「戻る」「エクスポート」を右端に揃える */
+/** 画面の幅 390px の警告。警告の文を折り返し、「戻る」「エクスポート」を右端に統一する */
 export const WarnNarrow: Story = {
   args: { view: "warn" },
   parameters: {

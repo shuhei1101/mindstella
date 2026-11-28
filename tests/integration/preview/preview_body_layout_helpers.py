@@ -19,7 +19,7 @@ __all__ = [
     "build_html_body_layout_workspace",
 ]
 
-# 資料 A-1 の書き換える前と後の本文（1 つ目の段落を消して、末尾に段落を足す）
+# 資料 A-1 の書き換える前と後の本文（1 つ目の段落を削除して、末尾に段落を追加する）
 MARKDOWN_A1_BEFORE = "1 つ目の段落です。\n\n2 つ目の段落です。\n\n3 つ目の段落です。\n"
 MARKDOWN_A1_AFTER = "2 つ目の段落です。\n\n3 つ目の段落です。\n\n4 つ目の段落です。\n"
 
@@ -32,12 +32,12 @@ HTML_BODY_BEFORE = "<p>1 つ目の段落</p>\n<p>2 つ目の段落</p>\n<p>3 つ
 HTML_BODY_AFTER = "<p>1 つ目の段落</p>\n<p>書き直した 2 つ目の段落</p>\n<p>3 つ目の段落</p>\n"
 
 def _call(call_tool: Any, name: str, **arguments: Any) -> dict[str, Any]:
-    """ツールを呼ぶか記録を書き換え（add・update・remove）、エラーならテストを止めて結果を返す。"""
+    """ツールを呼ぶか記録を書き換え（add・update・remove）、エラーならテストを止めて結果を返却する。"""
     return call_or_write(call_tool, name, **arguments)
 
 
 def build_body_layout_workspace(make_workspace: MakeWorkspace, call_tool: CallTool) -> Path:
-    """段落 3 つの Markdown の本文を持つ資料 A-1 と検討事項 D-1 を足して `commit`（V-1）し、A-1 の 1 つ目の段落を消して末尾に段落を足し、D-1 の 2 つ目の段落を書き換えて `commit`（V-2）したワークスペースを作る。"""
+    """段落 3 つの Markdown の本文を持つ資料 A-1 と検討事項 D-1 を追加して `commit`（V-1）し、A-1 の 1 つ目の段落を削除して末尾に段落を追加し、D-1 の 2 つ目の段落を書き換えて `commit`（V-2）したワークスペースを作る。"""
     root = make_workspace()
     workspace = str(root)
     decision = {
@@ -61,7 +61,7 @@ def build_body_layout_workspace(make_workspace: MakeWorkspace, call_tool: CallTo
 
 
 def build_html_body_layout_workspace(make_workspace: MakeWorkspace, call_tool: CallTool) -> Path:
-    """段落 3 つを 1 行ずつ持つ HTML の本文の資料 A-1 を足して `commit`（V-1）し、2 つ目の段落を書き換えて `commit`（V-2）したワークスペースを作る。"""
+    """段落 3 つを 1 行ずつ持つ HTML の本文の資料 A-1 を追加して `commit`（V-1）し、2 つ目の段落を書き換えて `commit`（V-2）したワークスペースを作る。"""
     root = make_workspace()
     workspace = str(root)
     doc = {"title": "画面のモック", "kind": "モック", "status": "下書き"}

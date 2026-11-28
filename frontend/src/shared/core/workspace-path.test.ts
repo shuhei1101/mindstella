@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { workspaceKey, workspacePath } from "@/shared/core/workspace-path";
 
 describe("workspacePath", () => {
-  // パスの頭を返す（正常系）
+  // パスの頭を返却する（正常系）
   test.each([
     ["/w/mindstella-x-1/", "/w/mindstella-x-1"],
     ["/w/a%20b/assets/index.js", "/w/a%20b"],

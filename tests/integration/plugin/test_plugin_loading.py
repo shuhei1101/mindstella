@@ -32,7 +32,7 @@ ENSURE_SERVER_COMMAND = (
 )
 INJECT_SESSION_COMMAND = 'python3 "${CLAUDE_PLUGIN_ROOT}/skills/mindmap/scripts/inject_session.py"'
 
-# PreToolUse のフックを当てるツールの名前
+# PreToolUse のフックを適用するツールの名前
 INJECT_MATCHER = "mcp__plugin_mindstella_mindstella__.*"
 
 
@@ -69,7 +69,7 @@ def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
     install_path = Path(str(installed["installPath"]))
     # claude plugin list で mindstella@mindstella が有効である
     assert installed["enabled"] is True
-    # スキルのフォルダを持たず、共通の置き場所は schemas・scripts を持ち references・playbooks を持たない
+    # スキルのフォルダを持たず、共通の配置先は schemas・scripts を持ち references・playbooks を持たない
     assert [name for name in ("setup", "session", "upgrade") if (install_path / "skills" / name).exists()] == []
     shared = install_path / "skills" / "mindmap"
     assert (shared / "schemas").is_dir()

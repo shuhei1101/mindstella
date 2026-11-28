@@ -65,7 +65,7 @@ describe("buildVersions", () => {
 });
 
 describe("diffLineParts", () => {
-  // 足した行と消した行（正常系）
+  // 追加した行と削除した行（正常系）
   test("diff_line_parts", () => {
     // 実行
     const parts = diffLineParts("一\n二\n", "一\n三\n", jsdiff);
@@ -76,7 +76,7 @@ describe("diffLineParts", () => {
 });
 
 describe("htmlChangedLines", () => {
-  // 足した行を返す（正常系）
+  // 追加した行を返却する（正常系）
   test("html_changed_lines", () => {
     // 実行
     const lines = htmlChangedLines("<p>一</p>\n", "<p>一</p>\n<p>二</p>\n", jsdiff);

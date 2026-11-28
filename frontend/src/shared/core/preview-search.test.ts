@@ -71,7 +71,7 @@ describe("parseSearchString", () => {
 });
 
 describe("normalizeSearch", () => {
-  // タグの式として読めない tx（正常系）
+  // タグの式として読み込めない tx（正常系）
   test.each([["{"], ['{"field":"tags","op":"gt","values":[]}']])("normalize_search_when_tx_invalid %s", (tx) => {
     expect(normalizeSearch(search({ tab: "tasks", tx }), context()).tx).toBeUndefined();
   });

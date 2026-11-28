@@ -15,7 +15,7 @@ from workspace_fixtures import RECORD_DIR
 
 @pytest.fixture
 def two_options() -> list[dict[str, Any]]:
-    """案 A（採用）と案 B を持つ検討事項の案を返す。"""
+    """案 A（採用）と案 B を持つ検討事項の案を返却する。"""
     return [
         {"key": "A", "content": "種類ごとに分ける", "adopted": True},
         {"key": "B", "content": "1 つにまとめる", "adopted": False},
@@ -111,7 +111,7 @@ def test_normal_when_undecided_adopted(
     decided, reviewed = (
         yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))["items"]
     )
-    # 未決定だった D-1: 案 B だけが採用で、推奨の印と答えは残り、変更履歴は状態と案の並びを持つ
+    # 未決定だった D-1: 案 B だけが採用で、推奨のマーカーと回答は残り、変更履歴は状態と案の並びを持つ
     assert decided["status"] == "決定済み"
     assert decided["options"] == [
         {**option_a, "adopted": False},
@@ -130,7 +130,7 @@ def test_normal_when_undecided_adopted(
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
-    """config.yaml が無いフォルダを指すと、何も書かずに終わる（異常系）。"""
+    """config.yaml が無いフォルダを指すと、何も書き込まずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -166,7 +166,7 @@ def test_error_when_option_not_found(
     snapshot_tree: SnapshotTree,
     two_options: list[dict[str, Any]],
 ) -> None:
-    """検討事項が持たない記号は切り替えず、持っている記号を返す（異常系）。"""
+    """検討事項が持たない記号は切り替えず、持っている記号を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=two_options))
     before = snapshot_tree(root)
@@ -187,7 +187,7 @@ def test_error_when_schema_mismatch(
     snapshot_tree: SnapshotTree,
     two_options: list[dict[str, Any]],
 ) -> None:
-    """手で崩した YAML が残っていると切り替えず、合わない箇所を返す（異常系）。"""
+    """手で崩した YAML が残っていると切り替えず、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=two_options), make_item("D-2", status="完了"))
     before = snapshot_tree(root)
@@ -207,7 +207,7 @@ def test_error_when_write_fails(
     lock_dirs: LockDirs,
     two_options: list[dict[str, Any]],
 ) -> None:
-    """書き込めないワークスペースでは切り替えず、エラーの行を返す（異常系）。"""
+    """書き込めないワークスペースでは切り替えず、エラーの行を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=two_options))
     before = snapshot_tree(root)
@@ -224,7 +224,7 @@ def test_error_when_write_fails(
 def test_normal_when_user_choice_cleared(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> None:
-    """利用者の選択を持つ検討事項の案を採用すると、選択を削除して片付けた選択を返す（正常系）。"""
+    """利用者の選択を持つ検討事項の案を採用すると、選択を削除して片付けた選択を返却する（正常系）。"""
     # 準備
     options = [{"key": "A", "content": "種類ごとに分ける"}, {"key": "B", "content": "1 つにまとめる"}]
     user_choice = {"key": "B", "note": "費用を優先する", "at": "2026-11-01T00:00:00+00:00"}

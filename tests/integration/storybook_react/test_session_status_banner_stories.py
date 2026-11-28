@@ -7,7 +7,7 @@ from playwright.sync_api import Page, expect
 
 from .storybook_react_fixture_types import OpenStory
 
-# 部品設計の状態（何も描かない Running は test_running で確かめる）
+# 部品設計の状態（何も描かない Running は test_running で確認する）
 STATES = (
     "shared-sessionstatusbanner--restarting",
     "shared-sessionstatusbanner--restarting-with-waiting",
@@ -79,7 +79,7 @@ def test_launch_record_missing(open_story: OpenStory) -> None:
 
 def test_running(page: Page, page_errors: list[str], storybook_react_url: str) -> None:
     """起動中。何も出さない（正常系）。"""
-    # 準備・実行（ストーリーの根に中身が入らないので、描き終えるのを待ってから確かめる）
+    # 準備・実行（ストーリーの根に中身が入らないので、描き終えるのを待ってから確認する）
     page.goto(f"{storybook_react_url}/iframe.html?id=shared-sessionstatusbanner--running&viewMode=story")
     page.wait_for_load_state("networkidle")
     # 検証

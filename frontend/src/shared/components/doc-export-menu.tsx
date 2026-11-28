@@ -30,7 +30,7 @@ export type DocExportView = View;
 
 export type DocExportMenuProps = {
   view?: DocExportView;
-  /** 中身を出した時点でフォーカスを置く行 */
+  /** 中身を出した時点でフォーカスを配置する行 */
   focus?: "html" | "md";
   onFormat: (format: "html" | "md") => void;
   onConfirm: () => void;

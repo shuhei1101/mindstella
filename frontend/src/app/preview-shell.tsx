@@ -101,7 +101,7 @@ const focusVoiceInput = (): void => {
   }, 0);
 };
 
-/** トップバーの音声入力中の表示と知らせの帯。記録・スレッドを読み直したら、向けた先が無くなった録音を捨てる */
+/** トップバーの音声入力中の表示と通知のバー。記録・スレッドを再読み込みしたら、向けた先が無くなった録音を捨てる */
 const useVoiceTopbar = ({ exists, openVoiceInput }: { exists: ((destination: VoiceDestination) => boolean) | null; openVoiceInput: (target: VoiceTarget) => void }) => {
   const session = useVoiceSession();
   const notice = useVoiceNotice();
@@ -126,7 +126,7 @@ const useVoiceTopbar = ({ exists, openVoiceInput }: { exists: ((destination: Voi
   };
 };
 
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const PreviewShell = () => {
   // 最初の描画の前に、端末の保存領域に残った絞り込みの条件と選んだ時点を 1 度だけ削除する
   useState(() => {
@@ -148,7 +148,7 @@ export const PreviewShell = () => {
   const setTheme = useThemeStore((state) => state.setTheme);
   const connection = useConnectionStore((state) => state.connection);
   const refreshing = useConnectionStore((state) => state.refreshing);
-  // トップバーを包む要素の高さを測り、左のパネル・絞り込みのドロワーの上端の CSS 変数に書く
+  // トップバーを包む要素の高さを測り、左のパネル・絞り込みのドロワーの上端の CSS 変数に書き込む
   const topbarFrame = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const frame = topbarFrame.current;
@@ -171,14 +171,14 @@ export const PreviewShell = () => {
   const blocked = useEditSessionStore((state) => state.blocked);
   const saved = useEditSessionStore((state) => state.saved);
   const setSaved = useEditSessionStore((state) => state.setSaved);
-  // 保存の通知は少し経ったら消す
+  // 保存の通知は少し経ったら削除する
   useEffect(() => {
     if (saved === null) return undefined;
     const timer = window.setTimeout(() => { setSaved(null); }, SAVED_NOTICE_MS);
     return () => { window.clearTimeout(timer); };
   }, [saved, setSaved]);
   const data = records.data?.status === 200 ? records.data.data : undefined;
-  // 読み直した記録の表示の既定が前と違えば知らせる（最初に読んだ記録では知らせない）
+  // 再読み込みした記録の表示の既定が前と違えば通知する（最初に読み込んだ記録では通知しない）
   const display = data?.settings.display;
   const lastDisplay = useRef<{ value: typeof display } | null>(null);
   useEffect(() => {
@@ -215,7 +215,7 @@ export const PreviewShell = () => {
     setDetailFromComments(true);
     openItem(id);
   };
-  // 変更の検知が知らせた重なった ID（閉じた集まりと同じ間は空）
+  // 変更の検知が通知した重なった ID（閉じた集まりと同じ間は空）
   const duplicateIds = useShownDuplicateIds().map((id) => {
     const kind = kindOfId(id);
     return { id, kind: kind === null ? "" : KIND_LABEL[kind] };
@@ -236,29 +236,29 @@ export const PreviewShell = () => {
   }, [rawIndex, embedded, workspaceId, setIds]);
   // 差分の表示の間、変更を持つ種類のタブに点を付ける
   const markedKinds = changedKinds(point);
-  // 開いたときに確かめ終えたか（開いている間に取り消して保存待ちが 0 件になっても、保存待ちのパネルは開いたまま空の状態を出す）
+  // 開いたときに確認し終えたか（開いている間に取り消して保存待ちが 0 件になっても、保存待ちのパネルは開いたまま空の状態を出す）
   const opened = useRef(false);
   const threadList = threads.data?.status === 200 ? (threads.data.data.threads as unknown as Thread[]) : null;
   const reviewItems = comments.data?.status === 200 ? ((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []) : null;
-  // 録っている入力の向けた先があるか（記録・スレッド・レビュー中を読み直したら作り直す）
+  // 録っている入力の向けた先があるか（記録・スレッド・レビュー中を再読み込みしたら作り直す）
   const voiceExists = useMemo(() => {
     if (index === null || threads.data?.status !== 200 || comments.data?.status !== 200) return null;
     const threadIds = new Set([...(threads.data.data.threads as unknown as Thread[]).map((thread) => thread.id), ...((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []).map((item) => item.id)]);
     return voiceDestinationExists({ itemIds: new Set(index.byId.keys()), threadIds });
   }, [index, threads.data, comments.data]);
   const voiceTopbar = useVoiceTopbar({ exists: voiceExists, openVoiceInput });
-  // 反映を保留している間はトップバーの下に帯を出し、帯を出した後と消した後に入力欄の位置を戻す
+  // 反映を保留している間はトップバーの下にバーを出し、バーを出した後と削除した後に入力欄の位置を戻す
   const stale = useStale();
   useLayoutEffect(restoreAnchor, [stale]);
-  // スレッドとレビュー中の書き込みを読む前は、`thread`・`ttag` を外さない
+  // スレッドとレビュー中の書き込みを読み込む前は、`thread`・`ttag` を除外しない
   const threadContext = threadList === null || reviewItems === null ? {} : { threadIds: [...threadList.map((thread) => thread.id), ...reviewItems.filter((item) => item.thread === null).map((item) => item.id)], threadTags: [...new Set(threadList.flatMap((thread) => thread.tags))] };
-  // 記録に合わない値を外す（並べ替えの列は一覧の画面が確かめる）
+  // 記録に合わない値を除外する（並べ替えの列は一覧の画面が確認する）
   useEffect(() => {
     if (index === null) return;
     const next = normalizeSearch(search, { index, pendingCount: opened.current ? Math.max(pendingCount, 1) : pendingCount, visibleKinds: [...visible], diffActive, sortColumns: search.sort === undefined ? [] : [search.sort.replace(/^-/, "")], ...threadContext });
     opened.current = true;
     if (JSON.stringify(next) !== JSON.stringify(search)) replaceSearch(next);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- search の中身が変わったときだけ確かめる
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- search の中身が変わったときだけ確認する
   }, [index, JSON.stringify(search), pendingCount, diffActive, JSON.stringify(threadContext), [...visible].join(",")]);
   const tabs: TopbarTab[] = [
     { key: "overview", label: "概要", icon: TAB_ICON.overview },

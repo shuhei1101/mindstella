@@ -13,7 +13,7 @@ TRANSCRIPTION_PATH = "/api/transcription"
 
 
 def _get_status(start_voice_server: StartVoiceServer, transcriber_url: str, root: Path) -> HttpResult:
-    """文字起こしのサービスの URL を渡して常駐サーバーを立て、配信の GET /api/transcription を 1 回送る。"""
+    """文字起こしのサービスの URL を引き渡して常駐サーバーを起動し、配信の GET /api/transcription を 1 回送る。"""
     server = start_voice_server(transcriber_url)
     served = server.call("preview_url", workspace=str(root))
     assert served.data is not None, served.text
@@ -27,7 +27,7 @@ def test_normal(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_server: StartVoiceServer,
 ) -> None:
-    """文字起こしのサービスに届き、使えることと用語集のプリセットの候補を返す（正常系）。"""
+    """文字起こしのサービスに届き、使用できることと用語集のプリセットの候補を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"),
@@ -50,7 +50,7 @@ def test_normal_when_not_configured(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_server: StartVoiceServer,
 ) -> None:
-    """config.yaml が transcription を持たないときは既定の挙動を返す（正常系）。"""
+    """config.yaml が transcription を持たないときは既定の挙動を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = start_fake_transcriber("done")
@@ -67,7 +67,7 @@ def test_normal_when_service_stopped(
     start_voice_server: StartVoiceServer,
     unreachable_transcriber_url: str,
 ) -> None:
-    """サービスに届かないときは、使えない理由を 200 で返す（正常系）。"""
+    """サービスに届かないときは、使用できない理由を 200 で返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -86,7 +86,7 @@ def test_normal_when_service_unsupported(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_server: StartVoiceServer,
 ) -> None:
-    """サービスには届くが音声を受け付けるエンドポイントが無いときは、理由を 200 で返す（正常系）。"""
+    """サービスには届くが音声を受け付けるエンドポイントが無いときは、理由を 200 で返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = start_fake_transcriber("unsupported")

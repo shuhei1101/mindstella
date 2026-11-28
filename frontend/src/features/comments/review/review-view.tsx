@@ -1,4 +1,4 @@
-// レビュー中の書き込み（画面設計『レビュー中の書き込み.tsx』）。新規スレッドの最初の書き込みとスレッドへの返信を溜めた順に並べ、チェックしたものだけをまとめて送る
+// レビュー中の書き込み（画面設計『レビュー中の書き込み.tsx』）。新規スレッドの最初の書き込みとスレッドへの返信を溜めた順に並べ、チェックしたものだけをまとめて送信する
 import { useState } from "react";
 
 import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
@@ -22,7 +22,7 @@ import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 
 export type ReviewViewProps = {
   data: CommentData;
-  /** 開く前に見ていたスレッド（その書き込みの行を示す） */
+  /** 開く前に確認していたスレッド（その書き込みの行を示す） */
   highlight: string | null;
   onBack: () => void;
   onOpenThread: (id: string) => void;
@@ -30,7 +30,7 @@ export type ReviewViewProps = {
   onOpenChangeSet: (id: string) => void;
 };
 
-/** まとめて送った結果 */
+/** まとめて送信した結果 */
 type SendOutcome = { kind: "none" } | { kind: "sending" } | { kind: "sent"; count: number; at: string; entered: boolean } | { kind: "stale"; count: number } | { kind: "failed"; detail: string | null };
 
 const OutcomeText = ({ outcome }: { outcome: SendOutcome }) => {
@@ -90,7 +90,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
   };
   const sorted = [...items].sort((a, b) => commentNumber(a.id) - commentNumber(b.id));
   const sendable = sorted.filter((item) => !isBlockedReply({ item, threads }));
-  // チェックを外した書き込み（開いたときと新しく溜めた書き込みはチェックした状態で入る）
+  // チェックを除外した書き込み（開いたときと新規に溜めた書き込みはチェックした状態で入る）
   const [unchecked, setUnchecked] = useState<ReadonlySet<string>>(new Set());
   const [removed, setRemoved] = useState<ReviewItem[]>([]);
   const [stale, setStale] = useState<Record<string, string>>({});
@@ -137,7 +137,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
   const sendChecked = (): void => {
     const ids = checked.map((item) => item.id);
     if (send.isPending) return;
-    // チェックが 0 件: 送らずにチェックを付けるよう出す
+    // チェックが 0 件: 送信せずにチェックを付けるよう出す
     if (ids.length === 0) {
       setOutcome({ kind: "none" });
       return;
@@ -171,7 +171,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
       </div>
       {items.length === 0 && removed.length === 0 ? (
         <>
-          {/* まとめて送った直後は、送った結果を残す */}
+          {/* まとめて送信した直後は、送信した結果を残す */}
           {outcome === null ? null : (
             <p role="status" className="m-0 flex items-start gap-1 px-3 py-2 text-small">
               <OutcomeText outcome={outcome} />
@@ -208,7 +208,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
             </p>
           )}
           <ul className="m-0 grid min-h-0 flex-1 list-none grid-cols-1 content-start gap-2 overflow-y-auto p-3">
-            {/* eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ */}
+            {/* eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ */}
             {rows.map((item) => {
               const label = reviewLabel(item);
               const choice = isChoice(item);

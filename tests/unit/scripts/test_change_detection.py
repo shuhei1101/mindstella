@@ -45,7 +45,7 @@ class _IdleThread:
     """start を呼んでも何もしないスレッドの代わり（poll はテストから呼ぶ）。"""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """渡した引数は使わない。"""
+        """引き渡した引数は使用しない。"""
 
     def start(self) -> None:
         """何もしない。"""
@@ -55,38 +55,38 @@ class _IdleThread:
 
 
 class _FixedTargets(InputTargets):
-    """どのワークスペースにも同じ宛先を返す台帳。"""
+    """どのワークスペースにも同じ宛先を返却する台帳。"""
 
     def __init__(self, target: InputTarget | None) -> None:
-        """返す宛先を持つ。"""
+        """返却する宛先を持つ。"""
         super().__init__()
         self._fixed = target
 
     def target_of(self, root: Path) -> InputTarget | str | None:
-        """持っている宛先を返す。"""
+        """持っている宛先を返却する。"""
         return self._fixed
 
 
 def _records(root: Path) -> Path:
-    """記録のフォルダを返す。"""
+    """記録のフォルダを返却する。"""
     return root / RECORD_DIR
 
 
 def _read(root: Path, name: str) -> Any:
-    """記録のフォルダの YAML を読む。無ければ None。"""
+    """記録のフォルダの YAML を読み込む。無ければ None。"""
     path = _records(root) / name
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def _snapshot_dir(state_dir: Path, root: Path) -> Path:
-    """そのワークスペースの前回の中身のフォルダを返す。"""
+    """そのワークスペースの前回の中身のフォルダを返却する。"""
     return state_dir / "workspaces" / workspace_id_for(root) / "snapshot"
 
 
 def _started(
     root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
 ) -> ChangeDetector:
-    """スレッドを立てずに始めた変更の検知を返す。"""
+    """スレッドを起動せずに始めた変更の検知を返却する。"""
     monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
     detector = ChangeDetector(root, state_dir, threading.Lock(), targets or InputTargets())
     detector.start()
@@ -94,7 +94,7 @@ def _started(
 
 
 def _write_items(root: Path, name: str, *items: dict[str, Any]) -> None:
-    """種類の YAML を渡した項目で書き換える。"""
+    """種類の YAML を引き渡した項目で書き換える。"""
     write_yaml(_records(root) / name, {"items": list(items)})
 
 
@@ -104,7 +104,7 @@ def _snapshot(files: dict[str, str]) -> Snapshot:
 
 
 def _place(root: Path, names: tuple[str, ...]) -> None:
-    """ワークスペースの直下からのパスに空のファイルを置く。"""
+    """ワークスペースの直下からのパスに空のファイルを配置する。"""
     for name in names:
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -112,13 +112,13 @@ def _place(root: Path, names: tuple[str, ...]) -> None:
 
 
 def _write_session(state_dir: Path, root: Path, session: SessionState | None) -> None:
-    """そのワークスペースの session.json を置く（None なら置かない）。"""
+    """そのワークスペースの session.json を配置する（None なら配置しない）。"""
     if session is not None:
         update_session(state_dir, workspace_id_for(root), lambda _: session)
 
 
 def _not_work_tree(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
-    """Git の作業ツリーでないときの git の結果を返す。"""
+    """Git の作業ツリーでないときの git の結果を返却する。"""
     return subprocess.CompletedProcess(args=args, returncode=128, stdout="", stderr="not a git repository")
 
 
@@ -249,7 +249,7 @@ def test_poll_when_unreadable(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """読めない種類の YAML は飛ばし、ログを 1 回だけ残す（正常系）。"""
+    """読み込めない種類の YAML は飛ばし、ログを 1 回だけ残す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     detector = _started(root, tmp_path / "state", monkeypatch)
@@ -300,7 +300,7 @@ def test_accept_own_write(
     make_item: MakeItem,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """受け取った後の poll は自分の書き込みを記録せず、間に書かれたほかのファイルは記録する（正常系）。"""
+    """受け取った後の poll は自分の書き込みを記録せず、間に書き込まれたほかのファイルは記録する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("N-1"))
     detector = _started(root, tmp_path / "state", monkeypatch)
@@ -377,7 +377,7 @@ def test_rebase_snapshot_when_detecting(
 
 
 def test_take_snapshot(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """種類の YAML と本文を読み、読めないファイルは前回の中身で埋める（正常系）。"""
+    """種類の YAML と本文を読み込み、読み込めないファイルは前回の中身で埋める（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", body="../docs/D-1.mark.md"),
@@ -505,7 +505,7 @@ def test_session_alive(
     monkeypatch.setattr(change_detection, "process_started_at", lambda pid, *args, **kwargs: started_at)
 
     def run(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        """tmux の結果を返す。"""
+        """tmux の結果を返却する。"""
         return subprocess.CompletedProcess(args=args, returncode=returncode, stdout=stdout, stderr="")
 
     # 実行
@@ -547,7 +547,7 @@ def test_record_diff(make_workspace: MakeWorkspace, make_item: MakeItem) -> None
 
 
 def test_record_diff_when_writer_differs(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """書いた元が違う変更が入っていれば先にまとめる（正常系）。"""
+    """書き込んだ元が違う変更が入っていれば先にまとめる（正常系）。"""
     # 準備
     d1_before = make_item("D-1", answer="前の答え")
     root = make_workspace(

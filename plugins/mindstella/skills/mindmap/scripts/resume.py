@@ -1,4 +1,4 @@
-"""MindStella のセッションの SessionStart のフックが呼ぶ再開の状況と、その注入文を組み立てる（何も書かない）。"""
+"""MindStella のセッションの SessionStart のフックが呼ぶ再開の状況と、その注入文を組み立てる（何も書き込まない）。"""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def render_context(status: dict[str, Any], *, prompt_file: Path = PROMPT_FILE) -
     rendered: list[str] = []
     for part in prompt["parts"]:
         when = part.get("when")
-        # 条件を持ち、偽: この部品を使わない
+        # 条件を持ち、偽: この部品を使用しない
         if when is not None and not env.compile_expression(_expression_of(when))(**status):
             continue
         text = next(entry["text"] for entry in part["texts"] if entry["lang"] == lang)
@@ -81,7 +81,7 @@ def _expression_of(when: str) -> str:
 def _changes_after(
     workspace: Workspace, record: Changes, read_seq: int | None
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """前回参照した時点より後に足した・変えた項目と、後で削除した項目を返す（時点が無ければどちらも空）。"""
+    """前回参照した時点より後に追加した・変えた項目と、後で削除した項目を返却する（時点が無ければどちらも空）。"""
     if read_seq is None:
         return [], []
     rows = load_item_history(workspace.root)
@@ -112,7 +112,7 @@ def _changes_after(
 
 
 def _rows(items: list[dict[str, Any]], status: str) -> list[dict[str, str]]:
-    """その状態の項目を、連番の順に `{id, title}` で返す。"""
+    """その状態の項目を、連番の順に `{id, title}` で返却する。"""
     return [
         {"id": item["id"], "title": str(item.get("title", ""))}
         for item in sorted(items, key=lambda item: id_number(item["id"]))

@@ -182,7 +182,7 @@ const ChoosableOptions = ({ id, item }: { id: string; item: Item }) => {
 
 /** 項目に向けたスレッドの件数（送信していない新規スレッドを含む）。配る書き出しでは 0 */
 const useItemThreadCount = (id: string, embedded: boolean): number => {
-  // スレッドは外枠が読む。ここでは読み込みを起こさず、読み込んだ分を使う
+  // スレッドは外枠が読み込む。ここでは読み込みを作成せず、読み込んだ分を使用する
   const threads = useQuery({ ...threadsQuery(), enabled: false });
   const comments = useQuery({ ...commentsQuery(), enabled: !embedded });
   if (embedded) return 0;
@@ -191,8 +191,8 @@ const useItemThreadCount = (id: string, embedded: boolean): number => {
   return itemThreadCount({ threads: threadList, pending, id });
 };
 
-/** 見出しと本文。パネルと全画面が共通で使う */
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+/** 見出しと本文。パネルと全画面が共通で使用する */
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
   const { search, openItem, closeItem, setFull, setHeading, setDiff, fromList, openSibling } = usePreviewSearch();
   const orders = useListOrderStore((state) => state.orders);
@@ -235,14 +235,14 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
   const view = diffView.id === id ? diffView.view : "rendered";
   const [diagram, setDiagram] = useState<Omit<DiagramViewerProps, "onClose"> | null>(null);
   const blockedEdits = useEditSessionStore((state) => state.blocked);
-  // 語の差分の打ち切りの時刻は、描き直す項目と時点ごとに 1 つ
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 項目と時点が変わるたびに決め直す
+  // 単語の差分の打ち切りの時刻は、描き直す項目と時点ごとに 1 つ
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 項目と時点が変わるたびに決め修正する
   const deadline = useMemo(() => nextDiffDeadline(), [id, point?.sel]);
   const [display] = useState(bodyDisplayOf);
   const prefs = usePrefs();
-  // 本文の先頭のタイトルが、本文のスクロール領域の上へ外れているか
+  // 本文の先頭のタイトルが、本文のスクロール領域の上へ除外されているか
   const [titleElement, setTitleElement] = useState<HTMLElement | null>(null);
-  // 本文のスクロール領域（下端のコメントの入力が、選んだ箇所の入口を出すかを確かめる）
+  // 本文のスクロール領域（下端のコメントの入力が、選んだ箇所の起点を出すかを確認する）
   const bodyScroller = useCallback(() => titleElement?.closest(".panel-body") ?? null, [titleElement]);
   const [titleOut, setTitleOut] = useState(false);
   useEffect(() => {

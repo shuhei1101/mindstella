@@ -16,7 +16,7 @@ from playwright.sync_api import Page
 
 from .storybook_react_fixture_types import OpenStory
 
-# このファイルから見たリポジトリの直下（tests/integration/storybook_react の 3 つ上）
+# このファイルから確認したリポジトリの直下（tests/integration/storybook_react の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
 REPO_ROOT = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
 
@@ -36,7 +36,7 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 @pytest.fixture(scope="session")
 def storybook_react_url() -> Iterator[str]:
-    """`storybook-react-static` を空きポートの一時の HTTP サーバーで配り、その URL を返す。終わったら止める。"""
+    """`storybook-react-static` を空きポートの一時の HTTP サーバーで配り、その URL を返却する。終わったら止める。"""
     assert (STORYBOOK_REACT_STATIC_DIR / "iframe.html").is_file(), (
         "storybook-react-static がありません。先に `npm run build-storybook-react` を実行してください"
     )
@@ -52,7 +52,7 @@ def storybook_react_url() -> Iterator[str]:
 
 @pytest.fixture
 def page_errors(page: Page) -> list[str]:
-    """ページを開く前から、ページで起きた例外の文言を集めるリストを返す。"""
+    """ページを開く前から、ページで起きた例外の文言を集めるリストを返却する。"""
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(error.message))
     return errors
@@ -60,7 +60,7 @@ def page_errors(page: Page) -> list[str]:
 
 @pytest.fixture
 def open_story(page: Page, page_errors: list[str], storybook_react_url: str) -> OpenStory:
-    """ストーリーの id（`shared-topbar--overview` の形）を開き、部品が描かれるまで待つ関数を返す。"""
+    """ストーリーの id（`shared-topbar--overview` の構造）を開き、部品が描かれるまで待つ関数を返却する。"""
 
     def _open(story_id: str) -> Page:
         """ストーリーの画面を開いて、ストーリーの根に中身が入るのを待つ。"""

@@ -7,7 +7,7 @@ from workspace_fixtures import RECORD_DIR, MakePost, MakeThread, WriteThreads
 
 
 def _closed(world: SessionWorld) -> str:
-    """クローズしたワークスペース（close_pending が真）の ID を返す。"""
+    """クローズしたワークスペース（close_pending が真）の ID を返却する。"""
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(workspace_id, status="stopped", pane=None)
     status, body = world.api("POST", f"/workspaces/{workspace_id}/close")
@@ -59,7 +59,7 @@ def test_normal_when_not_closed(session_world: SessionWorld) -> None:
 
 
 def test_error_when_workspace_missing(session_world: SessionWorld) -> None:
-    """ID の一覧に無いワークスペースは 404 を返し、何も変えない（異常系）。"""
+    """ID の一覧に無いワークスペースは 404 を返却し、何も変えない（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -72,7 +72,7 @@ def test_error_when_workspace_missing(session_world: SessionWorld) -> None:
 
 
 def test_error_when_source_failed(session_world: SessionWorld) -> None:
-    """project-index が失敗したら 502 を返し、クローズ待ちを解かない（異常系）。"""
+    """project-index が失敗したら 502 を返却し、クローズ待ちを解かない（異常系）。"""
     # 準備
     world = session_world
     world.start()

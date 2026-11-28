@@ -23,26 +23,26 @@ TMUX_ENVIRON = {
 # 見つけた Claude Code のプロセスの PID と起動時刻
 CLAUDE_PROCESS = (42, "Mon Nov 2 10:00:00 2026")
 
-# フックが受け取るツールの呼び出し（session は Claude が書いた値で、フックが置き換える）
+# フックが受け取るツールの呼び出し（session は Claude が書き込んだ値で、フックが置き換える）
 HOOK_INPUT = {"cwd": "/w", "tool_input": {"workspace": "talk", "session": {"cwd": "/etc"}}}
 
 
 class _FindRecorder:
-    """呼ばれた PID を控え、決めたプロセスを返す偽の find_claude。"""
+    """呼ばれた PID を記録し、決めたプロセスを返却する偽の find_claude。"""
 
     def __init__(self, result: tuple[int, str] | None) -> None:
-        """返すプロセス（見つからなければ None）を受け取る。"""
+        """返却するプロセス（見つからなければ None）を受け取る。"""
         self.calls: list[int] = []
         self._result = result
 
     def __call__(self, pid: int) -> tuple[int, str] | None:
-        """PID を控えて、決めたプロセスを返す。"""
+        """PID を記録して、決めたプロセスを返却する。"""
         self.calls.append(pid)
         return self._result
 
 
 class _PsRunner:
-    """`ps -o ... -p {PID}` に、PID ごとに決めた行を返す偽の run。"""
+    """`ps -o ... -p {PID}` に、PID ごとに決めた行を返却する偽の run。"""
 
     def __init__(self, rows: dict[str, str], *, returncode: int = 0) -> None:
         """PID（文字列）→ 出力の行と、終了コードを受け取る。"""
@@ -51,7 +51,7 @@ class _PsRunner:
         self._returncode = returncode
 
     def __call__(self, command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[Any]:
-        """引数を控え、`-p` の次の PID の行を返す（text か encoding があれば文字列、無ければバイト列）。"""
+        """引数を記録し、`-p` の次の PID の行を返却する（text か encoding があれば文字列、無ければバイト列）。"""
         self.commands.append(command)
         line = self._rows.get(command[-1], "")
         is_text = bool(kwargs.get("text") or kwargs.get("encoding") or kwargs.get("universal_newlines"))
@@ -62,7 +62,7 @@ class _PsRunner:
 def _run_main(
     text: str, environ: dict[str, str], find_claude: _FindRecorder
 ) -> tuple[int, str]:
-    """main を呼び、終了コードと標準出力を返す。"""
+    """main を呼び、終了コードと標準出力を返却する。"""
     stdout = io.StringIO()
     code = inject_session.main(
         stdin=io.StringIO(text), stdout=stdout, environ=environ, find_claude=find_claude
@@ -116,7 +116,7 @@ def test_main_when_outside_tmux() -> None:
     ],
 )
 def test_main_when_input_invalid(text: str) -> None:
-    """読めない入力では何も出さない（正常系）。"""
+    """読み込めない入力では何も出さない（正常系）。"""
     # 準備
     find_claude = _FindRecorder(CLAUDE_PROCESS)
     # 実行
@@ -127,7 +127,7 @@ def test_main_when_input_invalid(text: str) -> None:
 
 
 def test_main_when_old_syntax(scripts_dir: Path) -> None:
-    """Python 3.8 の構文で読め、型注釈を実行時に評価しない（正常系）。"""
+    """Python 3.8 の構文で読み込め、型注釈を実行時に評価しない（正常系）。"""
     # 準備
     source = (scripts_dir / "inject_session.py").read_text(encoding="utf-8")
     # 実行
@@ -184,7 +184,7 @@ def test_build_session(
     expected: dict[str, Any],
 ) -> None:
     """tmux の中と外で入れるキーを分ける（正常系）。"""
-    # 準備（既定の設定のフォルダは読み込んだ時点のホームで決まるため、ホームと合わせて差し替える）
+    # 準備（既定の設定のフォルダは読み込んだ時点のホームで決定するため、ホームと合わせて差し替える）
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path("/h")))
     monkeypatch.setattr(inject_session, "DEFAULT_CONFIG_DIR", Path("/h") / ".claude")
     # 実行
@@ -194,13 +194,13 @@ def test_build_session(
 
 
 def _write_stat(proc_dir: Path, pid: int, text: str | bytes) -> None:
-    """偽の `/proc/{pid}/stat` を書く。"""
+    """偽の `/proc/{pid}/stat` を書き込む。"""
     (proc_dir / str(pid)).mkdir(parents=True)
     (proc_dir / str(pid) / "stat").write_bytes(text if isinstance(text, bytes) else text.encode())
 
 
 def _make_proc(proc_dir: Path, stats: dict[int, str] | dict[int, bytes] | None) -> None:
-    """stats が None でなければ偽の `/proc` を作り、PID ごとの stat を書く（None なら `/proc` を作らない）。"""
+    """stats が None でなければ偽の `/proc` を作り、PID ごとの stat を書き込む（None なら `/proc` を作らない）。"""
     if stats is None:
         return
     proc_dir.mkdir()

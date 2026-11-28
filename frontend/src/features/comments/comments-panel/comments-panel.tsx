@@ -1,4 +1,4 @@
-// コメントの一覧（画面設計『コメントの一覧.tsx』）。スレッドを状態・タグ・項目で絞って並べ、新規スレッドを立てる左のパネル。パネルの中をスレッド・レビュー中の書き込みの画面と切り替える
+// コメントの一覧（画面設計『コメントの一覧.tsx』）。スレッドを状態・タグ・項目で絞って並べ、新規スレッドを起動する左のパネル。パネルの中をスレッド・レビュー中の書き込みの画面と切り替える
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -46,7 +46,7 @@ type FreeState = { body: string; status: SendStatus; count: number | null; detai
 /** 新規スレッドの入力の見出し（項目で絞っている間は、その項目へ向ける） */
 const newThreadLabel = (target: string | null): string => (target === null ? "新規スレッド" : `${target} への新規スレッド`);
 
-/** 新規スレッドの入力。閉じて外れても録音と文字起こしは続ける。項目で絞っている間は、溜めるスレッドと下書き・音声入力をその項目への箇所を持たない入力に向ける（詳細パネルの下端の入力と下書きを共有する） */
+/** 新規スレッドの入力。閉じて除外されても録音と文字起こしは続ける。項目で絞っている間は、溜めるスレッドと下書き・音声入力をその項目への箇所を持たない入力に向ける（詳細パネルの下端の入力と下書きを共有する） */
 const NewThreadForm = ({ free, setFree, target }: { free: FreeState; setFree: (next: FreeState | ((current: FreeState) => FreeState)) => void; target: string | null }) => {
   const add = useAddComment();
   const flight = useSingleFlight();
@@ -110,7 +110,7 @@ const NewThreadForm = ({ free, setFree, target }: { free: FreeState; setFree: (n
   );
 };
 
-/** 項目の絞り込みのチップ（ID とタイトルと外す ×。件数は状態の絞り込みが出す） */
+/** 項目の絞り込みのチップ（ID とタイトルと除外する ×。件数は状態の絞り込みが出す） */
 const TargetChip = ({ target, title, lookup, onOpen, onClear }: { target: string; title: string | undefined; lookup: LookupRecordId; onOpen: (id: string) => void; onClear: () => void }) => (
   <div className="flex min-w-0 items-center gap-1 border-b border-border px-3 py-1 text-small">
     <Icon name="comment" />

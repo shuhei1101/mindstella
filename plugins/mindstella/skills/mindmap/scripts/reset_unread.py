@@ -1,8 +1,8 @@
 """SessionStart のフックが呼ぶ。作業フォルダとその直下のワークスペースのスレッドの書き込みを未読へ戻す。
 
-使い方（フックが標準入力に `cwd` を持つ JSON を渡す）:
+使用方法（フックが標準入力に `cwd` を持つ JSON を引き渡す）:
   {仮想環境の Python} reset_unread.py
-標準出力には何も書かず、いつも終了コード 0 で終える。飛ばした理由は標準エラーに書く。
+標準出力には何も書き込まず、いつも終了コード 0 で終える。飛ばした理由は標準エラーに書き込む。
 """
 
 from __future__ import annotations
@@ -28,13 +28,13 @@ LOCK_POLL_SEC = 0.05
 
 
 def find_workspaces(cwd: Path) -> list[Path]:
-    """作業フォルダとその直下のフォルダのうち、ワークスペースを返す。"""
+    """作業フォルダとその直下のフォルダのうち、ワークスペースを返却する。"""
     # 作業フォルダがフォルダでない: 探すものが無い
     if not cwd.is_dir():
         return []
     candidates = [cwd]
     try:
-        # 直下のフォルダ（シンボリックリンクを辿らず、`.` で始まる名前を除く）を名前の順に足す
+        # 直下のフォルダ（シンボリックリンクを辿らず、`.` で始まる名前を除く）を名前の順に追加する
         candidates += sorted(
             (
                 child
@@ -44,7 +44,7 @@ def find_workspaces(cwd: Path) -> list[Path]:
             key=lambda child: child.name,
         )
     except OSError:
-        # 直下を読めない: 作業フォルダだけを見る
+        # 直下を読み込めない: 作業フォルダだけを確認する
         candidates = [cwd]
     return [path for path in candidates if (records_root(path) / SETTINGS_FILE).is_file()]
 
@@ -56,7 +56,7 @@ def reset_workspace(
     sleep: Callable[[float], None] = time.sleep,
     clock: Callable[[], float] = time.monotonic,
 ) -> str | None:
-    """ワークスペースのロックを上限まで待って取り、書き込みを未読へ戻す。飛ばしたときは理由を返す。"""
+    """ワークスペースのロックを上限まで待って取り、書き込みを未読へ戻す。飛ばしたときは理由を返却する。"""
     lock_path = records_root(root) / LOCK_FILE
     try:
         stream = lock_path.open("a", encoding="utf-8")
@@ -77,7 +77,7 @@ def reset_workspace(
         try:
             reset_unread(root)
         except MindmapError as error:
-            # 読めない・書けない: 飛ばして理由を返す
+            # 読み込めない・書き込めない: 飛ばして理由を返却する
             return "\n".join(error.lines) if error.lines else str(error)
         finally:
             fcntl.flock(stream, fcntl.LOCK_UN)
@@ -85,7 +85,7 @@ def reset_workspace(
 
 
 def main(stdin: TextIO = sys.stdin, stderr: TextIO = sys.stderr) -> int:
-    """フックの標準入力の `cwd` から見つけたワークスペースを順に未読へ戻す。いつも 0 を返す。"""
+    """フックの標準入力の `cwd` から見つけたワークスペースを順に未読へ戻す。いつも 0 を返却する。"""
     try:
         cwd = json.load(stdin)["cwd"]
         # `cwd` が文字列でない

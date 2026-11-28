@@ -1,10 +1,10 @@
-// パネルの端に置く幅の区切り。ドラッグとキーで幅を変え、変えた幅と確定した幅を通知する
+// パネルの端に配置する幅の区切り。ドラッグとキーで幅を変え、変えた幅と確定した幅を通知する
 import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import { cn } from "@/shared/lib/cn";
 
-/** 区切りを置くパネルの端 */
+/** 区切りを配置するパネルの端 */
 export type PanelResizerSide = "left" | "right";
 
 export type PanelResizerProps = {
@@ -105,7 +105,7 @@ export const PanelResizer = ({ side, width, min, max, step = DEFAULT_STEP, label
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
       data-side={side}
-      // 帯は 24px でパネルの内側に置き、指の端末は 44px にしてパネルの端の線を帯の中央に挟む
+      // バーは 24px でパネルの内側に配置し、指の端末は 44px にしてパネルの端の線をバーの中央に挟む
       className={cn(
         "group absolute inset-y-0 z-10 w-6 touch-none outline-none select-none max-lg:hidden pointer-coarse:w-11",
         side === "left" ? "left-0 pointer-coarse:-left-5.5" : "right-0 pointer-coarse:-right-5.5",

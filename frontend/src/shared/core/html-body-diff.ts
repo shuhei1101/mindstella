@@ -14,15 +14,15 @@ export type HtmlBodyDiffProps = {
   before: string;
   /** 今の本文の原文（記録の `bodies`） */
   after: string;
-  /** 今の本文の行の印つきの HTML（記録の `marked_bodies`） */
+  /** 今の本文の行のマーカーつきの HTML（記録の `marked_bodies`） */
   marked: string;
-  /** 選んだ時点の本文の形式。`md`（形式を替えた）のときは描いた結果の印と切り替えを出さず、原文の差分だけを出す */
+  /** 選んだ時点の本文の形式。`md`（形式を替えた）のときは描いた結果のマーカーと切り替えを出さず、原文の差分だけを出す */
   beforeFormat?: "md" | "html";
   /** 開いた時点の見せ方。`raw` は「原文の差分」を選んだ状態で開く（埋め込んだ HTML の範囲の差分は `raw`） */
   initial?: "rendered" | "raw";
-  /** 選んだ時点の本文を描いた結果。渡したときは見せ方を「描いた結果（変更前）」「描いた結果（変更後）」「原文の差分」の 3 つにし、凡例は「描いた結果（変更後）」でだけ出す */
+  /** 選んだ時点の本文を描いた結果。引き渡したときは見せ方を「描いた結果（変更前）」「描いた結果（変更後）」「原文の差分」の 3 つにし、凡例は「描いた結果（変更後）」でだけ出す */
   beforeView?: HTMLElement | null;
-  /** 今の本文を描いた結果で、足した要素・変えた要素にマーカーを付けたもの。渡したときは「描いた結果（変更後）」で `marked` の代わりにこれを出す */
+  /** 今の本文を描いた結果で、追加した要素・変えた要素にマーカーを付けたもの。引き渡したときは「描いた結果（変更後）」で `marked` の代わりにこれを出す */
   afterView?: HTMLElement | null;
   /** 切り替えの組の前に出す名前（埋め込んだ HTML の範囲の差分は「埋め込んだ HTML」）。無ければ名前を出さない */
   heading?: string | null;
@@ -31,12 +31,12 @@ export type HtmlBodyDiffProps = {
 /** 原文の差分で、同じ行がこの数を超えて続くときは前後だけを残して畳む（前後に残す行数） */
 const RAW_DIFF_CONTEXT = 3;
 
-/** 原文の行の差分。足した行・消した行に印を付け、変わっていない長い並びは前後 3 行を残して件数の行にする */
+/** 原文の行の差分。追加した行・削除した行にマーカーを付け、変わっていない長い並びは前後 3 行を残して件数の行にする */
 const rawDiff = ({ parts }: { parts: LinePart[] }): HTMLElement => {
   const lines: HTMLElement[] = [];
   const deadline = performance.now() + LINE_DIFF_TIMEOUT_MS;
   parts.forEach((part, position) => {
-    // 消した並びのすぐ後の足した並びは、消した並びと対にして渡し、変わった語に面を付ける
+    // 削除した並びのすぐ後の追加した並びは、削除した並びと対にして引き渡し、変わった単語に面を付ける
     if (part.kind === "added" && parts[position - 1]?.kind === "removed") return;
     const next = parts[position + 1];
     if (part.kind === "removed" && next?.kind === "added") {
@@ -65,7 +65,7 @@ const rawDiff = ({ parts }: { parts: LinePart[] }): HTMLElement => {
   });
 };
 
-/** 凡例（足した・変わった）。消しただけの箇所があるときは、原文の差分で見られる旨を添える */
+/** 凡例（追加した・変わった）。削除しただけの箇所があるときは、原文の差分で見られる旨を添える */
 const legend = ({ removedOnly }: { removedOnly: boolean }): HTMLElement => {
   return h({
     tag: "div",
@@ -94,12 +94,12 @@ export const htmlBodyDiff = ({
   const raw = rawDiff({ parts });
   // 埋め込んだ HTML の範囲の差分: 変更前・変更後の描いた結果と原文の差分の 3 つを切り替える
   if (beforeView !== null) return rangeDiff({ raw, beforeView, afterView, marked, initial, heading });
-  // 選んだ時点の本文が Markdown: 描いた結果の印と切り替えを出さず、原文の差分だけを出す
+  // 選んだ時点の本文が Markdown: 描いた結果のマーカーと切り替えを出さず、原文の差分だけを出す
   if (beforeFormat === "md") return raw;
   const changed = htmlChangedLines(before, after, jsdiffOf());
   if (changed === null) return null;
   const marks = { added: changed.added, changed: changed.changed };
-  // 選んだ箇所のコメントの入口は出さない（差分の表示の間は今の本文の行と合わない場合がある）
+  // 選んだ箇所のコメントの起点は出さない（差分の表示の間は今の本文の行と合わない場合がある）
   const rendered = h({
     tag: "div",
     attrs: { class: "html-marked" },

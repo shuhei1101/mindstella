@@ -1,4 +1,4 @@
-"""部品設計『HTMLの本文の枠.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
+"""部品設計『HTMLの本文のブロック.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from integration.storybook_react.storybook_frame_helpers import (
     wait_frame_rendered,
 )
 
-# 部品が描き終わったとみなす要素（描画のライブラリを読んでから描く部品は、読み終わるまで待つ）
+# 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root iframe"
 
 # 部品が描き終わるまで待つ上限ミリ秒
@@ -31,30 +31,30 @@ def _open_ready(open_story: OpenStory, story_id: str) -> Page:
     return page
 
 
-# 描く前の枠の高さ
+# 描く前のブロックの高さ
 LOADING_HEIGHT = "120px"
 
-# 描く前の枠の高さ（px の数値）
+# 描く前のブロックの高さ（px の数値）
 LOADING_HEIGHT_PX = 120
 
 # 幅の狭い画面の幅と高さ
 NARROW_VIEWPORT = {"width": 390, "height": 844}
 
-# 枠の中の文書が横にはみ出していないかを返す
+# 枠の中の文書が横にはみ出していないかを返却する
 OVERFLOWS_X_SCRIPT = """() => {
     const doc = document.querySelector('iframe.html-frame').contentDocument.documentElement;
     return doc.scrollWidth > doc.clientWidth;
 }"""
 
-# 差分の印を付けた要素の本文・印の種類・輪郭の線の種類を返す
+# 差分のマーカーを付けた要素の本文・マーカーの種類・輪郭の線の種類を返却する
 MARKS_SCRIPT = """() => [...document.querySelector('iframe.html-frame').contentDocument.querySelectorAll('p')].map((p) => [
     p.textContent,
     p.getAttribute('data-df'),
     getComputedStyle(p).outlineStyle,
 ])"""
 
-# 枠を 2 つ作り、選んだ文を知らせる受け手が呼ばれた回数を返す（selectable の真偽で比べる）
-# 枠の中の段落を選び、選び終えた操作を知らせ、ストーリーが数えた「選び終えた」の回数を返す
+# 枠を 2 つ作り、選んだ文を通知する受け手が呼ばれた回数を返却する（selectable の真偽で比べる）
+# 枠の中の段落を選び、選び終えた操作を通知し、ストーリーが数えた「選び終えた」の回数を返却する
 SELECT_NOTICE_SCRIPT = """async () => {
     const frame = document.querySelector('iframe.html-frame');
     const doc = frame.contentDocument;
@@ -70,7 +70,7 @@ SELECT_NOTICE_SCRIPT = """async () => {
 
 
 def test_rendered(open_story: OpenStory) -> None:
-    """見出し・段落・表・図を描き、枠の高さが中身に合って、枠の中にスクロールの帯が出ない（正常系）。"""
+    """見出し・段落・表・図を描き、枠の高さが中身に合って、枠の中にスクロールのバーが出ない（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodyframe--rendered")
     wait_frame_rendered(page)
@@ -84,7 +84,7 @@ def test_rendered(open_story: OpenStory) -> None:
     assert fit["bottom"] <= fit["height"]
     assert fit["later_height"] == fit["height"]
     assert frame.evaluate("document.documentElement.style.overflowY") == "hidden"
-    # 地は白で、資料の色のまま
+    # 背景は白で、資料の色のまま
     assert (
         page.eval_on_selector(FRAME_SELECTOR, "e => getComputedStyle(e).backgroundColor")
         == "rgb(255, 255, 255)"
@@ -92,7 +92,7 @@ def test_rendered(open_story: OpenStory) -> None:
 
 
 def test_style_isolated(open_story: OpenStory) -> None:
-    """本文の `<style>` が `*`・`body`・`p` を塗っても、枠の外の見出し・段落は変わらない（正常系）。"""
+    """本文の `<style>` が `*`・`body`・`p` を塗っても、枠の外部の見出し・段落は変わらない（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodyframe--style-isolated")
     wait_frame_rendered(page)
@@ -115,13 +115,13 @@ def test_style_isolated(open_story: OpenStory) -> None:
     assert outside["background"] == "rgba(0, 0, 0, 0)"
     assert outside["pMargin"] != "40px"
     assert outside["h2Margin"] != "40px"
-    # 枠の中では本文の CSS が効く
+    # 枠の中では本文の CSS が有効になる
     inside = frame_of(page).eval_on_selector("p", "e => getComputedStyle(e).color")
     assert inside == "rgb(255, 0, 0)"
 
 
 def test_loading(open_story: OpenStory) -> None:
-    """描く前の枠は 120px の高さを取り、まだ描き終えていない（正常系）。"""
+    """描く前のブロックは 120px の高さを取り、まだ描き終えていない（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodyframe--loading")
     # 検証
@@ -149,7 +149,7 @@ def test_with_scripts(open_story: OpenStory) -> None:
 
 
 def test_code_block(open_story: OpenStory) -> None:
-    """`html` のコードブロックは、枠の中で選んでも「選び終えた」を知らせず、短い本文では枠が縮む（正常系）。"""
+    """`html` のコードブロックは、枠の中で選んでも「選び終えた」を通知せず、短い本文では枠が縮む（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodyframe--code-block")
     wait_frame_rendered(page)
@@ -162,18 +162,18 @@ def test_code_block(open_story: OpenStory) -> None:
     assert fit["bottom"] <= fit["height"]
     assert fit["later_height"] == fit["height"]
     assert page.evaluate(SELECT_NOTICE_SCRIPT) == 0
-    # 選べる枠（本文の HTML）なら、同じ操作で知らせる
+    # 選べる枠（本文の HTML）なら、同じ操作で通知する
     selectable = _open_ready(open_story, "shared-htmlbodyframe--rendered")
     wait_frame_rendered(selectable)
     assert selectable.evaluate(SELECT_NOTICE_SCRIPT) >= 1
 
 
 def test_diff_marks(open_story: OpenStory) -> None:
-    """変えた段落に破線、足した段落に実線の印を付け、ほかの段落には付けない（正常系）。"""
+    """変えた段落に破線、追加した段落に実線のマーカーを付け、ほかの段落には付けない（正常系）。"""
     # 準備・実行
     page = _open_ready(open_story, "shared-htmlbodyframe--diff-marks")
     wait_frame_rendered(page)
-    # 検証（段落の本文・印の種類・輪郭の線）
+    # 検証（段落の本文・マーカーの種類・輪郭の線）
     marks = page.evaluate(MARKS_SCRIPT)
     assert [mark[0] for mark in marks] == [
         "一つ目の段落",
@@ -216,7 +216,7 @@ STORY_SCROLLER = "#story-scroller"
 # 領域のスクロールの位置
 SCROLL_TOP_SCRIPT = "(selector) => document.querySelector(selector).scrollTop"
 
-# 枠の中の `id` の要素が、領域の見える範囲に入っているかを返す
+# 枠の中の `id` の要素が、領域の見える範囲に入っているかを返却する
 ANCHOR_VISIBLE_SCRIPT = """([scroller, id]) => {
     const frame = document.querySelector('iframe.html-frame');
     const target = frame.contentDocument.getElementById(id);
@@ -227,7 +227,7 @@ ANCHOR_VISIBLE_SCRIPT = """([scroller, id]) => {
 
 
 def test_links(open_story: OpenStory) -> None:
-    """外のページへのリンクを押すと、枠の中の本文は残り、リンク先が新しいタブで開く。相対の URL と `javascript:` のリンクは、押しても何も起きない（正常系）。"""
+    """外部のページへのリンクを押すと、枠の中の本文は残り、リンク先が新規のタブで開く。相対の URL と `javascript:` のリンクは、押しても何も起きない（正常系）。"""
     # 準備
     page = _open_ready(open_story, "shared-htmlbodyframe--links")
     serve_external_pages(page)
@@ -263,7 +263,7 @@ def test_links(open_story: OpenStory) -> None:
 
 
 def test_anchor_links(open_story: OpenStory) -> None:
-    """`#usage` のリンクを押すと、領域が見出しの位置まで送られ、新しいタブは開かない。`#none` のリンクは、押しても何も起きない（正常系）。"""
+    """`#usage` のリンクを押すと、領域が見出しの位置まで送信され、新規のタブは開かない。`#none` のリンクは、押しても何も起きない（正常系）。"""
     # 準備
     page = _open_ready(open_story, "shared-htmlbodyframe--anchor-links")
     wait_frame_rendered(page)
@@ -276,7 +276,7 @@ def test_anchor_links(open_story: OpenStory) -> None:
     # 検証
     assert page.evaluate(SCROLL_TOP_SCRIPT, STORY_SCROLLER) > 0
     assert opened_tabs(page) == tabs
-    # 実行（#none のリンク。クリックが要素を見える位置へ送らないよう、先頭へ戻してから押す）
+    # 実行（#none のリンク。クリックが要素を見える位置へ送信しないよう、先頭へ戻してから押す）
     page.evaluate(
         "(selector) => { document.querySelector(selector).scrollTop = 0; }", STORY_SCROLLER
     )

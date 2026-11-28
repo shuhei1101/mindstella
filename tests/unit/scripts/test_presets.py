@@ -1,4 +1,4 @@
-"""presets.py（絞り込みのプリセットのタグの式の検証・当てはめ・件数と、作成・更新・削除）の単体テスト。"""
+"""presets.py（絞り込みのプリセットのタグの式の検証・適用はめ・件数と、作成・更新・削除）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -35,12 +35,12 @@ def _ne(*values: str) -> dict[str, Any]:
 
 
 def _with_presets(valid_settings: dict[str, Any], *entries: dict[str, Any]) -> dict[str, Any]:
-    """設定に presets を加えた辞書を返す。"""
+    """設定に presets を加えた辞書を返却する。"""
     return {**valid_settings, "presets": list(entries)}
 
 
 def _read_presets(root: Path) -> list[dict[str, Any]] | None:
-    """config.yaml の presets を読む。"""
+    """config.yaml の presets を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
     return data.get("presets")
 
@@ -122,7 +122,7 @@ def test_create_preset_when_name_taken(make_workspace: MakeWorkspace, valid_sett
 
 
 def test_create_preset_from_preview(make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]) -> None:
-    """末尾に追加して件数を返す（正常系）。"""
+    """末尾に追加して件数を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", tags=_tags("画面", "廃止")),
@@ -149,7 +149,7 @@ def test_create_preset_from_preview(make_workspace: MakeWorkspace, make_item: Ma
 def test_create_preset_from_preview_when_body_invalid(
     make_workspace: MakeWorkspace, valid_settings: dict[str, Any], body: dict[str, Any], key: str
 ) -> None:
-    """合わない本文は書かない（異常系）。"""
+    """合わない本文は書き込まない（異常系）。"""
     # 準備
     root = make_workspace(settings=valid_settings)
     before = (root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8")
@@ -160,7 +160,7 @@ def test_create_preset_from_preview_when_body_invalid(
 
 
 def test_create_preset_from_preview_when_config_invalid(make_workspace: MakeWorkspace, valid_settings: dict[str, Any]) -> None:
-    """崩れた config.yaml には書き足さない（異常系）。"""
+    """崩れた config.yaml には追記しない（異常系）。"""
     # 準備
     root = make_workspace(settings=valid_settings)
     config = root / RECORD_DIR / "config.yaml"

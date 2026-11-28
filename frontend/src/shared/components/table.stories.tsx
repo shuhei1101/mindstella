@@ -7,7 +7,7 @@ import { commonColumns, favoriteColumn } from "@/shared/components/list-columns"
 import { Table, type Row, type TableColumn } from "@/shared/components/table";
 import { sampleRecordLookup } from "@/testing/record-lookup";
 
-/** 確度の並び（並べ替え・絞り込みの値の順） */
+/** 確信度の並び（並べ替え・絞り込みの値の順） */
 const CONFIDENCE_ORDER = ["高", "中", "低"];
 
 /** 表の列の定義 */
@@ -36,7 +36,7 @@ const rows: Row[] = [
   { id: "D-4", title: "デザインスタイルの選び方", conf: "低", status: "保留" },
 ];
 
-/** 差分の印とコメントの印を付ける行を足した行 */
+/** 差分のマーカーとコメントのマーカーを付ける行を追加した行 */
 const markedRows: Row[] = [
   ...rows,
   { id: "D-5", title: "変更履歴に持たせる回数の既定", conf: "中", status: "決定済み" },
@@ -53,7 +53,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 通常。並べ替えの印は見出しにホバーかフォーカスしたときだけ出す。チップの行の右端に列のアイコンと「列の表示」のボタンを置き、チップの行と表の間を 12px 空ける */
+/** 通常。並べ替えのマーカーは見出しにホバーかフォーカスしたときだけ出す。チップの行の右端に列のアイコンと「列の表示」のボタンを配置し、チップの行と表の間を 12px 空ける */
 export const Default: Story = {};
 
 /** タイトルで昇順。向きの矢印を出し、`aria-sort="ascending"` */
@@ -62,10 +62,10 @@ export const SortedAsc: Story = { args: { sort: { key: "title", dir: "asc" } } }
 /** タイトルで降順。`aria-sort="descending"` */
 export const SortedDesc: Story = { args: { sort: { key: "title", dir: "desc" } } };
 
-/** 確度 = 高で絞り込み中。表の上にチップと「すべて解除」を並べる。列の見出しには並べ替えとピン留めだけを置き、絞り込みのボタンを出さない */
+/** 確信度 = 高で絞り込み中。表の上にチップと「すべて解除」を並べる。列の見出しには並べ替えとピン留めだけを配置し、絞り込みのボタンを出さない */
 export const Filtered: Story = { args: { filters: { conf: ["高"] } } };
 
-/** ID の列までピン留め。押した列のボタンだけが押された見た目で、固定した列の境に影 */
+/** ID の列までピン留め。押した列のボタンだけが押された確認した目で、固定した列の境に影 */
 export const Pinned: Story = { args: { pinTo: "id" } };
 
 /** 長いタイトル。タイトルの列は折り返し、ほかの列は崩れない */
@@ -83,21 +83,21 @@ export const LongTitle: Story = {
   },
 };
 
-/** 該当なし（ピン留め中）。表の場所に該当なしと次の操作を書き、横に送っても文言は表の枠の左に留める */
+/** 該当なし（ピン留め中）。表の場所に該当なしと次の操作を書き込み、横に送信しても文言は表のブロックの左に留める */
 export const NoMatch: Story = { args: { filters: { conf: ["中"] }, pinTo: "id", rows: rows.slice(0, 1) } };
 
-/** 差分の表示の間。変えた行のタイトルの右に ●、足した行に + を置き、印の無い行は変わらない */
+/** 差分の表示の間。変えた行のタイトルの右に ●、追加した行に + を配置し、マーカーの無い行は変わらない */
 export const Marked: Story = { args: { rows: markedRows, marks: { "D-5": "changed", "D-37": "new" } } };
 
-/** コメントを書いた行。タイトルの右に差分の印、その後ろにコメントの印を置き、印の無い行は変わらない */
+/** コメントを書き込んだ行。タイトルの右に差分のマーカー、その後ろにコメントのマーカーを配置し、マーカーの無い行は変わらない */
 export const Commented: Story = { args: { rows: markedRows, marks: { "D-5": "changed" }, comments: { "D-5": 1, "D-37": 12 } } };
 
-/** 取り下げた行。タイトルの右に取り下げの札、その後ろに差分の印を置き、行の文字を薄くする。取り下げていない行は変わらない。ホバー・フォーカスの見せ方はほかの行と同じ */
+/** 取り下げた行。タイトルの右に取り下げの札、その後ろに差分のマーカーを配置し、行の文字を薄くする。取り下げていない行は変わらない。ホバー・フォーカスの見せ方はほかの行と同じ */
 export const Withdrawn: Story = {
   args: { rows: [...rows, { id: "R-1", title: "別の調査で足りた調査", conf: "中", status: "決定済み", withdrawn: true }], marks: { "R-1": "changed" } },
 };
 
-/** 列の表示のポップオーバーを開いている。題は「列の表示」。タイトルの列は外せない */
+/** 列の表示のポップオーバーを開いている。タイトルは「列の表示」。タイトルの列は除外できない */
 export const ColumnsPopover: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "列の表示" }));
@@ -145,7 +145,7 @@ export const SelectableTags: Story = { args: { columns: taggedColumns, rows: tag
 /** 簡易で表せないタグの条件で絞った行を受けた。チップの先頭に式を文にしたチップを出す */
 export const TagExpr: Story = { args: { tagExprText: "「画面」を含む かつ 「廃止」を含まない", onClearTagExpr: fn() } };
 
-/** 作成日時・更新日時の列を足した検討事項の列 */
+/** 作成日時・更新日時の列を追加した検討事項の列 */
 const datetimeColumns: TableColumn[] = [...columns, commonColumns().created, commonColumns().updated];
 
 /** 作成日時・更新日時を持つ行 */
@@ -163,7 +163,7 @@ export const TitleIdMarkers: Story = { args: { rows: [{ id: "D-5", title: "D-1 �
 /** お気に入りの D-2 を持つ星の列 */
 const favoriteColumns: TableColumn[] = [favoriteColumn(new Set(["D-2"]), () => undefined), ...columns];
 
-/** 一番左の星の列。お気に入りの D-2 の星を塗り、ほかの行は線だけ。「列の表示」で外せない */
+/** 一番左の星の列。お気に入りの D-2 の星を塗り、ほかの行は線だけ。「列の表示」で除外できない */
 export const FavoriteColumn: Story = { args: { columns: favoriteColumns } };
 
 /** 星の列で昇順。お気に入りの D-2 が先頭で、見出しの `aria-sort="ascending"` */

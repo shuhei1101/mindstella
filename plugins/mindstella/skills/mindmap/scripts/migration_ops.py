@@ -1,4 +1,4 @@
-"""移し替えの手順の操作ごとの当て方と、手順の 1 行の説明。"""
+"""移し替えの手順の操作ごとの適用方法と、手順の 1 行の説明。"""
 
 from __future__ import annotations
 
@@ -15,13 +15,13 @@ import yaml
 from store import dump_yaml, write_temp
 
 if TYPE_CHECKING:
-    # migrator がこのモジュールを読むので、型の注釈のためだけに読む
+    # migrator がこのモジュールを読み込むので、型の注釈のためだけに読み込む
     from migrator import MigrationStep, NeededValue
 
-# 利用者に当ててよいかを確かめる操作
+# 利用者に適用してよいかを確認する操作
 DESTRUCTIVE_OPS = frozenset({"rename_file", "move_dir", "delete"})
 
-# 項目ごとに当てる操作が、各項目の位置を示すときの接頭辞
+# 項目ごとに適用する操作が、各項目の位置を示すときの接頭辞
 ITEMS_PREFIX = "items[]."
 
 # `call` が呼ぶ変換の関数の名前
@@ -29,11 +29,11 @@ CALL_FUNCTION = "migrate"
 
 
 class StepError(Exception):
-    """1 つの手順が失敗した理由。`apply_migration` が写しから戻して版と番号を添えた `StepFailedError` にする。"""
+    """1 つの手順が失敗した理由。`apply_migration` がコピーしから戻してバージョンと番号を添えた `StepFailedError` にする。"""
 
 
 def apply_step(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
-    """操作ごとに手順を当て、変えたファイル・フォルダ（ワークスペースからの相対パス）と手順の報告の行を返す。"""
+    """操作ごとに手順を適用し、変えたファイル・フォルダ（ワークスペースからの相対パス）と手順の報告の行を返却する。"""
     args = step.args
     if step.op in ("rename_file", "move_dir"):
         return _move(root, args["from"], args["to"]), []
@@ -69,18 +69,18 @@ def describe_step(step: MigrationStep) -> str:
 
 
 def list_needed_values(root: Path, step: MigrationStep) -> list[NeededValue]:
-    """`set_default` の `ask` で、今のワークスペースにキーが無いものを返す。"""
-    # 移し替えのモジュールがこのモジュールを読むので、使うときに読む
+    """`set_default` の `ask` で、今のワークスペースにキーが無いものを返却する。"""
+    # 移し替えのモジュールがこのモジュールを読み込むので、使用するときに読み込む
     from migrator import NeededValue
 
     args = step.args
-    # 値が要る手順だけを見る
+    # 値が要る手順だけを確認する
     if step.op != "set_default" or "ask" not in args:
         return []
     try:
         data = _read_yaml(root, args["file"])
     except StepError:
-        # 読めないことは、手順を当てるときに失敗として扱う
+        # 読み込めないことは、手順を適用するときに失敗として扱う
         return []
     targets = _targets(data, bool(args["each_item"]))
     if any(args["key"] not in target for target in targets):
@@ -89,7 +89,7 @@ def list_needed_values(root: Path, step: MigrationStep) -> list[NeededValue]:
 
 
 def _move(root: Path, source: str, destination: str) -> list[str]:
-    """ファイル・フォルダを動かす。動かす元が無ければ飛ばし、動かす先があれば送る。"""
+    """ファイル・フォルダを動かす。動かす元が無ければ飛ばし、動かす先があれば送信する。"""
     source_path = _resolve(root, source)
     destination_path = _resolve(root, destination)
     # 動かす元が無い: 既に動かした後として飛ばす
@@ -109,12 +109,12 @@ def _move(root: Path, source: str, destination: str) -> list[str]:
 
 
 def _delete(root: Path, path: str) -> list[str]:
-    """ファイル・フォルダを消す。対象が無ければ飛ばす。"""
+    """ファイル・フォルダを削除する。対象が無ければ飛ばす。"""
     target = _resolve(root, path)
     if not target.exists():
         return []
     try:
-        # フォルダは中身ごと、ファイルはそのものを消す
+        # フォルダは中身ごと、ファイルはそのものを削除する
         if target.is_dir():
             shutil.rmtree(target)
         else:
@@ -125,29 +125,29 @@ def _delete(root: Path, path: str) -> list[str]:
 
 
 def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
-    """手順の版のフォルダの `scripts/{script}.py` を読み込み、`migrate(root)` が返した変えたパスと報告の行を返す。"""
+    """手順のバージョンのフォルダの `scripts/{script}.py` を読み込み、`migrate(root)` が返却した変えたパスと報告の行を返却する。"""
     script = step.args["script"]
     path = _resolve(step.folder / "scripts", f"{script}.py")
     spec = importlib.util.spec_from_file_location(f"migration_{step.version}_{script}", path)
     if spec is None or spec.loader is None or not path.exists():
         raise StepError(f"変換のスクリプトを読み込めません: {path}")
     module = importlib.util.module_from_spec(spec)
-    # 変換のスクリプトが送るどの例外も、手順の失敗として扱う
+    # 変換のスクリプトが送信するどの例外も、手順の失敗として扱う
     try:
         spec.loader.exec_module(module)
         result = getattr(module, CALL_FUNCTION)(root)
     except Exception as error:
         raise StepError(f"{script} の変換が失敗しました: {error}") from error
-    # (変えたもの, 報告の行) の組を返す変換と、変えたものだけを返す変換がある
+    # (変えたもの, 報告の行) の組を返却する変換と、変えたものだけを返却する変換がある
     changed, report = result if isinstance(result, tuple) else (result, [])
     return [str(name) for name in changed], [str(line) for line in report]
 
 
 def _apply_yaml_step(root: Path, step: MigrationStep) -> list[str]:
-    """YAML のキーを操作する手順を当てる。中身が変わったときだけ書く。"""
+    """YAML のキーを操作する手順を適用する。中身が変わったときだけ書き込む。"""
     args = step.args
     file_name = args["file"]
-    # 対象のファイルが無い: 後の版で名前を改めたファイルを指す前の版の手順を、今の形のワークスペースに当てたとして飛ばす
+    # 対象のファイルが無い: 後のバージョンで名前を改めたファイルを指す前のバージョンの手順を、今の構造のワークスペースに適用したとして飛ばす
     if not _resolve(root, file_name).exists():
         return []
     data = _read_yaml(root, file_name)
@@ -159,7 +159,7 @@ def _apply_yaml_step(root: Path, step: MigrationStep) -> list[str]:
             changed |= _map_value(target, args["key"], args["map"])
         else:
             changed |= _set_default(target, args)
-    # 何も変えなかったファイルは書かない
+    # 何も変えなかったファイルは書き込まない
     if not changed:
         return []
     _write_yaml(root, file_name, data)
@@ -167,7 +167,7 @@ def _apply_yaml_step(root: Path, step: MigrationStep) -> list[str]:
 
 
 def _rename_key(target: dict[str, Any], old: str, new: str, label: str) -> bool:
-    """キーの位置を保ったまま名前を変える。`old` が無ければ飛ばし、`new` も持つときは送る。"""
+    """キーの位置を保ったまま名前を変える。`old` が無ければ飛ばし、`new` も持つときは送信する。"""
     if old not in target:
         return False
     # 名前を変える先のキーを既に持つ
@@ -193,7 +193,7 @@ def _map_value(target: dict[str, Any], key: str, mapping: dict[Any, Any]) -> boo
 
 
 def _set_default(target: dict[str, Any], args: dict[str, Any]) -> bool:
-    """キーが無い項目に既定の値を足す。値が要る（`ask`）ときは何も書かない。"""
+    """キーが無い項目に既定の値を追加する。値が要る（`ask`）ときは何も書き込まない。"""
     if args["key"] in target or "ask" in args:
         return False
     target[args["key"]] = copy.deepcopy(args["value"])
@@ -201,7 +201,7 @@ def _set_default(target: dict[str, Any], args: dict[str, Any]) -> bool:
 
 
 def _targets(data: Any, each_item: bool) -> list[dict[str, Any]]:
-    """手順を当てる辞書を返す。`each_item` なら `items[]` の各項目、そうでなければ最上位の辞書。"""
+    """手順を適用する辞書を返却する。`each_item` なら `items[]` の各項目、そうでなければ最上位の辞書。"""
     if not isinstance(data, dict):
         return []
     if not each_item:
@@ -217,7 +217,7 @@ def _label(target: dict[str, Any], position: int) -> str:
 
 
 def _read_yaml(root: Path, file_name: str) -> Any:
-    """ワークスペースの YAML を読む。読めなければ送る。"""
+    """ワークスペースの YAML を読み込む。読み込めなければ送信する。"""
     path = _resolve(root, file_name)
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -226,7 +226,7 @@ def _read_yaml(root: Path, file_name: str) -> Any:
 
 
 def _write_yaml(root: Path, file_name: str, data: Any) -> None:
-    """YAML を一時ファイルに書いてから置き換える。"""
+    """YAML を一時ファイルに書き込んでから置き換える。"""
     path = _resolve(root, file_name)
     try:
         temp = write_temp(path, dump_yaml(data))
@@ -241,7 +241,7 @@ def _write_yaml(root: Path, file_name: str, data: Any) -> None:
 
 
 def _resolve(base: Path, relative: str) -> Path:
-    """基準のフォルダからの相対パスを組み、基準の配下にあることを確かめる。"""
+    """基準のフォルダからの相対パスを組み、基準の配下にあることを確認する。"""
     path = (base / relative).resolve()
     # 基準のフォルダの外を指している
     if not path.is_relative_to(base.resolve()):
@@ -250,7 +250,7 @@ def _resolve(base: Path, relative: str) -> Path:
 
 
 def _reason(error: Exception) -> str:
-    """OSError は理由の文字列を、それ以外は例外の文を 1 行で返す。"""
+    """OSError は理由の文字列を、それ以外は例外の文を 1 行で返却する。"""
     if isinstance(error, OSError):
         return error.strerror or str(error)
     return " ".join(str(error).split())

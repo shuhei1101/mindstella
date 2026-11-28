@@ -10,13 +10,13 @@ from ids import IdReservations
 # 同時に振るスレッドの数
 THREAD_COUNT = 8
 
-# 予約を分ける 2 つのワークスペースの絶対パス（ファイルは読まない）
+# 予約を分ける 2 つのワークスペースの絶対パス（ファイルは読み込まない）
 WORKSPACE_A = Path("/workspaces/a")
 WORKSPACE_B = Path("/workspaces/b")
 
 
 def test_reserve() -> None:
-    """項目と消した ID の最大の次から振る（正常系）。"""
+    """項目と削除した ID の最大の次から振る（正常系）。"""
     # 準備
     reservations = IdReservations()
     items = [{"id": "D-1"}, {"id": "D-2"}]

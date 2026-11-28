@@ -18,20 +18,20 @@ from .readme_helpers import (
     session_name_of,
 )
 
-# 利用者の README の更新日時として置く、十分に古い日時（ナノ秒）
+# 利用者の README の更新日時として配置する、十分に旧日時（ナノ秒）
 OLD_MTIME_NS = 1_000_000_000 * 1_000_000_000
 
 # 接続のコマンドの行から、`-t =` に続くセッションの名前の部分を取る
 ATTACH_PATTERN = re.compile(r"^tmux attach-session -t =(\S+)$", re.MULTILINE)
 
-# 書き換える前の版のプラグインのフォルダ
+# 書き換える前のバージョンのプラグインのフォルダ
 OLD_PLUGIN_DIR = "/old/plugins/mindstella/0.6.0"
 
 
 def test_normal(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """README.md が無ければ、コマンドの一覧を書く（正常系）。"""
+    """README.md が無ければ、コマンドの一覧を書き込む（正常系）。"""
     # 準備
     root = make_workspace(name="家計簿アプリ")
     records_before = snapshot_tree(root / RECORD_DIR)
@@ -57,14 +57,14 @@ def test_normal_when_serving(
     make_item: MakeItem,
     call_tool: CallTool,
 ) -> None:
-    """このプロセスがワークスペースを配っていれば、プレビューの節にその URL を書く（正常系）。"""
+    """このプロセスがワークスペースを配っていれば、プレビューのセクションにその URL を書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), name="家計簿アプリ")
     served = call_tool("preview_url", workspace=str(root))
     assert served.is_error is False
     assert served.data is not None
     url = served.data["url"]
-    # 配信を立てたときに書かれた README を消して、readme が書き直すことを確かめる
+    # 配信を起動したときに書き込まれた README を削除して、readme が書き直すことを確認する
     (root / "README.md").unlink()
     # 実行
     result = call_tool("readme", workspace=str(root))
@@ -81,12 +81,12 @@ def test_normal_when_serving(
 def test_normal_when_generated_readme_exists(
     make_workspace: MakeWorkspace, call_tool: CallTool
 ) -> None:
-    """自動で書いた印のある README.md は、今の値で書き直す（正常系）。"""
+    """自動で書き込んだマーカーのある README.md は、今の値で書き直す（正常系）。"""
     # 準備
     root = make_workspace(name="家計簿アプリ")
     call_tool("readme", workspace=str(root))
     readme = root / "README.md"
-    # 起動のコマンドを別の版のプラグインのフォルダに書き換える（1 行目の印は残す）
+    # 起動のコマンドを別のバージョンのプラグインのフォルダに書き換える（1 行目のマーカーは残す）
     old_text = readme.read_text(encoding="utf-8").replace(str(PLUGIN_DIR), OLD_PLUGIN_DIR)
     readme.write_text(old_text, encoding="utf-8")
     assert OLD_PLUGIN_DIR in old_text
@@ -103,7 +103,7 @@ def test_normal_when_generated_readme_exists(
 
 
 def test_normal_when_user_readme_exists(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
-    """自動で書いた印の無い README.md は書き換えない（正常系）。"""
+    """自動で書き込んだマーカーの無い README.md は書き換えない（正常系）。"""
     # 準備
     root = make_workspace(name="家計簿アプリ")
     readme = root / "README.md"
@@ -122,7 +122,7 @@ def test_normal_when_user_readme_exists(make_workspace: MakeWorkspace, call_tool
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
-    """config.yaml が無いフォルダを指すと、README を書かずに終わる（異常系）。"""
+    """config.yaml が無いフォルダを指すと、README を書き込まずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -137,7 +137,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> 
 def test_error_when_write_fails(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """直下に README.md を書けなければ、エラーで終わる（異常系）。"""
+    """直下に README.md を書き込めなければ、エラーで終わる（異常系）。"""
     # 準備
     root = make_workspace(name="家計簿アプリ")
     (root / "README.md").mkdir()

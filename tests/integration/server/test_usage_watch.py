@@ -1,4 +1,4 @@
-"""利用枠の見回り（常駐サーバーの中で claude-balancer の GET /accounts を確かめて起動し直す）の結合テスト。"""
+"""利用枠の見回り（常駐サーバーの中で claude-balancer の GET /accounts を確認して再起動する）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from workspace_fixtures import McpServer, free_port
 USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
 USAGE_WATCH_INTERVAL_SEC = 1
 
-# 起動し直しが終わるまで待つ秒数
+# 再起動しが終わるまで待つ秒数
 RESTARTED_WAIT_SEC = 30.0
 
-# 起動し直さないことを確かめるときに見回りを待つ回数
+# 再起動しないことを確認するときに見回りを待つ回数
 NO_RESTART_ROUNDS = 3
 
 # 問い合わせの失敗を記録するイベント名
@@ -31,7 +31,7 @@ def _accounts(a_reason: str | None, b_reason: str | None) -> list[dict[str, Any]
 
 
 def _start(world: SessionWorld, url: str, *, release_on_limit: bool = True) -> McpServer:
-    """ホームの設定に claude-balancer の待ち受け先を書き、見回りの間隔を縮めて常駐サーバーを起動する。"""
+    """ホームの設定に claude-balancer の待ち受け先を書き込み、見回りの間隔を縮めて常駐サーバーを起動する。"""
     world.write_home_settings(
         f"claude_balancer:\n  url: {url}\n"
         f"account:\n  release_on_limit: {'true' if release_on_limit else 'false'}\n"
@@ -40,7 +40,7 @@ def _start(world: SessionWorld, url: str, *, release_on_limit: bool = True) -> M
 
 
 def _running(world: SessionWorld, **body: Any) -> str:
-    """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返す。"""
+    """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返却する。"""
     workspace_id = str(world.create_workspace()["id"])
     status, created = world.create_session(workspace_id, **body)
     assert status == 201, created
@@ -56,8 +56,8 @@ def _status(world: SessionWorld, workspace_id: str) -> str | None:
 
 
 def test_normal(session_world: SessionWorld, balancer_api: FakeBalancerApi) -> None:
-    """使用中のアカウントがしきい値以上で切り替え先があれば、契機 usage_threshold で起動し直す（正常系）。"""
-    # 準備（起動し直した後はアカウント B を借りる）
+    """使用中のアカウントがしきい値以上で切り替え先があれば、契機 usage_threshold で再起動する（正常系）。"""
+    # 準備（再起動した後はアカウント B を借りる）
     world = session_world
     world.set_balancer_accounts("A", "B")
     balancer_api.accounts = _accounts("five_hour_over_threshold", None)
@@ -83,7 +83,7 @@ def test_normal(session_world: SessionWorld, balancer_api: FakeBalancerApi) -> N
 def test_normal_when_no_other_account(
     session_world: SessionWorld, balancer_api: FakeBalancerApi
 ) -> None:
-    """ほかに貸せるアカウントが無ければ起動し直さない（正常系）。"""
+    """ほかに貸せるアカウントが無ければ再起動しない（正常系）。"""
     # 準備
     world = session_world
     world.set_balancer_accounts("A")
@@ -101,7 +101,7 @@ def test_normal_when_no_other_account(
 def test_normal_when_release_off(
     session_world: SessionWorld, balancer_api: FakeBalancerApi
 ) -> None:
-    """指定したアカウントで起動し、自動解除がオフなら起動し直さない（正常系）。"""
+    """指定したアカウントで起動し、自動解除がオフなら再起動しない（正常系）。"""
     # 準備
     world = session_world
     world.set_balancer_accounts("A")
@@ -120,7 +120,7 @@ def test_normal_when_release_off(
 
 
 def test_normal_when_balancer_unreachable(session_world: SessionWorld) -> None:
-    """つながらなければ起動し直さず、標準エラーに 1 行だけ記録して次の間隔を待つ（正常系）。"""
+    """つながらなければ再起動せず、標準エラーに 1 行だけ記録して次の間隔を待つ（正常系）。"""
     # 準備
     world = session_world
     world.set_balancer_accounts("A")

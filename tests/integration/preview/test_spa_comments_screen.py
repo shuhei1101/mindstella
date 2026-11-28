@@ -26,28 +26,28 @@ from preview_record_id_helpers import assert_described
 # パネルを画面いっぱいに出す幅（これ以下）と、画面の高さ
 NARROW_SIZE = {"width": 800, "height": 700}
 
-# 行の角丸・背景色・上の線の幅・下の線の種類と幅を読む
+# 行の角丸・背景色・上の線の幅・下の線の種類と幅を読み込む
 _ROW_STYLE_JS = "rows => rows.map((e) => { const s = getComputedStyle(e); return { radius: s.borderTopLeftRadius, background: s.backgroundColor, top: s.borderTopWidth, bottom: s.borderBottomStyle, bottomWidth: s.borderBottomWidth }; })"
 
-# box-shadow の層ごとに、内側（inset）か、色の無い空の層かを返す
+# box-shadow の層ごとに、内側（inset）か、色の無い空の層かを返却する
 _SHADOW_LAYERS_JS = """(e) => getComputedStyle(e).boxShadow.split(/,(?![^(]*\\))/).map((layer) => ({ inset: layer.includes("inset"), empty: layer.includes("rgba(0, 0, 0, 0)") }))"""
 
-# 書き換えの知らせ・保存を待つ上限ミリ秒
+# 書き換えの通知し・保存を待つ上限ミリ秒
 UPDATE_TIMEOUT_MS = 10_000
 
 
 def _panel(page: Page) -> Locator:
-    """コメントの一覧のパネルを返す。"""
+    """コメントの一覧のパネルを返却する。"""
     return page.get_by_role("dialog", name="コメント")
 
 
 def _rows(page: Page) -> Locator:
-    """スレッドの行を上から返す。"""
+    """スレッドの行を上から返却する。"""
     return _panel(page).locator("li[data-thread], li[data-pending]")
 
 
 def _open(page: Page, spa_comments_preview: tuple[str, Path], search: str = "") -> Page:
-    """コメントの一覧を開いた画面を返す。"""
+    """コメントの一覧を開いた画面を返却する。"""
     url, _ = spa_comments_preview
     return open_spa(page, url, f"?tab=decisions&panel=comments{search}")
 
@@ -63,7 +63,7 @@ def test_heading(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
 
 
 def test_review_entry(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """「レビュー中」の入口は件数を出し、押すとレビュー中の書き込みの画面に切り替えて入口を出さない（正常系）。"""
+    """「レビュー中」の起点は件数を出し、押すとレビュー中の書き込みの画面に切り替えて起点を出さない（正常系）。"""
     # 準備
     _open(page, spa_comments_preview)
     entry = _panel(page).get_by_role("button", name="レビュー中の書き込みを確かめる（2 件）")
@@ -76,7 +76,7 @@ def test_review_entry(page: Page, spa_comments_preview: tuple[str, Path]) -> Non
 
 
 def test_close(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """閉じるボタン・Esc・グレーアウトのどれでもパネルを閉じ、search params から `panel` を外す（正常系）。"""
+    """閉じるボタン・Esc・グレーアウトのどれでもパネルを閉じ、search params から `panel` を除外する（正常系）。"""
     # 準備
     _open(page, spa_comments_preview)
     # 実行（閉じるボタン）
@@ -113,7 +113,7 @@ def test_status_filter(page: Page, spa_comments_preview: tuple[str, Path]) -> No
     expect(_rows(page).first).to_contain_text("閉じた話")
 
 
-# CSS 変数を計算した後の色にして返す
+# CSS 変数を計算した後の色にして返却する
 _RESOLVE_COLOR_JS = """(name) => {
     const probe = document.createElement('span');
     probe.style.backgroundColor = `var(${name})`;
@@ -138,12 +138,12 @@ def test_status_filter_look(page: Page, spa_comments_preview: tuple[str, Path]) 
 
 
 def test_tag_filter(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """行のタグを押すとそのタグで絞り、チップに件数を出し、× で外す（正常系）。"""
+    """行のタグを押すとそのタグで絞り、チップに件数を出し、× で除外する（正常系）。"""
     # 準備
     _open(page, spa_comments_preview)
     # 実行
     _rows(page).filter(has_text="D-1 の案の相談").get_by_role("button", name="タグ「画面」で絞る").click()
-    # 検証（タグで絞ると、まだ送っていない新規スレッドは並べない）
+    # 検証（タグで絞ると、まだ送信していない新規スレッドは並べない）
     page.wait_for_url("**ttag=**")
     expect(_rows(page)).to_have_count(1)
     expect(_panel(page)).to_contain_text("1 / 2 件")
@@ -155,7 +155,7 @@ def test_tag_filter(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
 
 
 def test_thread_rows(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """まだ送っていない新規スレッドを先頭に、続けてスレッドを最後の書き込みの新しい順に並べ、行を押すとスレッドの画面を開く（正常系）。"""
+    """まだ送信していない新規スレッドを先頭に、続けてスレッドを最後の書き込みの新しい順に並べ、行を押すとスレッドの画面を開く（正常系）。"""
     # 準備
     _open(page, spa_comments_preview)
     # 検証（並び）
@@ -180,7 +180,7 @@ def test_empty_state(page: Page, spa_comments_preview: tuple[str, Path]) -> None
 
 
 def test_threads_unreadable(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """スレッドを読めないとき、理由を `role="alert"` で出し、まだ送っていない新規スレッドは並べる（異常系）。"""
+    """スレッドを読み込めないとき、理由を `role="alert"` で出し、まだ送信していない新規スレッドは並べる（異常系）。"""
     # 準備
     page.route("**/api/threads", lambda route: route.abort())
     # 実行
@@ -209,7 +209,7 @@ def test_threads_unreadable_with_detail(page: Page, spa_comments_preview: tuple[
 
 
 def test_new_thread(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """「新規スレッド」を押すと入力を出して入力欄へフォーカスを移し、溜めると一覧の先頭と入口の件数に足す（正常系）。"""
+    """「新規スレッド」を押すと入力を出して入力欄へフォーカスを移し、溜めると一覧の先頭と起点の件数に追加する（正常系）。"""
     # 準備
     _, root = spa_comments_preview
     _open(page, spa_comments_preview)
@@ -224,7 +224,7 @@ def test_new_thread(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     # 検証
     expect(field).to_have_value("")
     expect(_panel(page).get_by_role("button", name="レビュー中の書き込みを確かめる（3 件）")).to_be_visible()
-    # まだ送っていない新規スレッドは、溜めた順に一覧の先頭へ並べる
+    # まだ送信していない新規スレッドは、溜めた順に一覧の先頭へ並べる
     expect(_panel(page).locator("li[data-pending]")).to_have_count(2)
     expect(_panel(page).locator("li[data-pending]").last).to_contain_text("全体を見直したい")
     items = read_workspace_yaml(root, "comments.yaml")["items"]
@@ -270,7 +270,7 @@ def test_new_thread_close(page: Page, spa_comments_preview: tuple[str, Path]) ->
 
 
 def test_pin(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """ピン止めを押すと `aria-pressed` を切り替えてグレーアウトを外し、開き直しても当てる（正常系）。"""
+    """ピン止めを押すと `aria-pressed` を切り替えてグレーアウトを除外し、開き直しても適用する（正常系）。"""
     # 準備
     _open(page, spa_comments_preview)
     pin = _panel(page).get_by_role("button", name="ピン止めする（外側を押しても閉じない）")
@@ -341,7 +341,7 @@ def test_target_filter(page: Page, spa_comments_preview: tuple[str, Path]) -> No
     expect(_rows(page).first).to_contain_text("D-1 の進め方")
     saved = read_workspace_yaml(root, "comments.yaml")["items"]
     assert (saved[-1].get("target"), saved[-1].get("loc"), saved[-1]["body"]) == ("D-1", None, "D-1 の進め方")
-    # 実行（チップの × で外す）
+    # 実行（チップの × で除外する）
     _panel(page).get_by_role("button", name="項目「D-1」の絞り込みを外す").click()
     # 検証
     expect(_rows(page)).to_have_count(4)
@@ -401,7 +401,7 @@ def test_topbar_usable_while_open(page: Page, spa_comments_preview: tuple[str, P
 
 
 def test_row_labels_not_wrapped_when_narrow(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """幅 390px でも、行の状態の札・書き手の文字は折り返さない（#690。正常系）。"""
+    """幅 390px でも、行の状態の札・作成者の文字は折り返さない（#690。正常系）。"""
     # 準備・実行
     page.set_viewport_size({"width": 390, "height": 844})
     _open(page, spa_comments_preview)
@@ -445,7 +445,7 @@ WIDE_SIZE = {"width": 1440, "height": 800}
 
 
 def _resizer(page: Page) -> Locator:
-    """コメントの一覧の幅の区切りを返す。"""
+    """コメントの一覧の幅の区切りを返却する。"""
     return _panel(page).get_by_role("separator", name="コメントの一覧の幅")
 
 
@@ -581,7 +581,7 @@ def test_no_horizontal_scroll(
 
 
 def test_thread_rows_divider(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """スレッドの行は角丸のカードにせず背景を付けず、行の下の区切りの線で分ける。まだ送っていない新規スレッドの線は破線（正常系）。"""
+    """スレッドの行は角丸のカードにせず背景を付けず、行の下の区切りの線で分ける。まだ送信していない新規スレッドの線は破線（正常系）。"""
     # 準備・実行
     _open(page, spa_comments_preview)
     styles = _rows(page).evaluate_all(_ROW_STYLE_JS)
@@ -627,7 +627,7 @@ def test_detail_from_thread_operable(page: Page, spa_comments_preview: tuple[str
 
 
 def test_detail_before_panel_under_scrim(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """先に開いていた詳細パネルは、トップバーから一覧を開くとグレーアウトの下に置き、一覧はモーダルのまま（正常系）。"""
+    """先に開いていた詳細パネルは、トップバーから一覧を開くとグレーアウトの下に配置し、一覧はモーダルのまま（正常系）。"""
     # 準備
     url, _ = spa_comments_preview
     open_spa(page, url, "?tab=decisions&id=D-1")

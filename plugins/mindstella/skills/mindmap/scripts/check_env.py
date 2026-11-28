@@ -1,7 +1,7 @@
-"""スキル専用の仮想環境の Python の版と、PyYAML・jsonschema・mcp・Jinja2 の版を確かめる。
+"""スキル専用の仮想環境の Python のバージョンと、PyYAML・jsonschema・mcp・Jinja2 のバージョンを確認する。
 
-依存が揃う前のシステムの `python3` で起動するため、Python 3.8 で読める構文だけで書く。
-使い方（起動スクリプトが呼ぶ）:
+依存が統一される前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文だけで書き込む。
+使用方法（起動スクリプトが呼ぶ）:
   python3 check_env.py [--venv {仮想環境のフォルダ}]
 """
 
@@ -17,16 +17,16 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-# Python の版の下限
+# Python のバージョンの下限
 MIN_PYTHON = (3, 12)
 
-# 配布名 → 版の下限
+# 配布名 → バージョンの下限
 REQUIREMENTS = {"PyYAML": "5.1", "jsonschema": "4.18.0", "mcp": "2.3.0", "Jinja2": "3.1"}
 
-# 仮想環境の Python に版を尋ねるときに待つ秒数の上限
+# 仮想環境の Python にバージョンを尋ねるときに待つ秒数の上限
 PROBE_TIMEOUT_SEC = 30
 
-# 仮想環境の Python に `-c` で渡すコード。版と配布名ごとの版（無ければ null）を JSON で出す
+# 仮想環境の Python に `-c` で引き渡すコード。バージョンと配布名ごとのバージョン（無ければ null）を JSON で出す
 PROBE_SCRIPT = "\n".join(
     [
         "import json, platform",
@@ -58,7 +58,7 @@ class _CheckEnvError(Exception):
 
 
 class PythonVersionError(_CheckEnvError):
-    """仮想環境の Python の版が下限より古いか、版を引けない。"""
+    """仮想環境の Python のバージョンが下限より古いか、バージョンを引けない。"""
 
 
 class DependencyMissingError(_CheckEnvError):
@@ -70,12 +70,12 @@ class VenvNotFoundError(_CheckEnvError):
 
 
 def default_venv_dir() -> Path:
-    """スキル専用の仮想環境のフォルダ（`~/.mindmap/venv`）を返す。"""
+    """スキル専用の仮想環境のフォルダ（`~/.mindmap/venv`）を返却する。"""
     return Path.home() / ".mindmap" / "venv"
 
 
 def venv_python_path(venv_dir: Path, os_name: str = os.name) -> Path:
-    """仮想環境のフォルダから、その Python の場所を返す。"""
+    """仮想環境のフォルダから、その Python の場所を返却する。"""
     # Windows は Scripts/python.exe、それ以外は bin/python
     if os_name == "nt":
         return venv_dir / "Scripts" / "python.exe"
@@ -83,7 +83,7 @@ def venv_python_path(venv_dir: Path, os_name: str = os.name) -> Path:
 
 
 def parse_version(text: str) -> tuple[int, ...]:
-    """版の文字列を、各部分の先頭の数字を並べた比べられる整数の組にする。"""
+    """バージョンの文字列を、各部分の先頭の数字を並べた比べられる整数の組にする。"""
     numbers: list[int] = []
     for part in text.split("."):
         matched = re.match(r"[0-9]+", part)
@@ -102,12 +102,12 @@ def build_install_command(
     base_python: str,
     os_name: str = os.name,
 ) -> str | None:
-    """仮想環境とライブラリをそろえる 1 行のコマンドを作る。入れるものが無ければ None を返す。"""
+    """仮想環境とライブラリをそろえる 1 行のコマンドを作る。入れるものが無ければ None を返却する。"""
     # ライブラリだけ入れるときに入れるものが無ければ、コマンドは要らない
     if mode == "install" and not missing:
         return None
     steps = []
-    # 作る・作り直すときは、仮想環境を作るコマンドを先頭に置く
+    # 作る・作り直すときは、仮想環境を作るコマンドを先頭に配置する
     if mode == "create":
         steps.append(f'"{base_python}" -m venv "{venv_dir}"')
     elif mode == "recreate":
@@ -121,9 +121,9 @@ def probe_venv(
     python_path: Path,
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> dict[str, Any] | None:
-    """仮想環境の Python を子プロセスで起動し、版とライブラリの版を受け取る。"""
+    """仮想環境の Python を子プロセスで起動し、バージョンとライブラリのバージョンを受け取る。"""
     try:
-        # 配列のまま渡して、シェルを通さない
+        # 配列のまま引き渡して、シェルを通さない
         completed = run(
             [str(python_path), "-c", PROBE_SCRIPT],
             capture_output=True,
@@ -133,14 +133,14 @@ def probe_venv(
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
-        # 起動できない・時間内に終わらない: 版を引けない
+        # 起動できない・時間内に終わらない: バージョンを引けない
         return None
     if completed.returncode != 0:
         return None
     try:
         probed = json.loads(completed.stdout)
     except ValueError:
-        # 出力を JSON として読めない
+        # 出力を JSON として読み込めない
         return None
     return probed if isinstance(probed, dict) else None
 
@@ -152,11 +152,11 @@ def run_check_env(
     base_python: str = sys.executable,
     base_version: tuple[Any, ...] = tuple(sys.version_info),
 ) -> dict[str, Any]:
-    """仮想環境の Python の版とライブラリの版を確かめ、足りなければ結果を持った例外を送る。"""
-    # 出力と、そろえるコマンドに使うパスは絶対パスにする
+    """仮想環境の Python のバージョンとライブラリのバージョンを確認し、足りなければ結果を持った例外を送信する。"""
+    # 出力と、そろえるコマンドに使用するパスは絶対パスにする
     venv_dir = venv_dir.resolve()
     base_numbers = tuple(base_version)[:3]
-    # 仮想環境を作る Python が下限以上か（古ければ作る・作り直すコマンドを返せない）
+    # 仮想環境を作る Python が下限以上か（古ければ作る・作り直すコマンドを返却できない）
     base_python_ok = base_numbers >= MIN_PYTHON
     python_path = venv_python_path(venv_dir)
     report: dict[str, Any] = {
@@ -173,7 +173,7 @@ def run_check_env(
             return None
         return build_install_command(mode, missing, venv_dir=venv_dir, base_python=base_python)
 
-    # 仮想環境の Python が無い: 作って入れるコマンドを返す
+    # 仮想環境の Python が無い: 作って入れるコマンドを返却する
     if not python_path.exists():
         report.update(
             venv_ok=False,
@@ -192,11 +192,11 @@ def run_check_env(
     python_ok = python is not None and parse_version(python) >= MIN_PYTHON
     report.update(python=python, python_ok=python_ok, packages=packages)
 
-    # 仮想環境の Python が古い・版を引けない: 作り直して入れるコマンドを返す
+    # 仮想環境の Python が古い・バージョンを引けない: 作り直して入れるコマンドを返却する
     if not python_ok:
         report["install"] = _command("recreate", list(REQUIREMENTS))
         raise PythonVersionError(report)
-    # ライブラリが無い・古い: 足りないものを入れるコマンドを返す
+    # ライブラリが無い・古い: 足りないものを入れるコマンドを返却する
     missing = [row["name"] for row in packages if not row["ok"]]
     if missing:
         report["install"] = _command("install", missing)
@@ -206,7 +206,7 @@ def run_check_env(
 
 
 def _package_rows(installed: dict[str, Any]) -> list[dict[str, Any]]:
-    """配布名ごとに、下限・入っている版・下限以上かを並べる。"""
+    """配布名ごとに、下限・入っているバージョン・下限以上かを並べる。"""
     rows = []
     for name, required in REQUIREMENTS.items():
         version = installed.get(name)
@@ -222,7 +222,7 @@ def _package_rows(installed: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`--venv` を解釈して依存を確かめ、結果を標準出力に出して終了コードを返す。"""
+    """`--venv` を解釈して依存を確認し、結果を標準出力に出して終了コードを返却する。"""
     parser = argparse.ArgumentParser(description="スキル専用の仮想環境の依存を確かめる")
     parser.add_argument(
         "--venv", type=Path, default=default_venv_dir(), help="確かめる仮想環境のフォルダ"
@@ -231,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         report = run_check_env(args.venv)
     except (VenvNotFoundError, PythonVersionError, DependencyMissingError) as error:
-        # 足りない: 結果（足りないものと入れるコマンド）を同じ形で出して 1
+        # 足りない: 結果（足りないものと入れるコマンド）を同じ構造で出して 1
         print(json.dumps(error.report, ensure_ascii=False))
         return 1
     print(json.dumps(report, ensure_ascii=False))

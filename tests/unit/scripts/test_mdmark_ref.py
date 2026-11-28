@@ -15,14 +15,14 @@ import mdmark_ref
 # 問い合わせは conftest の offline_mdmark_ref が差し替えるため、差し替える前の関数を取っておく
 from mdmark_ref import MdmarkRefResolver, RefLookupError, check_dist_served, fetch_head_sha
 
-# 問い合わせが返す develop の先頭の commit の SHA
+# 問い合わせが返却する develop の先頭の commit の SHA
 SHA_A = "0123456789abcdef0123456789abcdef01234567"
 SHA_B = "89abcdef0123456789abcdef0123456789abcdef"
 
 
 @dataclass
 class FakeResponse:
-    """偽の GitHub が返す応答。"""
+    """偽の GitHub が返却する応答。"""
 
     status: int
     body: bytes = b""
@@ -31,7 +31,7 @@ class FakeResponse:
 
 @dataclass
 class FakeGitHub:
-    """立てた偽の GitHub の基点の URL と、受けた要求の記録。"""
+    """起動した偽の GitHub の基点の URL と、受けた要求の記録。"""
 
     base_url: str
     paths: list[str] = field(default_factory=list)
@@ -39,13 +39,13 @@ class FakeGitHub:
     ranges: list[str | None] = field(default_factory=list)
 
 
-# 偽の GitHub を立てる関数（応答を受け、基点の URL と記録を返す）
+# 偽の GitHub を起動する関数（応答を受け、基点の URL と記録を返却する）
 StartFakeGitHub = Callable[[FakeResponse], FakeGitHub]
 
 
 @pytest.fixture
 def start_fake_github(monkeypatch: pytest.MonkeyPatch) -> Iterator[StartFakeGitHub]:
-    """渡した応答を返す偽のサーバーを 127.0.0.1 の空きポートで立て、`GITHUB_API_BASE_URL` と `JSDELIVR_BASE_URL` を向ける。"""
+    """引き渡した応答を返却する偽のサーバーを 127.0.0.1 の空きポートで起動し、`GITHUB_API_BASE_URL` と `JSDELIVR_BASE_URL` を向ける。"""
     # 環境のプロキシを通さずに、手元のサーバーへ届かせる
     monkeypatch.setenv("no_proxy", "127.0.0.1")
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
@@ -55,7 +55,7 @@ def start_fake_github(monkeypatch: pytest.MonkeyPatch) -> Iterator[StartFakeGitH
         record = FakeGitHub(base_url="")
 
         class _Handler(http.server.BaseHTTPRequestHandler):
-            """どの GET にも渡した応答を返し、パスと Accept と Range を記録する。"""
+            """どの GET にも引き渡した応答を返却し、パスと Accept と Range を記録する。"""
 
             def do_GET(self) -> None:
                 record.paths.append(self.path)
@@ -88,7 +88,7 @@ def start_fake_github(monkeypatch: pytest.MonkeyPatch) -> Iterator[StartFakeGitH
 
 
 class Clock:
-    """テストが進める時計（monotonic と wall の両方に使う）。"""
+    """テストが進める時計（monotonic と wall の両方に使用する）。"""
 
     def __init__(self, start: float) -> None:
         self.now = start
@@ -98,7 +98,7 @@ class Clock:
 
 
 class CountingFetch:
-    """呼ばれた数を数え、並べた結果を順に返す（例外は送る）問い合わせ。"""
+    """呼ばれた数を数え、並べた結果を順に返却する（例外は送信する）問い合わせ。"""
 
     def __init__(self, results: list[str | RefLookupError]) -> None:
         self.results = results
@@ -113,7 +113,7 @@ class CountingFetch:
 
 
 class CountingCheck:
-    """呼ばれた SHA を記録し、`not_served` の SHA には jsDelivr が配らない例外を送る確認。"""
+    """呼ばれた SHA を記録し、`not_served` の SHA には jsDelivr が配らない例外を送信する確認。"""
 
     def __init__(self, not_served: frozenset[str] = frozenset()) -> None:
         self.not_served = not_served
@@ -126,7 +126,7 @@ class CountingCheck:
 
 
 def test_resolve_tag() -> None:
-    """タグは問い合わせずにそのまま返す（正常系）。"""
+    """タグは問い合わせずにそのまま返却する（正常系）。"""
     # 準備
     fetch = CountingFetch([SHA_A])
     resolver = MdmarkRefResolver(fetch=fetch, check=CountingCheck())
@@ -180,7 +180,7 @@ def test_resolve_lookup_failed(
     expected: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """問い合わせられないときは前の SHA か develop を返し、失敗も保持する（異常系）。"""
+    """問い合わせられないときは前の SHA か develop を返却し、失敗も保持する（異常系）。"""
     # 準備
     fetch = CountingFetch(results)
     clock = Clock(1000.0)
@@ -234,7 +234,7 @@ def test_resolve_dist_not_served(
     expected: str,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """問い合わせた別の SHA を jsDelivr が配らなければ、前の SHA か develop を返し、失敗も保持する（異常系）。"""
+    """問い合わせた別の SHA を jsDelivr が配らなければ、前の SHA か develop を返却し、失敗も保持する（異常系）。"""
     # 準備
     fetch = CountingFetch(results)
     clock = Clock(1000.0)
@@ -273,7 +273,7 @@ def test_resolve_same_sha_not_checked() -> None:
 
 
 def test_fetch_head_sha(start_fake_github: StartFakeGitHub) -> None:
-    """200 の本文の SHA を返し、Accept と User-Agent を付ける（正常系）。"""
+    """200 の本文の SHA を返却し、Accept と User-Agent を付ける（正常系）。"""
     # 準備
     github = start_fake_github(FakeResponse(200, f"{SHA_A}\n".encode()))
     # 実行
@@ -325,7 +325,7 @@ def test_fetch_head_sha_rate_limited(
     ],
 )
 def test_fetch_head_sha_invalid(start_fake_github: StartFakeGitHub, response: FakeResponse) -> None:
-    """500・SHA の形でない本文は retry_at の無い例外にする（異常系）。"""
+    """500・SHA の構造でない本文は retry_at の無い例外にする（異常系）。"""
     # 準備
     start_fake_github(response)
     # 実行・検証
@@ -354,7 +354,7 @@ def test_fetch_head_sha_invalid_when_unreachable(
 
 @pytest.mark.parametrize("status", [200, 206])
 def test_check_dist_served(start_fake_github: StartFakeGitHub, status: int) -> None:
-    """200 と 206 なら例外を送らず、SHA の dist/index.js を Range: bytes=0-0 の GET で要求する（正常系）。"""
+    """200 と 206 なら例外を送信せず、SHA の dist/index.js を Range: bytes=0-0 の GET で要求する（正常系）。"""
     # 準備
     jsdelivr = start_fake_github(FakeResponse(status, b"/"))
     # 実行
@@ -375,7 +375,7 @@ def test_check_dist_served_when_not_served(start_fake_github: StartFakeGitHub) -
 
 
 def test_resolve_ref_shared(monkeypatch: pytest.MonkeyPatch) -> None:
-    """2 回呼んでも同じ解決器の保持を使う（正常系）。"""
+    """2 回呼んでも同じ解決器の保持を使用する（正常系）。"""
     # 準備
     fetch = CountingFetch([SHA_A, SHA_B])
     monkeypatch.setattr(mdmark_ref, "fetch_head_sha", fetch)

@@ -1,15 +1,15 @@
-// スレッドの状態の札・レビュー中の印・未読の札（スレッドの行・スレッド・レビュー中の書き込みの画面が使う）
+// スレッドの状態の札・レビュー中のマーカー・未読の札（スレッドの行・スレッド・レビュー中の書き込みの画面が使用する）
 import { Icon, type IconName } from "@/shared/components/icon";
 import type { Thread } from "@/shared/core/comments";
 import { cn } from "@/shared/lib/cn";
 
-/** 書き手の呼び名 */
+/** 作成者の呼び名 */
 export const AUTHOR_LABELS = { user: "あなた", ai: "AI" } as const;
 
-/** 状態の札の種類（レビュー中は、まだ送っていない新規スレッド） */
+/** 状態の札の種類（レビュー中は、まだ送信していない新規スレッド） */
 export type ThreadStateKind = Thread["status"] | "pending";
 
-/** 状態の札の印と文言 */
+/** 状態の札のマーカーと文言 */
 export const STATE_LABELS = {
   open: { icon: "changed", label: "オープン" },
   closed: { icon: "check", label: "クローズ" },
@@ -19,7 +19,7 @@ export const STATE_LABELS = {
 /** 状態の札の色（オープンは状態の色、クローズは薄い文字、レビュー中は本文の色の破線） */
 const STATE_TONE = { open: "text-st-open", closed: "text-muted-foreground", pending: "border-dashed text-foreground" } as const satisfies Record<ThreadStateKind, string>;
 
-/** 状態の札（色に加えて印と文字で区別する） */
+/** 状態の札（色に加えてマーカーと文字で区別する） */
 export const ThreadState = ({ status }: { status: ThreadStateKind }) => (
   <span data-state={status} className={cn("inline-flex h-5 shrink-0 items-center gap-1 rounded-kbd border border-current px-1.5 text-xs leading-none font-medium whitespace-nowrap", STATE_TONE[status])}>
     <Icon name={STATE_LABELS[status].icon} className="size-2.75" />
@@ -27,7 +27,7 @@ export const ThreadState = ({ status }: { status: ThreadStateKind }) => (
   </span>
 );
 
-/** レビュー中の印 */
+/** レビュー中のマーカー */
 export const PendingMark = () => (
   <span data-part="pending" className="inline-flex shrink-0 items-center gap-0.75 rounded-kbd border border-dashed border-muted-foreground px-1.5 text-xs font-medium whitespace-nowrap text-foreground">
     <Icon name="edit" className="size-2.75" />

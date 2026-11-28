@@ -2,7 +2,7 @@
 import { type ClassValue, clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-/** index.css の @theme inline で足した文字の大きさと角丸（色のクラスと取り違えないよう教える） */
+/** index.css の @theme inline で追加した文字の大きさと角丸（色のクラスと取り違えないよう教える） */
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {

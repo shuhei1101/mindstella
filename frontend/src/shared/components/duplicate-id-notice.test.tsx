@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from "vitest";
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
 
 describe("DuplicateIdNotice", () => {
-  // 重なった ID を並べ、リンクと閉じるで知らせる（正常系）
+  // 重なった ID を並べ、リンクと閉じるで通知する（正常系）
   test("duplicate_id_notice", async () => {
     // 準備
     const onOpen = vi.fn();

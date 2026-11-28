@@ -24,9 +24,9 @@ REQUIRED_KEYS = ("id", "body", "sent", "taken")
 
 
 def migrate(root: Path) -> list[str]:
-    """送信をスレッドにして書き、変えたファイルの名前を返す（送信のファイルが無ければ空）。"""
+    """送信をスレッドにして書き込み、変えたファイルの名前を返却する（送信のファイルが無ければ空）。"""
     source = root / SUBMISSIONS_PATH
-    # submissions.yaml が無い: 移すものが無いので何も書かない
+    # submissions.yaml が無い: 移すものが無いので何も書き込まない
     if not source.exists():
         return []
     destination = root / THREADS_PATH
@@ -39,14 +39,14 @@ def migrate(root: Path) -> list[str]:
     try:
         os.replace(temp, destination)
     except OSError:
-        # 置き換えられなかった一時ファイルは残さず、元の失敗を送り直す
+        # 置き換えられなかった一時ファイルは残さず、元の失敗を再送信する
         remove_files([temp])
         raise
     return [THREADS_PATH]
 
 
 def _load_submissions(path: Path) -> list[tuple[int, dict[str, Any]]]:
-    """送信を読み、連番の小さい順に（連番、送信）の並びで返す。形が崩れていれば ValueError にする。"""
+    """送信を読み込み、連番の小さい順に（連番、送信）の並びで返却する。構造が崩れていれば ValueError にする。"""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     # 一番上が辞書でない・items が配列でない
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):

@@ -25,7 +25,7 @@ const toStrings = (value: unknown): string[] => {
   return value === undefined || value === null ? [] : [toText(value)];
 };
 
-/** 条件に行が合うかを返す（条件の中はどれか、条件の間は全て。`tags` は `all` のとき全てを持つ行。`~{列}` は文字の条件） */
+/** 条件に行が合うかを返却する（条件の中はどれか、条件の間は全て。`tags` は `all` のとき全てを持つ行。`~{列}` は文字の条件） */
 export const matchesFilters = (row: Record<string, unknown>, filters: Filters, tagMatch: TagMatch = "all"): boolean =>
   Object.entries(filters).every(([key, values]) => {
     if (values.length === 0) return true;
@@ -39,7 +39,7 @@ export const matchesFilters = (row: Record<string, unknown>, filters: Filters, t
     return values.some((value) => cells.includes(value));
   });
 
-/** 画面の既定の条件を返す */
+/** 画面の既定の条件を返却する */
 export const defaultFilters = (tab: PreviewTab): Filters => (tab === "decisions" ? { status: DECISION_DEFAULT_STATUSES } : {});
 
 /** search の `f` の値を条件にする */

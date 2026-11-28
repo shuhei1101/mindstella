@@ -16,7 +16,7 @@ from .http_helpers import EventStream, http_request, send_json
 # 画面からのお気に入りの登録・解除のパス
 FAVORITES_PATH = "/api/favorites"
 
-# 書き換えてから知らせが届くまでを待つ上限秒数
+# 書き換えてから通知が届くまでを待つ上限秒数
 CHANGED_WITHIN_SEC = 2
 
 # お気に入りのファイルの記録のフォルダからのパス
@@ -29,18 +29,18 @@ def _post(url: str, payload: dict[str, Any], **headers: str) -> Any:
 
 
 def _favorites_path(root: Path) -> Path:
-    """ワークスペースの favorites.yaml のパスを返す。"""
+    """ワークスペースの favorites.yaml のパスを返却する。"""
     return root / RECORD_DIR / FAVORITES_FILE
 
 
 def _write_favorites(root: Path, ids: list[str]) -> None:
-    """favorites.yaml に ID の並びを書く。"""
+    """favorites.yaml に ID の並びを書き込む。"""
     items = [{"id": item_id, "added": "2026-11-28T00:00:00+00:00"} for item_id in ids]
     _favorites_path(root).write_text(yaml.safe_dump({"items": items}, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
 def _read_ids(root: Path) -> list[str]:
-    """favorites.yaml の ID の並びを読む。"""
+    """favorites.yaml の ID の並びを読み込む。"""
     return [row["id"] for row in yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))["items"]]
 
 
@@ -131,7 +131,7 @@ def test_error_when_item_not_found(
 def test_error_when_content_type_mismatch(
     make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
 ) -> None:
-    """JSON でない本文は読まずに書き込まない（異常系）。"""
+    """JSON でない本文は読み込まずに書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("A-1"))
     url = serve_preview(root)

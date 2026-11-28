@@ -1,4 +1,4 @@
-// 詳細のコメント。詳細パネル・詳細の全画面の下端のコメントの入力と本文の選択から出す選んだ箇所のコメントの入口（DetailComments）と、本文の中のレビュー中のコメントの一覧（並びの切り替え・修正・削除・元に戻す・続きを表示。DetailReviewComments）を描く
+// 詳細のコメント。詳細パネル・詳細の全画面の下端のコメントの入力と本文の選択から出す選んだ箇所のコメントの起点（DetailComments）と、本文の中のレビュー中のコメントの一覧（並びの切り替え・修正・削除・元に戻す・続きを表示。DetailReviewComments）を描く
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -23,7 +23,7 @@ import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 export type DetailCommentsProps = {
   /** 開いている項目の ID */
   id: string;
-  /** 選択を確かめる本文のスクロール領域の要素 */
+  /** 選択を確認する本文のスクロール領域の要素 */
   scroller: () => Element | null;
 };
 
@@ -39,10 +39,10 @@ export type DetailReviewCommentsProps = {
   onOpenChangeSet: (id: string) => void;
 };
 
-/** レビュー中のコメントの一覧の要素に付ける印（その中の選択では選んだ箇所の入口を出さない） */
+/** レビュー中のコメントの一覧の要素に付けるマーカー（その中の選択では選んだ箇所の起点を出さない） */
 const REVIEW_LIST_SELECTOR = "[data-review-comments]";
 
-/** 選んだ箇所の入口を出す位置 */
+/** 選んだ箇所の起点を出す位置 */
 type Entry = { anchor: { first: DOMRect; last: DOMRect }; area: { viewport: { width: number; height: number }; scroller: DOMRect }; loc: Location };
 
 /** 範囲の最初と最後の矩形（矩形を測れない環境では空の矩形） */
@@ -71,7 +71,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
   const [form, setForm] = useState<{ body: string | null; status: SendStatus; count: number | null; detail: string | null }>({ body: null, status: "idle", count: null, detail: null });
   const [entry, setEntry] = useState<Entry | null>(null);
 
-  // 本文の選択（ブラウザの選択の API）と同期して、選んだ箇所の入口を出す
+  // 本文の選択（ブラウザの選択の API）と同期して、選んだ箇所の起点を出す
   useEffect(() => {
     const element = host.current;
     if (element === null) return undefined;
@@ -98,7 +98,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
       }
       setEntry({ anchor: rectsOf(range), area: { viewport: { width: window.innerWidth, height: window.innerHeight }, scroller: area.getBoundingClientRect() }, loc: location });
     };
-    // 入口を押した操作（click）を先に通すため、離した後の確かめは次の順番に回す
+    // 起点を押した操作（click）を先に通すため、離した後の確認は次の順番に回す
     const later = (): void => {
       window.setTimeout(sync, 0);
     };
@@ -116,7 +116,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
     host.current?.querySelector<HTMLElement>(selector)?.focus();
   };
   const text = form.body ?? draft;
-  // 音声入力（録音・文字起こし・レビュー中に溜める・すぐ送る）。向けた先が変わっても録音は続ける
+  // 音声入力（録音・文字起こし・レビュー中に溜める・すぐ送信する）。向けた先が変わっても録音は続ける
   const voice = useVoiceInput({
     key: `${id}#${loc === null ? "" : JSON.stringify(loc)}`,
     destination: { target: id, loc },

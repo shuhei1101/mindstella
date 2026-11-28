@@ -28,7 +28,7 @@ describe("buildIndex", () => {
 });
 
 describe("relatedItems", () => {
-  // 前提と後続を返す（正常系）
+  // 前提と後続を返却する（正常系）
   test("related_items", () => {
     // 準備
     const index = buildIndex(data);

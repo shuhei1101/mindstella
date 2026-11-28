@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 配信のフックが失敗して外部への公開が外れたときに、利用者へどの経路で通知するか（#652）
+    decision: 常駐サーバーのログに記録し、Webhook の設定があれば Discord へ通知する（推奨案 B）
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 98f60081
+    thread: https://github.com/shuhei1101/mindstella/pull/745#discussion_r4727351591

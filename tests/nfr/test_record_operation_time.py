@@ -33,7 +33,7 @@ OPERATIONS: dict[str, dict[str, Any]] = {
     "set_thread_status": {"id": "TH-1", "status": "closed", "reason": "了解を受けた"},
 }
 
-# 測る前に読み込みと検証を済ませる呼び出し（測る呼び出しと別の項目・スレッドに当てる）
+# 測る前に読み込みと検証を済ませる呼び出し（測る呼び出しと別の項目・スレッドに適用する）
 WARMUPS: dict[str, dict[str, Any]] = {
     "adopt": {"id": "D-2", "key": "B"},
     "thread": {"id": "TH-2"},

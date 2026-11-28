@@ -14,13 +14,13 @@ DIALOG_NAME = "すべての項目を検索"
 # 検索の言葉が空のときの案内
 EMPTY_HINT = "ID・タイトル・本文で、すべての項目を検索します。"
 
-# 当たらないときの文
+# 該当しないときの文
 NO_HIT_TEXT = "該当する項目はありません。別の条件を試してください。"
 
-# 検索の中を横に送らせない幅（幅 389px 以下で入力欄を縮める）
+# 検索の中を横に送信させない幅（幅 389px 以下で入力欄を縮める）
 NARROW: ViewportSize = {"width": 320, "height": 640}
 
-# 検索のモーダルの中が横にはみ出す量を返す
+# 検索のモーダルの中が横にはみ出す量を返却する
 DIALOG_OVERFLOW_SCRIPT = """() => {
     const dialog = document.querySelector('[role="dialog"]');
     return dialog.scrollWidth - dialog.clientWidth;
@@ -28,18 +28,18 @@ DIALOG_OVERFLOW_SCRIPT = """() => {
 
 
 def _dialog(page: Page) -> Locator:
-    """全体の検索のモーダルを返す。"""
+    """全体の検索のモーダルを返却する。"""
     return page.get_by_role("dialog", name=DIALOG_NAME)
 
 
 def _search(page: Page) -> str:
-    """URL の search を、値を戻して返す。"""
+    """URL の search を、値を戻して返却する。"""
     value: str = page.evaluate("decodeURIComponent(location.search)")
     return value
 
 
 def test_open_key(page: Page, spa_preview: str) -> None:
-    """`Ctrl+K` で全体の検索を開き、URL に `search=1` を書いて検索の言葉にフォーカスを置く。履歴に積まない（正常系）。"""
+    """`Ctrl+K` で全体の検索を開き、URL に `search=1` を書き込んで検索の言葉にフォーカスを配置する。履歴に追加しない（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=tasks")
     before = page.evaluate("history.length")
@@ -53,7 +53,7 @@ def test_open_key(page: Page, spa_preview: str) -> None:
 
 
 def test_open_from_topbar(page: Page, spa_preview: str) -> None:
-    """トップバーの検索の入口を押しても全体の検索を開く（正常系）。"""
+    """トップバーの検索の起点を押しても全体の検索を開く（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=tasks")
     # 実行
@@ -64,7 +64,7 @@ def test_open_from_topbar(page: Page, spa_preview: str) -> None:
 
 
 def test_query(page: Page, spa_preview: str) -> None:
-    """入力のたびに URL の `q` を置き換え、当たった項目を段ごとの見出しの下に、種類の順で並べる（正常系）。"""
+    """入力のたびに URL の `q` を置き換え、該当した項目を段階ごとの見出しの下に、種類の順で並べる（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=tasks&search=1")
     before = page.evaluate("history.length")
@@ -91,7 +91,7 @@ def test_query_when_in_url(page: Page, spa_preview: str) -> None:
 
 
 def test_query_when_no_hit(page: Page, spa_preview: str) -> None:
-    """当たらないときは、その旨の文を出す（正常系）。"""
+    """該当しないときは、その旨の文を出す（正常系）。"""
     # 準備・実行
     open_spa(page, spa_preview, "?tab=tasks&search=1&q=%E7%84%A1%E3%81%84%E8%A8%80%E8%91%89")
     # 検証
@@ -99,7 +99,7 @@ def test_query_when_no_hit(page: Page, spa_preview: str) -> None:
 
 
 def test_query_when_html_body(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
-    """HTML の本文は描いた文で当て、タグ・属性の値では当てない（正常系）。"""
+    """HTML の本文は描いた文で適用し、タグ・属性の値では適用しない（正常系）。"""
     # 準備
     url = write_preview(
         make_item("A-1", title="画面の資料", body="../docs/A-1.html"),
@@ -132,7 +132,7 @@ def test_open_item(page: Page, spa_preview: str) -> None:
 
 
 def test_close(page: Page, spa_preview: str) -> None:
-    """閉じるボタンで検索を閉じて URL から `search`・`q` を外し、開く前の要素へフォーカスを戻す（正常系）。"""
+    """閉じるボタンで検索を閉じて URL から `search`・`q` を除外し、開く前の要素へフォーカスを戻す（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=tasks")
     page.get_by_role("button", name="すべての項目を検索").click()
@@ -147,7 +147,7 @@ def test_close(page: Page, spa_preview: str) -> None:
 
 
 def test_close_when_escape(page: Page, spa_preview: str) -> None:
-    """Esc でも検索を閉じ、URL から `search` を外す（正常系）。"""
+    """Esc でも検索を閉じ、URL から `search` を除外する（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=tasks&search=1")
     expect(_dialog(page)).to_be_visible()
@@ -159,7 +159,7 @@ def test_close_when_escape(page: Page, spa_preview: str) -> None:
 
 
 def test_narrow(page: Page, spa_preview: str) -> None:
-    """幅 389px 以下では、閉じるボタンを入力欄と同じ行の窓の中に置き、検索の中を横に送らせない（正常系）。"""
+    """幅 389px 以下では、閉じるボタンを入力欄と同じ行の窓の中に配置し、検索の中を横に送信させない（正常系）。"""
     # 準備
     page.set_viewport_size(NARROW)
     # 実行
@@ -175,7 +175,7 @@ def test_narrow(page: Page, spa_preview: str) -> None:
 
 
 def test_filter_candidate(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
-    """検索の言葉で始まる今の画面の絞り込みの値を、結果の先頭の「絞り込みをオンにする」の段に件数つきで並べる（正常系）。"""
+    """検索の言葉で始まる今の画面の絞り込みの値を、結果の先頭の「絞り込みをオンにする」の段階に件数つきで並べる（正常系）。"""
     # 準備
     url = write_preview(
         make_item("A-1", title="資料 1", status="確認中", tags=[{"name": "画面"}]),
@@ -206,7 +206,7 @@ def test_filter_candidate_when_overview(write_preview: WritePreview, make_item: 
 
 
 def test_filter_candidate_apply(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
-    """上下の矢印で候補を選んで Enter で、その値を今の画面の絞り込みに加えて検索を閉じ、履歴に 1 つ積む（正常系）。"""
+    """上下の矢印で候補を選んで Enter で、その値を今の画面の絞り込みに加えて検索を閉じ、履歴に 1 つ追加する（正常系）。"""
     # 準備
     url = write_preview(
         make_item("A-1", title="資料 1", status="確認中", tags=[{"name": "画面"}]),

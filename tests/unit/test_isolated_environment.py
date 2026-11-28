@@ -1,4 +1,4 @@
-"""tests/conftest.py が手元のフックと許可するホスト名の環境変数を消して走らせることの単体テスト。"""
+"""tests/conftest.py が手元のフックと許可するホスト名の環境変数を削除して走らせることの単体テスト。"""
 
 from __future__ import annotations
 

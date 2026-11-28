@@ -6,7 +6,7 @@ from session_fixtures import SessionWorld
 
 
 def _three_workspaces(world: SessionWorld) -> list[str]:
-    """ワークスペースを 3 つ作り、2 つ目だけをクローズにして、作った順の ID を返す。"""
+    """ワークスペースを 3 つ作り、2 つ目だけをクローズにして、作った順の ID を返却する。"""
     ids = [str(world.create_workspace(name)["id"]) for name in ("家計簿", "旅行", "引っ越し")]
     status, body = world.api("POST", f"/workspaces/{ids[1]}/close")
     assert status == 200, body
@@ -20,7 +20,7 @@ def _state_files(world: SessionWorld) -> dict[str, bytes]:
 
 
 def test_normal(session_world: SessionWorld) -> None:
-    """クローズしていないワークスペースだけを返す（正常系）。"""
+    """クローズしていないワークスペースだけを返却する（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -39,7 +39,7 @@ def test_normal(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_include_closed(session_world: SessionWorld) -> None:
-    """include_closed でクローズしたものも返す（正常系）。"""
+    """include_closed でクローズしたものも返却する（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -56,7 +56,7 @@ def test_normal_when_include_closed(session_world: SessionWorld) -> None:
 
 
 def test_error_when_settings_unreadable(session_world: SessionWorld) -> None:
-    """グローバルの設定のファイルを読めないときは空の並びと警告（異常系）。"""
+    """グローバルの設定のファイルを読み込めないときは空の並びと警告（異常系）。"""
     # 準備
     world = session_world
     world.start()

@@ -4,7 +4,7 @@ import { resolveDiffPoint, type DiffPoint } from "@/shared/core/diff";
 import { formatJst } from "@/shared/core/format";
 import type { Changes } from "@/shared/core/records";
 
-/** 並べる時点（最新・今回の差分・まだまとめていない変更・まとまりの新しい順）。`unread` を渡したときだけ、まとまりの行に未読を付ける */
+/** 並べる時点（最新・今回の差分・まだまとめていない変更・まとまりの新しい順）。`unread` を引き渡したときだけ、まとまりの行に未読を付ける */
 export const historyPoints = (changes: Changes, unread?: readonly string[]): HistoryPoint[] => {
   const countOf = (sel: string): number => {
     const point = resolveDiffPoint(changes, sel);
@@ -25,11 +25,11 @@ export const historyPoints = (changes: Changes, unread?: readonly string[]): His
 export type HistoryScreenProps = {
   changes: Changes;
   point: DiffPoint | null;
-  /** 未読のまとまりの ID（配る書き出しでは渡さない） */
+  /** 未読のまとまりの ID（配る書き出しでは引き渡さない） */
   unreadSetIds?: readonly string[];
   onSelect: (sel: string) => void;
   onClose: () => void;
-  /** 「すべて既読にする」を押したとき（配る書き出しでは渡さない） */
+  /** 「すべて既読にする」を押したとき（配る書き出しでは引き渡さない） */
   onMarkAllRead?: () => void;
 };
 

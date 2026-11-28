@@ -1,0 +1,182 @@
+title: 配信のフックの失敗の通知
+entry:
+  kind: trigger
+  value: 起動時のフック（`MINDSTELLA_PREVIEW_START_HOOK`）・終了時のフック（`MINDSTELLA_PREVIEW_STOP_HOOK`）を『プレビューの URL』・『MCP サーバーの起動』が呼んだ後に、フックが起動できない・0 以外の終了コードで終了する・終了を待つ上限まで終了しないとき
+lead: 配信のフックが失敗して外部への公開が外れたときに、常駐サーバーのログに記録し、利用者が用意した Webhook の設定のファイルの Discord の Webhook へ、失敗したフックとワークスペースを 1 件送信する。
+test_file: tests/integration/server/test_preview_hook_failure.py
+idempotent: false
+side_effects: 標準エラーへ失敗の 1 行。Webhook の設定があれば Discord の Webhook へ 1 件の `POST`（送信の結果を標準エラーへ 1 行記録する。Webhook の URL を含めない）
+callers:
+  - IF-489-17#
+  - IF-489-1#
+exclusivity: フックの終了を待つのと送信は、配信の台帳の鍵の外の `daemon` のスレッドで行い、配信・`preview_url` の応答を待たせない。常駐サーバーの停止では、全てのワークスペースの終了時のフックを起動してからまとめて待ち、失敗ごとの送信をそれぞれの `daemon` のスレッドで同時に始め、全ての送信が終わるまでまとめて非機能要件『Webhook の送信を待つ上限』の秒数だけ待ってからプロセスを終了する（止まるまでの時間は件数によらず、終了を待つ上限と送信を待つ上限の合計）
+exceptions:
+  - name: なし（正常終了）
+    condition: 記録した・送信した・送信しなかった・送信に失敗した、のどれでも例外を出さない
+constraints:
+  - item: 失敗の判定
+    constraint: フックのコマンドを起動できない（コマンドが見つからない・引数を分けられない）・0 以外の終了コードで終了する・終了を待つ上限まで終了しない、のどれか。終了コード 0 で終了したときは記録も送信もしない。上限を過ぎたフックのプロセスは止めない
+  - item: 失敗の理由
+    constraint: '`not_started`（起動できない）・`exit_code`（終了コード {コード}）・`timeout`（{上限} 秒で終了しない）のどれか。括弧の中が本文に記載する文言'
+  - item: ログ
+    constraint: 標準エラーにイベント名 `mindstella.preview.hook_failed` で、フックの種類（`start` / `stop`）・ワークスペースのフォルダの名前・画面のパス・失敗の理由・終了コード（`exit_code` のときだけ）を 1 行記録する。フックのコマンドとその出力は記録しない
+  - item: 本文
+    constraint: '`{ワークスペースの名前}: {起動時 / 終了時}のフックが失敗しました（{失敗の理由の文言}）` と `{画面の URL}` の 2 行。絵文字を使用しない。ワークスペースの名前・画面の URL・画面の URL が無いとき・2000 文字を超えるときの扱いは『作業の完了の通知』の本文と同じ'
+  - item: 送信の方法
+    constraint: '『作業の完了の通知』と同じ（`POST {Webhook の URL}?wait=true` に JSON `{"content": 本文}`。`200` を成功とし、失敗は標準エラーに 1 行記録して再送信しない）'
+  - item: 送信を待つ上限
+    constraint: 非機能要件『Webhook の送信を待つ上限』の秒数
+    decided_by: NFR-489-1#
+  - item: Webhook の設定と URL の秘匿
+    constraint: 『作業の完了の通知』と同じ（環境変数 `MINDSTELLA_DISCORD_WEBHOOK_FILE` が指すファイルの 1 行目を送信のたびに参照し、使用できなければ送信せずにログの 1 行だけを残す。URL を標準エラー・応答・ワークスペース・状態のフォルダに記録しない）
+  - item: 終了を待つ上限
+    constraint: 非機能要件『配信のフックの終わりを待つ上限』の秒数。起動時のフックはフックごとに、終了時のフックは全てのワークスペースの分をまとめて、起動してからこの秒数まで待つ
+    decided_by: NFR-489-1#
+flows:
+  - name: 正常系
+    summary: 起動時のフックが 0 以外の終了コードで終了すると、ログに記録して 1 件送信し、配信は続ける
+    setup:
+      - name: Mock
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント。受けた要求を記録して 200 を返却する）
+      - name: 常駐サーバー
+        description: テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ、`MINDSTELLA_DISCORD_WEBHOOK_FILE` はエンドポイントの URL を 1 行記載した一時ファイル
+        notes: '`MINDSTELLA_PREVIEW_START_HOOK` は終了コード 2 で終了するコマンド'
+      - name: make_workspace
+        description: 題名を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant PU as preview_url
+        participant HK as 起動時のフック
+        participant IF as 配信のフックの失敗の通知
+        participant DC as Discord
+
+        クライアント->>PU: preview_url workspace
+        PU->>HK: {コマンド} {ポート} {フォルダの名前} {画面のパス}
+        PU-->>クライアント: JSON（url・started: true）
+        HK-->>IF: 終了コード 2
+        IF->>IF: mindstella.preview.hook_failed を記録する
+        IF->>DC: POST ?wait=true content
+        DC-->>IF: 200
+      ```
+    expected:
+      - '`preview_url` がツールのエラーにならず、`url` を GET すると 200 が返る'
+      - 標準エラーに `mindstella.preview.hook_failed` の行が 1 行あり、`start`・ワークスペースのフォルダの名前・`exit_code`・`2` を含む
+      - 'エンドポイントが 1 件だけ要求を受け、`content` が `{題名}: 起動時のフックが失敗しました（終了コード 2）` と画面の URL の 2 行である'
+      - 標準エラーの行がエンドポイントの URL を含まない
+    test: test_normal
+  - name: 正常系（フックが成功する）
+    summary: フックが終了コード 0 で終了すると、記録も送信もしない
+    setup:
+      - name: Mock
+        description: Discord の Webhook（テストごとに起動した HTTP のエンドポイント）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_PREVIEW_START_HOOK` は終了コード 0 で終了するコマンド
+      - name: make_workspace
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant PU as preview_url
+        participant HK as 起動時のフック
+
+        クライアント->>PU: preview_url workspace
+        PU->>HK: {コマンド} {ポート} {フォルダの名前} {画面のパス}
+        PU-->>クライアント: JSON（url・started: true）
+        HK-->>PU: 終了コード 0（通知を呼ばない）
+      ```
+    expected:
+      - 標準エラーに `mindstella.preview.hook_failed` の行が無い
+      - エンドポイントが要求を受けていない
+    test: test_normal_when_hook_succeeds
+  - name: 正常系（フックを起動できない）
+    summary: 起動時のフックのコマンドが見つからないと、起動できないを理由に 1 件送信する
+    setup:
+      - name: Mock
+        description: Discord の Webhook（200 を返却する）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_PREVIEW_START_HOOK` は存在しないコマンドのパス
+      - name: make_workspace
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant PU as preview_url
+        participant IF as 配信のフックの失敗の通知
+        participant DC as Discord
+
+        クライアント->>PU: preview_url workspace
+        PU->>PU: フックを起動できない
+        PU-->>クライアント: JSON（url・started: true）
+        PU->>IF: not_started
+        IF->>DC: POST ?wait=true content
+      ```
+    expected:
+      - '`preview_url` がツールのエラーにならない'
+      - 'エンドポイントが 1 件だけ要求を受け、`content` の 1 行目が `{題名}: 起動時のフックが失敗しました（起動できない）`'
+    test: test_normal_when_hook_not_started
+  - name: 正常系（終了時のフックが失敗する）
+    summary: 常駐サーバーを止めるときに終了時のフックが 0 以外で終了すると、1 件送信してからプロセスを終了する
+    setup:
+      - name: Mock
+        description: Discord の Webhook（200 を返却する）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_PREVIEW_START_HOOK` は終了コード 0、`MINDSTELLA_PREVIEW_STOP_HOOK` は終了コード 2 で終了するコマンド
+        notes: '`preview_url` を呼んでから SIGTERM を送る'
+      - name: make_workspace
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant SV as 常駐サーバー
+        participant HK as 終了時のフック
+        participant IF as 配信のフックの失敗の通知
+        participant DC as Discord
+
+        クライアント->>SV: SIGTERM
+        SV->>HK: {コマンド} {ポート} {フォルダの名前} {画面のパス}
+        HK-->>IF: 終了コード 2
+        IF->>DC: POST ?wait=true content
+        DC-->>IF: 200
+        SV->>SV: プロセスを終了する
+      ```
+    expected:
+      - 'エンドポイントが 1 件だけ要求を受け、`content` の 1 行目が `{題名}: 終了時のフックが失敗しました（終了コード 2）`'
+      - 常駐サーバーのプロセスが残っていない
+    test: test_normal_when_stop_hook_fails
+  - name: 正常系（Webhook の設定が無い）
+    summary: Webhook の設定が無いときは、ログの 1 行だけを残して送信しない
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
+      - name: make_workspace
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant PU as preview_url
+        participant HK as 起動時のフック
+        participant IF as 配信のフックの失敗の通知
+
+        クライアント->>PU: preview_url workspace
+        PU->>HK: {コマンド} {ポート} {フォルダの名前} {画面のパス}
+        PU-->>クライアント: JSON（url・started: true）
+        HK-->>IF: 終了コード 2
+        IF->>IF: mindstella.preview.hook_failed を記録し、送信しない
+      ```
+    expected:
+      - 標準エラーに `mindstella.preview.hook_failed` の行が 1 行ある
+      - 標準エラーに送信の行が無い
+    test: test_normal_when_webhook_not_configured
+refs:
+  - SC-489-10#
+  - IF-570-1#
+  - IF-568-1#
+id: IF-652-1

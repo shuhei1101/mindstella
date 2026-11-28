@@ -4,7 +4,7 @@ import { describe, expect, test } from "vitest";
 import { DiffMinimap } from "@/shared/components/diff-minimap";
 
 describe("DiffMinimap", () => {
-  // 印が無い（正常系）
+  // マーカーが無い（正常系）
   test("diff_minimap_when_no_marks", () => {
     // 実行
     render(<DiffMinimap shown><p>本文</p></DiffMinimap>);

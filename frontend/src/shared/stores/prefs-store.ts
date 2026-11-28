@@ -37,7 +37,7 @@ export type Prefs = {
 /** 詳細の本文をスクロールした位置を残す sessionStorage のキー */
 export const BODY_SCROLL_KEY = "mindmap-body-scroll";
 
-/** そのタブで詳細の本文をスクロールした位置を読む（項目の ID → 位置。0 以上の数だけを返す） */
+/** そのタブで詳細の本文をスクロールした位置を読み込む（項目の ID → 位置。0 以上の数だけを返却する） */
 export const readBodyScrolls = (): Record<string, number> => {
   try {
     const parsed: unknown = JSON.parse(sessionStorage.getItem(workspaceKey(BODY_SCROLL_KEY)) ?? "{}");
@@ -53,11 +53,11 @@ export const writeBodyScroll = (id: string, top: number): void => {
   try {
     sessionStorage.setItem(workspaceKey(BODY_SCROLL_KEY), JSON.stringify({ ...readBodyScrolls(), [id]: top }));
   } catch {
-    // 書けない保存領域では残さない
+    // 書き込めない保存領域では残さない
   }
 };
 
-/** 保存領域の JSON の文字列を読む（読めなければ空） */
+/** 保存領域の JSON の文字列を読み込む（読み込めなければ空） */
 const parsePrefs = (text: string | null): Record<string, unknown> => {
   try {
     const value: unknown = JSON.parse(text ?? "{}");
@@ -69,12 +69,12 @@ const parsePrefs = (text: string | null): Record<string, unknown> => {
 
 const readAll = (): Record<string, unknown> => parsePrefs(localStorage.getItem(workspaceKey(PREFS_KEY)));
 
-/** 保存領域の JSON を読み、読めない項目は持たないものとして扱う */
+/** 保存領域の JSON を読み込み、読み込めない項目は持たないものとして扱う */
 export const readPrefs = (): Prefs => readAll();
 
 const listeners = new Set<() => void>();
 
-/** 変えた項目だけを書き、ほかの項目を残す */
+/** 変えた項目だけを書き込み、ほかの項目を残す */
 export const writePrefs = (patch: Partial<Prefs>): void => {
   localStorage.setItem(workspaceKey(PREFS_KEY), JSON.stringify({ ...readAll(), ...patch }));
   for (const listener of listeners) listener();
@@ -85,7 +85,7 @@ const subscribe = (listener: () => void): (() => void) => {
   return () => listeners.delete(listener);
 };
 
-/** 描画の中で端末の保存領域を読む。書き換えると描き直す（`readPrefs` の結果は React Compiler が覚えるので描画では使わない） */
+/** 描画の中で端末の保存領域を読み込む。書き換えると描き直す（`readPrefs` の結果は React Compiler が覚えるので描画では使用しない） */
 export const usePrefs = (): Prefs => parsePrefs(useSyncExternalStore(subscribe, () => localStorage.getItem(workspaceKey(PREFS_KEY))));
 
 /** 端末の主な入力がタッチかのメディアクエリ */
@@ -102,7 +102,7 @@ const subscribeCoarse = (listener: () => void): (() => void) => {
 export const usePointerCoarse = (): boolean =>
   useSyncExternalStore(subscribeCoarse, () => typeof window.matchMedia === "function" && window.matchMedia(COARSE_QUERY).matches);
 
-/** 溜めた・送った後のフォーカスの移動先（上書きと端末の主な入力で決める） */
+/** 溜めた・送信した後のフォーカスの移動先（上書きと端末の主な入力で決める） */
 export const useFocusAfterAddTarget = (): "input" | "submit" => focusAfterAddTarget(usePrefs(), usePointerCoarse());
 
 type PrefsState = {

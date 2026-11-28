@@ -1,7 +1,7 @@
 """プレビューの結合テストの共通 fixture。
 
 MCP サーバーが `preview_url` で配る URL を開き、search で画面を指す。
-描画のライブラリと文字は、配信元（jsDelivr・Google Fonts）から読む。
+描画のライブラリと文字は、配信元（jsDelivr・Google Fonts）から読み込む。
 """
 
 from __future__ import annotations
@@ -51,14 +51,14 @@ SPA_BODY = "## 決め方\n\n本文の段落\n\n| ID | 名前 |\n| --- | --- |\n|
 
 @pytest.fixture
 def write_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WritePreview:
-    """項目と設定を渡してワークスペースを作り、`preview_url` が返した配信の URL を返す関数を返す。"""
+    """項目と設定を引き渡してワークスペースを作り、`preview_url` が返却した配信の URL を返却する関数を返却する。"""
 
     def _write(
         *items: dict[str, Any],
         settings: dict[str, Any] | None = None,
         bodies: dict[str, str] | None = None,
     ) -> str:
-        """ワークスペースを作って配信を立てる。`preview_url` が失敗したらテストを止める。"""
+        """ワークスペースを作って配信を起動する。`preview_url` が失敗したらテストを止める。"""
         root = make_workspace(*items, settings=settings, bodies=bodies)
         result = call_tool("preview_url", workspace=str(root))
         assert result.is_error is False, result.text
@@ -70,7 +70,7 @@ def write_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WritePr
 
 @pytest.fixture
 def spa_preview(write_preview: WritePreview, make_item: MakeItem) -> str:
-    """React の画面のテストが開く、検討事項・タスクと本文を持つワークスペースの配信の URL を返す。"""
+    """React の画面のテストが開く、検討事項・タスクと本文を持つワークスペースの配信の URL を返却する。"""
     return write_preview(
         make_item("D-1", title="記録の形", status="未決定", options=[{"key": "A", "content": "案 A"}], body="../docs/D-1.mark.md"),
         make_item("D-2", title="画面の幅", status="保留", related=[{"to": "D-1", "type": "depends_on"}]),
@@ -83,7 +83,7 @@ def spa_preview(write_preview: WritePreview, make_item: MakeItem) -> str:
 def write_edit_preview(
     make_workspace: MakeWorkspace, write_edits: WriteEdits, call_tool: CallTool
 ) -> WriteReviewPreview:
-    """項目と保存待ちの編集を持つワークスペースを作り、配信の URL とワークスペースのフォルダを返す関数を返す。"""
+    """項目と保存待ちの編集を持つワークスペースを作り、配信の URL とワークスペースのフォルダを返却する関数を返却する。"""
 
     def _write(
         *items: dict[str, Any],
@@ -91,7 +91,7 @@ def write_edit_preview(
         settings: dict[str, Any] | None = None,
         bodies: dict[str, str] | None = None,
     ) -> tuple[str, Path]:
-        """ワークスペースを作って配信を立てる。`preview_url` が失敗したらテストを止める。"""
+        """ワークスペースを作って配信を起動する。`preview_url` が失敗したらテストを止める。"""
         root = make_workspace(*items, settings=settings, bodies=bodies)
         if edits:
             write_edits(root, *edits)
@@ -111,7 +111,7 @@ def write_review_preview(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> WriteReviewPreview:
-    """項目・レビュー中のコメント・書きかけ・スレッドを持つワークスペースを作り、配信の URL とワークスペースのフォルダを返す関数を返す。"""
+    """項目・レビュー中のコメント・書き込みかけ・スレッドを持つワークスペースを作り、配信の URL とワークスペースのフォルダを返却する関数を返却する。"""
 
     def _write(
         *items: dict[str, Any],
@@ -121,7 +121,7 @@ def write_review_preview(
         bodies: dict[str, str] | None = None,
         settings: dict[str, Any] | None = None,
     ) -> tuple[str, Path]:
-        """ワークスペースを作って配信を立てる。`preview_url` が失敗したらテストを止める。"""
+        """ワークスペースを作って配信を起動する。`preview_url` が失敗したらテストを止める。"""
         root = make_workspace(*items, settings=settings, bodies=bodies)
         if comments:
             write_comments(root, *comments)
@@ -139,10 +139,10 @@ def write_review_preview(
 
 @pytest.fixture
 def write_history_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WriteReviewPreview:
-    """変更履歴つきのワークスペース（まとまり V-1・V-2 とまとめていない変更）を作り、配信の URL とフォルダを返す関数を返す。"""
+    """変更履歴つきのワークスペース（まとまり V-1・V-2 とまとめていない変更）を作り、配信の URL とフォルダを返却する関数を返却する。"""
 
     def _write(*, pending: bool = True, history_limit: int | None = None) -> tuple[str, Path]:
-        """実際のツールで履歴を積んだワークスペースを作って配信を立てる。"""
+        """実際のツールで履歴を追加したワークスペースを作って配信を起動する。"""
         root = build_history_workspace(
             make_workspace, call_tool, pending=pending, history_limit=history_limit
         )
@@ -158,10 +158,10 @@ def write_history_preview(make_workspace: MakeWorkspace, call_tool: CallTool) ->
 def write_minimap_preview(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> WriteReviewPreview:
-    """本文に段落を 40 個持つ資料 A-1 を書き換えて `commit`（V-1）したワークスペースを作り、配信の URL とフォルダを返す関数を返す。"""
+    """本文に段落を 40 個持つ資料 A-1 を書き換えて `commit`（V-1）したワークスペースを作り、配信の URL とフォルダを返却する関数を返却する。"""
 
     def _write() -> tuple[str, Path]:
-        """実際のツールで履歴を積んだワークスペースを作って配信を立てる。"""
+        """実際のツールで履歴を追加したワークスペースを作って配信を起動する。"""
         root = build_minimap_workspace(make_workspace, make_item, call_tool)
         result = call_tool("preview_url", workspace=str(root))
         assert result.is_error is False, result.text
@@ -173,10 +173,10 @@ def write_minimap_preview(
 
 @pytest.fixture
 def write_body_layout_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WriteReviewPreview:
-    """段落 3 つの Markdown の本文を持つ資料 A-1 と検討事項 D-1 を書き換えて `commit`（V-2）したワークスペースを作り、配信の URL とフォルダを返す関数を返す。"""
+    """段落 3 つの Markdown の本文を持つ資料 A-1 と検討事項 D-1 を書き換えて `commit`（V-2）したワークスペースを作り、配信の URL とフォルダを返却する関数を返却する。"""
 
     def _write() -> tuple[str, Path]:
-        """実際のツールで履歴を積んだワークスペースを作って配信を立てる。"""
+        """実際のツールで履歴を追加したワークスペースを作って配信を起動する。"""
         root = build_body_layout_workspace(make_workspace, call_tool)
         result = call_tool("preview_url", workspace=str(root))
         assert result.is_error is False, result.text
@@ -188,10 +188,10 @@ def write_body_layout_preview(make_workspace: MakeWorkspace, call_tool: CallTool
 
 @pytest.fixture
 def write_html_body_layout_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WriteReviewPreview:
-    """段落 3 つの HTML の本文を持つ資料 A-1 を書き換えて `commit`（V-2）したワークスペースを作り、配信の URL とフォルダを返す関数を返す。"""
+    """段落 3 つの HTML の本文を持つ資料 A-1 を書き換えて `commit`（V-2）したワークスペースを作り、配信の URL とフォルダを返却する関数を返却する。"""
 
     def _write() -> tuple[str, Path]:
-        """実際のツールで履歴を積んだワークスペースを作って配信を立てる。"""
+        """実際のツールで履歴を追加したワークスペースを作って配信を起動する。"""
         root = build_html_body_layout_workspace(make_workspace, call_tool)
         result = call_tool("preview_url", workspace=str(root))
         assert result.is_error is False, result.text
@@ -205,10 +205,10 @@ def write_html_body_layout_preview(make_workspace: MakeWorkspace, call_tool: Cal
 def write_removed_preview(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> WriteReviewPreview:
-    """消した項目と取り下げた項目を持つワークスペース（まとまり V-1・V-2 とまだまとめていない消した項目）を作り、配信の URL とフォルダを返す関数を返す。"""
+    """削除した項目と取り下げた項目を持つワークスペース（まとまり V-1・V-2 とまだまとめていない削除した項目）を作り、配信の URL とフォルダを返却する関数を返却する。"""
 
     def _write() -> tuple[str, Path]:
-        """実際のツールで消した・取り下げた記録を積んだワークスペースを作って配信を立てる。"""
+        """実際のツールで削除した・取り下げた記録を追加したワークスペースを作って配信を起動する。"""
         root = build_removed_workspace(make_workspace, make_item, call_tool)
         result = call_tool("preview_url", workspace=str(root))
         assert result.is_error is False, result.text
@@ -220,13 +220,13 @@ def write_removed_preview(
 
 @pytest.fixture
 def sample_settings(valid_settings: dict[str, Any]) -> dict[str, Any]:
-    """サンプルのワークスペースの設定を返す。"""
+    """サンプルのワークスペースの設定を返却する。"""
     return dict(valid_settings)
 
 
 @pytest.fixture
 def sample_items(make_item: MakeItem) -> list[dict[str, Any]]:
-    """全ての種類を 1 件以上持ち、状態・前提・案・本文がそろった項目を返す。"""
+    """全ての種類を 1 件以上持ち、状態・前提・案・本文がそろった項目を返却する。"""
     return [
         make_item(
             "D-1",
@@ -287,10 +287,10 @@ def write_sample_preview(
     sample_settings: dict[str, Any],
     sample_bodies: dict[str, str],
 ) -> WriteSamplePreview:
-    """サンプルの記録を配る URL を返す関数を返す。"""
+    """サンプルの記録を配る URL を返却する関数を返却する。"""
 
     def _write() -> str:
-        """サンプルの項目・設定・本文のワークスペースを作って配信を立てる。"""
+        """サンプルの項目・設定・本文のワークスペースを作って配信を起動する。"""
         return write_preview(*sample_items, settings=sample_settings, bodies=sample_bodies)
 
     return _write
@@ -304,13 +304,13 @@ def write_commented_preview(
     sample_settings: dict[str, Any],
     sample_bodies: dict[str, str],
 ) -> WriteReviewPreview:
-    """サンプルの記録に、項目ごとの件数が違うレビュー中のコメントを足した配信の URL とフォルダを返す関数を返す。
+    """サンプルの記録に、項目ごとの件数が違うレビュー中のコメントを追加した配信の URL とフォルダを返却する関数を返却する。
 
     件数は D-2 が 2、D-3 が 1（箇所を指す）、T-1・A-1・A-2・R-1 が 1 で、D-1・D-4・D-5 は 0。項目を指さないコメントが 1 件ある。
     """
 
     def _write() -> tuple[str, Path]:
-        """サンプルの記録とコメントのワークスペースを作って配信を立てる。"""
+        """サンプルの記録とコメントのワークスペースを作って配信を起動する。"""
         return write_review_preview(
             *sample_items,
             settings=sample_settings,
@@ -342,10 +342,10 @@ def spa_comments_preview(
     make_post: MakePost,
     make_thread: MakeThread,
 ) -> tuple[str, Path]:
-    """React のコメントの画面のテストが開く、スレッドとレビュー中の書き込みを持つワークスペースの配信の URL とフォルダを返す。
+    """React のコメントの画面のテストが開く、スレッドとレビュー中の書き込みを持つワークスペースの配信の URL とフォルダを返却する。
 
     スレッドは TH-1（オープン・D-1・タグ 画面・AI の返信が利用者の未読）・TH-2（オープン・最後が利用者・タグ 調査）・
-    TH-5（クローズ・タグ 画面）。レビュー中の書き込みは C-41（D-2 への新しいスレッド）・C-43（TH-1 への返信）。
+    TH-5（クローズ・タグ 画面）。レビュー中の書き込みは C-41（D-2 への新規のスレッド）・C-43（TH-1 への返信）。
     """
     return write_review_preview(
         make_item("D-1", title="最初の問い"),
@@ -381,13 +381,13 @@ def spa_comments_preview(
     )
 
 
-# 文字起こしのサービスの URL を渡す環境変数
+# 文字起こしのサービスの URL を引き渡す環境変数
 TRANSCRIBER_URL_ENV = "MINDSTELLA_TRANSCRIBER_URL"
 
 
 @pytest.fixture
 def start_fake_transcriber() -> Iterator[Callable[[FakeMode], FakeTranscriber]]:
-    """偽の文字起こしのサービスを起動する関数を返し、テストの後で全て止める。"""
+    """偽の文字起こしのサービスを起動する関数を返却し、テストの後で全て止める。"""
     started: list[FakeTranscriber] = []
 
     def _start(mode: FakeMode) -> FakeTranscriber:
@@ -408,7 +408,7 @@ def start_voice_preview(
     write_threads: WriteThreads,
     start_server: StartServer,
 ) -> StartVoicePreview:
-    """文字起こしのサービスの URL を環境変数に入れて常駐サーバーを起動し、ワークスペースを配信する関数を返す。"""
+    """文字起こしのサービスの URL を環境変数に入れて常駐サーバーを起動し、ワークスペースを配信する関数を返却する。"""
 
     def _start(
         transcriber_url: str,
@@ -416,7 +416,7 @@ def start_voice_preview(
         threads: tuple[dict[str, Any], ...] = (),
         settings: dict[str, Any] | None = None,
     ) -> tuple[str, Path]:
-        """項目・スレッド・設定を書いたワークスペースを配信し、配信の URL とフォルダを返す。"""
+        """項目・スレッド・設定を書き込んだワークスペースを配信し、配信の URL とフォルダを返却する。"""
         root = make_workspace(*items, settings=settings)
         if threads:
             write_threads(root, *threads)
@@ -430,7 +430,7 @@ def start_voice_preview(
 
 @pytest.fixture
 def unreachable_transcriber_url() -> Iterator[str]:
-    """誰も待ち受けない文字起こしのサービスの URL を返し、テストの間はそのポートを押さえておく。"""
+    """誰も待ち受けない文字起こしのサービスの URL を返却し、テストの間はそのポートを押さえておく。"""
     held = bind_closed_port()
     yield f"http://127.0.0.1:{held.getsockname()[1]}"
     held.close()

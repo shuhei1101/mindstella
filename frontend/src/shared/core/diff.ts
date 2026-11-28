@@ -1,4 +1,4 @@
-// 差分の表示の計算。変更履歴で選んだ時点から印を付ける項目を決め、項目の `history` から前の版を組み立て、本文・記法の行と図の要素を比べる。DOM は描かない
+// 差分の表示の計算。変更履歴で選んだ時点からマーカーを付ける項目を決め、項目の `history` から前のバージョンを組み立て、本文・記法の行と図の要素を比べる。DOM は描かない
 import type * as JsDiffModule from "diff";
 
 import { embeddedHtmlRanges } from "@/shared/core/body-links";
@@ -9,7 +9,7 @@ import { compareIds, kindOfId, type BodyDiffHunk, type Changes, type HistoryEntr
 /** 読み込んだ jsdiff */
 export type JsDiff = Pick<typeof JsDiffModule, "diffLines" | "diffWords" | "diffArrays">;
 
-/** 変更履歴で選んだ時点と、その時点で印を付ける項目 */
+/** 変更履歴で選んだ時点と、その時点でマーカーを付ける項目 */
 export type DiffPoint = {
   /** `pending`・まとまりの ID */
   sel: string;
@@ -17,13 +17,13 @@ export type DiffPoint = {
   name: string;
   /** 日時（JST） */
   sub: string;
-  /** 新規の印を付ける ID（`removed` にある ID は入れない） */
+  /** 新規のマーカーを付ける ID（`removed` にある ID は入れない） */
   added: Set<string>;
-  /** 変更の印を付ける ID（`added`・`removed` にある ID は入れない） */
+  /** 変更のマーカーを付ける ID（`added`・`removed` にある ID は入れない） */
   changed: Set<string>;
   /** この時点の変更履歴の始まりの `seq`（これより大きい `seq` を戻す） */
   fromSeq: number;
-  /** この時点の終わりの `seq`。null は今まで（`pending`） */
+  /** この時点の終了の `seq`。null は今まで（`pending`） */
   untilSeq: number | null;
   /** 削除した項目（ID → 削除した項目）。まとまり・`pending` の `removed` を合わせたもの */
   removed: Map<string, RemovedItem>;
@@ -31,9 +31,9 @@ export type DiffPoint = {
 
 /** 選んだ時点の前と後の項目・本文と、組み立てられなかったこと */
 export type VersionPair = {
-  /** 前の版の項目。組み立てられないとき null */
+  /** 前のバージョンの項目。組み立てられないとき null */
   before: Item | null;
-  /** 後の版の項目（古いまとまりなら、そのまとまりの直後の形） */
+  /** 後のバージョンの項目（古いまとまりなら、そのまとまりの直後の構造） */
   after: Item;
   /** 前の本文。本文を持たなければ空文字列、組み立てられないとき null */
   beforeBody: string | null;
@@ -41,34 +41,34 @@ export type VersionPair = {
   afterBody: string;
   /** その時点の変更履歴が、保持する回数を超えて消えている */
   trimmed: boolean;
-  /** `body_diff` の `now` が当てる先の行と合わなかった */
+  /** `body_diff` の `now` が適用する先の行と合わなかった */
   bodyUnavailable: boolean;
 };
 
-/** 行の差分の 1 つ（同じ・足した・消した行のまとまり） */
+/** 行の差分の 1 つ（同じ・追加した・削除した行のまとまり） */
 export type LinePart = {
   kind: "same" | "added" | "removed";
   /** 行（改行を含まない） */
   lines: string[];
 };
 
-/** 消した行のかたまりと、差し込む場所 */
+/** 削除した行のかたまりと、差し込む場所 */
 export type RemovedBlock = {
   lines: string[];
   /** 直後に来る今の本文の 1 始まりの行。本文の最後なら null */
   beforeLine: number | null;
-  /** かたまりが表の本体の行だけのとき、前の版のその表の見出しの行と区切りの行 */
+  /** かたまりが表の本体の行だけのとき、前のバージョンのその表の見出しの行と区切りの行 */
   tableHeader: string[] | null;
 };
 
-/** 語の差分の 1 つ（変えた行の対の片方の文字の、同じ・足した・消した部分）。前の側は `same`・`removed`、今の側は `same`・`added` だけを持つ */
+/** 単語の差分の 1 つ（変えた行の対の片方の文字の、同じ・追加した・削除した部分）。前の側は `same`・`removed`、今の側は `same`・`added` だけを持つ */
 export type InlinePart = {
   kind: "same" | "added" | "removed";
   /** 部分の文字 */
   text: string;
 };
 
-/** 語の差分。変えた行の対の前と今を、それぞれの文字の頭からの部分の並びにしたもの */
+/** 単語の差分。変えた行の対の前と今を、それぞれの文字の頭からの部分の並びにしたもの */
 export type InlineDiff = {
   /** 前の文字の部分。`text` をつなぐと前の文字に戻る */
   before: InlinePart[];
@@ -76,9 +76,9 @@ export type InlineDiff = {
   after: InlinePart[];
 };
 
-/** 図の差分。今の版の図で色を付ける要素と、削除したものの名前 */
+/** 図の差分。今のバージョンの図で色を付ける要素と、削除したものの名前 */
 export type DiagramDiff = {
-  /** 足したノード・辺の要素（sequenceDiagram はメッセージの文字の要素） */
+  /** 追加したノード・辺の要素（sequenceDiagram はメッセージの文字の要素） */
   added: Element[];
   /** 文字が変わったノード・辺の要素 */
   changed: Element[];
@@ -86,16 +86,16 @@ export type DiagramDiff = {
   removed: string[];
 };
 
-/** `Diff.diffLines` に渡す `timeout`（ミリ秒）。切り替えの 200ms のうち、図の描画に使った残りを本文 1 つの差分に充てる */
+/** `Diff.diffLines` に引き渡す `timeout`（ミリ秒）。切り替えの 200ms のうち、図の描画に使用した残りを本文 1 つの差分に充てる */
 export const LINE_DIFF_TIMEOUT_MS = 40;
 
-/** 変えた行の対で、同じ部分の文字数を 2 つのうち短い方の文字数で割った値がこれに満たないとき、語の面を付けない（ほとんど書き換えた行は、語の面が行のほぼ全体に付いて行の面と見分けられない） */
+/** 変えた行の対で、同じ部分の文字数を 2 つのうち短い方の文字数で割った値がこれに満たないとき、単語の面を付けない（ほとんど書き換えた行は、単語の面が行のほぼ全体に付いて行の面と見分けられない） */
 export const WORD_PAIR_MIN_SAME_RATIO = 0.5;
 
-/** `Diff.diffArrays`（sequenceDiagram のメッセージの並び）に渡す `timeout`（ミリ秒） */
+/** `Diff.diffArrays`（sequenceDiagram のメッセージの並び）に引き渡す `timeout`（ミリ秒） */
 export const ARRAY_DIFF_TIMEOUT_MS = 20;
 
-/** ノード・辺に色を付ける mermaid の図の種類（記法の 1 行目の語）。それ以外は図の枠に色を付ける */
+/** ノード・辺に色を付ける mermaid の図の種類（記法の 1 行目の単語）。それ以外は図のブロックに色を付ける */
 export const COLORED_DIAGRAM_TYPES: readonly string[] = [
   "flowchart",
   "graph",
@@ -129,7 +129,7 @@ export const turnSub = (turnAt: string | null, count: number): string => {
 const PENDING_NAME = "まだまとめていない変更";
 const PENDING_SUB = "AI がまだ区切っていない書き換え";
 
-/** 選んだ時点の名前・補足・印・範囲から、時点を組み立てる */
+/** 選んだ時点の名前・補足・マーカー・範囲から、時点を組み立てる */
 const buildPoint = ({
   sel,
   name,
@@ -145,18 +145,18 @@ const buildPoint = ({
   fromSeq: number;
   untilSeq: number | null;
 }): DiffPoint => {
-  // `removed` を持たないまとまりは、何も足さない
+  // `removed` を持たないまとまりは、何も追加しない
   const removed = new Map(groups.flatMap((group) => group.removed ?? []).map((item) => [item.id, item]));
-  // 合わせた範囲で足して削除した項目は、削除した項目としてだけ出す
+  // 合わせた範囲で追加して削除した項目は、削除した項目としてだけ出す
   const added = new Set(groups.flatMap((group) => group.added).filter((id) => !removed.has(id)));
-  // 足した項目は、変えても変更の印にしない
+  // 追加した項目は、変えても変更のマーカーにしない
   const changed = new Set(
     groups.flatMap((group) => group.changed).filter((id) => !added.has(id) && !removed.has(id)),
   );
   return { sel, name, sub, added, changed, fromSeq, untilSeq, removed };
 };
 
-/** 選んだ時点で削除した項目のうち、その画面の種類のものを ID の順に返す。時点が null のときは空 */
+/** 選んだ時点で削除した項目のうち、その画面の種類のものを ID の順に返却する。時点が null のときは空 */
 export const removedOf = ({ point, kind }: { point: DiffPoint | null; kind: Kind }): RemovedItem[] => {
   if (point === null) return [];
   return [...point.removed.values()]
@@ -164,7 +164,7 @@ export const removedOf = ({ point, kind }: { point: DiffPoint | null; kind: Kind
     .sort((a, b) => compareIds(a.id, b.id));
 };
 
-/** 選んだ時点の識別子から、印を付ける項目と変更履歴の範囲を決める。差分を出さないとき（まとまりの ID でない値を含む）は null */
+/** 選んだ時点の識別子から、マーカーを付ける項目と変更履歴の範囲を決める。差分を出さないとき（まとまりの ID でない値を含む）は null */
 export const resolveDiffPoint = (changes: Changes, sel: string | null): DiffPoint | null => {
   if (sel === null) return null;
   const sets = changes.sets;
@@ -201,37 +201,37 @@ export const resolveDiffPoint = (changes: Changes, sel: string | null): DiffPoin
 /** サーバーが本文を行に分けるのと同じ分け方（Python の `splitlines`）で、本文を行の並びにする */
 const bodyLines = (text: string): string[] => {
   // Python の splitlines と同じ区切り
-  // eslint-disable-next-line no-control-regex -- 区切りの制御文字をそのまま書く
+  // eslint-disable-next-line no-control-regex -- 区切りの制御文字をそのまま書き込む
   const lines = text.split(/\r\n|[\n\r\v\f\u001c\u001d\u001e\u0085\u2028\u2029]/);
   // 末尾の改行で出る空の最後の要素は、行ではない
   if (lines.at(-1) === "") lines.pop();
   return lines;
 };
 
-/** 本文に差分を後ろの箇所から当てて前の本文にする。`now` が当てる先の行と合わなければ null */
+/** 本文に差分を後ろの箇所から適用して前の本文にする。`now` が適用する先の行と合わなければ null */
 const applyBodyDiff = (text: string, hunks: BodyDiffHunk[]): string | null => {
   const lines = bodyLines(text);
   for (const hunk of [...hunks].sort((a, b) => b.line - a.line)) {
     const start = hunk.line - 1;
     const end = start + hunk.now.length;
-    // 当てる先が本文の範囲を出るか、`now` と違う
+    // 適用する先が本文の範囲を出るか、`now` と違う
     if (end > lines.length || hunk.now.some((line, offset) => lines[start + offset] !== line)) return null;
     lines.splice(start, hunk.now.length, ...hunk.before);
   }
   return lines.length > 0 ? `${lines.join("\n")}\n` : "";
 };
 
-/** 項目の版（キーと本文）。変更履歴を当てる途中の形 */
+/** 項目のバージョン（キーと本文）。変更履歴を適用する途中の構造 */
 type Version = { item: Item; body: string | null };
 
-/** 変更履歴の 1 回分を版に当てる（前に無かったキーは消し、本文は差分で戻す）。本文を戻せなかったら本文を null にする */
+/** 変更履歴の 1 回分をバージョンに適用する（前に無かったキーは削除し、本文は差分で戻す）。本文を戻せなかったら本文を null にする */
 const undoEntry = (version: Version, entry: HistoryEntry): Version => {
   const item: Record<string, unknown> = { ...version.item };
   let body = version.body;
   for (const [key, value] of Object.entries(entry.before)) {
     // 本文の名前は項目に残し、本文は差分で戻す
     if (key === "body") {
-      // 本文を初めて足した回: 前は本文が無い
+      // 本文を初めて追加した回: 前は本文が無い
       if (value === null) body = "";
       // 資料の本文の形式を替えた回: 前の形式のファイル名に戻す
       else if (typeof value === "string") item["body"] = value;
@@ -244,20 +244,20 @@ const undoEntry = (version: Version, entry: HistoryEntry): Version => {
   return { item: item as Item, body };
 };
 
-/** 今の項目と本文に `history` を新しいものから当て、選んだ時点の前後の版を作る */
+/** 今の項目と本文に `history` を新規のものから適用し、選んだ時点の前後のバージョンを作る */
 export const buildVersions = (item: Item, body: string, point: DiffPoint): VersionPair => {
   const history = [...(item.history ?? [])].sort((a, b) => b.seq - a.seq);
   let after: Version = { item, body };
   let before: Version = { item, body };
   let inRange = false;
   for (const entry of history) {
-    // 後の版: 選んだ時点の終わりより後の変更履歴を戻した形
+    // 後のバージョン: 選んだ時点の終わりより後の変更履歴を戻した構造
     if (point.untilSeq !== null && entry.seq > point.untilSeq) after = undoEntry(after, entry);
     if (entry.seq <= point.fromSeq) continue;
     before = undoEntry(before, entry);
     if (point.untilSeq === null || entry.seq <= point.untilSeq) inRange = true;
   }
-  // 選んだ時点の範囲に変更履歴が 1 回も無いか、範囲の中の回が消えている（消した回の最大の `seq` が範囲の始まりより大きい）: 保持する回数を超えて消えた
+  // 選んだ時点の範囲に変更履歴が 1 回も無いか、範囲の中の回が消えている（削除した回の最大の `seq` が範囲の始まりより大きい）: 保持する回数を超えて消えた
   if (!inRange || (item.history_dropped_seq ?? 0) > point.fromSeq) {
     return { before: null, after: after.item, beforeBody: null, afterBody: after.body ?? body, trimmed: true, bodyUnavailable: false };
   }
@@ -272,12 +272,12 @@ export const buildVersions = (item: Item, body: string, point: DiffPoint): Versi
   };
 };
 
-/** jsdiff が返した値（行の並びを `\n` でつないだもの）を、行の並びにする */
+/** jsdiff が返却した値（行の並びを `\n` でつないだもの）を、行の並びにする */
 const splitLines = (value: string): string[] => {
   return (value.endsWith("\n") ? value.slice(0, -1) : value).split("\n");
 };
 
-/** 前後の文字列を行ごとに比べる。jsdiff が読めていないときと、打ち切ったときは null */
+/** 前後の文字列を行ごとに比べる。jsdiff が読み込めていないときと、打ち切ったときは null */
 export const diffLineParts = (before: string, after: string, jsdiff: JsDiff): LinePart[] | null => {
   const parts = jsdiff.diffLines(before, after, { timeout: LINE_DIFF_TIMEOUT_MS });
   // 時間内に終わらなかった
@@ -288,10 +288,10 @@ export const diffLineParts = (before: string, after: string, jsdiff: JsDiff): Li
   }));
 };
 
-/** HTML の本文の差分: 今の本文で足した行と変えた行（今の本文の 1 始まりの行）と、消しただけの箇所があるか */
+/** HTML の本文の差分: 今の本文で追加した行と変えた行（今の本文の 1 始まりの行）と、削除しただけの箇所があるか */
 export type HtmlChangedLines = { added: number[]; changed: number[]; removedOnly: boolean };
 
-/** 前後の HTML の原文を行ごとに比べ、足した行・変えた行（消した行と入れ替えた行）と、足した行と隣り合わない消した行があるかを返す。差分を打ち切ったら null */
+/** 前後の HTML の原文を行ごとに比べ、追加した行・変えた行（削除した行と入れ替えた行）と、追加した行と隣り合わない削除した行があるかを返却する。差分を打ち切ったら null */
 export const htmlChangedLines = (before: string, after: string, jsdiff: JsDiff): HtmlChangedLines | null => {
   const parts = diffLineParts(before, after, jsdiff);
   if (parts === null) return null;
@@ -302,12 +302,12 @@ export const htmlChangedLines = (before: string, after: string, jsdiff: JsDiff):
   parts.forEach((part, position) => {
     const neighbors = [parts[position - 1]?.kind, parts[position + 1]?.kind];
     if (part.kind === "removed") {
-      // 足した並びに隣らない消した並びは、描いた結果に印を付けられない
+      // 追加した並びに隣らない削除した並びは、描いた結果にマーカーを付けられない
       if (!neighbors.includes("added")) removedOnly = true;
       return;
     }
     if (part.kind === "added") {
-      // 消した並びに隣る足した並びは変えた行、それ以外は足した行（空白だけの行は入れない）
+      // 削除した並びに隣る追加した並びは変えた行、それ以外は追加した行（空白だけの行は入れない）
       const target = neighbors.includes("removed") ? changed : added;
       part.lines.forEach((line, offset) => {
         if (line.trim() !== "") target.push(nowLine + offset + 1);
@@ -318,12 +318,12 @@ export const htmlChangedLines = (before: string, after: string, jsdiff: JsDiff):
   return { added, changed, removedOnly };
 };
 
-/** 行の差分のうち、消した行のすぐ後に同じ行の数の足した行が続くところを、変えた行の対にして返す（`parts` の添え字の並び。前から 1 行ずつが対になる） */
+/** 行の差分のうち、削除した行のすぐ後に同じ行の数の追加した行が続くところを、変えた行の対にして返却する（`parts` の添え字の並び。前から 1 行ずつが対になる） */
 export const pairedParts = (parts: LinePart[]): { removed: number; added: number }[] => {
   const pairs: { removed: number; added: number }[] = [];
   parts.forEach((part, position) => {
     const next = parts[position + 1];
-    // 消した行のすぐ後に、同じ行の数の足した行が続く（間に変えない行を挟まない）
+    // 削除した行のすぐ後に、同じ行の数の追加した行が続く（間に変えない行を挟まない）
     if (part.kind === "removed" && next?.kind === "added" && next.lines.length === part.lines.length) {
       pairs.push({ removed: position, added: position + 1 });
     }
@@ -331,10 +331,10 @@ export const pairedParts = (parts: LinePart[]): { removed: number; added: number
   return pairs;
 };
 
-/** 語の区切りに使う分け方。ブラウザが `Intl.Segmenter` を持たなければ null（jsdiff の既定の区切りで比べる） */
+/** 単語の区切りに使用する分け方。ブラウザが `Intl.Segmenter` を持たなければ null（jsdiff の既定の区切りで比べる） */
 let wordSegmenter: Intl.Segmenter | null | undefined;
 
-/** 語の区切りに使う分け方を、最初に呼んだときに 1 つ作って使い回す */
+/** 単語の区切りに使用する分け方を、最初に呼んだときに 1 つ作って再利用する */
 const segmenterOf = (): Intl.Segmenter | null => {
   if (wordSegmenter === undefined) {
     wordSegmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter("ja", { granularity: "word" }) : null;
@@ -347,7 +347,7 @@ const joinText = (parts: InlinePart[]): string => {
   return parts.map((part) => part.text).join("");
 };
 
-/** 変えた行の対の前と今の文字を語の単位で比べる。jsdiff を読めていない・時刻を過ぎた・打ち切った・同じ部分が少ない・部分をつないでも元の文字に戻らないときは null */
+/** 変えた行の対の前と今の文字を単語の単位で比べる。jsdiff を読み込めていない・時刻を過ぎた・打ち切った・同じ部分が少ない・部分をつないでも元の文字に戻らないときは null */
 export const diffInline = (before: string, after: string, deadline: number, jsdiff: JsDiff): InlineDiff | null => {
   const remaining = deadline - performance.now();
   if (remaining <= 0) return null;
@@ -363,15 +363,15 @@ export const diffInline = (before: string, after: string, deadline: number, jsdi
     before: parts.filter((part) => !part.added).map((part) => ({ kind: part.removed ? "removed" : "same", text: part.value })),
     after: parts.filter((part) => !part.removed).map((part) => ({ kind: part.added ? "added" : "same", text: part.value })),
   };
-  // 同じ部分の文字が空白の違いで片側の文字とずれたとき、範囲を元の文字に当てられない
+  // 同じ部分の文字が空白の違いで片側の文字とずれたとき、範囲を元の文字に適用されない
   if (joinText(inline.before) !== before || joinText(inline.after) !== after) return null;
   return inline;
 };
 
-/** 図の種類（記法の 1 行目の語）→ 突き合わせの方式 */
+/** 図の種類（記法の 1 行目の単語）→ 突き合わせの方式 */
 type DiagramFlavor = "flowchart" | "sequence" | "class" | "er" | "state";
 
-/** 図の種類（記法の 1 行目の語）から、突き合わせの方式を決める。色を付けない種類は null */
+/** 図の種類（記法の 1 行目の単語）から、突き合わせの方式を決める。色を付けない種類は null */
 const flavorOf = (type: string): DiagramFlavor | null => {
   if (!COLORED_DIAGRAM_TYPES.includes(type)) return null;
   const flavors: Record<string, DiagramFlavor> = {
@@ -388,7 +388,7 @@ const flavorOf = (type: string): DiagramFlavor | null => {
 /** 図のノード 1 つ・辺 1 本の、突き合わせの材料。`name` は削除したものの一覧に出す名前（無ければ `text`） */
 type DiagramPart = { key: string; text: string; name?: string; element: Element; box?: DOMRect };
 
-/** 前の版の材料。色を付ける要素は今の版だけが持つ */
+/** 前のバージョンの材料。色を付ける要素は今のバージョンだけが持つ */
 type PreviousPart = Pick<DiagramPart, "key" | "text" | "name">;
 
 /** 図 1 枚のノードと辺 */
@@ -399,13 +399,13 @@ const normalized = (text: string | null | undefined): string => {
   return (text ?? "").replace(/\s+/g, " ").trim();
 };
 
-/** ノードの要素の id から「{描画の id}-」と末尾の「-{連番}」を外したものを、ノードの鍵にする */
+/** ノードの要素の id から「{描画の id}-」と末尾の「-{連番}」を除外したものを、ノードの鍵にする */
 const nodeKey = (element: Element, prefix: string): string => {
   const id = element.id.startsWith(`${prefix}-`) ? element.id.slice(prefix.length + 1) : element.id;
   return id.replace(/-\d+$/, "");
 };
 
-/** ノードの要素の、図の座標での枠 */
+/** ノードの要素の、図の座標でのブロック */
 const boxOf = (element: SVGGraphicsElement): DOMRect => {
   const box = element.getBBox();
   const matrix = element.transform.baseVal.consolidate()?.matrix;
@@ -440,7 +440,7 @@ const edgeEnds = (dataId: string, nodeKeys: Set<string>): string => {
 };
 
 /** 1 枚の SVG から、ノードと辺の材料を取り出す。同じ端点の辺は出てきた順の番号で分ける */
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 const extractDiagram = (root: SVGElement, flavor: DiagramFlavor): DiagramParts<DiagramPart> => {
   const prefix = root.id;
   const nodeList: DiagramPart[] = [];
@@ -449,7 +449,7 @@ const extractDiagram = (root: SVGElement, flavor: DiagramFlavor): DiagramParts<D
     for (const participant of root.querySelectorAll('[data-et="participant"]')) {
       nodeList.push({ key: participant.getAttribute("data-id") ?? "", text: normalized(participant.textContent), element: participant });
     }
-    // 参加者は上下 2 つ描かれる。生命線の x を、メッセージの端点の判定に使う
+    // 参加者は上下 2 つ描かれる。生命線の x を、メッセージの端点の判定に使用する
     const lifelines = [...root.querySelectorAll('[data-et="life-line"]')].map((line) => ({
       key: line.getAttribute("data-id") ?? "",
       x: Number(line.getAttribute("x1")),
@@ -470,7 +470,7 @@ const extractDiagram = (root: SVGElement, flavor: DiagramFlavor): DiagramParts<D
     });
   } else {
     for (const node of root.querySelectorAll<SVGGraphicsElement>("g.node")) {
-      // 枠は端点を座標で決める stateDiagram-v2 だけが使う
+      // 枠は端点を座標で決める stateDiagram-v2 だけが使用する
       nodeList.push({ key: nodeKey(node, prefix), text: normalized(node.textContent), element: node, box: flavor === "state" ? boxOf(node) : undefined });
     }
     const nodeKeys = new Set(nodeList.map((node) => node.key));
@@ -506,14 +506,14 @@ const edgeName = (edge: PreviousPart): string => {
   return name !== "" ? name : edge.key.replace(/#\d+$/, "").replace(">", " → ");
 };
 
-/** 前後の版で描いた SVG のノード・辺を鍵で突き合わせる。色を付けない種類と、突き合わせを打ち切ったときは null */
+/** 前後のバージョンで描いた SVG のノード・辺を鍵で突き合わせる。色を付けない種類と、突き合わせを打ち切ったときは null */
 export const diffDiagram = (type: string, beforeSvg: SVGElement, afterSvg: SVGElement): DiagramDiff | null => {
   const flavor = flavorOf(type);
   if (flavor === null) return null;
   return compareDiagrams({ flavor, previous: extractDiagram(beforeSvg, flavor), current: extractDiagram(afterSvg, flavor) });
 };
 
-/** 前後の版のノード・辺の材料を鍵で突き合わせて、足した・変えた・削除したものに分ける。並びの突き合わせを打ち切ったときは null */
+/** 前後のバージョンのノード・辺の材料を鍵で突き合わせて、追加した・変えた・削除したものに分ける。並びの突き合わせを打ち切ったときは null */
 const compareDiagrams = ({
   flavor,
   previous,
@@ -522,7 +522,7 @@ const compareDiagrams = ({
   flavor: DiagramFlavor;
   previous: DiagramParts<PreviousPart>;
   current: DiagramParts<DiagramPart>;
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 }): DiagramDiff | null => {
   const result: DiagramDiff = { added: [], changed: [], removed: [] };
   for (const [key, node] of current.nodes) {
@@ -534,7 +534,7 @@ const compareDiagrams = ({
     if (!current.nodes.has(key)) result.removed.push((node.name ?? node.text) !== "" ? (node.name ?? node.text) : key);
   }
   if (flavor === "sequence") {
-    // メッセージは並び順で番号が振られるため、端点と文字の並びを行の差分と同じ要領で揃える
+    // メッセージは並び順で番号が振られるため、端点と文字の並びを行の差分と同じ要領で統一する
     const signature = (edge: { key: string; text: string }): string => `${edge.key.replace(/#\d+$/, "")}:${edge.text}`;
     const parts = (getLibrary("jsdiff") as JsDiff).diffArrays(previous.edges.map(signature), current.edges.map(signature), { timeout: ARRAY_DIFF_TIMEOUT_MS });
     // 並びの突き合わせを打ち切った
@@ -573,7 +573,7 @@ const compareDiagrams = ({
   return result;
 };
 
-/** 解析した flowchart の db のうち、図の差分に使う形（`mermaidAPI` は mermaid の型定義で `@internal` のため、使う形だけを書く） */
+/** 解析した flowchart の db のうち、図の差分に使用する構造（`mermaidAPI` は mermaid の型定義で `@internal` のため、使用する構造だけを書き込む） */
 type ParsedFlowchart = {
   type: string;
   db: {
@@ -585,7 +585,7 @@ type ParsedFlowchart = {
 /** 解析した結果の種類（`Diagram.type`）のうち flowchart のもの */
 const PARSED_FLOWCHART_TYPES: readonly string[] = ["flowchart-v2", "flowchart-elk"];
 
-/** ラベルを画面に出る文字にそろえる（Markdown の記号と前後の `` ` ``・`<br>`・ほかのタグ・文字参照・`fa:fa-…` を外す） */
+/** ラベルを画面に出る文字にそろえる（Markdown の記号と前後の `` ` ``・`<br>`・ほかのタグ・文字参照・`fa:fa-…` を除外する） */
 const displayText = ({ text, labelType }: { text: string; labelType: string | undefined }): string => {
   let shown = text;
   if (labelType === "markdown") {
@@ -611,7 +611,7 @@ const parseFlowchart = async (source: string): Promise<ParsedParts | null> => {
   const parsed = await parser.mermaidAPI.getDiagramFromText(source);
   if (!PARSED_FLOWCHART_TYPES.includes(parsed.type)) return null;
   const nodes = new Map<string, PreviousPart>();
-  // SVG のノードの鍵は `flowchart-{id}`（`nodeKey` が描画の id と連番を外した残り）
+  // SVG のノードの鍵は `flowchart-{id}`（`nodeKey` が描画の id と連番を除外した残り）
   for (const [id, vertex] of parsed.db.getVertices()) {
     const text = vertex.text ?? id;
     nodes.set(`flowchart-${id}`, { key: `flowchart-${id}`, text: normalized(text), name: displayText({ text, labelType: vertex.labelType }) });
@@ -628,7 +628,7 @@ const parseFlowchart = async (source: string): Promise<ParsedParts | null> => {
   return { nodes, edges };
 };
 
-/** flowchart の図の差分を、前の版を SVG に描かず、前後の記法の解析で突き合わせる。flowchart でない種類と解析できなかったときは null */
+/** flowchart の図の差分を、前のバージョンを SVG に描かず、前後の記法の解析で突き合わせる。flowchart でない種類と解析できなかったときは null */
 export const diffDiagramFromSource = async (type: string, beforeSource: string, afterSource: string, afterSvg: SVGElement): Promise<DiagramDiff | null> => {
   if (flavorOf(type) !== "flowchart") return null;
   let previous: ParsedParts | null;
@@ -637,11 +637,11 @@ export const diffDiagramFromSource = async (type: string, beforeSource: string, 
     previous = await parseFlowchart(beforeSource);
     parsedNow = await parseFlowchart(afterSource);
   } catch {
-    // 解析できない記法（下書き）と、版を上げて形が変わった `mermaidAPI`: 前の版を描いて突き合わせる側へ倒す
+    // 解析できない記法（下書き）と、バージョンを上げて構造が変わった `mermaidAPI`: 前のバージョンを描いて突き合わせる側へ倒す
     return null;
   }
   if (previous === null || parsedNow === null) return null;
-  // 色を付ける要素だけ今の版の SVG から引き、文字は前後とも解析した結果で比べる
+  // 色を付ける要素だけ今のバージョンの SVG から引き、文字は前後とも解析した結果で比べる
   const drawn = extractDiagram(afterSvg, "flowchart");
   const nodes = new Map<string, DiagramPart>();
   for (const [key, node] of drawn.nodes) nodes.set(key, { ...node, text: parsedNow.nodes.get(key)?.text ?? node.text });
@@ -650,7 +650,7 @@ export const diffDiagramFromSource = async (type: string, beforeSource: string, 
   const edges: DiagramPart[] = [];
   for (const edge of drawn.edges) {
     const parsedEdge = parsedEdges.get(edge.element.getAttribute("data-id") ?? "");
-    // 解析した結果に無い辺: 版を上げて `data-id` の作り方が変わった
+    // 解析した結果に無い辺: バージョンを上げて `data-id` の作り方が変わった
     if (parsedEdge === undefined) return null;
     edges.push({ ...edge, key: parsedEdge.key, text: parsedEdge.text });
   }
@@ -659,7 +659,7 @@ export const diffDiagramFromSource = async (type: string, beforeSource: string, 
 
 /** 本文の中の並びの順で対にした、選んだ時点と今の埋め込んだ HTML の範囲の中身 */
 export type EmbeddedHtmlPair = {
-  /** 今の本文の中で何番目の範囲か（0 始まり。描いた本文の n 番目の `.mdmark-html` に当たる） */
+  /** 今の本文の中で何番目の範囲か（0 始まり。描いた本文の n 番目の `.mdmark-html` に該当する） */
   order: number;
   /** 選んだ時点の範囲の中身（`<!-- html -->` と `<!-- /html -->` の行を除いた行） */
   before: string;
@@ -667,12 +667,12 @@ export type EmbeddedHtmlPair = {
   after: string;
 };
 
-/** 範囲の印の行（1 始まり）の間にある行を、改行でつないだ文字列にする */
+/** 範囲のマーカーの行（1 始まり）の間にある行を、改行でつないだ文字列にする */
 const embeddedHtmlContent = ({ lines, open, close }: { lines: string[]; open: number; close: number }): string => {
   return lines.slice(open, close - 1).join("\n");
 };
 
-/** 前後の Markdown の本文の埋め込んだ HTML の範囲を並びの順で対にし、中身が違う対だけを返す。選んだ時点に対になる範囲が無い今の範囲は入れない */
+/** 前後の Markdown の本文の埋め込んだ HTML の範囲を並びの順で対にし、中身が違う対だけを返却する。選んだ時点に対になる範囲が無い今の範囲は入れない */
 export const pairEmbeddedHtml = ({ before, after }: { before: string; after: string }): EmbeddedHtmlPair[] => {
   const beforeLines = before.split("\n");
   const afterLines = after.split("\n");
@@ -691,20 +691,20 @@ export const pairEmbeddedHtml = ({ before, after }: { before: string; after: str
   return pairs;
 };
 
-/** 描いた前後の範囲の直下の要素（`outerHTML`）を並びで比べ、今の要素ごとに足した・変わったのマーカーを返す。変えていない要素は null。比べるのを打ち切ったら null */
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+/** 描いた前後の範囲の直下の要素（`outerHTML`）を並びで比べ、今の要素ごとに追加した・変わったのマーカーを返却する。変えていない要素は null。比べるのを打ち切ったら null */
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const childMarks = ({ before, after, jsdiff }: { before: string[]; after: string[]; jsdiff: JsDiff }): ("added" | "changed" | null)[] | null => {
   const parts = jsdiff.diffArrays(before, after, { timeout: ARRAY_DIFF_TIMEOUT_MS });
   // 打ち切り
   if (parts === undefined) return null;
   const marks: ("added" | "changed" | null)[] = [];
-  // 直前の消した並びのうち、足した要素と対にできる残りの数
+  // 直前の削除した並びのうち、追加した要素と対にできる残りの数
   let removedLeft = 0;
   for (const part of parts) {
     if (part.removed) {
       removedLeft = part.count ?? part.value.length;
     } else if (part.added) {
-      // 消した並びに続く足した並びは、前から 1 つずつ消した要素と対にして変わった、対にならない残りを足したにする
+      // 削除した並びに続く追加した並びは、前から 1 つずつ削除した要素と対にして変わった、対にならない残りを追加したにする
       for (let position = 0; position < (part.count ?? part.value.length); position += 1) {
         marks.push(removedLeft > 0 ? "changed" : "added");
         removedLeft = Math.max(0, removedLeft - 1);
@@ -734,7 +734,7 @@ export const unreadSetIds = (setIds: readonly string[], read: readonly string[])
   return setIds.filter((id) => !known.has(id));
 };
 
-/** 未読のまとまりで追加・変更された項目の ID を返す（その範囲で削除した項目は除く）。一覧の「変更」の条件に使う */
+/** 未読のまとまりで追加・変更された項目の ID を返却する（その範囲で削除した項目は除く）。一覧の「変更」の条件に使用する */
 export const unreadChangedIds = (changes: Changes, unread: readonly string[]): Set<string> => {
   const groups = changes.sets.filter((set) => unread.includes(set.id));
   const point = buildPoint({ sel: "", name: "", sub: "", groups, fromSeq: 0, untilSeq: null });

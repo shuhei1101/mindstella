@@ -1,8 +1,8 @@
-"""MindStella のセッションのフックで、出来事を常駐サーバーへ送り、SessionStart では再開の状況を注入する。
+"""MindStella のセッションのフックで、出来事を常駐サーバーへ送信し、SessionStart では再開の状況を注入する。
 
-依存が揃う前のシステムの `python3` で起動するため、Python 3.8 で読める構文と標準ライブラリだけで書く。
+依存が統一される前のシステムの `python3` で起動するため、Python 3.8 で読み込める構文と標準ライブラリだけで書き込む。
 環境変数 `MINDSTELLA_SESSION` が無い通常のセッションでは何もしない。
-使い方（Claude Code がフックの入力の JSON を標準入力へ渡す）:
+使用方法（Claude Code がフックの入力の JSON を標準入力へ引き渡す）:
 python3 session_hook.py {session-start | session-end | prompt-submit | stop | stop-failure}
 """
 
@@ -21,7 +21,7 @@ from inject_session import find_claude_process
 # 常駐サーバーへ 1 回送る上限の秒数
 POST_TIMEOUT_SEC = 2.0
 
-# claude-balancer の exec が子プロセスに渡す OpenTelemetry の属性の環境変数
+# claude-balancer の exec が子プロセスに引き渡す OpenTelemetry の属性の環境変数
 OTEL_ATTRIBUTES_ENV = "OTEL_RESOURCE_ATTRIBUTES"
 
 # 属性のうち、claude-balancer が貸したアカウント名のキー
@@ -39,7 +39,7 @@ EVENTS = {
 # MINDSTELLA_PORT が無いときのポート
 DEFAULT_PORT = 8784
 
-# フックの入力から本文へ写すキー
+# フックの入力から本文へコピーするキー
 FORWARDED_KEYS = ("source", "reason", "error")
 
 # SessionStart の出力のフックの名前
@@ -69,7 +69,7 @@ def main(
     resume: Callable[[int, str, str], dict[str, Any]] | None = None,
     advance: Callable[[int, str, int], None] | None = None,
 ) -> int:
-    """`MINDSTELLA_SESSION` があれば出来事を送り、SessionStart では再開の状況を注入して前回参照した時点を進める。どの結末も 0 を返す。"""
+    """`MINDSTELLA_SESSION` があれば出来事を送信し、SessionStart では再開の状況を注入して前回参照した時点を進める。どの結末も 0 を返却する。"""
     env = os.environ if environ is None else environ
     out = sys.stdout if stdout is None else stdout
     send = post_event if post is None else post
@@ -101,7 +101,7 @@ def main(
     try:
         send(port, session_id, body)
     except (OSError, ValueError) as error:
-        # 常駐サーバーへ送れない: 会話を止めずに 1 行だけ残す
+        # 常駐サーバーへ送信できない: 会話を止めずに 1 行だけ残す
         print(
             f"[mindstella] 常駐サーバーへ出来事を送信できません（{body['event']}）: {error}",
             file=sys.stderr,
@@ -122,7 +122,7 @@ def _inject(
     fetch: Callable[[int, str, str], dict[str, Any]],
     move: Callable[[int, str, int], None],
 ) -> None:
-    """再開の状況の注入文を書き、収まる状況のときだけ前回参照した時点を進める。"""
+    """再開の状況の注入文を書き込み、収まる状況のときだけ前回参照した時点を進める。"""
     status: dict[str, Any] | None
     try:
         status = fetch(port, session_id, source)
@@ -143,7 +143,7 @@ def _inject(
         )
     )
     out.flush()
-    # 収まらない変更が無い: 注入を書き終えた後に前回参照した時点を進める
+    # 収まらない変更が無い: 注入を書き込み終えた後に前回参照した時点を進める
     if status is not None and not status.get("changed_more") and not status.get("removed_more"):
         try:
             move(port, session_id, int(status["until_seq"]))
@@ -152,21 +152,21 @@ def _inject(
 
 
 def post_event(port: int, session_id: str, body: dict[str, Any]) -> None:
-    """`POST /_admin/sessions/{session}/events` に JSON を送る（`POST_TIMEOUT_SEC` で打ち切る）。"""
+    """`POST /_admin/sessions/{session}/events` に JSON を送信する（`POST_TIMEOUT_SEC` で打ち切る）。"""
     _post_json(port, f"/_admin/sessions/{session_id}/events", body)
 
 
 def request_resume(port: int, session_id: str, source: str) -> dict[str, Any]:
-    """`POST /_admin/sessions/{session}/resume` に `source` を送り、応答の JSON を返す。"""
+    """`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返却する。"""
     result = _post_json(port, f"/_admin/sessions/{session_id}/resume", {"source": source})
-    # オブジェクトでない応答は状況として使えない
+    # オブジェクトでない応答は状況として使用できない
     if not isinstance(result, dict):
         raise ValueError("再開の状況の応答が JSON のオブジェクトではありません")
     return result
 
 
 def post_read_point(port: int, session_id: str, until_seq: int) -> None:
-    """`POST /_admin/sessions/{session}/read_point` に `until_seq` を送る。"""
+    """`POST /_admin/sessions/{session}/read_point` に `until_seq` を送信する。"""
     _post_json(port, f"/_admin/sessions/{session_id}/read_point", {"until_seq": until_seq})
 
 
@@ -182,7 +182,7 @@ def fallback_context(source: str, flow: str | None) -> str:
 
 
 def _post_json(port: int, path: str, body: dict[str, Any]) -> Any:
-    """常駐サーバーへ JSON を POST し、応答の JSON を返す（`POST_TIMEOUT_SEC` で打ち切る。200 以外は OSError）。"""
+    """常駐サーバーへ JSON を POST し、応答の JSON を返却する（`POST_TIMEOUT_SEC` で打ち切る。200 以外は OSError）。"""
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}{path}",
         data=json.dumps(body).encode("utf-8"),
@@ -208,7 +208,7 @@ def _build_body(
     pane = environ.get("TMUX_PANE")
     if pane:
         body["pane"] = pane
-    # TMUX は `{ソケット},{PID},{番号}`。ペインへ貼る先のソケットを送る
+    # TMUX は `{ソケット},{PID},{番号}`。ペインへ貼る先のソケットを送信する
     socket = (environ.get("TMUX") or "").split(",", 1)[0]
     if socket:
         body["socket"] = socket
@@ -217,10 +217,10 @@ def _build_body(
         found = find_claude_process(os.getppid())
         if found is not None:
             body["pid"], body["pid_started_at"] = found
-        # 起動したアカウント: Claude Code が使う設定のフォルダの絶対パス（無ければ既定の ~/.claude）
+        # 起動したアカウント: Claude Code が使用する設定のフォルダの絶対パス（無ければ既定の ~/.claude）
         config_dir = environ.get("CLAUDE_CONFIG_DIR") or os.path.join("~", ".claude")
         body["claude_config_dir"] = os.path.abspath(os.path.expanduser(config_dir))
-        # claude-balancer が貸したアカウント名があれば送る（claude-balancer を通さなければ無い）
+        # claude-balancer が貸したアカウント名があれば送信する（claude-balancer を通さなければ無い）
         account = balancer_account_from(environ)
         if account is not None:
             body["balancer_account"] = account
@@ -229,17 +229,17 @@ def _build_body(
 
 def balancer_account_from(environ: Mapping[str, str]) -> str | None:
     """`OTEL_RESOURCE_ATTRIBUTES` から claude-balancer が貸したアカウント名を取り出す。"""
-    # `{キー}={値}` を `,` で並べた値（claude-balancer の exec が子プロセスに足す）
+    # `{キー}={値}` を `,` で並べた値（claude-balancer の exec が子プロセスに追加する）
     for item in (environ.get(OTEL_ATTRIBUTES_ENV) or "").split(","):
         key, _, value = item.partition("=")
-        # 貸したアカウント名の項目: 空でなければ返す
+        # 貸したアカウント名の項目: 空でなければ返却する
         if key.strip() == BALANCER_ACCOUNT_KEY:
             return value.strip() or None
     return None
 
 
 def _read_port(environ: Mapping[str, str]) -> int:
-    """送り先のポートを返す。"""
+    """送信先のポートを返却する。"""
     value = environ.get("MINDSTELLA_PORT")
     return int(value) if value else DEFAULT_PORT
 

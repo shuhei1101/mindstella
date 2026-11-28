@@ -12,7 +12,7 @@ SERVER_NAME = "mindstella"
 
 
 def test_normal(make_workspace: MakeWorkspace, start_server: StartServer) -> None:
-    """待ち受けのポート・バージョン・配信しているワークスペースごとの画面の URL を返す（正常系）。"""
+    """待ち受けのポート・バージョン・配信しているワークスペースごとの画面の URL を返却する（正常系）。"""
     # 準備
     first = make_workspace(name="a")
     second = make_workspace(name="b")
@@ -39,7 +39,7 @@ def test_normal(make_workspace: MakeWorkspace, start_server: StartServer) -> Non
 
 
 def test_normal_when_no_previews(start_server: StartServer) -> None:
-    """配信を立てていなければ、`previews` を空で返す（正常系）。"""
+    """配信を起動していなければ、`previews` を空で返却する（正常系）。"""
     # 準備
     server = start_server()
     # 実行

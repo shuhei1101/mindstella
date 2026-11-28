@@ -1,4 +1,4 @@
-// 画面の MindStella のセッションの状態の query と、画面からの再起動の mutation をまとめ、状態のバーへ指定する状態を返す
+// 画面の MindStella のセッションの状態の query と、画面からの再起動の mutation をまとめ、状態のバーへ指定する状態を返却する
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -29,7 +29,7 @@ export const toSessionStatus = (response: SessionStatusReply, retrying: boolean,
   return { kind: "running" };
 };
 
-/** 状態のバーへ指定する状態と、再起動・警告を閉じる操作を返す。配る書き出しでは取得せず running を返す */
+/** 状態のバーへ指定する状態と、再起動・警告を閉じる操作を返却する。配る書き出しでは取得せず running を返却する */
 export const useSessionStatus = (): { status: SessionStatus; restart: () => void; closeWarning: () => void } => {
   const queryClient = useQueryClient();
   const embedded = isEmbedded();
@@ -41,7 +41,7 @@ export const useSessionStatus = (): { status: SessionStatus; restart: () => void
   });
   const restart = useMutation({
     mutationFn: () => postSessionRestart(),
-    // 受け付けた後も、再起動の途中で断られた後も、今の状態を取得し直す
+    // 受け付けた後も、再起動の途中で断られた後も、今の状態を再取得する
     onSettled: () => queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY }),
   });
   // 記録が無い警告を閉じた（再起動の途中になったら戻し、再起動の後の警告は再び出す）

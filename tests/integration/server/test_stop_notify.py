@@ -55,7 +55,7 @@ def _start(
 def _running(
     world: SessionWorld, *, responding: bool = False, before: Callable[[str], None] | None = None
 ) -> tuple[str, str]:
-    """ワークスペースを作って MindStella のセッションを起動し、ワークスペースの ID と MindStella のセッションの ID を返す。
+    """ワークスペースを作って MindStella のセッションを起動し、ワークスペースの ID と MindStella のセッションの ID を返却する。
 
     before は、ワークスペースを作った後・MindStella のセッションを起動する前に呼ぶ。
     """
@@ -85,7 +85,7 @@ def _add_pending(
 ) -> None:
     """まだまとめていない変更を作る。
 
-    MCP の呼び出しが書いたテストの MindStella のセッションの状態は、起動の前の判定で落ちたとみなされないように停止済みにする。
+    MCP の呼び出しが書き込んだテストの MindStella のセッションの状態は、起動の前の判定で落ちたとみなされないように停止済みにする。
     """
     item = make_item("D-1")
     item.pop("id")
@@ -94,7 +94,7 @@ def _add_pending(
 
 
 def _event(world: SessionWorld, session_id: str, name: str, **extra: object) -> int:
-    """MindStella のセッションの出来事を送信し、ステータスを返す。"""
+    """MindStella のセッションの出来事を送信し、ステータスを返却する。"""
     body: dict[str, object] = {"event": name, "claude_session_id": "c-1", **extra}
     status, _body = world.api("POST", f"/_admin/sessions/{session_id}/events", body)
     return status
@@ -246,7 +246,7 @@ def _set_mode(records: Path, folder_mode: int, file_mode: int) -> None:
 
 @pytest.fixture
 def unwritable_records(session_world: SessionWorld) -> Iterator[Callable[[], None]]:
-    """ワークスペースの記録のフォルダを書き込めなくする関数を渡し、テストの後で書き込めるように戻す。"""
+    """ワークスペースの記録のフォルダを書き込めなくする関数を引き渡し、テストの後で書き込めるように戻す。"""
     records = session_world.folder() / ".mindstella"
     yield lambda: _set_mode(records, 0o555, 0o444)
     if records.exists():

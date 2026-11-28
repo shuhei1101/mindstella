@@ -1,4 +1,4 @@
-"""conftest の fixture が返す関数の型（テストの引数の注釈に使う）。"""
+"""conftest の fixture が返却する関数の型（テストの引数の注釈に使用する）。"""
 
 from __future__ import annotations
 

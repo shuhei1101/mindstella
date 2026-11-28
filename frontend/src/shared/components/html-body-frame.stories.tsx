@@ -1,11 +1,11 @@
-// HTML の本文の枠のストーリー（部品設計『HTMLの本文の枠.tsx』の状態）
+// HTML の本文のブロックのストーリー（部品設計『HTMLの本文のブロック.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 
 import { HtmlBodyFrame } from "@/shared/components/html-body-frame";
 import type { HtmlBodyFrameProps } from "@/shared/core/html-frame";
 
-/** 見出し・段落・表・図を持つ本文（行の印つき） */
+/** 見出し・段落・表・図を持つ本文（行のマーカーつき） */
 const RENDERED = [
   "<style>table { border-collapse: collapse } td, th { border: 1px solid #999; padding: 4px 8px }</style>",
   '<h1 data-line="2" data-line-end="2">画面の流れ</h1>',
@@ -27,7 +27,7 @@ const WITH_SCRIPTS = [
   '<button data-line="5" data-line-end="5" type="button" onclick="document.body.append(\'ボタンが動きました\')">保存</button>',
 ].join("\n");
 
-/** 差分の印を付ける本文 */
+/** 差分のマーカーを付ける本文 */
 const DIFF_BODY = [
   '<h1 data-line="1" data-line-end="1">画面の流れ</h1>',
   '<p data-line="2" data-line-end="2">一つ目の段落</p>',
@@ -42,7 +42,7 @@ const VIEWPORT_RELATIVE = [
   ...Array.from({ length: 12 }, (_, index) => `<p data-line="${String(index + 2)}" data-line-end="${String(index + 2)}">${String(index + 1)} つ目の段落です。</p>`),
 ].join("\n");
 
-/** 外のページへのリンク（`target` なしと `_blank`）・`mailto:`・相対の URL・`javascript:` のリンクを持つ本文 */
+/** 外部のページへのリンク（`target` なしと `_blank`）・`mailto:`・相対の URL・`javascript:` のリンクを持つ本文 */
 const WITH_LINKS = [
   '<h1 data-line="1" data-line-end="1">リンクの見本</h1>',
   '<p data-line="2" data-line-end="2"><a id="link-https" href="https://example.com/">外のページ</a></p>',
@@ -61,7 +61,7 @@ const WITH_ANCHORS = [
   '<p data-line="5" data-line-end="5">使い方の本文です。</p>',
 ].join("\n");
 
-/** 枠を描き、「選び終えた」を知らせた回数を `data-selects` に出す */
+/** 枠を描き、「選び終えた」を通知した回数を `data-selects` に出す */
 const CountedFrame = (args: HtmlBodyFrameProps) => {
   const [selects, setSelects] = useState(0);
   const [on] = useState(() => ({ select: () => { setSelects((count) => count + 1); } }));
@@ -83,10 +83,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 見出し・段落・表・`<svg>` の図を持つ本文。枠の高さが中身に合い、枠の中にスクロールの帯が出ない。地は白で、ダークでも資料の色のまま */
+/** 見出し・段落・表・`<svg>` の図を持つ本文。枠の高さが中身に合い、枠の中にスクロールのバーが出ない。背景は白で、ダークでも資料の色のまま */
 export const Rendered: Story = {};
 
-/** 本文の `<style>` が `*`・`body`・`p` の色と余白を `!important` で塗っても、枠の外の見本の段落・見出しは変わらない */
+/** 本文の `<style>` が `*`・`body`・`p` の色と余白を `!important` で塗っても、枠の外部の見本の段落・見出しは変わらない */
 export const StyleIsolated: Story = {
   args: { source: STYLE_ISOLATED },
   render: (args) => (
@@ -100,26 +100,26 @@ export const StyleIsolated: Story = {
 
 /** 描く前。枠は 120px の高さを取り、描いた後に中身の高さへ伸びる */
 export const Loading: Story = {
-  // 描く前の枠（本文を渡さず、高さを合わせる動きも付けない）。CSS の 120px の高さを見せる
+  // 描く前のブロック（本文を引き渡さず、高さを合わせる動きも付けない）。CSS の 120px の高さを見せる
   render: () => <iframe className="html-frame" sandbox="allow-same-origin" title="本文（HTML）" />,
 };
 
 /** `<script>`・`onerror` の画像・`onclick` のボタンを持つ本文。見出し・段落は描き、ボタンを押しても何も起きない */
 export const WithScripts: Story = { args: { source: WITH_SCRIPTS } };
 
-/** Markdown の中の `html` のコードブロック。行の印を持たず、枠の中で選んでも「選び終えた」を知らせない */
+/** Markdown の中の `html` のコードブロック。行のマーカーを持たず、枠の中で選んでも「選び終えた」を通知しない */
 export const CodeBlock: Story = { args: { source: "<p>コードブロックの HTML</p>", selectable: false, label: "html のコードブロック" } };
 
-/** 2 つ目の段落を変え、4 つ目の段落を足した本文。変えた段落に破線、足した段落に実線の印を付け、ほかの段落には付けない */
+/** 2 つ目の段落を変え、4 つ目の段落を追加した本文。変えた段落に破線、追加した段落に実線のマーカーを付け、ほかの段落には付けない */
 export const DiffMarks: Story = { args: { source: DIFF_BODY, marks: { added: [5], changed: [3] } } };
 
-/** 本文が `html, body { height: 100% }` と `body { min-height: 100vh }` を持つ。枠の高さが中身に合い、時間を置いても伸び続けず、中身が切れない */
+/** 本文が `html, body { height: 100% }` と `body { min-height: 100vh }` を持つ。枠の高さが中身に合い、時間を配置しても伸び続けず、中身が切れない */
 export const ViewportRelative: Story = { args: { source: VIEWPORT_RELATIVE } };
 
-/** 外のページへのリンクを押すと、枠の中の本文は残り、リンク先が新しいタブで開く。相対の URL と `javascript:` のリンクは、押しても何も起きない */
+/** 外部のページへのリンクを押すと、枠の中の本文は残り、リンク先が新規のタブで開く。相対の URL と `javascript:` のリンクは、押しても何も起きない */
 export const Links: Story = { args: { source: WITH_LINKS } };
 
-/** 高さを限った縦にスクロールする領域の中の本文。`#usage` のリンクを押すと領域が見出しの位置まで送られ、新しいタブは開かない。`#none` のリンクは、押しても何も起きない */
+/** 高さを限った縦にスクロールする領域の中の本文。`#usage` のリンクを押すと領域が見出しの位置まで送信され、新規のタブは開かない。`#none` のリンクは、押しても何も起きない */
 export const AnchorLinks: Story = {
   args: { source: WITH_ANCHORS },
   render: (args) => (

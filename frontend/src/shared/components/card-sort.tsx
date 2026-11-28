@@ -29,7 +29,7 @@ export const nextCardSort = (current: CardSortValue, key: CardSortKey): CardSort
   return { key, dir: current.dir === "desc" ? "asc" : "desc" };
 };
 
-/** 並びを URL の `sort` にする。画面の既定と同じ並びは書かず、連番は `id`、降順は頭に `-` を付ける */
+/** 並びを URL の `sort` にする。画面の既定と同じ並びは書き込まず、連番は `id`、降順は頭に `-` を付ける */
 export const cardSortToParam = (value: CardSortValue, initial: CardSortValue): string | undefined => {
   if (value.key === initial.key && value.dir === initial.dir) return undefined;
   if (value.key === "default") return "id";

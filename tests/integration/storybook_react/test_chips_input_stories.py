@@ -31,7 +31,7 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
 
 
 def test_default(open_story: OpenStory) -> None:
-    """参照の ID を等幅の文字のチップで並べ、主題のトグルを持たない。外すボタンは「{値} を解除」（正常系）。"""
+    """参照の ID を等幅の文字のチップで並べ、主題のトグルを持たない。除外するボタンは「{値} を解除」（正常系）。"""
     # 準備・実行
     page = open_story("shared-chipsinput--default")
     group = page.get_by_role("group", name="依存先")
@@ -60,14 +60,14 @@ def test_main_toggle(open_story: OpenStory) -> None:
     assert main.locator("svg").inner_html() != other.locator("svg").inner_html()
     assert box is not None
     assert (box["width"], box["height"]) == (24, 24)
-    # 検証（入力欄に記録で使われているタグを候補として出す）
+    # 検証（入力欄に記録で使用されているタグを候補として出す）
     assert page.locator("datalist option").evaluate_all(
         "options => options.map((o) => o.value)"
     ) == ["画面", "記録の形", "通知", "タスク"]
 
 
 def test_main_toggle_disabled(open_story: OpenStory) -> None:
-    """削除を溜めた項目のタグ。入力欄・外すボタン・主題のトグルを押せない（正常系）。"""
+    """削除を溜めた項目のタグ。入力欄・除外するボタン・主題のトグルを押せない（正常系）。"""
     # 準備・実行
     page = open_story("shared-chipsinput--main-toggle-disabled")
     # 検証
@@ -94,7 +94,7 @@ def test_main_toggle_long_narrow(open_story: OpenStory) -> None:
 
 
 def test_error(open_story: OpenStory) -> None:
-    """validate が誤りを返すと、入れた値を残して直下に誤りの文を出し、入力欄が誤りの文を指す（正常系）。"""
+    """validate が誤りを返却すると、入れた値を残して直下に誤りの文を出し、入力欄が誤りの文を指す（正常系）。"""
     # 準備・実行
     page = open_story("shared-chipsinput--error")
     field = page.get_by_role("combobox", name="前提を追加")

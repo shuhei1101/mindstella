@@ -1,6 +1,6 @@
 """起動スクリプト（bin/mindstella）を、隔離した環境で動かす共通の fixture と関数。
 
-`claude` は偽物を、`tmux` は専用のソケット（`-L`）と一時フォルダへ向けるラッパーを `PATH` の先頭に置き、
+`claude` は偽物を、`tmux` は専用のソケット（`-L`）と一時フォルダへ向けるラッパーを `PATH` の先頭に配置し、
 利用者の tmux のセッションに触れない。fixture は `tests/conftest.py` が読み込む。
 """
 
@@ -24,13 +24,13 @@ from typing import Any
 import pytest
 from workspace_fixtures import LISTEN_HOST, PORT_ENV, REPO_ROOT, MakeVenv, free_port, read_server_status
 
-# 起動するスクリプトと、偽の `claude` が `installPath` として返す本物のプラグインのフォルダ
+# 起動するスクリプトと、偽の `claude` が `installPath` として返却する本物のプラグインのフォルダ
 PLUGIN_DIR = REPO_ROOT / "plugins" / "mindstella"
 
 # 起動スクリプト 1 回を待つ上限秒数
 LAUNCH_TIMEOUT_SEC = 120
 
-# 偽の `claude` が起動されるのを待つ上限秒数と、確かめる間隔
+# 偽の `claude` が起動されるのを待つ上限秒数と、確認する間隔
 FAKE_CLAUDE_WAIT_SEC = 10
 POLL_INTERVAL_SEC = 0.1
 
@@ -38,7 +38,7 @@ POLL_INTERVAL_SEC = 0.1
 SESSION_PREFIX = "mindstella-"
 HASH_DIGITS = 6
 
-# 起動スクリプトが使う外部コマンド（`PATH` の唯一のフォルダにリンクを置く）
+# 起動スクリプトが使用する外部コマンド（`PATH` の唯一のフォルダにリンクを配置する）
 REQUIRED_COMMANDS = ("bash", "dirname", "mkdir", "python3", "sleep")
 
 # スクリプトが起動した常駐サーバーを止めてから、待ち受けをやめるまで待つ上限秒数
@@ -47,7 +47,7 @@ RESIDENT_STOP_WAIT_SEC = 10
 # 常駐サーバーの名前（状態の `name`）
 SERVER_NAME = "mindstella"
 
-# 偽の `claude`（`plugin list --json` には一覧を返し、それ以外では受け取ったものを控えて待ち続ける）
+# 偽の `claude`（`plugin list --json` には一覧を返却し、それ以外では受け取ったものを記録して待ち続ける）
 FAKE_CLAUDE = """#!/bin/sh
 if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then
   printf '%s\\n' '{listing}'
@@ -81,7 +81,7 @@ class LaunchSandbox:
     port: int
 
     def write_claude(self, listing: list[dict[str, Any]]) -> None:
-        """偽の `claude` を置く。listing が `plugin list --json` の出力になる。"""
+        """偽の `claude` を配置する。listing が `plugin list --json` の出力になる。"""
         script = self.tools_dir / "claude"
         script.write_text(
             FAKE_CLAUDE.format(listing=json.dumps(listing), record_dir=self.record_dir),
@@ -90,7 +90,7 @@ class LaunchSandbox:
         script.chmod(0o755)
 
     def remove_tool(self, name: str) -> None:
-        """`PATH` のフォルダから外部コマンドを外す（無い場合の流れを作る）。"""
+        """`PATH` のフォルダから外部コマンドを除外する（無い場合の流れを作る）。"""
         (self.tools_dir / name).unlink()
 
     def env(
@@ -100,9 +100,9 @@ class LaunchSandbox:
         *,
         with_config: bool = True,
     ) -> dict[str, str]:
-        """起動スクリプトに渡す環境変数。`PATH` はこのフォルダだけにし、extra_env があれば足す。
+        """起動スクリプトに引き渡す環境変数。`PATH` はこのフォルダだけにし、extra_env があれば追加する。
 
-        with_config が偽なら `CLAUDE_CONFIG_DIR` を渡さない（extra_env で渡したものは残る）。
+        with_config が偽なら `CLAUDE_CONFIG_DIR` を引き渡さない（extra_env で引き渡したものは残る）。
         """
         env = {
             "PATH": str(self.tools_dir),
@@ -112,7 +112,7 @@ class LaunchSandbox:
             "TMUX_TMPDIR": str(self.tmux_tmpdir),
             PORT_ENV: str(self.port),
         }
-        # 設定のフォルダ（アカウント）を渡すか
+        # 設定のフォルダ（アカウント）を引き渡すか
         if with_config:
             env["CLAUDE_CONFIG_DIR"] = str(self.config_dir)
         if venv is not None:
@@ -128,7 +128,7 @@ class LaunchSandbox:
         extra_env: dict[str, str] | None = None,
         with_config: bool = True,
     ) -> subprocess.CompletedProcess[str]:
-        """起動スクリプトを標準出力が端末でない形で動かす。終了コードが 0 以外でも例外にしない。"""
+        """起動スクリプトを標準出力が端末でない構造で動かす。終了コードが 0 以外でも例外にしない。"""
         return subprocess.run(
             [str(script), *args],
             env=self.env(venv, extra_env, with_config=with_config),
@@ -162,12 +162,12 @@ class LaunchSandbox:
         )
 
     def sessions(self) -> list[str]:
-        """tmux のセッションの名前の一覧を返す（サーバーが無ければ空）。"""
+        """tmux のセッションの名前の一覧を返却する（サーバーが無ければ空）。"""
         result = self.tmux("list-sessions", "-F", "#{session_name}")
         return result.stdout.split() if result.returncode == 0 else []
 
     def session_path(self, name: str) -> Path:
-        """セッションの作業フォルダを返す。"""
+        """セッションの作業フォルダを返却する。"""
         return Path(
             self.tmux(
                 "display-message", "-p", "-t", f"={name}:", "#{pane_current_path}"
@@ -175,11 +175,11 @@ class LaunchSandbox:
         )
 
     def started(self) -> list[Path]:
-        """偽の `claude` が起動された記録（受け取った引数のファイル）を返す。"""
+        """偽の `claude` が起動された記録（受け取った引数のファイル）を返却する。"""
         return sorted(self.record_dir.glob("started-*.args"))
 
     def wait_started(self, count: int = 1) -> list[Path]:
-        """偽の `claude` が count 回起動されるまで待ち、その記録を返す。"""
+        """偽の `claude` が count 回起動されるまで待ち、その記録を返却する。"""
         deadline = time.monotonic() + FAKE_CLAUDE_WAIT_SEC
         while time.monotonic() < deadline:
             if len(self.started()) >= count:
@@ -199,7 +199,7 @@ def session_name(folder: Path, config_dir: Path | None = None) -> str:
 
 
 def copy_plugin(destination: Path) -> Path:
-    """プラグインのフォルダを複製して、その場所を返す（別の版のフォルダの代わり）。"""
+    """プラグインのフォルダを複製して、その場所を返却する（別のバージョンのフォルダの代わり）。"""
     shutil.copytree(PLUGIN_DIR, destination, ignore=shutil.ignore_patterns("__pycache__"))
     return destination
 
@@ -217,7 +217,7 @@ def stop_resident_server(port: int) -> None:
 
 @pytest.fixture
 def resident_port() -> Iterator[int]:
-    """スクリプトが起動する常駐サーバーに渡す空きポートを返し、テストの後でそのポートの常駐サーバーを止める。"""
+    """スクリプトが起動する常駐サーバーに引き渡す空きポートを返却し、テストの後でそのポートの常駐サーバーを止める。"""
     port = free_port()
     yield port
     stop_resident_server(port)
@@ -228,18 +228,18 @@ type ServeFakeStatus = Callable[[int, int, dict[str, Any] | None], None]
 
 @pytest.fixture
 def serve_fake_status() -> Iterator[ServeFakeStatus]:
-    """ポートで待ち受け、`GET /_admin/status` に決めた応答を返す HTTP のサーバーを立てる関数を返し、テストの後で止める。"""
+    """ポートで待ち受け、`GET /_admin/status` に決めた応答を返却する HTTP のサーバーを起動する関数を返却し、テストの後で止める。"""
     servers: list[ThreadingHTTPServer] = []
 
     def _serve(port: int, status: int, body: dict[str, Any] | None) -> None:
-        """status と body（JSON。None なら空）を返すサーバーを立てる。"""
+        """status と body（JSON。None なら空）を返却するサーバーを起動する。"""
         payload = b"" if body is None else json.dumps(body).encode("utf-8")
 
         class _Handler(BaseHTTPRequestHandler):
-            """どのパスにも同じ応答を返す。"""
+            """どのパスにも同じ応答を返却する。"""
 
             def do_GET(self) -> None:
-                """決めた応答を返す。"""
+                """決めた応答を返却する。"""
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(payload)))
@@ -271,7 +271,7 @@ def sandbox(tmp_path: Path, resident_port: int) -> Iterator[LaunchSandbox]:
         found = shutil.which(name)
         assert found is not None, name
         (tools_dir / name).symlink_to(found)
-    # ソケットのパスが長いとつながらないため、短い一時フォルダに置く
+    # ソケットのパスが長いとつながらないため、短い一時フォルダに配置する
     tmux_tmpdir = Path(tempfile.mkdtemp(prefix="mst", dir="/tmp"))
     socket = f"mindstella-test-{os.getpid()}-{tmux_tmpdir.name}"
     wrapper = tools_dir / "tmux"

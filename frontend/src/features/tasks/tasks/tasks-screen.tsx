@@ -1,4 +1,4 @@
-// タスクの画面（画面設計『タスク.tsx』）。ボード（既定）と表で見る
+// タスクの画面（画面設計『タスク.tsx』）。ボード（既定）と表で確認する
 import { addedCards, Board, boardColumns, ItemCard } from "@/shared/components/board";
 import { commonColumns, IdLinks } from "@/shared/components/list-columns";
 import { ListScreen } from "@/shared/components/list-screen";

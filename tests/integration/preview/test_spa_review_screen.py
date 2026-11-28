@@ -28,7 +28,7 @@ from workspace_fixtures import MakeComment, MakeItem, MakePost, MakeThread, Writ
 # 5 行を超える本文
 LONG_BODY = "\n\n".join(f"{index} 行目の本文" for index in range(1, 9))
 
-# 要見直しの赤（`--st-review`）の実際の色を読む
+# 要見直しの赤（`--st-review`）の実際の色を読み込む
 REVIEW_COLOR_JS = """(() => {
   const probe = document.createElement('i');
   probe.style.color = 'var(--st-review)';
@@ -50,7 +50,7 @@ def review_preview(
     make_post: MakePost,
     make_thread: MakeThread,
 ) -> tuple[str, Path]:
-    """レビュー中の書き込み（D-1 への箇所つきの新規スレッド C-41・TH-1 への返信 C-43・クローズの TH-5 への返信 C-44・項目を指さない長い C-45）を持つワークスペースの配信の URL とフォルダを返す。"""
+    """レビュー中の書き込み（D-1 への箇所つきの新規スレッド C-41・TH-1 への返信 C-43・クローズの TH-5 への返信 C-44・項目を指さない長い C-45）を持つワークスペースの配信の URL とフォルダを返却する。"""
     return write_review_preview(
         make_item("D-1", title="最初の問い", body="../docs/D-1.mark.md"),
         threads=(
@@ -68,23 +68,23 @@ def review_preview(
 
 
 def _panel(page: Page) -> Locator:
-    """コメントの一覧のパネルを返す。"""
+    """コメントの一覧のパネルを返却する。"""
     return page.get_by_role("dialog", name="コメント")
 
 
 def _row(page: Page, comment_id: str) -> Locator:
-    """レビュー中の書き込みの行を返す。"""
+    """レビュー中の書き込みの行を返却する。"""
     return _panel(page).locator(f"li[data-comment='{comment_id}']")
 
 
 def _open(page: Page, review_preview: tuple[str, Path], search: str = "") -> Page:
-    """レビュー中の書き込みの画面を開いた画面を返す。"""
+    """レビュー中の書き込みの画面を開いた画面を返却する。"""
     url, _ = review_preview
     return open_spa(page, url, f"?tab=decisions&panel=comments&review=1{search}")
 
 
 def test_back(page: Page, review_preview: tuple[str, Path]) -> None:
-    """「戻る」で開く前の画面（スレッド）へ戻る。入力欄の外の Esc も同じ（正常系）。"""
+    """「戻る」で開く前の画面（スレッド）へ戻る。入力欄の外部の Esc も同じ（正常系）。"""
     # 準備
     _open(page, review_preview, "&thread=TH-1")
     # 実行
@@ -108,7 +108,7 @@ def test_heading(page: Page, review_preview: tuple[str, Path]) -> None:
 
 
 def test_select_all(page: Page, review_preview: tuple[str, Path]) -> None:
-    """「すべて選ぶ」は送れる書き込みをまとめてチェックし・外し、一部だけのときは横棒にする（正常系）。"""
+    """「すべて選ぶ」は送信できる書き込みをまとめてチェックし・除外し、一部だけのときは横棒にする（正常系）。"""
     # 準備
     _open(page, review_preview)
     select_all = _panel(page).get_by_role("checkbox", name="すべて選ぶ")
@@ -126,7 +126,7 @@ def test_select_all(page: Page, review_preview: tuple[str, Path]) -> None:
 
 
 def test_selected_count(page: Page, review_preview: tuple[str, Path]) -> None:
-    """選んだ件数を「{チェックした件数} / {送れる件数} 件」で出す（クローズのスレッドへの返信を数えない）（正常系）。"""
+    """選んだ件数を「{チェックした件数} / {送信できる件数} 件」で出す（クローズのスレッドへの返信を数えない）（正常系）。"""
     # 準備
     _open(page, review_preview)
     # 検証
@@ -139,7 +139,7 @@ def test_selected_count(page: Page, review_preview: tuple[str, Path]) -> None:
 
 
 def test_send(page: Page, review_preview: tuple[str, Path]) -> None:
-    """まとめて送信と送った行を外し、送った結果を `role="status"` で出す（正常系）。"""
+    """まとめて送信と送信した行を除外し、送信した結果を `role="status"` で出す（正常系）。"""
     # 準備
     _, root = review_preview
     _open(page, review_preview)
@@ -183,7 +183,7 @@ def test_normal_when_pressed_again_while_sending(page: Page, review_preview: tup
     assert len(read_workspace_yaml(root, "threads.yaml")["items"]) == 4
 
 def test_send_result_when_none_checked(page: Page, review_preview: tuple[str, Path]) -> None:
-    """チェックが 0 件で送ろうとしたとき、チェックを付けるよう出す（異常系）。"""
+    """チェックが 0 件で送信しようとしたとき、チェックを付けるよう出す（異常系）。"""
     # 準備
     _open(page, review_preview)
     _panel(page).get_by_role("checkbox", name="すべて選ぶ").click()
@@ -194,7 +194,7 @@ def test_send_result_when_none_checked(page: Page, review_preview: tuple[str, Pa
 
 
 def test_send_result_when_unreachable(page: Page, review_preview: tuple[str, Path]) -> None:
-    """届かないとき、立ち上げ直すよう出して行を残す（異常系）。"""
+    """届かないとき、立ち上げ修正するよう出して行を残す（異常系）。"""
     # 準備
     _open(page, review_preview)
     page.route("**/api/comments/send", lambda route: route.abort())
@@ -259,7 +259,7 @@ def test_reply_thread(page: Page, review_preview: tuple[str, Path]) -> None:
 
 
 def test_open_thread(page: Page, review_preview: tuple[str, Path]) -> None:
-    """新規スレッドの行の「スレッドを開く」で、まだ送っていない新規スレッドの画面を開く（正常系）。"""
+    """新規スレッドの行の「スレッドを開く」で、まだ送信していない新規スレッドの画面を開く（正常系）。"""
     # 準備
     _open(page, review_preview)
     # 実行
@@ -309,7 +309,7 @@ def test_edit(page: Page, review_preview: tuple[str, Path]) -> None:
 
 
 def test_edit_when_empty(page: Page, review_preview: tuple[str, Path]) -> None:
-    """空白だけの本文は送らず、入れてから直すよう出す（異常系）。"""
+    """空白だけの本文は送信せず、入れてから修正するよう出す（異常系）。"""
     # 準備
     _open(page, review_preview)
     _row(page, "C-43").get_by_role("button", name="TH-1 への返信を修正").click()
@@ -351,7 +351,7 @@ def test_remove_and_undo(page: Page, review_preview: tuple[str, Path]) -> None:
 
 
 def test_blocked_reason(page: Page, review_preview: tuple[str, Path]) -> None:
-    """クローズのスレッドへの返信に、送れない理由と「スレッドを開く」を出す（正常系）。"""
+    """クローズのスレッドへの返信に、送信できない理由と「スレッドを開く」を出す（正常系）。"""
     # 準備・実行
     _open(page, review_preview)
     # 検証
@@ -389,7 +389,7 @@ def test_stale(page: Page, review_preview: tuple[str, Path]) -> None:
 
 
 def test_empty(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """レビュー中の書き込みが無いとき、「レビュー中の書き込みはありません。」を出し、送る帯を出さない（正常系）。"""
+    """レビュー中の書き込みが無いとき、「レビュー中の書き込みはありません。」を出し、送信するバーを出さない（正常系）。"""
     # 準備
     url, _ = write_review_preview(make_item("D-1"))
     # 実行
@@ -496,7 +496,7 @@ CHOICE_OPTIONS = [{"key": "A", "content": "種類ごとに分ける"}, {"key": "
 
 @pytest.fixture
 def choice_preview(write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> tuple[str, Path]:
-    """案の選択（D-2 への案 B の一言なしの C-51・D-3 への案 A の一言つきの C-52）を持つワークスペースの配信の URL とフォルダを返す。"""
+    """案の選択（D-2 への案 B の一言なしの C-51・D-3 への案 A の一言つきの C-52）を持つワークスペースの配信の URL とフォルダを返却する。"""
     without_note = make_comment("C-51", target="D-2", choice={"key": "B"})
     del without_note["body"]
     return write_review_preview(

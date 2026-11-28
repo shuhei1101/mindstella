@@ -27,7 +27,7 @@ LINK_BODY = (
     + "\n\n## 決め方\n\n決め方の段落\n"
 )
 
-# 見出しが詳細の本文のスクロール領域の中で画面に入っているかを返す（`bodySelector` は詳細パネルか全画面の本文のスクロール領域）
+# 見出しが詳細の本文のスクロール領域の中で画面に入っているかを返却する（`bodySelector` は詳細パネルか全画面の本文のスクロール領域）
 HEADING_IN_VIEW_JS = """([bodySelector, slug]) => {
     const body = document.querySelector(bodySelector);
     const target = document.querySelector(`[data-heading="${slug}"]`);
@@ -38,7 +38,7 @@ HEADING_IN_VIEW_JS = """([bodySelector, slug]) => {
 
 
 def build_body_link_workspace(make_workspace: Any, make_item: Any, call_tool: Any) -> str:
-    """D-1 の本文を書き換えて `commit`（V-1）し、リンクを持つ本文を D-2 に書いて `commit`（V-2）した配信の URL を返す。"""
+    """D-1 の本文を書き換えて `commit`（V-1）し、リンクを持つ本文を D-2 に書き込んで `commit`（V-2）した配信の URL を返却する。"""
     root = make_workspace(make_item("D-1"), make_item("D-2"))
     workspace = str(root)
     rewrites = [

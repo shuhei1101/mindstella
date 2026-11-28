@@ -28,7 +28,7 @@ describe("SearchDialog", () => {
     expect(screen.getByText("ID・タイトル・本文で、すべての項目を検索します。")).toBeInTheDocument();
   });
 
-  // 段ごとの見出しで並べる（正常系）
+  // 段階ごとの見出しで並べる（正常系）
   test("search_dialog_when_tiers", () => {
     // 実行
     render(<SearchDialog {...props({ query: "画面" })} />);
@@ -50,7 +50,7 @@ describe("SearchDialog", () => {
     expect(onOpen).toHaveBeenCalledExactlyOnceWith("D-2");
   });
 
-  // 当たらない（正常系）
+  // 該当しない（正常系）
   test("search_dialog_when_no_hit", () => {
     // 実行
     render(<SearchDialog {...props({ query: "無い言葉" })} />);

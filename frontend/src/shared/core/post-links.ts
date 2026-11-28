@@ -3,7 +3,7 @@ import { HTML_BLOCK_CLASS, TERM_TIP_ID } from "@/shared/core/body-links";
 import { RECORD_ID_PATTERN } from "@/shared/core/record-ids";
 import { type LookupThread, type OpenThread, resolveThreadId } from "@/shared/core/thread-ids";
 
-/** 項目の ID をボタンにしない文字の置き場所（コード・リンク・ボタン・図・HTML の本文の枠の中） */
+/** 項目の ID をボタンにしない文字の配置先（コード・リンク・ボタン・図・HTML の本文のブロックの中） */
 const ITEM_ID_SKIPPED = `pre, code, a, button, figure.diagram, .${HTML_BLOCK_CLASS}`;
 
 /** 引いた先の名前（記録に無ければ null） */
@@ -14,7 +14,7 @@ export const linkChangeSets = ({ root, changeSets, onChangeSet }: { root: HTMLEl
   for (const link of root.querySelectorAll<HTMLAnchorElement>("a")) {
     const href = link.getAttribute("href") ?? "";
     if (!href.startsWith("#")) continue;
-    // `diff` だけを読む（他の引数は無視する）
+    // `diff` だけを読み込む（他の引数は無視する）
     const set = new URLSearchParams(href.slice(1)).get("diff");
     const summary = set === null ? null : changeSets(set);
     if (set === null || summary === null) {

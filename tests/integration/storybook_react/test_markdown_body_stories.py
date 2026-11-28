@@ -10,16 +10,16 @@ from .storybook_react_fixture_types import OpenStory
 # 狭い幅（動作環境の最も狭い画面の幅 320px）
 NARROW_SIZE = {"width": 320, "height": 844}
 
-# 位置の比べで許す差（px）
+# 位置の比べで許可する差（px）
 TOLERANCE_PX = 2
 
 # ストーリーが描き終わるまで待つ上限ミリ秒
 STORY_TIMEOUT_MS = 15_000
 
-# 見せ方を当て終わり、操作の後の描き直しが済むまで待つミリ秒
+# 見せ方を適用し終わり、操作の後の描き直しが済むまで待つミリ秒
 SETTLE_MS = 500
 
-# mdmark の表の入れ物・横のスクロールの区画・本文の区画の状態と、ピン止めした列の見出しを返す
+# mdmark の表の入れ物・横のスクロールの区画・本文の区画の状態と、ピン止めした列の見出しを返却する
 _TABLE_JS = """() => {
     const scroll = document.querySelector('.mdmark .mdmark-table .mdmark-table-scroll');
     const md = document.querySelector('.mdmark');
@@ -33,14 +33,14 @@ _TABLE_JS = """() => {
     };
 }"""
 
-# 本文の区画・表の入れ物・セルのうち、画面の CSS が当てた見た目の規則（MindStella の表の見せ方の印）の数を返す
+# 本文の区画・表の入れ物・セルのうち、画面の CSS が適用した確認した目の規則（MindStella の表の見せ方のマーカー）の数を返却する
 _OVERRIDES_JS = """() => document.querySelectorAll(
     '.mdmark [data-col-size], .mdmark [data-fade], .mdmark .md-table-wrap, .mdmark .md-table-frame, .mdmark button.md-pin, .mdmark .md-pinned, .mdmark table.md-head-stick, .mdmark table.md-stripes'
 ).length"""
 
 
 def _open(open_story: OpenStory, state: str) -> Page:
-    """ストーリーを開き、見せ方を当て終わるまで少し待つ。"""
+    """ストーリーを開き、見せ方を適用し終わるまで少し待つ。"""
     page = open_story(f"shared-markdownbody--{state}")
     page.wait_for_selector(".md > *", state="attached", timeout=STORY_TIMEOUT_MS)
     page.wait_for_timeout(SETTLE_MS)
@@ -48,7 +48,7 @@ def _open(open_story: OpenStory, state: str) -> Page:
 
 
 def _pin_pressed(page: Page) -> dict[str, str | None]:
-    """ピン止めのボタンの読み上げの名前ごとの aria-pressed を返す。"""
+    """ピン止めのボタンの読み上げの名前ごとの aria-pressed を返却する。"""
     return page.evaluate(
         "() => Object.fromEntries([...document.querySelectorAll('.mdmark button.mdmark-pin')].map((b) => [b.getAttribute('aria-label'), b.getAttribute('aria-pressed')]))"
     )
@@ -120,7 +120,7 @@ def test_opaque_background(open_story: OpenStory) -> None:
 
 
 def test_sections(open_story: OpenStory) -> None:
-    """上位 2 つの階層の見出しの頭に開閉の矢印を置き、開いた状態で描く。中身の無い見出しには置かない。見出しの文言は選べる（正常系）。"""
+    """上位 2 つの階層の見出しの頭に開閉の矢印を配置し、開いた状態で描く。中身の無い見出しには配置しない。見出しの文言は選べる（正常系）。"""
     # 準備・実行
     page = _open(open_story, "sections")
     labels = page.evaluate(
@@ -170,7 +170,7 @@ def test_folded(open_story: OpenStory) -> None:
 
 
 def test_fold_off(open_story: OpenStory) -> None:
-    """表示の設定でセクションの折りたたみをオフにした。見出しに開閉を置かない（正常系）。"""
+    """表示の設定でセクションの折りたたみをオフにした。見出しに開閉を配置しない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "fold-off")
     # 検証
@@ -179,11 +179,11 @@ def test_fold_off(open_story: OpenStory) -> None:
 
 
 def test_code_block(open_story: OpenStory) -> None:
-    """言語を書いたコードブロックは mdmark のコードブロックのバー（言語の札・コピー）と行の部品と色分けで描き、画面の言語の札とコピーのボタンを重ねない。長い行は折り返さず、コードブロックの中だけで横にスクロールできる。言語の札とコピーのボタンは横にスクロールしても同じ位置に残る（正常系）。"""
+    """言語を書き込んだコードブロックは mdmark のコードブロックのバー（言語の札・コピー）と行の部品と色分けで描き、画面の言語の札とコピーのボタンを重ねない。長い行は折り返さず、コードブロックの中だけで横にスクロールできる。言語の札とコピーのボタンは横にスクロールしても同じ位置に残る（正常系）。"""
     # 準備・実行
     page = _open(open_story, "code-block")
     blocks = page.locator(".md .mdmark-code")
-    # 検証（札は言語を書いたものだけ。コピーのボタンはコードブロック 1 つに 1 つ。画面の札とボタンは無い）
+    # 検証（札は言語を書き込んだものだけ。コピーのボタンはコードブロック 1 つに 1 つ。画面の札とボタンは無い）
     assert blocks.count() == 2
     assert blocks.nth(0).locator(".mdmark-code-lang").inner_text() == "bash"
     assert blocks.nth(1).locator(".mdmark-code-lang").count() == 0
@@ -199,7 +199,7 @@ def test_code_block(open_story: OpenStory) -> None:
     assert before == after
 
 
-# 言語の札とコピーのボタンの位置（コードブロックの枠からの距離）を読む
+# 言語の札とコピーのボタンの位置（コードブロックのブロックからの距離）を読み込む
 LABEL_AND_BUTTON_POSITIONS_JS = """(block) => {
     const box = block.getBoundingClientRect();
     return [".mdmark-code-lang", "button.mdmark-code-copy"].map((selector) => {
@@ -210,7 +210,7 @@ LABEL_AND_BUTTON_POSITIONS_JS = """(block) => {
 
 
 def test_code_copied(open_story: OpenStory) -> None:
-    """mdmark のコピーのボタンを押した直後。ボタンの見た目は mdmark のままで、コピーしたことを伝える領域がある（正常系）。"""
+    """mdmark のコピーのボタンを押した直後。ボタンの確認した目は mdmark のままで、コピーしたことを伝える領域がある（正常系）。"""
     # 準備・実行
     page = _open(open_story, "code-copied")
     first = page.locator(".md .mdmark-code").nth(0)
@@ -245,7 +245,7 @@ def test_code_indent_guides(open_story: OpenStory) -> None:
     assert block.locator(".hljs-keyword").count() >= 1
 
 
-# 見出しごとに包む要素の直下の子の要素名と上の間（px）を読む
+# 見出しごとに包む要素の直下の子の要素名と上の間（px）を読み込む
 SECTION_GAPS_JS = """() => {
     const body = document.querySelector('.md .md-section-body');
     const space = parseFloat(getComputedStyle(document.querySelector('.mdmark')).getPropertyValue('--mdmark-space')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -280,7 +280,7 @@ def test_external_link(open_story: OpenStory) -> None:
 
 
 def test_callouts(open_story: OpenStory) -> None:
-    """Alert の 5 種類の引用は、mdmark が種類の色の薄い面と細い枠の囲みと見出しで描き、見出しの頭に種類のアイコンを足す。マーカーの無い引用は囲みにならない（正常系）。"""
+    """Alert の 5 種類の引用は、mdmark が種類の色の薄い面と細い枠の囲みと見出しで描き、見出しの頭に種類のアイコンを追加する。マーカーの無い引用は囲みにならない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "callouts")
     titles = page.evaluate("() => [...document.querySelectorAll('.md .markdown-alert .markdown-alert-title')].map((e) => e.textContent.trim())")
@@ -317,27 +317,27 @@ def test_narrow(open_story: OpenStory) -> None:
 
 
 def test_in_thread_post(open_story: OpenStory) -> None:
-    """スレッドの書き込みの本文。コードブロックは mdmark のバー・行の部品・色分けのまま描き、Alert の見出しのアイコンを当て、表は mdmark の表の機能をオフにした共通のスタイルのまま描き、セクションの開閉は当てない（正常系）。"""
+    """スレッドの書き込みの本文。コードブロックは mdmark のバー・行の部品・色分けのまま描き、Alert の見出しのアイコンを適用し、表は mdmark の表の機能をオフにした共通のスタイルのまま描き、セクションの開閉は適用しない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "in-thread-post")
     # 検証（コードブロックは mdmark のバーのまま。画面の札とボタンは無い）
     assert page.locator(".md .mdmark-code .mdmark-code-lang").count() == 1
     assert page.locator(".md .mdmark-code button.mdmark-code-copy").count() == 2
     assert page.locator(".md .md-code, .md button.code-copy").count() == 0
-    # 検証（Alert の見出しのアイコンは当てる）
+    # 検証（Alert の見出しのアイコンは適用する）
     assert page.locator(".md .markdown-alert .markdown-alert-title svg.icon").count() == 5
     # 検証（表は mdmark の表の部品にせず、ピン止め・並べ替えを持たない。画面の CSS の見せ方も無い）
     assert page.locator(".md table").count() >= 1
     assert page.locator(".md .mdmark-table").count() == 0
     assert page.locator(".md button.mdmark-pin").count() == 0
     assert page.evaluate(_OVERRIDES_JS) == 0
-    # 検証（セクションの開閉は置かない）
+    # 検証（セクションの開閉は配置しない）
     assert page.locator(".md button.md-fold").count() == 0
     assert page.locator(".md .md-section-body").count() == 0
 
 
 def test_embedded_html(open_story: OpenStory) -> None:
-    """本文の `<!-- html -->` の範囲の中の見出しには開閉を当てず、書いた HTML と mdmark の部品の見た目のまま描く。範囲の前後の見出しには開閉を当てる（正常系）。"""
+    """本文の `<!-- html -->` の範囲の中の見出しには開閉を適用せず、書き込んだ HTML と mdmark の部品の確認した目のまま描く。範囲の前後の見出しには開閉を適用する（正常系）。"""
     # 準備・実行
     page = _open(open_story, "embedded-html")
     page.wait_for_selector(".md .mdmark-html figure", timeout=STORY_TIMEOUT_MS)
@@ -349,14 +349,14 @@ def test_embedded_html(open_story: OpenStory) -> None:
     assert page.locator(".md .mdmark-html :is(h1, h2, h3, h4)").count() >= 1
     assert page.locator(".md .mdmark-html figure.mdmark-diagram").count() >= 1
     assert page.locator(".md .mdmark-html input[type=range]").count() == 1
-    # 検証（開閉は範囲の外の見出しにだけ置き、画面の CSS の表の見せ方はどこにも無い）
+    # 検証（開閉は範囲の外部の見出しにだけ配置し、画面の CSS の表の見せ方はどこにも無い）
     assert folds != []
     assert all(inside is False for inside in folds)
     assert page.evaluate(_OVERRIDES_JS) == 0
 
 
 def test_table_in_diff(open_story: OpenStory) -> None:
-    """本文の差分の中の表。足した行・消した行の面の色と消した行の取り消し線が、ピン止めのボタンで留めた列のセルにも付き、開閉を置かない（正常系）。"""
+    """本文の差分の中の表。追加した行・削除した行の面の色と削除した行の取り消し線が、ピン止めのボタンで留めた列のセルにも付き、開閉を配置しない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "table-in-diff")
     cells = page.evaluate(
@@ -372,13 +372,13 @@ def test_table_in_diff(open_story: OpenStory) -> None:
             };
         }"""
     )
-    # 検証（ピン止めした列のセルにも、足した行・消した行の面の色が付き、消した行は取り消し線を持つ）
+    # 検証（ピン止めした列のセルにも、追加した行・削除した行の面の色が付き、削除した行は取り消し線を持つ）
     assert cells["added"][0] != cells["plain"][0]
     assert cells["removed"][0] != cells["plain"][0]
     assert cells["added"][0] != cells["removed"][0]
     assert cells["removed"][1] == "line-through"
     assert cells["plain"][1] == "none"
-    # 検証（開閉を置かない）
+    # 検証（開閉を配置しない）
     assert page.locator(".md button.md-fold").count() == 0
 
 
@@ -462,7 +462,7 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
     assert page_errors == []
 
 
-# 音声の再生バーの高さと、上下を切る祖先の有無を読む
+# 音声の再生バーの高さと、上下を切る祖先の有無を読み込む
 AUDIO_JS = """() => {
   const audio = document.querySelector('.md audio');
   const box = audio.getBoundingClientRect();
@@ -508,7 +508,7 @@ EMBED_WARNING = ".md .embed-warning"
 
 
 def test_embed_missing(open_story: OpenStory) -> None:
-    """ファイルの置き場に無い動画。動画の後ろに「ファイルが見つかりません。」と本文のパスの警告を出し、ほかの段落は描く（正常系）。"""
+    """ファイルの配置先に無い動画。動画の後ろに「ファイルが見つかりません。」と本文のパスの警告を出し、ほかの段落は描く（正常系）。"""
     # 準備・実行
     page = _open(open_story, "embed-missing")
     page.wait_for_selector(EMBED_WARNING, timeout=STORY_TIMEOUT_MS)

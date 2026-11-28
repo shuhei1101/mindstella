@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 
 class MindmapError(Exception):
-    """入口（`call_tool`）が捕まえてツールのエラーにする例外の親。配信は子の種類でステータスコードを決める。"""
+    """起点（`call_tool`）が捕まえてツールのエラーにする例外の親。配信は子の種類でステータスコードを決める。"""
 
     def __init__(self, message: str, lines: list[str] | None = None) -> None:
         """メッセージと、`エラー: {内容}` の後に続けて本文に出す行を持つ。"""
@@ -18,11 +18,11 @@ class MindmapError(Exception):
 
 
 class WorkspaceNotFoundError(MindmapError):
-    """`.mindstella/config.yaml` が無いフォルダを指した。直下に前の版の設定ファイルだけがあるフォルダでは、`lines` に移し替えの案内を持つ。"""
+    """`.mindstella/config.yaml` が無いフォルダを指した。直下に前のバージョンの設定ファイルだけがあるフォルダでは、`lines` に移し替えの案内を持つ。"""
 
 
 class WorkspaceExistsError(MindmapError):
-    """`.mindstella/config.yaml` か、直下の `config.yaml`・`mindmap.yaml`（前の版の設定ファイル）が既にあるフォルダに作ろうとした。直下の前の版の設定ファイルでは、`lines` に移し替えの案内を持つ。"""
+    """`.mindstella/config.yaml` か、直下の `config.yaml`・`mindmap.yaml`（前のバージョンの設定ファイル）が既にあるフォルダに作ろうとした。直下の前のバージョンの設定ファイルでは、`lines` に移し替えの案内を持つ。"""
 
 
 class RootFolderExistsError(MindmapError):
@@ -30,17 +30,17 @@ class RootFolderExistsError(MindmapError):
 
 
 class SchemaMismatchError(MindmapError):
-    """書き込もうとした・書き出そうとした・読もうとしたワークスペースがスキーマに合わない。"""
+    """書き込もうとした・書き出そうとした・読み込もうとしたワークスペースがスキーマに合わない。"""
 
     def __init__(self, lines: list[str], *, legacy: bool = False) -> None:
-        """合わない箇所ごとの `{ファイル名}: {キーのパス}: {理由}` の行と、前の版の形式の問題があるかを持つ。"""
+        """合わない箇所ごとの `{ファイル名}: {キーのパス}: {理由}` の行と、前のバージョンの形式の問題があるかを持つ。"""
         super().__init__("スキーマに合いません", lines)
-        # 問題に前の版の形式（資料の `done`・題名の無い設定・`field` を持つ設定）のものがあるか
+        # 問題に前のバージョンの形式（資料の `done`・題名の無い設定・`field` を持つ設定）のものがあるか
         self.legacy = legacy
 
 
 class ItemNotFoundError(MindmapError):
-    """渡した ID の項目が無い。"""
+    """引き渡した ID の項目が無い。"""
 
 
 class SettingsInvalidError(MindmapError):
@@ -48,7 +48,7 @@ class SettingsInvalidError(MindmapError):
 
 
 class OptionNotFoundError(MindmapError):
-    """検討事項が渡した記号の案を持たない（`adopt` の切り替え・`edit_option` の `update`・`remove`）。"""
+    """検討事項が引き渡した記号の案を持たない（`adopt` の切り替え・`edit_option` の `update`・`remove`）。"""
 
 
 class OptionExistsError(MindmapError):
@@ -81,7 +81,7 @@ class PresetNotFoundError(MindmapError):
 
 
 class ItemReferencedError(MindmapError):
-    """消そうとした項目をほかの記録が指している。`lines` に指している記録ごとの `{ファイル名}: {指している側の ID かキーのパス}: {キー}` の行を持つ。"""
+    """削除しようとした項目をほかの記録が指している。`lines` に指している記録ごとの `{ファイル名}: {指している側の ID かキーのパス}: {キー}` の行を持つ。"""
 
 
 class WriteFailedError(MindmapError):
@@ -89,7 +89,7 @@ class WriteFailedError(MindmapError):
 
 
 class ConcurrentWriteError(MindmapError):
-    """置き換える直前に、書き換える種類の YAML が読んだときと違う（ほかのセッションが間に書いた）。"""
+    """置き換える直前に、書き換える種類の YAML が読み込んだときと違う（ほかのセッションが間に書き込んだ）。"""
 
     def __init__(self, file_name: str) -> None:
         """書き換えられたファイル名を持ち、メッセージを `記録がほかから書き換えられました: {ファイル名}` にする。"""
@@ -107,7 +107,7 @@ class NotMindStellaSessionError(MindmapError):
 
 
 class ArgumentError(MindmapError):
-    """ツールが確かめる引数の誤り（一緒に使わない引数・値の形が違う・`out` が `.html` で終わらない）。"""
+    """ツールが確認する引数の誤り（一緒に使用しない引数・値の構造が違う・`out` が `.html` で終わらない）。"""
 
     def __init__(self, argument: str, reason: str) -> None:
         """誤った引数の名前と理由を持ち、メッセージを `引数の誤り: {引数の名前}: {理由}` にする。"""
@@ -116,7 +116,7 @@ class ArgumentError(MindmapError):
 
 
 class OpenTasksRemainError(MindmapError):
-    """手番を返す `commit` で、状態が `未着手`・`進行中` のタスクが残っている。"""
+    """手番を返却する `commit` で、状態が `未着手`・`進行中` のタスクが残っている。"""
 
     def __init__(self, lines: list[str]) -> None:
         """残っているタスクごとの `{ID}: {状態}: {タイトル}` の行を持つ。"""
@@ -128,19 +128,19 @@ class DownloadFailedError(MindmapError):
 
 
 class WorkspaceNewerError(MindmapError):
-    """ワークスペースの版がプラグインの版より新しいのに、手順を当てる・版を書こうとした。メッセージに 2 つの版とプラグインの更新の案内を持つ。"""
+    """ワークスペースのバージョンがプラグインのバージョンより新規ののに、手順を適用する・バージョンを書き込もうとした。メッセージに 2 つのバージョンとプラグインの更新の案内を持つ。"""
 
 
 class StepFailedError(MindmapError):
-    """移し替えの手順が失敗し、写しから戻した。メッセージは `{版} の手順 {番号}（{操作}）: {理由}`。"""
+    """移し替えの手順が失敗し、コピーしから戻した。メッセージは `{バージョン} の手順 {番号}（{操作}）: {理由}`。"""
 
 
 class StepsInvalidError(MindmapError):
-    """プラグインの `steps.yaml` が読めないか、手順の形のスキーマに合わない。`lines` は合わない箇所。"""
+    """プラグインの `steps.yaml` が読み込めないか、手順の構造のスキーマに合わない。`lines` は合わない箇所。"""
 
 
 class ThreadNotFoundError(MindmapError):
-    """渡した ID のスレッドが無い。"""
+    """引き渡した ID のスレッドが無い。"""
 
 
 class ThreadClosedError(MindmapError):
@@ -148,7 +148,7 @@ class ThreadClosedError(MindmapError):
 
 
 class ThreadCloseRejectedError(MindmapError):
-    """取り込み待ちの利用者の書き込みか利用者が未読の AI の書き込みのあるスレッドを、AI がクローズにしようとした。`lines` に当たった条件ごとの書き込みの ID と案内を持つ。"""
+    """取り込み待ちの利用者の書き込みか利用者が未読の AI の書き込みのあるスレッドを、AI がクローズにしようとした。`lines` に該当した条件ごとの書き込みの ID と案内を持つ。"""
 
 
 class WorkspaceIdConflictError(MindmapError):
@@ -156,15 +156,15 @@ class WorkspaceIdConflictError(MindmapError):
 
 
 class CommentInvalidError(MindmapError):
-    """コメント・下書き・まとめて送るの要求のキーが無い・型が違う、本文が空白だけか上限を超える、箇所の形が崩れている。メッセージは `{キーのパス}: {理由}`。"""
+    """コメント・下書き・まとめて送信するの要求のキーが無い・型が違う、本文が空白だけか上限を超える、箇所の構造が崩れている。メッセージは `{キーのパス}: {理由}`。"""
 
 
 class CommentNotFoundError(MindmapError):
-    """渡した ID のコメントがレビュー中に無い。メッセージに無い ID（複数なら `、` でつなぐ）。"""
+    """引き渡した ID のコメントがレビュー中に無い。メッセージに無い ID（複数なら `、` でつなぐ）。"""
 
 
 class CommentConflictError(MindmapError):
-    """箇所が今の項目に合わない・向けた項目が消えた・元に戻す ID が使えない。`stale` に合わないコメントの `(ID, 理由)` を溜めた順に持つ（まとめて送るときだけ）。"""
+    """箇所が今の項目に合わない・向けた項目が消えた・元に戻す ID が使用できない。`stale` に合わないコメントの `(ID, 理由)` を溜めた順に持つ（まとめて送信するときだけ）。"""
 
     def __init__(self, message: str, *, stale: list[tuple[str, str]] | None = None) -> None:
         """合わない理由と、合わないコメントごとの ID と理由を持つ。"""
@@ -173,7 +173,7 @@ class CommentConflictError(MindmapError):
 
 
 class EditInvalidError(MindmapError):
-    """保存待ちの編集の追加の本文の形・キー・値の型が合わない、または保存待ちが空のまま保存した。メッセージは合わないキーと理由。"""
+    """保存待ちの編集の追加の本文の構造・キー・値の型が合わない、または保存待ちが空のまま保存した。メッセージは合わないキーと理由。"""
 
 
 class EditNotFoundError(MindmapError):
@@ -181,7 +181,7 @@ class EditNotFoundError(MindmapError):
 
 
 class EditConflictError(MindmapError):
-    """足す案の記号が既にある、または削除を溜めた項目へ削除以外の編集を溜めようとした。メッセージは理由。"""
+    """追加する案の記号が既にある、または削除を溜めた項目へ削除以外の編集を溜めようとした。メッセージは理由。"""
 
 
 class EditsBlockedError(MindmapError):
@@ -194,10 +194,10 @@ class EditsBlockedError(MindmapError):
 
 
 class ApiError(MindmapError):
-    """MindStella の API とそのツールが返すエラー。`api.problem_response` が problem+json に、入口がツールのエラーにする。"""
+    """MindStella の API とそのツールが返却するエラー。`api.problem_response` が problem+json に、起点がツールのエラーにする。"""
 
     def __init__(self, status: int, stage: str, detail: str, **extra: object) -> None:
-        """ステータス・失敗した段階・日本語の理由と、応答に足す拡張のメンバーを持つ。"""
+        """ステータス・失敗した段階・日本語の理由と、応答に追加する拡張のメンバーを持つ。"""
         super().__init__(detail)
         self.status = status
         self.stage = stage

@@ -1,4 +1,4 @@
-"""migrations/v0.13.0/scripts/place_source_config.py（記録の配信の設定を置く変換）の単体テスト。"""
+"""migrations/v0.13.0/scripts/place_source_config.py（記録の配信の設定を配置する変換）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -33,12 +33,12 @@ EDITED_CONFIG = "version: '3'\nname: 書き換えた配信\n"
 
 @pytest.fixture
 def place_source_config(scripts_dir: Path) -> ModuleType:
-    """v0.13.0 の place_source_config.py を読み込んで返す。"""
+    """v0.13.0 の place_source_config.py を読み込んで返却する。"""
     return load_migration_script(scripts_dir, "v0.13.0", "place_source_config")
 
 
 def _schema_texts(folder: Path) -> dict[str, str]:
-    """フォルダの 8 つのスキーマの中身を返す。"""
+    """フォルダの 8 つのスキーマの中身を返却する。"""
     return {name: (folder / name).read_text(encoding="utf-8") for name in SCHEMA_NAMES}
 
 

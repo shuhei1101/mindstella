@@ -75,10 +75,10 @@ SUMMARY_MAX_LENGTH = 200
 # 変更の検知が外部の変更をまとめるときの説明
 EXTERNAL_SUMMARY = "ほかのセッションの書き込み"
 
-# 書いた元が違う変更の前に、AI のまだまとめていない変更をまとめるときの説明
+# 書き込んだ元が違う変更の前に、AI のまだまとめていない変更をまとめるときの説明
 PENDING_AI_SUMMARY = "まとめる前の AI の書き換え"
 
-# 書いた元
+# 書き込んだ元
 type Writer = Literal["ai", "user", "external"]
 
 # 変更履歴の `before` に入れない、ツールが付けるキー（本文は `body_diff` で持つ）
@@ -109,7 +109,7 @@ class HistoryEntry(TypedDict):
 
     seq: int
     at: str
-    # その回を書き換えた人。このキーを入れる前に積んだ回は持たない
+    # その回を書き換えた人。このキーを入れる前に追加した回は持たない
     by: NotRequired[Writer]
     # 変わったキー → 書き換える前の値。前に無かったキーは `None`
     before: dict[str, Any]
@@ -124,9 +124,9 @@ class RemovedItem(TypedDict):
     id: str
     # 削除した項目の種類
     kind: Kind
-    # 消したときのタイトル
+    # 削除したときのタイトル
     title: str
-    # 消したときに振った通し番号
+    # 削除したときに振った通し番号
     seq: int
     # 削除した項目が持っていた `added_seq`（持たなければ 0）
     added_seq: int
@@ -143,20 +143,20 @@ class ChangeSet(TypedDict):
     changed: list[str]
     # 削除した項目。削除した項目が無いまとまりはキーを持たない
     removed: NotRequired[list[RemovedItem]]
-    # まとめた変更の書いた元。このキーを入れる前のまとまりは持たない
+    # まとめた変更の書き込んだ元。このキーを入れる前のまとまりは持たない
     by: NotRequired[Writer]
 
 
 class Pending(TypedDict):
     """`changes.yaml` の `pending`。"""
 
-    # 足した項目の ID（書き換えた順）
+    # 追加した項目の ID（書き換えた順）
     added: list[str]
-    # 変えた項目の ID（書き換えた順。足した項目は入れない）
+    # 変えた項目の ID（書き換えた順。追加した項目は入れない）
     changed: list[str]
-    # 削除した項目（消した順）。無ければ削除した項目なし
+    # 削除した項目（削除した順）。無ければ削除した項目なし
     removed: NotRequired[list[RemovedItem]]
-    # 入っている変更の書いた元。無ければ `ai`
+    # 入っている変更の書き込んだ元。無ければ `ai`
     by: NotRequired[Literal["ai", "external"]]
 
 
@@ -165,31 +165,31 @@ class ItemHistory(TypedDict, total=False):
 
     created: str
     updated: str
-    # 最後に項目を足した・値を変えた書いた元
+    # 最後に項目を追加した・値を変えた書き込んだ元
     updated_by: Writer
     # 最後に振った通し番号
     seq: int
-    # 足したときの通し番号
+    # 追加したときの通し番号
     added_seq: int
     # 変更履歴（新しい順）
     history: list[HistoryEntry]
-    # 消した変更履歴の通し番号の最大
+    # 削除した変更履歴の通し番号の最大
     history_dropped_seq: int
 
 
 class Changes(TypedDict):
-    """`changes.yaml` の中身。書き換える関数は受け取ったものを書き換えず、新しいものを返す。"""
+    """`changes.yaml` の中身。書き換える関数は受け取ったものを書き換えず、新規のものを返却する。"""
 
     last_seq: int
     sets: list[ChangeSet]
     pending: Pending
-    # AI が最後に読んだ時点。`load_changes` が前回参照した時点（無ければ changes.yaml の前のバージョンの値）で入れ、どちらも無ければキーが無い
+    # AI が最後に読み込んだ時点。`load_changes` が前回参照した時点（無ければ changes.yaml の前のバージョンの値）で入れ、どちらも無ければキーが無い
     read_seq: NotRequired[int]
 
 
 def load_changes(root: Path) -> Changes:
-    """`changes.yaml` を読んでスキーマと突き合わせ、`read_seq` を前回参照した時点にした記録を返す。"""
-    # 前回参照した時点が履歴を読むため、関数の中で読む
+    """`changes.yaml` を読み込んでスキーマと突き合わせ、`read_seq` を前回参照した時点にした記録を返却する。"""
+    # 前回参照した時点が履歴を読み込むため、関数の中で読み込む
     from read_point import load_read_seq
 
     path = records_root(root) / CHANGES_FILE
@@ -200,18 +200,18 @@ def load_changes(root: Path) -> Changes:
         else {"last_seq": 0, "sets": [], "pending": {"added": [], "changed": []}}
     )
     read_seq = load_read_seq(root)
-    # read_point.json がある: その値を使う（無ければ changes.yaml の前のバージョンの値のまま）
+    # read_point.json がある: その値を使用する（無ければ changes.yaml の前のバージョンの値のまま）
     if read_seq is not None:
         record["read_seq"] = read_seq
     return record
 
 
 def _read_changes_file(path: Path) -> Changes:
-    """`changes.yaml` を読んでスキーマと突き合わせる。"""
+    """`changes.yaml` を読み込んでスキーマと突き合わせる。"""
     try:
         value = load_yaml_text(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
-        # YAML として読めない: 全体の問題として送る
+        # YAML として読み込めない: 全体の問題として送信する
         reason = " ".join(str(error).split())
         raise SchemaMismatchError(
             [f"{CHANGES_FILE}: {WHOLE_PATH}: YAML として読めません: {reason}"]
@@ -221,7 +221,7 @@ def _read_changes_file(path: Path) -> Changes:
         Draft202012Validator(schema).iter_errors(value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
-    # スキーマに合わない: 合わない箇所ごとの行を持って送る
+    # スキーマに合わない: 合わない箇所ごとの行を持って送信する
     if errors:
         raise SchemaMismatchError(
             [
@@ -233,7 +233,7 @@ def _read_changes_file(path: Path) -> Changes:
 
 
 def load_item_history(root: Path) -> dict[str, ItemHistory]:
-    """`history.yaml` を読んで項目の ID → 行の辞書を返す。無ければ空の辞書。"""
+    """`history.yaml` を読み込んで項目の ID → 行の辞書を返却する。無ければ空の辞書。"""
     path = records_root(root) / HISTORY_FILE
     # ファイルが無い: どの項目も履歴を持たない
     if not path.is_file():
@@ -250,14 +250,14 @@ def load_item_history(root: Path) -> dict[str, ItemHistory]:
 
 
 def last_updated(root: Path) -> str | None:
-    """`history.yaml` の行のうち最も新しい `updated` を返す。行が無ければ `None`。何も書かない。"""
+    """`history.yaml` の行のうち最も新規の `updated` を返却する。行が無ければ `None`。何も書き込まない。"""
     stamps = [row["updated"] for row in load_item_history(root).values() if "updated" in row]
-    # 日時は UTC のタイムゾーン付き ISO 8601 で揃っているので、文字列の大小で新しい方を選ぶ
+    # 日時は UTC のタイムゾーン付き ISO 8601 で統一されているので、文字列の大小で新規の方を選ぶ
     return max(stamps, default=None)
 
 
 def merge_item_history(item: dict[str, Any], rows: dict[str, ItemHistory]) -> dict[str, Any]:
-    """項目に `history.yaml` のその ID の行のキーを足した新しい項目を返す。行が無ければ項目のまま。"""
+    """項目に `history.yaml` のその ID の行のキーを追加した新規の項目を返却する。行が無ければ項目のまま。"""
     row = rows.get(item.get("id", ""))
     if row is None:
         return item
@@ -265,9 +265,9 @@ def merge_item_history(item: dict[str, Any], rows: dict[str, ItemHistory]) -> di
 
 
 def flush_pending(changes: Changes, by: Literal["ai", "external"], at: str) -> Changes:
-    """書いた元が違う変更を記録する前に、入っている変更をその書いた元のまとまりにした新しい記録を返す。"""
+    """書き込んだ元が違う変更を記録する前に、入っている変更をその書き込んだ元のまとまりにした新規の記録を返却する。"""
     current = changes["pending"].get("by", "ai")
-    # 入っている変更の書いた元が同じ: まとめない
+    # 入っている変更の書き込んだ元が同じ: まとめない
     if current == by:
         return changes
     # 外部の変更は外部の変更のまとまり、AI の変更はまとめる前の AI の書き換えにする
@@ -279,7 +279,7 @@ def flush_pending(changes: Changes, by: Literal["ai", "external"], at: str) -> C
 
 
 def history_limit(settings: dict[str, Any]) -> int:
-    """設定の `history_limit` を返す。無ければ `DEFAULT_HISTORY_LIMIT`。"""
+    """設定の `history_limit` を返却する。無ければ `DEFAULT_HISTORY_LIMIT`。"""
     return int(settings.get("history_limit", DEFAULT_HISTORY_LIMIT))
 
 
@@ -287,7 +287,7 @@ def diff_body(before: str, after: str) -> list[BodyDiffHunk]:
     """書き換えた後の本文を前の本文へ戻す、行の置き換えの並びを作る。"""
     before_lines = before.splitlines()
     after_lines = after.splitlines()
-    # 突き合わせの目印に何度も現れる行（空行など）を使わない既定のまま使う: 大きな書き換えでも長くかからない
+    # 突き合わせの目印に何度も現れる行（空行など）を使用しない既定のまま使用する: 大きな書き換えでも長くかからない
     matcher = difflib.SequenceMatcher(None, after_lines, before_lines)
     return [
         {"line": i1 + 1, "now": after_lines[i1:i2], "before": before_lines[j1:j2]}
@@ -297,12 +297,12 @@ def diff_body(before: str, after: str) -> list[BodyDiffHunk]:
 
 
 def apply_body_diff(text: str, hunks: list[BodyDiffHunk]) -> str | None:
-    """本文に差分を後ろの箇所から当てて前の本文にする。`now` が当てる先の行と合わなければ `None`。"""
+    """本文に差分を後ろの箇所から適用して前の本文にする。`now` が適用する先の行と合わなければ `None`。"""
     lines = text.splitlines()
     for hunk in sorted(hunks, key=lambda entry: entry["line"], reverse=True):
         start = hunk["line"] - 1
         end = start + len(hunk["now"])
-        # 当てる先の行が今の本文の範囲を出るか、`now` と違う
+        # 適用する先の行が今の本文の範囲を出るか、`now` と違う
         if end > len(lines) or lines[start:end] != hunk["now"]:
             return None
         lines[start:end] = hunk["before"]
@@ -323,7 +323,7 @@ def make_entry(
     keys = [
         key for key in dict.fromkeys([*before_item, *after_item]) if key not in NON_HISTORY_KEYS
     ]
-    # 値が違う・消えた・足したキーを、書き換える前の値（前に無ければ None）で持つ
+    # 値が違う・消えた・追加したキーを、書き換える前の値（前に無ければ None）で持つ
     before = {
         key: before_item.get(key)
         for key in keys
@@ -332,7 +332,7 @@ def make_entry(
     }
     body_diff: list[BodyDiffHunk] = []
     if before_body is None and after_body is not None:
-        # 本文を初めて足した回
+        # 本文を初めて追加した回
         before[BODY_KEY] = None
     elif before_body is not None and after_body is not None and before_body != after_body:
         body_diff = diff_body(before_body, after_body)
@@ -352,17 +352,17 @@ def make_entry(
 def stack_history(
     item: dict[str, Any], entry: HistoryEntry | None, limit: int, *, read_seq: int | None
 ) -> dict[str, Any]:
-    """項目の `history` の先頭に 1 回分を足し、保持する回数を超えた古いものを消して、消した回の最大の `seq` を `history_dropped_seq` に残した新しい項目を返す。"""
+    """項目の `history` の先頭に 1 回分を追加し、保持する回数を超えた古いものを削除して、削除した回の最大の `seq` を `history_dropped_seq` に残した新規の項目を返却する。"""
     # 保持する回数が 0: 変更履歴を持たない
     if limit == 0:
         return {
             key: value for key, value in item.items() if key not in ("history", "history_dropped_seq")
         }
-    # 積むものが無い
+    # 追加するものが無い
     if entry is None:
         return item
     stacked = [entry, *item.get("history", [])]
-    # 先頭から保持する回数までと、AI がまだ読んでいない回（`read_seq` より後）は消さない
+    # 先頭から保持する回数までと、AI がまだ読み込んでいない回（`read_seq` より後）は削除しない
     kept = [
         old
         for position, old in enumerate(stacked)
@@ -370,7 +370,7 @@ def stack_history(
     ]
     dropped = [old for old in stacked if old not in kept]
     result = {**item, "history": kept}
-    # 消した回があれば、その最大の seq と今の history_dropped_seq の大きい方を残す
+    # 削除した回があれば、その最大の seq と今の history_dropped_seq の大きい方を残す
     if dropped:
         result["history_dropped_seq"] = max(
             item.get("history_dropped_seq", 0), *(old["seq"] for old in dropped)
@@ -385,7 +385,7 @@ def note_pending(
     *,
     by: Literal["ai", "external"] = "ai",
 ) -> Changes:
-    """まだまとめていない変更に ID を足した新しい記録を返す（通し番号は進めない。進めるのは `advance_seq`）。"""
+    """まだまとめていない変更に ID を追加した新規の記録を返却する（通し番号は進めない。進めるのは `advance_seq`）。"""
     # 削除した項目の記録はそのまま引き継ぐ
     pending: Pending = {
         **changes["pending"],
@@ -393,7 +393,7 @@ def note_pending(
         "changed": list(changes["pending"]["changed"]),
     }
     pending["by"] = by
-    # 足した項目は、変えても changed に入れない。同じ ID は二度足さない
+    # 追加した項目は、変えても changed に入れない。同じ ID は二度足さない
     already = item_id in pending["added"] or (kind == "changed" and item_id in pending["changed"])
     if not already:
         pending[kind].append(item_id)
@@ -401,12 +401,12 @@ def note_pending(
 
 
 def note_removed(changes: Changes, removed: RemovedItem) -> Changes:
-    """`pending.added`・`pending.changed` から消した ID を除き、`pending.removed` の末尾に削除した項目を足した新しい記録を返す（通し番号は進めない。進めるのは `advance_seq`）。"""
+    """`pending.added`・`pending.changed` から削除した ID を除き、`pending.removed` の末尾に削除した項目を追加した新規の記録を返却する（通し番号は進めない。進めるのは `advance_seq`）。"""
     pending = changes["pending"]
     noted: Pending = {
         "added": [item_id for item_id in pending["added"] if item_id != removed["id"]],
         "changed": [item_id for item_id in pending["changed"] if item_id != removed["id"]],
-        # まとめる前に足した項目も、消した ID を振り直さないために記録する
+        # まとめる前に追加した項目も、削除した ID を振り直さないために記録する
         "removed": [*pending.get("removed", []), removed],
     }
     if "by" in pending:
@@ -415,7 +415,7 @@ def note_removed(changes: Changes, removed: RemovedItem) -> Changes:
 
 
 def removed_items(changes: Changes) -> list[RemovedItem]:
-    """`sets[].removed` と `pending.removed` の記録を、消した順（`seq` の小さい順）に並べて返す。"""
+    """`sets[].removed` と `pending.removed` の記録を、削除した順（`seq` の小さい順）に並べて返却する。"""
     collected = [
         removed
         for change_set in changes["sets"]
@@ -426,7 +426,7 @@ def removed_items(changes: Changes) -> list[RemovedItem]:
 
 
 def advance_seq(changes: Changes) -> tuple[Changes, int]:
-    """`last_seq` を 1 進めた新しい記録と、振った番号を返す。"""
+    """`last_seq` を 1 進めた新規の記録と、振った番号を返却する。"""
     seq = changes["last_seq"] + 1
     return {**changes, "last_seq": seq}, seq
 
@@ -434,7 +434,7 @@ def advance_seq(changes: Changes) -> tuple[Changes, int]:
 def commit_pending(
     changes: Changes, summary: str, at: str, *, by: Writer = "ai"
 ) -> tuple[Changes, ChangeSet | None]:
-    """まだまとめていない変更を 1 つのまとまりにした新しい記録と、足したまとまりを返す。"""
+    """まだまとめていない変更を 1 つのまとまりにした新規の記録と、追加したまとまりを返却する。"""
     pending = changes["pending"]
     pending_removed = pending.get("removed", [])
     # まとめるものが無い
@@ -449,7 +449,7 @@ def commit_pending(
         "added": list(pending["added"]),
         "changed": list(pending["changed"]),
     }
-    # 削除した項目があるときだけ、まとまりに写す
+    # 削除した項目があるときだけ、まとまりにコピーする
     if pending_removed:
         change_set["removed"] = list(pending_removed)
     change_set["by"] = by
@@ -462,7 +462,7 @@ def commit_pending(
 
 
 def pending_view(workspace: Workspace, changes: Changes) -> dict[str, Any]:
-    """まだまとめていない項目を、タイトルと変えたキーつきで返し、削除した項目も並べる（`pending` のツールの結果の形）。"""
+    """まだまとめていない項目を、タイトルと変えたキーつきで返却し、削除した項目も並べる（`pending` のツールの結果の構造）。"""
     sets = changes["sets"]
     rows = load_item_history(workspace.root)
     # 最後のまとまりより後の変更履歴だけが、まだまとめていない分
@@ -492,19 +492,19 @@ def pending_view(workspace: Workspace, changes: Changes) -> dict[str, Any]:
 def values_at_read(
     item: dict[str, Any], body: str | None, read_seq: int
 ) -> tuple[dict[str, Any], list[BodyDiffHunk] | None]:
-    """読んだ時点より後に変わったキーの読んだ時点の値と、今の本文を読んだ時点の本文へ戻す差分を組み立てる。"""
-    # 読んだ時点より後の回（新しい順）
+    """読み込んだ時点より後に変わったキーの読み込んだ時点の値と、今の本文を読み込んだ時点の本文へ戻す差分を組み立てる。"""
+    # 読み込んだ時点より後の回（新しい順）
     entries = [entry for entry in item.get("history", []) if entry["seq"] > read_seq]
     before: dict[str, Any] = {}
-    # 新しい回から重ね、同じキーは古い回の値で上書きする（最も古い回の値が読んだ時点の値）
+    # 新規の回から重ね、同じキーは旧回の値で上書きする（最も旧回の値が読み込んだ時点の値）
     for entry in entries:
         before.update(entry["before"])
-    # 今の項目と同じ値に戻っているキーは、変わっていないので返さない
+    # 今の項目と同じ値に戻っているキーは、変わっていないので返却しない
     before = {key: value for key, value in before.items() if item.get(key) != value}
     body_diff: list[BodyDiffHunk] | None = None
     if body is not None:
         text: str | None = body
-        # 本文を変えた回を新しい順に当てて、読んだ時点の本文を作る
+        # 本文を変えた回を新しい順に適用して、読み込んだ時点の本文を作る
         for entry in entries:
             if text is not None and "body_diff" in entry:
                 text = apply_body_diff(text, entry["body_diff"])
@@ -515,9 +515,9 @@ def values_at_read(
 
 
 def changes_since(workspace: Workspace, changes: Changes) -> dict[str, Any]:
-    """AI が最後に読んだ時点より後に足した・変えた・削除した項目を、`changes_since_read` の結果の形に並べる。"""
+    """AI が最後に読み込んだ時点より後に追加した・変えた・削除した項目を、`changes_since_read` の結果の構造に並べる。"""
     read_seq = changes.get("read_seq")
-    # 読んだ時点の記録が無い: 差分を返さない
+    # 読み込んだ時点の記録が無い: 差分を返却しない
     if read_seq is None:
         return {
             "had_read_point": False,
@@ -534,7 +534,7 @@ def changes_since(workspace: Workspace, changes: Changes) -> dict[str, Any]:
     for kind in KINDS:
         for plain in workspace.items[kind]:
             item = merge_item_history(plain, rows)
-            # 読んだ時点より後に足した項目
+            # 読み込んだ時点より後に追加した項目
             if item.get("added_seq", 0) > read_seq:
                 added.append(
                     {
@@ -545,7 +545,7 @@ def changes_since(workspace: Workspace, changes: Changes) -> dict[str, Any]:
                     }
                 )
                 continue
-            # 読んだ時点より後に変えていない項目
+            # 読み込んだ時点より後に変えていない項目
             if item.get("seq", 0) <= read_seq:
                 continue
             before: dict[str, Any] | None = None
@@ -555,7 +555,7 @@ def changes_since(workspace: Workspace, changes: Changes) -> dict[str, Any]:
                 name = item.get("body")
                 body = read_body(workspace, name) if isinstance(name, str) else None
                 before, body_diff = values_at_read(item, body, read_seq)
-                # 変わったキーも本文の差分も残らない項目は返さない
+                # 変わったキーも本文の差分も残らない項目は返却しない
                 if not before and body_diff is None:
                     continue
             changed.append(
@@ -569,7 +569,7 @@ def changes_since(workspace: Workspace, changes: Changes) -> dict[str, Any]:
                     "body_diff": body_diff,
                 }
             )
-    # 読んだ時点に有って、後で削除した項目（読んだ後に足して削除した項目は、読んだ時点にも今にも無いので返さない）
+    # 読み込んだ時点に有って、後で削除した項目（読み込んだ後に追加して削除した項目は、読み込んだ時点にも今にも無いので返却しない）
     removed = [
         {"id": entry["id"], "kind": entry["kind"], "title": entry["title"]}
         for entry in removed_items(changes)
@@ -586,7 +586,7 @@ def changes_since(workspace: Workspace, changes: Changes) -> dict[str, Any]:
 
 
 def _editors_since(item: dict[str, Any], read_seq: int) -> list[str]:
-    """読んだ時点より後の変更履歴の回を書き換えた人を、重なりなく `user`・`external`・`ai` の順で返す（`by` を持たない回は数えない）。"""
+    """読み込んだ時点より後の変更履歴の回を書き換えた人を、重なりなく `user`・`external`・`ai` の順で返却する（`by` を持たない回は数えない）。"""
     editors = {
         entry["by"]
         for entry in item.get("history", [])
@@ -602,6 +602,6 @@ def _existing_items(workspace: Workspace, ids: list[str]) -> list[tuple[str, dic
         try:
             found.append((item_id, find_item(workspace, item_id).item))
         except ItemNotFoundError:
-            # 消えた項目は並べない（点検が参照切れとして知らせる）
+            # 消えた項目は並べない（点検が参照切れとして通知する）
             continue
     return found

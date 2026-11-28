@@ -79,21 +79,21 @@ EXIT_WAIT_SEC = 30
 # プレビューの画面のパス
 PREVIEW_PAGE = "/"
 
-# 終了時のフックを渡す環境変数
+# 終了時のフックを引き渡す環境変数
 STOP_HOOK_ENV = "MINDSTELLA_PREVIEW_STOP_HOOK"
 
-# 2 つのプロセスがそれぞれ案を足す検討事項の件数
+# 2 つのプロセスがそれぞれ案を追加する検討事項の件数
 EDITS_PER_PROCESS = 20
 
-# 案を足す検討事項の数（2 つのプロセスの合計）
+# 案を追加する検討事項の数（2 つのプロセスの合計）
 DECISION_COUNT = 40
 
-# 足す案
+# 追加する案
 NEW_OPTION: dict[str, Any] = {"content": "案 B"}
 
 
 def _run_server(port: str) -> subprocess.CompletedProcess[str]:
-    """`MINDSTELLA_PORT` に port を渡して常駐サーバーを起動し、終わるまで待つ。"""
+    """`MINDSTELLA_PORT` に port を引き渡して常駐サーバーを起動し、終わるまで待つ。"""
     return subprocess.run(
         [sys.executable, str(SERVER_SCRIPT)],
         env={
@@ -111,7 +111,7 @@ def _run_server(port: str) -> subprocess.CompletedProcess[str]:
 
 
 def _edit_many(server: McpServer, root: Path, first: int, errors: list[str]) -> None:
-    """D-{first} から EDITS_PER_PROCESS 件の検討事項へ案 B を足し、エラーになった本文を errors に集める。"""
+    """D-{first} から EDITS_PER_PROCESS 件の検討事項へ案 B を追加し、エラーになった本文を errors に集める。"""
     for number in range(first, first + EDITS_PER_PROCESS):
         result = server.call(
             "edit_option",
@@ -126,7 +126,7 @@ def _edit_many(server: McpServer, root: Path, first: int, errors: list[str]) -> 
 
 
 def test_normal(start_server: StartServer) -> None:
-    """起動したサーバーがツールの一覧を返す（正常系）。"""
+    """起動したサーバーがツールの一覧を返却する（正常系）。"""
     # 準備
     server = start_server()
     # 実行
@@ -156,7 +156,7 @@ def test_normal(start_server: StartServer) -> None:
 
 
 def test_normal_when_tool_fails(tmp_path: Path, start_server: StartServer) -> None:
-    """ワークスペースが無いフォルダを渡すと、ツールのエラーで返してサーバーは動き続ける（正常系）。"""
+    """ワークスペースが無いフォルダを引き渡すと、ツールのエラーで返却してサーバーは動き続ける（正常系）。"""
     # 準備
     server = start_server()
     root = tmp_path / "empty"
@@ -173,7 +173,7 @@ def test_normal_when_tool_fails(tmp_path: Path, start_server: StartServer) -> No
 
 
 def test_normal_when_argument_missing(start_server: StartServer) -> None:
-    """要る引数が無いと、引数の誤りのツールのエラーで返す（正常系）。"""
+    """要る引数が無いと、引数の誤りのツールのエラーで返却する（正常系）。"""
     # 準備
     server = start_server()
     # 実行
@@ -186,7 +186,7 @@ def test_normal_when_argument_missing(start_server: StartServer) -> None:
 def test_normal_when_relative_path_with_session(
     tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
 ) -> None:
-    """2 つのクライアントが別々の作業フォルダを `session` で渡すと、同じ相対パスがそれぞれの作業フォルダのワークスペースを指す（正常系）。"""
+    """2 つのクライアントが別々の作業フォルダを `session` で引き渡すと、同じ相対パスがそれぞれの作業フォルダのワークスペースを指す（正常系）。"""
     # 準備
     make_workspace(make_item("D-1"), name="a/talk")
     make_workspace(make_item("D-2"), name="b/talk")
@@ -212,7 +212,7 @@ def test_normal_when_relative_path_with_session(
 def test_normal_when_relative_path_without_session(
     tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
 ) -> None:
-    """`session` を渡さずに相対パスを渡すと、引数の誤りのツールのエラーで返す（正常系）。"""
+    """`session` を引き渡さずに相対パスを引き渡すと、引数の誤りのツールのエラーで返却する（正常系）。"""
     # 準備
     make_workspace(make_item("D-1"), name="talk")
     server = start_server(cwd=tmp_path)
@@ -228,7 +228,7 @@ def test_normal_when_relative_path_without_session(
 def test_normal_when_two_processes_write(
     make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
 ) -> None:
-    """2 つのプロセスが同じワークスペースへ同時に書いても、どちらの書き換えも失わない（正常系）。"""
+    """2 つのプロセスが同じワークスペースへ同時に書き込んでも、どちらの書き換えも失わない（正常系）。"""
     # 準備
     root = make_workspace(*[make_item(f"D-{number}") for number in range(1, DECISION_COUNT + 1)])
     first = start_server()
@@ -293,7 +293,7 @@ def test_normal_when_client_disconnects(
 
 
 def test_error_when_port_in_use() -> None:
-    """`MINDSTELLA_PORT` のポートで待ち受けられないと、使われているポートを示して終わる（異常系）。"""
+    """`MINDSTELLA_PORT` のポートで待ち受けられないと、使用されているポートを示して終わる（異常系）。"""
     # 準備
     port = free_port()
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as holder:

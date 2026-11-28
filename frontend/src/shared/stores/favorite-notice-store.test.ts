@@ -10,7 +10,7 @@ afterEach(() => {
 });
 
 describe("showFavoriteFailure", () => {
-  // 文と日時を控える（正常系）
+  // 文と日時を記録する（正常系）
   test("show_favorite_failure", () => {
     // 準備
     const { result } = renderHook(() => useFavoriteNotice());

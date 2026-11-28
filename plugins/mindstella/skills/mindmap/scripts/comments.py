@@ -76,7 +76,7 @@ DRAFTS_SCHEMA = "drafts.schema.json"
 # コメントの ID の頭の文字（項目の種類とスレッドの頭の文字と重ならない）
 COMMENT_ID_PREFIX = "C"
 
-# コメントの ID の形（`C-{連番}`）
+# コメントの ID の構造（`C-{連番}`）
 COMMENT_ID_PATTERN = re.compile(rf"^{COMMENT_ID_PREFIX}-(\d+)$")
 
 # まとめて送信した案の選択を 1 つにしたまとまりの説明
@@ -92,7 +92,7 @@ USER_CHOICE_KEY = "user_choice"
 # まだまとめていない変更を先にまとまりにするときの説明（保存待ちの編集の保存と同じ）
 AI_PENDING_SUMMARY = "まとめる前の AI の書き換え"
 
-# 利用者の選択を書いた項目と変更履歴の編集した人
+# 利用者の選択を書き込んだ項目と変更履歴の編集した人
 USER_EDITOR = "user"
 
 
@@ -105,13 +105,13 @@ class ReviewComment:
     target: str | None
     # 選んだ箇所
     loc: Location | None
-    # 前後の空白を除いた本文（一言を添えない案の選択は None で、キーを書かない）
+    # 前後の空白を除いた本文（一言を添えない案の選択は None で、キーを書き込まない）
     body: str | None
     # 溜めた日時
     created: str
-    # 返信先のスレッドの ID（新規スレッドの最初の書き込みは None で、キーを書かない。持つときは target・loc を持たない）
+    # 返信先のスレッドの ID（新規スレッドの最初の書き込みは None で、キーを書き込まない。持つときは target・loc を持たない）
     thread: str | None = None
-    # 案の選択の選んだ案の記号（案の選択でないコメントは None で、キーを書かない。持つときは target が検討事項で、loc・thread を持たない）
+    # 案の選択の選んだ案の記号（案の選択でないコメントは None で、キーを書き込まない。持つときは target が検討事項で、loc・thread を持たない）
     choice: str | None = None
 
 
@@ -134,9 +134,9 @@ class Draft:
     # 入力欄に添えた箇所
     loc: Location | None
     body: str
-    # 書いた日時
+    # 書き込んだ日時
     updated: str
-    # 返信の入力欄が向けるスレッドの ID（キーを書かないときは None。持つときは target・loc を持たない）
+    # 返信の入力欄が向けるスレッドの ID（キーを書き込まないときは None。持つときは target・loc を持たない）
     thread: str | None = None
 
 
@@ -160,12 +160,12 @@ class ReviewCommentView:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CommentInput:
-    """`_parse_comment_input` が確かめた溜める要求。"""
+    """`_parse_comment_input` が確認した溜める要求。"""
 
     target: str | None
     loc: Location | None
     thread: str | None
-    # 前後の空白を除いた本文（案の選択で一言を渡さなければ None）
+    # 前後の空白を除いた本文（案の選択で一言を引き渡さなければ None）
     body: str | None
     # 元に戻すときのコメントの ID と溜めた日時
     id: str | None
@@ -188,7 +188,7 @@ class SentItem:
 
 
 def load_comments(root: Path) -> CommentFile:
-    """`comments.yaml` を読み、スキーマと突き合わせて `CommentFile` にする。"""
+    """`comments.yaml` を読み込み、スキーマと突き合わせて `CommentFile` にする。"""
     value = read_validated(records_root(root) / COMMENTS_FILE, COMMENTS_SCHEMA)
     # ファイルが無い
     if value is None:
@@ -209,7 +209,7 @@ def load_comments(root: Path) -> CommentFile:
 
 
 def load_drafts(root: Path) -> list[Draft]:
-    """`drafts.yaml` を読み、スキーマと突き合わせて下書きの並びにする。"""
+    """`drafts.yaml` を読み込み、スキーマと突き合わせて下書きの並びにする。"""
     value = read_validated(records_root(root) / DRAFTS_FILE, DRAFTS_SCHEMA)
     # ファイルが無い
     if value is None:
@@ -227,7 +227,7 @@ def load_drafts(root: Path) -> list[Draft]:
 
 
 def list_review(workspace: Workspace) -> dict[str, Any]:
-    """レビュー中のコメントに向けた項目のタイトルを付け、下書きと合わせて読み取りの形にする。"""
+    """レビュー中のコメントに向けた項目のタイトルを付け、下書きと合わせて読み取りの構造にする。"""
     views = [
         ReviewCommentView(
             id=comment.id,
@@ -256,7 +256,7 @@ def list_review(workspace: Workspace) -> dict[str, Any]:
 def add_comment(
     root: Path, data: dict[str, Any], now: NowFn = now_utc
 ) -> tuple[ReviewComment, int]:
-    """向けた先（項目と箇所か、返信先のスレッド）と本文・案の選択を確かめ、レビュー中のコメントを 1 件足す。`id` を渡されたら消したコメントを同じ ID で戻す。"""
+    """向けた先（項目と箇所か、返信先のスレッド）と本文・案の選択を確認し、レビュー中のコメントを 1 件足す。`id` を引き渡されたら削除したコメントを同じ ID で戻す。"""
     parsed = _parse_comment_input(data)
     target, loc, thread, body = parsed.target, parsed.loc, parsed.thread, parsed.body
     comment_id, created, choice = parsed.id, parsed.created, parsed.choice
@@ -328,7 +328,7 @@ def add_comment(
         )
     items = sorted([*current.items, comment], key=_number_of)
     _write_comments(root, seq, items)
-    # 新しく溜めたときは、同じ向けた先の下書きを消す（案の選択は下書きを消さない）
+    # 新規に溜めたときは、同じ向けた先の下書きを削除する（案の選択は下書きを削除しない）
     if comment_id is None and choice is None:
         _remove_draft(root, target, loc, thread)
     return comment, len(items)
@@ -343,7 +343,7 @@ def update_comment(root: Path, comment_id: str, data: dict[str, Any]) -> ReviewC
     body = None
     if has_body and data["body"] is not None:
         body = _validate_body(data["body"])
-    # 箇所は外すこと（null）だけを受ける
+    # 箇所は除外すること（null）だけを受ける
     if has_loc and data["loc"] is not None:
         raise CommentInvalidError("loc: null だけを受けます")
     choice = _parse_choice(data["choice"]) if has_choice else None
@@ -353,7 +353,7 @@ def update_comment(root: Path, comment_id: str, data: dict[str, Any]) -> ReviewC
     # その ID のコメントが無い
     if found is None:
         raise CommentNotFoundError(f"コメントがありません: {comment_id}")
-    # 案の選択でないコメントは、選んだ案も本文を消すことも受けない
+    # 案の選択でないコメントは、選んだ案も本文を削除することも受けない
     if found.choice is None and has_choice:
         raise CommentInvalidError("choice: 案の選択のコメントだけが受けます")
     if found.choice is None and has_body and data["body"] is None:
@@ -377,10 +377,10 @@ def update_comment(root: Path, comment_id: str, data: dict[str, Any]) -> ReviewC
 
 
 def delete_comment(root: Path, comment_id: str) -> tuple[ReviewComment, int]:
-    """レビュー中のコメント 1 件を消し、消した中身と消した後の件数を返す。"""
+    """レビュー中のコメント 1 件を削除し、削除した中身と削除した後の件数を返却する。"""
     current = load_comments(root)
     found = next((comment for comment in current.items if comment.id == comment_id), None)
-    # その ID のコメントが無い（既に消した・送ったものを含む）
+    # その ID のコメントが無い（既に削除した・送信したものを含む）
     if found is None:
         raise CommentNotFoundError(f"コメントがありません: {comment_id}")
     items = [comment for comment in current.items if comment.id != comment_id]
@@ -389,13 +389,13 @@ def delete_comment(root: Path, comment_id: str) -> tuple[ReviewComment, int]:
 
 
 def save_draft(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> None:
-    """向けた先（`target` と `loc` の組か、`thread`）の下書きを上書きする。空の本文なら消す。"""
+    """向けた先（`target` と `loc` の組か、`thread`）の下書きを上書きする。空の本文なら削除する。"""
     body = data.get("body")
     # 本文が無いか、文字列でないか、上限を超える
     if not isinstance(body, str) or len(body) > MAX_BODY_CHARS:
         raise CommentInvalidError(f"body: {MAX_BODY_CHARS} 文字以下の文字列で渡してください")
     target, loc, thread = _parse_destination(data)
-    # 空でない本文は、向けた項目・スレッドがあるかを確かめる（無ければ ItemNotFoundError・ThreadNotFoundError）
+    # 空でない本文は、向けた項目・スレッドがあるかを確認する（無ければ ItemNotFoundError・ThreadNotFoundError）
     if body != "":
         if target is not None:
             find_item(load_workspace(root), target)
@@ -416,7 +416,7 @@ def save_draft(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> None:
 def send_comments(
     root: Path, data: dict[str, Any], now: NowFn = now_utc
 ) -> tuple[str, list[SentItem]]:
-    """渡した ID のコメントを全て確かめてから、案の選択は検討事項の `user_choice` へ、ほかはスレッドへ足し、レビュー中から外す。1 件でも合わなければ何も書き換えない。"""
+    """引き渡した ID のコメントを全て確認してから、案の選択は検討事項の `user_choice` へ、ほかはスレッドへ追加し、レビュー中から除外する。1 件でも合わなければ何も書き換えない。"""
     ids = data.get("ids")
     # ids が 1 件以上の文字列の配列でない、または重なりがある
     if not isinstance(ids, list) or not ids or not all(isinstance(entry, str) for entry in ids):
@@ -434,7 +434,7 @@ def send_comments(
 
     workspace = load_workspace(root)
     threads = load_threads(root)
-    # 同じコメントの書き込みが既にあるものは確かめない（足さずに外すだけ）
+    # 同じコメントの書き込みが既にあるものは確認しない（追加せずに除外するだけ）
     sent_already = {post.comment for thread in threads for post in thread.posts}
     stale = [
         (comment.id, reason)
@@ -457,7 +457,7 @@ def send_comments(
     }
     at = now()
     wrote_choices = bool(choices) and _write_user_choices(workspace, choices, at=at)
-    # 利用者の選択を書かなかった: まだまとめていない変更だけを今回の差分の始まりの前に 1 つのまとまりにする
+    # 利用者の選択を書き込まなかった: まだまとめていない変更だけを今回の差分の始まりの前に 1 つのまとまりにする
     if not wrote_choices:
         wrote_choices = _commit_pending_set(workspace, at=at)
 
@@ -479,7 +479,7 @@ def send_comments(
         try:
             sent, sent_posts = append_user_posts(root, posts, now=lambda: at)
         except WriteFailedError:
-            # スレッドを書けなかった: 書いた利用者の選択を書き戻す
+            # スレッドを書き込めなかった: 書き込んだ利用者の選択を書き戻す
             _restore_choice_files(root, choice_previous, wrote_choices)
             raise
     try:
@@ -487,12 +487,12 @@ def send_comments(
             root, current.seq, [comment for comment in current.items if comment.id not in set(ids)]
         )
     except WriteFailedError:
-        # レビュー中を書けなかった: 足したスレッドと利用者の選択を書き戻し、どれも前のままにする
+        # レビュー中を書き込めなかった: 追加したスレッドと利用者の選択を書き戻し、どれも前のままにする
         if posts_to_send:
             _restore_file(threads_path, previous)
         _restore_choice_files(root, choice_previous, wrote_choices)
         raise
-    # 送った返信のスレッドの下書きは消す
+    # 送信した返信のスレッドの下書きは削除する
     for comment in posts_to_send:
         if comment.thread is not None:
             _remove_draft(root, None, None, comment.thread)
@@ -520,17 +520,17 @@ def send_comments(
 
 
 def send_now(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[str, SentPost]:
-    """書き込み 1 件の向けた先と本文を確かめ、レビュー中に溜めずにスレッドへ足す（鍵は呼ぶ側が取る）。"""
-    # 本文と向けた先の形（溜めるときと同じ確かめ）
+    """書き込み 1 件の向けた先と本文を確認し、レビュー中に溜めずにスレッドへ追加する（鍵は呼ぶ側が取る）。"""
+    # 本文と向けた先の構造（溜めるときと同じ確認し）
     body = _validate_body(data.get("body"))
     target, loc, thread = _parse_destination(data)
-    # 今送れる向けた先か（まとめて送るときと同じ理由）
+    # 今送れる向けた先か（まとめて送信するときと同じ理由）
     workspace = load_workspace(root)
     threads = load_threads(root)
     reason = _destination_reason(workspace, threads, target, loc, thread)
     if reason is not None:
         raise CommentConflictError(reason)
-    # まだまとめていない変更を、スレッドより先に 1 つのまとまりにする（書き戻せるよう前の中身を控える）
+    # まだまとめていない変更を、スレッドより先に 1 つのまとまりにする（書き戻せるよう前の中身を記録する）
     at = now()
     changes_path = records_root(root) / CHANGES_FILE_NAME
     changes_previous = changes_path.read_bytes() if changes_path.exists() else None
@@ -550,7 +550,7 @@ def send_now(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[st
             now=lambda: at,
         )
     except WriteFailedError:
-        # スレッドを書けなかった: まとめた changes.yaml を前の中身に戻す
+        # スレッドを書き込めなかった: まとめた changes.yaml を前の中身に戻す
         _restore_choice_files(root, {changes_path: changes_previous}, committed)
         raise
     # 送信を受け付けた時点を、今回の差分の始まりとして記録する（失敗しても送信は取り消さない）
@@ -560,9 +560,9 @@ def send_now(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[st
 
 
 def _parse_comment_input(data: dict[str, Any]) -> CommentInput:
-    """溜める要求の `target`・`loc`・`thread`・`body`・`id`・`created`・`choice` の形を確かめる。"""
+    """溜める要求の `target`・`loc`・`thread`・`body`・`id`・`created`・`choice` の構造を確認する。"""
     has_choice = data.get("choice") is not None
-    # 案の選択は一言（本文）を渡さなくてよい
+    # 案の選択は一言（本文）を引き渡さなくてよい
     body = None if has_choice and data.get("body") is None else _validate_body(data.get("body"))
     target, loc, thread = _parse_destination(data)
     choice = None
@@ -575,7 +575,7 @@ def _parse_comment_input(data: dict[str, Any]) -> CommentInput:
             raise CommentInvalidError("choice: loc・thread と一緒には渡せません")
     comment_id, created = data.get("id"), data.get("created")
     if comment_id is not None:
-        # `C-{数字}` の形でない
+        # `C-{数字}` の構造でない
         if not isinstance(comment_id, str) or COMMENT_ID_PATTERN.match(comment_id) is None:
             raise CommentInvalidError(f"id: {COMMENT_ID_PREFIX}-{{連番}} の形で渡してください")
         # 元に戻す日時が無い
@@ -595,16 +595,16 @@ def _parse_comment_input(data: dict[str, Any]) -> CommentInput:
 
 
 def _parse_choice(value: Any) -> str:
-    """案の選択が `key` に文字列を持つオブジェクトかを確かめ、選んだ案の記号を返す。"""
+    """案の選択が `key` に文字列を持つオブジェクトかを確認し、選んだ案の記号を返却する。"""
     key = value.get("key") if isinstance(value, dict) else None
-    # 形が崩れている
+    # 構造が崩れている
     if not isinstance(key, str) or not key:
         raise CommentInvalidError("choice: {key} のオブジェクトで渡してください")
     return key
 
 
 def _parse_destination(data: dict[str, Any]) -> tuple[str | None, Location | None, str | None]:
-    """要求の向けた先（`target` と `loc` の組か、`thread`）の形を確かめる。"""
+    """要求の向けた先（`target` と `loc` の組か、`thread`）の構造を確認する。"""
     target = data.get("target")
     # 向ける項目が文字列でない
     if target is not None and not isinstance(target, str):
@@ -620,14 +620,14 @@ def _parse_destination(data: dict[str, Any]) -> tuple[str | None, Location | Non
         # 返信先が文字列でない
         if not isinstance(thread, str):
             raise CommentInvalidError("thread: 文字列で渡してください")
-        # 返信先を項目・箇所と一緒に渡した
+        # 返信先を項目・箇所と一緒に引き渡した
         if target is not None or loc is not None:
             raise CommentInvalidError("thread: target・loc と一緒には渡せません")
     return target, loc, thread
 
 
 def _validate_body(value: Any) -> str:
-    """本文が文字列で、前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字かを確かめ、空白を除いた本文を返す。"""
+    """本文が文字列で、前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字かを確認し、空白を除いた本文を返却する。"""
     # 文字列でない
     if not isinstance(value, str):
         raise CommentInvalidError("body: 文字列で渡してください")
@@ -639,14 +639,14 @@ def _validate_body(value: Any) -> str:
 
 
 def _stale_reason(workspace: Workspace, threads: list[Thread], comment: ReviewComment) -> str | None:
-    """向けた項目が消えた・箇所が今の項目に合わない・返信先が無いかクローズ・案を選べないときの理由を返す（送れれば None）。"""
+    """向けた項目が消えた・箇所が今の項目に合わない・返信先が無いかクローズ・案を選べないときの理由を返却する（送信できれば None）。"""
     if comment.choice is not None and comment.target is not None:
         return _check_choice(workspace, comment.target, comment.choice)
     return _destination_reason(workspace, threads, comment.target, comment.loc, comment.thread)
 
 
 def _check_choice(workspace: Workspace, target: str, key: str) -> str | None:
-    """案の選択が向けた検討事項に当てはまるかを確かめ、合わない理由を返す（当てはまれば None）。"""
+    """案の選択が向けた検討事項に当てはまるかを確認し、合わない理由を返却する（当てはまれば None）。"""
     try:
         ref = find_item(workspace, target)
     except ItemNotFoundError:
@@ -670,8 +670,8 @@ def _check_choice(workspace: Workspace, target: str, key: str) -> str | None:
 
 
 def _write_user_choices(workspace: Workspace, choices: list[ReviewComment], *, at: str) -> bool:
-    """送信する案の選択を検討事項の `user_choice` に当て、変更履歴とまとまりを積んで 1 回で書く。書いたかを返す。"""
-    # ツールの処理が点検を読み、点検がこのモジュールを読むため、関数の中で読む
+    """送信する案の選択を検討事項の `user_choice` に適用し、変更履歴とまとまりを追加して 1 回で書き込む。書き込んだかを返却する。"""
+    # ツールの処理が点検を読み込み、点検がこのモジュールを読み込むため、関数の中で読み込む
     from commands import Staged, stage_update
 
     updates: list[tuple[str, dict[str, Any]]] = []
@@ -724,7 +724,7 @@ def _write_user_choices(workspace: Workspace, choices: list[ReviewComment], *, a
 
 
 def _commit_pending_set(workspace: Workspace, *, at: str) -> bool:
-    """`changes.yaml` のまだまとめていない変更を 1 つのまとまりにして書く。まとめる変更が無ければ書かない。書いたかを返す。"""
+    """`changes.yaml` のまだまとめていない変更を 1 つのまとまりにして書き込む。まとめる変更が無ければ書き込まない。書き込んだかを返却する。"""
     loaded = load_changes(workspace.root)
     pending = loaded["pending"]
     # まとめる変更が無い
@@ -743,7 +743,7 @@ def _commit_pending_set(workspace: Workspace, *, at: str) -> bool:
 
 
 def _record_turn_point(root: Path, at: str) -> None:
-    """今の `last_seq` と受け付けた日時を今回の差分の始まりとして書く。書けなくても送信を取り消さない。"""
+    """今の `last_seq` と受け付けた日時を今回の差分の始まりとして書き込む。書き込めなくても送信を取り消さない。"""
     try:
         save_turn_point(root, load_changes(root)["last_seq"], at)
     except (WriteFailedError, OSError) as error:
@@ -752,8 +752,8 @@ def _record_turn_point(root: Path, at: str) -> None:
 
 
 def _restore_choice_files(root: Path, previous: dict[Path, bytes | None], wrote: bool) -> None:
-    """利用者の選択を書いた `decisions.yaml`・`history.yaml`・`changes.yaml` を前の中身に戻し、変更の検知にも戻した中身を伝える。"""
-    # 利用者の選択を書いていない: 戻すものが無い
+    """利用者の選択を書き込んだ `decisions.yaml`・`history.yaml`・`changes.yaml` を前の中身に戻し、変更の検知にも戻した中身を伝える。"""
+    # 利用者の選択を書き込んでいない: 戻すものが無い
     if not wrote:
         return
     for path, content in previous.items():
@@ -774,14 +774,14 @@ def _destination_reason(
     loc: Location | None,
     thread: str | None,
 ) -> str | None:
-    """向けた先（項目と箇所か、返信先のスレッド）へ今送れないときの理由を返す（送れれば None）。"""
+    """向けた先（項目と箇所か、返信先のスレッド）へ今送れないときの理由を返却する（送信できれば None）。"""
     # 返信: 返信先のスレッドが無いかクローズ
     if thread is not None:
         found = _find_thread(threads, thread)
         if found is None:
             return f"スレッド {thread} がありません"
         return _closed_reason(found)
-    # 項目に紐づかないコメントは確かめるものが無い
+    # 項目に紐づかないコメントは確認するものが無い
     if target is None:
         return None
     try:
@@ -794,19 +794,19 @@ def _destination_reason(
 
 
 def _find_thread(threads: list[Thread], thread_id: str) -> Thread | None:
-    """ID のスレッドを返す（無ければ None）。"""
+    """ID のスレッドを返却する（無ければ None）。"""
     return next((thread for thread in threads if thread.id == thread_id), None)
 
 
 def _closed_reason(thread: Thread) -> str | None:
-    """スレッドがクローズのときの理由を返す（オープンなら None）。"""
+    """スレッドがクローズのときの理由を返却する（オープンなら None）。"""
     if thread.status == "closed":
         return f"スレッド {thread.id} はクローズです"
     return None
 
 
 def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
-    """項目のタイトルを返す（項目に紐づかないか、消えていれば None）。"""
+    """項目のタイトルを返却する（項目に紐づかないか、消えていれば None）。"""
     if item_id is None:
         return None
     try:
@@ -816,24 +816,24 @@ def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
 
 
 def _number_of(comment: ReviewComment) -> int:
-    """コメントの ID の連番を返す。"""
+    """コメントの ID の連番を返却する。"""
     return _number_of_id(comment.id)
 
 
 def _number_of_id(comment_id: str) -> int:
-    """コメントの ID の連番を返す。"""
+    """コメントの ID の連番を返却する。"""
     return int(comment_id.removeprefix(f"{COMMENT_ID_PREFIX}-"))
 
 
 def read_validated(path: Path, schema_name: str) -> Any | None:
-    """YAML を読んでスキーマと突き合わせる（ファイルが無ければ None）。"""
+    """YAML を読み込んでスキーマと突き合わせる（ファイルが無ければ None）。"""
     # ファイルが無い: 0 件として扱う
     if not path.is_file():
         return None
     try:
         value = load_yaml_text(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
-        # YAML として読めない: 全体の問題として送る
+        # YAML として読み込めない: 全体の問題として送信する
         reason = " ".join(str(error).split())
         raise SchemaMismatchError(
             [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
@@ -843,7 +843,7 @@ def read_validated(path: Path, schema_name: str) -> Any | None:
         Draft202012Validator(schema).iter_errors(value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
-    # スキーマに合わない: 合わない箇所ごとの行を持って送る
+    # スキーマに合わない: 合わない箇所ごとの行を持って送信する
     if errors:
         raise SchemaMismatchError(
             [
@@ -855,7 +855,7 @@ def read_validated(path: Path, schema_name: str) -> Any | None:
 
 
 def _comment_dict(comment: ReviewComment) -> dict[str, Any]:
-    """コメントを YAML に書く辞書にする（持たない `target`・`loc`・`thread`・`body`・`choice` は書かない）。"""
+    """コメントを YAML に書き込む辞書にする（持たない `target`・`loc`・`thread`・`body`・`choice` は書き込まない）。"""
     result: dict[str, Any] = {"id": comment.id}
     if comment.target is not None:
         result["target"] = comment.target
@@ -872,7 +872,7 @@ def _comment_dict(comment: ReviewComment) -> dict[str, Any]:
 
 
 def _draft_dict(draft: Draft) -> dict[str, Any]:
-    """下書きを YAML に書く辞書にする（持たない `target`・`loc`・`thread` は書かない）。"""
+    """下書きを YAML に書き込む辞書にする（持たない `target`・`loc`・`thread` は書き込まない）。"""
     result: dict[str, Any] = {}
     if draft.target is not None:
         result["target"] = draft.target
@@ -886,7 +886,7 @@ def _draft_dict(draft: Draft) -> dict[str, Any]:
 
 
 def _write_comments(root: Path, seq: int, items: list[ReviewComment]) -> None:
-    """`seq` とコメントの並びを `comments.yaml` に書く。"""
+    """`seq` とコメントの並びを `comments.yaml` に書き込む。"""
     _write_yaml(
         records_root(root) / COMMENTS_FILE,
         {"seq": seq, "items": [_comment_dict(comment) for comment in items]},
@@ -894,7 +894,7 @@ def _write_comments(root: Path, seq: int, items: list[ReviewComment]) -> None:
 
 
 def _write_drafts(root: Path, drafts: list[Draft]) -> None:
-    """下書きの並びを `drafts.yaml` に書く。"""
+    """下書きの並びを `drafts.yaml` に書き込む。"""
     _write_yaml(
         records_root(root) / DRAFTS_FILE, {"items": [_draft_dict(draft) for draft in drafts]}
     )
@@ -903,13 +903,13 @@ def _write_drafts(root: Path, drafts: list[Draft]) -> None:
 def _remove_draft(
     root: Path, target: str | None, loc: Location | None, thread: str | None
 ) -> None:
-    """同じ向けた先の下書きがあれば消す。消せなくても溜めたコメントは残す。"""
+    """同じ向けた先の下書きがあれば削除する。削除できなくても溜めたコメントは残す。"""
     try:
         drafts = load_drafts(root)
         kept = [
             draft for draft in drafts if (draft.target, draft.loc, draft.thread) != (target, loc, thread)
         ]
-        # 消す下書きが無い
+        # 削除する下書きが無い
         if len(kept) == len(drafts):
             return
         _write_drafts(root, kept)
@@ -918,8 +918,8 @@ def _remove_draft(
 
 
 def _restore_file(path: Path, previous: bytes | None) -> None:
-    """ファイルを前の中身に戻す（前が無かったときは消す）。"""
-    # 前は無かった: 足したファイルを消す
+    """ファイルを前の中身に戻す（前が無かったときは削除する）。"""
+    # 前は無かった: 追加したファイルを削除する
     if previous is None:
         path.unlink(missing_ok=True)
         return
@@ -927,7 +927,7 @@ def _restore_file(path: Path, previous: bytes | None) -> None:
 
 
 def _write_yaml(path: Path, data: dict[str, Any] | str) -> None:
-    """ワークスペースの 1 ファイルを一時ファイルから置き換える（文字列はそのまま書く）。"""
+    """ワークスペースの 1 ファイルを一時ファイルから置き換える（文字列はそのまま書き込む）。"""
     text = data if isinstance(data, str) else dump_yaml(data)
     try:
         temp = write_temp(path, text)
@@ -936,6 +936,6 @@ def _write_yaml(path: Path, data: dict[str, Any] | str) -> None:
     try:
         os.replace(temp, path)
     except OSError as error:
-        # 置き換えに失敗: 一時ファイルを消し、前の中身を残す
+        # 置き換えに失敗: 一時ファイルを削除し、前の中身を残す
         remove_files([temp])
         raise write_failed(path, error) from error

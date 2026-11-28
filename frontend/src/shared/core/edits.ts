@@ -1,4 +1,4 @@
-// 保存待ちの編集を記録に当てた表示の値と、項目・キー・案の保存待ちの印の種類
+// 保存待ちの編集を記録に適用した表示の値と、項目・キー・案の保存待ちのマーカーの種類
 import { KIND_KEYS, type Item, type Kind, type MindmapData, type Option } from "@/shared/core/records";
 
 /** 『保存待ちの編集の読み取り』の `items[]` の 1 件 */
@@ -20,12 +20,12 @@ export type BlockedEdit = {
   refs: string[];
 };
 
-/** 保存待ちの印の種類（書き換え・追加 / 削除 / 保存で書き込めなかった） */
+/** 保存待ちのマーカーの種類（書き換え・追加 / 削除 / 保存で書き込めなかった） */
 export type PendingMarkKind = "pending" | "remove" | "blocked";
 
-/** 一覧の画面が受ける編集の入口（配る書き出し・差分の表示中は渡さない） */
+/** 一覧の画面が受ける編集の起点（配る書き出し・差分の表示中は引き渡さない） */
 export type ScreenEdit = {
-  /** 項目の ID → 印の種類（保存待ちの編集がある項目だけ） */
+  /** 項目の ID → マーカーの種類（保存待ちの編集がある項目だけ） */
   marks: Record<string, PendingMarkKind>;
   /** 追加する項目（`id` は仮の ID） */
   adds: Item[];
@@ -44,8 +44,8 @@ const optionOf = (key: string, value: unknown): Option => {
   return { key, content: "", ...(value as Partial<Option>) };
 };
 
-/** 記録の写しに保存待ちの編集を溜めた順に当て、画面に出す値を返す（元の記録は変えない） */
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+/** 記録のコピーしに保存待ちの編集を溜めた順に適用し、画面に出す値を返却する（元の記録は変えない） */
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const applyEdits = (data: MindmapData, edits: readonly PendingEdit[]): MindmapData => {
   const applied = structuredClone(data);
   const find = (id: string): Item | undefined => {
@@ -64,7 +64,7 @@ export const applyEdits = (data: MindmapData, edits: readonly PendingEdit[]): Mi
       if (!KIND_KEYS.includes(kind)) continue;
       const values = { ...(edit.value as Record<string, unknown>) };
       const item = { id: edit.target, created: edit.created, updated: edit.created, ...values } as unknown as Item;
-      // 本文の文字列は、本文の置き場所に移す
+      // 本文の文字列は、本文の配置先に移す
       if (typeof values["body"] === "string") {
         item.body = `${edit.target}.mark.md`;
         applied.bodies[item.body] = values["body"];
@@ -97,7 +97,7 @@ export const applyEdits = (data: MindmapData, edits: readonly PendingEdit[]): Mi
   return applied;
 };
 
-/** 項目（`key` を渡せばそのキーか案）に付ける保存待ちの印の種類。当たる編集が無ければ null */
+/** 項目（`key` を引き渡せばそのキーか案）に付ける保存待ちのマーカーの種類。該当する編集が無ければ null */
 export const pendingMarkOf = ({
   edits,
   blocked,
@@ -111,7 +111,7 @@ export const pendingMarkOf = ({
 }): PendingMarkKind | null => {
   const hits = edits.filter((edit) => {
     if (edit.target !== target) return false;
-    // キーを渡さないときは、その項目への編集の全て
+    // キーを引き渡さないときは、その項目への編集の全て
     if (key === undefined) return true;
     return edit.key === key || (edit.op === "adopt" && edit.value === key);
   });

@@ -36,7 +36,7 @@ const dateColumn = (key: "created" | "updated", label: string) =>
     },
   }) satisfies TableColumn;
 
-/** ID の並びを押せる題に並べる */
+/** ID の並びを押せるタイトルに並べる */
 export const IdLinks = ({ ids, titleOf, onOpen }: { ids: readonly string[]; titleOf: (id: string) => string; onOpen: (id: string) => void }) => (
   <span className="flex flex-col gap-0.5">
     {ids.map((id) => (

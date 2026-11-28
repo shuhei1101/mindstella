@@ -41,7 +41,7 @@ AI_CLOSED = {
 
 
 def _run_hook(cwd: Path) -> subprocess.CompletedProcess[str]:
-    """フックと同じく、標準入力に `cwd` と `source` の JSON を渡してスクリプトを起動する。"""
+    """フックと同じく、標準入力に `cwd` と `source` の JSON を引き渡してスクリプトを起動する。"""
     return subprocess.run(
         [sys.executable, str(RESET_SCRIPT)],
         input=json.dumps({"cwd": str(cwd), "source": "clear"}),
@@ -97,7 +97,7 @@ def test_normal(
 
 
 def test_normal_when_no_workspace(tmp_path: Path, snapshot_tree: SnapshotTree) -> None:
-    """ワークスペースを持たないフォルダでは何も書かずに終わる（正常系）。"""
+    """ワークスペースを持たないフォルダでは何も書き込まずに終わる（正常系）。"""
     # 準備
     before = snapshot_tree(tmp_path)
     # 実行
@@ -115,7 +115,7 @@ def test_normal_when_schema_mismatch(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """読めない threads.yaml は書き換えず、会話の始まりを止めない（正常系）。"""
+    """読み込めない threads.yaml は書き換えず、会話の始まりを止めない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), name="talk")
     write_threads(root, make_thread("TH-1"))

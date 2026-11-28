@@ -22,7 +22,7 @@ BROKEN_THREADS = "items: ["
 
 
 def _read_reads(root: Path) -> list[bool]:
-    """ワークスペースの threads.yaml の全ての書き込みの既読を、並びのまま返す。"""
+    """ワークスペースの threads.yaml の全ての書き込みの既読を、並びのまま返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
     return [post["read"] for thread in data["items"] for post in thread["posts"]]
 
@@ -103,7 +103,7 @@ def test_reset_workspace_when_locked(
 
 
 def test_reset_workspace_when_invalid(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """崩れたスレッドのファイルは飛ばして理由を返す（正常系）。"""
+    """崩れたスレッドのファイルは飛ばして理由を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), raw_files={"threads.yaml": BROKEN_THREADS})
     # 実行
@@ -112,7 +112,7 @@ def test_reset_workspace_when_invalid(make_workspace: MakeWorkspace, make_item: 
     assert reason is not None
     assert "threads.yaml: " in reason
     assert (root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8") == BROKEN_THREADS
-    # ロックが外れている（別の記述子から取り直せる）
+    # ロックが除外されている（別の記述子から取り直せる）
     with (root / RECORD_DIR / LOCK_FILE_NAME).open("a", encoding="utf-8") as probe:
         fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
@@ -154,7 +154,7 @@ def test_main_when_nothing_to_do(
     stdin_text: str,
     expected_stderr_lines: int,
 ) -> None:
-    """ワークスペースが無い・入力が読めないときも 0 で終える（正常系）。"""
+    """ワークスペースが無い・入力が読み込めないときも 0 で終える（正常系）。"""
     # 準備
     stdin = io.StringIO(stdin_text.replace("CWD", str(tmp_path)))
     stderr = io.StringIO()

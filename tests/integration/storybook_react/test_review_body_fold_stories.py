@@ -8,7 +8,7 @@ from .storybook_react_fixture_types import OpenStory
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE = {"width": 390, "height": 844}
 
-# 畳んだときに出す、折り返した後の見た目の行の数
+# 畳んだときに出す、折り返した後の確認した目の行の数
 FOLD_LINES = 5
 
 # 開閉のボタンを出さない本文で、測る間の描き直しを待つミリ秒
@@ -17,13 +17,13 @@ MEASURE_WAIT_MS = 500
 BODY = "[id^=review-body-]"
 MORE = "button[data-part=more]"
 
-# 本文の見た目の行の数（高さ ÷ 行の高さ）を返す
+# 本文の確認した目の行の数（高さ ÷ 行の高さ）を返却する
 BODY_LINES_SCRIPT = """() => {
     const body = document.querySelector('[id^=review-body-]');
     return Math.round(body.getBoundingClientRect().height / parseFloat(getComputedStyle(body).lineHeight));
 }"""
 
-# 本文に畳みの切り取りがかかっているか（はみ出しを隠すか、行の数で切る -webkit-line-clamp を使っていないか）
+# 本文に畳みの切り取りがかかっているか（はみ出しを隠すか、行の数で切る -webkit-line-clamp を使用していないか）
 CLAMP_SCRIPT = """() => {
     const style = getComputedStyle(document.querySelector('[id^=review-body-]'));
     return { clamp: style.webkitLineClamp, overflow: style.overflowY };
@@ -42,8 +42,8 @@ ARROW_ANGLE_SCRIPT = """() => {
 
 
 def _wait_measured(page: Page, hidden: bool) -> None:
-    """本文を測り終える（開閉のボタンの出し分けが決まる）まで待つ。"""
-    # 測り終えるとボタンが出る。出さない本文は、測る間の描き直しを待ってから無いことを確かめる
+    """本文を測り終える（開閉のボタンの出し分けが決定する）まで待つ。"""
+    # 測り終えるとボタンが出る。出さない本文は、測る間の描き直しを待ってから無いことを確認する
     if hidden:
         page.wait_for_selector(BODY)
         page.wait_for_timeout(MEASURE_WAIT_MS)
@@ -52,7 +52,7 @@ def _wait_measured(page: Page, hidden: bool) -> None:
 
 
 def _lines(page: Page) -> int:
-    """本文の見た目の行の数を返す。"""
+    """本文の確認した目の行の数を返却する。"""
     return int(page.evaluate(BODY_LINES_SCRIPT))
 
 
@@ -69,7 +69,7 @@ def test_short(open_story: OpenStory) -> None:
 
 
 def test_folded_lines(open_story: OpenStory) -> None:
-    """改行で 8 行の本文。行の高さの 5 行分までを出してはみ出しを隠し、下向きの印と「続きを表示」を出す（正常系）。"""
+    """改行で 8 行の本文。行の高さの 5 行分までを出してはみ出しを隠し、下向きのマーカーと「続きを表示」を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-reviewbodyfold--folded-lines")
     _wait_measured(page, hidden=False)
@@ -88,7 +88,7 @@ def test_folded_lines(open_story: OpenStory) -> None:
 
 
 def test_folded_wrap(open_story: OpenStory) -> None:
-    """改行の無い長文。折り返した後の見た目の行で 5 行を超えるので畳まれ、「続きを表示」を出す（正常系）。"""
+    """改行の無い長文。折り返した後の確認した目の行で 5 行を超えるので畳まれ、「続きを表示」を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-reviewbodyfold--folded-wrap")
     _wait_measured(page, hidden=False)
@@ -100,7 +100,7 @@ def test_folded_wrap(open_story: OpenStory) -> None:
 
 
 def test_opened(open_story: OpenStory) -> None:
-    """開いた本文。全文を出し、上向きの印と「折りたたむ」を出す（`aria-expanded="true"`）（正常系）。"""
+    """開いた本文。全文を出し、上向きのマーカーと「折りたたむ」を出す（`aria-expanded="true"`）（正常系）。"""
     # 準備・実行
     page = open_story("shared-reviewbodyfold--opened")
     _wait_measured(page, hidden=False)
@@ -115,7 +115,7 @@ def test_opened(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """台の幅 390px。幅が狭くても見た目の 5 行で畳み、「続きを表示」の文字をボタンの中で折り返さない（正常系）。"""
+    """台の幅 390px。幅が狭くても確認した目の 5 行で畳み、「続きを表示」の文字をボタンの中で折り返さない（正常系）。"""
     # 準備
     page = open_story("shared-reviewbodyfold--narrow")
     page.set_viewport_size(NARROW_SIZE)
@@ -147,7 +147,7 @@ def test_folded_lines_when_keyboard(open_story: OpenStory) -> None:
 
 
 def test_id_link(open_story: OpenStory) -> None:
-    """`titles` を渡した本文。記録にある T-14 は項目を開くボタン、対応に無い D-99 は文字のまま出す（正常系）。"""
+    """`titles` を引き渡した本文。記録にある T-14 は項目を開くボタン、対応に無い D-99 は文字のまま出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-reviewbodyfold--id-link")
     _wait_measured(page, hidden=True)

@@ -37,7 +37,7 @@ describe("SendForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  // 閉じた形と開閉（正常系）
+  // 閉じた構造と開閉（正常系）
   test("send_form_when_closed", async () => {
     // 準備
     const onToggleOpen = vi.fn();

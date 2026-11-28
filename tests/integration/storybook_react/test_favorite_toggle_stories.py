@@ -46,7 +46,7 @@ def test_pressed(open_story: OpenStory, state: str, pressed: str) -> None:
 
 
 def test_focused(open_story: OpenStory) -> None:
-    """キーボードでフォーカスすると星のボタンにフォーカスが当たり、輪郭を出す（正常系）。"""
+    """キーボードでフォーカスすると星のボタンにフォーカスが該当し、輪郭を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-favoritetoggle--focused")
     # 検証

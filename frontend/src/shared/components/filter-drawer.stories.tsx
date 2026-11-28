@@ -126,7 +126,7 @@ export const Narrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 用語集で、用語の欄に「移し」を入れている。値の条件より上に「文字を含む」と ID・用語・意味・別名・使わない表記の欄を並べ、見出しの右は「6 件中 1 件」。タグの件数は文字で絞った 1 件で数える。入っている欄は中身を消す × を出す */
+/** 用語集で、用語の欄に「移し」を入れている。値の条件より上に「文字を含む」と ID・用語・意味・別名・使用しない表記の欄を並べ、見出しの右は「6 件中 1 件」。タグの件数は文字で絞った 1 件で数える。入っている欄は中身を削除する × を出す */
 export const TextConditions: Story = {
   args: {
     groups: [{ key: "tags", label: "タグ", values: [{ value: "mindstella", count: 1 }] }],
@@ -166,7 +166,7 @@ export const Presets: Story = {
   },
 };
 
-/** 今のタグの条件が「廃止する画面」と同じ。そのプリセットのボタンを選択済みの見た目にする */
+/** 今のタグの条件が「廃止する画面」と同じ。そのプリセットのボタンを選択済みの確認した目にする */
 export const PresetApplied: Story = {
   args: {
     selected: { tags: ["プレビュー", "サーバー"] },
@@ -208,7 +208,7 @@ export const PresetSaveOpen: Story = {
   },
 };
 
-/** 変更があった項目の条件（未読のまとまりで追加・変更された項目）。先頭に置き、値の前に変更履歴の未読のマーカーと同じ色の丸を付ける */
+/** 変更があった項目の条件（未読のまとまりで追加・変更された項目）。先頭に配置し、値の前に変更履歴の未読のマーカーと同じ色の丸を付ける */
 const changeGroup: FilterGroup = { key: "changed", label: "変更", mark: "change", values: [{ value: "未読の変更あり", count: 2 }] };
 
 /** 検討事項 36 件で、変更の条件を先頭に出す（未読の変更がある項目 2 件） */

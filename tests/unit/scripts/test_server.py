@@ -96,40 +96,40 @@ ADMIN_TOOL_NAMES = (*API_TOOL_NAMES, "server_status", "server_stop")
 
 
 class _FakeHttpServer:
-    """run が呼ばれた引数を控えて、すぐ戻る偽の HTTP のサーバー（uvicorn.Server の代わり）。"""
+    """run が呼ばれた引数を記録して、すぐ戻る偽の HTTP のサーバー（uvicorn.Server の代わり）。"""
 
     def __init__(self, *, on_run: Callable[[], None] | None = None) -> None:
-        """終わり始めの印と、run の引数を控える入れ物を作る。"""
+        """終わり始めのマーカーと、run の引数を記録する入れ物を作る。"""
         self.should_exit = False
         self.socket_names: list[list[tuple[str, int]]] = []
         self._on_run = on_run
 
     def run(self, sockets: list[socket.socket] | None = None) -> None:
-        """動かさずに、渡されたソケットの待ち受けの場所だけを控える。"""
+        """動かさずに、引き渡されたソケットの待ち受けの場所だけを記録する。"""
         self.socket_names.append([sock.getsockname() for sock in sockets or []])
         if self._on_run is not None:
             self._on_run()
 
 
 class _FakeMcpServer:
-    """streamable_http_app の引数を控え、決めたアプリを返す偽の MCP サーバー。"""
+    """streamable_http_app の引数を記録し、決めたアプリを返却する偽の MCP サーバー。"""
 
     def __init__(self) -> None:
-        """アプリの代わりの値と、受け取った引数を控える入れ物を作る。"""
+        """アプリの代わりの値と、受け取った引数を記録する入れ物を作る。"""
         self.app = object()
         self.app_kwargs: list[dict[str, Any]] = []
 
     def streamable_http_app(self, **kwargs: Any) -> object:
-        """受け取った引数を控えて、アプリの代わりを返す。"""
+        """受け取った引数を記録して、アプリの代わりを返却する。"""
         self.app_kwargs.append(kwargs)
         return self.app
 
 
 class _MainSpy:
-    """main へ渡す build と make_server の代わりを作り、受け取った値を控える。"""
+    """main へ引き渡す build と make_server の代わりを作り、受け取った値を記録する。"""
 
     def __init__(self, http_server: _FakeHttpServer) -> None:
-        """make_server が返す偽の HTTP のサーバーを受け取る。"""
+        """make_server が返却する偽の HTTP のサーバーを受け取る。"""
         self.http_server = http_server
         self.mcp_server = _FakeMcpServer()
         self.build_kwargs: dict[str, Any] = {}
@@ -137,56 +137,56 @@ class _MainSpy:
         self.make_server_calls = 0
 
     def build(self, **kwargs: Any) -> _FakeMcpServer:
-        """渡された previews・status・request_stop を控えて、偽の MCP サーバーを返す。"""
+        """引き渡された previews・status・request_stop を記録して、偽の MCP サーバーを返却する。"""
         self.build_calls += 1
         self.build_kwargs.update(kwargs)
         return self.mcp_server
 
     def make_server(self, app: Any) -> _FakeHttpServer:
-        """受け取ったアプリを確かめずに、偽の HTTP のサーバーを返す。"""
+        """受け取ったアプリを確認せずに、偽の HTTP のサーバーを返却する。"""
         self.make_server_calls += 1
         return self.http_server
 
 
 class _RaisingHttpServer(_FakeHttpServer):
-    """run が RuntimeError を送る偽の HTTP のサーバー。"""
+    """run が RuntimeError を送信する偽の HTTP のサーバー。"""
 
     def run(self, sockets: list[socket.socket] | None = None) -> None:
-        """ソケットを控えてから、例外で戻る。"""
+        """ソケットを記録してから、例外で戻る。"""
         super().run(sockets)
         raise RuntimeError("サーバーが落ちました")
 
 
 class _SessionRecorder:
-    """remember_session に渡された値を控える偽の配信の台帳。"""
+    """remember_session に引き渡された値を記録する偽の配信の台帳。"""
 
     def __init__(self) -> None:
-        """渡された値を控える入れ物を作る。"""
+        """引き渡された値を記録する入れ物を作る。"""
         self.remembered: list[tuple[Path, claude_input.Session]] = []
 
     def remember_session(self, root: Path, session: claude_input.Session) -> None:
-        """宛先を書き換えずに、渡されたワークスペースとセッションを控える。"""
+        """宛先を書き換えずに、引き渡されたワークスペースとセッションを記録する。"""
         self.remembered.append((root, session))
 
 
 def _text_of(result: CallToolResult) -> str:
-    """結果の本文（最初の text）を返す。"""
+    """結果の本文（最初の text）を返却する。"""
     content = result.content[0]
     assert isinstance(content, TextContent)
     return content.text
 
 
 def _run_async[T](coroutine: Coroutine[Any, Any, T]) -> T:
-    """動いているイベントループがあっても呼べるよう、新規スレッドで `asyncio.run` を呼んで結果を返す。"""
+    """動いているイベントループがあっても呼べるよう、新規スレッドで `asyncio.run` を呼んで結果を返却する。"""
     outcome: list[T] = []
     errors: list[BaseException] = []
 
     def _target() -> None:
-        """コルーチンを動かし、結果か例外を控える。"""
+        """コルーチンを動かし、結果か例外を記録する。"""
         try:
             outcome.append(asyncio.run(coroutine))
         except BaseException as error:  # noqa: BLE001
-            # スレッドの外へ送り直すため、広く捕まえて控える
+            # スレッドの外へ再送信するため、広く捕まえて記録する
             errors.append(error)
 
     thread = threading.Thread(target=_target)
@@ -198,11 +198,11 @@ def _run_async[T](coroutine: Coroutine[Any, Any, T]) -> T:
 
 
 def _spy_stop_all(monkeypatch: pytest.MonkeyPatch) -> list[serve.PreviewRegistry]:
-    """PreviewRegistry.stop_all を、呼ばれた台帳を控える関数に差し替え、控える入れ物を返す。"""
+    """PreviewRegistry.stop_all を、呼ばれた台帳を記録する関数に差し替え、記録する入れ物を返却する。"""
     stopped: list[serve.PreviewRegistry] = []
 
     def _stop_all(self: serve.PreviewRegistry) -> None:
-        """止めずに、呼ばれた台帳だけを控える。"""
+        """止めずに、呼ばれた台帳だけを記録する。"""
         stopped.append(self)
 
     monkeypatch.setattr(serve.PreviewRegistry, "stop_all", _stop_all)
@@ -219,7 +219,7 @@ def _skip_startup_reconcile(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def registry() -> Iterator[serve.PreviewRegistry]:
-    """配信の台帳を作り、使い終わったら立てた配信を全て止める。"""
+    """配信の台帳を作り、使用し終わったら起動した配信を全て止める。"""
     created = serve.PreviewRegistry(threading.Lock(), port=8784)
     yield created
     created.stop_all()
@@ -242,7 +242,7 @@ def _build(
 
 
 def _write_mindstella_session(state_root: Path, root: Path, claude_session_id: str) -> None:
-    """そのワークスペースの session.json に、Claude Code の session_id を持つ MindStella のセッションを置く。"""
+    """そのワークスペースの session.json に、Claude Code の session_id を持つ MindStella のセッションを配置する。"""
     session = SessionState(
         session="mindstella-ws",
         status="running",
@@ -253,12 +253,12 @@ def _write_mindstella_session(state_root: Path, root: Path, claude_session_id: s
 
 
 def _session_of(cwd: Path) -> dict[str, str]:
-    """作業フォルダが cwd の、tmux の外のセッションの値を返す。"""
+    """作業フォルダが cwd の、tmux の外部のセッションの値を返却する。"""
     return {"cwd": str(cwd), "claude_config_dir": str(cwd / "cfg")}
 
 
 def _listing_of(started: list[tuple[Path, str]]) -> list[dict[str, Any]]:
-    """start したワークスペースと URL から、配信の一覧に出るはずの要素を返す。"""
+    """start したワークスペースと URL から、配信の一覧に出るはずの要素を返却する。"""
     return [{"workspace": str(root.resolve()), "url": url} for root, url in started]
 
 
@@ -318,7 +318,7 @@ def test_main_when_server_raises(monkeypatch: pytest.MonkeyPatch, free_port: int
 
 
 def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
-    """環境変数の外から見る設定を台帳へ渡す（正常系）。"""
+    """環境変数の外から確認する設定を台帳へ引き渡す（正常系）。"""
     # 準備
     _spy_stop_all(monkeypatch)
     spy = _MainSpy(_FakeHttpServer())
@@ -334,7 +334,7 @@ def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_por
 
 
 def test_main_when_transcriber_set(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
-    """環境変数で選んだ文字起こしを台帳へ渡す（正常系）。"""
+    """環境変数で選んだ文字起こしを台帳へ引き渡す（正常系）。"""
     # 準備
     _spy_stop_all(monkeypatch)
     spy = _MainSpy(_FakeHttpServer())
@@ -369,7 +369,7 @@ def test_main_when_transcriber_invalid(caplog: pytest.LogCaptureFixture, free_po
 def test_main_when_home_settings_invalid(
     caplog: pytest.LogCaptureFixture, free_port: int, tmp_path: Path
 ) -> None:
-    """ホームの設定が読めなければ待ち受けずに 1（異常系）。"""
+    """ホームの設定が読み込めなければ待ち受けずに 1（異常系）。"""
     # 準備
     spy = _MainSpy(_FakeHttpServer())
     caplog.set_level(logging.ERROR)
@@ -396,7 +396,7 @@ def test_main_when_stop_requested(monkeypatch: pytest.MonkeyPatch, free_port: in
     spy = _MainSpy(http_server)
 
     def _build(**kwargs: Any) -> _FakeMcpServer:
-        """request_stop を控えてから、偽の MCP サーバーを返す。"""
+        """request_stop を記録してから、偽の MCP サーバーを返却する。"""
         received.update(kwargs)
         return spy.build(**kwargs)
 
@@ -435,7 +435,7 @@ def test_main_when_port_invalid(caplog: pytest.LogCaptureFixture, value: str) ->
 
 
 def test_main_when_port_in_use(caplog: pytest.LogCaptureFixture, listening_port: int) -> None:
-    """ポートが使われていれば待ち受けずに 1（異常系）。"""
+    """ポートが使用されていれば待ち受けずに 1（異常系）。"""
     # 準備
     spy = _MainSpy(_FakeHttpServer())
     caplog.set_level(logging.ERROR)
@@ -529,7 +529,7 @@ def test_build_status(
 def test_run_server_stop(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """配信を返して止めるよう頼む（正常系）。"""
+    """配信を返却して止めるよう頼む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), name="ws")
     url, _ = registry.start(root)
@@ -543,22 +543,22 @@ def test_run_server_stop(
 
 
 def _tool_schemas(tools: list[Any]) -> dict[str, dict[str, Any]]:
-    """ツールの名前 → 入力のスキーマを返す。"""
+    """ツールの名前 → 入力のスキーマを返却する。"""
     return {tool.name: tool.input_schema for tool in tools}
 
 
 def _not_requiring(schemas: dict[str, dict[str, Any]], key: str) -> list[str]:
-    """入力のスキーマの required に key を持たないツールの名前を返す。"""
+    """入力のスキーマの required に key を持たないツールの名前を返却する。"""
     return [name for name, schema in schemas.items() if key not in schema.get("required", [])]
 
 
 def _requiring(schemas: dict[str, dict[str, Any]], key: str) -> list[str]:
-    """入力のスキーマの required に key を持つツールの名前を返す。"""
+    """入力のスキーマの required に key を持つツールの名前を返却する。"""
     return [name for name, schema in schemas.items() if key in schema.get("required", [])]
 
 
 def _lacking_property(schemas: dict[str, dict[str, Any]], key: str) -> list[str]:
-    """入力のスキーマの properties に key を持たないツールの名前を返す。"""
+    """入力のスキーマの properties に key を持たないツールの名前を返却する。"""
     return [name for name, schema in schemas.items() if key not in schema["properties"]]
 
 
@@ -589,7 +589,7 @@ def test_build_server_api_tools() -> None:
 
 
 def _record_update(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    """workspaces.update_workspace を、受けた本文を記録して空の変更を返す関数に差し替える。"""
+    """workspaces.update_workspace を、受けた本文を記録して空の変更を返却する関数に差し替える。"""
     received: list[dict[str, Any]] = []
 
     def _update(workspace_id: str, request: dict[str, Any], _ctx: object) -> dict[str, Any]:
@@ -601,7 +601,7 @@ def _record_update(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
 
 def test_build_server_when_update_workspace_omits_null(monkeypatch: pytest.MonkeyPatch) -> None:
-    """update_workspace は指定した引数だけを本文にして渡す（正常系）。"""
+    """update_workspace は指定した引数だけを本文にして引き渡す（正常系）。"""
     # 準備
     received = _record_update(monkeypatch)
     mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
@@ -662,7 +662,7 @@ def test_build_server_when_update_workspace_flow_conflict(monkeypatch: pytest.Mo
 def test_build_server_when_relative_workspace(
     tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """相対パスの workspace をセッションの作業フォルダから読む（正常系）。"""
+    """相対パスの workspace をセッションの作業フォルダから読み込む（正常系）。"""
     # 準備
     make_workspace(make_item("D-1"), name="ws")
     mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
@@ -681,7 +681,7 @@ def test_build_server_when_relative_workspace(
 def test_build_server_when_user_choices(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """user_choices が利用者が案を選んだ検討事項を返し、何も書き換えない（正常系）。"""
+    """user_choices が利用者が案を選んだ検討事項を返却し、何も書き換えない（正常系）。"""
     # 準備
     root = make_workspace(
         make_item(
@@ -705,7 +705,7 @@ def test_build_server_when_user_choices(
 def test_build_server_when_set_favorite(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """set_favorite でお気に入りを書き、保持した記録の応答を捨てる（正常系）。"""
+    """set_favorite でお気に入りを書き込み、保持した記録の応答を捨てる（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1"))
     previews = serve.PreviewRegistry(threading.Lock(), port=8784)
@@ -758,7 +758,7 @@ def test_build_server_when_session_given(
 
 
 def test_build_server_when_status_route() -> None:
-    """GET /_admin/status が status の結果を返す（正常系）。"""
+    """GET /_admin/status が status の結果を返却する（正常系）。"""
     # 準備
     mcp_server = _build(
         serve.PreviewRegistry(threading.Lock(), port=8784), status=lambda: {"name": "mindstella"}
@@ -805,7 +805,7 @@ def test_call_tool_when_mindmap_error() -> None:
     """MindmapError はツールのエラー（正常系）。"""
 
     def _handler() -> dict[str, Any]:
-        """ワークスペースが無いエラーを送る。"""
+        """ワークスペースが無いエラーを送信する。"""
         raise WorkspaceNotFoundError("ワークスペースがありません: /x")
 
     # 実行
@@ -819,7 +819,7 @@ def test_call_tool_when_unexpected_error() -> None:
     """予期しない例外もトレースバックを出さずツールのエラー（正常系）。"""
 
     def _handler() -> dict[str, Any]:
-        """想定していない例外を送る。"""
+        """想定していない例外を送信する。"""
         raise KeyError("x")
 
     # 実行
@@ -840,7 +840,7 @@ def test_call_tool_when_lock_root(tmp_path: Path) -> None:
     locked_in_handler: list[bool] = []
 
     def _handler() -> dict[str, Any]:
-        """呼ばれたときに鍵を持っているかを控える。"""
+        """呼ばれたときに鍵を持っているかを記録する。"""
         locked_in_handler.append(write_lock.locked())
         return {}
 
@@ -853,12 +853,12 @@ def test_call_tool_when_lock_root(tmp_path: Path) -> None:
 
 
 def test_call_tool_when_lock_require(tmp_path: Path) -> None:
-    """渡した確かめの関数で、前の版の設定ファイルだけのフォルダにも鍵を取る（正常系）。"""
+    """引き渡した確認の関数で、前のバージョンの設定ファイルだけのフォルダにも鍵を取る（正常系）。"""
     # 準備
     (tmp_path / "mindmap.yaml").write_text("", encoding="utf-8")
 
     def _handler() -> dict[str, Any]:
-        """何もせず空の辞書を返す。"""
+        """何もせず空の辞書を返却する。"""
         return {}
 
     # 実行
@@ -874,7 +874,7 @@ def test_call_tool_when_lock_require(tmp_path: Path) -> None:
 
 
 def test_call_tool_when_render() -> None:
-    """render を渡すと本文だけの結果にする（正常系）。"""
+    """render を引き渡すと本文だけの結果にする（正常系）。"""
     # 実行
     result = server.call_tool(
         lambda: {"total": 1},
@@ -921,7 +921,7 @@ def test_error_result() -> None:
 
 
 def test_error_result_when_legacy_format() -> None:
-    """前の版の形式には開き直しを案内する（正常系）。"""
+    """前のバージョンの形式には開き直しを案内する（正常系）。"""
     # 準備
     error = SchemaMismatchError(lines=["docs.yaml: items[0]: done は使えません"], legacy=True)
     # 実行
@@ -952,7 +952,7 @@ def test_resolve_workspace(monkeypatch: pytest.MonkeyPatch, path: str, expected:
 
 
 def _resolve_or_message(path: str) -> str:
-    """セッション無しで絶対パスにした結果か、送られた ArgumentError のメッセージを返す。"""
+    """セッション無しで絶対パスにした結果か、送信された ArgumentError のメッセージを返却する。"""
     try:
         return str(server.resolve_workspace(path, None))
     except ArgumentError as error:
@@ -1078,7 +1078,7 @@ def test_build_server_when_not_hand_back(
     tool: str,
     session_id: str,
 ) -> None:
-    """hand_back を渡さない commit と、失敗した commit と、返信は通知しない（正常系）。"""
+    """hand_back を引き渡さない commit と、失敗した commit と、返信は通知しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), name="ws")
     state_root = tmp_path / "state"
@@ -1105,7 +1105,7 @@ def test_build_server_when_hand_back_open_tasks(
     make_item: MakeItem,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """未着手・進行中のタスクが残っていれば手番を返す commit を拒む（異常系）。"""
+    """未着手・進行中のタスクが残っていれば手番を返却する commit を拒む（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("T-1"),

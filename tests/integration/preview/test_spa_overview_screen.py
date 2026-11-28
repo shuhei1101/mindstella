@@ -22,20 +22,20 @@ NAVIGATE_TIMEOUT_MS = 15_000
 # タイルの見出しの右の「すべて表示」（項目の行は data-id を持つ）
 SHOW_ALL = "> div > button"
 
-# トップバーのタブの帯
+# トップバーのタブのバー
 TABBAR = 'nav[aria-label="項目の種類"]'
 
 # 検討事項・タスク・資料を表示しない種類の既定
 KINDS_WITHOUT_DECISIONS_TASKS_DOCS = ["research", "terms", "notes", "logs"]
 
-# 端末の保存領域（`mindmap-preview:{workspace}`）の表示する種類の上書きを書く
+# 端末の保存領域（`mindmap-preview:{workspace}`）の表示する種類の上書きを書き込む
 SAVE_KINDS_SCRIPT = """(kinds) => {
     const key = `mindmap-preview:${decodeURIComponent(location.pathname.split("/")[2])}`;
     const saved = JSON.parse(localStorage.getItem(key) ?? "{}");
     localStorage.setItem(key, JSON.stringify({ ...saved, kinds }));
 }"""
 
-# 窓・本文の区画のスクロールの大きさと、本文を一番下まで送った後のトップバーとタブの帯の位置を読む
+# 窓・本文の区画のスクロールの大きさと、本文を一番下まで送信した後のトップバーとタブのバーの位置を読み込む
 REGION_JS = """() => {
     const main = document.querySelector('main#main');
     main.scrollTop = main.scrollHeight;
@@ -51,13 +51,13 @@ REGION_JS = """() => {
 
 
 def _spa_search(page: Page) -> dict[str, str]:
-    """React の画面へ移るのを待ち、URL の search の引数を返す。"""
+    """React の画面へ移るのを待ち、URL の search の引数を返却する。"""
     page.wait_for_url("**/w/*/?*tab=*", timeout=NAVIGATE_TIMEOUT_MS)
     return dict(parse_qsl(urlsplit(page.url).query))
 
 
 def _tile_ids(page: Page, tile_id: str) -> list[str]:
-    """タイルに並んでいる行の ID を上から返す。"""
+    """タイルに並んでいる行の ID を上から返却する。"""
     return page.eval_on_selector_all(f"#{tile_id} button[data-id]", "b => b.map(x => x.dataset.id)")
 
 
@@ -68,7 +68,7 @@ def served_unread_threads(
     make_post: MakePost,
     make_thread: MakeThread,
 ) -> str:
-    """AI の書き込みが未読のオープンの TH-1（古い）・TH-2（新しい）・既読の TH-3・未読のクローズの TH-4 を持つワークスペースの配信の URL を返す。"""
+    """AI の書き込みが未読のオープンの TH-1（古い）・TH-2（新規の）・既読の TH-3・未読のクローズの TH-4 を持つワークスペースの配信の URL を返却する。"""
     url, _ = write_review_preview(
         make_item("D-1"),
         threads=(
@@ -100,7 +100,7 @@ def served_unread_threads(
 
 
 def _texts(page: Page, selector: str) -> list[str]:
-    """セレクタに当たる要素の文字を上から返す。"""
+    """セレクタに該当する要素の文字を上から返却する。"""
     return page.eval_on_selector_all(selector, "els => els.map(e => e.textContent)")
 
 
@@ -117,7 +117,7 @@ def test_tiles_are_laid_out(write_sample_preview: WriteSamplePreview, page: Page
 
 
 def test_topbar(write_sample_preview: WriteSamplePreview, page: Page) -> None:
-    """トップバーに題名・概要と表示する種類のタブと件数を出し、概要を選んだ見た目にする（正常系）。"""
+    """トップバーに題名・概要と表示する種類のタブと件数を出し、概要を選んだ確認した目にする（正常系）。"""
     # 準備
     url = write_sample_preview()
     # 実行
@@ -145,7 +145,7 @@ def test_topbar_tab_opens_screen(write_sample_preview: WriteSamplePreview, page:
 
 
 def test_topbar_search_opens_dialog(write_sample_preview: WriteSamplePreview, page: Page) -> None:
-    """トップバーの検索の入口を押すと、SPA の中で全体の検索を開く（正常系）。"""
+    """トップバーの検索の起点を押すと、SPA の中で全体の検索を開く（正常系）。"""
     # 準備
     url = write_sample_preview()
     open_spa(page, url)
@@ -316,7 +316,7 @@ def test_description_when_missing(write_preview: WritePreview, make_item: MakeIt
 
 
 def test_small_tiles_when_empty(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
-    """該当する項目が無いタイルは 0 件と「〇〇はありません。」を出し、「すべて表示」を置かない（正常系）。"""
+    """該当する項目が無いタイルは 0 件と「〇〇はありません。」を出し、「すべて表示」を配置しない（正常系）。"""
     # 準備
     url = write_preview(make_item("D-1", status="決定済み", options=ADOPTED_OPTIONS))
     # 実行
@@ -342,7 +342,7 @@ def test_hidden_kinds_keep_tiles(
     sample_bodies: dict[str, str],
     page: Page,
 ) -> None:
-    """表示しない種類のタイルは残し、その種類の画面へ移る「すべて表示」だけを外す（正常系）。"""
+    """表示しない種類のタイルは残し、その種類の画面へ移る「すべて表示」だけを除外する（正常系）。"""
     # 準備
     settings = {**sample_settings, "display": {"visible_kinds": KINDS_WITHOUT_DECISIONS_TASKS_DOCS}}
     url = write_preview(*sample_items, settings=settings, bodies=sample_bodies)
@@ -386,7 +386,7 @@ def test_kinds_override(
     tabs: list[str],
     open_show_all: int,
 ) -> None:
-    """端末に保存した表示する種類の上書きを読み、タブとタイルの「すべて表示」をワークスペースの既定より優先して上書きの種類に従わせる（正常系）。"""
+    """端末に保存した表示する種類の上書きを読み込み、タブとタイルの「すべて表示」をワークスペースの既定より優先して上書きの種類に従わせる（正常系）。"""
     # 準備
     settings = sample_settings if visible_kinds is None else {**sample_settings, "display": {"visible_kinds": visible_kinds}}
     url = write_preview(*sample_items, settings=settings)
@@ -399,7 +399,7 @@ def test_kinds_override(
     assert page.locator(f"#tile-open {SHOW_ALL}").count() == open_show_all
 
 def test_region(write_sample_preview: WriteSamplePreview, page: Page) -> None:
-    """ページ全体はスクロールせず、タイルは領域の中で縦にスクロールし、帯は見えたまま（正常系）。"""
+    """ページ全体はスクロールせず、タイルは領域の中で縦にスクロールし、バーは見えたまま（正常系）。"""
     # 準備
     url = write_sample_preview()
     open_spa(page, url)
@@ -468,7 +468,7 @@ def test_topbar_comments(write_sample_preview: WriteSamplePreview, page: Page) -
 
 
 def test_diff_marks_not_shown(write_sample_preview: WriteSamplePreview, page: Page) -> None:
-    """差分の表示を React へ移すまで、トップバーに変更履歴の札とタイルの項目の差分の印を出さない（正常系）。"""
+    """差分の表示を React へ移すまで、トップバーに変更履歴の札とタイルの項目の差分のマーカーを出さない（正常系）。"""
     # 準備
     url = write_sample_preview()
     # 実行

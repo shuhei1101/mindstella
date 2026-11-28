@@ -83,7 +83,7 @@ describe("WorkspaceSettingsScreen", () => {
     const select = await screen.findByRole("combobox", { name: "用語集のプリセット" });
     await waitFor(() => expect(select).toBeEnabled());
     await userEvent.click(screen.getByRole("radio", { name: "送信" }));
-    // 文字起こし後の挙動の名前の右に保存待ちの印が付くまで待つ
+    // 文字起こし後の挙動の名前の右に保存待ちのマーカーが付くまで待つ
     const actionField = () => document.querySelector('[data-key="transcription"]');
     await waitFor(() => expect(actionField()).toHaveTextContent("保存待ち"));
     const title = screen.getByRole("textbox", { name: "題名" });

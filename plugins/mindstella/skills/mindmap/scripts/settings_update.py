@@ -1,4 +1,4 @@
-"""設定の更新（`update_settings`）の引数の確かめ・設定の置き換え・設定の書き込み。"""
+"""設定の更新（`update_settings`）の引数の確認し・設定の置き換え・設定の書き込み。"""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from store import (
     write_temp,
 )
 
-# `update_settings` の `settings` に渡せるキー
+# `update_settings` の `settings` に引き渡せるキー
 EDITABLE_KEYS = (
     "summary",
     "description",
@@ -35,10 +35,10 @@ EDITABLE_KEYS = (
     "mdmark",
 )
 
-# 値が `null` のときに消してよい任意のキー
+# 値が `null` のときに削除してよい任意のキー
 REMOVABLE_KEYS = ("description", "links", "history_limit", "display", "transcription")
 
-# 渡すと引数の誤りにする、削除した設定のキー
+# 引き渡すと引数の誤りにする、削除した設定のキー
 REMOVED_KEYS = ("goal", "phases", "playbooks", "targets", "target_label", "categories")
 
 # mdmark の設定のキーと、そのうち `update_settings` で書き換えられるキー
@@ -51,22 +51,22 @@ DISPLAY_KEYS = ("visible_kinds",)
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SettingsStage:
-    """書き込む前にメモリの上で当てた設定。"""
+    """書き込む前にメモリの上で適用した設定。"""
 
-    # 当てた後の設定
+    # 適用した後の設定
     settings: dict[str, Any]
     # 変わった設定のキー
     changed: list[str]
 
 
 def validate_settings_input(settings: dict[str, Any]) -> None:
-    """`settings` のキーを、書き換える前に確かめる。"""
+    """`settings` のキーを、書き換える前に確認する。"""
     removed = [key for key in settings if key in REMOVED_KEYS]
-    # 削除したキーを渡した
+    # 削除したキーを引き渡した
     if removed:
         raise ArgumentError("settings", f"削除したキーです: {'・'.join(removed)}")
     lines = _settings_key_lines(settings)
-    # 書き換えられないキー・消せないキーの null・空の settings
+    # 書き換えられないキー・削除できないキーの null・空の settings
     if lines:
         raise SchemaMismatchError(lines)
 
@@ -74,18 +74,18 @@ def validate_settings_input(settings: dict[str, Any]) -> None:
 def merge_settings(
     current: dict[str, Any], settings: dict[str, Any]
 ) -> tuple[dict[str, Any], list[str]]:
-    """今の設定に渡したキーを当て、置き換えた設定と、値が変わった・消えたキーの名前を返す。"""
-    # キーの並びを保つため、今の設定の写しに当てる
+    """今の設定に引き渡したキーを適用し、置き換えた設定と、値が変わった・消えたキーの名前を返却する。"""
+    # キーの並びを保つため、今の設定のコピーしに適用する
     merged = dict(current)
     changed: list[str] = []
     for key, value in settings.items():
-        # null: キーを消す（元から無ければ変わらない）
+        # null: キーを削除する（元から無ければ変わらない）
         if value is None:
             if key in merged:
                 del merged[key]
                 changed.append(key)
             continue
-        # mdmark: 渡した version・map を当て（map は丸ごと置き換える）、渡さなかった方を残す
+        # mdmark: 引き渡した version・map を適用し（map は丸ごと置き換える）、引き渡さなかった方を残す
         if key == MDMARK_KEY and isinstance(merged.get(key), dict):
             value = {**merged[key], **value}
         # 前と値が違う（無かったキーを含む）ものだけを変わったキーにする
@@ -96,8 +96,8 @@ def merge_settings(
 
 
 def save_settings(workspace: Workspace, settings: dict[str, Any]) -> list[str]:
-    """設定を検証してから `config.yaml` を置き換える。変わらなければ書かずに空を返す。"""
-    # 設定が変わらない: 書かない
+    """設定を検証してから `config.yaml` を置き換える。変わらなければ書き込まずに空を返却する。"""
+    # 設定が変わらない: 書き込まない
     if settings == workspace.settings:
         return []
     # 差し替えた後のワークスペース全体を検証する
@@ -120,14 +120,14 @@ def save_settings(workspace: Workspace, settings: dict[str, Any]) -> list[str]:
 
 
 def stage_settings(workspace: Workspace, settings: dict[str, Any]) -> SettingsStage:
-    """引数を確かめ、設定を置き換え、書かずに結果を返す。"""
+    """引数を確認し、設定を置き換え、書き込まずに結果を返却する。"""
     validate_settings_input(settings)
     merged, changed = merge_settings(workspace.settings, settings)
     return SettingsStage(settings=merged, changed=changed)
 
 
 def update_settings(root: Path, settings: dict[str, Any]) -> dict[str, Any]:
-    """引数を確かめ、設定を置き換えて書く。"""
+    """引数を確認し、設定を置き換えて書き込む。"""
     workspace = load_workspace(root)
     staged = stage_settings(workspace, settings)
     files = save_settings(workspace, staged.settings)
@@ -153,21 +153,21 @@ def update_display(root: Path, body: dict[str, Any]) -> dict[str, Any]:
         raise SettingsInvalidError(
             "、".join(f"{format_path(error.absolute_path)}: {error.message}" for error in found)
         )
-    # 崩れた config.yaml の上には書き足さない
+    # 崩れた config.yaml の上には追記しない
     _, problems = check_settings(root)
     if problems:
         raise build_mismatch_error(problems)
-    # 読んだ設定の display を置き換える（キーの並びは保ち、無ければ末尾に足す）
+    # 読み込んだ設定の display を置き換える（キーの並びは保ち、無ければ末尾に追加する）
     workspace = load_workspace(root)
     settings = {**workspace.settings, "display": display}
-    # 変更履歴にも書き換えのまとまりにも入れず、設定だけを書く
+    # 変更履歴にも書き換えのまとまりにも入れず、設定だけを書き込む
     save_settings(workspace, settings)
     return {"display": display}
 
 
 def _settings_key_lines(settings: dict[str, Any]) -> list[str]:
-    """`settings` が空か、書き換えられないキー・消せないキーの null を持つときの、問題ごとの行を返す。"""
-    # 何も渡していない
+    """`settings` が空か、書き換えられないキー・削除できないキーの null を持つときの、問題ごとの行を返却する。"""
+    # 何も引き渡していない
     if not settings:
         return [f"{SETTINGS_FILE}: {WHOLE_PATH}: 1 つ以上のキーを渡してください"]
     lines: list[str] = []
@@ -175,7 +175,7 @@ def _settings_key_lines(settings: dict[str, Any]) -> list[str]:
         # 書き換えられないキー
         if key not in EDITABLE_KEYS:
             lines.append(f"{SETTINGS_FILE}: {key}: このツールでは書き換えられません")
-        # 必須のキーを null で消そうとした
+        # 必須のキーを null で削除しようとした
         elif value is None and key not in REMOVABLE_KEYS:
             lines.append(f"{SETTINGS_FILE}: {key}: null で消せません")
         # mdmark は version・map だけを書き換えられる（map の中身は設定のスキーマとの突き合わせで弾く）

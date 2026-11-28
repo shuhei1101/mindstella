@@ -1,4 +1,4 @@
-"""v0.4.0: 開発コマンドの『静的検査』の節が lint 層を指す。データの図・検討事項の ID・非機能要件とテスト実行方法の要素の id を新しい Schema の形へ写す。設計書に ID を振り、設計書どうしの参照を ID で書く。モジュール構成の設計書を物理ファイルごとに分ける。"""
+"""v0.4.0: 開発コマンドの『静的検査』のセクションが lint 層を指す。データの図・検討事項の ID・非機能要件とテスト実行方法の要素の id を新規の Schema の構造へコピーする。設計書に ID を振り、設計書どうしの参照を ID で書き込む。モジュール構成の設計書を物理ファイルごとに分ける。"""
 
 import posixpath
 import re
@@ -29,7 +29,7 @@ LINT_LAYER = "dev/設計書/テスト/テスト実行方法#layers[lint]"
 LINT_LAYER_SUFFIX = "#layers[lint]"
 DEV_COMMAND = "dev_command"
 MODULE_KIND = "module"
-# 束ねる設計書を置く、モジュール構成の置き場所の下のフォルダ
+# グループ化する設計書を配置する、モジュール構成の配置先の下のフォルダ
 BUNDLE_FOLDER = "分類"
 # 分けた設計書が要素・テストファイル・補足と別に持つ最上位の項目
 TEST_FILES = "test_files"
@@ -52,22 +52,22 @@ _LINK_RE = re.compile(r'(\]\()([^)\s]+)(\))|(href\s+")([^"]+)(")')
 _INLINE_CODE_RE = re.compile(r"(`+).+?\1")
 # mermaid の `click {ノード} "./…"`・`click {ノード} "../…"`・`click {ノード} href "…"` のリンク先
 _CLICK_PATH_RE = re.compile(r'^\s*click\s+\S+\s+(?:href\s+)?"(?P<target>\.\.?/[^"]*)"')
-# コードブロックの始まりと終わりの行（フェンスと言語）
+# コードブロックの始まりと終了の行（フェンスと言語）
 _FENCE_LINE_RE = re.compile(r"^\s*(```|~~~)\s*(\S*)")
 # 設計書の YAML の拡張子
 _YAML_SUFFIX = ".yaml"
 # 項目のパスの先頭の要素（`functions[resolve_ref]`）
 _FIRST_ELEMENT_RE = re.compile(r"^[^.\[\]]+\[[^\]]*\]")
-# 項目のパスの先頭の補足の節（`notes[features/x.py]` と `notes.name`）
+# 項目のパスの先頭の補足のセクション（`notes[features/x.py]` と `notes.name`）
 _NOTES_SECTION_RE = re.compile(r"^notes(?:\[(?P<bracket>[^\]]+)\]|\.(?P<dot>.+))$")
 _NEW_ID_RE = re.compile(r"([A-Z]+)-(\d+)")
-# `id:` のリンクの項目のパスの `.{キー}` に書けない文字
+# `id:` のリンクの項目のパスの `.{キー}` に書き込めない文字
 _LINK_UNSAFE_RE = re.compile(r'[\s()"#]')
-# データの図のノードの形 → 箱の種類（判定の図の開始・終端は線の向きで決める）
+# データの図のノードの構造 → ボックスの種類（判定の図の開始・終端は線の向きで決める）
 SHAPE_KINDS = {"circle": "process", "cylinder": "store", "stadium": "actor", "diamond": "question"}
-# Mermaid の線の書き方のうち、意味の線へ写すもの（他は既定の `flow` にして消す）
+# Mermaid の線の記載方法のうち、意味の線へコピーするもの（他は既定の `flow` にして削除する）
 LINE_KINDS = {"dotted": "reply"}
-# 図の向きの写し方
+# 図の向きのコピー方法
 DIRECTIONS = {"TB": "TD", "BT": "TD", "RL": "LR"}
 # Mermaid の多重度の片端の記号 → 両端の多重度
 CARDINALITIES = {
@@ -94,7 +94,7 @@ _MULTIPLE = 2
 
 
 def convert(kind, doc):
-    """設計書 1 つを新しい Schema の形へ書き換え、書き換えた項目のパスを返す。"""
+    """設計書 1 つを新規の Schema の構造へ書き換え、書き換えた項目のパスを返却する。"""
     changed = _convert_lint_layer(kind, doc)
     changed += _convert_diagrams(doc, "", tables=doc.get("tables") or [])
     changed += _convert_element_ids(kind, doc)
@@ -103,7 +103,7 @@ def convert(kind, doc):
 
 
 def _convert_lint_layer(kind, doc):
-    """『静的検査』の節に `lint` 層への参照が無ければ足す（`commands` は消さない）。"""
+    """『静的検査』のセクションに `lint` 層への参照が無ければ追加する（`commands` は削除しない）。"""
     if kind != DEV_COMMAND:
         return []
     changed = []
@@ -112,7 +112,7 @@ def _convert_lint_layer(kind, doc):
             continue
         refs = category.get("refs")
         if refs is None:
-            # `commands` の直後（無ければ末尾）に置いて、Schema の項目の並びに揃える
+            # `commands` の直後（無ければ末尾）に配置して、Schema の項目の並びに統一する
             position = (
                 list(category.keys()).index("commands") + 1
                 if "commands" in category
@@ -133,13 +133,13 @@ def _join(path, key):
 
 
 def _convert_diagrams(node, path, *, tables):
-    """設計書の中のデータの図（フローチャート・状態遷移・ER 図）を新しい形へ書き換える。"""
+    """設計書の中のデータの図（フローチャート・状態遷移・ER 図）を新規の構造へ書き換える。"""
     changed = []
     if isinstance(node, dict):
         # フローチャート: ノード・辺・枠・向き
         if "nodes" in node and "edges" in node:
             changed += _convert_flowchart(node, path)
-        # 状態遷移: 図のノード名を消す
+        # 状態遷移: 図のノード名を削除する
         if "states" in node and "transitions" in node:
             for state in node.get("states") or []:
                 if isinstance(state, dict) and "node" in state:
@@ -157,7 +157,7 @@ def _convert_diagrams(node, path, *, tables):
 
 
 def _convert_flowchart(value, path):
-    """ノードの形を箱の種類へ、線の書き方を意味へ、向きを 2 つへ、1 つの枠を `frame` へ写す。"""
+    """ノードの構造をボックスの種類へ、線の記載方法を意味へ、向きを 2 つへ、1 つのブロックを `frame` へコピーする。"""
     changed = []
     nodes = [node for node in value.get("nodes") or [] if isinstance(node, dict)]
     edges = [edge for edge in value.get("edges") or [] if isinstance(edge, dict)]
@@ -187,7 +187,7 @@ def _convert_flowchart(value, path):
         value["direction"] = DIRECTIONS[value["direction"]]
         changed.append(_join(path, "direction"))
     subgraphs = value.get("subgraphs")
-    # 枠が 1 つだけ: `frame` へ写す。2 つ以上は写せないので残す（新しい Schema の検証の誤りになる）
+    # 枠が 1 つだけ: `frame` へコピーする。2 つ以上はコピーできないので残す（新規の Schema の検証の誤りになる）
     if isinstance(subgraphs, list) and len(subgraphs) == 1 and isinstance(subgraphs[0], dict):
         position = list(value.keys()).index("subgraphs")
         frame = CommentedMap()
@@ -200,7 +200,7 @@ def _convert_flowchart(value, path):
 
 
 def _entity_columns(entity, tables):
-    """実体の列（`columns` を持たなければ、`title` か `name` が同じテーブルの列）を返す。"""
+    """実体の列（`columns` を持たなければ、`title` か `name` が同じテーブルの列）を返却する。"""
     if entity.get("columns"):
         return entity["columns"]
     for table in tables:
@@ -210,7 +210,7 @@ def _entity_columns(entity, tables):
 
 
 def _relation_columns(relation, entities, tables):
-    """外部キーの列の `参照: {実体}.{列}` から、関連の（元の列・先の列）を返す（読み取れなければ `None`）。"""
+    """外部キーの列の `参照: {実体}.{列}` から、関連の（元の列・先の列）を返却する（読み取れなければ `None`）。"""
     source, target = str(relation.get("from")), str(relation.get("to"))
     by_name = {str(entity.get("name")): entity for entity in entities if isinstance(entity, dict)}
     # 先の実体の外部キーが元の実体を指す
@@ -236,7 +236,7 @@ def _convert_er(value, path, *, tables):
         matched = _CARDINALITY_RE.match(str(relation["cardinality"]))
         left = CARDINALITIES.get(matched["left"]) if matched else None
         right = CARDINALITIES.get(matched["right"]) if matched else None
-        # 読み替えられない多重度は残す（新しい Schema の検証の誤りになる）
+        # 読み替えられない多重度は残す（新規の Schema の検証の誤りになる）
         if left is None or right is None:
             continue
         position = list(relation.keys()).index("cardinality")
@@ -244,7 +244,7 @@ def _convert_er(value, path, *, tables):
         relation.insert(position, "from_cardinality", left)
         relation.insert(position + 1, "to_cardinality", right)
         columns = _relation_columns(relation, entities, tables)
-        # 読み取れない列は入れない（必須の欠落で検証の誤りになる）。入れる列は `to` の直後に置く
+        # 読み取れない列は入れない（必須の欠落で検証の誤りになる）。入れる列は `to` の直後に配置する
         if columns is not None and "from_column" not in relation:
             after_to = list(relation.keys()).index("to") + 1
             relation.insert(after_to, "from_column", columns[0])
@@ -290,7 +290,7 @@ def _convert_decisions(node, path):
                 moved += matched["ids"].split("・")
             if moved:
                 decisions = node.get(DECISIONS)
-                # 無ければ `refs` の直後に置く
+                # 無ければ `refs` の直後に配置する
                 if decisions is None:
                     node.insert(list(node.keys()).index(REFS) + 1, DECISIONS, [])
                     decisions = node[DECISIONS]
@@ -305,7 +305,7 @@ def _convert_decisions(node, path):
 
 
 def _id_serials(ids):
-    """持っている ID の、接頭辞ごとの連番の最大値を返す。"""
+    """持っている ID の、接頭辞ごとの連番の最大値を返却する。"""
     serials = {}
     for doc_id in ids.by_id:
         matched = _NEW_ID_RE.fullmatch(doc_id)
@@ -316,7 +316,7 @@ def _id_serials(ids):
 
 
 def _new_id(prefix, *, number, ids, serials, reserved):
-    """新しい ID を作る（作業 PR の番号が無ければ `{接頭辞}-{連番}`、あれば `{接頭辞}-{番号}-{連番}`）。"""
+    """新規の ID を作る（作業 PR の番号が無ければ `{接頭辞}-{連番}`、あれば `{接頭辞}-{番号}-{連番}`）。"""
     if number is None:
         # 作業 PR の番号が無いときの連番は、接頭辞ごとに持っている ID の最大の次から
         serials[prefix] = serials.get(prefix, 0) + 1
@@ -339,7 +339,7 @@ def _assign_ids(docs, catalog, number):
         if kind is None or kind.id_prefix is None or "id" in doc:
             continue
         new_id = _new_id(kind.id_prefix, number=number, ids=ids, serials=serials, reserved=reserved)
-        # `id` は最上位の `title` の直前に置く
+        # `id` は最上位の `title` の直前に配置する
         position = list(doc.keys()).index("title") if "title" in doc else 0
         doc.insert(position, "id", new_id)
         changed.setdefault(doc_path, []).append("id")
@@ -351,10 +351,10 @@ def _as_id_ref(value, ids):
     if not isinstance(value, str) or "#" not in value:
         return None
     holder, item_path = value.split("#", 1)
-    # 同じ設計書の中の参照と、既に ID で書いた参照はそのまま
+    # 同じ設計書の中の参照と、既に ID で書き込んだ参照はそのまま
     if holder == "" or DOC_ID_RE.fullmatch(holder):
         return None
-    # 書いてあるとおりのパスで引き、当たらなければ拡張子付きの参照（`{設計書のパス}.yaml#{項目のパス}`）として拡張子を除いたパスで引く
+    # 書き込んであるとおりのパスで引き、該当しなければ拡張子付きの参照（`{設計書のパス}.yaml#{項目のパス}`）として拡張子を除いたパスで引く
     doc_id = ids.by_path.get(holder)
     if doc_id is None:
         doc_id = ids.by_path.get(holder.removesuffix(_YAML_SUFFIX))
@@ -362,7 +362,7 @@ def _as_id_ref(value, ids):
 
 
 def _rewrite_value(owner, position, rewrite):
-    """参照の型の値（文字列か文字列のリスト）を `rewrite` で書き換え、書き換えたかを返す。"""
+    """参照の型の値（文字列か文字列のリスト）を `rewrite` で書き換え、書き換えたかを返却する。"""
     value = owner[position]
     if isinstance(value, list):
         rewritten = False
@@ -388,7 +388,7 @@ def _element_path(path, schema, index, element):
 
 
 def _walk_refs(owner, position, schema, path, registry, rewrite, found):
-    """Schema をたどって参照の型の値を見つけ、書き換えた項目のパスを `found` に足す（`x-key` の無いリストの中も辿る）。"""
+    """Schema をたどって参照の型の値を見つけ、書き換えた項目のパスを `found` に追加する（`x-key` の無いリストの中も辿る）。"""
     value = owner[position]
     schema = resolve_schema(schema, registry=registry)
     # 参照の型そのものか、その配列
@@ -421,7 +421,7 @@ def _walk_refs(owner, position, schema, path, registry, rewrite, found):
 
 
 def _rewrite_refs(docs, catalog, rewrite_for):
-    """参照の型の値を、設計書ごとの `rewrite_for(設計書のパス)` が返す書き換えで書き換える。"""
+    """参照の型の値を、設計書ごとの `rewrite_for(設計書のパス)` が返却する書き換えで書き換える。"""
     changed = {}
     for doc_path in sorted(docs):
         kind = catalog.kind_for_path(doc_file(doc_path))
@@ -468,7 +468,7 @@ def _rewrite_sources(docs, catalog, ids):
 
 
 def _has_connectivity_tests(element):
-    """要素自身か、その `methods` の要素が疎通テストを持つかを返す。"""
+    """要素自身か、その `methods` の要素が疎通テストを持つかを返却する。"""
     if element.get(CONNECTIVITY_TESTS):
         return True
     methods = element.get(METHODS)
@@ -478,15 +478,15 @@ def _has_connectivity_tests(element):
 
 
 def _test_name(test_file):
-    """テストファイル名から拡張子とテストの接頭辞・接尾辞（`test_`・`_test`・`.test`・`.spec`）を除いた名前を返す。"""
+    """テストファイル名から拡張子とテストの接頭辞・接尾辞（`test_`・`_test`・`.test`・`.spec`）を除いた名前を返却する。"""
     name = _EXTENSION_RE.sub("", posixpath.basename(test_file))
     return re.sub(r"^test_|_test$|\.test$|\.spec$", "", name)
 
 
 def _match_external_test_file(test_file, containers):
-    """疎通テストのファイルが物理ファイル名に当たらないとき、設計書の疎通テストを持つ物理ファイルから選ぶ。
+    """疎通テストのファイルが物理ファイル名に該当しないとき、設計書の疎通テストを持つ物理ファイルから選ぶ。
 
-    1 つならそれを、2 つ以上なら物理ファイルのフォルダ名がテストの名前に当たるものを返す（決まらなければ None）。
+    1 つならそれを、2 つ以上なら物理ファイルのフォルダ名がテストの名前に該当するものを返却する（決定しなければ None）。
     """
     if len(containers) == 1:
         return containers[0]
@@ -496,7 +496,7 @@ def _match_external_test_file(test_file, containers):
 
 
 def _match_test_file(test_file, containers):
-    """テストファイルのディレクトリと名前から、対応する物理ファイル（`container`）を 1 つ選ぶ（決まらなければ None）。"""
+    """テストファイルのディレクトリと名前から、対応する物理ファイル（`container`）を 1 つ選ぶ（決定しなければ None）。"""
     name = _test_name(test_file)
     test_dir = posixpath.dirname(test_file)
     matched = []
@@ -505,7 +505,7 @@ def _match_test_file(test_file, containers):
         base = _EXTENSION_RE.sub("", posixpath.basename(container)).strip("_")
         if base != name:
             continue
-        # テストファイルのディレクトリが、物理ファイルのディレクトリ（空なら全てに当たる）で終わる候補
+        # テストファイルのディレクトリが、物理ファイルのディレクトリ（空なら全てに該当する）で終わる候補
         container_dir = posixpath.dirname(container)
         if (
             container_dir
@@ -518,7 +518,7 @@ def _match_test_file(test_file, containers):
         return None
     longest = max(length for length, _ in matched)
     best = [container for length, container in matched if length == longest]
-    # ディレクトリの一致が最も長いものが 1 つならそれを返す
+    # ディレクトリの一致が最も長いものが 1 つならそれを返却する
     return best[0] if len(best) == 1 else None
 
 
@@ -529,7 +529,7 @@ def _anchor(text):
 
 
 def _map_strings(node, rewrite):
-    """辞書・リストの中の文字列の値を `rewrite` で書き換え、書き換えたかを返す（キーは書き換えない）。"""
+    """辞書・リストの中の文字列の値を `rewrite` で書き換え、書き換えたかを返却する（キーは書き換えない）。"""
     changed = False
     entries = node.items() if hasattr(node, "items") else enumerate(node)
     for position, value in list(entries):
@@ -545,13 +545,13 @@ def _map_strings(node, rewrite):
 
 
 def _sub_links(text, resolve):
-    """コードの外の Markdown のリンクと `click` の `href`、mermaid のコードブロックの中の `href` だけを `resolve` で書き換える。"""
+    """コードの外部の Markdown のリンクと `click` の `href`、mermaid のコードブロックの中の `href` だけを `resolve` で書き換える。"""
     out = []
     fence = None
     language = ""
     for line in text.splitlines(keepends=True):
         fence_match = _FENCE_LINE_RE.match(line)
-        # コードブロックの始まりと終わりの行はそのまま残す
+        # コードブロックの始まりと終了の行はそのまま残す
         if fence_match is not None and (fence is None or fence_match.group(1) == fence):
             if fence is None:
                 fence, language = fence_match.group(1), fence_match.group(2)
@@ -581,7 +581,7 @@ def _sub_links(text, resolve):
 
 
 def _container_title(title, container):
-    """物理ファイルの設計書の title を返す（元の title が物理ファイル名で終わるならそのまま）。"""
+    """物理ファイルの設計書の title を返却する（元の title が物理ファイル名で終わるならそのまま）。"""
     name = posixpath.basename(container)
     if title == name or str(title).endswith(f" / {name}"):
         return title
@@ -589,7 +589,7 @@ def _container_title(title, container):
 
 
 def _rewrite_links(docs, *, moved_from, targets):
-    """分けた設計書を指すリンクと、移した中身の相対リンクを、分けた先の置き場所から見たパスへ書き直す。"""
+    """分けた設計書を指すリンクと、移した中身の相対リンクを、分けた先の配置先から確認したパスへ書き直す。"""
     changed = {}
     for doc_path in sorted(docs):
         old_path = moved_from.get(doc_path, doc_path)
@@ -604,7 +604,7 @@ def _rewrite_links(docs, *, moved_from, targets):
             old_folder=old_folder,
             new_folder=new_folder,
         ):
-            """リンク 1 つを書き直す（書き直さないものはそのまま返す）。"""
+            """リンク 1 つを書き直す（書き直さないものはそのまま返却する）。"""
             groups = match.groups()
             head, target, tail = groups[:3] if groups[1] is not None else groups[3:]
             path_part, _, anchor = target.partition("#")
@@ -613,7 +613,7 @@ def _rewrite_links(docs, *, moved_from, targets):
                 return match.group(0)
             if path_part.startswith(("http://", "https://")):
                 return match.group(0)
-            # 書かれた設計書の元のフォルダを基準に、リンク先の設計書を解く
+            # 書き込まれた設計書の元のフォルダを基準に、リンク先の設計書を解く
             target_old = (
                 posixpath.normpath(posixpath.join(old_folder, path_part)).removesuffix(".yaml")
                 if path_part
@@ -627,11 +627,11 @@ def _rewrite_links(docs, *, moved_from, targets):
                 if destination is not None:
                     new_target = destination
                     retargeted = True
-            # 書かれた設計書が動かず、向け先も変わらないリンクはそのまま
+            # 書き込まれた設計書が動かず、向け先も変わらないリンクはそのまま
             if not retargeted and doc_path == old_path:
                 return match.group(0)
             if new_target == doc_path:
-                # 向け先が書かれた設計書自身なら `#{アンカー}` だけにする
+                # 向け先が書き込まれた設計書自身なら `#{アンカー}` だけにする
                 if not anchor:
                     return match.group(0)
                 return f"{head}#{anchor}{tail}"
@@ -647,7 +647,7 @@ def _rewrite_links(docs, *, moved_from, targets):
 
 
 def _element_lists(kind, catalog):
-    """モジュール構成の Schema の、要素（`container` を持つ項目）の一覧の項目を `properties` の順に返す（項目 → `x-key`）。"""
+    """モジュール構成の Schema の、要素（`container` を持つ項目）の一覧の項目を `properties` の順に返却する（項目 → `x-key`）。"""
     registry = catalog.registry
     schema = resolve_schema(kind.schema, registry=registry)
     lists = {}
@@ -662,7 +662,7 @@ def _element_lists(kind, catalog):
 
 
 def _doc_elements(doc, element_lists):
-    """設計書の要素を `(一覧の項目, 要素の項目のパス, 要素)` の並びで返す（`properties` の順・元の並び）。"""
+    """設計書の要素を `(一覧の項目, 要素の項目のパス, 要素)` の並びで返却する（`properties` の順・元の並び）。"""
     found = []
     for key, list_key in element_lists.items():
         elements = doc.get(key)
@@ -693,19 +693,19 @@ def _ordered_doc(values, schema):
 
 
 def _bundle_path(folder, doc_path):
-    """物理ファイルを 2 つ以上持っていた設計書の、束ねる設計書のパス（拡張子の部分を除く）にする。"""
+    """物理ファイルを 2 つ以上持っていた設計書の、グループ化する設計書のパス（拡張子の部分を除く）にする。"""
     relative = doc_path[len(folder) + 1 :]
     return f"{folder}/{BUNDLE_FOLDER}/{_EXTENSIONS_RE.sub('', relative)}"
 
 
 def _is_module(doc_path, catalog):
-    """設計書のパスがモジュール構成の設計書かを返す。"""
+    """設計書のパスがモジュール構成の設計書かを返却する。"""
     kind = catalog.kind_for_path(doc_file(doc_path))
     return kind is not None and kind.kind == MODULE_KIND
 
 
 def _split_module_docs(docs, catalog, *, number):
-    """モジュール構成の設計書を物理ファイルごとの設計書と束ねる設計書へ分け、参照とリンクを分けた先へ向ける。"""
+    """モジュール構成の設計書を物理ファイルごとの設計書とグループ化する設計書へ分け、参照とリンクを分けた先へ向ける。"""
     kind = catalog.get(MODULE_KIND)
     if kind is None or kind.folder is None:
         return {}
@@ -816,7 +816,7 @@ def _split_module_docs(docs, catalog, *, number):
                     own = [name for name in containers[path] if name in connective]
                     container = _match_external_test_file(str(test_file), own)
                 elif container is None and len(containers[path]) == 1:
-                    # 名前で決まらない単体テストのファイルは、元の設計書の物理ファイルが 1 つだけならそこへ振り分ける
+                    # 名前で決定しない単体テストのファイルは、元の設計書の物理ファイルが 1 つだけならそこへ振り分ける
                     container = containers[path][0]
                 if container is None:
                     problems.append(
@@ -842,14 +842,14 @@ def _split_module_docs(docs, catalog, *, number):
             heir_of[container] = None
     # 物理ファイルの設計書へ ID を引き継いだ元の設計書
     heirs = {heir for heir in heir_of.values() if heir is not None}
-    # 束ねる設計書にする対象と、そのパス
+    # グループ化する設計書にする対象と、そのパス
     bundle_paths = {}
     for path in targets:
         if not elements[path]:
             bundle_paths[path] = f"{folder}/{BUNDLE_FOLDER}/{path[len(folder) + 1 :]}"
         elif len(containers[path]) >= _MULTIPLE or path not in heirs:
             bundle_paths[path] = _bundle_path(folder, path)
-    # 束ねる設計書のパスが、他の束ねる設計書か物理ファイルの設計書のパスと重なるものは誤りにする
+    # グループ化する設計書のパスが、他のグループ化する設計書か物理ファイルの設計書のパスと重なるものは誤りにする
     bundle_owners = defaultdict(list)
     for path, bundle_path in bundle_paths.items():
         bundle_owners[bundle_path].append(path)
@@ -870,7 +870,7 @@ def _split_module_docs(docs, catalog, *, number):
                     reason=f"束ねる設計書のパスが重なります: {others}",
                 )
             )
-    # 決められないものがあれば、どの設計書も書き換えずに誤りを全て返す
+    # 決められないものがあれば、どの設計書も書き換えずに誤りを全て返却する
     if problems:
         raise ConversionRejected(tuple(problems))
     # ID の振り方を用意する
@@ -905,7 +905,7 @@ def _split_module_docs(docs, catalog, *, number):
         notes = CommentedMap()
         for path in source_paths:
             source_notes = docs[path].get(NOTES) or {}
-            # ID を引き継いだ設計書の補足は全て、それ以外は物理ファイルと同じ名前の節を持つ
+            # ID を引き継いだ設計書の補足は全て、それ以外は物理ファイルと同じ名前のセクションを持つ
             for name, text in source_notes.items():
                 if (path == heir or name == container) and name not in notes:
                     notes[name] = text
@@ -920,7 +920,7 @@ def _split_module_docs(docs, catalog, *, number):
         moved_from[new_path] = first
         origins[new_path] = list(source_paths)
     new_ids = {path: doc["id"] for path, doc in new_docs.items()}
-    # 束ねる設計書を作り、要素の無い設計書を束ねる設計書の置き場所へ移す
+    # グループ化する設計書を作り、要素の無い設計書をグループ化する設計書の配置先へ移す
     bundles = {}
     for path, bundle_path in bundle_paths.items():
         if not elements[path]:
@@ -945,7 +945,7 @@ def _split_module_docs(docs, catalog, *, number):
             moved_from[bundle_path] = path
             origins[bundle_path] = [path]
             bundles[path] = bundle_path
-    # 要素・補足の節が移った先を、元の設計書ごとに引けるようにする
+    # 要素・補足のセクションが移った先を、元の設計書ごとに引けるようにする
     home = {}
     anchors = defaultdict(dict)
     for container, lists in by_container.items():
@@ -960,7 +960,7 @@ def _split_module_docs(docs, catalog, *, number):
                     anchors[path].setdefault(_anchor(str(title)), new_path)
     for path in targets:
         for name in docs[path].get(NOTES) or {}:
-            # 物理ファイルと同じ名前の節はその物理ファイルへ、物理ファイルを 1 つだけ持っていた設計書の節はその物理ファイルへ、それ以外は束ねる設計書へ
+            # 物理ファイルと同じ名前のセクションはその物理ファイルへ、物理ファイルを 1 つだけ持っていた設計書のセクションはその物理ファイルへ、それ以外はグループ化する設計書へ
             if name in containers[path]:
                 home[(path, f"{NOTES}:{name}")] = f"{folder}/{name}"
             elif path in heirs:
@@ -976,7 +976,7 @@ def _split_module_docs(docs, catalog, *, number):
             mapping[""] = f"{folder}/{containers[path][0]}"
         link_targets[path] = mapping
     new_ids.update({path: doc.get("id") for path, doc in new_docs.items()})
-    # 対象の設計書を除き、作った設計書を足す
+    # 対象の設計書を除き、作った設計書を追加する
     for path in targets:
         docs.pop(path, None)
     for new_path, doc in new_docs.items():
@@ -990,7 +990,7 @@ def _split_module_docs(docs, catalog, *, number):
             split_ids[doc_id] = path
 
     def rewrite_for(doc_path):
-        """設計書 1 つの参照の値を書き換える関数を返す。"""
+        """設計書 1 つの参照の値を書き換える関数を返却する。"""
         owners = origins.get(doc_path, [])
 
         def rewrite(value):
@@ -1018,7 +1018,7 @@ def _split_module_docs(docs, catalog, *, number):
                     destination_id = new_ids.get(destination)
                     if destination_id is None:
                         return None
-                    # 同じ設計書の中の参照は `#` だけのまま、ID で書いた参照は移した先の ID にする
+                    # 同じ設計書の中の参照は `#` だけのまま、ID で書き込んだ参照は移した先の ID にする
                     if holder == "":
                         return None if destination == doc_path else f"{destination_id}#{item_path}"
                     return None if destination_id == holder else f"{destination_id}#{item_path}"
@@ -1032,12 +1032,12 @@ def _split_module_docs(docs, catalog, *, number):
         changed.setdefault(doc_path, []).extend(
             path for path in paths if path not in changed.get(doc_path, [])
         )
-    # 作った設計書は載せない
+    # 作った設計書は記載しない
     return {path: paths for path, paths in changed.items() if path not in new_paths}
 
 
 def _walk_texts(owner, position, schema, path, registry, rewrite, found):
-    """Schema をたどって参照の型でない文字列の値を `rewrite` で書き換え、書き換えた項目のパスを `found` に足す。"""
+    """Schema をたどって参照の型でない文字列の値を `rewrite` で書き換え、書き換えた項目のパスを `found` に追加する。"""
     value = owner[position]
     schema = resolve_schema(schema, registry=registry)
     # 参照の型の値は書き換えない
@@ -1075,7 +1075,7 @@ def _walk_texts(owner, position, schema, path, registry, rewrite, found):
 
 
 def _element_anchors(value, schema, path, registry, anchors):
-    """`x-key` を持つリストの要素ごとに、`title` と `x-key` の値のアンカー → 項目のパスの組を `anchors` に足す。"""
+    """`x-key` を持つリストの要素ごとに、`title` と `x-key` の値のアンカー → 項目のパスの組を `anchors` に追加する。"""
     schema = resolve_schema(schema, registry=registry)
     if hasattr(value, "keys"):
         properties = schema.get("properties") or {}
@@ -1100,13 +1100,13 @@ def _element_anchors(value, schema, path, registry, anchors):
 
 
 def _link_item_path(item_path):
-    """項目のパスを `id:` のリンクに書ける形にする（空白・括弧などを含むキーの段は `[{キー}]` にする。書けなければ None）。"""
+    """項目のパスを `id:` のリンクに書き込める構造にする（空白・括弧などを含むキーの段階は `[{キー}]` にする。書き込めなければ None）。"""
     segments = parse_item_path(item_path)
     parts = []
     for index, segment in enumerate(segments):
         text = segment.key if segment.selector is None else f"{segment.key}[{segment.selector}]"
         if index > 0 and _LINK_UNSAFE_RE.search(segment.key):
-            # 前の段が選ぶ値を持つと `[...]` を続けられない
+            # 前の段階が選ぶ値を持つと `[...]` を続けられない
             if segments[index - 1].selector is not None or segment.selector is not None:
                 return None
             parts[-1] = f"{parts[-1]}[{segment.key}]"
@@ -1137,7 +1137,7 @@ def _anchor_index(doc, kind, registry):
 
 
 def _id_link(doc_id, item_path):
-    """`id:{ID}#{項目のパス}` を返す（重なりありか、リンクに書けない項目のパスなら None）。"""
+    """`id:{ID}#{項目のパス}` を返却する（重なりありか、リンクに書き込めない項目のパスなら None）。"""
     if item_path is None:
         return None
     link_path = _link_item_path(item_path)
@@ -1145,21 +1145,21 @@ def _id_link(doc_id, item_path):
 
 
 def _path_and_click_links(text):
-    """本文の Markdown のパスのリンクと、mermaid の `click` のパスのリンクを、文字列の中の位置の順に返す。"""
+    """本文の Markdown のパスのリンクと、mermaid の `click` のパスのリンクを、文字列の中の位置の順に返却する。"""
     links = list(find_path_links(text))
     fence = None
     language = ""
     offset = 0
     for line in text.splitlines(keepends=True):
         fence_match = _FENCE_LINE_RE.match(line)
-        # コードブロックの始まりと終わりを追う
+        # コードブロックの始まりと終了を追う
         if fence_match is not None and (fence is None or fence_match.group(1) == fence):
             if fence is None:
                 fence, language = fence_match.group(1), fence_match.group(2)
             else:
                 fence, language = None, ""
         elif fence is None or language == "mermaid":
-            # mermaid のコードブロックの中と、コードブロックで囲まない図の行だけ click のパスのリンクを当てる
+            # mermaid のコードブロックの中と、コードブロックで囲まない図の行だけ click のパスのリンクを適用する
             match = _CLICK_PATH_RE.match(line)
             if match is not None:
                 path, _, anchor = match.group("target").partition("#")
@@ -1182,7 +1182,7 @@ def _rewrite_path_links(docs, catalog):
     element_indexes = {}
 
     def elements_of(doc_path):
-        """設計書の要素のアンカーの索引を 1 回だけ作って返す（種別を引けない設計書は空）。"""
+        """設計書の要素のアンカーの索引を 1 回だけ作って返却する（種別を引けない設計書は空）。"""
         if doc_path not in element_indexes:
             kind = catalog.kind_for_path(doc_file(doc_path))
             element_indexes[doc_path] = (
@@ -1191,7 +1191,7 @@ def _rewrite_path_links(docs, catalog):
         return element_indexes[doc_path]
 
     def anchors_of(doc_path):
-        """設計書のアンカーの索引を 1 回だけ作って返す（種別を引けない設計書は空）。"""
+        """設計書のアンカーの索引を 1 回だけ作って返却する（種別を引けない設計書は空）。"""
         if doc_path not in indexes:
             kind = catalog.kind_for_path(doc_file(doc_path))
             indexes[doc_path] = (
@@ -1200,13 +1200,13 @@ def _rewrite_path_links(docs, catalog):
         return indexes[doc_path]
 
     def search_kind(target, anchor):
-        """リンク先のパスの種別の全ての設計書で要素のアンカーを引き、当たる項目が 1 つだけならその ID と項目のパスを返す。"""
+        """リンク先のパスの種別の全ての設計書で要素のアンカーを引き、該当する項目が 1 つだけならその ID と項目のパスを返却する。"""
         kind = catalog.kind_for_path(doc_file(target))
         hits = []
         for doc_path in sorted(docs):
             if doc_path not in ids.by_path or catalog.kind_for_path(doc_file(doc_path)) is not kind:
                 continue
-            # 節の見出しは設計書をまたいで同じ文言が多いので、要素の論理名・物理名だけで引く
+            # セクションの見出しは設計書をまたいで同じ文言が多いので、要素の論理名・物理名だけで引く
             index = elements_of(doc_path)
             if anchor in index:
                 hits.append((doc_path, index[anchor]))
@@ -1215,7 +1215,7 @@ def _rewrite_path_links(docs, catalog):
         return _id_link(ids.by_path[hits[0][0]], hits[0][1])
 
     def resolve(holder, link):
-        """リンク 1 つの書き換え先を返す（書き換えないときは None）。"""
+        """リンク 1 つの書き換え先を返却する（書き換えないときは None）。"""
         target = path_link_target(holder, link, catalog=catalog)
         if target is None:
             return None
@@ -1257,7 +1257,7 @@ def _rewrite_path_links(docs, catalog):
 
 
 def convert_all(docs, catalog, *, number):
-    """ID の無い設計書に ID を振り、パスで書いた参照を ID で書く参照へ書き換え、モジュール構成の設計書を物理ファイルごとに分ける。"""
+    """ID の無い設計書に ID を振り、パスで書き込んだ参照を ID で書き込む参照へ書き換え、モジュール構成の設計書を物理ファイルごとに分ける。"""
     changed = _assign_ids(docs, catalog, number)
     # 振った後の ID の索引で参照を書き換える
     ids = build_doc_id_index(docs)
@@ -1276,5 +1276,5 @@ def convert_all(docs, catalog, *, number):
         changed.setdefault(doc_path, []).extend(
             path for path in paths if path not in changed.get(doc_path, [])
         )
-    # 分けて無くなった設計書は載せない
+    # 分けて無くなった設計書は記載しない
     return {path: paths for path, paths in changed.items() if path in docs}

@@ -1,4 +1,4 @@
-"""部品設計『既定の保存の確かめ.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
+"""部品設計『既定の保存の確認し.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from .storybook_react_fixture_types import OpenStory
 # 狭い幅（Storybook の画面幅を 320px にしたときの幅と高さ）
 NARROW_SIZE = {"width": 320, "height": 720}
 
-# 確かめの中身（モーダルの枠は確かめのダイアログが持つ）
+# 確認の中身（モーダルのブロックは確認のダイアログが持つ）
 DIALOG = "#storybook-root"
 
 # 回るマーカーを重ねるまで（1 秒）を待つ上限のミリ秒
@@ -21,12 +21,12 @@ def _open(open_story: OpenStory, state: str) -> Page:
 
 
 def _rows(page: Page) -> list[str]:
-    """項目の行の文字を上から返す。"""
+    """項目の行の文字を上から返却する。"""
     return page.locator(f"{DIALOG} [data-part=row]").all_inner_texts()
 
 
 def _focused(page: Page) -> str:
-    """フォーカスのある要素の文字を返す。"""
+    """フォーカスのある要素の文字を返却する。"""
     return page.evaluate("document.activeElement?.textContent?.trim() ?? ''")
 
 
@@ -63,7 +63,7 @@ def test_busy(open_story: OpenStory) -> None:
 
 
 def test_error_read_only(open_story: OpenStory) -> None:
-    """ワークスペースのフォルダに書き込めず保存できなかった。理由と直し方を出し、もう一度保存できる（正常系）。"""
+    """ワークスペースのフォルダに書き込めず保存できなかった。理由と修正方法を出し、もう一度保存できる（正常系）。"""
     # 準備・実行
     page = _open(open_story, "error-read-only")
     # 検証
@@ -77,7 +77,7 @@ def test_error_read_only(open_story: OpenStory) -> None:
 
 
 def test_error_offline(open_story: OpenStory) -> None:
-    """サーバーが止まっていて保存できなかった。コメントを送れなかったときと同じ直し方を出す（正常系）。"""
+    """サーバーが止まっていて保存できなかった。コメントを送信できなかったときと同じ直し方を出す（正常系）。"""
     # 準備・実行
     page = _open(open_story, "error-offline")
     # 検証
@@ -88,7 +88,7 @@ def test_error_offline(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 320px で外した種類が多い。値を折り返す（正常系）。"""
+    """幅 320px で除外した種類が多い。値を折り返す（正常系）。"""
     # 準備・実行
     page = _open(open_story, "narrow")
     page.set_viewport_size(NARROW_SIZE)

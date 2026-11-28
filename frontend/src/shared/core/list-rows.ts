@@ -23,7 +23,7 @@ export const CHANGED_VALUE = "未読の変更あり";
 
 const LEADING_CONDITION_KEYS = [CHANGED_FILTER_KEY, "kind", "type", "status", "tags"];
 
-/** 未読の変更がある項目だけが値を持つ「変更」の列（表には出さず、絞り込みとドロワーの条件にだけ使う） */
+/** 未読の変更がある項目だけが値を持つ「変更」の列（表には出さず、絞り込みとドロワーの条件にだけ使用する） */
 export const changedColumn = <R extends { id: string }>(ids: ReadonlySet<string>): ListColumn<R> => ({
   key: CHANGED_FILTER_KEY,
   label: "変更",
@@ -46,7 +46,7 @@ const compareValues = <R,>(column: ListColumn<R>, a: string, b: string): number 
   return rank(a) - rank(b);
 };
 
-/** 条件ごとに合う行を返す（条件の中はどれかに当たればよく、条件の間は全てに当たる。タグは `tagMatch` が `all` のとき全てを持つ行） */
+/** 条件ごとに合う行を返却する（条件の中はどれかに該当すればよく、条件の間は全てに該当する。タグは `tagMatch` が `all` のとき全てを持つ行） */
 export const filterRows = <R,>({ rows, columns, filters, tagMatch = "all" }: { rows: readonly R[]; columns: readonly ListColumn<R>[]; filters: Filters; tagMatch?: TagMatch }): R[] => {
   const active = Object.entries(filters).filter(([, values]) => values.length > 0);
   return rows.filter((row) =>
@@ -89,7 +89,7 @@ export const sortRows = <R,>({ rows, columns, sort }: { rows: readonly R[]; colu
     .map(({ row }) => row);
 };
 
-/** 今の並べ替えから次の並べ替えを返す（昇順 → 降順 → 解除） */
+/** 今の並べ替えから次の並べ替えを返却する（昇順 → 降順 → 解除） */
 export const nextSort = (sort: string | undefined, key: string): string | undefined => {
   if (sort === key) return `-${key}`;
   return sort === `-${key}` ? undefined : key;

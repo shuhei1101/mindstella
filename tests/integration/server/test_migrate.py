@@ -39,42 +39,42 @@ from .fixture_types import (
     WriteThreads,
 )
 
-# プラグインの版（plugins/mindstella/version.ini の 1 行目）
+# プラグインのバージョン（plugins/mindstella/version.ini の 1 行目）
 PLUGIN_VERSION = plugin_version()
 
-# 版を記録する前の形式から並ぶ手順の版（migrations/ の全ての手順の版）
+# バージョンを記録する前の形式から並ぶ手順のバージョン（migrations/ の全ての手順のバージョン）
 STEP_VERSIONS = step_versions_after(None)
 
-# 手順 3（set_default）が失敗する、題名を足す手順の版
+# 手順 3（set_default）が失敗する、題名を追加する手順のバージョン
 SUMMARY_STEP_VERSION = "v0.3.0"
 
-# ワークスペースの版を持つファイルの名前
+# ワークスペースのバージョンを持つファイルの名前
 VERSION_FILE = "mindstella-version.ini"
 
-# 渡す題名
+# 引き渡す題名
 SUMMARY = "要件出しのスキルを設計する"
 
-# 前の版の設定ファイルの名前と、今の設定ファイルの名前
+# 前のバージョンの設定ファイルの名前と、今の設定ファイルの名前
 LEGACY_SETTINGS = "mindmap.yaml"
 SETTINGS = "config.yaml"
 
-# 読めない mindmap.yaml（閉じていないフローの配列）
+# 読み込めない mindmap.yaml（閉じていないフローの配列）
 BROKEN_SETTINGS = "field: [\n"
 
-# 版が新しいワークスペースに書く版
+# バージョンが新規のワークスペースに書き込むバージョン
 NEWER_VERSION = "v99.0.0"
 
-# 資料を mdmark の今の書き方へ移す手順の版と、その前の版
+# 資料を mdmark の今の記載方法へ移す手順のバージョンと、その前のバージョン
 MDMARK_STEP_VERSION = "v0.13.0"
 
-# 資料を mdmark の今の書き方へ移す手順の、v0.13.0 の中の番号
+# 資料を mdmark の今の記載方法へ移す手順の、v0.13.0 の中の番号
 MDMARK_STEP_INDEX = 5
 BEFORE_MDMARK_VERSION = "v0.12.1"
 
 # v0.13.0 までの config.yaml の、プレビューの配信の固定のポート
 FIXED_PREVIEW_PORT = 47800
 
-# mdmark の今の版で廃止した flow の範囲の定義（種類 llm・script のノード）
+# mdmark の今のバージョンで廃止した flow の範囲の定義（種類 llm・script のノード）
 RETIRED_FLOW = {
     "title": "問い合わせへの自動返信",
     "scope": "メールを受け取ってから下書きを作るまで",
@@ -104,7 +104,7 @@ RETIRED_FLOW = {
     ],
 }
 
-# mdmark の今の版で廃止した sequence の範囲の定義
+# mdmark の今のバージョンで廃止した sequence の範囲の定義
 RETIRED_SEQUENCE = {
     "title": "問い合わせ 1 通の流れ",
     "participants": [
@@ -115,7 +115,7 @@ RETIRED_SEQUENCE = {
 }
 
 
-# 子プロセスで `migrate` を呼び、結果か例外を JSON で標準出力に書くコード
+# 子プロセスで `migrate` を呼び、結果か例外を JSON で標準出力に書き込むコード
 RUNNER = """
 import json, sys
 from pathlib import Path
@@ -180,13 +180,13 @@ def _migrate(
 
 
 def _retired_range(directive: str, definition: dict[str, Any]) -> str:
-    """廃止した図の範囲（マーカーと JSON のコードブロック）を返す。"""
+    """廃止した図の範囲（マーカーと JSON のコードブロック）を返却する。"""
     body = json.dumps(definition, ensure_ascii=False, indent=2)
     return f"<!-- {directive} -->\n\n```json\n{body}\n```\n\n<!-- /{directive} -->\n"
 
 
 def _make_mdmark_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> Path:
-    """A-1 に flow・sequence の図、A-2 に引数を書いた表のマーカーを持つ、v0.12.1 のワークスペースを作る。"""
+    """A-1 に flow・sequence の図、A-2 に引数を書き込んだ表のマーカーを持つ、v0.12.1 のワークスペースを作る。"""
     root = make_workspace(
         make_item("A-1", body="docs/A-1.md"),
         make_item("A-2", body="docs/A-2.md"),
@@ -201,17 +201,17 @@ def _make_mdmark_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
-    """ワークスペースの種類ごとの YAML の項目の並びを読む。"""
+    """ワークスペースの種類ごとの YAML の項目の並びを読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))["items"]
 
 
 def _read_docs(root: Path) -> list[dict[str, Any]]:
-    """ワークスペースの資料の並びを読む。"""
+    """ワークスペースの資料の並びを読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))["items"]
 
 
 def _mtimes(root: Path) -> dict[str, int]:
-    """フォルダの下の全てのファイルの更新日時（ナノ秒）を、相対パス → 更新日時で返す。"""
+    """フォルダの下の全てのファイルの更新日時（ナノ秒）を、相対パス → 更新日時で返却する。"""
     return {
         path.relative_to(root).as_posix(): path.stat().st_mtime_ns
         for path in sorted(root.rglob("*"))
@@ -220,7 +220,7 @@ def _mtimes(root: Path) -> dict[str, int]:
 
 
 def _git(cwd: Path, *args: str) -> str:
-    """cwd で git を呼び、標準出力を返す。失敗したら例外にする。"""
+    """cwd で git を呼び、標準出力を返却する。失敗したら例外にする。"""
     result = subprocess.run(
         ["git", *args],
         cwd=cwd,
@@ -233,7 +233,7 @@ def _git(cwd: Path, *args: str) -> str:
 
 
 def _init_git(path: Path) -> None:
-    """フォルダを git の作業ツリーにし、コミットに要る作者をそのリポジトリの設定に置く。"""
+    """フォルダを git の作業ツリーにし、コミットに要る作者をそのリポジトリの設定に配置する。"""
     _git(path, "init", "-q")
     _git(path, "config", "user.name", "テスト")
     _git(path, "config", "user.email", "test@example.com")
@@ -241,17 +241,17 @@ def _init_git(path: Path) -> None:
 
 
 def _create_current_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Path:
-    """プラグインの版を記録した今の形式のワークスペースを作り、そのフォルダを返す。"""
+    """プラグインのバージョンを記録した今の形式のワークスペースを作り、そのフォルダを返却する。"""
     root = tmp_path / "current"
     records = root / RECORD_DIR
     (records / "docs").mkdir(parents=True)
     write_yaml(records / "config.yaml", valid_settings)
-    # 作成と同じく、2 行目にその版の手順を当て終えた数を置く
+    # 作成と同じく、2 行目にそのバージョンの手順を適用し終えた数を配置する
     steps = yaml.safe_load(
         (MIGRATIONS_DIR / PLUGIN_VERSION / "steps.yaml").read_text(encoding="utf-8")
     )["steps"]
     (records / VERSION_FILE).write_text(f"{PLUGIN_VERSION}\n{len(steps)}\n", encoding="utf-8")
-    # 作成で置かれる、プラグインと同じ中身のスキーマの複製
+    # 作成で配置される、プラグインと同じ中身のスキーマの複製
     copies = records / "schemas"
     copies.mkdir()
     for name in SOURCE_SCHEMAS:
@@ -259,7 +259,7 @@ def _create_current_workspace(tmp_path: Path, valid_settings: dict[str, Any]) ->
     return root
 
 
-# 子プロセスでプラグインの配信の設定を組み立て、YAML で標準出力に書くコード
+# 子プロセスでプラグインの配信の設定を組み立て、YAML で標準出力に書き込むコード
 SOURCE_CONFIG_RUNNER = """
 import sys
 import pytest
@@ -271,7 +271,7 @@ print(yaml.safe_dump(store.build_source_config("current", "題名"), allow_unico
 
 
 def _build_source_config() -> dict[str, Any]:
-    """プラグインの `build_source_config` が組み立てる配信の設定を返す。"""
+    """プラグインの `build_source_config` が組み立てる配信の設定を返却する。"""
     completed = subprocess.run(
         [sys.executable, "-c", SOURCE_CONFIG_RUNNER, str(SCRIPTS_DIR)],
         capture_output=True,
@@ -294,20 +294,20 @@ SOURCE_SCHEMAS = (
     "logs.schema.json",
 )
 
-# プラグインのスキーマの置き場所
+# プラグインのスキーマの配置先
 PLUGIN_SCHEMA_DIR = SCRIPTS_DIR.parent / "schemas"
 
-# 移し替えの手順の置き場所
+# 移し替えの手順の配置先
 MIGRATIONS_DIR = SCRIPTS_DIR.parent / "migrations"
 
 
 def _read_version(root: Path) -> str:
-    """記録のフォルダの版のファイルの 1 行目。"""
+    """記録のフォルダのバージョンのファイルの 1 行目。"""
     return (root / RECORD_DIR / VERSION_FILE).read_text(encoding="utf-8").splitlines()[0]
 
 
 def test_normal_when_apply(make_legacy_workspace: MakeLegacyWorkspace) -> None:
-    """写しを取ってプラグインの版までの手順を当て、題名に仮の値を入れてバージョンのファイルを書く（正常系）。"""
+    """コピーを取ってプラグインのバージョンまでの手順を適用し、題名に仮の値を入れてバージョンのファイルを書き込む（正常系）。"""
     # 準備
     root = make_legacy_workspace(
         legacy_docs={"A-1": True, "A-2": False},
@@ -351,12 +351,12 @@ def test_normal_when_apply(make_legacy_workspace: MakeLegacyWorkspace) -> None:
 
 
 def test_normal_when_backup_git(tmp_path: Path, make_legacy_workspace: MakeLegacyWorkspace) -> None:
-    """git の作業ツリーの中のワークスペースでは、ワークスペースのパスだけをコミットして写しにする（正常系）。"""
+    """git の作業ツリーの中のワークスペースでは、ワークスペースのパスだけをコミットしてコピーしにする（正常系）。"""
     # 準備
     root = make_legacy_workspace(
         legacy_docs={"A-1": True}, without_summary=True, settings_file=LEGACY_SETTINGS, top=True
     )
-    # ワークスペースの親を作業ツリーにし、外のファイルはどちらもコミットしない
+    # ワークスペースの親を作業ツリーにし、外部のファイルはどちらもコミットしない
     _init_git(tmp_path)
     (tmp_path / "other.txt").write_text("外のファイル\n", encoding="utf-8")
     (tmp_path / "staged.txt").write_text("ステージしたファイル\n", encoding="utf-8")
@@ -377,7 +377,7 @@ def test_normal_when_backup_git(tmp_path: Path, make_legacy_workspace: MakeLegac
 def test_normal_when_same(
     tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
 ) -> None:
-    """今の版のワークスペースでは並べる手順が無く、何も書かない（正常系）。"""
+    """今のバージョンのワークスペースでは並べる手順が無く、何も書き込まない（正常系）。"""
     # 準備
     root = _create_current_workspace(tmp_path, valid_settings)
     before = (snapshot_tree(root), _mtimes(root))
@@ -397,7 +397,7 @@ def test_normal_when_same(
 def test_normal_when_backup_ignored(
     tmp_path: Path, make_legacy_workspace: MakeLegacyWorkspace
 ) -> None:
-    """git の作業ツリーの中でも、ignore されたファイルを持つワークスペースは複製で写しを取る（正常系）。"""
+    """git の作業ツリーの中でも、ignore されたファイルを持つワークスペースは複製でコピーを取る（正常系）。"""
     # 準備
     root = make_legacy_workspace(
         legacy_docs={"A-1": True}, without_summary=True, settings_file=LEGACY_SETTINGS, top=True
@@ -418,8 +418,8 @@ def test_normal_when_backup_ignored(
 def test_normal_when_already_current(
     make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]
 ) -> None:
-    """今の形（config.yaml が題名を持ち、資料が status）に版のファイルが無くても、何も変えずに成功する（正常系）。"""
-    # 準備（今の形の設定はワークスペースの ID を持つ）
+    """今の構造（config.yaml が題名を持ち、資料が status）にバージョンのファイルが無くても、何も変えずに成功する（正常系）。"""
+    # 準備（今の構造の設定はワークスペースの ID を持つ）
     root = make_workspace(
         make_item("A-1", status="完成"),
         settings={"id": "mindstella-workspace-0a1b2c", **valid_settings},
@@ -440,7 +440,7 @@ def test_normal_when_already_current(
 def test_normal_when_field_to_playbooks(
     make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
 ) -> None:
-    """v0.5.0 の手順で前の版の設定ファイル mindmap.yaml の field を playbooks の 1 件の配列へ移す（正常系）。"""
+    """v0.5.0 の手順で前のバージョンの設定ファイル mindmap.yaml の field を playbooks の 1 件の配列へ移す（正常系）。"""
     # 準備
     settings = {**valid_settings, "field": "システム開発", "target_label": "システム"}
     root = make_workspace(settings=settings, settings_file=LEGACY_SETTINGS, top=True)
@@ -463,7 +463,7 @@ def test_normal_when_rename_settings_file(
 ) -> None:
     """v0.6.0 の手順で mindmap.yaml を config.yaml に改め、直下の記録を .mindstella/ へ移す（正常系）。"""
     # 準備
-    # 前の版（v0.5.0）の形式: config.yaml を持たず、題名を持つ mindmap.yaml を持つ。記録は全て直下にある
+    # 前のバージョン（v0.5.0）の形式: config.yaml を持たず、題名を持つ mindmap.yaml を持つ。記録は全て直下にある
     root = make_workspace(
         make_item("D-1", body="D-1.md"),
         bodies={"D-1.md": "本文\n"},
@@ -506,7 +506,7 @@ def test_normal_when_rename_settings_file(
 def test_error_when_newer(
     tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
 ) -> None:
-    """版が新しいワークスペースには手順を当てない（異常系）。"""
+    """バージョンが新規のワークスペースには手順を適用しない（異常系）。"""
     # 準備
     root = _create_current_workspace(tmp_path, valid_settings)
     (root / RECORD_DIR / VERSION_FILE).write_text(f"{NEWER_VERSION}\n", encoding="utf-8")
@@ -524,12 +524,12 @@ def test_error_when_newer(
 def test_error_when_step_fails(
     make_legacy_workspace: MakeLegacyWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
-    """手順 1・2 が docs.yaml を書き換えた後に手順 3 が失敗すると、写しから戻して終わる（異常系）。"""
+    """手順 1・2 が docs.yaml を書き換えた後に手順 3 が失敗すると、コピーしから戻して終わる（異常系）。"""
     # 準備
     root = make_legacy_workspace(
         legacy_docs={"A-1": True, "A-2": False}, settings_file=LEGACY_SETTINGS, top=True
     )
-    # 手順 3 が読む mindmap.yaml だけを読めない中身にする
+    # 手順 3 が読み込む mindmap.yaml だけを読み込めない中身にする
     (root / LEGACY_SETTINGS).write_text(BROKEN_SETTINGS, encoding="utf-8")
     before = snapshot_tree(root)
     # 実行
@@ -545,7 +545,7 @@ def test_error_when_step_fails(
 def test_error_when_schema_mismatch(
     make_workspace: MakeWorkspace, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
 ) -> None:
-    """手順を当てた後にスキーマに合わなければ写しから戻し、バージョンを書かない（異常系）。"""
+    """手順を適用した後にスキーマに合わなければコピーしから戻し、バージョンを書き込まない（異常系）。"""
     # 準備
     root = make_workspace(settings={**valid_settings, "summary": 123}, legacy_bodies=True)
     (root / RECORD_DIR / VERSION_FILE).write_text("v0.13.0\n", encoding="utf-8")
@@ -561,7 +561,7 @@ def test_error_when_schema_mismatch(
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, snapshot_tree: SnapshotTree) -> None:
-    """config.yaml も mindmap.yaml も無いフォルダを指すと、何も書かずに終わる（異常系）。"""
+    """config.yaml も mindmap.yaml も無いフォルダを指すと、何も書き込まずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -574,12 +574,12 @@ def test_error_when_workspace_not_found(tmp_path: Path, snapshot_tree: SnapshotT
 
 
 def _read_decisions(root: Path) -> list[dict[str, Any]]:
-    """ワークスペースの検討事項の並びを読む。"""
+    """ワークスペースの検討事項の並びを読み込む。"""
     return _read_items(root, "decisions.yaml")
 
 
 def test_normal_when_answer_to_option(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """v0.7.0 の手順で、案を持たない決定済みの検討事項にだけ答えから採用した案を作る（正常系）。"""
+    """v0.7.0 の手順で、案を持たない決定済みの検討事項にだけ回答しから採用した案を作る（正常系）。"""
     # 準備
     adopted_option = {"key": "A", "content": "案 A", "adopted": True}
     decided = make_item("D-1", status="決定済み", answer="種類ごとに分ける", reason="探しやすい")
@@ -643,7 +643,7 @@ def test_normal_when_submissions_to_threads(
     assert closed["posts"][0]["taken"] == taken_at
     assert (opened["id"], opened["status"], "target" in opened) == ("TH-2", "open", False)
     assert opened["posts"][0]["taken"] is None
-    # 利用者が送ったものは利用者の既読
+    # 利用者が送信したものは利用者の既読
     assert [thread["posts"][0]["seen"] for thread in threads] == [True, True]
     assert not (root / RECORD_DIR / "submissions.yaml").exists()
     assert call_tool("check", workspace=str(root)).data == {"ok": True, "problems": [], "warnings": []}
@@ -659,7 +659,7 @@ def test_normal_when_tags_to_vocabulary(
     write_threads: WriteThreads,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """v0.9.0 のワークスペースの項目とスレッドが使っているタグを、説明なしで語彙へ登録する（正常系）。"""
+    """v0.9.0 のワークスペースの項目とスレッドが使用しているタグを、説明なしで語彙へ登録する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", tags=["保存", "通知"]), make_item("N-1", tags=["脱線", "保存"])
@@ -673,7 +673,7 @@ def test_normal_when_tags_to_vocabulary(
         for name, data in snapshot_tree(root).items()
         if name != f"{RECORD_DIR}/{SETTINGS}"
     }
-    # 実行（この手順の次の版が語彙を外すので、v0.10.0 までを当てる）
+    # 実行（この手順の次のバージョンが語彙を除外するので、v0.10.0 までを適用する）
     result = _migrate(root, to_version="v0.10.0")
     # 検証
     assert result.error is None, result.text
@@ -787,7 +787,7 @@ def test_normal_when_tags_to_objects(
 def test_normal_when_project_index_layout(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """v0.12.0 のワークスペースの参照・本文・履歴を、記録を project-index で配る形にする（正常系）。"""
+    """v0.12.0 のワークスペースの参照・本文・履歴を、記録を project-index で配る構造にする（正常系）。"""
     # 準備
     stamps = {"created": "2026-10-01T00:00:00+00:00", "updated": "2026-10-02T00:00:00+00:00"}
     history = [
@@ -858,7 +858,7 @@ def test_normal_when_mdmark_documents(
     """資料の flow・sequence の図を map へ、引数のマーカーを JSON の記載へ移し、map の種類を設定へ移す（正常系）。"""
     # 準備
     root = _make_mdmark_workspace(make_workspace, make_item)
-    # 実行（実際の mdmark の CLI を呼ぶ。空の指定は既定の差し替えを外す）
+    # 実行（実際の mdmark の CLI を呼ぶ。空の指定は既定の差し替えを除外する）
     result = _migrate(root, env={MDMARK_COMMAND_ENV: ""})
     # 検証
     assert result.error is None, result.text
@@ -883,7 +883,7 @@ def test_normal_when_mdmark_documents(
 def test_error_when_mdmark_documents_fail(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree, tmp_path: Path
 ) -> None:
-    """mdmark の CLI が終了コード 0 以外で終わると、写しから戻してエラーを返す（異常系）。"""
+    """mdmark の CLI が終了コード 0 以外で終わると、コピーしから戻してエラーを返却する（異常系）。"""
     # 準備
     root = _make_mdmark_workspace(make_workspace, make_item)
     fake = tmp_path / "fake_mdmark.py"
@@ -902,7 +902,7 @@ def test_error_when_mdmark_documents_fail(
     assert snapshot_tree(root) == before
 
 
-# v0.14.0 の手順で消す設定のキーを持つ設定
+# v0.14.0 の手順で削除する設定のキーを持つ設定
 DISCUSSION_SETTINGS = {
     "playbooks": ["壁打ち"],
     "goal": {"phase": "結論", "summary": "まとめる", "deliverables": []},
@@ -919,7 +919,7 @@ def test_normal_when_discussion_keys_removed(
     valid_settings: dict[str, Any],
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """v0.14.0 の手順で、削除するキーを消し、対象・カテゴリーをタグへ、属性・観点・確かさを本文へ移す（正常系）。"""
+    """v0.14.0 の手順で、削除するキーを削除し、対象・カテゴリーをタグへ、属性・観点・確かさを本文へ移す（正常系）。"""
     # 準備
     root = make_workspace(
         make_item(
@@ -965,7 +965,7 @@ def test_normal_when_discussion_keys_removed(
     research_body = (records / research["body"]).read_text(encoding="utf-8")
     assert "| 観点 | 費用・運用 |" in research_body
     assert "| 確かさ | 中 |" in research_body
-    # 書き出した資料のコピーは v0.14.0 の手順 3 が消す
+    # 書き出した資料のコピーは v0.14.0 の手順 3 が削除する
     assert not (records / "release").exists()
     assert _read_version(root) == PLUGIN_VERSION
     # もう一度当てても、ワークスペースが変わらない
@@ -978,7 +978,7 @@ def test_normal_when_discussion_keys_removed(
 def test_normal_when_schema_copy_stale(
     tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
 ) -> None:
-    """今の版のワークスペースでは手順を当てず、プラグインのスキーマと中身が違うスキーマの複製だけを書き直す（正常系）。"""
+    """今のバージョンのワークスペースでは手順を適用せず、プラグインのスキーマと中身が違うスキーマの複製だけを書き直す（正常系）。"""
     # 準備
     root = _create_current_workspace(tmp_path, valid_settings)
     copies = root / RECORD_DIR / "schemas"
@@ -1010,13 +1010,13 @@ def test_normal_when_schema_copy_stale(
 def test_normal_when_source_config_without_write_dates(
     tmp_path: Path, valid_settings: dict[str, Any]
 ) -> None:
-    """今の版のワークスペースの配信の設定の、write_dates を持たない種類の行に write_dates: false を足す（正常系）。"""
+    """今のバージョンのワークスペースの配信の設定の、write_dates を持たない種類の行に write_dates: false を追加する（正常系）。"""
     # 準備
     root = _create_current_workspace(tmp_path, valid_settings)
     config = _build_source_config()
     for row in config["documents"]:
         row.pop("write_dates", None)
-        # 利用者が書いた値にあたる
+        # 利用者が書き込んだ値にあたる
         if row["id"] == "terms":
             row["write_dates"] = True
     path = root / RECORD_DIR / "dev-docs.yaml"
@@ -1122,7 +1122,7 @@ def test_normal_when_markdown_bodies_renamed(
 def test_error_when_mark_md_exists(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """改名先が既にあるとき、手順が失敗して写しから戻す（異常系）。"""
+    """改名先が既にあるとき、手順が失敗してコピーしから戻す（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", body="docs/D-1.md"),
@@ -1152,7 +1152,7 @@ EMBEDDING_BODY = '<p>資料</p>\n<video src="../files/clip.mp4"></video>\n'
 
 
 def _old_source_config() -> dict[str, Any]:
-    """今の版より前の配信の設定（paths_base を持たず、paths が記録のフォルダからの YAML の名前）を返す。"""
+    """今のバージョンより前の配信の設定（paths_base を持たず、paths が記録のフォルダからの YAML の名前）を返却する。"""
     config = _build_source_config()
     config.pop("paths_base", None)
     for row in config["documents"]:
@@ -1163,7 +1163,7 @@ def _old_source_config() -> dict[str, Any]:
 def _make_root_move_workspace(
     make_workspace: MakeWorkspace, make_item: MakeItem, *, with_files: bool = True
 ) -> Path:
-    """本文・埋め込むファイル・release/ と前の版の配信の設定を記録のフォルダに持つ、v0.13.0 のワークスペースを作る。"""
+    """本文・埋め込むファイル・release/ と前のバージョンの配信の設定を記録のフォルダに持つ、v0.13.0 のワークスペースを作る。"""
     root = make_workspace(
         make_item(
             "D-1",
@@ -1194,7 +1194,7 @@ def _make_root_move_workspace(
 def test_normal_when_bodies_moved_to_root(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """v0.14.0 の手順で、本文と埋め込むファイルを直下へ移し、body・before.body と配信の設定を書き換えて release/ を消す（正常系）。"""
+    """v0.14.0 の手順で、本文と埋め込むファイルを直下へ移し、body・before.body と配信の設定を書き換えて release/ を削除する（正常系）。"""
     # 準備
     root = _make_root_move_workspace(make_workspace, make_item)
     records = root / RECORD_DIR
@@ -1245,7 +1245,7 @@ def test_error_when_root_docs_exists(
     file_name: str,
     with_files: bool,
 ) -> None:
-    """直下に利用者の docs/ か files/ があるとき、手順が失敗して写しから戻す（異常系）。"""
+    """直下に利用者の docs/ か files/ があるとき、手順が失敗してコピーしから戻す（異常系）。"""
     # 準備
     root = _make_root_move_workspace(make_workspace, make_item, with_files=with_files)
     (root / folder).mkdir()
@@ -1280,7 +1280,7 @@ def test_normal_when_network_look_removed(
     display: dict[str, Any],
     expected_display: dict[str, Any] | None,
 ) -> None:
-    """v0.14.0 の手順で、config.yaml の display から network_look を消し、空になった display も消す（正常系）。"""
+    """v0.14.0 の手順で、config.yaml の display から network_look を削除し、空になった display も削除する（正常系）。"""
     # 準備
     root = make_workspace(settings={**valid_settings, "display": display}, legacy_bodies=True)
     records = root / RECORD_DIR
@@ -1312,7 +1312,7 @@ def test_normal_when_preview_port_removed(
     valid_settings: dict[str, Any],
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """v0.14.0 の手順で、config.yaml からプレビューの配信の設定 preview を消す（正常系）。"""
+    """v0.14.0 の手順で、config.yaml からプレビューの配信の設定 preview を削除する（正常系）。"""
     # 準備
     root = make_workspace(
         settings={**valid_settings, "preview": {"port": FIXED_PREVIEW_PORT}}, legacy_bodies=True

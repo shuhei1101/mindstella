@@ -897,3 +897,163 @@ files:
   related:
   - to: MOD-489-178
     type: implements
+- path: skills/mindmap/migrations/v0.13.0/scripts/mdmark_documents.py
+  name: 資料の Markdown を mdmark の今の書き方へ移す手順
+  description: v0.13.0 の移し替えで、資料の Markdown を mdmark の今の書き方（JSON のマーカー・map の図）へ移す。v0.13.0 の移し替えの手順を変更するときに読む。
+  tags:
+  - topic:バージョン
+  - topic:移行
+  related:
+  - to: MOD-550-1
+    type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/remove_confirmed.py
+  name: 確認済みの記録を削除する手順
+  description: v0.14.0 の移し替えで、項目の履歴から `confirmed` を、設定から `confirm_on_comment` を削除する。v0.14.0 の移し替えの手順を変更するときに読む。
+  tags:
+  - topic:本文
+  - topic:移行
+  - topic:設定
+  related:
+  - to: MOD-682-1
+    type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/remove_preview_port.py
+  name: プレビューの配信の設定を削除する手順
+  description: v0.14.0 の移し替えで、設定から削除したプレビューの配信の設定 `preview` を削除する。v0.14.0 の移し替えの手順を変更するときに読む。
+  tags:
+  - topic:本文
+  - topic:移行
+  - topic:設定
+  related:
+  - to: MOD-642-2
+    type: implements
+- path: skills/mindmap/preview/export/licenses.md
+  name: 書き出しのライセンスの一覧
+  description: 配る書き出しが中に持つ描画のライブラリのライセンスの本文の一覧。描画のライブラリを追加・変更するときに読む。
+  tags:
+  - topic:ライセンス
+- path: skills/mindmap/scripts/api.py
+  name: MindStella の API
+  description: ワークスペースと MindStella のセッションを作成・一覧・停止する HTTP の API の経路を受け持つ。MindStella の API の経路を変更するときに読む。
+  tags:
+  - topic:http
+  - topic:ワークスペース
+  related:
+  - to: MOD-531-5
+    type: implements
+- path: skills/mindmap/scripts/home_settings.py
+  name: mindstella のホームの設定
+  description: mindstella のホームの設定（settings.yaml）を読み書きする。ホームの設定のキーを変更するときに読む。
+  tags:
+  - topic:設定
+  related:
+  - to: MOD-616-1
+    type: implements
+- path: skills/mindmap/scripts/mdmark_ref.py
+  name: mdmark の ref の解決
+  description: 画面が読み込む mdmark の版を、設定の値と GitHub の develop の先頭の commit から解決する。mdmark の読み込み先を変更するときに読む。
+  tags:
+  - tool:mdmark
+  - topic:バージョン
+  related:
+  - to: MOD-591-1
+    type: implements
+- path: skills/mindmap/scripts/notify.py
+  name: Discord への通知
+  description: Discord の Webhook へ作業の完了・停止・配信のフックの失敗を送信する。通知の本文や送信を変更するときに読む。
+  tags:
+  - tool:discord
+  - topic:通知
+  related:
+  - to: MOD-568-1
+    type: implements
+- path: skills/mindmap/scripts/project_index.py
+  name: project-index の API の呼び出し
+  description: project-index の端末の設定の API と読み取り API を呼ぶ。配信元の行の登録や取得を変更するときに読む。
+  tags:
+  - tool:project-index
+  - topic:配信元
+  related:
+  - to: MOD-531-2
+    type: implements
+- path: skills/mindmap/scripts/session_hook.py
+  name: MindStella のセッションのフック
+  description: Claude Code のフックから呼ばれ、MindStella のセッションの出来事を常駐サーバーへ送信し、SessionStart の案内を注入する。フックの振る舞いを変更するときに読む。
+  tags:
+  - tool:claude-code
+  - topic:セッション
+  - topic:フック
+  related:
+  - to: MOD-531-6
+    type: implements
+- path: skills/mindmap/scripts/sessions.py
+  name: MindStella のセッションの管理
+  description: MindStella のセッションを tmux のペインで起動し、一覧・停止・再起動と、フックが送信する出来事の記録を受け持つ。セッションの管理を変更するときに読む。
+  tags:
+  - tool:tmux
+  - topic:セッション
+  related:
+  - to: MOD-531-4
+    type: implements
+- path: skills/mindmap/scripts/startup.py
+  name: 常駐サーバーの起動時の処理
+  description: 常駐サーバーの起動時に、ワークスペースの ID の一覧の再作成・状態の照合・登録したワークスペースの配り始め・エージェントフローの配信元の確認を行う。起動時の処理を変更するときに読む。
+  tags:
+  - topic:常駐
+  - topic:起動
+  related:
+  - to: MOD-605-1
+    type: implements
+- path: skills/mindmap/scripts/state.py
+  name: 常駐サーバーの状態のフォルダ
+  description: 常駐サーバーの状態のフォルダ（ワークスペースの ID の一覧・MindStella のセッション・追加の MCP とプラグイン）を読み書きする。状態の保存を変更するときに読む。
+  tags:
+  - topic:常駐
+  - topic:状態
+  related:
+  - to: MOD-531-1
+    type: implements
+- path: skills/mindmap/scripts/transcriber.py
+  name: 文字起こしのインターフェース
+  description: 文字起こしのインターフェースと失敗の種類を定め、使えるかを確かめる。文字起こしの扱いを変更するときに読む。
+  tags:
+  - topic:音声入力
+  related:
+  - to: MOD-489-158
+    type: implements
+- path: skills/mindmap/scripts/transcriber_registry.py
+  name: 文字起こしの実装の選択
+  description: 設定から文字起こしのインターフェースの実装を選ぶ。文字起こしの実装を追加・変更するときに読む。
+  tags:
+  - topic:音声入力
+  related:
+  - to: MOD-489-159
+    type: implements
+- path: skills/mindmap/scripts/usage_watch.py
+  name: 利用枠の見回り
+  description: 起動中の MindStella のセッションが使用中のアカウントの利用枠を claude-balancer に問い合わせ、しきい値以上なら起動し直す。利用枠の見回りを変更するときに読む。
+  tags:
+  - tool:claude-balancer
+  - topic:セッション
+  related:
+  - to: MOD-616-2
+    type: implements
+- path: skills/mindmap/scripts/voice_paste.py
+  name: voice-paste の文字起こし
+  description: 文字起こしのインターフェースを voice-paste で実装する。voice-paste との通信を変更するときに読む。
+  tags:
+  - topic:音声入力
+  related:
+  - to: MOD-489-146
+    type: implements
+- path: skills/mindmap/scripts/workspaces.py
+  name: ワークスペースの管理
+  description: ワークスペースの作成・クローズ・再オープン・削除と、project-index の配信元の行の登録を受け持つ。ワークスペースの管理を変更するときに読む。
+  tags:
+  - tool:project-index
+  - topic:ワークスペース
+  related:
+  - to: MOD-531-3
+    type: implements
+checkpoint:
+  commit: 6766553c6739d5d561862ee68a390fa747f1e9de
+  reviewed: []

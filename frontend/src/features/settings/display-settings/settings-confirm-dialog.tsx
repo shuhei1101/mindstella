@@ -1,4 +1,4 @@
-// 既定の保存の確かめ（画面設計『既定の保存の確かめ.tsx』）。ワークスペースの既定として保存する前に、今の既定と保存する値を並べるモーダル
+// 既定の保存の確認し（画面設計『既定の保存の確認し.tsx』）。ワークスペースの既定として保存する前に、今の既定と保存する値を並べるモーダル
 import { useState } from "react";
 
 import { SettingsConfirm, type DisplayValue } from "@/features/settings/display-settings/components/settings-confirm";

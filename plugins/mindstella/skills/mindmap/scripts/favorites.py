@@ -22,19 +22,19 @@ PREVIEW_BODY_KEYS = ("id", "favorite")
 
 
 def load_favorites(root: Path) -> list[str]:
-    """`favorites.yaml` の `items` の `id` を並びの順に返す（無ければ空。記録に無い ID もそのまま返す）。"""
+    """`favorites.yaml` の `items` の `id` を並びの順に返却する（無ければ空。記録に無い ID もそのまま返却する）。"""
     return [row["id"] for row in _load_rows(root)]
 
 
 def set_favorite(root: Path, *, item_id: str, favorite: bool) -> dict[str, Any]:
-    """項目をお気に入りに登録・解除し、書いた後の並びと書き換えたかを返す。"""
-    # 記録を読む（ワークスペースでなければ WorkspaceNotFoundError）
+    """項目をお気に入りに登録・解除し、書き込んだ後の並びと書き換えたかを返却する。"""
+    # 記録を読み込む（ワークスペースでなければ WorkspaceNotFoundError）
     workspace = load_workspace(root)
     rows = _load_rows(root)
     ids = [row["id"] for row in rows]
     # 登録
     if favorite:
-        # 登録済み: 書かずに今の並びを返す
+        # 登録済み: 書き込まずに今の並びを返却する
         if item_id in ids:
             return {"favorites": ids, "changed": False}
         # 記録に無い ID は登録しない（ItemNotFoundError）
@@ -42,7 +42,7 @@ def set_favorite(root: Path, *, item_id: str, favorite: bool) -> dict[str, Any]:
         rows = [*rows, {"id": item_id, "added": now_utc()}]
     # 解除
     else:
-        # 未登録: 書かずに今の並びを返す
+        # 未登録: 書き込まずに今の並びを返却する
         if item_id not in ids:
             return {"favorites": ids, "changed": False}
         # 記録に無い ID（削除した項目）の行も除く
@@ -52,7 +52,7 @@ def set_favorite(root: Path, *, item_id: str, favorite: bool) -> dict[str, Any]:
 
 
 def set_favorite_from_preview(root: Path, body: dict[str, Any]) -> dict[str, Any]:
-    """画面からの要求の本文を確かめて `set_favorite` を呼び、`favorites` だけを返す。"""
+    """画面からの要求の本文を確認して `set_favorite` を呼び、`favorites` だけを返却する。"""
     lines = [f"{key}: 知らないキーです" for key in body if key not in PREVIEW_BODY_KEYS]
     item_id = body.get("id")
     # ID が文字列でないか空
@@ -62,7 +62,7 @@ def set_favorite_from_preview(root: Path, body: dict[str, Any]) -> dict[str, Any
     # 真偽値でない（"yes" や 1 も受け付けない）
     if not isinstance(favorite, bool):
         lines.append("favorite: true か false を渡してください")
-    # 合わないキーがあれば何も書かない
+    # 合わないキーがあれば何も書き込まない
     if lines:
         raise SettingsInvalidError("、".join(lines))
     result = set_favorite(root, item_id=str(item_id), favorite=bool(favorite))
@@ -70,7 +70,7 @@ def set_favorite_from_preview(root: Path, body: dict[str, Any]) -> dict[str, Any
 
 
 def _load_rows(root: Path) -> list[dict[str, Any]]:
-    """`favorites.yaml` をスキーマと突き合わせて行の並びを返す（無ければ空）。"""
+    """`favorites.yaml` をスキーマと突き合わせて行の並びを返却する（無ければ空）。"""
     value = read_validated(records_root(root) / FAVORITES_FILE, FAVORITES_SCHEMA)
     # ファイルが無い: お気に入り 0 件
     if value is None:
@@ -79,7 +79,7 @@ def _load_rows(root: Path) -> list[dict[str, Any]]:
 
 
 def _write_rows(root: Path, rows: list[dict[str, Any]]) -> None:
-    """`favorites.yaml` を一時ファイルに書いてから置き換える。"""
+    """`favorites.yaml` を一時ファイルに書き込んでから置き換える。"""
     path = records_root(root) / FAVORITES_FILE
     try:
         temp = write_temp(path, dump_yaml({"items": rows}))
@@ -88,6 +88,6 @@ def _write_rows(root: Path, rows: list[dict[str, Any]]) -> None:
     try:
         os.replace(temp, path)
     except OSError as error:
-        # 置き換えられなかった: 書いた一時ファイルを残さない
+        # 置き換えられなかった: 書き込んだ一時ファイルを残さない
         remove_files([temp])
         raise write_failed(path, error) from error

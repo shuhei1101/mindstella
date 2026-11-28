@@ -54,7 +54,7 @@ OVERFLOW_RESUME = {
 
 
 class _Recorder:
-    """受けた要求を記録し、`/resume` には決めた応答を、ほかには 200 を返す、常駐サーバーの代わりの HTTP のサーバー。"""
+    """受けた要求を記録し、`/resume` には決めた応答を、ほかには 200 を返却する、常駐サーバーの代わりの HTTP のサーバー。"""
 
     def __init__(self) -> None:
         """空きポートで待ち受ける。"""
@@ -90,17 +90,17 @@ class _Recorder:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
     def paths(self) -> list[str]:
-        """受けた要求の経路の最後の部分を、受けた順に返す。"""
+        """受けた要求の経路の最後の部分を、受けた順に返却する。"""
         return [path.rsplit("/", 1)[-1] for path, _body in self.received]
 
     def body_of(self, last: str) -> Any:
-        """経路の最後の部分が last の要求の本文を返す。"""
+        """経路の最後の部分が last の要求の本文を返却する。"""
         return next(body for path, body in self.received if path.endswith(f"/{last}"))
 
 
 @pytest.fixture
 def recorder() -> Iterator[_Recorder]:
-    """常駐サーバーの代わりを立て、テストの後で止める。"""
+    """常駐サーバーの代わりを起動し、テストの後で止める。"""
     started = _Recorder()
     yield started
     started.server.shutdown()
@@ -126,10 +126,10 @@ def _run(
         "MINDSTELLA_PORT": str(port),
         "TMUX_PANE": "%3",
     }
-    # 起動したアカウントの設定のフォルダを渡すとき
+    # 起動したアカウントの設定のフォルダを引き渡すとき
     if config_dir is not None:
         env["CLAUDE_CONFIG_DIR"] = config_dir
-    # MindStella のセッション: ID と、渡すときは進め方の文書の場所
+    # MindStella のセッション: ID と、引き渡すときは進め方の文書の場所
     if with_session:
         env["MINDSTELLA_SESSION"] = SESSION_ID
         if flow:
@@ -147,12 +147,12 @@ def _run(
 
 
 def _context(completed: subprocess.CompletedProcess[str]) -> str:
-    """標準出力の注入文を返す。"""
+    """標準出力の注入文を返却する。"""
     return json.loads(completed.stdout)["hookSpecificOutput"]["additionalContext"]
 
 
 def test_normal(recorder: _Recorder, tmp_path: Path) -> None:
-    """SessionStart で出来事を設定のフォルダとともに送り、『再開の状況』の注入文を注入する（正常系）。"""
+    """SessionStart で出来事を設定のフォルダとともに送信し、『再開の状況』の注入文を注入する（正常系）。"""
     # 実行
     completed = _run(
         "session-start", recorder.port, home=str(tmp_path), config_dir="~/claude-sub1"
@@ -175,7 +175,7 @@ def test_normal(recorder: _Recorder, tmp_path: Path) -> None:
 
 
 def test_normal_when_config_dir_not_set(recorder: _Recorder, tmp_path: Path) -> None:
-    """CLAUDE_CONFIG_DIR が無ければ ~/.claude の絶対パスを送る（正常系）。"""
+    """CLAUDE_CONFIG_DIR が無ければ ~/.claude の絶対パスを送信する（正常系）。"""
     # 実行
     completed = _run("session-start", recorder.port, home=str(tmp_path))
     # 検証
@@ -202,7 +202,7 @@ def test_error_when_server_down() -> None:
 
 
 def test_normal_when_resumed(recorder: _Recorder) -> None:
-    """SessionStart の compact で、再開の状況を注入し、注入文を書いた後に前回参照した時点を進める（正常系）。"""
+    """SessionStart の compact で、再開の状況を注入し、注入文を書き込んだ後に前回参照した時点を進める（正常系）。"""
     # 準備
     recorder.resume_body = RESUMED_RESUME
     # 実行

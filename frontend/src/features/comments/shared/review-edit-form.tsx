@@ -1,4 +1,4 @@
-// レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」（スレッドの書き込みとレビュー中の書き込みの画面と詳細のコメントが使う）
+// レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」（スレッドの書き込みとレビュー中の書き込みの画面と詳細のコメントが使用する）
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
@@ -10,7 +10,7 @@ import type { VoiceStatus } from "@/shared/hooks/use-voice-input";
 export type ReviewEditFormProps = VoiceProps & {
   id: string;
   label: string;
-  /** 入力欄の中身（使う側が持つ） */
+  /** 入力欄の中身（使用する側が持つ） */
   body: string;
   error?: string | null;
   saving?: boolean;
@@ -68,7 +68,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
     onSubmit(id, body);
   };
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    // Esc は書き換えを捨てる（使う側の「戻る」へ伝えない）
+    // Esc は書き換えを捨てる（使用する側の「戻る」へ伝えない）
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
@@ -101,7 +101,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
         trySave();
       }}
     >
-      {/* 録音中は入力欄の場所に波形を出す（返信の入力と同じ横並びの行に置き、入力欄の幅に広げる） */}
+      {/* 録音中は入力欄の場所に波形を出す（返信の入力と同じ横並びの行に配置し、入力欄の幅に広げる） */}
       <div className="flex items-end gap-2">
         <Textarea
           ref={fieldRef}
@@ -109,7 +109,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
           aria-keyshortcuts="Control+Enter"
           value={body}
           readOnly={fieldLocked(saving, phase)}
-          // 録音中は波形と入れ替えて隠す（外さないので中身と選んだ範囲が残る）
+          // 録音中は波形と入れ替えて隠す（除外しないので中身と選んだ範囲が残る）
           hidden={phase === "recording"}
           className="field-sizing-content min-w-0 flex-1 resize-y field-edit"
           onKeyDown={handleKeyDown}

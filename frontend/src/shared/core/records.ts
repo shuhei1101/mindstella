@@ -65,7 +65,7 @@ export type Option = {
   cons?: string | string[];
   note?: string;
   adopted?: boolean;
-  /** AI が推す案の印 */
+  /** AI が推奨する案のマーカー */
   recommended?: boolean;
   reason?: string;
 };
@@ -86,7 +86,7 @@ export type HistoryEntry = {
   seq: number;
   /** 書き換えた日時 */
   at: string;
-  /** その回を書き換えた人。このキーを入れる前に積んだ回は持たない */
+  /** その回を書き換えた人。このキーを入れる前に追加した回は持たない */
   by?: "ai" | "user";
   /** 変わったキー → 書き換える前の値。前に無かったキーは null */
   before: Record<string, unknown>;
@@ -99,7 +99,7 @@ export type RemovedItem = {
   id: string;
   /** 削除した項目の種類（サーバーの種類の名前） */
   kind: "decision" | "task" | "research" | "doc" | "term" | "note" | "log";
-  /** 消したときのタイトル */
+  /** 削除したときのタイトル */
   title: string;
 };
 
@@ -113,9 +113,9 @@ export type ChangeSet = {
   until_seq: number;
   added: string[];
   changed: string[];
-  /** 削除した項目。何も消していないまとまりは持たない */
+  /** 削除した項目。何も削除していないまとまりは持たない */
   removed?: RemovedItem[];
-  /** まとめた変更の書いた元（`ai`・`user`・`external`）。このキーを入れる前のまとまりは持たない */
+  /** まとめた変更の書き込んだ元（`ai`・`user`・`external`）。このキーを入れる前のまとまりは持たない */
   by?: "ai" | "user" | "external";
 };
 
@@ -152,7 +152,7 @@ export type Item = {
   links?: { title: string; url: string }[];
   created: string;
   updated: string;
-  /** 最後に項目を足した・値を変えた人（`ai`・`user`・`external`）。このキーを入れる前に書いた項目は持たない */
+  /** 最後に項目を追加した・値を変えた人（`ai`・`user`・`external`）。このキーを入れる前に書き込んだ項目は持たない */
   updated_by?: "ai" | "user" | "external";
   status?: string;
   lead?: string;
@@ -168,7 +168,7 @@ export type Item = {
   /** 取り下げた調査・資料・用語集・メモ・会話ログは真。取り下げた理由は `reason` */
   withdrawn?: boolean;
   meaning?: string;
-  /** 用語の別名・資料と調査の本文で一致させる語（エイリアス） */
+  /** 用語の別名・資料と調査の本文で一致させる単語（エイリアス） */
   aliases?: string[];
   /** 資料と調査のタイトルだけでは分からない中身の短い説明 */
   description?: string;
@@ -177,7 +177,7 @@ export type Item = {
   date?: string;
   /** 変更履歴（新しい順） */
   history?: HistoryEntry[];
-  /** 保持する回数を超えて `history` から消した要素のうち、最も大きい `seq`。一度も消していなければ持たない */
+  /** 保持する回数を超えて `history` から削除した要素のうち、最も大きい `seq`。一度も削除していなければ持たない */
   history_dropped_seq?: number;
 };
 
@@ -190,7 +190,7 @@ export type Settings = {
   links?: { title: string; url: string }[];
   /** 項目ごとに変更履歴を何回分持つか */
   history_limit?: number;
-  /** ワークスペースの表示の既定。個人の上書きが無い項目に使う */
+  /** ワークスペースの表示の既定。個人の上書きが無い項目に使用する */
   display?: DisplayDefaults;
   /** 画面が読み込む mdmark のバージョンと map の図の種類。無い設定もある */
   mdmark?: MdmarkSettings;
@@ -214,7 +214,7 @@ export type Derived = {
 export type MindmapData = Record<Kind, Item[]> & {
   settings: Settings;
   bodies: Record<string, string>;
-  /** HTML の本文（`bodies` のうち `.html`）の、開きタグに原文の行の印（`data-line`）を足したもの。HTML の本文が無ければ `{}` */
+  /** HTML の本文（`bodies` のうち `.html`）の、開きタグに原文の行のマーカー（`data-line`）を追加したもの。HTML の本文が無ければ `{}` */
   marked_bodies?: Record<string, string>;
   /** 書き換えのまとまりと、まだまとめていない変更 */
   changes: Changes;
@@ -222,9 +222,9 @@ export type MindmapData = Record<Kind, Item[]> & {
   built_at: string;
   /** `config.yaml` がスキーマに合わないときの、合わない箇所の行。合うとき・配る書き出しは null */
   settings_problem?: string[] | null;
-  /** 画面が読み込む mdmark の ref（設定の mdmark のバージョンをサーバーが解決したもの）。前の版の配信は持たない */
+  /** 画面が読み込む mdmark の ref（設定の mdmark のバージョンをサーバーが解決したもの）。前のバージョンの配信は持たない */
   mdmark_ref?: string;
-  /** お気に入りの項目の ID（登録した順。記録に無い ID も含む）。前の版の配信は持たない */
+  /** お気に入りの項目の ID（登録した順。記録に無い ID も含む）。前のバージョンの配信は持たない */
   favorites?: string[];
 };
 
@@ -240,7 +240,7 @@ export type RecordIndex = {
   readyIds: Set<string>;
 };
 
-/** 項目の `related` のうち、種類が同じものの `to` を並べて返す（`related` が無ければ空） */
+/** 項目の `related` のうち、種類が同じものの `to` を並べて返却する（`related` が無ければ空） */
 export const refsOf = (item: Pick<Item, "related"> | undefined, type: RelationType): string[] =>
   (item?.related ?? []).filter((relation) => relation.type === type).map((relation) => relation.to);
 
@@ -252,7 +252,7 @@ export const tagNames = (tags: readonly (Tag | string)[] | undefined): string[] 
   return (tags ?? []).map((tag) => (typeof tag === "string" ? tag : tag.name));
 };
 
-/** ID の頭の文字から種類を返す（当たらなければ null） */
+/** ID の頭の文字から種類を返却する（該当しなければ null） */
 export const kindOfId = (id: string): Kind | null => KIND_OF_PREFIX[id.slice(0, 1)] ?? null;
 
 /** ID を種類の順 → 連番の順に比べる */
@@ -267,7 +267,7 @@ export const buildIndex = (data: MindmapData): RecordIndex => {
   for (const kind of KIND_KEYS) {
     for (const item of data[kind]) byId.set(item.id, { kind, item });
   }
-  // 各項目が指す先ごとに、指した側の ID を足す（記録に無い ID もそのまま持つ）
+  // 各項目が指す先ごとに、指した側の ID を追加する（記録に無い ID もそのまま持つ）
   const referencedBy = new Map<string, string[]>();
   for (const { item } of byId.values()) {
     for (const target of new Set(referencesOf(item))) {
@@ -297,7 +297,7 @@ export type RelatedItems = {
   referencedBy: string[];
 };
 
-/** 前提・後続・派生元・派生した項目・関連タスク・経緯・関連・参照している項目を返す */
+/** 前提・後続・派生元・派生した項目・関連タスク・経緯・関連・参照している項目を返却する */
 export const relatedItems = ({ id, index }: { id: string; index: RecordIndex }): RelatedItems => {
   const entry = index.byId.get(id);
   const item = entry?.item;
@@ -326,7 +326,7 @@ export const relatedItems = ({ id, index }: { id: string; index: RecordIndex }):
   };
 };
 
-/** 関係の入力で、入れた値を記録の項目の ID に当てる関数を返す（当たらない・その種類が指せない項目なら誤り） */
+/** 関係の入力で、入れた値を記録の項目の ID に適用する関数を返却する（該当しない・その種類が指せない項目なら誤り） */
 export const relationValidator =
   (type: RelationType, kind: Kind, index: RecordIndex) =>
   (value: string): { error: string } | { value: string } => {
@@ -338,16 +338,16 @@ export const relationValidator =
     return { value: found.item.id };
   };
 
-/** 全体の検索の段（1 は ID かタイトルが言葉と完全に一致、2 はタイトルが語を全て含む、3 はそれ以外） */
+/** 全体の検索の段階（1 は ID かタイトルが言葉と完全に一致、2 はタイトルが単語を全て含む、3 はそれ以外） */
 export type SearchTier = 1 | 2 | 3;
 
 /** 全体の検索の 1 件 */
 export type SearchHit = { id: string; kind: Kind; title: string; tier: SearchTier };
 
-/** 全体の検索の段の順 */
+/** 全体の検索の段階の順 */
 const SEARCH_TIERS: SearchTier[] = [1, 2, 3];
 
-/** 項目の `body` の拡張子から本文の形式を返す（`body` を持たないか、知らない拡張子なら `null`） */
+/** 項目の `body` の拡張子から本文の形式を返却する（`body` を持たないか、知らない拡張子なら `null`） */
 export const bodyFormatOf = (body: string | undefined): "md" | "html" | null => {
   if (body === undefined) return null;
   if (body.endsWith(".html")) return "html";
@@ -358,7 +358,7 @@ export const bodyFormatOf = (body: string | undefined): "md" | "html" | null => 
 /** 描いた文に出ない中身を持つ要素 */
 const HIDDEN_TEXT_SELECTOR = "style, script, template, title";
 
-/** HTML をスクリプトを動かさずに解析し、`style`・`script`・`template`・`title` の中身とコメントを除いた描いた文を返す */
+/** HTML をスクリプトを動かさずに解析し、`style`・`script`・`template`・`title` の中身とコメントを除いた描いた文を返却する */
 export const htmlText = (source: string): string => {
   const doc = new DOMParser().parseFromString(source, "text/html");
   for (const hidden of doc.querySelectorAll(HIDDEN_TEXT_SELECTOR)) hidden.remove();

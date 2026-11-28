@@ -1,4 +1,4 @@
-// 元の画面の今の並びで、前後の項目へ移るボタンと並びの中の位置（詳細パネル・詳細の全画面の見出しに置く）
+// 元の画面の今の並びで、前後の項目へ移るボタンと並びの中の位置（詳細パネル・詳細の全画面の見出しに配置する）
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 

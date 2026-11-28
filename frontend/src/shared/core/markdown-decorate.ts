@@ -1,4 +1,4 @@
-// 描いた Markdown の本文の見せ方。mdmark が描いた React の外の DOM に手を入れる。表は mdmark の表の機能のまま描き、見せ方を当てない
+// 描いた Markdown の本文の見せ方。mdmark が描いた React の外部の DOM に手を入れる。表は mdmark の表の機能のまま描き、見せ方を適用しない
 import { EMBEDDED_HTML_CLASS } from "@/shared/core/body-links";
 import { h, markupIcon, type MarkupIconName } from "@/shared/core/dom-parts";
 
@@ -19,10 +19,10 @@ export const BODY_VIEW_LABELS: Record<keyof BodyView, string> = {
 /** 個人の上書きが無いときの本文の見せ方（折りたたみはオン） */
 export const BODY_VIEW_DEFAULT: BodyView = { fold: true };
 
-/** 本文で使っている見出しの階層のうち、上からこの数の階層にだけ開閉を置く */
+/** 本文で使用している見出しの階層のうち、上からこの数の階層にだけ開閉を配置する */
 const FOLD_LEVELS = 2;
 
-/** mdmark が描いた Alert の囲みの種類（クラス `markdown-alert-{種類}`）→ 見出しの頭に置くアイコン */
+/** mdmark が描いた Alert の囲みの種類（クラス `markdown-alert-{種類}`）→ 見出しの頭に配置するアイコン */
 const CALLOUT_KINDS: Record<string, MarkupIconName> = {
   note: "note",
   tip: "star",
@@ -31,10 +31,10 @@ const CALLOUT_KINDS: Record<string, MarkupIconName> = {
   caution: "alert",
 };
 
-/** 節の中身の入れ物の class（畳むと `hidden="until-found"` にする） */
+/** セクションの中身の入れ物の class（畳むと `hidden="until-found"` にする） */
 const SECTION_BODY_CLASS = "md-section-body";
 
-/** 節の中身の入れ物に振る id の通し番号 */
+/** セクションの中身の入れ物に振る id の通し番号 */
 let sectionSeq = 0;
 
 /** 見出しの階層（元の Markdown の階層。無ければ要素の階層） */
@@ -47,7 +47,7 @@ const isHeading = (element: Element): element is HTMLElement => {
   return /^H[1-6]$/.test(element.tagName);
 };
 
-/** 見出しの節の中身（次の同じか上の階層の見出しまで）を入れ物で包んで返す。中身が無ければ null */
+/** 見出しのセクションの中身（次の同じか上の階層の見出しまで）を入れ物で包んで返却する。中身が無ければ null */
 const wrapSection = (heading: HTMLElement): HTMLElement | null => {
   const level = headingLevel(heading);
   const items: Element[] = [];
@@ -73,7 +73,7 @@ const setFolded = ({ heading, folded }: { heading: HTMLElement; folded: boolean 
   heading.querySelector(".md-fold")?.setAttribute("aria-expanded", String(!folded));
   if (folded) body.setAttribute("hidden", "until-found");
   else body.removeAttribute("hidden");
-  // 本文の高さが変わったので、表の見出しの固定の位置を直す
+  // 本文の高さが変わったので、表の見出しの固定の位置を修正する
   heading.closest(".panel-body")?.dispatchEvent(new Event("scroll"));
 };
 
@@ -86,7 +86,7 @@ const headingLabel = (heading: HTMLElement): string => {
     .trim();
 };
 
-/** 本文の見出しに開閉の矢印のボタンを置く（上位の `FOLD_LEVELS` 階層だけ）。節の中身を入れ物で包み、開いた状態で描く */
+/** 本文の見出しに開閉の矢印のボタンを配置する（上位の `FOLD_LEVELS` 階層だけ）。セクションの中身を入れ物で包み、開いた状態で描く */
 const addFoldButtons = (root: HTMLElement): void => {
   if (root.querySelector(".md-fold") !== null) return;
   const levels = [...new Set([...root.children].filter(isHeading).map(headingLevel))]
@@ -115,7 +115,7 @@ const addFoldButtons = (root: HTMLElement): void => {
           children: [markupIcon("chev")],
         }),
       );
-      // ページ内の検索・リンクで畳んだ中身に当たった: ブラウザが開く前に、見出しの開閉の状態を開いたにそろえる
+      // ページ内の検索・リンクで畳んだ中身に該当した: ブラウザが開く前に、見出しの開閉の状態を開いたにそろえる
       body.addEventListener("beforematch", () => setFolded({ heading, folded: false }));
     }
   }
@@ -135,12 +135,12 @@ export const revealHeading = ({ root, slug }: { root: ParentNode; slug: string }
   }
 };
 
-/** 要素が、埋め込んだ HTML の範囲（`.mdmark-html`）の中にあるか（範囲の中の要素には、Alert の見せ方を当てない） */
+/** 要素が、埋め込んだ HTML の範囲（`.mdmark-html`）の中にあるか（範囲の中の要素には、Alert の見せ方を適用しない） */
 const inEmbeddedHtml = (element: Element): boolean => {
   return element.closest(`.${EMBEDDED_HTML_CLASS}`) !== null;
 };
 
-/** mdmark が描いた Alert の囲み（`div.markdown-alert`）の見出し（`p.markdown-alert-title`）の頭に、種類のアイコンを置く（置いてあれば重ねない） */
+/** mdmark が描いた Alert の囲み（`div.markdown-alert`）の見出し（`p.markdown-alert-title`）の頭に、種類のアイコンを配置する（配置してあれば重ねない） */
 const decorateCallouts = (root: HTMLElement): void => {
   for (const callout of root.querySelectorAll<HTMLElement>("div.markdown-alert")) {
     if (inEmbeddedHtml(callout)) continue;
@@ -152,7 +152,7 @@ const decorateCallouts = (root: HTMLElement): void => {
   }
 };
 
-/** 描いた本文に見せ方を当てる。`display` は表示の設定の値、`fold` は開閉を置ける本文か（本文の差分では偽にする）。表は `renderMarkdown` の `table` で mdmark の表の機能のまま描き、ここでは当てない */
+/** 描いた本文に見せ方を適用する。`display` は表示の設定の値、`fold` は開閉を配置できる本文か（本文の差分では偽にする）。表は `renderMarkdown` の `table` で mdmark の表の機能のまま描き、ここでは適用しない */
 export const decorateMarkdown = ({
   root,
   display = BODY_VIEW_DEFAULT,

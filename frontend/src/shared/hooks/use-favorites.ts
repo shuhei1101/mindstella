@@ -1,4 +1,4 @@
-// ワークスペースのお気に入りと、その並び・絞り込みの端末の上書きを読み、登録・解除する
+// ワークスペースのお気に入りと、その並び・絞り込みの端末の上書きを読み込み、登録・解除する
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
@@ -22,17 +22,17 @@ export type Favorites = {
   disabled: boolean;
   /** 項目をお気に入りに登録・解除する */
   toggle: (id: string) => void;
-  /** 「お気に入りだけを表示する」の上書きを外す */
+  /** 「お気に入りだけを表示する」の上書きを除外する */
   clearOnly: () => void;
 };
 
 const NO_FAVORITES: readonly string[] = [];
 
-/** 記録の query の応答から記録を取り出す（読めていなければ null） */
+/** 記録の query の応答から記録を取り出す（読み込めていなければ null） */
 const recordsOf = (response: getRecordsResponse | undefined): MindmapData | null =>
   response?.status === 200 ? (response.data as unknown as MindmapData) : null;
 
-/** 記録の query の `favorites` を書き換える（記録を読めていなければ何もしない） */
+/** 記録の query の `favorites` を書き換える（記録を読み込めていなければ何もしない） */
 const setCachedFavorites = (queryClient: QueryClient, favorites: readonly string[]): void => {
   queryClient.setQueryData<getRecordsResponse>(recordsQuery().queryKey, (response) => {
     const data = recordsOf(response);
@@ -57,14 +57,14 @@ export const useFavorites = (): Favorites => {
       if (response.status === 200) setCachedFavorites(queryClient, response.data.favorites);
     },
     onError: (error, { previous }) => {
-      // 押す前の状態に戻し、画面の下に知らせる
+      // 押す前の状態に戻し、画面の下に通知する
       setCachedFavorites(queryClient, previous);
       showFavoriteFailure(detailOf(error));
     },
   });
   /** 押した時点で星を切り替えてから送信する */
   const send = (id: string): void => {
-    // 読み直しで押した後の値が上書きされないよう、進行中の記録の取得を止めてから切り替える
+    // 再読み込みしで押した後の値が上書きされないよう、進行中の記録の取得を止めてから切り替える
     void queryClient.cancelQueries({ queryKey: recordsQuery().queryKey });
     const previous = recordsOf(queryClient.getQueryData<getRecordsResponse>(recordsQuery().queryKey))?.favorites ?? NO_FAVORITES;
     setCachedFavorites(queryClient, toggleFavorite(previous, id));
@@ -96,15 +96,15 @@ const sendLegacy = async (ids: readonly string[]): Promise<boolean> => {
   return true;
 };
 
-/** 端末に残った前のバージョンのお気に入りを、記録を読んだ後に 1 度だけワークスペースのお気に入りへ移す */
+/** 端末に残った前のバージョンのお気に入りを、記録を読み込んだ後に 1 度だけワークスペースのお気に入りへ移す */
 export const useLegacyFavoritesMigration = (): void => {
   const queryClient = useQueryClient();
   const records = useQuery(recordsQuery());
   const data = recordsOf(records.data);
   const started = useRef(false);
-  // 端末の保存領域（React の外）とサーバーを、記録を読んだ時点で 1 度だけ同期する
+  // 端末の保存領域（React の外）とサーバーを、記録を読み込んだ時点で 1 度だけ同期する
   useEffect(() => {
-    // 記録を読んでいない・配る書き出し・実行済みのときは移さない
+    // 記録を読み込んでいない・配る書き出し・実行済みのときは移さない
     if (data === null || isEmbedded() || started.current) return;
     started.current = true;
     const legacy = readPrefs().favorites;

@@ -12,7 +12,7 @@ const DETAIL_STATUSES = new Set([400, 409, 422]);
 const NO_TAG_CONDITION = "タグの条件を選ぶと、プリセットとして保存できます。";
 const SAVE_FAILED = "保存できませんでした。もう一度お試しください。";
 
-/** 名前を受けて今のタグの条件の式を保存する関数を返す */
+/** 名前を受けて今のタグの条件の式を保存する関数を返却する */
 export const usePresetSave = (tagExpr: PresetFilter | null): ((name: string) => Promise<PresetSaveResult>) =>
   useCallback(
     async (name: string): Promise<PresetSaveResult> => {

@@ -1,4 +1,4 @@
-"""mindstella のホームの設定 `${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml` を読み、既定値を埋めた値を返す。"""
+"""mindstella のホームの設定 `${XDG_CONFIG_HOME:-~/.config}/mindstella/settings.yaml` を読み込み、既定値を埋めた値を返却する。"""
 
 from __future__ import annotations
 
@@ -30,14 +30,14 @@ URL_SCHEMES = ("http://", "https://")
 
 
 class InvalidSettingsError(ValueError):
-    """ホームの設定が読めないか値が誤っている。"""
+    """ホームの設定が読み込めないか値が誤っている。"""
 
 
 @dataclass(frozen=True)
 class HomeSettings:
-    """読んだホームの設定。"""
+    """読み込んだホームの設定。"""
 
-    # claude_balancer.url。キーが無ければ None（ペインに CLAUDE_BALANCER_URL を渡さない）
+    # claude_balancer.url。キーが無ければ None（ペインに CLAUDE_BALANCER_URL を引き渡さない）
     balancer_url: str | None = None
     # account.release_on_limit。指定したアカウントを利用上限・しきい値で解除するか
     release_on_limit: bool = True
@@ -45,19 +45,19 @@ class HomeSettings:
     public_url: str | None = None
 
     def public_host(self) -> str | None:
-        """公開 URL のホスト名（ポートを除き小文字）を返す。公開 URL が無ければ None。"""
+        """公開 URL のホスト名（ポートを除き小文字）を返却する。公開 URL が無ければ None。"""
         if self.public_url is None:
             return None
         hostname = urlsplit(self.public_url).hostname
         return None if hostname is None else hostname.lower()
 
     def query_url(self) -> str:
-        """利用枠を問い合わせる claude-balancer の常駐の待ち受け先を返す。"""
+        """利用枠を問い合わせる claude-balancer の常駐の待ち受け先を返却する。"""
         return self.balancer_url or DEFAULT_BALANCER_URL
 
 
 def home_settings_path(environ: Mapping[str, str]) -> Path:
-    """ホームの設定のファイルの絶対パスを返す。"""
+    """ホームの設定のファイルの絶対パスを返却する。"""
     base = environ.get("XDG_CONFIG_HOME")
     # XDG_CONFIG_HOME があればその下、無ければホームの .config の下
     folder = Path(base) if base else Path(environ.get("HOME") or Path.home()) / ".config"
@@ -65,7 +65,7 @@ def home_settings_path(environ: Mapping[str, str]) -> Path:
 
 
 def load_home_settings(path: Path) -> HomeSettings:
-    """ホームの設定を読む。ファイルが無ければ既定値を返し、知らないキーは記録して読み飛ばす。"""
+    """ホームの設定を読み込む。ファイルが無ければ既定値を返却し、知らないキーは記録してスキップする。"""
     # ファイルが無い: 全てのキーを既定値で扱う
     if not path.exists():
         return HomeSettings()
@@ -90,7 +90,7 @@ def load_home_settings(path: Path) -> HomeSettings:
 
 
 def _section(path: Path, data: dict[str, Any], key: str) -> dict[str, Any]:
-    """最上位のキーの下のマッピングを返す。無ければ空のマッピング。"""
+    """最上位のキーの下のマッピングを返却する。無ければ空のマッピング。"""
     value = data.get(key)
     if value is None:
         return {}

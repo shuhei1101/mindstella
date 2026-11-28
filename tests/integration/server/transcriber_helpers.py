@@ -21,10 +21,10 @@ PRESETS_BODY = {"presets": ["一般", "開発"], "active": "一般"}
 # 偽のサーバーが払い出すジョブの ID
 JOB_ID = "job-1"
 
-# done で返す起こした文字
+# done で返却する作成した文字
 TRANSCRIBED_TEXT = "案 A にする"
 
-# failed で返す失敗の理由
+# failed で返却する失敗の理由
 FAILED_REASON = "文字起こしワーカー無応答"
 
 # 偽のサーバーの振る舞い
@@ -65,7 +65,7 @@ sys.meta_path.insert(0, _OverrideFinder())
 
 
 def override_sitecustomize(overrides: dict[str, dict[str, object]]) -> str:
-    """モジュール名 → 定数名 → 値を、読み込んだ後に差し替える sitecustomize の中身を返す。"""
+    """モジュール名 → 定数名 → 値を、読み込んだ後に差し替える sitecustomize の中身を返却する。"""
     return OVERRIDE_TEMPLATE.format(overrides=json.dumps(overrides, ensure_ascii=False))
 
 
@@ -83,12 +83,12 @@ class ReceivedJob:
 
 @dataclass
 class FakeTranscriber:
-    """文字起こしのサービスの 3 つのエンドポイントを、振る舞いの種類どおりに返す偽のサーバー。"""
+    """文字起こしのサービスの 3 つのエンドポイントを、振る舞いの種類どおりに返却する偽のサーバー。"""
 
     mode: FakeMode
     # 受けた依頼（受けた順）
     jobs: list[ReceivedJob] = field(default_factory=list)
-    # ジョブの状態を返した回数
+    # ジョブの状態を返却した回数
     polls: int = 0
     _server: ThreadingHTTPServer | None = None
     _lock: threading.Lock = field(default_factory=threading.Lock)
@@ -123,7 +123,7 @@ class FakeTranscriber:
             self._server.server_close()
 
     def _handle_get(self, handler: BaseHTTPRequestHandler) -> None:
-        """プリセットの一覧とジョブの状態を返す。"""
+        """プリセットの一覧とジョブの状態を返却する。"""
         # 音声を受け付けるエンドポイントが無い: /web/ の下の全てに 404
         if self.mode == "unsupported":
             _reply(handler, HTTPStatus.NOT_FOUND, {"detail": "Not Found"})
@@ -140,7 +140,7 @@ class FakeTranscriber:
         _reply(handler, HTTPStatus.NOT_FOUND, {"detail": "Not Found"})
 
     def _job_state(self, polls: int) -> dict[str, object]:
-        """何回目に取りに来たかで、ジョブの状態を返す。"""
+        """何回目に取りに来たかで、ジョブの状態を返却する。"""
         # 終わらない: いつまでも同じ progress
         if self.mode == "running" or polls == 1:
             return {"job_id": JOB_ID, "state": "running", "progress": 0.5}
@@ -149,7 +149,7 @@ class FakeTranscriber:
         return {"job_id": JOB_ID, "state": "done", "text": TRANSCRIBED_TEXT}
 
     def _handle_post(self, handler: BaseHTTPRequestHandler) -> None:
-        """文字起こしの依頼を受けて記録し、202 とジョブの ID を返す。"""
+        """文字起こしの依頼を受けて記録し、202 とジョブの ID を返却する。"""
         length = int(handler.headers.get("Content-Length", "0"))
         body = handler.rfile.read(length)
         if self.mode == "unsupported" or handler.path != "/web/transcriptions":
@@ -190,7 +190,7 @@ def _reply(handler: BaseHTTPRequestHandler, status: HTTPStatus, payload: dict[st
 
 
 def bind_closed_port() -> socket.socket:
-    """127.0.0.1 の空きポートを待ち受けずに押さえたソケットを返す（つなぐと断られ、ほかのサーバーにも使われない）。"""
+    """127.0.0.1 の空きポートを待ち受けずに押さえたソケットを返却する（つなぐと断られ、ほかのサーバーにも使用されない）。"""
     held = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     held.bind((FAKE_HOST, 0))
     return held

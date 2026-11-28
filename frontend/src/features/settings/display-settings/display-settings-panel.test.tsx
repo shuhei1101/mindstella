@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe("DisplaySettingsPanel", () => {
-  // 種類を外す（正常系）
+  // 種類を除外する（正常系）
   test("display_settings_panel", async () => {
     // 準備
     renderRoute("/?panel=display");

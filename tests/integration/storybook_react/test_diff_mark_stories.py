@@ -1,4 +1,4 @@
-"""部品設計『差分の印.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
+"""部品設計『差分のマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
     assert page_errors == []
 
 
-# 記号の絵（path の d）・色・大きさを返す
+# 記号の絵（path の d）・色・大きさを返却する
 _MARK_JS = """(mark) => {
     const svg = mark.querySelector('svg');
     return {
@@ -39,7 +39,7 @@ _MARK_JS = """(mark) => {
 
 
 def _mark(open_story: OpenStory, state: str) -> dict[str, object]:
-    """ストーリーを開き、印の記号の絵・色・大きさを返す。"""
+    """ストーリーを開き、マーカーの記号の絵・色・大きさを返却する。"""
     return (
         open_story(f"shared-diffmark--{state}").locator("#storybook-root > span").evaluate(_MARK_JS)
     )
@@ -72,7 +72,7 @@ def test_changed(open_story: OpenStory) -> None:
 
 
 def test_new_labeled(open_story: OpenStory) -> None:
-    """詳細パネルの題の横の新規の札は、記号に「新規」の文言を付け、枠で囲む（正常系）。"""
+    """詳細パネルのタイトルの横の新規の札は、記号に「新規」の文言を付け、枠で囲む（正常系）。"""
     # 準備・実行
     page = open_story("shared-diffmark--new-labeled")
     mark = page.locator("#storybook-root > span")

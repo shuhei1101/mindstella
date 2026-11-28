@@ -16,12 +16,12 @@ from workspace_fixtures import RECORD_DIR
 
 @pytest.fixture
 def refs_to_related(scripts_dir: Path) -> ModuleType:
-    """v0.13.0 の refs_to_related.py を読み込んで返す。"""
+    """v0.13.0 の refs_to_related.py を読み込んで返却する。"""
     return load_migration_script(scripts_dir, "v0.13.0", "refs_to_related")
 
 
 def _item(root: Path, file_name: str, item_id: str) -> dict[str, Any]:
-    """種類ごとの YAML から ID の項目を読む。"""
+    """種類ごとの YAML から ID の項目を読み込む。"""
     items = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))["items"]
     return next(item for item in items if item["id"] == item_id)
 

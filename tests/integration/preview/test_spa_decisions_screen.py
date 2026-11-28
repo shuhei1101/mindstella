@@ -13,7 +13,7 @@ from preview_favorites_helpers import assert_card_star_toggles, assert_favorites
 from workspace_fixtures import MakeEdit, MakeItem
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 
-# 押せる範囲と h1 の axe の規則を当て、違反を返す
+# 押せる範囲と h1 の axe の規則を適用し、違反を返却する
 AXE_RULES_JS = """async () => {
   const result = await axe.run(document, { runOnly: ["target-size", "page-has-heading-one"] });
   return result.violations.flatMap((rule) => rule.nodes.map((node) => `${rule.id}: ${node.target.join(" ")}`));
@@ -106,7 +106,7 @@ def test_table_visible(page: Page, spa_preview: str) -> None:
 
 
 def test_diff_mark_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """差分の表示の間、選んだ時点で足した検討事項のボードに新規の印を出し、差分の表示でないときは出さない（正常系）。"""
+    """差分の表示の間、選んだ時点で追加した検討事項のボードに新規のマーカーを出し、差分の表示でないときは出さない（正常系）。"""
     # 準備
     url, _ = write_history_preview()
     open_spa(page, url, "?tab=decisions&view=board&f.status=決定済み|未決定")
@@ -151,7 +151,7 @@ def test_region_visible(page: Page, spa_preview: str) -> None:
 
 
 def test_comment_mark_visible(page: Page, write_commented_preview: WriteReviewPreview) -> None:
-    """レビュー中のコメントがある検討事項のボードにだけ、コメントの印を出す（正常系）。"""
+    """レビュー中のコメントがある検討事項のボードにだけ、コメントのマーカーを出す（正常系）。"""
     # 準備・実行
     url, _ = write_commented_preview()
     open_spa(page, url, "?tab=decisions&view=board")
@@ -164,7 +164,7 @@ SHAKE_EARLY_MS = 120
 
 
 def test_removed_band_visible(page: Page, write_removed_preview: WriteReviewPreview) -> None:
-    """選んだ時点で検討事項を消したときだけ削除した項目の帯を出す（正常系）。"""
+    """選んだ時点で検討事項を削除したときだけ削除した項目のバーを出す（正常系）。"""
     # 準備
     url, _ = write_removed_preview()
     open_spa(page, url, "?tab=decisions&diff=V-1")
@@ -197,7 +197,7 @@ def test_add_button_visible(page: Page, write_history_preview: WriteReviewPrevie
 
 @pytest.mark.parametrize("view", ["board", "table"])
 def test_pending_mark_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit, view: str) -> None:
-    """保存待ちの編集がある検討事項にだけ、一覧の保存待ちの印を出す（正常系）。"""
+    """保存待ちの編集がある検討事項にだけ、一覧の保存待ちのマーカーを出す（正常系）。"""
     # 準備・実行
     url, _ = write_edit_preview(*edit_items(make_item, "D"), make_item("D-4", title="触らない項目"), edits=edit_edits(make_edit, "D"))
     open_spa(page, url, f"?tab=decisions&view={view}")
@@ -260,7 +260,7 @@ def test_drawer_below_topbar(page: Page, spa_preview: str, size: dict[str, int])
 
 
 def _dated_items(make_item: MakeItem) -> tuple[dict[str, object], ...]:
-    """更新日時が D-1 < D-3 < D-2 の同じ状態の 3 件を返す。"""
+    """更新日時が D-1 < D-3 < D-2 の同じ状態の 3 件を返却する。"""
     return (
         make_item("D-1", title="一つ目", created="2026-11-01T00:00:00+00:00", updated="2026-11-02T00:00:00+00:00"),
         make_item("D-2", title="二つ目", created="2026-11-03T00:00:00+00:00", updated="2026-11-20T00:00:00+00:00"),
@@ -269,12 +269,12 @@ def _dated_items(make_item: MakeItem) -> tuple[dict[str, object], ...]:
 
 
 def _column_ids(page: Page) -> list[str]:
-    """「未決定」の列のカードの ID を並び順に返す。"""
+    """「未決定」の列のカードの ID を並び順に返却する。"""
     return page.get_by_role("region", name="未決定").locator("[data-card]").evaluate_all("cards => cards.map((card) => card.dataset.card)")
 
 
 def test_board_card_sort_default(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """ボードは開いた直後は連番の順で、「並べ替え」の「連番」が押された見た目になる。カードに作成日時・更新日時を出す（正常系）。"""
+    """ボードは開いた直後は連番の順で、「並べ替え」の「連番」が押された確認した目になる。カードに作成日時・更新日時を出す（正常系）。"""
     # 準備・実行
     open_spa(page, write_preview(*_dated_items(make_item)), "?tab=decisions")
     # 検証

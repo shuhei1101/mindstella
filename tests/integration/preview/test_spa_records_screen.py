@@ -95,7 +95,7 @@ def test_region_visible(page: Page, write_preview: WritePreview, make_item: Make
 
 @pytest.mark.parametrize(("tab", "label", "prefix"), RECORD_TABS)
 def test_removed_band_visible(page: Page, write_removed_preview: WriteReviewPreview, tab: str, label: str, prefix: str) -> None:
-    """選んだ時点でその種類の項目を消したときだけ削除した項目の帯を出す（正常系）。"""
+    """選んだ時点でその種類の項目を削除したときだけ削除した項目のバーを出す（正常系）。"""
     # 準備
     url, _ = write_removed_preview()
     open_spa(page, url, f"?tab={tab}&diff=V-1")
@@ -127,7 +127,7 @@ def test_add_button_visible(page: Page, write_removed_preview: WriteReviewPrevie
 
 
 def test_pending_mark_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """保存待ちの編集がある記録にだけ、一覧の保存待ちの印を出す（正常系）。"""
+    """保存待ちの編集がある記録にだけ、一覧の保存待ちのマーカーを出す（正常系）。"""
     # 準備・実行
     url, _ = write_edit_preview(*edit_items(make_item, "N"), make_item("N-4", title="触らないメモ"), edits=edit_edits(make_edit, "N"))
     open_spa(page, url, "?tab=notes")

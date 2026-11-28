@@ -9,13 +9,13 @@ from .storybook_react_fixture_types import OpenStory
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE = {"width": 390, "height": 844}
 
-# 溜めている印と文言が出るまで待つ上限ミリ秒（部品は 1 秒を超えたら出す）
+# 溜めているマーカーと文言が出るまで待つ上限ミリ秒（部品は 1 秒を超えたら出す）
 SAVING_NOTICE_TIMEOUT_MS = 3_000
 
 # 入力欄の始めの高さの行数
 MIN_ROWS = 1
 
-# 入力欄の最大の高さの行数（これを超えたら入力欄の中を送る）
+# 入力欄の最大の高さの行数（これを超えたら入力欄の中を送信する）
 MAX_ROWS = 8
 
 # 選んだ文を出す行数の上限（超えたら末尾を省く）
@@ -24,17 +24,17 @@ QUOTE_MAX_LINES = 3
 # 入力欄の上下の余白と枠の合計（ピクセル）
 TEXTAREA_PADDING_PX = 18
 
-# 畳んだ入力欄の高さを 1 行の入力の高さと比べるときに許す誤差（ピクセル。小数の丸め）
+# 畳んだ入力欄の高さを 1 行の入力の高さと比べるときに許可する誤差（ピクセル。小数の丸め）
 HEIGHT_TOLERANCE_PX = 1
 
-# 入力欄の高さと、行の高さ・中身の高さを読む
+# 入力欄の高さと、行の高さ・中身の高さを読み込む
 TEXTAREA_SIZES_SCRIPT = """e => ({
   height: e.clientHeight,
   lineHeight: parseFloat(getComputedStyle(e).lineHeight),
   scrollHeight: e.scrollHeight,
 })"""
 
-# 入力欄の枠を含む高さと、1 行の入力の高さ（`--control-h`）の実際の値を読む
+# 入力欄のブロックを含む高さと、1 行の入力の高さ（`--control-h`）の実際の値を読み込む
 BORDER_BOX_HEIGHT_SCRIPT = "e => e.getBoundingClientRect().height"
 CONTROL_HEIGHT_SCRIPT = """(() => {
   const probe = document.createElement('i');
@@ -46,7 +46,7 @@ CONTROL_HEIGHT_SCRIPT = """(() => {
   return height;
 })()"""
 
-# 選んだ文の行数の上限の指定と、出している高さ・省かないときの高さを読む
+# 選んだ文の行数の上限の指定と、出している高さ・省かないときの高さを読み込む
 QUOTE_SIZES_SCRIPT = """e => {
   const style = getComputedStyle(e);
   const shown = { clamp: style.webkitLineClamp, overflow: style.overflow, height: e.clientHeight, lineHeight: parseFloat(style.lineHeight) };
@@ -56,7 +56,7 @@ QUOTE_SIZES_SCRIPT = """e => {
   return { ...shown, fullHeight };
 }"""
 
-# 要見直しの赤（`--st-review`）の実際の色を読む
+# 要見直しの赤（`--st-review`）の実際の色を読み込む
 REVIEW_COLOR_SCRIPT = """(() => {
   const probe = document.createElement('i');
   probe.style.color = 'var(--st-review)';
@@ -67,19 +67,19 @@ REVIEW_COLOR_SCRIPT = """(() => {
 })()"""
 
 
-# 入力欄と「レビューに追加」の位置（同じ行で、ボタンは入力欄の右・下端を合わせる）を読む
+# 入力欄と「レビューに追加」の位置（同じ行で、ボタンは入力欄の右・下端を合わせる）を読み込む
 LINE_GEOMETRY_SCRIPT = """() => {
   const field = document.querySelector('textarea').getBoundingClientRect();
   const button = document.querySelector('button[aria-label="レビューに追加"]').getBoundingClientRect();
   return { fieldRight: field.right, fieldBottom: field.bottom, buttonLeft: button.left, buttonBottom: button.bottom };
 }"""
 
-# 位置を比べるときに許す誤差（ピクセル。小数の丸め）
+# 位置を比べるときに許可する誤差（ピクセル。小数の丸め）
 POSITION_TOLERANCE_PX = 1
 
 
 def assert_submit_beside_field(page: Page) -> None:
-    """「レビューに追加」が文字を持たず、入力欄の右の同じ行で下端を合わせて置かれている。"""
+    """「レビューに追加」が文字を持たず、入力欄の右の同じ行で下端を合わせて配置されている。"""
     button = page.get_by_role("button", name="レビューに追加")
     assert button.inner_text().strip() == ""
     assert button.get_attribute("title") == "レビューに追加（Ctrl+Enter）"
@@ -88,7 +88,7 @@ def assert_submit_beside_field(page: Page) -> None:
     assert abs(geometry["buttonBottom"] - geometry["fieldBottom"]) <= POSITION_TOLERANCE_PX
 
 def test_idle(open_story: OpenStory) -> None:
-    """入力欄が空。本文と線で区切って下端に置き、ラベル「{ID} へのコメント」を常に見せる（正常系）。"""
+    """入力欄が空。本文と線で区切って下端に配置し、ラベル「{ID} へのコメント」を常に見せる（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--idle")
     # 検証
@@ -119,7 +119,7 @@ def test_idle(open_story: OpenStory) -> None:
 
 
 def test_typing(open_story: OpenStory) -> None:
-    """入力中。入力欄に印の色の輪を出す（正常系）。"""
+    """入力中。入力欄にマーカーの色の輪を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--typing")
     page.wait_for_function(
@@ -132,7 +132,7 @@ def test_typing(open_story: OpenStory) -> None:
 
 
 def test_with_body_location(open_story: OpenStory) -> None:
-    """本文の箇所を添えた。入力欄の上に「本文 3 行目」と選んだ文を出し、× で外せる（正常系）。"""
+    """本文の箇所を添えた。入力欄の上に「本文 3 行目」と選んだ文を出し、× で除外できる（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--with-body-location")
     # 検証
@@ -194,7 +194,7 @@ def test_saved(open_story: OpenStory) -> None:
 
 
 def test_empty(open_story: OpenStory) -> None:
-    """本文が空で溜めようとした。入力欄の枠と印を要見直しの赤にし、入れてから追加するよう出す。ボタンは押せるまま（正常系）。"""
+    """本文が空で溜めようとした。入力欄のブロックとマーカーを要見直しの赤にし、入れてから追加するよう出す。ボタンは押せるまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--empty")
     # 検証
@@ -214,7 +214,7 @@ def test_empty(open_story: OpenStory) -> None:
 
 
 def test_failed_unreachable(open_story: OpenStory) -> None:
-    """サーバーに届かなかった。本文を残し、立ち上げ直して新しい URL で開くよう出して、本文のコピーのボタンを添える（正常系）。"""
+    """サーバーに届かなかった。本文を残し、立ち上げ修正して新規の URL で開くよう出して、本文のコピーのボタンを添える（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--failed-unreachable")
     # 検証
@@ -231,7 +231,7 @@ def test_failed_unreachable(open_story: OpenStory) -> None:
 
 
 def test_failed_detail(open_story: OpenStory) -> None:
-    """サーバーが溜めなかった理由を返した。本文を残し、理由を出す。本文のコピーのボタンは出さない（正常系）。"""
+    """サーバーが溜めなかった理由を返却した。本文を残し、理由を出す。本文のコピーのボタンは出さない（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--failed-detail")
     # 検証
@@ -244,7 +244,7 @@ def test_failed_detail(open_story: OpenStory) -> None:
 
 
 def test_long(open_story: OpenStory) -> None:
-    """長文。8 行を超えたら、入力欄の中を送る。「レビューに追加」は入力欄の下端に合わせる（正常系）。"""
+    """長文。8 行を超えたら、入力欄の中を送信する。「レビューに追加」は入力欄の下端に合わせる（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--long")
     # 検証
@@ -290,7 +290,7 @@ def test_narrow(open_story: OpenStory) -> None:
 
 
 def test_no_target_collapsed(open_story: OpenStory) -> None:
-    """項目を指さないコメントを畳んだ形。読み上げのラベルと 1 行の入力欄だけを出し、結果とボタンを出さない（正常系）。"""
+    """項目を指さないコメントを畳んだ構造。読み上げのラベルと 1 行の入力欄だけを出し、結果とボタンを出さない（正常系）。"""
     # 準備
     page = open_story("shared-sendform--no-target-collapsed")
     page.set_viewport_size(NARROW_SIZE)
@@ -307,7 +307,7 @@ def test_no_target_collapsed(open_story: OpenStory) -> None:
 
 
 def test_no_target_expanded(open_story: OpenStory) -> None:
-    """項目を指さないコメントを狭い幅で広げた形。入力欄と「レビューに追加」を出す（正常系）。"""
+    """項目を指さないコメントを狭い幅で広げた構造。入力欄と「レビューに追加」を出す（正常系）。"""
     # 準備
     page = open_story("shared-sendform--no-target-expanded")
     page.set_viewport_size(NARROW_SIZE)
@@ -347,7 +347,7 @@ def test_closed_with_draft(open_story: OpenStory) -> None:
     assert not page.locator("textarea").is_visible()
 
 
-# 音声入力の結果の行（録音中・文字起こし中・送信・挿入・失敗）を読む場所
+# 音声入力の結果の行（録音中・文字起こし中・送信・挿入・失敗）を読み込む場所
 VOICE_MESSAGE = "form [role=status]"
 
 # 最も狭い幅（Storybook の画面幅を 320px にしたときの幅と高さ）
@@ -359,7 +359,7 @@ BAR_WIDTH_PX = 3
 BAR_GAP_PX = 2
 BAR_SIZE_TOLERANCE_PX = 0.01
 
-# 録音中の波形の中身の幅（枠線と余白を除く）と、棒ごとの幅・隣の棒との間隔・棒の並びの幅を読む
+# 録音中の波形の中身の幅（枠線と余白を除く）と、棒ごとの幅・隣の棒との間隔・棒の並びの幅を読み込む
 RECORDING_BARS_SCRIPT = """() => {
   const wave = document.querySelector('.send-wave, [data-part="voice-wave"]');
   const style = getComputedStyle(wave);
@@ -375,7 +375,7 @@ RECORDING_BARS_SCRIPT = """() => {
   };
 }"""
 
-# 録音中の波形（入力欄の場所）と 2 つのボタンの位置と大きさ、入力欄を隠しているかを読む
+# 録音中の波形（入力欄の場所）と 2 つのボタンの位置と大きさ、入力欄を隠しているかを読み込む
 RECORDING_GEOMETRY_SCRIPT = """() => {
   const textarea = document.querySelector('textarea');
   const wave = document.querySelector('.send-wave, [data-part="voice-wave"]');
@@ -394,7 +394,7 @@ RECORDING_GEOMETRY_SCRIPT = """() => {
 
 
 def assert_recording_buttons(page: Page, bars: int = 10) -> None:
-    """マイクと「レビューに追加」の位置に、アイコンだけの × の「キャンセル」と ✓ の「文字起こし」を置いている。"""
+    """マイクと「レビューに追加」の位置に、アイコンだけの × の「キャンセル」と ✓ の「文字起こし」を配置している。"""
     cancel = page.get_by_role("button", name="キャンセル")
     done = page.get_by_role("button", name="文字起こし", exact=True)
     assert cancel.get_attribute("title") == "キャンセル（録音を破棄）"
@@ -424,7 +424,7 @@ def assert_bars_keep_size(page: Page, *, overflows: bool) -> None:
 
 
 def assert_mic_blocked(page: Page, reason: str) -> None:
-    """マイクのボタンを押せない見た目にし、フォーカスは受けたまま理由をツールチップと読み上げの説明に出す。「レビューに追加」は押せるまま。"""
+    """マイクのボタンを押せない確認した目にし、フォーカスは受けたまま理由をツールチップと読み上げの説明に出す。「レビューに追加」は押せるまま。"""
     mic = page.get_by_role("button", name="音声で入力")
     assert mic.get_attribute("aria-disabled") == "true"
     assert mic.get_attribute("disabled") is None
@@ -444,7 +444,7 @@ def assert_mic_ready(page: Page) -> None:
 
 
 def test_recording(open_story: OpenStory) -> None:
-    """録音中。マイクと「レビューに追加」の位置に × の「キャンセル」と ✓ の「文字起こし」を置き、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
+    """録音中。マイクと「レビューに追加」の位置に × の「キャンセル」と ✓ の「文字起こし」を配置し、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--recording")
     # 検証
@@ -456,7 +456,7 @@ def test_recording(open_story: OpenStory) -> None:
 
 
 def test_transcribing(open_story: OpenStory) -> None:
-    """文字起こし中。2 つのボタンを押せなくし、✓ の位置と結果の行に回る印だけを出す。入力欄は読み取りだけ（正常系）。"""
+    """文字起こし中。2 つのボタンを押せなくし、✓ の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--transcribing")
     # 検証
@@ -506,7 +506,7 @@ def test_inserted(open_story: OpenStory) -> None:
 
 
 def test_voice_disabled(open_story: OpenStory) -> None:
-    """文字起こしのサービスが起動していない。マイクのボタンを押せない見た目にし、理由のツールチップを出す。「レビューに追加」は押せるまま（正常系）。"""
+    """文字起こしのサービスが起動していない。マイクのボタンを押せない確認した目にし、理由のツールチップを出す。「レビューに追加」は押せるまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--voice-disabled")
     # 検証
@@ -522,7 +522,7 @@ def test_voice_unsupported(open_story: OpenStory) -> None:
 
 
 def test_voice_no_microphone(open_story: OpenStory) -> None:
-    """ブラウザがマイクを使えない。押せない理由のツールチップ（正常系）。"""
+    """ブラウザがマイクを使用できない。押せない理由のツールチップ（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--voice-no-microphone")
     # 検証
@@ -568,7 +568,7 @@ def test_recording_narrow(open_story: OpenStory) -> None:
     page.wait_for_function(f"innerWidth === {NARROWEST_WIDTH}")
     # 検証
     assert_recording_buttons(page, bars=80)
-    # 80 本の棒は波形の枠を超え、古い棒を左で切っても、棒を縮めない
+    # 80 本の棒は波形のブロックを超え、旧棒を左で切っても、棒を縮めない
     assert_bars_keep_size(page, overflows=True)
     form = page.locator("form").bounding_box()
     assert form is not None
@@ -597,7 +597,7 @@ def test_voice_review_failed(open_story: OpenStory) -> None:
 
 
 def test_voice_busy(open_story: OpenStory) -> None:
-    """ほかの入力欄で音声入力中。マイクのボタンを押せない見た目にして理由を出し、入力欄は書き換えられるまま（正常系）。"""
+    """ほかの入力欄で音声入力中。マイクのボタンを押せない確認した目にして理由を出し、入力欄は書き換えられるまま（正常系）。"""
     # 準備
     page = open_story("shared-sendform--voice-busy")
     # 実行・検証

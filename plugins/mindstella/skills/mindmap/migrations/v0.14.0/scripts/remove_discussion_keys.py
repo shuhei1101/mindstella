@@ -1,4 +1,4 @@
-"""設定と項目から議論のキーを消し、残す値をタグと本文へ移す（v0.14.0 の移し替え）。"""
+"""設定と項目から議論のキーを削除し、残す値をタグと本文へ移す（v0.14.0 の移し替え）。"""
 
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ RECORD_DIR = ".mindstella"
 # 設定のファイル（記録のフォルダからの相対パス）
 CONFIG_FILE = "config.yaml"
 
-# 本文を置くフォルダ（記録のフォルダからの相対パス）
+# 本文を配置するフォルダ（記録のフォルダからの相対パス）
 BODY_DIR = "docs"
 
-# `.mindstella/config.yaml` から消すキー
+# `.mindstella/config.yaml` から削除するキー
 REMOVED_SETTING_KEYS = ("goal", "phases", "playbooks", "targets", "target_label", "categories")
 
-# 値を移さずに消す項目のキー
+# 値を移さずに削除する項目のキー
 DROPPED_ITEM_KEYS = ("phase", "weight", "deliverable")
 
 # タグへ移す項目のキー
@@ -44,12 +44,12 @@ KIND_FILES = (
 
 
 def migrate(root: Path) -> list[str]:
-    """設定と項目から削除するキーを消し、残す値をタグと本文へ移して、変えたファイルを返す。"""
+    """設定と項目から削除するキーを削除し、残す値をタグと本文へ移して、変えたファイルを返却する。"""
     records = root / RECORD_DIR
     writes: dict[Path, str] = {}
     config_path = records / CONFIG_FILE
     config = _load(config_path)
-    # 設定が削除するキーを持つ: 並びを保って消す
+    # 設定が削除するキーを持つ: 並びを保って削除する
     if isinstance(config, dict) and any(key in config for key in REMOVED_SETTING_KEYS):
         kept = {key: value for key, value in config.items() if key not in REMOVED_SETTING_KEYS}
         writes[config_path] = _dump(kept)
@@ -62,7 +62,7 @@ def migrate(root: Path) -> list[str]:
         changed = False
         new_items: list[Any] = []
         for item in items:
-            # 消すキーを持たない項目はそのまま
+            # 削除するキーを持たない項目はそのまま
             if not isinstance(item, dict) or not _has_removed_key(item):
                 new_items.append(item)
                 continue
@@ -75,19 +75,19 @@ def migrate(root: Path) -> list[str]:
 
 
 def _has_removed_key(item: dict[str, Any]) -> bool:
-    """項目が消すキーを 1 つでも持つか。"""
+    """項目が削除するキーを 1 つでも持つか。"""
     return any(key in item for key in (*TAG_KEYS, *BODY_KEYS, *DROPPED_ITEM_KEYS))
 
 
 def _convert_item(item: dict[str, Any], records: Path, writes: dict[Path, str]) -> dict[str, Any]:
-    """1 項目の対象・カテゴリーをタグへ、属性・観点・確かさを本文の表へ移し、消すキーを除いた項目を返す。"""
+    """1 項目の対象・カテゴリーをタグへ、属性・観点・確かさを本文の表へ移し、削除するキーを除いた項目を返却する。"""
     converted = dict(item)
     tags = list(converted.get("tags") or [])
     names = {tag.get("name") for tag in tags if isinstance(tag, dict)}
     for key in TAG_KEYS:
         value = converted.get(key)
         name = f"topic:{value}"
-        # 値があり、同じ名前のタグが無い: 末尾に足す
+        # 値があり、同じ名前のタグが無い: 末尾に追加する
         if isinstance(value, str) and value and name not in names:
             tags.append({"name": name})
             names.add(name)
@@ -111,7 +111,7 @@ def _convert_item(item: dict[str, Any], records: Path, writes: dict[Path, str]) 
 
 
 def _body_sections(item: dict[str, Any]) -> list[tuple[str, list[tuple[str, str]]]]:
-    """本文の末尾に足す見出しと表の行（属性・観点と確かさ）を返す。"""
+    """本文の末尾に追加する見出しと表の行（属性・観点と確かさ）を返却する。"""
     sections: list[tuple[str, list[tuple[str, str]]]] = []
     attrs = item.get("attrs")
     if isinstance(attrs, dict) and attrs:
@@ -131,10 +131,10 @@ def _body_sections(item: dict[str, Any]) -> list[tuple[str, list[tuple[str, str]
 def _append_sections(
     text: str, sections: list[tuple[str, list[tuple[str, str]]]], *, html: bool
 ) -> str:
-    """本文の末尾に、見出しと表を足した本文を返す。"""
+    """本文の末尾に、見出しと表を追加した本文を返却する。"""
     blocks: list[str] = []
     for heading, rows in sections:
-        # HTML の本文: 見出しと table で足す
+        # HTML の本文: 見出しと table で追加する
         if html:
             cells = "".join(
                 f"<tr><td>{html_lib.escape(key)}</td><td>{html_lib.escape(value)}</td></tr>"
@@ -155,7 +155,7 @@ def _markdown_cell(text: str) -> str:
 
 
 def _load(path: Path) -> Any:
-    """YAML を読む。無ければ None。"""
+    """YAML を読み込む。無ければ None。"""
     if not path.is_file():
         return None
     try:
@@ -165,12 +165,12 @@ def _load(path: Path) -> Any:
 
 
 def _dump(data: Any) -> str:
-    """記録の YAML の書き方（日本語をそのまま・キーの並びを保つ）で文字列にする。"""
+    """記録の YAML の記載方法（日本語をそのまま・キーの並びを保つ）で文字列にする。"""
     return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
 
 
 def _replace_all(writes: dict[Path, str]) -> None:
-    """全てのファイルを一時ファイルに書いてから置き換える。途中で失敗したら残った一時ファイルを消す。"""
+    """全てのファイルを一時ファイルに書き込んでから置き換える。途中で失敗したら残った一時ファイルを削除する。"""
     temps: list[tuple[Path, Path]] = []
     try:
         for path, text in writes.items():

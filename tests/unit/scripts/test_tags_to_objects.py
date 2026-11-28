@@ -16,7 +16,7 @@ from workspace_fixtures import RECORD_DIR
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.12.0" / "scripts" / "tags_to_objects.py"
 
-# 変換が書くファイルの、ワークスペースからの相対パス
+# 変換が書き込むファイルの、ワークスペースからの相対パス
 DECISIONS_PATH = f"{RECORD_DIR}/decisions.yaml"
 
 # D-1 の更新日時
@@ -25,7 +25,7 @@ UPDATED_T0 = "2026-01-01T00:00:00+00:00"
 
 @pytest.fixture
 def tags_to_objects(scripts_dir: Path) -> ModuleType:
-    """版のフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_12_0_tags_to_objects", path)
     assert spec is not None
@@ -36,7 +36,7 @@ def tags_to_objects(scripts_dir: Path) -> ModuleType:
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
-    """ワークスペースの種類ごとの YAML の items を読む。"""
+    """ワークスペースの種類ごとの YAML の items を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
     return data["items"]
 
@@ -97,7 +97,7 @@ def test_tags_to_objects_when_broken(
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """形が崩れていれば移さない（異常系）。"""
+    """構造が崩れていれば移さない（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("T-1", tags=["画面"]), raw_files={"decisions.yaml": "- API\n- 画面\n"}

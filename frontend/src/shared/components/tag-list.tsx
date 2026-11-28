@@ -26,7 +26,7 @@ export const TagList = ({ values = [], onSelect }: TagListProps) => (
         );
       }
       return (
-        // 押せる範囲は枠の内側から上下へ 4px ずつ広げて高さ 24px にする（枠を含む見た目は 18px）。並べる親の行の間は 6px 以上にする
+        // 押せる範囲は枠の内側から上下へ 4px ずつ広げて高さ 24px にする（枠を含む確認した目は 18px）。並べる親の行の間は 6px 以上にする
         <button
           key={name}
           type="button"

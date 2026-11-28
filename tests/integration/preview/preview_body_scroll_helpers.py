@@ -17,14 +17,14 @@ __all__ = [
     "overflows_horizontally",
 ]
 
-# 画面が読む Web フォントの配信元（CSS とフォントのファイル）
+# 画面が読み込む Web フォントの配信元（CSS とフォントのファイル）
 WEB_FONTS_URL_PATTERNS = ("https://fonts.googleapis.com/**", "https://fonts.gstatic.com/**")
 
 # 本文のスクロール領域に違反が出る axe の規則
 SCROLLABLE_REGION_RULE = "scrollable-region-focusable"
 
-# スクロールが止まった（この間隔で 2 回続けて同じ位置）とみなして位置を返す。
-# 描き直しで要素が差し替わっても今の要素を読むよう、読むたびにセレクタで引き直す
+# スクロールが止まった（この間隔で 2 回続けて同じ位置）とみなして位置を返却する。
+# 描き直しで要素が差し替わっても今の要素を読み込むよう、読み込むたびにセレクタで引き直す
 SETTLED_SCROLL_TOP_JS = """async (selector) => {
   let last = -1;
   while (document.querySelector(selector).scrollTop !== last) {
@@ -34,10 +34,10 @@ SETTLED_SCROLL_TOP_JS = """async (selector) => {
   return last;
 }"""
 
-# 縦にあふれる長さで、フォーカスできる要素を持たない本文（資料の項目 A-1 に当てる）
+# 縦にあふれる長さで、フォーカスできる要素を持たない本文（資料の項目 A-1 に適用する）
 LONG_BODY = "\n\n".join(f"{n} 番目の段落" for n in range(1, 121)) + "\n"
 
-# 本文にフォーカスしたまま描き直すために足す検討事項
+# 本文にフォーカスしたまま描き直すために追加する検討事項
 NEW_DECISION = {
     "title": "新しい問い",
     "status": "未決定",
@@ -68,7 +68,7 @@ TALL_DIAGRAM_BODY = (
     + "  A --> B\n```\n"
 )
 
-# 差分の表示の Raw の足した・消した行ごとに、折り返した行の数と、全ての行の左端が印の右端より右にあるかを返す
+# 差分の表示の Raw の追加した・削除した行ごとに、折り返した行の数と、全ての行の左端がマーカーの右端より右にあるかを返却する
 HANGING_LINES_JS = """(selector) => {
   const raw = document.querySelector(selector);
   return [...raw.querySelectorAll(".df-line.df-add, .df-line.df-del")].map((line) => {
@@ -91,7 +91,7 @@ def overflows_horizontally(page: Page, selector: str) -> bool:
 
 
 def block_web_fonts(page: Page) -> None:
-    """Web フォントを読ませず、代わりのフォントで描かせる。
+    """Web フォントを読み込ませず、代わりのフォントで描かせる。
 
     スクロールの位置を決めた後に Web フォントが届くと本文の高さが変わり、
     ブラウザのスクロールの位置の補正で位置がずれるため、位置を数で比べるテストの前に呼ぶ。

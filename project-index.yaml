@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/dev-docs/v0.0.0/schemas/dev-docs.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/project-index/d1402c9c100f5e9976773695710e87415991c8f1/schemas/project-index.schema.json
 version: "3"
 name: mindstella
 worktrees: [".claude/worktrees/*"]

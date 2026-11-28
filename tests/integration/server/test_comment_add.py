@@ -27,21 +27,21 @@ from workspace_fixtures import RECORD_DIR
 # コメントの受け付けのパス
 COMMENTS_PATH = "/api/comments"
 
-# 許可するホスト名を渡す環境変数と、許可するホスト名
+# 許可するホスト名を引き渡す環境変数と、許可するホスト名
 ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
 ALLOWED_HOST = "preview.example.test"
 
 # 資料 A-1 の本文（2 行目は書式の記号を持つ）
 A_BODY = "1 行目\n- **言い換えたい**文\n3 行目"
 
-# HTML で書いた資料 A-1 の本文（4 行目はタグで文が分かれる）
+# HTML で書き込んだ資料 A-1 の本文（4 行目はタグで文が分かれる）
 A_HTML_BODY = (
     "<style>p { color: red; }</style>\n<!-- 下書き -->\n\n<p>言い<b>換え</b>たい文</p>\n"
 )
 
 
 def _read_comments(root: Path) -> dict[str, object]:
-    """ワークスペースの comments.yaml を読む。"""
+    """ワークスペースの comments.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))
 
 
@@ -52,7 +52,7 @@ def test_normal(
     write_drafts: WriteDrafts,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """項目へのコメントを溜め、同じ向けた先の書きかけを消す（正常系）。"""
+    """項目へのコメントを溜め、同じ向けた先の書き込みかけを削除する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_drafts(root, make_draft(target="D-1", body="案 A に"))
@@ -82,7 +82,7 @@ def test_normal_when_html_body_location(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """HTML の本文の文を選んだコメントを、タグを外した文と照らして溜める（正常系）。"""
+    """HTML の本文の文を選んだコメントを、タグを除外した文と照らして溜める（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": A_HTML_BODY})
     url = serve_preview(root)
@@ -99,7 +99,7 @@ def test_normal_when_html_body_location(
     # 検証
     assert created.status == 201
     assert _read_comments(root)["items"][0]["loc"] == loc
-    # `<style>` の中身は当てない
+    # `<style>` の中身は適用しない
     assert in_style.status == 409
 
 
@@ -147,7 +147,7 @@ def test_normal_when_restore(
     write_comments: WriteComments,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """消したコメントを同じ ID と日時で元の並びに戻す（正常系）。"""
+    """削除したコメントを同じ ID と日時で元の並びに戻す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"), make_comment("C-3"), seq=3)
@@ -208,7 +208,7 @@ def test_error_when_origin_mismatch(
 def test_normal_when_origin_allowed(
     make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
 ) -> None:
-    """許可したホスト名の Host と Origin の送り元から、コメントを足せる（正常系）。"""
+    """許可したホスト名の Host と Origin の送信元から、コメントを追加できる（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     server = start_server(extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST})
@@ -273,7 +273,7 @@ def test_error_when_not_json(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """フォームの形の本文は溜めない（異常系）。"""
+    """フォームの構造の本文は溜めない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -299,7 +299,7 @@ def test_error_when_write_fails(
     snapshot_tree: SnapshotTree,
     lock_dirs: LockDirs,
 ) -> None:
-    """書き込めないワークスペースでは、前のコメントを残してエラーを返す（異常系）。"""
+    """書き込めないワークスペースでは、前のコメントを残してエラーを返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"))
@@ -325,7 +325,7 @@ def test_normal_when_reply(
     write_drafts: WriteDrafts,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """オープンのスレッドへの返信をレビュー中に溜め、そのスレッドの書きかけを消す。スレッドには書かない（正常系）。"""
+    """オープンのスレッドへの返信をレビュー中に溜め、そのスレッドの書き込みかけを削除する。スレッドには書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))

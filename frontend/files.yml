@@ -2222,3 +2222,1243 @@ files:
   related:
   - to: CMP-713-1
     type: implements
+- path: src/features/comments/comments-panel/comments-panel.tsx
+  name: コメントの一覧
+  description: コメントの一覧（画面設計『コメントの一覧.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-5
+    type: implements
+  - to: SCR-489-2
+    type: implements
+- path: src/features/comments/review/review-view.test.tsx
+  name: レビュー中の書き込みの単体テスト
+  description: レビュー中の書き込みの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/comments/review/review-view.tsx
+    type: tests
+- path: src/features/comments/review/review-view.tsx
+  name: レビュー中の書き込み
+  description: レビュー中の書き込み（画面設計『レビュー中の書き込み.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-6
+    type: implements
+  - to: SCR-489-9
+    type: implements
+- path: src/features/comments/shared/reply-form.stories.tsx
+  name: 返信の入力のストーリー
+  description: 返信の入力のストーリー（部品設計『返信の入力.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/features/comments/shared/reply-form.test.tsx
+  name: 返信の入力の単体テスト
+  description: 返信の入力の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/comments/shared/reply-form.tsx
+    type: tests
+- path: src/features/comments/shared/reply-form.tsx
+  name: 返信の入力
+  description: 返信の入力（部品設計『返信の入力.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-7
+    type: implements
+- path: src/features/comments/shared/review-edit-form.test.tsx
+  name: レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」の単体テスト
+  description: レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/comments/shared/review-edit-form.tsx
+    type: tests
+- path: src/features/comments/shared/review-edit-form.tsx
+  name: レビュー中の書き込みの本文をその場で書き換える入力欄と「
+  description: レビュー中の書き込みの本文をその場で書き換える入力欄と「キャンセル」「修正」（スレッドの書き込みとレビュー中の書き込みの画面と詳細のコメントが使う）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-8
+    type: implements
+- path: src/features/comments/shared/thread-post.stories.tsx
+  name: スレッドの書き込みのストーリー
+  description: スレッドの書き込みのストーリー（部品設計『スレッドの書き込み.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/features/comments/shared/thread-post.test.tsx
+  name: スレッドの書き込みの単体テスト
+  description: スレッドの書き込みの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/comments/shared/thread-post.tsx
+    type: tests
+- path: src/features/comments/shared/thread-post.tsx
+  name: スレッドの書き込み
+  description: スレッドの書き込み（部品設計『スレッドの書き込み.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-9
+    type: implements
+- path: src/features/comments/shared/thread-row.stories.tsx
+  name: スレッドの行のストーリー
+  description: スレッドの行のストーリー（部品設計『スレッドの行.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/features/comments/shared/thread-row.test.tsx
+  name: スレッドの行の単体テスト
+  description: スレッドの行の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/comments/shared/thread-row.tsx
+    type: tests
+- path: src/features/comments/shared/thread-row.tsx
+  name: スレッドの行
+  description: スレッドの行（部品設計『スレッドの行.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-10
+    type: implements
+- path: src/features/comments/shared/thread-state.tsx
+  name: スレッドの状態の札・レビュー中の印・未読の札
+  description: スレッドの状態の札・レビュー中の印・未読の札（スレッドの行・スレッド・レビュー中の書き込みの画面が使う）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-11
+    type: implements
+- path: src/features/comments/shared/use-comment-data.ts
+  name: コメントの一覧・スレッド・レビュー中の書き込みの画面が読
+  description: コメントの一覧・スレッド・レビュー中の書き込みの画面が読む値（レビュー中の書き込み・下書き・スレッド・項目のタイトル・まとまりの説明）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-12
+    type: implements
+- path: src/features/comments/shared/use-threads.test.tsx
+  name: スレッドの状態の書き換えと利用者の既読の mutationの単体テスト
+  description: スレッドの状態の書き換えと利用者の既読の mutationの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/comments/shared/use-threads.ts
+    type: tests
+- path: src/features/comments/shared/use-threads.ts
+  name: スレッドの状態の書き換えと利用者の既読の mutatio
+  description: スレッドの状態の書き換えと利用者の既読の mutation。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-13
+    type: implements
+- path: src/features/comments/thread/thread-view.test.tsx
+  name: スレッドの単体テスト
+  description: スレッドの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/comments/thread/thread-view.tsx
+    type: tests
+- path: src/features/comments/thread/thread-view.tsx
+  name: スレッド
+  description: スレッド（画面設計『スレッド.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-14
+    type: implements
+  - to: SCR-489-4
+    type: implements
+- path: src/features/detail/detail-panel/components/detail-comments.test.tsx
+  name: 詳細のコメントの単体テスト
+  description: 詳細のコメントの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
+    type: tests
+- path: src/features/detail/detail-panel/components/detail-comments.tsx
+  name: 詳細のコメント
+  description: 詳細のコメント。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-22
+    type: implements
+- path: src/features/detail/detail-panel/components/option-list.stories.tsx
+  name: 検討事項の案のカードのストーリー
+  description: 検討事項の案のカードのストーリー。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/features/detail/detail-panel/components/value-text.test.tsx
+  name: Markdown で描く値の単体テスト
+  description: Markdown で描く値の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/detail/detail-panel/components/value-text.tsx
+    type: tests
+- path: src/features/docs/docs/components/doc-cards.test.tsx
+  name: 資料のカードの単体テスト
+  description: 資料のカードの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/docs/docs/components/doc-cards.tsx
+    type: tests
+- path: src/features/docs/docs/docs-screen.stories.tsx
+  name: 資料の画面のストーリー
+  description: 資料の画面のストーリー。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/features/settings/display-settings/components/settings-confirm.stories.tsx
+  name: 既定の保存の確かめのストーリー
+  description: 既定の保存の確かめのストーリー（部品設計『既定の保存の確かめ.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/features/settings/display-settings/components/settings-confirm.test.tsx
+  name: 既定の保存の確かめの中身の単体テスト
+  description: 既定の保存の確かめの中身の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/display-settings/components/settings-confirm.tsx
+    type: tests
+- path: src/features/settings/display-settings/components/settings-confirm.tsx
+  name: 既定の保存の確かめの中身
+  description: 既定の保存の確かめの中身（部品設計『既定の保存の確かめ.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-45
+    type: implements
+- path: src/features/settings/display-settings/components/settings-panel.stories.tsx
+  name: 表示の設定のストーリー
+  description: 表示の設定のストーリー（部品設計『表示の設定.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/features/settings/display-settings/components/settings-panel.test.tsx
+  name: 表示の設定の中身の単体テスト
+  description: 表示の設定の中身の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/display-settings/components/settings-panel.tsx
+    type: tests
+- path: src/features/settings/display-settings/components/settings-panel.tsx
+  name: 表示の設定の中身
+  description: 表示の設定の中身（部品設計『表示の設定.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-46
+    type: implements
+- path: src/features/settings/display-settings/display-settings-panel.test.tsx
+  name: 表示の設定の単体テスト
+  description: 表示の設定の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/display-settings/display-settings-panel.tsx
+    type: tests
+- path: src/features/settings/display-settings/display-settings-panel.tsx
+  name: 表示の設定
+  description: 表示の設定（画面設計『表示の設定.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-47
+    type: implements
+  - to: SCR-489-24
+    type: implements
+- path: src/features/settings/display-settings/settings-confirm-dialog.test.tsx
+  name: 既定の保存の確かめの単体テスト
+  description: 既定の保存の確かめの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/display-settings/settings-confirm-dialog.tsx
+    type: tests
+- path: src/features/settings/display-settings/settings-confirm-dialog.tsx
+  name: 既定の保存の確かめ
+  description: 既定の保存の確かめ（画面設計『既定の保存の確かめ.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-48
+    type: implements
+  - to: SCR-489-18
+    type: implements
+- path: src/features/settings/display-settings/use-save-display-default.test.tsx
+  name: ワークスペースの既定の書き換えの mutationの単体テスト
+  description: ワークスペースの既定の書き換えの mutationの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/features/settings/display-settings/use-save-display-default.ts
+    type: tests
+- path: src/features/settings/display-settings/use-save-display-default.ts
+  name: ワークスペースの既定の書き換えの mutation
+  description: ワークスペースの既定の書き換えの mutation。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-49
+    type: implements
+- path: src/shared/api/generated/model/blockedEdit.ts
+  name: API の生成した型 blockedEdit
+  description: orval が OpenAPI の定義から生成した `blockedEdit`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/blockedEditReason.ts
+  name: API の生成した型 blockedEditReason
+  description: orval が OpenAPI の定義から生成した `blockedEditReason`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/blockedProblem.ts
+  name: API の生成した型 blockedProblem
+  description: orval が OpenAPI の定義から生成した `blockedProblem`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/cancelEdit200.ts
+  name: API の生成した型 cancelEdit200
+  description: orval が OpenAPI の定義から生成した `cancelEdit200`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/choice.ts
+  name: API の生成した型 choice
+  description: orval が OpenAPI の定義から生成した `choice`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/commentInput.ts
+  name: API の生成した型 commentInput
+  description: orval が OpenAPI の定義から生成した `commentInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/commentPatch.ts
+  name: API の生成した型 commentPatch
+  description: orval が OpenAPI の定義から生成した `commentPatch`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/commentPatchReply.ts
+  name: API の生成した型 commentPatchReply
+  description: orval が OpenAPI の定義から生成した `commentPatchReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/commentReply.ts
+  name: API の生成した型 commentReply
+  description: orval が OpenAPI の定義から生成した `commentReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/comments.ts
+  name: API の生成した型 comments
+  description: orval が OpenAPI の定義から生成した `comments`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/commentsItemsItem.ts
+  name: API の生成した型 commentsItemsItem
+  description: orval が OpenAPI の定義から生成した `commentsItemsItem`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/derived.ts
+  name: API の生成した型 derived
+  description: orval が OpenAPI の定義から生成した `derived`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/displayInput.ts
+  name: API の生成した型 displayInput
+  description: orval が OpenAPI の定義から生成した `displayInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/displayReply.ts
+  name: API の生成した型 displayReply
+  description: orval が OpenAPI の定義から生成した `displayReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/displayReplyDisplay.ts
+  name: API の生成した型 displayReplyDisplay
+  description: orval が OpenAPI の定義から生成した `displayReplyDisplay`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/draftInput.ts
+  name: API の生成した型 draftInput
+  description: orval が OpenAPI の定義から生成した `draftInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/editInput.ts
+  name: API の生成した型 editInput
+  description: orval が OpenAPI の定義から生成した `editInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/editInputMap.ts
+  name: API の生成した型 editInputMap
+  description: orval が OpenAPI の定義から生成した `editInputMap`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/editInputOp.ts
+  name: API の生成した型 editInputOp
+  description: orval が OpenAPI の定義から生成した `editInputOp`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/editReply.ts
+  name: API の生成した型 editReply
+  description: orval が OpenAPI の定義から生成した `editReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/edits.ts
+  name: API の生成した型 edits
+  description: orval が OpenAPI の定義から生成した `edits`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/editsItemsItem.ts
+  name: API の生成した型 editsItemsItem
+  description: orval が OpenAPI の定義から生成した `editsItemsItem`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/index.ts
+  name: API の生成した型 index
+  description: orval が OpenAPI の定義から生成した `index`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/item.ts
+  name: API の生成した型 item
+  description: orval が OpenAPI の定義から生成した `item`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/itemList.ts
+  name: API の生成した型 itemList
+  description: orval が OpenAPI の定義から生成した `itemList`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/kind.ts
+  name: API の生成した型 kind
+  description: orval が OpenAPI の定義から生成した `kind`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/loc.ts
+  name: API の生成した型 loc
+  description: orval が OpenAPI の定義から生成した `loc`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/locKind.ts
+  name: API の生成した型 locKind
+  description: orval が OpenAPI の定義から生成した `locKind`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/post.ts
+  name: API の生成した型 post
+  description: orval が OpenAPI の定義から生成した `post`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/presetCreated.ts
+  name: API の生成した型 presetCreated
+  description: orval が OpenAPI の定義から生成した `presetCreated`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/presetCreatedPreset.ts
+  name: API の生成した型 presetCreatedPreset
+  description: orval が OpenAPI の定義から生成した `presetCreatedPreset`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/presetCreatedPresetFilter.ts
+  name: API の生成した型 presetCreatedPresetFilter
+  description: orval が OpenAPI の定義から生成した `presetCreatedPresetFilter`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/presetInput.ts
+  name: API の生成した型 presetInput
+  description: orval が OpenAPI の定義から生成した `presetInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/presetInputFilter.ts
+  name: API の生成した型 presetInputFilter
+  description: orval が OpenAPI の定義から生成した `presetInputFilter`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/problem.ts
+  name: API の生成した型 problem
+  description: orval が OpenAPI の定義から生成した `problem`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/records.ts
+  name: API の生成した型 records
+  description: orval が OpenAPI の定義から生成した `records`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/removedComment.ts
+  name: API の生成した型 removedComment
+  description: orval が OpenAPI の定義から生成した `removedComment`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/saveReply.ts
+  name: API の生成した型 saveReply
+  description: orval が OpenAPI の定義から生成した `saveReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/saveReplyAddedItem.ts
+  name: API の生成した型 saveReplyAddedItem
+  description: orval が OpenAPI の定義から生成した `saveReplyAddedItem`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/seenReply.ts
+  name: API の生成した型 seenReply
+  description: orval が OpenAPI の定義から生成した `seenReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sendInput.ts
+  name: API の生成した型 sendInput
+  description: orval が OpenAPI の定義から生成した `sendInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sendNowInput.ts
+  name: API の生成した型 sendNowInput
+  description: orval が OpenAPI の定義から生成した `sendNowInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sendNowReply.ts
+  name: API の生成した型 sendNowReply
+  description: orval が OpenAPI の定義から生成した `sendNowReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sendReply.ts
+  name: API の生成した型 sendReply
+  description: orval が OpenAPI の定義から生成した `sendReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sendReplyItemsItem.ts
+  name: API の生成した型 sendReplyItemsItem
+  description: orval が OpenAPI の定義から生成した `sendReplyItemsItem`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionRestartReply.ts
+  name: API の生成した型 sessionRestartReply
+  description: orval が OpenAPI の定義から生成した `sessionRestartReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionRestartReplyStatus.ts
+  name: API の生成した型 sessionRestartReplyStatus
+  description: orval が OpenAPI の定義から生成した `sessionRestartReplyStatus`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionStatusReply.ts
+  name: API の生成した型 sessionStatusReply
+  description: orval が OpenAPI の定義から生成した `sessionStatusReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/sessionStatusReplyStatus.ts
+  name: API の生成した型 sessionStatusReplyStatus
+  description: orval が OpenAPI の定義から生成した `sessionStatusReplyStatus`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/settings.ts
+  name: API の生成した型 settings
+  description: orval が OpenAPI の定義から生成した `settings`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/settingsDisplay.ts
+  name: API の生成した型 settingsDisplay
+  description: orval が OpenAPI の定義から生成した `settingsDisplay`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/settingsTranscription.ts
+  name: API の生成した型 settingsTranscription
+  description: orval が OpenAPI の定義から生成した `settingsTranscription`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/settingsTranscriptionAction.ts
+  name: API の生成した型 settingsTranscriptionAction
+  description: orval が OpenAPI の定義から生成した `settingsTranscriptionAction`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/staleComment.ts
+  name: API の生成した型 staleComment
+  description: orval が OpenAPI の定義から生成した `staleComment`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/staleProblem.ts
+  name: API の生成した型 staleProblem
+  description: orval が OpenAPI の定義から生成した `staleProblem`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/thread.ts
+  name: API の生成した型 thread
+  description: orval が OpenAPI の定義から生成した `thread`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/threadStatus.ts
+  name: API の生成した型 threadStatus
+  description: orval が OpenAPI の定義から生成した `threadStatus`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/threadStatusInput.ts
+  name: API の生成した型 threadStatusInput
+  description: orval が OpenAPI の定義から生成した `threadStatusInput`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/threadStatusInputStatus.ts
+  name: API の生成した型 threadStatusInputStatus
+  description: orval が OpenAPI の定義から生成した `threadStatusInputStatus`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/threadStatusReply.ts
+  name: API の生成した型 threadStatusReply
+  description: orval が OpenAPI の定義から生成した `threadStatusReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/threadStatusReplyStatus.ts
+  name: API の生成した型 threadStatusReplyStatus
+  description: orval が OpenAPI の定義から生成した `threadStatusReplyStatus`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/threads.ts
+  name: API の生成した型 threads
+  description: orval が OpenAPI の定義から生成した `threads`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/transcriptionReply.ts
+  name: API の生成した型 transcriptionReply
+  description: orval が OpenAPI の定義から生成した `transcriptionReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/transcriptionStatus.ts
+  name: API の生成した型 transcriptionStatus
+  description: orval が OpenAPI の定義から生成した `transcriptionStatus`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/transcriptionStatusAction.ts
+  name: API の生成した型 transcriptionStatusAction
+  description: orval が OpenAPI の定義から生成した `transcriptionStatusAction`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/transcriptionStatusReason.ts
+  name: API の生成した型 transcriptionStatusReason
+  description: orval が OpenAPI の定義から生成した `transcriptionStatusReason`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/unavailableProblem.ts
+  name: API の生成した型 unavailableProblem
+  description: orval が OpenAPI の定義から生成した `unavailableProblem`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/unavailableProblemReason.ts
+  name: API の生成した型 unavailableProblemReason
+  description: orval が OpenAPI の定義から生成した `unavailableProblemReason`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/preview.faker.ts
+  name: API の生成した型 preview.faker
+  description: orval が OpenAPI の定義から生成した `preview.faker`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/preview.msw.ts
+  name: API の生成した型 preview.msw
+  description: orval が OpenAPI の定義から生成した `preview.msw`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/preview.ts
+  name: API の生成した型 preview
+  description: orval が OpenAPI の定義から生成した `preview`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/preview.zod.ts
+  name: API の生成した型 preview.zod
+  description: orval が OpenAPI の定義から生成した `preview.zod`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/components/card-sort.test.tsx
+  name: カード・ボードの並べ替えの単体テスト
+  description: カード・ボードの並べ替えの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/card-sort.tsx
+    type: tests
+- path: src/shared/components/favorite-toggle.test.tsx
+  name: お気に入りの星の単体テスト
+  description: お気に入りの星の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/favorite-toggle.tsx
+    type: tests
+- path: src/shared/components/filter-chips.test.tsx
+  name: 絞り込みの条件のチップの単体テスト
+  description: 絞り込みの条件のチップの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/filter-chips.tsx
+    type: tests
+- path: src/shared/components/item-dates.test.tsx
+  name: カードの作成日時・更新日時の単体テスト
+  description: カードの作成日時・更新日時の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/item-dates.tsx
+    type: tests
+- path: src/shared/components/list-columns.test.tsx
+  name: 一覧の表の共通の列の単体テスト
+  description: 一覧の表の共通の列の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/list-columns.tsx
+    type: tests
+- path: src/shared/components/post-body.test.tsx
+  name: 書き込みの本文の単体テスト
+  description: 書き込みの本文の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/post-body.tsx
+    type: tests
+- path: src/shared/components/post-body.tsx
+  name: 書き込みの本文
+  description: 書き込みの本文。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-79
+    type: implements
+- path: src/shared/components/review-body-fold.stories.tsx
+  name: 本文の折りたたみのストーリー
+  description: 本文の折りたたみのストーリー（部品設計『本文の折りたたみ.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/shared/components/review-body-fold.test.tsx
+  name: 本文の折りたたみの単体テスト
+  description: 本文の折りたたみの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/review-body-fold.tsx
+    type: tests
+- path: src/shared/components/review-body-fold.tsx
+  name: 本文の折りたたみ
+  description: 本文の折りたたみ（部品設計『本文の折りたたみ.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-81
+    type: implements
+- path: src/shared/components/selection-comment.stories.tsx
+  name: 選んだ箇所のコメントの入口のストーリー
+  description: 選んだ箇所のコメントの入口のストーリー（部品設計『選んだ箇所のコメントの入口.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/shared/components/selection-comment.test.tsx
+  name: 選んだ箇所のコメントの入口の単体テスト
+  description: 選んだ箇所のコメントの入口の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/selection-comment.tsx
+    type: tests
+- path: src/shared/components/selection-comment.tsx
+  name: 選んだ箇所のコメントの入口
+  description: 選んだ箇所のコメントの入口（部品設計『選んだ箇所のコメントの入口.tsx』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-82
+    type: implements
+- path: src/shared/components/send-form.stories.tsx
+  name: コメントの入力のストーリー
+  description: コメントの入力のストーリー（部品設計『コメントの入力.tsx』の状態）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/shared/components/send-form.test.tsx
+  name: コメントの入力の単体テスト
+  description: コメントの入力の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/send-form.tsx
+    type: tests
+- path: src/shared/components/send-form.tsx
+  name: コメントの入力
+  description: コメントの入力。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-83
+    type: implements
+- path: src/shared/components/sibling-nav.test.tsx
+  name: 一覧の並びの前後の項目へ移るボタンの単体テスト
+  description: 一覧の並びの前後の項目へ移るボタンの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/sibling-nav.tsx
+    type: tests
+- path: src/shared/components/tag-expr-editor.test.tsx
+  name: タグの式の編集の単体テスト
+  description: タグの式の編集の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/tag-expr-editor.tsx
+    type: tests
+- path: src/shared/components/ui/button.test.tsx
+  name: ボタンの部品の単体テスト
+  description: ボタンの部品の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/ui/button.tsx
+    type: tests
+- path: src/shared/core/comments.test.ts
+  name: コメントの一覧・スレッド・レビュー中の書き込みの計算の単体テスト
+  description: コメントの一覧・スレッド・レビュー中の書き込みの計算の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/comments.ts
+    type: tests
+- path: src/shared/core/comments.ts
+  name: コメントの一覧・スレッド・レビュー中の書き込みの計算
+  description: コメントの一覧・スレッド・レビュー中の書き込みの計算。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-104
+    type: implements
+- path: src/shared/core/display.test.ts
+  name: 表示の設定の計算の単体テスト
+  description: 表示の設定の計算の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/display.ts
+    type: tests
+- path: src/shared/core/display.ts
+  name: 表示の設定の計算
+  description: 表示の設定の計算。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-106
+    type: implements
+- path: src/shared/core/favorites.test.ts
+  name: お気に入りの計算の単体テスト
+  description: お気に入りの計算の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/favorites.ts
+    type: tests
+- path: src/shared/core/format.test.ts
+  name: 画面に出す値の整形の単体テスト
+  description: 画面に出す値の整形の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/format.ts
+    type: tests
+- path: src/shared/core/list-rows.test.ts
+  name: 一覧の行の絞り込み・並べ替え・ドロワーの条件の組み立ての単体テスト
+  description: 一覧の行の絞り込み・並べ替え・ドロワーの条件の組み立ての振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/list-rows.ts
+    type: tests
+- path: src/shared/core/post-links.ts
+  name: 項目の ID のボタンとまとまりのリンクを付ける
+  description: スレッドの書き込みとレビュー中の書き込みの描いた本文に、項目の ID のボタンとまとまりのリンクを付ける。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-119
+    type: implements
+- path: src/shared/core/presets.test.ts
+  name: 絞り込みのプリセットの計算の単体テスト
+  description: 絞り込みのプリセットの計算の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/presets.ts
+    type: tests
+- path: src/shared/core/shortcuts.ts
+  name: ショートカットの定義
+  description: ショートカットの定義（ID・キー・説明・スコープ）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-695-7
+    type: implements
+- path: src/shared/core/voice.test.ts
+  name: コメント・返信の入力の録音と、カーソルの位置への挿入の単体テスト
+  description: コメント・返信の入力の録音と、カーソルの位置への挿入の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/voice.ts
+    type: tests
+- path: src/shared/core/voice.ts
+  name: コメント・返信の入力の録音と、カーソルの位置への挿入
+  description: コメント・返信の入力の録音と、カーソルの位置への挿入。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-124
+    type: implements
+- path: src/shared/core/workspace-path.test.ts
+  name: 開いた画面の URL のパスから、配っているワークスペースのパスの頭と、端末の保の単体テスト
+  description: 開いた画面の URL のパスから、配っているワークスペースのパスの頭と、端末の保の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/core/workspace-path.ts
+    type: tests
+- path: src/shared/core/workspace-path.ts
+  name: 端末の保存領域のキーを求める
+  description: 開いた画面の URL のパスから、配っているワークスペースのパスの頭と、端末の保存領域のキーを求める。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-642-1
+    type: implements
+- path: src/shared/hooks/use-comments.test.tsx
+  name: レビュー中の書き込みを溜める・書き換える・消す・まとめて送る mutation の単体テスト
+  description: レビュー中の書き込みを溜める・書き換える・消す・まとめて送る mutation の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-comments.ts
+    type: tests
+- path: src/shared/hooks/use-comments.ts
+  name: 下書きの保存
+  description: レビュー中の書き込みを溜める・書き換える・消す・まとめて送る mutation と、下書きの保存。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-126
+    type: implements
+- path: src/shared/hooks/use-favorites.test.ts
+  name: お気に入りのフックの単体テスト
+  description: お気に入りのフックの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-favorites.ts
+    type: tests
+- path: src/shared/hooks/use-session-status.ts
+  name: 状態のバーへ指定する状態を返す
+  description: 画面の MindStella のセッションの状態の query と、画面からの再起動の mutation をまとめ、状態のバーへ指定する状態を返す。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-733-2
+    type: implements
+- path: src/shared/hooks/use-shortcut.test.tsx
+  name: ショートカットの定義の ID からキーを引き、`@tanstack/react-の単体テスト
+  description: ショートカットの定義の ID からキーを引き、`@tanstack/react-の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-shortcut.ts
+    type: tests
+- path: src/shared/hooks/use-shortcut.ts
+  name: '`@tanstack/react-hotkeys` で受'
+  description: ショートカットの定義の ID からキーを引き、`@tanstack/react-hotkeys` で受ける薄いフック。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-695-6
+    type: implements
+- path: src/shared/hooks/use-single-flight.test.ts
+  name: 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 の単体テスト
+  description: 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 の振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-single-flight.ts
+    type: tests
+- path: src/shared/hooks/use-single-flight.ts
+  name: 要求を 1 件ずつにする
+  description: 書き込みの操作を、前の操作の応答と再読み込みが終わるまで同期に止め、要求を 1 件ずつにする（モジュール構成『use-single-flight』）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-679-1
+    type: implements
+- path: src/shared/hooks/use-thread-links.ts
+  name: スレッドの引き方と開き方
+  description: 本文と書き込みのスレッドの ID のリンクに渡す、スレッドの引き方と開き方。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+- path: src/shared/hooks/use-voice-input.test.ts
+  name: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまの単体テスト
+  description: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/hooks/use-voice-input.ts
+    type: tests
+- path: src/shared/hooks/use-voice-input.ts
+  name: 部品へ渡す音声入力の props を返す
+  description: 文字起こしの可否の query と、画面で 1 つの音声入力のうち入力欄の分をまとめて、部品へ渡す音声入力の props を返す。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-134
+    type: implements
+- path: src/shared/stores/display-notice-store.test.ts
+  name: 表示の設定の知らせの単体テスト
+  description: 表示の設定の知らせの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/stores/display-notice-store.ts
+    type: tests
+- path: src/shared/stores/display-notice-store.ts
+  name: 表示の設定の知らせ
+  description: 表示の設定の知らせ（ワークスペースの既定が変わった知らせと、表示の設定のパネルの `message`）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-137
+    type: implements
+- path: src/shared/stores/list-order-store.test.ts
+  name: 表・ボード・カードが今描いている並びの単体テスト
+  description: 表・ボード・カードが今描いている並びの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/stores/list-order-store.ts
+    type: tests
+- path: src/shared/stores/list-order-store.ts
+  name: 表・ボード・カードが今描いている並び
+  description: 表・ボード・カードが今描いている並び（ボードは列ごと）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-695-5
+    type: implements
+- path: src/shared/stores/location-highlight-store.ts
+  name: コメントの一覧
+  description: コメントの一覧（レビュー中の書き込みの行・スレッドの向けた項目）から開いた項目の中で示す箇所。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-489-139
+    type: implements
+- path: src/shared/stores/refresh-hold-store.test.ts
+  name: 入力中・音声入力中に、書き換えの通知による画面への反映を保留するの単体テスト
+  description: 入力中・音声入力中に、書き換えの通知による画面への反映を保留するの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/stores/refresh-hold-store.ts
+    type: tests
+- path: src/shared/stores/refresh-hold-store.ts
+  name: 書き換えの通知による画面への反映を保留する
+  description: 入力中・音声入力中に、書き換えの通知による画面への反映を保留する。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-557-1
+    type: implements
+- path: src/testing/fake-media.ts
+  name: 止めたトラックと閉じた音声の処理の数を数える
+  description: 'テスト用のマイクと録音: getUserMedia・MediaRecorder・AudioContext を差し替え、止めたトラックと閉じた音声の処理の数を数える。この部品・処理を変更するときに読む。'
+  tags:
+  - tool:react
+- path: src/testing/gated-get.ts
+  name: release を呼ぶまで止める MSW の handl
+  description: 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確かめる）。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+checkpoint:
+  commit: 6766553c6739d5d561862ee68a390fa747f1e9de
+  reviewed: []

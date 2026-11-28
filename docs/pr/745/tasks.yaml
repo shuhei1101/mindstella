@@ -1,0 +1,108 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書があり、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない（フックの起動・計測・置き換えはどれも既存の仕組みの範囲）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 新しい画面を作らず、既存の画面の不具合と抜けの修正にとどまる（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・遷移の変更が無い（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: 'SC-489-10 に異常シナリオ（起動時のフックが失敗する）を追加（#652）。#600 は #642 で達成済みで SC-605-1 は変えない'
+    updated_by: planner
+    updated_at: '2026-11-28T14:02:45.029541+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 既存の画面の部品の配置を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造は変わらない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-652-1『配信のフックの失敗の通知』を新規作成し、IF-489-17・IF-489-1 のフックの制約を終了を待つ作りに変え、NFR-489-1 に NFR-36『配信のフックの終わりを待つ上限』を追加（#652）
+    updated_by: planner
+    updated_at: '2026-11-28T14:21:31.462486+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP のツールを追加しない（判定フローチャート『機能を呼ぶインターフェースの選び方』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM のノードを持たない（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 部品設計
+    status: skipped
+    note: '#683 の抜けの修正で変わる部品と、#627・#714 の修正が Markdownの本文（CMP-489-6）に及ぶ場合'
+    reason: '#683 の突き合わせで新たな抜けが無く、#714 の原因は mdmark の #824・#828 で修正済み、#627 の原因は mdmark#725 で修正済みのため、部品の引数・状態は変わらない（計画書『プレビュー』）。実装の工程の再検査・計測で利用側の修正が要ると分かったら todo に戻す'
+    updated_by: planner
+    updated_at: '2026-11-28T14:33:01.820491+00:00'
+  - process: 画面設計
+    status: skipped
+    note: '#683 の抜けの修正で変わる画面と、#652 の失敗の通知を画面に出す場合のトップバー'
+    reason: '#683 の突き合わせで新たな抜けが無く、#652 の失敗の通知はユーザーの確認で Discord に決まり画面に出さないため、画面の要素は変わらない'
+    updated_by: planner
+    updated_at: '2026-11-28T14:33:01.820491+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-489-169（serve.py）にフックの終了を待ち失敗を報告する `watch_hook`・`wait_hooks`・`report_hook_failure`、MOD-568-1（notify.py）に `notify_hook_failed` を追加（#652）
+    updated_by: planner
+    updated_at: '2026-11-28T14:41:04.957391+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: '#736 の配信元の設定の改名・setup の突き合わせと、#652 の公開ドキュメント。#641 のコードのコメントの単語は実装の工程で対応する'
+    updated_by: planner
+    updated_at: '2026-11-28T14:58:22.764081+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: test_notify.py に notify_hook_failed・build_hook_failed_content、test_serve.py に run_hook・watch_hook・wait_hooks・report_hook_failure・stop_all の単体テストを追加し、Red を確認（#652）
+    updated_by: planner
+    updated_at: '2026-11-28T15:12:08.353477+00:00'
+  - process: 実装
+    status: done
+    note: '#652 の serve.py・notify.py（フックの終了の待ちと失敗の通知）、#641 のコードのコメント・docstring の単語、#714 の再検査（違反 0 件）、#627 の計測（mdmark の側の原因を mdmark#840 へ起票）'
+    updated_by: planner
+    updated_at: '2026-11-28T17:11:37.501147+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: IF-652-1 の test_preview_hook_failure.py（5 つの流れ）を追加し、実行範囲の表の TL-3（74 ファイル）・TL-4（51 ファイル）が全 pass（test_restart_session.py の既存の不安定はスコープ外）
+    updated_by: planner
+    updated_at: '2026-11-28T20:36:09.755978+00:00'

@@ -1,4 +1,4 @@
-"""transcriber_registry.py（環境変数で文字起こしの実装を選ぶ引き当て）の単体テスト。"""
+"""transcriber_registry.py（環境変数で文字起こしの実装を選ぶ引き適用し）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ from voice_paste import VoicePasteTranscriber
     ],
 )
 def test_load_transcriber(environ: dict[str, str], expected_url: str) -> None:
-    """既定と渡した値で voice-paste の実装を作る（正常系）。"""
+    """既定と引き渡した値で voice-paste の実装を作る（正常系）。"""
     # 準備
     source = environ
     # 実行
@@ -61,7 +61,7 @@ def test_load_transcriber(environ: dict[str, str], expected_url: str) -> None:
     ],
 )
 def test_load_transcriber_when_invalid(environ: dict[str, str], key: str, value: str) -> None:
-    """無い実装と許さない URL は起動させない（異常系）。"""
+    """無い実装と許可しない URL は起動させない（異常系）。"""
     # 実行・検証
     with pytest.raises(InvalidTranscriberError, match=f"{key} の値が誤りです") as caught:
         transcriber_registry.load_transcriber(environ)

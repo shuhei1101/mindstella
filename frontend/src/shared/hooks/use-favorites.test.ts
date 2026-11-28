@@ -27,7 +27,7 @@ const DOCS = [
   { id: "A-3", title: "A-3の題", status: "確認中" },
 ];
 
-/** 送信された登録・解除の本文を記録し、応答の favorites を返す handler を差し込む */
+/** 送信された登録・解除の本文を記録し、応答の favorites を返却する handler を差し込む */
 const recordPosts = (respond: (body: { id: string; favorite: boolean }) => Response): { id: string; favorite: boolean }[] => {
   const posts: { id: string; favorite: boolean }[] = [];
   server.use(
@@ -118,7 +118,7 @@ describe("useFavorites", () => {
     expect(posts).toEqual([]);
   });
 
-  // 絞り込みの上書きを外す（正常系）
+  // 絞り込みの上書きを除外する（正常系）
   test("use_favorites_when_clear_only", async () => {
     // 準備
     localStorage.setItem(PREFS_KEY, JSON.stringify({ minimap: false, favoritesOnly: true }));

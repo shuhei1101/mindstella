@@ -37,31 +37,31 @@ def _session(**changes: object) -> SessionState:
 def test_state_root(
     environ: dict[str, str], relative: str | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """XDG_STATE_HOME があればその下、無ければ ~/.local/state の下の mindstella を返す。"""
+    """XDG_STATE_HOME があればその下、無ければ ~/.local/state の下の mindstella を返却する。"""
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     expected = Path("/tmp/x/mindstella") if relative is None else tmp_path / relative
     assert state.state_root(environ) == expected
 
 
 def test_read_ids(tmp_path: Path) -> None:
-    """ファイルが無ければ空の並び、あれば ids を返す。"""
+    """ファイルが無ければ空の並び、あれば ids を返却する。"""
     assert state.read_ids(tmp_path) == []
     (tmp_path / state.IDS_FILE).write_text("ids:\n  - a\n  - b\n", encoding="utf-8")
     assert state.read_ids(tmp_path) == ["a", "b"]
 
 
 def _write_ids_text(text: str) -> Callable[[Path], None]:
-    """状態のフォルダに workspaces.yaml を書く関数を返す。"""
+    """状態のフォルダに workspaces.yaml を書き込む関数を返却する。"""
 
     def write(root: Path) -> None:
-        """workspaces.yaml に text を書く。"""
+        """workspaces.yaml に text を書き込む。"""
         (root / state.IDS_FILE).write_text(text, encoding="utf-8")
 
     return write
 
 
 def _leave_empty(root: Path) -> None:
-    """状態のフォルダに何も書かない。"""
+    """状態のフォルダに何も書き込まない。"""
 
 
 @pytest.mark.parametrize(
@@ -73,7 +73,7 @@ def _leave_empty(root: Path) -> None:
     ],
 )
 def test_ids_exist(prepare: Callable[[Path], None], expected: bool, tmp_path: Path) -> None:
-    """ファイルの有無を返す（正常系）。"""
+    """ファイルの有無を返却する（正常系）。"""
     # 準備
     prepare(tmp_path)
     # 実行
@@ -95,7 +95,7 @@ def test_create_ids_if_missing(
     expected_ids: list[str],
     tmp_path: Path,
 ) -> None:
-    """無ければ書き、あれば書かない（正常系）。"""
+    """無ければ書き込み、あれば書き込まない（正常系）。"""
     # 準備
     prepare(tmp_path)
     # 実行
@@ -113,7 +113,7 @@ def test_add_id(tmp_path: Path) -> None:
 
 
 def test_add_id_concurrent(tmp_path: Path) -> None:
-    """2 つのスレッドから別の ID を 50 回ずつ足しても失わない。"""
+    """2 つのスレッドから別の ID を 50 回ずつ追加しても失わない。"""
 
     def add_many(prefix: str) -> None:
         """頭の文字を付けた ID を 50 個足す。"""
@@ -129,7 +129,7 @@ def test_add_id_concurrent(tmp_path: Path) -> None:
 
 
 def test_read_session(tmp_path: Path) -> None:
-    """無ければ None、書いた後は書いた値を返す。"""
+    """無ければ None、書き込んだ後は書き込んだ値を返却する。"""
     assert state.read_session(tmp_path, WORKSPACE_ID) is None
     written = _session(pane="mindstella-家計簿-3f2a9c:0.0")
     state.update_session(tmp_path, WORKSPACE_ID, lambda _current: written)
@@ -137,7 +137,7 @@ def test_read_session(tmp_path: Path) -> None:
 
 
 def test_update_session(tmp_path: Path) -> None:
-    """渡した関数で書き換え、None を返すとファイルを消す。"""
+    """引き渡した関数で書き換え、None を返却するとファイルを削除する。"""
     state.update_session(tmp_path, WORKSPACE_ID, lambda _current: _session())
     updated = state.update_session(
         tmp_path,
@@ -182,7 +182,7 @@ def test_update_session_concurrent(tmp_path: Path) -> None:
 
 
 def test_read_launch(tmp_path: Path) -> None:
-    """無ければ None、空の指定は空の LaunchOptions を返す。"""
+    """無ければ None、空の指定は空の LaunchOptions を返却する。"""
     assert state.read_launch(tmp_path, WORKSPACE_ID) is None
     state.write_launch(tmp_path, WORKSPACE_ID, LaunchOptions(mcp_config=None, plugin_dirs=[]))
     assert state.read_launch(tmp_path, WORKSPACE_ID) == LaunchOptions(
@@ -191,7 +191,7 @@ def test_read_launch(tmp_path: Path) -> None:
 
 
 def test_write_launch(tmp_path: Path) -> None:
-    """書いたものを読める。"""
+    """書き込んだものを読み込める。"""
     options = LaunchOptions(
         mcp_config={"mcpServers": {"aituber": {"command": "a"}}}, plugin_dirs=["/p"]
     )
@@ -222,7 +222,7 @@ def test_delete_workspace_state_when_missing(tmp_path: Path) -> None:
 
 
 def test_delete_launch(tmp_path: Path) -> None:
-    """あっても無くても、消した後はファイルが無い。"""
+    """あっても無くても、削除した後はファイルが無い。"""
     state.delete_launch(tmp_path, WORKSPACE_ID)
     state.write_launch(tmp_path, WORKSPACE_ID, LaunchOptions(mcp_config=None, plugin_dirs=[]))
     state.delete_launch(tmp_path, WORKSPACE_ID)

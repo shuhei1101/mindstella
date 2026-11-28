@@ -1,4 +1,4 @@
-"""プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。鍵は呼ぶ側が取る。"""
+"""プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ適用する。鍵は呼ぶ側が取る。"""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ EDIT_OPS = (
     "setting",
 )
 
-# `set`・`item-add` の `value` に渡せないキー（案は `option-*`・`adopt` で編集する。`item-add` の `options` だけは除く）
+# `set`・`item-add` の `value` に引き渡せないキー（案は `option-*`・`adopt` で編集する。`item-add` の `options` だけは除く）
 UNEDITABLE_KEYS = frozenset(
     {
         "id",
@@ -109,7 +109,7 @@ UNEDITABLE_KEYS = frozenset(
     }
 )
 
-# 保存で書いた項目の編集した人
+# 保存で書き込んだ項目の編集した人
 USER_EDITOR = "user"
 
 # 保存の前にまだまとめていない変更があるとき、先に作るまとまりの説明
@@ -124,13 +124,13 @@ BODY_KEY = "body"
 # 案の並びのキー（`item-add` の `value` だけが持てる）
 OPTIONS_KEY = "options"
 
-# 項目のタグの並びのキー（同じ名前のタグの重なりも確かめる）
+# 項目のタグの並びのキー（同じ名前のタグの重なりも確認する）
 TAGS_KEY = "tags"
 
 # 検討事項の種類
 DECISION_KIND: Kind = "decision"
 
-# 採用を外したときに決定済みから戻す状態
+# 採用を除外したときに決定済みから戻す状態
 UNDECIDED_STATUS = "未決定"
 DECIDED_STATUS = "決定済み"
 
@@ -191,12 +191,12 @@ class BlockedEdit:
     reason: BlockedReason
     # 利用者に出す日本語の理由
     detail: str
-    # `referenced` のとき、消す項目を指している項目の ID
+    # `referenced` のとき、削除する項目を指している項目の ID
     refs: list[str] = field(default_factory=list)
 
 
 def load_edits(root: Path) -> EditFile:
-    """`edits.yaml` を読み、スキーマと突き合わせて `EditFile` にする。"""
+    """`edits.yaml` を読み込み、スキーマと突き合わせて `EditFile` にする。"""
     value = read_validated(records_root(root) / EDITS_FILE, EDITS_SCHEMA)
     # ファイルが無い
     if value is None:
@@ -222,7 +222,7 @@ def load_edits(root: Path) -> EditFile:
 
 
 def list_edits(root: Path) -> dict[str, Any]:
-    """保存待ちの編集を、控え（`base`）を除いて溜めた順に並べ、件数を添えた読み取りの形にする。"""
+    """保存待ちの編集を、記録し（`base`）を除いて溜めた順に並べ、件数を添えた読み取りの構造にする。"""
     require_workspace(root)
     edits = load_edits(root).items
     return {
@@ -243,12 +243,12 @@ def list_edits(root: Path) -> dict[str, Any]:
 
 
 def add_edit(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[dict[str, Any], bool]:
-    """1 件の編集を確かめ、新しく溜めるか同じ編集を書き換えるか外して、`edits.yaml` を書く。"""
+    """1 件の編集を確認し、新規に溜めるか同じ編集を書き換えるか除外して、`edits.yaml` を書き込む。"""
     op, target, key, value = _parse_edit_input(data)
     workspace = load_workspace(root)
     edit_file = load_edits(root)
     pending = edit_file.items
-    # 向け先と、溜めた編集との食い違いを確かめる
+    # 向け先と、溜めた編集との食い違いを確認する
     kind = _check_target(workspace, pending, op, target, key, value)
     if op in ("set", "item-add"):
         _check_values(kind, op, key, value)
@@ -258,7 +258,7 @@ def add_edit(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[di
     existing = next((edit for edit in pending if _is_same_edit(edit, op, target, key)), None)
     new_seq = edit_file.new_seq
     seq = edit_file.seq
-    # 足す項目の仮の ID: 省いたときは新しく振る
+    # 追加する項目の仮の ID: 省いたときは新規に振る
     if op == "item-add" and target is None:
         new_seq += 1
         target = f"{NEW_ID_PREFIX}-{new_seq}"
@@ -268,13 +268,13 @@ def add_edit(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[di
         id="", target=target, op=op, key=key, value=value, before=None, base=None, created=""
     )
     current = _current_value(workspace, draft)
-    # 今の値に戻した編集は外す（溜めた編集が無ければ何も溜めない）
+    # 今の値に戻した編集は除外する（溜めた編集が無ければ何も溜めない）
     if op in ("set", "option-edit", "adopt", "setting") and _is_current(op, value, current):
         kept = [edit for edit in pending if edit is not existing]
         _write_edits(root, EditFile(seq=seq, new_seq=new_seq, items=kept))
         return {"id": None, "target": target, "count": len(kept)}, False
     if existing is not None:
-        # 同じ編集は値だけを書き換え、ID・元の値・更新日時の控え・溜めた日時は最初のまま
+        # 同じ編集は値だけを書き換え、ID・元の値・更新日時の記録し・溜めた日時は最初のまま
         changed = replace(existing, key=key, value=value)
         items = [changed if edit is existing else edit for edit in pending]
         _write_edits(root, EditFile(seq=seq, new_seq=new_seq, items=items))
@@ -296,20 +296,20 @@ def add_edit(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[di
 
 
 def delete_edit(root: Path, edit_id: str) -> dict[str, Any]:
-    """1 件の編集を外す。足した案を外すときはその案の採用の編集も、足した項目を外すときはその項目への編集も一緒に外す。"""
+    """1 件の編集を除外する。追加した案を除外するときはその案の採用の編集も、追加した項目を除外するときはその項目への編集も一緒に除外する。"""
     edit_file = load_edits(root)
     found = next((edit for edit in edit_file.items if edit.id == edit_id), None)
     if found is None:
         raise EditNotFoundError(f"編集がありません: {edit_id}")
     removed = [found]
-    # 足した案を外すときは、その案を採用する切り替えも外す
+    # 追加した案を除外するときは、その案を採用する切り替えも除外する
     if found.op == "option-add":
         removed.extend(
             edit
             for edit in edit_file.items
             if edit.op == "adopt" and edit.target == found.target and edit.value == found.key
         )
-    # 足した項目を外すときは、その項目へのほかの編集も外す
+    # 追加した項目を除外するときは、その項目へのほかの編集も除外する
     if found.op == "item-add":
         removed.extend(
             edit for edit in edit_file.items if edit is not found and edit.target == found.target
@@ -321,9 +321,9 @@ def delete_edit(root: Path, edit_id: str) -> dict[str, Any]:
 
 
 def save_edits(root: Path, now: NowFn = now_utc) -> dict[str, Any]:
-    """保存待ちの編集を全て確かめてメモリの上で当て、まとまりにして 1 回で書く。1 件でも書き込めなければ何も書かない。
+    """保存待ちの編集を全て確認してメモリの上で適用し、まとまりにして 1 回で書き込む。1 件でも書き込めなければ何も書き込まない。
 
-    ほかが間に種類の YAML を書いていたら、読み直して 1 回だけ当て直す（2 回目も同じなら ConcurrentWriteError）。
+    ほかが間に種類の YAML を書き込んでいたら、再読み込みして 1 回だけ当て直す（2 回目も同じなら ConcurrentWriteError）。
     """
     try:
         return _save_edits_once(root, now)
@@ -332,18 +332,18 @@ def save_edits(root: Path, now: NowFn = now_utc) -> dict[str, Any]:
 
 
 def _save_edits_once(root: Path, now: NowFn) -> dict[str, Any]:
-    """読んで保存待ちの編集を当て、まとまりにして 1 回で書く。"""
+    """読み込んで保存待ちの編集を適用し、まとまりにして 1 回で書き込む。"""
     workspace = load_workspace(root)
     edit_file = load_edits(root)
     if not edit_file.items:
         raise EditInvalidError("保存待ちの編集がありません")
-    # 削除を溜めた項目へのほかの編集は当てずに捨てる（確かめもしない）
+    # 削除を溜めた項目へのほかの編集は適用せずに捨てる（確認もしない）
     removing = {edit.target for edit in edit_file.items if edit.op == "item-remove"}
     live = [
         edit for edit in edit_file.items if edit.op == "item-remove" or edit.target not in removing
     ]
     blocked = _find_blocked(workspace, live)
-    # まだまとめていない AI か外部の変更は、先にその書いた元のまとまりにする
+    # まだまとめていない AI か外部の変更は、先にその書き込んだ元のまとまりにする
     loaded = load_changes(root)
     pending_by = loaded["pending"].get("by", "ai")
     record, _ = commit_pending(
@@ -409,7 +409,7 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, Any]:
 def _parse_edit_input(
     data: dict[str, Any],
 ) -> tuple[EditOp, str | None, str | None, Any]:
-    """本文から `op`・`target`・`key`・`value` を取り出し、`op` ごとに要るキーを確かめる。"""
+    """本文から `op`・`target`・`key`・`value` を取り出し、`op` ごとに要るキーを確認する。"""
     op = data.get("op")
     if op not in EDIT_OPS:
         raise EditInvalidError(f"op: {'・'.join(EDIT_OPS)} のどれかを渡してください")
@@ -448,7 +448,7 @@ def _check_target(
     key: str | None,
     value: Any,
 ) -> Kind | None:
-    """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確かめ、項目の種類を返す。"""
+    """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
     if op == "setting":
         return None
     if op == "item-add":
@@ -477,7 +477,7 @@ def _check_target(
         raise EditConflictError(f"{target} は削除を溜めているため、編集を溜められません")
     if op in ("option-add", "option-edit", "option-remove", "adopt"):
         symbols = _option_symbols(ref.item, pending, target)
-        # 足す案の記号が既にある
+        # 追加する案の記号が既にある
         if op == "option-add" and key in symbols:
             raise EditConflictError(f"{target} に案 {key} が既にあります")
         checked = value if op == "adopt" else key
@@ -496,7 +496,7 @@ def _option_symbols(item: dict[str, Any], pending: list[PendingEdit], target: st
 
 
 def _check_values(kind: Kind | None, op: EditOp, key: str | None, value: Any) -> None:
-    """`set`・`item-add` の値を、その種類のスキーマのキーの型で確かめる。"""
+    """`set`・`item-add` の値を、その種類のスキーマのキーの型で確認する。"""
     if kind is None or (key is None and op == "set"):
         raise EditInvalidError("key: 項目の種類とキーを渡してください")
     if op == "set":
@@ -507,10 +507,10 @@ def _check_values(kind: Kind | None, op: EditOp, key: str | None, value: Any) ->
         if not isinstance(title, str) or not title.strip():
             raise EditInvalidError("title: タイトルを書いてください")
     for name, entry in values.items():
-        # 足す項目の案の並びだけは、スキーマの型で確かめる（案の無い種類は「この種類にないキー」）
+        # 追加する項目の案の並びだけは、スキーマの型で確認する（案の無い種類は「この種類にないキー」）
         if name in UNEDITABLE_KEYS and not (op == "item-add" and name == OPTIONS_KEY):
             raise EditInvalidError(f"{name}: 編集できないキーです")
-        # 本文は文字列で渡す（ファイル名は保存のときに決まる）
+        # 本文は文字列で引き渡す（ファイル名は保存のときに決定する）
         if name == BODY_KEY:
             if not isinstance(entry, str):
                 raise EditInvalidError("body: 文字列を渡してください")
@@ -518,7 +518,7 @@ def _check_values(kind: Kind | None, op: EditOp, key: str | None, value: Any) ->
         validator = load_key_validator(kind, name)
         if validator is None:
             raise EditInvalidError(f"{name}: この種類にないキーです")
-        # null はそのキーを消す編集（必須のキーは消せない）
+        # null はそのキーを削除する編集（必須のキーは削除できない）
         if entry is None:
             if name in kind_required_keys(kind):
                 raise EditInvalidError(f"{name}: 消せないキーです")
@@ -535,7 +535,7 @@ def _check_values(kind: Kind | None, op: EditOp, key: str | None, value: Any) ->
 
 
 def _check_option_symbols(options: list[dict[str, Any]]) -> None:
-    """足す項目の案の記号が重ならないかを確かめる。"""
+    """追加する項目の案の記号が重ならないかを確認する。"""
     seen: set[str] = set()
     for option in options:
         symbol = str(option.get("key"))
@@ -546,14 +546,14 @@ def _check_option_symbols(options: list[dict[str, Any]]) -> None:
 
 
 def _check_tag_names(tags: list[dict[str, Any]]) -> None:
-    """タグの並びに、表記をそろえて同じ名前のタグが重ならないかを確かめる。"""
+    """タグの並びに、表記をそろえて同じ名前のタグが重ならないかを確認する。"""
     duplicated = duplicate_tag_indexes(tags)
     if duplicated:
         raise EditInvalidError(f"tags: 同じタグが既にあります（{tags[duplicated[0]]['name']}）")
 
 
 def _check_setting(key: str | None, value: Any) -> None:
-    """設定のキーが書き換えられるものか、null で消せるキーかを確かめる。"""
+    """設定のキーが書き換えられるものか、null で削除できるキーかを確認する。"""
     if key not in EDITABLE_KEYS:
         raise EditInvalidError(f"key: {key} は書き換えられない設定のキーです")
     if value is None and key not in REMOVABLE_KEYS:
@@ -561,7 +561,7 @@ def _check_setting(key: str | None, value: Any) -> None:
 
 
 def _is_same_edit(edit: PendingEdit, op: str, target: str | None, key: str | None) -> bool:
-    """溜めた編集が、これから溜める編集と同じ向け先・種類・キーかを返す。"""
+    """溜めた編集が、これから溜める編集と同じ向け先・種類・キーかを返却する。"""
     if op == "setting":
         return edit.op == op and edit.key == key
     if edit.op != op or edit.target != target:
@@ -571,7 +571,7 @@ def _is_same_edit(edit: PendingEdit, op: str, target: str | None, key: str | Non
 
 
 def _is_current(op: str, value: Any, current: Any) -> bool:
-    """編集した後の値が、今のワークスペースの値と同じ（元の値に戻した）かを返す。"""
+    """編集した後の値が、今のワークスペースの値と同じ（元の値に戻した）かを返却する。"""
     if op == "option-edit":
         return isinstance(current, dict) and all(
             current.get(name) == entry for name, entry in value.items()
@@ -580,7 +580,7 @@ def _is_current(op: str, value: Any, current: Any) -> bool:
 
 
 def _current_value(workspace: Workspace, edit: PendingEdit) -> Any:
-    """編集の向け先の今のワークスペースの値を返す（元の値の控えと、元に戻したかの判定に使う）。"""
+    """編集の向け先の今のワークスペースの値を返却する（元の値の記録と、元に戻したかの判定に使用する）。"""
     if edit.op == "setting":
         return workspace.settings.get(str(edit.key))
     if edit.op not in ("set", "option-edit", "adopt"):
@@ -606,7 +606,7 @@ def _current_value(workspace: Workspace, edit: PendingEdit) -> Any:
 
 
 def _base_of(workspace: Workspace, op: str, target: str) -> str | None:
-    """項目への編集のとき、`history.yaml` のその項目の今の `updated` を返す（`item-add`・`setting` は None）。"""
+    """項目への編集のとき、`history.yaml` のその項目の今の `updated` を返却する（`item-add`・`setting` は None）。"""
     if op in ("item-add", "setting"):
         return None
     find_item(workspace, target)
@@ -615,7 +615,7 @@ def _base_of(workspace: Workspace, op: str, target: str) -> str | None:
 
 
 def _find_blocked(workspace: Workspace, edits: list[PendingEdit]) -> list[BlockedEdit]:
-    """当てる前に分かる、溜めた後の書き換え（`changed`）と項目の消失（`missing`）の編集を溜めた順に返す。"""
+    """適用する前に分かる、溜めた後の書き換え（`changed`）と項目の消失（`missing`）の編集を溜めた順に返却する。"""
     blocked: list[BlockedEdit] = []
     rows = load_item_history(workspace.root)
     for edit in edits:
@@ -654,7 +654,7 @@ def _find_blocked(workspace: Workspace, edits: list[PendingEdit]) -> list[Blocke
 def _apply_edits(
     staged: Staged, edits: list[PendingEdit], *, now: NowFn
 ) -> tuple[Staged, SettingsStage | None, dict[str, str], list[BlockedEdit]]:
-    """設定 → 項目の追加 → キー・案・採用の順に、編集をメモリの上で当てる。当てられなかった編集は `invalid` で返す。"""
+    """設定 → 項目の追加 → キー・案・採用の順に、編集をメモリの上で適用する。適用されなかった編集は `invalid` で返却する。"""
     invalid: list[BlockedEdit] = []
     settings_stage: SettingsStage | None = None
     workspace = staged.workspace
@@ -683,7 +683,7 @@ def _apply_edits(
             )
         except MindmapError as error:
             invalid.append(_invalid(edit, error))
-    # 項目ごとにまとめて、キー・案・採用を当てる
+    # 項目ごとにまとめて、キー・案・採用を適用する
     groups: dict[str, list[PendingEdit]] = {}
     for edit in edits:
         if edit.op in ("set", "option-add", "option-edit", "option-remove", "adopt"):
@@ -691,7 +691,7 @@ def _apply_edits(
     for target, group in groups.items():
         staged, failed = _apply_item_edits(staged, target, group, now)
         invalid.extend(failed)
-    # 参照のキーの指す先があるか（追加した項目も含めて確かめる）
+    # 参照のキーの指す先があるか（追加した項目も含めて確認する）
     invalid.extend(_missing_refs(staged, edits, mapping, {entry.id for entry in invalid}))
     return staged, settings_stage, mapping, invalid
 
@@ -699,22 +699,22 @@ def _apply_edits(
 def _stage_settings_guarded(
     workspace: Workspace, edits: list[PendingEdit], now: NowFn
 ) -> tuple[SettingsStage | None, list[BlockedEdit]]:
-    """設定の編集を 1 回で当てる。当てられなければ 1 件ずつ試して、当てられない編集を挙げる。"""
+    """設定の編集を 1 回で適用する。適用されなければ 1 件ずつ試して、適用されない編集を挙げる。"""
     def attempt(group: list[PendingEdit]) -> SettingsStage:
-        """渡した設定の編集をまとめて当てる。"""
+        """引き渡した設定の編集をまとめて適用する。"""
         return stage_settings(workspace, {str(edit.key): edit.value for edit in group})
 
     try:
         return attempt(edits), []
     except MindmapError as error:
         failed: list[BlockedEdit] = []
-        # 1 件ずつ試して、当てられない編集を挙げる
+        # 1 件ずつ試して、適用されない編集を挙げる
         for edit in edits:
             try:
                 attempt([edit])
             except MindmapError as single:
                 failed.append(_invalid(edit, single))
-        # どの 1 件でも当てられる: 組み合わせの誤りなので全てを挙げる
+        # どの 1 件でも適用される: 組み合わせの誤りなので全てを挙げる
         if not failed:
             return None, [_invalid(edit, error) for edit in edits]
         failed_ids = {entry.id for entry in failed}
@@ -730,7 +730,7 @@ def _stage_settings_guarded(
 def _apply_item_edits(
     staged: Staged, target: str, group: list[PendingEdit], now: NowFn
 ) -> tuple[Staged, list[BlockedEdit]]:
-    """1 項目へのキー・案・採用の編集を溜めた順に当てて、1 回の更新にする。"""
+    """1 項目へのキー・案・採用の編集を溜めた順に適用して、1 回の更新にする。"""
     ref = find_item(replace(staged.workspace, items=staged.items), target)
     working = dict(ref.item)
     body: str | None = None
@@ -753,7 +753,7 @@ def _apply_item_edits(
                 ]
                 option = None if edit.op == "option-remove" else edit.value
                 working["options"] = apply_option_edit(working, action, str(edit.key), option)  # type: ignore[arg-type]
-                # 利用者が選んだ案を消した: 利用者の選択も消す
+                # 利用者が選んだ案を削除した: 利用者の選択も削除する
                 chosen = (working.get(USER_CHOICE_KEY) or {}).get("key")
                 if edit.op == "option-remove" and chosen == edit.key:
                     working.pop(USER_CHOICE_KEY)
@@ -778,7 +778,7 @@ def _apply_item_edits(
 
 
 def _adopt(item: dict[str, Any], key: str | None) -> dict[str, Any]:
-    """採用する案を切り替える。`None` は採用を外し、決定済みなら未決定に戻す。"""
+    """採用する案を切り替える。`None` は採用を除外し、決定済みなら未決定に戻す。"""
     if key is not None:
         switched, _ = switch_adopted(item, key)
         return switched
@@ -791,7 +791,7 @@ def _adopt(item: dict[str, Any], key: str | None) -> dict[str, Any]:
 
 
 def _predict_ids(staged: Staged, adds: list[PendingEdit]) -> dict[str, str]:
-    """追加する項目の ID を、種類ごとに仮の ID の順で予約から振る（参照の置き換えに先に使う）。"""
+    """追加する項目の ID を、種類ごとに仮の ID の順で予約から振る（参照の置き換えに先に使用する）。"""
     taken = [entry["id"] for entry in removed_items(staged.changes)]
     by_kind: dict[Kind, list[PendingEdit]] = {}
     for edit in adds:
@@ -870,12 +870,12 @@ def _missing_refs(
 
 
 def _remove_items(staged: Staged, edits: list[PendingEdit]) -> tuple[Staged, list[BlockedEdit]]:
-    """項目の削除を当てる。同じ保存で指す側が残る項目は消さず、指している項目を挙げる。"""
+    """項目の削除を適用する。同じ保存で指す側が残る項目は削除せず、指している項目を挙げる。"""
     removals = [edit for edit in edits if edit.op == "item-remove"]
     if not removals:
         return staged, []
     removed_ids = {edit.target for edit in removals}
-    # 消す項目を除いた後の並びで、ほかの記録が指しているかを見る
+    # 削除する項目を除いた後の並びで、ほかの記録が指しているかを確認する
     remaining = {
         kind: [item for item in staged.items[kind] if item["id"] not in removed_ids]
         for kind in KINDS
@@ -900,7 +900,7 @@ def _remove_items(staged: Staged, edits: list[PendingEdit]) -> tuple[Staged, lis
 
 
 def _remove_staged(staged: Staged, item_id: str) -> Staged:
-    """1 項目をメモリの上の並びと本文から消し、削除した項目をまだまとめていない変更に記録する。"""
+    """1 項目をメモリの上の並びと本文から削除し、削除した項目をまだまとめていない変更に記録する。"""
     workspace = replace(staged.workspace, items=staged.items)
     ref = find_item(workspace, item_id)
     record, seq = advance_seq(staged.changes)
@@ -915,7 +915,7 @@ def _remove_staged(staged: Staged, item_id: str) -> Staged:
     rows = [row for index, row in enumerate(staged.items[ref.kind]) if index != ref.index]
     name = ref.item.get("body")
     removed_bodies = list(staged.removed_bodies)
-    # 本文を持ち、`docs/` にそのファイルがあるときだけ、本文も消す
+    # 本文を持ち、`docs/` にそのファイルがあるときだけ、本文も削除する
     if isinstance(name, str) and read_body(workspace, name) is not None:
         removed_bodies.append(name)
     return replace(
@@ -934,7 +934,7 @@ def _validation_blocked(
     edits: list[PendingEdit],
     mapping: dict[str, str],
 ) -> list[BlockedEdit]:
-    """当てた後の記録をスキーマと案・状態の決まりに通し、合わない箇所を引き起こした編集に紐づけて挙げる。"""
+    """適用した後の記録をスキーマと案・状態の決定しに通し、合わない箇所を引き起こした編集に紐づけて挙げる。"""
     raw: dict[str, Any] = dict(staged.workspace.raw)
     for kind in staged.touched:
         raw[KINDS[kind].file] = {"items": staged.items[kind]}
@@ -961,7 +961,7 @@ def _validation_blocked(
 
 
 def _causes(edit: PendingEdit, item_id: str | None, file: str, mapping: dict[str, str]) -> bool:
-    """スキーマに合わない箇所（ファイルと項目の ID）を、この編集が引き起こしたかを返す。"""
+    """スキーマに合わない箇所（ファイルと項目の ID）を、この編集が引き起こしたかを返却する。"""
     if file == SETTINGS_FILE:
         return edit.op == "setting"
     if edit.op == "setting" or item_id is None:
@@ -970,7 +970,7 @@ def _causes(edit: PendingEdit, item_id: str | None, file: str, mapping: dict[str
 
 
 def _invalid(edit: PendingEdit, error: MindmapError) -> BlockedEdit:
-    """当てられなかった編集を、エラーの理由つきの `invalid` にする。"""
+    """適用されなかった編集を、エラーの理由つきの `invalid` にする。"""
     detail = str(error)
     if error.lines:
         detail = f"{detail}: {'、'.join(error.lines)}"
@@ -978,12 +978,12 @@ def _invalid(edit: PendingEdit, error: MindmapError) -> BlockedEdit:
 
 
 def _number_of(identifier: str) -> int:
-    """`E-3`・`new-2` の形の ID の連番を返す。"""
+    """`E-3`・`new-2` の構造の ID の連番を返却する。"""
     return int(identifier.rsplit("-", 1)[1])
 
 
 def _edit_dict(edit_file: EditFile) -> dict[str, Any]:
-    """保存待ちの編集のファイルを YAML に書く辞書にする。"""
+    """保存待ちの編集のファイルを YAML に書き込む辞書にする。"""
     items: list[dict[str, Any]] = []
     for edit in edit_file.items:
         entry = {
@@ -1001,7 +1001,7 @@ def _edit_dict(edit_file: EditFile) -> dict[str, Any]:
 
 
 def _write_edits(root: Path, edit_file: EditFile) -> None:
-    """`edits.yaml` を一時ファイルに書いてから置き換える。"""
+    """`edits.yaml` を一時ファイルに書き込んでから置き換える。"""
     path = records_root(root) / EDITS_FILE
     try:
         temp = write_temp(path, dump_yaml(_edit_dict(edit_file)))
@@ -1010,6 +1010,6 @@ def _write_edits(root: Path, edit_file: EditFile) -> None:
     try:
         os.replace(temp, path)
     except OSError as error:
-        # 置き換えられなかった: 書いた一時ファイルを残さない
+        # 置き換えられなかった: 書き込んだ一時ファイルを残さない
         remove_files([temp])
         raise write_failed(path, error) from error

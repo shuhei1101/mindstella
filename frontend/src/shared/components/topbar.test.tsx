@@ -79,7 +79,7 @@ describe("Topbar", () => {
     expect(button).toHaveTextContent("99+");
   });
 
-  // 音声入力中の表示と知らせの帯（正常系）
+  // 音声入力中の表示と通知のバー（正常系）
   test("topbar_when_voice", async () => {
     // 準備
     const onOpenVoice = vi.fn();
@@ -198,7 +198,7 @@ describe("Topbar", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("同じ ID の項目が 2 件あります");
     expect(screen.getByRole("link", { name: "D-12" })).toBeInTheDocument();
   });
-  // 再起動の失敗をタブの帯の下に出し、再起動を伝える（正常系）
+  // 再起動の失敗をタブのバーの下に出し、再起動を伝える（正常系）
   test("topbar_when_session_failed", async () => {
     // 準備
     const onRestartSession = vi.fn();

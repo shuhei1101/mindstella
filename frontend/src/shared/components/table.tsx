@@ -1,4 +1,4 @@
-// 項目の一覧の表（部品設計『表.tsx』）。TanStack Table と shadcn の data-table のガイドで組む。並べ替えと絞り込みの状態は使う側が URL から渡す
+// 項目の一覧の表（部品設計『表.tsx』）。TanStack Table と shadcn の data-table のガイドで組む。並べ替えと絞り込みの状態は使用する側が URL から引き渡す
 import { toText } from "@/shared/core/format";
 import { columnVisibilityFeature, tableFeatures, useTable, type ColumnDef } from "@tanstack/react-table";
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefCallback } from "react";
@@ -29,7 +29,7 @@ export type Row = { id: string } & Record<string, unknown>;
 export type TableColumn = {
   key: string;
   label: string;
-  /** 絞り込みと並べ替えに使う値。無ければ行の同じキーの値 */
+  /** 絞り込みと並べ替えに使用する値。無ければ行の同じキーの値 */
   get?: (row: Row) => unknown;
   /** 値の並びの順 */
   order?: readonly string[];
@@ -60,25 +60,25 @@ export type TableProps = {
   onPin: (key: string) => void;
   onHiddenColumnsChange: (hiddenColumns: string[]) => void;
   onResetColumns: () => void;
-  /** 行のタイトルを押した。`order` は絞り込み・並べ替えを当てた行の ID の並び */
+  /** 行のタイトルを押した。`order` は絞り込み・並べ替えを適用した行の ID の並び */
   onOpenItem: (id: string, order: string[]) => void;
-  /** 追加する項目（先頭の行に置く） */
+  /** 追加する項目（先頭の行に配置する） */
   addedRows?: Row[];
   onOpenAdded?: (id: string) => void;
   /** タグの組み合わせ方 */
   tagMatch?: TagMatch;
-  /** 渡すとタグの列のタグを押せるようにし、押したタグを絞り込みに加える */
+  /** 引き渡すとタグの列のタグを押せるようにし、押したタグを絞り込みに加える */
   onSelectTag?: (name: string) => void;
   /** チェックで表せないタグの式の文と、その解除 */
   tagExprText?: string;
   onClearTagExpr?: () => void;
-  /** 渡すと「お気に入りのみ」のチップを出し、× で「お気に入りだけを表示する」を解除する */
+  /** 引き渡すと「お気に入りのみ」のチップを出し、× で「お気に入りだけを表示する」を解除する */
   onClearFavoritesOnly?: () => void;
   /** 表のスクロール領域に付ける ref（スクロール位置の復元） */
   scrollRef?: RefCallback<HTMLElement>;
 };
 
-/** 追加する項目のタイトル（まだ書いていなければ「（タイトル未入力）」） */
+/** 追加する項目のタイトル（まだ書き込んでいなければ「（タイトル未入力）」） */
 export const addedTitle = (title: string): string => (title === "" ? "（タイトル未入力）" : title);
 
 const features = tableFeatures({ columnVisibilityFeature });
@@ -104,7 +104,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
   const visible = columns.filter((column) => !hidden.includes(column.key));
   const pinIndex = pinTo === null ? -1 : visible.findIndex((column) => column.key === pinTo);
   const labels = Object.fromEntries(columns.map((column) => [column.key, column.label]));
-  // 固定した列の左端の位置（見出しのセルの幅を足していく）
+  // 固定した列の左端の位置（見出しのセルの幅を追加していく）
   const head = useRef<HTMLTableRowElement>(null);
   const [pinLefts, setPinLefts] = useState<number[]>([]);
   useLayoutEffect(() => {
@@ -112,7 +112,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
     const lefts = cells.map((_, position) => cells.slice(0, position).reduce((sum, cell) => sum + cell.getBoundingClientRect().width, 0));
     setPinLefts((current) => (current.join() === lefts.join() ? current : lefts));
   }, [pinIndex, visible.length, shownRows.length]);
-  // 表の枠の見えている幅（該当なしの文言をこの幅にして、横にスクロールしても枠の左に留める）
+  // 表のブロックの見えている幅（該当なしの文言をこの幅にして、横にスクロールしても枠の左に留める）
   const wrap = useRef<HTMLDivElement>(null);
   const [wrapWidth, setWrapWidth] = useState<number | undefined>(undefined);
   useLayoutEffect(() => {
@@ -126,7 +126,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
       observer.disconnect();
     };
   }, []);
-  /** 表の枠の要素を控え、スクロール位置の復元の ref にも渡す */
+  /** 表のブロックの要素を記録し、スクロール位置の復元の ref にも引き渡す */
   const attachWrap = (node: HTMLDivElement | null): void => {
     wrap.current = node;
     scrollRef?.(node);

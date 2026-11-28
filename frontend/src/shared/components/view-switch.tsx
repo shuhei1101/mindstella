@@ -1,4 +1,4 @@
-// 表示形式の切り替え（部品設計『表示形式の切り替え.tsx』）。形式ごとに同じ幅のボタンを 1 つの枠の中につなげて並べ、選んでいる形式を浮き出た見た目にする
+// 表示形式の切り替え（部品設計『表示形式の切り替え.tsx』）。形式ごとに同じ幅のボタンを 1 つのブロックの中につなげて並べ、選んでいる形式を浮き出た確認した目にする
 import { Icon, type IconName } from "@/shared/components/icon";
 import { cn } from "@/shared/lib/cn";
 import { SEGMENTED_GROUP_CLASS, SEGMENTED_ITEM_CLASS, SEGMENTED_SELECTED_CLASS } from "@/shared/lib/segmented";

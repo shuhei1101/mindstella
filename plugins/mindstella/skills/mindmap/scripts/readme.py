@@ -9,16 +9,16 @@ from pathlib import Path
 
 from errors import WriteFailedError
 
-# ワークスペースの直下に書くファイルの名前
+# ワークスペースの直下に書き込むファイルの名前
 README_FILE = "README.md"
 
-# サーバーが書いた README の 1 行目。この行で始まる README だけを書き直す
+# サーバーが書き込んだ README の 1 行目。この行で始まる README だけを書き直す
 README_MARK = "<!-- mindstella:readme -->"
 
-# `readme.py` から見たプラグインのフォルダまでの階層（scripts → mindmap → skills → プラグイン）
+# `readme.py` から確認したプラグインのフォルダまでの階層（scripts → mindmap → skills → プラグイン）
 PLUGIN_DIR_DEPTH = 3
 
-# 動いているサーバーのプラグインのフォルダ（起動のコマンドに使う）
+# 動いているサーバーのプラグインのフォルダ（起動のコマンドに使用する）
 PLUGIN_DIR = Path(__file__).resolve().parents[PLUGIN_DIR_DEPTH]
 
 # プラグインのフォルダからの起動スクリプトのパス
@@ -31,10 +31,10 @@ LAUNCH_OPTIONS = (
     ("--plugin-dir {フォルダ}", "追加のプラグイン（何度でも）"),
 )
 
-# プレビューの節に、URL の代わりに書く行
+# プレビューのセクションに、URL の代わりに書き込む行
 PREVIEW_HINT = "MindStella のセッションにプレビューを頼むと URL が表示されます。"
 
-# ドキュメントの節に並べる題名と URL
+# ドキュメントのセクションに並べる題名と URL
 DOC_LINKS = (
     ("プレビューを見る", "https://shuhei1101.github.io/mindstella/guide/プレビューを見る.html"),
     (
@@ -43,20 +43,20 @@ DOC_LINKS = (
     ),
 )
 
-# 冒頭の説明の後ろに書く、書き直しとエージェントフローの案内
+# 冒頭の説明の後ろに書き込む、書き直しとエージェントフローの案内
 FLOW_NOTE = (
     "このファイルはワークスペースを開くたびに書き直されます。\n"
     "MindStella のセッションは、起動と再開・コメントの取り込み・記録の使い分けのエージェントフロー"
     "（`mindstella/startup`・`mindstella/on-comment`・`mindstella/record`）に従って記録します。"
 )
 
-# 書き込む前に置く一時ファイルの拡張子（README と同じフォルダに作る）
+# 書き込む前に配置する一時ファイルの拡張子（README と同じフォルダに作る）
 TEMP_SUFFIX = ".tmp"
 
 
 def render_readme(root: Path, *, plugin_dir: Path, preview_url: str | None) -> str:
-    """1 行目が `README_MARK` で、プレビュー・コマンド・ドキュメントの節を持つ README の Markdown を作る。"""
-    # ワークスペースの管理が記録を書くときに読むため、関数の中で読む
+    """1 行目が `README_MARK` で、プレビュー・コマンド・ドキュメントのセクションを持つ README の Markdown を作る。"""
+    # ワークスペースの管理が記録を書き込むときに読み込むため、関数の中で読み込む
     from workspaces import workspace_id_of
 
     resolved = root.resolve()
@@ -108,19 +108,19 @@ def render_readme(root: Path, *, plugin_dir: Path, preview_url: str | None) -> s
 def write_readme(
     root: Path, *, preview_url: str | None = None, plugin_dir: Path = PLUGIN_DIR
 ) -> bool:
-    """直下に `README.md` が無いか、自動で書いた印で始まるときだけ、今の値で書いて真を返す。"""
+    """直下に `README.md` が無いか、自動で書き込んだマーカーで始まるときだけ、今の値で書き込んで真を返却する。"""
     path = root / README_FILE
-    # 印の無い README は利用者のもの: 書かない（UTF-8 で読めないファイルも、権限が無く読めないファイルも利用者のものとして扱う）
+    # マーカーの無い README は利用者のもの: 書き込まない（UTF-8 で読み込めないファイルも、権限が無く読み込めないファイルも利用者のものとして扱う）
     if path.is_file() and not _is_generated(path):
         return False
     text = render_readme(root, plugin_dir=plugin_dir, preview_url=preview_url)
-    # 同じフォルダの一時ファイルに書いてから置き換える（同時に書かれても壊れたファイルにならない）
+    # 同じフォルダの一時ファイルに書き込んでから置き換える（同時に書き込まれても壊れたファイルにならない）
     temp = root / f"{README_FILE}.{uuid.uuid4().hex}{TEMP_SUFFIX}"
     try:
         temp.write_text(text, encoding="utf-8", newline="\n")
         os.replace(temp, path)
     except OSError as error:
-        # 書けなかった一時ファイルは残さない
+        # 書き込めなかった一時ファイルは残さない
         temp.unlink(missing_ok=True)
         raise WriteFailedError(
             f"書き込めませんでした: {path}（{error.strerror or error}）"
@@ -129,7 +129,7 @@ def write_readme(
 
 
 def _is_generated(path: Path) -> bool:
-    """README の 1 行目が `README_MARK` か（読めない文字コード・読み取りの権限が無い・空のファイルは偽）。"""
+    """README の 1 行目が `README_MARK` か（読み込めない文字コード・読み取りの権限が無い・空のファイルは偽）。"""
     try:
         first_line = path.read_text(encoding="utf-8").partition("\n")[0]
     except (UnicodeDecodeError, OSError):

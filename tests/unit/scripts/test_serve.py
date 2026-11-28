@@ -1,4 +1,4 @@
-"""serve.py（プレビューの配信の台帳・待ち受け・応答・書き換えの知らせ・コメントの受け付け）の単体テスト。"""
+"""serve.py（プレビューの配信の台帳・待ち受け・応答・書き換えの通知し・コメントの受け付け）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -57,16 +57,16 @@ from fixture_types import (
 from workspace_fixtures import RECORD_DIR, write_yaml
 from record_helpers import ai_update
 
-# 配信のテストで使う待ち受けのポート（check_host・check_origin の比較用。実際には待ち受けない）
+# 配信のテストで使用する待ち受けのポート（check_host・check_origin の比較用。実際には待ち受けない）
 PORT = 5000
 
 # 接続や応答を待つ上限秒数
 HTTP_TIMEOUT_SEC = 10
 
-# 前の版の前回開いた日時のファイルに入れていた日時
+# 前のバージョンの前回開いた日時のファイルに入れていた日時
 FIRST_OPENED = "2026-10-04T13:05:00+00:00"
 
-# 古い更新日時（書き換えたかを更新日時で確かめるため、先にファイルをこの時刻へ戻す）
+# 旧更新日時（書き換えたかを更新日時で確認するため、先にファイルをこの時刻へ戻す）
 OLD_MTIME_SEC = 1_000_000_000
 
 
@@ -76,7 +76,7 @@ PREVIEW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 
 @pytest.fixture
 def registry() -> Iterator[serve.PreviewRegistry]:
-    """常駐サーバーのポートを PORT にした配信の台帳を作り、使い終わったら全てのワークスペースを配るのをやめる。"""
+    """常駐サーバーのポートを PORT にした配信の台帳を作り、使用し終わったら全てのワークスペースを配るのをやめる。"""
     created = serve.PreviewRegistry(threading.Lock(), port=PORT)
     yield created
     created.stop_all()
@@ -84,11 +84,11 @@ def registry() -> Iterator[serve.PreviewRegistry]:
 
 @pytest.fixture
 def make_registry() -> Iterator[Callable[[serve.ExternalAccess], serve.PreviewRegistry]]:
-    """外から見る設定つきの配信の台帳を作る関数を返し、使い終わったら作った台帳の配信を全て止める。"""
+    """外から確認する設定つきの配信の台帳を作る関数を返却し、使用し終わったら作った台帳の配信を全て止める。"""
     created: list[serve.PreviewRegistry] = []
 
     def _make(external: serve.ExternalAccess) -> serve.PreviewRegistry:
-        """external を渡した台帳を作って控える。"""
+        """external を引き渡した台帳を作って記録する。"""
         registry = serve.PreviewRegistry(threading.Lock(), port=PORT, external=external)
         created.append(registry)
         return registry
@@ -128,21 +128,35 @@ def _base_of(url: str) -> str:
     return _path_of(url).removesuffix(serve.PAGE_PATH)
 
 
+class _FinishedProcess:
+    """終了コード 0 で終了済みのフックの子プロセスの代わり。"""
+
+    returncode = 0
+
+    def wait(self, timeout: float | None = None) -> int:
+        """終了済みなので、すぐ終了コードを返却する。"""
+        return 0
+
+    def poll(self) -> int:
+        """終了済みの終了コードを返却する。"""
+        return 0
+
+
 def _record_hook_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[tuple[str, ...], int, str, str]]:
-    """serve.run_hook を、呼ばれた引数を控えて真を返す関数に差し替え、控える入れ物を返す。"""
+    """serve.run_hook を、呼ばれた引数を記録して終了済みの子プロセスを返却する関数に差し替え、記録する入れ物を返却する。"""
     calls: list[tuple[tuple[str, ...], int, str, str]] = []
 
-    def _run_hook(command: tuple[str, ...], port: int, name: str, path: str) -> bool:
-        """フックを立てずに、渡された引数だけを控える。"""
+    def _run_hook(command: tuple[str, ...], port: int, name: str, path: str) -> _FinishedProcess:
+        """フックを起動せずに、指定された引数だけを記録する。"""
         calls.append((command, port, name, path))
-        return True
+        return _FinishedProcess()
 
     monkeypatch.setattr(serve, "run_hook", _run_hook)
     return calls
 
 
 def _page_path_of(root: Path) -> str:
-    """ワークスペースの画面のパス（/w/{ID}/）を返す。"""
+    """ワークスペースの画面のパス（/w/{ID}/）を返却する。"""
     return serve.page_path(change_detection.workspace_id_of(root))
 
 
@@ -178,7 +192,7 @@ def test_start(
 def test_url_of(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """配っているワークスペースだけ URL を返す（正常系）。"""
+    """配っているワークスペースだけ URL を返却する（正常系）。"""
     # 準備
     first = make_workspace(make_item("D-1"), name="first")
     second = make_workspace(make_item("D-1"), name="second")
@@ -199,7 +213,7 @@ def _start_named(
     make_item: MakeItem,
     names: list[str],
 ) -> dict[str, dict[str, Any]]:
-    """名前のワークスペースを並びの順に作って start し、名前 → 一覧に出るはずの要素を返す。"""
+    """名前のワークスペースを並びの順に作って start し、名前 → 一覧に出るはずの要素を返却する。"""
     started: dict[str, dict[str, Any]] = {}
     for name in names:
         root = make_workspace(make_item("D-1"), name=name)
@@ -233,7 +247,7 @@ def test_listing(
 
 
 def _start_expecting_mismatch(registry: serve.PreviewRegistry, root: Path) -> list[str]:
-    """start が SchemaMismatchError を送ることを確かめ、その lines を返す。"""
+    """start が SchemaMismatchError を送信することを確認し、その lines を返却する。"""
     with pytest.raises(SchemaMismatchError) as raised:
         registry.start(root)
     return raised.value.lines
@@ -242,10 +256,10 @@ def _start_expecting_mismatch(registry: serve.PreviewRegistry, root: Path) -> li
 def test_start_when_settings_invalid(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
 ) -> None:
-    """config.yaml が合わなければ配らず、直せば配る（異常系）。"""
+    """config.yaml が合わなければ配らず、修正すれば配る（異常系）。"""
     # 準備
     root = make_workspace(settings={**valid_settings, "display": {"visible_kinds": ["rainbow"]}})
-    # 実行（合わない間は 2 回とも配らず、直した後の 1 回で配る）
+    # 実行（合わない間は 2 回とも配らず、修正した後の 1 回で配る）
     first_lines = _start_expecting_mismatch(registry, root)
     second_lines = _start_expecting_mismatch(registry, root)
     servers_while_invalid = dict(registry._servers)
@@ -447,7 +461,7 @@ def test_stop_workspace_when_not_served(
 def test_stop_workspace_then_start(
     detected_registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """やめた後の start で配信と変更の検知を新しく始める（正常系）。"""
+    """やめた後の start で配信と変更の検知を新規に始める（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     detected_registry.start(root)
@@ -501,11 +515,41 @@ def test_stop_all_when_stop_hook_set(
     ]
 
 
+def test_stop_all_when_stop_hook_fails(
+    make_registry: Callable[[serve.ExternalAccess], serve.PreviewRegistry],
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """終了時のフックが失敗すると、失敗を通知してから戻る（正常系）。"""
+    # 準備
+    notified: list[tuple[str, str, str]] = []
+
+    def _notify(
+        name: str, kind: str, reason: str, detail: str, url: str | None
+    ) -> threading.Thread:
+        """送信せずに種類・理由・詳細を記録し、終了済みのスレッドを返却する。"""
+        notified.append((kind, reason, detail))
+        done = threading.Thread(target=lambda: None)
+        done.start()
+        done.join()
+        return done
+
+    monkeypatch.setattr(serve.notify, "notify_hook_failed", _notify)
+    registry = make_registry(serve.ExternalAccess(stop_hook=_python_hook("raise SystemExit(2)")))
+    registry.start(make_workspace(make_item("D-1"), name="first"))
+    registry.start(make_workspace(make_item("D-1"), name="second"))
+    # 実行
+    registry.stop_all()
+    # 検証
+    assert notified == [("stop", "exit_code", "2"), ("stop", "exit_code", "2")]
+
+
 def test_stop_all_when_reentered(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """やめている途中に同じスレッドから呼ばれても止まらず、フックを重ねて呼ばない（正常系）。"""
-    # 準備（鍵が戻らない実装でも後片付けで止まらないよう、後片付けの fixture を使わずテスト自身で止める）
+    # 準備（鍵が戻らない実装でも後片付けで止まらないよう、後片付けの fixture を使用せずテスト自身で止める）
     registry = serve.PreviewRegistry(
         threading.Lock(), port=PORT, external=serve.ExternalAccess(stop_hook=("hook",))
     )
@@ -513,11 +557,11 @@ def test_stop_all_when_reentered(
     registry.start(root)
     calls: list[tuple[tuple[str, ...], int, str, str]] = []
 
-    def _run_hook(command: tuple[str, ...], port: int, name: str, path: str) -> bool:
-        """引数を控え、フックの中から同じ台帳の stop_all を呼び直す。"""
+    def _run_hook(command: tuple[str, ...], port: int, name: str, path: str) -> _FinishedProcess:
+        """引数を記録し、フックの中から同じ台帳の stop_all を呼び直す。"""
         calls.append((command, port, name, path))
         registry.stop_all()
-        return True
+        return _FinishedProcess()
 
     monkeypatch.setattr(serve, "run_hook", _run_hook)
     # 実行（鍵を持ったまま呼び直すと戻らないので、戻らないことを失敗にできるよう別スレッドで呼ぶ）
@@ -576,7 +620,7 @@ def test_check_host_when_allowed(host: str, expected: bool) -> None:
     ],
 )
 def test_check_origin(origin: str | None, expected: bool) -> None:
-    """無いか配信と同じ送り元だけ通す（正常系）。"""
+    """無いか配信と同じ送信元だけ通す（正常系）。"""
     # 実行
     result = serve.check_origin(origin, PORT, allowed_hosts=frozenset())
     # 検証
@@ -593,7 +637,7 @@ def test_check_origin(origin: str | None, expected: bool) -> None:
     ],
 )
 def test_check_origin_when_allowed(origin: str, expected: bool) -> None:
-    """許可したホスト名の https / http の送り元を通す（正常系）。"""
+    """許可したホスト名の https / http の送信元を通す（正常系）。"""
     # 実行
     result = serve.check_origin(origin, PORT, allowed_hosts=frozenset({"preview.example.test"}))
     # 検証
@@ -609,7 +653,7 @@ def test_check_origin_when_allowed(origin: str, expected: bool) -> None:
     ],
 )
 def test_host_part(value: str, expected: str) -> None:
-    """末尾のポートだけを外して小文字にする（正常系）。"""
+    """末尾のポートだけを除外して小文字にする（正常系）。"""
     # 実行
     result = serve.host_part(value)
     # 検証
@@ -642,14 +686,14 @@ def test_load_external_access_when_empty() -> None:
 
 def test_load_external_access_when_hook_unparsable() -> None:
     """分けられないフックは空にする（異常系）。"""
-    # 実行（閉じない引用符は例外を送らず、空にする）
+    # 実行（閉じない引用符は例外を送信せず、空にする）
     result = serve.load_external_access({"MINDSTELLA_PREVIEW_START_HOOK": 'pub "add'})
     # 検証
     assert result.start_hook == ()
 
 
 def _read_when_written(path: Path) -> str:
-    """子プロセスが path に書き終えるのを上限秒数まで待ち、書かれた中身を返す。"""
+    """子プロセスが path に書き込み終えるのを上限秒数まで待ち、書き込まれた中身を返却する。"""
     deadline = time.monotonic() + HTTP_TIMEOUT_SEC
     while time.monotonic() < deadline:
         if path.exists() and path.read_text(encoding="utf-8"):
@@ -659,7 +703,7 @@ def _read_when_written(path: Path) -> str:
 
 
 def test_run_hook(tmp_path: Path) -> None:
-    """末尾にポート・名前・画面のパスを足して立てる（正常系）。"""
+    """末尾にポート・名前・画面のパスを追加して起動する（正常系）。"""
     # 準備
     written = tmp_path / "written.txt"
     command = (
@@ -670,20 +714,173 @@ def test_run_hook(tmp_path: Path) -> None:
         str(written),
     )
     # 実行
-    started = serve.run_hook(command, 8784, "家計簿", "/w/mindstella-x-1/")
-    # 検証（終わりは待たないので、書かれるのを待つ）
-    assert started is True
-    assert _read_when_written(written) == "8784 家計簿 /w/mindstella-x-1/"
+    process = serve.run_hook(command, 8784, "家計簿", "/w/mindstella-x-1/")
+    # 検証
+    assert process is not None
+    assert process.wait(timeout=HTTP_TIMEOUT_SEC) == 0
+    assert written.read_text(encoding="utf-8") == "8784 家計簿 /w/mindstella-x-1/"
 
 
 def test_run_hook_when_command_missing() -> None:
-    """コマンドが無ければ偽で例外を送らない（異常系）。"""
+    """コマンドが無ければ None で例外を送出しない（異常系）。"""
     # 実行
-    started = serve.run_hook(
-        ("mindstella-no-such-command",), 8784, "家計簿", "/w/mindstella-x-1/"
+    process = serve.run_hook(("mindstella-no-such-command",), 8784, "家計簿", "/w/mindstella-x-1/")
+    # 検証
+    assert process is None
+
+
+def _hook_target() -> serve.HookTarget:
+    """起動時のフックの対象（ワークスペース kakeibo）。"""
+    return serve.HookTarget(
+        kind="start",
+        name="kakeibo",
+        path="/w/mindstella-x-1/",
+        title="家計簿",
+        url="http://127.0.0.1:8784/w/mindstella-x-1/",
+    )
+
+
+def _record_reports(
+    monkeypatch: pytest.MonkeyPatch, thread: threading.Thread | None = None
+) -> list[tuple[str, str, str]]:
+    """serve.report_hook_failure を、種類・理由・詳細を記録して thread を返却する関数に差し替え、記録する入れ物を返却する。"""
+    reports: list[tuple[str, str, str]] = []
+
+    def _report(target: serve.HookTarget, reason: str, detail: str) -> threading.Thread | None:
+        """通知せずに、指定された値だけを記録する。"""
+        reports.append((target.kind, reason, detail))
+        return thread
+
+    monkeypatch.setattr(serve, "report_hook_failure", _report)
+    return reports
+
+
+def _python_hook(code: str) -> tuple[str, ...]:
+    """code を実行する Python のコマンド（末尾の引数は読み捨てる）。"""
+    return (sys.executable, "-c", code)
+
+
+def test_watch_hook_when_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
+    """0 以外で終了したら終了コードで報告する（正常系）。"""
+    # 準備
+    reports = _record_reports(monkeypatch)
+    process = serve.run_hook(
+        _python_hook("raise SystemExit(2)"), 8784, "kakeibo", "/w/mindstella-x-1/"
+    )
+    # 実行
+    thread = serve.watch_hook(process, _hook_target())
+    thread.join(timeout=HTTP_TIMEOUT_SEC)
+    # 検証
+    assert thread.daemon is True
+    assert reports == [("start", "exit_code", "2")]
+
+
+def test_watch_hook_when_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
+    """終了コード 0 なら報告しない（正常系）。"""
+    # 準備
+    reports = _record_reports(monkeypatch)
+    process = serve.run_hook(
+        _python_hook("raise SystemExit(0)"), 8784, "kakeibo", "/w/mindstella-x-1/"
+    )
+    # 実行
+    thread = serve.watch_hook(process, _hook_target())
+    thread.join(timeout=HTTP_TIMEOUT_SEC)
+    # 検証
+    assert reports == []
+
+
+def test_watch_hook_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
+    """上限まで終了しなければ時間切れで報告し、プロセスは止めない（正常系）。"""
+    # 準備
+    reports = _record_reports(monkeypatch)
+    process = serve.run_hook(
+        _python_hook("import time; time.sleep(5)"), 8784, "kakeibo", "/w/mindstella-x-1/"
+    )
+    assert process is not None
+    # 実行
+    thread = serve.watch_hook(process, _hook_target(), timeout=0.2)
+    thread.join(timeout=HTTP_TIMEOUT_SEC)
+    # 検証
+    assert reports == [("start", "timeout", "0")]
+    assert process.poll() is None
+    process.kill()
+    process.wait()
+
+
+def test_watch_hook_when_not_started(monkeypatch: pytest.MonkeyPatch) -> None:
+    """起動できなかったら起動できないで報告する（正常系）。"""
+    # 準備
+    reports = _record_reports(monkeypatch)
+    # 実行
+    thread = serve.watch_hook(None, _hook_target())
+    thread.join(timeout=HTTP_TIMEOUT_SEC)
+    # 検証
+    assert reports == [("start", "not_started", "")]
+
+
+def test_wait_hooks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """失敗したフックだけを報告する（正常系）。"""
+    # 準備
+    reports = _record_reports(monkeypatch)
+    succeeded = serve.run_hook(_python_hook("raise SystemExit(0)"), 8784, "a", "/w/a/")
+    failed = serve.run_hook(_python_hook("raise SystemExit(2)"), 8784, "b", "/w/b/")
+    # 実行
+    serve.wait_hooks(
+        [(succeeded, _hook_target()), (failed, _hook_target()), (None, _hook_target())]
     )
     # 検証
-    assert started is False
+    assert sorted(reports) == [("start", "exit_code", "2"), ("start", "not_started", "")]
+
+
+def test_wait_hooks_when_many_time_out(monkeypatch: pytest.MonkeyPatch) -> None:
+    """終了しないフックが何件あっても、待つのは 1 つの期限まで（正常系）。"""
+    # 準備
+    sleeping = threading.Thread(target=time.sleep, args=(5,), daemon=True)
+    sleeping.start()
+    reports = _record_reports(monkeypatch, sleeping)
+    processes = [
+        serve.run_hook(_python_hook("import time; time.sleep(5)"), 8784, name, f"/w/{name}/")
+        for name in ("a", "b", "c")
+    ]
+    started = time.monotonic()
+    # 実行
+    serve.wait_hooks(
+        [(process, _hook_target()) for process in processes], timeout=0.3, send_timeout=0.3
+    )
+    elapsed = time.monotonic() - started
+    # 検証
+    assert reports == [("start", "timeout", "0")] * 3
+    assert elapsed < 1.5
+    for process in processes:
+        assert process is not None
+        process.kill()
+        process.wait()
+
+
+def test_report_hook_failure(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """ログに記録して通知を呼ぶ（正常系）。"""
+    # 準備
+    notified: list[tuple[str, str, str, str, str | None]] = []
+
+    def _notify(name: str, kind: str, reason: str, detail: str, url: str | None) -> None:
+        """送信せずに、指定された値だけを記録する。"""
+        notified.append((name, kind, reason, detail, url))
+
+    monkeypatch.setattr(serve.notify, "notify_hook_failed", _notify)
+    caplog.set_level("WARNING")
+    # 実行
+    serve.report_hook_failure(_hook_target(), "exit_code", "2")
+    # 検証
+    assert "mindstella.preview.hook_failed" in caplog.text
+    assert "start" in caplog.text
+    assert "kakeibo" in caplog.text
+    assert "exit_code" in caplog.text
+    assert "2" in caplog.text
+    assert notified == [
+        ("家計簿", "start", "exit_code", "2", "http://127.0.0.1:8784/w/mindstella-x-1/")
+    ]
 
 
 @pytest.mark.parametrize(
@@ -720,14 +917,14 @@ def test_problem_response() -> None:
 
 
 def _write_spa_dir(spa_dir: Path) -> None:
-    """SPA の出力のフォルダに index.html と assets/app.js を置く。"""
+    """SPA の出力のフォルダに index.html と assets/app.js を配置する。"""
     (spa_dir / "assets").mkdir(parents=True)
     (spa_dir / "index.html").write_text('<div id="root"></div>', encoding="utf-8")
     (spa_dir / "assets" / "app.js").write_text("console.log('app');", encoding="utf-8")
 
 
 def test_spa_response(tmp_path: Path) -> None:
-    """index.html と出力のファイルを返す（正常系）。"""
+    """index.html と出力のファイルを返却する（正常系）。"""
     # 準備
     spa_dir = tmp_path / "spa"
     _write_spa_dir(spa_dir)
@@ -795,7 +992,7 @@ def test_spa_response_when_index_missing(tmp_path: Path) -> None:
 
 
 def test_records_response(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """記録を JSON で返す（正常系）。"""
+    """記録を JSON で返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -807,12 +1004,12 @@ def test_records_response(make_workspace: MakeWorkspace, make_item: MakeItem) ->
 
 
 def test_records_cache() -> None:
-    """保持した応答を返し、捨てると作り直す（正常系）。"""
+    """保持した応答を返却し、捨てると作り直す（正常系）。"""
     # 準備
     calls: list[int] = []
 
     def _build() -> dict[str, Any]:
-        """呼ばれた回数を数えて同じ記録を返す。"""
+        """呼ばれた回数を数えて同じ記録を返却する。"""
         calls.append(1)
         return {"decisions": [{"id": "D-1"}]}
 
@@ -845,7 +1042,7 @@ def test_records_response_when_schema_mismatch(tmp_path: Path) -> None:
     """スキーマに合わなければ 422（正常系）。"""
 
     def _read(root: Path, **kwargs: Any) -> dict[str, Any]:
-        """スキーマに合わないエラーを送る。"""
+        """スキーマに合わないエラーを送信する。"""
         raise SchemaMismatchError(lines=["decisions.yaml: items[0].status: 理由"])
 
     # 実行
@@ -859,7 +1056,7 @@ def test_records_response_when_workspace_removed(tmp_path: Path) -> None:
     """config.yaml が無くなったら 422（正常系）。"""
 
     def _read(root: Path, **kwargs: Any) -> dict[str, Any]:
-        """ワークスペースが無いエラーを送る。"""
+        """ワークスペースが無いエラーを送信する。"""
         raise WorkspaceNotFoundError("ワークスペースがありません")
 
     # 実行
@@ -871,11 +1068,11 @@ def test_records_response_when_workspace_removed(tmp_path: Path) -> None:
 def test_records_response_when_settings_changed(
     make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
 ) -> None:
-    """通った設定は控え、崩れた設定では控えた設定で返す（正常系）。"""
+    """通った設定は記録し、崩れた設定では記録した設定で返却する（正常系）。"""
     # 準備
     root = make_workspace()
     context = _context(root, {**valid_settings, "display": {"visible_kinds": ["decisions"]}})
-    # 実行（通る設定と崩れた設定を、この順に読む）
+    # 実行（通る設定と崩れた設定を、この順に読み込む）
     write_yaml(
         root / RECORD_DIR / "config.yaml",
         {**valid_settings, "display": {"visible_kinds": ["tasks"]}},
@@ -919,7 +1116,7 @@ def test_workspace_signature(
     text: str,
     changes: bool,
 ) -> None:
-    """書き換え・足す・消すで印が変わり、ロックのファイルでは変わらない（正常系）。"""
+    """書き換え・追加する・削除するでマーカーが変わり、ロックのファイルでは変わらない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = serve.workspace_signature(root)
@@ -949,7 +1146,7 @@ def test_workspace_signature_with_changes(
     text: str,
     changes: bool,
 ) -> None:
-    """まとまりは見て、前回開いた日時は見ない（正常系）。"""
+    """まとまりは確認して、前回開いた日時は見ない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = serve.workspace_signature(root)
@@ -970,7 +1167,7 @@ def test_workspace_signature_with_changes(
 def test_workspace_signature_with_html_body(
     make_workspace: MakeWorkspace, make_item: MakeItem, file_name: str
 ) -> None:
-    """HTML の本文の書き換えでも印が変わる（正常系）。"""
+    """HTML の本文の書き換えでもマーカーが変わる（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": "<p>前</p>\n"})
     before = serve.workspace_signature(root)
@@ -983,7 +1180,7 @@ def test_workspace_signature_with_html_body(
 
 
 def test_workspace_signature_with_edits(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """保存待ちの編集の書き換えでも印が変わる（正常系）。"""
+    """保存待ちの編集の書き換えでもマーカーが変わる（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = serve.workspace_signature(root)
@@ -1011,14 +1208,14 @@ def test_workspace_signature_with_favorites(make_workspace: MakeWorkspace, make_
 
 
 class _ScriptedSignature:
-    """決めた印を順に返す、書き換えの印を作る代わりの関数。"""
+    """決めたマーカーを順に返却する、書き換えのマーカーを作る代わりの関数。"""
 
     def __init__(self, *values: str) -> None:
-        """返す印を順に並べる。"""
+        """返却するマーカーを順に並べる。"""
         self._values = iter(values)
 
     def __call__(self, root: Path) -> str:
-        """次の印を返す。"""
+        """次のマーカーを返却する。"""
         return next(self._values)
 
 
@@ -1031,7 +1228,7 @@ class _SteppingClock:
         self._now = 0.0
 
     def __call__(self) -> float:
-        """時計を進めて、今の時刻を返す。"""
+        """時計を進めて、今の時刻を返却する。"""
         self._now += self._step
         return self._now
 
@@ -1039,10 +1236,10 @@ class _SteppingClock:
 def _recording_write(
     written: list[bytes], *, fail_on_call: int, error: type[Exception]
 ) -> Callable[[bytes], None]:
-    """書いたものを控え、fail_on_call 回目の呼び出しで error を送る関数を作る。"""
+    """書き込んだものを記録し、fail_on_call 回目の呼び出しで error を送信する関数を作る。"""
 
     def _write(chunk: bytes) -> None:
-        """fail_on_call 回目なら失敗し、それまでは書いたものを控える。"""
+        """fail_on_call 回目なら失敗し、それまでは書き込んだものを記録する。"""
         # 失敗させる呼び出しの番
         if len(written) + 1 == fail_on_call:
             raise error
@@ -1052,7 +1249,7 @@ def _recording_write(
 
 
 def test_stream_events(tmp_path: Path) -> None:
-    """印が変わったときだけ changed を書く（正常系）。"""
+    """マーカーが変わったときだけ changed を書き込む（正常系）。"""
     # 準備
     written: list[bytes] = []
     write = _recording_write(written, fail_on_call=2, error=BrokenPipeError)
@@ -1069,7 +1266,7 @@ def test_stream_events(tmp_path: Path) -> None:
 
 
 def test_stream_events_when_idle(tmp_path: Path) -> None:
-    """変わらないまま 15 秒経つと保つための行を書く（正常系）。"""
+    """変わらないまま 15 秒経つと保つための行を書き込む（正常系）。"""
     # 準備
     written: list[bytes] = []
     write = _recording_write(written, fail_on_call=2, error=ConnectionResetError)
@@ -1119,7 +1316,7 @@ def test_comments_response(
     expected_titles: list[str],
     expected_draft_count: int,
 ) -> None:
-    """レビュー中と下書きを返す。無ければ空（正常系）。"""
+    """レビュー中と下書きを返却する。無ければ空（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="問い"), raw_files=raw_files)
     # 実行
@@ -1156,13 +1353,13 @@ def test_write_response(
     handled: dict[str, Any] | None,
     expected_body: bytes,
 ) -> None:
-    """処理の結果を指定のステータスで返す（正常系）。"""
+    """処理の結果を指定のステータスで返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     calls: list[tuple[Path, dict[str, Any]]] = []
 
     def _handle(root: Path, data: dict[str, Any]) -> dict[str, Any] | None:
-        """呼ばれた引数を控えて、決めた結果を返す。"""
+        """呼ばれた引数を記録して、決めた結果を返却する。"""
         calls.append((root, data))
         return handled
 
@@ -1195,12 +1392,12 @@ def test_write_response(
 def test_write_response_when_rejected(
     tmp_path: Path, content_type: str, origin: str | None, body: bytes, expected_status: int
 ) -> None:
-    """形・送り元の誤りは処理を呼ばずに問題の応答（正常系）。"""
+    """構造・送信元の誤りは処理を呼ばずに問題の応答（正常系）。"""
     # 準備
     calls: list[tuple[Path, dict[str, Any]]] = []
 
     def _handle(root: Path, data: dict[str, Any]) -> dict[str, Any] | None:
-        """呼ばれたら控える（呼ばれないはず）。"""
+        """呼ばれたら記録する（呼ばれないはず）。"""
         calls.append((root, data))
         return None
 
@@ -1220,12 +1417,12 @@ def test_write_response_when_rejected(
 
 
 def _handle_succeeding(root: Path, data: dict[str, Any]) -> dict[str, Any] | None:
-    """処理が成功したとして、本文を返す。"""
+    """処理が成功したとして、本文を返却する。"""
     return {"ok": True}
 
 
 def _handle_conflicting(root: Path, data: dict[str, Any]) -> dict[str, Any] | None:
-    """箇所が合わないとして、CommentConflictError を送る。"""
+    """箇所が合わないとして、CommentConflictError を送信する。"""
     raise CommentConflictError("箇所が合いません")
 
 
@@ -1251,14 +1448,14 @@ def test_write_response_when_after(
     expected_after_bodies: list[dict[str, Any]],
     expected_lock_free: list[bool],
 ) -> None:
-    """鍵を外した後に after を呼び、その結果を返す（正常系）。"""
+    """鍵を除外した後に after を呼び、その結果を返却する（正常系）。"""
     # 準備
     context = _context(make_workspace(make_item("D-1")))
     after_bodies: list[dict[str, Any]] = []
     lock_free: list[bool] = []
 
     def _after(body: dict[str, Any]) -> dict[str, Any]:
-        """呼ばれたときに書き換えの鍵が取れるかと受けた本文を控え、entered を足した本文を返す。"""
+        """呼ばれたときに書き換えの鍵が取れるかと受けた本文を記録し、entered を追加した本文を返却する。"""
         acquired = context.write_lock.acquire(blocking=False)
         lock_free.append(acquired)
         if acquired:
@@ -1284,14 +1481,14 @@ def test_write_response_when_after(
 
 
 def _handle_returning_status(root: Path, data: dict[str, Any]) -> tuple[dict[str, Any], int]:
-    """処理が本文とステータスコードの組を返す。"""
+    """処理が本文とステータスコードの組を返却する。"""
     return {"id": "E-1"}, 200
 
 
 def test_write_response_when_status_returned(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """処理が返したステータスコードで返す（正常系）。"""
+    """処理が返却したステータスコードで返却する（正常系）。"""
     # 準備
     context = _context(make_workspace(make_item("D-1")))
     # 実行
@@ -1332,7 +1529,7 @@ def test_threads_response(
     raw_files: dict[str, str],
     expected_titles: list[str],
 ) -> None:
-    """スレッドを返す。無ければ空（正常系）。"""
+    """スレッドを返却する。無ければ空（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="問い"), raw_files=raw_files)
     url, _started = registry.start(root)
@@ -1367,7 +1564,7 @@ def test_patch_thread_status(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """利用者のクローズを理由つきで書き、取り込み待ちを残す（正常系）。"""
+    """利用者のクローズを理由つきで書き込み、取り込み待ちを残す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1")))
@@ -1382,7 +1579,7 @@ def test_patch_thread_status(
 
 
 def _patch_outcome(root: Path, thread_id: str, data: dict[str, Any]) -> str:
-    """patch_thread_status を呼び、結果の changed か、送った例外の名前を文字列で返す。"""
+    """patch_thread_status を呼び、結果の changed か、送信した例外の名前を文字列で返却する。"""
     try:
         return f"changed={serve.patch_thread_status(root, thread_id, data)['changed']}"
     except MindmapError as error:
@@ -1409,7 +1606,7 @@ def test_patch_thread_status_when_same_or_rejected(
     data: dict[str, Any],
     expected: str,
 ) -> None:
-    """既にその状態なら変えず、形の誤りと無い ID は断る（正常系）。"""
+    """既にその状態なら変えず、構造の誤りと無い ID は断る（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -1430,18 +1627,18 @@ UNSEEN_THREADS_TEXT = (
     " read: true, seen: false}\n"
 )
 
-# 書き込みから seen を消して、スキーマに合わなくしたスレッド
+# 書き込みから seen を削除して、スキーマに合わなくしたスレッド
 UNSEEN_THREADS_WITHOUT_SEEN_TEXT = UNSEEN_THREADS_TEXT.replace(", seen: false", "")
 
 
 def _count_lock_calls(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
-    """serve.workspace_lock を、呼ばれたワークスペースを控えて本物の鍵を取る関数に差し替え、控える入れ物を返す。"""
+    """serve.workspace_lock を、呼ばれたワークスペースを記録して本物の鍵を取る関数に差し替え、記録する入れ物を返却する。"""
     calls: list[Path] = []
     original = serve.workspace_lock
 
     @contextlib.contextmanager
     def _counting(root: Path, process_lock: threading.Lock, **kwargs: Any) -> Iterator[None]:
-        """呼ばれたワークスペースを控えてから、本物の鍵を取る。"""
+        """呼ばれたワークスペースを記録してから、本物の鍵を取る。"""
         calls.append(root)
         with original(root, process_lock, **kwargs):
             yield
@@ -1458,7 +1655,7 @@ def test_seen_response(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """未読を既読にして ID を返す（正常系）。"""
+    """未読を既読にして ID を返却する（正常系）。"""
     # 準備
     direct = make_workspace(make_item("D-1"), name="direct")
     served = make_workspace(make_item("D-1"), name="served")
@@ -1494,7 +1691,7 @@ def test_seen_response_when_nothing_unseen(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """未読が無ければ鍵を取らず書かない（正常系）。"""
+    """未読が無ければ鍵を取らず書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", seen=True)))
@@ -1537,7 +1734,7 @@ def test_seen_response_when_rejected(
     expected_status: int,
     expected_detail: str,
 ) -> None:
-    """送り元の違い・無い ID・崩れたファイルは書かない（異常系）。"""
+    """送信元の違い・無い ID・崩れたファイルは書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), raw_files={"threads.yaml": threads_text})
     before = (root / RECORD_DIR / "threads.yaml").read_bytes()
@@ -1571,7 +1768,7 @@ def test_delete_response(
     expected_remaining: list[str],
     expected_deleted: tuple[str | None, int | None],
 ) -> None:
-    """消して中身を返し、送り元が違えば消さない（正常系）。"""
+    """削除して中身を返却し、送信元が違えば削除しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"), make_comment("C-2"))
@@ -1590,7 +1787,7 @@ def test_delete_response(
 def test_delete_response_when_choice(
     make_workspace: MakeWorkspace, make_item: MakeItem, write_comments: WriteComments
 ) -> None:
-    """案の選択を削除すると選んだ案を返す（正常系）。"""
+    """案の選択を削除すると選んだ案を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", options=[{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}])
@@ -1630,7 +1827,7 @@ def test_edits_response(
     expected_status: int,
     expected_count: int | None,
 ) -> None:
-    """保存待ちの編集を返し、壊れたファイルは 422（正常系）。"""
+    """保存待ちの編集を返却し、壊れたファイルは 422（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), raw_files={"edits.yaml": text})
     # 実行
@@ -1659,7 +1856,7 @@ def test_edit_delete_response(
     expected_removed: list[str] | None,
     expected_remaining: list[str],
 ) -> None:
-    """取り消し、送り元の誤り・無い ID は問題の応答（正常系）。"""
+    """取り消し、送信元の誤り・無い ID は問題の応答（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(root, make_edit("E-1"))
@@ -1702,7 +1899,7 @@ def test_edits_save_response(
     expected_changed: list[str] | None,
     expected_blocked: list[tuple[str, str]],
 ) -> None:
-    """保存し、送り元の誤り・書き込めない編集は問題の応答（正常系）。"""
+    """保存し、送信元の誤り・書き込めない編集は問題の応答（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(root, make_edit("E-1"))
@@ -1786,7 +1983,7 @@ def test_error_response(
 
 
 def _blocked_edit() -> Any:
-    """書き込めない編集（edits モジュールは、まだ無くても他のテストの収集を止めないよう、使うときに読む）。"""
+    """書き込めない編集（edits モジュールは、まだ無くても他のテストの収集を止めないよう、使用するときに読み込む）。"""
     import edits
 
     return edits.BlockedEdit(id="E-1", reason="referenced", detail="理由", refs=["D-2"])
@@ -1891,11 +2088,11 @@ def test_reload_response(
     expected_revision: int,
     expected_detail: str,
 ) -> None:
-    """通れば差し替え、通らなければ前の設定のまま違う箇所を返す（正常系）。"""
+    """通れば差し替え、通らなければ前の設定のまま違う箇所を返却する（正常系）。"""
     # 準備
     root = make_workspace()
     context = _context(root, {**valid_settings, "display": {"visible_kinds": ["decisions"]}})
-    # 手で直した config.yaml
+    # 手で修正した config.yaml
     write_yaml(
         root / RECORD_DIR / "config.yaml",
         {**valid_settings, "display": {"visible_kinds": visible_kinds}},
@@ -1914,7 +2111,7 @@ def test_reload_response(
 
 
 class _FakeTranscriber:
-    """presets と transcribe の結果を決め、受けた引数を控える偽の文字起こし。"""
+    """presets と transcribe の結果を決め、受けた引数を記録する偽の文字起こし。"""
 
     def __init__(
         self,
@@ -1931,13 +2128,13 @@ class _FakeTranscriber:
         self.transcribe_calls: list[tuple[bytes, str, str | None]] = []
 
     def presets(self) -> list[str]:
-        """決めた例外があれば送り、無ければ決めた一覧を返す。"""
+        """決めた例外があれば送信し、無ければ決めた一覧を返却する。"""
         if self._presets_error is not None:
             raise self._presets_error
         return self._presets
 
     def transcribe(self, audio: bytes, content_type: str, *, preset: str | None) -> str:
-        """受けた引数を控え、決めた例外があれば送り、無ければ決めた文字を返す。"""
+        """受けた引数を記録し、決めた例外があれば送信し、無ければ決めた文字を返却する。"""
         self.transcribe_calls.append((audio, content_type, preset))
         if self._transcribe_error is not None:
             raise self._transcribe_error
@@ -1956,14 +2153,14 @@ def _voice_context(root: Path, fake: _FakeTranscriber | None) -> serve.ServeCont
 
 
 def _with_transcription(settings: dict[str, Any], **transcription: Any) -> dict[str, Any]:
-    """設定に transcription を足した写しを返す。"""
+    """設定に transcription を追加したコピーを返却する。"""
     return {**settings, "transcription": transcription}
 
 
 def test_transcription_response(
     make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]
 ) -> None:
-    """使えるときは候補と設定を返す（正常系）。"""
+    """使用できるときは候補と設定を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"), settings=_with_transcription(valid_settings, action="send", preset="開発")
@@ -1995,7 +2192,7 @@ def test_transcription_response(
 def test_transcription_response_when_unavailable(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """使えないときも 200 で理由を返し、設定が無ければ既定（正常系）。"""
+    """使用できないときも 200 で理由を返却し、設定が無ければ既定（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = _FakeTranscriber(presets_error=TranscriberStoppedError("refused"))
@@ -2024,7 +2221,7 @@ def test_transcription_response_when_rejected(
     action: str,
     status: int,
 ) -> None:
-    """送り元の違いと崩れた設定（異常系）。"""
+    """送信元の違いと崩れた設定（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), settings=_with_transcription(valid_settings, action=action))
     fake = _FakeTranscriber(presets=["一般"])
@@ -2037,7 +2234,7 @@ def test_transcription_response_when_rejected(
 def test_transcribe_response(
     make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]
 ) -> None:
-    """音声とプリセットを渡して起こした文字を返す（正常系）。"""
+    """音声とプリセットを引き渡して作成した文字を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), settings=_with_transcription(valid_settings, preset="開発"))
     fake = _FakeTranscriber(text="案 A にする")
@@ -2059,7 +2256,7 @@ def test_transcribe_response(
 
 
 def test_transcribe_response_when_no_preset(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """プリセットが無ければ None を渡す（正常系）。"""
+    """プリセットが無ければ None を引き渡す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = _FakeTranscriber(text="x")
@@ -2129,7 +2326,7 @@ def test_transcribe_response_when_rejected(
     body: bytes,
     status: int,
 ) -> None:
-    """形の違う要求は文字起こしへ渡さない（異常系）。"""
+    """構造の違う要求は文字起こしへ引き渡さない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = _FakeTranscriber(text="x")
@@ -2173,7 +2370,7 @@ def test_send_file(
 def test_send_file_when_large(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """書き出しの単位より大きいファイルは、最初の片を返した時点で残りを読んでいない（正常系）。"""
+    """書き出しの単位より大きいファイルは、最初の片を返却した時点で残りを読み込んでいない（正常系）。"""
     # 準備（書き出しの単位を小さくし、最初の片を受けた後にファイルの後ろを書き換える）
     monkeypatch.setattr(serve, "FILE_WRITE_CHUNK", 4)
     root = make_workspace(make_item("D-1"))
@@ -2187,7 +2384,7 @@ def test_send_file_when_large(
     first = next(chunks)
     path.write_bytes(b"aaaaXXXXYYYY")
     rest = list(chunks)
-    # 検証（後ろの片は、最初の片を返した後の中身）
+    # 検証（後ろの片は、最初の片を返却した後の中身）
     assert first == b"aaaa"
     assert rest == [b"XXXX", b"YYYY"]
 
@@ -2195,13 +2392,13 @@ def test_send_file_when_large(
 def test_send_file_when_missing(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """解決できなければ 404 で、外のファイルの中身を返さない（正常系）。"""
+    """解決できなければ 404 で、外部のファイルの中身を返却しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     (root / "files").mkdir()
     config = (root / RECORD_DIR / "config.yaml").read_bytes()
     url, _started = registry.start(root)
-    # 実行（.. を正規化させずに送る）
+    # 実行（.. を正規化させずに送信する）
     with _client(registry) as client:
         missing = client.get(f"{_base_of(url)}/files/missing.mp4")
         outside = client.get(f"{_base_of(url)}/files/%2E%2E/.mindstella/config.yaml")
@@ -2218,7 +2415,7 @@ def test_send_file_when_missing(
 def test_endpoint(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """/w/{ID} の下で画面と記録を返す（正常系）。"""
+    """/w/{ID} の下で画面と記録を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="配った問い"))
     url, _started = registry.start(root)
@@ -2261,7 +2458,7 @@ def test_endpoint_when_redirect(
 def test_endpoint_when_workspace_not_served(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """配っていない ID は 404 で、ほかのワークスペースの記録を返さない（異常系）。"""
+    """配っていない ID は 404 で、ほかのワークスペースの記録を返却しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="配った問い"))
     registry.start(root)
@@ -2277,7 +2474,7 @@ def test_endpoint_when_workspace_not_served(
 def test_endpoint_when_host_mismatch(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """Host が合わなければ 403 で、画面を返さない（異常系）。"""
+    """Host が合わなければ 403 で、画面を返却しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url, _started = registry.start(root)
@@ -2292,7 +2489,7 @@ def test_endpoint_when_host_mismatch(
 def test_endpoint_when_two_workspaces(
     registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """溜めたコメントは送ったワークスペースだけに入る（正常系）。"""
+    """溜めたコメントは送信したワークスペースだけに入る（正常系）。"""
     # 準備
     first = make_workspace(make_item("D-1"), name="first")
     second = make_workspace(make_item("D-1"), name="second")
@@ -2315,21 +2512,21 @@ def test_endpoint_when_two_workspaces(
 
 
 class _RecordingTargets(InputTargets):
-    """enter_or_restart の引数を控え、入力しなかったことにする宛先の台帳。"""
+    """enter_or_restart の引数を記録し、入力しなかったことにする宛先の台帳。"""
 
     def __init__(self) -> None:
-        """控えを空にする。"""
+        """記録を空にする。"""
         super().__init__()
         self.calls: list[tuple[int, int]] = []
 
     def enter_or_restart(self, root: Path, count: int, *, choices: int = 0) -> tuple[bool, bool]:
-        """届いた件数と案の選択の件数を控え、入力していないことを返す。"""
+        """届いた件数と案の選択の件数を記録し、入力していないことを返却する。"""
         self.calls.append((count, choices))
         return False, False
 
 
 def test_endpoint_when_choices_sent(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """案の選択をまとめて送信すると、検討事項の ID つきで返し、入力に案の選択の件数を渡す（正常系）。"""
+    """案の選択をまとめて送信すると、検討事項の ID つきで返却し、入力に案の選択の件数を引き渡す（正常系）。"""
     # 準備
     targets = _RecordingTargets()
     registry = serve.PreviewRegistry(threading.Lock(), port=PORT, input_targets=targets)
@@ -2366,7 +2563,7 @@ def test_endpoint_when_choices_sent(make_workspace: MakeWorkspace, make_item: Ma
 
 @contextlib.contextmanager
 def _live_server(registry: serve.PreviewRegistry) -> Iterator[str]:
-    """経路を登録したアプリを 127.0.0.1 の空きポートで本当に待ち受け、その基底 URL を返す（閉じると止める）。
+    """経路を登録したアプリを 127.0.0.1 の空きポートで本当に待ち受け、その基底 URL を返却する（閉じると止める）。
 
     TestClient はアプリが応答を終えるまで本文を集めるため、終わらない Server-Sent Events は本物の待ち受けで受け取る。
     """
@@ -2393,7 +2590,7 @@ def test_stream(
     make_item: MakeItem,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """書き換えると changed を送り、閉じたら知らせのスレッドが終わる（正常系）。"""
+    """書き換えると changed を送信し、閉じたら通知のスレッドが終わる（正常系）。"""
     # 準備
     monkeypatch.setattr(serve, "POLL_INTERVAL_SEC", 0.05)
     root = make_workspace(make_item("D-1"))
@@ -2414,7 +2611,7 @@ def test_stream(
             received += chunk
             if "changed" in received:
                 break
-    # 検証（閉じた後、知らせのために足したスレッドと待ち受けが上限秒数のうちに全て終わる）
+    # 検証（閉じた後、通知のために追加したスレッドと待ち受けが上限秒数のうちに全て終わる）
     deadline = time.monotonic() + HTTP_TIMEOUT_SEC
     added = set(threading.enumerate()) - before
     while added and time.monotonic() < deadline:
@@ -2435,7 +2632,7 @@ def test_transcribe_when_too_large(
     url, _started = registry.start(root)
 
     def _chunks() -> Iterator[bytes]:
-        """長さを明かさずに、上限を 1 バイト超える音声を分けて渡す。"""
+        """長さを明かさずに、上限を 1 バイト超える音声を分けて引き渡す。"""
         remaining = serve.MAX_AUDIO_BYTES + 1
         while remaining > 0:
             size = min(remaining, 1 << 20)
@@ -2470,7 +2667,7 @@ def test_load_external_access_with_public_host() -> None:
 
 
 def test_stream_events_when_session_changed(tmp_path: Path) -> None:
-    """セッションの状態の印が変わったら session を書く（正常系）。"""
+    """セッションの状態のマーカーが変わったら session を書き込む（正常系）。"""
     # 準備
     written: list[bytes] = []
     write = _recording_write(written, fail_on_call=2, error=BrokenPipeError)
@@ -2505,12 +2702,12 @@ def _refusing_restart(workspace_id: str) -> tuple[int, dict[str, Any]]:
     raise errors.ApiError(409, "restarting", "MindStella のセッションは restarting の途中です")
 
 
-# 操作が返すセッションの状態（落ちて再起動に失敗した）
+# 操作が返却するセッションの状態（落ちて再起動に失敗した）
 CRASHED_STATUS = {"status": "crashed", "last_error": "x", "waiting": 2, "warnings": []}
 
 
 def test_session_response(tmp_path: Path) -> None:
-    """操作の応答をそのまま返す（正常系）。"""
+    """操作の応答をそのまま返却する（正常系）。"""
     # 準備
     access = serve.SessionAccess(
         status=lambda workspace_id: CRASHED_STATUS, restart=lambda workspace_id: (202, {})
@@ -2569,12 +2766,12 @@ def test_session_restart_response_when_refused(
     expected_stage: str | None,
     expected_calls: int,
 ) -> None:
-    """送り元が違う・再起動の途中は断る（異常系）。"""
+    """送信元が違う・再起動の途中は断る（異常系）。"""
     # 準備
     calls: list[str] = []
 
     def _restart(workspace_id: str) -> tuple[int, dict[str, Any]]:
-        """呼ばれた ID を記録して、渡した操作を呼ぶ。"""
+        """呼ばれた ID を記録して、引き渡した操作を呼ぶ。"""
         calls.append(workspace_id)
         return restart(workspace_id)
 

@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll } from "vitest";
 
 import { server } from "@/testing/msw/server";
 
-// jsdom は ResizeObserver を持たないため、大きさを知らせない空の実装を置く
+// jsdom は ResizeObserver を持たないため、大きさを通知しない空の実装を配置する
 class NoopResizeObserver {
   observe(): void {}
   unobserve(): void {}
@@ -12,10 +12,10 @@ class NoopResizeObserver {
 }
 globalThis.ResizeObserver ??= NoopResizeObserver;
 
-// jsdom は window.scrollTo を持たないため、ルーターのスクロール位置の復元が呼ぶ空の実装を置く
+// jsdom は window.scrollTo を持たないため、ルーターのスクロール位置の復元が呼ぶ空の実装を配置する
 window.scrollTo = () => undefined;
 
-// jsdom は popover の API と document.fonts を持たないため、ツールチップが呼ぶ空の実装を置く
+// jsdom は popover の API と document.fonts を持たないため、ツールチップが呼ぶ空の実装を配置する
 for (const name of ["showPopover", "hidePopover"] as const) {
   if (!(name in HTMLElement.prototype)) Object.defineProperty(HTMLElement.prototype, name, { value: () => undefined, configurable: true, writable: true });
 }

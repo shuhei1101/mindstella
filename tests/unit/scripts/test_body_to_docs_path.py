@@ -1,4 +1,4 @@
-"""migrations/v0.13.0/scripts/body_to_docs_path.py（本文のパスを docs/ から書く変換）の単体テスト。"""
+"""migrations/v0.13.0/scripts/body_to_docs_path.py（本文のパスを docs/ から書き込む変換）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -16,12 +16,12 @@ from workspace_fixtures import RECORD_DIR
 
 @pytest.fixture
 def body_to_docs_path(scripts_dir: Path) -> ModuleType:
-    """v0.13.0 の body_to_docs_path.py を読み込んで返す。"""
+    """v0.13.0 の body_to_docs_path.py を読み込んで返却する。"""
     return load_migration_script(scripts_dir, "v0.13.0", "body_to_docs_path")
 
 
 def _items(root: Path) -> list[dict[str, Any]]:
-    """decisions.yaml の items を読む。"""
+    """decisions.yaml の items を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))["items"]
 
 

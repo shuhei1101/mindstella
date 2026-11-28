@@ -17,24 +17,24 @@ UNCHANGED_FILES = ("docs.yaml", "config.yaml", "history.yaml", "changes.yaml")
 
 
 def _favorites_path(root: Path) -> Path:
-    """ワークスペースの favorites.yaml のパスを返す。"""
+    """ワークスペースの favorites.yaml のパスを返却する。"""
     return root / RECORD_DIR / FAVORITES_FILE
 
 
 def _write_favorites(root: Path, ids: list[str]) -> None:
-    """favorites.yaml に ID の並びを書く。"""
+    """favorites.yaml に ID の並びを書き込む。"""
     items = [{"id": item_id, "added": "2026-11-28T00:00:00+00:00"} for item_id in ids]
     _favorites_path(root).write_text(yaml.safe_dump({"items": items}, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
 def _read_items(root: Path) -> list[dict[str, str]]:
-    """favorites.yaml の行の並びを読む。"""
+    """favorites.yaml の行の並びを読み込む。"""
     items: list[dict[str, str]] = yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))["items"]
     return items
 
 
 def _record_files(root: Path) -> dict[str, str | None]:
-    """お気に入り以外の記録のファイルの中身を返す（無いファイルは None）。"""
+    """お気に入り以外の記録のファイルの中身を返却する（無いファイルは None）。"""
     records = root / RECORD_DIR
     return {name: (records / name).read_text(encoding="utf-8") if (records / name).is_file() else None for name in UNCHANGED_FILES}
 

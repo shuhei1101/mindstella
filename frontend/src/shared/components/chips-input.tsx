@@ -1,4 +1,4 @@
-// チップの入力（部品設計『チップの入力.tsx』）。値のチップと、値を足す入力欄。項目のタグは主題のトグルを持つ
+// チップの入力（部品設計『チップの入力.tsx』）。値のチップと、値を追加する入力欄。項目のタグは主題のトグルを持つ
 import { useRef, useState } from "react";
 
 import { Icon } from "@/shared/components/icon";
@@ -15,7 +15,7 @@ export type ChipsInputProps = {
   monospace?: boolean;
   mainToggle?: boolean;
   disabled?: boolean;
-  /** 追加する前に入れた値を確かめる。`value` を返したらその値を追加し、`error` を返したら追加せず入力欄の直下に誤りを出す */
+  /** 追加する前に入れた値を確認する。`value` を返却したらその値を追加し、`error` を返却したら追加せず入力欄の直下に誤りを出す */
   validate?: (value: string) => { error: string } | { value: string };
   onChange: (values: (Tag | string)[], removed: string | null) => void;
 };

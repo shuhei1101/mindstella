@@ -1,4 +1,4 @@
-// shadcn/ui の Popover（Base UI 版）
+// shadcn/ui の Popover（Base UI バージョン）
 import { Popover as BasePopover } from "@base-ui/react/popover";
 import type { ComponentProps } from "react";
 

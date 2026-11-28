@@ -1,23 +1,23 @@
-// search の読み書き。履歴に積むかをインターフェース定義『SPAを開く』の制約「履歴」のとおりに分ける
+// search の読み書き。履歴に追加するかをインターフェース定義『SPAを開く』の制約「履歴」のとおりに分ける
 import { getRouteApi, useRouter, useRouterState, type HistoryState } from "@tanstack/react-router";
 
 import type { PreviewSearch, PreviewTab } from "@/shared/core/preview-search";
 
 const route = getRouteApi("/");
 
-/** 詳細パネルと全画面の中で見てきた項目と、今の位置。その履歴の項目の `history.state` に持つ。`seqs` は各位置の項目を開いた履歴の行の連番 */
+/** 詳細パネルと全画面の中で確認してきた項目と、今の位置。その履歴の項目の `history.state` に持つ。`seqs` は各位置の項目を開いた履歴の行の連番 */
 export type DetailTrail = { items: string[]; position: number; seqs?: number[] };
 
 const EMPTY_TRAIL: DetailTrail = { items: [], position: -1, seqs: [] };
 
 declare module "@tanstack/react-router" {
-  // 宣言のマージで history.state の型を足すには interface が要る
+  // 宣言のマージで history.state の型を追加するには interface が要る
   // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
   interface HistoryState {
     trail?: DetailTrail;
     /** 一覧（表・ボード・カード）から開いた項目か */
     fromList?: boolean;
-    /** 履歴の行の連番。積むたびに 1 増やし、置き換えでは変えない */
+    /** 履歴の行の連番。追加するたびに 1 増やし、置き換えでは変えない */
     seq?: number;
   }
 }
@@ -31,59 +31,59 @@ export type VoiceTarget = { item: string; full: boolean } | { thread: string | n
 /** search と操作 */
 export type PreviewSearchApi = {
   search: PreviewSearch;
-  /** 見てきた項目の向きに項目があるか（`history.state` の `trail` から決める） */
+  /** 確認してきた項目の向きに項目があるか（`history.state` の `trail` から決める） */
   canBack: boolean;
   canForward: boolean;
   /** 今の履歴の行が一覧から開いた項目か */
   fromList: boolean;
-  /** 項目を開く・移る（履歴に積む）。一覧から開くときは `fromList` を渡す */
+  /** 項目を開く・移る（履歴に追加する）。一覧から開くときは `fromList` を引き渡す */
   openItem: (id: string, options?: { fromList: boolean }) => void;
-  /** 一覧の並びの前後の項目を開く（履歴に積む） */
+  /** 一覧の並びの前後の項目を開く（履歴に追加する） */
   openSibling: (id: string) => void;
   /** 詳細の履歴の 1 つ前・後の項目へ戻る・進む（間の絞り込み・並べ替えの履歴を飛ばし、今の条件と画面を残す） */
   backItem: () => void;
   forwardItem: () => void;
   /** 詳細を閉じる（置き換える） */
   closeItem: () => void;
-  /** 画面を移る（置き換える）。`id`・`diff` を残し、`view`・`f.{列}`・`sort` を外す */
+  /** 画面を移る（置き換える）。`id`・`diff` を残し、`view`・`f.{列}`・`sort` を除外する */
   setTab: (tab: PreviewTab) => void;
   setView: (view: PreviewSearch["view"]) => void;
   setFull: (full: boolean) => void;
   setHeading: (h: string | undefined) => void;
   /** 絞り込みの条件を書き換える（置き換える）。`tagmatch` を指定すると組み合わせ方も同じ移動で書き換える */
   setFilters: (f: Record<string, string>, options?: { tagmatch: PreviewSearch["tagmatch"] }) => void;
-  /** 絞り込みの条件を変えて履歴に積む */
+  /** 絞り込みの条件を変えて履歴に追加する */
   pushFilters: (f: Record<string, string>) => void;
-  /** タグの組み合わせ方を書き換える（置き換える）。`all` は `tagmatch` を外す */
+  /** タグの組み合わせ方を書き換える（置き換える）。`all` は `tagmatch` を除外する */
   setTagMatch: (tagmatch: PreviewSearch["tagmatch"]) => void;
-  /** タグの条件の式 `tx` を書き換えて履歴に積む（タグを押して絞り込むとき） */
+  /** タグの条件の式 `tx` を書き換えて履歴に追加する（タグを押して絞り込むとき） */
   pushTagExpr: (tx: string) => void;
   /** タグの条件（`f.tags`・`tagmatch`・`tx`）をまとめて書き換える（置き換える） */
   setTagCondition: (patch: { f: Record<string, string>; tagmatch: PreviewSearch["tagmatch"]; tx: string | undefined }) => void;
-  /** タグの条件（`f.tags`・`tagmatch`・`tx`）をまとめて書き換えて履歴に積む（ドロワーで変えるとき） */
+  /** タグの条件（`f.tags`・`tagmatch`・`tx`）をまとめて書き換えて履歴に追加する（ドロワーで変えるとき） */
   pushTagCondition: (patch: { f: Record<string, string>; tagmatch: PreviewSearch["tagmatch"]; tx: string | undefined }) => void;
-  /** タグの組み合わせ方を書き換えて履歴に積む（ドロワーで変えるとき）。`all` は `tagmatch` を外す */
+  /** タグの組み合わせ方を書き換えて履歴に追加する（ドロワーで変えるとき）。`all` は `tagmatch` を除外する */
   pushTagMatch: (tagmatch: PreviewSearch["tagmatch"]) => void;
-  /** 表の並べ替えを変えて履歴に積む。`replace` を渡すと置き換える（列が無くなった並びの解除・初期設定に戻すとき） */
+  /** 表の並べ替えを変えて履歴に追加する。`replace` を引き渡すと置き換える（列が無くなった並びの解除・初期設定に戻すとき） */
   setSort: (sort: string | undefined, options?: { replace: boolean }) => void;
   setDiff: (diff: string | undefined) => void;
-  /** 左のパネルを開閉する（置き換える）。コメントの一覧でないときは `thread`・`review`・`tstatus`・`ttag`・`ttarget` を外す */
+  /** 左のパネルを開閉する（置き換える）。コメントの一覧でないときは `thread`・`review`・`tstatus`・`ttag`・`ttarget` を除外する */
   setPanel: (panel: PreviewSearch["panel"]) => void;
   /** コメントの一覧の中の画面と絞り込みを移る（置き換える） */
   setComments: (patch: Pick<Patch, "thread" | "review" | "tstatus" | "ttag" | "ttarget">) => void;
   /** コメントの一覧を項目で絞ったスレッドの一覧で開く（置き換える）。開いたままなら `tstatus`・`ttag` を残す */
   openItemComments: (id: string) => void;
-  /** 別の画面の項目か一覧を開く（履歴に積む） */
+  /** 別の画面の項目か一覧を開く（履歴に追加する） */
   openList: (tab: PreviewTab, patch: Patch) => void;
-  /** 記録に合わない値を外した search へ置き換える */
+  /** 記録に合わない値を除外した search へ置き換える */
   replaceSearch: (search: PreviewSearch) => void;
-  /** 音声入力の入力欄の画面を開く（項目を開くときは履歴に積み、パネルの中を移るときは置き換える） */
+  /** 音声入力の入力欄の画面を開く（項目を開くときは履歴に追加し、パネルの中を移るときは置き換える） */
   openVoiceInput: (target: VoiceTarget) => void;
-  /** コメントの一覧を開き、スレッドを渡せばそのスレッドを開く（履歴に積む） */
+  /** コメントの一覧を開き、スレッドを引き渡せばそのスレッドを開く（履歴に追加する） */
   openThread: (thread: string | null) => void;
   /** 全体の検索を開閉し、検索の言葉を書き換える（置き換える） */
   setSearch: (patch: Pick<Patch, "search" | "q">) => void;
-  /** 全体の検索の結果の項目を、その種類の画面（`undefined` は概要）で開く。画面が今と違えば履歴に積み、同じなら置き換える。`diff` と左のパネルを残し、ほかの値を外す */
+  /** 全体の検索の結果の項目を、その種類の画面（`undefined` は概要）で開く。画面が今と違えば履歴に追加し、同じなら置き換える。`diff` と左のパネルを残し、ほかの値を除外する */
   openFromSearch: (tab: PreviewTab | undefined, id: string) => void;
 };
 
@@ -94,7 +94,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   const location = useRouterState({ select: (state) => state.location.state });
   const seq = location.seq ?? 0;
   const trail: DetailTrail = location.trail ?? (search.id === undefined ? EMPTY_TRAIL : { items: [search.id], position: 0, seqs: [seq] });
-  // 項目を変えない移動では、見てきた項目の履歴と一覧から開いたマーカーを引き継ぎ、積むときは連番を 1 増やす
+  // 項目を変えない移動では、確認してきた項目の履歴と一覧から開いたマーカーを引き継ぎ、追加するときは連番を 1 増やす
   const keepTrail =
     (replace: boolean) =>
     (previous: HistoryState | undefined): HistoryState => ({

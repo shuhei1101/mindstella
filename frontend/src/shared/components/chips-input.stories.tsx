@@ -22,7 +22,7 @@ export const MainToggle: Story = {
   args: { values: [{ name: "画面", main: true }, { name: "記録の形" }, { name: "通知" }], mainToggle: true, suggestions: ["画面", "記録の形", "通知", "タスク"] },
 };
 
-/** 削除を溜めた項目のタグ。入力欄・外すボタン・主題のトグルを押せない */
+/** 削除を溜めた項目のタグ。入力欄・除外するボタン・主題のトグルを押せない */
 export const MainToggleDisabled: Story = { args: { values: [{ name: "画面", main: true }, { name: "記録の形" }], mainToggle: true, disabled: true } };
 
 /** 幅 320px で長い名前の主題のタグを並べる。収まらないチップは次の行へ回し、トグルは名前と同じ行に残す */
@@ -35,7 +35,7 @@ export const MainToggleLongNarrow: Story = {
   ),
 };
 
-/** `validate` が誤りを返した。入れた値を入力欄に残し、直下に誤りの文を出して、入力欄の枠を失敗の色にする */
+/** `validate` が誤りを返却した。入れた値を入力欄に残し、直下に誤りの文を出して、入力欄のブロックを失敗の色にする */
 export const Error: Story = {
   args: {
     name: "前提",

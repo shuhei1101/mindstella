@@ -15,24 +15,24 @@ from workspace_fixtures import SERVER_SCRIPT
 from .fixture_types import MakeItem, MakeWorkspace, StartServer
 from .http_helpers import http_request
 
-# 許可するホスト名を渡す環境変数と、許可するホスト名
+# 許可するホスト名を引き渡す環境変数と、許可するホスト名
 ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
 ALLOWED_HOST = "preview.example.test"
 
 # 画面のパス（ワークスペースの経路より後ろ）
 PAGE_PATH = "/"
 
-# どのワークスペースにも当たらない ID
+# どのワークスペースにも該当しない ID
 UNKNOWN_WORKSPACE_ID = "mindstella-unknown-000000"
 
 # 画面の本文に出てはいけない `config.yaml` の中身の目印（設定の題名）
 SETTINGS_MARK = "要件出しのスキル mindmap を設計する"
 
-# 画面の本文が読む JavaScript と CSS の相対の参照（`./assets/`）
+# 画面の本文が読み込む JavaScript と CSS の相対の参照（`./assets/`）
 SCRIPT_SRC_PATTERN = re.compile(r'<script type="module"[^>]*src="\./(assets/[^"]+\.js)"')
 STYLESHEET_HREF_PATTERN = re.compile(r'<link rel="stylesheet"[^>]*href="\./(assets/[^"]+\.css)"')
 
-# 配信が読む画面のビルドの出力のフォルダを差し替えて常駐サーバーを起動するスクリプト
+# 配信が読み込む画面のビルドの出力のフォルダを差し替えて常駐サーバーを起動するスクリプト
 MISSING_SPA_SERVER_SCRIPT = textwrap.dedent(
     """\
     import sys
@@ -49,14 +49,14 @@ MISSING_SPA_SERVER_SCRIPT = textwrap.dedent(
 
 
 def _port(url: str) -> int:
-    """配信の URL のポートを返す。"""
+    """配信の URL のポートを返却する。"""
     port = urlsplit(url).port
     assert port is not None
     return port
 
 
 def _asset_path(pattern: re.Pattern[str], html: str) -> str:
-    """画面の本文から、パターンに当たる静的なファイルの相対の参照をワークスペースの経路の下のパスにして返す。"""
+    """画面の本文から、パターンに該当する静的なファイルの相対の参照をワークスペースの経路の下のパスにして返却する。"""
     match = pattern.search(html)
     assert match is not None, html[:500]
     return f"/{match.group(1)}"
@@ -65,7 +65,7 @@ def _asset_path(pattern: re.Pattern[str], html: str) -> str:
 def test_normal(
     make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
 ) -> None:
-    """`/w/{workspace}/` で React の画面の `index.html` を返す（正常系）。"""
+    """`/w/{workspace}/` で React の画面の `index.html` を返却する（正常系）。"""
     # 準備
     url = serve_preview(make_workspace(make_item("D-1")))
     # 実行
@@ -81,7 +81,7 @@ def test_normal(
 def test_normal_when_asset(
     make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
 ) -> None:
-    """ビルドの出力の静的なファイルを拡張子に合う Content-Type で返す（正常系）。"""
+    """ビルドの出力の静的なファイルを拡張子に合う Content-Type で返却する（正常系）。"""
     # 準備
     url = serve_preview(make_workspace(make_item("D-1")))
     html = http_request(url, PAGE_PATH).text
@@ -118,7 +118,7 @@ def test_normal_when_old_path(
 def test_error_when_host_mismatch(
     make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
 ) -> None:
-    """Host が端末の中の名前でなければ画面を返さない（異常系）。"""
+    """Host が端末の中の名前でなければ画面を返却しない（異常系）。"""
     # 準備
     url = serve_preview(make_workspace(make_item("D-1")))
     script_path = _asset_path(SCRIPT_SRC_PATTERN, http_request(url, PAGE_PATH).text)
@@ -136,10 +136,10 @@ def test_error_when_host_mismatch(
 def test_error_when_path_unknown(
     make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
 ) -> None:
-    """決めたパス以外は 404 を返す（異常系）。"""
+    """決めたパス以外は 404 を返却する（異常系）。"""
     # 準備
     url = serve_preview(make_workspace(make_item("D-1")))
-    # 実行（`..` を正規化せずに送る）
+    # 実行（`..` を正規化せずに送信する）
     unknown = http_request(url, "/config.yaml")
     outside = http_request(url, "/assets/../config.yaml")
     # 検証
@@ -151,7 +151,7 @@ def test_error_when_path_unknown(
 def test_normal_when_host_allowed(
     make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer
 ) -> None:
-    """許可したホスト名の Host は、入口のポートを問わず画面を返す（正常系）。"""
+    """許可したホスト名の Host は、起点のポートを問わず画面を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     server = start_server(extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST})
@@ -169,13 +169,13 @@ def test_normal_when_host_allowed(
 
 
 def test_error_when_workspace_not_served(session_world: SessionWorld) -> None:
-    """配っていないワークスペースの経路は 404 を返す（異常系）。"""
+    """配っていないワークスペースの経路は 404 を返却する（異常系）。"""
     # 準備（A を作成し、B を作成してから削除する。B のフォルダは残す）
     world = session_world
     world.start()
     id_a = str(world.create_workspace("話し合いA")["id"])
     id_b = str(world.create_workspace("話し合いB")["id"])
-    # 経路の ID はパーセントエンコードして送る
+    # 経路の ID はパーセントエンコードして送信する
     path_a = f"/w/{quote(id_a)}"
     path_b = f"/w/{quote(id_b)}"
     assert world.api("POST", f"/workspaces/{id_b}/close")[0] == 200
@@ -201,7 +201,7 @@ def test_error_when_index_missing(
     make_item: MakeItem,
     start_server: StartServer,
 ) -> None:
-    """ビルドの出力のフォルダに `index.html` が無いとき、画面を返さない（異常系）。"""
+    """ビルドの出力のフォルダに `index.html` が無いとき、画面を返却しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     empty_spa_dir = tmp_path / "spa-empty"

@@ -1,4 +1,4 @@
-"""横幅の確かめ（モジュール構成『React』の補足「横幅」）の結合テストが使う場面と検証。"""
+"""横幅の確認し（モジュール構成『React』の補足「横幅」）の結合テストが使用する場面と検証。"""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def narrow_left_panel(page: Page) -> None:
 
 
 def assert_no_horizontal_scroll(page: Page, panel: Locator) -> None:
-    """ページとパネルが横にスクロールしないことを確かめる。"""
+    """ページとパネルが横にスクロールしないことを確認する。"""
     page.wait_for_timeout(500)
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"), page.evaluate(
         "[document.documentElement.scrollWidth, document.documentElement.clientWidth]"

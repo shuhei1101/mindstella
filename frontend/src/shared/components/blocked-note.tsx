@@ -1,4 +1,4 @@
-// 書き込めない理由（警告の印と文言）。保存待ちのパネルと編集の入力で使う
+// 書き込めない理由（警告のマーカーと文言）。保存待ちのパネルと編集の入力で使用する
 import { Icon } from "@/shared/components/icon";
 import type { BlockedEdit } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";

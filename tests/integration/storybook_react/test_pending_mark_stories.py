@@ -1,4 +1,4 @@
-"""部品設計『保存待ちの印.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
+"""部品設計『保存待ちのマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
     assert page_errors == []
 
 
-# 枠の線の種類・枠の色・印の絵・大きさを返す
+# 枠の線の種類・枠の色・マーカーの絵・大きさを返却する
 _MARK_JS = """(mark) => {
     const style = getComputedStyle(mark);
     return {
@@ -43,7 +43,7 @@ _MARK_JS = """(mark) => {
 
 
 def _mark(open_story: OpenStory, state: str) -> dict[str, object]:
-    """ストーリーを開き、印の枠と絵を返す。"""
+    """ストーリーを開き、マーカーのブロックと絵を返却する。"""
     return (
         open_story(f"shared-pendingmark--{state}")
         .locator("#storybook-root > span")
@@ -52,7 +52,7 @@ def _mark(open_story: OpenStory, state: str) -> dict[str, object]:
 
 
 def test_pending(open_story: OpenStory) -> None:
-    """書き換え・追加の編集は、破線の枠に重ねた紙の印と「保存待ち」。印は読み上げに出さず、フォーカスも受けない（正常系）。"""
+    """書き換え・追加の編集は、破線のブロックに重ねた紙のマーカーと「保存待ち」。マーカーは読み上げに出さず、フォーカスも受けない（正常系）。"""
     # 準備・実行
     page = open_story("shared-pendingmark--pending")
     mark = page.locator("#storybook-root > span")
@@ -64,7 +64,7 @@ def test_pending(open_story: OpenStory) -> None:
 
 
 def test_remove(open_story: OpenStory) -> None:
-    """削除の編集は、保存待ちと違う色の破線の枠に、ゴミ箱の印と「保存で削除」（正常系）。"""
+    """削除の編集は、保存待ちと違う色の破線のブロックに、ゴミボックスのマーカーと「保存で削除」（正常系）。"""
     # 準備
     pending = _mark(open_story, "pending")
     # 実行
@@ -79,7 +79,7 @@ def test_remove(open_story: OpenStory) -> None:
 
 
 def test_blocked(open_story: OpenStory) -> None:
-    """保存で書き込めなかった編集は、実線の枠に警告の印と「書き込めない」（正常系）。"""
+    """保存で書き込めなかった編集は、実線のブロックに警告のマーカーと「書き込めない」（正常系）。"""
     # 準備
     pending = _mark(open_story, "pending")
     # 実行
@@ -101,7 +101,7 @@ def test_blocked(open_story: OpenStory) -> None:
     ],
 )
 def test_compact(open_story: OpenStory, state: str, label: str, line: str) -> None:
-    """印だけの形は幅 20px・高さ 18px の枠に印だけを出し、文字は読み上げと `title` に残す（正常系）。"""
+    """マーカーだけの構造は幅 20px・高さ 18px のブロックにマーカーだけを出し、文字は読み上げと `title` に残す（正常系）。"""
     # 準備・実行
     page = open_story(f"shared-pendingmark--{state}")
     mark = page.locator("#storybook-root > span")
@@ -113,7 +113,7 @@ def test_compact(open_story: OpenStory, state: str, label: str, line: str) -> No
 
 
 def test_dark(open_story: OpenStory) -> None:
-    """ダークで 3 種類を並べる。ダークのトークンで描き、3 種類の枠の色が分かれる（正常系）。"""
+    """ダークで 3 種類を並べる。ダークのトークンで描き、3 種類のブロックの色が分かれる（正常系）。"""
     # 準備・実行
     page = open_story("shared-pendingmark--dark")
     marks = page.locator("#storybook-root > div > span")

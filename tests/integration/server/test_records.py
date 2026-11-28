@@ -24,7 +24,7 @@ from .mdmark_ref_helpers import FAKE_HEAD_SHA, fake_github, fake_jsdelivr
 from .transcriber_helpers import bind_closed_port
 from record_write_helpers import write_tool
 
-# 書き換えの知らせを待つ上限秒数
+# 書き換えの通知を待つ上限秒数
 CHANGED_WITHIN_SEC = 10
 
 # 検討事項 D-1 の本文
@@ -32,7 +32,7 @@ DECISION_BODY = "## 経緯\n\n種類ごとに分ける案を考えた。\n"
 
 
 def _stamped(item: dict[str, Any]) -> dict[str, Any]:
-    """項目に、history.yaml の行の作成日時・更新日時（make_workspace の既定の日時）を合わせた形を返す。"""
+    """項目に、history.yaml の行の作成日時・更新日時（make_workspace の既定の日時）を合わせた構造を返却する。"""
     return {**item, "created": DEFAULT_TIMESTAMP, "updated": DEFAULT_TIMESTAMP}
 
 
@@ -44,7 +44,7 @@ def test_normal(
     serve_preview: Callable[[Path], str],
     valid_settings: dict[str, Any],
 ) -> None:
-    """全ての種類と本文と導いた値を返す（正常系）。"""
+    """全ての種類と本文と導いた値を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", body="../docs/D-1.mark.md"),
@@ -71,7 +71,7 @@ def test_normal(
     assert records["notes"] == [_stamped(make_item("N-1"))]
     assert records["logs"] == [_stamped(make_item("L-1"))]
     assert records["bodies"]["../docs/D-1.mark.md"] == DECISION_BODY
-    # 前提を持たない未決定の D-1 は着手できる。次の候補・ゴール・進捗は返さない
+    # 前提を持たない未決定の D-1 は着手できる。次の候補・ゴール・進捗は返却しない
     assert records["derived"] == {"ready": ["D-1"]}
 
 
@@ -80,7 +80,7 @@ def test_normal_when_history(
     call_tool: CallTool,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """変更履歴とまとまりを、項目に載せたまま返す（正常系）。"""
+    """変更履歴とまとまりを、項目に記載したまま返却する（正常系）。"""
     # 準備
     root = make_workspace()
     add_item(call_tool, root, "decision", DECISION_ITEM)
@@ -92,7 +92,7 @@ def test_normal_when_history(
     # 検証
     assert result.status == 200
     records = result.json()
-    # 項目は history.yaml の行を合わせた形で返る
+    # 項目は history.yaml の行を合わせた構造で返る
     rows = read_history(root)
     assert records["decisions"] == [{**item, **rows[item["id"]]} for item in read_items(root, "decisions.yaml")]
     assert len(records["decisions"][0]["history"]) == 1
@@ -107,7 +107,7 @@ def test_normal_when_rewritten(
     call_tool: CallTool,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """ツールで書き換えると、次に読んだ記録に書き換えが入っている（正常系）。"""
+    """ツールで書き換えると、次に読み込んだ記録に書き換えが入っている（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -129,7 +129,7 @@ def test_normal_when_rewritten(
 def test_error_when_schema_mismatch(
     make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
 ) -> None:
-    """手で崩した YAML があると、合わない箇所を返す（異常系）。"""
+    """手で崩した YAML があると、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", status="完了"))
     url = serve_preview(root)
@@ -147,7 +147,7 @@ def test_normal_when_config_invalid(
     serve_preview: Callable[[Path], str],
     valid_settings: dict[str, Any],
 ) -> None:
-    """配信中に config.yaml を崩しても、最後に検査に通った設定で記録を返し、合わない箇所を添える（正常系）。"""
+    """配信中に config.yaml を崩しても、最後に検査に通った設定で記録を返却し、合わない箇所を添える（正常系）。"""
     # 準備
     root = make_workspace(settings={**valid_settings, "display": {"visible_kinds": ["decisions"]}})
     url = serve_preview(root)
@@ -174,7 +174,7 @@ def test_normal_when_html_body(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """HTML の本文は原文を `bodies` に、行の印を足したものを `marked_bodies` に返す（正常系）。"""
+    """HTML の本文は原文を `bodies` に、行のマーカーを追加したものを `marked_bodies` に返却する（正常系）。"""
     # 準備
     markdown_body = "資料の本文\n"
     html_body = (
@@ -196,11 +196,11 @@ def test_normal_when_html_body(
     assert records["bodies"]["../docs/A-2.html"] == html_body
     assert list(records["marked_bodies"]) == ["../docs/A-2.html"]
     marked = records["marked_bodies"]["../docs/A-2.html"]
-    # 複数行にまたがる開きタグの印は、中身が始まる行（開きタグが閉じる行）と、閉じタグが始まる行
+    # 複数行にまたがる開きタグのマーカーは、中身が始まる行（開きタグが閉じる行）と、閉じタグが始まる行
     assert '<p data-line="4" data-line-end="4"' in marked
-    # `<style>` の中には行の印を足さない
+    # `<style>` の中には行のマーカーを追加しない
     assert "<style>p { color: red; }</style>" in marked
-    # 行の印を取り除くと原文に戻る
+    # 行のマーカーを取り除くと原文に戻る
     assert re.sub(r' data-line(?:-end)?="\d+"', "", marked) == html_body
 
 
@@ -209,7 +209,7 @@ def test_normal_when_mdmark_ref(
     valid_settings: dict[str, Any],
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
-    """設定が latest のとき、develop の先頭の commit の SHA を mdmark_ref に返す（正常系）。"""
+    """設定が latest のとき、develop の先頭の commit の SHA を mdmark_ref に返却する（正常系）。"""
     # 準備
     github = fake_github()
     jsdelivr = fake_jsdelivr()
@@ -238,7 +238,7 @@ MDMARK_TAG = "v0.13.0"
 
 
 def _records(server: Any, root: Path) -> Any:
-    """ワークスペースを配って `/api/records` を GET した結果を返す。"""
+    """ワークスペースを配って `/api/records` を GET した結果を返却する。"""
     served = server.call("preview_url", workspace=str(root))
     assert served.is_error is False, served.text
     assert served.data is not None
@@ -250,7 +250,7 @@ def test_normal_when_github_unreachable(
     valid_settings: dict[str, Any],
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
-    """develop の先頭の commit を問い合わせられないときは、`develop` を mdmark_ref に返す（正常系）。"""
+    """develop の先頭の commit を問い合わせられないときは、`develop` を mdmark_ref に返却する（正常系）。"""
     # 準備
     held = bind_closed_port()
     jsdelivr = fake_jsdelivr()
@@ -275,7 +275,7 @@ def test_normal_when_mdmark_version_tag(
     valid_settings: dict[str, Any],
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
-    """設定の mdmark のバージョンがタグのときは、GitHub に問い合わせずにタグを mdmark_ref に返す（正常系）。"""
+    """設定の mdmark のバージョンがタグのときは、GitHub に問い合わせずにタグを mdmark_ref に返却する（正常系）。"""
     # 準備
     github = fake_github()
     jsdelivr = fake_jsdelivr()
@@ -299,7 +299,7 @@ def test_normal_when_dist_not_served(
     make_workspace: MakeWorkspace,
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
-    """問い合わせた commit を jsDelivr が配らないときは、`develop` を mdmark_ref に返す（正常系）。"""
+    """問い合わせた commit を jsDelivr が配らないときは、`develop` を mdmark_ref に返却する（正常系）。"""
     # 準備
     github = fake_github()
     jsdelivr = fake_jsdelivr(HTTPStatus.FORBIDDEN)
@@ -321,7 +321,7 @@ def test_normal_when_dist_not_served(
 
 
 def _raw_get(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], bytes]:
-    """記録の取得を圧縮したまま 1 回読み、ステータス・ヘッダー（小文字）・本文の bytes を返す。"""
+    """記録の取得を圧縮したまま 1 回読み、ステータス・ヘッダー（小文字）・本文の bytes を返却する。"""
     parts = urlsplit(url)
     connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=HTTP_TIMEOUT_SEC)
     try:
@@ -336,7 +336,7 @@ def _raw_get(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], by
 def test_normal_when_revalidated(
     make_workspace: MakeWorkspace, make_item: MakeItem, serve_preview: Callable[[Path], str]
 ) -> None:
-    """圧縮して返し、同じ ETag の再検証には 304 を返し、保持した応答を使う（正常系）。"""
+    """圧縮して返却し、同じ ETag の再検証には 304 を返却し、保持した応答を使用する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": DECISION_BODY})
     url = serve_preview(root)
@@ -373,7 +373,7 @@ def test_normal_when_cache_invalidated(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """ワークスペースを書き換えると保持した応答を捨て、次の要求で ETag の違う応答を返す（正常系）。"""
+    """ワークスペースを書き換えると保持した応答を捨て、次の要求で ETag の違う応答を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -397,7 +397,7 @@ def test_normal_when_presets(
     valid_settings: dict[str, Any],
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """設定のプリセットと、種類をまたいだプリセットごとの件数を返す（正常系）。"""
+    """設定のプリセットと、種類をまたいだプリセットごとの件数を返却する（正常系）。"""
     # 準備
     presets = [
         {"name": "画面の設計", "filter": {"and": [eq("画面"), ne("廃止")]}},
@@ -417,7 +417,7 @@ def test_normal_when_presets(
     assert records["preset_counts"] == {"画面の設計": 2, "古い分類": 0}
 
 
-# 今回の差分の始まりとして書いておく連番と日時
+# 今回の差分の始まりとして書き込んでおく連番と日時
 TURN_SEQ = 3
 TURN_AT = "2026-11-28T05:50:00+00:00"
 
@@ -438,8 +438,8 @@ def test_normal_when_turn_point(
     mcp_server: McpServer,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """turn_point.json の連番と日時を changes に入れ、無ければ 0 と null を返す（正常系）。"""
-    # 準備（1 つ目は turn_point.json が無く、2 つ目は配信の前に書いておく）
+    """turn_point.json の連番と日時を changes に入れ、無ければ 0 と null を返却する（正常系）。"""
+    # 準備（1 つ目は turn_point.json が無く、2 つ目は配信の前に書き込んでおく）
     without_point = _workspace_with_two_sets(make_workspace, call_tool, "始まりなし")
     with_point = _workspace_with_two_sets(make_workspace, call_tool, "始まりあり")
     assert mcp_server.state_home is not None

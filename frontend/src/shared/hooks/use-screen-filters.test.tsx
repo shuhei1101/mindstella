@@ -22,7 +22,7 @@ describe("useScreenFilters", () => {
     await waitFor(() => expect(readScreenState().filters?.["decisions"]).toEqual({ status: ["保留"] }));
   });
 
-  // 保存した条件を URL に書く（正常系）
+  // 保存した条件を URL に書き込む（正常系）
   test("use_screen_filters_when_saved", async () => {
     // 準備
     sessionStorage.setItem("mindmap-filters", JSON.stringify({ filters: { tasks: { status: ["保留"] } } }));
@@ -32,7 +32,7 @@ describe("useScreenFilters", () => {
     await waitFor(() => expect(router.state.location.search).toMatchObject({ f: { status: "保留" } }));
   });
 
-  // 保存した条件と「どれかを含む」を URL に書く（正常系）
+  // 保存した条件と「どれかを含む」を URL に書き込む（正常系）
   test("use_screen_filters_when_saved_tag_match", async () => {
     // 準備
     sessionStorage.setItem("mindmap-filters", JSON.stringify({ filters: { tasks: { tags: ["画面", "保存"] } }, tagMatch: { tasks: "any" } }));
@@ -51,7 +51,7 @@ describe("useScreenFilters", () => {
     expect(result.current.filters).toEqual({ status: ["要見直し", "未決定", "未整理", "保留"] });
   });
 
-  // タグの組み合わせ方を URL と保存領域に書く（正常系）
+  // タグの組み合わせ方を URL と保存領域に書き込む（正常系）
   test("use_screen_filters_when_tag_match", async () => {
     // 準備
     const { result, router } = await renderPreviewHook("/?tab=tasks&f.tags=%E7%94%BB%E9%9D%A2", () => useScreenFilters("tasks"));
@@ -71,7 +71,7 @@ describe("useScreenFilters", () => {
     expect(readScreenState().tagMatch?.["tasks"]).toBe("all");
   });
 
-  // タグを加えて履歴に 1 つ積む（正常系）
+  // タグを加えて履歴に 1 つ追加する（正常系）
   test("use_screen_filters_when_add_tag", async () => {
     // 準備
     const { result, router } = await renderPreviewHook("/?tab=tasks&f.tags=%E4%BF%9D%E5%AD%98", () => useScreenFilters("tasks"));
@@ -89,7 +89,7 @@ describe("useScreenFilters", () => {
     expect(router.history.length).toBe(before + 1);
   });
 
-  // 同じ画面で戻ると、保存した条件を戻さず外す（正常系）
+  // 同じ画面で戻ると、保存した条件を戻さず除外する（正常系）
   test("use_screen_filters_when_back", async () => {
     // 準備
     const { result, router } = await renderPreviewHook("/?tab=tasks", () => useScreenFilters("tasks"));
@@ -173,7 +173,7 @@ describe("useScreenFilters", () => {
     expect(router.history.length).toBe(before);
   });
 
-  // ドロワーからの変更は 1 つずつ積む（正常系）
+  // ドロワーからの変更は 1 つずつ追加する（正常系）
   test("use_screen_filters_when_push", async () => {
     // 準備
     const { result, router } = await renderPreviewHook("/?tab=tasks&f.tags=%E7%94%BB%E9%9D%A2", () => useScreenFilters("tasks"));
@@ -191,7 +191,7 @@ describe("useScreenFilters", () => {
     expect(router.history.length).toBe(before + 2);
   });
 
-  // すべて解除は 1 つだけ積む（正常系）
+  // すべて解除は 1 つだけ追加する（正常系）
   test("use_screen_filters_when_clear_all", async () => {
     // 準備
     const { result, router } = await renderPreviewHook("/?tab=tasks&f.tags=%E7%94%BB%E9%9D%A2&f.status=%E4%BF%9D%E7%95%99&tagmatch=any", () => useScreenFilters("tasks"));
@@ -207,7 +207,7 @@ describe("useScreenFilters", () => {
     expect(router.history.length).toBe(before + 1);
   });
 
-  // 列の文字の条件は打ち終えた単位で積む（正常系）
+  // 列の文字の条件は打ち終えた単位で追加する（正常系）
   test("use_screen_filters_when_text_filter", async () => {
     // 準備
     const { result, router } = await renderPreviewHook("/?tab=tasks", () => useScreenFilters("tasks"));

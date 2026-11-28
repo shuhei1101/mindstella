@@ -17,7 +17,7 @@ describe("nextCardSort", () => {
 });
 
 describe("cardSortToParam", () => {
-  // 既定と違うときだけ書く（正常系）
+  // 既定と違うときだけ書き込む（正常系）
   test.each<{ value: CardSortValue; initial: CardSortValue; expected: string | undefined }>([
     { value: { key: "updated", dir: "desc" }, initial: INITIAL_CARD_SORT.docs, expected: undefined },
     { value: { key: "default", dir: "asc" }, initial: INITIAL_CARD_SORT.docs, expected: "id" },
@@ -42,7 +42,7 @@ describe("cardSortFromParam", () => {
 });
 
 describe("CardSort", () => {
-  // 押したボタンで次の並びを知らせる（正常系）
+  // 押したボタンで次の並びを通知する（正常系）
   test("card_sort", async () => {
     // 準備
     const onChange = vi.fn();

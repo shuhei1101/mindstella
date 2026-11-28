@@ -2,7 +2,7 @@
 
 隔離した環境（偽の `claude`・tmux のラッパー・空きポート）は `tests/launch_fixtures.py`、
 project-index の Mock・偽の `claude-balancer`・偽の `systemctl` は `tests/session_fixtures.py`。
-起動のコマンドが起動した常駐サーバーと状態のフォルダを読んで確かめる。
+起動のコマンドが起動した常駐サーバーと状態のフォルダを読み込んで確認する。
 """
 
 from __future__ import annotations
@@ -31,14 +31,14 @@ from workspace_fixtures import LISTEN_HOST, plugin_version, read_server_status
 
 from .fixture_types import MakeVenv
 
-# 古いバージョンの常駐サーバーの代わりが返す状態
+# 旧バージョンの常駐サーバーの代わりが返却する状態
 OUTDATED_STATUS = {"name": "mindstella", "version": "0.0.1"}
 
-# 外から見る設定の環境変数とその値
+# 外から確認する設定の環境変数とその値
 ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
 ALLOWED_HOST = "preview.example.test"
 
-# 常駐サーバーと偽のコマンドが使う外部コマンド（起動のコマンドの PATH のフォルダにリンクを置く）
+# 常駐サーバーと偽のコマンドが使用する外部コマンド（起動のコマンドの PATH のフォルダにリンクを配置する）
 EXTRA_COMMANDS = ("ps", "sh", "cat", "env")
 
 # 許可するフォルダの名前（起動のコマンドの作業フォルダからの相対パス）
@@ -59,7 +59,7 @@ class LaunchWorld:
     state_home: Path
 
     def write_claude(self, listing: list[dict[str, Any]]) -> None:
-        """`plugin list --json` に listing を返し、ほかは MindStella のセッションの偽の Claude Code として動く claude を置く。"""
+        """`plugin list --json` に listing を返却し、ほかは MindStella のセッションの偽の Claude Code として動く claude を配置する。"""
         python = shutil.which("python3", path=SYSTEM_PATH)
         script = FAKE_CLAUDE.format(
             python=python, record=str(self.sandbox.record_dir), hook=str(HOOK_SCRIPT)
@@ -130,7 +130,7 @@ class LaunchWorld:
 def world(
     sandbox: LaunchSandbox, ready_venv: Path, fake_systemctl: FakeSystemctl
 ) -> Iterator[LaunchWorld]:
-    """起動のコマンドの PATH に偽の systemctl・claude-balancer と外部コマンドを置き、project-index の Mock を立てる。"""
+    """起動のコマンドの PATH に偽の systemctl・claude-balancer と外部コマンドを配置し、project-index の Mock を起動する。"""
     for name in EXTRA_COMMANDS:
         found = shutil.which(name, path=SYSTEM_PATH)
         assert found is not None, name
@@ -153,7 +153,7 @@ def world(
     )
     created.write_claude([{"id": "mindstella@mindstella", "installPath": str(PLUGIN_DIR)}])
     yield created
-    # tmux のセッションを名前で 1 つずつ落とす（tmux を外したテストでは立っていない）
+    # tmux のセッションを名前で 1 つずつ落とす（tmux を除外したテストでは立っていない）
     if (sandbox.tools_dir / "tmux").exists():
         for name in sandbox.sessions():
             sandbox.tmux("kill-session", "-t", f"={name}")
@@ -161,7 +161,7 @@ def world(
 
 
 def _process_env(pid: int) -> dict[str, str]:
-    """プロセスの環境変数を読む（Linux の /proc）。"""
+    """プロセスの環境変数を読み込む（Linux の /proc）。"""
     raw = Path(f"/proc/{pid}/environ").read_bytes().decode("utf-8")
     return dict(entry.split("=", 1) for entry in raw.split("\0") if "=" in entry)
 
@@ -191,7 +191,7 @@ def test_normal(world: LaunchWorld) -> None:
 
 
 def test_normal_when_plugin_upgraded(world: LaunchWorld, tmp_path: Path) -> None:
-    """古い版の起動のコマンドを叩いても、インストールした今の版の常駐サーバーを起動する（正常系）。"""
+    """旧バージョンの起動のコマンドを叩いても、インストールした今のバージョンの常駐サーバーを起動する（正常系）。"""
     # 準備
     old_dir = copy_plugin(tmp_path / "plugin-old")
     new_dir = copy_plugin(tmp_path / "plugin-new")
@@ -206,7 +206,7 @@ def test_normal_when_plugin_upgraded(world: LaunchWorld, tmp_path: Path) -> None
 
 
 def test_normal_when_session_exists(world: LaunchWorld) -> None:
-    """同じフォルダの MindStella のセッションが動いていれば、立てずにそのペインへつなぐ（正常系）。"""
+    """同じフォルダの MindStella のセッションが動いていれば、起動せずにそのペインへつなぐ（正常系）。"""
     # 準備
     first = world.launch(FOLDER)
     assert first.returncode == 0, first.stderr
@@ -221,7 +221,7 @@ def test_normal_when_session_exists(world: LaunchWorld) -> None:
 
 
 def test_normal_when_options_given(world: LaunchWorld) -> None:
-    """進め方の文書・追加の MCP・プラグインを『ワークスペースの作成』へ渡す（正常系）。"""
+    """進め方の文書・追加の MCP・プラグインを『ワークスペースの作成』へ引き渡す（正常系）。"""
     # 準備
     root = world.sandbox.root
     world.pi.rows["aituber"] = {
@@ -285,7 +285,7 @@ def test_normal_when_server_status(world: LaunchWorld) -> None:
 
 
 def test_normal_when_server_restart(world: LaunchWorld) -> None:
-    """server restart でユニットを書き直して起動し直し、server stop で止める（正常系）。"""
+    """server restart でユニットを書き直して再起動し、server stop で止める（正常系）。"""
     # 準備
     assert world.launch(FOLDER).returncode == 0
     # 実行
@@ -357,7 +357,7 @@ def test_error_when_plugin_not_installed(world: LaunchWorld) -> None:
 
 
 def test_error_when_folder_missing(world: LaunchWorld) -> None:
-    """フォルダを渡さなければ使い方を出して 2（異常系）。"""
+    """フォルダを引き渡さなければ使用方法を出して 2（異常系）。"""
     # 実行
     result = world.launch()
     # 検証
@@ -367,7 +367,7 @@ def test_error_when_folder_missing(world: LaunchWorld) -> None:
 
 
 def test_normal_when_external_settings(world: LaunchWorld) -> None:
-    """外から見る設定は常駐サーバーへ渡し、MindStella のセッションの claude には足さない（正常系）。"""
+    """外から確認する設定は常駐サーバーへ引き渡し、MindStella のセッションの claude には追加しない（正常系）。"""
     # 実行
     result = world.launch(FOLDER, extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST})
     # 検証
@@ -380,7 +380,7 @@ def test_normal_when_external_settings(world: LaunchWorld) -> None:
 
 
 class _OutdatedServer:
-    """古いコードの常駐サーバーの代わり（状態の GET に古い版を返し、作成の POST を記録して成功を返す）。"""
+    """旧コードの常駐サーバーの代わり（状態の GET に旧バージョンを返却し、作成の POST を記録して成功を返却する）。"""
 
     def __init__(self, port: int) -> None:
         """そのポートで待ち受ける。"""
@@ -388,10 +388,10 @@ class _OutdatedServer:
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
-            """決めた応答を返す。"""
+            """決めた応答を返却する。"""
 
             def _send(self, status: int, body: dict[str, Any]) -> None:
-                """JSON を返す。"""
+                """JSON を返却する。"""
                 data = json.dumps(body).encode("utf-8")
                 self.send_response(status)
                 self.send_header("Content-Type", "application/json")
@@ -400,11 +400,11 @@ class _OutdatedServer:
                 self.wfile.write(data)
 
             def do_GET(self) -> None:
-                """古い版の状態を返す。"""
+                """旧バージョンの状態を返却する。"""
                 self._send(200, OUTDATED_STATUS)
 
             def do_POST(self) -> None:
-                """作成の依頼を記録して成功を返す。"""
+                """作成の依頼を記録して成功を返却する。"""
                 self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 outer.posts.append(self.path)
                 if self.path == "/workspaces":
@@ -433,7 +433,7 @@ class _OutdatedServer:
 
 
 def test_normal_when_server_outdated(world: LaunchWorld) -> None:
-    """古いコードの常駐サーバーが待ち受けていれば、起動し直さずに違いと手順を出し、作成へ進む（正常系）。"""
+    """旧コードの常駐サーバーが待ち受けていれば、再起動せずに違いと手順を出し、作成へ進む（正常系）。"""
     # 準備
     outdated = _OutdatedServer(world.sandbox.port)
     try:
@@ -453,7 +453,7 @@ def test_normal_when_server_outdated(world: LaunchWorld) -> None:
 def test_error_when_server_start_fails(
     world: LaunchWorld, serve_fake_status: ServeFakeStatus
 ) -> None:
-    """ポートを別のプロセスが使っていれば、起動せずに案内を出して 1（異常系）。"""
+    """ポートを別のプロセスが使用していれば、起動せずに案内を出して 1（異常系）。"""
     # 準備
     serve_fake_status(world.sandbox.port, 404, None)
     # 実行
@@ -481,7 +481,7 @@ def test_normal_when_another_account(world: LaunchWorld) -> None:
 
 
 def test_error_when_workspace_rejected(world: LaunchWorld) -> None:
-    """ワークスペースを作れなければ、detail を出して 1 を返し、MindStella のセッションを作らない（異常系）。"""
+    """ワークスペースを作れなければ、detail を出して 1 を返却し、MindStella のセッションを作らない（異常系）。"""
     # 実行
     result = world.launch("outside/家計簿アプリ")
     # 検証

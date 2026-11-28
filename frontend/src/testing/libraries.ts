@@ -1,4 +1,4 @@
-// 描画のライブラリの差し替え。mdmark は Markdown をそのまま HTML として入れ、marked と jsdiff は本物を使う
+// 描画のライブラリの差し替え。mdmark は Markdown をそのまま HTML として入れ、marked と jsdiff は本物を使用する
 import * as jsdiff from "diff";
 import { marked } from "marked";
 

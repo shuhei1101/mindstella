@@ -21,26 +21,26 @@ ADDED_AT = "2026-11-28T00:00:00+00:00"
 
 
 def _favorites_path(root: Path) -> Path:
-    """ワークスペースの favorites.yaml のパスを返す。"""
+    """ワークスペースの favorites.yaml のパスを返却する。"""
     return root / RECORD_DIR / FAVORITES_NAME
 
 
 def _write_favorites(root: Path, items: list[dict[str, Any]]) -> None:
-    """favorites.yaml に行の並びを書く。"""
+    """favorites.yaml に行の並びを書き込む。"""
     _favorites_path(root).write_text(
         yaml.safe_dump({"items": items}, allow_unicode=True, sort_keys=False), encoding="utf-8"
     )
 
 
 def _write_favorites_if_given(root: Path, items: list[dict[str, Any]] | None) -> None:
-    """行の並びを渡されたときだけ favorites.yaml を書く（None はファイルを作らない）。"""
+    """行の並びを引き渡されたときだけ favorites.yaml を書き込む（None はファイルを作らない）。"""
     if items is None:
         return
     _write_favorites(root, items)
 
 
 def _read_items(root: Path) -> list[dict[str, Any]]:
-    """favorites.yaml の行の並びを読む。"""
+    """favorites.yaml の行の並びを読み込む。"""
     return yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))["items"]
 
 
@@ -50,7 +50,7 @@ def _row(item_id: str) -> dict[str, Any]:
 
 
 def _record_files(root: Path) -> dict[str, str]:
-    """お気に入り以外の記録のファイルの中身を返す。"""
+    """お気に入り以外の記録のファイルの中身を返却する。"""
     names = ("docs.yaml", "config.yaml", "changes.yaml")
     records = root / RECORD_DIR
     return {name: (records / name).read_text(encoding="utf-8") for name in names if (records / name).is_file()}
@@ -69,7 +69,7 @@ def test_load_favorites(
     rows: list[dict[str, Any]] | None,
     expected: list[str],
 ) -> None:
-    """並びの順に返す（正常系）。"""
+    """並びの順に返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1"), make_item("A-2"))
     _write_favorites_if_given(root, rows)
@@ -117,7 +117,7 @@ def test_set_favorite(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
 def test_set_favorite_when_unchanged(
     make_workspace: MakeWorkspace, make_item: MakeItem, item_id: str, favorite: bool
 ) -> None:
-    """登録済みの登録と未登録の解除は書かない（正常系）。"""
+    """登録済みの登録と未登録の解除は書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1"), make_item("A-2"))
     _write_favorites(root, [_row("A-1")])
@@ -169,7 +169,7 @@ def test_set_favorite_when_write_fails(
 
 
 def test_set_favorite_from_preview(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """登録して favorites だけを返す（正常系）。"""
+    """登録して favorites だけを返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1"), make_item("A-3"))
     _write_favorites(root, [_row("A-1")])
@@ -190,7 +190,7 @@ def test_set_favorite_from_preview(make_workspace: MakeWorkspace, make_item: Mak
 def test_set_favorite_from_preview_when_body_invalid(
     make_workspace: MakeWorkspace, make_item: MakeItem, body: dict[str, Any], key: str
 ) -> None:
-    """合わない本文は書かない（異常系）。"""
+    """合わない本文は書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("A-1"))
     # 実行・検証

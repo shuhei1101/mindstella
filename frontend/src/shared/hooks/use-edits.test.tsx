@@ -12,7 +12,7 @@ import { editsQuery } from "@/shared/hooks/preview-queries";
 import { gateRefetch } from "@/testing/gated-get";
 
 describe("useAddEdit", () => {
-  // 読み直す（正常系）
+  // 再読み込みする（正常系）
   test("use_add_edit", async () => {
     // 準備
     const { result, queryClient } = await renderPreviewHook("/", useAddEdit);
@@ -52,7 +52,7 @@ describe("useAddEdit", () => {
 });
 
 describe("useCancelEdit", () => {
-  // 読み直す（正常系）
+  // 再読み込みする（正常系）
   test("use_cancel_edit", async () => {
     // 準備
     const { result, queryClient } = await renderPreviewHook("/", useCancelEdit);
@@ -65,7 +65,7 @@ describe("useCancelEdit", () => {
 });
 
 describe("useSaveEdits", () => {
-  // 記録を読み直す（正常系）
+  // 記録を再読み込みする（正常系）
   test("use_save_edits", async () => {
     // 準備
     const { result, queryClient } = await renderPreviewHook("/", useSaveEdits);
@@ -76,7 +76,7 @@ describe("useSaveEdits", () => {
     await waitFor(() => expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([["/api/records"], ["/api/comments"], ["/api/edits"], ["/api/threads"]]));
   });
 
-  // 保存した件数と書き込めない編集を、呼んだ部品が外れても残す（正常系）
+  // 保存した件数と書き込めない編集を、呼んだ部品が除外されても残す（正常系）
   test("use_save_edits_when_unmounted", async () => {
     // 準備
     useEditSessionStore.setState({ saved: null, blocked: [{ id: "E-1", reason: "changed", detail: "", refs: [] }] });

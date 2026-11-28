@@ -10,20 +10,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # 偽のサーバーの待ち受けのホスト
 FAKE_HOST = "127.0.0.1"
 
-# 偽の GitHub が返す mdmark の develop の先頭の commit の SHA
+# 偽の GitHub が返却する mdmark の develop の先頭の commit の SHA
 FAKE_HEAD_SHA = "0123456789abcdef0123456789abcdef01234567"
 
-# 偽の GitHub が develop の先頭の commit を返すパス
+# 偽の GitHub が develop の先頭の commit を返却するパス
 HEAD_PATH = "/repos/shuhei1101/mdmark/commits/develop"
 
 
 @dataclass
 class FakeMdmarkSource:
-    """GitHub か jsDelivr の代わりに、どの GET にも決めたステータスと本文を返し、受けたパスを数える偽のサーバー。"""
+    """GitHub か jsDelivr の代わりに、どの GET にも決めたステータスと本文を返却し、受けたパスを数える偽のサーバー。"""
 
-    # 返すステータス
+    # 返却するステータス
     status: int
-    # 返す本文
+    # 返却する本文
     body: bytes = b""
     # 受けた GET のパス
     paths: list[str] = field(default_factory=list)
@@ -37,7 +37,7 @@ class FakeMdmarkSource:
         source = self
 
         class _Handler(BaseHTTPRequestHandler):
-            """どの GET にも決めた応答を返し、パスを記録する。"""
+            """どの GET にも決めた応答を返却し、パスを記録する。"""
 
             def do_GET(self) -> None:
                 source.paths.append(self.path)
@@ -64,10 +64,10 @@ class FakeMdmarkSource:
 
 
 def fake_github() -> FakeMdmarkSource:
-    """develop の先頭の commit として FAKE_HEAD_SHA を返す偽の GitHub を返す（start の前）。"""
+    """develop の先頭の commit として FAKE_HEAD_SHA を返却する偽の GitHub を返却する（start の前）。"""
     return FakeMdmarkSource(status=HTTPStatus.OK, body=f"{FAKE_HEAD_SHA}\n".encode())
 
 
 def fake_jsdelivr(status: int = HTTPStatus.PARTIAL_CONTENT) -> FakeMdmarkSource:
-    """配布物の頭の 1 バイトに status を返す偽の jsDelivr を返す（start の前）。"""
+    """配布物の頭の 1 バイトに status を返却する偽の jsDelivr を返却する（start の前）。"""
     return FakeMdmarkSource(status=status, body=b"/")

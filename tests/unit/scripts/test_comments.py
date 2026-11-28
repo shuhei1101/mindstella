@@ -1,4 +1,4 @@
-"""comments.py（レビュー中のコメントと下書きの読み書き・まとめて送る）の単体テスト。"""
+"""comments.py（レビュー中のコメントと下書きの読み書き・まとめて送信する）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ from claude_input import InputTargets
 from record_helpers import ai_update
 from workspace_fixtures import RECORD_DIR
 
-# now の代わりに返す日時
+# now の代わりに返却する日時
 FIXED_NOW = "2026-10-05T03:00:00+00:00"
 
 # 項目・コメントに入れる既定の日時
@@ -56,7 +56,7 @@ A_BODY = "1 行目\n言い換えたい文\n3 行目"
 
 
 def _fixed_now() -> str:
-    """今の日時の代わりに、決めた日時を返す。"""
+    """今の日時の代わりに、決めた日時を返却する。"""
     return FIXED_NOW
 
 
@@ -66,12 +66,12 @@ def _unexpected_now() -> str:
 
 
 def _read_comments(root: Path) -> dict[str, Any]:
-    """ワークスペースの comments.yaml を読んで返す。"""
+    """ワークスペースの comments.yaml を読み込んで返却する。"""
     return yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))
 
 
 def _read_drafts(root: Path) -> list[dict[str, Any]]:
-    """ワークスペースの drafts.yaml の下書きの並びを返す（ファイルが無ければ空）。"""
+    """ワークスペースの drafts.yaml の下書きの並びを返却する（ファイルが無ければ空）。"""
     path = root / RECORD_DIR / "drafts.yaml"
     if not path.exists():
         return []
@@ -79,7 +79,7 @@ def _read_drafts(root: Path) -> list[dict[str, Any]]:
 
 
 def _read_threads(root: Path) -> list[dict[str, Any]]:
-    """ワークスペースの threads.yaml のスレッドの並びを返す。"""
+    """ワークスペースの threads.yaml のスレッドの並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
@@ -115,13 +115,13 @@ def _choice_comment(comment_id: str, target: str, key: str, note: str | None = N
 
 
 def _read_decision(root: Path, decision_id: str) -> dict[str, Any]:
-    """decisions.yaml から ID の検討事項を読む。"""
+    """decisions.yaml から ID の検討事項を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))
     return next(item for item in data["items"] if item["id"] == decision_id)
 
 
 def _read_changes(root: Path) -> dict[str, Any]:
-    """ワークスペースの書き換えのまとまり（changes.yaml）を読む（無ければ空の辞書）。"""
+    """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む（無ければ空の辞書）。"""
     path = root / RECORD_DIR / "changes.yaml"
     if not path.is_file():
         return {}
@@ -129,7 +129,7 @@ def _read_changes(root: Path) -> dict[str, Any]:
 
 
 def _file_bytes(root: Path, names: tuple[str, ...]) -> dict[str, bytes | None]:
-    """記録のフォルダのファイルの中身を名前ごとに返す（無いファイルは None）。"""
+    """記録のフォルダのファイルの中身を名前ごとに返却する（無いファイルは None）。"""
     return {
         name: (path.read_bytes() if (path := root / RECORD_DIR / name).is_file() else None)
         for name in names
@@ -140,7 +140,7 @@ class _IdleThread:
     """start を呼んでも何もしないスレッドの代わり（poll はテストから呼ぶ）。"""
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """渡した引数は使わない。"""
+        """引き渡した引数は使用しない。"""
 
     def start(self) -> None:
         """何もしない。"""
@@ -152,7 +152,7 @@ class _IdleThread:
 def _start_detector(
     root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> change_detection.ChangeDetector:
-    """スレッドを立てずに、そのワークスペースの変更の検知を始める。"""
+    """スレッドを起動せずに、そのワークスペースの変更の検知を始める。"""
     monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
     detector = change_detection.ChangeDetector(root, state_dir, threading.Lock(), InputTargets())
     detector.start()
@@ -170,7 +170,7 @@ def test_load_comments(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """連番の順に読む（正常系）。"""
+    """連番の順に読み込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-3"), make_comment("C-1"), seq=3)
@@ -204,7 +204,7 @@ def test_load_comments_when_missing(make_workspace: MakeWorkspace, make_item: Ma
 def test_load_comments_when_invalid(
     make_workspace: MakeWorkspace, make_item: MakeItem, text: str
 ) -> None:
-    """読めない・合わないファイルは読まない（異常系）。"""
+    """読み込めない・合わないファイルは読み込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), raw_files={"comments.yaml": text})
     # 実行・検証
@@ -234,7 +234,7 @@ def test_load_drafts(
     drafts: list[dict[str, Any]] | None,
     expected_targets: list[str | None],
 ) -> None:
-    """下書きを読む。無ければ空（正常系）。"""
+    """下書きを読み込む。無ければ空（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     if drafts is not None:
@@ -253,7 +253,7 @@ def test_list_review(
     write_comments: WriteComments,
     write_drafts: WriteDrafts,
 ) -> None:
-    """タイトルを付けて下書きと返す（正常系）。"""
+    """タイトルを付けて下書きと返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="問い"))
     no_target = make_comment("C-3")
@@ -303,7 +303,7 @@ def test_add_comment(
     write_comments: WriteComments,
     write_drafts: WriteDrafts,
 ) -> None:
-    """連番を振って溜め、下書きを消す（正常系）。"""
+    """連番を振って溜め、下書きを削除する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-2"), seq=2)
@@ -361,7 +361,7 @@ def test_add_comment_when_restore(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """消したコメントを同じ ID と日時で元の並びに戻す（正常系）。"""
+    """削除したコメントを同じ ID と日時で元の並びに戻す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"), make_comment("C-3"), seq=3)
@@ -416,7 +416,7 @@ def test_add_comment_when_rejected(
     data: dict[str, Any],
     expected_error: type[MindmapError],
 ) -> None:
-    """無い項目・合わない箇所・使えない ID は溜めない（異常系）。"""
+    """無い項目・合わない箇所・使用できない ID は溜めない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
     write_comments(root, make_comment("C-1"), seq=3)
@@ -456,7 +456,7 @@ def test_add_comment_when_reply(
     write_drafts: WriteDrafts,
     write_threads: WriteThreads,
 ) -> None:
-    """オープンのスレッドへの返信を溜め、そのスレッドの下書きを消す（正常系）。"""
+    """オープンのスレッドへの返信を溜め、そのスレッドの下書きを削除する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -553,7 +553,7 @@ def test_update_comment(
     data: dict[str, Any],
     expected_items: list[dict[str, Any]],
 ) -> None:
-    """本文を直す・箇所を解除（正常系）。"""
+    """本文を修正する・箇所を解除（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
     write_comments(
@@ -586,7 +586,7 @@ def test_update_comment_when_rejected(
     data: dict[str, Any],
     expected_error: type[MindmapError],
 ) -> None:
-    """形の誤りと無い ID は直さない（異常系）。"""
+    """構造の誤りと無い ID は修正しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"))
@@ -603,7 +603,7 @@ def test_delete_comment(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """消して中身と件数を返す（正常系）。"""
+    """削除して中身と件数を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"), make_comment("C-2"), make_comment("C-3"), seq=3)
@@ -623,7 +623,7 @@ def test_delete_comment_when_not_found(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """無い ID は消さない（異常系）。"""
+    """無い ID は削除しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"))
@@ -658,7 +658,7 @@ def test_save_draft_when_empty(
     make_draft: MakeDraft,
     write_drafts: WriteDrafts,
 ) -> None:
-    """空の本文はその向けた先を消す。項目が無くても消せる（正常系）。"""
+    """空の本文はその向けた先を削除する。項目が無くても削除できる（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_drafts(root, make_draft(target="D-9"))
@@ -687,7 +687,7 @@ def test_save_draft_when_rejected(
     data: dict[str, Any],
     expected_error: type[MindmapError],
 ) -> None:
-    """形の誤りと無い項目への下書きは保たない（異常系）。"""
+    """構造の誤りと無い項目への下書きは保たない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行・検証
@@ -742,7 +742,7 @@ def test_save_draft_when_thread_rejected(
     error_name: str,
     message: str,
 ) -> None:
-    """無いスレッドと、項目と一緒に渡したスレッドは保たない（異常系）。"""
+    """無いスレッドと、項目と一緒に引き渡したスレッドは保たない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -758,7 +758,7 @@ def test_send_comments(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """チェックしたものだけを溜めた順に送り、新規スレッドを立てる（正常系）。"""
+    """チェックしたものだけを溜めた順に送信し、新規スレッドを起動する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
     no_target = make_comment("C-3")
@@ -800,7 +800,7 @@ def test_send_comments_when_reply(
     write_drafts: WriteDrafts,
     write_threads: WriteThreads,
 ) -> None:
-    """返信をスレッドの末尾に足し、そのスレッドの下書きを消す（正常系）。"""
+    """返信をスレッドの末尾に追加し、そのスレッドの下書きを削除する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2")))
@@ -834,7 +834,7 @@ def test_send_comments_when_rejected(
     expected_error: type[MindmapError],
     expected_message: str,
 ) -> None:
-    """形の誤り・無い ID は何も送らない（異常系）。"""
+    """構造の誤り・無い ID は何も送信しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"))
@@ -854,7 +854,7 @@ def test_send_comments_when_stale(
     write_comments: WriteComments,
     write_threads: WriteThreads,
 ) -> None:
-    """送れないコメントを全て返し、何も送らない（異常系）。"""
+    """送信できないコメントを全て返却し、何も送信しない（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": "1 行目\n2 行目\n3 行目"}
@@ -890,7 +890,7 @@ def test_send_comments_when_already_sent(
     write_comments: WriteComments,
     write_threads: WriteThreads,
 ) -> None:
-    """既に足してあるコメントは確かめずにレビュー中から外す（正常系）。"""
+    """既に追加してあるコメントは確認せずにレビュー中から除外する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -921,7 +921,7 @@ def test_send_comments_when_comments_write_fails(
     write_comments: WriteComments,
     write_threads: WriteThreads,
 ) -> None:
-    """レビュー中を書けなければスレッドを書き戻す（異常系）。"""
+    """レビュー中を書き込めなければスレッドを書き戻す（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -969,7 +969,7 @@ def test_send_comments_when_comments_write_fails(
     ],
 )
 def test_parse_comment_input_when_invalid(data: dict[str, Any], expected_key: str) -> None:
-    """形の誤りを拾う（異常系）。"""
+    """構造の誤りを取得する（異常系）。"""
     # 実行・検証
     with pytest.raises(CommentInvalidError) as exc_info:
         comments._parse_comment_input(data)
@@ -993,7 +993,7 @@ def test_send_now(
     make_comment: MakeComment,
     write_comments: WriteComments,
 ) -> None:
-    """新規スレッドを立てて最初の書き込みにし、レビュー中の書き込みは残す（正常系）。"""
+    """新規スレッドを起動して最初の書き込みにし、レビュー中の書き込みは残す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"))
@@ -1023,7 +1023,7 @@ def test_send_now_when_reply(
     write_drafts: WriteDrafts,
     write_threads: WriteThreads,
 ) -> None:
-    """オープンのスレッドの末尾に足す（正常系）。"""
+    """オープンのスレッドの末尾に追加する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -1049,7 +1049,7 @@ def test_send_now_when_reply(
 def test_send_now_when_invalid(
     make_workspace: MakeWorkspace, make_item: MakeItem, data: dict[str, Any]
 ) -> None:
-    """形の誤りは何も書かない（異常系）。"""
+    """構造の誤りは何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行・検証
@@ -1083,7 +1083,7 @@ def test_send_now_when_conflict(
     data: dict[str, Any],
     message: str,
 ) -> None:
-    """向けた先が無いか送れない（異常系）。"""
+    """向けた先が無いか送信できない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
     write_threads(root, make_thread("TH-1", status="closed"))
@@ -1094,11 +1094,11 @@ def test_send_now_when_conflict(
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == before
 
 
-# ===== 送った項目の確認済み =====
+# ===== 送信した項目の確認済み =====
 
 
 def _history_rows(root: Path) -> dict[str, Any]:
-    """`history.yaml` の `items` を読む（無ければ空の辞書）。"""
+    """`history.yaml` の `items` を読み込む（無ければ空の辞書）。"""
     path = root / RECORD_DIR / "history.yaml"
     if not path.is_file():
         return {}
@@ -1251,7 +1251,7 @@ def test_update_comment_when_choice_rejected(
 def test_delete_comment_when_choice(
     make_workspace: MakeWorkspace, make_item: MakeItem, write_comments: WriteComments
 ) -> None:
-    """案の選択を削除すると、選んだ案の記号つきで返す（正常系）。"""
+    """案の選択を削除すると、選んだ案の記号つきで返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=TWO_OPTIONS))
     write_comments(root, _choice_comment("C-1", "D-1", "B"))
@@ -1386,7 +1386,7 @@ def test_send_comments_when_write_fails_after_choices(
     write_comments: WriteComments,
     failing_name: str,
 ) -> None:
-    """スレッドかレビュー中を書けなければ利用者の選択とスレッドを書き戻し、変更の検知にも書き戻した中身を伝える（異常系）。"""
+    """スレッドかレビュー中を書き込めなければ利用者の選択とスレッドを書き戻し、変更の検知にも書き戻した中身を伝える（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=TWO_OPTIONS), make_item("D-2"))
     write_comments(root, _choice_comment("C-1", "D-1", "B"), make_comment("C-2", target="D-2"))
@@ -1416,7 +1416,7 @@ def test_send_comments_when_write_fails_after_choices(
 def test_check_choice(
     make_workspace: MakeWorkspace, make_item: MakeItem, decision_id: str, key: str
 ) -> None:
-    """当てはまる案の選択は理由を返さない（正常系）。"""
+    """当てはまる案の選択は理由を返却しない（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", options=TWO_OPTIONS),
@@ -1439,7 +1439,7 @@ def test_check_choice(
 def test_check_choice_when_mismatch(
     make_workspace: MakeWorkspace, make_item: MakeItem, target: str, key: str, expected: str
 ) -> None:
-    """合わない理由を返す（正常系）。"""
+    """合わない理由を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", options=TWO_OPTIONS),
@@ -1491,7 +1491,7 @@ def test_commit_pending_set(make_workspace: MakeWorkspace, make_item: MakeItem) 
 
 
 def test_commit_pending_set_when_empty(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """まとめる変更が無ければ書かない（正常系）。"""
+    """まとめる変更が無ければ書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     path = root / RECORD_DIR / "changes.yaml"
@@ -1509,7 +1509,7 @@ def test_record_turn_point_when_write_fails(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """書けなくても送信を取り消さない（異常系）。"""
+    """書き込めなくても送信を取り消さない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
 

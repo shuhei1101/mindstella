@@ -41,14 +41,14 @@ PID_STARTED_AT = "12345"
 
 
 class FakeTmux:
-    """tmux の呼び出しを記録し、決めた値を返す。"""
+    """tmux の呼び出しを記録し、決めた値を返却する。"""
 
     def __init__(self, log: list[Any]) -> None:
         """生きているペインで始める。"""
         self.log = log
         self.pane_dead = "0 0"
         self.pane_alive = True
-        # 同じ tmux のサーバーにほかのセッションがあると、無いペインでも終了コード 0 で空の出力を返す
+        # 同じ tmux のサーバーにほかのセッションがあると、無いペインでも終了コード 0 で空の出力を返却する
         self.pane_blank = False
         self.capture = "最後の行"
         self.fail_on_exit_paste = False
@@ -61,7 +61,7 @@ class FakeTmux:
         return [entry[1] for entry in self.log if entry[0] == "tmux"]
 
     def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
-        """呼び出しを記録して答える。"""
+        """呼び出しを記録して回答する。"""
         self.log.append(("tmux", list(args), stdin))
         command = args[0]
         if command == "load-buffer" and stdin == b"/exit":
@@ -85,12 +85,12 @@ class FakeProc:
     """/exit が貼られるまで生きているプロセス。"""
 
     def __init__(self, tmux: FakeTmux) -> None:
-        """tmux の偽を見て終わりを決める。"""
+        """tmux の偽を確認して終了を決める。"""
         self.tmux = tmux
         self.exit_on_paste = True
 
     def started_at(self, pid: int) -> str | None:
-        """/exit が貼られた後は None を返す。"""
+        """/exit が貼られた後は None を返却する。"""
         if self.exit_on_paste and self.tmux.exit_pasted:
             return None
         return PID_STARTED_AT if self.tmux.pane_alive else None
@@ -142,7 +142,7 @@ def clock(log: list[Any], monkeypatch: pytest.MonkeyPatch) -> FakeClock:
 
 @pytest.fixture(autouse=True)
 def stopped_notices(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
-    """停止の通知の代わりにワークスペースの ID と止まった理由を控える。"""
+    """停止の通知の代わりにワークスペースの ID と止まった理由を記録する。"""
     notices: list[tuple[str, str]] = []
     monkeypatch.setattr(
         notify,
@@ -169,7 +169,7 @@ def folder(tmp_path: Path) -> Path:
 def ctx(
     tmp_path: Path, folder: Path, tmux: FakeTmux, monkeypatch: pytest.MonkeyPatch
 ) -> SimpleNamespace:
-    """ID の一覧と launch.json を持つ状態のフォルダと、入口が渡す値。"""
+    """ID の一覧と launch.json を持つ状態のフォルダと、起点が引き渡す値。"""
     root = tmp_path / "state"
     state.add_id(root, WORKSPACE_ID)
     state.write_launch(root, WORKSPACE_ID, LaunchOptions(mcp_config=None, plugin_dirs=[]))
@@ -204,7 +204,7 @@ def ctx(
 
 
 def _write_session(ctx: SimpleNamespace, **changes: object) -> None:
-    """生きている MindStella のセッションの状態を書く。"""
+    """生きている MindStella のセッションの状態を書き込む。"""
     values: dict[str, Any] = {
         "session": SESSION_ID,
         "status": "running",
@@ -219,7 +219,7 @@ def _write_session(ctx: SimpleNamespace, **changes: object) -> None:
 
 
 def _session(ctx: SimpleNamespace) -> SessionState:
-    """今の状態を読む。"""
+    """今の状態を読み込む。"""
     current = state.read_session(ctx.state_root, WORKSPACE_ID)
     assert current is not None
     return current
@@ -379,7 +379,7 @@ def test_is_alive(
 
 
 def test_create_session(ctx: SimpleNamespace, clock: FakeClock) -> None:
-    """登録が入れば 201 を返し、最初の入力を貼る。"""
+    """登録が入れば 201 を返却し、最初の入力を貼る。"""
     _register_on_sleep(ctx, clock)
     status, body = sessions.create_session(WORKSPACE_ID, None, ctx)
     assert status == 201
@@ -454,7 +454,7 @@ def test_create_session_closed(ctx: SimpleNamespace) -> None:
 
 
 def test_create_session_no_account(ctx: SimpleNamespace, clock: FakeClock) -> None:
-    """claude-balancer が 125 で終われば 503 で、ペインを閉じて状態を消す。"""
+    """claude-balancer が 125 で終われば 503 で、ペインを閉じて状態を削除する。"""
     ctx.tmux.pane_dead = "1 125"
     ctx.tmux.capture = "claude-balancer: 借りられるアカウントがありません"
     with pytest.raises(ApiError) as caught:
@@ -489,7 +489,7 @@ def test_create_session_not_ready(
 def test_list_sessions_when_never_created(
     ctx: SimpleNamespace, stopped_notices: list[tuple[str, str]]
 ) -> None:
-    """一度も作っていなければ空の並びを返し、何も書き換えない（正常系）。"""
+    """一度も作っていなければ空の並びを返却し、何も書き換えない（正常系）。"""
     # 実行
     body = sessions.list_sessions(WORKSPACE_ID, ctx)
     # 検証
@@ -514,7 +514,7 @@ def test_list_sessions(
     ctx: SimpleNamespace,
     stopped_notices: list[tuple[str, str]],
 ) -> None:
-    """落ちていれば crashed を返して書き換えない（正常系）。"""
+    """落ちていれば crashed を返却して書き換えない（正常系）。"""
     # 準備
     _write_session(ctx, status=status)
     ctx.tmux.pane_alive = pane_alive
@@ -533,10 +533,10 @@ def test_list_sessions(
 def _spawn(
     ctx: SimpleNamespace, observed: list[SessionState]
 ) -> Callable[[Callable[[], None]], None]:
-    """止める処理を同じスレッドで走らせ、走らせる前の状態を控える。"""
+    """止める処理を同じスレッドで走らせ、走らせる前の状態を記録する。"""
 
     def spawn(body: Callable[[], None]) -> None:
-        """控えてから走らせる。"""
+        """記録してから走らせる。"""
         observed.append(_session(ctx))
         body()
 
@@ -549,7 +549,7 @@ def _exit_pastes(log: list[Any]) -> list[int]:
 
 
 def test_stop_session(ctx: SimpleNamespace, clock: FakeClock, log: list[Any]) -> None:
-    """すぐに 202 を返し、/exit を貼って止める。"""
+    """すぐに 202 を返却し、/exit を貼って止める。"""
     _write_session(ctx)
     observed: list[SessionState] = []
     status, body = sessions.stop_session(
@@ -595,7 +595,7 @@ def test_stop_session_wait_limit(
 
 
 def _record_commits(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """まとめていない変更があることにし、commit の説明を控える。"""
+    """まとめていない変更があることにし、commit の説明を記録する。"""
     summaries: list[str] = []
     monkeypatch.setattr(
         commands,
@@ -627,7 +627,7 @@ def test_stop_session_crashed(
 def test_stop_session_forced(
     ctx: SimpleNamespace, clock: FakeClock, log: list[Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """強制なら応答の終わりを待たずに SIGTERM と kill-session で止め、強制の旨を添えて commit する。"""
+    """強制なら応答の終了を待たずに SIGTERM と kill-session で止め、強制の旨を添えて commit する。"""
     summaries = _record_commits(monkeypatch)
     killed: list[tuple[int, int]] = []
     monkeypatch.setattr(sessions.os, "kill", lambda pid, sig: killed.append((pid, sig)))
@@ -749,7 +749,7 @@ def test_record_event(
 
 
 def test_record_event_unknown(ctx: SimpleNamespace) -> None:
-    """状態に無い MindStella のセッションは記録せず False を返す。"""
+    """状態に無い MindStella のセッションは記録せず False を返却する。"""
     _write_session(ctx)
     before = _session(ctx)
     assert (
@@ -762,7 +762,7 @@ def test_record_event_unknown(ctx: SimpleNamespace) -> None:
 
 
 def test_record_event_when_pre_compact(ctx: SimpleNamespace) -> None:
-    """前のプラグインが送る pre_compact は受け付けず、状態を変えない（異常系）。"""
+    """前のプラグインが送信する pre_compact は受け付けず、状態を変えない（異常系）。"""
     # 準備
     _write_session(ctx)
     before = _session(ctx)
@@ -990,7 +990,7 @@ def test_notify_stopped(ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_resume_status(ctx: SimpleNamespace, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """セッションのワークスペースの状況を返す（正常系）。"""
+    """セッションのワークスペースの状況を返却する（正常系）。"""
     # 準備
     _write_session(ctx)
     monkeypatch.setattr(
@@ -1000,7 +1000,7 @@ def test_resume_status(ctx: SimpleNamespace, folder: Path, monkeypatch: pytest.M
     status = {"trigger": "resume", "until_seq": 7}
 
     def _summarize(root: Path, source: str, **_kwargs: Any) -> dict[str, Any]:
-        """呼ばれたフォルダと契機を控えて、決めた状況を返す。"""
+        """呼ばれたフォルダと契機を記録して、決めた状況を返却する。"""
         called.append((root, source))
         return status
 
@@ -1031,7 +1031,7 @@ def test_resume_status_when_unknown(ctx: SimpleNamespace, monkeypatch: pytest.Mo
 
 
 def _write_changes(folder: Path, last_seq: int) -> None:
-    """ワークスペースの changes.yaml を、まとまり 0 件・まだまとめていない変更なしの last_seq で書く。"""
+    """ワークスペースの changes.yaml を、まとまり 0 件・まだまとめていない変更なしの last_seq で書き込む。"""
     (folder / ".mindstella" / "changes.yaml").write_text(
         f"last_seq: {last_seq}\nsets: []\npending: {{added: [], changed: []}}\n", encoding="utf-8"
     )
@@ -1116,7 +1116,7 @@ def _transcript(config_dir: Path, folder: Path, claude_session_id: str) -> Path:
     ],
 )
 def test_resume_id_for(case: str, expected: str | None, tmp_path: Path, folder: Path) -> None:
-    """会話の記録のファイルの有無で決まる（正常系）。"""
+    """会話の記録のファイルの有無で決定する（正常系）。"""
     # 準備
     config_dir = tmp_path / "config"
     if case != "missing":
@@ -1143,7 +1143,7 @@ def test_resume_id_for(case: str, expected: str | None, tmp_path: Path, folder: 
     ],
 )
 def test_check_launch_options(case: str, expected: str | None, tmp_path: Path) -> None:
-    """プラグインのフォルダと MCP の定義を確かめる（正常系）。"""
+    """プラグインのフォルダと MCP の定義を確認する（正常系）。"""
     # 準備
     plugin = tmp_path / "plugin"
     (plugin / ".claude-plugin").mkdir(parents=True)
@@ -1188,7 +1188,7 @@ def test_create_session_when_resume(
 
 
 def test_create_session_when_launch_record_missing(ctx: SimpleNamespace, clock: FakeClock) -> None:
-    """launch.json が無ければ指定なしで起動して警告を返す（正常系）。"""
+    """launch.json が無ければ指定なしで起動して警告を返却する（正常系）。"""
     # 準備
     (state.workspace_dir(ctx.state_root, WORKSPACE_ID) / "launch.json").unlink()
     _register_on_sleep(ctx, clock)
@@ -1223,7 +1223,7 @@ def test_record_event_when_rate_limit(
     ctx: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """stop_failure の rate_limit で起動し直しを始める（正常系）。"""
+    """stop_failure の rate_limit で再起動しを始める（正常系）。"""
     # 準備
     _write_session(ctx)
     reasons: list[str] = []
@@ -1242,7 +1242,7 @@ def test_record_event_when_rate_limit(
 def test_record_event_when_restarting(
     ctx: SimpleNamespace, stopped_notices: list[tuple[str, str]]
 ) -> None:
-    """起動し直しの途中の session_end は状態を変えず通知しない（正常系）。"""
+    """再起動しの途中の session_end は状態を変えず通知しない（正常系）。"""
     # 準備
     _write_session(ctx, status="restarting", responding=True)
     # 実行
@@ -1280,7 +1280,7 @@ class RestartTmux(FakeTmux):
 def restart_ctx(
     ctx: SimpleNamespace, log: list[Any], monkeypatch: pytest.MonkeyPatch
 ) -> SimpleNamespace:
-    """起動し直しの tmux の偽を持ち、別のスレッドを同じスレッドで走らせる ctx。"""
+    """再起動しの tmux の偽を持ち、別のスレッドを同じスレッドで走らせる ctx。"""
     ctx.tmux = RestartTmux(log)
     ctx.proc = FakeProc(ctx.tmux)
     monkeypatch.setattr(sessions, "_start_thread", lambda body: body())
@@ -1289,7 +1289,7 @@ def restart_ctx(
 
 
 def _register_new_on_sleep(ctx: SimpleNamespace, clock: FakeClock, claude_session_id: str) -> None:
-    """/exit の後の sleep で、起動し直した Claude Code の SessionStart が登録したことにする。"""
+    """/exit の後の sleep で、再起動した Claude Code の SessionStart が登録したことにする。"""
 
     def register(_count: int) -> None:
         """起動のコマンドを打った後だけ登録する。"""
@@ -1316,7 +1316,7 @@ def _register_new_on_sleep(ctx: SimpleNamespace, clock: FakeClock, claude_sessio
 def test_restart_session(
     restart_ctx: SimpleNamespace, clock: FakeClock, tmp_path: Path, folder: Path
 ) -> None:
-    """起動中を止めて --resume で起動し直す（正常系）。"""
+    """起動中を止めて --resume で再起動する（正常系）。"""
     # 準備
     ctx = restart_ctx
     config_dir = tmp_path / "config"
@@ -1347,7 +1347,7 @@ def test_restart_session(
     ],
 )
 def test_restart_session_when_rejected(case: str, stage: str, restart_ctx: SimpleNamespace) -> None:
-    """クローズ済み・停止の途中・起動し直しの途中は 409（異常系）。"""
+    """クローズ済み・停止の途中・再起動しの途中は 409（異常系）。"""
     # 準備
     ctx = restart_ctx
     _write_session(ctx, status="running" if case == "closed" else case)
@@ -1451,7 +1451,7 @@ def test_restart_session_when_exec_slow(restart_ctx: SimpleNamespace, clock: Fak
 def test_restart_session_when_write_timeout(
     restart_ctx: SimpleNamespace, clock: FakeClock, log: list[Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """最後の書き込みを待つ上限を過ぎたら起動し直さず running に戻す（異常系）。"""
+    """最後の書き込みを待つ上限を過ぎたら再起動せず running に戻す（異常系）。"""
     # 準備
     ctx = restart_ctx
     monkeypatch.setenv("MINDSTELLA_STOP_WAIT_TIMEOUT", "2")
@@ -1486,7 +1486,7 @@ def test_request_restart(
     ctx: SimpleNamespace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """契機と状態で始めるかが決まる（正常系）。"""
+    """契機と状態で始めるかが決定する（正常系）。"""
     # 準備
     _write_session(ctx, status=status, close_pending=close_pending)
     called: list[tuple[str, str | None, str, bool]] = []
@@ -1494,7 +1494,7 @@ def test_request_restart(
     def _restart(
         workspace_id: str, session_id: str | None, reason: str, force: bool, _ctx: Any
     ) -> tuple[int, dict[str, Any]]:
-        """呼ばれた引数を控える。"""
+        """呼ばれた引数を記録する。"""
         called.append((workspace_id, session_id, reason, force))
         return 202, {"session": SESSION_ID, "status": "restarting", "warnings": []}
 
@@ -1511,7 +1511,7 @@ def test_request_restart(
 def test_wait_until_running(
     after: str, expected: bool, ctx: SimpleNamespace, clock: FakeClock
 ) -> None:
-    """restarting の後の状態で返り値が決まる（正常系）。"""
+    """restarting の後の状態で返り値が決定する（正常系）。"""
     # 準備
     _write_session(ctx, status="restarting")
 
@@ -1611,7 +1611,7 @@ def test_start_crash_watch(ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
     ],
 )
 def test_build_env_when_balancer_url(balancer_url: str | None, expected: str | None) -> None:
-    """ホームの設定の待ち受け先を渡す（正常系）。"""
+    """ホームの設定の待ち受け先を引き渡す（正常系）。"""
     # 実行
     env = sessions.build_env(
         SESSION_ID, WORKSPACE_ID, 8784, None, None, True, balancer_url=balancer_url
@@ -1673,7 +1673,7 @@ def test_restart_session_when_usage_threshold(
     log: list[Any],
     stopped_notices: list[tuple[str, str]],
 ) -> None:
-    """しきい値の契機では応答の終わりを待ち、usage_threshold を通知する（正常系）。"""
+    """しきい値の契機では応答の終了を待ち、usage_threshold を通知する（正常系）。"""
     # 準備
     ctx = restart_ctx
     _write_session(ctx, responding=True)
@@ -1728,7 +1728,7 @@ def test_restart_session_with_specified_account(
     clock: FakeClock,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """specified_account と契機と release_on_limit で --account が決まる（正常系）。"""
+    """specified_account と契機と release_on_limit で --account が決定する（正常系）。"""
     # 準備
     ctx = restart_ctx
     monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
@@ -1749,7 +1749,7 @@ def test_restart_session_when_release_off(
     monkeypatch: pytest.MonkeyPatch,
     stopped_notices: list[tuple[str, str]],
 ) -> None:
-    """release_on_limit が偽で利用上限なら起動し直さない（異常系）。"""
+    """release_on_limit が偽で利用上限なら再起動しない（異常系）。"""
     # 準備
     ctx = restart_ctx
     ctx.home = HomeSettings(None, False)
@@ -1793,7 +1793,7 @@ def test_restart_session_when_specified_account_unavailable(
     log: list[Any],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """--account 付きの起動が account の段階で失敗したら、指定を解除して 1 回だけ起動し直す（正常系）。"""
+    """--account 付きの起動が account の段階で失敗したら、指定を解除して 1 回だけ再起動する（正常系）。"""
     # 準備
     ctx = restart_ctx
     ctx.tmux = AccountTmux(log)
@@ -1855,22 +1855,22 @@ def _no_session(ctx: SimpleNamespace) -> None:
 
 
 def _unregistered_workspace(ctx: SimpleNamespace) -> None:
-    """ワークスペースの ID を ID の一覧から消す（配信だけを立てたワークスペース）。"""
+    """ワークスペースの ID を ID の一覧から削除する（配信だけを起動したワークスペース）。"""
     (ctx.state_root / state.IDS_FILE).write_text("ids: []\n", encoding="utf-8")
 
 
 def _running_session(ctx: SimpleNamespace) -> None:
-    """生きている MindStella のセッションを書く。"""
+    """生きている MindStella のセッションを書き込む。"""
     _write_session(ctx)
 
 
 def _crashed_session(ctx: SimpleNamespace) -> None:
-    """再起動に失敗して落ちた MindStella のセッションを書く。"""
+    """再起動に失敗して落ちた MindStella のセッションを書き込む。"""
     _write_session(ctx, status="crashed", pane=None, last_error="account: 空いたアカウントがありません")
 
 
 def _running_without_launch(ctx: SimpleNamespace) -> None:
-    """生きている MindStella のセッションを書き、launch.json を削除する。"""
+    """生きている MindStella のセッションを書き込み、launch.json を削除する。"""
     _write_session(ctx)
     (state.workspace_dir(ctx.state_root, WORKSPACE_ID) / state.LAUNCH_FILE).unlink()
 

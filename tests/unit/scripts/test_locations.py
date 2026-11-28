@@ -1,4 +1,4 @@
-"""locations.py（コメントが指す箇所の形の確かめ・今の項目に合うかの確かめ）の単体テスト。"""
+"""locations.py（コメントが指す箇所の構造の確認し・今の項目に合うかの確認し）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ MAX_TEXT_CHARS = 10000
     ],
 )
 def test_parse_location(value: dict[str, Any], expected: locations.Location) -> None:
-    """本文と値の箇所を読む（正常系）。"""
+    """本文と値の箇所を読み込む（正常系）。"""
     # 実行
     result = locations.parse_location(value)
     # 検証
@@ -54,7 +54,7 @@ def test_parse_location(value: dict[str, Any], expected: locations.Location) -> 
     ],
 )
 def test_parse_location_when_invalid(value: Any) -> None:
-    """崩れた箇所は読まない（異常系）。"""
+    """崩れた箇所は読み込まない（異常系）。"""
     # 実行・検証
     with pytest.raises(CommentInvalidError) as exc_info:
         locations.parse_location(value)
@@ -62,7 +62,7 @@ def test_parse_location_when_invalid(value: Any) -> None:
 
 
 def test_location_to_dict() -> None:
-    """無いキーを書かない（正常系）。"""
+    """無いキーを書き込まない（正常系）。"""
     # 準備
     location = locations.Location(kind="value", key="title", text="文")
     # 実行
@@ -71,7 +71,7 @@ def test_location_to_dict() -> None:
     assert result == {"kind": "value", "key": "title", "text": "文"}
 
 
-# 値の箇所を確かめる検討事項の案（B だけが短所を持つ）
+# 値の箇所を確認する検討事項の案（B だけが短所を持つ）
 OPTIONS = [
     {"key": "A", "content": "案 A"},
     {"key": "B", "content": "案 B", "cons": "数が多いと長い"},
@@ -139,7 +139,7 @@ def test_check_location(
     body: str,
     location: locations.Location,
 ) -> None:
-    """書式の記号を外して合う箇所を通す（正常系）。"""
+    """書式の記号を除外して合う箇所を通す（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
@@ -193,7 +193,7 @@ def test_check_location_when_stale(
     location: locations.Location,
     expected_in_reason: str,
 ) -> None:
-    """合わない箇所は理由を返す（正常系）。"""
+    """合わない箇所は理由を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item(item_id, options=OPTIONS), bodies=bodies)
     workspace = store.load_workspace(root)
@@ -205,7 +205,7 @@ def test_check_location_when_stale(
     assert expected_in_reason in result
 
 
-# HTML の本文の箇所を確かめる資料の本文（1 行目が style、2 行目がコメント、4 行目が段落）
+# HTML の本文の箇所を確認する資料の本文（1 行目が style、2 行目がコメント、4 行目が段落）
 HTML_BODY = "<style>p { color: red }</style>\n<!-- メモ -->\n\n<p>言い<b>換え</b>たい文</p>\n"
 
 
@@ -224,7 +224,7 @@ def test_check_location_when_html_body(
     matches: bool,
     expected_in_reason: str,
 ) -> None:
-    """HTML の本文はタグを外した描いた文と照らす（正常系）。"""
+    """HTML の本文はタグを除外した描いた文と照らす（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": HTML_BODY})
     workspace = store.load_workspace(root)
@@ -256,7 +256,7 @@ def test_value_at(make_item: MakeItem, key: str, expected: str | None) -> None:
 
 
 def test_normalize_selected() -> None:
-    """記号と空白を外す（正常系）。"""
+    """記号と空白を除外する（正常系）。"""
     # 実行
     result = locations.normalize_selected("**太字** | `コード`\n次")
     # 検証
@@ -275,7 +275,7 @@ def test_normalize_selected() -> None:
     ],
 )
 def test_normalize_source(markdown: str, expected: str) -> None:
-    """行頭の記号・区切りの行・フェンス・画像・リンクの括弧と URL・文字参照を外す（正常系）。"""
+    """行頭の記号・区切りの行・フェンス・画像・リンクの括弧と URL・文字参照を除外する（正常系）。"""
     # 実行
     result = locations.normalize_source(markdown)
     # 検証

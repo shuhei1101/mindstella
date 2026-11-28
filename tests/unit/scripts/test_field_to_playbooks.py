@@ -18,7 +18,7 @@ SCRIPT_PATH = Path("migrations") / "v0.5.0" / "scripts" / "field_to_playbooks.py
 
 @pytest.fixture
 def field_to_playbooks(scripts_dir: Path) -> ModuleType:
-    """版のフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_5_0_field_to_playbooks", path)
     assert spec is not None
@@ -55,7 +55,7 @@ def test_migrate(field_to_playbooks: ModuleType, make_workspace: MakeWorkspace) 
 def test_migrate_when_no_field(
     field_to_playbooks: ModuleType, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
-    """field を持たない設定は何も書かない（正常系）。"""
+    """field を持たない設定は何も書き込まない（正常系）。"""
     # 準備
     root = make_workspace(
         settings={
@@ -80,7 +80,7 @@ def test_migrate_when_no_field(
 def test_migrate_when_both(
     field_to_playbooks: ModuleType, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
-    """field と playbooks を両方持つ設定は送り、何も書かない（異常系）。"""
+    """field と playbooks を両方持つ設定は送信し、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace(
         settings={
@@ -103,7 +103,7 @@ def test_migrate_when_both(
 def test_migrate_when_settings_renamed(
     field_to_playbooks: ModuleType, make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
-    """mindmap.yaml が無ければ何も書かない（正常系）。"""
+    """mindmap.yaml が無ければ何も書き込まない（正常系）。"""
     # 準備
     root = make_workspace(top=True)
     before = snapshot_tree(root)

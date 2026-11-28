@@ -1,4 +1,4 @@
-"""消した項目の帯・取り下げの札の結合テストが共有する、消した項目と取り下げた項目を持つワークスペースの作り方と値。"""
+"""削除した項目のバー・取り下げの札の結合テストが共有する、削除した項目と取り下げた項目を持つワークスペースの作り方と値。"""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ __all__ = [
     "removed_band_items",
 ]
 
-# 消した項目の帯（読み上げ名つきの section）と、その中の 1 件
+# 削除した項目のバー（読み上げ名つきの section）と、その中の 1 件
 BAND = "section.rm-band"
 BAND_ITEM = f"{BAND} li.rm-item"
 
@@ -33,7 +33,7 @@ BAND_ITEM = f"{BAND} li.rm-item"
 WITHDRAWN_BADGE = ".wd-badge"
 
 
-# 消したときのタイトル（項目の ID → タイトル）。D-4 は足したまとまりより後のまとまりで消す
+# 削除したときのタイトル（項目の ID → タイトル）。D-4 は追加したまとまりより後のまとまりで削除する
 REMOVED_TITLES = {
     "D-3": "D-3の題",
     "D-4": "足してすぐ消す問い",
@@ -45,7 +45,7 @@ REMOVED_TITLES = {
     "L-3": "L-3の題",
 }
 
-# 画面の種類ごとの、まとまり V-2 を選んだときに帯へ並べる（ID, タイトル）。ID の順（V-2 はタスクを消さない）
+# 画面の種類ごとの、まとまり V-2 を選んだときにバーへ並べる（ID, タイトル）。ID の順（V-2 はタスクを削除しない）
 REMOVED_IN_V2_BY_TAB = {
     "decisions": [("D-3", REMOVED_TITLES["D-3"]), ("D-4", REMOVED_TITLES["D-4"])],
     "research": [("R-3", REMOVED_TITLES["R-3"])],
@@ -55,7 +55,7 @@ REMOVED_IN_V2_BY_TAB = {
     "logs": [("L-3", REMOVED_TITLES["L-3"])],
 }
 
-# 画面の種類ごとの、まだまとめていない変更を選んだときに帯へ並べる（ID, タイトル）
+# 画面の種類ごとの、まだまとめていない変更を選んだときにバーへ並べる（ID, タイトル）
 REMOVED_IN_PENDING_BY_TAB = {"tasks": [("T-2", REMOVED_TITLES["T-2"])]}
 
 
@@ -68,7 +68,7 @@ WITHDRAWN_REASONS = {
     "L-2": "別の会話に移した",
 }
 
-# 実際のツールで足す検討事項（足したまとまりより後で消す）
+# 実際のツールで追加する検討事項（追加したまとまりより後で削除する）
 ADDED_DECISION: dict[str, Any] = {
     "title": REMOVED_TITLES["D-4"],
     "status": "未決定",
@@ -77,16 +77,16 @@ ADDED_DECISION: dict[str, Any] = {
 
 
 def _call(call_tool: Any, name: str, **arguments: Any) -> dict[str, Any]:
-    """ツールを呼ぶか記録を書き換え（add・update・remove）、エラーならテストを止めて結果を返す。"""
+    """ツールを呼ぶか記録を書き換え（add・update・remove）、エラーならテストを止めて結果を返却する。"""
     return call_or_write(call_tool, name, **arguments)
 
 
 def build_removed_workspace(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> Path:
-    """実際のツールで、取り下げた項目と、まとまり V-1（足す・取り下げる）・V-2（消す）とまだまとめていない消した項目を持つワークスペースを作る。
+    """実際のツールで、取り下げた項目と、まとまり V-1（追加する・取り下げる）・V-2（削除する）とまだまとめていない削除した項目を持つワークスペースを作る。
 
-    各種類の ID は 1 が通常、2 が V-1 で取り下げる項目、3 が V-2 で消す項目（タスクだけ T-2 をまとめていない変更で消す）。
+    各種類の ID は 1 が通常、2 が V-1 で取り下げる項目、3 が V-2 で削除する項目（タスクだけ T-2 をまとめていない変更で削除する）。
     """
     root = make_workspace(
         make_item(
@@ -116,7 +116,7 @@ def build_removed_workspace(
         bodies={"A-1.mark.md": "資料 1 の本文\n", "A-2.mark.md": "資料 2 の本文\n", "A-3.mark.md": "資料 3 の本文\n"},
     )
     workspace = str(root)
-    # V-1: 検討事項とメモを足し、調査・資料・用語集・メモ・会話ログを取り下げる
+    # V-1: 検討事項とメモを追加し、調査・資料・用語集・メモ・会話ログを取り下げる
     _call(call_tool, "add", workspace=workspace, kind="decision", item=ADDED_DECISION)
     _call(call_tool, "add", workspace=workspace, kind="note", item={"title": "残るメモ", "content": "メモ"})
     for item_id, reason in WITHDRAWN_REASONS.items():
@@ -128,11 +128,11 @@ def build_removed_workspace(
             item={"withdrawn": True, "reason": reason},
         )
     _call(call_tool, "commit", workspace=workspace, summary="取り下げる")
-    # V-2: V-1 で足した検討事項と、各種類の ID 3 を消す
+    # V-2: V-1 で追加した検討事項と、各種類の ID 3 を削除する
     for item_id in ("D-4", "D-3", "R-3", "A-3", "G-3", "N-3", "L-3"):
         _call(call_tool, "remove", workspace=workspace, id=item_id)
     _call(call_tool, "commit", workspace=workspace, summary="消す")
-    # まだまとめていない変更: タスクを消す
+    # まだまとめていない変更: タスクを削除する
     _call(call_tool, "remove", workspace=workspace, id="T-2")
     # まとまりの日時を固定する
     changes = read_yaml(root / RECORD_DIR / "changes.yaml")
@@ -145,7 +145,7 @@ def build_removed_workspace(
 
 
 def removed_band_items(page: Page) -> list[tuple[str, str]]:
-    """画面に出ている消した項目の帯の項目を、並びのまま（ID, タイトル）で返す。"""
+    """画面に出ている削除した項目のバーの項目を、並びのまま（ID, タイトル）で返却する。"""
     items: list[list[str]] = page.eval_on_selector_all(
         BAND_ITEM,
         "items => items.map(i => [i.dataset.removedId, i.querySelector('.rm-ttl').textContent])",
@@ -154,14 +154,14 @@ def removed_band_items(page: Page) -> list[tuple[str, str]]:
 
 
 def assert_removed_band(page: Page, expected: list[tuple[str, str]]) -> None:
-    """消した項目の帯が 1 つだけあり、読み上げ名と件数の見出しを持ち、expected を並びのまま出して、項目が押せない（押しても詳細を開かない）ことを確かめる。"""
+    """削除した項目のバーが 1 つだけあり、読み上げ名と件数の見出しを持ち、expected を並びのまま出して、項目が押せない（押しても詳細を開かない）ことを確認する。"""
     assert page.locator(BAND).count() == 1
     assert page.get_attribute(BAND, "aria-label") == "この時点で削除した項目"
     heading = page.locator(f"{BAND} h2.rm-band-t")
     assert heading.inner_text().split("\n")[0] == "削除した項目"
     assert heading.locator(".n").inner_text() == str(len(expected))
     assert removed_band_items(page) == expected
-    # 項目の頭の印は消した（−）で、読み上げにも「消した」を残す
+    # 項目の頭のマーカーは削除した（−）で、読み上げにも「削除した」を残す
     marks = page.locator(f"{BAND_ITEM} > .df-mark.df-del")
     assert marks.count() == len(expected)
     assert marks.first.get_attribute("title") == "削除した"
@@ -175,7 +175,7 @@ def assert_removed_band(page: Page, expected: list[tuple[str, str]]) -> None:
 
 
 def assert_band_above(page: Page, selector: str) -> None:
-    """消した項目の帯が、selector の要素の上（縦の位置が重ならず手前）にあることを確かめる。"""
+    """削除した項目のバーが、selector の要素の上（縦の位置が重ならず手前）にあることを確認する。"""
     band_box = page.locator(BAND).bounding_box()
     below_box = page.locator(selector).first.bounding_box()
     assert band_box is not None

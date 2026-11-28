@@ -1,4 +1,4 @@
-"""画面のお気に入りの星・星の列・「お気に入りのみ」のチップを確かめる、画面の結合テストの共通の手順。"""
+"""画面のお気に入りの星・星の列・「お気に入りのみ」のチップを確認する、画面の結合テストの共通の手順。"""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ PREFS_KEY_JS = "'mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? '
 
 
 def workspace_favorites(page: Page) -> list[str]:
-    """開いている画面のワークスペースのお気に入りの ID を、記録の取得から返す。"""
+    """開いている画面のワークスペースのお気に入りの ID を、記録の取得から返却する。"""
     favorites: list[str] = page.evaluate("async () => (await (await fetch('api/records')).json()).favorites ?? []")
     return favorites
 
@@ -27,7 +27,7 @@ def seed_favorites(url: str, ids: list[str]) -> None:
 
 
 def seed_prefs(page: Page, prefs: dict[str, object]) -> None:
-    """画面を開く前に、端末の保存領域へ値を 1 回だけ入れる（再読み込みでは入れ直さない）。"""
+    """画面を開く前に、端末の保存領域へ値を 1 回だけ入れる（再読み込みでは入れ修正しない）。"""
     page.add_init_script(
         "try { if (!sessionStorage.getItem('favorites-seeded')) {"
         f" localStorage.setItem({PREFS_KEY_JS}, {json.dumps(json.dumps(prefs))});"

@@ -3,7 +3,7 @@ import { AppError } from "@/shared/core/app-error";
 import { embeddedResponse, isEmbedded } from "@/shared/core/embedded";
 import { workspacePath } from "@/shared/core/workspace-path";
 
-/** 本文を JSON として読む。JSON でなければ null */
+/** 本文を JSON として読み込む。JSON でなければ null */
 const readJson = async (response: Response): Promise<unknown> => {
   try {
     return (await response.json()) as unknown;
@@ -12,7 +12,7 @@ const readJson = async (response: Response): Promise<unknown> => {
   }
 };
 
-/** 開いた画面のワークスペースのパスの頭を付けて fetch で呼び、成功は本文と status と headers を返し、2xx でなければ AppError を投げる。配る書き出しは埋め込みから応答を作り fetch を呼ばない */
+/** 開いた画面のワークスペースのパスの頭を付けて fetch で呼び、成功は本文と status と headers を返却し、2xx でなければ AppError を投げる。配る書き出しは埋め込みから応答を作り fetch を呼ばない */
 export const apiClient = async <T>(url: string, options?: RequestInit): Promise<T> => {
   if (isEmbedded()) {
     const embedded = embeddedResponse({ url, method: options?.method ?? "GET" });

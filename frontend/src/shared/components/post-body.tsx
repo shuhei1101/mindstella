@@ -1,4 +1,4 @@
-// 書き込みの本文。段落の中の改行を強制改行にして Markdown として描き、表は幅に収まらないときにその中だけ横にスクロールさせ、項目の ID をその項目を開くボタン、記録にあるまとまりを指すリンクをまとまりのリンクにする。mdmark を読めないときは本文を文字のまま改行を保って出す
+// 書き込みの本文。段落の中の改行を強制改行にして Markdown として描き、表は幅に収まらないときにその中だけ横にスクロールさせ、項目の ID をその項目を開くボタン、記録にあるまとまりを指すリンクをまとまりのリンクにする。mdmark を読み込めないときは本文を文字のまま改行を保って出す
 import { useEffect, useRef } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
@@ -15,13 +15,13 @@ export type PostBodyProps = {
   body: string;
   titles?: LookupTitle;
   changeSets?: LookupTitle;
-  /** 記録の索引。渡すと、項目の ID のボタンに乗せる・フォーカスしたときに項目のツールチップを出す */
+  /** 記録の索引。引き渡すと、項目の ID のボタンに乗せる・フォーカスしたときに項目のツールチップを出す */
   index?: RecordIndex | null;
   id?: string;
   className?: string;
   onOpenItem?: (id: string) => void;
   onOpenChangeSet?: (id: string) => void;
-  /** 記録にあるスレッドの引き方。渡すと、本文のスレッドの ID と書き込みの ID をそのスレッドを開くボタンにする */
+  /** 記録にあるスレッドの引き方。引き渡すと、本文のスレッドの ID と書き込みの ID をそのスレッドを開くボタンにする */
   threadTitles?: LookupThread | null;
   onOpenThread?: OpenThread;
 };
@@ -30,13 +30,13 @@ const noTitle: LookupTitle = () => null;
 
 export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index = null, id, className, onOpenItem, onOpenChangeSet, threadTitles = null, onOpenThread }: PostBodyProps) => {
   const { status } = useLibrary("mdmark");
-  // 図は mermaid を読み終えてから描く（読み終えたら本文を描き直す）
+  // 図は mermaid を読み込み終えてから描く（読み込み終えたら本文を描き直す）
   const diagrams = useLibrary("mermaid").status;
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = host.current;
     if (root === null || status !== "ready") return undefined;
-    // 描いた本文を部品の要素へ置き、ボタンとリンクを付ける
+    // 描いた本文を部品の要素へ配置し、ボタンとリンクを付ける
     const rendered = withoutLineMarks(renderMarkdown(withHardBreaks(body), { table: false }));
     root.replaceChildren(rendered);
     // 図は描き終えるのを待たずに出し、`html` のコードブロックは枠に置き換える
@@ -52,7 +52,7 @@ export const PostBody = ({ body, titles = noTitle, changeSets = noTitle, index =
       root.replaceChildren();
     };
   }, [status, diagrams, body, titles, changeSets, index, onOpenItem, onOpenChangeSet, threadTitles, onOpenThread]);
-  // 読めない・読み込み中は文字のまま改行を保って出す
+  // 読み込めない・読み込み中は文字のまま改行を保って出す
   if (status !== "ready") {
     return (
       <p id={id} data-part="body" className={cn("m-0 wrap-anywhere whitespace-pre-wrap", className)}>

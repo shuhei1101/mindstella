@@ -1,4 +1,4 @@
-"""決定済みで答えを持ち案を持たない検討事項に、答えから採用した案を 1 つ作る（v0.7.0 の移し替え）。"""
+"""決定済みで回答を持ち案を持たない検討事項に、回答しから採用した案を 1 つ作る（v0.7.0 の移し替え）。"""
 
 from __future__ import annotations
 
@@ -12,18 +12,18 @@ from store import RECORD_DIR, dump_yaml, remove_files, write_temp
 # 検討事項のファイルの、ワークスペースからの相対パス
 DECISIONS_PATH = f"{RECORD_DIR}/decisions.yaml"
 
-# 答えから作る案の記号
+# 回答しから作る案の記号
 ADOPTED_KEY = "A"
 
 
 def migrate(root: Path) -> list[str]:
-    """答えから採用した案を作り、変えたファイルの名前を返す（変えなければ空）。"""
+    """回答しから採用した案を作り、変えたファイルの名前を返却する（変えなければ空）。"""
     path = root / DECISIONS_PATH
-    # decisions.yaml が無い: 移すものが無いので何も書かない
+    # decisions.yaml が無い: 移すものが無いので何も書き込まない
     if not path.exists():
         return []
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    # 一番上が辞書でない・items が配列でない: 形の崩れは点検の schema が拾うので何も書かない
+    # 一番上が辞書でない・items が配列でない: 構造の崩れは点検の schema が取得するので何も書き込まない
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):
         return []
     changed = False
@@ -38,21 +38,21 @@ def migrate(root: Path) -> list[str]:
         option["adopted"] = True
         item["options"] = [option]
         changed = True
-    # 1 件も変えなかった: 何も書かない
+    # 1 件も変えなかった: 何も書き込まない
     if not changed:
         return []
     temp = write_temp(path, dump_yaml(data))
     try:
         os.replace(temp, path)
     except OSError:
-        # 置き換えられなかった一時ファイルは残さず、元の失敗を送り直す
+        # 置き換えられなかった一時ファイルは残さず、元の失敗を再送信する
         remove_files([temp])
         raise
     return [DECISIONS_PATH]
 
 
 def _needs_option(item: Any) -> bool:
-    """決定済みで答えを持ち、案を持たない検討事項か。"""
+    """決定済みで回答を持ち、案を持たない検討事項か。"""
     return (
         isinstance(item, dict)
         and item.get("status") == "決定済み"

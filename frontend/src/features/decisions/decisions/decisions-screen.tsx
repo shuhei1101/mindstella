@@ -1,4 +1,4 @@
-// 検討事項の画面（画面設計『検討事項.tsx』）。ボード（既定）・表で見る
+// 検討事項の画面（画面設計『検討事項.tsx』）。ボード（既定）・表で確認する
 import { addedCards, Board, boardColumns, ItemCard } from "@/shared/components/board";
 import { commonColumns, IdLinks } from "@/shared/components/list-columns";
 import { ListScreen } from "@/shared/components/list-screen";

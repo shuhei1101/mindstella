@@ -22,7 +22,7 @@ from workspace_fixtures import RECORD_DIR
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.8.0" / "scripts" / "submissions_to_threads.py"
 
-# 変換が書くファイルの、ワークスペースからの相対パス
+# 変換が書き込むファイルの、ワークスペースからの相対パス
 THREADS_PATH = f"{RECORD_DIR}/threads.yaml"
 
 # 取り込み済みの送信が持つ、取り込んだ日時
@@ -37,7 +37,7 @@ A_BODY = "1 行目\n言い換えたい文\n3 行目"
 
 @pytest.fixture
 def submissions_to_threads(scripts_dir: Path) -> ModuleType:
-    """版のフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_8_0_submissions_to_threads", path)
     assert spec is not None
@@ -48,7 +48,7 @@ def submissions_to_threads(scripts_dir: Path) -> ModuleType:
 
 
 def _read_threads(root: Path) -> list[dict[str, Any]]:
-    """ワークスペースの threads.yaml のスレッドの並びを読む。"""
+    """ワークスペースの threads.yaml のスレッドの並びを読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
@@ -88,7 +88,7 @@ def test_submissions_to_threads(
     assert [thread["posts"][0]["read"] for thread in (first, second, third)] == [False] * 3
     assert [thread["posts"][0]["seen"] for thread in (first, second, third)] == [True] * 3
     assert (root / RECORD_DIR / "submissions.yaml").exists()
-    # 変換が書いたファイルを、サーバーのスレッドの読み込みで読める
+    # 変換が書き込んだファイルを、サーバーのスレッドの読み込みで読み込める
     import threads
 
     assert [thread.id for thread in threads.load_threads(root)] == ["TH-1", "TH-2", "TH-3"]
@@ -97,7 +97,7 @@ def test_submissions_to_threads(
 def test_submissions_to_threads_when_no_file(
     submissions_to_threads: ModuleType, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """submissions.yaml が無ければ何も書かない（正常系）。"""
+    """submissions.yaml が無ければ何も書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -125,7 +125,7 @@ def test_submissions_to_threads_when_rejected(
     snapshot_tree: SnapshotTree,
     raw_files: dict[str, str],
 ) -> None:
-    """スレッドが既にある・送信の形が崩れているときは移さない（異常系）。"""
+    """スレッドが既にある・送信の構造が崩れているときは移さない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), raw_files=raw_files)
     before = snapshot_tree(root)

@@ -33,7 +33,7 @@ INCLUDE_CLOSED_VALUES = {"true": True, "false": False}
 
 
 def build_routes(ctx: Any) -> list[Route]:
-    """MindStella の API の経路を返す。"""
+    """MindStella の API の経路を返却する。"""
 
     async def create_workspace(request: Request) -> Response:
         """ワークスペースを作る。"""
@@ -42,7 +42,7 @@ def build_routes(ctx: Any) -> list[Route]:
         return JSONResponse(result, status_code=status)
 
     async def list_workspaces(request: Request) -> Response:
-        """ワークスペースの一覧を返す。"""
+        """ワークスペースの一覧を返却する。"""
         raw = request.query_params.get("include_closed", "false")
         # true・false のどちらでもない: 要求の誤り
         if raw not in INCLUDE_CLOSED_VALUES:
@@ -53,7 +53,7 @@ def build_routes(ctx: Any) -> list[Route]:
         return JSONResponse(result)
 
     async def workspace_status(request: Request) -> Response:
-        """ワークスペースと MindStella のセッションの状態を返す。"""
+        """ワークスペースと MindStella のセッションの状態を返却する。"""
         result = await run_in_threadpool(
             workspaces.workspace_status, request.path_params["id"], ctx
         )
@@ -71,7 +71,7 @@ def build_routes(ctx: Any) -> list[Route]:
         return JSONResponse(result, status_code=status)
 
     async def list_sessions(request: Request) -> Response:
-        """MindStella のセッションの一覧を返す。"""
+        """MindStella のセッションの一覧を返却する。"""
         result = await run_in_threadpool(sessions.list_sessions, request.path_params["id"], ctx)
         return JSONResponse(result)
 
@@ -88,7 +88,7 @@ def build_routes(ctx: Any) -> list[Route]:
         return JSONResponse(result, status_code=status)
 
     async def restart_session(request: Request) -> Response:
-        """MindStella のセッションを起動し直す。"""
+        """MindStella のセッションを再起動する。"""
         force = request.query_params.get("force", "").lower() in TRUE_VALUES
         status, result = await run_in_threadpool(
             sessions.restart_session,
@@ -124,7 +124,7 @@ def build_routes(ctx: Any) -> list[Route]:
         return JSONResponse(result)
 
     async def record_event(request: Request) -> Response:
-        """フックが送った出来事を記録する。"""
+        """フックが送信した出来事を記録する。"""
         body = await _json_body(request, required=True)
         recorded = await run_in_threadpool(
             sessions.record_event, request.path_params["session"], body, ctx
@@ -132,7 +132,7 @@ def build_routes(ctx: Any) -> list[Route]:
         return JSONResponse({"recorded": recorded})
 
     async def resume_status(request: Request) -> Response:
-        """再開の状況を返す。"""
+        """再開の状況を返却する。"""
         body = await _json_body(request, required=True)
         result = await run_in_threadpool(
             sessions.resume_status, request.path_params["session"], body, ctx
@@ -150,10 +150,10 @@ def build_routes(ctx: Any) -> list[Route]:
     def guarded(
         handler: Callable[[Request], Awaitable[Response]],
     ) -> Callable[[Request], Awaitable[Response]]:
-        """Host を確かめてから呼び、ApiError を problem+json にする。"""
+        """Host を確認してから呼び、ApiError を problem+json にする。"""
 
         async def endpoint(request: Request) -> Response:
-            """経路の入口。"""
+            """経路の起点。"""
             try:
                 check_host(request, ctx.port)
                 return await handler(request)
@@ -199,7 +199,7 @@ def build_routes(ctx: Any) -> list[Route]:
 
 
 def check_host(request: Request, port: int) -> None:
-    """Host が端末の中の値で、Origin があるときも同じ値かを確かめる。"""
+    """Host が端末の中の値で、Origin があるときも同じ値かを確認する。"""
     hosts = {f"{name}:{port}" for name in LOCAL_HOSTS}
     origins = {f"http://{host}" for host in hosts}
     host = request.headers.get("host")
@@ -223,7 +223,7 @@ def problem_response(error: ApiError) -> JSONResponse:
 
 
 async def _json_body(request: Request, *, required: bool) -> dict[str, Any]:
-    """本文を JSON のオブジェクトとして読む。空の本文は required でなければ空のオブジェクト。"""
+    """本文を JSON のオブジェクトとして読み込む。空の本文は required でなければ空のオブジェクト。"""
     raw = await request.body()
     if not raw and not required:
         return {}

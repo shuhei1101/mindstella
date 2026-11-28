@@ -25,7 +25,7 @@ D1_HISTORY: list[dict[str, Any]] = [
 
 @pytest.fixture
 def markdown_bodies_to_mark_md(scripts_dir: Path) -> ModuleType:
-    """版のフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_markdown_bodies_to_mark_md", path)
     assert spec is not None
@@ -36,12 +36,12 @@ def markdown_bodies_to_mark_md(scripts_dir: Path) -> ModuleType:
 
 
 def _read_yaml(root: Path, name: str) -> Any:
-    """ワークスペースの記録のフォルダの YAML を読む。"""
+    """ワークスペースの記録のフォルダの YAML を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
 
 
 def _item(root: Path, name: str, item_id: str) -> dict[str, Any]:
-    """種類の YAML から ID の項目を返す。"""
+    """種類の YAML から ID の項目を返却する。"""
     return next(item for item in _read_yaml(root, name)["items"] if item["id"] == item_id)
 
 
@@ -115,7 +115,7 @@ def test_migrate_when_target_exists(
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """改名先が既にあれば何も書かずに失敗する（異常系）。"""
+    """改名先が既にあれば何も書き込まずに失敗する（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", body="docs/D-1.md"),

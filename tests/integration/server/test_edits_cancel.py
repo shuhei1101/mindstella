@@ -15,12 +15,12 @@ from workspace_fixtures import RECORD_DIR
 # 保存待ちの編集のパス
 EDITS_PATH = "/api/edits"
 
-# 別のサイトのページから送る送り元
+# 別のサイトのページから送信する送信元
 FOREIGN_ORIGIN = {"Origin": "https://attacker.example"}
 
 
 def _read_edits(root: Path) -> dict[str, Any]:
-    """ワークスペースの edits.yaml を読む。"""
+    """ワークスペースの edits.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
 
 
@@ -31,7 +31,7 @@ def test_normal(
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """保存待ちの編集 1 件を外し、残りの件数を返す。項目は書き換えない（正常系）。"""
+    """保存待ちの編集 1 件を除外し、残りの件数を返却する。項目は書き換えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("T-1"))
     write_edits(
@@ -57,7 +57,7 @@ def test_normal_when_option_add(
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """足した案の追加を取り消すと、その案を採用する切り替えも一緒に外す（正常系）。"""
+    """追加した案の追加を取り消すと、その案を採用する切り替えも一緒に除外する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(
@@ -81,7 +81,7 @@ def test_error_when_origin_mismatch(
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """別のサイトのページからは外さない（異常系）。"""
+    """別のサイトのページからは除外しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(root, make_edit("E-1"))
@@ -101,7 +101,7 @@ def test_error_when_edit_not_found(
     serve_preview: Callable[[Path], str],
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """保存待ちに無い ID は外さない（異常系）。"""
+    """保存待ちに無い ID は除外しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(root, make_edit("E-1"))
