@@ -1,4 +1,4 @@
-"""Discord の Webhook へ MindStella のセッションの作業の完了と停止を送信する。"""
+"""Discord の Webhook へ MindStella のセッションの作業の完了と停止と、配信のフックの失敗を送信する。"""
 
 from __future__ import annotations
 
@@ -41,6 +41,28 @@ STOP_REASON_TEXTS: dict[StopReason, str] = {
 
 # 停止の本文の 1 行目の名前の後ろの文言
 STOPPED_TEXT = "停止しました"
+
+# 失敗した配信のフックの種類
+HookKind = Literal["start", "stop"]
+
+# 配信のフックの失敗の理由
+HookFailure = Literal["not_started", "exit_code", "timeout"]
+
+# フックの失敗の本文の 1 行目の、フックの種類の後ろの文言
+HOOK_FAILED_TEXT = "のフックが失敗しました"
+
+# フックの種類ごとの本文の文言
+HOOK_KIND_TEXTS: dict[HookKind, str] = {
+    "start": "起動時",
+    "stop": "終了時",
+}
+
+# 失敗の理由ごとの本文の括弧の中の文言の書式（{detail} は終了コードか上限の秒数）
+HOOK_FAILURE_TEXTS: dict[HookFailure, str] = {
+    "not_started": "起動できない",
+    "exit_code": "終了コード {detail}",
+    "timeout": "{detail} 秒で終了しない",
+}
 
 # Webhook の設定のファイルの場所を受ける環境変数
 WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
@@ -89,6 +111,14 @@ def build_content(name: str, url: str | None) -> str:
 def build_stopped_content(name: str, reason: StopReason, url: str | None) -> str:
     """`{名前}: 停止しました（{止まった理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。"""
     return _fit_content(name, f": {STOPPED_TEXT}（{STOP_REASON_TEXTS[reason]}）", url)
+
+
+def build_hook_failed_content(
+    name: str, kind: HookKind, reason: HookFailure, detail: str, url: str | None
+) -> str:
+    """`{名前}: {起動時 / 終了時}のフックが失敗しました（{理由の文言}）` と画面の URL の 2 行を、CONTENT_LIMIT 文字以内で組み立てる。"""
+    reason_text = HOOK_FAILURE_TEXTS[reason].format(detail=detail)
+    return _fit_content(name, f": {HOOK_KIND_TEXTS[kind]}{HOOK_FAILED_TEXT}（{reason_text}）", url)
 
 
 def _fit_content(name: str, head_tail: str, url: str | None) -> str:
@@ -171,6 +201,32 @@ def notify_stopped(
     logger.info("停止を通知する: %s（%s）", workspace_id, reason)
     return _start_send(
         url, describe, lambda name, page_url: build_stopped_content(name, reason, page_url), send
+    )
+
+
+def notify_hook_failed(
+    name: str,
+    kind: HookKind,
+    reason: HookFailure,
+    detail: str,
+    url: str | None,
+    *,
+    environ: Mapping[str, str] = os.environ,
+    send: Callable[[str, str], bool] = send_webhook,
+) -> threading.Thread | None:
+    """Webhook の設定があれば、daemon のスレッドでフックの失敗の本文を送信する。"""
+    webhook_url = read_webhook_url(environ)
+    # Webhook の設定が無い
+    if webhook_url is None:
+        return None
+    logger.info("フックの失敗を通知する: %s（%s）", kind, reason)
+    return _start_send(
+        webhook_url,
+        lambda: (name, url),
+        lambda described_name, page_url: build_hook_failed_content(
+            described_name, kind, reason, detail, page_url
+        ),
+        send,
     )
 
 
