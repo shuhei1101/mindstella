@@ -7,7 +7,7 @@ functions:
     kind: フック
     container: frontend/src/shared/hooks/use-favorites.ts
     usecase: 項目をお気に入りにする
-    summary: '`ids` は記録の query（`recordsQuery`）の `favorites` の `Set`。`first`（`favoritesFirst` が `false` でなければ真）・`only`（`favoritesOnly` が `true` のときだけ真）は `usePrefs` から返却する。`disabled` は配る書き出し（`isEmbedded()`）のとき真。`toggle(id)` は `disabled` のとき何もしない。それ以外は `useMutation` で `postFavorites({id, favorite: !ids.has(id)})` を送信する（`onMutate` で記録の query を `cancelQueries` してから `favorites` を `toggleFavorite` の結果に `setQueryData` し、前の値を持つ。`onSuccess` で応答の `favorites` を `setQueryData` する。`onError` で前の値に戻し、`AppError` なら `message`、それ以外はエラーの `message` を `showFavoriteFailure` に指定する）。`clearOnly()` は `favoritesOnly` を `null` で書き込む'
+    summary: '`ids` は記録の query（`recordsQuery`）の `favorites` の `Set`。`first`（`favoritesFirst` が `false` でなければ真）・`only`（`favoritesOnly` が `true` のときだけ真）は `usePrefs` から返却する。`disabled` は配る書き出し（`isEmbedded()`）のとき真。`toggle(id)` は `disabled` のとき何もしない。それ以外は `useMutation` で `postFavorites({id, favorite: !ids.has(id)})` を送信する（送信する前に、記録の query を `cancelQueries` してから `favorites` を `toggleFavorite` の結果に `setQueryData` し、前の値を mutation の引数に持つ。`onSuccess` で応答の `favorites` を `setQueryData` する。`onError` で前の値に戻し、`AppError` なら `message`、それ以外はエラーの `message` を `showFavoriteFailure` に指定する）。`clearOnly()` は `favoritesOnly` を `null` で書き込む'
     args: []
     returns:
       type: Favorites
@@ -48,7 +48,7 @@ functions:
     kind: フック
     container: frontend/src/shared/hooks/use-favorites.ts
     usecase: 項目をお気に入りにする
-    summary: '『プレビューを開く』の制約「端末に残ったお気に入りの移し替え」。記録を参照した後に 1 度だけ（`useRef` で実行済みを記録する）、`readPrefs().favorites` があれば `legacyFavoritesToSend` の ID を並びの順に 1 件ずつ `postFavorites({id, favorite: true})` で送信する。全件が 200 なら（0 件を含む）`writePrefs({favorites: null})` と記録の query の invalidate をする。失敗したらそこで止め、端末の値を残して通知しない。配る書き出しでは何もしない'
+    summary: '『プレビューを開く』の制約「端末に残ったお気に入りの移し替え」。記録を参照した後に 1 度だけ（`useRef` で実行済みを記録する）、`readPrefs().favorites` があれば `legacyFavoritesToSend` の ID を並びの順に 1 件ずつ `postFavorites({id, favorite: true})` で送信する。全件が 200 なら（0 件を含む）`writePrefs({favorites: undefined})`（キーを削除する） と記録の query の invalidate をする。失敗したらそこで止め、端末の値を残して通知しない。配る書き出しでは何もしない'
     args: []
     returns:
       type: void
