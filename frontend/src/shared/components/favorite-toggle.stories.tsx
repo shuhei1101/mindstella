@@ -30,3 +30,15 @@ export const Focused: Story = {
     await expect(args.onToggle).toHaveBeenCalledOnce();
   },
 };
+
+/** 配る書き出しで押せない。登録している星は塗ったまま出し、押しても `onToggle` を呼ばない */
+export const Disabled: Story = {
+  args: { on: true, disabled: true },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole("button", { name: "画面の配色の比較をお気に入りに登録" });
+    await expect(button).toBeDisabled();
+    await userEvent.click(button);
+    await expect(args.onToggle).not.toHaveBeenCalled();
+  },
+};
