@@ -1,0 +1,5 @@
+$ ruff check tests/unit/scripts/test_notify.py tests/unit/scripts/test_serve.py
+All checks passed!
+
+$ ruff format --check（追加した行に掛かる差分の有無。既存の行の未整形は対象外）
+追加した行に掛かる差分: 0 件
