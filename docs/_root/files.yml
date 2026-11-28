@@ -10,3 +10,6 @@ files:
   - topic:デザインスタイル
   - topic:画面
   visibility: internal
+checkpoint:
+  commit: 6766553c6739d5d561862ee68a390fa747f1e9de
+  reviewed: []
