@@ -1,0 +1,57 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 常駐サーバーを起動し直した後に、止まる前に配っていたワークスペースの画面を外部へ公開し直す（#600。着手時の確認で要らなければ none に戻す）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-10.yaml
+    impact: changed
+    detail: 配信のフックが失敗したときに、公開が外れたことを利用者に知らせる（#652）。起動し直した後の公開し直しに追随する（#600）
+    depends_on:
+      - docs/scenario/SC-605-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 常駐サーバーの起動し直しの流れが変わるため、起動と停止が壊れていないかを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: リンクから資料を開く・切り替える操作の速さを修正する（#627）。記録の多いワークスペースでも 1 秒以内に開ける
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: React へ置き換える前の画面と機能を突き合わせ、抜けた操作・表示を戻す（#683）。戻す操作が決まったら該当する単一ユースケースへ追随する
+    depends_on: []
+docs:
+  - page: dev-docs.yaml
+    new: false
+    change: project-index.yaml へ改名して $schema を project-index のスキーマへ差し替える（#736。migrate は適用する手順が無いことを確認する）
+    status: todo
+  - page: docs/_root/files.yml
+    new: false
+    change: /project-index:setup の突き合わせで、行の追加・削除と metadata の列の欠けを修正する（#736。docs/guide/files.yml・frontend/files.yml・plugins/mindstella/files.yml・tests/files.yml も同じ）
+    status: todo
+  - page: docs/guide/セットアップ手順-プレビューを外から見る.md
+    new: false
+    change: 起動し直した後の公開し直しと、フックが失敗したときの知らせ方を追加する（#600・#652）
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 起動と終了のフックの呼ばれ方・失敗の扱いが変わる場合に追随する（#600・#652）
+    status: todo
+scope_out:
+  - item: ワークスペースの .mindstella/dev-docs.yaml とプラグインの agent-flows/dev-docs.yaml の改名
+    reason: '#736 の対象は直下の配信元の設定だけ。ワークスペースの改名には移し替えの手順が要る'
+    plan: to_file
+  - item: 変更履歴の v0.12.0 の行（#395・#397）の dev-docs.yaml の書き換え
+    reason: 過去の変更の記録なので書き換えない
+    plan: none
+  - item: /api/records の大きさと取得の回数（画面を開くときに約 10 MB を 2 回取得する）
+    reason: '#547 が扱う'
+    plan: '#547'
+  - item: 反映作業の時期の決め方の AI Monitor の規約（テンプレート『PRドキュメント/反映作業』の 時期）の修正
+    reason: AI Monitor のリポジトリの規約で、この作業 PR がマージされなくても同じ内容で成り立つ。単一ユースケース設計で内容を確かめてから ai-monitor へ起票する
+    plan: to_file

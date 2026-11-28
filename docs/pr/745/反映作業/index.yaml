@@ -1,0 +1,14 @@
+端末の設定の配信元の付け替え:
+  説明: AI Monitor の develop の worktree の `docs/pr/3696/反映作業/端末の設定の配信元の付け替え/実行.py` を叩き、project-index・alias-inject・dev-docs の端末の設定で、このリポジトリの develop の worktree の `dev-docs.yaml` を指す行を `project-index.yaml` へ付け替える（マージで develop の worktree から `dev-docs.yaml` が無くなり、付け替えないとこの配信元を参照できなくなるため）。書き換える前に同じ場所へバックアップを取る
+  タグ: [設定ファイル]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 既定の対処を 1 回、2 回連続で失敗したら依頼元へ返す
+  確認方法: "project-index の端末の設定の API（`GET /settings/sources`）の `mindstella` の行の `config` が `/home/shuhei2441/repo/mindstella/.claude/worktrees/develop/project-index.yaml` を指して `status` が `serving` で、`~/.config/alias-inject/settings.yaml`・`~/.config/dev-docs/settings.yaml` にこのリポジトリの `dev-docs.yaml` を指す行が無い"
+  状態: skipped

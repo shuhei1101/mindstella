@@ -1,0 +1,83 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書があり、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない（フックの起動・計測・置き換えはどれも既存の仕組みの範囲）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 新しい画面を作らず、既存の画面の不具合と抜けの修正にとどまる（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・遷移の変更が無い（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+    note: '#600 は SC-605-1（常駐サーバーの起動）、#652 は SC-489-10（プレビューを外から見る）のフックの失敗の分岐'
+  - process: モック作成
+    status: skipped
+    reason: 既存の画面の部品の配置を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造は変わらない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP のツールを追加しない（判定フローチャート『機能を呼ぶインターフェースの選び方』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM のノードを持たない（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-11-28T13:56:12.509611+00:00'
+  - process: 部品設計
+    status: todo
+    note: '#683 の抜けの修正で変わる部品と、#627・#714 の修正が Markdownの本文（CMP-489-6）に及ぶ場合'
+  - process: 画面設計
+    status: todo
+    note: '#683 の抜けの修正で変わる画面と、#652 の失敗の通知を画面に出す場合のトップバー'
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+    note: '#736 の配信元の設定の改名・setup の突き合わせと、#641 のコメントの単語'
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo
