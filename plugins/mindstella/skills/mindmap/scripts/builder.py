@@ -26,6 +26,7 @@ from read_point import load_turn_point
 from html_body import mark_lines
 from kinds import KINDS, SETTINGS_FILE
 from mdmark_ref import MDMARK_REPO, resolve_ref
+from favorites import load_favorites
 from presets import preset_counts
 from store import NowFn, Workspace, now_utc
 
@@ -267,6 +268,8 @@ def collect_preview_data(
     data["settings_problem"] = settings_problem
     # 画面が読み込む mdmark の ref（設定の mdmark のバージョンを解決したもの）
     data["mdmark_ref"] = mdmark_ref
+    # お気に入り（無ければ空。配る書き出しも書き出した時点の並びを持つ）
+    data["favorites"] = load_favorites(workspace.root)
     return data
 
 

@@ -28,6 +28,7 @@ from starlette.responses import JSONResponse
 
 import api
 import commands
+import favorites
 import presets
 import notify
 import project_index
@@ -67,6 +68,7 @@ TOOL_NAMES = (
     "create_preset",
     "update_preset",
     "delete_preset",
+    "set_favorite",
     "adopt",
     "edit_option",
     "changes_since_read",
@@ -549,6 +551,23 @@ def build_server(
         session: SessionArg = None,
     ) -> CallToolResult:
         return write(workspace, session, lambda root: presets.delete_preset(root, name=name))
+
+    @server.tool(
+        name="set_favorite",
+        description="AI が、ID で指した項目をワークスペースのお気に入り（favorites.yaml）に登録・解除する。書き込んだら開いている画面へ知らせる。",
+    )
+    def set_favorite(
+        workspace: WorkspaceArg,
+        id: Annotated[
+            str,
+            Field(description="登録・解除する項目の ID。登録は記録にある ID に限り、解除は記録に無い ID も受け付ける"),
+        ],
+        favorite: Annotated[bool, Field(description="true で登録、false で解除")],
+        session: SessionArg = None,
+    ) -> CallToolResult:
+        return write(
+            workspace, session, lambda root: favorites.set_favorite(root, item_id=id, favorite=favorite)
+        )
 
     @server.tool(
         name="adopt", description="検討事項の採用する案を 1 つに切り替え、状態を決定済みにする"

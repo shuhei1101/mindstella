@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "お気に入り",
+  "description": "favorites.yaml。ワークスペースで 1 つの、利用者ごとに分けないお気に入り。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "description": "登録の並び（1 要素 = 1 件。登録した順）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "added"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "お気に入りに登録した項目の ID"
+          },
+          "added": {
+            "type": "string",
+            "minLength": 1,
+            "description": "登録した日時（UTC のタイムゾーン付き ISO 8601）"
+          }
+        }
+      }
+    }
+  }
+}
