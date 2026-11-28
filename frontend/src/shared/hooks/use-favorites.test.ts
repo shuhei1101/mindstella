@@ -65,14 +65,22 @@ describe("useFavorites", () => {
   test("use_favorites_when_toggle", async () => {
     // 準備
     stubRecords({ favorites: ["D-1"] });
-    const posts = recordPosts(() => HttpResponse.json({ favorites: ["D-1", "D-2"] }));
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const posts: unknown[] = [];
+    server.use(http.post("*/api/favorites", async ({ request }) => {
+      posts.push(await request.json());
+      await gate;
+      return HttpResponse.json({ favorites: ["D-1", "D-2"] });
+    }));
     const { result } = await renderPreviewHook("/", useFavorites);
     await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(["D-1"]); });
     // 実行
     act(() => { result.current?.toggle("D-2"); });
     // 検証
-    expect([...(result.current?.ids ?? [])]).toEqual(["D-1", "D-2"]);
     await waitFor(() => { expect(posts).toEqual([{ id: "D-2", favorite: true }]); });
+    expect([...(result.current?.ids ?? [])]).toEqual(["D-1", "D-2"]);
+    act(() => { release(); });
     await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(["D-1", "D-2"]); });
   });
 
@@ -98,6 +106,7 @@ describe("useFavorites", () => {
     data.id = "mindmap-data";
     data.textContent = JSON.stringify({ ...RECORDS, favorites: ["D-1"] });
     document.body.append(data);
+    resetEmbeddedDataForTest();
     const posts = recordPosts(() => HttpResponse.json({ favorites: [] }));
     const { result } = await renderPreviewHook("/", useFavorites);
     await waitFor(() => { expect([...(result.current?.ids ?? [])]).toEqual(["D-1"]); });
@@ -133,7 +142,7 @@ describe("useLegacyFavoritesMigration", () => {
     localStorage.setItem(PREFS_KEY, JSON.stringify({ favorites: legacy }));
     const posts = recordPosts((body) => HttpResponse.json({ favorites: [body.id] }));
     // 実行
-    await renderPreviewHook("/", useLegacyFavoritesMigration);
+    await renderPreviewHook("/", () => { useLegacyFavoritesMigration(); return null; });
     // 検証
     await waitFor(() => { expect(readPrefs().favorites).toBeUndefined(); });
     expect(posts).toEqual(expected);
