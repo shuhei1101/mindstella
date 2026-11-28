@@ -5,6 +5,7 @@ $ pytest tests/integration/server/test_stop_notify.py tests/integration/server/t
 __________________________ test_error_when_no_account __________________________
 session_world = SessionWorld(root=PosixPath('/tmp/ms745-it3/test_error_when_no_account1'), allowed=PosixPath('/tmp/ms745-it3/test_erro...eProjectIndex object at 0x721df7739a00>, servers=[<workspace_fixtures.McpServer object at 0x721df7483ec0>], port=20237)
 =========================== short test summary info ============================
+E       AssertionError: assert False（session["last_error"].startswith("account:")。last_error は 'launch: Claude Code が終了コード None で終わりました:\nclaude-balancer: 借りられるアカウントがありません'）
 FAILED tests/integration/server/test_restart_session.py::test_error_when_no_account
 1 failed, 545 passed, 2 skipped in 1182.31s (0:19:42)
 exit=1
@@ -12,8 +13,8 @@ $ pytest tests/integration/server/test_restart_session.py（上の 1 件の fail
 =========================== short test summary info ============================
 FAILED tests/integration/server/test_restart_session.py::test_error_when_no_account
 1 failed, 9 passed in 33.16s
-exit=0
-# test_restart_session.py は作業 PR と develop（origin/develop の 9d0ae48f）の両方で、実行ごとに違うテストが fail する（作業 PR は 3 回とも 10 passed、develop は 1 回目に test_normal_when_usage_over_threshold・test_normal_when_specified_account_unavailable が fail）
+exit=1（記録した exit=0 は `| tail` の終了コードで、pytest の終了コードは 1。fail の理由は出力を絞ったため残っていない）
+# test_restart_session.py を作業 PR と develop（origin/develop の 9d0ae48f）で交互に実行した結果（理由を残していない回）
 mine 1: 10 passed in 31.08s 
 dev 1: FAILED tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold FAILED tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable 2 failed, 8 passed in 59.02s 
 mine 2: 10 passed in 30.27s 
@@ -27,3 +28,41 @@ $ pytest tests/integration/preview/test_spa_comments_screen.py tests/integration
 （/tmp/pytest-of-{ユーザー} が別のユーザーの所有のため --basetemp=/tmp/ms745-it4 を付けて実行）
 1405 passed in 1946.13s (0:32:26)
 exit=0
+
+# test_restart_session.py を --tb=short -rA で作業 PR（e256cd33）と develop（9d0ae48f）で交互に 5 回ずつ実行した結果
+### pr 1: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+E   assert 1795903379.0549793 > 1795903389.8220453
+FAILED tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold
+1 failed, 9 passed in 32.08s
+exit=1
+### dev 1: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+10 passed in 31.31s
+exit=0
+### pr 2: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+10 passed in 31.60s
+exit=0
+### dev 2: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+10 passed in 30.69s
+exit=0
+### pr 3: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+E   AssertionError: 待っている状態になりません
+FAILED tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable
+1 failed, 9 passed in 62.58s (0:01:02)
+exit=1
+### dev 3: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+10 passed in 32.54s
+exit=0
+### pr 4: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+10 passed in 39.17s
+exit=0
+### dev 4: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+10 passed in 36.26s
+exit=0
+### pr 5: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+10 passed in 31.17s
+exit=0
+### dev 5: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+E   assert 1795903684.6293175 > 1795903695.3945577
+FAILED tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold
+1 failed, 9 passed in 30.35s
+exit=1

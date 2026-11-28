@@ -69,5 +69,5 @@ scope_out:
     reason: AI Monitor のリポジトリの規約で、この作業 PR がマージされなくても同じ内容で成り立つ。単一ユースケース設計で内容を確かめてから ai-monitor へ起票する
     plan: to_file
   - item: tests/integration/server/test_restart_session.py のテストが、実行ごとに違うテストで fail する（test_error_when_no_account・test_normal_when_usage_over_threshold・test_normal_when_specified_account_unavailable）
-    reason: develop（9d0ae48f）でも同じファイルが実行ごとに fail し、この作業 PR はこのファイルと sessions.py のコメントしか変えていない
+    reason: '作業 PR で 10 回中 4 回（test_error_when_no_account が 2 回・test_normal_when_usage_over_threshold と test_normal_when_specified_account_unavailable が 1 回ずつ）、develop（9d0ae48f）で 9 回中 2 回（test_normal_when_usage_over_threshold が 2 回・test_normal_when_specified_account_unavailable が 1 回）fail した。理由は last_error が account: でなく launch: になる・時刻の比較の assert・「待っている状態になりません」の待ちの時間切れで、test_normal_when_usage_over_threshold は両方で同じ assert で fail した。作業 PR はこのファイルと sessions.py のコメント・docstring しか変えていない'
     plan: to_file
