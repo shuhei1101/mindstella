@@ -1,0 +1,48 @@
+docs:
+  - page: project-index.yaml
+    new: false
+    change: documents[] に新しく配置する管理用の YAML の行を追加し、既存の行の exclude を推奨の範囲に合わせて絞る。instructions の管理用の YAML の一覧を追従させる
+    status: todo
+  - page: docs/_root/files.yml
+    new: false
+    change: docs/ 直下と種類のフォルダの README.md の行を追加し、既存の行のメタデータを見直す
+    status: todo
+  - page: docs/guide/files.yml
+    new: false
+    change: 目次の Markdown（README.md・はじめに.md・使い方.md・リファレンス.md）の行を追加し、既存の行のメタデータを見直す
+    status: todo
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: exclude の残りのうち生成物・バイナリ以外の行を追加し、既存の行のメタデータを見直す
+    status: todo
+  - page: frontend/files.yml
+    new: false
+    change: exclude の残りのうち生成物以外の行を追加し、既存の行のメタデータを見直す
+    status: todo
+  - page: tests/files.yml
+    new: false
+    change: tests/integration/ の行の無いファイルの行を追加し、既存の行のメタデータを見直す
+    status: todo
+  - page: files.yml
+    new: true
+    change: 直下のファイル（README.md・CLAUDE.md・設定ファイル）の管理用の YAML を新規作成する
+    status: todo
+  - page: schemas/files.yml
+    new: true
+    change: 設計書のスキーマと変換のスクリプトの管理用の YAML を新規作成する
+    status: todo
+  - page: docs/_theme/files.yml
+    new: true
+    change: 開発ドキュメントのテーマ・ナビゲーションの管理用の YAML を新規作成する（ベンダーのファイルと生成物は exclude）
+    status: todo
+  - page: .storybook-react/files.yml
+    new: true
+    change: Storybook の設定の管理用の YAML を新規作成する（テスト用のバイナリと生成物は exclude）
+    status: todo
+scope_out:
+  - item: docs/pr/ の PR ドキュメントを検索の対象に入れる
+    reason: PR ごとの作業の記録で設計の正本ではなく、検索の結果を埋もれさせる（shuhei1101/project-index#132 と同じ判断）
+    plan: none
+  - item: dev-docs の画面のタブとサイドバーのグループの定義
+    reason: '要望に含まれない。検索の対象を広げた後に #543 で定義する'
+    plan: '#543'
