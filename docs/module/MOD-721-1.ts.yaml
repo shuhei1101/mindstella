@@ -90,5 +90,34 @@ functions:
         condition: '`parametrize`: `[D-1]` に `D-2` / `[D-1, D-2]` から `D-1`'
         mock: なし
         expected: '`[D-1, D-2]` / `[D-2]`'
+  - name: legacyFavoritesToSend
+    title: 移し替えるお気に入り
+    kind: 関数
+    container: frontend/src/shared/core/favorites.ts
+    usecase: 項目をお気に入りにする
+    summary: 端末に残った前のバージョンのお気に入りのうち、記録にあり、ワークスペースのお気に入りに無い ID を、端末の並びの順に重なりを除いて返却する（『プレビューを開く』の制約「端末に残ったお気に入りの移し替え」）
+    args:
+      - name: legacy
+        type: readonly string[]
+        required: true
+        description: 端末の保存領域の前のバージョンの `favorites`
+      - name: known
+        type: ReadonlySet<string>
+        required: true
+        description: 記録にある項目の ID
+      - name: current
+        type: ReadonlySet<string>
+        required: true
+        description: 記録の取得の `favorites`
+    returns:
+      type: string[]
+      description: 登録を送信する ID
+    unit_tests:
+      - name: test_legacy_favorites_to_send
+        case: 正常
+        summary: 記録に無い ID と登録済みの ID を除く
+        condition: '`legacy` が `[A-3, A-9, A-1, A-3]`、`known` が `{A-1, A-2, A-3}`、`current` が `{A-1}`'
+        mock: なし
+        expected: '`[A-3]`'
 notes:
   単体テスト: 同じフォルダの `favorites.test.ts` に配置する（knowledge の規約『フォルダ構成』）

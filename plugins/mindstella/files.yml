@@ -442,6 +442,18 @@ files:
     type: implements
   - to: ER-489-1
     type: implements
+- path: skills/mindmap/schemas/favorites.schema.json
+  name: お気に入りのスキーマ
+  description: ワークスペースのお気に入りの YAML の形式を決める JSON Schema。お気に入りの YAML のキーを追加・変更するときに参照する。
+  tags:
+  - tool:jsonschema
+  - topic:スキーマ
+  - topic:お気に入り
+  related:
+  - to: MOD-727-1
+    type: implements
+  - to: ER-489-1
+    type: implements
 - path: skills/mindmap/schemas/edits.schema.json
   name: 保存待ちの編集のスキーマ
   description: ワークスペースの保存待ちの編集の YAML の形式を決める JSON Schema。保存待ちの編集の YAML のキーを追加・変更するときに読む。
@@ -761,6 +773,15 @@ files:
   - topic:状態
   related:
   - to: MOD-565-1
+    type: implements
+- path: skills/mindmap/scripts/favorites.py
+  name: ワークスペースのお気に入り
+  description: ワークスペースのお気に入り（favorites.yaml）の読み取りと、AI のツールと画面の要求からの登録・解除の検証と書き込み。お気に入りの残し方や登録・解除を変更するときに参照する。
+  tags:
+  - topic:お気に入り
+  - topic:ワークスペース
+  related:
+  - to: MOD-727-1
     type: implements
 - path: skills/mindmap/scripts/presets.py
   name: 絞り込みのプリセット

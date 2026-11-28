@@ -2198,3 +2198,27 @@ def test_comment_count_badges(page: Page, write_review_preview: WriteReviewPrevi
     # 実行・検証（D-2 は 1 件。スレッドの無い項目は無い）
     open_spa(page, url, "?tab=decisions&id=D-2")
     expect(_panel(page).get_by_role("tab", name="コメント 1 件")).to_be_visible()
+
+def test_favorite_star(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """見出しの「編集する」の左の星で開いている項目を登録・解除し、詳細パネルを閉じない（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1", title="星の項目", status="未決定"))
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    star = panel.get_by_role("button", name="星の項目をお気に入りに登録")
+    edit = panel.get_by_role("button", name="編集する")
+    # 検証（位置）
+    expect(star).to_have_attribute("aria-pressed", "false")
+    assert star.bounding_box()["x"] < edit.bounding_box()["x"]  # type: ignore[index]
+    # 実行（登録）
+    with page.expect_response("**/api/favorites"):
+        star.click()
+    # 検証
+    expect(star).to_have_attribute("aria-pressed", "true")
+    expect(panel).to_be_visible()
+    expect(page.locator("[data-card='D-1'] [data-favorite]")).to_have_attribute("aria-pressed", "true")
+    # 実行（解除）
+    with page.expect_response("**/api/favorites"):
+        star.click()
+    # 検証
+    expect(star).to_have_attribute("aria-pressed", "false")

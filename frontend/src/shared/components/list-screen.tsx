@@ -70,6 +70,8 @@ export type ListContext = {
   favoritesFirst: boolean;
   /** 項目をお気に入りに登録・解除する */
   onToggleFavorite: (id: string) => void;
+  /** 星を押せないか（配る書き出し） */
+  favoritesDisabled: boolean;
 };
 
 export type ListScreenProps = {
@@ -218,7 +220,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
     }
     return result;
   }, [comments.data]);
-  const columnsWithFavorite = (records: RecordIndex): TableColumn[] => [favoriteColumn(favorites.ids, favorites.toggle), ...columnsOf(records, openItem)];
+  const columnsWithFavorite = (records: RecordIndex): TableColumn[] => [favoriteColumn(favorites.ids, favorites.toggle, favorites.disabled), ...columnsOf(records, openItem)];
   const columnKeys = index === null ? null : columnsWithFavorite(index).map((column) => column.key);
   // 記録に合わない並べ替えの列は URL から除外する
   useEffect(() => {
@@ -303,7 +305,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
       </div>
       {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={setFilters} {...exprChip} {...favoritesChip} />}
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
-      {view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle })}
+      {view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled })}
       <PublishOrders orders={orders} />
       <PublishCandidates groups={groups} apply={applyCandidate} />
       {drawerOpen ? (

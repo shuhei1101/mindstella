@@ -27,6 +27,8 @@ export * from './editInputOp';
 export * from './editReply';
 export * from './edits';
 export * from './editsItemsItem';
+export * from './favoriteInput';
+export * from './favorites';
 export * from './item';
 export * from './itemList';
 export * from './kind';

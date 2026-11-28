@@ -73,11 +73,11 @@ export const commonColumns = () => ({
 });
 
 /** 表の一番左に配置する星の列。隠せず、見出しで並べ替える（昇順でお気に入りが先頭） */
-export const favoriteColumn = (favorites: ReadonlySet<string>, onToggle: (id: string) => void): TableColumn => ({
+export const favoriteColumn = (favorites: ReadonlySet<string>, onToggle: (id: string) => void, disabled = false): TableColumn => ({
   key: FAVORITE_COLUMN_KEY,
   label: "お気に入り",
   fixed: true,
   order: FAVORITE_ORDER,
   get: (row) => (favorites.has(row.id) ? FAVORITE_ORDER[0] : FAVORITE_ORDER[1]),
-  cell: (row) => <FavoriteToggle title={textOf(row, "title") ?? row.id} on={favorites.has(row.id)} onToggle={() => { onToggle(row.id); }} />,
+  cell: (row) => <FavoriteToggle title={textOf(row, "title") ?? row.id} on={favorites.has(row.id)} onToggle={() => { onToggle(row.id); }} disabled={disabled} />,
 });

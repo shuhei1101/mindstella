@@ -1036,6 +1036,7 @@ def test_normal_when_exported_read_only(
     """配る書き出しは、項目の追加・編集・確認済み・コメント・保存待ち・ワークスペースの既定にするの操作を出さない（正常系）。"""
     # 準備
     root = make_workspace(make_item("T-1", status="進行中"))
+    _write_favorites(root, ["T-1"])
     url = _export_url(call_tool, root, tmp_path / "配る.html")
     # 実行
     page.goto(f"{url}#/?tab=tasks&id=T-1")
@@ -1055,6 +1056,9 @@ def test_normal_when_exported_read_only(
     expect(panel.get_by_role("button", name="T-1 のコメントの一覧を開く")).to_have_count(0)
     expect(panel.get_by_role("textbox")).to_have_count(0)
     expect(settings.get_by_role("button", name="ワークスペースの既定にする")).to_have_count(0)
+    for star in (panel.get_by_role("button", name=re.compile("をお気に入りに登録$")), page.locator("[data-card='T-1']").get_by_role("button", name=re.compile("をお気に入りに登録$"))):
+        expect(star).to_have_attribute("aria-pressed", "true")
+        expect(star).to_be_disabled()
 
 
 # ─── 横幅（モジュール構成『React』の補足「横幅」） ───
@@ -1127,23 +1131,58 @@ def _snapshot(root: Path) -> dict[str, bytes]:
     }
 
 
-def test_normal_when_favorites(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """お気に入りだけで絞り込んで開き、チップの × で解除するとお気に入りを先頭に並べ、記録と設定を書き換えない（正常系）。"""
-    # 準備
-    root = make_workspace(
+def _favorites_file(root: Path) -> Path:
+    """ワークスペースの favorites.yaml のパスを返却する。"""
+    return root / ".mindstella" / "favorites.yaml"
+
+
+def _write_favorites(root: Path, ids: list[str]) -> None:
+    """favorites.yaml に ID の並びを書き込む。"""
+    items = [{"id": item_id, "added": "2026-11-28T00:00:00+00:00"} for item_id in ids]
+    _favorites_file(root).write_text(yaml.safe_dump({"items": items}, allow_unicode=True, sort_keys=False), encoding="utf-8")
+
+
+def _favorite_ids(root: Path) -> list[str]:
+    """favorites.yaml の ID の並びを読み込む（無ければ空）。"""
+    if not _favorites_file(root).exists():
+        return []
+    return [row["id"] for row in yaml.safe_load(_favorites_file(root).read_text(encoding="utf-8"))["items"]]
+
+
+def _seed_local(page: Page, prefs: dict[str, Any]) -> None:
+    """画面を開く前に、端末の保存領域へ値を 1 回だけ入れる（再読み込みでは入れ修正しない）。"""
+    page.add_init_script(
+        "try { if (!sessionStorage.getItem('favorites-seeded')) {"
+        f" localStorage.setItem({_PREFS_KEY_JS}, {json.dumps(json.dumps(prefs))});"
+        " sessionStorage.setItem('favorites-seeded', '1'); } } catch (e) {}"
+    )
+
+
+def _local_prefs(page: Page) -> dict[str, Any]:
+    """端末の保存領域の値を返却する。"""
+    prefs: dict[str, Any] = json.loads(page.evaluate(f"localStorage.getItem({_PREFS_KEY_JS}) ?? '{{}}'"))
+    return prefs
+
+
+def _three_docs(make_workspace: MakeWorkspace, make_item: MakeItem) -> Path:
+    """資料 A-1・A-2・A-3 を持つワークスペースを作る。"""
+    return make_workspace(
         make_item("A-1"),
         make_item("A-2"),
         make_item("A-3"),
         bodies={"A-1.mark.md": "資料 1\n", "A-2.mark.md": "資料 2\n", "A-3.mark.md": "資料 3\n"},
     )
+
+
+def test_normal_when_favorites(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """お気に入りだけで絞り込んで開き、チップの × で解除するとお気に入りを先頭に並べ、記録と設定を書き換えない（正常系）。"""
+    # 準備
+    root = _three_docs(make_workspace, make_item)
+    _write_favorites(root, ["A-3", "A-9"])
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
     before = _snapshot(root)
-    page.add_init_script(
-        "try { if (!sessionStorage.getItem('favorites-seeded')) {"
-        f" localStorage.setItem({_PREFS_KEY_JS}, JSON.stringify({{ favorites: ['A-3', 'A-9'], favoritesOnly: true }}));"
-        " sessionStorage.setItem('favorites-seeded', '1'); } } catch (e) {}"
-    )
+    _seed_local(page, {"favoritesOnly": True})
     # 実行
     open_spa(page, served.data["url"], "?tab=docs&sort=id")
     cards = page.locator("[data-card]")
@@ -1159,10 +1198,61 @@ def test_normal_when_favorites(make_workspace: MakeWorkspace, make_item: MakeIte
     expect(clear).to_have_count(0)
     expect(cards).to_have_count(3)
     assert cards.evaluate_all("(cards) => cards.map((card) => card.dataset.card)") == ["A-3", "A-1", "A-2"]
-    prefs = json.loads(page.evaluate(f"localStorage.getItem({_PREFS_KEY_JS}) ?? '{{}}'"))
-    assert prefs.get("favoritesOnly") is None
-    assert prefs["favorites"] == ["A-3", "A-9"]
+    assert _local_prefs(page).get("favoritesOnly") is None
+    assert _favorite_ids(root) == ["A-3", "A-9"]
     assert _snapshot(root) == before
+
+
+def test_normal_when_local_favorites_migrated(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """前のバージョンの端末の favorites のうち記録にある ID だけをワークスペースのお気に入りへ移し、端末の値を削除する（正常系）。"""
+    # 準備
+    root = _three_docs(make_workspace, make_item)
+    _write_favorites(root, ["A-1"])
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    _seed_local(page, {"favorites": ["A-3", "A-9"]})
+    posts: list[dict[str, Any]] = []
+    page.on("request", lambda request: posts.append(json.loads(request.post_data or "{}")) if request.method == "POST" and request.url.endswith("/api/favorites") else None)
+    # 実行
+    with page.expect_response("**/api/favorites"):
+        open_spa(page, served.data["url"], "?tab=docs&sort=id")
+    cards = page.locator("[data-card]")
+    # 検証
+    expect(page.locator("[data-card='A-3'] [data-favorite]")).to_have_attribute("aria-pressed", "true")
+    assert cards.evaluate_all("(cards) => cards.map((card) => card.dataset.card)") == ["A-1", "A-3", "A-2"]
+    expect(page.locator("[data-card='A-1'] [data-favorite]")).to_have_attribute("aria-pressed", "true")
+    assert posts == [{"id": "A-3", "favorite": True}]
+    assert _favorite_ids(root) == ["A-1", "A-3"]
+    assert "favorites" not in _local_prefs(page)
+
+
+def test_normal_when_migration_failed(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """登録の要求が 200 でなければ、端末の前のバージョンの favorites を残し、画面に出さない（正常系）。"""
+    # 準備
+    root = _three_docs(make_workspace, make_item)
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    _seed_local(page, {"favorites": ["A-3"]})
+    failed: list[str] = []
+
+    def _fail(route: Route) -> None:
+        """登録の要求だけを 500 にする。"""
+        failed.append(route.request.url)
+        route.fulfill(status=500, content_type="application/problem+json", body=json.dumps({"type": "about:blank", "title": "Error", "status": 500, "detail": "書き込めません"}))
+
+    page.route("**/api/favorites", _fail)
+    # 実行
+    with page.expect_request("**/api/favorites"):
+        open_spa(page, served.data["url"], "?tab=docs&sort=id")
+    cards = page.locator("[data-card]")
+    # 検証
+    expect(cards).to_have_count(3)
+    assert len(failed) == 1
+    assert cards.evaluate_all("(cards) => cards.map((card) => card.dataset.card)") == ["A-1", "A-2", "A-3"]
+    expect(page.locator("[data-favorite][aria-pressed='true']")).to_have_count(0)
+    assert _local_prefs(page).get("favorites") == ["A-3"]
+    expect(page.get_by_text("お気に入りを変更できませんでした")).to_have_count(0)
+    assert _favorite_ids(root) == []
 
 
 @pytest.fixture

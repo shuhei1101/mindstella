@@ -1,29 +1,70 @@
 id: MOD-721-2
 title: プレビュー / use-favorites
-lead: お気に入りと、その並び・絞り込みの上書きを端末の保存領域から参照し、登録・解除する。
+lead: ワークスペースのお気に入りと、その並び・絞り込みの端末の上書きを参照し、登録・解除する。
 functions:
   - name: useFavorites
     title: お気に入りの購読
     kind: フック
     container: frontend/src/shared/hooks/use-favorites.ts
     usecase: 項目をお気に入りにする
-    summary: '`usePrefs` の `favorites`・`favoritesFirst`・`favoritesOnly` から `ids`（`Set`）・`first`（`favoritesFirst` が `false` でなければ真）・`only`（`favoritesOnly` が `true` のときだけ真）を返却する。`toggle(id)` は `readPrefs().favorites` に `toggleFavorite` を適用して `writePrefs` し、`clearOnly()` は `favoritesOnly` を `null` で書き込む'
+    summary: '`ids` は記録の query（`recordsQuery`）の `favorites` の `Set`。`first`（`favoritesFirst` が `false` でなければ真）・`only`（`favoritesOnly` が `true` のときだけ真）は `usePrefs` から返却する。`disabled` は配る書き出し（`isEmbedded()`）のとき真。`toggle(id)` は `disabled` のとき何もしない。それ以外は `useMutation` で `postFavorites({id, favorite: !ids.has(id)})` を送信する（送信する前に、記録の query を `cancelQueries` してから `favorites` を `toggleFavorite` の結果に `setQueryData` し、前の値を mutation の引数に持つ。`onSuccess` で応答の `favorites` を `setQueryData` する。`onError` で前の値に戻し、`AppError` なら `message`、それ以外はエラーの `message` を `showFavoriteFailure` に指定する）。`clearOnly()` は `favoritesOnly` を `null` で書き込む'
     args: []
     returns:
       type: Favorites
-      description: '`{ids, first, only, toggle, clearOnly}`'
+      description: '`{ids, first, only, disabled, toggle, clearOnly}`'
     unit_tests:
       - name: test_use_favorites
         case: 正常
-        summary: 保存領域の値と既定
-        condition: '`parametrize`: 保存領域が空 / `favorites: [D-1]`・`favoritesFirst: false`・`favoritesOnly: true`'
-        mock: '`localStorage`'
-        expected: '`ids` が空・`first` 真・`only` 偽 / `ids` が `{D-1}`・`first` 偽・`only` 真'
+        summary: 記録のお気に入りと端末の上書き
+        condition: '`parametrize`: 記録の `favorites` が空・保存領域が空 / 記録の `favorites` が `[D-1]`・`favoritesFirst: false`・`favoritesOnly: true`'
+        mock: MSW・`localStorage`
+        expected: '`ids` が空・`first` 真・`only` 偽・`disabled` 偽 / `ids` が `{D-1}`・`first` 偽・`only` 真'
       - name: test_use_favorites_when_toggle
         case: 正常
-        summary: 登録・解除と絞り込みの解除を書き込む
-        condition: "`toggle('D-2')` を 2 回、`favoritesOnly: true` で `clearOnly()`"
+        summary: 押した時点で切り替え、応答で描き直す
+        condition: "記録の `favorites` が `[D-1]`。`toggle('D-2')`。`POST /api/favorites` が 200 で `{favorites: [D-1, D-2]}` を返す"
+        mock: MSW
+        expected: '送信した本文が `{id: D-2, favorite: true}`。応答の前から `ids` が `{D-1, D-2}` で、応答の後も同じ'
+      - name: test_use_favorites_when_toggle_failed
+        case: 異常
+        summary: 失敗したら戻して通知する
+        condition: 記録の `favorites` が `[D-1]`。`toggle('D-1')`。`POST /api/favorites` が 500 で `detail` 「書き込めません」
+        mock: MSW
+        expected: '`ids` が `{D-1}` に戻り、`useFavoriteNotice()` の `text` が「お気に入りを変更できませんでした。書き込めません」'
+      - name: test_use_favorites_when_embedded
+        case: 正常
+        summary: 配る書き出しでは押せない
+        condition: 埋め込みの記録の `favorites` が `[D-1]`。`toggle('D-1')`
+        mock: 埋め込みの記録の要素
+        expected: '`ids` が `{D-1}`・`disabled` 真で、要求を送信しない'
+      - name: test_use_favorites_when_clear_only
+        case: 正常
+        summary: 絞り込みの上書きを外す
+        condition: '保存領域が `minimap: false`・`favoritesOnly: true` で `clearOnly()`'
         mock: '`localStorage`'
-        expected: 1 回目の後に `favorites` が `[D-2]`、2 回目の後に `[]`。`clearOnly` の後に `favoritesOnly` が `null` で、ほかの項目は残る
+        expected: '`favoritesOnly` が `null` で、`minimap` は残る'
+  - name: useLegacyFavoritesMigration
+    title: 端末に残ったお気に入りの移し替え
+    kind: フック
+    container: frontend/src/shared/hooks/use-favorites.ts
+    usecase: 項目をお気に入りにする
+    summary: '『プレビューを開く』の制約「端末に残ったお気に入りの移し替え」。記録を参照した後に 1 度だけ（`useRef` で実行済みを記録する）、`readPrefs().favorites` があれば `legacyFavoritesToSend` の ID を並びの順に 1 件ずつ `postFavorites({id, favorite: true})` で送信する。全件が 200 なら（0 件を含む）`writePrefs({favorites: undefined})`（キーを削除する） と記録の query の invalidate をする。失敗したらそこで止め、端末の値を残して通知しない。配る書き出しでは何もしない'
+    args: []
+    returns:
+      type: void
+      description: '-'
+    unit_tests:
+      - name: test_use_legacy_favorites_migration
+        case: 正常
+        summary: 記録にある ID だけを移し、端末の値を削除する
+        condition: '`parametrize`: 記録 A-1〜A-3 で端末の `favorites` が `[A-3, A-9]` / `[A-9]`'
+        mock: MSW・`localStorage`
+        expected: '`POST /api/favorites` が A-3 の 1 件 / 0 件で、どちらも `readPrefs().favorites` が無い'
+      - name: test_use_legacy_favorites_migration_when_failed
+        case: 異常
+        summary: 失敗したら端末の値を残す
+        condition: 記録 A-1・A-2・A-3 で端末の `favorites` が `[A-2, A-3]`。`POST /api/favorites` が 500
+        mock: MSW・`localStorage`
+        expected: 送信が A-2 の 1 件だけで、`readPrefs().favorites` が `[A-2, A-3]` のまま、`useFavoriteNotice()` が null
 notes:
   単体テスト: 同じフォルダの `use-favorites.test.ts` に配置する（knowledge の規約『フォルダ構成』）

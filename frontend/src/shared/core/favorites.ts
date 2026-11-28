@@ -16,3 +16,8 @@ export const favoritesOnly = <T extends { id: string }>(items: readonly T[], fav
 
 /** 登録していなければ末尾に加え、登録していれば除外する */
 export const toggleFavorite = (favorites: readonly string[], id: string): string[] => (favorites.includes(id) ? favorites.filter((one) => one !== id) : [...favorites, id]);
+
+/** 端末に残った前のバージョンのお気に入りのうち、記録にあり、ワークスペースのお気に入りに無い ID を、端末の並びの順に重なりを除いて返却する */
+export const legacyFavoritesToSend = (legacy: readonly string[], known: ReadonlySet<string>, current: ReadonlySet<string>): string[] => [
+  ...new Set(legacy.filter((id) => known.has(id) && !current.has(id))),
+];

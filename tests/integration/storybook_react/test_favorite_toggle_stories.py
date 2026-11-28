@@ -12,6 +12,7 @@ STATES = (
     "shared-favoritetoggle--off",
     "shared-favoritetoggle--on",
     "shared-favoritetoggle--focused",
+    "shared-favoritetoggle--disabled",
 )
 
 # 星のボタンの読み上げ名（ストーリーの title は「画面の配色の比較」）
@@ -52,3 +53,14 @@ def test_focused(open_story: OpenStory) -> None:
     button = page.get_by_role("button", name=BUTTON_NAME)
     expect(button).to_be_focused()
     assert button.evaluate("(el) => getComputedStyle(el).outlineStyle") != "none"
+
+
+def test_disabled(open_story: OpenStory) -> None:
+    """配る書き出しの星は塗ったまま押せず、押しても状態を変えない（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-favoritetoggle--disabled")
+    # 検証
+    button = page.get_by_role("button", name=BUTTON_NAME)
+    expect(button).to_be_disabled()
+    expect(button).to_have_attribute("aria-pressed", "true")
+    expect(button).to_have_attribute("data-favorite", "on")
