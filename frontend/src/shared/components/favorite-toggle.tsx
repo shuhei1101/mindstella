@@ -8,17 +8,20 @@ export type FavoriteToggleProps = {
   /** お気に入りに登録しているか */
   on: boolean;
   onToggle: () => void;
+  /** 押せないか（配る書き出し） */
+  disabled?: boolean;
   className?: string;
 };
 
-export const FavoriteToggle = ({ title, on, onToggle, className }: FavoriteToggleProps) => (
+export const FavoriteToggle = ({ title, on, onToggle, disabled = false, className }: FavoriteToggleProps) => (
   <button
     type="button"
     data-favorite={on ? "on" : "off"}
     aria-pressed={on}
     aria-label={`${title}をお気に入りに登録`}
     title={on ? "お気に入りを解除" : "お気に入りに登録"}
-    className={cn("relative z-10 inline-flex size-6 flex-none cursor-pointer items-center justify-center rounded-control hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-ring", on ? "text-mark" : "text-subtle-foreground hover:text-foreground", className)}
+    disabled={disabled}
+    className={cn("relative z-10 inline-flex size-6 flex-none cursor-pointer items-center justify-center rounded-control hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-transparent", on ? "text-mark" : "text-subtle-foreground hover:text-foreground", className)}
     onClick={(event) => {
       // カード・行を開く操作へ伝えない
       event.stopPropagation();

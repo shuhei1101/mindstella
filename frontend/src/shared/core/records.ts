@@ -224,6 +224,8 @@ export type MindmapData = Record<Kind, Item[]> & {
   settings_problem?: string[] | null;
   /** 画面が読み込む mdmark の ref（設定の mdmark のバージョンをサーバーが解決したもの）。前の版の配信は持たない */
   mdmark_ref?: string;
+  /** お気に入りの項目の ID（登録した順。記録に無い ID も含む）。前の版の配信は持たない */
+  favorites?: string[];
 };
 
 /** 記録の索引 */

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { connectEvents } from "@/shared/adapters/events-client";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
+import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
 import { markRead, prune } from "@/shared/stores/read-changes-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
 import { resetVoiceStore } from "@/shared/stores/voice-store";
@@ -445,4 +446,20 @@ describe("PreviewShell", () => {
     await waitFor(() => expect(screen.queryByText("MindStella のセッションを再起動できませんでした")).toBeNull());
     close();
   });
+
+  // 変更できなかった旨を画面の下に出して消す（異常系）
+  test("preview_shell_when_favorite_failed", async () => {
+    // 準備
+    renderRoute("/?tab=tasks");
+    await screen.findByRole("button", { name: "T-1の題" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // 実行
+    act(() => { showFavoriteFailure("書き込めません"); });
+    // 検証
+    expect(await screen.findByRole("alert")).toHaveTextContent("お気に入りを変更できませんでした。書き込めません");
+    act(() => { vi.advanceTimersByTime(6000); });
+    await waitFor(() => { expect(screen.queryByText("お気に入りを変更できませんでした。書き込めません")).toBeNull(); });
+    vi.useRealTimers();
+  });
 });
+

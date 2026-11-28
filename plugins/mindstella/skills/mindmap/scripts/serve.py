@@ -64,6 +64,7 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
+from favorites import FAVORITES_FILE, set_favorite_from_preview
 from presets import create_preset_from_preview
 from files_serve import (
     FILE_SECURITY_HEADERS,
@@ -188,6 +189,9 @@ SPA_DIR = "spa"
 # 設定の既定の書き換えと、設定の再読み込みのパス
 CONFIG_DISPLAY_PATH = "/api/config/display"
 PRESETS_PATH = "/api/presets"
+
+# 画面からのお気に入りの登録・解除の受け付け
+FAVORITES_PATH = "/api/favorites"
 CONFIG_RELOAD_PATH = "/api/config/reload"
 
 # JSON・HTML・問題の応答の `Content-Type`
@@ -671,6 +675,8 @@ class PreviewEndpoint:
             )
         if path == PRESETS_PATH:
             return await _write(request, context, create_preset_from_preview, HTTPStatus.CREATED)
+        if path == FAVORITES_PATH:
+            return await _write(request, context, set_favorite_from_preview, HTTPStatus.OK)
         if path == TRANSCRIPTIONS_PATH:
             return await self._transcribe(request, context)
         return _to_starlette(problem_response(HTTPStatus.NOT_FOUND, f"パスがありません: {path}"))
@@ -1194,6 +1200,7 @@ def workspace_signature(root: Path) -> str:
         THREADS_FILE,
         CHANGES_FILE,
         EDITS_FILE,
+        FAVORITES_FILE,
     ]
     # 本文の Markdown と HTML（直下の `docs/` の直下）も、記録のフォルダからの名前で見る
     records = records_root(root)

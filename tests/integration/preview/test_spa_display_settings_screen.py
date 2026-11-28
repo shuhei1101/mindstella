@@ -6,7 +6,7 @@ import json
 
 from playwright.sync_api import Locator, Page, expect
 from preview_spa_helpers import assert_below_topbar, open_spa
-from preview_favorites_helpers import seed_prefs
+from preview_favorites_helpers import seed_favorites, seed_prefs, workspace_favorites
 
 import pytest
 
@@ -242,7 +242,8 @@ def test_favorites_section(page: Page, spa_preview: str) -> None:
 def test_favorites_reset_keeps_registration(page: Page, spa_preview: str) -> None:
     """「既定に戻す」はお気に入りの 2 つの上書きを外し、お気に入りの登録は残す（正常系）。"""
     # 準備
-    seed_prefs(page, {"favorites": ["D-1"], "favoritesFirst": False, "favoritesOnly": True})
+    seed_favorites(spa_preview, ["D-1"])
+    seed_prefs(page, {"favoritesFirst": False, "favoritesOnly": True})
     _open(page, spa_preview)
     # 実行
     _panel(page).get_by_role("button", name="既定に戻す").click()
@@ -250,7 +251,7 @@ def test_favorites_reset_keeps_registration(page: Page, spa_preview: str) -> Non
     prefs = _prefs(page)
     assert prefs.get("favoritesFirst") is None
     assert prefs.get("favoritesOnly") is None
-    assert prefs.get("favorites") == ["D-1"]
+    assert workspace_favorites(page) == ["D-1"]
 
 
 def test_body_padding_when_narrow(page: Page, spa_preview: str) -> None:

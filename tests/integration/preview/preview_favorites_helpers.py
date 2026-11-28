@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import urllib.request
 
 from playwright.sync_api import Page, expect
 
@@ -10,11 +11,19 @@ from playwright.sync_api import Page, expect
 PREFS_KEY_JS = "'mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')"
 
 
-def stored_favorites(page: Page) -> list[str]:
-    """端末の保存領域のお気に入りの ID を返す。"""
-    prefs = json.loads(page.evaluate(f"localStorage.getItem({PREFS_KEY_JS}) ?? '{{}}'"))
-    favorites: list[str] = prefs.get("favorites") or []
+def workspace_favorites(page: Page) -> list[str]:
+    """開いている画面のワークスペースのお気に入りの ID を、記録の取得から返す。"""
+    favorites: list[str] = page.evaluate("async () => (await (await fetch('api/records')).json()).favorites ?? []")
     return favorites
+
+
+def seed_favorites(url: str, ids: list[str]) -> None:
+    """画面を開く前に、配信の画面からの登録でワークスペースのお気に入りへ ID を並びの順に登録する。"""
+    for item_id in ids:
+        body = json.dumps({"id": item_id, "favorite": True}).encode("utf-8")
+        request = urllib.request.Request(f"{url.rstrip('/')}/api/favorites", data=body, method="POST", headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(request) as response:
+            assert response.status == 200
 
 
 def seed_prefs(page: Page, prefs: dict[str, object]) -> None:
@@ -27,16 +36,18 @@ def seed_prefs(page: Page, prefs: dict[str, object]) -> None:
 
 
 def assert_card_star_toggles(page: Page, item_id: str, title: str) -> None:
-    """カードの右上の星を押すと登録・解除され、カードは開かない。"""
+    """カードの右上の星を押すとワークスペースのお気に入りに登録・解除され、カードは開かない。"""
     star = page.locator(f"[data-card='{item_id}']").get_by_role("button", name=f"{title}をお気に入りに登録")
     expect(star).to_have_attribute("aria-pressed", "false")
-    star.click()
+    with page.expect_response(lambda response: response.url.endswith("/api/favorites")):
+        star.click()
     expect(star).to_have_attribute("aria-pressed", "true")
-    assert item_id in stored_favorites(page)
+    assert item_id in workspace_favorites(page)
     expect(page.get_by_role("complementary", name="詳細")).to_have_count(0)
-    star.click()
+    with page.expect_response(lambda response: response.url.endswith("/api/favorites")):
+        star.click()
     expect(star).to_have_attribute("aria-pressed", "false")
-    assert item_id not in stored_favorites(page)
+    assert item_id not in workspace_favorites(page)
 
 
 def assert_star_column(page: Page, favorite_id: str) -> None:

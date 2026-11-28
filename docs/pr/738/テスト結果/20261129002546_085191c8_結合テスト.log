@@ -1,0 +1,39 @@
+# TL-3（結合テスト（バック））
+$ .venv/bin/pytest -p no:cacheprovider -q tests/integration/server/test_set_favorite.py tests/integration/server/test_favorites_endpoint.py tests/integration/server/test_events.py tests/integration/server/test_records.py tests/integration/server/test_mcp_server.py tests/integration/plugin/test_agent_flows.py
+45 passed in 157.08s (0:02:37)
+exit:0
+
+# TL-4（結合テスト（フロント））: 並べて回すと途中でブラウザが落ちたため（TargetClosedError）、ファイルごとに回した
+$ pytest tests/integration/preview/test_spa_open.py
+49 passed in 92.47s (0:01:32)
+exit:0
+$ pytest tests/integration/preview/test_spa_detail_panel_screen.py
+146 passed in 250.89s (0:04:10)
+exit:0
+$ pytest tests/integration/preview/test_spa_detail_fullscreen_screen.py
+9 passed in 21.43s
+exit:0
+$ pytest tests/integration/preview/test_spa_docs_screen.py
+45 passed in 61.89s (0:01:01)
+exit:0
+$ pytest tests/integration/preview/test_spa_decisions_screen.py
+40 passed in 44.66s
+exit:0
+$ pytest tests/integration/preview/test_spa_tasks_screen.py
+32 passed in 42.73s
+exit:0
+$ pytest tests/integration/preview/test_spa_records_screen.py
+38 passed in 53.72s
+exit:0
+$ pytest tests/integration/preview/test_spa_display_settings_screen.py
+17 passed in 27.50s
+exit:0
+$ pytest tests/integration/storybook_react/test_favorite_toggle_stories.py
+8 passed in 4.27s
+exit:0
+$ pytest tests/integration/storybook_react/test_item_card_stories.py
+25 passed in 14.62s
+exit:0
+$ pytest tests/integration/storybook_react/test_table_stories.py
+44 passed in 26.16s
+exit:0

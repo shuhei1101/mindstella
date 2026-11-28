@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { favoritesFirst, favoritesOnly, toggleFavorite } from "@/shared/core/favorites";
+import { favoritesFirst, favoritesOnly, legacyFavoritesToSend, toggleFavorite } from "@/shared/core/favorites";
 
 const items = (...ids: string[]) => ids.map((id) => ({ id }));
 
@@ -40,5 +40,15 @@ describe("toggleFavorite", () => {
     // 検証
     expect(result).toEqual(expected);
     expect(favorites).toEqual(before);
+  });
+});
+
+describe("legacyFavoritesToSend", () => {
+  // 記録に無い ID と登録済みの ID を除く（正常系）
+  test("legacy_favorites_to_send", () => {
+    // 実行
+    const result = legacyFavoritesToSend(["A-3", "A-9", "A-1", "A-3"], new Set(["A-1", "A-2", "A-3"]), new Set(["A-1"]));
+    // 検証
+    expect(result).toEqual(["A-3"]);
   });
 });

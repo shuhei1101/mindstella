@@ -486,3 +486,7 @@ items:
     summary: プレビュー / use-favorites
   - page: MOD-721-3.tsx.yaml
     summary: プレビュー / favorite-toggle
+  - page: MOD-727-1.py.yaml
+    summary: サーバー / お気に入り / favorites.py
+  - page: MOD-727-2.ts.yaml
+    summary: プレビュー / favorite-notice-store
