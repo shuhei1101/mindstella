@@ -70,11 +70,17 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T13:56:12.509611+00:00'
   - process: 部品設計
-    status: todo
+    status: skipped
     note: '#683 の抜けの修正で変わる部品と、#627・#714 の修正が Markdownの本文（CMP-489-6）に及ぶ場合'
+    reason: '#683 の突き合わせで新たな抜けが無く、#714 の原因は mdmark の #824・#828 で修正済み、#627 の原因は mdmark#725 で修正済みのため、部品の引数・状態は変わらない（計画書『プレビュー』）。実装の工程の再検査・計測で利用側の修正が要ると分かったら todo に戻す'
+    updated_by: planner
+    updated_at: '2026-11-28T14:33:01.820491+00:00'
   - process: 画面設計
-    status: todo
+    status: skipped
     note: '#683 の抜けの修正で変わる画面と、#652 の失敗の通知を画面に出す場合のトップバー'
+    reason: '#683 の突き合わせで新たな抜けが無く、#652 の失敗の通知はユーザーの確認で Discord に決まり画面に出さないため、画面の要素は変わらない'
+    updated_by: planner
+    updated_at: '2026-11-28T14:33:01.820491+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
