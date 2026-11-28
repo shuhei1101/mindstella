@@ -474,6 +474,15 @@ files:
   tags:
   - tool:pytest
   - topic:結合テスト
+- path: integration/server/test_preview_hook_failure.py
+  name: 配信のフックの失敗の通知の結合テスト
+  description: 配信のフックの失敗の通知（フックの失敗をログに記録し、Discord の Webhook へ送信する）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-652-1
+    type: see_also
 - path: integration/server/test_preview_serve.py
   name: プレビューの配信の結合テスト
   description: プレビューの配信（GET /w/{workspace}/ と静的なファイル・前の画面の URL の再送信）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
