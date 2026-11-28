@@ -24,4 +24,18 @@ describe("FavoriteToggle", () => {
     expect(onParent).not.toHaveBeenCalled();
     expect(button).toHaveAttribute("aria-pressed", String(on));
   });
+
+  // 押せない星（正常系）
+  test("favorite_toggle_when_disabled", async () => {
+    // 準備
+    const onToggle = vi.fn();
+    render(<FavoriteToggle title="題" on onToggle={onToggle} disabled />);
+    const button = screen.getByRole("button", { name: "題をお気に入りに登録" });
+    // 実行
+    await userEvent.click(button);
+    // 検証
+    expect(button).toBeDisabled();
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(button).toHaveAttribute("data-favorite", "on");
+  });
 });

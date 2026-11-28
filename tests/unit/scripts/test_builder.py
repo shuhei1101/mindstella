@@ -145,6 +145,7 @@ def test_collect_preview_data(make_workspace: MakeWorkspace, make_item: MakeItem
         "built_at",
         "settings_problem",
         "mdmark_ref",
+        "favorites",
     }
     assert data["mdmark_ref"] == "develop"
     assert data["bodies"] == {"../docs/A-1.mark.md": "資料の本文\n"}
@@ -229,6 +230,41 @@ def test_collect_preview_data_turn_point(
     data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
     # 検証
     assert (data["changes"]["turn_seq"], data["changes"]["turn_at"]) == expected
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        pytest.param(None, [], id="missing"),
+        pytest.param(
+            "items:\n- id: D-1\n  added: '2026-11-28T00:00:00+00:00'\n- id: D-9\n  added: '2026-11-28T00:01:00+00:00'\n",
+            ["D-1", "D-9"],
+            id="recorded",
+        ),
+    ],
+)
+def test_collect_preview_data_with_favorites(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    content: str | None,
+    expected: list[str],
+) -> None:
+    """お気に入りを favorites に入れる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    _write_text_if_given(root / RECORD_DIR / "favorites.yaml", content)
+    workspace = store.load_workspace(root)
+    # 実行
+    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
+    # 検証
+    assert data["favorites"] == expected
+
+
+def _write_text_if_given(path: Path, content: str | None) -> None:
+    """中身を渡されたときだけファイルを書く（None はファイルを作らない）。"""
+    if content is None:
+        return
+    path.write_text(content, encoding="utf-8")
 
 def test_escape_for_script() -> None:
     """置き換えた文字列は </script> を含まず、JSON として読むと元に戻る（正常系）。"""

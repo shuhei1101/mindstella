@@ -44,6 +44,7 @@ EXPECTED_TOOL_NAMES = (
     "create_preset",
     "update_preset",
     "delete_preset",
+    "set_favorite",
     "adopt",
     "edit_option",
     "changes_since_read",
@@ -699,6 +700,27 @@ def test_build_server_when_user_choices(
     assert result.structured_content is not None
     assert [item["id"] for item in result.structured_content["items"]] == ["D-1"]
     assert snapshot_tree(root) == before
+
+
+def test_build_server_when_set_favorite(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """set_favorite でお気に入りを書き、保持した記録の応答を捨てる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"))
+    previews = serve.PreviewRegistry(threading.Lock(), port=8784)
+    discarded: list[Path] = []
+    monkeypatch.setattr(previews, "discard_records", discarded.append)
+    mcp_server = _build(previews)
+    # 実行
+    result = _run_async(
+        mcp_server.call_tool("set_favorite", {"workspace": str(root), "id": "A-1", "favorite": True})
+    )
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is False
+    assert result.structured_content == {"favorites": ["A-1"], "changed": True}
+    assert discarded == [root]
 
 
 def test_build_server_when_relative_without_session() -> None:

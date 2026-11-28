@@ -1439,6 +1439,16 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+- path: unit/scripts/test_favorites.py
+  name: お気に入りの単体テスト
+  description: favorites.py（ワークスペースのお気に入りの読み取りと登録・解除）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:お気に入り
+  - topic:単体テスト
+  related:
+  - to: MOD-727-1
+    type: tests
 - path: unit/scripts/test_presets.py
   name: 絞り込みのプリセットの単体テスト
   description: presets.py（タグの式の検証・当てはめ・件数と、プリセットの作成・更新・削除）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。

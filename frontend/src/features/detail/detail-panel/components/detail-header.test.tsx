@@ -1,10 +1,13 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 
 import { stubRecords } from "@/testing/msw/fixtures";
 import { DetailHeader, type DetailHeaderProps } from "@/features/detail/detail-panel/components/detail-header";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { sampleRecordLookup } from "@/testing/record-lookup";
+import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter, renderRoute } from "@/testing/render";
 
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
@@ -105,4 +108,25 @@ describe("DetailHeader", () => {
     if (badge === null) expect(within(button).queryByText(/\d/)).toBeNull();
     else expect(within(button).getByText(badge)).toBeInTheDocument();
   });
+
+  // 見出しの星で登録する（正常系）
+  test("detail_header_when_favorite", async () => {
+    // 準備
+    stubRecords({ favorites: [] });
+    const posts: unknown[] = [];
+    server.use(http.post("*/api/favorites", async ({ request }) => {
+      posts.push(await request.json());
+      return HttpResponse.json({ favorites: ["D-2"] });
+    }));
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ editable: true })} />);
+    const star = await screen.findByRole("button", { name: "保存先を決めるをお気に入りに登録" });
+    const edit = screen.getByRole("button", { name: "編集する" });
+    // 実行
+    await userEvent.click(star);
+    // 検証
+    expect(star.compareDocumentPosition(edit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await waitFor(() => { expect(star).toHaveAttribute("aria-pressed", "true"); });
+    await waitFor(() => { expect(posts).toEqual([{ id: "D-2", favorite: true }]); });
+  });
 });
+

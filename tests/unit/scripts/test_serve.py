@@ -996,6 +996,20 @@ def test_workspace_signature_with_edits(make_workspace: MakeWorkspace, make_item
     assert after != before
 
 
+def test_workspace_signature_with_favorites(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """お気に入りの書き換えでもマーカーが変わる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    before = serve.workspace_signature(root)
+    # 実行
+    (root / RECORD_DIR / "favorites.yaml").write_text(
+        "items:\n- id: D-1\n  added: '2026-11-28T00:00:00+00:00'\n", encoding="utf-8"
+    )
+    after = serve.workspace_signature(root)
+    # 検証
+    assert after != before
+
+
 class _ScriptedSignature:
     """決めた印を順に返す、書き換えの印を作る代わりの関数。"""
 

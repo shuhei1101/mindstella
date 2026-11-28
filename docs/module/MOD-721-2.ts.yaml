@@ -37,6 +37,12 @@ functions:
         condition: 埋め込みの記録の `favorites` が `[D-1]`。`toggle('D-1')`
         mock: 埋め込みの記録の要素
         expected: '`ids` が `{D-1}`・`disabled` 真で、要求を送信しない'
+      - name: test_use_favorites_when_clear_only
+        case: 正常
+        summary: 絞り込みの上書きを外す
+        condition: '保存領域が `minimap: false`・`favoritesOnly: true` で `clearOnly()`'
+        mock: '`localStorage`'
+        expected: '`favoritesOnly` が `null` で、`minimap` は残る'
   - name: useLegacyFavoritesMigration
     title: 端末に残ったお気に入りの移し替え
     kind: フック
