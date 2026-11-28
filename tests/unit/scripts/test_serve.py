@@ -525,7 +525,9 @@ def test_stop_all_when_stop_hook_fails(
     # 準備
     notified: list[tuple[str, str, str]] = []
 
-    def _notify(name: str, kind: str, reason: str, detail: str, url: str | None) -> threading.Thread:
+    def _notify(
+        name: str, kind: str, reason: str, detail: str, url: str | None
+    ) -> threading.Thread:
         """送信せずに種類・理由・詳細を控え、終了済みのスレッドを返却する。"""
         notified.append((kind, reason, detail))
         done = threading.Thread(target=lambda: None)
@@ -722,9 +724,7 @@ def test_run_hook(tmp_path: Path) -> None:
 def test_run_hook_when_command_missing() -> None:
     """コマンドが無ければ None で例外を送出しない（異常系）。"""
     # 実行
-    process = serve.run_hook(
-        ("mindstella-no-such-command",), 8784, "家計簿", "/w/mindstella-x-1/"
-    )
+    process = serve.run_hook(("mindstella-no-such-command",), 8784, "家計簿", "/w/mindstella-x-1/")
     # 検証
     assert process is None
 
@@ -740,7 +740,9 @@ def _hook_target() -> serve.HookTarget:
     )
 
 
-def _record_reports(monkeypatch: pytest.MonkeyPatch, thread: threading.Thread | None = None) -> list[tuple[str, str, str]]:
+def _record_reports(
+    monkeypatch: pytest.MonkeyPatch, thread: threading.Thread | None = None
+) -> list[tuple[str, str, str]]:
     """serve.report_hook_failure を、種類・理由・詳細を控えて thread を返却する関数に差し替え、控える入れ物を返却する。"""
     reports: list[tuple[str, str, str]] = []
 
@@ -762,7 +764,9 @@ def test_watch_hook_when_exit_code(monkeypatch: pytest.MonkeyPatch) -> None:
     """0 以外で終了したら終了コードで報告する（正常系）。"""
     # 準備
     reports = _record_reports(monkeypatch)
-    process = serve.run_hook(_python_hook("raise SystemExit(2)"), 8784, "kakeibo", "/w/mindstella-x-1/")
+    process = serve.run_hook(
+        _python_hook("raise SystemExit(2)"), 8784, "kakeibo", "/w/mindstella-x-1/"
+    )
     # 実行
     thread = serve.watch_hook(process, _hook_target())
     thread.join(timeout=HTTP_TIMEOUT_SEC)
@@ -775,7 +779,9 @@ def test_watch_hook_when_succeeds(monkeypatch: pytest.MonkeyPatch) -> None:
     """終了コード 0 なら報告しない（正常系）。"""
     # 準備
     reports = _record_reports(monkeypatch)
-    process = serve.run_hook(_python_hook("raise SystemExit(0)"), 8784, "kakeibo", "/w/mindstella-x-1/")
+    process = serve.run_hook(
+        _python_hook("raise SystemExit(0)"), 8784, "kakeibo", "/w/mindstella-x-1/"
+    )
     # 実行
     thread = serve.watch_hook(process, _hook_target())
     thread.join(timeout=HTTP_TIMEOUT_SEC)
@@ -787,7 +793,9 @@ def test_watch_hook_when_timeout(monkeypatch: pytest.MonkeyPatch) -> None:
     """上限まで終了しなければ時間切れで報告し、プロセスは止めない（正常系）。"""
     # 準備
     reports = _record_reports(monkeypatch)
-    process = serve.run_hook(_python_hook("import time; time.sleep(5)"), 8784, "kakeibo", "/w/mindstella-x-1/")
+    process = serve.run_hook(
+        _python_hook("import time; time.sleep(5)"), 8784, "kakeibo", "/w/mindstella-x-1/"
+    )
     assert process is not None
     # 実行
     thread = serve.watch_hook(process, _hook_target(), timeout=0.2)
@@ -817,7 +825,9 @@ def test_wait_hooks(monkeypatch: pytest.MonkeyPatch) -> None:
     succeeded = serve.run_hook(_python_hook("raise SystemExit(0)"), 8784, "a", "/w/a/")
     failed = serve.run_hook(_python_hook("raise SystemExit(2)"), 8784, "b", "/w/b/")
     # 実行
-    serve.wait_hooks([(succeeded, _hook_target()), (failed, _hook_target()), (None, _hook_target())])
+    serve.wait_hooks(
+        [(succeeded, _hook_target()), (failed, _hook_target()), (None, _hook_target())]
+    )
     # 検証
     assert sorted(reports) == [("start", "exit_code", "2"), ("start", "not_started", "")]
 
@@ -834,7 +844,9 @@ def test_wait_hooks_when_many_time_out(monkeypatch: pytest.MonkeyPatch) -> None:
     ]
     started = time.monotonic()
     # 実行
-    serve.wait_hooks([(process, _hook_target()) for process in processes], timeout=0.3, send_timeout=0.3)
+    serve.wait_hooks(
+        [(process, _hook_target()) for process in processes], timeout=0.3, send_timeout=0.3
+    )
     elapsed = time.monotonic() - started
     # 検証
     assert reports == [("start", "timeout", "0")] * 3
@@ -845,7 +857,9 @@ def test_wait_hooks_when_many_time_out(monkeypatch: pytest.MonkeyPatch) -> None:
         process.wait()
 
 
-def test_report_hook_failure(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+def test_report_hook_failure(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     """ログに記録して通知を呼ぶ（正常系）。"""
     # 準備
     notified: list[tuple[str, str, str, str, str | None]] = []
