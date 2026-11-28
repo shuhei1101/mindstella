@@ -35,6 +35,8 @@ import type {
   EditInput,
   EditReply,
   Edits,
+  FavoriteInput,
+  Favorites,
   Loc,
   PresetCreated,
   PresetInput,
@@ -56,7 +58,7 @@ import type {
 } from './model';
 
 
-export const getGetRecordsResponseMock = (overrideResponse: Partial<Extract<Records, object>> = {}): Records => ({settings: {summary: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), display: faker.helpers.arrayElement([{visible_kinds: faker.helpers.arrayElement([faker.helpers.arrayElements(Object.values(Kind)), undefined])}, undefined]), transcription: faker.helpers.arrayElement([{action: faker.helpers.arrayElement([faker.helpers.arrayElement(['review','send','insert'] as const), undefined]), preset: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])}, undefined])}, decisions: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), tasks: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), research: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), docs: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), terms: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), notes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), logs: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), derived: {ready: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}})))}, built_at: faker.string.alpha({length: {min: 10, max: 20}}), ...overrideResponse})
+export const getGetRecordsResponseMock = (overrideResponse: Partial<Extract<Records, object>> = {}): Records => ({settings: {summary: faker.string.alpha({length: {min: 10, max: 20}}), description: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined]), display: faker.helpers.arrayElement([{visible_kinds: faker.helpers.arrayElement([faker.helpers.arrayElements(Object.values(Kind)), undefined])}, undefined]), transcription: faker.helpers.arrayElement([{action: faker.helpers.arrayElement([faker.helpers.arrayElement(['review','send','insert'] as const), undefined]), preset: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null])}, undefined])}, decisions: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), tasks: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), research: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), docs: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), terms: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), notes: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), logs: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), title: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), undefined])})), derived: {ready: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}})))}, built_at: faker.string.alpha({length: {min: 10, max: 20}}), favorites: faker.helpers.arrayElement([Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), undefined]), ...overrideResponse})
 
 export const getGetCommentsResponseMock = (overrideResponse: Partial<Extract<Comments, object>> = {}): Comments => ({items: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}})})), ...overrideResponse})
 
@@ -93,6 +95,8 @@ export const getMarkThreadSeenResponseMock = (overrideResponse: Partial<Extract<
 export const getPutConfigDisplayResponseMock = (overrideResponse: Partial<Extract<DisplayReply, object>> = {}): DisplayReply => ({display: {visible_kinds: faker.helpers.arrayElements(Object.values(Kind))}, ...overrideResponse})
 
 export const getPostPresetResponseMock = (overrideResponse: Partial<Extract<PresetCreated, object>> = {}): PresetCreated => ({preset: {name: faker.string.alpha({length: {min: 10, max: 20}}), filter: {}}, count: faker.number.int(), ...overrideResponse})
+
+export const getPostFavoritesResponseMock = (overrideResponse: Partial<Extract<Favorites, object>> = {}): Favorites => ({favorites: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), ...overrideResponse})
 
 export const getGetTranscriptionResponseMock = (overrideResponse: Partial<Extract<TranscriptionStatus, object>> = {}): TranscriptionStatus => ({available: faker.datatype.boolean(), reason: faker.helpers.arrayElement([faker.helpers.arrayElement(['stopped','unsupported'] as const), null]), detail: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), presets: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), action: faker.helpers.arrayElement(['review','send','insert'] as const), preset: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), ...overrideResponse})
 
@@ -295,6 +299,18 @@ export const getPostPresetMockHandler = (overrideResponse?: PresetCreated | ((in
   }, options)
 }
 
+export const getPostFavoritesMockHandler = (overrideResponse?: Favorites | ((info: Parameters<HttpResponseResolver<PathParams, FavoriteInput>>[0]) => Promise<Favorites> | Favorites), options?: RequestHandlerOptions) => {
+  return http.post<PathParams, FavoriteInput>('*/api/favorites', async (info: Parameters<HttpResponseResolver<PathParams, FavoriteInput>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getPostFavoritesResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getGetTranscriptionMockHandler = (overrideResponse?: TranscriptionStatus | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TranscriptionStatus> | TranscriptionStatus), options?: RequestHandlerOptions) => {
   return http.get('*/api/transcription', async (info: Parameters<HttpResponseResolver>[0]) => {
 
@@ -371,6 +387,7 @@ export const getMindstellaPreviewMock = () => [
   getMarkThreadSeenMockHandler(),
   getPutConfigDisplayMockHandler(),
   getPostPresetMockHandler(),
+  getPostFavoritesMockHandler(),
   getGetTranscriptionMockHandler(),
   getPostTranscriptionMockHandler(),
   getSendNowMockHandler(),

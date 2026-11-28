@@ -26,7 +26,7 @@ export type Prefs = {
   focusAfterAdd?: "input" | "none" | null;
   /** 1 文字のショートカット（一覧の並びの前後の `j`・`k`）を使用しない上書き。null・無しは使用する */
   singleKeyShortcuts?: false | null;
-  /** お気に入りに登録した項目の ID（キーがワークスペースごとなので、そのワークスペースの項目だけ） */
+  /** 前のバージョンでお気に入りに登録した項目の ID（キーがワークスペースごとなので、そのワークスペースの項目だけ）。参照するのは移し替えだけで、全件を移したらキーを削除する */
   favorites?: string[];
   /** カードの一覧でお気に入りを先頭に並べない上書き。null・無しは先頭に並べる */
   favoritesFirst?: false | null;

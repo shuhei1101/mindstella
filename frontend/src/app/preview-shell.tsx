@@ -31,6 +31,7 @@ import { voiceDestinationExists } from "@/shared/core/voice";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
 import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
+import { useLegacyFavoritesMigration } from "@/shared/hooks/use-favorites";
 import { usePreviewSearch, type VoiceTarget } from "@/shared/hooks/use-preview-search";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
 import { useRecords } from "@/shared/hooks/use-records";
@@ -41,6 +42,7 @@ import { useConnectionStore } from "@/shared/stores/connection-store";
 import { useDuplicateIdsStore, useShownDuplicateIds } from "@/shared/stores/duplicate-ids-store";
 import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-store";
 import { clearDisplayNotice, displayChanged, sameDisplay, useDisplayNoticeAt } from "@/shared/stores/display-notice-store";
+import { clearFavoriteNotice, useFavoriteNotice } from "@/shared/stores/favorite-notice-store";
 import { writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune, useUnreadSetIds } from "@/shared/stores/read-changes-store";
 import { restoreAnchor, useStale } from "@/shared/stores/refresh-hold-store";
@@ -191,6 +193,14 @@ export const PreviewShell = () => {
     const timer = window.setTimeout(clearDisplayNotice, DISPLAY_NOTICE_MS);
     return () => { window.clearTimeout(timer); };
   }, [noticeAt]);
+  useLegacyFavoritesMigration();
+  const favoriteNotice = useFavoriteNotice();
+  const favoriteNoticeAt = favoriteNotice?.at ?? null;
+  useEffect(() => {
+    if (favoriteNoticeAt === null) return undefined;
+    const timer = window.setTimeout(clearFavoriteNotice, DISPLAY_NOTICE_MS);
+    return () => { window.clearTimeout(timer); };
+  }, [favoriteNoticeAt]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   // コメントの一覧から詳細パネルを開いたか。開いているパネルが変わったら、描いている途中で戻す
@@ -377,6 +387,12 @@ export const PreviewShell = () => {
         <p role="status" className="fixed bottom-4 left-1/2 z-40 m-0 flex -translate-x-1/2 items-center gap-1 rounded-control bg-primary px-3 py-2 text-small text-primary-foreground">
           <Icon name="sliders" className="size-4" />
           ワークスペースの既定が変わりました。
+        </p>
+      )}
+      {favoriteNotice === null ? null : (
+        <p role="alert" className="fixed bottom-4 left-1/2 z-40 m-0 flex -translate-x-1/2 items-center gap-1 rounded-control bg-destructive px-3 py-2 text-small text-destructive-foreground">
+          <Icon name="alert" className="size-4" />
+          {favoriteNotice.text}
         </p>
       )}
       {historyOpen && rawIndex !== null ? (

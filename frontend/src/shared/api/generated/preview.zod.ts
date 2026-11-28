@@ -59,7 +59,8 @@ export const GetRecordsResponse = zod.looseObject({
   "derived": zod.object({
   "ready": zod.array(zod.string()).describe('前提が全て決着した未決定の検討事項の ID（連番の順）')
 }),
-  "built_at": zod.string()
+  "built_at": zod.string(),
+  "favorites": zod.array(zod.string()).optional().describe('お気に入りの項目の ID（登録した順。記録に無い ID も含む）')
 })
 
 
@@ -332,6 +333,22 @@ export const PostPresetResponse = zod.object({
   "filter": zod.record(zod.string(), zod.unknown())
 }),
   "count": zod.int()
+})
+
+
+/**
+ * @summary 項目をワークスペースのお気に入り（favorites.yaml）に登録・解除する
+ */
+
+
+
+export const PostFavoritesBody = zod.object({
+  "id": zod.string().min(1),
+  "favorite": zod.boolean()
+})
+
+export const PostFavoritesResponse = zod.object({
+  "favorites": zod.array(zod.string())
 })
 
 

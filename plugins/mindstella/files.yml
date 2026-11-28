@@ -451,6 +451,9 @@ files:
   - topic:お気に入り
   related:
   - to: MOD-727-1
+    type: implements
+  - to: ER-489-1
+    type: implements
 - path: skills/mindmap/schemas/edits.schema.json
   name: 保存待ちの編集のスキーマ
   description: ワークスペースの保存待ちの編集の YAML の形式を決める JSON Schema。保存待ちの編集の YAML のキーを追加・変更するときに読む。
