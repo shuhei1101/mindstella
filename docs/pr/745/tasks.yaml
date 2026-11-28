@@ -87,11 +87,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T14:41:04.957391+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: '#736 の配信元の設定の改名・setup の突き合わせと、#641 のコメントの単語'
+    status: done
+    note: '#736 の配信元の設定の改名・setup の突き合わせと、#652 の公開ドキュメント。#641 のコードのコメントの単語は実装の工程で対応する'
+    updated_by: planner
+    updated_at: '2026-11-28T14:58:22.764081+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
     status: todo
+    note: '#652 の serve.py・notify.py、#641 のコードのコメント・docstring の単語、#714 の再検査、#627 の計測'
   - process: 結合テスト作成
     status: todo
