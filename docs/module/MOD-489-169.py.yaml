@@ -254,7 +254,7 @@ classes:
           4. 読んだ設定を初めの値に、`root`・ID・`_port`・`_write_lock`・`_external.allowed_hosts`・`_input_targets`・`_transcriber` で `ServeContext` を作り、`_servers` と `_by_id` に入れる
           5. そのワークスペースの変更の検知を始める（『変更の検知』の `ChangeDetector.start`。書き換えの鍵と入力の宛先を渡す）
              - `[INFO]` ワークスペースを配り始めた（ワークスペース、URL）
-          6. `_external.start_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパス（`page_path`）でフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="start"`、`HookTarget` の `title` は配信の文脈の設定（`ServeContext.settings` の今の値）の `title`、無ければフォルダの名前。`url` は `_url`）で見守る（終了を待たずに次へ進む）
+          6. `_external.start_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパス（`page_path`）でフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="start"`、`HookTarget` の `title` は配信の文脈の設定（`ServeContext.settings` の今の値）の `summary`（前後の空白を除く。空ならフォルダの名前。『セッションの管理』の `describe_workspace` と同じ取り方）。`url` は `_url`）で見守る（終了を待たずに次へ進む）
           7. URL と `True` を返す
         unit_tests:
           - name: test_start
@@ -365,7 +365,7 @@ classes:
         process: |-
           1. `_guard` を取り、`_by_id` で引いたワークスペースを `_servers`・`_by_id`・`_detectors` から除外して手元に取る
           2. `_guard` を放してから、手元の変更の検知の `ChangeDetector.stop` を呼ぶ
-          3. `_external.stop_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="stop"`）で見守る。フォルダを移したときの前のフォルダの終了時のフック（`start` の手順 2）も同じように見守る
+          3. `_external.stop_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="stop"`。`HookTarget` の `title`・`url` は、台帳から外した手元の配信の文脈から `start` の手順 6 と同じく作る）で見守る。フォルダを移したときの前のフォルダの終了時のフック（`start` の手順 2）も同じように見守る
         unit_tests:
           - name: test_stop_workspace
             case: 正常
@@ -401,7 +401,7 @@ classes:
         process: |-
           1. `_guard` を取り、`_servers`・`_by_id`・`_detectors` を空の辞書と入れ替えて、入れ替える前の中身を手元に取る（2 回目の呼び出しでは手元が空）
           2. `_guard` を放してから、手元の変更の検知ごとに `ChangeDetector.stop` を呼ぶ
-          3. `_external.stop_hook` があれば、手元の配信の文脈ごとに `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、全てを起動してから `wait_hooks`（`kind="stop"`）でまとめて終了を待ち、失敗の通知を送信し終えるまで戻らない
+          3. `_external.stop_hook` があれば、手元の配信の文脈ごとに `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、全てを起動してから `wait_hooks`（`kind="stop"`。`HookTarget` の `title`・`url` は、手元の配信の文脈ごとに `start` の手順 6 と同じく作る）でまとめて終了を待ち、失敗の通知を送信し終えるまで戻らない
         unit_tests:
           - name: test_stop_all
             case: 正常
@@ -2086,8 +2086,8 @@ functions:
       1. `daemon=True` のスレッドを起動して返す。スレッドの本体は次のとおり
       2. `process` が None の場合、`report_hook_failure(target, "not_started", "")` を呼んで終える
       3. `process.wait(timeout=timeout)` で待つ
-         - `subprocess.TimeoutExpired` の場合、`report_hook_failure(target, "timeout", 整数にした timeout)` を呼んで終える（プロセスは止めない）
-      4. 終了コードが 0 以外の場合、`report_hook_failure(target, "exit_code", 終了コード)` を呼ぶ
+         - `subprocess.TimeoutExpired` の場合、`report_hook_failure(target, "timeout", 整数にした timeout を文字列にした値)` を呼んで終える（プロセスは止めない）
+      4. 終了コードが 0 以外の場合、`report_hook_failure(target, "exit_code", 終了コードを文字列にした値)` を呼ぶ
     unit_tests:
       - name: test_watch_hook_when_exit_code
         case: 正常
