@@ -68,3 +68,6 @@ scope_out:
   - item: 反映作業の時期の決め方の AI Monitor の規約（テンプレート『PRドキュメント/反映作業』の 時期）の修正
     reason: AI Monitor のリポジトリの規約で、この作業 PR がマージされなくても同じ内容で成り立つ。単一ユースケース設計で内容を確かめてから ai-monitor へ起票する
     plan: to_file
+  - item: tests/integration/server/test_restart_session.py のテストが、実行ごとに違うテストで fail する（test_error_when_no_account・test_normal_when_usage_over_threshold・test_normal_when_specified_account_unavailable）
+    reason: develop（9d0ae48f）でも同じファイルが実行ごとに fail し、この作業 PR はこのファイルと sessions.py のコメントしか変えていない
+    plan: to_file

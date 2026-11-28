@@ -102,4 +102,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T17:11:37.501147+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: IF-652-1 の test_preview_hook_failure.py（5 つの流れ）を追加し、実行範囲の表の TL-3（74 ファイル）・TL-4（51 ファイル）が全 pass（test_restart_session.py の既存の不安定はスコープ外）
+    updated_by: planner
+    updated_at: '2026-11-28T20:36:09.755978+00:00'
