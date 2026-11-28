@@ -494,7 +494,9 @@ requirements:
     source_kind: 制限なし
     value: '30'
     unit: 秒（起動時のフックは 1 回ごと、終了時のフックは常駐サーバーの停止で立てた全ての分をまとめて、立ててから終わるまで）
-    rationale: 起動時のフックの待ちは `daemon` のスレッドで、配信と `preview_url` の応答を止めない。終了時のフックは常駐サーバーの停止を待たせるため、systemd --user の既定の停止の上限（`DefaultTimeoutStopSec` の 90 秒）から Webhook の送信を待つ上限（10 秒）を引いた残りより十分短くする。手元のフック（shuhdev-gateway への登録と削除）は 1 回が数秒で終わる。30 秒は、外部へ 1 回の要求を待つ上限（非機能要件『通信』の 30 秒）と同じ
+    rationale: 起動時のフックの待ちは `daemon` のスレッドで、配信と `preview_url` の応答を止めない。終了時のフックは常駐サーバーの停止を待たせるため、systemd --user の既定の停止の上限（`DefaultTimeoutStopSec` の 90 秒）から Webhook の送信を待つ上限（10 秒。停止のときの通知は同時に送信し、件数によらずまとめて 1 回分）を引いた残りより十分短くする。手元のフック（shuhdev-gateway への登録と削除）は 1 回が数秒で終わる。30 秒は、外部へ 1 回の要求を待つ上限（非機能要件『通信』の 30 秒）と同じ
     measurement: release ブランチで、常駐サーバーの標準エラーの `mindstella.preview.hook_failed` の `timeout` の行を数え、フックの呼び出しの 1% を超えたら見直す
     overflow: 上限を過ぎたら終わりを待つのをやめ、失敗の理由 `timeout` で『配信のフックの失敗の通知』を呼ぶ。フックのプロセスは止めない
+    refs:
+      - IF-652-1#
 lead: mindstella が外部の制約から逆算して決める値。
