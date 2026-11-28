@@ -49,4 +49,4 @@ docs:
 scope_out:
   - item: aituber の台本作成の手順で、台本の資料をお気に入りに登録する工程
     reason: aituber のエージェントフローの変更で、mindstella の要望に含まれない。本 PR の手段が決まらないと中身が決まらない
-    plan: to_file
+    plan: shuhei1101/aituber#307
