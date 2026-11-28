@@ -35,8 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T13:56:12.509611+00:00'
   - process: 単一ユースケース設計
-    status: todo
-    note: '#600 は SC-605-1（常駐サーバーの起動）、#652 は SC-489-10（プレビューを外から見る）のフックの失敗の分岐'
+    status: done
+    note: 'SC-489-10 に異常シナリオ（起動時のフックが失敗する）を追加（#652）。#600 は #642 で達成済みで SC-605-1 は変えない'
+    updated_by: planner
+    updated_at: '2026-11-28T14:02:45.029541+00:00'
   - process: モック作成
     status: skipped
     reason: 既存の画面の部品の配置を変えない（判定フローチャート『モック要否』）

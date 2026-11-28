@@ -1,19 +1,18 @@
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-605-1.yaml
-    impact: changed
-    detail: 常駐サーバーを起動し直した後に、止まる前に配っていたワークスペースの画面を外部へ公開し直す（#600。着手時の確認で要らなければ none に戻す）
+    impact: none
+    detail: '起動し直した後の公開し直しは #642 の起動時の配り始めで満たされており、変えない（#600 は達成済み）'
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-10.yaml
     impact: changed
-    detail: 配信のフックが失敗したときに、公開が外れたことを利用者に知らせる（#652）。起動し直した後の公開し直しに追随する（#600）
-    depends_on:
-      - docs/scenario/SC-605-1.yaml
+    detail: 起動時のフックが失敗したときに、配信を続け、失敗をログに記録して利用者へ通知する異常シナリオを追加する（#652）
+    depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-20.yaml
     impact: run_only
-    detail: 常駐サーバーの起動し直しの流れが変わるため、起動と停止が壊れていないかを確かめる
+    detail: 配信のフックの終わりを待つ作りに変わるため、常駐サーバーの起動と停止が壊れていないかを確かめる
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
@@ -36,11 +35,11 @@ docs:
     status: todo
   - page: docs/guide/セットアップ手順-プレビューを外から見る.md
     new: false
-    change: 起動し直した後の公開し直しと、フックが失敗したときの知らせ方を追加する（#600・#652）
+    change: フックが失敗したときにログに記録し、Webhook の設定があれば Discord へ通知することを追加する（#652）
     status: todo
   - page: docs/guide/コマンド.mark.md
     new: false
-    change: 起動と終了のフックの呼ばれ方・失敗の扱いが変わる場合に追随する（#600・#652）
+    change: 起動と終了のフックが失敗したときの扱いを追加する（#652）
     status: todo
 scope_out:
   - item: ワークスペースの .mindstella/dev-docs.yaml とプラグインの agent-flows/dev-docs.yaml の改名
