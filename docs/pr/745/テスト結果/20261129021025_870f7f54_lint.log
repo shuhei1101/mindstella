@@ -1,0 +1,11 @@
+$ ruff check $(git diff --name-only origin/develop...HEAD -- "*.py")
+All checks passed!
+
+$ ruff format --check（この作業 PR で追加した行に掛かる差分。既存の行の未整形は base ブランチから続く）
+追加した行に掛かる差分: 0 件
+
+$ npm run typecheck
+exit=0
+
+$ npm run lint
+exit=0
