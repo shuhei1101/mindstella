@@ -1,0 +1,7 @@
+confirmations:
+  - topic: PoC 検証が不成立だったときの mdmark 側の対応の決め方
+    decision: 案 A。不足のインターフェースを mdmark のオプションの機能として追加する Issue を mdmark に起票し、#737 の依存にして、mdmark のリリース後に全ての置き換えをまとめて進める
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 748969b5
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4727237484
