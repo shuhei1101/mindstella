@@ -123,6 +123,18 @@ describe("buildDocExport", () => {
     expect(html).not.toContain("../files/");
   });
 
+  // `<…>` で囲んだパスとタイトル付きのパスも、囲みとタイトルを残してパスだけを置き換える（正常系）
+  test("build_doc_export_wrapped_and_titled", async () => {
+    // 準備
+    const { fetchFile } = fakeFetch({ "a b.mp4": "mp4", "shot.png": "png" });
+    // 実行
+    await buildDocExport({ ...exportArgs, source: '![録画](<../files/a b.mp4>)\n\n![図](../files/shot.png "説明")\n', index: emptyIndex(), fetchFile });
+    // 検証
+    const html = (await zipEntries().at(0)?.data.text()) ?? "";
+    const data = JSON.parse(/<script type="application\/json" id="doc-data">([\s\S]*?)<\/script>/.exec(html)?.[1] ?? "{}") as { source: string };
+    expect(data.source).toBe('![録画](<./A-1_files/a b.mp4>)\n\n![図](data:image/png;base64,cG5n "説明")\n');
+  });
+
   // 動画・音声が無ければ 1 枚の HTML（正常系）
   test.each([
     { name: "images_only", source: "![a](../files/shot.png)\n", embedded: false },

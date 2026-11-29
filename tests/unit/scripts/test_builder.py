@@ -552,6 +552,33 @@ def test_export_preview(
     assert snapshot_tree(root) == before
 
 
+def test_export_preview_with_embedded_files(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    export_preview_dir: Path,
+    tmp_path: Path,
+) -> None:
+    """`<…>` で囲んだパスとタイトル付きのパスも、囲みとタイトルを残してパスだけを置き換える（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"),
+        bodies={"A-1.mark.md": '![録画](<../files/a b.mp4>)\n\n![図](../files/shot.png "説明")\n'},
+    )
+    files = root / "files"
+    files.mkdir()
+    (files / "a b.mp4").write_bytes(b"mp4")
+    (files / "shot.png").write_bytes(b"\x89PNG")
+    workspace = store.load_workspace(root)
+    out = tmp_path / "配る.html"
+    fetch, _calls = make_fetch(_export_responses())
+    # 実行
+    builder.export_preview(workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch)
+    # 検証
+    body = _read_embedded(out.read_text(encoding="utf-8"))["bodies"]["../docs/A-1.mark.md"]
+    assert body == '![録画](<./配る_files/a b.mp4>)\n\n![図](data:image/png;base64,iVBORw== "説明")\n'
+    assert (tmp_path / "配る_files" / "a b.mp4").read_bytes() == b"mp4"
+
+
 def test_export_preview_when_schema_mismatch(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
