@@ -84,12 +84,12 @@ constraints:
   - item: 同じ名前の行と用語
     constraint: 紐づけを持たない（手で追加した）用語が表の行と同じ名前のときは、用語を追加せず、その用語に紐づけを付けて (2) のとおり表の値にする。同じ名前の行が複数の表にあるときは、資料の ID の番号と表の順番が小さい表の行だけを写し、ほかの行は写さずに点検（`glossary_table`）が通知する
   - item: 用語集の書き込み
-    constraint: 「書き込む先」のとおり、検知は `terms.yaml` を直接書かない。照合で変わるものがあるときだけ、常駐サーバーが project-index の MCP にクライアントとしてつなぎ、ワークスペースの配信元に `write_docs` を呼ぶ。照合に使用した用語集のバージョンを `expected_version` に指定し、追加・更新・取り下げを 1 回の呼び出しにまとめる。バージョンが合わず断られたときと project-index に届かないときは書かず、次の回に照合し直す
-    notes: 検知が `terms.yaml` を直接置き換えると、ロックを取らない `write_docs` の書き込みと重なったときに、MindStella のセッションが書いた用語が記録されずに消える。`write_docs` を `expected_version` 付きで呼ぶと、照合の後に書かれた中身を上書きせずに断られる。常駐サーバーは既にワークスペースを配信元として登録するために project-index へつなぐ（アーキテクチャ図の project-index の行）。書き込みのために新しい依存の相手は増えない
+    constraint: 「書き込む先」のとおり、検知は `terms.yaml` を直接書かない。照合で変わるものがあるときだけ、常駐サーバーが project-index の MCP にクライアントとしてつなぎ、ワークスペースの配信元に `write_docs` を呼ぶ。追加・更新・取り下げを 1 回の呼び出し（`atomic` は既定の `true`）にまとめる。更新・取り下げは `update` で、用語ごとに照合で参照したその用語のバージョンを `expected_version` に指定する。追加は `create` で、ID は「照合の結果」の (1) で採番した ID を指定する。どれかの用語のバージョンが合わない・採番した ID の用語が既にある・更新する用語が無いことで断られたときと、project-index に届かないときは何も書かず、次の回に照合し直す
+    notes: 検知が `terms.yaml` を直接置き換えると、ロックを取らない `write_docs` の書き込みと重なったときに、MindStella のセッションが書いた用語が記録されずに消える。project-index の `write_docs` の `expected_version` は用語 1 件ごとのバージョンで、`create` には指定しない（project-index の『文書の書き込み』の `operations[].expected_version`）。照合の後にセッションが書き換えた用語の `update` はバージョンの不一致で、照合の後にセッションが同じ ID で追加した用語の `create` は ID の重複（同じ文書の制約「作成の ID」）で断られ、セッションが記載した中身を上書きしない。照合の後にセッションが別の ID で追加した用語は、検知の書き込みと重ならない。常駐サーバーは既にワークスペースを配信元として登録するために project-index へつなぐ（アーキテクチャ図の project-index の行）。書き込みのために新しい依存の相手は増えない
   - item: 用語集の変更の記録
     constraint: 照合で書き込んだ用語の追加・変更・取り下げは、書き込みで `terms.yaml` が書き換わったのを次の回に見つけたとき、ほかの書き込みと同じく「書き込み元の判別方法」のとおり記録する
   - item: 用語集のログ
-    constraint: 「用語集の書き込み」で書かなかったとき、「ログ」の書式で理由 `glossary_conflict`（バージョンが合わず断られた）か `glossary_unreachable`（project-index に届かない）の 1 行を残す
+    constraint: 「用語集の書き込み」で書かなかったとき、「ログ」の書式で理由 `glossary_conflict`（バージョンが合わない・ID が重なる・更新する用語が無いことで断られた）か `glossary_unreachable`（project-index に届かない）の 1 行を残す
 exclusivity: ワークスペースごとに 1 つの検知だけが動く（常駐サーバーのプロセスの中のワークスペースごとの鍵を、MindStella の MCP のツール・画面の保存と共有する）
 flows:
   - name: 正常系
@@ -403,7 +403,7 @@ flows:
         IF->>WS: G-1 の意味を表の値に戻す
       ```
     expected:
-      - A-1 を追加した後、`terms.yaml` に表の行と同じ名前・意味の G-1・G-2 があり、どちらもタグ `スキル` と、A-1 と表の順番 1 の紐づけを持つ
+      - A-1 を追加した後、`terms.yaml` に表の行と同じ名前・意味の G-1・G-2 があり、どちらもタグ `スキル` と、A-1 の紐づけを持つ
       - '`history.yaml` の G-1・G-2 の `updated_by` が `external` で、`pending.added` に G-1・G-2 がある'
       - G-1 の意味を直接書き換えた後、G-1 の意味が表の `効き方` の値に戻る
       - '`docs.yaml` と A-1 の本文は、クライアントが書いた後のまま（検知が書き換えない）'
@@ -459,15 +459,13 @@ flows:
       - 「眠気のスキル」を書き換えた後も、G-2 の `avoid` に `会社員のスキル` が残る
     test: test_normal_when_glossary_table_row_renamed
   - name: 正常系（用語集の書き込みが重なる）
-    summary: 照合の後に terms.yaml が書き換わっていたら write_docs が断り、その用語を消さずに次の回に照合し直す
+    summary: 照合の後にセッションが書き換えた用語の更新を write_docs が断り、セッションの値を上書きせずに次の回に照合し直す
     setup:
       - name: Mock
         description: なし（常駐サーバーと project-index を立て、ワークスペースを配信元として配信する）
-        notes: 照合を終えてから `write_docs` を呼ぶまでの間に、テストが `write_docs` で `terms.yaml` に用語 G-9 を追加する差し替え
+        notes: 照合を終えてから `write_docs` を呼ぶまでの間に、テストが `write_docs` で G-1 の意味を書き換える差し替え
       - name: make_workspace
-        description: 用語を持たないワークスペース
-      - name: 資料の本文
-        description: 用語集の表の 1 行を持つ資料 A-1
+        description: 用語集の表の 1 行（`眠気のスキル`）を持つ資料 A-1 と、その表から登録した G-1 を持つワークスペース
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -476,16 +474,18 @@ flows:
         participant IF as 変更の検知
         participant PI as project-index
 
-        クライアント->>WS: A-1 と本文を追加する
-        IF->>IF: 照合する
-        クライアント->>PI: write_docs で G-9 を追加する
-        IF->>PI: write_docs（expected_version は照合に使用したバージョン）
+        クライアント->>WS: A-1 の表の「眠気のスキル」の効き方を書き換える
+        IF->>IF: 照合し、G-1 の意味を表の値にする
+        クライアント->>PI: write_docs で G-1 の意味を書き換える
+        IF->>PI: write_docs（G-1 の update。expected_version は照合で参照した G-1 のバージョン）
         PI-->>IF: バージョンの不一致
         IF->>IF: terms.yaml の変更を見つけ、次の回に照合し直す
-        IF->>PI: write_docs（表の行の用語を追加する）
+        IF->>PI: write_docs（G-1 の意味を表の値にする）
       ```
     expected:
-      - '`terms.yaml` に G-9 と表の行の用語の両方がある（G-9 が消えない）'
+      - 1 回目の `write_docs` が断られた後、G-1 の意味がクライアントが記載した値のまま（検知が上書きしない）
+      - 次の回の照合の後、G-1 の意味が表の `効き方` の値になる
+      - '`history.yaml` の G-1 の変更履歴に、クライアントの書き換えと表の値に戻した書き換えの両方がある'
       - '常駐サーバーのログに `[change-detection] {ワークスペースの ID} glossary_conflict: .mindstella/terms.yaml` の行が 1 行ある'
     test: test_normal_when_glossary_write_conflicts
   - name: 正常系（用語集の表の列が無い）
@@ -511,6 +511,37 @@ flows:
       - '`terms.yaml` に用語が追加されない'
       - A-1 の追加は通常どおり記録される
     test: test_normal_when_glossary_table_column_missing
+  - name: 正常系（用語集の追加の ID が重なる）
+    summary: 照合の後にセッションが同じ ID で用語を追加していたら write_docs が断り、次の回に次の ID で追加し直す
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーと project-index を立て、ワークスペースを配信元として配信する）
+        notes: 照合を終えてから `write_docs` を呼ぶまでの間に、テストが `write_docs` で用語 G-1（`手で追加した用語`）を追加する差し替え
+      - name: make_workspace
+        description: 用語を持たないワークスペース
+      - name: 資料の本文
+        description: 用語集の表の 1 行（`眠気のスキル`）を持つ資料 A-1
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+        participant PI as project-index
+
+        クライアント->>WS: A-1 と本文を追加する
+        IF->>IF: 照合し、表の行の用語を G-1 で追加すると決める
+        クライアント->>PI: write_docs で G-1 を追加する
+        IF->>PI: write_docs（G-1 の create）
+        PI-->>IF: ID の重複
+        IF->>IF: terms.yaml の変更を見つけ、次の回に照合し直す
+        IF->>PI: write_docs（表の行の用語を G-2 で追加する）
+      ```
+    expected:
+      - '`terms.yaml` に、クライアントが追加した G-1（`手で追加した用語`）と、表の行と同じ名前・意味で A-1 の紐づけを持つ G-2 がある'
+      - G-1 の名前と意味はクライアントが記載した値のまま
+      - '常駐サーバーのログに `[change-detection] {ワークスペースの ID} glossary_conflict: .mindstella/terms.yaml` の行が 1 行ある'
+    test: test_normal_when_glossary_create_id_conflicts
 refs:
   - ER-489-1#
   - ER-531-1#
