@@ -43,10 +43,9 @@ use_cases:
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-531-1.yaml
-    impact: following
-    detail: ワークスペースを作るときに置く配信元の設定の名前が変わることに追随する（#747）
-    depends_on:
-      - docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: ワークスペースを作るときに置く配信元の設定の名前が変わっても、配信元への登録と画面の URL の受け取りが変わらないことを確かめる（#747）
+    depends_on: []
 docs:
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: true
