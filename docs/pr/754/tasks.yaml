@@ -45,8 +45,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T03:12:32.324216+00:00'
   - process: データ設計
-    status: todo
-    note: ER-489-1 の `dev-docs.yaml` の表を `project-index.yaml` へ改名（#747）。決まりの YAML の表とスキーマを追加（#734）
+    status: done
+    note: ER-489-1 の配信元の設定の表を `project-index.yaml` へ改名し、v0.14.0 の移し替え `rename_source_config` を記載（#747）。ER-489-1 にワークスペースの `rules.yaml`、CFG-489-1 に `~/.config/mindstella/rules.yaml` とキー `rules`・`rules[].content`・`rules[].note` を追加（#734）
+    updated_by: planner
+    updated_at: '2026-11-29T06:03:29.563264+00:00'
   - process: インターフェース定義設計
     status: todo
     note: IF-489-57『配る書き出し』と資料を書き出す経路（#589）、IF-531-7・IF-489-32・IF-489-6・IF-489-45（#734）、IF-489-52・IF-531-1・IF-565-1・IF-597-1・IF-605-1（#747）
