@@ -49,3 +49,6 @@ export const WarnNarrow: Story = {
   },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
+
+/** 本文が指すファイルを取れなかった。読み込めなかった文の下にパスを 1 行ずつ並べ、フォーカスは「再試行」 */
+export const ErrorMissingFiles: Story = { args: { view: "error", missingFiles: ["../files/missing.mp4", "../files/voice.mp3"] } };
