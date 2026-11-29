@@ -111,9 +111,9 @@ functions:
       description: 組み立てたファイルか、取れなかったパス
     description: |-
       1. `fetchFile` が `null` なら `buildDocHtml` の HTML を `{資料の ID}.html` で返す
-      2. `embeddedFileRefs` の各パスを、`#`・`?` より前を `decodeURIComponent` した名前で `fetchFile` に渡して取る。取れないパスが 1 件でもあれば `{ ok: false, missing }` を返す
+      2. `embeddedFileRefs` の各パスの `#`・`?` より前を `decodeURIComponent` して名前にする。名前ごとに `fetchFile` を 1 回だけ呼ぶ（同じファイルを `#t=` 違いなどで複数のパスから指しても 1 回）。デコードできないパス（不正な `%` の並び。`URIError`）と取れない名前を指すパスは取れないパスにする。取れないパスが 1 件でもあれば `{ ok: false, missing }` を返す
       3. 拡張子が `EMBED_IMAGE_TYPES` にあるファイルは `data:{MIME};base64,...` にし、本文のそのパスを置き換える。それ以外は本文のパスの `../files/` を `./{資料の ID}_files/` に置き換える（`#`・`?` より後ろは残す）
-      4. 置き換えた本文で `buildDocHtml` を呼ぶ。動画・音声が 0 件なら HTML を `{資料の ID}.html` で返し、あれば『zip-store』の `buildStoredZip` で `{資料の ID}.html` と `{資料の ID}_files/{名前}` を入れた zip を `{資料の ID}.zip` で返す
+      4. 置き換えた本文で `buildDocHtml` を呼ぶ。動画・音声が 0 件なら HTML を `{資料の ID}.html` で返し、あれば『zip-store』の `buildStoredZip` で `{資料の ID}.html` と `{資料の ID}_files/{名前}`（名前ごとに 1 件。本文に出た順）を入れた zip を `{資料の ID}.zip` で返す。本文の置き換えはパスごとに行う
     unit_tests:
       - name: test_build_doc_export_with_media
         case: 正常
@@ -133,6 +133,18 @@ functions:
         condition: 本文に `../files/missing.mp4`・`../files/shot.png`・`../files/voice.mp3`。`fetchFile` は `shot.png` だけ返し、ほかは `null`
         mock: '`fetchFile`・`buildStoredZip`'
         expected: '`{ ok: false, missing: ["../files/missing.mp4", "../files/voice.mp3"] }`。`buildStoredZip` が呼ばれない'
+      - name: test_build_doc_export_same_file_twice
+        case: 正常
+        summary: '同じファイルを #t= 違いで 2 回指しても 1 回だけ取り、zip に 1 件だけ入れる'
+        condition: A-1 の本文に `../files/clip.mp4#t=3` と `../files/clip.mp4#t=10`。`fetchFile` は呼ばれた回数を数える
+        mock: '`fetchFile`・`buildStoredZip`（受けた並びを記録する）'
+        expected: '`fetchFile` が `clip.mp4` で 1 回だけ呼ばれ、`buildStoredZip` の並びが `A-1.html`・`A-1_files/clip.mp4` の 2 件。HTML の本文が `./A-1_files/clip.mp4#t=3` と `./A-1_files/clip.mp4#t=10` を持つ'
+      - name: test_build_doc_export_when_undecodable
+        case: 異常
+        summary: デコードできないパスは取れないパスにする
+        condition: 本文に `../files/100%.mp4`
+        mock: '`fetchFile`'
+        expected: '例外を送出せず `{ ok: false, missing: ["../files/100%.mp4"] }`。`fetchFile` が呼ばれない'
   - name: fetchWorkspaceFile
     title: ワークスペースのファイルを取る
     kind: 関数
