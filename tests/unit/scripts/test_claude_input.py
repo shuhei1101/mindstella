@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 
 import claude_input
+from rules import Rule
 import state
 from state import SessionState
 
@@ -622,6 +623,25 @@ def test_input_text_when_choices(count: int, choices: int, expected: str) -> Non
     result = claude_input.input_text(count, choices=choices)
     # 検証
     assert result == expected
+
+
+def test_input_text_with_rules() -> None:
+    """決まりがあれば件数の 1 行に続けて並べる（正常系）。"""
+    # 準備
+    rules = [
+        Rule(content="返信で聞かない", note="検討事項に挙げる"),
+        Rule(content="スレッドをクローズする", note=None),
+    ]
+    # 実行
+    result = claude_input.input_text(2, rules=rules)
+    # 検証
+    assert result == (
+        "[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。\n"
+        "必ず守ること:\n"
+        "- 返信で聞かない\n"
+        "  検討事項に挙げる\n"
+        "- スレッドをクローズする"
+    )
 
 
 def test_snapshot_sizes(tmp_path: Path) -> None:

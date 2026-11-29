@@ -707,13 +707,13 @@ def test_migrate_when_same_without_write_dates(
     config = store.build_source_config("mindstella-a-123456", "a")
     for row in config["documents"]:
         row.pop("write_dates")
-    write_yaml(root / RECORD_DIR / "dev-docs.yaml", config)
+    write_yaml(root / RECORD_DIR / "project-index.yaml", config)
     patch_plugin_version(V0140)
     config_before = (root / RECORD_DIR / "config.yaml").read_bytes()
     # 実行
     report = migrator.migrate(root)
     # 検証
-    assert report.source_files == [".mindstella/dev-docs.yaml"]
+    assert report.source_files == [".mindstella/project-index.yaml"]
     assert (root / RECORD_DIR / VERSION_FILE).read_text(encoding="utf-8") == V0140_APPLIED_ALL
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == config_before
 

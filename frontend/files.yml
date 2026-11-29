@@ -3503,3 +3503,11 @@ files:
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []
+- path: src/shared/core/zip-store.test.ts
+  name: 圧縮しない zip の組み立ての単体テスト
+  description: 圧縮しない zip の組み立てと CRC-32 を確かめる単体テスト。zip のヘッダー・Zip64・更新日時の期待値を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: frontend/src/shared/core/zip-store.ts
+    type: tests

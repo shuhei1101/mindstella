@@ -865,7 +865,7 @@ def test_create_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Non
         ".mindstella/notes.yaml",
         ".mindstella/logs.yaml",
         ".mindstella/mindstella-version.ini",
-        ".mindstella/dev-docs.yaml",
+        ".mindstella/project-index.yaml",
         ".mindstella/schemas/",
         "docs/",
     }
@@ -1846,7 +1846,7 @@ def test_sync_source_schemas_when_write_fails(
 
 def _strip_write_dates(root: Path, keep: dict[str, bool] | None = None) -> Path:
     """配信の設定の全ての行から write_dates を削除し、keep の行だけその値にして、設定のパスを返却する。"""
-    path = root / ".mindstella" / "dev-docs.yaml"
+    path = root / ".mindstella" / "project-index.yaml"
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     for row in config["documents"]:
         row.pop("write_dates", None)
@@ -1866,7 +1866,7 @@ def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, Any]) -> None
     # 実行
     written = store.add_write_dates(root)
     # 検証
-    assert written == [".mindstella/dev-docs.yaml"]
+    assert written == [".mindstella/project-index.yaml"]
     after = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert {row["id"]: row["write_dates"] for row in after["documents"]} == {
         "decisions": False,
@@ -1894,7 +1894,7 @@ def test_add_write_dates_when_present(
     root = tmp_path / "ws"
     store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
     if remove_config:
-        (root / ".mindstella" / "dev-docs.yaml").unlink()
+        (root / ".mindstella" / "project-index.yaml").unlink()
     before = snapshot_tree(root)
     # 実行
     written = store.add_write_dates(root)
@@ -1935,7 +1935,7 @@ def test_add_write_dates_when_unreadable(tmp_path: Path, valid_settings: dict[st
     # 準備
     root = tmp_path / "ws"
     store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
-    path = root / ".mindstella" / "dev-docs.yaml"
+    path = root / ".mindstella" / "project-index.yaml"
     path.write_text(text, encoding="utf-8")
     # 実行
     written = store.add_write_dates(root)

@@ -1,7 +1,34 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { buildDocHtml, stripEmbeddedHtml } from "@/shared/core/doc-export";
+import { buildDocExport, buildDocHtml, embeddedFileRefs, fetchWorkspaceFile, stripEmbeddedHtml } from "@/shared/core/doc-export";
 import { buildIndex, type Item, type MindmapData } from "@/shared/core/records";
+import { buildStoredZip, type ZipEntry } from "@/shared/core/zip-store";
+
+vi.mock("@/shared/core/zip-store", () => ({ buildStoredZip: vi.fn(async () => new Blob(["zip"])) }));
+
+/** 記録が空の索引 */
+const emptyIndex = () => buildIndex({ decisions: [], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [], derived: { ready: [] } } as unknown as MindmapData);
+
+/** 資料の書き出しに共通の引数 */
+const exportArgs = { item: { id: "A-1", title: "題" } as Item, assets: { css: "", js: "" }, now: new Date(2026, 10, 29) };
+
+/** 名前ごとに決めた中身を返し、呼ばれた名前を記録する fetchFile */
+const fakeFetch = (files: Record<string, string>) => {
+  const called: string[] = [];
+  const fetchFile = async (name: string): Promise<Blob | null> => {
+    called.push(name);
+    return name in files ? new Blob([files[name]]) : null;
+  };
+  return { fetchFile, called };
+};
+
+/** buildStoredZip が受けた並び */
+const zipEntries = (): ZipEntry[] => vi.mocked(buildStoredZip).mock.calls[0][0] as ZipEntry[];
+
+afterEach(() => {
+  vi.mocked(buildStoredZip).mockClear();
+  vi.unstubAllGlobals();
+});
 
 describe("buildDocHtml", () => {
   // 本文と中身を持つ（正常系）
@@ -45,5 +72,134 @@ describe("stripEmbeddedHtml", () => {
   // 範囲を除く（正常系）
   test("strip_embedded_html", () => {
     expect(stripEmbeddedHtml("前\n<!-- html -->\n<div>中</div>\n<!-- /html -->\n後\n")).not.toContain("<div>中</div>");
+  });
+});
+
+describe("embeddedFileRefs", () => {
+  // コードと埋め込んだ HTML の外の ../files/ だけを書いた順に拾う（正常系）
+  test("embedded_file_refs", () => {
+    // 準備
+    const source = [
+      "![a](../files/shot.png)",
+      "",
+      "![b](../files/clip.mp4#t=3)",
+      "",
+      "![a2](../files/shot.png)",
+      "",
+      "```",
+      "![c](../files/x.mp4)",
+      "```",
+      "",
+      "<!-- html -->",
+      "```html",
+      '<img src="../files/y.png">',
+      "```",
+      "<!-- /html -->",
+      "",
+      "![d](https://example.com/y.png)",
+      "",
+    ].join("\n");
+    // 実行
+    const result = embeddedFileRefs(source);
+    // 検証
+    expect(result).toEqual(["../files/shot.png", "../files/clip.mp4#t=3"]);
+  });
+});
+
+describe("buildDocExport", () => {
+  // 画像を埋め、動画を zip に入れる（正常系）
+  test("build_doc_export_with_media", async () => {
+    // 準備
+    const { fetchFile } = fakeFetch({ "shot.png": "png", "clip.mp4": "mp4" });
+    // 実行
+    const result = await buildDocExport({ ...exportArgs, source: "![a](../files/shot.png)\n\n![b](../files/clip.mp4)\n", index: emptyIndex(), fetchFile });
+    // 検証
+    expect(result).toMatchObject({ ok: true, name: "A-1.zip" });
+    const entries = zipEntries();
+    expect(entries.map((entry) => entry.name)).toEqual(["A-1.html", "A-1_files/clip.mp4"]);
+    const html = await entries[0].data.text();
+    expect(html).toContain("data:image/png;base64,");
+    expect(html).toContain("./A-1_files/clip.mp4");
+    expect(html).not.toContain("../files/");
+  });
+
+  // 動画・音声が無ければ 1 枚の HTML（正常系）
+  test.each([
+    { name: "images_only", source: "![a](../files/shot.png)\n", embedded: false },
+    { name: "no_files", source: "本文だけ\n", embedded: false },
+    { name: "distributed_export", source: "![b](../files/clip.mp4)\n", embedded: true },
+  ])("build_doc_export_without_media $name", async ({ source, embedded }) => {
+    // 準備
+    const { fetchFile, called } = fakeFetch({ "shot.png": "png", "clip.mp4": "mp4" });
+    // 実行
+    const result = await buildDocExport({ ...exportArgs, source, index: emptyIndex(), fetchFile: embedded ? null : fetchFile });
+    // 検証
+    expect(result).toMatchObject({ ok: true, name: "A-1.html" });
+    expect(buildStoredZip).not.toHaveBeenCalled();
+    expect(called.includes("clip.mp4")).toBe(false);
+  });
+
+  // 取れないファイルを全て返し、何も組み立てない（異常系）
+  test("build_doc_export_when_missing", async () => {
+    // 準備
+    const { fetchFile } = fakeFetch({ "shot.png": "png" });
+    // 実行
+    const result = await buildDocExport({
+      ...exportArgs,
+      source: "![a](../files/missing.mp4)\n\n![b](../files/shot.png)\n\n![c](../files/voice.mp3)\n",
+      index: emptyIndex(),
+      fetchFile,
+    });
+    // 検証
+    expect(result).toEqual({ ok: false, missing: ["../files/missing.mp4", "../files/voice.mp3"] });
+    expect(buildStoredZip).not.toHaveBeenCalled();
+  });
+
+  // 同じファイルを #t= 違いで 2 回指しても 1 回だけ取り、zip に 1 件だけ入れる（正常系）
+  test("build_doc_export_same_file_twice", async () => {
+    // 準備
+    const { fetchFile, called } = fakeFetch({ "clip.mp4": "mp4" });
+    // 実行
+    await buildDocExport({ ...exportArgs, source: "![a](../files/clip.mp4#t=3)\n\n![b](../files/clip.mp4#t=10)\n", index: emptyIndex(), fetchFile });
+    // 検証
+    expect(called).toEqual(["clip.mp4"]);
+    const entries = zipEntries();
+    expect(entries.map((entry) => entry.name)).toEqual(["A-1.html", "A-1_files/clip.mp4"]);
+    const html = await entries[0].data.text();
+    expect(html).toContain("./A-1_files/clip.mp4#t=3");
+    expect(html).toContain("./A-1_files/clip.mp4#t=10");
+  });
+
+  // デコードできないパスは取れないパスにする（異常系）
+  test("build_doc_export_when_undecodable", async () => {
+    // 準備
+    const { fetchFile, called } = fakeFetch({});
+    // 実行
+    const result = await buildDocExport({ ...exportArgs, source: "![a](../files/100%.mp4)\n", index: emptyIndex(), fetchFile });
+    // 検証
+    expect(result).toEqual({ ok: false, missing: ["../files/100%.mp4"] });
+    expect(called).toEqual([]);
+  });
+});
+
+describe("fetchWorkspaceFile", () => {
+  // 200 なら中身、404 と通信の失敗は null（正常系）
+  test.each([
+    { name: "ok", respond: async () => new Response("mp4", { status: 200 }), found: true },
+    { name: "not_found", respond: async () => new Response("", { status: 404 }), found: false },
+    { name: "network_error", respond: async () => Promise.reject(new TypeError("failed")), found: false },
+  ])("fetch_workspace_file $name", async ({ respond, found }) => {
+    // 準備
+    const requested: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      requested.push(url);
+      return respond();
+    });
+    window.history.replaceState(null, "", "/w/mindstella-a-123456/");
+    // 実行
+    const result = await fetchWorkspaceFile("打ち合わせ/clip.mp4");
+    // 検証
+    expect(requested).toEqual(["/w/mindstella-a-123456/files/%E6%89%93%E3%81%A1%E5%90%88%E3%82%8F%E3%81%9B/clip.mp4"]);
+    expect(result !== null).toBe(found);
   });
 });

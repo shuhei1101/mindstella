@@ -145,6 +145,26 @@ def test_migrate_when_already_current(
     assert snapshot_tree(root) == before
 
 
+def test_migrate_when_config_renamed(
+    move_bodies_to_root: ModuleType,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    snapshot_tree: SnapshotTree,
+) -> None:
+    """配信の設定を改名した後にもう一度当てても変わらない（正常系）。"""
+    # 準備
+    root = _old_workspace(make_workspace, make_item)
+    move_bodies_to_root.migrate(root)
+    (root / RECORD_DIR / "dev-docs.yaml").rename(root / RECORD_DIR / "project-index.yaml")
+    before = snapshot_tree(root)
+    # 実行
+    changed = move_bodies_to_root.migrate(root)
+    # 検証
+    assert changed == []
+    assert snapshot_tree(root) == before
+    assert not (root / RECORD_DIR / "dev-docs.yaml").exists()
+
+
 @pytest.mark.parametrize(
     ("folder", "file_name", "with_files"),
     [

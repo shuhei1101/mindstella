@@ -442,6 +442,80 @@ def test_replace_file_when_parent_missing(tmp_path: Path) -> None:
     assert not (tmp_path / "無い").exists()
 
 
+def test_plan_embedded_files(make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path) -> None:
+    """画像と動画・音声を振り分ける（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"),
+        make_item("A-2", body="../docs/A-2.html"),
+        bodies={
+            "A-1.mark.md": "![図](../files/shot.PNG)\n\n![録画](../files/clip.mp4#t=3)\n\n![声](../files/voice.mp3)\n",
+            "A-2.html": '<img src="../files/other.png">\n',
+        },
+    )
+    files = root / "files"
+    files.mkdir()
+    (files / "shot.PNG").write_bytes(b"\x89PNG")
+    (files / "clip.mp4").write_bytes(b"mp4")
+    (files / "voice.mp3").write_bytes(b"mp3")
+    (files / "other.png").write_bytes(b"png")
+    workspace = store.load_workspace(root)
+    # 実行
+    plan = builder.plan_embedded_files(workspace, out=tmp_path / "配る.html")
+    # 検証
+    assert plan.replacements["../files/shot.PNG"] == "data:image/png;base64,iVBORw=="
+    assert plan.replacements["../files/clip.mp4#t=3"] == "./配る_files/clip.mp4#t=3"
+    assert plan.replacements["../files/voice.mp3"] == "./配る_files/voice.mp3"
+    assert "../files/other.png" not in plan.replacements
+    assert plan.copies == [(files / "clip.mp4", "clip.mp4"), (files / "voice.mp3", "voice.mp3")]
+    assert plan.missing == []
+
+
+def test_plan_embedded_files_when_missing(
+    make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path
+) -> None:
+    """無いファイルとフォルダの外部を指すパスを missing にする（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"),
+        bodies={"A-1.mark.md": "![録画](../files/missing.mp4)\n\n![設定](../files/../config.yaml)\n"},
+    )
+    (root / "files").mkdir()
+    workspace = store.load_workspace(root)
+    # 実行
+    plan = builder.plan_embedded_files(workspace, out=tmp_path / "配る.html")
+    # 検証
+    assert plan.missing == [("A-1", "../files/missing.mp4"), ("A-1", "../files/../config.yaml")]
+
+
+def test_copy_embedded_files(tmp_path: Path) -> None:
+    """同じ名前を置き換え、ほかのファイルを残す（正常系）。"""
+    # 準備
+    source = tmp_path / "files"
+    (source / "打ち合わせ").mkdir(parents=True)
+    (source / "clip.mp4").write_bytes(b"new clip")
+    (source / "打ち合わせ" / "voice.mp3").write_bytes(b"voice")
+    dest = tmp_path / "配る_files"
+    dest.mkdir()
+    (dest / "clip.mp4").write_bytes(b"old clip")
+    (dest / "old.mp3").write_bytes(b"old")
+    copies = [(source / "clip.mp4", "clip.mp4"), (source / "打ち合わせ" / "voice.mp3", "打ち合わせ/voice.mp3")]
+    # 実行
+    builder.copy_embedded_files(copies, out=tmp_path / "配る.html")
+    # 検証
+    assert (dest / "clip.mp4").read_bytes() == b"new clip"
+    assert (dest / "打ち合わせ" / "voice.mp3").read_bytes() == b"voice"
+    assert (dest / "old.mp3").read_bytes() == b"old"
+
+
+def test_copy_embedded_files_when_empty(tmp_path: Path) -> None:
+    """コピーが無ければフォルダを作らない（正常系）。"""
+    # 実行
+    builder.copy_embedded_files([], out=tmp_path / "配る.html")
+    # 検証
+    assert not (tmp_path / "配る_files").exists()
+
+
 def test_export_preview(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
