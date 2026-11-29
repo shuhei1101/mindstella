@@ -1101,6 +1101,10 @@ def _wait_ready(ctx: Any, workspace_id: str) -> None:
         # ペインのコマンドが先に終わった: 終了コードで分ける
         if words[:1] == ["1"]:
             exit_code = int(words[1]) if len(words) > 1 and words[1].lstrip("-").isdigit() else None
+            # 終わったと分かった直後は終了コードがまだ入っていないことがある: 上限までは入るのを待つ
+            if exit_code is None and time.monotonic() < deadline:
+                time.sleep(READY_POLL_SEC)
+                continue
             _code, tail = ctx.tmux.run(
                 ["capture-pane", "-p", "-t", _window(workspace_id), "-S", f"-{PANE_TAIL_LINES}"]
             )

@@ -234,6 +234,11 @@ class ChangeDetector:
             if isinstance(body, str) and workspace_path(body) in files
         }
         sources = collect_glossary_tables([doc for doc in docs if isinstance(doc, dict)], bodies)
+        # 用語集の表も表から登録した用語も無い: 照合で変わるものが無いので project-index を呼ばない
+        if not sources.tables and not sources.blocked and not _has_bound_terms(files.get("terms.yaml")):
+            self._glossary_pending = False
+            self._glossary_retry_at = None
+            return
         try:
             # 用語のバージョンは前回の中身でなく project-index から参照し、参照した後の書き込みを検知させる
             terms = list_terms(self._project_index_port, self._workspace_id(), self._root)
@@ -381,6 +386,13 @@ def touches_glossary(before: Snapshot, after: Snapshot) -> bool:
         if name in GLOSSARY_FILES or (name.startswith(f"{BODY_DIR}/") and name.endswith(".md"))
     }
     return any(before.files.get(name) != after.files.get(name) for name in names)
+
+
+def _has_bound_terms(text: str | None) -> bool:
+    """用語集の YAML に、資料の用語集の表から登録した用語（source_doc を持つ）があるかを返却する。"""
+    loaded = yaml.safe_load(text or "") or {}
+    items = loaded.get("items") if isinstance(loaded, dict) else None
+    return isinstance(items, list) and any(isinstance(item, dict) and item.get("source_doc") for item in items)
 
 
 def _git_busy(root: Path) -> bool:
