@@ -20,7 +20,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T17:38:03.728366+00:00'
   - process: 複合ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T17:41:59.891741+00:00'
   - process: デザインスタイル選定
     status: skipped
     reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えない
