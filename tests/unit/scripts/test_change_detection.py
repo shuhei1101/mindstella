@@ -48,6 +48,9 @@ TARGET = InputTarget(
 )
 
 
+_REAL_THREAD = threading.Thread
+
+
 class _IdleThread:
     """start を呼んでも何もしないスレッドの代わり（poll はテストから呼ぶ）。"""
 
@@ -59,6 +62,10 @@ class _IdleThread:
 
     def join(self, timeout: float | None = None) -> None:
         """何もしない。"""
+
+    def is_alive(self) -> bool:
+        """動いていないことを返す。"""
+        return False
 
 
 class _FixedTargets(InputTargets):
@@ -809,3 +816,55 @@ def test_sync_glossary_when_no_tables(
     # 検証
     assert calls == []
     assert detector._glossary_pending is False
+
+
+def test_poll_when_glossary_slow(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """project-index の応答を待つ間も、照合のスレッドと別に書き換えを記録する（正常系）。"""
+    # 準備（用語集の表を持つ資料と D-1 のワークスペースで、list_terms が合図まで返らない）
+    detector, root = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    _write_items(root, "decisions.yaml", make_item("D-1"))
+    detector.poll()
+    released = threading.Event()
+    entered = threading.Event()
+
+    def _slow_list_terms(*args: Any) -> list[Any]:
+        entered.set()
+        released.wait(5)
+        return []
+
+    monkeypatch.setattr(change_detection, "list_terms", _slow_list_terms)
+    monkeypatch.setattr(change_detection, "classify_writer", lambda *args, **kwargs: Writer.EXTERNAL)
+    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "written")
+    monkeypatch.setattr(change_detection.threading, "Thread", _REAL_THREAD)
+    detector._glossary_pending = True
+    # 実行（照合のスレッドが待っている間に D-1 を書き換えて poll を呼ぶ）
+    detector.poll()
+    assert entered.wait(5)
+    _write_items(root, "decisions.yaml", make_item("D-1", answer="待ちの間に書いた答え"))
+    detector.poll()
+    history = _read(root, "history.yaml")
+    released.set()
+    detector._glossary_thread.join(5)
+    # 検証
+    assert history["items"]["D-1"]["updated_by"] == "external"
+
+
+def test_sync_glossary_when_changed_during(
+    tmp_path: Path, make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """照合の途中に照合が要る書き換えがあれば、書き込んでも次の回で照合し直す（正常系）。"""
+    # 準備
+    detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+
+    def _list_terms(*args: Any) -> list[Any]:
+        detector._glossary_generation += 1
+        return []
+
+    monkeypatch.setattr(change_detection, "list_terms", _list_terms)
+    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "written")
+    # 実行
+    detector.sync_glossary()
+    # 検証
+    assert detector._glossary_pending is True
