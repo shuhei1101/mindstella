@@ -1,0 +1,74 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 詳細パネルで、下までスクロールしても見出しのボタンで本文・関連・コメントを切り替えられ、本文の目次を本文の右側から開く。見出しから本文の形式・種類の文字・コメントの一覧の起点が無くなる。検討事項の案は案のカードを広げずに選ぶ・取り消すだけになり、一言を添えない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: changed
+    detail: 検討事項の一覧で、コメントを付けていなくても案を選んだ検討事項を返答済みと見分けられる。詳細パネルの見出しからコメントの一覧を開く手順が、コメントのタブと見出しの切り替えのボタンに変わる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: changed
+    detail: レビュー中の案の選択は選んだ案だけを持ち、一言の修正が無くなる。送信すると検討事項に選んだ案だけが残る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: コメントの取り込みで、利用者が選んだ案だけを受け、一言を理由へ反映しない
+    depends_on:
+      - docs/scenario/SC-489-3.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-21.yaml
+    impact: following
+    detail: 採用で片付ける利用者の選択から一言が無くなることに追随する
+    depends_on:
+      - docs/scenario/SC-489-3.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: 保存済みの案の選択の一言を、決めた扱いでワークスペースの移し替えの手順にする（扱いはデータ設計で決める）
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: following
+    detail: 検討事項への回答で案を選ぶときに一言を添えないことに追随する
+    depends_on:
+      - docs/scenario/SC-489-3.yaml
+      - docs/scenario/SC-489-43.yaml
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 一覧の案の選択のマーカー・案を選ぶ操作（一言の削除）・詳細パネルの見出しの切り替えのボタンと目次の開き方を、変えた画面に合わせる
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: decisions.yaml の user_choice と comments.yaml の案の選択から一言を削除する
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: user_choices と adopt の結果から一言（note）を削除する
+    status: todo
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: コメントの取り込みのエージェントフローから一言を理由へ反映する工程の記述を削除する
+    status: todo
+  - page: docs/guide/変更履歴.mark.md
+    new: false
+    change: 保存済みの一言の扱いをワークスペースの移し替えにした場合、利用者向けの変更として記載する
+    status: todo
+scope_out:
+  - item: 詳細パネルの見出しに、開いている項目の一覧の場所へ移るボタンを追加する
+    reason: 要望に含まれない（同じ見出しを変える別の要望）
+    plan: '#759'
+  - item: 一覧・コメントのタブのコメントの件数のバッジの数え方を、レビュー中の書き込みにそろえる
+    reason: 要望に含まれない（#755 へ移ったのは見出しのコメントの一覧のボタンの削除だけ）
+    plan: '#735'
+  - item: 一覧の表・ボードを mdmark の部品へ置き換えるときに、案の選択のマーカーも置き換える
+    reason: 要望に含まれない（停止中の置き換えの行が扱う）
+    plan: '#737'
+  - item: 資料のカード・ボードのカードの本文の形式の札を削除する
+    reason: 要望は詳細パネルの見出しの札の削除だけで、一覧の札は拾いやすさのために残す
+    plan: none
