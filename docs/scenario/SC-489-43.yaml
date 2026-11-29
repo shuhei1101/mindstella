@@ -455,11 +455,11 @@ scenarios:
   - name: 正常シナリオ（利用者が選んだ案）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立て、コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・利用者が案を選んだ検討事項の一覧・`adopt`・project-index の `write_docs`（理由と会話ログ）・`commit`・`new_thread` を、決めた引数で順に再生する
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を立て、コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・利用者が案を選んだ検討事項の一覧・`adopt`・project-index の `write_docs`（会話ログ）・`commit`・`new_thread` を、決めた引数で順に再生する
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
-        description: 案 A・B を持つ未決定の検討事項 D-1（利用者の選択：案 B・一言なし）と D-2（利用者の選択：案 B・一言「費用を優先する」）を持ち、取り込み待ちのスレッドを持たない
+        description: 案 A・B を持つ未決定の検討事項 D-1（利用者の選択：案 B）と D-2（利用者の選択：案 B）を持ち、取り込み待ちのスレッドを持たない
         notes: 利用者が案の選択を確定した通知で、コメントの取り込みを始める
     flow: |-
       ```mermaid
@@ -474,14 +474,14 @@ scenarios:
         CC->>SV: 利用者が案を選んだ検討事項の一覧
         SV-->>CC: D-1・D-2
         CC->>SV: adopt D-1 B・adopt D-2 B
-        CC->>PI: write_docs（D-2 の理由に一言を反映し、会話ログに選択と一言を残す）
+        CC->>PI: write_docs（会話ログに選んだ案を残す）
         CC->>SV: commit
         CC->>SV: 新規スレッドを作成する（反映した回答の通知）
         SV->>WS: 書く
       ```
     expected:
       - D-1・D-2 の採用する案が B で、決定済みであり、どちらも利用者の選択を持たない
-      - D-2 の理由に一言「費用を優先する」の内容があり、会話ログに D-1・D-2 の選んだ案と一言が残っている
+      - 会話ログに D-1・D-2 の選んだ案が残っている
       - 報告のスレッドが 1 件立ち、反映した回答（D-1・D-2 と採用した案 B）を表で持つ
       - 利用者が案を選んだ検討事項の一覧が 0 件を返却する
     test: test_normal_when_user_chosen_options
