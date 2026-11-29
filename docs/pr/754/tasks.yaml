@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T13:17:08.544416+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: test_rename_source_config.py・test_rules.py・zip-store.test.ts を新設し、test_builder・test_claude_input・test_resume・test_startup・test_workspaces・test_store・test_migrator・test_move_bodies_to_root・doc-export.test.ts を改修。Red は実装が無いことによるものだけ
+    updated_by: planner
+    updated_at: '2026-11-29T13:30:44.300332+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成
