@@ -5,15 +5,24 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 from claude_pane_fixtures import StartClaudePane
+from project_index_fixtures import ProjectIndex, WriteDocsRelay, running_project_index
 from workspace_fixtures import (
+    LISTEN_HOST,
+    MDMARK_COMMAND_ENV,
+    NOOP_MDMARK_COMMAND,
+    PROJECT_INDEX_PORT_ENV,
     RECORD_DIR,
+    STATE_HOME_ENV,
     STATE_SESSION_FILE,
     STATE_SESSION_PATH,
     TEST_CLAUDE_SESSION_ID,
@@ -453,3 +462,272 @@ def test_normal_when_files_folder_written(
     assert _records_snapshot(plain) == before_plain
     assert _git_in(in_git, "rev-parse", "HEAD") == head
     assert (in_git / ".git" / "index").read_bytes() == index
+
+
+# 用語集の照合をやり直すまでの秒数を縮める環境変数と、テストで引き渡す秒数
+GLOSSARY_RETRY_ENV = "MINDSTELLA_GLOSSARY_RETRY_SEC"
+GLOSSARY_RETRY_SEC = 0.5
+
+# 用語集の表を持つ資料の ID・ワークスペースのフォルダの名前（project-index の配信元の ID の検査に合う英数字）
+GLOSSARY_DOC_ID = "A-1"
+GLOSSARY_FOLDER = "glossary"
+
+# 用語集の表のマーカー（列 スキル・効き方。表から登録する用語にタグ スキル を付ける）
+GLOSSARY_MARKER = '<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "効き方"}, "tags": ["スキル"]} -->'
+
+# 意味の列に表に無い列名を指定した用語集の表のマーカー
+GLOSSARY_MISSING_COLUMN_MARKER = '<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "説明"}} -->'
+
+# 表の 2 行（名前・効き方）
+SLEEPY = ("眠気のスキル", "相手を眠らせる")
+WORKER = ("会社員のスキル", "書類を早く片付ける")
+
+
+@dataclass
+class GlossaryWorld:
+    """実際の project-index と、write_docs の前に割り込む中継を通してつないだ常駐サーバーと、配信しているワークスペース。"""
+
+    root: Path
+    server: McpServer
+    pi: ProjectIndex
+    relay: WriteDocsRelay
+
+    @property
+    def source(self) -> str:
+        """ワークスペースの配信元の ID。"""
+        return workspace_id_of(self.root)
+
+    def write_doc(self, marker: str, rows: list[tuple[str, str]], *, withdrawn: bool = False) -> None:
+        """資料 A-1 の本文を用語集の表で書き換え、`docs.yaml` を A-1 だけにする（project-index の write_docs と同じ書き方）。"""
+        table = "".join(f"| {name} | {meaning} |\n" for name, meaning in rows)
+        body = f"# スキルの一覧\n\n{marker}\n\n| スキル | 効き方 |\n| --- | --- |\n{table}\n<!-- /glossary -->\n"
+        (self.root / "docs").mkdir(exist_ok=True)
+        _replace(self.root / "docs" / f"{GLOSSARY_DOC_ID}.mark.md", body)
+        item: dict[str, Any] = {
+            "id": GLOSSARY_DOC_ID,
+            "title": "スキルの一覧",
+            "kind": "文書",
+            "status": "下書き",
+            "body": f"../docs/{GLOSSARY_DOC_ID}.mark.md",
+        }
+        if withdrawn:
+            item.update(withdrawn=True, reason="一覧をやめた")
+        text = yaml.safe_dump({"items": [item]}, allow_unicode=True, sort_keys=False)
+        _replace(self.root / RECORD_DIR / "docs.yaml", text)
+
+    def terms(self) -> dict[str, dict[str, Any]]:
+        """`terms.yaml` の用語を ID ごとに返却する（無ければ空）。"""
+        return {item["id"]: item for item in (_read(self.root, "terms.yaml") or {}).get("items") or []}
+
+    def term_version(self, term_id: str) -> str:
+        """project-index の search_docs で、用語のバージョンを返却する。"""
+        client = self.pi.client()
+        try:
+            result = client.call(
+                "search_docs",
+                source=self.source,
+                filter={"field": "id", "op": "eq", "values": [term_id]},
+                view="ids",
+                fields=["version"],
+                format="json",
+                cwd=str(self.root),
+            )
+        finally:
+            client.close()
+        assert result.is_error is False, result.text
+        items = json.loads(result.text)["items"]
+        assert len(items) == 1, result.text
+        values = items[0].get("values") or {}
+        return str(values.get("version") or items[0].get("version"))
+
+    def write_terms(self, operations: list[dict[str, Any]]) -> None:
+        """ほかのセッションとして、project-index の write_docs で用語集を書き換える。"""
+        client = self.pi.client()
+        try:
+            result = client.call("write_docs", source=self.source, operations=operations, cwd=str(self.root))
+        finally:
+            client.close()
+        assert result.is_error is False, result.text
+
+
+@pytest.fixture
+def glossary_world(tmp_path: Path) -> Iterator[GlossaryWorld]:
+    """実際の project-index・中継・常駐サーバーを起動し、許可するフォルダにワークスペースを作って配信する。"""
+    allowed = tmp_path / "allowed"
+    allowed.mkdir()
+    with running_project_index(tmp_path, allowed) as pi:
+        relay = WriteDocsRelay(pi.port)
+        server: McpServer | None = None
+        try:
+            server = McpServer(
+                python=sys.executable,
+                env={
+                    **os.environ,
+                    "PYTHONUTF8": "1",
+                    STATE_HOME_ENV: str(tmp_path / "state"),
+                    MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
+                    PROJECT_INDEX_PORT_ENV: str(relay.port),
+                    EXTERNAL_DELAY_ENV: str(EXTERNAL_DELAY_SEC),
+                    GLOSSARY_RETRY_ENV: str(GLOSSARY_RETRY_SEC),
+                },
+                cwd=tmp_path,
+            )
+            root = allowed / GLOSSARY_FOLDER
+            created = post_json(f"http://{LISTEN_HOST}:{server.port}", "/workspaces", {"folder": str(root)})
+            assert created.status == 201, created.text
+            _serve(server, root)
+            yield GlossaryWorld(root=root, server=server, pi=pi, relay=relay)
+        finally:
+            if server is not None:
+                server.stop()
+            relay.close()
+
+
+def _befores(root: Path, item_id: str) -> list[dict[str, Any]]:
+    """`history.yaml` の項目の変更履歴の書き換える前の値を、新しい順に返却する。"""
+    return [entry["before"] for entry in _history_of(root, item_id).get("history") or []]
+
+
+def _registered(world: GlossaryWorld) -> None:
+    """A-1 の用語集の表に 2 行を書き、G-1・G-2 が登録されるまで待つ。"""
+    world.write_doc(GLOSSARY_MARKER, [SLEEPY, WORKER])
+    _wait(lambda: {term["title"] for term in world.terms().values()} == {SLEEPY[0], WORKER[0]})
+
+
+def test_normal_when_glossary_table_registered(glossary_world: GlossaryWorld) -> None:
+    """資料の本文の用語集の表の行を用語として追加し、用語集の側の直接の書き換えを表の値に戻す（正常系）。"""
+    # 準備
+    world = glossary_world
+    # 実行
+    _registered(world)
+    _wait(lambda: bool(_history_of(world.root, "G-1")) and bool(_history_of(world.root, "G-2")))
+    registered = world.terms()
+    doc_body = (world.root / "docs" / f"{GLOSSARY_DOC_ID}.mark.md").read_text(encoding="utf-8")
+    docs_yaml = (world.root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8")
+    world.write_terms(
+        [{"op": "update", "id": "G-1", "expected_version": world.term_version("G-1"), "set": {"meaning": "直接書き換えた意味"}}]
+    )
+    _wait(lambda: _befores(world.root, "G-1")[:1] == [{"meaning": "直接書き換えた意味"}])
+    # 検証
+    assert {term["title"]: term["meaning"] for term in registered.values()} == dict([SLEEPY, WORKER])
+    assert set(registered) == {"G-1", "G-2"}
+    for term in registered.values():
+        assert term["tags"] == [{"name": "スキル"}]
+        assert term["source_doc"] == GLOSSARY_DOC_ID
+    for term_id in ("G-1", "G-2"):
+        assert _history_of(world.root, term_id)["updated_by"] == "external"
+    assert set((_read(world.root, "changes.yaml") or {})["pending"]["added"]) >= {"G-1", "G-2"}
+    assert world.terms()["G-1"]["meaning"] == SLEEPY[1]
+    assert (world.root / "docs" / f"{GLOSSARY_DOC_ID}.mark.md").read_text(encoding="utf-8") == doc_body
+    assert (world.root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8") == docs_yaml
+
+
+def _by_title(world: GlossaryWorld) -> dict[str, dict[str, Any]]:
+    """`terms.yaml` の用語を名前ごとに返却する。"""
+    return {term["title"]: term for term in world.terms().values()}
+
+
+def _log_count(world: GlossaryWorld, text: str) -> int:
+    """常駐サーバーのログで text を含む行の数を返却する。"""
+    return sum(text in line for line in world.server.stderr_text().splitlines())
+
+
+def test_normal_when_glossary_table_row_removed(glossary_world: GlossaryWorld) -> None:
+    """行が消えた用語を取り下げにし、同じ名前の行が戻ると取り下げを解く（正常系）。"""
+    # 準備
+    world = glossary_world
+    _registered(world)
+    worker_id = _by_title(world)[WORKER[0]]["id"]
+    sleepy_id = _by_title(world)[SLEEPY[0]]["id"]
+    # 実行
+    world.write_doc(GLOSSARY_MARKER, [SLEEPY])
+    _wait(lambda: world.terms()[worker_id].get("withdrawn") is True)
+    removed = world.terms()
+    world.write_doc(GLOSSARY_MARKER, [SLEEPY, WORKER])
+    _wait(lambda: "withdrawn" not in world.terms()[worker_id])
+    restored = world.terms()
+    world.write_doc(GLOSSARY_MARKER, [SLEEPY, WORKER], withdrawn=True)
+    _wait(lambda: all(term.get("withdrawn") is True for term in world.terms().values()))
+    # 検証
+    assert removed[worker_id]["reason"]
+    assert "withdrawn" not in removed[sleepy_id]
+    assert set(restored) == {sleepy_id, worker_id}
+    assert set(world.terms()) == {sleepy_id, worker_id}
+
+
+def test_normal_when_glossary_table_row_renamed(glossary_world: GlossaryWorld) -> None:
+    """同じ意味の行が別の名前で現れたら名前の変更とし、前の名前をやめた言い方に残す（正常系）。"""
+    # 準備
+    world = glossary_world
+    _registered(world)
+    worker_id = _by_title(world)[WORKER[0]]["id"]
+    sleepy_id = _by_title(world)[SLEEPY[0]]["id"]
+    renamed = ("勤め人のスキル", WORKER[1])
+    # 実行
+    world.write_doc(GLOSSARY_MARKER, [SLEEPY, renamed])
+    _wait(lambda: world.terms()[worker_id]["title"] == renamed[0])
+    after_rename = world.terms()
+    world.write_doc(GLOSSARY_MARKER, [(SLEEPY[0], "相手をぐっすり眠らせる"), renamed])
+    _wait(lambda: world.terms()[sleepy_id]["meaning"] == "相手をぐっすり眠らせる")
+    # 検証
+    assert WORKER[0] in after_rename[worker_id]["avoid"]
+    assert set(after_rename) == {sleepy_id, worker_id}
+    assert WORKER[0] in world.terms()[worker_id]["avoid"]
+
+
+def test_normal_when_glossary_write_conflicts(glossary_world: GlossaryWorld) -> None:
+    """照合の後にセッションが書き換えた用語の更新を write_docs が断り、次の回に照合し直す（正常系）。"""
+    # 準備
+    world = glossary_world
+    world.write_doc(GLOSSARY_MARKER, [SLEEPY])
+    _wait(lambda: [term["title"] for term in world.terms().values()] == [SLEEPY[0]])
+    session_meaning = "セッションが書いた意味"
+    table_meaning = "相手をぐっすり眠らせる"
+    world.relay.before_next_write(
+        lambda: world.write_terms(
+            [{"op": "update", "id": "G-1", "expected_version": world.term_version("G-1"), "set": {"meaning": session_meaning}}]
+        )
+    )
+    # 実行
+    world.write_doc(GLOSSARY_MARKER, [(SLEEPY[0], table_meaning)])
+    _wait(lambda: world.terms()["G-1"]["meaning"] == table_meaning)
+    _wait(lambda: {"meaning": session_meaning} in _befores(world.root, "G-1"))
+    # 検証
+    befores = _befores(world.root, "G-1")
+    assert befores[0] == {"meaning": session_meaning}
+    assert {"meaning": SLEEPY[1]} in befores
+    assert world.relay.write_docs_calls >= 2
+    assert _log_count(world, f"[change-detection] {world.source} glossary_conflict: terms.yaml") == 1
+
+
+def test_normal_when_glossary_table_column_missing(glossary_world: GlossaryWorld) -> None:
+    """指定した列が表に無い表は照合せず、用語集を変えない（正常系）。"""
+    # 準備
+    world = glossary_world
+    # 実行
+    world.write_doc(GLOSSARY_MISSING_COLUMN_MARKER, [SLEEPY])
+    _wait(lambda: bool(_history_of(world.root, GLOSSARY_DOC_ID)))
+    time.sleep(QUIET_SEC)
+    # 検証
+    assert world.terms() == {}
+    assert _history_of(world.root, GLOSSARY_DOC_ID)["updated_by"] == "external"
+    changes = _read(world.root, "changes.yaml") or {}
+    added = list(changes["pending"]["added"]) + [item_id for change_set in changes["sets"] for item_id in change_set.get("added") or []]
+    assert GLOSSARY_DOC_ID in added
+
+
+def test_normal_when_glossary_create_id_conflicts(glossary_world: GlossaryWorld) -> None:
+    """照合の後にセッションが同じ ID で用語を追加していたら write_docs が断り、次の回に次の ID で追加し直す（正常系）。"""
+    # 準備
+    world = glossary_world
+    manual = {"id": "G-1", "title": "手で追加した用語", "meaning": "手で書いた意味"}
+    world.relay.before_next_write(lambda: world.write_terms([{"op": "create", "kind": "terms", "id": "G-1", "data": manual}]))
+    # 実行
+    world.write_doc(GLOSSARY_MARKER, [SLEEPY])
+    _wait(lambda: set(world.terms()) == {"G-1", "G-2"})
+    # 検証
+    terms = world.terms()
+    assert (terms["G-1"]["title"], terms["G-1"]["meaning"]) == (manual["title"], manual["meaning"])
+    assert "source_doc" not in terms["G-1"]
+    assert (terms["G-2"]["title"], terms["G-2"]["meaning"], terms["G-2"]["source_doc"]) == (*SLEEPY, GLOSSARY_DOC_ID)
+    assert _log_count(world, f"[change-detection] {world.source} glossary_conflict: terms.yaml") == 1

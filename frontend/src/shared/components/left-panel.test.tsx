@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { LeftPanel } from "@/shared/components/left-panel";
+import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
 
 /** 表示の幅を差し替え、901px 以上かの matchMedia もその幅で返却する */
@@ -23,6 +24,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   sessionStorage.clear();
   usePanelWidthStore.setState({ leftWidth: null, detailWidth: null });
+  usePanelFrontStore.setState({ front: "left" });
 });
 
 const renderPanel = (resizerLabel?: string) =>
@@ -59,7 +61,7 @@ describe("LeftPanel", () => {
     expect(screen.getByRole("separator", { name: "コメントの一覧の幅" })).toHaveAttribute("aria-valuenow", "520");
   });
 
-  // 上限は表示の幅の 2/3 で、詳細パネルの幅によらない（正常系）
+  // 上限は表示の幅の 4/5 で、詳細パネルの幅によらない（正常系）
   test("left_panel_when_over_max", () => {
     // 準備
     stubViewport(1440);
@@ -68,8 +70,8 @@ describe("LeftPanel", () => {
     // 実行
     renderPanel("コメントの一覧の幅");
     // 検証
-    expect(screen.getByRole("complementary", { name: "コメント" }).style.width).toBe("960px");
-    expect(screen.getByRole("separator", { name: "コメントの一覧の幅" })).toHaveAttribute("aria-valuemax", "960");
+    expect(screen.getByRole("complementary", { name: "コメント" }).style.width).toBe("1152px");
+    expect(screen.getByRole("separator", { name: "コメントの一覧の幅" })).toHaveAttribute("aria-valuemax", "1152");
     expect(sessionStorage.getItem("mindmap-left-panel-width")).toBe("1200");
   });
 
@@ -96,14 +98,50 @@ describe("LeftPanel", () => {
     expect(screen.queryByRole("separator")).not.toBeInTheDocument();
   });
 
-  // 詳細パネルより上の重なり順で描く（正常系）
-  test("left_panel_above_detail", () => {
+  // 開いたとき・中を押したとき・中へフォーカスが移ったときに前に出る（正常系）
+  test.each([
+    { name: "描いた直後", operate: (): void => undefined, front: true, side: "left" },
+    {
+      name: "詳細パネルを前に出した",
+      operate: (): void => {
+        act(() => usePanelFrontStore.getState().bringToFront("detail"));
+      },
+      front: false,
+      side: "detail",
+    },
+    {
+      name: "中のボタンを押した",
+      operate: (): void => {
+        act(() => usePanelFrontStore.getState().bringToFront("detail"));
+        fireEvent.pointerDown(screen.getByRole("button", { name: "中のボタン" }));
+      },
+      front: true,
+      side: "left",
+    },
+    {
+      name: "中のボタンにフォーカスした",
+      operate: (): void => {
+        act(() => usePanelFrontStore.getState().bringToFront("detail"));
+        fireEvent.focus(screen.getByRole("button", { name: "中のボタン" }));
+      },
+      front: true,
+      side: "left",
+    },
+  ])("left_panel_front_when_operated: $name", ({ operate, front, side }) => {
     // 準備
     stubViewport(1440);
+    render(
+      <LeftPanel aria-label="コメント" resizerLabel="コメントの一覧の幅">
+        <button type="button">中のボタン</button>
+      </LeftPanel>,
+    );
     // 実行
-    renderPanel("コメントの一覧の幅");
+    operate();
     // 検証
-    expect(screen.getByRole("complementary", { name: "コメント" })).toHaveClass("lg:z-35");
+    const panel = screen.getByRole("complementary", { name: "コメント" });
+    if (front) expect(panel).toHaveClass("lg:z-35");
+    else expect(panel).not.toHaveClass("lg:z-35");
+    expect(usePanelFrontStore.getState().front).toBe(side);
   });
 
   // section のダイアログとして描き、共有した幅で開く（正常系）

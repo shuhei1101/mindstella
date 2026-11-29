@@ -46,12 +46,19 @@ er:
           name: body
           key: FK
           comment: '参照: 本文.ファイル名'
+        - type: string
+          name: id
+          key: PK
     - name: 用語集
       columns:
         - type: string
           name: body
           key: FK
           comment: '参照: 本文.ファイル名'
+        - type: string
+          name: source_doc
+          key: FK
+          comment: '参照: 資料.id'
     - name: メモ
       columns:
         - type: string
@@ -226,6 +233,13 @@ er:
       from_cardinality: 0..1
       to_cardinality: 0..1
       label: id（どの種類の項目も指す）
+    - from: 資料
+      to: 用語集
+      from_column: id
+      to_column: source_doc
+      from_cardinality: 0..1
+      to_cardinality: 0..n
+      label: 用語集の表から登録した用語
 tables:
   - name: config.yaml
     title: 設定
@@ -547,6 +561,16 @@ tables:
         title: 理由
         type: string
         description: 取り下げた理由
+      - name: source_doc
+        title: 元の資料
+        type: string
+        description: 資料の本文の用語集の表から登録した用語だけが持つ、元の資料の ID（`A-{番号}`）。『変更の検知』が登録したときと、手で追加した用語に表の同じ名前の行を紐づけたときに付ける。持つ用語の名前・意味・別名・やめた言い方は表の値が正で、『変更の検知』が表の値に合わせる
+        example: A-3
+      - name: renamed_from
+        title: 前の名前
+        type: array
+        description: 表の行の名前が変わった（意味が同じ行が別の名前で現れた）ときに、やめた言い方に加えた前の名前。『変更の検知』が表の値に戻すときも、ここにある名前はやめた言い方に残す。`source_doc` を持つ用語だけが持つ
+        example: '[眠気のスキル]'
   - name: notes.yaml
     title: メモ
     datastore: YAML

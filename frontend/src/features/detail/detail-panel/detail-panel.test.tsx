@@ -1,10 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useSearch } from "@tanstack/react-router";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
@@ -161,7 +163,7 @@ describe("DetailPanel", () => {
     expect(window.history.length).toBe(before);
   });
 
-  // 上限は表示の幅の 2/3 で、左のパネルの幅によらない（正常系）
+  // 上限は表示の幅の 4/5 で、左のパネルの幅によらない（正常系）
   test("detail_panel_when_over_max", async () => {
     // 準備
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
@@ -173,8 +175,8 @@ describe("DetailPanel", () => {
     // 実行
     fireEvent.keyDown(separator, { key: "End" });
     // 検証
-    expect(separator).toHaveAttribute("aria-valuemax", "960");
-    await waitFor(() => expect(panel.style.width).toBe("960px"));
+    expect(separator).toHaveAttribute("aria-valuemax", "1152");
+    await waitFor(() => expect(panel.style.width).toBe("1152px"));
     usePanelWidthStore.setState({ leftWidth: null, detailWidth: null });
     sessionStorage.clear();
   });
@@ -195,10 +197,73 @@ describe("DetailPanel", () => {
       window.dispatchEvent(new Event("resize"));
     });
     // 検証
-    await waitFor(() => expect(separator).toHaveAttribute("aria-valuemax", "733"));
-    expect(panel.style.width).toBe("733px");
+    await waitFor(() => expect(separator).toHaveAttribute("aria-valuemax", "880"));
+    expect(panel.style.width).toBe("880px");
     usePanelWidthStore.setState({ leftWidth: null, detailWidth: null });
     sessionStorage.clear();
+  });
+
+  // 左のパネルと重なる間は、最後に操作した側を前に出す（正常系）
+  test.each([
+    { name: "開いた直後", overlapsLeft: true, operate: (): Promise<void> => Promise.resolve(), expected: "lg:z-35" },
+    {
+      name: "左のパネルを前に出した",
+      overlapsLeft: true,
+      operate: (): Promise<void> => {
+        act(() => usePanelFrontStore.getState().bringToFront("left"));
+        return Promise.resolve();
+      },
+      expected: "lg:z-30",
+    },
+    {
+      name: "本文を押した",
+      overlapsLeft: true,
+      operate: async (): Promise<void> => {
+        act(() => usePanelFrontStore.getState().bringToFront("left"));
+        fireEvent.pointerDown(await screen.findByText("D-1の本文"));
+      },
+      expected: "lg:z-35",
+    },
+    {
+      name: "関係する項目へ移った",
+      overlapsLeft: true,
+      operate: async (): Promise<void> => {
+        act(() => usePanelFrontStore.getState().bringToFront("left"));
+        const panel = screen.getByRole("complementary", { name: /詳細/ });
+        await userEvent.click(within(panel).getByRole("tab", { name: "関連" }));
+        act(() => usePanelFrontStore.getState().bringToFront("left"));
+        await userEvent.click(within(panel).getByRole("link", { name: /D-8/ }));
+      },
+      expected: "lg:z-35",
+    },
+    { name: "重ならない", overlapsLeft: false, operate: (): Promise<void> => Promise.resolve(), expected: null },
+  ])("detail_panel_front_when_operated: $name", async ({ overlapsLeft, operate, expected }) => {
+    // 準備
+    window.innerWidth = 1440;
+    const linked = { ...decision, related: [{ to: "D-8", type: "depends_on" }] };
+    const target = { id: "D-8", title: "D-8の題", status: "未決定" };
+    const data = { ...RECORDS, decisions: [linked, target], bodies: { "docs/D-1.md": "D-1の本文" } } as unknown as MindmapData;
+    stubRecords({ decisions: [linked, target], bodies: { "docs/D-1.md": "D-1の本文" } });
+    server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], action: "send", preset: null })));
+    const Harness = () => {
+      const search = useSearch({ strict: false });
+      return <DetailPanel id={search.id ?? "D-1"} index={buildIndex(data)} overlapsLeft={overlapsLeft} />;
+    };
+    await renderInPreviewRouter("/?tab=decisions&id=D-1", <Harness />);
+    await screen.findByRole("complementary", { name: /詳細/ });
+    // 実行
+    await operate();
+    // 検証
+    const panel = screen.getByRole("complementary", { name: /詳細/ });
+    await waitFor(() => {
+      if (expected === null) {
+        expect(panel).not.toHaveClass("lg:z-35");
+        expect(panel).not.toHaveClass("lg:z-30");
+      } else {
+        expect(panel).toHaveClass(expected);
+      }
+    });
+    usePanelFrontStore.setState({ front: "left" });
   });
   // raised でグレーアウトの上に出す（正常系）
   test.each([

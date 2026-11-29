@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import fnmatch
 import json
 import logging
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,6 +16,11 @@ from collections.abc import Mapping
 from typing import Any, Literal
 
 import yaml
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import CallToolResult
+
+from glossary_tables import TERMS_KIND, TermRecord
 
 logger = logging.getLogger("mindstella.project_index")
 
@@ -29,6 +36,9 @@ SOURCES_PATH = "/settings/sources"
 # バージョンが古いときのステータス
 CONFLICT = HTTPStatus.CONFLICT
 
+# 文書の MCP のツールがエラーを返却したときのステータス（つながらないときの None と分ける）
+TOOL_ERROR = HTTPStatus.UNPROCESSABLE_ENTITY
+
 # 同じ ID の行があるときの `result`
 EXISTS_RESULT = "exists"
 
@@ -38,6 +48,18 @@ ALLOWED_DIRS_KEY = "allowed_dirs"
 
 # scope のパスの後ろに付く、その下の全てに該当する glob
 RECURSIVE_SUFFIX = "/**"
+
+# 文書の MCP（search_docs・write_docs）の Streamable HTTP の接続先のパス
+MCP_PATH = "/mcp"
+
+# write_docs が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（ID_VIOLATION_ERRORS は create の id の違反だけのとき）
+CONFLICT_ERRORS = frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError", "InvalidArgumentError"})
+
+# 違反の一覧を持ち、違反が全て create の id のときだけ重なりとみなすエラーの名前（ID が既にある create は InvalidArgumentError で断られる）
+ID_VIOLATION_ERRORS = frozenset({"ValidationFailedError", "InvalidArgumentError"})
+
+# write_docs の違反のパス（`operations[0].id`）
+_VIOLATION_PATH = re.compile(r"^\s*path:\s*operations\[(\d+)\]\.(\S+)\s*$", re.MULTILINE)
 
 # 代理を通さずに 127.0.0.1 へつなぐ開き方
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -295,3 +317,85 @@ def _failed(method: str, path: str, status: int, body: dict[str, Any]) -> Projec
     return ProjectIndexError(
         status, f"project-index が {status} を返しました（{method} {path}）: {reason}"
     )
+
+
+def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
+    """文書の MCP の search_docs で、配信元の用語集の全ての用語を用語ごとのバージョンと共に返却する。"""
+    records: list[TermRecord] = []
+    cursor: str | None = None
+    while True:
+        arguments: dict[str, Any] = {
+            "source": source,
+            "cwd": str(cwd),
+            "filter": {"field": "kind", "op": "eq", "values": [TERMS_KIND]},
+            "view": "full",
+            "format": "json",
+            "repeat_seen": True,
+        }
+        if cursor is not None:
+            arguments["cursor"] = cursor
+        result = _call_tool(port, "search_docs", arguments)
+        text = _result_text(result)
+        # ツールがエラーを返却した: 照合できない
+        if result.is_error:
+            raise ProjectIndexError(TOOL_ERROR, text)
+        page = json.loads(text)
+        for doc in page.get("items") or []:
+            values = doc.get("values") if isinstance(doc.get("values"), dict) else doc
+            item = yaml.safe_load(values.get("body") or doc.get("body") or "")
+            if isinstance(item, dict):
+                records.append(TermRecord(item=item, version=str(values.get("version") or doc.get("version"))))
+        cursor = page.get("next_cursor")
+        # 続きが無い: 全ての用語を集め終えた
+        if not cursor:
+            return records
+
+
+def write_docs(port: int, source: str, cwd: Path, operations: list[dict[str, Any]]) -> Literal["written", "conflict"]:
+    """文書の MCP の write_docs を 1 回呼び、書き込んだら written、ほかの書き込みと重なって断られたら conflict を返却する。"""
+    result = _call_tool(port, "write_docs", {"source": source, "cwd": str(cwd), "operations": operations})
+    # 書き込んだ
+    if not result.is_error:
+        return "written"
+    text = _result_text(result)
+    name = text.split(":", 1)[0].strip()
+    # 重なりのエラー: 次の回に照合し直す
+    if name in CONFLICT_ERRORS and (name not in ID_VIOLATION_ERRORS or _only_create_id_violations(text, operations)):
+        return "conflict"
+    raise ProjectIndexError(TOOL_ERROR, text)
+
+
+def _only_create_id_violations(text: str, operations: list[dict[str, Any]]) -> bool:
+    """write_docs の違反が全て create の操作の id のときだけ真を返却する。"""
+    violations = _VIOLATION_PATH.findall(text)
+    return bool(violations) and all(
+        key == "id" and int(index) < len(operations) and operations[int(index)].get("op") == "create"
+        for index, key in violations
+    )
+
+
+def _result_text(result: CallToolResult) -> str:
+    """ツールの結果の本文をつないで返却する。"""
+    return "".join(getattr(content, "text", "") for content in result.content)
+
+
+def _call_tool(port: int, name: str, arguments: dict[str, Any]) -> CallToolResult:
+    """project-index の文書の MCP へつなぎ、ツールを 1 回呼ぶ（変更の検知のスレッドから同期で呼ぶ）。"""
+
+    async def call() -> CallToolResult:
+        async with (
+            streamable_http_client(f"http://127.0.0.1:{port}{MCP_PATH}") as (read_stream, write_stream, *_),
+            ClientSession(read_stream, write_stream) as session,
+        ):
+            await session.initialize()
+            return await session.call_tool(name, arguments)
+
+    try:
+        return asyncio.run(asyncio.wait_for(call(), timeout=REQUEST_TIMEOUT_SEC))
+    except (OSError, TimeoutError, ExceptionGroup) as error:
+        # つながらない・打ち切った
+        logger.warning(
+            "mindstella.project_index.request_failed",
+            extra={"method": "MCP", "path": name, "status": None, "reason": str(error)},
+        )
+        raise ProjectIndexError(None, f"project-index へつながりません（ポート {port}）: {error}") from error

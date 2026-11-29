@@ -51,7 +51,7 @@ functions:
       4. 本文のずれを拾う（`_check_bodies`）。続けて、埋め込んだファイルの参照切れを拾う（`_check_embedded_files`）
       5. スレッドのスキーマ違反と参照切れを拾う（`_check_threads`）
       6. レビュー中のコメントと下書きのスキーマ違反を拾う（`_check_comments`）
-      7. まとまりのスキーマ違反・参照切れと、変更履歴のずれを拾う（`_check_history`）
+      7. まとまりのスキーマ違反・参照切れと、変更履歴のずれを拾う（`_check_history`）。続けて、資料の用語集の表のうち変更の検知が写さない表・行を検出する（`_check_glossary_tables`）
       8. 各問題の `file`（記録のフォルダからの相対パス。本文は `BODY_REF_PREFIX` で始まる）を `workspace_path` でワークスペースからの相対パスにする（1.〜7. の関数は記録のフォルダからの相対パスで拾う。記録のファイルは `.mindstella/`、本文は `docs/` から始まる）
       9. ワークスペースからの相対パスの順に並べる（同じファイルの中は拾った順を保つ）
     unit_tests:
@@ -413,4 +413,30 @@ functions:
           ``` ```` / `` `![y](../files/y.png)` `` / `    ![z](../files/z.png)`（前が空行） / `![u](https://example.com/u.png) ![d](data:image/png;base64,AA) ![r](/r.png)`
         mock: なし
         expected: '`["../files/a.mp4", "../files/b c.png"]` / `[]` / `[]` / `[]` / `[]`'
+  - name: _check_glossary_tables
+    title: 用語集の表の点検
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/checker.py
+    usecase: ワークスペースの点検
+    scope: internal
+    summary: 資料の Markdown の本文の用語集の表のうち、変更の検知が用語を登録しない表・行を `glossary_table` の問題にする（インターフェース定義『ワークスペースの点検』の `glossary_table`）
+    args:
+      - name: workspace
+        type: Workspace
+        required: true
+        passing: positional
+        description: ワークスペース
+    returns:
+      type: list[Problem]
+      description: 問題の並び
+    process: |-
+      1. 資料の `items` と、`_check_bodies` と同じく直下の `docs/` から参照した本文で、『用語集の表』の `collect_glossary_tables` を呼ぶ
+      2. `issues` の 1 件ごとに、`kind: glossary_table`・`file` が本文のファイル・`id` が資料の ID・`key` が `glossary[{表の順番}]`・`detail` が理由の問題を作る
+    unit_tests:
+      - name: test_check_glossary_tables
+        case: 正常
+        summary: 写さない表・行を問題にする
+        condition: A-1（眠気の行の表）と、同じ名前の行を持つ A-2、`meaning.column` が表に無い列 `説明` の A-3 を持つワークスペース
+        mock: なし
+        expected: '`kind: glossary_table` の問題が 2 件。A-2 は `key: glossary[1]`・`detail` が `眠気 は A-1 の表の行と重なります`、A-3 は `detail` が `列がありません: 説明`'
 visibility: internal

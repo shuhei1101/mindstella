@@ -43,7 +43,7 @@ import { useDuplicateIdsStore, useShownDuplicateIds } from "@/shared/stores/dupl
 import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-store";
 import { clearDisplayNotice, displayChanged, sameDisplay, useDisplayNoticeAt } from "@/shared/stores/display-notice-store";
 import { clearFavoriteNotice, useFavoriteNotice } from "@/shared/stores/favorite-notice-store";
-import { writePrefs } from "@/shared/stores/prefs-store";
+import { usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune, useUnreadSetIds } from "@/shared/stores/read-changes-store";
 import { restoreAnchor, useStale } from "@/shared/stores/refresh-hold-store";
 import { dropLegacyScreenState, writeScreenState } from "@/shared/stores/screen-state-store";
@@ -211,6 +211,9 @@ export const PreviewShell = () => {
     setDetailFromComments(false);
   }
   const detailRaised = detailFromComments && search.panel === "comments" && search.id !== undefined;
+  // 詳細パネルがグレーアウトの下にならない間（コメントの一覧から開いたか、コメントの一覧をピン止めしている）は、左のパネルと重なり順を競う
+  const commentsPinned = usePrefs().commentsPinned === true;
+  const detailOverlapsLeft = detailRaised || (search.panel === "comments" && commentsPinned);
   const openItemFromComments = (id: string): void => {
     setDetailFromComments(true);
     openItem(id);
@@ -339,7 +342,7 @@ export const PreviewShell = () => {
           </main>
         ) : null}
         {screen()}
-        {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={detailRaised} /> : null}
+        {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={detailRaised} overlapsLeft={detailOverlapsLeft} /> : null}
         {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} /> : null}

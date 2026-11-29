@@ -1,0 +1,1229 @@
+$ .venv/bin/pytest tests/unit -q -p no:cacheprovider --continue-on-collection-errors --basetemp=/tmp/pytest-753/base
+.............................................................FFFFFFFFFF. [  3%]
+.................FFFFFFFFF.............................................. [  7%]
+.........F.............................................................. [ 11%]
+........................................................................ [ 15%]
+........................................................................ [ 19%]
+........................................................................ [ 23%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 46%]
+.....................................................FFFFFFFF........... [ 50%]
+....................................................s................... [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 61%]
+........................................................................ [ 65%]
+........................................................................ [ 69%]
+........................................................................ [ 73%]
+........................................................................ [ 77%]
+........................................................................ [ 81%]
+........................................................................ [ 84%]
+........................................................................ [ 88%]
+........................................................................ [ 92%]
+........................................................................ [ 96%]
+..................................................................       [100%]
+==================================== ERRORS ====================================
+_________ ERROR collecting tests/unit/scripts/test_glossary_tables.py __________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/tests/unit/scripts/test_glossary_tables.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_glossary_tables.py:9: in <module>
+    from glossary_tables import (
+E   ModuleNotFoundError: No module named 'glossary_tables'
+=================================== FAILURES ===================================
+_________________________ test_start_when_no_snapshot __________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_start_when_no_snapshot0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bb12840>
+make_item = <function make_item.<locals>._make at 0x7e793bb12700>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb14290>
+
+    def test_start_when_no_snapshot(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """snapshot が無ければ今の中身で作り、記録しない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        state_dir = tmp_path / "state"
+        history_before = _read(root, "history.yaml")
+        # 実行
+>       _started(root, state_dir, monkeypatch)
+
+tests/unit/scripts/test_change_detection.py:147: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_start_when_no_snapshot0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_start_when_no_snapshot0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb14290>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+____________________ test_start_when_changed_while_stopped _____________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_start_when_changed_while_0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bb13a60>
+make_item = <function make_item.<locals>._make at 0x7e793bb13c40>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bcfec00>
+
+    def test_start_when_changed_while_stopped(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """snapshot と違えば外部の変更として記録する（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1", answer="今の答え"))
+        state_dir = tmp_path / "state"
+        snapshot_dir = _snapshot_dir(state_dir, root)
+        snapshot_dir.mkdir(parents=True)
+        write_yaml(snapshot_dir / "decisions.yaml", {"items": [make_item("D-1", answer="前の答え")]})
+        # 実行
+>       _started(root, state_dir, monkeypatch)
+
+tests/unit/scripts/test_change_detection.py:170: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_start_when_changed_while_0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_start_when_changed_while_0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bcfec00>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+___________________________ test_poll_when_external ____________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_poll_when_external0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bb132e0>
+make_item = <function make_item.<locals>._make at 0x7e793bb13600>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bcbb860>
+
+    def test_poll_when_external(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """MindStella のセッションが応答の途中でなければ外部の変更として記録し、時間が過ぎたらまとめる（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        clock = [CLOCK_START]
+        monkeypatch.setattr(change_detection.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(change_detection, "classify_writer", lambda *args, **kwargs: Writer.EXTERNAL)
+>       detector = _started(root, tmp_path / "state", monkeypatch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:187: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_poll_when_external0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_poll_when_external0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bcbb860>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+____________________________ test_poll_when_session ____________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_poll_when_session0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bb13ec0>
+make_item = <function make_item.<locals>._make at 0x7e793bb13e20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb177a0>
+
+    def test_poll_when_session(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """応答の途中の書き換えは ai の変更としてまとめない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        clock = [CLOCK_START]
+        monkeypatch.setattr(change_detection.time, "monotonic", lambda: clock[0])
+        monkeypatch.setattr(change_detection, "classify_writer", lambda *args, **kwargs: Writer.AI)
+>       detector = _started(root, tmp_path / "state", monkeypatch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:218: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_poll_when_session0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_poll_when_session0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb177a0>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+______________________________ test_poll_when_git ______________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_poll_when_git0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bb139c0>
+make_item = <function make_item.<locals>._make at 0x7e793bbc0720>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb15160>
+
+    def test_poll_when_git(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Git の操作は記録せず前回の中身だけ置き換える（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        state_dir = tmp_path / "state"
+        monkeypatch.setattr(change_detection, "classify_writer", lambda *args, **kwargs: Writer.GIT)
+>       detector = _started(root, state_dir, monkeypatch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:242: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_poll_when_git0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_poll_when_git0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb15160>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+__________________________ test_poll_when_unreadable ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_poll_when_unreadable0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbc0b80>
+make_item = <function make_item.<locals>._make at 0x7e793bbc09a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb148c0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7e793bb16510>
+
+    def test_poll_when_unreadable(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """読み込めない種類の YAML は飛ばし、ログを 1 回だけ残す（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+>       detector = _started(root, tmp_path / "state", monkeypatch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:265: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_poll_when_unreadable0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_poll_when_unreadable0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb148c0>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+___________________________ test_poll_when_duplicate ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_poll_when_duplicate0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbc0fe0>
+make_item = <function make_item.<locals>._make at 0x7e793bbc0a40>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb16660>
+
+    def test_poll_when_duplicate(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """重なった ID の集まりが変わったときだけ貼り付ける（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        pasted: list[tuple[str, ...]] = []
+        monkeypatch.setattr(
+            change_detection,
+            "paste_duplicates",
+            lambda root, duplicates, targets: pasted.append(duplicates),
+        )
+>       detector = _started(root, tmp_path / "state", monkeypatch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:294: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_poll_when_duplicate0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_poll_when_duplicate0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb16660>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+____________________________ test_accept_own_write _____________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_accept_own_write0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbc1580>
+make_item = <function make_item.<locals>._make at 0x7e793bbc13a0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb172f0>
+
+    def test_accept_own_write(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """受け取った後の poll は自分の書き込みを記録せず、間に書き込まれたほかのファイルは記録する（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"), make_item("N-1"))
+>       detector = _started(root, tmp_path / "state", monkeypatch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:316: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_accept_own_write0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_accept_own_write0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb172f0>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+_____________________________ test_rebase_snapshot _____________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_rebase_snapshot0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbc1b20>
+make_item = <function make_item.<locals>._make at 0x7e793bbc1d00>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb17b00>
+
+    def test_rebase_snapshot(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """移し替えの後に検知を始めても記録しない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1", body="../docs/D-1.md"), bodies={"D-1.md": "本文\n"})
+        state_dir = tmp_path / "state"
+        snapshot_dir = _snapshot_dir(state_dir, root)
+        (snapshot_dir / "docs").mkdir(parents=True)
+        (snapshot_dir / "decisions.yaml").write_text(
+            (_records(root) / "decisions.yaml").read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        (snapshot_dir / "docs" / "D-1.md").write_text("本文\n", encoding="utf-8")
+        _rename_body(root, make_item)
+        history_before = _read(root, "history.yaml")
+        changes_before = _read(root, "changes.yaml")
+        # 実行
+        change_detection.rebase_snapshot(root, state_dir)
+>       _started(root, state_dir, monkeypatch)
+
+tests/unit/scripts/test_change_detection.py:359: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_rebase_snapshot0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_rebase_snapshot0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb17b00>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+_____________________ test_rebase_snapshot_when_detecting ______________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_rebase_snapshot_when_dete0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbc1e40>
+make_item = <function make_item.<locals>._make at 0x7e793bbc2020>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb84830>
+
+    def test_rebase_snapshot_when_detecting(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """動いている検知の前回の中身も置き換える（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1", body="../docs/D-1.md"), bodies={"D-1.md": "本文\n"})
+        state_dir = tmp_path / "state"
+>       detector = _started(root, state_dir, monkeypatch)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:377: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_rebase_snapshot_when_dete0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_rebase_snapshot_when_dete0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb84830>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+_______________________ test_sync_glossary_when_written ________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_writte0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbc2ac0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb86ed0>
+
+    def test_sync_glossary_when_written(
+        tmp_path: Path, make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """表の行を用語集へ書き込み、照合を済ませる（正常系）。"""
+        # 準備
+>       detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:671: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_change_detection.py:662: in _glossary_detector
+    detector = _started(root, tmp_path / "state", monkeypatch)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_writte0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_writte0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb86ed0>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+_______________________ test_sync_glossary_when_nothing ________________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_nothin0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbc3380>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb87f80>
+
+    def test_sync_glossary_when_nothing(
+        tmp_path: Path, make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """変わる用語が無ければ書き込まない（正常系）。"""
+        # 準備
+>       detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:688: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_change_detection.py:662: in _glossary_detector
+    detector = _started(root, tmp_path / "state", monkeypatch)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_nothin0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_nothin0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb87f80>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+_______________________ test_sync_glossary_when_conflict _______________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_confli0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbc1a80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb85550>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7e793bb8cec0>
+
+    def test_sync_glossary_when_conflict(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """断られたら書き込まずに次の回に照合をやり直す（正常系）。"""
+        # 準備
+>       detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:708: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_change_detection.py:662: in _glossary_detector
+    detector = _started(root, tmp_path / "state", monkeypatch)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_confli0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_confli0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb85550>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+_____________________ test_sync_glossary_when_unreachable ______________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_unreac0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbc3420>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb8c1a0>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7e793bb8c5c0>
+
+    def test_sync_glossary_when_unreachable(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """届かない間のログは 1 回だけで、届いたら書き込む（異常系）。"""
+        # 準備
+>       detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:729: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_change_detection.py:662: in _glossary_detector
+    detector = _started(root, tmp_path / "state", monkeypatch)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_unreac0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_unreac0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb8c1a0>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+_______________________ test_sync_glossary_when_rejected _______________________
+
+tmp_path = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_reject0')
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bb132e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb86300>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7e793bb86ea0>
+
+    def test_sync_glossary_when_rejected(
+        tmp_path: Path,
+        make_workspace: MakeWorkspace,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """重なりでないエラーは同じ本文なら 1 回だけログに残す（異常系）。"""
+        # 準備
+>       detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_change_detection.py:760: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_change_detection.py:662: in _glossary_detector
+    detector = _started(root, tmp_path / "state", monkeypatch)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_reject0/workspace')
+state_dir = PosixPath('/tmp/pytest-753/base/test_sync_glossary_when_reject0/state')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793bb86300>
+targets = None
+
+    def _started(
+        root: Path, state_dir: Path, monkeypatch: pytest.MonkeyPatch, targets: InputTargets | None = None
+    ) -> ChangeDetector:
+        """スレッドを起動せずに始めた変更の検知を返却する。"""
+        monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
+        # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+>       monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+E       AttributeError: <module 'change_detection' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/change_detection.py'> has no attribute 'list_terms'
+
+tests/unit/scripts/test_change_detection.py:99: AttributeError
+_____________________ test_touches_glossary[markdown_body] _____________________
+
+name = 'docs/A-1.mark.md', expected = True
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            pytest.param("docs/A-1.mark.md", True, id="markdown_body"),
+            pytest.param("terms.yaml", True, id="terms"),
+            pytest.param("docs/A-2.html", False, id="html_body"),
+            pytest.param("decisions.yaml", False, id="decisions"),
+        ],
+    )
+    def test_touches_glossary(name: str, expected: bool) -> None:
+        """資料・用語集・本文の変更だけを検出する（正常系）。"""
+        # 準備
+        before = _snapshot({"decisions.yaml": "items: []\n", "terms.yaml": "items: []\n", "docs/A-1.mark.md": "前\n", "docs/A-2.html": "<p>前</p>\n"})
+        after = _snapshot({**before.files, name: "変えた\n"})
+        # 実行・検証
+>       assert change_detection.touches_glossary(before, after) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'change_detection' has no attribute 'touches_glossary'
+
+tests/unit/scripts/test_change_detection.py:794: AttributeError
+_________________________ test_touches_glossary[terms] _________________________
+
+name = 'terms.yaml', expected = True
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            pytest.param("docs/A-1.mark.md", True, id="markdown_body"),
+            pytest.param("terms.yaml", True, id="terms"),
+            pytest.param("docs/A-2.html", False, id="html_body"),
+            pytest.param("decisions.yaml", False, id="decisions"),
+        ],
+    )
+    def test_touches_glossary(name: str, expected: bool) -> None:
+        """資料・用語集・本文の変更だけを検出する（正常系）。"""
+        # 準備
+        before = _snapshot({"decisions.yaml": "items: []\n", "terms.yaml": "items: []\n", "docs/A-1.mark.md": "前\n", "docs/A-2.html": "<p>前</p>\n"})
+        after = _snapshot({**before.files, name: "変えた\n"})
+        # 実行・検証
+>       assert change_detection.touches_glossary(before, after) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'change_detection' has no attribute 'touches_glossary'
+
+tests/unit/scripts/test_change_detection.py:794: AttributeError
+_______________________ test_touches_glossary[html_body] _______________________
+
+name = 'docs/A-2.html', expected = False
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            pytest.param("docs/A-1.mark.md", True, id="markdown_body"),
+            pytest.param("terms.yaml", True, id="terms"),
+            pytest.param("docs/A-2.html", False, id="html_body"),
+            pytest.param("decisions.yaml", False, id="decisions"),
+        ],
+    )
+    def test_touches_glossary(name: str, expected: bool) -> None:
+        """資料・用語集・本文の変更だけを検出する（正常系）。"""
+        # 準備
+        before = _snapshot({"decisions.yaml": "items: []\n", "terms.yaml": "items: []\n", "docs/A-1.mark.md": "前\n", "docs/A-2.html": "<p>前</p>\n"})
+        after = _snapshot({**before.files, name: "変えた\n"})
+        # 実行・検証
+>       assert change_detection.touches_glossary(before, after) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'change_detection' has no attribute 'touches_glossary'
+
+tests/unit/scripts/test_change_detection.py:794: AttributeError
+_______________________ test_touches_glossary[decisions] _______________________
+
+name = 'decisions.yaml', expected = False
+
+    @pytest.mark.parametrize(
+        ("name", "expected"),
+        [
+            pytest.param("docs/A-1.mark.md", True, id="markdown_body"),
+            pytest.param("terms.yaml", True, id="terms"),
+            pytest.param("docs/A-2.html", False, id="html_body"),
+            pytest.param("decisions.yaml", False, id="decisions"),
+        ],
+    )
+    def test_touches_glossary(name: str, expected: bool) -> None:
+        """資料・用語集・本文の変更だけを検出する（正常系）。"""
+        # 準備
+        before = _snapshot({"decisions.yaml": "items: []\n", "terms.yaml": "items: []\n", "docs/A-1.mark.md": "前\n", "docs/A-2.html": "<p>前</p>\n"})
+        after = _snapshot({**before.files, name: "変えた\n"})
+        # 実行・検証
+>       assert change_detection.touches_glossary(before, after) is expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'change_detection' has no attribute 'touches_glossary'
+
+tests/unit/scripts/test_change_detection.py:794: AttributeError
+__________________________ test_check_glossary_tables __________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7e793bbdc4a0>
+make_item = <function make_item.<locals>._make at 0x7e793bbdc680>
+
+    def test_check_glossary_tables(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+        """写さない表・行を問題にする（正常系）。"""
+        # 準備
+        marker = '<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "説明"}} -->'
+        table = "\n\n| スキル | 説明 |\n| --- | --- |\n| 眠気 | 眠くする |\n\n<!-- /glossary -->\n"
+        other = "\n\n| スキル | 意味 |\n| --- | --- |\n| 加速 | 速くする |\n\n<!-- /glossary -->\n"
+        root = make_workspace(
+            make_item("A-1", body="../docs/A-1.mark.md"),
+            make_item("A-2", body="../docs/A-2.mark.md"),
+            make_item("A-3", body="../docs/A-3.mark.md"),
+            bodies={"A-1.mark.md": marker + table, "A-2.mark.md": marker + table, "A-3.mark.md": marker + other},
+        )
+        workspace = store.load_workspace(root)
+        # 実行
+        problems = [problem for problem in checker.check_workspace(workspace) if problem.kind == "glossary_table"]
+        # 検証
+>       assert [(problem.id, problem.file, problem.key, problem.detail) for problem in problems] == [
+            ("A-2", "docs/A-2.mark.md", "glossary[1]", "眠気 は A-1 の表の行と重なります"),
+            ("A-3", "docs/A-3.mark.md", "glossary[1]", "列がありません: 説明"),
+        ]
+E       AssertionError: assert [] == [('A-2', 'doc...列がありません: 説明')]
+E         
+E         Right contains 2 more items, first extra item: ('A-2', 'docs/A-2.mark.md', 'glossary[1]', '眠気 は A-1 の表の行と重なります')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_checker.py:581: AssertionError
+_______________________________ test_list_terms ________________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793a6dcad0>
+tmp_path = PosixPath('/tmp/pytest-753/base/test_list_terms0')
+
+    def test_list_terms(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """用語とバージョンを続きまで集める（正常系）。"""
+        # 準備
+        calls: list[tuple[str, dict[str, Any]]] = []
+        pages = [
+            {"items": [{"id": "G-1", "version": "v1", "body": "id: G-1\ntitle: 眠気\nmeaning: 眠くする\n"}], "next_cursor": "c1"},
+            {"items": [{"id": "G-2", "version": "v2", "body": "id: G-2\ntitle: 加速\nmeaning: 速くする\n"}], "next_cursor": None},
+        ]
+    
+        def _call(port: int, name: str, arguments: dict[str, Any]) -> CallToolResult:
+            calls.append((name, arguments))
+            return _tool_result(json.dumps(pages.pop(0), ensure_ascii=False), is_error=False)
+    
+>       monkeypatch.setattr(project_index, "_call_tool", _call)
+E       AttributeError: <module 'project_index' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/project_index.py'> has no attribute '_call_tool'
+
+tests/unit/scripts/test_project_index.py:499: AttributeError
+___________________________ test_write_docs[written] ___________________________
+
+result = CallToolResult(meta=None, content=[TextContent(type='text', text='{}', annotations=None, meta=None)], structured_content=None, is_error=False, result_type='complete')
+expected = 'written'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793a727a70>
+tmp_path = PosixPath('/tmp/pytest-753/base/test_write_docs_written_0')
+
+    @pytest.mark.parametrize(
+        ("result", "expected"),
+        [
+            pytest.param(_tool_result("{}", is_error=False), "written", id="written"),
+            pytest.param(_tool_result("VersionMismatchError: G-1 のバージョンが違います", is_error=True), "conflict", id="version"),
+            pytest.param(_tool_result("DocumentNotFoundError: G-9 がありません", is_error=True), "conflict", id="not_found"),
+            pytest.param(_tool_result(ID_CONFLICT, is_error=True), "conflict", id="id_conflict"),
+        ],
+    )
+    def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """書き込みと重なりを見分ける（正常系）。"""
+        # 準備
+        calls: list[tuple[str, dict[str, Any]]] = []
+        operations = [{"op": "create", "kind": "terms", "id": "G-1", "data": {"id": "G-1", "title": "眠気", "meaning": "眠くする"}}]
+>       monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
+E       AttributeError: <module 'project_index' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/project_index.py'> has no attribute '_call_tool'
+
+tests/unit/scripts/test_project_index.py:523: AttributeError
+___________________________ test_write_docs[version] ___________________________
+
+result = CallToolResult(meta=None, content=[TextContent(type='text', text='VersionMismatchError: G-1 のバージョンが違います', annotations=None, meta=None)], structured_content=None, is_error=True, result_type='complete')
+expected = 'conflict'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793a724d10>
+tmp_path = PosixPath('/tmp/pytest-753/base/test_write_docs_version_0')
+
+    @pytest.mark.parametrize(
+        ("result", "expected"),
+        [
+            pytest.param(_tool_result("{}", is_error=False), "written", id="written"),
+            pytest.param(_tool_result("VersionMismatchError: G-1 のバージョンが違います", is_error=True), "conflict", id="version"),
+            pytest.param(_tool_result("DocumentNotFoundError: G-9 がありません", is_error=True), "conflict", id="not_found"),
+            pytest.param(_tool_result(ID_CONFLICT, is_error=True), "conflict", id="id_conflict"),
+        ],
+    )
+    def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """書き込みと重なりを見分ける（正常系）。"""
+        # 準備
+        calls: list[tuple[str, dict[str, Any]]] = []
+        operations = [{"op": "create", "kind": "terms", "id": "G-1", "data": {"id": "G-1", "title": "眠気", "meaning": "眠くする"}}]
+>       monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
+E       AttributeError: <module 'project_index' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/project_index.py'> has no attribute '_call_tool'
+
+tests/unit/scripts/test_project_index.py:523: AttributeError
+__________________________ test_write_docs[not_found] __________________________
+
+result = CallToolResult(meta=None, content=[TextContent(type='text', text='DocumentNotFoundError: G-9 がありません', annotations=None, meta=None)], structured_content=None, is_error=True, result_type='complete')
+expected = 'conflict'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793a725ee0>
+tmp_path = PosixPath('/tmp/pytest-753/base/test_write_docs_not_found_0')
+
+    @pytest.mark.parametrize(
+        ("result", "expected"),
+        [
+            pytest.param(_tool_result("{}", is_error=False), "written", id="written"),
+            pytest.param(_tool_result("VersionMismatchError: G-1 のバージョンが違います", is_error=True), "conflict", id="version"),
+            pytest.param(_tool_result("DocumentNotFoundError: G-9 がありません", is_error=True), "conflict", id="not_found"),
+            pytest.param(_tool_result(ID_CONFLICT, is_error=True), "conflict", id="id_conflict"),
+        ],
+    )
+    def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """書き込みと重なりを見分ける（正常系）。"""
+        # 準備
+        calls: list[tuple[str, dict[str, Any]]] = []
+        operations = [{"op": "create", "kind": "terms", "id": "G-1", "data": {"id": "G-1", "title": "眠気", "meaning": "眠くする"}}]
+>       monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
+E       AttributeError: <module 'project_index' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/project_index.py'> has no attribute '_call_tool'
+
+tests/unit/scripts/test_project_index.py:523: AttributeError
+_________________________ test_write_docs[id_conflict] _________________________
+
+result = CallToolResult(meta=None, content=[TextContent(type='text', text='ValidationFailedError: 検査に通らない操作があります: 1 件\nviolatio...n  rule: G-1 は既にあります\n', annotations=None, meta=None)], structured_content=None, is_error=True, result_type='complete')
+expected = 'conflict'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793a726ae0>
+tmp_path = PosixPath('/tmp/pytest-753/base/test_write_docs_id_conflict_0')
+
+    @pytest.mark.parametrize(
+        ("result", "expected"),
+        [
+            pytest.param(_tool_result("{}", is_error=False), "written", id="written"),
+            pytest.param(_tool_result("VersionMismatchError: G-1 のバージョンが違います", is_error=True), "conflict", id="version"),
+            pytest.param(_tool_result("DocumentNotFoundError: G-9 がありません", is_error=True), "conflict", id="not_found"),
+            pytest.param(_tool_result(ID_CONFLICT, is_error=True), "conflict", id="id_conflict"),
+        ],
+    )
+    def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """書き込みと重なりを見分ける（正常系）。"""
+        # 準備
+        calls: list[tuple[str, dict[str, Any]]] = []
+        operations = [{"op": "create", "kind": "terms", "id": "G-1", "data": {"id": "G-1", "title": "眠気", "meaning": "眠くする"}}]
+>       monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
+E       AttributeError: <module 'project_index' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/project_index.py'> has no attribute '_call_tool'
+
+tests/unit/scripts/test_project_index.py:523: AttributeError
+________________________ test_write_docs_error[schema] _________________________
+
+text = "ValidationFailedError: 検査に通らない操作があります: 1 件\nviolations:\n- index: 0\n  path: operations[0].meaning\n  rule: 1 is not of type 'string'\n"
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793a727740>
+tmp_path = PosixPath('/tmp/pytest-753/base/test_write_docs_error_schema_0')
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param(SCHEMA_VIOLATION, id="schema"),
+            pytest.param("SourceNotWritableError: 書き込めない配信元です", id="not_writable"),
+        ],
+    )
+    def test_write_docs_error(text: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """重なりでないエラーは ProjectIndexError（異常系）。"""
+        # 準備
+>       monkeypatch.setattr(project_index, "_call_tool", lambda *args: _tool_result(text, is_error=True))
+E       AttributeError: <module 'project_index' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/project_index.py'> has no attribute '_call_tool'
+
+tests/unit/scripts/test_project_index.py:541: AttributeError
+_____________________ test_write_docs_error[not_writable] ______________________
+
+text = 'SourceNotWritableError: 書き込めない配信元です'
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7e793a727140>
+tmp_path = PosixPath('/tmp/pytest-753/base/test_write_docs_error_not_writ0')
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            pytest.param(SCHEMA_VIOLATION, id="schema"),
+            pytest.param("SourceNotWritableError: 書き込めない配信元です", id="not_writable"),
+        ],
+    )
+    def test_write_docs_error(text: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+        """重なりでないエラーは ProjectIndexError（異常系）。"""
+        # 準備
+>       monkeypatch.setattr(project_index, "_call_tool", lambda *args: _tool_result(text, is_error=True))
+E       AttributeError: <module 'project_index' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/plugins/mindstella/skills/mindmap/scripts/project_index.py'> has no attribute '_call_tool'
+
+tests/unit/scripts/test_project_index.py:541: AttributeError
+_______________________ test_call_tool_when_unreachable ________________________
+
+    def test_call_tool_when_unreachable() -> None:
+        """待ち受けていないポートは ProjectIndexError（異常系）。"""
+        # 準備
+        port = _unused_port()
+        # 実行・検証
+        with pytest.raises(ProjectIndexError, match="つながりません") as raised:
+>           project_index._call_tool(port, "write_docs", {"source": "x", "operations": []})
+            ^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'project_index' has no attribute '_call_tool'
+
+tests/unit/scripts/test_project_index.py:553: AttributeError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/.venv/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_change_detection.py::test_start_when_no_snapshot
+FAILED tests/unit/scripts/test_change_detection.py::test_start_when_changed_while_stopped
+FAILED tests/unit/scripts/test_change_detection.py::test_poll_when_external
+FAILED tests/unit/scripts/test_change_detection.py::test_poll_when_session - ...
+FAILED tests/unit/scripts/test_change_detection.py::test_poll_when_git - Attr...
+FAILED tests/unit/scripts/test_change_detection.py::test_poll_when_unreadable
+FAILED tests/unit/scripts/test_change_detection.py::test_poll_when_duplicate
+FAILED tests/unit/scripts/test_change_detection.py::test_accept_own_write - A...
+FAILED tests/unit/scripts/test_change_detection.py::test_rebase_snapshot - At...
+FAILED tests/unit/scripts/test_change_detection.py::test_rebase_snapshot_when_detecting
+FAILED tests/unit/scripts/test_change_detection.py::test_sync_glossary_when_written
+FAILED tests/unit/scripts/test_change_detection.py::test_sync_glossary_when_nothing
+FAILED tests/unit/scripts/test_change_detection.py::test_sync_glossary_when_conflict
+FAILED tests/unit/scripts/test_change_detection.py::test_sync_glossary_when_unreachable
+FAILED tests/unit/scripts/test_change_detection.py::test_sync_glossary_when_rejected
+FAILED tests/unit/scripts/test_change_detection.py::test_touches_glossary[markdown_body]
+FAILED tests/unit/scripts/test_change_detection.py::test_touches_glossary[terms]
+FAILED tests/unit/scripts/test_change_detection.py::test_touches_glossary[html_body]
+FAILED tests/unit/scripts/test_change_detection.py::test_touches_glossary[decisions]
+FAILED tests/unit/scripts/test_checker.py::test_check_glossary_tables - Asser...
+FAILED tests/unit/scripts/test_project_index.py::test_list_terms - AttributeE...
+FAILED tests/unit/scripts/test_project_index.py::test_write_docs[written] - A...
+FAILED tests/unit/scripts/test_project_index.py::test_write_docs[version] - A...
+FAILED tests/unit/scripts/test_project_index.py::test_write_docs[not_found]
+FAILED tests/unit/scripts/test_project_index.py::test_write_docs[id_conflict]
+FAILED tests/unit/scripts/test_project_index.py::test_write_docs_error[schema]
+FAILED tests/unit/scripts/test_project_index.py::test_write_docs_error[not_writable]
+FAILED tests/unit/scripts/test_project_index.py::test_call_tool_when_unreachable
+ERROR tests/unit/scripts/test_glossary_tables.py
+28 failed, 1837 passed, 1 skipped, 5 warnings, 1 error in 34.62s
+exit=1
+
+$ npx vitest run frontend/src/shared/stores/panel-width-store.test.ts frontend/src/shared/stores/panel-front-store.test.ts frontend/src/shared/components/left-panel.test.tsx frontend/src/features/detail/detail-panel/detail-panel.test.tsx frontend/src/app/preview-shell.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751
+
+ ❯ frontend/src/features/detail/detail-panel/detail-panel.test.tsx (0 test)
+ ❯ frontend/src/shared/components/left-panel.test.tsx (0 test)
+ ❯ frontend/src/shared/stores/panel-front-store.test.ts (0 test)
+ ❯ frontend/src/shared/stores/panel-width-store.test.ts (15 tests | 7 failed) 34ms
+   ❯ leftPanelMax (4)
+     × left_panel_max: 表示の幅 1440 5ms
+     × left_panel_max: 表示の幅 1000 1ms
+     × left_panel_max: 表示の幅 901 1ms
+     × left_panel_max: 下限を下回らない 1ms
+   ❯ detailPanelMax (4)
+     × detail_panel_max: 表示の幅 1440 1ms
+     × detail_panel_max: 表示の幅 1100 1ms
+     × detail_panel_max: 表示の幅 1000 0ms
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_detail_overlaps_left: ピン止めしている
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ❯ frontend/src/app/preview-shell.test.tsx (30 tests | 1 failed) 3457ms
+   ❯ PreviewShell (30)
+     × preview_shell_when_detail_overlaps_left: ピン止めしている 49ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  frontend/src/shared/components/left-panel.test.tsx [ frontend/src/shared/components/left-panel.test.tsx ]
+Error: Failed to resolve import "@/shared/stores/panel-front-store" from "frontend/src/shared/components/left-panel.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/frontend/src/shared/components/left-panel.test.tsx:5:35
+  2  |  import { afterEach, describe, expect, test, vi } from "vitest";
+  3  |  import { LeftPanel } from "@/shared/components/left-panel";
+  4  |  import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
+     |                                      ^
+  5  |  import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
+  6  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/fronte...
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  frontend/src/shared/stores/panel-front-store.test.ts [ frontend/src/shared/stores/panel-front-store.test.ts ]
+Error: Failed to resolve import "@/shared/stores/panel-front-store" from "frontend/src/shared/stores/panel-front-store.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/frontend/src/shared/stores/panel-front-store.test.ts:3:35
+  1  |  import { afterEach, describe, expect, test } from "vitest";
+  2  |  import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
+     |                                      ^
+  3  |  afterEach(() => {
+  4  |  	usePanelFrontStore.setState({ front: "left" });
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  frontend/src/features/detail/detail-panel/detail-panel.test.tsx [ frontend/src/features/detail/detail-panel/detail-panel.test.tsx ]
+Error: Failed to resolve import "@/shared/stores/panel-front-store" from "frontend/src/features/detail/detail-panel/detail-panel.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/chore-mindstella-next-sprint-bundle-751/frontend/src/features/detail/detail-panel/detail-panel.test.tsx:9:0
+  9  |  const __vi_import_4__ = await import("@/features/detail/detail-panel/detail-panel");
+  10 |  const __vi_import_5__ = await import("@/shared/core/records");
+  11 |  const __vi_import_6__ = await import("@/shared/stores/panel-front-store");
+     |                                       ^
+  12 |  const __vi_import_7__ = await import("@/shared/stores/panel-width-store");
+  13 |  const __vi_import_8__ = await import("@/testing/msw/fixtures");
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_detail_overlaps_left: ピン止めしている
+AssertionError: expected 'relative flex min-h-0 flex-none flex-…' to contain 'lg:z-35'
+
+Expected: "lg:z-35"
+Received: "relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!"
+
+ ❯ frontend/src/app/preview-shell.test.tsx:375:27
+    373|     // 検証
+    374|     if (pinned) {
+    375|       expect(afterDetail).toContain("lg:z-35");
+       |                           ^
+    376|       await waitFor(() => expect(detail).toHaveClass("lg:z-30"));
+    377|     } else {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  frontend/src/shared/stores/panel-width-store.test.ts > leftPanelMax > left_panel_max: 表示の幅 1440
+AssertionError: expected 960 to be 1152 // Object.is equality
+
+- Expected
++ Received
+
+- 1152
++ 960
+
+ ❯ frontend/src/shared/stores/panel-width-store.test.ts:36:36
+     34|   ])("left_panel_max: $name", ({ viewport, expected }) => {
+     35|     // 実行・検証
+     36|     expect(leftPanelMax(viewport)).toBe(expected);
+       |                                    ^
+     37|   });
+     38| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  frontend/src/shared/stores/panel-width-store.test.ts > leftPanelMax > left_panel_max: 表示の幅 1000
+AssertionError: expected 666 to be 800 // Object.is equality
+
+- Expected
++ Received
+
+- 800
++ 666
+
+ ❯ frontend/src/shared/stores/panel-width-store.test.ts:36:36
+     34|   ])("left_panel_max: $name", ({ viewport, expected }) => {
+     35|     // 実行・検証
+     36|     expect(leftPanelMax(viewport)).toBe(expected);
+       |                                    ^
+     37|   });
+     38| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  frontend/src/shared/stores/panel-width-store.test.ts > leftPanelMax > left_panel_max: 表示の幅 901
+AssertionError: expected 600 to be 720 // Object.is equality
+
+- Expected
++ Received
+
+- 720
++ 600
+
+ ❯ frontend/src/shared/stores/panel-width-store.test.ts:36:36
+     34|   ])("left_panel_max: $name", ({ viewport, expected }) => {
+     35|     // 実行・検証
+     36|     expect(leftPanelMax(viewport)).toBe(expected);
+       |                                    ^
+     37|   });
+     38| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  frontend/src/shared/stores/panel-width-store.test.ts > leftPanelMax > left_panel_max: 下限を下回らない
+AssertionError: expected 320 to be 360 // Object.is equality
+
+- Expected
++ Received
+
+- 360
++ 320
+
+ ❯ frontend/src/shared/stores/panel-width-store.test.ts:36:36
+     34|   ])("left_panel_max: $name", ({ viewport, expected }) => {
+     35|     // 実行・検証
+     36|     expect(leftPanelMax(viewport)).toBe(expected);
+       |                                    ^
+     37|   });
+     38| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  frontend/src/shared/stores/panel-width-store.test.ts > detailPanelMax > detail_panel_max: 表示の幅 1440
+AssertionError: expected 960 to be 1152 // Object.is equality
+
+- Expected
++ Received
+
+- 1152
++ 960
+
+ ❯ frontend/src/shared/stores/panel-width-store.test.ts:49:38
+     47|   ])("detail_panel_max: $name", ({ viewport, expected }) => {
+     48|     // 実行・検証
+     49|     expect(detailPanelMax(viewport)).toBe(expected);
+       |                                      ^
+     50|   });
+     51| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  frontend/src/shared/stores/panel-width-store.test.ts > detailPanelMax > detail_panel_max: 表示の幅 1100
+AssertionError: expected 733 to be 880 // Object.is equality
+
+- Expected
++ Received
+
+- 880
++ 733
+
+ ❯ frontend/src/shared/stores/panel-width-store.test.ts:49:38
+     47|   ])("detail_panel_max: $name", ({ viewport, expected }) => {
+     48|     // 実行・検証
+     49|     expect(detailPanelMax(viewport)).toBe(expected);
+       |                                      ^
+     50|   });
+     51| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+ FAIL  frontend/src/shared/stores/panel-width-store.test.ts > detailPanelMax > detail_panel_max: 表示の幅 1000
+AssertionError: expected 666 to be 800 // Object.is equality
+
+- Expected
++ Received
+
+- 800
++ 666
+
+ ❯ frontend/src/shared/stores/panel-width-store.test.ts:49:38
+     47|   ])("detail_panel_max: $name", ({ viewport, expected }) => {
+     48|     // 実行・検証
+     49|     expect(detailPanelMax(viewport)).toBe(expected);
+       |                                      ^
+     50|   });
+     51| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯
+
+
+ Test Files  5 failed (5)
+      Tests  8 failed | 37 passed (45)
+   Start at  20:02:45
+   Duration  6.49s (tests 34%, environment 31%, transform 20%, setup 9%, import 6%)
+
+exit=1

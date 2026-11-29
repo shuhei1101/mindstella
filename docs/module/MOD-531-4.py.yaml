@@ -267,7 +267,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ。既存の `session.json` から `resume_id_for` で引き継ぐ会話を決め、依頼の `claude_config_dir` を `~` を展開した絶対パスにして `specified_account` に記録し（無ければ `None`）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
+    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。既存の `session.json` から `resume_id_for` で引き継ぐ会話を決め、依頼の `claude_config_dir` を `~` を展開した絶対パスにして `specified_account` に記録し（無ければ `None`）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
     description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`
     side_effects: tmux のセッションを作り、`session.json` を書く。失敗のときはペインを閉じて `session.json` を削除する
     args:
@@ -353,6 +353,18 @@ functions:
         condition: '`parametrize`: `claude_config_dir` が `~/c` / 無い。`TmuxRunner` の偽で SessionStart を登録する'
         mock: '`TmuxRunner`・`ProcessInspector`'
         expected: '`session.json` の `specified_account` が `{HOME}/c` / `None`'
+      - name: test_create_session_launch_status_late
+        case: 異常
+        summary: 終わった直後に終了コードもシグナルも空なら、入るまで待ってから終了コードで分ける
+        condition: ペインの状態が `1::` で、最初の待ちの後に `1:1:` になる
+        mock: tmux・時計
+        expected: 502 `launch` で、本文に `終了コード 1`
+      - name: test_create_session_launch_signal
+        case: 異常
+        summary: シグナルで終われば、終了コードを待たずに 502 で、本文にシグナルの番号を入れる
+        condition: ペインの状態が `1::9`
+        mock: tmux・時計
+        expected: 502 `launch` で、本文に `シグナル 9`、時計が進まない
   - name: list_sessions
     title: MindStella のセッションの一覧
     kind: 関数
