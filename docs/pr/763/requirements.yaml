@@ -1,0 +1,51 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: changed
+    detail: 利用者が画面で使用中のアカウントを確かめ、切り替え先のアカウントを入力して再起動を依頼する流れを加える。入力したアカウントが無ければ再起動せず警告を出し、前の会話を引き継ぐか新規の会話で始めるか（既定は新規）を選べる。切り替えたアカウントを以後の再起動の指定にする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-597-1.yaml
+    impact: changed
+    detail: 外部のアプリがワークスペースの状態を依頼したときに、MindStella のセッションに指定しているアカウントも受け取れるようにする
+    depends_on:
+      - docs/scenario/SC-582-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: following
+    detail: ワークスペースを開き直して MindStella のセッションを作るときに、前に切り替えたアカウントを指定として使用する
+    depends_on:
+      - docs/scenario/SC-582-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: following
+    detail: 端末から開き直して MindStella のセッションを作るときに、前に切り替えたアカウントを指定として使用する
+    depends_on:
+      - docs/scenario/SC-582-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-604-1.yaml
+    impact: run_only
+    detail: 設定を書き換えた後の再起動は同じ再起動の処理を通るため、アカウントを指定しない再起動が今のまま動くかを確かめる
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 再起動の API に切り替え先のアカウントと会話を引き継ぐかの指定を追加し、ワークスペースの状態で参照できる指定したアカウントを記載する
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 画面で使用中のアカウントを確かめ、切り替え先のアカウントで再起動する操作を記載する
+    status: todo
+scope_out:
+  - item: AI Monitor 側でアカウントを無効にするなどの切り替え
+    reason: 起点 Issue が利用者の運用で行う範囲外としている
+    plan: none
+  - item: aituber の画面・設定から切り替えたアカウントを参照する側の対応
+    reason: aituber のリポジトリの変更で、この PR は参照できる API までを持つ
+    plan: shuhei1101/aituber#337
+  - item: MindStella の MCP の restart_session に切り替え先のアカウントと会話を引き継ぐかの引数を追加すること
+    reason: 要望は画面と外部のアプリからの切り替えで、MindStella のセッション自身がアカウントを変えて再起動する使い方は含まない。含めるかはインターフェース定義設計のレビューで確定する
+    plan: none
+  - item: インターフェース定義『MCP サーバーの起動』の一覧への restart_session と再起動のエンドポイントの掲載
+    reason: 要望に含まれず、既に起票済み
+    plan: '#602'
