@@ -4,7 +4,7 @@ implementation: frontend/src/shared/components/doc-export-menu.tsx#DocExportMenu
 story: Shared/DocExportMenu
 states:
   - name: Choose
-    description: 形式を選ぶ。「HTML でエクスポート」（説明「スタイルと用語のツールチップを含む 1 つのファイル」）と「Markdown でエクスポート」（説明「本文の Markdown だけ」）の行を並べ、行の全体が押せる。フォーカスは「HTML でエクスポート」
+    description: 形式を選ぶ。「HTML でエクスポート」（説明「スタイルと用語のツールチップを含む 1 つのファイル。動画・音声があれば zip」）と「Markdown でエクスポート」（説明「本文の Markdown だけ」）の行を並べ、行の全体が押せる。フォーカスは「HTML でエクスポート」
   - name: Warn
     description: Markdown の警告。警告のアイコンと「埋め込んだ HTML・チャート・操作できる部品は含まれず、共通のスタイルも外れます。」の下に「戻る」「エクスポート」。フォーカスは「エクスポート」
     args:
@@ -32,6 +32,13 @@ states:
     args:
       - name: view
         value: warn
+  - name: ErrorMissingFile
+    description: 本文が指すファイルを取れなかった。「本文が指すファイル ../files/missing.mp4 を読み込めませんでした。ワークスペースの files/ にあるか確かめて、再試行してください。」の下に「戻る」「再試行」。パスは折り返す。フォーカスは「再試行」
+    args:
+      - name: view
+        value: error
+      - name: missingFile
+        value: ../files/missing.mp4
 lead: 詳細パネル・詳細の全画面の見出しの「エクスポート」で開く、入口の下に右端を揃えて出すメニュー。形式を選ぶ並び・Markdown の警告・HTML を組み立てている間・組み立てられなかったときを、同じメニューの中身を替えて出す。
 args:
   - name: view
@@ -39,7 +46,7 @@ args:
     required: false
     default: choose
     choices: choose・warn・busy・error
-    description: メニューの中身。`choose` は見出し「エクスポート」の下に「HTML でエクスポート」「Markdown でエクスポート」の 2 行を名前と説明の 2 行で並べる。`warn` は見出し「Markdown でエクスポートしますか?」・警告の文・「戻る」「エクスポート」。`busy` は `choose` の並びで「HTML でエクスポート」の行のアイコンを回る輪に、説明を「エクスポートしています…」に替え、両方の行を押せなくし、押した行以外を薄くする。`error` は見出し「エクスポートできませんでした」・何が起きたかの文・「戻る」「再試行」
+    description: メニューの中身。`choose` は見出し「エクスポート」の下に「HTML でエクスポート」「Markdown でエクスポート」の 2 行を名前と説明の 2 行で並べる。`warn` は見出し「Markdown でエクスポートしますか?」・警告の文・「戻る」「エクスポート」。`busy` は `choose` の並びで「HTML でエクスポート」の行のアイコンを回る輪に、説明を「エクスポートしています…」に替え、両方の行を押せなくし、押した行以外を薄くする。`error` は見出し「エクスポートできませんでした」・何が起きたかの文（`missingFile` があればそのファイルを読み込めなかった文、無ければ mdmark を読み込めなかった文）・「戻る」「再試行」
   - name: focus
     type: 列挙
     required: false
@@ -47,11 +54,17 @@ args:
     choices: html・md
     enabled_when: '`view` が `choose` のとき'
     description: 中身を出した時点でフォーカスを置く行。警告から「戻る」で戻したときは `md`、エラーから戻したときは `html`。`warn` は「エクスポート」、`error` は「再試行」に置く
+  - name: missingFile
+    type: 文字列
+    required: false
+    default: なし（mdmark を読み込めなかった文を出す）
+    enabled_when: '`view` が `error` のとき'
+    description: 取れなかったファイルの本文のパス（`../files/{名前}`）。あればエラーの文を「本文が指すファイル {パス} を読み込めませんでした。ワークスペースの files/ にあるか確かめて、再試行してください。」にする
 events:
   - name: HTML でエクスポート
     when: '`view` が `choose` で「HTML でエクスポート」の行を押したとき'
     value: '`onChooseFormat("html")`'
-    description: 使う側が `view` を `busy` にして 1 枚の HTML を組み立てる。組み立てたらダウンロードさせてメニューを閉じ、組み立てられなければ `error` にする
+    description: 使う側が `view` を `busy` にして 1 枚の HTML（本文が動画・音声を指せば HTML と動画・音声を入れた zip）を組み立てる。組み立てたらダウンロードさせてメニューを閉じ、組み立てられなければ `error` にする。本文が指すファイルを取れなかったときは、`missingFile` に本文のパスを指定する
   - name: Markdown でエクスポート
     when: '`view` が `choose` で「Markdown でエクスポート」の行を押したとき'
     value: '`onChooseFormat("md")`'
@@ -66,7 +79,7 @@ events:
     value: '`onBack()`'
   - name: 再試行
     when: '`view` が `error` で「再試行」を押したとき'
-    description: 使う側が `view` を `busy` にして組み立てを再実行する
+    description: 使う側が `view` を `busy` にし、`missingFile` を解除して組み立てを再実行する
     value: '`onRetry()`'
   - name: 閉じる
     when: Esc かメニューの外を押したとき
@@ -84,5 +97,9 @@ refs:
 notes:
   モック: '`docs/mock/components/doc-export-menu/`（採用した案 A: メニューの中で警告）'
   開き方: 入口のボタンと同じ詳細パネル・詳細の全画面のモーダルの中に、`popover="auto"` で置く。開閉は履歴に積まない。開いているときに入口のボタンをもう一度押すと閉じる
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 引数 `missingFile`（取れなかったファイルのパスをエラーの文に出す） | missing・ファイル・読み込めません・エラーの理由 | 同じ部品の `view` の `error`（mdmark を読めなかった文だけを持つ） | 既存を広げる（`error` の中身を替える引数を足し、新しい `view` の値は作らない） |
 test_file: tests/integration/storybook_react/test_doc_export_menu_stories.py
 visibility: internal
