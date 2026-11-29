@@ -12,8 +12,8 @@ use_cases:
       - docs/scenario/SC-582-1.yaml
   - kind: single
     scenario: docs/scenario/SC-531-1.yaml
-    impact: following
-    detail: ワークスペースを開き直して MindStella のセッションを作るときに、前に切り替えたアカウントを指定として使用する
+    impact: changed
+    detail: MindStella のセッションの作成で、アカウントを指定しないときはワークスペースに保った指定（前に切り替えたアカウント）で起動し、作成で指定したときはそのアカウントを以後の指定にする
     depends_on:
       - docs/scenario/SC-582-1.yaml
   - kind: single

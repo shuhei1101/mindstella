@@ -759,15 +759,18 @@ scenarios:
         SRV->>SRV: アカウントがあるかを確かめる
         SRV-->>P: アカウントが無い
         P-->>U: 入力欄の近くに、アカウントが無いことの警告
+        U->>P: アカウントを添えずに再起動を依頼する
+        P->>SRV: 再起動を依頼する
+        SRV->>SRV: 指定したアカウント A で exec を起動する（--account A）
       ```
 
       <!-- /map -->
     expected:
       - 画面に、入力したアカウントが無いことの警告が出る
-      - Mock の claude-balancer が `exec` を 1 回だけ受けている
-      - Mock の Claude Code が `/exit` を受けていない
-      - 『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返し、アカウントが A である
-      - 続けてアカウントを添えずに再起動を依頼すると、Mock の claude-balancer が受けた引数の `--account` がアカウント A の設定のフォルダである
+      - 警告の時点で、Mock の claude-balancer が `exec` を 1 回だけ受けている
+      - 警告の時点で、Mock の Claude Code が `/exit` を受けていない
+      - 警告の時点で、『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返し、アカウントが A である
+      - Mock の claude-balancer が 2 回目に受けた引数の `--account` がアカウント A の設定のフォルダである
     test: test_error_when_switch_account_missing
 refs:
   - SC-531-1#
@@ -789,5 +792,4 @@ notes:
     それ以外の契機で、指定したアカウントがしきい値以上か利用上限で `exec --account` が借りられず `125` で終わったときは、指定の解除がオンなら指定を解除してアカウントを指定せずに 1 回だけ再度借りること、オフなら落ちた状態と理由を記録する。
   再起動しないとき: クローズ待ち（API で停止を受けた）とクローズの後は、コメントが届いても再起動しない（単一ユースケース『MindStella のセッションを止めてワークスペースをクローズにする』）。
   利用上限の通知: 利用上限の到達の claude-balancer への通知は、子プロセスが利用上限で終わったときに `claude-balancer exec` が自分で行う。常駐サーバーは `exec` が終わるのを待ってから再起動し、`report-limit` を呼ばない。
-  画面の表示: '再起動している間と失敗の理由を画面に出すことは、この単一ユースケースの範囲の外（PR #582 の確認ログで別の Issue にすると決定）。'
 visibility: internal
