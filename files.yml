@@ -489,3 +489,6 @@ files:
   - topic:単体テスト
   - tool:vitest
   visibility: internal
+checkpoint:
+  commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
+  reviewed: []
