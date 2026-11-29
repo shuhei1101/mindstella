@@ -3500,9 +3500,6 @@ files:
   related:
   - to: frontend/src/shared/stores/favorite-notice-store.ts
     type: tests
-checkpoint:
-  commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
-  reviewed: []
 - path: src/shared/stores/panel-front-store.test.ts
   name: パネルの重なり順のストアの単体テスト
   description: 左のパネルと詳細パネルのうち最後に操作した側を前に出すストアを Vitest で確認する。パネルの重なり順を変えるときに参照する。
@@ -3522,3 +3519,6 @@ checkpoint:
   related:
   - to: MOD-746-1
     type: implements
+checkpoint:
+  commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
+  reviewed: []
