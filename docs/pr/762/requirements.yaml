@@ -43,6 +43,11 @@ use_cases:
     impact: changed
     detail: 詳細パネルの見出しのコメントの一覧のボタンが無くなり、スレッドの一覧を開くのはトップバーのコメントのボタンだけになる。開いている項目のスレッドは詳細パネルのコメントのタブで読む。項目で絞った一覧の扱いは要件の未確定「項目で絞ったコメントの一覧」で決める
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: 詳細パネルの見出しの編集のボタンがアイコンだけのトグルになり、編集の間は押した状態で出て、もう一度押すと編集を終える
+    depends_on: []
 docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
