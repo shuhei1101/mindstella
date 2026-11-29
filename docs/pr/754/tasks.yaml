@@ -70,8 +70,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T03:12:32.324216+00:00'
   - process: 部品設計
-    status: todo
-    note: 資料のエクスポートのメニュー（CMP-489-54）が、HTML の書き出しで動画・音声を持つ資料の扱いに状態を足す場合（#589）
+    status: done
+    note: CMP-489-54 の「HTML でエクスポート」の説明に zip を追加し、エラーの文に本文のパスを出す引数 missingFile と状態 ErrorMissingFile を追加（#589）
+    updated_by: planner
+    updated_at: '2026-11-29T08:12:38.660500+00:00'
   - process: 画面設計
     status: skipped
     reason: 画面の要素は変わらない（#589 は書き出す中身、#734・#747 は画面を触らない）（判定フローチャート『画面設計要否』）
