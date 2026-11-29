@@ -4,7 +4,7 @@ import { buildDocExport, buildDocHtml, embeddedFileRefs, fetchWorkspaceFile, str
 import { buildIndex, type Item, type MindmapData } from "@/shared/core/records";
 import { buildStoredZip, type ZipEntry } from "@/shared/core/zip-store";
 
-vi.mock("@/shared/core/zip-store", () => ({ buildStoredZip: vi.fn(async () => new Blob(["zip"])) }));
+vi.mock("@/shared/core/zip-store", () => ({ buildStoredZip: vi.fn(() => Promise.resolve(new Blob(["zip"]))) }));
 
 /** 記録が空の索引 */
 const emptyIndex = () => buildIndex({ decisions: [], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [], derived: { ready: [] } } as unknown as MindmapData);
@@ -15,9 +15,9 @@ const exportArgs = { item: { id: "A-1", title: "題" } as Item, assets: { css: "
 /** 名前ごとに決めた中身を返し、呼ばれた名前を記録する fetchFile */
 const fakeFetch = (files: Record<string, string>) => {
   const called: string[] = [];
-  const fetchFile = async (name: string): Promise<Blob | null> => {
+  const fetchFile = (name: string): Promise<Blob | null> => {
     called.push(name);
-    return name in files ? new Blob([files[name]]) : null;
+    return Promise.resolve(name in files ? new Blob([files[name]]) : null);
   };
   return { fetchFile, called };
 };
@@ -185,13 +185,13 @@ describe("buildDocExport", () => {
 describe("fetchWorkspaceFile", () => {
   // 200 なら中身、404 と通信の失敗は null（正常系）
   test.each([
-    { name: "ok", respond: async () => new Response("mp4", { status: 200 }), found: true },
-    { name: "not_found", respond: async () => new Response("", { status: 404 }), found: false },
-    { name: "network_error", respond: async () => Promise.reject(new TypeError("failed")), found: false },
+    { name: "ok", respond: () => Promise.resolve(new Response("mp4", { status: 200 })), found: true },
+    { name: "not_found", respond: () => Promise.resolve(new Response("", { status: 404 })), found: false },
+    { name: "network_error", respond: () => Promise.reject(new TypeError("failed")), found: false },
   ])("fetch_workspace_file $name", async ({ respond, found }) => {
     // 準備
     const requested: string[] = [];
-    vi.stubGlobal("fetch", async (url: string) => {
+    vi.stubGlobal("fetch", (url: string) => {
       requested.push(url);
       return respond();
     });
