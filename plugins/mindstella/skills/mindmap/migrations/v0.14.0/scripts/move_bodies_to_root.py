@@ -36,6 +36,9 @@ HISTORY_FILE = "history.yaml"
 # paths_base・paths を書き換える配信の設定（記録のフォルダからの相対パス）
 SOURCE_CONFIG_FILE = "dev-docs.yaml"
 
+# v0.14.0 の 7 手順目 rename_source_config が改名した後の配信の設定。2 度当てたときに SOURCE_CONFIG_FILE が無ければこちらを参照する
+RENAMED_SOURCE_CONFIG_FILE = "project-index.yaml"
+
 # 書き換える body・before.body の値の頭
 OLD_BODY_PREFIX = "docs/"
 
@@ -50,6 +53,9 @@ def migrate(root: Path) -> list[str]:
     """本文と埋め込むファイルを直下へ移し、本文の参照と配信の設定を書き換え、release/ を削除して、変えたファイルとフォルダを返却する。"""
     records = root / RECORD_DIR
     config_path = records / SOURCE_CONFIG_FILE
+    # 配信の設定を改名した後に当て直した: 改名した後の設定で移し替え済みかを見分け、書き換えもそちらにする
+    if not config_path.exists():
+        config_path = records / RENAMED_SOURCE_CONFIG_FILE
     config = _load(config_path)
     migrated = isinstance(config, dict) and "paths_base" in config
     # まだ移し替えていないのに直下に同じ名前のフォルダがある: 利用者のファイルと混ぜず、何も書き込まずに止める

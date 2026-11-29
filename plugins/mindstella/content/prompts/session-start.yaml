@@ -136,6 +136,17 @@ vars:
     required: true
     description: 状況をまとめたときの changes.yaml の last_seq
     example: 7
+  rules:
+    type: array
+    required: true
+    description: 毎回守らせる決まり（共通の決まりの後にワークスペースだけの決まり）
+    example: [{content: 話が済んだスレッドはクローズにする, note: null}]
+    items:
+      type: object
+      description: 決まり 1 件
+      properties:
+        content: {type: string, description: 決まりの内容}
+        note: {type: string, description: 補足。無ければ null}
 parts:
   - id: guide
     texts:
@@ -149,6 +160,18 @@ parts:
       - lang: ja
         text: |-
           {% if trigger == "startup" %}起動しました。{% else %}再開しました。{% endif %}取り込み待ちのコメントのスレッドは {{ awaiting_threads }} 件です。
+  - id: rules
+    when: "{{ rules | length > 0 }}"
+    texts:
+      - lang: ja
+        text: |-
+          ## 必ず守ること
+
+          {% for rule in rules -%}
+
+          - {{ rule.content }}{{ "\n  " ~ rule.note if rule.note else "" }}
+
+          {% endfor %}
   - id: user-choices
     when: "{{ user_choices > 0 }}"
     texts:

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "毎回守らせる決まり",
+  "description": "rules.yaml。MindStella のセッションに毎回守らせる決まり。全てのワークスペースに共通の ${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml と、ワークスペースだけの .mindstella/rules.yaml が同じ構造を持つ。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rules"
+  ],
+  "properties": {
+    "rules": {
+      "type": "array",
+      "description": "決まりの並び（1 要素 = 1 件。並びの順に注入文と入力の「必ず守ること」に並べる）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "決まりの内容"
+          },
+          "note": {
+            "type": "string",
+            "description": "補足"
+          }
+        }
+      }
+    }
+  }
+}

@@ -12,7 +12,6 @@ from store import (
     RECORD_DIR,
     SCHEMA_DIR,
     SETTINGS_FILE,
-    SOURCE_CONFIG_FILE,
     SOURCE_SCHEMA_DIR,
     build_source_config,
     dump_yaml,
@@ -21,6 +20,9 @@ from store import (
     write_temp,
 )
 from workspaces import workspace_id_for
+
+# この手順が配置する配信の設定（v0.13.0 の時点の名前。v0.14.0 の rename_source_config が今の名前へ改名する）
+SOURCE_CONFIG_FILE = "dev-docs.yaml"
 
 
 def migrate(root: Path) -> list[str]:

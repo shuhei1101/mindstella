@@ -7,7 +7,7 @@ documents:
     paths:
       - "*.yaml"
     exclude:
-      - dev-docs.yaml
+      - project-index.yaml
     schema: agent-flow.schema.json
     metadata:
       id: id

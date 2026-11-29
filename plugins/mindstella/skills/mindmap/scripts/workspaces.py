@@ -43,7 +43,7 @@ logger = logging.getLogger("mindstella.workspaces")
 AGENT_FLOWS_SOURCE = "mindstella-agent-flows"
 
 # エージェントフローの配信元の設定（プラグインのフォルダから）
-AGENT_FLOWS_CONFIG = Path("agent-flows") / "dev-docs.yaml"
+AGENT_FLOWS_CONFIG = Path("agent-flows") / "project-index.yaml"
 
 # ユーザー配下のプラグインの MCP と重なるため、追加の MCP に使用できない名前
 RESERVED_MCP_NAMES = {"mindstella", "project-index"}
@@ -58,7 +58,7 @@ HASH_DIGITS = 6
 UNSAFE_NAME_CHARS = ".:"
 
 # 配信元の行の config（記録を配信元として配る設定）のファイル名
-SOURCE_CONFIG_FILE = "dev-docs.yaml"
+SOURCE_CONFIG_FILE = "project-index.yaml"
 
 # プラグインのフォルダが持つ定義のファイル
 PLUGIN_MANIFEST = Path(".claude-plugin") / "plugin.json"
@@ -712,7 +712,7 @@ def find_workspace_row(pi_port: int, workspace_id: str) -> dict[str, Any] | None
 
 
 def workspace_folder(row: dict[str, Any]) -> Path:
-    """配信元の行の config（`{フォルダ}/.mindstella/dev-docs.yaml`）からワークスペースのフォルダを返却する。"""
+    """配信元の行の config（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `dev-docs.yaml` も同じ）からワークスペースのフォルダを返却する。"""
     config = row.get("config")
     first = config[0] if isinstance(config, list) else config
     return Path(str(first)).parent.parent

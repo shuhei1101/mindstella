@@ -17,3 +17,6 @@ steps:
   - op: call
     script: remove_confirmed
     destructive: true
+  - op: call
+    script: rename_source_config
+    destructive: true
