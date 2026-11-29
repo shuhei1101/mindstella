@@ -248,7 +248,7 @@ class ChangeDetector:
                     self._glossary_unreachable_logged = True
             # 重なりでない理由で断られた: 同じ本文は書き込めるまで 1 回だけログに残す
             elif error.detail != self._glossary_rejected_logged:
-                logger.error("%s %s glossary_rejected: %s", LOG_PREFIX, self._workspace_id(), error.detail)
+                logger.exception("%s %s glossary_rejected: %s", LOG_PREFIX, self._workspace_id(), error.detail)
                 self._glossary_rejected_logged = error.detail
             return
         # ほかの書き込みと重なった: 次の回に照合し直す
