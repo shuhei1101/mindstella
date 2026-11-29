@@ -52,8 +52,11 @@ RECURSIVE_SUFFIX = "/**"
 # 文書の MCP（search_docs・write_docs）の Streamable HTTP の接続先のパス
 MCP_PATH = "/mcp"
 
-# write_docs が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（ValidationFailedError は create の id の違反だけのとき）
-CONFLICT_ERRORS = frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError"})
+# write_docs が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（ID_VIOLATION_ERRORS は create の id の違反だけのとき）
+CONFLICT_ERRORS = frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError", "InvalidArgumentError"})
+
+# 違反の一覧を持ち、違反が全て create の id のときだけ重なりとみなすエラーの名前（ID が既にある create は InvalidArgumentError で断られる）
+ID_VIOLATION_ERRORS = frozenset({"ValidationFailedError", "InvalidArgumentError"})
 
 # write_docs の違反のパス（`operations[0].id`）
 _VIOLATION_PATH = re.compile(r"^\s*path:\s*operations\[(\d+)\]\.(\S+)\s*$", re.MULTILINE)
@@ -357,7 +360,7 @@ def write_docs(port: int, source: str, cwd: Path, operations: list[dict[str, Any
     text = _result_text(result)
     name = text.split(":", 1)[0].strip()
     # 重なりのエラー: 次の回に照合し直す
-    if name in CONFLICT_ERRORS and (name != "ValidationFailedError" or _only_create_id_violations(text, operations)):
+    if name in CONFLICT_ERRORS and (name not in ID_VIOLATION_ERRORS or _only_create_id_violations(text, operations)):
         return "conflict"
     raise ProjectIndexError(TOOL_ERROR, text)
 

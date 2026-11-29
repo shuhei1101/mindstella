@@ -343,6 +343,16 @@ def _merged(first: list[str], second: list[str]) -> list[str]:
     return result
 
 
+def _tag_names(values: Any) -> list[str]:
+    """用語のタグ（名前の文字列か、project-index が返却する名前のオブジェクトの並び）を名前の並びにする。"""
+    names: list[str] = []
+    for value in values or []:
+        name = value.get("name") if isinstance(value, dict) else value
+        if isinstance(name, str) and name and name not in names:
+            names.append(name)
+    return names
+
+
 def _update(
     record: TermRecord,
     row: GlossaryRow,
@@ -361,14 +371,15 @@ def _update(
         "meaning": row.meaning,
         "aliases": list(row.aliases),
         "avoid": _merged(list(row.avoid), renamed),
-        "tags": _merged(list(item.get("tags") or []), list(tags)),
+        "tags": _merged(_tag_names(item.get("tags")), list(tags)),
         "source_doc": doc_id,
         "renamed_from": renamed,
     }
     changes: dict[str, Any] = {}
     unset: list[str] = []
     for key, value in wanted.items():
-        current = item.get(key)
+        # タグは project-index が名前のオブジェクトで返却するので、名前の並びで比べる
+        current = _tag_names(item.get(key)) if key == "tags" else item.get(key)
         # 空の並びはキーを持たない
         if value == []:
             if current not in (None, []):
