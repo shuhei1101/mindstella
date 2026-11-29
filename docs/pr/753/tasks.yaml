@@ -44,7 +44,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T03:12:17.283542+00:00'
   - process: データ設計
-    status: todo
+    status: skipped
+    reason: このプロジェクトはデータ・状態遷移・データフローの設計書を持たず、ワークスペースの形式は ER 図（ER-489-1）と `terms.schema.json` が持つ。#221 で用語へ足す元の資料・表の紐づけはモジュール構成設計で ER 図とスキーマに記載する。設定（CFG-489-1）のキーは変わらない
+    updated_by: planner
+    updated_at: '2026-11-29T03:37:13.097449+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
