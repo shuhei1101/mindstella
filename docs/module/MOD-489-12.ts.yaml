@@ -14,3 +14,4 @@ functions:
     refs:
       - MOD-489-125#
     container: frontend/src/features/comments/shared/use-comment-data.ts
+visibility: internal

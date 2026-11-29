@@ -23,3 +23,4 @@ components:
         expected: '`button` が `disabled` で、`onToggle` が呼ばれない。星は塗られている'
 notes:
   単体テスト: 同じフォルダの `favorite-toggle.test.tsx` に配置する。ストーリーは `favorite-toggle.stories.tsx`（knowledge の規約『フォルダ構成』）
+visibility: internal

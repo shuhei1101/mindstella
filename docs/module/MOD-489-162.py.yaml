@@ -413,3 +413,4 @@ functions:
           ``` ```` / `` `![y](../files/y.png)` `` / `    ![z](../files/z.png)`（前が空行） / `![u](https://example.com/u.png) ![d](data:image/png;base64,AA) ![r](/r.png)`
         mock: なし
         expected: '`["../files/a.mp4", "../files/b c.png"]` / `[]` / `[]` / `[]` / `[]`'
+visibility: internal

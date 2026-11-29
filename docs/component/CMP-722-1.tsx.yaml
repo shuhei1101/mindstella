@@ -79,3 +79,4 @@ accessibility:
   - 一言の入力欄はラベル「一言（任意）」を持ち、開いたら入力欄にフォーカスを移す
   - 押す領域はどの幅でも縦横 24px 以上
 refs: []
+visibility: internal

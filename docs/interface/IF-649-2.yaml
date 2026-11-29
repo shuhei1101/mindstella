@@ -243,3 +243,4 @@ flows:
       - ツールのエラーで、書き換える値が無い旨がある
       - '`config.yaml` が呼ぶ前と同じ'
     test: test_error_when_nothing_given
+visibility: internal

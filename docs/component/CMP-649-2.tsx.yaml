@@ -77,3 +77,4 @@ accessibility:
   - 「お気に入りのみ」のチップの × に `お気に入りのみ の条件を解除` の読み上げ名を付ける
 refs:
   - CMP-489-48#
+visibility: internal

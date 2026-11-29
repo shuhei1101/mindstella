@@ -50,3 +50,4 @@ install: '```bash
   npm install --save-dev --save-exact tailwindcss@4.3.4 @tailwindcss/vite@4.3.4
 
   ```'
+visibility: internal

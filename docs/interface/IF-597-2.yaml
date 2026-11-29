@@ -147,3 +147,4 @@ refs:
 callers:
   - SC-597-1#
 test_file: tests/integration/server/test_list_workspaces.py
+visibility: internal

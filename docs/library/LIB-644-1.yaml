@@ -36,3 +36,4 @@ install: '```bash
 limitations:
   - item: 動的 import
     content: 動的 import で分けたチャンクは 1 枚に入らないため、画面のソースで動的 import によるコードの分割をしない（URL の `import()` は対象外）
+visibility: internal

@@ -31,3 +31,4 @@ functions:
         condition: '`pointerType` が `mouse` の `pointerdown` の後、D-3 の `a.idref` へ `mouseover` を送信し、G-1 の `a.term` を 1 回 `click` する'
         mock: なし
         expected: D-3 のツールチップが開き、G-1 の移動のリスナーが 1 回呼ばれる
+visibility: internal

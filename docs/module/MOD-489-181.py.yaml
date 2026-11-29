@@ -187,3 +187,5 @@ functions:
         condition: '`parametrize`: `summary` を持たない / 持つ `mindmap.yaml` と、v0.3.0 の `set_default`'
         mock: なし
         expected: 前者は `mindmap.yaml`・`summary`・`話し合いの題名` の 1 件、後者は空
+visibility: internal
+lead: 移行の手順を 1 つ当てる操作と、手順の説明・値が要るキー・破壊的な操作の洗い出し。

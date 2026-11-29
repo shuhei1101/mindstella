@@ -67,3 +67,4 @@ install: |-
   ```
 
   プレビューの雛形が読む。グローバルの `Diff` に入る
+visibility: internal

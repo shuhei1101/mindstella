@@ -189,3 +189,4 @@ refs:
   - ER-489-1#tables[config.yaml]
   - IF-489-44#
 test_file: tests/integration/server/test_config_display.py
+visibility: internal

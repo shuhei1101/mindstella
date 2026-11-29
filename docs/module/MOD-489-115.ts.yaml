@@ -81,3 +81,4 @@ constants:
     usecase: 項目を表で絞り込む
     summary: 「変更」の条件のただ 1 つの値
     value: '"未読の変更あり"'
+visibility: internal

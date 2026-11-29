@@ -51,3 +51,4 @@ classes:
             expected: '`statusCode` 500・`message` が HTTP のステータスの文言'
 notes:
   単体テスト: 同じフォルダの `app-error.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

@@ -116,3 +116,4 @@ constraints:
 test_file: tests/integration/plugin/test_plugin_loading.py
 refs:
   - IF-565-1#
+visibility: internal

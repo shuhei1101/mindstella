@@ -50,3 +50,4 @@ verification:
 license: GPL-2.0-only（商用利用可）
 official_url: https://git-scm.com/
 docs_url: https://git-scm.com/docs
+visibility: internal

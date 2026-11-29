@@ -43,3 +43,4 @@ refs:
   - CMP-489-18#
   - CMP-489-46#
 test_file: tests/integration/storybook_react/test_tag_expr_editor_stories.py
+visibility: internal

@@ -52,3 +52,4 @@ limitations:
     content: ユニットとして起動したプロセスの出力と終了コードは、`systemctl --user start` を呼んだ側に返らない（`Type=simple`・`exec` は起動した時点で成功を返す）。ポートが使われているかは起動の前に判定する
   - item: 無い端末
     content: macOS と systemd を有効にしていない WSL では使えない。『常駐サーバーの起動の確認』は起動せず、systemd --user が要ることを示す（動作環境の外）
+visibility: internal

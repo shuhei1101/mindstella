@@ -290,3 +290,4 @@ exclusivity: 『MCP サーバーの起動』の制約「同時の呼び出し」
 refs:
   - IF-540-2#
 test_file: tests/integration/server/test_adopt.py
+visibility: internal

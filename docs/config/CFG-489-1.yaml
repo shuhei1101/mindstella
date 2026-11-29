@@ -368,3 +368,4 @@ files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除と、画面の公開 URL の基底
     notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。知らないキーは標準エラーへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
+visibility: internal

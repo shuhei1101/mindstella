@@ -442,3 +442,5 @@ notes:
     | --- | --- | --- | --- |
     | `mindstella.project_index.version_conflict` | WARN | `add_source`・`patch_source` が内容のバージョンの不一致の 409 を受けて `version` を再取得した | 配信元の ID |
     | `mindstella.project_index.request_failed` | WARN | `ProjectIndexError` を送出する（呼び出し元が 502 にするときは呼び出し元が ERROR を書くので、ここでは段階を残すだけ） | メソッド・パス・ステータス・理由 |
+visibility: internal
+lead: project-index の端末の設定の配信元の行の追加・変更と、文書の ID からパスの引き当て。

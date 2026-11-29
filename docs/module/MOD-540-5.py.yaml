@@ -49,3 +49,5 @@ functions:
         condition: '`parametrize`: `config.yaml` に `id` が無く `dev-docs.yaml` も無い / `id` が無く `dev-docs.yaml` がある / `id` がある'
         mock: なし
         expected: '`config.yaml` の `id` が `workspace_id_for(root)` でほかのキーが変わらず、返り値に `.mindstella/config.yaml` がある / 同じ / `config.yaml` が呼ぶ前と同じで、返り値に無い'
+visibility: internal
+lead: ワークスペースに記録の配信の設定を置く移行の手順。

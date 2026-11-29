@@ -525,3 +525,5 @@ functions:
         mock: '`fetch`・`unit_state`・`clock`・`sleep`'
         expected: '`ServerStartTimeoutError`。`sleep` に渡した秒の合計が `START_TIMEOUT_SEC` を超えない'
         exception: 上限までに応答しない
+visibility: internal
+lead: 常駐サーバーが起動して応答するかと、古いコードで動いていないかを確かめる。

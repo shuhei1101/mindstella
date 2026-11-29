@@ -214,3 +214,4 @@ flows:
       - '`favorites.yaml` が作られていない'
     test: test_error_when_write_fails
 id: IF-727-2
+visibility: internal

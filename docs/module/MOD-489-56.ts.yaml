@@ -57,3 +57,4 @@ functions:
       - MOD-644-1#functions[embeddedResponse]
 notes:
   単体テスト: 同じフォルダの `api-client.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

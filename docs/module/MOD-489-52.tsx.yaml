@@ -10,3 +10,4 @@ components:
     container: frontend/src/features/tasks/tasks/components/task-board.tsx
 notes:
   単体テスト: 同じフォルダの `task-board.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

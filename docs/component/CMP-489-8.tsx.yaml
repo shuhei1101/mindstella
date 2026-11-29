@@ -446,3 +446,4 @@ accessibility:
   - 画面の文言に文字起こしのサービスの名前（voice-paste）を出さない
   - トップバーの音声入力中の表示から戻ったときは、録音中なら ✓ の「文字起こし」へフォーカスを移す
 refs: []
+visibility: internal

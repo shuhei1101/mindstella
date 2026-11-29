@@ -92,3 +92,4 @@ preconditions:
 success_guarantee: 直下の `README.md` のプレビューのセクションと起動・接続のコマンドが、今のプラグインのフォルダ・セッションの名前・配っている URL を指し、スキルの呼び方を持たない
 minimal_guarantee: 利用者が書いた `README.md`（自動で書いたマーカーが無いもの）と `.mindstella/` の記録は変えない
 test_file: tests/e2e/単一ユースケース/test_readme_rewrite.py
+visibility: internal

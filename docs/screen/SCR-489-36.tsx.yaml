@@ -61,3 +61,4 @@ notes:
   幅 320px のモック: 幅 389px 以下で入力欄を縮める見本は `docs/mock/pages/search/289/a-shrink-input/index.html`
 refs:
   - IF-489-70#
+visibility: internal

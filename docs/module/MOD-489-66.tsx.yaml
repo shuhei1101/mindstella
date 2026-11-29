@@ -19,3 +19,4 @@ components:
     container: frontend/src/shared/components/diff-minimap.tsx
 notes:
   単体テスト: 同じフォルダの `diff-minimap.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

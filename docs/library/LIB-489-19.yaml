@@ -46,3 +46,4 @@ install: |-
 limitations:
   - item: noqa
     content: '`# noqa: A002` のように、`select` に無い規則を指す `noqa` は RUF100（有効でない規則を指す `noqa`）の違反になる。規則を選ぶ側（`ruff.toml`）と `noqa` の指す規則を揃える'
+visibility: internal

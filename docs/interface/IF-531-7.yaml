@@ -264,3 +264,4 @@ refs:
 callers:
 - IF-531-2#
 test_file: tests/integration/plugin/test_session_hook.py
+visibility: internal

@@ -37,3 +37,5 @@ functions:
         condition: 'D-1（`created`・`updated`・`updated_by: ai`・`seq: 3`・`history` 1 回分）を持つワークスペース'
         mock: なし
         expected: '`history.yaml` の D-1 の行がその 5 つのキーを同じ値で持ち、`decisions.yaml` の D-1 はそれらを持たない。2 度当てても変わらない'
+visibility: internal
+lead: 項目の履歴のキーを history.yaml へ移す移行の手順。

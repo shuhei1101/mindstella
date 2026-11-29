@@ -140,3 +140,4 @@ notes:
   描き方: mdmark の `mount` は部品が持つ要素へ `useEffect` の中で呼び、本文と `display` が変わったときと部品を外すときに前の描画を片付ける。mdmark を読めないときは原文を出し、読めなかったことを使う側へ渡す（インターフェース定義『プレビューを開く』の制約「描画のライブラリ」）
   横幅: '横幅の共通の決まりはモジュール構成『React』の補足「横幅」。この部品の状態 `WideTableInNarrowPane` で確認する'
 test_file: tests/integration/storybook_react/test_markdown_body_stories.py
+visibility: internal

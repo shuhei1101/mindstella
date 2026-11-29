@@ -805,3 +805,5 @@ data_models:
       - name: home
         type: HomeSettings
         description: mindstella のホームの設定（`home_settings.load_home_settings`。起動時に 1 回だけ読む）
+visibility: internal
+lead: 常駐サーバーの入口。待ち受けのポートを読み込み、MCP と API を 1 つのソケットで待ち受けて状態を書き出す。

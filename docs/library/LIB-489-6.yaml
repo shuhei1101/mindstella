@@ -70,3 +70,4 @@ limitations:
     content: LGPL-3.0-only。開発用だけで、配る物に入らない
   - item: 実行時間
     content: /mnt/c の上の worktree では約 60 秒かかる
+visibility: internal

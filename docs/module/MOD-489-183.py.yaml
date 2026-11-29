@@ -56,3 +56,5 @@ functions:
         condition: '`parametrize`: `decisions.yaml` の一番上が配列 / `items` が文字列'
         mock: なし
         expected: 戻り値が空、中身と更新日時が呼ぶ前と同じ
+visibility: internal
+lead: 検討事項の決定済みの回答から、採用した案を作る移行の手順。

@@ -119,3 +119,4 @@ functions:
         expected: EventSource が作られず、`refreshing` が false のまま
 notes:
   単体テスト: 同じフォルダの `events-client.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

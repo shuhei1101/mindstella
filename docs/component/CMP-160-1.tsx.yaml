@@ -51,3 +51,4 @@ accessibility:
   - Esc で閉じ、閉じたら目次のボタンへフォーカスを戻す
 refs:
   - IF-489-70#
+visibility: internal

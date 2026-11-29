@@ -17,3 +17,4 @@ components:
         condition: '`parametrize`: `voice: idle` でマイクを押す / `voice: recording` で ✓ と × を押す / `voiceStatus: inserted` で描く / `voice` を渡さない'
         mock: '`onVoiceStart`・`onVoiceDone`・`onVoiceCancel`（`vi.fn`）'
         expected: '`onVoiceStart` が 1 回 / 「キャンセル」「修正」の代わりに × と ✓ があり、`onVoiceDone`・`onVoiceCancel` が 1 回ずつ / 「文字起こしの結果を挿入しました。」が出る / マイクのボタンが無い'
+visibility: internal

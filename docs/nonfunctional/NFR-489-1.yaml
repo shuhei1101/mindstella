@@ -500,3 +500,4 @@ requirements:
     refs:
       - IF-652-1#
 lead: mindstella が外部の制約から逆算して決める値。
+visibility: internal

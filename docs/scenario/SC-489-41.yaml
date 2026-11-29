@@ -352,3 +352,4 @@ notes:
   アカウント: MindStella のセッションのアカウントは claude-balancer が選ぶ（D-292）。`CLAUDE_CONFIG_DIR` でアカウントを指定したときは、claude-balancer からそのアカウントを借りる。claude-balancer が無い端末では、指定したアカウントか利用者の既定のアカウントで起動する
   E2E の範囲: 本物の Claude Code と systemd --user は使わず、偽のコマンドが受け取った引数と環境変数と、常駐サーバー・状態のフォルダ・tmux のペインを確かめる
 test_file: tests/e2e/単一ユースケース/test_launch_script.py
+visibility: internal

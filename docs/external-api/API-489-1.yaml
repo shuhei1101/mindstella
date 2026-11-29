@@ -27,3 +27,4 @@ base_urls:
     url: https://fonts.googleapis.com
 official_url: https://fonts.google.com/
 docs_url: https://developers.google.com/fonts/docs/css2
+visibility: internal

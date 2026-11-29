@@ -98,3 +98,4 @@ components:
 notes:
   単体テスト: 同じフォルダの `card-sort.test.tsx` に置く（knowledge の規約『フォルダ構成』）
 id: MOD-695-3
+visibility: internal

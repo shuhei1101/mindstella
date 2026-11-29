@@ -32,3 +32,4 @@ components:
         expected: 概要の画面が描かれ、EventSource が作られない
 notes:
   単体テスト: 同じフォルダの `app.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

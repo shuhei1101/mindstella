@@ -190,3 +190,4 @@ refs:
   - API-489-2#
   - SC-489-45#
 test_file: tests/integration/server/test_transcriptions.py
+visibility: internal

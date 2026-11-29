@@ -48,3 +48,4 @@ limitations:
     content: 生成物（faker・queryOptions）が exactOptionalPropertyTypes を満たさないため、frontend/tsconfig.json では有効にしない
   - item: override.query.queryOptions
     content: 真偽値ではなく mutator を受ける。queryOptions は既定で生成される
+visibility: internal

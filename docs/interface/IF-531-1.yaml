@@ -475,3 +475,4 @@ callers:
   - SC-489-14#
   - SC-489-41#
 test_file: tests/integration/server/test_create_workspace.py
+visibility: internal

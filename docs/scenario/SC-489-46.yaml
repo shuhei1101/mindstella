@@ -1232,3 +1232,4 @@ preconditions:
   - ワークスペースに記録があり、サーバーがプレビューを配っている
 minimal_guarantee: 本文に書かれた HTML やスクリプトは実行しない。描画のライブラリが読めないときも、本文の文字は読める。
 test_file: tests/e2e/単一ユースケース/test_item_detail_view.py
+visibility: internal

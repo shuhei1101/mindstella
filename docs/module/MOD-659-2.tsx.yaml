@@ -25,3 +25,4 @@ components:
     container: frontend/src/shared/components/tag-expr-editor.tsx
 notes:
   単体テスト: 同じフォルダの `tag-expr-editor.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

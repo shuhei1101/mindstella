@@ -354,3 +354,4 @@ callers:
   - IF-489-38#
   - IF-489-56#
 test_file: tests/integration/server/test_mcp_server.py
+visibility: internal

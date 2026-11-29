@@ -301,3 +301,4 @@ functions:
         expected: '`RefLookupError` の `retry_at` が `None`'
 test_files:
   - tests/unit/scripts/test_mdmark_ref.py
+visibility: internal

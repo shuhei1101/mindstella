@@ -39,3 +39,4 @@ install: |-
   ```
 
   スキル専用の仮想環境へ入れる。コマンドは `check-env` の `install` が返す
+visibility: internal

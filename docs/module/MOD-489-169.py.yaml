@@ -2208,3 +2208,4 @@ notes:
   お気に入りの登録・解除: 定数 `FAVORITES_PATH = "/api/favorites"` を足し、`_post` で `FAVORITES_PATH` の要求を `_write(request, context, set_favorite_from_preview, HTTPStatus.OK)` へ振り分ける（『画面からのお気に入りの登録・解除』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめ、`error_response` が `SettingsInvalidError` を 400、`ItemNotFoundError` を 404、`WriteFailedError` を 500 にする）。`favorites.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と保持した記録の応答の破棄は見張りが行う。`workspace_signature` は `favorites.FAVORITES_FILE` を参照する
 refs:
   - IF-652-1#
+visibility: internal

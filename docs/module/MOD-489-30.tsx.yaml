@@ -10,3 +10,4 @@ components:
     container: frontend/src/features/detail/detail-panel/components/related-list.tsx
 notes:
   単体テスト: 同じフォルダの `related-list.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

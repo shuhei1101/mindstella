@@ -151,3 +151,4 @@ refs:
   - LIB-565-1#
 test_files:
   - tests/unit/scripts/test_resume.py
+visibility: internal

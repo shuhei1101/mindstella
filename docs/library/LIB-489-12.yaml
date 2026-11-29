@@ -48,3 +48,4 @@ install: |-
   ```
 
   スキル専用の仮想環境へ入れる。コマンドは依存の確認の `install` が返す
+visibility: internal

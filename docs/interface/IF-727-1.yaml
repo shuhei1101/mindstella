@@ -171,3 +171,4 @@ flows:
       - フォルダにファイルが増えていない
     test: test_error_when_workspace_not_found
 id: IF-727-1
+visibility: internal

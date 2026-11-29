@@ -25,3 +25,4 @@ notes:
   単体テスト: 同じフォルダの `pointer-input.test.ts` に配置する（knowledge の規約『フォルダ構成』）
   指の判定: '端末の `pointer: coarse` ではなく押した操作で分ける。指で押すと、ブラウザは `pointerdown` の後に互換の `mouseover`・`mouseenter`・`focus`・`click` を送信するため、それらのリスナーから呼んで判定できる'
 id: MOD-707-1
+visibility: internal

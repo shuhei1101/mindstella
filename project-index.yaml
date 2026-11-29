@@ -1,11 +1,11 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/project-index/d1402c9c100f5e9976773695710e87415991c8f1/schemas/project-index.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/project-index/v0.2.0/schemas/project-index.schema.json
 version: "3"
 name: mindstella
 worktrees: [".claude/worktrees/*"]
 description: 話し合いを記録しながら決めたことを形にしていく Claude Code のスキルの設計書・目次・Markdown・コード・テスト
 instructions: |-
   設計書は `docs/` の種別ごとの YAML が正本で、書式は `schemas/{種別}.schema.yaml` が持つ。他の設計書の項目は `{ID}#{項目のパス}` で指す。目次は `docs/` の各フォルダの `index.yaml`。
-  Markdown・コード・テストは、`docs/guide/`・`docs/_root/`・`plugins/mindstella/`・`frontend/`・`tests/` の `files.yml` の行が名前・概要文・タグ・関連を持つ。コードの行の `implements` が設計書を、テストの行の `tests` がコードを指す。各文書の公開範囲は `visibility`（`public` / `internal`）で、YAML の文書はキー、Markdown は `files.yml` の行が持つ。
+  Markdown・コード・テスト・設定ファイルは、リポジトリの直下・`docs/guide/`・`docs/mock/`・`plugins/mindstella/`・`frontend/`・`tests/` の `files.yml` の行が名前・概要文・タグ・関連を持つ。コードの行の `implements` が設計書を、テストの行の `tests` がコードを指す。各文書の公開範囲は `visibility`（`public` / `internal`）で、YAML の文書はキー、Markdown は `files.yml` の行が持つ。
 related:
   types: [references, depends_on, see_also, implements, tests]
 github:
@@ -28,6 +28,8 @@ direct_commit:
     - index
     - files_guide
     - files_root
+    - files_mock
+    - prompts-mindstella
     - files_plugin
     - files_frontend
     - files_tests
@@ -141,6 +143,7 @@ documents:
   - id: index
     title: 目次
     paths: ["docs/**/index.yaml"]
+    exclude: ["docs/pr/**"]
     schema: schemas/index.schema.yaml
     metadata:
       description: summary
@@ -155,14 +158,21 @@ documents:
       visibility: visibility
       category: category
   - id: files_root
-    title: docs の直下の Markdown
-    paths: ["docs/_root/files.yml"]
-    exclude: ["*.yaml", README.md]
+    title: リポジトリの直下と docs/ の直下のファイル
+    paths: ["files.yml"]
+    exclude: ["docs/pr/**", package-lock.json, LICENSE, "*.lock", "docs/_theme/assets/vendor/**", "docs/_theme/search.json", ".storybook-react/public/**"]
     schema: schemas/files.schema.yaml
     records: files
     body_file: path
     metadata:
       visibility: visibility
+  - id: files_mock
+    title: 画面のモックの目次
+    paths: ["docs/mock/files.yml"]
+    exclude: ["*.html", "*.css", "*.js", "*.png", "docs/mock/pages/*/*/**", "docs/mock/refs/*/**"]
+    schema: schemas/files.schema.yaml
+    records: files
+    body_file: path
   - id: files_plugin
     title: プラグインのスキル・コード
     paths: ["plugins/mindstella/files.yml"]
@@ -183,3 +193,19 @@ documents:
     schema: schemas/files.schema.yaml
     records: files
     body_file: path
+  - id: prompts-mindstella
+    title: プロンプト
+    paths: ["plugins/mindstella/content/prompts/**/*.yaml"]
+    schema:
+      source: knowledge
+      path: schemas/prompt.schema.yaml
+      ref: v0.4.0
+    converter: prompt-doc
+    metadata:
+      name: name
+      description: description
+      tags: tags
+      related: x-related
+converters:
+  - id: prompt-doc
+    run: [project-index, prompt-doc]

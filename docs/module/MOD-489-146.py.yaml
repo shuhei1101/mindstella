@@ -306,3 +306,4 @@ constants:
         value: mp3
       - key: audio/wav
         value: wav
+visibility: internal

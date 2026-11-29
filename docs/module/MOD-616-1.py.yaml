@@ -129,3 +129,4 @@ refs:
   - IF-582-1#
 test_files:
   - tests/unit/scripts/test_home_settings.py
+visibility: internal

@@ -147,3 +147,4 @@ limitations:
     content: '`features.table` をオンにして、document に取り付ける前の要素へ `mount` で描いた表の列の幅のつまみ（`span.mdmark-col-resize`、`role="separator"`）は、取り付けた後も `aria-valuemin="NaN"`・`aria-valuenow="0"`・`aria-valuemax="0"` のまま残り、axe-core の `aria-valid-attr-value`（critical）に該当する。つまみにフォーカス・ホバーした列だけが正しい値になる（2026-11-28 に develop `a40a8fed` で確認。shuhei1101/mdmark#827）。mindstella は本文を document の外部の要素に描いてから配置するため全ての表で該当する。mindstella は mdmark の部品を上書きせず、この検出を mdmark 由来として残す'
   - item: 表のピン止めの列の配置
     content: ピン止めした列（`td.is-pinned-col.is-pinned-edge`）は表のスクロールの区画（`div.mdmark-table-scroll`）の左端に 1px の隙間で寄り、Impeccable の `edge-flush-cards` に該当する。mdmark のピン止めの配置そのもので、mindstella はこの検出を mdmark 由来として残す
+visibility: internal

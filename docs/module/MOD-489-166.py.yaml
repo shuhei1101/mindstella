@@ -361,3 +361,4 @@ functions:
         condition: '`settings` `{"summary": "新しい題名"}`'
         mock: なし
         expected: '`changed` が `[summary]`、`settings` の `summary` が新しい題名。`config.yaml` が呼ぶ前と同じ'
+visibility: internal

@@ -45,3 +45,4 @@ components:
         expected: 閉じ、「本文の目次」のボタンにフォーカスがある
 notes:
   単体テスト: 同じフォルダの `body-toc.test.tsx` に置く
+visibility: internal

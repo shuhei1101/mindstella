@@ -12,3 +12,4 @@ functions:
       type: unknown
       description: 処理の結果
     container: frontend/src/shared/core/html-frame.ts
+visibility: internal

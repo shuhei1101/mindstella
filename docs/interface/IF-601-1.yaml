@@ -165,3 +165,4 @@ refs:
 callers:
   - SC-601-1#
 test_file: tests/integration/server/test_reopen_workspace.py
+visibility: internal

@@ -182,3 +182,4 @@ notes:
   保存した人の上書き: 保存しても、保存した人の端末の上書きはそのまま残る
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
 test_file: tests/e2e/単一ユースケース/test_workspace_default_change.py
+visibility: internal

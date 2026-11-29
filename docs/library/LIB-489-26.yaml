@@ -48,3 +48,4 @@ docs_url: https://man.openbsd.org/tmux.1
 limitations:
   - item: 環境変数
     content: tmux のサーバーが先に立っていると、呼び出し元の環境変数はセッションへ渡らない。要るものは `new-session -e` で渡す
+visibility: internal

@@ -154,3 +154,4 @@ test_file: tests/e2e/単一ユースケース/test_option_adopt.py
 notes:
   切り替えを MindStella に残す理由: 採用する案を 1 つにして状態を決定済みにする切り替えは、project-index の汎用の書き込みでは 1 回で当てられないため、MindStella の MCP に残す。MindStella の MCP の書き込みは、自分で変更履歴を記録し、変更の検知は二重に記録しない（単一ユースケース『書き込みを履歴に残す』）
   影響の洗い出し: '検討事項の依存・親子とタスクが向く検討事項は、項目の `related` に種類（`depends_on`・`parent`・`for`）つきで持ち、project-index の `trace_related` の `direction: in` でたどる。たどった経路は関連の種類と、経た項目で返る'
+visibility: internal

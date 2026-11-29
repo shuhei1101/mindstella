@@ -512,3 +512,4 @@ trigger: 利用者がどれかのタブを表で開く
 preconditions:
   - ワークスペースに記録があり、サーバーがプレビューを配っている
 test_file: tests/e2e/単一ユースケース/test_table_filter_view.py
+visibility: internal

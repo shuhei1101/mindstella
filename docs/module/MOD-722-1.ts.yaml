@@ -102,3 +102,4 @@ refs:
   - IF-489-70#
 notes:
   単体テスト: 同じフォルダの `read-changes-store.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+visibility: internal

@@ -82,3 +82,4 @@ notes:
   単体テスト: 同じフォルダの `use-preview-search.test.ts` に置く（knowledge の規約『フォルダ構成』）
   修正の入力の音声入力: '`VoiceTarget` にレビュー中の書き込みの画面 `{review: true}` を追加する。`openVoiceInput` は受けたら `panel=comments&review=1`（`thread` を除外）に置き換える'
   詳細の履歴: '`openItem(id, {fromList})` は履歴に積み、`history.state` に `trail`（開いた項目の ID の並び）・`trailIndex`（今の位置）・`fromList`（一覧から開いたか）を持つ。今の位置より後ろの `trail` は切り捨てる。絞り込み・並べ替えで積む行は、直前の行の `trail`・`trailIndex`・`fromList` を引き継ぐ。`openSibling(id)` は `openItem(id, {fromList: true})`。`setTab` は置き換える。`backItem`・`forwardItem` は、`trailIndex` が 1 つ前・後の履歴の行まで `history.go(delta)` で移り（間の絞り込み・並べ替えの行を飛ばす）、移った後に移る前の `tab`・`view`・`f.{列}`・`tagmatch`・`tx`・`sort` で search を置き換える（飛ばした条件と後ろの画面を今のままにする）。`delta` は各行の `history.state` に持たせる行の連番 `seq` と `trailSeqs`（`trail` の各位置の行の連番）の差から求める。`canBack`・`canForward` は `trailIndex` から求め、`fromList` を返す'
+visibility: internal

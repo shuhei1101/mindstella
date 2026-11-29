@@ -19,3 +19,4 @@ components:
     container: frontend/src/features/records/records/records-screen.tsx
 notes:
   単体テスト: 同じフォルダの `records-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

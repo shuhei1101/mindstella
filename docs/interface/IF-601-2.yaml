@@ -197,3 +197,4 @@ refs:
 callers:
   - SC-601-1#
 test_file: tests/integration/server/test_delete_workspace.py
+visibility: internal

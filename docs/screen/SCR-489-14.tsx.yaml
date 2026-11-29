@@ -40,3 +40,4 @@ test_file: tests/integration/preview/test_spa_diagram_viewer_screen.py
 refs:
   - IF-489-70#
 mock: frontend/src/features/detail/diagram-viewer/diagram-viewer-screen.stories.tsx
+visibility: internal

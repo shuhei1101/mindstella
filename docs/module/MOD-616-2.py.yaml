@@ -198,3 +198,4 @@ refs:
   - LIB-531-1#
 test_files:
   - tests/unit/scripts/test_usage_watch.py
+visibility: internal

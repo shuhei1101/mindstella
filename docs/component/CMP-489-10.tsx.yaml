@@ -31,3 +31,4 @@ accessibility:
   - 置いたカード・行・節点がホバー・フォーカス・選んでいる状態になっても、マーカーの色は変えない。ピルは `--mark-line` の縁と `--mark-weak` の面で、選んでいるカードの面（`--row-selected`）の上でも縁で見分ける
 test_file: tests/integration/storybook_react/test_comment_mark_stories.py
 refs: []
+visibility: internal

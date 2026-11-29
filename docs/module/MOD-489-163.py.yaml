@@ -578,3 +578,4 @@ functions:
         expected: '`registered: true`、`aliases: [mindstella, mindstella-sub1]` / `registered: false`、`env: {}`、`accounts: []`、`aliases: []`'
 notes:
   構文: '`register.py` は先頭に `from __future__ import annotations` を置き、Python 3.8 で読める構文と標準ライブラリだけで書く（MCP の無い状態で、システムの `python3` で起動するため。`check_env.py` と同じ）。正常系と書き込めないときの流れは、インターフェース定義『起動スクリプトの登録』の結合テストが確かめる'
+visibility: internal

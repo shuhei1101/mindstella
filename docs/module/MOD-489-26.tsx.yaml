@@ -10,3 +10,4 @@ components:
     container: frontend/src/features/detail/detail-panel/components/diagram-block.tsx
 notes:
   単体テスト: 同じフォルダの `diagram-block.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

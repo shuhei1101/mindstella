@@ -23,3 +23,4 @@ constants:
 notes:
   使う側: 部品『表示形式の切り替え』（`view-switch.tsx`）・コメントの一覧の状態の絞り込み（`comments-panel.tsx`）・詳細の本文の切り替え（`detail-supplements.tsx`）が `cn` で組み合わせる。色を変えるときはこのファイルだけを書き換える
   単体テスト: 定数だけなので持たない。見た目は部品設計『表示形式の切り替え』の結合テストで確かめる
+visibility: internal

@@ -12,3 +12,4 @@ components:
     container: frontend/src/shared/components/body-diff-view-switch.tsx
 notes:
   単体テスト: 同じフォルダの `body-diff-view-switch.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

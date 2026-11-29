@@ -273,3 +273,4 @@ functions:
         expected: '`{D-2}`'
 notes:
   単体テスト: 同じフォルダの `diff.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

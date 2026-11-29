@@ -48,3 +48,4 @@ install: |-
   npm install --save-exact @tanstack/react-hotkeys@0.27.2
   ```
 id: LIB-695-1
+visibility: internal

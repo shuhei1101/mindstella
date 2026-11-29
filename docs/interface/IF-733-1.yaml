@@ -136,3 +136,4 @@ refs:
 callers:
   - SC-582-1#
 test_file: tests/integration/server/test_preview_session.py
+visibility: internal

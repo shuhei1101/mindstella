@@ -50,3 +50,4 @@ install: |-
 limitations:
   - item: 大きさ
     content: '`mermaid.min.js` は約 5.5MB あり、プレビューを開くたびに読む（2 回目以降はブラウザのキャッシュから読む）'
+visibility: internal

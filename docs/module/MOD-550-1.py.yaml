@@ -84,3 +84,4 @@ functions:
         mock: '`subprocess.run`（終了コード 0 で終わる）'
         expected: '`subprocess.run` に渡ったコマンドが `npx -y github:shuhei1101/mdmark#v0.13.0 upgrade --yes --config ...`'
 id: MOD-550-1
+visibility: internal

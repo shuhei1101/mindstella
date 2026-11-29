@@ -136,3 +136,4 @@ refs:
   - IF-489-32#
   - IF-489-33#
 test_file: tests/integration/server/test_read_point.py
+visibility: internal

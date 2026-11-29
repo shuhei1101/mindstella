@@ -51,3 +51,4 @@ install: '```bash
 limitations:
   - item: 生成物
     content: route-tree.gen.ts は vite build（dev）のときに生成する。Vitest はプラグインを通さないため、生成物を commit して読む
+visibility: internal

@@ -121,3 +121,4 @@ functions:
         expected: '`[A-3]`'
 notes:
   単体テスト: 同じフォルダの `favorites.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+visibility: internal

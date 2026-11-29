@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 設計書は揃っており、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めの依頼ではない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: setup と check_project は project-index で検証済みの機構で、未検証の技術に依存しない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 配信の設定と管理用の YAML だけで、製品の振る舞いを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 配信の設定と管理用の YAML だけで、製品の振る舞いを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 製品のデータを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 製品のインターフェースを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM 呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM のノードを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: コードの構成を変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: project-index.yaml の documents[]・管理用の YAML の追加と行のメタデータの見直し。check_project の索引の同期の件数 0 で確認する
+    updated_by: planner
+    updated_at: '2026-11-29T01:16:07.194655+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: コードを変えない。確認は check_project で行う
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: 実装
+    status: skipped
+    reason: コードを変えない
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: コードを変えない。確認は check_project で行う
+    updated_by: planner
+    updated_at: '2026-11-28T22:43:36.978771+00:00'

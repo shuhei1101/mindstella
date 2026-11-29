@@ -1147,3 +1147,4 @@ tables:
         auto: 作成日時
         description: UTC のタイムゾーン付き ISO 8601
         example: '2026-11-28T03:00:00+00:00'
+visibility: internal

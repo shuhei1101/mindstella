@@ -12,3 +12,4 @@ components:
     container: frontend/src/shared/components/tag-list.tsx
 notes:
   単体テスト: 同じフォルダの `tag-list.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

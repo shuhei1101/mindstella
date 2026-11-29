@@ -50,3 +50,4 @@ components:
 notes:
   単体テスト: 同じフォルダの `filter-drawer.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   文字の条件の区切り: 列の文字の条件の入力欄は、打つたびに `onTextChange(key, text)` を呼び、入力が 500ms 止まったとき・Enter を押したとき・入力欄からフォーカスが離れたときに `onTextCommit()` を 1 回呼ぶ（どれかで呼んだら待ちのタイマーを止める）
+visibility: internal

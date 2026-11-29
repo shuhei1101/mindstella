@@ -134,3 +134,4 @@ refs:
 callers:
   - SC-531-2#
 test_file: tests/integration/server/test_close_workspace.py
+visibility: internal

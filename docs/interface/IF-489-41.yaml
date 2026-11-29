@@ -133,3 +133,4 @@ refs:
   - ER-489-1#
   - SC-489-45#
 test_file: tests/integration/server/test_transcription_status.py
+visibility: internal

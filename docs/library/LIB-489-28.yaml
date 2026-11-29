@@ -36,3 +36,4 @@ verification:
 license: BSD-3-Clause（商用利用可）
 official_url: https://www.uvicorn.org/
 docs_url: https://www.uvicorn.org/settings/
+visibility: internal

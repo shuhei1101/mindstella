@@ -65,3 +65,4 @@ functions:
         expected: '`status` が `launch_record_missing`→`running`→`restarting`→`launch_record_missing`'
 notes:
   単体テスト: 同じフォルダの `use-session-status.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+visibility: internal

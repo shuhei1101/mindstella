@@ -136,3 +136,4 @@ constants:
     usecase: 記録の追加と更新
     summary: 常駐サーバーのプロセスに 1 つの `IdReservations`（再起動すると空になる）
     value: IdReservations()
+visibility: internal
