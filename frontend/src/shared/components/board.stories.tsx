@@ -77,3 +77,9 @@ export const FavoriteOn: Story = { args: { onSelectTag: fn(), favorite: { on: tr
 
 /** 長いタイトルのお気に入りのカード。タイトルは星と重ならずに折り返す */
 export const FavoriteLongTitle: Story = { args: { favorite: { on: true, onToggle: fn() }, item: { ...task, title: "お気に入りに登録した項目のタイトルが長く、カードの幅の中で何行かに折り返すときの星との重なりを確かめる" } } };
+
+/** 利用者が案を選んだ検討事項のカード。案の選択のマーカーを右下に出す */
+export const Chosen: Story = { args: { chosen: new Set([task.id]) } };
+
+/** 案を選び、コメントも溜めたカード。案の選択のマーカーとコメントのマーカーを並べる */
+export const ChosenWithComments: Story = { args: { chosen: new Set([task.id]), comments: { [task.id]: 3 } } };

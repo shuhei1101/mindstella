@@ -19,12 +19,14 @@ export type DetailSupplementsProps = {
   comments: ReactNode | null;
   /** その項目に向けたスレッドの件数。0 のときはバッジを描かない */
   commentCount?: number;
+  /** タブの並びの要素（スクロールで見えなくなったかを使う側が見る） */
+  tablistRef?: (element: HTMLElement | null) => void;
 };
 
 /** 件数のバッジの文字の上限（超えたら `99+`） */
 const COUNT_CAP = 99;
 
-export const DetailSupplements = ({ tab, onTabChange, main, supplements, comments, commentCount = 0 }: DetailSupplementsProps) => {
+export const DetailSupplements = ({ tab, onTabChange, main, supplements, comments, commentCount = 0, tablistRef }: DetailSupplementsProps) => {
   const prefix = useId();
   const buttons = useRef(new Map<DetailTab, HTMLButtonElement>());
   const first = { key: "main" as const, label: "本文", content: main };
@@ -54,7 +56,7 @@ export const DetailSupplements = ({ tab, onTabChange, main, supplements, comment
   };
   return (
     <>
-      <div role="tablist" aria-label="詳細の表示" className={cn(SEGMENTED_GROUP_CLASS, "self-start")}>
+      <div ref={tablistRef} role="tablist" aria-label="詳細の表示" className={cn(SEGMENTED_GROUP_CLASS, "self-start")}>
         {tabs.map((entry, index) => {
           const selected = entry.key === current.key;
           const count = entry.key === "comments" ? commentCount : 0;

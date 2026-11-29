@@ -1,4 +1,4 @@
-// 検討事項の案のカードのストーリー。利用者が案を選ぶ操作（選ぶ前・選んだ後・一言つき・決定済み）を描く
+// 検討事項の案のカードのストーリー。利用者が案を選ぶ操作（選ぶ前・選んだ後・送信済み・決定済み）を描く
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
@@ -30,28 +30,19 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 未決定で、まだ選んでいない。どの案のカードにも「この案を選ぶ」を出す */
+/** 未決定で、まだ選んでいない。どの案のカードの右上にも「選択」のトグルを出す */
 export const NotChosen: Story = { render: () => <Interactive initial={null} /> };
 
-/** 案 B を一言なしで選んだ。選んだカードのブロックと「選択済み」の札の線を破線にし、取り消すを出す */
+/** 案 B を選んだ（送信前）。トグルを押した状態にし、カードを破線の枠線で囲む。カードの高さは選ぶ前と同じ */
 export const Chosen: Story = { render: () => <Interactive initial={{ key: "B" }} /> };
 
-/** 案 B を一言つきで選んだ */
-export const ChosenWithNote: Story = { render: () => <Interactive initial={{ key: "B", note: "費用を優先する" }} /> };
+/** 案 B を送信済み（記録の利用者の選択）。カードを実線の枠線で囲み、トグルは取り消せない。ほかの案は選び直せる */
+export const Sent: Story = { render: () => <Interactive initial={{ key: "B", sent: true }} /> };
 
-/** 「この案を選ぶ」を押した後。一言（任意）の入力と「キャンセル」「この案を選ぶ」を出す */
-export const Editing: Story = {
-  render: () => <Interactive initial={null} />,
-  play: ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLButtonElement>('button[aria-label="案 B を選ぶ"]')?.click();
-  },
+/** 長い案の中身。「選択」のトグルは右上に留まり、中身だけが折り返す */
+export const LongText: Story = {
+  render: () => <Interactive initial={{ key: "A" }} options={[{ ...OPTION_A, content: "セルの番地で指す。行や列を足したときに参照を自動で書き換える仕組みを持たないため、表の形を変えた後は全ての計算式を点検で確かめ直す必要がある" }, OPTION_B]} />,
 };
-
-/** 案 B を送信済み（記録の利用者の選択）。枠線と「選択済み」の札の線を実線にし、一言を編集・取り消すを出さない。ほかの案は選び直せる */
-export const Sent: Story = { render: () => <Interactive initial={{ key: "B", note: "費用を優先する", sent: true }} /> };
-
-/** 長い一言。カードの幅で折り返す */
-export const LongText: Story = { render: () => <Interactive initial={{ key: "A", note: "行を足す運用はほとんど無く、書き方の短さを優先したい。参照が壊れたときは点検で見つけられるので、番地で指す方で進めてほしい" }} /> };
 
 /** 案が多い */
 export const Many: Story = {
@@ -67,9 +58,9 @@ export const Decided: Story = {
   ),
 };
 
-/** 幅 390px。ボタンの押せる領域を保ったまま折り返す */
+/** 幅 390px。トグルの押せる領域を保ったまま中身を折り返す */
 export const Narrow: Story = {
-  render: () => <Interactive initial={{ key: "B", note: "費用を優先する" }} />,
+  render: () => <Interactive initial={{ key: "B" }} />,
   parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };

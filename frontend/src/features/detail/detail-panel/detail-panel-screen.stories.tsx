@@ -1,6 +1,7 @@
 // 詳細パネルの画面のストーリー。検討事項の案のカード（記号のアイコン・推奨と採用のバッジ・一覧の下の推奨の理由）と、本文と補足の欄の見分け方・本文の目次を描く
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
+import { waitFor } from "storybook/test";
 
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
@@ -79,8 +80,29 @@ export const Recommended: Story = {};
 /** 決定済みの検討事項。採用・不採用をバッジにし、理由はカードの中に出す */
 export const Decided: Story = { args: { path: "/?tab=decisions&id=D-8", screen: panelOf("D-8") } };
 
-/** 本文に見出しを持つ資料。ヘッダーの目次のボタンから本文の目次を開く */
+/** 本文に見出しを持つ資料。見出しに目次のボタン・種類の文字・本文の形式の札を出さず、本文の右側に mdmark の目次を出す */
 export const BodyToc: Story = { args: { path: "/?tab=docs&id=A-9", screen: panelOf("A-9") } };
+
+/** 本文を下までスクロールし、本文の中のタブが隠れた後。見出しに本文・関連・コメントのアイコンだけの切り替えを出す */
+export const HeaderTabsWhenScrolled: Story = {
+  args: { path: "/?tab=docs&id=A-9", screen: panelOf("A-9") },
+  play: async ({ canvasElement }) => {
+    const body = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(".panel-body");
+      if (found === null) throw new Error("本文のスクロール領域がまだ無い");
+      return found;
+    });
+    body.scrollTop = body.scrollHeight;
+    body.dispatchEvent(new Event("scroll"));
+  },
+};
+
+/** 詳細パネルを狭めた見出し。一覧の並びの位置を省き、閉じるボタン以外を横にスクロールさせる */
+export const NarrowHeader: Story = {
+  args: { path: "/?tab=decisions&id=D-7", screen: panelOf("D-7", { position: 2, total: 3 }) },
+  parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
 
 
 /** 一覧・表・ボードから開いた検討事項。見出しに、元の画面の今の並びで前後の項目へ移るボタンと位置（2 / 3）を出す */
