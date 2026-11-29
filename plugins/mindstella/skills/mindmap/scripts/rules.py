@@ -87,7 +87,7 @@ def _read_rules(path: Path) -> list[Rule]:
         return []
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as error:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
         logger.warning(f"毎回守らせる決まりを読み込めず 0 件にしました: {path}: {error}")
         return []
     # 空のファイル（YAML が null）: 決まり 0 件として記録しない

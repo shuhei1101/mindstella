@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import store
-from checker import embedded_paths
+from checker import IMAGE_PATH, embedded_paths
 from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
 from files_serve import FILES_DIR, resolve_file
 from graph import list_ready
@@ -690,7 +690,16 @@ def _split_suffix(path: str) -> tuple[str, str]:
 
 
 def _replace_embedded(text: str, replacements: dict[str, str]) -> str:
-    """画像の記法 `](パス)` のパスを置き換える。"""
-    for written, value in replacements.items():
-        text = text.replace(f"]({written})", f"]({value})")
-    return text
+    """画像の記法のパスの部分だけを置き換える（`<…>` の囲みとタイトルは残す）。"""
+
+    def replace(matched: re.Match[str]) -> str:
+        path = matched[1]
+        wrapped = path.startswith("<") and path.endswith(">")
+        value = replacements.get(path[1:-1] if wrapped else path)
+        # 置き換えの対象でないパス: そのまま残す
+        if value is None:
+            return matched[0]
+        start, end = matched.start(1) - matched.start(0), matched.end(1) - matched.start(0)
+        return matched[0][:start] + (f"<{value}>" if wrapped else value) + matched[0][end:]
+
+    return IMAGE_PATH.sub(replace, text)

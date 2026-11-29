@@ -261,12 +261,16 @@ const dataUrl = async ({ blob, type }: { blob: Blob; type: string }): Promise<st
   return `data:${type};base64,${btoa(binary)}`;
 };
 
-/** 本文の画像の記法のパスを置き換える */
-const replaceRefs = (source: string, replacements: ReadonlyMap<string, string>): string => {
-  let replaced = source;
-  for (const [written, value] of replacements) replaced = replaced.split(`](${written})`).join(`](${value})`);
-  return replaced;
-};
+/** 本文の画像の記法のパスの部分だけを置き換える（`<…>` の囲みとタイトルは残す） */
+const replaceRefs = (source: string, replacements: ReadonlyMap<string, string>): string =>
+  source.replace(IMAGE_PATH, (whole: string, path: string) => {
+    const wrapped = path.startsWith("<") && path.endsWith(">");
+    const value = replacements.get(wrapped ? path.slice(1, -1) : path);
+    // 置き換えの対象でないパス: そのまま残す
+    if (value === undefined) return whole;
+    const start = whole.indexOf(path, whole.indexOf("]("));
+    return whole.slice(0, start) + (wrapped ? `<${value}>` : value) + whole.slice(start + path.length);
+  });
 
 /** 本文が指すファイルを取り、画像は `data:` URL で HTML に埋め、動画・音声があれば HTML と一緒に zip にして返却する */
 export const buildDocExport = async ({
