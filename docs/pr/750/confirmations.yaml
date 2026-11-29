@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 配信元 mindstella の配信する文書の行の変更で、開発ドキュメントの画面に加わる文書
+    decision: 'この変更で進める。画面の並べ方は #543 で決める（推奨案 A）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/750#discussion_r4729562472
