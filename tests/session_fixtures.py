@@ -529,9 +529,9 @@ class SessionWorld:
         return lines
 
     def noted(self, name: str) -> float | None:
-        """偽の Claude Code が記録した時刻（stop・exit）。"""
-        found = sorted(self.record_dir.glob(f"{name}-*"))
-        return float(found[0].read_text(encoding="utf-8")) if found else None
+        """偽の Claude Code が記録した時刻（stop・exit）のうち最も早い時刻（起動し直した後の Claude Code の記録を取得しない）。"""
+        times = [float(path.read_text(encoding="utf-8")) for path in self.record_dir.glob(f"{name}-*")]
+        return min(times) if times else None
 
     def alive_claude_pids(self) -> list[int]:
         """記録した偽の Claude Code のうち、動いているプロセスの PID。"""

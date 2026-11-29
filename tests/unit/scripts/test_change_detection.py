@@ -792,3 +792,20 @@ def test_touches_glossary(name: str, expected: bool) -> None:
     after = _snapshot({**before.files, name: "変えた\n"})
     # 実行・検証
     assert change_detection.touches_glossary(before, after) is expected
+
+
+def test_sync_glossary_when_no_tables(
+    tmp_path: Path, make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """用語集の表も表から登録した用語も無ければ project-index を呼ばない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    calls: list[Any] = []
+    monkeypatch.setattr(change_detection, "list_terms", lambda *args: calls.append(args) or [])
+    detector._glossary_pending = True
+    # 実行
+    detector.sync_glossary()
+    # 検証
+    assert calls == []
+    assert detector._glossary_pending is False
