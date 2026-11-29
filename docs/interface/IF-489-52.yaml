@@ -628,7 +628,7 @@ flows:
       ```
     expected:
       - 例外にならない
-      - '`steps` が `version: v0.14.0` の 5 件で、`remove_discussion_keys`・`markdown_bodies_to_mark_md`・`move_bodies_to_root`・`remove_network_look`・`remove_preview_port` がどれも `destructive: true`'
+      - '`steps` が `version: v0.14.0` の 7 件で、`remove_discussion_keys`・`markdown_bodies_to_mark_md`・`move_bodies_to_root`・`remove_network_look`・`remove_preview_port`・`remove_confirmed`・`rename_source_config` がどれも `destructive: true`'
       - D-1 の `body` が `../docs/D-1.mark.md` で、直下の `docs/D-1.mark.md` の中身が呼ぶ前の `D-1.md` と同じで、`D-1.md` が残らない
       - '`history.yaml` の D-1 の変更履歴の `before.body` が `../docs/D-1.html` と `../docs/D-1.mark.md` で、変更履歴の並びと D-1 の `updated` が呼ぶ前と同じ'
       - A-1 の `body` が `../docs/A-1.html` で、直下の `docs/A-1.html` の中身が呼ぶ前と同じ
