@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 詳細パネルの見出しのコメントの一覧のボタンを削除した後の、項目で絞ったコメントの一覧の扱い
+    decision: 開いている項目のスレッドはコメントのタブで参照し、コメントの一覧のパネルの項目の絞り込みとその表示・`ttarget` を削除する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 9cfcaa447a2ce3a60debb02a097e1b0f181cd664
+    thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4732529746
+  - topic: 保存済みの案の選択の一言の、ワークスペースの移し替えでの扱い
+    decision: 送信済みの一言はその検討事項へのスレッドの書き込みに、レビュー中の一言はまだ送信していないコメントに移してから削除する（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 9cfcaa447a2ce3a60debb02a097e1b0f181cd664
+    thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4732530109
