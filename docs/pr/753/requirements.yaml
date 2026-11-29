@@ -35,7 +35,9 @@ docs:
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: 層『結合テスト（フロント）』（TL-4）に parallel・1 並列あたりのメモリ・並列数のプレースホルダを持つ実行コマンドと、直列のマーカーの扱いを記載する（#612）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T13:24:25.504862+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 資料の表を囲んで用語集に登録するマーカーの書式と、用語集に追加するキーを記載する（#221）
