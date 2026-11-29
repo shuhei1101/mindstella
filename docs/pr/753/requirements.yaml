@@ -39,7 +39,9 @@ docs:
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 資料の表を囲んで用語集に登録するマーカーの書式と、用語集に追加するキーを記載する（#221）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T08:32:58.987483+00:00'
 scope_out:
   - item: '#612 の計測で fail した、埋め込んだ HTML のチャートの結合テスト（mdmark の図の右上のパネルの変更への追従）'
     reason: 並列化の前提ではなく、#612 の要望に含まれない（task-planner の受付判断でも依存にしていない）

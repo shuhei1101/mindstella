@@ -79,7 +79,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T08:26:12.656920+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: TP-489-1（TL-4 の並列）は 1 並列あたりのメモリを実測して決めるため、実装の工程の「関連ドキュメントの修正」で記載する
+    updated_by: planner
+    updated_at: '2026-11-29T08:33:02.583699+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
