@@ -1,0 +1,95 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: changed
+    detail: HTML で書き出した資料に埋め込んだ動画・音声を、書き出した先でも再生できる（画像は HTML に埋め、動画・音声は隣のフォルダへコピーする）（#589）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: changed
+    detail: 配る書き出しで、資料に埋め込んだ動画・音声を、書き出した先でも再生できる（#589）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: following
+    detail: 資料に埋め込んだファイルが、書き出した先でも再生・表示できることに追随する（#589）
+    depends_on:
+      - docs/scenario/SC-489-39.yaml
+      - docs/scenario/SC-489-11.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: changed
+    detail: 起動・再開・圧縮の後の注入に、利用者が決めた毎回守らせる決まりが入る（#734）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: changed
+    detail: コメント・案の選択を送信したときに Claude Code へ入る文に、毎回守らせる決まりが入る（#734）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 再起動の後の注入と、落ちた後にコメントが届いたときの入力が、決まりを入れた文になっても再起動の流れが変わらないことを確かめる（#734）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: 既存のワークスペースの配信元の設定を新しい名前へ移し替え、配信元の登録も新しい名前へ付け替える（#747）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 起動時の照合が、新しい名前の配信元の設定でワークスペースとエージェントフローの登録を見分ける（#747）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: following
+    detail: ワークスペースを作るときに置く配信元の設定の名前が変わることに追随する（#747）
+    depends_on:
+      - docs/scenario/SC-489-17.yaml
+docs:
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: true
+    change: MindStella のセッションに毎回守らせる決まりのファイルの置き場所・書き方（内容・補足）・最初に配る決まり・反映される時点を記載する手順のページを新設（#734）
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 記録のフォルダの `dev-docs.yaml` の行を `project-index.yaml` へ改名し（#747）、ワークスペースだけの決まりのファイルを置く場合はその行を追加する（#734）
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: ワークスペースを作る・記録の形式を移すが置く配信元の設定の名前を `project-index.yaml` にする（#747）
+    status: todo
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: 記録を配る配信元の設定の名前を `project-index.yaml` にする（#747）
+    status: todo
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    new: false
+    change: 移し替えで配信元の設定の名前と端末の設定の行が付け替わることを、移し替えで変わるものに加える（#747）
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 資料を HTML で書き出す・配る書き出しで、埋め込んだ動画・音声が隣のフォルダへコピーされ、書き出した先でも再生できることを記載する（#589）
+    status: todo
+  - page: docs/guide/index.yaml
+    new: false
+    change: 新設する決まりの手順のページの行を追加する（#734）
+    status: todo
+  - page: plugins/mindstella/files.yml
+    new: false
+    change: '`agent-flows/dev-docs.yaml` の行を `agent-flows/project-index.yaml` へ改名し、追加する移し替えの手順・決まりの読み込みのファイルの行を追加する（#747・#734）'
+    status: todo
+scope_out:
+  - item: 配る書き出しを React のビルドから作るよう付け替え、今の画面を削除する
+    reason: '#589 の要望に含まれない。#371 が後に続き、#589 で入れる配る書き出しの扱いを引き継ぐ'
+    plan: '#371'
+  - item: ワークスペースの CLAUDE.md をローカルルールの置き場にする
+    reason: '#734 の本文の見送った案で、決まりの置き場にしないと決めている'
+    plan: '#425'
+  - item: 移し替えの手順 `migrations/v0.14.0/scripts/move_bodies_to_root.py` が持つ旧名 `dev-docs.yaml` の書き換え
+    reason: v0.14.0 の手順を当てる時点の配信元の設定の名前で、改名はその後に当てる手順が行うため変えない
+    plan: none
+  - item: エージェントフロー『コメントの取り込み』の工程の変更
+    reason: '#734 の本文の見送った案で、工程は変えずに毎回の注入で決まりを守らせると決めている'
+    plan: none
