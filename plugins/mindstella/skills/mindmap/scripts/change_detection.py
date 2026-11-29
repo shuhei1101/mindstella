@@ -31,6 +31,7 @@ from history import (
     advance_seq,
     commit_pending,
     flush_pending,
+    removed_items,
     history_limit,
     load_changes,
     load_item_history,
@@ -39,6 +40,8 @@ from history import (
     note_removed,
     stack_history,
 )
+from glossary_tables import TermRecord, collect_glossary_tables, plan_glossary
+from ids import reserve_ids
 from inject_session import process_started_at
 from kinds import (
     BODY_DIR,
@@ -51,6 +54,7 @@ from kinds import (
     records_root,
     workspace_path,
 )
+from project_index import DEFAULT_PORT, ProjectIndexError, list_terms, write_docs
 from state import read_session, workspace_dir
 from store import (
     CHANGES_FILE,
@@ -64,6 +68,15 @@ from store import (
 )
 
 logger = logging.getLogger(__name__)
+
+# 用語集の書き込みを断られた・project-index に届かなかった後、次に照合するまでの秒数
+GLOSSARY_RETRY_SEC = 5.0
+
+# 用語集の照合を待つ秒数を変える環境変数（結合テストで縮める）
+GLOSSARY_RETRY_ENV = "MINDSTELLA_GLOSSARY_RETRY_SEC"
+
+# 前回の中身のうち、用語集の照合に使用する種類の YAML（このほかに直下の docs/ の *.md）
+GLOSSARY_FILES = frozenset({"docs.yaml", "terms.yaml"})
 
 # 書き換えのマーカーを作り直す間隔（秒。書き換えの通知と同じ）
 POLL_INTERVAL_SEC = 0.25
@@ -150,6 +163,7 @@ class ChangeDetector:
         targets: InputTargets,
         *,
         on_changed: Callable[[], None] | None = None,
+        project_index_port: int = DEFAULT_PORT,
     ) -> None:
         """ワークスペース・状態のフォルダ・ツールと共有する書き換えの鍵・入力の宛先と、書き換えを見つけたときに呼ぶ関数を受け取る。"""
         self._root = root.resolve()
@@ -165,6 +179,13 @@ class ChangeDetector:
         self._stop = threading.Event()
         self._thread: Any = None
         self._delay = float(os.environ.get(EXTERNAL_COMMIT_DELAY_ENV, EXTERNAL_COMMIT_DELAY_SEC))
+        self._project_index_port = project_index_port
+        # 起動したときは止まっていた間の書き換えに合わせて 1 回照合する
+        self._glossary_pending = True
+        self._glossary_retry_at: float | None = None
+        self._glossary_retry_sec = float(os.environ.get(GLOSSARY_RETRY_ENV, GLOSSARY_RETRY_SEC))
+        self._glossary_unreachable_logged = False
+        self._glossary_rejected_logged: str | None = None
 
     def start(self) -> None:
         """前回の中身と今の中身を比べて止まっていた間の変更を記録し、一定の間隔で確認するスレッドを始める。"""
@@ -198,6 +219,53 @@ class ChangeDetector:
             with workspace_lock(self._root, self._write_lock):
                 self._commit_external()
             self._external_since = None
+        # 用語集を照合していない書き換えがあり、待ちが過ぎていて、Git の操作の途中でない: 鍵とロックの外で照合する
+        if self._glossary_pending and (self._glossary_retry_at is None or time.monotonic() >= self._glossary_retry_at) and not _git_busy(self._root):
+            self.sync_glossary()
+
+    def sync_glossary(self) -> None:
+        """資料の本文の用語集の表と用語集を照合し、変わる用語を project-index の write_docs で 1 回にまとめて書き込む。"""
+        files = self._snapshot.files
+        loaded = yaml.safe_load(files.get("docs.yaml") or "") or {}
+        docs = loaded.get("items") or [] if isinstance(loaded, dict) else []
+        bodies = {
+            body: files[workspace_path(body)]
+            for body in (doc.get("body") for doc in docs if isinstance(doc, dict))
+            if isinstance(body, str) and workspace_path(body) in files
+        }
+        sources = collect_glossary_tables([doc for doc in docs if isinstance(doc, dict)], bodies)
+        try:
+            # 用語のバージョンは前回の中身でなく project-index から参照し、参照した後の書き込みを検知させる
+            terms = list_terms(self._project_index_port, self._workspace_id(), self._root)
+            operations = plan_glossary(sources, terms, lambda count: self._new_term_ids(terms, count))
+            outcome = write_docs(self._project_index_port, self._workspace_id(), self._root, operations) if operations else "written"
+        except ProjectIndexError as error:
+            self._glossary_retry_at = time.monotonic() + self._glossary_retry_sec
+            # 届かない: 届くまで 1 回だけログに残す
+            if error.status is None:
+                if not self._glossary_unreachable_logged:
+                    logger.warning("%s %s glossary_unreachable: terms.yaml", LOG_PREFIX, self._workspace_id())
+                    self._glossary_unreachable_logged = True
+            # 重なりでない理由で断られた: 同じ本文は書き込めるまで 1 回だけログに残す
+            elif error.detail != self._glossary_rejected_logged:
+                logger.error("%s %s glossary_rejected: %s", LOG_PREFIX, self._workspace_id(), error.detail)
+                self._glossary_rejected_logged = error.detail
+            return
+        # ほかの書き込みと重なった: 次の回に照合し直す
+        if outcome == "conflict":
+            self._glossary_retry_at = time.monotonic() + self._glossary_retry_sec
+            logger.warning("%s %s glossary_conflict: terms.yaml", LOG_PREFIX, self._workspace_id())
+            return
+        self._glossary_pending = False
+        self._glossary_retry_at = None
+        self._glossary_unreachable_logged = False
+        self._glossary_rejected_logged = None
+
+    def _new_term_ids(self, terms: list[TermRecord], count: int) -> list[str]:
+        """next_id と同じ採番で、用語集の ID を count 個振る。"""
+        changes = load_changes(self._root)
+        taken = [removed["id"] for removed in removed_items(changes)]
+        return reserve_ids(self._root, "term", [record.item for record in terms], taken, count=count)
 
     def accept_own_write(self, written: dict[str, str | None]) -> None:
         """常駐サーバーが書き込んだファイルの分だけ、前回の中身を書き込んだ中身で置き換える（None は削除したファイル）。"""
@@ -244,6 +312,9 @@ class ChangeDetector:
         current, unreadable = take_snapshot(self._root, previous=self._snapshot)
         self._log_unreadable(unreadable)
         diff = diff_snapshots(self._snapshot, current)
+        # 用語集の照合に使用するファイルが変わった: 書いた元によらず照合する
+        if touches_glossary(self._snapshot, current):
+            self._glossary_pending = True
         found = writer or classify_writer(self._snapshot, current, self._root, self._state_dir)
         # 違いが無いか Git の操作: 前回の中身を置き換えるだけ
         if diff.is_empty() or found == Writer.GIT:
@@ -300,6 +371,22 @@ class ChangeDetector:
     def _workspace_id(self) -> str:
         """ワークスペースの ID を返却する。"""
         return workspace_id_of(self._root)
+
+
+def touches_glossary(before: Snapshot, after: Snapshot) -> bool:
+    """前回と今の中身で、用語集の照合に使用するファイルの中身が違う（追加・削除を含む）かを返却する。"""
+    names = {
+        name
+        for name in (*before.files, *after.files)
+        if name in GLOSSARY_FILES or (name.startswith(f"{BODY_DIR}/") and name.endswith(".md"))
+    }
+    return any(before.files.get(name) != after.files.get(name) for name in names)
+
+
+def _git_busy(root: Path) -> bool:
+    """マージや index の書き換えなど Git の操作の途中かを返却する。"""
+    git_dir = root / ".git"
+    return (git_dir / "MERGE_HEAD").exists() or (git_dir / "index.lock").exists()
 
 
 def workspace_id_of(root: Path) -> str:

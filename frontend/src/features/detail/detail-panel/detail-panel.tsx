@@ -38,6 +38,7 @@ import { useRecords } from "@/shared/hooks/use-records";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { useScreenFilters } from "@/shared/hooks/use-screen-filters";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
+import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { useLocationHighlight } from "@/shared/stores/location-highlight-store";
 import { readBodyScrolls, readPrefs, usePrefs, writeBodyScroll } from "@/shared/stores/prefs-store";
@@ -478,20 +479,49 @@ export type DetailPanelProps = {
   id: string;
   index: RecordIndex;
   sibling?: SiblingNavProps | null;
-  /** コメントの一覧から開いたか。真のときはコメントの一覧のグレーアウトの上に出す */
+  /** コメントの一覧から開いたか。真のときは data-raised を付ける */
   raised?: boolean;
+  /** グレーアウトの下にならず、左のパネルと重なり順を競うか */
+  overlapsLeft?: boolean;
 };
 
-export const DetailPanel = ({ id, index, sibling, raised = false }: DetailPanelProps) => {
+export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft = false }: DetailPanelProps) => {
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
+  const front = usePanelFrontStore((state) => state.front === "detail");
+  const bringToFront = usePanelFrontStore((state) => state.bringToFront);
   const viewport = useViewportWidth();
   const max = detailPanelMax(viewport);
   const width = clampWidth(currentDetailWidth({ detailWidth: storedDetail }), DETAIL_PANEL_WIDTH.min, max);
+
+  // 詳細パネルは URL の search で開き・項目を移り、開く経路が 1 つではないため、開いたときと項目が変わったときに前に出す
+  useEffect(() => {
+    bringToFront("detail");
+  }, [id, bringToFront]);
+
   return (
-    <aside aria-label="詳細" data-raised={raised ? "" : undefined} style={{ width }} className={cn("relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!", raised && "lg:z-30")}>
-      <PanelResizer side="left" width={width} min={DETAIL_PANEL_WIDTH.min} max={max} step={DETAIL_PANEL_WIDTH.step} label="詳細パネルの幅" onChange={setDetailWidth} onCommit={commitDetailWidth} />
+    <aside
+      aria-label="詳細"
+      data-raised={raised ? "" : undefined}
+      style={{ width }}
+      className={cn("relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!", overlapsLeft && (front ? "lg:z-35" : "lg:z-30"))}
+      onPointerDownCapture={() => bringToFront("detail")}
+      onFocusCapture={() => bringToFront("detail")}
+    >
+      <PanelResizer
+        side="left"
+        width={width}
+        min={DETAIL_PANEL_WIDTH.min}
+        max={max}
+        step={DETAIL_PANEL_WIDTH.step}
+        label="詳細パネルの幅"
+        onChange={(next) => {
+          bringToFront("detail");
+          setDetailWidth(next);
+        }}
+        onCommit={commitDetailWidth}
+      />
       <DetailContent key={id} id={id} index={index} full={false} sibling={sibling} />
     </aside>
   );

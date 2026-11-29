@@ -3513,3 +3513,12 @@ checkpoint:
   related:
   - to: MOD-746-1
     type: tests
+- path: src/shared/stores/panel-front-store.ts
+  name: パネルの重なり順のストア
+  description: 左のパネルと詳細パネルのうち最後に操作した側を持つ Zustand のストア。パネルの重なり順を変えるときに参照する。
+  tags:
+  - tool:zustand
+  - topic:パネル
+  related:
+  - to: MOD-746-1
+    type: implements

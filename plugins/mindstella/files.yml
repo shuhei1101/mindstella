@@ -1045,3 +1045,13 @@ files:
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []
+- path: skills/mindmap/scripts/glossary_tables.py
+  name: 用語集の表
+  description: 資料の Markdown の本文から用語集の表を取り出し、用語集と照合して write_docs の操作を求める。用語集の表からの登録の照合を修正するときに参照する。
+  tags:
+  - scope:python
+  - topic:用語集
+  - topic:照合
+  related:
+  - to: MOD-221-1
+    type: implements

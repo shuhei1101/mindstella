@@ -10,6 +10,7 @@ from urllib.parse import unquote
 
 from comments import COMMENTS_FILE, DRAFTS_FILE, load_comments, load_drafts
 from errors import ItemNotFoundError, SchemaMismatchError
+from glossary_tables import FENCE_OPEN, collect_glossary_tables
 from history import (
     CHANGES_FILE,
     Changes,
@@ -35,9 +36,6 @@ RELATED_PREFIX = "related."
 
 # リストの記号・引用の `>` を除いた行の頭（フェンスの行を見分けるため）
 _LINE_PREFIX = re.compile(r"^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*")
-
-# フェンスを開く行の記号（3 つ以上のバッククォートかチルダ）
-_FENCE_OPEN = re.compile(r"^(`{3,}|~{3,})")
 
 # インラインコード（同じ数のバッククォートで囲んだ範囲）
 _INLINE_CODE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)")
@@ -70,6 +68,7 @@ def check_workspace(workspace: Workspace) -> list[Problem]:
         *_check_threads(workspace),
         *_check_comments(workspace),
         *_check_history(workspace),
+        *_check_glossary_tables(workspace),
     ]
     # ワークスペースからの相対パスにしてから、その順に並べる（sorted は安定なので、同じファイルの中は取得した順を保つ）
     relative = [replace(problem, file=workspace_path(problem.file)) for problem in problems]
@@ -228,6 +227,22 @@ def _check_bodies(workspace: Workspace) -> list[Problem]:
     return problems
 
 
+def _check_glossary_tables(workspace: Workspace) -> list[Problem]:
+    """資料の用語集の表のうち、変更の検知が用語を登録しない表・行を取得する。"""
+    docs = workspace.items["doc"]
+    bodies: dict[str, str] = {}
+    for item in docs:
+        body = item.get("body")
+        # Markdown の本文だけを照合の材料にする（無い本文は空の本文として扱う）
+        if isinstance(body, str) and body.endswith(".md"):
+            bodies[body] = read_body(workspace, body) or ""
+    sources = collect_glossary_tables(docs, bodies)
+    return [
+        Problem(kind="glossary_table", file=issue.file, id=issue.doc_id, key=f"glossary[{issue.order}]", detail=issue.detail)
+        for issue in sources.issues
+    ]
+
+
 def _refs_of(item: dict[str, Any], key: str) -> list[str]:
     """`related.{種類}` はその種類の関連の相手、それ以外はそのキーの ID の並びを返却する。"""
     if key.startswith(RELATED_PREFIX):
@@ -314,7 +329,7 @@ def embedded_paths(markdown: str) -> list[str]:
             if re.fullmatch(rf"{re.escape(symbol)}{{{count},}}[ \t]*", stripped):
                 fence = None
             continue
-        opened = _FENCE_OPEN.match(stripped)
+        opened = FENCE_OPEN.match(stripped)
         # フェンスを開く行は飛ばす
         if opened is not None:
             fence = (opened[1][0], len(opened[1]))
