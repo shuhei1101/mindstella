@@ -117,6 +117,10 @@ classes:
         type: bool
         access: 内部 (_)
         description: project-index に届かないことをログに残したか（書き込めたら偽に戻す）
+      - name: _glossary_rejected_logged
+        type: str | None
+        access: 内部 (_)
+        description: 最後に `glossary_rejected` でログに残したエラーの本文（書き込めたら `None` に戻す）
     methods:
       - name: start
         title: 検知を始める
@@ -259,10 +263,10 @@ classes:
           2. 用語とバージョンを project-index から参照する（『project_index.py』の `list_terms`。配信元はワークスペースの ID、作業場所は `_root`）。前回の中身の `terms.yaml` は使用しない（参照した後に書き込んだ分をバージョンで検知するため）
           3. 操作を求める（`plan_glossary`。`new_ids` は『ID の採番』の `reserve_ids` を種類 `terms`・2. の用語・`changes.yaml` の削除した項目の ID で呼ぶ。`next_id` と同じ採番）
           4. 操作が空なら `_glossary_pending` を偽にする。あれば `write_docs` を呼ぶ
-             - `written` の場合、`_glossary_pending` を偽、`_glossary_retry_at` を `None`、`_glossary_unreachable_logged` を偽にする（書き込んだ用語は次の `poll` がほかの書き込みと同じく記録する）
+             - `written` の場合、`_glossary_pending` を偽、`_glossary_retry_at` を `None`、`_glossary_unreachable_logged` を偽、`_glossary_rejected_logged` を `None` にする（書き込んだ用語は次の `poll` がほかの書き込みと同じく記録する）
              - `conflict` の場合、`_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にしてログに残す
                - `[WARNING]` `[change-detection] {ワークスペースの ID} glossary_conflict: terms.yaml`
-             - `ProjectIndexError` の場合、`_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にする。`status` が `None`（届かない）なら `_glossary_unreachable_logged` が偽のときだけログに残して真にする。それ以外（重なりでないエラー）は毎回ログに残す
+             - `ProjectIndexError` の場合、`_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にする。`status` が `None`（届かない）なら `_glossary_unreachable_logged` が偽のときだけログに残して真にする。それ以外（重なりでないエラー）は、エラーの本文が `_glossary_rejected_logged` と違うときだけログに残してその本文にする（待っても解消しないことが多く、同じ行を増やさないため）
                - `[WARNING]` `[change-detection] {ワークスペースの ID} glossary_unreachable: terms.yaml`
                - `[ERROR]` `[change-detection] {ワークスペースの ID} glossary_rejected: {エラーの本文}`
         unit_tests:
@@ -290,6 +294,12 @@ classes:
             condition: '`list_terms` が `status: None` の `ProjectIndexError` を 2 回送出し、その後に空を返却する。`sync_glossary` を 3 回呼ぶ'
             mock: '`list_terms`・`write_docs`・`time.monotonic`'
             expected: ログの `glossary_unreachable` の行が 1 行だけ、3 回目の後に `_glossary_pending` が偽で `_glossary_unreachable_logged` が偽
+          - name: test_sync_glossary_when_rejected
+            case: 異常
+            summary: 重なりでないエラーは同じ本文なら 1 回だけログに残す
+            condition: '`write_docs` が同じ本文の `status: None` でない `ProjectIndexError` を 2 回、別の本文で 1 回送出する。`sync_glossary` を 3 回呼ぶ'
+            mock: '`list_terms`・`write_docs`・`time.monotonic`'
+            expected: ログの `glossary_rejected` の行が 2 行（1 回目と 3 回目）で、`_glossary_pending` が真
 functions:
   - name: take_snapshot
     title: 今の中身を読む
