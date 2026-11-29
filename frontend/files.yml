@@ -732,6 +732,14 @@ files:
   related:
   - to: MOD-489-44
     type: implements
+- path: src/features/settings/workspace-settings/components/session-account-field.tsx
+  name: 設定の画面の MindStella のセッションの区画
+  description: 設定の画面で、MindStella のセッションが使用中のアカウントを出し、切り替え先のアカウントと会話の引き継ぎを選んで再起動を依頼する区画。アカウントの切り替えの表示や操作を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: SCR-489-28
+    type: implements
 - path: src/features/settings/workspace-settings/form.ts
   name: 設定の画面の入力の検証
   description: 設定の画面の入力の Zod スキーマ。設定の画面の入力の検証を変更するときに参照する。
@@ -740,6 +748,26 @@ files:
   related:
   - to: MOD-489-50
     type: implements
+- path: src/features/settings/workspace-settings/use-session-account.ts
+  name: 設定の画面の MindStella のセッションのアカウントの取得と再起動
+  description: 設定の画面の MindStella のセッションの区画へ、使用中のアカウントと切り替えの再起動の依頼を指定する。アカウントの取得や再起動の依頼を変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:tanstack-query
+  related:
+  - to: IF-733-1
+    type: references
+  - to: IF-733-2
+    type: references
+- path: src/features/settings/workspace-settings/workspace-settings-screen.stories.tsx
+  name: 設定の画面のストーリー
+  description: 設定の画面のストーリー（MindStella のセッションのアカウントの切り替えと、データの量の場面）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  related:
+  - to: frontend/src/features/settings/workspace-settings/workspace-settings-screen.tsx
+    type: tests
 - path: src/features/settings/workspace-settings/workspace-settings-screen.test.tsx
   name: 設定の画面の単体テスト
   description: 設定の画面の振る舞いを確かめる単体テスト。設定の画面の振る舞いや期待値を変更するときに参照する。
