@@ -236,7 +236,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/store.py
     usecase: ワークスペースの作成
     summary: 記録のフォルダの中の、project-index の配信元の設定のファイル名
-    value: dev-docs.yaml
+    value: project-index.yaml
   - name: SOURCE_SCHEMA_DIR
     title: 記録のスキーマの複製の置き場所
     container: plugins/mindstella/skills/mindmap/scripts/store.py
@@ -253,7 +253,7 @@ constants:
     title: 配信元の基準
     container: plugins/mindstella/skills/mindmap/scripts/store.py
     usecase: ワークスペースの作成
-    summary: 記録の配信の設定の `paths_base`。設定のファイルのフォルダ（`.mindstella/`）からワークスペースの直下を指し、直下の `docs/` の本文を配信元の基準の中に入れる（ER 図『ワークスペース』の `dev-docs.yaml`）
+    summary: 記録の配信の設定の `paths_base`。設定のファイルのフォルダ（`.mindstella/`）からワークスペースの直下を指し、直下の `docs/` の本文を配信元の基準の中に入れる（ER 図『ワークスペース』の `project-index.yaml`）
     value: '".."'
 functions:
   - name: load_workspace
@@ -1515,7 +1515,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/store.py
     usecase: ワークスペースの作成
     scope: public
-    summary: ワークスペースの ID と題名から、記録の配信の設定（`dev-docs.yaml`）の中身を組み立てる
+    summary: ワークスペースの ID と題名から、記録の配信の設定（`project-index.yaml`）の中身を組み立てる
     args:
       - name: workspace_id
         type: str
@@ -1596,8 +1596,8 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/store.py
     usecase: 記録の形式の移行
     scope: public
-    summary: '`.mindstella/dev-docs.yaml` の種類の行のうち `write_dates` を持たない行に `write_dates: false` を追加する'
-    side_effects: '`.mindstella/dev-docs.yaml` を書く'
+    summary: '`.mindstella/project-index.yaml` の種類の行のうち `write_dates` を持たない行に `write_dates: false` を追加する'
+    side_effects: '`.mindstella/project-index.yaml` を書く'
     args:
       - name: root
         type: Path
@@ -1606,9 +1606,9 @@ functions:
         description: ワークスペースのフォルダ
     returns:
       type: list[str]
-      description: 書いたとき `[.mindstella/dev-docs.yaml]`、書かなかったとき空
+      description: 書いたとき `[.mindstella/project-index.yaml]`、書かなかったとき空
     process: |-
-      1. `.mindstella/dev-docs.yaml`（`SOURCE_CONFIG_FILE`）が無ければ空を返す
+      1. `.mindstella/project-index.yaml`（`SOURCE_CONFIG_FILE`）が無ければ空を返す
          - YAML として読めない、または `documents` が並びでない場合、書かずに空を返す（利用者が書き換えた設定に手を加えず、project-index の検証に任せる）
       2. YAML を読み、`documents` の行のうち `id` が `SOURCE_DOCUMENTS` の種類の行の ID で `write_dates` を持たない行に `write_dates: false` を追加する（既に持つ行とほかの行・キーは変えない）
          - 追加する行が無い場合、空を返す
@@ -1622,28 +1622,28 @@ functions:
       - name: test_add_write_dates
         case: 正常
         summary: write_dates を持たない種類の行だけに false を追加し、利用者が書いた値を残す
-        condition: '`create_workspace` で作り、`dev-docs.yaml` の全ての行から `write_dates` を削除し、`terms` の行を `write_dates: true` にしたワークスペース'
+        condition: '`create_workspace` で作り、`project-index.yaml` の全ての行から `write_dates` を削除し、`terms` の行を `write_dates: true` にしたワークスペース'
         mock: なし
-        expected: '`[.mindstella/dev-docs.yaml]` を返し、`terms` 以外の 6 行が `write_dates: false`、`terms` が `true` のままで、ほかのキーの値が呼ぶ前と同じ'
+        expected: '`[.mindstella/project-index.yaml]` を返し、`terms` 以外の 6 行が `write_dates: false`、`terms` が `true` のままで、ほかのキーの値が呼ぶ前と同じ'
       - name: test_add_write_dates_when_present
         case: 正常
         summary: 全ての行が持つか設定が無ければ書かない
-        condition: '`parametrize`: `create_workspace` で作ったワークスペース / `dev-docs.yaml` を削除したワークスペース'
+        condition: '`parametrize`: `create_workspace` で作ったワークスペース / `project-index.yaml` を削除したワークスペース'
         mock: なし
         expected: 空の並びを返し、ワークスペースが呼ぶ前と同じ
       - name: test_add_write_dates_when_write_fails
         case: 異常
         summary: 置き換えられなければ送信する
-        condition: '`write_dates` を削除した `dev-docs.yaml`。`os.replace` を `OSError` を送出する関数に差し替える'
+        condition: '`write_dates` を削除した `project-index.yaml`。`os.replace` を `OSError` を送出する関数に差し替える'
         mock: '`os.replace`（`store` モジュールの参照を monkeypatch）'
-        expected: '`WriteFailedError`。`dev-docs.yaml` が呼ぶ前と同じで一時ファイルが残っていない'
+        expected: '`WriteFailedError`。`project-index.yaml` が呼ぶ前と同じで一時ファイルが残っていない'
         exception: 書き込みか置き換えで OSError
       - name: test_add_write_dates_when_unreadable
         case: 正常
         summary: 読めない設定・documents が並びでない設定には書かない
-        condition: '`parametrize`: `dev-docs.yaml` が `documents: [`（YAML として読めない）/ `documents: 文字列`'
+        condition: '`parametrize`: `project-index.yaml` が `documents: [`（YAML として読めない）/ `documents: 文字列`'
         mock: なし
-        expected: 空の並びを返し、`dev-docs.yaml` の中身が呼ぶ前と同じ
+        expected: 空の並びを返し、`project-index.yaml` の中身が呼ぶ前と同じ
     callers:
       - MOD-489-179#functions[migrate]
 visibility: internal

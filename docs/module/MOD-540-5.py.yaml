@@ -51,3 +51,10 @@ functions:
         expected: '`config.yaml` の `id` が `workspace_id_for(root)` でほかのキーが変わらず、返り値に `.mindstella/config.yaml` がある / 同じ / `config.yaml` が呼ぶ前と同じで、返り値に無い'
 visibility: internal
 lead: ワークスペースに記録の配信の設定を置く移行の手順。
+constants:
+  - name: SOURCE_CONFIG_FILE
+    title: 配信の設定のファイル
+    container: plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/place_source_config.py
+    usecase: 記録の形式の移行
+    summary: この手順が置く配信の設定（`.mindstella/` からの相対パス）。v0.13.0 の時点の名前で、v0.14.0 の `rename_source_config` が今の名前へ改名するため、『読み書きと検証』の `SOURCE_CONFIG_FILE` を読まずにこの定数を使用する
+    value: '"dev-docs.yaml"'
