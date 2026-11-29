@@ -128,6 +128,9 @@ MINDSTELLA_ONLY_TOOLS = frozenset({"commit", "new_thread", "reply", "set_thread_
 # 常駐サーバーが状態のフォルダを配置する場所を読み込む環境変数の名前と、その下のフォルダ
 STATE_HOME_ENV = "XDG_STATE_HOME"
 
+# MindStella の設定のフォルダ（共通の毎回守らせる決まり・ホームの設定）を決める環境変数
+CONFIG_HOME_ENV = "XDG_CONFIG_HOME"
+
 # 移し替えが呼ぶ mdmark の CLI を差し替える環境変数と、既定の差し替え（何もせず終了コード 0 で終わる。資料の変換を確認するテストだけ空で指定して実際の CLI を呼ぶ）
 MDMARK_COMMAND_ENV = "MINDSTELLA_MDMARK_COMMAND"
 NOOP_MDMARK_COMMAND = f"{sys.executable} -c pass"
@@ -489,7 +492,13 @@ def start_server(tmp_path: Path) -> Iterator[StartServer]:
     ) -> McpServer:
         """常駐サーバーを起動してクライアントをつなぐ。cwd は常駐サーバーの作業フォルダ。"""
         # 状態のフォルダはテストごとの一時フォルダにし、利用者の状態に触れない
-        env = {**base_env, STATE_HOME_ENV: str(tmp_path / "state"), **(extra_env or {})}
+        # 状態のフォルダと MindStella の設定のフォルダはテストごとの一時フォルダにし、利用者の状態と設定に触れない
+        env = {
+            **base_env,
+            STATE_HOME_ENV: str(tmp_path / "state"),
+            CONFIG_HOME_ENV: str(tmp_path / "config-home"),
+            **(extra_env or {}),
+        }
         server = McpServer(python=python, env=env, cwd=cwd or tmp_path, script=script)
         started.append(server)
         return server
@@ -508,6 +517,7 @@ def mcp_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[McpServer]:
             **os.environ,
             "PYTHONUTF8": "1",
             STATE_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-state")),
+            CONFIG_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-config-home")),
             MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
             PROJECT_INDEX_PORT_ENV: UNREACHABLE_PROJECT_INDEX_PORT,
         },

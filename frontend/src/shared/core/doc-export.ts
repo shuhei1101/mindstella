@@ -3,6 +3,27 @@ import { mdmarkUrls } from "@/shared/adapters/libraries";
 import { MDMARK_PARAM_COPY_LABEL, embeddedHtmlRanges } from "@/shared/core/body-links";
 import { h } from "@/shared/core/dom-parts";
 import type { Item, RecordIndex } from "@/shared/core/records";
+import { workspacePath } from "@/shared/core/workspace-path";
+import { buildStoredZip } from "@/shared/core/zip-store";
+
+/** 本文の画像の記法がワークスペースの `files/` を指すときの頭 */
+export const FILES_REF_PREFIX = "../files/";
+
+/** HTML に `data:` URL で埋める画像の拡張子（小文字）と MIME。ここに無い拡張子は動画・音声として zip に入れる */
+export const EMBED_IMAGE_TYPES: Readonly<Record<string, string>> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  gif: "image/gif",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+};
+
+/** 資料の書き出しの結果。組み立てたファイルか、取れなかったファイルの本文のパス（本文に出た順） */
+export type DocExportResult = { ok: true; name: string; blob: Blob } | { ok: false; missing: string[] };
+
+/** `files/` の中の名前から中身を取る関数（取れなければ `null`） */
+export type FetchFile = (name: string) => Promise<Blob | null>;
 
 /** エクスポートした 1 枚の HTML の `mdmark.mount` に引き渡す機能のオフ。用語と資料・調査のエイリアスのツールチップ（`glossary`・`backlinks`）は mdmark が描き、ファイルの外を指す機能を止める */
 export const MDMARK_EXPORT_FEATURES: Record<string, boolean> = {
@@ -151,12 +172,163 @@ export const stripEmbeddedHtml = (source: string): string => {
     .replace(/\n{4,}/g, "\n\n\n");
 };
 
-/** 文字をファイルとして端末に保存させる。`Blob` の URL を `download` を持つ `a` で開き、URL を解放する */
-export const downloadText = ({ name, text, type }: { name: string; text: string; type: "text/html" | "text/markdown" }): void => {
-  const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+/** `Blob` をファイルとして端末に保存させる。`Blob` の URL を `download` を持つ `a` で開き、URL を解放する */
+export const downloadBlob = ({ name, blob }: { name: string; blob: Blob }): void => {
+  const url = URL.createObjectURL(blob);
   const anchor = h({ tag: "a", attrs: { href: url, download: name } });
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+};
+
+/** 文字をファイルとして端末に保存させる */
+export const downloadText = ({ name, text, type }: { name: string; text: string; type: "text/html" | "text/markdown" }): void => {
+  downloadBlob({ name, blob: new Blob([text], { type: `${type};charset=utf-8` }) });
+};
+
+/** 行の頭の引用・リストの記号 */
+const LINE_PREFIX = /^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*/;
+/** 行内のコード */
+const INLINE_CODE = /(`+)[\s\S]*?\1/g;
+/** 画像の記法のパス */
+const IMAGE_PATH = /!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+"[^"]*")?\s*\)/g;
+
+/** コードブロック・行内のコード・埋め込んだ HTML の範囲の外の画像の記法のうち、`FILES_REF_PREFIX` で始まるパスを本文に出た順に重なりなく返却する */
+export const embeddedFileRefs = (source: string): string[] => {
+  const htmlLines = new Set<number>();
+  for (const { open, close } of embeddedHtmlRanges(source)) {
+    for (let line = open; line <= close; line += 1) htmlLines.add(line);
+  }
+  const refs: string[] = [];
+  // 開いているフェンスの記号と、閉じるのに要る数
+  let fence: { symbol: string; count: number } | null = null;
+  // 直前の行が空行か字下げのコードの行（字下げのコードを始められる）
+  let codeMayStart = true;
+  source.split("\n").forEach((line, index) => {
+    const stripped = line.replace(LINE_PREFIX, "");
+    // フェンスの中と、フェンスを閉じる行は飛ばす
+    if (fence !== null) {
+      if (new RegExp(`^${fence.symbol}{${fence.count},}[ \\t]*$`).test(stripped)) fence = null;
+      return;
+    }
+    const opened = /^(`{3,}|~{3,})/.exec(stripped);
+    if (opened !== null) {
+      const [, run = ""] = opened;
+      fence = { symbol: run.charAt(0), count: run.length };
+      return;
+    }
+    const indented = codeMayStart && /^( {4}|\t)/.test(line);
+    codeMayStart = line.trim() === "" || indented;
+    // 字下げのコード・空行・埋め込んだ HTML の範囲は飛ばす
+    if (indented || line.trim() === "" || htmlLines.has(index + 1)) return;
+    for (const matched of line.replace(INLINE_CODE, "").matchAll(IMAGE_PATH)) {
+      const [, raw = ""] = matched;
+      const written = raw.startsWith("<") && raw.endsWith(">") ? raw.slice(1, -1) : raw;
+      if (written.startsWith(FILES_REF_PREFIX) && !refs.includes(written)) refs.push(written);
+    }
+  });
+  return refs;
+};
+
+/** `#`・`?` より前と、それ以降（再生位置など）に分ける */
+const splitSuffix = (path: string): { head: string; suffix: string } => {
+  const at = path.search(/[#?]/);
+  return at < 0 ? { head: path, suffix: "" } : { head: path.slice(0, at), suffix: path.slice(at) };
+};
+
+/** 本文のパスをデコードした `files/` の中の名前にする。デコードできなければ `null` */
+const fileName = (written: string): string | null => {
+  try {
+    return decodeURIComponent(splitSuffix(written.slice(FILES_REF_PREFIX.length)).head);
+  } catch (error) {
+    if (error instanceof URIError) return null;
+    throw error;
+  }
+};
+
+/** 拡張子（小文字）が埋める画像なら MIME を返却する */
+const imageType = (name: string): string | undefined => {
+  const dot = name.lastIndexOf(".");
+  return dot < 0 ? undefined : EMBED_IMAGE_TYPES[name.slice(dot + 1).toLowerCase()];
+};
+
+/** `Blob` を `data:` URL にする */
+const dataUrl = async ({ blob, type }: { blob: Blob; type: string }): Promise<string> => {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return `data:${type};base64,${btoa(binary)}`;
+};
+
+/** 本文の画像の記法のパスの部分だけを置き換える（`<…>` の囲みとタイトルは残す） */
+const replaceRefs = (source: string, replacements: ReadonlyMap<string, string>): string =>
+  source.replace(IMAGE_PATH, (whole: string, path: string) => {
+    const wrapped = path.startsWith("<") && path.endsWith(">");
+    const value = replacements.get(wrapped ? path.slice(1, -1) : path);
+    // 置き換えの対象でないパス: そのまま残す
+    if (value === undefined) return whole;
+    const start = whole.indexOf(path, whole.indexOf("]("));
+    return whole.slice(0, start) + (wrapped ? `<${value}>` : value) + whole.slice(start + path.length);
+  });
+
+/** 本文が指すファイルを取り、画像は `data:` URL で HTML に埋め、動画・音声があれば HTML と一緒に zip にして返却する */
+export const buildDocExport = async ({
+  item,
+  source,
+  index,
+  assets,
+  fetchFile,
+  now,
+}: {
+  item: Item;
+  source: string;
+  index: RecordIndex;
+  assets: MdmarkAssets;
+  fetchFile: FetchFile | null;
+  now: Date;
+}): Promise<DocExportResult> => {
+  const htmlName = `${item.id}.html`;
+  const htmlBlob = (text: string): Blob => new Blob([text], { type: "text/html;charset=utf-8" });
+  // 配る書き出し: 本文の参照をそのまま入れる
+  if (fetchFile === null) return { ok: true, name: htmlName, blob: htmlBlob(buildDocHtml({ item, source, index, assets })) };
+  const refs = embeddedFileRefs(source).map((written) => ({ written, name: fileName(written) }));
+  // 名前ごとに 1 回だけ取る
+  const fetched = new Map<string, Blob | null>();
+  for (const { name } of refs) {
+    if (name !== null && !fetched.has(name)) fetched.set(name, await fetchFile(name));
+  }
+  const missing = refs.filter(({ name }) => name === null || fetched.get(name) === null).map(({ written }) => written);
+  if (missing.length > 0) return { ok: false, missing };
+  const replacements = new Map<string, string>();
+  const media: { name: string; data: Blob }[] = [];
+  for (const { written, name } of refs) {
+    const blob = fetched.get(name as string) as Blob;
+    const type = imageType(name as string);
+    if (type !== undefined) {
+      replacements.set(written, await dataUrl({ blob, type }));
+      continue;
+    }
+    const { head, suffix } = splitSuffix(written.slice(FILES_REF_PREFIX.length));
+    replacements.set(written, `./${item.id}_files/${head}${suffix}`);
+    const entryName = `${item.id}_files/${name as string}`;
+    if (!media.some((entry) => entry.name === entryName)) media.push({ name: entryName, data: blob });
+  }
+  const html = buildDocHtml({ item, source: replaceRefs(source, replacements), index, assets });
+  // 動画・音声が無い: 1 枚の HTML
+  if (media.length === 0) return { ok: true, name: htmlName, blob: htmlBlob(html) };
+  const zip = await buildStoredZip([{ name: htmlName, data: htmlBlob(html) }, ...media], now);
+  return { ok: true, name: `${item.id}.zip`, blob: zip };
+};
+
+/** ワークスペースのファイルの配信から中身を取る。200 でないときと通信に失敗したときは `null` */
+export const fetchWorkspaceFile = async (name: string): Promise<Blob | null> => {
+  const encoded = name.split("/").map(encodeURIComponent).join("/");
+  try {
+    const response = await fetch(`${workspacePath()}/files/${encoded}`);
+    return response.ok ? await response.blob() : null;
+  } catch (error) {
+    if (error instanceof TypeError) return null;
+    throw error;
+  }
 };

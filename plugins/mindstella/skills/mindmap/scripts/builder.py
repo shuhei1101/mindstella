@@ -9,17 +9,21 @@ import json
 import os
 import random
 import re
+import shutil
+import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any, cast
 
 import store
-from errors import ArgumentError, DownloadFailedError
+from checker import IMAGE_PATH, embedded_paths
+from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
+from files_serve import FILES_DIR, resolve_file
 from graph import list_ready
 from history import load_changes, load_item_history, merge_item_history
 from read_point import load_turn_point
@@ -29,6 +33,20 @@ from mdmark_ref import MDMARK_REPO, resolve_ref
 from favorites import load_favorites
 from presets import preset_counts
 from store import NowFn, Workspace, now_utc
+from urllib.parse import unquote
+
+# 本文の画像の記法がワークスペースの files/ を指すときの頭
+EMBEDDED_FILE_PREFIX = "../files/"
+
+# 配る書き出しで HTML に埋める画像の拡張子と data: URL の MIME（ここに無い拡張子は動画・音声としてコピーする）
+EMBED_IMAGE_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+}
 
 # このファイルから確認した `skills/mindmap/preview/`
 PREVIEW_DIR = Path(__file__).resolve().parent.parent / "preview"
@@ -569,9 +587,119 @@ def export_preview(
     if problems:
         raise store.build_mismatch_error(problems, workspace)
 
+    # 本文が指すファイルが無い: 取らず、何も書き込まない（前の out と {名前}_files/ を残す）
+    plan = plan_embedded_files(workspace, out=out)
+    if plan.missing:
+        lines = "\n".join(f"{item_id}: {path}" for item_id, path in plan.missing)
+        raise EmbeddedFileMissingError(f"本文が埋め込んだファイルを読み込めません:\n{lines}")
+
     # 取れないときは DownloadFailedError がそのまま上がる（書き込まない）
     ref = resolve(_mdmark_version(workspace.settings))
     data = collect_preview_data(workspace, built_at=built_at, mdmark_ref=ref)
+    # 埋め込みの記録の本文だけを置き換える（ワークスペースの本文のファイルは書き換えない）
+    data["bodies"] = {name: _replace_embedded(text, plan.replacements) for name, text in data["bodies"].items()}
     html = assemble_export_html(data, preview_dir=preview_dir, fetch=fetch, mdmark_ref=ref)
+    # 動画・音声を先にコピーし、失敗したら out を書き換えない
+    copy_embedded_files(plan.copies, out=out)
     replace_file(out, html)
     return out
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EmbeddedPlan:
+    """配る書き出しで、資料の本文が埋め込んだファイルの振り分け。"""
+
+    # 本文のパス → 置き換える値（画像は data: URL、動画・音声は ./{out.stem}_files/{名前}）
+    replacements: dict[str, str]
+    # コピー元の絶対パスと {out.stem}_files/ からの名前
+    copies: list[tuple[Path, str]]
+    # 読み込めないファイルの資料の ID と本文のパス
+    missing: list[tuple[str, str]]
+
+
+def plan_embedded_files(workspace: Workspace, *, out: Path) -> EmbeddedPlan:
+    """資料の Markdown の本文が画像の記法で指す `../files/{名前}` を、画像の data: URL と動画・音声のコピーに振り分ける。"""
+    files_dir = workspace.root / FILES_DIR
+    media_dir = f"{out.stem}_files"
+    replacements: dict[str, str] = {}
+    copies: dict[str, Path] = {}
+    missing: list[tuple[str, str]] = []
+    for item in workspace.items["doc"]:
+        body = item.get("body")
+        # Markdown の本文だけを対象にする（HTML の本文は置き換えない）
+        if not isinstance(body, str) or not body.endswith(".md"):
+            continue
+        text = store.read_body(workspace, body)
+        if text is None:
+            continue
+        for written in embedded_paths(text):
+            if not written.startswith(EMBEDDED_FILE_PREFIX) or written in replacements:
+                continue
+            # `#`・`?` より後ろは再生位置などで、ファイルの名前に含めない
+            name_part, suffix = _split_suffix(written.removeprefix(EMBEDDED_FILE_PREFIX))
+            name = unquote(name_part)
+            source = resolve_file(files_dir, name_part)
+            # 無い・フォルダの外部を指す: 書き出さずに知らせる
+            if source is None:
+                missing.append((str(item.get("id")), written))
+                continue
+            mime = EMBED_IMAGE_TYPES.get(source.suffix.lower())
+            # 画像: 中身を data: URL にして本文に埋める
+            if mime is not None:
+                encoded = base64.b64encode(source.read_bytes()).decode("ascii")
+                replacements[written] = f"data:{mime};base64,{encoded}"
+            else:
+                # 動画・音声: 隣のフォルダへコピーし、本文はそのフォルダを指す
+                copies.setdefault(name, source)
+                replacements[written] = f"./{media_dir}/{name_part}{suffix}"
+    return EmbeddedPlan(
+        replacements=replacements,
+        copies=[(source, name) for name, source in copies.items()],
+        missing=missing,
+    )
+
+
+def copy_embedded_files(copies: Sequence[tuple[Path, str]], *, out: Path) -> None:
+    """動画・音声を `out` と同じフォルダの `{out.stem}_files/` へ、同じ名前のファイルだけを置き換えてコピーする。"""
+    # コピーが無い: フォルダを作らない
+    if not copies:
+        return
+    media_dir = out.parent / f"{out.stem}_files"
+    for source, name in copies:
+        target = media_dir / name
+        temp_name: str | None = None
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            # 同じフォルダの一時ファイルへコピーしてから置き換える（中身はメモリに載せない）
+            with tempfile.NamedTemporaryFile(dir=target.parent, prefix=f".{target.name}.", delete=False) as temp:
+                temp_name = temp.name
+            shutil.copyfile(source, temp_name)
+            os.replace(temp_name, target)
+        except OSError as error:
+            if temp_name is not None:
+                Path(temp_name).unlink(missing_ok=True)
+            raise WriteFailedError(f"書き込めませんでした: {target}（{error}）") from error
+
+
+def _split_suffix(path: str) -> tuple[str, str]:
+    """`#`・`?` より前と、それ以降（再生位置など）に分ける。"""
+    match = re.search(r"[#?]", path)
+    if match is None:
+        return path, ""
+    return path[: match.start()], path[match.start() :]
+
+
+def _replace_embedded(text: str, replacements: dict[str, str]) -> str:
+    """画像の記法のパスの部分だけを置き換える（`<…>` の囲みとタイトルは残す）。"""
+
+    def replace(matched: re.Match[str]) -> str:
+        path = matched[1]
+        wrapped = path.startswith("<") and path.endswith(">")
+        value = replacements.get(path[1:-1] if wrapped else path)
+        # 置き換えの対象でないパス: そのまま残す
+        if value is None:
+            return matched[0]
+        start, end = matched.start(1) - matched.start(0), matched.end(1) - matched.start(0)
+        return matched[0][:start] + (f"<{value}>" if wrapped else value) + matched[0][end:]
+
+    return IMAGE_PATH.sub(replace, text)

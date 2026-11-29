@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from typing import Any
 
 import yaml
 
 import project_index
+import rules
 import sessions
 import state
 from errors import MindmapError, WriteFailedError
@@ -23,7 +25,10 @@ logger = logging.getLogger("mindstella.startup")
 STARTUP_GET_TIMEOUT_SEC = 5.0
 
 # 配信元の行をワークスペースの行と見分ける config の末尾
-WORKSPACE_CONFIG_SUFFIX = "/.mindstella/dev-docs.yaml"
+WORKSPACE_CONFIG_SUFFIX = "/.mindstella/project-index.yaml"
+
+# 記録の形式の移行で配信の設定を改名する前のワークスペースの行の config の末尾（この行もワークスペースの行として見分ける）
+LEGACY_WORKSPACE_CONFIG_SUFFIX = "/.mindstella/dev-docs.yaml"
 
 # エージェントフローの配信元の行を確認するスレッドの名前
 AGENT_FLOWS_THREAD_NAME = "mindstella-agent-flows-check"
@@ -33,8 +38,10 @@ SERVE_REGISTERED_THREAD_NAME = "mindstella-serve-registered"
 
 
 def reconcile_before_listen(ctx: Any) -> None:
-    """ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送信しない。"""
-    # 1. ID の一覧の作り直し（失敗しても照合へ進む）
+    """共通の決まりのファイルが無ければ作り、ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送信しない。"""
+    # 1. 共通の決まりのファイルの用意（作れないときは関数が記録して続ける）
+    rules.ensure_common_rules(os.environ)
+    # 2. ID の一覧の作り直し（失敗しても照合へ進む）
     try:
         rebuild_ids_if_missing(ctx)
     except Exception as error:
@@ -42,7 +49,7 @@ def reconcile_before_listen(ctx: Any) -> None:
             "mindstella.startup.rebuild_failed",
             extra={"error_type": type(error).__name__, "reason": str(error)},
         )
-    # 2. 状態の照合（落ちた MindStella のセッションを crashed にして通知する）
+    # 3. 状態の照合（落ちた MindStella のセッションを crashed にして通知する）
     try:
         count = sessions.watch_crashes_once(ctx)
     except (yaml.YAMLError, ValueError) as error:
@@ -88,7 +95,7 @@ def rebuild_ids_if_missing(ctx: Any) -> int | None:
 
 
 def workspace_ids(settings: dict[str, Any]) -> list[str]:
-    """応答の行のうち、config の末尾が WORKSPACE_CONFIG_SUFFIX の行の id を応答の並び順で返却する。"""
+    """応答の行のうち、config の末尾が WORKSPACE_CONFIG_SUFFIX か LEGACY_WORKSPACE_CONFIG_SUFFIX の行の id を応答の並び順で返却する。"""
     ids: list[str] = []
     for row in settings.get("sources") or []:
         # 辞書でない行・id が文字列でない行・config が文字列でない行: ワークスペースの行でない
@@ -99,7 +106,8 @@ def workspace_ids(settings: dict[str, Any]) -> list[str]:
         if not isinstance(source_id, str) or config is None:
             continue
         # ワークスペースの記録を配る設定を指す行だけを、重ならないように並べる（クローズ済みも含める）
-        if config.endswith(WORKSPACE_CONFIG_SUFFIX) and source_id not in ids:
+        is_workspace = config.endswith((WORKSPACE_CONFIG_SUFFIX, LEGACY_WORKSPACE_CONFIG_SUFFIX))
+        if is_workspace and source_id not in ids:
             ids.append(source_id)
     return ids
 

@@ -3500,6 +3500,26 @@ files:
   related:
   - to: frontend/src/shared/stores/favorite-notice-store.ts
     type: tests
+- path: src/shared/core/zip-store.ts
+  name: 圧縮しない zip の組み立て
+  description: 圧縮しない（STORE）zip を、ファイルの中身を配列へコピーせずに Blob の部品として並べて組み立てる。資料のエクスポートの zip のヘッダー・Zip64・更新日時を変更するときに参照する。
+  tags:
+  - tool:react
+  - topic:zip
+  - topic:書き出し
+  related:
+  - to: MOD-752-3
+    type: implements
+- path: src/shared/core/zip-store.test.ts
+  name: 圧縮しない zip の組み立ての単体テスト
+  description: 圧縮しない zip の組み立てと CRC-32 を確かめる単体テスト。zip のヘッダー・Zip64・更新日時の期待値を変更するときに参照する。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  - topic:zip
+  related:
+  - to: frontend/src/shared/core/zip-store.ts
+    type: tests
 - path: src/shared/stores/panel-front-store.test.ts
   name: パネルの重なり順のストアの単体テスト
   description: 左のパネルと詳細パネルのうち最後に操作した側を前に出すストアを Vitest で確認する。パネルの重なり順を変えるときに参照する。

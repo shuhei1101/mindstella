@@ -233,6 +233,65 @@ def test_normal_when_html_body(
     assert html.count("</script>") == _build_closes() + EXPORT_ADDED_ELEMENTS
 
 
+def test_normal_when_media_embedded(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    call_tool: CallTool,
+    tmp_path: Path,
+) -> None:
+    """画像は埋め込みの記録に data: URL で入れ、動画・音声は out の隣の `{名前}_files/` へコピーする（正常系）。"""
+    # 準備
+    body = "![動画](../files/clip.mp4)\n\n![画面](../files/shot.png)\n"
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": body})
+    files = root / "files"
+    files.mkdir()
+    (files / "clip.mp4").write_bytes(b"\x00\x01clip")
+    (files / "shot.png").write_bytes(b"\x89PNG")
+    out_dir = tmp_path / "out"
+    media_dir = out_dir / "配る_files"
+    media_dir.mkdir(parents=True)
+    (media_dir / "old.mp3").write_bytes(b"old")
+    out = out_dir / "配る.html"
+    body_file = root / "docs" / "A-1.mark.md"
+    before = body_file.read_bytes()
+    # 実行
+    result = call_tool("export", workspace=str(root), out=str(out))
+    # 検証
+    assert result.is_error is False, result.text
+    assert (media_dir / "clip.mp4").read_bytes() == (files / "clip.mp4").read_bytes()
+    assert (media_dir / "old.mp3").read_bytes() == b"old"
+    assert not (media_dir / "shot.png").exists()
+    data = json.loads(_read_element(out.read_text(encoding="utf-8"), DATA_ELEMENT_OPEN))
+    exported = data["bodies"]["../docs/A-1.mark.md"]
+    assert "](./配る_files/clip.mp4)" in exported
+    assert "](data:image/png;base64," in exported
+    assert "../files/" not in exported
+    assert body_file.read_bytes() == before
+
+
+def test_error_when_embedded_file_missing(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    call_tool: CallTool,
+    tmp_path: Path,
+) -> None:
+    """本文が指すファイルが無いと、前に書き出した out を残して終わる（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    out = tmp_path / "配る.html"
+    assert call_tool("export", workspace=str(root), out=str(out)).is_error is False
+    before = out.read_bytes()
+    (root / "docs" / "A-1.mark.md").write_text("![動画](../files/missing.mp4)\n", encoding="utf-8")
+    # 実行
+    result = call_tool("export", workspace=str(root), out=str(out))
+    # 検証
+    assert result.is_error is True
+    assert "A-1" in result.text
+    assert "../files/missing.mp4" in result.text
+    assert out.read_bytes() == before
+    assert not (tmp_path / "配る_files").exists()
+
+
 def test_error_when_out_not_html(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,

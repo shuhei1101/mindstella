@@ -14,13 +14,14 @@ import re
 import subprocess
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import state
 from inject_session import PROC_DIR, process_started_at
+from rules import Rule, load_rules
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +33,9 @@ MIXED_INPUT_TEMPLATE = (
     "[mindstella] ユーザーからのコメントが {count} 件と案の選択が {choices} 件届きました。"
     "再読み込みしてください。"
 )
+# 入力の件数の 1 行の後ろに続ける、毎回守らせる決まりの見出しの行
+RULES_HEADING = "必ず守ること:"
+
 CHOICE_INPUT_TEMPLATE = (
     "[mindstella] ユーザーからの案の選択が {choices} 件届きました。再読み込みしてください。"
 )
@@ -166,15 +170,17 @@ class InputTargets:
                 "MindStella のセッションがクローズ待ちか止まっているため、Claude Code へ入力しません"
             )
             return False
+        # 毎回守らせる決まり（入力するたびに読み直す）
+        rules = load_rules(root)
         # 宛先が無い: ペインの鍵を作らない
         if target is None or isinstance(target, str):
             return enter_to_claude(
-                None, count, choices=choices, pane_lock=None, paste_lock=self._paste_lock
+                None, count, choices=choices, rules=rules, pane_lock=None, paste_lock=self._paste_lock
             )
         with self._guard:
             pane_lock = self._pane_locks.setdefault((target.socket, target.pane), threading.Lock())
         return enter_to_claude(
-            target, count, choices=choices, pane_lock=pane_lock, paste_lock=self._paste_lock
+            target, count, choices=choices, rules=rules, pane_lock=pane_lock, paste_lock=self._paste_lock
         )
 
     def enter_or_restart(self, root: Path, count: int, *, choices: int = 0) -> tuple[bool, bool]:
@@ -384,15 +390,26 @@ def transcript_dirs(target: InputTarget) -> list[Path]:
     return [path for path in projects.iterdir() if path.name.startswith(prefix)]
 
 
-def input_text(count: int, *, choices: int = 0) -> str:
-    """件数を入れた入力の 1 行（改行を含まない）を返却する。案の選択があれば案の選択の件数も入れる。"""
+def input_text(count: int, *, choices: int = 0, rules: Sequence[Rule] = ()) -> str:
+    """件数を入れた入力の 1 行を返却する。毎回守らせる決まりがあれば、続けて「必ず守ること」の行を並べる。"""
     # 案の選択が無い
     if choices == 0:
-        return INPUT_TEMPLATE.format(count=count)
+        line = INPUT_TEMPLATE.format(count=count)
     # 案の選択だけ
-    if count == 0:
-        return CHOICE_INPUT_TEMPLATE.format(choices=choices)
-    return MIXED_INPUT_TEMPLATE.format(count=count, choices=choices)
+    elif count == 0:
+        line = CHOICE_INPUT_TEMPLATE.format(choices=choices)
+    else:
+        line = MIXED_INPUT_TEMPLATE.format(count=count, choices=choices)
+    # 決まりが無い: 件数の 1 行だけ（改行を含まない）
+    if not rules:
+        return line
+    lines = [line, RULES_HEADING]
+    for rule in rules:
+        lines.append(f"- {rule.content}")
+        # 補足は次の行に字下げして続ける
+        if rule.note:
+            lines.append(f"  {rule.note}")
+    return "\n".join(lines)
 
 
 def snapshot_sizes(folders: list[Path]) -> dict[Path, int]:
@@ -499,6 +516,7 @@ def enter_to_claude(
     count: int,
     *,
     choices: int = 0,
+    rules: Sequence[Rule] = (),
     pane_lock: threading.Lock | None,
     paste_lock: threading.Lock,
     run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,
@@ -513,7 +531,7 @@ def enter_to_claude(
         return False
     # 同じペインへ同時に送信された入力と確認を重ねない
     with pane_lock:
-        text = input_text(count, choices=choices)
+        text = input_text(count, choices=choices, rules=rules)
         sizes = snapshot_sizes(transcript_dirs(target))
         # 名前の付いたバッファを共有するため、生きているかの確認と貼り付けだけを貼り付けの鍵の中で行う
         with paste_lock:

@@ -127,6 +127,10 @@ class DownloadFailedError(MindmapError):
     """配る書き出しで jsDelivr から配布ファイルかライセンスの本文を取れないか、配布ファイルが `integrity` と合わない。"""
 
 
+class EmbeddedFileMissingError(MindmapError):
+    """配る書き出しで、資料の本文（Markdown）が `../files/{名前}` で指すファイルが無いか、ファイルのフォルダの外部を指す。メッセージに読み込めないファイルごとの資料の ID と本文のパス。"""
+
+
 class WorkspaceNewerError(MindmapError):
     """ワークスペースのバージョンがプラグインのバージョンより新規ののに、手順を適用する・バージョンを書き込もうとした。メッセージに 2 つのバージョンとプラグインの更新の案内を持つ。"""
 

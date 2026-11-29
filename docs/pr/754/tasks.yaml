@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書があり、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない（動画・音声を `{名前}_files/` へコピーする書き出しは mdmark@v0.10.0 の `mdmark export` が持つ。決まりの注入はプロンプトの部品と入力の文の組み立ての範囲）
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 新しい画面を作らない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・遷移の変更が無い（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-39・SC-489-11 に動画・音声・画像を埋め込んだ資料の書き出しとファイルが無い異常、SC-587-1 に補足（#589）。SC-489-26・SC-489-3 に毎回守らせる決まりの注入・入力、SC-605-1 に最初の決まりの配布（#734）。SC-489-17 に配信元の設定の改名の移し替え、SC-605-1 の配信元の設定の名前（#747）
+    updated_by: planner
+    updated_at: '2026-11-29T03:28:31.276357+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 既存の画面の部品の配置を変えない（資料のエクスポートのメニューの形式の並びは変えず、書き出す中身だけを変える）（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: データ設計
+    status: done
+    note: ER-489-1 の配信元の設定の表を `project-index.yaml` へ改名し、v0.14.0 の移し替え `rename_source_config` を記載（#747）。ER-489-1 にワークスペースの `rules.yaml`、CFG-489-1 に `~/.config/mindstella/rules.yaml` とキー `rules`・`rules[].content`・`rules[].note` を追加（#734）
+    updated_by: planner
+    updated_at: '2026-11-29T06:03:29.563264+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-57（埋め込んだファイル・EmbeddedFileMissingError）・IF-489-70（資料のエクスポートの zip をブラウザで組み立てる）（#589）、IF-489-32（rules）・IF-531-7・IF-489-6・IF-489-45（入力の文字列）・IF-605-1（共通の決まりのファイル）（#734）、IF-489-52（v0.14.0 の (7) rename_source_config）・IF-531-1・IF-565-1・IF-597-1・IF-605-1（配信元の設定の名前）（#747）
+    updated_by: planner
+    updated_at: '2026-11-29T06:19:49.493684+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP のツールを追加しない（判定フローチャート『機能を呼ぶインターフェースの選び方』）
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しのノードを持たない。SessionStart の注入文のプロンプトファイル（`content/prompts/session-start.yaml`）への部品の追加は、インターフェース定義『MindStella のセッションのフック』とモジュール構成の工程で扱う
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルのノードを持たない（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: 部品設計
+    status: done
+    note: CMP-489-54 の「HTML でエクスポート」の説明に zip を追加し、エラーの文の下に取れなかった全てのパスを並べる引数 missingFiles と状態 ErrorMissingFiles を追加。IF-489-70 の制約「資料のエクスポート」に全てのパスを出すことを記載（#589）
+    updated_by: planner
+    updated_at: '2026-11-29T08:12:38.660500+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面の要素は変わらない（#589 は書き出す中身、#734・#747 は画面を触らない）（判定フローチャート『画面設計要否』）
+    updated_by: planner
+    updated_at: '2026-11-29T03:12:32.324216+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-489-107・MOD-489-67・MOD-752-3（zip-store）・MOD-489-152・MOD-489-190（#589）、MOD-752-2（rules.py）・MOD-565-2・MOD-489-144・MOD-605-1・MOD-565-4（#734）、MOD-489-189・MOD-531-3・MOD-605-1・MOD-489-179・MOD-489-164・MOD-540-5・MOD-626-1・MOD-752-1（rename_source_config.py）（#747）
+    updated_by: planner
+    updated_at: '2026-11-29T13:02:46.850692+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: ガイドの決まりのファイルの書き方（新設）（#734）、ワークスペースの書式・コマンド・コアコンセプト・移し替えの手順の `dev-docs.yaml` の改名（#747）、プレビューを見る・配る書き出しの動画・音声（#589）。`plugins/mindstella/files.yml` は実装で作るファイルが定まってから修正する
+    updated_by: planner
+    updated_at: '2026-11-29T13:17:08.544416+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: test_rename_source_config.py・test_rules.py・zip-store.test.ts を新設し、test_builder・test_claude_input・test_resume・test_startup・test_workspaces・test_store・test_migrator・test_move_bodies_to_root・doc-export.test.ts を改修。Red は実装が無いことによるものだけ
+    updated_by: planner
+    updated_at: '2026-11-29T13:30:44.300332+00:00'
+  - process: 実装
+    status: done
+    note: '#589（配る書き出しの画像の埋め込みと動画・音声のコピー、資料のエクスポートの zip と取れないファイルの表示）、#734（毎回守らせる決まりの読み込み・注入・入力、共通の決まりの用意）、#747（配信元の設定の改名と移し替え）'
+    updated_by: planner
+    updated_at: '2026-11-29T13:57:45.648887+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: IF-489-57・IF-605-1・IF-489-52 の追加した流れと CMP-489-54 の状態 ErrorMissingFiles のテストを追加し、配信の設定の名前・入力の文・手順の数の既存テストを設計書に合わせた。TL-3 122 passed・TL-4 65 passed
+    updated_by: planner
+    updated_at: '2026-11-29T14:40:29.033160+00:00'

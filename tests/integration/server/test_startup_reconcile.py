@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from claude_pane_fixtures import started_at
 from session_fixtures import SessionWorld, wait_until
@@ -20,10 +21,13 @@ WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
 
 # エージェントフローの配信元の ID と、起動した常駐サーバーのプラグインの配信の設定
 AGENT_FLOWS_SOURCE = "mindstella-agent-flows"
-CURRENT_AGENT_FLOWS_CONFIG = str(REPO_ROOT / "plugins" / "mindstella" / "agent-flows" / "dev-docs.yaml")
+CURRENT_AGENT_FLOWS_CONFIG = str(REPO_ROOT / "plugins" / "mindstella" / "agent-flows" / "project-index.yaml")
 
 # 更新の前のプラグインの配信の設定
 OLD_AGENT_FLOWS_CONFIG = "/old/plugin/agent-flows/dev-docs.yaml"
+
+# プラグインが持つ最初の決まりのファイル
+INITIAL_RULES_FILE = REPO_ROOT / "plugins" / "mindstella" / "content" / "initial-rules.yaml"
 
 # 待ち受けの後のスレッドが要求を出し終えるまで、追加の要求が来ないことを確認して待つ秒数
 SETTLE_SEC = 1.0
@@ -208,3 +212,42 @@ def test_error_when_ids_unreadable(session_world: SessionWorld) -> None:
     assert world.api("GET", "/_admin/status")[0] == 200
     assert _ids_file(world).read_text(encoding="utf-8") == "ids: [a, b\n"
     assert "mindstella.startup.ids_unreadable" in server.stderr_text()
+
+
+def _rules_file(world: SessionWorld) -> Path:
+    """常駐サーバーに渡す `XDG_CONFIG_HOME` の下の共通の毎回守らせる決まりのファイル。"""
+    return world.root / "config" / "mindstella" / "rules.yaml"
+
+
+def test_normal_when_session_rules_missing(session_world: SessionWorld) -> None:
+    """共通の決まりのファイルが無ければ、プラグインが持つ最初の決まりで作る（正常系）。"""
+    # 準備
+    world = session_world
+    path = _rules_file(world)
+    assert not path.exists()
+    # 実行
+    server = world.start()
+    # 検証
+    assert path.read_bytes() == INITIAL_RULES_FILE.read_bytes(), server.stderr_text()
+    rules = yaml.safe_load(path.read_text(encoding="utf-8"))["rules"]
+    assert len(rules) == 3
+    assert all(set(rule) == {"content"} and rule["content"] for rule in rules)
+    status, _body = world.api("GET", "/workspaces")
+    assert status == 200
+
+
+def test_normal_when_session_rules_exist(session_world: SessionWorld) -> None:
+    """共通の決まりのファイルがあれば、中身が空でも書き換えない（正常系）。"""
+    # 準備
+    world = session_world
+    path = _rules_file(world)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("", encoding="utf-8")
+    before_mtime = path.stat().st_mtime_ns
+    # 実行
+    world.start()
+    # 検証
+    status, _body = world.api("GET", "/workspaces")
+    assert status == 200
+    assert path.read_text(encoding="utf-8") == ""
+    assert path.stat().st_mtime_ns == before_mtime

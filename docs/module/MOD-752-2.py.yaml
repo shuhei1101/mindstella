@@ -1,0 +1,190 @@
+title: サーバー / 毎回守らせる決まり / rules.py
+lead: MindStella のセッションに毎回守らせる決まりを、共通の決まりのファイルとワークスペースだけの決まりのファイルから読んで重ねる。共通の決まりのファイルが無ければ、プラグインが持つ最初の決まりで作る。『ホームの設定』と記録の種類の定義（kinds.py）に依存する。
+constants:
+  - name: RULES_FILE
+    title: 決まりのファイル名
+    container: plugins/mindstella/skills/mindmap/scripts/rules.py
+    usecase: 起動と再開
+    summary: 共通の決まり（MindStella の設定のフォルダの中）とワークスペースだけの決まり（記録のフォルダの中）のファイル名（設定『サーバー』・ER 図『ワークスペース』の `rules.yaml`）
+    value: '"rules.yaml"'
+  - name: RULES_SCHEMA
+    title: 決まりのスキーマ
+    container: plugins/mindstella/skills/mindmap/scripts/rules.py
+    usecase: 起動と再開
+    summary: '両方の決まりのファイルを確認するスキーマ（『読み書きと検証』の `SCHEMA_DIR` の中）。`rules`（並び。要素は `content`（空でない文字列、必須）・`note`（文字列）だけを許し `additionalProperties: false`）だけを持ち、`rules` を必須にする'
+    value: '"rules.schema.json"'
+  - name: INITIAL_RULES_FILE
+    title: 最初の決まり
+    container: plugins/mindstella/skills/mindmap/scripts/rules.py
+    usecase: 常駐サーバーの起動
+    summary: 共通の決まりのファイルが無いときにそのまま複製する、プラグインが持つ最初の決まり 3 件（補足なし）の YAML。置き場所はモジュール構成『エージェントフロー』
+    value: PLUGIN_DIR / "content" / "initial-rules.yaml"
+data_models:
+  - name: Rule
+    title: 決まり
+    container: plugins/mindstella/skills/mindmap/scripts/rules.py
+    usecase: 起動と再開
+    role: DTO
+    summary: 決まり 1 件。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: content
+        type: str
+        description: 決まりの内容（`rules[].content`）
+      - name: note
+        type: str | None
+        description: 補足（`rules[].note`）。無ければ `None`
+    methods:
+      - name: to_dict
+        title: 応答の形
+        kind: メソッド
+        container: plugins/mindstella/skills/mindmap/scripts/rules.py
+        usecase: 起動と再開
+        scope: public
+        summary: 『再開の状況』の応答の `rules[]` の 1 件 `{content, note}` を返す
+        returns:
+          type: dict[str, str | None]
+          description: '`{"content": ..., "note": ...}`'
+functions:
+  - name: common_rules_path
+    title: 共通の決まりのファイルの場所
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/rules.py
+    usecase: 起動と再開
+    scope: public
+    summary: '`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml` の絶対パスを返す（『ホームの設定』の `home_settings_path` と同じフォルダ）'
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 環境変数（`XDG_CONFIG_HOME`・`HOME`）
+    returns:
+      type: Path
+      description: 共通の決まりのファイル
+    process: 1. `home_settings_path(environ).parent / RULES_FILE` を返す
+    unit_tests:
+      - name: test_common_rules_path
+        case: 正常
+        summary: XDG_CONFIG_HOME があればその下、無ければホームの .config の下
+        condition: '`parametrize`: `{XDG_CONFIG_HOME: /x}` / `{HOME: /h}`'
+        mock: なし
+        expected: '`/x/mindstella/rules.yaml` / `/h/.config/mindstella/rules.yaml`'
+  - name: load_rules
+    title: 毎回守らせる決まりを読む
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/rules.py
+    usecase: 起動と再開
+    scope: public
+    summary: 共通の決まりの後にワークスペースだけの決まりを重ねて返す。読めないファイルは記録して 0 件にし、例外を送出しない
+    description: 『再開の状況』の制約「毎回守らせる決まり」。呼ばれるたびに読んで保持しない（決まりを書き換えたら次の注入・入力から入る）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        default: os.environ
+        passing: keyword
+        description: 環境変数（`common_rules_path` へ渡す）
+    returns:
+      type: list[Rule]
+      description: 共通の決まりをファイルの並びの順に、続けてワークスペースだけの決まりを並びの順に並べたもの。無ければ空
+    process: |-
+      1. `common_rules_path(environ)` と `records_root(root) / RULES_FILE` をこの順に `_read_rules` で読み、つないで返す
+      2. `_read_rules(path)` は次のとおりにする
+         - ファイルが無い、または YAML が `null`（空のファイル）の場合、記録せずに空を返す
+         - YAML として読めない（`OSError`・`yaml.YAMLError`）、または `RULES_SCHEMA` に合わない場合、空を返す
+           - `[WARNING]` 毎回守らせる決まりを読めず 0 件にした（パス・理由）
+         - それ以外は `rules` の各要素を `Rule(content=..., note=...)`（`note` が無ければ `None`）にして並びの順に返す。件数の上限は設けない
+    unit_tests:
+      - name: test_load_rules
+        case: 正常
+        summary: 共通の決まりの後にワークスペースだけの決まりを並べる
+        condition: '共通のファイルに 2 件（1 件目は補足あり）、ワークスペースの `.mindstella/rules.yaml` に 1 件。`environ` は `{XDG_CONFIG_HOME: tmp_path / "config"}`'
+        mock: なし（`tmp_path`）
+        expected: 共通の 2 件・ワークスペースの 1 件の順の 3 件。補足の無い決まりの `note` が `None`
+      - name: test_load_rules_when_missing_or_empty
+        case: 正常
+        summary: 無いファイルと空のファイルは記録せずに 0 件
+        condition: '`parametrize`: どちらのファイルも無い / 共通のファイルが空でワークスペースのファイルが無い'
+        mock: なし
+        expected: 空の並びを返し、`WARNING` の記録が無い
+      - name: test_load_rules_when_unreadable
+        case: 異常
+        summary: 読めない・スキーマに合わないファイルは記録して 0 件にし、もう片方は読む
+        condition: '`parametrize`: 共通のファイルが `rules: [`（YAML として読めない）/ `rules` を持たない `memo: x` / `content` が空の文字列。ワークスペースのファイルに 1 件'
+        mock: なし
+        expected: 例外を送出せず、ワークスペースの 1 件だけを返し、`WARNING` の記録に共通のファイルのパスがある
+        exception: 読めない・スキーマに合わない
+  - name: ensure_common_rules
+    title: 共通の決まりのファイルを用意する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/rules.py
+    usecase: 常駐サーバーの起動
+    scope: public
+    summary: 共通の決まりのファイルが無ければ `INITIAL_RULES_FILE` を複製して作り、作ったかを返す。例外を送出しない
+    description: インターフェース定義『常駐サーバーの起動時の照合』の制約「共通の決まりのファイル」
+    side_effects: 共通の決まりのファイルとそのフォルダを作ることがある
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 環境変数（`common_rules_path` へ渡す）
+      - name: initial
+        type: Path
+        required: false
+        default: INITIAL_RULES_FILE
+        passing: keyword
+        description: 最初の決まりの YAML（単体テストで差し替える）
+    returns:
+      type: bool
+      description: 作ったら真。既にあった、または作れなかったら偽
+    process: |-
+      1. `common_rules_path(environ)` にファイルがあれば（中身が空・読めないものも含め）書かずに偽を返す
+      2. フォルダを作り（`mkdir(parents=True, exist_ok=True)`）、`initial` のバイト列を同じフォルダの一時ファイルに書いてから `os.replace` で置き換え、真を返す
+         - `[INFO]` 毎回守らせる決まりのファイルを作った（パス）
+         - `OSError` の場合、一時ファイルを削除して偽を返す
+           - `[ERROR]` 毎回守らせる決まりのファイルを作れない（パス・理由）
+    unit_tests:
+      - name: test_ensure_common_rules
+        case: 正常
+        summary: 無ければ最初の決まりで作る
+        condition: '`environ` は `{XDG_CONFIG_HOME: tmp_path / "config"}`（`mindstella/` フォルダも無い）。`initial` はプラグインの `INITIAL_RULES_FILE`'
+        mock: なし（`tmp_path`）
+        expected: 真を返し、ファイルの中身が `INITIAL_RULES_FILE` と同じ。`load_rules` で読むと補足の無い 3 件
+      - name: test_ensure_common_rules_when_exists
+        case: 正常
+        summary: あれば中身を問わず書き換えない
+        condition: '`parametrize`: 共通のファイルが空 / `rules: [`（読めない）/ 利用者が書いた 1 件'
+        mock: なし
+        expected: 偽を返し、中身と更新日時が呼ぶ前と同じ
+      - name: test_ensure_common_rules_when_unwritable
+        case: 異常
+        summary: 作れなければ記録して偽
+        condition: '`XDG_CONFIG_HOME` が通常のファイルを指す（フォルダを作れない）'
+        mock: なし
+        expected: 例外を送出せず偽を返し、`ERROR` の記録が 1 件ある。一時ファイルが残っていない
+        exception: OSError
+refs:
+  - IF-489-32#
+  - IF-605-1#
+  - IF-489-6#
+  - CFG-489-1#
+  - ER-489-1#
+  - MOD-616-1#
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `common_rules_path`（共通の決まりの場所） | XDG_CONFIG_HOME・設定のフォルダ・mindstella/settings.yaml | home_settings.py の `home_settings_path`・register.py・ensure_server.py・project_index.py の XDG_CONFIG_HOME の扱い | 既存を使用する（`home_settings_path` のフォルダを使用し、ファイル名だけを持つ） |
+    | `load_rules`（決まりの読み込みとスキーマの確認） | rules・決まり・スキーマの検証・Draft202012Validator | store.py の記録のスキーマの検証（種類ごとの YAML を例外で知らせる）・home_settings.py の `load_home_settings`（読めなければ例外） | 別途新規作成する（読めないときに例外でなく 0 件にして記録する扱いがどちらとも違う。スキーマの場所は store.py の `SCHEMA_DIR` を使用する） |
+    | `ensure_common_rules`（無ければ作る） | 無ければ作る・一時ファイル・os.replace・initial | store.py の `_write_temp`（非公開）・register.py の `write_files` | 別途新規作成する（どちらもあるファイルを書き換える前提で、無いときだけ作り失敗を記録して続ける扱いを持たない） |
+    | `Rule` | Rule・決まり・content・note | なし | 別途新規作成する |
+test_files:
+  - tests/unit/scripts/test_rules.py
+visibility: internal
+id: MOD-752-2

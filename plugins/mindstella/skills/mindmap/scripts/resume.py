@@ -7,6 +7,8 @@ from typing import Any
 
 import jinja2
 import yaml
+
+import rules
 from history import Changes, load_changes, load_item_history, merge_item_history, removed_items
 from kinds import KINDS, id_number
 from read_point import load_migration_report, load_read_seq
@@ -48,6 +50,8 @@ def summarize_resume(root: Path, source: str, *, state_root: Path | None = None)
     status["flow"] = workspace.settings.get("flow")
     status["migration"] = load_migration_report(root, state_root=state_root)
     status["until_seq"] = record["last_seq"]
+    # 毎回守らせる決まり（共通の決まりの後にワークスペースだけの決まり。呼ばれるたびに読み直す）
+    status["rules"] = [rule.to_dict() for rule in rules.load_rules(root)]
     status["context"] = render_context(status)
     return status
 

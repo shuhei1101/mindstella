@@ -1,0 +1,14 @@
+$ TMPDIR=/tmp/claude-1000/tmp python3 -m pytest -q -p no:cacheprovider tests/unit
+  /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1918 passed, 1 skipped, 5 warnings in 39.57s
+
+$ npx vitest run
+   Duration  56.01s (environment 40%, tests 30%, import 15%, setup 9%, transform 6%)
+
+Environment  jsdom was created 126 times · 145.13s total, 40% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

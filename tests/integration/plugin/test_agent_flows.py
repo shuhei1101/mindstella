@@ -24,6 +24,7 @@ import yaml
 from launch_fixtures import PLUGIN_DIR
 from project_index_fixtures import PI_STOP_TIMEOUT_SEC, project_index_command, wait_project_index
 from workspace_fixtures import (
+    CONFIG_HOME_ENV,
     LISTEN_HOST,
     MDMARK_COMMAND_ENV,
     NOOP_MDMARK_COMMAND,
@@ -131,6 +132,7 @@ def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
                 "PYTHONUTF8": "1",
                 PORT_ENV: str(free_port()),
                 STATE_HOME_ENV: str(tmp_path / "state"),
+                CONFIG_HOME_ENV: str(tmp_path / "config-home"),
                 MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
                 "PROJECT_INDEX_PORT": str(pi_port),
             },
@@ -151,7 +153,7 @@ def _flow_files() -> list[dict[str, Any]]:
     return [
         yaml.safe_load(path.read_text(encoding="utf-8"))
         for path in sorted((PLUGIN_DIR / "agent-flows").glob("*.yaml"))
-        if path.name != "dev-docs.yaml"
+        if path.name != "project-index.yaml"
     ]
 
 
@@ -183,7 +185,7 @@ def test_normal(agent_flow_world: AgentFlowWorld) -> None:
         items = json.loads(result.text)["items"]
         assert [item["id"] for item in items] == [flow_id]
     row = next(row for row in world.pi_sources() if row["id"] == SOURCE_ID)
-    assert row["config"] == [str(world.plugin_dir / "agent-flows" / "dev-docs.yaml")]
+    assert row["config"] == [str(world.plugin_dir / "agent-flows" / "project-index.yaml")]
     assert row["scope"] == {"read": [str(world.allowed), f"{world.allowed}/**"], "write": None}
     # どのエージェントフローも必須のキーを持ち、進み具合を持たない
     for flow in _flow_files():

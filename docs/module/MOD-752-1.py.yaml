@@ -1,0 +1,73 @@
+title: サーバー / 移行 / rename_source_config.py
+lead: v0.14.0 の 7 手順目の変換。記録の配信の設定 `.mindstella/dev-docs.yaml` を中身を変えずに `.mindstella/project-index.yaml` へ改名する。標準ライブラリだけを読む。
+constants:
+  - name: RECORD_DIR
+    title: 記録のフォルダ
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py
+    usecase: 記録の形式の移行
+    summary: ワークスペースの直下の記録のフォルダ
+    value: '".mindstella"'
+  - name: OLD_CONFIG_FILE
+    title: 改名する前の配信の設定
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py
+    usecase: 記録の形式の移行
+    summary: 記録のフォルダの中の改名する前の配信の設定のファイル名
+    value: '"dev-docs.yaml"'
+  - name: NEW_CONFIG_FILE
+    title: 改名した後の配信の設定
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py
+    usecase: 記録の形式の移行
+    summary: 記録のフォルダの中の改名した後の配信の設定のファイル名（『読み書きと検証』の `SOURCE_CONFIG_FILE` と同じ値。このバージョンの形式を自分で持つため store.py を読まない）
+    value: '"project-index.yaml"'
+functions:
+  - name: rename_source_config.migrate
+    title: 配信の設定を改名する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py
+    usecase: 記録の形式の移行
+    scope: public
+    summary: '`.mindstella/dev-docs.yaml` を中身を変えずに `.mindstella/project-index.yaml` へ改名する'
+    side_effects: '`.mindstella/dev-docs.yaml` を `.mindstella/project-index.yaml` へ改名する（端末の設定の行は触らない。付け替えるのは『ワークスペースの作成』）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+    returns:
+      type: list[str]
+      description: 変えたファイル（ワークスペースからの相対パス。改名したら `.mindstella/dev-docs.yaml`・`.mindstella/project-index.yaml` の順。何も変えなければ空）
+    process: |-
+      1. `OLD_CONFIG_FILE` が無ければ空を返す（改名済み・配信の設定が無いワークスペース）
+      2. `NEW_CONFIG_FILE` もあれば、どちらも改名せずに `RuntimeError`（理由に 2 つのファイルの名前）を送出する
+      3. `os.replace` で改名し、変えたファイルを返す
+    exceptions:
+      - name: RuntimeError
+        condition: '`dev-docs.yaml` と `project-index.yaml` が両方ある。手順の `StepError` にしてコピーから戻すのは移行が担う'
+    unit_tests:
+      - name: test_migrate
+        case: 正常
+        summary: 配信の設定を中身を変えずに改名する
+        condition: '`.mindstella/dev-docs.yaml` だけを持つワークスペース'
+        mock: なし（`tmp_path`）
+        expected: '`.mindstella/project-index.yaml` の中身が呼ぶ前の `dev-docs.yaml` と同じで、`dev-docs.yaml` が無い。戻り値が `.mindstella/dev-docs.yaml`・`.mindstella/project-index.yaml`'
+      - name: test_migrate_when_already_current
+        case: 正常
+        summary: もう一度当てても変わらない
+        condition: '`parametrize`: `project-index.yaml` だけを持つ / どちらも持たないワークスペース'
+        mock: なし
+        expected: 戻り値が空で、ファイルが呼ぶ前と同じ（無いファイルを作らない）
+      - name: test_migrate_when_both_exist
+        case: 異常
+        summary: 両方あれば何も改名せずに失敗する
+        condition: '`dev-docs.yaml` と `project-index.yaml` を中身を変えて両方持つ'
+        mock: なし
+        expected: '`RuntimeError`（メッセージに `dev-docs.yaml` と `project-index.yaml`）。両方の中身が呼ぶ前と同じ'
+        exception: 両方ある
+refs:
+  - IF-489-52#
+  - MOD-489-164#
+test_files:
+  - tests/unit/scripts/test_rename_source_config.py
+visibility: internal
+id: MOD-752-1

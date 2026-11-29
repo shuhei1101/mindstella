@@ -50,15 +50,16 @@ def _errors(caplog: pytest.LogCaptureFixture, level: int) -> list[logging.LogRec
 
 
 def test_reconcile_before_listen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """作り直しの後に照合する（正常系）。"""
+    """決まりのファイルの用意・作り直しの後に照合する（正常系）。"""
     # 準備
     called: list[str] = []
+    monkeypatch.setattr(startup.rules, "ensure_common_rules", lambda environ: called.append("rules") or False)
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", lambda ctx: called.append("rebuild"))
     monkeypatch.setattr(startup.sessions, "watch_crashes_once", lambda ctx: called.append("watch") or 0)
     # 実行
     startup.reconcile_before_listen(_context(tmp_path))
     # 検証
-    assert called == ["rebuild", "watch"]
+    assert called == ["rules", "rebuild", "watch"]
 
 
 def test_reconcile_before_listen_when_ids_unreadable(
@@ -200,10 +201,10 @@ def test_workspace_ids_when_config_list() -> None:
     # 準備
     settings = {
         "sources": [
-            {"id": WORKSPACE_A, "config": ["/w/a/.mindstella/dev-docs.yaml"], "outsideRead": True},
+            {"id": WORKSPACE_A, "config": ["/w/a/.mindstella/project-index.yaml"], "outsideRead": True},
             {
                 "id": "mindstella-agent-flows",
-                "config": ["/p/agent-flows/dev-docs.yaml"],
+                "config": ["/p/agent-flows/project-index.yaml"],
                 "outsideRead": True,
             },
         ]
@@ -212,6 +213,22 @@ def test_workspace_ids_when_config_list() -> None:
     result = startup.workspace_ids(settings)
     # 検証
     assert result == [WORKSPACE_A]
+
+
+def test_workspace_ids_when_legacy_config() -> None:
+    """移し替えの前の名前の行もワークスペースの行として返却する（正常系）。"""
+    # 準備
+    settings = {
+        "sources": [
+            _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml"),
+            _row(WORKSPACE_B, "/w/b/.mindstella/project-index.yaml"),
+            _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
+        ]
+    }
+    # 実行
+    result = startup.workspace_ids(settings)
+    # 検証
+    assert result == [WORKSPACE_A, WORKSPACE_B]
 
 
 def test_check_agent_flows_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

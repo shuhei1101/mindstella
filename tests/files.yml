@@ -2182,6 +2182,24 @@ files:
   related:
   - to: MOD-682-1
     type: see_also
+- path: unit/scripts/test_rename_source_config.py
+  name: 配信の設定を改名する手順の単体テスト
+  description: migrations/v0.14.0/scripts/rename_source_config.py（配信の設定を改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-752-1
+    type: see_also
+- path: unit/scripts/test_rules.py
+  name: 毎回守らせる決まりの単体テスト
+  description: rules.py（毎回守らせる決まりの読み込みと最初の決まりのファイルの用意）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-752-2
+    type: see_also
 - path: unit/scripts/test_remove_discussion_keys.py
   name: migrations/v0.14.0/scripts/rの単体テスト
   description: migrations/v0.14.0/scripts/remove_discussion_keys.py（議論のキーを消す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
