@@ -1,6 +1,6 @@
 id: MOD-713-2
 title: プレビュー / panel-width-store
-lead: 左のパネルと詳細パネルの幅を持ち、表示の幅の 2/3 の上限を求め、確定した幅をそのタブの `sessionStorage` に残す。
+lead: 左のパネルと詳細パネルの幅を持ち、表示の幅の 4/5 の上限を求め、確定した幅をそのタブの `sessionStorage` に残す。
 stores:
   - name: usePanelWidthStore
     title: パネルの幅
@@ -70,7 +70,7 @@ constants:
   - name: PANEL_MAX_RATIO
     title: パネルの幅の上限の比
     summary: 左のパネルと詳細パネルの上限を、表示の幅に対する比で持つ
-    value: '`2 / 3`'
+    value: '`4 / 5`'
     container: frontend/src/shared/stores/panel-width-store.ts
 functions:
   - name: readStoredWidth
@@ -96,7 +96,7 @@ functions:
         summary: 左のパネルの上限
         condition: '`parametrize`: 表示の幅 1440 / 1000 / 901 / 450'
         mock: なし
-        expected: 960 / 666 / 600 / 320
+        expected: 1152 / 800 / 720 / 360
   - name: detailPanelMax
     title: 詳細パネルの上限
     kind: 関数
@@ -108,7 +108,7 @@ functions:
         summary: 詳細パネルの上限
         condition: '`parametrize`: 表示の幅 1440 / 1100 / 1000 / 600'
         mock: なし
-        expected: 960 / 733 / 666 / 480
+        expected: 1152 / 880 / 800 / 480
   - name: currentLeftWidth
     title: 左のパネルの今の幅
     kind: 関数
@@ -128,6 +128,6 @@ functions:
     container: frontend/src/shared/stores/panel-width-store.ts
 notes:
   単体テスト: 同じフォルダの `panel-width-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  両方の上限: 2 つのパネルの上限は表示の幅だけで決め、互いの幅を引かない。重なることを許可し、重なり順は『left-panel』が持つ。上限のために開いているかを持つ必要が無くなったため、`leftOpen`・`detailOpen`・`setOpen` を削除した
+  両方の上限: 2 つのパネルの上限は表示の幅だけで決め、互いの幅を引かない。重なることを許可し、重なり順は『panel-front-store』が持つ。上限のために開いているかを持つ必要が無くなったため、`leftOpen`・`detailOpen`・`setOpen` を削除した
   幅の初期値: ストアは import したときに作られ、その時点では開いたワークスペースのパスが決まっていないことがあるため、保存領域は使用するときに `workspaceKey` で参照する
 visibility: internal

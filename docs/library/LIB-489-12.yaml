@@ -23,10 +23,10 @@ catalogs:
         purpose: '`GET /_admin/status` を MCP の入口と同じアプリに載せる'
       - name: mcp.ClientSession
         kind: クラス
-        purpose: テストで MCP サーバーにつなぎ、ツールを呼ぶ
+        purpose: テストと変更の検知で MCP サーバーにつなぎ、ツールを呼ぶ（変更の検知は project-index の `search_docs`・`write_docs`）
       - name: mcp.client.streamable_http.streamable_http_client
         kind: 関数
-        purpose: テストで常駐サーバーの `/mcp` へ HTTP でつなぐ
+        purpose: テストで常駐サーバーの `/mcp` へ、変更の検知で project-index の `/mcp` へ HTTP でつなぐ
 lead: Model Context Protocol の公式の Python SDK。MCP のサーバーとクライアントを作る。
 purl: pkg:pypi/mcp
 supplier: Model Context Protocol
@@ -34,6 +34,7 @@ dependency_scope: 必須
 adoption: 採用
 used_in:
   - plugins/mindstella/skills/mindmap/scripts/server.py
+  - plugins/mindstella/skills/mindmap/scripts/project_index.py
 upstream: modelcontextprotocol/python-sdk
 verification:
   state: 済

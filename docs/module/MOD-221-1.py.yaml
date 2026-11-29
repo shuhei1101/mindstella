@@ -1,0 +1,334 @@
+id: MOD-221-1
+title: サーバー / 用語集の表 / glossary_tables.py
+lead: 資料の Markdown の本文から mdmark の用語集の表を取り出し、用語集と照合して、用語の追加・更新・取り下げの project-index の `write_docs` の操作を求める。ファイルを読み書きせず、引数の中身だけで求める。
+test_files:
+  - tests/unit/scripts/test_glossary_tables.py
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/
+    scripts/
+      glossary_tables.py  用語集の表の取り出し・資料をまたいだ重なり・用語集との照合
+  ```
+constants:
+  - name: GLOSSARY_OPEN
+    title: 用語集の表の始まりのマーカー
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    summary: '1 行が `<!-- glossary: {JSON} -->` だけの行。JSON の部分を `args` で取り出す'
+    value: '`re.compile(r"^\s*<!--\s*glossary:\s*(?P<args>.*?)\s*-->\s*$")`'
+  - name: GLOSSARY_CLOSE
+    title: 用語集の表の終了のマーカー
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    summary: 1 行が `<!-- /glossary -->` だけの行
+    value: '`re.compile(r"^\s*<!--\s*/glossary\s*-->\s*$")`'
+  - name: WORD_SEPARATOR
+    title: 別名・やめた言い方の区切り
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    summary: 別名とやめた言い方のセルを区切る文字（インターフェース定義『変更の検知』の制約「用語集の表の指定」）
+    value: '`re.compile(r"[、,]")`'
+  - name: ROW_REMOVED_REASON
+    title: 行が無くなった用語の取り下げの理由
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    summary: 「照合の結果」の (3) で取り下げにした用語の `reason`
+    value: '`元の表から行が削除された`'
+  - name: SOURCE_REMOVED_REASON
+    title: 元の資料が無くなった用語の取り下げの理由
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    summary: 「照合の結果」の (4) で取り下げにした用語の `reason`
+    value: '`元の資料が取り下げ・削除されたか、用語集の表が無くなった`'
+data_models:
+  - name: GlossaryRow
+    title: 用語集の表の行
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: 表の 1 行を用語の値にしたもの
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: name
+        type: str
+        description: 名前の列のセル（前後の空白を除く。空の行は作らない）
+      - name: meaning
+        type: str
+        description: 意味の列のセル
+      - name: aliases
+        type: tuple[str, ...]
+        description: 別名の列のセルを `WORD_SEPARATOR` で区切った単語（列を指定していなければ空）
+      - name: avoid
+        type: tuple[str, ...]
+        description: やめた言い方の列のセルを区切った単語（列を指定していなければ空）
+  - name: GlossaryTable
+    title: 用語集の表
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: 資料の本文の用語集の表のマーカー 1 つ分
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: doc_id
+        type: str
+        description: 本文を持つ資料の ID
+      - name: order
+        type: int
+        description: 本文の中の用語集の表のマーカーの順番（1 から。`alias_row` を持つマーカーは数えない）
+      - name: rows
+        type: tuple[GlossaryRow, ...]
+        description: 写す行（表の並びの順。先の表と同じ名前の行は `collect_glossary_tables` が除く）
+      - name: tags
+        type: tuple[str, ...]
+        description: マーカーの `tags`（文字列でない要素と空の文字列は除く。無ければ空）
+  - name: TableIssue
+    title: 写さない用語集の表
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: ワークスペースの点検
+    role: DTO
+    summary: 変更の検知が写さない表・行と理由（『点検』が `glossary_table` の問題にする）
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: doc_id
+        type: str
+        description: 本文を持つ資料の ID
+      - name: file
+        type: str
+        description: 本文のファイル（記録のフォルダからの `../docs/A-1.mark.md`）
+      - name: order
+        type: int
+        description: 表の順番
+      - name: detail
+        type: str
+        description: '理由（`JSON を読めません: {理由}`・`列がありません: {列名}`・`範囲に表がありません`・`{名前} は {資料の ID} の表の行と重なります`）'
+      - name: blocking
+        type: bool
+        description: その資料を照合しない問題か（JSON が読めない・列が無い・表が無いは真。名前の重なりは偽）
+  - name: GlossarySources
+    title: 照合する用語集の表
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: 全ての資料の用語集の表と、照合しない資料と、写さない表・行
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: tables
+        type: dict[str, tuple[GlossaryTable, ...]]
+        description: 資料の ID → その資料の用語集の表（取り下げていない Markdown の本文で、マーカーを 1 つ以上持ち、`blocked` に無い資料だけ）
+      - name: blocked
+        type: frozenset[str]
+        description: 照合しない資料の ID（`blocking` が真の問題を持つ。紐づく用語も変えない）
+      - name: issues
+        type: tuple[TableIssue, ...]
+        description: 写さない表・行（資料の ID の番号・表の順番の順）
+  - name: TermRecord
+    title: 用語とバージョン
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: project-index から参照した用語 1 件と、その用語のバージョン
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    properties:
+      - name: item
+        type: dict[str, Any]
+        description: '`terms.yaml` の項目 1 件'
+      - name: version
+        type: str
+        description: project-index のその用語のバージョン（`update` の `expected_version`）
+functions:
+  - name: parse_glossary_tables
+    title: 用語集の表を取り出す
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 1 つの資料の Markdown の本文から、用語集の表のマーカーごとの表と、写さない表を返却する
+    args:
+      - name: doc_id
+        type: str
+        required: true
+        passing: positional
+        description: 資料の ID
+      - name: file
+        type: str
+        required: true
+        passing: positional
+        description: 本文のファイル（記録のフォルダからのパス。`TableIssue.file` に入れる）
+      - name: markdown
+        type: str
+        required: true
+        passing: positional
+        description: 本文
+    returns:
+      type: tuple[list[GlossaryTable], list[TableIssue]]
+      description: 表と、写さない表（どちらもマーカーの順）
+    process: |-
+      1. コードブロック（```` ``` ````・`~~~` で囲んだ行）を飛ばして、`GLOSSARY_OPEN` の行と次の `GLOSSARY_CLOSE` の行の間を範囲にする（終了のマーカーが無ければ本文の末尾まで）
+      2. `args` を JSON のオブジェクトとして解析する。`alias_row` を持つマーカーは数えずに飛ばす
+         - 解析できない・オブジェクトでない場合、`JSON を読めません` の `TableIssue`（`blocking` は真）
+      3. 範囲の最初の表（`|` で始まる行が、見出しの行・区切りの行（`---` と `:` だけのセル）・本体の行と続くまとまり）を取り出す。セルは `\|` でない `|` で区切り、前後の空白を除き、`\|` を `|` に戻す
+         - 表が無い場合、`範囲に表がありません` の `TableIssue`（`blocking` は真）
+      4. `term.column`・`meaning.column` と、あれば `aliases.column`・`avoid.column` の列名を見出しの行から探す
+         - 見つからない列がある場合、`列がありません: {列名}` の `TableIssue`（`blocking` は真）
+      5. 本体の行ごとに `GlossaryRow` を作る（名前が空の行は飛ばす。別名・やめた言い方は `split_words`）。`tags` と合わせて `GlossaryTable` にする
+    unit_tests:
+      - name: test_parse_glossary_tables
+        case: 正常
+        summary: マーカーごとに表の行とタグを取り出す
+        condition: '`{"term": {"column": "スキル"}, "meaning": {"column": "説明"}, "aliases": {"column": "別名"}, "tags": ["スキル"]}` のマーカーで、「眠気 | 眠くする | まどろみ、眠り」「（空）| 説明だけ |」「割り込み \| 割込 | 割り込む |」の 3 行の表を囲む本文'
+        mock: なし
+        expected: 表 1 つ（`order` 1、`tags` `("スキル",)`）で、行が `眠気`（`aliases` `("まどろみ", "眠り")`）と `割り込み | 割込` の 2 つ。写さない表は空
+      - name: test_parse_glossary_tables_skips
+        case: 正常
+        summary: 別名の行を指すマーカーとコードブロックの中のマーカーを数えない
+        condition: '`alias_row` を持つマーカー、```` ``` ```` の中のマーカー、通常のマーカーの順の本文'
+        mock: なし
+        expected: 表が 1 つだけで `order` が 1
+      - name: test_parse_glossary_tables_when_unusable
+        case: 異常
+        summary: 解析できない JSON・無い列・範囲に表が無いマーカーを写さない表にする
+        condition: '`parametrize`: `<!-- glossary: {term: -->` / 表に無い列 `説明` を `meaning.column` に指定 / 範囲に段落だけ'
+        mock: なし
+        expected: '表は空で、`blocking` が真の `TableIssue` が 1 件。`detail` が `JSON を読めません` で始まる / `列がありません: 説明` / `範囲に表がありません`'
+  - name: split_words
+    title: セルを単語に区切る
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: セルを `WORD_SEPARATOR` で区切り、前後の空白を除いて空の単語を捨て、重なりを除いた単語を並びの順で返却する
+    args:
+      - name: cell
+        type: str
+        required: true
+        passing: positional
+        description: セル
+    returns:
+      type: tuple[str, ...]
+      description: 単語
+    unit_tests:
+      - name: test_split_words
+        case: 正常
+        summary: 読点とコンマで区切る
+        condition: '`parametrize`: `まどろみ、 眠り,眠り` / `空` / `、,`'
+        mock: なし
+        expected: '`("まどろみ", "眠り")` / `("空",)` / `()`'
+  - name: collect_glossary_tables
+    title: 全ての資料の用語集の表を集める
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 取り下げていない資料の Markdown の本文から用語集の表を集め、先の表と同じ名前の行を除く（『変更の検知』と『点検』が使用する）
+    args:
+      - name: docs
+        type: list[dict[str, Any]]
+        required: true
+        passing: positional
+        description: '`docs.yaml` の `items`'
+      - name: bodies
+        type: dict[str, str]
+        required: true
+        passing: positional
+        description: 本文のファイル（記録のフォルダからのパス。項目の `body` と同じ記載方法）→ 中身。無い本文は空の本文として扱う
+    returns:
+      type: GlossarySources
+      description: 照合する用語集の表
+    process: |-
+      1. `withdrawn` が真でなく、`body` が `.md` で終わる資料を、ID の番号の順に `parse_glossary_tables` へかける
+      2. `blocking` が真の `TableIssue` を持つ資料は `blocked` に入れ、表を入れない。表を 1 つも持たない資料は `tables` に入れない
+      3. 資料の ID の番号・表の順番・行の順に名前を数え、先に出た名前と同じ行を除いて `{名前} は {先の資料の ID} の表の行と重なります` の `TableIssue`（`blocking` は偽）にする
+    unit_tests:
+      - name: test_collect_glossary_tables
+        case: 正常
+        summary: 資料をまたいだ同じ名前の行は先の表だけを残し、使用できない表を持つ資料は照合しない
+        condition: A-1（眠気・割り込み）・A-2（眠気・加速）・A-3（無い列を指定）・取り下げた A-4（表あり）・HTML の本文の A-5・マーカーの無い A-6
+        mock: なし
+        expected: '`tables` が A-1（2 行）・A-2（加速の 1 行）だけ、`blocked` が `{A-3}`、`issues` が A-2 の `眠気 は A-1 の表の行と重なります` と A-3 の列の 2 件'
+  - name: plan_glossary
+    title: 用語集と照合する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 用語集の表と用語集を照合し、変わる用語だけの `write_docs` の操作を返却する（インターフェース定義『変更の検知』の制約「表と用語の紐づけ」「照合の結果」「名前の変更で加えた前の名前」「同じ名前の行と用語」）
+    args:
+      - name: sources
+        type: GlossarySources
+        required: true
+        passing: positional
+        description: 照合する用語集の表
+      - name: terms
+        type: list[TermRecord]
+        required: true
+        passing: positional
+        description: 用語集の全ての用語とバージョン
+      - name: new_ids
+        type: Callable[[int], list[str]]
+        required: true
+        passing: injected
+        description: 追加する用語の数を受けて `G-` の ID をその数だけ返却する関数（追加が無ければ呼ばない）
+    returns:
+      type: list[dict[str, Any]]
+      description: '`write_docs` の `operations`（更新・取り下げは `{op: update, id, expected_version, set, unset}`、追加は `{op: create, kind: terms, id, data}`。変わる用語が無ければ空）'
+    process: |-
+      1. `sources.tables` の資料ごとに、全ての表の行と、`source_doc` がその資料の用語を名前（`title`）で照合する。名前は前後の空白を除いてそのまま比べる
+         - 紐づく用語が無い行は、`source_doc` を持たない用語に同じ名前があればその用語に紐づける（`source_doc` を付ける）
+      2. 名前が一致した用語は、`meaning` を行の意味、`aliases` を行の別名、`avoid` を行のやめた言い方に `renamed_from` を加えたもの、`tags` を今のタグに表の `tags` の無いものを加えたものにする。`withdrawn`・`reason` を持てば削除する。`related`・`links`・`body` は変えない。今の値と同じなら操作を作らない
+      3. 行が無くなった用語は、同じ資料のどの用語とも一致しない行のうち意味がその用語の `meaning` と同じ行が 1 つだけなら名前の変更にし、`title` を行の名前にして前の名前を `renamed_from` と `avoid` に加え、2. と同じく行の値にする（その行は 4. に数えない）。それ以外は、取り下げていなければ `withdrawn: true`・`reason: ROW_REMOVED_REASON` にする
+      4. 残った行は、`new_ids` で振った ID で `title`・`meaning`・`aliases`（空なら持たない）・`avoid`（同じ）・`tags`（同じ）・`source_doc` を持つ用語を追加する
+      5. `source_doc` が `sources.tables` にも `sources.blocked` にも無い資料を指す用語は、取り下げていなければ `withdrawn: true`・`reason: SOURCE_REMOVED_REASON` にする。`sources.blocked` の資料を指す用語は変えない
+    unit_tests:
+      - name: test_plan_glossary_when_added
+        case: 正常
+        summary: 紐づく用語の無い行を追加する
+        condition: A-1 の表（眠気、タグ `スキル`）で、用語集が空。`new_ids` は `["G-1"]` を返却する
+        mock: '`new_ids`'
+        expected: '`[{op: create, kind: terms, id: G-1, data: {id: G-1, title: 眠気, meaning: …, tags: [スキル], source_doc: A-1}}]`'
+      - name: test_plan_glossary_when_changed
+        case: 正常
+        summary: 表の値に合わせ、用語集の側のタグと関連を残し、取り下げを解く
+        condition: 'A-1 の表の眠気の意味が変わった値で、G-1（眠気、`source_doc: A-1`、`tags: [手で付けた]`、`related` あり、`withdrawn: true`、`renamed_from: [まどろみ]`、バージョン `v1`）'
+        mock: '`new_ids`'
+        expected: '`update` 1 件で `expected_version: v1`、`set` が表の `meaning`・`avoid: [まどろみ]`・`tags: [手で付けた, スキル]`、`unset` が `withdrawn`・`reason`。`related` を持たない。`new_ids` が呼ばれない'
+      - name: test_plan_glossary_when_same
+        case: 正常
+        summary: 表と同じ用語は書き込まない
+        condition: A-1 の表と同じ値の G-1
+        mock: '`new_ids`'
+        expected: 空の並び
+      - name: test_plan_glossary_when_renamed
+        case: 正常
+        summary: 意味が同じ行が 1 つだけ別の名前で現れたら名前の変更にする
+        condition: 'A-1 の表の「眠気」の行を同じ意味の「まどろみ」にした表と、G-1（眠気、`source_doc: A-1`）'
+        mock: '`new_ids`'
+        expected: 'G-1 の `update` で `title: まどろみ`・`avoid: [眠気]`・`renamed_from: [眠気]`。`create` が無い'
+      - name: test_plan_glossary_when_row_removed
+        case: 正常
+        summary: 行が無くなり名前の変更でもない用語を取り下げにする
+        condition: '`parametrize`: A-1 の表から眠気の行を削除 / 同じ意味の行が別の名前で 2 つ現れた。G-1（眠気、`source_doc: A-1`）'
+        mock: '`new_ids`（`["G-2", "G-3"]`）'
+        expected: 'G-1 の `update` で `withdrawn: true`・`reason: 元の表から行が削除された`。後の場合は G-2・G-3 の `create` もある'
+      - name: test_plan_glossary_when_source_removed
+        case: 正常
+        summary: 元の資料が無くなった用語を取り下げにし、使用できない表を持つ資料の用語は変えない
+        condition: '`sources.tables` が空で `blocked` が `{A-2}`。G-1（`source_doc: A-1`）・G-2（`source_doc: A-2`）・G-3（`source_doc` なし）'
+        mock: '`new_ids`'
+        expected: 'G-1 の `update`（`withdrawn: true`・`reason: 元の資料が取り下げ・削除されたか、用語集の表が無くなった`）だけ'
+      - name: test_plan_glossary_when_manual_term
+        case: 正常
+        summary: 手で追加した同じ名前の用語に紐づける
+        condition: A-1 の表（眠気）と、`source_doc` を持たない G-1（眠気、意味が違う）
+        mock: '`new_ids`'
+        expected: 'G-1 の `update` で `source_doc: A-1` と表の意味。`new_ids` が呼ばれない'
+notes:
+  単体テスト: '`tests/unit/scripts/test_glossary_tables.py` に配置する'
+  依存: 標準ライブラリ（`re`・`json`）だけに依存し、ファイル・project-index・ID の予約を触らない。本文を参照するのは『変更の検知』、書き込むのは『project_index.py』、ID を振るのは『ID の採番』で、呼び出し元の『変更の検知』が組み合わせる
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `parse_glossary_tables`（Markdown のマーカーの範囲の表を取り出す） | glossary・用語集・マーカー・table・表・Markdown・<!-- | 『点検』の `_FENCE_OPEN`（コードブロックの始まり）・`embedded_paths`（本文の画像のパス）、`readme.py` の `README_MARK` | コードブロックの見分けは同じ知識のため、『点検』の `_FENCE_OPEN` を共通の配置先へ移して両方から使用する。表を解析する既存は無く、別に新規作成する |
+    | `plan_glossary`（用語集と照合して書き込みを求める） | 照合・match・sync・plan・terms・用語 | 『変更の検知』の `diff_snapshots`（前回と今の項目を ID で突き合わせる） | 突き合わせる相手（表の行と用語）とキー（名前）が違うため、別に新規作成する |
+    | `GlossaryRow`・`GlossaryTable`・`TableIssue`・`GlossarySources`・`TermRecord` | glossary・term・row・table・issue・Problem | 『読み込みと書き込みと検証』の `Problem` | `TableIssue` は問題になる前の表の理由で、`Problem` に変えるのは『点検』のため、別に新規作成する。ほかは既存に候補が無い |
+  紐づけのキー: 用語の `source_doc`・`renamed_from` は ER 図『ワークスペース』の `terms.yaml`。追加する用語の `kind` はワークスペースの配信元の用語集の種類
+visibility: internal

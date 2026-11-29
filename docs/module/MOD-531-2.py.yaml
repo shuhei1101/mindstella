@@ -30,6 +30,18 @@ constants:
     usecase: 外部のアプリから起動する
     summary: project-index への 1 回の HTTP を打ち切る秒数。project-index は配信元を再読み込みしてから返すので、再読み込みの時間を見込む
     value: '10.0'
+  - name: MCP_PATH
+    title: 文書の MCP のパス
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 記録の追加と更新
+    summary: project-index の文書の MCP（`search_docs`・`write_docs`）の Streamable HTTP の接続先のパス
+    value: '`/mcp`'
+  - name: CONFLICT_ERRORS
+    title: 重なった書き込みとして扱うエラー
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 記録の追加と更新
+    summary: '`write_docs` が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（`ValidationFailedError` は `create` の `id` の違反だけのとき）'
+    value: '`frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError"})`'
 functions:
   - name: get_settings
     title: 端末の設定を読む
@@ -433,6 +445,135 @@ functions:
         condition: DELETE が 2 回とも 409 / 500
         mock: テストの HTTP のサーバー
         expected: '`ProjectIndexError`（`status` が 409 / 500）'
+  - name: list_terms
+    title: 用語集の用語とバージョンを参照する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 文書の MCP の `search_docs` で、ワークスペースの配信元の用語集の全ての用語を、用語ごとのバージョンと共に返却する
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの配信元の ID
+      - name: cwd
+        type: Path
+        required: true
+        passing: positional
+        description: 作業場所（ワークスペースの絶対パス。配信元の `scope` に該当する）
+    returns:
+      type: list[TermRecord]
+      description: 用語とバージョン（『用語集の表』の `TermRecord`）
+    process: |-
+      1. `_call_tool` で `search_docs` を `source`・`cwd`・`filter`（`kind` が用語集の種類）・`view: full`・`format: json`・`repeat_seen: true` で呼ぶ。`next_cursor` があれば続きを呼ぶ
+      2. 返却された文書ごとに `body` を YAML として解析し、`version` と合わせて `TermRecord` にする
+    exceptions:
+      - name: ProjectIndexError
+        condition: つながらない・ツールがエラーを返却した
+    unit_tests:
+      - name: test_list_terms
+        case: 正常
+        summary: 用語とバージョンを続きまで集める
+        condition: '1 回目が G-1（`version: v1`）と `next_cursor`、2 回目が G-2 を返却する `_call_tool`'
+        mock: '`_call_tool`'
+        expected: G-1（`v1`）・G-2 の `TermRecord`。2 回目の呼び出しに `cursor` がある
+  - name: write_docs
+    title: 文書を書き込む
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 文書の MCP の `write_docs` を 1 回呼ぶ（`atomic` は既定の真）。書き込んだら `written`、ほかの書き込みと重なって断られたら `conflict` を返却する
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の ID
+      - name: cwd
+        type: Path
+        required: true
+        passing: positional
+        description: 作業場所
+      - name: operations
+        type: list[dict[str, Any]]
+        required: true
+        passing: positional
+        description: '`operations`'
+    returns:
+      type: Literal['written', 'conflict']
+      description: 書き込みの結果
+    process: |-
+      1. `_call_tool` で `write_docs` を `source`・`cwd`・`operations` で呼ぶ
+      2. `is_error` が偽なら `written`
+      3. `is_error` が真で、本文のエラーの名前が `CONFLICT_ERRORS` に該当する（`ValidationFailedError` は違反が全て `create` の操作の `id` のときだけ）なら `conflict`。それ以外は `ProjectIndexError`
+    exceptions:
+      - name: ProjectIndexError
+        condition: つながらない・重なりでないエラーを返却した（`status` は `None`、`detail` はツールのエラーの本文）
+    unit_tests:
+      - name: test_write_docs
+        case: 正常
+        summary: 書き込みと重なりを見分ける
+        condition: '`parametrize`: `is_error` が偽 / `VersionMismatchError` / `DocumentNotFoundError` / `create` の `id` の違反の `ValidationFailedError`'
+        mock: '`_call_tool`'
+        expected: '`written` / `conflict` / `conflict` / `conflict`。呼び出しの引数が `source`・`cwd`・`operations`'
+      - name: test_write_docs_error
+        case: 異常
+        summary: 重なりでないエラーは ProjectIndexError
+        condition: '`parametrize`: `update` のスキーマの違反の `ValidationFailedError` / `SourceNotWritableError`'
+        mock: '`_call_tool`'
+        expected: '`ProjectIndexError`（`detail` にエラーの本文）'
+  - name: _call_tool
+    title: 文書の MCP のツールを呼ぶ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 記録の追加と更新
+    scope: internal
+    summary: '`http://127.0.0.1:{port}{MCP_PATH}` へ `streamable_http_client` でつなぎ、`ClientSession` で初期化してツールを 1 回呼ぶ。同期の関数で、中で `asyncio.run` を使用する（変更の検知のスレッドから呼ぶ）'
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: ツールの名前
+      - name: arguments
+        type: dict[str, Any]
+        required: true
+        passing: positional
+        description: ツールの引数
+    returns:
+      type: CallToolResult
+      description: ツールの結果
+    process: |-
+      1. 接続・初期化・呼び出しの全体を `REQUEST_TIMEOUT_SEC` で打ち切る
+      2. つながらない・打ち切った場合、ログ `mindstella.project_index.request_failed`（`method: MCP`・`path: {ツールの名前}`）を残して `ProjectIndexError`（`status` は `None`）
+    exceptions:
+      - name: ProjectIndexError
+        condition: つながらない・打ち切った
+    unit_tests:
+      - name: test_call_tool_when_unreachable
+        case: 異常
+        summary: 待ち受けていないポートは ProjectIndexError
+        condition: 待ち受けていないポートで `write_docs` を呼ぶ
+        mock: なし
+        expected: '`ProjectIndexError`（`status` が `None`）'
 notes:
   HTTP: 標準ライブラリの `urllib.request` で送信する。`Origin` を付けない（project-index はサーバーの側からの呼び出しとして受ける）
   ログ: |
