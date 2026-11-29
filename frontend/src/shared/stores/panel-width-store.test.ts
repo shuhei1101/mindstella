@@ -25,12 +25,12 @@ describe("readStoredWidth", () => {
 });
 
 describe("leftPanelMax", () => {
-  // 左のパネルの上限は表示の幅の 2/3（正常系）
+  // 左のパネルの上限は表示の幅の 4/5（正常系）
   test.each([
-    { name: "表示の幅 1440", viewport: 1440, expected: 960 },
-    { name: "表示の幅 1000", viewport: 1000, expected: 666 },
-    { name: "表示の幅 901", viewport: 901, expected: 600 },
-    { name: "下限を下回る", viewport: 450, expected: 320 },
+    { name: "表示の幅 1440", viewport: 1440, expected: 1152 },
+    { name: "表示の幅 1000", viewport: 1000, expected: 800 },
+    { name: "表示の幅 901", viewport: 901, expected: 720 },
+    { name: "下限を下回らない", viewport: 450, expected: 360 },
   ])("left_panel_max: $name", ({ viewport, expected }) => {
     // 実行・検証
     expect(leftPanelMax(viewport)).toBe(expected);
@@ -38,11 +38,11 @@ describe("leftPanelMax", () => {
 });
 
 describe("detailPanelMax", () => {
-  // 詳細パネルの上限は表示の幅の 2/3（正常系）
+  // 詳細パネルの上限は表示の幅の 4/5（正常系）
   test.each([
-    { name: "表示の幅 1440", viewport: 1440, expected: 960 },
-    { name: "表示の幅 1100", viewport: 1100, expected: 733 },
-    { name: "表示の幅 1000", viewport: 1000, expected: 666 },
+    { name: "表示の幅 1440", viewport: 1440, expected: 1152 },
+    { name: "表示の幅 1100", viewport: 1100, expected: 880 },
+    { name: "表示の幅 1000", viewport: 1000, expected: 800 },
     { name: "下限を下回る", viewport: 600, expected: 480 },
   ])("detail_panel_max: $name", ({ viewport, expected }) => {
     // 実行・検証

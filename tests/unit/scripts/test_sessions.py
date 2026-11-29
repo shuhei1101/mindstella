@@ -46,7 +46,7 @@ class FakeTmux:
     def __init__(self, log: list[Any]) -> None:
         """生きているペインで始める。"""
         self.log = log
-        self.pane_dead = "0 0"
+        self.pane_dead = "0::"
         self.pane_alive = True
         # 同じ tmux のサーバーにほかのセッションがあると、無いペインでも終了コード 0 で空の出力を返却する
         self.pane_blank = False
@@ -455,7 +455,7 @@ def test_create_session_closed(ctx: SimpleNamespace) -> None:
 
 def test_create_session_no_account(ctx: SimpleNamespace, clock: FakeClock) -> None:
     """claude-balancer が 125 で終われば 503 で、ペインを閉じて状態を削除する。"""
-    ctx.tmux.pane_dead = "1 125"
+    ctx.tmux.pane_dead = "1:125:"
     ctx.tmux.capture = "claude-balancer: 借りられるアカウントがありません"
     with pytest.raises(ApiError) as caught:
         sessions.create_session(WORKSPACE_ID, None, ctx)
@@ -467,11 +467,35 @@ def test_create_session_no_account(ctx: SimpleNamespace, clock: FakeClock) -> No
 
 def test_create_session_launch_exit(ctx: SimpleNamespace, clock: FakeClock) -> None:
     """125 以外で終われば 502。"""
-    ctx.tmux.pane_dead = "1 1"
+    ctx.tmux.pane_dead = "1:1:"
     with pytest.raises(ApiError) as caught:
         sessions.create_session(WORKSPACE_ID, None, ctx)
     assert (caught.value.status, caught.value.stage) == (502, "launch")
     assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+
+
+def test_create_session_launch_status_late(ctx: SimpleNamespace, clock: FakeClock) -> None:
+    """終わった直後に終了コードもシグナルも空なら、入るまで待ってから終了コードで分ける。"""
+    ctx.tmux.pane_dead = "1::"
+
+    def fill(_count: int) -> None:
+        ctx.tmux.pane_dead = "1:1:"
+
+    clock.on_sleep = fill
+    with pytest.raises(ApiError) as caught:
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    assert (caught.value.status, caught.value.stage) == (502, "launch")
+    assert "終了コード 1" in caught.value.detail
+
+
+def test_create_session_launch_signal(ctx: SimpleNamespace, clock: FakeClock) -> None:
+    """シグナルで終われば、終了コードを待たずに 502 で、本文にシグナルの番号を入れる。"""
+    ctx.tmux.pane_dead = "1::9"
+    with pytest.raises(ApiError) as caught:
+        sessions.create_session(WORKSPACE_ID, None, ctx)
+    assert (caught.value.status, caught.value.stage) == (502, "launch")
+    assert "シグナル 9" in caught.value.detail
+    assert clock.now == 0
 
 
 def test_create_session_not_ready(
@@ -1389,7 +1413,7 @@ def test_restart_session_when_launch_failed(
     _write_session(ctx, status="crashed")
     ctx.tmux.session_exists = False
     if case == "no-account":
-        ctx.tmux.pane_dead = "1 125"
+        ctx.tmux.pane_dead = "1:125:"
     else:
         state.write_launch(
             ctx.state_root,
@@ -1771,7 +1795,7 @@ class AccountTmux(RestartTmux):
     def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
         """respawn-pane の引数でペインの終わり方を決める。"""
         if args[0] == "respawn-pane":
-            self.pane_dead = "1 125" if "--account" in args else "0 0"
+            self.pane_dead = "1:125:" if "--account" in args else "0::"
         return super().run(args, stdin)
 
 

@@ -3520,6 +3520,25 @@ files:
   related:
   - to: frontend/src/shared/core/zip-store.ts
     type: tests
+- path: src/shared/stores/panel-front-store.test.ts
+  name: パネルの重なり順のストアの単体テスト
+  description: 左のパネルと詳細パネルのうち最後に操作した側を前に出すストアを Vitest で確認する。パネルの重なり順を変えるときに参照する。
+  tags:
+  - tool:zustand
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: MOD-746-1
+    type: tests
+- path: src/shared/stores/panel-front-store.ts
+  name: パネルの重なり順のストア
+  description: 左のパネルと詳細パネルのうち最後に操作した側を持つ Zustand のストア。パネルの重なり順を変えるときに参照する。
+  tags:
+  - tool:zustand
+  - topic:パネル
+  related:
+  - to: MOD-746-1
+    type: implements
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

@@ -1,0 +1,52 @@
+id: MOD-746-1
+title: プレビュー / panel-front-store
+lead: 左のパネルと詳細パネルのうち最後に操作した側を持ち、2 つが重なったときに前に出す側を決める。
+enums:
+  - name: PanelSide
+    title: パネルの側
+    container: frontend/src/shared/stores/panel-front-store.ts
+    usecase: 共通
+    summary: 重なり順を競う 2 つのパネル
+    values:
+      - value: left
+        title: 左のパネル
+        description: コメントの一覧・保存待ちのパネル・表示の設定（『left-panel』）
+      - value: detail
+        title: 詳細パネル
+        description: 『detail-panel』
+stores:
+  - name: usePanelFrontStore
+    title: パネルの重なり順
+    container: frontend/src/shared/stores/panel-front-store.ts
+    usecase: 共通
+    summary: 左のパネルと詳細パネルのうち、最後に操作した（中を押した・中へフォーカスが移った・開いた・幅の区切りを動かした）側を持つ Zustand のストア。保存しない（タブを開き直すと既定に戻る）
+    refs:
+      - SCR-489-2#
+      - SCR-489-32#
+    state:
+      - name: front
+        title: 前に出す側
+        type: PanelSide
+        initial: '"left"'
+        description: 最後に操作した側。既定は `left`（どちらもまだ操作していない間は左のパネルを前に出す）
+    actions:
+      - name: bringToFront
+        title: 前に出す
+        kind: 関数
+        summary: '`bringToFront(side)`。`front` を `side` にする。同じ側なら状態を変えない（購読する部品を描き直さない）'
+        unit_tests:
+          - name: test_bring_to_front
+            case: 正常
+            summary: 最後に呼んだ側が前になる
+            condition: 既定のストアで `bringToFront("detail")`、続けて `bringToFront("left")`
+            mock: なし
+            expected: 1 回目の後の `front` が `detail`、2 回目の後が `left`
+notes:
+  単体テスト: 同じフォルダの `panel-front-store.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  置き場所: 2 つのパネルは別の features から描かれ、左のパネルはコメントの一覧・保存待ちのパネル・表示の設定の 3 つの中にある。近い親へ持ち上げると 3 つの部品へ props を指定することになるため、2 つのパネルがそれぞれの側だけを購読する Zustand のストアにする（knowledge の判定フローチャート『React の状態の置き場所』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `usePanelFrontStore`（最後に操作したパネルを持つストア） | 重なり順・前面・最後に操作・front・z・stack・panel | 『panel-width-store』の `usePanelWidthStore`（同じ 2 つのパネルの幅を持つ） | 役割が似た既存はあるが、幅と重なり順は意味が違う知識で、同じ見た目のコードの 3 か所目でもないため、別に新規作成する |
+    | `PanelSide`（パネルの側の型） | side・panel・left・detail | 部品『幅の区切り』の `side`（`left` / `right`。区切りを描く端） | 区切りの端とパネルの種類は意味が違うため、別に新規作成する |
+visibility: internal

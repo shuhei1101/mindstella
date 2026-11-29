@@ -151,6 +151,7 @@ class Problem:
         "orphan_body",
         "stale_history",
         "decision_state",
+        "glossary_table",
     ]
     # ワークスペースからの相対パス
     file: str

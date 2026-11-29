@@ -1,0 +1,25 @@
+confirmations:
+  - topic: '#746 で「最後に操作したパネル」とみなして前面に出す操作'
+    decision: パネルの中を押した・中へフォーカスが移った・開いた・幅の区切りを動かしたときに前面に出す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 49a20657
+    thread: https://github.com/shuhei1101/mindstella/pull/753#discussion_r4729881907
+  - topic: '#221 で用語集の表から行を削除したとき・元の資料を取り下げたときの用語の扱い'
+    decision: 用語を削除せず取り下げにし、同じ名前の行を同じ表へ戻すと取り下げを解く（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 49a20657
+    thread: https://github.com/shuhei1101/mindstella/pull/753#discussion_r4729882110
+  - topic: '#221 で用語集の表の行の名前を変えたときの用語の扱い'
+    decision: 同じ意味の行が別の名前で現れたら名前の変更とみなし、同じ用語の名前を変えて前の名前をやめた言い方に残す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 49a20657
+    thread: https://github.com/shuhei1101/mindstella/pull/753#discussion_r4729882293
+  - topic: '#221 で表から登録した用語を用語集の側で直接書き換えたときの扱い'
+    decision: 表が正で、次に表が書き換わったときに表の値に戻す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 49a20657
+    thread: https://github.com/shuhei1101/mindstella/pull/753#discussion_r4729882511

@@ -78,6 +78,7 @@ from files_serve import (
 )
 from kinds import BODY_REF_PREFIX, KINDS, SETTINGS_FILE, body_root, records_root
 from locations import location_to_dict
+from project_index import DEFAULT_PORT
 from settings_update import update_display
 from store import (
     CHANGES_FILE,
@@ -398,6 +399,7 @@ class PreviewRegistry:
         state_root: Path | None = None,
         public_url: str | None = None,
         sessions: SessionAccess | None = None,
+        project_index_port: int = DEFAULT_PORT,
     ) -> None:
         """ツールと共有する書き換えの鍵と、常駐サーバーのポートと、外から確認する設定（無ければ空）と文字起こしと入力の宛先の台帳と状態のフォルダを受け取り、空の台帳を作る。
 
@@ -409,6 +411,8 @@ class PreviewRegistry:
         self._state_root = state_root
         self._write_lock = write_lock
         self._port = port
+        # 変更の検知が用語集を書き込む project-index のポート
+        self._project_index_port = project_index_port
         self._external = ExternalAccess() if external is None else external
         # ワークスペースごとの Claude Code への入力の宛先（配信の文脈へ引き渡す。配る前に受けたセッションも持つ）
         self._input_targets = InputTargets() if input_targets is None else input_targets
@@ -473,6 +477,7 @@ class PreviewRegistry:
                     self._write_lock,
                     self._input_targets,
                     on_changed=context.records_cache.discard,
+                    project_index_port=self._project_index_port,
                 )
                 detector.start()
                 self._detectors[key] = detector

@@ -394,6 +394,33 @@ scenarios:
       - 会話ログが 1 件追加されている
       - 点検が問題を 0 件で返す
     test: test_normal_when_later_work_queued
+  - name: 正常シナリオ（一覧の表を用語集にする）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。手順が連ねる `next_id`・`write_docs` を、決めた引数で再生する
+      - name: 作成済みのワークスペース
+        description: 項目を持たない
+      - name: 再生する書き込み
+        description: スキルの一覧の表を用語集の表のマーカーで囲んだ本文の資料 A-1 と会話ログ。1 回の `write_docs` で渡し、用語集の項目は書き込まない
+        notes: マーカーの用語の列 `スキル`・意味の列 `効き方`・タグ `スキル`
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CC as MindStella のセッション
+        participant PI as project-index
+        participant CD as 変更の検知
+
+        U->>CC: 「スキルの一覧を表にまとめて、用語集にも入れて」
+        CC->>PI: write_docs（表を用語集の表のマーカーで囲んだ資料 A-1・会話ログ）
+        CD->>CD: 表の行を用語集へ登録する
+        CC-->>U: スレッドで、資料 A-1 と登録した用語を報告する
+      ```
+    expected:
+      - 資料 A-1 の本文が、用語集の表のマーカーで囲んだ表を持つ
+      - 用語集に、表の行と同じ名前でタグ `スキル` を持つ用語が行の数だけある
+      - 用語集に同じ名前の用語が 2 件以上ない（セッションが用語を 1 件ずつ書き込んでいない）
+    test: test_normal_when_list_table_kept_as_glossary
 lead: MindStella のセッションが、記録の使い分けのエージェントフロー（`mindstella/record`）に従い、利用者の発言・コメントを内容ごとに記録の種類へ振り分け、AI が利用者に聞くことは方針も含めて AI の理解・案・推奨を持つ未決定の検討事項にし、細部は AI が決めて決定済みにし、話題のタグを付けて記録に書き込む単一ユースケース。
 issue: 4
 primary_actor: MindStella のセッション

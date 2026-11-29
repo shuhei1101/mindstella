@@ -496,3 +496,7 @@ items:
     summary: サーバー / 毎回守らせる決まり / rules.py
   - page: MOD-752-3.ts.yaml
     summary: プレビュー / zip-store
+  - page: MOD-746-1.ts.yaml
+    summary: プレビュー / panel-front-store
+  - page: MOD-221-1.py.yaml
+    summary: サーバー / 用語集の表 / glossary_tables.py

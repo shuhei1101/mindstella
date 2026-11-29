@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -6,6 +6,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { connectEvents } from "@/shared/adapters/events-client";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
 import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
+import { writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune } from "@/shared/stores/read-changes-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
 import { resetVoiceStore } from "@/shared/stores/voice-store";
@@ -351,6 +352,33 @@ describe("PreviewShell", () => {
     const detail = await screen.findByRole("complementary", { name: /詳細/ });
     expect(detail).toHaveAttribute("data-raised");
     expect(screen.getByRole("dialog", { name: "コメント" })).not.toHaveAttribute("aria-modal", "true");
+  });
+
+  // ピン止めしたコメントの一覧と重なる詳細パネルは、最後に操作した側を前に出す（正常系）
+  test.each([
+    { name: "ピン止めしている", pinned: true },
+    { name: "ピン止めしていない", pinned: false },
+  ])("preview_shell_when_detail_overlaps_left: $name", async ({ pinned }) => {
+    // 準備
+    window.innerWidth = 1440;
+    if (pinned) writePrefs({ commentsPinned: true });
+    stubRecords({ tasks: [{ id: "T-1", title: "T-1の題", status: "未着手", body: "docs/T-1.md" }], bodies: { "docs/T-1.md": "T-1の本文" } });
+    renderRoute("/?tab=tasks&panel=comments&id=T-1");
+    const detail = await screen.findByRole("complementary", { name: /詳細/ });
+    const comments = await screen.findByRole("dialog", { name: "コメント" });
+    // 実行
+    fireEvent.pointerDown(await within(detail).findByText("T-1の本文"));
+    const afterDetail = detail.className;
+    fireEvent.pointerDown(comments);
+    // 検証
+    if (pinned) {
+      expect(afterDetail).toContain("lg:z-35");
+      await waitFor(() => expect(detail).toHaveClass("lg:z-30"));
+    } else {
+      expect(detail).not.toHaveClass("lg:z-35");
+      expect(detail).not.toHaveClass("lg:z-30");
+    }
+    writePrefs({ commentsPinned: null });
   });
 
   // 先に開いていた詳細パネルは、トップバーからコメントの一覧を開いても上に出さない（正常系）

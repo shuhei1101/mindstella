@@ -1,0 +1,9 @@
+$ .venv/bin/pytest tests/unit -q -p no:cacheprovider --basetemp=/tmp/pytest-753/final3
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+1891 passed, 1 skipped, 5 warnings in 35.57s
+exit=0
+$ npx vitest run
+ Test Files  125 passed (125)
+      Tests  746 passed (746)
+exit=0

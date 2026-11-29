@@ -72,6 +72,18 @@
         "reason": {
           "type": "string",
           "description": "取り下げた理由"
+        },
+        "source_doc": {
+          "type": "string",
+          "description": "資料の本文の用語集の表から登録した用語だけが持つ、元の資料の ID。名前・意味・別名・やめた言い方は表の値が正",
+          "pattern": "^A-[0-9]+$"
+        },
+        "renamed_from": {
+          "type": "array",
+          "description": "表の行の名前が変わったときに、やめた言い方に加えた前の名前",
+          "items": {
+            "type": "string"
+          }
         }
       }
     }

@@ -560,3 +560,25 @@ def test_embedded_paths(markdown: str, expected: list[str]) -> None:
     paths = checker.embedded_paths(markdown)
     # 検証
     assert paths == expected
+
+
+def test_check_glossary_tables(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """写さない表・行を問題にする（正常系）。"""
+    # 準備
+    marker = '<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "説明"}} -->'
+    table = "\n\n| スキル | 説明 |\n| --- | --- |\n| 眠気 | 眠くする |\n\n<!-- /glossary -->\n"
+    other = "\n\n| スキル | 意味 |\n| --- | --- |\n| 加速 | 速くする |\n\n<!-- /glossary -->\n"
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"),
+        make_item("A-2", body="../docs/A-2.mark.md"),
+        make_item("A-3", body="../docs/A-3.mark.md"),
+        bodies={"A-1.mark.md": marker + table, "A-2.mark.md": marker + table, "A-3.mark.md": marker + other},
+    )
+    workspace = store.load_workspace(root)
+    # 実行
+    problems = [problem for problem in checker.check_workspace(workspace) if problem.kind == "glossary_table"]
+    # 検証
+    assert [(problem.id, problem.file, problem.key, problem.detail) for problem in problems] == [
+        ("A-2", "docs/A-2.mark.md", "glossary[1]", "眠気 は A-1 の表の行と重なります"),
+        ("A-3", "docs/A-3.mark.md", "glossary[1]", "列がありません: 説明"),
+    ]

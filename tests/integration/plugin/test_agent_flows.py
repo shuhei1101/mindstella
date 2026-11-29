@@ -12,7 +12,6 @@ import os
 import shutil
 import subprocess
 import sys
-import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
@@ -23,6 +22,7 @@ from typing import Any
 import pytest
 import yaml
 from launch_fixtures import PLUGIN_DIR
+from project_index_fixtures import PI_STOP_TIMEOUT_SEC, project_index_command, wait_project_index
 from workspace_fixtures import (
     CONFIG_HOME_ENV,
     LISTEN_HOST,
@@ -35,9 +35,6 @@ from workspace_fixtures import (
     free_port,
 )
 
-# project-index のクローンを指す環境変数（無ければ利用者の端末の設定の `clone` を読み込む）
-CLONE_ENV = "MINDSTELLA_TEST_PROJECT_INDEX_CLONE"
-
 # エージェントフローの配信元の ID
 SOURCE_ID = "mindstella-agent-flows"
 
@@ -49,13 +46,6 @@ REQUIRED_KEYS = {"id", "title", "summary", "condition", "steps"}
 
 # 削除したツール（工程が指してはいけない）
 REMOVED_TOOLS = {"next", "goal", "write_release", "clear_release", "status", "migrate"}
-
-# project-index が待ち受けるまで待つ上限秒数と、確認する間隔
-PI_START_TIMEOUT_SEC = 60
-PI_POLL_SEC = 0.5
-
-# project-index を止めるのを待つ上限秒数
-PI_STOP_TIMEOUT_SEC = 10
 
 # 1 回の HTTP を待つ上限秒数
 HTTP_TIMEOUT_SEC = 30
@@ -96,38 +86,10 @@ class AgentFlowWorld:
         return McpClient(f"http://{LISTEN_HOST}:{self.pi_port}/mcp")
 
 
-def _project_index_command() -> Path:
-    """project-index のクローンの `project-index` を返却する。見つからなければ skip する。"""
-    clone = os.environ.get(CLONE_ENV)
-    if not clone:
-        config_home = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-        settings = config_home / "project-index" / "settings.yaml"
-        loaded = yaml.safe_load(settings.read_text(encoding="utf-8")) if settings.is_file() else None
-        clone = loaded.get("clone") if isinstance(loaded, dict) else None
-    command = Path(str(clone)) / ".venv" / "bin" / "project-index" if clone else None
-    if command is None or not command.is_file():
-        pytest.skip(f"project-index のクローンが無い（{CLONE_ENV} か端末の設定の clone で指す）")
-    return command
-
-
-def _wait_pi(port: int, process: subprocess.Popen[str]) -> None:
-    """project-index の `GET /settings/sources` が返るまで待つ。"""
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    deadline = time.monotonic() + PI_START_TIMEOUT_SEC
-    while True:
-        assert process.poll() is None, "project-index が終わりました"
-        try:
-            with opener.open(f"http://{LISTEN_HOST}:{port}/settings/sources", timeout=PI_POLL_SEC):
-                return
-        except OSError:
-            assert time.monotonic() < deadline, "project-index が待ち受けません"
-            time.sleep(PI_POLL_SEC)
-
-
 @pytest.fixture
 def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
     """実際の project-index と、git の外へコピーしたプラグインの常駐サーバーを起動し、テストの後で止める。"""
-    command = _project_index_command()
+    command = project_index_command()
     allowed = tmp_path / "allowed"
     allowed.mkdir()
     plugin_dir = tmp_path / "plugin" / "mindstella"
@@ -162,7 +124,7 @@ def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
     )
     server: McpServer | None = None
     try:
-        _wait_pi(pi_port, process)
+        wait_project_index(pi_port, process)
         server = McpServer(
             python=sys.executable,
             env={

@@ -1,0 +1,4 @@
+$ pytest tests/integration/server/test_change_detection.py tests/integration/server/test_check.py tests/integration/server/test_create_session.py tests/integration/server/test_restart_session.py tests/integration/server/test_stop_session.py tests/integration/server/test_stop_notify.py tests/integration/server/test_usage_watch.py tests/integration/plugin/test_agent_flows.py -q -p no:cacheprovider --basetemp=/tmp/pytest-753/tl3
+.......................................................................  [100%]
+71 passed in 274.52s (0:04:34)
+exit=0

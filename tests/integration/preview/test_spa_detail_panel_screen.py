@@ -1357,16 +1357,16 @@ def test_resizer_action(page: Page, spa_preview: str) -> None:
 
 
 def test_resizer_max_when_left_open(page: Page, spa_preview: str) -> None:
-    """左のパネルを開いていても、上限は表示の幅 × 2/3 のまま（正常系）。"""
+    """左のパネルを開いていても、上限は表示の幅 × 4/5 のまま（正常系）。"""
     # 準備・実行
     page.set_viewport_size({"width": 1440, "height": 800})
     open_spa(page, spa_preview, "?tab=decisions&id=D-1&panel=display")
     separator = page.get_by_role("separator", name="詳細パネルの幅")
     separator.focus()
     page.keyboard.press("End")
-    # 検証（1440 × 2/3）
-    expect(separator).to_have_attribute("aria-valuemax", "960")
-    expect(separator).to_have_attribute("aria-valuenow", "960")
+    # 検証（1440 × 4/5）
+    expect(separator).to_have_attribute("aria-valuemax", "1152")
+    expect(separator).to_have_attribute("aria-valuenow", "1152")
 
 
 def test_export_label(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
