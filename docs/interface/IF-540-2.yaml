@@ -6,7 +6,7 @@ entry:
 lead: 常駐サーバーが、ワークスペースの記録の書き換えを前回の中身と比べて項目の追加・変更・削除を見つけ、作成日・更新日・編集した人・変更履歴・連番を記録する。MindStella のセッションの応答の途中でない間の変更は、外部の変更のまとまりとして自動で commit する。
 test_file: tests/integration/server/test_change_detection.py
 idempotent: true
-side_effects: '`history.yaml` の項目の行（`created`・`updated`・`updated_by`・`history`・`history_dropped_seq`・`seq`・`added_seq`）と、`changes.yaml` の `last_seq`・`pending`・`sets` を書き換える。見るファイル（種類ごとの YAML と本文）は書かない。状態のフォルダの `workspaces/{ID}/snapshot/` に前回の中身を書く。重なった ID を見つけたら、開いている画面へ知らせ、MindStella のセッションのペインへ貼り付ける'
+side_effects: '`history.yaml` の項目の行（`created`・`updated`・`updated_by`・`history`・`history_dropped_seq`・`seq`・`added_seq`）と、`changes.yaml` の `last_seq`・`pending`・`sets` を書き換える。見るファイル（種類ごとの YAML と本文）は書かない。状態のフォルダの `workspaces/{ID}/snapshot/` に前回の中身を書く。資料の本文の用語集の表から登録する用語を、`terms.yaml` に追加・更新・取り下げする（「用語集の表からの登録」）。重なった ID を見つけたら、開いている画面へ知らせ、MindStella のセッションのペインへ貼り付ける'
 callers:
   - IF-489-1#
 constraints:
@@ -67,6 +67,29 @@ constraints:
     constraint: '直下の `files/` は見ない（「監視するファイル」の外）。ファイルの配置・差し替え・削除では、項目の変更も書き換えのまとまりも作らない'
   - item: ワークスペースの Git
     constraint: 読むだけで操作しない（commit・add をしない）。Git 管理外のワークスペースでも同じに動く
+  - item: 用語集の表からの登録
+    constraint: '資料（`docs.yaml`）の Markdown の本文（直下の `docs/*.md`）で、mdmark の用語集の表のマーカー `<!-- glossary: {JSON} -->` 〜 `<!-- /glossary -->` で囲んだ範囲の最初の表を、行ごとに用語集の用語へ写す。`alias_row` を持つマーカーと HTML の本文は対象にしない。資料の本文・`docs.yaml`・`terms.yaml` のどれかが変わった回に、全ての資料の用語集の表と用語集を照合する'
+    notes: 用語集の側の変更でも照合するのは、表が正で、用語集の側の直接の書き換えと、`write_docs` と重なって失った書き込みを表の値へ戻すため
+  - item: 用語集の表の指定
+    constraint: 'マーカーの JSON の `term.column`（名前）・`meaning.column`（意味）・`aliases.column`（別名。任意）・`avoid.column`（やめた言い方。任意）は mdmark の『データ: 用語集の表』のとおり。MindStella が追加する `tags`（文字列の配列。任意）は、登録する全ての用語に付けるタグ。別名とやめた言い方の列のセルは `、`・`,` で区切る。名前のセルが空の行は写さない'
+    notes: 'mdmark は `tags` を知らないキーとして、描くときに無視し、点検（`mdmark check`）で通知する（mdmark の『ER 図: マーカーの設定の共通の決まり』の「知らないキー」）'
+  - item: 表と用語の紐づけ
+    constraint: 表から登録した用語は、元の資料の ID と、その本文の中の用語集の表のマーカーの順番（1 から）を持つ（キーは ER 図『ワークスペース』の `terms.yaml`）。同じ資料・同じ順番の表の行と、その紐づけを持つ用語を名前で照合する
+  - item: 照合の結果
+    constraint: '(1) 紐づけを持つ用語が無い行: 用語を追加する（ID は `next_id` と同じ採番で `G-` の次の番号）。(2) 名前が一致する用語: 名前・意味・別名・やめた言い方が表の値と違えば表の値にする。タグはマーカーの `tags` を追加し、用語集の側で付けたタグと関連は残す。取り下げていれば取り下げを解く。(3) 行が無くなった用語: 同じ表に、どの用語とも名前が一致せず意味がその用語と同じ行が 1 つだけあれば名前の変更とし、名前をその行の名前にして前の名前をやめた言い方に加える（その行は (1) に数えない）。それ以外は `withdrawn: true` と `reason`（元の表から行が削除された）にする。(4) 元の資料が取り下げ・削除・表のマーカーが無い: 紐づけを持つ用語を全て取り下げにする'
+  - item: 名前の変更で加えた前の名前
+    constraint: 「照合の結果」の (3) でやめた言い方に加えた前の名前は、用語のそれを記録するキー（ER 図『ワークスペース』の `terms.yaml`）にも持ち、(2) で表の値に戻すときもやめた言い方に残す
+  - item: 表の列が無い
+    constraint: マーカーが指定した列が表に無いか、マーカーの JSON が読めないとき、その表は照合せず、紐づけを持つ用語も変えない（取り下げにもしない）。点検（『ワークスペースの点検』の `glossary_table`）が通知する
+  - item: 同じ名前の行と用語
+    constraint: 紐づけを持たない（手で追加した）用語が表の行と同じ名前のときは、用語を追加せず、その用語に紐づけを付けて (2) のとおり表の値にする。同じ名前の行が複数の表にあるときは、資料の ID の番号と表の順番が小さい表の行だけを写し、ほかの行は写さずに点検（`glossary_table`）が通知する
+  - item: 用語集の書き込み
+    constraint: 「書き込む先」の例外として、照合で変わるものがあるときだけ `terms.yaml` を書く。`.mindstella.lock` の排他ロックを取り、今の `terms.yaml` の中身が照合に使用した中身と同じときだけ、一時ファイルに書いて `os.replace` で置き換える。違えば書かず、次の回に照合し直す
+    notes: project-index の `write_docs` はロックを取らないため、比べてから置き換えるまでの間に書かれるとどちらかの書き込みを失う。失ったものが用語集の表の値なら、`terms.yaml` の変更を見つけた次の回の照合で戻る。`write_docs` の側は結果のバージョンが古くなり、次の書き込みがバージョンの不一致で止まる
+  - item: 用語集の変更の記録
+    constraint: 照合で追加・変更・取り下げした用語は、照合のきっかけになった変更と同じ書き込み元（`ai` か `external`）の変更として、同じ回に「追加の記録」「変更履歴の 1 回分」のとおり記録し、`terms.yaml` の前回の中身を書いた中身で置き換える
+  - item: 用語集のログ
+    constraint: 「用語集の書き込み」で中身が違って書かなかったとき、「ログ」の書式で理由 `glossary_conflict` の 1 行を残す
 exclusivity: ワークスペースごとに 1 つの検知だけが動く（常駐サーバーのプロセスの中のワークスペースごとの鍵を、MindStella の MCP のツール・画面の保存と共有する）
 flows:
   - name: 正常系
@@ -356,6 +379,134 @@ flows:
       - '`changes.yaml` と `history.yaml` の中身が配置の前と同じ'
       - Git のリポジトリの中のワークスペースで、HEAD とインデックスが配置の前と同じ
     test: test_normal_when_files_folder_written
+  - name: 正常系（用語集の表を登録する）
+    summary: 資料の本文の用語集の表の行を用語として追加し、用語集の側の直接の書き換えを表の値に戻す
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを立て、テストが `docs.yaml`・本文・`terms.yaml` を `write_docs` と同じ書き方で書き換える）
+      - name: make_workspace
+        description: 作成を済ませ、用語を持たないワークスペース。MindStella のセッションは状態に無い
+      - name: 資料の本文
+        description: '列 `スキル`・`効き方` の 2 行の表を `<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "効き方"}, "tags": ["スキル"]} -->` で囲んだ資料 A-1'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: A-1 と本文を追加する
+        IF->>IF: 用語集の表の 2 行と用語集を照合する
+        IF->>WS: terms.yaml に G-1・G-2 を追加し、history.yaml に追加を記録する
+        クライアント->>WS: terms.yaml の G-1 の意味を直接書き換える
+        IF->>IF: G-1 の意味が表の値と違う
+        IF->>WS: G-1 の意味を表の値に戻す
+      ```
+    expected:
+      - A-1 を追加した後、`terms.yaml` に表の行と同じ名前・意味の G-1・G-2 があり、どちらもタグ `スキル` と、A-1 と表の順番 1 の紐づけを持つ
+      - '`history.yaml` の G-1・G-2 の `updated_by` が `external` で、`pending.added` に G-1・G-2 がある'
+      - G-1 の意味を直接書き換えた後、G-1 の意味が表の `効き方` の値に戻る
+      - '`docs.yaml` と A-1 の本文は、クライアントが書いた後のまま（検知が書き換えない）'
+    test: test_normal_when_glossary_table_registered
+  - name: 正常系（用語集の表の行を削除して戻す）
+    summary: 行が消えた用語を取り下げにし、同じ名前の行が戻ると取り下げを解く
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを立て、テストが本文と `docs.yaml` を書き換える）
+      - name: make_workspace
+        description: 用語集の表の 2 行を持つ資料 A-1 と、その表から登録した G-1（`眠気のスキル`）・G-2（`会社員のスキル`）を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: A-1 の表から「会社員のスキル」の行を削除する
+        IF->>WS: G-2 を取り下げにする
+        クライアント->>WS: 「会社員のスキル」の行を戻す
+        IF->>WS: G-2 の取り下げを解く
+        クライアント->>WS: A-1 を取り下げにする
+        IF->>WS: G-1・G-2 を取り下げにする
+      ```
+    expected:
+      - '行を削除した後、G-2 が `withdrawn: true` と `reason` を持ち、G-1 は取り下げにならない'
+      - 行を戻した後、G-2 が同じ ID のまま `withdrawn` を持たず、用語の件数が 2 のまま
+      - 'A-1 を取り下げた後、G-1・G-2 が `withdrawn: true` を持つ'
+      - どの回も G-1・G-2 は `terms.yaml` から削除されない
+    test: test_normal_when_glossary_table_row_removed
+  - name: 正常系（用語集の表の行の名前を変える）
+    summary: 同じ意味の行が別の名前で現れたら名前の変更とし、前の名前をやめた言い方に残す
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを立て、テストが本文を書き換える）
+      - name: make_workspace
+        description: 用語集の表の 2 行を持つ資料 A-1 と、その表から登録した G-1（`眠気のスキル`）・G-2（`会社員のスキル`）を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: 「会社員のスキル」を「勤め人のスキル」に変える（効き方はそのまま）
+        IF->>WS: G-2 の名前を変え、前の名前をやめた言い方に加える
+        クライアント->>WS: 「眠気のスキル」の効き方を書き換える
+        IF->>WS: G-1 の意味を書き換える
+      ```
+    expected:
+      - G-2 の名前が `勤め人のスキル`、`avoid` に `会社員のスキル` があり、用語の件数が 2 のまま
+      - 「眠気のスキル」を書き換えた後も、G-2 の `avoid` に `会社員のスキル` が残る
+    test: test_normal_when_glossary_table_row_renamed
+  - name: 正常系（用語集の書き込みが重なる）
+    summary: 照合の後に terms.yaml が書き換わっていたら書かず、次の回に照合し直す
+    setup:
+      - name: Mock
+        description: 照合を終えてから書き込むまでの間に、テストが `terms.yaml` に用語 G-9 を追加する差し替え
+      - name: make_workspace
+        description: 用語を持たないワークスペース
+      - name: 資料の本文
+        description: 用語集の表の 1 行を持つ資料 A-1
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: A-1 と本文を追加する
+        IF->>IF: 照合する
+        クライアント->>WS: terms.yaml に G-9 を追加する
+        IF->>IF: terms.yaml が照合に使用した中身と違うので書かない
+        IF->>WS: 次の回に照合し直し、表の行の用語を追加する
+      ```
+    expected:
+      - '`terms.yaml` に G-9 と表の行の用語の両方がある'
+      - '常駐サーバーのログに `[change-detection] {ワークスペースの ID} glossary_conflict: .mindstella/terms.yaml` の行が 1 行ある'
+    test: test_normal_when_glossary_write_conflicts
+  - name: 正常系（用語集の表の列が無い）
+    summary: 指定した列が表に無い表は照合せず、用語集を変えない
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを立て、テストが本文を書き換える）
+      - name: make_workspace
+        description: 用語を持たないワークスペース
+      - name: 資料の本文
+        description: 意味の列に表に無い列名 `説明` を指定した用語集の表を持つ資料 A-1
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WS as ワークスペース
+        participant IF as 変更の検知
+
+        クライアント->>WS: A-1 と本文を追加する
+        IF->>IF: 指定した列が無いので、その表を照合しない
+      ```
+    expected:
+      - '`terms.yaml` に用語が追加されない'
+      - A-1 の追加は通常どおり記録される
+    test: test_normal_when_glossary_table_column_missing
 refs:
   - ER-489-1#
   - ER-531-1#
