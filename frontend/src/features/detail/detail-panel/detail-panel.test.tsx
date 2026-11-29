@@ -219,7 +219,7 @@ describe("DetailPanel", () => {
       overlapsLeft: true,
       operate: async (): Promise<void> => {
         act(() => usePanelFrontStore.getState().bringToFront("left"));
-        fireEvent.pointerDown(await screen.findByText("本文"));
+        fireEvent.pointerDown(await screen.findByText("D-1の本文"));
       },
       expected: "lg:z-35",
     },
@@ -241,8 +241,8 @@ describe("DetailPanel", () => {
     window.innerWidth = 1440;
     const linked = { ...decision, related: [{ to: "D-8", type: "depends_on" }] };
     const target = { id: "D-8", title: "D-8の題", status: "未決定" };
-    const data = { ...RECORDS, decisions: [linked, target], bodies: { "docs/D-1.md": "本文" } } as unknown as MindmapData;
-    stubRecords({ decisions: [linked, target], bodies: { "docs/D-1.md": "本文" } });
+    const data = { ...RECORDS, decisions: [linked, target], bodies: { "docs/D-1.md": "D-1の本文" } } as unknown as MindmapData;
+    stubRecords({ decisions: [linked, target], bodies: { "docs/D-1.md": "D-1の本文" } });
     server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], action: "send", preset: null })));
     const Harness = () => {
       const search = useSearch({ strict: false });
