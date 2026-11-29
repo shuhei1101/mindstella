@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T03:12:17.283542+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T03:20:14.659156+00:00'
   - process: モック作成
     status: skipped
     reason: '判定フローチャート『モック要否』: 依頼が見た目の結果を指定していて、作る人が決める余地が無いため作らない'
