@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 import project_index
+from mcp.types import CallToolResult, TextContent
 from project_index import ProjectIndexError
 
 # 1 つの要求への応答（ステータスと JSON の本文）
@@ -468,3 +469,86 @@ def test_read_source_rows_error(tmp_path: Path, written_name: str, text: str) ->
     # 実行・検証
     with pytest.raises(ProjectIndexError, match=re.escape(str(settings_path))):
         project_index.read_source_rows(settings_path)
+
+
+def _tool_result(text: str, *, is_error: bool) -> CallToolResult:
+    """本文 1 つの MCP のツールの結果を作る。"""
+    return CallToolResult(content=[TextContent(type="text", text=text)], isError=is_error)
+
+
+# create の ID が既にある文書と重なったときの write_docs のエラーの本文
+ID_CONFLICT = "ValidationFailedError: 検査に通らない操作があります: 1 件\nviolations:\n- index: 0\n  path: operations[0].id\n  rule: G-1 は既にあります\n"
+
+# update のスキーマの違反の write_docs のエラーの本文
+SCHEMA_VIOLATION = "ValidationFailedError: 検査に通らない操作があります: 1 件\nviolations:\n- index: 0\n  path: operations[0].meaning\n  rule: 1 is not of type 'string'\n"
+
+
+def test_list_terms(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """用語とバージョンを続きまで集める（正常系）。"""
+    # 準備
+    calls: list[tuple[str, dict[str, Any]]] = []
+    pages = [
+        {"items": [{"id": "G-1", "version": "v1", "body": "id: G-1\ntitle: 眠気\nmeaning: 眠くする\n"}], "next_cursor": "c1"},
+        {"items": [{"id": "G-2", "version": "v2", "body": "id: G-2\ntitle: 加速\nmeaning: 速くする\n"}], "next_cursor": None},
+    ]
+
+    def _call(port: int, name: str, arguments: dict[str, Any]) -> CallToolResult:
+        calls.append((name, arguments))
+        return _tool_result(json.dumps(pages.pop(0), ensure_ascii=False), is_error=False)
+
+    monkeypatch.setattr(project_index, "_call_tool", _call)
+    # 実行
+    terms = project_index.list_terms(18786, "mindstella-x-1", tmp_path)
+    # 検証
+    assert [(term.item["id"], term.item["title"], term.version) for term in terms] == [("G-1", "眠気", "v1"), ("G-2", "加速", "v2")]
+    assert [name for name, _ in calls] == ["search_docs", "search_docs"]
+    assert "cursor" not in calls[0][1]
+    assert calls[1][1]["cursor"] == "c1"
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        pytest.param(_tool_result("{}", is_error=False), "written", id="written"),
+        pytest.param(_tool_result("VersionMismatchError: G-1 のバージョンが違います", is_error=True), "conflict", id="version"),
+        pytest.param(_tool_result("DocumentNotFoundError: G-9 がありません", is_error=True), "conflict", id="not_found"),
+        pytest.param(_tool_result(ID_CONFLICT, is_error=True), "conflict", id="id_conflict"),
+    ],
+)
+def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """書き込みと重なりを見分ける（正常系）。"""
+    # 準備
+    calls: list[tuple[str, dict[str, Any]]] = []
+    operations = [{"op": "create", "kind": "terms", "id": "G-1", "data": {"id": "G-1", "title": "眠気", "meaning": "眠くする"}}]
+    monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
+    # 実行
+    outcome = project_index.write_docs(18786, "mindstella-x-1", tmp_path, operations)
+    # 検証
+    assert outcome == expected
+    assert calls == [("write_docs", {"source": "mindstella-x-1", "cwd": str(tmp_path), "operations": operations})]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(SCHEMA_VIOLATION, id="schema"),
+        pytest.param("SourceNotWritableError: 書き込めない配信元です", id="not_writable"),
+    ],
+)
+def test_write_docs_error(text: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """重なりでないエラーは ProjectIndexError（異常系）。"""
+    # 準備
+    monkeypatch.setattr(project_index, "_call_tool", lambda *args: _tool_result(text, is_error=True))
+    # 実行・検証
+    with pytest.raises(ProjectIndexError, match=text.splitlines()[0][:20]):
+        project_index.write_docs(18786, "mindstella-x-1", tmp_path, [{"op": "update", "id": "G-1", "expected_version": "v1", "set": {}}])
+
+
+def test_call_tool_when_unreachable() -> None:
+    """待ち受けていないポートは ProjectIndexError（異常系）。"""
+    # 準備
+    port = _unused_port()
+    # 実行・検証
+    with pytest.raises(ProjectIndexError, match="つながりません") as raised:
+        project_index._call_tool(port, "write_docs", {"source": "x", "operations": []})
+    assert raised.value.status is None

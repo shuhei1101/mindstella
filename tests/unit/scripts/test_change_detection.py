@@ -16,6 +16,7 @@ import read_point
 from change_detection import ChangeDetector, ItemDiff, Snapshot, Writer
 from claude_input import InputTarget, InputTargets
 from fixture_types import MakeItem, MakeWorkspace
+from project_index import ProjectIndexError
 from state import SessionState, update_session
 from workspace_fixtures import RECORD_DIR, write_yaml
 from workspaces import workspace_id_for
@@ -648,3 +649,146 @@ def test_paste_duplicates(
     # 検証
     assert len(texts) == expected_count
     assert all(text.startswith(DUPLICATE_PREFIX) for text in texts)
+
+
+def _glossary_detector(
+    tmp_path: Path, make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch
+) -> tuple[ChangeDetector, Path]:
+    """用語集の表を持つ資料 A-1 のワークスペースで始めた変更の検知を返却する。"""
+    root = make_workspace()
+    _write_items(root, "docs.yaml", {"id": "A-1", "title": "スキルの一覧", "kind": "文書", "status": "下書き", "body": "../docs/A-1.mark.md"})
+    (root / "docs").mkdir(exist_ok=True)
+    (root / "docs" / "A-1.mark.md").write_text(GLOSSARY_BODY, encoding="utf-8")
+    detector = _started(root, tmp_path / "state", monkeypatch)
+    return detector, root
+
+
+def test_sync_glossary_when_written(
+    tmp_path: Path, make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """表の行を用語集へ書き込み、照合を済ませる（正常系）。"""
+    # 準備
+    detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    calls: list[list[dict[str, Any]]] = []
+    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+    monkeypatch.setattr(change_detection, "write_docs", lambda port, source, cwd, operations: calls.append(operations) or "written")
+    # 実行
+    detector.sync_glossary()
+    # 検証
+    assert len(calls) == 1
+    assert [(operation["op"], operation["data"]["title"], operation["data"]["source_doc"]) for operation in calls[0]] == [("create", "眠気", "A-1")]
+    assert detector._glossary_pending is False
+
+
+def test_sync_glossary_when_nothing(
+    tmp_path: Path, make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """変わる用語が無ければ書き込まない（正常系）。"""
+    # 準備
+    detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    calls: list[Any] = []
+    term = change_detection.TermRecord(item={"id": "G-1", "title": "眠気", "meaning": "眠くする", "source_doc": "A-1"}, version="v1")
+    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [term])
+    monkeypatch.setattr(change_detection, "write_docs", lambda *args: calls.append(args) or "written")
+    # 実行
+    detector.sync_glossary()
+    # 検証
+    assert calls == []
+    assert detector._glossary_pending is False
+
+
+def test_sync_glossary_when_conflict(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """断られたら書き込まずに次の回に照合をやり直す（正常系）。"""
+    # 準備
+    detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    caplog.set_level(logging.WARNING)
+    monkeypatch.setattr(change_detection.time, "monotonic", lambda: CLOCK_START)
+    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "conflict")
+    # 実行
+    detector.sync_glossary()
+    # 検証
+    assert detector._glossary_pending is True
+    assert detector._glossary_retry_at == CLOCK_START + change_detection.GLOSSARY_RETRY_SEC
+    assert caplog.text.count("glossary_conflict: terms.yaml") == 1
+
+
+def test_sync_glossary_when_unreachable(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """届かない間のログは 1 回だけで、届いたら書き込む（異常系）。"""
+    # 準備
+    detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    caplog.set_level(logging.WARNING)
+    monkeypatch.setattr(change_detection.time, "monotonic", lambda: CLOCK_START)
+    results: list[Any] = [ProjectIndexError(None, "つながりません"), ProjectIndexError(None, "つながりません"), []]
+
+    def _list_terms(*args: Any) -> list[Any]:
+        result = results.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(change_detection, "list_terms", _list_terms)
+    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "written")
+    # 実行
+    detector.sync_glossary()
+    detector.sync_glossary()
+    detector.sync_glossary()
+    # 検証
+    assert caplog.text.count("glossary_unreachable: terms.yaml") == 1
+    assert detector._glossary_pending is False
+    assert detector._glossary_unreachable_logged is False
+
+
+def test_sync_glossary_when_rejected(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """重なりでないエラーは同じ本文なら 1 回だけログに残す（異常系）。"""
+    # 準備
+    detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
+    caplog.set_level(logging.WARNING)
+    monkeypatch.setattr(change_detection.time, "monotonic", lambda: CLOCK_START)
+    errors = [ProjectIndexError(422, "書き込めない配信元"), ProjectIndexError(422, "書き込めない配信元"), ProjectIndexError(422, "別の理由")]
+
+    def _write_docs(*args: Any) -> str:
+        raise errors.pop(0)
+
+    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+    monkeypatch.setattr(change_detection, "write_docs", _write_docs)
+    # 実行
+    detector.sync_glossary()
+    detector.sync_glossary()
+    detector.sync_glossary()
+    # 検証
+    assert caplog.text.count("glossary_rejected:") == 2
+    assert detector._glossary_pending is True
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        pytest.param("docs/A-1.mark.md", True, id="markdown_body"),
+        pytest.param("terms.yaml", True, id="terms"),
+        pytest.param("docs/A-2.html", False, id="html_body"),
+        pytest.param("decisions.yaml", False, id="decisions"),
+    ],
+)
+def test_touches_glossary(name: str, expected: bool) -> None:
+    """資料・用語集・本文の変更だけを検出する（正常系）。"""
+    # 準備
+    before = _snapshot({"decisions.yaml": "items: []\n", "terms.yaml": "items: []\n", "docs/A-1.mark.md": "前\n", "docs/A-2.html": "<p>前</p>\n"})
+    after = _snapshot({**before.files, name: "変えた\n"})
+    # 実行・検証
+    assert change_detection.touches_glossary(before, after) is expected
