@@ -250,6 +250,8 @@ def test_error_when_records_invalid(
     assert console.exceptions == []
 
 
+# 止めた常駐サーバーのポートを立ち上げ直すまで空けておくため、ほかのプロセスが空きポートを取らない直列で実行する
+@pytest.mark.serial_integration
 def test_error_when_server_stopped(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,

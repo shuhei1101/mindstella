@@ -160,6 +160,8 @@ def test_title_id_markers(open_story: OpenStory) -> None:
     expect(page.locator(f"#{described[0]}")).to_contain_text("保存先の決め方（D-1）")
 
 
+# ホバーで出すツールチップの待ちが、並列で回すと負荷で上限を超えることがあるため直列で実行する
+@pytest.mark.serial_integration
 @pytest.mark.parametrize("viewport", [{"width": 1280, "height": 800}, {"width": 390, "height": 844}])
 def test_title_id_marker_hover(open_story: OpenStory, viewport: dict[str, int]) -> None:
     """タイトルの D-1 のマーカーに乗せると、ボタンの ::after に覆われずに D-1 のツールチップを出す（正常系）。"""
