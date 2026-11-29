@@ -249,3 +249,5 @@ functions:
         condition: '`request` が状態を返す / つながらない'
         mock: '`request`'
         expected: 0 で状態の行 / 1
+visibility: internal
+lead: 起動スクリプトの処理。プラグインのフォルダを引き当て、MindStella の API でワークスペースと MindStella のセッションを作る。

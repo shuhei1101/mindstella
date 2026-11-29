@@ -574,3 +574,4 @@ constants:
     usecase: 書き込みを履歴に残す
     summary: ペインへ貼り付ける文の構造（インターフェース定義『変更の検知』の「貼り付ける文」）
     value: '[mindstella] 同じ ID の項目が 2 件あります: {ID}（{ファイル名}）。片方の ID を next_id で再採番してください'
+visibility: internal

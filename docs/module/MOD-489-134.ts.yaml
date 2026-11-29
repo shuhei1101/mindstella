@@ -68,3 +68,4 @@ functions:
 notes:
   単体テスト: 同じフォルダの `use-voice-input.test.ts` に置く（knowledge の規約『フォルダ構成』）
   API: '`frontend/openapi.yaml` に `GET /api/transcription`・`POST /api/transcriptions`・`POST /api/comments/send-now` を追加し、orval で生成した呼び出しを使う'
+visibility: internal

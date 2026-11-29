@@ -51,3 +51,5 @@ functions:
         condition: 一番上が配列の `decisions.yaml`
         mock: なし
         expected: '`ValueError`。どのファイルも呼ぶ前と同じ'
+visibility: internal
+lead: 項目のタグを、名前と主のタグを持つオブジェクトにする移行の手順。

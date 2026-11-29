@@ -29,3 +29,4 @@ base_urls:
     url: https://api.github.com
 official_url: https://github.com/
 docs_url: https://docs.github.com/en/rest/commits/commits#get-a-commit
+visibility: internal

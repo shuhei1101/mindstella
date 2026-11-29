@@ -1079,7 +1079,7 @@ files:
   - topic:単体テスト
   - topic:起動
   related:
-  - to: plugins/mindstella/skills/setup/scripts/register.py
+  - to: plugins/mindstella/skills/mindmap/scripts/register.py
     type: tests
 - path: unit/scripts/test_remove_tag_vocabulary.py
   name: 設定からタグの語彙を削除する変換の単体テスト
@@ -2282,6 +2282,3 @@ files:
   related:
   - to: MOD-531-3
     type: see_also
-checkpoint:
-  commit: 6766553c6739d5d561862ee68a390fa747f1e9de
-  reviewed: []

@@ -68,3 +68,4 @@ functions:
         expected: 送信が A-2 の 1 件だけで、`readPrefs().favorites` が `[A-2, A-3]` のまま、`useFavoriteNotice()` が null
 notes:
   単体テスト: 同じフォルダの `use-favorites.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+visibility: internal

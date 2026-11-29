@@ -403,3 +403,4 @@ constraints:
   - item: 書き換えの通知
     constraint: 書き終えたら、ほかの書き換えるツールと同じく開いているプレビューへ知らせる（『書き換えの通知』）
 test_file: tests/integration/server/test_update_settings.py
+visibility: internal

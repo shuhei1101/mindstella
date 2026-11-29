@@ -305,3 +305,5 @@ functions:
         expected: '`sub6` / `None` / `None` / `None`'
 notes:
   ログ: '`logging` を使わず、送信できなかったときだけ標準エラーに `[mindstella] {理由}` の 1 行を `print` で書く（フックのスクリプトは単一ファイルのスクリプトの規約に従い、Claude Code がフックの標準エラーを記録する）'
+visibility: internal
+lead: SessionStart のフックの入口。出来事を送信し、再開の状況と注入文を返す。

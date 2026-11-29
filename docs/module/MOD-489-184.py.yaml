@@ -61,3 +61,5 @@ functions:
         condition: '`items: []` の `submissions.yaml`'
         mock: なし
         expected: '`threads.yaml` が `items: []`'
+visibility: internal
+lead: 利用者の送信をスレッドへ移し替える移行の手順。

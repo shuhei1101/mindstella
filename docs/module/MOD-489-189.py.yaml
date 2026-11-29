@@ -1646,3 +1646,5 @@ functions:
         expected: 空の並びを返し、`dev-docs.yaml` の中身が呼ぶ前と同じ
     callers:
       - MOD-489-179#functions[migrate]
+visibility: internal
+lead: ワークスペースの記録の読み込みと、スキーマと参照の検証。

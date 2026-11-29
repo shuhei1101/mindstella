@@ -34,3 +34,4 @@ functions:
 notes:
   単体テスト: 同じフォルダの `use-preset-save.test.tsx` に置く
   API の関数: '`frontend/openapi.yaml` に `POST /api/presets`（本文 `PresetInput`：`name`・`filter`。応答 201 `PresetCreated`：`preset`・`count`。400・403・409・415・422・500 は問題の応答）を足し、`npm run generate-api` で orval が作る関数と MSW の handler を使う'
+visibility: internal

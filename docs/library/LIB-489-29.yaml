@@ -46,3 +46,4 @@ install: '```bash
 limitations:
   - item: Node のバージョン
     content: Node 20.19 以上（22 系なら 22.12 以上）が要る（engines）
+visibility: internal

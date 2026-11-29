@@ -10,3 +10,4 @@ components:
     container: frontend/src/routes/index.tsx
     refs:
       - IF-489-70#
+visibility: internal

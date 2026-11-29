@@ -44,3 +44,4 @@ components:
     container: frontend/src/features/settings/workspace-settings/workspace-settings-screen.tsx
 notes:
   単体テスト: 同じフォルダの `workspace-settings-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

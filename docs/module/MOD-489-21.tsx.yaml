@@ -41,3 +41,4 @@ components:
         expected: '`mount` が 2 回呼ばれる'
 notes:
   単体テスト: 同じフォルダの `body-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

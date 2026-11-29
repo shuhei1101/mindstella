@@ -586,3 +586,4 @@ enums:
       - value: timeout
         title: 時間切れ
         description: 終了を待つ上限まで終了しなかった
+visibility: internal

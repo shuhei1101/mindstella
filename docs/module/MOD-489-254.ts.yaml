@@ -229,3 +229,4 @@ stores:
 notes:
   単体テスト: 同じフォルダの `voice-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
   画面の消灯の抑止: '`visibilitychange` で画面が見えたとき、`session` が `recording` で抑止が解かれていれば `acquireWakeLock` を再呼び出しする。購読はストアを作るときに 1 回だけ張る'
+visibility: internal

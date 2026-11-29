@@ -187,3 +187,4 @@ notes:
   スキーマ: '`plugins/mindstella/skills/mindmap/schemas/favorites.schema.json` を追加する（ER 図『ワークスペース』の `favorites.yaml`。`items` は `id`（空でない文字列）・`added`（日時の文字列）を必須に持つ行の並びで、ほかのキーを持たない）'
 test_files:
   - tests/unit/scripts/test_favorites.py
+visibility: internal

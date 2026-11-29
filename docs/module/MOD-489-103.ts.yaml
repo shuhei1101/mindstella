@@ -38,3 +38,4 @@ functions:
       type: HTMLElement[]
       description: 行の要素
     container: frontend/src/shared/core/body-render.ts
+visibility: internal

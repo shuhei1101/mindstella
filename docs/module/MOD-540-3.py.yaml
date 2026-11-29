@@ -44,3 +44,5 @@ functions:
         condition: '1 回当てたワークスペース'
         mock: なし
         expected: '戻り値が空で、どのファイルも呼ぶ前と同じ'
+visibility: internal
+lead: 記録の参照のキーを、種類つきの関連（related）へ移す移行の手順。

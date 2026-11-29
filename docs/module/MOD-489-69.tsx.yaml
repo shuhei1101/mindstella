@@ -23,3 +23,4 @@ components:
     container: frontend/src/shared/components/filter-chips.tsx
 notes:
   お気に入りのみのチップ: '`onClearFavoritesOnly` を指定したときだけ、チップの先頭に `FAVORITES_ONLY_CHIP`（「お気に入りのみ」）のチップを配置し、× で `onClearFavoritesOnly` を呼ぶ。「すべて解除」も `onClearFavoritesOnly` を呼ぶ'
+visibility: internal

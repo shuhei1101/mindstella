@@ -307,3 +307,4 @@ functions:
         expected: '`write` が呼ばれない'
 test_files:
   - tests/unit/scripts/test_files_serve.py
+visibility: internal

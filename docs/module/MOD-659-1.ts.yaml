@@ -181,3 +181,4 @@ functions:
     container: frontend/src/shared/core/presets.ts
 notes:
   単体テスト: 同じフォルダの `presets.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

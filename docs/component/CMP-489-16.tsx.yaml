@@ -54,3 +54,4 @@ events:
     when: 'タグを押したとき（`onSelect` を指定したときだけタグをボタンにする。指定しないときは押せない文字として並べる）'
     value: '`onSelect(name)`（タグの名前。`data-tag`）'
     description: 使う側が、開いている画面の絞り込みのタグの条件にその名前を加える（既にあれば何もしない）。押した操作は外側の項目を開く操作へ届けない
+visibility: internal

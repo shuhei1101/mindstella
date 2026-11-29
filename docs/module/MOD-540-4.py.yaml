@@ -36,3 +36,5 @@ functions:
         condition: 'D-1（`body: D-1.md`）・D-2（`body: docs/D-2.md`）・D-3（`body` なし）'
         mock: なし
         expected: 'D-1 の `body` が `docs/D-1.md`、D-2・D-3 は変わらない。2 度当てても変わらない'
+visibility: internal
+lead: 本文のパスを docs/ からのパスで書く移行の手順。

@@ -43,3 +43,4 @@ components:
     container: frontend/src/features/history/history/history-dialog.tsx
 notes:
   単体テスト: 同じフォルダの `history-dialog.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

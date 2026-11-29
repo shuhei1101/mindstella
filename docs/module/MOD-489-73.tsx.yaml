@@ -19,3 +19,4 @@ components:
     container: frontend/src/shared/components/html-body-frame.tsx
 notes:
   単体テスト: 同じフォルダの `html-body-frame.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

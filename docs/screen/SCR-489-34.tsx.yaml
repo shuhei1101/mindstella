@@ -337,3 +337,4 @@ notes:
 test_file: tests/integration/preview/test_spa_docs_screen.py
 refs:
   - IF-489-70#
+visibility: internal

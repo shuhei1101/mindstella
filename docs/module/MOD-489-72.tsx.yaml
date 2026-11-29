@@ -12,3 +12,4 @@ components:
     container: frontend/src/shared/components/html-body-diff.tsx
 notes:
   単体テスト: 同じフォルダの `html-body-diff.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

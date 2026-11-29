@@ -25,3 +25,4 @@ components:
         expected: '`onRestart` / `onClose` が 1 回ずつ呼ばれる'
 notes:
   単体テスト: 同じフォルダの `session-status-banner.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+visibility: internal

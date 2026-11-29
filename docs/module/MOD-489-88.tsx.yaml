@@ -79,3 +79,4 @@ components:
         expected: 状態のバーがタブの帯の後ろ・重なった ID の通知の前にあり、`onRestartSession` が 1 回呼ばれる。`running` ではバーが無い
 notes:
   単体テスト: 同じフォルダの `topbar.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

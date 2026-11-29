@@ -255,3 +255,5 @@ functions:
         condition: '`parametrize`: バージョンのファイルが無い / `v0.14.0\n`（1 行だけ）/ 2 行目が `x` / 2 行目が `-1`'
         mock: なし
         expected: '`None`'
+visibility: internal
+lead: ワークスペースとプラグインのバージョンの読み書きと比較、当て終えた移行の手順の数の読み取り。

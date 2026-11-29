@@ -3466,6 +3466,37 @@ files:
   description: 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確かめる）。この部品・処理を変更するときに読む。
   tags:
   - tool:react
-checkpoint:
-  commit: 6766553c6739d5d561862ee68a390fa747f1e9de
-  reviewed: []
+- path: src/shared/api/generated/model/favoriteInput.ts
+  name: API の生成した型 favoriteInput
+  description: orval が OpenAPI の定義から生成した `favoriteInput`。OpenAPI の定義を変えて生成し直すときに参照する（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/favorites.ts
+  name: API の生成した型 favorites
+  description: orval が OpenAPI の定義から生成した `favorites`。OpenAPI の定義を変えて生成し直すときに参照する（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/stores/favorite-notice-store.ts
+  name: お気に入りの失敗の通知のストア
+  description: お気に入りを変更できなかったときに画面の下に出す知らせを持つ。お気に入りの失敗の通知の出し方を変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:zustand
+  - topic:お気に入り
+  - topic:通知
+  - topic:ストア
+  related:
+  - to: MOD-727-2
+    type: implements
+- path: src/shared/stores/favorite-notice-store.test.ts
+  name: お気に入りの失敗の通知のストアの単体テスト
+  description: お気に入りの失敗の通知のストアの振る舞いを確かめる単体テスト。お気に入りの失敗の通知のストアの振る舞いや期待値を変更するときに参照する。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  - topic:お気に入り
+  related:
+  - to: frontend/src/shared/stores/favorite-notice-store.ts
+    type: tests

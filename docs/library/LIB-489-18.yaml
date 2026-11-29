@@ -41,3 +41,4 @@ install: '```bash
   npm install --save-dev --save-exact @types/react@19.3.0 @types/react-dom@19.3.0
 
   ```'
+visibility: internal

@@ -39,3 +39,4 @@ notes:
   呼び出し側: 書き込みのボタンとその Ctrl+Enter を持つ画面（レビュー中の書き込み・スレッド・詳細パネルのコメント・コメントの一覧の新規スレッド・保存待ちのパネル・既定の保存の確認・詳細パネルの項目の削除・項目の追加）は、mutation の `mutateAsync` を `run` で呼ぶ。待つ間の見た目は `running` か mutation の `isPending` を部品の待つ間の状態（`saving`・`busy`・`Button` の `pending`）にする
   原因: 'PR #679 の測定で、再描画の前に同じボタンを 2 回押すと（`button.click()` を同期に 2 回）、`isPending` で止める今の作りでは要求が 2 回送信された。通常のダブルクリック・2 回のクリック・Ctrl+Enter の 2 回は 1 回だった'
   単体テスト: 同じフォルダの `use-single-flight.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+visibility: internal

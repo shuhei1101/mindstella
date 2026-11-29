@@ -1130,3 +1130,4 @@ refs:
   - IF-587-1#
   - ER-489-1#
 test_file: tests/integration/preview/test_spa_open.py
+visibility: internal

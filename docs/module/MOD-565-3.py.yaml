@@ -78,3 +78,4 @@ refs:
   - MOD-489-164#
 test_files:
   - tests/unit/scripts/test_remove_discussion_keys.py
+visibility: internal

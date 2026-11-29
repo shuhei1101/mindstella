@@ -62,3 +62,4 @@ components:
 notes:
   単体テスト: 同じフォルダの `detail-supplements.test.tsx` に置く
   タブの状態の持ち主: 選んでいるタブは `DetailContent` が持ち（項目の `id` が変わったら `main` に戻す）、目次から見出しへ移るときに `main` を選ぶ
+visibility: internal

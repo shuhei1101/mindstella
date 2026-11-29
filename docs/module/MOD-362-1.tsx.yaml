@@ -92,3 +92,4 @@ components:
         expected: '`onSave` が 1 回だけ呼ばれ、ボタンが「保存中…」で `aria-disabled="true"`'
 notes:
   単体テスト: 同じフォルダの `preset-save.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

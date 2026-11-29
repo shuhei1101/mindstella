@@ -52,3 +52,4 @@ base_urls:
     url: http://127.0.0.1:47823
 official_url: https://github.com/shuhei1101/voice-paste
 docs_url: https://github.com/shuhei1101/voice-paste/tree/develop/dev/設計書/インターフェース定義/常駐アプリ
+visibility: internal

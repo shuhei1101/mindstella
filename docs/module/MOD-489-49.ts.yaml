@@ -33,3 +33,4 @@ functions:
 notes:
   単体テスト: 同じフォルダの `use-save-display-default.test.ts` に置く（knowledge の規約『フォルダ構成』）
   待つ間: 『プレビュー / use-comments』の補足「待つ間」と同じ。設定の再読み込みを待つ
+visibility: internal

@@ -358,3 +358,4 @@ notes:
   E2E の範囲: 'サーバーが配るプレビューを実際のブラウザで開き、パネルの操作と画面・端末の保存領域の状態を確かめる'
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
 test_file: tests/e2e/単一ユースケース/test_display_settings.py
+visibility: internal

@@ -43,3 +43,4 @@ install: '```bash
 limitations:
   - item: 3.0 の名前
     content: 2 系の onUnhandledRequest は onUnhandledFrame になった
+visibility: internal

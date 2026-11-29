@@ -25,3 +25,4 @@ components:
     container: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
 notes:
   単体テスト: 同じフォルダの `pending-edits-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

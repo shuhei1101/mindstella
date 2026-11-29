@@ -82,18 +82,6 @@ files:
     type: implements
   - to: MOD-489-168
     type: implements
-- path: content/prompts/session-start.yaml
-  name: 起動と再開の注入文のプロンプト
-  description: MindStella のセッションの SessionStart で注入する、再開の状況とエージェントフローの案内の文。注入文を変更するときに読む。
-  tags:
-  - topic:プロンプト
-  - topic:フック
-  - action:注入
-  related:
-  - to: MOD-565-4
-    type: implements
-  - to: IF-489-32
-    type: implements
 - path: hooks/hooks.json
   name: フックの登録
   description: 会話の始まりにスレッドを未読へ戻して常駐サーバーを起動するフックと、mindstella のツールの呼び出しにセッションの値を入れるフックを登録する。SessionStart・PreToolUse のフックで動かすスクリプトを変更するときに読む。
@@ -1054,6 +1042,3 @@ files:
   related:
   - to: MOD-531-3
     type: implements
-checkpoint:
-  commit: 6766553c6739d5d561862ee68a390fa747f1e9de
-  reviewed: []

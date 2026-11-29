@@ -461,3 +461,4 @@ constraints:
 refs:
   - IF-540-2#
 test_file: tests/integration/server/test_edit_option.py
+visibility: internal

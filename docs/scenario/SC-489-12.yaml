@@ -523,3 +523,4 @@ notes:
   開き方: MindStella のセッションはブラウザを起動するコマンドを持たず、URL を示して利用者が開く。OS ごとの起動コマンドを `allowed-tools` に追加せずに済み、Claude Code が動く端末とブラウザの端末が違うとき（WSL・リモート）にも崩れない
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` と各シナリオの `test` を追加する
 test_file: tests/e2e/単一ユースケース/test_preview_open.py
+visibility: internal

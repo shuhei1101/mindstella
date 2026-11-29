@@ -260,3 +260,4 @@ uses:
     how: 行のタイトルを `mode` を `marker` にして描き、`descriptionId` をタイトルのボタンの `aria-describedby` に指定する
   - component: CMP-721-1#
     how: 星の列のセル（列の定義の `cell` が描く）
+visibility: internal

@@ -17,3 +17,4 @@ constants:
         description: 一覧の並びの次の項目
     container: frontend/src/shared/core/shortcuts.ts
 id: MOD-695-7
+visibility: internal

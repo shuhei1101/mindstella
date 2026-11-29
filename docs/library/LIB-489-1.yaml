@@ -53,3 +53,4 @@ limitations:
       書き出しは、長い文字列を折り返す位置だけが異なり（`threads.yaml` の 41,865 行のうち 155 行）、どちらの出力も再読み込みすると同じ値になる。
       YAML として読めないときの `str(error)` は、2 つの実装で文言が異なる。どちらも位置（`line`・`column`）を含み、C 実装はその行の抜き出しを含まない（閉じ忘れの `[`・タブの字下げ・`a: : b`・ずれた字下げの 4 通りで比べ、4 通りとも異なった。例: `mapping values are not allowed here` が `mapping values are not allowed in this context` になる）。
       WSL2 の Ubuntu 24.04 のスキル専用の仮想環境（`~/.mindmap/venv`）に入った 6.0.3 は libyaml を持っていた（`yaml.__with_libyaml__` が真）。macOS・Windows は確かめていない
+visibility: internal

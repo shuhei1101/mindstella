@@ -799,3 +799,4 @@ functions:
         condition: '`session.json` が `running`・`close_pending: false` / `close_pending: true` / `stopped` / 無い'
         mock: なし
         expected: '`InputTarget`（`pane`・`pid`）/ `BLOCKED` / `BLOCKED` / `None`'
+visibility: internal

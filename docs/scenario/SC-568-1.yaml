@@ -240,3 +240,4 @@ notes:
 
     ワークスペースの名前は `config.yaml` の題名（`summary`）で、空ならフォルダの名前にする。
   通知しない出来事: 外部の変更のまとまりの自動の commit（単一ユースケース『書き込みを履歴に残す』）と、停止の工程が依頼するまとめていない変更の commit は、MindStella のセッションが呼ぶ `commit` ではないため通知の対象にしない。応答の終了（Stop・StopFailure）と MindStella のセッションが止まったとき（SessionEnd）は通知のきっかけにしない（止まったときは単一ユースケース『止まったことを通知する』が通知する）。
+visibility: internal

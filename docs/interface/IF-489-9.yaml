@@ -269,3 +269,4 @@ refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#
 test_file: tests/integration/server/test_update_thread.py
+visibility: internal

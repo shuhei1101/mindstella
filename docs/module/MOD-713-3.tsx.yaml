@@ -70,3 +70,4 @@ components:
         expected: 読み上げの名前「表示の設定」の `role=dialog` の `section` があり、幅が 520px
 notes:
   単体テスト: 同じフォルダの `left-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

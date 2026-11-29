@@ -60,3 +60,4 @@ install: |
 limitations:
   - item: Node のバージョン
     content: vite 8.3.2 が `^20.19.0 || >=22.12.0` を求める
+visibility: internal

@@ -39,3 +39,4 @@ install: '```bash
   npm install --save-exact zustand@5.0.16
 
   ```'
+visibility: internal

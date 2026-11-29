@@ -40,3 +40,4 @@ install: '```bash
   npm install --save-exact @tanstack/react-query@5.105.3
 
   ```'
+visibility: internal

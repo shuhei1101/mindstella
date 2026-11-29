@@ -320,3 +320,4 @@ refs:
   - IF-489-56#
   - LIB-489-4#
 test_file: tests/integration/server/test_register.py
+visibility: internal

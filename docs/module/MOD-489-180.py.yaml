@@ -121,3 +121,5 @@ functions:
         condition: git のコピーを取った後に `docs.yaml` を書き換え、`new.yaml` を追加したワークスペース
         mock: なし
         expected: '`docs.yaml` がコミットの中身で、`new.yaml` が無い'
+visibility: internal
+lead: 移行の前にワークスペースのコピーを取り、失敗したらコピーから戻す。

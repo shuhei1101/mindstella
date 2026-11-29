@@ -119,3 +119,4 @@ refs:
   - SCR-489-2#
 notes:
   ドラッグの作り: ポインターを押したときに `setPointerCapture` でつかみ、動いた分を押したときの幅から計算する。ドラッグ中の `onChange` は `requestAnimationFrame` で 1 フレームに 1 回にまとめ、`pointerup`・`pointercancel`・`lostpointercapture` のどれでもドラッグを終えて `onCommit` を 1 回出す。上限・下限の値と保存は使用する側が持ち、部品は収めた幅を通知するだけにする
+visibility: internal

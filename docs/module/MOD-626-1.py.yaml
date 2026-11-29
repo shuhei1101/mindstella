@@ -113,3 +113,4 @@ refs:
   - MOD-489-164#
 test_files:
   - tests/unit/scripts/test_move_bodies_to_root.py
+visibility: internal

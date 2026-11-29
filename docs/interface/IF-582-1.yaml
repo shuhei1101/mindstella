@@ -358,3 +358,4 @@ callers:
   - IF-531-6#
   - IF-489-6#
 test_file: tests/integration/server/test_restart_session.py
+visibility: internal

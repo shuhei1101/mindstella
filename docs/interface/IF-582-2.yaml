@@ -82,3 +82,4 @@ refs:
 callers:
   - SC-582-1#
 test_file: tests/integration/server/test_crash_watch.py
+visibility: internal

@@ -1030,3 +1030,5 @@ notes:
     | `mindstella.session.event_unknown` | WARN | `record_event` が状態に無い MindStella のセッションの出来事を受けた | MindStella のセッションの ID・出来事 |
 refs:
   - IF-570-1#
+visibility: internal
+lead: MindStella のセッションの tmux での起動・生存の確認・起動のコマンドと環境変数の組み立て。

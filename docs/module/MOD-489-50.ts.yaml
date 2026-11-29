@@ -12,3 +12,4 @@ data_models:
         type: string
         description: 題名。前後の空白を除いて 1 文字以上
     container: frontend/src/features/settings/workspace-settings/form.ts
+visibility: internal

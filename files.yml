@@ -1,0 +1,491 @@
+# yaml-language-server: $schema=schemas/files.schema.yaml
+files:
+- path: .claude-plugin/marketplace.json
+  name: プラグインのマーケットプレイスの定義
+  description: このリポジトリを Claude Code のマーケットプレイスとして配るときのプラグインの一覧を受け持ち、配るプラグインやその説明を変えるときに参照する。
+  tags:
+  - topic:マーケットプレイス
+  - topic:プラグイン
+  - tool:claude-code
+  visibility: internal
+- path: .gitignore
+  name: Git の追跡から除外するファイルの一覧
+  description: 仮想環境・依存・ビルドの成果物・一時ファイルを Git の追跡から除外する設定を受け持ち、追跡しないファイルを追加・修正するときに参照する。
+  tags:
+  - topic:設定
+  - tool:git
+  visibility: internal
+- path: .storybook-react/main.ts
+  name: Storybook の設定
+  description: React の部品のストーリーを読み込む Storybook の起動の設定を受け持ち、ストーリーの置き場所やアドオンを変えるときに参照する。
+  tags:
+  - topic:設定
+  - topic:ストーリー
+  - tool:storybook
+  visibility: internal
+- path: .storybook-react/mdmark-ref.js
+  name: Storybook が読む mdmark の版の決定
+  description: Storybook の起動時に、画面が読み込む mdmark の develop の commit を問い合わせて決める処理を受け持ち、Storybook で読む mdmark の版の決め方を変えるときに参照する。
+  tags:
+  - topic:ストーリー
+  - tool:storybook
+  - tool:mdmark
+  visibility: internal
+- path: .storybook-react/preview.tsx
+  name: Storybook のストーリーの共通の描画
+  description: 全てのストーリーに当てる共通のスタイル・デコレーター・API のモックを受け持ち、ストーリーの共通の前提を変えるときに参照する。
+  tags:
+  - topic:ストーリー
+  - tool:storybook
+  - tool:msw
+  visibility: internal
+- path: CLAUDE.md
+  name: Claude Code へのリポジトリの案内
+  description: Claude Code のセッションに参照させるリポジトリの概要とドキュメントの場所を受け持ち、エージェントへの案内を修正するときに参照する。
+  tags:
+  - topic:エージェント
+  - tool:claude-code
+  visibility: internal
+- path: README.md
+  name: リポジトリの README
+  description: mindstella の概要・入れ方・ドキュメントへの入口を受け持ち、リポジトリの紹介や入口のリンクを変えるときに参照する。
+  tags:
+  - topic:readme
+  - topic:概要
+  visibility: public
+- path: ai-monitor-theme.yaml
+  name: AI Monitor のテーマの取り込みの設定
+  description: 開発ドキュメントの画面に当てる AI Monitor のテーマの取り込み方と版を受け持ち、取り込むテーマの版を上げるときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:バージョン
+  - tool:ai-monitor
+  visibility: internal
+- path: ai-monitor-version.ini
+  name: 追従している AI Monitor の版
+  description: このリポジトリが追従している AI Monitor の配布物の版を受け持ち、AI Monitor の配布物へ追従して版を上げるときに参照する。
+  tags:
+  - topic:バージョン
+  - tool:ai-monitor
+  visibility: internal
+- path: docs/README.md
+  name: ドキュメント全体の目次
+  description: docs/ のフォルダの目次（index.yaml から生成した表）を受け持ち、GitHub でドキュメントの入口を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/_config.yml
+  name: GitHub Pages の設定
+  description: docs/ を GitHub Pages の Jekyll サイトにする設定を受け持ち、公開ドキュメントのサイトの設定を変えるときに参照する。
+  tags:
+  - topic:設定
+  - topic:配信
+  visibility: internal
+- path: docs/_theme/_data/nav.project.yml
+  name: 公開ドキュメントのタブの並び
+  description: 公開ドキュメントのサイトのタブとその入口のページの並び（publish が書き出す）を受け持ち、タブの並びが想定と違うときの原因を調べるときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:配信
+  visibility: internal
+- path: docs/_theme/_data/nav.yml
+  name: 公開ドキュメントの共通のナビゲーション
+  description: 公開ドキュメントのサイトの共通のナビゲーションの項目を受け持ち、サイトの共通のナビゲーションを変えるときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:配信
+  visibility: internal
+- path: docs/_theme/_includes/sidebar-source.html
+  name: 公開ドキュメントのサイドバーの元の表
+  description: タブの README の目次表をサイドバーの元として埋める Jekyll の部品を受け持ち、サイドバーの並び方を変えるときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:html
+  visibility: internal
+- path: docs/_theme/_includes/tab-link.html
+  name: 公開ドキュメントのタブのリンク
+  description: タブ 1 つ分のリンクを描く Jekyll の部品を受け持ち、タブのリンクの描き方を変えるときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:html
+  visibility: internal
+- path: docs/_theme/_layouts/default.html
+  name: 公開ドキュメントの共通レイアウト
+  description: 公開ドキュメントの全てのページの骨格（ヘッダー・タブ・サイドバー・本文）を受け持ち、公開ドキュメントのページの骨格を変えるときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:html
+  visibility: internal
+- path: docs/_theme/assets/app.js
+  name: 公開ドキュメントの画面の処理
+  description: 公開ドキュメントのサイドバー・目次・検索などの画面の処理を受け持ち、公開ドキュメントの画面の動きを変えるときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:スクリプト
+  visibility: internal
+- path: docs/_theme/assets/style.css
+  name: 公開ドキュメントのスタイル
+  description: 公開ドキュメントのサイトの見た目を受け持ち、公開ドキュメントの見た目を変えるときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:スタイル
+  - tool:css
+  visibility: internal
+- path: docs/_theme/llms.txt
+  name: LLM 向けの公開ドキュメントの一覧
+  description: 公開ドキュメントのページを LLM 向けに並べる llms.txt の雛形を受け持ち、LLM 向けに出すページの並べ方を変えるときに参照する。
+  tags:
+  - topic:テーマ
+  - topic:配信
+  visibility: internal
+- path: docs/architecture/README.md
+  name: アーキテクチャ図の目次
+  description: アーキテクチャ図のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/component/README.md
+  name: 部品設計の目次
+  description: 部品設計のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/config/README.md
+  name: 設定の目次
+  description: 設定のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/er/README.md
+  name: ER 図の目次
+  description: ER 図のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/external-api/README.md
+  name: 外部 APIの目次
+  description: 外部 APIのフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/interface/README.md
+  name: インターフェース定義の目次
+  description: インターフェース定義のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/library/README.md
+  name: 外部ライブラリの目次
+  description: 外部ライブラリのフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/module/README.md
+  name: モジュール構成の目次
+  description: モジュール構成のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/nonfunctional/README.md
+  name: 非機能要件の目次
+  description: 非機能要件のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/scenario/README.md
+  name: シナリオの目次
+  description: シナリオのフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/screen/README.md
+  name: 画面設計の目次
+  description: 画面設計のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/test-procedure/README.md
+  name: テスト実行方法の目次
+  description: テスト実行方法のフォルダの文書の一覧（index.yaml から生成した表）を受け持ち、GitHub でそのフォルダの目次を開くときに参照する。
+  tags:
+  - topic:目次
+  - topic:readme
+  visibility: internal
+- path: docs/design-policy.mark.md
+  name: デザイン方針
+  description: mindstella の画面全体に通すデザインの方向性を受け持ち、画面の見た目の方向性を確認するとき・デザインスタイルを選ぶときに参照する。
+  tags:
+  - topic:デザイン
+  - topic:デザインスタイル
+  - topic:画面
+  visibility: internal
+- path: docs/index.md
+  name: 公開ドキュメントのトップ
+  description: 公開ドキュメントのコーナー（はじめに・使い方・リファレンス）への入口を受け持ち、公開ドキュメントの入口の並びを変えるときに参照する。
+  tags:
+  - topic:目次
+  - topic:使い方
+  visibility: public
+- path: docs/rules.yaml
+  name: docs/ のルール索引
+  description: docs/ の文書に当てる rule-inject のルールの索引を受け持ち、docs/ の文書に当てるルールを追加・変更するときに参照する。
+  tags:
+  - topic:ルール
+  - tool:rule-inject
+  visibility: internal
+- path: eslint.config.d.ts
+  name: ESLint の設定の型
+  description: 単体テストが ESLint の設定を読み込むための型を受け持ち、ESLint の設定の書き出し方を変えるときに参照する。
+  tags:
+  - topic:設定
+  - tool:eslint
+  visibility: internal
+- path: eslint.config.js
+  name: ESLint の設定
+  description: フロントエンドの TypeScript・React に当てる ESLint の規則を受け持ち、lint の規則を追加・変更するときに参照する。
+  tags:
+  - topic:設定
+  - tool:eslint
+  visibility: internal
+- path: lefthook.yml
+  name: Git のフックの設定
+  description: コミットの前に走らせる lint・整形の検査を受け持ち、コミット前の検査を追加・変更するときに参照する。
+  tags:
+  - topic:設定
+  - topic:フック
+  - tool:lefthook
+  visibility: internal
+- path: orval.config.ts
+  name: API のクライアントの生成の設定
+  description: OpenAPI の定義から query・スキーマ・MSW のモックを生成する orval の設定を受け持ち、生成する API のクライアントの出力先や形式を変えるときに参照する。
+  tags:
+  - topic:設定
+  - topic:api
+  - tool:orval
+  visibility: internal
+- path: package.json
+  name: フロントエンドの依存とスクリプト
+  description: フロントエンドの依存のパッケージと、ビルド・テスト・lint のスクリプトを受け持ち、依存を追加・更新するときや開発のコマンドを変えるときに参照する。
+  tags:
+  - topic:依存
+  - topic:設定
+  visibility: internal
+- path: project-index.yaml
+  name: 配信元の設定
+  description: この配信元が配る文書の行・スキーマ・変換と、直コミットできる種類を受け持ち、検索の対象やメタデータの持ち方を変えるときに参照する。
+  tags:
+  - topic:配信元
+  - topic:設定
+  - tool:project-index
+  visibility: internal
+- path: pytest.ini
+  name: pytest の設定
+  description: Python のテストの探し方とマーカーを受け持ち、テストの探し方やマーカーを追加・変更するときに参照する。
+  tags:
+  - topic:設定
+  - tool:pytest
+  visibility: internal
+- path: requirements-dev.txt
+  name: Python の開発の依存
+  description: Python のテスト・lint に使う開発の依存のパッケージを受け持ち、開発の依存を追加・更新するときに参照する。
+  tags:
+  - topic:依存
+  - tool:python
+  visibility: internal
+- path: ruff.toml
+  name: ruff の設定
+  description: Python のコードに当てる ruff の lint と整形の規則を受け持ち、Python の lint や整形の規則を変えるときに参照する。
+  tags:
+  - topic:設定
+  - tool:ruff
+  visibility: internal
+- path: rules.yaml
+  name: リポジトリのルール索引
+  description: このリポジトリだけが持つ規約・テンプレートを rule-inject で案内する索引を受け持ち、リポジトリ固有のルールを追加・変更するときに参照する。
+  tags:
+  - topic:ルール
+  - tool:rule-inject
+  visibility: internal
+- path: schemas/architecture.schema.yaml
+  name: アーキテクチャ図のスキーマ
+  description: アーキテクチャ図の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/common.schema.yaml
+  name: 設計書の共通の型のスキーマ
+  description: 設計書の共通の型の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/component.schema.yaml
+  name: 部品設計のスキーマ
+  description: 部品設計の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/config.schema.yaml
+  name: 設定のスキーマ
+  description: 設定の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/dataflow.schema.yaml
+  name: データフローのスキーマ
+  description: データフローの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/dev-command.schema.yaml
+  name: 開発コマンドのスキーマ
+  description: 開発コマンドの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/er.schema.yaml
+  name: ER 図のスキーマ
+  description: ER 図の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/external-api.schema.yaml
+  name: 外部 APIのスキーマ
+  description: 外部 APIの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/index.schema.yaml
+  name: 目次のスキーマ
+  description: 目次の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/interface.schema.yaml
+  name: インターフェース定義のスキーマ
+  description: インターフェース定義の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/library.schema.yaml
+  name: 外部ライブラリのスキーマ
+  description: 外部ライブラリの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/module.schema.yaml
+  name: モジュール構成のスキーマ
+  description: モジュール構成の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/nonfunctional.schema.yaml
+  name: 非機能要件のスキーマ
+  description: 非機能要件の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/scenario.schema.yaml
+  name: シナリオのスキーマ
+  description: シナリオの設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/screen.schema.yaml
+  name: 画面設計のスキーマ
+  description: 画面設計の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/state-transition.schema.yaml
+  name: 状態遷移のスキーマ
+  description: 状態遷移の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/test-procedure.schema.yaml
+  name: テスト実行方法のスキーマ
+  description: テスト実行方法の設計書の YAML のキーと型を受け持ち、その種類の設計書のキーを追加・変更するときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:jsonschema
+  visibility: internal
+- path: schemas/files.schema.yaml
+  name: 管理用の YAML のスキーマ
+  description: 管理用の YAML（files.yml）の行のキーと型を受け持ち、管理用の YAML の行のキーを確かめるときに参照する。
+  tags:
+  - topic:スキーマ
+  - tool:project-index
+  visibility: internal
+- path: schemas/conversions/versions.yaml
+  name: 設計書の変換の版の一覧
+  description: スキーマの版ごとに変換をかける設計書の種類の一覧を受け持ち、設計書のスキーマの版を上げるときに参照する。
+  tags:
+  - topic:スキーマ
+  - topic:移行
+  - topic:バージョン
+  visibility: internal
+- path: schemas/conversions/v0.4.0.py
+  name: v0.4.0 の設計書の変換
+  description: v0.4.0 のスキーマへ設計書を書き換える変換を受け持ち、v0.4.0 の設計書の変換を確かめるときに参照する。
+  tags:
+  - topic:スキーマ
+  - topic:移行
+  visibility: internal
+- path: version.ini
+  name: リポジトリの版
+  description: mindstella のリリースの版を受け持ち、リリースで版を上げるときに参照する。
+  tags:
+  - topic:バージョン
+  visibility: internal
+- path: vite.config.ts
+  name: Vite の設定
+  description: React のプレビューの開発サーバーとビルドの設定を受け持ち、開発サーバーやビルドの出力を変えるときに参照する。
+  tags:
+  - topic:設定
+  - topic:ビルド
+  - tool:vite
+  visibility: internal
+- path: vite.export.config.ts
+  name: 書き出し用のビルドの設定
+  description: 配る書き出しの 1 枚の HTML を作るビルドの設定を受け持ち、配る書き出しのビルドを変えるときに参照する。
+  tags:
+  - topic:設定
+  - topic:書き出し
+  - tool:vite
+  visibility: internal
+- path: vitest.config.ts
+  name: Vitest の設定
+  description: フロントエンドの単体テストの環境と対象を受け持ち、フロントエンドのテストの環境を変えるときに参照する。
+  tags:
+  - topic:設定
+  - topic:単体テスト
+  - tool:vitest
+  visibility: internal

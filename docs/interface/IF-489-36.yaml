@@ -70,3 +70,4 @@ callers:
   - SC-489-20#
   - IF-489-56#
 test_file: tests/integration/server/test_server_stop.py
+visibility: internal

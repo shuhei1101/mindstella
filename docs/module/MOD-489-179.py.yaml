@@ -667,3 +667,5 @@ functions:
         condition: '`parametrize`: `v0.2.0/steps.yaml` が 3 手順 / `v0.3.0` のフォルダが無い'
         mock: なし
         expected: '`3` / `0`'
+visibility: internal
+lead: ワークスペースのバージョンから当てる移行の手順を並べ、1 つずつ当ててバージョンを書く。

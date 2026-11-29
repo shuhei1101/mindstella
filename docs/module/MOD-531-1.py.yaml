@@ -473,3 +473,5 @@ notes:
     | イベント名 | 水準 | いつ | 属性 |
     | --- | --- | --- | --- |
     | `mindstella.state.read_failed` | ERROR | `session.json`・`launch.json`・`workspaces.yaml` を JSON・YAML として読めない（呼び出し元へ送出する前に 1 回だけ書く） | ファイルのパス・理由 |
+visibility: internal
+lead: 常駐サーバーが持つ状態（配信しているワークスペースの ID の一覧・MindStella のセッション）の読み書き。

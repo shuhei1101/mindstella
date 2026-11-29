@@ -6,3 +6,4 @@ directory: |-
   plugins/mindstella/skills/mindmap/scripts/
     graph.py   逆向きの参照・影響・着手できる検討事項
   ```
+visibility: internal

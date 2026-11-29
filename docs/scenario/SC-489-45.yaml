@@ -693,3 +693,4 @@ notes:
   配る書き出し: 配る書き出しはコメント・返信の入力を持たないため、マイクのボタンも持たない
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
 test_file: tests/e2e/単一ユースケース/test_voice_comment.py
+visibility: internal

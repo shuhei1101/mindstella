@@ -117,3 +117,4 @@ functions:
         mock: なし
         expected: '`InvalidTranscriberError` で、`key` が誤っていた環境変数の名前、`value` がその値'
         exception: InvalidTranscriberError
+visibility: internal

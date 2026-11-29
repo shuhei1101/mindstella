@@ -189,3 +189,4 @@ refs:
   - IF-489-52#
   - IF-565-2#
 test_file: tests/integration/server/test_resume.py
+visibility: internal

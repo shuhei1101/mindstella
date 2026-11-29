@@ -56,3 +56,4 @@ minimal_guarantee: 表示の設定を変えても、ワークスペースの記�
 frequency: 複数人で同じワークスペースを見るたび
 priority: 中
 test_file: tests/e2e/複合ユースケース/test_display_prefs_per_person.py
+visibility: internal

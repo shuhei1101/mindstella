@@ -22,3 +22,4 @@ lead: ワークスペースの既定として保存する前に、今の既定�
 test_file: tests/integration/preview/test_spa_settings_confirm_screen.py
 refs:
   - IF-489-70#
+visibility: internal

@@ -229,3 +229,5 @@ functions:
         condition: '`decisions.yaml`・`../docs/D-1.mark.md`'
         mock: なし
         expected: '`.mindstella/decisions.yaml`・`docs/D-1.mark.md`'
+visibility: internal
+lead: 記録の ID の種類・記録と本文のフォルダ・設定のファイル名など、記録の置き場所の定数と変換。

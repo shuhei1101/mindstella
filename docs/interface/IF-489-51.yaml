@@ -442,3 +442,4 @@ constraints:
   - item: プリセットの件数
     constraint: '`preset_counts` は、設定の `presets` ごとに、タグの式に該当する全ての種類の項目の数。数え方は ER 図『ワークスペース』の `presets` の列の `eq`・`ne` の意味と、プリセットのツール・『ワークスペースの点検』と同じ'
 test_file: tests/integration/server/test_records.py
+visibility: internal

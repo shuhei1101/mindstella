@@ -117,3 +117,4 @@ functions:
         condition: '候補「UI」「画面」「旧画面」と、`parametrize`: 「ｕｉ」 / 「画」 / 「 」'
         mock: なし
         expected: 「UI」 / 「画面」（「旧画面」は含まない） / 空
+visibility: internal

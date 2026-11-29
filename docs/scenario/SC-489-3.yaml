@@ -577,3 +577,4 @@ test_file: tests/e2e/単一ユースケース/test_comment_select_send.py
 refs:
   - SC-582-1#
   - SC-489-45#
+visibility: internal

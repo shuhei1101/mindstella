@@ -67,3 +67,4 @@ catalogs:
 limitations:
   - item: 依存
     content: MarkupSafe に依存し、`pip install` で一緒に入る
+visibility: internal

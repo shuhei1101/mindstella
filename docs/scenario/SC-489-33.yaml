@@ -197,3 +197,4 @@ success_guarantee: 条件に合う項目のページと全体の件数・1 件�
 test_file: tests/e2e/単一ユースケース/test_record_search.py
 notes:
   project-index に移したもの: 探して空のときの外せる条件の案内・近いタグの案内・主題のタグを上に並べる並べ方は、project-index の `search_docs` が持たないため持ち越さない。主題のタグは `main_tags` の条件で絞る
+visibility: internal

@@ -59,3 +59,4 @@ limitations:
     content: '`.ts` の本体に import / export を書くとモジュール扱いになり、出力の末尾に `export {};` が残る。雛形が classic script として差し込むと構文エラーになり、ほかのファイルの名前空間ともつながらない。グローバルの型の割り当ては、出力しない `.d.ts` に置く'
   - item: ファイルの連結
     content: '6.0 からは `--outFile` が使えない（`module: none` が TS6046）。生成した `.js` をつなぐのは `build` の役目'
+visibility: internal

@@ -61,3 +61,4 @@ functions:
         expected: 2 つ目の `slug` が `linkHeadings` が付ける ID と同じ番号つき
 notes:
   単体テスト: 同じフォルダの `body-toc.test.ts` に置く
+visibility: internal

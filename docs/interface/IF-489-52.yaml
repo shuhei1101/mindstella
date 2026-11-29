@@ -960,3 +960,4 @@ refs:
   - ER-489-1#tables[mindstella-version.ini]
   - IF-531-1#
 test_file: tests/integration/server/test_migrate.py
+visibility: internal

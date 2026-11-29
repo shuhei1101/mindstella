@@ -264,3 +264,4 @@ refs:
   - SC-489-1#
   - IF-568-1#
 test_file: tests/integration/server/test_new_thread.py
+visibility: internal

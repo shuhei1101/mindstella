@@ -59,3 +59,4 @@ install: |-
   ```
 
   CI は `--with-deps` を付ける。
+visibility: internal

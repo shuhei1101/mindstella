@@ -831,3 +831,4 @@ function_types:
     returns:
       type: bytes
       description: 本文
+visibility: internal

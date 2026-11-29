@@ -265,3 +265,4 @@ functions:
 notes:
   フックの定義: '`hooks/hooks.json` は `PreToolUse` に `matcher` が `mcp__plugin_mindstella_mindstella__.*` の `command` のフックを 1 つ置き、コマンドをインターフェース定義『セッションの値の注入』の制約「起動するコマンド」の文字列にする'
   構文: '`inject_session.py` は先頭に `from __future__ import annotations` を置き、Python 3.8 で読める構文と標準ライブラリだけで書く（ツールを呼ぶたびにシステムの `python3` で起動するため。`check_env.py` と同じ）'
+visibility: internal

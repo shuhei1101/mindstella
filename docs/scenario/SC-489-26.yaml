@@ -167,3 +167,4 @@ minimal_guarantee: 注入に失敗しても MindStella のセッションの起�
 frequency: MindStella のセッションの起動・`/clear`・再起動・圧縮のたびに 1 回
 refs:
   - SC-582-1#
+visibility: internal

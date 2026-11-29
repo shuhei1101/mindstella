@@ -112,3 +112,4 @@ accessibility:
   - 「すべて既読にする」はボタンで、未読が 0 件の間は `disabled` にする
 test_file: tests/integration/storybook_react/test_history_dialog_stories.py
 refs: []
+visibility: internal

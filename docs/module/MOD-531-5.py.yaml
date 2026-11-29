@@ -89,3 +89,5 @@ notes:
     | --- | --- | --- | --- |
     | `mindstella.api.host_rejected` | WARN | `check_host` が 403 にした | `Host`・`Origin`・経路 |
     | `mindstella.api.unexpected_error` | ERROR | 経路の処理で `ApiError` でない例外を捕まえて 500 を返した（`logger.exception`） | 経路・メソッド |
+visibility: internal
+lead: MindStella の API の経路と、Host と Origin の確認・エラーの応答。

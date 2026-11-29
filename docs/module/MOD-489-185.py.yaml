@@ -58,3 +58,5 @@ functions:
         condition: 一番上が配列の `config.yaml`
         mock: なし
         expected: '`ValueError`。`config.yaml` が呼ぶ前と同じ'
+visibility: internal
+lead: 項目が使っているタグを、タグの語彙へ登録する移行の手順。

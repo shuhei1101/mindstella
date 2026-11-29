@@ -43,3 +43,4 @@ preconditions:
   - プラグイン mindstella をまだインストールしていない
 success_guarantee: プラグイン mindstella が有効な状態で入り、スキルのフォルダ `skills/mindmap/` を持つ。利用者の手元へ写されるのはプラグインのフォルダ（`plugins/mindstella/`）の中だけで、リポジトリの開発用のファイルは写されない。
 test_file: tests/e2e/単一ユースケース/test_plugin_install.py
+visibility: internal

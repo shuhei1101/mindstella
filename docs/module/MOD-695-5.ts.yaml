@@ -40,3 +40,4 @@ notes:
   単体テスト: 同じフォルダの `list-order-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
   使用する側: '検討事項・タスク・資料・記録の表の画面が、表・ボード・カードの描いた並びを `setOrders` し、項目を開くときは `usePreviewSearch` の `openItem(id, {fromList: true})` を呼ぶ。詳細パネルは `fromList` が真のときだけ `siblingOf` の結果を `DetailHeader` の `sibling` に渡し、前後は `openSibling` で開く'
 id: MOD-695-5
+visibility: internal

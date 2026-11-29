@@ -54,3 +54,4 @@ accessibility:
 refs:
   - IF-489-70#
 id: CMP-721-1
+visibility: internal

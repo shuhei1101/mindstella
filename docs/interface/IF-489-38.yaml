@@ -289,3 +289,4 @@ callers:
 test_file: tests/integration/server/test_ensure_server.py
 notes:
   systemd を使う端末: '端末に 1 つの常駐サーバーを、セッションを閉じても残る方法で持つ（A-119・D-285）。systemd --user が使えない端末は動作環境の外にする（非機能要件『OS』。PR #531 の確認ログ）'
+visibility: internal

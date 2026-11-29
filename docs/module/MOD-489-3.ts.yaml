@@ -33,3 +33,4 @@ functions:
         expected: '`getDefaultOptions().queries` の `staleTime` が 60000、`refetchOnWindowFocus` と `retry` が false'
 notes:
   単体テスト: 同じフォルダの `query-client.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal
