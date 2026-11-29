@@ -16,6 +16,7 @@ STATES = (
     "shared-docexportmenu--back-from-warn",
     "shared-docexportmenu--narrow",
     "shared-docexportmenu--warn-narrow",
+    "shared-docexportmenu--error-missing-files",
 )
 
 # 幅 390px の画面の大きさ
@@ -45,7 +46,7 @@ def test_choose(open_story: OpenStory) -> None:
     dialog = open_story("shared-docexportmenu--choose").get_by_role("dialog", name="エクスポート")
     group = dialog.get_by_role("group", name="エクスポート")
     html = group.get_by_role(
-        "button", name="HTML でエクスポート スタイルと用語のツールチップを含む 1 つのファイル"
+        "button", name="HTML でエクスポート スタイルと用語のツールチップを含む 1 つのファイル。動画・音声があれば zip"
     )
     # 検証
     expect(html).to_be_focused()
@@ -95,6 +96,25 @@ def test_error(open_story: OpenStory) -> None:
     )
     # 検証
     expect(dialog.get_by_role("alert")).to_have_text(ERROR_TEXT)
+    expect(dialog.get_by_role("button")).to_have_text(["戻る", "再試行"])
+    expect(dialog.get_by_role("button", name="再試行")).to_be_focused()
+
+
+# 本文が指すファイルを取れなかった文と、取れなかったファイルのパス
+MISSING_FILES_TEXT = "次のファイルを読み込めませんでした。ワークスペースの files/ にあるか確認して、再試行してください。"
+MISSING_FILES = ["../files/missing.mp4", "../files/voice.mp3"]
+
+
+def test_error_missing_files(open_story: OpenStory) -> None:
+    """本文が指すファイルを取れなかった。文の下にパスを 1 行ずつ並べて alert で伝え、下に「戻る」「再試行」。フォーカスは「再試行」（正常系）。"""
+    # 準備・実行
+    dialog = open_story("shared-docexportmenu--error-missing-files").get_by_role(
+        "dialog", name="エクスポートできませんでした"
+    )
+    # 検証
+    alert = dialog.get_by_role("alert")
+    expect(alert).to_contain_text(MISSING_FILES_TEXT)
+    expect(alert.get_by_role("listitem")).to_have_text(MISSING_FILES)
     expect(dialog.get_by_role("button")).to_have_text(["戻る", "再試行"])
     expect(dialog.get_by_role("button", name="再試行")).to_be_focused()
 
