@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 動画・音声を埋め込んだ資料を画面の「HTML でエクスポート」で書き出すときの渡し方（#589）
+    decision: HTML と `{資料の ID}_files/` を 1 つの zip にまとめてダウンロードする（推奨案 A）
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 4afa7ecb
+    thread: https://github.com/shuhei1101/mindstella/pull/754#discussion_r4729893772
