@@ -372,7 +372,6 @@ settings:
     description: MindStella のセッションに毎回守らせる決まり。並びの順に注入文と入力の「必ず守ること」に並べる。空の並びにすると共通の決まりを入れない
     missing: ファイルが無いときは常駐サーバーが起動時に最初の決まり 3 件で作る。中身が空（YAML が `null`）のときはログに残さず 0 件として扱う。中身があってキーが無いときはスキーマに合わないとしてログに残し、0 件として扱う
     reload: immediate
-    status: planned
     visibility: user
     refs:
       - SC-489-26#
@@ -386,7 +385,6 @@ settings:
     required: true
     description: 守らせることを 1 つの文で記載する。空の文字列はスキーマに合わない
     reload: immediate
-    status: planned
     visibility: user
     refs:
       - SC-489-26#
@@ -399,7 +397,6 @@ settings:
     description: 内容を守るときの前提や例。注入文と入力では、内容の下に並べる
     missing: 内容だけを並べる
     reload: immediate
-    status: planned
     visibility: user
     refs:
       - SC-489-26#
