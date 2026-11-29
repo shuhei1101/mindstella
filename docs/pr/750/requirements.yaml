@@ -1,44 +1,52 @@
 docs:
   - page: project-index.yaml
     new: false
-    change: documents[] に新しく配置する管理用の YAML の行を追加し、既存の行の exclude を推奨の範囲に合わせて絞る。instructions の管理用の YAML の一覧を追従させる
-    status: todo
+    change: files_root を直下の files.yml へ、files_mock・prompts-mindstella の行と prompt-doc の変換を追加し、目次の行から docs/pr/ を除く。instructions の管理用の YAML の一覧を追従させる
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T01:15:47.901464+00:00'
   - page: docs/_root/files.yml
     new: false
-    change: docs/ 直下と種類のフォルダの README.md の行を追加し、既存の行のメタデータを見直す
-    status: todo
+    change: 行を直下の files.yml へ移して削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T01:15:47.901464+00:00'
   - page: docs/guide/files.yml
     new: false
-    change: 目次の Markdown（README.md・はじめに.md・使い方.md・リファレンス.md）の行を追加し、既存の行のメタデータを見直す
-    status: todo
+    change: 確認の時点を記録する（目次の Markdown は公開ドキュメントのタブの入口として exclude のままにする）
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T01:15:47.901464+00:00'
   - page: plugins/mindstella/files.yml
     new: false
-    change: exclude の残りのうち生成物・バイナリ以外の行を追加し、既存の行のメタデータを見直す
-    status: todo
+    change: プロンプトの行の文書になる content/prompts/ の行を削除し、確認の時点を記録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T01:15:47.901464+00:00'
   - page: frontend/files.yml
     new: false
-    change: exclude の残りのうち生成物以外の行を追加し、既存の行のメタデータを見直す
-    status: todo
+    change: 機械的に付いた名前・概要文（import 文・名前の繰り返し）の 140 行を設計書から付け直し、テストの tests を対象のコードへ向け、行の無い 4 ファイルの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T01:15:47.901464+00:00'
   - page: tests/files.yml
     new: false
-    change: tests/integration/ の行の無いファイルの行を追加し、既存の行のメタデータを見直す
-    status: todo
+    change: 改名された register.py を指す tests の関連を直し、確認の時点を記録する
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T01:15:47.901464+00:00'
   - page: files.yml
     new: true
-    change: 直下のファイル（README.md・CLAUDE.md・設定ファイル）の管理用の YAML を新規作成する
-    status: todo
-  - page: schemas/files.yml
+    change: 直下・docs/ 直下・種類のフォルダの README.md・スキーマ・公開ドキュメントのテーマ・Storybook の設定・マーケットプレイスの定義の管理用の YAML を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T01:15:47.901464+00:00'
+  - page: docs/mock/files.yml
     new: true
-    change: 設計書のスキーマと変換のスクリプトの管理用の YAML を新規作成する
-    status: todo
-  - page: docs/_theme/files.yml
-    new: true
-    change: 開発ドキュメントのテーマ・ナビゲーションの管理用の YAML を新規作成する（ベンダーのファイルと生成物は exclude）
-    status: todo
-  - page: .storybook-react/files.yml
-    new: true
-    change: Storybook の設定の管理用の YAML を新規作成する（テスト用のバイナリと生成物は exclude）
-    status: todo
+    change: モックの入口・画面ごとの目次・部品・デザインスタイル・Issue ごとの索引の管理用の YAML を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T01:15:47.901464+00:00'
 scope_out:
   - item: docs/pr/ の PR ドキュメントを検索の対象に入れる
     reason: PR ごとの作業の記録で設計の正本ではなく、検索の結果を埋もれさせる（shuhei1101/project-index#132 と同じ判断）
@@ -46,3 +54,9 @@ scope_out:
   - item: dev-docs の画面のタブとサイドバーのグループの定義
     reason: '要望に含まれない。検索の対象を広げた後に #543 で定義する'
     plan: '#543'
+  - item: プロンプトの行を並べる nav のタブ
+    reason: 'setup は nav が無い配信元に行ごとの auto のタブを作るが、タブとサイドバーの定義は #543 がこの作業の後に決める'
+    plan: '#543'
+  - item: docs/mock/pages/{画面}/{Issue}/ の案ごとの目次と docs/mock/refs/{Issue}/ のリンク集の行
+    reason: 画面ごとの目次が案の一覧を持ち、案ごとに名前と概要文を付けても検索の手がかりにならない
+    plan: none
