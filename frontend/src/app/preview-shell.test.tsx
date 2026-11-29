@@ -369,7 +369,7 @@ describe("PreviewShell", () => {
     // 実行
     fireEvent.pointerDown(await within(detail).findByText("T-1の本文"));
     const afterDetail = detail.className;
-    fireEvent.pointerDown(within(comments).getAllByRole("button")[0]);
+    fireEvent.pointerDown(comments);
     // 検証
     if (pinned) {
       expect(afterDetail).toContain("lg:z-35");

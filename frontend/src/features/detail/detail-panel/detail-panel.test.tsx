@@ -205,12 +205,13 @@ describe("DetailPanel", () => {
 
   // 左のパネルと重なる間は、最後に操作した側を前に出す（正常系）
   test.each([
-    { name: "開いた直後", overlapsLeft: true, operate: async (): Promise<void> => undefined, expected: "lg:z-35" },
+    { name: "開いた直後", overlapsLeft: true, operate: (): Promise<void> => Promise.resolve(), expected: "lg:z-35" },
     {
       name: "左のパネルを前に出した",
       overlapsLeft: true,
-      operate: async (): Promise<void> => {
+      operate: (): Promise<void> => {
         act(() => usePanelFrontStore.getState().bringToFront("left"));
+        return Promise.resolve();
       },
       expected: "lg:z-30",
     },
@@ -235,7 +236,7 @@ describe("DetailPanel", () => {
       },
       expected: "lg:z-35",
     },
-    { name: "重ならない", overlapsLeft: false, operate: async (): Promise<void> => undefined, expected: null },
+    { name: "重ならない", overlapsLeft: false, operate: (): Promise<void> => Promise.resolve(), expected: null },
   ])("detail_panel_front_when_operated: $name", async ({ overlapsLeft, operate, expected }) => {
     // 準備
     window.innerWidth = 1440;
