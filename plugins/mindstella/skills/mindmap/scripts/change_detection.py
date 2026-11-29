@@ -342,8 +342,9 @@ class ChangeDetector:
         diff = diff_snapshots(self._snapshot, current)
         # 用語集の照合に使用するファイルが変わった: 書いた元によらず照合する
         if touches_glossary(self._snapshot, current):
-            self._glossary_pending = True
+            # 番号を先に進める（照合のスレッドが番号を比べた直後に真へ戻すため、取りこぼさない）
             self._glossary_generation += 1
+            self._glossary_pending = True
         found = writer or classify_writer(self._snapshot, current, self._root, self._state_dir)
         # 違いが無いか Git の操作: 前回の中身を置き換えるだけ
         if diff.is_empty() or found == Writer.GIT:
