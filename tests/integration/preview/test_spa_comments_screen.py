@@ -476,9 +476,9 @@ def test_resizer_initial_value(page: Page, spa_comments_preview: tuple[str, Path
     # 実行（上限を超える幅で開き直す）
     page.evaluate(f"sessionStorage.setItem({_LEFT_WIDTH_KEY_JS}, '1200')")
     page.reload()
-    # 検証（上限は表示の幅 × 2/3）
-    expect(_resizer(page)).to_have_attribute("aria-valuemax", "960")
-    expect(_resizer(page)).to_have_attribute("aria-valuenow", "960")
+    # 検証（上限は表示の幅 × 4/5）
+    expect(_resizer(page)).to_have_attribute("aria-valuemax", "1152")
+    expect(_resizer(page)).to_have_attribute("aria-valuenow", "1152")
     assert page.evaluate(f"sessionStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "1200"
 
 
@@ -499,8 +499,8 @@ def test_resizer_action(page: Page, spa_comments_preview: tuple[str, Path]) -> N
     page.keyboard.press("Home")
     expect(resizer).to_have_attribute("aria-valuenow", "320")
     page.keyboard.press("End")
-    expect(resizer).to_have_attribute("aria-valuenow", "960")
-    assert page.evaluate(f"sessionStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "960"
+    expect(resizer).to_have_attribute("aria-valuenow", "1152")
+    assert page.evaluate(f"sessionStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "1152"
     # 実行・検証（ドラッグ）
     page.keyboard.press("Home")
     box = resizer.bounding_box()
@@ -516,16 +516,16 @@ def test_resizer_action(page: Page, spa_comments_preview: tuple[str, Path]) -> N
 
 
 def test_resizer_max_when_detail_open(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """詳細パネルを開いていても、上限は表示の幅 × 2/3 のまま。重なったときはコメントの一覧を詳細パネルより前に出す（正常系）。"""
+    """詳細パネルを開いていても、上限は表示の幅 × 4/5 のまま。重なったときはコメントの一覧を詳細パネルより前に出す（正常系）。"""
     # 準備・実行
     page.set_viewport_size(WIDE_SIZE)
     _open(page, spa_comments_preview, "&id=D-1")
     resizer = _resizer(page)
     resizer.focus()
     page.keyboard.press("End")
-    # 検証（1440 × 2/3）
-    expect(resizer).to_have_attribute("aria-valuemax", "960")
-    expect(resizer).to_have_attribute("aria-valuenow", "960")
+    # 検証（1440 × 4/5）
+    expect(resizer).to_have_attribute("aria-valuemax", "1152")
+    expect(resizer).to_have_attribute("aria-valuenow", "1152")
     # 検証（重なった所では、コメントの一覧が前にある）
     detail = page.get_by_role("complementary", name="詳細").bounding_box()
     panel = _panel(page).bounding_box()
@@ -533,6 +533,52 @@ def test_resizer_max_when_detail_open(page: Page, spa_comments_preview: tuple[st
     x = (max(detail["x"], panel["x"]) + min(detail["x"] + detail["width"], panel["x"] + panel["width"])) / 2
     y = panel["y"] + panel["height"] / 2
     assert page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('aside, section')?.getAttribute('aria-label')", [x, y]) == _panel(page).get_attribute("aria-label")
+
+
+def _front_label(page: Page, first: Locator, second: Locator) -> str | None:
+    """2 つのパネルが重なった範囲の中央にある要素の、最も近い aside・section の読み上げの名前を返却する。"""
+    a = first.bounding_box()
+    b = second.bounding_box()
+    assert a is not None and b is not None
+    left = max(a["x"], b["x"])
+    right = min(a["x"] + a["width"], b["x"] + b["width"])
+    assert left < right, "パネルが重なっていません"
+    x = (left + right) / 2
+    y = max(a["y"], b["y"]) + 120
+    return page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('aside, section')?.getAttribute('aria-label')", [x, y])
+
+
+def test_overlap_front_when_pinned(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """ピン止めした一覧と詳細パネルが重なるときは、最後に操作した側を前に出し、後ろの側も重なっていない範囲を押すと前に出る（正常系）。"""
+    # 準備（ピン止めして詳細パネルを開き、一覧を上限まで広げて重ねる）
+    page.set_viewport_size(WIDE_SIZE)
+    _open(page, spa_comments_preview)
+    _panel(page).get_by_role("button", name="ピン止めする（外側を押しても閉じない）").click()
+    _open(page, spa_comments_preview, "&id=D-1")
+    detail = page.get_by_role("complementary", name="詳細")
+    expect(detail).to_be_visible()
+    _resizer(page).focus()
+    page.keyboard.press("End")
+    panel_label = _panel(page).get_attribute("aria-label")
+    detail_label = detail.get_attribute("aria-label")
+    # 検証（幅の区切りを動かした一覧が前）
+    assert _front_label(page, _panel(page), detail) == panel_label
+    # 実行（詳細パネルの重なっていない範囲を押す）
+    detail_box = detail.bounding_box()
+    assert detail_box is not None
+    page.mouse.click(detail_box["x"] + detail_box["width"] - 24, detail_box["y"] + detail_box["height"] / 2)
+    # 検証（詳細パネルが前で、一覧は閉じず操作できる）
+    assert _front_label(page, _panel(page), detail) == detail_label
+    expect(_panel(page)).to_be_visible()
+    expect(_panel(page)).not_to_have_attribute("inert", "")
+    # 実行（一覧の重なっていない範囲を押す）
+    panel_box = _panel(page).bounding_box()
+    assert panel_box is not None
+    page.mouse.click(panel_box["x"] + 24, panel_box["y"] + panel_box["height"] / 2)
+    # 検証（一覧が前で、詳細パネルも閉じない）
+    assert _front_label(page, _panel(page), detail) == panel_label
+    expect(detail).to_be_visible()
+    expect(detail).not_to_have_attribute("inert", "")
 
 
 def test_left_width_shared(page: Page, spa_comments_preview: tuple[str, Path]) -> None:

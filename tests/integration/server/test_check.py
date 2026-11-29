@@ -365,3 +365,29 @@ def test_normal_when_user_choice_mismatch(
     assert "adopt" in problems[1]["detail"]
     assert all(row["id"] != "D-3" for row in result.data["problems"])
     assert snapshot_tree(root) == before
+
+
+# 列 スキル・効き方 の表を、意味の列に表に無い列名 説明 を指定した用語集の表のマーカーで囲んだ資料の本文
+GLOSSARY_MISSING_COLUMN_BODY = (
+    '<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "説明"}} -->\n\n'
+    "| スキル | 効き方 |\n| --- | --- |\n| 眠気のスキル | 相手を眠らせる |\n\n<!-- /glossary -->\n"
+)
+
+
+def test_normal_when_glossary_table_column_missing(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
+) -> None:
+    """用語集の表のマーカーが指定した列が表に無い資料を glossary_table で返す（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": GLOSSARY_MISSING_COLUMN_BODY}
+    )
+    # 実行
+    result = call_tool("check", workspace=str(root))
+    # 検証
+    assert result.is_error is False
+    assert result.data is not None
+    assert result.data["ok"] is False
+    found = [row for row in result.data["problems"] if row["kind"] == "glossary_table"]
+    assert [(row["file"], row["id"], row["key"]) for row in found] == [("docs/A-1.mark.md", "A-1", "glossary[1]")]
+    assert "説明" in found[0]["detail"]

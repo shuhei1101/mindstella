@@ -235,6 +235,24 @@ def test_plan_glossary_when_same() -> None:
     assert operations == []
 
 
+@pytest.mark.parametrize(
+    ("tags", "expected"),
+    [
+        pytest.param([{"name": "スキル"}], [], id="same"),
+        pytest.param([{"name": "手で付けた", "main": True}], [{"tags": ["手で付けた", "スキル"]}], id="added"),
+    ],
+)
+def test_plan_glossary_when_tag_objects(tags: list[dict[str, Any]], expected: list[dict[str, Any]]) -> None:
+    """project-index が名前のオブジェクトで返却したタグを名前の並びで比べ、書き込むタグは名前の文字列にする（正常系）。"""
+    # 準備
+    sources = _sources({"A-1": [_row("眠気", "眠くする")]}, tags=("スキル",))
+    term = _term({"id": "G-1", "title": "眠気", "meaning": "眠くする", "source_doc": "A-1", "tags": tags})
+    # 実行
+    operations = plan_glossary(sources, [term], _no_ids)
+    # 検証
+    assert [operation["set"] for operation in operations] == expected
+
+
 def test_plan_glossary_when_renamed() -> None:
     """意味が同じ行が 1 つだけ別の名前で現れたら名前の変更にする（正常系）。"""
     # 準備

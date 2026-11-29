@@ -479,6 +479,12 @@ def _tool_result(text: str, *, is_error: bool) -> CallToolResult:
 # create の ID が既にある文書と重なったときの write_docs のエラーの本文
 ID_CONFLICT = "ValidationFailedError: 検査に通らない操作があります: 1 件\nviolations:\n- index: 0\n  path: operations[0].id\n  rule: G-1 は既にあります\n"
 
+# ID が既にある create を引数の誤りで断った write_docs のエラーの本文
+ID_CONFLICT_ARGUMENT = "InvalidArgumentError: 引数が正しくありません: 1 件\nviolations:\n- fix: 別の ID にしてください\n  index: 0\n  path: operations[0].id\n  rule: G-1 は既にあります\n"
+
+# update の引数の違反（タグが文字列の配列でない）の write_docs のエラーの本文
+TAGS_ARGUMENT = "InvalidArgumentError: 引数が正しくありません: 1 件\nviolations:\n- index: 0\n  path: operations[0].set.tags\n  rule: tags は名前（文字列）の配列で指定します\n"
+
 # update のスキーマの違反の write_docs のエラーの本文
 SCHEMA_VIOLATION = "ValidationFailedError: 検査に通らない操作があります: 1 件\nviolations:\n- index: 0\n  path: operations[0].meaning\n  rule: 1 is not of type 'string'\n"
 
@@ -513,6 +519,7 @@ def test_list_terms(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         pytest.param(_tool_result("VersionMismatchError: G-1 のバージョンが違います", is_error=True), "conflict", id="version"),
         pytest.param(_tool_result("DocumentNotFoundError: G-9 がありません", is_error=True), "conflict", id="not_found"),
         pytest.param(_tool_result(ID_CONFLICT, is_error=True), "conflict", id="id_conflict"),
+        pytest.param(_tool_result(ID_CONFLICT_ARGUMENT, is_error=True), "conflict", id="id_conflict_argument"),
     ],
 )
 def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -532,6 +539,7 @@ def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.M
     "text",
     [
         pytest.param(SCHEMA_VIOLATION, id="schema"),
+        pytest.param(TAGS_ARGUMENT, id="argument"),
         pytest.param("SourceNotWritableError: 書き込めない配信元です", id="not_writable"),
     ],
 )

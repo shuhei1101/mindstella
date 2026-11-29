@@ -2079,6 +2079,14 @@ files:
   related:
   - to: CMP-695-4
     type: see_also
+- path: project_index_fixtures.py
+  name: 実際の project-index を起動する結合テストの補助
+  description: 手元のクローンの project-index をテストごとの端末の設定で起動する関数と、文書の MCP の write_docs の要求の前に割り込む HTTP の中継。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:pytest
+  - tool:project-index
+  - topic:ヘルパー
+  - topic:結合テスト
 - path: session_fixtures.py
   name: 'MindStella の API の結合テストの共通の '
   description: MindStella の API の結合テストの共通の fixture（project-index の Mock・偽の claude と claude-balancer・専用の tmux・常駐サーバー）。MindStella の API の結合テストの共通の を変更するときに読む。
