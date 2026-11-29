@@ -5,15 +5,15 @@ issue: 520
 primary_actor: 常駐サーバー
 stakeholders:
   - name: 利用者
-    interest: アカウントが利用上限に達しても、利用上限で応答が途中で止まる前に別のアカウントへ切り替わり、MindStella のセッションが落ちても、リセットや起動のコマンドを待たずに同じ会話の続きから話し合いを続けられる。アカウントを指定して起動した MindStella のセッションは、再起動しても指定したアカウントのまま続き、指定したアカウントが利用上限に達するかしきい値以上になったときだけ、設定に従って指定を解除して別のアカウントへ切り替わる。再起動できないときは理由が分かり、送信したコメントが消えない
+    interest: アカウントが利用上限に達しても、利用上限で応答が途中で止まる前に別のアカウントへ切り替わり、MindStella のセッションが落ちても、リセットや起動のコマンドを待たずに同じ会話の続きから話し合いを続けられる。アカウントを指定して起動した MindStella のセッションは、再起動しても指定したアカウントのまま続き、指定したアカウントが利用上限に達するかしきい値以上になったときだけ、設定に従って指定を解除して別のアカウントへ切り替わる。再起動できないときは理由が分かり、送信したコメントが消えない。週の利用枠を使い切るために、画面で使用中のアカウントを確認し、切り替え先のアカウントを入力してそのアカウントで再起動でき、切り替えたアカウントが以後の再起動とワークスペースを開き直したときの指定になる
   - name: 外部のアプリ
-    interest: MindStella のセッションの ID が再起動で変わらず、再起動の途中・失敗の理由を API で確かめられる
-trigger: StopFailure のフックが利用上限を送信する・常駐サーバーが一定の間隔で確かめた使用中のアカウントの利用枠がしきい値以上になる・MindStella のセッションが無いワークスペースへコメントが届く・外部のアプリが再起動を依頼する（`POST /workspaces/{id}/sessions/{session}/restart`）
+    interest: MindStella のセッションの ID が再起動で変わらず、再起動の途中・失敗の理由を API で確かめられる。再起動の依頼に切り替え先のアカウントと前の会話を引き継ぐかを添えられる
+trigger: StopFailure のフックが利用上限を送信する・常駐サーバーが一定の間隔で確かめた使用中のアカウントの利用枠がしきい値以上になる・MindStella のセッションが無いワークスペースへコメントが届く・外部のアプリが再起動を依頼する（`POST /workspaces/{id}/sessions/{session}/restart`）・利用者が画面で切り替え先のアカウントを入力して再起動を依頼する
 preconditions:
   - MindStella のセッションが、単一ユースケース『外部のアプリから起動する』か『端末から起動する』で一度起動している
   - ワークスペースがクローズ待ちでもクローズ済みでもない
-success_guarantee: MindStella のセッションが同じ MindStella のセッションの ID のまま起動中に戻り、状態に新しい Claude Code の `session_id` が記録されている。前の会話を引き継いで再起動する。再起動の前に届いていたコメントは、再起動した MindStella のセッションに取り込み待ちとして届く。
-minimal_guarantee: 再起動に失敗しても、届いたコメントは取り込み待ちのスレッドに残り、失敗した段階と理由が状態に記録されて『MindStella のセッションの一覧』で分かる。再起動の途中に失敗したときは、起動したプロセスを止めて tmux のペインを閉じる。しきい値の契機は、止める前に切り替え先のアカウントが無いと分かったときと利用枠を確かめられないときに止めず、今のアカウントで続ける。指定の解除をオフにした MindStella のセッションは、指定したアカウント以外では再起動しない。
+success_guarantee: MindStella のセッションが同じ MindStella のセッションの ID のまま起動中に戻り、状態に新しい Claude Code の `session_id` が記録されている。前の会話を引き継いで再起動する。アカウントを切り替えた再起動は、切り替えたアカウントで起動し、前の会話を引き継ぐと指定したときだけ引き継ぐ。切り替えたアカウントが、以後の再起動とワークスペースを開き直したときの指定になっている。再起動の前に届いていたコメントは、再起動した MindStella のセッションに取り込み待ちとして届く。
+minimal_guarantee: 再起動に失敗しても、届いたコメントは取り込み待ちのスレッドに残り、失敗した段階と理由が状態に記録されて『MindStella のセッションの一覧』で分かる。再起動の途中に失敗したときは、起動したプロセスを止めて tmux のペインを閉じる。しきい値の契機は、止める前に切り替え先のアカウントが無いと分かったときと利用枠を確かめられないときに止めず、今のアカウントで続ける。指定の解除をオフにした MindStella のセッションは、指定したアカウント以外では再起動しない。切り替え先のアカウントが無いときは、止めずに今の MindStella のセッションとアカウントの指定のまま続け、無いことを依頼元へ返却する。
 frequency: 利用上限・しきい値・落ちた後のコメント・再起動の依頼のたびに 1 回
 priority: 高
 scenarios:
@@ -652,6 +652,123 @@ scenarios:
       - プレビューに、追加の MCP とプラグインの記録が無く、それらを付けずに起動したことの警告が出る
       - MindStella のセッションは起動中のままで、コメントを送信できる
     test: test_normal_when_launch_record_missing_shown
+  - name: 正常シナリオ（画面でアカウントを切り替えて新規の会話で再起動する）
+    setup:
+      - name: Mock
+        description: claude-balancer（`exec` で受けた引数を記録し、`--account` があればそのアカウントの `CLAUDE_CONFIG_DIR` で `--` の後のコマンドを実行する）・Claude Code（引数と `CLAUDE_CONFIG_DIR` を記録し、SessionStart のフックを叩いて待ち、`/exit` が貼られたら SessionEnd のフックを叩いて終わる）。プレビューは実際のブラウザで開く
+      - name: 常駐サーバー
+        description: 正常シナリオ（利用上限）と同じ
+      - name: tmux
+        description: 正常シナリオ（利用上限）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションがアカウントを指定せずにアカウント A で起動中で、取り込み待ちのスレッドを 1 件持つ。アカウント B の設定のフォルダが端末にあり、claude-balancer に登録されている
+      - name: 切り替え先のアカウント
+        description: 利用者が入力するアカウント B の設定のフォルダ
+        notes: '`~` から始まるパス（aituber の設定の `claude.config_dir` と同じ書き方）'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SRV as 常駐サーバー
+        participant CC as MindStella のセッション
+        participant CB as claude-balancer
+
+        U->>P: 使用中のアカウントを確認する
+        P->>SRV: MindStella のセッションの状態を取得する
+        SRV-->>P: 使用中のアカウント A
+        U->>P: 切り替え先にアカウント B を入力し、会話は新規のまま再起動する
+        P->>SRV: アカウント B・新規の会話で再起動を依頼する
+        SRV->>SRV: アカウント B があるかを確かめる
+        SRV-->>P: 受け付けた
+        SRV->>CC: 止めて tmux のペインを閉じる
+        SRV->>CB: アカウント B を指定して exec を起動する（--account B・--resume なし）
+        CB->>CC: アカウント B で新規の会話で起動する
+        CC->>SRV: SessionStart（startup）で登録する
+        SRV-->>P: 起動中に戻った
+        P-->>U: 使用中のアカウント B
+      ```
+
+      <!-- /map -->
+    expected:
+      - Mock の claude-balancer が 2 回目に受けた引数に、`--account` とアカウント B の設定のフォルダの絶対パスがあり、`--resume` が無い
+      - 2 回目に起動した Claude Code の `CLAUDE_CONFIG_DIR` がアカウント B の設定のフォルダである
+      - 『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返し、アカウントが B である
+      - 画面の使用中のアカウントが B になっている
+      - 取り込み待ちのスレッドが残っている
+    test: test_normal_when_account_switched_from_preview
+  - name: 正常シナリオ（アカウントを切り替えて前の会話を引き継ぐ）
+    setup:
+      - name: Mock
+        description: claude-balancer・Claude Code（正常シナリオ（画面でアカウントを切り替えて新規の会話で再起動する）と同じ）
+      - name: 常駐サーバー
+        description: 正常シナリオ（利用上限）と同じ
+      - name: tmux
+        description: 正常シナリオ（利用上限）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションがアカウント A を指定して起動中。アカウント B の設定のフォルダが端末にあり、claude-balancer に登録されている
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant API as MindStella の API
+        participant MGR as セッションの管理
+        participant CC as MindStella のセッション
+        participant CB as claude-balancer
+
+        APP->>API: アカウント B・前の会話を引き継ぐと添えて再起動を依頼する
+        API->>MGR: アカウント B があるかを確かめ、再起動を依頼する
+        API-->>APP: 受け付けた
+        MGR->>MGR: アカウントの指定を B に書き換える
+        MGR->>CC: 止めて tmux のペインを閉じる
+        MGR->>CB: アカウント B を指定して exec を起動する（--account B・claude --resume {前の session_id}）
+        CB->>CC: アカウント B で前の会話を引き継いで起動する
+        APP->>API: アカウントを添えずに再起動を依頼する
+        MGR->>CB: 指定したアカウント B で exec を起動する（--account B）
+      ```
+    expected:
+      - Mock の claude-balancer が 2 回目に受けた引数に、`--account` とアカウント B の設定のフォルダ、`--resume` と 1 回目の `session_id` がある
+      - Mock の claude-balancer が 3 回目に受けた引数に、`--account` とアカウント B の設定のフォルダがある
+      - 『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返し、アカウントが B である
+    test: test_normal_when_account_switched_with_resume
+  - name: 異常シナリオ（切り替え先のアカウントが無い）
+    setup:
+      - name: Mock
+        description: claude-balancer・Claude Code（正常シナリオ（画面でアカウントを切り替えて新規の会話で再起動する）と同じ）。プレビューは実際のブラウザで開く
+      - name: 常駐サーバー
+        description: 正常シナリオ（利用上限）と同じ
+      - name: tmux
+        description: 正常シナリオ（利用上限）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションがアカウント A を指定して起動中
+      - name: 切り替え先のアカウント
+        description: 端末に無く、claude-balancer にも登録されていない設定のフォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SRV as 常駐サーバー
+
+        U->>P: 切り替え先に無いアカウントを入力して再起動する
+        P->>SRV: そのアカウントで再起動を依頼する
+        SRV->>SRV: アカウントがあるかを確かめる
+        SRV-->>P: アカウントが無い
+        P-->>U: 入力欄の近くに、アカウントが無いことの警告
+      ```
+
+      <!-- /map -->
+    expected:
+      - 画面に、入力したアカウントが無いことの警告が出る
+      - Mock の claude-balancer が `exec` を 1 回だけ受けている
+      - Mock の Claude Code が `/exit` を受けていない
+      - 『MindStella のセッションの一覧』が、同じ MindStella のセッションの ID を `running` で返し、アカウントが A である
+      - 続けてアカウントを添えずに再起動を依頼すると、Mock の claude-balancer が受けた引数の `--account` がアカウント A の設定のフォルダである
+    test: test_error_when_switch_account_missing
 refs:
   - SC-531-1#
   - SC-531-2#
@@ -666,6 +783,7 @@ notes:
     | しきい値 | 前の会話を引き継ぐ（`--resume`） | しきい値以上のアカウントは claude-balancer の貸与の判定で除外される。切り替え先のアカウントが無ければ再起動しない |
     | 落ちた・無操作の上限で止めた後のコメント | 前の会話を引き継ぐ | `--resume` で claude-balancer が前回のアカウントを優先する |
     | 再起動の依頼 | 前の会話を引き継ぐ | `--resume` で claude-balancer が前回のアカウントを優先する |
+    | アカウントを切り替えた再起動の依頼 | 前の会話を引き継ぐと指定したときだけ引き継ぐ。画面の既定は新規の会話 | 切り替えたアカウントを `--account` で借り、以後はそのアカウントを指定した MindStella のセッションとして扱う |
 
     アカウントを指定して起動した MindStella のセッションは、どの契機でも指定したアカウントを `--account` で借りる。ただし、利用上限・しきい値の契機では、mindstella のホームの設定の指定の解除がオン（既定）なら指定を解除して上の表のとおりに借り、以降はアカウントを指定しない MindStella のセッションとして扱う。指定の解除がオフなら、しきい値では再起動せず、利用上限では止めたまま再起動しない。
     それ以外の契機で、指定したアカウントがしきい値以上か利用上限で `exec --account` が借りられず `125` で終わったときは、指定の解除がオンなら指定を解除してアカウントを指定せずに 1 回だけ再度借りること、オフなら落ちた状態と理由を記録する。
