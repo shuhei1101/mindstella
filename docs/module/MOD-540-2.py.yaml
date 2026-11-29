@@ -121,6 +121,14 @@ classes:
         type: str | None
         access: 内部 (_)
         description: 最後に `glossary_rejected` でログに残したエラーの本文（書き込めたら `None` に戻す）
+      - name: _glossary_generation
+        type: int
+        access: 内部 (_)
+        description: 照合が要る書き換えを見つけるたびに 1 進める番号（照合の途中に書き換わったら、照合を済ませても `_glossary_pending` を真のままにするため）
+      - name: _glossary_thread
+        type: threading.Thread | None
+        access: 内部 (_)
+        description: 用語集を照合するデーモンのスレッド（project-index の待ちで変更の検知を止めないよう、検知のスレッドと分ける。同時に 1 本だけ動かす）
     methods:
       - name: start
         title: 検知を始める
@@ -159,14 +167,16 @@ classes:
           2. 書き換えの鍵と `.mindstella.lock` を取り（『読み書きと検証』の `workspace_lock`）、今の中身を読む（`take_snapshot`）
              - 種類の YAML が読めない・`items` が配列でない場合、そのファイルは前回の中身のままにして比べない。初めてのときだけログに残す
                - `[WARNING]` `[change-detection] {ワークスペースの ID} unreadable: {ファイル}`
-          3. 書いた元を見分け（`classify_writer`）、違いを求める（`diff_snapshots`）。前回と今の中身で用語集の照合に使用するファイルが違えば、書いた元によらず `_glossary_pending` を真にする（`touches_glossary`）
+          3. 書いた元を見分け（`classify_writer`）、違いを求める（`diff_snapshots`）。前回と今の中身で用語集の照合に使用するファイルが違えば、書いた元によらず `_glossary_pending` を真にし、`_glossary_generation` を 1 進める（`touches_glossary`）
              - 違いが無い、または書いた元が `git` の場合、前回の中身を置き換えるだけにする
              - それ以外の場合、記録して（`record_diff`）、前回の中身を置き換え、`snapshot/` に書く（`save_snapshot`）。書いた元が `external` なら `_external_since` を今にする
              - 記録で `WriteFailedError` が起きた場合、前回の中身を置き換えずにログに残す（次の回で再記録する）
                - `[ERROR]` `[change-detection] {ワークスペースの ID} write_failed: {パス}`
              - 重なった ID を求め（`find_duplicate_ids`）、前に知らせたものと違えば `_duplicates` を置き換え、ペインへ貼り付ける（`paste_duplicates`）
           4. `_external_since` から `EXTERNAL_COMMIT_DELAY_SEC` が過ぎていれば、鍵とロックを取って外部の変更をまとめ（『変更履歴』の `flush_pending` を `ai` で呼ぶのと同じく、`pending.by` が `external` のときだけ `commit_pending` で説明 `EXTERNAL_SUMMARY`・`by: external`）、`_external_since` を `None` にする
-          5. `_glossary_pending` が真で、`_glossary_retry_at` が `None` か過ぎていて、`.git/MERGE_HEAD`・`.git/index.lock` が無ければ、鍵とロックを放した後に用語集を照合する（`sync_glossary`。project-index の `write_docs` は `.mindstella.lock` を取らず、待ちの間にツールの書き込みを止めないため）
+          5. `_glossary_pending` が真で、`_glossary_retry_at` が `None` か過ぎていて、`.git/MERGE_HEAD`・`.git/index.lock` が無く、`_glossary_thread` が動いていなければ、鍵とロックを放した後に照合のデーモンのスレッドを始め、待たずに戻る（スレッドは `sync_glossary` を 1 回呼ぶ。project-index の `write_docs` は `.mindstella.lock` を取らず、待ちの間にツールの書き込みを止めないため。project-index に届かない・応答が遅い間も変更の検知を止めないため）
+             - `sync_glossary` が例外を送出した場合、ログに残して `_glossary_pending` を真のままにする（次の `poll` で照合し直す）
+               - `[ERROR]` `[change-detection] {ワークスペースの ID} glossary_failed`
         unit_tests:
           - name: test_poll_when_external
             case: 正常
@@ -198,6 +208,12 @@ classes:
             condition: ID が D-1 の検討事項を 2 件にして呼び、別のキーを書き換えてもう一度呼ぶ
             mock: '`paste_duplicates`'
             expected: '`paste_duplicates` が `("D-1",)` で 1 回だけ呼ばれ、`duplicate_ids` が `("D-1",)`'
+          - name: test_poll_when_glossary_slow
+            case: 正常
+            summary: project-index の応答を待つ間も、照合のスレッドと別に書き換えを記録する
+            condition: 用語集の表を持つ資料と D-1 のワークスペースで、`list_terms` が合図まで返却しない。`poll` で照合のスレッドを始め、`list_terms` に入った後に D-1 の回答を書き換えてもう一度 `poll` を呼ぶ
+            mock: '`list_terms`（合図まで待つ）・`classify_writer`（`external` を返す）・`write_docs`'
+            expected: 合図を送信する前に `history.yaml` の D-1 の `updated_by` が `external`
       - name: accept_own_write
         title: 自分の書き込みを受け取る
         kind: メソッド
@@ -236,7 +252,7 @@ classes:
         returns:
           type: None
           description: 何も返さない
-        process: 1. `_stop` を立て、スレッドを `POLL_INTERVAL_SEC` の 2 倍まで待つ
+        process: 1. `_stop` を立て、スレッドを `POLL_INTERVAL_SEC` の 2 倍まで待つ。照合のスレッド（`_glossary_thread`）は待たない（デーモンのスレッドで、project-index の書き込みは 1 回の呼び出しで終わるため）
       - name: rebase
         title: 前回の中身を再作成する
         kind: メソッド
@@ -270,6 +286,7 @@ classes:
              - `ProjectIndexError` の場合、`_glossary_pending` を真のままにし、`_glossary_retry_at` を今 + `GLOSSARY_RETRY_SEC` にする。`status` が `None`（届かない）なら `_glossary_unreachable_logged` が偽のときだけログに残して真にする。それ以外（重なりでないエラー）は、エラーの本文が `_glossary_rejected_logged` と違うときだけログに残してその本文にする（待っても解消しないことが多く、同じ行を増やさないため）
                - `[WARNING]` `[change-detection] {ワークスペースの ID} glossary_unreachable: terms.yaml`
                - `[ERROR]` `[change-detection] {ワークスペースの ID} glossary_rejected: {エラーの本文}`
+          5. 1.・4. で `_glossary_pending` を偽にするのは、始めた時点の `_glossary_generation` と今の値が同じときだけにする（照合の途中に照合が要る書き換えがあれば、次の回で照合し直す）
         unit_tests:
           - name: test_sync_glossary_when_written
             case: 正常
@@ -307,6 +324,12 @@ classes:
             condition: 資料も用語も無いワークスペースで `_glossary_pending` が真
             mock: '`list_terms`'
             expected: '`list_terms` が呼ばれず、`_glossary_pending` が偽'
+          - name: test_sync_glossary_when_changed_during
+            case: 正常
+            summary: 照合の途中に照合が要る書き換えがあれば、書き込んでも次の回で照合し直す
+            condition: '`list_terms` の中で `_glossary_generation` を 1 進め、`sync_glossary` を呼ぶ'
+            mock: '`list_terms`・`write_docs`'
+            expected: '`_glossary_pending` が真'
 functions:
   - name: take_snapshot
     title: 今の中身を読む
