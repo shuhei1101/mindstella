@@ -62,7 +62,7 @@ layers:
         ```
   - id: TL-4
     name: 結合テスト（フロント）
-    description: pytest-playwright で確かめる。インターフェース定義『プレビューを開く』と画面設計は、`make_workspace` で作ったワークスペースを MCP サーバー（`preview_url`）が配る URL を search 付きで開く（`tests/integration/preview/`）。配る書き出しは `export` で書き出した HTML を file:// で開き、描画のライブラリの配信元を失敗させるときは `page.route` で要求を abort する。部品設計の状態は、`npm run build-storybook-react` の出力を一時の HTTP サーバーで配る fixture から `iframe.html?id={story}--{state}` を開いて確かめる（`tests/integration/storybook_react/`）
+    description: pytest-playwright と pytest-xdist で、ファイルの単位でプロセスに分けて確かめる（`--dist loadfile`。常駐サーバーの fixture `mcp_server` は 1 ファイル 1 回だけ起動する）。共有の資源を取り合うテストは `pytest.ini` に登録したマーカー `serial_integration` を付け、並列の後に並列数 1 で実行する。並列数 4 の全件実行で実測したメモリは最大約 4.4GB（1 並列あたり約 1.1GB）。インターフェース定義『プレビューを開く』と画面設計は、`make_workspace` で作ったワークスペースを MCP サーバー（`preview_url`）が配る URL を search 付きで開く（`tests/integration/preview/`）。配る書き出しは `export` で書き出した HTML を file:// で開き、描画のライブラリの配信元を失敗させるときは `page.route` で要求を abort する。部品設計の状態は、`npm run build-storybook-react` の出力を一時の HTTP サーバーで配る fixture から `iframe.html?id={story}--{state}` を開いて確かめる（`tests/integration/storybook_react/`）
     prerequisites:
       - Python 3.12 以上と、`requirements-dev.txt` の開発用の依存（pytest・pytest-playwright・playwright ほか）
       - '`python -m playwright install --only-shell chromium` でブラウザを入れてある（CI は `--with-deps` を付ける）'
@@ -71,13 +71,13 @@ layers:
       - '部品のテスト（`tests/integration/storybook_react/`）: 先に `npm run build-storybook-react` を済ませておく。プレビューのテストは commit したビルドの出力（`preview/spa/`）を、配る書き出しのテストは commit した書き出し用のビルドの出力（`preview/export/`）を使う'
     run_all: |-
       ```bash
-      pytest tests/integration/preview tests/integration/storybook_react
+      (rc=0; pytest tests/integration/preview tests/integration/storybook_react -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview tests/integration/storybook_react -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
       ```
     run_one:
       label: ファイル
       command: |-
         ```bash
-        pytest {テストファイルパス}
+        (rc=0; pytest {結合テストのパス} -m "not serial_integration" -n {並列数} --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest {結合テストのパス} -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
         ```
     notes:
       画面の起動: |-
@@ -87,6 +87,7 @@ layers:
         4. 要素は画面設計の項目 ID（`#tile-next` ほか）で引く。項目 ID を持たない要素は、画面設計の名前に当たる見出し・ボタンの読み上げ名で引く。
         5. 幅の違いを確かめるときは、開いた後に `set_viewport_size` で幅を変える。
         6. ツールの書き換えへの追従と、サーバーが止まったときの接続の状態は、同じワークスペースを開いたまま `call_tool` の `add` を呼ぶ、または常駐サーバーを止めて（`server_stop`）確かめる。
+    parallel: true
   - id: TL-5
     name: E2E テスト
     run_all: |-
