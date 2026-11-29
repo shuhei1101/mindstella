@@ -51,3 +51,12 @@ scope_out:
   - item: テスト実行方法の層ごとの実行場所を決め、ランナーで回せる層を GitHub Actions へ移すこと
     reason: '#612 の要望に含まれない。#530 が #612 で記載した並列の値を新しい書式へ移す順になっている'
     plan: '#530'
+  - item: プレビューの画面で `detect_screen_issues` が出す `fixed-area-height`（1280x800 の `#root > div > div:nth-of-type(3)`・390x844 の詳細パネルと本文の `section`）
+    reason: 画面の固定の領域が表示の高さを超える問題で、今回の要望（重なり順と幅の上限の比）はこの要素と規則に関わらない（reviewer の対象外の逸脱の報告）
+    plan: to_file
+  - item: プレビューの画面で `detect_screen_issues` が出す `clipped-text-without-full-text`（`#main > h1` と詳細パネルのタブの中の `span`）
+    reason: 省略した文字の全文を表示できない問題で、今回の要望に含まれない（reviewer の対象外の逸脱の報告）
+    plan: to_file
+  - item: プレビューの画面で Impeccable が出す `nested-cards`・`clipped-overflow-container`（390x844）
+    reason: 幅 390px のカードの入れ子とはみ出しの問題で、今回の要望に含まれない（reviewer の対象外の逸脱の報告）
+    plan: to_file
