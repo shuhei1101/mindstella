@@ -1019,7 +1019,7 @@ def test_normal_when_source_config_without_write_dates(
         # 利用者が書き込んだ値にあたる
         if row["id"] == "terms":
             row["write_dates"] = True
-    path = root / RECORD_DIR / "dev-docs.yaml"
+    path = root / RECORD_DIR / "project-index.yaml"
     write_yaml(path, config)
     before = _mtimes(root)
     # 実行
@@ -1028,7 +1028,7 @@ def test_normal_when_source_config_without_write_dates(
     assert result.error is None, result.text
     assert result.data is not None
     assert (result.data["relation"], result.data["steps"]) == ("same", [])
-    assert result.data["source_files"] == [".mindstella/dev-docs.yaml"]
+    assert result.data["source_files"] == [".mindstella/project-index.yaml"]
     written = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert {row["id"]: row["write_dates"] for row in written["documents"]} == {
         "decisions": False,
@@ -1046,7 +1046,7 @@ def test_normal_when_source_config_without_write_dates(
     assert written == config
     after = _mtimes(root)
     changed = sorted(path for path in after if after[path] != before.get(path))
-    assert changed == [".mindstella/dev-docs.yaml"]
+    assert changed == [".mindstella/project-index.yaml"]
 
 
 # D-1 の変更履歴（HTML の本文の回と Markdown の本文の回）
@@ -1093,6 +1093,7 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 4, "call", True),
         ("v0.14.0", 5, "call", True),
         ("v0.14.0", 6, "call", True),
+        ("v0.14.0", 7, "call", True),
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"
@@ -1214,7 +1215,8 @@ def test_normal_when_bodies_moved_to_root(
     assert [entry["before"]["body"] for entry in d1_row["history"]] == ["../docs/D-1.html"]
     assert [entry["seq"] for entry in d1_row["history"]] == [2]
     assert d1_row["updated"] == "2026-11-02T00:00:00+00:00"
-    written = yaml.safe_load((records / "dev-docs.yaml").read_text(encoding="utf-8"))
+    assert not (records / "dev-docs.yaml").exists()
+    written = yaml.safe_load((records / "project-index.yaml").read_text(encoding="utf-8"))
     assert written["paths_base"] == ".."
     assert {row["id"]: row["paths"] for row in written["documents"]} == {
         row["id"]: [f".mindstella/{row['id']}.yaml"] for row in old_config["documents"]
@@ -1378,3 +1380,63 @@ def test_normal_when_confirmed_removed(
     again = _migrate(root)
     assert again.error is None, again.text
     assert snapshot_tree(root) == after
+
+
+# v0.14.0 の steps.yaml の rename_source_config の番号（1 始まり）
+RENAME_SOURCE_CONFIG_INDEX = 7
+
+
+def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Path:
+    """配信の設定を旧名 `dev-docs.yaml` で持ち、v0.14.0 の手順を 6 つ当て終えたワークスペースを作る。"""
+    root = _create_current_workspace(tmp_path, valid_settings)
+    records = root / RECORD_DIR
+    write_yaml(records / "dev-docs.yaml", _build_source_config())
+    # 後から同じバージョンに追加した手順（7 つ目の rename_source_config）だけが残る
+    (records / VERSION_FILE).write_text(f"{PLUGIN_VERSION}\n6\n", encoding="utf-8")
+    return root
+
+
+def test_normal_when_source_config_renamed(
+    tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
+) -> None:
+    """v0.14.0 の手順 rename_source_config で、配信の設定を中身を変えずに project-index.yaml へ改名する（正常系）。"""
+    # 準備
+    root = _make_renamed_config_workspace(tmp_path, valid_settings)
+    records = root / RECORD_DIR
+    before_config = (records / "dev-docs.yaml").read_bytes()
+    before = snapshot_tree(root)
+    # 実行
+    result = _migrate(root)
+    # 検証
+    assert result.error is None, result.text
+    assert result.data is not None
+    # v0.14.0 の 7 つ目の手順（rename_source_config）だけを当てる
+    assert [(step["version"], step["index"], step["op"]) for step in result.data["steps"]] == [
+        (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call")
+    ]
+    assert (records / "project-index.yaml").read_bytes() == before_config
+    assert not (records / "dev-docs.yaml").exists()
+    after = snapshot_tree(root)
+    unchanged = {
+        path: content
+        for path, content in before.items()
+        if not path.endswith((VERSION_FILE, "dev-docs.yaml"))
+    }
+    assert {path: after[path] for path in unchanged} == unchanged
+
+
+def test_error_when_both_source_configs_exist(
+    tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
+) -> None:
+    """旧名と新しい名前の配信の設定が両方あると、どちらも改名せずに StepFailedError で終わる（異常系）。"""
+    # 準備
+    root = _make_renamed_config_workspace(tmp_path, valid_settings)
+    write_yaml(root / RECORD_DIR / "project-index.yaml", _build_source_config())
+    before = snapshot_tree(root)
+    # 実行
+    result = _migrate(root)
+    # 検証
+    assert result.error == "StepFailedError"
+    assert "dev-docs.yaml" in result.text
+    assert "project-index.yaml" in result.text
+    assert snapshot_tree(root) == before

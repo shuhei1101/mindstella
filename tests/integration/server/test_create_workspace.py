@@ -79,7 +79,7 @@ def test_normal(session_world: SessionWorld) -> None:
     config = yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
     assert (config["id"], config["flow"]) == (body["id"], FLOW)
     # 記録を配信する設定は種類ごとの 7 つの文書の行と関連の種類を持ち、行が指すスキーマが schemas/ にある
-    source = yaml.safe_load((folder / ".mindstella" / "dev-docs.yaml").read_text(encoding="utf-8"))
+    source = yaml.safe_load((folder / ".mindstella" / "project-index.yaml").read_text(encoding="utf-8"))
     documents = source["documents"]
     assert len(documents) == 7
     assert {(row["records"], row["body_file"]) for row in documents} == {("items", "body")}
@@ -97,7 +97,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert posts == [
         {
             "id": body["id"],
-            "config": f"{resolved}/.mindstella/dev-docs.yaml",
+            "config": f"{resolved}/.mindstella/project-index.yaml",
             "scope": {
                 "read": [str(resolved), f"{resolved}/**"],
                 "write": [str(resolved), f"{resolved}/**"],
@@ -107,7 +107,7 @@ def test_normal(session_world: SessionWorld) -> None:
         # エージェントフローの配信元（行が無いので追加する。書き込みの範囲を持たない）
         {
             "id": "mindstella-agent-flows",
-            "config": str(PLUGIN_DIR / "agent-flows" / "dev-docs.yaml"),
+            "config": str(PLUGIN_DIR / "agent-flows" / "project-index.yaml"),
             "scope": {"read": [str(world.allowed), f"{world.allowed}/**"]},
             "outside_read": True,
         },
@@ -200,7 +200,7 @@ def test_normal_when_folder_moved(session_world: SessionWorld) -> None:
         (
             "PATCH",
             {
-                "config": f"{resolved}/.mindstella/dev-docs.yaml",
+                "config": f"{resolved}/.mindstella/project-index.yaml",
                 "scope": {
                     "read": [str(resolved), f"{resolved}/**"],
                     "write": [str(resolved), f"{resolved}/**"],
