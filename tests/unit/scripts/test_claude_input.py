@@ -321,6 +321,7 @@ def test_enter_when_pane_lock(monkeypatch: pytest.MonkeyPatch) -> None:
         count: int,
         *,
         choices: int = 0,
+        rules: object = (),
         pane_lock: threading.Lock | None,
         paste_lock: threading.Lock,
     ) -> bool:
