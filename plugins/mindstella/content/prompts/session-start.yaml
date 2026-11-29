@@ -4,6 +4,15 @@ name: MindStella のセッションの起動と再開の注入文
 kind: hook
 lang: ja
 description: MindStella のセッションの SessionStart のフックが注入する、起動と再開の状況とエージェントフローの案内
+tags:
+  - topic:プロンプト
+  - topic:フック
+  - action:注入
+x-related:
+  - to: MOD-565-4
+    type: implements
+  - to: IF-489-32
+    type: implements
 vars:
   trigger:
     type: string

@@ -204,6 +204,8 @@ documents:
     metadata:
       name: name
       description: description
+      tags: tags
+      related: x-related
 converters:
   - id: prompt-doc
     run: [project-index, prompt-doc]
