@@ -40,8 +40,8 @@ constants:
     title: 重なった書き込みとして扱うエラー
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py
     usecase: 記録の追加と更新
-    summary: '`write_docs` が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（`ValidationFailedError` は `create` の `id` の違反だけのとき）'
-    value: '`frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError"})`'
+    summary: '`write_docs` が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（`ValidationFailedError`・`InvalidArgumentError` は `create` の `id` の違反だけのとき。ID が既にある `create` は `InvalidArgumentError` で断られる）'
+    value: '`frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError", "InvalidArgumentError"})`'
 functions:
   - name: get_settings
     title: 端末の設定を読む
@@ -518,7 +518,7 @@ functions:
     process: |-
       1. `_call_tool` で `write_docs` を `source`・`cwd`・`operations` で呼ぶ
       2. `is_error` が偽なら `written`
-      3. `is_error` が真で、本文のエラーの名前が `CONFLICT_ERRORS` に該当する（`ValidationFailedError` は違反が全て `create` の操作の `id` のときだけ）なら `conflict`。それ以外は `ProjectIndexError`
+      3. `is_error` が真で、本文のエラーの名前が `CONFLICT_ERRORS` に該当する（`ValidationFailedError`・`InvalidArgumentError` は違反が全て `create` の操作の `id` のときだけ）なら `conflict`。それ以外は `ProjectIndexError`
     exceptions:
       - name: ProjectIndexError
         condition: つながらない・重なりでないエラーを返却した（`status` は `None`、`detail` はツールのエラーの本文）
@@ -526,13 +526,13 @@ functions:
       - name: test_write_docs
         case: 正常
         summary: 書き込みと重なりを見分ける
-        condition: '`parametrize`: `is_error` が偽 / `VersionMismatchError` / `DocumentNotFoundError` / `create` の `id` の違反の `ValidationFailedError`'
+        condition: '`parametrize`: `is_error` が偽 / `VersionMismatchError` / `DocumentNotFoundError` / `create` の `id` の違反の `ValidationFailedError` / `create` の `id` の違反の `InvalidArgumentError`'
         mock: '`_call_tool`'
         expected: '`written` / `conflict` / `conflict` / `conflict`。呼び出しの引数が `source`・`cwd`・`operations`'
       - name: test_write_docs_error
         case: 異常
         summary: 重なりでないエラーは ProjectIndexError
-        condition: '`parametrize`: `update` のスキーマの違反の `ValidationFailedError` / `SourceNotWritableError`'
+        condition: '`parametrize`: `update` のスキーマの違反の `ValidationFailedError` / `update` の引数の違反の `InvalidArgumentError` / `SourceNotWritableError`'
         mock: '`_call_tool`'
         expected: '`ProjectIndexError`（`detail` にエラーの本文）'
   - name: _call_tool

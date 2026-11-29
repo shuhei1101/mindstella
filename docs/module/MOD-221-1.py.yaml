@@ -274,7 +274,7 @@ functions:
     process: |-
       1. `sources.tables` の資料ごとに、全ての表の行と、`source_doc` がその資料の用語を名前（`title`）で照合する。名前は前後の空白を除いてそのまま比べる
          - 紐づく用語が無い行は、`source_doc` を持たない用語に同じ名前があればその用語に紐づける（`source_doc` を付ける）
-      2. 名前が一致した用語は、`meaning` を行の意味、`aliases` を行の別名、`avoid` を行のやめた言い方に `renamed_from` を加えたもの、`tags` を今のタグに表の `tags` の無いものを加えたものにする。`withdrawn`・`reason` を持てば削除する。`related`・`links`・`body` は変えない。今の値と同じなら操作を作らない
+      2. 名前が一致した用語は、`meaning` を行の意味、`aliases` を行の別名、`avoid` を行のやめた言い方に `renamed_from` を加えたもの、`tags` を今のタグに表の `tags` の無いものを加えたものにする（project-index はタグを名前のオブジェクトで返却し、`write_docs` は名前の文字列の並びを受け付けるので、今のタグは名前の並びにして比べ、名前の文字列で書き込む）。`withdrawn`・`reason` を持てば削除する。`related`・`links`・`body` は変えない。今の値と同じなら操作を作らない
       3. 行が無くなった用語は、同じ資料のどの用語とも一致しない行のうち意味がその用語の `meaning` と同じ行が 1 つだけなら名前の変更にし、`title` を行の名前にして前の名前を `renamed_from` と `avoid` に加え、2. と同じく行の値にする（その行は 4. に数えない）。それ以外は、取り下げていなければ `withdrawn: true`・`reason: ROW_REMOVED_REASON` にする
       4. 残った行は、`new_ids` で振った ID で `title`・`meaning`・`aliases`（空なら持たない）・`avoid`（同じ）・`tags`（同じ）・`source_doc` を持つ用語を追加する
       5. `source_doc` が `sources.tables` にも `sources.blocked` にも無い資料を指す用語は、取り下げていなければ `withdrawn: true`・`reason: SOURCE_REMOVED_REASON` にする。`sources.blocked` の資料を指す用語は変えない
@@ -321,6 +321,12 @@ functions:
         condition: A-1 の表（眠気）と、`source_doc` を持たない G-1（眠気、意味が違う）
         mock: '`new_ids`'
         expected: 'G-1 の `update` で `source_doc: A-1` と表の意味。`new_ids` が呼ばれない'
+      - name: test_plan_glossary_when_tag_objects
+        case: 正常
+        summary: project-index が名前のオブジェクトで返却したタグを名前の並びで比べ、書き込むタグは名前の文字列にする
+        condition: '`parametrize`: 用語のタグが `[{name: スキル}]`（表と同じ） / `[{name: 手で付けた, main: true}]`（表に無い）'
+        mock: なし
+        expected: '同じなら操作が無い。表に無いなら `set` が `{tags: [手で付けた, スキル]}`'
 notes:
   単体テスト: '`tests/unit/scripts/test_glossary_tables.py` に配置する'
   依存: 標準ライブラリ（`re`・`json`）だけに依存し、ファイル・project-index・ID の予約を触らない。本文を参照するのは『変更の検知』、書き込むのは『project_index.py』、ID を振るのは『ID の採番』で、呼び出し元の『変更の検知』が組み合わせる
