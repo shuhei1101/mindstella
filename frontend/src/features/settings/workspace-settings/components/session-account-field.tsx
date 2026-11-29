@@ -54,7 +54,7 @@ const SwitchForm = ({ restarting, error, onRestart, onCancel }: Pick<SessionAcco
         {error === null ? (
           <p id={`${inputId}-hint`} className="m-0 text-xs text-muted-foreground">Claude Code の設定のフォルダを、~ から始まるパスか絶対パスで入力します。</p>
         ) : (
-          <p id={errorId} role="alert" className="m-0 flex items-center gap-1 text-xs text-destructive">
+          <p id={errorId} role="alert" className="m-0 flex items-start gap-1 text-xs text-destructive">
             <Icon name="alert" className="size-4 flex-none" />
             <span className="min-w-0 wrap-anywhere">{error}</span>
           </p>
