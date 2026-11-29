@@ -28,21 +28,23 @@ constraints:
   - item: ID の一覧の再作成の条件
     constraint: '`workspaces.yaml` が無いときだけ再作成する。あるときは配信元の行と突き合わせず、書き換えない。あるが読めない（YAML として読めない・`ids` が並びでない）ときは書き換えず、ログに記録して状態の照合を飛ばす'
   - item: ワークスペースの行
-    constraint: '`config` の末尾が `/.mindstella/dev-docs.yaml` の行をワークスペースの行とし、その `id` を端末の設定の並び順で `ids` に入れる。クローズした行（`outsideRead` が偽）も入れる（削除するまで ID の一覧に残すため。D-322）。`mindstella-agent-flows` とほかの配信元の行は入れない'
+    constraint: '`config` の末尾が `/.mindstella/project-index.yaml` か、移し替えの前の `/.mindstella/dev-docs.yaml` の行をワークスペースの行とし、その `id` を端末の設定の並び順で `ids` に入れる。クローズした行（`outsideRead` が偽）も入れる（削除するまで ID の一覧に残すため。D-322）。`mindstella-agent-flows` とほかの配信元の行は入れない'
     notes: 『ワークスペースの作成』の制約「配信元の行」の `config` の構造
   - item: 状態の照合
     constraint: 『落ちたことの見回り』の 1 回分と同じ。ID の一覧のワークスペースのうち `session.json` の `status` が `running` のものを、『MindStella のセッションの一覧』の「落ちたかの判定」で判定し、落ちていれば `crashed` にして『停止の通知』を `crashed` で呼ぶ。`stopping`・`restarting` は書き換えない。落ちた MindStella のセッションは再起動しない
   - item: エージェントフローの配信元の確認
-    constraint: 配信元の行のうち `id` が `mindstella-agent-flows` の行の `config` が、起動した常駐サーバーのプラグインのフォルダの `agent-flows/dev-docs.yaml` の絶対パスと文字列で違えば、`PATCH /settings/sources/mindstella-agent-flows` に `expectedVersion`（取得した `version`）と `source.config`（今のパス）だけを送信する。409（バージョンが更新前）なら 1 回だけ `version` を再取得して再送信する。行が無いときは追加しない。`scope`・`outsideRead` は変えない
+    constraint: 配信元の行のうち `id` が `mindstella-agent-flows` の行の `config` が、起動した常駐サーバーのプラグインのフォルダの `agent-flows/project-index.yaml` の絶対パスと文字列で違えば、`PATCH /settings/sources/mindstella-agent-flows` に `expectedVersion`（取得した `version`）と `source.config`（今のパス）だけを送信する。409（バージョンが更新前）なら 1 回だけ `version` を再取得して再送信する。行が無いときは追加しない。`scope`・`outsideRead` は変えない
     notes: 行の追加は『ワークスペースの作成』（『エージェントフローの参照』の制約「配信元の登録」）
   - item: ログ
     constraint: 処理ごとの失敗と、再作成した ID の数・`crashed` にした MindStella のセッションの数・書き換えた配信元の行を、常駐サーバーのログに 1 行ずつ記録する
+  - item: 共通の決まりのファイル
+    constraint: ID の一覧の再作成の前に、設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml` が無ければ、プラグインが持つ最初の決まり（置き場所はモジュール構成で決める）を同じフォルダの一時ファイルから `os.replace` で置き換えて作る（フォルダが無ければ作る）。あるときは中身（空や読めない中身を含む）を問わず書き換えない。作れないときはログに記録して続ける。ワークスペースだけの決まりは作らない
 flows:
   - name: 正常系
     summary: ID の一覧がある状態で、ペインが無い running の MindStella のセッションを crashed にし、通知を 1 件送信する
     setup:
       - name: Mock
-        description: project-index（`GET /settings/sources` に、ワークスペース A・B の行と、今のプラグインの `agent-flows/dev-docs.yaml` を指す `mindstella-agent-flows` の行を返却し、受けた要求を記録する HTTP のエンドポイント）と Discord の Webhook（受けた要求を記録して 200 を返却するエンドポイント）
+        description: project-index（`GET /settings/sources` に、ワークスペース A・B の行と、今のプラグインの `agent-flows/project-index.yaml` を指す `mindstella-agent-flows` の行を返却し、受けた要求を記録する HTTP のエンドポイント）と Discord の Webhook（受けた要求を記録して 200 を返却するエンドポイント）
       - name: 常駐サーバー
         description: テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ、`PROJECT_INDEX_PORT` は project-index の Mock のポート、`MINDSTELLA_DISCORD_WEBHOOK_FILE` は Webhook の Mock の URL を記載した一時ファイル
       - name: 状態
@@ -75,7 +77,7 @@ flows:
     summary: ワークスペースの行の ID で workspaces.yaml を作り、作った ID の一覧で照合する
     setup:
       - name: Mock
-        description: project-index（正常系と同じ。ほかに、`config` が `.mindstella/dev-docs.yaml` で終わらない配信元の行と、`outsideRead` が偽のワークスペース C の行も返却する）
+        description: project-index（正常系と同じ。ほかに、`config` が `.mindstella/project-index.yaml` でも `.mindstella/dev-docs.yaml` でも終わらない配信元の行と、`outsideRead` が偽のワークスペース C の行も返却する）
       - name: 常駐サーバー
         description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定しない
       - name: 状態
@@ -128,7 +130,7 @@ flows:
         PI-->>IF: 200
       ```
     expected:
-      - project-index の Mock が受けた 2 件の `PATCH` の本文が、`expectedVersion` と、今のプラグインのフォルダの `agent-flows/dev-docs.yaml` の絶対パスの `source.config` だけを持つ
+      - project-index の Mock が受けた 2 件の `PATCH` の本文が、`expectedVersion` と、今のプラグインのフォルダの `agent-flows/project-index.yaml` の絶対パスの `source.config` だけを持つ
       - 2 件目の `PATCH` の `expectedVersion` が、再取得した `version`
     test: test_normal_when_plugin_updated
   - name: 正常系（エージェントフローの配信元の行が無い）
@@ -215,6 +217,46 @@ flows:
       - '`workspaces.yaml` が起動の前と同じ'
       - 常駐サーバーのログに、ID の一覧が読めず状態の照合を飛ばしたことが記録されている
     test: test_error_when_ids_unreadable
+  - name: 正常系（共通の決まりのファイルが無い）
+    summary: MindStella の設定のフォルダに決まりのファイルが無ければ、最初の決まりで作る
+    setup:
+      - name: Mock
+        description: project-index（正常系と同じ）
+      - name: XDG_CONFIG_HOME
+        description: テストごとの一時フォルダ。`mindstella/rules.yaml` が無い
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant CF as MindStella の設定のフォルダ
+
+        SV->>CF: rules.yaml が無い
+        SV->>CF: 最初の決まりで rules.yaml を作る
+        SV->>SV: ID の一覧の再作成と状態の照合へ進む
+      ```
+    expected:
+      - '`mindstella/rules.yaml` があり、スキーマに合い、プラグインが持つ最初の決まり 3 件と同じ内容を持ち、補足を持たない'
+      - 待ち受けを始めている
+    test: test_normal_when_session_rules_missing
+  - name: 正常系（共通の決まりのファイルがある）
+    summary: 決まりのファイルがあれば、中身が空でも書き換えない
+    setup:
+      - name: Mock
+        description: project-index（正常系と同じ）
+      - name: XDG_CONFIG_HOME
+        description: テストごとの一時フォルダ。`mindstella/rules.yaml` が空のファイル
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant SV as 常駐サーバー
+        participant CF as MindStella の設定のフォルダ
+
+        SV->>CF: rules.yaml がある
+        SV->>SV: ID の一覧の再作成と状態の照合へ進む
+      ```
+    expected:
+      - '`mindstella/rules.yaml` の中身と更新日時が起動の前と同じ'
+    test: test_normal_when_session_rules_exist
 callers:
   - SC-605-1#
 refs:
