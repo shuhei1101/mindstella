@@ -167,7 +167,7 @@ classes:
           2. 書き換えの鍵と `.mindstella.lock` を取り（『読み書きと検証』の `workspace_lock`）、今の中身を読む（`take_snapshot`）
              - 種類の YAML が読めない・`items` が配列でない場合、そのファイルは前回の中身のままにして比べない。初めてのときだけログに残す
                - `[WARNING]` `[change-detection] {ワークスペースの ID} unreadable: {ファイル}`
-          3. 書いた元を見分け（`classify_writer`）、違いを求める（`diff_snapshots`）。前回と今の中身で用語集の照合に使用するファイルが違えば、書いた元によらず `_glossary_pending` を真にし、`_glossary_generation` を 1 進める（`touches_glossary`）
+          3. 書いた元を見分け（`classify_writer`）、違いを求める（`diff_snapshots`）。前回と今の中身で用語集の照合に使用するファイルが違えば、書いた元によらず `_glossary_generation` を 1 進めてから `_glossary_pending` を真にする（`touches_glossary`。照合のスレッドが 2 つの間で番号を比べても、`_glossary_pending` を真に戻して取りこぼさないため）
              - 違いが無い、または書いた元が `git` の場合、前回の中身を置き換えるだけにする
              - それ以外の場合、記録して（`record_diff`）、前回の中身を置き換え、`snapshot/` に書く（`save_snapshot`）。書いた元が `external` なら `_external_since` を今にする
              - 記録で `WriteFailedError` が起きた場合、前回の中身を置き換えずにログに残す（次の回で再記録する）
