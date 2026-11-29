@@ -98,7 +98,9 @@ docs:
   - page: plugins/mindstella/files.yml
     new: false
     change: '`agent-flows/dev-docs.yaml` の行を `agent-flows/project-index.yaml` へ改名し、追加する移し替えの手順・決まりの読み込みのファイルの行を追加する（#747・#734）'
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T13:53:58.607976+00:00'
 scope_out:
   - item: 配る書き出しを React のビルドから作るよう付け替え、今の画面を削除する
     reason: '#589 の要望に含まれない。#371 が後に続き、#589 で入れる配る書き出しの扱いを引き継ぐ'

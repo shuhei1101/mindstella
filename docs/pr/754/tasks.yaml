@@ -95,6 +95,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T13:30:44.300332+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: '#589（配る書き出しの画像の埋め込みと動画・音声のコピー、資料のエクスポートの zip と取れないファイルの表示）、#734（毎回守らせる決まりの読み込み・注入・入力、共通の決まりの用意）、#747（配信元の設定の改名と移し替え）'
+    updated_by: planner
+    updated_at: '2026-11-29T13:57:45.648887+00:00'
   - process: 結合テスト作成
     status: todo
