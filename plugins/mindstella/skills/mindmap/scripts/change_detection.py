@@ -182,6 +182,10 @@ class ChangeDetector:
         self._project_index_port = project_index_port
         # 起動したときは止まっていた間の書き換えに合わせて 1 回照合する
         self._glossary_pending = True
+        # 照合が要る書き換えを見つけるたびに進める番号（照合の途中に書き換わったら、照合を済ませても照合し直す）
+        self._glossary_generation = 0
+        # 照合のスレッド（project-index の待ちで変更の検知を止めないよう、検知のスレッドと分ける）
+        self._glossary_thread: threading.Thread | None = None
         self._glossary_retry_at: float | None = None
         self._glossary_retry_sec = float(os.environ.get(GLOSSARY_RETRY_ENV, GLOSSARY_RETRY_SEC))
         self._glossary_unreachable_logged = False
@@ -219,12 +223,26 @@ class ChangeDetector:
             with workspace_lock(self._root, self._write_lock):
                 self._commit_external()
             self._external_since = None
-        # 用語集を照合していない書き換えがあり、待ちが過ぎていて、Git の操作の途中でない: 鍵とロックの外で照合する
-        if self._glossary_pending and (self._glossary_retry_at is None or time.monotonic() >= self._glossary_retry_at) and not _git_busy(self._root):
+        # 用語集を照合していない書き換えがあり、待ちが過ぎていて、Git の操作の途中で照合のスレッドも動いていない: 照合のスレッドを始める
+        if (
+            self._glossary_pending
+            and (self._glossary_retry_at is None or time.monotonic() >= self._glossary_retry_at)
+            and not _git_busy(self._root)
+            and (self._glossary_thread is None or not self._glossary_thread.is_alive())
+        ):
+            self._glossary_thread = threading.Thread(target=self._run_glossary, name="glossary-sync", daemon=True)
+            self._glossary_thread.start()
+
+    def _run_glossary(self) -> None:
+        """照合のスレッドで 1 回照合する（失敗しても次の回で照合し直す）。"""
+        try:
             self.sync_glossary()
+        except Exception:
+            logger.exception("%s %s glossary_failed", LOG_PREFIX, self._workspace_id())
 
     def sync_glossary(self) -> None:
         """資料の本文の用語集の表と用語集を照合し、変わる用語を project-index の write_docs で 1 回にまとめて書き込む。"""
+        generation = self._glossary_generation
         files = self._snapshot.files
         loaded = yaml.safe_load(files.get("docs.yaml") or "") or {}
         docs = loaded.get("items") or [] if isinstance(loaded, dict) else []
@@ -236,8 +254,7 @@ class ChangeDetector:
         sources = collect_glossary_tables([doc for doc in docs if isinstance(doc, dict)], bodies)
         # 用語集の表も表から登録した用語も無い: 照合で変わるものが無いので project-index を呼ばない
         if not sources.tables and not sources.blocked and not _has_bound_terms(files.get("terms.yaml")):
-            self._glossary_pending = False
-            self._glossary_retry_at = None
+            self._finish_glossary(generation)
             return
         try:
             # 用語のバージョンは前回の中身でなく project-index から参照し、参照した後の書き込みを検知させる
@@ -261,10 +278,15 @@ class ChangeDetector:
             self._glossary_retry_at = time.monotonic() + self._glossary_retry_sec
             logger.warning("%s %s glossary_conflict: terms.yaml", LOG_PREFIX, self._workspace_id())
             return
-        self._glossary_pending = False
-        self._glossary_retry_at = None
+        self._finish_glossary(generation)
         self._glossary_unreachable_logged = False
         self._glossary_rejected_logged = None
+
+    def _finish_glossary(self, generation: int) -> None:
+        """照合を済ませる。照合の途中に照合が要る書き換えがあれば、済ませずに次の回で照合し直す。"""
+        self._glossary_retry_at = None
+        if self._glossary_generation == generation:
+            self._glossary_pending = False
 
     def _new_term_ids(self, terms: list[TermRecord], count: int) -> list[str]:
         """next_id と同じ採番で、用語集の ID を count 個振る。"""
@@ -301,6 +323,7 @@ class ChangeDetector:
                 del _DETECTORS[self._root]
         if self._thread is not None:
             self._thread.join(POLL_INTERVAL_SEC * 2)
+        # 照合のスレッドは project-index の待ちの途中でも待たない（デーモンのスレッドで、書き込みは 1 回の呼び出しで終わる）
 
     def _run(self) -> None:
         """止める合図が立つまで、一定の間隔で確認する。"""
@@ -320,6 +343,7 @@ class ChangeDetector:
         # 用語集の照合に使用するファイルが変わった: 書いた元によらず照合する
         if touches_glossary(self._snapshot, current):
             self._glossary_pending = True
+            self._glossary_generation += 1
         found = writer or classify_writer(self._snapshot, current, self._root, self._state_dir)
         # 違いが無いか Git の操作: 前回の中身を置き換えるだけ
         if diff.is_empty() or found == Writer.GIT:

@@ -1094,20 +1094,26 @@ def _wait_ready(ctx: Any, workspace_id: str) -> None:
                 "-p",
                 "-t",
                 _window(workspace_id),
-                "#{pane_dead} #{pane_dead_status}",
+                "#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}",
             ]
         )
-        words = out.split()
-        # ペインのコマンドが先に終わった: 終了コードで分ける
-        if words[:1] == ["1"]:
-            exit_code = int(words[1]) if len(words) > 1 and words[1].lstrip("-").isdigit() else None
-            # 終わったと分かった直後は終了コードがまだ入っていないことがある: 上限までは入るのを待つ
-            if exit_code is None and time.monotonic() < deadline:
+        # 終了コードとシグナルは片方が空になるため、空白ではなく `:` で区切る
+        words = [*out.strip().split(":"), "", ""]
+        # ペインのコマンドが先に終わった: 終了コードかシグナルで分ける
+        if words[0] == "1":
+            exit_code = int(words[1]) if words[1].lstrip("-").isdigit() else None
+            signal = words[2] if words[2].isdigit() else None
+            # 終わったと分かった直後は終了コードもシグナルもまだ入っていないことがある: 上限までは入るのを待つ
+            if exit_code is None and signal is None and time.monotonic() < deadline:
                 time.sleep(READY_POLL_SEC)
                 continue
             _code, tail = ctx.tmux.run(
                 ["capture-pane", "-p", "-t", _window(workspace_id), "-S", f"-{PANE_TAIL_LINES}"]
             )
+            if signal is not None:
+                raise ApiError(
+                    502, "launch", f"Claude Code がシグナル {signal} で終わりました:\n{tail}"
+                )
             if exit_code == NO_ACCOUNT_EXIT:
                 raise ApiError(
                     503, "account", f"claude-balancer がアカウントを貸せませんでした:\n{tail}"
