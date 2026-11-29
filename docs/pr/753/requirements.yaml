@@ -7,7 +7,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
     impact: changed
-    detail: 詳細パネルの幅の上限を表示の幅の 4/5 にし、左のパネルと重なったときは最後に操作したパネルを前面に出す（#746）
+    detail: 詳細パネルの幅の上限を表示の幅の 4/5 にする（#746。重なり順は SC-489-5）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-34.yaml
