@@ -56,31 +56,45 @@ docs:
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: true
     change: MindStella のセッションに毎回守らせる決まりのファイルの置き場所・書き方（内容・補足）・最初に配る決まり・反映される時点を記載する手順のページを新設（#734）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T13:16:42.471475+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 記録のフォルダの `dev-docs.yaml` の行を `project-index.yaml` へ改名し（#747）、ワークスペースだけの決まりのファイルを置く場合はその行を追加する（#734）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T13:16:42.471475+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
-    change: ワークスペースを作る・記録の形式を移すが置く配信元の設定の名前を `project-index.yaml` にする（#747）
-    status: todo
+    change: ワークスペースを作る・記録の形式を移すが置く配信元の設定の名前を `project-index.yaml` にする（#747）。配る書き出しで画像を HTML に埋め、動画・音声を `{out の名前}_files/` へコピーし、無いファイルをエラーにすることを記載する（#589）
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T13:16:42.471475+00:00'
   - page: docs/guide/コアコンセプト-ワークスペース.md
     new: false
     change: 記録を配る配信元の設定の名前を `project-index.yaml` にする（#747）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T13:16:42.471475+00:00'
   - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
     new: false
     change: 移し替えで配信元の設定の名前と端末の設定の行が付け替わることを、移し替えで変わるものに加える（#747）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T13:16:42.471475+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 資料を HTML で書き出す・配る書き出しで、埋め込んだ動画・音声が隣のフォルダへコピーされ、書き出した先でも再生できることを記載する（#589）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T13:16:42.471475+00:00'
   - page: docs/guide/index.yaml
     new: false
     change: 新設する決まりの手順のページの行を追加する（#734）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T13:16:42.471475+00:00'
   - page: plugins/mindstella/files.yml
     new: false
     change: '`agent-flows/dev-docs.yaml` の行を `agent-flows/project-index.yaml` へ改名し、追加する移し替えの手順・決まりの読み込みのファイルの行を追加する（#747・#734）'
