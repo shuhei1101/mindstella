@@ -50,8 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T06:03:29.563264+00:00'
   - process: インターフェース定義設計
-    status: todo
-    note: IF-489-57『配る書き出し』と資料を書き出す経路（#589）、IF-531-7・IF-489-32・IF-489-6・IF-489-45（#734）、IF-489-52・IF-531-1・IF-565-1・IF-597-1・IF-605-1（#747）
+    status: done
+    note: IF-489-57（埋め込んだファイル・EmbeddedFileMissingError）・IF-489-70（資料のエクスポートの zip をブラウザで組み立てる）（#589）、IF-489-32（rules）・IF-531-7・IF-489-6・IF-489-45（入力の文字列）・IF-605-1（共通の決まりのファイル）（#734）、IF-489-52（v0.14.0 の (7) rename_source_config）・IF-531-1・IF-565-1・IF-597-1・IF-605-1（配信元の設定の名前）（#747）
+    updated_by: planner
+    updated_at: '2026-11-29T06:19:49.493684+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP のツールを追加しない（判定フローチャート『機能を呼ぶインターフェースの選び方』）

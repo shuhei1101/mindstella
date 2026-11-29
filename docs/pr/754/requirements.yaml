@@ -46,6 +46,12 @@ use_cases:
     impact: run_only
     detail: ワークスペースを作るときに置く配信元の設定の名前が変わっても、配信元への登録と画面の URL の受け取りが変わらないことを確かめる（#747）
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: following
+    detail: コメントが届いたときの入力に毎回守らせる決まりが続くことに、取り込みの前提の入力を合わせる（#734）
+    depends_on:
+      - docs/scenario/SC-489-3.yaml
 docs:
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: true
