@@ -2285,3 +2285,13 @@ files:
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []
+- path: unit/scripts/test_glossary_tables.py
+  name: 用語集の表の単体テスト
+  description: glossary_tables.py（資料の用語集の表の取り出しと用語集との照合）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:用語集
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    type: tests

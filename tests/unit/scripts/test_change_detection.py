@@ -30,6 +30,12 @@ CLOCK_AFTER_DELAY = 1060.0
 # 重なった ID の貼り付ける文の始まり
 DUPLICATE_PREFIX = "[mindstella] 同じ ID の項目が 2 件あります: D-1（decisions.yaml）"
 
+# 用語集を書き込む project-index のポート（テストでは呼び出しを差し替える）
+PROJECT_INDEX_PORT = 18786
+
+# 用語集の表を持つ資料の本文
+GLOSSARY_BODY = '<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "説明"}} -->\n\n| スキル | 説明 |\n| --- | --- |\n| 眠気 | 眠くする |\n\n<!-- /glossary -->\n'
+
 # 貼り付けの宛先
 TARGET = InputTarget(
     socket="/tmp/tmux-1000/default",
@@ -88,7 +94,10 @@ def _started(
 ) -> ChangeDetector:
     """スレッドを起動せずに始めた変更の検知を返却する。"""
     monkeypatch.setattr(change_detection.threading, "Thread", _IdleThread)
-    detector = ChangeDetector(root, state_dir, threading.Lock(), targets or InputTargets())
+    # 用語集の照合で project-index へつながないよう、用語集は空・書き込みは受け取るだけにする
+    monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
+    monkeypatch.setattr(change_detection, "write_docs", lambda *args: "written")
+    detector = ChangeDetector(root, state_dir, threading.Lock(), targets or InputTargets(), project_index_port=PROJECT_INDEX_PORT)
     detector.start()
     return detector
 
