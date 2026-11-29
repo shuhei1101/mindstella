@@ -312,6 +312,8 @@ items:
     summary: "サーバー / 移行 / remove_preview_port.py"
   - page: MOD-682-1.py.yaml
     summary: "サーバー / 移行 / remove_confirmed.py"
+  - page: MOD-752-1.py.yaml
+    summary: "サーバー / 移行 / rename_source_config.py"
   - page: MOD-489-183.py.yaml
     summary: "サーバー / 移行 / answer_to_adopted_option.py"
   - page: MOD-489-184.py.yaml
@@ -490,3 +492,7 @@ items:
     summary: サーバー / お気に入り / favorites.py
   - page: MOD-727-2.ts.yaml
     summary: プレビュー / favorite-notice-store
+  - page: MOD-752-2.py.yaml
+    summary: サーバー / 毎回守らせる決まり / rules.py
+  - page: MOD-752-3.ts.yaml
+    summary: プレビュー / zip-store

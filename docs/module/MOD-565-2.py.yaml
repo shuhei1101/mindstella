@@ -42,14 +42,14 @@ functions:
         description: 状態のフォルダ
     returns:
       type: dict[str, Any]
-      description: '`{trigger, awaiting_threads, user_choices, changed, changed_more, removed, removed_more, needs_review, needs_review_more, in_progress, in_progress_more, flow, migration, until_seq, context}`'
+      description: '`{trigger, awaiting_threads, user_choices, changed, changed_more, removed, removed_more, needs_review, needs_review_more, in_progress, in_progress_more, flow, migration, until_seq, rules, context}`'
     process: |-
       1. ワークスペースとまとまりを読む（`load_workspace`、『変更履歴』の `load_changes`。`read_seq` は『前回参照した時点』の値）
       2. 前回参照した時点より後に追加した項目（`added_seq` が大きい）を種類の順に、続けて変えた項目（`seq` が大きい）を種類の順に `{id, kind, title, updated_by}` で並べて `changed` にする（前の値は組み立てない。`seq`・`added_seq` は『変更履歴』の `merge_item_history` で引く）。`removed` はまとまりの削除した項目のうち、前回参照した時点にあって後で削除したもの（`removed_items`）を `{id, kind, title}` にする。前回参照した時点が無ければどちらも空
       3. 状態が `要見直し` の検討事項と `進行中` のタスクを `{id, title}` で連番の順に拾う
       4. 2.・3. の 4 つの並びを `SUMMARY_LIMIT` 件で切り、超えた件数を `{キー}_more` に入れる（超えなければ 0）
       5. スレッドを読み（`load_threads`）、取り込み待ちの書き込みを持つスレッドを数える（`awaiting_posts`）。`user_choice` を持つ検討事項を数えて `user_choices` に入れる
-      6. 設定の `flow`（無ければ `None`）、移し替えの報告（`load_migration_report`）、`until_seq`（まとまりの `last_seq`）を入れる
+      6. 設定の `flow`（無ければ `None`）、移し替えの報告（`load_migration_report`）、`until_seq`（まとまりの `last_seq`）、毎回守らせる決まり（『rules.py』の `load_rules(root)` の各件を `to_dict()` にした並び）を `rules` に入れる
       7. `source` が `startup` なら `trigger` を `startup`、それ以外は `resume` にする
       8. ここまでの辞書で注入文を描いて（`render_context`）`context` に入れて返す
     exceptions:
@@ -86,6 +86,18 @@ functions:
         condition: '`user_choice` を持つ未決定の D-1・D-2 と持たない D-3、取り込み待ちのスレッド 0 件で `source` が `compact`'
         mock: なし
         expected: '`user_choices` が 2、`awaiting_threads` が 0。`context` が件数 2 を持ち、`D-1`・`D-2` を持たない。`decisions.yaml` が呼ぶ前と同じ'
+      - name: test_summarize_resume_with_rules
+        case: 正常
+        summary: 共通の決まりの後にワークスペースだけの決まりを入れ、注入文に「必ず守ること」を描く
+        condition: '`rules.load_rules` を共通の 1 件・ワークスペースの 1 件（補足あり）を返す関数に差し替える'
+        mock: '`rules.load_rules`（monkeypatch）'
+        expected: '`rules` が 2 件で共通の決まりが先。`context` が「必ず守ること」と 2 件の内容・補足を持つ'
+      - name: test_summarize_resume_without_rules
+        case: 正常
+        summary: 決まりが無ければ「必ず守ること」を描かない
+        condition: '`rules.load_rules` が空を返す'
+        mock: '`rules.load_rules`（monkeypatch）'
+        expected: '`rules` が空で、`context` が「必ず守ること」を持たない'
   - name: render_context
     title: 注入文を描く
     kind: 関数

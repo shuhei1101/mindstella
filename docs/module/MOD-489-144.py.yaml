@@ -178,9 +178,9 @@ classes:
           type: bool
           description: 会話の記録に入ったと確かめたか（応答の `entered`）
         process: |-
-          1. `target_of(root)` を引く。`None` なら `enter_to_claude(None, count, choices=choices, pane_lock=None, paste_lock=_paste_lock)` を返す
+          1. 毎回守らせる決まりを参照する（『rules.py』の `load_rules(root)`。入力するたびに参照する）。`target_of(root)` を引く。`None` なら `enter_to_claude(None, count, choices=choices, rules=決まり, pane_lock=None, paste_lock=_paste_lock)` を返す
           2. `_guard` を取り、`_pane_locks` から `(target.socket, target.pane)` の鍵を引く（無ければ作って入れる）
-          3. `enter_to_claude(target, count, choices=choices, pane_lock=その鍵, paste_lock=_paste_lock)` を返す
+          3. `enter_to_claude(target, count, choices=choices, rules=決まり, pane_lock=その鍵, paste_lock=_paste_lock)` を返す
         unit_tests:
           - name: test_enter
             case: 正常
@@ -293,6 +293,12 @@ constants:
     usecase: コメントを選んで送信する
     summary: '案の選択だけを送信したときに貼る 1 行（PR #723 の確認ログ）'
     value: '"[mindstella] ユーザーからの案の選択が {choices} 件届きました。再読み込みしてください。"'
+  - name: RULES_HEADING
+    title: 決まりの見出しの行
+    container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    usecase: コメントを選んで送信する
+    summary: 入力の件数の 1 行の後ろに続ける、毎回守らせる決まりの見出しの行（インターフェース定義『コメントをまとめて送信する』の制約「入力する文字列」）
+    value: '"必ず守ること:"'
 functions:
   - name: parse_session
     title: セッションの値の読み込み
@@ -467,7 +473,7 @@ functions:
     title: 入力する文字列
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
     usecase: コメントを選んで送信する
-    summary: 件数を入れた入力の 1 行を返す（案の選択が無ければ `INPUT_TEMPLATE`、コメントと案の選択があれば `MIXED_INPUT_TEMPLATE`、案の選択だけなら `CHOICE_INPUT_TEMPLATE`）
+    summary: 件数を入れた入力の 1 行と、毎回守らせる決まりがあれば続けて「必ず守ること」の行を返却する（案の選択が無ければ `INPUT_TEMPLATE`、コメントと案の選択があれば `MIXED_INPUT_TEMPLATE`、案の選択だけなら `CHOICE_INPUT_TEMPLATE`）
     kind: 関数
     scope: public
     args:
@@ -482,13 +488,19 @@ functions:
         default: '0'
         passing: keyword
         description: 届いた案の選択の件数（まとめて送信した応答の `items` のうち `decision` を持つ件数）
+      - name: rules
+        type: Sequence[Rule]
+        required: false
+        default: ()
+        passing: keyword
+        description: 毎回守らせる決まり（『rules.py』の `load_rules` の結果）
     returns:
       type: str
-      description: 改行を含まない 1 行
+      description: 決まりが無ければ改行を含まない 1 行。あれば件数の 1 行に `\n` で決まりの行を続けた文字列（インターフェース定義『コメントをまとめて送信する』の制約「入力する文字列」）
     process: |-
-      1. `choices` が 0 なら `INPUT_TEMPLATE.format(count=count)` を返す
-      2. `count` が 0 なら `CHOICE_INPUT_TEMPLATE.format(choices=choices)` を返す
-      3. `MIXED_INPUT_TEMPLATE.format(count=count, choices=choices)` を返す
+      1. 件数の 1 行を決める。`choices` が 0 なら `INPUT_TEMPLATE.format(count=count)`、`count` が 0 なら `CHOICE_INPUT_TEMPLATE.format(choices=choices)`、それ以外は `MIXED_INPUT_TEMPLATE.format(count=count, choices=choices)`
+      2. `rules` が空なら 1. の 1 行を返す
+      3. 1. の 1 行に、`RULES_HEADING` の行と、決まりごとに `- {content}` の行（`note` があれば続けて `  {note}` の行）を `\n` でつないで返す
     unit_tests:
       - name: test_input_text
         case: 正常
@@ -502,6 +514,12 @@ functions:
         condition: '`parametrize`: `count=2, choices=3` / `count=0, choices=3`'
         mock: なし
         expected: '`[mindstella] ユーザーからのコメントが 2 件と案の選択が 3 件届きました。再読み込みしてください。` / `[mindstella] ユーザーからの案の選択が 3 件届きました。再読み込みしてください。`'
+      - name: test_input_text_with_rules
+        case: 正常
+        summary: 決まりがあれば件数の 1 行に続けて並べる
+        condition: '`count=2`、`rules` が「返信で聞かない」（補足「検討事項に挙げる」）・「スレッドをクローズする」の 2 件'
+        mock: なし
+        expected: '`[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。\n必ず守ること:\n- 返信で聞かない\n  検討事項に挙げる\n- スレッドをクローズする`'
   - name: snapshot_sizes
     title: 会話の記録の大きさの控え
     container: plugins/mindstella/skills/mindmap/scripts/claude_input.py
@@ -704,6 +722,12 @@ functions:
         default: '0'
         passing: keyword
         description: 届いた案の選択の件数（`input_text` へ渡す）
+      - name: rules
+        type: Sequence[Rule]
+        required: false
+        default: ()
+        passing: keyword
+        description: 毎回守らせる決まり（`input_text` へ指定する）
     returns:
       type: bool
       description: 会話の記録に入った（または待ち行列に入った）と確かめたか（応答の `entered`）
@@ -716,7 +740,7 @@ functions:
          1. 宛先が生きているかを確かめる（`is_session_alive(target, deadline=deadline, proc_dir=proc_dir)`）
             - 理由が返った場合、tmux へ貼らずに偽を返す
               - `[WARNING]` 宛先のセッションが終わったため Claude Code へ入力しない（理由）
-         2. `paste_to_pane(target, input_text(count, choices=choices), deadline=deadline)` を呼ぶ
+         2. `paste_to_pane(target, input_text(count, choices=choices, rules=rules), deadline=deadline)` を呼ぶ
             - 理由が返った場合、偽を返す
               - `[WARNING]` Claude Code へ入力できない（理由）
       5. `paste_lock` を離してから、`confirm_deadline` を `clock() + CONFIRM_DEADLINE_SEC` にする
