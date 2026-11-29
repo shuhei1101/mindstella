@@ -21,6 +21,13 @@ const signatureOffsets = (bytes: Uint8Array, signature: number): number[] => {
   return found;
 };
 
+/** 並びの位置の値（無ければテストを失敗させる） */
+const nth = (values: readonly number[], at: number): number => {
+  const value = values[at];
+  if (value === undefined) throw new Error(`${at} 番目がありません`);
+  return value;
+};
+
 /** ローカルヘッダーの署名 */
 const LOCAL_HEADER = 0x04034b50;
 /** 中央ディレクトリの署名 */
@@ -56,20 +63,20 @@ describe("buildStoredZip", () => {
     const bytes = await bytesOf(zip);
     const locals = signatureOffsets(bytes, LOCAL_HEADER);
     expect(locals).toHaveLength(2);
-    expect(u16(bytes, locals[0] + 8)).toBe(0);
-    expect(u16(bytes, locals[0] + 6) & 0x0800).toBe(0x0800);
-    expect(u16(bytes, locals[0] + 10)).toBe((12 << 11) | (34 << 5) | 28);
-    expect(u16(bytes, locals[0] + 12)).toBe(((2026 - 1980) << 9) | (11 << 5) | 29);
-    expect(u32(bytes, locals[0] + 14)).toBe(await crc32(html));
-    expect(u32(bytes, locals[1] + 14)).toBe(await crc32(audio));
-    const nameLength = u16(bytes, locals[1] + 26);
-    expect(new TextDecoder().decode(bytes.slice(locals[1] + 30, locals[1] + 30 + nameLength))).toBe("A-1_files/録音.mp3");
+    expect(u16(bytes, nth(locals, 0) + 8)).toBe(0);
+    expect(u16(bytes, nth(locals, 0) + 6) & 0x0800).toBe(0x0800);
+    expect(u16(bytes, nth(locals, 0) + 10)).toBe((12 << 11) | (34 << 5) | 28);
+    expect(u16(bytes, nth(locals, 0) + 12)).toBe(((2026 - 1980) << 9) | (11 << 5) | 29);
+    expect(u32(bytes, nth(locals, 0) + 14)).toBe(await crc32(html));
+    expect(u32(bytes, nth(locals, 1) + 14)).toBe(await crc32(audio));
+    const nameLength = u16(bytes, nth(locals, 1) + 26);
+    expect(new TextDecoder().decode(bytes.slice(nth(locals, 1) + 30, nth(locals, 1) + 30 + nameLength))).toBe("A-1_files/録音.mp3");
     const centrals = signatureOffsets(bytes, CENTRAL_HEADER);
     expect(centrals).toHaveLength(2);
-    expect(u32(bytes, centrals[1] + 42)).toBe(locals[1]);
+    expect(u32(bytes, nth(centrals, 1) + 42)).toBe(nth(locals, 1));
     const end = signatureOffsets(bytes, END_OF_CENTRAL);
     expect(end).toHaveLength(1);
-    expect(u16(bytes, end[0] + 10)).toBe(2);
+    expect(u16(bytes, nth(end, 0) + 10)).toBe(2);
     expect(signatureOffsets(bytes, ZIP64_END)).toEqual([]);
   });
 
@@ -83,10 +90,10 @@ describe("buildStoredZip", () => {
     const bytes = await bytesOf(zip);
     const centrals = signatureOffsets(bytes, CENTRAL_HEADER);
     expect(centrals).toHaveLength(2);
-    expect(u32(bytes, centrals[1] + 42)).toBe(0xffffffff);
+    expect(u32(bytes, nth(centrals, 1) + 42)).toBe(0xffffffff);
     expect(signatureOffsets(bytes, ZIP64_END)).toHaveLength(1);
     expect(signatureOffsets(bytes, END_OF_CENTRAL)).toHaveLength(1);
-    expect(signatureOffsets(bytes, ZIP64_END)[0]).toBeLessThan(signatureOffsets(bytes, END_OF_CENTRAL)[0]);
+    expect(nth(signatureOffsets(bytes, ZIP64_END), 0)).toBeLessThan(nth(signatureOffsets(bytes, END_OF_CENTRAL), 0));
   });
 
   // 1980 年より前の時刻は 1980-01-01 にする（正常系）

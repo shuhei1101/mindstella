@@ -17,13 +17,13 @@ const fakeFetch = (files: Record<string, string>) => {
   const called: string[] = [];
   const fetchFile = (name: string): Promise<Blob | null> => {
     called.push(name);
-    return Promise.resolve(name in files ? new Blob([files[name]]) : null);
+    return Promise.resolve(name in files ? new Blob([files[name] ?? ""]) : null);
   };
   return { fetchFile, called };
 };
 
 /** buildStoredZip が受けた並び */
-const zipEntries = (): ZipEntry[] => vi.mocked(buildStoredZip).mock.calls[0][0] as ZipEntry[];
+const zipEntries = (): ZipEntry[] => vi.mocked(buildStoredZip).mock.calls.at(0)?.at(0) as ZipEntry[];
 
 afterEach(() => {
   vi.mocked(buildStoredZip).mockClear();
@@ -117,7 +117,7 @@ describe("buildDocExport", () => {
     expect(result).toMatchObject({ ok: true, name: "A-1.zip" });
     const entries = zipEntries();
     expect(entries.map((entry) => entry.name)).toEqual(["A-1.html", "A-1_files/clip.mp4"]);
-    const html = await entries[0].data.text();
+    const html = await entries.at(0)?.data.text();
     expect(html).toContain("data:image/png;base64,");
     expect(html).toContain("./A-1_files/clip.mp4");
     expect(html).not.toContain("../files/");
@@ -165,7 +165,7 @@ describe("buildDocExport", () => {
     expect(called).toEqual(["clip.mp4"]);
     const entries = zipEntries();
     expect(entries.map((entry) => entry.name)).toEqual(["A-1.html", "A-1_files/clip.mp4"]);
-    const html = await entries[0].data.text();
+    const html = await entries.at(0)?.data.text();
     expect(html).toContain("./A-1_files/clip.mp4#t=3");
     expect(html).toContain("./A-1_files/clip.mp4#t=10");
   });
