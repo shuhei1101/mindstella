@@ -1,0 +1,49 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: コメントの一覧の幅の上限を表示の幅の 4/5 にし、詳細パネルと重なったときは最後に操作したパネルを前面に出す（#746）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 詳細パネルの幅の上限を表示の幅の 4/5 にし、左のパネルと重なったときは最後に操作したパネルを前面に出す（#746）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-34.yaml
+    impact: changed
+    detail: 資料の表を囲んで名前・意味の列とタグを指定すると、表の行が用語集の用語として登録・更新される流れを追加する（#221）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-32.yaml
+    impact: changed
+    detail: 囲んだ表の行を削除した・名前を変えたときの用語の扱いを追加する（#221）
+    depends_on:
+      - docs/scenario/SC-489-34.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: following
+    detail: 一覧の表を用語集にしたいときは、表を囲んで記録する振り分けに追随する（#221）
+    depends_on:
+      - docs/scenario/SC-489-34.yaml
+  - kind: single
+    scenario: docs/scenario/SC-582-1.yaml
+    impact: run_only
+    detail: 起動し直しの結合テストの不安定の修正が、再起動の流れを壊さないか確認する（#748）
+    depends_on: []
+docs:
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: 層『結合テスト（フロント）』（TL-4）に parallel・1 並列あたりのメモリ・並列数のプレースホルダを持つ実行コマンドと、直列のマーカーの扱いを記載する（#612）
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 資料の表を囲んで用語集に登録するマーカーの書式と、用語集に追加するキーを記載する（#221）
+    status: todo
+scope_out:
+  - item: '#612 の計測で fail した、埋め込んだ HTML のチャートの結合テスト（mdmark の図の右上のパネルの変更への追従）'
+    reason: 並列化の前提ではなく、#612 の要望に含まれない（task-planner の受付判断でも依存にしていない）
+    plan: '#610'
+  - item: テスト実行方法の層ごとの実行場所を決め、ランナーで回せる層を GitHub Actions へ移すこと
+    reason: '#612 の要望に含まれない。#530 が #612 で記載した並列の値を新しい書式へ移す順になっている'
+    plan: '#530'
