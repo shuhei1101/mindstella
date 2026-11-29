@@ -58,7 +58,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T03:12:17.283542+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-11-29T06:15:02.264488+00:00'
   - process: 精度評価設計
     status: skipped
     reason: '判定フローチャート『精度評価をするか』: LLM・意思決定モデルを使用するノードを変えないため対象外'
