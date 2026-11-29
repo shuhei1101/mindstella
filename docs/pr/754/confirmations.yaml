@@ -5,3 +5,15 @@ confirmations:
     approver: shuhei1101
     commit: 4afa7ecb
     thread: https://github.com/shuhei1101/mindstella/pull/754#discussion_r4729893772
+  - topic: 資料のエクスポートのメニューの「HTML でエクスポート」の説明
+    decision: '案 A: 「スタイルと用語のツールチップを含む 1 つのファイル。動画・音声があれば zip」'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 604681fe
+    thread: https://github.com/shuhei1101/mindstella/pull/754#discussion_r4730611416
+  - topic: 本文が指すファイルを取れなかったときのエラーの文
+    decision: '案 A: 「次のファイルを読み込めませんでした。ワークスペースの files/ にあるか確認して、再試行してください。」の下に、取れなかったパスを全て 1 行ずつ並べる'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 604681fe
+    thread: https://github.com/shuhei1101/mindstella/pull/754#discussion_r4730611725

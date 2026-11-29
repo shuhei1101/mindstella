@@ -71,7 +71,7 @@ tasks:
     updated_at: '2026-11-29T03:12:32.324216+00:00'
   - process: 部品設計
     status: done
-    note: CMP-489-54 の「HTML でエクスポート」の説明に zip を追加し、エラーの文に本文のパスを出す引数 missingFile と状態 ErrorMissingFile を追加（#589）
+    note: CMP-489-54 の「HTML でエクスポート」の説明に zip を追加し、エラーの文の下に取れなかった全てのパスを並べる引数 missingFiles と状態 ErrorMissingFiles を追加。IF-489-70 の制約「資料のエクスポート」に全てのパスを出すことを記載（#589）
     updated_by: planner
     updated_at: '2026-11-29T08:12:38.660500+00:00'
   - process: 画面設計
