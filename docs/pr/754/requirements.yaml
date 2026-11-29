@@ -114,3 +114,6 @@ scope_out:
   - item: エージェントフロー『コメントの取り込み』の工程の変更
     reason: '#734 の本文の見送った案で、工程は変えずに毎回の注入で決まりを守らせると決めている'
     plan: none
+  - item: 結合テスト `tests/integration/server/test_create_workspace.py` の `test_error_when_host_not_local` が ConnectionResetError で間欠的に fail する
+    reason: develop（f2f9d899）でも 3 回中 2 回 fail する既存の不具合で、#589・#734・#747 の要望に含まれない
+    plan: '#575'

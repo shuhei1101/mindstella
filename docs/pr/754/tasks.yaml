@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T13:57:45.648887+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: IF-489-57・IF-605-1・IF-489-52 の追加した流れと CMP-489-54 の状態 ErrorMissingFiles のテストを追加し、配信の設定の名前・入力の文・手順の数の既存テストを設計書に合わせた。TL-3 122 passed・TL-4 65 passed
+    updated_by: planner
+    updated_at: '2026-11-29T14:40:29.033160+00:00'

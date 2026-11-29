@@ -1,0 +1,28 @@
+$ pytest tests/integration/preview/test_spa_open.py tests/integration/storybook_react/test_doc_export_menu_stories.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 65 items
+
+tests/integration/preview/test_spa_open.py ............................. [ 44%]
+.............                                                            [ 64%]
+tests/integration/storybook_react/test_doc_export_menu_stories.py ...... [ 73%]
+...                                                                      [ 78%]
+tests/integration/preview/test_spa_open.py ..                            [ 81%]
+tests/integration/storybook_react/test_doc_export_menu_stories.py .      [ 83%]
+tests/integration/preview/test_spa_open.py .                             [ 84%]
+tests/integration/storybook_react/test_doc_export_menu_stories.py .      [ 86%]
+tests/integration/preview/test_spa_open.py .                             [ 87%]
+tests/integration/storybook_react/test_doc_export_menu_stories.py .      [ 89%]
+tests/integration/preview/test_spa_open.py .                             [ 90%]
+tests/integration/storybook_react/test_doc_export_menu_stories.py .      [ 92%]
+tests/integration/preview/test_spa_open.py .                             [ 93%]
+tests/integration/storybook_react/test_doc_export_menu_stories.py .      [ 95%]
+tests/integration/preview/test_spa_open.py .                             [ 96%]
+tests/integration/storybook_react/test_doc_export_menu_stories.py ..     [100%]
+
+======================== 65 passed in 126.05s (0:02:06) ========================
+exit 0
