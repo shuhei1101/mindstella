@@ -174,3 +174,9 @@ export const FavoriteColumnSortedDesc: Story = { args: { columns: favoriteColumn
 
 /** 利用者が案を選んだ行。タイトルの右に案の選択のマーカーを出し、コメントのマーカーとは別に並べる */
 export const Chosen: Story = { args: { rows: markedRows, chosen: new Set(["D-5", "D-37"]), comments: { "D-37": 2 } } };
+
+/** 詳細パネルで開いている項目の行を選択中の面で強調する */
+export const Selected: Story = { args: { selectedId: rows[1]?.id } };
+
+/** 留めた列のセルも、開いている項目の行は選択中の面にする */
+export const SelectedPinned: Story = { args: { selectedId: rows[1]?.id, pinTo: "id" } };
