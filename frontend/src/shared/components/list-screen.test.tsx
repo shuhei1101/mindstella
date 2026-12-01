@@ -167,8 +167,9 @@ describe("ListScreen locate", () => {
     expect(scrolled).not.toHaveBeenCalled();
     // 実行
     act(() => {
-      window.history.replaceState(window.history.state, "", "/?tab=docs&id=A-3");
-      window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+      const state: unknown = window.history.state;
+      window.history.replaceState(state, "", "/?tab=docs&id=A-3");
+      window.dispatchEvent(new PopStateEvent("popstate", { state }));
     });
     // 検証
     await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());

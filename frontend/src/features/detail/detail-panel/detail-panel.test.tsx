@@ -363,11 +363,13 @@ describe("DetailPanel", () => {
     renderRoute(url);
     await screen.findAllByText("場所の資料");
     const before = window.history.length;
+    Element.prototype.scrollIntoView = vi.fn();
     const button = screen.queryByRole("button", { name: "一覧で場所を表示する" });
+    const shownTitle = button?.getAttribute("title") ?? null;
     // 実行
     if (button !== null) await userEvent.click(button);
     // 検証
-    expect(button?.getAttribute("title") ?? null).toBe(title);
+    expect(shownTitle).toBe(title);
     if (moved) {
       await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("docs"));
       expect(requestLocate).toHaveBeenCalledWith("A-3", "docs");
