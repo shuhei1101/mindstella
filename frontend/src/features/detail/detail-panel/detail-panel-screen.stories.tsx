@@ -32,6 +32,25 @@ const DECISIONS = [
   },
 ];
 
+/** 案の数の場面（多い・上限を超える）の案 */
+const optionsOf = (count: number) => Array.from({ length: count }, (_, at) => ({ key: String.fromCharCode(65 + (at % 26)) + (at >= 26 ? String(Math.floor(at / 26)) : ""), content: `案 ${String(at + 1)} の中身` }));
+
+/** データの量の場面の検討事項（長い・多い・上限を超える・空） */
+const VOLUME_DECISIONS = [
+  {
+    id: "D-20",
+    title: "話し合いの記録を端末の外へ持ち出すときの保存先と、持ち出した記録を別の端末で読み込み直すときの手順の決め方（https://example.com/very/long/path/without/any/breaks/in/it を含む）",
+    status: "未決定",
+    options: [
+      { key: "A", content: "ワークスペースの直下の記録のフォルダをそのまま別の端末へ写し、写した先でサーバーが読み込み直すときに移し替えを当てる。写す途中で書き換えた記録は、写した後の点検で見つける", pros: "手順が短い", cons: "写す途中の書き換えを取りこぼす" },
+      { key: "B", content: "書き出しの 1 枚の HTML にして渡す", recommended: true, reason: "記録を書き換えずに読める" },
+    ],
+  },
+  { id: "D-21", title: "案の多い検討事項", status: "未決定", options: optionsOf(8) },
+  { id: "D-22", title: "案が上限を超える検討事項", status: "未決定", options: optionsOf(30) },
+  { id: "D-23", title: "", status: "未決定", options: [] },
+];
+
 /** 本文に見出しを持ち、関連・リンク・参照元を持つ資料 */
 const DOCS = [
   {
@@ -57,7 +76,7 @@ const BODY_A10 = ["セリフの音声を確かめる。", "", "![セリフの音
 /** 詳細パネルの高さの数倍の長さの本文（下までスクロールすると本文の中のタブが隠れる） */
 const BODY_A11 = Array.from({ length: 12 }, (_, step) => [`## 手順 ${String(step + 1)}`, "", "話し合いの記録を読み返し、決めたことと残る論点を分けて書き出す。決めたことは検討事項の採用した案と理由に、残る論点は未決定の検討事項に記録する。", ""].join("\n")).join("\n");
 
-const DATA = { ...RECORDS, decisions: DECISIONS, docs: DOCS, notes: NOTES, bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 } } as unknown as MindmapData;
+const DATA = { ...RECORDS, decisions: [...DECISIONS, ...VOLUME_DECISIONS], docs: DOCS, notes: NOTES, bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 } } as unknown as MindmapData;
 
 const respond = () => worker.use(http.get("*/api/records", () => HttpResponse.json(DATA)));
 
@@ -125,3 +144,15 @@ export const SiblingNavLast: Story = { args: { path: "/?tab=decisions&id=D-8", s
 
 /** 音声を埋め込んだ資料の本文。再生バーの上下を切らずに全体を表示する */
 export const AudioBody: Story = { args: { path: "/?tab=docs&id=A-10", screen: panelOf("A-10") } };
+
+/** 長い（データの量の場面）。タイトルと案の中身が長く、切れ目の無い URL を含む。見出しの ID は折り返さず、案の中身だけを折り返す */
+export const LongText: Story = { args: { path: "/?tab=decisions&id=D-20", screen: panelOf("D-20", { position: 20, total: 120 }) } };
+
+/** 多い（データの量の場面）。案が 8 件。どのカードも「選択」のトグルを右上に持つ */
+export const Many: Story = { args: { path: "/?tab=decisions&id=D-21", screen: panelOf("D-21") } };
+
+/** 上限を超える（データの量の場面）。案が 30 件。本文のスクロール領域の中で縦にスクロールする */
+export const OverLimit: Story = { args: { path: "/?tab=decisions&id=D-22", screen: panelOf("D-22") } };
+
+/** 空（データの量の場面）。タイトルも案も無い検討事項 */
+export const Empty: Story = { args: { path: "/?tab=decisions&id=D-23", screen: panelOf("D-23") } };
