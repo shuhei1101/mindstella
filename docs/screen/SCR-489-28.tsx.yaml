@@ -100,6 +100,82 @@ elements:
     target: 保存待ちの編集の追加.value（key が transcription）
     action_ref: IF-489-41#
     status: planned
+  - name: MindStella のセッション
+    kind: pane
+    position: 本文 > 設定のまとまりの下
+    description: '「MindStella のセッション」の見出しの区画。設定のまとまりと違い、ここでの操作は保存待ちに溜めずにすぐ再起動を依頼する。画面を開いたときと、『書き換えの通知』の `event: session` を受けたときに『画面の MindStella のセッションの状態』を取得し直す'
+    source: 画面の MindStella のセッションの状態
+    action_ref: IF-733-1#
+    introduced:
+      pr: 763
+  - name: 使用中のアカウント
+    kind: label
+    position: MindStella のセッション
+    description: 「使用中のアカウント」の下に設定のフォルダの絶対パスを等幅で出し、右に `specified_account` があれば「指定したアカウント」、無ければ「claude-balancer が選んだアカウント」を添える。`account` が `null` なら「なし」を出し、添え書きを出さない。長いパスは区画の幅で折り返す
+    label: 使用中のアカウント
+    io: 表示
+    source: 画面の MindStella のセッションの状態.account・specified_account
+    introduced:
+      pr: 763
+  - name: アカウント切り替え
+    kind: button
+    position: MindStella のセッション > 使用中のアカウントの下
+    description: 上下の矢印のアイコンと文字のボタン。切り替えのフォームを区画の中に開く。再起動を依頼してから起動中に戻るまでは、アイコンを回転するスピナーにして文言を「再起動中」にする
+    label: アカウント切り替え
+    visible_when: 切り替えのフォームを開いていない
+    enabled_when: '`account` が `null` でなく、`status` が `restarting` でない'
+    introduced:
+      pr: 763
+  - name: 切り替え先のアカウント
+    kind: input
+    position: MindStella のセッション > 切り替えのフォーム
+    description: Claude Code の設定のフォルダを 1 行で入力する。フォームを開いたらフォーカスを移す。再起動が断られたときは、欄の下に応答の `detail` をマーカーつきで出し、入力を変えると削除する。欄の幅より長い値は欄の中で横にスクロールする
+    label: 切り替え先のアカウント
+    io: 入力
+    type: 文字列
+    required: true
+    placeholder: ~/.claude-account-b
+    hint: Claude Code の設定のフォルダ。~ から始めて記載できます。
+    max_length: 1024
+    target: 画面からの MindStella のセッションの再起動.account（前後の空白を除いた値）
+    introduced:
+      pr: 763
+  - name: 会話
+    kind: radio
+    position: MindStella のセッション > 切り替えのフォーム
+    description: 再起動で前の会話を引き継ぐかを選ぶ。新規の会話でも MindStella の記録とスレッドは今のまま参照できる
+    label: 会話
+    io: 入力
+    options: 新規の会話で始める（false。既定）・前の会話を引き継ぐ（true）
+    target: 画面からの MindStella のセッションの再起動.resume
+    introduced:
+      pr: 763
+  - name: 再起動
+    kind: button
+    position: MindStella のセッション > 切り替えのフォーム > 下
+    description: 入力したアカウントと選んだ会話で再起動を依頼する。受け付けられたらフォームを閉じる。4xx のときはフォームを開いたまま、切り替え先のアカウントの下に理由を出す
+    label: 再起動
+    enabled_when: 切り替え先のアカウントが空白だけでなく、`status` が `restarting` でない
+    target: 画面からの MindStella のセッションの再起動
+    action_ref: IF-733-2#
+    introduced:
+      pr: 763
+  - name: キャンセル
+    kind: button
+    position: MindStella のセッション > 切り替えのフォーム > 再起動の右
+    description: 切り替えのフォームを閉じ、入力と断られた理由を削除する
+    label: キャンセル
+    introduced:
+      pr: 763
+  - name: 切り替えの失敗
+    kind: alert
+    position: MindStella のセッション > 使用中のアカウントの下
+    description: 「切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。」と、接頭辞 `account_switch:` の後ろの理由を警告で出す。理由は長さを制限せず、区画の幅で折り返す
+    io: 表示
+    source: 画面の MindStella のセッションの状態.last_error
+    visible_when: '`last_error` が `account_switch:` で始まる'
+    introduced:
+      pr: 763
 lead: ワークスペースの設定（題名・説明・関連する場所・保持する回数・音声入力）を書き換える別の画面。表示の設定のパネルの「設定を編集する」で開き、本文の区画を置き換える。書き換えは設定のキーごとの編集として保存待ちに溜め、保存待ちのパネルでまとめて保存する。差分の表示中と配る書き出しでは開かない。
 test_file: tests/integration/preview/test_spa_workspace_settings_screen.py
 refs:

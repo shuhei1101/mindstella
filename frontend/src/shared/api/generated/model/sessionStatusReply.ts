@@ -12,4 +12,14 @@ export interface SessionStatusReply {
   last_error: string | null;
   waiting: number;
   warnings: string[];
+  /**
+     * claude-balancer が選んだアカウントの設定のフォルダ（セッションが無ければ null）
+     * @nullable
+     */
+  account: string | null;
+  /**
+     * 指定したアカウントの設定のフォルダ（指定していなければ null）
+     * @nullable
+     */
+  specified_account: string | null;
 }

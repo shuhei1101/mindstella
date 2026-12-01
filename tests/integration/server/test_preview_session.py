@@ -22,7 +22,8 @@ def test_normal(session_world: SessionWorld) -> None:
     """起動中の MindStella のセッションの状態を返却する（正常系）。"""
     # 準備
     world = session_world
-    world.start()
+    config_dir = world.root / "account"
+    world.start({"CLAUDE_CONFIG_DIR": str(config_dir)})
     workspace_id = str(world.create_workspace()["id"])
     status, created = world.create_session(workspace_id)
     assert status == 201, created
@@ -30,7 +31,14 @@ def test_normal(session_world: SessionWorld) -> None:
     status, body = world.api("GET", _session_path(workspace_id))
     # 検証
     assert status == 200, body
-    assert body == {"status": "running", "last_error": None, "waiting": 0, "warnings": []}
+    assert body == {
+        "status": "running",
+        "last_error": None,
+        "waiting": 0,
+        "warnings": [],
+        "account": str(config_dir),
+        "specified_account": None,
+    }
 
 
 def test_normal_when_restart_failed(

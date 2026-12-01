@@ -1,0 +1,73 @@
+title: プレビュー / session-account-field
+lead: 設定の画面の「MindStella のセッション」の区画を描く。
+visibility: internal
+components:
+  - name: SessionAccountField
+    title: MindStella のセッションの区画
+    kind: コンポーネント
+    usecase: MindStella のセッションを再起動する
+    summary: 画面設計『設定の画面』の「MindStella のセッション」の要素（使用中のアカウント・切り替えの失敗・アカウント切り替え・切り替えのフォーム）を描く
+    container: frontend/src/features/settings/workspace-settings/components/session-account-field.tsx
+    refs:
+      - SCR-489-28#
+    props:
+      - name: account
+        type: string | null
+        required: true
+        description: 使用中のアカウント。MindStella のセッションが無ければ `null`
+      - name: specified
+        type: boolean
+        required: true
+        description: アカウントを指定して起動したか
+      - name: restarting
+        type: boolean
+        required: true
+        description: 再起動を依頼してから起動中に戻るまでの間
+      - name: error
+        type: string | null
+        required: true
+        description: 再起動の依頼が断られた理由（応答の `detail`）
+      - name: switchFailure
+        type: string | null
+        required: true
+        description: 切り替え先を借りられず前の指定で起動したときの理由
+      - name: onRestart
+        type: '(request: AccountRestartRequest, onAccepted: () => void) => void'
+        required: true
+        description: 再起動を依頼する。受け付けられたら `onAccepted` を呼ぶ
+      - name: onClearError
+        type: () => void
+        required: true
+        description: 断られた理由を削除する
+    state:
+      - name: open
+        title: 切り替えのフォームを開いているか
+        type: boolean
+        initial: 'false'
+        description: 「アカウント切り替え」で真、受け付けられたときとキャンセルで偽
+        notes: '`useState`'
+    unit_tests:
+      - name: test_session_account_field
+        case: 正常
+        summary: 切り替えて受け付けられたらフォームを閉じる
+        condition: 「アカウント切り替え」を押して `~/b` を入力し、「再起動」を押す。`onRestart` は `onAccepted` を呼ぶ
+        mock: なし（props）
+        expected: '`onRestart` が `{account: ~/b, resume: false}` で呼ばれ、入力欄が無くなる'
+      - name: test_session_account_field_when_no_session
+        case: 正常
+        summary: セッションが無ければ「なし」で切り替えを押せない
+        condition: '`account` が `null`'
+        mock: なし（props）
+        expected: 「なし」を出し、「アカウント切り替え」が `disabled`
+      - name: test_session_account_field_when_switch_failed
+        case: 異常
+        summary: 切り替えの失敗を警告で出す
+        condition: '`switchFailure` が理由の文字列'
+        mock: なし（props）
+        expected: '`role=alert` に「切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。」と理由'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `SessionAccountField` | アカウント・account・再起動・restart | `SessionStatusBanner`（状態のバー。再起動の途中・失敗を出す） | 役割が似た既存があるが、入力を持たず画面をまたいで出すバーで意味が違うため、別に新規作成する（確認ログの配置 A） |
+id: MOD-758-1

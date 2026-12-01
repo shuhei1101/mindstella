@@ -39,6 +39,14 @@ response:
   - name: close_pending
     type: bool
     description: クローズ待ちか（API で停止を受けた後）
+  - name: sessions[].account
+    type: str | None
+    description: MindStella のセッションが使用中のアカウント（`session.json` の `claude_config_dir`。設定のフォルダの絶対パス）
+    notes: 起動の登録の前で入っていないときは `None`
+  - name: specified_account
+    type: str | None
+    description: ワークスペースのアカウントの指定（`account.json` の `specified_account`）。以後の再起動と、アカウントを指定しない作成で `--account` に指定する値
+    notes: '`account.json` が無ければ `None`。MindStella のセッションを一度も作っていなくても返却する'
 response_notes: MindStella のセッションを一度も作っていないワークスペースは、`sessions` が空の並び。並びは最後の 1 つだけを持つ
 status_codes:
   - code: '200'
@@ -76,7 +84,7 @@ flows:
         API-->>クライアント: 200 sessions[0].status: running
       ```
     expected:
-      - 応答の `sessions` が 1 件で、`status` が `running`、`responding` が偽、`close_pending` が偽
+      - 応答の `sessions` が 1 件で、`status` が `running`、`responding` が偽、`close_pending` が偽、`account` が起動したアカウントの設定のフォルダの絶対パス
     test: test_normal
   - name: 正常系（落ちている）
     summary: 状態が running でもプロセスが無ければ crashed を返し、状態は書き換えない
@@ -129,6 +137,7 @@ refs:
   - IF-570-1#
   - IF-582-1#
   - IF-597-1#
+  - ER-531-1#
 callers:
   - SC-531-2#
 test_file: tests/integration/server/test_list_sessions.py

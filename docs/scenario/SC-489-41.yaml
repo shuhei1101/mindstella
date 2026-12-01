@@ -351,5 +351,6 @@ notes:
   外部のアプリとの関係: 起動のコマンドは、単一ユースケース『外部のアプリから起動する』と同じ MindStella の API を呼ぶ。API の中の分岐（記録が既にある・クローズしたフォルダ・読めない指定など）は、そのシナリオで確かめる
   アカウント: MindStella のセッションのアカウントは claude-balancer が選ぶ（D-292）。`CLAUDE_CONFIG_DIR` でアカウントを指定したときは、claude-balancer からそのアカウントを借りる。claude-balancer が無い端末では、指定したアカウントか利用者の既定のアカウントで起動する
   E2E の範囲: 本物の Claude Code と systemd --user は使わず、偽のコマンドが受け取った引数と環境変数と、常駐サーバー・状態のフォルダ・tmux のペインを確かめる
+  切り替えたアカウント: '`CLAUDE_CONFIG_DIR` を指定せずに開き直したときは、単一ユースケース『外部のアプリから起動する』の正常シナリオ（前に切り替えたアカウントで開き直す）と同じく、画面で前に切り替えたアカウントで起動する。`CLAUDE_CONFIG_DIR` を指定したときは、そのアカウントを優先する'
 test_file: tests/e2e/単一ユースケース/test_launch_script.py
 visibility: internal

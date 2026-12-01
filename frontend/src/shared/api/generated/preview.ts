@@ -47,6 +47,7 @@ import type {
   SendNowReply,
   SendReply,
   SessionRestartReply,
+  SessionRestartRequest,
   SessionStatusReply,
   StaleProblem,
   ThreadStatusInput,
@@ -2869,10 +2870,15 @@ export type postSessionRestartResponse409 = {
   status: 409
 }
 
+export type postSessionRestartResponse422 = {
+  data: Problem
+  status: 422
+}
+
 export type postSessionRestartResponseSuccess = (postSessionRestartResponse202) & {
   headers: Headers;
 };
-export type postSessionRestartResponseError = (postSessionRestartResponse403 | postSessionRestartResponse404 | postSessionRestartResponse409) & {
+export type postSessionRestartResponseError = (postSessionRestartResponse403 | postSessionRestartResponse404 | postSessionRestartResponse409 | postSessionRestartResponse422) & {
   headers: Headers;
 };
 
@@ -2887,16 +2893,30 @@ export const getPostSessionRestartUrl = () => {
 }
 
 /**
- * @summary 画面の状態のバーの「再起動」から MindStella のセッションの再起動を依頼する
+ * @summary 画面の状態のバーの「再起動」と設定の画面のアカウント切り替えから MindStella のセッションの再起動を依頼する
  */
-export const postSessionRestart = async ( options?: Parameters<typeof apiClient>[1]): Promise<postSessionRestartResponse> => {
+export const postSessionRestart = async (sessionRestartRequest?: SessionRestartRequest, options?: Parameters<typeof apiClient>[1]): Promise<postSessionRestartResponse> => {
 
-  return apiClient<postSessionRestartResponse>(getPostSessionRestartUrl(),
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiClient<postSessionRestartResponse>(getPostSessionRestartUrl(),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(sessionRestartRequest)
   }
 );}
 
@@ -2904,23 +2924,23 @@ export const postSessionRestart = async ( options?: Parameters<typeof apiClient>
 
 
 
-export const getPostSessionRestartQueryKey = () => {
+export const getPostSessionRestartQueryKey = (sessionRestartRequest?: SessionRestartRequest,) => {
     return [
-    'POST', `/api/session/restart`
+    'POST', `/api/session/restart`, sessionRestartRequest
     ] as const;
     }
 
 
-export const getPostSessionRestartQueryOptions = <TData = Awaited<ReturnType<typeof postSessionRestart>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+export const getPostSessionRestartQueryOptions = <TData = Awaited<ReturnType<typeof postSessionRestart>>, TError = Problem>(sessionRestartRequest?: SessionRestartRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getPostSessionRestartQueryKey();
+  const queryKey =  queryOptions?.queryKey ?? getPostSessionRestartQueryKey(sessionRestartRequest);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof postSessionRestart>>> = ({ signal }) => postSessionRestart({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof postSessionRestart>>> = ({ signal }) => postSessionRestart(sessionRestartRequest, { signal, ...requestOptions });
 
 
 
@@ -2934,7 +2954,7 @@ export type PostSessionRestartQueryError = Problem
 
 
 export function usePostSessionRestart<TData = Awaited<ReturnType<typeof postSessionRestart>>, TError = Problem>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>> & Pick<
+ sessionRestartRequest: undefined |  SessionRestartRequest, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof postSessionRestart>>,
           TError,
@@ -2944,7 +2964,7 @@ export function usePostSessionRestart<TData = Awaited<ReturnType<typeof postSess
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function usePostSessionRestart<TData = Awaited<ReturnType<typeof postSessionRestart>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>> & Pick<
+ sessionRestartRequest?: SessionRestartRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof postSessionRestart>>,
           TError,
@@ -2954,19 +2974,19 @@ export function usePostSessionRestart<TData = Awaited<ReturnType<typeof postSess
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function usePostSessionRestart<TData = Awaited<ReturnType<typeof postSessionRestart>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ sessionRestartRequest?: SessionRestartRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary 画面の状態のバーの「再起動」から MindStella のセッションの再起動を依頼する
+ * @summary 画面の状態のバーの「再起動」と設定の画面のアカウント切り替えから MindStella のセッションの再起動を依頼する
  */
 
 export function usePostSessionRestart<TData = Awaited<ReturnType<typeof postSessionRestart>>, TError = Problem>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ sessionRestartRequest?: SessionRestartRequest, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postSessionRestart>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
-  const queryOptions = getPostSessionRestartQueryOptions(options)
+  const queryOptions = getPostSessionRestartQueryOptions(sessionRestartRequest,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

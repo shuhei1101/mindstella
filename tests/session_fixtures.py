@@ -97,7 +97,7 @@ for line in sys.stdin:
 """
 
 # 偽の claude-balancer（受けた引数を記録し、`claude-balancer-exit` があれば理由を書き込んでその終了コードで終わる。
-# `claude-balancer-account-exit` があれば、`--account` を受けたときだけ同じく終わる。
+# `claude-balancer-account-exit` があれば、`--account` を受けたときだけ同じく終わる（2 つ目の値があれば、`--account` がその値のときだけ）。
 # `--account` を受けたら、その値を `CLAUDE_CONFIG_DIR` に入れて `--` の後のコマンドを実行する。
 # `claude-balancer-accounts` があれば、n 回目の exec で空白区切りの n 番目（足りなければ最後）のアカウント名を、
 # 本物の exec と同じく `OTEL_RESOURCE_ATTRIBUTES` の `claude_balancer.account` に入れる）
@@ -111,10 +111,12 @@ separator = sys.argv.index("--")
 exit_file = os.path.join(record, "claude-balancer-exit")
 account_exit_file = os.path.join(record, "claude-balancer-account-exit")
 if os.path.exists(account_exit_file) and "--account" in sys.argv[:separator]:
-    exit_file = account_exit_file
+    only = open(account_exit_file).read().split()[1:]
+    if not only or sys.argv[sys.argv.index("--account") + 1] in only:
+        exit_file = account_exit_file
 if os.path.exists(exit_file):
     sys.stderr.write("claude-balancer: 借りられるアカウントがありません\\n")
-    sys.exit(int(open(exit_file).read().strip()))
+    sys.exit(int(open(exit_file).read().split()[0]))
 if "--account" in sys.argv[:separator]:
     os.environ["CLAUDE_CONFIG_DIR"] = sys.argv[sys.argv.index("--account") + 1]
 accounts_file = os.path.join(record, "claude-balancer-accounts")
@@ -486,13 +488,33 @@ class SessionWorld:
         """偽の claude-balancer を、借りられないときと同じく終わらせる。"""
         (self.record_dir / "claude-balancer-exit").write_text(str(code), encoding="utf-8")
 
-    def set_balancer_account_exit(self, code: int) -> None:
-        """偽の claude-balancer を、`--account` を受けたときだけ借りられないときと同じく終わらせる。"""
-        (self.record_dir / "claude-balancer-account-exit").write_text(str(code), encoding="utf-8")
+    def set_balancer_account_exit(self, code: int, account: Path | None = None) -> None:
+        """偽の claude-balancer を、`--account` を受けたときだけ借りられないときと同じく終わらせる。
+
+        account があれば、`--account` がそのフォルダのときだけ終わらせる。
+        """
+        text = str(code) if account is None else f"{code} {account}"
+        (self.record_dir / "claude-balancer-account-exit").write_text(text, encoding="utf-8")
 
     def set_balancer_accounts(self, *names: str) -> None:
         """偽の claude-balancer が exec ごとに貸すアカウント名を、貸す順に決める。"""
         (self.record_dir / "claude-balancer-accounts").write_text(" ".join(names), encoding="utf-8")
+
+    def write_account(self, workspace_id: str, account: str | None) -> None:
+        """状態のフォルダの account.json に、アカウントの指定を書き込む。"""
+        path = self.state_root / "workspaces" / workspace_id / "account.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps({"specified_account": account, "updated_at": "2026-11-15T00:00:00+00:00"}),
+            encoding="utf-8",
+        )
+
+    def read_account(self, workspace_id: str) -> str | None:
+        """状態のフォルダの account.json の指定を読み込む（無ければ None）。"""
+        path = self.state_root / "workspaces" / workspace_id / "account.json"
+        if not path.exists():
+            return None
+        return json.loads(path.read_text(encoding="utf-8"))["specified_account"]
 
     def write_home_settings(self, text: str) -> Path:
         """mindstella のホームの設定（`XDG_CONFIG_HOME/mindstella/settings.yaml`）を書き込む。"""

@@ -1,0 +1,31 @@
+title: プレビュー / use-session-account
+lead: 設定の画面の「MindStella のセッション」の区画へ指定する、使用中のアカウントと切り替えの再起動の依頼。
+visibility: internal
+functions:
+  - name: useSessionAccount
+    title: MindStella のセッションのアカウント
+    kind: フック
+    container: frontend/src/features/settings/workspace-settings/use-session-account.ts
+    usecase: MindStella のセッションを再起動する
+    summary: '『画面の MindStella のセッションの状態』を `SESSION_QUERY_KEY`（状態のバーと同じキャッシュ）で取得し、『画面からの MindStella のセッションの再起動』を `{account, resume}` の本文で依頼して、`SessionAccountField` の props を返却する。`switchFailure` は `last_error` が `account_switch: ` で始まるときの接頭辞の後ろ、4xx の `error` は応答の `detail`。依頼の後は成否によらず `SESSION_QUERY_KEY` を取得し直す'
+    refs:
+      - IF-733-1#
+      - IF-733-2#
+    args: []
+    returns:
+      type: SessionAccountFieldProps
+      description: '`SessionAccountField` の props'
+    unit_tests:
+      - name: test_use_session_account
+        case: 正常
+        summary: 状態から props を組み立てる
+        condition: '`parametrize`: `GET /api/session` が `{status: running, account: /a, specified_account: null}` / `{status: none, account: null}` / `last_error` が `account_switch: x`'
+        mock: MSW
+        expected: '`account: /a`・`specified: false` / `account: null` / `switchFailure: x`'
+      - name: test_use_session_account_when_refused
+        case: 異常
+        summary: 422 のとき error に detail を入れる
+        condition: '`POST /api/session/restart` が 422、`detail` が「アカウントが見つかりません」'
+        mock: MSW
+        expected: '`error` が「アカウントが見つかりません」、`onAccepted` を呼ばない'
+id: MOD-758-2

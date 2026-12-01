@@ -6,14 +6,14 @@ test_file: tests/e2e/単一ユースケース/test_session_status.py
 primary_actor: 外部のアプリ（aituber など）
 stakeholders:
   - name: 外部のアプリ
-    interest: 停止の完了・活動の期限・再度開くかを、ワークスペースと MindStella のセッションの状態から判断できる。状態を取得しても、MindStella のセッションと記録が変わらない
+    interest: 停止の完了・活動の期限・再度開くかを、ワークスペースと MindStella のセッションの状態から判断できる。状態を取得しても、MindStella のセッションと記録が変わらない。利用者が画面で切り替えたアカウントを、ワークスペースごとに参照できる
   - name: 利用者
     interest: 端末から、ワークスペースの一覧と、読んでいない AI の書き込み・取り込まれていないコメントの数を確認できる
 trigger: 外部のアプリが MindStella の API に、状態の取得（`GET /workspaces/{id}`）・ワークスペースの一覧（`GET /workspaces`）・MindStella のセッションの一覧（`GET /workspaces/{id}/sessions`）を依頼する
 preconditions:
   - 常駐サーバーが起動している
   - 外部のアプリがワークスペースを作っている（単一ユースケース『外部のアプリから起動する』）
-success_guarantee: 外部のアプリが、ワークスペースの状態・画面の URL・利用者が読んでいない AI の書き込みの数・MindStella のセッションが取り込んでいない利用者のコメントの数・最後の更新の日時・クローズ済みか・MindStella のセッションの状態・クローズ待ちか・追加の MCP とプラグインの記録があるかを受け取っている。記録・配信元の行・状態のフォルダは、依頼の前と同じ。
+success_guarantee: 外部のアプリが、ワークスペースの状態・画面の URL・利用者が読んでいない AI の書き込みの数・MindStella のセッションが取り込んでいない利用者のコメントの数・最後の更新の日時・クローズ済みか・MindStella のセッションの状態・クローズ待ちか・追加の MCP とプラグインの記録があるか・MindStella のセッションに指定しているアカウントと使用中のアカウントを受け取っている。記録・配信元の行・状態のフォルダは、依頼の前と同じ。
 minimal_guarantee: ワークスペースの部分を集められないときは、その項目を分からないとして警告を添え、MindStella のセッションの部分は返却する。何も書き換えない。
 frequency: 外部のアプリが停止の完了・活動の期限・再度開くかを判断するたび
 priority: 高
@@ -433,6 +433,35 @@ scenarios:
     test: test_error_when_settings_unreadable
     notes:
       分かる項目: ID の一覧は状態のフォルダにあるので、ワークスペースであることは分かる。記録のフォルダの場所とクローズ済みかは配信元の行にあるので、読めない間は分からない
+  - name: 正常シナリオ（アカウントを切り替えた後）
+    setup:
+      - name: Mock
+        description: claude-balancer（`exec` で受けた `--account` のアカウントの `CLAUDE_CONFIG_DIR` で `--` の後のコマンドを実行する）・Claude Code のセッション（SessionStart のフックを呼んで待つ）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: アカウント A で起動していた MindStella のセッションを、アカウント B に切り替えて再起動した（単一ユースケース『MindStella のセッションを再起動する』）
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant APP as 外部のアプリ
+        participant API as MindStella の API
+        participant WSM as ワークスペースの管理
+        participant MGR as セッションの管理
+
+        APP->>API: 状態の取得を依頼する（GET /workspaces/{id}）
+        API->>WSM: ワークスペースの状態を依頼する
+        WSM-->>API: 画面の URL・未読の 2 つの数・最後の更新・クローズ済みでない
+        API->>MGR: MindStella のセッションの状態を依頼する
+        MGR-->>API: 起動中・指定しているアカウント B・使用中のアカウント B
+        API-->>APP: まとめた状態
+      ```
+    expected:
+      - 外部のアプリが、指定しているアカウントと使用中のアカウントがどちらもアカウント B の設定のフォルダの絶対パスであることを受け取っている
+      - 記録・配信元の行・状態のフォルダが、依頼の前と同じ
+    test: test_normal_when_account_switched
+    notes:
+      指定していないとき: アカウントを指定していない MindStella のセッションは、指定しているアカウントを無しとして、claude-balancer が貸した使用中のアカウントだけを返却する
 refs:
   - SC-531-1#
   - SC-531-2#
