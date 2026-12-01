@@ -314,6 +314,8 @@ items:
     summary: "サーバー / 移行 / remove_confirmed.py"
   - page: MOD-752-1.py.yaml
     summary: "サーバー / 移行 / rename_source_config.py"
+  - page: MOD-757-1.py.yaml
+    summary: "サーバー / 移行 / choice_notes_to_threads.py"
   - page: MOD-489-183.py.yaml
     summary: "サーバー / 移行 / answer_to_adopted_option.py"
   - page: MOD-489-184.py.yaml
