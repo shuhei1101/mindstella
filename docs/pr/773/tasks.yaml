@@ -75,7 +75,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T14:15:43.302365+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    note: SCR-489-4 にスレッドの見出しの ID を折り返さずタイトルを省略する決まり（#764）、SCR-489-32 に「一覧で場所を表示する」ボタン、一覧の画面（SCR-489-34・20・6・26）に開いている項目の強調とスクロール（#759）を加えた
+    updated_by: planner
+    updated_at: '2026-12-01T14:22:43.170260+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正

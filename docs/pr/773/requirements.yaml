@@ -12,27 +12,39 @@ docs:
   - page: docs/screen/SCR-489-4.tsx.yaml
     new: false
     change: スレッドの見出しをパネルの幅に収め、向ける項目の ID を 1 行で表示する（#764）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T14:22:39.340937+00:00'
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
-    change: 見出しに元の場所へ移るボタンを加え、ボタンの並びと狭めたときの優先順位に入れる（#759）
-    status: todo
+    change: 見出しに「一覧で場所を表示する」ボタンを加え、ボタンの並びと狭めたときの優先順位に入れる（#759）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T14:22:39.340937+00:00'
   - page: docs/screen/SCR-489-34.tsx.yaml
     new: false
-    change: カード・ボード・表で詳細パネルで開いている資料をハイライトし、元の場所へ移るボタンでその資料までスクロールする（#759）
-    status: todo
+    change: カード・ボード・表で詳細パネルで開いている資料をハイライトし、「一覧で場所を表示する」でその資料までスクロールする（#759）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T14:22:39.340937+00:00'
   - page: docs/screen/SCR-489-20.tsx.yaml
     new: false
-    change: ボード・表で詳細パネルで開いている検討事項をハイライトし、元の場所へ移るボタンでその検討事項までスクロールする（#759）
-    status: todo
+    change: ボード・表で詳細パネルで開いている検討事項をハイライトし、「一覧で場所を表示する」でその検討事項までスクロールする（#759）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T14:22:39.340937+00:00'
   - page: docs/screen/SCR-489-6.tsx.yaml
     new: false
-    change: ボード・表で詳細パネルで開いているタスクをハイライトし、元の場所へ移るボタンでそのタスクまでスクロールする（#759）
-    status: todo
+    change: ボード・表で詳細パネルで開いているタスクをハイライトし、「一覧で場所を表示する」でそのタスクまでスクロールする（#759）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T14:22:39.340937+00:00'
   - page: docs/screen/SCR-489-26.tsx.yaml
     new: false
-    change: 表で詳細パネルで開いている記録をハイライトし、元の場所へ移るボタンでその記録までスクロールする（#759）
-    status: todo
+    change: 表で詳細パネルで開いている記録をハイライトし、「一覧で場所を表示する」でその記録までスクロールする（#759）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T14:22:39.340937+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 詳細パネルの元の場所へ移るボタンと、一覧のハイライトの使い方を加える（#759）
