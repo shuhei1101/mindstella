@@ -95,6 +95,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T15:00:52.482476+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: 単体テスト 791 件 pass・lint 違反なし。表のストーリー Selected・SelectedPinned を追加した
+    updated_by: planner
+    updated_at: '2026-12-01T15:15:55.757704+00:00'
   - process: 結合テスト作成
     status: todo
