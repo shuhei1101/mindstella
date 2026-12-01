@@ -127,15 +127,41 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     const article = element.querySelector<HTMLElement>(`article[data-post-id="${latestPostId}"]`);
     if (article === null) return undefined;
     movedToLatest.current = true;
-    // 外枠が開いたときに見出しへ移すフォーカスの後に移す
-    const frame = requestAnimationFrame(() => {
-      // 最新の書き込みが最初の書き込みなら、並びの一番上のまま
+    // 最新の書き込みの先頭を並びの上端に合わせる（その位置が一番下を超えるときは一番下）。最新の書き込みが最初の書き込みなら、並びの一番上のまま
+    const place = (): void => {
       const first = element.querySelector("article[data-post-id]") === article;
       element.scrollTop = first ? 0 : Math.min(article.offsetTop - element.offsetTop, element.scrollHeight - element.clientHeight);
+    };
+    // 利用者が並びをスクロールする操作をしたか（した後は合わせ直さない）
+    let touched = false;
+    const touch = (): void => {
+      touched = true;
+    };
+    const touchEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    for (const name of touchEvents) element.addEventListener(name, touch, { passive: true });
+    let placed = false;
+    let cancelled = false;
+    let replaceFrame = 0;
+    // 外枠が開いたときに見出しへ移すフォーカスの後に移す
+    const frame = requestAnimationFrame(() => {
+      place();
+      placed = true;
       article.focus({ preventScroll: true });
     });
+    // フォントを読み終えると書き込みの高さが変わるため、最初に合わせた後で利用者がまだスクロールの操作をしていなければ合わせ直す（フォントの API を持たない環境では合わせ直さない）
+    if ("fonts" in document) {
+      void document.fonts.ready.then(() => {
+        if (cancelled) return;
+        replaceFrame = requestAnimationFrame(() => {
+          if (placed && !touched) place();
+        });
+      });
+    }
     return () => {
+      cancelled = true;
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(replaceFrame);
+      for (const name of touchEvents) element.removeEventListener(name, touch);
     };
   }, [latestPostId]);
   const closed = thread?.status === "closed";
