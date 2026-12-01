@@ -23,3 +23,9 @@ confirmations:
     approver: shuhei1101
     commit: 982d78f8
     thread: https://github.com/shuhei1101/mindstella/pull/778#discussion_r4756962797
+  - topic: 録音の保存のテストを実ブラウザーで回すためのテストの規約の改訂
+    decision: 単体テストに実ブラウザーのプロジェクトを並べ、IndexedDB・Web Locks を直接呼ぶモジュールだけを Chromium と WebKit で回す。knowledge の規約『Unit / Component テスト』『テスト戦略』に例外を加える Issue を起票する（推奨案 A'）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: a1006962
+    thread: https://github.com/shuhei1101/mindstella/pull/778#discussion_r4757675223
