@@ -34,4 +34,7 @@ docs:
     new: false
     change: 録音中に音声が届かないことを途切れと判定する待ち時間を、録音を区切る間隔から導いて記載する（モジュール構成設計で決める）
     status: todo
-scope_out: []
+scope_out:
+  - item: 'プレビューの画面で #760 の切り分けの測定のときに出た、報告に無い axe の検出（skip-link・aria-valid-attr-value・target-size）'
+    reason: '#760 の対象（固定の領域の高さ・全文を表示できない省略・カードの入れ子）に含まれず、本文のリンク・タグのボタンの別の箇所。この作業 PR がマージされなくても同じ内容で成り立つため、マージ提案の前に起票する'
+    plan: to_file
