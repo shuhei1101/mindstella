@@ -94,6 +94,21 @@ const TabSwitch = ({ tab, onTab, comments, commentCount }: HeaderTabSwitch) => (
   </div>
 );
 
+/** 一覧で場所を表示するボタン。押せないときもフォーカスを受けて理由のツールチップを出すため、disabled 属性ではなく aria-disabled にする */
+const LocateButton = ({ disabled, onLocate }: HeaderLocate) => (
+  <Button
+    variant="ghost"
+    size="icon"
+    className={cn("flex-none", disabled !== null && "cursor-not-allowed opacity-50")}
+    aria-label={LOCATE_LABEL}
+    aria-disabled={disabled === null ? undefined : true}
+    title={disabled === null ? LOCATE_LABEL : LOCATE_DISABLED_TITLE[disabled]}
+    onClick={() => { if (disabled === null) onLocate(); }}
+  >
+    <Icon name="locate" />
+  </Button>
+);
+
 /** 一覧の並びの前後へ移る `k`・`j` を受け、受けている間だけボタンに添えるキーを返却する */
 const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"] => {
   const prevKey = useShortcut("item.prev", () => sibling?.onPrev(), sibling !== null && sibling.position > 1);
@@ -120,20 +135,7 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
         {/* 閉じるボタンを除くボタンの並び。収まらないときはこの中だけを横にスクロールさせる */}
         <div className="flex min-w-0 shrink items-center gap-1 overflow-x-auto">
           {tabSwitch === null ? null : <TabSwitch {...tabSwitch} />}
-          {locate === null ? null : (
-            // 押せないときもフォーカスを受けて理由のツールチップを出すため、disabled 属性ではなく aria-disabled にする
-            <Button
-              variant="ghost"
-              size="icon"
-              className={cn("flex-none", locate.disabled !== null && "cursor-not-allowed opacity-50")}
-              aria-label={LOCATE_LABEL}
-              aria-disabled={locate.disabled === null ? undefined : true}
-              title={locate.disabled === null ? LOCATE_LABEL : LOCATE_DISABLED_TITLE[locate.disabled]}
-              onClick={() => { if (locate.disabled === null) locate.onLocate(); }}
-            >
-              <Icon name="locate" />
-            </Button>
-          )}
+          {locate === null ? null : <LocateButton {...locate} />}
           <FavoriteToggle title={item.title} on={favorites.ids.has(item.id)} disabled={favorites.disabled} onToggle={() => { favorites.toggle(item.id); }} className="size-8 flex-none" />
           {editable ? (
             <Button variant="ghost" size="icon" className={cn("flex-none", editing && "bg-tab-selected")} aria-pressed={editing} aria-label="編集する" title={editing ? "編集を終える" : "編集する"} onClick={onToggleEdit}>
