@@ -19,6 +19,7 @@ video,audio{width:100%;margin:4px 0}
 <button id="playAudio">2. 録音したまま音声を再生する</button>
 <video id="v" controls playsinline muted=false></video>
 <button id="playVideo">3. 録音したまま動画を再生する</button>
+<label><input type="checkbox" id="block"> 録音中は再生を止める（再生が始まったら、すぐ一時停止する）</label>
 <button id="stop">4. 録音を止めて記録を表示する</button>
 <button id="copy">記録をコピーする</button>
 <textarea id="log" readonly></textarea>
@@ -54,6 +55,15 @@ for (const id of ["a", "v"]) {
   const m = document.getElementById(id);
   for (const e of ["play", "playing", "pause", "ended", "waiting", "stalled"]) m.addEventListener(e, () => L(`${id} ${e} (media event) state=${rec?.state} track=${track?.readyState} muted=${track?.muted}`));
 }
+for (const id of ["a", "v"]) {
+  const m = document.getElementById(id);
+  m.addEventListener("play", () => {
+    if (!document.getElementById("block").checked || rec?.state !== "recording") return;
+    m.pause();
+    L(`${id} blocked: pause() on play state=${rec?.state} track=${track?.readyState} muted=${track?.muted}`);
+  });
+}
+document.getElementById("block").addEventListener("change", (e) => L(`block ${e.target.checked}`));
 document.addEventListener("visibilitychange", () => L(`visibility ${document.visibilityState} state=${rec?.state} track=${track?.readyState}`));
 window.addEventListener("pagehide", () => L("pagehide"));
 let stream, track, rec;
