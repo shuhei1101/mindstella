@@ -44,8 +44,11 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T16:01:59.378644+00:00'
   - process: データ設計
-    status: todo
+    status: skipped
     note: ブラウザーの IndexedDB に保存する録音（区切った音声と録音を始めた入力欄）
+    reason: このリポジトリはデータの設計書の種類を持たず、ER 図はワークスペースの YAML だけを扱う。ブラウザーに残す値（お気に入り・パネルの幅）はモジュール構成で定めているため、IndexedDB に残す録音の構造もモジュール構成設計で定める
+    updated_by: planner
+    updated_at: '2026-12-01T16:02:28.595253+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
