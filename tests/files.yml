@@ -2191,6 +2191,15 @@ files:
   related:
   - to: MOD-752-1
     type: see_also
+- path: unit/scripts/test_choice_notes_to_threads.py
+  name: 案の選択の一言をスレッドへ移す手順の単体テスト
+  description: migrations/v0.14.0/scripts/choice_notes_to_threads.py（案の選択の一言をスレッドへ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-757-1
+    type: see_also
 - path: unit/scripts/test_rules.py
   name: 毎回守らせる決まりの単体テスト
   description: rules.py（毎回守らせる決まりの読み込みと最初の決まりのファイルの用意）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
