@@ -9,9 +9,9 @@ stores:
     summary: 録音は画面で同時に 1 つで、録音を始めた入力欄の部品が外れても（画面を移る・パネルや入力を閉じる）録音と文字起こしを続ける。部品は selector で自分の入力欄（`key`）の分だけを購読する
     state:
       - name: session
-        type: '{key, destination, label, phase, recording, elapsed, levels, selection, ticket, persist, restored} | null'
+        type: '{key, destination, view, label, phase, recording, elapsed, levels, selection, ticket, persist, restored} | null'
         initial: 'null'
-        description: 'いま録音・文字起こししている入力欄。`key` は入力欄の識別（`{target}#{loc}` か `thread:{id}` か `new-thread`）、`destination` は向けた先（`{target, loc}` か `{thread}` か、レビュー中の書き込みの修正の `{review, thread, target}`）と開く画面（`panel`・`full`・`comments`・`thread`・`review`）。修正の入力の `key` は `review:{コメントの ID}`、`label` はトップバーに出す入力欄の名前、`phase` は `recording`・`paused`・`transcribing`・`restored`（読み込み直した後に残っている録音。`recording` は null）、`persist` は録音を端末に残すハンドル（モジュール構成『voice-persist』の `PersistHandle`。残せなくなったら null）、`restored` は戻した録音（`{recording: PersistedRecording, release, orphan}`。`orphan` は行き先が無いか。戻した録音でなければ null）、`selection` はマイクを押したときの選んだ範囲、`ticket` は録音を始めるたびに 1 進める番号'
+        description: 'いま録音・文字起こししている入力欄。`key` は入力欄の識別（`{target}#{loc}` か `thread:{id}` か `new-thread`）、`destination` は向けた先（`{target, loc}` か `{thread}` か、レビュー中の書き込みの修正の `{review, thread, target}`）、`view` は開く画面（`panel`・`full`・`comments`・`thread`・`review`）。修正の入力の `key` は `review:{コメントの ID}`、`label` はトップバーに出す入力欄の名前、`phase` は `recording`・`paused`・`transcribing`・`restored`（読み込み直した後に残っている録音。`recording` は null）、`persist` は録音を端末に残すハンドル（モジュール構成『voice-persist』の `PersistHandle`。残せなくなったら null）、`restored` は戻した録音（`{recording: PersistedRecording, release, orphan}`。`orphan` は行き先が無いか。戻した録音でなければ null）、`selection` はマイクを押したときの選んだ範囲、`ticket` は録音を始めるたびに 1 進める番号'
       - name: notice
         type: "{kind: 'discarded' | 'failed' | 'restorable' | 'orphan' | 'orphan-transcribing' | 'orphan-failed' | 'orphan-result' | 'not-saved', text: string, key: string | null, result?: string} | null"
         initial: 'null'
