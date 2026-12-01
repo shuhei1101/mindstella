@@ -696,3 +696,40 @@ def test_pause_resume_focus(open_story: OpenStory) -> None:
     page.get_by_role("button", name="再開").click()
     # 検証
     expect(page.get_by_role("button", name="一時停止")).to_be_focused()
+
+
+def test_restored(open_story: OpenStory) -> None:
+    """読み込み直した後に残っている録音がある。マイクの位置に「残っている録音を破棄」と ✓ を並べ、一時停止を出さず、結果の行に残っている録音の長さを出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sendform--restored")
+    # 検証
+    names = page.evaluate(PAUSED_BUTTONS_SCRIPT)
+    assert [button["name"] for button in names] == ["残っている録音を破棄", "文字起こし"]
+    assert page.get_by_role("button", name="一時停止").count() == 0
+    assert "残っている録音（0:42）があります。" in page.inner_text(VOICE_MESSAGE)
+
+
+def test_restored_discard_confirm(open_story: OpenStory) -> None:
+    """残っている録音の破棄の確認。確認のモーダルの文言を残っている録音の破棄にし、「キャンセル」へフォーカスを移す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sendform--restored-discard-confirm")
+    dialog = page.get_by_role("alertdialog", name="残っている録音を破棄しますか")
+    expect(dialog).to_be_visible()
+    # 検証
+    expect(dialog).to_have_accessible_description("話した内容は文字起こしせずに破棄します。")
+    expect(dialog.get_by_role("button", name="キャンセル")).to_be_focused()
+    assert dialog.locator("button").evaluate_all("(buttons) => buttons.map((b) => b.textContent.trim())") == ["キャンセル", "録音を破棄"]
+    # 実行（Esc）
+    page.keyboard.press("Escape")
+    # 検証（閉じて「残っている録音を破棄」へフォーカスが戻る）
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("button", name="残っている録音を破棄")).to_be_focused()
+
+
+def test_voice_blocked_by_restored(open_story: OpenStory) -> None:
+    """ほかの入力欄に残っている録音がある。マイクのボタンを押せない見た目にして理由を出し、入力欄は書き換えられるまま（正常系）。"""
+    # 準備
+    page = open_story("shared-sendform--voice-blocked-by-restored")
+    # 実行・検証
+    assert_mic_blocked(page, "残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。")
+    assert page.locator("textarea").is_editable()
