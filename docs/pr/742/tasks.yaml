@@ -44,7 +44,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T13:18:19.884047+00:00'
   - process: データ設計
-    status: todo
+    status: skipped
+    reason: このプロジェクトはデータ・状態遷移・データフローの設計書を持たず、設定（CFG-489-1）は箇所を持たない。箇所（`loc`）の構造はインターフェース定義と ER 図が持つため、インターフェース定義設計・モジュール構成設計で修正する
+    updated_by: planner
+    updated_at: '2026-12-01T15:59:41.439955+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
