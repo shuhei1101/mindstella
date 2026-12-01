@@ -31,11 +31,15 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 再起動の API に切り替え先のアカウントと会話を引き継ぐかの指定を追加し、ワークスペースの状態で参照できる指定したアカウントを記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:54:30.101626+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 画面で使用中のアカウントを確かめ、切り替え先のアカウントで再起動する操作を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T09:54:30.101626+00:00'
 scope_out:
   - item: AI Monitor 側でアカウントを無効にするなどの切り替え
     reason: 起点 Issue が利用者の運用で行う範囲外としている
