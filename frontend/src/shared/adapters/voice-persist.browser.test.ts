@@ -48,10 +48,11 @@ const rawChunks = async (database: string): Promise<{ id: string; seq: number; d
 
 /** 録音を 1 件と断片をデータベースへ直接残す */
 const seed = async (database: string, recording: PersistedRecording, chunks: readonly string[] = []): Promise<void> => {
+  const data = await Promise.all(chunks.map((text) => new Blob([text]).arrayBuffer()));
   const db = await openRaw(database);
   const transaction = db.transaction(["recordings", "chunks"], "readwrite");
   transaction.objectStore("recordings").put(recording);
-  for (const [seq, text] of chunks.entries()) transaction.objectStore("chunks").put({ id: recording.id, seq, data: await new Blob([text]).arrayBuffer() });
+  for (const [seq, buffer] of data.entries()) transaction.objectStore("chunks").put({ id: recording.id, seq, data: buffer });
   await new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB のトランザクションに失敗した"));
