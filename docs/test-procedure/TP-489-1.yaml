@@ -22,10 +22,11 @@ layers:
         ```
   - id: TL-2
     name: 単体テスト（フロント）
-    description: React の画面（`frontend/src/`）を、Vitest（jsdom）と Testing Library で、テストファイルを対象と同じフォルダに置いて確かめる。API は MSW のハンドラ（`frontend/src/testing/msw/`）で、`EventSource` は偽物（`frontend/src/testing/fake-event-source.ts`）で差し替え、画面はルーターごと描く（`frontend/src/testing/render.tsx`）
+    description: React の画面（`frontend/src/`）を、Vitest（jsdom）と Testing Library で、テストファイルを対象と同じフォルダに置いて確かめる。API は MSW のハンドラ（`frontend/src/testing/msw/`）で、`EventSource` は偽物（`frontend/src/testing/fake-event-source.ts`）で差し替え、画面はルーターごと描く（`frontend/src/testing/render.tsx`）。ブラウザーの API（IndexedDB・Web Locks）を直接呼ぶモジュールの `*.browser.test.ts` は、`vitest.config.ts` の `browser` のプロジェクト（@vitest/browser-playwright）で Chromium と WebKit の中で回し、`jsdom` のプロジェクトからは除外する。全件実行は両方のプロジェクトを回す
     prerequisites:
       - Node 20.19 以上で `npm ci` を済ませてある
       - 実行はリポジトリの直下で行う
+      - ブラウザーのプロジェクトは `npx playwright install chromium webkit` でブラウザを入れてある（Linux で WebKit の依存が足りなければ `--with-deps` を付ける）
     run_all: |-
       ```bash
       npx vitest run
