@@ -17,7 +17,7 @@ describe("ThreadTitle", () => {
   // タイトルの中の記録にある ID をリンクにする（正常系）
   test("thread_title_id_links", () => {
     // 実行
-    const { container } = render(<ThreadTitle title="D-1 の決め方（TH-1 の続き、D-99 は除く）" collapsed={false} lookup={lookup} />);
+    const { container } = render(<ThreadTitle title="D-1 の決め方（TH-1 の続き、D-99 は除く）" lookup={lookup} />);
     // 検証
     expect(container.querySelector('a[data-record-id="D-1"]')).not.toBeNull();
     expect(container.querySelector('a[data-record-id="TH-1"]')).not.toBeNull();
@@ -25,28 +25,19 @@ describe("ThreadTitle", () => {
     expect(container).toHaveTextContent("D-1 の決め方（TH-1 の続き、D-99 は除く）");
   });
 
-  // 1 行にしたときだけ title を持つ（正常系）
-  test.each([
-    { collapsed: true, expected: true },
-    { collapsed: false, expected: false },
-  ])("thread_title", ({ collapsed, expected }) => {
+  // 全文を閉じている間は 1 行にして title を持つ（正常系）
+  test("thread_title", () => {
     // 実行
-    render(<ThreadTitle title="案の選び方を決めるスレッド" collapsed={collapsed} lookup={lookup} />);
+    render(<ThreadTitle title="案の選び方を決めるスレッド" lookup={lookup} />);
     // 検証
-    const title = screen.getByText("案の選び方を決めるスレッド");
-    const part = title.closest('[data-part="thread-title"]');
-    if (expected) {
-      expect(title).toHaveAttribute("title", "案の選び方を決めるスレッド");
-      expect(part).toHaveAttribute("data-collapsed");
-    } else {
-      expect(title).not.toHaveAttribute("title");
-      expect(part).not.toHaveAttribute("data-collapsed");
-    }
+    const title = screen.getByText("案の選び方を決めるスレッド").closest("[id]");
+    expect(title).toHaveClass("truncate");
+    expect(title).toHaveAttribute("title", "案の選び方を決めるスレッド");
   });
 });
 
-/** タイトルの要素の行の高さを 20px、全文の高さを `height` にし、ResizeObserver を何もしない実装に差し替える */
-const stubTitleHeight = (height: number): void => {
+/** タイトルの要素の見えている幅を 200px、全文の幅を `width` にし、ResizeObserver を何もしない実装に差し替える */
+const stubTitleWidth = (width: number): void => {
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -54,36 +45,38 @@ const stubTitleHeight = (height: number): void => {
       disconnect = (): void => undefined;
     },
   );
-  const computed = window.getComputedStyle.bind(window);
-  vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
-    const style = computed(element, pseudo);
-    return new Proxy(style, { get: (target, key) => (key === "lineHeight" ? "20px" : Reflect.get(target, key, target) as unknown) });
-  });
-  vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(height);
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(200);
+  vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(width);
 };
 
-describe("ThreadTitle の 2 行の省略", () => {
+const LONG_TITLE = "長文の書き込みで始めたスレッドのタイトル";
+
+describe("ThreadTitle の 1 行の省略", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  // 2 行を超えるときだけ省略して開閉のボタンを出す（正常系）
+  // 1 行に収まらないときだけ開閉のボタンを出す（正常系）
   test.each([
-    { height: 120, expected: true },
-    { height: 40, expected: false },
-  ])("thread_title_when_clamped（$height）", async ({ height, expected }) => {
+    { width: 400, expected: true },
+    { width: 200, expected: false },
+  ])("thread_title_when_truncated（$width）", async ({ width, expected }) => {
     // 準備
-    stubTitleHeight(height);
+    stubTitleWidth(width);
     // 実行
-    const { container } = render(<ThreadTitle title="長文の書き込みで始めたスレッドのタイトル" collapsed={false} lookup={lookup} />);
+    const { container } = render(<ThreadTitle title={LONG_TITLE} lookup={lookup} />);
     // 検証
     const part = container.querySelector('[data-part="thread-title"]');
     if (expected) {
       const button = await screen.findByRole("button", { name: "タイトルの続きを表示" });
+      const title = document.getElementById(button.getAttribute("aria-controls") ?? "");
       expect(part).toHaveAttribute("data-clamped");
       expect(button).toHaveAttribute("aria-expanded", "false");
-      expect(document.getElementById(button.getAttribute("aria-controls") ?? "")).toHaveTextContent("長文の書き込みで始めたスレッドのタイトル");
+      expect(title).toHaveTextContent(LONG_TITLE);
+      // ボタンはタイトルの要素の後ろの行に並ぶ
+      expect(part).toHaveClass("flex-col");
+      expect(title?.nextElementSibling).toBe(button);
     } else {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       expect(part).not.toHaveAttribute("data-clamped");
@@ -91,22 +84,25 @@ describe("ThreadTitle の 2 行の省略", () => {
     }
   });
 
-  // 開閉のボタンで全文を開き、もう一度押すと省略に戻す（正常系）
+  // 開閉のボタンで全文を開き、もう一度押すと 1 行に戻す（正常系）
   test("thread_title_when_toggled", async () => {
     // 準備
-    stubTitleHeight(120);
-    const { container } = render(<ThreadTitle title="長文の書き込みで始めたスレッドのタイトル" collapsed={false} lookup={lookup} />);
+    stubTitleWidth(400);
+    const { container } = render(<ThreadTitle title={LONG_TITLE} lookup={lookup} />);
     const part = container.querySelector('[data-part="thread-title"]');
+    const title = screen.getByText(LONG_TITLE).closest("[id]");
     // 実行（開く）
     await userEvent.click(await screen.findByRole("button", { name: "タイトルの続きを表示" }));
     // 検証（開く）
     expect(part).not.toHaveAttribute("data-clamped");
-    expect(screen.getByRole("region", { name: "スレッドのタイトルの全文" })).toBeInTheDocument();
+    expect(title).not.toHaveAttribute("title");
+    expect(screen.getByRole("region", { name: "スレッドのタイトルの全文" })).toBe(title);
     expect(screen.getByRole("button", { name: "タイトルを折りたたむ" })).toHaveAttribute("aria-expanded", "true");
     // 実行（折りたたむ）
     await userEvent.click(screen.getByRole("button", { name: "タイトルを折りたたむ" }));
     // 検証（折りたたむ）
     expect(part).toHaveAttribute("data-clamped");
+    expect(title).toHaveAttribute("title", LONG_TITLE);
     expect(screen.queryByRole("region")).toBeNull();
   });
 });

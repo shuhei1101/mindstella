@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -332,30 +332,6 @@ describe("ThreadView の修正の音声入力", () => {
     const list = latest?.closest("ol");
     expect(list?.scrollTop).toBe(400);
     expect(["TH-1-1", "TH-1-2", "TH-1-3"].map((id) => folds.get(id) === true)).toEqual([true, true, false]);
-  });
-
-  // スクロールしたらタイトルを 1 行にする（正常系）
-  test("thread_view_when_title_collapsed", async () => {
-    // 準備
-    server.use(http.get("/api/threads", () => HttpResponse.json(unseen)), http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: ["TH-1-1"] })));
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      callback(0);
-      return 0;
-    });
-    renderRoute("/?panel=comments&thread=TH-1");
-    const post = await screen.findByText("どちらにしますか");
-    const scroller = post.closest("ol") as HTMLElement;
-    const title = () => document.querySelector("[data-part='thread-title']");
-    const scrollTo = (top: number) => {
-      scroller.scrollTop = top;
-      fireEvent.scroll(scroller);
-    };
-    // 実行・検証
-    expect(title()).not.toHaveAttribute("data-collapsed");
-    scrollTo(120);
-    await waitFor(() => expect(title()).toHaveAttribute("data-collapsed"));
-    scrollTo(0);
-    await waitFor(() => expect(title()).not.toHaveAttribute("data-collapsed"));
   });
 
   // 書き込みの ID のリンクで開いたときは最新の書き込みへ移らない（正常系）
