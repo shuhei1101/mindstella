@@ -385,14 +385,14 @@ RECORDING_GEOMETRY_SCRIPT = """() => {
   const textarea = document.querySelector('textarea');
   const wave = document.querySelector('.send-wave, [data-part="voice-wave"]');
   const field = (wave ?? textarea).getBoundingClientRect();
-  const cancel = document.querySelector('button[aria-label="一時停止"]').getBoundingClientRect();
+  const pause = document.querySelector('button[aria-label="一時停止"]').getBoundingClientRect();
   const done = document.querySelector('button[aria-label="文字起こし"]').getBoundingClientRect();
   return {
     fieldRight: field.right, fieldBottom: field.bottom, fieldHeight: field.height,
     textareaHidden: textarea.hidden && textarea.getBoundingClientRect().height === 0,
     waveHidden: wave === null ? null : wave.getAttribute('aria-hidden'),
     bars: wave === null ? 0 : wave.querySelectorAll('i').length,
-    cancelLeft: cancel.left, cancelRight: cancel.right, cancelBottom: cancel.bottom, cancelWidth: cancel.width, cancelHeight: cancel.height,
+    pauseLeft: pause.left, pauseRight: pause.right, pauseBottom: pause.bottom, pauseWidth: pause.width, pauseHeight: pause.height,
     doneLeft: done.left, doneRight: done.right, doneWidth: done.width, doneHeight: done.height,
   };
 }"""
@@ -400,24 +400,24 @@ RECORDING_GEOMETRY_SCRIPT = """() => {
 
 def assert_recording_buttons(page: Page, bars: int = 10) -> None:
     """マイクと「レビューに追加」の位置に、アイコンだけの ‖ の「一時停止」と ✓ の「文字起こし」を配置している。"""
-    cancel = page.get_by_role("button", name="一時停止")
+    pause = page.get_by_role("button", name="一時停止")
     done = page.get_by_role("button", name="文字起こし", exact=True)
-    assert cancel.get_attribute("title") == "録音を一時停止"
+    assert pause.get_attribute("title") == "録音を一時停止"
     assert done.get_attribute("title") == "文字起こし"
-    assert cancel.inner_text().strip() == ""
+    assert pause.inner_text().strip() == ""
     assert done.inner_text().strip() == ""
-    assert cancel.is_enabled()
+    assert pause.is_enabled()
     assert done.is_enabled()
     assert page.get_by_role("button", name="音声で入力").count() == 0
     assert page.get_by_role("button", name="レビューに追加").count() == 0
     geometry = page.evaluate(RECORDING_GEOMETRY_SCRIPT)
-    assert geometry["cancelLeft"] >= geometry["fieldRight"] - POSITION_TOLERANCE_PX
-    assert geometry["doneLeft"] >= geometry["cancelRight"] - POSITION_TOLERANCE_PX
-    assert abs(geometry["cancelBottom"] - geometry["fieldBottom"]) <= POSITION_TOLERANCE_PX
-    assert (geometry["cancelWidth"], geometry["cancelHeight"]) == (geometry["doneWidth"], geometry["doneHeight"])
+    assert geometry["pauseLeft"] >= geometry["fieldRight"] - POSITION_TOLERANCE_PX
+    assert geometry["doneLeft"] >= geometry["pauseRight"] - POSITION_TOLERANCE_PX
+    assert abs(geometry["pauseBottom"] - geometry["fieldBottom"]) <= POSITION_TOLERANCE_PX
+    assert (geometry["pauseWidth"], geometry["pauseHeight"]) == (geometry["doneWidth"], geometry["doneHeight"])
     # 入力欄を隠し、同じ場所・同じ高さに読み上げない波形を出す
     assert (geometry["textareaHidden"], geometry["waveHidden"], geometry["bars"]) == (True, "true", bars)
-    assert abs(geometry["fieldHeight"] - geometry["cancelHeight"]) <= POSITION_TOLERANCE_PX
+    assert abs(geometry["fieldHeight"] - geometry["pauseHeight"]) <= POSITION_TOLERANCE_PX
 
 
 def assert_bars_keep_size(page: Page, *, overflows: bool) -> None:
