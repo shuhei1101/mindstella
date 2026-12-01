@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T14:22:43.170260+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: body-links に再生のボタンのパスの置き換えと警告（#767）、use-preview-search・list-order-store・detail-panel・detail-header・list-screen・doc-cards・table・icon に一覧で場所を表示する（#759）、thread-view に向けた項目の行の幅（#764）を加えた
+    updated_by: planner
+    updated_at: '2026-12-01T14:44:16.063362+00:00'
   - process: ドキュメント修正
     status: todo
     note: project-index.yaml・docs/pr/files.yml・tasks.yaml のスキーマと変換（#769）、プレビューの使い方（#759）
