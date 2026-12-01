@@ -17,3 +17,9 @@ confirmations:
     approver: shuhei1101
     commit: 1f2e36a2
     thread: https://github.com/shuhei1101/mindstella/pull/763#discussion_r4749500549
+  - topic: 切り替えの失敗の警告の出し方と文言
+    decision: A（「MindStella のセッション」の区画の中だけに「切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。」と理由を出し、次の再起動まで出し続ける）
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 83f4cd52
+    thread: https://github.com/shuhei1101/mindstella/pull/763#discussion_r4751670516
