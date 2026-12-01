@@ -93,4 +93,6 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T17:52:31.904595+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T18:14:55.875758+00:00'
