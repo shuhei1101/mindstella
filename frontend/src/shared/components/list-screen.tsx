@@ -291,6 +291,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
         setSort(undefined, { replace: true });
       }}
       onOpenItem={openItemFromList}
+      selectedId={search.id}
       addedRows={edit?.adds ?? []}
       onOpenAdded={onOpenAdded}
       tagMatch={tagMatch}

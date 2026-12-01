@@ -184,3 +184,22 @@ export const OverLimit: Story = { args: { path: "/?tab=decisions&id=D-22", scree
 
 /** 空（データの量の場面）。タイトルも案も無い検討事項 */
 export const Empty: Story = { args: { path: "/?tab=decisions&id=D-23", screen: panelOf("D-23") } };
+
+/** 一覧で場所を表示するボタンを持つ詳細パネル（一覧から開いた項目と、本文のリンクで開いた項目のどちらでも出す） */
+const locatePanelOf = (id: string, sibling?: { position: number; total: number }) => {
+  const Panel = () => <DetailPanel id={id} index={buildIndex(DATA)} onLocate={() => undefined} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
+  return Panel;
+};
+
+/** 見出しに「一覧で場所を表示する」のアイコンのボタンを出す。本文のリンクで開いた資料（後ろの画面は検討事項のまま） */
+export const Locate: Story = { args: { path: "/?tab=decisions&id=A-9", screen: locatePanelOf("A-9") } };
+
+/** 一覧から開いた検討事項。前後の項目へ移るボタンと並べて「一覧で場所を表示する」を出す */
+export const LocateWithSibling: Story = { args: { path: "/?tab=decisions&id=D-7", screen: locatePanelOf("D-7", { position: 2, total: 3 }) } };
+
+/** 狭めた見出し。「一覧で場所を表示する」も横にスクロールする並びに入り、閉じるボタンは右端に留まる */
+export const LocateNarrow: Story = {
+  args: { path: "/?tab=decisions&id=D-7", screen: locatePanelOf("D-7", { position: 2, total: 3 }) },
+  parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};

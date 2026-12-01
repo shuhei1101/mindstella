@@ -46,6 +46,8 @@ export type DetailHeaderProps = {
   sibling?: SiblingNavProps | null;
   /** 本文の中のタブが見えなくなった間の切り替え。null のときは描かない */
   tabSwitch?: HeaderTabSwitch | null;
+  /** 一覧をこの項目の種類のタブに切り替えて、この項目までスクロールする。null のときはボタンを描かない */
+  onLocate?: (() => void) | null;
 };
 
 /** 件数のバッジの文字の上限（超えたら `99+`） */
@@ -85,7 +87,7 @@ const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"
   return prevKey.active || nextKey.active ? { prev: prevKey.keys, next: nextKey.keys } : null;
 };
 
-export const DetailHeader = ({ item, kind, index, full, editable, editing, pending, showTitle, lookup, onOpenRecord, onToggleEdit, onToggleFull, onClose, sibling = null, tabSwitch = null }: DetailHeaderProps) => {
+export const DetailHeader = ({ item, kind, index, full, editable, editing, pending, showTitle, lookup, onOpenRecord, onToggleEdit, onToggleFull, onClose, sibling = null, tabSwitch = null, onLocate = null }: DetailHeaderProps) => {
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
   const siblingKeys = useSiblingKeys(sibling);
   const favorites = useFavorites();
@@ -104,6 +106,11 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
         {/* 閉じるボタンを除くボタンの並び。収まらないときはこの中だけを横にスクロールさせる */}
         <div className="flex min-w-0 shrink items-center gap-1 overflow-x-auto">
           {tabSwitch === null ? null : <TabSwitch {...tabSwitch} />}
+          {onLocate === null ? null : (
+            <Button variant="ghost" size="icon" className="flex-none" aria-label="一覧で場所を表示する" title="一覧で場所を表示する" onClick={onLocate}>
+              <Icon name="locate" />
+            </Button>
+          )}
           <FavoriteToggle title={item.title} on={favorites.ids.has(item.id)} disabled={favorites.disabled} onToggle={() => { favorites.toggle(item.id); }} className="size-8 flex-none" />
           {editable ? (
             <Button variant="ghost" size="icon" className={cn("flex-none", editing && "bg-tab-selected")} aria-pressed={editing} aria-label="編集する" title={editing ? "編集を終える" : "編集する"} onClick={onToggleEdit}>

@@ -83,3 +83,9 @@ export const OverLimit: Story = { beforeEach: prepare({ decisions: decisionsOf(5
 
 /** 空（データの量の場面）。検討事項が 0 件 */
 export const Empty: Story = { beforeEach: prepare({ decisions: [], comments: NONE }) };
+
+/** 詳細パネルで D-2 を開いている間のボード。D-2 のカードを選択中の強調で示す */
+export const SelectedInBoard: Story = { args: { path: "/?tab=decisions&view=board&sort=id&id=D-2" } };
+
+/** 詳細パネルで D-2 を開いている間の表。D-2 の行を選択中の強調で示す */
+export const SelectedInTable: Story = { args: { path: `${TABLE}&id=D-2` } };
