@@ -77,6 +77,12 @@ components:
         condition: '`sessionStatus` が `{kind: failed, reason: x, retrying: false}`、`duplicateIds` が 1 件。「再起動」を押す'
         mock: '`onRestartSession`'
         expected: 状態のバーがタブの帯の後ろ・重なった ID の通知の前にあり、`onRestartSession` が 1 回呼ばれる。`running` ではバーが無い
+      - name: test_topbar_when_voice_notice_restored
+        case: 正常
+        summary: 残っている録音の帯の種類ごとのボタンとイベント
+        condition: '`parametrize`: `voiceNotice.kind` が restorable / orphan（「文字起こし」を押す）/ orphan（「破棄」→「録音を破棄」）/ orphan-transcribing / orphan-result（コピーを押す）/ not-saved'
+        mock: なし（イベントの props は `vi.fn`）
+        expected: 「入力欄を開く」があり × が無い / `onTranscribeVoiceNotice` が 1 回で × が無い / `onDiscardVoiceNotice` が 1 回 / 「破棄」「文字起こし中」が `disabled` で「文字起こし中」が `aria-busy` / `onCopyVoiceNotice` が 1 回で × がある / × がありボタンは無い
 notes:
   単体テスト: 同じフォルダの `topbar.test.tsx` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal
