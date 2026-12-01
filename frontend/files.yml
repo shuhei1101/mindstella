@@ -1035,17 +1035,13 @@ files:
   description: 本文の Markdown から見出しの階層・文字・名前を取り出す処理を確かめる単体テスト。テストを追加・修正するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-160-1
-    type: tests
+  related: []
 - path: src/shared/components/body-toc.test.tsx
   name: 本文の目次の単体テスト
   description: 本文の目次のポップオーバーの見出しの選択と Esc で閉じる操作を確かめる単体テスト。テストを追加・修正するときに参照する。
   tags:
   - tool:react
-  related:
-  - to: MOD-160-2
-    type: tests
+  related: []
 - path: src/features/detail/detail-panel/components/detail-supplements.test.tsx
   name: 詳細のタブの単体テスト
   description: 詳細の本文・関連・コメントのタブの切り替えと矢印の操作を確かめる単体テスト。テストを追加・修正するときに参照する。
