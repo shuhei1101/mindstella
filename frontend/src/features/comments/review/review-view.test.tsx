@@ -147,7 +147,7 @@ describe("ReviewView の修正の音声入力", () => {
     await userEvent.click(await screen.findByRole("button", { name: "文字起こし" }));
     // 検証
     await waitFor(() => expect(edited).toHaveLength(1));
-    expect(edited[0]).toMatchObject({ body: expect.stringContaining("案 A にする") });
+    expect((edited as { body: string }[])[0]?.body).toContain("案 A にする");
     expect(added).toEqual([]);
     await waitFor(() => expect(screen.queryByRole("textbox", { name: /の本文$/ })).toBeNull());
     const [after] = screen.getAllByRole("button", { name: "D-1 へのコメントを修正" });

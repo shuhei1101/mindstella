@@ -351,7 +351,9 @@ describe("DetailComments の修正の音声入力", () => {
     await userEvent.click(await within(edit).findByRole("button", { name: "文字起こし" }));
     // 検証: 設定の挙動が send なので、挿入した全文で書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す
     await waitFor(() => expect(edited).toHaveLength(1));
-    expect(edited[0]).toMatchObject({ id: "C-1", body: expect.stringContaining("案 A にする") });
+    const [first] = edited as { id: string; body: string }[];
+    expect(first?.id).toBe("C-1");
+    expect(first?.body).toContain("案 A にする");
     await waitFor(() => expect(within(panel).queryByRole("textbox", { name: "D-1 へのコメントの本文" })).toBeNull());
     await waitFor(() => expect(within(panel).getByRole("button", { name: "D-1 へのコメントを修正" })).toHaveFocus());
     expect(sent).toEqual([]);
