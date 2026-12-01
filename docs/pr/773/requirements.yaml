@@ -63,3 +63,8 @@ use_cases:
     impact: changed
     detail: 詳細パネルで開いている項目の一覧の場所へ見出しのボタンで移れるようにし、一覧で開いている項目を常に見分けられるようにする
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: changed
+    detail: 資料の表のセルの中に埋め込んだ動画・音声を再生のボタンから再生でき、ファイルが無いときは表の外と同じ警告を出す
+    depends_on: []
