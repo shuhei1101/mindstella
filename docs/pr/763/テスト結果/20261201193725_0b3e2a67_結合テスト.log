@@ -1,0 +1,31 @@
+# 結合テスト（バック）TL-3: 計画書の実行範囲の表の結合テスト
+$ pytest tests/integration/server/test_restart_session.py tests/integration/server/test_create_session.py tests/integration/server/test_list_sessions.py tests/integration/server/test_workspace_status.py tests/integration/server/test_preview_session.py tests/integration/server/test_preview_session_restart.py
+# 1 回目は test_create_session.py::test_error_when_launch_exits が「終了コード None」で fail した（作業 PR が触らない起動の待ちの経路で、ペインの終了コードが入る前に読んだ）。単独で 3 回回して全て pass したため、範囲を回し直した
+tests/integration/server/test_restart_session.py ..............          [ 31%]
+tests/integration/server/test_create_session.py ..........               [ 54%]
+tests/integration/server/test_list_sessions.py ...                       [ 61%]
+tests/integration/server/test_workspace_status.py ........               [ 79%]
+tests/integration/server/test_preview_session.py ....                    [ 88%]
+tests/integration/server/test_preview_session_restart.py .....           [100%]
+
+======================== 44 passed in 93.53s (0:01:33) =========================
+
+# 結合テスト（フロント）TL-4: 並列数 4
+$ (rc=0; pytest tests/integration/preview/test_spa_workspace_settings_screen.py -m "not serial_integration" -n 4 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview/test_spa_workspace_settings_screen.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-session-restart-with-account
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [18 items]
+
+..................                                                       [100%]
+============================= 18 passed in 43.29s ==============================
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 18 items / 18 deselected / 0 selected
+
+============================ 18 deselected in 0.02s ============================
+rc=0
