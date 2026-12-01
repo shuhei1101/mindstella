@@ -1576,9 +1576,9 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
-- path: integration/storybook_react/test_body_toc_stories.py
-  name: 部品設計『本文の目次.tsx』の状態（React の Storybook のストーリー）の結合テスト
-  description: 部品設計『本文の目次.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+- path: integration/storybook_react/test_choice_mark_stories.py
+  name: 部品設計『案の選択のマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト
+  description: 部品設計『案の選択のマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - tool:storybook
