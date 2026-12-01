@@ -40,11 +40,11 @@ export const useAddComment = () => {
   });
 };
 
-/** 書き込みの本文か案の選択の記号を書き換えるか箇所を除外し、再読み込みする（案の選択の一言は null で削除する） */
+/** 書き込みの本文か案の選択の記号を書き換えるか箇所を除外し、再読み込みする */
 export const useUpdateComment = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...patch }: { id: string; body?: string | null; loc?: null; choice?: { key: string } }) => (await updateComment(id, patch)).data,
+    mutationFn: async ({ id, ...patch }: { id: string; body?: string; loc?: null; choice?: { key: string } }) => (await updateComment(id, patch)).data,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: commentsQuery().queryKey }),
   });
 };

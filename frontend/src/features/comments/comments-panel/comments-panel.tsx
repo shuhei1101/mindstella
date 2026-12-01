@@ -8,12 +8,10 @@ import { useCommentData } from "@/features/comments/shared/use-comment-data";
 import { ThreadView } from "@/features/comments/thread/thread-view";
 import { LeftPanel } from "@/shared/components/left-panel";
 import { Icon } from "@/shared/components/icon";
-import { RecordText } from "@/shared/components/record-text";
 import { focusAfterAdded, SendForm, type SendStatus } from "@/shared/components/send-form";
 import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
 import { pendingThreads, threadCounts, visibleThreads, type ThreadFilter } from "@/shared/core/comments";
-import type { LookupRecordId } from "@/shared/core/record-ids";
 import { useAddComment, useSaveDraft } from "@/shared/hooks/use-comments";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
@@ -43,11 +41,11 @@ const NEW_THREAD_VOICE_KEY = "new-thread";
 
 type FreeState = { body: string; status: SendStatus; count: number | null; detail: string | null };
 
-/** 新規スレッドの入力の見出し（項目で絞っている間は、その項目へ向ける） */
-const newThreadLabel = (target: string | null): string => (target === null ? "新規スレッド" : `${target} への新規スレッド`);
+/** 新規スレッドの入力の見出し */
+const NEW_THREAD_LABEL = "新規スレッド";
 
-/** 新規スレッドの入力。閉じて除外されても録音と文字起こしは続ける。項目で絞っている間は、溜めるスレッドと下書き・音声入力をその項目への箇所を持たない入力に向ける（詳細パネルの下端の入力と下書きを共有する） */
-const NewThreadForm = ({ free, setFree, target }: { free: FreeState; setFree: (next: FreeState | ((current: FreeState) => FreeState)) => void; target: string | null }) => {
+/** 新規スレッドの入力。閉じて除外されても録音と文字起こしは続ける */
+const NewThreadForm = ({ free, setFree }: { free: FreeState; setFree: (next: FreeState | ((current: FreeState) => FreeState)) => void }) => {
   const add = useAddComment();
   const flight = useSingleFlight();
   const saveDraft = useSaveDraft();
@@ -56,16 +54,16 @@ const NewThreadForm = ({ free, setFree, target }: { free: FreeState; setFree: (n
   const sendForm = useRef<HTMLFormElement>(null);
   const voice = useVoiceInput({
     key: NEW_THREAD_VOICE_KEY,
-    destination: { target, loc: null },
+    destination: { target: null, loc: null },
     view: "comments",
-    label: newThreadLabel(target),
+    label: NEW_THREAD_LABEL,
     body: free.body,
     onBodyChange: (next) => {
       setFree({ body: next, status: "idle", count: null, detail: null });
-      saveDraft({ target, loc: null, thread: null, body: next }, true);
+      saveDraft({ target: null, loc: null, thread: null, body: next }, true);
     },
     getSelection: () => {
-      const field = document.querySelector<HTMLTextAreaElement>(`form[data-collapsed] textarea, form:not([data-id]) textarea[aria-label="${newThreadLabel(target)}"]`);
+      const field = document.querySelector<HTMLTextAreaElement>(`form[data-collapsed] textarea, form:not([data-id]) textarea[aria-label="${NEW_THREAD_LABEL}"]`);
       return { start: field?.selectionStart ?? free.body.length, end: field?.selectionEnd ?? free.body.length };
     },
   });
@@ -74,7 +72,7 @@ const NewThreadForm = ({ free, setFree, target }: { free: FreeState; setFree: (n
               formRef={sendForm}
               target={null}
               loc={null}
-              label={newThreadLabel(target)}
+              label={NEW_THREAD_LABEL}
               body={free.body}
               status={voice.status === "idle" ? free.status : voice.status}
               count={free.count}
@@ -91,12 +89,12 @@ const NewThreadForm = ({ free, setFree, target }: { free: FreeState; setFree: (n
               onInput={(next) => {
                 voice.clearResult();
                 setFree({ body: next, status: "idle", count: null, detail: null });
-                saveDraft({ target, loc: null, thread: null, body: next });
+                saveDraft({ target: null, loc: null, thread: null, body: next });
               }}
               onSubmit={(_target, _loc, text) => {
                 setFree((current) => ({ ...current, status: "saving" }));
                 flight.run(() => add.mutateAsync(
-                  target === null ? { body: text } : { body: text, target },
+                  { body: text },
                   {
                     onSuccess: (result) => {
                       flushSync(() => { setFree({ body: "", status: "saved", count: (result as { count?: number }).count ?? null, detail: null }); });
@@ -110,27 +108,11 @@ const NewThreadForm = ({ free, setFree, target }: { free: FreeState; setFree: (n
   );
 };
 
-/** 項目の絞り込みのチップ（ID とタイトルと除外する ×。件数は状態の絞り込みが出す） */
-const TargetChip = ({ target, title, lookup, onOpen, onClear }: { target: string; title: string | undefined; lookup: LookupRecordId; onOpen: (id: string) => void; onClear: () => void }) => (
-  <div className="flex min-w-0 items-center gap-1 border-b border-border px-3 py-1 text-small">
-    <Icon name="comment" />
-    <span className="font-mono">{target}</span>
-    {title === undefined ? null : (
-      <span className="min-w-0 truncate">
-        <RecordText text={title} mode="link" lookup={lookup} onOpen={onOpen} />
-      </span>
-    )}
-    <Button variant="ghost" size="icon" aria-label={`項目「${target}」の絞り込みを外す`} onClick={onClear}>
-      <Icon name="x" />
-    </Button>
-  </div>
-);
-
 const STATE_TEXT: Record<ThreadFilter, string> = { open: "オープンの", closed: "クローズの", all: "" };
 
-/** 0 件のときの文言（項目で絞っていれば頭に「{ID} への」、タグで絞っていれば「タグ「{タグ}」の」を付ける） */
-const emptyText = ({ filter, tag, target }: { filter: ThreadFilter; tag: string | null; target: string | null }): string =>
-  `${target === null ? "" : `${target} への`}${tag === null ? "" : `タグ「${tag}」の`}${STATE_TEXT[filter]}スレッドはありません。`;
+/** 0 件のときの文言（タグで絞っていれば頭に「タグ「{タグ}」の」を付ける） */
+const emptyText = ({ filter, tag }: { filter: ThreadFilter; tag: string | null }): string =>
+  `${tag === null ? "" : `タグ「${tag}」の`}${STATE_TEXT[filter]}スレッドはありません。`;
 
 export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = false }: CommentsPanelProps) => {
   const { search, setPanel, setComments } = usePreviewSearch();
@@ -138,11 +120,10 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
   const pinned = usePrefs().commentsPinned === true;
   const filter: ThreadFilter = search.tstatus ?? "open";
   const tag = search.ttag ?? null;
-  const target = search.ttarget ?? null;
   const { index } = useRecords();
   const record = useRecordLookup({ index, onOpenItem });
-  // 新規スレッドの下書き（項目で絞っている間は、その項目への箇所を持たない下書き。詳細パネルの下端の入力と同じ）
-  const draftOf = (of: string | null): string => data.drafts.find((draft) => draft.target === of && draft.loc === null && draft.thread === null)?.body ?? "";
+  // 新規スレッドの下書き（項目を指さない、箇所を持たない下書き）
+  const draft = data.drafts.find((entry) => entry.target === null && entry.loc === null && entry.thread === null)?.body ?? "";
   // 新規スレッドの入力で音声入力中なら、入力を出して開く
   const [composing, setComposing] = useState(() => readVoiceState().session?.key === NEW_THREAD_VOICE_KEY);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -155,21 +136,13 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
   useEffect(() => {
     if (composing) composer.current?.querySelector("textarea")?.focus();
   }, [composing]);
-  // 向ける項目が変わったら、その項目の下書きから始める
-  const [freeEntry, setFreeEntry] = useState<{ target: string | null; state: FreeState }>(() => ({ target, state: { body: draftOf(target), status: "idle", count: null, detail: null } }));
-  const free: FreeState = freeEntry.target === target ? freeEntry.state : { body: draftOf(target), status: "idle", count: null, detail: null };
-  const setFree = (next: FreeState | ((current: FreeState) => FreeState)): void => {
-    setFreeEntry((current) => {
-      const base = current.target === target ? current.state : { body: draftOf(target), status: "idle" as const, count: null, detail: null };
-      return { target, state: typeof next === "function" ? next(base) : next };
-    });
-  };
+  const [free, setFree] = useState<FreeState>(() => ({ body: draft, status: "idle", count: null, detail: null }));
   const close = (): void => {
     setPanel(undefined);
   };
-  const counts = threadCounts({ threads: data.threads, tag, target });
-  const rows = visibleThreads({ threads: data.threads, filter, tag, target });
-  const pending = pendingThreads({ items: data.items, filter, tag, target });
+  const counts = threadCounts({ threads: data.threads, tag });
+  const rows = visibleThreads({ threads: data.threads, filter, tag });
+  const pending = pendingThreads({ items: data.items, filter, tag });
   // 一覧に並ぶスレッドの ID の順（開いているスレッドが一覧から消えた後も、消える前の順を保つ）
   const order = [...pending.map((item) => item.id), ...rows.map((thread) => thread.id)];
   const lastOrder = useRef(order);
@@ -207,7 +180,6 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
     if (entry.fallback.length > 0 || order.length === 0) emptyRef.current?.focus();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 一覧へ戻ったときだけ移す
   }, [search.thread, search.review]);
-  const targetTitle = target === null ? undefined : index?.byId.get(target)?.item.title;
   const repliesOf = new Set(data.items.map((item) => item.thread).filter((thread): thread is string => thread !== null));
   const header = (
     <div className="flex items-center gap-2 border-b border-border px-3 py-2">
@@ -247,14 +219,13 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
           ))}
           </div>
         </div>
-        {target === null ? null : <TargetChip target={target} title={targetTitle} lookup={record.lookup} onOpen={record.onOpen} onClear={() => { setComments({ ttarget: undefined }); }} />}
         {tag === null ? null : (
           <div className="flex items-center gap-1 border-b border-border px-3 py-1 text-small">
             <span>#{tag}</span>
             <Button variant="ghost" size="icon" aria-label={`タグ「${tag}」の絞り込みを外す`} onClick={() => { setComments({ ttag: undefined }); }}>
               <Icon name="x" />
             </Button>
-            <span className="text-muted-foreground">{`${String(rows.length)} / ${String(visibleThreads({ threads: data.threads, filter, tag: null, target }).length)} 件`}</span>
+            <span className="text-muted-foreground">{`${String(rows.length)} / ${String(visibleThreads({ threads: data.threads, filter, tag: null }).length)} 件`}</span>
           </div>
         )}
         {data.threadsError === null ? null : (
@@ -274,18 +245,18 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
         {pending.length === 0 && rows.length === 0 && data.threadsError === null ? (
           <p ref={emptyRef} tabIndex={-1} className="m-0 flex items-center gap-1 px-3 py-2 text-small text-muted-foreground focus-visible:outline-none">
             <Icon name="comment" />
-            {emptyText({ filter, tag, target })}
+            {emptyText({ filter, tag })}
           </p>
         ) : null}
         {composing ? (
           <div ref={composer} className="grid border-t border-border">
             <div className="flex items-center px-3 pt-2">
-              <h3 className="m-0 flex-1 text-small font-medium">{newThreadLabel(target)}</h3>
+              <h3 className="m-0 flex-1 text-small font-medium">{NEW_THREAD_LABEL}</h3>
               <Button variant="ghost" size="icon" aria-label="新規スレッドの入力を閉じる" onClick={() => { setComposing(false); }}>
                 <Icon name="x" />
               </Button>
             </div>
-            <NewThreadForm free={free} setFree={setFree} target={target} />
+            <NewThreadForm free={free} setFree={setFree} />
           </div>
         ) : (
           <div className="border-t border-border p-3">

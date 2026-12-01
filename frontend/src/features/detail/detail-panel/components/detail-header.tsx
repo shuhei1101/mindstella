@@ -62,7 +62,7 @@ const TabSwitch = ({ tab, onTab, comments, commentCount }: HeaderTabSwitch) => (
   <div role="group" aria-label="詳細の表示" className="flex flex-none items-center rounded-control border border-border-soft">
     {TAB_BUTTONS.filter((entry) => entry.key !== "comments" || comments).map((entry) => {
       const count = entry.key === "comments" ? commentCount : 0;
-      const label = count > 0 ? `${entry.label} ${String(count)} 件` : entry.label;
+      const label = count > 0 ? `${entry.label}（${String(count)} 件）` : entry.label;
       return (
         <Button key={entry.key} variant="ghost" size="icon" className={cn("relative", entry.key === tab && "bg-tab-selected")} aria-pressed={entry.key === tab} aria-label={label} title={entry.label} onClick={() => { onTab(entry.key); }}>
           <Icon name={entry.icon} />
