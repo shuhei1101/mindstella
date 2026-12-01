@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T13:26:44.238634+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 公開ドキュメント『プレビューの使い方』の録音の操作
+    updated_by: planner
+    updated_at: '2026-12-01T13:38:51.581217+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

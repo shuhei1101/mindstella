@@ -18,7 +18,9 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 録音の操作の表に一時停止・再開・取り消しの確認を追加し、修正の入力の録音のボタンと自動での完了の説明を合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T13:38:50.334563+00:00'
 scope_out:
   - item: コメントの入力の部品を mdmark の部品へ置き換える
     reason: 要望に含まれない（#737 が扱う）
