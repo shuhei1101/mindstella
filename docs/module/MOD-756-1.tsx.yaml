@@ -1,0 +1,22 @@
+title: プレビュー / choice-mark
+lead: 部品設計『案の選択のマーカー.tsx』の props・イベント・状態を持つ。
+components:
+  - name: ChoiceMark
+    title: 案の選択のマーカー
+    kind: コンポーネント
+    usecase: 項目を表で絞り込む
+    summary: 部品設計『案の選択のマーカー.tsx』の props・イベント・状態を持つ。props を持たず、部品『アイコン』の `check` と `sr-only` の「案を選択済み」を、高さ・縁・面を部品『コメントのマーカー』と同じクラス（`h-4.5`・`border-mark-line`・`bg-mark-weak`）のピルで描き、`title` にも同じ文言を持たせる
+    refs:
+      - CMP-756-1#
+    unit_tests:
+      - name: test_choice_mark
+        case: 正常
+        summary: チェックのピルを読み上げ名つきで描く
+        condition: 引数なしで描く
+        mock: なし
+        expected: 読み上げの文字が「案を選択済み」で `title` も同じ。案の記号を持たない
+    container: frontend/src/shared/components/choice-mark.tsx
+notes:
+  単体テスト: 同じフォルダの `choice-mark.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+visibility: internal
+id: MOD-756-1
