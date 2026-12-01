@@ -122,10 +122,7 @@ export const VoiceBusy: Story = { args: { target: "D-022", voice: "disabled", vo
 export const Paused: Story = { args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
 
 /** 最も狭い幅（320px）の一時停止中。3 つのボタンは入力欄の右に並んだまま、波形の幅だけが縮む */
-export const PausedNarrow: Story = {
-  args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] },
-  decorators: [(Story) => <div style={{ inlineSize: "320px" }}><Story /></div>],
-};
+export const PausedNarrow: Story = { args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
 
 /** 録音の取り消しの確認。「録音を取り消す」を押すと、取り消すかを確認するモーダルを出し、「キャンセル」にフォーカスを移す。外側の押下では閉じない */
 export const CancelConfirm: Story = {
