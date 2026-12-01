@@ -7,9 +7,6 @@ import { getGetSessionQueryOptions, getPostSessionRestartUrl } from "@/shared/ap
 import { AppError } from "@/shared/core/app-error";
 import { SESSION_QUERY_KEY } from "@/shared/hooks/use-session-status";
 
-/** 画面の MindStella のセッションの状態のうち、アカウントの項目 */
-type SessionAccountReply = { status: string; account?: string | null; specified_account?: string | null; last_error?: string | null };
-
 /** 切り替え先のアカウントを借りられずに前のアカウントで起動し直したときの `last_error` の接頭辞 */
 const SWITCH_FAILURE_PREFIX = "account_switch: ";
 
@@ -18,7 +15,7 @@ export const useSessionAccount = () => {
   const query = useQuery({
     ...getGetSessionQueryOptions(),
     queryKey: SESSION_QUERY_KEY,
-    select: (response) => (response.status === 200 ? (response.data as unknown as SessionAccountReply) : null),
+    select: (response) => (response.status === 200 ? response.data : null),
   });
   const restart = useMutation({
     mutationFn: (request: AccountRestartRequest) =>
@@ -29,7 +26,7 @@ export const useSessionAccount = () => {
   const account = data === null || data.status === "none" ? null : (data.account ?? null);
   return {
     account,
-    specified: data?.specified_account !== undefined && data.specified_account !== null,
+    specified: data !== null && data.specified_account !== null,
     restarting: restart.isPending || data?.status === "restarting",
     error: restart.error instanceof AppError ? restart.error.message : null,
     switchFailure: data?.last_error?.startsWith(SWITCH_FAILURE_PREFIX) === true ? data.last_error.slice(SWITCH_FAILURE_PREFIX.length) : null,

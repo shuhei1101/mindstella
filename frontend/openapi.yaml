@@ -563,7 +563,13 @@ paths:
   /api/session/restart:
     post:
       operationId: postSessionRestart
-      summary: 画面の状態のバーの「再起動」から MindStella のセッションの再起動を依頼する
+      summary: 画面の状態のバーの「再起動」と設定の画面のアカウント切り替えから MindStella のセッションの再起動を依頼する
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionRestartRequest"
       responses:
         "202":
           description: 再起動を受け付けた
@@ -589,11 +595,17 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "422":
+          description: 本文の型が誤り（stage が request）・切り替え先のアカウントのフォルダが無い（stage が account）
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 components:
   schemas:
     SessionStatusReply:
       type: object
-      required: [status, last_error, waiting, warnings]
+      required: [status, last_error, waiting, warnings, account, specified_account]
       properties:
         status: { type: string, enum: [none, running, stopping, restarting, stopped, crashed] }
         last_error: { type: [string, "null"] }
@@ -601,6 +613,22 @@ components:
         warnings:
           type: array
           items: { type: string }
+        account:
+          type: [string, "null"]
+          description: claude-balancer が選んだアカウントの設定のフォルダ（セッションが無ければ null）
+        specified_account:
+          type: [string, "null"]
+          description: 指定したアカウントの設定のフォルダ（指定していなければ null）
+    SessionRestartRequest:
+      type: object
+      properties:
+        account:
+          type: [string, "null"]
+          minLength: 1
+          description: 切り替え先のアカウントの設定のフォルダ（~ を含めてよい）。null か省略は今の指定のまま
+        resume:
+          type: [boolean, "null"]
+          description: 前の会話を引き継ぐか。null か省略は記録から判定する
     SessionRestartReply:
       type: object
       required: [status, warnings]

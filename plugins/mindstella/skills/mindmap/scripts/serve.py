@@ -311,8 +311,8 @@ class SessionAccess:
 
     # ワークスペースの ID から、画面の MindStella のセッションの状態の応答を返却する
     status: Callable[[str], dict[str, Any]]
-    # ワークスペースの ID から、契機 api で再起動を依頼してステータスコードと応答を返却する（ApiError を送信する）
-    restart: Callable[[str], tuple[int, dict[str, Any]]]
+    # ワークスペースの ID・切り替え先のアカウント・会話を引き継ぐかから、契機 api で再起動を依頼してステータスコードと応答を返却する（ApiError を送信する）
+    restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, Any]]]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -684,7 +684,18 @@ class PreviewEndpoint:
         if path == CONFIG_RELOAD_PATH:
             return await _call(lambda: reload_response(context, origin=origin))
         if path == SESSION_RESTART_PATH:
-            return await _call(lambda: session_restart_response(context, origin=origin))
+            length = _content_length(request)
+            # 上限を超える: 本文を読み込まずに断る
+            if length is not None and length > MAX_REQUEST_BYTES:
+                return _to_starlette(
+                    problem_response(
+                        HTTPStatus.BAD_REQUEST, f"本文は {MAX_REQUEST_BYTES} バイトまでです"
+                    )
+                )
+            restart_body = await request.body() if length else b""
+            return await _call(
+                lambda: session_restart_response(context, origin=origin, body=restart_body)
+            )
         if path == EDITS_SAVE_PATH:
             return await _call(lambda: edits_save_response(context, origin=origin))
         if path == EDITS_PATH:
@@ -1124,7 +1135,14 @@ def session_response(context: ServeContext) -> Response:
     """画面の MindStella のセッションの状態を返却する。操作が無ければ none を返却する。"""
     # 画面からのセッションの操作を持たない（MCP のツールだけで配っている）
     if context.sessions is None:
-        body: dict[str, Any] = {"status": "none", "last_error": None, "waiting": 0, "warnings": []}
+        body: dict[str, Any] = {
+            "status": "none",
+            "last_error": None,
+            "waiting": 0,
+            "warnings": [],
+            "account": None,
+            "specified_account": None,
+        }
     else:
         try:
             body = context.sessions.status(context.workspace_id)
@@ -1137,31 +1155,66 @@ def session_response(context: ServeContext) -> Response:
     )
 
 
-def session_restart_response(context: ServeContext, *, origin: str | None) -> Response:
-    """送信元を確認し、画面からの MindStella のセッションの再起動を受け付ける（本文は読み込まない）。"""
+def session_restart_response(context: ServeContext, *, origin: str | None, body: bytes) -> Response:
+    """送信元を確認し、本文の account・resume を指定して画面からの MindStella のセッションの再起動を受け付ける。"""
     # 別のサイトからの依頼
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
         return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
     # 画面からのセッションの操作を持たない
     if context.sessions is None:
         return problem_response(HTTPStatus.NOT_FOUND, "MindStella のセッションがありません")
-    try:
-        status, body = context.sessions.restart(context.workspace_id)
-    except ApiError as error:
-        # 失敗した段階を拡張のメンバー stage に入れる
-        problem = json.loads(problem_response(error.status, error.detail).body)
-        problem["stage"] = error.stage
-        return Response(
-            status=error.status,
-            content_type=PROBLEM_TYPE,
-            body=json.dumps(problem, ensure_ascii=False).encode("utf-8"),
+    request = _restart_request(body)
+    # 本文の型が誤り: 再起動を依頼せずに断る
+    if request is None:
+        return _stage_problem(
+            ApiError(
+                HTTPStatus.UNPROCESSABLE_ENTITY,
+                "request",
+                "account は空でない文字列か null、resume は真偽か null にしてください",
+            )
         )
+    account, resume = request
+    try:
+        status, reply = context.sessions.restart(context.workspace_id, account, resume)
+    except ApiError as error:
+        return _stage_problem(error)
     return Response(
         status=status,
         content_type=JSON_TYPE,
         body=json.dumps(
-            {"status": body.get("status"), "warnings": body.get("warnings", [])}, ensure_ascii=False
+            {"status": reply.get("status"), "warnings": reply.get("warnings", [])},
+            ensure_ascii=False,
         ).encode("utf-8"),
+    )
+
+
+def _restart_request(body: bytes) -> tuple[str | None, bool | None] | None:
+    """再起動の本文から account と resume を取り出す。空の本文は両方 None、型が誤りなら None を返却する。"""
+    if not body.strip():
+        return None, None
+    try:
+        data = json.loads(body)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    account = data.get("account")
+    resume = data.get("resume")
+    if account is not None and (not isinstance(account, str) or not account):
+        return None
+    if resume is not None and not isinstance(resume, bool):
+        return None
+    return account, resume
+
+
+def _stage_problem(error: ApiError) -> Response:
+    """ApiError を、失敗した段階を拡張のメンバー stage に入れた problem+json にする。"""
+    problem = json.loads(problem_response(error.status, error.detail).body)
+    problem["stage"] = error.stage
+    return Response(
+        status=error.status,
+        content_type=PROBLEM_TYPE,
+        body=json.dumps(problem, ensure_ascii=False).encode("utf-8"),
     )
 
 

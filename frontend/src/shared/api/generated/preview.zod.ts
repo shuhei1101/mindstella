@@ -404,13 +404,23 @@ export const GetSessionResponse = zod.object({
   "status": zod.enum(['none', 'running', 'stopping', 'restarting', 'stopped', 'crashed']),
   "last_error": zod.string().nullable(),
   "waiting": zod.int(),
-  "warnings": zod.array(zod.string())
+  "warnings": zod.array(zod.string()),
+  "account": zod.string().nullable().describe('claude-balancer が選んだアカウントの設定のフォルダ（セッションが無ければ null）'),
+  "specified_account": zod.string().nullable().describe('指定したアカウントの設定のフォルダ（指定していなければ null）')
 })
 
 
 /**
- * @summary 画面の状態のバーの「再起動」から MindStella のセッションの再起動を依頼する
+ * @summary 画面の状態のバーの「再起動」と設定の画面のアカウント切り替えから MindStella のセッションの再起動を依頼する
  */
+
+
+
+export const PostSessionRestartBody = zod.object({
+  "account": zod.string().min(1).nullish().describe('切り替え先のアカウントの設定のフォルダ（~ を含めてよい）。null か省略は今の指定のまま'),
+  "resume": zod.boolean().nullish().describe('前の会話を引き継ぐか。null か省略は記録から判定する')
+})
+
 export const PostSessionRestartResponse = zod.object({
   "status": zod.enum(['restarting']),
   "warnings": zod.array(zod.string())
