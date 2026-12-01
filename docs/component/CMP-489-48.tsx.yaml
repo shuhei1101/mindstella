@@ -1,6 +1,6 @@
 id: CMP-489-48
 title: 表
-lead: 項目の一覧の表。列の見出しで並べ替え・ピン留めでき、表の上に絞り込みの条件（値と列の文字）のチップを並べる。絞り込みの条件は部品『絞り込み』で選び、表は受け取った条件で行を絞る。チップの行の右端の「列の表示」のボタンから、列の付け外しと初期設定に戻すのポップオーバーを開く。
+lead: 項目の一覧の表。mdmark の `<mdmark-table>` で描き、列の見出しで並べ替え・ピン止め・列の幅の変更ができ、表のメニューのテーブル設定で列の表示と並びを変えられる。表の上に絞り込みの条件（値と列の文字）のチップを並べる。絞り込みの条件は部品『絞り込み』で選び、表は受け取った条件で絞った行を `<mdmark-table>` へ渡す。チップの行の右端の、ツールチップ付きのアイコンだけの「列の表示」のボタンから、列の付け外しと初期設定に戻すのポップオーバーを開く。
 implementation: frontend/src/shared/components/table.tsx#Table
 story: Shared/Table
 test_file: tests/integration/storybook_react/test_table_stories.py
@@ -40,27 +40,37 @@ args:
   - name: rows
     type: オブジェクトの配列
     required: true
-    description: 行にする項目（埋め込みのデータの項目そのもの）。`withdrawn` が真の行は、差分の表示によらずタイトルの右、差分のマーカーより前に部品『取り下げの札』を置き、行の文字を薄くする
+    description: 行にする項目（埋め込みのデータの項目そのもの）。`<mdmark-table>` の `rows[].key` を項目の ID、`rows[].values` を列ごとの値にする。`withdrawn` が真の行は、差分の表示によらずタイトルの右、差分のマーカーより前に部品『取り下げの札』を置き、`rows[].className` に class を付けて行の文字を薄くする
   - name: sort
     type: オブジェクト
     required: false
     default: なし（並べ替えない）
-    description: 並べ替えている列と向き（`key`・`dir` は asc・desc）
+    description: 並べ替えている列と向き（`key`・`dir` は asc・desc）。`<mdmark-table>` の `state.sort`（`direction` に `dir` の値）へ渡す
   - name: filters
     type: オブジェクト
     required: false
     default: なし（絞り込まない）
-    description: 列の `key` → 選んだ値の配列。絞り込みのドロワーで選んだ条件をそのまま受ける。同じ列の中はどれかに合う行（タグの列は `tagMatch` に従う）、列どうしは全てに合う行を出し、値を 1 つも選んでいない列では絞らない。`~{列}` のキーは文字の条件で、その列の値に文字を含む行を出す（大文字・小文字を区別しない）
-  - name: pinTo
-    type: 文字列
+    description: 列の `key` → 選んだ値の配列。絞り込みのドロワーで選んだ条件をそのまま受ける。同じ列の中はどれかに合う行（タグの列は `tagMatch` に従う）、列どうしは全てに合う行を出し、値を 1 つも選んでいない列では絞らない。`~{列}` のキーは文字の条件で、その列の値に文字を含む行を出す（大文字・小文字を区別しない）。部品がこの条件で絞った行だけを `<mdmark-table>` の `rows` へ渡し、`<mdmark-table>` の絞り込みの機能は付けない
+  - name: pinned
+    type: 配列
     required: false
-    default: なし（固定しない）
-    description: 左端からこの列までを横スクロールでも固定する列の `key`
+    default: なし（ピン止めしない）
+    description: ピン止めしている列の `key` の並び。`<mdmark-table>` の `state.pinned` へ渡す
+  - name: order
+    type: 配列
+    required: false
+    default: なし（`columns` の並び）
+    description: テーブル設定で変えた列の並び（列の `key` の配列）。`<mdmark-table>` の `state.order` へ渡す
+  - name: widths
+    type: オブジェクト
+    required: false
+    default: なし（自動で計算する）
+    description: 列の幅を変えた列の `key` → 幅（`em`）。`<mdmark-table>` の `state.widths` へ渡す
   - name: hiddenColumns
     type: 配列
     required: false
     default: '`columns[].hidden` が真の列'
-    description: 隠している列の `key`
+    description: 隠している列の `key`。`<mdmark-table>` の `state.hidden` へ渡す
   - name: marks
     type: オブジェクト
     required: false
@@ -87,7 +97,7 @@ args:
     type: 関数
     required: false
     default: なし（値を文字にして出す）
-    description: セルの中身を描く関数（`cell(row)`）。作成日時・更新日時の列は、部品『項目の日時』と同じ書式（今年は `MM/DD HH:mm`、今年でない日時は `YYYY/MM/DD HH:mm`）を `time` 要素で出す。並べ替えと絞り込みは元の値で行う
+    description: セルの中身を描く関数（`cell(row)`）。`<mdmark-table>` の `columns[].render` へ渡し、返却した要素をセルに配置する。作成日時・更新日時の列は、部品『項目の日時』と同じ書式（今年は `MM/DD HH:mm`、今年でない日時は `YYYY/MM/DD HH:mm`）を `time` 要素で出す。並べ替えと絞り込みは元の値（`rows[].values`）で行う
   - name: lookup
     type: 関数
     required: true
@@ -97,18 +107,14 @@ events:
     when: チップの、タグの条件の式のチップの × か「すべて解除」を押したとき
     value: '`onClearTagExpr()`'
     description: 使う側がタグの条件を解除して表と絞り込みのドロワーを再描画する
-  - name: 並べ替え
-    when: 見出しの文字を押したとき
-    value: '`onSort(key)`（引数は key）'
-    description: 使う側が 昇順 → 降順 → 解除 と巡る
+  - name: 表の状態の変更
+    when: 並べ替え・ピン止め・列の幅の変更・テーブル設定での列の表示と並びの変更で、`<mdmark-table>` が `mdmark-table-state` を送信したとき
+    value: '`onStateChange(state)`（引数は `mdmark-table-state` の `detail`。`sort`・`pinned`・`hidden`・`order`・`widths`）'
+    description: 使う側が並べ替えを URL の search params へ、ピン止め・列の表示・列の並び・列の幅を端末の保存領域へ残す
   - name: 絞り込み
     when: チップの × か「すべて解除」を押したとき
     value: '`onFilter(key, values)`（引数は key と値の配列）'
     description: 使う側が `filters` を変えて表と絞り込みのドロワーを再描画する。サーバーの配信では、外した後の条件をその画面の条件としてそのタブの保存領域に残す（配る書き出しでは残さない）
-  - name: ピン留め
-    when: 見出しのピンのボタンを押したとき
-    value: '`onPin(key)`（引数は key）'
-    description: 使う側が押した列までを固定する。固定中の列をもう一度押すと外す
   - name: 列の表示
     when: 列の表示のポップオーバーで列を付け外ししたとき
     value: '`onHiddenColumnsChange(hiddenColumns)`（引数は hiddenColumns）'
@@ -118,9 +124,9 @@ events:
     description: 使う側が列・並べ替え・固定を戻す
     value: '`onResetColumns()`'
   - name: 詳細を開く
-    when: 行のタイトルを押したとき
-    value: '`onOpenItem(id)`（引数は id）'
-    description: 使う側が詳細パネルを開く
+    when: 行を押したときと、行にフォーカスして Enter を押したとき（`<mdmark-table>` の `mdmark-row-click`）
+    value: '`onOpenItem(id)`（引数は `mdmark-row-click` の `key`）'
+    description: 使う側が詳細パネルを開く。行の中のタグ・星のボタンを押したときは送信しない
   - name: タグの選択
     when: タグの列のセルのタグを押したとき（`onSelectTag` を指定したときだけタグをボタンにする）
     value: '`onSelectTag(name)`（引数はタグの名前）'
@@ -131,7 +137,7 @@ events:
     description: チップ（部品『絞り込みの条件のチップ』）へそのまま渡す。使う側が `favorites_only` の上書きを削除する
 states:
   - name: Default
-    description: 通常。並べ替えのマーカーは見出しにホバーかフォーカスしたときだけ出す。チップの行の右端に列のアイコンと「列の表示」のボタンを置き、チップの行と表の間を 12px 空ける
+    description: 通常。並べ替え・ピン止め・列の幅の変更・表のメニューは `<mdmark-table>` が描く。チップの行の右端に、列のアイコンだけの「列の表示」のボタン（ツールチップ「列の表示」）を置き、チップの行と表の間を 12px 空ける
   - name: SortedAsc
     description: タイトルで昇順。向きの矢印を出し、`aria-sort="ascending"`
     args:
@@ -148,10 +154,10 @@ states:
       - name: filters
         value: '{"conf": ["高"]}'
   - name: Pinned
-    description: ID の列までピン留め。押した列のボタンだけが押された見た目で、固定した列の境に影
+    description: ID の列をピン止め。`<mdmark-table>` のピン止めのアイコンで押した状態を示し、横にスクロールしても ID の列を留める
     args:
-      - name: pinTo
-        value: id
+      - name: pinned
+        value: '["id"]'
   - name: LongTitle
     description: 長いタイトル。タイトルの列は折り返し、ほかの列は崩れない
   - name: NoMatch
@@ -159,8 +165,8 @@ states:
     args:
       - name: filters
         value: '{"conf": ["中"]}'
-      - name: pinTo
-        value: id
+      - name: pinned
+        value: '["id"]'
   - name: ColumnsPopover
     description: 列の表示のポップオーバーを開いている。タイトルは「列の表示」。タイトルの列は外せない
     notes:
@@ -239,18 +245,17 @@ states:
       - name: sort
         value: '{"key": "favorite", "dir": "desc"}'
 accessibility:
-  - 並べ替え中の列の見出しに `aria-sort`（ascending・descending）を付け、ほかは `none`
-  - ピン留めのボタンは `aria-pressed` で押した状態を伝え、`{列}まで固定` の読み上げ名を付ける
+  - 並べ替え中の列の見出しの `aria-sort`、ピン止めのボタンの押した状態、行の ↑・↓ でのフォーカスの移動と Enter での押下は `<mdmark-table>` が持つ
   - 'チップの × に `{列}: {値} の条件を解除` の読み上げ名を付ける'
-  - 行のタイトルは `button` 要素にし、キーボードで詳細を開ける
+  - 行のタイトルは `button` 要素にしない（行の押下と Enter で詳細を開く。セルの中のボタンは `mdmark-row-click` を送信しないため）
   - 操作してもスクロールの位置を保つ
   - 文字の条件のチップの × に `{列}に「{文字}」を含む の条件を解除` の読み上げ名を付ける
-  - 列の表示のボタンに「列の表示」の読み上げ名を付け、幅 720px 以下で文言を隠してアイコンだけにしても読み上げ名は残す
-  - 行のタイトルの中の ID はマーカーにし、タイトルのボタンの中にフォーカスできる要素を増やさない。タイトルのボタンにフォーカスしたとき、`aria-describedby` で ID の項目・スレッドのタイトルと状態を読み上げ、ツールチップを出す
+  - 列の表示のボタンはアイコンだけにし、「列の表示」の読み上げ名とツールチップを付ける
+  - 行のタイトルの中の ID はマーカーにし、タイトルのセルの中にフォーカスできる要素を増やさない。行にフォーカスしたとき、タイトルの要素の `aria-describedby` で ID の項目・スレッドのタイトルと状態を読み上げ、ツールチップを出す
 refs:
   - IF-489-70#
 notes:
-  組み方: TanStack Table の `useReactTable` に列と行を渡し、shadcn の data-table のガイドの形式（`Table`・`TableHeader`・`TableRow`・`TableCell` の部品と、並べ替え・絞り込み・列の表示・列のピン留めの状態）で組む。並べ替えと絞り込みの状態は使う側が URL の search params から渡し、表は受け取った状態で行を並べて絞る（インターフェース定義『プレビューを開く』の `sort`・`f.{列}`）
+  組み方: mdmark の `<mdmark-table>` に `columns`（`key`・`title`・`render`）・`rows`（`key`・`values`・`className`）・`features`（`columns`・`reorder`）・`state`（`sort`・`pinned`・`hidden`・`order`・`widths`）を渡し、`mdmark-table-state` を `onStateChange`、`mdmark-row-click` を `onOpenItem` へつなぐ。絞り込みは部品の側で `filters` に合う行だけを `rows` に渡し、`<mdmark-table>` の絞り込みの機能は付けない。並べ替えと絞り込みの状態は使う側が URL の search params から渡す（インターフェース定義『プレビューを開く』の `sort`・`f.{列}`）。TanStack Table は使用しない
 uses:
   - component: CMP-649-2#
     how: 表の上の絞り込みの条件のチップ
