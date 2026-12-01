@@ -14,6 +14,39 @@ const readAll = async (): Promise<Loaded> => {
   return { events, recordings, chunks };
 };
 
+/** 断片を結合して文字起こしし、結果の文を返却する */
+const transcribeJoined = async (recording: PocRecording, chunks: PocChunk[]): Promise<string> => {
+  const own = chunks.filter((chunk) => chunk.recording === recording.recording).sort((a, b) => a.seq - b.seq);
+  const audio = new Blob(own.map((chunk) => chunk.blob), { type: recording.mimeType });
+  try {
+    const response = await postTranscription(audio, { headers: { "Content-Type": audio.type } });
+    return `${String(response.status)}: ${(response.data as { text?: string }).text ?? ""}`;
+  } catch (error) {
+    return `失敗: ${String(error)}`;
+  }
+};
+
+/** 結果をサーバーのアクセスログに残す（クエリ文字列に入れて 1,500 文字ごとに GET する） */
+const sendReport = async (loaded: Loaded): Promise<void> => {
+  const lines: string[] = [];
+  for (const recording of loaded.recordings) {
+    const own = loaded.chunks.filter((chunk) => chunk.recording === recording.recording).sort((a, b) => a.seq - b.seq);
+    const last = own.at(-1);
+    const bytes = own.reduce((sum, chunk) => sum + chunk.blob.size, 0);
+    lines.push(`REC ${recording.recording} state=${recording.state} chunks=${String(own.length)} bytes=${String(bytes)} start=${timeOf(recording.startedAt)} last=${last === undefined ? "-" : `${timeOf(last.at)}/${last.phase}`}`);
+    lines.push(`TEXT ${recording.recording} ${await transcribeJoined(recording, loaded.chunks)}`);
+  }
+  for (const event of loaded.events) lines.push(`EV ${timeOf(event.at)} ${event.type} ${event.detail}`);
+  lines.push(`FAILURES ${String(pocFailures())}`);
+  const text = lines.join("\n");
+  const id = String(Date.now());
+  const size = 1500;
+  for (let index = 0; index * size < text.length; index += 1) {
+    const part = text.slice(index * size, (index + 1) * size);
+    await fetch(`${location.pathname}?poc-report=${id}-${String(index)}&body=${encodeURIComponent(part)}`);
+  }
+};
+
 const RecordingRow = ({ recording, chunks }: { recording: PocRecording; chunks: PocChunk[] }) => {
   const [url, setUrl] = useState<string | null>(null);
   const [text, setText] = useState<string | null>(null);
@@ -63,6 +96,7 @@ const RecordingRow = ({ recording, chunks }: { recording: PocRecording; chunks: 
 /** PoC の画面 */
 export const PocVoicePanel = () => {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
   const load = async (): Promise<void> => {
     setLoaded(await readAll());
   };
@@ -88,6 +122,20 @@ export const PocVoicePanel = () => {
         </button>
         <button type="button" className="rounded-sm border border-border px-3 py-2" onClick={() => void clear()}>
           全て削除
+        </button>
+        <button
+          type="button"
+          className="rounded-sm border border-border px-3 py-2"
+          disabled={loaded === null || reporting !== null}
+          onClick={() => {
+            if (loaded === null) return;
+            setReporting("記録中…");
+            void sendReport(loaded).then(() => {
+              setReporting("記録しました");
+            });
+          }}
+        >
+          {reporting ?? "結果を記録する"}
         </button>
       </div>
       <p>このページでの断片の保存の失敗: {String(pocFailures())} 件</p>
