@@ -11,3 +11,21 @@ confirmations:
     approver: shuhei1101
     commit: 9cfcaa447a2ce3a60debb02a097e1b0f181cd664
     thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4732530109
+  - topic: 案を選ぶ操作の構成（#757）
+    decision: 案のカードの右上にチェックと「選択」のトグルを配置する（推奨案 B）。トグルと推奨・採用・不採用のバッジの高さをそろえる
+    decided_by: reply
+    approver: shuhei1101
+    commit: 4ca855dbdb94c41de03babdefc6a20c66980deff
+    thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4749412232
+  - topic: 一覧の案の選択のマーカーの形状（#756）
+    decision: コメントのマーカーとは別のチェックのマーカーを並べる（推奨案 A）。高さと色をコメントのマーカーにそろえる
+    decided_by: reply
+    approver: shuhei1101
+    commit: 4ca855dbdb94c41de03babdefc6a20c66980deff
+    thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4749419506
+  - topic: 見出しの切り替えのボタンのアイコン（#755）
+    decision: '本文: 書類・関連: 鎖・コメント: 吹き出し（推奨案 A）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 4ca855dbdb94c41de03babdefc6a20c66980deff
+    thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4749389823
