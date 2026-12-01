@@ -604,6 +604,28 @@ export const VoiceOrphanDiscardConfirm: Story = {
 /** 録音を端末に残せない。録音は続け、バーに理由を出して × で閉じる */
 export const VoiceNotSaved: Story = { args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 5 }, voiceNotice: { kind: "not-saved", text: "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
 
+/** 録音中に資料の動画・音声の再生を押した。再生せずに録音を続け、バーに録音中のため再生できないことと「入力欄を開く」を出し、× で閉じる */
+export const VoicePlaybackBlocked: Story = {
+  args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 18 }, voiceNotice: { kind: "playback-blocked", text: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() },
+};
+
+/** 狭い幅の録音中の再生の通知。「入力欄を開く」は文の後ろに折り返して出す */
+export const VoicePlaybackBlockedNarrow: Story = {
+  args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 18 }, voiceNotice: { kind: "playback-blocked", text: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 録音中に音声が一定時間届かなくなった。録音は止め、途切れるまでの長さと文字起こしできることを出し、扱うまで × を出さない */
+export const VoiceStalled: Story = {
+  args: { comments: true, commentCount: 3, voice: { state: "paused", label: "D-022 へのコメント", elapsed: 42 }, voiceNotice: { kind: "stalled", text: "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
+};
+
+/** 狭い幅の録音の途切れの通知 */
+export const VoiceStalledNarrow: Story = {
+  args: { comments: true, commentCount: 3, voice: { state: "paused", label: "D-022 へのコメント", elapsed: 42 }, voiceNotice: { kind: "stalled", text: "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
 /** 狭い幅の行き先が無い録音の文字起こしの結果。結果は次の行に折り返して出す */
 export const VoiceOrphanResultNarrow: Story = {
   args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan-result", text: "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。", result: "案 A にする。ただし B の比較の表も残しておきたい。" }, onCopyVoiceNotice: fn(), onDismissVoiceNotice: fn() },
