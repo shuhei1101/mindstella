@@ -18,3 +18,6 @@ scope_out:
   - item: 全ての画面設計書・部品設計書の記載し直し
     reason: 要望に含まれない（#741 が扱う）
     plan: '#741'
+  - item: 結合テスト `test_error_when_server_stopped` が負荷の下で時間切れで落ちる
+    reason: '要望に含まれない（音声の変更と関係しない既存の不安定なテスト。同じ内容の #780 が open）'
+    plan: '#780'
