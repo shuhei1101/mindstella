@@ -449,7 +449,7 @@ describe("pauseVoice", () => {
     // 検証
     expect(readVoiceState().session).toBeNull();
     // 準備: 文字起こし中
-    let reply: (response: Response) => void = () => {};
+    let reply: ((response: Response) => void) | null = null;
     stubVoiceApi({ transcribe: () => new Promise<Response>((resolve) => (reply = resolve)) });
     await startVoice(D1);
     const finishing = finishVoice({ body: "", start: 0, end: 0, action: "insert", mounted: () => true });
@@ -459,7 +459,8 @@ describe("pauseVoice", () => {
     // 検証
     expect(readVoiceState().session?.phase).toBe("transcribing");
     expect(media.pausedRecorders()).toBe(0);
-    reply(HttpResponse.json({ text: "x" }));
+    await vi.waitFor(() => expect(reply).not.toBeNull());
+    reply?.(HttpResponse.json({ text: "x" }));
     await finishing;
   });
 });
