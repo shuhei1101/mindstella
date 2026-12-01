@@ -567,10 +567,10 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
       ) : null}
       {orphan ? (
         <span className="flex flex-none gap-2 max-sm:basis-full max-sm:justify-end">
-          <Button variant="outline" disabled={busy} onClick={() => setConfirming(true)}>
+          <Button variant="outline" disabled={busy} className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" onClick={() => setConfirming(true)}>
             破棄
           </Button>
-          <Button disabled={busy} aria-busy={busy} className="aria-busy:disabled:cursor-progress" onClick={onTranscribe}>
+          <Button disabled={busy} aria-busy={busy} className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-busy:disabled:cursor-progress" onClick={onTranscribe}>
             {busy ? <Icon name="spin" className="animate-spin" /> : null}
             {busy ? "文字起こし中" : "文字起こし"}
           </Button>
