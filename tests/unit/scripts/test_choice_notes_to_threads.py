@@ -219,6 +219,6 @@ def test_migrate_when_invalid_yaml(choice_notes_to_threads: ModuleType, tmp_path
     (tmp_path / COMMENTS).write_text("items: [\n", encoding="utf-8")
     before = _snapshot(tmp_path)
     # 実行・検証
-    with pytest.raises(RuntimeError, match="comments.yaml"):
+    with pytest.raises(RuntimeError, match=r"comments\.yaml"):
         choice_notes_to_threads.migrate(tmp_path)
     assert _snapshot(tmp_path) == before

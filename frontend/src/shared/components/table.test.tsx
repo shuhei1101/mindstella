@@ -81,9 +81,9 @@ describe("Table", () => {
     // 実行
     render(<Table {...props({ rows, comments: { "D-1": 2 }, chosen: new Set(["D-1"]) })} />);
     // 検証
-    const marks = screen.getAllByText("案を選択済み");
-    expect(marks).toHaveLength(1);
-    expect(marks[0]?.closest("tr")?.textContent).toContain("選んだ題");
-    expect((marks[0]!.compareDocumentPosition(screen.getByText("2")) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+    const [mark, ...rest] = screen.getAllByText("案を選択済み");
+    expect(rest).toHaveLength(0);
+    expect(mark?.closest("tr")?.textContent).toContain("選んだ題");
+    expect(((mark?.compareDocumentPosition(screen.getByText("2")) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
   });
 });
