@@ -32,13 +32,13 @@ flows:
       - '`threads.yaml` が作られておらず、`decisions.yaml` の中身が溜める前と同じ'
     test: test_normal
   - name: 正常系（本文の箇所）
-    summary: 本文の文を選んだコメントを、書式の記号を外して箇所を確かめて溜める
+    summary: 本文の文を選んだコメントを、書式の記号を外した本文で選んだ文と前後の文字を確かめて溜める
     setup:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 本文に 3 行の段落を持つ資料 A-1 を持つワークスペース
-        notes: '本文の 2 行目は `- **言い換えたい**文`。`loc` は `{kind: body, start: 2, end: 2, text: 言い換えたい文}`'
+        notes: '本文の 1〜3 行目は `前の文。`・`- **言い換えたい**文`・`後ろの文。`。`loc` は `{kind: body, quote: 言い換えたい文, prefix: 前の文。, suffix: 後ろの文。}`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -46,9 +46,9 @@ flows:
         participant IF as POST /w/{workspace}/api/comments
         participant WS as ワークスペース
 
-        クライアント->>IF: POST {target: A-1, loc: 本文の 2 行目, body}
+        クライアント->>IF: POST {target: A-1, loc: 選んだ文と前後の文字, body}
         IF-->>WS: A-1 の本文を読む
-        IF->>IF: 記号を外して 2 行目に選んだ文がある
+        IF->>IF: 記号を外した本文に、前の文字・選んだ文・後ろの文字が続いてある
         IF->>WS: comments.yaml に追加する
         IF-->>クライアント: 201
       ```
@@ -166,13 +166,13 @@ flows:
       - '`comments.yaml` が無い'
     test: test_error_when_target_not_found
   - name: 異常系（箇所が合わない・409）
-    summary: 選んだ文がその行の範囲に無ければ溜めない
+    summary: 選んだ文が本文に無ければ溜めない
     setup:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 本文に 3 行の段落を持つ資料 A-1 を持つワークスペース
-        notes: '`loc` は `{kind: body, start: 1, end: 1, text: 本文に無い文}`'
+        notes: '`loc` は `{kind: body, quote: 本文に無い文, prefix: "", suffix: ""}`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -182,7 +182,7 @@ flows:
 
         クライアント->>IF: POST {target: A-1, loc}
         IF-->>WS: A-1 の本文を読む
-        IF->>IF: 1 行目に選んだ文が無い
+        IF->>IF: 本文に選んだ文が無い
         IF-->>クライアント: 409
       ```
     expected:
@@ -261,7 +261,7 @@ flows:
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
         description: 本文を HTML で持つ資料 A-1 を持つワークスペース
-        notes: '本文の 1・2 行目は `<style>` とコメント、4 行目は `<p>言い<b>換え</b>たい文</p>`。`loc` は `{kind: body, start: 4, end: 4, text: 言い換えたい文}`'
+        notes: '本文の 1・2 行目は `<style>` とコメント、4 行目は `<p>言い<b>換え</b>たい文</p>`。`loc` は `{kind: body, quote: 言い換えたい文, prefix: "", suffix: ""}`'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -269,16 +269,16 @@ flows:
         participant IF as POST /w/{workspace}/api/comments
         participant WS as ワークスペース
 
-        クライアント->>IF: POST {target: A-1, loc: 本文の 4 行目, body}
+        クライアント->>IF: POST {target: A-1, loc: 選んだ文と前後の文字, body}
         IF-->>WS: A-1 の HTML の本文を読む
-        IF->>IF: タグを外して 4 行目に選んだ文がある
+        IF->>IF: タグを外した文に選んだ文がある
         IF->>WS: comments.yaml に追加する
         IF-->>クライアント: 201
       ```
     expected:
       - ステータスが 201
       - '`comments.yaml` のそのコメントが、渡した `loc` をそのまま持つ'
-      - 同じ本文で `loc.text` を `p { color` にして送信すると、`<style>` の中身は当てないため 409
+      - 同じ本文で `loc.quote` を `p { color` にして送信すると、`<style>` の中身は照らさないため 409
     test: test_normal_when_html_body_location
   - name: 正常系（スレッドへの返信）
     summary: オープンのスレッドへの返信をレビュー中に溜め、スレッドには書かない
@@ -414,20 +414,6 @@ request:
     description: 箇所の種類。`body` は本文の文、`value` は項目の値
     constraints: '`loc` を渡すときは `target` も渡す'
     example: body
-  - name: loc.start
-    type: int
-    required: false
-    location: body
-    description: '`body` のとき。選んだ範囲の始めの本文の原文（Markdown か HTML）の行（1 始まり）'
-    constraints: '`kind` が `body` のとき必須。1 以上'
-    example: '2'
-  - name: loc.end
-    type: int
-    required: false
-    location: body
-    description: '`body` のとき。選んだ範囲の終わりの行'
-    constraints: '`kind` が `body` のとき必須。`start` 以上'
-    example: '2'
   - name: loc.key
     type: str
     required: false
@@ -435,13 +421,27 @@ request:
     description: '`value` のとき。項目のキーのパス（案の中は `options[{案の key}].{キー}`）'
     constraints: '`kind` が `value` のとき必須'
     example: options[B].cons
-  - name: loc.text
+  - name: loc.quote
     type: str
     required: false
     location: body
-    description: 画面で選んだ文
+    description: 画面で選んだ文（mdmark の `<mdmark-comments>` の `mdmark-comment-quote` の `quote`）
     constraints: '`loc` を渡すとき必須。前後の空白を除いて 1 文字以上、10000 文字以下'
     example: 言い換えたい文
+  - name: loc.prefix
+    type: str
+    required: false
+    location: body
+    description: 選んだ文の直前の、画面に描いた文字（`mdmark-comment-quote` の `prefix`）。同じ文が本文に複数あるときに箇所を見分ける
+    constraints: '`loc` を渡すとき必須（空の文字列を含む）。32 文字以下'
+    example: 前の文。
+  - name: loc.suffix
+    type: str
+    required: false
+    location: body
+    description: 選んだ文の直後の、画面に描いた文字（`mdmark-comment-quote` の `suffix`）
+    constraints: '`loc` を渡すとき必須（空の文字列を含む）。32 文字以下'
+    example: 後ろの文。
   - name: body
     type: str
     required: false
@@ -486,7 +486,7 @@ request_example: |-
   ```json
   {
     "target": "A-1",
-    "loc": {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"},
+    "loc": {"kind": "body", "quote": "言い換えたい文", "prefix": "前の文。", "suffix": "後ろの文。"},
     "body": "ここは言い換える"
   }
   ```
@@ -531,11 +531,11 @@ constraints:
   - item: 書き込む中身
     constraint: '`id`（`C-{seq + 1}`。元に戻すときは渡した ID）・`target`（あれば）・`loc`（あれば）・`thread`（あれば）・`choice`（あれば）・`body`（あれば。前後の空白を除く）・`created`。新しく振ったときは `seq` を 1 上げる。スレッドは作らない（作るのは『コメントをまとめて送信する』）。ER 図『ワークスペース』の `comments.yaml`'
   - item: 箇所の確認
-    constraint: 本文の箇所は、行の範囲がその項目の本文の行数に収まり、その行の範囲の文に選んだ文が含まれるかを確かめる。値の箇所は、キーがその項目にあり、その値に選んだ文が含まれるかを確かめる。比べる前に、選んだ文と元の文の両方から記号 `*`・`_`・`~`・`` ` ``・`\`・`|`・`#`・`>` と空白・改行を外す。Markdown の本文の元の文は先に、各行の行頭のリストの記号（`-`・`+`・`数字.`・`数字)`）・表の区切りの行・コードブロックのフェンスの行・画像（`![代わりの文](URL)` を丸ごと）を外し、リンク `[文](URL)` を `文` にし、文字参照を文字に戻す。HTML の本文の元の文は、`html.parser.HTMLParser` で原文を読んだときの文の断片のうち、その行の範囲にあるものをつなぐ（タグとコメントを外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）。『コメントをまとめて送信する』も同じ確かめ方を使う
+    constraint: 本文の箇所は項目の本文の全体の文、値の箇所はキーがその項目にあることを確かめてからその値の文を元の文にし、`prefix`・`quote`・`suffix` をつないだ文が元の文に含まれるか、含まれなければ `quote` が元の文にちょうど 1 か所だけ含まれるかを確かめる（mdmark の `<mdmark-comments>` がマーカーを付ける箇所の探し方と同じ）。比べる前に、`prefix`・`quote`・`suffix` と元の文の全てから記号 `*`・`_`・`~`・`` ` ``・`\`・`|`・`#`・`>` と空白・改行を外す。Markdown の本文の元の文は先に、各行の行頭のリストの記号（`-`・`+`・`数字.`・`数字)`）・表の区切りの行・コードブロックのフェンスの行・画像（`![代わりの文](URL)` を丸ごと）を外し、リンク `[文](URL)` を `文` にし、文字参照を文字に戻す。HTML の本文の元の文は、`html.parser.HTMLParser` で原文を読んだときの文の断片を全てつなぐ（タグとコメントを外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）。『コメントをまとめて送信する』も同じ確かめ方を使う
   - item: 下書き
     constraint: 溜めたら、同じ向けた先（`target` と `loc` の組か、`thread`）の下書きを `drafts.yaml` から削除する（元に戻すときは削除しない）
   - item: 本文の上限
-    constraint: '`body` と `loc.text` は 10000 文字。リクエストの本文は 128KiB まで読み、超えたら読まずに 400'
+    constraint: '`body` と `loc.quote` は 10000 文字、`loc.prefix`・`loc.suffix` は 32 文字（mdmark が前後の文字に取る上限）。リクエストの本文は 128KiB まで読み、超えたら読まずに 400'
     decided_by: NFR-489-1#requirements[送信の本文の長さ]
   - item: 件数の上限
     constraint: 設けない（溜めるのは利用者 1 人が 1 回の読み返しで書く分で、まとめて送信すると減る）

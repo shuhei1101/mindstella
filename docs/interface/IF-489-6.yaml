@@ -10,7 +10,7 @@ flows:
       - name: Mock
         description: なし（常駐サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`preview_url` の `session` に `tmux`・`tmux_pane` を入れない）
       - name: make_workspace
-        description: 検討事項 D-1 と、本文を持つ資料 A-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）・C-2（A-1 の本文の 2 行目を指す「ここは言い換える」）・C-3（項目を指さない「全体に目を通した」）を持ち、`threads.yaml` を持たないワークスペース
+        description: 検討事項 D-1 と、本文を持つ資料 A-1 と、レビュー中のコメント C-1（D-1・「案 A にする」）・C-2（A-1 の本文の 2 行目の文を選んだ箇所を持つ「ここは言い換える」）・C-3（項目を指さない「全体に目を通した」）を持ち、`threads.yaml` を持たないワークスペース
         notes: '`ids` は `["C-2", "C-1"]`'
     flow: |-
       ```mermaid
@@ -28,7 +28,7 @@ flows:
       ```
     expected:
       - ステータスが 201 で、`items` が C-1 → TH-1（TH-1-1）、C-2 → TH-2（TH-2-1）の順で、`entered` が `false`（tmux の外のため）
-      - '`threads.yaml` の TH-1 が `status: open`・`target: D-1` で `loc` を持たず、TH-2 が `target: A-1` と本文の 2 行目の `loc` を持ち、どちらも要約が `null` で、最初の書き込みが `author: user`・`read: false`・`taken: null`'
+      - '`threads.yaml` の TH-1 が `status: open`・`target: D-1` で `loc` を持たず、TH-2 が `target: A-1` と C-2 の `loc`（選んだ文と前後の文字）をそのまま持ち、どちらも要約が `null` で、最初の書き込みが `author: user`・`read: false`・`taken: null`'
       - '`comments.yaml` に C-3 だけが残る'
       - '`decisions.yaml`・`docs.yaml` の中身が送信する前と同じ'
       - 'TH-1・TH-2 の最初の書き込みが `seen: true`（利用者が書いたものは利用者の既読）'
@@ -102,8 +102,8 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 検討事項 D-1 と、本文が 3 行の資料 A-1 と、レビュー中のコメント C-1（D-1）・C-2（A-1 の本文の 5 行目を指す）を持つワークスペース
-        notes: C-2 を溜めた後に A-1 の本文を 3 行に縮めた状態。`ids` は `["C-1", "C-2"]`
+        description: 検討事項 D-1 と、本文が 3 行の資料 A-1 と、レビュー中のコメント C-1（D-1）・C-2（A-1 の本文の 5 行目の文を選んだ箇所を持つ）を持つワークスペース
+        notes: C-2 を溜めた後に A-1 の本文を 3 行に縮め、5 行目の文を残さない状態。`ids` は `["C-1", "C-2"]`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -113,7 +113,7 @@ flows:
 
         クライアント->>IF: POST {ids: [C-1, C-2]}
         IF-->>WS: コメントと A-1 の本文を読む
-        IF->>IF: C-2 の行の範囲が本文に収まらない
+        IF->>IF: C-2 の選んだ文が本文に無い
         IF-->>クライアント: 409、stale に C-2
       ```
     expected:
@@ -385,7 +385,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 本文を HTML で持ち 4 行目が `<p>言い<b>換え</b>たい文</p>` の資料 A-1 と、A-1 の本文の 4 行目と「言い換えたい文」を指すレビュー中のコメント C-1 を持つワークスペース
+        description: 本文を HTML で持ち 4 行目が `<p>言い<b>換え</b>たい文</p>` の資料 A-1 と、A-1 の本文の「言い換えたい文」を選んだ箇所を持つレビュー中のコメント C-1 を持つワークスペース
         notes: C-1 を溜めた後に A-1 の 4 行目を `<p>書き直した文</p>` に書き換えた状態。`ids` は `["C-1"]`
     flow: |-
       ```mermaid
@@ -396,7 +396,7 @@ flows:
 
         クライアント->>IF: POST {ids: [C-1]}
         IF-->>WS: コメントと A-1 の HTML の本文を読む
-        IF->>IF: 4 行目の描いた文に選んだ文が無い
+        IF->>IF: タグを外した本文に選んだ文が無い
         IF-->>クライアント: 409（stale: C-1）
       ```
     expected:
