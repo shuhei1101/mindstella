@@ -53,7 +53,7 @@ const COUNT_CAP = 99;
 
 const TAB_BUTTONS: { key: DetailTab; label: string; icon: IconName }[] = [
   { key: "main", label: "本文", icon: "doc" },
-  { key: "related", label: "関連", icon: "link" },
+  { key: "related", label: "関連", icon: "chain" },
   { key: "comments", label: "コメント", icon: "comment" },
 ];
 
@@ -67,7 +67,8 @@ const TabSwitch = ({ tab, onTab, comments, commentCount }: HeaderTabSwitch) => (
         <Button key={entry.key} variant="ghost" size="icon" className={cn("relative", entry.key === tab && "bg-tab-selected")} aria-pressed={entry.key === tab} aria-label={label} title={entry.label} onClick={() => { onTab(entry.key); }}>
           <Icon name={entry.icon} />
           {count > 0 ? (
-            <span aria-hidden="true" className="pointer-events-none absolute -top-1 -right-1 inline-grid h-4 min-w-4 place-items-center rounded-full bg-mark px-1 font-mono text-count leading-none text-on-mark">
+            // 横にスクロールする並びの中で切れないよう、バッジはボタンの内側の右上に重ねる
+            <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 inline-grid h-4 min-w-4 place-items-center rounded-full bg-mark px-1 font-mono text-count leading-none text-on-mark">
               {count > COUNT_CAP ? `${String(COUNT_CAP)}+` : count}
             </span>
           ) : null}

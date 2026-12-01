@@ -249,17 +249,18 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
     scroller.addEventListener("scroll", update, { passive: true });
     return () => { scroller.removeEventListener("scroll", update); };
   }, [titleElement]);
-  // 本文の中のタブが、本文のスクロール領域の上へ出たか（出ている間だけ見出しに切り替えのボタンを出す）
+  // 本文の中のタブが、本文のスクロール領域の上へ出たか（出ている間だけ見出しに切り替えのボタンを出す）。スクロール領域を root にした IntersectionObserver で見る
   const [tablistElement, setTablistElement] = useState<HTMLElement | null>(null);
   const [tabsOut, setTabsOut] = useState(false);
   useEffect(() => {
     const scroller = tablistElement?.closest(".panel-body") ?? null;
     if (tablistElement === null || scroller === null) return undefined;
-    const update = (): void => {
-      setTabsOut(tablistElement.getBoundingClientRect().bottom <= scroller.getBoundingClientRect().top);
-    };
-    scroller.addEventListener("scroll", update, { passive: true });
-    return () => { scroller.removeEventListener("scroll", update); };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry === undefined) return;
+      setTabsOut(!entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0));
+    }, { root: scroller });
+    observer.observe(tablistElement);
+    return () => { observer.disconnect(); };
   }, [tablistElement]);
   // コメントの一覧から開いたとき、描いた本文の中の書き込みの箇所を示す（描き終えるのを本文の要素の変化で待ち、本文を描き直したら示し直す）
   const loc = useLocationHighlight(id);

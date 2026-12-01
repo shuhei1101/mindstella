@@ -85,6 +85,24 @@ const panelOf = (id: string, sibling?: { position: number; total: number }) => {
   return Panel;
 };
 
+/** 画面の高さに収めた詳細パネル（本文のスクロール領域が縦にスクロールする） */
+const fullHeightOf = (id: string) => {
+  const Panel = () => (
+    <div className="flex h-screen justify-end">
+      <DetailPanel id={id} index={buildIndex(DATA)} />
+    </div>
+  );
+  return Panel;
+};
+
+/** 項目へのまだ送信していない新規スレッドを `count` 件返すレビュー中の書き込み */
+const pendingThreads = (target: string, count: number) =>
+  worker.use(
+    http.get("*/api/comments", () =>
+      HttpResponse.json({ items: Array.from({ length: count }, (_, at) => ({ id: `C-${String(at + 1)}`, target, loc: null, thread: null, body: `コメント ${String(at + 1)}`, created: "2026-11-30T00:00:00+00:00" })), drafts: [] }),
+    ),
+  );
+
 const meta = {
   title: "Features/Detail/DetailPanelScreen",
   component: InStoryRouter,
@@ -104,19 +122,11 @@ export const Recommended: Story = {};
 export const Decided: Story = { args: { path: "/?tab=decisions&id=D-8", screen: panelOf("D-8") } };
 
 /** 本文に見出しを持つ資料。見出しに目次のボタン・種類の文字・本文の形式の札を出さず、本文の右側に mdmark の目次を出す */
-export const BodyToc: Story = { args: { path: "/?tab=docs&id=A-9", screen: panelOf("A-9") } };
+export const BodyToc: Story = { args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") } };
 
 /** 本文を下までスクロールし、本文の中のタブが隠れた後。見出しに本文・関連・コメントのアイコンだけの切り替えを出す */
 export const HeaderTabsWhenScrolled: Story = {
-  args: {
-    path: "/?tab=docs&id=A-11",
-    // 画面の高さに収めた詳細パネル（本文のスクロール領域が縦にスクロールする）
-    screen: () => (
-      <div className="flex h-screen justify-end">
-        <DetailPanel id="A-11" index={buildIndex(DATA)} />
-      </div>
-    ),
-  },
+  args: { path: "/?tab=docs&id=A-11", screen: fullHeightOf("A-11") },
   play: async ({ canvasElement }) => {
     const body = await waitFor(() => {
       const found = canvasElement.querySelector<HTMLElement>(".panel-body");
@@ -125,6 +135,24 @@ export const HeaderTabsWhenScrolled: Story = {
     });
     body.scrollTop = body.scrollHeight;
     body.dispatchEvent(new Event("scroll"));
+  },
+};
+
+/** 見出しのコメントの切り替えのボタンの件数（1 桁）。本文を下までスクロールした後、ボタンの内側の右上に件数を重ねる */
+export const HeaderTabsWithComments: Story = {
+  ...HeaderTabsWhenScrolled,
+  beforeEach: () => {
+    respond();
+    pendingThreads("A-11", 3);
+  },
+};
+
+/** 見出しのコメントの切り替えのボタンの件数が上限を超える（120 件）。`99+` と出す */
+export const HeaderTabsWithManyComments: Story = {
+  ...HeaderTabsWhenScrolled,
+  beforeEach: () => {
+    respond();
+    pendingThreads("A-11", 120);
   },
 };
 

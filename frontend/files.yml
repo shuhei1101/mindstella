@@ -868,6 +868,18 @@ files:
   related:
   - to: MOD-489-63
     type: implements
+- path: src/shared/components/choice-mark.stories.tsx
+  name: 案の選択のマーカーのストーリー
+  description: 案の選択のマーカーの状態ごとの Storybook のストーリー。案の選択のマーカーの状態やストーリーを追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/shared/components/choice-mark.tsx
+  name: 案の選択のマーカー
+  description: 利用者が案を選んだ検討事項に、一覧のボード・表で出すマーカー。案の選択のマーカーを変更するときに参照する。
+  tags:
+  - tool:react
 - path: src/shared/components/comment-mark.stories.tsx
   name: コメントのマーカーのストーリー
   description: コメントのマーカーの状態ごとの Storybook のストーリー。コメントのマーカーの状態やストーリーを追加・変更するときに参照する。
@@ -2451,6 +2463,13 @@ files:
   related:
   - to: frontend/src/features/docs/docs/components/doc-cards.tsx
     type: tests
+- path: src/features/decisions/decisions/decisions-screen.stories.tsx
+  name: 検討事項の画面のストーリー
+  description: 検討事項の画面のストーリー（案の選択のマーカーとコメントのマーカー、データの量の場面）。ストーリーの状態を追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
 - path: src/features/docs/docs/docs-screen.stories.tsx
   name: 資料の画面のストーリー
   description: 資料の画面のストーリー。ストーリーの状態を追加・変更するときに読む。
