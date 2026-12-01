@@ -604,12 +604,12 @@ export const VoiceOrphanDiscardConfirm: Story = {
 /** 録音を端末に残せない。録音は続け、バーに理由を出して × で閉じる */
 export const VoiceNotSaved: Story = { args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 5 }, voiceNotice: { kind: "not-saved", text: "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
 
-/** 録音中に資料の動画・音声の再生を押した。再生せずに録音を続け、バーに録音中のため再生できないことと「入力欄を開く」を出し、× で閉じる */
+/** 録音中に資料の動画・音声の再生を押した。再生せずに録音を続け、バーに録音中のため再生できないことを出し、× で閉じる。入力欄へは音声入力中の表示から移る */
 export const VoicePlaybackBlocked: Story = {
   args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 18 }, voiceNotice: { kind: "playback-blocked", text: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() },
 };
 
-/** 狭い幅の録音中の再生の通知。「入力欄を開く」は文の後ろに折り返して出す */
+/** 狭い幅の録音中の再生の通知。文はバーの中で折り返す */
 export const VoicePlaybackBlockedNarrow: Story = {
   args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 18 }, voiceNotice: { kind: "playback-blocked", text: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() },
   globals: { viewport: { value: "narrow", isRotated: false } },
@@ -623,6 +623,12 @@ export const VoiceStalled: Story = {
 /** 狭い幅の録音の途切れの通知 */
 export const VoiceStalledNarrow: Story = {
   args: { comments: true, commentCount: 3, voiceNotice: { kind: "stalled", text: "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 狭い幅の録音の途切れの通知で、行き先の名前が長い。文はバーの中で折り返し、「入力欄を開く」を押し出さない */
+export const VoiceStalledLongLabelNarrow: Story = {
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "stalled", text: "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 

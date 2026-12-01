@@ -560,7 +560,7 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
           </Button>
         </span>
       ) : null}
-      {notice.kind === "failed" || notice.kind === "restorable" || notice.kind === "stalled" || notice.kind === "playback-blocked" ? (
+      {notice.kind === "failed" || notice.kind === "restorable" || notice.kind === "stalled" ? (
         <Button variant="outline" className="flex-none" onClick={onOpen}>
           入力欄を開く
         </Button>
