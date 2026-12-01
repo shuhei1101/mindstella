@@ -35,9 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T10:56:57.012832+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-01T10:57:30.719747+00:00'
+    updated_at: '2026-12-01T11:01:19.513589+00:00'
     note: SC-489-5 の「正常シナリオ（見出しの長いタイトルを省略する）」
   - process: モック作成
     status: todo
