@@ -309,7 +309,36 @@ nav:
         - auto: {document: files_guide, filter: {field: category, op: eq, values: [リファレンス]}}
     - title: PR ドキュメント
       items:
-        - auto: {document: files_pr}
+        - group: '#800〜'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/([89]\d\d|\d{4,})/']}}
+        - group: '#700〜#799'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/7\d\d/']}}
+        - group: '#600〜#699'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/6\d\d/']}}
+        - group: '#500〜#599'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/5\d\d/']}}
+        - group: '#400〜#499'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/4\d\d/']}}
+        - group: '#300〜#399'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/3\d\d/']}}
+        - group: '#200〜#299'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/2\d\d/']}}
+        - group: '#100〜#199'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/1\d\d/']}}
+        - group: '#10〜#99'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/\d\d/']}}
+        - group: '#1〜#9'
+          items:
+            - auto: {document: files_pr, filter: {field: id, op: regex, values: ['^docs/pr/\d/']}}
         - group: タスク一覧
           items:
             - auto: {document: pr_tasks}
