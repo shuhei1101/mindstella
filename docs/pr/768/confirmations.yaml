@@ -1,0 +1,7 @@
+confirmations:
+  - topic: '「続きを表示」のボタンの配置（A: タイトルの行の右端 / B: 今と同じくタイトルの下の行）'
+    decision: B（今と同じくタイトルの下の行に配置する）
+    decided_by: 返信
+    approver: shuhei1101
+    commit: 5c2f5812
+    thread: https://github.com/shuhei1101/mindstella/pull/768#discussion_r4753278156
