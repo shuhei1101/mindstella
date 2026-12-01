@@ -2083,7 +2083,7 @@ files:
     type: implements
 - path: src/shared/components/thread-title.tsx
   name: スレッドの見出しのタイトル
-  description: スレッドの見出しのタイトルを、書き込みの並びが一番上のときは全文、スクロールした後は 1 行に省略して出す。見出しのタイトルの見せ方を変更するときに参照する。
+  description: スレッドの見出しのタイトルを、書き込みの並びの位置によらず 1 行に省略して出し、収まらないときだけタイトルの下の行の「続きを表示」で全文を開く。見出しのタイトルの見せ方を変更するときに参照する。
   tags:
   - tool:react
 - path: src/shared/components/thread-title.stories.tsx

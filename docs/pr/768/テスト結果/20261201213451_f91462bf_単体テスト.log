@@ -1,0 +1,41 @@
+$ npx vitest run frontend/src/shared/components/thread-title.test.tsx frontend/src/features/comments/thread/thread-view.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-thread-title-single-line
+
+ ❯ frontend/src/shared/components/thread-title.test.tsx (5 tests | 1 failed) 353ms
+   ❯ ThreadTitle の 1 行の省略 (3)
+     × thread_title_when_truncated（400） 176ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  frontend/src/shared/components/thread-title.test.tsx > ThreadTitle の 1 行の省略 > thread_title_when_truncated（400）
+Error: expect(element).toHaveClass("flex-col")
+
+Expected the element to have class:
+  flex-col
+Received:
+  flex min-h-7 min-w-0 flex-1 gap-1 items-center
+ ❯ frontend/src/shared/components/thread-title.test.tsx:78:20
+     76|       expect(title).toHaveTextContent(LONG_TITLE);
+     77|       // ボタンはタイトルの要素の後ろの行に並ぶ
+     78|       expect(part).toHaveClass("flex-col");
+       |                    ^
+     79|       expect(title?.nextElementSibling).toBe(button);
+     80|     } else {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 1 passed (2)
+      Tests  1 failed | 18 passed (19)
+   Start at  21:34:52
+   Duration  7.06s (tests 58%, environment 19%, transform 10%, import 9%, setup 3%)
+
+
+# Red の内訳
+# fail（実装が無いことによる）: thread_title_when_truncated（400） — ボタンをタイトルの下の行に並べる外側の flex-col（案 B）が未実装
+# 実装の前から pass したテストと、振る舞いを持つコード:
+# - thread_title_id_links・thread_title・thread_title_when_truncated（200）・thread_title_when_toggled:
+#   frontend/src/shared/components/thread-title.tsx の 1 行の省略（truncate と title）・useExceedsLine（scrollWidth と clientWidth）・開閉（role="region"）。
+#   テストコードより前のモックの commit 5c2f5812 で入った
+# - thread-view.test.tsx の残りのテスト: 既存の振る舞い（thread_view_when_title_collapsed は削除）
