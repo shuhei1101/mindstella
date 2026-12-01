@@ -3,6 +3,7 @@ import { create } from "zustand";
 
 import { addComment, postTranscription, saveDraft, sendNow, updateComment } from "@/shared/api/generated/preview";
 import { AppError } from "@/shared/core/app-error";
+import { pocLog } from "@/shared/core/poc-voice-persist";
 import type { Location } from "@/shared/core/records";
 import { acquireWakeLock, insertAtCursor, pushLevel, RecordingError, startRecording, VOICE_TEXT, type Recording, type RecordingFailure } from "@/shared/core/voice";
 
@@ -292,7 +293,9 @@ export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult>
   useVoiceStore.setState({ session: { ...session, phase: "transcribing" } });
   const audio = await current.stop();
   const alive = (): boolean => useVoiceStore.getState().session?.ticket === session.ticket;
+  pocLog("finish-voice-start", `mounted=${String(input.mounted())} visibility=${document.visibilityState}`);
   const transcribed = await transcribeAndDeliver({ audio, destination: session.destination, input, alive });
+  pocLog("finish-voice-end", `kind=${transcribed.result.kind} alive=${String(alive())} mounted=${String(input.mounted())} visibility=${document.visibilityState}`);
   // 溜める・送信する間に録音を捨てた: 下書きも通知も適用しない
   if (!alive()) return resultOf("discarded", input.body);
   const { result, stage } = transcribed;
@@ -338,6 +341,7 @@ export const discardVoice = (exists: (destination: VoiceDestination) => boolean)
   dropReviewResults((destination) => !exists(destination));
   const { session } = useVoiceStore.getState();
   if (session === null || exists(session.destination)) return;
+  pocLog("discard-voice", JSON.stringify(session.destination));
   abandon();
   useVoiceStore.setState({ notice: { kind: "discarded", text: VOICE_TEXT.discarded(destinationId(session.destination)), key: null } });
 };

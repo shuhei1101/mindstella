@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import { getComments, getRecords, getThreads } from "@/shared/api/generated/preview";
 import { AppError } from "@/shared/core/app-error";
+import { pocLog } from "@/shared/core/poc-voice-persist";
 import type { ReviewItem, Thread } from "@/shared/core/comments";
 import { workspacePath } from "@/shared/core/workspace-path";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
@@ -60,7 +61,11 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
   };
   const open = (): EventSource => {
     const created = new EventSource(`${workspacePath()}${EVENTS_URL}`);
+    created.addEventListener("error", () => {
+      pocLog("eventsource-error", `readyState=${String(created.readyState)}`);
+    });
     created.addEventListener("open", () => {
+      pocLog("eventsource-open");
       setConnection("online");
       setRefreshing(false);
       // 切れている間の書き換えを取得する

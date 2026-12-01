@@ -1,5 +1,9 @@
 // コメント・返信の入力の録音と、カーソルの位置への挿入
+import { pocRecordingState, pocSaveChunk, pocStartRecording } from "@/shared/core/poc-voice-persist";
 import type { VoiceDestination } from "@/shared/stores/voice-store";
+
+/** PoC: 録音を区切る間隔（ミリ秒） */
+const POC_TIMESLICE_MS = 1000;
 
 /** `MediaRecorder.isTypeSupported` が真の最初の構造で録る */
 export const VOICE_MIME_TYPES = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"] as const;
@@ -120,19 +124,27 @@ export const startRecording = async (onLevel: (level: number) => void): Promise<
   const recorder = new MediaRecorder(stream, mimeType === undefined ? undefined : { mimeType });
   const chunks: Blob[] = [];
   let keep = true;
+  const pocRecording = `R-${String(Date.now())}`;
+  let pocSeq = 0;
+  pocStartRecording({ recording: pocRecording, mimeType: recorder.mimeType });
   recorder.addEventListener("dataavailable", (event: BlobEvent) => {
     if (keep) chunks.push(event.data);
+    if (keep && event.data.size > 0) {
+      pocSaveChunk({ recording: pocRecording, seq: pocSeq, at: Date.now(), phase: recorder.state, blob: event.data });
+      pocSeq += 1;
+    }
   });
   const levels = watchLevels(stream, onLevel);
   const release = (): void => {
     levels.stop();
     for (const track of stream.getTracks()) track.stop();
   };
-  recorder.start();
+  recorder.start(POC_TIMESLICE_MS);
   return {
     stop: () =>
       new Promise<Blob>((resolve) => {
         recorder.addEventListener("stop", () => {
+          pocRecordingState({ recording: pocRecording, state: "finished" });
           release();
           resolve(new Blob(chunks, { type: recorder.mimeType }));
         });
@@ -140,16 +152,19 @@ export const startRecording = async (onLevel: (level: number) => void): Promise<
       }),
     cancel: () => {
       keep = false;
+      pocRecordingState({ recording: pocRecording, state: "cancelled" });
       recorder.stop();
       release();
     },
     pause: () => {
       recorder.pause();
       levels.pause();
+      pocRecordingState({ recording: pocRecording, state: "paused" });
     },
     resume: () => {
       recorder.resume();
       levels.resume();
+      pocRecordingState({ recording: pocRecording, state: "recording" });
     },
   };
 };
