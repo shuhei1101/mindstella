@@ -63,3 +63,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `choice_notes_to_threads.migrate`（一言をスレッドへ移す変換） | migrate・threads・note・移し替え・スレッドへ移す | v0.8.0 の `submissions_to_threads.migrate`・プラグインの `threads.py`・`comments.py` | 別途新規作成する。移行の変換はそのバージョンの形式を自分で組み立て、プラグインのモジュールを読まない（『移行』の決まり） |
+test_files:
+  - tests/unit/scripts/test_choice_notes_to_threads.py
