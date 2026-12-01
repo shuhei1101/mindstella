@@ -1,0 +1,14 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-thread-title-single-line
+
+
+ Test Files  127 passed (127)
+      Tests  760 passed (760)
+   Start at  21:35:50
+   Duration  40.12s (environment 44%, tests 30%, import 13%, setup 8%, transform 4%, worker 1%)
+
+Environment  jsdom was created 127 times · 110.76s total, 44% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
