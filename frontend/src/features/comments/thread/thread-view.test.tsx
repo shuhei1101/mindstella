@@ -279,7 +279,13 @@ describe("ThreadView の修正の音声入力", () => {
     installFakeMedia();
     stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "send" } } });
     const sent: unknown[] = [];
+    const edited: unknown[] = [];
     server.use(
+      http.patch("/api/comments/:id", async ({ params, request }) => {
+        const body = (await request.json()) as { body: string };
+        edited.push({ id: params["id"], ...body });
+        return HttpResponse.json({ id: params["id"], body: body.body, loc: null });
+      }),
       http.get("/api/threads", () => HttpResponse.json(unseen)),
       http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: [] })),
       http.get("/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", thread: "TH-1", target: null, target_title: null, loc: null, body: "確認: ", created: "2026-11-01T00:01:00+00:00" }], drafts: [] })),
@@ -297,9 +303,16 @@ describe("ThreadView の修正の音声入力", () => {
     // 実行
     await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
     await userEvent.click(await within(edit).findByRole("button", { name: "文字起こし" }));
-    // 検証
-    await waitFor(() => expect(within(edit).getByRole<HTMLTextAreaElement>("textbox").value).toContain("案 A にする"));
+    // 検証: 設定の挙動が send なので、挿入した全文で書き込みを修正して修正の入力を閉じ、その書き込みの修正のアイコンへフォーカスを移す
+    await waitFor(() => expect(edited).toEqual([{ id: "C-1", body: "確認: 案 A にする" }]));
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "TH-1 への返信の本文" })).toBeNull());
+    await waitFor(() => expect(screen.getByRole("button", { name: "TH-1 への返信を修正" })).toHaveFocus());
     expect(sent).toEqual([]);
+    // 実行: 「修正」を押して閉じたときも同じアイコンへ移す
+    await userEvent.click(screen.getByRole("button", { name: "TH-1 への返信を修正" }));
+    await userEvent.click(within((await screen.findByRole("textbox", { name: "TH-1 への返信の本文" })).closest("form") as HTMLElement).getByRole("button", { name: "修正" }));
+    // 検証
+    await waitFor(() => expect(screen.getByRole("button", { name: "TH-1 への返信を修正" })).toHaveFocus());
     removeFakeMedia();
   });
 

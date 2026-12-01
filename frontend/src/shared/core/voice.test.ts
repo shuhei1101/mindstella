@@ -77,6 +77,30 @@ describe("startRecording の音量", () => {
   });
 });
 
+describe("startRecording の一時停止", () => {
+  // 一時停止の間は音量を知らせず、再開すると知らせる（正常系）
+  test("start_recording_pause", async () => {
+    // 準備
+    vi.useFakeTimers();
+    const media = installFakeMedia(undefined, [192]);
+    const levels: number[] = [];
+    // 実行
+    const recording = await startRecording((level) => levels.push(level));
+    vi.advanceTimersByTime(WAVE_SAMPLE_MS);
+    recording.pause();
+    vi.advanceTimersByTime(WAVE_SAMPLE_MS * 2);
+    const whilePaused = { closed: media.closedContexts(), stopped: media.stoppedTracks() };
+    recording.resume();
+    vi.advanceTimersByTime(WAVE_SAMPLE_MS);
+    const blob = await recording.stop();
+    // 検証
+    expect([media.pausedRecorders(), media.resumedRecorders()]).toEqual([1, 1]);
+    expect(levels).toHaveLength(2);
+    expect(whilePaused).toEqual({ closed: 0, stopped: 0 });
+    expect(blob).toBeInstanceOf(Blob);
+  });
+});
+
 describe("pushLevel", () => {
   // 末尾に追加し、上限を超えた古いものを捨てる（正常系）
   test("push_level", () => {

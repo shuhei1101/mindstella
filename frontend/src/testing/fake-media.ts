@@ -6,6 +6,10 @@ export type FakeMedia = {
   readonly stoppedTracks: () => number;
   /** close した AudioContext の数 */
   readonly closedContexts: () => number;
+  /** MediaRecorder の pause を呼んだ数 */
+  readonly pausedRecorders: () => number;
+  /** MediaRecorder の resume を呼んだ数 */
+  readonly resumedRecorders: () => number;
 };
 
 /**
@@ -17,6 +21,8 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
   let stopped = 0;
   let closed = 0;
   let read = 0;
+  let paused = 0;
+  let resumed = 0;
   class FakeAudioContext {
     createMediaStreamSource(): { connect: () => void } {
       return { connect: () => {} };
@@ -50,6 +56,12 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
       this.listeners[name] = listener;
     }
     start(): void {}
+    pause(): void {
+      paused += 1;
+    }
+    resume(): void {
+      resumed += 1;
+    }
     stop(): void {
       this.listeners.dataavailable?.({ data: new Blob(["ab"]) });
       this.listeners.stop?.({});
@@ -66,7 +78,7 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
       },
     },
   });
-  return { stoppedTracks: () => stopped, closedContexts: () => closed };
+  return { stoppedTracks: () => stopped, closedContexts: () => closed, pausedRecorders: () => paused, resumedRecorders: () => resumed };
 };
 
 /** マイクを使用できないページにする（mediaDevices を除外する） */

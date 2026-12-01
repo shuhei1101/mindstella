@@ -123,6 +123,21 @@ describe("Topbar", () => {
         current="overview"
         theme="light"
         comments
+        voice={{ state: "paused", label: "D-022 へのコメント", elapsed: 12 }}
+        onOpenVoice={onOpenVoice}
+        onDismissVoiceNotice={onDismissVoiceNotice}
+      />,
+    );
+    const paused = screen.getByRole("button", { name: "一時停止中（D-022 へのコメント）。録音中の入力欄へ移動" });
+    expect(paused).toHaveTextContent("0:12");
+    expect(paused).not.toHaveClass("border-topbar-danger");
+    rerender(
+      <Topbar
+        title="話し合い"
+        tabs={[...TABS]}
+        current="overview"
+        theme="light"
+        comments
         voiceNotice={{ kind: "failed", text: "D-022 へのコメントをレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。" }}
         onOpenVoice={onOpenVoice}
         onDismissVoiceNotice={onDismissVoiceNotice}
