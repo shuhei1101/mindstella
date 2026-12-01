@@ -16,7 +16,7 @@ tasks:
     updated_at: '2026-11-28T13:18:19.884047+00:00'
   - process: PoC 検証
     status: done
-    note: mdmark develop（537cea76）で、表・ボード・図の拡大・コメントの一覧は成立。選んだ箇所へのコメントは `<mdmark-comments>` が自分の入力欄で受けるため、今の入力欄の機能が失われる（計画書『プレビュー』の `## PoC 結果`）
+    note: mdmark develop（537cea76）で、表・ボード・図の拡大・コメントの一覧は成立。選んだ箇所へのコメントは、mdmark#850 の `externalForm` を受けて mdmark develop（b8bd9b09）で検証し直し、アプリの入力欄で受けて今の機能を失わずに成立（計画書『プレビュー』の `## PoC 結果`）
     updated_by: planner
     updated_at: '2026-12-01T09:37:12.361910+00:00'
   - process: 複合ユースケース設計
