@@ -1,79 +1,205 @@
 {
  "表の状態を残す": {
-  "並べ替えで届いたイベント": [],
-  "ピン止めで届いたイベント": [],
-  "絞り込みを開いて閉じたときのイベント": [],
-  "要素から並べ替え・絞り込みの状態を読むプロパティ": []
+  "並べ替えで届いたイベント": [
+   {
+    "type": "mdmark-table-state",
+    "detail": {
+     "sort": {
+      "key": "title",
+      "direction": "desc"
+     },
+     "filters": {},
+     "pinned": [
+      "id"
+     ],
+     "hidden": [],
+     "order": [
+      "fav",
+      "id",
+      "title",
+      "state",
+      "tags"
+     ],
+     "widths": {}
+    }
+   }
+  ],
+  "ピン止めで届いたイベントの種類": [
+   "mdmark-table-state"
+  ],
+  "state の読み取り": {
+   "sort": {
+    "key": "title",
+    "direction": "desc"
+   },
+   "filters": {},
+   "pinned": [
+    "id",
+    "title"
+   ],
+   "hidden": [],
+   "order": [
+    "fav",
+    "id",
+    "title",
+    "state",
+    "tags"
+   ],
+   "widths": {}
+  }
  },
  "表の状態の保持": {
-  "代入し直す前の aria-sort": [
-   "descending"
-  ],
-  "代入し直した後の aria-sort": [
-   "descending"
+  "代入し直す前の sort": {
+   "key": "title",
+   "direction": "desc"
+  },
+  "代入し直した後の sort": {
+   "key": "title",
+   "direction": "desc"
+  },
+  "state で絞り込み state=[対応中] を指定した後の行": [
+   "T-1"
   ]
  },
- "外から絞り込みの値を指定": {
-  "通知": null,
-  "表示している行の数": 3
- },
- "タグの配列": {
-  "通知": "この表を表示できませんrows[0].values.tags に文字列・有限の数値・`null` のどれかを指定してください。"
+ "タグと条件のチップ": {
+  "T-1 のタグのセル": "<span class=\"mdmark-cell-chip\">kind:a</span><span class=\"mdmark-cell-chip\">topic:x</span>",
+  "kind:a か topic:x を含む行": [
+   "T-1",
+   "T-3"
+  ],
+  "kind:a と topic:x を全て含む行": [
+   "T-1"
+  ],
+  "通知": null
  },
  "行の見た目": {
-  "通知": null,
-  "T-3 の行の属性": [
-   "data-key=T-3",
-   "class=mdmark-row-pressable",
-   "tabindex=-1"
-  ]
+  "行の class": {
+   "T-1": "mdmark-row-pressable",
+   "T-3": "mdmark-row-pressable withdrawn",
+   "T-2": "mdmark-row-pressable added"
+  },
+  "T-3 のセルの取り消し線": "line-through"
  },
  "表の独自の列": {
   "星の押下で要素が送信したイベント": [],
   "星の押下で星の受け取りが呼ばれた回数": 1
  },
  "表の行の操作": {
-  "行の押下": [
-   "mdmark-row-click:{\"key\":\"T-2\"}"
+  "行の並び": [
+   "T-1",
+   "T-3",
+   "T-2"
   ],
-  "↓ の後の Enter": [
-   "mdmark-row-click:{\"key\":\"T-3\"}"
-  ]
+  "押下の後のフォーカス": "T-2",
+  "↑ の後のフォーカス": "T-3",
+  "行の押下": [
+   {
+    "type": "mdmark-row-click",
+    "detail": {
+     "key": "T-2"
+    }
+   }
+  ],
+  "↑ の後の Enter": [
+   {
+    "type": "mdmark-row-click",
+    "detail": {
+     "key": "T-3"
+    }
+   }
+  ],
+  "focusRow('T-1') の後のフォーカス": "T-1"
  },
  "ボード": {
-  "カードの押下で届いたイベント": [
-   "mdmark-item-click"
+  "カードの押下": [
+   {
+    "type": "mdmark-item-click",
+    "detail": {
+     "key": "T-2"
+    }
+   }
   ],
-  "カードの要素": null,
-  "値に配列を渡したときの通知": "この箇所を表示できませんitemsは、列名をキーに文字列の値を持つオブジェクトの配列で指定してください",
-  "カードの中身を差し替えるプロパティ": []
+  "差し替えたカードの中身": "T-1 ★ 12/1 設計",
+  "selected='T-2' の後の aria-current": [
+   "T-2"
+  ]
  },
  "図の拡大": {
   "ホイールの前の変換": "scale(1)",
-  "ホイールの後の変換": "scale(1)",
-  "図の枠のボタン": [
-   "一覧で表示",
-   "外へ戻る",
-   "全て開く",
-   "全て閉じる",
-   "配置と選択を元に戻す",
-   "縮小",
-   "倍率 100%。全体が収まる倍率に戻す",
-   "拡大",
-   "全画面で開く",
-   "図を書き出す",
-   "表示の操作を開く",
-   "SVG",
-   "PNG",
-   "移動"
+  "ホイールの後の変換": "scale(1.25)",
+  "Raw を押した後": {
+   "pressed": "true",
+   "text": "flowchart LR\n  ui[画面] --> api[API]\n  api --> db[(DB)]"
+  },
+  "差分の凡例": [
+   "追加したもの",
+   "削除したもの"
   ],
-  "pie の表示": "この図を表示できませんsourceを読み込めません。<!-- map -->の範囲の書き方に誤りがあります。読めた分で描いています。 この版の map で描ける図の種類は flowchart・sequenceDiagram・erDiagra",
-  "差分の指定に使えるオプション": null,
-  "options に diff を渡したときの通知": "この図を表示できませんoptions.diffは指定できません。title・focus だけを指定してください。"
+  "pie（unsupported: mermaid）": {
+   "svg": true,
+   "notice": null,
+   "title": "円グラフ"
+  }
  },
  "選んだ箇所へのコメント": {
-  "選んだ後に出たボタン": [
-   "コメント"
+  "選んだ後のボタン": "コメント",
+  "保存で届いたイベント": [
+   {
+    "type": "mdmark-comment-save",
+    "detail": {
+     "quote": "導入の手順を整",
+     "prefix": "",
+     "suffix": "える。選んだ箇所へコメントを付ける本文です。",
+     "body": "PoC のコメント"
+    }
+   }
   ]
+ },
+ "レビュー中のコメントの一覧": {
+  "文書のまとまり": [
+   "導入の手順2 件",
+   "配る範囲1 件"
+  ],
+  "ボタン": [
+   "まとめて送信",
+   "導入の手順 のコメントの箇所へ移る",
+   "修正",
+   "削除",
+   "本文 のコメントの箇所へ移る",
+   "修正",
+   "削除",
+   "範囲 のコメントの箇所へ移る",
+   "修正",
+   "削除"
+  ],
+  "選択で届いたイベント": [
+   {
+    "type": "mdmark-comments-select",
+    "detail": {
+     "ids": [
+      "c1"
+     ]
+    }
+   }
+  ],
+  "操作で届いたイベント": [
+   {
+    "type": "mdmark-comments-action",
+    "detail": {
+     "action": "send",
+     "ids": [
+      "c1"
+     ]
+    }
+   }
+  ]
+ },
+ "配る書き出し（外部への要求）": [
+  "https://cdn.jsdelivr.net/npm/mermaid@12.3.0"
+ ],
+ "狭い幅（390x844）": {
+  "ページの横スクロール": false,
+  "はみ出した要素": [],
+  "表の横スクロールの枠": true
  }
 }

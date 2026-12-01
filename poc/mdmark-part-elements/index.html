@@ -2,37 +2,44 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PoC: mdmark の部品のカスタム要素</title>
 <link rel="stylesheet" href="./vendor/dist/index.css">
 <script type="module" src="./vendor/dist/index.js"></script>
-<style>body{margin:16px;font-family:sans-serif} section{margin-bottom:32px}</style>
+<style>
+body{margin:16px;font-family:sans-serif}
+section{margin-bottom:32px}
+.withdrawn td{color:#595959;text-decoration:line-through}
+.added{background:#e6f4ea}
+</style>
 </head>
 <body>
+<main>
+<h1>PoC: mdmark の部品のカスタム要素</h1>
 <section><h2>表</h2><mdmark-table id="tbl"></mdmark-table></section>
 <section><h2>ボード</h2><mdmark-view id="board"></mdmark-view></section>
 <section><h2>図</h2><mdmark-map id="map"></mdmark-map><mdmark-map id="pie"></mdmark-map></section>
-<section><h2>コメント</h2><mdmark-comments id="cmt"><p id="body">導入の手順を整える。選んだ箇所へコメントを付ける本文です。</p></mdmark-comments></section>
+<section><h2>コメント</h2><mdmark-comments id="cmt"><p id="body">導入の手順を整える。選んだ箇所へコメントを付ける本文です。</p></mdmark-comments><mdmark-comment-list id="clist"></mdmark-comment-list></section>
+</main>
 <script type="module">
 window.__events = [];
-for (const name of ["mdmark-row-click","mdmark-cell-edit","mdmark-row-add","mdmark-item-click","mdmark-node-click","mdmark-comment-save","mdmark-comment-edit","mdmark-comment-remove","click"]) {
-  document.addEventListener(name, (e) => { if (name === "click") return; window.__events.push({ name, detail: e.detail }); });
-}
-const star = (value, row) => { const b = document.createElement("button"); b.className = "poc-star"; b.textContent = value === "1" ? "★" : "☆"; b.addEventListener("click", () => window.__events.push({ name: "star", key: row.key })); return b; };
+const star = (value, row) => { const b = document.createElement("button"); b.className = "poc-star"; b.setAttribute("aria-label", "お気に入り"); b.textContent = value === "1" ? "★" : "☆"; b.addEventListener("click", () => window.__events.push({ name: "star", key: row.key })); return b; };
 const tbl = document.querySelector("#tbl");
 tbl.columns = [
   { key: "fav", title: "★", render: star },
   { key: "id", title: "ID", pinned: true },
   { key: "title", title: "タイトル" },
   { key: "state", title: "状態", filter: { type: "select" } },
-  { key: "tags", title: "タグ", filter: { type: "select" } },
+  { key: "tags", title: "タグ", filter: { type: "select", match: "any" } },
 ];
 window.__rows = [
-  { key: "T-1", values: { fav: "1", id: "T-1", title: "設計 D-3 を確認", state: "対応中", tags: "kind:a" } },
-  { key: "T-2", values: { fav: "0", id: "T-2", title: "実装", state: "未着手", tags: "kind:b" } },
-  { key: "T-3", values: { fav: "0", id: "T-3", title: "取り下げた項目", state: "取り下げ", tags: "kind:a" } },
+  { key: "T-1", values: { fav: "1", id: "T-1", title: "設計 D-3 を確認", state: "対応中", tags: ["kind:a", "topic:x"] } },
+  { key: "T-2", values: { fav: "0", id: "T-2", title: "実装", state: "未着手", tags: ["kind:b"] }, className: "added" },
+  { key: "T-3", values: { fav: "0", id: "T-3", title: "取り下げた項目", state: "取り下げ", tags: ["kind:a"] }, className: "withdrawn", editable: false },
 ];
 tbl.rows = window.__rows;
 tbl.features = { count: {}, columns: {}, reorder: {} };
+tbl.addEventListener("mdmark-table-state", (e) => { window.__savedState = e.detail; });
 const board = document.querySelector("#board");
 board.columns = ["タイトル", "状態", "タグ"];
 board.items = [
@@ -40,12 +47,26 @@ board.items = [
   { key: "T-2", values: { タイトル: "実装", 状態: "未着手", タグ: "kind:b" } },
 ];
 board.group = "状態";
-document.querySelector("#map").source = "flowchart LR\n  ui[画面] --> api[API]\n  api --> db[(DB)]";
-document.querySelector("#pie").source = "pie title 割合\n  \"A\" : 40\n  \"B\" : 60";
+board.renderCard = (item) => { const d = document.createElement("div"); d.className = "poc-card"; d.innerHTML = `<span class="poc-card-id">${item.key}</span> <span class="poc-card-star">★</span> <time datetime="2026-12-01">12/1</time> ${item.values["タイトル"]}`; return d; };
+board.selected = "T-1";
+const map = document.querySelector("#map");
+map.source = "flowchart LR\n  ui[画面] --> api[API]\n  api --> db[(DB)]";
+map.options = { title: "構成", before: "flowchart LR\n  ui[画面] --> db[(DB)]", raw: true, wheelZoom: true };
+const pie = document.querySelector("#pie");
+pie.source = "pie title 割合\n  \"A\" : 40\n  \"B\" : 60";
+pie.options = { unsupported: "mermaid" };
 const cmt = document.querySelector("#cmt");
 cmt.comments = [];
 cmt.editable = true;
 cmt.removable = true;
+const clist = document.querySelector("#clist");
+clist.comments = [
+  { id: "c1", docId: "D-1", docTitle: "導入の手順", quote: "導入の手順", body: "手順を分ける", createdAt: "2026-12-01T09:00:00Z" },
+  { id: "c2", docId: "D-1", docTitle: "導入の手順", quote: "本文", body: "例を足す", createdAt: "2026-12-01T09:05:00Z" },
+  { id: "c3", docId: "Q-2", docTitle: "配る範囲", quote: "範囲", body: "対象を確認", createdAt: "2026-12-01T09:10:00Z" },
+];
+clist.actions = [{ key: "send", label: "まとめて送信" }];
+clist.emptyText = "レビュー中のコメントはありません";
 </script>
 </body>
 </html>
