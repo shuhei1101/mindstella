@@ -98,6 +98,11 @@ args:
     required: false
     default: なし（値を文字にして出す）
     description: セルの中身を描く関数（`cell(row)`）。`<mdmark-table>` の `columns[].render` へ渡し、返却した要素をセルに配置する。作成日時・更新日時の列は、部品『項目の日時』と同じ書式（今年は `MM/DD HH:mm`、今年でない日時は `YYYY/MM/DD HH:mm`）を `time` 要素で出す。並べ替えと絞り込みは元の値（`rows[].values`）で行う
+  - name: actions
+    type: 要素
+    required: false
+    default: なし（列の表示のボタンだけを置く）
+    description: チップの行の右端の、列の表示のボタンの左に置く要素。画面の「項目を追加」のアイコンだけのボタンを渡し、列の表示のボタンと横に並べる
   - name: lookup
     type: 関数
     required: true
