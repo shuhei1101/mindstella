@@ -11,3 +11,15 @@ confirmations:
     approver: shuhei1101
     commit: 2ee2ad14
     thread: https://github.com/shuhei1101/mindstella/pull/778#discussion_r4756348343
+  - topic: 行き先が無い録音の扱い方
+    decision: トップバーの下の通知のバーの中で文字起こし・破棄・結果のコピーまで扱う（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 982d78f8
+    thread: https://github.com/shuhei1101/mindstella/pull/778#discussion_r4756959743
+  - topic: 残っている録音の通知と入力欄の操作の文言・配置
+    decision: モックの文言と配置で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 982d78f8
+    thread: https://github.com/shuhei1101/mindstella/pull/778#discussion_r4756962797
