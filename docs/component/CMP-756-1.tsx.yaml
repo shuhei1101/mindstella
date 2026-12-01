@@ -1,0 +1,24 @@
+title: 案の選択のマーカー
+lead: 利用者が案を選んだ検討事項に、チェックのアイコンの小さなピルを出す。どの案を選んだかは出さない。ボードのカードと表が、コメントのマーカーの前に並べる。
+implementation: frontend/src/shared/components/choice-mark.tsx#ChoiceMark
+story: Shared/ChoiceMark
+test_file: tests/integration/storybook_react/test_choice_mark_stories.py
+states:
+  - name: Default
+    description: 単独。コメントのマーカーと同じ高さ（18px）・同じ縁（`--mark-line`）と面（`--mark-weak`）のピルに、強調の緑（`--mark`）のチェックのアイコンだけを出す
+  - name: WithCommentMark
+    description: コメントのマーカー（3 件）の前に並べた。高さ・縁・面がそろい、チェックと吹き出しのアイコンで見分ける
+accessibility:
+  - アイコンは `aria-hidden` にし、「案を選択済み」を読み上げにだけ残す文字と `title` を持つ
+  - 押す操作を持たず、フォーカスも受けない。配置したカード・行を押すと詳細パネルが開く
+  - 配置したカード・行がホバー・フォーカス・選んでいる状態になっても、マーカーの色は変えない
+refs:
+  - IF-489-70#
+visibility: internal
+notes:
+  数える範囲: 使用する側が、送信前（レビュー中の案の選択）と送信済み（記録の `user_choice`）のどちらかを持つ検討事項に配置する。画面設計『検討事項』で決める
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 部品『案の選択のマーカー』（案を選んだ検討事項の印） | マーカー・印・選択・チェック・mark | 部品『コメントのマーカー』（件数のピル）・『差分のマーカー』・『保存待ちのマーカー』 | 別に新規作成する。コメントのマーカーは役割が似るが件数を持ち意味が違う。広げると種類を切り替える引数が増えるため、見た目（高さ・縁・面）だけをそろえる |
+id: CMP-756-1

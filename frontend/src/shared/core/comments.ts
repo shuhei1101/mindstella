@@ -27,7 +27,7 @@ export type ReviewItem = {
   target_title?: string | null;
   loc: Location | null;
   thread: string | null;
-  /** 本文（一言を添えない案の選択は null） */
+  /** 本文（案の選択は null） */
   body: string | null;
   /** 案の選択の選んだ案（案の選択でないコメントは持たない） */
   choice?: { key: string } | null;
@@ -65,24 +65,23 @@ export const threadTitle = (thread: Thread): string => {
 };
 
 /** スレッドを状態とタグで絞り、最後の書き込みの新しい順に並べる（引き渡した配列は変えない） */
-export const visibleThreads = ({ threads, filter, tag, target }: { threads: readonly Thread[]; filter: ThreadFilter; tag: string | null; target: string | null }): Thread[] =>
+export const visibleThreads = ({ threads, filter, tag }: { threads: readonly Thread[]; filter: ThreadFilter; tag: string | null }): Thread[] =>
   threads
     .filter((thread) => filter === "all" || thread.status === filter)
     .filter((thread) => tag === null || thread.tags.includes(tag))
-    .filter((thread) => target === null || thread.target === target)
     .sort((a, b) => byTime(lastCreated(b), lastCreated(a)) || idNumber(b.id) - idNumber(a.id));
 
-/** タグと項目で絞ったスレッドの、状態の絞り込みに出す件数 */
-export const threadCounts = ({ threads, tag, target }: { threads: readonly Thread[]; tag: string | null; target: string | null }): { open: number; closed: number; all: number } => {
-  const tagged = threads.filter((thread) => (tag === null || thread.tags.includes(tag)) && (target === null || thread.target === target));
+/** タグで絞ったスレッドの、状態の絞り込みに出す件数 */
+export const threadCounts = ({ threads, tag }: { threads: readonly Thread[]; tag: string | null }): { open: number; closed: number; all: number } => {
+  const tagged = threads.filter((thread) => tag === null || thread.tags.includes(tag));
   const open = tagged.filter((thread) => thread.status === "open").length;
   return { open, closed: tagged.length - open, all: tagged.length };
 };
 
-/** 一覧の先頭に出す、まだ送信していない新規スレッド（案の選択は除く。クローズの絞り込みとタグの絞り込みでは出さない。項目で絞っている間はその項目へのものだけ） */
-export const pendingThreads = ({ items, filter, tag, target }: { items: readonly ReviewItem[]; filter: ThreadFilter; tag: string | null; target: string | null }): ReviewItem[] => {
+/** 一覧の先頭に出す、まだ送信していない新規スレッド（案の選択は除く。クローズの絞り込みとタグの絞り込みでは出さない） */
+export const pendingThreads = ({ items, filter, tag }: { items: readonly ReviewItem[]; filter: ThreadFilter; tag: string | null }): ReviewItem[] => {
   if (filter === "closed" || tag !== null) return [];
-  return items.filter((item) => item.thread === null && !isChoice(item) && (target === null || item.target === target));
+  return items.filter((item) => item.thread === null && !isChoice(item));
 };
 
 /** 項目に向けたスレッドの件数（状態を問わない）と、レビュー中の新規スレッドの件数の和。返信と案の選択は数えない */

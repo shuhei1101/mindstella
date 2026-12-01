@@ -23,6 +23,8 @@ STATES = (
     "shared-itemcard--favorite-off",
     "shared-itemcard--favorite-on",
     "shared-itemcard--favorite-long-title",
+    "shared-itemcard--chosen",
+    "shared-itemcard--chosen-with-comments",
 )
 
 
@@ -106,6 +108,41 @@ def test_selected_with_comments(open_story: OpenStory) -> None:
     assert selected_style["border"] != plain_style["border"]
     assert selected_style["background"] != plain_style["background"]
     assert selected_style["mark"] == plain_style["mark"]
+
+
+def test_chosen(open_story: OpenStory) -> None:
+    """案を選んだ検討事項のカード。右下に案の選択のマーカーを配置する（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-itemcard--chosen")
+    card = page.locator("div[data-card='T-1']")
+    # 検証
+    mark = card.get_by_title("案を選択済み")
+    expect(mark).to_be_visible()
+    expect(card.get_by_title("コメント", exact=False)).to_have_count(0)
+    edges = mark.evaluate(
+        """(mark) => {
+            const card = mark.closest('[data-card]').getBoundingClientRect();
+            const box = mark.getBoundingClientRect();
+            return {right: card.right - box.right, bottom: card.bottom - box.bottom};
+        }"""
+    )
+    assert edges["right"] <= EDGE_TOLERANCE_PX
+    assert edges["bottom"] <= EDGE_TOLERANCE_PX
+
+
+def test_chosen_with_comments(open_story: OpenStory) -> None:
+    """案を選び、コメントがあるカード。案の選択のマーカーをコメントのマーカーの前に同じ高さで並べる（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-itemcard--chosen-with-comments")
+    card = page.locator("div[data-card='T-1']")
+    choice = card.get_by_title("案を選択済み").bounding_box()
+    comments = card.get_by_title("コメント 3 件").bounding_box()
+    # 検証
+    assert choice is not None
+    assert comments is not None
+    assert choice["x"] + choice["width"] <= comments["x"]
+    assert abs(choice["height"] - comments["height"]) <= 1
+    assert abs(choice["y"] - comments["y"]) <= 1
 
 
 def _card_style(card: Locator) -> dict[str, str]:

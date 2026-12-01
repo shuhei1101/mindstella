@@ -28,8 +28,22 @@ describe("MarkdownBody", () => {
     const host = container.firstElementChild;
     unmount();
     // 検証
-    expect(renderMarkdown).toHaveBeenCalledWith("# 見出し", { table: true });
+    expect(renderMarkdown).toHaveBeenCalledWith("# 見出し", { table: true, sideToc: false });
     expect(host?.childNodes).toHaveLength(0);
+  });
+
+  // sideToc を指定したときだけ右側の目次をオンにして描く（正常系）
+  test.each([
+    { name: "side_toc", sideToc: true, expected: true },
+    { name: "no_side_toc", sideToc: undefined, expected: false },
+  ])("markdown_body_when_side_toc ($name)", async ({ sideToc, expected }) => {
+    // 準備
+    useLibrary.mockReturnValue({ status: "ready", library: {} });
+    renderMarkdown.mockImplementation(() => document.createElement("div"));
+    // 実行
+    render(<MarkdownBody source="# 見出し" {...(sideToc === undefined ? {} : { sideToc })} />);
+    // 検証
+    await waitFor(() => expect(renderMarkdown).toHaveBeenCalledWith("# 見出し", { table: true, sideToc: expected }));
   });
 
   // 読み込めない（異常系）

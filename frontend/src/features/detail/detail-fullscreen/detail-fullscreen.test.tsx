@@ -53,10 +53,9 @@ describe("DetailFullscreen", () => {
     const dialog = await screen.findByRole("dialog", { name: /D-1の題/ });
     // 実行
     await user.click(await within(dialog).findByRole("button", { name: "案 B を選ぶ" }));
-    await user.click(within(dialog).getByRole("button", { name: "この案を選ぶ" }));
     // 検証
     await waitFor(() => expect(bodies).toEqual([{ target: "D-1", choice: { key: "B" } }]));
-    const badge = await within(dialog).findByText("選択済み");
-    expect(badge.closest("span")).toHaveClass("border-dashed");
+    const toggle = await within(dialog).findByRole("button", { name: "案 B を選んでいます（未送信）" });
+    expect(toggle.closest("[data-chosen]")).toHaveClass("outline-dashed");
   });
 });

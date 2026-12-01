@@ -71,7 +71,7 @@ describe("useAddComment", () => {
 });
 
 describe("useAddComment の案の選択", () => {
-  // 案の選択を一言なしで溜める（正常系）
+  // 案の選択を溜める（正常系）
   test("use_add_comment_when_choice", async () => {
     // 準備
     const bodies: unknown[] = [];
@@ -111,7 +111,7 @@ describe("useUpdateComment", () => {
 });
 
 describe("useUpdateComment の案の選択", () => {
-  // 案の選択を選び直して一言を削除する（正常系）
+  // 案の選択を選び直す（正常系）
   test("use_update_comment_when_choice", async () => {
     // 準備
     const bodies: unknown[] = [];
@@ -123,9 +123,9 @@ describe("useUpdateComment の案の選択", () => {
     );
     const { result } = await renderPreviewHook("/", useUpdateComment);
     // 実行
-    await act(() => result.current.mutateAsync({ id: "C-1", choice: { key: "A" }, body: null }));
+    await act(() => result.current.mutateAsync({ id: "C-1", choice: { key: "A" } }));
     // 検証
-    expect(bodies).toEqual([{ choice: { key: "A" }, body: null }]);
+    expect(bodies).toEqual([{ choice: { key: "A" } }]);
   });
 });
 

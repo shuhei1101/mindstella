@@ -27,7 +27,7 @@ steps:
     when: 利用者が案を選んだ検討事項がある
     body: |-
       検討事項ごとに、利用者が選んだ案（`key`）で `adopt` を呼ぶ。`adopt` が利用者の選択を片付けるため、別に削除しない。
-      一言（`note`）があれば、mindstella/record のとおり、その検討事項の理由に一言の内容を反映する。会話ログには、選んだ案と一言（あれば）を残す。
+      会話ログには、mindstella/record のとおり、選んだ案を残す。
       採用した検討事項は、報告のスレッドの反映した回答に並べる。
     calls:
       - {server: mindstella, tool: adopt}

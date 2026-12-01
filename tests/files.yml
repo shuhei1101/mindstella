@@ -1576,9 +1576,9 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
-- path: integration/storybook_react/test_body_toc_stories.py
-  name: 部品設計『本文の目次.tsx』の状態（React の Storybook のストーリー）の結合テスト
-  description: 部品設計『本文の目次.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+- path: integration/storybook_react/test_choice_mark_stories.py
+  name: 部品設計『案の選択のマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト
+  description: 部品設計『案の選択のマーカー.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - tool:storybook
@@ -2190,6 +2190,15 @@ files:
   - topic:単体テスト
   related:
   - to: MOD-752-1
+    type: see_also
+- path: unit/scripts/test_choice_notes_to_threads.py
+  name: 案の選択の一言をスレッドへ移す手順の単体テスト
+  description: migrations/v0.14.0/scripts/choice_notes_to_threads.py（案の選択の一言をスレッドへ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-757-1
     type: see_also
 - path: unit/scripts/test_rules.py
   name: 毎回守らせる決まりの単体テスト

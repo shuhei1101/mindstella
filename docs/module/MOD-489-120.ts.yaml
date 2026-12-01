@@ -6,7 +6,7 @@ data_models:
     title: プレビューの search
     usecase: プレビューを開く
     role: Zod スキーマ
-    summary: '`tab`・`view`・`id`・`full`・`h`・`diff`・`sort`・`panel`・`thread`・`review`・`tstatus`・`ttag`・`ttarget`・`search`・`q` と `f.{列}`。合わない値は既定に落とす'
+    summary: '`tab`・`view`・`id`・`full`・`h`・`diff`・`sort`・`panel`・`thread`・`review`・`tstatus`・`ttag`・`search`・`q` と `f.{列}`。合わない値は既定に落とす'
     properties:
       - name: tab
         type: PreviewTab | undefined
@@ -53,9 +53,6 @@ data_models:
       - name: f
         type: Record<string, string>
         description: '`f.{列}` の引数'
-      - name: ttarget
-        type: string | undefined
-        description: スレッドの一覧を絞る項目の ID
       - name: tagmatch
         type: "'any' | undefined"
         description: '`f.tags` のタグの組み合わせ方。無いときは全てを含む'
@@ -122,7 +119,7 @@ functions:
     title: 記録に合わせた search
     kind: 関数
     usecase: プレビューを開く
-    summary: 表示しない種類の `tab`、差分の表示中の `settings`・`panel=pending`、画面が持たない `view`、記録に無い `id`・`diff`、`id` の無い `full`・`h`、本文が HTML の資料の `h`、表に無い `sort`、`f.tags` の無い `tagmatch`、タグの式として読めない `tx`（`parseTagExpr` が null を返す値）、0 件の `panel=pending` を外す。`panel` が `comments` でないときの `thread`・`review`・`tstatus`・`ttag`・`ttarget`、スレッドにもまだ送信していない新規スレッドにも無い `thread`、どのスレッドにも無い `ttag`、記録に無い項目の `ttarget` を外す。`search` が無いときと前後の空白を除いて空のときの `q` を外す。本文に無い見出しは本文を描いた後に決まるため、部品『BodyView』が外す
+    summary: 表示しない種類の `tab`、差分の表示中の `settings`・`panel=pending`、画面が持たない `view`、記録に無い `id`・`diff`、`id` の無い `full`・`h`、本文が HTML の資料の `h`、表に無い `sort`、`f.tags` の無い `tagmatch`、タグの式として読めない `tx`（`parseTagExpr` が null を返す値）、0 件の `panel=pending` を外す。`panel` が `comments` でないときの `thread`・`review`・`tstatus`・`ttag`、スレッドにもまだ送信していない新規スレッドにも無い `thread`、どのスレッドにも無い `ttag` を外す。`search` が無いときと前後の空白を除いて空のときの `q` を外す。本文に無い見出しは本文を描いた後に決まるため、部品『BodyView』が外す
     args:
       - name: search
         type: PreviewSearch
@@ -220,12 +217,6 @@ functions:
         condition: '`{search: ''1'', q: '' ''}`'
         mock: なし
         expected: '`search` だけが残る'
-      - name: test_normalize_search_when_target_missing
-        case: 正常
-        summary: 記録に無い項目で絞る値と、コメントの一覧を開いていないときの値
-        condition: "`parametrize`: `{panel: 'comments', ttarget: 'D-99'}` / `{tab: 'decisions', ttarget: 'D-1'}` / `{panel: 'comments', ttarget: 'D-1'}`（D-1 は記録にある）"
-        mock: なし
-        expected: '`ttarget` が無く `panel` が残る / `ttarget` が無い / `ttarget` が `D-1` のまま'
       - name: test_normalize_search_when_tx_invalid
         case: 正常
         summary: タグの式として読めない tx

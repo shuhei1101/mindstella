@@ -32,6 +32,7 @@ STATES = (
     "shared-table--favorite-column",
     "shared-table--favorite-column-sorted-asc",
     "shared-table--favorite-column-sorted-desc",
+    "shared-table--chosen",
 )
 
 # 位置の比べで許可する差（px）
@@ -216,6 +217,16 @@ def test_commented(open_story: OpenStory) -> None:
     # 検証
     assert _title_marks(page, "D-5") == ["変更", "コメント 1 件"]
     assert _title_marks(page, "D-37") == ["コメント 12 件"]
+    assert _title_marks(page, "D-1") == []
+
+
+def test_chosen(open_story: OpenStory) -> None:
+    """案を選んだ行。タイトルの右に案の選択のマーカー、その後ろにコメントのマーカーを配置し、マーカーの無い行は変わらない（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-table--chosen")
+    # 検証
+    assert _title_marks(page, "D-5") == ["案を選択済み"]
+    assert _title_marks(page, "D-37") == ["案を選択済み", "コメント 2 件"]
     assert _title_marks(page, "D-1") == []
 
 

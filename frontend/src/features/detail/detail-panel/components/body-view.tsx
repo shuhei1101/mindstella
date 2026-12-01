@@ -78,7 +78,8 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     const tooLarge = base !== null && jsdiff === "ready" && diffLineParts(base, source, getLibrary("jsdiff") as JsDiff) === null;
     if (tooLarge) notes.push(noteBox(NOTE_BODY_TOO_LARGE));
     const options = base === null || tooLarge ? {} : view === "source" ? { diffSource: { docId: item.id, before: base, after: source } } : { base };
-    const root = renderMarkdown(source, options);
+    // 資料の本文の見出しは mdmark の右側の目次で並べる
+    const root = renderMarkdown(source, { ...options, sideToc: true });
     lowerHeadings({ root, shift: headingShift({ roots: [root] }) });
     if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") replaceChangedRanges({ root, before: base, after: source });
     if (source !== current) withoutLineMarks(root);

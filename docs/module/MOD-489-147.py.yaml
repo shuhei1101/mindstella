@@ -47,7 +47,7 @@ data_models:
         description: 選んだ箇所
       - name: body
         type: str | None
-        description: 本文（前後の空白を除いたもの）。一言を添えない案の選択は `None`（キーを記載しない）
+        description: 本文（前後の空白を除いたもの）。案の選択は `None`（キーを記載しない）
       - name: created
         type: str
         description: 溜めた日時
@@ -116,7 +116,7 @@ data_models:
         description: 箇所（`location_to_dict`）
       - name: body
         type: str | None
-        description: 本文。一言を添えない案の選択は `None`
+        description: 本文。案の選択は `None`
       - name: created
         type: str
         description: 溜めた日時
@@ -144,7 +144,7 @@ data_models:
         description: 返信先のスレッドの ID
       - name: body
         type: str | None
-        description: 前後の空白を除いた本文。案の選択で一言を渡さなければ `None`
+        description: 前後の空白を除いた本文。案の選択は `None`
       - name: id
         type: str | None
         description: 元に戻すときのコメントの ID
@@ -432,16 +432,17 @@ functions:
         exception: スレッドが無い・クローズ
       - name: test_add_comment_when_choice
         case: 正常
-        summary: 案の選択を一言つきで溜め、検討事項と下書きは変えない
-        condition: '案 A・B を持つ未決定の D-1 と D-1 への下書き。`{target: D-1, choice: {key: B}, body: 費用を優先する}`'
+        summary: 案の選択を溜め、検討事項と下書きは変えない
+        condition: '案 A・B を持つ未決定の D-1 と D-1 への下書き。`{target: D-1, choice: {key: B}}`'
         mock: '`now`'
-        expected: '溜めたコメントの `choice` が `B`・`body` が `費用を優先する`。ファイルに `choice: {key: B}` があり `loc`・`thread` のキーが無い。`decisions.yaml`・`drafts.yaml` が呼ぶ前と同じ'
-      - name: test_add_comment_when_choice_without_note
-        case: 正常
-        summary: 一言なしの案の選択は本文のキーを記載しない
-        condition: '案 A・B を持つ未決定の D-1。`{target: D-1, choice: {key: A}}`'
-        mock: '`now`'
-        expected: 溜めたコメントの `body` が `None` で、ファイルに `body` のキーが無い
+        expected: '溜めたコメントの `choice` が `B`・`body` が `None`。ファイルに `choice: {key: B}` があり `loc`・`thread`・`body` のキーが無い。`decisions.yaml`・`drafts.yaml` が呼ぶ前と同じ'
+      - name: test_add_comment_when_choice_with_body
+        case: 異常
+        summary: 本文を添えた案の選択は溜めない
+        condition: '案 A・B を持つ未決定の D-1。`{target: D-1, choice: {key: A}, body: 費用を優先する}`'
+        mock: 'なし'
+        expected: '`CommentInvalidError`（メッセージに `body`）。`comments.yaml` が無い'
+        exception: 案の選択に本文
       - name: test_add_comment_when_choice_rejected
         case: 異常
         summary: 選べない検討事項・案に無い記号・同じ検討事項への 2 件目は溜めない
@@ -477,15 +478,15 @@ functions:
       type: ReviewComment
       description: 書き換えた後のコメント
     process: |-
-      1. `body` も `loc` も `choice` も無ければ `CommentInvalidError`。`body` は文字列で前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字か `None`、`loc` は `None` だけ（それ以外は `loc: null だけを受けます` の `CommentInvalidError`）、`choice` は `key` に文字列を持つオブジェクトだけを受ける
+      1. `body` も `loc` も `choice` も無ければ `CommentInvalidError`。`body` は文字列で前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字、`loc` は `None` だけ（それ以外は `loc: null だけを受けます` の `CommentInvalidError`）、`choice` は `key` に文字列を持つオブジェクトだけを受ける
       2. コメントを読み、ID で引く（無ければ `CommentNotFoundError`）
-      3. 案の選択でないコメントに `choice` か `body: None` を渡したら、`choice: 案の選択のコメントだけが受けます` か `body: 案の選択のコメントだけが null を受けます` の `CommentInvalidError` を送出する
+      3. 案の選択でないコメントに `choice` を渡したら `choice: 案の選択のコメントだけが受けます`、案の選択のコメントに `body` を渡したら `body: 案の選択のコメントは本文を受けません` の `CommentInvalidError` を送出する
       4. `choice` があればワークスペースを読み（`load_workspace`）、向けた検討事項に当てて確かめる（`_check_choice`）
          - 理由が返れば、その理由の `CommentConflictError` を送出する
-      5. `body` を置き換える（`None` なら削除する）か、`choice` を置き換えるか、`loc` を `None` にし、並びと `seq` を変えずに書く（`_write_yaml`）
+      5. `body` を置き換えるか、`choice` を置き換えるか、`loc` を `None` にし、並びと `seq` を変えずに書く（`_write_yaml`）
     exceptions:
       - name: CommentInvalidError
-        condition: '`body` も `loc` も `choice` も無い、`body` が空白だけか上限を超える、`loc` が `null` 以外、`choice` の形式が崩れている、案の選択でないコメントに `choice` か `body: null` を渡した'
+        condition: '`body` も `loc` も `choice` も無い、`body` が空白だけか上限を超える、`loc` が `null` 以外、`choice` の形式が崩れている、`body` が `null`、案の選択でないコメントに `choice` を渡した、案の選択のコメントに `body` を渡した'
       - name: CommentNotFoundError
         condition: その ID のコメントがレビュー中に無い
         message: 'コメントがありません: {ID}'
@@ -510,17 +511,17 @@ functions:
         exception: 構造の誤り・無い ID
       - name: test_update_comment_when_choice
         case: 正常
-        summary: 案の選択を選び直して一言を書き換える・一言を削除する
-        condition: '案 A・B を持つ未決定の D-1 と、D-1 への案 A の選択 C-1（一言「x」）。`parametrize`: `{choice: {key: B}, body: 費用を優先する}` / `{body: null}`'
+        summary: 案の選択を選び直す
+        condition: '案 A・B を持つ未決定の D-1 と、D-1 への案 A の選択 C-1。`{choice: {key: B}}`'
         mock: なし
-        expected: C-1 の `choice` が `B`・`body` が `費用を優先する` / C-1 の `body` が `None` でファイルに `body` のキーが無い。どちらも `target` が D-1 のままで `decisions.yaml` が呼ぶ前と同じ
+        expected: C-1 の `choice` が `B` で `body` が `None`、`target` が D-1 のまま。`decisions.yaml` が呼ぶ前と同じ
       - name: test_update_comment_when_choice_rejected
         case: 異常
-        summary: '案に無い記号と、案の選択でないコメントへの choice・body: null は書き換えない'
-        condition: '`parametrize`: 案の選択 C-1 に `{choice: {key: Z}}` / 案の選択でない C-2 に `{choice: {key: A}}` / C-2 に `{body: null}`'
+        summary: '案に無い記号、案の選択でないコメントへの choice、案の選択への body は書き換えない'
+        condition: '`parametrize`: 案の選択 C-1 に `{choice: {key: Z}}` / 案の選択でない C-2 に `{choice: {key: A}}` / C-1 に `{body: x}` / C-1 に `{body: null}`'
         mock: なし
-        expected: '`CommentConflictError` / `CommentInvalidError` / `CommentInvalidError`。`comments.yaml` が呼ぶ前と同じ'
-        exception: 案の選択が合わない・案の選択でない
+        expected: '`CommentConflictError` / `CommentInvalidError` / `CommentInvalidError` / `CommentInvalidError`。`comments.yaml` が呼ぶ前と同じ'
+        exception: 案の選択が合わない・案の選択でない・案の選択に本文
   - name: delete_comment
     title: コメントを削除する
     kind: 関数
@@ -749,9 +750,9 @@ functions:
       - name: test_send_comments_when_choices
         case: 正常
         summary: 案の選択を検討事項の利用者の選択へ移し、スレッドは作らない
-        condition: '案 A・B を持つ未決定の D-1・D-2、D-1 への案 B の選択 C-1（一言なし）・D-2 への案 B の選択 C-2（一言「費用を優先する」）。`{ids: [C-1, C-2]}`'
+        condition: '案 A・B を持つ未決定の D-1・D-2、D-1 への案 B の選択 C-1・D-2 への案 B の選択 C-2。`{ids: [C-1, C-2]}`'
         mock: '`now`'
-        expected: '`items` が C-1 → D-1、C-2 → D-2 で `thread`・`post` が `None`。D-1 の `user_choice` が `{key: B, at: now}`、D-2 が `{key: B, note: 費用を優先する, at: now}`。D-1・D-2 が未決定のまま。`threads.yaml` が無く、`comments.yaml` が空。`changes.yaml` に説明 `画面からの案の選択`・`by: user` のまとまりが 1 つ増え、D-1・D-2 の変更履歴の `before` の `user_choice` が `None`'
+        expected: '`items` が C-1 → D-1、C-2 → D-2 で `thread`・`post` が `None`。D-1 の `user_choice` が `{key: B, at: now}`、D-2 が `{key: B, at: now}`。D-1・D-2 が未決定のまま。`threads.yaml` が無く、`comments.yaml` が空。`changes.yaml` に説明 `画面からの案の選択`・`by: user` のまとまりが 1 つ増え、D-1・D-2 の変更履歴の `before` の `user_choice` が `None`'
       - name: test_send_comments_when_choices_and_posts
         case: 正常
         summary: 案の選択とスレッドへの書き込みを一緒に送信し、まだまとめていない変更は先にまとまりにする
@@ -760,8 +761,8 @@ functions:
         expected: '`items` が C-1 → D-1、C-2 → TH-1・TH-1-1。`changes.yaml` に AI のまとまり → 案の選択のまとまりの順に 2 つ増える'
       - name: test_send_comments_when_choice_same
         case: 正常
-        summary: 同じ記号と一言の利用者の選択を持つ検討事項は書き換えない
-        condition: '`user_choice: {key: B, at: 前の日時}` を持つ D-1 と、D-1 への案 B の選択 C-1（一言なし）。`{ids: [C-1]}`'
+        summary: 同じ記号の利用者の選択を持つ検討事項は書き換えない
+        condition: '`user_choice: {key: B, at: 前の日時}` を持つ D-1 と、D-1 への案 B の選択 C-1。`{ids: [C-1]}`'
         mock: '`now`'
         expected: D-1 の `user_choice.at` が前の日時のままで、`changes.yaml`・`history.yaml` が呼ぶ前と同じ。`comments.yaml` が空
       - name: test_send_comments_when_choice_stale
@@ -869,9 +870,9 @@ functions:
         description: 要求の本文のオブジェクト
     returns:
       type: CommentInput
-      description: '確かめた要求（`body` は前後の空白を除き、案の選択で渡さなければ `None`）'
+      description: '確かめた要求（`body` は前後の空白を除き、案の選択は `None`）'
     process: |-
-      1. `body` を確かめる（文字列で、前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字。`choice` があるときは無くてよい）
+      1. `body` を確かめる（文字列で、前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字。`choice` があるときは受けない）
       2. `target` があれば文字列かを確かめる
       3. `loc` があれば `target` もあるかを確かめ、`parse_location` を当てる
       4. `thread` があれば文字列で、`target`・`loc` を一緒に渡していないかを確かめる
@@ -880,15 +881,15 @@ functions:
          - 合わない場合、`{キー}: {理由}` の `CommentInvalidError` を送出する
     exceptions:
       - name: CommentInvalidError
-        condition: '`choice` を渡さないのに `body` が無い、`body` が文字列でない・空白だけ・上限を超える、`target` が文字列でない、`loc` だけで `target` が無い、`loc` の形式が崩れている、`thread` が文字列でないか `target`・`loc` と一緒に渡した、`choice` の形式が崩れているか `target` が無いか `loc`・`thread` と一緒に渡した、`id` と `created` の組みが合わない'
+        condition: '`choice` を渡さないのに `body` が無い、`choice` と `body` を一緒に渡した、`body` が文字列でない・空白だけ・上限を超える、`target` が文字列でない、`loc` だけで `target` が無い、`loc` の形式が崩れている、`thread` が文字列でないか `target`・`loc` と一緒に渡した、`choice` の形式が崩れているか `target` が無いか `loc`・`thread` と一緒に渡した、`id` と `created` の組みが合わない'
         message: '{キー}: {理由}'
     unit_tests:
       - name: test_parse_comment_input_when_invalid
         case: 異常
         summary: 構造の誤りを拾う
-        condition: '`parametrize`: `body` が無い / `body` が `"  "` / `body` が 10001 文字 / `body` が `1` / `target` が `1` / `loc` だけ / `id` だけ / `id: X-1` / `thread` が `1` / `thread` と `target` / `thread` と `target`・`loc` / `choice` が `B` / `choice` だけで `target` が無い / `choice` と `loc` / `choice` と `thread`'
+        condition: '`parametrize`: `body` が無い / `body` が `"  "` / `body` が 10001 文字 / `body` が `1` / `target` が `1` / `loc` だけ / `id` だけ / `id: X-1` / `thread` が `1` / `thread` と `target` / `thread` と `target`・`loc` / `choice` が `B` / `choice` だけで `target` が無い / `choice` と `loc` / `choice` と `thread` / `choice` と `body`'
         mock: なし
-        expected: '`CommentInvalidError`（メッセージに順に `body`・`body`・`body`・`body`・`target`・`target`・`created`・`id`・`thread`・`thread`・`thread`・`choice`・`choice`・`choice`・`choice`）'
+        expected: '`CommentInvalidError`（メッセージに順に `body`・`body`・`body`・`body`・`target`・`target`・`created`・`id`・`thread`・`thread`・`thread`・`choice`・`choice`・`choice`・`choice`・`body`）'
         exception: 構造の誤り
       - name: test_parse_comment_input_when_boundary
         case: 正常
@@ -998,7 +999,7 @@ functions:
       type: None
       description: なし
     process: |-
-      1. 案の選択ごとに、検討事項の今の `user_choice` と `key`・`note` が同じなら飛ばす。違えば `{key, note（あれば）, at}` に置き換えた検討事項を作る
+      1. 案の選択ごとに、検討事項の今の `user_choice` と `key` が同じなら飛ばす。違えば `{key, at}` に置き換えた検討事項を作る
          - 置き換える検討事項が無ければ、何も記載せずに返す
       2. 変更履歴と `changes.yaml` を読み（`load_item_history`、`load_changes`）、まだまとめていない変更があれば先にその書いた元のまとまりにする（`commit_pending`。説明と `by` は『保存待ちの編集』の `save_edits` と同じ）
       3. 置き換える検討事項ごとに、`by: user`・`before` に置き換える前の `user_choice` を持った変更履歴を 1 回分積み、`history.yaml` の行の `updated`・`updated_by`（`user`）を書き換える（`make_entry`、`stack_history`、`note_pending`）
@@ -1011,9 +1012,9 @@ functions:
       - name: test_write_user_choices
         case: 正常
         summary: 選択を書き換え、前の選択を変更履歴に残す
-        condition: '`user_choice: {key: A}` を持つ D-1 に案 B（一言「x」）の選択'
+        condition: '`user_choice: {key: A}` を持つ D-1 に案 B の選択'
         mock: なし
-        expected: 'D-1 の `user_choice` が `{key: B, note: x, at}`。D-1 の変更履歴の最後の `before.user_choice.key` が `A`、`by` が `user`'
+        expected: 'D-1 の `user_choice` が `{key: B, at}`。D-1 の変更履歴の最後の `before.user_choice.key` が `A`、`by` が `user`'
   - name: _commit_pending_set
     title: まだまとめていない変更をまとまりにする
     kind: 関数

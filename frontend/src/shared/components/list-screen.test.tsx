@@ -1,8 +1,10 @@
 import { act, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-store";
 import { stubRecords } from "@/testing/msw/fixtures";
+import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
 describe("ListScreen", () => {
@@ -82,5 +84,32 @@ describe("ListScreen changed", () => {
     expect(await screen.findByText("作業 2")).toBeInTheDocument();
     expect(screen.queryByText("作業 1")).toBeNull();
     expect(screen.getByText(/変更: 未読の変更あり/)).toBeInTheDocument();
+  });
+});
+
+describe("ListScreen chosen", () => {
+  // 送信前と送信済みの案の選択に案の選択のマーカーを出し、コメントの件数に数えない（正常系）
+  test("list_screen_when_chosen", async () => {
+    // 準備
+    const options = [{ key: "A", content: "案 A" }, { key: "B", content: "案 B" }];
+    stubRecords({
+      decisions: [
+        { id: "D-1", title: "送信前に選んだ題", status: "未決定", options },
+        { id: "D-2", title: "送信済みで選んだ題", status: "未決定", options, user_choice: { key: "A", at: "2026-11-01T00:00:00+00:00" } },
+        { id: "D-3", title: "選んでいない題", status: "未決定", options },
+      ],
+    });
+    server.use(
+      http.get("*/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", target: "D-1", loc: null, thread: null, choice: { key: "B" }, created: "2026-11-01T00:00:00+00:00" }], drafts: [] })),
+    );
+    // 実行
+    renderRoute("/?tab=decisions&view=table");
+    await screen.findByText("選んでいない題");
+    // 検証
+    const rowOf = (title: string) => screen.getByText(title).closest("tr");
+    await waitFor(() => expect(rowOf("送信前に選んだ題")).toHaveTextContent("案を選択済み"));
+    expect(rowOf("送信済みで選んだ題")).toHaveTextContent("案を選択済み");
+    expect(rowOf("選んでいない題")).not.toHaveTextContent("案を選択済み");
+    expect(rowOf("送信前に選んだ題")?.querySelector("[aria-label*='コメント']")).toBeNull();
   });
 });

@@ -332,9 +332,9 @@ functions:
       - name: test_run_adopt_when_user_choice
         case: 正常
         summary: 利用者の選択を片付けて返し、削除する前の選択を変更履歴に残す
-        condition: '案 A・B を持ち `user_choice: {key: B, note: 費用を優先する, at}` を持つ未決定の D-1 に `key: B`'
+        condition: '案 A・B を持ち `user_choice: {key: B, at}` を持つ未決定の D-1 に `key: B`'
         mock: なし
-        expected: '戻り値の `user_choice` が `{key: B, note: 費用を優先する, at}`。D-1 が `user_choice` を持たず決定済み。D-1 の `history` の 1 回分の `before` が `user_choice` を持つ'
+        expected: '戻り値の `user_choice` が `{key: B, at}`。D-1 が `user_choice` を持たず決定済み。D-1 の `history` の 1 回分の `before` が `user_choice` を持つ'
       - name: test_run_adopt_when_no_user_choice
         case: 正常
         summary: 利用者の選択を持たなければ結果の user_choice は None
@@ -1496,7 +1496,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: 採用する案の切り替え
     scope: public
-    summary: 利用者が案を選んだ検討事項（`user_choice` を持つ検討事項）を、選んだ案の中身と一言つきで送信した日時の古い順に返す（何も書き換えない）
+    summary: 利用者が案を選んだ検討事項（`user_choice` を持つ検討事項）を、選んだ案の中身つきで送信した日時の古い順に返す（何も書き換えない）
     args:
       - name: root
         type: Path
@@ -1505,10 +1505,10 @@ functions:
         description: '`workspace`（絶対パス）'
     returns:
       type: dict[str, Any]
-      description: '`{items: [{id, title, status, key, content, note, at}]}`（インターフェース定義『利用者が案を選んだ検討事項の一覧』の応答）。該当が無ければ `items` は空'
+      description: '`{items: [{id, title, status, key, content, at}]}`（インターフェース定義『利用者が案を選んだ検討事項の一覧』の応答）。該当が無ければ `items` は空'
     process: |-
       1. ワークスペースを参照し（`load_workspace`）、`validate_workspace` の問題のうち `decisions.yaml` のもの（スキーマと案と状態の決まり）があれば `build_mismatch_error` で `SchemaMismatchError` を送出する
-      2. 検討事項のうち `user_choice` を持つものを集め、選んだ案の `content` を引いて `{id, title, status, key, content, note（無ければ None）, at}` にする
+      2. 検討事項のうち `user_choice` を持つものを集め、選んだ案の `content` を引いて `{id, title, status, key, content, at}` にする
       3. `at` の古い順（同じなら検討事項の並びの順）に並べて返す
     args_example: |-
       ```python
@@ -1516,7 +1516,7 @@ functions:
       ```
     returns_example: |-
       ```python
-      {"items": [{"id": "D-2", "title": "保存先", "status": "未決定", "key": "A", "content": "ローカルに置く", "note": "費用を優先する", "at": "2026-11-27T09:00:00+00:00"}]}
+      {"items": [{"id": "D-2", "title": "保存先", "status": "未決定", "key": "A", "content": "ローカルに置く", "at": "2026-11-27T09:00:00+00:00"}]}
       ```
     exceptions:
       - name: SchemaMismatchError
@@ -1525,9 +1525,9 @@ functions:
       - name: test_run_user_choices
         case: 正常
         summary: 利用者の選択を持つ検討事項だけを送信した日時の古い順に返す
-        condition: D-1（案 B・一言なし・10:00）・D-2（案 A・一言「費用を優先する」・09:00）・D-3（`user_choice` なし）と、D-3 への送信前の案の選択を持つ `comments.yaml`
+        condition: D-1（案 B・10:00）・D-2（案 A・09:00）・D-3（`user_choice` なし）と、D-3 への送信前の案の選択を持つ `comments.yaml`
         mock: なし
-        expected: '`items` が D-2・D-1 の順。D-2 の `content` が案 A の中身・`note` が `費用を優先する`、D-1 の `note` が `None`。ワークスペースのファイルが呼ぶ前と同じ'
+        expected: '`items` が D-2・D-1 の順。D-2 の `content` が案 A の中身で、どちらも `note` を持たない。ワークスペースのファイルが呼ぶ前と同じ'
       - name: test_run_user_choices_when_none
         case: 正常
         summary: 利用者の選択が無ければ空

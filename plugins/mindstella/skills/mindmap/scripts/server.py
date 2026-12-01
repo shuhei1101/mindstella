@@ -616,7 +616,7 @@ def build_server(
 
     @server.tool(
         name="user_choices",
-        description="利用者がプレビューで案を選んで送信した検討事項（選んだ案・一言・送信した日時）を、送信した日時の古い順に返す",
+        description="利用者がプレビューで案を選んで送信した検討事項（選んだ案・送信した日時）を、送信した日時の古い順に返す",
     )
     def user_choices(workspace: WorkspaceArg, session: SessionArg = None) -> CallToolResult:
         return read(workspace, session, commands.run_user_choices)

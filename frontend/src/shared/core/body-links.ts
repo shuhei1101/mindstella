@@ -268,10 +268,10 @@ export const markExternalLinks = (root: HTMLElement): void => {
   }
 };
 
-/** 要素の中に、機能を止めた mdmark で Markdown を描く（`table` が真なら表の機能だけオンにする。描き直しは要素ごと作り直すので、返る `update`・`destroy` は使わない） */
-const mountMarkdown = ({ root, markdown, table = false, base, diffSource }: { root: HTMLElement; markdown: string; table?: boolean; base?: string | undefined; diffSource?: BodyDiffSource | undefined }): void => {
+/** 要素の中に、機能を止めた mdmark で Markdown を描く（`table` が真なら表の機能、`sideToc` が真なら右側の目次だけオンにする。描き直しは要素ごと作り直すので、返る `update`・`destroy` は使わない） */
+const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, diffSource }: { root: HTMLElement; markdown: string; table?: boolean; sideToc?: boolean; base?: string | undefined; diffSource?: BodyDiffSource | undefined }): void => {
   const map = mdmarkMapConfig();
-  const features = table ? { ...MDMARK_FEATURES, table: true } : MDMARK_FEATURES;
+  const features = { ...MDMARK_FEATURES, ...(table ? { table: true } : {}), ...(sideToc ? { "side-toc": true } : {}) };
   const diff = diffSource === undefined ? (base === undefined ? {} : { baseMarkdown: base }) : { docId: diffSource.docId, diffMode: "open" as const, diffControls: false, diffSource: diffSourceOf(diffSource) };
   mdmarkOf().mount(root, { markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, ...(map === undefined ? {} : { map }) }, ...diff });
   markExternalLinks(root);
@@ -523,7 +523,7 @@ const focusCodeBlocks = (root: HTMLElement): void => {
 const codeBlockOf = (code: Element): Element => code.closest(".mdmark-code") ?? code.closest("pre") ?? code;
 
 /** 本文の Markdown を mdmark で描いた要素にする（mdmark が描くときに無害化する）。ブロックに元の行の印を付け、mermaid のコードブロックは図の入れ物に、`html` のコードブロックは HTML の本文の枠の入れ物に置き換え、表は `table`（省くと真）のとき mdmark の表の機能で描く */
-export const renderMarkdown = (source: string, options: { table?: boolean; base?: string; diffSource?: BodyDiffSource } = {}): HTMLElement => {
+export const renderMarkdown = (source: string, options: { table?: boolean; sideToc?: boolean; base?: string; diffSource?: BodyDiffSource } = {}): HTMLElement => {
   const root = h({ tag: "div", attrs: { class: "md" } });
   const missing = missingLibraries(["mdmark"]);
   const hasDiagram = source.includes("```mermaid");
@@ -540,7 +540,7 @@ export const renderMarkdown = (source: string, options: { table?: boolean; base?
   }
   // mdmark は描くときに無害化する（記録は利用者のもの）。`mount` が例外を投げたとき（部品を差し替えられないタグの mdmark で map を描いたときなど）は、読み込めていないときと同じにする
   try {
-    mountMarkdown({ root, markdown: source, table: options.table !== false, base: options.base, diffSource: options.diffSource });
+    mountMarkdown({ root, markdown: source, table: options.table !== false, sideToc: options.sideToc === true, base: options.base, diffSource: options.diffSource });
   } catch {
     return raw(["mdmark"]);
   }

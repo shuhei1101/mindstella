@@ -174,6 +174,8 @@ items:
     summary: "部品設計『チップの入力.tsx』の props・イベント・状態を持つ"
   - page: MOD-489-64.tsx.yaml
     summary: "部品設計『コメントのマーカー.tsx』の props・イベント・状態を持つ"
+  - page: MOD-756-1.tsx.yaml
+    summary: "プレビュー / choice-mark"
   - page: MOD-489-78.tsx.yaml
     summary: "部品設計『保存待ちのマーカー.tsx』の props・イベント・状態を持つ"
   - page: MOD-489-68.tsx.yaml
@@ -318,6 +320,8 @@ items:
     summary: "サーバー / 移行 / remove_confirmed.py"
   - page: MOD-752-1.py.yaml
     summary: "サーバー / 移行 / rename_source_config.py"
+  - page: MOD-757-1.py.yaml
+    summary: "サーバー / 移行 / choice_notes_to_threads.py"
   - page: MOD-489-183.py.yaml
     summary: "サーバー / 移行 / answer_to_adopted_option.py"
   - page: MOD-489-184.py.yaml
@@ -456,10 +460,6 @@ items:
     summary: プレビュー / use-preset-save
   - page: MOD-143-1.ts.yaml
     summary: プレビュー / filter-candidates-store
-  - page: MOD-160-1.ts.yaml
-    summary: プレビュー / body-toc（見出しの取り出し）
-  - page: MOD-160-2.tsx.yaml
-    summary: プレビュー / body-toc（目次のポップオーバー）
   - page: MOD-159-1.tsx.yaml
     summary: プレビュー / detail-supplements
   - page: MOD-659-2.tsx.yaml
