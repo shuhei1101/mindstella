@@ -1,6 +1,8 @@
 // 表・ボード・カードが今描いている並び（ボードは列ごと）。詳細の一覧の並びの前後に使用し、URL には持たせない
 import { create } from "zustand";
 
+import type { PreviewTab } from "@/shared/core/preview-search";
+
 type ListOrderState = {
   /** 今描いている並び。表・カードは 1 つ、ボードは列の数だけ。一覧を描いていないときは空 */
   orders: readonly (readonly string[])[];
@@ -8,10 +10,10 @@ type ListOrderState = {
   setOrders: (orders: readonly (readonly string[])[]) => void;
   /** 画面を離れたときに空にする（`locating` は変えない） */
   clear: () => void;
-  /** 詳細パネルの「一覧で場所を表示する」で、一覧に画面に入る位置までスクロールさせる項目の ID。URL と履歴には持たせない */
-  locating: string | null;
-  /** 一覧にその項目までスクロールさせる */
-  requestLocate: (id: string) => void;
+  /** 詳細パネルの「一覧で場所を表示する」で、一覧に画面に入る位置までスクロールさせる項目の ID と、その項目を描く画面。URL と履歴には持たせない */
+  locating: { id: string; tab: PreviewTab } | null;
+  /** その画面の一覧にその項目までスクロールさせる（移る前の画面の一覧は依頼に触らない） */
+  requestLocate: (id: string, tab: PreviewTab) => void;
   /** スクロールし終えた（項目が一覧に無かった）ときに解除する */
   finishLocate: () => void;
 };
@@ -25,8 +27,8 @@ export const useListOrderStore = create<ListOrderState>()((set) => ({
     set({ orders: [] });
   },
   locating: null,
-  requestLocate: (id) => {
-    set({ locating: id });
+  requestLocate: (id, tab) => {
+    set({ locating: { id, tab } });
   },
   finishLocate: () => {
     set({ locating: null });

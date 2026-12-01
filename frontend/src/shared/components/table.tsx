@@ -242,14 +242,14 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
               </tr>
             ) : null}
             {table.getRowModel().rows.map(({ original: row }) => (
-              <TableRow key={row.id} data-id={row.id} aria-current={row.id === selectedId ? "true" : undefined} className={cn(row["withdrawn"] === true && "text-muted-foreground", row.id === selectedId && "bg-row-selected")}>
+              <TableRow key={row.id} data-id={row.id} className={cn(row["withdrawn"] === true && "text-muted-foreground", row.id === selectedId && "bg-row-selected")}>
                 {visible.map((column, position) => {
                   const content = selectableTags(column, row) ?? column.cell?.(row) ?? cellText(column.get === undefined ? row[column.key] : column.get(row));
                   return (
                     <TableCell key={column.key} style={pinStyle(position).style} className={cn(pinStyle(position).className, pinStyle(position).className !== false && (row.id === selectedId ? "bg-row-selected" : "bg-card"), column.key !== "title" && "whitespace-nowrap", column.num === true && "text-right")}>
                       {column.key === "title" ? (
                         <span className="inline-flex flex-wrap items-center gap-1">
-                          <button type="button" data-id={row.id} aria-describedby={`table-ids-${row.id}`} className="cursor-pointer text-left underline-offset-2 hover:underline" onClick={() => { onOpenItem(row.id, shownRows.map((shownRow) => shownRow.id)); }}>
+                          <button type="button" data-id={row.id} aria-current={row.id === selectedId ? "true" : undefined} aria-describedby={`table-ids-${row.id}`} className="cursor-pointer text-left underline-offset-2 hover:underline" onClick={() => { onOpenItem(row.id, shownRows.map((shownRow) => shownRow.id)); }}>
                             {column.cell === undefined ? <RecordText text={cellText(row["title"])} mode="marker" lookup={lookup} descriptionId={`table-ids-${row.id}`} /> : content}
                           </button>
                           <RowMarks withdrawn={row["withdrawn"] === true} kindMark={marks?.[row.id]} chosen={chosen?.has(row.id) === true} count={comments?.[row.id] ?? 0} pendingMark={pendingMarks?.[row.id]} />

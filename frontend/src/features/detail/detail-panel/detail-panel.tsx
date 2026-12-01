@@ -401,7 +401,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
           disabled: !visibleKinds.has(kind) ? "hidden" : kind === search.tab && !orders.some((order) => order.includes(id)) ? "filtered" : null,
           onLocate: () => {
             locateItem(kind);
-            requestLocate(id);
+            requestLocate(id, kind);
           },
         };
   return (

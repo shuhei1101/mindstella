@@ -136,14 +136,15 @@ const PublishOrders = ({ orders }: { orders: readonly (readonly string[])[] }) =
 };
 
 /** 詳細パネルの「一覧で場所を表示する」で依頼された項目の行・カードを、描いた後に画面に入る位置までスクロールして依頼を終える（項目が一覧に無ければ何もせずに終える） */
-const ScrollToLocated = ({ root, id, signature }: { root: { current: HTMLElement | null }; id: string | undefined; signature: string }) => {
+const ScrollToLocated = ({ root, kind, id, signature }: { root: { current: HTMLElement | null }; kind: Kind; id: string | undefined; signature: string }) => {
   const locating = useListOrderStore((state) => state.locating);
   useEffect(() => {
-    if (locating === null || locating !== id) return;
-    const key = CSS.escape(locating);
+    // 別の種類の画面へ移るとき、移る前の一覧が先に描き直されても依頼に触らない
+    if (locating?.tab !== kind || locating.id !== id) return;
+    const key = CSS.escape(locating.id);
     root.current?.querySelector(`[data-card="${key}"], [data-id="${key}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
     useListOrderStore.getState().finishLocate();
-  }, [locating, id, signature, root]);
+  }, [locating, kind, id, signature, root]);
   return null;
 };
 
@@ -335,7 +336,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
       {view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled })}
       <PublishOrders orders={orders} />
-      <ScrollToLocated root={listRef} id={search.id} signature={`${view}:${JSON.stringify(orders)}`} />
+      <ScrollToLocated root={listRef} kind={kind} id={search.id} signature={`${view}:${JSON.stringify(orders)}`} />
       <PublishCandidates groups={groups} apply={applyCandidate} />
       {drawerOpen ? (
         <FilterDrawer
