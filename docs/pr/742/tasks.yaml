@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T13:18:19.884047+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T15:48:48.879131+00:00'
   - process: モック作成
     status: skipped
     reason: 見た目は mdmark の部品が決め、表の上のボタンの形状は依頼に記載がある（判定フローチャート『モック要否』）
