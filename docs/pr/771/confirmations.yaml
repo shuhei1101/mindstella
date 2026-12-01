@@ -1,0 +1,19 @@
+confirmations:
+  - topic: 一時停止の間のボタンの並びとアイコン
+    decision: ごみ箱（録音を取り消す）・マイク（再開。一時停止の位置）・✓ の並びにする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: e52cfefc
+    thread: https://github.com/shuhei1101/mindstella/pull/771#discussion_r4754320115
+  - topic: 録音の取り消しの確認のモーダルの文言
+    decision: 「録音を取り消しますか」「話した内容は文字起こしせずに破棄します。」「キャンセル」「録音を取り消す」で進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: e52cfefc
+    thread: https://github.com/shuhei1101/mindstella/pull/771#discussion_r4754321360
+  - topic: 修正の入力の録音のボタンの大きさとトップバーの一時停止中の表示
+    decision: 修正の入力の録音のボタンを並ぶボタンと同じ 32px（タッチの端末は 44px）にし、トップバーは一時停止のアイコンと止まった経過の時間を出す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: e52cfefc
+    thread: https://github.com/shuhei1101/mindstella/pull/771#discussion_r4754322550

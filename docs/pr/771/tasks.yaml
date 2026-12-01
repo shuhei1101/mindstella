@@ -39,8 +39,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T12:08:48.616246+00:00'
   - process: モック作成
-    status: todo
+    status: done
     note: 録音中・一時停止の間のボタンの並び（要件の未確定の論点）と取り消しの確認のモーダル、修正の入力のボタンの大きさ
+    updated_by: planner
+    updated_at: '2026-12-01T12:54:43.340862+00:00'
   - process: データ設計
     status: skipped
     reason: 記録・設定のデータの構造は変わらない
