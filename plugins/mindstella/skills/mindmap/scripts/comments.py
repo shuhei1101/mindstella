@@ -105,7 +105,7 @@ class ReviewComment:
     target: str | None
     # 選んだ箇所
     loc: Location | None
-    # 前後の空白を除いた本文（一言を添えない案の選択は None で、キーを書き込まない）
+    # 前後の空白を除いた本文（案の選択は None で、キーを書き込まない）
     body: str | None
     # 溜めた日時
     created: str
@@ -149,7 +149,7 @@ class ReviewCommentView:
     # 向けた項目のタイトル（項目に紐づかないか、消えていれば None）
     target_title: str | None
     loc: dict[str, Any] | None
-    # 本文（一言を添えない案の選択は None）
+    # 本文（案の選択は None）
     body: str | None
     created: str
     # 返信先のスレッドの ID（新規スレッドの最初の書き込みは None）
@@ -165,7 +165,7 @@ class CommentInput:
     target: str | None
     loc: Location | None
     thread: str | None
-    # 前後の空白を除いた本文（案の選択で一言を引き渡さなければ None）
+    # 前後の空白を除いた本文（案の選択は None）
     body: str | None
     # 元に戻すときのコメントの ID と溜めた日時
     id: str | None
@@ -341,7 +341,10 @@ def update_comment(root: Path, comment_id: str, data: dict[str, Any]) -> ReviewC
     if not has_body and not has_loc and not has_choice:
         raise CommentInvalidError("body: body か loc か choice を渡してください")
     body = None
-    if has_body and data["body"] is not None:
+    if has_body:
+        # 本文を削除すること（null）は受けない
+        if data["body"] is None:
+            raise CommentInvalidError("body: null は受けません")
         body = _validate_body(data["body"])
     # 箇所は除外すること（null）だけを受ける
     if has_loc and data["loc"] is not None:
@@ -353,11 +356,12 @@ def update_comment(root: Path, comment_id: str, data: dict[str, Any]) -> ReviewC
     # その ID のコメントが無い
     if found is None:
         raise CommentNotFoundError(f"コメントがありません: {comment_id}")
-    # 案の選択でないコメントは、選んだ案も本文を削除することも受けない
+    # 案の選択でないコメントは、選んだ案を受けない
     if found.choice is None and has_choice:
         raise CommentInvalidError("choice: 案の選択のコメントだけが受けます")
-    if found.choice is None and has_body and data["body"] is None:
-        raise CommentInvalidError("body: 案の選択のコメントだけが null を受けます")
+    # 案の選択のコメントは、本文を受けない
+    if found.choice is not None and has_body:
+        raise CommentInvalidError("body: 案の選択のコメントは本文を受けません")
     if choice is not None and found.target is not None:
         reason = _check_choice(load_workspace(root), found.target, choice)
         if reason is not None:
@@ -562,8 +566,10 @@ def send_now(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[st
 def _parse_comment_input(data: dict[str, Any]) -> CommentInput:
     """溜める要求の `target`・`loc`・`thread`・`body`・`id`・`created`・`choice` の構造を確認する。"""
     has_choice = data.get("choice") is not None
-    # 案の選択は一言（本文）を引き渡さなくてよい
-    body = None if has_choice and data.get("body") is None else _validate_body(data.get("body"))
+    # 案の選択は本文を受けない
+    if has_choice and data.get("body") is not None:
+        raise CommentInvalidError("body: 案の選択には本文を渡せません")
+    body = None if has_choice else _validate_body(data.get("body"))
     target, loc, thread = _parse_destination(data)
     choice = None
     if has_choice:
@@ -678,14 +684,10 @@ def _write_user_choices(workspace: Workspace, choices: list[ReviewComment], *, a
     for comment in choices:
         target = str(comment.target)
         current = find_item(workspace, target).item.get(USER_CHOICE_KEY) or {}
-        # 同じ記号と一言の利用者の選択を持つ: 書き換えない
-        if current.get("key") == comment.choice and current.get("note") == comment.body:
+        # 同じ記号の利用者の選択を持つ: 書き換えない
+        if current.get("key") == comment.choice:
             continue
-        chosen: dict[str, Any] = {"key": comment.choice}
-        if comment.body is not None:
-            chosen["note"] = comment.body
-        chosen["at"] = at
-        updates.append((target, chosen))
+        updates.append((target, {"key": comment.choice, "at": at}))
     # 書き換える検討事項が無い
     if not updates:
         return False
