@@ -1,0 +1,51 @@
+id: LIB-489-33
+title: '@vitest/browser-playwright'
+lead: Vitest のテストを Playwright が動かす実ブラウザー（Chromium・WebKit）の中で回すブラウザーモードの provider。
+kind: ライブラリ
+version:
+  current: 5.1.0
+  latest: 5.1.2
+  checked_on: '2026-12-02'
+  source: package.json
+  pinning: vitest と同じバージョン（5.1.0）に固定する（`^` を付けない）。vitest を上げるときは一緒に上げる。peer の playwright は 1.65.1 に固定する
+catalogs:
+  - name: 使うもの
+    version: 5.1.0
+    entries:
+      - name: playwright()
+        kind: 関数
+        purpose: '`test.projects` のブラウザーのプロジェクトの `browser.provider` に渡す'
+      - name: browser.instances（chromium・webkit）
+        kind: 設定
+        purpose: IndexedDB・Web Locks を直接呼ぶモジュールのテスト（`*.browser.test.ts`）を Chromium と WebKit で回す
+      - name: npx playwright install chromium webkit
+        kind: コマンド
+        purpose: ブラウザーを `~/.cache/ms-playwright/` へ取得する（npm install では入らない）
+purl: pkg:npm/%40vitest/browser-playwright
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - vitest.config.ts
+upstream: vitest-dev/vitest
+verification:
+  state: 済
+  date: '2026-12-02'
+  detail: 'Chromium と WebKit で、IndexedDB の複合キー（[録音 ID, 連番]）への保存・読み出し・範囲の削除と、Web Locks の `ifAvailable` で持たれているロックを取れないこと・解放後に取れることを確かめた。WebKit では Blob を値にした `put` が `UnknownError: Error preparing Blob/File data to be stored in object store` で失敗し、ArrayBuffer なら通った（Chromium はどちらも通る）'
+license: MIT（playwright は Apache-2.0。開発用だけで配る物に入らない）
+official_url: https://vitest.dev/guide/browser/
+docs_url: https://vitest.dev/config/browser/playwright
+selection:
+  candidates: fake-indexeddb（jsdom のままメモリ上で IndexedDB を再現）・IndexedDBShim（SQLite の上に IndexedDB を組む）・単体テストは jsdom で論理だけを確かめ、実ブラウザーの挙動は結合テストに回す案
+  decision: '録音の断片の IndexedDB への保存と Web Locks の取り合いを、本物の挙動（iPad の Safari と同じ WebKit を含む）で回帰テストできる。fake-indexeddb は jsdom の Blob を例外なしで `{}` にしてしまう。作業 PR #778 の確認ログで合意した'
+  consequences: ブラウザーのプロジェクトで回すのは IndexedDB・Web Locks を直接呼ぶモジュールの `*.browser.test.ts` だけにし、それを使う側は jsdom で差し替えて回す。knowledge の規約『Unit / Component テスト』『テスト戦略』は単体テストを jsdom とするため、この例外を加える改訂を knowledge に起票する
+install: |-
+  ```bash
+  npm install --save-dev --save-exact @vitest/browser-playwright@5.1.0 playwright@1.65.1
+  npx playwright install chromium webkit
+  ```
+limitations:
+  - item: WebKit の IndexedDB の Blob
+    content: Playwright の WebKit（Linux のビルド）では Blob を IndexedDB の値にできない。断片は ArrayBuffer と MIME タイプで残し、読み出すときに Blob に戻す
+  - item: ストレージの共有
+    content: テストのファイルごとにブラウザーのコンテキストを作り直さないため、IndexedDB の中身がファイルをまたいで残る。データベースの名前をテストごとに一意にする
+visibility: internal
