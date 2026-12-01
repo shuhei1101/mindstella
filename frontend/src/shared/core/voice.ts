@@ -16,14 +16,20 @@ export const VOICE_TEXT = {
   awayReviewFailed: (label: string) => `${label}をレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。`,
   awaySendFailed: (label: string) => `${label}を送信できませんでした。文字起こしの結果は入力欄に残しています。`,
   awayTranscribeFailed: (label: string) => `${label}の文字起こしができませんでした。もう一度お試しください。`,
+  editFailed: "修正できませんでした。文字起こしの結果は入力欄に残しています。",
+  awayEditFailed: (label: string) => `${label}ができませんでした。文字起こしの結果は入力欄に残しています。`,
 } as const;
 
 /** 録音中の 1 回分。`stop` と `cancel` のどちらかを 1 回だけ呼ぶ */
 export type Recording = {
-  /** 録音を止め、マイクのトラックを全て止めて、録った音声を返却する */
+  /** 録音を止め、マイクのトラックを全て止めて、録った音声を返却する（一時停止を挟んだ録音は前と後を続けた 1 つの音声） */
   stop: () => Promise<Blob>;
   /** 録音を止めて捨て、マイクのトラックを全て止める */
   cancel: () => void;
+  /** 録音を一時停止し、音量を取るのをやめる（マイクのトラックは止めない） */
+  pause: () => void;
+  /** 一時停止した録音を続け、音量を取るのを再開する */
+  resume: () => void;
 };
 
 /** 録音を始められなかった理由（許可の拒否 / それ以外） */
@@ -57,22 +63,39 @@ const levelOf = (values: Uint8Array): number => {
   return Math.min(peak / 128, 1);
 };
 
-/** マイクの音量を WAVE_SAMPLE_MS ごとに取って通知し始め、止める関数を返却する（AudioContext が無ければ何もしない） */
-const watchLevels = (stream: MediaStream, onLevel: (level: number) => void): (() => void) => {
+/** 音量の取り込み。`pause` と `resume` で取るのを止めて再開し、`stop` で止めて音声の処理を閉じる */
+type LevelWatch = { pause: () => void; resume: () => void; stop: () => void };
+
+/** マイクの音量を WAVE_SAMPLE_MS ごとに取って通知し始める（AudioContext が無ければ何もしない） */
+const watchLevels = (stream: MediaStream, onLevel: (level: number) => void): LevelWatch => {
   const Context = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext;
-  if (Context === undefined) return () => {};
+  if (Context === undefined) return { pause: () => {}, resume: () => {}, stop: () => {} };
   const context = new Context();
   const analyser = context.createAnalyser();
   analyser.fftSize = 2048;
   context.createMediaStreamSource(stream).connect(analyser);
   const values = new Uint8Array(analyser.fftSize);
-  const timer = window.setInterval(() => {
-    analyser.getByteTimeDomainData(values);
-    onLevel(levelOf(values));
-  }, WAVE_SAMPLE_MS);
-  return () => {
+  let timer: number | null = null;
+  const resume = (): void => {
+    if (timer !== null) return;
+    timer = window.setInterval(() => {
+      analyser.getByteTimeDomainData(values);
+      onLevel(levelOf(values));
+    }, WAVE_SAMPLE_MS);
+  };
+  const pause = (): void => {
+    if (timer === null) return;
     window.clearInterval(timer);
-    void context.close();
+    timer = null;
+  };
+  resume();
+  return {
+    pause,
+    resume,
+    stop: () => {
+      pause();
+      void context.close();
+    },
   };
 };
 
@@ -100,9 +123,9 @@ export const startRecording = async (onLevel: (level: number) => void): Promise<
   recorder.addEventListener("dataavailable", (event: BlobEvent) => {
     if (keep) chunks.push(event.data);
   });
-  const stopLevels = watchLevels(stream, onLevel);
+  const levels = watchLevels(stream, onLevel);
   const release = (): void => {
-    stopLevels();
+    levels.stop();
     for (const track of stream.getTracks()) track.stop();
   };
   recorder.start();
@@ -119,6 +142,14 @@ export const startRecording = async (onLevel: (level: number) => void): Promise<
       keep = false;
       recorder.stop();
       release();
+    },
+    pause: () => {
+      recorder.pause();
+      levels.pause();
+    },
+    resume: () => {
+      recorder.resume();
+      levels.resume();
     },
   };
 };

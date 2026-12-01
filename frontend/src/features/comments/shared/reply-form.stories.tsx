@@ -72,5 +72,5 @@ export const VoiceReviewFailed: Story = { args: { thread: "TH-1", status: "voice
 /** ほかの入力欄で録音中・文字起こし中。マイクのボタンを押せない確認した目にし、キーボードの入力と「レビューに追加」はできる */
 export const VoiceBusy: Story = { args: { thread: "TH-1", voice: "disabled", voiceReason: "ほかの入力欄で音声入力中のため、音声で入力できません。", body: "D-2 も確認" } };
 
-/** 一時停止中（案 A）。コメントの入力と同じく、「録音を取り消す」「再開」「文字起こし」を並べる */
+/** 一時停止中。コメントの入力と同じく、「録音を取り消す」「再開」「文字起こし」を並べる */
 export const Paused: Story = { args: { thread: "TH-1", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };

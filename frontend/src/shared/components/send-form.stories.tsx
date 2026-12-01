@@ -4,7 +4,7 @@ import { expect, fn, screen, userEvent, within } from "storybook/test";
 
 import { useState, type ComponentProps } from "react";
 
-import { SendForm, type PausedLayout, type VoicePhase } from "@/shared/components/send-form";
+import { SendForm, type VoicePhase } from "@/shared/components/send-form";
 
 
 const meta = {
@@ -118,13 +118,10 @@ export const VoiceReviewFailed: Story = { args: { target: "D-022", status: "voic
 /** ほかの入力欄で録音中・文字起こし中。マイクのボタンを押せない確認した目にし、キーボードの入力と「レビューに追加」はできる */
 export const VoiceBusy: Story = { args: { target: "D-022", voice: "disabled", voiceReason: "ほかの入力欄で音声入力中のため、音声で入力できません。", body: "D-2 も確認" } };
 
-/** 一時停止中（案 A）。経過の時間と波形を止めて波形を薄くし、結果の行に一時停止のアイコンと止まった経過の時間を出す。一時停止の位置を「再開」にし、その左に「録音を取り消す」を追加して ✓ と 3 つ並べる */
+/** 一時停止中。経過の時間と波形を止めて波形を薄くし、結果の行に一時停止のアイコンと止まった経過の時間を出す。一時停止の位置を「再開」にし、その左に「録音を取り消す」を追加して ✓ と 3 つ並べる */
 export const Paused: Story = { args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
 
-/** 一時停止中（案 B）。一時停止の位置を「録音を取り消す」にし、その左に「再開」を追加して ✓ と 3 つ並べる */
-export const PausedLayoutB: Story = { args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65], pausedLayout: "b" } };
-
-/** 最も狭い幅（320px）の一時停止中（案 A）。3 つのボタンは入力欄の右に並んだまま、波形の幅だけが縮む */
+/** 最も狭い幅（320px）の一時停止中。3 つのボタンは入力欄の右に並んだまま、波形の幅だけが縮む */
 export const PausedNarrow: Story = {
   args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] },
   decorators: [(Story) => <div style={{ inlineSize: "320px" }}><Story /></div>],
@@ -146,24 +143,17 @@ const PauseStage = (props: ComponentProps<typeof SendForm>) => {
 };
 
 /** 押した位置にフォーカスが残る確認の手順。一時停止を押したら一時停止の位置のボタンへ、再開を押したら一時停止へフォーカスが残る */
-const checkPauseFocus = async (canvasElement: HTMLElement, layout: PausedLayout): Promise<void> => {
+const checkPauseFocus = async (canvasElement: HTMLElement): Promise<void> => {
   const canvas = within(canvasElement);
   await userEvent.click(canvas.getByRole("button", { name: "一時停止" }));
-  await expect(document.activeElement).toBe(canvas.getByRole("button", { name: layout === "a" ? "再開" : "録音を取り消す" }));
+  await expect(document.activeElement).toBe(canvas.getByRole("button", { name: "再開" }));
   await userEvent.click(canvas.getByRole("button", { name: "再開" }));
   await expect(document.activeElement).toBe(canvas.getByRole("button", { name: "一時停止" }));
 };
 
-/** 一時停止・再開を押しても、押した位置にフォーカスが残る（案 A） */
+/** 一時停止・再開を押しても、押した位置にフォーカスが残る */
 export const PauseResumeFocus: Story = {
   args: { target: "D-022", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] },
   render: (args) => <PauseStage {...args} />,
-  play: async ({ canvasElement }) => checkPauseFocus(canvasElement, "a"),
-};
-
-/** 一時停止・再開を押しても、押した位置にフォーカスが残る（案 B） */
-export const PauseResumeFocusLayoutB: Story = {
-  args: { target: "D-022", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65], pausedLayout: "b" },
-  render: (args) => <PauseStage {...args} />,
-  play: async ({ canvasElement }) => checkPauseFocus(canvasElement, "b"),
+  play: async ({ canvasElement }) => checkPauseFocus(canvasElement),
 };

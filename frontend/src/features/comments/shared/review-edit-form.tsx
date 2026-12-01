@@ -50,7 +50,7 @@ const EditMessage = ({ voice, elapsed, message, voiceStatus, voiceDetail }: { vo
   );
 };
 
-export const ReviewEditForm = ({ id, label, body, error = null, saving = false, voice, voiceReason = null, elapsed = 0, levels = [], voiceStatus = "idle", voiceDetail = null, onBodyChange, onSubmit, onCancel, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, pausedLayout }: ReviewEditFormProps) => {
+export const ReviewEditForm = ({ id, label, body, error = null, saving = false, voice, voiceReason = null, elapsed = 0, levels = [], voiceStatus = "idle", voiceDetail = null, onBodyChange, onSubmit, onCancel, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked }: ReviewEditFormProps) => {
   const [empty, setEmpty] = useState(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
@@ -123,7 +123,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
         {voice === undefined ? (
           actions
         ) : (
-          <VoiceButtons doneRef={doneRef} size="compact" voice={voice} voiceReason={voiceReason} submit={actions} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} pausedLayout={pausedLayout} onDone={() => onVoiceDone?.()} onBlocked={onVoiceBlocked} />
+          <VoiceButtons doneRef={doneRef} size="compact" voice={voice} voiceReason={voiceReason} submit={actions} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onDone={() => onVoiceDone?.()} onBlocked={onVoiceBlocked} />
         )}
       </div>
     </form>

@@ -84,6 +84,8 @@ const NewThreadForm = ({ free, setFree }: { free: FreeState; setFree: (next: Fre
               entered={voice.entered}
               onVoiceStart={() => void voice.onVoiceStart()}
               onVoiceCancel={voice.onVoiceCancel}
+              onVoicePause={voice.onVoicePause}
+              onVoiceResume={voice.onVoiceResume}
               onVoiceDone={() => void voice.onVoiceDone()}
               onVoiceBlocked={voice.onVoiceBlocked}
               onInput={(next) => {

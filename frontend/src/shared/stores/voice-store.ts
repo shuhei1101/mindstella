@@ -1,7 +1,7 @@
 // 画面で 1 つの音声入力。録音を始めた入力欄の部品が除外されても、録音と文字起こしを続ける
 import { create } from "zustand";
 
-import { addComment, postTranscription, saveDraft, sendNow } from "@/shared/api/generated/preview";
+import { addComment, postTranscription, saveDraft, sendNow, updateComment } from "@/shared/api/generated/preview";
 import { AppError } from "@/shared/core/app-error";
 import type { Location } from "@/shared/core/records";
 import { acquireWakeLock, insertAtCursor, pushLevel, RecordingError, startRecording, VOICE_TEXT, type Recording, type RecordingFailure } from "@/shared/core/voice";
@@ -29,7 +29,7 @@ export type VoiceInput = {
 
 /** いま録音・文字起こししている入力欄 */
 export type VoiceSession = VoiceInput & {
-  phase: "recording" | "transcribing";
+  phase: "recording" | "paused" | "transcribing";
   /** 経過の秒数 */
   elapsed: number;
   levels: number[];
@@ -37,9 +37,9 @@ export type VoiceSession = VoiceInput & {
   ticket: number;
 };
 
-/** 文字起こしを終えた結果（`discarded` は文字起こし中に録音を捨てたため、何もしなかった）。`body` は入力欄に残す中身、`caret` は挿入した文字の後ろの位置（`inserted` だけ）、`count` は溜めた後のレビュー中の件数（`reviewed` だけ）、`entered` は Claude Code へ入力したか（`sent` だけ）、`reason` は使用できない理由（`unavailable` だけ） */
+/** 文字起こしを終えた結果（`discarded` は文字起こし中に録音を捨てたため、何もしなかった。`edited` は修正の入力で書き込みを修正した）。`body` は入力欄に残す中身、`caret` は挿入した文字の後ろの位置（`inserted` だけ）、`count` は溜めた後のレビュー中の件数（`reviewed` だけ）、`entered` は Claude Code へ入力したか（`sent` だけ）、`reason` は使用できない理由（`unavailable` だけ） */
 export type VoiceResult = {
-  kind: "reviewed" | "sent" | "inserted" | "failed" | "unavailable" | "discarded";
+  kind: "reviewed" | "sent" | "inserted" | "edited" | "failed" | "unavailable" | "discarded";
   body: string;
   caret: number | null;
   count: number | null;
@@ -76,7 +76,7 @@ type VoiceState = {
 
 const useVoiceStore = create<VoiceState>()(() => ({ session: null, notice: null, results: {} }));
 
-/** 録音中の 1 回分（`session` が `recording` の間だけ持つ） */
+/** 録音中の 1 回分（`session` が `recording`・`paused` の間だけ持つ） */
 let recording: Recording | null = null;
 /** 画面の消灯の抑止を解く関数（抑止していなければ null） */
 let releaseWakeLock: (() => void) | null = null;
@@ -95,10 +95,16 @@ const isRecording = (ticket: number): boolean => {
   return session?.ticket === ticket && session.phase === "recording";
 };
 
+/** 今の番号の録音中か一時停止中の session があるか（画面の消灯の抑止を保つ間） */
+const isCapturing = (ticket: number): boolean => {
+  const { session } = useVoiceStore.getState();
+  return session?.ticket === ticket && (session.phase === "recording" || session.phase === "paused");
+};
+
 /** 画面の消灯の抑止を求める。待つ間に録音が終わった・もう抑止していたら解く */
 const lock = async (ticket: number): Promise<void> => {
   const release = await acquireWakeLock();
-  if (!isRecording(ticket) || releaseWakeLock !== null) {
+  if (!isCapturing(ticket) || releaseWakeLock !== null) {
     release();
     return;
   }
@@ -129,7 +135,7 @@ const abandon = (): void => {
 // 画面が見えたとき、録音中なら抑止を求め修正する（ブラウザは画面が隠れると抑止を解く）
 document.addEventListener("visibilitychange", () => {
   const { session } = useVoiceStore.getState();
-  if (document.visibilityState !== "visible" || session?.phase !== "recording") return;
+  if (document.visibilityState !== "visible" || (session?.phase !== "recording" && session?.phase !== "paused")) return;
   releaseWakeLock = null;
   void lock(session.ticket);
 });
@@ -166,15 +172,39 @@ export const startVoice = async (input: VoiceInput): Promise<RecordingFailure | 
   }
   targets.set(input.key, { destination: input.destination, view: input.view });
   useVoiceStore.setState({ session: { ...input, phase: "recording", elapsed: 0, levels: [], ticket } });
-  timer = window.setInterval(() => {
-    const { session } = useVoiceStore.getState();
-    if (session !== null && isRecording(ticket)) useVoiceStore.setState({ session: { ...session, elapsed: session.elapsed + 1 } });
-  }, 1000);
+  startTimer(ticket);
   await lock(ticket);
   return null;
 };
 
-/** 録音を捨てて抑止を解く（× を押したとき） */
+/** 1 秒ごとに経過の時間を進めるタイマーを張る（録音中の間だけ進める） */
+const startTimer = (ticket: number): void => {
+  stopTimer();
+  timer = window.setInterval(() => {
+    const { session } = useVoiceStore.getState();
+    if (session !== null && isRecording(ticket)) useVoiceStore.setState({ session: { ...session, elapsed: session.elapsed + 1 } });
+  }, 1000);
+};
+
+/** 録音を一時停止し、経過の時間と音量の取得を止める（画面の消灯の抑止は保つ）。録音中でなければ何もしない */
+export const pauseVoice = (): void => {
+  const { session } = useVoiceStore.getState();
+  if (session?.phase !== "recording" || recording === null) return;
+  recording.pause();
+  stopTimer();
+  useVoiceStore.setState({ session: { ...session, phase: "paused" } });
+};
+
+/** 一時停止した録音を続け、経過の時間を止めた値から進める。一時停止中でなければ何もしない */
+export const resumeVoice = (): void => {
+  const { session } = useVoiceStore.getState();
+  if (session?.phase !== "paused" || recording === null) return;
+  recording.resume();
+  useVoiceStore.setState({ session: { ...session, phase: "recording" } });
+  startTimer(session.ticket);
+};
+
+/** 録音を捨てて抑止を解く（一時停止の間の「録音を取り消す」を確認のモーダルで確定したとき） */
 export const cancelVoice = (): void => {
   abandon();
 };
@@ -208,8 +238,20 @@ const deliver = async (destination: VoiceDestination, inserted: { value: string;
   }
 };
 
+/** 挿入した全文で、修正の入力の書き込みを「修正」と同じく修正する（`insert` は挿入だけ） */
+const deliverEdit = async (destination: Extract<VoiceDestination, { review: string }>, inserted: { value: string; caret: number }, action: VoiceAction): Promise<VoiceResult> => {
+  if (action === "insert") return resultOf("inserted", inserted.value, { caret: inserted.caret });
+  try {
+    await updateComment(destination.review, { body: inserted.value });
+    return resultOf("edited", inserted.value);
+  } catch (error) {
+    // 修正できなかった: 挿入した中身と位置を入力欄に残す
+    return resultOf("failed", inserted.value, { caret: inserted.caret, detail: error instanceof AppError ? error.message : VOICE_TEXT.editFailed });
+  }
+};
+
 /** 失敗した段階（入力欄が画面に無い間の通知の文を選ぶ） */
-type VoiceStage = "transcribe" | VoiceAction;
+type VoiceStage = "transcribe" | "edit" | VoiceAction;
 
 /** 録った音声を文字起こしし、挿入して設定の挙動で溜める・送信する */
 const transcribeAndDeliver = async ({ audio, destination, input, alive }: { audio: Blob; destination: VoiceDestination; input: VoiceFinishInput; alive: () => boolean }): Promise<{ result: VoiceResult; stage: VoiceStage }> => {
@@ -228,20 +270,22 @@ const transcribeAndDeliver = async ({ audio, destination, input, alive }: { audi
   if (!alive()) return { result: resultOf("discarded", input.body), stage: "transcribe" };
   // 話し声が無かった: 溜めも送信もしない
   if (text.trim() === "") return { result: resultOf("failed", input.body, { detail: VOICE_TEXT.failed }), stage: "transcribe" };
-  // 修正の入力は設定によらず挿入だけにする（修正は利用者が「修正」で確定する）
-  const action = isReview(destination) ? "insert" : (input.action ?? "review");
-  return { result: await deliver(destination, insertAtCursor(input.body, input.start, input.end, text), action), stage: action };
+  const action = input.action ?? "review";
+  const inserted = insertAtCursor(input.body, input.start, input.end, text);
+  // 修正の入力は設定の挙動で書き込みを修正するか、挿入だけにする
+  if (isReview(destination)) return { result: await deliverEdit(destination, inserted, action), stage: "edit" };
+  return { result: await deliver(destination, inserted, action), stage: action };
 };
 
 /** 入力欄が画面に無い間に失敗したときの通知の文 */
 const awayText = (stage: VoiceStage, label: string): string =>
-  stage === "review" ? VOICE_TEXT.awayReviewFailed(label) : stage === "send" ? VOICE_TEXT.awaySendFailed(label) : VOICE_TEXT.awayTranscribeFailed(label);
+  stage === "review" ? VOICE_TEXT.awayReviewFailed(label) : stage === "send" ? VOICE_TEXT.awaySendFailed(label) : stage === "edit" ? VOICE_TEXT.awayEditFailed(label) : VOICE_TEXT.awayTranscribeFailed(label);
 
 /** 文字起こしを終える。入力欄が画面に無い間に終わったら下書きへ適用し、失敗だけを通知する */
 export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult> => {
   const { session } = useVoiceStore.getState();
   const current = recording;
-  if (session === null || session.phase !== "recording" || current === null) return resultOf("failed", input.body, { detail: VOICE_TEXT.failed });
+  if (session === null || (session.phase !== "recording" && session.phase !== "paused") || current === null) return resultOf("failed", input.body, { detail: VOICE_TEXT.failed });
   recording = null;
   stopTimer();
   unlock();
@@ -254,6 +298,8 @@ export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult>
   const { result, stage } = transcribed;
   useVoiceStore.setState({ session: null });
   if (input.mounted()) return result;
+  // 画面に無い間に修正できた: 修正の入力を開き直したときに入れるものは無い
+  if (result.kind === "edited") return result;
   // 修正の入力の結果は下書きへ適用しない（修正の入力を開き直したときに適用する）
   if (result.kind !== "unavailable" && !isReview(session.destination)) {
     try {
