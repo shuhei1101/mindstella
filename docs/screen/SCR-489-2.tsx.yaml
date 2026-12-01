@@ -103,9 +103,9 @@ elements:
       - name: label
         value: 新規スレッド
       - name: voice
-        value: 文字起こしの可否（GET /w/{workspace}/api/transcription）の available と、ブラウザが navigator.mediaDevices.getUserMedia を持つか、録音・文字起こしの進み（画面で 1 つの音声入力の状態）から決める。使えないときと、ほかの入力欄で録音・文字起こし中のときは disabled
+        value: 文字起こしの可否（GET /w/{workspace}/api/transcription）の available と、ブラウザが navigator.mediaDevices.getUserMedia を持つか、録音・文字起こしの進み（画面で 1 つの音声入力の状態）から決める。使えないときと、ほかの入力欄で録音・文字起こし中のときと、ほかの入力欄に戻す対象の残っている録音があるときは disabled。この入力欄に戻す対象の残っている録音があり、トップバーの「入力欄を開く」で開いたときは restored
       - name: voiceReason
-        value: 文字起こしの可否.detail（ブラウザがマイクを使えないときは画面が持つ文「このページではマイクを使用できません。HTTPS か localhost の URL で開いてください。」、ほかの入力欄で音声入力中のときは「ほかの入力欄で音声入力中のため、音声で入力できません。」）
+        value: 文字起こしの可否.detail（ブラウザがマイクを使えないときは画面が持つ文「このページではマイクを使用できません。HTTPS か localhost の URL で開いてください。」、ほかの入力欄で音声入力中のときは「ほかの入力欄で音声入力中のため、音声で入力できません。」、ほかの入力欄に戻す対象の残っている録音があるときは「残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。」）
       - name: elapsed
         value: 録音を始めてからの秒数（画面が 1 秒ごとに進め、一時停止の間は止める）
       - name: levels
