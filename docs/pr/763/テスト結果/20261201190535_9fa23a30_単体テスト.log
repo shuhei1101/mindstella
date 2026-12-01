@@ -1,0 +1,96 @@
+$ pytest tests/unit --basetemp=/tmp/ms763-pytest/base
+# --basetemp は /tmp/pytest-of-{利用者} が別の利用者の持ち物で書けない端末のため付けた
+        # 実行
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        # 検証
+        final = state.read_session(tmp_path, WORKSPACE_ID)
+        assert final is not None
+        assert final.responding is True
+>       assert final.specified_account == "/last"
+E       AssertionError: assert None == '/last'
+E        +  where None = SessionState(session='S-0123456789ab', status='running', started_at='2026-11-15T00:00:00+00:00', claude_session_id=Non...ing=False, last_error=None, claude_config_dir=None, restart_reason=None, balancer_account=None, specified_account=None).specified_account
+
+tests/unit/scripts/test_state.py:308: AssertionError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_state.py::test_set_specified_account_concurrent
+  /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/_pytest/threadexception.py:58: PytestUnhandledThreadExceptionWarning: Exception in thread Thread-187 (set_accounts)
+  
+  Traceback (most recent call last):
+    File "/home/shuhei2441/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/threading.py", line 1075, in _bootstrap_inner
+      self.run()
+    File "/home/shuhei2441/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/threading.py", line 1012, in run
+      self._target(*self._args, **self._kwargs)
+    File "/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-session-restart-with-account/tests/unit/scripts/test_state.py", line 283, in set_accounts
+      state.set_specified_account(tmp_path, WORKSPACE_ID, f"/a{number}")
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  AttributeError: module 'state' has no attribute 'set_specified_account'
+  
+  Enable tracemalloc to get traceback where the object was allocated.
+  See https://docs.pytest.org/en/stable/how-to/capture-warnings.html#resource-warnings for more info.
+    warnings.warn(pytest.PytestUnhandledThreadExceptionWarning(msg))
+
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_serve.py::test_session_response_when_no_access
+FAILED tests/unit/scripts/test_serve.py::test_session_restart_response - Type...
+FAILED tests/unit/scripts/test_serve.py::test_session_restart_response_when_refused[origin]
+FAILED tests/unit/scripts/test_serve.py::test_session_restart_response_when_refused[restarting]
+FAILED tests/unit/scripts/test_serve.py::test_session_restart_response_with_account[account]
+FAILED tests/unit/scripts/test_serve.py::test_session_restart_response_with_account[empty]
+FAILED tests/unit/scripts/test_serve.py::test_session_restart_response_when_body_invalid[account-type]
+FAILED tests/unit/scripts/test_serve.py::test_session_restart_response_when_body_invalid[resume-type]
+FAILED tests/unit/scripts/test_serve.py::test_session_restart_response_when_body_invalid[not-json]
+FAILED tests/unit/scripts/test_sessions.py::test_list_sessions_when_never_created
+FAILED tests/unit/scripts/test_sessions.py::test_list_sessions[running] - Key...
+FAILED tests/unit/scripts/test_sessions.py::test_list_sessions[crashed] - Key...
+FAILED tests/unit/scripts/test_sessions.py::test_list_sessions[stopping] - Ke...
+FAILED tests/unit/scripts/test_sessions.py::test_create_session_records_specified_account[specified]
+FAILED tests/unit/scripts/test_sessions.py::test_create_session_records_specified_account[none]
+FAILED tests/unit/scripts/test_sessions.py::test_create_session_records_specified_account[kept]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_with_specified_account[api]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_with_specified_account[rate-limit]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_with_specified_account[usage-threshold]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_release_off
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_specified_account_unavailable[release-on]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_specified_account_unavailable[release-off]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_account_switched[new]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_account_switched[resume]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_account_missing
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_switch_account_unavailable[release-on]
+FAILED tests/unit/scripts/test_sessions.py::test_restart_session_when_switch_account_unavailable[release-off]
+FAILED tests/unit/scripts/test_sessions.py::test_screen_session_status[never_created]
+FAILED tests/unit/scripts/test_sessions.py::test_screen_session_status[unregistered]
+FAILED tests/unit/scripts/test_sessions.py::test_screen_session_status[running]
+FAILED tests/unit/scripts/test_sessions.py::test_screen_session_status[crashed]
+FAILED tests/unit/scripts/test_sessions.py::test_screen_session_status[launch_record_missing]
+FAILED tests/unit/scripts/test_state.py::test_read_specified_account - Attrib...
+FAILED tests/unit/scripts/test_state.py::test_set_specified_account[session-and-account]
+FAILED tests/unit/scripts/test_state.py::test_set_specified_account[session-and-release]
+FAILED tests/unit/scripts/test_state.py::test_set_specified_account[no-session]
+FAILED tests/unit/scripts/test_state.py::test_set_specified_account_concurrent
+37 failed, 1897 passed, 1 skipped, 6 warnings in 37.94s
+
+$ npx vitest run frontend/src/features/settings/workspace-settings
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-session-restart-with-account
+
+
+ Test Files  3 passed (3)
+      Tests  11 passed (11)
+   Start at  19:06:12
+   Duration  3.29s (environment 31%, import 23%, tests 23%, transform 15%, setup 9%)
+
+
+# 実装の前から pass したテスト（作業ブランチに振る舞いがある）
+# - session-account-field.test.tsx（3 件）: frontend/src/features/settings/workspace-settings/components/session-account-field.tsx の SessionAccountField。ccaf91c6・83f4cd52（モック作成の工程）で入れた
+# - use-session-account.test.tsx（4 件）: frontend/src/features/settings/workspace-settings/use-session-account.ts の useSessionAccount。ccaf91c6・83f4cd52（モック作成の工程）で入れた
