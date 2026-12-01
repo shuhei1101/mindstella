@@ -2091,6 +2091,11 @@ files:
   related:
   - to: MOD-721-2
     type: implements
+- path: src/shared/hooks/use-overflows.ts
+  name: 中身のはみ出しの測定のフック
+  description: 1 行に省略・折りたたみした要素の中身が、見えている幅か高さを超えたかを測り、大きさが変わったら測り直す。省略した文の開閉のボタンを出す条件を変更するときに参照する。
+  tags:
+  - tool:react
 - path: src/shared/components/band-fold.tsx
   name: 通知のバーの本文の折りたたみ
   description: トップバーの下の通知・警告のバーの本文を、狭い幅では 1 行に折りたたみ、収まらないときだけ本文の横の開閉のボタンで全文を開く。通知のバーの狭い幅の見せ方を変更するときに参照する。
