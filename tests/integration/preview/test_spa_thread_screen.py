@@ -36,8 +36,8 @@ UPDATE_TIMEOUT_MS = 10_000
 # 改行の無い 3000 文字を超える書き込みの本文（スレッドのタイトルは書き込みの 1 行目になる）
 LONG_FIRST_LINE = "長文の音声入力の書き込みから作ったスレッドのタイトル。" * 120
 
-# 見出しのタイトルを省略する行数の上限（2 行に余裕を追加した値）と、全文を開いた間の最大の高さ（px）
-CLAMP_LINES_LIMIT = 2.5
+# 見出しのタイトルを 1 行に省略したとみなす行数の上限（1 行に余裕を追加した値）と、全文を開いた間の最大の高さ（px）
+ONE_LINE_LIMIT = 1.5
 TITLE_EXPANDED_MAX_PX = 288
 
 # 要素の高さが行の高さの何行分かを返却する
@@ -496,25 +496,28 @@ def test_older_posts_folded(page: Page, write_review_preview: WriteReviewPreview
     expect(more).to_be_visible()
 
 
-def test_title_collapsed_on_scroll(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
-    """並びが一番上のときは見出しのタイトルを 2 行で省略して「続きを表示」を出し、スクロールした後は 1 行にして `title` に全文を持つ（正常系）。"""
+def test_title_same_on_scroll(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
+    """書き込みの並びが一番上でもスクロールした後でも、見出しのタイトルを 1 行にして `title` に全文を持ち、下の行に「続きを表示」を出し、見出しの高さを変えない（正常系）。"""
     # 準備
     url, _ = write_review_preview(make_item("D-1"), threads=(_long_thread(make_post, make_thread),))
     open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
     title = _panel(page).locator("[data-part='thread-title']")
+    heading = _panel(page).locator("h2").first
     expect(_panel(page).locator("article[data-post-id='TH-1-7']")).to_be_focused()
     # 実行（一番上へ戻す）
     _panel(page).locator("ol").first.evaluate("(list) => { list.scrollTop = 0; list.dispatchEvent(new Event('scroll')); }")
     # 検証
-    expect(title).not_to_have_attribute("data-collapsed", "")
     expect(title).to_have_attribute("data-clamped", "")
+    expect(title.locator("span[id]").first).to_have_attribute("title", "長いスレッドのタイトル。" * 8)
     expect(_panel(page).get_by_role("button", name="タイトルの続きを表示")).to_be_visible()
+    top_height = heading.evaluate("(element) => element.getBoundingClientRect().height")
     # 実行（スクロールする）
     _panel(page).locator("ol").first.evaluate("(list) => { list.scrollTop = 200; list.dispatchEvent(new Event('scroll')); }")
     # 検証
-    expect(title).to_have_attribute("data-collapsed", "")
+    expect(title).to_have_attribute("data-clamped", "")
     expect(title.locator("span[id]").first).to_have_attribute("title", "長いスレッドのタイトル。" * 8)
-    expect(_panel(page).get_by_role("button", name="タイトルの続きを表示")).to_have_count(0)
+    expect(_panel(page).get_by_role("button", name="タイトルの続きを表示")).to_be_visible()
+    assert heading.evaluate("(element) => element.getBoundingClientRect().height") == top_height
 
 
 def _first_long_post_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, Any]:
@@ -522,8 +525,8 @@ def _first_long_post_thread(make_post: MakePost, make_thread: MakeThread) -> dic
     return make_thread("TH-1", make_post("TH-1-1", body=LONG_FIRST_LINE, read=True))
 
 
-def test_long_title_clamped_on_open(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
-    """3000 文字を超える書き込みから作ったスレッドを開いた直後から、見出しのタイトルを 2 行で省略して「続きを表示」を出す（正常系）。"""
+def test_long_title_truncated_on_open(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
+    """3000 文字を超える書き込みから作ったスレッドを開いた直後から、見出しのタイトルを 1 行に省略して `title` に全文を持ち、「続きを表示」を出す（正常系）。"""
     # 準備
     url, _ = write_review_preview(make_item("D-1"), threads=(_first_long_post_thread(make_post, make_thread),))
     # 実行
@@ -533,12 +536,12 @@ def test_long_title_clamped_on_open(page: Page, write_review_preview: WriteRevie
     # 検証
     expect(button).to_have_attribute("aria-expanded", "false")
     expect(title).to_have_attribute("data-clamped", "")
-    expect(title).not_to_have_attribute("data-collapsed", "")
-    assert title.locator("span[id]").first.evaluate(TITLE_LINES_JS) < CLAMP_LINES_LIMIT
+    expect(title.locator("span[id]").first).to_have_attribute("title", LONG_FIRST_LINE)
+    assert title.locator("span[id]").first.evaluate(TITLE_LINES_JS) < ONE_LINE_LIMIT
 
 
 def test_long_title_expand(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
-    """「続きを表示」で全文を出して見出しの中で 288px までにしてスクロールさせ、「折りたたむ」で 2 行に戻す（正常系）。"""
+    """「続きを表示」で全文を出して見出しの中で 288px までにしてスクロールさせ、「折りたたむ」で 1 行に戻す（正常系）。"""
     # 準備
     url, _ = write_review_preview(make_item("D-1"), threads=(_first_long_post_thread(make_post, make_thread),))
     open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
@@ -555,6 +558,7 @@ def test_long_title_expand(page: Page, write_review_preview: WriteReviewPreview,
     _panel(page).get_by_role("button", name="タイトルを折りたたむ").click()
     # 検証（折りたたむ）
     expect(title).to_have_attribute("data-clamped", "")
+    assert title.locator("span[id]").first.evaluate(TITLE_LINES_JS) < ONE_LINE_LIMIT
 
 
 @pytest.mark.parametrize("narrowed", [pytest.param(False, id="width-360"), pytest.param(True, id="panel-320")])
@@ -568,7 +572,7 @@ def test_long_title_no_horizontal_scroll(
     narrowed: bool,
     expanded: bool,
 ) -> None:
-    """3000 文字を超える書き込みのスレッドの見出しは、2 行の省略でも全文でも、幅 360px と最も狭めたパネルでパネルの右端を超えない（正常系）。"""
+    """3000 文字を超える書き込みのスレッドの見出しは、1 行の省略でも全文でも、幅 360px と最も狭めたパネルでパネルの右端を超えない（正常系）。"""
     # 準備
     url, _ = write_review_preview(make_item("D-1"), threads=(_first_long_post_thread(make_post, make_thread),))
     page.set_viewport_size(WIDE_SIZE if narrowed else NARROWEST_SIZE)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from playwright.sync_api import Browser, expect
 
@@ -9,18 +11,19 @@ from .storybook_react_fixture_types import OpenStory
 
 # 部品設計の状態
 STATES = (
-    "shared-threadtitle--full-six-lines",
+    "shared-threadtitle--truncated",
     "shared-threadtitle--expanded",
     "shared-threadtitle--long-text",
     "shared-threadtitle--long-text-expanded",
     "shared-threadtitle--short",
-    "shared-threadtitle--collapsed",
-    "shared-threadtitle--full-three-lines",
     "shared-threadtitle--long-word",
-    "shared-threadtitle--long-word-collapsed",
+    "shared-threadtitle--long-word-expanded",
     "shared-threadtitle--title-id-links",
-    "shared-threadtitle--title-id-links-collapsed",
+    "shared-threadtitle--title-id-links-truncated",
 )
+
+# 1 行に省略したとみなす行の数の上限（行の高さの 1 行ぶんに丸めの余裕を足す）
+_ONE_LINE_LIMIT = 1.5
 
 # 全文を開いた間の見出しの中の最大の高さ（px。部品設計『スレッドの見出しのタイトル』の LongTextExpanded）
 _EXPANDED_MAX_HEIGHT_PX = 288
@@ -53,9 +56,13 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
     assert page_errors == []
 
 
-@pytest.mark.parametrize("state", ["shared-threadtitle--full-six-lines", "shared-threadtitle--full-three-lines", "shared-threadtitle--long-text"])
-def test_clamped(open_story: OpenStory, state: str) -> None:
-    """並びが一番上で 2 行を超えるタイトルは 2 行で省略し、下に「続きを表示」を出す。パネルの幅を超えない（正常系）。"""
+# 開閉のボタンの上端が、タイトルの要素の下端以上にある（タイトルの下の行に並ぶ）
+_BUTTON_BELOW_JS = """([text, button]) => button.getBoundingClientRect().top >= text.getBoundingClientRect().bottom - 1"""
+
+
+@pytest.mark.parametrize("state", ["shared-threadtitle--truncated", "shared-threadtitle--long-text", "shared-threadtitle--long-word", "shared-threadtitle--title-id-links-truncated"])
+def test_truncated(open_story: OpenStory, state: str) -> None:
+    """1 行に収まらないタイトルは 1 行にして末尾を省き、`title` に全文を持ち、タイトルの下の行に「続きを表示」を出す。パネルの幅を超えない（正常系）。"""
     # 準備・実行
     page = open_story(state)
     title = page.locator("[data-part='thread-title']")
@@ -65,25 +72,15 @@ def test_clamped(open_story: OpenStory, state: str) -> None:
     expect(title).to_have_attribute("data-clamped", "")
     expect(button).to_have_attribute("aria-expanded", "false")
     expect(button).to_have_text("続きを表示")
-    assert text.evaluate(_LINES_JS) < 2.5
-    assert title.get_attribute("title") is None
+    assert text.get_attribute("title") == text.text_content()
+    assert text.evaluate(_LINES_JS) < _ONE_LINE_LIMIT
+    assert page.evaluate(_BUTTON_BELOW_JS, [text.element_handle(), button.element_handle()])
     assert page.evaluate(_NO_PAGE_SCROLL_JS)
 
 
-def test_long_word(open_story: OpenStory) -> None:
-    """1 単語の長い英字も、パネルの幅で折り返して横にはみ出さない（正常系）。"""
-    # 準備・実行
-    page = open_story("shared-threadtitle--long-word")
-    title = page.locator("[data-part='thread-title']")
-    # 検証
-    expect(title).not_to_have_attribute("data-collapsed", "")
-    assert title.evaluate("(element) => element.scrollWidth <= element.clientWidth")
-    assert page.evaluate(_NO_PAGE_SCROLL_JS)
-
-
-@pytest.mark.parametrize("state", ["shared-threadtitle--expanded", "shared-threadtitle--long-text-expanded"])
+@pytest.mark.parametrize("state", ["shared-threadtitle--expanded", "shared-threadtitle--long-text-expanded", "shared-threadtitle--long-word-expanded"])
 def test_expanded(open_story: OpenStory, state: str) -> None:
-    """「続きを表示」を押すと全文を出し、見出しの中で 288px までにしてスクロールさせ、「折りたたむ」にする（正常系）。"""
+    """「続きを表示」を押すと全文をパネルの幅で折り返して出し、見出しの中で 288px までにしてスクロールさせ、下の行のボタンを「折りたたむ」にする（正常系）。"""
     # 準備・実行
     page = open_story(state)
     button = page.get_by_role("button", name="タイトルを折りたたむ")
@@ -92,8 +89,11 @@ def test_expanded(open_story: OpenStory, state: str) -> None:
     expect(button).to_have_attribute("aria-expanded", "true")
     expect(button).to_have_text("折りたたむ")
     expect(region).to_have_attribute("tabindex", "0")
+    expect(region).not_to_have_attribute("title", re.compile(".*"))
     expect(page.locator("[data-part='thread-title']")).not_to_have_attribute("data-clamped", "")
     assert region.evaluate("(element) => element.getBoundingClientRect().height") <= _EXPANDED_MAX_HEIGHT_PX
+    assert region.evaluate("(element) => element.scrollWidth <= element.clientWidth")
+    assert page.evaluate(_BUTTON_BELOW_JS, [region.element_handle(), button.element_handle()])
     assert page.evaluate(_NO_PAGE_SCROLL_JS)
 
 
@@ -107,24 +107,28 @@ def test_long_text_expanded_scroll(open_story: OpenStory) -> None:
 
 
 def test_toggle_back(open_story: OpenStory) -> None:
-    """「折りたたむ」を押すと 2 行の省略に戻す（正常系）。"""
+    """「折りたたむ」を押すと 1 行の省略に戻す（正常系）。"""
     # 準備
     page = open_story("shared-threadtitle--expanded")
     # 実行
     page.get_by_role("button", name="タイトルを折りたたむ").click()
     # 検証
-    expect(page.locator("[data-part='thread-title']")).to_have_attribute("data-clamped", "")
+    title = page.locator("[data-part='thread-title']")
+    expect(title).to_have_attribute("data-clamped", "")
     expect(page.get_by_role("button", name="タイトルの続きを表示")).to_have_attribute("aria-expanded", "false")
     expect(page.get_by_role("region")).to_have_count(0)
+    assert title.locator("span[id]").first.evaluate(_LINES_JS) < _ONE_LINE_LIMIT
 
 
 def test_short(open_story: OpenStory) -> None:
-    """2 行に収まるタイトルは省略せず、開閉のボタンを出さない（正常系）。"""
+    """1 行に収まるタイトルは省略せず、開閉のボタンを出さない（正常系）。"""
     # 準備・実行
     page = open_story("shared-threadtitle--short")
+    title = page.locator("[data-part='thread-title']")
     # 検証
-    expect(page.locator("[data-part='thread-title']")).not_to_have_attribute("data-clamped", "")
+    expect(title).not_to_have_attribute("data-clamped", "")
     expect(page.get_by_role("button")).to_have_count(0)
+    assert title.locator("span[id]").first.evaluate(_LINES_JS) < _ONE_LINE_LIMIT
 
 
 def test_touch_target(browser: Browser, storybook_react_url: str) -> None:
@@ -132,7 +136,7 @@ def test_touch_target(browser: Browser, storybook_react_url: str) -> None:
     # 準備
     context = browser.new_context(has_touch=True, is_mobile=True, viewport={"width": 390, "height": 844})
     page = context.new_page()
-    page.goto(f"{storybook_react_url}/iframe.html?id=shared-threadtitle--full-six-lines&viewMode=story")
+    page.goto(f"{storybook_react_url}/iframe.html?id=shared-threadtitle--truncated&viewMode=story")
     button = page.get_by_role("button", name="タイトルの続きを表示")
     # 実行
     rects = button.evaluate(_AFTER_RECT_JS)
@@ -143,23 +147,9 @@ def test_touch_target(browser: Browser, storybook_react_url: str) -> None:
     assert rects["top"] == pytest.approx(-_TOUCH_EXTEND_PX, abs=1)
 
 
-@pytest.mark.parametrize("state", ["shared-threadtitle--collapsed", "shared-threadtitle--long-word-collapsed"])
-def test_collapsed(open_story: OpenStory, state: str) -> None:
-    """スクロールした後は 1 行にして末尾を省き、`title` に全文を持つ（正常系）。"""
-    # 準備・実行
-    page = open_story(state)
-    title = page.locator("[data-part='thread-title']")
-    # 検証
-    text = title.locator("span[id]").first
-    expect(title).to_have_attribute("data-collapsed", "")
-    assert text.get_attribute("title") == text.text_content()
-    assert text.evaluate(_LINES_JS) < 1.5
-    expect(page.get_by_role("button")).to_have_count(0)
-
-
-@pytest.mark.parametrize("state", ["shared-threadtitle--title-id-links", "shared-threadtitle--title-id-links-collapsed"])
+@pytest.mark.parametrize("state", ["shared-threadtitle--title-id-links", "shared-threadtitle--title-id-links-truncated"])
 def test_title_id_links(open_story: OpenStory, state: str) -> None:
-    """記録にある D-1・TH-1 を本文のリンクと同じ #id= のリンクにし、D-99 は文字のまま出す。1 行にしても見えている ID はリンクのまま（正常系）。"""
+    """記録にある D-1・TH-1 を本文のリンクと同じ #id= のリンクにし、D-99 は文字のまま出す。1 行に省略しても見えている ID はリンクのまま（正常系）。"""
     # 準備・実行
     page = open_story(state)
     root = page.locator("#storybook-root")
