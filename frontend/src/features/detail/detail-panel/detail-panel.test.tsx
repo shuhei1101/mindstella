@@ -358,9 +358,10 @@ describe("DetailPanel", () => {
   ])("detail_panel_when_locate ($name)", async ({ url, settings, title, moved }) => {
     // 準備
     useListOrderStore.getState().finishLocate();
-    stubRecords({ decisions: [decision], docs: [{ id: "A-3", title: "A-3の題", status: "下書き" }], settings });
+    const requestLocate = vi.spyOn(useListOrderStore.getState(), "requestLocate");
+    stubRecords({ decisions: [decision], docs: [{ id: "A-3", title: "場所の資料", status: "下書き" }], settings: { ...RECORDS.settings, ...settings } });
     renderRoute(url);
-    await screen.findAllByText("A-3の題");
+    await screen.findAllByText("場所の資料");
     const before = window.history.length;
     const button = screen.queryByRole("button", { name: "一覧で場所を表示する" });
     // 実行
@@ -369,11 +370,12 @@ describe("DetailPanel", () => {
     expect(button?.getAttribute("title") ?? null).toBe(title);
     if (moved) {
       await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("docs"));
-      expect(useListOrderStore.getState().locating).toBe("A-3");
+      expect(requestLocate).toHaveBeenCalledWith("A-3");
     } else {
       expect(new URLSearchParams(window.location.search).get("tab")).toBe(new URLSearchParams(url.slice(1)).get("tab"));
-      expect(useListOrderStore.getState().locating).toBeNull();
+      expect(requestLocate).not.toHaveBeenCalled();
     }
+    requestLocate.mockRestore();
     if (title !== null && !moved) expect(button).toHaveAttribute("aria-disabled", "true");
     expect(window.history.length).toBe(before);
   });
