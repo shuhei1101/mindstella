@@ -1,0 +1,83 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書（MOD-489-254・MOD-489-57・MOD-489-2・MOD-489-32・SCR-489-2・SCR-489-32）が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でないため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存のプレビューの録音・再接続・レイアウトの修正で、未検証の技術機構に依存しないため対象外（録音が止まる仕組みと接続の状態が消えない原因の確認は設計の工程で行う）
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+    note: SC-489-45 に録音中の動画・音声の再生を止めて通知する流れ（#775）。SC-489-12 の接続の状態の表示は、原因が画面の再接続にあったときだけ修正する（#780）
+  - process: モック作成
+    status: todo
+    note: 録音中に再生を押したときの通知（#775）と、狭い幅のプレビューの外枠・詳細パネルの検出の修正（#760）。見た目と文言を作る人が決める余地があるため、変わる画面だけモックを作る
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造は変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: インターフェース定義設計
+    status: todo
+    note: IF-489-70 の制約「音声の入力」に録音中の再生の扱い（#775）。書き換えの通知の再接続（#780）は原因が画面にあったときだけ修正する
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを追加・変更しないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』）
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを追加・変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードが無いため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-01T18:31:58.888354+00:00'
+  - process: 部品設計
+    status: todo
+    note: トップバー（CMP-489-20）の音声入力の知らせ・接続の状態に変更が及ぶかを確認し、及ぶときだけ修正する
+  - process: 画面設計
+    status: todo
+    note: SCR-489-2・SCR-489-32 の長い値・狭い幅の扱い（#760）と、録音中の再生の通知（#775）
+  - process: モジュール構成設計
+    status: todo
+    note: voice-store（MOD-489-254）に録音中の再生を止める振る舞い（#775）、events-client（MOD-489-57）の再接続（#780）、preview-shell（MOD-489-2）・detail-panel（MOD-489-32）・detail-supplements（MOD-159-1）の検出の修正（#760）
+  - process: ドキュメント修正
+    status: todo
+    note: プレビューの使い方（docs/guide/プレビューを見る.mark.md）の音声でコメントする節に、録音中は動画・音声を再生しないことを加える
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo
