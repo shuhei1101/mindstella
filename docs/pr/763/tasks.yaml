@@ -66,9 +66,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-29T17:43:14.366259+00:00'
   - process: 部品設計
-    status: todo
+    status: skipped
+    reason: 共通の部品（Button・Input・Icon）をそのまま使用し、共通の部品を追加・変更しないため。区画の要素は画面設計（SCR-489-28）に記載する
+    updated_by: planner
+    updated_at: '2026-12-01T05:07:56.899543+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T05:07:56.899543+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
