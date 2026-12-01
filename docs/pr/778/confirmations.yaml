@@ -29,3 +29,9 @@ confirmations:
     approver: shuhei1101
     commit: a1006962
     thread: https://github.com/shuhei1101/mindstella/pull/778#discussion_r4757675223
+  - topic: '#774・#776 の原因を再現できず推定のまま、この PR をマージしてよいか'
+    decision: 'A: 原因は推定のまま、録音を失わない仕組みでマージする。再現と原因の特定は新規の Issue に分け、次に起きたときの記録を残せるようにする'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: fcb50f67
+    thread: https://github.com/shuhei1101/mindstella/pull/778#discussion_r4758853304
