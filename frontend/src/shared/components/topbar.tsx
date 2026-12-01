@@ -32,8 +32,8 @@ export type TopbarTab = {
 export type TopbarVoice = { state: "recording" | "paused" | "transcribing"; label: string; elapsed: number };
 
 /** トップバーの下の音声入力の通知し */
-/** `restorable` は読み込み直した後に残っている録音、`orphan` は行き先が無くなった残っている録音、`orphan-result` はその文字起こしの結果（`result` を持つ）、`not-saved` は録音を端末に残せない */
-export type TopbarVoiceNotice = { kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-result" | "not-saved"; text: string; result?: string };
+/** `restorable` は読み込み直した後に残っている録音、`orphan` は行き先が無くなった残っている録音（`orphan-transcribing` はその文字起こし中、`orphan-failed` はその文字起こしの失敗）、`orphan-result` はその文字起こしの結果（`result` を持つ）、`not-saved` は録音を端末に残せない */
+export type TopbarVoiceNotice = { kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-transcribing" | "orphan-failed" | "orphan-result" | "not-saved"; text: string; result?: string };
 
 /** 変更履歴で選んだ時点 */
 export type DiffPoint = { name: string; sub: string };
@@ -543,10 +543,12 @@ const VoiceButton = ({ voice, onClick }: { voice: TopbarVoice; onClick: (() => v
 /** トップバーの下の音声入力の通知のバー。× か「入力欄を開く」を押すまで残す。残っている録音の通知は扱うまで × を出さない */
 const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, onCopy }: { notice: TopbarVoiceNotice; onOpen: (() => void) | undefined; onDismiss: (() => void) | undefined; onTranscribe: (() => void) | undefined; onDiscard: (() => void) | undefined; onCopy: (() => void) | undefined }) => {
   const [confirming, setConfirming] = useState(false);
-  const pending = notice.kind === "restorable" || notice.kind === "orphan";
+  const orphan = notice.kind === "orphan" || notice.kind === "orphan-transcribing" || notice.kind === "orphan-failed";
+  const pending = notice.kind === "restorable" || orphan;
+  const busy = notice.kind === "orphan-transcribing";
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted py-1 pr-1 pl-5 text-small text-foreground max-sm:pl-2.5">
-      <Icon name={pending ? "mic" : "alert"} className={cn("flex-none", pending ? "text-foreground" : "text-st-review")} />
+      <Icon name={pending && notice.kind !== "orphan-failed" ? "mic" : "alert"} className={cn("flex-none", pending && notice.kind !== "orphan-failed" ? "text-foreground" : "text-st-review")} />
       <span role="status" className="min-w-0 flex-1 wrap-anywhere">
         {notice.text}
       </span>
@@ -563,15 +565,16 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
           入力欄を開く
         </Button>
       ) : null}
-      {notice.kind === "orphan" ? (
-        <>
-          <Button variant="outline" className="flex-none" onClick={() => setConfirming(true)}>
+      {orphan ? (
+        <span className="flex flex-none gap-2 max-sm:basis-full max-sm:justify-end">
+          <Button variant="outline" disabled={busy} onClick={() => setConfirming(true)}>
             破棄
           </Button>
-          <Button className="flex-none" onClick={onTranscribe}>
-            文字起こし
+          <Button disabled={busy} aria-busy={busy} className="aria-busy:disabled:cursor-progress" onClick={onTranscribe}>
+            {busy ? <Icon name="spin" className="animate-spin" /> : null}
+            {busy ? "文字起こし中" : "文字起こし"}
           </Button>
-        </>
+        </span>
       ) : null}
       {pending ? null : (
         <Button variant="ghost" size="icon" className="flex-none" aria-label="閉じる" title="閉じる" onClick={onDismiss}>

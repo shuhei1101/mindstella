@@ -577,6 +577,18 @@ export const VoiceRestorable: Story = { args: { comments: true, commentCount: 3,
 /** 読み込み直す間に行き先が無くなった、残っている録音がある。バーで文字起こしか破棄を選ぶ */
 export const VoiceOrphan: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan", text: "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() } };
 
+/** 行き先が無い録音の文字起こし中。「破棄」「文字起こし」を押せなくし、進行中を出す */
+export const VoiceOrphanTranscribing: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan-transcribing", text: "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こししています。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() } };
+
+/** 行き先が無い録音の文字起こしの失敗。理由を出し、残っている録音を保ったまま「破棄」「文字起こし」を再び押せる */
+export const VoiceOrphanFailed: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan-failed", text: "残っている録音（0:42）を文字起こしできませんでした。録音は残しています。もう一度文字起こしするか、破棄してください。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() } };
+
+/** 狭い幅の行き先が無い録音の通知。ボタンは次の行に折り返して出す */
+export const VoiceOrphanNarrow: Story = {
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan", text: "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
 /** 行き先が無い録音の文字起こしの結果。バーに結果とコピーのボタンを出す */
 export const VoiceOrphanResult: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan-result", text: "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。", result: "案 A にする。ただし B の比較の表も残しておきたい。" }, onCopyVoiceNotice: fn(), onDismissVoiceNotice: fn() } };
 
