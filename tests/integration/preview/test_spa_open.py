@@ -1345,3 +1345,50 @@ def test_normal_when_code_blocks(make_workspace: MakeWorkspace, make_item: MakeI
     expect(panel.locator(".md button.code-copy, .md .code-lang")).to_have_count(0)
     assert errors.messages == []
     assert errors.exceptions == []
+
+
+# 表のセルの中に動画を埋め込んだ資料の本文
+TABLE_CELL_MEDIA_BODY = "| 場面 | 動画 |\n| --- | --- |\n| 試し | ![動画](../files/clip.mp4) |\n"
+
+
+def test_normal_when_media_in_table_cell(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """表のセルの中の動画の再生のボタンが配信のパスを指し、押すと再生のダイアログで読み込む（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": TABLE_CELL_MEDIA_BODY})
+    put_embedded_files(root)
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    workspace_base = urlsplit(served.data["url"]).path.rsplit("/", 1)[0]
+    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    opener = panel.locator("td button.mdmark-media-open")
+    expect(opener).to_have_attribute("data-media-src", f"{workspace_base}/files/clip.mp4", timeout=UPDATE_TIMEOUT_MS)
+    # 実行
+    opener.click()
+    # 検証
+    video = page.locator("dialog.mdmark-media-modal video")
+    expect(video).to_have_attribute("src", f"{workspace_base}/files/clip.mp4")
+    page.wait_for_function("(v) => v.readyState >= 1 && v.error === null", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    expect(panel.locator(".embed-warning")).to_have_count(0)
+
+
+def test_normal_when_locate_in_list(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """本文のリンクで開いた資料を「一覧で場所を表示する」で、資料の画面の既定の表示形式の一覧に移して画面に入れる（正常系）。"""
+    # 準備
+    docs = [make_item(f"A-{n}", updated=f"2026-11-{31 - n:02d}T00:00:00+00:00") for n in range(1, 31)]
+    root = make_workspace(make_item("D-1"), *docs)
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    open_spa(page, served.data["url"], "?tab=decisions&view=board&f.status=%E6%9C%AA%E6%B1%BA%E5%AE%9A&id=A-30")
+    panel = page.get_by_role("complementary", name="詳細")
+    before = page.evaluate("history.length")
+    # 実行
+    panel.get_by_role("button", name="一覧で場所を表示する").click()
+    # 検証
+    card = page.locator('[data-card="A-30"]')
+    expect(card).to_be_in_viewport(timeout=UPDATE_TIMEOUT_MS)
+    expect(card.locator('button[data-id="A-30"]')).to_have_attribute("aria-current", "true")
+    params = dict(re.findall(r"[?&]([^=&]+)=([^&]*)", page.url))
+    assert (params.get("tab"), params.get("id"), "view" in params, "f.status" in params) == ("docs", "A-30", False, False)
+    assert page.evaluate("history.length") == before
+    expect(panel).to_be_visible()
