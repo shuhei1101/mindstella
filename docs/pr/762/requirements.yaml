@@ -84,6 +84,7 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-01T10:16:54.954554+00:00'
+    new: false
 scope_out:
   - item: 詳細パネルの見出しに、開いている項目の一覧の場所へ移るボタンを追加する
     reason: 要望に含まれない（同じ見出しを変える別の要望）
