@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T12:19:37.017300+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: MOD-695-4・MOD-489-14
+    updated_by: planner
+    updated_at: '2026-12-01T12:25:48.193515+00:00'
   - process: ドキュメント修正
     status: todo
     note: frontend/files.yml の thread-title.tsx・thread-title.stories.tsx の説明
