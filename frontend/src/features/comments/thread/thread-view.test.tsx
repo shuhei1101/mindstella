@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -332,6 +332,56 @@ describe("ThreadView の修正の音声入力", () => {
     const list = latest?.closest("ol");
     expect(list?.scrollTop).toBe(400);
     expect(["TH-1-1", "TH-1-2", "TH-1-3"].map((id) => folds.get(id) === true)).toEqual([true, true, false]);
+  });
+
+  // フォントを読み終えたら、利用者が並びを操作していなければ最新の書き込みへ合わせ直す（正常系）
+  test.each([
+    { touched: false, expected: 400 },
+    { touched: true, expected: 100 },
+  ])("thread_view_when_fonts_ready（$touched）", async ({ touched, expected }) => {
+    // 準備
+    const three = {
+      threads: [
+        {
+          ...unseen.threads[0],
+          posts: [
+            { id: "TH-1-1", author: "ai", body: "1 件目", created: "2026-11-01T00:00:00+00:00", seen: true },
+            { id: "TH-1-2", author: "user", body: "2 件目", created: "2026-11-02T00:00:00+00:00", seen: true },
+            { id: "TH-1-3", author: "ai", body: "3 件目", created: "2026-11-03T00:00:00+00:00", seen: true },
+          ],
+        },
+      ],
+    };
+    server.use(http.get("/api/threads", () => HttpResponse.json(three)));
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+      return this.closest("article")?.textContent?.includes("3 件目") === true ? 400 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
+    // フォントを読み終える時機をテストから決める
+    let fontsLoaded = (): void => undefined;
+    const ready = new Promise<void>((resolve) => {
+      fontsLoaded = resolve;
+    });
+    const original = document.fonts.ready;
+    Object.defineProperty(document.fonts, "ready", { value: ready, configurable: true });
+    try {
+      renderRoute("/?panel=comments&thread=TH-1");
+      const latest = (await screen.findByText("3 件目")).closest("article");
+      await waitFor(() => expect(latest).toHaveFocus());
+      const list = latest?.closest("ol") as HTMLOListElement;
+      // フォントの読み込みで並びの位置がずれた状態にする
+      list.scrollTop = 100;
+      if (touched) fireEvent.wheel(list);
+      // 実行
+      fontsLoaded();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // 検証
+      expect(list.scrollTop).toBe(expected);
+    } finally {
+      Object.defineProperty(document.fonts, "ready", { value: original, configurable: true });
+    }
   });
 
   // 書き込みの ID のリンクで開いたときは最新の書き込みへ移らない（正常系）
