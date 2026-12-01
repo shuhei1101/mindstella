@@ -18,5 +18,9 @@ components:
     container: frontend/src/shared/components/choice-mark.tsx
 notes:
   単体テスト: 同じフォルダの `choice-mark.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ChoiceMark`（案を選んだ検討事項のマーカー） | mark・choice・check・マーカー・印・選択 | `CommentMark`（件数のピル）・`DiffMark`・`PendingMark` | 別途新規作成する。`CommentMark` は件数を持ち意味が違い、広げると種類を切り替える引数が増えるため、高さ・縁・面のクラスだけをそろえる |
 visibility: internal
 id: MOD-756-1
