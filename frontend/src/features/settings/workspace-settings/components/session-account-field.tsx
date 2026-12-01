@@ -33,6 +33,9 @@ const CONVERSATION_CHOICES = [
 
 type ConversationChoice = (typeof CONVERSATION_CHOICES)[number]["value"];
 
+/** 切り替え先のアカウントの入力の上限の文字数 */
+const ACCOUNT_MAX_LENGTH = 1024;
+
 /** 切り替え先のアカウントと会話の引き継ぎを選んで再起動を依頼するフォーム */
 const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pick<SessionAccountFieldProps, "restarting" | "error" | "onClearError"> & { onSubmit: (request: AccountRestartRequest) => void; onCancel: () => void }) => {
   const [target, setTarget] = useState("");
@@ -50,6 +53,7 @@ const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pic
           id={inputId}
           type="text"
           value={target}
+          maxLength={ACCOUNT_MAX_LENGTH}
           autoComplete="off"
           spellCheck={false}
           aria-invalid={error === null ? undefined : true}
