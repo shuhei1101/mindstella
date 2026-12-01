@@ -120,7 +120,8 @@ describe("startRecording の断片", () => {
     // 検証
     expect(media.startedWith()).toBe(VOICE_CHUNK_MS);
     expect(chunks).toHaveLength(3);
-    expect(await blob.text()).toBe(`c1c2${await chunks[2]!.text()}`);
+    const [, , last] = chunks;
+    expect(await blob.text()).toBe(`c1c2${(await last?.text()) ?? ""}`);
     expect(recording.mimeType).toBe("audio/webm;codecs=opus");
   });
 });

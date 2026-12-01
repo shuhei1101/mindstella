@@ -17,7 +17,7 @@ afterEach(() => {
 const done = <T>(request: IDBRequest<T>): Promise<T> =>
   new Promise<T>((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => reject(request.error ?? new Error("IndexedDB の要求に失敗した"));
   });
 
 /** モジュールと同じ構造のデータベースを開く */
@@ -54,7 +54,7 @@ const seed = async (database: string, recording: PersistedRecording, chunks: rea
   for (const [seq, text] of chunks.entries()) transaction.objectStore("chunks").put({ id: recording.id, seq, data: await new Blob([text]).arrayBuffer() });
   await new Promise<void>((resolve, reject) => {
     transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
+    transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB のトランザクションに失敗した"));
   });
   db.close();
 };
