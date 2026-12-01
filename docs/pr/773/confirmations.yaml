@@ -29,3 +29,9 @@ confirmations:
     approver: shuhei1101
     commit: 1fff51f7
     thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4757109966
+  - topic: 配信の設定を変えた後の dev-docs の画面で進めてよいか
+    decision: この画面で進める（タブ 6 件、PR ドキュメントのサイドバーは PR 番号の 100 ごとのグループ。推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 9a63fb09
+    thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4757353122
