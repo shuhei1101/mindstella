@@ -16,7 +16,7 @@ import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
 import type { VoiceStatus } from "@/shared/hooks/use-voice-input";
 import { cn } from "@/shared/lib/cn";
 
-export type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "levels"> & {
+export type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "levels" | "pausedLayout"> & {
   post?: ThreadPostData | null;
   event?: ThreadEvent | null;
   pending?: ReviewItem | null;
@@ -88,6 +88,7 @@ export const ThreadPost = ({
   voiceReason = null,
   elapsed = 0,
   levels = [],
+  pausedLayout,
   voiceStatus = "idle",
   voiceDetail = null,
   onOpenItem,
@@ -138,6 +139,7 @@ export const ThreadPost = ({
             voiceReason={voiceReason}
             elapsed={elapsed}
             levels={levels}
+            pausedLayout={pausedLayout}
             voiceStatus={voiceStatus}
             voiceDetail={voiceDetail}
             onBodyChange={(body) => onEditInput(pending.id, body)}

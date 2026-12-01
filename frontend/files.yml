@@ -1127,6 +1127,11 @@ files:
   related:
   - to: MOD-489-71
     type: implements
+- path: src/shared/components/voice-cancel-dialog.tsx
+  name: 録音の取り消しの確認
+  description: 録音を取り消すかを確認し、確認したときだけ録音を破棄するモーダル。録音の取り消しの確認を変更するときに参照する。
+  tags:
+  - tool:react
 - path: src/shared/components/html-body-diff.stories.tsx
   name: HTML の本文の差分のストーリー
   description: HTML の本文の差分の状態ごとの Storybook のストーリー。HTML の本文の差分の状態やストーリーを追加・変更するときに参照する。

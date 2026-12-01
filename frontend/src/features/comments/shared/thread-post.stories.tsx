@@ -161,3 +161,6 @@ export const WideTablePost: Story = {
     </div>
   ),
 };
+
+/** 修正の入力の一時停止中（案 A）。録音のボタンは並ぶ「キャンセル」「修正」と同じ高さ（32px）にする */
+export const PendingEditingPaused: Story = { args: { pending: {"id": "C-43", "thread": "TH-1", "target": null, "body": "確認: でよい", "created": "2026-10-12T05:14:00+00:00", "loc": null}, editing: true, voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
