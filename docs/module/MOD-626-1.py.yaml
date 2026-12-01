@@ -36,7 +36,7 @@ constants:
     title: 配信の設定のファイル
     container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_bodies_to_root.py
     usecase: 記録の形式の移行
-    summary: '`paths_base`・`paths` を書き換える配信の設定（`.mindstella/` からの相対パス）'
+    summary: '`paths_base`・`paths` を書き換える配信の設定（`.mindstella/` からの相対パス。v0.14.0 の 3 手順目の時点の名前）'
     value: '"dev-docs.yaml"'
   - name: OLD_BODY_PREFIX
     title: 移す前の本文の参照の頭
@@ -56,6 +56,12 @@ constants:
     usecase: 記録の形式の移行
     summary: 配信の設定に追加する `paths_base` の値。このキーを持つ設定は移し替え済みとして扱う
     value: '".."'
+  - name: RENAMED_SOURCE_CONFIG_FILE
+    title: 改名した後の配信の設定のファイル
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_bodies_to_root.py
+    usecase: 記録の形式の移行
+    summary: v0.14.0 の 7 手順目 `rename_source_config` が改名した後の配信の設定（`.mindstella/` からの相対パス）。v0.14.0 の手順を 2 度当てたとき、`SOURCE_CONFIG_FILE` が無ければこちらの `paths_base` で移し替え済みを見分ける（インターフェース定義『記録の形式の移行』の制約「v0.14.0 の手順」）
+    value: '"project-index.yaml"'
 functions:
   - name: move_bodies_to_root.migrate
     title: 本文と埋め込むファイルを直下へ移す
@@ -64,7 +70,7 @@ functions:
     usecase: 記録の形式の移行
     scope: public
     summary: '`.mindstella/docs/`・`.mindstella/files/` を直下へ移し、本文の参照と配信の設定を書き換え、`.mindstella/release/` を削除する'
-    side_effects: フォルダを移し、種類ごとの YAML・`history.yaml`・`dev-docs.yaml` を書き換え、`.mindstella/release/` を削除する（本文と埋め込むファイルの中身は触らない）
+    side_effects: フォルダを移し、種類ごとの YAML・`history.yaml`・配信の設定（`dev-docs.yaml`。無ければ `project-index.yaml`）を書き換え、`.mindstella/release/` を削除する（本文と埋め込むファイルの中身は触らない）
     args:
       - name: root
         type: Path
@@ -75,7 +81,7 @@ functions:
       type: list[str]
       description: 変えたファイルとフォルダ（ワークスペースからの相対パス。移したフォルダは移した先の `docs/`・`files/`、削除したフォルダは `.mindstella/release/`。何も変えなければ空）
     process: |-
-      1. `SOURCE_CONFIG_FILE` を読む。設定が `paths_base` を持たず、直下に `MOVED_DIRS` のどれかがあれば、何も書かずに `RuntimeError`（あるフォルダの名前と、改名してから再度開く案内）を送出する
+      1. `SOURCE_CONFIG_FILE` を読む（無ければ `RENAMED_SOURCE_CONFIG_FILE` を読み、この関数が書き換える配信の設定もそのファイルにする）。設定が `paths_base` を持たず、直下に `MOVED_DIRS` のどれかがあれば、何も書かずに `RuntimeError`（あるフォルダの名前と、改名してから再度開く案内）を送出する
       2. `KIND_FILES` の各ファイルの `items[]` の `body` と、`HISTORY_FILE` の各項目の行の `history[].before.body` のうち、`OLD_BODY_PREFIX` で始まる値を `NEW_BODY_PREFIX` で始まる値に置き換える（キーの並び・`updated`・変更履歴の並びは変えない）
       3. 設定が `paths_base` を持たなければ `paths_base: PATHS_BASE` を追加し、`documents` のうち `id` が `KIND_FILES` の拡張子を落とした名前の行の `paths` を `[f"{RECORD_DIR}/{ファイル}"]` にする（ほかの行・キーは変えない）
       4. 書き換えた YAML だけを一時ファイルに書いてから置き換える。`MOVED_DIRS` のうち記録のフォルダにあるフォルダを `os.replace` で直下へ移し、`.mindstella/{RELEASE_DIR}/` があれば `shutil.rmtree` で削除する
@@ -108,6 +114,12 @@ functions:
         condition: '`.mindstella/docs/`・`.mindstella/files/`・`.mindstella/release/`・`history.yaml` を持たず、`paths_base` を持たない配信の設定を持つ'
         mock: なし
         expected: '配信の設定が `paths_base: ..` と `[.mindstella/{種類}.yaml]` を持ち、直下に `docs/`・`files/` を作らず、`history.yaml` を作らない。戻り値が `.mindstella/dev-docs.yaml` の 1 件'
+      - name: test_migrate_when_config_renamed
+        case: 正常
+        summary: 配信の設定を改名した後にもう一度当てても変わらない
+        condition: '`test_migrate` を当てた後に `.mindstella/dev-docs.yaml` を `.mindstella/project-index.yaml` へ改名したワークスペース（直下に `docs/`・`files/` がある）'
+        mock: なし
+        expected: 例外にならず、戻り値が空で、全てのファイルが呼ぶ前と同じ。`.mindstella/dev-docs.yaml` を作らない
 refs:
   - IF-489-52#
   - MOD-489-164#

@@ -80,7 +80,7 @@ def test_normal(run_claude: RunClaude, repo_root: Path) -> None:
     flows = sorted(
         yaml.safe_load(path.read_text(encoding="utf-8"))["id"]
         for path in (install_path / "agent-flows").glob("*.yaml")
-        if path.name != "dev-docs.yaml"
+        if path.name != "project-index.yaml"
     )
     assert flows == ["mindstella/on-comment", "mindstella/record", "mindstella/startup"]
     # 取り込まれたプラグインのフォルダに、実行の権限を持つ bin/mindstella がある

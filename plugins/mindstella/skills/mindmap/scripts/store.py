@@ -92,7 +92,7 @@ THREADS_FILE = "threads.yaml"
 EDITS_FILE = "edits.yaml"
 
 # project-index の配信元の設定のファイルの名前（`records_root` の下）
-SOURCE_CONFIG_FILE = "dev-docs.yaml"
+SOURCE_CONFIG_FILE = "project-index.yaml"
 
 # 配信の設定が指すスキーマの複製のフォルダの名前（`records_root` の下）
 SOURCE_SCHEMA_DIR = "schemas"
@@ -971,7 +971,7 @@ def require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
 
 
 def build_source_config(workspace_id: str, summary: str) -> dict[str, Any]:
-    """ワークスペースの ID と題名から、記録の配信の設定（`dev-docs.yaml`）の中身を組み立てる。"""
+    """ワークスペースの ID と題名から、記録の配信の設定（`project-index.yaml`）の中身を組み立てる。"""
     documents: list[dict[str, Any]] = []
     for kind, spec in KINDS.items():
         document_id, title, has_lead, has_status = SOURCE_DOCUMENTS[kind]

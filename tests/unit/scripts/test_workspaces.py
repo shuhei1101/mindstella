@@ -294,7 +294,7 @@ def test_create_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleN
     )
     assert state.read_ids(ctx.state_root) == [body["id"]]
     row = fake_pi.added[0]
-    assert row["config"] == f"{folder.resolve()}/.mindstella/dev-docs.yaml"
+    assert row["config"] == f"{folder.resolve()}/.mindstella/project-index.yaml"
     assert row["scope"]["read"] == [str(folder.resolve()), f"{folder.resolve()}/**"]
 
 
@@ -354,7 +354,7 @@ def _moved_changes(folder: Path) -> dict[str, Any]:
     """移した先のフォルダへ変える配信元の行のキー。"""
     paths = [str(folder), f"{folder}/**"]
     return {
-        "config": f"{folder}/.mindstella/dev-docs.yaml",
+        "config": f"{folder}/.mindstella/project-index.yaml",
         "scope": {"read": paths, "write": list(paths)},
     }
 
@@ -601,7 +601,7 @@ def test_ensure_agent_flows_source(fake_pi: FakeProjectIndex, ctx: SimpleNamespa
     assert len(fake_pi.added) == 1
     row = fake_pi.added[0]
     assert row["id"] == "mindstella-agent-flows"
-    assert row["config"].endswith("/agent-flows/dev-docs.yaml")
+    assert row["config"].endswith("/agent-flows/project-index.yaml")
     assert row["scope"]["read"] == ["/w", "/w/**"]
     assert "write" not in row["scope"]
 

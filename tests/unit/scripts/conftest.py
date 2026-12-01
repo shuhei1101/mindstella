@@ -38,6 +38,14 @@ def isolate_state_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def isolate_config_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """MindStella の設定のフォルダ（共通の毎回守らせる決まりなど）を、テストごとの一時フォルダの下に向ける。"""
+    config_home = tmp_path / "config-home"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
+    return config_home
+
+
+@pytest.fixture(autouse=True)
 def offline_mdmark_ref(monkeypatch: pytest.MonkeyPatch) -> None:
     """mdmark の latest の解決で GitHub に問い合わせず、問い合わせられないときの ref（develop）にする。
 

@@ -1,0 +1,104 @@
+title: プレビュー / zip-store
+lead: 圧縮しない（STORE）zip を、ファイルの中身を配列へコピーせずに `Blob` の部品として並べて組み立てる。依存を持たない。
+constants:
+  - name: ZIP64_LIMIT
+    title: Zip64 へ切り替える大きさ
+    container: frontend/src/shared/core/zip-store.ts
+    usecase: 資料を書き出す
+    summary: ファイルの大きさかローカルヘッダー・中央ディレクトリの位置がこの値以上になると、Zip64 の拡張と終端を使用する（PKWARE の APPNOTE）
+    value: '0xffffffff'
+  - name: UTF8_FLAG
+    title: ファイル名が UTF-8 のフラグ
+    container: frontend/src/shared/core/zip-store.ts
+    usecase: 資料を書き出す
+    summary: 汎用フラグのビット 11。ローカルヘッダーと中央ディレクトリの両方に立て、日本語のファイル名を展開する側で文字化けさせない
+    value: '0x0800'
+data_models:
+  - name: ZipEntry
+    title: zip に入れるファイル
+    container: frontend/src/shared/core/zip-store.ts
+    usecase: 資料を書き出す
+    role: DTO
+    summary: zip に入れる 1 ファイル
+    properties:
+      - name: name
+        type: string
+        description: 'zip の中のパス（`/` 区切り。例: `A-1_files/clip.mp4`）'
+      - name: data
+        type: Blob
+        description: 中身
+functions:
+  - name: crc32
+    title: CRC-32
+    kind: 関数
+    container: frontend/src/shared/core/zip-store.ts
+    usecase: 資料を書き出す
+    scope: public
+    summary: '`Blob.stream()` で少しずつ取りながら、中身の CRC-32（多項式 0xEDB88320）を計算する'
+    args:
+      - name: data
+        type: Blob
+        required: true
+        description: 中身
+    returns:
+      type: Promise<number>
+      description: 符号なし 32 ビットの CRC-32
+    unit_tests:
+      - name: test_crc32
+        case: 正常
+        summary: 既知の値と一致する
+        condition: '`parametrize`: 空 / `123456789`（ASCII）'
+        mock: なし
+        expected: '`0x00000000` / `0xcbf43926`'
+  - name: buildStoredZip
+    title: 圧縮しない zip
+    kind: 関数
+    container: frontend/src/shared/core/zip-store.ts
+    usecase: 資料を書き出す
+    scope: public
+    summary: ファイルを並びの順に入れた STORE の zip を `Blob` で返却する
+    args:
+      - name: entries
+        type: readonly ZipEntry[]
+        required: true
+        description: 入れるファイル（名前が重ならない）
+      - name: modified
+        type: Date
+        required: true
+        description: 全てのファイルの更新日時（組み立てた時刻。配信から取ったファイルは更新日時を持たないため）。MS-DOS 形式（1980 年から・2 秒単位、ローカルの時刻）にして入れ、それより前は 1980-01-01 00:00:00 にする
+    returns:
+      type: Promise<Blob>
+      description: '`application/zip` の `Blob`'
+    description: |-
+      1. 各ファイルの CRC-32 を `crc32` で計算し、ローカルヘッダー（圧縮の方式 0、`UTF8_FLAG`、更新日時、CRC-32・大きさ、UTF-8 の名前）とファイルの `Blob` を並べる。大きさが `ZIP64_LIMIT` 以上なら大きさの欄を 0xFFFFFFFF にして Zip64 の拡張に入れる
+      2. 中央ディレクトリを並べる。ローカルヘッダーの位置か大きさが `ZIP64_LIMIT` 以上の行は Zip64 の拡張を持つ
+      3. 中央ディレクトリの位置・大きさ・件数のどれかが通常の終端に入らなければ、Zip64 の終端とその位置を通常の終端の前に入れる
+      4. ヘッダーと終端の `Uint8Array` とファイルの `Blob` を部品にして 1 つの `Blob` にする（ファイルの中身を配列へコピーしない）
+    unit_tests:
+      - name: test_build_stored_zip
+        case: 正常
+        summary: ヘッダー・中身・中央ディレクトリ・終端を並べる
+        condition: '`A-1.html`（`<p>a</p>`）と `A-1_files/録音.mp3`（3 バイト）、`modified` は 2026-11-29 12:34:56'
+        mock: なし
+        expected: バイト列で、ローカルヘッダー 2 件の圧縮の方式が 0、汎用フラグにビット 11、CRC-32 が中身と一致し、名前が UTF-8 のバイト列で、更新日時が 2026-11-29 12:34:56。中央ディレクトリが 2 行でローカルヘッダーの位置を指し、終端の件数が 2。Zip64 の終端を持たない
+      - name: test_build_stored_zip_when_zip64
+        case: 正常
+        summary: 位置が上限を超えると Zip64 の拡張と終端を入れる
+        condition: 大きさだけを宣言する `Blob` の代わり（`size` が 0x100000000 で `stream()` が空を返す）を 1 件目に入れ、`crc32` を差し替える
+        mock: 大きい `Blob` の代わり・`crc32`
+        expected: 2 件目の中央ディレクトリの行が Zip64 の拡張にローカルヘッダーの位置を持ち、Zip64 の終端とその位置が通常の終端の前にある
+      - name: test_build_stored_zip_before_1980
+        case: 正常
+        summary: 1980 年より前の時刻は 1980-01-01 にする
+        condition: '`modified` が 1970-01-01'
+        mock: なし
+        expected: 更新日時の欄が 1980-01-01 00:00:00
+notes:
+  単体テスト: 同じフォルダの `zip-store.test.ts` に置き（knowledge の規約『フォルダ構成』）、ファイルの先頭を `// @vitest-environment node` にする（DOM を使用せず、Node の `Blob` が `stream()` を持つ。jsdom の `Blob` が `stream()` を持つかは未確認）
+  採用: '依存を追加せず自作する案 A（PR #754 の案のレビューで合格）'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `buildStoredZip`・`crc32`・`ZipEntry` | zip・crc・fflate・jszip・Blob の組み立て | `package.json` の依存・`frontend/src` に無し（doc-export.ts の `downloadText` は文字列だけ） | 別途新規作成する |
+visibility: internal
+id: MOD-752-3

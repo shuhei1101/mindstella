@@ -748,13 +748,13 @@ tables:
         not_null: false
         description: 前のバージョンで『前回読んだ時点からの変更』を最後に呼んだときの `last_seq`。今は常駐サーバーの状態のフォルダの `read_point.json` に持ち（ER 図『常駐サーバーの状態』）、`read_point.json` が無いときだけこの値を読む
         example: '12'
-  - name: dev-docs.yaml
+  - name: project-index.yaml
     title: 記録の配信の設定
     datastore: YAML
     summary: 種類ごとの YAML の項目と本文を project-index の配信元として配る設定
     scale: 1 ファイル
     access: 全件
-    description: 'ワークスペースの作成と移し替え（v0.13.0 の `place_source_config`・v0.14.0 の `move_bodies_to_root`）が書き、project-index が読む。書式は project-index のガイド『設定』。端末の設定の配信元の行の `config` がこのファイルを指す。MindStella のツールは書き換えない'
+    description: 'ワークスペースの作成と移し替え（v0.13.0 の `place_source_config`・v0.14.0 の `move_bodies_to_root` が旧名 `dev-docs.yaml` で書き、v0.14.0 の `rename_source_config` がこの名前へ改名する）が書き、project-index が読む。書式は project-index のガイド『設定』。端末の設定の配信元の行の `config` がこのファイルを指す。MindStella のツールは書き換えない'
     columns:
       - name: version
         title: 設定のバージョン
@@ -791,7 +791,7 @@ tables:
   - name: schemas/
     title: 記録のスキーマ
     datastore: JSON
-    summary: '`dev-docs.yaml` の行が指す、種類ごとのスキーマと共通のキーのスキーマ'
+    summary: '`project-index.yaml` の行が指す、種類ごとのスキーマと共通のキーのスキーマ'
     scale: 8 ファイル
     access: ファイル名で引く
     description: プラグインの `skills/mindmap/schemas/` の種類ごとの 7 つのスキーマと `common.schema.json` の複製。ワークスペースの作成と移し替えが書き、移し替えのたびにプラグインのバージョンで置き換える。project-index の `write_docs` が書き込む前に突き合わせる
@@ -1171,4 +1171,28 @@ tables:
         auto: 作成日時
         description: UTC のタイムゾーン付き ISO 8601
         example: '2026-11-28T03:00:00+00:00'
+  - name: rules.yaml
+    title: ワークスペースだけの毎回守らせる決まり
+    datastore: YAML
+    summary: このワークスペースの MindStella のセッションにだけ毎回守らせる決まり
+    scale: ~10
+    access: 全件
+    description: 利用者が作り、書き換える。常駐サーバーは作らず、無ければ 0 件として扱う。スキーマはプラグインの `skills/mindmap/schemas/rules.schema.json` で、設定『サーバー』の `~/.config/mindstella/rules.yaml`（全てのワークスペースに共通の決まり）と同じ。注入文と入力では共通の決まりの後に並べる。SessionStart の注入と、コメント・案の選択が届いたときの入力のたびに読む。読めないときとスキーマに合わないときは、常駐サーバーのログに残して 0 件として扱う。project-index の配信の対象にしない。変更の検知の監視するファイルに含めない
+    columns:
+      - name: rules
+        title: 決まりの並び
+        type: array
+        not_null: true
+        description: 1 要素 = 1 件の決まり。並びの順に並べる
+      - name: rules[].content
+        title: 内容
+        type: string
+        not_null: true
+        description: 守らせること。1 つの文で記載する
+        example: 話が済んだスレッドはクローズにする
+      - name: rules[].note
+        title: 補足
+        type: string
+        not_null: false
+        description: 内容を守るときの前提や例。省ける
 visibility: internal

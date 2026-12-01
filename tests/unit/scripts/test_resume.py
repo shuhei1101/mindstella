@@ -11,6 +11,7 @@ import yaml
 
 import read_point
 import resume
+import rules
 from fixture_types import MakeItem, MakeThread, MakeWorkspace, WriteThreads
 
 
@@ -38,6 +39,7 @@ def _status(**changes: Any) -> dict[str, Any]:
         "flow": None,
         "migration": None,
         "until_seq": 0,
+        "rules": [],
     }
     status.update(changes)
     return status
@@ -105,6 +107,46 @@ def test_summarize_resume_when_user_choices(
     assert "D-1" not in result["context"]
     assert "D-2" not in result["context"]
     assert (root / ".mindstella" / "decisions.yaml").read_bytes() == decisions_before
+
+
+def test_summarize_resume_with_rules(
+    make_workspace: MakeWorkspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """共通の決まりの後にワークスペースだけの決まりを入れ、注入文に「必ず守ること」を描く（正常系）。"""
+    # 準備
+    root = make_workspace()
+    _write_last_seq(root, 0)
+    loaded = [
+        rules.Rule(content="共通の決まり", note=None),
+        rules.Rule(content="ワークスペースの決まり", note="ワークスペースの補足"),
+    ]
+    monkeypatch.setattr(rules, "load_rules", lambda root, **kwargs: loaded)
+    # 実行
+    result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
+    # 検証
+    assert result["rules"] == [
+        {"content": "共通の決まり", "note": None},
+        {"content": "ワークスペースの決まり", "note": "ワークスペースの補足"},
+    ]
+    assert "必ず守ること" in result["context"]
+    assert "共通の決まり" in result["context"]
+    assert "ワークスペースの決まり" in result["context"]
+    assert "ワークスペースの補足" in result["context"]
+
+
+def test_summarize_resume_without_rules(
+    make_workspace: MakeWorkspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """決まりが無ければ「必ず守ること」を描かない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    _write_last_seq(root, 0)
+    monkeypatch.setattr(rules, "load_rules", lambda root, **kwargs: [])
+    # 実行
+    result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
+    # 検証
+    assert result["rules"] == []
+    assert "必ず守ること" not in result["context"]
 
 
 def test_summarize_resume_when_no_read_point(

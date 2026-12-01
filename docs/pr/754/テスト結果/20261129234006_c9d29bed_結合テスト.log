@@ -1,0 +1,25 @@
+$ pytest tests/integration/plugin/test_agent_flows.py tests/integration/server/test_startup_reconcile.py tests/integration/server/test_resume.py tests/integration/plugin/test_session_hook.py tests/integration/server/test_migrate.py tests/integration/server/test_export.py tests/integration/server/test_comments_send.py tests/integration/server/test_comments_send_now.py tests/integration/server/test_create_workspace.py tests/integration/server/test_workspace_status.py tests/integration/server/test_change_detection.py tests/integration/plugin/test_plugin_loading.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 122 items
+
+tests/integration/plugin/test_agent_flows.py ..                          [  1%]
+tests/integration/server/test_startup_reconcile.py ........              [  8%]
+tests/integration/server/test_resume.py ....                             [ 11%]
+tests/integration/plugin/test_session_hook.py .......                    [ 17%]
+tests/integration/server/test_migrate.py ............................... [ 42%]
+..                                                                       [ 44%]
+tests/integration/server/test_export.py .........                        [ 51%]
+tests/integration/server/test_comments_send.py ...................       [ 67%]
+tests/integration/server/test_comments_send_now.py ......                [ 72%]
+tests/integration/server/test_create_workspace.py .............          [ 82%]
+tests/integration/server/test_workspace_status.py ........               [ 89%]
+tests/integration/server/test_change_detection.py ............           [ 99%]
+tests/integration/plugin/test_plugin_loading.py .                        [100%]
+
+======================= 122 passed in 337.92s (0:05:37) ========================
+exit 0

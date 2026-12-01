@@ -1,0 +1,739 @@
+# 単体テスト（Red。実装の前）
+
+fail・error は全て実装が無いことによる（rename_source_config.py・rules.py・zip-store.ts が無い、builder の plan_embedded_files・copy_embedded_files が無い、startup.rules が無い、store・workspaces・startup の配信の設定の名前・move_bodies_to_root の改名後の参照が未実装）。
+実装の前から pass する変更したテスト: test_store.py::test_add_write_dates_when_unreadable（読めない設定に書かない。今のコードは project-index.yaml を参照しないため書かずに空を返して pass する。振る舞いを持つコード: plugins/mindstella/skills/mindmap/scripts/store.py の add_write_dates（a4a292dd より前の commit）の、設定が無いときに空を返す分岐）
+
+$ TMPDIR=/tmp/claude-1000/tmp python3 -m pytest tests/unit -q -p no:cacheprovider --continue-on-collection-errors
+.................................FFFF................................... [  4%]
+........................................................................ [  8%]
+........................................................................ [ 12%]
+........................................................................ [ 16%]
+........................................................................ [ 20%]
+........................................................................ [ 24%]
+........................................................................ [ 28%]
+........................................................................ [ 32%]
+........................................................................ [ 36%]
+........................................................................ [ 40%]
+................F..........F............................................ [ 44%]
+........................................................................ [ 48%]
+..........................................s............................. [ 52%]
+.....EEEE............................................................... [ 56%]
+........................................................................ [ 60%]
+........................................................................ [ 64%]
+........................................................................ [ 68%]
+........................................................................ [ 72%]
+..............................................F.......FF................ [ 76%]
+.......................................................................F [ 80%]
+........................................................................ [ 84%]
+F.FF.................................................................... [ 89%]
+........................................................................ [ 93%]
+.................................................F...FF...........F..... [ 97%]
+...................................................                      [100%]
+==================================== ERRORS ====================================
+___________ ERROR collecting tests/unit/scripts/test_claude_input.py ___________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/tests/unit/scripts/test_claude_input.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_claude_input.py:18: in <module>
+    from rules import Rule
+E   ModuleNotFoundError: No module named 'rules'
+______________ ERROR collecting tests/unit/scripts/test_resume.py ______________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/tests/unit/scripts/test_resume.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_resume.py:14: in <module>
+    import rules
+E   ModuleNotFoundError: No module named 'rules'
+______________ ERROR collecting tests/unit/scripts/test_rules.py _______________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/tests/unit/scripts/test_rules.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_rules.py:10: in <module>
+    import rules
+E   ModuleNotFoundError: No module named 'rules'
+________________________ ERROR at setup of test_migrate ________________________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def rename_source_config(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location("migration_v0_14_0_rename_source_config", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_rename_source_config.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7ebc30bfd190>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+_________ ERROR at setup of test_migrate_when_already_current[renamed] _________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def rename_source_config(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location("migration_v0_14_0_rename_source_config", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_rename_source_config.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7ebc30bfdeb0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+________ ERROR at setup of test_migrate_when_already_current[no_config] ________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def rename_source_config(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location("migration_v0_14_0_rename_source_config", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_rename_source_config.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7ebc30bfc1a0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+________________ ERROR at setup of test_migrate_when_both_exist ________________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def rename_source_config(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location("migration_v0_14_0_rename_source_config", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_rename_source_config.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7ebc30bff7d0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+=================================== FAILURES ===================================
+___________________________ test_plan_embedded_files ___________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7ebc329a25c0>
+make_item = <function make_item.<locals>._make at 0x7ebc329a2d40>
+tmp_path = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_plan_embedded_files0')
+
+    def test_plan_embedded_files(make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path) -> None:
+        """画像と動画・音声を振り分ける（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("A-1", body="../docs/A-1.mark.md"),
+            make_item("A-2", body="../docs/A-2.html"),
+            bodies={
+                "A-1.mark.md": "![図](../files/shot.PNG)\n\n![録画](../files/clip.mp4#t=3)\n\n![声](../files/voice.mp3)\n",
+                "A-2.html": '<img src="../files/other.png">\n',
+            },
+        )
+        files = root / "files"
+        files.mkdir()
+        (files / "shot.PNG").write_bytes(b"\x89PNG")
+        (files / "clip.mp4").write_bytes(b"mp4")
+        (files / "voice.mp3").write_bytes(b"mp3")
+        (files / "other.png").write_bytes(b"png")
+        workspace = store.load_workspace(root)
+        # 実行
+>       plan = builder.plan_embedded_files(workspace, out=tmp_path / "配る.html")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'builder' has no attribute 'plan_embedded_files'
+
+tests/unit/scripts/test_builder.py:464: AttributeError
+____________________ test_plan_embedded_files_when_missing _____________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7ebc32688f40>
+make_item = <function make_item.<locals>._make at 0x7ebc326891c0>
+tmp_path = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_plan_embedded_files_when_0')
+
+    def test_plan_embedded_files_when_missing(
+        make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path
+    ) -> None:
+        """無いファイルとフォルダの外部を指すパスを missing にする（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("A-1", body="../docs/A-1.mark.md"),
+            bodies={"A-1.mark.md": "![録画](../files/missing.mp4)\n\n![設定](../files/../config.yaml)\n"},
+        )
+        (root / "files").mkdir()
+        workspace = store.load_workspace(root)
+        # 実行
+>       plan = builder.plan_embedded_files(workspace, out=tmp_path / "配る.html")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'builder' has no attribute 'plan_embedded_files'
+
+tests/unit/scripts/test_builder.py:486: AttributeError
+___________________________ test_copy_embedded_files ___________________________
+
+tmp_path = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_copy_embedded_files0')
+
+    def test_copy_embedded_files(tmp_path: Path) -> None:
+        """同じ名前を置き換え、ほかのファイルを残す（正常系）。"""
+        # 準備
+        source = tmp_path / "files"
+        (source / "打ち合わせ").mkdir(parents=True)
+        (source / "clip.mp4").write_bytes(b"new clip")
+        (source / "打ち合わせ" / "voice.mp3").write_bytes(b"voice")
+        dest = tmp_path / "配る_files"
+        dest.mkdir()
+        (dest / "clip.mp4").write_bytes(b"old clip")
+        (dest / "old.mp3").write_bytes(b"old")
+        copies = [(source / "clip.mp4", "clip.mp4"), (source / "打ち合わせ" / "voice.mp3", "打ち合わせ/voice.mp3")]
+        # 実行
+>       builder.copy_embedded_files(copies, out=tmp_path / "配る.html")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'builder' has no attribute 'copy_embedded_files'
+
+tests/unit/scripts/test_builder.py:504: AttributeError
+_____________________ test_copy_embedded_files_when_empty ______________________
+
+tmp_path = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_copy_embedded_files_when_0')
+
+    def test_copy_embedded_files_when_empty(tmp_path: Path) -> None:
+        """コピーが無ければフォルダを作らない（正常系）。"""
+        # 実行
+>       builder.copy_embedded_files([], out=tmp_path / "配る.html")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'builder' has no attribute 'copy_embedded_files'
+
+tests/unit/scripts/test_builder.py:514: AttributeError
+__________________ test_migrate_when_same_without_write_dates __________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7ebc31566160>
+patch_plugin_version = <function patch_plugin_version.<locals>._install at 0x7ebc31565300>
+
+    def test_migrate_when_same_without_write_dates(
+        make_workspace: MakeWorkspace, patch_plugin_version: PatchPluginVersion
+    ) -> None:
+        """バージョンが同じでも、配信の設定の write_dates を持たない行に false を追加する（正常系）。"""
+        # 準備
+        root = make_workspace(raw_files={VERSION_FILE: V0140_APPLIED_ALL})
+        _place_schema_copies(root, None)
+        config = store.build_source_config("mindstella-a-123456", "a")
+        for row in config["documents"]:
+            row.pop("write_dates")
+        write_yaml(root / RECORD_DIR / "project-index.yaml", config)
+        patch_plugin_version(V0140)
+        config_before = (root / RECORD_DIR / "config.yaml").read_bytes()
+        # 実行
+        report = migrator.migrate(root)
+        # 検証
+>       assert report.source_files == [".mindstella/project-index.yaml"]
+E       AssertionError: assert [] == ['.mindstella...t-index.yaml']
+E         
+E         Right contains one more item: '.mindstella/project-index.yaml'
+E         Use -v to get more diff
+
+tests/unit/scripts/test_migrator.py:716: AssertionError
+_______________________ test_migrate_when_config_renamed _______________________
+
+move_bodies_to_root = <module 'migration_v0_14_0_move_bodies_to_root' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_bodies_to_root.py'>
+make_workspace = <function make_workspace.<locals>._make at 0x7ebc30bac9a0>
+make_item = <function make_item.<locals>._make at 0x7ebc30bac680>
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7ebc30bacd60>
+
+    def test_migrate_when_config_renamed(
+        move_bodies_to_root: ModuleType,
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        snapshot_tree: SnapshotTree,
+    ) -> None:
+        """配信の設定を改名した後にもう一度当てても変わらない（正常系）。"""
+        # 準備
+        root = _old_workspace(make_workspace, make_item)
+        move_bodies_to_root.migrate(root)
+        (root / RECORD_DIR / "dev-docs.yaml").rename(root / RECORD_DIR / "project-index.yaml")
+        before = snapshot_tree(root)
+        # 実行
+>       changed = move_bodies_to_root.migrate(root)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_move_bodies_to_root.py:161: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_migrate_when_config_renam0/workspace')
+
+    def migrate(root: Path) -> list[str]:
+        """本文と埋め込むファイルを直下へ移し、本文の参照と配信の設定を書き換え、release/ を削除して、変えたファイルとフォルダを返却する。"""
+        records = root / RECORD_DIR
+        config_path = records / SOURCE_CONFIG_FILE
+        config = _load(config_path)
+        migrated = isinstance(config, dict) and "paths_base" in config
+        # まだ移し替えていないのに直下に同じ名前のフォルダがある: 利用者のファイルと混ぜず、何も書き込まずに止める
+        if not migrated:
+            existing = [name for name in MOVED_DIRS if (root / name).exists()]
+            if existing:
+                names = "、".join(f"{name}/" for name in existing)
+>               raise RuntimeError(
+                    f"ワークスペースの直下に {names} が既にあります。改名してからワークスペースを開き直してください"
+                )
+E               RuntimeError: ワークスペースの直下に docs/、files/ が既にあります。改名してからワークスペースを開き直してください
+
+plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_bodies_to_root.py:60: RuntimeError
+_________________________ test_reconcile_before_listen _________________________
+
+tmp_path = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_reconcile_before_listen0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ebc23ff2600>
+
+    def test_reconcile_before_listen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """決まりのファイルの用意・作り直しの後に照合する（正常系）。"""
+        # 準備
+        called: list[str] = []
+>       monkeypatch.setattr(startup.rules, "ensure_common_rules", lambda environ: called.append("rules") or False)
+                            ^^^^^^^^^^^^^
+E       AttributeError: module 'startup' has no attribute 'rules'
+
+tests/unit/scripts/test_startup.py:56: AttributeError
+_____________________ test_workspace_ids_when_config_list ______________________
+
+    def test_workspace_ids_when_config_list() -> None:
+        """config が並びの行は先頭の要素で見分ける（正常系）。"""
+        # 準備
+        settings = {
+            "sources": [
+                {"id": WORKSPACE_A, "config": ["/w/a/.mindstella/project-index.yaml"], "outsideRead": True},
+                {
+                    "id": "mindstella-agent-flows",
+                    "config": ["/p/agent-flows/project-index.yaml"],
+                    "outsideRead": True,
+                },
+            ]
+        }
+        # 実行
+        result = startup.workspace_ids(settings)
+        # 検証
+>       assert result == [WORKSPACE_A]
+E       AssertionError: assert [] == ['mindstella-家計簿-3f2a9c']
+E         
+E         Right contains one more item: 'mindstella-家計簿-3f2a9c'
+E         Use -v to get more diff
+
+tests/unit/scripts/test_startup.py:215: AssertionError
+____________________ test_workspace_ids_when_legacy_config _____________________
+
+    def test_workspace_ids_when_legacy_config() -> None:
+        """移し替えの前の名前の行もワークスペースの行として返却する（正常系）。"""
+        # 準備
+        settings = {
+            "sources": [
+                _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml"),
+                _row(WORKSPACE_B, "/w/b/.mindstella/project-index.yaml"),
+                _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
+            ]
+        }
+        # 実行
+        result = startup.workspace_ids(settings)
+        # 検証
+>       assert result == [WORKSPACE_A, WORKSPACE_B]
+E       AssertionError: assert ['mindstella-家計簿-3f2a9c'] == ['mindstella-...la-台本-7b1e04']
+E         
+E         Right contains one more item: 'mindstella-台本-7b1e04'
+E         Use -v to get more diff
+
+tests/unit/scripts/test_startup.py:231: AssertionError
+____________________________ test_create_workspace _____________________________
+
+tmp_path = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace0')
+valid_settings = {'summary': '要件出しのスキル mindmap を設計する', 'links': []}
+
+    def test_create_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> None:
+        """まだ無いフォルダにワークスペースを作る（正常系）。"""
+        # 準備
+        root = tmp_path / "ws"
+        # 実行
+        files = store.create_workspace(root, valid_settings, version="v0.3.0", applied=2)
+        # 検証
+        assert len(files) == 13
+>       assert set(files) == {
+            "README.md",
+            ".mindstella/config.yaml",
+            ".mindstella/decisions.yaml",
+            ".mindstella/tasks.yaml",
+            ".mindstella/research.yaml",
+            ".mindstella/docs.yaml",
+            ".mindstella/terms.yaml",
+            ".mindstella/notes.yaml",
+            ".mindstella/logs.yaml",
+            ".mindstella/mindstella-version.ini",
+            ".mindstella/project-index.yaml",
+            ".mindstella/schemas/",
+            "docs/",
+        }
+E       AssertionError: assert {'.mindstella...ion.ini', ...} == {'.mindstella...es.yaml', ...}
+E         
+E         Extra items in the left set:
+E         '.mindstella/dev-docs.yaml'
+E         Extra items in the right set:
+E         '.mindstella/project-index.yaml'
+E         Use -v to get more diff
+
+tests/unit/scripts/test_store.py:857: AssertionError
+_____________________________ test_add_write_dates _____________________________
+
+tmp_path = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_add_write_dates0')
+valid_settings = {'summary': '要件出しのスキル mindmap を設計する', 'links': []}
+
+    def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, Any]) -> None:
+        """write_dates を持たない種類の行だけに false を追加し、利用者が書き込んだ値を残す（正常系）。"""
+        # 準備
+        root = tmp_path / "ws"
+        store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+>       path = _strip_write_dates(root, {"terms": True})
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_store.py:1864: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_store.py:1850: in _strip_write_dates
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_add_write_dates0/ws/.mindstella/project-index.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_add_write_dates0/ws/.mindstella/project-index.yaml'
+
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: FileNotFoundError
+_________________ test_add_write_dates_when_present[no-config] _________________
+
+tmp_path = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_add_write_dates_when_pres1')
+valid_settings = {'summary': '要件出しのスキル mindmap を設計する', 'links': []}
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7ebc23d7a020>
+remove_config = True
+
+    @pytest.mark.parametrize("remove_config", [pytest.param(False, id="present"), pytest.param(True, id="no-config")])
+    def test_add_write_dates_when_present(
+        tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree, remove_config: bool
+    ) -> None:
+        """全ての行が持つか設定が無ければ書き込まない（正常系）。"""
+        # 準備
+        root = tmp_path / "ws"
+        store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+        if remove_config:
+>           (root / ".mindstella" / "project-index.yaml").unlink()
+
+tests/unit/scripts/test_store.py:1897: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_add_write_dates_when_pres1/ws/.mindstella/project-index.yaml')
+missing_ok = False
+
+    def unlink(self, missing_ok=False):
+        """
+        Remove this file or link.
+        If the path is a directory, use rmdir() instead.
+        """
+        try:
+>           os.unlink(self)
+E           FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_add_write_dates_when_pres1/ws/.mindstella/project-index.yaml'
+
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1342: FileNotFoundError
+____________________ test_add_write_dates_when_write_fails _____________________
+
+tmp_path = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_add_write_dates_when_writ0')
+valid_settings = {'summary': '要件出しのスキル mindmap を設計する', 'links': []}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ebc23f00890>
+
+    def test_add_write_dates_when_write_fails(
+        tmp_path: Path, valid_settings: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """置き換えられなければ送信する（異常系）。"""
+        # 準備
+        root = tmp_path / "ws"
+        store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+>       path = _strip_write_dates(root)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_store.py:1913: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_store.py:1850: in _strip_write_dates
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_add_write_dates_when_writ0/ws/.mindstella/project-index.yaml')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_add_write_dates_when_writ0/ws/.mindstella/project-index.yaml'
+
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: FileNotFoundError
+____________________________ test_create_workspace _____________________________
+
+allowed = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace1/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x7ebc23552e70>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_creat...ot=PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace1/plugin'), tmux=None, proc=None)
+
+    def test_create_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+        """記録の無いフォルダに作る。"""
+        folder = allowed / "家計簿"
+        status, body = workspaces.create_workspace(_request(folder), ctx)
+        assert status == 201
+        assert body["result"] == "created"
+        assert body["launch_options_recorded"] is True
+        assert body["url"] == PREVIEW_URL
+        config = yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
+        assert config["id"] == body["id"]
+        assert config["flow"] == FLOW
+        assert config["summary"] == "家計簿"
+        assert state.read_launch(ctx.state_root, body["id"]) == LaunchOptions(
+            mcp_config=MCP_CONFIG, plugin_dirs=[]
+        )
+        assert state.read_ids(ctx.state_root) == [body["id"]]
+        row = fake_pi.added[0]
+>       assert row["config"] == f"{folder.resolve()}/.mindstella/project-index.yaml"
+E       AssertionError: assert '/tmp/claude-...dev-docs.yaml' == '/tmp/claude-...ct-index.yaml'
+E         
+E         Skipping 88 identical leading characters in diff, use -v to show
+E         - indstella/project-index.yaml
+E         + indstella/dev-docs.yaml
+
+tests/unit/scripts/test_workspaces.py:297: AssertionError
+_________________________ test_create_workspace_moved __________________________
+
+allowed = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved0/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x7ebc23f6dc40>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_creat...ixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved0/plugin'), tmux=None, proc=None)
+
+    def test_create_workspace_moved(
+        allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    ) -> None:
+        """配信元の行が記録の無い前のフォルダを指せば、行を移した先へ変える。"""
+        # 準備
+        workspace_id, before, after = _moved(allowed, ctx)
+        assert workspace_id == workspaces.workspace_id_for(before)
+        # 実行
+        status, body = workspaces.create_workspace(_request(after), ctx)
+        # 検証
+        assert (status, body["id"], body["result"]) == (200, workspace_id, "opened")
+>       assert fake_pi.patched == [(workspace_id, _moved_changes(after))]
+E       AssertionError: assert [('mindstella...簿-移動後/**']}})] == [('mindstella...簿-移動後/**']}})]
+E         
+E         At index 0 diff: ('mindstella-家計簿-8274b5', {'config': '/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved0/allowed/家計簿-移動後/.mindstella/dev-docs.yaml', 'scope': {'read': ['/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved0/allowed/家計簿-移動後', '/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved0/allowed/家計簿-移動後/**'], 'write': ['/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved0/allowed/家計簿-移動後', '/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_wor...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+tests/unit/scripts/test_workspaces.py:373: AssertionError
+______________________ test_create_workspace_moved_closed ______________________
+
+allowed = PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved_cl0/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x7ebc23ff3920>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_creat...ath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved_cl0/plugin'), tmux=None, proc=None)
+
+    def test_create_workspace_moved_closed(
+        allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    ) -> None:
+        """移した先でクローズ済みの行は同じ依頼で outside_read も戻す。"""
+        # 準備
+        workspace_id, _before, after = _moved(allowed, ctx)
+        fake_pi.rows[workspace_id]["outsideRead"] = False
+        _write_session(ctx, workspace_id, close_pending=True)
+        # 実行
+        status, body = workspaces.create_workspace(_request(after), ctx)
+        # 検証
+        assert (status, body["result"]) == (200, "reopened")
+>       assert fake_pi.patched == [
+            (workspace_id, {**_moved_changes(after), "outside_read": True})
+        ]
+E       AssertionError: assert [('mindstella...read': True})] == [('mindstella...read': True})]
+E         
+E         At index 0 diff: ('mindstella-家計簿-39e3d3', {'config': '/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved_cl0/allowed/家計簿-移動後/.mindstella/dev-docs.yaml', 'scope': {'read': ['/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved_cl0/allowed/家計簿-移動後', '/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved_cl0/allowed/家計簿-移動後/**'], 'write': ['/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_create_workspace_moved_cl0/allowed/家計簿-移動後', '/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/tes...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+tests/unit/scripts/test_workspaces.py:389: AssertionError
+________________________ test_ensure_agent_flows_source ________________________
+
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x7ebc23f6d4c0>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_ensur...ath('/tmp/claude-1000/tmp/pytest-of-shuhei2441/pytest-0/test_ensure_agent_flows_source0/plugin'), tmux=None, proc=None)
+
+    def test_ensure_agent_flows_source(fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+        """行が無ければ追加する（正常系）。"""
+        # 実行
+        workspaces.ensure_agent_flows_source(ctx, [Path("/w")])
+        # 検証
+        assert len(fake_pi.added) == 1
+        row = fake_pi.added[0]
+        assert row["id"] == "mindstella-agent-flows"
+>       assert row["config"].endswith("/agent-flows/project-index.yaml")
+E       AssertionError: assert False
+E        +  where False = <built-in method endswith of str object at 0x7ebc23c6c3a0>('/agent-flows/project-index.yaml')
+E        +    where <built-in method endswith of str object at 0x7ebc23c6c3a0> = '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/plugins/mindstella/agent-flows/dev-docs.yaml'.endswith
+
+tests/unit/scripts/test_workspaces.py:604: AssertionError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_builder.py::test_plan_embedded_files - Attribu...
+FAILED tests/unit/scripts/test_builder.py::test_plan_embedded_files_when_missing
+FAILED tests/unit/scripts/test_builder.py::test_copy_embedded_files - Attribu...
+FAILED tests/unit/scripts/test_builder.py::test_copy_embedded_files_when_empty
+FAILED tests/unit/scripts/test_migrator.py::test_migrate_when_same_without_write_dates
+FAILED tests/unit/scripts/test_move_bodies_to_root.py::test_migrate_when_config_renamed
+FAILED tests/unit/scripts/test_startup.py::test_reconcile_before_listen - Att...
+FAILED tests/unit/scripts/test_startup.py::test_workspace_ids_when_config_list
+FAILED tests/unit/scripts/test_startup.py::test_workspace_ids_when_legacy_config
+FAILED tests/unit/scripts/test_store.py::test_create_workspace - AssertionErr...
+FAILED tests/unit/scripts/test_store.py::test_add_write_dates - FileNotFoundE...
+FAILED tests/unit/scripts/test_store.py::test_add_write_dates_when_present[no-config]
+FAILED tests/unit/scripts/test_store.py::test_add_write_dates_when_write_fails
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace - Asserti...
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_moved - A...
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_moved_closed
+FAILED tests/unit/scripts/test_workspaces.py::test_ensure_agent_flows_source
+ERROR tests/unit/scripts/test_claude_input.py
+ERROR tests/unit/scripts/test_resume.py
+ERROR tests/unit/scripts/test_rules.py
+ERROR tests/unit/scripts/test_rename_source_config.py::test_migrate - FileNot...
+ERROR tests/unit/scripts/test_rename_source_config.py::test_migrate_when_already_current[renamed]
+ERROR tests/unit/scripts/test_rename_source_config.py::test_migrate_when_already_current[no_config]
+ERROR tests/unit/scripts/test_rename_source_config.py::test_migrate_when_both_exist
+17 failed, 1757 passed, 1 skipped, 5 warnings, 7 errors in 39.68s
+
+$ npx vitest run frontend/src/shared/core/zip-store.test.ts frontend/src/shared/core/doc-export.test.ts
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752
+
+ ❯ frontend/src/shared/core/zip-store.test.ts (0 test)
+ ❯ frontend/src/shared/core/doc-export.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  frontend/src/shared/core/doc-export.test.ts [ frontend/src/shared/core/doc-export.test.ts ]
+Error: Failed to resolve import "@/shared/core/zip-store" from "frontend/src/shared/core/doc-export.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/frontend/src/shared/core/doc-export.test.ts:5:0
+  2  |  const __vi_import_0__ = await import("@/shared/core/doc-export");
+  3  |  const __vi_import_1__ = await import("@/shared/core/records");
+  4  |  const __vi_import_2__ = await import("@/shared/core/zip-store");
+     |                                       ^
+  5  |  import { afterEach, describe, expect, test, vi } from "vitest";
+  6  |  
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  frontend/src/shared/core/zip-store.test.ts [ frontend/src/shared/core/zip-store.test.ts ]
+Error: Cannot find package '@/shared/core/zip-store' imported from /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/frontend/src/shared/core/zip-store.test.ts
+ ❯ frontend/src/shared/core/zip-store.test.ts:4:1
+      2| import { describe, expect, test } from "vitest";
+      3|
+      4| import { buildStoredZip, crc32 } from "@/shared/core/zip-store";
+       | ^
+      5|
+      6| /** 組み立てた zip のバイト列 */
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  no tests
+   Start at  22:28:22
+   Duration  1.48s (environment 67%, setup 25%, transform 7%, worker 1%)
+

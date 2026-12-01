@@ -119,6 +119,15 @@ files:
   - topic:セットアップ手順
   - topic:バージョン
   - topic:移行
+- path: セットアップ手順-毎回守らせる決まりを書く.md
+  name: 毎回守らせる決まりの手順
+  description: MindStella のセッションに毎回守らせる決まりのファイルの置き場所・書き方・最初に作られる決まり・反映される時点の手順。決まりを書く・書き換えるときに読む。
+  visibility: public
+  category: 使い方
+  tags:
+  - topic:セットアップ手順
+  - topic:決まり
+  - topic:セッション
 - path: エージェントフロー.md
   name: エージェントフローのリファレンス
   description: プラグイン mindstella が同梱する記録のエージェントフロー（起動と再開・コメントの取り込み・記録の使い分け）の一覧。エージェントフローの ID・契機・工程を調べるときに読む。

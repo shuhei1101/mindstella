@@ -41,7 +41,7 @@ _LINE_PREFIX = re.compile(r"^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*")
 _INLINE_CODE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)")
 
 # 画像の記法 `![…](パス)`・`![…](パス "title")`・`![…](<パス>)` のパス
-_IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+\"[^\"]*\")?\s*\)")
+IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+\"[^\"]*\")?\s*\)")
 
 # スキームを持つパス（`https:`・`data:` など）
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
@@ -339,7 +339,7 @@ def embedded_paths(markdown: str) -> list[str]:
         # 字下げのコードの行と空行は飛ばす
         if indented or line.strip() == "":
             continue
-        for matched in _IMAGE_PATH.finditer(_INLINE_CODE.sub("", line)):
+        for matched in IMAGE_PATH.finditer(_INLINE_CODE.sub("", line)):
             path = matched[1]
             # `<…>` で囲んだパスは囲みを除外する
             if path.startswith("<") and path.endswith(">"):

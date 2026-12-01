@@ -379,6 +379,43 @@ scenarios:
       - '`check` が問題を 0 件で返す'
       - 2 回目の作成ではコピーが取られず、ワークスペースの全てのファイルの中身が 1 回目の後と同じである
     test: test_normal_when_step_added_to_same_version
+  - name: 正常シナリオ（配信元の設定を project-index.yaml へ改名する）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。常駐サーバーと project-index を起動し、MindStella の API のワークスペースの作成と、project-index の `search_docs` を呼ぶ
+      - name: 旧名の配信元の設定を持つワークスペース
+        description: '`.mindstella/mindstella-version.ini` がこの移し替えの手順を持つバージョンより前で、`.mindstella/dev-docs.yaml` を持ち `.mindstella/project-index.yaml` を持たない、検討事項 D-1 を持つワークスペース'
+        notes: YAML を直接書いて作る
+      - name: 端末の設定
+        description: project-index のグローバルの設定のファイルに、そのワークスペースの `.mindstella/dev-docs.yaml` を `config` に持つ行がある
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as 外部のアプリ（起動のコマンド）
+        participant SV as 常駐サーバー
+        participant WS as ワークスペース
+        participant PI as project-index
+
+        CL->>SV: ワークスペースを作成する
+        SV->>WS: コピーを取る
+        SV->>WS: .mindstella/dev-docs.yaml を .mindstella/project-index.yaml へ改名する
+        SV->>WS: 点検し、バージョンのファイルを書き換える
+        SV->>PI: ワークスペースの行の config を .mindstella/project-index.yaml へ付け替える
+        SV-->>CL: ワークスペースの ID と画面の URL
+        CL->>PI: search_docs（ワークスペースの ID、D-1）
+        PI-->>CL: D-1
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`.mindstella/project-index.yaml` があり、中身が移し替える前の `.mindstella/dev-docs.yaml` と同じで、`exclude` が新しい名前の自分を指す'
+      - '`.mindstella/dev-docs.yaml` が無い'
+      - グローバルの設定のファイルのそのワークスペースの行の `config` が `.mindstella/project-index.yaml` を指し、ほかのキーとほかの行は移し替える前と同じ
+      - project-index の `search_docs` で D-1 がヒットする
+      - '`.mindstella/mindstella-version.ini` の 1 行目がプラグインのバージョンで、`check` が問題を 0 件で返す'
+    test: test_normal_when_source_config_renamed
   - name: 正常シナリオ（案の選択の一言をスレッドへ移す）
     setup:
       - name: Mock

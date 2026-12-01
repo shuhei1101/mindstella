@@ -36,7 +36,7 @@ POLL_INTERVAL_SEC = 0.05
 # 偽のコマンドが貼られた文字列を受けたときの動き。user は user の行を、queue は待ち行列に入った行を、silent は何も書き込まない
 type PaneMode = str
 
-# 偽のコマンド（ブラケットペーストを受け付けるマーカーを出して 1 行を読み込み、モードに応じた行を会話の記録へ追記する）
+# 偽のコマンド（ブラケットペーストを受け付けるマーカーを出して貼った文字列を読み込み、モードに応じた行を会話の記録へ追記する）
 FAKE_CLAUDE_SCRIPT = """\
 import json
 import os
@@ -51,8 +51,14 @@ sys.stdout.flush()
 with open(ready + ".tmp", "w") as stream:
     stream.write(str(os.getpid()))
 os.replace(ready + ".tmp", ready)
-line = sys.stdin.readline()
-text = line.rstrip("\\n").replace("\\x1b[200~", "").replace("\\x1b[201~", "")
+# 貼った文字列は複数行になりうるので、貼り終わりの ESC[201~ を持つ行（確定の Enter で終わる）まで読み込む
+lines = []
+while True:
+    line = sys.stdin.readline()
+    lines.append(line)
+    if not line or "\\x1b[201~" in line:
+        break
+text = "".join(lines).rstrip("\\n").replace("\\x1b[200~", "").replace("\\x1b[201~", "")
 record = None
 if mode == "user":
     record = {"type": "user", "cwd": cwd, "message": {"role": "user", "content": text}}

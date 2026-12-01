@@ -1,0 +1,54 @@
+# lint（単体テスト作成。実装の前）
+
+ruff は違反なし。ESLint の残りは全て、まだ無い zip-store.ts・doc-export.ts の新しい関数の型が解決できないことによるもの（no-unsafe-*）で、実装の後に消える。
+
+$ ruff check plugins tests
+All checks passed!
+
+$ npx eslint frontend/src/shared/core/zip-store.test.ts frontend/src/shared/core/doc-export.test.ts frontend/src/testing/setup-tests.ts
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/frontend/src/shared/core/doc-export.test.ts
+   26:64  error  Unsafe member access .mock on a type that cannot be resolved       @typescript-eslint/no-unsafe-member-access
+   29:3   error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+   29:29  error  Unsafe member access .mockClear on a type that cannot be resolved  @typescript-eslint/no-unsafe-member-access
+  103:11  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  103:20  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  115:11  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  115:26  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  119:35  error  Unsafe return of a value of type error                             @typescript-eslint/no-unsafe-return
+  119:41  error  Unsafe member access .name on a type that cannot be resolved       @typescript-eslint/no-unsafe-member-access
+  120:11  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  120:24  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  120:35  error  Unsafe member access .data on a type that cannot be resolved       @typescript-eslint/no-unsafe-member-access
+  135:11  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  135:26  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  147:11  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  147:26  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  163:11  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  167:35  error  Unsafe return of a value of type error                             @typescript-eslint/no-unsafe-return
+  167:41  error  Unsafe member access .name on a type that cannot be resolved       @typescript-eslint/no-unsafe-member-access
+  168:11  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  168:24  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  168:35  error  Unsafe member access .data on a type that cannot be resolved       @typescript-eslint/no-unsafe-member-access
+  178:11  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  178:26  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  200:11  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  200:26  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-mindstella-next-sprint-bundle-752/frontend/src/shared/core/zip-store.test.ts
+  40:11  error  Unsafe assignment of an error typed value                                   @typescript-eslint/no-unsafe-assignment
+  40:26  error  Unsafe call of a type that could not be resolved                            @typescript-eslint/no-unsafe-call
+  54:11  error  Unsafe assignment of an error typed value                                   @typescript-eslint/no-unsafe-assignment
+  54:23  error  Unsafe call of a type that could not be resolved                            @typescript-eslint/no-unsafe-call
+  56:33  error  Unsafe argument of type error typed assigned to a parameter of type `Blob`  @typescript-eslint/no-unsafe-argument
+  63:51  error  Unsafe call of a type that could not be resolved                            @typescript-eslint/no-unsafe-call
+  64:51  error  Unsafe call of a type that could not be resolved                            @typescript-eslint/no-unsafe-call
+  81:11  error  Unsafe assignment of an error typed value                                   @typescript-eslint/no-unsafe-assignment
+  81:23  error  Unsafe call of a type that could not be resolved                            @typescript-eslint/no-unsafe-call
+  83:33  error  Unsafe argument of type error typed assigned to a parameter of type `Blob`  @typescript-eslint/no-unsafe-argument
+  95:11  error  Unsafe assignment of an error typed value                                   @typescript-eslint/no-unsafe-assignment
+  95:23  error  Unsafe call of a type that could not be resolved                            @typescript-eslint/no-unsafe-call
+  97:33  error  Unsafe argument of type error typed assigned to a parameter of type `Blob`  @typescript-eslint/no-unsafe-argument
+
+✖ 39 problems (39 errors, 0 warnings)
+

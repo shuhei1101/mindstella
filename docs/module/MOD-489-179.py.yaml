@@ -632,9 +632,9 @@ functions:
       - name: test_migrate_when_same_without_write_dates
         case: 正常
         summary: バージョンが同じでも、配信の設定の write_dates を持たない行に false を追加する
-        condition: プラグインと同じバージョンで、スキーマの複製がプラグインと同じで、`dev-docs.yaml` の行が `write_dates` を持たないワークスペース
+        condition: プラグインと同じバージョンで、スキーマの複製がプラグインと同じで、`project-index.yaml` の行が `write_dates` を持たないワークスペース
         mock: '`read_plugin_version`'
-        expected: '`source_files` が `[.mindstella/dev-docs.yaml]`。バージョンのファイルと記録の YAML が呼ぶ前と同じ'
+        expected: '`source_files` が `[.mindstella/project-index.yaml]`。バージョンのファイルと記録の YAML が呼ぶ前と同じ'
   - name: count_steps
     title: バージョンの手順の数
     kind: 関数

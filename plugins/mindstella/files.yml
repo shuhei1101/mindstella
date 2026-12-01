@@ -26,7 +26,7 @@ files:
   related:
   - to: IF-565-1
     type: implements
-- path: agent-flows/dev-docs.yaml
+- path: agent-flows/project-index.yaml
   name: エージェントフローの配信元の設定
   description: 記録のエージェントフローを project-index の配信元 mindstella-agent-flows として配る設定。エージェントフローの配り方を変更するときに読む。
   tags:
@@ -185,7 +185,7 @@ files:
     type: implements
 - path: skills/mindmap/migrations/v0.13.0/scripts/place_source_config.py
   name: v0.13.0 の配信元の設定を置くスクリプト
-  description: ワークスペースに project-index の配信元の設定（`.mindstella/dev-docs.yaml`）を置く。v0.13.0 の配信元の設定の置き方を修正するときに読む。
+  description: ワークスペースに project-index の配信元の設定（v0.13.0 の時点の名前 `.mindstella/dev-docs.yaml`）を置く。v0.13.0 の配信元の設定の置き方を修正するときに読む。
   tags:
   - topic:バージョン
   - topic:移行
@@ -230,6 +230,15 @@ files:
   - topic:本文
   related:
   - to: MOD-626-1
+    type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/rename_source_config.py
+  name: 配信元の設定を改名する変換
+  description: ワークスペースの配信元の設定 `.mindstella/dev-docs.yaml` を中身を変えずに `.mindstella/project-index.yaml` へ改名する。v0.14.0 の変換を変更するときに読む。
+  tags:
+  - topic:移行
+  - topic:配信元
+  related:
+  - to: MOD-752-1
     type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/remove_discussion_keys.py
   name: 議論のキーを削除する変換
@@ -494,6 +503,18 @@ files:
   - topic:スキーマ
   - topic:ワークスペース
   related:
+  - to: ER-489-1
+    type: implements
+- path: skills/mindmap/schemas/rules.schema.json
+  name: 毎回守らせる決まりのスキーマ
+  description: 共通とワークスペースの `rules.yaml` の形式を決める JSON Schema。決まりのファイルのキーを追加・変更するときに読む。
+  tags:
+  - tool:jsonschema
+  - topic:スキーマ
+  - topic:決まり
+  related:
+  - to: MOD-752-2
+    type: implements
   - to: ER-489-1
     type: implements
 - path: skills/mindmap/schemas/settings.schema.json
@@ -819,6 +840,16 @@ files:
   - action:再開
   related:
   - to: MOD-565-2
+    type: implements
+- path: skills/mindmap/scripts/rules.py
+  name: 毎回守らせる決まり
+  description: 共通とワークスペースの毎回守らせる決まりを読み込み、共通の決まりのファイルが無ければ最初の決まりで作る。決まりの読み込みや最初の決まりの配り方を変更するときに読む。
+  tags:
+  - topic:決まり
+  - topic:セッション
+  - topic:設定
+  related:
+  - to: MOD-752-2
     type: implements
 - path: skills/mindmap/scripts/serve.py
   name: プレビューの配信
