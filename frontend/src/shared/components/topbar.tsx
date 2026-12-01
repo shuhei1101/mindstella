@@ -2,6 +2,7 @@
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
+import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { SessionStatusBanner, type SessionStatus } from "@/shared/components/session-status-banner";
 import { Icon, type IconName } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
@@ -31,7 +32,8 @@ export type TopbarTab = {
 export type TopbarVoice = { state: "recording" | "paused" | "transcribing"; label: string; elapsed: number };
 
 /** トップバーの下の音声入力の通知し */
-export type TopbarVoiceNotice = { kind: "discarded" | "failed"; text: string };
+/** `restorable` は読み込み直した後に残っている録音、`orphan` は行き先が無くなった残っている録音、`orphan-result` はその文字起こしの結果（`result` を持つ）、`not-saved` は録音を端末に残せない */
+export type TopbarVoiceNotice = { kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-result" | "not-saved"; text: string; result?: string };
 
 /** 変更履歴で選んだ時点 */
 export type DiffPoint = { name: string; sub: string };
@@ -82,6 +84,12 @@ export type TopbarProps = {
   /** 音声入力中の表示とバーの「入力欄を開く」を押したとき */
   onOpenVoice?: () => void;
   onDismissVoiceNotice?: () => void;
+  /** 行き先が無くなった残っている録音を文字起こしする */
+  onTranscribeVoiceNotice?: () => void;
+  /** 行き先が無くなった残っている録音を破棄する（確認のモーダルの後） */
+  onDiscardVoiceNotice?: () => void;
+  /** 文字起こしの結果をコピーする */
+  onCopyVoiceNotice?: () => void;
   /** 重なった ID と種類の名前。空でなければ、タブのバーの下に重なった ID の通知を出す */
   duplicateIds?: { id: string; kind: string }[];
   onOpenDuplicate?: (id: string) => void;
@@ -532,23 +540,56 @@ const VoiceButton = ({ voice, onClick }: { voice: TopbarVoice; onClick: (() => v
   );
 };
 
-/** トップバーの下の音声入力の通知のバー。× か「入力欄を開く」を押すまで残す */
-const VoiceNoticeBand = ({ notice, onOpen, onDismiss }: { notice: TopbarVoiceNotice; onOpen: (() => void) | undefined; onDismiss: (() => void) | undefined }) => (
-  <div className="flex items-center gap-2 border-b border-border bg-muted py-1 pr-1 pl-5 text-small text-foreground max-sm:pl-2.5">
-    <Icon name="alert" className="flex-none text-st-review" />
-    <span role="status" className="min-w-0 flex-1 wrap-anywhere">
-      {notice.text}
-    </span>
-    {notice.kind === "failed" ? (
-      <Button variant="outline" className="flex-none" onClick={onOpen}>
-        入力欄を開く
-      </Button>
-    ) : null}
-    <Button variant="ghost" size="icon" className="flex-none" aria-label="閉じる" title="閉じる" onClick={onDismiss}>
-      <Icon name="x" />
-    </Button>
-  </div>
-);
+/** トップバーの下の音声入力の通知のバー。× か「入力欄を開く」を押すまで残す。残っている録音の通知は扱うまで × を出さない */
+const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, onCopy }: { notice: TopbarVoiceNotice; onOpen: (() => void) | undefined; onDismiss: (() => void) | undefined; onTranscribe: (() => void) | undefined; onDiscard: (() => void) | undefined; onCopy: (() => void) | undefined }) => {
+  const [confirming, setConfirming] = useState(false);
+  const pending = notice.kind === "restorable" || notice.kind === "orphan";
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted py-1 pr-1 pl-5 text-small text-foreground max-sm:pl-2.5">
+      <Icon name={pending ? "mic" : "alert"} className={cn("flex-none", pending ? "text-foreground" : "text-st-review")} />
+      <span role="status" className="min-w-0 flex-1 wrap-anywhere">
+        {notice.text}
+      </span>
+      {notice.kind === "orphan-result" && notice.result !== undefined ? (
+        <span className="flex min-w-0 basis-full items-start gap-1 pl-6 max-sm:pl-0">
+          <span className="min-w-0 flex-1 rounded-control border border-border bg-card px-2 py-1 wrap-anywhere whitespace-pre-wrap">{notice.result}</span>
+          <Button variant="ghost" size="icon" className="flex-none" aria-label="文字起こしの結果をコピー" title="文字起こしの結果をコピー" onClick={onCopy}>
+            <Icon name="copy" />
+          </Button>
+        </span>
+      ) : null}
+      {notice.kind === "failed" || notice.kind === "restorable" ? (
+        <Button variant="outline" className="flex-none" onClick={onOpen}>
+          入力欄を開く
+        </Button>
+      ) : null}
+      {notice.kind === "orphan" ? (
+        <>
+          <Button variant="outline" className="flex-none" onClick={() => setConfirming(true)}>
+            破棄
+          </Button>
+          <Button className="flex-none" onClick={onTranscribe}>
+            文字起こし
+          </Button>
+        </>
+      ) : null}
+      {pending ? null : (
+        <Button variant="ghost" size="icon" className="flex-none" aria-label="閉じる" title="閉じる" onClick={onDismiss}>
+          <Icon name="x" />
+        </Button>
+      )}
+      <VoiceCancelDialog
+        variant="discard"
+        open={confirming}
+        onOpenChange={setConfirming}
+        onConfirm={() => {
+          setConfirming(false);
+          onDiscard?.();
+        }}
+      />
+    </div>
+  );
+};
 
 /** ライト / ダークの切り替え */
 const ThemeButton = ({ fit, theme, onChange }: { fit: Fit; theme: Theme; onChange: ((theme: Theme) => void) | undefined }) => {
@@ -674,7 +715,7 @@ export const Topbar = (props: TopbarProps) => {
         ) : null}
         <ThemeButton fit={fit} theme={theme} onChange={props.onThemeChange} />
       </header>
-      {voiceNotice === null ? null : <VoiceNoticeBand notice={voiceNotice} onOpen={props.onOpenVoice} onDismiss={props.onDismissVoiceNotice} />}
+      {voiceNotice === null ? null : <VoiceNoticeBand notice={voiceNotice} onOpen={props.onOpenVoice} onDismiss={props.onDismissVoiceNotice} onTranscribe={props.onTranscribeVoiceNotice} onDiscard={props.onDiscardVoiceNotice} onCopy={props.onCopyVoiceNotice} />}
       <TabBar tabs={tabs} current={current} onNavigate={props.onNavigate} />
       <SessionStatusSlot {...props} />
       <DuplicateIdNotice ids={duplicateIds} onOpen={props.onOpenDuplicate} onClose={props.onCloseDuplicate} />

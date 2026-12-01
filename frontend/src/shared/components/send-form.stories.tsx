@@ -133,6 +133,21 @@ export const CancelConfirm: Story = {
   },
 };
 
+/** 読み込み直した後に、この入力欄の残っている録音がある。結果の行に録音の長さを出し、「残っている録音を破棄」と ✓（文字起こし）を並べる */
+export const Restored: Story = { args: { target: "D-022", voice: "restored", elapsed: 42 } };
+
+/** 残っている録音の破棄の確認。ごみ箱を押すと確認のモーダルを出す */
+export const RestoredDiscardConfirm: Story = {
+  args: { target: "D-022", voice: "restored", elapsed: 42 },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "残っている録音を破棄" }));
+    await expect(await screen.findByRole("alertdialog", { name: "残っている録音を破棄しますか" })).toBeVisible();
+  },
+};
+
+/** 残っている録音があるうちは、ほかの入力欄のマイクのボタンを押せない */
+export const VoiceBlockedByRestored: Story = { args: { target: "D-023", voice: "disabled", voiceReason: "残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。" } };
+
 /** 一時停止・再開を自分の状態に持つ台（押した後のフォーカスを確かめる） */
 const PauseStage = (props: ComponentProps<typeof SendForm>) => {
   const [voice, setVoice] = useState<VoicePhase>("recording");
