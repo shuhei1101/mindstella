@@ -187,7 +187,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '案 A・B を持ち、利用者の選択（`key: B`・`note: 費用を優先する`）を持つ未決定の検討事項 D-1 を追加して `commit` したワークスペース'
+        description: '案 A・B を持ち、利用者の選択（`key: B`）を持つ未決定の検討事項 D-1 を追加して `commit` したワークスペース'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -198,12 +198,12 @@ flows:
         クライアント->>IF: adopt workspace id D-1 key B
         IF->>IF: 案 B を採用にし、状態を決定済みにして、利用者の選択を削除する
         IF->>WS: decisions.yaml を書く
-        IF-->>クライアント: JSON（adopted: B、user_choice: key B・note 費用を優先する）
+        IF-->>クライアント: JSON（adopted: B、user_choice: key B）
       ```
     expected:
       - ツールのエラーにならない
       - D-1 が `決定済み` で案 B だけが採用で、`user_choice` を持たない
-      - 結果の `user_choice` が片付けた選択（`key` が `B`、`note` が `費用を優先する`）
+      - 結果の `user_choice` が片付けた選択（`key` が `B`）
       - D-1 の `history` の 1 回分の `before` が `user_choice` を持つ
       - ワークスペースの全ての YAML がスキーマに合う
     test: test_normal_when_user_choice_cleared
@@ -248,7 +248,7 @@ response:
     description: 切り替える前の状態
   - name: user_choice
     type: dict | None
-    description: 片付けた利用者の選択（`key`・`note`・`at`）。持たなかったときは `null`。選んだ案と採用した案が違うときも片付ける
+    description: 片付けた利用者の選択（`key`・`at`）。持たなかったときは `null`。選んだ案と採用した案が違うときも片付ける
 exceptions:
   - name: なし（正常終了）
     condition: 切り替えた（既にその案が採用で決定済みのときも含む）
