@@ -28,6 +28,10 @@ use_cases:
 docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
-    change: 音声でコメントする節に、録音中は資料の動画・音声を再生せず、録音中であることを知らせることを加える
+    change: 音声でコメントする節に、録音中は資料の動画・音声を再生せず録音中であることを通知することと、録音が途切れたときに通知が出てそれまでの録音を文字起こしへ回せることを加える
+    status: todo
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 録音中に音声が届かないことを途切れと判定する待ち時間を、録音を区切る間隔から導いて記載する（モジュール構成設計で決める）
     status: todo
 scope_out: []
