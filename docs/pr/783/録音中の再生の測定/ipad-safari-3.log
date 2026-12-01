@@ -1,0 +1,18 @@
+# 利用者が iPad の Safari で、録音中に音声の再生バーの ▶ を直接押した記録（https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759334136）
+0ms userAgent=Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1
+4488ms video ready
+5598ms recording state=recording track=live muted=false
+5599ms recorder start
+6603ms dataavailable size=24521 state=recording track=live muted=false
+7607ms dataavailable size=24869 state=recording track=live muted=false
+8124ms a play (media event) state=recording track=live muted=false
+8125ms a playing (media event) state=recording track=live muted=false
+8612ms dataavailable size=19695 state=recording track=live muted=false
+9616ms dataavailable size=27025 state=recording track=live muted=false
+10619ms dataavailable size=21165 state=recording track=live muted=false
+11223ms a pause (media event) state=recording track=live muted=false
+11223ms a ended (media event) state=recording track=live muted=false
+11939ms dataavailable size=27995 state=recording track=live muted=false
+15403ms before stop state=recording track=live muted=false
+15445ms dataavailable size=1231 state=inactive track=ended muted=false
+15445ms recorder stop

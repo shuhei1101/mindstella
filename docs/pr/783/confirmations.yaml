@@ -1,0 +1,5 @@
+confirmations:
+  - topic: 録音中の再生で録音が止まる仕組みの測定（#775）
+    decision: 事象が起きた iPad の Safari で測定した（3 回）。再生が終わった後に断片が届かなくなることを確認し、録音中は再生を始めさせない対策で進める
+    decided_by: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759334136
