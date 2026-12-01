@@ -81,7 +81,7 @@ stores:
           type: Promise<VoiceResult>
           description: '`reviewed`（空の中身・`count`）・`sent`（空の中身・`entered`）・`inserted`（中身・`caret`）・`edited`（修正の入力で書き込みを修正した。中身）・`failed`（中身・`detail`）・`unavailable`（`reason`・`detail`）・`discarded`（文字起こし中に録音を捨てた。何もしない）'
         process: |-
-          1. `phase`（`recording`・`paused`・`restored`）を `transcribing` にして経過の時間を止め、 `releaseWakeLock` を呼び、`recording.stop()` の音声（`restored` は `loadPersistedAudio` でつないだ音声）を `POST /api/transcriptions` へ送信する。`text` が返ったら端末の録音を削除する。`restored` で失敗したときは削除せず `phase` を `restored` に戻し、取り直せるようにする
+          1. `phase`（`recording`・`paused`・`restored`）を `transcribing` にして経過の時間を止め、 `releaseWakeLock` を呼び、`recording.stop()` の音声（`restored` は `loadPersistedAudio` でつないだ音声）を `POST /api/transcriptions` へ送信する。`text` が返ったら端末の録音を削除する（`restored` のときは、溜める・送信する・挿入するを終えた後に `restoreVoice` で次の戻す対象を取る）。`restored` で失敗したときは削除せず `phase` を `restored` に戻し、取り直せるようにする
              - 503 の場合、`unavailable` にする
              - 断られた・届かない・`text` が空の場合、元の中身のまま `failed`（`detail` か `VOICE_TEXT.failed`）にする
           2. 文字起こしが返った時点で `session.ticket` が変わっていれば（`discardVoice` で捨てた）、溜めも送りもせずに `discarded` を返す
@@ -341,7 +341,7 @@ stores:
         title: 行き先が無い録音を文字起こしする
         kind: メソッド
         is_async: true
-        summary: '`notice` を `orphan-transcribing` にし、`loadPersistedAudio` の音声を `POST /api/transcriptions` へ送信する。`text` が返ったら端末の録音を削除して `session` を null にし、`notice` を `orphan-result`（`result`）にする。レビュー中の書き込みへは溜めない。失敗したら録音を残して `notice` を `orphan-failed` にする'
+        summary: '`notice` を `orphan-transcribing` にし、`loadPersistedAudio` の音声を `POST /api/transcriptions` へ送信する。`text` が返ったら端末の録音を削除して `session` を null にし、`notice` を `orphan-result`（`result`）にする。結果の通知を × で閉じた後に `restoreVoice` で次の戻す対象を取る。レビュー中の書き込みへは溜めない。失敗したら録音を残して `notice` を `orphan-failed` にする'
         returns:
           type: Promise<void>
           description: '-'

@@ -153,7 +153,7 @@ functions:
     container: frontend/src/shared/adapters/voice-persist.ts
     usecase: 音声でコメントする
     is_async: true
-    summary: '`recordings` のうち、ワークスペースが一致し、`navigator.locks.request(ロックの名前, {ifAvailable: true})` でロックを取れたものを `startedAt` の順に返却する。取ったロックは `release` を呼ぶまで持ち続ける。断片が 0 個の録音は削除して返却しない。開けないときは空を返却する'
+    summary: '`recordings` のうち、ワークスペースが一致し、`navigator.locks.request(ロックの名前, {ifAvailable: true})` でロックを取れたものを `startedAt` の順に返却する。取ったロックは `release` を呼ぶまで持ち続ける。ロックを取れた録音のうち、断片が 0 個のものは削除してロックを解き、返却しない（ロックを取れない録音は、断片が 0 個でも削除しない）。開けないときは空を返却する'
     args:
       - name: workspace
         type: string
@@ -166,9 +166,9 @@ functions:
       - name: test_list_persisted
         case: 正常
         summary: 開いたワークスペースの、ロックを取れる録音だけを始めた順に返却する
-        condition: ワークスペース W1 の録音 A（先に始めた）・B・C（ロックを別に持ったまま）と、W2 の録音 D を残してから `listPersisted(W1)`
+        condition: ワークスペース W1 の録音 A（先に始めた）・B・C（ロックを別に持ったまま）・E（断片が 0 個で、ロックを別に持ったまま）と、W2 の録音 D を残してから `listPersisted(W1)`
         mock: なし
-        expected: A・B の順で返り、C・D を返却しない。C・D は削除されていない
+        expected: A・B の順で返り、C・D・E を返却しない。C・D・E は削除されていない
       - name: test_list_persisted_when_empty_chunks
         case: 正常
         summary: 断片が 0 個の録音は削除して返却しない
