@@ -4,13 +4,18 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { VOICE_TEXT, WAVE_SAMPLE_MS } from "@/shared/core/voice";
 import { useTranscriptionStatus, useVoiceInput } from "@/shared/hooks/use-voice-input";
-import { finishVoice, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
+import { finishVoice, resetVoiceStore, restoreVoice, startVoice } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
+import { persistedRecording } from "@/testing/fake-voice-persist";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { RECORDS } from "@/testing/msw/handlers";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { renderPreviewHook } from "@/testing/render";
+
+// 録音を端末に残すモジュール
+const persist = vi.hoisted(() => ({ beginPersist: vi.fn(() => Promise.resolve(null)), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn(() => Promise.resolve()) }));
+vi.mock("@/shared/adapters/voice-persist", () => persist);
 
 const AVAILABLE = { available: true, reason: null, detail: null, presets: [], action: "send", preset: null };
 
@@ -267,5 +272,23 @@ describe("useVoiceInput の修正の入力", () => {
     expect([paused, resumed]).toEqual(["paused", "recording"]);
     await waitFor(() => expect(rendered.onBodyChange).toHaveBeenCalledWith("確認: 案 A にする"));
     expect(rendered.result.current.status).toBe("inserted");
+  });
+
+  // 残っている録音の入力欄と、ほかの入力欄（正常系）
+  test.each([
+    ["D-1#", "restored"],
+    ["D-2#", "disabled"],
+  ] as const)("use_voice_input_when_restored (%s)", async (key, expected) => {
+    // 準備
+    installFakeMedia();
+    server.use(http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)));
+    persist.listPersisted.mockResolvedValueOnce([{ recording: persistedRecording(), release: vi.fn() }]);
+    await restoreVoice("W-1", () => true);
+    // 実行
+    const { result } = await renderVoice("", key);
+    // 検証
+    await waitFor(() => expect(result.current.voice).toBe(expected));
+    if (expected === "restored") expect(result.current.elapsed).toBe(42);
+    else expect(result.current.voiceReason).toBe(VOICE_TEXT.restoredBusy);
   });
 });

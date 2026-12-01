@@ -7,6 +7,7 @@ import {
   micSupported,
   pushLevel,
   startRecording,
+  VOICE_CHUNK_MS,
   voiceDestinationExists,
   WAVE_LEVELS_MAX,
   WAVE_SAMPLE_MS,
@@ -98,6 +99,29 @@ describe("startRecording の一時停止", () => {
     expect(levels).toHaveLength(2);
     expect(whilePaused).toEqual({ closed: 0, stopped: 0 });
     expect(blob).toBeInstanceOf(Blob);
+  });
+});
+
+describe("startRecording の断片", () => {
+  // 区切った断片を通知し、一時停止でもその時点までを通知する（正常系）
+  test("start_recording_chunks", async () => {
+    // 準備
+    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    const chunks: Blob[] = [];
+    // 実行
+    const recording = await startRecording(
+      () => {},
+      (chunk) => chunks.push(chunk),
+    );
+    media.emitChunk(new Blob(["c1"]));
+    media.emitChunk(new Blob(["c2"]));
+    recording.pause();
+    const blob = await recording.stop();
+    // 検証
+    expect(media.startedWith()).toBe(VOICE_CHUNK_MS);
+    expect(chunks).toHaveLength(3);
+    expect(await blob.text()).toBe(`c1c2${await chunks[2]!.text()}`);
+    expect(recording.mimeType).toBe("audio/webm;codecs=opus");
   });
 });
 

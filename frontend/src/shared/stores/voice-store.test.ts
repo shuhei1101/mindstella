@@ -9,15 +9,19 @@ import {
   dismissVoiceNotice,
   subscribeVoice,
   finishVoice,
+  openRestoredVoice,
   pauseVoice,
   readVoiceState,
   resetVoiceStore,
+  restoreVoice,
   resumeVoice,
   startVoice,
   takeVoiceResult,
+  transcribeOrphanVoice,
   voiceEditingOf,
 } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
+import { fakePersistHandle, persistedRecording } from "@/testing/fake-voice-persist";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { server } from "@/testing/msw/server";
 
@@ -30,7 +34,15 @@ const D2 = { key: "D-2#", destination: { target: "D-2", loc: null }, view: "pane
 /** C-1 への返信の修正の入力（スレッドの画面） */
 const C1 = { key: "review:C-1", destination: { review: "C-1", thread: "TH-1", target: null }, view: "thread" as const, label: "TH-1 への返信の修正", selection: { start: 4, end: 4 } };
 
+// 録音を端末に残すモジュール（テストごとに既定の振る舞いへ戻す）
+const persist = vi.hoisted(() => ({ beginPersist: vi.fn(), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn() }));
+vi.mock("@/shared/adapters/voice-persist", () => persist);
+
 beforeEach(() => {
+  persist.beginPersist.mockReset().mockImplementation(() => Promise.resolve(fakePersistHandle()));
+  persist.listPersisted.mockReset().mockResolvedValue([]);
+  persist.loadPersistedAudio.mockReset().mockResolvedValue(new Blob(["abc"], { type: "audio/webm;codecs=opus" }));
+  persist.removePersisted.mockReset().mockResolvedValue(undefined);
   resetVoiceStore();
 });
 
@@ -495,5 +507,198 @@ describe("finishVoice の一時停止", () => {
     expect(result.kind).toBe("inserted");
     expect(media.stoppedTracks()).toBe(1);
     expect(readVoiceState().session).toBeNull();
+  });
+});
+
+/** D-1 への残した録音を 1 件戻す（exists は行き先があるか） */
+const restoreD1 = async (exists: boolean, release = vi.fn()) => {
+  persist.listPersisted.mockResolvedValueOnce([{ recording: persistedRecording(), release }]);
+  await restoreVoice("W-1", () => exists);
+  return release;
+};
+
+describe("startVoice の端末に残す録音", () => {
+  // 断片を端末に残し、残せなくなったら通知して録音は続ける（正常系）
+  test.each([
+    ["saved", ["saved", "saved"], true],
+    ["over-limit", ["saved", "over-limit"], true],
+    ["unavailable", [], false],
+  ] as const)("start_voice_when_persisted (%s)", async (name, results, available) => {
+    // 準備
+    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    installFakeWakeLock();
+    const handle = fakePersistHandle(results);
+    persist.beginPersist.mockResolvedValue(available ? handle : null);
+    // 実行
+    await startVoice(D1);
+    media.emitChunk(new Blob(["c1"]));
+    media.emitChunk(new Blob(["c2"]));
+    // 検証
+    expect(media.startedWith()).toBeDefined();
+    if (name === "saved") {
+      await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(2));
+      expect(readVoiceState().notice).toBeNull();
+      return;
+    }
+    await vi.waitFor(() => expect(readVoiceState().notice?.kind).toBe("not-saved"));
+    expect(readVoiceState().notice?.text).toBe(VOICE_TEXT.notSaved);
+    expect(readVoiceState().session?.phase).toBe("recording");
+  });
+
+  // 残っている録音があるうちは新規の録音を始めない（正常系）
+  test("start_voice_when_restored", async () => {
+    // 準備
+    await restoreD1(true);
+    const media = installFakeMedia();
+    installFakeWakeLock();
+    // 実行
+    await startVoice(D2);
+    // 検証
+    expect(media.startedWith()).toBeUndefined();
+    expect(readVoiceState().session).toMatchObject({ key: "D-1#", phase: "restored" });
+  });
+});
+
+describe("finishVoice の残っている録音", () => {
+  // 残っている録音をつないで文字起こしし、成功したら削除、失敗したら残す（正常系）
+  test.each([
+    ["transcribed", 200],
+    ["failed", 502],
+  ] as const)("finish_voice_when_restored (%s)", async (_name, status) => {
+    // 準備
+    await restoreD1(true);
+    const api = stubVoiceApi(status === 200 ? {} : { transcribe: () => HttpResponse.json({ type: "about:blank", title: "Bad Gateway", status: 502, detail: "x" }, { status: 502 }) });
+    // 実行
+    const result = await finishVoice({ body: "確認: ", start: 4, end: 4, action: "review", mounted: () => true });
+    // 検証
+    expect(persist.loadPersistedAudio).toHaveBeenCalledTimes(1);
+    if (status === 200) {
+      expect(result.kind).toBe("reviewed");
+      expect(api.added).toEqual([{ target: "D-1", loc: null, body: "確認: 案 A にする" }]);
+      expect(persist.removePersisted).toHaveBeenCalledTimes(1);
+      expect(readVoiceState().session).toBeNull();
+      return;
+    }
+    expect(result.kind).toBe("failed");
+    expect(persist.removePersisted).not.toHaveBeenCalled();
+    expect(readVoiceState().session?.phase).toBe("restored");
+  });
+
+  // 別のタブへ切り替えて裏に回っている間に終わっても、設定の挙動で溜める・送信する（正常系）
+  test.each([
+    ["review", true],
+    ["review", false],
+    ["send", true],
+    ["send", false],
+  ] as const)("finish_voice_when_hidden (%s, mounted: %s)", async (action, mounted) => {
+    // 準備
+    installFakeMedia();
+    installFakeWakeLock();
+    let respond: (() => void) | undefined;
+    const api = stubVoiceApi({
+      transcribe: () =>
+        new Promise<Response>((resolve) => {
+          respond = () => resolve(HttpResponse.json({ text: "案 A にする" }));
+        }),
+    });
+    await startVoice(D1);
+    const finishing = finishVoice({ body: "確認: ", start: 4, end: 4, action, mounted: () => mounted });
+    await vi.waitFor(() => expect(respond).toBeDefined());
+    // 実行
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    respond?.();
+    const result = await finishing;
+    Reflect.deleteProperty(document, "visibilityState");
+    // 検証
+    expect(action === "review" ? api.added : api.sent).toHaveLength(1);
+    expect(result.kind).toBe(action === "review" ? "reviewed" : "sent");
+    if (!mounted) expect(readVoiceState().results["D-1#"]?.kind).toBe(result.kind);
+  });
+});
+
+describe("restoreVoice", () => {
+  // 行き先の有無で通知を分ける（正常系）
+  test.each([true, false])("restore_voice (exists: %s)", async (exists) => {
+    // 実行
+    await restoreD1(exists);
+    // 検証
+    const { session, notice } = readVoiceState();
+    expect(session?.phase).toBe("restored");
+    expect(session?.elapsed).toBe(42);
+    if (exists) {
+      expect(notice).toMatchObject({ kind: "restorable", key: "D-1#" });
+      return;
+    }
+    expect(session?.restored?.orphan).toBe(true);
+    expect(notice?.kind).toBe("orphan");
+  });
+
+  // 録音中は戻さず、取ったロックを解く（正常系）
+  test("restore_voice_when_busy", async () => {
+    // 準備: 録音中
+    installFakeMedia();
+    installFakeWakeLock();
+    await startVoice(D1);
+    // 実行
+    await restoreVoice("W-1", () => true);
+    // 検証
+    expect(persist.listPersisted).not.toHaveBeenCalled();
+    // 準備: 戻す対象が 2 件
+    resetVoiceStore();
+    const first = vi.fn();
+    const second = vi.fn();
+    persist.listPersisted.mockResolvedValueOnce([
+      { recording: persistedRecording(), release: first },
+      { recording: persistedRecording({ id: "R-2", key: "D-2#", destination: { target: "D-2", loc: null }, startedAt: 2 }), release: second },
+    ]);
+    // 実行
+    await restoreVoice("W-1", () => true);
+    // 検証
+    expect(readVoiceState().session?.restored?.recording.id).toBe("R-1");
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("openRestoredVoice", () => {
+  // 通知だけを削除する（正常系）
+  test("open_restored_voice", async () => {
+    // 準備
+    await restoreD1(true);
+    // 実行
+    openRestoredVoice();
+    // 検証
+    expect(readVoiceState().notice).toBeNull();
+    expect(readVoiceState().session?.phase).toBe("restored");
+  });
+});
+
+describe("transcribeOrphanVoice", () => {
+  // 結果を通知に出し、録音を削除する（正常系）
+  test("transcribe_orphan_voice", async () => {
+    // 準備
+    await restoreD1(false);
+    const api = stubVoiceApi();
+    // 実行
+    await transcribeOrphanVoice();
+    // 検証
+    expect(readVoiceState().notice).toMatchObject({ kind: "orphan-result", result: "案 A にする" });
+    expect(persist.removePersisted).toHaveBeenCalledTimes(1);
+    expect(api.added).toEqual([]);
+    expect(readVoiceState().session).toBeNull();
+  });
+
+  // 失敗しても録音を残す（異常系）
+  test("transcribe_orphan_voice_when_failed", async () => {
+    // 準備
+    await restoreD1(false);
+    stubVoiceApi({ transcribe: () => HttpResponse.json({ type: "about:blank", title: "Bad Gateway", status: 502, detail: "x" }, { status: 502 }) });
+    // 実行
+    await transcribeOrphanVoice();
+    // 検証
+    expect(readVoiceState().notice?.kind).toBe("orphan-failed");
+    expect(persist.removePersisted).not.toHaveBeenCalled();
+    expect(readVoiceState().session?.phase).toBe("restored");
   });
 });

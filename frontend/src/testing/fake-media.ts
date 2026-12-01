@@ -10,19 +10,25 @@ export type FakeMedia = {
   readonly pausedRecorders: () => number;
   /** MediaRecorder の resume を呼んだ数 */
   readonly resumedRecorders: () => number;
+  /** 最後の MediaRecorder の start に指定した timeslice（start していなければ undefined） */
+  readonly startedWith: () => number | undefined;
+  /** 最後の MediaRecorder の dataavailable を、その断片で発火させる */
+  readonly emitChunk: (data: Blob) => void;
 };
 
 /**
  * getUserMedia・MediaRecorder・AudioContext を差し替える。
  * failure を引き渡すと getUserMedia がその名前の DOMException で断る。
- * peaks は音量を取るたびに順に返却する波形の最大の値（128 が無音、255 が最大。無ければ 192）
+ * peaks は音量を取るたびに順に返却する波形の最大の値（128 が無音、255 が最大。無ければ 192）。
+ * stopChunk は stop で出す最後の断片（null なら stop で断片を出さない）。requestData はその時点の断片 `rq` を出す
  */
-export const installFakeMedia = (failure?: string, peaks: readonly number[] = [192]): FakeMedia => {
+export const installFakeMedia = (failure?: string, peaks: readonly number[] = [192], { stopChunk = "ab" }: { stopChunk?: string | null } = {}): FakeMedia => {
   let stopped = 0;
   let closed = 0;
   let read = 0;
   let paused = 0;
   let resumed = 0;
+  let current: FakeRecorder | null = null;
   class FakeAudioContext {
     createMediaStreamSource(): { connect: () => void } {
       return { connect: () => {} };
@@ -49,13 +55,22 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
     }
     readonly mimeType: string;
     private readonly listeners: Record<string, (event: { data?: Blob }) => void> = {};
+    timeslice: number | undefined;
     constructor(_stream: unknown, options?: { mimeType?: string }) {
       this.mimeType = options?.mimeType ?? "";
+    }
+    emit(data: Blob): void {
+      this.listeners.dataavailable?.({ data });
     }
     addEventListener(name: string, listener: (event: { data?: Blob }) => void): void {
       this.listeners[name] = listener;
     }
-    start(): void {}
+    start(timeslice?: number): void {
+      this.timeslice = timeslice;
+    }
+    requestData(): void {
+      this.emit(new Blob(["rq"]));
+    }
     pause(): void {
       paused += 1;
     }
@@ -63,11 +78,18 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
       resumed += 1;
     }
     stop(): void {
-      this.listeners.dataavailable?.({ data: new Blob(["ab"]) });
+      if (stopChunk !== null) this.emit(new Blob([stopChunk]));
       this.listeners.stop?.({});
     }
   }
-  vi.stubGlobal("MediaRecorder", FakeRecorder);
+  // 作った録音を覚えて、テストから断片を発火させる
+  const TrackedRecorder = new Proxy(FakeRecorder, {
+    construct: (target, args: ConstructorParameters<typeof FakeRecorder>) => {
+      current = new target(...args);
+      return current;
+    },
+  });
+  vi.stubGlobal("MediaRecorder", TrackedRecorder);
   vi.stubGlobal("AudioContext", FakeAudioContext);
   Object.defineProperty(navigator, "mediaDevices", {
     configurable: true,
@@ -78,7 +100,14 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
       },
     },
   });
-  return { stoppedTracks: () => stopped, closedContexts: () => closed, pausedRecorders: () => paused, resumedRecorders: () => resumed };
+  return {
+    stoppedTracks: () => stopped,
+    closedContexts: () => closed,
+    pausedRecorders: () => paused,
+    resumedRecorders: () => resumed,
+    startedWith: () => current?.timeslice,
+    emitChunk: (data) => current?.emit(data),
+  };
 };
 
 /** マイクを使用できないページにする（mediaDevices を除外する） */

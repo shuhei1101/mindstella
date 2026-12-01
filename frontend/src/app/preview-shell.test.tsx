@@ -1,10 +1,11 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { connectEvents } from "@/shared/adapters/events-client";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
+import { VOICE_TEXT } from "@/shared/core/voice";
 import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
 import { writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune } from "@/shared/stores/read-changes-store";
@@ -12,11 +13,23 @@ import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
 import { resetVoiceStore } from "@/shared/stores/voice-store";
 import { FakeEventSource } from "@/testing/fake-event-source";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
+import { persistedRecording } from "@/testing/fake-voice-persist";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
+
+// 録音を端末に残すモジュール（既定は残っている録音が無い）
+const persist = vi.hoisted(() => ({ beginPersist: vi.fn(), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn() }));
+vi.mock("@/shared/adapters/voice-persist", () => persist);
+
+beforeEach(() => {
+  persist.beginPersist.mockReset().mockResolvedValue(null);
+  persist.listPersisted.mockReset().mockResolvedValue([]);
+  persist.loadPersistedAudio.mockReset().mockResolvedValue(new Blob(["abc"], { type: "audio/webm;codecs=opus" }));
+  persist.removePersisted.mockReset().mockResolvedValue(undefined);
+});
 
 afterEach(() => {
   document.body.querySelector("#mindmap-data")?.remove();
@@ -489,5 +502,24 @@ describe("PreviewShell", () => {
     await waitFor(() => { expect(screen.queryByText("お気に入りを変更できませんでした。書き込めません")).toBeNull(); });
     vi.useRealTimers();
   });
-});
 
+  // 読み込み直した後に残っている録音の帯を出し、「入力欄を開く」でその入力欄を開く（正常系）
+  test.each([true, false])("preview_shell_when_voice_restored (D-1 がある: %s)", async (exists) => {
+    // 準備
+    enableVoice();
+    persist.listPersisted.mockResolvedValue([{ recording: persistedRecording(), release: vi.fn() }]);
+    if (!exists) stubRecords({ decisions: RECORDS.decisions.filter((decision) => decision.id !== "D-1") });
+    // 実行
+    renderRoute("/?tab=decisions");
+    // 検証
+    if (!exists) {
+      expect(await screen.findByRole("button", { name: "文字起こし" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "破棄" })).toBeInTheDocument();
+      return;
+    }
+    expect(await screen.findByText(VOICE_TEXT.restorable("D-1 へのコメント", "0:42"))).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" }));
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("D-1"));
+    await waitFor(() => expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus());
+  });
+});
