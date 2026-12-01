@@ -63,6 +63,9 @@ data_models:
       - name: startedAt
         type: number
         description: 録音を始めた時刻（`Date.now()`）。戻す対象が 2 つ以上あるときに始めた順に並べる
+      - name: view
+        type: VoiceView
+        description: 入力欄を開く画面（voice-store の `session.view`）。戻した録音の入力欄を開くときに使用する
   - name: PersistedChunk
     title: 残した断片
     container: frontend/src/shared/adapters/voice-persist.ts
@@ -122,9 +125,13 @@ functions:
     summary: '録音の ID を振り、`navigator.locks.request(ロックの名前, () => 解くまで待つ Promise)` でロックを持ってから、`recordings` に入力欄と `phase: recording`・`elapsed: 0`・`bytes: 0`・`chunks: 0` を書き込む。開けない・書き込めない・`navigator.locks` が無いときはロックを解いて null を返却する'
     args:
       - name: meta
-        type: '{workspace, key, destination, label, selection, mimeType}'
+        type: '{workspace, key, destination, view, label, selection, mimeType}'
         required: true
         description: 録音を始めた入力欄と `MediaRecorder.mimeType`
+      - name: options
+        type: '{database?: string, limit?: number}'
+        required: false
+        description: データベースの名前（既定は `VOICE_DB_NAME`）と大きさの上限（既定は `RECORDING_PERSIST_SIZE_LIMIT`）。単体テストで差し替える
     returns:
       type: Promise<PersistHandle | null>
       description: 書き込みのハンドル。残せないときは null
@@ -159,6 +166,10 @@ functions:
         type: string
         required: true
         description: 開いたワークスペースの ID
+      - name: options
+        type: '{database?: string}'
+        required: false
+        description: データベースの名前（既定は `VOICE_DB_NAME`）。単体テストで差し替える
     returns:
       type: 'Promise<{recording: PersistedRecording, release: () => void}[]>'
       description: 戻す対象と、取ったロックを解く関数
@@ -187,6 +198,10 @@ functions:
         type: PersistedRecording
         required: true
         description: 戻す録音
+      - name: options
+        type: '{database?: string}'
+        required: false
+        description: データベースの名前（既定は `VOICE_DB_NAME`）。単体テストで差し替える
     returns:
       type: Promise<Blob>
       description: つないだ音声
@@ -209,6 +224,10 @@ functions:
         type: string
         required: true
         description: 録音の ID
+      - name: options
+        type: '{database?: string}'
+        required: false
+        description: データベースの名前（既定は `VOICE_DB_NAME`）。単体テストで差し替える
     returns:
       type: Promise<void>
       description: '-'
@@ -221,7 +240,7 @@ functions:
         expected: '`recordings` と `chunks` に A が無く、B は残る'
 test_files: []
 notes:
-  単体テスト: '同じフォルダの `voice-persist.browser.test.ts` に配置し、単体テストのブラウザーのプロジェクト（Chromium と WebKit）で回す（外部ライブラリ『@vitest/browser-playwright』、作業 PR #778 の確認ログ）。データベースの名前と上限は内部の引数で差し替え、テストごとに一意の名前にする'
+  単体テスト: '同じフォルダの `voice-persist.browser.test.ts` に配置し、単体テストのブラウザーのプロジェクト（Chromium と WebKit）で回す（外部ライブラリ『@vitest/browser-playwright』、作業 PR #778 の確認ログ）。データベースの名前と上限は引数 `options` で差し替え、テストごとに一意の名前にする'
   書き込みの順: 断片は `dataavailable` を受けた順に、前の書き込みの Promise につないで 1 つずつ書き込む（連番を飛ばさない）。ページを離れるとき（`pagehide`・`beforeunload`）には書き込まない（PoC で完了しないと分かったため）
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
