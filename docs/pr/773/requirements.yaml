@@ -55,7 +55,7 @@ docs:
     updated_at: '2026-12-01T14:50:01.847960+00:00'
   - page: project-index.yaml
     new: false
-    change: index の exclude を docs/pr/**/反映作業/index.yaml に絞り、files_root の exclude から docs/pr/** を削除し、PR ドキュメントの Markdown（files_pr）とタスク一覧（pr_tasks）を配信する行を追加する（#769）
+    change: index の exclude を docs/pr/**/反映作業/index.yaml に絞り、files_root の exclude から docs/pr/** を削除し、PR ドキュメントの Markdown（files_pr）とタスク一覧（pr_tasks）を配信する行を追加する（#769）。nav を記載し、タブを 6 件にして目次を並べず、PR ドキュメントを PR 番号の 100 ごとのグループにする（確認ログの 5・6 行目）
     status: done
     updated_by: planner
     updated_at: '2026-12-01T14:50:01.847960+00:00'
