@@ -6,7 +6,7 @@ components:
     title: shadcn/ui の Dialog（Base UI バージョン）
     kind: コンポーネント
     usecase: 共通
-    summary: shadcn/ui の Dialog（Base UI バージョン）
+    summary: shadcn/ui の Dialog（Base UI バージョン）。`Dialog`・`DialogContent`・`DialogTitle` に加え、説明の `DialogDescription`（Base UI の `Dialog.Description`。モーダルの `aria-describedby` から指される）を公開する
     container: frontend/src/shared/components/ui/dialog.tsx
 notes:
   単体テスト: 同じフォルダの `dialog.test.tsx` に置く（knowledge の規約『フォルダ構成』）

@@ -11,7 +11,7 @@ stores:
       - name: session
         type: '{key, destination, label, phase, recording, elapsed, levels, selection, ticket} | null'
         initial: 'null'
-        description: 'いま録音・文字起こししている入力欄。`key` は入力欄の識別（`{target}#{loc}` か `thread:{id}` か `new-thread`）、`destination` は向けた先（`{target, loc}` か `{thread}` か、レビュー中の書き込みの修正の `{review, thread, target}`）と開く画面（`panel`・`full`・`comments`・`thread`・`review`）。修正の入力の `key` は `review:{コメントの ID}`、`label` はトップバーに出す入力欄の名前、`phase` は `recording`・`transcribing`、`selection` はマイクを押したときの選んだ範囲、`ticket` は録音を始めるたびに 1 進める番号'
+        description: 'いま録音・文字起こししている入力欄。`key` は入力欄の識別（`{target}#{loc}` か `thread:{id}` か `new-thread`）、`destination` は向けた先（`{target, loc}` か `{thread}` か、レビュー中の書き込みの修正の `{review, thread, target}`）と開く画面（`panel`・`full`・`comments`・`thread`・`review`）。修正の入力の `key` は `review:{コメントの ID}`、`label` はトップバーに出す入力欄の名前、`phase` は `recording`・`paused`・`transcribing`、`selection` はマイクを押したときの選んだ範囲、`ticket` は録音を始めるたびに 1 進める番号'
       - name: notice
         type: "{kind: 'discarded' | 'failed', text: string, key: string | null} | null"
         initial: 'null'
@@ -42,9 +42,9 @@ stores:
             mock: '`vi.stubGlobal`'
             expected: '`session.key` が D-1 のまま、`startRecording` と `wakeLock.request("screen")` が 1 回ずつ'
       - name: cancelVoice
-        title: 録音をキャンセル
+        title: 録音を取り消す
         kind: メソッド
-        summary: '`recording.cancel()` と `releaseWakeLock` を呼び、`session` を null にする（× を押したとき）'
+        summary: '`recording.cancel()` と `releaseWakeLock` を呼び、`session` を null にする（一時停止の間の「録音を取り消す」を確認のモーダルで確定したとき）'
         returns:
           type: void
           description: '-'
@@ -67,19 +67,22 @@ stores:
             description: ✓ を押したときの入力欄の中身とカーソルの位置、設定の挙動、入力欄がまだ画面にあるかを返す関数
         returns:
           type: Promise<VoiceResult>
-          description: '`reviewed`（空の中身・`count`）・`sent`（空の中身・`entered`）・`inserted`（中身・`caret`）・`failed`（中身・`detail`）・`unavailable`（`reason`・`detail`）・`discarded`（文字起こし中に録音を捨てた。何もしない）'
+          description: '`reviewed`（空の中身・`count`）・`sent`（空の中身・`entered`）・`inserted`（中身・`caret`）・`edited`（修正の入力で書き込みを修正した。中身）・`failed`（中身・`detail`）・`unavailable`（`reason`・`detail`）・`discarded`（文字起こし中に録音を捨てた。何もしない）'
         process: |-
-          1. `phase: transcribing` にして `releaseWakeLock` を呼び、`recording.stop()` の音声を `POST /api/transcriptions` へ送信する
+          1. `phase`（`recording`・`paused`）を `transcribing` にして経過の時間を止め、 `releaseWakeLock` を呼び、`recording.stop()` の音声を `POST /api/transcriptions` へ送信する
              - 503 の場合、`unavailable` にする
              - 断られた・届かない・`text` が空の場合、元の中身のまま `failed`（`detail` か `VOICE_TEXT.failed`）にする
           2. 文字起こしが返った時点で `session.ticket` が変わっていれば（`discardVoice` で捨てた）、溜めも送りもせずに `discarded` を返す
           3. `insertAtCursor` で挿入する
-          4. `action`（無ければ `review`。向けた先が `review` のときは `action` によらず `insert`）で分ける
+          4. 向けた先が `review`（修正の入力）の場合、`action`（無ければ `review`）で分ける
+             - `review`・`send` の場合、`PATCH /api/comments/{id}` へ挿入した全文を送信し、200 なら挿入した中身の `edited`、それ以外は挿入した中身と位置の `failed`（`detail` か `VOICE_TEXT.editFailed`）
+             - `insert` の場合、挿入した中身と位置の `inserted`
+             向けた先が `review` でない場合、`action`（無ければ `review`）で分ける
              - `review` の場合、`POST /api/comments` へ向けた先と全文を送信し、201 なら空の中身の `reviewed`、それ以外は挿入した中身の `failed`（`VOICE_TEXT.reviewFailed`）
              - `send` の場合、`POST /api/comments/send-now` へ送信し、送信できたら空の中身の `sent`、それ以外は挿入した中身の `failed`（`VOICE_TEXT.sendFailed`）
              - `insert` の場合、挿入した中身と位置の `inserted`
           5. 溜める・送信する間に `session.ticket` が変わっていれば、下書きも知らせも当てずに `discarded` を返す。変わっていなければ `session` を null にする
-          6. `mounted()` が偽なら、結果の中身を `PUT /api/drafts` で下書きに当て（失敗しても続ける。向けた先が `review` のときは当てない）、`results` に入れる。`failed`・`unavailable` なら `notice` を `failed`（`key` と、失敗の種類の文。レビュー中への追加は `VOICE_TEXT.awayReviewFailed(label)`、送信は `awaySendFailed(label)`、文字起こし・`unavailable` は `awayTranscribeFailed(label)`）にする
+          6. `mounted()` が偽なら、結果の中身を `PUT /api/drafts` で下書きに当て（失敗しても続ける。向けた先が `review` のときは当てない）、`results` に入れる（`edited` は入れない）。`failed`・`unavailable` なら `notice` を `failed`（`key` と、失敗の種類の文。レビュー中への追加は `VOICE_TEXT.awayReviewFailed(label)`、修正は `awayEditFailed(label)`、送信は `awaySendFailed(label)`、文字起こし・`unavailable` は `awayTranscribeFailed(label)`）にする
         unit_tests:
           - name: test_finish_voice
             case: 正常
@@ -107,10 +110,16 @@ stores:
             expected: '`unavailable`・`stopped` / `failed`・元の中身 / `failed`・`VOICE_TEXT.failed` / `failed`・`VOICE_TEXT.reviewFailed`・挿入した中身'
           - name: test_finish_voice_when_review
             case: 正常
-            summary: 修正の入力は挿入だけにし、画面に無い間も下書きへ当てない
-            condition: '向けた先が `{review: C-1}`。`parametrize`: `action: send`・`mounted` が真 / `action: review`・`mounted` が偽'
+            summary: 修正の入力は設定の挙動で書き込みを修正するか挿入だけにし、画面に無い間も下書きへ当てない
+            condition: '向けた先が `{review: C-1}`。入力欄 `確認: `・カーソル 4、文字起こしが `案 A にする`。`parametrize`: `action: send`・`mounted` が真 / `action: review`・`mounted` が偽 / `action: insert`・`mounted` が偽 / `action: review` で `PATCH /api/comments/C-1` が 500・`mounted` が偽'
             mock: MSW と `vi.stubGlobal`
-            expected: '`inserted` で `send-now`・`POST /api/comments` を呼ばない / `results` に `inserted` が入り、`PUT /api/drafts` を呼ばない'
+            expected: '`PATCH /api/comments/C-1` が `確認: 案 A にする` で 1 回、`edited` で `send-now`・`POST /api/comments` を呼ばない / `PATCH` が 1 回、`results` が空で `notice` が null、`PUT /api/drafts` を呼ばない / `PATCH` を呼ばず、`results` に `inserted` が入り、`PUT /api/drafts` を呼ばない / `results` に `failed`（挿入した中身）が入り、`notice` が `VOICE_TEXT.awayEditFailed(label)` の `failed`'
+          - name: test_finish_voice_when_paused
+            case: 正常
+            summary: 一時停止中にも文字起こしできる
+            condition: '録音を始めて `pauseVoice` した後に `finishVoice`（`action: insert`）を呼ぶ'
+            mock: MSW と `vi.stubGlobal`
+            expected: '`recording.stop` が 1 回、`POST /api/transcriptions` が 1 回で `inserted`、`session` が null'
       - name: discardVoice
         title: 行き先が無くなった録音を捨てる
         kind: メソッド
@@ -226,7 +235,41 @@ stores:
             condition: '`parametrize`: `review:C-1` を録音中に `["C-1"]` / 文字起こし中に `["C-1"]` / `results` に `review:C-1` があり `["C-1"]` / `review:C-1` を録音中に `["C-2"]`'
             mock: '`vi.stubGlobal`'
             expected: '`cancel` が 1 回で `session` が null、`notice` が `discarded` / `finishVoice` が `discarded` を返し `results` が空 / `takeVoiceResult("review:C-1")` が null / `session` がそのまま'
+      - name: pauseVoice
+        title: 録音を一時停止する
+        kind: メソッド
+        summary: '`session.phase` が `recording` のときだけ、`recording.pause()` を呼んで `phase` を `paused` にし、`elapsed` を進めるタイマーを止める（`levels` はそのまま残す）。画面の消灯の抑止は解かない'
+        returns:
+          type: void
+          description: '-'
+        unit_tests:
+          - name: test_pause_voice
+            case: 正常
+            summary: 一時停止して経過の時間を止め、再開すると続きから進める
+            condition: 偽の録音と `vi.useFakeTimers`。録音を始めて 2 秒進め、`pauseVoice` の後に 3 秒進め、`resumeVoice` の後に 1 秒進める
+            mock: '`vi.stubGlobal` と偽の時計'
+            expected: 一時停止の間は `phase` が `paused` で `elapsed` が 2 のまま、`pause` が 1 回。再開した後は `phase` が `recording` で `elapsed` が 3、`resume` が 1 回。`wakeLock` の `release` は呼ばれない
+          - name: test_pause_voice_when_not_recording
+            case: 正常
+            summary: 録音中でないときは何もしない
+            condition: '`parametrize`: `session` が null / 文字起こし中に `pauseVoice` を呼ぶ'
+            mock: '`vi.stubGlobal`'
+            expected: '`pause` が呼ばれず、`session` が変わらない'
+      - name: resumeVoice
+        title: 録音を再開する
+        kind: メソッド
+        summary: '`session.phase` が `paused` のときだけ、`recording.resume()` を呼んで `phase` を `recording` に戻し、1 秒ごとに `elapsed` を進めるタイマーを止めた値から張り直す'
+        returns:
+          type: void
+          description: '-'
+        unit_tests:
+          - name: test_resume_voice
+            case: 正常
+            summary: 一時停止中でないときは何もしない
+            condition: 録音中に `resumeVoice` を呼ぶ
+            mock: '`vi.stubGlobal`'
+            expected: '`resume` が呼ばれず、`phase` が `recording` のまま'
 notes:
   単体テスト: 同じフォルダの `voice-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
-  画面の消灯の抑止: '`visibilitychange` で画面が見えたとき、`session` が `recording` で抑止が解かれていれば `acquireWakeLock` を再呼び出しする。購読はストアを作るときに 1 回だけ張る'
+  画面の消灯の抑止: '`visibilitychange` で画面が見えたとき、`session` が `recording`・`paused` で抑止が解かれていれば `acquireWakeLock` を再呼び出しする。購読はストアを作るときに 1 回だけ張る'
 visibility: internal

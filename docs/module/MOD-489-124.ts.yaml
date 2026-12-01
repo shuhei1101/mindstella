@@ -37,6 +37,12 @@ constants:
       - key: awayTranscribeFailed
         value: '`(label) => `${label}の文字起こしができませんでした。もう一度お試しください。``'
         description: 入力欄が画面に無い間に、文字起こしに失敗した・サービスが使えなくなったときの帯の文
+      - key: editFailed
+        value: 修正できませんでした。文字起こしの結果は入力欄に残しています。
+        description: 修正の入力で、文字起こしの結果で書き込みを修正できず、サーバーが理由を返さなかったときの文
+      - key: awayEditFailed
+        value: '`(label) => `${label}を修正できませんでした。文字起こしの結果は入力欄に残しています。``'
+        description: 修正の入力欄が画面に無い間に、書き込みの修正に失敗したときの帯の文
     container: frontend/src/shared/core/voice.ts
   - name: WAVE_SAMPLE_MS
     title: 音量を取る間隔
@@ -106,7 +112,7 @@ functions:
     title: 録音を始める
     kind: 関数
     usecase: 音声でコメントする
-    summary: マイクの許可を得て録音を始め、`stop`（音声の `Blob` を返す）・`cancel` を持つ録音を返す。録音中は `AudioContext` の `AnalyserNode`（`fftSize` 2048）で `WAVE_SAMPLE_MS` ごとに 0〜1 の音量を取って引数 `onLevel` を呼ぶ。`stop`・`cancel` はどちらも音量を取るのをやめて `AudioContext` を閉じ、マイクのトラックを全て止める。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る
+    summary: マイクの許可を得て録音を始め、`stop`（音声の `Blob` を返す）・`cancel`・`pause`・`resume` を持つ録音を返す。`pause` は `MediaRecorder.pause()` を呼んで音量を取るのをやめ（`AudioContext` とマイクのトラックは止めない）、`resume` は `MediaRecorder.resume()` を呼んで音量を取るのを再開する。一時停止を挟んだ録音の `stop` は、前と後を続けた 1 つの `Blob` を返す。録音中は `AudioContext` の `AnalyserNode`（`fftSize` 2048）で `WAVE_SAMPLE_MS` ごとに 0〜1 の音量を取って引数 `onLevel` を呼ぶ。`stop`・`cancel` はどちらも音量を取るのをやめて `AudioContext` を閉じ、マイクのトラックを全て止める。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る
     returns:
       type: Promise<Recording>
       description: 録音中の 1 回分
@@ -129,6 +135,12 @@ functions:
         condition: 偽の `AudioContext`（`getByteTimeDomainData` が 128 と 192 を持つ値を返す）と `vi.useFakeTimers`。始めて `WAVE_SAMPLE_MS` を 2 回進め、`stop()` してからもう 1 回進める
         mock: '`vi.stubGlobal` と偽の時計'
         expected: '`onLevel` が `0.5` で 2 回だけ呼ばれ、`AudioContext` の `close` が呼ばれている'
+      - name: test_start_recording_pause
+        case: 正常
+        summary: 一時停止の間は音量を知らせず、再開すると知らせる
+        condition: 偽の `MediaRecorder`・`AudioContext` と `vi.useFakeTimers`。始めて `WAVE_SAMPLE_MS` を 1 回進め、`pause()` の後に 2 回進め、`resume()` の後に 1 回進めて `stop()`
+        mock: '`vi.stubGlobal` と偽の時計'
+        expected: '`MediaRecorder` の `pause`・`resume` が 1 回ずつ、`onLevel` が 2 回だけ呼ばれ、一時停止の間に `AudioContext` の `close` とトラックの `stop` が呼ばれない。`stop()` が 1 つの `Blob` を返す'
     container: frontend/src/shared/core/voice.ts
   - name: insertAtCursor
     title: カーソルの位置への挿入
