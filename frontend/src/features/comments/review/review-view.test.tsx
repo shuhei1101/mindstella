@@ -63,33 +63,25 @@ describe("ReviewView", () => {
 });
 
 describe("ReviewView の案の選択", () => {
-  // 案の選択の行を出し、一言を空にして修正すると一言を削除する（正常系）
+  // 案の選択の行は案の記号と中身だけを出し、修正のボタンを出さない（正常系）
   test("review_view_when_choice", async () => {
     // 準備
-    const bodies: unknown[] = [];
     stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", options: [{ key: "A", content: "案 A の中身" }, { key: "B", content: "案 B の中身" }] }] });
     server.use(
-      http.get("/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", target: "D-1", target_title: "D-1の題", loc: null, thread: null, body: "x", choice: { key: "B" }, created: "2026-11-01T00:00:00+00:00" }], drafts: [] })),
-      http.patch("/api/comments/:id", async ({ request }) => {
-        bodies.push(await request.json());
-        return HttpResponse.json({ id: "C-1", body: null, loc: null, choice: { key: "B" } });
-      }),
+      http.get("/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", target: "D-1", target_title: "D-1の題", loc: null, thread: null, choice: { key: "B" }, created: "2026-11-01T00:00:00+00:00" }], drafts: [] })),
     );
+    // 実行
     renderRoute("/?panel=comments&review=1");
     const check = await screen.findByRole("checkbox", { name: "D-1 への案の選択を送信する" });
     const row = check.closest("li");
     if (row === null) throw new Error("案の選択の行がありません");
-    // 検証（札・タイトル・案の記号と中身）
+    // 検証（札・タイトル・案の記号と中身があり、一言と修正のボタンが無い）
     expect(within(row).getByText("案の選択")).toBeInTheDocument();
     expect(row).toHaveTextContent("D-1の題");
     expect(row).toHaveTextContent("案 B");
     expect(row).toHaveTextContent("案 B の中身");
-    // 実行
-    await userEvent.click(within(row).getByRole("button", { name: "D-1 への案の選択の一言を修正" }));
-    await userEvent.clear(screen.getByRole("textbox", { name: /の本文$/ }));
-    await userEvent.click(screen.getByRole("button", { name: "修正" }));
-    // 検証
-    await waitFor(() => expect(bodies).toEqual([{ body: null }]));
+    expect(row).not.toHaveTextContent("一言なし");
+    expect(within(row).queryByRole("button", { name: /修正/ })).not.toBeInTheDocument();
   });
 });
 

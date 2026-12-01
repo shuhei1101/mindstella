@@ -108,26 +108,36 @@ describe("DetailPanel", () => {
     await userEvent.click(within(panel).getByRole("tab", { name: /^コメント/ }));
     expect(scroller).toContainElement(within(panel).getByRole("heading", { name: "レビュー中のコメント" }));
   });
-  // 見出しのコメントの一覧のボタンで、その項目で絞ったコメントの一覧を開く（正常系）
-  test("detail_panel_when_comments_button", async () => {
-    // 準備
-    stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
-    const { unmount } = renderRoute("/?id=D-1&panel=comments&thread=TH-1&tstatus=all");
+  // 本文の切り替えのタブが外れたら見出しに切り替えのボタンを出す（正常系）
+  test.each([
+    { name: "reading", editing: false },
+    { name: "editing", editing: true },
+  ])("detail_panel_when_header_tabs ($name)", async ({ editing }) => {
+    // 準備（IntersectionObserver の役は、見張りの関数を受け取って外から呼べるようにする）
+    const notify: ((entries: Partial<IntersectionObserverEntry>[]) => void)[] = [];
+    vi.stubGlobal("IntersectionObserver", class {
+      constructor(callback: (entries: Partial<IntersectionObserverEntry>[]) => void) { notify.push(callback); }
+      observe() {}
+      disconnect() {}
+    });
+    stubRecords({ decisions: [{ ...decision, history: [] }], bodies: { "docs/D-1.md": "本文" } });
+    renderRoute("/?tab=decisions&id=D-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
-    const before = window.history.length;
-    // 実行
-    await userEvent.click(within(panel).getByRole("button", { name: "D-1 のコメントの一覧を開く" }));
+    await waitFor(() => expect(notify.length).toBeGreaterThan(0));
+    // 編集の表示は編集のトグルで切り替える（トグルの有無だけが分岐の条件）
+    await (editing ? userEvent.click(within(panel).getByRole("button", { name: "編集する" })) : Promise.resolve());
+    const before = window.location.search;
+    // 実行（タブが領域の上へ外れたことを通知し、見出しの「コメント」を押す）
+    act(() => { notify.at(-1)?.([{ isIntersecting: false, boundingClientRect: { bottom: -10 } as DOMRectReadOnly, rootBounds: { top: 0 } as DOMRectReadOnly }]); });
+    const group = within(panel).queryByRole("group", { name: "詳細の表示" });
     // 検証
-    await waitFor(() => expect(window.location.search).toContain("ttarget=D-1"));
-    expect(window.location.search).toContain("panel=comments");
-    expect(window.location.search).toContain("tstatus=all");
-    expect(window.location.search).not.toContain("thread=");
-    expect(window.history.length).toBe(before);
-    // 全画面にはボタンが無い
-    unmount();
-    renderRoute("/?id=D-1&full=1");
-    await waitFor(() => expect(document.body).toHaveTextContent("D-1の題"));
-    expect(screen.queryByRole("button", { name: "D-1 のコメントの一覧を開く" })).toBeNull();
+    expect(group !== null).toBe(!editing);
+    expect(within(panel).queryByRole("button", { name: /コメントの一覧を開く/ })).not.toBeInTheDocument();
+    await (group === null ? Promise.resolve() : userEvent.click(within(group).getByRole("button", { name: /^コメント/ })));
+    expect(group === null || within(panel).getByRole("tab", { name: /^コメント/ }).getAttribute("aria-selected") === "true").toBe(true);
+    expect(group === null || ["本文", "関連"].every((name) => within(group).queryByRole("button", { name }) !== null)).toBe(true);
+    expect(window.location.search).toBe(before);
+    vi.unstubAllGlobals();
   });
   // タブで関連とコメントへ切り替え、項目を移ると本文に戻る（正常系）
   test("detail_panel_when_tabs", async () => {
@@ -144,23 +154,6 @@ describe("DetailPanel", () => {
     // 検証
     await waitFor(() => expect(panel).toHaveTextContent("D-1の題"));
     expect(within(panel).getByRole("tab", { name: "本文" })).toHaveAttribute("aria-selected", "true");
-  });
-
-  // 目次から見出しへ移る（正常系）
-  test("detail_panel_when_toc", async () => {
-    // 準備
-    stubRecords({ decisions: [{ ...decision, history: [] }], bodies: { "docs/D-1.md": "# 目的\n\n本文\n\n## 保存先\n\n本文" } });
-    renderRoute("/?tab=decisions&id=D-1");
-    const panel = await screen.findByRole("complementary", { name: /詳細/ });
-    await userEvent.click(within(panel).getByRole("tab", { name: "関連" }));
-    const before = window.history.length;
-    // 実行
-    await userEvent.click(within(panel).getByRole("button", { name: "本文の目次" }));
-    await userEvent.click(screen.getByRole("button", { name: "保存先" }));
-    // 検証
-    expect(within(panel).getByRole("tab", { name: "本文" })).toHaveAttribute("aria-selected", "true");
-    await waitFor(() => expect(new URLSearchParams(window.location.search).get("h")).toBe("保存先"));
-    expect(window.history.length).toBe(before);
   });
 
   // 上限は表示の幅の 4/5 で、左のパネルの幅によらない（正常系）
@@ -312,29 +305,27 @@ describe("DetailPanel", () => {
     stubRecords({ decisions: [{ ...decision, options: [{ key: "A", content: "案 A" }, { key: "B", content: "案 B" }] }], bodies: { "docs/D-1.md": "本文" } });
     renderRoute("/?tab=decisions&id=D-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
-    // 実行（案 A を選んで確定する）
+    // 実行（案 A を選ぶ）
     await user.click(within(panel).getByRole("button", { name: "案 A を選ぶ" }));
-    await user.click(within(panel).getByRole("button", { name: "この案を選ぶ" }));
     // 実行（案 B を選び直す）
     await user.click(await within(panel).findByRole("button", { name: "案 B を選ぶ" }));
-    await user.click(within(panel).getByRole("button", { name: "この案を選ぶ" }));
     // 実行（選択を取り消す）
-    await user.click(await within(panel).findByRole("button", { name: "選択を取り消す" }));
+    await user.click(await within(panel).findByRole("button", { name: "案 B を選んでいます（未送信）" }));
     // 検証
     await waitFor(() =>
       expect(calls).toEqual([
         { method: "POST", path: "/api/comments", body: { target: "D-1", choice: { key: "A" } } },
-        { method: "PATCH", path: "/api/comments/C-1", body: { choice: { key: "B" }, body: null } },
+        { method: "PATCH", path: "/api/comments/C-1", body: { choice: { key: "B" } } },
         { method: "DELETE", path: "/api/comments/C-1", body: null },
       ]),
     );
   });
 
-  // 記録の利用者の選択を送信済みで出し、決定済みと差分の表示では選ぶ操作を出さない（正常系）
+  // 記録の利用者の選択を送信済みで出し、決定済みと差分の表示ではトグルを出さない（正常系）
   test.each([
-    { name: "user_choice", url: "/?tab=decisions&id=D-1", sent: true },
-    { name: "decided", url: "/?tab=decisions&id=D-2", sent: false },
-    { name: "diff", url: "/?tab=decisions&id=D-1&diff=V-2", sent: false },
+    { name: "user_choice", url: "/?tab=decisions&id=D-1", sent: 1 },
+    { name: "decided", url: "/?tab=decisions&id=D-2", sent: 0 },
+    { name: "diff", url: "/?tab=decisions&id=D-1&diff=V-2", sent: 0 },
   ])("detail_panel_when_user_choice ($name)", async ({ url, sent }) => {
     // 準備
     const options = [{ key: "A", content: "案 A" }, { key: "B", content: "案 B" }];
@@ -351,11 +342,9 @@ describe("DetailPanel", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     await within(panel).findByText("案 B");
     // 検証
-    if (sent) {
-      expect(within(panel).getByText("（送信済み）")).toBeInTheDocument();
-      expect(within(panel).getByText("選択済み").closest("span")).not.toHaveClass("border-dashed");
-    }
-    expect(within(panel).queryByRole("button", { name: "この案を選ぶ" })).not.toBeInTheDocument();
-    if (!sent) expect(within(panel).queryByRole("button", { name: /^案 [AB] を選ぶ$/ })).not.toBeInTheDocument();
+    const sentToggles = within(panel).queryAllByRole("button", { name: "案 B を選んでいます（送信済み）" });
+    expect(sentToggles).toHaveLength(sent);
+    expect(sentToggles.every((toggle) => toggle.closest("[data-chosen]")?.classList.contains("outline-dashed") === false)).toBe(true);
+    expect(within(panel).queryAllByRole("button", { name: /^案 [AB] を選ぶ$/ })).toHaveLength(sent);
   });
 });
