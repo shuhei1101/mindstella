@@ -1,5 +1,5 @@
 // スレッドの見出しのタイトル。書き込みの並びの位置によらず 1 行にして末尾を「…」にし、収まらないときだけタイトルの下の行の開閉のボタンで全文を開く
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { RecordText } from "@/shared/components/record-text";
@@ -18,17 +18,22 @@ export type ThreadTitleProps = {
   onOpen?: (id: string) => void;
 };
 
-/** 1 行に収まらないかを、タイトルの幅が変わるたびに測る（ブラウザの ResizeObserver と同期する）。全文を開いている間は測らずに前の値を保つ */
+/** 1 行に収まらないかを、描いた直後は画面に出す前に、その後はタイトルの幅が変わるたびに測る（ブラウザの ResizeObserver と同期する）。全文を開いている間は測らずに前の値を保つ */
 const useExceedsLine = (box: RefObject<HTMLSpanElement | null>, title: string, open: boolean): boolean => {
   const [exceeds, setExceeds] = useState(false);
-  useEffect(() => {
+  // 開閉のボタンの行の有無で見出しの高さが決まるため、スレッドが最新の書き込みへスクロールする前に測り終える
+  useLayoutEffect(() => {
     const element = box.current;
     if (element === null || open) return undefined;
     const measure = (): void => {
       setExceeds(element.scrollWidth > element.clientWidth + TRUNCATE_TOLERANCE_PX);
     };
-    const frame = requestAnimationFrame(measure);
-    const observer = new ResizeObserver(() => requestAnimationFrame(measure));
+    measure();
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
     observer.observe(element);
     return () => {
       cancelAnimationFrame(frame);
