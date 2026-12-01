@@ -17,7 +17,10 @@ export type SessionAccountFieldProps = {
   restarting: boolean;
   /** 再起動の依頼が断られた理由（アカウントが見つからない 等） */
   error: string | null;
-  onRestart: (request: AccountRestartRequest) => void;
+  /** 再起動を依頼する。受け付けられたら onAccepted を呼ぶ */
+  onRestart: (request: AccountRestartRequest, onAccepted: () => void) => void;
+  /** 断られた理由を消す */
+  onClearError: () => void;
 };
 
 /** 会話の引き継ぎの選択肢。既定は新規の会話 */
@@ -29,7 +32,7 @@ const CONVERSATION_CHOICES = [
 type ConversationChoice = (typeof CONVERSATION_CHOICES)[number]["value"];
 
 /** 切り替え先のアカウントと会話の引き継ぎを選んで再起動を依頼するフォーム */
-const SwitchForm = ({ restarting, error, onRestart, onCancel }: Pick<SessionAccountFieldProps, "restarting" | "error" | "onRestart"> & { onCancel: () => void }) => {
+const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pick<SessionAccountFieldProps, "restarting" | "error" | "onClearError"> & { onSubmit: (request: AccountRestartRequest) => void; onCancel: () => void }) => {
   const [target, setTarget] = useState("");
   const [conversation, setConversation] = useState<ConversationChoice>("new");
   const inputId = useId();
@@ -49,7 +52,10 @@ const SwitchForm = ({ restarting, error, onRestart, onCancel }: Pick<SessionAcco
           spellCheck={false}
           aria-invalid={error === null ? undefined : true}
           aria-describedby={error === null ? `${inputId}-hint` : errorId}
-          onChange={(event) => { setTarget(event.target.value); }}
+          onChange={(event) => {
+            setTarget(event.target.value);
+            if (error !== null) onClearError();
+          }}
         />
         {error === null ? (
           <p id={`${inputId}-hint`} className="m-0 text-xs text-muted-foreground">Claude Code の設定のフォルダを、~ から始まるパスか絶対パスで入力します。</p>
@@ -75,7 +81,7 @@ const SwitchForm = ({ restarting, error, onRestart, onCancel }: Pick<SessionAcco
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={restarting || target.trim() === ""} onClick={() => { onRestart({ account: target.trim(), resume: conversation === "resume" }); }}>
+        <Button disabled={restarting || target.trim() === ""} onClick={() => { onSubmit({ account: target.trim(), resume: conversation === "resume" }); }}>
           {restarting ? <Icon name="spin" className="animate-spin" /> : <Icon name="refresh" />}
           {restarting ? "再起動中" : "再起動"}
         </Button>
@@ -88,8 +94,12 @@ const SwitchForm = ({ restarting, error, onRestart, onCancel }: Pick<SessionAcco
   );
 };
 
-export const SessionAccountField = ({ account, specified, restarting, error, onRestart }: SessionAccountFieldProps) => {
+export const SessionAccountField = ({ account, specified, restarting, error, onRestart, onClearError }: SessionAccountFieldProps) => {
   const [open, setOpen] = useState(false);
+  const close = () => {
+    setOpen(false);
+    onClearError();
+  };
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
@@ -100,11 +110,11 @@ export const SessionAccountField = ({ account, specified, restarting, error, onR
         </div>
       </div>
       {open ? (
-        <SwitchForm restarting={restarting} error={error} onRestart={onRestart} onCancel={() => { setOpen(false); }} />
+        <SwitchForm restarting={restarting} error={error} onClearError={onClearError} onSubmit={(request) => { onRestart(request, close); }} onCancel={close} />
       ) : (
         <Button variant="outline" className="self-start" disabled={account === null || restarting} onClick={() => { setOpen(true); }}>
-          <Icon name="updown" />
-          アカウント切り替え
+          {restarting ? <Icon name="spin" className="animate-spin" /> : <Icon name="updown" />}
+          {restarting ? "再起動中" : "アカウント切り替え"}
         </Button>
       )}
     </div>

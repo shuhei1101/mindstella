@@ -29,6 +29,7 @@ export const useSessionAccount = () => {
     specified: data?.specified_account !== undefined && data.specified_account !== null,
     restarting: restart.isPending || data?.status === "restarting",
     error: restart.error instanceof AppError ? restart.error.message : null,
-    onRestart: (request: AccountRestartRequest) => { restart.mutate(request); },
+    onRestart: (request: AccountRestartRequest, onAccepted: () => void) => { restart.mutate(request, { onSuccess: onAccepted }); },
+    onClearError: () => { restart.reset(); },
   };
 };

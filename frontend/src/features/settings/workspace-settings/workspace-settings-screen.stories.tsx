@@ -91,7 +91,7 @@ export const SwitchWithResume: Story = {
   },
 };
 
-/** 再起動を受け付け、起動中に戻るまで「再起動中」にする */
+/** 再起動を受け付けた。フォームを閉じ、起動中に戻るまで「再起動中」で押せなくする */
 export const Restarting: Story = {
   beforeEach: () => {
     respond({ restart: () => { respond({ session: { ...RUNNING, status: "restarting" } }); return accepted(); } });
@@ -100,6 +100,20 @@ export const Restarting: Story = {
     const canvas = await openAndType(canvasElement, TARGET);
     await userEvent.click(canvas.getByRole("button", { name: "再起動" }));
     await expect(await canvas.findByRole("button", { name: "再起動中" })).toBeDisabled();
+  },
+};
+
+/** 再起動を受け付けて起動中に戻った。フォームを閉じ、使用中のアカウントを切り替え先の「指定したアカウント」にする */
+export const Switched: Story = {
+  beforeEach: () => {
+    respond({ restart: () => { respond({ session: { ...RUNNING, account: TARGET, specified_account: TARGET } }); return accepted(); } });
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await openAndType(canvasElement, TARGET);
+    await userEvent.click(canvas.getByRole("button", { name: "再起動" }));
+    await expect(await canvas.findByText(TARGET)).toBeInTheDocument();
+    await expect(canvas.getByText("指定したアカウント")).toBeInTheDocument();
+    await expect(canvas.queryByLabelText("切り替え先のアカウント")).toBeNull();
   },
 };
 
