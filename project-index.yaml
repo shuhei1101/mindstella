@@ -143,7 +143,7 @@ documents:
   - id: index
     title: 目次
     paths: ["docs/**/index.yaml"]
-    exclude: ["docs/pr/**"]
+    exclude: ["docs/pr/**/反映作業/index.yaml"]
     schema: schemas/index.schema.yaml
     metadata:
       description: summary
@@ -160,12 +160,23 @@ documents:
   - id: files_root
     title: リポジトリの直下と docs/ の直下のファイル
     paths: ["files.yml"]
-    exclude: ["docs/pr/**", package-lock.json, LICENSE, "*.lock", "docs/_theme/assets/vendor/**", "docs/_theme/search.json", ".storybook-react/public/**"]
+    exclude: [package-lock.json, LICENSE, "*.lock", "docs/_theme/assets/vendor/**", "docs/_theme/search.json", ".storybook-react/public/**"]
     schema: schemas/files.schema.yaml
     records: files
     body_file: path
     metadata:
       visibility: visibility
+  - id: files_pr
+    title: PR ドキュメントの Markdown
+    paths: ["docs/pr/files.yml"]
+    exclude: ["*.yaml", "*.log", "*.py", "*.sh", "*.png"]
+    schema: schemas/files.schema.yaml
+    records: files
+    body_file: path
+  - id: pr_tasks
+    title: PR ドキュメントのタスク一覧
+    paths: ["docs/pr/*/tasks.yaml"]
+    schema: schemas/pr-tasks.schema.yaml
   - id: files_mock
     title: 画面のモックの目次
     paths: ["docs/mock/files.yml"]

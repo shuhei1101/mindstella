@@ -444,6 +444,14 @@ files:
   - topic:スキーマ
   - tool:project-index
   visibility: internal
+- path: schemas/pr-tasks.schema.yaml
+  name: PR ドキュメントのタスク一覧のスキーマ
+  description: PR ドキュメントのタスク一覧（docs/pr/{PR 番号}/tasks.yaml）の工程と状態のキーを受け持ち、タスク一覧を配信する行やそのキーを確認するときに参照する。
+  tags:
+  - topic:スキーマ
+  - topic:pr
+  - tool:project-index
+  visibility: internal
 - path: schemas/conversions/versions.yaml
   name: 設計書の変換の版の一覧
   description: スキーマの版ごとに変換をかける設計書の種類の一覧を受け持ち、設計書のスキーマの版を上げるときに参照する。
