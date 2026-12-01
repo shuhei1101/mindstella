@@ -303,9 +303,9 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           <ThreadTitle title={title} lookup={record.lookup} onOpen={record.onOpen} />
         </h2>
         {thread?.target === null || thread?.target === undefined ? null : (
-          <button type="button" className="flex cursor-pointer items-center gap-1 text-left text-small" disabled={titles(thread.target) === null} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
-            <span className="font-mono">{thread.target}</span>
-            <span className="truncate">{titles(thread.target) ?? ""}</span>
+          <button type="button" className="flex max-w-full min-w-0 cursor-pointer items-center gap-1 text-left text-small" disabled={titles(thread.target) === null} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
+            <span className="shrink-0 font-mono whitespace-nowrap">{thread.target}</span>
+            <span className="min-w-0 truncate">{titles(thread.target) ?? ""}</span>
           </button>
         )}
         {thread === null || thread.tags.length === 0 ? null : (

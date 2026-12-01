@@ -40,7 +40,7 @@ export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit,
   const count = comments[doc.id] ?? 0;
   return (
     // カードの中にタグのボタンを配置するため、外枠は div にし、タイトルのボタンの ::after をカード全体へ広げる
-    <div data-card={doc.id} className={cn("relative flex w-full flex-col gap-1 rounded-card border border-border-soft bg-card p-3 text-left hover:bg-row-hover has-focus-visible:outline-2 has-focus-visible:outline-ring", selected && inBoard && "border-mark bg-row-selected", pending === "remove" && "opacity-60", favorite !== undefined && "pr-9")}>
+    <div data-card={doc.id} className={cn("relative flex w-full flex-col gap-1 rounded-card border border-border-soft bg-card p-3 text-left hover:bg-row-hover has-focus-visible:outline-2 has-focus-visible:outline-ring", selected && "border-mark bg-row-selected", pending === "remove" && "opacity-60", favorite !== undefined && "pr-9")}>
       {favorite === undefined ? null : <FavoriteToggle title={doc.title} on={favorite.on} onToggle={favorite.onToggle} disabled={favorite.disabled ?? false} className="absolute top-2 right-2" />}
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
         <Icon name={doc.kind === "図" ? "graph" : "cards"} className="size-3" />

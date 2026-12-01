@@ -33,6 +33,8 @@ STATES = (
     "shared-table--favorite-column-sorted-asc",
     "shared-table--favorite-column-sorted-desc",
     "shared-table--chosen",
+    "shared-table--selected",
+    "shared-table--selected-pinned",
 )
 
 # 位置の比べで許可する差（px）
@@ -360,3 +362,22 @@ def test_favorite_column_sorted(open_story: OpenStory, state: str, sort: str, po
     expect(page.get_by_role("columnheader", name="お気に入り")).to_have_attribute("aria-sort", sort)
     ids = page.evaluate(_ROW_IDS_JS)
     assert ids[position] == "D-2"
+
+
+@pytest.mark.parametrize("state", ["shared-table--selected", "shared-table--selected-pinned"])
+def test_selected(open_story: OpenStory, state: str) -> None:
+    """開いている項目の行だけを選択中の面にし、留めた列のセルも同じ面にして、タイトルのボタンに aria-current を付ける（正常系）。"""
+    # 準備・実行
+    page = open_story(state)
+    selected = page.locator("tr[data-id='D-2']")
+    other = page.locator("tr[data-id='D-1']")
+    # 検証
+    expect(selected).to_have_class(re.compile(r"\bbg-row-selected\b"))
+    expect(other).not_to_have_class(re.compile(r"\bbg-row-selected\b"))
+    expect(selected.locator("button[data-id='D-2']")).to_have_attribute("aria-current", "true")
+    expect(other.locator("button[data-id='D-1']")).not_to_have_attribute("aria-current", "true")
+    background = "(element) => getComputedStyle(element).backgroundColor"
+    row_color = selected.evaluate(background)
+    cell_color = selected.locator("td").first.evaluate(background)
+    assert cell_color in (row_color, "rgba(0, 0, 0, 0)")
+

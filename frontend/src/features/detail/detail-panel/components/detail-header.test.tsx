@@ -154,5 +154,37 @@ describe("DetailHeader", () => {
     await waitFor(() => { expect(star).toHaveAttribute("aria-pressed", "true"); });
     await waitFor(() => { expect(posts).toEqual([{ id: "D-2", favorite: true }]); });
   });
-});
 
+  // 一覧で場所を表示するボタンを、切り替えのボタンの後・星の前に描き、押せないときは理由を出す（正常系）
+  test.each([
+    { name: "enabled", disabled: null, title: "一覧で場所を表示する", called: 1 },
+    { name: "hidden", disabled: "hidden" as const, title: "表示しない種類のため、一覧で場所を表示できません。", called: 0 },
+    { name: "filtered", disabled: "filtered" as const, title: "絞り込みで一覧から除外されているため、一覧で場所を表示できません。", called: 0 },
+  ])("detail_header_when_locate ($name)", async ({ disabled, title, called }) => {
+    // 準備
+    const user = userEvent.setup();
+    const onLocate = vi.fn();
+    const tabSwitch = { tab: "main" as const, onTab: vi.fn(), comments: true, commentCount: 0 };
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ tabSwitch, locate: { disabled, onLocate } })} />);
+    const button = await screen.findByRole("button", { name: "一覧で場所を表示する" });
+    // 実行
+    await user.click(button);
+    // 検証
+    expect(button).toHaveAttribute("title", title);
+    expect(button.getAttribute("aria-disabled")).toBe(disabled === null ? null : "true");
+    expect(onLocate).toHaveBeenCalledTimes(called);
+    const tab = screen.getByRole("button", { name: /^コメント/ });
+    const star = screen.getByRole("button", { name: /お気に入りに登録/ });
+    expect(tab.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.compareDocumentPosition(star) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // locate が null ならボタンを描かない（正常系）
+  test("detail_header_when_locate (null)", async () => {
+    // 実行
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ locate: null })} />);
+    await screen.findByRole("button", { name: "前の項目へ戻る" });
+    // 検証
+    expect(screen.queryByRole("button", { name: "一覧で場所を表示する" })).not.toBeInTheDocument();
+  });
+});

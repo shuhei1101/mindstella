@@ -1,0 +1,14 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-media-button-thread-header-pr-docs-locate
+
+
+ Test Files  128 passed (128)
+      Tests  792 passed (792)
+   Start at  00:23:30
+   Duration  35.73s (environment 41%, tests 33%, import 14%, setup 8%, transform 4%)
+
+Environment  jsdom was created 128 times · 92.94s total, 41% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

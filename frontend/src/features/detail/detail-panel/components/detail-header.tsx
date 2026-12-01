@@ -46,6 +46,22 @@ export type DetailHeaderProps = {
   sibling?: SiblingNavProps | null;
   /** 本文の中のタブが見えなくなった間の切り替え。null のときは描かない */
   tabSwitch?: HeaderTabSwitch | null;
+  /** 一覧で場所を表示する。null のときはボタンを描かない */
+  locate?: HeaderLocate | null;
+};
+
+/** 一覧で場所を表示するボタン。`disabled` は押せない理由（null は押せる） */
+export type HeaderLocate = { disabled: LocateDisabled | null; onLocate: () => void };
+
+/** 一覧で場所を表示できない理由（`hidden` は表示しない種類、`filtered` は同じ画面の絞り込みで除外されている） */
+export type LocateDisabled = "hidden" | "filtered";
+
+const LOCATE_LABEL = "一覧で場所を表示する";
+
+/** 押せない理由ごとのツールチップ */
+const LOCATE_DISABLED_TITLE: Record<LocateDisabled, string> = {
+  hidden: "表示しない種類のため、一覧で場所を表示できません。",
+  filtered: "絞り込みで一覧から除外されているため、一覧で場所を表示できません。",
 };
 
 /** 件数のバッジの文字の上限（超えたら `99+`） */
@@ -78,6 +94,21 @@ const TabSwitch = ({ tab, onTab, comments, commentCount }: HeaderTabSwitch) => (
   </div>
 );
 
+/** 一覧で場所を表示するボタン。押せないときもフォーカスを受けて理由のツールチップを出すため、disabled 属性ではなく aria-disabled にする */
+const LocateButton = ({ disabled, onLocate }: HeaderLocate) => (
+  <Button
+    variant="ghost"
+    size="icon"
+    className={cn("flex-none", disabled !== null && "cursor-not-allowed opacity-50")}
+    aria-label={LOCATE_LABEL}
+    aria-disabled={disabled === null ? undefined : true}
+    title={disabled === null ? LOCATE_LABEL : LOCATE_DISABLED_TITLE[disabled]}
+    onClick={() => { if (disabled === null) onLocate(); }}
+  >
+    <Icon name="locate" />
+  </Button>
+);
+
 /** 一覧の並びの前後へ移る `k`・`j` を受け、受けている間だけボタンに添えるキーを返却する */
 const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"] => {
   const prevKey = useShortcut("item.prev", () => sibling?.onPrev(), sibling !== null && sibling.position > 1);
@@ -85,7 +116,7 @@ const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"
   return prevKey.active || nextKey.active ? { prev: prevKey.keys, next: nextKey.keys } : null;
 };
 
-export const DetailHeader = ({ item, kind, index, full, editable, editing, pending, showTitle, lookup, onOpenRecord, onToggleEdit, onToggleFull, onClose, sibling = null, tabSwitch = null }: DetailHeaderProps) => {
+export const DetailHeader = ({ item, kind, index, full, editable, editing, pending, showTitle, lookup, onOpenRecord, onToggleEdit, onToggleFull, onClose, sibling = null, tabSwitch = null, locate = null }: DetailHeaderProps) => {
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
   const siblingKeys = useSiblingKeys(sibling);
   const favorites = useFavorites();
@@ -104,6 +135,7 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
         {/* 閉じるボタンを除くボタンの並び。収まらないときはこの中だけを横にスクロールさせる */}
         <div className="flex min-w-0 shrink items-center gap-1 overflow-x-auto">
           {tabSwitch === null ? null : <TabSwitch {...tabSwitch} />}
+          {locate === null ? null : <LocateButton {...locate} />}
           <FavoriteToggle title={item.title} on={favorites.ids.has(item.id)} disabled={favorites.disabled} onToggle={() => { favorites.toggle(item.id); }} className="size-8 flex-none" />
           {editable ? (
             <Button variant="ghost" size="icon" className={cn("flex-none", editing && "bg-tab-selected")} aria-pressed={editing} aria-label="編集する" title={editing ? "編集を終える" : "編集する"} onClick={onToggleEdit}>

@@ -173,4 +173,20 @@ describe("usePreviewSearch", () => {
     await waitFor(() => expect(result.current.search.tab).toBe("tasks"));
     expect(history.length).toBe(before);
   });
+
+  // 一覧で場所を表示する（正常系）
+  test.each([
+    { name: "other_tab", url: "/?tab=decisions&view=table&f.status=%E4%BF%9D%E7%95%99&id=A-3", expected: { tab: "docs", id: "A-3", view: undefined, f: {} } },
+    { name: "same_tab", url: "/?tab=docs&view=board&id=A-3", expected: { tab: "docs", id: "A-3", view: "board", f: {} } },
+  ])("use_preview_search_when_locate_item", async ({ url, expected }) => {
+    // 準備
+    const { result, history } = await renderPreviewHook(url, usePreviewSearch);
+    const before = history.length;
+    // 実行
+    act(() => result.current.locateItem("docs"));
+    // 検証
+    await waitFor(() => expect(result.current.search.tab).toBe("docs"));
+    expect({ tab: result.current.search.tab, id: result.current.search.id, view: result.current.search.view, f: result.current.search.f }).toEqual(expected);
+    expect(history.length).toBe(before);
+  });
 });

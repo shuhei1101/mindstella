@@ -87,6 +87,22 @@ describe("ThreadView", () => {
     expect(post.closest("article")).toHaveClass("min-w-0");
   });
 
+  // 見出しの向けた項目の行をパネルの幅に収め、ID を折り返さずタイトルを省略する（正常系）
+  test("thread_view_when_long_target", async () => {
+    // 準備
+    const targeted = { threads: [{ ...unseen.threads[0], target: "D-1", target_title: "D-1の題" }] };
+    server.use(http.get("/api/threads", () => HttpResponse.json(targeted)), http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: ["TH-1-1"] })));
+    // 実行
+    renderRoute("/?panel=comments&thread=TH-1");
+    // 検証
+    await screen.findByText("どちらにしますか");
+    const button = await screen.findByRole("button", { name: /^D-1\s*D-1の題$/ });
+    const [id, title] = [...button.querySelectorAll("span")];
+    expect(button).toHaveClass("min-w-0", "max-w-full");
+    expect(id).toHaveClass("shrink-0", "whitespace-nowrap");
+    expect(title).toHaveClass("min-w-0", "truncate");
+  });
+
   // 失敗した後に呼び直さない（異常系）
   test("thread_view_when_seen_failed", async () => {
     // 準備

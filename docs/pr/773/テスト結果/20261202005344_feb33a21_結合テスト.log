@@ -1,0 +1,116 @@
+$ (rc=0; .venv/bin/pytest tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_thread_screen.py tests/integration/storybook_react/test_table_stories.py -m "not serial_integration" -n 4 --dist loadfile --basetemp=/tmp/gen773/pt; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; .venv/bin/pytest tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_thread_screen.py tests/integration/storybook_react/test_table_stories.py -m serial_integration --basetemp=/tmp/gen773/pt2; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-media-button-thread-header-pr-docs-locate
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [451 items]
+
+........................................................................ [ 15%]
+........................................................................ [ 31%]
+........................................................................ [ 47%]
+........................................................................ [ 63%]
+........................................................................ [ 79%]
+........................................................................ [ 95%]
+...................                                                      [100%]
+======================= 451 passed in 317.73s (0:05:17) ========================
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-media-button-thread-header-pr-docs-locate
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 452 items / 451 deselected / 1 selected
+
+tests/integration/preview/test_spa_open.py F                             [100%]
+
+=================================== FAILURES ===================================
+___________________ test_error_when_server_stopped[chromium] ___________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7eb5bbd049a0>
+make_item = <function make_item.<locals>._make at 0x7eb5bbd04a40>
+start_server = <function start_server.<locals>._start at 0x7eb5bbd04ea0>
+page = <Page url='http://127.0.0.1:20000/w/mindstella-workspace-a4f73a/'>
+
+    @pytest.mark.serial_integration
+    def test_error_when_server_stopped(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        start_server: StartServer,
+        page: Page,
+    ) -> None:
+        """書き換えの通知が切れたら、トップバーに接続が切れたことを出し、立ち上がり直すとつなぎ修正する（異常系）。"""
+        # 準備（再起動も同じポートで待ち受けるよう、常駐サーバーのポートを決めて引き渡す）
+        port_env = {PORT_ENV: str(free_port())}
+        server = start_server(extra_env=port_env)
+        root = make_workspace(make_item("D-1"))
+        served = server.call("preview_url", workspace=str(root))
+        assert served.data is not None
+        open_spa(page, served.data["url"])
+        page.wait_for_selector("#tile-open")
+        # 実行（server_stop で常駐サーバーを止める）
+        server.call("server_stop")
+        server.wait_exit()
+        page.wait_for_selector(CONNECTION, timeout=UPDATE_TIMEOUT_MS)
+        stopped_tile = page.inner_text("#tile-open")
+        restarted = start_server(extra_env=port_env).call("preview_url", workspace=str(root))
+>       page.wait_for_selector(CONNECTION, state="detached", timeout=UPDATE_TIMEOUT_MS)
+
+tests/integration/preview/test_spa_open.py:276: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py:9061: in wait_for_selector
+    self._sync(
+.venv/lib/python3.12/site-packages/playwright/_impl/_page.py:429: in wait_for_selector
+    return await self._main_frame.wait_for_selector(**locals_to_params(locals()))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/playwright/_impl/_frame.py:395: in wait_for_selector
+    await self._channel.send(
+.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7eb5bc34c6b0>
+cb = <function Channel.send.<locals>.<lambda> at 0x7eb5bc00b060>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 10000ms exceeded.
+E           Call log:
+E             - waiting for locator("header [role=\"status\"]") to be detached
+E               24 × locator resolved to visible <span tabindex="0" role="status" class="relative inline-grid h-8 w-6 flex-none place-items-center rounded-control text-topbar-fg focus-visible:outline-2 focus-visible:outline-mark-line max-md:w-7 max-md:flex-none max-xs:w-6">…</span>
+
+.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+---------------------------- Captured log teardown -----------------------------
+WARNING  mcp.client.streamable_http:streamable_http.py:707 Session termination failed: 404
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_open.py::test_error_when_server_stopped[chromium]
+====================== 1 failed, 451 deselected in 25.93s ======================
+exit=1
+
+# serial_integration の test_error_when_server_stopped は、接続の状態の表示が 10 秒の内に消えずに 1 回 fail した（この PR が変えていない、常駐サーバーを止めて戻す接続の表示のテスト。前の 2 回の全件実行では pass）。同じコマンドの serial の部分だけを回し直した出力:
+$ .venv/bin/pytest tests/integration/preview/test_spa_open.py -m serial_integration --basetemp=/tmp/gen773/pt2
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_open.py::test_error_when_server_stopped[chromium]
+====================== 1 failed, 49 deselected in 26.29s =======================
+
+# 上の回し直しも fail した。develop（fd1e0d56）の worktree で同じテストを 4 回回した出力（この PR の差分を含まない）:
+$ for i in 1 2 3 4; do .venv/bin/pytest tests/integration/preview/test_spa_open.py -m serial_integration --basetemp=/tmp/gen773/ptb -p no:cacheprovider | tail -1; done
+====================== 1 passed, 47 deselected in 15.69s =======================
+====================== 1 passed, 47 deselected in 15.40s =======================
+====================== 1 passed, 47 deselected in 15.45s =======================
+====================== 1 failed, 47 deselected in 25.53s =======================
