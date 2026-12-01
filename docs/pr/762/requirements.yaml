@@ -79,6 +79,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-01T10:13:31.516659+00:00'
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    change: v0.14.0 の手順 (8) で案の選択の一言がスレッドへ移ることを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T10:16:54.954554+00:00'
 scope_out:
   - item: 詳細パネルの見出しに、開いている項目の一覧の場所へ移るボタンを追加する
     reason: 要望に含まれない（同じ見出しを変える別の要望）
