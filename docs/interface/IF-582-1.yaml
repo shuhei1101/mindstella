@@ -90,7 +90,7 @@ constraints:
     constraint: 『MindStella のセッションの作成』の「起動のコマンド」「Claude Code の引数」「指定する環境変数」「最初の入力」「準備を待つ上限」と同じ。準備ができたら `status` を `running` にし、`restart_reason`・`last_error` を `null` に戻す
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
   - item: 失敗
-    constraint: '起動の失敗は『MindStella のセッションの作成』の 503（`account`）・502（`launch`）・504（`ready`）と同じ見分けで、ペインを閉じ、`last_error` を `{stage}: {detail}` にして `crashed` にする。応答は受け付けた時点で返しているので、失敗は一覧で確かめる。`--account` を付けた `exec` が子プロセスを起動せずに終わった（`account` の段階）ときは、標準エラーの理由を問わず、`account.release_on_limit` が真なら `account.json` と `session.json` の `specified_account` を `null` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。それも失敗したときと、偽のときは `crashed` にする'
+    constraint: '起動の失敗は『MindStella のセッションの作成』の 503（`account`）・502（`launch`）・504（`ready`）と同じ見分けで、ペインを閉じ、`last_error` を `{stage}: {detail}` にして `crashed` にする。応答は受け付けた時点で返しているので、失敗は一覧で確かめる。`--account` を付けた `exec` が子プロセスを起動せずに終わった（`account` の段階）ときは、要求の `account` で切り替えた再起動なら「切り替え先のアカウント」のとおり扱い、それ以外は標準エラーの理由を問わず、`account.release_on_limit` が真なら `account.json` と `session.json` の `specified_account` を `null` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。それも失敗したときと、偽のときは `crashed` にする'
   - item: 停止の通知
     constraint: '`rate_limit` の契機は止めた後・起動の前に『停止の通知』を `rate_limited` で、`usage_threshold` の契機は `usage_threshold` で呼ぶ。`api` の契機で起動に失敗したときは `restart_failed` で呼ぶ。`rate_limit`・`usage_threshold`・`comment` の契機の失敗は、止まったことを通知済みなので呼ばない'
   - item: 同時の依頼
@@ -101,7 +101,7 @@ constraints:
     constraint: 非機能要件『再起動で exec の終了を待つ上限』の秒数。『止め方』のとおり、上限を過ぎたら `kill-session` してから起動する
     decided_by: NFR-489-1#requirements[再起動で exec の終了を待つ上限]
   - item: 切り替え先のアカウント
-    constraint: '要求の `account` があれば、`~` を展開した絶対パスのフォルダが端末にあるかを確認し、無ければ再起動せずに 422（`stage: account`）を返却する。claude-balancer に登録があるかは確認せず、借りられなければ「失敗」のとおり扱う'
+    constraint: '要求の `account` があれば、`~` を展開した絶対パスのフォルダが端末にあるかを確認し、無ければ再起動せずに 422（`stage: account`）を返却する。claude-balancer に登録があるかは確認しない。切り替えた `exec --account` が `account` の段階で終わったときは、`account.release_on_limit` によらず指定を解除せず、`account.json` と `session.json` の `specified_account` を切り替えの前の値に戻してペインを閉じ、前の指定（無ければ `--account` なし）で 1 回だけ再起動する。その再起動の準備ができても `last_error` を `null` に戻さず、`account_switch: {切り替え先の絶対パス}を借りられなかったため、前の指定で起動した: {exec の標準エラー}` を記録する（次の再起動・作成で戻す）。前の指定でも失敗したときは「失敗」のとおり `crashed` にする'
     notes: claude-balancer の `GET /accounts` はアカウント名だけを返却し、設定のフォルダを返却しないため、フォルダと照らせない（claude-balancer の IF-275-12）
 flows:
   - name: 正常系
@@ -439,6 +439,34 @@ flows:
       - Mock の claude-balancer が `exec` を 1 回だけ受け、Mock の Claude Code が `/exit` を受けていない
       - '`account.json` と `session.json` の `specified_account` が A のまま、`status` が `running`'
     test: test_error_when_account_missing
+  - name: 異常系（切り替え先のアカウントを借りられない）
+    summary: フォルダはあるが exec --account が 125 で終われば、指定を切り替えの前に戻して前の指定で 1 回だけ再起動し、切り替えの失敗を last_error に残す
+    setup:
+      - name: Mock
+        description: claude-balancer（受けた引数を記録する。`--account` にアカウント B を受けると子プロセスを起動せず、標準エラーに理由を書いて 125 で終わる。それ以外は `--` の後のコマンドを実行する）・Claude Code（正常系と同じ）
+      - name: 常駐サーバー
+        description: 正常系と同じ。mindstella のホームの設定は置かない（指定の解除は既定のオン）
+      - name: ワークスペース
+        description: 正常系（指定したアカウント）と同じ（アカウント A を指定）。アカウント B の設定のフォルダが端末にある
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST .../restart
+        participant CB as claude-balancer（Mock）
+
+        クライアント->>API: POST account: {B}
+        API-->>クライアント: 202
+        API->>CB: exec --account {B}
+        CB-->>API: 125
+        API->>API: specified_account を A に戻し、ペインを閉じる
+        API->>CB: exec --account {A}
+      ```
+    expected:
+      - Mock の claude-balancer が `--account` に B を付けた `exec` の後に、`--account` に A を付けた `exec` を 1 回受けている
+      - '`account.json` と `session.json` の `specified_account` が A の設定のフォルダ、`status` が `running`'
+      - 一覧の `last_error` が `account_switch:` で始まり、B の設定のフォルダと Mock の標準エラーを含む
+    test: test_error_when_switch_account_unavailable
 refs:
   - IF-531-2#
   - IF-531-3#

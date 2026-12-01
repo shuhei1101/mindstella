@@ -23,7 +23,7 @@ response:
     description: ワークスペースの最後の MindStella のセッションの状態。『MindStella のセッションの一覧』と同じ判定。一度も作っていなければ `none`
   - name: last_error
     type: str | None
-    description: 最後の停止・再起動に失敗した段階と理由（『MindStella のセッションの一覧』の `last_error`）。無ければ `null`。画面は `status` が `running` 以外でこれがあれば再起動の失敗として出す
+    description: 最後の停止・再起動に失敗した段階と理由（『MindStella のセッションの一覧』の `last_error`）。無ければ `null`。画面は `status` が `running` 以外でこれがあれば再起動の失敗として出す。`account_switch:` で始まるときは `running` でも、アカウントの切り替えに失敗して前の指定で起動したこととして出す
   - name: waiting
     type: int
     description: 取り込み待ちのスレッドのうち、MindStella のセッションがまだ参照していない利用者の書き込みの数。画面は再起動の途中に「送信したコメント {n} 件は、準備ができてから入力します。」に出す
