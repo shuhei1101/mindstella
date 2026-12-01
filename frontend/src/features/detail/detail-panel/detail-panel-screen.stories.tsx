@@ -44,6 +44,7 @@ const DOCS = [
     links: [{ title: "保存先の比較の表", url: "https://example.com/storage" }],
   },
   { id: "A-10", title: "セリフの音声", status: "完成", body: "docs/A-10.mark.md" },
+  { id: "A-11", title: "話し合いの進め方の手引き", status: "完成", body: "docs/A-11.mark.md" },
 ];
 
 const NOTES = [{ id: "N-1", title: "保存先のメモ", status: "未整理", content: "A-9 を読み返す", related: [{ to: "A-9", type: "see_also" }] }];
@@ -53,7 +54,10 @@ const BODY_A9 = ["# 目的", "", "記録の保存先を決める。", "", "## �
 /** 音声を埋め込んだ本文（`files/sample.wav` は Storybook の静的なファイル） */
 const BODY_A10 = ["セリフの音声を確かめる。", "", "![セリフの音声](../files/sample.wav)", "", "音声の後ろの段落。"].join("\n");
 
-const DATA = { ...RECORDS, decisions: DECISIONS, docs: DOCS, notes: NOTES, bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10 } } as unknown as MindmapData;
+/** 詳細パネルの高さの数倍の長さの本文（下までスクロールすると本文の中のタブが隠れる） */
+const BODY_A11 = Array.from({ length: 12 }, (_, step) => [`## 手順 ${String(step + 1)}`, "", "話し合いの記録を読み返し、決めたことと残る論点を分けて書き出す。決めたことは検討事項の採用した案と理由に、残る論点は未決定の検討事項に記録する。", ""].join("\n")).join("\n");
+
+const DATA = { ...RECORDS, decisions: DECISIONS, docs: DOCS, notes: NOTES, bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 } } as unknown as MindmapData;
 
 const respond = () => worker.use(http.get("*/api/records", () => HttpResponse.json(DATA)));
 
@@ -85,11 +89,19 @@ export const BodyToc: Story = { args: { path: "/?tab=docs&id=A-9", screen: panel
 
 /** 本文を下までスクロールし、本文の中のタブが隠れた後。見出しに本文・関連・コメントのアイコンだけの切り替えを出す */
 export const HeaderTabsWhenScrolled: Story = {
-  args: { path: "/?tab=docs&id=A-9", screen: panelOf("A-9") },
+  args: {
+    path: "/?tab=docs&id=A-11",
+    // 画面の高さに収めた詳細パネル（本文のスクロール領域が縦にスクロールする）
+    screen: () => (
+      <div className="flex h-screen justify-end">
+        <DetailPanel id="A-11" index={buildIndex(DATA)} />
+      </div>
+    ),
+  },
   play: async ({ canvasElement }) => {
     const body = await waitFor(() => {
       const found = canvasElement.querySelector<HTMLElement>(".panel-body");
-      if (found === null) throw new Error("本文のスクロール領域がまだ無い");
+      if (found === null || found.scrollHeight <= found.clientHeight) throw new Error("本文がまだ描かれていない");
       return found;
     });
     body.scrollTop = body.scrollHeight;
