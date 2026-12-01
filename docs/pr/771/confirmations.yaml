@@ -23,3 +23,9 @@ confirmations:
     approver: shuhei1101
     commit: 6509a3f0
     thread: https://github.com/shuhei1101/mindstella/pull/771#discussion_r4754884265
+  - topic: ✓ の押しにくさと一時停止・再開の iPad の Safari の実機での確認
+    decision: マージの前にユーザーが実機で確認して結果を返信する。✓ が 1 回で押せなければ、タップの間の再描画を減らす修正を入れて再確認する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 7887eafb
+    thread: https://github.com/shuhei1101/mindstella/pull/771#discussion_r4755356717
