@@ -29,3 +29,15 @@ confirmations:
     approver: shuhei1101
     commit: 4ca855dbdb94c41de03babdefc6a20c66980deff
     thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4749389823
+  - topic: 案のカードのボタンとバッジの高さ（#757）
+    decision: 「選択」のトグルと推奨・採用・不採用のバッジを 24px にそろえる（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 94b17d7308296793185129de510f3087ed0d0d38
+    thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4749460200
+  - topic: 案の選択のマーカーの高さと色（#756）
+    decision: コメントのマーカーと同じ高さ・背景色・枠線にし、チェックのアイコンだけ緑にする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 94b17d7308296793185129de510f3087ed0d0d38
+    thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4749461246
