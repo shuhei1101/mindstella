@@ -1,0 +1,65 @@
+docs:
+  - page: docs/interface/IF-489-70.yaml
+    new: false
+    change: 本文の埋め込みのパスの置き換えと読み込めないときの警告の対象に、表のセルの中の動画・音声の再生のボタンを加える（#767）
+    status: todo
+  - page: docs/module/MOD-489-102.ts.yaml
+    new: false
+    change: パスの置き換えの対象に data-media-src（サムネイルの属性があればそれも）を加え、再生のボタンの読み込めないときの警告を加える（#767）
+    status: todo
+  - page: docs/screen/SCR-489-4.tsx.yaml
+    new: false
+    change: スレッドの見出しをパネルの幅に収め、向ける項目の ID を 1 行で表示する（#764）
+    status: todo
+  - page: docs/component/CMP-695-4.tsx.yaml
+    new: false
+    change: 見出しのタイトルの長い値の扱いに、向ける項目の ID を折り返さない決まりを加える（#764）
+    status: todo
+  - page: docs/screen/SCR-489-32.tsx.yaml
+    new: false
+    change: 見出しに元の場所へ移るボタンを加え、ボタンの並びと狭めたときの優先順位に入れる（#759）
+    status: todo
+  - page: docs/screen/SCR-489-34.tsx.yaml
+    new: false
+    change: カード・ボード・表で詳細パネルで開いている資料をハイライトし、元の場所へ移るボタンでその資料までスクロールする（#759）
+    status: todo
+  - page: docs/screen/SCR-489-20.tsx.yaml
+    new: false
+    change: ボード・表で詳細パネルで開いている検討事項をハイライトし、元の場所へ移るボタンでその検討事項までスクロールする（#759）
+    status: todo
+  - page: docs/screen/SCR-489-6.tsx.yaml
+    new: false
+    change: ボード・表で詳細パネルで開いているタスクをハイライトし、元の場所へ移るボタンでそのタスクまでスクロールする（#759）
+    status: todo
+  - page: docs/screen/SCR-489-26.tsx.yaml
+    new: false
+    change: 表で詳細パネルで開いている記録をハイライトし、元の場所へ移るボタンでその記録までスクロールする（#759）
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 詳細パネルの元の場所へ移るボタンと、一覧のハイライトの使い方を加える（#759）
+    status: todo
+  - page: project-index.yaml
+    new: false
+    change: index と files_root の行の exclude から docs/pr/** を削除し、PR ドキュメントの Markdown（files_pr）と tasks.yaml（pr_tasks）を配信する行を追加する（#769）
+    status: todo
+  - page: docs/pr/files.yml
+    new: true
+    change: 既存の PR のフォルダの Markdown を配信する管理用の YAML を新規作成する（#769）
+    status: todo
+scope_out:
+  - item: コメントのパネルのスレッドの見出しの、mdmark の部品のカスタム要素への置き換え
+    reason: 要望に含まれない。#737 の置き換えで扱う
+    plan: '#737'
+  - item: docs/pr/ の Markdown の .mark.md への改名
+    reason: 要望に含まれない。#620 で扱い、改名するときに docs/pr/files.yml のパスも合わせる
+    plan: '#620'
+  - item: 開発ドキュメントのタブの並びとサイドバーのグループへの PR ドキュメントの追加
+    reason: '要望は配信してリンクで開けることまで。ナビゲーションは #543 で定義する'
+    plan: '#543'
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 詳細パネルで開いている項目の一覧の場所へ見出しのボタンで移れるようにし、一覧で開いている項目を常に見分けられるようにする
+    depends_on: []
