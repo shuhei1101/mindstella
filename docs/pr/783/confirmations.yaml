@@ -3,3 +3,11 @@ confirmations:
     decision: iPad の Safari で 3 回目の測定（再生バーの ▶）を実施し、記録を貼り付けた。1 回目の 15 秒の時点の操作は未回答
     decided_by: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759334136
+  - topic: 録音が途切れたことを検知して通知するか（#775）
+    decision: 'A: 録音中に音声が一定時間届かないことを検知し、録音が途切れたことと、それまでの録音を文字起こしへ回せることを通知する（👍）'
+    decided_by: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759433144
+  - topic: 録音中は再生をすぐ一時停止する手段で録音が途切れないかの測定（#775）
+    decision: 'A: iPad の Safari で 4 回目の測定を実施し、記録を貼り付けた'
+    decided_by: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759456241
