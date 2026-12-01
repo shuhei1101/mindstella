@@ -47,6 +47,8 @@ export type PreviewSearchApi = {
   closeItem: () => void;
   /** 画面を移る（置き換える）。`id`・`diff` を残し、`view`・`f.{列}`・`sort` を除外する */
   setTab: (tab: PreviewTab) => void;
+  /** 一覧で場所を表示する。画面が今と違えば `setTab` と同じく移り（置き換える）、同じなら search を変えない */
+  locateItem: (tab: PreviewTab) => void;
   setView: (view: PreviewSearch["view"]) => void;
   setFull: (full: boolean) => void;
   setHeading: (h: string | undefined) => void;
@@ -144,6 +146,10 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       void navigate({ search: (previous) => ({ ...previous, id: undefined, full: undefined, h: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
     },
     setTab: (tab) => {
+      apply({ tab, view: undefined, f: {}, sort: undefined, tagmatch: undefined, tx: undefined }, true);
+    },
+    locateItem: (tab) => {
+      if (tab === (search.tab ?? "overview")) return;
       apply({ tab, view: undefined, f: {}, sort: undefined, tagmatch: undefined, tx: undefined }, true);
     },
     setView: (view) => {

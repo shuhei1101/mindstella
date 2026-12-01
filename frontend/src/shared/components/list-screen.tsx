@@ -135,6 +135,18 @@ const PublishOrders = ({ orders }: { orders: readonly (readonly string[])[] }) =
   return null;
 };
 
+/** 詳細パネルの「一覧で場所を表示する」で依頼された項目の行・カードを、描いた後に画面に入る位置までスクロールして依頼を終える（項目が一覧に無ければ何もせずに終える） */
+const ScrollToLocated = ({ root, id, signature }: { root: { current: HTMLElement | null }; id: string | undefined; signature: string }) => {
+  const locating = useListOrderStore((state) => state.locating);
+  useEffect(() => {
+    if (locating === null || locating !== id) return;
+    const key = CSS.escape(locating);
+    root.current?.querySelector(`[data-card="${key}"], [data-id="${key}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    useListOrderStore.getState().finishLocate();
+  }, [locating, id, signature, root]);
+  return null;
+};
+
 /** ボードの並び。項目を状態ごとにまとめ、まとめの中は引き渡した順 */
 const boardOrders = (items: readonly Item[]): string[][] => {
   const byStatus = new Map<string, string[]>();
@@ -189,6 +201,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
   const view = search.view ?? views?.[0]?.key ?? "table";
   // 一覧のスクロール位置は画面と表示形式ごとに残し、記録を読み込み終えて行を描いたら戻す
   const scrollRef = useListScroll(`${kind}:${view}`, index !== null);
+  const listRef = useRef<HTMLDivElement>(null);
   useDropCardSort({ view, sort: search.sort, setSort });
   const onSelectTag = (name: string): void => {
     addTag(name);
@@ -307,7 +320,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
     addValue({ filters, key, value, setFilters, addTag });
   };
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 p-3">
+    <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-2 p-3">
       <div className="flex flex-wrap items-center gap-2">
         {views === null ? null : <ViewSwitch views={views} current={view} onChange={setView} />}
         <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort(cardSortToParam(next, initialCardSort)); }} />
@@ -322,6 +335,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
       {view === "table" || content === undefined ? table : content({ index, lookup: record.lookup, view, shown: cards, sort: cardRowSort, filters, tagMatch, marks, comments: counts, chosen, edit, onOpen: openItemFromList, onOpenAdded, selectedId: search.id, onSelectTag, scrollRef, table, favorites: favorites.ids, favoritesFirst: favorites.first, onToggleFavorite: favorites.toggle, favoritesDisabled: favorites.disabled })}
       <PublishOrders orders={orders} />
+      <ScrollToLocated root={listRef} id={search.id} signature={`${view}:${JSON.stringify(orders)}`} />
       <PublishCandidates groups={groups} apply={applyCandidate} />
       {drawerOpen ? (
         <FilterDrawer

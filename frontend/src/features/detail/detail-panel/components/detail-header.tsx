@@ -46,8 +46,22 @@ export type DetailHeaderProps = {
   sibling?: SiblingNavProps | null;
   /** 本文の中のタブが見えなくなった間の切り替え。null のときは描かない */
   tabSwitch?: HeaderTabSwitch | null;
-  /** 一覧をこの項目の種類のタブに切り替えて、この項目までスクロールする。null のときはボタンを描かない */
-  onLocate?: (() => void) | null;
+  /** 一覧で場所を表示する。null のときはボタンを描かない */
+  locate?: HeaderLocate | null;
+};
+
+/** 一覧で場所を表示するボタン。`disabled` は押せない理由（null は押せる） */
+export type HeaderLocate = { disabled: LocateDisabled | null; onLocate: () => void };
+
+/** 一覧で場所を表示できない理由（`hidden` は表示しない種類、`filtered` は同じ画面の絞り込みで除外されている） */
+export type LocateDisabled = "hidden" | "filtered";
+
+const LOCATE_LABEL = "一覧で場所を表示する";
+
+/** 押せない理由ごとのツールチップ */
+const LOCATE_DISABLED_TITLE: Record<LocateDisabled, string> = {
+  hidden: "表示しない種類のため、一覧で場所を表示できません。",
+  filtered: "絞り込みで一覧から除外されているため、一覧で場所を表示できません。",
 };
 
 /** 件数のバッジの文字の上限（超えたら `99+`） */
@@ -87,7 +101,7 @@ const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"
   return prevKey.active || nextKey.active ? { prev: prevKey.keys, next: nextKey.keys } : null;
 };
 
-export const DetailHeader = ({ item, kind, index, full, editable, editing, pending, showTitle, lookup, onOpenRecord, onToggleEdit, onToggleFull, onClose, sibling = null, tabSwitch = null, onLocate = null }: DetailHeaderProps) => {
+export const DetailHeader = ({ item, kind, index, full, editable, editing, pending, showTitle, lookup, onOpenRecord, onToggleEdit, onToggleFull, onClose, sibling = null, tabSwitch = null, locate = null }: DetailHeaderProps) => {
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
   const siblingKeys = useSiblingKeys(sibling);
   const favorites = useFavorites();
@@ -106,8 +120,17 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
         {/* 閉じるボタンを除くボタンの並び。収まらないときはこの中だけを横にスクロールさせる */}
         <div className="flex min-w-0 shrink items-center gap-1 overflow-x-auto">
           {tabSwitch === null ? null : <TabSwitch {...tabSwitch} />}
-          {onLocate === null ? null : (
-            <Button variant="ghost" size="icon" className="flex-none" aria-label="一覧で場所を表示する" title="一覧で場所を表示する" onClick={onLocate}>
+          {locate === null ? null : (
+            // 押せないときもフォーカスを受けて理由のツールチップを出すため、disabled 属性ではなく aria-disabled にする
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn("flex-none", locate.disabled !== null && "cursor-not-allowed opacity-50")}
+              aria-label={LOCATE_LABEL}
+              aria-disabled={locate.disabled === null ? undefined : true}
+              title={locate.disabled === null ? LOCATE_LABEL : LOCATE_DISABLED_TITLE[locate.disabled]}
+              onClick={() => { if (locate.disabled === null) locate.onLocate(); }}
+            >
               <Icon name="locate" />
             </Button>
           )}

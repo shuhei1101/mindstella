@@ -143,7 +143,16 @@ const FILE_SOURCE_SELECTORS: readonly { selector: string; attr: string }[] = [
   { selector: "video[poster]", attr: "poster" },
   { selector: "audio[src]", attr: "src" },
   { selector: "source[src]", attr: "src" },
+  // mdmark の表のセルの中の動画・音声の再生のボタン（押すと `data-media-src` を `src` にした再生のダイアログを開く）
+  { selector: "[data-media-src]", attr: "data-media-src" },
+  { selector: "[data-media-poster]", attr: "data-media-poster" },
 ];
+
+/** mdmark の再生のボタン（表のセルの中の動画・音声） */
+const MEDIA_OPENER_SELECTOR = "button.mdmark-media-open[data-media-src]";
+
+/** mdmark の再生のダイアログ（描いた本文の要素の中へ追加される） */
+const MEDIA_MODAL_SELECTOR = "dialog.mdmark-media-modal";
 
 /** スキームを持つ値（`https:`・`data:`・`blob:` など） */
 const URL_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
@@ -229,19 +238,34 @@ const failureOf = async (src: string): Promise<EmbedFailure> => {
   }
 };
 
-/** `root` の中の `img`・`video`・`audio` が読み込めなかったとき、その要素の後ろに警告を置く（`source` の失敗は親の要素の後ろ）。本文のパスは配信のパスに置き換える前の値 */
+/** 再生のダイアログの `src` と同じファイルを指す再生のボタン。無ければ null */
+const openerOf = (root: HTMLElement, src: string): HTMLElement | null => {
+  for (const opener of root.querySelectorAll<HTMLElement>(MEDIA_OPENER_SELECTOR)) {
+    if (opener.dataset["mediaSrc"] === src) return opener;
+  }
+  return null;
+};
+
+/** `root` の中の `img`・`video`・`audio` が読み込めなかったとき、その要素の後ろに警告を置く（`source` の失敗は親の要素の後ろ、再生のダイアログの中の失敗は再生のボタンの後ろ）。本文のパスは配信のパスに置き換える前の値 */
 export const watchEmbedFailures = (root: HTMLElement): void => {
   for (const element of root.querySelectorAll<HTMLElement>("img[src], video[src], audio[src], source[src]")) {
     element.dataset["embedPath"] = element.getAttribute("src") ?? "";
+  }
+  for (const opener of root.querySelectorAll<HTMLElement>(MEDIA_OPENER_SELECTOR)) {
+    opener.dataset["embedPath"] = opener.dataset["mediaSrc"] ?? "";
   }
   root.addEventListener(
     "error",
     (event) => {
       const target = event.target;
-      if (!(target instanceof HTMLElement) || target.dataset["embedPath"] === undefined) return;
-      const media = target.tagName === "SOURCE" ? target.parentElement : target;
+      if (!(target instanceof HTMLElement)) return;
+      // 再生のダイアログの中の動画・音声の失敗は、同じファイルを指す再生のボタンの後ろに警告を配置する（ダイアログを閉じても残す）
+      const opener = target.dataset["embedPath"] === undefined && target.closest(MEDIA_MODAL_SELECTOR) !== null ? openerOf(root, target.getAttribute("src") ?? "") : null;
+      const source = opener ?? target;
+      if (source.dataset["embedPath"] === undefined) return;
+      const media = opener ?? (target.tagName === "SOURCE" ? target.parentElement : target);
       if (media === null || media.nextElementSibling?.classList.contains("embed-warning") === true) return;
-      const path = target.dataset["embedPath"];
+      const path = source.dataset["embedPath"];
       void failureOf(target.getAttribute("src") ?? "").then((reason) => {
         if (media.nextElementSibling?.classList.contains("embed-warning") === true) return;
         media.after(embedWarning({ reason, path }));

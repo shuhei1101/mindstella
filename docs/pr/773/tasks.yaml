@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T14:52:20.698328+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: 9 ファイルに 17 件を追加し Red を確認した。doc_cards_when_selected はモック作成の f25d3b1e で振る舞いが入っていて実装の前から pass
+    updated_by: planner
+    updated_at: '2026-12-01T15:00:52.482476+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成

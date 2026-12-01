@@ -187,7 +187,7 @@ export const Empty: Story = { args: { path: "/?tab=decisions&id=D-23", screen: p
 
 /** 一覧で場所を表示するボタンを持つ詳細パネル（一覧から開いた項目と、本文のリンクで開いた項目のどちらでも出す） */
 const locatePanelOf = (id: string, sibling?: { position: number; total: number }) => {
-  const Panel = () => <DetailPanel id={id} index={buildIndex(DATA)} onLocate={() => undefined} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
+  const Panel = () => <DetailPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
   return Panel;
 };
 

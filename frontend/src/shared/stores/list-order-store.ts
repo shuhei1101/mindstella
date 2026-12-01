@@ -6,8 +6,14 @@ type ListOrderState = {
   orders: readonly (readonly string[])[];
   /** 描いた並びで置き換える */
   setOrders: (orders: readonly (readonly string[])[]) => void;
-  /** 画面を離れたときに空にする */
+  /** 画面を離れたときに空にする（`locating` は変えない） */
   clear: () => void;
+  /** 詳細パネルの「一覧で場所を表示する」で、一覧に画面に入る位置までスクロールさせる項目の ID。URL と履歴には持たせない */
+  locating: string | null;
+  /** 一覧にその項目までスクロールさせる */
+  requestLocate: (id: string) => void;
+  /** スクロールし終えた（項目が一覧に無かった）ときに解除する */
+  finishLocate: () => void;
 };
 
 export const useListOrderStore = create<ListOrderState>()((set) => ({
@@ -17,6 +23,13 @@ export const useListOrderStore = create<ListOrderState>()((set) => ({
   },
   clear: () => {
     set({ orders: [] });
+  },
+  locating: null,
+  requestLocate: (id) => {
+    set({ locating: id });
+  },
+  finishLocate: () => {
+    set({ locating: null });
   },
 }));
 

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { DetailEditor, type EditChange } from "@/features/detail/detail-panel/components/detail-editor";
-import { DetailHeader } from "@/features/detail/detail-panel/components/detail-header";
+import { DetailHeader, type HeaderLocate } from "@/features/detail/detail-panel/components/detail-header";
 import { BodyView } from "@/features/detail/detail-panel/components/body-view";
 import { DetailSupplements, type DetailTab } from "@/features/detail/detail-panel/components/detail-supplements";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
@@ -33,6 +33,7 @@ import { useAddComment, useRemoveComment, useUpdateComment } from "@/shared/hook
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useAddEdit, useCancelEdit } from "@/shared/hooks/use-edits";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
+import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { useScreenFilters } from "@/shared/hooks/use-screen-filters";
@@ -131,7 +132,7 @@ const bodyDisplayOf = (): BodyDisplay => {
   return { fold: prefs.sectionFold !== false };
 };
 
-export type DetailContentProps = { id: string; index: RecordIndex; full: boolean; onClose: () => void; onTitle?: (id: string) => string; sibling?: SiblingNavProps | null; onLocate?: (() => void) | null };
+export type DetailContentProps = { id: string; index: RecordIndex; full: boolean; onClose: () => void; onTitle?: (id: string) => string; sibling?: SiblingNavProps | null };
 
 /** 案を選べる検討事項の状態 */
 const CHOOSABLE_STATUSES = new Set(["未決定", "要見直し"]);
@@ -188,9 +189,11 @@ const useItemThreadCount = (id: string, embedded: boolean): number => {
 
 /** 見出しと本文。パネルと全画面が共通で使用する */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-export const DetailContent = ({ id, index, full, sibling: siblingProp, onLocate = null }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
-  const { search, openItem, closeItem, setFull, setHeading, setDiff, fromList, openSibling } = usePreviewSearch();
+export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
+  const { search, openItem, closeItem, setFull, setHeading, setDiff, fromList, openSibling, locateItem } = usePreviewSearch();
   const orders = useListOrderStore((state) => state.orders);
+  const requestLocate = useListOrderStore((state) => state.requestLocate);
+  const visibleKinds = useVisibleKinds();
   const threadLinks = useThreadLinks();
   const commentCount = useItemThreadCount(id, isEmbedded());
   const record = useRecordLookup({ index, onOpenItem: openItem });
@@ -390,10 +393,21 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, onLocate 
   const referrers = index.referencedBy.get(id) ?? [];
   const change = ({ op, key, value }: EditChange): void => { add.mutate({ op, target: id, key, value }); };
   const selectTab = (next: DetailTab): void => { setTab({ id, tab: next }); };
+  // 一覧で場所を表示する。詳細の全画面・編集の表示では出さない。表示しない種類と、同じ画面の絞り込みで一覧から除外されている項目では押せない
+  const locate: HeaderLocate | null =
+    full || editing
+      ? null
+      : {
+          disabled: !visibleKinds.has(kind) ? "hidden" : kind === search.tab && !orders.some((order) => order.includes(id)) ? "filtered" : null,
+          onLocate: () => {
+            locateItem(kind);
+            requestLocate(id);
+          },
+        };
   return (
     <ValueLinksContext.Provider value={valueLinks}>
     <DiffDeadlineContext.Provider value={deadline}>
-      <DetailHeader item={entry.item} kind={kind} index={index} full={full} editable={canEdit} editing={editing} pending={pendingMarkOf({ edits, blocked: blockedIds, target: id })} showTitle={titleElement !== null && titleOut} lookup={record.lookup} onOpenRecord={record.onOpen} onToggleEdit={() => { setEditing(!editing); }} onToggleFull={() => { setFull(!full); }} onClose={closeItem} sibling={sibling} tabSwitch={tabsOut && !editing ? { tab: currentTab, onTab: selectTab, comments: !embedded, commentCount } : null} onLocate={onLocate} />
+      <DetailHeader item={entry.item} kind={kind} index={index} full={full} editable={canEdit} editing={editing} pending={pendingMarkOf({ edits, blocked: blockedIds, target: id })} showTitle={titleElement !== null && titleOut} lookup={record.lookup} onOpenRecord={record.onOpen} onToggleEdit={() => { setEditing(!editing); }} onToggleFull={() => { setFull(!full); }} onClose={closeItem} sibling={sibling} tabSwitch={tabsOut && !editing ? { tab: currentTab, onTab: selectTab, comments: !embedded, commentCount } : null} locate={locate} />
       <DiffMinimap shown={diff !== null && prefs.minimap !== false && view !== "source"} initialScrollTop={search.h === undefined ? readBodyScrolls()[id] : undefined} onBodyScroll={(top) => { writeBodyScroll(id, top); }}>
         {editing ? (
           <DetailEditor index={index} kind={kind} item={entry.item} marks={marks} blocked={blockedByKey} removing={removal !== undefined} removePending={flight.running} removedOptions={edits.filter((edit) => edit.target === id && edit.op === "option-remove").map((edit) => edit.key ?? "")} referrers={referrers} usedTags={[...new Set([...index.byId.values()].flatMap(({ item: other }) => tagNames(other.tags)))]} body={index.data.bodies[entry.item.body ?? ""]} onChange={change} onRemove={() => { flight.run(() => add.mutateAsync({ op: "item-remove", target: id })); }} onCancelRemove={() => { if (removal !== undefined) flight.run(() => cancel.mutateAsync(removal.id)); }} />
@@ -481,15 +495,13 @@ export type DetailPanelProps = {
   id: string;
   index: RecordIndex;
   sibling?: SiblingNavProps | null;
-  /** 一覧をこの項目の種類のタブに切り替えて、この項目までスクロールする。null のときは見出しにボタンを描かない */
-  onLocate?: (() => void) | null;
   /** コメントの一覧から開いたか。真のときは data-raised を付ける */
   raised?: boolean;
   /** グレーアウトの下にならず、左のパネルと重なり順を競うか */
   overlapsLeft?: boolean;
 };
 
-export const DetailPanel = ({ id, index, sibling, onLocate = null, raised = false, overlapsLeft = false }: DetailPanelProps) => {
+export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft = false }: DetailPanelProps) => {
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
@@ -526,7 +538,7 @@ export const DetailPanel = ({ id, index, sibling, onLocate = null, raised = fals
         }}
         onCommit={commitDetailWidth}
       />
-      <DetailContent key={id} id={id} index={index} full={false} sibling={sibling} onLocate={onLocate} />
+      <DetailContent key={id} id={id} index={index} full={false} sibling={sibling} />
     </aside>
   );
 };
