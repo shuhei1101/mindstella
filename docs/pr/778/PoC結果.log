@@ -1,0 +1,73 @@
+REC R-1796137778895 state=finished chunks=7 bytes=180142 start=0:09:38.913 last=0:09:46.564/inactive
+TEXT R-1796137778895 200: テストテストテストですテストの訳をテストの訳を
+REC R-1796137803195 state=finished chunks=5 bytes=123648 start=0:10:03.198 last=0:10:07.816/inactive
+TEXT R-1796137803195 200: あぁテストテストテストテストなわけよ〜
+REC R-1796137838038 state=recording chunks=2 bytes=52202 start=0:10:38.040 last=0:10:40.048/recording
+TEXT R-1796137838038 200: テストテストテスト
+REC R-1796137844767 state=finished chunks=4 bytes=97074 start=0:10:44.771 last=0:10:48.476/inactive
+TEXT R-1796137844767 200: テストテスト
+REC R-1796137977593 state=recording chunks=31 bytes=842257 start=0:12:57.598 last=0:13:41.528/recording
+TEXT R-1796137977593 200: 123456789101112131415161718192021223242526272820。3時。
+REC R-1796138028311 state=paused chunks=16 bytes=430711 start=0:13:48.317 last=0:14:05.054/recording
+TEXT R-1796138028311 200: 123456789101112131415。
+EV 0:09:21.469 page-load navigation=navigate wasDiscarded=undefined url=/w/mindstella-poc-778-voice-c57d1a/
+EV 0:09:21.469 pageshow persisted=false
+EV 0:09:25.574 visibilitychange hidden
+EV 0:09:33.645 visibilitychange visible
+EV 0:09:35.380 eventsource-open 
+EV 0:09:38.913 recording-start R-1796137778895 audio/webm;codecs=opus
+EV 0:09:38.930 recording-paused R-1796137778895
+EV 0:09:39.927 recording-recording R-1796137778895
+EV 0:09:46.565 recording-finished R-1796137778895
+EV 0:09:46.567 finish-voice-start mounted=true visibility=visible
+EV 0:09:47.681 finish-voice-end kind=reviewed alive=true mounted=false visibility=visible
+EV 0:10:03.198 recording-start R-1796137803195 audio/webm;codecs=opus
+EV 0:10:07.817 recording-finished R-1796137803195
+EV 0:10:07.818 finish-voice-start mounted=true visibility=visible
+EV 0:10:09.095 finish-voice-end kind=reviewed alive=true mounted=false visibility=visible
+EV 0:10:18.029 visibilitychange hidden
+EV 0:10:28.745 visibilitychange visible
+EV 0:10:29.217 page-load navigation=navigate wasDiscarded=undefined url=/w/mindstella-poc-778-voice-c57d1a/
+EV 0:10:29.217 pageshow persisted=false
+EV 0:10:38.040 recording-start R-1796137838038 audio/webm;codecs=opus
+EV 0:10:40.844 page-load navigation=reload wasDiscarded=undefined url=/w/mindstella-poc-778-voice-c57d1a/?panel=comments
+EV 0:10:40.844 pageshow persisted=false
+EV 0:10:44.771 recording-start R-1796137844767 audio/webm;codecs=opus
+EV 0:10:48.477 recording-finished R-1796137844767
+EV 0:10:48.478 finish-voice-start mounted=true visibility=visible
+EV 0:10:49.636 finish-voice-end kind=reviewed alive=true mounted=true visibility=visible
+EV 0:10:53.733 visibilitychange hidden
+EV 0:10:54.763 eventsource-open 
+EV 0:11:21.802 page-load navigation=navigate wasDiscarded=undefined url=/w/mindstella-poc-778-voice-c57d1a/?poc=voice
+EV 0:11:21.802 pageshow persisted=false
+EV 0:11:35.527 visibilitychange hidden
+EV 0:12:45.449 page-load navigation=navigate wasDiscarded=undefined url=/w/mindstella-poc-778-voice-c57d1a/
+EV 0:12:45.449 pageshow persisted=false
+EV 0:12:57.320 eventsource-error readyState=0
+EV 0:12:57.598 recording-start R-1796137977593 audio/webm;codecs=opus
+EV 0:12:59.365 eventsource-open 
+EV 0:13:05.903 recording-paused R-1796137977593
+EV 0:13:09.176 visibilitychange hidden
+EV 0:13:16.784 visibilitychange visible
+EV 0:13:18.643 recording-recording R-1796137977593
+EV 0:13:42.950 page-load navigation=reload wasDiscarded=undefined url=/w/mindstella-poc-778-voice-c57d1a/?panel=comments
+EV 0:13:42.950 pageshow persisted=false
+EV 0:13:48.317 recording-start R-1796138028311 audio/webm;codecs=opus
+EV 0:13:48.577 recording-paused R-1796138028311
+EV 0:13:49.261 recording-recording R-1796138028311
+EV 0:13:56.871 eventsource-open 
+EV 0:14:05.127 recording-paused R-1796138028311
+EV 0:14:07.071 page-load navigation=reload wasDiscarded=undefined url=/w/mindstella-poc-778-voice-c57d1a/?panel=comments
+EV 0:14:07.071 pageshow persisted=false
+EV 0:14:08.673 visibilitychange hidden
+EV 0:14:20.998 eventsource-open 
+EV 0:14:42.115 eventsource-error readyState=0
+EV 0:14:42.141 visibilitychange visible
+EV 0:14:44.808 visibilitychange hidden
+EV 0:14:59.098 eventsource-open 
+EV 0:18:48.739 page-load navigation=back_forward wasDiscarded=undefined url=/w/mindstella-poc-778-voice-c57d1a/?panel=comments
+EV 0:18:48.739 pageshow persisted=false
+EV 0:19:02.697 eventsource-open 
+EV 0:19:42.255 page-load navigation=navigate wasDiscarded=undefined url=/w/mindstella-poc-778-voice-c57d1a/?poc=voice
+EV 0:19:42.262 pageshow persisted=false
+FAILURES 0

@@ -454,6 +454,13 @@ files:
   - tool:vitest
   - topic:sse
   - topic:テスト
+- path: src/testing/fake-voice-persist.ts
+  name: テスト用の残した録音
+  description: 録音を端末に残すアダプターを vi.mock で差し替えるときの、残した録音と書き込みのハンドル。残っている録音を確かめるテストの補助を変更するときに読む。
+  tags:
+  - tool:vitest
+  - topic:音声入力
+  - topic:テスト
 - path: src/testing/fake-wake-lock.ts
   name: テスト用の画面の消灯の抑止
   description: 'テスト用の navigator.wakeLock: 求めた回数と解いた回数を数え、断る・持たない環境も作る。画面の消灯の抑止を確かめるテストの補助を変更するときに読む。'
@@ -2601,6 +2608,25 @@ files:
   - tool:react
   related:
   - to: MOD-489-49
+    type: implements
+- path: src/shared/adapters/voice-persist.browser.test.ts
+  name: 録音を端末に残すアダプターの単体テスト
+  description: 録音を IndexedDB に残して戻すアダプターの振る舞いを、Vitest のブラウザーのプロジェクト（Chromium と WebKit）で確かめる。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  - topic:音声入力
+  related:
+  - to: frontend/src/shared/adapters/voice-persist.ts
+    type: tests
+- path: src/shared/adapters/voice-persist.ts
+  name: 録音を端末に残すアダプター
+  description: 録音の断片と録音を始めた入力欄をブラウザの IndexedDB に残し、読み込み直した後に戻す。録音中のタブは Web Locks API でロックを持つ。端末に残す録音の書き込み・戻し方を変更するときに読む。
+  tags:
+  - topic:音声入力
+  - topic:indexeddb
+  related:
+  - to: MOD-489-255
     type: implements
 - path: src/shared/api/generated/model/blockedEdit.ts
   name: API の生成した型 blockedEdit

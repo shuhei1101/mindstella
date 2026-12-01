@@ -1,0 +1,113 @@
+$ npx eslint frontend/src
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/app/preview-shell.test.tsx
+  510:48  error  Unsafe assignment of an error typed value                                      @typescript-eslint/no-unsafe-assignment
+  520:36  error  Unsafe argument of type error typed assigned to a parameter of type `Matcher`  @typescript-eslint/no-unsafe-argument
+  520:36  error  Unsafe call of a type that could not be resolved                               @typescript-eslint/no-unsafe-call
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/shared/adapters/voice-persist.browser.test.ts
+   54:87   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+   54:101  error  Unsafe member access .id on a type that cannot be resolved                    @typescript-eslint/no-unsafe-member-access
+  100:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  100:26   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  102:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  102:25   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  102:32   error  Unsafe member access .append on a type that cannot be resolved                @typescript-eslint/no-unsafe-member-access
+  103:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  103:26   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  103:33   error  Unsafe member access .append on a type that cannot be resolved                @typescript-eslint/no-unsafe-member-access
+  104:11   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  104:18   error  Unsafe member access .update on a type that cannot be resolved                @typescript-eslint/no-unsafe-member-access
+  107:11   error  Unsafe array destructuring of an `any` array value                            @typescript-eslint/no-unsafe-assignment
+  108:39   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  108:50   error  Unsafe member access .id on a type that cannot be resolved                    @typescript-eslint/no-unsafe-member-access
+  110:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  110:25   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  111:18   error  Unsafe member access .size on a type that cannot be resolved                  @typescript-eslint/no-unsafe-member-access
+  112:18   error  Unsafe member access .type on a type that cannot be resolved                  @typescript-eslint/no-unsafe-member-access
+  113:11   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  113:18   error  Unsafe member access .remove on a type that cannot be resolved                @typescript-eslint/no-unsafe-member-access
+  121:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  121:26   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  125:13   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  125:20   error  Unsafe member access .append on a type that cannot be resolved                @typescript-eslint/no-unsafe-member-access
+  126:13   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  126:20   error  Unsafe member access .append on a type that cannot be resolved                @typescript-eslint/no-unsafe-member-access
+  127:13   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  127:20   error  Unsafe member access .append on a type that cannot be resolved                @typescript-eslint/no-unsafe-member-access
+  128:13   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  128:20   error  Unsafe member access .append on a type that cannot be resolved                @typescript-eslint/no-unsafe-member-access
+  133:11   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  133:18   error  Unsafe member access .remove on a type that cannot be resolved                @typescript-eslint/no-unsafe-member-access
+  143:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  143:26   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  147:56   error  Unsafe argument of type error typed assigned to a parameter of type `string`  @typescript-eslint/no-unsafe-argument
+  165:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  165:26   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  167:12   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  167:19   error  Unsafe member access .map on a type that cannot be resolved                   @typescript-eslint/no-unsafe-member-access
+  167:34   error  Unsafe return of a value of type `any`                                        @typescript-eslint/no-unsafe-return
+  167:40   error  Unsafe member access .recording on an `any` value                             @typescript-eslint/no-unsafe-member-access
+  168:63   error  Unsafe return of a value of type error                                        @typescript-eslint/no-unsafe-return
+  168:73   error  Unsafe member access .id on a type that cannot be resolved                    @typescript-eslint/no-unsafe-member-access
+  169:33   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  169:39   error  Unsafe member access .release on a type that cannot be resolved               @typescript-eslint/no-unsafe-member-access
+  181:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  181:26   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  194:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  197:11   error  Unsafe assignment of an error typed value                                     @typescript-eslint/no-unsafe-assignment
+  197:25   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  199:18   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  199:24   error  Unsafe member access .text on a type that cannot be resolved                  @typescript-eslint/no-unsafe-member-access
+  200:18   error  Unsafe member access .type on a type that cannot be resolved                  @typescript-eslint/no-unsafe-member-access
+  213:11   error  Unsafe call of a type that could not be resolved                              @typescript-eslint/no-unsafe-call
+  215:63   error  Unsafe return of a value of type error                                        @typescript-eslint/no-unsafe-return
+  215:73   error  Unsafe member access .id on a type that cannot be resolved                    @typescript-eslint/no-unsafe-member-access
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/shared/core/voice.test.ts
+  114:30  error  Unsafe argument of type `any` assigned to a parameter of type `Blob`  @typescript-eslint/no-unsafe-argument
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/shared/hooks/use-voice-input.test.ts
+  285:52  error  Unsafe assignment of an error typed value         @typescript-eslint/no-unsafe-assignment
+  286:11  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/shared/stores/voice-store.test.ts
+  515:50  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  516:9   error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  530:11  error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  539:44  error  Unsafe member access .append on a type that cannot be resolved     @typescript-eslint/no-unsafe-member-access
+  633:31  error  Unsafe member access .orphan on a type that cannot be resolved     @typescript-eslint/no-unsafe-member-access
+  644:11  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  652:9   error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  653:9   error  Unsafe assignment of an error typed value                          @typescript-eslint/no-unsafe-assignment
+  656:11  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  658:48  error  Unsafe member access .recording on a type that cannot be resolved  @typescript-eslint/no-unsafe-member-access
+  670:5   error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  684:11  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+  698:11  error  Unsafe call of a type that could not be resolved                   @typescript-eslint/no-unsafe-call
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/testing/fake-voice-persist.ts
+  25:76  error  'PersistHandle' is an 'error' type that acts as 'any' and overrides all other types in this intersection type  @typescript-eslint/no-redundant-type-constituents
+  28:11  error  Unsafe assignment of an error typed value                                                                      @typescript-eslint/no-unsafe-assignment
+
+✖ 78 problems (78 errors, 0 warnings)
+
+$ npx tsc -p frontend
+frontend/src/app/preview-shell.test.tsx(520,47): error TS2339: Property 'restorable' does not exist on type '{ readonly noMicrophone: "このページではマイクを使用できません。HTTPS か localhost の URL で開いてください。"; readonly denied: "マイクを使用できませんでした。ブラウザの設定でこのページのマイクを許可してください。"; readonly failed: "文字起こしできませんでした。もう一度お試しください。"; ... 8 more ...; readonly awayEditFailed: (label: string) => string; }'.
+frontend/src/shared/adapters/voice-persist.browser.test.ts(3,126): error TS2307: Cannot find module '@/shared/adapters/voice-persist' or its corresponding type declarations.
+frontend/src/shared/adapters/voice-persist.browser.test.ts(167,24): error TS7006: Parameter 'entry' implicitly has an 'any' type.
+frontend/src/shared/core/voice.test.ts(10,3): error TS2305: Module '"@/shared/core/voice"' has no exported member 'VOICE_CHUNK_MS'.
+frontend/src/shared/core/voice.test.ts(114,7): error TS2554: Expected 1 arguments, but got 2.
+frontend/src/shared/core/voice.test.ts(114,8): error TS7006: Parameter 'chunk' implicitly has an 'any' type.
+frontend/src/shared/core/voice.test.ts(125,22): error TS2339: Property 'mimeType' does not exist on type 'Recording'.
+frontend/src/shared/hooks/use-voice-input.test.ts(7,40): error TS2305: Module '"@/shared/stores/voice-store"' has no exported member 'restoreVoice'.
+frontend/src/shared/hooks/use-voice-input.test.ts(292,61): error TS2339: Property 'restoredBusy' does not exist on type '{ readonly noMicrophone: "このページではマイクを使用できません。HTTPS か localhost の URL で開いてください。"; readonly denied: "マイクを使用できませんでした。ブラウザの設定でこのページのマイクを許可してください。"; readonly failed: "文字起こしできませんでした。もう一度お試しください。"; ... 8 more ...; readonly awayEditFailed: (label: string) => string; }'.
+frontend/src/shared/stores/voice-store.test.ts(12,3): error TS2305: Module '"@/shared/stores/voice-store"' has no exported member 'openRestoredVoice'.
+frontend/src/shared/stores/voice-store.test.ts(16,3): error TS2305: Module '"@/shared/stores/voice-store"' has no exported member 'restoreVoice'.
+frontend/src/shared/stores/voice-store.test.ts(20,3): error TS2305: Module '"@/shared/stores/voice-store"' has no exported member 'transcribeOrphanVoice'.
+frontend/src/shared/stores/voice-store.test.ts(544,59): error TS2339: Property 'notSaved' does not exist on type '{ readonly noMicrophone: "このページではマイクを使用できません。HTTPS か localhost の URL で開いてください。"; readonly denied: "マイクを使用できませんでした。ブラウザの設定でこのページのマイクを許可してください。"; readonly failed: "文字起こしできませんでした。もう一度お試しください。"; ... 8 more ...; readonly awayEditFailed: (label: string) => string; }'.
+frontend/src/shared/stores/voice-store.test.ts(633,21): error TS2339: Property 'restored' does not exist on type 'VoiceSession'.
+frontend/src/shared/stores/voice-store.test.ts(658,38): error TS2339: Property 'restored' does not exist on type 'VoiceSession'.
+frontend/src/testing/fake-voice-persist.ts(4,71): error TS2307: Cannot find module '@/shared/adapters/voice-persist' or its corresponding type declarations.
+
+# 残る違反は全て実装が無いことによる（voice-persist.ts が無い・restoreVoice などの関数と型・startRecording の onChunk の引数が無い）

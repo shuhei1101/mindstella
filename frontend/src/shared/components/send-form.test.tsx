@@ -198,4 +198,28 @@ describe("SendForm", () => {
     expect(focused).toHaveFocus();
     focusTarget.current = "input";
   });
+  // 残っている録音の入力欄で、破棄の確認と ✓ を出す（正常系）
+  test.each([
+    ["discard", "録音を破棄"],
+    ["keep", "キャンセル"],
+    ["done", null],
+  ] as const)("send_form_when_restored (%s)", async (_case, choice) => {
+    // 準備
+    const onVoiceCancel = vi.fn();
+    const onVoiceDone = vi.fn();
+    render(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="restored" elapsed={42} onVoiceCancel={onVoiceCancel} onVoiceDone={onVoiceDone} onSubmit={vi.fn()} onInput={vi.fn()} />);
+    // 実行
+    if (choice === null) {
+      await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
+    } else {
+      await userEvent.click(screen.getByRole("button", { name: "残っている録音を破棄" }));
+      const dialog = await screen.findByRole("alertdialog", { name: "残っている録音を破棄しますか" });
+      await userEvent.click(within(dialog).getByRole("button", { name: choice }));
+    }
+    // 検証
+    expect(screen.getByText(/残っている録音（0:42）があります。/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "一時停止" })).toBeNull();
+    expect(onVoiceCancel).toHaveBeenCalledTimes(choice === "録音を破棄" ? 1 : 0);
+    expect(onVoiceDone).toHaveBeenCalledTimes(choice === null ? 1 : 0);
+  });
 });

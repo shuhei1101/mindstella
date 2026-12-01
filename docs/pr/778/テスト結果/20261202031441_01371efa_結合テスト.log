@@ -1,0 +1,58 @@
+# 結合テスト（バック）（TL-3）
+$ pytest tests/integration/server/test_preview_serve.py tests/integration/server/test_export.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away
+configfile: pytest.ini
+plugins: anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 18 items
+
+tests/integration/server/test_preview_serve.py .........                 [ 50%]
+tests/integration/server/test_export.py .........                        [100%]
+
+============================= 18 passed in 44.08s ==============================
+exit=0
+
+# 結合テスト（フロント）（TL-4）（並列数 2）
+$ (rc=0; pytest tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_thread_post_stories.py tests/integration/storybook_react/test_topbar_stories.py tests/integration/storybook_react/test_reply_form_stories.py -m "not serial_integration" -n 2 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_thread_post_stories.py tests/integration/storybook_react/test_topbar_stories.py tests/integration/storybook_react/test_reply_form_stories.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 2/2 workers
+2 workers [859 items]
+
+........................................................................ [  8%]
+........................................................................ [ 16%]
+........................................................................ [ 25%]
+........................................................................ [ 33%]
+........................................................................ [ 41%]
+........................................................................ [ 50%]
+........................................................................ [ 58%]
+........................................................................ [ 67%]
+........................................................................ [ 75%]
+........................................................................ [ 83%]
+........................................................................ [ 92%]
+...................................................................      [100%]
+======================= 859 passed in 559.31s (0:09:19) ========================
+E           Call log:
+E             - waiting for locator("header [role=\"status\"]") to be detached
+E               24 × locator resolved to visible <span tabindex="0" role="status" class="relative inline-grid h-8 w-6 flex-none place-items-center rounded-control text-topbar-fg focus-visible:outline-2 focus-visible:outline-mark-line max-md:w-7 max-md:flex-none max-xs:w-6">…</span>
+
+../../../../../.venvs/mindstella-dev/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+---------------------------- Captured log teardown -----------------------------
+WARNING  mcp.client.streamable_http:streamable_http.py:707 Session termination failed: 404
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_open.py::test_error_when_server_stopped[chromium]
+====================== 1 failed, 859 deselected in 26.14s ======================
+exit=1
+
+# 直列のテスト（serial_integration）が並列の直後に時間切れで落ちたため、単独で回し直した
+$ pytest tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_thread_post_stories.py tests/integration/storybook_react/test_topbar_stories.py tests/integration/storybook_react/test_reply_form_stories.py -m serial_integration
+collected 860 items / 859 deselected / 1 selected
+
+tests/integration/preview/test_spa_open.py .                             [100%]
+
+====================== 1 passed, 859 deselected in 15.65s ======================
+exit=0

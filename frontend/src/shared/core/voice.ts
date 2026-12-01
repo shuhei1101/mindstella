@@ -18,7 +18,17 @@ export const VOICE_TEXT = {
   awayTranscribeFailed: (label: string) => `${label}の文字起こしができませんでした。もう一度お試しください。`,
   editFailed: "修正できませんでした。文字起こしの結果は入力欄に残しています。",
   awayEditFailed: (label: string) => `${label}ができませんでした。文字起こしの結果は入力欄に残しています。`,
+  restorable: (label: string, elapsed: string) => `${label}の録音（${elapsed}）が残っています。入力欄を開いて文字起こしするか破棄してください。`,
+  orphan: (id: string, elapsed: string) => `${id} が無くなったため、残っている録音（${elapsed}）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。`,
+  orphanTranscribing: (id: string, elapsed: string) => `${id} が無くなったため、残っている録音（${elapsed}）を入れる入力欄がありません。文字起こししています。`,
+  orphanFailed: (elapsed: string) => `残っている録音（${elapsed}）を文字起こしできませんでした。録音は残しています。もう一度文字起こしするか、破棄してください。`,
+  orphanResult: "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。",
+  notSaved: "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。",
+  restoredBusy: "残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。",
 } as const;
+
+/** `MediaRecorder.start(timeslice)` で録音を区切る間隔（ミリ秒）。読み込み直されたときに失うのは最後の 1 区切り分 */
+export const VOICE_CHUNK_MS = 1000;
 
 /** 録音中の 1 回分。`stop` と `cancel` のどちらかを 1 回だけ呼ぶ */
 export type Recording = {
@@ -30,6 +40,8 @@ export type Recording = {
   pause: () => void;
   /** 一時停止した録音を続け、音量を取るのを再開する */
   resume: () => void;
+  /** 録音の型（`MediaRecorder.mimeType`）。区切った断片をつなぐときの型 */
+  mimeType: string;
 };
 
 /** 録音を始められなかった理由（許可の拒否 / それ以外） */
@@ -105,8 +117,8 @@ export const pushLevel = (levels: readonly number[], level: number): number[] =>
   return next.length > WAVE_LEVELS_MAX ? next.slice(next.length - WAVE_LEVELS_MAX) : next;
 };
 
-/** マイクの許可を得て録音を始め、録音を返却する。録音中は onLevel に音量を通知する。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る */
-export const startRecording = async (onLevel: (level: number) => void): Promise<Recording> => {
+/** マイクの許可を得て録音を始め、録音を返却する。録音中は onLevel に音量を、VOICE_CHUNK_MS ごとと一時停止のときに onChunk に区切った断片を通知する。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る */
+export const startRecording = async (onLevel: (level: number) => void, onChunk?: (chunk: Blob) => void): Promise<Recording> => {
   if (!micSupported()) throw new RecordingError("no-microphone");
   let stream: MediaStream;
   try {
@@ -121,15 +133,18 @@ export const startRecording = async (onLevel: (level: number) => void): Promise<
   const chunks: Blob[] = [];
   let keep = true;
   recorder.addEventListener("dataavailable", (event: BlobEvent) => {
-    if (keep) chunks.push(event.data);
+    if (!keep) return;
+    chunks.push(event.data);
+    onChunk?.(event.data);
   });
   const levels = watchLevels(stream, onLevel);
   const release = (): void => {
     levels.stop();
     for (const track of stream.getTracks()) track.stop();
   };
-  recorder.start();
+  recorder.start(VOICE_CHUNK_MS);
   return {
+    mimeType: recorder.mimeType,
     stop: () =>
       new Promise<Blob>((resolve) => {
         recorder.addEventListener("stop", () => {
@@ -144,6 +159,8 @@ export const startRecording = async (onLevel: (level: number) => void): Promise<
       release();
     },
     pause: () => {
+      // 一時停止の間に読み込み直されても、その時点までの音声を残せるように区切る
+      recorder.requestData();
       recorder.pause();
       levels.pause();
     },

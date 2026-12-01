@@ -9,7 +9,7 @@ import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/previe
 import { cancelVoice, finishVoice, pauseVoice, resumeVoice, startVoice, takeVoiceResult, useVoiceSessionFor, type VoiceAction, type VoiceDestination, type VoiceResult, type VoiceView } from "@/shared/stores/voice-store";
 
 /** 音声入力の状態（部品設計の `voice`） */
-export type VoicePhase = "idle" | "disabled" | "recording" | "paused" | "transcribing";
+export type VoicePhase = "idle" | "disabled" | "recording" | "paused" | "transcribing" | "restored";
 
 /** 音声入力の結果（部品の `status` に重ねる） */
 export type VoiceStatus = "idle" | "sent" | "inserted" | "reviewed" | "voice-failed";
@@ -59,6 +59,15 @@ const VOICE_ACTIONS = ["review", "send", "insert"] as const satisfies readonly V
 const transcriptionAction = (records: Awaited<ReturnType<typeof getRecords>> | undefined): VoiceAction | undefined => {
   const action = records?.status === 200 ? (records.data as { settings?: { transcription?: { action?: string } } }).settings?.transcription?.action : undefined;
   return VOICE_ACTIONS.find((one) => one === action);
+};
+
+/** マイクのボタンを押せない理由（押せるなら null） */
+const blockedReasonOf = (availability: TranscriptionStatus | null, session: ReturnType<typeof useVoiceSessionFor>): string | null => {
+  if (!micSupported()) return VOICE_TEXT.noMicrophone;
+  if (availability !== null && !availability.available) return availability.detail;
+  if (session === "busy") return VOICE_TEXT.busy;
+  if (session === "restored-busy") return VOICE_TEXT.restoredBusy;
+  return null;
 };
 
 type LocalResult = { key: string; status: VoiceStatus; detail: string | null; entered: boolean };
@@ -134,16 +143,10 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
     };
   }, [key]);
 
-  const mine = session !== null && session !== "busy" ? session : null;
-  const availability = status.data ?? null;
-  const blockedReason = !micSupported()
-    ? VOICE_TEXT.noMicrophone
-    : availability !== null && !availability.available
-      ? availability.detail
-      : session === "busy"
-        ? VOICE_TEXT.busy
-        : null;
-  const voice: VoicePhase = blockedReason !== null ? "disabled" : (mine?.phase ?? "idle");
+  const mine = session !== null && session !== "busy" && session !== "restored-busy" ? session : null;
+  const blockedReason = blockedReasonOf(status.data ?? null, session);
+  // 行き先が無い残っている録音は、入力欄から扱わない（トップバーの帯で扱う）
+  const voice: VoicePhase = blockedReason !== null || mine?.restored?.orphan === true ? "disabled" : (mine?.phase ?? "idle");
 
   const onVoiceStart = useCallback(async (): Promise<void> => {
     setResult({ key, status: "idle", detail: null, entered: false });
@@ -164,7 +167,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
   }, [mine]);
 
   const onVoiceDone = useCallback(async (): Promise<void> => {
-    if (mine?.phase !== "recording" && mine?.phase !== "paused") return;
+    if (mine?.phase !== "recording" && mine?.phase !== "paused" && mine?.phase !== "restored") return;
     const { start, end } = getSelection();
     const done = await finishVoice({ body, start, end, action: transcriptionAction(records.data), mounted: () => shownKey.current === key });
     if (shownKey.current === key) apply(key, done);

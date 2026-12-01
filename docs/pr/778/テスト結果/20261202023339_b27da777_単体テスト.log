@@ -1,0 +1,382 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away
+
+2:33:41 AM [vite] Internal server error: Failed to resolve import "@/shared/adapters/voice-persist" from "frontend/src/shared/adapters/voice-persist.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/shared/adapters/voice-persist.browser.test.ts:3:125
+  1  |  import { afterEach, describe, expect, test, vi } from "vitest";
+  2  |  ...dPersistedAudio, removePersisted, VOICE_LOCK_PREFIX } from "@/shared/adapters/voice-persist";
+     |                                                                 ^
+  3  |  /** テストごとに一意のデータベースの名前 */
+  4  |  const uniqueDatabase = () => `mindstella-voice-test-${crypto.randomUUID()}`;
+ ❯ |browser (chromium)| frontend/src/shared/adapters/voice-persist.browser.test.ts (0 test)
+2:33:41 AM [vite] Internal server error: Failed to resolve import "@/shared/adapters/voice-persist" from "frontend/src/shared/adapters/voice-persist.browser.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/shared/adapters/voice-persist.browser.test.ts:3:125
+  1  |  import { afterEach, describe, expect, test, vi } from "vitest";
+  2  |  ...dPersistedAudio, removePersisted, VOICE_LOCK_PREFIX } from "@/shared/adapters/voice-persist";
+     |                                                                 ^
+  3  |  /** テストごとに一意のデータベースの名前 */
+  4  |  const uniqueDatabase = () => `mindstella-voice-test-${crypto.randomUUID()}`;
+ ❯ |jsdom| frontend/src/shared/core/voice.test.ts (12 tests | 1 failed) 33ms
+   ❯ startRecording の断片 (1)
+     × start_recording_chunks 6ms
+ ❯ |browser (webkit)| frontend/src/shared/adapters/voice-persist.browser.test.ts (0 test)
+ ❯ |jsdom| frontend/src/shared/stores/voice-store.test.ts (34 tests | 12 failed) 825ms
+   ❯ startVoice の端末に残す録音 (4)
+     × start_voice_when_persisted (saved) 1ms
+     × start_voice_when_persisted (over-limit) 1ms
+     × start_voice_when_persisted (unavailable) 1ms
+     × start_voice_when_restored 1ms
+   ❯ finishVoice の残っている録音 (6)
+     × finish_voice_when_restored (transcribed) 1ms
+     × finish_voice_when_restored (failed) 0ms
+   ❯ restoreVoice (3)
+     × restore_voice (exists: true) 1ms
+     × restore_voice (exists: false) 0ms
+     × restore_voice_when_busy 1ms
+   ❯ openRestoredVoice (1)
+     × open_restored_voice 1ms
+   ❯ transcribeOrphanVoice (2)
+     × transcribe_orphan_voice 1ms
+     × transcribe_orphan_voice_when_failed 1ms
+ ❯ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts (9 tests | 2 failed) 1175ms
+   ❯ useVoiceInput の修正の入力 (4)
+     × use_voice_input_when_restored (D-1#) 2ms
+     × use_voice_input_when_restored (D-2#) 3ms
+ ❯ |jsdom| frontend/src/app/preview-shell.test.tsx (32 tests | 2 failed) 8701ms
+   ❯ PreviewShell (32)
+     × preview_shell_when_voice_restored (D-1 がある: true) 6ms
+     × preview_shell_when_voice_restored (D-1 がある: false) 1008ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |browser (chromium)| frontend/src/shared/adapters/voice-persist.browser.test.ts [ frontend/src/shared/adapters/voice-persist.browser.test.ts ]
+Error: Failed to import test file /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/shared/adapters/voice-persist.browser.test.ts
+Caused by: TypeError: Failed to fetch dynamically imported module: http://localhost:23315/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/shared/adapters/voice-persist.browser.test.ts?import&browserv=1796146421529
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/19]⎯
+
+ FAIL  |browser (webkit)| frontend/src/shared/adapters/voice-persist.browser.test.ts [ frontend/src/shared/adapters/voice-persist.browser.test.ts ]
+Error: Failed to import test file /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away/frontend/src/shared/adapters/voice-persist.browser.test.ts
+Caused by: TypeError: Importing a module script failed.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/19]⎯
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_restored (D-1 がある: true)
+TypeError: VOICE_TEXT.restorable is not a function
+ ❯ frontend/src/app/preview-shell.test.tsx:520:47
+    518|       return;
+    519|     }
+    520|     expect(await screen.findByText(VOICE_TEXT.restorable("D-1 へのコメント",…
+       |                                               ^
+    521|     await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" …
+    522|     await waitFor(() => expect(new URLSearchParams(window.location.sea…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/19]⎯
+
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_restored (D-1 がある: false)
+TestingLibraryElementError: Unable to find role="button" and name "文字起こし"
+
+Ignored nodes: comments, script, style
+  style=""
+>
+    >
+          >
+            >
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.2"
+                viewBox="0 0 32 32"
+              >
+                  cx="8"
+                  cy="16"
+                  r="4"
+                />
+                  d="M12 16h5M17 16V7h5M17 16v9h5"
+                />
+                  cx="25"
+                  cy="7"
+                  r="2.6"
+                />
+                  cx="25"
+                  cy="25"
+                  r="2.6"
+                />
+              >
+                mindstella
+              title="要件出しのスキル mindmap を設計する"
+            >
+              要件出しのスキル mindmap を設計する
+            />
+            >
+                type="button"
+              >
+                  height="16"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                >
+                    d="M21 12a9 9 0 1 1-3-6.7L21 8"
+                  />
+                    d="M21 3v5h-5"
+                  />
+              >
+                >
+                  最新の記録を読み込む
+            >
+                type="button"
+              >
+                  height="16"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                >
+                    cx="11"
+                    cy="11"
+                    r="7"
+                  />
+                    d="m20 20-3.5-3.5"
+                  />
+                >
+                  Ctrl+K
+              >
+
+Ignored nodes: comments, script, style
+  style=""
+>
+    >
+          >
+            >
+                fill="none"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2.2"
+                viewBox="0 0 32 32"
+              >
+                  cx="8"
+                  cy="16"
+                  r="4"
+                />
+                  d="M12 16h5M17 16V7h5M17 16v9h5"
+                />
+                  cx="25"
+                  cy="7"
+                  r="2.6"
+                />
+                  cx="25"
+                  cy="25"
+                  r="2.6"
+                />
+              >
+                mindstella
+              title="要件出しのスキル mindmap を設計する"
+            >
+              要件出しのスキル mindmap を設計する
+            />
+            >
+                type="button"
+              >
+                  height="16"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                >
+                    d="M21 12a9 9 0 1 1-3-6.7L21 8"
+                  />
+                    d="M21 3v5h-5"
+                  />
+              >
+                >
+                  最新の記録を読み込む
+            >
+                type="button"
+              >
+                  height="16"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                  width="16"
+                >
+                    cx="11"
+                    cy="11"
+                    r="7"
+                  />
+                    d="m20 20-3.5-3.5"
+                  />
+                >
+                  Ctrl+K
+              >
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ frontend/src/app/preview-shell.test.tsx:516:27
+    514|     // 検証
+    515|     if (!exists) {
+    516|       expect(await screen.findByRole("button", { name: "文字起こし" })).toB…
+       |                           ^
+    517|       expect(screen.getByRole("button", { name: "破棄" })).toBeInTheDocu…
+    518|       return;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-1#)
+ FAIL  |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_restored (D-2#)
+TypeError: restoreVoice is not a function
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:286:11
+    284|     server.use(http.get("/api/transcription", () => HttpResponse.json(…
+    285|     persist.listPersisted.mockResolvedValueOnce([{ recording: persiste…
+    286|     await restoreVoice("W-1", () => true);
+       |           ^
+    287|     // 実行
+    288|     const { result } = await renderVoice("", key);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/voice.test.ts > startRecording の断片 > start_recording_chunks
+AssertionError: expected [] to have a length of 3 but got +0
+
+- Expected
++ Received
+
+- 3
++ 0
+
+ ❯ frontend/src/shared/core/voice.test.ts:122:20
+    120|     // 検証
+    121|     expect(media.startedWith()).toBe(VOICE_CHUNK_MS);
+    122|     expect(chunks).toHaveLength(3);
+       |                    ^
+    123|     expect(await blob.text()).toBe(`c1c2${await chunks[2]!.text()}`);
+    124|     expect(recording.mimeType).toBe("audio/webm;codecs=opus");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の端末に残す録音 > start_voice_when_persisted (saved)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の端末に残す録音 > start_voice_when_persisted (over-limit)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の端末に残す録音 > start_voice_when_persisted (unavailable)
+AssertionError: expected undefined to be defined
+ ❯ frontend/src/shared/stores/voice-store.test.ts:537:33
+    535|     media.emitChunk(new Blob(["c2"]));
+    536|     // 検証
+    537|     expect(media.startedWith()).toBeDefined();
+       |                                 ^
+    538|     if (name === "saved") {
+    539|       await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTim…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の端末に残す録音 > start_voice_when_restored
+TypeError: restoreVoice is not a function
+ ❯ restoreD1 frontend/src/shared/stores/voice-store.test.ts:516:9
+    514| const restoreD1 = async (exists: boolean, release = vi.fn()) => {
+    515|   persist.listPersisted.mockResolvedValueOnce([{ recording: persistedR…
+    516|   await restoreVoice("W-1", () => exists);
+       |         ^
+    517|   return release;
+    518| };
+ ❯ frontend/src/shared/stores/voice-store.test.ts:551:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_restored (transcribed)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の残っている録音 > finish_voice_when_restored (failed)
+TypeError: restoreVoice is not a function
+ ❯ restoreD1 frontend/src/shared/stores/voice-store.test.ts:516:9
+    514| const restoreD1 = async (exists: boolean, release = vi.fn()) => {
+    515|   persist.listPersisted.mockResolvedValueOnce([{ recording: persistedR…
+    516|   await restoreVoice("W-1", () => exists);
+       |         ^
+    517|   return release;
+    518| };
+ ❯ frontend/src/shared/stores/voice-store.test.ts:569:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > restoreVoice > restore_voice (exists: true)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > restoreVoice > restore_voice (exists: false)
+TypeError: restoreVoice is not a function
+ ❯ restoreD1 frontend/src/shared/stores/voice-store.test.ts:516:9
+    514| const restoreD1 = async (exists: boolean, release = vi.fn()) => {
+    515|   persist.listPersisted.mockResolvedValueOnce([{ recording: persistedR…
+    516|   await restoreVoice("W-1", () => exists);
+       |         ^
+    517|   return release;
+    518| };
+ ❯ frontend/src/shared/stores/voice-store.test.ts:624:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > restoreVoice > restore_voice_when_busy
+TypeError: restoreVoice is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:644:11
+    642|     await startVoice(D1);
+    643|     // 実行
+    644|     await restoreVoice("W-1", () => true);
+       |           ^
+    645|     // 検証
+    646|     expect(persist.listPersisted).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > openRestoredVoice > open_restored_voice
+TypeError: restoreVoice is not a function
+ ❯ restoreD1 frontend/src/shared/stores/voice-store.test.ts:516:9
+    514| const restoreD1 = async (exists: boolean, release = vi.fn()) => {
+    515|   persist.listPersisted.mockResolvedValueOnce([{ recording: persistedR…
+    516|   await restoreVoice("W-1", () => exists);
+       |         ^
+    517|   return release;
+    518| };
+ ❯ frontend/src/shared/stores/voice-store.test.ts:668:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > transcribeOrphanVoice > transcribe_orphan_voice
+TypeError: restoreVoice is not a function
+ ❯ restoreD1 frontend/src/shared/stores/voice-store.test.ts:516:9
+    514| const restoreD1 = async (exists: boolean, release = vi.fn()) => {
+    515|   persist.listPersisted.mockResolvedValueOnce([{ recording: persistedR…
+    516|   await restoreVoice("W-1", () => exists);
+       |         ^
+    517|   return release;
+    518| };
+ ❯ frontend/src/shared/stores/voice-store.test.ts:681:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/19]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > transcribeOrphanVoice > transcribe_orphan_voice_when_failed
+TypeError: restoreVoice is not a function
+ ❯ restoreD1 frontend/src/shared/stores/voice-store.test.ts:516:9
+    514| const restoreD1 = async (exists: boolean, release = vi.fn()) => {
+    515|   persist.listPersisted.mockResolvedValueOnce([{ recording: persistedR…
+    516|   await restoreVoice("W-1", () => exists);
+       |         ^
+    517|   return release;
+    518| };
+ ❯ frontend/src/shared/stores/voice-store.test.ts:695:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/19]⎯
+
+
+ Test Files  6 failed | 124 passed (130)
+      Tests  17 failed | 800 passed (817)
+   Start at  02:33:40
+   Duration  38.82s (environment 39%, tests 34%, import 13%, setup 8%, transform 5%, worker 1%)
+
+
+# 実装の前から pass したテスト（作業ブランチに振る舞いが既にある）
+- send_form_when_restored・topbar_when_voice_notice_restored: モック作成の工程で部品に入れた振る舞い（frontend/src/shared/components/send-form.tsx・topbar.tsx・voice-cancel-dialog.tsx。commit 6df410b5・4ef8b73a・982d78f8）
+- finish_voice_when_hidden: 裏に回っている間も finishVoice の中で溜める・送信する既存の振る舞い（frontend/src/shared/stores/voice-store.ts の finishVoice。develop の既存のコード）
+# fail は全て実装が無いことによる（voice-persist.ts が無い・restoreVoice / openRestoredVoice / transcribeOrphanVoice・VOICE_TEXT.restorable・VOICE_CHUNK_MS・onChunk が無い）

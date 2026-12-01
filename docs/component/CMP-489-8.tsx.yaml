@@ -345,6 +345,35 @@ states:
         value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
     notes:
       見せ方: play で一時停止・再開を押し、押した位置のボタンにフォーカスがあるかを確かめる
+  - name: Restored
+    description: 読み込み直した後に、この入力欄の残っている録音がある。「残っている録音を破棄」と ✓ を並べ、結果の行に録音の長さを出す
+    args:
+      - name: target
+        value: D-022
+      - name: voice
+        value: restored
+      - name: elapsed
+        value: '42'
+  - name: RestoredDiscardConfirm
+    description: 残っている録音の破棄の確認。「残っている録音を破棄」を押すと、タイトル「残っている録音を破棄しますか」・説明「話した内容は文字起こしせずに破棄します。」・「キャンセル」（ghost）・「録音を破棄」（destructive）のモーダルを出し、「キャンセル」にフォーカスを移す
+    args:
+      - name: target
+        value: D-022
+      - name: voice
+        value: restored
+      - name: elapsed
+        value: '42'
+    notes:
+      見せ方: play で「残っている録音を破棄」を押してモーダルを開く
+  - name: VoiceBlockedByRestored
+    description: 残っている録音があるうちのほかの入力欄。マイクのボタンを押せない見た目にし、理由のツールチップを出す
+    args:
+      - name: target
+        value: D-023
+      - name: voice
+        value: disabled
+      - name: voiceReason
+        value: 残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。
 lead: 詳細パネル・詳細の全画面の下端と、コメントの一覧の新規スレッドの入力に置く、コメントをレビュー中に溜める入力欄と「レビューに追加」のボタン。選んだ箇所を添えられ、溜めた結果を入力の近くに出す。
 test_file: tests/integration/storybook_react/test_send_form_stories.py
 args:
@@ -404,8 +433,8 @@ args:
     type: 列挙
     required: false
     default: idle
-    choices: idle・disabled・recording・paused・transcribing
-    description: 音声入力の状態。idle は「レビューに追加」の左にマイクのアイコンだけのボタンを置く。disabled はマイクのボタンを押せない見た目にし、フォーカスは受けたまま `voiceReason` をツールチップに出す。recording はマイクと「レビューに追加」の位置を ‖ の「一時停止」と ✓ の「文字起こし」のアイコンだけのボタンに切り替え、結果の行に失敗の色の丸と `elapsed` を出し、入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新しい音量を右端に追加し、枠からはみ出した古い棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない）。paused は一時停止の位置をマイクのアイコンの「再開」にし、その左にごみ箱のアイコンの「録音を取り消す」を追加して ✓ と 3 つ並べ、結果の行に丸の代わりに一時停止のアイコンと止まった `elapsed` を出し、波形を止めたまま薄くして出す（入力欄を隠すことは recording と同じ）。「録音を取り消す」を押すと、取り消すかを確認するモーダル（`alertdialog`）を部品の中で出す。transcribing は一時停止と ✓ を押せなくし、✓ の位置と結果の行に回るマーカーだけを出し、入力欄を書き換えられなくする
+    choices: idle・disabled・recording・paused・transcribing・restored
+    description: 音声入力の状態。idle は「レビューに追加」の左にマイクのアイコンだけのボタンを置く。disabled はマイクのボタンを押せない見た目にし、フォーカスは受けたまま `voiceReason` をツールチップに出す。recording はマイクと「レビューに追加」の位置を ‖ の「一時停止」と ✓ の「文字起こし」のアイコンだけのボタンに切り替え、結果の行に失敗の色の丸と `elapsed` を出し、入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新しい音量を右端に追加し、枠からはみ出した古い棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない）。paused は一時停止の位置をマイクのアイコンの「再開」にし、その左にごみ箱のアイコンの「録音を取り消す」を追加して ✓ と 3 つ並べ、結果の行に丸の代わりに一時停止のアイコンと止まった `elapsed` を出し、波形を止めたまま薄くして出す（入力欄を隠すことは recording と同じ）。「録音を取り消す」を押すと、取り消すかを確認するモーダル（`alertdialog`）を部品の中で出す。transcribing は一時停止と ✓ を押せなくし、✓ の位置と結果の行に回るマーカーだけを出し、入力欄を書き換えられなくする。restored（読み込み直した後に、この入力欄の残っている録音がある）は、マイクと「レビューに追加」の位置にごみ箱のアイコンの「残っている録音を破棄」と ✓ の「文字起こし」を並べ、結果の行にマイクのアイコンと「残っている録音（{`elapsed` の m:ss}）があります。文字起こしするか破棄してください。」を出す（入力欄は隠さない）。「残っている録音を破棄」を押すと、タイトル「残っている録音を破棄しますか」・確定のボタン「録音を破棄」の確認のモーダルを部品の中で出す
   - name: voiceReason
     type: 文字列
     required: false
@@ -416,7 +445,7 @@ args:
     required: false
     default: '0'
     choices: 0 以上
-    enabled_when: '`voice` が `recording`・`paused` のとき'
+    enabled_when: '`voice` が `recording`・`paused`・`restored` のとき'
     description: 録音を始めてからの秒数。`m:ss` で出す（経過の時間は読み上げない）
   - name: levels
     type: 配列
@@ -465,11 +494,11 @@ events:
     value: '`onVoiceStart()`'
     description: 使う側が `getUserMedia` と `MediaRecorder` で録り始め、`voice` を `recording` にして `elapsed` を進める。許可が得られなければ `status` を `voice-failed`（マイクの許可が要る旨）にして `voice` を `idle` のままにする
   - name: 録音を取り消す
-    when: 「録音を取り消す」を押して出した確認のモーダルで、「録音を取り消す」を押したとき（`voice` が `paused`）。モーダルの「キャンセル」・Esc では発火せず、モーダルを閉じて一時停止のまま残す
+    when: 「録音を取り消す」を押して出した確認のモーダルで、「録音を取り消す」を押したとき（`voice` が `paused`）、または「残っている録音を破棄」を押して出した確認のモーダルで「録音を破棄」を押したとき（`voice` が `restored`）。モーダルの「キャンセル」・Esc では発火せず、モーダルを閉じて一時停止（`restored` のときは残っている録音）のまま残す
     value: '`onVoiceCancel()`'
     description: 使う側が録音を捨ててマイクを解放し、`voice` を `idle` に戻す。入力欄の中身は変えない。録音中に入力が画面から消えても（パネル・全画面・一覧・スレッドを閉じる・入力を畳む・別の項目やタブへ移る）録音は捨てず、使う側が画面で 1 つの置き場所に録音を持ち続ける。録音を捨てるのは、このモーダルの確認と、行き先の項目・スレッドが記録から無くなったときだけ。書き換えの通知での再描画では録音を止めない
   - name: 文字起こし
-    when: ✓ のボタンを押したとき（`voice` が `recording`・`paused`）
+    when: ✓ のボタンを押したとき（`voice` が `recording`・`paused`・`restored`）
     value: '`onVoiceDone(target, loc, body)`（target・loc・body（入力欄の中身そのまま））'
     description: 使う側が録音を止めて（一時停止を挟んだ録音は前と後を続けた 1 つの音声）`voice` を `transcribing` にし、`POST /w/{workspace}/api/transcriptions` へ送信する。入力欄に戻して返った文字をカーソルの位置へ挿入し、設定の挙動（無ければ `review`）が `review` なら挿入した全文を `POST /w/{workspace}/api/comments` へ送信してレビュー中に溜め、溜められたら入力欄を空にして `reviewed`（溜められなければ全文を残して `voice-failed`）、`send` なら挿入した全文を `POST /w/{workspace}/api/comments/send-now` へ送信して入力欄を空にし `sent`、`insert` なら送信せずに `inserted` にする（送信は利用者が「レビューに追加」を押したとき）。失敗は入力欄の中身を残して `voice-failed`。どの場合も `voice` を `idle` に戻す（503 のときは `disabled`）。`reviewed`・`sent` のときのフォーカスは制約「「レビューに追加」の後のフォーカス」に従い、それ以外は入力欄へ戻す。文字起こし中に入力欄が画面から消えても、返った文字は録音を始めた入力欄の下書きへ挿入して同じく扱い、失敗のときは使う側がトップバーの下の帯で知らせる
   - name: 押せないマイクを押す
@@ -503,6 +532,7 @@ accessibility:
   - トップバーの音声入力中の表示から戻ったときは、録音中なら ✓ の「文字起こし」へフォーカスを移す
   - 録音の取り消しの確認のモーダルは `role="alertdialog"` にし、タイトルを `aria-labelledby`、説明を `aria-describedby` から指す。開いたら「キャンセル」へフォーカスを移してモーダルの中にフォーカスを閉じ込め、Esc・「キャンセル」で閉じたら「録音を取り消す」のボタンへフォーカスを戻す。外側の押下では閉じない
   - 一時停止の間は、結果の行（`role="status"`）の読み上げだけの「一時停止中」で伝え、止まった経過の時間は読み上げない
+  - 残っている録音の「残っている録音を破棄」はアイコンだけのボタンにし、`aria-label`・`title` に「残っている録音を破棄」を持つ。✓ は録音中と同じ「文字起こし」を持つ。トップバーの帯の「入力欄を開く」から来たときは ✓ へフォーカスを移す
 refs: []
 visibility: internal
 notes:
@@ -510,3 +540,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | 録音の取り消しの確認のモーダル（`VoiceCancelDialog`、`frontend/src/shared/components/voice-cancel-dialog.tsx`） | 確認・confirm・Dialog・alertdialog・取り消し | 既定の保存の確認（`settings-confirm-dialog.tsx`）、`Dialog`・`DialogContent`（`shared/components/ui/dialog.tsx`） | 確認の中身（既定の値の比較と保存）が違うため、既定の保存の確認とは別に新規作成する。モーダルの土台は既存の `Dialog`・`DialogContent` を使用し、説明に `DialogDescription`（Base UI の `Dialog.Description`）を `ui/dialog.tsx` から追加で公開する |
+    | 残っている録音の破棄の確認のモーダル | 確認・破棄・discard・alertdialog・取り消し | 録音の取り消しの確認のモーダル（`VoiceCancelDialog`） | 振る舞い（フォーカス・外側の押下で閉じない）が同じで文言だけが違うため、既存を広げる。`VoiceCancelDialog` に `variant`（`cancel`・`discard`）を加え、文言を切り替える |
+    | 残っている録音の入力欄の状態（`voice` の `restored`） | 残っている・restored・復元・録音 | 音声入力の状態（`VoicePhase`） | 同じボタンの位置と結果の行を使うため、既存を広げて値を加える |
+    | 残っている録音の帯（トップバーの `voiceNotice` の restorable・orphan など） | 通知・notice・帯・banner・残っている | 音声入力の知らせの帯（`VoiceNoticeBand`）、MindStella のセッションの状態のバー（`SessionStatusBanner`）、重なった ID の通知（`DuplicateIdNotice`） | 同じ音声入力の知らせで置き場所も同じため、`VoiceNoticeBand` を広げて `kind` を加える。ほかの 2 つは音声入力と関係しない |

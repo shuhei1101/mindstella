@@ -1,0 +1,26 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: changed
+    detail: 録音中に画面が再読み込みされても、開き直した後にそれまでの録音を戻して文字起こしへ回せる。文字起こし中に別の資料・別のタブへ移っても、終わったら設定の挙動で溜める・送信する
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 音声入力の説明に、再読み込みの後に録音を戻す・破棄する操作と、文字起こし中に別の資料・別のタブへ移っても溜める・送信することを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T17:16:18.430606+00:00'
+scope_out:
+  - item: 録音中に動画・音声を再生すると録音が止まる
+    reason: 要望に含まれない（#775 が扱う）
+    plan: '#775'
+  - item: 全ての画面設計書・部品設計書の記載し直し
+    reason: 要望に含まれない（#741 が扱う）
+    plan: '#741'
+  - item: 結合テスト `test_error_when_server_stopped` が負荷の下で時間切れで落ちる
+    reason: '要望に含まれない（音声の変更と関係しない既存の不安定なテスト。同じ内容の #780 が open）'
+    plan: '#780'
+  - item: '#774・#776 の再現と原因の特定（起きたときの記録を残す）'
+    reason: ユーザーの決定（案 A）で、原因は推定のままマージし、新規の Issue に分けた
+    plan: '#781'

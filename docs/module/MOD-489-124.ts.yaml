@@ -43,6 +43,27 @@ constants:
       - key: awayEditFailed
         value: '`(label) => `${label}ができませんでした。文字起こしの結果は入力欄に残しています。``'
         description: 修正の入力欄が画面に無い間に、書き込みの修正に失敗したときの帯の文
+      - key: restorable
+        value: '`(label, elapsed) => `${label}の録音（${elapsed}）が残っています。入力欄を開いて文字起こしするか破棄してください。``'
+        description: 読み込み直した後に残っている録音の帯の文（`elapsed` は `formatElapsed` の値）
+      - key: orphan
+        value: '`(id, elapsed) => `${id} が無くなったため、残っている録音（${elapsed}）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。``'
+        description: 行き先が無い録音の帯の文
+      - key: orphanTranscribing
+        value: '`(id, elapsed) => `${id} が無くなったため、残っている録音（${elapsed}）を入れる入力欄がありません。文字起こししています。``'
+        description: 行き先が無い録音の文字起こし中の帯の文
+      - key: orphanFailed
+        value: '`(elapsed) => `残っている録音（${elapsed}）を文字起こしできませんでした。録音は残しています。もう一度文字起こしするか、破棄してください。``'
+        description: 行き先が無い録音の文字起こしに失敗した帯の文
+      - key: orphanResult
+        value: 残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。
+        description: 行き先が無い録音の文字起こしの結果の帯の文
+      - key: notSaved
+        value: この端末に録音を残せないため、ページが読み込み直されると録音が失われます。
+        description: 録音を端末に残せない帯の文
+      - key: restoredBusy
+        value: 残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。
+        description: 残っている録音があるうちのほかの入力欄のマイクの押せない理由
     container: frontend/src/shared/core/voice.ts
   - name: WAVE_SAMPLE_MS
     title: 音量を取る間隔
@@ -56,6 +77,12 @@ constants:
     usecase: 音声でコメントする
     summary: 波形に持つ音量の数の上限（古いものから捨てる）。入力欄の最も広い詳細の全画面の幅の上限 1600px を、縦の棒の最も狭い間隔（棒 2px + すき間 2px）の 4px で割った数で、どの幅でも枠を埋める
     value: '400'
+  - name: VOICE_CHUNK_MS
+    title: 録音を区切る間隔
+    container: frontend/src/shared/core/voice.ts
+    usecase: 音声でコメントする
+    summary: '`MediaRecorder.start(timeslice)` に指定する間隔（ミリ秒）。読み込み直されたときに失うのは最後の 1 区切り分で、作業 PR #778 の PoC（iPad の Safari）で 1 秒ごとの断片を結合して文字起こしできた。コンポーネントの中で閉じる値のため非機能要件に配置しない'
+    value: '1000'
 classes:
   - name: RecordingError
     title: 録音を始められなかったエラー
@@ -112,9 +139,9 @@ functions:
     title: 録音を始める
     kind: 関数
     usecase: 音声でコメントする
-    summary: マイクの許可を得て録音を始め、`stop`（音声の `Blob` を返す）・`cancel`・`pause`・`resume` を持つ録音を返す。`pause` は `MediaRecorder.pause()` を呼んで音量を取るのをやめ（`AudioContext` とマイクのトラックは止めない）、`resume` は `MediaRecorder.resume()` を呼んで音量を取るのを再開する。一時停止を挟んだ録音の `stop` は、前と後を続けた 1 つの `Blob` を返す。録音中は `AudioContext` の `AnalyserNode`（`fftSize` 2048）で `WAVE_SAMPLE_MS` ごとに 0〜1 の音量を取って引数 `onLevel` を呼ぶ。`stop`・`cancel` はどちらも音量を取るのをやめて `AudioContext` を閉じ、マイクのトラックを全て止める。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る
+    summary: マイクの許可を得て `MediaRecorder.start(VOICE_CHUNK_MS)` で録音を始め、`dataavailable` の断片を受けるたびに引数 `onChunk` を呼び（一時停止でその時点までの断片も出る）、`stop`（音声の `Blob` を返す）・`cancel`・`pause`・`resume` を持つ録音を返す。`pause` は `MediaRecorder.pause()` を呼んで音量を取るのをやめ（`AudioContext` とマイクのトラックは止めない）、`resume` は `MediaRecorder.resume()` を呼んで音量を取るのを再開する。一時停止を挟んだ録音の `stop` は、前と後を続けた 1 つの `Blob` を返す。録音中は `AudioContext` の `AnalyserNode`（`fftSize` 2048）で `WAVE_SAMPLE_MS` ごとに 0〜1 の音量を取って引数 `onLevel` を呼ぶ。`stop`・`cancel` はどちらも音量を取るのをやめて `AudioContext` を閉じ、マイクのトラックを全て止める。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る
     returns:
-      type: Promise<Recording>
+      type: Promise<Recording>（`Recording` は `mimeType` も持つ）
       description: 録音中の 1 回分
     unit_tests:
       - name: test_start_recording
@@ -141,6 +168,12 @@ functions:
         condition: 偽の `MediaRecorder`・`AudioContext` と `vi.useFakeTimers`。始めて `WAVE_SAMPLE_MS` を 1 回進め、`pause()` の後に 2 回進め、`resume()` の後に 1 回進めて `stop()`
         mock: '`vi.stubGlobal` と偽の時計'
         expected: '`MediaRecorder` の `pause`・`resume` が 1 回ずつ、`onLevel` が 2 回だけ呼ばれ、一時停止の間に `AudioContext` の `close` とトラックの `stop` が呼ばれない。`stop()` が 1 つの `Blob` を返す'
+      - name: test_start_recording_chunks
+        case: 正常
+        summary: 区切った断片を通知し、一時停止でもその時点までを通知する
+        condition: 偽の `MediaRecorder`。始めた後に `dataavailable` を 2 回発火させ、`pause()` でもう 1 回発火させる
+        mock: '`vi.stubGlobal`'
+        expected: '`MediaRecorder.start` が `VOICE_CHUNK_MS` で呼ばれ、`onChunk` が 3 回呼ばれる。`stop()` は 3 つをつないだ 1 つの `Blob` を返却する'
     container: frontend/src/shared/core/voice.ts
   - name: insertAtCursor
     title: カーソルの位置への挿入

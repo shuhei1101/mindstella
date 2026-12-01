@@ -8,10 +8,19 @@ import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
 import { readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
 import { FakeEventSource } from "@/testing/fake-event-source";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
+import { fakePersistHandle } from "@/testing/fake-voice-persist";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { http, HttpResponse } from "msw";
+
+// 録音を端末に残すモジュール（端末に残せる状態にする）
+vi.mock("@/shared/adapters/voice-persist", () => ({
+  beginPersist: () => Promise.resolve(fakePersistHandle()),
+  listPersisted: () => Promise.resolve([]),
+  loadPersistedAudio: () => Promise.resolve(new Blob()),
+  removePersisted: () => Promise.resolve(),
+}));
 
 /** T-1 のコメントの入力 */
 const T1 = { key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel" as const, label: "T-1 へのコメント", selection: { start: 0, end: 0 } };

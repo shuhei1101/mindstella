@@ -7,7 +7,7 @@ import json
 import re
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -17,9 +17,10 @@ import pytest
 import yaml
 
 from playwright.sync_api import Page, Route, expect
-from preview_fixture_types import BODY_WITH_DIAGRAM, WritePreview, WriteReviewPreview
+from preview_fixture_types import BODY_WITH_DIAGRAM, StartVoicePreview, WritePreview, WriteReviewPreview
 from preview_embedded_files_helpers import CLIP_MP4, EMBEDDED_FILES_BODY, put_embedded_files
 from preview_spa_helpers import SPA_CONTENT_SELECTOR, SPA_RENDER_TIMEOUT_MS, open_spa, spa_url, watch_console
+from preview_voice_helpers import FAKE_MIC_SCRIPT, VOICE_TIMEOUT_MS, assert_mic_ready, start_recording, wait_transcription_status
 from workspace_fixtures import (
     PORT_ENV,
     RECORD_DIR,
@@ -1419,3 +1420,153 @@ def test_normal_when_locate_in_list(make_workspace: MakeWorkspace, make_item: Ma
     assert (params.get("tab"), params.get("id"), "view" in params, "f.status" in params) == ("docs", "A-30", False, False)
     assert page.evaluate("history.length") == before
     expect(panel).to_be_visible()
+
+
+# 区切った断片が端末に残るまで録音を続ける間（録音を区切る間隔 1 秒より長く）
+PERSIST_WAIT_MS = 2_500
+
+# 残っている録音の帯の文の始まり（D-1 のコメントの入力）
+RESTORABLE_TEXT = "D-1 へのコメントの録音（"
+
+# 端末に録音を残せないときの帯の文
+NOT_SAVED_TEXT = "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。"
+
+# 端末に残した録音の数を数える（データベースが無ければ 0）
+PERSISTED_COUNT_JS = """async () => {
+  const names = (await indexedDB.databases()).map((database) => database.name);
+  if (!names.includes("mindstella-voice")) return 0;
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("mindstella-voice", 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const count = await new Promise((resolve, reject) => {
+    const request = db.transaction("recordings").objectStore("recordings").count();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  db.close();
+  return count;
+}"""
+
+# IndexedDB を開けない端末にする
+INDEXEDDB_UNAVAILABLE_SCRIPT = """
+IDBFactory.prototype.open = function () {
+  throw new DOMException("IndexedDB を開けない端末", "InvalidStateError");
+};
+"""
+
+
+def _comment_bodies(root: Path) -> list[tuple[str, str]]:
+    """レビュー中に溜まったコメントの向けた先と本文。"""
+    path = root / RECORD_DIR / "comments.yaml"
+    if not path.exists():
+        return []
+    items = yaml.safe_load(path.read_text(encoding="utf-8"))["items"]
+    return [(item["target"], item["body"]) for item in items]
+
+
+def test_normal_when_recording_restored(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """録音中に読み込み直すと、残っている録音の帯を出し、入力欄の ✓ でつないだ音声を文字起こしへ送信する（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    start_recording(page.locator("form[data-id='D-1']"))
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    # 実行（読み込み直す）
+    page.reload()
+    # 検証（残っている録音の帯と「入力欄を開く」が出て、× が無い）
+    band = page.get_by_role("status").filter(has_text=RESTORABLE_TEXT)
+    expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    band_row = band.locator("xpath=..")
+    expect(band_row.get_by_role("button", name="入力欄を開く")).to_be_visible()
+    expect(band_row.get_by_role("button", name="閉じる")).to_have_count(0)
+    # 実行（入力欄を開く）
+    band_row.get_by_role("button", name="入力欄を開く").click()
+    # 検証（D-1 の詳細パネルのコメントの入力に「残っている録音を破棄」と ✓ が出て、✓ にフォーカスがある）
+    form = page.locator("form[data-id='D-1']")
+    expect(form.get_by_role("button", name="残っている録音を破棄")).to_be_visible()
+    done = form.get_by_role("button", name="文字起こし", exact=True)
+    expect(done).to_be_focused()
+    expect(band).to_have_count(0)
+    # 実行（文字起こし）
+    done.click()
+    # 検証（D-1 への「案 A にする」がレビュー中に溜まる）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    assert len(fake.jobs) == 1
+    # 実行（もう一度読み込み直す）
+    with wait_transcription_status(page):
+        page.reload()
+    # 検証（帯が出ない）
+    expect(page.locator("form[data-id='D-1']").get_by_role("button", name="音声で入力")).to_be_visible()
+    expect(page.get_by_role("status").filter(has_text=RESTORABLE_TEXT)).to_have_count(0)
+
+
+def test_error_when_recording_not_persisted(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """IndexedDB を開けないときも録音を続け、帯に端末に残せないことを出す（異常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    page.add_init_script(INDEXEDDB_UNAVAILABLE_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    # 実行（録音を始める）
+    start_recording(form)
+    # 検証（録音中の表示と、端末に残せないことの帯と × が出る）
+    expect(page.get_by_role("button", name="音声入力中（D-1 へのコメント）。録音中の入力欄へ移動")).to_be_visible()
+    band = page.get_by_role("status").filter(has_text=NOT_SAVED_TEXT)
+    expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    expect(band.locator("xpath=..").get_by_role("button", name="閉じる")).to_be_visible()
+    # 実行（文字起こし）
+    form.get_by_role("button", name="文字起こし", exact=True).click()
+    # 検証（レビュー中に溜まる）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+
+
+def test_normal_when_recording_in_another_tab(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """同じワークスペースを別のタブで開いても、ほかのタブで録音中の録音を残っている録音として出さない（正常系）。"""
+    # 準備（タブ A で録音する）
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.context.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    start_recording(form)
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    # 実行（同じワークスペースをタブ B で開く）
+    other = page.context.new_page()
+    with wait_transcription_status(other):
+        open_spa(other, url, "?tab=decisions&id=D-1")
+    # 検証（タブ B に残っている録音の帯が出ず、マイクのボタンを押せる）
+    assert_mic_ready(other.locator("form[data-id='D-1']"))
+    expect(other.get_by_role("status").filter(has_text=RESTORABLE_TEXT)).to_have_count(0)
+    # 実行（タブ A で文字起こし）
+    form.get_by_role("button", name="文字起こし", exact=True).click()
+    # 検証（レビュー中に溜まり、端末に録音が残らない）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    page.wait_for_function(f"({PERSISTED_COUNT_JS})().then((count) => count === 0)", timeout=VOICE_TIMEOUT_MS)
+    other.close()

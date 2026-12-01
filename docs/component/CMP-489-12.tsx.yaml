@@ -297,9 +297,9 @@ args:
   - name: voice
     type: 列挙
     default: idle
-    choices: idle・disabled・recording・paused・transcribing
+    choices: idle・disabled・recording・paused・transcribing・restored
     enabled_when: '`editing` が true のとき'
-    description: 修正の入力の音声入力の状態。部品『返信の入力』の `voice` と同じ見た目で、idle は「キャンセル」の左にマイクのアイコンだけのボタンを置き、recording は「キャンセル」「修正」とマイクの位置を ‖ の「一時停止」と ✓ の「文字起こし」に切り替えて波形を出し、paused は「録音を取り消す」・「再開」・✓ を並べて波形と経過の時間を止める。マイクと録音中・一時停止中のボタンは「キャンセル」「修正」と同じ 32px の正方形（タッチが主な端末ではどれも 44px）にする
+    description: 修正の入力の音声入力の状態。部品『返信の入力』の `voice` と同じ見た目で、idle は「キャンセル」の左にマイクのアイコンだけのボタンを置き、recording は「キャンセル」「修正」とマイクの位置を ‖ の「一時停止」と ✓ の「文字起こし」に切り替えて波形を出し、paused は「録音を取り消す」・「再開」・✓ を並べて波形と経過の時間を止める。restored は「残っている録音を破棄」と ✓ を並べ、結果の行に残っている録音の長さを出す。マイクと録音中・一時停止中のボタンは「キャンセル」「修正」と同じ 32px の正方形（タッチが主な端末ではどれも 44px）にする
     status: planned
   - name: voiceReason
     type: 文字列

@@ -9,22 +9,32 @@ export type VoiceCancelDialogProps = {
   onOpenChange: (open: boolean) => void;
   /** 「録音を取り消す」を押したとき */
   onConfirm: () => void;
+  /** `cancel` は録音中の取り消し、`discard` は読み込み直した後に残っている録音の破棄 */
+  variant?: "cancel" | "discard";
 };
 
-export const VoiceCancelDialog = ({ open, onOpenChange, onConfirm }: VoiceCancelDialogProps) => {
+/** 確認の文言 */
+const TEXT = {
+  cancel: { title: "録音を取り消しますか", description: "話した内容は文字起こしせずに破棄します。", confirm: "録音を取り消す" },
+  discard: { title: "残っている録音を破棄しますか", description: "話した内容は文字起こしせずに破棄します。", confirm: "録音を破棄" },
+} as const satisfies Record<NonNullable<VoiceCancelDialogProps["variant"]>, { title: string; description: string; confirm: string }>;
+
+export const VoiceCancelDialog = ({ open, onOpenChange, onConfirm, variant = "cancel" }: VoiceCancelDialogProps) => {
+  const text = TEXT[variant];
   // 取り消せない操作の確認なので、開いたら「キャンセル」へフォーカスを移す
   const keepRef = useRef<HTMLButtonElement>(null);
   return (
     <Dialog open={open} onOpenChange={onOpenChange} disablePointerDismissal>
       <DialogContent initialFocus={keepRef} className="w-11/12 max-w-sm" role="alertdialog">
-        <DialogTitle className="m-0 mb-2 text-h2 font-semibold">録音を取り消しますか</DialogTitle>
-        <DialogDescription className="m-0 mb-4 text-small text-muted-foreground">話した内容は文字起こしせずに破棄します。</DialogDescription>
+        {/* eslint-disable-next-line no-restricted-syntax -- 固定の文言で、記録の文字ではない */}
+        <DialogTitle className="m-0 mb-2 text-h2 font-semibold">{text.title}</DialogTitle>
+        <DialogDescription className="m-0 mb-4 text-small text-muted-foreground">{text.description}</DialogDescription>
         <div className="flex justify-end gap-2">
           <Button ref={keepRef} variant="ghost" onClick={() => onOpenChange(false)}>
             キャンセル
           </Button>
           <Button variant="destructive" onClick={onConfirm}>
-            録音を取り消す
+            {text.confirm}
           </Button>
         </div>
       </DialogContent>
