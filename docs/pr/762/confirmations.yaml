@@ -41,3 +41,9 @@ confirmations:
     approver: shuhei1101
     commit: 94b17d7308296793185129de510f3087ed0d0d38
     thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4749461246
+  - topic: 一覧の案の選択のマーカーで数える範囲（#756）
+    decision: 送信前（レビュー中）の案の選択と、送信済みで AI がまだ採用していない選択（`user_choice`）の両方で出す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 507da58c4869138564de99d125fbb2e31085bfb1
+    thread: https://github.com/shuhei1101/mindstella/pull/762#discussion_r4751933268
