@@ -17,3 +17,9 @@ confirmations:
     approver: shuhei1101
     commit: 331db12a
     thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4757171817
+  - topic: ボードを <mdmark-view> へ置き換えると今のボードの機能が失われるときの対応
+    decision: 案 A。mdmark にボードの列の並び・0 件の列の文言・切り替えと絞り込みを出さない指定・狭い幅で縦に並べる指定・背景のドラッグのオプションを追加する Issue（shuhei1101/mdmark#863）を起票し、#737 の依存にして、対応後にボードも置き換える
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 033f5fcd
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4757339789
