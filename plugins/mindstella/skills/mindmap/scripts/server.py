@@ -256,8 +256,8 @@ def main(
         # 画面の状態のバーからの状態の取得と再起動（公開 URL で開いた画面からも呼ぶ）
         sessions=SessionAccess(
             status=lambda workspace_id: sessions.screen_session_status(workspace_id, context),
-            restart=lambda workspace_id: sessions.restart_session(
-                workspace_id, None, "api", False, context
+            restart=lambda workspace_id, account, resume: sessions.restart_session(
+                workspace_id, None, "api", False, context, account=account, resume=resume
             ),
         ),
     )

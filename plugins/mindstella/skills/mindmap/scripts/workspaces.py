@@ -606,6 +606,7 @@ def workspace_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
     listed = sessions.list_sessions(workspace_id, ctx)
     body["sessions"] = listed["sessions"]
     body["close_pending"] = listed["close_pending"]
+    body["specified_account"] = listed["specified_account"]
     body["launch_options_recorded"] = state.read_launch(ctx.state_root, workspace_id) is not None
     # 7. ワークスペースの状態（行を参照できなければ分からない）
     if body["closed"] is True:

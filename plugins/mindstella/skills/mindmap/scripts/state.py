@@ -10,6 +10,7 @@ import logging
 import os
 import shutil
 import tempfile
+from datetime import UTC, datetime
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,6 +31,9 @@ SESSION_FILE = "session.json"
 
 # `workspaces/{ID}/` の下の追加の MCP とプラグイン
 LAUNCH_FILE = "launch.json"
+
+# `workspaces/{ID}/` の下のアカウントの指定
+ACCOUNT_FILE = "account.json"
 
 # ワークスペースごとのフォルダを配置するフォルダ
 WORKSPACES_DIR = "workspaces"
@@ -174,6 +178,43 @@ def update_session(
         if updated is None:
             path.unlink(missing_ok=True)
             return None
+        _replace_text(path, json.dumps(dataclasses.asdict(updated), ensure_ascii=False, indent=2))
+        return updated
+
+
+def read_specified_account(root: Path, workspace_id: str) -> str | None:
+    """`account.json` の `specified_account` を返却する。無ければ `None`。
+
+    一時ファイルからの置き換えで書かれるため、鍵を取らずに書き込みの前か後の中身を読む。
+    """
+    data = _read_json(workspace_dir(root, workspace_id) / ACCOUNT_FILE)
+    if data is None:
+        return None
+    return data.get("specified_account")
+
+
+def set_specified_account(
+    root: Path, workspace_id: str, account: str | None
+) -> SessionState | None:
+    """`session.json` の鍵を取り、`account.json` と `session.json` の `specified_account` を同じ値に書き換える。
+
+    `session.json` が無ければ作らず、`account.json` だけを書く。書いた後の `session.json`（無ければ `None`）を返却する。
+    """
+    folder = workspace_dir(root, workspace_id)
+    path = folder / SESSION_FILE
+    with _file_lock(path):
+        _replace_text(
+            folder / ACCOUNT_FILE,
+            json.dumps(
+                {"specified_account": account, "updated_at": datetime.now(UTC).isoformat()},
+                ensure_ascii=False,
+                indent=2,
+            ),
+        )
+        current = read_session(root, workspace_id)
+        if current is None:
+            return None
+        updated = current.replace(specified_account=account)
         _replace_text(path, json.dumps(dataclasses.asdict(updated), ensure_ascii=False, indent=2))
         return updated
 

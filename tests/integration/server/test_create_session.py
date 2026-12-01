@@ -212,3 +212,23 @@ def test_error_when_session_not_ready(session_world: SessionWorld) -> None:
     assert (status, body["stage"]) == (504, "ready"), body
     assert _no_session_left(world, workspace_id)
     wait_until(lambda: world.alive_claude_pids() == [], timeout=5)
+
+
+def test_normal_with_kept_account(session_world: SessionWorld) -> None:
+    """claude_config_dir を省くと、account.json に保った指定を --account で借りて起動する（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    workspace_id = _workspace(world)
+    config_dir = str(world.root / "claude-sub-b")
+    world.write_account(workspace_id, config_dir)
+    # 実行
+    status, body = world.create_session(workspace_id)
+    # 検証
+    assert status == 201, body
+    first = world.balancer_calls()[0]
+    assert first[first.index("--account") + 1] == config_dir
+    session = world.read_session(workspace_id)
+    assert session is not None
+    assert session["specified_account"] == config_dir
+    assert world.read_account(workspace_id) == config_dir

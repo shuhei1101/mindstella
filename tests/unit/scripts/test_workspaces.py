@@ -1350,7 +1350,7 @@ def status_ctx(tmp_path: Path) -> SimpleNamespace:
 @pytest.fixture
 def listed_sessions(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     """セッションの管理の一覧の代わりに返却する値（テストが close_pending を書き換える）。"""
-    body: dict[str, Any] = {"sessions": [RUNNING_SESSION], "close_pending": False}
+    body: dict[str, Any] = {"sessions": [RUNNING_SESSION], "close_pending": False, "specified_account": None}
     monkeypatch.setattr(sessions, "list_sessions", lambda _workspace_id, _ctx: dict(body))
     return body
 

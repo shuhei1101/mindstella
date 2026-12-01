@@ -53,6 +53,7 @@ export * from './sendReply';
 export * from './sendReplyItemsItem';
 export * from './sessionRestartReply';
 export * from './sessionRestartReplyStatus';
+export * from './sessionRestartRequest';
 export * from './sessionStatusReply';
 export * from './sessionStatusReplyStatus';
 export * from './settings';

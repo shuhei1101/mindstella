@@ -77,3 +77,52 @@ def test_error_when_origin_rejected(session_world: SessionWorld) -> None:
     # 検証
     assert status == 403
     assert world.balancer_calls() == []
+
+
+def test_normal_when_account_switched(session_world: SessionWorld) -> None:
+    """本文の account で、切り替えたアカウントを借りて再起動する（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    workspace_id = _crashed(world)
+    account_b = world.root / "account-b"
+    account_b.mkdir()
+    # 実行
+    status, body = world.api(
+        "POST",
+        f"/w/{workspace_id}/api/session/restart",
+        {"account": str(account_b), "resume": False},
+    )
+    after = wait_until(
+        lambda: (
+            (current := world.api("GET", f"/w/{workspace_id}/api/session")[1])
+            and current["status"] == "running"
+            and current["account"] == str(account_b)
+            and current
+        ),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    # 検証
+    assert (status, body["status"]) == (202, "restarting"), body
+    assert after["specified_account"] == str(account_b)
+
+
+def test_error_when_account_missing(session_world: SessionWorld) -> None:
+    """切り替え先のフォルダが無ければ 422 で、再起動しない（異常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    workspace_id = str(world.create_workspace()["id"])
+    world.write_session(workspace_id, session=CRASHED_SESSION_ID, status="running")
+    # 実行
+    status, body = world.api(
+        "POST",
+        f"/w/{workspace_id}/api/session/restart",
+        {"account": str(world.root / "missing")},
+    )
+    # 検証
+    assert (status, body.get("stage")) == (422, "account"), body
+    session = world.read_session(workspace_id)
+    assert session is not None
+    assert session["status"] == "running"
+    assert world.balancer_calls() == []

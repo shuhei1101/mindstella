@@ -55,7 +55,7 @@ data_models:
       - name: specified_account
         type: str | None
         default: None
-        description: 作成の依頼で指定したアカウントの設定のフォルダの絶対パス。再起動で `--account` に渡し、指定を解除したら `None`
+        description: このセッションを起動したときの `account.json` の `specified_account` のコピー。再起動で `--account` に指定し、指定を解除したら `account.json` と一緒に `None`（`set_specified_account`）
   - name: LaunchOptions
     title: 追加の MCP とプラグイン
     container: plugins/mindstella/skills/mindmap/scripts/state.py
@@ -93,6 +93,12 @@ constants:
     usecase: 外部のアプリから起動する
     summary: '`workspaces/{ID}/` の下の追加の MCP とプラグイン'
     value: '"launch.json"'
+  - name: ACCOUNT_FILE
+    title: アカウントの指定のファイル
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: MindStella のセッションを再起動する
+    summary: '`workspaces/{ID}/` の下のアカウントの指定（ER 図『常駐サーバーの状態』の `account.json`）'
+    value: '"account.json"'
 functions:
   - name: state_root
     title: 状態のフォルダ
@@ -465,6 +471,76 @@ functions:
         condition: 'ファイル無しで `[a, b]` / `ids: [c]` があるときに `[a, b]`'
         mock: なし（一時フォルダ）
         expected: '`True` で `read_ids` が `[a, b]` / `False` で `read_ids` が `[c]`'
+  - name: read_specified_account
+    title: アカウントの指定を読む
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: MindStella のセッションを再起動する
+    scope: public
+    summary: '`account.json` の `specified_account` を返す。ファイルが無ければ `None`'
+    description: 鍵を取らずに読む（一時ファイルからの置き換えで書かれるため、書き込みの前か後の中身を読む）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+    returns:
+      type: str | None
+      description: 指定したアカウントの設定のフォルダの絶対パス
+    unit_tests:
+      - name: test_read_specified_account
+        case: 正常
+        summary: 無ければ None、あれば書いた値
+        condition: ファイル無し / `set_specified_account` で `/c` を書いた後 / `None` を書いた後
+        mock: なし
+        expected: '`None` / `/c` / `None`'
+  - name: set_specified_account
+    title: アカウントの指定を書き換える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: MindStella のセッションを再起動する
+    scope: public
+    summary: '`session.json` の鍵（`update_session` と同じ `session.json.lock`）を取り、`account.json` を `{specified_account, updated_at}` で一時ファイルから置き換え、`session.json` があればその `specified_account` も同じ値にする'
+    description: 作成・再起動の依頼と、利用上限・しきい値・借りられないときの解除の両方から呼ぶ。同じ鍵の中で 2 つのファイルを書くため、`session.json` のコピーとずれない。`updated_at` は UTC のタイムゾーン付き ISO 8601
+    side_effects: '`account.json` と `session.json` を書く'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: account
+        type: str | None
+        required: true
+        passing: positional
+        description: 設定のフォルダの絶対パス。`None` は指定の解除
+    returns:
+      type: SessionState | None
+      description: 書いた後の `session.json`（無ければ `None`）
+    unit_tests:
+      - name: test_set_specified_account
+        case: 正常
+        summary: account.json と session.json の両方を書き換える
+        condition: '`parametrize`: `session.json` ありで `/c` / `session.json` ありで `None` / `session.json` 無しで `/c`'
+        mock: なし
+        expected: '`account.json` の `specified_account` が `/c`・`session.json` も `/c` / 両方 `None` / `account.json` が `/c` で `session.json` を作らず `None` を返す'
+      - name: test_set_specified_account_concurrent
+        case: 正常
+        summary: update_session と並行しても失わない
+        condition: 2 つのスレッドから `set_specified_account` と `responding` の切り替えを 50 回ずつ呼ぶ
+        mock: なし
+        expected: '`session.json` が JSON として読め、`specified_account` が `account.json` と同じ'
 notes:
   書き方: どのファイルも同じフォルダの一時ファイルに書いてから `os.replace` で置き換える。JSON は標準の `json`、`workspaces.yaml` は PyYAML で読み書きする
   ログ: |
@@ -473,5 +549,11 @@ notes:
     | イベント名 | 水準 | いつ | 属性 |
     | --- | --- | --- | --- |
     | `mindstella.state.read_failed` | ERROR | `session.json`・`launch.json`・`workspaces.yaml` を JSON・YAML として読めない（呼び出し元へ送出する前に 1 回だけ書く） | ファイルのパス・理由 |
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ACCOUNT_FILE` | account・アカウント・FILE | `SESSION_FILE`・`LAUNCH_FILE` | 同じ役割の既存が無いため、別に新規作成する |
+    | `read_specified_account` | specified_account・読む・read | `read_session`・`read_launch` | 役割が似た既存があるが、対象のファイルと意味が違うため、別に新規作成する |
+    | `set_specified_account` | specified_account・書き換える・update | `update_session`・`sessions._set_specified_account` | `update_session` は `session.json` だけが対象のため広げず、同じ鍵を使用する関数として新規作成する。`sessions._set_specified_account` はこの関数を呼ぶように広げる |
 visibility: internal
 lead: 常駐サーバーが持つ状態（配信しているワークスペースの ID の一覧・MindStella のセッション）の読み書き。

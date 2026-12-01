@@ -23,6 +23,19 @@ request:
     location: header
     description: 要求元のオリジン
     default: なし（確かめない）
+  - name: account
+    type: str | None
+    required: false
+    default: なし（アカウントを切り替えない）
+    location: body
+    description: 『MindStella のセッションの再起動』の `account` と同じ
+  - name: resume
+    type: bool | None
+    required: false
+    default: なし（『MindStella のセッションの再起動』の「会話の引き継ぎ」の判定）
+    location: body
+    description: 『MindStella のセッションの再起動』の `resume` と同じ
+    notes: 画面のアカウントの切り替えは、既定で `false` を送信する
 response:
   - name: status
     type: Literal['restarting']
@@ -40,6 +53,9 @@ status_codes:
   - code: '409'
     condition: ワークスペースがクローズ済みか、既に停止の途中・再起動の途中
     notes: '`stage` は `closed`・`stopping`・`restarting` のどれか'
+  - code: '422'
+    condition: 『MindStella のセッションの再起動』の 422 と同じ（本文の型が誤りか、`account` のフォルダが無い）
+    notes: '`stage` は `request` か `account`。画面は `account` のとき入力欄の近くに警告を出す'
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
@@ -47,7 +63,7 @@ constraints:
   - item: 送信元の確認
     constraint: 『プレビューの配信』の制約「送信元の確認」と同じ（`Origin` があれば要求の `Host` と同じオリジンでなければ 403）
   - item: 再起動の依頼
-    constraint: ワークスペースの最後の MindStella のセッションに、『MindStella のセッションの再起動』を契機 `api` で、`force` を偽にして呼ぶ。状態・失敗の扱いはそのインターフェース定義に従う
+    constraint: ワークスペースの最後の MindStella のセッションに、『MindStella のセッションの再起動』を契機 `api` で、`force` を偽にし、要求の `account`・`resume` をそのまま指定して呼ぶ。状態・失敗の扱いはそのインターフェース定義に従う
 flows:
   - name: 正常系
     summary: 失敗して落ちた MindStella のセッションの再起動を受け付ける
@@ -114,6 +130,52 @@ flows:
     expected:
       - ステータスが 403 で、再起動を依頼していない
     test: test_error_when_origin_rejected
+  - name: 正常系（アカウントを切り替える）
+    summary: account と resume をそのまま『MindStella のセッションの再起動』へ指定して受け付ける
+    setup:
+      - name: Mock
+        description: 『MindStella のセッションの再起動』の正常系（アカウントを切り替えて新規の会話）と同じ
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: MindStella のセッションがアカウント A で起動中。アカウント B の設定のフォルダが端末にある
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as POST /w/{workspace}/api/session/restart
+        participant MGR as セッションの管理
+
+        画面->>IF: POST account: {B}・resume: false
+        IF->>MGR: 再起動を依頼する（契機 api・account・resume）
+        IF-->>画面: 202 status: restarting
+      ```
+    expected:
+      - ステータスが 202
+      - その後の『画面の MindStella のセッションの状態』が `running` で、`account` と `specified_account` が B の設定のフォルダの絶対パス
+    test: test_normal_when_account_switched
+  - name: 異常系（アカウントが無い・422）
+    summary: account のフォルダが無ければ再起動を依頼しない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: '`session.json` が `running`'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as POST /w/{workspace}/api/session/restart
+
+        画面->>IF: POST account: {無いフォルダ}
+        IF-->>画面: 422 stage: account
+      ```
+    expected:
+      - ステータスが 422、`stage` が `account`
+      - '`session.json` の `status` が `running` のまま'
+    test: test_error_when_account_missing
 refs:
   - IF-582-1#
   - IF-733-1#

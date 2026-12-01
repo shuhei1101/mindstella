@@ -112,6 +112,9 @@ LAUNCH_RECORD_MISSING = "launch_record_missing"
 # restart_reason に入る値
 RESTART_REASONS = ("api", "rate_limit", "comment", "usage_threshold")
 
+# 切り替え先のアカウントを借りられず前の指定で起動したときの last_error の段階
+ACCOUNT_SWITCH_STAGE = "account_switch"
+
 # 指定したアカウントを解除する契機（ホームの設定の account.release_on_limit が真のとき）
 LIMIT_REASONS = ("rate_limit", "usage_threshold")
 
@@ -334,11 +337,17 @@ def create_session(
         balancer = shutil.which("claude-balancer")
         options = state.read_launch(ctx.state_root, workspace_id)
         warnings = [] if options is not None else [LAUNCH_RECORD_MISSING]
+        # 依頼にアカウントがある: ~ を展開した絶対パスを account.json に記録する。無ければ記録した指定を使用する
+        if claude_config_dir:
+            specified: str | None = _expand_account(claude_config_dir)
+            state.set_specified_account(ctx.state_root, workspace_id, specified)
+        else:
+            specified = state.read_specified_account(ctx.state_root, workspace_id)
         command = build_command(
             options,
             _write_mcp_config(ctx.state_root, workspace_id, options),
             balancer,
-            claude_config_dir,
+            specified,
             resume_id=resume_id_for(current, folder),
         )
         env = build_env(
@@ -346,13 +355,9 @@ def create_session(
             workspace_id,
             ctx.port,
             _read_flow(folder),
-            claude_config_dir,
+            specified,
             balancer is not None,
             balancer_url=ctx.home.balancer_url,
-        )
-        # 指定したアカウント: 再起動しで --account に引き渡すため、~ を展開した絶対パスで記録する
-        specified = (
-            os.path.abspath(os.path.expanduser(claude_config_dir)) if claude_config_dir else None
         )
         state.update_session(
             ctx.state_root,
@@ -410,8 +415,9 @@ def list_sessions(workspace_id: str, ctx: Any) -> dict[str, Any]:
     """ワークスペースの最後の MindStella のセッション 1 つの状態を返却する。落ちていれば crashed として返却し、状態は書き換えない。"""
     _require_known(ctx, workspace_id)
     current = state.read_session(ctx.state_root, workspace_id)
+    specified = state.read_specified_account(ctx.state_root, workspace_id)
     if current is None:
-        return {"sessions": [], "close_pending": False}
+        return {"sessions": [], "close_pending": False, "specified_account": specified}
     status = current.status
     pane = current.pane if current.status in ALIVE_STATUSES else None
     # 起動中と記録されているのにペインかプロセスが無い: 落ちたとして返却する（記録と通知は見回りが行う）
@@ -425,20 +431,39 @@ def list_sessions(workspace_id: str, ctx: Any) -> dict[str, Any]:
         "pending_write": current.pending_write,
         "pane": pane,
         "last_error": current.last_error,
+        "account": current.claude_config_dir,
     }
-    return {"sessions": [entry], "close_pending": current.close_pending}
+    return {
+        "sessions": [entry],
+        "close_pending": current.close_pending,
+        "specified_account": specified,
+    }
 
 
 def screen_session_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
     """画面の状態のバーに出す MindStella のセッションの状態を組み立てる。何も書き込まず、停止の通知も呼ばない。"""
     # 配信だけを起動した（MindStella の API で作っていない）ワークスペース: MindStella のセッションを作っていないのと同じ
     if workspace_id not in state.read_ids(ctx.state_root):
-        return {"status": "none", "last_error": None, "waiting": 0, "warnings": []}
+        return {
+            "status": "none",
+            "last_error": None,
+            "waiting": 0,
+            "warnings": [],
+            "account": None,
+            "specified_account": None,
+        }
     listed = list_sessions(workspace_id, ctx)
     sessions = listed["sessions"]
     # 一度も MindStella のセッションを作っていない
     if not sessions:
-        return {"status": "none", "last_error": None, "waiting": 0, "warnings": []}
+        return {
+            "status": "none",
+            "last_error": None,
+            "waiting": 0,
+            "warnings": [],
+            "account": None,
+            "specified_account": listed["specified_account"],
+        }
     entry = sessions[0]
     waiting = 0
     row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
@@ -454,6 +479,8 @@ def screen_session_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
         "last_error": entry["last_error"],
         "waiting": waiting,
         "warnings": warnings,
+        "account": entry["account"],
+        "specified_account": listed["specified_account"],
     }
 
 
@@ -572,7 +599,14 @@ def _restart_reason_of(kind: str, event: dict[str, Any]) -> str | None:
 
 
 def restart_session(
-    workspace_id: str, session_id: str | None, reason: str, force: bool, ctx: Any
+    workspace_id: str,
+    session_id: str | None,
+    reason: str,
+    force: bool,
+    ctx: Any,
+    *,
+    account: str | None = None,
+    resume: bool | None = None,
 ) -> tuple[int, dict[str, Any]]:
     """再起動しを受け付け、止めて起動する工程を別のスレッドで始める。"""
     if reason not in RESTART_REASONS:
@@ -597,6 +631,16 @@ def restart_session(
             )
         if reason == "comment" and current.close_pending:
             raise ApiError(409, "close_pending", "MindStella のセッションはクローズ待ちです")
+        switch: tuple[str | None, str] | None = None
+        # 切り替え先のアカウントがある: フォルダがあれば、切り替えの前の指定を控えてから書き換える
+        if account is not None:
+            switched = _expand_account(account)
+            if not os.path.isdir(switched):
+                raise ApiError(
+                    422, "account", f"アカウントの設定のフォルダがありません: {switched}"
+                )
+            switch = (state.read_specified_account(ctx.state_root, workspace_id), switched)
+            state.set_specified_account(ctx.state_root, workspace_id, switched)
         folder = workspaces.workspace_folder(row)
         options = state.read_launch(ctx.state_root, workspace_id)
         warnings = [] if options is not None else [LAUNCH_RECORD_MISSING]
@@ -619,7 +663,9 @@ def restart_session(
         extra={"workspace_id": workspace_id, "session_id": target, "reason": reason},
     )
     _start_thread(
-        lambda: _restart_in_background(ctx, workspace_id, target, folder, current, reason, force)
+        lambda: _restart_in_background(
+            ctx, workspace_id, target, folder, current, reason, force, switch=switch, resume=resume
+        )
     )
     return 202, {"session": target, "status": "restarting", "warnings": warnings}
 
@@ -710,8 +756,14 @@ def _restart_in_background(
     before: SessionState,
     reason: str,
     force: bool,
+    *,
+    switch: tuple[str | None, str] | None = None,
+    resume: bool | None = None,
 ) -> None:
-    """生きていれば止め、記録した指定と会話で再起動する。失敗は crashed と last_error にする。"""
+    """生きていれば止め、記録した指定と会話で再起動する。失敗は crashed と last_error にする。
+
+    `switch` は切り替えの前と後のアカウントの指定、`resume` は前の会話を引き継ぐか（`None` は記録から判定する）。
+    """
     stage = "wait"
     try:
         alive = before.status == "running" and _dead_reason(before, ctx.tmux, ctx.proc) is None
@@ -733,13 +785,22 @@ def _restart_in_background(
         stage = "account"
         if reason in LIMIT_REASONS:
             _release_specified_account(ctx, workspace_id, session_id, reason)
+        # 記録したアカウントの指定で起動するため、session.json へ写す
+        _set_specified_account(
+            ctx,
+            workspace_id,
+            session_id,
+            state.read_specified_account(ctx.state_root, workspace_id),
+        )
         stage = "launch_options"
         options = state.read_launch(ctx.state_root, workspace_id)
         if options is not None:
             problem = check_launch_options(options)
             if problem is not None:
                 raise ApiError(422, "launch_options", problem)
-        _relaunch(ctx, workspace_id, session_id, folder, options, reason)
+        _relaunch(
+            ctx, workspace_id, session_id, folder, options, reason, switch=switch, resume=resume
+        )
         logger.info(
             "mindstella.session.restarted",
             extra={"workspace_id": workspace_id, "session_id": session_id, "reason": reason},
@@ -776,23 +837,42 @@ def _relaunch(
     folder: Path,
     options: LaunchOptions | None,
     reason: str,
+    *,
+    switch: tuple[str | None, str] | None = None,
+    resume: bool | None = None,
 ) -> None:
     """同じ MindStella のセッションの ID で起動し、準備ができたら running に戻す。"""
     current = state.read_session(ctx.state_root, workspace_id)
+    last_error: str | None = None
     try:
-        _launch_again(ctx, workspace_id, session_id, folder, options, reason, current)
+        _launch_again(ctx, workspace_id, session_id, folder, options, reason, current, resume)
     except ApiError as error:
         specified = current.specified_account if current else None
-        # 指定したアカウントを貸せなかった: 解除してよければ、指定を除外して 1 回だけ再起動する
-        if not (error.stage == "account" and specified and ctx.home.release_on_limit):
+        if error.stage != "account" or not specified:
             raise
-        logger.warning(
-            "mindstella.session.specified_account_released",
-            extra={"workspace_id": workspace_id, "session_id": session_id, "reason": reason},
-        )
-        _set_specified_account(ctx, workspace_id, session_id, None)
+        # 切り替えたアカウントを貸せなかった: 設定によらず前の指定に戻して 1 回だけ再起動する
+        if switch is not None:
+            previous, switched = switch
+            logger.warning(
+                "mindstella.session.account_switch_failed",
+                extra={"workspace_id": workspace_id, "session_id": session_id, "reason": reason},
+            )
+            _set_specified_account(ctx, workspace_id, session_id, previous)
+            last_error = (
+                f"{ACCOUNT_SWITCH_STAGE}: {switched}を借りられなかったため、"
+                f"前の指定で起動した: {error.detail}"
+            )
+        # 指定したアカウントを貸せなかった: 解除してよければ、指定を除外して 1 回だけ再起動する
+        elif ctx.home.release_on_limit:
+            logger.warning(
+                "mindstella.session.specified_account_released",
+                extra={"workspace_id": workspace_id, "session_id": session_id, "reason": reason},
+            )
+            _set_specified_account(ctx, workspace_id, session_id, None)
+        else:
+            raise
         current = state.read_session(ctx.state_root, workspace_id)
-        _launch_again(ctx, workspace_id, session_id, folder, options, reason, current)
+        _launch_again(ctx, workspace_id, session_id, folder, options, reason, current, resume)
     registered = state.read_session(ctx.state_root, workspace_id)
     state.update_session(
         ctx.state_root,
@@ -801,7 +881,7 @@ def _relaunch(
             None
             if latest is None or latest.session != session_id
             else latest.replace(
-                status="running", restart_reason=None, last_error=None, pending_write=False
+                status="running", restart_reason=None, last_error=last_error, pending_write=False
             )
         ),
     )
@@ -820,9 +900,13 @@ def _launch_again(
     options: LaunchOptions | None,
     reason: str,
     current: SessionState | None,
+    resume: bool | None = None,
 ) -> None:
-    """記録した指定・会話・指定したアカウントで起動し、SessionStart の登録を待つ。失敗したら登録を戻す。"""
-    resume_id = resume_id_for(current, folder)
+    """記録した指定・会話・指定したアカウントで起動し、SessionStart の登録を待つ。失敗したら登録を戻す。
+
+    `resume` が偽なら会話を引き継がず、それ以外は記録から引き継ぐ会話を決める。
+    """
+    resume_id = None if resume is False else resume_id_for(current, folder)
     balancer = shutil.which("claude-balancer")
     command = build_command(
         options,
@@ -890,18 +974,13 @@ def _release_specified_account(ctx: Any, workspace_id: str, session_id: str, rea
 def _set_specified_account(
     ctx: Any, workspace_id: str, session_id: str, specified: str | None
 ) -> None:
-    """同じ MindStella のセッションの specified_account を書き換える。"""
-    state.update_session(
-        ctx.state_root,
-        workspace_id,
-        lambda latest: (
-            None
-            if latest is None
-            else latest.replace(specified_account=specified)
-            if latest.session == session_id
-            else latest
-        ),
-    )
+    """account.json と session.json の specified_account を同じ鍵の中で書き換える。"""
+    state.set_specified_account(ctx.state_root, workspace_id, specified)
+
+
+def _expand_account(account: str) -> str:
+    """`~` を展開した絶対パスを返却する。"""
+    return os.path.abspath(os.path.expanduser(account))
 
 
 def _clear_restart_reason(ctx: Any, workspace_id: str, session_id: str) -> None:

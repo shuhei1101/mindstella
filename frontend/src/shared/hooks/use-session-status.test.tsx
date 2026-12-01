@@ -9,11 +9,11 @@ import { renderPreviewHook } from "@/testing/render";
 describe("toSessionStatus", () => {
   // 応答をバーの状態にする（正常系）
   test.each([
-    { name: "restarting", response: { status: "restarting", last_error: null, waiting: 2, warnings: [] }, retrying: false, closed: false, expected: { kind: "restarting", waiting: 2 } },
-    { name: "failed", response: { status: "crashed", last_error: "x", waiting: 0, warnings: [] }, retrying: true, closed: false, expected: { kind: "failed", reason: "x", retrying: true } },
-    { name: "crashed_without_error", response: { status: "crashed", last_error: null, waiting: 0, warnings: [] }, retrying: false, closed: false, expected: { kind: "running" } },
-    { name: "launch_record_missing", response: { status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"] }, retrying: false, closed: false, expected: { kind: "launch_record_missing" } },
-    { name: "warning_closed", response: { status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"] }, retrying: false, closed: true, expected: { kind: "running" } },
+    { name: "restarting", response: { status: "restarting", last_error: null, waiting: 2, warnings: [], account: null, specified_account: null }, retrying: false, closed: false, expected: { kind: "restarting", waiting: 2 } },
+    { name: "failed", response: { status: "crashed", last_error: "x", waiting: 0, warnings: [], account: null, specified_account: null }, retrying: true, closed: false, expected: { kind: "failed", reason: "x", retrying: true } },
+    { name: "crashed_without_error", response: { status: "crashed", last_error: null, waiting: 0, warnings: [], account: null, specified_account: null }, retrying: false, closed: false, expected: { kind: "running" } },
+    { name: "launch_record_missing", response: { status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"], account: null, specified_account: null }, retrying: false, closed: false, expected: { kind: "launch_record_missing" } },
+    { name: "warning_closed", response: { status: "running", last_error: null, waiting: 0, warnings: ["launch_record_missing"], account: null, specified_account: null }, retrying: false, closed: true, expected: { kind: "running" } },
   ] as const)("to_session_status: $name", ({ response, retrying, closed, expected }) => {
     expect(toSessionStatus({ ...response, warnings: [...response.warnings] }, retrying, closed)).toEqual(expected);
   });
