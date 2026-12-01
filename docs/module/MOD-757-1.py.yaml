@@ -27,7 +27,7 @@ functions:
       description: 変えたファイル（ワークスペースからの相対パス。`decisions.yaml`・`threads.yaml`・`comments.yaml` のうち書いたものをこの順に。何も変えなければ空）
     process: |-
       1. `decisions.yaml` を読み、`user_choice.note` を持つ検討事項を並びの順に集める
-         - 該当があれば `threads.yaml`（無ければ `{threads: []}`）を読み、`TH-{数字}` の最大 + 1 から順に、検討事項ごとに `{id, target: 検討事項の ID, status: open, tags: [], summary: null, events: [], posts: [{author: user, body: note, created: user_choice.at, read: false, taken: null, seen: true}]}` を末尾に追加し、`user_choice` から `note` を削除する（`updated` と変更履歴は変えない）
+         - 該当があれば `threads.yaml`（無ければ `{items: []}`）を読み、`TH-{数字}` の最大 + 1 から順に、検討事項ごとに `{id, target: 検討事項の ID, status: open, tags: [], summary: null, events: [], posts: [{id: {スレッドの ID}-1, author: user, body: note, created: user_choice.at, read: false, taken: null, seen: true}]}` を `items` の末尾に追加し、`user_choice` から `note` を削除する（`updated` と変更履歴は変えない）
       2. `comments.yaml` を読み、`choice` と `body` を両方持つ書き込みごとに、`{id: C-{seq + 1}, target, body, created}` の書き込みを元の書き込みの直後に追加して `seq` を 1 上げ、元の書き込みから `body` を削除する
       3. 書き換えたファイルだけを、キーの並びを保って書き、変えたファイルを返す
     exceptions:
@@ -39,7 +39,7 @@ functions:
         summary: 送信済みの一言をスレッドへ、レビュー中の一言を新規スレッドへ移す
         condition: '`user_choice: {key: B, note: 費用を優先する, at: T1}` の D-1、`user_choice: {key: A, at: T2}` の D-2、`TH-1` だけの `threads.yaml`、`seq: 1` で D-3 への案の選択 C-1（`choice: {key: A}`・`body: 後で決める`・`created: T3`）の `comments.yaml`'
         mock: なし（`tmp_path`）
-        expected: 'D-1 の `user_choice` が `{key: B, at: T1}`、D-2 が呼ぶ前と同じ。`threads.yaml` の末尾が `target: D-1` のオープンの TH-2 で、書き込みが `author: user`・`body: 費用を優先する`・`created: T1`・`read: false`・`taken: null`・`seen: true` の 1 件。C-1 が `body` を持たず、直後に `target: D-3`・`body: 後で決める`・`created: T3` の C-2、`seq` が 2。戻り値が 3 つのファイル'
+        expected: 'D-1 の `user_choice` が `{key: B, at: T1}`、D-2 が呼ぶ前と同じ。`threads.yaml` の `items` の末尾が `target: D-1` のオープンの TH-2 で、書き込みが `id: TH-2-1`・`author: user`・`body: 費用を優先する`・`created: T1`・`read: false`・`taken: null`・`seen: true` の 1 件。C-1 が `body` を持たず、直後に `target: D-3`・`body: 後で決める`・`created: T3` の C-2、`seq` が 2。戻り値が 3 つのファイル'
       - name: test_migrate_when_no_notes
         case: 正常
         summary: 一言が無ければ何も書かず、もう一度当てても変わらない
