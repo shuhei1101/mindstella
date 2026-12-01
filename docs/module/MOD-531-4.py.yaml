@@ -81,6 +81,12 @@ constants:
     usecase: MindStella のセッションを再起動する
     summary: '`restart_reason` に入る値'
     value: ("api", "rate_limit", "comment", "usage_threshold")
+  - name: ACCOUNT_SWITCH_STAGE
+    title: 切り替えの失敗の段階
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: MindStella のセッションを再起動する
+    summary: 切り替え先のアカウントを借りられず前の指定で起動したときの `last_error` の段階（IF-582-1 の制約「切り替え先のアカウント」）
+    value: '"account_switch"'
 functions:
   - name: new_session_id
     title: MindStella のセッションの ID を振る
@@ -267,7 +273,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。既存の `session.json` から `resume_id_for` で引き継ぐ会話を決め、依頼の `claude_config_dir` を `~` を展開した絶対パスにして `specified_account` に記録し（無ければ `None`）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
+    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。既存の `session.json` から `resume_id_for` で引き継ぐ会話を決め、依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
     description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`
     side_effects: tmux のセッションを作り、`session.json` を書く。失敗のときはペインを閉じて `session.json` を削除する
     args:
@@ -350,9 +356,9 @@ functions:
       - name: test_create_session_records_specified_account
         case: 正常
         summary: 依頼の claude_config_dir を specified_account に記録する
-        condition: '`parametrize`: `claude_config_dir` が `~/c` / 無い。`TmuxRunner` の偽で SessionStart を登録する'
+        condition: '`parametrize`: `claude_config_dir` が `~/c` / 無い / 無く `account.json` が `/k`。`TmuxRunner` の偽で SessionStart を登録する'
         mock: '`TmuxRunner`・`ProcessInspector`'
-        expected: '`session.json` の `specified_account` が `{HOME}/c` / `None`'
+        expected: '`session.json` の `specified_account` が `{HOME}/c` で `account.json` も `{HOME}/c` / `None` / `/k` で `respawn-pane` の引数に `--account /k`'
       - name: test_create_session_launch_status_late
         case: 異常
         summary: 終わった直後に終了コードもシグナルも空なら、入るまで待ってから終了コードで分ける
@@ -371,7 +377,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: ワークスペースとMindStella のセッションの状態を取得する
     scope: public
-    summary: 最後の MindStella のセッションの状態と `close_pending` を返す。何も書かず、『停止の通知』も呼ばない。`status` が `running` のときだけ `_dead_reason` で判定し、落ちていれば応答の `status` だけを `crashed`・`pane` を `None` にする（`is_alive` は呼ばない）
+    summary: 最後の MindStella のセッションの状態（`account` は `session.json` の `claude_config_dir`）と `close_pending` と `specified_account`（`state.read_specified_account`。セッションが無くても返却する）を返す。何も書かず、『停止の通知』も呼ばない。`status` が `running` のときだけ `_dead_reason` で判定し、落ちていれば応答の `status` だけを `crashed`・`pane` を `None` にする（`is_alive` は呼ばない）
     args:
       - name: workspace_id
         type: str
@@ -385,14 +391,14 @@ functions:
         description: 状態のフォルダ
     returns:
       type: dict
-      description: '`{sessions: [...], close_pending}`'
+      description: '`{sessions: [...], close_pending, specified_account}`'
     unit_tests:
       - name: test_list_sessions
         case: 正常
         summary: 無ければ空、落ちていれば crashed を返して書き換えない
         condition: '`session.json` 無し / `running` で生きている / `running` でペインが無い / `stopping` でペインが無い'
         mock: '`TmuxRunner`・`ProcessInspector`・`notify.notify_stopped`'
-        expected: '`sessions: []` / `status: running` / `status: crashed`・`pane: None` / `status: stopping`。どれも `session.json` が呼ぶ前と同じで、`notify_stopped` が呼ばれていない'
+        expected: '`sessions: []`・`specified_account: None` / `status: running`・`account` が `claude_config_dir` / `status: crashed`・`pane: None` / `status: stopping`。どれも `session.json` が呼ぶ前と同じで、`notify_stopped` が呼ばれていない'
   - name: stop_session
     title: MindStella のセッションを止める
     kind: 関数
@@ -753,8 +759,8 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: MindStella のセッションを再起動する
     scope: public
-    summary: IF-582-1 の受け付け。ワークスペースごとの鍵の中でクローズ済み・`stopping`・`restarting` を断り、`status` を `restarting`、`restart_reason` を契機、契機が `api` なら `close_pending` を偽にして、止めて起動する工程を別のスレッドで始める
-    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`EXEC_EXIT_WAIT_SEC` まで tmux のセッションが閉じるのを待つ（過ぎたら `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `specified_account` を `None` にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。`check_launch_options`・`resume_id_for` の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し、準備ができたら `running` にして `restart_reason`・`last_error` を戻す。`--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`specified_account` を `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
+    summary: 'IF-582-1 の受け付け。ワークスペースごとの鍵の中でクローズ済み・`stopping`・`restarting` を断り、`status` を `restarting`、`restart_reason` を契機、契機が `api` なら `close_pending` を偽にして、止めて起動する工程を別のスレッドで始める。`account` があれば、同じ鍵の中で `_expand_account` したフォルダが無ければ 422（`stage: account`）を送出し、あれば切り替えの前の `state.read_specified_account` を別のスレッドへ指定してから `state.set_specified_account` で書き換える'
+    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`EXEC_EXIT_WAIT_SEC` まで tmux のセッションが閉じるのを待つ（過ぎたら `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `specified_account` を `None` にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。起動の前に `state.read_specified_account` を `session.json` の `specified_account` にコピーする。`check_launch_options`・`resume_id_for`（`resume` が偽なら呼ばず `None`）の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し、準備ができたら `running` にして `restart_reason`・`last_error` を戻す。`account` で切り替えた起動が `account` の段階で失敗したら、`release_on_limit` によらず `state.set_specified_account` で切り替えの前の値に戻してペインを閉じ、前の指定で 1 回だけ再起動し、準備ができても `last_error` を `{ACCOUNT_SWITCH_STAGE}: {切り替え先}を借りられなかったため、前の指定で起動した: {標準エラー}` のままにする。それ以外で `--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`state.set_specified_account` で `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
     side_effects: '`session.json` を書き換え、tmux のセッションを再作成する。停止の通知を呼ぶ'
     args:
       - name: workspace_id
@@ -782,6 +788,18 @@ functions:
         required: true
         passing: positional
         description: 状態のフォルダ・鍵・ポート
+      - name: account
+        type: str | None
+        required: false
+        default: None
+        passing: keyword
+        description: 切り替え先のアカウント（`~` を含めてよい）。内部の契機は指定しない
+      - name: resume
+        type: bool | None
+        required: false
+        default: None
+        passing: keyword
+        description: 前の会話を引き継ぐか。`None` は `resume_id_for` の判定のまま
     returns:
       type: tuple[int, dict]
       description: '`(202, {session, status: restarting, warnings})`'
@@ -849,6 +867,24 @@ functions:
         condition: '`specified_account` が `/c`、契機 `api`。`TmuxRunner` の偽は `--account` があると 125 で終わる。`parametrize`: `release_on_limit` が真 / 偽'
         mock: '`TmuxRunner`'
         expected: '`respawn-pane` を 2 回呼び 2 回目に `--account` が無く、`running`・`specified_account` が `None` / 1 回だけ呼び `crashed`・`last_error` が `account:`'
+      - name: test_restart_session_when_account_switched
+        case: 正常
+        summary: account と resume で --account と --resume が決まり、指定を書き換える
+        condition: '一時フォルダにアカウント B のフォルダを作る。会話の記録のファイルがある。`parametrize`: `resume` が偽 / 真'
+        mock: '`TmuxRunner`'
+        expected: '`respawn-pane` の引数に `--account {B}` があり、`--resume` が無い / ある。`account.json` と `session.json` の `specified_account` が B'
+      - name: test_restart_session_when_account_missing
+        case: 異常
+        summary: 切り替え先のフォルダが無ければ 422 で何も変えない
+        condition: '`account` が無いフォルダ。`session.json` が `running`'
+        mock: '`TmuxRunner`'
+        expected: '`ApiError` 422、`stage` が `account`。tmux を呼ばず、`session.json` と `account.json` が呼ぶ前と同じ'
+      - name: test_restart_session_when_switch_account_unavailable
+        case: 異常
+        summary: 切り替えたアカウントを借りられなければ前の指定で起動し直し、last_error を残す
+        condition: '`account.json` が A、`account` が B。`TmuxRunner` の偽は `--account {B}` で 125 で終わる。`parametrize`: `release_on_limit` が真 / 偽'
+        mock: '`TmuxRunner`'
+        expected: どちらも `respawn-pane` を 2 回呼び 2 回目が `--account {A}`。`running`・`account.json` と `session.json` の `specified_account` が A・`last_error` が `account_switch:` で始まる
   - name: request_restart
     title: 内部の契機で再起動する
     kind: 関数
@@ -987,13 +1023,14 @@ functions:
         description: 状態のフォルダ・配信元のポート・tmux・プロセス
     returns:
       type: dict
-      description: '`{status, last_error, waiting, warnings}`'
+      description: '`{status, last_error, waiting, warnings, account, specified_account}`'
     process: |-
       1. `list_sessions(workspace_id, ctx)` と同じ判定で最後の MindStella のセッションの `status`・`last_error` を取る（無ければ `status` は `none`、`last_error` は `None`）
       2. `waiting` を、配信元の行のフォルダ（`workspaces.find_workspace_row`・`workspace_folder`）の取り込み待ちの利用者の書き込みの数（『スレッド』の `status_counts` の 2 つ目）にする
          - 行が無いか、スレッドが読めない（`SchemaMismatchError`）場合、0 にする
       3. MindStella のセッションがあり、状態のフォルダに追加の MCP・プラグインの記録が無ければ（`state.read_launch` が `None`）、`warnings` を `[LAUNCH_RECORD_MISSING]` にする（それ以外は空）
-      4. `{status, last_error, waiting, warnings}` を返す
+      4. `account` を一覧の `sessions[0].account`（無ければ `None`）、`specified_account` を一覧の `specified_account` にする
+      5. `{status, last_error, waiting, warnings, account, specified_account}` を返す
     exceptions:
       - name: ApiError
         condition: 知らないワークスペース（`_require_known`。404）
@@ -1004,6 +1041,22 @@ functions:
         condition: '`parametrize`: `session.json` 無し / `running` で生きていて `launch.json` あり / `crashed` で `last_error` あり・取り込み待ち 2 件 / `running` で `launch.json` 無し'
         mock: '`TmuxRunner`・`ProcessInspector`・`workspaces.find_workspace_row`'
         expected: '`{none, None, 0, []}` / `{running, None, 0, []}` / `{crashed, last_error, 2, []}` / `{running, None, 0, [launch_record_missing]}`。どれも `session.json` が呼ぶ前と同じ'
+  - name: _expand_account
+    title: アカウントのパスを展開する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: MindStella のセッションを再起動する
+    scope: internal
+    summary: '`~` を展開した絶対パス（`os.path.abspath(os.path.expanduser(...))`）を返却する。`create_session` の `claude_config_dir` と `restart_session` の `account` が使用する'
+    args:
+      - name: account
+        type: str
+        required: true
+        passing: positional
+        description: 依頼の設定のフォルダ
+    returns:
+      type: str
+      description: 絶対パス
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの
@@ -1040,6 +1093,11 @@ notes:
     | `mindstella.session.stop_wait_exceeded` | WARN | 待つ上限を過ぎて `pending_write` を真にした | ワークスペースの ID・MindStella のセッションの ID・待った秒数 |
     | `mindstella.session.stop_failed` | ERROR | 停止の別のスレッドで例外を捕まえた（`logger.exception`） | ワークスペースの ID・MindStella のセッションの ID・段階（`wait`・`exit`・`term`・`commit`・`state`） |
     | `mindstella.session.event_unknown` | WARN | `record_event` が状態に無い MindStella のセッションの出来事を受けた | MindStella のセッションの ID・出来事 |
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ACCOUNT_SWITCH_STAGE` | account_switch・stage・段階 | `last_error` の `account`・`launch`・`launch_options` の段階（文字列のまま） | 同じ役割の定数が無いため、別に新規作成する。画面も接頭辞で判定するため定数にする |
+    | `_expand_account` | expanduser・展開・絶対パス | `create_session` の中の `os.path.abspath(os.path.expanduser(...))` | 既存と意味が同じ知識のため、既存を広げて共通の関数へ移す |
 refs:
   - IF-570-1#
 visibility: internal

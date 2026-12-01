@@ -740,6 +740,8 @@ files:
   related:
   - to: SCR-489-28
     type: implements
+  - to: MOD-758-1
+    type: implements
 - path: src/features/settings/workspace-settings/form.ts
   name: 設定の画面の入力の検証
   description: 設定の画面の入力の Zod スキーマ。設定の画面の入力の検証を変更するときに参照する。
@@ -755,6 +757,8 @@ files:
   - tool:react
   - tool:tanstack-query
   related:
+  - to: MOD-758-2
+    type: implements
   - to: IF-733-1
     type: references
   - to: IF-733-2

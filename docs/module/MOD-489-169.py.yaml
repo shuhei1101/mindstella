@@ -135,8 +135,8 @@ data_models:
         type: Callable[[str], dict[str, Any]]
         description: インターフェース定義『画面の MindStella のセッションの状態』の応答（`sessions.screen_session_status`）
       - name: restart
-        type: Callable[[str], tuple[int, dict[str, Any]]]
-        description: 契機 `api`・`force` 偽で再起動を依頼し、ステータスコードと `{status, warnings}` を返す関数（`sessions.restart_session`。`ApiError` を送出する）
+        type: Callable[[str, str | None, bool | None], tuple[int, dict[str, Any]]]
+        description: 契機 `api`・`force` 偽で、ワークスペースの ID・`account`・`resume` を受けて再起動を依頼し、ステータスコードと `{status, warnings}` を返す関数（`sessions.restart_session`。`ApiError` を送出する）
   - name: HookTarget
     title: フックの対象
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -536,7 +536,7 @@ classes:
              - `GET /files/...` の場合、`_send_file` へ渡す
              - `GET /api/events` の場合、`_stream` へ渡す
              - `GET {SESSION_PATH}` の場合、`session_response` へ渡す
-             - `POST {SESSION_RESTART_PATH}` の場合、本文を読まずに `session_restart_response` へ渡す（`Origin` を渡す）
+             - `POST {SESSION_RESTART_PATH}` の場合、`MAX_REQUEST_BYTES` までの本文を取得して `session_restart_response` へ指定する（`Origin` も指定する。`Content-Length` が 0 か無いときは空の本文）
              - `POST /api/transcriptions` の場合、`_transcribe` へ渡す
              - `POST /api/comments/send` の場合、`send_comments` が返した送信した日時と `SentItem` の並びを `{sent, items}`（`items` は `SentItem` の `asdict`）にし、鍵を外した後に `thread` を持つ件数と `decision` を持つ件数を Claude Code への入力（『ClaudeCodeへの入力』の `enter_or_restart(root, count, choices)`）に渡す
              - `PATCH /api/comments/{id}` の応答は書き換えたコメントの `{id, body, loc, choice}`、`DELETE /api/comments/{id}` は `delete_response` の応答にする（`choice` は `{key}` か `None`）
@@ -2009,9 +2009,9 @@ functions:
         description: 配信の文脈
     returns:
       type: Response
-      description: 200 の `{status, last_error, waiting, warnings}`
+      description: 200 の `{status, last_error, waiting, warnings, account, specified_account}`
     process: |-
-      1. `context.sessions` が `None` なら `{status: none, last_error: null, waiting: 0, warnings: []}` を 200 で返す
+      1. `context.sessions` が `None` なら `{status: none, last_error: null, waiting: 0, warnings: [], account: null, specified_account: null}` を 200 で返却する
       2. `context.sessions.status(context.workspace_id)` を 200 の JSON で返す（`Cache-Control: no-store`）
          - `ApiError` の場合、そのステータスコードとメッセージの `problem_response` を返す
     unit_tests:
@@ -2027,7 +2027,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: MindStella のセッションを再起動する
     scope: public
-    summary: 送り元を確かめ、インターフェース定義『画面からの MindStella のセッションの再起動』を受け付ける（本文は読まない）
+    summary: 送り元を確かめ、インターフェース定義『画面からの MindStella のセッションの再起動』を受け付ける（本文の `account`・`resume` を指定する）
     args:
       - name: context
         type: ServeContext
@@ -2039,13 +2039,19 @@ functions:
         required: true
         passing: keyword
         description: 要求の `Origin`
+      - name: body
+        type: bytes
+        required: true
+        passing: keyword
+        description: 要求の本文（空でよい）
     returns:
       type: Response
-      description: 202 の `{status, warnings}`、または 403・404・409 の `problem+json`
+      description: 202 の `{status, warnings}`、または 403・404・409・422 の `problem+json`
     process: |-
       1. `check_origin` が偽なら 403 を返す（`detail` は「送り元が合いません」）
       2. `context.sessions` が `None` なら 404 を返す（`detail` は「MindStella のセッションがありません」）
-      3. `context.sessions.restart(context.workspace_id)` を呼び、返ったステータスコードと `{status, warnings}` で返す
+      3. 本文が空なら `{}`、それ以外は JSON のオブジェクトとして解釈し、解釈できないか `account` が空でない文字列か `null`・`resume` が真偽か `null` でなければ 422（`stage: request`）を返却する
+      4. `context.sessions.restart(context.workspace_id, account, resume)` を呼び、返ったステータスコードと `{status, warnings}` で返す
          - `ApiError` の場合、そのステータスコードとメッセージで、拡張のメンバー `stage` を持つ `problem_response` を返す
     unit_tests:
       - name: test_session_restart_response
@@ -2060,6 +2066,18 @@ functions:
         condition: '`parametrize`: `Origin: https://evil.example.test` / `restart` が `ApiError(409, "restarting", ...)` を送出する'
         mock: '`SessionAccess.restart`'
         expected: 403（`restart` を呼ばない） / 409、本文の `stage` が `restarting`
+      - name: test_session_restart_response_with_account
+        case: 正常
+        summary: 本文の account と resume を指定して受け付ける
+        condition: '本文 `{account: ~/b, resume: false}` / 空の本文'
+        mock: '`SessionAccess.restart`'
+        expected: 202。`restart` が `(ID, ~/b, False)` / `(ID, None, None)` で呼ばれる
+      - name: test_session_restart_response_when_body_invalid
+        case: 異常
+        summary: 本文の型が誤りなら 422
+        condition: '`parametrize`: 本文 `{account: 1}` / `{resume: "yes"}` / JSON として解釈できない'
+        mock: '`SessionAccess.restart`'
+        expected: 422、`stage` が `request`、`restart` を呼ばない
   - name: watch_hook
     title: フックの見守り
     kind: 関数
