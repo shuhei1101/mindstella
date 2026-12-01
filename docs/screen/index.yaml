@@ -21,7 +21,7 @@ items:
   - page: SCR-489-16.tsx.yaml
     summary: "差分の表示で比べる時点を選ぶモーダル"
   - page: SCR-489-2.tsx.yaml
-    summary: "スレッドを状態・タグ・項目で絞って並べ、新規スレッドの作成"
+    summary: "スレッドを状態・タグで絞って並べ、新規スレッドの作成"
   - page: SCR-489-24.tsx.yaml
     summary: "表示する種類と差分のミニマップと本文の表とセクションの見せ方を、この端末だけの個人の上書きとして変える"
   - page: SCR-489-18.tsx.yaml
