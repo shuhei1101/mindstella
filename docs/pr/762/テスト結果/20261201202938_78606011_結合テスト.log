@@ -1,0 +1,22 @@
+# 計画書の結合テストの実行範囲の表の実行する結合テストを回した。tests/integration/storybook_react/test_body_toc_stories.py は部品『本文の目次』の削除と一緒に削除したため回していない
+# 一時フォルダは git の外（~/.cache）に置いた（エージェントフローのテストは git の外へ複製したプラグインで動かすため）
+
+$ npm run build-storybook-react
+exit 0
+
+$ pytest tests/integration/server/test_comment_add.py tests/integration/server/test_comment_update.py tests/integration/server/test_comments_read.py tests/integration/server/test_comments_send.py tests/integration/server/test_adopt.py tests/integration/server/test_user_choices.py tests/integration/server/test_migrate.py tests/integration/server/test_resume.py tests/integration/plugin/test_agent_flows.py
+........................................................................ [ 74%]
+.........................                                                [100%]
+97 passed in 134.07s (0:02:14)
+exit 0
+
+$ (rc=0; pytest tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/storybook_react/test_option_list_stories.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_sibling_nav_stories.py tests/integration/storybook_react/test_body_format_badge_stories.py tests/integration/storybook_react/test_table_stories.py tests/integration/storybook_react/test_item_card_stories.py tests/integration/storybook_react/test_choice_mark_stories.py -m "not serial_integration" -n 4 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/storybook_react/test_option_list_stories.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_sibling_nav_stories.py tests/integration/storybook_react/test_body_format_badge_stories.py tests/integration/storybook_react/test_table_stories.py tests/integration/storybook_react/test_item_card_stories.py tests/integration/storybook_react/test_choice_mark_stories.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+........................................................................ [ 45%]
+........................................................................ [ 60%]
+........................................................................ [ 75%]
+........................................................................ [ 90%]
+.............................................                            [100%]
+477 passed in 248.19s (0:04:08)
+...                                                                      [100%]
+3 passed, 477 deselected in 16.68s
+exit 0

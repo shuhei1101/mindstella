@@ -255,9 +255,12 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                     <span className="flex-1" />
                     {editing?.id === item.id ? null : (
                       <>
-                        <Button variant="ghost" size="icon" aria-label={choice ? `${label}の一言を修正` : `${label}を修正`} title="修正" onClick={() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }}>
-                          <Icon name="edit" />
-                        </Button>
+                        {choice ? null : (
+                          // 案の選択は本文を持たないため、修正のボタンを出さない
+                          <Button variant="ghost" size="icon" aria-label={`${label}を修正`} title="修正" onClick={() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }}>
+                            <Icon name="edit" />
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="icon"
@@ -308,16 +311,11 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       onVoiceDone={() => void editVoice.onVoiceDone()}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
                       onCancel={() => { setEditing(null); }}
-                      allowEmpty={choice}
                       onSubmit={(target, body) => {
-                        // 案の選択の一言は、空にすると削除する
-                        const next = choice && body.trim() === "" ? null : body;
-                        flight.run(() => update.mutateAsync({ id: target, body: next }, { onSuccess: () => { setEditing(null); }, onError: (error) => { setEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
+                        flight.run(() => update.mutateAsync({ id: target, body }, { onSuccess: () => { setEditing(null); }, onError: (error) => { setEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
                       }}
                     />
-                  ) : choice && item.body === null ? (
-                    <p data-part="body" className="m-0 text-small text-muted-foreground">一言なし</p>
-                  ) : (
+                  ) : choice ? null : (
                     <ReviewBodyFold id={item.id} label={label} body={item.body ?? ""} changeSets={changeSets} open={opened[item.id] ?? false} onToggle={(id, open) => { setOpened((current) => ({ ...current, [id]: open })); }} onOpenItem={onOpenItem} onOpenChangeSet={onOpenChangeSet}>
                       {(content, toggleButton) => (
                         <>

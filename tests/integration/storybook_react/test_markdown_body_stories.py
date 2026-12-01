@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -449,6 +449,7 @@ STATES = (
     "wide-table-in-narrow-pane",
     "audio-embed",
     "audio-embed-narrow",
+    "side-toc",
 )
 
 
@@ -550,3 +551,28 @@ def test_embed_missing_many(open_story: OpenStory) -> None:
     page.wait_for_function(f"() => document.querySelectorAll('{EMBED_WARNING}').length === 8", timeout=STORY_TIMEOUT_MS)
     # 検証
     assert page.locator(EMBED_WARNING).count() == 8
+
+
+def test_side_toc(open_story: OpenStory) -> None:
+    """右側の目次をオンにした本文。mdmark の目次のボタンを押すと h1〜h3 の見出しを並べた目次を開き、項目を押すとその見出しへ移る（正常系）。"""
+    # 準備
+    page = _open(open_story, "side-toc")
+    toc = page.locator("aside.mdmark-side-toc")
+    expect(toc).to_have_count(1)
+    # 実行
+    toc.get_by_role("button", name="目次を表示").click()
+    nav = page.get_by_role("navigation", name="右側の目次")
+    # 検証
+    expect(nav.locator("a[data-heading-id]")).to_have_text(["目的", "保存先", "決め方"])
+    # 実行
+    nav.get_by_role("link", name="決め方").click()
+    # 検証
+    expect(page.get_by_role("heading", name="決め方")).to_be_in_viewport()
+
+
+def test_side_toc_when_off(open_story: OpenStory) -> None:
+    """右側の目次を指定しない本文には目次を出さない（正常系）。"""
+    # 準備・実行
+    page = _open(open_story, "sections")
+    # 検証
+    expect(page.locator("aside.mdmark-side-toc")).to_have_count(0)

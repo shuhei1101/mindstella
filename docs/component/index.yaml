@@ -17,7 +17,7 @@ items:
   - page: CMP-489-26.tsx.yaml
     summary: "トップバーの「変更履歴」で開くモーダル"
   - page: CMP-722-1.tsx.yaml
-    summary: "検討事項の案をカードで並べ、利用者が案を選んで一言を添える"
+    summary: "検討事項の案をカードで並べ、案のカードの右上の「選択」のトグルで案を選ぶ"
   - page: CMP-540-2.tsx.yaml
     summary: "トップバーの下に出す、同じ ID の項目が 2 件あることの通知の帯"
   - page: CMP-489-8.tsx.yaml
@@ -32,12 +32,14 @@ items:
     summary: "項目を並べる画面で、列ごとに文字を入れる欄と、条件ごとに値を件数つきのチェックボックスで並べて選ぶドロワー"
   - page: CMP-489-10.tsx.yaml
     summary: "レビュー中のコメントを書いた項目に、吹き出しの線のアイコンと件数の小さなピルを出す"
+  - page: CMP-756-1.tsx.yaml
+    summary: "利用者が案を選んだ検討事項に、チェックのアイコンの小さなピルを出す"
   - page: CMP-489-44.tsx.yaml
     summary: "差分の表示の間、選んだ時点で削除したその種類の項目を、一覧（ボード・カード・表）の上に削除したマーカー・ID・削除したときのタイトルで並べる帯"
   - page: CMP-489-24.tsx.yaml
     summary: "取り下げた調査・資料・用語集・メモ・会話ログのタイトルの右に、差分の表示によらず置く札"
   - page: CMP-489-40.tsx.yaml
-    summary: "資料のカード・ボードのカードと詳細のヘッダーで、種類の右に置く本文の形式の札"
+    summary: "資料のカード・ボードのカードで、種類の右に置く本文の形式の札"
   - page: CMP-489-4.tsx.yaml
     summary: "HTML の本文と Markdown の中の `html` のコードブロックを、スクリプトを動かさない枠（`sandbox='allow-same-origin'` の iframe の `srcdoc`）に描く"
   - page: CMP-489-2.tsx.yaml
@@ -70,8 +72,6 @@ items:
     summary: "絞り込みのドロワーのタグの条件の詳細で、条件と束を入れ子で組んでタグの式を編集する"
   - page: CMP-362-1.tsx.yaml
     summary: "絞り込みのドロワーで、今のタグの条件に名前を付けてプリセットとして保存する"
-  - page: CMP-160-1.tsx.yaml
-    summary: "詳細のヘッダーの目次のボタンで、本文の見出しを並べたポップオーバーを開く"
   - page: CMP-695-1.tsx.yaml
     summary: "詳細パネル・詳細の全画面のヘッダーで、開いた元の一覧の今の並びの前後の項目へ移るボタンと位置"
   - page: CMP-695-2.tsx.yaml

@@ -92,6 +92,11 @@ args:
     type: 関数
     required: true
     description: 行のタイトルの中の ID から記録の項目・スレッドを検索する関数。部品『記録の文字』の `lookup` にそのまま指定し、記録にある ID をマーカーにする
+  - name: chosen
+    type: 配列
+    required: false
+    default: なし（マーカーを出さない）
+    description: 利用者が案を選んだ検討事項の ID。含む行のタイトルの右、差分のマーカーとコメントのマーカーの間に部品『案の選択のマーカー』を配置する
 events:
   - name: タグの条件の式の解除
     when: チップの、タグの条件の式のチップの × か「すべて解除」を押したとき
@@ -238,6 +243,8 @@ states:
         value: FavoriteColumn と同じ
       - name: sort
         value: '{"key": "favorite", "dir": "desc"}'
+  - name: Chosen
+    description: 案を選んだ行。タイトルの右に案の選択のマーカー、その後ろにコメントのマーカーを同じ高さで並べ、マーカーの無い行は変わらない
 accessibility:
   - 並べ替え中の列の見出しに `aria-sort`（ascending・descending）を付け、ほかは `none`
   - ピン留めのボタンは `aria-pressed` で押した状態を伝え、`{列}まで固定` の読み上げ名を付ける
@@ -260,4 +267,6 @@ uses:
     how: 行のタイトルを `mode` を `marker` にして描き、`descriptionId` をタイトルのボタンの `aria-describedby` に指定する
   - component: CMP-721-1#
     how: 星の列のセル（列の定義の `cell` が描く）
+  - component: CMP-756-1#
+    how: 行のタイトルの右の案の選択のマーカー
 visibility: internal

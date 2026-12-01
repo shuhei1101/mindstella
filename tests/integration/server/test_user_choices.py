@@ -29,11 +29,7 @@ def test_normal(
     # 準備
     root = make_workspace(
         make_item("D-1", options=OPTIONS, user_choice={"key": "B", "at": "2026-11-01T10:00:00+00:00"}),
-        make_item(
-            "D-2",
-            options=OPTIONS,
-            user_choice={"key": "A", "note": "費用を優先する", "at": "2026-11-01T09:00:00+00:00"},
-        ),
+        make_item("D-2", options=OPTIONS, user_choice={"key": "A", "at": "2026-11-01T09:00:00+00:00"}),
         make_item("D-3", options=OPTIONS),
     )
     # D-3 への送信前の案の選択（本文を持たない）
@@ -48,12 +44,9 @@ def test_normal(
     assert result.data is not None
     items = result.data["items"]
     assert [item["id"] for item in items] == ["D-2", "D-1"]
-    assert (items[0]["key"], items[0]["content"], items[0]["note"]) == (
-        "A",
-        "種類ごとに分ける",
-        "費用を優先する",
-    )
-    assert items[1]["note"] is None
+    assert (items[0]["key"], items[0]["content"]) == ("A", "種類ごとに分ける")
+    assert items[1]["key"] == "B"
+    assert all("note" not in item for item in items)
     assert snapshot_tree(root) == before
 
 

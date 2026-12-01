@@ -1489,7 +1489,7 @@ def test_switch_adopted_when_user_choice(chosen: str) -> None:
 def test_run_adopt_when_user_choice(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """利用者の選択を片付けて返却し、削除する前の選択を変更履歴に残す（正常系）。"""
     # 準備
-    chosen = {"key": "B", "note": "費用を優先する", "at": DEFAULT_TIMESTAMP}
+    chosen = {"key": "B", "at": DEFAULT_TIMESTAMP}
     root = make_workspace(make_item("D-1", options=CHOICE_OPTIONS, user_choice=chosen))
     # 実行
     payload = commands.run_adopt(root, "D-1", "B", now=_fixed_now)
@@ -1559,7 +1559,7 @@ def test_run_user_choices(
         make_item(
             "D-2",
             options=CHOICE_OPTIONS,
-            user_choice={"key": "A", "note": "費用を優先する", "at": "2026-10-01T09:00:00+00:00"},
+            user_choice={"key": "A", "at": "2026-10-01T09:00:00+00:00"},
         ),
         make_item("D-3", options=CHOICE_OPTIONS),
     )
@@ -1578,8 +1578,8 @@ def test_run_user_choices(
     # 検証
     items = payload["items"]
     assert [item["id"] for item in items] == ["D-2", "D-1"]
-    assert (items[0]["key"], items[0]["content"], items[0]["note"]) == ("A", "案 A", "費用を優先する")
-    assert (items[1]["key"], items[1]["content"], items[1]["note"]) == ("B", "案 B", None)
+    assert (items[0]["key"], items[0]["content"], "note" in items[0]) == ("A", "案 A", False)
+    assert (items[1]["key"], items[1]["content"], "note" in items[1]) == ("B", "案 B", False)
     assert items[1]["at"] == "2026-10-01T10:00:00+00:00"
     assert snapshot_tree(root) == before
 

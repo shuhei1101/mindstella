@@ -25,9 +25,9 @@ components:
       - name: test_detail_fullscreen_when_choose_option
         case: 正常
         summary: 全画面でも案を選んで溜める
-        condition: 案 A・B を持つ未決定の D-1 を `full=1` で開き、案 B を選んで確定する
+        condition: 案 A・B を持つ未決定の D-1 を `full=1` で開き、案 B の「選択」のトグルを押す
         mock: MSW
-        expected: '`POST /api/comments` が `{target: D-1, choice: {key: B}}` で呼ばれ、案 B のカードが破線の「選択済み」になる'
+        expected: '`POST /api/comments` が `{target: D-1, choice: {key: B}}` で呼ばれ、案 B のカードが破線の枠線になる'
     container: frontend/src/features/detail/detail-fullscreen/detail-fullscreen.tsx
 notes:
   単体テスト: 同じフォルダの `detail-fullscreen.test.tsx` に置く（knowledge の規約『フォルダ構成』）

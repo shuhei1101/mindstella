@@ -1094,6 +1094,7 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 5, "call", True),
         ("v0.14.0", 6, "call", True),
         ("v0.14.0", 7, "call", True),
+        ("v0.14.0", 8, "call", True),
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"
@@ -1385,6 +1386,9 @@ def test_normal_when_confirmed_removed(
 # v0.14.0 の steps.yaml の rename_source_config の番号（1 始まり）
 RENAME_SOURCE_CONFIG_INDEX = 7
 
+# v0.14.0 の steps.yaml の choice_notes_to_threads の番号（1 始まり）
+CHOICE_NOTES_TO_THREADS_INDEX = 8
+
 
 def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Path:
     """配信の設定を旧名 `dev-docs.yaml` で持ち、v0.14.0 の手順を 6 つ当て終えたワークスペースを作る。"""
@@ -1410,9 +1414,10 @@ def test_normal_when_source_config_renamed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    # v0.14.0 の 7 つ目の手順（rename_source_config）だけを当てる
+    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8 つ目の手順を当てる
     assert [(step["version"], step["index"], step["op"]) for step in result.data["steps"]] == [
-        (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call")
+        (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call"),
+        (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
     ]
     assert (records / "project-index.yaml").read_bytes() == before_config
     assert not (records / "dev-docs.yaml").exists()
@@ -1440,3 +1445,68 @@ def test_error_when_both_source_configs_exist(
     assert "dev-docs.yaml" in result.text
     assert "project-index.yaml" in result.text
     assert snapshot_tree(root) == before
+
+
+def test_normal_when_choice_notes_moved_to_threads(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """v0.14.0 の手順 choice_notes_to_threads で、送信済みの一言をスレッドの書き込みに、レビュー中の一言を新規スレッドの書き込みに移す（正常系）。"""
+    # 準備
+    options = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
+    noted_at = "2026-11-27T09:00:00+00:00"
+    chosen_at = "2026-11-27T10:00:00+00:00"
+    pending_at = "2026-11-28T09:00:00+00:00"
+    root = make_workspace(
+        make_item("D-1", options=options, user_choice={"key": "B", "note": "費用を優先する", "at": noted_at}),
+        make_item("D-2", options=options, user_choice={"key": "A", "at": chosen_at}),
+        make_item("D-3", options=options),
+    )
+    write_threads(root, make_thread("TH-1"))
+    records = root / RECORD_DIR
+    write_yaml(
+        records / "comments.yaml",
+        {"seq": 1, "items": [{"id": "C-1", "target": "D-3", "choice": {"key": "A"}, "body": "後で決める", "created": pending_at}]},
+    )
+    # v0.14.0 の手順を 7 つ当て終えた状態にする
+    (records / VERSION_FILE).write_text(f"{PLUGIN_VERSION}\n{CHOICE_NOTES_TO_THREADS_INDEX - 1}\n", encoding="utf-8")
+    before = {item["id"]: item for item in _read_decisions(root)}
+    history_before = (records / "history.yaml").read_bytes()
+    # 実行
+    result = _migrate(root)
+    # 検証
+    assert result.error is None, result.text
+    assert result.data is not None
+    assert [(step["version"], step["index"], step["op"]) for step in result.data["steps"]] == [
+        (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call")
+    ]
+    decisions = {item["id"]: item for item in _read_decisions(root)}
+    assert decisions["D-1"]["user_choice"] == {"key": "B", "at": noted_at}
+    assert decisions["D-2"]["user_choice"] == before["D-2"]["user_choice"]
+    # 更新の日時と変更履歴を持つ history.yaml は書き換えない
+    assert (records / "history.yaml").read_bytes() == history_before
+    threads = _read_items(root, "threads.yaml")
+    assert [thread["id"] for thread in threads] == ["TH-1", "TH-2"]
+    moved = threads[1]
+    assert (moved["target"], moved["status"]) == ("D-1", "open")
+    assert moved["posts"] == [
+        {
+            "id": "TH-2-1",
+            "author": "user",
+            "body": "費用を優先する",
+            "created": noted_at,
+            "read": False,
+            "taken": None,
+            "seen": True,
+        }
+    ]
+    assert [thread for thread in threads if thread.get("target") == "D-2"] == []
+    comments = yaml.safe_load((records / "comments.yaml").read_text(encoding="utf-8"))
+    assert comments["items"] == [
+        {"id": "C-1", "target": "D-3", "choice": {"key": "A"}, "created": pending_at},
+        {"id": "C-2", "target": "D-3", "body": "後で決める", "created": pending_at},
+    ]
+    assert call_tool("check", workspace=str(root)).data == {"ok": True, "problems": [], "warnings": []}

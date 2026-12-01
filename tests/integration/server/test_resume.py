@@ -127,7 +127,7 @@ def test_normal_when_user_choices(
     decisions_path = root / RECORD_DIR / "decisions.yaml"
     record = yaml.safe_load(decisions_path.read_text(encoding="utf-8"))
     for item, key in zip(record["items"][:2], ("A", "B"), strict=True):
-        item["user_choice"] = {"key": key, "note": "費用を優先する", "at": "2026-11-01T00:00:00+00:00"}
+        item["user_choice"] = {"key": key, "at": "2026-11-01T00:00:00+00:00"}
     decisions_path.write_text(yaml.safe_dump(record, allow_unicode=True, sort_keys=False), encoding="utf-8")
     write_threads(root)
     before = decisions_path.read_bytes()
@@ -140,5 +140,4 @@ def test_normal_when_user_choices(
     assert "利用者がプレビューで案を選んだ検討事項は 2 件です。" in context
     assert "D-1" not in context
     assert "D-2" not in context
-    assert "費用を優先する" not in context
     assert decisions_path.read_bytes() == before

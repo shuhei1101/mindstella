@@ -596,7 +596,6 @@ def run_user_choices(root: Path) -> dict[str, Any]:
                     "status": item["status"],
                     "key": user_choice["key"],
                     "content": option.get("content"),
-                    "note": user_choice.get("note"),
                     "at": user_choice["at"],
                 },
             )

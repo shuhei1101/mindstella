@@ -69,20 +69,25 @@ def test_comment_input_at_bottom(page: Page, spa_preview: str, size: dict[str, i
     assert_bottom_aligned(form, dialog)
 
 
-def test_supplement_tabs_and_toc(page: Page, spa_preview: str) -> None:
-    """全画面にも本文の切り替えのタブと本文の目次を出し、目次の項目を押すと「本文」を選んで見出しへ移る（正常系）。"""
+def test_supplement_tabs_and_side_toc(page: Page, spa_preview: str) -> None:
+    """全画面にも本文の切り替えのタブと右側の目次を出す。広い全画面では目次を右端の線で出し、線に乗せて開いた目次の項目を押すとその見出しへ移る（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=decisions&id=D-1&full=1")
     dialog = page.get_by_role("dialog", name="記録の形")
     expect(dialog.get_by_role("tablist", name="詳細の表示").get_by_role("tab")).to_have_text(["本文", "関連", "コメント"])
-    dialog.get_by_role("tab", name="関連").click()
+    expect(dialog.get_by_role("button", name="本文の目次")).to_have_count(0)
+    dialog.get_by_role("heading", name="決め方").wait_for()
+    rail = dialog.locator("aside.mdmark-side-toc[data-mode=hover] .mdmark-side-toc-rail")
+    expect(rail).to_be_visible()
+    box = rail.bounding_box()
+    assert box is not None
     # 実行
-    dialog.get_by_role("button", name="本文の目次").click()
-    page.get_by_role("navigation", name="本文の目次").get_by_role("button", name="決め方").click()
+    page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    nav = dialog.get_by_role("navigation", name="右側の目次")
+    expect(nav).to_be_visible()
+    nav.get_by_role("link", name="決め方").click()
     # 検証
-    page.wait_for_url("**h=*")
-    expect(dialog.get_by_role("tab", name="本文")).to_have_attribute("aria-selected", "true")
-    expect(dialog.get_by_role("heading", name="決め方")).to_be_visible()
+    expect(dialog.get_by_role("heading", name="決め方")).to_be_in_viewport()
 
 
 def test_sibling_nav_in_fullscreen(page: Page, write_preview: WritePreview, make_item: _MakeItem) -> None:

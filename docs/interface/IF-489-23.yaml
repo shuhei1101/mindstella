@@ -99,7 +99,7 @@ response:
     description: 選んだ箇所（`kind`・`start`・`end`・`key`・`text`）。箇所を持たなければ `null`。形式は ER 図『ワークスペース』の `comments.yaml`
   - name: items[].body
     type: str | None
-    description: 本文。一言を添えない案の選択は `null`
+    description: 本文。案の選択は `null`
   - name: items[].created
     type: str
     description: 溜めた日時（UTC のタイムゾーン付き ISO 8601）

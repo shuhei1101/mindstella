@@ -41,4 +41,5 @@ components:
         expected: '`mount` が 2 回呼ばれる'
 notes:
   単体テスト: 同じフォルダの `body-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  右側の目次: 'Markdown の本文は `renderMarkdown` に `sideToc: true` を指定して描き、mdmark の右側の目次を付ける（見出しの目次のボタンの代わり。要件 9）。HTML の本文には付けない'
 visibility: internal

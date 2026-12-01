@@ -91,6 +91,11 @@ states:
     description: 幅 390px で長いパス。警告の中でパスを折り返し、本文の区画を横にスクロールさせない
   - name: EmbedMissingMany
     description: 読み込めないファイルが 8 件。ファイルごとに警告を出す
+  - name: SideToc
+    description: 右側の目次をオンにした本文。本文の右上に mdmark の目次のボタンを出し、押すと h1〜h3 の見出しを入れ子にした目次を開き、項目を押すとその見出しへ移る
+    args:
+      - name: sideToc
+        value: 'true'
 lead: Markdown の本文を mdmark の `mount` で描き、mdmark の共通のスタイルに重ねるスタイルを当てる。表は mdmark の表の機能のまま描き、コードブロックは mdmark のバー・行の部品・色分けのまま描き、GitHub の Alert の見出しのアイコンを常に当て、セクションの折りたたみを表示の設定の値で当てる。差分の表示の間は、選んだ時点の本文と比べて mdmark の差分で描く（「描いた結果」は比較元の Markdown の色分け、「原文の差分」は取り出し元の行の差分）。mdmark の印刷の機能をオンにして描く。詳細パネル・詳細の全画面・本文の差分の本文で使う。
 args:
   - name: source
@@ -123,6 +128,11 @@ args:
     default: rendered
     choices: rendered・source
     description: 本文の差分の見せ方。`base` を指定したときだけ使用する。使用する側が部品設計『本文の差分の見せ方の切り替え』の選択を指定する
+  - name: sideToc
+    type: 真偽値
+    required: false
+    default: 'false'
+    description: mdmark の右側の目次（`features.side-toc`）をオンにして描くか。詳細パネル・詳細の全画面の本文では真にし、スレッドの書き込みと本文の差分では偽にする。目次の開き方・狭い幅のバー・見出しへの移動は mdmark のままにする
 accessibility:
   - 表の入れ物・ピン止め・並べ替え・列の幅の変更のボタンの読み上げの名前とキーボードの操作は mdmark の表のままにし、上書きしない
   - 開閉の矢印は `button` で `aria-expanded` と `aria-controls` を持ち、読み上げの名前は「{見出し}を開閉」

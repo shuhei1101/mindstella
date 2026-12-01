@@ -446,16 +446,14 @@ def test_normal_when_option_chosen(make_workspace: MakeWorkspace, make_item: Mak
     open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
     detail = page.get_by_role("complementary", name="詳細")
     comments_button = page.locator("header button[aria-label^=コメント]")
-    # 実行（案 A を選ぶ）
+    # 実行（案 A の「選択」を押す）
     detail.get_by_role("button", name="案 A を選ぶ").click()
-    detail.get_by_role("button", name="この案を選ぶ").click()
     # 検証
     expect(detail.locator("[data-chosen]")).to_contain_text("案 A")
+    expect(detail.get_by_role("button", name="案 A を選んでいます（未送信）")).to_have_attribute("aria-pressed", "true")
     expect(comments_button).to_have_attribute("aria-label", re.compile("レビュー中 1 件"))
-    # 実行（案 B で選び直し、一言を添える）
+    # 実行（案 B の「選択」で選び直す）
     detail.get_by_role("button", name="案 B を選ぶ").click()
-    detail.get_by_role("textbox", name="一言（任意）").fill("費用を優先する")
-    detail.get_by_role("button", name="この案を選ぶ").click()
     # 検証
     expect(detail.locator("[data-chosen]")).to_have_count(1)
     expect(detail.locator("[data-chosen]")).to_contain_text("案 B")
@@ -468,7 +466,8 @@ def test_normal_when_option_chosen(make_workspace: MakeWorkspace, make_item: Mak
     expect(page.get_by_role("dialog", name="コメント").get_by_role("status").filter(has_text="1 件を送信し")).to_be_visible()
     expect(comments_button).to_have_attribute("aria-label", "コメント（レビュー中 0 件）")
     [item] = _workspace_yaml(root, "decisions.yaml")["items"]
-    assert (item["user_choice"]["key"], item["user_choice"]["note"], item["status"]) == ("B", "費用を優先する", "未決定")
+    assert (item["user_choice"]["key"], item["status"]) == ("B", "未決定")
+    assert "note" not in item["user_choice"]
     page.set_viewport_size({"width": 390, "height": 844})
     open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
     box = page.get_by_role("complementary", name="詳細").get_by_role("button", name="案 A を選ぶ").bounding_box()
@@ -826,58 +825,19 @@ def test_normal_when_display_settings(page: Page, write_review_preview: WriteRev
 def test_normal_when_comment_search_mismatched(
     page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread
 ) -> None:
-    """無いスレッド・無いタグ・無い項目を指す値と、コメントの一覧を開いていないときのコメントの値を除外して開く（正常系）。"""
+    """無いスレッド・無いタグを指す値と、コメントの一覧を開いていないときのコメントの値を除外して開く（正常系）。"""
     # 準備
     url, _ = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", tags=["画面"]),))
     # 実行
-    open_spa(page, url, "?panel=comments&thread=TH-99&ttag=無いタグ&ttarget=D-99")
+    open_spa(page, url, "?panel=comments&thread=TH-99&ttag=無いタグ")
     # 検証
     expect(page.get_by_role("dialog", name="コメント").get_by_role("group", name="スレッドの状態で絞る")).to_be_visible()
     page.wait_for_function("() => location.search === '?panel=comments'")
     # 実行
-    open_spa(page, url, "?tab=decisions&thread=TH-1&review=1&ttarget=D-1")
+    open_spa(page, url, "?tab=decisions&thread=TH-1&review=1")
     # 検証
     page.wait_for_function("() => location.search === '?tab=decisions'")
     expect(page.get_by_role("dialog", name="コメント")).to_have_count(0)
-
-
-def test_normal_when_comment_target_filtered(
-    page: Page,
-    write_review_preview: WriteReviewPreview,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    make_post: MakePost,
-    make_comment: MakeComment,
-) -> None:
-    """詳細パネルのボタンで、開いている項目で絞ったスレッドの一覧を開き、項目の絞り込みを除外する（正常系）。"""
-    # 準備
-    url, _ = write_review_preview(
-        make_item("D-1"),
-        make_item("D-2"),
-        threads=(
-            make_thread("TH-1", make_post("TH-1-1", body="D-1 の話", created="2026-10-12T01:00:00+00:00"), summary="D-1 の話", target="D-1"),
-            make_thread("TH-2", make_post("TH-2-1", body="D-2 の話", created="2026-10-12T02:00:00+00:00"), summary="D-2 の話", target="D-2"),
-        ),
-        comments=(make_comment("C-1", target="D-1", body="D-1 への新規スレッド"),),
-    )
-    open_spa(page, url, "?tab=decisions&id=D-1")
-    panel = page.get_by_role("dialog", name="コメント")
-    rows = panel.locator("li[data-thread], li[data-pending]")
-    before = page.evaluate("history.length")
-    # 実行
-    page.get_by_role("complementary", name="詳細").get_by_role("button", name="D-1 のコメントの一覧を開く").click()
-    # 検証
-    page.wait_for_function("() => location.search === '?tab=decisions&id=D-1&panel=comments&ttarget=D-1'")
-    expect(rows).to_have_count(2)
-    expect(rows.nth(0)).to_contain_text("D-1 への新規スレッド")
-    expect(rows.nth(1)).to_contain_text("D-1 の話")
-    assert page.evaluate("history.length") == before
-    # 実行
-    panel.get_by_role("button", name="項目「D-1」の絞り込みを外す").click()
-    # 検証
-    page.wait_for_function("() => !new URLSearchParams(location.search).has('ttarget')")
-    expect(rows).to_have_count(3)
-    assert page.evaluate("history.length") == before
 
 
 def test_error_when_comment_body_empty(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:

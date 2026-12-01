@@ -160,6 +160,20 @@ describe("renderMarkdown", () => {
     expect(off).toEqual(["anchors", "back-to-top", "backlinks", "comments", "diagram-resize", "glossary", "lightbox", "mermaid", "sections", "side-toc", "toc", "views"].sort());
   });
 
+  // sideToc を指定したときだけ右側の目次をオンにする（正常系）
+  test.each([
+    { name: "side_toc", options: { sideToc: true }, expected: true },
+    { name: "default", options: {}, expected: false },
+  ])("render_markdown_when_side_toc ($name)", ({ options, expected }) => {
+    // 準備
+    mount.options.length = 0;
+    // 実行
+    renderMarkdown("# 目的\n\n本文", options);
+    // 検証
+    const { features } = (mount.options.at(-1) as { config: { features: Record<string, boolean> } }).config;
+    expect(features["side-toc"]).toBe(expected);
+  });
+
   // 取り出し元を引き渡す（正常系）
   test("render_markdown_when_diff_source", async () => {
     // 準備

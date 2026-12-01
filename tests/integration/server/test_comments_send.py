@@ -648,10 +648,11 @@ def test_normal_when_choices_sent(
     # 準備
     options = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
     root = make_workspace(make_item("D-1", options=options), make_item("D-2", options=options))
-    without_note = make_comment("C-1", choice={"key": "B"})
-    del without_note["body"]
-    with_note = make_comment("C-2", target="D-2", choice={"key": "B"}, body="費用を優先する")
-    write_comments(root, without_note, with_note)
+    first_choice = make_comment("C-1", choice={"key": "B"})
+    second_choice = make_comment("C-2", target="D-2", choice={"key": "B"})
+    for choice in (first_choice, second_choice):
+        del choice["body"]
+    write_comments(root, first_choice, second_choice)
     url = serve_preview(root)
     # 実行
     result = post_json(url, SEND_PATH, {"ids": ["C-1", "C-2"]})
@@ -663,8 +664,8 @@ def test_normal_when_choices_sent(
         ("C-2", "D-2", None, None),
     ]
     first, second = _read(root, "decisions.yaml")["items"]
-    assert first["user_choice"] == {"key": "B", "at": payload["sent"]}
-    assert (second["user_choice"]["key"], second["user_choice"]["note"]) == ("B", "費用を優先する")
+    for item in (first, second):
+        assert item["user_choice"] == {"key": "B", "at": payload["sent"]}
     for item in (first, second):
         assert item["status"] == "未決定"
         assert not any(option.get("adopted") for option in item["options"])

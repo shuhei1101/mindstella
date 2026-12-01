@@ -900,6 +900,26 @@ files:
   related:
   - to: MOD-489-63
     type: implements
+- path: src/shared/components/choice-mark.stories.tsx
+  name: 案の選択のマーカーのストーリー
+  description: 案の選択のマーカーの状態ごとの Storybook のストーリー。案の選択のマーカーの状態やストーリーを追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/shared/components/choice-mark.test.tsx
+  name: 案の選択のマーカーの単体テスト
+  description: 案の選択のマーカーがチェックのピルを読み上げ名つきで描くことを確かめる単体テスト。案の選択のマーカーの振る舞いを変えるときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-756-1
+    type: tests
+- path: src/shared/components/choice-mark.tsx
+  name: 案の選択のマーカー
+  description: 利用者が案を選んだ検討事項に、一覧のボード・表で出すマーカー。案の選択のマーカーを変更するときに参照する。
+  tags:
+  - tool:react
 - path: src/shared/components/comment-mark.stories.tsx
   name: コメントのマーカーのストーリー
   description: コメントのマーカーの状態ごとの Storybook のストーリー。コメントのマーカーの状態やストーリーを追加・変更するときに参照する。
@@ -1006,21 +1026,6 @@ files:
   description: プリセットの保存の状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
   tags:
   - tool:react
-- path: src/shared/components/body-toc.tsx
-  name: 本文の目次
-  description: 詳細のヘッダーのボタンで開き、本文の見出しを階層つきで並べて押すとその見出しへ移る目次。目次の見た目や操作を変更するときに参照する。
-  tags:
-  - tool:react
-- path: src/shared/components/body-toc.stories.tsx
-  name: 本文の目次のストーリー
-  description: 本文の目次の状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
-  tags:
-  - tool:react
-- path: src/shared/core/body-toc.ts
-  name: 本文の目次の見出しの取り出し
-  description: 資料の本文の Markdown から、コードブロックの外の見出しを階層と見出しを指す名前つきで取り出す。目次に並べる見出しを変更するときに参照する。
-  tags:
-  - tool:react
 - path: src/features/detail/detail-panel/components/detail-supplements.tsx
   name: 詳細の本文と補足の見分け方
   description: 詳細の本文と参照・関連・経緯の欄を、タブ・折りたたみ・背景の色のどれかで分ける。本文と補足の見せ方を変更するときに参照する。
@@ -1049,22 +1054,6 @@ files:
   - tool:react
   related:
   - to: MOD-143-1
-    type: tests
-- path: src/shared/core/body-toc.test.ts
-  name: 本文の目次の見出しの取り出しの単体テスト
-  description: 本文の Markdown から見出しの階層・文字・名前を取り出す処理を確かめる単体テスト。テストを追加・修正するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-160-1
-    type: tests
-- path: src/shared/components/body-toc.test.tsx
-  name: 本文の目次の単体テスト
-  description: 本文の目次のポップオーバーの見出しの選択と Esc で閉じる操作を確かめる単体テスト。テストを追加・修正するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-160-2
     type: tests
 - path: src/features/detail/detail-panel/components/detail-supplements.test.tsx
   name: 詳細のタブの単体テスト
@@ -2483,6 +2472,13 @@ files:
   related:
   - to: frontend/src/features/docs/docs/components/doc-cards.tsx
     type: tests
+- path: src/features/decisions/decisions/decisions-screen.stories.tsx
+  name: 検討事項の画面のストーリー
+  description: 検討事項の画面のストーリー（案の選択のマーカーとコメントのマーカー、データの量の場面）。ストーリーの状態を追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
 - path: src/features/docs/docs/docs-screen.stories.tsx
   name: 資料の画面のストーリー
   description: 資料の画面のストーリー。ストーリーの状態を追加・変更するときに読む。
