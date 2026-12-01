@@ -67,10 +67,13 @@ def test_chosen(open_story: OpenStory) -> None:
     """案 B を選んだ（送信前）。トグルを押した状態にし、カードを破線の枠線で囲み、カードの高さは選ぶ前と同じ（正常系）。"""
     # 準備
     before = open_story("features-detail-optionlist--not-chosen")
+    # 案の中身と利点・欠点の文字を描き終えてから測る
+    expect(_card(before, "B").get_by_text("名前を付ける手間がかかる")).to_be_visible()
     height_before = _card(before, "B").bounding_box()
     # 実行
     page = open_story("features-detail-optionlist--chosen")
     card = _card(page, "B")
+    expect(card.get_by_text("名前を付ける手間がかかる")).to_be_visible()
     # 検証
     toggle = page.get_by_role("button", name="案 B を選んでいます（未送信）")
     expect(toggle).to_have_attribute("aria-pressed", "true")
