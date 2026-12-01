@@ -56,9 +56,14 @@ def _transcript(config_dir: Path, folder: Path, claude_session_id: str) -> Path:
     return path
 
 
-def _restart(world: SessionWorld, workspace_id: str, session_id: str) -> tuple[int, dict[str, Any]]:
-    """再起動しの API を呼ぶ。"""
-    return world.api("POST", f"/workspaces/{workspace_id}/sessions/{session_id}/restart")
+def _restart(
+    world: SessionWorld, workspace_id: str, session_id: str, body: dict[str, Any] | None = None
+) -> tuple[int, dict[str, Any]]:
+    """再起動しの API を呼ぶ。body があれば本文に入れる。"""
+    path = f"/workspaces/{workspace_id}/sessions/{session_id}/restart"
+    if body is None:
+        return world.api("POST", path)
+    return world.api("POST", path, body)
 
 
 def _session(world: SessionWorld, workspace_id: str) -> dict[str, Any]:
@@ -328,6 +333,7 @@ def test_normal_when_specified_account_unavailable(session_world: SessionWorld) 
     world.start()
     config_dir = world.root / "account-a"
     workspace_id = _crashed(world, config_dir, specified_account=str(config_dir))
+    world.write_account(workspace_id, str(config_dir))
     # 実行
     status, _body = _restart(world, workspace_id, CRASHED_SESSION_ID)
     session = wait_until(
@@ -380,3 +386,132 @@ def test_error_when_rate_limited_with_release_off(
     contents = _contents(webhook)
     assert len([content for content in contents if RATE_LIMITED_TEXT in content]) == 1, contents
     assert workspace_id not in world.sessions()
+
+
+def _account_folder(world: SessionWorld, name: str) -> Path:
+    """端末にあるアカウントの設定のフォルダを作る。"""
+    folder = world.root / name
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def test_normal_when_account_switched(session_world: SessionWorld) -> None:
+    """account と resume: false を受け、指定を書き換えてそのアカウントを --account で借り、--resume を付けずに再起動する（正常系）。"""
+    # 準備
+    world = session_world
+    config_dir = world.root / "account"
+    world.start({"CLAUDE_CONFIG_DIR": str(config_dir)})
+    workspace_id, session_id, first_claude = _running(world)
+    _transcript(config_dir, world.folder(), first_claude)
+    account_b = _account_folder(world, "account-b")
+    # 実行
+    status, body = _restart(
+        world, workspace_id, session_id, {"account": str(account_b), "resume": False}
+    )
+    wait_until(lambda: len(world.balancer_calls()) == 2, timeout=RESTARTED_WAIT_SEC)
+    session = wait_until(
+        lambda: (
+            (current := world.read_session(workspace_id))
+            and current["status"] == "running"
+            and current["claude_session_id"] != first_claude
+            and current
+        ),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    # 検証
+    assert status == 202, body
+    second = world.balancer_calls()[1]
+    assert second[second.index("--account") + 1] == str(account_b)
+    assert "--resume" not in second
+    assert session["specified_account"] == str(account_b)
+    assert world.read_account(workspace_id) == str(account_b)
+
+
+def test_normal_when_account_switched_with_resume(session_world: SessionWorld) -> None:
+    """account と resume: true を受け、切り替えたアカウントで前の会話を引き継ぎ、以後の再起動もそのアカウントで借りる（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    account_a = world.root / "account-a"
+    workspace_id, session_id, first_claude = _running(world, account_a)
+    account_b = _account_folder(world, "account-b")
+    _transcript(account_a, world.folder(), first_claude)
+    # 実行
+    status, body = _restart(
+        world, workspace_id, session_id, {"account": str(account_b), "resume": True}
+    )
+    wait_until(lambda: len(world.balancer_calls()) == 2, timeout=RESTARTED_WAIT_SEC)
+    wait_until(
+        lambda: (
+            (current := world.read_session(workspace_id))
+            and current["status"] == "running"
+            and current["claude_session_id"] != first_claude
+        ),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    again_status, again_body = _restart(world, workspace_id, session_id)
+    wait_until(lambda: len(world.balancer_calls()) == 3, timeout=RESTARTED_WAIT_SEC)
+    # 検証
+    assert status == 202, body
+    assert again_status == 202, again_body
+    second = world.balancer_calls()[1]
+    assert second[second.index("--account") + 1] == str(account_b)
+    assert second[second.index("--") + 1 :][-2:] == ["--resume", first_claude]
+    third = world.balancer_calls()[2]
+    assert third[third.index("--account") + 1] == str(account_b)
+
+
+def test_error_when_account_missing(session_world: SessionWorld) -> None:
+    """account のフォルダが無ければ再起動せず、指定も変えない（異常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    account_a = world.root / "account-a"
+    workspace_id, session_id, _claude = _running(world, account_a)
+    # 実行
+    status, body = _restart(
+        world, workspace_id, session_id, {"account": str(world.root / "missing")}
+    )
+    # 検証
+    assert (status, body.get("stage")) == (422, "account"), body
+    assert len(world.balancer_calls()) == 1
+    assert world.noted("exit") is None
+    session = _session(world, workspace_id)
+    assert (session["status"], session["specified_account"]) == ("running", str(account_a))
+    assert world.read_account(workspace_id) == str(account_a)
+
+
+def test_error_when_switch_account_unavailable(session_world: SessionWorld) -> None:
+    """切り替え先を借りられなければ、指定を切り替えの前に戻して前の指定で 1 回だけ再起動し、last_error に残す（異常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    account_a = world.root / "account-a"
+    workspace_id, session_id, _claude = _running(world, account_a)
+    account_b = _account_folder(world, "account-b")
+    world.set_balancer_account_exit(125, account_b)
+    # 実行
+    status, body = _restart(world, workspace_id, session_id, {"account": str(account_b)})
+    wait_until(lambda: len(world.balancer_calls()) == 3, timeout=RESTARTED_WAIT_SEC)
+    session = wait_until(
+        lambda: (
+            (current := world.read_session(workspace_id))
+            and current["status"] == "running"
+            and current["last_error"]
+            and current
+        ),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    listed_status, listed = world.api("GET", f"/workspaces/{workspace_id}/sessions")
+    # 検証
+    assert status == 202, body
+    calls = world.balancer_calls()
+    assert calls[1][calls[1].index("--account") + 1] == str(account_b)
+    assert calls[2][calls[2].index("--account") + 1] == str(account_a)
+    assert session["specified_account"] == str(account_a)
+    assert world.read_account(workspace_id) == str(account_a)
+    last_error = listed["sessions"][0]["last_error"]
+    assert listed_status == 200
+    assert last_error.startswith("account_switch:")
+    assert str(account_b) in last_error
+    assert "借りられるアカウントがありません" in last_error
