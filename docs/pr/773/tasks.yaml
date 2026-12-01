@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T13:25:06.700384+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-489-70 に再生のボタンのパスの置き換え・警告（#767）と一覧で場所を表示する操作（#759）を加えた
+    updated_by: planner
+    updated_at: '2026-12-01T14:06:27.033791+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP サーバーを追加・変更しないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』）

@@ -1,8 +1,10 @@
 docs:
   - page: docs/interface/IF-489-70.yaml
     new: false
-    change: 本文の埋め込みのパスの置き換えと読み込めないときの警告の対象に、表のセルの中の動画・音声の再生のボタンを加える（#767）
-    status: todo
+    change: 本文の埋め込みのパスの置き換えと読み込めないときの警告の対象に、表のセルの中の動画・音声の再生のボタンを加える（#767）。一覧で場所を表示する操作と履歴の扱いを加える（#759）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T14:06:37.894116+00:00'
   - page: docs/module/MOD-489-102.ts.yaml
     new: false
     change: パスの置き換えの対象に data-media-src（サムネイルの属性があればそれも）を加え、再生のボタンの読み込めないときの警告を加える（#767）
