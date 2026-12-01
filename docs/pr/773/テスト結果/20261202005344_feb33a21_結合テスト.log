@@ -107,3 +107,10 @@ $ .venv/bin/pytest tests/integration/preview/test_spa_open.py -m serial_integrat
 =========================== short test summary info ============================
 FAILED tests/integration/preview/test_spa_open.py::test_error_when_server_stopped[chromium]
 ====================== 1 failed, 49 deselected in 26.29s =======================
+
+# 上の回し直しも fail した。develop（fd1e0d56）の worktree で同じテストを 4 回回した出力（この PR の差分を含まない）:
+$ for i in 1 2 3 4; do .venv/bin/pytest tests/integration/preview/test_spa_open.py -m serial_integration --basetemp=/tmp/gen773/ptb -p no:cacheprovider | tail -1; done
+====================== 1 passed, 47 deselected in 15.69s =======================
+====================== 1 passed, 47 deselected in 15.40s =======================
+====================== 1 passed, 47 deselected in 15.45s =======================
+====================== 1 failed, 47 deselected in 25.53s =======================
