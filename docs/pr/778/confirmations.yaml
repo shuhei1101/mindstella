@@ -1,0 +1,7 @@
+confirmations:
+  - topic: PoC の iPad での操作の範囲
+    decision: タブの破棄（手順 4）とサーバーの起動し直し（手順 5）は実施しない。成功条件は No 1〜3（手動の再読み込み・一時停止中の再読み込み・断片の結合）で判定する
+    decided_by: reply
+    approver: shuhei1101
+    commit: e2b49708
+    thread: https://github.com/shuhei1101/mindstella/pull/778#discussion_r4756298144
