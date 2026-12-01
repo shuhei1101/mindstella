@@ -11,3 +11,9 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4755210614
+  - topic: 「一覧で場所を表示する」を押せないときのツールチップの文言
+    decision: 「表示しない種類のため、一覧で場所を表示できません。」「絞り込みで一覧から除外されているため、一覧で場所を表示できません。」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 798cb7a9
+    thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4755671936
