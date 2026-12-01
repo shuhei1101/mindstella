@@ -34,6 +34,10 @@ components:
         required: false
         default: '0'
         description: その項目に向けたスレッドの件数（『comments』の `itemThreadCount`）。0 のときはバッジを描かない
+      - name: tablistRef
+        type: '(element: HTMLElement | null) => void'
+        required: false
+        description: タブの並び（`role="tablist"`）の要素を受ける ref。使用する側（詳細パネル）が、タブが本文のスクロール領域の上へ外れたかを `IntersectionObserver` で見張るのに使用する
     unit_tests:
       - name: test_detail_supplements
         case: 正常
