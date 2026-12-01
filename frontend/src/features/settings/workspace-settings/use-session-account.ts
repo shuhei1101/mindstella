@@ -8,7 +8,10 @@ import { AppError } from "@/shared/core/app-error";
 import { SESSION_QUERY_KEY } from "@/shared/hooks/use-session-status";
 
 /** 画面の MindStella のセッションの状態のうち、アカウントの項目 */
-type SessionAccountReply = { status: string; account?: string | null; specified_account?: string | null };
+type SessionAccountReply = { status: string; account?: string | null; specified_account?: string | null; last_error?: string | null };
+
+/** 切り替え先のアカウントを借りられずに前のアカウントで起動し直したときの `last_error` の接頭辞 */
+const SWITCH_FAILURE_PREFIX = "account_switch: ";
 
 export const useSessionAccount = () => {
   const queryClient = useQueryClient();
@@ -29,6 +32,7 @@ export const useSessionAccount = () => {
     specified: data?.specified_account !== undefined && data.specified_account !== null,
     restarting: restart.isPending || data?.status === "restarting",
     error: restart.error instanceof AppError ? restart.error.message : null,
+    switchFailure: data?.last_error?.startsWith(SWITCH_FAILURE_PREFIX) === true ? data.last_error.slice(SWITCH_FAILURE_PREFIX.length) : null,
     onRestart: (request: AccountRestartRequest, onAccepted: () => void) => { restart.mutate(request, { onSuccess: onAccepted }); },
     onClearError: () => { restart.reset(); },
   };

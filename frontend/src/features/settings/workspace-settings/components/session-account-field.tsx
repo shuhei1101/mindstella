@@ -17,6 +17,8 @@ export type SessionAccountFieldProps = {
   restarting: boolean;
   /** 再起動の依頼が断られた理由（アカウントが見つからない 等） */
   error: string | null;
+  /** 切り替え先のアカウントを借りられず、前のアカウントで起動し直したときの理由。無ければ null */
+  switchFailure: string | null;
   /** 再起動を依頼する。受け付けられたら onAccepted を呼ぶ */
   onRestart: (request: AccountRestartRequest, onAccepted: () => void) => void;
   /** 断られた理由を消す */
@@ -94,7 +96,7 @@ const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pic
   );
 };
 
-export const SessionAccountField = ({ account, specified, restarting, error, onRestart, onClearError }: SessionAccountFieldProps) => {
+export const SessionAccountField = ({ account, specified, restarting, error, switchFailure, onRestart, onClearError }: SessionAccountFieldProps) => {
   const [open, setOpen] = useState(false);
   const close = () => {
     setOpen(false);
@@ -109,6 +111,15 @@ export const SessionAccountField = ({ account, specified, restarting, error, onR
           {account === null ? null : <span className="text-xs text-muted-foreground">{specified ? "指定したアカウント" : "claude-balancer が選んだアカウント"}</span>}
         </div>
       </div>
+      {switchFailure === null ? null : (
+        <div role="alert" className="flex items-start gap-2 rounded-control border border-border bg-card p-2 text-small">
+          <Icon name="alert" className="mt-0.5 size-4 flex-none text-st-review" />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span>切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。</span>
+            <span className="wrap-anywhere text-xs text-muted-foreground">{switchFailure}</span>
+          </div>
+        </div>
+      )}
       {open ? (
         <SwitchForm restarting={restarting} error={error} onClearError={onClearError} onSubmit={(request) => { onRestart(request, close); }} onCancel={close} />
       ) : (
