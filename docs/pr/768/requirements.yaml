@@ -1,0 +1,18 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: スレッドを開いたときもスクロールした後も見出しのタイトルを 1 行にし、収まらないときは「続きを表示」で全文を開く
+    depends_on: []
+docs:
+  - page: frontend/files.yml
+    new: false
+    change: thread-title.tsx と thread-title.stories.tsx の説明を、常に 1 行と「続きを表示」のボタンに合わせる
+    status: todo
+scope_out:
+  - item: スレッドの見出しのパネルの外へのはみ出しと、向ける項目の ID の折り返し
+    reason: '要望に含まれない。計画で #765 の後ろへ回されている'
+    plan: '#764'
+  - item: コメントの画面を mdmark の部品へ置き換える
+    reason: 要望に含まれない
+    plan: '#737'
