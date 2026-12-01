@@ -1,0 +1,28 @@
+$ uv run --with playwright python run2.py index.html  # Chromium・--use-fake-device-for-media-stream で 1→2→3→4 を押す
+0ms userAgent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36
+3148ms video ready
+3158ms recording state=recording track=live muted=false
+3212ms recorder start
+4171ms dataavailable size=7688 state=recording track=live muted=false
+4671ms before play a state=recording track=live muted=false
+4683ms a playing
+4683ms a play() resolved
+5191ms dataavailable size=16438 state=recording track=live muted=false
+6211ms dataavailable size=16438 state=recording track=live muted=false
+6683ms after play +2s a state=recording track=live muted=false
+7231ms dataavailable size=16438 state=recording track=live muted=false
+7687ms before play v state=recording track=live muted=false
+7700ms v playing
+7700ms v play() resolved
+8251ms dataavailable size=16438 state=recording track=live muted=false
+8358ms a pause
+8358ms a ended
+9271ms dataavailable size=16438 state=recording track=live muted=false
+9700ms after play +2s v state=recording track=live muted=false
+10291ms dataavailable size=16438 state=recording track=live muted=false
+10721ms before stop state=recording track=live muted=false
+10733ms dataavailable size=7743 state=inactive track=ended muted=false
+10733ms recorder stop
+10733ms v pause
+10733ms v ended
+
