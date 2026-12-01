@@ -140,7 +140,7 @@ states:
       - name: open
         value: 'false'
   - name: Recording
-    description: 録音中。マイクと「レビューに追加」の位置に × の「キャンセル」（枠だけ）と ✓ の「文字起こし」（塗り）を置き、結果の行に失敗の色の丸と経過の時間だけを出す（丸は点滅させない）。入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新しい音量を右端に追加し、枠からはみ出した古い棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない）
+    description: 録音中。マイクと「レビューに追加」の位置に ‖ の「一時停止」（枠だけ）と ✓ の「文字起こし」（塗り）を置き、結果の行に失敗の色の丸と経過の時間だけを出す（丸は点滅させない）。入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新しい音量を右端に追加し、枠からはみ出した古い棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない）
     args:
       - name: target
         value: D-022
@@ -151,7 +151,7 @@ states:
       - name: levels
         value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
   - name: Transcribing
-    description: 文字起こし中。2 つのボタンを押せなくし、✓ の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ
+    description: 文字起こし中。一時停止と ✓ を押せなくし、✓ の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ
     args:
       - name: target
         value: D-022
@@ -247,7 +247,7 @@ states:
       - name: detail
         value: マイクを使用できませんでした。ブラウザの設定でこのページのマイクを許可してください。
   - name: RecordingNarrow
-    description: 最も狭い幅（320px）の録音中。2 つのボタンはマイクと「レビューに追加」と同じ大きさで、入力欄の右に並んだまま収まる。`levels` の 80 本の棒は波形の枠を超え、古い棒を左で切っても、棒の幅と間隔は `Recording` と変わらない
+    description: 最も狭い幅（320px）の録音中。一時停止と ✓ はマイクと「レビューに追加」と同じ大きさで、入力欄の右に並んだまま収まる。`levels` の 80 本の棒は波形の枠を超え、古い棒を左で切っても、棒の幅と間隔は `Recording` と変わらない
     args:
       - name: target
         value: D-022
@@ -297,6 +297,54 @@ states:
         value: ほかの入力欄で音声入力中のため、音声で入力できません。
       - name: body
         value: D-2 も確認
+  - name: Paused
+    description: 一時停止中。経過の時間と波形を止めて波形を薄くし、結果の行に一時停止のアイコンと止まった経過の時間を出す。一時停止の位置を「再開」（マイク）にし、その左に「録音を取り消す」（ごみ箱）を追加して ✓ と 3 つ並べる。入力欄は録音中と同じく隠したまま
+    args:
+      - name: target
+        value: D-022
+      - name: voice
+        value: paused
+      - name: elapsed
+        value: '12'
+      - name: levels
+        value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
+  - name: PausedNarrow
+    description: 最も狭い幅（320px）の一時停止中。3 つのボタンは入力欄の右に並んだまま、波形の幅だけが縮む
+    args:
+      - name: target
+        value: D-022
+      - name: voice
+        value: paused
+      - name: elapsed
+        value: '12'
+      - name: levels
+        value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
+    notes:
+      見せ方: Storybook で部品の幅を 320px に絞って見せる
+  - name: CancelConfirm
+    description: 録音の取り消しの確認。「録音を取り消す」を押すと、タイトル「録音を取り消しますか」・説明「話した内容は文字起こしせずに破棄します。」・「キャンセル」（ghost）・「録音を取り消す」（destructive）のモーダルを出し、「キャンセル」にフォーカスを移す。外側の押下では閉じない
+    args:
+      - name: target
+        value: D-022
+      - name: voice
+        value: paused
+      - name: elapsed
+        value: '12'
+      - name: levels
+        value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
+    notes:
+      見せ方: play で「録音を取り消す」を押してモーダルを開く
+  - name: PauseResumeFocus
+    description: 一時停止・再開を押した後のフォーカス。録音中に「一時停止」を押すと同じ位置の「再開」に、「再開」を押すと同じ位置の「一時停止」にフォーカスが残る（使う側の `voice` を一時停止・再開のイベントで切り替える台で描く）
+    args:
+      - name: target
+        value: D-022
+      - name: elapsed
+        value: '12'
+      - name: levels
+        value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
+    notes:
+      見せ方: play で一時停止・再開を押し、押した位置のボタンにフォーカスがあるかを確かめる
 lead: 詳細パネル・詳細の全画面の下端と、コメントの一覧の新規スレッドの入力に置く、コメントをレビュー中に溜める入力欄と「レビューに追加」のボタン。選んだ箇所を添えられ、溜めた結果を入力の近くに出す。
 test_file: tests/integration/storybook_react/test_send_form_stories.py
 args:
@@ -356,8 +404,8 @@ args:
     type: 列挙
     required: false
     default: idle
-    choices: idle・disabled・recording・transcribing
-    description: 音声入力の状態。idle は「レビューに追加」の左にマイクのアイコンだけのボタンを置く。disabled はマイクのボタンを押せない見た目にし、フォーカスは受けたまま `voiceReason` をツールチップに出す。recording はマイクと「レビューに追加」の位置を × の「キャンセル」と ✓ の「文字起こし」のアイコンだけのボタンに切り替え、結果の行に失敗の色の丸と `elapsed` を出し、入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新しい音量を右端に追加し、枠からはみ出した古い棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない）。transcribing は 2 つのボタンを押せなくし、✓ の位置と結果の行に回るマーカーだけを出し、入力欄を書き換えられなくする
+    choices: idle・disabled・recording・paused・transcribing
+    description: 音声入力の状態。idle は「レビューに追加」の左にマイクのアイコンだけのボタンを置く。disabled はマイクのボタンを押せない見た目にし、フォーカスは受けたまま `voiceReason` をツールチップに出す。recording はマイクと「レビューに追加」の位置を ‖ の「一時停止」と ✓ の「文字起こし」のアイコンだけのボタンに切り替え、結果の行に失敗の色の丸と `elapsed` を出し、入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新しい音量を右端に追加し、枠からはみ出した古い棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない）。paused は一時停止の位置をマイクのアイコンの「再開」にし、その左にごみ箱のアイコンの「録音を取り消す」を追加して ✓ と 3 つ並べ、結果の行に丸の代わりに一時停止のアイコンと止まった `elapsed` を出し、波形を止めたまま薄くして出す（入力欄を隠すことは recording と同じ）。「録音を取り消す」を押すと、取り消すかを確認するモーダル（`alertdialog`）を部品の中で出す。transcribing は一時停止と ✓ を押せなくし、✓ の位置と結果の行に回るマーカーだけを出し、入力欄を書き換えられなくする
   - name: voiceReason
     type: 文字列
     required: false
@@ -368,14 +416,14 @@ args:
     required: false
     default: '0'
     choices: 0 以上
-    enabled_when: '`voice` が `recording` のとき'
+    enabled_when: '`voice` が `recording`・`paused` のとき'
     description: 録音を始めてからの秒数。`m:ss` で出す（経過の時間は読み上げない）
   - name: levels
     type: 配列
     required: false
     default: '[]'
     choices: 0〜1 の数の並び（古い順）
-    enabled_when: '`voice` が `recording` のとき'
+    enabled_when: '`voice` が `recording`・`paused` のとき'
     description: 録音中の音量の並び。使う側がマイクの音量を一定の間隔で取って追加する。1 つが波形の縦の棒 1 本で、0 は最も短い棒、1 は入力欄の高さいっぱいの棒
   - name: entered
     type: 真偽値
@@ -416,18 +464,26 @@ events:
     when: マイクのボタンを押したとき（`voice` が `idle`）
     value: '`onVoiceStart()`'
     description: 使う側が `getUserMedia` と `MediaRecorder` で録り始め、`voice` を `recording` にして `elapsed` を進める。許可が得られなければ `status` を `voice-failed`（マイクの許可が要る旨）にして `voice` を `idle` のままにする
-  - name: 録音をキャンセル
-    when: × のボタンを押したとき（`voice` が `recording`）
+  - name: 録音を取り消す
+    when: 「録音を取り消す」を押して出した確認のモーダルで、「録音を取り消す」を押したとき（`voice` が `paused`）。モーダルの「キャンセル」・Esc では発火せず、モーダルを閉じて一時停止のまま残す
     value: '`onVoiceCancel()`'
-    description: 使う側が録音を捨ててマイクを解放し、`voice` を `idle` に戻す。入力欄の中身は変えない。録音中に入力が画面から消えても（パネル・全画面・一覧・スレッドを閉じる・入力を畳む・別の項目やタブへ移る）録音は捨てず、使う側が画面で 1 つの置き場所に録音を持ち続ける。録音を捨てるのは、このボタンと、行き先の項目・スレッドが記録から無くなったときだけ。書き換えの通知での再描画では録音を止めない
+    description: 使う側が録音を捨ててマイクを解放し、`voice` を `idle` に戻す。入力欄の中身は変えない。録音中に入力が画面から消えても（パネル・全画面・一覧・スレッドを閉じる・入力を畳む・別の項目やタブへ移る）録音は捨てず、使う側が画面で 1 つの置き場所に録音を持ち続ける。録音を捨てるのは、このモーダルの確認と、行き先の項目・スレッドが記録から無くなったときだけ。書き換えの通知での再描画では録音を止めない
   - name: 文字起こし
-    when: ✓ のボタンを押したとき（`voice` が `recording`）
+    when: ✓ のボタンを押したとき（`voice` が `recording`・`paused`）
     value: '`onVoiceDone(target, loc, body)`（target・loc・body（入力欄の中身そのまま））'
-    description: 使う側が録音を止めて `voice` を `transcribing` にし、`POST /w/{workspace}/api/transcriptions` へ送信する。入力欄に戻して返った文字をカーソルの位置へ挿入し、設定の挙動（無ければ `review`）が `review` なら挿入した全文を `POST /w/{workspace}/api/comments` へ送信してレビュー中に溜め、溜められたら入力欄を空にして `reviewed`（溜められなければ全文を残して `voice-failed`）、`send` なら挿入した全文を `POST /w/{workspace}/api/comments/send-now` へ送信して入力欄を空にし `sent`、`insert` なら送信せずに `inserted` にする（送信は利用者が「レビューに追加」を押したとき）。失敗は入力欄の中身を残して `voice-failed`。どの場合も `voice` を `idle` に戻す（503 のときは `disabled`）。`reviewed`・`sent` のときのフォーカスは制約「「レビューに追加」の後のフォーカス」に従い、それ以外は入力欄へ戻す。文字起こし中に入力欄が画面から消えても、返った文字は録音を始めた入力欄の下書きへ挿入して同じく扱い、失敗のときは使う側がトップバーの下の帯で知らせる
+    description: 使う側が録音を止めて（一時停止を挟んだ録音は前と後を続けた 1 つの音声）`voice` を `transcribing` にし、`POST /w/{workspace}/api/transcriptions` へ送信する。入力欄に戻して返った文字をカーソルの位置へ挿入し、設定の挙動（無ければ `review`）が `review` なら挿入した全文を `POST /w/{workspace}/api/comments` へ送信してレビュー中に溜め、溜められたら入力欄を空にして `reviewed`（溜められなければ全文を残して `voice-failed`）、`send` なら挿入した全文を `POST /w/{workspace}/api/comments/send-now` へ送信して入力欄を空にし `sent`、`insert` なら送信せずに `inserted` にする（送信は利用者が「レビューに追加」を押したとき）。失敗は入力欄の中身を残して `voice-failed`。どの場合も `voice` を `idle` に戻す（503 のときは `disabled`）。`reviewed`・`sent` のときのフォーカスは制約「「レビューに追加」の後のフォーカス」に従い、それ以外は入力欄へ戻す。文字起こし中に入力欄が画面から消えても、返った文字は録音を始めた入力欄の下書きへ挿入して同じく扱い、失敗のときは使う側がトップバーの下の帯で知らせる
   - name: 押せないマイクを押す
     when: '`voice` が `disabled` のマイクのボタンを押したとき'
     value: '`onVoiceBlocked()`'
     description: 使う側が `status` を `voice-failed`（`voiceReason` と同じ文）にし、サービスが理由のときは `GET /w/{workspace}/api/transcription` を再読み込みして、使えるようになっていれば `voice` を `idle` に戻す
+  - name: 一時停止
+    when: 「一時停止」を押したとき（`voice` が `recording`）
+    value: '`onVoicePause()`'
+    description: 使う側が `MediaRecorder.pause()` で録音を止め、経過の時間と音量の取得を止めて `voice` を `paused` にする。フォーカスは同じ位置の「再開」に残る
+  - name: 再開
+    when: 「再開」を押したとき（`voice` が `paused`）
+    value: '`onVoiceResume()`'
+    description: 使う側が `MediaRecorder.resume()` で続きを録り、経過の時間と音量の取得を再開して `voice` を `recording` にする。フォーカスは同じ位置の「一時停止」に残る
 accessibility:
   - 「レビューに追加」はアイコンだけのボタンにし、読み上げの名前（`aria-label`）「レビューに追加」とツールチップ（`title`）「レビューに追加（Ctrl+Enter）」を持つ。本文のコピーのボタンは `aria-label`・`title` に「本文をコピー」を持つ
   - 入力欄にラベル「{ID} へのコメント」を常に見せ、入力欄の中の例示文をラベルの代わりにしない。`target` が無いときは `aria-label`「項目を指さないコメント」
@@ -439,11 +495,18 @@ accessibility:
   - 開閉のボタンは `aria-label`・`title` に、開いている間は「コメントの入力を閉じる」、閉じている間は「コメントの入力を開く」を持ち、`aria-expanded` で開閉を、`aria-controls` で開閉する範囲を指す
   - 下書きのマーカーは「下書き」を文字で出し、鉛筆のアイコンは読み上げから外す
   - マイクのボタンはアイコンだけのボタンにし、`aria-label`・`title` に「音声で入力」を持つ。押せないときは `aria-disabled="true"` でフォーカスを受けたまま、ツールチップに理由を出して `aria-describedby` から指す
-  - 録音中の × と ✓ はアイコンだけのボタンにし、`aria-label`・`title` にそれぞれ「キャンセル」（ツールチップは「キャンセル（録音を破棄）」）と「文字起こし」を持つ。文字起こし中は ✓ を「文字起こし中」にして押せなくする
+  - 録音中の一時停止と ✓ はアイコンだけのボタンにし、`aria-label` にそれぞれ「一時停止」と「文字起こし」、`title` に「録音を一時停止」と「文字起こし」を持つ。一時停止中の再開と録音を取り消すは、`aria-label` に「再開」と「録音を取り消す」、`title` に「録音を再開」と「録音を取り消す」を持つ。文字起こし中は ✓ を「文字起こし中」にして押せなくする
   - 録音を始めた・終えたことは結果の行（`role="status"`）の読み上げだけの「録音中」で伝え、経過の時間は読み上げない
   - 録音中の波形は読み上げから外す（`aria-hidden`）。録音を始めたらフォーカスを ✓ の「文字起こし」へ移し、録音を終えたら入力欄へ戻してカーソルを録音前の位置に置く（文字起こしの結果を溜めた・送信したときは制約「「レビューに追加」の後のフォーカス」に従い、戻さないときは ✓ の位置に戻した「レビューに追加」に置く）
-  - 'マイク・× ・✓ のボタンは「レビューに追加」と同じ大きさにし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
+  - 'マイク・一時停止・再開・録音を取り消す・✓ のボタンは「レビューに追加」と同じ大きさにし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
   - 画面の文言に文字起こしのサービスの名前（voice-paste）を出さない
   - トップバーの音声入力中の表示から戻ったときは、録音中なら ✓ の「文字起こし」へフォーカスを移す
+  - 録音の取り消しの確認のモーダルは `role="alertdialog"` にし、タイトルを `aria-labelledby`、説明を `aria-describedby` から指す。開いたら「キャンセル」へフォーカスを移してモーダルの中にフォーカスを閉じ込め、Esc・「キャンセル」で閉じたら「録音を取り消す」のボタンへフォーカスを戻す。外側の押下では閉じない
+  - 一時停止の間は、結果の行（`role="status"`）の読み上げだけの「一時停止中」で伝え、止まった経過の時間は読み上げない
 refs: []
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 録音の取り消しの確認のモーダル（`VoiceCancelDialog`、`frontend/src/shared/components/voice-cancel-dialog.tsx`） | 確認・confirm・Dialog・alertdialog・取り消し | 既定の保存の確認（`settings-confirm-dialog.tsx`）、`Dialog`・`DialogContent`（`shared/components/ui/dialog.tsx`） | 確認の中身（既定の値の比較と保存）が違うため、既定の保存の確認とは別に新規作成する。モーダルの土台は既存の `Dialog`・`DialogContent` を使用し、説明に `DialogDescription`（Base UI の `Dialog.Description`）を `ui/dialog.tsx` から追加で公開する |
