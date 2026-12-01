@@ -13,10 +13,6 @@ docs:
     new: false
     change: スレッドの見出しをパネルの幅に収め、向ける項目の ID を 1 行で表示する（#764）
     status: todo
-  - page: docs/component/CMP-695-4.tsx.yaml
-    new: false
-    change: 見出しのタイトルの長い値の扱いに、向ける項目の ID を折り返さない決まりを加える（#764）
-    status: todo
   - page: docs/screen/SCR-489-32.tsx.yaml
     new: false
     change: 見出しに元の場所へ移るボタンを加え、ボタンの並びと狭めたときの優先順位に入れる（#759）
@@ -49,6 +45,12 @@ docs:
     new: true
     change: 既存の PR のフォルダの Markdown を配信する管理用の YAML を新規作成する（#769）
     status: todo
+  - page: docs/component/CMP-489-48.tsx.yaml
+    new: false
+    change: 開いている項目の行を選択中の面で強調する引数 selectedId と状態 Selected・SelectedPinned、aria-current を加える（#759）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T14:15:39.471419+00:00'
 scope_out:
   - item: コメントのパネルのスレッドの見出しの、mdmark の部品のカスタム要素への置き換え
     reason: 要望に含まれない。#737 の置き換えで扱う

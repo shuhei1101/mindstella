@@ -70,7 +70,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T13:25:06.700384+00:00'
   - process: 部品設計
-    status: todo
+    status: done
+    note: 表（CMP-489-48）に開いている行の強調を加えた。項目のカード（CMP-649-1）は既に選択中の強調を持つ。スレッドの見出しの向ける項目の行（#764）は画面が描くため画面設計で扱い、CMP-695-4 は変えない
+    updated_by: planner
+    updated_at: '2026-12-01T14:15:43.302365+00:00'
   - process: 画面設計
     status: todo
   - process: モジュール構成設計
