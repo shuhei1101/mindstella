@@ -1,0 +1,664 @@
+# 単体テスト作成（Red）
+$ npx vitest run frontend/src/shared/core/voice.test.ts frontend/src/shared/stores/voice-store.test.ts frontend/src/shared/hooks/use-voice-input.test.ts frontend/src/shared/components/send-form.test.tsx frontend/src/features/comments/shared/reply-form.test.tsx frontend/src/features/comments/shared/review-edit-form.test.tsx frontend/src/shared/components/topbar.test.tsx frontend/src/shared/components/voice-cancel-dialog.test.tsx frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx frontend/src/features/comments/thread/thread-view.test.tsx frontend/src/features/comments/review/review-view.test.tsx
+
+fail は全て実装の無いこと（pauseVoice・resumeVoice・Recording.pause・onVoicePause が無い、修正の入力が PATCH を呼ばない）による。
+実装の前から pass したテスト（send_form_when_voice・send_form_when_voice_events・send_form_when_pause_resume_focus・reply_form_when_paused・review_edit_form_voice・topbar_when_voice・voice_cancel_dialog）は、モック作成で入れた frontend/src/shared/components/send-form.tsx（VoiceButtons・ActiveVoiceButtons）・voice-cancel-dialog.tsx・topbar.tsx（VoiceButton）・review-edit-form.tsx の振る舞いによる（commit 92dae0a8・9b665d2f・e52cfefc）。
+
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-pause-cancel-confirm
+
+ ❯ frontend/src/shared/stores/voice-store.test.ts (18 tests | 5 failed) 458ms
+   ❯ finishVoice の修正の入力 (1)
+     × finish_voice_when_review 10ms
+   ❯ pauseVoice (2)
+     × pause_voice 16ms
+     × pause_voice_when_not_recording 0ms
+   ❯ resumeVoice (1)
+     × resume_voice 1ms
+   ❯ finishVoice の一時停止 (1)
+     × finish_voice_when_paused 3ms
+ ❯ frontend/src/shared/core/voice.test.ts (11 tests | 1 failed) 33ms
+   ❯ startRecording の一時停止 (1)
+     × start_recording_pause 6ms
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts (7 tests | 2 failed) 2017ms
+   ❯ useVoiceInput の修正の入力 (2)
+     × use_voice_input_when_review 1080ms
+     × use_voice_input_pause 56ms
+ ❯ frontend/src/features/comments/review/review-view.test.tsx (5 tests | 1 failed) 2731ms
+   ❯ ReviewView の修正の音声入力 (2)
+     × review_view_when_edit_voice_edited 1275ms
+ ❯ frontend/src/features/comments/thread/thread-view.test.tsx (16 tests | 1 failed) 4054ms
+   ❯ ThreadView の修正の音声入力 (6)
+     × thread_view_when_edit_voice 1161ms
+ ❯ frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx (12 tests | 1 failed) 4047ms
+   ❯ DetailComments の修正の音声入力 (1)
+     × detail_comments_when_edit_voice 1139ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  frontend/src/shared/core/voice.test.ts > startRecording の一時停止 > start_recording_pause
+TypeError: recording.pause is not a function
+ ❯ frontend/src/shared/core/voice.test.ts:90:15
+     88|     const recording = await startRecording((level) => levels.push(leve…
+     89|     vi.advanceTimersByTime(WAVE_SAMPLE_MS);
+     90|     recording.pause();
+       |               ^
+     91|     vi.advanceTimersByTime(WAVE_SAMPLE_MS * 2);
+     92|     const whilePaused = { closed: media.closedContexts(), stopped: med…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/11]⎯
+
+ FAIL  frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_review
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-theme[39m=[32m"light"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div />[39m
+  [36m</body>[39m
+[36m</html>[39m
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:228:46
+    226|       expect(added).toEqual([]);
+    227|       if (action === "send") {
+    228|         await waitFor(() => expect(onEdited).toHaveBeenCalledTimes(1));
+       |                                              ^
+    229|         expect(edited).toEqual([{ body: "確認: 案 A にする" }]);
+    230|       }
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/11]⎯
+
+ FAIL  frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_pause
+TypeError: rendered.result.current.onVoicePause is not a function
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:260:39
+    258|     // 実行
+    259|     await act(() => rendered.result.current.onVoiceStart());
+    260|     act(() => rendered.result.current.onVoicePause());
+       |                                       ^
+    261|     const paused = rendered.result.current.voice;
+    262|     act(() => rendered.result.current.onVoiceResume());
+ ❯ node_modules/@testing-library/react/dist/act-compat.js:47:24
+ ❯ process.env.NODE_ENV.exports.act node_modules/react/cjs/react.development.js:890:22
+ ❯ node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:260:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/11]⎯
+
+ FAIL  frontend/src/shared/stores/voice-store.test.ts > finishVoice の修正の入力 > finish_voice_when_review
+AssertionError: expected [] to deeply equal [ { id: 'C-1', …(1) } ]
+
+- Expected
++ Received
+
+- [
+-   {
+-     "body": {
+-       "body": "確認: 案 A にする",
+-     },
+-     "id": "C-1",
+-   },
+- ]
++ []
+
+ ❯ frontend/src/shared/stores/voice-store.test.ts:319:26
+    317|         continue;
+    318|       }
+    319|       expect(api.edited).toEqual([{ id: "C-1", body: { body: "確認: 案 A …
+       |                          ^
+    320|       if (edit === 200 && mounted) expect(result.kind).toBe("edited");
+    321|       if (edit === 200 && !mounted) {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/11]⎯
+
+ FAIL  frontend/src/shared/stores/voice-store.test.ts > pauseVoice > pause_voice
+TypeError: pauseVoice is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:429:5
+    427|     vi.advanceTimersByTime(2000);
+    428|     // 実行
+    429|     pauseVoice();
+       |     ^
+    430|     vi.advanceTimersByTime(3000);
+    431|     const paused = { phase: readVoiceState().session?.phase, elapsed: …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/11]⎯
+
+ FAIL  frontend/src/shared/stores/voice-store.test.ts > pauseVoice > pause_voice_when_not_recording
+TypeError: pauseVoice is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:448:5
+    446|     installFakeWakeLock();
+    447|     // 実行: 録音していない
+    448|     pauseVoice();
+       |     ^
+    449|     // 検証
+    450|     expect(readVoiceState().session).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/11]⎯
+
+ FAIL  frontend/src/shared/stores/voice-store.test.ts > resumeVoice > resume_voice
+TypeError: resumeVoice is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:475:5
+    473|     await startVoice(D1);
+    474|     // 実行
+    475|     resumeVoice();
+       |     ^
+    476|     // 検証
+    477|     expect(media.resumedRecorders()).toBe(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/11]⎯
+
+ FAIL  frontend/src/shared/stores/voice-store.test.ts > finishVoice の一時停止 > finish_voice_when_paused
+TypeError: pauseVoice is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:490:5
+    488|     stubVoiceApi();
+    489|     await startVoice(D1);
+    490|     pauseVoice();
+       |     ^
+    491|     // 実行
+    492|     const result = await finishVoice({ body: "", start: 0, end: 0, act…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/11]⎯
+
+ FAIL  frontend/src/features/comments/review/review-view.test.tsx > ReviewView の修正の音声入力 > review_view_when_edit_voice_edited
+AssertionError: expected [] to have a length of 1 but got +0
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-theme[39m=[32m"light"[39m
+  [33mstyle[39m=[32m"--topbar-height: 0px;"[39m
+[36m>[39m
+  [36m<head>[39m
+    [36m<link[39m
+      [33mcrossorigin[39m=[32m"anonymous"[39m
+      [33mhref[39m=[32m"https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.css"[39m
+      [33mrel[39m=[32m"stylesheet"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex h-dvh flex-col overflow-hidden"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<header[39m
+              [33mclass[39m=[32m"relative z-30 flex h-13 items-center gap-4 bg-topbar-bg px-5 text-topbar-fg max-md:gap-px max-md:px-1.5 max-xs:px-1 md:max-lg:gap-2"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"flex min-w-0 flex-none items-center gap-2.5 max-md:hidden"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"size-5.5 flex-none text-mark"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2.2"[39m
+                  [33mviewBox[39m=[32m"0 0 32 32"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"8"[39m
+                    [33mcy[39m=[32m"16"[39m
+                    [33mr[39m=[32m"4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16h5M17 16V7h5M17 16v9h5"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"7"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"25"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"font-bold tracking-tight max-xs:hidden"[39m
+                [36m>[39m
+                  [0mmindstella[0m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"min-w-0 shrink grow-0 basis-auto truncate text-small text-topbar-fg-2 max-lg:hidden"[39m
+                [33mtitle[39m=[32m"要件出しのスキル mindmap を設計する"[39m
+              [36m>[39m
+                [0m要件出しのスキル mindmap を設計する[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"flex-1 basis-0"[39m
+              [36m/>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"group/tip relative inline-flex flex-none"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-busy[39m=[32m"false"[39m
+                  [33maria-label[39m=[32m"最新の記録を読み込む"[39m
+                  [33mclass[39m=[32m"relative inline-grid size-8 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg disabled:cursor-default max-md:w-7 max-md:flex-none max-xs:w-6"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 12a9 9 0 1 1-3-6.7L21 8"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 3v5h-5"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                [36m</button>[39m
+                [36m<span[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"absolute top-full z-40 hidden pt-1.5 group-hover/tip:block group-has-focus-visible/tip:block in-data-tipsoff:hidden! left-0"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"block w-max max-w-64 rounded-control bg-foreground px-2 py-1 text-small font-normal text-background"[39m
+                  [36m>[39m
+                    [0m最新の記録を読み込む[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"group/tip relative inline-flex flex-none"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+                  [33maria-label[39m=[32m"すべての項目を検索"[39m
+                  [33mclass[39m=[32m"relative flex h-8 flex-none cursor-pointer items-center gap-1.5 rounded-control border border-topbar-line bg-transparent pr-1.5 pl-2 text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg max-lg:w-8 max-lg:justify-center max-lg:p-0 max-md:w-7 max-md:flex-none max-xs:w-6"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                  [36m>[39m
+                    [36m<circle[39m
+                      [33mcx[39m=[32m"11"[39m
+                      [33mcy[39m=[32m"11"[39m
+                      [33mr[39m=[32m"7"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"m20 20-3.5-3.5"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                  [36m<kbd[39m
+                    [33mclass[39m=[32m"rounded-kbd border border-topbar-line px-1.25 font-mono tex...
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ frontend/src/features/comments/review/review-view.test.tsx:149:40
+    147|     await userEvent.click(await screen.findByRole("button", { name: "文…
+    148|     // 検証
+    149|     await waitFor(() => expect(edited).toHaveLength(1));
+       |                                        ^
+    150|     expect(edited[0]).toMatchObject({ body: expect.stringContaining("案…
+    151|     expect(added).toEqual([]);
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/11]⎯
+
+ FAIL  frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView の修正の音声入力 > thread_view_when_edit_voice
+AssertionError: expected [] to deeply equal [ { id: 'C-1', body: '確認: 案 A にする' } ]
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-theme[39m=[32m"light"[39m
+  [33mstyle[39m=[32m"--topbar-height: 0px;"[39m
+[36m>[39m
+  [36m<head>[39m
+    [36m<link[39m
+      [33mcrossorigin[39m=[32m"anonymous"[39m
+      [33mhref[39m=[32m"https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@develop/dist/index.css"[39m
+      [33mrel[39m=[32m"stylesheet"[39m
+    [36m/>[39m
+  [36m</head>[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex h-dvh flex-col overflow-hidden"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<header[39m
+              [33mclass[39m=[32m"relative z-30 flex h-13 items-center gap-4 bg-topbar-bg px-5 text-topbar-fg max-md:gap-px max-md:px-1.5 max-xs:px-1 md:max-lg:gap-2"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"flex min-w-0 flex-none items-center gap-2.5 max-md:hidden"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"size-5.5 flex-none text-mark"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2.2"[39m
+                  [33mviewBox[39m=[32m"0 0 32 32"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"8"[39m
+                    [33mcy[39m=[32m"16"[39m
+                    [33mr[39m=[32m"4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16h5M17 16V7h5M17 16v9h5"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"7"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"25"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"font-bold tracking-tight max-xs:hidden"[39m
+                [36m>[39m
+                  [0mmindstella[0m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"min-w-0 shrink grow-0 basis-auto truncate text-small text-topbar-fg-2 max-lg:hidden"[39m
+                [33mtitle[39m=[32m"要件出しのスキル mindmap を設計する"[39m
+              [36m>[39m
+                [0m要件出しのスキル mindmap を設計する[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"flex-1 basis-0"[39m
+              [36m/>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"group/tip relative inline-flex flex-none"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-busy[39m=[32m"false"[39m
+                  [33maria-label[39m=[32m"最新の記録を読み込む"[39m
+                  [33mclass[39m=[32m"relative inline-grid size-8 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg disabled:cursor-default max-md:w-7 max-md:flex-none max-xs:w-6"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 12a9 9 0 1 1-3-6.7L21 8"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 3v5h-5"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                [36m</button>[39m
+                [36m<span[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"absolute top-full z-40 hidden pt-1.5 group-hover/tip:block group-has-focus-visible/tip:block in-data-tipsoff:hidden! left-0"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"block w-max max-w-64 rounded-control bg-foreground px-2 py-1 text-small font-normal text-background"[39m
+                  [36m>[39m
+                    [0m最新の記録を読み込む[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"group/tip relative inline-flex flex-none"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+                  [33maria-label[39m=[32m"すべての項目を検索"[39m
+                  [33mclass[39m=[32m"relative flex h-8 flex-none cursor-pointer items-center gap-1.5 rounded-control border border-topbar-line bg-transparent pr-1.5 pl-2 text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg max-lg:w-8 max-lg:justify-center max-lg:p-0 max-md:w-7 max-md:flex-none max-xs:w-6"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                  [36m>[39m
+                    [36m<circle[39m
+                      [33mcx[39m=[32m"11"[39m
+                      [33mcy[39m=[32m"11"[39m
+                      [33mr[39m=[32m"7"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"m20 20-3.5-3.5"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                  [36m<kbd[39m
+                    [33mclass[39m=[32m"rounded-kbd border border-topbar-line px-1.25 font-mono tex...
+
+- Expected
++ Received
+
+- [
+-   {
+-     "body": "確認: 案 A にする",
+-     "id": "C-1",
+-   },
+- ]
++ []
+
+ ❯ frontend/src/features/comments/thread/thread-view.test.tsx:307:40
+    305|     await userEvent.click(await within(edit).findByRole("button", { na…
+    306|     // 検証: 設定の挙動が send なので、挿入した全文で書き込みを修正して修正の入力を閉じ、その書き込みの修正のアイコンへフォー…
+    307|     await waitFor(() => expect(edited).toEqual([{ id: "C-1", body: "確認…
+       |                                        ^
+    308|     await waitFor(() => expect(screen.queryByRole("textbox", { name: "…
+    309|     await waitFor(() => expect(screen.getByRole("button", { name: "TH-…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/11]⎯
+
+ FAIL  frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx > DetailComments の修正の音声入力 > detail_comments_when_edit_voice
+AssertionError: expected [] to deeply equal [ { id: 'C-1', body: '確認: 案 A にする' } ]
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-theme[39m=[32m"light"[39m
+  [33mstyle[39m=[32m"--topbar-height: 0px;"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex h-dvh flex-col overflow-hidden"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<header[39m
+              [33mclass[39m=[32m"relative z-30 flex h-13 items-center gap-4 bg-topbar-bg px-5 text-topbar-fg max-md:gap-px max-md:px-1.5 max-xs:px-1 md:max-lg:gap-2"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"flex min-w-0 flex-none items-center gap-2.5 max-md:hidden"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"size-5.5 flex-none text-mark"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2.2"[39m
+                  [33mviewBox[39m=[32m"0 0 32 32"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"8"[39m
+                    [33mcy[39m=[32m"16"[39m
+                    [33mr[39m=[32m"4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16h5M17 16V7h5M17 16v9h5"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"7"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"25"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"font-bold tracking-tight max-xs:hidden"[39m
+                [36m>[39m
+                  [0mmindstella[0m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"min-w-0 shrink grow-0 basis-auto truncate text-small text-topbar-fg-2 max-lg:hidden"[39m
+                [33mtitle[39m=[32m"要件出しのスキル mindmap を設計する"[39m
+              [36m>[39m
+                [0m要件出しのスキル mindmap を設計する[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"flex-1 basis-0"[39m
+              [36m/>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"group/tip relative inline-flex flex-none"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-busy[39m=[32m"false"[39m
+                  [33maria-label[39m=[32m"最新の記録を読み込む"[39m
+                  [33mclass[39m=[32m"relative inline-grid size-8 flex-none cursor-pointer place-items-center rounded-control border-0 bg-transparent text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg disabled:cursor-default max-md:w-7 max-md:flex-none max-xs:w-6"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 12a9 9 0 1 1-3-6.7L21 8"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M21 3v5h-5"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                [36m</button>[39m
+                [36m<span[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"absolute top-full z-40 hidden pt-1.5 group-hover/tip:block group-has-focus-visible/tip:block in-data-tipsoff:hidden! left-0"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"block w-max max-w-64 rounded-control bg-foreground px-2 py-1 text-small font-normal text-background"[39m
+                  [36m>[39m
+                    [0m最新の記録を読み込む[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"group/tip relative inline-flex flex-none"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+                  [33maria-label[39m=[32m"すべての項目を検索"[39m
+                  [33mclass[39m=[32m"relative flex h-8 flex-none cursor-pointer items-center gap-1.5 rounded-control border border-topbar-line bg-transparent pr-1.5 pl-2 text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg max-lg:w-8 max-lg:justify-center max-lg:p-0 max-md:w-7 max-md:flex-none max-xs:w-6"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                  [36m>[39m
+                    [36m<circle[39m
+                      [33mcx[39m=[32m"11"[39m
+                      [33mcy[39m=[32m"11"[39m
+                      [33mr[39m=[32m"7"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"m20 20-3.5-3.5"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                  [36m<kbd[39m
+                    [33mclass[39m=[32m"rounded-kbd border border-topbar-line px-1.25 font-mono text-count whitespace-nowrap max-lg:hidden"[39m
+                  [36m>[39m
+                    [0mCtrl+K[0m
+                  [36m</kbd>[39m
+                [36m</button>[39m
+                [36m<span[39m
+                  [33maria-hidden[...
+
+- Expected
++ Received
+
+- [
+-   {
+-     "body": "確認: 案 A にする",
+-     "id": "C-1",
+-   },
+- ]
++ []
+
+ ❯ frontend/src/features/detail/detail-panel/components/detail-comments.test.tsx:353:40
+    351|     await userEvent.click(await within(edit).findByRole("button", { na…
+    352|     // 検証: 設定の挙動が send なので、挿入した全文で書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す
+    353|     await waitFor(() => expect(edited).toEqual([{ id: "C-1", body: "確認…
+       |                                        ^
+    354|     await waitFor(() => expect(within(panel).queryByRole("textbox", { …
+    355|     await waitFor(() => expect(within(panel).getByRole("button", { nam…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/11]⎯
+
+
+ Test Files  6 failed | 5 passed (11)
+      Tests  11 failed | 92 passed (103)
+   Start at  22:44:50
+   Duration  7.03s (tests 45%, environment 24%, transform 13%, import 12%, setup 5%)
+
+    Isolate  11 workers spawned · ~931ms startup each (spawn + environment, per file)
+             at least ~532ms faster with isolate: false — reuses workers across files instead of one per file
+
