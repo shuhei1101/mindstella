@@ -64,3 +64,4 @@ refs:
   - MOD-489-164#
 test_files:
   - tests/unit/scripts/test_remove_network_look.py
+visibility: internal

@@ -6,7 +6,7 @@ import { stubRecords } from "@/testing/msw/fixtures";
 import { renderRoute } from "@/testing/render";
 
 describe("ListScreen", () => {
-  // 絞り込みの値と値を加える処理をストアへ渡す（正常系）
+  // 絞り込みの値と値を加える処理をストアへ引き渡す（正常系）
   test("list_screen_when_candidates", async () => {
     // 準備
     stubRecords({ tasks: [{ id: "T-1", title: "作業 1", status: "保留", kind: "作業" }] });
@@ -37,12 +37,13 @@ describe("ListScreen favorites", () => {
 
   // カードでお気に入りが先頭、お気に入りだけでチップが出る（正常系）
   test.each([
-    { stored: { favorites: ["A-3"] }, expected: ["A-3", "A-2", "A-1"], chip: false },
-    { stored: { favorites: ["A-3"], favoritesOnly: true }, expected: ["A-3"], chip: true },
+    { stored: {}, expected: ["A-3", "A-2", "A-1"], chip: false },
+    { stored: { favoritesOnly: true }, expected: ["A-3"], chip: true },
   ])("list_screen_when_favorites $stored", async ({ stored, expected, chip }) => {
     // 準備
     localStorage.setItem("mindmap-preview", JSON.stringify(stored));
     stubRecords({
+      favorites: ["A-3"],
       docs: [
         { id: "A-1", title: "資料 1", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
         { id: "A-2", title: "資料 2", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-03T00:00:00+00:00" },

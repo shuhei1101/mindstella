@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from "vitest";
 import { ChipsInput } from "@/shared/components/chips-input";
 
 describe("ChipsInput", () => {
-  // 値を足す（正常系）
+  // 値を追加する（正常系）
   test("chips_input", async () => {
     // 準備
     const onChange = vi.fn();
@@ -27,7 +27,7 @@ describe("ChipsInput", () => {
     expect(onChange).toHaveBeenCalledWith(["二"], "一");
   });
 
-  // 誤りを返した値は追加せず、入力欄の直下に原因を出す（正常系）
+  // 誤りを返却した値は追加せず、入力欄の直下に原因を出す（正常系）
   test("chips_input_when_validate", async () => {
     // 準備
     const onChange = vi.fn();

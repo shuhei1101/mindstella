@@ -29,7 +29,7 @@ export const addDefaults = (kind: Kind, today: string): Record<string, unknown> 
   return defaults[kind];
 };
 
-/** 案の操作を `value` の `options` に当てる（`adopt` では選んだ案だけを採用にし、状態を決定済みにする） */
+/** 案の操作を `value` の `options` に適用する（`adopt` では選んだ案だけを採用にし、状態を決定済みにする） */
 const applyOption = (value: Record<string, unknown>, { op, key, value: input }: EditChange): void => {
   let options = ((value["options"] as Option[] | undefined) ?? []).map((option) => ({ ...option }));
   const content = (input as { content?: string } | null)?.content ?? "";
@@ -47,7 +47,7 @@ const applyOption = (value: Record<string, unknown>, { op, key, value: input }: 
   else value["options"] = options;
 };
 
-/** 送信の並び。前の送信が終わってから次を送る */
+/** 送信の並び。前の送信が終わってから次を送信する */
 type AddSend = { target: string | null; value: Record<string, unknown>; tail: Promise<void> };
 
 export type ItemAddPanelProps = { kind: Kind; target: string | null; index: RecordIndex; edits: readonly PendingEdit[] };
@@ -72,7 +72,7 @@ export const ItemAddPanel = ({ kind, target, index, edits }: ItemAddPanelProps) 
       else next[change.key] = change.value;
       current.value = next;
       setValue(next);
-      // タイトルを書くまでは溜めない
+      // タイトルを書き込むまでは溜めない
       if (current.target === null && (typeof next["title"] !== "string" || next["title"].trim() === "")) return;
       try {
         setFailure(null);

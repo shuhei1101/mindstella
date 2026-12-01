@@ -36,11 +36,11 @@ UPDATE_TIMEOUT_MS = 10_000
 # 改行の無い 3000 文字を超える書き込みの本文（スレッドのタイトルは書き込みの 1 行目になる）
 LONG_FIRST_LINE = "長文の音声入力の書き込みから作ったスレッドのタイトル。" * 120
 
-# 見出しのタイトルを省略する行数の上限（2 行に余裕を足した値）と、全文を開いた間の最大の高さ（px）
+# 見出しのタイトルを省略する行数の上限（2 行に余裕を追加した値）と、全文を開いた間の最大の高さ（px）
 CLAMP_LINES_LIMIT = 2.5
 TITLE_EXPANDED_MAX_PX = 288
 
-# 要素の高さが行の高さの何行分かを返す
+# 要素の高さが行の高さの何行分かを返却する
 TITLE_LINES_JS = "(element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)"
 
 # 指で操作するスマホの画面幅と高さ
@@ -60,18 +60,18 @@ WIDE_BODY = (
 
 
 def _panel(page: Page) -> Locator:
-    """コメントの一覧のパネルを返す。"""
+    """コメントの一覧のパネルを返却する。"""
     return page.get_by_role("dialog", name="コメント")
 
 
 def _open(page: Page, spa_comments_preview: tuple[str, Path], thread: str) -> Page:
-    """スレッドを開いた画面を返す。"""
+    """スレッドを開いた画面を返却する。"""
     url, _ = spa_comments_preview
     return open_spa(page, url, f"?tab=decisions&panel=comments&thread={thread}")
 
 
 def test_back(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """「一覧へ戻る」でスレッドの一覧へ戻り、開いていた行へフォーカスを戻す。入力欄の外の Esc も同じ（正常系）。"""
+    """「一覧へ戻る」でスレッドの一覧へ戻り、開いていた行へフォーカスを戻す。入力欄の外部の Esc も同じ（正常系）。"""
     # 準備
     _open(page, spa_comments_preview, "TH-2")
     # 実行
@@ -118,7 +118,7 @@ def test_post_thread_id_link_action(page: Page, write_review_preview: WriteRevie
 
 
 def test_change_status(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """「クローズにする」は理由を聞かずに状態を書き、一覧へ戻って次の行へフォーカスを移す（履歴に積まない）（正常系）。"""
+    """「クローズにする」は理由を聞かずに状態を書き込み、一覧へ戻って次の行へフォーカスを移す（履歴に追加しない）（正常系）。"""
     # 準備
     _, root = spa_comments_preview
     _open(page, spa_comments_preview, "TH-2")
@@ -159,7 +159,7 @@ def test_normal_when_pressed_again_while_closing(page: Page, spa_comments_previe
     _open(page, spa_comments_preview, "TH-2")
     held = hold_requests(page, "**/api/threads/*", "PATCH")
     button = _panel(page).get_by_role("button", name="クローズにする")
-    # 幅は文字のフォントを読み終えてから測る（読み終える前の幅と比べない）
+    # 幅は文字のフォントを読み込み終えてから測る（読み込み終える前の幅と比べない）
     page.evaluate("document.fonts.ready")
     box = button.bounding_box()
     assert box is not None
@@ -174,7 +174,7 @@ def test_normal_when_pressed_again_while_closing(page: Page, spa_comments_previe
 
 
 def test_status_failed(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """状態を書き換えられなかったとき、理由を `role="alert"` で出してこの画面に留まり、次に押すと送信の前に理由を消す（異常系）。"""
+    """状態を書き換えられなかったとき、理由を `role="alert"` で出してこの画面に留まり、次に押すと送信の前に理由を削除する（異常系）。"""
     # 準備
     _open(page, spa_comments_preview, "TH-2")
     page.route("**/api/threads/TH-2", lambda route: route.abort())
@@ -183,7 +183,7 @@ def test_status_failed(page: Page, spa_comments_preview: tuple[str, Path]) -> No
     # 検証
     expect(_panel(page).get_by_role("alert")).to_have_text("クローズにできませんでした。サーバーが止まっています。再起動してから押してください。")
     assert "thread=TH-2" in page.url
-    # 実行（もう一度押す。送信を留めて、送信の前の表示を確かめる）
+    # 実行（もう一度押す。送信を留めて、送信の前の表示を確認する）
     page.unroute("**/api/threads/TH-2")
     held = hold_requests(page, "**/api/threads/*", "PATCH")
     _panel(page).get_by_role("button", name="クローズにする").click()
@@ -193,7 +193,7 @@ def test_status_failed(page: Page, spa_comments_preview: tuple[str, Path]) -> No
 
 
 def test_heading(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """見出しに状態の札と題（要約）を出す（正常系）。"""
+    """見出しに状態の札とタイトル（要約）を出す（正常系）。"""
     # 準備・実行
     _open(page, spa_comments_preview, "TH-1")
     heading = _panel(page).get_by_role("heading", level=2, name="D-1 の案の相談")
@@ -215,7 +215,7 @@ def test_target(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
 
 
 def test_tags(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """スレッドのタグを # の印つきで並べ、押せない（正常系）。"""
+    """スレッドのタグを # のマーカーつきで並べ、押せない（正常系）。"""
     # 準備・実行
     _open(page, spa_comments_preview, "TH-1")
     # 検証
@@ -240,7 +240,7 @@ def test_posts(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
 
 
 def test_removed(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """レビュー中の返信を消すと元の場所に「コメントを削除しました。」と「元に戻す」を出し、「元に戻す」で戻す（正常系）。"""
+    """レビュー中の返信を削除すると元の場所に「コメントを削除しました。」と「元に戻す」を出し、「元に戻す」で戻す（正常系）。"""
     # 準備
     _open(page, spa_comments_preview, "TH-1")
     # 実行
@@ -254,7 +254,7 @@ def test_removed(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
 
 
 def test_reply(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """返信を溜めると入力欄を空にし、書き込みの並びの末尾に足して、入口の件数を描き直す（正常系）。"""
+    """返信を溜めると入力欄を空にし、書き込みの並びの末尾に追加して、起点の件数を描き直す（正常系）。"""
     # 準備
     _, root = spa_comments_preview
     _open(page, spa_comments_preview, "TH-2")
@@ -281,7 +281,7 @@ def test_closed_notice(page: Page, spa_comments_preview: tuple[str, Path]) -> No
 
 
 def test_pending_notice(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """まだ送っていない新規スレッドは「まだ送信していないスレッドです。」を出し、状態を変えるボタンと返信の入力を出さない（正常系）。"""
+    """まだ送信していない新規スレッドは「まだ送信していないスレッドです。」を出し、状態を変えるボタンと返信の入力を出さない（正常系）。"""
     # 準備・実行
     _open(page, spa_comments_preview, "C-41")
     # 検証
@@ -449,7 +449,7 @@ EIGHT_LINES = "\n".join(f"{index} 行目" for index in range(1, 9))
 
 
 def _long_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, Any]:
-    """古い長い書き込み 6 件と、最新の長い書き込みを持つスレッドを返す（並びは画面の高さを超える）。"""
+    """旧長い書き込み 6 件と、最新の長い書き込みを持つスレッドを返却する（並びは画面の高さを超える）。"""
     posts = [make_post(f"TH-1-{index}", author="ai" if index % 2 == 0 else "user", body=EIGHT_LINES, read=True, created=f"2026-11-0{index}T00:00:00+00:00") for index in range(1, 8)]
     return make_thread("TH-1", *posts, target="D-1", summary="長いスレッドのタイトル。" * 8)
 
@@ -463,7 +463,7 @@ def test_open_latest(page: Page, write_review_preview: WriteReviewPreview, make_
     latest = _panel(page).locator("article[data-post-id='TH-1-7']")
     # 検証
     expect(latest).to_be_focused()
-    # 先頭を並びの上端に合わせる。その位置が一番下を超えるときは一番下まで送る
+    # 先頭を並びの上端に合わせる。その位置が一番下を超えるときは一番下まで送信する
     placed = latest.evaluate(
         """(article) => {
           const list = article.closest('ol');
@@ -518,7 +518,7 @@ def test_title_collapsed_on_scroll(page: Page, write_review_preview: WriteReview
 
 
 def _first_long_post_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, Any]:
-    """3000 文字を超える 1 件の書き込みから作り、要約を持たないスレッド（タイトルは書き込みの 1 行目）を返す。"""
+    """3000 文字を超える 1 件の書き込みから作り、要約を持たないスレッド（タイトルは書き込みの 1 行目）を返却する。"""
     return make_thread("TH-1", make_post("TH-1-1", body=LONG_FIRST_LINE, read=True))
 
 
@@ -642,7 +642,7 @@ def test_post_id_touch_action(browser: Browser, write_review_preview: WriteRevie
 
 
 def test_removed_style(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """削除した書き込みの行は左の線だけで示し、カードの見た目（枠線・角丸・背景色の組）を重ねない（正常系）。"""
+    """削除した書き込みの行は左の線だけで示し、カードの確認した目（枠線・角丸・背景色の組）を重ねない（正常系）。"""
     # 準備
     _open(page, spa_comments_preview, "TH-1")
     # 実行

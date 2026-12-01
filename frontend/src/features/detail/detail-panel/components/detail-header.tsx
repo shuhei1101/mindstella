@@ -4,6 +4,7 @@ import type { LookupRecordId } from "@/shared/core/record-ids";
 import { BodyFormatBadge } from "@/shared/components/body-format-badge";
 import { BodyToc } from "@/shared/components/body-toc";
 import { DocExportControl } from "@/shared/components/doc-export-menu";
+import { FavoriteToggle } from "@/shared/components/favorite-toggle";
 import { Icon } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
 import { SiblingNav, type SiblingNavProps } from "@/shared/components/sibling-nav";
@@ -11,6 +12,7 @@ import { Button } from "@/shared/components/ui/button";
 import type { PendingMarkKind } from "@/shared/core/edits";
 import type { TocEntry } from "@/shared/core/body-toc";
 import { cn } from "@/shared/lib/cn";
+import { useFavorites } from "@/shared/hooks/use-favorites";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useShortcut } from "@/shared/hooks/use-shortcut";
 import { bodyFormatOf, KIND_LABEL, type Item, type Kind, type RecordIndex } from "@/shared/core/records";
@@ -27,7 +29,7 @@ export type DetailHeaderProps = {
   /** コメントの一覧のボタンに出す件数。0 のときはバッジを描かない */
   commentCount?: number;
   pending: PendingMarkKind | null;
-  /** 本文の先頭のタイトルがスクロール領域の上へ外れているか（外れている間だけ見出しにタイトルを出す） */
+  /** 本文の先頭のタイトルがスクロール領域の上へ除外されているか（除外されている間だけ見出しにタイトルを出す） */
   showTitle: boolean;
   /** 見出しのタイトルの中の ID から記録の項目・スレッドを検索する */
   lookup: LookupRecordId;
@@ -40,7 +42,7 @@ export type DetailHeaderProps = {
   toc?: readonly TocEntry[];
   /** 目次で押した見出し */
   onHeading?: (slug: string) => void;
-  /** 元の画面の今の並び。null・渡さないとき（一覧から開いていないとき）は前後の項目へ移るボタンを描かず、キーも受けない */
+  /** 元の画面の今の並び。null・引き渡さないとき（一覧から開いていないとき）は前後の項目へ移るボタンを描かず、キーも受けない */
   sibling?: SiblingNavProps | null;
 };
 
@@ -59,7 +61,7 @@ const CommentListButton = ({ id, count, onOpen }: { id: string; count: number; o
   </Button>
 );
 
-/** 一覧の並びの前後へ移る `k`・`j` を受け、受けている間だけボタンに添えるキーを返す */
+/** 一覧の並びの前後へ移る `k`・`j` を受け、受けている間だけボタンに添えるキーを返却する */
 const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"] => {
   const prevKey = useShortcut("item.prev", () => sibling?.onPrev(), sibling !== null && sibling.position > 1);
   const nextKey = useShortcut("item.next", () => sibling?.onNext(), sibling !== null && sibling.position < sibling.total);
@@ -69,6 +71,7 @@ const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"
 export const DetailHeader = ({ item, kind, index, full, editable, editing, comments, commentCount = 0, pending, showTitle, lookup, onOpenRecord, onToggleEdit, onToggleFull, onClose, toc = [], onHeading, sibling = null }: DetailHeaderProps) => {
   const { canBack, canForward, openItemComments, backItem, forwardItem } = usePreviewSearch();
   const siblingKeys = useSiblingKeys(sibling);
+  const favorites = useFavorites();
   const format = bodyFormatOf(item.body);
   const source = kind === "docs" && format === "md" && !editing ? index.data.bodies[item.body ?? ""] : undefined;
   const editLabel = editing ? "編集を終える" : "編集する";
@@ -86,6 +89,7 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, comme
         <span inert={!showTitle} title={item.title} className={cn("min-w-0 flex-1 truncate text-small transition-opacity duration-150 motion-reduce:transition-none", !showTitle && "opacity-0")}>
           <RecordText text={item.title} mode="link" lookup={lookup} onOpen={onOpenRecord} />
         </span>
+        <FavoriteToggle title={item.title} on={favorites.ids.has(item.id)} disabled={favorites.disabled} onToggle={() => { favorites.toggle(item.id); }} className="size-8" />
         {editable ? (
           <Button variant="outline" aria-pressed={editing} title={editLabel} onClick={onToggleEdit}>
             <Icon name="edit" />

@@ -44,3 +44,4 @@ functions:
         expected: '`onOpen` が 1 回呼ばれる'
 notes:
   単体テスト: 同じフォルダの `use-search-shortcut.test.tsx` に置く
+visibility: internal

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "vitest";
 
 import { embeddedResponse, isEmbedded, readEmbeddedData, resetEmbeddedDataForTest } from "@/shared/core/embedded";
 
-/** 記録の mindmap-data の要素を body に置く */
+/** 記録の mindmap-data の要素を body に配置する */
 const placeData = (text: string) => {
   const element = document.createElement("script");
   element.type = "application/json";
@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("readEmbeddedData", () => {
-  // 要素の中身の JSON を返す（正常系）
+  // 要素の中身の JSON を返却する（正常系）
   test("read_embedded_data", () => {
     // 準備
     placeData('{"settings":{}}');
@@ -57,7 +57,7 @@ describe("isEmbedded", () => {
 });
 
 describe("embeddedResponse", () => {
-  // 記録と空の応答を返す（正常系）
+  // 記録と空の応答を返却する（正常系）
   test("embedded_response", () => {
     // 準備
     placeData('{"settings":{"summary":"家計簿"}}');

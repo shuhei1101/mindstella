@@ -1,4 +1,4 @@
-"""絞り込みのプリセットのタグの式の検証・項目への当てはめと件数の計算と、`config.yaml` の `presets` の作成・更新・削除。"""
+"""絞り込みのプリセットのタグの式の検証・項目への適用はめと件数の計算と、`config.yaml` の `presets` の作成・更新・削除。"""
 
 from __future__ import annotations
 
@@ -197,7 +197,7 @@ def create_preset_from_preview(root: Path, body: dict[str, Any]) -> dict[str, An
     # 式が構造に合わない
     if lines:
         raise SettingsInvalidError("、".join(lines))
-    # 崩れた config.yaml の上には書き足さない
+    # 崩れた config.yaml の上には追記しない
     _, problems = check_settings(root)
     if problems:
         raise build_mismatch_error(problems)

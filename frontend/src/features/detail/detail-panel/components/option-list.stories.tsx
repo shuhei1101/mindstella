@@ -33,7 +33,7 @@ type Story = StoryObj<typeof meta>;
 /** 未決定で、まだ選んでいない。どの案のカードにも「この案を選ぶ」を出す */
 export const NotChosen: Story = { render: () => <Interactive initial={null} /> };
 
-/** 案 B を一言なしで選んだ。選んだカードの枠と「選択済み」の札の線を破線にし、取り消すを出す */
+/** 案 B を一言なしで選んだ。選んだカードのブロックと「選択済み」の札の線を破線にし、取り消すを出す */
 export const Chosen: Story = { render: () => <Interactive initial={{ key: "B" }} /> };
 
 /** 案 B を一言つきで選んだ */

@@ -42,15 +42,15 @@ export type OptionListProps = {
   options: readonly Option[];
   previous: readonly Option[] | null;
   marks?: Record<string, ReactNode>;
-  /** 利用者が選んだ案。`onChoose` を渡したときだけ使う */
+  /** 利用者が選んだ案。`onChoose` を引き渡したときだけ使用する */
   choice?: OptionChoice | null;
-  /** 案を選んで確定したとき。渡したときだけ、未決定の検討事項の案のカードに選ぶ操作を出す */
+  /** 案を選んで確定したとき。引き渡したときだけ、未決定の検討事項の案のカードに選ぶ操作を出す */
   onChoose?: (choice: OptionChoice) => void;
   /** 選んだ案を取り消したとき */
   onCancelChoice?: () => void;
 };
 
-/** 案を選ぶ操作の帯。押すと一言の入力と確定を出す */
+/** 案を選ぶ操作のバー。押すと一言の入力と確定を出す */
 const ChooseBar = ({ optionKey, chosen, sent, note, onChoose, onCancel }: { optionKey: string; chosen: boolean; sent: boolean; note: string | undefined; onChoose: (choice: OptionChoice) => void; onCancel: (() => void) | undefined }) => {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(note ?? "");
@@ -117,7 +117,7 @@ const ChooseBar = ({ optionKey, chosen, sent, note, onChoose, onCancel }: { opti
   );
 };
 
-/** 案のカードに渡す、選ぶ操作の状態 */
+/** 案のカードに引き渡す、選ぶ操作の状態 */
 type ChooseState = { chosen: boolean; sent: boolean; note: string | undefined; onChoose: (choice: OptionChoice) => void; onCancel: (() => void) | undefined };
 
 /** 案のカード 1 枚 */
@@ -180,7 +180,7 @@ export const OptionList = ({ options, previous, marks = {}, choice = null, onCho
   const compare = previous !== null;
   const removed = (previous ?? []).filter((entry) => !options.some((option) => option.key === entry.key));
   const decided = options.some((option) => option.adopted === true);
-  // 選ぶ操作は onChoose を受けたときだけ出す（選べる状態かは使う側が決める）。差分の表示の間は出さない
+  // 選ぶ操作は onChoose を受けたときだけ出す（選べる状態かは使用する側が決める）。差分の表示の間は出さない
   const choosable = onChoose !== undefined && !compare;
   return (
     <div className="flex flex-col gap-2">

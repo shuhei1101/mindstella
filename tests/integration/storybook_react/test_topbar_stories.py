@@ -21,13 +21,13 @@ WIDE_SIZE = {"width": 1441, "height": 600}
 # 塗りが無いときの背景色
 TRANSPARENT = "rgba(0, 0, 0, 0)"
 
-# 要素の背景色を読む
+# 要素の背景色を読み込む
 BACKGROUND_SCRIPT = "e => getComputedStyle(e).backgroundColor"
 
-# 検索の入口が中央に寄っているとみなす左右の余白の差（ピクセル）
+# 検索の起点が中央に寄っているとみなす左右の余白の差（ピクセル）
 CENTER_TOLERANCE_PX = 2
 
-# コメントのボタン・テーマの切り替え・検索の入口・題名・右のボタンの群（表示の設定・絞り込み・コメントのうち一番左のもの）の左右の位置を同じ瞬間に読む
+# コメントのボタン・テーマの切り替え・検索の起点・題名・右のボタンの群（表示の設定・絞り込み・コメントのうち一番左のもの）の左右の位置を同じ瞬間に読み込む
 TOPBAR_BOXES_SCRIPT = """() => {
   const box = (selector) => {
     const r = document.querySelector(selector).getBoundingClientRect();
@@ -44,7 +44,7 @@ TOPBAR_BOXES_SCRIPT = """() => {
   };
 }"""
 
-# 開いている画面のタブ・入口の key を読む
+# 開いている画面のタブ・起点の key を読み込む
 CURRENT_SCRIPT = """() => [...document.querySelectorAll('nav[aria-label=項目の種類] a[aria-current="page"]')].map(a => a.dataset.tab)"""
 
 
@@ -61,7 +61,7 @@ def test_overview(open_story: OpenStory) -> None:
 
 
 def test_long_title(open_story: OpenStory) -> None:
-    """題名が長いと 1 行で末尾を省略し、検索の入口とテーマの切り替えを押し出さない（正常系）。"""
+    """題名が長いと 1 行で末尾を省略し、検索の起点とテーマの切り替えを押し出さない（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--long-title")
     page.set_viewport_size(MEDIUM_SIZE)
@@ -89,7 +89,7 @@ def test_dark(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 390px では、検索の入口を虫眼鏡だけにして題名を隠し、タブは帯の中で横に送る（正常系）。"""
+    """幅 390px では、検索の起点を虫眼鏡だけにして題名を隠し、タブはバーの中で横に送信する（正常系）。"""
     # 準備
     page = open_story("shared-topbar--narrow")
     page.set_viewport_size(NARROW_SIZE)
@@ -106,7 +106,7 @@ def test_narrow(open_story: OpenStory) -> None:
 
 
 def test_offline(open_story: OpenStory) -> None:
-    """サーバーにつながらない。検索の入口の左に、読んだ日時つきの接続の状態を出す（正常系）。"""
+    """サーバーにつながらない。検索の起点の左に、読み込んだ日時つきの接続の状態を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--offline")
     page.set_viewport_size(WIDE_SIZE)
@@ -125,7 +125,7 @@ def test_offline(open_story: OpenStory) -> None:
 
 
 def test_offline_narrow(open_story: OpenStory) -> None:
-    """幅 390px でサーバーにつながらない。`Offline` と同じくマーカーだけを出し、状態と読んだ日時をツールチップと読み上げに持つ（正常系）。"""
+    """幅 390px でサーバーにつながらない。`Offline` と同じくマーカーだけを出し、状態と読み込んだ日時をツールチップと読み上げに持つ（正常系）。"""
     # 準備
     page = open_story("shared-topbar--offline-narrow")
     page.set_viewport_size(NARROW_SIZE)
@@ -139,7 +139,7 @@ def test_offline_narrow(open_story: OpenStory) -> None:
 
 
 def test_comments(open_story: OpenStory) -> None:
-    """コメントのボタンをライト / ダークの切り替えの左隣に置き、全体の検索の入口を中央へ寄せる。マーカーと塗りの件数だけを出し、名前はツールチップと読み上げに持つ（正常系）。"""
+    """コメントのボタンをライト / ダークの切り替えの左隣に配置し、全体の検索の起点を中央へ統一する。マーカーと塗りの件数だけを出し、名前はツールチップと読み上げに持つ（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments")
     # 検証
@@ -149,17 +149,17 @@ def test_comments(open_story: OpenStory) -> None:
     assert button.inner_text().strip() == "3"
     assert _tip(page, "header button[aria-label^=コメント]") == "コメント"
     assert page.eval_on_selector("header button[aria-label^=コメント] > span:last-child", BACKGROUND_SCRIPT) != TRANSPARENT
-    # テーマの切り替えが右端、その左にコメントのボタン（位置は同じ瞬間にまとめて読む）
+    # テーマの切り替えが右端、その左にコメントのボタン（位置は同じ瞬間にまとめて読み込む）
     boxes = page.evaluate(TOPBAR_BOXES_SCRIPT)
     assert boxes["comments"]["right"] <= boxes["theme"]["left"]
-    # 検索の入口は、題名の右端と右のボタンの群の左端の中央に寄る
+    # 検索の起点は、題名の右端と右のボタンの群の左端の中央に寄る
     gap_before = boxes["search"]["left"] - boxes["brand"]["right"]
     gap_after = boxes["group"]["left"] - boxes["search"]["right"]
     assert abs(gap_before - gap_after) <= CENTER_TOLERANCE_PX
 
 
 def test_comments_zero(open_story: OpenStory) -> None:
-    """レビュー中のコメントが 0 件。押せるまま、件数の塗りを外して目立たせない（正常系）。"""
+    """レビュー中のコメントが 0 件。押せるまま、件数の塗りを除外して目立たせない（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-zero")
     # 検証
@@ -179,7 +179,7 @@ def test_comments_many(open_story: OpenStory) -> None:
 
 
 def test_comments_open(open_story: OpenStory) -> None:
-    """コメントの一覧を開いている。ボタンを枠と面で選んだ見た目にする（正常系）。"""
+    """コメントの一覧を開いている。ボタンを枠と面で選んだ確認した目にする（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-open")
     # 検証
@@ -200,7 +200,7 @@ def test_comments_narrow(open_story: OpenStory) -> None:
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
-# 未読の点が吹き出しの印のどこにあるかを読む（吹き出しの印の箱と点の箱）
+# 未読の点が吹き出しのマーカーのどこにあるかを読み込む（吹き出しのマーカーのボックスと点のボックス）
 DOT_BOXES_SCRIPT = """() => {
   const icon = document.querySelector('header button[aria-label^=コメント] > span:first-child > svg').getBoundingClientRect();
   const dot = document.querySelector('header button[aria-label^=コメント] span[aria-hidden]').getBoundingClientRect();
@@ -213,7 +213,7 @@ DOT_BOXES_SCRIPT = """() => {
   };
 }"""
 
-# 点を付けたままのボタンの幅と、同じ文書で点を外したボタンの幅を読む（別の文書と比べると、文字の読み込みの有無で幅が揺れる）
+# 点を付けたままのボタンの幅と、同じ文書で点を除外したボタンの幅を読み込む（別の文書と比べると、文字の読み込みの有無で幅が揺れる）
 DOT_WIDTH_SCRIPT = """async () => {
   await document.fonts.ready;
   const button = document.querySelector('header button[aria-label^=コメント]');
@@ -224,7 +224,7 @@ DOT_WIDTH_SCRIPT = """async () => {
 
 
 def test_comments_unread(open_story: OpenStory) -> None:
-    """オープンのスレッドに未読がある。吹き出しの印の右上に点を重ね、レビュー中の件数はそのまま出す。ボタンの幅は変えない（正常系）。"""
+    """オープンのスレッドに未読がある。吹き出しのマーカーの右上に点を重ね、レビュー中の件数はそのまま出す。ボタンの幅は変えない（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-unread")
     boxes = page.evaluate(DOT_BOXES_SCRIPT)
@@ -232,16 +232,16 @@ def test_comments_unread(open_story: OpenStory) -> None:
     button = page.get_by_role("button", name="コメント（未読あり・レビュー中 3 件）")
     assert button.count() == 1
     assert button.locator("> span:last-child").inner_text() == "3"
-    # 点は吹き出しの印の右上の角に重なり、読み上げから外す
+    # 点は吹き出しのマーカーの右上の角に重なり、読み上げから除外する
     dot = page.locator("header button[aria-label^=コメント] span[aria-hidden]")
     assert dot.count() == 1
     assert dot.get_attribute("aria-hidden") == "true"
     assert boxes["dotCenterX"] >= boxes["iconRight"] - 4
     assert boxes["dotCenterY"] <= boxes["iconTop"] + 4
-    # 点は暗い地で読める色（--teal-400）で、数字は出さない
+    # 点は暗い背景で読み込める色（--teal-400）で、数字は出さない
     assert page.eval_on_selector("header button[aria-label^=コメント] span[aria-hidden]", BACKGROUND_SCRIPT) == "rgb(45, 212, 191)"
     assert dot.inner_text() == ""
-    # 点を足してもボタンの幅は変わらない
+    # 点を追加してもボタンの幅は変わらない
     widths = page.evaluate(DOT_WIDTH_SCRIPT)
     assert widths["withDot"] == widths["withoutDot"]
     # 未読の無い状態には点が無い
@@ -251,7 +251,7 @@ def test_comments_unread(open_story: OpenStory) -> None:
 
 
 def test_comments_unread_zero(open_story: OpenStory) -> None:
-    """未読があり、レビュー中は 0 件。点を出し、件数は塗りを外した 0 のまま（正常系）。"""
+    """未読があり、レビュー中は 0 件。点を出し、件数は塗りを除外した 0 のまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-unread-zero")
     # 検証
@@ -263,7 +263,7 @@ def test_comments_unread_zero(open_story: OpenStory) -> None:
 
 
 def test_comments_unread_open(open_story: OpenStory) -> None:
-    """未読があり、コメントの一覧を開いている。選んだ見た目の枠と面に点を重ねる（正常系）。"""
+    """未読があり、コメントの一覧を開いている。選んだ確認した目のブロックと面に点を重ねる（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--comments-unread-open")
     # 検証
@@ -313,17 +313,17 @@ def test_no_overflow_when_narrow(open_story: OpenStory, story_id: str) -> None:
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 
 
-# 接続の状態の文言が、見た目の上で隠れ（1px 四方に切る）、DOM には残っていることを読む
-# 要素を包むツールチップ（読み上げから外した要素）の文言を返す
+# 接続の状態の文言が、確認した目の上で隠れ（1px 四方に切る）、DOM には残っていることを読み込む
+# 要素を包むツールチップ（読み上げから除外した要素）の文言を返却する
 TIP_SCRIPT = """(element) => element.closest('[class~="group/tip"]').querySelector(':scope > [aria-hidden=true] > span').textContent"""
 
 
 def _tip(page: Page, selector: str) -> str:
-    """要素のツールチップの文言を返す。"""
+    """要素のツールチップの文言を返却する。"""
     return str(page.eval_on_selector(selector, TIP_SCRIPT))
 
 
-# 接続の状態の読み上げの文言（印だけで出し、文字は読み上げにだけ残す）
+# 接続の状態の読み上げの文言（マーカーだけで出し、文字は読み上げにだけ残す）
 STATUS_SCRIPT = """() => {
   const status = document.querySelector('header [role=status]');
   const text = status.querySelector('.sr-only');
@@ -335,7 +335,7 @@ FILTER_BUTTON = "header button[aria-label^=絞り込み]"
 
 
 def test_filter(open_story: OpenStory) -> None:
-    """絞り込みのボタンをコメントのボタンの左に置き、絞っていないのでバッジを出さない。名前はツールチップと読み上げに持つ。ライト / ダークの切り替えは右端に置く（正常系）。"""
+    """絞り込みのボタンをコメントのボタンの左に配置し、絞っていないのでバッジを出さない。名前はツールチップと読み上げに持つ。ライト / ダークの切り替えは右端に配置する（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--filter")
     # 検証
@@ -359,7 +359,7 @@ def test_filter_on(open_story: OpenStory) -> None:
     page = open_story("shared-topbar--filter-on")
     # 検証
     assert page.inner_text(f"{FILTER_BUTTON} > span[aria-hidden]") == "2"
-    # 読み上げの名前は絞り込み中の条件の数を含み、バッジは読み上げから外す
+    # 読み上げの名前は絞り込み中の条件の数を含み、バッジは読み上げから除外する
     assert page.get_attribute(FILTER_BUTTON, "aria-label") == "絞り込み（2 つの条件で絞り込み中）"
     assert page.get_attribute(f"{FILTER_BUTTON} > span[aria-hidden]", "aria-hidden") == "true"
     assert page.eval_on_selector(f"{FILTER_BUTTON} > span[aria-hidden]", BACKGROUND_SCRIPT) != TRANSPARENT
@@ -369,7 +369,7 @@ def test_filter_on(open_story: OpenStory) -> None:
 
 
 def test_filter_open(open_story: OpenStory) -> None:
-    """絞り込みのドロワーを開いている。ボタンを枠と面で選んだ見た目にする（正常系）。"""
+    """絞り込みのドロワーを開いている。ボタンを枠と面で選んだ確認した目にする（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--filter-open")
     # 検証
@@ -392,7 +392,7 @@ def test_filter_narrow(open_story: OpenStory) -> None:
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
-# 帯の子の左右の位置（ツール名・検索の入口・変更履歴・コメント・テーマの切り替え）を同じ瞬間に読む
+# バーの子の左右の位置（ツール名・検索の起点・変更履歴・コメント・テーマの切り替え）を同じ瞬間に読み込む
 DIFF_BOXES_SCRIPT = """() => {
   const box = (selector) => {
     const element = document.querySelector(selector);
@@ -428,7 +428,7 @@ def test_diff_on(open_story: OpenStory) -> None:
     assert _tip(page, "header button[aria-label^=変更履歴]") == HISTORY_DIFF_LABEL
     assert page.locator(HISTORY_DOT).count() == 1
     assert page.get_by_role("button", name="差分の表示をやめる").count() == 0
-    # 印の付いた種類のタブにだけ点が付き、件数は残る
+    # マーカーの付いた種類のタブにだけ点が付き、件数は残る
     dotted = page.eval_on_selector_all(
         "nav[aria-label=項目の種類] a:has(.sr-only)", "tabs => tabs.map(t => t.dataset.tab)"
     )
@@ -450,7 +450,7 @@ def test_diff_on_narrow(open_story: OpenStory) -> None:
     assert page.is_visible(HISTORY_DOT)
     assert page.inner_text("header button[aria-label^=コメント]").strip() == "3"
     assert page.get_attribute("header button[aria-label^=変更履歴]", "aria-label") == f"{HISTORY_DIFF_LABEL}（未読 12 件）"
-    # 帯の子が左から順に並び、重ならず、画面の中に収まる
+    # バーの子が左から順に並び、重ならず、画面の中に収まる
     order = ["brand", "search", "history", "comments", "theme"]
     for left, right in itertools.pairwise(order):
         assert boxes[left]["right"] <= boxes[right]["left"], (left, right)
@@ -480,7 +480,7 @@ def test_history_unread_many(open_story: OpenStory) -> None:
 
 
 def test_settings_open(open_story: OpenStory) -> None:
-    """表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ見た目にし、コメントのボタンは選んでいない見た目のまま（正常系）。"""
+    """表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ確認した目にし、コメントのボタンは選んでいない確認した目のまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--settings-open")
     # 検証
@@ -491,7 +491,7 @@ def test_settings_open(open_story: OpenStory) -> None:
     comments = page.get_by_role("button", name="コメント（レビュー中 3 件）")
     assert comments.get_attribute("aria-expanded") == "false"
     assert page.eval_on_selector("header button[aria-label^=コメント]", BACKGROUND_SCRIPT) == TRANSPARENT
-    # 表示の設定のボタンは、コメントのボタンの左に置く
+    # 表示の設定のボタンは、コメントのボタンの左に配置する
     boxes = page.evaluate(
         "() => ({s: document.querySelector('header button[aria-label=表示の設定]').getBoundingClientRect().right,"
         " c: document.querySelector('header button[aria-label^=コメント]').getBoundingClientRect().left})"
@@ -506,7 +506,7 @@ def test_settings_open(open_story: OpenStory) -> None:
 
 
 def test_kinds_hidden(open_story: OpenStory) -> None:
-    """表示の設定でタスクと資料を外した。タブの帯からその 2 つを外し、概要は残す（正常系）。"""
+    """表示の設定でタスクと資料を除外した。タブのバーからその 2 つを除外し、概要は残す（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--kinds-hidden")
     # 検証
@@ -515,7 +515,7 @@ def test_kinds_hidden(open_story: OpenStory) -> None:
 
 
 def test_export(open_story: OpenStory) -> None:
-    """配る書き出し。表示の設定のボタンを出し、コメントのボタンは出さない。ライト / ダークの切り替えは表示の設定の右の右端に置く（正常系）。"""
+    """配る書き出し。表示の設定のボタンを出し、コメントのボタンは出さない。ライト / ダークの切り替えは表示の設定の右の右端に配置する（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--export")
     # 検証
@@ -536,13 +536,13 @@ def test_export(open_story: OpenStory) -> None:
 # 押せる的の縦横の下限（px。トークン `--target-min`）
 TARGET_MIN_PX = 24
 
-# `LongTitle` の題名（差分の表示の間の帯に長い題名を置く）
+# `LongTitle` の題名（差分の表示の間のバーに長い題名を配置する）
 LONG_TITLE = "プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いの記録"
 
-# Storybook の body が持つ左右の余白を外す（トップバーを画面の幅いっぱいに置く本物の画面と同じ幅で測る）
+# Storybook の body が持つ左右の余白を除外する（トップバーを画面の幅いっぱいに配置する本物の画面と同じ幅で測る）
 NO_BODY_PADDING = "body { padding: 0 !important; }"
 
-# ページとトップバーが横にはみ出さないことと、変更履歴のボタンが表示幅の中で押せる的の大きさを持つかを同じ瞬間に読む
+# ページとトップバーが横にはみ出さないことと、変更履歴のボタンが表示幅の中で押せる的の大きさを持つかを同じ瞬間に読み込む
 FIT_SCRIPT = f"""() => {{
   const bar = document.querySelector('header');
   const history = document.querySelector('header button[aria-label^=変更履歴]').getBoundingClientRect();
@@ -565,7 +565,7 @@ FIT_WIDTHS = [
 
 
 def _open_story_at(open_story: OpenStory, story_id: str, width: int) -> Page:
-    """ストーリーを指定の幅で開き、Storybook の body の余白を外して返す。"""
+    """ストーリーを指定の幅で開き、Storybook の body の余白を除外して返却する。"""
     page = open_story(story_id)
     page.set_viewport_size({"width": width, "height": 600})
     page.wait_for_function(f"innerWidth === {width}")
@@ -657,7 +657,7 @@ GAP_CASES = [
     for width in widths
 ]
 
-# ページがはみ出さないことと、トップバーの表示中のボタンが表示幅の中にあることを同じ瞬間に読む
+# ページがはみ出さないことと、トップバーの表示中のボタンが表示幅の中にあることを同じ瞬間に読み込む
 BUTTONS_FIT_SCRIPT = """() => {
   const outside = [...document.querySelectorAll('header button')]
     .filter(b => b.getClientRects().length > 0)
@@ -670,7 +670,7 @@ BUTTONS_FIT_SCRIPT = """() => {
   };
 }"""
 
-# ツール名の印が見えているか・トップバーの要素の間隔を読む
+# ツール名のマーカーが見えているか・トップバーの要素の間隔を読み込む
 BRAND_VISIBLE_SCRIPT = "() => document.querySelector('header > span:first-child').getClientRects().length > 0"
 BAR_GAP_SCRIPT = "() => getComputedStyle(document.querySelector('header')).columnGap"
 
@@ -708,7 +708,7 @@ def test_filter_narrow_history_button_when_width(open_story: OpenStory, story_id
 
 @pytest.mark.parametrize(("story_id", "width"), OFFLINE_STORY_CASES)
 def test_filter_narrow_offline_icon_only_when_width(open_story: OpenStory, story_id: str, width: int) -> None:
-    """サーバーにつながらない間は、幅 390〜900px で接続の状態がマーカーだけになり、状態と読んだ日時は読み上げとツールチップに残る（正常系）。"""
+    """サーバーにつながらない間は、幅 390〜900px で接続の状態がマーカーだけになり、状態と読み込んだ日時は読み上げとツールチップに残る（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
@@ -730,7 +730,7 @@ def test_filter_narrow_offline_icon_only_when_width(open_story: OpenStory, story
     ],
 )
 def test_filter_diff_offline_narrow_brand_when_width(open_story: OpenStory, width: int, visible: bool) -> None:
-    """つながらない＋差分では、幅 480px 以下でツール名の印を隠し、481px 以上で出す（正常系）。"""
+    """つながらない＋差分では、幅 480px 以下でツール名のマーカーを隠し、481px 以上で出す（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, OFFLINE_DIFF, width)
     # 実行
@@ -751,7 +751,7 @@ def test_filter_narrow_gap_when_width(open_story: OpenStory, story_id: str, widt
 
 
 def test_search_key_hint(open_story: OpenStory) -> None:
-    """検索の入口は `aria-keyshortcuts="Control+K Meta+K"` を持ち、右端の kbd にキーの案内（macOS は ⌘K）を出す。読み上げ名は「すべての項目を検索」（正常系）。"""
+    """検索の起点は `aria-keyshortcuts="Control+K Meta+K"` を持ち、右端の kbd にキーの案内（macOS は ⌘K）を出す。読み上げ名は「すべての項目を検索」（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--overview")
     # 検証
@@ -787,7 +787,7 @@ NARROWEST_DIFF_CASES = [
     for width in NARROWEST_WIDTHS
 ]
 
-# 状態と幅と、ツール名の印を隠すか（差分を出している状態だけ隠す）の組
+# 状態と幅と、ツール名のマーカーを隠すか（差分を出している状態だけ隠す）の組
 NARROWEST_PACKING_CASES = [
     pytest.param(story_id, width, brand_hidden, id=f"{story_id.removeprefix('shared-topbar--')}-w{width}")
     for story_id, brand_hidden in (
@@ -799,7 +799,7 @@ NARROWEST_PACKING_CASES = [
     for width in NARROWEST_WIDTHS
 ]
 
-# トップバーの要素の間隔・左右の余白、表示の設定・絞り込み・コメントのボタンの左右の余白と印と件数の間隔、ツール名の文字と印が隠れているかを同じ瞬間に読む
+# トップバーの要素の間隔・左右の余白、表示の設定・絞り込み・コメントのボタンの左右の余白とマーカーと件数の間隔、ツール名の文字とマーカーが隠れているかを同じ瞬間に読み込む
 BAR_SHAPE_SCRIPT = """() => {
   const bar = getComputedStyle(document.querySelector('header'));
   const buttons = ['header button[aria-label=表示の設定]', 'header button[aria-label^=絞り込み]', 'header button[aria-label^=コメント]'].map((selector) => {
@@ -816,16 +816,16 @@ BAR_SHAPE_SCRIPT = """() => {
   };
 }"""
 
-# 印だけのボタン（検索・変更履歴・ライト / ダーク）の幅と高さを読む
+# マーカーだけのボタン（検索・変更履歴・ライト / ダーク）の幅と高さを読み込む
 ICON_BUTTON_SIZES_SCRIPT = """() => ['header button[aria-label=すべての項目を検索]', 'header button[aria-label^=変更履歴]', 'header button[data-theme]'].map((selector) => {
   const r = document.querySelector(selector).getBoundingClientRect();
   return [r.width, r.height];
 })"""
 
-# 幅 390〜480px で詰め方が効くとき（`test_fit_wide_icon_buttons_when_width`）の印だけのボタンの幅と高さ
+# 幅 390〜480px で詰め方が有効になるとき（`test_fit_wide_icon_buttons_when_width`）のマーカーだけのボタンの幅と高さ
 FIT_WIDE_ICON_BUTTON_SIZE = [28, 32]
 
-# 幅 389px 以下の印だけのボタンの幅と高さ。つながらず差分を出している間だけ幅 26px にする
+# 幅 389px 以下のマーカーだけのボタンの幅と高さ。つながらず差分を出している間だけ幅 26px にする
 NARROWEST_ICON_BUTTON_CASES = [
     pytest.param(story_id, width, size, id=f"{story_id.removeprefix('shared-topbar--')}-w{width}")
     for story_id, size in (
@@ -862,7 +862,7 @@ def test_fit_narrowest_history_button_when_width(open_story: OpenStory, story_id
 
 @pytest.mark.parametrize(("story_id", "width", "brand_hidden"), NARROWEST_PACKING_CASES)
 def test_fit_narrowest_packing_when_width(open_story: OpenStory, story_id: str, width: int, brand_hidden: bool) -> None:
-    """幅 389px 以下では、要素の間隔 1px・左右の余白 8px、表示の設定・絞り込み・コメントのボタンの左右の余白と印と件数の間隔 2px（差分ありでも）に詰め、ツール名の文字を隠し、差分を出している間だけ印も隠す（正常系）。"""
+    """幅 389px 以下では、要素の間隔 1px・左右の余白 8px、表示の設定・絞り込み・コメントのボタンの左右の余白とマーカーと件数の間隔 2px（差分ありでも）に詰め、ツール名の文字を隠し、差分を出している間だけマーカーも隠す（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
@@ -879,7 +879,7 @@ def test_fit_narrowest_packing_when_width(open_story: OpenStory, story_id: str, 
 
 @pytest.mark.parametrize(("story_id", "width", "size"), NARROWEST_ICON_BUTTON_CASES)
 def test_fit_narrowest_icon_buttons_when_width(open_story: OpenStory, story_id: str, width: int, size: list[int]) -> None:
-    """幅 389px 以下では、印だけのボタン（検索・変更履歴・ライト / ダーク）を高さ 32px・幅 28px に揃えて縮ませない。つながらず差分を出している間だけ幅 26px にする（正常系）。"""
+    """幅 389px 以下では、マーカーだけのボタン（検索・変更履歴・ライト / ダーク）を高さ 32px・幅 28px に統一して縮ませない。つながらず差分を出している間だけ幅 26px にする（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
@@ -897,7 +897,7 @@ def test_fit_narrowest_offline_diff_max_content(open_story: OpenStory) -> None:
     assert page.locator("header button[aria-label^=コメント] > span:last-child").inner_text() == "99+"
 
 
-# 幅 390px の見た目（幅 389px 以下の詰め方が効かない既存の狭い幅の作り）の期待値
+# 幅 390px の確認した目（幅 389px 以下の詰め方が有効にならない既存の狭い幅の作り）の期待値
 DEFAULT_BUTTON_PADDING = [["6px", "6px", "4px"]] * 3
 DIFF_BUTTON_PADDING = [["4px", "4px", "4px"], ["6px", "6px", "4px"], ["6px", "6px", "4px"]]
 WIDTH_390_SHAPES = [
@@ -926,7 +926,7 @@ WIDTH_390_SHAPES = [
 
 @pytest.mark.parametrize(("story_id", "expected"), WIDTH_390_SHAPES)
 def test_fit_narrowest_unchanged_when_width_390(open_story: OpenStory, story_id: str, expected: dict[str, object]) -> None:
-    """幅 390px は既存の狭い幅の見た目のままで、幅 389px 以下の詰め方（間隔 1px・余白 2px）は効かない（正常系）。"""
+    """幅 390px は既存の狭い幅の確認した目のままで、幅 389px 以下の詰め方（間隔 1px・余白 2px）は有効にならない（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, 390)
     # 実行
@@ -935,7 +935,7 @@ def test_fit_narrowest_unchanged_when_width_390(open_story: OpenStory, story_id:
     assert measured == {"padding": ["10px", "10px"], **expected}
 
 
-# 1px ずつ通す幅（既定の中身は 320〜1440px、最大の中身は 320〜389px。最大の中身の 390px 以上は FitWide 系の確かめが持つ）と、そのときの画面の高さ
+# 1px ずつ通す幅（既定の中身は 320〜1440px、最大の中身は 320〜389px。最大の中身の 390px 以上は FitWide 系の確認が持つ）と、そのときの画面の高さ
 DEFAULT_CONTENT_EVERY_WIDTH = range(320, 1441)
 MAX_CONTENT_EVERY_WIDTH = range(320, 390)
 NARROWEST_HEIGHT = 844
@@ -959,7 +959,7 @@ BUTTONS_ALL_FIT = {"pageFits": True, "barFits": True, "outside": []}
 
 
 def _overflowing_widths(page: Page, widths: range) -> list[int]:
-    """表示幅を 1px ずつ変えながらトップバーを測り、横にはみ出した幅（ボタンが幅の外に出た幅を含む）を返す。"""
+    """表示幅を 1px ずつ変えながらトップバーを測り、横にはみ出した幅（ボタンが幅の外に出た幅を含む）を返却する。"""
     overflowing = []
     for width in widths:
         # 幅を変え、画面がその幅になってから測る
@@ -994,10 +994,10 @@ FIT_WIDE_OFFLINE_DIFF_NO_FILTER = "shared-topbar--fit-wide-offline-diff-no-filte
 # 1px ずつ通す幅（最大の中身の 390px 以上）
 FIT_WIDE_EVERY_WIDTH = range(390, 1441)
 
-# 幅 389px 以下と同じ詰め方が効く幅（幅 480px 以下の両端）
+# 幅 389px 以下と同じ詰め方が有効になる幅（幅 480px 以下の両端）
 FIT_WIDE_PACKED_WIDTHS = [390, 480]
 
-# 差分か接続の状態を出している状態と、ツール名の印を隠すか（差分を出している状態だけ隠す）の組
+# 差分か接続の状態を出している状態と、ツール名のマーカーを隠すか（差分を出している状態だけ隠す）の組
 FIT_WIDE_PACKED_CASES = [
     pytest.param(story_id, width, brand_hidden, id=f"{story_id.removeprefix('shared-topbar--')}-w{width}")
     for story_id, brand_hidden in (
@@ -1008,14 +1008,14 @@ FIT_WIDE_PACKED_CASES = [
     for width in FIT_WIDE_PACKED_WIDTHS
 ]
 
-# 詰め方が効く状態と幅の組
+# 詰め方が有効になる状態と幅の組
 FIT_WIDE_PACKED_ICON_CASES = [
     pytest.param(story_id, width, id=f"{story_id.removeprefix('shared-topbar--')}-w{width}")
     for story_id in (FIT_WIDE_DIFF, FIT_WIDE_OFFLINE, FIT_WIDE_OFFLINE_DIFF)
     for width in FIT_WIDE_PACKED_WIDTHS
 ]
 
-# 詰め方が効かないとき、同じ状態の既定の中身（絞り込みのバッジ 2・コメントの件数 3）と見た目が一致する組（最大の中身の状態、既定の中身の状態、幅）
+# 詰め方が有効にならないとき、同じ状態の既定の中身（絞り込みのバッジ 2・コメントの件数 3）と確認した目が一致する組（最大の中身の状態、既定の中身の状態、幅）
 FIT_WIDE_UNPACKED_CASES = [
     pytest.param(wide_story, default_story, width, id=f"{wide_story.removeprefix('shared-topbar--')}-w{width}")
     for wide_story, default_story, widths in (
@@ -1029,7 +1029,7 @@ FIT_WIDE_UNPACKED_CASES = [
 
 
 def _short_history_button_widths(page: Page, widths: range) -> list[int]:
-    """表示幅を 1px ずつ変えながら変更履歴のボタンを測り、表示幅の中で 24px の的を持たなかった幅を返す。"""
+    """表示幅を 1px ずつ変えながら変更履歴のボタンを測り、表示幅の中で 24px の的を持たなかった幅を返却する。"""
     short = []
     for width in widths:
         # 幅を変え、画面がその幅になってから測る
@@ -1066,7 +1066,7 @@ def test_fit_wide_history_button_every_width(open_story: OpenStory, story_id: st
 
 @pytest.mark.parametrize(("story_id", "width", "brand_hidden"), FIT_WIDE_PACKED_CASES)
 def test_fit_wide_packing_when_width(open_story: OpenStory, story_id: str, width: int, brand_hidden: bool) -> None:
-    """件数の札が最大の中身で、差分か接続の状態を出している間は、幅 390・480px でも幅 389px 以下と同じ詰め方（間隔 1px・左右の余白 8px・3 つのボタンの余白と印と件数の間隔 2px）にし、ツール名の文字を隠す。差分を出している状態だけ印も隠す（正常系）。"""
+    """件数の札が最大の中身で、差分か接続の状態を出している間は、幅 390・480px でも幅 389px 以下と同じ詰め方（間隔 1px・左右の余白 8px・3 つのボタンの余白とマーカーと件数の間隔 2px）にし、ツール名の文字を隠す。差分を出している状態だけマーカーも隠す（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
@@ -1083,7 +1083,7 @@ def test_fit_wide_packing_when_width(open_story: OpenStory, story_id: str, width
 
 @pytest.mark.parametrize(("story_id", "width"), FIT_WIDE_PACKED_ICON_CASES)
 def test_fit_wide_icon_buttons_when_width(open_story: OpenStory, story_id: str, width: int) -> None:
-    """件数の札が最大の中身で、差分か接続の状態を出している間は、幅 390・480px でも印だけのボタン（検索・変更履歴・ライト / ダーク）を高さ 32px・幅 28px に揃えて縮ませない（正常系）。"""
+    """件数の札が最大の中身で、差分か接続の状態を出している間は、幅 390・480px でもマーカーだけのボタン（検索・変更履歴・ライト / ダーク）を高さ 32px・幅 28px に統一して縮ませない（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
@@ -1094,7 +1094,7 @@ def test_fit_wide_icon_buttons_when_width(open_story: OpenStory, story_id: str, 
 
 @pytest.mark.parametrize(("wide_story", "default_story", "width"), FIT_WIDE_UNPACKED_CASES)
 def test_fit_wide_unpacked_when_width(open_story: OpenStory, wide_story: str, default_story: str, width: int) -> None:
-    """詰め方が効かない組み合わせ（差分も接続の状態も出していない間の幅 390〜480px、全ての状態の幅 481px 以上）は、件数の札に `data-wide` が付いても、間隔・余白・ボタンの余白が既定の中身の同じ状態と一致する（正常系）。"""
+    """詰め方が有効にならない組み合わせ（差分も接続の状態も出していない間の幅 390〜480px、全ての状態の幅 481px 以上）は、件数の札に `data-wide` が付いても、間隔・余白・ボタンの余白が既定の中身の同じ状態と一致する（正常系）。"""
     # 準備・実行
     wide = _open_narrow_story_at(open_story, wide_story, width).evaluate(BAR_SHAPE_SCRIPT)
     default = _open_narrow_story_at(open_story, default_story, width).evaluate(BAR_SHAPE_SCRIPT)
@@ -1129,7 +1129,7 @@ TARGET_MIN_PX = 24
 TOPBAR_SELECTOR = "header"
 TARGET_SIZE_RULE = "target-size"
 
-# 見えているボタンのうち、枠が縦横 24px 未満のものの名前と寸法を読む
+# 見えているボタンのうち、枠が縦横 24px 未満のものの名前と寸法を読み込む
 SMALL_BUTTONS_SCRIPT = """(min) => [...document.querySelectorAll('header button')]
   .filter((e) => e.getClientRects().length > 0)
   .map((e) => {
@@ -1138,7 +1138,7 @@ SMALL_BUTTONS_SCRIPT = """(min) => [...document.querySelectorAll('header button'
   })
   .filter((box) => box.width < min || box.height < min)"""
 
-# 表示の設定・絞り込みのボタンの幅を読む
+# 表示の設定・絞り込みのボタンの幅を読み込む
 COUNTLESS_BUTTON_WIDTHS_SCRIPT = """() => ['header button[aria-label=表示の設定]', 'header button[aria-label^=絞り込み]'].map((selector) => document.querySelector(selector).getBoundingClientRect().width)"""
 
 # 全てのボタンの押せる的が 24px 以上の状態と幅の組（幅 320・361・389px の 5 状態と、幅 390・480px の 4 状態）
@@ -1171,7 +1171,7 @@ COUNTLESS_CASES = [
 
 @pytest.mark.parametrize(("story_id", "width"), TARGET_SIZE_CASES)
 def test_fit_target_size_buttons_when_width(open_story: OpenStory, story_id: str, width: int) -> None:
-    """幅 320〜480px で全てのボタンを出しても、トップバーの全てのボタンの枠が縦横 24px 以上ある（正常系）。"""
+    """幅 320〜480px で全てのボタンを出しても、トップバーの全てのボタンのブロックが縦横 24px 以上ある（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
@@ -1182,7 +1182,7 @@ def test_fit_target_size_buttons_when_width(open_story: OpenStory, story_id: str
 
 @pytest.mark.parametrize(("story_id", "width"), TARGET_SIZE_CASES)
 def test_fit_target_size_axe_when_width(open_story: OpenStory, story_id: str, width: int) -> None:
-    """幅 320〜480px で全てのボタンを出しても、トップバーに axe の `target-size` を当てて違反が無く、規則が実際に要素へ当たっている（正常系）。"""
+    """幅 320〜480px で全てのボタンを出しても、トップバーに axe の `target-size` を適用して違反が無く、規則が実際に要素へ該当している（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, story_id, width)
     # 実行
@@ -1206,7 +1206,7 @@ def test_fit_target_size_countless_buttons_when_width(open_story: OpenStory, sto
 # 保存待ちのボタン
 PENDING_BUTTON = "header button[aria-label^=保存待ち]"
 
-# 保存待ちのボタンの左右の余白と印と件数の間隔を読む
+# 保存待ちのボタンの左右の余白とマーカーと件数の間隔を読み込む
 PENDING_PADDING_SCRIPT = """() => {
   const style = getComputedStyle(document.querySelector('header button[aria-label^=保存待ち]'));
   return [style.paddingLeft, style.paddingRight, style.columnGap];
@@ -1239,7 +1239,7 @@ def test_pending(open_story: OpenStory) -> None:
 
 
 def test_pending_open(open_story: OpenStory) -> None:
-    """保存待ちのパネルを開いている。保存待ちのボタンを選んだ見た目にし、コメントのボタンは選んでいない見た目のまま（正常系）。"""
+    """保存待ちのパネルを開いている。保存待ちのボタンを選んだ確認した目にし、コメントのボタンは選んでいない確認した目のまま（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--pending-open")
     # 検証
@@ -1250,7 +1250,7 @@ def test_pending_open(open_story: OpenStory) -> None:
 
 
 def test_pending_blocked(open_story: OpenStory) -> None:
-    """書き込めない編集がある。印を警告に替え、件数の塗りを失敗の赤にして、読み上げの名前にも書く（正常系）。"""
+    """書き込めない編集がある。マーカーを警告に替え、件数の塗りを失敗の赤にして、読み上げの名前にも書き込む（正常系）。"""
     # 準備
     normal = open_story("shared-topbar--pending")
     normal_fill = normal.eval_on_selector(f"{PENDING_BUTTON} > span:last-child", BACKGROUND_SCRIPT)
@@ -1292,7 +1292,7 @@ def test_pending_narrow(open_story: OpenStory) -> None:
 
 @pytest.mark.parametrize("width", PENDING_FIT_CASES)
 def test_pending_fit_narrowest_when_width(open_story: OpenStory, width: int) -> None:
-    """幅 320・361・389px で、保存待ち・絞り込み・表示の設定・コメント・変更履歴を全て出しても横にはみ出さず、保存待ちのボタンも左右の余白 2px・印と件数の間隔 2px・幅 24px 以上に詰める（正常系）。"""
+    """幅 320・361・389px で、保存待ち・絞り込み・表示の設定・コメント・変更履歴を全て出しても横にはみ出さず、保存待ちのボタンも左右の余白 2px・マーカーと件数の間隔 2px・幅 24px 以上に詰める（正常系）。"""
     # 準備
     page = _open_narrow_story_at(open_story, "shared-topbar--pending-fit-narrowest", width)
     # 実行
@@ -1310,7 +1310,7 @@ def test_pending_fit_narrowest_when_width(open_story: OpenStory, width: int) -> 
 # 幅 1100px 以下で、音声入力中の表示の文字を隠す幅
 VOICE_MEDIUM_SIZE = {"width": 1100, "height": 600}
 
-# 音声入力中の表示とコメントのボタンの左右の位置を読む
+# 音声入力中の表示とコメントのボタンの左右の位置を読み込む
 VOICE_BOXES_SCRIPT = """() => {
   const box = (selector) => {
     const r = document.querySelector(selector).getBoundingClientRect();
@@ -1373,7 +1373,7 @@ def test_voice_recording_narrow(open_story: OpenStory) -> None:
 
 
 def test_voice_discarded(open_story: OpenStory) -> None:
-    """録音中に行き先の項目が削除され、録音を破棄した。トップバーの下の帯に理由と閉じる × を出す（正常系）。"""
+    """録音中に行き先の項目が削除され、録音を破棄した。トップバーの下のバーに理由と閉じる × を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--voice-discarded")
     # 検証
@@ -1383,7 +1383,7 @@ def test_voice_discarded(open_story: OpenStory) -> None:
 
 
 def test_voice_failed(open_story: OpenStory) -> None:
-    """入力欄が画面に無い間に、レビュー中への追加に失敗した。帯に理由と「入力欄を開く」・閉じる × を出す（正常系）。"""
+    """入力欄が画面に無い間に、レビュー中への追加に失敗した。バーに理由と「入力欄を開く」・閉じる × を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--voice-failed")
     # 検証
@@ -1394,7 +1394,7 @@ def test_voice_failed(open_story: OpenStory) -> None:
 
 
 def test_duplicate_ids(open_story: OpenStory) -> None:
-    """重なった ID の通知を、タブの帯の下に出す（正常系）。"""
+    """重なった ID の通知を、タブのバーの下に出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--duplicate-ids")
     # 検証
@@ -1437,7 +1437,7 @@ def test_refresh_stale(open_story: OpenStory) -> None:
 
 
 def test_refreshing(open_story: OpenStory) -> None:
-    """接続し直して読み込み直している間。更新のボタンを回るマーカーにして押せなくする（正常系）。"""
+    """再接続して読み込み直している間。更新のボタンを回るマーカーにして押せなくする（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--refreshing")
     # 検証
@@ -1493,7 +1493,7 @@ def test_refresh_narrow_when_width(open_story: OpenStory, story_id: str, width: 
 
 
 def test_session_failed(open_story: OpenStory) -> None:
-    """MindStella のセッションの再起動に失敗している。タブの帯の下に状態のバー（理由と「再起動」）を出す（正常系）。"""
+    """MindStella のセッションの再起動に失敗している。タブのバーの下に状態のバー（理由と「再起動」）を出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-topbar--session-failed")
     alert = page.get_by_role("alert")

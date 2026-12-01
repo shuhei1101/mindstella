@@ -13,7 +13,7 @@ export type ListTileRow = {
   prefix?: string | undefined;
   /** 行の文字（項目はタイトル、スレッドは要約） */
   label: string;
-  /** 状態の印に出す状態。スレッドの行は持たない */
+  /** 状態のマーカーに出す状態。スレッドの行は持たない */
   status?: string | undefined;
   /** 行の右に添える文字（スレッドの最後の未読の書き込みの日時） */
   note?: string | undefined;
@@ -31,7 +31,7 @@ export type ListTileProps = {
   lookup: LookupRecordId;
   /** 0 件のときに出す文 */
   emptyText: string;
-  /** 「すべて表示」を押したとき。渡さないと出さない（その種類の画面を表示しないとき） */
+  /** 「すべて表示」を押したとき。引き渡さないと出さない（その種類の画面を表示しないとき） */
   onShowAll?: (() => void) | undefined;
   onOpen: (id: string) => void;
 };

@@ -4,7 +4,7 @@ import { displayDefaults, focusAfterAddTarget, kindsText, overrideNames, resetPr
 import { KIND_KEYS } from "@/shared/core/records";
 
 describe("kindsText", () => {
-  // 外した種類（正常系）
+  // 除外した種類（正常系）
   test("kinds_text", () => {
     // 準備
     const kinds = new Set(KIND_KEYS.filter((kind) => kind !== "notes" && kind !== "logs"));
@@ -88,7 +88,7 @@ describe("overrideNames favorites", () => {
 });
 
 describe("resetPrefs favorites", () => {
-  // お気に入りの登録を残し、2 つの上書きを外す（正常系）
+  // お気に入りの登録を残し、2 つの上書きを除外する（正常系）
   test("reset_prefs_when_favorites", () => {
     // 実行
     const result = resetPrefs({ favorites: ["D-1"], favoritesFirst: false, favoritesOnly: true });

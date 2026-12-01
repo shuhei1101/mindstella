@@ -46,12 +46,19 @@ er:
           name: body
           key: FK
           comment: '参照: 本文.ファイル名'
+        - type: string
+          name: id
+          key: PK
     - name: 用語集
       columns:
         - type: string
           name: body
           key: FK
           comment: '参照: 本文.ファイル名'
+        - type: string
+          name: source_doc
+          key: FK
+          comment: '参照: 資料.id'
     - name: メモ
       columns:
         - type: string
@@ -98,6 +105,12 @@ er:
       columns:
         - type: string
           name: target
+          key: FK
+          comment: '参照: 検討事項.id'
+    - name: お気に入り
+      columns:
+        - type: string
+          name: id
           key: FK
           comment: '参照: 検討事項.id'
   relations:
@@ -213,6 +226,20 @@ er:
       from_cardinality: 0..n
       to_cardinality: 0..1
       label: target が settings
+    - from: お気に入り
+      to: 検討事項
+      from_column: id
+      to_column: id
+      from_cardinality: 0..1
+      to_cardinality: 0..1
+      label: id（どの種類の項目も指す）
+    - from: 資料
+      to: 用語集
+      from_column: id
+      to_column: source_doc
+      from_cardinality: 0..1
+      to_cardinality: 0..n
+      label: 用語集の表から登録した用語
 tables:
   - name: config.yaml
     title: 設定
@@ -534,6 +561,16 @@ tables:
         title: 理由
         type: string
         description: 取り下げた理由
+      - name: source_doc
+        title: 元の資料
+        type: string
+        description: 資料の本文の用語集の表から登録した用語だけが持つ、元の資料の ID（`A-{番号}`）。『変更の検知』が登録したときと、手で追加した用語に表の同じ名前の行を紐づけたときに付ける。持つ用語の名前・意味・別名・やめた言い方は表の値が正で、『変更の検知』が表の値に合わせる
+        example: A-3
+      - name: renamed_from
+        title: 前の名前
+        type: array
+        description: 表の行の名前が変わった（意味が同じ行が別の名前で現れた）ときに、やめた言い方に加えた前の名前。『変更の検知』が表の値に戻すときも、ここにある名前はやめた言い方に残す。`source_doc` を持つ用語だけが持つ
+        example: '[眠気のスキル]'
   - name: notes.yaml
     title: メモ
     datastore: YAML
@@ -711,13 +748,13 @@ tables:
         not_null: false
         description: 前のバージョンで『前回読んだ時点からの変更』を最後に呼んだときの `last_seq`。今は常駐サーバーの状態のフォルダの `read_point.json` に持ち（ER 図『常駐サーバーの状態』）、`read_point.json` が無いときだけこの値を読む
         example: '12'
-  - name: dev-docs.yaml
+  - name: project-index.yaml
     title: 記録の配信の設定
     datastore: YAML
     summary: 種類ごとの YAML の項目と本文を project-index の配信元として配る設定
     scale: 1 ファイル
     access: 全件
-    description: 'ワークスペースの作成と移し替え（v0.13.0 の `place_source_config`・v0.14.0 の `move_bodies_to_root`）が書き、project-index が読む。書式は project-index のガイド『設定』。端末の設定の配信元の行の `config` がこのファイルを指す。MindStella のツールは書き換えない'
+    description: 'ワークスペースの作成と移し替え（v0.13.0 の `place_source_config`・v0.14.0 の `move_bodies_to_root` が旧名 `dev-docs.yaml` で書き、v0.14.0 の `rename_source_config` がこの名前へ改名する）が書き、project-index が読む。書式は project-index のガイド『設定』。端末の設定の配信元の行の `config` がこのファイルを指す。MindStella のツールは書き換えない'
     columns:
       - name: version
         title: 設定のバージョン
@@ -754,7 +791,7 @@ tables:
   - name: schemas/
     title: 記録のスキーマ
     datastore: JSON
-    summary: '`dev-docs.yaml` の行が指す、種類ごとのスキーマと共通のキーのスキーマ'
+    summary: '`project-index.yaml` の行が指す、種類ごとのスキーマと共通のキーのスキーマ'
     scale: 8 ファイル
     access: ファイル名で引く
     description: プラグインの `skills/mindmap/schemas/` の種類ごとの 7 つのスキーマと `common.schema.json` の複製。ワークスペースの作成と移し替えが書き、移し替えのたびにプラグインのバージョンで置き換える。project-index の `write_docs` が書き込む前に突き合わせる
@@ -1109,3 +1146,53 @@ tables:
         title: 中身
         type: bytes
         description: ファイルそのもの。MindStella のセッションか利用者が配置する。下にフォルダを作ってよい
+  - name: favorites.yaml
+    title: お気に入り
+    datastore: YAML
+    summary: 利用者と AI が登録した、ワークスペースで共有するお気に入りの項目
+    primary_key: id
+    scale: ~100
+    growth: 星を押すたびと AI が登録するたびに 1 件追加する
+    deletion: 解除したときに物理削除する。項目を削除しても行は残し、画面は記録に無い ID を出さない
+    access: 全件
+    description: '`items:` の配列を持ち、1 要素 = 1 件のお気に入り。並びは登録した順。初めて登録したときにサーバーが作り、無ければ 0 件として扱う。書き込むのはサーバーのお気に入りの登録・解除（画面の API と MCP のツール）だけで、`.mindstella.lock` の排他ロックを取って書き込む。project-index の配信の対象にしない。変更の検知の監視するファイルに含めず、変更履歴と書き換えのまとまりに記録しない。共通のキー（`common.schema.json`）は持たない'
+    columns:
+      - name: id
+        title: 項目の ID
+        type: string
+        not_null: true
+        primary_key: true
+        description: お気に入りにした項目の ID。どの種類の項目も指す。登録するときは記録にある ID だけを受け付け、同じ ID は 1 件だけ持つ
+        example: A-3
+      - name: added
+        title: 登録した日時
+        type: string
+        not_null: true
+        auto: 作成日時
+        description: UTC のタイムゾーン付き ISO 8601
+        example: '2026-11-28T03:00:00+00:00'
+  - name: rules.yaml
+    title: ワークスペースだけの毎回守らせる決まり
+    datastore: YAML
+    summary: このワークスペースの MindStella のセッションにだけ毎回守らせる決まり
+    scale: ~10
+    access: 全件
+    description: 利用者が作り、書き換える。常駐サーバーは作らず、無ければ 0 件として扱う。スキーマはプラグインの `skills/mindmap/schemas/rules.schema.json` で、設定『サーバー』の `~/.config/mindstella/rules.yaml`（全てのワークスペースに共通の決まり）と同じ。注入文と入力では共通の決まりの後に並べる。SessionStart の注入と、コメント・案の選択が届いたときの入力のたびに読む。読めないときとスキーマに合わないときは、常駐サーバーのログに残して 0 件として扱う。project-index の配信の対象にしない。変更の検知の監視するファイルに含めない
+    columns:
+      - name: rules
+        title: 決まりの並び
+        type: array
+        not_null: true
+        description: 1 要素 = 1 件の決まり。並びの順に並べる
+      - name: rules[].content
+        title: 内容
+        type: string
+        not_null: true
+        description: 守らせること。1 つの文で記載する
+        example: 話が済んだスレッドはクローズにする
+      - name: rules[].note
+        title: 補足
+        type: string
+        not_null: false
+        description: 内容を守るときの前提や例。省ける
+visibility: internal

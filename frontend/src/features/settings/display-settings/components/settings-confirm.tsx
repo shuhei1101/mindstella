@@ -1,4 +1,4 @@
-// 既定の保存の確かめの中身（部品設計『既定の保存の確かめ.tsx』）。今の既定と保存する値を並べ、「取り消す」「保存する」を置く
+// 既定の保存の確認の中身（部品設計『既定の保存の確認し.tsx』）。今の既定と保存する値を並べ、「取り消す」「保存する」を配置する
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 import { kindsText } from "@/shared/core/display";
@@ -16,7 +16,7 @@ export type SettingsConfirmProps = {
   onCancel: () => void;
 };
 
-/** 確かめの 1 行。変える項目は今の既定と保存する値を、変えない項目は今の値と「変えない」を出す */
+/** 確認の 1 行。変える項目は今の既定と保存する値を、変えない項目は今の値と「変えない」を出す */
 const ConfirmRow = ({ label, from, to }: { label: string; from: string; to: string }) => (
   <div data-part="row" className="grid gap-0.5">
     <dt className="text-small text-muted-foreground">{label}</dt>

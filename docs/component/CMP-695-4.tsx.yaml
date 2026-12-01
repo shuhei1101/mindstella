@@ -105,3 +105,4 @@ id: CMP-695-4
 uses:
   - component: CMP-701-1#
     how: タイトルを `mode` を `link` にして描く
+visibility: internal

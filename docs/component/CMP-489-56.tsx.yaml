@@ -280,3 +280,4 @@ accessibility:
 refs:
   - CMP-489-8#
 test_file: tests/integration/storybook_react/test_reply_form_stories.py
+visibility: internal

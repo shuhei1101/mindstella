@@ -19,7 +19,7 @@ def test_normal(
     write_comments: WriteComments,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """消して中身と件数を返し、連番は変えない（正常系）。"""
+    """削除して中身と件数を返却し、連番は変えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"), make_comment("C-2", body="案 B も見たい"), seq=2)
@@ -67,7 +67,7 @@ def test_error_when_comment_not_found(
     write_comments: WriteComments,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """レビュー中に無い ID は消さない（異常系）。"""
+    """レビュー中に無い ID は削除しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_comments(root, make_comment("C-1"))

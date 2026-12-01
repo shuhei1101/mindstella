@@ -26,7 +26,7 @@ def _open(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeIte
 
 
 def test_undo_row(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """行の取り消すで 1 件を外す（正常系）。"""
+    """行の取り消すで 1 件を除外する（正常系）。"""
     _open(page, write_edit_preview, make_item, make_edit)
     panel = page.get_by_role("complementary", name="保存待ちの編集")
     rows = panel.get_by_role("listitem")
@@ -36,7 +36,7 @@ def test_undo_row(page: Page, write_edit_preview: WriteReviewPreview, make_item:
 
 
 def test_blocked_list_moves_focus(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """書き込めない編集の知らせへフォーカスを移し、一覧から行の取り消すボタンへ移る（異常系）。"""
+    """書き込めない編集の通知しへフォーカスを移し、一覧から行の取り消すボタンへ移る（異常系）。"""
     _open(page, write_edit_preview, make_item, make_edit)
     panel = page.get_by_role("complementary", name="保存待ちの編集")
     edit_id = panel.locator("li[id^='pe-row-']").first.get_attribute("id")
@@ -58,7 +58,7 @@ def test_blocked_list_moves_focus(page: Page, write_edit_preview: WriteReviewPre
 
 # ─── 画面設計の要素の確認項目 ───
 
-# 保存した知らせを出しておく秒数の前後（ミリ秒）
+# 保存した通知を出しておく秒数の前後（ミリ秒）
 SAVED_SHOWN_MS = 4_500
 SAVED_GONE_MS = 1_500
 
@@ -71,7 +71,7 @@ def _open_emptied(page: Page, write_edit_preview: WriteReviewPreview, make_item:
 
 
 def _panel(page: Page) -> Locator:
-    """保存待ちのパネルを返す。"""
+    """保存待ちのパネルを返却する。"""
     return page.get_by_role("complementary", name="保存待ちの編集")
 
 
@@ -87,7 +87,7 @@ def test_heading_label(page: Page, write_edit_preview: WriteReviewPreview, make_
 
 
 def test_blocked_notice_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """書き込めない編集の知らせは、直前の保存が 409 で書き込めない編集が残っているときだけ出す（異常系）。"""
+    """書き込めない編集の通知は、直前の保存が 409 で書き込めない編集が残っているときだけ出す（異常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, make_edit)
     panel = _panel(page)
@@ -103,7 +103,7 @@ def test_blocked_notice_visible(page: Page, write_edit_preview: WriteReviewPrevi
 
 
 def test_unreachable_notice_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """つながらない知らせは、直前の保存がサーバーに届かなかったときだけ出し、保存待ちの編集は残す（異常系）。"""
+    """つながらない通知は、直前の保存がサーバーに届かなかったときだけ出し、保存待ちの編集は残す（異常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, make_edit)
     panel = _panel(page)
@@ -205,7 +205,7 @@ def _change_sets(root: Path) -> list[dict[str, object]]:
 
 
 def test_saved_notice_label(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """全て書けたら「{n} 件を保存しました。」を status で出し、パネルを閉じる（正常系）。"""
+    """全て書き込めたら「{n} 件を保存しました。」を status で出し、パネルを閉じる（正常系）。"""
     # 準備
     url, _ = write_edit_preview(make_item("D-1"), make_item("D-2"), edits=(make_edit("E-1", target="D-1", key="title", value="D-1の新しい題", before="D-1の題"), make_edit("E-2", target="D-2", key="title", value="D-2の新しい題", before="D-2の題")))
     open_spa(page, url, "?tab=decisions&panel=pending")
@@ -217,7 +217,7 @@ def test_saved_notice_label(page: Page, write_edit_preview: WriteReviewPreview, 
 
 
 def test_saved_notice_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """保存した知らせは全て書けてから 5 秒の間だけ出す（正常系）。"""
+    """保存した通知は全て書き込めてから 5 秒の間だけ出す（正常系）。"""
     # 準備
     url, _ = write_edit_preview(make_item("D-1"), edits=(make_edit("E-1", target="D-1", key="title", value="D-1の新しい題", before="D-1の題"),))
     open_spa(page, url, "?tab=decisions&panel=pending")

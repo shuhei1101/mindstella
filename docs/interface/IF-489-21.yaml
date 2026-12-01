@@ -142,3 +142,4 @@ refs:
   - ER-489-1#
   - SC-489-3#
 test_file: tests/integration/server/test_comment_delete.py
+visibility: internal

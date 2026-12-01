@@ -15,12 +15,12 @@ META_KEYS = ("created", "updated", "updated_by", "seq", "added_seq", "history", 
 
 
 def migrate(root: Path) -> list[str]:
-    """種類ごとの YAML の項目の履歴のキーを history.yaml へ移し、書いたファイルを返す（変えなければ空）。"""
+    """種類ごとの YAML の項目の履歴のキーを history.yaml へ移し、書き込んだファイルを返却する（変えなければ空）。"""
     history_relative = f"{RECORD_DIR}/{HISTORY_FILE}"
     history_path = root / history_relative
     rows = _read_rows(history_path)
     loaded: list[tuple[str, dict[str, Any]]] = []
-    # 全てのファイルを先に読み、形の崩れたファイルがあれば何も書かない
+    # 全てのファイルを先に読み込み、構造の崩れたファイルがあれば何も書き込まない
     for spec in KINDS.values():
         relative = f"{RECORD_DIR}/{spec.file}"
         path = root / relative
@@ -64,7 +64,7 @@ def migrate(root: Path) -> list[str]:
 
 
 def _read_rows(path: Path) -> dict[str, Any]:
-    """`history.yaml` の items を読む（無ければ空）。"""
+    """`history.yaml` の items を読み込む（無ければ空）。"""
     if not path.is_file():
         return {}
     value = yaml.safe_load(path.read_text(encoding="utf-8"))

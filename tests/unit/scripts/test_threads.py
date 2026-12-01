@@ -30,7 +30,7 @@ from fixture_types import (
 )
 from workspace_fixtures import RECORD_DIR
 
-# now の代わりに返す日時
+# now の代わりに返却する日時
 FIXED_NOW = "2026-10-13T03:00:00+00:00"
 
 # 本文の 2 行目を指す箇所（資料 A-1 の本文 `A_BODY` の 2 行目）
@@ -46,17 +46,17 @@ HEAD_CHARS = 80
 MAX_BODY_CHARS = 10000
 MAX_SUMMARY_CHARS = 400
 
-# 時刻の違う書き込みに使う日時
+# 時刻の違う書き込みに使用する日時
 T_0030 = "2026-10-12T00:30:00+00:00"
 T_0100 = "2026-10-12T01:00:00+00:00"
 T_0200 = "2026-10-12T02:00:00+00:00"
 
-# 古い更新日時（書き換えたかを更新日時で確かめるため、先にファイルをこの時刻へ戻す）
+# 旧更新日時（書き換えたかを更新日時で確認するため、先にファイルをこの時刻へ戻す）
 OLD_MTIME_SEC = 1_000_000_000
 
 
 def _fixed_now() -> str:
-    """今の日時の代わりに、決めた日時を返す。"""
+    """今の日時の代わりに、決めた日時を返却する。"""
     return FIXED_NOW
 
 
@@ -66,23 +66,23 @@ def _unexpected_now() -> str:
 
 
 def _read_threads(root: Path) -> list[dict[str, Any]]:
-    """ワークスペースの threads.yaml を読んで、スレッドの並びを返す。"""
+    """ワークスペースの threads.yaml を読み込んで、スレッドの並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
 
 def _find(raw: list[dict[str, Any]], thread_id: str) -> dict[str, Any]:
-    """スレッドの並びから、ID のスレッドを返す。"""
+    """スレッドの並びから、ID のスレッドを返却する。"""
     return next(thread for thread in raw if thread["id"] == thread_id)
 
 
 def _without_seen(posts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """書き込みの並びから、利用者の既読のキーを除いた並びを返す。"""
+    """書き込みの並びから、利用者の既読のキーを除いた並びを返却する。"""
     return [{key: value for key, value in post.items() if key != "seen"} for post in posts]
 
 
 def _post(post_id: str, *, author: str = "user", **overrides: Any) -> threads.Post:
-    """書き込みを作る（AI が読んでいない、取り込んでいない利用者の書き込みが既定。利用者の既読は利用者の書き込みだけが真）。"""
+    """書き込みを作る（AI が読み込んでいない、取り込んでいない利用者の書き込みが既定。利用者の既読は利用者の書き込みだけが真）。"""
     return threads.Post(
         id=post_id,
         author=author,
@@ -95,12 +95,12 @@ def _post(post_id: str, *, author: str = "user", **overrides: Any) -> threads.Po
 
 
 def _mtime(path: Path) -> int | None:
-    """ファイルの更新日時を返す。ファイルが無ければ None。"""
+    """ファイルの更新日時を返却する。ファイルが無ければ None。"""
     return path.stat().st_mtime_ns if path.exists() else None
 
 
 def _age(path: Path) -> int | None:
-    """ファイルがあれば更新日時を古い時刻へ戻し、その更新日時を返す。ファイルが無ければ None。"""
+    """ファイルがあれば更新日時を旧時刻へ戻し、その更新日時を返却する。ファイルが無ければ None。"""
     # ファイルが無い場合は戻すものが無い
     if path.exists():
         os.utime(path, (OLD_MTIME_SEC, OLD_MTIME_SEC))
@@ -114,7 +114,7 @@ def test_load_threads(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """並びの順に読む（正常系）。"""
+    """並びの順に読み込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -169,7 +169,7 @@ def test_load_threads_when_missing(make_workspace: MakeWorkspace, make_item: Mak
 def test_load_threads_when_invalid(
     make_workspace: MakeWorkspace, make_item: MakeItem, text: str
 ) -> None:
-    """読めない・合わないファイルは読まない（異常系）。"""
+    """読み込めない・合わないファイルは読み込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), raw_files={"threads.yaml": text})
     # 実行・検証
@@ -179,7 +179,7 @@ def test_load_threads_when_invalid(
 
 
 def test_write_threads(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """持たないキーを書かず、読み直すと同じになる（正常系）。"""
+    """持たないキーを書き込まず、再読み込みすると同じになる（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     written = [
@@ -238,7 +238,7 @@ RAW_THREADS = (
 
 
 def test_raw_thread_targets(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """合わないファイルから、ID と向けた項目が文字列のスレッドだけを、取り込み待ちかを添えて拾う（正常系）。"""
+    """合わないファイルから、ID と向けた項目が文字列のスレッドだけを、取り込み待ちかを添えて取得する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), raw_files={"threads.yaml": RAW_THREADS})
     # 実行
@@ -258,7 +258,7 @@ def test_raw_thread_targets(make_workspace: MakeWorkspace, make_item: MakeItem) 
 def test_raw_thread_targets_when_unreadable(
     make_workspace: MakeWorkspace, make_item: MakeItem, text: str
 ) -> None:
-    """読めない・スレッドの並びでないファイルは、拾えるものが無い（正常系）。"""
+    """読み込めない・スレッドの並びでないファイルは、取得できるものが無い（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), raw_files={"threads.yaml": text})
     # 実行
@@ -268,7 +268,7 @@ def test_raw_thread_targets_when_unreadable(
 
 
 def test_awaiting_posts() -> None:
-    """取り込んでいない利用者の書き込みだけを返す（正常系）。"""
+    """取り込んでいない利用者の書き込みだけを返却する（正常系）。"""
     # 準備
     with_awaiting = threads.Thread(
         id="TH-1",
@@ -304,7 +304,7 @@ def test_list_threads(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """既定はオープンだけを最後の書き込みの新しい順に返す（正常系）。"""
+    """既定はオープンだけを最後の書き込みの新しい順に返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="写しの取り方"))
     two_lines = "a" * 49 + "\n" + "b" * 50
@@ -350,7 +350,7 @@ def test_list_threads_when_awaiting(
     kwargs: dict[str, Any],
     expected_ids: list[str],
 ) -> None:
-    """取り込み待ちは状態を渡さなければクローズも返す（正常系）。"""
+    """取り込み待ちは状態を引き渡さなければクローズも返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -374,7 +374,7 @@ def test_list_threads_when_tag_and_unread(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """タグと未読を両方満たすものだけ返す（正常系）。"""
+    """タグと未読を両方満たすものだけ返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -485,7 +485,7 @@ def test_view_thread_when_not_found(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """無い ID は読まない（異常系）。"""
+    """無い ID は読み込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -528,7 +528,7 @@ def test_mark_read(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """渡した書き込みだけを既読にし、取り込み済みは変えない（正常系）。"""
+    """引き渡した書き込みだけを既読にし、取り込み済みは変えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -549,7 +549,7 @@ def test_mark_read_when_nothing_changes(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """既に既読なら書かない（正常系）。"""
+    """既に既読なら書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True)))
@@ -611,7 +611,7 @@ def test_mark_seen_when_nothing_unseen(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """未読が無ければ書かない（正常系）。"""
+    """未読が無ければ書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", seen=True)))
@@ -629,7 +629,7 @@ def test_mark_seen_when_thread_not_found(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """無いスレッドは書かない（異常系）。"""
+    """無いスレッドは書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -646,7 +646,7 @@ def test_create_thread(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """連番を振って AI の既読の書き込みで立てる（正常系）。"""
+    """連番を振って AI の既読の書き込みで起動する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"), make_thread("TH-3"))
@@ -676,7 +676,7 @@ def test_create_thread(
 
 
 def test_create_thread_when_first(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """ファイルが無ければ作って TH-1。項目を指さないスレッドは target を書かない（正常系）。"""
+    """ファイルが無ければ作って TH-1。項目を指さないスレッドは target を書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
@@ -708,7 +708,7 @@ def test_create_thread_when_rejected(
     exception: type[Exception],
     argument: str | None,
 ) -> None:
-    """形の誤りと無い項目は立てない（異常系）。"""
+    """構造の誤りと無い項目は起動しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
@@ -745,7 +745,7 @@ def test_reply_thread(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """返信を足し、要約を書き直し、既読の書き込みだけを取り込み済みにする（正常系）。"""
+    """返信を追加し、要約を書き直し、既読の書き込みだけを取り込み済みにする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -811,7 +811,7 @@ def test_reply_thread_when_rejected(
     exception: type[Exception],
     message: str,
 ) -> None:
-    """クローズ・無い ID・形の誤りは書かない（異常系）。"""
+    """クローズ・無い ID・構造の誤りは書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"), make_thread("TH-2", status="closed"))
@@ -828,7 +828,7 @@ def test_set_thread_status(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """クローズにして記録を足し、取り込み待ちは変えない（正常系）。"""
+    """クローズにして記録を追加し、取り込み待ちは変えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -875,7 +875,7 @@ def test_set_thread_status_when_same(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """既にその状態なら書かない（正常系）。"""
+    """既にその状態なら書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -910,7 +910,7 @@ def test_set_thread_status_when_rejected(
     exception: type[Exception],
     argument: str | None,
 ) -> None:
-    """形の誤りと無い ID は書かない（異常系）。"""
+    """構造の誤りと無い ID は書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -931,7 +931,7 @@ def test_set_thread_status_when_ai_closes(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """AI は取り込み済みで利用者が既読のスレッドをクローズにできる。最後の書き込みが利用者でも確かめない（正常系）。"""
+    """AI は取り込み済みで利用者が既読のスレッドをクローズにできる。最後の書き込みが利用者でも確認しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -1002,7 +1002,7 @@ def test_set_thread_status_when_ai_reopens(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """AI がオープンに戻すときは取り込み待ちと利用者の未読を確かめない（正常系）。"""
+    """AI がオープンに戻すときは取り込み待ちと利用者の未読を確認しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -1030,7 +1030,7 @@ def test_set_thread_status_when_already_closed(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """既にクローズのスレッドは、取り込み待ちがあっても確かめずに書かない（正常系）。"""
+    """既にクローズのスレッドは、取り込み待ちがあっても確認せずに書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1"), status="closed"))
@@ -1088,7 +1088,7 @@ def test_update_thread_when_tags(
     write_threads: WriteThreads,
     tags: list[str],
 ) -> None:
-    """タグを置き換える・外す（正常系）。"""
+    """タグを置き換える・除外する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", tags=["画面"], summary="前の要約"))
@@ -1119,7 +1119,7 @@ def test_update_thread_when_rejected(
     exception: type[Exception],
     argument: str | None,
 ) -> None:
-    """変えるものが無い・形の誤り・無い ID は書かない（異常系）。"""
+    """変えるものが無い・構造の誤り・無い ID は書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -1132,7 +1132,7 @@ def test_update_thread_when_rejected(
 
 
 def _input(comment: str | None, **overrides: Any) -> threads.UserPostInput:
-    """足す利用者の書き込みを作る（新規スレッドの最初の書き込みで項目 D-1 を指すのが既定）。"""
+    """追加する利用者の書き込みを作る（新規スレッドの最初の書き込みで項目 D-1 を指すのが既定）。"""
     values: dict[str, Any] = {
         "comment": comment,
         "thread": None,
@@ -1151,7 +1151,7 @@ def test_append_user_posts(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """新規スレッドを立て、返信を末尾に足す（正常系）。"""
+    """新規スレッドを起動し、返信を末尾に追加する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.md": A_BODY})
     write_threads(
@@ -1190,7 +1190,7 @@ def test_append_user_posts(
         "C-4",
     )
     assert (reply["created"], reply["body"]) == (FIXED_NOW, "C-4の本文")
-    # 足した書き込みはどれも利用者の既読
+    # 追加した書き込みはどれも利用者の既読
     added = [_find(raw, thread_id)["posts"][-1] for thread_id in ("TH-4", "TH-5", "TH-6", "TH-1")]
     assert [post["seen"] for post in added] == [True, True, True, True]
 
@@ -1202,7 +1202,7 @@ def test_append_user_posts_when_no_comment(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """レビュー中を経ない書き込みは比べずに足し、comment を書かない（正常系）。"""
+    """レビュー中を経ない書き込みは比べずに追加し、comment を書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1")))
@@ -1236,7 +1236,7 @@ def test_append_user_posts_when_already_sent(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """既に送ったコメントは足さずにその書き込みを返す（正常系）。"""
+    """既に送信したコメントは追加せずにその書き込みを返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", comment="C-1")))
@@ -1278,7 +1278,7 @@ def test_threads_for_preview(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """クローズも含めて返し、AI の既読と取り込み済みを含めず、利用者の既読を含める（正常系）。"""
+    """クローズも含めて返却し、AI の既読と取り込み済みを含めず、利用者の既読を含める（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="写しの取り方"))
     write_threads(
@@ -1379,7 +1379,7 @@ def test_reset_unread(
 def test_reset_unread_when_nothing(
     make_workspace: MakeWorkspace, make_item: MakeItem, raw_files: dict[str, str]
 ) -> None:
-    """全て未読かファイルが無ければ書かない（正常系）。"""
+    """全て未読かファイルが無ければ書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), raw_files=raw_files)
     state_before = _age(root / RECORD_DIR / "threads.yaml")
@@ -1398,7 +1398,7 @@ def _write_status_threads(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """状態の取得の数え方を確かめるスレッドを 2 つ書く（written が偽なら threads.yaml を作らない）。"""
+    """状態の取得の数え方を確認するスレッドを 2 つ書き込む（written が偽なら threads.yaml を作らない）。"""
     if not written:
         return
     write_threads(

@@ -1,4 +1,4 @@
-"""項目とスレッドが使っているタグを、説明なしで設定の語彙（`tags`）へ登録する（v0.10.0 の移し替え）。"""
+"""項目とスレッドが使用しているタグを、説明なしで設定の語彙（`tags`）へ登録する（v0.10.0 の移し替え）。"""
 
 from __future__ import annotations
 
@@ -16,13 +16,13 @@ CONFIG_PATH = f"{RECORD_DIR}/config.yaml"
 # スレッドのファイルの、ワークスペースからの相対パス
 THREADS_PATH = f"{RECORD_DIR}/threads.yaml"
 
-# 語彙を置くキーと、無いときにその後ろへ置くキー
+# 語彙を配置するキーと、無いときにその後ろへ配置するキー
 VOCABULARY_KEY = "tags"
 VOCABULARY_AFTER_KEY = "categories"
 
 
 def migrate(root: Path) -> list[str]:
-    """使っているタグを語彙へ足して書き、変えたファイルの名前を返す（足すものも並びの変わりも無ければ空）。"""
+    """使用しているタグを語彙へ追加して書き込み、変えたファイルの名前を返却する（追加するものも並びの変わりも無ければ空）。"""
     config_path = root / CONFIG_PATH
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     # 一番上が辞書でない
@@ -30,10 +30,10 @@ def migrate(root: Path) -> list[str]:
         raise ValueError(f"{CONFIG_PATH} の形が崩れています")
     current = _vocabulary_entries(config.get(VOCABULARY_KEY))
     known = {entry["name"] for entry in current}
-    # 今の語彙に無い名前だけを足し、全体を名前の順に並べる（今の要素の説明は残す）
+    # 今の語彙に無い名前だけを追加し、全体を名前の順に並べる（今の要素の説明は残す）
     added = [{"name": name} for name in sorted(_used_tags(root) - known)]
     entries = sorted([*current, *added], key=lambda entry: entry["name"])
-    # 足す名前が無く、並びも変わらない: 何も書かない
+    # 追加する名前が無く、並びも変わらない: 何も書き込まない
     if not added and entries == current:
         return []
     updated = _with_vocabulary(config, entries)
@@ -41,14 +41,14 @@ def migrate(root: Path) -> list[str]:
     try:
         os.replace(temp, config_path)
     except OSError:
-        # 置き換えられなかった一時ファイルは残さず、元の失敗を送り直す
+        # 置き換えられなかった一時ファイルは残さず、元の失敗を再送信する
         remove_files([temp])
         raise
     return [CONFIG_PATH]
 
 
 def _vocabulary_entries(tags: Any) -> list[dict[str, Any]]:
-    """設定の `tags` のうち、名前が空でない文字列の要素だけを返す。"""
+    """設定の `tags` のうち、名前が空でない文字列の要素だけを返却する。"""
     if not isinstance(tags, list):
         return []
     return [
@@ -59,7 +59,7 @@ def _vocabulary_entries(tags: Any) -> list[dict[str, Any]]:
 
 
 def _used_tags(root: Path) -> set[str]:
-    """種類ごとの YAML の項目とスレッドが持つ `tags` の、空でない文字列を集める（読めないファイルと形の合わない要素は飛ばす）。"""
+    """種類ごとの YAML の項目とスレッドが持つ `tags` の、空でない文字列を集める（読み込めないファイルと構造の合わない要素は飛ばす）。"""
     names: set[str] = set()
     files = [f"{RECORD_DIR}/{spec.file}" for spec in KINDS.values()] + [THREADS_PATH]
     for relative in files:
@@ -79,16 +79,16 @@ def _used_tags(root: Path) -> set[str]:
 
 
 def _with_vocabulary(config: dict[str, Any], entries: list[dict[str, Any]]) -> dict[str, Any]:
-    """設定のキーの並びを保って `tags` を置き換える（無ければ `categories` の後ろ、それも無ければ末尾に置く）。"""
+    """設定のキーの並びを保って `tags` を置き換える（無ければ `categories` の後ろ、それも無ければ末尾に配置する）。"""
     # 語彙のキーが既にある: その位置で置き換える
     if VOCABULARY_KEY in config:
         return {key: (entries if key == VOCABULARY_KEY else value) for key, value in config.items()}
     updated: dict[str, Any] = {}
     for key, value in config.items():
         updated[key] = value
-        # categories の後ろに置く
+        # categories の後ろに配置する
         if key == VOCABULARY_AFTER_KEY:
             updated[VOCABULARY_KEY] = entries
-    # categories が無かった: 末尾に置く
+    # categories が無かった: 末尾に配置する
     updated.setdefault(VOCABULARY_KEY, entries)
     return updated

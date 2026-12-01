@@ -23,7 +23,7 @@ NEW_MCP_CONFIG = {"mcpServers": {"aituber": {"command": "aituber-mcp", "args": [
 
 
 def _serve_flow(world: SessionWorld) -> None:
-    """進め方の文書の配信元と 2 件の文書を、許可するフォルダが読める scope で Mock に置く。"""
+    """進め方の文書の配信元と 2 件の文書を、許可するフォルダが読み込める scope で Mock に配置する。"""
     world.pi.rows["aituber"] = {
         "id": "aituber",
         "config": ["/repo/aituber/project-index.yaml"],
@@ -47,7 +47,7 @@ def _plugin_dir(world: SessionWorld, name: str) -> Path:
 
 
 def _with_options(world: SessionWorld) -> str:
-    """進め方の文書・追加の MCP・プラグインを指定してワークスペースを作り、ID を返す。"""
+    """進め方の文書・追加の MCP・プラグインを指定してワークスペースを作り、ID を返却する。"""
     _serve_flow(world)
     plugin = _plugin_dir(world, "aituber")
     created = world.create_workspace(flow=FLOW, mcp_config=MCP_CONFIG, plugin_dirs=[str(plugin)])
@@ -65,17 +65,17 @@ def _launch_path(world: SessionWorld, workspace_id: str) -> Path:
 
 
 def _read_config(world: SessionWorld) -> dict[str, object]:
-    """ワークスペースの設定を読む。"""
+    """ワークスペースの設定を読み込む。"""
     return yaml.safe_load(_config_path(world).read_text(encoding="utf-8"))
 
 
 def _read_launch(world: SessionWorld, workspace_id: str) -> dict[str, object]:
-    """launch.json を読む。"""
+    """launch.json を読み込む。"""
     return json.loads(_launch_path(world, workspace_id).read_text(encoding="utf-8"))
 
 
 def _without_flow(config: dict[str, object]) -> dict[str, object]:
-    """設定から `flow` を除いたコピーを返す。"""
+    """設定から `flow` を除いたコピーを返却する。"""
     return {key: value for key, value in config.items() if key != "flow"}
 
 
@@ -128,7 +128,7 @@ def test_normal(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_launch_record_missing(session_world: SessionWorld) -> None:
-    """プラグインだけを渡すと、追加の MCP を空の指定にして launch.json を作る（正常系）。"""
+    """プラグインだけを引き渡すと、追加の MCP を空の指定にして launch.json を作る（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -173,7 +173,7 @@ def test_normal_when_closed(session_world: SessionWorld) -> None:
 
 
 def test_error_when_plugin_dir_unreadable(session_world: SessionWorld) -> None:
-    """ほかの指定が読めても、読めないプラグインのフォルダがあれば何も書かずに 422 を返す（異常系）。"""
+    """ほかの指定が読み込めても、読み込めないプラグインのフォルダがあれば何も書き込まずに 422 を返却する（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -199,7 +199,7 @@ def test_error_when_plugin_dir_unreadable(session_world: SessionWorld) -> None:
 
 
 def test_error_when_flow_unreadable(session_world: SessionWorld) -> None:
-    """進め方の文書が無ければ、何も書かずに 422 を返す（異常系）。"""
+    """進め方の文書が無ければ、何も書き込まずに 422 を返却する（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -220,7 +220,7 @@ def test_error_when_flow_unreadable(session_world: SessionWorld) -> None:
 
 
 def test_error_when_settings_invalid(session_world: SessionWorld) -> None:
-    """設定のキーがスキーマに合わなければ、何も書かずに 422 を返す（異常系）。"""
+    """設定のキーがスキーマに合わなければ、何も書き込まずに 422 を返却する（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -242,7 +242,7 @@ def test_error_when_settings_invalid(session_world: SessionWorld) -> None:
 
 
 def test_error_when_workspace_missing(session_world: SessionWorld) -> None:
-    """状態のフォルダの ID の一覧に無い ID は 404 を返し、何も書かない（異常系）。"""
+    """状態のフォルダの ID の一覧に無い ID は 404 を返却し、何も書き込まない（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -259,7 +259,7 @@ def test_error_when_workspace_missing(session_world: SessionWorld) -> None:
 
 
 def test_error_when_body_empty(session_world: SessionWorld) -> None:
-    """4 つのキーのどれも無い本文は、何も書かずに 400 を返す（異常系）。"""
+    """4 つのキーのどれも無い本文は、何も書き込まずに 400 を返却する（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -275,7 +275,7 @@ def test_error_when_body_empty(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_flow_removed(session_world: SessionWorld) -> None:
-    """`flow: null` で、進め方の文書を確かめずに config.yaml から外す（正常系）。"""
+    """`flow: null` で、進め方の文書を確認せずに config.yaml から除外する（正常系）。"""
     # 準備
     world = session_world
     world.start()

@@ -1,4 +1,4 @@
-// 本文の印のツールチップのストーリー（部品設計『本文の印のツールチップ.tsx』の状態）
+// 本文のマーカーのツールチップのストーリー（部品設計『本文のマーカーのツールチップ.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn, waitFor } from "storybook/test";
@@ -7,7 +7,7 @@ import { TermTip } from "@/shared/components/term-tip";
 import type { Item } from "@/shared/core/records";
 import type { TermTipEntry } from "@/shared/core/term-tips";
 
-/** ストーリーの引数（印を置く本文の段落の上の余白を足したもの。印はストーリーが本文の中に置く） */
+/** ストーリーの引数（マーカーを配置する本文の段落の上の余白を追加したもの。マーカーはストーリーが本文の中に配置する） */
 type Args = { entries: TermTipEntry[]; pinned?: boolean; markTop: string };
 
 /** 見本の項目を作る */
@@ -32,13 +32,13 @@ const research: TermTipEntry = {
   item: item({ id: "R-1", title: "特殊効果を重ねたときの描画の負荷", extra: { description: "ノードを 1～8 個重ねたときの、OBS のブラウザソースのフレームレートの測り方と結果" } }),
 };
 
-/** 用語 1・資料 6・調査 1 に一致した印の項目 */
+/** 用語 1・資料 6・調査 1 に一致したマーカーの項目 */
 const many: TermTipEntry[] = [term, ...docs, research];
 
 /** 資料の n 番目 */
 const docAt = (index: number): TermTipEntry => docs[index] ?? term;
 
-/** 本文の印（`a.term`）を持つ本文を置き、その印にツールチップを付ける */
+/** 本文のマーカー（`a.term`）を持つ本文を配置し、そのマーカーにツールチップを付ける */
 const Host = ({ entries, pinned = false, markTop }: Args) => {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   return (
@@ -55,7 +55,7 @@ const Host = ({ entries, pinned = false, markTop }: Args) => {
   );
 };
 
-/** ツールチップが開くまで待って返す */
+/** ツールチップが開くまで待って返却する */
 const opened = async (canvas: HTMLElement): Promise<HTMLElement> =>
   waitFor(() => {
     const tip = canvas.querySelector<HTMLElement>("[popover]");
@@ -73,19 +73,19 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 用語だけに一致した印。今と同じく用語・ID・意味だけを出し、リンクを持たない */
+/** 用語だけに一致したマーカー。今と同じく用語・ID・意味だけを出し、リンクを持たない */
 export const TermOnly: Story = {};
 
-/** 用語・資料・調査に 1 件ずつ一致した印。種類ごとの見出しと区切り線で分け、全てのタイトルがリンクになる */
+/** 用語・資料・調査に 1 件ずつ一致したマーカー。種類ごとの見出しと区切り線で分け、全てのタイトルがリンクになる */
 export const Few: Story = { args: { entries: [term, docAt(0), research] } };
 
-/** 資料 1 件だけに一致した印。「資料 1」の見出しの下に 1 件 */
+/** 資料 1 件だけに一致したマーカー。「資料 1」の見出しの下に 1 件 */
 export const DocOnly: Story = { args: { entries: [docAt(0)] } };
 
 /** 説明を持たない資料。タイトルと ID だけを出す */
 export const NoDescription: Story = { args: { entries: [term, { kind: "docs", item: item({ id: "A-9", title: "演出の一覧" }) }, docAt(1)] } };
 
-/** 用語 1・資料 6・調査 1 に一致した印。最大の高さ（360px）で止まり、中をスクロールして末尾の調査まで読める */
+/** 用語 1・資料 6・調査 1 に一致したマーカー。最大の高さ（360px）で止まり、中をスクロールして末尾の調査まで読み込める */
 export const Many: Story = {
   args: { entries: many, markTop: "60vh" },
   play: async ({ canvasElement }) => {
@@ -97,10 +97,10 @@ export const Many: Story = {
   },
 };
 
-/** 印の上に収まらない。印の下に出す */
+/** マーカーの上に収まらない。マーカーの下に出す */
 export const Below: Story = { args: { entries: many, markTop: "8px" } };
 
-/** 上下どちらにも収まらない。広い側（上）に出してその高さに縮め、下端を印に留める */
+/** 上下どちらにも収まらない。広い側（上）に出してその高さに縮め、下端をマーカーに留める */
 export const Shrunk: Story = {
   args: { entries: many, markTop: "62vh" },
   parameters: {
@@ -111,12 +111,12 @@ export const Shrunk: Story = {
   globals: { viewport: { value: "short", isRotated: false } },
 };
 
-/** 用語 2 件だけに一致した印（ある用語のタイトルが別の用語の別名と同じ）。「用語 2」の見出しの下に 2 件を区切り線で分けて並べ、それぞれ用語・ID・意味を出してタイトルをリンクにする */
+/** 用語 2 件だけに一致したマーカー（ある用語のタイトルが別の用語の別名と同じ）。「用語 2」の見出しの下に 2 件を区切り線で分けて並べ、それぞれ用語・ID・意味を出してタイトルをリンクにする */
 export const SeveralTerms: Story = {
   args: { entries: [term, { kind: "terms", item: item({ id: "G-2", title: "演出効果", extra: { meaning: "特殊効果の別の言い方として使う用語" } }) }] },
 };
 
-/** 印から Tab で中の最初のリンクへ移った。印の色の輪でフォーカスを示す */
+/** マーカーから Tab で中の最初のリンクへ移った。マーカーの色の輪でフォーカスを示す */
 export const LinkFocus: Story = {
   args: { entries: [term, docAt(0), docAt(1), research], pinned: true },
   play: async ({ canvasElement }) => {

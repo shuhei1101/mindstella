@@ -157,3 +157,4 @@ flows:
       - 'エラーの本文に `decisions.yaml: items[0].user_choice:` で始まる行がある'
     test: test_error_when_schema_mismatch
 test_file: tests/integration/server/test_user_choices.py
+visibility: internal

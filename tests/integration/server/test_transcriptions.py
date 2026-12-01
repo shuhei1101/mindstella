@@ -38,7 +38,7 @@ SMALL_AUDIO_LIMIT = {"serve": {"MAX_AUDIO_BYTES": 1000}}
 
 
 def _preview_url(server: McpServer, root: Path) -> str:
-    """preview_url を呼び、配信の URL を返す。"""
+    """preview_url を呼び、配信の URL を返却する。"""
     served = server.call("preview_url", workspace=str(root))
     assert served.data is not None, served.text
     return str(served.data["url"])
@@ -59,7 +59,7 @@ def test_normal(
     start_voice_server: StartVoiceServer,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """録音した音声を文字起こしのサービスへ渡し、終わるまで待って起こした文字を返す（正常系）。"""
+    """録音した音声を文字起こしのサービスへ引き渡し、終わるまで待って作成した文字を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"),
@@ -102,7 +102,7 @@ def test_error_when_service_stopped(
     start_voice_server: StartVoiceServer,
     unreachable_transcriber_url: str,
 ) -> None:
-    """サービスに届かないときは、依頼せずに使えない理由を返す（異常系）。"""
+    """サービスに届かないときは、依頼せずに使用できない理由を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = _preview_url(start_voice_server(unreachable_transcriber_url), root)
@@ -120,7 +120,7 @@ def test_error_when_service_unsupported(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_server: StartVoiceServer,
 ) -> None:
-    """サービスに音声を受け付けるエンドポイントが無いときは、使えない理由を返す（異常系）。"""
+    """サービスに音声を受け付けるエンドポイントが無いときは、使用できない理由を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = start_fake_transcriber("unsupported")
@@ -138,7 +138,7 @@ def test_error_when_transcription_failed(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_server: StartVoiceServer,
 ) -> None:
-    """サービスが文字起こしの失敗を返したときは、失敗を返す（異常系）。"""
+    """サービスが文字起こしの失敗を返却したときは、失敗を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = start_fake_transcriber("failed")
@@ -159,7 +159,7 @@ def test_error_when_transcription_timeout(
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_server: StartVoiceServer,
 ) -> None:
-    """待ちの上限を超えても終わらないときは、打ち切って返す（異常系）。"""
+    """待ちの上限を超えても終わらないときは、打ち切って返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     fake = start_fake_transcriber("running")

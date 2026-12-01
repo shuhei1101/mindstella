@@ -74,3 +74,4 @@ notes:
   モジュールの読み込み: サーバーはパッケージとして入れず、『常駐サーバーの起動の確認』（`ensure_server.py`）が `{仮想環境の Python} {プラグインのフォルダ}/skills/mindmap/scripts/server.py` を起動する。起動したファイルのフォルダが `sys.path` の先頭に入るので、各モジュールは `import store` のように同じフォルダの名前で読む。単体テストは `tests/unit/scripts/conftest.py` で `plugins/mindstella/skills/mindmap/scripts` を `sys.path` に追加して同じ名前で読む
   標準出力: サーバーのどのモジュールも `print` を使わず、記録は `logging` で標準エラーへ書く（『常駐サーバーの起動の確認』が標準出力と標準エラーを `~/.mindmap/server.log` へつなぐ）
   ツールを動かすスレッド: 'MCP の SDK は同期の関数のツールを作業スレッドで呼ぶ。複数のセッションのツールの呼び出しが並ぶため、書き換えは今までどおりプロセスの中の 1 本の鍵とワークスペースのロックで順にする'
+visibility: internal

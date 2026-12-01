@@ -17,3 +17,4 @@ functions:
         expected: 1440 の後に 1100
 notes:
   単体テスト: 同じフォルダの `use-viewport-width.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+visibility: internal

@@ -1,6 +1,6 @@
 """単体・結合のテストが共有する、ワークスペースと MCP サーバーの起動の fixture。
 
-fixture は `tests/conftest.py` が読み込み、`tests/` の下の全てのテストが使える。
+fixture は `tests/conftest.py` が読み込み、`tests/` の下の全てのテストが使用できる。
 """
 
 from __future__ import annotations
@@ -33,11 +33,11 @@ from mcp import ClientSession
 from server_watchdog import spawn as spawn_watchdog
 from mcp.client.streamable_http import streamable_http_client
 
-# このファイルから見たリポジトリの直下（tests の 1 つ上）
+# このファイルから確認したリポジトリの直下（tests の 1 つ上）
 REPO_ROOT_PARENT_DEPTH = 1
 REPO_ROOT = Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
 
-# MCP サーバーの入口（起動スクリプトが MCP の設定に書くスクリプト）
+# MCP サーバーの起点（起動スクリプトが MCP の設定に書き込むスクリプト）
 SERVER_SCRIPT = (
     REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts" / "server.py"
 )
@@ -45,30 +45,30 @@ SERVER_SCRIPT = (
 # 子プロセス 1 回を待つ上限秒数
 COMMAND_TIMEOUT_SEC = 120
 
-# 常駐サーバーが project-index を呼ぶポートを読む環境変数と、待ち受けるプロセスの無いポート
+# 常駐サーバーが project-index を呼ぶポートを読み込む環境変数と、待ち受けるプロセスの無いポート
 # （起動時の照合が利用者の端末の project-index を呼んで、配信元の行を書き換えないようにする）
 PROJECT_INDEX_PORT_ENV = "PROJECT_INDEX_PORT"
 UNREACHABLE_PROJECT_INDEX_PORT = "1"
 
-# 常駐サーバーが待ち受けるホストと、待ち受けのポートを読む環境変数の名前
+# 常駐サーバーが待ち受けるホストと、待ち受けのポートを読み込む環境変数の名前
 LISTEN_HOST = "127.0.0.1"
 PORT_ENV = "MINDSTELLA_PORT"
 
 
-# テストの常駐サーバーに渡すポートの範囲（OS の一時ポートの範囲より下）の始まりと、xdist のワーカー 1 つ分の個数
+# テストの常駐サーバーに引き渡すポートの範囲（OS の一時ポートの範囲より下）の始まりと、xdist のワーカー 1 つ分の個数
 TEST_PORT_BASE = 20000
 TEST_PORTS_PER_WORKER = 500
 
 # ワーカーの範囲の中で次に試す位置
 _port_counter = itertools.count()
-# 常駐サーバーの MCP の入口と、状態を返す GET のパス
+# 常駐サーバーの MCP の起点と、状態を返却する GET のパス
 MCP_PATH = "/mcp"
 STATUS_PATH = "/_admin/status"
 
 # 状態の GET 1 回を打ち切る秒数
 STATUS_TIMEOUT_SEC = 1
 
-# 常駐サーバーが待ち受けるまで待つ上限秒数と、確かめる間隔
+# 常駐サーバーが待ち受けるまで待つ上限秒数と、確認する間隔
 SERVER_START_TIMEOUT_SEC = 20
 START_POLL_SEC = 0.1
 
@@ -84,10 +84,10 @@ STDERR_KEEP_LINES = 200
 # 標準エラーを読み切るのを待つ上限秒数
 STDERR_JOIN_TIMEOUT_SEC = 1
 
-# 書き換えるツールが置く排他ロックのファイル（中身は空）。書き込みの前後の比べからは外す
+# 書き換えるツールが配置する排他ロックのファイル（中身は空）。書き込みの前後の比べからは除外する
 LOCK_FILE_NAME = ".mindstella.lock"
 
-# ワークスペースの直下に置く、記録を全てまとめるフォルダ（ER 図『ワークスペース』）
+# ワークスペースの直下に配置する、記録を全てまとめるフォルダ（ER 図『ワークスペース』）
 RECORD_DIR = ".mindstella"
 
 # 項目の履歴に入れる既定の日時（UTC のタイムゾーン付き ISO 8601）
@@ -125,16 +125,19 @@ KIND_DEFAULTS: dict[str, dict[str, Any]] = {
 # MindStella のセッションだけが呼べるツール（インターフェース定義『MCP サーバーの起動』の「MindStella のセッションに限るツール」）
 MINDSTELLA_ONLY_TOOLS = frozenset({"commit", "new_thread", "reply", "set_thread_status", "update_thread"})
 
-# 常駐サーバーが状態のフォルダを置く場所を読む環境変数の名前と、その下のフォルダ
+# 常駐サーバーが状態のフォルダを配置する場所を読み込む環境変数の名前と、その下のフォルダ
 STATE_HOME_ENV = "XDG_STATE_HOME"
 
-# 移し替えが呼ぶ mdmark の CLI を差し替える環境変数と、既定の差し替え（何もせず終了コード 0 で終わる。資料の変換を確かめるテストだけ空で指定して実際の CLI を呼ぶ）
+# MindStella の設定のフォルダ（共通の毎回守らせる決まり・ホームの設定）を決める環境変数
+CONFIG_HOME_ENV = "XDG_CONFIG_HOME"
+
+# 移し替えが呼ぶ mdmark の CLI を差し替える環境変数と、既定の差し替え（何もせず終了コード 0 で終わる。資料の変換を確認するテストだけ空で指定して実際の CLI を呼ぶ）
 MDMARK_COMMAND_ENV = "MINDSTELLA_MDMARK_COMMAND"
 NOOP_MDMARK_COMMAND = f"{sys.executable} -c pass"
 STATE_SESSION_PATH = ("mindstella", "workspaces")
 STATE_SESSION_FILE = "session.json"
 
-# 変更の検知が記録し終えるのを待つ上限秒数と、確かめる間隔
+# 変更の検知が記録し終えるのを待つ上限秒数と、確認する間隔
 DETECTION_WAIT_SEC = 10
 DETECTION_POLL_SEC = 0.05
 
@@ -177,7 +180,7 @@ type MakeVenv = Callable[..., Path]
 
 
 def free_port() -> int:
-    """`127.0.0.1` の空きポートを、OS の一時ポートの範囲（プレビューの配信が使う）の外の、xdist のワーカーごとの範囲から 1 つ選んで返す。"""
+    """`127.0.0.1` の空きポートを、OS の一時ポートの範囲（プレビューの配信が使用する）の外部の、xdist のワーカーごとの範囲から 1 つ選んで返却する。"""
     worker = os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw")
     start = TEST_PORT_BASE + int(worker if worker.isdigit() else 0) * TEST_PORTS_PER_WORKER
     for offset in range(TEST_PORTS_PER_WORKER):
@@ -192,13 +195,13 @@ def free_port() -> int:
 
 
 def is_listening(port: int) -> bool:
-    """`127.0.0.1` のそのポートへつながるかを返す。"""
+    """`127.0.0.1` のそのポートへつながるかを返却する。"""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         return probe.connect_ex((LISTEN_HOST, port)) == 0
 
 
 def read_server_status(port: int) -> dict[str, Any] | None:
-    """`GET /_admin/status` の JSON を返す。つながらなければ None。"""
+    """`GET /_admin/status` の JSON を返却する。つながらなければ None。"""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
         with opener.open(f"http://{LISTEN_HOST}:{port}{STATUS_PATH}", timeout=STATUS_TIMEOUT_SEC) as response:
@@ -219,11 +222,11 @@ class ToolResult:
 class McpClient:
     """常駐サーバーの `/mcp` へ MCP の SDK のクライアントでつなぎ、ツールを同期で呼ぶ。
 
-    SDK のクライアントは非同期で、つないだタスクの中で使い続ける必要があるため、専用のスレッドのイベントループの 1 つのタスクで動かす。
+    SDK のクライアントは非同期で、つないだタスクの中で使用し続ける必要があるため、専用のスレッドのイベントループの 1 つのタスクで動かす。
     """
 
     def __init__(self, url: str) -> None:
-        """つないで初期化を済ませ、サーバーの名前を控える。"""
+        """つないで初期化を済ませ、サーバーの名前を記録する。"""
         self._loop = asyncio.new_event_loop()
         self._requests: asyncio.Queue[tuple[Callable[[ClientSession], Any], Future[Any]] | None]
         ready: Future[str] = Future()
@@ -250,27 +253,27 @@ class McpClient:
                     run, result = request
                     try:
                         result.set_result(await run(session))
-                    except Exception as error:  # noqa: BLE001 - 呼び出し元のスレッドで送り直す
+                    except Exception as error:  # noqa: BLE001 - 呼び出し元のスレッドで再送信する
                         result.set_exception(error)
         except BaseException as error:
-            # つなぐ前に失敗した: 呼び出し元へ知らせる
+            # つなぐ前に失敗した: 呼び出し元へ通知する
             if not ready.done():
                 ready.set_exception(error)
             raise
 
     def _request(self, run: Callable[[ClientSession], Any]) -> Any:
-        """クライアントのスレッドで run を呼び、結果を返す。"""
+        """クライアントのスレッドで run を呼び、結果を返却する。"""
         result: Future[Any] = Future()
         self._loop.call_soon_threadsafe(self._requests.put_nowait, (run, result))
         return result.result(timeout=CLIENT_TIMEOUT_SEC)
 
     def list_tools(self) -> list[dict[str, Any]]:
-        """ツールの一覧（名前・入力のスキーマ）を返す。"""
+        """ツールの一覧（名前・入力のスキーマ）を返却する。"""
         listed = self._request(lambda session: session.list_tools())
         return [{"name": tool.name, "inputSchema": tool.input_schema} for tool in listed.tools]
 
     def call(self, name: str, /, **arguments: Any) -> ToolResult:
-        """ツールを呼び、結果の本文・エラーかどうか・構造化の結果を返す。"""
+        """ツールを呼び、結果の本文・エラーかどうか・構造化の結果を返却する。"""
         result = self._request(lambda session: session.call_tool(name, arguments))
         text = "".join(part.text for part in result.content if part.type == "text")
         return ToolResult(
@@ -297,11 +300,11 @@ class AiPane:
 
     @classmethod
     def start(cls) -> AiPane:
-        """専用のソケットで tmux のセッションを立て、ペインのプロセスの PID と起動時刻を控える。"""
+        """専用のソケットで tmux のセッションを起動し、ペインのプロセスの PID と起動時刻を記録する。"""
         tmux = shutil.which("tmux")
         if tmux is None:
             pytest.skip("tmux が無い")
-        # ソケットのパスが長いとつながらないため、短い一時フォルダに置く
+        # ソケットのパスが長いとつながらないため、短い一時フォルダに配置する
         socket_path = str(Path(tempfile.mkdtemp(prefix="msai", dir="/tmp")) / "s")
         pane = _run_tmux(tmux, socket_path, "new-session", "-d", "-s", AI_PANE_SESSION, "-P", "-F", "#{pane_id}", AI_PANE_COMMAND)
         pid = int(_run_tmux(tmux, socket_path, "display-message", "-p", "-t", pane, "#{pane_pid}"))
@@ -310,7 +313,7 @@ class AiPane:
         return cls(socket=socket_path, pane=pane, pid=pid, pid_started_at=started_at, tmux=tmux)
 
     def stop(self) -> None:
-        """立てた専用の tmux のセッションを落とす（最後のセッションなので専用のサーバーも終わる）。"""
+        """起動した専用の tmux のセッションを落とす（最後のセッションなので専用のサーバーも終わる）。"""
         subprocess.run(
             [self.tmux, "-S", self.socket, "kill-session", "-t", AI_PANE_SESSION],
             capture_output=True,
@@ -320,7 +323,7 @@ class AiPane:
 
 
 def _run_tmux(tmux: str, socket_path: str, *args: str) -> str:
-    """専用のソケットで tmux を呼び、標準出力を返す（呼び出し元の tmux の環境変数を渡さない）。"""
+    """専用のソケットで tmux を呼び、標準出力を返却する（呼び出し元の tmux の環境変数を引き渡さない）。"""
     env = {key: value for key, value in os.environ.items() if key not in ("TMUX", "TMUX_PANE")}
     completed = subprocess.run(
         [tmux, "-S", socket_path, *args],
@@ -356,7 +359,7 @@ class McpServer:
         )
         # pytest が後片付けの前に終わっても常駐サーバーが残らないよう、見張りを起動する
         spawn_watchdog(self.process.pid)
-        # 出力のパイプは満杯になるとサーバーの書き込みが止まるので、別のスレッドで読み続ける
+        # 出力のパイプは満杯になるとサーバーの書き込みが止まるので、別のスレッドで読み込み続ける
         self._output_lines: deque[str] = deque(maxlen=STDERR_KEEP_LINES)
         self._output_reader = threading.Thread(target=self._drain_output, daemon=True)
         self._output_reader.start()
@@ -367,7 +370,7 @@ class McpServer:
         self.server_name = self.client.server_name
 
     def _drain_output(self) -> None:
-        """サーバーの標準出力と標準エラーを終わりまで読み、直近の行だけを残す。"""
+        """サーバーの標準出力と標準エラーを終わりまで読み込み、直近の行だけを残す。"""
         assert self.process.stdout is not None
         for line in self.process.stdout:
             self._output_lines.append(line)
@@ -381,7 +384,7 @@ class McpServer:
             time.sleep(START_POLL_SEC)
 
     def stderr_text(self) -> str:
-        """サーバーが標準エラーへ書いた直近の行を返す（サーバーが終わっていれば読み切ってから）。"""
+        """サーバーが標準エラーへ書き込んだ直近の行を返却する（サーバーが終わっていれば読み切ってから）。"""
         if self.process.poll() is not None:
             self._output_reader.join(timeout=STDERR_JOIN_TIMEOUT_SEC)
         return "".join(self._output_lines)
@@ -393,13 +396,13 @@ class McpServer:
         return client
 
     def list_tools(self) -> list[dict[str, Any]]:
-        """最初につないだクライアントでツールの一覧を返す。"""
+        """最初につないだクライアントでツールの一覧を返却する。"""
         return self.client.list_tools()
 
     def call(self, name: str, /, **arguments: Any) -> ToolResult:
         """最初につないだクライアントでツールを呼ぶ。
 
-        MindStella のセッションに限るツールを `session` を渡さずに呼んだときは、ワークスペースの
+        MindStella のセッションに限るツールを `session` を引き渡さずに呼んだときは、ワークスペースの
         MindStella のセッションを状態に登録し、その `claude_session_id` を `session` に入れて呼ぶ。
         """
         if name in MINDSTELLA_ONLY_TOOLS and "session" not in arguments and self.state_home is not None:
@@ -409,9 +412,9 @@ class McpServer:
     def write_as_ai(self, root: Path, change: Callable[[Path], None]) -> None:
         """MindStella のセッションの応答の途中として root の記録を書き換え、変更の検知が記録し終えるまで待つ。
 
-        配信を立てて変更の検知を始め、`session.json` を応答の途中（ペインとプロセスがある）にしてから、
-        change に記録のフォルダ（`.mindstella/`）を渡して書き換えさせる。change は project-index の
-        `write_docs` と同じく、一時ファイルに書いて置き換える。
+        配信を起動して変更の検知を始め、`session.json` を応答の途中（ペインとプロセスがある）にしてから、
+        change に記録のフォルダ（`.mindstella/`）を引き渡して書き換えさせる。change は project-index の
+        `write_docs` と同じく、一時ファイルに書き込んで置き換える。
         """
         assert self.state_home is not None, "状態のフォルダを持たない常駐サーバーです"
         if self._ai_pane is None:
@@ -439,14 +442,14 @@ class McpServer:
         changes = root / RECORD_DIR / "changes.yaml"
         before = changes.read_text(encoding="utf-8") if changes.is_file() else None
         change(root / RECORD_DIR)
-        # 変更の検知は history.yaml の後に changes.yaml を書くので、changes.yaml が変わるまで待つ
+        # 変更の検知は history.yaml の後に changes.yaml を書き込むので、changes.yaml が変わるまで待つ
         deadline = time.monotonic() + DETECTION_WAIT_SEC
         while (changes.read_text(encoding="utf-8") if changes.is_file() else None) == before:
             assert time.monotonic() < deadline, f"変更の検知が記録しません: {self.stderr_text()}"
             time.sleep(DETECTION_POLL_SEC)
 
     def wait_exit(self, timeout: float = SERVER_EXIT_TIMEOUT_SEC) -> int:
-        """プロセスが終わるのを待ち、終了コードを返す。"""
+        """プロセスが終わるのを待ち、終了コードを返却する。"""
         return self.process.wait(timeout=timeout)
 
     def stop(self) -> None:
@@ -462,7 +465,7 @@ class McpServer:
             except subprocess.TimeoutExpired:
                 self.process.kill()
                 self.process.wait()
-        # 出力は読むスレッドが終わりまで読むので、読み切ってから閉じる
+        # 出力は読み込むスレッドが終わりまで読み込むので、読み切ってから閉じる
         self._output_reader.join(timeout=STDERR_JOIN_TIMEOUT_SEC)
         if self.process.stdout is not None:
             self.process.stdout.close()
@@ -470,8 +473,8 @@ class McpServer:
 
 @pytest.fixture
 def start_server(tmp_path: Path) -> Iterator[StartServer]:
-    """常駐サーバーを空きポートで子プロセスとして起動する関数を返し、テストの後で全て止める。"""
-    # 子プロセスの入出力を UTF-8 に揃える（既定の文字コードに左右されないため）
+    """常駐サーバーを空きポートで子プロセスとして起動する関数を返却し、テストの後で全て止める。"""
+    # 子プロセスの入出力を UTF-8 に統一する（既定の文字コードに左右されないため）
     base_env = {
         **os.environ,
         "PYTHONUTF8": "1",
@@ -489,7 +492,13 @@ def start_server(tmp_path: Path) -> Iterator[StartServer]:
     ) -> McpServer:
         """常駐サーバーを起動してクライアントをつなぐ。cwd は常駐サーバーの作業フォルダ。"""
         # 状態のフォルダはテストごとの一時フォルダにし、利用者の状態に触れない
-        env = {**base_env, STATE_HOME_ENV: str(tmp_path / "state"), **(extra_env or {})}
+        # 状態のフォルダと MindStella の設定のフォルダはテストごとの一時フォルダにし、利用者の状態と設定に触れない
+        env = {
+            **base_env,
+            STATE_HOME_ENV: str(tmp_path / "state"),
+            CONFIG_HOME_ENV: str(tmp_path / "config-home"),
+            **(extra_env or {}),
+        }
         server = McpServer(python=python, env=env, cwd=cwd or tmp_path, script=script)
         started.append(server)
         return server
@@ -501,13 +510,14 @@ def start_server(tmp_path: Path) -> Iterator[StartServer]:
 
 @pytest.fixture(scope="module")
 def mcp_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[McpServer]:
-    """テストのファイルごとに常駐サーバーを 1 つ起動して返す（配信ごとの変更の検知が積み上がらないようにする）。"""
+    """テストのファイルごとに常駐サーバーを 1 つ起動して返却する（配信ごとの変更の検知が積み上がらないようにする）。"""
     server = McpServer(
         python=sys.executable,
         env={
             **os.environ,
             "PYTHONUTF8": "1",
             STATE_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-state")),
+            CONFIG_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-config-home")),
             MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
             PROJECT_INDEX_PORT_ENV: UNREACHABLE_PROJECT_INDEX_PORT,
         },
@@ -519,13 +529,13 @@ def mcp_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[McpServer]:
 
 @pytest.fixture
 def call_tool(mcp_server: McpServer) -> CallTool:
-    """立てた MCP サーバーでツールを呼ぶ関数を返す。"""
+    """起動した MCP サーバーでツールを呼ぶ関数を返却する。"""
     return mcp_server.call
 
 
 @pytest.fixture
 def valid_settings() -> dict[str, Any]:
-    """設定のスキーマに合う設定（config.yaml の中身）を返す。"""
+    """設定のスキーマに合う設定（config.yaml の中身）を返却する。"""
     return {
         "summary": "要件出しのスキル mindmap を設計する",
         "links": [],
@@ -534,14 +544,14 @@ def valid_settings() -> dict[str, Any]:
 
 @pytest.fixture
 def make_item() -> MakeItem:
-    """ID の頭の文字に合う必須のキーを持つ項目を作る関数を返す。"""
+    """ID の頭の文字に合う必須のキーを持つ項目を作る関数を返却する。"""
 
     def _make(item_id: str, **overrides: Any) -> dict[str, Any]:
-        """ID・題・種類ごとの必須のキーに、渡したキーを重ねた項目を返す。"""
+        """ID・タイトル・種類ごとの必須のキーに、引き渡したキーを重ねた項目を返却する。"""
         item: dict[str, Any] = {"id": item_id, "title": f"{item_id}の題"}
-        # 案の配列などの入れ子は、項目どうしで共有しないよう写してから入れる
+        # 案の配列などの入れ子は、項目どうしで共有しないようコピーしてから入れる
         item.update(copy.deepcopy(KIND_DEFAULTS[item_id[0]]))
-        # 資料は本文が必須なので、ID に揃えた本文のパス（YAML からの相対パス）を既定にする
+        # 資料は本文が必須なので、ID に統一した本文のパス（YAML からの相対パス）を既定にする
         if item_id[0] == "A":
             item["body"] = f"../docs/{item_id}.mark.md"
         item.update(overrides)
@@ -552,10 +562,10 @@ def make_item() -> MakeItem:
 
 @pytest.fixture
 def make_submission() -> MakeSubmission:
-    """送信（submissions.yaml の 1 件）を作る関数を返す。"""
+    """送信（submissions.yaml の 1 件）を作る関数を返却する。"""
 
     def _make(submission_id: str, **overrides: Any) -> dict[str, Any]:
-        """ID・向けた項目・本文・送った日時・取り込んだ日時（未取り込み）に、渡したキーを重ねた送信を返す。"""
+        """ID・向けた項目・本文・送信した日時・取り込んだ日時（未取り込み）に、引き渡したキーを重ねた送信を返却する。"""
         submission: dict[str, Any] = {
             "id": submission_id,
             "target": "D-1",
@@ -571,10 +581,10 @@ def make_submission() -> MakeSubmission:
 
 @pytest.fixture
 def write_submissions() -> WriteSubmissions:
-    """ワークスペースに submissions.yaml を書く関数を返す。"""
+    """ワークスペースに submissions.yaml を書き込む関数を返却する。"""
 
     def _write(root: Path, *submissions: dict[str, Any]) -> None:
-        """渡した送信を並びのまま items に入れて、root の記録のフォルダの submissions.yaml に書く。"""
+        """引き渡した送信を並びのまま items に入れて、root の記録のフォルダの submissions.yaml に書き込む。"""
         write_yaml(root / RECORD_DIR / "submissions.yaml", {"items": list(submissions)})
 
     return _write
@@ -582,13 +592,13 @@ def write_submissions() -> WriteSubmissions:
 
 @pytest.fixture
 def make_post() -> MakePost:
-    """スレッドの書き込み（threads.yaml の posts の 1 件）を作る関数を返す。"""
+    """スレッドの書き込み（threads.yaml の posts の 1 件）を作る関数を返却する。"""
 
     def _make(post_id: str, **overrides: Any) -> dict[str, Any]:
-        """ID・書き手・本文・書いた日時・AI の既読・利用者の既読・取り込んだ日時に、渡したキーを重ねた書き込みを返す。
+        """ID・作成者・本文・書き込んだ日時・AI の既読・利用者の既読・取り込んだ日時に、引き渡したキーを重ねた書き込みを返却する。
 
-        既定は AI が読んでいない、取り込んでいない利用者の書き込み。AI の書き込みは、渡さない限り AI の既読で、
-        取り込んだ日時のキーを持たない。どちらも利用者の既読が既定で、利用者の未読にするときは `seen=False` を渡す。
+        既定は AI が読み込んでいない、取り込んでいない利用者の書き込み。AI の書き込みは、引き渡さない限り AI の既読で、
+        取り込んだ日時のキーを持たない。どちらも利用者の既読が既定で、利用者の未読にするときは `seen=False` を引き渡す。
         """
         post: dict[str, Any] = {
             "id": post_id,
@@ -611,10 +621,10 @@ def make_post() -> MakePost:
 
 @pytest.fixture
 def make_thread(make_post: MakePost) -> MakeThread:
-    """スレッド（threads.yaml の 1 件）を作る関数を返す。"""
+    """スレッド（threads.yaml の 1 件）を作る関数を返却する。"""
 
     def _make(thread_id: str, *posts: dict[str, Any], **overrides: Any) -> dict[str, Any]:
-        """ID・オープン・タグなし・要約なし・渡した書き込み（無ければ 1 件）・状態の記録なしに、渡したキーを重ねたスレッドを返す。"""
+        """ID・オープン・タグなし・要約なし・引き渡した書き込み（無ければ 1 件）・状態の記録なしに、引き渡したキーを重ねたスレッドを返却する。"""
         thread: dict[str, Any] = {
             "id": thread_id,
             "status": "open",
@@ -631,10 +641,10 @@ def make_thread(make_post: MakePost) -> MakeThread:
 
 @pytest.fixture
 def write_threads() -> WriteThreads:
-    """ワークスペースに threads.yaml を書く関数を返す。"""
+    """ワークスペースに threads.yaml を書き込む関数を返却する。"""
 
     def _write(root: Path, *threads: dict[str, Any]) -> None:
-        """渡したスレッドを並びのまま items に入れて、root の記録のフォルダの threads.yaml に書く。"""
+        """引き渡したスレッドを並びのまま items に入れて、root の記録のフォルダの threads.yaml に書き込む。"""
         write_yaml(root / RECORD_DIR / "threads.yaml", {"items": list(threads)})
 
     return _write
@@ -642,10 +652,10 @@ def write_threads() -> WriteThreads:
 
 @pytest.fixture
 def make_comment() -> MakeComment:
-    """レビュー中のコメント（comments.yaml の 1 件）を作る関数を返す。"""
+    """レビュー中のコメント（comments.yaml の 1 件）を作る関数を返却する。"""
 
     def _make(comment_id: str, **overrides: Any) -> dict[str, Any]:
-        """ID・向けた項目・本文・溜めた日時に、渡したキーを重ねたコメントを返す。"""
+        """ID・向けた項目・本文・溜めた日時に、引き渡したキーを重ねたコメントを返却する。"""
         comment: dict[str, Any] = {
             "id": comment_id,
             "target": "D-1",
@@ -660,10 +670,10 @@ def make_comment() -> MakeComment:
 
 @pytest.fixture
 def write_comments() -> WriteComments:
-    """ワークスペースに comments.yaml を書く関数を返す。"""
+    """ワークスペースに comments.yaml を書き込む関数を返却する。"""
 
     def _write(root: Path, *comments: dict[str, Any], seq: int | None = None) -> None:
-        """seq と渡したコメントを並びのまま書く。seq を渡さなければコメントの ID の連番の最大にする。"""
+        """seq と引き渡したコメントを並びのまま書き込む。seq を引き渡さなければコメントの ID の連番の最大にする。"""
         last = max((int(comment["id"].split("-")[1]) for comment in comments), default=0)
         write_yaml(
             root / RECORD_DIR / "comments.yaml",
@@ -675,10 +685,10 @@ def write_comments() -> WriteComments:
 
 @pytest.fixture
 def make_draft() -> MakeDraft:
-    """書きかけ（drafts.yaml の 1 件）を作る関数を返す。"""
+    """書き込みかけ（drafts.yaml の 1 件）を作る関数を返却する。"""
 
     def _make(**overrides: Any) -> dict[str, Any]:
-        """向けた項目・本文・書いた日時に、渡したキーを重ねた書きかけを返す。"""
+        """向けた項目・本文・書き込んだ日時に、引き渡したキーを重ねた書き込みかけを返却する。"""
         draft: dict[str, Any] = {"target": "D-1", "body": "書きかけ", "updated": DEFAULT_TIMESTAMP}
         draft.update(overrides)
         return draft
@@ -688,10 +698,10 @@ def make_draft() -> MakeDraft:
 
 @pytest.fixture
 def write_drafts() -> WriteDrafts:
-    """ワークスペースに drafts.yaml を書く関数を返す。"""
+    """ワークスペースに drafts.yaml を書き込む関数を返却する。"""
 
     def _write(root: Path, *drafts: dict[str, Any]) -> None:
-        """渡した書きかけを並びのまま items に入れて、root の記録のフォルダの drafts.yaml に書く。"""
+        """引き渡した書き込みかけを並びのまま items に入れて、root の記録のフォルダの drafts.yaml に書き込む。"""
         write_yaml(root / RECORD_DIR / "drafts.yaml", {"items": list(drafts)})
 
     return _write
@@ -699,12 +709,12 @@ def write_drafts() -> WriteDrafts:
 
 @pytest.fixture
 def make_edit() -> MakeEdit:
-    """保存待ちの編集（edits.yaml の 1 件）を作る関数を返す。"""
+    """保存待ちの編集（edits.yaml の 1 件）を作る関数を返却する。"""
 
     def _make(edit_id: str, **overrides: Any) -> dict[str, Any]:
-        """ID・向け先・編集の種類・キー・後の値・元の値・溜めたときの更新日時・溜めた日時に、渡したキーを重ねた編集を返す。
+        """ID・向け先・編集の種類・キー・後の値・元の値・溜めたときの更新日時・溜めた日時に、引き渡したキーを重ねた編集を返却する。
 
-        既定は D-1 の `answer` を書き換える `set`。付け替えの対応 `map` は、渡したときだけ持つ。
+        既定は D-1 の `answer` を書き換える `set`。付け替えの対応 `map` は、引き渡したときだけ持つ。
         """
         edit: dict[str, Any] = {
             "id": edit_id,
@@ -724,14 +734,14 @@ def make_edit() -> MakeEdit:
 
 @pytest.fixture
 def write_edits() -> WriteEdits:
-    """ワークスペースに edits.yaml を書く関数を返す。"""
+    """ワークスペースに edits.yaml を書き込む関数を返却する。"""
 
     def _write(
         root: Path, *edits: dict[str, Any], seq: int | None = None, new_seq: int | None = None
     ) -> None:
-        """seq・new_seq と渡した編集を並びのまま書く。
+        """seq・new_seq と引き渡した編集を並びのまま書き込む。
 
-        seq を渡さなければ編集の ID の連番の最大、new_seq を渡さなければ仮の ID の連番の最大にする。
+        seq を引き渡さなければ編集の ID の連番の最大、new_seq を引き渡さなければ仮の ID の連番の最大にする。
         """
         last = max((int(edit["id"].split("-")[1]) for edit in edits), default=0)
         last_new = max(
@@ -756,7 +766,7 @@ def write_edits() -> WriteEdits:
 
 @pytest.fixture
 def make_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> MakeWorkspace:
-    """一時フォルダにワークスペースを書く関数を返す。項目は ID の頭の文字で YAML に振り分ける。"""
+    """一時フォルダにワークスペースを書き込む関数を返却する。項目は ID の頭の文字で YAML に振り分ける。"""
 
     def _make(
         *items: dict[str, Any],
@@ -769,16 +779,16 @@ def make_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> MakeWorksp
         with_history: bool = True,
         legacy_bodies: bool = False,
     ) -> Path:
-        """項目のある種類の YAML だけを置いたワークスペースを作り、そのフォルダを返す。
+        """項目のある種類の YAML だけを配置したワークスペースを作り、そのフォルダを返却する。
 
-        記録は直下の `.mindstella/` の下に置く。top を真にすると、v0.6.0 より前の形式として
-        記録を直下に置く。設定のファイル名は settings_file で決める（v0.6.0 より前は mindmap.yaml）。
-        raw_files と bodies のキーは、記録を置くフォルダからの相対パス。
-        項目に渡した履歴のキー（HISTORY_KEYS）は項目から外して `history.yaml` に書き、作成日時・
+        記録は直下の `.mindstella/` の下に配置する。top を真にすると、v0.6.0 より前の形式として
+        記録を直下に配置する。設定のファイル名は settings_file で決める（v0.6.0 より前は mindmap.yaml）。
+        raw_files と bodies のキーは、記録を配置するフォルダからの相対パス。
+        項目に引き渡した履歴のキー（HISTORY_KEYS）は項目から除外して `history.yaml` に書き込み、作成日時・
         更新日時の無い項目には既定の日時を入れる。with_history を偽にすると、履歴のキーを項目に
-        残したまま `history.yaml` を置かない（v0.13.0 より前の形式）。
-        本文は直下の `docs/` に置く。legacy_bodies か top を真にすると、v0.14.0 より前の形式として
-        記録を置くフォルダの下の `docs/` に置く。
+        残したまま `history.yaml` を配置しない（v0.13.0 より前の形式）。
+        本文は直下の `docs/` に配置する。legacy_bodies か top を真にすると、v0.14.0 より前の形式として
+        記録を配置するフォルダの下の `docs/` に配置する。
         """
         root = tmp_path / name
         base = root if top else root / RECORD_DIR
@@ -793,12 +803,12 @@ def make_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> MakeWorksp
         else:
             # v0.13.0 より前の形式は、作成日時・更新日時を項目に持つ
             items = tuple(_with_stamps(item) for item in items)
-        # 項目のある種類だけ、渡した並びのまま 1 つの YAML にまとめる
+        # 項目のある種類だけ、引き渡した並びのまま 1 つの YAML にまとめる
         for prefix, file_name in KIND_FILES.items():
             kind_items = [item for item in items if item["id"][0] == prefix]
             if kind_items:
                 write_yaml(base / file_name, {"items": kind_items})
-        # 壊れた YAML や一番上が配列のファイルなど、そのまま書きたいファイルは上書きする
+        # 壊れた YAML や一番上が配列のファイルなど、そのまま書き込みたいファイルは上書きする
         for file_name, text in (raw_files or {}).items():
             (base / file_name).write_text(text, encoding="utf-8")
         for body_name, text in (bodies or {}).items():
@@ -810,11 +820,11 @@ def make_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> MakeWorksp
 
 @pytest.fixture
 def make_legacy_item(make_item: MakeItem) -> MakeLegacyItem:
-    """前の版の形式（状態の代わりに done を持つ）の資料を作る関数を返す。"""
+    """前のバージョンの形式（状態の代わりに done を持つ）の資料を作る関数を返却する。"""
 
     def _make(item_id: str, done: bool) -> dict[str, Any]:
-        """status の位置に done を置いた資料を返す（キーの並びは今の形式のまま）。"""
-        # 前の版の本文は docs/ からのファイル名で持つ
+        """status の位置に done を配置した資料を返却する（キーの並びは今の形式のまま）。"""
+        # 前のバージョンの本文は docs/ からのファイル名で持つ
         item = make_item(item_id, body=f"{item_id}.md")
         return {
             ("done" if key == "status" else key): (done if key == "status" else value)
@@ -828,7 +838,7 @@ def make_legacy_item(make_item: MakeItem) -> MakeLegacyItem:
 def make_legacy_workspace(
     tmp_path: Path, make_workspace: MakeWorkspace, make_legacy_item: MakeLegacyItem
 ) -> MakeLegacyWorkspace:
-    """前の版の形式（資料の done・題名の無い設定）で書いたワークスペースを作る関数を返す。"""
+    """前のバージョンの形式（資料の done・題名の無い設定）で書き込んだワークスペースを作る関数を返却する。"""
 
     def _make(
         *items: dict[str, Any],
@@ -837,11 +847,11 @@ def make_legacy_workspace(
         settings_file: str = "config.yaml",
         top: bool = False,
     ) -> Path:
-        """items は今の形式の項目、legacy_docs は資料の ID → done。設定の題名は without_summary で外す。
+        """items は今の形式の項目、legacy_docs は資料の ID → done。設定の題名は without_summary で除外する。
 
-        記録を置く場所と設定のファイル名は make_workspace の top・settings_file と同じ。
+        記録を配置する場所と設定のファイル名は make_workspace の top・settings_file と同じ。
         """
-        # 前の版の資料は作成日時・更新日時を項目に持つ
+        # 前のバージョンの資料は作成日時・更新日時を項目に持つ
         legacy_items = [
             _with_stamps(make_legacy_item(doc_id, done))
             for doc_id, done in (legacy_docs or {}).items()
@@ -875,10 +885,10 @@ def make_legacy_workspace(
 
 @pytest.fixture
 def snapshot_tree() -> SnapshotTree:
-    """フォルダの下の全てのファイルを、相対パス → 中身にして返す関数を返す。"""
+    """フォルダの下の全てのファイルを、相対パス → 中身にして返却する関数を返却する。"""
 
     def _snapshot(root: Path) -> dict[str, bytes]:
-        """書き込みの前後で何も変わっていないことを比べるための写しを作る（排他ロックのファイルは除く）。"""
+        """書き込みの前後で何も変わっていないことを比べるためのコピーを作る（排他ロックのファイルは除く）。"""
         return {
             path.relative_to(root).as_posix(): path.read_bytes()
             for path in sorted(root.rglob("*"))
@@ -890,7 +900,7 @@ def snapshot_tree() -> SnapshotTree:
 
 @pytest.fixture
 def make_venv(tmp_path: Path) -> MakeVenv:
-    """一時フォルダに仮想環境を作る関数を返す。ライブラリはテストを動かす Python のものを見せる。"""
+    """一時フォルダに仮想環境を作る関数を返却する。ライブラリはテストを動かす Python のものを見せる。"""
 
     def _make(name: str, *, python: str = sys.executable, with_libraries: bool = True) -> Path:
         """pip の無い仮想環境を作る。with_libraries なら PyYAML・jsonschema を見せる（通信しない）。"""
@@ -909,7 +919,7 @@ def make_venv(tmp_path: Path) -> MakeVenv:
                 text=True,
                 check=True,
             ).stdout.strip()
-            # テストを動かす Python のライブラリの置き場所を、`.pth` で仮想環境に足す
+            # テストを動かす Python のライブラリの配置先を、`.pth` で仮想環境に追加する
             library_dirs = [
                 entry for entry in sys.path if entry.endswith(("site-packages", "dist-packages"))
             ]
@@ -922,7 +932,7 @@ def make_venv(tmp_path: Path) -> MakeVenv:
 
 
 def _with_stamps(item: dict[str, Any]) -> dict[str, Any]:
-    """作成日時・更新日時を持たない項目の末尾に、既定の日時を足して返す。"""
+    """作成日時・更新日時を持たない項目の末尾に、既定の日時を追加して返却する。"""
     return {
         **item,
         "created": item.get("created", DEFAULT_TIMESTAMP),
@@ -933,7 +943,7 @@ def _with_stamps(item: dict[str, Any]) -> dict[str, Any]:
 def split_history(
     items: tuple[dict[str, Any], ...],
 ) -> tuple[tuple[dict[str, Any], ...], dict[str, dict[str, Any]]]:
-    """項目から履歴のキーを外し、外した項目と、ID → 履歴（作成日時・更新日時の既定を足す）を返す。"""
+    """項目から履歴のキーを除外し、除外した項目と、ID → 履歴（作成日時・更新日時の既定を追加する）を返却する。"""
     stripped = tuple(
         {key: value for key, value in item.items() if key not in HISTORY_KEYS} for item in items
     )
@@ -949,27 +959,27 @@ def split_history(
 
 
 def write_yaml(path: Path, data: Any) -> None:
-    """日本語をそのままにして、キーの並びを保って YAML を書く。"""
+    """日本語をそのままにして、キーの並びを保って YAML を書き込む。"""
     path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
 def plugin_version() -> str:
-    """プラグインの版（`plugins/mindstella/version.ini` の 1 行目）を返す。"""
+    """プラグインのバージョン（`plugins/mindstella/version.ini` の 1 行目）を返却する。"""
     path = REPO_ROOT / "plugins" / "mindstella" / "version.ini"
     return path.read_text(encoding="utf-8").splitlines()[0]
 
 
-# 移し替えの手順の版のフォルダの名前（`v{major}.{minor}.{patch}`）
+# 移し替えの手順のバージョンのフォルダの名前（`v{major}.{minor}.{patch}`）
 STEP_VERSION_PATTERN = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 
 
 def _version_key(version: str) -> tuple[int, ...]:
-    """`v0.5.0` の形の版を、大小を比べられる数の並びにする。"""
+    """`v0.5.0` の構造のバージョンを、大小を比べられる数の並びにする。"""
     return tuple(int(part) for part in version.removeprefix("v").split("."))
 
 
 def step_versions_after(version: str | None) -> set[str]:
-    """`version` より新しく、プラグインの版までの移し替えの手順の版の集まりを返す。`None` は全ての版。"""
+    """`version` より新規に、プラグインのバージョンまでの移し替えの手順のバージョンの集まりを返却する。`None` は全てのバージョン。"""
     migrations = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "migrations"
     plugin = _version_key(plugin_version())
     return {
@@ -999,9 +1009,9 @@ def workspace_id_of(root: Path) -> str:
 
 
 def mindstella_session(state_home: Path, root: Path) -> dict[str, Any]:
-    """root の MindStella のセッションを状態に登録し、ツールに渡す `session` を返す。
+    """root の MindStella のセッションを状態に登録し、ツールに引き渡す `session` を返却する。
 
-    既に `session.json` があり `claude_session_id` を持てばその値を使い、無ければテストの値で書く。
+    既に `session.json` があり `claude_session_id` を持てばその値を使用し、無ければテストの値で書き込む。
     """
     path = state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root), STATE_SESSION_FILE)
     recorded = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None

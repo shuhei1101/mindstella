@@ -361,3 +361,4 @@ refs:
   - MOD-531-1#
 test_files:
   - tests/unit/scripts/test_read_point.py
+visibility: internal

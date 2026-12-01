@@ -15,6 +15,7 @@ import pytest
 import yaml
 
 import project_index
+from mcp.types import CallToolResult, TextContent
 from project_index import ProjectIndexError
 
 # 1 つの要求への応答（ステータスと JSON の本文）
@@ -22,7 +23,7 @@ Reply = tuple[int, dict[str, Any]]
 
 
 class FakeProjectIndex:
-    """受けた要求を記録し、メソッドとパスごとに決めた応答を順に返す HTTP のサーバー。"""
+    """受けた要求を記録し、メソッドとパスごとに決めた応答を順に返却する HTTP のサーバー。"""
 
     def __init__(self, replies: dict[tuple[str, str], list[Reply]]) -> None:
         """応答の並びを持ち、空きポートで待ち受ける。"""
@@ -31,10 +32,10 @@ class FakeProjectIndex:
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
-            """決めた応答を返す。"""
+            """決めた応答を返却する。"""
 
             def _reply(self) -> None:
-                """本文を読んで記録し、応答を返す。"""
+                """本文を読み込んで記録し、応答を返却する。"""
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b""
                 body = json.loads(raw) if raw else None
@@ -65,11 +66,11 @@ class FakeProjectIndex:
 
 @pytest.fixture
 def fake_pi() -> Iterator[Callable[[dict[tuple[str, str], list[Reply]]], FakeProjectIndex]]:
-    """応答を決めた偽の project-index を作る関数を返し、テストの後に閉じる。"""
+    """応答を決めた偽の project-index を作る関数を返却し、テストの後に閉じる。"""
     servers: list[FakeProjectIndex] = []
 
     def make(replies: dict[tuple[str, str], list[Reply]]) -> FakeProjectIndex:
-        """偽の project-index を立てる。"""
+        """偽の project-index を起動する。"""
         server = FakeProjectIndex(replies)
         servers.append(server)
         return server
@@ -80,7 +81,7 @@ def fake_pi() -> Iterator[Callable[[dict[tuple[str, str], list[Reply]]], FakePro
 
 
 def _unused_port() -> int:
-    """待ち受けていないポートを返す。"""
+    """待ち受けていないポートを返却する。"""
     server = ThreadingHTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
     port = server.server_address[1]
     server.server_close()
@@ -88,14 +89,14 @@ def _unused_port() -> int:
 
 
 def test_get_settings(fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """応答の JSON をそのまま返す。"""
+    """応答の JSON をそのまま返却する。"""
     payload = {"settingsPath": "/s.yaml", "sources": [], "version": "v1"}
     server = fake_pi({("GET", "/settings/sources"): [(200, payload)]})
     assert project_index.get_settings(server.port) == payload
 
 
 def test_get_settings_when_timeout_given() -> None:
-    """渡した秒数で打ち切る（正常系）。"""
+    """引き渡した秒数で打ち切る（正常系）。"""
     # 準備
     class SlowHandler(BaseHTTPRequestHandler):
         """1 秒待ってから応答する。"""
@@ -131,7 +132,7 @@ def test_get_settings_when_timeout_given() -> None:
     ],
 )
 def test_add_source(reply: Reply, expected: str, fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """201・409 の same で結果を分け、本文を {source: row, expectedVersion} で送る（正常系）。"""
+    """201・409 の same で結果を分け、本文を {source: row, expectedVersion} で送信する（正常系）。"""
     # 準備
     server = fake_pi(
         {("GET", "/settings/sources"): [(200, {"version": "v1"})], ("POST", "/settings/sources"): [reply]}
@@ -145,7 +146,7 @@ def test_add_source(reply: Reply, expected: str, fake_pi: Callable[..., FakeProj
 
 
 def test_add_source_version_conflict(fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """内容のバージョンの不一致は 1 回だけ取得し直して再送信する（正常系）。"""
+    """内容のバージョンの不一致は 1 回だけ再取得して再送信する（正常系）。"""
     # 準備
     server = fake_pi(
         {
@@ -183,7 +184,7 @@ def test_add_source_version_conflict_twice(fake_pi: Callable[..., FakeProjectInd
 
 
 def test_add_source_error(fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """422・500 と、待ち受けていないポートは ProjectIndexError を送る。"""
+    """422・500 と、待ち受けていないポートは ProjectIndexError を送信する。"""
     for status in (422, 500):
         server = fake_pi(
             {
@@ -200,7 +201,7 @@ def test_add_source_error(fake_pi: Callable[..., FakeProjectIndex]) -> None:
 
 
 def test_patch_source(fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """版を付けて送り、409 なら 1 回だけ版を引き直して送り直す。"""
+    """バージョンを付けて送信し、409 なら 1 回だけバージョンを引き直して再送信する。"""
     server = fake_pi(
         {
             ("GET", "/settings/sources"): [(200, {"version": "v1"}), (200, {"version": "v2"})],
@@ -216,7 +217,7 @@ def test_patch_source(fake_pi: Callable[..., FakeProjectIndex]) -> None:
 
 
 def test_patch_source_conflict_twice(fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """2 回続けて 409 なら status が 409 の ProjectIndexError を送る。"""
+    """2 回続けて 409 なら status が 409 の ProjectIndexError を送信する。"""
     server = fake_pi(
         {
             ("GET", "/settings/sources"): [(200, {"version": "v1"})],
@@ -229,7 +230,7 @@ def test_patch_source_conflict_twice(fake_pi: Callable[..., FakeProjectIndex]) -
 
 
 def test_delete_source(fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """バージョンを付けて送り、409 なら 1 回だけ引き直して送り直す（正常系）。"""
+    """バージョンを付けて送信し、409 なら 1 回だけ引き直して再送信する（正常系）。"""
     # 準備
     server = fake_pi(
         {
@@ -249,7 +250,7 @@ def test_delete_source(fake_pi: Callable[..., FakeProjectIndex]) -> None:
 
 
 def test_delete_source_missing(fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """行が無ければ偽を返す（正常系）。"""
+    """行が無ければ偽を返却する（正常系）。"""
     # 準備
     server = fake_pi(
         {
@@ -273,7 +274,7 @@ def test_delete_source_missing(fake_pi: Callable[..., FakeProjectIndex]) -> None
 def test_delete_source_error(
     replies: list[Reply], expected: int, fake_pi: Callable[..., FakeProjectIndex]
 ) -> None:
-    """409 が 2 回・500 は ProjectIndexError を送る（異常系）。"""
+    """409 が 2 回・500 は ProjectIndexError を送信する（異常系）。"""
     # 準備
     server = fake_pi(
         {("GET", "/settings/sources"): [(200, {"version": "v1"})], ("DELETE", "/settings/sources/w"): replies}
@@ -303,7 +304,7 @@ def test_find_doc_path(
     ("status", "expected"), [pytest.param(200, True, id="200"), pytest.param(404, False, id="404")]
 )
 def test_doc_exists(status: int, expected: bool, fake_pi: Callable[..., FakeProjectIndex]) -> None:
-    """200 は真、404 は偽を返す。"""
+    """200 は真、404 は偽を返却する。"""
     server = fake_pi({("GET", "/sources/aituber/docs/docs/flow.yaml"): [(status, {})]})
     assert project_index.doc_exists(server.port, "aituber", "docs/flow.yaml", "flow-1") is expected
 
@@ -318,12 +319,12 @@ def test_doc_exists(status: int, expected: bool, fake_pi: Callable[..., FakeProj
     ],
 )
 def test_scope_includes(patterns: list[str], folder: str, expected: bool) -> None:
-    """/** はその下に、/** の無いパスはそのフォルダだけに当たる。"""
+    """/** はその下に、/** の無いパスはそのフォルダだけに該当する。"""
     assert project_index.scope_includes(patterns, Path(folder)) is expected
 
 
 def test_read_allowed_dirs(tmp_path: Path) -> None:
-    """キーがあれば絶対パスの並び、キーもファイルも無ければ空の並びを返す。"""
+    """キーがあれば絶対パスの並び、キーもファイルも無ければ空の並びを返却する。"""
     settings = tmp_path / "settings.yaml"
     allowed = tmp_path / "allowed"
     allowed.mkdir()
@@ -336,7 +337,7 @@ def test_read_allowed_dirs(tmp_path: Path) -> None:
     assert project_index.read_allowed_dirs(tmp_path / "none.yaml") == []
 
 
-# 端末の設定のファイルの配信元の行（PUT へそのまま送る）
+# 端末の設定のファイルの配信元の行（PUT へそのまま送信する）
 SETTINGS_ROWS = [
     {"id": "a", "config": ["/a/dev-docs.yaml"], "scope": {"read": ["/a/**"]}},
     {"config": ["/b/project-index.yaml"], "outside_read": False},
@@ -344,7 +345,7 @@ SETTINGS_ROWS = [
 
 
 def _write_settings(path: Path) -> None:
-    """配信元の行を持つ端末の設定のファイルを書く。"""
+    """配信元の行を持つ端末の設定のファイルを書き込む。"""
     path.write_text(
         yaml.safe_dump({"sources": SETTINGS_ROWS, "mindstella": {"allowed_dirs": []}}),
         encoding="utf-8",
@@ -352,7 +353,7 @@ def _write_settings(path: Path) -> None:
 
 
 def test_reload_sources(fake_pi: Callable[..., FakeProjectIndex], tmp_path: Path) -> None:
-    """ファイルの行をそのまま送り、409 なら 1 回だけ引き直す（正常系）。"""
+    """ファイルの行をそのまま送信し、409 なら 1 回だけ引き直す（正常系）。"""
     # 準備
     settings_path = tmp_path / "settings.yaml"
     _write_settings(settings_path)
@@ -399,7 +400,7 @@ def test_reload_sources_when_conflict_twice(
 def test_reload_sources_when_settings_unreadable(
     fake_pi: Callable[..., FakeProjectIndex], tmp_path: Path
 ) -> None:
-    """端末の設定のファイルが無ければ送らない（異常系）。"""
+    """端末の設定のファイルが無ければ送信しない（異常系）。"""
     # 準備
     server = fake_pi(
         {
@@ -440,7 +441,7 @@ def test_settings_file(environ: dict[str, str], expected: Path) -> None:
 
 
 def test_read_source_rows(tmp_path: Path) -> None:
-    """sources の並びを返す（正常系）。"""
+    """sources の並びを返却する（正常系）。"""
     # 準備
     settings_path = tmp_path / "settings.yaml"
     settings_path.write_text(
@@ -461,10 +462,101 @@ def test_read_source_rows(tmp_path: Path) -> None:
     ],
 )
 def test_read_source_rows_error(tmp_path: Path, written_name: str, text: str) -> None:
-    """読めなければ ProjectIndexError（異常系）。"""
+    """読み込めなければ ProjectIndexError（異常系）。"""
     # 準備
     (tmp_path / written_name).write_text(text, encoding="utf-8")
     settings_path = tmp_path / "settings.yaml"
     # 実行・検証
     with pytest.raises(ProjectIndexError, match=re.escape(str(settings_path))):
         project_index.read_source_rows(settings_path)
+
+
+def _tool_result(text: str, *, is_error: bool) -> CallToolResult:
+    """本文 1 つの MCP のツールの結果を作る。"""
+    return CallToolResult(content=[TextContent(type="text", text=text)], isError=is_error)
+
+
+# create の ID が既にある文書と重なったときの write_docs のエラーの本文
+ID_CONFLICT = "ValidationFailedError: 検査に通らない操作があります: 1 件\nviolations:\n- index: 0\n  path: operations[0].id\n  rule: G-1 は既にあります\n"
+
+# ID が既にある create を引数の誤りで断った write_docs のエラーの本文
+ID_CONFLICT_ARGUMENT = "InvalidArgumentError: 引数が正しくありません: 1 件\nviolations:\n- fix: 別の ID にしてください\n  index: 0\n  path: operations[0].id\n  rule: G-1 は既にあります\n"
+
+# update の引数の違反（タグが文字列の配列でない）の write_docs のエラーの本文
+TAGS_ARGUMENT = "InvalidArgumentError: 引数が正しくありません: 1 件\nviolations:\n- index: 0\n  path: operations[0].set.tags\n  rule: tags は名前（文字列）の配列で指定します\n"
+
+# update のスキーマの違反の write_docs のエラーの本文
+SCHEMA_VIOLATION = "ValidationFailedError: 検査に通らない操作があります: 1 件\nviolations:\n- index: 0\n  path: operations[0].meaning\n  rule: 1 is not of type 'string'\n"
+
+
+def test_list_terms(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """用語とバージョンを続きまで集める（正常系）。"""
+    # 準備
+    calls: list[tuple[str, dict[str, Any]]] = []
+    pages = [
+        {"items": [{"id": "G-1", "version": "v1", "body": "id: G-1\ntitle: 眠気\nmeaning: 眠くする\n"}], "next_cursor": "c1"},
+        {"items": [{"id": "G-2", "version": "v2", "body": "id: G-2\ntitle: 加速\nmeaning: 速くする\n"}], "next_cursor": None},
+    ]
+
+    def _call(port: int, name: str, arguments: dict[str, Any]) -> CallToolResult:
+        calls.append((name, arguments))
+        return _tool_result(json.dumps(pages.pop(0), ensure_ascii=False), is_error=False)
+
+    monkeypatch.setattr(project_index, "_call_tool", _call)
+    # 実行
+    terms = project_index.list_terms(18786, "mindstella-x-1", tmp_path)
+    # 検証
+    assert [(term.item["id"], term.item["title"], term.version) for term in terms] == [("G-1", "眠気", "v1"), ("G-2", "加速", "v2")]
+    assert [name for name, _ in calls] == ["search_docs", "search_docs"]
+    assert "cursor" not in calls[0][1]
+    assert calls[1][1]["cursor"] == "c1"
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        pytest.param(_tool_result("{}", is_error=False), "written", id="written"),
+        pytest.param(_tool_result("VersionMismatchError: G-1 のバージョンが違います", is_error=True), "conflict", id="version"),
+        pytest.param(_tool_result("DocumentNotFoundError: G-9 がありません", is_error=True), "conflict", id="not_found"),
+        pytest.param(_tool_result(ID_CONFLICT, is_error=True), "conflict", id="id_conflict"),
+        pytest.param(_tool_result(ID_CONFLICT_ARGUMENT, is_error=True), "conflict", id="id_conflict_argument"),
+    ],
+)
+def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """書き込みと重なりを見分ける（正常系）。"""
+    # 準備
+    calls: list[tuple[str, dict[str, Any]]] = []
+    operations = [{"op": "create", "kind": "terms", "id": "G-1", "data": {"id": "G-1", "title": "眠気", "meaning": "眠くする"}}]
+    monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
+    # 実行
+    outcome = project_index.write_docs(18786, "mindstella-x-1", tmp_path, operations)
+    # 検証
+    assert outcome == expected
+    assert calls == [("write_docs", {"source": "mindstella-x-1", "cwd": str(tmp_path), "operations": operations})]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(SCHEMA_VIOLATION, id="schema"),
+        pytest.param(TAGS_ARGUMENT, id="argument"),
+        pytest.param("SourceNotWritableError: 書き込めない配信元です", id="not_writable"),
+    ],
+)
+def test_write_docs_error(text: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """重なりでないエラーは ProjectIndexError（異常系）。"""
+    # 準備
+    monkeypatch.setattr(project_index, "_call_tool", lambda *args: _tool_result(text, is_error=True))
+    # 実行・検証
+    with pytest.raises(ProjectIndexError, match=text.splitlines()[0][:20]):
+        project_index.write_docs(18786, "mindstella-x-1", tmp_path, [{"op": "update", "id": "G-1", "expected_version": "v1", "set": {}}])
+
+
+def test_call_tool_when_unreachable() -> None:
+    """待ち受けていないポートは ProjectIndexError（異常系）。"""
+    # 準備
+    port = _unused_port()
+    # 実行・検証
+    with pytest.raises(ProjectIndexError, match="つながりません") as raised:
+        project_index._call_tool(port, "write_docs", {"source": "x", "operations": []})
+    assert raised.value.status is None

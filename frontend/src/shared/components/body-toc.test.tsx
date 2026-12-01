@@ -10,7 +10,7 @@ const ENTRIES = [
 ];
 
 describe("BodyToc", () => {
-  // 見出しを押すと知らせて閉じる（正常系）
+  // 見出しを押すと通知して閉じる（正常系）
   test("body_toc", async () => {
     // 準備
     const onHeading = vi.fn();

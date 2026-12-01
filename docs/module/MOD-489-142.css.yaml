@@ -7,3 +7,4 @@ styles:
     container: frontend/src/shared/styles/index.css
     usecase: 共通
     summary: 'Tailwind を読み、`--color-*: initial` で標準のパレットを削除し、`@theme inline` でトークンを割り当てる'
+visibility: internal

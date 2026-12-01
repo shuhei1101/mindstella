@@ -1,4 +1,4 @@
-// 絞り込みの条件のチップ。× で 1 つ解除し、末尾の「すべて解除」で全ての条件を外す
+// 絞り込みの条件のチップ。× で 1 つ解除し、末尾の「すべて解除」で全ての条件を除外する
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 import { TEXT_FILTER_PREFIX, withoutKey, type Filters } from "@/shared/core/filters";
@@ -11,7 +11,7 @@ export type FilterChipsProps = {
   /** チェックで表せないタグの式の文。無ければ出さない */
   tagExprText?: string;
   onClearTagExpr?: () => void;
-  /** 渡すと「お気に入りのみ」のチップを先頭に出し、× で「お気に入りだけを表示する」を解除する */
+  /** 引き渡すと「お気に入りのみ」のチップを先頭に出し、× で「お気に入りだけを表示する」を解除する */
   onClearFavoritesOnly?: () => void;
 };
 

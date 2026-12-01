@@ -59,3 +59,5 @@ functions:
         condition: '`config.yaml` だけを持つワークスペース'
         mock: なし
         expected: 戻り値が空。`config.yaml` の中身と更新日時が呼ぶ前と同じで、`mindmap.yaml` が作られていない
+visibility: internal
+lead: ワークスペースの設定の分野を、プレイブックの配列へ移し替える移行の手順。

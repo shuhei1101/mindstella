@@ -1185,3 +1185,4 @@ functions:
     exceptions:
       - name: SchemaMismatchError
         condition: '`load_threads` と同じ（`threads.yaml` が YAML として読めない・スキーマに合わない）'
+visibility: internal

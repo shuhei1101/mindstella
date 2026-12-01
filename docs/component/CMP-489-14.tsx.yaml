@@ -148,3 +148,4 @@ test_file: tests/integration/storybook_react/test_thread_row_stories.py
 uses:
   - component: CMP-701-1#
     how: タイトルを `mode` を `marker`、`tooltip` を false にして描き、`descriptionId` を行を開くボタンの `aria-describedby` に指定する
+visibility: internal

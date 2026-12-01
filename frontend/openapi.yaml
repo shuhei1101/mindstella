@@ -402,6 +402,53 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/favorites:
+    post:
+      operationId: postFavorites
+      summary: 項目をワークスペースのお気に入り（favorites.yaml）に登録・解除する
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FavoriteInput"
+      responses:
+        "200":
+          description: 登録・解除した後のお気に入り（登録済みの登録と未登録の解除も含む）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Favorites"
+        "400":
+          description: 合わない本文
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: Host か Origin が合わない
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: 登録で、ID が記録に無い
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "415":
+          description: Content-Type が application/json でない
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "500":
+          description: favorites.yaml を書けない
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/transcription:
     get:
       operationId: getTranscription
@@ -751,6 +798,23 @@ components:
               additionalProperties: true
         count:
           type: integer
+    FavoriteInput:
+      type: object
+      required: [id, favorite]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        favorite:
+          type: boolean
+      additionalProperties: false
+    Favorites:
+      type: object
+      required: [favorites]
+      properties:
+        favorites:
+          type: array
+          items: { type: string }
     EditInput:
       type: object
       required: [op]
@@ -922,6 +986,10 @@ components:
         logs: { $ref: "#/components/schemas/ItemList" }
         derived: { $ref: "#/components/schemas/Derived" }
         built_at: { type: string }
+        favorites:
+          description: お気に入りの項目の ID（登録した順。記録に無い ID も含む）
+          type: array
+          items: { type: string }
       additionalProperties: true
     Comments:
       type: object

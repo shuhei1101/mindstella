@@ -1,4 +1,4 @@
-// 本文の折りたたみ（部品設計『本文の折りたたみ.tsx』）。折り返した後の見た目の行で一定の行数までに本文を畳み、超えるときだけ開閉のボタンを出す。本文と開閉のボタンを子の関数へ別々に渡す
+// 本文の折りたたみ（部品設計『本文の折りたたみ.tsx』）。折り返した後の確認した目の行で一定の行数までに本文を畳み、超えるときだけ開閉のボタンを出す。本文と開閉のボタンを子の関数へ別々に引き渡す
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Icon } from "@/shared/components/icon";
@@ -8,7 +8,7 @@ import type { LookupTitle } from "@/shared/core/post-links";
 import type { RecordIndex } from "@/shared/core/records";
 import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
 
-/** 畳んだときに出す、折り返した後の見た目の行の数 */
+/** 畳んだときに出す、折り返した後の確認した目の行の数 */
 export const REVIEW_FOLD_LINES = 5;
 
 /** 全文の高さが、行の高さ × 行数を超えたとみなす余裕（小数の丸め） */

@@ -12,7 +12,7 @@ describe("applyEdits", () => {
     expect(applyEdits(data, [edit({})]).decisions[0]?.answer).toBe("答え");
   });
 
-  // 足す項目を差し込む（正常系）
+  // 追加する項目を差し込む（正常系）
   test("apply_edits_when_item_add", () => {
     // 実行
     const result = applyEdits(data, [edit({ op: "item-add", target: "new-1", key: "tasks", value: { title: "足す" } })]);

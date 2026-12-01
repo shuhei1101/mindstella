@@ -474,6 +474,15 @@ files:
   tags:
   - tool:pytest
   - topic:結合テスト
+- path: integration/server/test_preview_hook_failure.py
+  name: 配信のフックの失敗の通知の結合テスト
+  description: 配信のフックの失敗の通知（フックの失敗をログに記録し、Discord の Webhook へ送信する）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-652-1
+    type: see_also
 - path: integration/server/test_preview_serve.py
   name: プレビューの配信の結合テスト
   description: プレビューの配信（GET /w/{workspace}/ と静的なファイル・前の画面の URL の再送信）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1070,7 +1079,7 @@ files:
   - topic:単体テスト
   - topic:起動
   related:
-  - to: plugins/mindstella/skills/setup/scripts/register.py
+  - to: plugins/mindstella/skills/mindmap/scripts/register.py
     type: tests
 - path: unit/scripts/test_remove_tag_vocabulary.py
   name: 設定からタグの語彙を削除する変換の単体テスト
@@ -1439,6 +1448,16 @@ files:
   - tool:storybook
   - topic:ストーリー
   - topic:結合テスト
+- path: unit/scripts/test_favorites.py
+  name: お気に入りの単体テスト
+  description: favorites.py（ワークスペースのお気に入りの読み取りと登録・解除）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:お気に入り
+  - topic:単体テスト
+  related:
+  - to: MOD-727-1
+    type: tests
 - path: unit/scripts/test_presets.py
   name: 絞り込みのプリセットの単体テスト
   description: presets.py（タグの式の検証・当てはめ・件数と、プリセットの作成・更新・削除）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -1519,6 +1538,26 @@ files:
   related:
   - to: CMP-659-1
     type: tests
+- path: integration/server/test_favorites_endpoint.py
+  name: 画面からのお気に入りの登録・解除の結合テスト
+  description: 画面からのお気に入りの登録・解除（POST /api/favorites）の結合テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:お気に入り
+  - topic:結合テスト
+  related:
+  - to: IF-727-2
+    type: tests
+- path: integration/server/test_set_favorite.py
+  name: お気に入りの登録・解除のツールの結合テスト
+  description: set_favorite（お気に入りの登録・解除）の結合テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:お気に入り
+  - topic:結合テスト
+  related:
+  - to: IF-727-1
+    type: tests
 - path: integration/server/test_preset_create_endpoint.py
   name: 画面からのプリセットの作成の結合テスト
   description: 画面からのプリセットの作成（POST /api/presets）の結合テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -1555,3 +1594,730 @@ files:
   related:
   - to: NFR-489-1
     type: tests
+- path: integration/plugin/test_session_hook.py
+  name: MindStella のセッションのフックの結合テスト
+  description: MindStella のセッションのフック（session_hook.py）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-531-7
+    type: see_also
+- path: integration/preview/preview_favorites_helpers.py
+  name: お気に入りの画面の結合テストの補助
+  description: 画面のお気に入りの星・星の列・「お気に入りのみ」のチップを確かめる、画面の結合テストの共通の手順。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/preview/preview_record_id_helpers.py
+  name: 記録の文字の中の ID の画面の結合テストの補助
+  description: 記録の文字の中の ID（部品『記録の文字』）を確かめる画面の結合テストが共有する値と関数。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/preview/preview_voice_helpers.py
+  name: 音声入力の画面の結合テストの補助
+  description: コメント・返信の入力の音声入力を、画面の結合テストで確認する関数。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/preview/preview_width_helpers.py
+  name: 横幅の画面の結合テストの補助
+  description: 横幅の確かめ（モジュール構成『React』の補足「横幅」）の結合テストが使う場面と検証。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/preview/test_spa_comments_screen.py
+  name: 画面設計『コメントの一覧.tsx』の結合テスト
+  description: 画面設計『コメントの一覧.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:結合テスト
+  related:
+  - to: SCR-489-2
+    type: see_also
+- path: integration/preview/test_spa_display_settings_screen.py
+  name: 画面設計『表示の設定.tsx』の結合テスト
+  description: 画面設計『表示の設定.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:結合テスト
+  related:
+  - to: SCR-489-24
+    type: see_also
+- path: integration/preview/test_spa_review_screen.py
+  name: 画面設計『レビュー中の書き込み.tsx』の結合テスト
+  description: 画面設計『レビュー中の書き込み.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:結合テスト
+  related:
+  - to: SCR-489-9
+    type: see_also
+- path: integration/preview/test_spa_search_screen.py
+  name: 画面設計『全体の検索.tsx』の結合テスト
+  description: 画面設計『全体の検索.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:結合テスト
+  related:
+  - to: SCR-489-36
+    type: see_also
+- path: integration/preview/test_spa_settings_confirm_screen.py
+  name: 画面設計『既定の保存の確かめ.tsx』の結合テスト
+  description: 画面設計『既定の保存の確かめ.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:結合テスト
+  related:
+  - to: SCR-489-18
+    type: see_also
+- path: integration/preview/test_spa_thread_screen.py
+  name: 画面設計『スレッド.tsx』の結合テスト
+  description: 画面設計『スレッド.tsx』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:プレビュー
+  - topic:結合テスト
+  related:
+  - to: SCR-489-4
+    type: see_also
+- path: integration/server/mdmark_ref_helpers.py
+  name: mdmark の ref の解決の結合テストの補助
+  description: mdmark の ref の解決が問い合わせる GitHub と jsDelivr の代わりの偽のサーバー（結合テストの共通の関数）。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/server/test_close_workspace.py
+  name: ワークスペースのクローズの結合テスト
+  description: ワークスペースのクローズ（POST /workspaces/{id}/close）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-531-5
+    type: see_also
+- path: integration/server/test_comments_send_now.py
+  name: 書き込みをすぐ送るの結合テスト
+  description: 書き込みをすぐ送る（POST /api/comments/send-now）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-489-45
+    type: see_also
+- path: integration/server/test_crash_watch.py
+  name: 落ちたことの見回りの結合テスト
+  description: 落ちたことの見回り（常駐サーバーが running の MindStella のセッションを間隔ごとに確かめる）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-582-2
+    type: see_also
+- path: integration/server/test_create_session.py
+  name: MindStella のセッションの作成の結合テスト
+  description: MindStella のセッションの作成（POST /workspaces/{id}/sessions）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-531-2
+    type: see_also
+- path: integration/server/test_create_workspace.py
+  name: ワークスペースの作成の結合テスト
+  description: ワークスペースの作成（POST /workspaces）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-531-1
+    type: see_also
+- path: integration/server/test_delete_workspace.py
+  name: ワークスペースの削除の結合テスト
+  description: ワークスペースの削除（DELETE /workspaces/{id}）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-601-2
+    type: see_also
+- path: integration/server/test_list_sessions.py
+  name: MindStella のセッションの一覧の結合テスト
+  description: MindStella のセッションの一覧（GET /workspaces/{id}/sessions）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-531-3
+    type: see_also
+- path: integration/server/test_list_workspaces.py
+  name: ワークスペースの一覧の結合テスト
+  description: ワークスペースの一覧（GET /workspaces）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-597-2
+    type: see_also
+- path: integration/server/test_reopen_workspace.py
+  name: ワークスペースの開き直しの結合テスト
+  description: ワークスペースの開き直し（POST /workspaces/{id}/reopen）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-601-1
+    type: see_also
+- path: integration/server/test_restart_session.py
+  name: MindStella のセッションの起動し直しの結合テスト
+  description: MindStella のセッションの起動し直し（POST /workspaces/{id}/sessions/{session}/restart）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-582-1
+    type: see_also
+- path: integration/server/test_session_events.py
+  name: MindStella のセッションの出来事の受け取りの結合テスト
+  description: MindStella のセッションの出来事の受け取り（POST /_admin/sessions/{session}/events）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-531-6
+    type: see_also
+- path: integration/server/test_startup_reconcile.py
+  name: 常駐サーバーの起動時の照合の結合テスト
+  description: 常駐サーバーの起動時の照合（待ち受けの前の ID の一覧の作り直しと状態の照合、待ち受けの後のエージェントフローの配信元の確認）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-605-1
+    type: see_also
+- path: integration/server/test_stop_notify.py
+  name: 停止の通知の結合テスト
+  description: 停止の通知（MindStella のセッションが止まったことを Discord の Webhook へ送信する）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-570-1
+    type: see_also
+- path: integration/server/test_stop_session.py
+  name: MindStella のセッションの停止の結合テスト
+  description: MindStella のセッションの停止（DELETE /workspaces/{id}/sessions/{session}）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-531-4
+    type: see_also
+- path: integration/server/test_transcription_status.py
+  name: 文字起こしの可否の結合テスト
+  description: 文字起こしの可否（GET /api/transcription）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-489-41
+    type: see_also
+- path: integration/server/test_transcriptions.py
+  name: 音声の文字起こしの結合テスト
+  description: 音声の文字起こし（POST /api/transcriptions）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-489-58
+    type: see_also
+- path: integration/server/test_update_workspace.py
+  name: ワークスペースの設定の書き換えの結合テスト
+  description: ワークスペースの設定の書き換え（PATCH /workspaces/{id}）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-604-1
+    type: see_also
+- path: integration/server/test_usage_watch.py
+  name: 利用枠の見回りの結合テスト
+  description: 利用枠の見回り（常駐サーバーの中で claude-balancer の GET /accounts を確かめて起動し直す）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-616-1
+    type: see_also
+- path: integration/server/test_work_done_notify.py
+  name: 作業の完了の通知の結合テスト
+  description: 作業の完了の通知（手番を返す直前の commit の成功で Discord の Webhook へ送信する）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-568-1
+    type: see_also
+- path: integration/server/test_workspace_status.py
+  name: 状態の取得の結合テスト
+  description: 状態の取得（GET /workspaces/{id}）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+  related:
+  - to: IF-597-1
+    type: see_also
+- path: integration/server/transcriber_helpers.py
+  name: 文字起こしのサービスの結合テストの補助
+  description: 文字起こしのサービスの代わりの偽のサーバーと、常駐サーバーの上限を差し替える sitecustomize（結合テストの共通の関数）。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: integration/storybook_react/test_card_sort_stories.py
+  name: 部品設計『カードの並べ替え.tsx』の状態の結合テスト
+  description: 部品設計『カードの並べ替え.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-695-3
+    type: see_also
+- path: integration/storybook_react/test_favorite_toggle_stories.py
+  name: 部品設計『お気に入りの星.tsx』の状態の結合テスト
+  description: 部品設計『お気に入りの星.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-721-1
+    type: see_also
+- path: integration/storybook_react/test_item_dates_stories.py
+  name: 部品設計『項目の日時.tsx』の状態の結合テスト
+  description: 部品設計『項目の日時.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-695-2
+    type: see_also
+- path: integration/storybook_react/test_panel_resizer_stories.py
+  name: 部品設計『幅の区切り.tsx』の状態の結合テスト
+  description: 部品設計『幅の区切り.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-713-1
+    type: see_also
+- path: integration/storybook_react/test_record_text_stories.py
+  name: 部品設計『記録の文字.tsx』の状態の結合テスト
+  description: 部品設計『記録の文字.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-701-1
+    type: see_also
+- path: integration/storybook_react/test_reply_form_stories.py
+  name: 部品設計『返信の入力.tsx』の状態の結合テスト
+  description: 部品設計『返信の入力.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-489-56
+    type: see_also
+- path: integration/storybook_react/test_review_body_fold_stories.py
+  name: 部品設計『本文の折りたたみ.tsx』の状態の結合テスト
+  description: 部品設計『本文の折りたたみ.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-489-42
+    type: see_also
+- path: integration/storybook_react/test_selection_comment_stories.py
+  name: 部品設計『選んだ箇所のコメントの入口.tsx』の状態の結合テスト
+  description: 部品設計『選んだ箇所のコメントの入口.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-489-58
+    type: see_also
+- path: integration/storybook_react/test_send_form_stories.py
+  name: 部品設計『コメントの入力.tsx』の状態の結合テスト
+  description: 部品設計『コメントの入力.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-489-8
+    type: see_also
+- path: integration/storybook_react/test_settings_confirm_stories.py
+  name: 部品設計『既定の保存の確かめ.tsx』の状態の結合テスト
+  description: 部品設計『既定の保存の確かめ.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-489-34
+    type: see_also
+- path: integration/storybook_react/test_settings_panel_stories.py
+  name: 部品設計『表示の設定.tsx』の状態の結合テスト
+  description: 部品設計『表示の設定.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-489-50
+    type: see_also
+- path: integration/storybook_react/test_sibling_nav_stories.py
+  name: 部品設計『一覧の並びの前後.tsx』の状態の結合テスト
+  description: 部品設計『一覧の並びの前後.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-695-1
+    type: see_also
+- path: integration/storybook_react/test_thread_post_stories.py
+  name: 部品設計『スレッドの書き込み.tsx』の状態の結合テスト
+  description: 部品設計『スレッドの書き込み.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-489-12
+    type: see_also
+- path: integration/storybook_react/test_thread_row_stories.py
+  name: 部品設計『スレッドの行.tsx』の状態の結合テスト
+  description: 部品設計『スレッドの行.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-489-14
+    type: see_also
+- path: integration/storybook_react/test_thread_title_stories.py
+  name: 部品設計『スレッドの見出しのタイトル.tsx』の状態の結合テスト
+  description: 部品設計『スレッドの見出しのタイトル.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
+  related:
+  - to: CMP-695-4
+    type: see_also
+- path: project_index_fixtures.py
+  name: 実際の project-index を起動する結合テストの補助
+  description: 手元のクローンの project-index をテストごとの端末の設定で起動する関数と、文書の MCP の write_docs の要求の前に割り込む HTTP の中継。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:pytest
+  - tool:project-index
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: session_fixtures.py
+  name: 'MindStella の API の結合テストの共通の '
+  description: MindStella の API の結合テストの共通の fixture（project-index の Mock・偽の claude と claude-balancer・専用の tmux・常駐サーバー）。MindStella の API の結合テストの共通の を変更するときに読む。
+  tags:
+  - tool:pytest
+- path: unit/scripts/test_api.py
+  name: MindStella の APIの単体テスト
+  description: api.py（MindStella の API の経路）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-531-5
+    type: see_also
+- path: unit/scripts/test_home_settings.py
+  name: mindstella のホームの設定の単体テスト
+  description: home_settings.py（mindstella のホームの設定の読み込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-616-1
+    type: see_also
+- path: unit/scripts/test_markdown_bodies_to_mark_md.py
+  name: migrations/v0.14.0/scripts/mの単体テスト
+  description: migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py（本文の Markdown を .mark.md へ改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-527-1
+    type: see_also
+- path: unit/scripts/test_mdmark_documents.py
+  name: 資料の Markdown を mdmark の今の書き方へ移す手順の単体テスト
+  description: migrations/v0.13.0/scripts/mdmark_documents.py（資料を mdmark の今の書き方へ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-550-1
+    type: see_also
+- path: unit/scripts/test_mdmark_ref.py
+  name: mdmark の ref の解決の単体テスト
+  description: mdmark_ref.py（mdmark のバージョンの ref への解決と GitHub・jsDelivr への問い合わせ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-591-1
+    type: see_also
+- path: unit/scripts/test_move_bodies_to_root.py
+  name: migrations/v0.14.0/scripts/mの単体テスト
+  description: migrations/v0.14.0/scripts/move_bodies_to_root.py（本文と埋め込むファイルを直下へ移す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-626-1
+    type: see_also
+- path: unit/scripts/test_notify.py
+  name: Discord への通知の単体テスト
+  description: notify.py（作業の完了の通知と停止の通知）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-568-1
+    type: see_also
+- path: unit/scripts/test_project_index.py
+  name: project-index の API の呼び出しの単体テスト
+  description: project_index.py（project-index の端末の設定の API と読み取り API の呼び出し）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-531-2
+    type: see_also
+- path: unit/scripts/test_read_point.py
+  name: read_point.pyの単体テスト
+  description: read_point.py（前回参照した時点と移し替えの報告の読み書き）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-565-1
+    type: see_also
+- path: unit/scripts/test_remove_confirmed.py
+  name: 確認済みの記録を削除する手順の単体テスト
+  description: migrations/v0.14.0/scripts/remove_confirmed.py（確認済みを削除する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-682-1
+    type: see_also
+- path: unit/scripts/test_rename_source_config.py
+  name: 配信の設定を改名する手順の単体テスト
+  description: migrations/v0.14.0/scripts/rename_source_config.py（配信の設定を改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-752-1
+    type: see_also
+- path: unit/scripts/test_rules.py
+  name: 毎回守らせる決まりの単体テスト
+  description: rules.py（毎回守らせる決まりの読み込みと最初の決まりのファイルの用意）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-752-2
+    type: see_also
+- path: unit/scripts/test_remove_discussion_keys.py
+  name: migrations/v0.14.0/scripts/rの単体テスト
+  description: migrations/v0.14.0/scripts/remove_discussion_keys.py（議論のキーを消す変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-565-3
+    type: see_also
+- path: unit/scripts/test_remove_preview_port.py
+  name: プレビューの配信の設定を削除する手順の単体テスト
+  description: migrations/v0.14.0/scripts/remove_preview_port.py（プレビューの配信の設定を削除する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-642-2
+    type: see_also
+- path: unit/scripts/test_resume.py
+  name: resume.pyの単体テスト
+  description: resume.py（MindStella のセッションの再開の状況と注入文）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-565-2
+    type: see_also
+- path: unit/scripts/test_session_hook.py
+  name: MindStella のセッションのフックの単体テスト
+  description: session_hook.py（MindStella のセッションのフック）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-531-6
+    type: see_also
+- path: unit/scripts/test_sessions.py
+  name: MindStella のセッションの管理の単体テスト
+  description: sessions.py（MindStella のセッションの作成・一覧・停止と出来事の記録）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-531-4
+    type: see_also
+- path: unit/scripts/test_startup.py
+  name: 常駐サーバーの起動時の処理の単体テスト
+  description: startup.py（常駐サーバーの起動時の照合）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-605-1
+    type: see_also
+- path: unit/scripts/test_state.py
+  name: 常駐サーバーの状態のフォルダの単体テスト
+  description: state.py（常駐サーバーの状態のフォルダの読み書き）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-531-1
+    type: see_also
+- path: unit/scripts/test_transcriber.py
+  name: 文字起こしのインターフェースの単体テスト
+  description: transcriber.py（文字起こしのインターフェース・失敗の種類・使えるかの確かめ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-489-158
+    type: see_also
+- path: unit/scripts/test_transcriber_registry.py
+  name: 文字起こしの実装の選択の単体テスト
+  description: transcriber_registry.py（環境変数で文字起こしの実装を選ぶ引き当て）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-489-159
+    type: see_also
+- path: unit/scripts/test_usage_watch.py
+  name: 利用枠の見回りの単体テスト
+  description: usage_watch.py（利用枠の見回り）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-616-2
+    type: see_also
+- path: unit/scripts/test_voice_paste.py
+  name: voice-paste の文字起こしの単体テスト
+  description: voice_paste.py（文字起こしのインターフェースの voice-paste の実装）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-489-146
+    type: see_also
+- path: unit/scripts/test_workspaces.py
+  name: ワークスペースの管理の単体テスト
+  description: workspaces.py（ワークスペースの作成とクローズ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-531-3
+    type: see_also
+- path: unit/scripts/test_glossary_tables.py
+  name: 用語集の表の単体テスト
+  description: glossary_tables.py（資料の用語集の表の取り出しと用語集との照合）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:用語集
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    type: tests
+checkpoint:
+  commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
+  reviewed: []

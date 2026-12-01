@@ -8,7 +8,7 @@ import { BODY_VIEW_LABELS, FAVORITES_FIRST_LABEL, FAVORITES_ONLY_LABEL, FOCUS_AF
 import { KIND_KEYS, KIND_LABEL, type Kind } from "@/shared/core/records";
 import type { BodyView } from "@/shared/core/markdown-decorate";
 
-/** パネルの下端に残す知らせ（`ok` は既定にした、`info` は既定が変わった） */
+/** パネルの下端に残す通知し（`ok` は既定にした、`info` は既定が変わった） */
 export type SettingsMessage = { kind: "ok" | "info"; text: string };
 
 /** 「レビューに追加」の後のフォーカスの選び（`auto` は端末の主な入力で決める） */
@@ -37,7 +37,7 @@ export type SettingsPanelProps = {
   onClose: () => void;
   onMinimapChange: (shown: boolean) => void;
   onBodyViewChange: (key: keyof BodyView, value: boolean) => void;
-  /** 当てている「レビューに追加」の後のフォーカス（「ワークスペースの既定にする」を出すかの比べには使わない） */
+  /** 適用している「レビューに追加」の後のフォーカス（「ワークスペースの既定にする」を出すかの比べには使用しない） */
   focusAfterAdd: FocusAfterAdd;
   /** 端末の主な入力がタッチか（「自動」の下の文を切り替える） */
   pointerCoarse: boolean;
@@ -51,14 +51,14 @@ export type SettingsPanelProps = {
   /** カード・ボード・表をお気に入りの項目だけに絞るか */
   favoritesOnly?: boolean;
   onFavoritesOnlyChange?: (value: boolean) => void;
-  /** 「設定を編集する」を押したとき（渡さないと入口を出さない） */
+  /** 「設定を編集する」を押したとき（引き渡さないと起点を出さない） */
   onWorkspace?: () => void;
 };
 
 /** 区画「キーボード」のチェックの文言 */
 const SINGLE_KEY_SHORTCUTS_CHECK_LABEL = "1 文字のショートカットを使用する";
 
-/** 種類 → 種類の行に出す印 */
+/** 種類 → 種類の行に出すマーカー */
 const KIND_ICON = { decisions: "decision", tasks: "task", research: "research", docs: "doc", terms: "term", notes: "note", logs: "log" } as const satisfies Record<Kind, IconName>;
 
 const BODY_VIEW_KEYS = ["fold"] as const satisfies readonly (keyof BodyView)[];

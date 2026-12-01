@@ -23,14 +23,14 @@ from .history_helpers import DECISION_ITEM, add_item, commit
 from .http_helpers import http_request
 from .readme_helpers import section_of
 
-# 利用者の README の更新日時として置く、十分に古い日時（ナノ秒）
+# 利用者の README の更新日時として配置する、十分に旧日時（ナノ秒）
 OLD_MTIME_NS = 1_000_000_000 * 1_000_000_000
 
-# 起動時のフックと終了時のフックを渡す環境変数
+# 起動時のフックと終了時のフックを引き渡す環境変数
 START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"
 STOP_HOOK_ENV = "MINDSTELLA_PREVIEW_STOP_HOOK"
 
-# 配信の URL の頭と、画面のパス（ワークスペースの経路の下）と、URL のパスの形
+# 配信の URL の頭と、画面のパス（ワークスペースの経路の下）と、URL のパスの構造
 URL_PREFIX = "http://127.0.0.1:"
 PAGE_PATH = "/"
 WORKSPACE_PAGE_PATH = re.compile(r"/w/mindstella-[^/]+/")
@@ -44,7 +44,7 @@ UNKNOWN_SET_ID = "V-99"
 
 
 def test_normal(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool) -> None:
-    """初めて呼ぶと配信を立て、127.0.0.1 の URL を返す（正常系）。"""
+    """初めて呼ぶと配信を起動し、127.0.0.1 の URL を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -57,7 +57,7 @@ def test_normal(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: C
     assert result.data["started"] is True
     assert http_request(result.data["url"], PAGE_PATH).status == 200
     assert not (root / "preview.html").exists()
-    # 直下の README のプレビューの節に、返した URL が書かれる
+    # 直下の README のプレビューのセクションに、返却した URL が書き込まれる
     readme_text = (root / "README.md").read_text(encoding="utf-8")
     assert result.data["url"] in section_of(readme_text, "## プレビュー")
 
@@ -65,7 +65,7 @@ def test_normal(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: C
 def test_normal_when_user_readme_exists(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> None:
-    """自動で書いた印の無い README.md は書き換えずに配信を立てる（正常系）。"""
+    """自動で書き込んだマーカーの無い README.md は書き換えずに配信を起動する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     readme = root / "README.md"
@@ -86,7 +86,7 @@ def test_normal_when_user_readme_exists(
 def test_normal_when_called_again(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> None:
-    """同じワークスペースで呼び直すと、同じ URL を返して配信を増やさない（正常系）。"""
+    """同じワークスペースで呼び直すと、同じ URL を返却して配信を増やさない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     first = call_tool("preview_url", workspace=str(root))
@@ -101,7 +101,7 @@ def test_normal_when_called_again(
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
-    """config.yaml が無いフォルダを指すと、配信を立てずに終わる（異常系）。"""
+    """config.yaml が無いフォルダを指すと、配信を起動せずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -118,7 +118,7 @@ def test_error_when_config_invalid(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """config.yaml がスキーマに合わないと、違う箇所を返して配信を立てない（異常系）。"""
+    """config.yaml がスキーマに合わないと、違う箇所を返却して配信を起動しない（異常系）。"""
     # 準備
     root = make_workspace(settings={**valid_settings, "display": {"visible_kinds": ["rainbow"]}})
     before = snapshot_tree(root)
@@ -143,12 +143,12 @@ def test_normal_when_start_hook_set(
     make_item: MakeItem,
     start_server: StartServer,
 ) -> None:
-    """配信を立てたときだけ、起動時のフックをポート・ワークスペースの名前・画面のパスを足して呼ぶ（正常系）。"""
+    """配信を起動したときだけ、起動時のフックをポート・ワークスペースの名前・画面のパスを追加して呼ぶ（正常系）。"""
     # 準備
     record = tmp_path / "start-hook.txt"
     root = make_workspace(make_item("D-1"), name="家計簿")
     server = start_server(extra_env={START_HOOK_ENV: recording_hook(record)})
-    # 実行（2 回目は立て済みなので、フックを呼ばない）
+    # 実行（2 回目は起動済みなので、フックを呼ばない）
     first = server.call("preview_url", workspace=str(root))
     second = server.call("preview_url", workspace=str(root))
     # 検証
@@ -158,7 +158,7 @@ def test_normal_when_start_hook_set(
     parts = urlsplit(first.data["url"])
     assert read_hook_lines(record) == [f"{parts.port} 家計簿 {parts.path}"]
     assert read_settled_hook_lines(record) == [f"{parts.port} 家計簿 {parts.path}"]
-    # 存在しないコマンドをフックにしても、ツールのエラーにならず url を返す
+    # 存在しないコマンドをフックにしても、ツールのエラーにならず url を返却する
     missing_server = start_server(extra_env={START_HOOK_ENV: "mindstella-no-such-command"})
     other_root = make_workspace(make_item("D-1"), name="別の話し合い")
     missing = missing_server.call("preview_url", workspace=str(other_root))
@@ -169,9 +169,9 @@ def test_normal_when_start_hook_set(
 
 
 def _make_workspace_with_set(make_workspace: MakeWorkspace, call_tool: CallTool) -> Path:
-    """検討事項 D-1 を足して `commit` し、まとまり V-1 を持つワークスペースを作る。
+    """検討事項 D-1 を追加して `commit` し、まとまり V-1 を持つワークスペースを作る。
 
-    項目を足すと call_tool の常駐サーバーがそのワークスペースの配信を立てる（変更の検知を動かすため）。
+    項目を追加すると call_tool の常駐サーバーがそのワークスペースの配信を起動する（変更の検知を動かすため）。
     """
     root = make_workspace()
     add_item(call_tool, root, "decision", DECISION_ITEM)
@@ -182,14 +182,14 @@ def _make_workspace_with_set(make_workspace: MakeWorkspace, call_tool: CallTool)
 def _make_workspace_with_set_unserved(
     make_workspace: MakeWorkspace, start_server: StartServer
 ) -> Path:
-    """まとまり V-1 を持つワークスペースを、別の常駐サーバーで作る（fixture call_tool の常駐サーバーは配信を立てていない）。"""
+    """まとまり V-1 を持つワークスペースを、別の常駐サーバーで作る（fixture call_tool の常駐サーバーは配信を起動していない）。"""
     return _make_workspace_with_set(make_workspace, start_server().call)
 
 
 def test_normal_when_diff_given(
     make_workspace: MakeWorkspace, call_tool: CallTool, start_server: StartServer
 ) -> None:
-    """diff を渡すと、そのまとまりの差分を開く search を付けた URL を返す（正常系）。"""
+    """diff を引き渡すと、そのまとまりの差分を開く search を付けた URL を返却する（正常系）。"""
     # 準備
     root = _make_workspace_with_set_unserved(make_workspace, start_server)
     # 実行
@@ -200,10 +200,10 @@ def test_normal_when_diff_given(
     assert result.data["url"].startswith(URL_PREFIX)
     assert result.data["url"].endswith(f"{PAGE_PATH}?diff={KNOWN_SET_ID}")
     assert result.data["started"] is True
-    # 直下の README のプレビューの節の URL は search を持たない
+    # 直下の README のプレビューのセクションの URL は search を持たない
     readme_text = (root / "README.md").read_text(encoding="utf-8")
     assert "?diff=" not in section_of(readme_text, "## プレビュー")
-    # diff を渡さずに呼び直すと、search の無い同じポートの URL が返る
+    # diff を引き渡さずに呼び直すと、search の無い同じポートの URL が返る
     again = call_tool("preview_url", workspace=str(root))
     assert again.data is not None
     assert again.data["url"] == result.data["url"].split("?")[0]
@@ -213,7 +213,7 @@ def test_normal_when_diff_given(
 def test_error_when_diff_not_found(
     make_workspace: MakeWorkspace, call_tool: CallTool, start_server: StartServer
 ) -> None:
-    """記録に無いまとまりを diff に渡すと、配信を立てずに終わる（異常系）。"""
+    """記録に無いまとまりを diff に引き渡すと、配信を起動せずに終わる（異常系）。"""
     # 準備
     root = _make_workspace_with_set_unserved(make_workspace, start_server)
     # 実行
@@ -222,7 +222,7 @@ def test_error_when_diff_not_found(
     assert result.is_error is True
     assert result.text.startswith("エラー: 引数の誤り: diff:")
     assert UNKNOWN_SET_ID in result.text
-    # 配信を立てていないので、diff を渡さずに呼ぶと立てる
+    # 配信を起動していないので、diff を引き渡さずに呼ぶと起動する
     again = call_tool("preview_url", workspace=str(root))
     assert again.data is not None
     assert again.data["started"] is True
@@ -231,7 +231,7 @@ def test_error_when_diff_not_found(
 def test_normal_when_diff_given_while_serving(
     make_workspace: MakeWorkspace, call_tool: CallTool
 ) -> None:
-    """既に配っているワークスペースで diff を渡すと、同じポートで search を付けた URL を返す（正常系）。"""
+    """既に配っているワークスペースで diff を引き渡すと、同じポートで search を付けた URL を返却する（正常系）。"""
     # 準備
     root = _make_workspace_with_set(make_workspace, call_tool)
     first = call_tool("preview_url", workspace=str(root))
@@ -248,7 +248,7 @@ def test_normal_when_diff_given_while_serving(
 def test_error_when_diff_not_found_while_serving(
     make_workspace: MakeWorkspace, call_tool: CallTool
 ) -> None:
-    """既に配っているワークスペースでも、記録に無いまとまりを diff に渡すとエラーになる（異常系）。"""
+    """既に配っているワークスペースでも、記録に無いまとまりを diff に引き渡すとエラーになる（異常系）。"""
     # 準備
     root = _make_workspace_with_set(make_workspace, call_tool)
     first = call_tool("preview_url", workspace=str(root))
@@ -271,7 +271,7 @@ def test_error_when_workspace_id_conflicts(
     start_server: StartServer,
 ) -> None:
     """配っている別のフォルダと ID が同じフォルダを指すと、配らずに終わる（異常系）。"""
-    # 準備（B は config.yaml の id を持つ A のフォルダを丸ごと写し、記録の題だけを変える）
+    # 準備（B は config.yaml の id を持つ A のフォルダを丸ごとコピーし、記録のタイトルだけを変える）
     record = tmp_path / "start-hook.txt"
     folder_a = make_workspace(
         make_item("D-1", title="A の検討事項"),
@@ -299,7 +299,7 @@ def test_error_when_workspace_id_conflicts(
     assert records.status == 200
     assert [item["title"] for item in records.json()["decisions"]] == ["A の検討事項"]
     assert (folder_b / "README.md").read_bytes() == readme_b
-    # フックが呼ばれるなら届くはずの間だけ待ち、B の行が無いことを確かめる
+    # フックが呼ばれるなら届くはずの間だけ待ち、B の行が無いことを確認する
     time.sleep(HOOK_SETTLE_SEC)
     assert all("話し合いB" not in line for line in read_hook_lines(record))
 
@@ -356,7 +356,7 @@ PUBLIC_URL = "https://preview.example.test/"
 
 
 def _write_public_url(config_home: Path, public_url: str) -> None:
-    """ホームの設定（`XDG_CONFIG_HOME/mindstella/settings.yaml`）に preview.public_url を書く。"""
+    """ホームの設定（`XDG_CONFIG_HOME/mindstella/settings.yaml`）に preview.public_url を書き込む。"""
     path = config_home / "mindstella" / "settings.yaml"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"preview:\n  public_url: {public_url}\n", encoding="utf-8")
@@ -365,7 +365,7 @@ def _write_public_url(config_home: Path, public_url: str) -> None:
 def test_normal_when_public_url(
     make_workspace: MakeWorkspace, make_item: MakeItem, start_server: StartServer, tmp_path: Path
 ) -> None:
-    """preview.public_url の基底にワークスペースのパスを続けた URL を返す（正常系）。"""
+    """preview.public_url の基底にワークスペースのパスを続けた URL を返却する（正常系）。"""
     # 準備
     config_home = tmp_path / "config"
     _write_public_url(config_home, PUBLIC_URL)

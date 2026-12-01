@@ -364,7 +364,47 @@ settings:
       - IF-531-1#
     introduced:
       pr: 733
+  - key: rules
+    title: 毎回守らせる決まりの並び
+    file: ~/.config/mindstella/rules.yaml
+    type: list
+    required: true
+    description: MindStella のセッションに毎回守らせる決まり。並びの順に注入文と入力の「必ず守ること」に並べる。空の並びにすると共通の決まりを入れない
+    missing: ファイルが無いときは常駐サーバーが起動時に最初の決まり 3 件で作る。中身が空（YAML が `null`）のときはログに残さず 0 件として扱う。中身があってキーが無いときはスキーマに合わないとしてログに残し、0 件として扱う
+    reload: immediate
+    visibility: user
+    refs:
+      - SC-489-26#
+      - SC-489-3#
+      - SC-605-1#
+    reason: 毎回守らせる決まりを利用者が YAML で書き換えられるようにする。全てのワークスペースに共通の決まりは端末ごとの値なので MindStella の設定のフォルダに置く（#734）
+  - key: rules[].content
+    title: 決まりの内容
+    file: ~/.config/mindstella/rules.yaml
+    type: str
+    required: true
+    description: 守らせることを 1 つの文で記載する。空の文字列はスキーマに合わない
+    reload: immediate
+    visibility: user
+    refs:
+      - SC-489-26#
+  - key: rules[].note
+    title: 決まりの補足
+    file: ~/.config/mindstella/rules.yaml
+    type: str
+    required: false
+    default: なし
+    description: 内容を守るときの前提や例。注入文と入力では、内容の下に並べる
+    missing: 内容だけを並べる
+    reload: immediate
+    visibility: user
+    refs:
+      - SC-489-26#
 files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除と、画面の公開 URL の基底
     notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/settings.yaml` を読む。常駐サーバーが起動時に 1 回だけ読む。ファイルが無ければ全てのキーを既定値として扱う。YAML として読めないときと、最上位がマッピングでないときは、常駐サーバーが起動時に InvalidSettingsError で終わる。知らないキーは標準エラーへ記録して読み飛ばし、起動を続ける。Git の外に置き、利用者が作る（常駐サーバーは作らない）'
+  - file: ~/.config/mindstella/rules.yaml
+    manages: 全てのワークスペースの MindStella のセッションに毎回守らせる決まり
+    notes: '`XDG_CONFIG_HOME` があれば `${XDG_CONFIG_HOME}/mindstella/rules.yaml`。SessionStart の注入と、コメント・案の選択が届いたときの入力のたびに読む（決まりを書き換えたら次の注入・入力から入る）。常駐サーバーが起動時に、無ければプラグインが持つ最初の決まりで作り、あれば書き換えない。YAML として読めないときとスキーマ（プラグインの `skills/mindmap/schemas/rules.schema.json`）に合わないときは、常駐サーバーのログに残してこのファイルの決まりを 0 件として扱う。ワークスペースだけの決まり（ER 図『ワークスペース』の `rules.yaml`）の前に並べる。Git の外に置き、利用者が書き換える'
+visibility: internal

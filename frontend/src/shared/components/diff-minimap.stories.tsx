@@ -45,9 +45,9 @@ const keyRow = ({ was, now }: { was: string; now: string }): ReactNode => (
 /** 本文（Markdown を描いた領域） */
 const markdown = (children: ReactNode[]): ReactNode => <div className="md">{children}</div>;
 
-/** 足した・消した・変わったの全ての種類の印を持つ本文 */
+/** 追加した・削除した・変わったの全ての種類のマーカーを持つ本文 */
 const KINDS_BODY = [
-  // 前に無かったキーは足した、値が変わったキーは変わった
+  // 前に無かったキーは追加した、値が変わったキーは変わった
   keyRow({ was: "（なし）", now: "未決定" }),
   keyRow({ was: "保留", now: "決定済み" }),
   <div key="md" className="md">
@@ -56,14 +56,14 @@ const KINDS_BODY = [
     {paragraphs({ from: 7, count: 6 })}
     {block({ op: "del", text: "消した段落" })}
     {paragraphs({ from: 13, count: 6 })}
-    {/* 消した塊のすぐ後ろの足した塊は、変わった 1 つにまとめる */}
+    {/* 削除した塊のすぐ後ろの追加した塊は、変わった 1 つにまとめる */}
     {block({ op: "del", text: "書き換える前の段落" })}
     {block({ op: "add", text: "書き換えた後の段落" })}
     {paragraphs({ from: 19, count: 12 })}
   </div>,
 ];
 
-/** 本文を置く舞台。部品は見出しと下端の間に置かれるため、高さの決まった縦並びの中に入れる */
+/** 本文を配置する舞台。部品は見出しと下端の間に配置されるため、高さの決定した縦並びの中に入れる */
 const Stage = ({ body, shown }: Args & { body: ReactNode }) => (
   <div style={{ display: "flex", flexDirection: "column", width: "min(560px, 100%)", height: "480px", border: "1px solid var(--border)", background: "var(--surface)" }}>
     <DiffMinimap shown={shown}>{body}</DiffMinimap>
@@ -87,20 +87,20 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 足した・消した・変わったの印。足したは塗りつぶし、消したは枠だけの中抜き、変わったは斜めの縞。前に無かったキーは足した、値が変わったキーは変わった。消した塊のすぐ後ろの足した塊は変わった 1 つにまとめる */
+/** 追加した・削除した・変わったのマーカー。追加したは塗りつぶし、削除したは枠だけの中抜き、変わったは斜めの縞。前に無かったキーは追加した、値が変わったキーは変わった。削除した塊のすぐ後ろの追加した塊は変わった 1 つにまとめる */
 export const Kinds: Story = {};
 
-/** 印が 1 つ。帯を出し、印の長さは最小の 12px */
+/** マーカーが 1 つ。バーを出し、マーカーの長さは最小の 12px */
 export const SingleMark: Story = {
   render: ({ shown }) => <Stage body={markdown([...paragraphs({ from: 1, count: 40 }), block({ op: "add", text: "足した段落" }), ...paragraphs({ from: 41, count: 40 })])} shown={shown} />,
 };
 
-/** 本文がスクロール領域に収まる。帯と印は出し、見えている範囲の面は出さない */
+/** 本文がスクロール領域に収まる。バーとマーカーは出し、見えている範囲の面は出さない */
 export const NotScrollable: Story = {
   render: ({ shown }) => <Stage body={markdown([plain(1), block({ op: "add", text: "足した段落" }), plain(2)])} shown={shown} />,
 };
 
-/** 印が 30 か所。帯に収まるよう印の最小の長さを詰め（下限 4px）、重なる印は後ろへずらして全て並べる */
+/** マーカーが 30 か所。バーに収まるようマーカーの最小の長さを詰め（下限 4px）、重なるマーカーは後ろへずらして全て並べる */
 export const ManyMarks: Story = {
   render: ({ shown }) => (
     <Stage
@@ -115,7 +115,7 @@ export const ManyMarks: Story = {
 /** 見えている範囲の面をマウスでつかんで下へ動かしている間。面を 1 段濃くし、本文の文を選ばない */
 export const Dragging: Story = {
   play: async ({ canvasElement }) => {
-    // 印を置いた後に、本文を下へ送り、帯をドラッグ中の見た目にする
+    // マーカーを配置した後に、本文を下へ送信し、バーをドラッグ中の確認した目にする
     await settled();
     canvasElement.querySelector<HTMLElement>(".panel-body")?.scrollTo({ top: 240 });
     canvasElement.querySelector<HTMLElement>(".df-map")?.classList.add("is-dragging");
@@ -123,15 +123,15 @@ export const Dragging: Story = {
   },
 };
 
-/** 差分の表示だが、本文に変わった箇所の印が無い。帯を出さず、本文の幅は帯の無いときと同じ */
+/** 差分の表示だが、本文に変わった箇所のマーカーが無い。バーを出さず、本文の幅はバーの無いときと同じ */
 export const NoMarks: Story = {
   render: ({ shown }) => <Stage body={markdown(paragraphs({ from: 1, count: 20 }))} shown={shown} />,
 };
 
-/** 差分の表示でないか、表示の設定で差分のミニマップを外した。本文の差分の印があっても帯を出さない */
+/** 差分の表示でないか、表示の設定で差分のミニマップを除外した。本文の差分のマーカーがあってもバーを出さない */
 export const Hidden: Story = { args: { shown: false } };
 
-/** 幅 390px。帯の太さと印の押せる的は変えず、本文の幅を帯の分だけ詰める */
+/** 幅 390px。バーの太さとマーカーの押せる的は変えず、本文の幅をバーの分だけ詰める */
 export const Narrow: Story = {
   parameters: {
     viewport: {

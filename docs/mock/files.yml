@@ -1,0 +1,197 @@
+# yaml-language-server: $schema=../../schemas/files.schema.yaml
+files:
+- path: index.md
+  name: モックの入口
+  description: 画面・部品・デザインスタイル・Issue ごとのモックの置き場所の一覧を受け持ち、モックの置き場所を探すときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/index.md
+  name: 画面のモックの索引
+  description: 画面ごとのモックの目次と現役の案の一覧を受け持ち、画面のモックを探すときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: components/index.md
+  name: 部品のモックの索引
+  description: 新しく足す部品のモックの一覧を受け持ち、部品のモックを探すときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: styles/index.md
+  name: デザインスタイルの候補の索引
+  description: 画面全体のデザインスタイルの候補のモックの一覧を受け持ち、デザインスタイルの候補を見比べるときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: refs/index.md
+  name: Issue ごとのモックの索引
+  description: Issue / PR ごとのモックへのリンクの一覧を受け持ち、ある Issue / PR で作ったモックを探すときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/comment-review/index.md
+  name: レビュー中を確かめる画面（コメントの一覧で開く）のモックの目次
+  description: レビュー中を確かめる画面（コメントの一覧で開く）のモックの案を Issue ごとに並べた目次を受け持ち、レビュー中を確かめる画面（コメントの一覧で開く）の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/comment-thread/index.md
+  name: スレッド 1 件（コメントの一覧で開く）のモックの目次
+  description: スレッド 1 件（コメントの一覧で開く）のモックの案を Issue ごとに並べた目次を受け持ち、スレッド 1 件（コメントの一覧で開く）の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/comments/index.md
+  name: コメントの一覧のモックの目次
+  description: コメントの一覧のモックの案を Issue ごとに並べた目次を受け持ち、コメントの一覧の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/decisions/index.md
+  name: 検討事項のモックの目次
+  description: 検討事項のモックの案を Issue ごとに並べた目次を受け持ち、検討事項の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/detail-full/index.md
+  name: 詳細の全画面のモックの目次
+  description: 詳細の全画面のモックの案を Issue ごとに並べた目次を受け持ち、詳細の全画面の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/detail-panel/index.md
+  name: 詳細パネルのモックの目次
+  description: 詳細パネルのモックの案を Issue ごとに並べた目次を受け持ち、詳細パネルの見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/diagram-viewer/index.md
+  name: 図の拡大のモックの目次
+  description: 図の拡大のモックの案を Issue ごとに並べた目次を受け持ち、図の拡大の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/doc-export-menu/index.md
+  name: 資料のエクスポートのメニュー（詳細パネル・詳細の全画面で開く）のモックの目次
+  description: 資料のエクスポートのメニュー（詳細パネル・詳細の全画面で開く）のモックの案を Issue ごとに並べた目次を受け持ち、資料のエクスポートのメニュー（詳細パネル・詳細の全画面で開く）の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/docs/index.md
+  name: 資料のモックの目次
+  description: 資料のモックの案を Issue ごとに並べた目次を受け持ち、資料の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/duplicate-id-notice/index.md
+  name: 重なった ID の通知のモックの目次
+  description: 重なった ID の通知のモックの案を Issue ごとに並べた目次を受け持ち、重なった ID の通知の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/history-dialog/index.md
+  name: 変更履歴のモーダルのモックの目次
+  description: 変更履歴のモーダルのモックの案を Issue ごとに並べた目次を受け持ち、変更履歴のモーダルの見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/overview/index.md
+  name: 概要のモックの目次
+  description: 概要のモックの案を Issue ごとに並べた目次を受け持ち、概要の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/pending-edits/index.md
+  name: 保存待ちのパネルのモックの目次
+  description: 保存待ちのパネルのモックの案を Issue ごとに並べた目次を受け持ち、保存待ちのパネルの見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/records/index.md
+  name: 調査・用語集・メモ・会話ログのモックの目次
+  description: 調査・用語集・メモ・会話ログのモックの案を Issue ごとに並べた目次を受け持ち、調査・用語集・メモ・会話ログの見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/search/index.md
+  name: 全体の検索のモックの目次
+  description: 全体の検索のモックの案を Issue ごとに並べた目次を受け持ち、全体の検索の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/settings-panel/index.md
+  name: 表示の設定のモックの目次
+  description: 表示の設定のモックの案を Issue ごとに並べた目次を受け持ち、表示の設定の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/settings-save-confirm/index.md
+  name: ワークスペースの既定の確かめのモックの目次
+  description: ワークスペースの既定の確かめのモックの案を Issue ごとに並べた目次を受け持ち、ワークスペースの既定の確かめの見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/tasks/index.md
+  name: タスクのモックの目次
+  description: タスクのモックの案を Issue ごとに並べた目次を受け持ち、タスクの見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+- path: pages/workspace-settings/index.md
+  name: 設定の画面のモックの目次
+  description: 設定の画面のモックの案を Issue ごとに並べた目次を受け持ち、設定の画面の見た目の案や採用した案を確認するときに参照する。
+  tags:
+  - topic:モック
+  - topic:目次
+  - topic:画面
+  visibility: internal
+checkpoint:
+  commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
+  reviewed: []

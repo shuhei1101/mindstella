@@ -36,7 +36,7 @@ def wait_transcription_status(page: Page) -> Iterator[None]:
 
 
 def assert_mic_blocked_after_click(form: Locator, message: str) -> None:
-    """マイクのボタンを押せない見た目にして理由をツールチップに出し、押すと結果の行に理由を出す。"""
+    """マイクのボタンを押せない確認した目にして理由をツールチップに出し、押すと結果の行に理由を出す。"""
     mic = form.get_by_role("button", name="音声で入力")
     expect(mic).to_have_attribute("aria-disabled", "true", timeout=STATUS_TIMEOUT_MS)
     expect(mic).to_have_attribute("title", STOPPED_REASON)
@@ -57,7 +57,7 @@ def assert_mic_ready(form: Locator) -> None:
     expect(mic).to_have_attribute("title", "音声で入力")
 
 
-# 偽のマイク: getUserMedia を、Web Audio の発振器の音を流すトラックに差し替える（MediaRecorder と AnalyserNode は本物のまま動く）
+# 偽のマイク: getUserMedia を、Web Audio の発振器の音を実行するトラックに差し替える（MediaRecorder と AnalyserNode は本物のまま動く）
 FAKE_MIC_SCRIPT = """
 (() => {
   const devices = navigator.mediaDevices;
@@ -79,7 +79,7 @@ RECORD_MS = 600
 # 文字起こしの結果が画面に出るまで待つ上限ミリ秒
 VOICE_TIMEOUT_MS = 20_000
 
-# 入力欄の中身・選んだ範囲と、フォーカスのある要素の読み上げの名前を読む
+# 入力欄の中身・選んだ範囲と、フォーカスのある要素の読み上げの名前を読み込む
 FIELD_STATE_JS = """(field) => ({
   value: field.value,
   start: field.selectionStart,
@@ -90,7 +90,7 @@ FIELD_STATE_JS = """(field) => ({
 
 
 def put_caret(field: Locator, value: str, caret: int) -> None:
-    """入力欄に中身を入れ、カーソルを位置 caret に置く。"""
+    """入力欄に中身を入れ、カーソルを位置 caret に配置する。"""
     field.fill(value)
     field.evaluate("(element, caret) => element.setSelectionRange(caret, caret)", caret)
 

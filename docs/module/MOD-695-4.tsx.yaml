@@ -55,3 +55,4 @@ notes:
   単体テスト: 同じフォルダの `thread-title.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   押せる領域の確認: 'jsdom は擬似要素の位置を計算しないため、部品設計の結合テスト（`tests/integration/storybook_react/test_thread_title_stories.py`）で、指の端末を模したブラウザ（`has_touch`・`pointer: coarse`）で `FullSixLines` を開き、開閉のボタンの `::after` の矩形がボタンの上下 8px の範囲に収まり、高さが 44px 以上であることを確認する'
 id: MOD-695-4
+visibility: internal

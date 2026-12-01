@@ -8,3 +8,4 @@ components:
     usecase: 項目の詳細を読む
     summary: React の外で組み立てた要素を置く入れ物
     container: frontend/src/shared/components/dom-host.tsx
+visibility: internal

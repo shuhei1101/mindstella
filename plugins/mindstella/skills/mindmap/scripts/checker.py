@@ -1,4 +1,4 @@
-"""スキーマ違反・ID の重複・参照切れ・本文のずれ・変更履歴のずれの点検（読むだけで、ファイルを書かない）。"""
+"""スキーマ違反・ID の重複・参照切れ・本文のずれ・変更履歴のずれの点検（読み込むだけで、ファイルを書き込まない）。"""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from urllib.parse import unquote
 
 from comments import COMMENTS_FILE, DRAFTS_FILE, load_comments, load_drafts
 from errors import ItemNotFoundError, SchemaMismatchError
+from glossary_tables import FENCE_OPEN, collect_glossary_tables
 from history import (
     CHANGES_FILE,
     Changes,
@@ -36,14 +37,11 @@ RELATED_PREFIX = "related."
 # リストの記号・引用の `>` を除いた行の頭（フェンスの行を見分けるため）
 _LINE_PREFIX = re.compile(r"^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*")
 
-# フェンスを開く行の記号（3 つ以上のバッククォートかチルダ）
-_FENCE_OPEN = re.compile(r"^(`{3,}|~{3,})")
-
 # インラインコード（同じ数のバッククォートで囲んだ範囲）
 _INLINE_CODE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)")
 
 # 画像の記法 `![…](パス)`・`![…](パス "title")`・`![…](<パス>)` のパス
-_IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+\"[^\"]*\")?\s*\)")
+IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+\"[^\"]*\")?\s*\)")
 
 # スキームを持つパス（`https:`・`data:` など）
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
@@ -60,7 +58,7 @@ REF_RULES: dict[tuple[str, str], frozenset[str]] = {
 
 
 def check_workspace(workspace: Workspace) -> list[Problem]:
-    """全ての問題をファイル名の順、同じファイルの中は拾った順に返す。"""
+    """全ての問題をファイル名の順、同じファイルの中は取得した順に返却する。"""
     problems = [
         *validate_workspace(workspace),
         *_check_duplicate_ids(workspace),
@@ -70,16 +68,17 @@ def check_workspace(workspace: Workspace) -> list[Problem]:
         *_check_threads(workspace),
         *_check_comments(workspace),
         *_check_history(workspace),
+        *_check_glossary_tables(workspace),
     ]
-    # ワークスペースからの相対パスにしてから、その順に並べる（sorted は安定なので、同じファイルの中は拾った順を保つ）
+    # ワークスペースからの相対パスにしてから、その順に並べる（sorted は安定なので、同じファイルの中は取得した順を保つ）
     relative = [replace(problem, file=workspace_path(problem.file)) for problem in problems]
     return sorted(relative, key=lambda problem: problem.file)
 
 
 def find_referrers(workspace: Workspace, item_id: str) -> list[str]:
-    """1 項目を指している記録を `{ファイル名}: {指している側の ID かキーのパス}: {キー}` の行で返す（読むだけ）。"""
+    """1 項目を指している記録を `{ファイル名}: {指している側の ID かキーのパス}: {キー}` の行で返却する（読み込むだけ）。"""
     lines: list[str] = []
-    # 種類の順に、ほかの項目の参照のキーが指しているものを拾う
+    # 種類の順に、ほかの項目の参照のキーが指しているものを取得する
     for kind, spec in KINDS.items():
         for item in workspace.items[kind]:
             # 自分自身の参照は、消えるので指しているうちに入れない
@@ -99,7 +98,7 @@ def find_referrers(workspace: Workspace, item_id: str) -> list[str]:
         for index, draft in enumerate(load_drafts(workspace.root))
         if draft.target == item_id
     )
-    # 取り込み待ちのスレッドが向けている（オープンでもクローズでも。取り込み済みだけのスレッドは記録として残るので拾わない）
+    # 取り込み待ちのスレッドが向けている（オープンでもクローズでも。取り込み済みだけのスレッドは記録として残るので取得しない）
     lines.extend(
         f"{THREADS_FILE}: {thread.id}: target"
         for thread in load_threads(workspace.root)
@@ -109,7 +108,7 @@ def find_referrers(workspace: Workspace, item_id: str) -> list[str]:
 
 
 def _removed_ids(root: Path) -> set[str]:
-    """`changes.yaml` に記録した、削除した項目の ID を返す。読めない `changes.yaml` は、削除した項目なしとして扱う（その問題は履歴の点検が返す）。"""
+    """`changes.yaml` に記録した、削除した項目の ID を返却する。読み込めない `changes.yaml` は、削除した項目なしとして扱う（その問題は履歴の点検が返却する）。"""
     try:
         return {removed["id"] for removed in removed_items(load_changes(root))}
     except SchemaMismatchError:
@@ -187,7 +186,7 @@ def _check_refs(workspace: Workspace) -> list[Problem]:
 
 
 def _check_bodies(workspace: Workspace) -> list[Problem]:
-    """指す本文が無い項目と、どこからも指されない `docs/*.md`・`docs/*.html` を拾う。"""
+    """指す本文が無い項目と、どこからも指されない `docs/*.md`・`docs/*.html` を取得する。"""
     problems: list[Problem] = []
     referenced: set[str] = set()
     for kind, spec in KINDS.items():
@@ -195,7 +194,7 @@ def _check_bodies(workspace: Workspace) -> list[Problem]:
             body = item.get("body")
             if not isinstance(body, str):
                 continue
-            # 前の版の形（docs/ の無いファイル名）はスキーマの問題として拾うので、本文の有無は見ない
+            # 前のバージョンの構造（docs/ の無いファイル名）はスキーマの問題として取得するので、本文の有無は見ない
             if "/" not in body:
                 referenced.add(f"{BODY_REF_PREFIX}{body}")
                 continue
@@ -228,15 +227,31 @@ def _check_bodies(workspace: Workspace) -> list[Problem]:
     return problems
 
 
+def _check_glossary_tables(workspace: Workspace) -> list[Problem]:
+    """資料の用語集の表のうち、変更の検知が用語を登録しない表・行を取得する。"""
+    docs = workspace.items["doc"]
+    bodies: dict[str, str] = {}
+    for item in docs:
+        body = item.get("body")
+        # Markdown の本文だけを照合の材料にする（無い本文は空の本文として扱う）
+        if isinstance(body, str) and body.endswith(".md"):
+            bodies[body] = read_body(workspace, body) or ""
+    sources = collect_glossary_tables(docs, bodies)
+    return [
+        Problem(kind="glossary_table", file=issue.file, id=issue.doc_id, key=f"glossary[{issue.order}]", detail=issue.detail)
+        for issue in sources.issues
+    ]
+
+
 def _refs_of(item: dict[str, Any], key: str) -> list[str]:
-    """`related.{種類}` はその種類の関連の相手、それ以外はそのキーの ID の並びを返す。"""
+    """`related.{種類}` はその種類の関連の相手、それ以外はそのキーの ID の並びを返却する。"""
     if key.startswith(RELATED_PREFIX):
         return related_ids(item, key.removeprefix(RELATED_PREFIX))
     return as_ids(item.get(key))
 
 
 def _ref_error(ref: str, allowed: frozenset[str], existing: dict[str, set[Any]]) -> str | None:
-    """参照が指してはいけない種類か、存在しない ID なら理由を返す（正しければ None）。"""
+    """参照が指してはいけない種類か、存在しない ID なら理由を返却する（正しければ None）。"""
     ref_kind = kind_of_id(ref)
     # 指してよい種類でない
     if ref_kind is None or ref_kind not in allowed:
@@ -248,13 +263,13 @@ def _ref_error(ref: str, allowed: frozenset[str], existing: dict[str, set[Any]])
 
 
 def _check_comments(workspace: Workspace) -> list[Problem]:
-    """`comments.yaml`・`drafts.yaml` のスキーマ違反を `schema` にする（向けた項目は確かめない）。"""
+    """`comments.yaml`・`drafts.yaml` のスキーマ違反を `schema` にする（向けた項目は確認しない）。"""
     problems: list[Problem] = []
     for file, load in ((COMMENTS_FILE, load_comments), (DRAFTS_FILE, load_drafts)):
         try:
             load(workspace.root)
         except SchemaMismatchError as error:
-            # 読めない・合わない: `{ファイル名}: {キーのパス}: {理由}` の行を、パスと理由に分けて `schema` にする
+            # 読み込めない・合わない: `{ファイル名}: {キーのパス}: {理由}` の行を、パスと理由に分けて `schema` にする
             problems.extend(
                 Problem(
                     kind="schema",
@@ -275,7 +290,7 @@ def _check_embedded_files(workspace: Workspace) -> list[Problem]:
     for kind in KINDS:
         for item in workspace.items[kind]:
             body = item.get("body")
-            # Markdown の本文だけを確かめる（前の版の形の body はスキーマの問題として拾う）
+            # Markdown の本文だけを確認する（前のバージョンの構造の body はスキーマの問題として取得する）
             if not isinstance(body, str) or not body.endswith(".md") or "/" not in body:
                 continue
             markdown = read_body(workspace, body)
@@ -300,7 +315,7 @@ def _check_embedded_files(workspace: Workspace) -> list[Problem]:
 
 
 def embedded_paths(markdown: str) -> list[str]:
-    """Markdown から、コードの外部の画像の記法 `![…](パス)` の相対パスを、記載した順に拾う。"""
+    """Markdown から、コードの外部の画像の記法 `![…](パス)` の相対パスを、記載した順に取得する。"""
     paths: list[str] = []
     # 開いているフェンスの記号と、閉じるのに要る数
     fence: tuple[str, int] | None = None
@@ -314,7 +329,7 @@ def embedded_paths(markdown: str) -> list[str]:
             if re.fullmatch(rf"{re.escape(symbol)}{{{count},}}[ \t]*", stripped):
                 fence = None
             continue
-        opened = _FENCE_OPEN.match(stripped)
+        opened = FENCE_OPEN.match(stripped)
         # フェンスを開く行は飛ばす
         if opened is not None:
             fence = (opened[1][0], len(opened[1]))
@@ -324,9 +339,9 @@ def embedded_paths(markdown: str) -> list[str]:
         # 字下げのコードの行と空行は飛ばす
         if indented or line.strip() == "":
             continue
-        for matched in _IMAGE_PATH.finditer(_INLINE_CODE.sub("", line)):
+        for matched in IMAGE_PATH.finditer(_INLINE_CODE.sub("", line)):
             path = matched[1]
-            # `<…>` で囲んだパスは囲みを外す
+            # `<…>` で囲んだパスは囲みを除外する
             if path.startswith("<") and path.endswith(">"):
                 path = path[1:-1]
             # 絶対 URL・`/` で始まるパス・`#` だけのパスは、ワークスペースのファイルを指さない
@@ -341,7 +356,7 @@ def _check_threads(workspace: Workspace) -> list[Problem]:
     try:
         threads = load_threads(workspace.root)
     except SchemaMismatchError as error:
-        # 読めない・合わない: `{ファイル名}: {キーのパス}: {理由}` の行を、パスと理由に分けて `schema` にし、読める範囲のスレッドの参照切れも拾う
+        # 読み込めない・合わない: `{ファイル名}: {キーのパス}: {理由}` の行を、パスと理由に分けて `schema` にし、読み込める範囲のスレッドの参照切れも取得する
         return [
             Problem(
                 kind="schema",
@@ -352,7 +367,7 @@ def _check_threads(workspace: Workspace) -> list[Problem]:
             )
             for line in error.lines
         ] + _check_thread_targets(workspace, raw_thread_targets(workspace.root))
-    # 項目を指すスレッドだけを確かめる
+    # 項目を指すスレッドだけを確認する
     return _check_thread_targets(
         workspace,
         [
@@ -370,7 +385,7 @@ def _check_thread_targets(
     problems: list[Problem] = []
     removed_ids = _removed_ids(workspace.root)
     for thread_id, target, waiting in targets:
-        # 取り込み待ちでないスレッドが削除した項目を指す: 記録として残るので拾わない
+        # 取り込み待ちでないスレッドが削除した項目を指す: 記録として残るので取得しない
         if not waiting and target in removed_ids:
             continue
         try:
@@ -390,12 +405,12 @@ def _check_thread_targets(
 
 
 def _check_history(workspace: Workspace) -> list[Problem]:
-    """`changes.yaml` のスキーマ違反・参照切れと、今の本文に当たらない変更履歴を拾う。"""
+    """`changes.yaml` のスキーマ違反・参照切れと、今の本文に該当しない変更履歴を取得する。"""
     problems: list[Problem] = []
     try:
         changes = load_changes(workspace.root)
     except SchemaMismatchError as error:
-        # 読めない・合わない: 行を `schema` にして、参照切れは確かめない
+        # 読み込めない・合わない: 行を `schema` にして、参照切れは確認しない
         problems.extend(
             Problem(
                 kind="schema",
@@ -440,7 +455,7 @@ def _missing_change_refs(workspace: Workspace, changes: Changes) -> list[Problem
 
 
 def _stale_histories(workspace: Workspace) -> list[Problem]:
-    """本文を持つ項目の変更履歴を今の本文へ新しい順に当て、当たらなくなる回を `stale_history` にする。"""
+    """本文を持つ項目の変更履歴を今の本文へ新しい順に適用し、該当しなくなる回を `stale_history` にする。"""
     problems: list[Problem] = []
     rows = load_item_history(workspace.root)
     for kind, spec in KINDS.items():
@@ -448,7 +463,7 @@ def _stale_histories(workspace: Workspace) -> list[Problem]:
             name = item.get("body")
             text = read_body(workspace, name) if isinstance(name, str) else None
             history = rows.get(str(item.get("id")), {}).get("history")
-            # 本文か変更履歴が無い項目は確かめるものが無い
+            # 本文か変更履歴が無い項目は確認するものが無い
             if text is None or not isinstance(history, list):
                 continue
             for position, entry in enumerate(history):
@@ -456,7 +471,7 @@ def _stale_histories(workspace: Workspace) -> list[Problem]:
                 if not isinstance(entry, dict) or "body_diff" not in entry:
                     continue
                 restored = apply_body_diff(text, entry["body_diff"])
-                # 差分が本文に当たらない: この回より前の本文を出せない
+                # 差分が本文に該当しない: この回より前の本文を出せない
                 if restored is None:
                     problems.append(
                         Problem(

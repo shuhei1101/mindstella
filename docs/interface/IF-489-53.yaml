@@ -100,3 +100,4 @@ refs:
   - IF-489-51#
   - IF-489-17#
 test_file: tests/integration/server/test_config_reload.py
+visibility: internal

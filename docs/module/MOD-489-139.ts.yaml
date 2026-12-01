@@ -34,3 +34,4 @@ functions:
       type: void
       description: '-'
     container: frontend/src/shared/stores/location-highlight-store.ts
+visibility: internal

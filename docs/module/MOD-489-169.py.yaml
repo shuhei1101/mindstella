@@ -137,13 +137,34 @@ data_models:
       - name: restart
         type: Callable[[str], tuple[int, dict[str, Any]]]
         description: 契機 `api`・`force` 偽で再起動を依頼し、ステータスコードと `{status, warnings}` を返す関数（`sessions.restart_session`。`ApiError` を送出する）
+  - name: HookTarget
+    title: フックの対象
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: プレビューを外から見る
+    summary: 1 回のフックの呼び出しの対象と、失敗したときの通知に使う値（`frozen` の dataclass）
+    properties:
+      - name: kind
+        type: notify.HookKind
+        description: フックの種類
+      - name: name
+        type: str
+        description: ワークスペースのフォルダの名前（フックの引数とログ）
+      - name: path
+        type: str
+        description: 画面のパス（`page_path`）
+      - name: title
+        type: str
+        description: 通知の本文のワークスペースの名前（『作業の完了の通知』と同じく、設定の題名。無ければフォルダの名前）
+      - name: url
+        type: str | None
+        description: 画面の URL（`PreviewRegistry._url`）
 classes:
   - name: PreviewRegistry
     title: 配信の台帳
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを開く
     role: 長期保持のランタイム状態
-    summary: このプロセスが配っているワークスペースを絶対パスごとに 1 つ（配信の文脈）持ち、ワークスペースの ID でも引けるようにする。待ち受けは持たず、要求は常駐サーバーの経路（`PreviewEndpoint`）が受ける。作るときにツールと共有する書き換えの鍵を位置引数で、常駐サーバーのポートと外から見る設定をキーワード引数で受け取る（`PreviewRegistry(write_lock, port=port, external=ExternalAccess())`）。ワークスペースごとの Claude Code への入力の宛先も持つ。文字起こしのインターフェースもキーワード引数 `transcriber` で受け取る（既定は `None`）。入力の宛先の台帳は、入口が状態のフォルダとワークスペースの ID の引き方（`workspaces.workspace_id_of`）を渡して作った `InputTargets` を `input_targets` で受ける（無ければ空の台帳）。配っているワークスペースの保持した記録の応答を捨てる `discard_records(root)` を持ち、ツールが書き込んだ後に呼ばれる。変更の検知は `on_changed` に配信の文脈の `RecordsCache.discard` を指定して作る
+    summary: このプロセスが配っているワークスペースを絶対パスごとに 1 つ（配信の文脈）持ち、ワークスペースの ID でも引けるようにする。待ち受けは持たず、要求は常駐サーバーの経路（`PreviewEndpoint`）が受ける。作るときにツールと共有する書き換えの鍵を位置引数で、常駐サーバーのポートと外から見る設定をキーワード引数で受け取る（`PreviewRegistry(write_lock, port=port, external=ExternalAccess())`）。ワークスペースごとの Claude Code への入力の宛先も持つ。文字起こしのインターフェースもキーワード引数 `transcriber` で受け取る（既定は `None`）。入力の宛先の台帳は、入口が状態のフォルダとワークスペースの ID の引き方（`workspaces.workspace_id_of`）を渡して作った `InputTargets` を `input_targets` で受ける（無ければ空の台帳）。配っているワークスペースの保持した記録の応答を捨てる `discard_records(root)` を持ち、ツールが書き込んだ後に呼ばれる。変更の検知は `on_changed` に配信の文脈の `RecordsCache.discard` を、`project_index_port` に、入口が `PROJECT_INDEX_PORT`（無ければ『project_index.py』の `DEFAULT_PORT`）から求めてキーワード引数 `project_index_port` で渡したポートを指定して作る
     kind: クラス
     properties:
       - name: _servers
@@ -233,7 +254,7 @@ classes:
           4. 読んだ設定を初めの値に、`root`・ID・`_port`・`_write_lock`・`_external.allowed_hosts`・`_input_targets`・`_transcriber` で `ServeContext` を作り、`_servers` と `_by_id` に入れる
           5. そのワークスペースの変更の検知を始める（『変更の検知』の `ChangeDetector.start`。書き換えの鍵と入力の宛先を渡す）
              - `[INFO]` ワークスペースを配り始めた（ワークスペース、URL）
-          6. `_external.start_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパス（`page_path`）でフックを呼ぶ（`run_hook`）
+          6. `_external.start_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパス（`page_path`）でフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="start"`、`HookTarget` の `title` は配信の文脈の設定（`ServeContext.settings` の今の値）の `summary`（前後の空白を除く。空ならフォルダの名前。『セッションの管理』の `describe_workspace` と同じ取り方）。`url` は `_url`）で見守る（終了を待たずに次へ進む）
           7. URL と `True` を返す
         unit_tests:
           - name: test_start
@@ -344,7 +365,7 @@ classes:
         process: |-
           1. `_guard` を取り、`_by_id` で引いたワークスペースを `_servers`・`_by_id`・`_detectors` から除外して手元に取る
           2. `_guard` を放してから、手元の変更の検知の `ChangeDetector.stop` を呼ぶ
-          3. `_external.stop_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼ぶ（`run_hook`）
+          3. `_external.stop_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="stop"`。`HookTarget` の `title`・`url` は、台帳から外した手元の配信の文脈から `start` の手順 6 と同じく作る）で見守る。フォルダを移したときの前のフォルダの終了時のフック（`start` の手順 2）も同じように見守る
         unit_tests:
           - name: test_stop_workspace
             case: 正常
@@ -380,7 +401,7 @@ classes:
         process: |-
           1. `_guard` を取り、`_servers`・`_by_id`・`_detectors` を空の辞書と入れ替えて、入れ替える前の中身を手元に取る（2 回目の呼び出しでは手元が空）
           2. `_guard` を放してから、手元の変更の検知ごとに `ChangeDetector.stop` を呼ぶ
-          3. `_external.stop_hook` があれば、手元の配信の文脈ごとに `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼ぶ（`run_hook`）
+          3. `_external.stop_hook` があれば、手元の配信の文脈ごとに `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、全てを起動してから `wait_hooks`（`kind="stop"`。`HookTarget` の `title`・`url` は、手元の配信の文脈ごとに `start` の手順 6 と同じく作る）でまとめて終了を待ち、失敗の通知を送信し終えるまで戻らない
         unit_tests:
           - name: test_stop_all
             case: 正常
@@ -400,6 +421,12 @@ classes:
             condition: '`external=ExternalAccess(stop_hook=("hook",))` で作り 1 つ配る。差し替えた `run_hook` の中で同じ台帳の `stop_all` を呼ぶ'
             mock: '`run_hook`（受け取った引数を記録し、中で `stop_all` を呼ぶ）'
             expected: '`stop_all` が戻り、`run_hook` が 1 回だけ呼ばれる'
+          - name: test_stop_all_when_stop_hook_fails
+            case: 正常
+            summary: 終了時のフックが失敗すると、失敗を通知してから戻る
+            condition: '`external=ExternalAccess(stop_hook=(sys.executable, "-c", "raise SystemExit(2)"))` で作り 2 つ配ってから `stop_all`'
+            mock: '`notify.notify_hook_failed`（受け取った引数を記録し、終了済みのスレッドを返す）'
+            expected: '`stop_all` が戻った時点で `notify_hook_failed` が 2 回、`kind="stop"`・`reason="exit_code"`・`detail="2"` で呼ばれている'
   - name: SettingsHolder
     title: 最後に検査に通った設定
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -850,6 +877,12 @@ constants:
     usecase: MindStella のセッションを再起動する
     summary: インターフェース定義『画面からの MindStella のセッションの再起動』のパス
     value: '"/api/session/restart"'
+  - name: HOOK_TIMEOUT_SEC
+    title: フックの終了を待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: プレビューを外から見る
+    summary: 非機能要件『配信のフックの終わりを待つ上限』（NFR-36）の秒数
+    value: '30.0'
 functions:
   - name: check_host
     title: 接続先の確かめ
@@ -1050,7 +1083,7 @@ functions:
       type: str
       description: 書き換えのマーカー。どれかのファイルが変わる・追加される・削除されると変わる
     process: |-
-      1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml` と、直下の `docs/`（`body_root(root)`）の直下の `*.md`・`*.html` を名前の順に並べる（本文は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
+      1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）の直下の `*.md`・`*.html` を名前の順に並べる（本文は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
       2. ファイルごとに `{名前}:{st_mtime_ns}:{st_size}` を作り（無いファイルは `{名前}:-`）、`|` でつなぐ
     unit_tests:
       - name: test_workspace_signature
@@ -1075,6 +1108,12 @@ functions:
         case: 正常
         summary: 保存待ちの編集の書き換えでもマーカーが変わる
         condition: '`.mindstella/edits.yaml` を追加する'
+        mock: なし
+        expected: 追加する前と後でマーカーが違う
+      - name: test_workspace_signature_with_favorites
+        case: 正常
+        summary: お気に入りの書き換えでもマーカーが変わる
+        condition: '`.mindstella/favorites.yaml` を追加する'
         mock: なし
         expected: 追加する前と後でマーカーが違う
   - name: stream_events
@@ -1887,7 +1926,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを外から見る
     scope: public
-    summary: フックのコマンドの末尾にポート・ワークスペースの名前・画面のパスを追加し、新しいセッションで起動して終わりを待たずに返す
+    summary: フックのコマンドの末尾にポート・ワークスペースの名前・画面のパスを追加し、新しいセッションで起動して、終了を待たずに子プロセスを返す（終了を待つのは `watch_hook`・`wait_hooks`）
     side_effects: 子プロセスを起動する
     args:
       - name: command
@@ -1911,26 +1950,26 @@ functions:
         passing: positional
         description: そのワークスペースの画面のパス（`page_path`）
     returns:
-      type: bool
-      description: 起動できたか
+      type: subprocess.Popen[bytes] | None
+      description: 起動した子プロセス。起動できないときは None
     process: |-
-      1. `subprocess.Popen([*command, str(port), name, path], start_new_session=True, stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL)` で起動する（シェルを通さない・終わりを待たない）
-         - `OSError` が起きた場合、偽を返す
+      1. `subprocess.Popen([*command, str(port), name, path], start_new_session=True, stdin=DEVNULL, stdout=DEVNULL, stderr=DEVNULL)` で起動する（シェルを通さない・終了を待たない）
+         - `OSError` が起きた場合、None を返す
            - `[WARNING]` フックを起動できない（コマンド、理由）
-      2. 真を返す
+      2. 起動した子プロセスを返す
     unit_tests:
       - name: test_run_hook
         case: 正常
         summary: 末尾にポート・名前・画面のパスを追加して起動する
         condition: "`command=(sys.executable, \"-c\", \"import sys,pathlib; pathlib.Path(sys.argv[1]).write_text(' '.join(sys.argv[2:]))\", {一時ファイル})`、`port=8784`、`name=\"家計簿\"`、`path=\"/w/mindstella-x-1/\"`"
         mock: なし（本物の子プロセス）
-        expected: 真を返し、待つと一時ファイルの中身が `8784 家計簿 /w/mindstella-x-1/`
+        expected: 子プロセスを返し、`wait()` すると終了コード 0 で一時ファイルの中身が `8784 家計簿 /w/mindstella-x-1/`
       - name: test_run_hook_when_command_missing
         case: 異常
-        summary: コマンドが無ければ偽で例外を送出しない
+        summary: コマンドが無ければ None で例外を送出しない
         condition: '`command=("mindstella-no-such-command",)`'
         mock: なし
-        expected: 偽
+        expected: None
   - name: page_path
     title: 画面のパス
     kind: 関数
@@ -2021,5 +2060,152 @@ functions:
         condition: '`parametrize`: `Origin: https://evil.example.test` / `restart` が `ApiError(409, "restarting", ...)` を送出する'
         mock: '`SessionAccess.restart`'
         expected: 403（`restart` を呼ばない） / 409、本文の `stage` が `restarting`
+  - name: watch_hook
+    title: フックの見守り
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: プレビューを外から見る
+    scope: public
+    summary: '`daemon` のスレッドで 1 つのフックの終了を上限まで待ち、失敗したら `report_hook_failure` を呼ぶ（配信の台帳の鍵の外で呼ぶ）'
+    side_effects: スレッドを 1 つ起動する
+    args:
+      - name: process
+        type: subprocess.Popen[bytes] | None
+        required: true
+        passing: positional
+        description: '`run_hook` が返した子プロセス。None は起動できなかった'
+      - name: target
+        type: HookTarget
+        required: true
+        passing: positional
+        description: フックの種類・ワークスペースのフォルダの名前・画面のパス・通知の名前と URL
+      - name: timeout
+        type: float
+        required: false
+        default: HOOK_TIMEOUT_SEC
+        passing: keyword
+        description: 終了を待つ上限の秒数
+    returns:
+      type: threading.Thread
+      description: 起動したスレッド（テストが `join` する）
+    process: |-
+      1. `daemon=True` のスレッドを起動して返す。スレッドの本体は次のとおり
+      2. `process` が None の場合、`report_hook_failure(target, "not_started", "")` を呼んで終える
+      3. `process.wait(timeout=timeout)` で待つ
+         - `subprocess.TimeoutExpired` の場合、`report_hook_failure(target, "timeout", 整数にした timeout を文字列にした値)` を呼んで終える（プロセスは止めない）
+      4. 終了コードが 0 以外の場合、`report_hook_failure(target, "exit_code", 終了コードを文字列にした値)` を呼ぶ
+    unit_tests:
+      - name: test_watch_hook_when_exit_code
+        case: 正常
+        summary: 0 以外で終了したら終了コードで報告する
+        condition: '`run_hook((sys.executable, "-c", "raise SystemExit(2)"), ...)` の子プロセス。返ったスレッドを `join` する'
+        mock: '`report_hook_failure`（受け取った引数を記録する）'
+        expected: '`report_hook_failure` が `exit_code`・`"2"` で 1 回呼ばれる'
+      - name: test_watch_hook_when_succeeds
+        case: 正常
+        summary: 終了コード 0 なら報告しない
+        condition: '`raise SystemExit(0)` の子プロセス'
+        mock: '`report_hook_failure`'
+        expected: 呼ばれない
+      - name: test_watch_hook_when_timeout
+        case: 正常
+        summary: 上限まで終了しなければ時間切れで報告し、プロセスは止めない
+        condition: '`time.sleep(5)` の子プロセスを `timeout=0.2` で見守る。後で子プロセスを `kill` する'
+        mock: '`report_hook_failure`'
+        expected: '`report_hook_failure` が `timeout` で 1 回呼ばれ、その時点で子プロセスの `poll()` が None'
+      - name: test_watch_hook_when_not_started
+        case: 正常
+        summary: 起動できなかったら起動できないで報告する
+        condition: '`process=None`'
+        mock: '`report_hook_failure`'
+        expected: '`report_hook_failure` が `not_started`・`""` で 1 回呼ばれる'
+  - name: wait_hooks
+    title: 終了時のフックのまとめた待ち
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: プレビューを外から見る
+    scope: public
+    summary: 起動した全てのフックの終了を 1 つの期限まで待ち、失敗ごとの通知を同時に始めて、全ての送信を 1 つの期限まで待つ（常駐サーバーの停止が呼ぶ）
+    args:
+      - name: hooks
+        type: list[tuple[subprocess.Popen[bytes] | None, HookTarget]]
+        required: true
+        passing: positional
+        description: '`run_hook` が返した子プロセスとその対象'
+      - name: timeout
+        type: float
+        required: false
+        default: HOOK_TIMEOUT_SEC
+        passing: keyword
+        description: 終了を待つ上限の秒数（全てで 1 つの期限）
+      - name: send_timeout
+        type: float
+        required: false
+        default: notify.SEND_TIMEOUT_SEC
+        passing: keyword
+        description: 通知の送信を待つ上限の秒数（全てで 1 つの期限）
+    returns:
+      type: None
+      description: '-'
+    process: |-
+      1. 今の時刻（`time.monotonic`）に `timeout` を足した期限を決める
+      2. 子プロセスごとに、期限までの残りの秒数（0 未満は 0）で `wait` し、`watch_hook` と同じ判定で失敗の理由を決める（None は `not_started`、残りで終了しないは `timeout`、0 以外は `exit_code`）
+      3. 失敗ごとに `report_hook_failure` を呼び、返った送信のスレッドを集める（送信は同時に始まる）
+      4. 今の時刻に `send_timeout` を足した期限までの残りの秒数で、集めたスレッドを順に `join` する
+    unit_tests:
+      - name: test_wait_hooks
+        case: 正常
+        summary: 失敗したフックだけを報告する
+        condition: 終了コード 0・2 の子プロセスと None の 3 件
+        mock: '`report_hook_failure`（受け取った引数を記録し、None を返す）'
+        expected: '`exit_code`・`"2"` と `not_started`・`""` の 2 回だけ呼ばれる'
+      - name: test_wait_hooks_when_many_time_out
+        case: 正常
+        summary: 終了しないフックが何件あっても、待つのは 1 つの期限まで
+        condition: '`time.sleep(5)` の子プロセス 3 件を `timeout=0.3`・`send_timeout=0.3` で待つ。送信のスレッドは 5 秒眠る。後で子プロセスを `kill` する'
+        mock: '`report_hook_failure`（眠る `daemon` のスレッドを返す）'
+        expected: '`timeout` で 3 回呼ばれ、`wait_hooks` が 1.5 秒以内に戻る'
+  - name: report_hook_failure
+    title: フックの失敗の報告
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: プレビューを外から見る
+    scope: public
+    summary: フックの失敗をログに 1 行記録し、『作業の完了の通知』の `notify_hook_failed` を呼ぶ
+    side_effects: ログを 1 行出す。Webhook の設定があれば送信のスレッドを 1 つ起動する
+    args:
+      - name: target
+        type: HookTarget
+        required: true
+        passing: positional
+        description: 失敗したフックの対象
+      - name: reason
+        type: notify.HookFailure
+        required: true
+        passing: positional
+        description: 失敗の理由
+      - name: detail
+        type: str
+        required: true
+        passing: positional
+        description: 終了コードか上限の秒数。`not_started` は空の文字列
+    returns:
+      type: threading.Thread | None
+      description: '`notify_hook_failed` が返したスレッド'
+    process: |-
+      1. ログを 1 行出す
+         - `[WARNING]` `mindstella.preview.hook_failed`（フックの種類・ワークスペースのフォルダの名前・画面のパス・失敗の理由。`exit_code` のときだけ終了コード。フックのコマンドは含めない）
+      2. `notify.notify_hook_failed(target.title, target.kind, reason, detail, target.url)` を呼んで返す
+    unit_tests:
+      - name: test_report_hook_failure
+        case: 正常
+        summary: ログに記録して通知を呼ぶ
+        condition: '`kind="start"`・フォルダの名前 `kakeibo`・画面のパス `/w/mindstella-x-1/`・`reason="exit_code"`・`detail="2"`。`caplog`'
+        mock: '`notify.notify_hook_failed`（受け取った引数を記録する）'
+        expected: 記録に `mindstella.preview.hook_failed`・`start`・`kakeibo`・`exit_code`・`2` があり、`notify_hook_failed` が同じ種類・理由・詳細で 1 回呼ばれる
 notes:
   プリセットの保存: 定数 `PRESETS_PATH = "/api/presets"` を足し、`_post` で `PRESETS_PATH` の要求を `_write(request, context, create_preset_from_preview, HTTPStatus.CREATED)` へ振り分ける（『画面からのプリセットの作成』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめる）。`error_response` は `PresetNameTakenError` を 409 にする（`detail` はエラーのメッセージ。重なった名前を含む）。`config.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と記録の取得の保持した応答の破棄は既存の経路のまま動く。結合テストはインターフェース定義『画面からのプリセットの作成』の `tests/integration/server/test_preset_create_endpoint.py` が確かめる
+  お気に入りの登録・解除: 定数 `FAVORITES_PATH = "/api/favorites"` を足し、`_post` で `FAVORITES_PATH` の要求を `_write(request, context, set_favorite_from_preview, HTTPStatus.OK)` へ振り分ける（『画面からのお気に入りの登録・解除』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめ、`error_response` が `SettingsInvalidError` を 400、`ItemNotFoundError` を 404、`WriteFailedError` を 500 にする）。`favorites.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と保持した記録の応答の破棄は見張りが行う。`workspace_signature` は `favorites.FAVORITES_FILE` を参照する
+refs:
+  - IF-652-1#
+visibility: internal

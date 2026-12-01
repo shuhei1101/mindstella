@@ -165,3 +165,4 @@ refs:
 callers:
   - SC-489-3#
 test_file: tests/integration/server/test_inject_session.py
+visibility: internal

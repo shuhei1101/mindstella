@@ -165,8 +165,8 @@ stores:
         type: false | null
         description: 1 文字のショートカットを使用しない上書き（インターフェース定義の `single_key_shortcuts`）。`null` は使用する
       - name: favorites
-        type: string[] | null
-        description: お気に入りに登録した項目の ID（キーがワークスペースごとのため、そのワークスペースの項目だけ）。登録した順
+        type: string[]
+        description: 前のバージョンでお気に入りに登録した項目の ID（キーがワークスペースごとのため、そのワークスペースの項目だけ）。登録した順。参照するのは移し替え（`useLegacyFavoritesMigration`）だけで、全件を移したらキーを削除する
       - name: favoritesFirst
         type: false | null
         description: カードの一覧でお気に入りを先頭に並べない上書き（インターフェース定義の `favorites_first`）。`null` は先頭に並べる
@@ -176,3 +176,4 @@ stores:
     container: frontend/src/shared/stores/prefs-store.ts
 notes:
   単体テスト: 同じフォルダの `prefs-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

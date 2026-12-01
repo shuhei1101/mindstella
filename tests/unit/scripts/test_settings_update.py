@@ -1,4 +1,4 @@
-"""settings_update.py（設定の更新の引数の確かめ・設定の置き換え・書き込み）の単体テスト。"""
+"""settings_update.py（設定の更新の引数の確認し・設定の置き換え・書き込み）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def test_validate_settings_input_when_removed_key(settings: dict[str, Any], mess
 
 
 def test_validate_settings_input_when_mdmark_map() -> None:
-    """図の種類を渡せる（正常系）。"""
+    """図の種類を引き渡せる（正常系）。"""
     # 準備
     settings = {"mdmark": {"map": {"kinds": {"question": {"shape": "rect"}}, "lines": {}}}}
     # 実行・検証
@@ -66,7 +66,7 @@ def test_validate_settings_input_when_mdmark_map() -> None:
 
 
 def test_merge_settings() -> None:
-    """渡したキーだけを置き換え、null で消し、並びを保つ（正常系）。"""
+    """引き渡したキーだけを置き換え、null で削除し、並びを保つ（正常系）。"""
     # 準備
     current = {"summary": "前の題名", "links": [], "history_limit": 3}
     settings = {"summary": "新しい題名", "links": None, "description": "概要", "history_limit": 3}
@@ -76,12 +76,12 @@ def test_merge_settings() -> None:
     assert merged == {"summary": "新しい題名", "history_limit": 3, "description": "概要"}
     assert list(merged) == ["summary", "history_limit", "description"]
     assert changed == ["summary", "links", "description"]
-    # 渡した設定そのものは書き換えない
+    # 引き渡した設定そのものは書き換えない
     assert "links" in current
 
 
 def test_merge_settings_when_mdmark() -> None:
-    """mdmark は version だけを置き換え、移し替えが書いた map を残す（正常系）。"""
+    """mdmark は version だけを置き換え、移し替えが書き込んだ map を残す（正常系）。"""
     # 準備
     current = {"summary": "題名", "mdmark": {"version": "latest", "map": {"kinds": {"llm": {}}}}}
     # 実行
@@ -104,7 +104,7 @@ def test_merge_settings_when_mdmark_map() -> None:
 
 
 def test_save_settings(make_workspace: MakeWorkspace) -> None:
-    """設定を書き、一時ファイルを残さない（正常系）。"""
+    """設定を書き込み、一時ファイルを残さない（正常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
@@ -118,7 +118,7 @@ def test_save_settings(make_workspace: MakeWorkspace) -> None:
 
 
 def test_save_settings_when_settings_unchanged(make_workspace: MakeWorkspace) -> None:
-    """設定が変わらないときは書かない（正常系）。"""
+    """設定が変わらないときは書き込まない（正常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
@@ -134,7 +134,7 @@ def test_save_settings_when_settings_unchanged(make_workspace: MakeWorkspace) ->
 def test_save_settings_when_schema_mismatch(
     make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
-    """スキーマに合わない設定は書かない（異常系）。"""
+    """スキーマに合わない設定は書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
@@ -168,7 +168,7 @@ def test_save_settings_when_replace_fails(
 
 
 def test_update_settings(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """設定を置き換えて書く（正常系）。"""
+    """設定を置き換えて書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     decisions_before = (root / RECORD_DIR / "decisions.yaml").read_bytes()
@@ -195,7 +195,7 @@ def test_update_settings_when_mdmark_map_invalid(make_workspace: MakeWorkspace, 
 def test_update_settings_when_removed_key(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """削除したキーを渡すと何も書かない（異常系）。"""
+    """削除したキーを引き渡すと何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = snapshot_tree(root)
@@ -206,7 +206,7 @@ def test_update_settings_when_removed_key(
 
 
 def test_stage_settings(make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree) -> None:
-    """書かずに当てた設定を返す（正常系）。"""
+    """書き込まずに適用した設定を返却する（正常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
@@ -292,7 +292,7 @@ def test_update_display(make_workspace: MakeWorkspace) -> None:
 def test_update_display_when_body_invalid(
     make_workspace: MakeWorkspace, body: dict[str, Any], words: list[str]
 ) -> None:
-    """合わない本文は書かない（異常系）。"""
+    """合わない本文は書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     before = (root / RECORD_DIR / "config.yaml").read_bytes()
@@ -306,7 +306,7 @@ def test_update_display_when_body_invalid(
 def test_update_display_when_settings_broken(
     make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
 ) -> None:
-    """崩れた config.yaml には書き足さない（異常系）。"""
+    """崩れた config.yaml には追記しない（異常系）。"""
     # 準備
     broken = {key: value for key, value in valid_settings.items() if key != "summary"}
     root = make_workspace(settings=broken)

@@ -37,3 +37,4 @@ components:
         expected: search が `panel=comments`・`thread={スレッドの ID}` になる
 notes:
   単体テスト: 同じフォルダの `overview-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

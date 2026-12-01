@@ -1,11 +1,11 @@
-// 差分の印（部品設計『差分の印.tsx』）。色だけでなく形（+ と ● と −）でも新規と変更と消したを分け、名前は読み上げに残す
+// 差分のマーカー（部品設計『差分のマーカー.tsx』）。色だけでなく構造（+ と ● と −）でも新規と変更と削除したを分け、名前は読み上げに残す
 import { Icon, type IconName } from "@/shared/components/icon";
 import { cn } from "@/shared/lib/cn";
 
-/** 差分の印の種類 */
+/** 差分のマーカーの種類 */
 export type DiffKind = "new" | "changed" | "removed";
 
-/** 項目の ID → 差分の印（削除した項目は中身が残らないので、印は新規と変更だけ） */
+/** 項目の ID → 差分のマーカー（削除した項目は中身が残らないので、マーカーは新規と変更だけ） */
 export type DiffMarks = Record<string, Exclude<DiffKind, "removed">>;
 
 const DIFF_LABEL: Record<DiffKind, string> = { new: "新規", changed: "変更", removed: "削除した" };

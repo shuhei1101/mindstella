@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from session_fixtures import SessionWorld
 
-# 状態に書く MindStella のセッションの ID
+# 状態に書き込む MindStella のセッションの ID
 SESSION_ID = "S-0123456789ab"
 
 
 def _prepare(world: SessionWorld, **values: object) -> str:
-    """ワークスペースを作り、session.json を書いて、ワークスペースの ID を返す。"""
+    """ワークスペースを作り、session.json を書き込んで、ワークスペースの ID を返却する。"""
     world.start()
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(workspace_id, session=SESSION_ID, **values)
@@ -19,7 +19,7 @@ def _prepare(world: SessionWorld, **values: object) -> str:
 def _send(
     world: SessionWorld, body: dict[str, object], session_id: str = SESSION_ID
 ) -> tuple[int, dict[str, object]]:
-    """出来事を送る。"""
+    """出来事を送信する。"""
     return world.api("POST", f"/_admin/sessions/{session_id}/events", body)
 
 
@@ -82,7 +82,7 @@ def test_normal_when_cleared(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_unknown_session(session_world: SessionWorld) -> None:
-    """状態に無い MindStella のセッションには記録せず 200 を返す（正常系）。"""
+    """状態に無い MindStella のセッションには記録せず 200 を返却する（正常系）。"""
     # 準備
     world = session_world
     workspace_id = _prepare(world)

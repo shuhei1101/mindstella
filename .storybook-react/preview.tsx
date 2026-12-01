@@ -10,7 +10,7 @@ import "@/shared/styles/index.css";
 const preview: Preview = {
   loaders: [
     async () => {
-      // 描画のライブラリを読む前に、Storybook の起動時に決めた mdmark の ref を渡す
+      // 描画のライブラリを読み込む前に、Storybook の起動時に決めた mdmark の ref を引き渡す
       const ref = document.querySelector<HTMLMetaElement>('meta[name="mindstella-mdmark-ref"]')?.content;
       setMdmarkSettings(undefined, ref);
       await worker.start({ onUnhandledFrame: "bypass", quiet: true });

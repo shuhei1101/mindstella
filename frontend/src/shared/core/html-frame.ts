@@ -1,4 +1,4 @@
-// HTML の本文の枠。枠の文書に手を入れる
+// HTML の本文のブロック。枠の文書に手を入れる
 import { HTML_LINE_ATTR, htmlLinkAction, htmlSelectionLocation } from "@/shared/core/body-links";
 import { h } from "@/shared/core/dom-parts";
 
@@ -8,42 +8,42 @@ export type HtmlFrameSelection = {
   end: number;
   /** 選んだ描いた文 */
   text: string;
-  /** 選択の最初と最後の矩形に枠の位置を足した、親の画面の座標 */
+  /** 選択の最初と最後の矩形に枠の位置を追加した、親の画面の座標 */
   rects: { first: DOMRect; last: DOMRect };
 };
 
-/** HTML の本文の枠の引数 */
+/** HTML の本文のブロックの引数 */
 export type HtmlBodyFrameProps = {
-  /** 描く HTML。資料の本文は記録の `marked_bodies`（行の印つき）、`html` のコードブロックはその中身をそのまま渡す */
+  /** 描く HTML。資料の本文は記録の `marked_bodies`（行のマーカーつき）、`html` のコードブロックはその中身をそのまま引き渡す */
   source: string;
-  /** 真のとき、枠の中で選んだ文を行の範囲にして `on.select` で知らせる。`html` のコードブロックと配る書き出しでは偽 */
+  /** 真のとき、枠の中で選んだ文を行の範囲にして `on.select` で通知する。`html` のコードブロックと配る書き出しでは偽 */
   selectable?: boolean;
   /** 枠の読み上げの名前（iframe の `title`） */
   label?: string;
-  /** 差分の印を付ける原文の行。行を含む最も内側の行の印を持つ要素に、足したは実線、変わったは破線の枠と地の色を付ける */
+  /** 差分のマーカーを付ける原文の行。行を含む最も内側の行のマーカーを持つ要素に、追加したは実線、変わったは破線のブロックと背景の色を付ける */
   marks?: { added: number[]; changed: number[] };
-  /** 選び終えた・選びを外した */
+  /** 選び終えた・選びを除外した */
   on?: { select?: (selection: HtmlFrameSelection) => void; clear?: () => void };
 };
 
-/** 描く前の枠の高さ（px）。描いた後に中身の高さへ伸びる */
+/** 描く前のブロックの高さ（px）。描いた後に中身の高さへ伸びる */
 const FRAME_INITIAL_HEIGHT = 120;
 
-/** 描き終えた枠が持つ属性（描き終えたかを呼び出し側が確かめる） */
+/** 描き終えた枠が持つ属性（描き終えたかを呼び出し側が確認する） */
 const RENDERED_ATTR = "data-rendered";
 
-/** 差分の印を付けた要素が持つ属性 */
+/** 差分のマーカーを付けた要素が持つ属性 */
 const MARK_ATTR = "data-df";
 
-/** 要素が閉じる元の HTML の行（1 始まり）の属性。サーバーが足す */
+/** 要素が閉じる元の HTML の行（1 始まり）の属性。サーバーが追加する */
 const HTML_LINE_END_ATTR = "data-line-end";
 
-/** 行の印（` data-line="n"`・` data-line-end="n"`）を外して、原文に戻す */
+/** 行のマーカー（` data-line="n"`・` data-line-end="n"`）を除外して、原文に戻す */
 const withoutHtmlLineMarks = (marked: string): string => {
   return marked.replace(/ data-line(?:-end)?="\d+"/g, "");
 };
 
-/** 枠の文書の中で、行を含む最も内側の行の印を持つ要素（無ければ null）。要素の範囲は、始まりの行（`data-line`）から終わりの行（`data-line-end`）まで。範囲に行を含む要素のうち、文書の順で最後のもの */
+/** 枠の文書の中で、行を含む最も内側の行のマーカーを持つ要素（無ければ null）。要素の範囲は、始まりの行（`data-line`）から終了の行（`data-line-end`）まで。範囲に行を含む要素のうち、文書の順で最後のもの */
 const innermostAt = ({ doc, line }: { doc: Document; line: number }): Element | null => {
   let found: Element | null = null;
   for (const element of doc.body.querySelectorAll(`[${HTML_LINE_ATTR}]`)) {
@@ -55,7 +55,7 @@ const innermostAt = ({ doc, line }: { doc: Document; line: number }): Element | 
   return found;
 };
 
-/** コメントの一覧から開いたとき、枠の中でその行を含む最も内側の行の印を持つ要素を印の色の地で示し、その要素が見える位置まで `scroller` を送る。枠を描いた後に呼ぶ */
+/** コメントの一覧から開いたとき、枠の中でその行を含む最も内側の行のマーカーを持つ要素をマーカーの色の背景で示し、その要素が見える位置まで `scroller` を送信する。枠を描いた後に呼ぶ */
 export const highlightFrameLine = ({ frame, line, scroller }: { frame: HTMLIFrameElement; line: number; scroller: HTMLElement | null }): void => {
   const show = (): void => {
     const doc = frame.contentDocument;
@@ -66,7 +66,7 @@ export const highlightFrameLine = ({ frame, line, scroller }: { frame: HTMLIFram
     style.textContent = `[data-loc-hit]{background-color:${color} !important;border-radius:2px;box-shadow:0 0 0 2px ${color}}`;
     doc.head.append(style);
     hit.setAttribute("data-loc-hit", "");
-    // 要素が本文の領域の中央に来るまで送る（枠の位置に枠の中の要素の位置を足す）
+    // 要素が本文の領域の中央に来るまで送信する（枠の位置に枠の中の要素の位置を追加する）
     if (scroller === null) return;
     const offset = frame.getBoundingClientRect().top + hit.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
     scroller.scrollTop += offset - scroller.clientHeight / 2;
@@ -76,7 +76,7 @@ export const highlightFrameLine = ({ frame, line, scroller }: { frame: HTMLIFram
   else frame.addEventListener("load", show, { once: true });
 };
 
-/** 描いた結果の上で、足した行・変わった行を含む要素に枠と地の色の印を付ける（色は画面の差分の色を枠の文書へ写す） */
+/** 描いた結果の上で、追加した行・変わった行を含む要素に枠と背景の色のマーカーを付ける（色は画面の差分の色を枠の文書へコピーする） */
 const paintMarks = ({ doc, marks }: { doc: Document; marks: { added: number[]; changed: number[] } }): void => {
   const css = getComputedStyle(document.documentElement);
   const color = (name: string): string => css.getPropertyValue(name).trim();
@@ -93,7 +93,7 @@ const paintMarks = ({ doc, marks }: { doc: Document; marks: { added: number[]; c
   }
 };
 
-/** 枠の文書で選んでいる範囲を、親の画面の座標の矩形つきの選択にする（空の選択・行の印の外は null） */
+/** 枠の文書で選んでいる範囲を、親の画面の座標の矩形つきの選択にする（空の選択・行のマーカーの外は null） */
 const frameSelection = ({ frame, original }: { frame: HTMLIFrameElement; original: string }): HtmlFrameSelection | null => {
   const selection = frame.contentWindow?.getSelection() ?? null;
   if (selection === null || selection.rangeCount === 0 || selection.isCollapsed) return null;
@@ -110,7 +110,7 @@ const frameSelection = ({ frame, original }: { frame: HTMLIFrameElement; origina
   return { start: location.start, end: location.end, text: location.text, rects: { first: shift(first), last: shift(last) } };
 };
 
-/** 枠から親をたどって最初に当たる、縦にスクロールできる要素（計算した `overflow-y` が `auto` か `scroll`）。無ければ null */
+/** 枠から親をたどって最初に該当する、縦にスクロールできる要素（計算した `overflow-y` が `auto` か `scroll`）。無ければ null */
 const verticalScroller = (frame: HTMLIFrameElement): HTMLElement | null => {
   for (let element = frame.parentElement; element !== null; element = element.parentElement) {
     const overflowY = getComputedStyle(element).overflowY;
@@ -119,17 +119,17 @@ const verticalScroller = (frame: HTMLIFrameElement): HTMLElement | null => {
   return null;
 };
 
-/** 本文のスクロール領域を、枠の中の `id` の要素の上端が領域の上端に来る位置まで送る（要素か領域が無ければ送らない） */
+/** 本文のスクロール領域を、枠の中の `id` の要素の上端が領域の上端に来る位置まで送信する（要素か領域が無ければ送信しない） */
 const scrollToAnchor = ({ frame, id }: { frame: HTMLIFrameElement; id: string }): void => {
   const target = frame.contentDocument?.getElementById(id) ?? null;
   const scroller = verticalScroller(frame);
   if (target === null || scroller === null) return;
-  // 枠の位置に枠の中の要素の位置を足して、領域の上端からの距離を求める
+  // 枠の位置に枠の中の要素の位置を追加して、領域の上端からの距離を求める
   const offset = frame.getBoundingClientRect().top + frame.clientTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
   scroller.scrollTop += offset;
 };
 
-/** 枠の文書の `click`・`auxclick`（中ボタン）を受け、リンクの押下を枠の中で移らせず、`htmlLinkAction` の決めたとおりに開く・送る */
+/** 枠の文書の `click`・`auxclick`（中ボタン）を受け、リンクの押下を枠の中で移らせず、`htmlLinkAction` の決めたとおりに開く・送信する */
 const bindLinks = ({ frame, doc }: { frame: HTMLIFrameElement; doc: Document }): void => {
   const view = doc.defaultView;
   if (view === null) return;
@@ -154,7 +154,7 @@ const bindLinks = ({ frame, doc }: { frame: HTMLIFrameElement; doc: Document }):
     if (link === null) return;
     // 枠の中では移らない
     event.preventDefault();
-    // 選んだ直後は開かず送らない。キーボードからの `click`（`detail` が 0）は選択の有無によらず扱う
+    // 選んだ直後は開かず送信しない。キーボードからの `click`（`detail` が 0）は選択の有無によらず扱う
     const selection = view.getSelection();
     if (selectionChanged && event.detail > 0 && selection !== null && !selection.isCollapsed) return;
     const action = htmlLinkAction(link.getAttribute("href") ?? "");
@@ -168,7 +168,7 @@ const bindLinks = ({ frame, doc }: { frame: HTMLIFrameElement; doc: Document }):
   });
 };
 
-/** HTML の本文の枠。スクリプトを動かさず（sandbox に `allow-scripts` を付けない）、高さを描いた中身に合わせる */
+/** HTML の本文のブロック。スクリプトを動かさず（sandbox に `allow-scripts` を付けない）、高さを描いた中身に合わせる */
 export const htmlFrameElement = ({ source, selectable = true, label = "本文（HTML）", marks, on }: HtmlBodyFrameProps): HTMLIFrameElement => {
   const frame = h({
     tag: "iframe",
@@ -184,7 +184,7 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
     const doc = frame.contentDocument;
     if (doc === null) return;
     frame.setAttribute(RENDERED_ATTR, "");
-    // 高さを描いた中身に合わせる（中身が変わっても追う）。測る間だけ枠の高さを 0 にし（本文が `100%`・`vh` で枠の高さを基準にしても、枠が伸び続けない）、ルート要素の `scrollHeight` に枠の線の分を足す。枠の中に縦のスクロールの帯を出さない
+    // 高さを描いた中身に合わせる（中身が変わっても追う）。測る間だけ枠の高さを 0 にし（本文が `100%`・`vh` で枠の高さを基準にしても、枠が伸び続けない）、ルート要素の `scrollHeight` に枠の線の分を追加する。枠の中に縦のスクロールのバーを出さない
     const root = doc.documentElement;
     root.style.overflowY = "hidden";
     new ResizeObserver(() => {
@@ -194,7 +194,7 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
     if (marks !== undefined) paintMarks({ doc, marks });
     bindLinks({ frame, doc });
     if (!selectable) return;
-    // 選び終えた（空でない選択）・選びを外した（空になった）を知らせる
+    // 選び終えた（空でない選択）・選びを除外した（空になった）を通知する
     let selected = false;
     const report = (): void => {
       const selection = frameSelection({ frame, original });
@@ -206,7 +206,7 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
         on?.clear?.();
       }
     };
-    // ポインターを押している間は知らせず、選び終えてから知らせる（入口が選択の途中で出ない）
+    // ポインターを押している間は通知せず、選び終えてから通知する（起点が選択の途中で出ない）
     let held = false;
     doc.addEventListener("pointerdown", () => {
       held = true;

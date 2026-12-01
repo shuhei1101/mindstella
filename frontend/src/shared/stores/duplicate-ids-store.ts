@@ -1,4 +1,4 @@
-// 変更の検知が知らせた重なった ID と、利用者が閉じたときの集まり（インターフェース定義『書き換えの知らせ』の `event: duplicate_ids`）
+// 変更の検知が通知した重なった ID と、利用者が閉じたときの集まり（インターフェース定義『書き換えの通知し』の `event: duplicate_ids`）
 import { create } from "zustand";
 
 type DuplicateIdsState = {
@@ -26,9 +26,9 @@ export const useDuplicateIdsStore = create<DuplicateIdsState>()((set) => ({
   },
 }));
 
-/** トップバーの `duplicateIds` に渡す ID（閉じた集まりと同じ間は空） */
+/** トップバーの `duplicateIds` に引き渡す ID（閉じた集まりと同じ間は空） */
 export const useShownDuplicateIds = (): string[] =>
   useDuplicateIdsStore((state) => (state.dismissed !== null && sameIds(state.dismissed, state.ids) ? EMPTY : state.ids));
 
-/** 通知を出さないときに返す、同じ空の並び（描き直しを繰り返さない） */
+/** 通知を出さないときに返却する、同じ空の並び（描き直しを繰り返さない） */
 const EMPTY: string[] = [];

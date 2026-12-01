@@ -1,4 +1,4 @@
-"""readme.py（直下の README.md の組み立て・書くかの判定・書き込み）の単体テスト。"""
+"""readme.py（直下の README.md の組み立て・書き込むかの判定・書き込み）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -14,19 +14,19 @@ import readme
 import workspaces
 from errors import WriteFailedError
 
-# 自動で書いた印の README を書き直すときの、古い中身の行
+# 自動で書き込んだマーカーの README を書き直すときの、旧中身の行
 OLD_BODY = "古い中身"
 
 # プレビューを配っているときの URL
 SERVING_URL = "http://127.0.0.1:43817/w/mindstella-x-1/"
 
-# コマンドの節の見出し・短い説明・bash のコードブロックの 3 つ組
+# コマンドのセクションの見出し・短い説明・bash のコードブロックの 3 つ組
 COMMAND_PATTERN = re.compile(r"\*\*(.+?):\*\*\n\n(.+?)\n\n```bash\n(.+?)\n```")
 
-# 読める README.md の権限
+# 読み込める README.md の権限
 READABLE_MODE = 0o644
 
-# 利用者が書いた README.md の中身と権限（自動で書いた印が無い 4 通り）
+# 利用者が書き込んだ README.md の中身と権限（自動で書き込んだマーカーが無い 4 通り）
 USER_READMES = [
     pytest.param("# 家計簿アプリの話し合い\n".encode(), READABLE_MODE, id="user_text"),
     pytest.param(b"", READABLE_MODE, id="empty"),
@@ -44,12 +44,12 @@ USER_READMES = [
 
 
 def _headings(text: str) -> list[str]:
-    """README の `## ` の見出しを、現れる順に返す。"""
+    """README の `## ` の見出しを、現れる順に返却する。"""
     return [line for line in text.splitlines() if line.startswith("## ")]
 
 
 def _section(text: str, heading: str) -> str:
-    """`## ` の見出しから次の `## ` の見出しの手前までを返す。"""
+    """`## ` の見出しから次の `## ` の見出しの手前までを返却する。"""
     return text.split(f"{heading}\n", 1)[1].split("\n## ", 1)[0]
 
 
@@ -90,7 +90,7 @@ def test_render_readme(tmp_path: Path) -> None:
 
 
 def test_render_readme_when_serving(tmp_path: Path) -> None:
-    """配っているときは URL を書く（正常系）。"""
+    """配っているときは URL を書き込む（正常系）。"""
     # 準備
     root = tmp_path / "家計簿アプリ"
     # 実行
@@ -116,7 +116,7 @@ def test_render_readme_when_path_has_space(tmp_path: Path) -> None:
 
 
 def test_write_readme(tmp_path: Path) -> None:
-    """README が無ければ書く（正常系）。"""
+    """README が無ければ書き込む（正常系）。"""
     # 準備
     plugin_dir = Path("/p")
     # 実行
@@ -129,7 +129,7 @@ def test_write_readme(tmp_path: Path) -> None:
 
 
 def test_write_readme_when_generated(tmp_path: Path) -> None:
-    """印で始まる README は書き直す（正常系）。"""
+    """マーカーで始まる README は書き直す（正常系）。"""
     # 準備
     (tmp_path / "README.md").write_text(
         f"<!-- mindstella:readme -->\n{OLD_BODY}\n", encoding="utf-8"
@@ -146,21 +146,21 @@ def test_write_readme_when_generated(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(("content", "mode"), USER_READMES)
 def test_write_readme_when_user_file(tmp_path: Path, content: bytes, mode: int) -> None:
-    """印の無い README は書かない（正常系）。"""
+    """マーカーの無い README は書き込まない（正常系）。"""
     # 準備
     path = tmp_path / "README.md"
     path.write_bytes(content)
     path.chmod(mode)
     # 実行
     written = readme.write_readme(tmp_path, plugin_dir=Path("/p"))
-    # 検証（中身を比べるため、読める権限に戻してから読む）
+    # 検証（中身を比べるため、読み込める権限に戻してから読み込む）
     path.chmod(READABLE_MODE)
     assert written is False
     assert path.read_bytes() == content
 
 
 def test_write_readme_when_write_fails(tmp_path: Path) -> None:
-    """README.md を書けなければ WriteFailedError を送る（異常系）。"""
+    """README.md を書き込めなければ WriteFailedError を送信する（異常系）。"""
     # 準備
     (tmp_path / "README.md").mkdir()
     # 実行・検証

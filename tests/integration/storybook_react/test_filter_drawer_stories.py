@@ -176,7 +176,7 @@ def test_presets(open_story: OpenStory) -> None:
 
 
 def test_preset_applied(open_story: OpenStory) -> None:
-    """今のタグの条件と同じプリセットを選択済みの見た目にする（正常系）。"""
+    """今のタグの条件と同じプリセットを選択済みの確認した目にする（正常系）。"""
     # 準備・実行
     dialog = open_story("shared-filterdrawer--preset-applied").get_by_role("dialog", name="絞り込み")
     # 検証
@@ -198,7 +198,7 @@ def test_tag_detail(open_story: OpenStory) -> None:
 
 
 def test_preset_save_no_tag(open_story: OpenStory) -> None:
-    """タグの条件が無いと、プリセットのまとまりの下の「プリセットとして保存」を押せない見た目にし、理由を出す（正常系）。"""
+    """タグの条件が無いと、プリセットのまとまりの下の「プリセットとして保存」を押せない確認した目にし、理由を出す（正常系）。"""
     # 準備・実行
     dialog = open_story("shared-filterdrawer--preset-save-no-tag").get_by_role("dialog", name="絞り込み")
     button = dialog.get_by_role("button", name="プリセットとして保存")

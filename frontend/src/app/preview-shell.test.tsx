@@ -1,10 +1,12 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { connectEvents } from "@/shared/adapters/events-client";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
+import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
+import { writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune } from "@/shared/stores/read-changes-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
 import { resetVoiceStore } from "@/shared/stores/voice-store";
@@ -26,7 +28,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** 音声入力を使える状態にする */
+/** 音声入力を使用できる状態にする */
 const enableVoice = (): void => {
   installFakeMedia();
   installFakeWakeLock();
@@ -69,7 +71,7 @@ describe("PreviewShell", () => {
     expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
   });
 
-  // 記録に合わない値を外す（正常系）
+  // 記録に合わない値を除外する（正常系）
   test("preview_shell_when_search_mismatched", async () => {
     // 実行
     renderRoute("/?tab=tasks&view=cards&id=T-99");
@@ -95,9 +97,9 @@ describe("PreviewShell", () => {
     expect(await screen.findByRole("dialog", { name: "表示の設定" })).toBeInTheDocument();
   });
 
-  // トップバーの高さを CSS 変数に書く（正常系）
+  // トップバーの高さを CSS 変数に書き込む（正常系）
   test("preview_shell_when_topbar_height", async () => {
-    // 準備（観測している要素ごとに、知らせる関数を控える）
+    // 準備（観測している要素ごとに、通知する関数を記録する）
     const observers: { callback: ResizeObserverCallback; targets: Element[] }[] = [];
     class FakeResizeObserver {
       private readonly entry: { callback: ResizeObserverCallback; targets: Element[] };
@@ -114,7 +116,7 @@ describe("PreviewShell", () => {
       }
     }
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    // トップバーを包む要素の高さを変えて知らせる
+    // トップバーを包む要素の高さを変えて通知する
     const resize = (height: number): void => {
       const banner = screen.getByRole("banner");
       for (const observer of observers) {
@@ -189,7 +191,7 @@ describe("PreviewShell", () => {
     expect(window.history.length).toBe(before + 1);
   });
 
-  // 同じ画面の項目は履歴に積まずに詳細パネルを開く（正常系）
+  // 同じ画面の項目は履歴に追加せずに詳細パネルを開く（正常系）
   test("preview_shell_when_search_same_tab", async () => {
     // 準備
     renderRoute("/?tab=decisions&view=table&search=1&q=D-1%E3%81%AE%E9%A1%8C");
@@ -230,7 +232,7 @@ describe("PreviewShell", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus());
   });
 
-  // 録音中に行き先の項目が無くなったら録音を捨てて帯を出す（正常系）
+  // 録音中に行き先の項目が無くなったら録音を捨ててバーを出す（正常系）
   test("preview_shell_when_voice_target_removed", async () => {
     // 準備
     enableVoice();
@@ -244,7 +246,7 @@ describe("PreviewShell", () => {
     expect(await screen.findByText("T-1 が削除されたため、録音を破棄しました。")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^音声入力中/ })).toBeNull();
   });
-  // 修正の入力で録音中にトップバーから戻ると修正の入力のまま開き、コメントが無くなって読み直すと録音を捨てる（正常系）
+  // 修正の入力で録音中にトップバーから戻ると修正の入力のまま開き、コメントが無くなって再読み込みすると録音を捨てる（正常系）
   test("preview_shell_when_review_voice", async () => {
     // 準備
     enableVoice();
@@ -282,7 +284,7 @@ describe("PreviewShell", () => {
     act(() => FakeEventSource.last?.emit("changed"));
     // 検証
     await waitFor(() => expect(FakeEventSource.last).not.toBeNull());
-    // 更新のボタンのツールチップ（読み上げから外した要素）の文言は帯に数えない
+    // 更新のボタンのツールチップ（読み上げから除外した要素）の文言はバーに数えない
     expect(screen.queryByText(/更新があります/, { ignore: "[aria-hidden='true'] *" })).toBeNull();
     expect(screen.queryByRole("button", { name: "T-2の題" })).toBeNull();
     // 実行
@@ -293,7 +295,7 @@ describe("PreviewShell", () => {
     close();
   });
 
-  // 読み直しで入力欄を作り直さない（正常系）
+  // 再読み込みしで入力欄を作り直さない（正常系）
   test("preview_shell_when_records_changed", async () => {
     // 準備
     const view = renderRoute("/?tab=tasks&id=T-1");
@@ -352,6 +354,33 @@ describe("PreviewShell", () => {
     expect(screen.getByRole("dialog", { name: "コメント" })).not.toHaveAttribute("aria-modal", "true");
   });
 
+  // ピン止めしたコメントの一覧と重なる詳細パネルは、最後に操作した側を前に出す（正常系）
+  test.each([
+    { name: "ピン止めしている", pinned: true },
+    { name: "ピン止めしていない", pinned: false },
+  ])("preview_shell_when_detail_overlaps_left: $name", async ({ pinned }) => {
+    // 準備
+    window.innerWidth = 1440;
+    if (pinned) writePrefs({ commentsPinned: true });
+    stubRecords({ tasks: [{ id: "T-1", title: "T-1の題", status: "未着手", body: "docs/T-1.md" }], bodies: { "docs/T-1.md": "T-1の本文" } });
+    renderRoute("/?tab=tasks&panel=comments&id=T-1");
+    const detail = await screen.findByRole("complementary", { name: /詳細/ });
+    const comments = await screen.findByRole("dialog", { name: "コメント" });
+    // 実行
+    fireEvent.pointerDown(await within(detail).findByText("T-1の本文"));
+    const afterDetail = detail.className;
+    fireEvent.pointerDown(comments);
+    // 検証
+    if (pinned) {
+      expect(afterDetail).toContain("lg:z-35");
+      await waitFor(() => expect(detail).toHaveClass("lg:z-30"));
+    } else {
+      expect(detail).not.toHaveClass("lg:z-35");
+      expect(detail).not.toHaveClass("lg:z-30");
+    }
+    writePrefs({ commentsPinned: null });
+  });
+
   // 先に開いていた詳細パネルは、トップバーからコメントの一覧を開いても上に出さない（正常系）
   test("preview_shell_when_detail_before_comments", async () => {
     // 準備
@@ -376,7 +405,7 @@ describe("PreviewShell", () => {
     await waitFor(() => expect(screen.getByRole("link", { name: /検討事項/ })).toHaveTextContent(marker));
     expect(screen.getByRole("link", { name: /概要/ })).not.toHaveTextContent(marker);
     expect(screen.getByRole("link", { name: /タスク/ })).not.toHaveTextContent(marker);
-    // 実行（diff を外して開き直す）
+    // 実行（diff を除外して開き直す）
     view.unmount();
     renderRoute("/?tab=decisions");
     // 検証
@@ -430,7 +459,7 @@ describe("PreviewShell", () => {
     expect(shell).toHaveClass("overflow-hidden");
     expect(screen.getByRole("region", { name: "詳細の本文" })).toHaveClass("overflow-y-auto");
   });
-  // セッションの状態をトップバーに出し、event: session で取得し直す（正常系）
+  // セッションの状態をトップバーに出し、event: session で再取得する（正常系）
   test("preview_shell_when_session_status", async () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "crashed", last_error: "空いたアカウントがありません。", waiting: 0, warnings: [] })));
@@ -445,4 +474,20 @@ describe("PreviewShell", () => {
     await waitFor(() => expect(screen.queryByText("MindStella のセッションを再起動できませんでした")).toBeNull());
     close();
   });
+
+  // 変更できなかった旨を画面の下に出して削除する（異常系）
+  test("preview_shell_when_favorite_failed", async () => {
+    // 準備
+    renderRoute("/?tab=tasks");
+    await screen.findByRole("button", { name: "T-1の題" });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // 実行
+    act(() => { showFavoriteFailure("書き込めません"); });
+    // 検証
+    expect(await screen.findByRole("alert")).toHaveTextContent("お気に入りを変更できませんでした。書き込めません");
+    act(() => { vi.advanceTimersByTime(6000); });
+    await waitFor(() => { expect(screen.queryByText("お気に入りを変更できませんでした。書き込めません")).toBeNull(); });
+    vi.useRealTimers();
+  });
 });
+

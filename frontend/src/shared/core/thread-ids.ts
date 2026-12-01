@@ -26,12 +26,12 @@ export const threadLookupOf = (threads: readonly { id: string; summary: string |
 /** 書き込みの ID のリンクで開こうとしている書き込み（スレッドの画面が開いた直後に最新の書き込みへ移すかを決める） */
 let requestedPost: string | null = null;
 
-/** 書き込みの ID のリンクで開く書き込みを控える */
+/** 書き込みの ID のリンクで開く書き込みを記録する */
 export const requestPost = (postId: string): void => {
   requestedPost = postId;
 };
 
-/** スレッドの画面が開いたときに、そのスレッドの書き込みを指して開いたかを取り出す（取り出したら控えを消す） */
+/** スレッドの画面が開いたときに、そのスレッドの書き込みを指して開いたかを取り出す（取り出したら記録を削除する） */
 export const takeRequestedPost = (threadId: string): string | null => {
   const postId = requestedPost;
   requestedPost = null;
@@ -44,7 +44,7 @@ export const revealPost = (postId: string, frames = 60): void => {
   if (element !== null) {
     element.scrollIntoView({ block: "nearest" });
     element.focus({ preventScroll: true });
-    // 開いたままのスレッドでは画面が控えを取り出さないため、移り終えたら控えを消す
+    // 開いたままのスレッドでは画面が記録を取り出さないため、移り終えたら記録を削除する
     if (requestedPost === postId) requestedPost = null;
     return;
   }

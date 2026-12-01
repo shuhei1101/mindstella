@@ -1,4 +1,4 @@
-"""new_thread（スレッドを立てる）の結合テスト。"""
+"""new_thread（スレッドを起動する）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def test_normal(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """AI の問いを最初の書き込みにしてオープンのスレッドを立てる（正常系）。"""
+    """AI の質問を最初の書き込みにしてオープンのスレッドを起動する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     existing = make_thread("TH-1")
@@ -59,7 +59,7 @@ def test_normal(
 def test_error_when_body_empty(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> None:
-    """空白だけの本文では立てない（異常系）。"""
+    """空白だけの本文では起動しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -73,7 +73,7 @@ def test_error_when_body_empty(
 def test_error_when_target_not_found(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> None:
-    """無い項目へは立てない（異常系）。"""
+    """無い項目へは起動しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -128,7 +128,7 @@ def test_error_when_schema_mismatch(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """手で崩した threads.yaml には書かずに、合わない箇所を返す（異常系）。"""
+    """手で崩した threads.yaml には書き込まずに、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))

@@ -1,4 +1,4 @@
-// SPA の search params（インターフェース定義『SPAを開く』の request）の Zod スキーマと、記録に合わない値を外す処理
+// SPA の search params（インターフェース定義『SPAを開く』の request）の Zod スキーマと、記録に合わない値を除外する処理
 import { z } from "zod";
 
 import { bodyFormatOf, type Kind, type RecordIndex } from "@/shared/core/records";
@@ -47,9 +47,9 @@ export type SearchContext = {
   visibleKinds: readonly Kind[];
   diffActive: boolean;
   sortColumns: readonly string[];
-  /** スレッドとまだ送っていない新規スレッドの ID（スレッドを読む前は undefined にして `thread` を外さない） */
+  /** スレッドとまだ送信していない新規スレッドの ID（スレッドを読み込む前は undefined にして `thread` を除外しない） */
   threadIds?: readonly string[];
-  /** スレッドのタグ（スレッドを読む前は undefined にして `ttag` を外さない） */
+  /** スレッドのタグ（スレッドを読み込む前は undefined にして `ttag` を除外しない） */
   threadTags?: readonly string[];
 };
 
@@ -70,19 +70,19 @@ export const parsePreviewSearch = (search: Record<string, unknown>): PreviewSear
   return PreviewSearchSchema.parse({ ...rest, f: { ...f, ...(rest["f"] as Record<string, string> | undefined) } });
 };
 
-/** search を URL の引数の形にする（`f` を `f.{列}` に展開する） */
+/** search を URL の引数の構造にする（`f` を `f.{列}` に展開する） */
 export const flattenSearch = ({ f, ...rest }: PreviewSearch): Record<string, string | undefined> => ({
   ...rest,
   ...Object.fromEntries(Object.entries(f).map(([key, value]) => [`${F_PREFIX}${key}`, value])),
 });
 
-/** URL の search の文字列を読む。値は全て文字列のまま扱う（JSON として読まない）。`f.{列}` は `f` に集め、`f` の置き換えで外せるようにする */
+/** URL の search の文字列を読み込む。値は全て文字列のまま扱う（JSON として読み込まない）。`f.{列}` は `f` に集め、`f` の置き換えで除外できるようにする */
 export const parseSearchString = (text: string): Record<string, unknown> => {
   const { f, rest } = collectFilters(Object.fromEntries(new URLSearchParams(text)));
   return Object.keys(f).length === 0 ? rest : { ...rest, f };
 };
 
-/** search を URL の search の文字列にする。値の無い引数は書かない */
+/** search を URL の search の文字列にする。値の無い引数は書き込まない */
 export const stringifySearchString = (search: Record<string, unknown>): string => {
   const flat = "f" in search ? flattenSearch(search as PreviewSearch) : (search as Record<string, string | undefined>);
   const text = new URLSearchParams(Object.entries(flat).filter((entry): entry is [string, string] => entry[1] !== undefined)).toString();
@@ -98,8 +98,8 @@ const diffExists = (diff: string, index: RecordIndex): boolean => {
   return changes.sets.some((set) => set.id === diff);
 };
 
-/** 記録・画面に合わない値を外す */
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+/** 記録・画面に合わない値を除外する */
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const normalizeSearch = (search: PreviewSearch, context: SearchContext): PreviewSearch => {
   const { index, pendingCount, visibleKinds, diffActive, sortColumns, threadIds, threadTags } = context;
   const next: PreviewSearch = { ...search };
@@ -129,9 +129,9 @@ export const normalizeSearch = (search: PreviewSearch, context: SearchContext): 
     delete next.ttarget;
   }
   if (next.search === undefined || next.q?.trim() === "") delete next.q;
-  // タグの条件が無い: 組み合わせ方を外す
+  // タグの条件が無い: 組み合わせ方を除外する
   if (next.f["tags"] === undefined) delete next.tagmatch;
-  // タグの式として読めない値は外す
+  // タグの式として読み込めない値は除外する
   if (next.tx !== undefined && parseTagExpr(next.tx) === null) delete next.tx;
   return next;
 };

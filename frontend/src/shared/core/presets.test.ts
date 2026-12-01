@@ -5,12 +5,12 @@ import { describeTagExpr, matchesTagExpr, parseTagExpr, presetChoicesOf, simpleT
 const INCLUDE_EXCLUDE: PresetFilter = { and: [{ field: "tags", op: "eq", values: ["画面"] }, { field: "tags", op: "ne", values: ["廃止"] }] };
 
 describe("parseTagExpr", () => {
-  // 束を持つ式を読む（正常系）
+  // 束を持つ式を読み込む（正常系）
   test("parse_tag_expr", () => {
     expect(parseTagExpr(JSON.stringify(INCLUDE_EXCLUDE))).toEqual(INCLUDE_EXCLUDE);
   });
 
-  // 読めない値（異常系）
+  // 読み込めない値（異常系）
   test.each([["{"], ['{"field":"tags","op":"gt","values":[]}'], ['{"field":"tags","op":"eq","values":[1]}']])("parse_tag_expr_when_invalid %s", (text) => {
     expect(parseTagExpr(text)).toBeNull();
   });

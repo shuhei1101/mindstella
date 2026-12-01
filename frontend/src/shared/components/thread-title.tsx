@@ -7,7 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { cn } from "@/shared/lib/cn";
 
-/** 書き込みの並びが一番上のときに出す、折り返した後の見た目の行の数 */
+/** 書き込みの並びが一番上のときに出す、折り返した後の確認した目の行の数 */
 export const THREAD_TITLE_LINES = 2;
 
 /** 全文の高さが、行の高さ × 行数を超えたとみなす余裕（小数の丸め） */

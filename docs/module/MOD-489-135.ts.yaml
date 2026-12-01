@@ -25,3 +25,4 @@ functions:
         expected: '`''px-4''`'
 notes:
   単体テスト: 同じフォルダの `cn.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

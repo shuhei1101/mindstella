@@ -50,3 +50,4 @@ stores:
 notes:
   単体テスト: 同じフォルダの `filter-candidates-store.test.ts` に置く
   使う側: 登録は `ListScreen`、読み取りは `PreviewShell`（`SearchDialog` の `filterCandidates`・`onApplyFilter` に渡す）
+visibility: internal

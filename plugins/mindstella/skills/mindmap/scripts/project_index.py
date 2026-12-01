@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import fnmatch
 import json
 import logging
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -14,20 +16,28 @@ from collections.abc import Mapping
 from typing import Any, Literal
 
 import yaml
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+from mcp.types import CallToolResult
+
+from glossary_tables import TERMS_KIND, TermRecord
 
 logger = logging.getLogger("mindstella.project_index")
 
 # `PROJECT_INDEX_PORT` が無いときのポート
 DEFAULT_PORT = 8786
 
-# project-index への 1 回の HTTP を打ち切る秒数（配信元を読み直してから返すので、読み直しの時間を見込む）
+# project-index への 1 回の HTTP を打ち切る秒数（配信元を再読み込みしてから返却するので、再読み込みの時間を見込む）
 REQUEST_TIMEOUT_SEC = 10.0
 
 # 端末の設定の配信元の行の API
 SOURCES_PATH = "/settings/sources"
 
-# 版が古いときのステータス
+# バージョンが古いときのステータス
 CONFLICT = HTTPStatus.CONFLICT
+
+# 文書の MCP のツールがエラーを返却したときのステータス（つながらないときの None と分ける）
+TOOL_ERROR = HTTPStatus.UNPROCESSABLE_ENTITY
 
 # 同じ ID の行があるときの `result`
 EXISTS_RESULT = "exists"
@@ -36,15 +46,27 @@ EXISTS_RESULT = "exists"
 SETTINGS_KEY = "mindstella"
 ALLOWED_DIRS_KEY = "allowed_dirs"
 
-# scope のパスの後ろに付く、その下の全てに当たる glob
+# scope のパスの後ろに付く、その下の全てに該当する glob
 RECURSIVE_SUFFIX = "/**"
+
+# 文書の MCP（search_docs・write_docs）の Streamable HTTP の接続先のパス
+MCP_PATH = "/mcp"
+
+# write_docs が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（ID_VIOLATION_ERRORS は create の id の違反だけのとき）
+CONFLICT_ERRORS = frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError", "InvalidArgumentError"})
+
+# 違反の一覧を持ち、違反が全て create の id のときだけ重なりとみなすエラーの名前（ID が既にある create は InvalidArgumentError で断られる）
+ID_VIOLATION_ERRORS = frozenset({"ValidationFailedError", "InvalidArgumentError"})
+
+# write_docs の違反のパス（`operations[0].id`）
+_VIOLATION_PATH = re.compile(r"^\s*path:\s*operations\[(\d+)\]\.(\S+)\s*$", re.MULTILINE)
 
 # 代理を通さずに 127.0.0.1 へつなぐ開き方
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 class ProjectIndexError(Exception):
-    """project-index へつながらない・想定していないステータスを返した。"""
+    """project-index へつながらない・想定していないステータスを返却した。"""
 
     def __init__(self, status: int | None, detail: str) -> None:
         """ステータス（つながらないときは None）と理由を持つ。"""
@@ -54,9 +76,9 @@ class ProjectIndexError(Exception):
 
 
 def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str, Any]:
-    """`GET /settings/sources` の応答（`settingsPath`・`sources[]`・`version`）を返す。"""
+    """`GET /settings/sources` の応答（`settingsPath`・`sources[]`・`version`）を返却する。"""
     status, body = _request(port, "GET", SOURCES_PATH, timeout=timeout)
-    # 200 でない: 読めない
+    # 200 でない: 読み込めない
     if status != HTTPStatus.OK:
         raise _failed("GET", SOURCES_PATH, status, body)
     return body
@@ -65,9 +87,9 @@ def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str
 def add_source(
     port: int, row: dict[str, Any]
 ) -> Literal["added", "exists_same", "exists_different"]:
-    """今の版を引いて配信元の行を 1 行追加する。同じ ID の行があれば、内容が同じかを返す。版が古ければ 1 回だけ引き直して送り直す。"""
+    """今のバージョンを引いて配信元の行を 1 行追加する。同じ ID の行があれば、内容が同じかを返却する。バージョンが古ければ 1 回だけ引き直して再送信する。"""
     status, body = _post_source(port, row)
-    # 版が古い（同じ ID の行があるのではない 409）: 引き直して送り直す
+    # バージョンが古い（同じ ID の行があるのではない 409）: 引き直して再送信する
     if status == CONFLICT and body.get("result") != EXISTS_RESULT:
         logger.warning("mindstella.project_index.version_conflict", extra={"source_id": row.get("id")})
         status, body = _post_source(port, row)
@@ -81,13 +103,13 @@ def add_source(
 
 
 def _post_source(port: int, row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    """今の版を引き、`expectedVersion` を添えて行の追加を送る。"""
+    """今のバージョンを引き、`expectedVersion` を添えて行の追加を送信する。"""
     version = get_settings(port).get("version")
     return _request(port, "POST", SOURCES_PATH, {"source": row, "expectedVersion": version})
 
 
 def patch_source(port: int, source_id: str, changes: dict[str, Any]) -> None:
-    """今の版を引いて行を変える。版が古ければ 1 回だけ引き直して送り直す。"""
+    """今のバージョンを引いて行を変える。バージョンが古ければ 1 回だけ引き直して再送信する。"""
     path = f"{SOURCES_PATH}/{urllib.parse.quote(source_id, safe='')}"
     for attempt in range(2):
         version = get_settings(port).get("version")
@@ -97,7 +119,7 @@ def patch_source(port: int, source_id: str, changes: dict[str, Any]) -> None:
         # 変えた
         if status == HTTPStatus.OK:
             return
-        # 1 回目の版が古い: 引き直して送り直す
+        # 1 回目のバージョンが古い: 引き直して再送信する
         if status == CONFLICT and attempt == 0:
             logger.warning(
                 "mindstella.project_index.version_conflict", extra={"source_id": source_id}
@@ -107,7 +129,7 @@ def patch_source(port: int, source_id: str, changes: dict[str, Any]) -> None:
 
 
 def delete_source(port: int, source_id: str) -> bool:
-    """今のバージョンを引いて行を削除する。バージョンが要更新なら 1 回だけ引き直して送り直す。行が無ければ偽を返す。"""
+    """今のバージョンを引いて行を削除する。バージョンが要更新なら 1 回だけ引き直して再送信する。行が無ければ偽を返却する。"""
     path = f"{SOURCES_PATH}/{urllib.parse.quote(source_id, safe='')}"
     for attempt in range(2):
         version = get_settings(port).get("version")
@@ -116,10 +138,10 @@ def delete_source(port: int, source_id: str) -> bool:
         # 削除した
         if status == HTTPStatus.OK:
             return True
-        # 行が無い: 前の削除で消えたものとして偽を返す
+        # 行が無い: 前の削除で消えたものとして偽を返却する
         if status == HTTPStatus.NOT_FOUND:
             return False
-        # 1 回目のバージョンが要更新: 引き直して送り直す
+        # 1 回目のバージョンが要更新: 引き直して再送信する
         if status == CONFLICT and attempt == 0:
             logger.warning(
                 "mindstella.project_index.version_conflict", extra={"source_id": source_id}
@@ -130,10 +152,10 @@ def delete_source(port: int, source_id: str) -> bool:
 
 
 def reload_sources(port: int) -> None:
-    """端末の設定のファイルの行をそのまま `PUT /settings/sources` に送り、全ての配信元を再読み込みさせる。
+    """端末の設定のファイルの行をそのまま `PUT /settings/sources` に送信し、全ての配信元を再読み込みさせる。
 
-    `GET /settings/sources` の応答の行は状態を含む camelCase の形で `PUT` の要求の行と違うので、
-    行は応答ではなく `settingsPath` のファイルから読む。版が古ければ 1 回だけ引き直して送り直す。
+    `GET /settings/sources` の応答の行は状態を含む camelCase の構造で `PUT` の要求の行と違うので、
+    行は応答ではなく `settingsPath` のファイルから読み込む。バージョンが古ければ 1 回だけ引き直して再送信する。
     """
     for attempt in range(2):
         settings = get_settings(port)
@@ -144,10 +166,10 @@ def reload_sources(port: int) -> None:
             SOURCES_PATH,
             {"expectedVersion": settings.get("version"), "sources": rows},
         )
-        # 読み直させた
+        # 再読み込みさせた
         if status == HTTPStatus.OK:
             return
-        # 1 回目の版が古い: 引き直して送り直す
+        # 1 回目のバージョンが古い: 引き直して再送信する
         if status == CONFLICT and attempt == 0:
             logger.warning("mindstella.project_index.version_conflict", extra={"source_id": None})
             continue
@@ -155,8 +177,8 @@ def reload_sources(port: int) -> None:
 
 
 def settings_file(environ: Mapping[str, str]) -> Path:
-    """端末の設定のファイルの場所を、project-index と同じ環境変数の優先順で返す。"""
-    # PROJECT_INDEX_CONFIG があれば、その場所を使う
+    """端末の設定のファイルの場所を、project-index と同じ環境変数の優先順で返却する。"""
+    # PROJECT_INDEX_CONFIG があれば、その場所を使用する
     explicit = environ.get("PROJECT_INDEX_CONFIG")
     if explicit:
         return Path(explicit)
@@ -168,7 +190,7 @@ def settings_file(environ: Mapping[str, str]) -> Path:
 
 
 def read_source_rows(settings_path: Path) -> list[Any]:
-    """端末の設定のファイルの `sources` の並びを返す。読めないか並びでなければ ProjectIndexError。"""
+    """端末の設定のファイルの `sources` の並びを返却する。読み込めないか並びでなければ ProjectIndexError。"""
     try:
         data = yaml.safe_load(settings_path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as error:
@@ -176,14 +198,14 @@ def read_source_rows(settings_path: Path) -> list[Any]:
             None, f"端末の設定のファイルを読めません: {settings_path}（{error}）"
         ) from error
     rows = data.get("sources") if isinstance(data, dict) else None
-    # sources が並びでない: 送らない
+    # sources が並びでない: 送信しない
     if not isinstance(rows, list):
         raise ProjectIndexError(None, f"端末の設定のファイルの sources が並びではありません: {settings_path}")
     return rows
 
 
 def find_doc_path(port: int, source: str, doc_id: str) -> str | None:
-    """配信元の文書の一覧から、`doc_id` の文書のパスを返す。無ければ `None`。"""
+    """配信元の文書の一覧から、`doc_id` の文書のパスを返却する。無ければ `None`。"""
     path = f"/sources/{urllib.parse.quote(source, safe='')}/docs"
     status, body = _request(port, "GET", path)
     if status != HTTPStatus.OK:
@@ -195,7 +217,7 @@ def find_doc_path(port: int, source: str, doc_id: str) -> str | None:
 
 
 def doc_exists(port: int, source: str, path: str, doc_id: str) -> bool:
-    """文書 1 件が 200 なら真、404 なら偽を返す。"""
+    """文書 1 件が 200 なら真、404 なら偽を返却する。"""
     route = (
         f"/sources/{urllib.parse.quote(source, safe='')}/docs/{urllib.parse.quote(path)}"
         f"?{urllib.parse.urlencode({'id': doc_id})}"
@@ -209,7 +231,7 @@ def doc_exists(port: int, source: str, path: str, doc_id: str) -> bool:
 
 
 def scope_includes(patterns: list[str], folder: Path) -> bool:
-    """`scope.read` の並び（パスか `/**` の付いた glob）に、フォルダが当たるかを返す。"""
+    """`scope.read` の並び（パスか `/**` の付いた glob）に、フォルダが該当するかを返却する。"""
     target = str(folder)
     for pattern in patterns:
         # その下の全て: パターンの頭のフォルダかその下
@@ -228,7 +250,7 @@ def scope_includes(patterns: list[str], folder: Path) -> bool:
 
 
 def read_allowed_dirs(settings_path: Path) -> list[Path]:
-    """端末の設定のファイルの `mindstella.allowed_dirs` を返す。キーもファイルも無ければ空の並び。"""
+    """端末の設定のファイルの `mindstella.allowed_dirs` を返却する。キーもファイルも無ければ空の並び。"""
     try:
         text = settings_path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -250,7 +272,7 @@ def _request(
     *,
     timeout: float = REQUEST_TIMEOUT_SEC,
 ) -> tuple[int, dict[str, Any]]:
-    """JSON を送り、ステータスと JSON の本文を返す。つながらなければ ProjectIndexError。"""
+    """JSON を送信し、ステータスと JSON の本文を返却する。つながらなければ ProjectIndexError。"""
     data = None if body is None else json.dumps(body).encode("utf-8")
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}{path}",
@@ -262,7 +284,7 @@ def _request(
         with _OPENER.open(request, timeout=timeout) as response:
             return response.status, _parse(response.read())
     except urllib.error.HTTPError as error:
-        # 200 番台でない応答: ステータスと本文を返す
+        # 200 番台でない応答: ステータスと本文を返却する
         return error.code, _parse(error.read())
     except (urllib.error.URLError, OSError) as error:
         # つながらない・打ち切った
@@ -277,7 +299,7 @@ def _request(
 
 
 def _parse(raw: bytes) -> dict[str, Any]:
-    """本文を JSON のオブジェクトとして読む。読めなければ空のオブジェクト。"""
+    """本文を JSON のオブジェクトとして読み込む。読み込めなければ空のオブジェクト。"""
     try:
         value = json.loads(raw) if raw else {}
     except ValueError:
@@ -295,3 +317,85 @@ def _failed(method: str, path: str, status: int, body: dict[str, Any]) -> Projec
     return ProjectIndexError(
         status, f"project-index が {status} を返しました（{method} {path}）: {reason}"
     )
+
+
+def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
+    """文書の MCP の search_docs で、配信元の用語集の全ての用語を用語ごとのバージョンと共に返却する。"""
+    records: list[TermRecord] = []
+    cursor: str | None = None
+    while True:
+        arguments: dict[str, Any] = {
+            "source": source,
+            "cwd": str(cwd),
+            "filter": {"field": "kind", "op": "eq", "values": [TERMS_KIND]},
+            "view": "full",
+            "format": "json",
+            "repeat_seen": True,
+        }
+        if cursor is not None:
+            arguments["cursor"] = cursor
+        result = _call_tool(port, "search_docs", arguments)
+        text = _result_text(result)
+        # ツールがエラーを返却した: 照合できない
+        if result.is_error:
+            raise ProjectIndexError(TOOL_ERROR, text)
+        page = json.loads(text)
+        for doc in page.get("items") or []:
+            values = doc.get("values") if isinstance(doc.get("values"), dict) else doc
+            item = yaml.safe_load(values.get("body") or doc.get("body") or "")
+            if isinstance(item, dict):
+                records.append(TermRecord(item=item, version=str(values.get("version") or doc.get("version"))))
+        cursor = page.get("next_cursor")
+        # 続きが無い: 全ての用語を集め終えた
+        if not cursor:
+            return records
+
+
+def write_docs(port: int, source: str, cwd: Path, operations: list[dict[str, Any]]) -> Literal["written", "conflict"]:
+    """文書の MCP の write_docs を 1 回呼び、書き込んだら written、ほかの書き込みと重なって断られたら conflict を返却する。"""
+    result = _call_tool(port, "write_docs", {"source": source, "cwd": str(cwd), "operations": operations})
+    # 書き込んだ
+    if not result.is_error:
+        return "written"
+    text = _result_text(result)
+    name = text.split(":", 1)[0].strip()
+    # 重なりのエラー: 次の回に照合し直す
+    if name in CONFLICT_ERRORS and (name not in ID_VIOLATION_ERRORS or _only_create_id_violations(text, operations)):
+        return "conflict"
+    raise ProjectIndexError(TOOL_ERROR, text)
+
+
+def _only_create_id_violations(text: str, operations: list[dict[str, Any]]) -> bool:
+    """write_docs の違反が全て create の操作の id のときだけ真を返却する。"""
+    violations = _VIOLATION_PATH.findall(text)
+    return bool(violations) and all(
+        key == "id" and int(index) < len(operations) and operations[int(index)].get("op") == "create"
+        for index, key in violations
+    )
+
+
+def _result_text(result: CallToolResult) -> str:
+    """ツールの結果の本文をつないで返却する。"""
+    return "".join(getattr(content, "text", "") for content in result.content)
+
+
+def _call_tool(port: int, name: str, arguments: dict[str, Any]) -> CallToolResult:
+    """project-index の文書の MCP へつなぎ、ツールを 1 回呼ぶ（変更の検知のスレッドから同期で呼ぶ）。"""
+
+    async def call() -> CallToolResult:
+        async with (
+            streamable_http_client(f"http://127.0.0.1:{port}{MCP_PATH}") as (read_stream, write_stream, *_),
+            ClientSession(read_stream, write_stream) as session,
+        ):
+            await session.initialize()
+            return await session.call_tool(name, arguments)
+
+    try:
+        return asyncio.run(asyncio.wait_for(call(), timeout=REQUEST_TIMEOUT_SEC))
+    except (OSError, TimeoutError, ExceptionGroup) as error:
+        # つながらない・打ち切った
+        logger.warning(
+            "mindstella.project_index.request_failed",
+            extra={"method": "MCP", "path": name, "status": None, "reason": str(error)},
+        )
+        raise ProjectIndexError(None, f"project-index へつながりません（ポート {port}）: {error}") from error

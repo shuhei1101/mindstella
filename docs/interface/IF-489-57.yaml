@@ -191,6 +191,58 @@ flows:
       - '`配る.html` の `mindmap-data` の中身を JSON として読むと、`bodies` の `A-1.html` が本文のファイルと同じで、`marked_bodies` の `A-1.html` が『記録の取得』と同じ'
       - '`配る.html` の中の `</script>` の数が、書き出し用のビルドの数に、mdmark の JavaScript・部品の 3 つ・描画のライブラリの 3 つ・記録・ライセンスの表示の要素の 9 つを追加した数（本文の `</script>` で要素が閉じていない）'
     test: test_normal_when_html_body
+  - name: 正常系（動画・音声・画像を埋め込んだ資料）
+    summary: 画像は埋め込みの記録に `data:` URL で入れ、動画・音声は out の隣の `{名前}_files/` へコピーする
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ。描画のライブラリは jsDelivr から取る）
+      - name: make_workspace
+        description: '`files/clip.mp4`・`files/shot.png` と、本文に `![動画](../files/clip.mp4)`・`![画面](../files/shot.png)` を持つ資料 A-1 のワークスペース'
+      - name: 書き出す先
+        description: ワークスペースの外の一時フォルダの `配る.html`。`配る_files/old.mp3`（以前の書き出しのファイル）を置く
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as export（MCP のツール）
+        participant WS as ワークスペース
+        participant OUT as 書き出す先
+
+        クライアント->>IF: export workspace out
+        IF-->>WS: 記録と、本文が指す files/ のファイルを読む
+        IF->>OUT: clip.mp4 を 配る_files/ へコピーする
+        IF->>OUT: 画像を data: URL にした記録を埋めた 配る.html を置き換える
+        IF-->>クライアント: 結果（path）
+      ```
+    expected:
+      - '`配る_files/clip.mp4` の中身が `files/clip.mp4` と同じで、`配る_files/old.mp3` が残り、`配る_files/shot.png` が無い'
+      - 埋め込みの記録の A-1 の本文が `./配る_files/clip.mp4` と `data:image/png;base64,` で始まる参照を持ち、`../files/` を持たない
+      - ワークスペースの A-1 の本文のファイルの中身が呼ぶ前と同じ
+    test: test_normal_when_media_embedded
+  - name: 異常系（埋め込んだファイルが無い・EmbeddedFileMissingError）
+    summary: 本文が指すファイルが無いと、前に書き出した out を残して終わる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 本文に `![動画](../files/missing.mp4)` を持ち、`files/missing.mp4` が無い資料 A-1 のワークスペース
+      - name: 書き出す先
+        description: 一度書き出した `配る.html`
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as export（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: export workspace out
+        IF-->>WS: 本文が指す files/ のファイルが無い
+        IF-->>クライアント: ツールのエラー
+      ```
+    expected:
+      - ツールのエラーになり、本文に `A-1` と `../files/missing.mp4` がある
+      - '`配る.html` の中身が呼ぶ前と同じで、`配る_files/` が無い'
+    test: test_error_when_embedded_file_missing
 lead: ワークスペースの記録を、画面と描画のライブラリまで中に持つ見るだけの 1 枚の HTML にして、指定したパスへ書き出す。ワークスペースもサーバーもネットも持たない人へ配るために使う。
 idempotent: true
 side_effects: '`out` のファイルを、同じフォルダの一時ファイルから `os.replace` で置き換える。ワークスペースは読むだけ。プレビューの配信は立てず、ブラウザも開かない。描画のライブラリの配布ファイルとライセンスの本文を jsDelivr から取る'
@@ -239,6 +291,9 @@ exceptions:
   - name: WriteFailedError
     condition: '`out` の親のフォルダが無い、または書き込みか置き換えに失敗した'
     notes: ツールのエラー。エラーの本文に書けなかったパスと理由。親のフォルダは作らず、前の `out` のファイルを残す
+  - name: EmbeddedFileMissingError
+    condition: 資料の本文（Markdown）が `../files/{名前}` で指すファイルが無いか、ファイルのフォルダの外を指す
+    notes: ツールのエラー。エラーの本文に、読み込めないファイルごとに資料の ID と本文のパス。`out` のファイルと `{名前}_files/` を書き換えない
 error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。スキーマに合わないときは、合わない箇所ごとに `{ファイル名}: {キーのパス}: {理由}` の行を続ける。引数の誤りは引数の名前を出す'
 constraints:
   - item: 結果の構造
@@ -261,6 +316,11 @@ constraints:
   - item: 取り直し
     constraint: 配布ファイル・ライセンスの本文の 1 つの URL について、届かない・待ちの上限を超えた・HTTP 403・408・429・5xx が返ったときだけ、間を空けて同じ URL を取り直す。要求の回数と間隔は非機能要件『配る書き出しの取り直し』の値にする。それ以外の 4xx（404 など）と `integrity` の不一致は取り直さずに `DownloadFailedError` で終える。GitHub の API への ref の問い合わせは取り直さない。エラーの本文には最後の要求の理由を出す
     notes: jsDelivr は一時的に 403 を返し、間を置くと同じ URL が取れる（#672）。取り直すのはこの層だけで、利用者が `export` を再呼び出しすれば始めから取り直す
+  - item: 埋め込んだファイル
+    constraint: 資料の本文（Markdown）の画像の記法が `../files/{名前}` で指すファイルを集め、拡張子（大文字・小文字を区別しない）で分ける。`png`・`jpg`・`jpeg`・`gif`・`webp`・`svg` は画像として中身を `data:` URL（MIME は拡張子から決める）にして本文の参照を置き換える。それ以外は動画・音声として `out` と同じフォルダの `{out の拡張子を除いた名前}_files/{名前}` へコピーし、本文の参照を `./{out の拡張子を除いた名前}_files/{名前}` に置き換える。パスの解き方とファイルのフォルダの外を指すときの扱いは『ワークスペースのファイルの配信』と同じ。本文を HTML で持つ資料は置き換えない。ワークスペースの本文のファイルは書き換えず、埋め込みの記録だけを置き換える
+    notes: mdmark の書き出し（`mdmark export`）の画像は埋め、動画・音声は `{名前}_files/` へコピーする扱いに合わせる（#589）。大きさの上限は設けない（コピーするだけでメモリに載せない）
+  - item: 書き込む順
+    constraint: 読み込めないファイルが 1 件でもあれば、何も書かずに EmbeddedFileMissingError。全て読めたら、動画・音声を `{名前}_files/` へコピーし（フォルダが無ければ作る。同じ名前のファイルは同じフォルダの一時ファイルから `os.replace` で置き換え、ほかのファイルは残す）、その後に `out` を置き換える。コピーに失敗したときは WriteFailedError で `out` を書き換えない。動画・音声が 0 件なら `{名前}_files/` を作らない
 refs:
   - IF-489-51#
   - IF-489-70#
@@ -269,3 +329,4 @@ notes:
   書き出すときに取る理由: 書き出す側は Claude Code が動く端末でネットにつながっているため、配布ファイルをリポジトリに同梱せず、書き出すときに jsDelivr から取る（ユーザーの決定）。開く側は書き出した HTML だけで足り、通信しない
   書き出す先を既定にしない理由: 置き場所は利用者が渡したい先で決まるので、`out` を必須にして MindStella のセッションが利用者に聞く
 test_file: tests/integration/server/test_export.py
+visibility: internal

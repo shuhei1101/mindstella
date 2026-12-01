@@ -25,3 +25,4 @@ components:
     container: frontend/src/shared/components/chips-input.tsx
 notes:
   単体テスト: 同じフォルダの `chips-input.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

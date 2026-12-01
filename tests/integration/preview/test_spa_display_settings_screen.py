@@ -6,14 +6,14 @@ import json
 
 from playwright.sync_api import Locator, Page, expect
 from preview_spa_helpers import assert_below_topbar, open_spa
-from preview_favorites_helpers import seed_prefs
+from preview_favorites_helpers import seed_favorites, seed_prefs, workspace_favorites
 
 import pytest
 
 # パネルを画面いっぱいに出す幅（これ以下）と、画面の高さ
 NARROW_SIZE = {"width": 800, "height": 700}
 
-# 既定が変わった知らせを出しておくミリ秒の前後
+# 既定が変わった通知を出しておくミリ秒の前後
 NOTICE_SHOWN_MS = 5_000
 NOTICE_GONE_MS = 2_000
 
@@ -22,17 +22,17 @@ PREFS_KEY = "mindmap-preview"
 
 
 def _panel(page: Page) -> Locator:
-    """表示の設定のパネルを返す。"""
+    """表示の設定のパネルを返却する。"""
     return page.get_by_role("dialog", name="表示の設定")
 
 
 def _open(page: Page, url: str, search: str = "") -> Page:
-    """表示の設定を開いた画面を返す。"""
+    """表示の設定を開いた画面を返却する。"""
     return open_spa(page, url, f"?tab=decisions&panel=display{search}")
 
 
 def _prefs(page: Page) -> dict[str, object]:
-    """端末の保存領域の値を返す。"""
+    """端末の保存領域の値を返却する。"""
     return json.loads(page.evaluate(f"localStorage.getItem('{PREFS_KEY}' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{{}}'"))
 
 
@@ -45,7 +45,7 @@ def test_heading(page: Page, spa_preview: str) -> None:
 
 
 def test_close(page: Page, spa_preview: str) -> None:
-    """閉じるボタン・Esc・グレーアウトのどれでもパネルを閉じ、search params から `panel` を外す（正常系）。"""
+    """閉じるボタン・Esc・グレーアウトのどれでもパネルを閉じ、search params から `panel` を除外する（正常系）。"""
     # 準備
     _open(page, spa_preview)
     # 実行
@@ -66,7 +66,7 @@ def test_close(page: Page, spa_preview: str) -> None:
 
 
 def test_kinds(page: Page, spa_preview: str) -> None:
-    """表示する種類を外すと端末の保存領域に残してタブから外し、開いている画面の種類を外したときは概要へ移す（正常系）。"""
+    """表示する種類を除外すると端末の保存領域に残してタブから除外し、開いている画面の種類を除外したときは概要へ移す（正常系）。"""
     # 準備
     _open(page, spa_preview)
     # 実行
@@ -78,7 +78,7 @@ def test_kinds(page: Page, spa_preview: str) -> None:
 
 
 def test_minimap(page: Page, spa_preview: str) -> None:
-    """差分のミニマップを表示しないにすると上書きとして残し、表示するに戻すと上書きを外す（正常系）。"""
+    """差分のミニマップを表示しないにすると上書きとして残し、表示するに戻すと上書きを除外する（正常系）。"""
     # 準備
     _open(page, spa_preview)
     box = _panel(page).get_by_role("checkbox", name="差分のミニマップ")
@@ -94,7 +94,7 @@ def test_minimap(page: Page, spa_preview: str) -> None:
 
 
 def test_reset(page: Page, spa_preview: str) -> None:
-    """「既定に戻す」で個人の上書きを全て外す（正常系）。"""
+    """「既定に戻す」で個人の上書きを全て除外する（正常系）。"""
     # 準備
     _open(page, spa_preview)
     _panel(page).get_by_role("checkbox", name="タスク").click()
@@ -109,7 +109,7 @@ def test_reset(page: Page, spa_preview: str) -> None:
 
 
 def test_save_default_opens_confirm(page: Page, spa_preview: str) -> None:
-    """「ワークスペースの既定にする」で既定の保存の確かめを開く（正常系）。"""
+    """「ワークスペースの既定にする」で既定の保存の確認を開く（正常系）。"""
     # 準備
     _open(page, spa_preview)
     _panel(page).get_by_role("checkbox", name="タスク").click()
@@ -120,11 +120,11 @@ def test_save_default_opens_confirm(page: Page, spa_preview: str) -> None:
 
 
 def test_defaults_changed_notice(page: Page, spa_preview: str) -> None:
-    """他の人が既定を保存すると、画面の下に知らせを 6 秒出し、パネルに時刻つきで残す（正常系）。"""
+    """他の人が既定を保存すると、画面の下に通知を 6 秒出し、パネルに時刻つきで残す（正常系）。"""
     # 準備
     _open(page, spa_preview)
     workspace_base = page.evaluate("location.origin + location.pathname.match(/^\\/w\\/[^/]+\\//)[0]")
-    # 実行（他の人の保存として、既定の書き換えを直に送る）
+    # 実行（他の人の保存として、既定の書き換えを直に送信する）
     response = page.request.put(f"{workspace_base}api/config/display", data={"visible_kinds": ["decisions", "tasks"]})
     # 検証
     assert response.status == 200
@@ -136,7 +136,7 @@ def test_defaults_changed_notice(page: Page, spa_preview: str) -> None:
 
 
 def test_defaults_changed_notice_when_own_save(page: Page, spa_preview: str) -> None:
-    """自分が既定にした直後の書き換えでは、既定が変わった知らせを出さない（正常系）。"""
+    """自分が既定にした直後の書き換えでは、既定が変わった通知を出さない（正常系）。"""
     # 準備
     _open(page, spa_preview)
     _panel(page).get_by_role("checkbox", name="タスク").click()
@@ -203,7 +203,7 @@ def test_scrim_below_topbar(page: Page, spa_preview: str) -> None:
 
 
 def test_single_key_shortcuts(page: Page, spa_preview: str) -> None:
-    """区画「キーボード」の「1 文字のショートカットを使用する」は既定で付き、外すと保存領域に上書きを残し、変えている項目に「1 文字のショートカット」を出す（正常系）。"""
+    """区画「キーボード」の「1 文字のショートカットを使用する」は既定で付き、除外すると保存領域に上書きを残し、変えている項目に「1 文字のショートカット」を出す（正常系）。"""
     # 準備
     _open(page, spa_preview)
     checkbox = _panel(page).get_by_role("group", name="キーボード").get_by_role("checkbox", name="1 文字のショートカットを使用する")
@@ -240,9 +240,10 @@ def test_favorites_section(page: Page, spa_preview: str) -> None:
 
 
 def test_favorites_reset_keeps_registration(page: Page, spa_preview: str) -> None:
-    """「既定に戻す」はお気に入りの 2 つの上書きを外し、お気に入りの登録は残す（正常系）。"""
+    """「既定に戻す」はお気に入りの 2 つの上書きを除外し、お気に入りの登録は残す（正常系）。"""
     # 準備
-    seed_prefs(page, {"favorites": ["D-1"], "favoritesFirst": False, "favoritesOnly": True})
+    seed_favorites(spa_preview, ["D-1"])
+    seed_prefs(page, {"favoritesFirst": False, "favoritesOnly": True})
     _open(page, spa_preview)
     # 実行
     _panel(page).get_by_role("button", name="既定に戻す").click()
@@ -250,7 +251,7 @@ def test_favorites_reset_keeps_registration(page: Page, spa_preview: str) -> Non
     prefs = _prefs(page)
     assert prefs.get("favoritesFirst") is None
     assert prefs.get("favoritesOnly") is None
-    assert prefs.get("favorites") == ["D-1"]
+    assert workspace_favorites(page) == ["D-1"]
 
 
 def test_body_padding_when_narrow(page: Page, spa_preview: str) -> None:

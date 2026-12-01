@@ -1,7 +1,7 @@
 """起動のコマンド（`bin/mindstella`）が呼ぶ、プラグインのフォルダの検索と MindStella の API の呼び出しの手助け。
 
-使い方（起動のコマンドが仮想環境の Python で起動する）:
-# `claude plugin list --json` の出力を標準入力へ渡し、インストールした今の版のフォルダを 1 行出す
+使用方法（起動のコマンドが仮想環境の Python で起動する）:
+# `claude plugin list --json` の出力を標準入力へ引き渡し、インストールした今のバージョンのフォルダを 1 行出す
 {python_path} launch.py --find-plugin
 # ワークスペースと MindStella のセッションを作り、画面の URL とつなぐペインを 1 行ずつ出す
 {python_path} launch.py --start {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]...
@@ -39,7 +39,7 @@ INSTALL_GUIDE = (
 # MINDSTELLA_PORT が無いときのポート
 DEFAULT_PORT = 8784
 
-# MindStella のセッションの準備を待つ上限（常駐サーバーの既定）に足す秒数
+# MindStella のセッションの準備を待つ上限（常駐サーバーの既定）に追加する秒数
 REQUEST_MARGIN_SEC = 10.0
 
 # MindStella のセッションの準備を待つ上限の既定の秒数
@@ -63,7 +63,7 @@ class PluginNotInstalledError(Exception):
 
 
 def find_plugin_dir(listing: list[dict[str, Any]]) -> Path:
-    """`claude plugin list --json` の一覧から、インストールした mindstella の今の版のフォルダを引く。"""
+    """`claude plugin list --json` の一覧から、インストールした mindstella の今のバージョンのフォルダを引く。"""
     for plugin in listing:
         if plugin.get("id") == PLUGIN_ID:
             return Path(plugin["installPath"])
@@ -77,7 +77,7 @@ def api_request(
     body: dict[str, Any] | None = None,
     timeout: float = STATUS_TIMEOUT_SEC,
 ) -> tuple[int, dict[str, Any]]:
-    """`http://127.0.0.1:{port}{path}` へ JSON を送り、ステータスと JSON の本文を返す（パスの ASCII でない文字は百分率で符号化する）。"""
+    """`http://127.0.0.1:{port}{path}` へ JSON を送信し、ステータスと JSON の本文を返却する（パスの ASCII でない文字は百分率で符号化する）。"""
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}{urllib.parse.quote(path, safe='/?=&%')}",
         data=None if body is None else json.dumps(body).encode("utf-8"),
@@ -88,7 +88,7 @@ def api_request(
         with _OPENER.open(request, timeout=timeout) as response:
             return response.status, _parse(response.read())
     except urllib.error.HTTPError as error:
-        # 200 番台でない応答: problem+json の本文を返す
+        # 200 番台でない応答: problem+json の本文を返却する
         return error.code, _parse(error.read())
 
 
@@ -195,7 +195,7 @@ def run_launch(
     """--find-plugin・--start・--server-status のどれかを実行する。"""
     raw = sys.argv[1:] if argv is None else argv
     env = os.environ if environ is None else environ
-    # 先頭の引数で動きを分ける（--start の残りは run_start が読む）
+    # 先頭の引数で動きを分ける（--start の残りは run_start が読み込む）
     if raw[:1] == ["--start"]:
         return run_start(raw[1:], environ=env, stdout=sys.stdout, stderr=sys.stderr)
     if raw[:1] == ["--server-status"]:
@@ -214,14 +214,14 @@ def run_launch(
         listing = json.loads(source.read())
     except ValueError:
         listing = None
-    # 読めないか、配列でない
+    # 読み込めないか、配列でない
     if not isinstance(listing, list):
         print(f"{ERROR_PREFIX}claude plugin list --json の出力を読めません", file=sys.stderr)
         return 1
     try:
         plugin_dir = find_plugin_dir(listing)
     except PluginNotInstalledError as error:
-        # プラグインが無い: 案内を出して、何も書かない
+        # プラグインが無い: 案内を出して、何も書き込まない
         print(f"{ERROR_PREFIX}{error}", file=sys.stderr)
         print(INSTALL_GUIDE, file=sys.stderr)
         return 1
@@ -248,7 +248,7 @@ def _workspace_body(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def _parse(raw: bytes) -> dict[str, Any]:
-    """本文を JSON のオブジェクトとして読む。読めなければ空のオブジェクト。"""
+    """本文を JSON のオブジェクトとして読み込む。読み込めなければ空のオブジェクト。"""
     try:
         value = json.loads(raw) if raw else {}
     except ValueError:

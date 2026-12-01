@@ -1,4 +1,4 @@
-// 本文の節。mdmark が描いた本文に見出しのリンク・本文のマーカー・図を当て、差分の表示の間は mdmark の差分と図の差分で描く（React の外の DOM を `useEffect` の中で組む）
+// 本文のセクション。mdmark が描いた本文に見出しのリンク・本文のマーカー・図を適用し、差分の表示の間は mdmark の差分と図の差分で描く（React の外部の DOM を `useEffect` の中で組む）
 import { useCallback } from "react";
 
 import { getLibrary, useLibrary } from "@/shared/adapters/libraries";
@@ -21,7 +21,7 @@ const NOTE_BODY_TOO_LARGE = "本文の差分を出せません。書き換えが
 export type BodyViewProps = {
   label: string;
   item: Item;
-  /** 開いている項目（本文の印から自分を除く） */
+  /** 開いている項目（本文のマーカーから自分を除く） */
   id: string;
   index: RecordIndex;
   source: string;
@@ -51,9 +51,9 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
   /** 選んだ時点の本文（今の本文と違うときだけ。同じなら色を付けずに描く） */
   const base = comparing && before !== null && before !== source ? before : null;
   const changed = base !== null;
-  // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+  // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
   const create = useCallback(() => {
-    // Markdown の本文は mdmark を読み終えてから描く（読めなかったときは原文と知らせを出す）
+    // Markdown の本文は mdmark を読み込み終えてから描く（読み込めなかったときは原文と通知を出す）
     if (!html && mdmark === "loading") return { node: null };
     const wrapper = h({ tag: "div" });
     const notes: HTMLElement[] = [];
@@ -91,7 +91,7 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
         },
         onChangeSet,
       });
-      // 本文の印と ID のリンクは、mdmark の語の照合で付ける
+      // 本文のマーカーと ID のリンクは、mdmark の単語の照合で付ける
       if (mdmark === "ready") linkBody({ root: target, index, selfId: id, onOpen, source: text, threads, onOpenThread });
       drawHtmlBlocks(target);
     };
@@ -121,7 +121,7 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     };
     wrapper.addEventListener("click", onDiagramTool);
     wrapper.append(...notes, root);
-    // 文書に入れた後に、見出しへ送る
+    // 文書に入れた後に、見出しへ送信する
     const frame = requestAnimationFrame(() => {
       if (heading !== undefined && !scrollToHeading({ root, slug: heading })) onHeading(undefined);
     });
@@ -131,7 +131,7 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
         cancelAnimationFrame(frame);
       },
     };
-    // heading の変更では描き直さない（見出しのリンクが送る）
+    // heading の変更では描き直さない（見出しのリンクが送信する）
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread]);
   return (

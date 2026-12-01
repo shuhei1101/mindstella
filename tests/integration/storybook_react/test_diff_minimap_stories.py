@@ -11,7 +11,7 @@ from typing import Any
 from playwright.sync_api import Page
 from .storybook_react_fixture_types import OpenStory
 
-# 部品が描き終わったとみなす要素（描画のライブラリを読んでから描く部品は、読み終わるまで待つ）
+# 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root .panel-body"
 
 # 部品が描き終わるまで待つ上限ミリ秒
@@ -28,14 +28,14 @@ def _open_ready(open_story: OpenStory, story_id: str) -> Page:
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE = {"width": 390, "height": 844}
 
-# 帯の太さ（px）と、印の最小の長さ（px）
+# バーの太さ（px）と、マーカーの最小の長さ（px）
 MAP_WIDTH_PX = 20
 MARK_MIN_PX = 12
 
-# 位置の比べで許す差（px）
+# 位置の比べで許可する差（px）
 TOLERANCE_PX = 1
 
-# 印ごとに、種類のクラス・読み上げの名前・形（枠の太さ・縞か）・位置と大きさを返す
+# マーカーごとに、種類のクラス・読み上げの名前・構造（枠の太さ・縞か）・位置と大きさを返却する
 _MARKS_JS = """() => [...document.querySelectorAll('.df-map .df-map-m')].map((mark) => {
     const shape = getComputedStyle(mark.querySelector('i'));
     const rect = mark.getBoundingClientRect();
@@ -51,13 +51,13 @@ _MARKS_JS = """() => [...document.querySelectorAll('.df-map .df-map-m')].map((ma
     };
 })"""
 
-# 帯の位置と大きさを返す
+# バーの位置と大きさを返却する
 _MAP_JS = """() => {
     const rect = document.querySelector('.df-map').getBoundingClientRect();
     return { top: rect.top, bottom: rect.bottom, width: rect.width };
 }"""
 
-# 見えている範囲の面の背景色を、ドラッグの見た目を付けたときと外したときで返す
+# 見えている範囲の面の背景色を、ドラッグの確認した目を付けたときと除外したときで返却する
 _VIEW_FILL_JS = """() => {
     const map = document.querySelector('.df-map');
     const view = document.querySelector('.df-map-view');
@@ -70,34 +70,34 @@ _VIEW_FILL_JS = """() => {
 
 
 def _open(open_story: OpenStory, state: str) -> Page:
-    """ストーリーを開き、帯の印を置き終わるまで少し待つ。"""
+    """ストーリーを開き、バーのマーカーを配置し終わるまで少し待つ。"""
     page = _open_ready(open_story, f"shared-diffminimap--{state}")
     page.wait_for_timeout(500)
     return page
 
 
 def _marks(page: Page) -> list[dict[str, Any]]:
-    """帯の印を上から、種類・読み上げの名前・形・位置と大きさで返す。"""
+    """バーのマーカーを上から、種類・読み上げの名前・構造・位置と大きさで返却する。"""
     return page.evaluate(_MARKS_JS)
 
 
 def _alpha(color: str) -> float:
-    """`color(srgb r g b / a)` の形の色から、不透明度を返す（無ければ 1）。"""
+    """`color(srgb r g b / a)` の構造の色から、不透明度を返却する（無ければ 1）。"""
     matched = re.search(r"/\s*([\d.]+)\)", color)
     return float(matched.group(1)) if matched else 1.0
 
 
 def _body_width(page: Page) -> float:
-    """本文のスクロール領域の幅を返す。"""
+    """本文のスクロール領域の幅を返却する。"""
     return page.eval_on_selector(".panel-body", "e => e.getBoundingClientRect().width")
 
 
 def test_kinds(open_story: OpenStory) -> None:
-    """足した・消した・変わったの印。足したは塗りつぶし、消したは枠だけの中抜き、変わったは斜めの縞。前に無かったキーは足した、値が変わったキーは変わった。消した塊のすぐ後ろの足した塊は変わった 1 つにまとめる（正常系）。"""
+    """追加した・削除した・変わったのマーカー。追加したは塗りつぶし、削除したは枠だけの中抜き、変わったは斜めの縞。前に無かったキーは追加した、値が変わったキーは変わった。削除した塊のすぐ後ろの追加した塊は変わった 1 つにまとめる（正常系）。"""
     # 準備・実行
     page = _open(open_story, "kinds")
     marks = _marks(page)
-    # 検証（文書の順に、キー 2 つ・足した塊・消した塊・消してすぐ足した塊）
+    # 検証（文書の順に、キー 2 つ・追加した塊・削除した塊・削除してすぐ追加した塊）
     assert [mark["kind"] for mark in marks] == ["df-add", "df-chg", "df-add", "df-del", "df-chg"]
     assert [mark["label"] for mark in marks] == [
         "追加した箇所（1 / 5）",
@@ -106,24 +106,24 @@ def test_kinds(open_story: OpenStory) -> None:
         "削除した箇所（4 / 5）",
         "変わった箇所（5 / 5）",
     ]
-    # 色だけでなく形で分ける
+    # 色だけでなく構造で分ける
     by_kind = {mark["kind"]: mark for mark in marks}
     assert by_kind["df-add"]["border"] == "0px"
     assert by_kind["df-add"]["stripes"] is False
     assert by_kind["df-del"]["border"] == "2px"
     assert by_kind["df-del"]["stripes"] is False
     assert by_kind["df-chg"]["stripes"] is True
-    # 印は上から下へ並ぶ
+    # マーカーは上から下へ並ぶ
     tops = [mark["top"] for mark in marks]
     assert tops == sorted(tops)
-    # 帯は 1 つのタブの止まりにまとめ、見えている範囲の面は読み上げに出さない
+    # バーは 1 つのタブの止まりにまとめ、見えている範囲の面は読み上げに出さない
     assert page.locator(".df-map .df-map-m[tabindex='0']").count() == 1
     assert page.get_attribute(".df-map-view", "aria-hidden") == "true"
     assert page.get_attribute(".df-map", "role") == "toolbar"
 
 
 def test_single_mark(open_story: OpenStory) -> None:
-    """印が 1 つ。帯を出し、印の長さは最小の 12px（正常系）。"""
+    """マーカーが 1 つ。バーを出し、マーカーの長さは最小の 12px（正常系）。"""
     # 準備・実行
     page = _open(open_story, "single-mark")
     marks = _marks(page)
@@ -134,7 +134,7 @@ def test_single_mark(open_story: OpenStory) -> None:
 
 
 def test_not_scrollable(open_story: OpenStory) -> None:
-    """本文がスクロール領域に収まる。帯と印は出し、見えている範囲の面は出さない（正常系）。"""
+    """本文がスクロール領域に収まる。バーとマーカーは出し、見えている範囲の面は出さない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "not-scrollable")
     # 検証
@@ -144,12 +144,12 @@ def test_not_scrollable(open_story: OpenStory) -> None:
 
 
 def test_many_marks(open_story: OpenStory) -> None:
-    """印が 30 か所。帯に収まるよう印の最小の長さを詰め（下限 4px）、重なる印は後ろへずらして全て並べる（正常系）。"""
+    """マーカーが 30 か所。バーに収まるようマーカーの最小の長さを詰め（下限 4px）、重なるマーカーは後ろへずらして全て並べる（正常系）。"""
     # 準備・実行
     page = _open(open_story, "many-marks")
     marks = _marks(page)
     band = page.evaluate(_MAP_JS)
-    # 検証（30 個とも帯の中に収まり、隣の印と重ならず、押せる長さ 4px 以上を持つ）
+    # 検証（30 個ともバーの中に収まり、隣のマーカーと重ならず、押せる長さ 4px 以上を持つ）
     assert len(marks) == 30
     assert all(mark["top"] >= band["top"] - TOLERANCE_PX for mark in marks)
     assert all(mark["bottom"] <= band["bottom"] + TOLERANCE_PX for mark in marks)
@@ -173,34 +173,34 @@ def test_dragging(open_story: OpenStory) -> None:
 
 
 def test_no_marks(open_story: OpenStory) -> None:
-    """差分の表示だが、本文に変わった箇所の印が無い。帯を出さず、本文の幅は帯の無いときと同じ（正常系）。"""
+    """差分の表示だが、本文に変わった箇所のマーカーが無い。バーを出さず、本文の幅はバーの無いときと同じ（正常系）。"""
     # 準備・実行
     page = _open(open_story, "no-marks")
     width_without_marks = _body_width(page)
-    # 検証（帯は隠れている）
+    # 検証（バーは隠れている）
     assert page.locator(".df-map").is_visible() is False
     assert page.locator(".df-map .df-map-m").count() == 0
     assert page.locator(".panel-scroll.has-map").count() == 0
-    # 帯を置かない状態の本文の幅と同じ
+    # バーを配置しない状態の本文の幅と同じ
     page = _open(open_story, "hidden")
     assert width_without_marks == _body_width(page)
 
 
 def test_hidden(open_story: OpenStory) -> None:
-    """差分の表示でないか、表示の設定で差分のミニマップを外した。本文の差分の印があっても帯を出さない（正常系）。"""
+    """差分の表示でないか、表示の設定で差分のミニマップを除外した。本文の差分のマーカーがあってもバーを出さない（正常系）。"""
     # 準備・実行
     page = _open(open_story, "hidden")
     # 検証
     assert page.locator(".df-map").count() == 0
     assert page.locator(".panel-scroll .panel-body").count() == 1
     assert page.locator(".panel-scroll.has-map").count() == 0
-    # 本文の差分の印はある
+    # 本文の差分のマーカーはある
     assert page.locator('.md .mdmark-diff-block[data-kind="add"]').count() > 0
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 390px。帯の太さと印の押せる的は変えず、本文の幅を帯の分だけ詰める（正常系）。"""
-    # 準備（広い幅の本文の幅を控える）
+    """幅 390px。バーの太さとマーカーの押せる的は変えず、本文の幅をバーの分だけ詰める（正常系）。"""
+    # 準備（広い幅の本文の幅を記録する）
     page = _open(open_story, "kinds")
     wide_body = _body_width(page)
     # 実行
@@ -209,11 +209,11 @@ def test_narrow(open_story: OpenStory) -> None:
     page.wait_for_timeout(500)
     band = page.evaluate(_MAP_JS)
     marks = _marks(page)
-    # 検証（帯の太さと印の幅は変えず、印は押せる長さを保つ）
+    # 検証（バーの太さとマーカーの幅は変えず、マーカーは押せる長さを保つ）
     assert band["width"] == MAP_WIDTH_PX
     assert all(abs(mark["width"] - MAP_WIDTH_PX) <= TOLERANCE_PX for mark in marks)
     assert all(mark["height"] >= MARK_MIN_PX - TOLERANCE_PX for mark in marks)
-    # 本文の幅は広い幅より詰まり、帯の分を除いた幅に収まる
+    # 本文の幅は広い幅より詰まり、バーの分を除いた幅に収まる
     assert _body_width(page) < wide_body
     assert page.evaluate(
         "document.documentElement.scrollWidth <= document.documentElement.clientWidth"

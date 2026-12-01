@@ -16,7 +16,7 @@ import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-loc
 /** T-1 のコメントの入力 */
 const T1 = { key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel" as const, label: "T-1 へのコメント", selection: { start: 0, end: 0 } };
 
-/** 文書の末尾に要素を足して返す */
+/** 文書の末尾に要素を追加して返却する */
 const append = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}): HTMLElementTagNameMap[K] => {
   const element = document.createElement(tag);
   for (const [name, value] of Object.entries(attrs)) element.setAttribute(name, value);
@@ -24,7 +24,7 @@ const append = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<str
   return element;
 };
 
-/** 画面の上の位置だけを返す矩形 */
+/** 画面の上の位置だけを返却する矩形 */
 const rectAt = (top: number): DOMRect => ({ top, bottom: top + 20, left: 0, right: 100, width: 100, height: 20, x: 0, y: top, toJSON: () => ({}) });
 
 /** 音声入力の録音を始める */
@@ -113,7 +113,7 @@ describe("isHolding", () => {
 });
 
 describe("requestRefresh", () => {
-  // 入力中でなければすぐ読み直す（正常系）
+  // 入力中でなければすぐ再読み込みする（正常系）
   test("request_refresh", () => {
     // 準備
     const refresh = vi.fn();
@@ -143,7 +143,7 @@ describe("requestRefresh", () => {
 });
 
 describe("releaseRefresh", () => {
-  // 離れたら 1 回だけ読み直す（正常系）
+  // 離れたら 1 回だけ再読み込みする（正常系）
   test("release_refresh", () => {
     // 準備
     const textarea = append("textarea");
@@ -151,7 +151,7 @@ describe("releaseRefresh", () => {
     useRefreshHoldStore.setState({ focused: true });
     const refresh = vi.fn();
     requestRefresh(refresh);
-    // 帯を出して描いた後
+    // バーを出して描いた後
     restoreAnchor();
     textarea.blur();
     useRefreshHoldStore.setState({ focused: false });
@@ -165,7 +165,7 @@ describe("releaseRefresh", () => {
     expect(useRefreshHoldStore.getState().anchor?.element).toBe(textarea);
   });
 
-  // まだ入力中なら読み直さない（正常系）
+  // まだ入力中なら再読み込みしない（正常系）
   test("release_refresh_when_holding", async () => {
     // 準備
     await startRecording();
@@ -180,7 +180,7 @@ describe("releaseRefresh", () => {
 });
 
 describe("restoreAnchor", () => {
-  /** スクロールする祖先の中に、今の top を返す要素を置く */
+  /** スクロールする祖先の中に、今の top を返却する要素を配置する */
   const placeInScroller = (now: number): { scroller: HTMLDivElement; element: HTMLTextAreaElement } => {
     const scroller = append("div", { style: "overflow-y: auto; height: 100px" });
     const element = document.createElement("textarea");
@@ -190,7 +190,7 @@ describe("restoreAnchor", () => {
     return { scroller, element };
   };
 
-  // ずれた分だけ送る（正常系）
+  // ずれた分だけ送信する（正常系）
   test("restore_anchor", () => {
     // 準備
     const { scroller, element } = placeInScroller(130);
@@ -202,7 +202,7 @@ describe("restoreAnchor", () => {
     expect(useRefreshHoldStore.getState().anchor).toBeNull();
   });
 
-  // 帯を消して上へずれた分だけ戻す（正常系）
+  // バーを削除して上へずれた分だけ戻す（正常系）
   test("restore_anchor_when_released", () => {
     // 準備
     const { scroller, element } = placeInScroller(100);

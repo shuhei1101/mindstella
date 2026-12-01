@@ -10,7 +10,7 @@ export type AddSession = { kind: Kind; target: string | null };
 type EditSessionState = {
   adding: AddSession | null;
   blocked: BlockedEdit[];
-  /** まとめて保存した件数（通知を消すと null） */
+  /** まとめて保存した件数（通知を削除すると null） */
   saved: number | null;
   startAdd: (kind: Kind) => void;
   openAdded: (kind: Kind, target: string) => void;

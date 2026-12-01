@@ -3,14 +3,14 @@ import { create } from "zustand";
 
 import { workspaceKey } from "@/shared/core/workspace-path";
 
-/** 左のパネル（コメントの一覧・保存待ちのパネル・表示の設定）の幅の決まり（px） */
+/** 左のパネル（コメントの一覧・保存待ちのパネル・表示の設定）の幅の決定し（px） */
 export const LEFT_PANEL_WIDTH = { default: 384, min: 320, step: 16, resizableFrom: 901 } as const;
 
-/** 詳細パネルの幅の決まり（px） */
+/** 詳細パネルの幅の決定し（px） */
 export const DETAIL_PANEL_WIDTH = { default: 640, min: 480, step: 16, resizableFrom: 901 } as const;
 
 /** 左のパネルと詳細パネルの上限の、表示の幅に対する比 */
-export const PANEL_MAX_RATIO = 2 / 3;
+export const PANEL_MAX_RATIO = 4 / 5;
 
 /** 左のパネルの幅を残す sessionStorage のキー（workspaceKey で末尾にワークスペースの ID を付ける） */
 export const LEFT_PANEL_WIDTH_KEY = "mindmap-left-panel-width";
@@ -33,10 +33,10 @@ const storeWidth = (key: string, width: number): void => {
   }
 };
 
-/** 詳細パネルの上限（表示の幅の 2/3。左のパネルの幅も本文に残す幅も引かない。下限を下回るときは下限） */
+/** 詳細パネルの上限（表示の幅の 4/5。左のパネルの幅も本文に残す幅も引かない。下限を下回るときは下限） */
 export const detailPanelMax = (viewport: number): number => Math.max(Math.floor(viewport * PANEL_MAX_RATIO), DETAIL_PANEL_WIDTH.min);
 
-/** 左のパネルの上限（表示の幅の 2/3。詳細パネルの幅も本文に残す幅も引かない。下限を下回るときは下限） */
+/** 左のパネルの上限（表示の幅の 4/5。詳細パネルの幅も本文に残す幅も引かない。下限を下回るときは下限） */
 export const leftPanelMax = (viewport: number): number => Math.max(Math.floor(viewport * PANEL_MAX_RATIO), LEFT_PANEL_WIDTH.min);
 
 type PanelWidthState = {

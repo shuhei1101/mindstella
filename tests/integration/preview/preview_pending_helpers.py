@@ -1,4 +1,4 @@
-"""書き込みのボタンの待つ間を確かめる画面の結合テストの補助（要求を留める・2 回押す・待つ間の見た目を確かめる）。"""
+"""書き込みのボタンの待つ間を確認する画面の結合テストの補助（要求を留める・2 回押す・待つ間の確認した目を確認する）。"""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ __all__ = ["HeldRequests", "assert_waiting", "hold_requests", "press_twice"]
 # 回るマーカーを出すまでの待ち（1 秒）を超えるミリ秒
 SPINNER_SHOWN_MS = 1200
 
-# 留めた要求の数が増えないことを確かめて待つミリ秒
+# 留めた要求の数が増えないことを確認して待つミリ秒
 SETTLE_MS = 500
 
 # 回るマーカーの要素
@@ -54,7 +54,7 @@ def press_twice(button: Locator) -> None:
 
 
 def assert_waiting(page: Page, button: Locator, held: HeldRequests, width: float) -> None:
-    """要求が 1 件だけ届き、待つ間はボタンが押せず、1 秒を超えると回るマーカーを出し、幅が押す前と同じかを確かめる。"""
+    """要求が 1 件だけ届き、待つ間はボタンが押せず、1 秒を超えると回るマーカーを出し、幅が押す前と同じかを確認する。"""
     # 1 秒未満: 押せないが、回るマーカーはまだ出さない
     page.wait_for_timeout(SETTLE_MS)
     assert len(held.routes) == 1

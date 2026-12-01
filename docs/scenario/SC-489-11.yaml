@@ -201,6 +201,80 @@ scenarios:
       - サーバーが mdmark のライセンスの本文へ出した要求の回数が、非機能要件『配る書き出しの取り直し』の要求の上限の 3 回である
       - 書き出す先のファイルの中身が、呼ぶ前と同じである
     test: test_error_when_cdn_keeps_failing
+  - name: 正常シナリオ（動画・音声・画像を埋め込んだ資料を配る）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを立て、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）。ブラウザは外への通信を全て止めて、書き出した HTML を開く
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 数秒の mp4 の動画・mp3 の音声・png の画像
+        notes: '`files/clip.mp4`・`files/voice.mp3`・`files/shot.png` に配置する'
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: 本文に `![完成した動画](../files/clip.mp4)`・`![読み上げ](../files/voice.mp3)`・`![画面](../files/shot.png)` を持つ
+      - name: 書き出す先
+        description: ワークスペースの外の一時フォルダの中のパス `share.html`
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CC as MindStella のセッション
+        participant SV as サーバー
+        participant WS as ワークスペース
+        participant P as 配る書き出し（通信を止めたブラウザ）
+
+        CC->>SV: 配る書き出し
+        SV->>WS: 全ての YAML・docs/・本文が指す files/ のファイルを読む
+        SV->>SV: 画像を HTML に埋め、動画・音声を書き出す先の隣の share_files/ へコピーする
+        SV-->>CC: 書き出したファイルのパス
+        U->>P: 書き出したファイルを開き、A-1 の詳細パネルを開く
+        P-->>U: 画像と、再生バーを持つ動画・音声を描いた本文
+        U->>P: 動画と音声の再生を押す
+        P-->>U: 再生される動画と音声
+      ```
+
+      <!-- /map -->
+    expected:
+      - 書き出す先に `share.html` と、`clip.mp4`・`voice.mp3` を持つ `share_files/` がある。`shot.png` は `share_files/` に無い
+      - '`share_files/` の `clip.mp4`・`voice.mp3` の中身が、ワークスペースの `files/` のファイルと同じ'
+      - A-1 の詳細パネルで、画像が `data:` URL で描かれ、動画と音声が `share_files/` から再生される
+      - 開いてから操作を終えるまでに、ブラウザが外へ出した要求が 0 件
+      - ワークスペースの全てのファイルの中身が、呼ぶ前と同じ
+    test: test_normal_when_media_exported
+  - name: 異常シナリオ（埋め込んだファイルが無い）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: 本文に `![完成した動画](../files/missing.mp4)` を持ち、`files/missing.mp4` は配置しない
+      - name: 書き出す先
+        description: ワークスペースの外の一時フォルダの中に、一度配る書き出しを書き出したファイル `share.html`
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        CC->>SV: 配る書き出し
+        SV->>WS: 本文が指す files/ のファイルを読む
+        SV->>SV: missing.mp4 が無い
+        SV-->>CC: 読み込めないファイルの資料の ID と本文のパスを示すエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 配る書き出しのツールがエラーを返し、本文に A-1 と `../files/missing.mp4` がある
+      - 書き出す先の `share.html` の中身が呼ぶ前と同じで、`share_files/` が作られていない
+    test: test_error_when_embedded_file_missing
 lead: 利用者が、記録を見るだけの 1 枚の HTML（配る書き出し）に書き出してもらい、ネットにつながらない端末のブラウザで開いて読む単一ユースケース。
 issue: 19
 test_file: tests/e2e/単一ユースケース/test_preview_export.py
@@ -214,10 +288,12 @@ trigger: 利用者が記録を人に渡したいと言う
 preconditions:
   - ワークスペースが作成済みである
   - 起動スクリプトで立ち上げ、mindstella の MCP のツールが使える
-success_guarantee: 書き出す先に、記録のデータ・画面・描画のライブラリを全て中に持つ 1 枚の HTML があり、ネットにつながらないブラウザで開いて記録を読める。
-minimal_guarantee: YAML がスキーマに合わないときは、書き出す先のファイルを書き換えない。
+success_guarantee: 書き出す先に、記録のデータ・画面・描画のライブラリを全て中に持つ 1 枚の HTML があり、ネットにつながらないブラウザで開いて記録を読める。資料の本文が埋め込んだ画像は HTML の中に、動画・音声は書き出す先の隣の `{名前}_files/` にあり、書き出した先で再生できる。
+minimal_guarantee: YAML がスキーマに合わないときと、資料の本文が埋め込んだファイルが無いときは、書き出す先のファイルと `{名前}_files/` を書き換えない。
 frequency: 記録を人に渡すときに数回
 priority: 中
 notes:
   E2E の範囲: タブ・表示形式の切り替え・絞り込み・検索・ライトとダークは、サーバーが配るプレビューと同じ React の画面のソースから作るため、それぞれの単一ユースケースの E2E が確かめる。このユースケースは、描画のライブラリを使う画面（本文・図）が通信なしで描けることを確かめる
   検討事項の案: セットアップの検討事項は、単一ユースケース『記録の追加と更新』の補足「検討事項の案」の構造で作る
+  埋め込んだファイル: 画像は `data:` URL にして HTML に埋め、動画・音声は書き出す先の隣の `{名前}_files/` へコピーする（mdmark の書き出しと同じ扱い）。`{名前}_files/` が既にあるときは、同じ名前のファイルを上書きし、ほかのファイルは残す。配る書き出しの中で資料を HTML でエクスポートするときは、`files/` を読めないため、動画・音声は配る書き出しの `{名前}_files/` を指す参照のまま 1 枚の HTML に入れる
+visibility: internal

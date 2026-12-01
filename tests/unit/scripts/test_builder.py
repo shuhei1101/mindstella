@@ -40,13 +40,13 @@ BUILT_AT = "2026-10-02T08:00:00+00:00"
 
 
 def _read_embedded(html: str) -> dict[str, Any]:
-    """HTML の mindmap-data の要素の中身を JSON として読む。"""
+    """HTML の mindmap-data の要素の中身を JSON として読み込む。"""
     inner = html.split(builder.DATA_OPEN, 1)[1].split("</script>", 1)[0]
     return json.loads(inner)
 
 
 def test_read_records(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """その場で読んだ記録を返す（正常系）。"""
+    """その場で読み込んだ記録を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -67,7 +67,7 @@ def test_read_records(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
 def test_read_records_when_schema_mismatch(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """スキーマに合わなければ返さない（異常系）。"""
+    """スキーマに合わなければ返却しない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", status="完了"))
     # 実行・検証
@@ -77,14 +77,14 @@ def test_read_records_when_schema_mismatch(
 
 
 def _settings_with_kinds(base: dict[str, Any], kinds: list[str] | None) -> dict[str, Any] | None:
-    """表示する種類の既定を kinds にした設定を返す。kinds が None なら None を返す。"""
+    """表示する種類の既定を kinds にした設定を返却する。kinds が None なら None を返却する。"""
     if kinds is None:
         return None
     return {**base, "display": {"visible_kinds": kinds}}
 
 
 def _read_records_or_lines(root: Path, last_settings: dict[str, Any] | None) -> dict[str, Any]:
-    """記録を読んで返す。SchemaMismatchError のときは lines だけを持つ辞書で返す。"""
+    """記録を読み込んで返却する。SchemaMismatchError のときは lines だけを持つ辞書で返却する。"""
     try:
         return builder.read_records(root, last_settings=last_settings, now=lambda: BUILT_AT)
     except SchemaMismatchError as error:
@@ -105,7 +105,7 @@ def test_read_records_when_settings_invalid(
     expected_kinds: list[str] | None,
     problem_key: str,
 ) -> None:
-    """config.yaml だけが合わなければ最後に通った設定で返す（正常系）。"""
+    """config.yaml だけが合わなければ最後に通った設定で返却する（正常系）。"""
     # 準備
     root = make_workspace(settings=_settings_with_kinds(valid_settings, ["rainbow"]))
     last_settings = _settings_with_kinds(valid_settings, last_kinds)
@@ -145,6 +145,7 @@ def test_collect_preview_data(make_workspace: MakeWorkspace, make_item: MakeItem
         "built_at",
         "settings_problem",
         "mdmark_ref",
+        "favorites",
     }
     assert data["mdmark_ref"] == "develop"
     assert data["bodies"] == {"../docs/A-1.mark.md": "資料の本文\n"}
@@ -155,7 +156,7 @@ def test_collect_preview_data(make_workspace: MakeWorkspace, make_item: MakeItem
 def test_collect_preview_data_with_html_body(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """HTML の本文は原文を bodies に、行の印つきを marked_bodies に入れる（正常系）。"""
+    """HTML の本文は原文を bodies に、行のマーカーつきを marked_bodies に入れる（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", body="../docs/A-1.mark.md"),
@@ -230,8 +231,43 @@ def test_collect_preview_data_turn_point(
     # 検証
     assert (data["changes"]["turn_seq"], data["changes"]["turn_at"]) == expected
 
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        pytest.param(None, [], id="missing"),
+        pytest.param(
+            "items:\n- id: D-1\n  added: '2026-11-28T00:00:00+00:00'\n- id: D-9\n  added: '2026-11-28T00:01:00+00:00'\n",
+            ["D-1", "D-9"],
+            id="recorded",
+        ),
+    ],
+)
+def test_collect_preview_data_with_favorites(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    content: str | None,
+    expected: list[str],
+) -> None:
+    """お気に入りを favorites に入れる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    _write_text_if_given(root / RECORD_DIR / "favorites.yaml", content)
+    workspace = store.load_workspace(root)
+    # 実行
+    data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
+    # 検証
+    assert data["favorites"] == expected
+
+
+def _write_text_if_given(path: Path, content: str | None) -> None:
+    """中身を引き渡されたときだけファイルを書き込む（None はファイルを作らない）。"""
+    if content is None:
+        return
+    path.write_text(content, encoding="utf-8")
+
 def test_escape_for_script() -> None:
-    """置き換えた文字列は </script> を含まず、JSON として読むと元に戻る（正常系）。"""
+    """置き換えた文字列は </script> を含まず、JSON として読み込むと元に戻る（正常系）。"""
     # 準備
     original = {"a": "</script>&<b>"}
     json_text = json.dumps(original, ensure_ascii=False)
@@ -245,7 +281,7 @@ def test_escape_for_script() -> None:
 
 
 def test_derive_preview_values(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """着手できる検討事項だけを返し、削除した値を持たない（正常系）。"""
+    """着手できる検討事項だけを返却し、削除した値を持たない（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", status="決定済み", options=ADOPTED_OPTIONS),
@@ -260,25 +296,25 @@ def test_derive_preview_values(make_workspace: MakeWorkspace, make_item: MakeIte
     assert derived == {"ready": ["D-2", "D-4"]}
 
 
-# 配る書き出しのテストが libraries.json に置く描画のライブラリ（実物の VENDOR_LIBRARIES にあるパッケージ）
+# 配る書き出しのテストが libraries.json に配置する描画のライブラリ（実物の VENDOR_LIBRARIES にあるパッケージ）
 MARKED_SCRIPTS: list[Script] = [("marked", b"/* marked */")]
 
 # 配る書き出しのテストが取る mdmark の中身（JavaScript・CSS）
 MDMARK: Mdmark = (b"/* mdmark */", b".mdmark{}")
 
-# 組み立てのテストの mdmark の ref と中身（ライセンスはプレビューのフォルダのファイルから読み、束ねた依存は取る）
+# 組み立てのテストの mdmark の ref と中身（ライセンスはプレビューのフォルダのファイルから読み込み、グループ化した依存は取る）
 MDMARK_VERSION = "v0.13.0"
 MODULE: Mdmark = (b"/* m */", b".m{}")
 
-# 手元の HTTP サーバーが 200 で返す本文
+# 手元の HTTP サーバーが 200 で返却する本文
 SERVED_BODY = b"abc"
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
-    """/a.js は 200 で本文を、/no-content は 204 を返し、それ以外は 404 を返す手元の HTTP サーバーの処理。
+    """/a.js は 200 で本文を、/no-content は 204 を返却し、それ以外は 404 を返却する手元の HTTP サーバーの処理。
 
-    /flaky-{状態コード} は 1 回目だけその状態コード（429 は `Retry-After: 1` を付ける）で、2 回目から 200 で本文を返す。
-    /always-403 は何回でも 403 を返す。パスごとの要求の回数を `requests` に数える。
+    /flaky-{状態コード} は 1 回目だけその状態コード（429 は `Retry-After: 1` を付ける）で、2 回目から 200 で本文を返却する。
+    /always-403 は何回でも 403 を返却する。パスごとの要求の回数を `requests` に数える。
     """
 
     requests: ClassVar[Counter[str]] = Counter()
@@ -287,7 +323,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         """GET を受けて、パスで 200 か 404 かを決める。"""
         self.requests[self.path] += 1
         if self.path.startswith("/flaky-") and self.requests[self.path] == 1:
-            # 1 回目だけ一時的な失敗を返す
+            # 1 回目だけ一時的な失敗を返却する
             status = int(self.path.removeprefix("/flaky-"))
             self.send_response(status)
             if status == 429:
@@ -327,13 +363,13 @@ def _failing_fetch(url: str) -> bytes:
 
 
 def _assert_in_order(text: str, parts: list[str]) -> None:
-    """parts の各文字列が、text の中にこの順で現れることを確かめる。"""
+    """parts の各文字列が、text の中にこの順で現れることを確認する。"""
     positions = [text.index(part) for part in parts]
     assert positions == sorted(positions)
 
 
 def _export_responses() -> dict[str, bytes]:
-    """配る書き出しで取る URL → 中身（marked・mdmark の配布ファイルとライセンスの本文）を返す。"""
+    """配る書き出しで取る URL → 中身（marked・mdmark の配布ファイルとライセンスの本文）を返却する。"""
     responses = make_responses(MARKED_SCRIPTS, mdmark=MDMARK)
     responses[mdmark_url("THIRD_PARTY_LICENSES.txt")] = "束ねた本文".encode()
     return responses
@@ -341,7 +377,7 @@ def _export_responses() -> dict[str, bytes]:
 
 @pytest.fixture
 def export_preview_dir(tmp_path: Path) -> Path:
-    """書き出し用のビルド・marked の 1 行の libraries.json・React の画面のライセンスを置いたプレビューのフォルダを返す。"""
+    """書き出し用のビルド・marked の 1 行の libraries.json・React の画面のライセンスを配置したプレビューのフォルダを返却する。"""
     folder = tmp_path / "preview"
     write_export_preview_dir(folder, MARKED_SCRIPTS)
     return folder
@@ -349,7 +385,7 @@ def export_preview_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def local_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
-    """127.0.0.1 の空きポートで HTTP サーバーを立て、`http://127.0.0.1:{ポート}` を返す。"""
+    """127.0.0.1 の空きポートで HTTP サーバーを起動し、`http://127.0.0.1:{ポート}` を返却する。"""
     # 環境のプロキシを通さずに、手元のサーバーへ届かせる
     monkeypatch.setenv("no_proxy", "127.0.0.1")
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
@@ -365,7 +401,7 @@ def local_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
 
 @pytest.fixture
 def closed_url(monkeypatch: pytest.MonkeyPatch) -> str:
-    """誰も待ち受けていないポートの URL を返す。"""
+    """誰も待ち受けていないポートの URL を返却する。"""
     # 環境のプロキシを通さずに、手元のポートへ届かせる
     monkeypatch.setenv("no_proxy", "127.0.0.1")
     monkeypatch.setenv("NO_PROXY", "127.0.0.1")
@@ -377,7 +413,7 @@ def closed_url(monkeypatch: pytest.MonkeyPatch) -> str:
 
 @pytest.fixture
 def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    """取り直しの `time.sleep` を待たずに秒数を記録する差し替えにし、`random.uniform` を上限を返す差し替えにして、記録を返す。"""
+    """取り直しの `time.sleep` を待たずに秒数を記録する差し替えにし、`random.uniform` を上限を返却する差し替えにして、記録を返却する。"""
     recorded: list[float] = []
     monkeypatch.setattr(builder.time, "sleep", recorded.append)
     monkeypatch.setattr(builder.random, "uniform", lambda low, high: high)
@@ -385,7 +421,7 @@ def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 
 def test_replace_file(tmp_path: Path) -> None:
-    """中身を書いて置き換える（正常系）。"""
+    """中身を書き込んで置き換える（正常系）。"""
     # 準備
     path = tmp_path / "a.html"
     path.write_text("古い", encoding="utf-8")
@@ -406,6 +442,80 @@ def test_replace_file_when_parent_missing(tmp_path: Path) -> None:
     assert not (tmp_path / "無い").exists()
 
 
+def test_plan_embedded_files(make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path) -> None:
+    """画像と動画・音声を振り分ける（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"),
+        make_item("A-2", body="../docs/A-2.html"),
+        bodies={
+            "A-1.mark.md": "![図](../files/shot.PNG)\n\n![録画](../files/clip.mp4#t=3)\n\n![声](../files/voice.mp3)\n",
+            "A-2.html": '<img src="../files/other.png">\n',
+        },
+    )
+    files = root / "files"
+    files.mkdir()
+    (files / "shot.PNG").write_bytes(b"\x89PNG")
+    (files / "clip.mp4").write_bytes(b"mp4")
+    (files / "voice.mp3").write_bytes(b"mp3")
+    (files / "other.png").write_bytes(b"png")
+    workspace = store.load_workspace(root)
+    # 実行
+    plan = builder.plan_embedded_files(workspace, out=tmp_path / "配る.html")
+    # 検証
+    assert plan.replacements["../files/shot.PNG"] == "data:image/png;base64,iVBORw=="
+    assert plan.replacements["../files/clip.mp4#t=3"] == "./配る_files/clip.mp4#t=3"
+    assert plan.replacements["../files/voice.mp3"] == "./配る_files/voice.mp3"
+    assert "../files/other.png" not in plan.replacements
+    assert plan.copies == [(files / "clip.mp4", "clip.mp4"), (files / "voice.mp3", "voice.mp3")]
+    assert plan.missing == []
+
+
+def test_plan_embedded_files_when_missing(
+    make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path
+) -> None:
+    """無いファイルとフォルダの外部を指すパスを missing にする（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"),
+        bodies={"A-1.mark.md": "![録画](../files/missing.mp4)\n\n![設定](../files/../config.yaml)\n"},
+    )
+    (root / "files").mkdir()
+    workspace = store.load_workspace(root)
+    # 実行
+    plan = builder.plan_embedded_files(workspace, out=tmp_path / "配る.html")
+    # 検証
+    assert plan.missing == [("A-1", "../files/missing.mp4"), ("A-1", "../files/../config.yaml")]
+
+
+def test_copy_embedded_files(tmp_path: Path) -> None:
+    """同じ名前を置き換え、ほかのファイルを残す（正常系）。"""
+    # 準備
+    source = tmp_path / "files"
+    (source / "打ち合わせ").mkdir(parents=True)
+    (source / "clip.mp4").write_bytes(b"new clip")
+    (source / "打ち合わせ" / "voice.mp3").write_bytes(b"voice")
+    dest = tmp_path / "配る_files"
+    dest.mkdir()
+    (dest / "clip.mp4").write_bytes(b"old clip")
+    (dest / "old.mp3").write_bytes(b"old")
+    copies = [(source / "clip.mp4", "clip.mp4"), (source / "打ち合わせ" / "voice.mp3", "打ち合わせ/voice.mp3")]
+    # 実行
+    builder.copy_embedded_files(copies, out=tmp_path / "配る.html")
+    # 検証
+    assert (dest / "clip.mp4").read_bytes() == b"new clip"
+    assert (dest / "打ち合わせ" / "voice.mp3").read_bytes() == b"voice"
+    assert (dest / "old.mp3").read_bytes() == b"old"
+
+
+def test_copy_embedded_files_when_empty(tmp_path: Path) -> None:
+    """コピーが無ければフォルダを作らない（正常系）。"""
+    # 実行
+    builder.copy_embedded_files([], out=tmp_path / "配る.html")
+    # 検証
+    assert not (tmp_path / "配る_files").exists()
+
+
 def test_export_preview(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
@@ -413,7 +523,7 @@ def test_export_preview(
     export_preview_dir: Path,
     tmp_path: Path,
 ) -> None:
-    """記録と取ったライブラリとライセンスの表示を持つ HTML を out に書き、ワークスペースは触らない（正常系）。"""
+    """記録と取ったライブラリとライセンスの表示を持つ HTML を out に書き込み、ワークスペースは触らない（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"),
@@ -440,6 +550,33 @@ def test_export_preview(
     assert "href=" not in html
     assert builder.LICENSES_OPEN in html
     assert snapshot_tree(root) == before
+
+
+def test_export_preview_with_embedded_files(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    export_preview_dir: Path,
+    tmp_path: Path,
+) -> None:
+    """`<…>` で囲んだパスとタイトル付きのパスも、囲みとタイトルを残してパスだけを置き換える（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"),
+        bodies={"A-1.mark.md": '![録画](<../files/a b.mp4>)\n\n![図](../files/shot.png "説明")\n'},
+    )
+    files = root / "files"
+    files.mkdir()
+    (files / "a b.mp4").write_bytes(b"mp4")
+    (files / "shot.png").write_bytes(b"\x89PNG")
+    workspace = store.load_workspace(root)
+    out = tmp_path / "配る.html"
+    fetch, _calls = make_fetch(_export_responses())
+    # 実行
+    builder.export_preview(workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch)
+    # 検証
+    body = _read_embedded(out.read_text(encoding="utf-8"))["bodies"]["../docs/A-1.mark.md"]
+    assert body == '![録画](<./配る_files/a b.mp4>)\n\n![図](data:image/png;base64,iVBORw== "説明")\n'
+    assert (tmp_path / "配る_files" / "a b.mp4").read_bytes() == b"mp4"
 
 
 def test_export_preview_when_schema_mismatch(
@@ -494,7 +631,7 @@ def test_export_preview_when_out_dir_missing(
     export_preview_dir: Path,
     tmp_path: Path,
 ) -> None:
-    """out の親のフォルダが無ければ書かない（異常系）。"""
+    """out の親のフォルダが無ければ書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
@@ -524,7 +661,7 @@ def test_validate_export_out_when_invalid(tmp_path: Path) -> None:
 
 
 def test_fetch_url(local_server: str) -> None:
-    """本文を返す（正常系）。"""
+    """本文を返却する（正常系）。"""
     # 実行
     body = builder.fetch_url(f"{local_server}/a.js")
     # 検証
@@ -570,7 +707,7 @@ def test_fetch_url_when_unreachable(
 def test_fetch_url_when_transient_failure(
     local_server: str, waits: list[float], path: str, expected_waits: list[float]
 ) -> None:
-    """一時的な失敗の後に取り直して本文を返す（正常系）。"""
+    """一時的な失敗の後に取り直して本文を返却する（正常系）。"""
     # 実行
     body = builder.fetch_url(f"{local_server}{path}")
     # 検証
@@ -591,7 +728,7 @@ def test_fetch_url_when_retries_exhausted(local_server: str, waits: list[float])
 
 
 def test_format_licenses() -> None:
-    """ライブラリごとに名前・版・著作権・ライセンス・入手先・本文を並べる（正常系）。"""
+    """ライブラリごとに名前・バージョン・著作権・ライセンス・入手先・本文を並べる（正常系）。"""
     # 準備
     first = builder.LicenseBlock(
         library=make_library(
@@ -666,7 +803,7 @@ def test_mdmark_dist_url(ref: str, path: str, expected: str) -> None:
 
 
 def test_load_libraries(tmp_path: Path) -> None:
-    """一覧を並びの順に読む（正常系）。"""
+    """一覧を並びの順に読み込む（正常系）。"""
     # 準備
     scripts: list[Script] = [("b", b"/* b */"), ("a", b"/* a */")]
     write_export_preview_dir(tmp_path, scripts)
@@ -715,7 +852,7 @@ def test_libraries_match_vendor_libraries() -> None:
     assert [builder.MDMARK_PACKAGE, *(script.package for script in scripts)] == [
         library.package for library in libraries
     ]
-    # ライセンスの本文は、取る（license_path）か読む（license_file）かのちょうど一方
+    # ライセンスの本文は、取る（license_path）か読み込む（license_file）かのちょうど一方
     assert [
         library.package
         for library in libraries
@@ -735,7 +872,7 @@ ASSEMBLE_SCRIPTS: list[Script] = [("a", b"/* a */"), ("b", b"/* b */")]
 
 
 def _assemble_mdmark_library() -> builder.VendorLibrary:
-    """ライセンスをプレビューのフォルダの licenses/m.txt から読み、束ねた依存のライセンスを dist/T.txt から取る mdmark を返す。"""
+    """ライセンスをプレビューのフォルダの licenses/m.txt から読み込み、グループ化した依存のライセンスを dist/T.txt から取る mdmark を返却する。"""
     return make_library(
         builder.MDMARK_PACKAGE,
         license_path=None,
@@ -747,7 +884,7 @@ def _assemble_mdmark_library() -> builder.VendorLibrary:
 def _assemble_preview_dir(
     tmp_path: Path, html: str | None = None, scripts: list[Script] = ASSEMBLE_SCRIPTS
 ) -> Path:
-    """組み立てのテストのプレビューのフォルダ（scripts の libraries.json と licenses/m.txt）を返す。"""
+    """組み立てのテストのプレビューのフォルダ（scripts の libraries.json と licenses/m.txt）を返却する。"""
     folder = tmp_path / "preview"
     write_export_preview_dir(folder, scripts, html)
     (folder / "licenses" / "m.txt").write_text("本文 m", encoding="utf-8")
@@ -755,7 +892,7 @@ def _assemble_preview_dir(
 
 
 def _assemble_responses(scripts: list[Script]) -> dict[str, bytes]:
-    """組み立てのテストで取る URL → 中身（mdmark・配布ファイル・ライセンスの本文）を返す。"""
+    """組み立てのテストで取る URL → 中身（mdmark・配布ファイル・ライセンスの本文）を返却する。"""
     responses = make_responses(scripts, mdmark=MODULE, mdmark_ref=MDMARK_VERSION)
     responses[mdmark_url("T.txt", MDMARK_VERSION)] = "束ねた本文 m".encode()
     return responses

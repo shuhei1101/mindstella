@@ -63,7 +63,7 @@ describe("useUnreadSetIds", () => {
     expect(result.current).toEqual(["V-3", "V-2"]);
   });
 
-  // ほかのタブが既読を書き換えたら読み直し、相手の既読を上書きしない（正常系）
+  // ほかのタブが既読を書き換えたら再読み込みし、相手の既読を上書きしない（正常系）
   test("use_unread_set_ids_when_other_tab_writes", async () => {
     // 準備
     const { markRead, useUnreadSetIds } = await loadStore();

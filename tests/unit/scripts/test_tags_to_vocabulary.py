@@ -1,4 +1,4 @@
-"""migrations/v0.10.0/scripts/tags_to_vocabulary.py（使っているタグを語彙へ登録する変換）の単体テスト。"""
+"""migrations/v0.10.0/scripts/tags_to_vocabulary.py（使用しているタグを語彙へ登録する変換）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -22,13 +22,13 @@ from workspace_fixtures import RECORD_DIR
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.10.0" / "scripts" / "tags_to_vocabulary.py"
 
-# 変換が書くファイルの、ワークスペースからの相対パス
+# 変換が書き込むファイルの、ワークスペースからの相対パス
 CONFIG_PATH = f"{RECORD_DIR}/config.yaml"
 
 
 @pytest.fixture
 def tags_to_vocabulary(scripts_dir: Path) -> ModuleType:
-    """版のフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_10_0_tags_to_vocabulary", path)
     assert spec is not None
@@ -39,7 +39,7 @@ def tags_to_vocabulary(scripts_dir: Path) -> ModuleType:
 
 
 def _read_config(root: Path) -> dict[str, Any]:
-    """ワークスペースの config.yaml を読む。"""
+    """ワークスペースの config.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
 
@@ -51,7 +51,7 @@ def test_tags_to_vocabulary(
     write_threads: WriteThreads,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """項目とスレッドのタグを重なりなく名前の順で語彙へ書く（正常系）。"""
+    """項目とスレッドのタグを重なりなく名前の順で語彙へ書き込む（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", tags=["保存", "通知"]), make_item("N-1", tags=["脱線", "保存"])
@@ -84,7 +84,7 @@ def test_tags_to_vocabulary_when_existing(
     make_item: MakeItem,
     valid_settings: dict[str, Any],
 ) -> None:
-    """既にある語彙の説明を残し、無いタグだけを足す。もう一度当てても変えない（正常系）。"""
+    """既にある語彙の説明を残し、無いタグだけを追加する。もう一度当てても変えない（正常系）。"""
     # 準備
     settings = {**valid_settings, "tags": [{"name": "保存", "summary": "s"}]}
     root = make_workspace(make_item("D-1", tags=["保存", "通知"]), settings=settings)
@@ -104,7 +104,7 @@ def test_tags_to_vocabulary_when_no_tags(
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """タグを使っていなければ書かない（正常系）。"""
+    """タグを使用していなければ書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = snapshot_tree(root)
@@ -122,7 +122,7 @@ def test_tags_to_vocabulary_when_broken(
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """設定の形が崩れていれば移さない（異常系）。"""
+    """設定の構造が崩れていれば移さない（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", tags=["保存"]), raw_files={"config.yaml": "- 保存\n- 通知\n"}

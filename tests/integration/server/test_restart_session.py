@@ -1,4 +1,4 @@
-"""MindStella のセッションの起動し直し（POST /workspaces/{id}/sessions/{session}/restart）の結合テスト。"""
+"""MindStella のセッションの再起動し（POST /workspaces/{id}/sessions/{session}/restart）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -13,13 +13,13 @@ from session_fixtures import FakeBalancerApi, SessionWorld, wait_until
 
 from .test_work_done_notify import FakeWebhook
 
-# 起動し直しが終わるまで待つ秒数
+# 再起動しが終わるまで待つ秒数
 RESTARTED_WAIT_SEC = 30.0
 
-# 状態に書く MindStella のセッションの ID（落ちていることにする）
+# 状態に書き込む MindStella のセッションの ID（落ちていることにする）
 CRASHED_SESSION_ID = "S-0123456789ab"
 
-# 状態に書く Claude Code の session_id
+# 状態に書き込む Claude Code の session_id
 RECORDED_CLAUDE_SESSION_ID = "c-recorded"
 
 # Webhook の設定のファイルの場所を受ける環境変数
@@ -57,19 +57,19 @@ def _transcript(config_dir: Path, folder: Path, claude_session_id: str) -> Path:
 
 
 def _restart(world: SessionWorld, workspace_id: str, session_id: str) -> tuple[int, dict[str, Any]]:
-    """起動し直しの API を呼ぶ。"""
+    """再起動しの API を呼ぶ。"""
     return world.api("POST", f"/workspaces/{workspace_id}/sessions/{session_id}/restart")
 
 
 def _session(world: SessionWorld, workspace_id: str) -> dict[str, Any]:
-    """session.json を読む（無ければテストを止める）。"""
+    """session.json を読み込む（無ければテストを止める）。"""
     session = world.read_session(workspace_id)
     assert session is not None
     return session
 
 
 def _running(world: SessionWorld, config_dir: Path | None = None) -> tuple[str, str, str]:
-    """MindStella のセッションを起動し、ワークスペースの ID・MindStella のセッションの ID・Claude Code の session_id を返す。
+    """MindStella のセッションを起動し、ワークスペースの ID・MindStella のセッションの ID・Claude Code の session_id を返却する。
 
     config_dir があれば、そのアカウントを指定して起動する。
     """
@@ -82,7 +82,7 @@ def _running(world: SessionWorld, config_dir: Path | None = None) -> tuple[str, 
 
 
 def _crashed(world: SessionWorld, config_dir: Path, **values: Any) -> str:
-    """ワークスペースを作り、落ちた MindStella のセッションの状態を書いて、ワークスペースの ID を返す。"""
+    """ワークスペースを作り、落ちた MindStella のセッションの状態を書き込んで、ワークスペースの ID を返却する。"""
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(
         workspace_id,
@@ -96,7 +96,7 @@ def _crashed(world: SessionWorld, config_dir: Path, **values: Any) -> str:
 
 
 def _webhook_env(world: SessionWorld, webhook: FakeWebhook) -> dict[str, str]:
-    """Webhook の URL を記載した設定のファイルを作り、常駐サーバーに渡す環境変数を返す。"""
+    """Webhook の URL を記載した設定のファイルを作り、常駐サーバーに引き渡す環境変数を返却する。"""
     path = world.root / "webhook.ini"
     path.write_text(f"{webhook.url}\n", encoding="utf-8")
     return {WEBHOOK_FILE_ENV: str(path)}
@@ -108,7 +108,7 @@ def _contents(webhook: FakeWebhook) -> list[str]:
 
 
 def test_normal(session_world: SessionWorld) -> None:
-    """起動中の MindStella のセッションを止め、前の会話を引き継いで同じ ID のまま起動し直す（正常系）。"""
+    """起動中の MindStella のセッションを止め、前の会話を引き継いで同じ ID のまま再起動する（正常系）。"""
     # 準備
     world = session_world
     config_dir = world.root / "account"
@@ -137,7 +137,7 @@ def test_normal(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_responding(session_world: SessionWorld) -> None:
-    """応答の終わりを待ってから止め、待つ間の一覧は restarting を返す（正常系）。"""
+    """応答の終了を待ってから止め、待つ間の一覧は restarting を返却する（正常系）。"""
     # 準備
     world = session_world
     world.set_claude_mode("responding:2")
@@ -233,7 +233,7 @@ def test_error_when_no_account(session_world: SessionWorld) -> None:
 
 
 def test_error_when_closed(session_world: SessionWorld) -> None:
-    """クローズ済みなら 409 を返し、状態を変えない（異常系）。"""
+    """クローズ済みなら 409 を返却し、状態を変えない（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -251,8 +251,8 @@ def test_error_when_closed(session_world: SessionWorld) -> None:
 def test_normal_when_usage_over_threshold(
     session_world: SessionWorld, balancer_api: FakeBalancerApi, webhook: FakeWebhook
 ) -> None:
-    """応答の終わりを待って止め、usage_threshold で通知してから前の会話を引き継いで起動し直す（正常系）。"""
-    # 準備（応答の途中で、起動し直した後はしきい値の下のアカウント B を借りる）
+    """応答の終了を待って止め、usage_threshold で通知してから前の会話を引き継いで再起動する（正常系）。"""
+    # 準備（応答の途中で、再起動した後はしきい値の下のアカウント B を借りる）
     world = session_world
     config_dir = world.root / "account"
     world.set_claude_mode("responding:2")
@@ -271,7 +271,7 @@ def test_normal_when_usage_over_threshold(
     )
     workspace_id, _session_id, first_claude = _running(world)
     _transcript(config_dir, world.folder(), first_claude)
-    # 実行（見回りが契機 usage_threshold で起動し直す）
+    # 実行（見回りが契機 usage_threshold で再起動する）
     wait_until(lambda: len(world.balancer_calls()) == 2, timeout=RESTARTED_WAIT_SEC)
     wait_until(
         lambda: (
@@ -295,7 +295,7 @@ def test_normal_when_usage_over_threshold(
 
 
 def test_normal_with_specified_account(session_world: SessionWorld) -> None:
-    """specified_account があれば、そのアカウントを --account で借りて起動し直す（正常系）。"""
+    """specified_account があれば、そのアカウントを --account で借りて再起動する（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -321,7 +321,7 @@ def test_normal_with_specified_account(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_specified_account_unavailable(session_world: SessionWorld) -> None:
-    """--account 付きの exec が 125 で終われば、指定を解除して --account を付けずに 1 回だけ起動し直す（正常系）。"""
+    """--account 付きの exec が 125 で終われば、指定を解除して --account を付けずに 1 回だけ再起動する（正常系）。"""
     # 準備
     world = session_world
     world.set_balancer_account_exit(125)
@@ -350,7 +350,7 @@ def test_normal_when_specified_account_unavailable(session_world: SessionWorld) 
 def test_error_when_rate_limited_with_release_off(
     session_world: SessionWorld, webhook: FakeWebhook
 ) -> None:
-    """release_on_limit が偽で利用上限の契機なら、止めて通知し、起動し直さずに crashed にする（異常系）。"""
+    """release_on_limit が偽で利用上限の契機なら、止めて通知し、再起動せずに crashed にする（異常系）。"""
     # 準備
     world = session_world
     world.write_home_settings("account:\n  release_on_limit: false\n")

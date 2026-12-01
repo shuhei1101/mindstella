@@ -47,7 +47,7 @@ from referencing import Registry
 from referencing.jsonschema import DRAFT202012
 from tag_text import duplicate_tag_indexes
 
-# このファイルから見た `skills/mindmap/schemas/`
+# このファイルから確認した `skills/mindmap/schemas/`
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
 
 # Registry に登録し、各種類のスキーマが `$ref` で指す共通のスキーマの名前
@@ -56,7 +56,7 @@ COMMON_SCHEMA = "common.schema.json"
 # `config.yaml` を検証するスキーマ
 SETTINGS_SCHEMA = "settings.schema.json"
 
-# 置き換える前に書く一時ファイルの拡張子（置き換えるファイルと同じフォルダに作る）
+# 置き換える前に書き込む一時ファイルの拡張子（置き換えるファイルと同じフォルダに作る）
 TEMP_SUFFIX = ".tmp"
 
 # 置き換え先が無いときの一時ファイルの権限（umask で削る前の値）
@@ -65,21 +65,21 @@ DEFAULT_FILE_MODE = 0o666
 # 一番上など、キーのパスが空のときの表記
 WHOLE_PATH = "(全体)"
 
-# 前の版の形式でスキーマに合わないときに、エラーの最後に続ける 1 行
+# 前のバージョンの形式でスキーマに合わないときに、エラーの最後に続ける 1 行
 LEGACY_HINT = "ヒント: 前の版の形式の記録は、起動スクリプトでワークスペースを開き直すと今の形式に移せます"
 
-# 記録のフォルダが無く直下に前の版の設定ファイルがあるフォルダの WorkspaceNotFoundError・WorkspaceExistsError に続ける 1 行（`{root}` はフォルダの絶対パス）
+# 記録のフォルダが無く直下に前のバージョンの設定ファイルがあるフォルダの WorkspaceNotFoundError・WorkspaceExistsError に続ける 1 行（`{root}` はフォルダの絶対パス）
 UPGRADE_HINT = (
     "ヒント: 前の版の形の記録があります。起動スクリプトで {root} を開き直すと今の版へ移し替えます"
 )
 
-# 前の版の設定だけが持つキー（`field`・タグの語彙と、v0.14.0 で削除したキー）
+# 前のバージョンの設定だけが持つキー（`field`・タグの語彙と、v0.14.0 で削除したキー）
 LEGACY_SETTING_KEYS = ("field", "tags", "goal", "phases", "playbooks", "targets", "target_label", "categories")
 
-# ワークスペースを最後に整えたときのプラグインの版を持つファイルの名前（`records_root` の下。v0.6.0 より前は直下）
+# ワークスペースを最後に整えたときのプラグインのバージョンを持つファイルの名前（`records_root` の下。v0.6.0 より前は直下）
 VERSION_FILE = "mindstella-version.ini"
 
-# プロセスをまたいだ書き換えの排他に使う空のファイルの名前（`records_root` の下）
+# プロセスをまたいだ書き換えの排他に使用する空のファイルの名前（`records_root` の下）
 LOCK_FILE = ".mindstella.lock"
 
 # 書き換えのまとまりを持つファイルの名前（`records_root` の下）
@@ -92,7 +92,7 @@ THREADS_FILE = "threads.yaml"
 EDITS_FILE = "edits.yaml"
 
 # project-index の配信元の設定のファイルの名前（`records_root` の下）
-SOURCE_CONFIG_FILE = "dev-docs.yaml"
+SOURCE_CONFIG_FILE = "project-index.yaml"
 
 # 配信の設定が指すスキーマの複製のフォルダの名前（`records_root` の下）
 SOURCE_SCHEMA_DIR = "schemas"
@@ -100,7 +100,7 @@ SOURCE_SCHEMA_DIR = "schemas"
 # 配信の設定の `paths_base`（設定のファイルのフォルダからワークスペースの直下を指し、直下の本文を配信元の基準に入れる）
 SOURCE_PATHS_BASE = ".."
 
-# `related[].type` に使える種類
+# `related[].type` に使用できる種類
 RELATED_TYPES = ("depends_on", "parent", "for", "see_also")
 
 # 種類 → 配信の設定の `documents` の行の `id`・`title` と、`lead`・`status` を持つか
@@ -135,7 +135,7 @@ DUPLICATE_TAG_DETAIL = "同じタグが既にある"
 # 項目のタグの要素を指すキーのパス
 TAG_KEY_PATTERN = re.compile(r"items\[(\d+)\]\.tags\[(\d+)\]")
 
-# 今の日時（UTC のタイムゾーン付き ISO 8601）を返す関数。テストで決めた日時を注入する
+# 今の日時（UTC のタイムゾーン付き ISO 8601）を返却する関数。テストで決めた日時を注入する
 type NowFn = Callable[[], str]
 
 
@@ -151,12 +151,13 @@ class Problem:
         "orphan_body",
         "stale_history",
         "decision_state",
+        "glossary_table",
     ]
     # ワークスペースからの相対パス
     file: str
     # 問題のある項目の ID
     id: str | None
-    # `items[0].status` の形のキーのパス
+    # `items[0].status` の構造のキーのパス
     key: str | None
     # 中身（参照先の ID・スキーマの理由など）
     detail: str
@@ -164,17 +165,17 @@ class Problem:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Workspace:
-    """読み込んだ設定・種類ごとの項目・読めなかったファイル。"""
+    """読み込んだ設定・種類ごとの項目・読み込めなかったファイル。"""
 
     # ワークスペースのフォルダ（絶対パス）
     root: Path
-    # ファイル名 → 読んだ値そのまま。YAML として読めないファイルは含めない
+    # ファイル名 → 読み込んだ値そのまま。YAML として読み込めないファイルは含めない
     raw: dict[str, Any]
-    # `config.yaml` の値。辞書でない・読めないときは空
+    # `config.yaml` の値。辞書でない・読み込めないときは空
     settings: dict[str, Any]
-    # 種類ごとの `items`（ファイルの並びのまま）。形が合わないときは空
+    # 種類ごとの `items`（ファイルの並びのまま）。構造が合わないときは空
     items: dict[Kind, list[dict[str, Any]]]
-    # YAML として読めなかったファイル
+    # YAML として読み込めなかったファイル
     load_problems: list[Problem]
     # ファイル名 → 読み込んだバイト列の要約。読み込んで raw に入れたファイルだけを持つ
     digests: dict[str, str] = field(default_factory=dict)
@@ -192,7 +193,7 @@ class ItemRef:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class BodyWrite:
-    """直下の `docs/` に書く 1 つの本文。"""
+    """直下の `docs/` に書き込む 1 つの本文。"""
 
     # 項目の `body` の値（記録のフォルダからのパス。`../docs/{ID}.mark.md`、資料の HTML の本文は `../docs/{ID}.html`）
     name: str
@@ -202,42 +203,42 @@ class BodyWrite:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Change:
-    """1 つの種類の項目の並びを丸ごと置き換える変更と、一緒に書く本文。"""
+    """1 つの種類の項目の並びを丸ごと置き換える変更と、一緒に書き込む本文。"""
 
     kind: Kind
     # 書き換えた後の `items` の並び全体
     items: list[dict[str, Any]]
     body: BodyWrite | None = None
-    # 一緒に書く `history.yaml` の `items`（項目の ID → 行）。変えないときは None
+    # 一緒に書き込む `history.yaml` の `items`（項目の ID → 行）。変えないときは None
     history: dict[str, Any] | None = None
-    # 一緒に書く `changes.yaml` の新しい中身。変えないときは None
+    # 一緒に書き込む `changes.yaml` の新規の中身。変えないときは None
     changes: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class BatchChange:
-    """複数の種類の項目の並びと複数の本文とまとまりを、一緒に書く変更。"""
+    """複数の種類の項目の並びと複数の本文とまとまりを、一緒に書き込む変更。"""
 
     # 書き換える種類 → 書き換えた後の `items` の並び全体（書き換えない種類は持たない）
     items: dict[Kind, list[dict[str, Any]]]
-    # 一緒に書く本文（同じ名前は 1 つだけ。後のものを残す）
+    # 一緒に書き込む本文（同じ名前は 1 つだけ。後のものを残す）
     bodies: list[BodyWrite] = field(default_factory=list)
-    # 一緒に書く `history.yaml` の `items`（項目の ID → 行）。変えないときは None
+    # 一緒に書き込む `history.yaml` の `items`（項目の ID → 行）。変えないときは None
     history: dict[str, Any] | None = None
-    # 一緒に書く `changes.yaml` の新しい中身。変えないときは None
+    # 一緒に書き込む `changes.yaml` の新規の中身。変えないときは None
     changes: dict[str, Any] | None = None
-    # 書き換えた後に消す本文のパス（`body` の値）
+    # 書き換えた後に削除する本文のパス（`body` の値）
     removed_bodies: list[str] = field(default_factory=list)
-    # 一緒に書く `config.yaml` の新しい中身。変えないときは None（まとめて保存が使う）
+    # 一緒に書き込む `config.yaml` の新規の中身。変えないときは None（まとめて保存が使用する）
     settings: dict[str, Any] | None = None
-    # 一緒に書く `threads.yaml` の `items`。変えないときは None（タグを付け替えたとき）
+    # 一緒に書き込む `threads.yaml` の `items`。変えないときは None（タグを付け替えたとき）
     threads: list[dict[str, Any]] | None = None
-    # 最後に書く `edits.yaml` の新しい中身。変えないときは None（まとめて保存が編集を空にする）
+    # 最後に書き込む `edits.yaml` の新規の中身。変えないときは None（まとめて保存が編集を空にする）
     edits: dict[str, Any] | None = None
 
 
 def load_workspace(root: Path) -> Workspace:
-    """設定と 7 種類の YAML を読む。読めないファイルは問題に記録して空として扱う。"""
+    """設定と 7 種類の YAML を読み込む。読み込めないファイルは問題に記録して空として扱う。"""
     root = root.resolve()
     # .mindstella/config.yaml が無いフォルダはワークスペースではない
     require_workspace(root)
@@ -256,7 +257,7 @@ def load_workspace(root: Path) -> Workspace:
         try:
             raw[file_name], digests[file_name] = _read_yaml(path)
         except yaml.YAMLError as error:
-            # YAML として読めない: 問題に記録し、raw には入れない
+            # YAML として読み込めない: 問題に記録し、raw には入れない
             load_problems.append(
                 Problem(
                     kind="schema",
@@ -279,11 +280,11 @@ def load_workspace(root: Path) -> Workspace:
 
 
 def require_workspace(root: Path) -> None:
-    """`.mindstella/config.yaml` があるかを確かめ、無ければ送る。直下に前の版の設定ファイルだけがあれば移し替えを案内する。"""
+    """`.mindstella/config.yaml` があるかを確認し、無ければ送信する。直下に前のバージョンの設定ファイルだけがあれば移し替えを案内する。"""
     # .mindstella/config.yaml がある: ワークスペース
     if (records_root(root) / SETTINGS_FILE).is_file():
         return
-    # 直下に前の版の設定ファイルだけがある: 移し替えの案内を添える
+    # 直下に前のバージョンの設定ファイルだけがある: 移し替えの案内を添える
     if (root / SETTINGS_FILE).is_file() or (root / LEGACY_SETTINGS_FILE).is_file():
         raise WorkspaceNotFoundError(
             f"ワークスペースがありません: {root}",
@@ -294,13 +295,13 @@ def require_workspace(root: Path) -> None:
 
 
 def check_settings(root: Path) -> tuple[dict[str, Any], list[Problem]]:
-    """`config.yaml` だけを読んで設定のスキーマと突き合わせ、読んだ設定と問題を返す。"""
+    """`config.yaml` だけを読み込んで設定のスキーマと突き合わせ、読み込んだ設定と問題を返却する。"""
     root = root.resolve()
     require_workspace(root)
     try:
         value, _ = _read_yaml(records_root(root) / SETTINGS_FILE)
     except yaml.YAMLError as error:
-        # YAML として読めない: 空の設定と、全体の問題 1 件を返す
+        # YAML として読み込めない: 空の設定と、全体の問題 1 件を返却する
         problem = Problem(
             kind="schema",
             file=SETTINGS_FILE,
@@ -349,14 +350,14 @@ def workspace_lock(
     with process_lock:
         root_created = records_created = False
         if create:
-            # まだ無いフォルダへ書く `init` のために、記録のフォルダごと作る
+            # まだ無いフォルダへ書き込む `init` のために、記録のフォルダごと作る
             root_created = not root.exists()
             records_created = not records.exists()
             records.mkdir(parents=True, exist_ok=True)
         else:
             # ワークスペースでないフォルダには何も作らず止める
             require(root)
-        # 記録のフォルダが無い（移す前の形）ときだけ、直下にロックのファイルを置く
+        # 記録のフォルダが無い（移す前の構造）ときだけ、直下にロックのファイルを配置する
         lock_dir = records if records.is_dir() else root
         try:
             with _open_lock_file(lock_dir) as stream:
@@ -367,11 +368,11 @@ def workspace_lock(
                 finally:
                     fcntl.flock(stream, fcntl.LOCK_UN)
         except BaseException:
-            # この鍵で作った記録のフォルダに、ロックのファイルしか無いまま失敗したときは、何も作らなかった形に戻す
+            # この鍵で作った記録のフォルダに、ロックのファイルしか無いまま失敗したときは、何も作らなかった構造に戻す
             if records_created and [path.name for path in records.iterdir()] == [LOCK_FILE]:
                 (records / LOCK_FILE).unlink()
                 records.rmdir()
-                # 無かった root も、空になったら消す
+                # 無かった root も、空になったら削除する
                 if root_created and not any(root.iterdir()):
                     root.rmdir()
             raise
@@ -387,7 +388,7 @@ def validate_workspace(workspace: Workspace, *, unchanged: Collection[str] = ())
     for problem in workspace.load_problems:
         by_file.setdefault(problem.file, []).append(problem)
     for file_name in [SETTINGS_FILE, *(spec.file for spec in KINDS.values())]:
-        # 読めなかったファイルは load_problems が持っているので突き合わせない
+        # 読み込めなかったファイルは load_problems が持っているので突き合わせない
         if file_name not in workspace.raw:
             continue
         by_file.setdefault(file_name, []).extend(
@@ -397,7 +398,7 @@ def validate_workspace(workspace: Workspace, *, unchanged: Collection[str] = ())
 
 
 def _cached_file_problems(workspace: Workspace, file_name: str, *, reuse: bool) -> list[Problem]:
-    """1 つのファイルの問題を、使えるなら前回の結果から、使えなければ検証して返し、結果を記録する。"""
+    """1 つのファイルの問題を、使用できるなら前回の結果から、使用できなければ検証して返却し、結果を記録する。"""
     key = (str(workspace.root), file_name)
     digest = workspace.digests.get(file_name)
     cached = _VALIDATION_CACHE.get(key)
@@ -412,7 +413,7 @@ def _cached_file_problems(workspace: Workspace, file_name: str, *, reuse: bool) 
 
 
 def _file_problems(file_name: str, value: Any) -> list[Problem]:
-    """1 つのファイルの値を、スキーマと、タグの重なりと、検討事項の案と状態の決まりと突き合わせる。"""
+    """1 つのファイルの値を、スキーマと、タグの重なりと、検討事項の案と状態の決定と突き合わせる。"""
     schema_by_file = {SETTINGS_FILE: SETTINGS_SCHEMA}
     schema_by_file.update({spec.file: spec.schema for spec in KINDS.values()})
     # キーのパスの順に並べるための (パスの順, 問題)
@@ -427,7 +428,7 @@ def _file_problems(file_name: str, value: Any) -> list[Problem]:
             detail=error.message,
         )
         entries.append((_path_order(path), problem))
-    # 同じ名前のタグの重なりは、スキーマでは見られないのでここで足す（種類の YAML だけ）
+    # 同じ名前のタグの重なりは、スキーマでは見られないのでここで追加する（種類の YAML だけ）
     if file_name != SETTINGS_FILE:
         for index, item in enumerate(_extract_items(value)):
             tags = item.get("tags")
@@ -443,7 +444,7 @@ def _file_problems(file_name: str, value: Any) -> list[Problem]:
                     detail=DUPLICATE_TAG_DETAIL,
                 )
                 entries.append((_path_order(tag_path), problem))
-    # 検討事項の案と状態の決まりは、スキーマでは見られないのでここで足す
+    # 検討事項の案と状態の決定は、スキーマでは見られないのでここで追加する
     if file_name == KINDS["decision"].file:
         for index, name, problem in _decision_rule_hits(value):
             entries.append((_path_order(["items", index, name]), problem))
@@ -452,18 +453,18 @@ def _file_problems(file_name: str, value: Any) -> list[Problem]:
 
 
 def check_decision_rules(decisions: Any) -> list[Problem]:
-    """検討事項の並びを案と状態の決まりと突き合わせ、合わない決まりごとに問題にする。"""
+    """検討事項の並びを案と状態の決定と突き合わせ、合わない決定しごとに問題にする。"""
     return [problem for _, _, problem in _decision_rule_hits(decisions)]
 
 
 def _decision_rule_hits(decisions: Any) -> list[tuple[int, str, Problem]]:
-    """案と状態の決まりに合わない問題を、項目の位置・問題のキー（`options` か `status`）つきで返す。"""
-    # 一番上が辞書で `items` が配列のときだけ見る（形の誤りはスキーマの検証が拾う）
+    """案と状態の決定しに合わない問題を、項目の位置・問題のキー（`options` か `status`）つきで返却する。"""
+    # 一番上が辞書で `items` が配列のときだけ確認する（構造の誤りはスキーマの検証が取得する）
     if not isinstance(decisions, dict) or not isinstance(decisions.get("items"), list):
         return []
     problems: list[tuple[int, str, Problem]] = []
     for index, item in enumerate(decisions["items"]):
-        # 辞書でない要素と、状態・案の型がスキーマに合わない要素は、スキーマの検証が拾う
+        # 辞書でない要素と、状態・案の型がスキーマに合わない要素は、スキーマの検証が取得する
         if not isinstance(item, dict):
             continue
         status = item.get("status")
@@ -532,9 +533,9 @@ def _user_choice_problems(
     status: str,
     options: list[Any],
 ) -> list[Problem]:
-    """利用者の選択が案と状態の決まりに合わない問題を返す（持たなければ空）。"""
+    """利用者の選択が案と状態の決定しに合わない問題を返却する（持たなければ空）。"""
     user_choice = item.get("user_choice")
-    # 利用者の選択を持たないか、形がスキーマに合わない（スキーマの検証が拾う）
+    # 利用者の選択を持たないか、構造がスキーマに合わない（スキーマの検証が取得する）
     if not isinstance(user_choice, dict) or not isinstance(user_choice.get("key"), str):
         return []
     where = f"items[{index}].user_choice"
@@ -560,20 +561,20 @@ def _user_choice_problems(
 
 
 def _decision_problem(item_id: str | None, key: str, detail: str) -> Problem:
-    """案と状態の決まりに合わない問題 1 件を作る。"""
+    """案と状態の決定しに合わない問題 1 件を作る。"""
     return Problem(
         kind="decision_state", file=KINDS["decision"].file, id=item_id, key=key, detail=detail
     )
 
 
 def _load_registry() -> Registry:
-    """共通のスキーマを登録した Registry を返す（各種類のスキーマが `common.schema.json#/$defs/...` で指せるように）。"""
+    """共通のスキーマを登録した Registry を返却する（各種類のスキーマが `common.schema.json#/$defs/...` で指せるように）。"""
     common = json.loads((SCHEMA_DIR / COMMON_SCHEMA).read_text(encoding="utf-8"))
     return Registry().with_resources([(COMMON_SCHEMA, DRAFT202012.create_resource(common))])
 
 
 def load_display_validator() -> Draft202012Validator:
-    """設定のスキーマの `display` の部分だけを検証する検証器を作る（選べる見た目と種類の名前はスキーマだけが持つ）。"""
+    """設定のスキーマの `display` の部分だけを検証する検証器を作る（選べる確認した目と種類の名前はスキーマだけが持つ）。"""
     schema = json.loads((SCHEMA_DIR / SETTINGS_SCHEMA).read_text(encoding="utf-8"))
     return Draft202012Validator(schema["properties"]["display"], registry=_load_registry())
 
@@ -589,7 +590,7 @@ def load_key_validator(kind: Kind, key: str) -> Draft202012Validator | None:
 
 
 def kind_required_keys(kind: Kind) -> frozenset[str]:
-    """その種類の項目が必ず持つキー（消せないキー）を返す。"""
+    """その種類の項目が必ず持つキー（削除できないキー）を返却する。"""
     schema = json.loads((SCHEMA_DIR / KINDS[kind].schema).read_text(encoding="utf-8"))
     return frozenset(schema["$defs"]["item"]["required"])
 
@@ -608,7 +609,7 @@ def load_validators() -> dict[str, Draft202012Validator]:
 def find_item(workspace: Workspace, item_id: str) -> ItemRef:
     """ID で項目を引く。"""
     kind = kind_of_id(item_id)
-    # 形が合わないか、頭の文字がどの種類にも当たらない
+    # 構造が合わないか、頭の文字がどの種類にも該当しない
     if kind is None:
         raise ItemNotFoundError(f"項目がありません: {item_id}")
     for index, item in enumerate(workspace.items[kind]):
@@ -619,7 +620,7 @@ def find_item(workspace: Workspace, item_id: str) -> ItemRef:
 
 
 def next_id(workspace: Workspace, kind: Kind, *, taken: Iterable[str] = ()) -> str:
-    """その種類の連番の最大 + 1 の ID を返す（`taken` の ID も最大に数え、消した ID を振り直さない）。"""
+    """その種類の連番の最大 + 1 の ID を返却する（`taken` の ID も最大に数え、削除した ID を振り直さない）。"""
     numbers = [
         int(item_id.split("-", 1)[1])
         for item_id in (*(item.get("id") for item in workspace.items[kind]), *taken)
@@ -629,7 +630,7 @@ def next_id(workspace: Workspace, kind: Kind, *, taken: Iterable[str] = ()) -> s
 
 
 def now_utc() -> str:
-    """今の日時を UTC のタイムゾーン付き ISO 8601（秒まで）で返す。"""
+    """今の日時を UTC のタイムゾーン付き ISO 8601（秒まで）で返却する。"""
     return datetime.now(UTC).replace(microsecond=0).isoformat()
 
 
@@ -639,7 +640,7 @@ def build_mismatch_error(
     *,
     written_ids: frozenset[str] = frozenset(),
 ) -> SchemaMismatchError:
-    """問題ごとの `{ファイル名}: {キーのパス}: {理由}` の行を持つ例外を作る。workspace を渡すと前の版の形式の問題かも決める。"""
+    """問題ごとの `{ファイル名}: {キーのパス}: {理由}` の行を持つ例外を作る。workspace を引き渡すと前のバージョンの形式の問題かも決める。"""
     lines = [
         f"{problem.file}: {problem.key or WHOLE_PATH}: {problem.detail}" for problem in problems
     ]
@@ -652,11 +653,11 @@ def build_mismatch_error(
 def is_legacy_problem(
     problem: Problem, workspace: Workspace, *, written_ids: frozenset[str] = frozenset()
 ) -> bool:
-    """問題が、前の版の形式（資料の `done`・題名の無い設定・`field` を持つ設定・`tags` を持つ設定・書き込む項目以外の案と状態の合わない検討事項・書き込む項目以外の文字列のタグ）から来ているかを返す。"""
-    # 案と状態の合わない検討事項は、書き込む項目のものでなければ前の版の形式から来ている
+    """問題が、前のバージョンの形式（資料の `done`・題名の無い設定・`field` を持つ設定・`tags` を持つ設定・書き込む項目以外の案と状態の合わない検討事項・書き込む項目以外の文字列のタグ）から来ているかを返却する。"""
+    # 案と状態の合わない検討事項は、書き込む項目のものでなければ前のバージョンの形式から来ている
     if problem.kind == "decision_state":
         return problem.id not in written_ids
-    # スキーマ違反以外（参照切れなど）は前の版の形式のせいではない
+    # スキーマ違反以外（参照切れなど）は前のバージョンの形式のせいではない
     if problem.kind != "schema":
         return False
     # 設定: 題名（summary）が無いか、field・タグの語彙（tags）・削除したキーを持つ
@@ -676,7 +677,7 @@ def is_legacy_problem(
             if isinstance(tags, list) and tag_index < len(tags):
                 return isinstance(tags[tag_index], str)
         return False
-    # v0.13.0 より前の形の項目（履歴のキー・参照のキー・文字列の関連・docs/ の無い本文）を持つ
+    # v0.13.0 より前の構造の項目（履歴のキー・参照のキー・文字列の関連・docs/ の無い本文）を持つ
     if problem.id is not None and problem.id not in written_ids:
         items = _extract_items(workspace.raw.get(problem.file))
         if any(item.get("id") == problem.id and _has_legacy_item_form(item) for item in items):
@@ -691,7 +692,7 @@ def is_legacy_problem(
     return False
 
 
-# v0.13.0 より前の版で項目が持っていたキー（履歴のキーと参照のキー）
+# v0.13.0 より前のバージョンで項目が持っていたキー（履歴のキーと参照のキー）
 LEGACY_ITEM_KEYS = frozenset(
     {
         "created",
@@ -709,7 +710,7 @@ LEGACY_ITEM_KEYS = frozenset(
 
 
 def _has_legacy_item_form(item: dict[str, Any]) -> bool:
-    """項目が v0.13.0 より前の形（履歴のキー・参照のキー・文字列の関連・docs/ の無い本文）を持つか。"""
+    """項目が v0.13.0 より前の構造（履歴のキー・参照のキー・文字列の関連・docs/ の無い本文）を持つか。"""
     related = item.get("related")
     body = item.get("body")
     return (
@@ -722,14 +723,14 @@ def _has_legacy_item_form(item: dict[str, Any]) -> bool:
 def save_change(workspace: Workspace, change: Change) -> dict[str, str | None]:
     """1 種類の項目の並びと本文とまとまりを、検証してから全て書き換えるか、どれも書き換えない。
 
-    書いた種類の YAML と本文（記録のフォルダからのパス）→ 書いた中身を返す（変更の検知に渡す）。
+    書き込んだ種類の YAML と本文（記録のフォルダからのパス）→ 書き込んだ中身を返却する（変更の検知に引き渡す）。
     """
     spec = KINDS[change.kind]
-    # 書き戻すと中身を失う形のファイルには書かない（変更を当てる前の、そのファイルの問題を返す）
+    # 書き戻すと中身を失う構造のファイルには書き込まない（変更を適用する前の、そのファイルの問題を返却する）
     if _loses_content_on_rewrite(workspace, change.kind):
         current = [p for p in validate_workspace(workspace) if p.file == spec.file]
         raise build_mismatch_error(current, workspace)
-    # 変更を当てた後のワークスペース全体を検証する
+    # 変更を適用した後のワークスペース全体を検証する
     changed_raw = {**workspace.raw, spec.file: {"items": change.items}}
     changed = replace(workspace, raw=changed_raw)
     problems = validate_workspace(changed, unchanged=[f for f in workspace.raw if f != spec.file])
@@ -742,11 +743,11 @@ def save_change(workspace: Workspace, change: Change) -> dict[str, str | None]:
     history_path = records / HISTORY_FILE
     changes_path = records / CHANGES_FILE
     body_path = body_path_of(records, change.body.name) if change.body else None
-    # 置き換える前の中身を控える（無ければ None）
+    # 置き換える前の中身を記録する（無ければ None）
     previous_body = body_path.read_bytes() if body_path and body_path.is_file() else None
     previous_yaml = yaml_path.read_bytes() if yaml_path.is_file() else None
 
-    # 一時ファイルを先に全て書く
+    # 一時ファイルを先に全て書き込む
     temps: list[Path] = []
     body_temp: Path | None = None
     history_temp: Path | None = None
@@ -769,7 +770,7 @@ def save_change(workspace: Workspace, change: Change) -> dict[str, str | None]:
     except OSError as error:
         _remove_files(temps)
         raise write_failed(yaml_path, error) from error
-    # 読んだ後にほかが種類の YAML を書いていれば、何も置き換えない
+    # 読み込んだ後にほかが種類の YAML を書き込んでいれば、何も置き換えない
     try:
         require_unchanged(workspace, [spec.file])
     except ConcurrentWriteError:
@@ -813,11 +814,11 @@ def save_change(workspace: Workspace, change: Change) -> dict[str, str | None]:
             _restore_body(body_path, previous_body)
         _remove_files(temps)
         raise write_failed(changes_path, error) from error
-    # 書き込んだ中身は検証を済ませたので、次の読み込みで検証し直さないよう記録する
+    # 書き込んだ中身は検証を済ませたので、次の読み込みで再検証しないよう記録する
     _remember_valid(workspace.root, [(yaml_path, yaml_text)])
     written: dict[str, str | None] = {spec.file: yaml_text}
     if change.body is not None:
-        # 本文は変更の検知の前回の中身と同じく、直下からのパス（`docs/{ファイル名}`）で返す
+        # 本文は変更の検知の前回の中身と同じく、直下からのパス（`docs/{ファイル名}`）で返却する
         written[workspace_path(change.body.name)] = change.body.text
     return written
 
@@ -825,21 +826,21 @@ def save_change(workspace: Workspace, change: Change) -> dict[str, str | None]:
 def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | None]:
     """複数の種類の項目の並びと本文とまとまりを、検証してから全て書き換えるか、どれも書き換えない。
 
-    書いた種類の YAML と本文（記録のフォルダからのパス）→ 書いた中身（消した本文は None）を返す（変更の検知に渡す）。
+    書き込んだ種類の YAML と本文（記録のフォルダからのパス）→ 書き込んだ中身（削除した本文は None）を返却する（変更の検知に引き渡す）。
     """
     kinds = [kind for kind in KINDS if kind in change.items]
-    # 書き戻すと中身を失う形のファイルには書かない（変更を当てる前の、そのファイルの問題を返す）
+    # 書き戻すと中身を失う構造のファイルには書き込まない（変更を適用する前の、そのファイルの問題を返却する）
     for kind in kinds:
         if _loses_content_on_rewrite(workspace, kind):
             file_name = KINDS[kind].file
             current = [p for p in validate_workspace(workspace) if p.file == file_name]
             raise build_mismatch_error(current, workspace)
-    # 変更を当てた後のワークスペース全体を検証する
+    # 変更を適用した後のワークスペース全体を検証する
     changed_raw = {
         **workspace.raw,
         **{KINDS[kind].file: {"items": change.items[kind]} for kind in kinds},
     }
-    # 設定も一緒に書くときは、新しい設定で検証する
+    # 設定も一緒に書き込むときは、新規の設定で検証する
     if change.settings is not None:
         changed_raw[SETTINGS_FILE] = change.settings
     changed = replace(workspace, raw=changed_raw)
@@ -855,7 +856,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
         )
         raise build_mismatch_error(problems, changed, written_ids=written_ids)
 
-    # 置き換える順（本文 → 種類の YAML → まとまり）に、書く先と中身を並べる
+    # 置き換える順（本文 → 種類の YAML → まとまり）に、書き込む先と中身を並べる
     records = records_root(workspace.root)
     bodies = {body.name: body for body in change.bodies}
     targets: list[tuple[Path, str]] = [
@@ -864,7 +865,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
     targets.extend(
         (records / KINDS[kind].file, dump_yaml({"items": change.items[kind]})) for kind in kinds
     )
-    # 設定 → スレッド → まとまり → 保存待ちの編集の順に、渡したものだけを置き換える
+    # 設定 → スレッド → まとまり → 保存待ちの編集の順に、引き渡したものだけを置き換える
     if change.settings is not None:
         targets.append((records / SETTINGS_FILE, dump_yaml(change.settings)))
     if change.threads is not None:
@@ -875,13 +876,13 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
         targets.append((records / CHANGES_FILE, dump_yaml(change.changes)))
     if change.edits is not None:
         targets.append((records / EDITS_FILE, dump_yaml(change.edits)))
-    # 置き換える前の中身を控える（無ければ None）
+    # 置き換える前の中身を記録する（無ければ None）
     previous = {path: path.read_bytes() if path.is_file() else None for path, _ in targets}
-    # 消す本文の中身も控える（無ければ消さずに飛ばす）
+    # 削除する本文の中身も記録する（無ければ削除せずに飛ばす）
     removed_paths = [body_path_of(records, name) for name in change.removed_bodies]
     removed_previous = {path: path.read_bytes() for path in removed_paths if path.is_file()}
 
-    # 一時ファイルを先に全て書く
+    # 一時ファイルを先に全て書き込む
     temps: list[Path] = []
     for path, text in targets:
         try:
@@ -891,14 +892,14 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
         except OSError as error:
             _remove_files(temps)
             raise write_failed(path, error) from error
-    # 読んだ後にほかが種類の YAML を書いていれば、何も置き換えない
+    # 読み込んだ後にほかが種類の YAML を書き込んでいれば、何も置き換えない
     try:
         require_unchanged(workspace, [KINDS[kind].file for kind in kinds])
     except ConcurrentWriteError:
         _remove_files(temps)
         raise
 
-    # 順に置き換え、失敗したら置き換えたファイルを控えに戻す（前に無ければ消す）
+    # 順に置き換え、失敗したら置き換えたファイルを記録しに戻す（前に無ければ削除する）
     replaced: list[Path] = []
     for (path, _), temp in zip(targets, temps, strict=True):
         try:
@@ -910,10 +911,10 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
             raise write_failed(path, error) from error
         replaced.append(path)
 
-    # 最後に消す本文を消す: 失敗したら、置き換えたファイルと消した本文を控えに戻す
+    # 最後に削除する本文を削除する: 失敗したら、置き換えたファイルと削除した本文を記録しに戻す
     removed_done: list[Path] = []
     for path in removed_paths:
-        # 消す本文が無い: 飛ばす
+        # 削除する本文が無い: 飛ばす
         if path not in removed_previous:
             continue
         try:
@@ -925,7 +926,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
                 done.write_bytes(removed_previous[done])
             raise write_failed(path, error) from error
         removed_done.append(path)
-    # 書き込んだ種類の YAML と設定は検証を済ませたので、次の読み込みで検証し直さないよう記録する
+    # 書き込んだ種類の YAML と設定は検証を済ませたので、次の読み込みで再検証しないよう記録する
     _remember_valid(
         workspace.root, [(path, text) for path, text in targets if path.name in replaced_files]
     )
@@ -951,16 +952,16 @@ def _written_name(records: Path, path: Path) -> str:
 
 
 def body_path_of(records: Path, name: str) -> Path:
-    """記録のフォルダと本文のパス（`body` の値）を結んだパスを返す。"""
+    """記録のフォルダと本文のパス（`body` の値）を結んだパスを返却する。"""
     return records / name
 
 
 def require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
-    """種類の YAML の今の中身が読んだときと同じかを確かめ、違えば ConcurrentWriteError を送る。"""
+    """種類の YAML の今の中身が読み込んだときと同じかを確認し、違えば ConcurrentWriteError を送信する。"""
     records = records_root(workspace.root)
     for file_name in file_names:
         expected = workspace.digests.get(file_name)
-        # 読んだときの要約を持たない（ワークスペースを読まずに組み立てた）: 比べない
+        # 読み込んだときの要約を持たない（ワークスペースを読み込まずに組み立てた）: 比べない
         if expected is None:
             continue
         path = records / file_name
@@ -970,7 +971,7 @@ def require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
 
 
 def build_source_config(workspace_id: str, summary: str) -> dict[str, Any]:
-    """ワークスペースの ID と題名から、記録の配信の設定（`dev-docs.yaml`）の中身を組み立てる。"""
+    """ワークスペースの ID と題名から、記録の配信の設定（`project-index.yaml`）の中身を組み立てる。"""
     documents: list[dict[str, Any]] = []
     for kind, spec in KINDS.items():
         document_id, title, has_lead, has_status = SOURCE_DOCUMENTS[kind]
@@ -1006,7 +1007,7 @@ def build_source_config(workspace_id: str, summary: str) -> dict[str, Any]:
 
 
 def source_schema_files() -> list[str]:
-    """配信の設定が指すスキーマの複製に写す、プラグインのスキーマのファイル名を返す。"""
+    """配信の設定が指すスキーマの複製にコピーする、プラグインのスキーマのファイル名を返却する。"""
     return [COMMON_SCHEMA, *(spec.schema for spec in KINDS.values())]
 
 
@@ -1022,10 +1023,10 @@ def sync_source_schemas(root: Path) -> list[str]:
     for name in source_schema_files():
         target = copies / name
         content = (SCHEMA_DIR / name).read_bytes()
-        # 中身が同じ複製: 書かない
+        # 中身が同じ複製: 書き込まない
         if target.is_file() and target.read_bytes() == content:
             continue
-        # 無いか違う複製: 一時ファイルに書いてから置き換える
+        # 無いか違う複製: 一時ファイルに書き込んでから置き換える
         temp: Path | None = None
         try:
             temp = _write_temp(target, content.decode("utf-8"))
@@ -1038,34 +1039,34 @@ def sync_source_schemas(root: Path) -> list[str]:
                 f"スキーマの複製を書けません: {target}: {error.strerror or error}"
             ) from error
         written.append(f"{records.name}/{SOURCE_SCHEMA_DIR}/{name}")
-    # 複製の側にだけあるファイルは、配信の設定が指さないので消さない
+    # 複製の側にだけあるファイルは、配信の設定が指さないので削除しない
     return written
 
 
 def add_write_dates(root: Path) -> list[str]:
-    """配信の設定の種類の行のうち write_dates を持たない行に `write_dates: false` を足す。"""
+    """配信の設定の種類の行のうち write_dates を持たない行に `write_dates: false` を追加する。"""
     records = records_root(root)
     path = records / SOURCE_CONFIG_FILE
-    # 設定が無い: 書かない
+    # 設定が無い: 書き込まない
     if not path.is_file():
         return []
     try:
         config = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, yaml.YAMLError):
-        # 読めない設定: 利用者が書き換えたものに手を加えず、project-index の検証に任せる
+        # 読み込めない設定: 利用者が書き換えたものに手を加えず、project-index の検証に任せる
         return []
     rows = config.get("documents") if isinstance(config, dict) else None
-    # documents が並びでない: 書かない
+    # documents が並びでない: 書き込まない
     if not isinstance(rows, list):
         return []
     kind_ids = {document_id for document_id, *_rest in SOURCE_DOCUMENTS.values()}
     changed = False
     for row in rows:
-        # 種類の行で write_dates を持たない: false を足す（持つ行は利用者の値として残す）
+        # 種類の行で write_dates を持たない: false を追加する（持つ行は利用者の値として残す）
         if isinstance(row, dict) and row.get("id") in kind_ids and "write_dates" not in row:
             row["write_dates"] = False
             changed = True
-    # 足す行が無い: 書かない
+    # 追加する行が無い: 書き込まない
     if not changed:
         return []
     temp: Path | None = None
@@ -1089,12 +1090,12 @@ def _remember_valid(root: Path, written: list[tuple[Path, str]]) -> None:
 def create_workspace(
     root: Path, settings: dict[str, Any], *, version: str, applied: int
 ) -> list[str]:
-    """設定を検証してから、`.mindstella/` に設定・空の 7 種類の YAML・版のファイルを作り、直下に `docs/` を作って README を書く。"""
+    """設定を検証してから、`.mindstella/` に設定・空の 7 種類の YAML・バージョンのファイルを作り、直下に `docs/` を作って README を書き込む。"""
     root = root.resolve()
     records = records_root(root)
     if (records / SETTINGS_FILE).exists():
         raise WorkspaceExistsError(f"既にワークスペースがあります: {root}")
-    # 直下に前の版の設定ファイルがあるフォルダも、記録を残したまま空の記録を作らない（移し替えを案内する）
+    # 直下に前のバージョンの設定ファイルがあるフォルダも、記録を残したまま空の記録を作らない（移し替えを案内する）
     if (root / SETTINGS_FILE).exists() or (root / LEGACY_SETTINGS_FILE).exists():
         raise WorkspaceExistsError(
             f"既にワークスペースがあります: {root}",
@@ -1121,7 +1122,7 @@ def create_workspace(
     if problems:
         raise build_mismatch_error(problems)
 
-    # この関数が作ったファイルとフォルダ（途中で失敗したときに消す）
+    # この関数が作ったファイルとフォルダ（途中で失敗したときに削除する）
     created: list[Path] = []
     files: list[str] = []
     try:
@@ -1147,30 +1148,30 @@ def create_workspace(
         for schema_name in source_schema_files():
             shutil.copyfile(SCHEMA_DIR / schema_name, records / SOURCE_SCHEMA_DIR / schema_name)
         files.append(f"{RECORD_DIR}/{SOURCE_SCHEMA_DIR}/")
-        # 直下の README は、前からあったものを失敗のときに消さないよう、無かったときだけ作ったものに数える
+        # 直下の README は、前からあったものを失敗のときに削除しないよう、無かったときだけ作ったものに数える
         readme_existed = (root / README_FILE).exists()
         readme_written = write_readme(root)
         if readme_written and not readme_existed:
             created.append(root / README_FILE)
-        # config.yaml は最後に書く（途中で止まってもワークスペースとして扱われない）
+        # config.yaml は最後に書き込む（途中で止まってもワークスペースとして扱われない）
         (records / SETTINGS_FILE).write_text(dump_yaml(settings), encoding="utf-8")
         files.append(f"{RECORD_DIR}/{SETTINGS_FILE}")
     except WriteFailedError:
-        # README を書けなかった: 作ったものを消してそのまま送る
+        # README を書き込めなかった: 作ったものを削除してそのまま送信する
         _remove_created(created)
         raise
     except OSError as error:
         _remove_created(created)
         raise write_failed(root, error) from error
-    # README は、この呼び出しで書いたときだけ末尾に載せる（利用者が書いたものは載せない）
+    # README は、この呼び出しで書き込んだときだけ末尾に記載する（利用者が書き込んだものは記載しない）
     if readme_written:
         files.append(README_FILE)
     return files
 
 
 def _workspace_id(root: Path, settings: dict[str, Any]) -> str:
-    """設定の `id` を返す。無ければフォルダから振る。"""
-    # ワークスペースの管理が記録を書くときに読むため、関数の中で読む
+    """設定の `id` を返却する。無ければフォルダから振る。"""
+    # ワークスペースの管理が記録を書き込むときに読み込むため、関数の中で読み込む
     from workspaces import workspace_id_for
 
     value = settings.get("id")
@@ -1181,11 +1182,11 @@ RELEASE_SUFFIXES = (".md", ".html")
 
 
 def read_body(workspace: Workspace, name: str) -> str | None:
-    """項目の `body` が指す本文を読む。ファイルが無いか、パスが直下の `docs/` の外を指すときは None を返す。"""
+    """項目の `body` が指す本文を読み込む。ファイルが無いか、パスが直下の `docs/` の外を指すときは None を返却する。"""
     records = records_root(workspace.root)
     body_dir = body_root(workspace.root).resolve()
     path = body_path_of(records, name).resolve()
-    # 直下の docs/ の外を指す名前は読まない
+    # 直下の docs/ の外を指す名前は読み込まない
     if not path.is_relative_to(body_dir):
         return None
     if not path.is_file():
@@ -1194,7 +1195,7 @@ def read_body(workspace: Workspace, name: str) -> str | None:
 
 
 def body_format(name: str | None) -> Literal["markdown", "html"] | None:
-    """本文のファイル名の拡張子から形式を返す（`body` を持たないか、知らない拡張子なら None）。"""
+    """本文のファイル名の拡張子から形式を返却する（`body` を持たないか、知らない拡張子なら None）。"""
     # 文字列でない: 本文を持たない
     if not isinstance(name, str):
         return None
@@ -1215,7 +1216,7 @@ def as_ids(value: Any) -> list[str]:
 
 
 def related_ids(item: dict[str, Any], related_type: str) -> list[str]:
-    """項目の `related` のうち、種類が同じ要素の `to` を並べて返す（`related` が無ければ空）。"""
+    """項目の `related` のうち、種類が同じ要素の `to` を並べて返却する（`related` が無ければ空）。"""
     related = item.get("related")
     if not isinstance(related, list):
         return []
@@ -1238,7 +1239,7 @@ def load_yaml_text(text: str) -> Any:
 
 
 def read_kind_items(root: Path, kind: Kind) -> list[dict[str, Any]]:
-    """1 種類の YAML だけを読み込み、`items` を返す（無いか読み込めなければ空）。"""
+    """1 種類の YAML だけを読み込み、`items` を返却する（無いか読み込めなければ空）。"""
     path = records_root(root) / KINDS[kind].file
     # ファイルが無い: 項目 0 件
     if not path.is_file():
@@ -1246,7 +1247,7 @@ def read_kind_items(root: Path, kind: Kind) -> list[dict[str, Any]]:
     try:
         value, _ = _read_yaml(path)
     except yaml.YAMLError:
-        # YAML として読めない: 項目 0 件として扱う（問題は点検が拾う）
+        # YAML として読み込めない: 項目 0 件として扱う（問題は点検が取得する）
         return []
     return _extract_items(value)
 
@@ -1257,7 +1258,7 @@ def _digest(data: bytes) -> str:
 
 
 def _read_yaml(path: Path) -> tuple[Any, str]:
-    """1 ファイルを読み込み、値（空のファイルは None）とバイト列の要約を返す。"""
+    """1 ファイルを読み込み、値（空のファイルは None）とバイト列の要約を返却する。"""
     data = path.read_bytes()
     return load_yaml_text(data.decode("utf-8")), _digest(data)
 
@@ -1270,7 +1271,7 @@ def _extract_items(value: Any) -> list[dict[str, Any]]:
 
 
 def _written_ids(before: list[dict[str, Any]], after: list[dict[str, Any]]) -> frozenset[str]:
-    """読んだ時点の並びと変更後の並びを比べ、足した項目と中身が違う項目の ID を返す。"""
+    """読み込んだ時点の並びと変更後の並びを比べ、追加した項目と中身が違う項目の ID を返却する。"""
     before_by_id = {item.get("id"): item for item in before}
     return frozenset(
         item["id"]
@@ -1281,7 +1282,7 @@ def _written_ids(before: list[dict[str, Any]], after: list[dict[str, Any]]) -> f
 
 
 def _item_id_at(value: Any, path: list[str | int]) -> str | None:
-    """キーのパスが `items[n]` の下を指すとき、その項目の ID を返す。"""
+    """キーのパスが `items[n]` の下を指すとき、その項目の ID を返却する。"""
     if len(path) <= 1 or path[0] != "items" or not isinstance(path[1], int):
         return None
     items = value.get("items") if isinstance(value, dict) else None
@@ -1293,12 +1294,12 @@ def _item_id_at(value: Any, path: list[str | int]) -> str | None:
 
 
 def _path_order(path: list[str | int]) -> tuple[tuple[int, Any], ...]:
-    """キーのパスを、添字は数の順・キーは名前の順で比べられる形にする。"""
+    """キーのパスを、添字は数の順・キーは名前の順で比べられる構造にする。"""
     return tuple((0, part) if isinstance(part, int) else (1, part) for part in path)
 
 
 def _format_path(path: Iterable[str | int]) -> str:
-    """`absolute_path` を `items[0].status` の形の文字列にする。"""
+    """`absolute_path` を `items[0].status` の構造の文字列にする。"""
     text = ""
     for part in path:
         # 添字は直前に `[n]` をつなぐ
@@ -1311,82 +1312,82 @@ def _format_path(path: Iterable[str | int]) -> str:
 
 
 def format_path(path: Iterable[str | int]) -> str:
-    """`absolute_path` を `items[0].status` の形の文字列にする。"""
+    """`absolute_path` を `items[0].status` の構造の文字列にする。"""
     return _format_path(path)
 
 
 def remove_files(paths: list[Path]) -> None:
-    """後始末として一時ファイルを消す（元の失敗を優先するので消せなくても続ける）。"""
+    """後始末として一時ファイルを削除する（元の失敗を優先するので削除できなくても続ける）。"""
     _remove_files(paths)
 
 
 def write_temp(target: Path, text: str) -> Path:
-    """置き換え先と同じフォルダに一時ファイルを書き、そのパスを返す（置き換えは呼ぶ側が行う）。"""
+    """置き換え先と同じフォルダに一時ファイルを書き込み、そのパスを返却する（置き換えは呼ぶ側が行う）。"""
     return _write_temp(target, text)
 
 
 def loses_content_on_rewrite(workspace: Workspace, kind: Kind) -> bool:
-    """その種類のファイルが、項目の並びで書き戻すと中身を失う形かを返す。"""
+    """その種類のファイルが、項目の並びで書き戻すと中身を失う構造かを返却する。"""
     return _loses_content_on_rewrite(workspace, kind)
 
 
 def _write_temp(target: Path, text: str) -> Path:
-    """置き換え先と同じフォルダに一時ファイルを書き、置き換え先の権限に揃えてそのパスを返す。"""
+    """置き換え先と同じフォルダに一時ファイルを書き込み、置き換え先の権限に統一してそのパスを返却する。"""
     fd, name = tempfile.mkstemp(dir=target.parent, suffix=TEMP_SUFFIX)
     temp = Path(name)
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
             stream.write(text)
-        # mkstemp は 0600 で作るので、置き換えた後に権限が変わらないよう揃える
+        # mkstemp は 0600 で作るので、置き換えた後に権限が変わらないよう統一する
         if target.exists():
-            # 置き換え先がある: その権限を写す
+            # 置き換え先がある: その権限をコピーする
             shutil.copymode(target, temp)
         else:
             # 置き換え先が無い: 通常のファイルと同じ権限（0o666 から umask を引いたもの）にする
             temp.chmod(DEFAULT_FILE_MODE & ~_current_umask())
     except OSError:
-        # 書けなかった一時ファイルは残さない
+        # 書き込めなかった一時ファイルは残さない
         _remove_files([temp])
         raise
     return temp
 
 
 def _loses_content_on_rewrite(workspace: Workspace, kind: Kind) -> bool:
-    """その種類のファイルが、項目の並びで書き戻すと中身を失う形か。
+    """その種類のファイルが、項目の並びで書き戻すと中身を失う構造か。
 
-    読めない・一番上が辞書でない・`items` の横にキーがある・辞書でない要素がある、など
-    `items` に取り出せない中身があるときに真になる。項目の中の値だけが合わない形は、変更で直せるので偽。
+    読み込めない・一番上が辞書でない・`items` の横にキーがある・辞書でない要素がある、など
+    `items` に取り出せない中身があるときに真になる。項目の中の値だけが合わない構造は、変更で修正できるので偽。
     """
     file_name = KINDS[kind].file
-    # YAML として読めないファイル
+    # YAML として読み込めないファイル
     if any(problem.file == file_name for problem in workspace.load_problems):
         return True
-    # 読んだ値が、取り出した項目の並びだけの形と違う
+    # 読み込んだ値が、取り出した項目の並びだけの構造と違う
     return workspace.raw.get(file_name) != {"items": workspace.items[kind]}
 
 
 def _current_umask() -> int:
-    """今の umask を返す（読むには一度設定するしかないので、設定し直して戻す）。"""
+    """今の umask を返却する（読み込むには一度設定するしかないので、再設定して戻す）。"""
     mask = os.umask(0)
     os.umask(mask)
     return mask
 
 
 def _remove_files(paths: list[Path]) -> None:
-    """後始末として一時ファイルを消す（元の失敗を優先するので消せなくても続ける）。"""
+    """後始末として一時ファイルを削除する（元の失敗を優先するので削除できなくても続ける）。"""
     for path in paths:
         with contextlib.suppress(OSError):
             path.unlink(missing_ok=True)
 
 
 def _restore_body(body_path: Path, previous_body: bytes | None) -> None:
-    """置き換えた本文を、置き換える前の中身に戻す（前に本文が無ければ消す）。"""
+    """置き換えた本文を、置き換える前の中身に戻す（前に本文が無ければ削除する）。"""
     _restore_file(body_path, previous_body)
 
 
 def _restore_file(path: Path, previous: bytes | None) -> None:
-    """置き換えたファイルを、置き換える前の中身に戻す（前に無ければ消す）。"""
-    # 前に無かった: 新しく書いたものを消す
+    """置き換えたファイルを、置き換える前の中身に戻す（前に無ければ削除する）。"""
+    # 前に無かった: 新規に書き込んだものを削除する
     if previous is None:
         path.unlink(missing_ok=True)
         return
@@ -1399,7 +1400,7 @@ def write_failed(path: Path, error: OSError) -> WriteFailedError:
 
 
 def _first_missing_ancestor(path: Path) -> Path | None:
-    """まだ無いパスのうち、一番上のものを返す（全て在るときは None）。"""
+    """まだ無いパスのうち、一番上のものを返却する（全て在るときは None）。"""
     missing: Path | None = None
     current = path
     while not current.exists():
@@ -1416,10 +1417,10 @@ def _make_dir(path: Path, created: list[Path]) -> None:
 
 
 def _remove_created(created: list[Path]) -> None:
-    """作ったファイルとフォルダを、作った順の逆に消す（元の失敗を優先するので消せなくても続ける）。"""
+    """作ったファイルとフォルダを、作った順の逆に削除する（元の失敗を優先するので削除できなくても続ける）。"""
     for path in reversed(created):
         with contextlib.suppress(OSError):
-            # フォルダは中身ごと、ファイルはそのものを消す
+            # フォルダは中身ごと、ファイルはそのものを削除する
             if path.is_dir():
                 shutil.rmtree(path)
             else:

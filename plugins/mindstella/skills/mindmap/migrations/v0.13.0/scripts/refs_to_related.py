@@ -18,9 +18,9 @@ SEE_ALSO = "see_also"
 
 
 def migrate(root: Path) -> list[str]:
-    """種類ごとの YAML の項目の参照のキーを related へ移し、変えたファイルを種類の順に返す（変えなければ空）。"""
+    """種類ごとの YAML の項目の参照のキーを related へ移し、変えたファイルを種類の順に返却する（変えなければ空）。"""
     loaded: list[tuple[str, dict[str, Any]]] = []
-    # 全てのファイルを先に読み、形の崩れたファイルがあれば何も書かない
+    # 全てのファイルを先に読み込み、構造の崩れたファイルがあれば何も書き込まない
     for spec in KINDS.values():
         relative = f"{RECORD_DIR}/{spec.file}"
         path = root / relative
@@ -40,7 +40,7 @@ def migrate(root: Path) -> list[str]:
         try:
             os.replace(temp, path)
         except OSError:
-            # 置き換えられなかった一時ファイルは残さず、元の失敗を送り直す
+            # 置き換えられなかった一時ファイルは残さず、元の失敗を再送信する
             remove_files([temp])
             raise
         changed.append(relative)
@@ -48,7 +48,7 @@ def migrate(root: Path) -> list[str]:
 
 
 def _convert(item: Any) -> Any:
-    """1 項目の参照のキーを related へ移した新しい項目を返す（`updated`・`history` は変えない）。"""
+    """1 項目の参照のキーを related へ移した新規の項目を返却する（`updated`・`history` は変えない）。"""
     if not isinstance(item, dict):
         return item
     old_related = item.get("related")

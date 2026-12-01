@@ -19,7 +19,7 @@ import { cn } from "@/shared/lib/cn";
 /** ボードの 1 列 */
 export type BoardColumn = { status: string; items: Item[]; excluded: boolean };
 
-/** 状態の並びの順に、状態ごとの項目を返す（0 件の列も返す） */
+/** 状態の並びの順に、状態ごとの項目を返却する（0 件の列も返却する） */
 export const boardColumns = ({ items, statuses, statusFilter = [] }: { items: readonly Item[]; statuses: readonly string[]; statusFilter?: readonly string[] }): BoardColumn[] =>
   statuses.map((status) => ({
     status,
@@ -31,10 +31,10 @@ export type BoardProps = {
   columns: BoardColumn[];
   /** カードを描く。`order` はそのカードの列の描いた並びの ID */
   card: (item: Item, order: string[]) => ReactNode;
-  /** 列の中の並び（`sortRows` の `sort`）。無ければ渡した列の順 */
+  /** 列の中の並び（`sortRows` の `sort`）。無ければ引き渡した列の順 */
   sort?: string;
   emptyText: string;
-  /** 状態の列の先頭に置く追加する項目のカード */
+  /** 状態の列の先頭に配置する追加する項目のカード */
   added?: (status: string) => ReactNode[];
   /** ボードのスクロール領域に付ける ref（スクロール位置の復元） */
   scrollRef?: RefCallback<HTMLElement>;
@@ -80,7 +80,7 @@ const useDragScroll = () => {
       const current = drag.current;
       if (current?.pointerId !== event.pointerId) return;
       const delta = current.startX - event.clientX;
-      // 動かし始めた: 文字を選ばせず、カーソルをつかんでいる形にする
+      // 動かし始めた: 文字を選ばせず、カーソルをつかんでいる構造にする
       if (!current.moved && Math.abs(delta) >= DRAG_CLICK_THRESHOLD_PX) {
         current.moved = true;
         event.currentTarget.style.cursor = "grabbing";
@@ -102,7 +102,7 @@ const useDragScroll = () => {
 export const Board = ({ columns, card, sort, emptyText, added, scrollRef }: BoardProps) => {
   const dragHandlers = useDragScroll();
   return (
-  // 横にスクロールする領域。カードが 0 枚でもキーボードで送れるようにする
+  // 横にスクロールする領域。カードが 0 枚でもキーボードで送信できるようにする
   // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
   <div ref={scrollRef} tabIndex={0} role="region" aria-label="ボード" className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-3 pb-2" {...dragHandlers}>
     {columns.map(({ status, items: columnItems, excluded }) => {
@@ -129,7 +129,7 @@ export const Board = ({ columns, card, sort, emptyText, added, scrollRef }: Boar
 
 export type AddedCardProps = { item: Item; mark: PendingMarkKind; onOpen: (id: string) => void };
 
-/** 追加する項目のカード。破線の枠で、ID の場所に「ID は保存時に決定」を置く */
+/** 追加する項目のカード。破線のブロックで、ID の場所に「ID は保存時に決定」を配置する */
 export const AddedCard = ({ item, mark, onOpen }: AddedCardProps) => (
   <button type="button" data-new-id={item.id} className="flex w-full cursor-pointer flex-col gap-1 rounded-card border border-dashed border-mark-line bg-card p-2 text-left hover:bg-row-hover" onClick={() => { onOpen(item.id); }}>
     <span className="text-small font-medium">{addedTitle(item.title)}</span>
@@ -140,7 +140,7 @@ export const AddedCard = ({ item, mark, onOpen }: AddedCardProps) => (
   </button>
 );
 
-/** 追加する項目が属する列（状態が並びに無ければ最初の列）のカードを返す関数を作る */
+/** 追加する項目が属する列（状態が並びに無ければ最初の列）のカードを返却する関数を作る */
 export const addedCards = (edit: ScreenEdit | null, statuses: readonly string[], onOpen: (id: string) => void) => (status: string): ReactNode[] =>
   (edit?.adds ?? [])
     .filter((item) => (statuses.includes(item.status ?? "") ? item.status : statuses[0]) === status)
@@ -158,10 +158,10 @@ export type ItemCardProps = {
   comments: Record<string, number>;
   edit: ScreenEdit | null;
   onOpen: (id: string) => void;
-  /** 渡すとタグを並べ、押したタグを絞り込みに加える */
+  /** 引き渡すとタグを並べ、押したタグを絞り込みに加える */
   onSelectTag?: (name: string) => void;
-  /** 渡すとカードの右上に星を配置し、押すとお気に入りに登録・解除する */
-  favorite?: { on: boolean; onToggle: () => void };
+  /** 引き渡すとカードの右上に星を配置し、押すとお気に入りに登録・解除する */
+  favorite?: { on: boolean; onToggle: () => void; disabled?: boolean };
 };
 
 export const ItemCard = ({ index, lookup, item, meta, links, selected, marks, comments, edit, onOpen, onSelectTag, favorite }: ItemCardProps) => {
@@ -172,9 +172,9 @@ export const ItemCard = ({ index, lookup, item, meta, links, selected, marks, co
   const titleIdsId = `card-ids-${item.id}`;
   const linkIdsId = (id: string): string => `card-ids-${item.id}-${id}`;
   return (
-    // カードの中にタグのボタンを置くため、外枠は div にし、タイトルのボタンの ::after をカード全体へ広げる
+    // カードの中にタグのボタンを配置するため、外枠は div にし、タイトルのボタンの ::after をカード全体へ広げる
     <div data-card={item.id} className={cn("relative flex w-full flex-col gap-1 rounded-card border border-border-soft bg-card p-2 text-left hover:bg-row-hover has-focus-visible:outline-2 has-focus-visible:outline-ring", selected && "border-mark bg-row-selected", pending === "remove" && "opacity-60", favorite !== undefined && "pr-9")}>
-      {favorite === undefined ? null : <FavoriteToggle title={item.title} on={favorite.on} onToggle={favorite.onToggle} className="absolute top-1.5 right-1.5" />}
+      {favorite === undefined ? null : <FavoriteToggle title={item.title} on={favorite.on} onToggle={favorite.onToggle} disabled={favorite.disabled ?? false} className="absolute top-1.5 right-1.5" />}
       <button type="button" data-id={item.id} aria-current={selected ? "true" : undefined} aria-describedby={[titleIdsId, ...links.map(linkIdsId)].join(" ")} className="min-w-0 cursor-pointer text-left text-small font-medium wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-card" onClick={() => { onOpen(item.id); }}>
         <RecordText text={item.title} mode="marker" lookup={lookup} descriptionId={titleIdsId} />
       </button>

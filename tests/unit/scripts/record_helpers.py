@@ -1,4 +1,4 @@
-"""単体テストが共有する、AI の書き換えを記録へ書く補助（消した `update` のツールと同じ書き込み）。"""
+"""単体テストが共有する、AI の書き換えを記録へ書き込む補助（削除した `update` のツールと同じ書き込み）。"""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import store
 def ai_update(
     root: Path, item_id: str, values: dict[str, Any], *, now: Any = store.now_utc
 ) -> None:
-    """1 項目のキーを置き換え、変更履歴と通し番号をつけて記録へ書く（編集した人は ai）。"""
+    """1 項目のキーを置き換え、変更履歴と通し番号をつけて記録へ書き込む（編集した人は ai）。"""
     workspace = store.load_workspace(root)
     staged = commands.Staged(
         workspace=workspace,

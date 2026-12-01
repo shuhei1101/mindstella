@@ -1,4 +1,4 @@
-"""conftest の fixture が返す関数の型（テストの引数の注釈に使う）。共有の型は tests/workspace_fixtures.py から取る。"""
+"""conftest の fixture が返却する関数の型（テストの引数の注釈に使用する）。共有の型は tests/workspace_fixtures.py から取る。"""
 
 from __future__ import annotations
 

@@ -37,6 +37,18 @@ constants:
     usecase: ワークスペースとMindStella のセッションの状態を取得する
     summary: グローバルの設定のファイルの行のキー（API の応答の `OUTSIDE_READ_KEY` は camelCase）
     value: '"outside_read"'
+  - name: AGENT_FLOWS_CONFIG
+    title: エージェントフローの配信元の設定
+    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
+    usecase: ワークスペースの作成
+    summary: プラグインのフォルダからの、配信元 `mindstella-agent-flows` の設定のパス（モジュール構成『エージェントフロー』）
+    value: Path("agent-flows") / "project-index.yaml"
+  - name: SOURCE_CONFIG_FILE
+    title: 記録の配信の設定のファイル
+    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
+    usecase: ワークスペースの作成
+    summary: 配信元の行の `config` に記載する、記録のフォルダの中の配信の設定のファイル名。行の `config` がこの名前でなければ『ワークスペースの作成』の制約「記録が既にあるフォルダ」のとおり付け替えるため、移し替えの前の `dev-docs.yaml` を指す行も今の名前へ移る（store.py の `SOURCE_CONFIG_FILE` と同じ値）
+    value: '"project-index.yaml"'
 functions:
   - name: workspace_id_for
     title: ワークスペースの ID を作る
@@ -370,7 +382,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: 行の `config`（`{フォルダ}/.mindstella/dev-docs.yaml`）からワークスペースのフォルダを返す
+    summary: 行の `config`（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `{フォルダ}/.mindstella/dev-docs.yaml` も同じ扱い）からワークスペースのフォルダを返す
     args:
       - name: row
         type: dict
@@ -420,7 +432,7 @@ functions:
       description: なし
     process: |-
       1. `GET /settings/sources` に `AGENT_FLOWS_SOURCE` の行があれば何もしない
-      2. 無ければ `POST /settings/sources` で追加する（`config` は `PLUGIN_DIR / "agent-flows" / "dev-docs.yaml"`、`scope.read` は `allowed_dirs` の各フォルダと `{フォルダ}/**`、`outside_read` は真、`scope.write` は持たない）
+      2. 無ければ `POST /settings/sources` で追加する（`config` は `PLUGIN_DIR / AGENT_FLOWS_CONFIG`、`scope.read` は `allowed_dirs` の各フォルダと `{フォルダ}/**`、`outside_read` は真、`scope.write` は持たない）
          - 409（同じ `id` の行がある）の場合、追加せずに終わる
          - `ProjectIndexError` の場合、`logger.warning` で `mindstella.agent_flows.register_failed` を書いて終わる（ワークスペースの作成は止めない）
     unit_tests:
@@ -429,7 +441,7 @@ functions:
         summary: 行が無ければ追加する
         condition: '`GET /settings/sources` に `mindstella-agent-flows` が無い。`allowed_dirs` が `[/w]`'
         mock: '`project_index.get_settings`・`project_index.add_source`'
-        expected: '`add_source` が `id: mindstella-agent-flows`・プラグインの `agent-flows/dev-docs.yaml`・`scope.read: [/w, /w/**]`・`scope.write` なしで 1 回呼ばれる'
+        expected: '`add_source` が `id: mindstella-agent-flows`・プラグインの `agent-flows/project-index.yaml`・`scope.read: [/w, /w/**]`・`scope.write` なしで 1 回呼ばれる'
       - name: test_ensure_agent_flows_source_when_exists
         case: 正常
         summary: 行があれば何も送信しない
@@ -821,3 +833,5 @@ notes:
     | `mindstella.workspace.close_failed` | ERROR | `close_workspace` が 502 を返す | ワークスペースの ID・project-index のステータスと理由 |
     | `mindstella.workspace.updated` | INFO | `update_workspace` が書き換えた | ワークスペースの ID・変わったキー |
     | `mindstella.workspace.update_failed` | ERROR | `update_workspace` が `config.yaml` か `launch.json` を書けず 500 を返す（`logger.exception`） | ワークスペースの ID・書けなかったファイル・`config.yaml` を戻したか |
+visibility: internal
+lead: ワークスペースの作成・ID の採番・起動の指定と進め方の文書の確認。

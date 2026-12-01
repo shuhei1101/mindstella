@@ -24,3 +24,4 @@ accessibility:
   - 色だけに頼らず、枠と文言で状態の札と削除したマーカーから見分ける
 test_file: tests/integration/storybook_react/test_withdrawn_badge_stories.py
 refs: []
+visibility: internal

@@ -189,9 +189,9 @@ external_systems:
     notes:
       事前確認: 要。セッションの管理が起動のたびに `PATH` に `claude-balancer` があるかを確かめ、無ければ利用者の既定のアカウントで起動する。空いたアカウントが無いときは 503 を返す
   - name: project-index
-    purpose: ワークスペースを配信元の行として登録・クローズする。グローバルの設定のファイルの場所と、許可するフォルダのキーを読む（D-300）。ワークスペースの記録（種類ごとの YAML の項目と本文）は、ワークスペースの `.mindstella/dev-docs.yaml` で project-index の配信元として配り、Claude Code が project-index の MCP（`search_docs`・`write_docs`・`delete_docs`・`trace_related`）で検索・書き込む
+    purpose: ワークスペースを配信元の行として登録・クローズする。グローバルの設定のファイルの場所と、許可するフォルダのキーを読む（D-300）。ワークスペースの記録（種類ごとの YAML の項目と本文）は、ワークスペースの `.mindstella/project-index.yaml` で project-index の配信元として配り、Claude Code が project-index の MCP（`search_docs`・`write_docs`・`delete_docs`・`trace_related`）で検索・書き込む。常駐サーバーの変更の検知は、資料の用語集の表から登録する用語を、MCP の `write_docs` を `expected_version` 付きで呼んで `terms.yaml` に書き込む（『変更の検知』の「用語集の書き込み」）
     direction: 双方向
-    protocol: HTTP（`http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}` の `/settings/sources`）
+    protocol: HTTP（`http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}` の `/settings/sources`）/ MCP（同じポートの `/mcp` の `write_docs`）
     detail: API-531-1#
     notes:
       事前確認: 要。『ワークスペースの作成』と『ワークスペースのクローズ』が呼ぶたびに確かめ、届かない・エラーのときは 502 を返して、作成ではこの依頼で作った記録を削除する
@@ -223,3 +223,4 @@ constraints: |-
   - スキル・サーバー・プレビューの中で、特定の開発基盤の名前を出さない
   - サーバーは Claude Code のセッションと別に常駐し、セッションを閉じても止まらない。止めるのは `server_stop` か SIGTERM・SIGINT。MCP と配信は `127.0.0.1` だけで待ち受ける
   - ネットがある前提で、サーバーが配るプレビューは描画のライブラリを CDN から、文字を Google Fonts から読み、配る書き出し（`export`）は書き出すときに取った描画のライブラリを中に持つ
+visibility: internal

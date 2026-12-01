@@ -15,17 +15,17 @@ from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
 # 保存待ちの編集の追加のパス
 EDITS_PATH = "/api/edits"
 
-# 別のサイトのページから送る送り元
+# 別のサイトのページから送信する送信元
 FOREIGN_ORIGIN = {"Origin": "https://attacker.example"}
 
 
 def _read_edits(root: Path) -> dict[str, Any]:
-    """ワークスペースの edits.yaml を読む。"""
+    """ワークスペースの edits.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
 
 
 def _edits_path(root: Path) -> Path:
-    """ワークスペースの edits.yaml のパスを返す。"""
+    """ワークスペースの edits.yaml のパスを返却する。"""
     return root / RECORD_DIR / "edits.yaml"
 
 
@@ -66,7 +66,7 @@ def test_normal_when_same_key(
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """同じ項目の同じキーへの編集は、新しい値で書き換えて 1 件のままにする（正常系）。"""
+    """同じ項目の同じキーへの編集は、新規の値で書き換えて 1 件のままにする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     created = "2026-10-02T00:00:00+00:00"
@@ -96,7 +96,7 @@ def test_normal_when_back_to_current(
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """今の値と同じ値に戻した編集は外し、id は null で返す（正常系）。"""
+    """今の値と同じ値に戻した編集は除外し、id は null で返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("T-1", status="未着手"))
     write_edits(
@@ -120,7 +120,7 @@ def test_normal_when_item_add(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """足す項目に仮の ID を振って溜め、その後のキーの変更は同じ 1 件を書き換える（正常系）。"""
+    """追加する項目に仮の ID を振って溜め、その後のキーの変更は同じ 1 件を書き換える（正常系）。"""
     # 準備
     root = make_workspace(make_item("T-1"))
     url = serve_preview(root)
@@ -161,7 +161,7 @@ def test_normal_when_item_remove(
     write_edits: WriteEdits,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """削除を溜め、同じ項目へのほかの編集は残し、取り消すと削除だけが外れる（正常系）。"""
+    """削除を溜め、同じ項目へのほかの編集は残し、取り消すと削除だけが除外される（正常系）。"""
     # 準備
     root = make_workspace(make_item("N-1"))
     write_edits(root, make_edit("E-1", target="N-1", key="title", value="新しい題", before="N-1の題"))
@@ -300,7 +300,7 @@ def test_error_when_not_json(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """フォームの形の本文は溜めない（異常系）。"""
+    """フォームの構造の本文は溜めない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -360,7 +360,7 @@ def test_normal_when_item_add_with_options(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """足す検討事項の案を、同じ `item-add` の `value` の `options` で溜める（正常系）。"""
+    """追加する検討事項の案を、同じ `item-add` の `value` の `options` で溜める（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -410,7 +410,7 @@ def test_error_when_item_add_options_duplicated(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """足す検討事項の `options` に同じ記号の案が 2 つあると、何も溜めずに 400 を返す（異常系）。"""
+    """追加する検討事項の `options` に同じ記号の案が 2 つあると、何も溜めずに 400 を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)

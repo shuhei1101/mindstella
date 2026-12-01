@@ -1,0 +1,48 @@
+id: MOD-727-2
+title: プレビュー / favorite-notice-store
+lead: お気に入りを変更できなかったときに画面の下に出す知らせ。
+functions:
+  - name: showFavoriteFailure
+    title: 変更できなかった旨の知らせ
+    kind: 関数
+    container: frontend/src/shared/stores/favorite-notice-store.ts
+    usecase: 項目をお気に入りにする
+    summary: 知らせを「お気に入りを変更できませんでした。{detail}」にし、出した日時を控える（前の知らせは置き換える）
+    args:
+      - name: detail
+        type: string
+        required: true
+        description: 失敗の理由（`AppError` の `message`。『画面からのお気に入りの登録・解除』の応答の `detail`）
+    returns:
+      type: void
+      description: '-'
+    unit_tests:
+      - name: test_show_favorite_failure
+        case: 正常
+        summary: 文と日時を控える
+        condition: "`showFavoriteFailure('書き込めません')`"
+        mock: なし
+        expected: '`useFavoriteNotice()` の `text` が「お気に入りを変更できませんでした。書き込めません」'
+  - name: useFavoriteNotice
+    title: 画面の下の知らせ
+    kind: フック
+    container: frontend/src/shared/stores/favorite-notice-store.ts
+    usecase: 項目をお気に入りにする
+    summary: 出している知らせを返す
+    args: []
+    returns:
+      type: '{ text: string; at: number } | null'
+      description: 文と出した日時。出していなければ null
+  - name: clearFavoriteNotice
+    title: 知らせを削除する
+    kind: 関数
+    container: frontend/src/shared/stores/favorite-notice-store.ts
+    usecase: 項目をお気に入りにする
+    summary: 知らせを削除する（外枠が 6 秒後に呼ぶ）
+    args: []
+    returns:
+      type: void
+      description: '-'
+notes:
+  単体テスト: 同じフォルダの `favorite-notice-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

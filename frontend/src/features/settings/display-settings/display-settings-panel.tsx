@@ -20,7 +20,7 @@ import { useThemeStore } from "@/shared/stores/theme-store";
 /** 本文の見せ方の項目 → 端末の保存領域のキーと、上書きにする値 */
 const BODY_VIEW_PREFS = { fold: "sectionFold" } as const satisfies Record<keyof BodyView, string>;
 
-/** 端末の保存領域に書けるか */
+/** 端末の保存領域に書き込めるか */
 const storageWorks = (): boolean => {
   try {
     const key = "mindmap-preview-probe";
@@ -93,13 +93,13 @@ export const DisplaySettingsPanel = () => {
             bodyView={bodyView}
             focusAfterAdd={prefs.focusAfterAdd ?? "auto"}
             pointerCoarse={pointerCoarse}
-            // 自動は上書きを外し、入力欄へ戻す・戻さないだけを上書きとして残す
+            // 自動は上書きを除外し、入力欄へ戻す・戻さないだけを上書きとして残す
             onFocusAfterAddChange={(value) => { writePrefs({ focusAfterAdd: value === "auto" ? null : value }); }}
             singleKeyShortcuts={prefs.singleKeyShortcuts !== false}
-            // 使用する（既定）は上書きを外し、使用しないだけを上書きとして残す
+            // 使用する（既定）は上書きを除外し、使用しないだけを上書きとして残す
             onSingleKeyShortcutsChange={(value) => { writePrefs({ singleKeyShortcuts: value ? null : false }); }}
             favoritesFirst={prefs.favoritesFirst !== false}
-            // 先頭に並べる（既定）は上書きを外し、並べないだけを上書きとして残す
+            // 先頭に並べる（既定）は上書きを除外し、並べないだけを上書きとして残す
             onFavoritesFirstChange={(value) => { writePrefs({ favoritesFirst: value ? null : false }); }}
             favoritesOnly={prefs.favoritesOnly === true}
             onFavoritesOnlyChange={(value) => { writePrefs({ favoritesOnly: value ? true : null }); }}
@@ -115,7 +115,7 @@ export const DisplaySettingsPanel = () => {
               writePrefs({ [BODY_VIEW_PREFS[key]]: value ? null : value });
             }}
             onWorkspace={embedded ? undefined : () => {
-              // 設定の画面は本文の区画を置き換えるので、パネルを閉じて移る（履歴に積む）
+              // 設定の画面は本文の区画を置き換えるので、パネルを閉じて移る（履歴に追加する）
               openList("settings", {});
             }}
           />

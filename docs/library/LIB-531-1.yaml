@@ -50,3 +50,4 @@ limitations:
   - item: 貸せない理由の貸与の種類
     content: '`GET /accounts` の `unavailableReason` は `kind: short` の貸与で判定した値で、`exec` が借りる `kind: long` の 5 時間枠のしきい値はより厳しい。`null` のアカウントがあっても `exec` が借りられず `125` で終わることがある'
 docs_url: https://github.com/shuhei1101/claude-balancer/tree/develop/docs/interface
+visibility: internal

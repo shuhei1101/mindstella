@@ -48,3 +48,4 @@ verification:
 license: BSD-3-Clause（商用利用可）
 official_url: https://www.starlette.io/
 docs_url: https://www.starlette.io/responses/
+visibility: internal

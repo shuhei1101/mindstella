@@ -16,6 +16,7 @@ STATES = (
     "shared-docexportmenu--back-from-warn",
     "shared-docexportmenu--narrow",
     "shared-docexportmenu--warn-narrow",
+    "shared-docexportmenu--error-missing-files",
 )
 
 # 幅 390px の画面の大きさ
@@ -45,7 +46,7 @@ def test_choose(open_story: OpenStory) -> None:
     dialog = open_story("shared-docexportmenu--choose").get_by_role("dialog", name="エクスポート")
     group = dialog.get_by_role("group", name="エクスポート")
     html = group.get_by_role(
-        "button", name="HTML でエクスポート スタイルと用語のツールチップを含む 1 つのファイル"
+        "button", name="HTML でエクスポート スタイルと用語のツールチップを含む 1 つのファイル。動画・音声があれば zip"
     )
     # 検証
     expect(html).to_be_focused()
@@ -99,6 +100,25 @@ def test_error(open_story: OpenStory) -> None:
     expect(dialog.get_by_role("button", name="再試行")).to_be_focused()
 
 
+# 本文が指すファイルを取れなかった文と、取れなかったファイルのパス
+MISSING_FILES_TEXT = "次のファイルを読み込めませんでした。ワークスペースの files/ にあるか確認して、再試行してください。"
+MISSING_FILES = ["../files/missing.mp4", "../files/voice.mp3"]
+
+
+def test_error_missing_files(open_story: OpenStory) -> None:
+    """本文が指すファイルを取れなかった。文の下にパスを 1 行ずつ並べて alert で伝え、下に「戻る」「再試行」。フォーカスは「再試行」（正常系）。"""
+    # 準備・実行
+    dialog = open_story("shared-docexportmenu--error-missing-files").get_by_role(
+        "dialog", name="エクスポートできませんでした"
+    )
+    # 検証
+    alert = dialog.get_by_role("alert")
+    expect(alert).to_contain_text(MISSING_FILES_TEXT)
+    expect(alert.get_by_role("listitem")).to_have_text(MISSING_FILES)
+    expect(dialog.get_by_role("button")).to_have_text(["戻る", "再試行"])
+    expect(dialog.get_by_role("button", name="再試行")).to_be_focused()
+
+
 def test_back_from_warn(open_story: OpenStory) -> None:
     """警告から「戻る」で戻した。形式を選ぶ並びで、フォーカスは「Markdown でエクスポート」（正常系）。"""
     # 準備・実行
@@ -112,7 +132,7 @@ def test_back_from_warn(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """画面の幅 390px。メニューは画面の幅から左右 8px を引いた幅を超えず、画面を横に送らない（正常系）。"""
+    """画面の幅 390px。メニューは画面の幅から左右 8px を引いた幅を超えず、画面を横に送信しない（正常系）。"""
     # 準備
     page = open_story("shared-docexportmenu--narrow")
     # 実行
@@ -127,7 +147,7 @@ def test_narrow(open_story: OpenStory) -> None:
 
 
 def test_warn_narrow(open_story: OpenStory) -> None:
-    """画面の幅 390px の警告。警告の文を折り返し、「戻る」「エクスポート」を右端に揃える（正常系）。"""
+    """画面の幅 390px の警告。警告の文を折り返し、「戻る」「エクスポート」を右端に統一する（正常系）。"""
     # 準備
     page = open_story("shared-docexportmenu--warn-narrow")
     # 実行

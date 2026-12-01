@@ -1,0 +1,68 @@
+## 結合テスト（バック）（TL-3）
+$ pytest tests/integration/server/test_stop_notify.py tests/integration/server/test_work_done_notify.py tests/integration/server/test_preview_hook_failure.py tests/integration/server/test_server_stop.py tests/integration/server/test_preview_url.py tests/integration/server/test_mcp_server.py tests/integration/plugin/test_agent_flows.py tests/integration/plugin/test_plugin_loading.py tests/integration/plugin/test_session_hook.py tests/integration/server/test_adopt.py tests/integration/server/test_change_detection.py tests/integration/server/test_changes_since_read.py tests/integration/server/test_check.py tests/integration/server/test_check_env.py tests/integration/server/test_close_workspace.py tests/integration/server/test_comment_add.py tests/integration/server/test_comment_delete.py tests/integration/server/test_comment_update.py tests/integration/server/test_comments_read.py tests/integration/server/test_comments_send.py tests/integration/server/test_comments_send_now.py tests/integration/server/test_commit.py tests/integration/server/test_config_display.py tests/integration/server/test_config_reload.py tests/integration/server/test_crash_watch.py tests/integration/server/test_create_session.py tests/integration/server/test_create_workspace.py tests/integration/server/test_delete_workspace.py tests/integration/server/test_draft_save.py tests/integration/server/test_edit_option.py tests/integration/server/test_edits_add.py tests/integration/server/test_edits_cancel.py tests/integration/server/test_edits_read.py tests/integration/server/test_edits_save.py tests/integration/server/test_ensure_server.py tests/integration/server/test_events.py tests/integration/server/test_export.py tests/integration/server/test_inject_session.py tests/integration/server/test_launch.py tests/integration/server/test_list_sessions.py tests/integration/server/test_list_workspaces.py tests/integration/server/test_migrate.py tests/integration/server/test_new_thread.py tests/integration/server/test_next_id.py tests/integration/server/test_pending.py tests/integration/server/test_preset_create_endpoint.py tests/integration/server/test_preview_serve.py tests/integration/server/test_preview_session_restart.py tests/integration/server/test_read_point.py tests/integration/server/test_readme.py tests/integration/server/test_records.py tests/integration/server/test_register.py tests/integration/server/test_reopen_workspace.py tests/integration/server/test_reply.py tests/integration/server/test_reset_unread.py tests/integration/server/test_restart_session.py tests/integration/server/test_resume.py tests/integration/server/test_server_status.py tests/integration/server/test_session_events.py tests/integration/server/test_set_thread_status.py tests/integration/server/test_startup_reconcile.py tests/integration/server/test_stop_session.py tests/integration/server/test_thread.py tests/integration/server/test_thread_seen.py tests/integration/server/test_thread_status_update.py tests/integration/server/test_threads.py tests/integration/server/test_threads_read.py tests/integration/server/test_transcription_status.py tests/integration/server/test_transcriptions.py tests/integration/server/test_update_settings.py tests/integration/server/test_update_thread.py tests/integration/server/test_update_workspace.py tests/integration/server/test_usage_watch.py tests/integration/server/test_workspace_status.py
+（/tmp/pytest-of-{ユーザー} が別のユーザーの所有のため --basetemp=/tmp/ms745-it3 を付けて実行）
+=================================== FAILURES ===================================
+__________________________ test_error_when_no_account __________________________
+session_world = SessionWorld(root=PosixPath('/tmp/ms745-it3/test_error_when_no_account1'), allowed=PosixPath('/tmp/ms745-it3/test_erro...eProjectIndex object at 0x721df7739a00>, servers=[<workspace_fixtures.McpServer object at 0x721df7483ec0>], port=20237)
+=========================== short test summary info ============================
+E       AssertionError: assert False（session["last_error"].startswith("account:")。last_error は 'launch: Claude Code が終了コード None で終わりました:\nclaude-balancer: 借りられるアカウントがありません'）
+FAILED tests/integration/server/test_restart_session.py::test_error_when_no_account
+1 failed, 545 passed, 2 skipped in 1182.31s (0:19:42)
+exit=1
+$ pytest tests/integration/server/test_restart_session.py（上の 1 件の fail の再実行）
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_restart_session.py::test_error_when_no_account
+1 failed, 9 passed in 33.16s
+exit=1（記録した exit=0 は `| tail` の終了コードで、pytest の終了コードは 1。fail の理由は出力を絞ったため残っていない）
+# test_restart_session.py を作業 PR と develop（origin/develop の 9d0ae48f）で交互に実行した結果（理由を残していない回）
+mine 1: 10 passed in 31.08s 
+dev 1: FAILED tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold FAILED tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable 2 failed, 8 passed in 59.02s 
+mine 2: 10 passed in 30.27s 
+dev 2: 10 passed in 31.37s 
+mine 3: 10 passed in 30.59s 
+dev 3: 10 passed in 31.30s 
+
+## 結合テスト（フロント）（TL-4）
+$ npm run build-storybook-react
+$ pytest tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_diagram_viewer_screen.py tests/integration/preview/test_spa_display_settings_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_pending_edits_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_search_screen.py tests/integration/preview/test_spa_settings_confirm_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_workspace_settings_screen.py tests/integration/storybook_react/test_body_diff_view_switch_stories.py tests/integration/storybook_react/test_body_format_badge_stories.py tests/integration/storybook_react/test_body_toc_stories.py tests/integration/storybook_react/test_chips_input_stories.py tests/integration/storybook_react/test_comment_mark_stories.py tests/integration/storybook_react/test_diff_mark_stories.py tests/integration/storybook_react/test_diff_minimap_stories.py tests/integration/storybook_react/test_doc_export_menu_stories.py tests/integration/storybook_react/test_favorite_toggle_stories.py tests/integration/storybook_react/test_filter_drawer_stories.py tests/integration/storybook_react/test_history_dialog_stories.py tests/integration/storybook_react/test_html_body_diff_stories.py tests/integration/storybook_react/test_html_body_frame_stories.py tests/integration/storybook_react/test_item_card_stories.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_panel_resizer_stories.py tests/integration/storybook_react/test_pending_mark_stories.py tests/integration/storybook_react/test_preset_save_stories.py tests/integration/storybook_react/test_removed_band_stories.py tests/integration/storybook_react/test_reply_form_stories.py tests/integration/storybook_react/test_review_body_fold_stories.py tests/integration/storybook_react/test_selection_comment_stories.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_session_status_banner_stories.py tests/integration/storybook_react/test_settings_confirm_stories.py tests/integration/storybook_react/test_settings_panel_stories.py tests/integration/storybook_react/test_table_stories.py tests/integration/storybook_react/test_tag_list_stories.py tests/integration/storybook_react/test_term_tip_stories.py tests/integration/storybook_react/test_thread_post_stories.py tests/integration/storybook_react/test_thread_row_stories.py tests/integration/storybook_react/test_thread_title_stories.py tests/integration/storybook_react/test_topbar_stories.py tests/integration/storybook_react/test_view_switch_stories.py tests/integration/storybook_react/test_withdrawn_badge_stories.py
+（/tmp/pytest-of-{ユーザー} が別のユーザーの所有のため --basetemp=/tmp/ms745-it4 を付けて実行）
+1405 passed in 1946.13s (0:32:26)
+exit=0
+
+# test_restart_session.py を --tb=short -rA で作業 PR（e256cd33）と develop（9d0ae48f）で交互に 5 回ずつ実行した結果
+### pr 1: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+E   assert 1795903379.0549793 > 1795903389.8220453
+FAILED tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold
+1 failed, 9 passed in 32.08s
+exit=1
+### dev 1: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+10 passed in 31.31s
+exit=0
+### pr 2: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+10 passed in 31.60s
+exit=0
+### dev 2: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+10 passed in 30.69s
+exit=0
+### pr 3: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+E   AssertionError: 待っている状態になりません
+FAILED tests/integration/server/test_restart_session.py::test_normal_when_specified_account_unavailable
+1 failed, 9 passed in 62.58s (0:01:02)
+exit=1
+### dev 3: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+10 passed in 32.54s
+exit=0
+### pr 4: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+10 passed in 39.17s
+exit=0
+### dev 4: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+10 passed in 36.26s
+exit=0
+### pr 5: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（e256cd33）
+10 passed in 31.17s
+exit=0
+### dev 5: $ pytest tests/integration/server/test_restart_session.py --tb=short -rA（9d0ae48f）
+E   assert 1795903684.6293175 > 1795903695.3945577
+FAILED tests/integration/server/test_restart_session.py::test_normal_when_usage_over_threshold
+1 failed, 9 passed in 30.35s
+exit=1

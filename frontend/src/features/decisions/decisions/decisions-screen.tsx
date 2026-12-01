@@ -1,4 +1,4 @@
-// 検討事項の画面（画面設計『検討事項.tsx』）。ボード（既定）・表で見る
+// 検討事項の画面（画面設計『検討事項.tsx』）。ボード（既定）・表で確認する
 import { addedCards, Board, boardColumns, ItemCard } from "@/shared/components/board";
 import { commonColumns, IdLinks } from "@/shared/components/list-columns";
 import { ListScreen } from "@/shared/components/list-screen";
@@ -35,14 +35,14 @@ export const DecisionsScreen = ({ drawerOpen, onCloseDrawer }: DecisionsScreenPr
       columnsOf={decisionColumns}
       drawerOpen={drawerOpen}
       onCloseDrawer={onCloseDrawer}
-      content={({ index, lookup, shown, filters, marks, comments, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, sort, favorites, onToggleFavorite }) => (
+      content={({ index, lookup, shown, filters, marks, comments, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, sort, favorites, onToggleFavorite, favoritesDisabled }) => (
         <Board
         scrollRef={scrollRef}
           columns={boardColumns({ items: shown, statuses: DECISION_STATUSES, statusFilter: filters["status"] ?? [] })}
           sort={sort}
           emptyText="検討事項はありません。"
           added={addedCards(edit, DECISION_STATUSES, onOpenAdded)}
-          card={(item) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[]} links={refsOf(item, "depends_on")} selected={item.id === selectedId} marks={marks} comments={comments} edit={edit} onOpen={onOpen} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); } }} />}
+          card={(item) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[]} links={refsOf(item, "depends_on")} selected={item.id === selectedId} marks={marks} comments={comments} edit={edit} onOpen={onOpen} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
         />
       )}
     />

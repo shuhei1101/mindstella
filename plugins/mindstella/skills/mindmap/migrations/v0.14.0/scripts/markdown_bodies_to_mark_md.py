@@ -12,7 +12,7 @@ import yaml
 # 記録のフォルダ（ワークスペースの直下からの相対パス）
 RECORD_DIR = ".mindstella"
 
-# 本文を置くフォルダ（記録のフォルダからの相対パス）
+# 本文を配置するフォルダ（記録のフォルダからの相対パス）
 BODY_DIR = "docs"
 
 # body を書き換える種類ごとの YAML（記録のフォルダからの相対パス）
@@ -37,7 +37,7 @@ MARK_SUFFIX = ".mark.md"
 
 
 def migrate(root: Path) -> list[str]:
-    """`docs/` の直下の .mark.md でない *.md を改名し、それを指す body と before.body を書き換えて、変えたファイルを返す。"""
+    """`docs/` の直下の .mark.md でない *.md を改名し、それを指す body と before.body を書き換えて、変えたファイルを返却する。"""
     records = root / RECORD_DIR
     renames = _collect_renames(records / BODY_DIR)
     writes: dict[Path, str] = {}
@@ -66,7 +66,7 @@ def migrate(root: Path) -> list[str]:
 
 
 def _collect_renames(body_dir: Path) -> list[tuple[Path, Path]]:
-    """改名する本文と改名先を名前の順に返す。改名先が既にあれば何も書かずに送る。"""
+    """改名する本文と改名先を名前の順に返却する。改名先が既にあれば何も書き込まずに送信する。"""
     if not body_dir.is_dir():
         return []
     renames = [
@@ -100,7 +100,7 @@ def _renamed_body(body: Any) -> Any:
 
 
 def _renamed_item(item: Any) -> Any:
-    """項目の body を改名後のパスにした項目を返す（書き換えが無ければ同じ項目）。"""
+    """項目の body を改名後のパスにした項目を返却する（書き換えが無ければ同じ項目）。"""
     if not isinstance(item, dict) or "body" not in item:
         return item
     body = _renamed_body(item["body"])
@@ -108,7 +108,7 @@ def _renamed_item(item: Any) -> Any:
 
 
 def _renamed_row(row: Any) -> Any:
-    """変更履歴の行の各回の before.body を改名後のパスにした行を返す（書き換えが無ければ同じ行）。"""
+    """変更履歴の行の各回の before.body を改名後のパスにした行を返却する（書き換えが無ければ同じ行）。"""
     entries = row.get("history") if isinstance(row, dict) else None
     if not isinstance(entries, list):
         return row
@@ -117,7 +117,7 @@ def _renamed_row(row: Any) -> Any:
 
 
 def _renamed_entry(entry: Any) -> Any:
-    """変更履歴の 1 回の before.body を改名後のパスにした回を返す（書き換えが無ければ同じ回）。"""
+    """変更履歴の 1 回の before.body を改名後のパスにした回を返却する（書き換えが無ければ同じ回）。"""
     before = entry.get("before") if isinstance(entry, dict) else None
     if not isinstance(before, dict) or "body" not in before:
         return entry
@@ -126,7 +126,7 @@ def _renamed_entry(entry: Any) -> Any:
 
 
 def _load(path: Path) -> Any:
-    """YAML を読む。無ければ None。"""
+    """YAML を読み込む。無ければ None。"""
     if not path.is_file():
         return None
     try:
@@ -136,12 +136,12 @@ def _load(path: Path) -> Any:
 
 
 def _dump(data: Any) -> str:
-    """記録の YAML の書き方（日本語をそのまま・キーの並びを保つ）で文字列にする。"""
+    """記録の YAML の記載方法（日本語をそのまま・キーの並びを保つ）で文字列にする。"""
     return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
 
 
 def _replace_all(writes: dict[Path, str]) -> None:
-    """全てのファイルを一時ファイルに書いてから置き換える。途中で失敗したら残った一時ファイルを消す。"""
+    """全てのファイルを一時ファイルに書き込んでから置き換える。途中で失敗したら残った一時ファイルを削除する。"""
     temps: list[tuple[Path, Path]] = []
     try:
         for path, text in writes.items():

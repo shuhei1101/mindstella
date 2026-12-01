@@ -1,4 +1,4 @@
-// shadcn/ui の Button（Base UI 版）。見た目の違いは variants で持つ。pending の間は押せなくし、1 秒を超えたら中身の上に回るマーカーを重ねる
+// shadcn/ui の Button（Base UI バージョン）。確認した目の違いは variants で持つ。pending の間は押せなくし、1 秒を超えたら中身の上に回るマーカーを重ねる
 import { Button as BaseButton } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { useEffect, useState, type ComponentProps } from "react";
@@ -36,7 +36,7 @@ type ButtonProps = Omit<ComponentProps<typeof BaseButton>, "className"> &
     pending?: boolean;
   };
 
-/** `pending` が真になってから 1 秒を超えたかを返す */
+/** `pending` が真になってから 1 秒を超えたかを返却する */
 const useSpinnerShown = (pending: boolean): boolean => {
   const [shown, setShown] = useState(false);
   useEffect(() => {

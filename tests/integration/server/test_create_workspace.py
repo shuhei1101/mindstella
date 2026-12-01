@@ -32,7 +32,7 @@ def _plugin_dir(world: SessionWorld, *, manifest: bool = True) -> Path:
 
 
 def _serve_flow(world: SessionWorld) -> None:
-    """進め方の文書の配信元を、許可するフォルダが読める scope で Mock に置く。"""
+    """進め方の文書の配信元を、許可するフォルダが読み込める scope で Mock に配置する。"""
     world.pi.rows["aituber"] = {
         "id": "aituber",
         "config": ["/repo/aituber/project-index.yaml"],
@@ -43,7 +43,7 @@ def _serve_flow(world: SessionWorld) -> None:
 
 
 def _launch_json(world: SessionWorld, workspace_id: str) -> dict[str, object] | None:
-    """状態のフォルダの launch.json を読む。"""
+    """状態のフォルダの launch.json を読み込む。"""
     path = world.state_root / "workspaces" / workspace_id / "launch.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
@@ -55,7 +55,7 @@ def _ids(world: SessionWorld) -> list[str]:
 
 
 def test_normal(session_world: SessionWorld) -> None:
-    """記録が無いフォルダに記録を作り、配信元に登録して ID と URL を返す（正常系）。"""
+    """記録が無いフォルダに記録を作り、配信元に登録して ID と URL を返却する（正常系）。"""
     # 準備
     world = session_world
     _serve_flow(world)
@@ -79,7 +79,7 @@ def test_normal(session_world: SessionWorld) -> None:
     config = yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
     assert (config["id"], config["flow"]) == (body["id"], FLOW)
     # 記録を配信する設定は種類ごとの 7 つの文書の行と関連の種類を持ち、行が指すスキーマが schemas/ にある
-    source = yaml.safe_load((folder / ".mindstella" / "dev-docs.yaml").read_text(encoding="utf-8"))
+    source = yaml.safe_load((folder / ".mindstella" / "project-index.yaml").read_text(encoding="utf-8"))
     documents = source["documents"]
     assert len(documents) == 7
     assert {(row["records"], row["body_file"]) for row in documents} == {("items", "body")}
@@ -90,24 +90,24 @@ def test_normal(session_world: SessionWorld) -> None:
         "plugin_dirs": [str(plugin)],
     }
     assert body["id"] in _ids(world)
-    # 行の追加は、GET /settings/sources が返した version を expectedVersion に添える（ワークスペースの行・エージェントフローの行の順）
+    # 行の追加は、GET /settings/sources が返却した version を expectedVersion に添える（ワークスペースの行・エージェントフローの行の順）
     assert [request[2]["expectedVersion"] for request in world.pi.changes()] == ["1", "2"]
     posts = [request[2]["source"] for request in world.pi.changes() if request[0] == "POST"]
     resolved = folder.resolve()
     assert posts == [
         {
             "id": body["id"],
-            "config": f"{resolved}/.mindstella/dev-docs.yaml",
+            "config": f"{resolved}/.mindstella/project-index.yaml",
             "scope": {
                 "read": [str(resolved), f"{resolved}/**"],
                 "write": [str(resolved), f"{resolved}/**"],
             },
             "outside_read": True,
         },
-        # エージェントフローの配信元（行が無いので足す。書き込みの範囲を持たない）
+        # エージェントフローの配信元（行が無いので追加する。書き込みの範囲を持たない）
         {
             "id": "mindstella-agent-flows",
-            "config": str(PLUGIN_DIR / "agent-flows" / "dev-docs.yaml"),
+            "config": str(PLUGIN_DIR / "agent-flows" / "project-index.yaml"),
             "scope": {"read": [str(world.allowed), f"{world.allowed}/**"]},
             "outside_read": True,
         },
@@ -141,7 +141,7 @@ def test_normal_when_records_exist(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_already_open(session_world: SessionWorld) -> None:
-    """記録・配信元の行・状態のフォルダの記録を変えずに、既にある ID を返す（正常系）。"""
+    """記録・配信元の行・状態のフォルダの記録を変えずに、既にある ID を返却する（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -200,7 +200,7 @@ def test_normal_when_folder_moved(session_world: SessionWorld) -> None:
         (
             "PATCH",
             {
-                "config": f"{resolved}/.mindstella/dev-docs.yaml",
+                "config": f"{resolved}/.mindstella/project-index.yaml",
                 "scope": {
                     "read": [str(resolved), f"{resolved}/**"],
                     "write": [str(resolved), f"{resolved}/**"],
@@ -212,7 +212,7 @@ def test_normal_when_folder_moved(session_world: SessionWorld) -> None:
 
 
 def test_error_when_duplicate_id(session_world: SessionWorld) -> None:
-    """配信元の行が指す別のフォルダに同じ ID の記録が残っていれば 409 を返し、行を変えない（異常系）。"""
+    """配信元の行が指す別のフォルダに同じ ID の記録が残っていれば 409 を返却し、行を変えない（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -238,7 +238,7 @@ def test_error_when_duplicate_id(session_world: SessionWorld) -> None:
 
 
 def test_error_when_folder_not_allowed(session_world: SessionWorld) -> None:
-    """許可するフォルダの外は 403 を返し、記録もワークスペースの登録も書かない（異常系）。"""
+    """許可するフォルダの外は 403 を返却し、記録もワークスペースの登録も書き込まない（異常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -248,14 +248,14 @@ def test_error_when_folder_not_allowed(session_world: SessionWorld) -> None:
     # 検証
     assert (status, body["stage"]) == (403, "folder"), body
     assert not (folder / ".mindstella").exists()
-    # 状態のフォルダの workspaces.yaml は起動時の照合が作るため、登録が増えないことを確かめる
+    # 状態のフォルダの workspaces.yaml は起動時の照合が作るため、登録が増えないことを確認する
     assert _ids(world) == []
     assert not (world.state_root / "workspaces").exists()
     assert world.pi.changes() == []
 
 
 def test_error_when_root_docs_exists(session_world: SessionWorld) -> None:
-    """記録が無く直下に利用者の docs/ か files/ があれば 409 を返し、何も書かない（異常系）。"""
+    """記録が無く直下に利用者の docs/ か files/ があれば 409 を返却し、何も書き込まない（異常系）。"""
     world = session_world
     world.start()
     for folder_name, file_name in (("docs", "memo.md"), ("files", "memo.png")):
@@ -278,7 +278,7 @@ def test_error_when_root_docs_exists(session_world: SessionWorld) -> None:
 
 
 def test_error_when_options_invalid(session_world: SessionWorld) -> None:
-    """読めない mcp_config・plugin_dirs・flow は 422 を返し、何も書かない（異常系）。"""
+    """読み込めない mcp_config・plugin_dirs・flow は 422 を返却し、何も書き込まない（異常系）。"""
     # 準備
     world = session_world
     _serve_flow(world)
@@ -301,7 +301,7 @@ def test_error_when_options_invalid(session_world: SessionWorld) -> None:
 
 
 def test_error_when_source_registration_fails(session_world: SessionWorld) -> None:
-    """配信元の登録に失敗したら 502 を返し、この依頼で作った記録と状態のフォルダの記録を消す（異常系）。"""
+    """配信元の登録に失敗したら 502 を返却し、この依頼で作った記録と状態のフォルダの記録を削除する（異常系）。"""
     # 準備
     world = session_world
     world.pi.post_status = 500
@@ -334,7 +334,7 @@ def test_error_when_host_not_local(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
-    """今のバージョンの記録のスキーマの複製を書き直し、端末の設定の行をそのまま送る PUT で project-index に配信元を読み直させる（正常系）。"""
+    """今のバージョンの記録のスキーマの複製を書き直し、端末の設定の行をそのまま送信する PUT で project-index に配信元を再読み込みさせる（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -361,7 +361,7 @@ def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
 
 
 def _call(world: AgentFlowWorld, folder: Path, tool: str, **arguments: object) -> dict[str, object]:
-    """project-index の文書の MCP のツールを、ワークスペースのフォルダを作業場所にして呼び、JSON の結果を返す。"""
+    """project-index の文書の MCP のツールを、ワークスペースのフォルダを作業場所にして呼び、JSON の結果を返却する。"""
     client = world.pi_client()
     result = client.call(tool, cwd=str(folder), format="json", **arguments)
     client.close()
@@ -370,7 +370,7 @@ def _call(world: AgentFlowWorld, folder: Path, tool: str, **arguments: object) -
 
 
 def _reload_pi(world: AgentFlowWorld) -> None:
-    """端末の設定のファイルの行をそのまま `PUT /settings/sources` に送り、project-index に全ての配信元を読み直させる。"""
+    """端末の設定のファイルの行をそのまま `PUT /settings/sources` に送信し、project-index に全ての配信元を再読み込みさせる。"""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     url = f"http://127.0.0.1:{world.pi_port}/settings/sources"
     with opener.open(url, timeout=30) as response:
@@ -487,7 +487,7 @@ def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> Non
         ),
         encoding="utf-8",
     )
-    # 古いスキーマを project-index に読み込ませる
+    # 旧スキーマを project-index に読み込ませる
     _reload_pi(world)
     stale = _call(
         world,

@@ -1,0 +1,7 @@
+$ ruff check tests/integration/server/test_preview_hook_failure.py
+All checks passed!
+exit=0
+
+$ ruff format --check tests/integration/server/test_preview_hook_failure.py
+1 file already formatted
+exit=0

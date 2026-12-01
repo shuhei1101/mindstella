@@ -1,4 +1,4 @@
-"""依存をたどって、影響と着手できる検討事項を出す（読むだけで、ファイルを書かない）。"""
+"""依存をたどって、影響と着手できる検討事項を出す（読み込むだけで、ファイルを書き込まない）。"""
 
 from __future__ import annotations
 
@@ -50,8 +50,8 @@ def build_reverse_edges(workspace: Workspace) -> dict[str, list[tuple[str, str]]
 
 
 def trace_impact(workspace: Workspace, start_id: str) -> list[Affected]:
-    """起点から逆向きの参照を幅優先でたどり、影響を受ける項目を近い順に返す。"""
-    # 起点があるか確かめる
+    """起点から逆向きの参照を幅優先でたどり、影響を受ける項目を近い順に返却する。"""
+    # 起点があるか確認する
     find_item(workspace, start_id)
     edges = build_reverse_edges(workspace)
     index = _index_items(workspace)
@@ -89,14 +89,14 @@ def trace_impact(workspace: Workspace, start_id: str) -> list[Affected]:
 
 
 def is_settled(kind: Kind, item: dict[str, Any] | None) -> bool:
-    """項目の状態がその種類の決着に当たるか。無い項目（None）は未完了として偽を返す。"""
+    """項目の状態がその種類の決着に該当するか。無い項目（None）は未完了として偽を返却する。"""
     if item is None:
         return False
     return item.get("status") in KINDS[kind].settled_statuses
 
 
 def list_ready(workspace: Workspace) -> list[str]:
-    """前提が全て決着した未決定の検討事項の ID を、連番の小さい順に返す。"""
+    """前提が全て決着した未決定の検討事項の ID を、連番の小さい順に返却する。"""
     index = _index_items(workspace)
     ready = [
         item["id"]
@@ -125,7 +125,7 @@ def _is_id_settled(index: ItemIndex, item_id: str) -> bool:
 
 
 def _order_key(item_id: str) -> tuple[int, int]:
-    """種類の順（D・T・R・A・G・N・L）→ 連番の順に並べるためのキーを返す。"""
+    """種類の順（D・T・R・A・G・N・L）→ 連番の順に並べるためのキーを返却する。"""
     kind = kind_of_id(item_id)
     kind_rank = list(KINDS).index(kind) if kind is not None else len(KINDS)
     return (kind_rank, id_number(item_id))

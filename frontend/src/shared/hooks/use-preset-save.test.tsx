@@ -22,7 +22,7 @@ describe("usePresetSave", () => {
     expect(posted).toHaveBeenCalledWith({ name: "画面の設計", filter: EXPR });
   });
 
-  // 問題の応答の detail を返す（異常系）
+  // 問題の応答の detail を返却する（異常系）
   test.each([
     { status: 409, detail: "同じ名前のプリセット「画面の設計」が既にあります。", expected: "同じ名前のプリセット「画面の設計」が既にあります。" },
     { status: 500, detail: "書けません", expected: "保存できませんでした。もう一度お試しください。" },

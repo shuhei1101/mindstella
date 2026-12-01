@@ -1,4 +1,4 @@
-// HTML の本文の枠（部品設計『HTMLの本文の枠.tsx』）。スクリプトを動かさない枠に描き、高さを中身に合わせる
+// HTML の本文のブロック（部品設計『HTMLの本文のブロック.tsx』）。スクリプトを動かさない枠に描き、高さを中身に合わせる
 import { useCallback } from "react";
 
 import { DomHost } from "@/shared/components/dom-host";

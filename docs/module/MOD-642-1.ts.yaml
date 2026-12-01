@@ -64,3 +64,4 @@ functions:
         expected: '`mindmap-preview:mindstella-x-1` / `mindmap-preview:a b` / `mindmap-preview`'
 notes:
   単体テスト: 同じフォルダの `workspace-path.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

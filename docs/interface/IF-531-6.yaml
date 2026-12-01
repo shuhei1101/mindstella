@@ -197,3 +197,4 @@ refs:
 callers:
   - IF-531-7#
 test_file: tests/integration/server/test_session_events.py
+visibility: internal

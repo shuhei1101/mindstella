@@ -1,4 +1,4 @@
-// トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の入口・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の知らせの帯・画面を移るタブの帯・重なった ID の通知を出す
+// トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の起点・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の通知のバー・画面を移るタブのバー・重なった ID の通知を出す
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
@@ -10,13 +10,13 @@ import { cn } from "@/shared/lib/cn";
 import type { Connection } from "@/shared/stores/connection-store";
 import type { Theme } from "@/shared/stores/theme-store";
 
-/** タブの帯の画面の識別子（URL の search params の `tab` と同じ値） */
+/** タブのバーの画面の識別子（URL の search params の `tab` と同じ値） */
 export type TabKey = "overview" | "decisions" | "tasks" | "research" | "docs" | "terms" | "notes" | "logs";
 
 /** 開いている画面（ワークスペースの設定を含む） */
 export type TopbarCurrent = TabKey | "settings";
 
-/** タブの帯に並べる 1 つの画面 */
+/** タブのバーに並べる 1 つの画面 */
 export type TopbarTab = {
   key: TabKey;
   label: string;
@@ -30,7 +30,7 @@ export type TopbarTab = {
 /** 音声入力中の入力欄 */
 export type TopbarVoice = { state: "recording" | "transcribing"; label: string; elapsed: number };
 
-/** トップバーの下の音声入力の知らせ */
+/** トップバーの下の音声入力の通知し */
 export type TopbarVoiceNotice = { kind: "discarded" | "failed"; text: string };
 
 /** 変更履歴で選んだ時点 */
@@ -42,7 +42,7 @@ export type TopbarProps = {
   current: TopbarCurrent;
   theme: Theme;
   connection?: Connection;
-  /** 描いている記録を読んだ日時（`built_at`） */
+  /** 描いている記録を読み込んだ日時（`built_at`） */
   readAt?: string | null;
   diffPoint?: DiffPoint | null;
   comments?: boolean;
@@ -59,34 +59,34 @@ export type TopbarProps = {
   pendingBlocked?: boolean;
   /** 書き換えの通知の反映を保留しているか（更新のボタンに点を出す） */
   stale?: boolean;
-  /** 接続し直して読み込み直している間 */
+  /** 再接続して読み込み直している間 */
   refreshing?: boolean;
-  /** 渡さないと更新のボタンを出さない */
+  /** 引き渡さないと更新のボタンを出さない */
   onRefresh?: () => void;
-  /** 渡さないと音声入力中の表示を出さない */
+  /** 引き渡さないと音声入力中の表示を出さない */
   voice?: TopbarVoice | null;
-  /** 渡さないと知らせの帯を出さない */
+  /** 引き渡さないと通知のバーを出さない */
   voiceNotice?: TopbarVoiceNotice | null;
   onNavigate?: (key: TopbarCurrent) => void;
   onOpenSearch?: () => void;
   onThemeChange?: (theme: Theme) => void;
-  /** 渡さないと「変更履歴」を出さない */
+  /** 引き渡さないと「変更履歴」を出さない */
   onOpenHistory?: () => void;
   /** 変更履歴の未読のまとまりの件数（0 のときは出さない） */
   historyUnread?: number;
   onToggleComments?: () => void;
-  /** 渡さないと表示の設定のボタンを出さない */
+  /** 引き渡さないと表示の設定のボタンを出さない */
   onToggleSettings?: () => void;
   onToggleFilter?: () => void;
   onTogglePending?: () => void;
-  /** 音声入力中の表示と帯の「入力欄を開く」を押したとき */
+  /** 音声入力中の表示とバーの「入力欄を開く」を押したとき */
   onOpenVoice?: () => void;
   onDismissVoiceNotice?: () => void;
-  /** 重なった ID と種類の名前。空でなければ、タブの帯の下に重なった ID の通知を出す */
+  /** 重なった ID と種類の名前。空でなければ、タブのバーの下に重なった ID の通知を出す */
   duplicateIds?: { id: string; kind: string }[];
   onOpenDuplicate?: (id: string) => void;
   onCloseDuplicate?: () => void;
-  /** MindStella のセッションの状態。running 以外なら、タブの帯の下・重なった ID の通知の上に状態のバーを出す */
+  /** MindStella のセッションの状態。running 以外なら、タブのバーの下・重なった ID の通知の上に状態のバーを出す */
   sessionStatus?: SessionStatus;
   /** 状態のバーの「再起動」を押したとき */
   onRestartSession?: () => void;
@@ -122,7 +122,7 @@ const searchKey = (): string => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? "
 
 /**
  * ホバーと :focus-visible で出すツールチップ。読み上げは親の aria-label が持つ。
- * トップバーの左側の要素は `start`（左端に揃えて右へ伸ばす）、右側の要素は `end` にして画面の外へ出さない。
+ * トップバーの左側の要素は `start`（左端に統一して右へ伸ばす）、右側の要素は `end` にして画面の外へ出さない。
  * 上の余白（`pt-1.5`）でボタンとつなぎ、ポインタをツールチップへ動かしても消えない。Esc でトップバーの `data-tipsoff` が付くと隠す
  */
 const Tip = ({ text, align = "end" }: { text: string; align?: "start" | "end" }) => (
@@ -137,7 +137,7 @@ const Tip = ({ text, align = "end" }: { text: string; align?: "start" | "end" })
   </span>
 );
 
-/** ボタンとツールチップを包む。ツールチップをボタンの外に置き、ツールチップを押してもボタンが動かないようにする */
+/** ボタンとツールチップを包む。ツールチップをボタンの外に配置し、ツールチップを押してもボタンが動かないようにする */
 const WithTip = ({ text, align, className, children }: { text: string; align?: "start" | "end"; className?: string; children: ReactNode }) => (
   <span className={cn("group/tip relative inline-flex flex-none", className)}>
     {children}
@@ -173,13 +173,13 @@ const panelButtonClass = (fit: Fit, open: boolean): string =>
 const badgeFitClass = (fit: Fit): string =>
   cn(fit.crowded && "max-md:absolute max-md:-top-1.5 max-md:-right-1.5 max-md:h-4 max-md:min-w-4 max-md:px-0.5 max-md:ring-2 max-md:ring-topbar-bg");
 
-/** 印だけのボタン（検索・変更履歴・ライト / ダーク）の狭い幅の詰め方 */
+/** マーカーだけのボタン（検索・変更履歴・ライト / ダーク）の狭い幅の詰め方 */
 const iconButtonFitClass = (fit: Fit): string =>
   fit.crowded
     ? "max-md:w-7 max-md:flex-none max-xs:w-6"
     : cn(fit.wide && (fit.diff || fit.offline) && "max-sm:w-7 max-sm:flex-none", "max-xs:w-7 max-xs:flex-none", fit.offline && fit.diff && "max-xs:w-6.5");
 
-/** 画面を移るリンク。押したときは使う側が移る */
+/** 画面を移るリンク。押したときは使用する側が移る */
 const TabLink = ({
   tab,
   current,
@@ -217,7 +217,7 @@ const TabLink = ({
   );
 };
 
-/** サーバーにつながらないときの表示。どの幅でも印だけを出し、状態と読んだ日時は読み上げとツールチップに持つ */
+/** サーバーにつながらないときの表示。どの幅でもマーカーだけを出し、状態と読み込んだ日時は読み上げとツールチップに持つ */
 const ConnectionNotice = ({ fit, readAt }: { fit: Fit; readAt: string | null }) => {
   const readAtText = readAt === null ? null : formatJst(readAt);
   const text = readAtText === null ? "サーバーにつながりません" : `サーバーにつながりません（${readAtText} に読んだ記録）`;
@@ -225,8 +225,8 @@ const ConnectionNotice = ({ fit, readAt }: { fit: Fit; readAt: string | null }) 
     <WithTip text={text} align="start">
     <span
       role="status"
-      // 押せない表示だが、キーボードでもツールチップの状態と読んだ日時を確かめられるようにフォーカスを受ける
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 状態の表示をツールチップで読むため
+      // 押せない表示だが、キーボードでもツールチップの状態と読み込んだ日時を確認されるようにフォーカスを受ける
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 状態の表示をツールチップで読み込むため
       tabIndex={0}
       className={cn("relative inline-grid h-8 w-6 flex-none place-items-center rounded-control text-topbar-fg focus-visible:outline-2 focus-visible:outline-mark-line", !fit.crowded && "max-sm:w-4", iconButtonFitClass(fit))}
     >
@@ -237,7 +237,7 @@ const ConnectionNotice = ({ fit, readAt }: { fit: Fit; readAt: string | null }) 
   );
 };
 
-/** 更新のボタン。押すと書き換えの通知へ接続し直して記録を読み込み直す。反映を保留している間は点を出す */
+/** 更新のボタン。押すと書き換えの通知へ再接続して記録を読み込み直す。反映を保留している間は点を出す */
 const RefreshButton = ({ fit, stale, refreshing, onClick }: { fit: Fit; stale: boolean; refreshing: boolean; onClick: () => void }) => {
   const text = stale ? "更新があります。最新の記録を読み込む" : "最新の記録を読み込む";
   return (
@@ -260,7 +260,7 @@ const RefreshButton = ({ fit, stale, refreshing, onClick }: { fit: Fit; stale: b
   );
 };
 
-/** トップバーの帯のクラス（幅ごとの要素の間隔と左右の余白） */
+/** トップバーのバーのクラス（幅ごとの要素の間隔と左右の余白） */
 const headerClass = (fit: Fit): string =>
   cn(
     "relative z-30 flex h-13 items-center gap-4 bg-topbar-bg px-5 text-topbar-fg",
@@ -280,7 +280,7 @@ const headerClass = (fit: Fit): string =>
 /** 差分の札を出している間（つながらない間は 1440px 以下、それ以外は 1100px 以下）に、札へ幅を回すため隠す */
 const diffSqueezeClass = (fit: Fit): string => cn(fit.diff && "max-xl:hidden", fit.offline && fit.diff && "max-2xl:hidden");
 
-/** ツール名の印と文字（押せない飾り） */
+/** ツール名のマーカーと文字（押せない飾り） */
 const Brand = ({ fit }: { fit: Fit }) => (
   <span
     className={cn(
@@ -320,7 +320,7 @@ const Brand = ({ fit }: { fit: Fit }) => (
   </span>
 );
 
-/** 全体の検索の入口。虫眼鏡と、幅 901px 以上はキーの案内を出す */
+/** 全体の検索の起点。虫眼鏡と、幅 901px 以上はキーの案内を出す */
 const SearchButton = ({ fit, onClick }: { fit: Fit; onClick: (() => void) | undefined }) => (
   <WithTip text="すべての項目を検索" align="start">
   <button
@@ -409,7 +409,7 @@ const FilterButton = ({ fit, count, open, onClick }: { fit: Fit; count: number; 
   </WithTip>
 );
 
-/** 保存待ちのボタン（重ねた紙の印・「保存待ち」・件数） */
+/** 保存待ちのボタン（重ねた紙のマーカー・「保存待ち」・件数） */
 const PendingButton = ({
   fit,
   count,
@@ -448,7 +448,7 @@ const PendingButton = ({
   </WithTip>
 );
 
-/** コメントのボタン（吹き出しの印と未読の点・「コメント」・件数） */
+/** コメントのボタン（吹き出しのマーカーと未読の点・「コメント」・件数） */
 const CommentsButton = ({
   fit,
   count,
@@ -522,7 +522,7 @@ const VoiceButton = ({ voice, onClick }: { voice: TopbarVoice; onClick: (() => v
   );
 };
 
-/** トップバーの下の音声入力の知らせの帯。× か「入力欄を開く」を押すまで残す */
+/** トップバーの下の音声入力の通知のバー。× か「入力欄を開く」を押すまで残す */
 const VoiceNoticeBand = ({ notice, onOpen, onDismiss }: { notice: TopbarVoiceNotice; onOpen: (() => void) | undefined; onDismiss: (() => void) | undefined }) => (
   <div className="flex items-center gap-2 border-b border-border bg-muted py-1 pr-1 pl-5 text-small text-foreground max-sm:pl-2.5">
     <Icon name="alert" className="flex-none text-st-review" />
@@ -564,7 +564,7 @@ const ThemeButton = ({ fit, theme, onChange }: { fit: Fit; theme: Theme; onChang
   );
 };
 
-/** 画面を移るタブの帯 */
+/** 画面を移るタブのバー */
 const TabBar = ({ tabs, current, onNavigate }: { tabs: TopbarTab[]; current: TopbarCurrent; onNavigate: ((key: TopbarCurrent) => void) | undefined }) => (
   <nav aria-label="項目の種類" className="relative z-25 no-scrollbar flex gap-1 overflow-x-auto border-b border-border bg-card px-5">
     {tabs.map((tab) => (

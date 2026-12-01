@@ -1,4 +1,4 @@
-"""MindStella のセッションを tmux のペインで起動し、一覧・停止と、フックが送る出来事の記録を行う。"""
+"""MindStella のセッションを tmux のペインで起動し、一覧・停止と、フックが送信する出来事の記録を行う。"""
 
 from __future__ import annotations
 
@@ -40,16 +40,16 @@ READY_TIMEOUT_SEC = 30.0
 # 準備を待つ秒数を上書きする環境変数
 READY_TIMEOUT_ENV = "MINDSTELLA_SESSION_READY_TIMEOUT"
 
-# session.json とペインの終わり方を読む間隔
+# session.json とペインの終わり方を読み込む間隔
 READY_POLL_SEC = 0.5
 
-# 停止で応答の終わりを待つ秒数
+# 停止で応答の終了を待つ秒数
 STOP_WAIT_SEC = 5400.0
 
 # 停止で待つ秒数を上書きする環境変数
 STOP_WAIT_ENV = "MINDSTELLA_STOP_WAIT_TIMEOUT"
 
-# 停止を待つ間に session.json を読む間隔
+# 停止を待つ間に session.json を読み込む間隔
 STOP_POLL_SEC = 1.0
 
 # /exit を貼ってから Claude Code のプロセスが終わるまで待つ秒数（過ぎたら SIGTERM）
@@ -58,7 +58,7 @@ EXIT_WAIT_SEC = 10.0
 # 失敗のときに detail に入れるペインの最後の行数
 PANE_TAIL_LINES = 20
 
-# claude-balancer の exec に渡すクライアントの名前
+# claude-balancer の exec に引き渡すクライアントの名前
 BALANCER_CLIENT = "mindstella"
 
 # claude-balancer の exec が子プロセスを起動せずに終わるときの終了コード
@@ -73,13 +73,13 @@ EXIT_INPUT = "/exit"
 # あるとみなす状態
 ALIVE_STATUSES = ("running", "stopping")
 
-# 追加の MCP を書く一時ファイルの名前（状態のフォルダのワークスペースのフォルダの下）
+# 追加の MCP を書き込む一時ファイルの名前（状態のフォルダのワークスペースのフォルダの下）
 MCP_CONFIG_FILE = "mcp-config.json"
 
-# 貼り付けに使う tmux のバッファの名前
+# 貼り付けに使用する tmux のバッファの名前
 PASTE_BUFFER = "mindstella-session"
 
-# tmux へ渡さない常駐サーバーの環境変数の名前の頭
+# tmux へ引き渡さない常駐サーバーの環境変数の名前の頭
 SERVER_ENV_PREFIX = "MINDSTELLA_"
 
 # 1 回の tmux のコマンドを打ち切る秒数
@@ -97,7 +97,7 @@ EVENT_NAMES = (
     "stop_failure",
 )
 
-# 起動し直しで /exit を貼ってから tmux のセッションが閉じるまで待つ秒数（非機能要件『起動し直しで exec の終了を待つ上限』）
+# 再起動しで /exit を貼ってから tmux のセッションが閉じるまで待つ秒数（非機能要件『再起動しで exec の終了を待つ上限』）
 EXEC_EXIT_WAIT_SEC = 75.0
 
 # 落ちたことを見回る間隔の秒数（非機能要件『落ちたことを見回る間隔』）
@@ -106,7 +106,7 @@ CRASH_WATCH_INTERVAL_SEC = 60.0
 # 見回る間隔を上書きする環境変数
 CRASH_WATCH_INTERVAL_ENV = "MINDSTELLA_CRASH_WATCH_INTERVAL"
 
-# 作成・起動し直しの応答の warnings に入れる値（launch.json が無い）
+# 作成・再起動しの応答の warnings に入れる値（launch.json が無い）
 LAUNCH_RECORD_MISSING = "launch_record_missing"
 
 # restart_reason に入る値
@@ -139,10 +139,10 @@ class TmuxRunner:
     """利用者の既定のソケットの tmux を子プロセスで呼ぶ。"""
 
     def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
-        """引数の並びで tmux を呼び、終了コードと標準出力を返す。
+        """引数の並びで tmux を呼び、終了コードと標準出力を返却する。
 
-        常駐サーバーの `MINDSTELLA_*` は渡さない（このとき tmux のサーバーが立つと、ペインがその値を受け継ぐため）。
-        MindStella のセッションに渡す値は `respawn-pane -e` で渡す。
+        常駐サーバーの `MINDSTELLA_*` は引き渡さない（このとき tmux のサーバーが立つと、ペインがその値を受け継ぐため）。
+        MindStella のセッションに引き渡す値は `respawn-pane -e` で引き渡す。
         """
         env = {
             key: value for key, value in os.environ.items() if not key.startswith(SERVER_ENV_PREFIX)
@@ -159,15 +159,15 @@ class TmuxRunner:
 
 
 class ProcessInspector:
-    """PID の起動時刻を読む。"""
+    """PID の起動時刻を読み込む。"""
 
     def started_at(self, pid: int) -> str | None:
-        """PID の起動時刻の文字列を返す。プロセスが無ければ None。"""
+        """PID の起動時刻の文字列を返却する。プロセスが無ければ None。"""
         return process_started_at(pid)
 
 
 def new_session_id() -> str:
-    """`S-` に続く 12 桁の 16 進を返す。"""
+    """`S-` に続く 12 桁の 16 進を返却する。"""
     return f"S-{secrets.token_hex(6)}"
 
 
@@ -206,7 +206,7 @@ def build_env(
     *,
     balancer_url: str | None = None,
 ) -> dict[str, str]:
-    """MindStella のセッションに渡す環境変数を作る。"""
+    """MindStella のセッションに引き渡す環境変数を作る。"""
     env = {
         "MINDSTELLA_SESSION": session_id,
         "MINDSTELLA_WORKSPACE": workspace_id,
@@ -217,14 +217,14 @@ def build_env(
     # claude-balancer が無い: 依頼の設定のフォルダのアカウントで起動する
     if not has_balancer and claude_config_dir:
         env["CLAUDE_CONFIG_DIR"] = claude_config_dir
-    # ホームの設定に claude-balancer の待ち受け先がある: ペインの claude-balancer にも同じ先を使わせる
+    # ホームの設定に claude-balancer の待ち受け先がある: ペインの claude-balancer にも同じ先を使用させる
     if balancer_url:
         env["CLAUDE_BALANCER_URL"] = balancer_url
     return env
 
 
 def resume_id_for(current: SessionState | None, folder: Path) -> str | None:
-    """記録した会話の記録のファイルがあれば、その Claude Code の session_id を返す。"""
+    """記録した会話の記録のファイルがあれば、その Claude Code の session_id を返却する。"""
     if current is None or not current.claude_session_id or not current.claude_config_dir:
         return None
     target = claude_input.InputTarget(
@@ -242,7 +242,7 @@ def resume_id_for(current: SessionState | None, folder: Path) -> str | None:
 
 
 def check_launch_options(options: LaunchOptions) -> str | None:
-    """追加の MCP とプラグインを読めるかを確かめ、読めなければ理由を返す。"""
+    """追加の MCP とプラグインを読み込めるかを確認し、読み込めなければ理由を返却する。"""
     try:
         workspaces.validate_options(options.mcp_config, options.plugin_dirs)
     except ApiError as error:
@@ -258,7 +258,7 @@ def is_alive(
     *,
     on_crashed: Callable[[], object] | None = None,
 ) -> bool:
-    """ペインと Claude Code のプロセスがあるかを返し、無ければ状態を crashed にする。
+    """ペインと Claude Code のプロセスがあるかを返却し、無ければ状態を crashed にする。
 
     running から crashed に書き換えたときだけ on_crashed を呼ぶ（stopping の間は止めるスレッドが通知する）。
     """
@@ -269,7 +269,7 @@ def is_alive(
     if reason is None:
         return True
     session_id = current.session
-    # 鍵の中で読んだ書き換える前の status
+    # 鍵の中で読み込んだ書き換える前の status
     previous: list[str] = []
 
     def mark(latest: SessionState | None) -> SessionState | None:
@@ -302,7 +302,7 @@ def notify_stopped(
 def create_session(
     workspace_id: str, claude_config_dir: str | None, ctx: Any
 ) -> tuple[int, dict[str, Any]]:
-    """MindStella のセッションを tmux のペインで起動し、SessionStart の登録を待って返す。"""
+    """MindStella のセッションを tmux のペインで起動し、SessionStart の登録を待って返却する。"""
     _require_known(ctx, workspace_id)
     with ctx.locks.for_workspace(workspace_id):
         row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
@@ -313,7 +313,7 @@ def create_session(
                 409, "closed", "ワークスペースはクローズ済みです。作成し直してから起動してください"
             )
         current = state.read_session(ctx.state_root, workspace_id)
-        # 生きている MindStella のセッションがある: そのペインを返す
+        # 生きている MindStella のセッションがある: そのペインを返却する
         if current is not None and is_alive(
             ctx.state_root,
             workspace_id,
@@ -350,7 +350,7 @@ def create_session(
             balancer is not None,
             balancer_url=ctx.home.balancer_url,
         )
-        # 指定したアカウント: 起動し直しで --account に渡すため、~ を展開した絶対パスで記録する
+        # 指定したアカウント: 再起動しで --account に引き渡すため、~ を展開した絶対パスで記録する
         specified = (
             os.path.abspath(os.path.expanduser(claude_config_dir)) if claude_config_dir else None
         )
@@ -407,14 +407,14 @@ def create_session(
 
 
 def list_sessions(workspace_id: str, ctx: Any) -> dict[str, Any]:
-    """ワークスペースの最後の MindStella のセッション 1 つの状態を返す。落ちていれば crashed として返し、状態は書き換えない。"""
+    """ワークスペースの最後の MindStella のセッション 1 つの状態を返却する。落ちていれば crashed として返却し、状態は書き換えない。"""
     _require_known(ctx, workspace_id)
     current = state.read_session(ctx.state_root, workspace_id)
     if current is None:
         return {"sessions": [], "close_pending": False}
     status = current.status
     pane = current.pane if current.status in ALIVE_STATUSES else None
-    # 起動中と記録されているのにペインかプロセスが無い: 落ちたとして返す（記録と通知は見回りが行う）
+    # 起動中と記録されているのにペインかプロセスが無い: 落ちたとして返却する（記録と通知は見回りが行う）
     if current.status == "running" and _dead_reason(current, ctx.tmux, ctx.proc) is not None:
         status = "crashed"
         pane = None
@@ -430,8 +430,8 @@ def list_sessions(workspace_id: str, ctx: Any) -> dict[str, Any]:
 
 
 def screen_session_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
-    """画面の状態のバーに出す MindStella のセッションの状態を組み立てる。何も書かず、停止の通知も呼ばない。"""
-    # 配信だけを立てた（MindStella の API で作っていない）ワークスペース: MindStella のセッションを作っていないのと同じ
+    """画面の状態のバーに出す MindStella のセッションの状態を組み立てる。何も書き込まず、停止の通知も呼ばない。"""
+    # 配信だけを起動した（MindStella の API で作っていない）ワークスペース: MindStella のセッションを作っていないのと同じ
     if workspace_id not in state.read_ids(ctx.state_root):
         return {"status": "none", "last_error": None, "waiting": 0, "warnings": []}
     listed = list_sessions(workspace_id, ctx)
@@ -442,7 +442,7 @@ def screen_session_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
     entry = sessions[0]
     waiting = 0
     row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
-    # 配信元の行がある: 取り込み待ちの利用者の書き込みを数える（読めなければ 0）
+    # 配信元の行がある: 取り込み待ちの利用者の書き込みを数える（読み込めなければ 0）
     if row is not None:
         try:
             waiting = threads.status_counts(workspaces.workspace_folder(row))[1]
@@ -471,7 +471,7 @@ def stop_session(
         current = state.read_session(ctx.state_root, workspace_id)
         if current is None or current.session != session_id:
             raise ApiError(404, "session", f"MindStella のセッションがありません: {session_id}")
-        # 既に止まっている: 停止済みを返す
+        # 既に止まっている: 停止済みを返却する
         if current.status == "stopped":
             return 200, {"session": session_id, "status": "stopped"}
         # 落ちている: 止める工程を飛ばし、まとめていない変更を記録して停止済みにする
@@ -506,7 +506,7 @@ def stop_session(
 
 
 def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
-    """フックが送った出来事を session.json に記録する。状態に無い MindStella のセッションなら False。"""
+    """フックが送信した出来事を session.json に記録する。状態に無い MindStella のセッションなら False。"""
     kind = event.get("event")
     if kind not in EVENT_NAMES:
         raise ApiError(400, "event", f"event は {', '.join(EVENT_NAMES)} のどれかにしてください")
@@ -517,7 +517,7 @@ def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
         )
         return False
 
-    # 鍵の中で読んだ書き換える前の status
+    # 鍵の中で読み込んだ書き換える前の status
     previous: list[str] = []
 
     def change(current: SessionState | None) -> SessionState | None:
@@ -525,10 +525,10 @@ def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
         if current is None or current.session != session_id:
             return current
         previous.append(current.status)
-        # 起動し直しの途中の終了: 状態を変えない（起動し直しのスレッドが書き換える）
+        # 再起動しの途中の終了: 状態を変えない（再起動しのスレッドが書き換える）
         if kind == "session_end" and current.status == "restarting":
             return current.replace(responding=False)
-        # 起動・clear・compact・fork: Claude Code の session_id とプロセスを入れ直す
+        # 起動・clear・compact・fork: Claude Code の session_id とプロセスを入れ修正する
         if kind == "session_start":
             return current.replace(
                 claude_session_id=str(event.get("claude_session_id") or "")
@@ -557,7 +557,7 @@ def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
         and previous == ["running"]
     ):
         notify_stopped(ctx, workspace_id, "session_ended")
-    # 起動中に利用上限・圧縮が来た: 応答を返した後に起動し直す
+    # 起動中に利用上限・圧縮が来た: 応答を返却した後に再起動する
     reason = _restart_reason_of(kind, event)
     if reason is not None and previous == ["running"]:
         _start_thread(lambda: request_restart(workspace_id, reason, ctx))
@@ -565,7 +565,7 @@ def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
 
 
 def _restart_reason_of(kind: str, event: dict[str, Any]) -> str | None:
-    """出来事から起動し直しの契機を返す。起動し直さないなら None。"""
+    """出来事から再起動しの契機を返却する。再起動しないなら None。"""
     if kind == "stop_failure" and event.get("error") == RATE_LIMIT_ERROR:
         return "rate_limit"
     return None
@@ -574,7 +574,7 @@ def _restart_reason_of(kind: str, event: dict[str, Any]) -> str | None:
 def restart_session(
     workspace_id: str, session_id: str | None, reason: str, force: bool, ctx: Any
 ) -> tuple[int, dict[str, Any]]:
-    """起動し直しを受け付け、止めて起動する工程を別のスレッドで始める。"""
+    """再起動しを受け付け、止めて起動する工程を別のスレッドで始める。"""
     if reason not in RESTART_REASONS:
         raise ApiError(
             400, "reason", f"reason は {', '.join(RESTART_REASONS)} のどれかにしてください"
@@ -625,7 +625,7 @@ def restart_session(
 
 
 def request_restart(workspace_id: str, reason: str, ctx: Any) -> bool:
-    """内部の契機で起動し直す。起動し直しを始めたか、既に起動し直しの途中なら True。"""
+    """内部の契機で再起動する。再起動しを始めたか、既に再起動しの途中なら True。"""
     current = state.read_session(ctx.state_root, workspace_id)
     if current is None:
         return False
@@ -645,7 +645,7 @@ def request_restart(workspace_id: str, reason: str, ctx: Any) -> bool:
 
 
 def wait_until_running(workspace_id: str, ctx: Any) -> bool:
-    """session.json が restarting でなくなるまで待ち、running なら True を返す。"""
+    """session.json が restarting でなくなるまで待ち、running なら True を返却する。"""
     limit = (
         float(os.environ.get(STOP_WAIT_ENV) or STOP_WAIT_SEC)
         + EXEC_EXIT_WAIT_SEC
@@ -664,7 +664,7 @@ def wait_until_running(workspace_id: str, ctx: Any) -> bool:
 
 
 def watch_crashes_once(ctx: Any) -> int:
-    """running の MindStella のセッションが落ちていれば crashed にして通知し、その数を返す。"""
+    """running の MindStella のセッションが落ちていれば crashed にして通知し、その数を返却する。"""
     count = 0
     for workspace_id in state.read_ids(ctx.state_root):
         try:
@@ -711,12 +711,12 @@ def _restart_in_background(
     reason: str,
     force: bool,
 ) -> None:
-    """生きていれば止め、記録した指定と会話で起動し直す。失敗は crashed と last_error にする。"""
+    """生きていれば止め、記録した指定と会話で再起動する。失敗は crashed と last_error にする。"""
     stage = "wait"
     try:
         alive = before.status == "running" and _dead_reason(before, ctx.tmux, ctx.proc) is None
         if alive:
-            # 応答の途中なら終わりを待つ（上限を過ぎたら起動し直さない）
+            # 応答の途中なら終了を待つ（上限を過ぎたら再起動しない）
             waits = not force and reason not in NO_WAIT_REASONS
             if waits and not _wait_last_write(ctx, workspace_id, session_id):
                 _clear_restart_reason(ctx, workspace_id, session_id)
@@ -783,7 +783,7 @@ def _relaunch(
         _launch_again(ctx, workspace_id, session_id, folder, options, reason, current)
     except ApiError as error:
         specified = current.specified_account if current else None
-        # 指定したアカウントを貸せなかった: 解除してよければ、指定を外して 1 回だけ起動し直す
+        # 指定したアカウントを貸せなかった: 解除してよければ、指定を除外して 1 回だけ再起動する
         if not (error.stage == "account" and specified and ctx.home.release_on_limit):
             raise
         logger.warning(
@@ -840,7 +840,7 @@ def _launch_again(
         balancer is not None,
         balancer_url=ctx.home.balancer_url,
     )
-    # 準備の判定に使うため、登録を空けて起動する（失敗したら戻す）
+    # 準備の判定に使用するため、登録を空けて起動する（失敗したら戻す）
     state.update_session(
         ctx.state_root,
         workspace_id,
@@ -869,12 +869,12 @@ def _launch_again(
 
 
 def _release_specified_account(ctx: Any, workspace_id: str, session_id: str, reason: str) -> None:
-    """利用上限・しきい値の契機で、指定したアカウントを解除するか、起動し直さずに止める。"""
+    """利用上限・しきい値の契機で、指定したアカウントを解除するか、再起動せずに止める。"""
     current = state.read_session(ctx.state_root, workspace_id)
     # アカウントを指定していない: 自動で選ぶので何もしない
     if current is None or not current.specified_account:
         return
-    # 解除してよい: 指定を外して自動で選んだアカウントで起動し直す
+    # 解除してよい: 指定を除外して自動で選んだアカウントで再起動する
     if ctx.home.release_on_limit:
         _set_specified_account(ctx, workspace_id, session_id, None)
         logger.info(
@@ -905,7 +905,7 @@ def _set_specified_account(
 
 
 def _clear_restart_reason(ctx: Any, workspace_id: str, session_id: str) -> None:
-    """最後の書き込みを待つ上限を過ぎた: restart_reason を戻す（running・pending_write は待ちが書いた）。"""
+    """最後の書き込みを待つ上限を過ぎた: restart_reason を戻す（running・pending_write は待ちが書き込んだ）。"""
     state.update_session(
         ctx.state_root,
         workspace_id,
@@ -922,7 +922,7 @@ def _clear_restart_reason(ctx: Any, workspace_id: str, session_id: str) -> None:
 def _fail_restart(
     ctx: Any, workspace_id: str, session_id: str, reason: str, last_error: str
 ) -> None:
-    """起動し直しの失敗を crashed と last_error に記録し、契機により通知する。"""
+    """再起動しの失敗を crashed と last_error に記録し、契機により通知する。"""
     ctx.tmux.run(["kill-session", "-t", f"={workspace_id}"])
     state.update_session(
         ctx.state_root,
@@ -950,7 +950,7 @@ RESUME_SOURCES = ("startup", "resume", "clear", "compact")
 
 
 def resume_status(session_id: str, body: dict[str, Any], ctx: Any) -> dict[str, Any]:
-    """`session` のワークスペースの再開の状況を、ワークスペースごとの鍵の中でまとめる（何も書かない）。"""
+    """`session` のワークスペースの再開の状況を、ワークスペースごとの鍵の中でまとめる（何も書き込まない）。"""
     source = body.get("source")
     if source not in RESUME_SOURCES:
         raise ApiError(
@@ -977,7 +977,7 @@ def advance_read_point(session_id: str, body: dict[str, Any], ctx: Any) -> dict[
 
 
 def _session_workspace(ctx: Any, session_id: str) -> tuple[str, Path]:
-    """MindStella のセッションを持つワークスペースの ID とフォルダを返す。無ければ 404。"""
+    """MindStella のセッションを持つワークスペースの ID とフォルダを返却する。無ければ 404。"""
     workspace_id = _find_workspace_of(ctx.state_root, session_id)
     row = (
         workspaces.find_workspace_row(ctx.pi_port, workspace_id)
@@ -990,7 +990,7 @@ def _session_workspace(ctx: Any, session_id: str) -> tuple[str, Path]:
 
 
 def describe_workspace(ctx: Any, workspace_id: str) -> tuple[str, str | None] | None:
-    """通知に載せるワークスペースの名前（設定の summary、空ならフォルダの名前）と画面の URL を返却する。"""
+    """通知に記載するワークスペースの名前（設定の summary、空ならフォルダの名前）と画面の URL を返却する。"""
     row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
     # 配信元の行が無い: 通知しない
     if row is None:
@@ -1009,11 +1009,11 @@ def _require_known(ctx: Any, workspace_id: str) -> None:
 
 
 def _dead_reason(current: SessionState, tmux: TmuxRunner, proc: ProcessInspector) -> str | None:
-    """落ちた理由（ペインが無い・PID が無い・起動時刻が違う）を返す。生きていれば None。"""
+    """落ちた理由（ペインが無い・PID が無い・起動時刻が違う）を返却する。生きていれば None。"""
     if not current.pane:
         return "pane_missing"
     code, out = tmux.run(["display-message", "-p", "-t", current.pane, "#{pane_pid}"])
-    # 同じ tmux のサーバーにほかのセッションがあると、無いペインでも終了コード 0 で空の出力を返す
+    # 同じ tmux のサーバーにほかのセッションがあると、無いペインでも終了コード 0 で空の出力を返却する
     if code != 0 or not out.strip().isdigit():
         return "pane_missing"
     # SessionStart の前でプロセスを知らない: ペインだけで判定する
@@ -1028,14 +1028,14 @@ def _dead_reason(current: SessionState, tmux: TmuxRunner, proc: ProcessInspector
 
 
 def _read_flow(folder: Path) -> dict[str, str] | None:
-    """ワークスペースの設定の進め方の文書を返す。"""
+    """ワークスペースの設定の進め方の文書を返却する。"""
     loaded = yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8"))
     flow = loaded.get("flow") if isinstance(loaded, dict) else None
     return flow if isinstance(flow, dict) else None
 
 
 def _write_mcp_config(root: Path, workspace_id: str, options: LaunchOptions | None) -> Path | None:
-    """追加の MCP があれば一時ファイルに書いてそのパスを返す。"""
+    """追加の MCP があれば一時ファイルに書き込んでそのパスを返却する。"""
     if options is None or not options.mcp_config:
         return None
     path = state.workspace_dir(root, workspace_id) / MCP_CONFIG_FILE
@@ -1047,7 +1047,7 @@ def _write_mcp_config(root: Path, workspace_id: str, options: LaunchOptions | No
 def _launch(
     tmux: TmuxRunner, workspace_id: str, folder: Path, env: dict[str, str], command: list[str]
 ) -> None:
-    """コマンドの無いペインを作り、remain-on-exit を立ててからコマンドを動かす。"""
+    """コマンドの無いペインを作り、remain-on-exit を起動してからコマンドを動かす。"""
     target = _window(workspace_id)
     steps = [
         ["new-session", "-d", "-s", workspace_id, "-c", str(folder)],
@@ -1072,13 +1072,13 @@ def _launch(
 
 
 def _window(workspace_id: str) -> str:
-    """ワークスペースの ID の tmux のセッションの今のウィンドウ（とペイン）を指す `-t` の値を返す。"""
-    # `=` で名前の完全一致にし、末尾の `:` でウィンドウ・ペインを指す（`=` だけではペインに当たらない）
+    """ワークスペースの ID の tmux のセッションの今のウィンドウ（とペイン）を指す `-t` の値を返却する。"""
+    # `=` で名前の完全一致にし、末尾の `:` でウィンドウ・ペインを指す（`=` だけではペインに該当しない）
     return f"={workspace_id}:"
 
 
 def _wait_ready(ctx: Any, workspace_id: str) -> None:
-    """SessionStart の登録か、ペインのコマンドの終わりを上限まで待つ。"""
+    """SessionStart の登録か、ペインのコマンドの終了を上限まで待つ。"""
     timeout = float(os.environ.get(READY_TIMEOUT_ENV) or READY_TIMEOUT_SEC)
     deadline = time.monotonic() + timeout
     while True:
@@ -1094,16 +1094,26 @@ def _wait_ready(ctx: Any, workspace_id: str) -> None:
                 "-p",
                 "-t",
                 _window(workspace_id),
-                "#{pane_dead} #{pane_dead_status}",
+                "#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}",
             ]
         )
-        words = out.split()
-        # ペインのコマンドが先に終わった: 終了コードで分ける
-        if words[:1] == ["1"]:
-            exit_code = int(words[1]) if len(words) > 1 and words[1].lstrip("-").isdigit() else None
+        # 終了コードとシグナルは片方が空になるため、空白ではなく `:` で区切る
+        words = [*out.strip().split(":"), "", ""]
+        # ペインのコマンドが先に終わった: 終了コードかシグナルで分ける
+        if words[0] == "1":
+            exit_code = int(words[1]) if words[1].lstrip("-").isdigit() else None
+            signal = words[2] if words[2].isdigit() else None
+            # 終わったと分かった直後は終了コードもシグナルもまだ入っていないことがある: 上限までは入るのを待つ
+            if exit_code is None and signal is None and time.monotonic() < deadline:
+                time.sleep(READY_POLL_SEC)
+                continue
             _code, tail = ctx.tmux.run(
                 ["capture-pane", "-p", "-t", _window(workspace_id), "-S", f"-{PANE_TAIL_LINES}"]
             )
+            if signal is not None:
+                raise ApiError(
+                    502, "launch", f"Claude Code がシグナル {signal} で終わりました:\n{tail}"
+                )
             if exit_code == NO_ACCOUNT_EXIT:
                 raise ApiError(
                     503, "account", f"claude-balancer がアカウントを貸せませんでした:\n{tail}"
@@ -1136,7 +1146,7 @@ def _paste(tmux: TmuxRunner, pane: str, text: str) -> None:
 
 
 def _start_thread(body: Callable[[], None]) -> None:
-    """止める・起動し直す処理を別のスレッドで走らせる。"""
+    """止める・再起動する処理を別のスレッドで走らせる。"""
     threading.Thread(target=body, name="mindstella-stop", daemon=True).start()
 
 
@@ -1182,7 +1192,7 @@ def _stop_in_background(ctx: Any, workspace_id: str, session_id: str, force: boo
 
 
 def _wait_last_write(ctx: Any, workspace_id: str, session_id: str) -> bool:
-    """応答の終わりを上限まで待つ。上限を過ぎたら pending_write を真にして running に戻し、False を返す。"""
+    """応答の終了を上限まで待つ。上限を過ぎたら pending_write を真にして running に戻し、False を返却する。"""
     limit = float(os.environ.get(STOP_WAIT_ENV) or STOP_WAIT_SEC)
     started = time.monotonic()
     while True:
@@ -1209,7 +1219,7 @@ def _wait_last_write(ctx: Any, workspace_id: str, session_id: str) -> bool:
 
 
 def _exit_claude(ctx: Any, workspace_id: str) -> None:
-    """ペインへ /exit を貼り、上限までに終わらなければ SIGTERM を送る。"""
+    """ペインへ /exit を貼り、上限までに終わらなければ SIGTERM を送信する。"""
     current = state.read_session(ctx.state_root, workspace_id)
     if current is None or current.pane is None:
         return
@@ -1225,11 +1235,11 @@ def _exit_claude(ctx: Any, workspace_id: str) -> None:
 
 
 def _terminate(ctx: Any, workspace_id: str) -> None:
-    """待たずに Claude Code のプロセスへ SIGTERM を送る。"""
+    """待たずに Claude Code のプロセスへ SIGTERM を送信する。"""
     current = state.read_session(ctx.state_root, workspace_id)
     if current is None or current.pid is None:
         return
-    # 同じプロセスがまだ動いているときだけ送る（PID の使い回しに送らない）
+    # 同じプロセスがまだ動いているときだけ送信する（PID の再利用しに送信しない）
     if ctx.proc.started_at(current.pid) == current.pid_started_at:
         os.kill(current.pid, signal.SIGTERM)
 
@@ -1248,7 +1258,7 @@ def _commit_pending(ctx: Any, workspace_id: str, reason: str) -> None:
 
 
 def _mark_stopped(ctx: Any, workspace_id: str, session_id: str) -> str | None:
-    """停止済みを記録し（クローズ待ちのまま）、鍵の中で読んだ書き換える前の status を返す。"""
+    """停止済みを記録し（クローズ待ちのまま）、鍵の中で読み込んだ書き換える前の status を返却する。"""
     previous: list[str] = []
 
     def mark(latest: SessionState | None) -> SessionState | None:
@@ -1281,7 +1291,7 @@ def _restore_after_failure(ctx: Any, workspace_id: str, session_id: str, reason:
 
 
 def _find_workspace_of(root: Path, session_id: str) -> str | None:
-    """MindStella のセッションの ID を持つワークスペースの ID を返す。"""
+    """MindStella のセッションの ID を持つワークスペースの ID を返却する。"""
     for workspace_id in state.read_ids(root):
         current = state.read_session(root, workspace_id)
         if current is not None and current.session == session_id:

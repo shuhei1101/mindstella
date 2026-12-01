@@ -9,7 +9,7 @@ from playwright.sync_api import Page, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_fixture_types import WritePreview, WriteReviewPreview
 from preview_spa_helpers import open_spa
-from preview_favorites_helpers import assert_card_star_toggles, assert_favorites_only_chip, assert_star_column, seed_prefs
+from preview_favorites_helpers import assert_card_star_toggles, assert_favorites_only_chip, assert_star_column, seed_favorites, seed_prefs
 from workspace_fixtures import MakeEdit, MakeItem
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 
@@ -94,7 +94,7 @@ def test_board_visible(page: Page, write_preview: WritePreview, make_item: MakeI
 
 @pytest.mark.parametrize("view", ["cards", "board"])
 def test_diff_mark_visible(page: Page, write_history_preview: WriteReviewPreview, view: str) -> None:
-    """差分の表示の間、選んだ時点で足した資料のカード・ボードに新規の印を出し、差分の表示でないときは出さない（正常系）。"""
+    """差分の表示の間、選んだ時点で追加した資料のカード・ボードに新規のマーカーを出し、差分の表示でないときは出さない（正常系）。"""
     # 準備
     url, _ = write_history_preview()
     open_spa(page, url, f"?tab=docs&view={view}")
@@ -139,7 +139,7 @@ def test_region_visible(page: Page, write_preview: WritePreview, make_item: Make
 
 @pytest.mark.parametrize("view", ["cards", "board"])
 def test_comment_mark_visible(page: Page, write_commented_preview: WriteReviewPreview, view: str) -> None:
-    """レビュー中のコメントがある資料のカード・ボードにだけ、コメントの印を出す（正常系）。"""
+    """レビュー中のコメントがある資料のカード・ボードにだけ、コメントのマーカーを出す（正常系）。"""
     # 準備・実行
     url, _ = write_commented_preview()
     open_spa(page, url, f"?tab=docs&view={view}")
@@ -149,7 +149,7 @@ def test_comment_mark_visible(page: Page, write_commented_preview: WriteReviewPr
 
 
 def test_removed_band_visible(page: Page, write_removed_preview: WriteReviewPreview) -> None:
-    """選んだ時点で資料を消したときだけ削除した項目の帯を出す（正常系）。"""
+    """選んだ時点で資料を削除したときだけ削除した項目のバーを出す（正常系）。"""
     # 準備
     url, _ = write_removed_preview()
     open_spa(page, url, "?tab=docs&diff=V-1")
@@ -202,7 +202,7 @@ def test_add_button_visible(page: Page, write_history_preview: WriteReviewPrevie
 
 
 def test_pending_mark_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """保存待ちの編集がある資料にだけ、一覧の保存待ちの印を出す（正常系）。"""
+    """保存待ちの編集がある資料にだけ、一覧の保存待ちのマーカーを出す（正常系）。"""
     # 準備・実行
     url, _ = write_edit_preview(*edit_items(make_item, "A"), make_item("A-4", title="触らない資料"), edits=edit_edits(make_edit, "A"))
     open_spa(page, url, "?tab=docs&view=cards")
@@ -258,12 +258,12 @@ def test_card_tag_press(page: Page, write_preview: WritePreview, make_item: Make
 
 
 def _dated(make_item: MakeItem, item_id: str, title: str, created: str, updated: str) -> dict[str, object]:
-    """作成日時・更新日時を持つ資料を返す。"""
+    """作成日時・更新日時を持つ資料を返却する。"""
     return make_item(item_id, title=title, created=created, updated=updated)
 
 
 def _three_docs(make_item: MakeItem) -> tuple[dict[str, object], ...]:
-    """更新日時が A-1 < A-3 < A-2 の 3 件の資料を返す。"""
+    """更新日時が A-1 < A-3 < A-2 の 3 件の資料を返却する。"""
     return (
         _dated(make_item, "A-1", "古い資料", "2026-11-01T00:00:00+00:00", "2026-11-02T00:00:00+00:00"),
         _dated(make_item, "A-2", "新しい資料", "2026-11-03T00:00:00+00:00", "2026-11-20T00:00:00+00:00"),
@@ -272,7 +272,7 @@ def _three_docs(make_item: MakeItem) -> tuple[dict[str, object], ...]:
 
 
 def test_cards_in_updated_order(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """カードは、開いた直後は更新日時の新しい順に並び、「並べ替え」の「更新日時」が押された見た目になる（正常系）。"""
+    """カードは、開いた直後は更新日時の新しい順に並び、「並べ替え」の「更新日時」が押された確認した目になる（正常系）。"""
     # 準備・実行
     open_spa(page, write_preview(*_three_docs(make_item)), "?tab=docs")
     sort = page.get_by_role("group", name="並べ替え")
@@ -382,7 +382,7 @@ def test_favorites_first_in_cards(page: Page, write_preview: WritePreview, make_
     """カードの一覧ではお気に入りを先頭に並べ、それぞれの中は「並べ替え」の順のまま（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1", title="資料 1"), make_item("A-2", title="資料 2"), make_item("A-3", title="資料 3"))
-    seed_prefs(page, {"favorites": ["A-3"]})
+    seed_favorites(url, ["A-3"])
     # 実行
     open_spa(page, url, "?tab=docs&sort=id")
     # 検証
@@ -393,7 +393,7 @@ def test_favorite_column_visible(page: Page, write_preview: WritePreview, make_i
     """表の一番左に「お気に入り」の列を出し、見出しで並べ替える（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1"), make_item("A-2"), make_item("A-3"))
-    seed_prefs(page, {"favorites": ["A-2"]})
+    seed_favorites(url, ["A-2"])
     open_spa(page, url, "?tab=docs&view=table")
     # 実行・検証
     assert_star_column(page, "A-2")
@@ -404,7 +404,8 @@ def test_favorites_only_chip_visible(page: Page, write_preview: WritePreview, ma
     """「お気に入りだけを表示する」の間は「お気に入りのみ」のチップを出し、× で解除する（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1"), make_item("A-2"))
-    seed_prefs(page, {"favorites": ["A-1"], "favoritesOnly": True})
+    seed_favorites(url, ["A-1"])
+    seed_prefs(page, {"favoritesOnly": True})
     open_spa(page, url, f"?tab=docs&view={view}")
     # 実行・検証
     assert_favorites_only_chip(page, "A-1", "A-2")

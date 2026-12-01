@@ -1,4 +1,4 @@
-"""migration_ops.py（操作ごとの当て方と、手順の 1 行の説明）の単体テスト。"""
+"""migration_ops.py（操作ごとの適用方法と、手順の 1 行の説明）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from migration_helpers import make_step, snapshot_mtimes
 from migration_ops import StepError
 from migrator import NeededValue
 
-# v0.3.0 の 3 つの手順の引数（steps.yaml の中身を YAML で読んだ形。true・false は真偽値になる）
+# v0.3.0 の 3 つの手順の引数（steps.yaml の中身を YAML で読み込んだ構造。true・false は真偽値になる）
 RENAME_DONE_ARGS: dict[str, Any] = {
     "file": "docs.yaml",
     "each_item": True,
@@ -35,7 +35,7 @@ ASK_SUMMARY_ARGS: dict[str, Any] = {
     "ask": "話し合いの題名",
 }
 
-# 変換のスクリプト（notes.yaml を書いて、変えたファイルを返す migrate を持つ）
+# 変換のスクリプト（notes.yaml を書き込んで、変えたファイルを返却する migrate を持つ）
 CONVERT_SCRIPT = """\
 from pathlib import Path
 
@@ -48,7 +48,7 @@ def migrate(root: Path) -> list[str]:
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
-    """ワークスペースの YAML を読んで、項目の並びを返す。"""
+    """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
     data = yaml.safe_load((root / file_name).read_text(encoding="utf-8"))
     return data["items"]
 
@@ -77,7 +77,7 @@ def test_apply_step_when_rename_key(make_legacy_workspace: MakeLegacyWorkspace) 
 def test_apply_step_when_rename_key_missing(
     make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
 ) -> None:
-    """from が無い項目は飛ばし、ファイルを書かない（正常系）。"""
+    """from が無い項目は飛ばし、ファイルを書き込まない（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", status="完成"), top=True)
     before = snapshot_tree(root)
@@ -93,7 +93,7 @@ def test_apply_step_when_rename_key_missing(
 def test_apply_step_when_rename_key_conflict(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """from と to の両方を持つ項目は送る（異常系）。"""
+    """from と to の両方を持つ項目は送信する（異常系）。"""
     # 準備
     root = make_workspace(make_item("A-1", done=True), top=True)
     # 実行・検証
@@ -123,7 +123,7 @@ def test_apply_step_when_map_values(make_workspace: MakeWorkspace, make_item: Ma
 def test_apply_step_when_set_default_ask(
     make_legacy_workspace: MakeLegacyWorkspace, snapshot_tree: SnapshotTree
 ) -> None:
-    """ask は何も書かない（正常系）。"""
+    """ask は何も書き込まない（正常系）。"""
     # 準備
     root = make_legacy_workspace(without_summary=True, settings_file="mindmap.yaml", top=True)
     before = snapshot_tree(root)
@@ -171,7 +171,7 @@ def test_apply_step_when_file_missing(make_workspace: MakeWorkspace, step: Any) 
 def test_apply_step_when_set_default_value(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """キーが無い項目にだけ既定の値を足す（正常系）。"""
+    """キーが無い項目にだけ既定の値を追加する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", tags=["既存"]), make_item("D-2"), top=True)
     step = make_step(
@@ -221,7 +221,7 @@ def test_apply_step_when_rename_file(
     expected_a_exists: bool,
     expected_b_text: str,
 ) -> None:
-    """ファイルを動かし、動かす先があれば送る（正常系・異常系）。"""
+    """ファイルを動かし、動かす先があれば送信する（正常系・異常系）。"""
     # 準備
     root = make_workspace(raw_files=files, top=True)
     step = make_step("rename_file", {"from": "a.yaml", "to": "b.yaml"})
@@ -266,7 +266,7 @@ def test_apply_step_when_rename_file_into_record_dir(
 
 
 def test_apply_step_when_delete_missing(make_workspace: MakeWorkspace) -> None:
-    """消す対象が無ければ飛ばす（正常系）。"""
+    """削除する対象が無ければ飛ばす（正常系）。"""
     # 準備
     root = make_workspace(top=True)
     # 実行
@@ -303,7 +303,7 @@ def migrate(root: Path) -> tuple[list[str], list[str]]:
 
 
 def test_apply_step_when_call_reports(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
-    """変換のスクリプトが返した報告の行を手順の報告にする（正常系）。"""
+    """変換のスクリプトが返却した報告の行を手順の報告にする（正常系）。"""
     # 準備
     root = make_workspace(top=True)
     folder = tmp_path / "v0.13.0"
@@ -317,7 +317,7 @@ def test_apply_step_when_call_reports(make_workspace: MakeWorkspace, tmp_path: P
 
 
 def test_apply_step_when_unreadable(make_workspace: MakeWorkspace) -> None:
-    """YAML として読めなければ送る（異常系）。"""
+    """YAML として読み込めなければ送信する（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"docs.yaml": "items: [\n"}, top=True)
     # 実行・検証
@@ -370,7 +370,7 @@ def test_list_needed_values(
     without_summary: bool,
     expected: list[NeededValue],
 ) -> None:
-    """キーが無ければ返し、あれば返さない（正常系）。"""
+    """キーが無ければ返却し、あれば返却しない（正常系）。"""
     # 準備
     root = make_legacy_workspace(
         without_summary=without_summary, settings_file="mindmap.yaml", top=True

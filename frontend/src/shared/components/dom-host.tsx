@@ -1,4 +1,4 @@
-// React の外で組み立てた要素を置く入れ物。`create` が変わるたびに作り直し、片付ける
+// React の外で組み立てた要素を配置する入れ物。`create` が変わるたびに作り直し、片付ける
 import { useEffect, useRef } from "react";
 
 export type DomHostProps = { create: () => { node: Node | null; destroy?: () => void }; className?: string };

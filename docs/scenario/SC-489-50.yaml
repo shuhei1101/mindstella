@@ -53,3 +53,4 @@ minimal_guarantee: 描画のライブラリが読めないときも画面は開�
 frequency: 話し合いの再開のたびと、記録を追記した後
 priority: 高
 test_file: tests/e2e/複合ユースケース/test_preview_reread.py
+visibility: internal

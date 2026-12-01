@@ -34,7 +34,7 @@ def test_kind_of_id_when_known_prefix(item_id: str, expected: str) -> None:
     ],
 )
 def test_kind_of_id_when_unknown(item_id: str) -> None:
-    """形が合わない・頭の文字が無い ID は None を返す（正常系）。"""
+    """構造が合わない・頭の文字が無い ID は None を返却する（正常系）。"""
     # 実行
     kind = kinds.kind_of_id(item_id)
     # 検証
@@ -42,7 +42,7 @@ def test_kind_of_id_when_unknown(item_id: str) -> None:
 
 
 def test_records_root(tmp_path: Path) -> None:
-    """直下の .mindstella を返す（正常系）。"""
+    """直下の .mindstella を返却する（正常系）。"""
     # 実行
     records = kinds.records_root(tmp_path)
     # 検証
@@ -52,7 +52,7 @@ def test_records_root(tmp_path: Path) -> None:
 
 
 def test_body_root(tmp_path: Path) -> None:
-    """直下の docs を返す（正常系）。"""
+    """直下の docs を返却する（正常系）。"""
     # 実行
     body_dir = kinds.body_root(tmp_path)
     # 検証

@@ -32,3 +32,4 @@ install: '```bash
   npm install --save-exact @tanstack/react-table@9.3.1
 
   ```'
+visibility: internal

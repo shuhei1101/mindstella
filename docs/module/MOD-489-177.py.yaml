@@ -36,8 +36,8 @@ constants:
     title: ツールの名前
     container: plugins/mindstella/skills/mindmap/scripts/server.py
     usecase: 共通
-    summary: 登録するツールの名前の並び（インターフェース定義『MCP サーバーの起動』のツール）。`init` を外し、`create_workspace`・`create_session`・`sessions`・`stop_session`・`close_workspace` を追加する
-    value: ("next_id", "update_settings", "adopt", "edit_option", "changes_since_read", "user_choices", "commit", "pending", "check", "export", "preview_url", "readme", "threads", "thread", "new_thread", "reply", "set_thread_status", "update_thread", "workspaces", "workspace", "create_workspace", "create_session", "sessions", "stop_session", "restart_session", "close_workspace", "reopen_workspace", "delete_workspace", "update_workspace", "server_status", "server_stop")
+    summary: 登録するツールの名前の並び（インターフェース定義『MCP サーバーの起動』のツール）。`init` を外し、`create_workspace`・`create_session`・`sessions`・`stop_session`・`close_workspace` を追加する。`delete_preset` の後ろに `set_favorite` を追加する
+    value: ("next_id", "update_settings", "create_preset", "update_preset", "delete_preset", "set_favorite", "adopt", "edit_option", "changes_since_read", "user_choices", "commit", "pending", "check", "export", "preview_url", "readme", "threads", "thread", "new_thread", "reply", "set_thread_status", "update_thread", "workspaces", "workspace", "create_workspace", "create_session", "sessions", "stop_session", "restart_session", "close_workspace", "reopen_workspace", "delete_workspace", "update_workspace", "server_status", "server_stop")
   - name: DEFAULT_PORT
     title: 既定の待ち受けのポート
     container: plugins/mindstella/skills/mindmap/scripts/server.py
@@ -360,7 +360,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/server.py
     usecase: 共通
     scope: public
-    summary: '`TOOL_NAMES` のツールを登録した `MCPServer` を作る。プリセットのツール `create_preset`・`update_preset`・`delete_preset` は `presets.py` の同じ名前の関数を書き換えの鍵の中で呼ぶ。ワークスペースを書き換えるツールは、書き込んだ後に配信の台帳の `discard_records` で保持した記録の応答を捨てる。`workspaces`（`include_closed`）・`workspace`（`workspace_id`）・`create_workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`（`workspace_id`・`settings`・`flow`・`mcp_config`・`plugin_dirs`・`remove_flow`。`null` でない引数だけを本文にして渡す。SDK が省いた引数に既定値を入れるため `flow` の未指定と `null` を区別できず、`remove_flow` が真のときだけ本文を `flow: null` にする。`remove_flow` と `flow` を同時に指定したら `ApiError`（400、`stage: body`））は `ServerContext` を受け、ワークスペースの管理・セッションの管理の同じ関数を呼ぶ'
+    summary: '`TOOL_NAMES` のツールを登録した `MCPServer` を作る。プリセットのツール `create_preset`・`update_preset`・`delete_preset` は `presets.py` の同じ名前の関数を書き換えの鍵の中で呼ぶ。お気に入りのツール `set_favorite`（引数 `workspace`・`id`・`favorite`）は `favorites.set_favorite(root, item_id=id, favorite=favorite)` を同じく `write` で呼ぶ（MindStella のセッションに限らない。ツールの説明は『お気に入りの登録・解除』の冒頭リード）。ワークスペースを書き換えるツールは、書き込んだ後に配信の台帳の `discard_records` で保持した記録の応答を捨てる。`workspaces`（`include_closed`）・`workspace`（`workspace_id`）・`create_workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`（`workspace_id`・`settings`・`flow`・`mcp_config`・`plugin_dirs`・`remove_flow`。`null` でない引数だけを本文にして渡す。SDK が省いた引数に既定値を入れるため `flow` の未指定と `null` を区別できず、`remove_flow` が真のときだけ本文を `flow: null` にする。`remove_flow` と `flow` を同時に指定したら `ApiError`（400、`stage: body`））は `ServerContext` を受け、ワークスペースの管理・セッションの管理の同じ関数を呼ぶ'
     args:
       - name: previews
         type: PreviewRegistry
@@ -502,6 +502,12 @@ functions:
         condition: '`user_choice` を持つ未決定の D-1 を持つワークスペースで `call_tool("user_choices", {"workspace": 絶対パス})`'
         mock: なし
         expected: '`is_error` が偽で、`structured_content` の `items` が D-1 の 1 件。ワークスペースのファイルが呼ぶ前と同じ'
+      - name: test_build_server_when_set_favorite
+        case: 正常
+        summary: set_favorite でお気に入りを書き、保持した記録の応答を捨てる
+        condition: '資料 A-1 を持つワークスペース。`call_tool("set_favorite", {"workspace": ..., "id": "A-1", "favorite": true})`'
+        mock: '`PreviewRegistry.discard_records`'
+        expected: '結果が `{favorites: [A-1], changed: true}` で、`discard_records` がワークスペースのフォルダで 1 回呼ばれる'
   - name: call_tool
     title: ツールの呼び出し
     kind: 関数
@@ -799,3 +805,5 @@ data_models:
       - name: home
         type: HomeSettings
         description: mindstella のホームの設定（`home_settings.load_home_settings`。起動時に 1 回だけ読む）
+visibility: internal
+lead: 常駐サーバーの入口。待ち受けのポートを読み込み、MCP と API を 1 つのソケットで待ち受けて状態を書き出す。

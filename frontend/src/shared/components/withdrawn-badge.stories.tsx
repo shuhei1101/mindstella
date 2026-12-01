@@ -14,10 +14,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** 表の行・カードのタイトルの右に置く大きさ。枠付きの × と「取り下げ」 */
+/** 表の行・カードのタイトルの右に配置する大きさ。枠付きの × と「取り下げ」 */
 export const Default: Story = {};
 
-/** 詳細パネルの題の右に置く大きさ */
+/** 詳細パネルのタイトルの右に配置する大きさ */
 export const Large: Story = { args: { large: true } };
 
 /** 検討事項の状態「取り下げ」・タスクの状態「中止」・資料の状態「完成」の札と並べ、枠の有無で見分けられることを見せる */

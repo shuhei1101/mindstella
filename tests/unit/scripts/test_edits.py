@@ -21,39 +21,39 @@ from fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, Write
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
 from record_helpers import ai_update
 
-# now の代わりに返す日時
+# now の代わりに返却する日時
 FIXED_NOW = "2026-10-21T05:02:00+00:00"
 
 
 def _fixed_now() -> str:
-    """今の日時の代わりに、決めた日時を返す。"""
+    """今の日時の代わりに、決めた日時を返却する。"""
     return FIXED_NOW
 
 
 def _read_edits(root: Path) -> dict[str, Any]:
-    """ワークスペースの edits.yaml を読む。"""
+    """ワークスペースの edits.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
 
 
 def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
-    """ワークスペースの YAML を読んで、項目の並びを返す。"""
+    """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
     return data["items"]
 
 
 def _read_history(root: Path) -> dict[str, Any]:
-    """ワークスペースの項目の履歴（history.yaml）の行を読む。"""
+    """ワークスペースの項目の履歴（history.yaml）の行を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
 
 def _read_changes(root: Path) -> dict[str, Any]:
-    """ワークスペースの書き換えのまとまり（changes.yaml）を読む。"""
+    """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))
 
 
 def _find(items: list[dict[str, Any]], item_id: str) -> dict[str, Any]:
-    """項目の並びから、ID の項目を返す。"""
+    """項目の並びから、ID の項目を返却する。"""
     return next(item for item in items if item["id"] == item_id)
 
 
@@ -67,14 +67,14 @@ def _rewrite_title_of_d1(root: Path) -> None:
 
 
 def _with_settings(settings: dict[str, Any], **overrides: Any) -> dict[str, Any]:
-    """設定に、渡したキーを重ねた設定を返す。"""
+    """設定に、引き渡したキーを重ねた設定を返却する。"""
     return {**settings, **overrides}
 
 
 def test_load_edits(
     make_workspace: MakeWorkspace, make_edit: MakeEdit, write_edits: WriteEdits
 ) -> None:
-    """連番の順に読む（正常系）。"""
+    """連番の順に読み込む（正常系）。"""
     # 準備
     root = make_workspace()
     write_edits(root, make_edit("E-3"), make_edit("E-1"), seq=3, new_seq=1)
@@ -109,7 +109,7 @@ def test_load_edits_when_missing(make_workspace: MakeWorkspace) -> None:
     ],
 )
 def test_load_edits_when_invalid(make_workspace: MakeWorkspace, text: str) -> None:
-    """読めない・合わないファイルは読まない（異常系）。"""
+    """読み込めない・合わないファイルは読み込まない（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"edits.yaml": text})
     # 実行・検証
@@ -122,7 +122,7 @@ def test_load_edits_when_invalid(make_workspace: MakeWorkspace, text: str) -> No
 def test_list_edits(
     make_workspace: MakeWorkspace, make_edit: MakeEdit, write_edits: WriteEdits
 ) -> None:
-    """控えのキーを除いて溜めた順に返す（正常系）。"""
+    """記録のキーを除いて溜めた順に返却する（正常系）。"""
     # 準備
     root = make_workspace()
     write_edits(
@@ -147,7 +147,7 @@ def test_list_edits(
 
 
 def test_add_edit(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """新しく溜め、元の値と更新日時を控える（正常系）。"""
+    """新規に溜め、元の値と更新日時を記録する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", updated=DEFAULT_TIMESTAMP))
     data = {"op": "set", "target": "D-1", "key": "answer", "value": "案 A"}
@@ -168,7 +168,7 @@ def test_add_edit_when_same_key(
     make_edit: MakeEdit,
     write_edits: WriteEdits,
 ) -> None:
-    """同じ項目の同じキーは書き換え、ID と控えを変えない（正常系）。"""
+    """同じ項目の同じキーは書き換え、ID と記録を変えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(root, make_edit("E-1", value="案 A"))
@@ -188,7 +188,7 @@ def test_add_edit_when_reverted(
     make_edit: MakeEdit,
     write_edits: WriteEdits,
 ) -> None:
-    """元の値に戻すと外す（正常系）。"""
+    """元の値に戻すと除外する（正常系）。"""
     # 準備
     root = make_workspace(make_item("T-1", status="未着手"))
     write_edits(
@@ -206,7 +206,7 @@ def test_add_edit_when_reverted(
 
 
 def test_add_edit_when_item_add(make_workspace: MakeWorkspace) -> None:
-    """足す項目に仮の ID を振り、続くキーは同じ編集の値を書き換える（正常系）。"""
+    """追加する項目に仮の ID を振り、続くキーは同じ編集の値を書き換える（正常系）。"""
     # 準備
     root = make_workspace()
     first = {"op": "item-add", "key": "tasks", "value": {"title": "画面を作る", "status": "未着手"}}
@@ -246,7 +246,7 @@ def test_add_edit_when_invalid(
     snapshot_tree: SnapshotTree,
     data: dict[str, Any],
 ) -> None:
-    """形の合わない編集は何も書かない（異常系）。"""
+    """構造の合わない編集は何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = snapshot_tree(root)
@@ -324,7 +324,7 @@ def test_add_edit_when_conflict(
 
 
 def test_add_edit_when_item_add_with_options(make_workspace: MakeWorkspace) -> None:
-    """足す検討事項の案を `value` の `options` で溜める（正常系）。"""
+    """追加する検討事項の案を `value` の `options` で溜める（正常系）。"""
     # 準備
     root = make_workspace()
     data = {
@@ -408,7 +408,7 @@ def test_add_edit_when_item_add_options_invalid(
     snapshot_tree: SnapshotTree,
     data: dict[str, Any],
 ) -> None:
-    """足す項目の案が合わないときは溜めない（異常系）。"""
+    """追加する項目の案が合わないときは溜めない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     before = snapshot_tree(root)
@@ -489,7 +489,7 @@ def test_delete_edit(
     make_edit: MakeEdit,
     write_edits: WriteEdits,
 ) -> None:
-    """1 件を外す（正常系）。"""
+    """1 件を除外する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("T-1"))
     write_edits(
@@ -512,7 +512,7 @@ def test_delete_edit_when_option_add(
     make_edit: MakeEdit,
     write_edits: WriteEdits,
 ) -> None:
-    """足した案の取り消しはその採用も外す（正常系）。"""
+    """追加した案の取り消しはその採用も除外する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(
@@ -534,7 +534,7 @@ def test_delete_edit_when_missing(
     write_edits: WriteEdits,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """無い ID は何も書かない（異常系）。"""
+    """無い ID は何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(root, make_edit("E-1"))
@@ -552,7 +552,7 @@ def test_save_edits(
     write_edits: WriteEdits,
     valid_settings: dict[str, Any],
 ) -> None:
-    """キー・案・採用を当て、編集した人を利用者にして 1 つのまとまりにする（まだ使われていないタグも書く）（正常系）。"""
+    """キー・案・採用を適用し、編集した人を利用者にして 1 つのまとまりにする（まだ使用されていないタグも書き込む）（正常系）。"""
     # 準備
     root = make_workspace(
         make_item(
@@ -603,7 +603,7 @@ def test_save_edits_when_add_remove_settings(
     write_edits: WriteEdits,
     valid_settings: dict[str, Any],
 ) -> None:
-    """設定 → 追加 → 削除の順に当て、仮の ID を振った ID に置き換える（正常系）。"""
+    """設定 → 追加 → 削除の順に適用し、仮の ID を振った ID に置き換える（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("T-1"),
@@ -661,7 +661,7 @@ def test_save_edits_when_item_add_with_options(
     make_edit: MakeEdit,
     write_edits: WriteEdits,
 ) -> None:
-    """案を持つ足す検討事項を、案ごと書き込む（正常系）。"""
+    """案を持つ追加する検討事項を、案ごと書き込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_edits(
@@ -806,7 +806,7 @@ def test_save_edits_when_blocked(
     expected_blocked: list[tuple[str, str, list[str]]],
     detail_part: str,
 ) -> None:
-    """書き込めない編集を全て集め、何も書かない（異常系）。"""
+    """書き込めない編集を全て集め、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace(
         *(make_item(item_id, **overrides) for item_id, overrides in items),

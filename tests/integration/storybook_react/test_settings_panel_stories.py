@@ -10,13 +10,13 @@ from .storybook_react_fixture_types import OpenStory
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE = {"width": 390, "height": 844}
 
-# 表示の設定の中身（ストーリーはパネルの見出しの下に置く）
+# 表示の設定の中身（ストーリーはパネルの見出しの下に配置する）
 PANEL = "#storybook-root [data-part=wrap]"
 
 # 区画「表示する種類」（先頭の区画）
 KINDS_SECTION = "fieldset[data-part=kinds]"
 
-# 種類の行（チェックの箱を持つ行）の名前・チェック・件数を読む
+# 種類の行（チェックのボックスを持つ行）の名前・チェック・件数を読み込む
 _KINDS_SCRIPT = """() => [...document.querySelectorAll('fieldset[data-part=kinds] li[data-part=kind]')].map((row) => ({
     name: row.querySelector('[data-part=label]').textContent,
     checked: row.querySelector('input').checked,
@@ -30,7 +30,7 @@ def _open(open_story: OpenStory, state: str) -> Page:
 
 
 def _buttons(page: Page) -> list[str]:
-    """パネルの本文のボタンの文字を返す。"""
+    """パネルの本文のボタンの文字を返却する。"""
     return page.locator(f"{PANEL} button").all_inner_texts()
 
 
@@ -44,7 +44,7 @@ def test_default(open_story: OpenStory) -> None:
     text = page.inner_text(PANEL)
     assert "ワークスペースの既定のまま表示しています。" in text
     assert "表示する種類は、ワークスペースの既定と同じです。" in text
-    # 概要は、チェックの箱を持たない常に表示の行
+    # 概要は、チェックのボックスを持たない常に表示の行
     assert page.locator("li[data-part=always]").count() == 1
     assert page.locator("li[data-part=always] input").count() == 0
     assert page.locator("li[data-part=all] input").evaluate("box => box.checked") is True
@@ -52,7 +52,7 @@ def test_default(open_story: OpenStory) -> None:
 
 
 def test_overridden(open_story: OpenStory) -> None:
-    """この端末で変えている。上書きを持つ 4 項目を並べて「既定に戻す」を出し、線で区切った下に「ワークスペースの既定にする」を置く（正常系）。"""
+    """この端末で変えている。上書きを持つ 4 項目を並べて「既定に戻す」を出し、線で区切った下に「ワークスペースの既定にする」を配置する（正常系）。"""
     # 準備・実行
     page = _open(open_story, "overridden")
     # 検証
@@ -63,7 +63,7 @@ def test_overridden(open_story: OpenStory) -> None:
     )
     assert _buttons(page) == ["既定に戻す", "ワークスペースの既定にする"]
     assert page.get_attribute(f"{PANEL} [data-part=save] button", "aria-haspopup") == "dialog"
-    # 保存のボタンは、線で区切った下に置く
+    # 保存のボタンは、線で区切った下に配置する
     assert (
         page.eval_on_selector(f"{PANEL} [data-part=save]", "e => getComputedStyle(e).borderTopWidth")
         != "0px"
@@ -71,7 +71,7 @@ def test_overridden(open_story: OpenStory) -> None:
 
 
 def test_some_kinds_hidden(open_story: OpenStory) -> None:
-    """用語集と会話ログを外した。「すべて」を途中の印にし、`5/7` を出す（正常系）。"""
+    """用語集と会話ログを除外した。「すべて」を途中のマーカーにし、`5/7` を出す（正常系）。"""
     # 準備・実行
     page = _open(open_story, "some-kinds-hidden")
     # 検証
@@ -83,7 +83,7 @@ def test_some_kinds_hidden(open_story: OpenStory) -> None:
 
 
 def test_saved(open_story: OpenStory) -> None:
-    """既定にした直後。今の選びが既定と同じになり、ボタンの代わりにそのことと保存した知らせを出す（正常系）。"""
+    """既定にした直後。今の選びが既定と同じになり、ボタンの代わりにそのことと保存した通知を出す（正常系）。"""
     # 準備・実行
     page = _open(open_story, "saved")
     # 検証
@@ -96,7 +96,7 @@ def test_saved(open_story: OpenStory) -> None:
 
 
 def test_defaults_arrived(open_story: OpenStory) -> None:
-    """他の人が保存した既定が届いた。上書きを持たない項目に新しい既定が当たり、パネルに知らせを残す（正常系）。"""
+    """他の人が保存した既定が届いた。上書きを持たない項目に新規の既定が該当し、パネルに通知を残す（正常系）。"""
     # 準備・実行
     page = _open(open_story, "defaults-arrived")
     # 検証
@@ -107,7 +107,7 @@ def test_defaults_arrived(open_story: OpenStory) -> None:
 
 
 def test_no_storage(open_story: OpenStory) -> None:
-    """端末の保存領域に書けない。選んだ表示は当てるが、開いている間だけであることを先頭に出す（正常系）。"""
+    """端末の保存領域に書き込めない。選んだ表示は適用するが、開いている間だけであることを先頭に出す（正常系）。"""
     # 準備・実行
     page = _open(open_story, "no-storage")
     # 検証
@@ -152,10 +152,10 @@ def test_narrow(open_story: OpenStory) -> None:
 
 
 def test_minimap_hidden(open_story: OpenStory) -> None:
-    """差分のミニマップだけを表示しないにした。「詳細に表示するもの」のチェックを外し、変えている項目に「差分のミニマップ」と「既定に戻す」を出す。表示する種類は既定のままなので、「ワークスペースの既定にする」の代わりに「表示する種類は、ワークスペースの既定と同じです。」を出す（正常系）。"""
+    """差分のミニマップだけを表示しないにした。「詳細に表示するもの」のチェックを除外し、変えている項目に「差分のミニマップ」と「既定に戻す」を出す。表示する種類は既定のままなので、「ワークスペースの既定にする」の代わりに「表示する種類は、ワークスペースの既定と同じです。」を出す（正常系）。"""
     # 準備・実行
     page = _open(open_story, "minimap-hidden")
-    # 検証（区画「詳細に表示するもの」の中の「差分のミニマップ」のチェックが外れている）
+    # 検証（区画「詳細に表示するもの」の中の「差分のミニマップ」のチェックが除外されている）
     section = page.locator(f"{PANEL} fieldset", has_text="詳細に表示するもの")
     assert section.locator("legend").inner_text() == "詳細に表示するもの"
     checkbox = section.get_by_role("checkbox", name="差分のミニマップ")

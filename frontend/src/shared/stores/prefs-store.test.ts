@@ -5,7 +5,7 @@ import { readBodyScrolls, readPrefs, useFocusAfterAddTarget, writeBodyScroll, wr
 import { PREFS_KEY } from "@/shared/stores/theme-store";
 
 describe("readPrefs", () => {
-  // 読めない JSON（異常系）
+  // 読み込めない JSON（異常系）
   test("read_prefs_when_invalid", () => {
     // 準備
     localStorage.setItem(PREFS_KEY, "{壊れた");
@@ -13,7 +13,7 @@ describe("readPrefs", () => {
     expect(readPrefs()).toEqual({});
   });
 
-  // 前のバージョンの項目を含む JSON を読める（正常系）
+  // 前のバージョンの項目を含む JSON を読み込める（正常系）
   test("read_prefs_when_legacy_written", () => {
     // 準備
     const legacy = {
@@ -41,7 +41,7 @@ describe("writePrefs", () => {
     expect(JSON.parse(localStorage.getItem(PREFS_KEY) as string)).toEqual({ theme: "dark", kinds: ["decisions"], commentsPinned: true, minimap: false });
   });
 
-  // ワークスペースごとのキーに書く（正常系）
+  // ワークスペースごとのキーに書き込む（正常系）
   test("write_prefs_when_workspace_path", () => {
     // 準備
     localStorage.clear();
@@ -53,7 +53,7 @@ describe("writePrefs", () => {
     expect(localStorage.getItem(PREFS_KEY)).toBeNull();
   });
 
-  // 1 文字のショートカットの上書きを書き、読める（正常系）
+  // 1 文字のショートカットの上書きを書き込み、読み込める（正常系）
   test("write_prefs_when_single_key_shortcuts", () => {
     // 準備
     localStorage.clear();
@@ -73,7 +73,7 @@ describe("writePrefs", () => {
 describe("readBodyScrolls", () => {
   beforeEach(() => sessionStorage.clear());
 
-  // 書いた位置を読む（正常系）
+  // 書き込んだ位置を読み込む（正常系）
   test("read_body_scrolls", () => {
     // 実行
     writeBodyScroll("D-1", 120);
@@ -83,7 +83,7 @@ describe("readBodyScrolls", () => {
     expect(sessionStorage.getItem("mindmap-body-scroll")).toBe('{"D-1":120,"T-2":40}');
   });
 
-  // 壊れた値は読まない（異常系）
+  // 壊れた値は読み込まない（異常系）
   test("read_body_scrolls_when_broken", () => {
     // 準備
     sessionStorage.setItem("mindmap-body-scroll", '{"D-1":-1,"T-1":"x","R-1":5}');
@@ -100,7 +100,7 @@ describe("useFocusAfterAddTarget", () => {
     localStorage.clear();
   });
 
-  // 上書きと端末の種類で移動先を返す（正常系）
+  // 上書きと端末の種類で移動先を返却する（正常系）
   test.each([
     { name: "auto_fine", stored: {}, coarse: false, expected: "input" },
     { name: "auto_coarse", stored: {}, coarse: true, expected: "submit" },

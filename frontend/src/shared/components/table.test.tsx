@@ -54,7 +54,7 @@ describe("Table", () => {
     expect(onPin).toHaveBeenCalledWith("title");
   });
 
-  // 開いたときに今の並びを渡す（正常系）
+  // 開いたときに今の並びを引き渡す（正常系）
   test("table_when_open_order", async () => {
     // 準備
     const onOpenItem = vi.fn();

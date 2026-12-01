@@ -43,7 +43,7 @@ export type ThreadFilter = "open" | "closed" | "all";
 /** 書き込みと状態の記録を 1 本にした並びの 1 件 */
 export type TimelineEntry = { post: ThreadPostData } | { event: ThreadEvent };
 
-/** ID の連番（`C-12` は 12。読めなければ 0） */
+/** ID の連番（`C-12` は 12。読み込めなければ 0） */
 const idNumber = (id: string): number => {
   const value = Number(id.replace(/^\D+-/, ""));
   return Number.isNaN(value) ? 0 : value;
@@ -58,13 +58,13 @@ const byTime = (a: string, b: string): number => Date.parse(a) - Date.parse(b);
 /** スレッドの最後の書き込みの日時 */
 const lastCreated = (thread: Thread): string => thread.posts.at(-1)?.created ?? "";
 
-/** 行と見出しに出す題（要約。無ければ最初の書き込みの 1 行目） */
+/** 行と見出しに出すタイトル（要約。無ければ最初の書き込みの 1 行目） */
 export const threadTitle = (thread: Thread): string => {
   if (thread.summary !== null && thread.summary !== "") return thread.summary;
   return (thread.posts[0]?.body ?? "").split("\n")[0] ?? "";
 };
 
-/** スレッドを状態とタグで絞り、最後の書き込みの新しい順に並べる（渡した配列は変えない） */
+/** スレッドを状態とタグで絞り、最後の書き込みの新しい順に並べる（引き渡した配列は変えない） */
 export const visibleThreads = ({ threads, filter, tag, target }: { threads: readonly Thread[]; filter: ThreadFilter; tag: string | null; target: string | null }): Thread[] =>
   threads
     .filter((thread) => filter === "all" || thread.status === filter)
@@ -79,7 +79,7 @@ export const threadCounts = ({ threads, tag, target }: { threads: readonly Threa
   return { open, closed: tagged.length - open, all: tagged.length };
 };
 
-/** 一覧の先頭に出す、まだ送っていない新規スレッド（案の選択は除く。クローズの絞り込みとタグの絞り込みでは出さない。項目で絞っている間はその項目へのものだけ） */
+/** 一覧の先頭に出す、まだ送信していない新規スレッド（案の選択は除く。クローズの絞り込みとタグの絞り込みでは出さない。項目で絞っている間はその項目へのものだけ） */
 export const pendingThreads = ({ items, filter, tag, target }: { items: readonly ReviewItem[]; filter: ThreadFilter; tag: string | null; target: string | null }): ReviewItem[] => {
   if (filter === "closed" || tag !== null) return [];
   return items.filter((item) => item.thread === null && !isChoice(item) && (target === null || item.target === target));
@@ -123,6 +123,6 @@ export const hasUnseen = (thread: Thread): boolean => thread.posts.some((post) =
 /** トップバーの未読の点（オープンのスレッドに利用者の未読があるか） */
 export const anyOpenUnseen = (threads: readonly Thread[]): boolean => threads.some((thread) => thread.status === "open" && hasUnseen(thread));
 
-/** 指したスレッドの書き込みを全て既読にした新しい並び（渡した並びは書き換えない） */
+/** 指したスレッドの書き込みを全て既読にした新規の並び（引き渡した並びは書き換えない） */
 export const withSeen = ({ threads, id }: { threads: readonly Thread[]; id: string }): Thread[] =>
   threads.map((thread) => (thread.id === id ? { ...thread, posts: thread.posts.map((post) => ({ ...post, seen: true })) } : thread));

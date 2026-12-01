@@ -135,3 +135,4 @@ notes:
     | トップバーの検索（`onOpenSearch`） | SPA の全体の検索（`?search=1`） |
 
     | トップバーのライト / ダーク（`onThemeChange`） | 画面の中で切り替え、端末の保存領域に残す |'
+visibility: internal

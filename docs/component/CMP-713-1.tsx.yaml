@@ -22,7 +22,7 @@ args:
   - name: max
     type: 整数
     required: true
-    description: 幅の上限（px）。使用する側が画面設計の上限（詳細パネル・コメントの一覧は表示の幅の 2/3）を指定する
+    description: 幅の上限（px）。使用する側が画面設計の上限（詳細パネル・コメントの一覧は表示の幅の 4/5）を指定する
   - name: step
     type: 整数
     required: false
@@ -119,3 +119,4 @@ refs:
   - SCR-489-2#
 notes:
   ドラッグの作り: ポインターを押したときに `setPointerCapture` でつかみ、動いた分を押したときの幅から計算する。ドラッグ中の `onChange` は `requestAnimationFrame` で 1 フレームに 1 回にまとめ、`pointerup`・`pointercancel`・`lostpointercapture` のどれでもドラッグを終えて `onCommit` を 1 回出す。上限・下限の値と保存は使用する側が持ち、部品は収めた幅を通知するだけにする
+visibility: internal

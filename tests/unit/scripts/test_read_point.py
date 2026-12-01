@@ -16,19 +16,19 @@ from fixture_types import MakeWorkspace
 
 
 def _write_last_seq(root: Path, last_seq: int) -> None:
-    """ワークスペースの changes.yaml を、まとまり 0 件・まだまとめていない変更なしの last_seq で書く。"""
+    """ワークスペースの changes.yaml を、まとまり 0 件・まだまとめていない変更なしの last_seq で書き込む。"""
     path = root / ".mindstella" / "changes.yaml"
     data = {"last_seq": last_seq, "sets": [], "pending": {"added": [], "changed": []}}
     path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
 
 
 def _read_point_path(root: Path, state_root: Path) -> Path:
-    """ワークスペースの read_point.json の場所を返す。"""
+    """ワークスペースの read_point.json の場所を返却する。"""
     return state.workspace_dir(state_root, workspaces.workspace_id_of(root)) / read_point.READ_POINT_FILE
 
 
 def test_load_read_seq(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
-    """書いた時点を読む（正常系）。"""
+    """書き込んだ時点を読み込む（正常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
@@ -58,7 +58,7 @@ def test_load_read_seq_when_missing(make_workspace: MakeWorkspace, tmp_path: Pat
     ],
 )
 def test_load_read_seq_when_broken(make_workspace: MakeWorkspace, tmp_path: Path, text: str) -> None:
-    """壊れたファイルは読まない（異常系）。"""
+    """壊れたファイルは読み込まない（異常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
@@ -74,7 +74,7 @@ def test_load_read_seq_when_broken(make_workspace: MakeWorkspace, tmp_path: Path
 def test_save_read_seq_when_write_fails(
     make_workspace: MakeWorkspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """書けなければ前の時点を残す（異常系）。"""
+    """書き込めなければ前の時点を残す（異常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
@@ -96,7 +96,7 @@ def test_save_read_seq_when_write_fails(
 
 
 def test_advance_read_seq(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
-    """時点を進め、移し替えの報告を消す（正常系）。"""
+    """時点を進め、移し替えの報告を削除する（正常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
@@ -137,7 +137,7 @@ def test_advance_read_seq_when_already_ahead(make_workspace: MakeWorkspace, tmp_
 def test_advance_read_seq_when_out_of_range(
     make_workspace: MakeWorkspace, tmp_path: Path, until_seq: int
 ) -> None:
-    """通し番号の外は書かない（異常系）。"""
+    """通し番号の外は書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
@@ -150,7 +150,7 @@ def test_advance_read_seq_when_out_of_range(
 
 
 def test_save_migration_report_appends(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
-    """知らせていない報告に足す（正常系）。"""
+    """通知していない報告に追加する（正常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
@@ -173,12 +173,12 @@ def test_save_migration_report_appends(make_workspace: MakeWorkspace, tmp_path: 
 
 
 def _turn_point_path(root: Path, state_root: Path) -> Path:
-    """ワークスペースの turn_point.json の場所を返す。"""
+    """ワークスペースの turn_point.json の場所を返却する。"""
     return state.workspace_dir(state_root, workspaces.workspace_id_of(root)) / "turn_point.json"
 
 
 def test_load_turn_point(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
-    """書いた始まりを読む（正常系）。"""
+    """書き込んだ始まりを読み込む（正常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
@@ -208,7 +208,7 @@ def test_load_turn_point_when_missing(make_workspace: MakeWorkspace, tmp_path: P
     ],
 )
 def test_load_turn_point_when_broken(make_workspace: MakeWorkspace, tmp_path: Path, text: str) -> None:
-    """壊れたファイルは読まない（異常系）。"""
+    """壊れたファイルは読み込まない（異常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
@@ -224,7 +224,7 @@ def test_load_turn_point_when_broken(make_workspace: MakeWorkspace, tmp_path: Pa
 def test_save_turn_point_when_write_fails(
     make_workspace: MakeWorkspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """書けなければ前の始まりを残す（異常系）。"""
+    """書き込めなければ前の始まりを残す（異常系）。"""
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"

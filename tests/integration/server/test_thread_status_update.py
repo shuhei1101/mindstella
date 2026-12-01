@@ -34,7 +34,7 @@ def test_normal(
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """利用者が理由つきでクローズにし、書き手・理由・日時を残す（正常系）。"""
+    """利用者が理由つきでクローズにし、作成者・理由・日時を残す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1")))
@@ -65,7 +65,7 @@ def test_normal_when_reopen(
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """理由を書かずにオープンに戻す（正常系）。"""
+    """理由を書き込まずにオープンに戻す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", status="closed", events=[AI_CLOSED]))
@@ -159,7 +159,7 @@ def test_error_when_not_json(
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """フォームの形の本文は受けない（異常系）。"""
+    """フォームの構造の本文は受けない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))

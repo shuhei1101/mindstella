@@ -33,3 +33,4 @@ install: '```bash
   npm install --save-exact zod@4.6.7
 
   ```'
+visibility: internal

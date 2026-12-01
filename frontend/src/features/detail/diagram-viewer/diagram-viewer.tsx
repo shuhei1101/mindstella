@@ -22,9 +22,9 @@ const withNewline = (text: string): string => (text.endsWith("\n") ? text : `${t
 
 export type DiagramViewerProps = {
   svg: string;
-  /** 図の記法。あるとき Raw を置く */
+  /** 図の記法。あるとき Raw を配置する */
   source?: string | null;
-  /** 差分の表示の間、その図の前の版の記法 */
+  /** 差分の表示の間、その図の前のバージョンの記法 */
   beforeSource?: string | null;
   /** 詳細パネルの図の凡例と「削除したもの」の HTML（プレビューが組み立てる） */
   notes?: string | null;
@@ -60,7 +60,7 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
       zoomAt(event.deltaY < 0 ? SCALE.wheel : 1 / SCALE.wheel, event.clientX - box.left, event.clientY - box.top);
     };
     element.addEventListener("wheel", onWheel, { passive: false });
-    // 開いたときは、窓に収まる大きさで中央に置く
+    // 開いたときは、窓に収まる大きさで中央に配置する
     const copy = stage.current?.querySelector("svg");
     const box = copy?.viewBox.baseVal;
     if (copy !== null && copy !== undefined && box !== undefined && box.width > 0) {
@@ -133,7 +133,7 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
         {/* 背景のドラッグはポインターの操作で、拡大と Raw のボタンがキーボードの手段になる */}
         { }
         <div ref={setCanvas} hidden={raw} className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={release} onPointerCancel={release}>
-          {/* mermaid が描いた SVG をそのまま置く */}
+          {/* mermaid が描いた SVG をそのまま配置する */}
           <div ref={stage} className="absolute top-0 left-0 origin-top-left select-text" style={{ transform: `translate(${String(view.x)}px, ${String(view.y)}px) scale(${String(view.scale)})` }} dangerouslySetInnerHTML={{ __html: svg }} />
         </div>
         {raw ? <DomHost create={createRaw} className="min-h-0 flex-1 overflow-auto" /> : null}

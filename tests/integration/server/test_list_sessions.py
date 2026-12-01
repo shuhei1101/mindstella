@@ -6,7 +6,7 @@ from session_fixtures import SessionWorld
 
 
 def test_normal(session_world: SessionWorld) -> None:
-    """起動中の MindStella のセッションを返す（正常系）。"""
+    """起動中の MindStella のセッションを返却する（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -28,13 +28,13 @@ def test_normal(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_crashed(session_world: SessionWorld) -> None:
-    """状態が running でもペインが無ければ crashed を返し、状態は書き換えない（正常系）。"""
+    """状態が running でもペインが無ければ crashed を返却し、状態は書き換えない（正常系）。"""
     # 準備
     world = session_world
     world.start()
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(workspace_id)
-    # 同じ tmux のサーバーにほかのセッションがある（無いペインを指した display-message が終了コード 0 で空の出力を返す条件）
+    # 同じ tmux のサーバーにほかのセッションがある（無いペインを指した display-message が終了コード 0 で空の出力を返却する条件）
     other = world.tmux("new-session", "-d", "-s", "other", "sleep", "600")
     assert other.returncode == 0, other.stderr
     # 実行

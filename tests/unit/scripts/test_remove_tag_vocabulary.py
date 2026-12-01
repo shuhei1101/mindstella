@@ -16,13 +16,13 @@ from workspace_fixtures import RECORD_DIR
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.11.0" / "scripts" / "remove_tag_vocabulary.py"
 
-# 変換が書くファイルの、ワークスペースからの相対パス
+# 変換が書き込むファイルの、ワークスペースからの相対パス
 CONFIG_PATH = f"{RECORD_DIR}/config.yaml"
 
 
 @pytest.fixture
 def remove_tag_vocabulary(scripts_dir: Path) -> ModuleType:
-    """版のフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_11_0_remove_tag_vocabulary", path)
     assert spec is not None
@@ -33,7 +33,7 @@ def remove_tag_vocabulary(scripts_dir: Path) -> ModuleType:
 
 
 def _read_config(root: Path) -> dict[str, Any]:
-    """ワークスペースの config.yaml を読む。"""
+    """ワークスペースの config.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
 
@@ -71,7 +71,7 @@ def test_remove_tag_vocabulary_when_no_tags(
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """tags が無ければ書かない。もう一度当てても変えない（正常系）。"""
+    """tags が無ければ書き込まない。もう一度当てても変えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", tags=["保存"]))
     before = snapshot_tree(root)
@@ -90,7 +90,7 @@ def test_remove_tag_vocabulary_when_broken(
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """設定の形が崩れていれば移さない（異常系）。"""
+    """設定の構造が崩れていれば移さない（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", tags=["保存"]), raw_files={"config.yaml": "- 保存\n- 通知\n"}

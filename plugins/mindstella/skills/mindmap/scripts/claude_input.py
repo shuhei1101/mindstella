@@ -1,7 +1,7 @@
-"""ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、まとめて送った後にそのペインへ 1 行の文字列を貼る。
+"""ツールの呼び出しが運んだセッションの値をワークスペースごとの宛先として持ち、まとめて送信した後にそのペインへ 1 行の文字列を貼る。
 
-貼る前に宛先の Claude Code が生きているかを確かめ、貼った後に Claude Code の会話の記録に入ったかを確かめる。
-tmux と ps を子プロセスで呼び、会話の記録（jsonl）を読む。
+貼る前に宛先の Claude Code が生きているかを確認し、貼った後に Claude Code の会話の記録に入ったかを確認する。
+tmux と ps を子プロセスで呼び、会話の記録（jsonl）を読み込む。
 """
 
 from __future__ import annotations
@@ -14,17 +14,18 @@ import re
 import subprocess
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import state
 from inject_session import PROC_DIR, process_started_at
+from rules import Rule, load_rules
 
 logger = logging.getLogger(__name__)
 
-# `{count}` に件数を入れて貼る 1 行。`[mindstella]` は `session` が利用者の発言と見分ける印
+# `{count}` に件数を入れて貼る 1 行。`[mindstella]` は `session` が利用者の発言と見分けるマーカー
 INPUT_TEMPLATE = "[mindstella] ユーザーからのコメントが {count} 件届きました。再読み込みしてください。"
 
 # コメントと案の選択を一緒に送信したときと、案の選択だけを送信したときに貼る 1 行
@@ -32,23 +33,26 @@ MIXED_INPUT_TEMPLATE = (
     "[mindstella] ユーザーからのコメントが {count} 件と案の選択が {choices} 件届きました。"
     "再読み込みしてください。"
 )
+# 入力の件数の 1 行の後ろに続ける、毎回守らせる決まりの見出しの行
+RULES_HEADING = "必ず守ること:"
+
 CHOICE_INPUT_TEMPLATE = (
     "[mindstella] ユーザーからの案の選択が {choices} 件届きました。再読み込みしてください。"
 )
 
-# 貼り付けの鍵を取ってから、生きているかの確かめと tmux の 3 つのコマンドを打ち切るまでの秒数
+# 貼り付けの鍵を取ってから、生きているかの確認と tmux の 3 つのコマンドを打ち切るまでの秒数
 PASTE_DEADLINE_SEC = 0.5
 
-# tmux の 3 つのコマンドを終えてから、届いたかの確かめを打ち切るまでの秒数
+# tmux の 3 つのコマンドを終えてから、届いたかの確認を打ち切るまでの秒数
 CONFIRM_DEADLINE_SEC = 5.0
 
-# `Enter` の後、書き足された行を読み直す間隔（秒）
+# `Enter` の後、追記された行を再読み込みする間隔（秒）
 DELIVERY_POLL_SEC = 0.05
 
-# `load-buffer` と `paste-buffer` で使う名前の付いたバッファ（利用者のバッファを書き換えない）
+# `load-buffer` と `paste-buffer` で使用する名前の付いたバッファ（利用者のバッファを書き換えない）
 PASTE_BUFFER = "mindstella-input"
 
-# Claude Code のプロセスからペインのプロセスまで `ps -o ppid=` でたどる段の上限
+# Claude Code のプロセスからペインのプロセスまで `ps -o ppid=` でたどる段階の上限
 PARENT_DEPTH_MAX = 32
 
 # これ以下の PID に着いたら、親をたどるのをやめる（init）
@@ -63,7 +67,7 @@ BLOCKED = "blocked"
 # ペインへ貼る MindStella のセッションの状態
 DELIVERABLE_STATUS = "running"
 
-# Claude Code が会話の記録のフォルダ名をそのまま使う上限の文字数（超えると先頭この文字数に `-{パスのハッシュ}` を足す）
+# Claude Code が会話の記録のフォルダ名をそのまま使用する上限の文字数（超えると先頭この文字数に `-{パスのハッシュ}` を追加する）
 TRANSCRIPT_NAME_MAX = 200
 
 # UTF-16 で 1 単位に収まる最大のコードポイント（これを超える文字は 2 単位になる）
@@ -72,7 +76,7 @@ UTF16_SINGLE_UNIT_MAX = 0xFFFF
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Session:
-    """ツールの引数 `session` を読んだ、ツールを呼んだセッションの値。"""
+    """ツールの引数 `session` を読み込んだ、ツールを呼んだセッションの値。"""
 
     # セッションの作業フォルダ（絶対パス）
     cwd: Path
@@ -100,9 +104,9 @@ class InputTarget:
     pane: str
     # 会話の記録を引く設定のフォルダ
     config_dir: Path
-    # セッションの作業フォルダ（会話の記録のフォルダ名と、行の `cwd` に使う）
+    # セッションの作業フォルダ（会話の記録のフォルダ名と、行の `cwd` に使用する）
     cwd: Path
-    # Claude Code のプロセスの PID（終わったか・使い回されたかの確かめに使う）
+    # Claude Code のプロセスの PID（終わったか・再利用されたかの確認しに使用する）
     claude_pid: int
     # そのプロセスの起動時刻
     claude_started_at: str
@@ -121,31 +125,31 @@ class InputTargets:
     ) -> None:
         """空の台帳と、台帳の鍵・ペインごとの入力の鍵・貼り付けの鍵を作る。
 
-        `state_root` と `workspace_id`（フォルダからワークスペースの ID を引く関数）を渡すと、
+        `state_root` と `workspace_id`（フォルダからワークスペースの ID を引く関数）を引き渡すと、
         状態のフォルダの MindStella のセッションを、最後にツールを呼んだセッションより先に宛先にする。
         """
         self._state_root = state_root
         self._workspace_id = workspace_id
-        # MindStella のセッションを契機 comment で起動し直し、準備ができたかを返す関数
+        # MindStella のセッションを契機 comment で再起動し、準備ができたかを返却する関数
         self._restarter = restarter
-        # 再起動の途中の MindStella のセッションが running になるまで待ち、running になったかを返す関数
+        # 再起動の途中の MindStella のセッションが running になるまで待ち、running になったかを返却する関数
         self._waiter = waiter
         # ワークスペース → 宛先（最後のセッションが tmux の外なら None）
         self._targets: dict[Path, InputTarget | None] = {}
         self._guard = threading.Lock()
-        # (ソケット, ペイン) → ペインごとの入力の鍵（同じペインへ同時に送られた 2 回の入力と確かめを重ねない）
+        # (ソケット, ペイン) → ペインごとの入力の鍵（同じペインへ同時に送信された 2 回の入力と確認を重ねない）
         self._pane_locks: dict[tuple[str, str], threading.Lock] = {}
         # プロセスの中の 1 本の貼り付けの鍵（名前の付いたバッファを共有するため、貼り付けを重ねない）
         self._paste_lock = threading.Lock()
 
     def remember(self, root: Path, session: Session) -> None:
-        """そのワークスペースの宛先を、渡したセッションの宛先にする（tmux の外なら宛先を外す）。"""
+        """そのワークスペースの宛先を、引き渡したセッションの宛先にする（tmux の外なら宛先を除外する）。"""
         target = input_target(session)
         with self._guard:
             self._targets[root.resolve()] = target
 
     def target_of(self, root: Path) -> InputTarget | str | None:
-        """そのワークスペースの宛先を返す。MindStella のセッションが貼れない状態なら `BLOCKED`。"""
+        """そのワークスペースの宛先を返却する。MindStella のセッションが貼れない状態なら `BLOCKED`。"""
         resolved = root.resolve()
         # 状態のフォルダに MindStella のセッションの記録があれば、そちらで決める
         if self._state_root is not None and self._workspace_id is not None:
@@ -158,7 +162,7 @@ class InputTargets:
             return self._targets.get(resolved)
 
     def enter(self, root: Path, count: int, *, choices: int = 0) -> bool:
-        """そのワークスペースの宛先へ、届いた件数の 1 行を入力し、会話の記録に入ったかを返す。"""
+        """そのワークスペースの宛先へ、届いた件数の 1 行を入力し、会話の記録に入ったかを返却する。"""
         target = self.target_of(root)
         # MindStella のセッションがクローズ待ちか止まっている: 貼らない
         if target == BLOCKED:
@@ -166,37 +170,39 @@ class InputTargets:
                 "MindStella のセッションがクローズ待ちか止まっているため、Claude Code へ入力しません"
             )
             return False
+        # 毎回守らせる決まり（入力するたびに読み直す）
+        rules = load_rules(root)
         # 宛先が無い: ペインの鍵を作らない
         if target is None or isinstance(target, str):
             return enter_to_claude(
-                None, count, choices=choices, pane_lock=None, paste_lock=self._paste_lock
+                None, count, choices=choices, rules=rules, pane_lock=None, paste_lock=self._paste_lock
             )
         with self._guard:
             pane_lock = self._pane_locks.setdefault((target.socket, target.pane), threading.Lock())
         return enter_to_claude(
-            target, count, choices=choices, pane_lock=pane_lock, paste_lock=self._paste_lock
+            target, count, choices=choices, rules=rules, pane_lock=pane_lock, paste_lock=self._paste_lock
         )
 
     def enter_or_restart(self, root: Path, count: int, *, choices: int = 0) -> tuple[bool, bool]:
-        """宛先へ入力し、MindStella のセッションが落ちていれば起動し直してから入力する。
+        """宛先へ入力し、MindStella のセッションが落ちていれば再起動してから入力する。
 
-        `(entered, restarted)` を返す。
+        `(entered, restarted)` を返却する。
         """
         current = None
         if self._state_root is not None and self._workspace_id is not None:
             current = state.read_session(self._state_root, self._workspace_id(root.resolve()))
-        # MindStella のセッションが無い: 起動し直さずに入力する
+        # MindStella のセッションが無い: 再起動せずに入力する
         if current is None:
             return self.enter(root, count, choices=choices), False
-        # 起動し直しの途中: 準備ができるのを待ってから入力する（待てなければスレッドに残す）
+        # 再起動しの途中: 準備ができるのを待ってから入力する（待てなければスレッドに残す）
         if current.status == "restarting":
             if self._waiter is None or not self._waiter(root):
                 return False, False
             return self.enter(root, count, choices=choices), False
-        # クローズ待ち・起動し直せない: 入力せずスレッドに残す
+        # クローズ待ち・再起動できない: 入力せずスレッドに残す
         if current.close_pending or self._restarter is None:
             return False, False
-        # 貼れる状態: 入力できればそのまま（落ちていて貼れなければ起動し直す）
+        # 貼れる状態: 入力できればそのまま（落ちていて貼れなければ再起動する）
         if current.status == DELIVERABLE_STATUS:
             entered = self.enter(root, count, choices=choices)
             if entered:
@@ -209,7 +215,7 @@ class InputTargets:
 def mindstella_session_target(
     state_root: Path, workspace_id: str, *, cwd: Path, proc_dir: Path = PROC_DIR
 ) -> InputTarget | str | None:
-    """状態のフォルダの MindStella のセッションから宛先を返す。
+    """状態のフォルダの MindStella のセッションから宛先を返却する。
 
     記録が running でクローズ待ちでなければ宛先、記録があって条件に合わなければ `BLOCKED`、記録が無ければ None。
     """
@@ -236,12 +242,12 @@ def mindstella_session_target(
 
 
 def _default_socket() -> str:
-    """利用者の既定の tmux のソケットのパスを返す。"""
+    """利用者の既定の tmux のソケットのパスを返却する。"""
     return str(Path(os.environ.get("TMUX_TMPDIR") or "/tmp") / f"tmux-{os.getuid()}" / "default")
 
 
 def _process_config_dir(pid: int, proc_dir: Path) -> Path:
-    """プロセスの環境変数の CLAUDE_CONFIG_DIR を返す。読めなければ既定の設定のフォルダ。"""
+    """プロセスの環境変数の CLAUDE_CONFIG_DIR を返却する。読み込めなければ既定の設定のフォルダ。"""
     try:
         raw = (proc_dir / str(pid) / "environ").read_bytes()
     except OSError:
@@ -254,7 +260,7 @@ def _process_config_dir(pid: int, proc_dir: Path) -> Path:
 
 
 def parse_session(raw: Mapping[str, Any] | None) -> Session | None:
-    """ツールの引数 `session` を `Session` にする。作業フォルダが読めなければ None。"""
+    """ツールの引数 `session` を `Session` にする。作業フォルダが読み込めなければ None。"""
     if raw is None:
         return None
     cwd = raw.get("cwd")
@@ -277,12 +283,12 @@ def parse_session(raw: Mapping[str, Any] | None) -> Session | None:
 
 
 def _text_or_none(value: Any) -> str | None:
-    """空でない文字列ならそのまま、それ以外は None を返す。"""
+    """空でない文字列ならそのまま、それ以外は None を返却する。"""
     return value if isinstance(value, str) and value else None
 
 
 def input_target(session: Session) -> InputTarget | None:
-    """セッションから送り先を作る。ペインへ入力するのに要る値が欠けていれば None。"""
+    """セッションから送信先を作る。ペインへ入力するのに要る値が欠けていれば None。"""
     if (
         session.tmux is None
         or session.tmux_pane is None
@@ -308,10 +314,10 @@ def is_session_alive(
     clock: Callable[[], float] = time.monotonic,
     proc_dir: Path = PROC_DIR,
 ) -> str | None:
-    """宛先の Claude Code が起動時刻ごと残り、宛先のペインのプロセスかその子孫かを確かめ、違えば理由を返す。"""
+    """宛先の Claude Code が起動時刻ごと残り、宛先のペインのプロセスかその子孫かを確認し、違えば理由を返却する。"""
 
     def call(command: list[str]) -> subprocess.CompletedProcess[str] | str:
-        """残り時間を上限にコマンドを呼ぶ。時間切れか起動できなければ理由を返す。"""
+        """残り時間を上限にコマンドを呼ぶ。時間切れか起動できなければ理由を返却する。"""
         remaining = deadline - clock()
         if remaining <= 0:
             return "時間切れ"
@@ -323,7 +329,7 @@ def is_session_alive(
             return f"{' '.join(command[:2])}: {error}"
 
     def bounded_run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        """残り時間を上限に、run へそのまま渡す（起動時刻を ps で求めるときに使う）。"""
+        """残り時間を上限に、run へそのまま引き渡す（起動時刻を ps で求めるときに使用する）。"""
         return run(command, **{**kwargs, "timeout": deadline - clock()})
 
     pid = target.claude_pid
@@ -338,7 +344,7 @@ def is_session_alive(
     # プロセスが無い: Claude Code が終わった
     if started is None:
         return f"Claude Code のプロセス {pid} が無い"
-    # 起動時刻が違う: 同じ PID を別のプロセスが使っている
+    # 起動時刻が違う: 同じ PID を別のプロセスが使用している
     if started != target.claude_started_at:
         return f"PID {pid} が別のプロセスに使い回された"
 
@@ -367,7 +373,7 @@ def is_session_alive(
 
 
 def transcript_dirs(target: InputTarget) -> list[Path]:
-    """作業フォルダに当たる会話の記録のフォルダを、Claude Code と同じ名前の作り方で引く。"""
+    """作業フォルダに該当する会話の記録のフォルダを、Claude Code と同じ名前の作り方で引く。"""
     # Claude Code は UTF-16 の単位ごとに英数字以外を `-` にする。2 単位になる文字は `--` にそろえてから置き換える
     two_units = "".join(
         "--" if ord(char) > UTF16_SINGLE_UNIT_MAX else char for char in str(target.cwd)
@@ -377,29 +383,40 @@ def transcript_dirs(target: InputTarget) -> list[Path]:
     # 名前が上限以内: その名前のフォルダだけ（無くてもよい）
     if len(name) <= TRANSCRIPT_NAME_MAX:
         return [projects / name]
-    # 上限を超える: Claude Code が末尾に足すパスのハッシュは作らず、先頭が同じフォルダを全て引く
+    # 上限を超える: Claude Code が末尾に追加するパスのハッシュは作らず、先頭が同じフォルダを全て引く
     if not projects.is_dir():
         return []
     prefix = f"{name[:TRANSCRIPT_NAME_MAX]}-"
     return [path for path in projects.iterdir() if path.name.startswith(prefix)]
 
 
-def input_text(count: int, *, choices: int = 0) -> str:
-    """件数を入れた入力の 1 行（改行を含まない）を返す。案の選択があれば案の選択の件数も入れる。"""
+def input_text(count: int, *, choices: int = 0, rules: Sequence[Rule] = ()) -> str:
+    """件数を入れた入力の 1 行を返却する。毎回守らせる決まりがあれば、続けて「必ず守ること」の行を並べる。"""
     # 案の選択が無い
     if choices == 0:
-        return INPUT_TEMPLATE.format(count=count)
+        line = INPUT_TEMPLATE.format(count=count)
     # 案の選択だけ
-    if count == 0:
-        return CHOICE_INPUT_TEMPLATE.format(choices=choices)
-    return MIXED_INPUT_TEMPLATE.format(count=count, choices=choices)
+    elif count == 0:
+        line = CHOICE_INPUT_TEMPLATE.format(choices=choices)
+    else:
+        line = MIXED_INPUT_TEMPLATE.format(count=count, choices=choices)
+    # 決まりが無い: 件数の 1 行だけ（改行を含まない）
+    if not rules:
+        return line
+    lines = [line, RULES_HEADING]
+    for rule in rules:
+        lines.append(f"- {rule.content}")
+        # 補足は次の行に字下げして続ける
+        if rule.note:
+            lines.append(f"  {rule.note}")
+    return "\n".join(lines)
 
 
 def snapshot_sizes(folders: list[Path]) -> dict[Path, int]:
-    """フォルダごとに直下の各 jsonl の大きさを控える（無いフォルダは飛ばす）。"""
+    """フォルダごとに直下の各 jsonl の大きさを記録する（無いフォルダは飛ばす）。"""
     sizes: dict[Path, int] = {}
     for folder in folders:
-        # フォルダが無い: 新しい会話が最初の行を書くまで jsonl を作らない
+        # フォルダが無い: 新規の会話が最初の行を書き込むまで jsonl を作らない
         if not folder.is_dir():
             continue
         for path in folder.glob("*.jsonl"):
@@ -408,12 +425,12 @@ def snapshot_sizes(folders: list[Path]) -> dict[Path, int]:
 
 
 def find_delivery(folders: list[Path], sizes: dict[Path, int], *, cwd: Path, text: str) -> bool:
-    """控えより後ろへ書き足された行に、入力が会話か待ち行列に入った印があるかを返す。"""
+    """記録しより後ろへ追記された行に、入力が会話か待ち行列に入ったマーカーがあるかを返却する。"""
     for folder in folders:
         if not folder.is_dir():
             continue
         for path in folder.glob("*.jsonl"):
-            # 控えの後ろから読む（控えに無いファイルは大きさ 0 から）。書きかけの行（最後の改行より後ろ）は読まない
+            # 記録の後ろから読み込む（記録しに無いファイルは大きさ 0 から）。書き込みかけの行（最後の改行より後ろ）は読み込まない
             with path.open("rb") as stream:
                 stream.seek(sizes.get(path, 0))
                 appended = stream.read()
@@ -422,7 +439,7 @@ def find_delivery(folders: list[Path], sizes: dict[Path, int], *, cwd: Path, tex
                 try:
                     record = json.loads(line)
                 except ValueError:
-                    # 読めない行は飛ばす
+                    # 読み込めない行は飛ばす
                     continue
                 if _is_delivery(record, cwd=cwd, text=text):
                     return True
@@ -430,7 +447,7 @@ def find_delivery(folders: list[Path], sizes: dict[Path, int], *, cwd: Path, tex
 
 
 def _is_delivery(record: Any, *, cwd: Path, text: str) -> bool:
-    """会話の記録の 1 行が、入力が入った user の行か、待ち行列へ入った行かを返す。"""
+    """会話の記録の 1 行が、入力が入った user の行か、待ち行列へ入った行かを返却する。"""
     if not isinstance(record, dict):
         return False
     # 処理中で入力が待ち行列に入った（この行は本文も `cwd` も持たない）
@@ -445,7 +462,7 @@ def _is_delivery(record: Any, *, cwd: Path, text: str) -> bool:
 
 
 def _message_text(record: dict[str, Any]) -> str:
-    """user の行の本文（`message.content` の文字列か、`text` の要素の文字列）を 1 つの文字列にして返す。"""
+    """user の行の本文（`message.content` の文字列か、`text` の要素の文字列）を 1 つの文字列にして返却する。"""
     message = record.get("message")
     content = message.get("content") if isinstance(message, dict) else None
     # 本文が文字列
@@ -465,7 +482,7 @@ def paste_to_pane(
     run: Callable[..., subprocess.CompletedProcess[bytes]] = subprocess.run,
     clock: Callable[[], float] = time.monotonic,
 ) -> str | None:
-    """文字列をブラケットペーストでペインへ貼り、`Enter` で確定する。失敗の理由を返す（成功なら None）。"""
+    """文字列をブラケットペーストでペインへ貼り、`Enter` で確定する。失敗の理由を返却する（成功なら None）。"""
     # どのコマンドもソケットを `-S` で指し、環境変数 `TMUX` に頼らない
     tmux = ["tmux", "-S", target.socket]
     pane = target.pane
@@ -499,6 +516,7 @@ def enter_to_claude(
     count: int,
     *,
     choices: int = 0,
+    rules: Sequence[Rule] = (),
     pane_lock: threading.Lock | None,
     paste_lock: threading.Lock,
     run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,
@@ -506,16 +524,16 @@ def enter_to_claude(
     sleep: Callable[[float], None] = time.sleep,
     proc_dir: Path = PROC_DIR,
 ) -> bool:
-    """宛先が生きていれば届いた件数の 1 行をペインへ貼り、上限までに会話の記録に入ったかを返す。入力できなかった理由は記録する。"""
+    """宛先が生きていれば届いた件数の 1 行をペインへ貼り、上限までに会話の記録に入ったかを返却する。入力できなかった理由は記録する。"""
     # 宛先が無い（セッションを受けていないか tmux の外）: ps・tmux を呼ばない
     if target is None or pane_lock is None:
         logger.info("宛先のセッションが無いか tmux の外のため、Claude Code へ入力しません")
         return False
-    # 同じペインへ同時に送られた入力と確かめを重ねない
+    # 同じペインへ同時に送信された入力と確認を重ねない
     with pane_lock:
-        text = input_text(count, choices=choices)
+        text = input_text(count, choices=choices, rules=rules)
         sizes = snapshot_sizes(transcript_dirs(target))
-        # 名前の付いたバッファを共有するため、生きているかの確かめと貼り付けだけを貼り付けの鍵の中で行う
+        # 名前の付いたバッファを共有するため、生きているかの確認と貼り付けだけを貼り付けの鍵の中で行う
         with paste_lock:
             deadline = clock() + PASTE_DEADLINE_SEC
             ended = is_session_alive(
@@ -528,12 +546,12 @@ def enter_to_claude(
                 )
                 return False
             reason = paste_to_pane(target, text, deadline=deadline, run=run, clock=clock)
-        # 貼れなかった: 会話の記録は読み直さない
+        # 貼れなかった: 会話の記録は再読み込みしない
         if reason is not None:
             logger.warning("Claude Code へ入力できません（%s）", reason)
             return False
-        # 貼り終えてから上限まで、書き足された行を読み直す（新しい会話のフォルダが貼った後に作られても拾うため、毎回引き直す）
-        # 待った秒の合計も上限を越えないよう、待った秒を誤差なく足し合わせて残りを出す
+        # 貼り終えてから上限まで、追記された行を再読み込みする（新規の会話のフォルダが貼った後に作られても取得するため、毎回引き直す）
+        # 待った秒の合計も上限を越えないよう、待った秒を誤差なく合計して残りを出す
         confirm_deadline = clock() + CONFIRM_DEADLINE_SEC
         waited: list[float] = []
         while True:

@@ -27,7 +27,7 @@ const base = {
 };
 
 describe("SettingsPanel", () => {
-  // 種類を外す（正常系）
+  // 種類を除外する（正常系）
   test("settings_panel", async () => {
     // 準備
     const onKindsChange = vi.fn();

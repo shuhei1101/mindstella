@@ -40,3 +40,4 @@ install: '```bash
 limitations:
   - item: 共有のフック
     content: npm ci の postinstall は、リポジトリの全ての worktree が共有する .git/hooks/ に pre-commit・prepare-commit-msg を書く。設定を持たない worktree の commit では警告だけを出して止めない
+visibility: internal

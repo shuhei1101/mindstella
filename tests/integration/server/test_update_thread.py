@@ -34,7 +34,7 @@ def test_normal(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """返信せずに、読んだ利用者の書き込みを取り込み済みにして要約を書き直す（正常系）。"""
+    """返信せずに、読み込んだ利用者の書き込みを取り込み済みにして要約を書き直す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -73,7 +73,7 @@ def test_normal_when_tags(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """タグだけを渡した一覧で置き換える（正常系）。"""
+    """タグだけを引き渡した一覧で置き換える（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", tags=["画面"], summary="相談"))
@@ -94,7 +94,7 @@ def test_error_when_nothing_to_update(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """変えるものが無いときは書かずに終わる（異常系）。"""
+    """変えるものが無いときは書き込まずに終わる（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -114,7 +114,7 @@ def test_error_when_thread_not_found(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """無い ID は書かずに終わる（異常系）。"""
+    """無い ID は書き込まずに終わる（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -169,7 +169,7 @@ def test_error_when_schema_mismatch(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """手で崩した threads.yaml には書かずに、合わない箇所を返す（異常系）。"""
+    """手で崩した threads.yaml には書き込まずに、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))

@@ -153,3 +153,4 @@ functions:
         condition: '`parametrize`: `[{name: API}, {name: ａｐｉ, main: true}, {name: 画面}, {name: Api}]` / `[{name: API}, {name: 画面}]`'
         mock: なし
         expected: '`[1, 3]` / `[]`'
+visibility: internal

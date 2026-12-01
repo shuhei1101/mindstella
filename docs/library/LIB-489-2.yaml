@@ -39,3 +39,4 @@ install: |-
   ```bash
   npm ci
   ```
+visibility: internal

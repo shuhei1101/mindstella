@@ -9,7 +9,7 @@ from playwright.sync_api import Page, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_fixture_types import WritePreview, WriteReviewPreview
 from preview_spa_helpers import open_spa
-from preview_favorites_helpers import assert_favorites_only_chip, assert_star_column, seed_prefs
+from preview_favorites_helpers import assert_favorites_only_chip, assert_star_column, seed_favorites, seed_prefs
 from workspace_fixtures import MakeEdit, MakeItem
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 
@@ -95,7 +95,7 @@ def test_region_visible(page: Page, write_preview: WritePreview, make_item: Make
 
 @pytest.mark.parametrize(("tab", "label", "prefix"), RECORD_TABS)
 def test_removed_band_visible(page: Page, write_removed_preview: WriteReviewPreview, tab: str, label: str, prefix: str) -> None:
-    """選んだ時点でその種類の項目を消したときだけ削除した項目の帯を出す（正常系）。"""
+    """選んだ時点でその種類の項目を削除したときだけ削除した項目のバーを出す（正常系）。"""
     # 準備
     url, _ = write_removed_preview()
     open_spa(page, url, f"?tab={tab}&diff=V-1")
@@ -127,7 +127,7 @@ def test_add_button_visible(page: Page, write_removed_preview: WriteReviewPrevie
 
 
 def test_pending_mark_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """保存待ちの編集がある記録にだけ、一覧の保存待ちの印を出す（正常系）。"""
+    """保存待ちの編集がある記録にだけ、一覧の保存待ちのマーカーを出す（正常系）。"""
     # 準備・実行
     url, _ = write_edit_preview(*edit_items(make_item, "N"), make_item("N-4", title="触らないメモ"), edits=edit_edits(make_edit, "N"))
     open_spa(page, url, "?tab=notes")
@@ -209,7 +209,7 @@ def test_favorite_column_visible(page: Page, write_preview: WritePreview, make_i
     """記録の表の一番左に「お気に入り」の列を出し、見出しで並べ替える（正常系）。"""
     # 準備
     url = write_preview(make_item(f"{prefix}-1"), make_item(f"{prefix}-2"), make_item(f"{prefix}-3"))
-    seed_prefs(page, {"favorites": [f"{prefix}-2"]})
+    seed_favorites(url, [f"{prefix}-2"])
     open_spa(page, url, f"?tab={tab}")
     # 実行・検証
     assert_star_column(page, f"{prefix}-2")
@@ -219,7 +219,8 @@ def test_favorites_only_chip_visible(page: Page, write_preview: WritePreview, ma
     """「お気に入りだけを表示する」の間は記録の表に「お気に入りのみ」のチップを出し、× で解除する（正常系）。"""
     # 準備
     url = write_preview(make_item("R-1"), make_item("R-2"))
-    seed_prefs(page, {"favorites": ["R-1"], "favoritesOnly": True})
+    seed_favorites(url, ["R-1"])
+    seed_prefs(page, {"favoritesOnly": True})
     open_spa(page, url, "?tab=research")
     # 実行・検証
     assert_favorites_only_chip(page, "R-1", "R-2")

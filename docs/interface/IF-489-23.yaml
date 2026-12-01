@@ -143,3 +143,4 @@ refs:
   - SC-489-3#
   - SC-489-47#
 test_file: tests/integration/server/test_comments_read.py
+visibility: internal

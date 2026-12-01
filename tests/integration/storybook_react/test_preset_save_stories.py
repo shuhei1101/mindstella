@@ -55,7 +55,7 @@ def test_default(open_story: OpenStory) -> None:
 
 
 def test_no_tag_condition(open_story: OpenStory) -> None:
-    """タグの条件が無く、「プリセットとして保存」をフォーカスできるまま押せない見た目にし、理由を結ぶ（正常系）。"""
+    """タグの条件が無く、「プリセットとして保存」をフォーカスできるまま押せない確認した目にし、理由を結ぶ（正常系）。"""
     # 準備・実行
     page = open_story("shared-presetsave--no-tag-condition")
     button = page.get_by_role("button", name="プリセットとして保存")

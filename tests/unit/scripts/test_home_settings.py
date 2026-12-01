@@ -30,7 +30,7 @@ def test_home_settings_path(environ: dict[str, str], expected: Path) -> None:
 
 
 def _settings_file(folder: Path, content: str | None) -> Path:
-    """設定のファイルのパスを返す。content が None ならファイルを作らない。"""
+    """設定のファイルのパスを返却する。content が None ならファイルを作らない。"""
     path = folder / "settings.yaml"
     if content is not None:
         path.write_text(content, encoding="utf-8")
@@ -53,7 +53,7 @@ def _settings_file(folder: Path, content: str | None) -> Path:
 def test_load_home_settings(
     content: str | None, expected: HomeSettings, query_url: str, tmp_path: Path
 ) -> None:
-    """ファイルの有無とキーで値が決まる（正常系）。"""
+    """ファイルの有無とキーで値が決定する（正常系）。"""
     # 準備
     path = _settings_file(tmp_path, content)
     # 実行
@@ -66,7 +66,7 @@ def test_load_home_settings(
 def test_load_home_settings_when_unknown_key(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """知らないキーは記録して読み飛ばす（正常系）。"""
+    """知らないキーは記録してスキップする（正常系）。"""
     # 準備
     path = tmp_path / "settings.yaml"
     path.write_text(
@@ -95,7 +95,7 @@ def test_load_home_settings_when_unknown_key(
     ],
 )
 def test_load_home_settings_when_invalid(content: str, tmp_path: Path) -> None:
-    """読めない・型が違うときは InvalidSettingsError（異常系）。"""
+    """読み込めない・型が違うときは InvalidSettingsError（異常系）。"""
     # 準備
     path = tmp_path / "settings.yaml"
     path.write_text(content, encoding="utf-8")
@@ -125,7 +125,7 @@ def test_load_home_settings_when_invalid(content: str, tmp_path: Path) -> None:
 def test_load_home_settings_public_url(
     content: str, public_url: str | None, public_host: str | None, tmp_path: Path
 ) -> None:
-    """公開 URL の基底を末尾の / を除いて読む（正常系）。"""
+    """公開 URL の基底を末尾の / を除いて読み込む（正常系）。"""
     # 準備
     path = tmp_path / "settings.yaml"
     path.write_text(content, encoding="utf-8")

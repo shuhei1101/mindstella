@@ -15,13 +15,13 @@ import pytest
 
 import check_env
 
-# 仮想環境の Python が返す、揃っているときの版の一覧
+# 仮想環境の Python が返却する、統一されているときのバージョンの一覧
 GOOD_PROBE_RESULT: dict[str, Any] = {
     "python": "3.12.3",
     "packages": {"PyYAML": "6.0.3", "jsonschema": "4.26.0", "mcp": "2.3.0", "Jinja2": "3.1.6"},
 }
 
-# 仮想環境の Python が古いときの版の一覧
+# 仮想環境の Python が古いときのバージョンの一覧
 OLD_PYTHON_PROBE_RESULT: dict[str, Any] = {
     "python": "3.9.6",
     "packages": {"PyYAML": "6.0.3", "jsonschema": "4.26.0", "mcp": "2.3.0", "Jinja2": "3.1.6"},
@@ -31,11 +31,11 @@ OLD_PYTHON_PROBE_RESULT: dict[str, Any] = {
 def _make_probe(
     result: dict[str, Any] | None,
 ) -> tuple[Callable[[Path], dict[str, Any] | None], list[Path]]:
-    """決めた結果を返し、呼ばれた Python の場所を記録する probe の代わりを作る。"""
+    """決めた結果を返却し、呼ばれた Python の場所を記録する probe の代わりを作る。"""
     calls: list[Path] = []
 
     def _probe(python_path: Path) -> dict[str, Any] | None:
-        """呼ばれた Python の場所を記録して、決めた結果を返す。"""
+        """呼ばれた Python の場所を記録して、決めた結果を返却する。"""
         calls.append(python_path)
         return result
 
@@ -53,10 +53,10 @@ def _run_raising_os_error(*args: Any, **kwargs: Any) -> subprocess.CompletedProc
 
 
 def _run_returning(returncode: int, stdout: str) -> Callable[..., subprocess.CompletedProcess[str]]:
-    """決めた終了コードと標準出力を返す subprocess.run の代わりを作る。"""
+    """決めた終了コードと標準出力を返却する subprocess.run の代わりを作る。"""
 
     def _run(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        """起動せずに、決めた結果を返す。"""
+        """起動せずに、決めた結果を返却する。"""
         return subprocess.CompletedProcess(args=[], returncode=returncode, stdout=stdout)
 
     return _run
@@ -64,7 +64,7 @@ def _run_returning(returncode: int, stdout: str) -> Callable[..., subprocess.Com
 
 @pytest.fixture
 def fake_venv(tmp_path: Path) -> dict[str, Path]:
-    """Python の場所だけを置いた仮想環境（present）と、まだ無い仮想環境（absent）を返す。"""
+    """Python の場所だけを配置した仮想環境（present）と、まだ無い仮想環境（absent）を返却する。"""
     present = tmp_path / "present"
     python_path = check_env.venv_python_path(present)
     python_path.parent.mkdir(parents=True)
@@ -73,7 +73,7 @@ def fake_venv(tmp_path: Path) -> dict[str, Path]:
 
 
 def test_run_check_env(fake_venv: dict[str, Path]) -> None:
-    """そろっていれば結果を返す（正常系）。"""
+    """そろっていれば結果を返却する（正常系）。"""
     # 準備
     probe, calls = _make_probe(GOOD_PROBE_RESULT)
     python_path = check_env.venv_python_path(fake_venv["present"])
@@ -94,7 +94,7 @@ def test_run_check_env(fake_venv: dict[str, Path]) -> None:
 
 
 def test_run_check_env_when_venv_missing(fake_venv: dict[str, Path]) -> None:
-    """仮想環境が無ければ VenvNotFoundError を送る（異常系）。"""
+    """仮想環境が無ければ VenvNotFoundError を送信する（異常系）。"""
     # 準備
     probe, calls = _make_probe(GOOD_PROBE_RESULT)
     # 実行・検証
@@ -123,7 +123,7 @@ def test_run_check_env_when_python_old(
     probe_result: dict[str, Any] | None,
     expected_python: str | None,
 ) -> None:
-    """仮想環境の Python が古いか版を引けなければ PythonVersionError を送る（異常系）。"""
+    """仮想環境の Python が古いかバージョンを引けなければ PythonVersionError を送信する（異常系）。"""
     # 準備
     probe, _ = _make_probe(probe_result)
     # 実行・検証
@@ -136,7 +136,7 @@ def test_run_check_env_when_python_old(
 
 
 def test_run_check_env_when_package_missing(fake_venv: dict[str, Path]) -> None:
-    """無い・古いライブラリがあれば DependencyMissingError を送る（異常系）。"""
+    """無い・旧ライブラリがあれば DependencyMissingError を送信する（異常系）。"""
     # 準備
     probe, _ = _make_probe(
         {
@@ -162,7 +162,7 @@ def test_run_check_env_when_package_missing(fake_venv: dict[str, Path]) -> None:
 
 
 def test_run_check_env_when_old_syntax(scripts_dir: Path) -> None:
-    """依存の確認のファイルが Python 3.8 の構文で読め、型注釈を実行時に評価しない（正常系）。"""
+    """依存の確認のファイルが Python 3.8 の構文で読み込め、型注釈を実行時に評価しない（正常系）。"""
     # 準備
     source = (scripts_dir / "check_env.py").read_text(encoding="utf-8")
     # 実行
@@ -194,7 +194,7 @@ def test_run_check_env_when_base_python_old(
     probe_result: dict[str, Any],
     error: type[Exception],
 ) -> None:
-    """仮想環境を作る Python が古ければ、作る・作り直すコマンドを返さない（異常系）。"""
+    """仮想環境を作る Python が古ければ、作る・作り直すコマンドを返却しない（異常系）。"""
     # 準備
     probe, _ = _make_probe(probe_result)
     # 実行・検証
@@ -215,7 +215,7 @@ def test_run_check_env_when_base_python_old(
     ],
 )
 def test_parse_version(text: str, expected: tuple[int, ...]) -> None:
-    """版の文字列を数字の組にする（正常系）。"""
+    """バージョンの文字列を数字の組にする（正常系）。"""
     # 実行
     version = check_env.parse_version(text)
     # 検証
@@ -262,7 +262,7 @@ def test_build_install_command(mode: str, missing: list[str], expected: str) -> 
 
 
 def test_build_install_command_when_none_missing() -> None:
-    """入れるものが無ければ None を返す（正常系）。"""
+    """入れるものが無ければ None を返却する（正常系）。"""
     # 実行
     command = check_env.build_install_command(
         "install",
@@ -276,7 +276,7 @@ def test_build_install_command_when_none_missing() -> None:
 
 
 def test_default_venv_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """ホームの下の .mindmap/venv を返す（正常系）。"""
+    """ホームの下の .mindmap/venv を返却する（正常系）。"""
     # 準備
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     # 実行
@@ -324,7 +324,7 @@ def test_probe_venv() -> None:
 def test_probe_venv_when_failed(
     run: Callable[..., subprocess.CompletedProcess[str]],
 ) -> None:
-    """起動できないか出力が読めなければ None を返す（異常系）。"""
+    """起動できないか出力が読み込めなければ None を返却する（異常系）。"""
     # 実行
     result = check_env.probe_venv(Path("/v/bin/python"), run=run)
     # 検証
@@ -332,10 +332,10 @@ def test_probe_venv_when_failed(
 
 
 def _raising_run_check_env(error: Exception) -> Callable[..., dict[str, Any]]:
-    """決めた例外を送る run_check_env の代わりを作る。"""
+    """決めた例外を送信する run_check_env の代わりを作る。"""
 
     def _run(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        """依存の確認をせずに、決めた例外を送る。"""
+        """依存の確認をせずに、決めた例外を送信する。"""
         raise error
 
     return _run

@@ -188,7 +188,7 @@ describe("ThreadView", () => {
     expect(alertBeforeSecond).toBe(false);
   });
 
-  // 音声で返信を送る（正常系）
+  // 音声で返信を送信する（正常系）
   test("thread_view_when_voice", async () => {
     // 準備
     installFakeMedia();
@@ -262,7 +262,7 @@ describe("ThreadView", () => {
     renderRoute("/?panel=comments&thread=TH-1");
     await screen.findByText("どちらにしますか");
     const panel = await screen.findByRole("dialog", { name: "コメント" });
-    // 実行（入力欄へ戻すかを確かめるときはボタンを押し、戻さないかを確かめるときは入力欄で Ctrl+Enter を押す）
+    // 実行（入力欄へ戻すかを確認するときはボタンを押し、戻さないかを確認するときは入力欄で Ctrl+Enter を押す）
     await userEvent.type(within(panel).getByRole("textbox"), "案 A にする");
     if (target === "submit") await userEvent.keyboard("{Control>}{Enter}{/Control}");
     else await userEvent.click(within(panel).getByRole("button", { name: /レビューに追加/ }));
@@ -385,7 +385,7 @@ describe("ThreadView の修正の音声入力", () => {
     expect(second?.closest("ol")?.scrollTop).toBe(0);
   });
 
-  // 開いたままのスレッドで書き込みへ移り終えたら控えを消し、次に開き直したときは最新の書き込みへ移る（正常系）
+  // 開いたままのスレッドで書き込みへ移り終えたら記録を削除し、次に開き直したときは最新の書き込みへ移る（正常系）
   test("thread_view_when_reveal_post_clears_request", async () => {
     // 準備
     server.use(http.get("/api/threads", () => HttpResponse.json(unseen)), http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: ["TH-1-1"] })));

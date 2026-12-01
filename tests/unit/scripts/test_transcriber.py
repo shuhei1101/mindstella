@@ -1,4 +1,4 @@
-"""transcriber.py（文字起こしのインターフェース・失敗の種類・使えるかの確かめ）の単体テスト。"""
+"""transcriber.py（文字起こしのインターフェース・失敗の種類・使用できるかの確認し）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -13,14 +13,14 @@ from transcriber import (
 
 
 class _FakeTranscriber:
-    """presets() が決めた一覧を返すか、決めた例外を送る偽の実装。"""
+    """presets() が決めた一覧を返却するか、決めた例外を送信する偽の実装。"""
 
     def __init__(self, presets: list[str] | None = None, error: Exception | None = None) -> None:
         self._presets = presets or []
         self._error = error
 
     def presets(self) -> list[str]:
-        """決めた例外があれば送り、無ければ決めた一覧を返す。"""
+        """決めた例外があれば送信し、無ければ決めた一覧を返却する。"""
         if self._error is not None:
             raise self._error
         return self._presets
@@ -31,7 +31,7 @@ class _FakeTranscriber:
 
 
 def test_check_availability() -> None:
-    """一覧が返れば使える（正常系）。"""
+    """一覧が返れば使用できる（正常系）。"""
     # 準備
     fake = _FakeTranscriber(presets=["一般", "開発"])
     # 実行
@@ -66,7 +66,7 @@ def test_check_availability() -> None:
 def test_check_availability_when_unavailable(
     fake: _FakeTranscriber | None, reason: str, detail: str
 ) -> None:
-    """届かない・対応していない・持たないは理由つきで使えない（正常系）。"""
+    """届かない・対応していない・持たないは理由つきで使用できない（正常系）。"""
     # 準備
     target = fake
     # 実行

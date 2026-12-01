@@ -22,7 +22,7 @@ const thread = (patch: Partial<Thread> = {}): Thread => ({ id: "TH-1", status: "
 const item = (patch: Partial<ReviewItem> = {}): ReviewItem => ({ id: "C-1", target: "D-1", loc: null, thread: null, body: "本文", created: "2026-11-01T00:00:00+00:00", ...patch });
 
 describe("commentNumber", () => {
-  // 番号を返す（正常系）
+  // 番号を返却する（正常系）
   test("comment_number", () => {
     expect(commentNumber("C-12")).toBe(12);
   });

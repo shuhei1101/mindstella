@@ -34,17 +34,17 @@ STATES = (
     "shared-table--favorite-column-sorted-desc",
 )
 
-# 位置の比べで許す差（px）
+# 位置の比べで許可する差（px）
 TOLERANCE_PX = 2
 
-# 行の ID を上から返す
+# 行の ID を上から返却する
 _ROW_IDS_JS = (
     """() => [...document.querySelectorAll('tbody tr[data-id]')].map((row) => row.dataset.id)"""
 )
 
 
 def _title_marks(page: Page, row_id: str) -> list[str]:
-    """行のタイトルの右に並ぶ印の読み上げ（札の文字・`title`）を左から返す。"""
+    """行のタイトルの右に並ぶマーカーの読み上げ（札の文字・`title`）を左から返却する。"""
     return page.locator(
         f"tr[data-id='{row_id}'] td button[data-id='{row_id}'] ~ span"
     ).evaluate_all("marks => marks.map((m) => m.getAttribute('title') ?? m.textContent.trim())")
@@ -61,7 +61,7 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
 
 
 def test_default(open_story: OpenStory) -> None:
-    """並べ替えの印は見出しにホバーかフォーカスしたときだけ出し、チップの行の右端に「列の表示」を置いて表との間を 12px 空ける（正常系）。"""
+    """並べ替えのマーカーは見出しにホバーかフォーカスしたときだけ出し、チップの行の右端に「列の表示」を配置して表との間を 12px 空ける（正常系）。"""
     # 準備
     page = open_story("shared-table--default")
     header = page.get_by_role("columnheader", name="タイトル")
@@ -109,7 +109,7 @@ def test_sorted_desc(open_story: OpenStory) -> None:
 
 
 def test_filtered(open_story: OpenStory) -> None:
-    """確度 = 高で絞り込み中。チップと「すべて解除」を並べ、列の見出しには並べ替えとピン留めだけを置く（正常系）。"""
+    """確信度 = 高で絞り込み中。チップと「すべて解除」を並べ、列の見出しには並べ替えとピン留めだけを配置する（正常系）。"""
     # 準備・実行
     page = open_story("shared-table--filtered")
     # 検証
@@ -123,7 +123,7 @@ def test_filtered(open_story: OpenStory) -> None:
 
 
 def test_pinned(open_story: OpenStory) -> None:
-    """ID の列までピン留め。押した列のボタンだけが押された見た目で、固定した列の境に影（正常系）。"""
+    """ID の列までピン留め。押した列のボタンだけが押された確認した目で、固定した列の境に影（正常系）。"""
     # 準備・実行
     page = open_story("shared-table--pinned")
     cell = page.locator("tr[data-id='D-1'] td").first
@@ -156,7 +156,7 @@ def test_long_title(open_story: OpenStory) -> None:
 
 
 def test_no_match(open_story: OpenStory) -> None:
-    """該当なし（ピン留め中）。表の場所に該当なしと次の操作を書き、横に送っても文言は表の枠の左に留める（正常系）。"""
+    """該当なし（ピン留め中）。表の場所に該当なしと次の操作を書き込み、横に送信しても文言は表のブロックの左に留める（正常系）。"""
     # 準備
     page = open_story("shared-table--no-match")
     message = page.locator("[data-no-match]")
@@ -176,7 +176,7 @@ def test_no_match(open_story: OpenStory) -> None:
 
 
 def test_columns_popover(open_story: OpenStory) -> None:
-    """列の表示のポップオーバーを開いている。題は「列の表示」で、タイトルの列は外せない（正常系）。"""
+    """列の表示のポップオーバーを開いている。タイトルは「列の表示」で、タイトルの列は除外できない（正常系）。"""
     # 準備・実行
     page = open_story("shared-table--columns-popover")
     popover = page.get_by_role("dialog")
@@ -188,7 +188,7 @@ def test_columns_popover(open_story: OpenStory) -> None:
 
 
 def test_marked(open_story: OpenStory) -> None:
-    """差分の表示の間。変えた行のタイトルの右に変更、足した行に新規の印を置き、印の無い行は変わらない（正常系）。"""
+    """差分の表示の間。変えた行のタイトルの右に変更、追加した行に新規のマーカーを配置し、マーカーの無い行は変わらない（正常系）。"""
     # 準備・実行
     page = open_story("shared-table--marked")
     # 検証
@@ -210,7 +210,7 @@ def test_text_filtered(open_story: OpenStory) -> None:
 
 
 def test_commented(open_story: OpenStory) -> None:
-    """コメントを書いた行。タイトルの右に差分の印、その後ろにコメントの印を置き、印の無い行は変わらない（正常系）。"""
+    """コメントを書き込んだ行。タイトルの右に差分のマーカー、その後ろにコメントのマーカーを配置し、マーカーの無い行は変わらない（正常系）。"""
     # 準備・実行
     page = open_story("shared-table--commented")
     # 検証
@@ -220,7 +220,7 @@ def test_commented(open_story: OpenStory) -> None:
 
 
 def test_withdrawn(open_story: OpenStory) -> None:
-    """取り下げた行。タイトルの右に取り下げの札、その後ろに差分の印を置き、行の文字を薄くする（正常系）。"""
+    """取り下げた行。タイトルの右に取り下げの札、その後ろに差分のマーカーを配置し、行の文字を薄くする（正常系）。"""
     # 準備・実行
     page = open_story("shared-table--withdrawn")
     withdrawn = page.locator("tr[data-id='R-1']")

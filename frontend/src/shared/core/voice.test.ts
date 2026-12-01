@@ -35,7 +35,7 @@ describe("micSupported", () => {
 });
 
 describe("startRecording", () => {
-  // 止めると音声を返し、トラックを止める（正常系）
+  // 止めると音声を返却し、トラックを止める（正常系）
   test("start_recording", async () => {
     // 準備
     const media = installFakeMedia();
@@ -60,7 +60,7 @@ describe("startRecording", () => {
 });
 
 describe("startRecording の音量", () => {
-  // 間隔ごとに音量を知らせ、止めたら知らせない（正常系）
+  // 間隔ごとに音量を通知し、止めたら通知しない（正常系）
   test("start_recording_levels", async () => {
     // 準備
     vi.useFakeTimers();
@@ -78,7 +78,7 @@ describe("startRecording の音量", () => {
 });
 
 describe("pushLevel", () => {
-  // 末尾に足し、上限を超えた古いものを捨てる（正常系）
+  // 末尾に追加し、上限を超えた古いものを捨てる（正常系）
   test("push_level", () => {
     // 準備
     const full = Array.from({ length: WAVE_LEVELS_MAX }, (_, index) => index / 1000);

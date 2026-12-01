@@ -96,3 +96,4 @@ functions:
     container: frontend/src/shared/core/records.ts
 notes:
   単体テスト: 同じフォルダの `records.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

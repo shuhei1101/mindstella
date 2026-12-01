@@ -1,4 +1,4 @@
-"""リンクを押して開く新しいタブを確かめる結合テストが共有する、タブの数え方・待ち方、`window.open` の記録、リンク先のページの配信。"""
+"""リンクを押して開く新規のタブを確認する結合テストが共有する、タブの数え方・待ち方、`window.open` の記録、リンク先のページの配信。"""
 
 from __future__ import annotations
 
@@ -19,10 +19,10 @@ __all__ = [
     "recorded_window_opens",
 ]
 
-# リンク先のページの題（新しいタブがこのページを開いたかを確かめる）
+# リンク先のページのタイトル（新規のタブがこのページを開いたかを確認する）
 LINK_PAGE_TITLE = "リンク先のページ"
 
-# 新しいタブが開くまで待つ上限ミリ秒
+# 新規のタブが開くまで待つ上限ミリ秒
 NEW_TAB_TIMEOUT_MS = 10_000
 
 # 親の画面の `window.open` を、呼び出しを記録するものに差し替える
@@ -33,10 +33,10 @@ WINDOW_OPEN_RECORDER_JS = """() => {
 
 
 class _LinkPageHandler(http.server.BaseHTTPRequestHandler):
-    """どのパスにも同じ小さなページを返す、リンク先の配信。"""
+    """どのパスにも同じ小さなページを返却する、リンク先の配信。"""
 
     def do_GET(self) -> None:  # http.server が呼ぶ名前
-        """リンク先のページを返す。"""
+        """リンク先のページを返却する。"""
         body = f"<!doctype html><title>{LINK_PAGE_TITLE}</title><p>リンク先</p>".encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -50,7 +50,7 @@ class _LinkPageHandler(http.server.BaseHTTPRequestHandler):
 
 @pytest.fixture
 def link_target() -> Iterator[str]:
-    """プレビューとは別の空きポートでリンク先のページを配り、その URL（末尾の `/` なし）を返す。終わったら止める。"""
+    """プレビューとは別の空きポートでリンク先のページを配り、その URL（末尾の `/` なし）を返却する。終わったら止める。"""
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _LinkPageHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -61,12 +61,12 @@ def link_target() -> Iterator[str]:
 
 
 def opened_tabs(page: Page) -> int:
-    """ブラウザの文脈に開いているタブの数を返す。"""
+    """ブラウザの文脈に開いているタブの数を返却する。"""
     return len(page.context.pages)
 
 
 def new_tab_after(page: Page, action: Callable[[], object]) -> Page:
-    """`action` を実行して開いた新しいタブを、読み込み終わりまで待って返す。"""
+    """`action` を実行して開いた新規のタブを、読み込み終わりまで待って返却する。"""
     with page.context.expect_page(timeout=NEW_TAB_TIMEOUT_MS) as info:
         action()
     tab = info.value
@@ -75,5 +75,5 @@ def new_tab_after(page: Page, action: Callable[[], object]) -> Page:
 
 
 def recorded_window_opens(page: Page) -> list[list[str]]:
-    """差し替えた `window.open` が受けた引数（文字列にしたもの）を、呼ばれた順に返す。"""
+    """差し替えた `window.open` が受けた引数（文字列にしたもの）を、呼ばれた順に返却する。"""
     return list(page.evaluate("window.__opens"))

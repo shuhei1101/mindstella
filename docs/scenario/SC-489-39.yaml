@@ -121,6 +121,75 @@ scenarios:
     expected:
       - 詳細パネルにも詳細の全画面にも、書き出しの入口が出ない
     test: test_normal_when_html_body
+  - name: 正常シナリオ（動画・音声・画像を埋め込んだ資料を HTML で書き出す）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 数秒の mp4 の動画・mp3 の音声・png の画像
+        notes: '`files/clip.mp4`・`files/voice.mp3`・`files/shot.png` に配置する'
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: 本文に段落と `![完成した動画](../files/clip.mp4)`・`![読み上げ](../files/voice.mp3)`・`![画面](../files/shot.png)` を持つ
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant F as 書き出した HTML（通信を止めたブラウザ）
+
+        U->>P: A-1 の詳細パネルで書き出しの入口を押す
+        P-->>U: 形式を選ぶメニュー
+        U->>P: 「HTML でエクスポート」を押す
+        P-->>U: HTML と動画・音声のフォルダをまとめた 1 つの zip のダウンロードと、メニューを閉じた詳細パネル
+        U->>F: zip を展開し、HTML を開く
+        F-->>U: 画像と、再生バーを持つ動画・音声を描いた A-1 の本文
+        U->>F: 動画と音声の再生を押す
+        F-->>U: 再生される動画と音声
+      ```
+
+      <!-- /map -->
+    expected:
+      - ダウンロードされるのは 1 つのファイル `A-1.zip` で、展開すると `A-1.html` と、`clip.mp4`・`voice.mp3` を持つ `A-1_files/` がある。`shot.png` は `A-1_files/` に無い
+      - '`A-1_files/` の `clip.mp4`・`voice.mp3` の中身が、ワークスペースの `files/` のファイルと同じ'
+      - 書き出した HTML を通信を止めて `file://` で開くと、画像が `data:` URL で描かれ、動画と音声が `A-1_files/` から再生され、外への要求が 0 件
+      - 書き出した HTML の本文に `../files/` を指す参照が残っていない
+      - ワークスペースの YAML・本文・`files/` の中身が、書き出す前と同じ
+    test: test_normal_when_media_embedded
+  - name: 異常シナリオ（埋め込んだファイルが無い）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: 本文に段落と `![完成した動画](../files/missing.mp4)` を持ち、`files/missing.mp4` は配置しない
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: A-1 の詳細パネルで書き出しの入口を押し、「HTML でエクスポート」を押す
+        P-->>U: 組み立てられなかったことと、読み込めないファイルのパスを出したメニュー
+      ```
+
+      <!-- /map -->
+    expected:
+      - ファイルはダウンロードされず、メニューに組み立てられなかったことと本文のパス `../files/missing.mp4` が出る
+      - ワークスペースの YAML と本文の中身が、書き出す前と同じ
+    test: test_error_when_embedded_file_missing
 lead: 利用者が、プレビューで開いた資料 1 件を、Markdown か、mindstella が無くても開ける 1 枚の HTML で書き出す単一ユースケース。
 issue: 212
 primary_actor: 利用者
@@ -130,5 +199,7 @@ preconditions:
 success_guarantee: |-
   選んだ形式のファイルが 1 つダウンロードされる。
   1 枚の HTML は共通のスタイルと用語のツールチップを中に持ち、ネットにつながらない端末でも本文・チャート・操作できる部品が動く。
+  本文が `../files/` の動画・音声を埋め込んだ資料は、HTML と動画・音声をコピーした `{資料の ID}_files/` を 1 つの zip にまとめ、画像は HTML に埋める。展開した先で動画・音声を再生できる。
 minimal_guarantee: 書き出しても、書き出さずに戻っても、ワークスペースの記録は書き換わらず、開いていた詳細に戻る。
 test_file: tests/e2e/単一ユースケース/test_doc_export.py
+visibility: internal

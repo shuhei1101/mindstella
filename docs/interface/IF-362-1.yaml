@@ -274,3 +274,4 @@ flows:
       - '`detail` に合わない箇所 `presets` がある'
       - '`config.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_config_invalid
+visibility: internal

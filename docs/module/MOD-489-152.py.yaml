@@ -228,6 +228,12 @@ constants:
     usecase: 配る書き出し
     summary: 応答の `Retry-After` に従って待つ秒数の上限
     value: '10.0'
+  - name: EMBED_IMAGE_TYPES
+    title: HTML に埋める画像の拡張子
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    summary: 拡張子（小文字、`.` を含む）から `data:` URL の MIME への対応。ここに無い拡張子は動画・音声として `{out の拡張子を除いた名前}_files/` へコピーする（プレビューの『doc-export』の `EMBED_IMAGE_TYPES` と同じ対応）
+    value: '{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml"}'
 functions:
   - name: collect_preview_data
     title: プレビューのデータの収集
@@ -235,7 +241,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: プレビューを開く
     scope: public
-    summary: 設定（`presets` を含む）・7 種類・本文・まとまり・読んだ日時と、`preset_counts`（`presets.preset_counts`）を 1 つの辞書にまとめる（インターフェース定義『記録の取得』のレスポンスの構造。スレッドは含めない）
+    summary: 設定（`presets` を含む）・7 種類・本文・まとまり・読んだ日時と、`preset_counts`（`presets.preset_counts`）と、`favorites`（`favorites.load_favorites`）を 1 つの辞書にまとめる（インターフェース定義『記録の取得』のレスポンスの構造。スレッドは含めない）
     args:
       - name: workspace
         type: Workspace
@@ -260,7 +266,7 @@ functions:
         description: 画面が読み込む mdmark の ref（『記録の取得』の `mdmark_ref`）
     returns:
       type: dict[str, Any]
-      description: '`settings`・`decisions` など種類ごと（ファイル名から `.yaml` を落としたキー）・`bodies`・`marked_bodies`・`changes`・`derived`・`built_at`・`settings_problem`・`mdmark_ref`'
+      description: '`settings`・`decisions` など種類ごと（ファイル名から `.yaml` を落としたキー）・`bodies`・`marked_bodies`・`changes`・`derived`・`built_at`・`settings_problem`・`mdmark_ref`・`favorites`'
     process: |-
       1. 種類ごとの `items` をファイル名から `.yaml` を落としたキーで入れる（項目の `history` もそのまま入る）
       2. 項目の `body` が指す本文を読んで `bodies` に入れる（本文の読み込み。`read_body`。読めないものは入れない）。形式が `html` の本文は、行のマーカーを追加したもの（`mark_lines`）を `marked_bodies` にも入れる
@@ -268,6 +274,7 @@ functions:
       4. 画面に出す値を計算して `derived` に入れる（`derive_preview_values`）
       5. `settings_problem` を入れる（渡されなければ `null`。配る書き出しも同じキーを持つ）
       6. `mdmark_ref` を入れる
+      7. お気に入りを読んで `favorites` に入れる（`load_favorites`。無ければ `[]`。配る書き出しも書き出した時点の並びを持つ）
     unit_tests:
       - name: test_collect_preview_data
         case: 正常
@@ -293,6 +300,12 @@ functions:
         condition: '`parametrize`: `turn_point.json` が無い / `turn_seq: 3`・`at: 2026-11-28T05:50:00+00:00`'
         mock: なし（`XDG_STATE_HOME` は `tmp_path`）
         expected: '`changes.turn_seq`・`changes.turn_at` が `0`・`None` / `3`・`2026-11-28T05:50:00+00:00`'
+      - name: test_collect_preview_data_with_favorites
+        case: 正常
+        summary: お気に入りを favorites に入れる
+        condition: '`parametrize`: `favorites.yaml` が無い / A-1・記録に無い A-9 の順'
+        mock: なし
+        expected: '`favorites` が `[]` / `[A-1, A-9]`'
   - name: escape_for_script
     title: 埋め込みのエスケープ
     kind: 関数
@@ -422,8 +435,8 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: 配る書き出し
     scope: public
-    summary: 検証してから、書き出し用のビルドに描画のライブラリ・ライセンスの表示・記録を差し込み、`out` を置き換える
-    side_effects: '`out` を置き換える。ワークスペースは読むだけ。jsDelivr から配布ファイルとライセンスの本文を取る'
+    summary: 検証と埋め込んだファイルの振り分けをしてから、書き出し用のビルドに描画のライブラリ・ライセンスの表示・記録を差し込み、`out` を置き換える
+    side_effects: '動画・音声を `{out.stem}_files/` へコピーしてから `out` を置き換える。ワークスペースは読むだけ。jsDelivr から配布ファイルとライセンスの本文を取る'
     args:
       - name: workspace
         type: Workspace
@@ -464,9 +477,12 @@ functions:
     process: |-
       1. ワークスペースを検証する（ワークスペースの検証。`validate_workspace`）
          - 問題がある場合、`SchemaMismatchError` を送出する（取らず、書かない）
-      2. データを集め、ワークスペースの設定の `mdmark` と合わせて書き出す HTML を組み立てる（`collect_preview_data`、`assemble_export_html`）
+      2. 埋め込んだファイルを振り分ける（`plan_embedded_files`）
+         - `missing` が 1 件でもある場合、`EmbeddedFileMissingError` を送出する（取らず、書き込まない）
+      3. データを集め、`bodies`・`marked_bodies` の本文の画像の記法のパスを `replacements` で置き換えてから（ワークスペースの本文のファイルは書き換えない）、ワークスペースの設定の `mdmark` と合わせて書き出す HTML を組み立てる（`collect_preview_data`、`assemble_export_html`）
          - 取れない場合、`DownloadFailedError` がそのまま上がる（書かない）
-      3. `out` を置き換える（`replace_file`）
+      4. 動画・音声をコピーする（`copy_embedded_files`。失敗したら `WriteFailedError` で `out` を書き換えない）
+      5. `out` を置き換える（`replace_file`）
     exceptions:
       - name: SchemaMismatchError
         condition: ワークスペースに問題がある
@@ -811,6 +827,87 @@ functions:
         condition: '`config.yaml` の `display.visible_kinds` を `[rainbow]` にしたワークスペース。`parametrize`: `last_settings` に `display.visible_kinds: [decisions]` の設定 / `last_settings` を渡さない'
         mock: なし
         expected: '`settings.display.visible_kinds` が `[decisions]` で、`settings_problem` に `config.yaml: display.visible_kinds` で始まる行 / `SchemaMismatchError`（`lines` に同じ行）'
+  - name: plan_embedded_files
+    title: 埋め込んだファイルの振り分け
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    scope: public
+    summary: 資料の Markdown の本文が画像の記法で指す `../files/{名前}` を集め、画像は `data:` URL、動画・音声はコピー元とコピー先の名前に振り分ける（インターフェース定義『配る書き出し』の制約「埋め込んだファイル」）。何も書き込まない
+    args:
+      - name: workspace
+        type: Workspace
+        required: true
+        passing: positional
+        description: ワークスペース
+      - name: out
+        type: Path
+        required: true
+        passing: keyword
+        description: 書き出す先。動画・音声のコピー先のフォルダ名 `{out.stem}_files` を決める
+    returns:
+      type: EmbeddedPlan
+      description: '`replacements`（本文のパス → 置き換える値。画像は `data:{MIME};base64,...`、動画・音声は `./{out.stem}_files/{名前}` に `#`・`?` より後ろを続けた値）・`copies`（コピー元の絶対パスと `{out.stem}_files/` からの名前の組の並び）・`missing`（資料の ID と本文のパスの組の並び）を持つ `@dataclass(frozen=True, slots=True, kw_only=True)`'
+    process: |-
+      1. 資料の項目のうち `body` が Markdown（`.md` で終わる）の本文を読み、『点検』の `embedded_paths` で画像の記法のパスを本文に出た順に取り、`../files/` で始まるものだけを残す（本文を HTML で持つ資料は対象にしない）
+      2. `#`・`?` より前を `unquote` した名前を『ワークスペースのファイルの配信』の `resolve_file` で解く。`None`（フォルダの外部）かファイルが無ければ `missing` に加える
+      3. 拡張子（小文字）が `EMBED_IMAGE_TYPES` にあれば中身を base64 にした `data:` URL、それ以外は `copies` と `./{out.stem}_files/{名前}` にする（同じ名前は 1 件にまとめる）
+    unit_tests:
+      - name: test_plan_embedded_files
+        case: 正常
+        summary: 画像と動画・音声を振り分ける
+        condition: A-1 の Markdown の本文が `../files/shot.PNG`・`../files/clip.mp4#t=3`・`../files/voice.mp3` を指し、`files/` に 3 つともある。A-2 は本文が HTML。`out` は `tmp_path / "配る.html"`
+        mock: なし（`tmp_path`）
+        expected: '`replacements` の `../files/shot.PNG` が `data:image/png;base64,` で始まり、`../files/clip.mp4#t=3` が `./配る_files/clip.mp4#t=3`。`copies` が `clip.mp4`・`voice.mp3` の 2 件、`missing` が空'
+      - name: test_plan_embedded_files_when_missing
+        case: 正常
+        summary: 無いファイルとフォルダの外部を指すパスを missing にする
+        condition: 本文が `../files/missing.mp4` と `../files/../config.yaml` を指す
+        mock: なし
+        expected: '`missing` が `(A-1, ../files/missing.mp4)`・`(A-1, ../files/../config.yaml)`'
+  - name: copy_embedded_files
+    title: 動画・音声のコピー
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/builder.py
+    usecase: 配る書き出し
+    scope: public
+    summary: '`plan_embedded_files` の `copies` を `out` と同じフォルダの `{out.stem}_files/` へコピーする（インターフェース定義『配る書き出し』の制約「書き込む順」）'
+    side_effects: '`{out.stem}_files/` を作り、同じ名前のファイルを置き換える（ほかのファイルは残す）'
+    args:
+      - name: copies
+        type: Sequence[tuple[Path, str]]
+        required: true
+        passing: positional
+        description: コピー元とコピー先の名前
+      - name: out
+        type: Path
+        required: true
+        passing: keyword
+        description: 書き出す先
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `copies` が空なら何もしない（フォルダを作らない）
+      2. `{out.stem}_files/`（名前が `/` を含むときはその中のフォルダも）を作り、各ファイルを同じフォルダの一時ファイルへ `shutil.copyfile` してから `os.replace` で置き換える（メモリに載せない）
+         - `OSError` の場合、一時ファイルを削除して `WriteFailedError` を送出する
+    exceptions:
+      - name: WriteFailedError
+        condition: フォルダを作れない、またはコピー・置き換えで `OSError` が起きた
+        message: '書き込めませんでした: {パス}（{理由}）'
+    unit_tests:
+      - name: test_copy_embedded_files
+        case: 正常
+        summary: 同じ名前を置き換え、ほかのファイルを残す
+        condition: '`配る_files/` に `clip.mp4`（古い中身）と `old.mp3` がある。`copies` は `clip.mp4`・`打ち合わせ/voice.mp3`'
+        mock: なし（`tmp_path`）
+        expected: '`clip.mp4` と `打ち合わせ/voice.mp3` がコピー元と同じ中身で、`old.mp3` が残る'
+      - name: test_copy_embedded_files_when_empty
+        case: 正常
+        summary: コピーが無ければフォルダを作らない
+        condition: '`copies` が空'
+        mock: なし
+        expected: '`配る_files/` が無い'
 function_types:
   - name: FetchFn
     title: URL の中身を取る関数
@@ -824,3 +921,4 @@ function_types:
     returns:
       type: bytes
       description: 本文
+visibility: internal

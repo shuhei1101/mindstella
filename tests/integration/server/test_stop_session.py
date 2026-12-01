@@ -20,7 +20,7 @@ STOPPED_WAIT_SEC = 5
 def _running(
     world: SessionWorld, *, responding: bool = False, before: Callable[[str], None] | None = None
 ) -> tuple[str, str]:
-    """ワークスペースを作って MindStella のセッションを起動し、ワークスペースの ID と MindStella のセッションの ID を返す。
+    """ワークスペースを作って MindStella のセッションを起動し、ワークスペースの ID と MindStella のセッションの ID を返却する。
 
     responding なら、偽の Claude Code の UserPromptSubmit が状態に入るまで待つ。before は、ワークスペースを作った後・MindStella のセッションを起動する前に呼ぶ。
     """
@@ -37,7 +37,7 @@ def _running(
 def _add_pending(world: SessionWorld, server: McpServer, workspace_id: str) -> None:
     """まだまとめていない変更を作る。
 
-    記録の書き込みが書いたテストの MindStella のセッションの状態は、起動の前の判定で落ちたとみなされないように停止済みにする。
+    記録の書き込みが書き込んだテストの MindStella のセッションの状態は、起動の前の判定で落ちたとみなされないように停止済みにする。
     """
     write_items(server.call, str(world.folder()), add=[("note", {"title": "予算の上限", "content": "月 3 万円まで"})])
     world.write_session(workspace_id, status="stopped")
@@ -56,7 +56,7 @@ def _status(world: SessionWorld, workspace_id: str) -> str | None:
 
 
 def test_normal(session_world: SessionWorld) -> None:
-    """すぐに 202 を返し、応答の途中でなければ止めて停止済みにする（正常系）。"""
+    """すぐに 202 を返却し、応答の途中でなければ止めて停止済みにする（正常系）。"""
     # 準備
     world = session_world
     world.start()
@@ -90,7 +90,7 @@ def test_normal_when_waiting_last_write(session_world: SessionWorld) -> None:
 
 
 def test_normal_when_session_crashed(session_world: SessionWorld) -> None:
-    """落ちていれば止める工程を飛ばし、落ちていたことを添えて commit して 200 を返す（正常系）。"""
+    """落ちていれば止める工程を飛ばし、落ちていたことを添えて commit して 200 を返却する（正常系）。"""
     # 準備
     world = session_world
     server = world.start()

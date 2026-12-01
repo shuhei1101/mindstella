@@ -14,7 +14,7 @@ describe("TasksScreen", () => {
     expect(screen.getByRole("button", { name: "T-1の題" })).toBeInTheDocument();
   });
 
-  // 足す項目を差し込む（正常系）
+  // 追加する項目を差し込む（正常系）
   test("tasks_screen_when_edit_added", async () => {
     // 準備
     stubEdits([{ id: "E-1", target: "new-1", op: "item-add", key: "tasks", value: { title: "足すタスク", status: "未着手" }, before: null, created: "2026-11-01T00:00:00+00:00" }]);

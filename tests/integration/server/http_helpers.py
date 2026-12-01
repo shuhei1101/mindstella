@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 # 1 回の HTTP を待つ上限秒数
 HTTP_TIMEOUT_SEC = 10
 
-# 書き換えの知らせを待つ間に、ソケットを読み直す間隔の下限秒数
+# 書き換えの通知を待つ間に、ソケットを再読み込みする間隔の下限秒数
 MIN_READ_TIMEOUT_SEC = 0.05
 
 
@@ -28,7 +28,7 @@ class HttpResult:
     text: str
 
     def json(self) -> dict[str, Any]:
-        """本文を JSON のオブジェクトとして読む。"""
+        """本文を JSON のオブジェクトとして読み込む。"""
         return json.loads(self.text)
 
 
@@ -39,7 +39,7 @@ WORKSPACE_PREFIX = "/w/"
 def workspace_path(base_url: str, path: str) -> str:
     """配信の URL がワークスペースの画面（`/w/{workspace}/...`）なら、`/` で始まる path をそのワークスペースの経路の下へ解決する。
 
-    path が既に `/w/` で始まるときと、配信の URL がワークスペースの画面でないときは path のまま返す。
+    path が既に `/w/` で始まるときと、配信の URL がワークスペースの画面でないときは path のまま返却する。
     """
     base_path = urlsplit(base_url).path
     if (
@@ -60,7 +60,7 @@ def http_request(
     headers: dict[str, str] | None = None,
     body: str | bytes | None = None,
 ) -> HttpResult:
-    """配信の URL のワークスペースの経路の下のパスへ 1 回つなぐ。Host を headers で渡すと、その値を付けてつなぐ。body の bytes はそのまま送る。"""
+    """配信の URL のワークスペースの経路の下のパスへ 1 回つなぐ。Host を headers で引き渡すと、その値を付けてつなぐ。body の bytes はそのまま送信する。"""
     parts = urlsplit(base_url)
     connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=HTTP_TIMEOUT_SEC)
     try:
@@ -106,7 +106,7 @@ def send_json(
     *,
     headers: dict[str, str] | None = None,
 ) -> HttpResult:
-    """JSON のオブジェクトを `application/json` で、渡したメソッド（PUT・PATCH など）で送る。"""
+    """JSON のオブジェクトを `application/json` で、引き渡したメソッド（PUT・PATCH など）で送信する。"""
     return http_request(
         base_url,
         path,
@@ -117,10 +117,10 @@ def send_json(
 
 
 class EventStream:
-    """書き換えの知らせ（`/api/events`）につなぎ、`event: changed` が届くのを待つ。"""
+    """書き換えの通知し（`/api/events`）につなぎ、`event: changed` が届くのを待つ。"""
 
     def __init__(self, base_url: str) -> None:
-        """つないでリクエストを送り、ステータスとヘッダーを読んで控える（本文は読み進めない）。"""
+        """つないでリクエストを送信し、ステータスとヘッダーを読み込んで記録する（本文は読み進めない）。"""
         parts = urlsplit(base_url)
         assert parts.hostname is not None
         assert parts.port is not None
@@ -139,11 +139,11 @@ class EventStream:
                 break
             name, _, value = line.partition(":")
             self.headers[name.lower()] = value.strip()
-        # collect が読み始めてから溜める行（読み始める前は None）
+        # collect が読み込み始めてから溜める行（読み込み始める前は None）
         self._lines: queue.Queue[str] | None = None
 
     def wait_for_changed(self, timeout: float) -> bool:
-        """`event: changed` が timeout 秒以内に届けば真、届かなければ偽を返す。"""
+        """`event: changed` が timeout 秒以内に届けば真、届かなければ偽を返却する。"""
         deadline = time.monotonic() + timeout
         while True:
             remaining = deadline - time.monotonic()
@@ -160,10 +160,10 @@ class EventStream:
                 return True
 
     def collect(self, timeout: float) -> list[tuple[str, str]]:
-        """timeout 秒の間に届いた知らせを、（`event` の名前・`data` の文字列）の並びで返す。
+        """timeout 秒の間に届いた通知を、（`event` の名前・`data` の文字列）の並びで返却する。
 
-        行は別のスレッドで読み続けて溜め（読み取りを時間切れで止めると、その後に読めなくなるため）、
-        前回の呼び出しより後に届いた分を返す。
+        行は別のスレッドで読み込み続けて溜め（読み取りを時間切れで止めると、その後に読み込めなくなるため）、
+        前回の呼び出しより後に届いた分を返却する。
         """
         if self._lines is None:
             self._lines = queue.Queue()
@@ -187,7 +187,7 @@ class EventStream:
         return events
 
     def _read_lines(self) -> None:
-        """つなぎが閉じるまで行を読み、溜める。"""
+        """つなぎが閉じるまで行を読み込み、溜める。"""
         assert self._lines is not None
         try:
             for raw in self._reader:

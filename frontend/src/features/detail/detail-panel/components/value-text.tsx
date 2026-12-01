@@ -8,7 +8,7 @@ import { decorateMarkdown } from "@/shared/core/markdown-decorate";
 import type { RecordIndex } from "@/shared/core/records";
 import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
 
-/** 値の欄のリンクに使う、本文を描く要素と同じ値 */
+/** 値の欄のリンクに使用する、本文を描く要素と同じ値 */
 export type ValueLinks = {
   index: RecordIndex;
   selfId: string;
@@ -18,7 +18,7 @@ export type ValueLinks = {
   onOpenThread?: OpenThread;
 };
 
-/** 詳細パネルが値の欄のリンクの値を渡す */
+/** 詳細パネルが値の欄のリンクの値を引き渡す */
 export const ValueLinksContext = createContext<ValueLinks | null>(null);
 
 export type ValueTextProps = { value: string | undefined } & Partial<ValueLinks>;

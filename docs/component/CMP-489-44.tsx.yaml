@@ -58,3 +58,4 @@ accessibility:
   - 項目は `ul` の `li` にし、ボタン・リンクにしない（キーボードの移動先にしない）。タイトルの中の記録にある ID だけを部品『記録の文字』のリンクにする
 test_file: tests/integration/storybook_react/test_removed_band_stories.py
 refs: []
+visibility: internal

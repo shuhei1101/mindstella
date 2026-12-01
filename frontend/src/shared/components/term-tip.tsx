@@ -1,4 +1,4 @@
-// 本文の印のツールチップ（部品設計『本文の印のツールチップ.tsx』）
+// 本文のマーカーのツールチップ（部品設計『本文のマーカーのツールチップ.tsx』）
 import { useCallback } from "react";
 
 import { DomHost } from "@/shared/components/dom-host";

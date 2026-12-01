@@ -39,7 +39,7 @@ export const Narrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 画面の幅 390px の警告。警告の文を折り返し、「戻る」「エクスポート」を右端に揃える */
+/** 画面の幅 390px の警告。警告の文を折り返し、「戻る」「エクスポート」を右端に統一する */
 export const WarnNarrow: Story = {
   args: { view: "warn" },
   parameters: {
@@ -49,3 +49,6 @@ export const WarnNarrow: Story = {
   },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
+
+/** 本文が指すファイルを取れなかった。読み込めなかった文の下にパスを 1 行ずつ並べ、フォーカスは「再試行」 */
+export const ErrorMissingFiles: Story = { args: { view: "error", missingFiles: ["../files/missing.mp4", "../files/voice.mp3"] } };

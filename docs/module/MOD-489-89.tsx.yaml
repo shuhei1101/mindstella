@@ -17,3 +17,4 @@ components:
         expected: どちらも `disabled` で `aria-busy` が真、押しても `onClick` を呼ばない。999ms では回るマーカーが無く、1000ms である。中身の要素はどちらも残っている
 notes:
   単体テスト: 同じフォルダの `button.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

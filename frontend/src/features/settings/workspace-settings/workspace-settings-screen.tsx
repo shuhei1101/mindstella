@@ -27,7 +27,7 @@ const TRANSCRIPTION_ACTIONS = [
 /** 用語集のプリセットの「サービスの既定」（プリセットを指定しない） */
 const SERVICE_DEFAULT_PRESET = "サービスの既定";
 
-/** 用語集のプリセットの候補を読めないときの、理由ごとの文 */
+/** 用語集のプリセットの候補を読み込めないときの、理由ごとの文 */
 const PRESET_UNAVAILABLE_TEXT = {
   stopped: "文字起こしのサービスが起動していないため、候補を取得できません。サービスを起動してから設定の画面を再度開いてください。",
   unsupported: "文字起こしのサービスが音声の受け付けに対応していないため、候補を取得できません。",
@@ -110,7 +110,7 @@ export const WorkspaceSettingsScreen = () => {
   const { setTab } = usePreviewSearch();
   const router = useRouter();
   const { index, edits } = useRecords();
-  // 開いたとき（記録を読み終えて描いたとき）に見出しへフォーカスを移す
+  // 開いたとき（記録を読み込み終えて描いたとき）に見出しへフォーカスを移す
   const heading = useRef<HTMLHeadingElement>(null);
   const loaded = index !== null;
   useEffect(() => {
@@ -118,7 +118,7 @@ export const WorkspaceSettingsScreen = () => {
   }, [loaded]);
   const add = useAddEdit();
   const [error, setError] = useState<string | null>(null);
-  // 開いたときに文字起こしの可否を読み直す（用語集のプリセットの候補）
+  // 開いたときに文字起こしの可否を再読み込みする（用語集のプリセットの候補）
   const transcription = useTranscriptionStatus();
   const { refetch } = transcription;
   useEffect(() => {
@@ -200,7 +200,7 @@ export const WorkspaceSettingsScreen = () => {
               const current = ((settings as unknown as Record<string, unknown>).transcription ?? {}) as { action?: string; preset?: string | null };
               const action: TranscriptionAction = current.action === "send" || current.action === "insert" ? current.action : "review";
               const preset = typeof current.preset === "string" ? current.preset : null;
-              // 記録の値が選んだときと変わっていれば、続けて選んだ値を捨てて記録の値を使う
+              // 記録の値が選んだときと変わっていれば、続けて選んだ値を捨てて記録の値を使用する
               const base = JSON.stringify(current);
               if (transcriptionChoice !== null && transcriptionChoice.base !== base) setTranscriptionChoice(null);
               const chosen = transcriptionChoice?.base === base ? transcriptionChoice : null;

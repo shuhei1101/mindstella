@@ -16,7 +16,7 @@ CENTER_TOLERANCE_PX = 16
 
 @pytest.fixture
 def viewer(page: Page, write_preview: WritePreview, make_item: MakeItem) -> Locator:
-    """本文の図を拡大して開き、図の拡大のモーダルを返す。"""
+    """本文の図を拡大して開き、図の拡大のモーダルを返却する。"""
     url = write_preview(make_item("D-1", title="図", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": "```mermaid\nflowchart LR; A-->B\n```\n"})
     open_spa(page, url, "?tab=decisions&id=D-1")
     page.locator(".mermaid svg").wait_for()
@@ -25,7 +25,7 @@ def viewer(page: Page, write_preview: WritePreview, make_item: MakeItem) -> Loca
 
 
 def test_fits_on_open(viewer: Locator) -> None:
-    """開いた直後に窓へ収まる大きさで中央に置く（正常系）。"""
+    """開いた直後に窓へ収まる大きさで中央に配置する（正常系）。"""
     expect(viewer.locator(".font-mono")).not_to_have_text("100%")
     box = viewer.locator(".select-text svg").bounding_box()
     frame = viewer.bounding_box()
@@ -68,7 +68,7 @@ NARROW_SIZE = {"width": 390, "height": 844}
 
 
 def _margins(page: Page, dialog: Locator) -> dict[str, float]:
-    """図の拡大の窓と、ブラウザの窓の端との上下左右の余白を返す。"""
+    """図の拡大の窓と、ブラウザの窓の端との上下左右の余白を返却する。"""
     box = dialog.bounding_box()
     size = page.viewport_size
     assert box is not None
@@ -144,7 +144,7 @@ def test_raw_label(viewer: Locator) -> None:
 
 
 def test_raw_visible(viewer: Locator) -> None:
-    """Raw のボタンは常に上の帯に置く（正常系）。"""
+    """Raw のボタンは常に上のバーに配置する（正常系）。"""
     # 準備・実行・検証
     expect(viewer.get_by_role("button", name="Raw")).to_be_visible()
 
@@ -164,10 +164,10 @@ def test_source_visible(viewer: Locator) -> None:
     expect(viewer.locator(".select-text svg")).to_be_visible()
 
 
-# 倍率の表示を数で返す
+# 倍率の表示を数で返却する
 _PERCENT_JS = """(dialog) => parseInt(dialog.querySelector('.font-mono').textContent, 10)"""
 
-# 図の置き場所の左上（px）を返す
+# 図の配置先の左上（px）を返却する
 _STAGE_JS = """(dialog) => {
     const box = dialog.querySelector('.select-text').getBoundingClientRect();
     return { x: box.left, y: box.top };
@@ -199,7 +199,7 @@ def test_background_drag_moves(page: Page, viewer: Locator) -> None:
     canvas = viewer.locator(".cursor-grab").bounding_box()
     assert canvas is not None
     before = viewer.evaluate(_STAGE_JS)
-    # 実行（図の外の背景の左上の隅を押して動かす）
+    # 実行（図の外部の背景の左上の隅を押して動かす）
     page.mouse.move(canvas["x"] + 8, canvas["y"] + 8)
     page.mouse.down()
     page.mouse.move(canvas["x"] + 88, canvas["y"] + 48, steps=5)

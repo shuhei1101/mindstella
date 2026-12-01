@@ -318,6 +318,124 @@ functions:
         condition: '`describe` が None を返す'
         mock: '`send`'
         expected: スレッドを返し、`join` の後も `send` が呼ばれない
+  - name: build_hook_failed_content
+    title: フックの失敗の本文の組み立て
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: プレビューを外から見る
+    scope: public
+    summary: '`{名前}: {起動時 / 終了時}のフックが失敗しました（{理由の文言}）` と画面の URL の 2 行を、`CONTENT_LIMIT` 文字以内で組み立てる'
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの名前
+      - name: kind
+        type: HookKind
+        required: true
+        passing: positional
+        description: フックの種類
+      - name: reason
+        type: HookFailure
+        required: true
+        passing: positional
+        description: 失敗の理由
+      - name: detail
+        type: str
+        required: true
+        passing: positional
+        description: '`exit_code` は終了コード、`timeout` は上限の秒数、`not_started` は空の文字列'
+      - name: url
+        type: str | None
+        required: true
+        passing: positional
+        description: 画面の URL
+    returns:
+      type: str
+      description: 本文
+    process: |-
+      1. 1 行目を `f"{name}: {HOOK_KIND_TEXTS[kind]}{HOOK_FAILED_TEXT}（{HOOK_FAILURE_TEXTS[reason].format(detail=detail)}）"`、`url` があれば 2 行目を `url` にする
+      2. 全体が `CONTENT_LIMIT` を超える場合、`build_content` と共有する内部の関数で `name` の末尾を切り詰めて `…` を付ける
+    unit_tests:
+      - name: test_build_hook_failed_content
+        case: 正常
+        summary: 種類と理由ごとの文言と URL の 2 行
+        condition: '`parametrize`: `(start, exit_code, "2")` / `(stop, not_started, "")` / `(start, timeout, "30")`。URL は `http://127.0.0.1:8784/w/mindstella-x-1/`'
+        mock: なし
+        expected: '`家計簿: 起動時のフックが失敗しました（終了コード 2）` / `家計簿: 終了時のフックが失敗しました（起動できない）` / `家計簿: 起動時のフックが失敗しました（30 秒で終了しない）` の後ろに改行と URL'
+      - name: test_build_hook_failed_content_when_too_long
+        case: 正常
+        summary: 上限を超える名前を切り詰める
+        condition: 3000 文字の名前と URL
+        mock: なし
+        expected: 2000 文字以内で、URL の行と理由の文言が残っている
+  - name: notify_hook_failed
+    title: フックの失敗の通知
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: プレビューを外から見る
+    scope: public
+    summary: Webhook の設定があれば、`daemon` のスレッドでフックの失敗の本文を送信する（『配信』がフックの失敗を記録した後に呼ぶ）
+    side_effects: スレッドを 1 つ起動する
+    args:
+      - name: name
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの名前
+      - name: kind
+        type: HookKind
+        required: true
+        passing: positional
+        description: フックの種類
+      - name: reason
+        type: HookFailure
+        required: true
+        passing: positional
+        description: 失敗の理由
+      - name: detail
+        type: str
+        required: true
+        passing: positional
+        description: '`build_hook_failed_content` の `detail`'
+      - name: url
+        type: str | None
+        required: true
+        passing: positional
+        description: 画面の URL
+      - name: environ
+        type: Mapping[str, str]
+        required: false
+        default: os.environ
+        passing: keyword
+        description: 環境変数
+      - name: send
+        type: Callable[[str, str], bool]
+        required: false
+        default: send_webhook
+        passing: injected
+        description: 送信する関数（テストで差し替える）
+    returns:
+      type: threading.Thread | None
+      description: 起動したスレッド。送信しないときは None（常駐サーバーの停止が `join` する）
+    process: |-
+      1. `read_webhook_url(environ)` が None なら None を返す
+      2. `send(url, build_hook_failed_content(name, kind, reason, detail, url))` を呼ぶ `daemon=True` のスレッドを起動して返す（想定していない例外を記録して終えるスレッドの本体は `notify_work_done` と共有する内部の関数を使う）
+         - `[INFO]` フックの失敗を通知する（フックの種類・失敗の理由）
+    unit_tests:
+      - name: test_notify_hook_failed
+        case: 正常
+        summary: 1 回送信する
+        condition: '`("家計簿", "start", "exit_code", "2", "http://127.0.0.1:8784/w/mindstella-x-1/")`。`environ` は URL を書いた一時ファイルを指す。返ったスレッドを `join` する'
+        mock: '`send`'
+        expected: '`send` が Webhook の URL と `build_hook_failed_content` の本文で 1 回呼ばれる'
+      - name: test_notify_hook_failed_when_not_configured
+        case: 正常
+        summary: Webhook の設定が無ければ送信しない
+        condition: 空の `environ`
+        mock: '`send`'
+        expected: None を返し、`send` が呼ばれない
 constants:
   - name: WEBHOOK_FILE_ENV
     title: Webhook の設定のファイルの環境変数
@@ -377,10 +495,39 @@ constants:
         value: '"再起動の失敗"'
       - key: usage_threshold
         value: '"利用枠の残りが少ないため切り替え"'
+  - name: HOOK_FAILED_TEXT
+    title: フックの失敗の文言
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: プレビューを外から見る
+    summary: フックの失敗の本文の 1 行目の、フックの種類の後ろの文言
+    value: '"のフックが失敗しました"'
+  - name: HOOK_KIND_TEXTS
+    title: フックの種類の文言
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: プレビューを外から見る
+    summary: '`HookKind` ごとの本文の文言'
+    entries:
+      - key: start
+        value: '"起動時"'
+      - key: stop
+        value: '"終了時"'
+  - name: HOOK_FAILURE_TEXTS
+    title: フックの失敗の理由の文言
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: プレビューを外から見る
+    summary: '`HookFailure` ごとの本文の括弧の中の文言の書式（`{detail}` は終了コードか上限の秒数）'
+    entries:
+      - key: not_started
+        value: '"起動できない"'
+      - key: exit_code
+        value: '"終了コード {detail}"'
+      - key: timeout
+        value: '"{detail} 秒で終了しない"'
 refs:
   - IF-568-1#
   - API-568-1#
   - IF-570-1#
+  - IF-652-1#
 enums:
   - name: StopReason
     title: 止まった理由
@@ -412,3 +559,31 @@ enums:
       - value: usage_threshold
         title: 利用枠の残りが少ないため切り替え
         description: 使用中のアカウントの利用枠がしきい値以上になり、別のアカウントで再起動するために止めた
+  - name: HookKind
+    title: フックの種類
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: プレビューを外から見る
+    summary: 失敗した配信のフックの種類（`Literal` の型エイリアス）
+    values:
+      - value: start
+        title: 起動時
+        description: '`MINDSTELLA_PREVIEW_START_HOOK`'
+      - value: stop
+        title: 終了時
+        description: '`MINDSTELLA_PREVIEW_STOP_HOOK`'
+  - name: HookFailure
+    title: フックの失敗の理由
+    container: plugins/mindstella/skills/mindmap/scripts/notify.py
+    usecase: プレビューを外から見る
+    summary: インターフェース定義『配信のフックの失敗の通知』の制約「失敗の理由」（`Literal` の型エイリアス）
+    values:
+      - value: not_started
+        title: 起動できない
+        description: コマンドが見つからない・引数を分けられない
+      - value: exit_code
+        title: 終了コード
+        description: 0 以外の終了コードで終了した
+      - value: timeout
+        title: 時間切れ
+        description: 終了を待つ上限まで終了しなかった
+visibility: internal

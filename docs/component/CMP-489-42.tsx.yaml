@@ -151,3 +151,4 @@ notes:
   置き場所: 開閉のボタンの置き場所は使う側が決める。レビュー中の書き込みの画面では「スレッドを開く」と同じ行の先に置き、返信の行は「続きを表示」だけの行にする。スレッドの画面のレビュー中の書き込みと、最新以外の送信した書き込みと、詳細パネルのレビュー中のコメントも、本文の下に「続きを表示」だけの行を置く。ストーリーは本文の下にボタンを並べて描く
   モック: '`docs/mock/components/review-body-fold/`（「スレッドを開く」と同じ行に置く案 B を採用。確認ログ: docs/pr/329/確認ログ.md）。スレッドの画面と詳細パネルの置き場所は `docs/mock/pages/comment-thread/427/a-below/`・`docs/mock/pages/detail-panel/427/a-below/`（確認ログ: docs/pr/427/確認ログ.md）'
 test_file: tests/integration/storybook_react/test_review_body_fold_stories.py
+visibility: internal

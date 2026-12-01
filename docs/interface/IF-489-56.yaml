@@ -615,3 +615,4 @@ refs:
 notes:
   置き場所: プラグインの `bin/` に置き、インストールしたバージョンのフォルダから叩く。利用者は `claude plugin list --json` の `installPath` から場所を引く（手順は公開ドキュメント『起動スクリプトで立ち上げる』）か、インターフェース定義『起動スクリプトの登録』で登録した `mindstella`・`mindstella-{名前}` から叩く
 test_file: tests/integration/server/test_launch.py
+visibility: internal

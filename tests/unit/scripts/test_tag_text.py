@@ -41,7 +41,7 @@ def test_similar_tags() -> None:
 
 
 def test_similar_tags_when_width_differs() -> None:
-    """渡したタグを正規化してから比べる（正常系）。"""
+    """引き渡したタグを正規化してから比べる（正常系）。"""
     # 準備
     names = ["api"]
     # 実行
@@ -116,7 +116,7 @@ def test_compact_tags(tags: Any, expected: Any) -> None:
     ],
 )
 def test_duplicate_tag_indexes(tags: list[Any], expected: list[int]) -> None:
-    """表記をそろえて同じ名前の 2 件目以降を拾う（正常系）。"""
+    """表記をそろえて同じ名前の 2 件目以降を取得する（正常系）。"""
     # 実行
     indexes = tag_text.duplicate_tag_indexes(tags)
     # 検証

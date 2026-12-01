@@ -15,7 +15,7 @@ vi.mock("@/shared/stores/prefs-store", async (importOriginal) => ({
   useFocusAfterAddTarget: () => focusTarget.current,
 }));
 
-// スレッドの画面が読む文字起こしの状態（使わない）
+// スレッドの画面が読み込む文字起こしの状態（使用しない）
 const transcription = http.get("/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], action: "send", preset: null }));
 
 const thread = (id: string, status: "open" | "closed", summary: string) => ({
@@ -138,7 +138,7 @@ describe("CommentsPanel", () => {
     });
   });
 
-  // スレッドが読めない（異常系）
+  // スレッドが読み込めない（異常系）
   test("comments_panel_when_threads_failed", async () => {
     // 準備
     server.use(http.get("/api/threads", () => HttpResponse.json({ type: "about:blank", title: "Internal Server Error", status: 500, detail: "読めません" }, { status: 500, headers: { "Content-Type": "application/problem+json" } })));
@@ -148,7 +148,7 @@ describe("CommentsPanel", () => {
     const panel = await screen.findByRole("dialog", { name: "コメント" });
     expect(await within(panel).findByRole("alert")).toHaveTextContent("スレッドを読めませんでした。");
   });
-  // 項目で絞ったスレッドを並べ、チップの × で外す（正常系）
+  // 項目で絞ったスレッドを並べ、チップの × で除外する（正常系）
   test("comments_panel_when_target", async () => {
     // 準備
     server.use(
@@ -207,7 +207,7 @@ describe("CommentsPanel", () => {
     server.use(http.post("/api/comments", () => HttpResponse.json({ id: "C-3", created: "2026-11-01T00:00:00+00:00", count: 3 }, { status: 201 })));
     renderRoute("/?panel=comments");
     const panel = await screen.findByRole("dialog", { name: "コメント" });
-    // 実行（入力欄へ戻すかを確かめるときはボタンを押し、戻さないかを確かめるときは入力欄で Ctrl+Enter を押す）
+    // 実行（入力欄へ戻すかを確認するときはボタンを押し、戻さないかを確認するときは入力欄で Ctrl+Enter を押す）
     await userEvent.click(within(panel).getByRole("button", { name: "新規スレッド" }));
     await userEvent.type(within(panel).getByRole("textbox"), "全体の進め方");
     if (target === "submit") await userEvent.keyboard("{Control>}{Enter}{/Control}");

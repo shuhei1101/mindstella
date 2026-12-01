@@ -1,7 +1,7 @@
 // 配信の API の MSW の handler（Storybook・Vitest で共有する）
 import { http, HttpResponse } from "msw";
 
-// 概要とトップバーが読む記録の最小の形
+// 概要とトップバーが読み込む記録の最小の構造
 export const RECORDS = {
   settings: { summary: "要件出しのスキル mindmap を設計する", links: [] },
   decisions: [
@@ -20,6 +20,7 @@ export const RECORDS = {
   derived: { ready: ["D-1"] },
   built_at: "2026-11-04T02:21:00+00:00",
   settings_problem: null,
+  favorites: [],
 };
 
 export const handlers = [
@@ -27,6 +28,10 @@ export const handlers = [
   http.get("*/api/comments", () => HttpResponse.json({ items: [{ id: "C-1" }, { id: "C-2" }], drafts: [] })),
   http.get("*/api/edits", () => HttpResponse.json({ items: [] })),
   http.get("*/api/threads", () => HttpResponse.json({ threads: [] })),
+  http.post("*/api/favorites", async ({ request }) => {
+    const body = (await request.json()) as { id: string; favorite: boolean };
+    return HttpResponse.json({ favorites: body.favorite ? [body.id] : [] });
+  }),
   http.post("*/api/edits", () => HttpResponse.json({ id: "E-1", target: "D-1", count: 1 }, { status: 201 })),
   http.delete("*/api/edits/:id", ({ params }) => HttpResponse.json({ removed: [params["id"]], count: 0 })),
   http.post("*/api/edits/save", () => HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [] })),

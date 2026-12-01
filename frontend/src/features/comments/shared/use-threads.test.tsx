@@ -17,7 +17,7 @@ const unseenThreads = {
 };
 
 describe("useSetThreadStatus", () => {
-  // 読み直す（正常系）
+  // 再読み込みする（正常系）
   test("use_set_thread_status", async () => {
     // 準備
     server.use(http.patch("/api/threads/:id", () => HttpResponse.json({ id: "TH-1", status: "closed", changed: true })));
@@ -63,7 +63,7 @@ describe("useSetThreadStatus", () => {
 });
 
 describe("useMarkThreadSeen", () => {
-  // 印をすぐ消す（正常系）
+  // マーカーをすぐ削除する（正常系）
   test("use_mark_thread_seen", async () => {
     // 準備
     server.use(
@@ -86,7 +86,7 @@ describe("useMarkThreadSeen", () => {
     });
   });
 
-  // 失敗したら読み直す（異常系）
+  // 失敗したら再読み込みする（異常系）
   test("use_mark_thread_seen_when_error", async () => {
     // 準備
     server.use(

@@ -30,7 +30,7 @@ WORKSPACE_C = "mindstella-旅行-0c9d55"
 
 
 def _context(state_root: Path) -> SimpleNamespace:
-    """起動時の照合に渡す常駐サーバーの文脈の代わりを作る。"""
+    """起動時の照合に引き渡す常駐サーバーの文脈の代わりを作る。"""
     return SimpleNamespace(state_root=state_root, pi_port=1, tmux=object(), proc=object())
 
 
@@ -40,31 +40,32 @@ def _row(source_id: str, config: str, *, outside_read: bool = True) -> dict[str,
 
 
 def _current_agent_flows_config() -> str:
-    """起動した常駐サーバーのプラグインの、エージェントフローの配信の設定のパスを返す。"""
+    """起動した常駐サーバーのプラグインの、エージェントフローの配信の設定のパスを返却する。"""
     return str(workspaces.PLUGIN_DIR / workspaces.AGENT_FLOWS_CONFIG)
 
 
 def _errors(caplog: pytest.LogCaptureFixture, level: int) -> list[logging.LogRecord]:
-    """起動時の照合のロガーが出した、指定のレベルの記録を返す。"""
+    """起動時の照合のロガーが出した、指定のレベルの記録を返却する。"""
     return [r for r in caplog.records if r.name == LOGGER_NAME and r.levelno == level]
 
 
 def test_reconcile_before_listen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """作り直しの後に照合する（正常系）。"""
+    """決まりのファイルの用意・作り直しの後に照合する（正常系）。"""
     # 準備
     called: list[str] = []
+    monkeypatch.setattr(startup.rules, "ensure_common_rules", lambda environ: called.append("rules") or False)
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", lambda ctx: called.append("rebuild"))
     monkeypatch.setattr(startup.sessions, "watch_crashes_once", lambda ctx: called.append("watch") or 0)
     # 実行
     startup.reconcile_before_listen(_context(tmp_path))
     # 検証
-    assert called == ["rebuild", "watch"]
+    assert called == ["rules", "rebuild", "watch"]
 
 
 def test_reconcile_before_listen_when_ids_unreadable(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """ID の一覧が読めなければ照合を飛ばして戻る（正常系）。"""
+    """ID の一覧が読み込めなければ照合を飛ばして戻る（正常系）。"""
     # 準備
     ids_file = tmp_path / state.IDS_FILE
     ids_file.write_text("ids: [a, b\n", encoding="utf-8")
@@ -84,7 +85,7 @@ def test_reconcile_before_listen_when_rebuild_fails(
     watched: list[object] = []
 
     def fail(ctx: object) -> None:
-        """workspaces.yaml を書けなかったことにする。"""
+        """workspaces.yaml を書き込めなかったことにする。"""
         raise OSError("書けません")
 
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", fail)
@@ -103,7 +104,7 @@ def test_reconcile_before_listen_when_watch_fails(
     """照合が想定外の例外で失敗しても戻る（正常系）。"""
     # 準備
     def fail(ctx: object) -> int:
-        """workspaces.yaml を読めなかったことにする。"""
+        """workspaces.yaml を読み込めなかったことにする。"""
         raise PermissionError("読めません")
 
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", lambda ctx: None)
@@ -121,7 +122,7 @@ def test_rebuild_ids_if_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     timeouts: list[float] = []
 
     def fake_get_settings(port: int, *, timeout: float = 10.0) -> dict[str, Any]:
-        """ワークスペース A・B の行とエージェントフローの行を返す。"""
+        """ワークスペース A・B の行とエージェントフローの行を返却する。"""
         timeouts.append(timeout)
         return {
             "version": "v1",
@@ -177,7 +178,7 @@ def test_rebuild_ids_if_missing_when_project_index_fails(
 
 
 def test_workspace_ids() -> None:
-    """ワークスペースの行だけを並び順で返す（正常系）。"""
+    """ワークスペースの行だけを並び順で返却する（正常系）。"""
     # 準備
     settings = {
         "sources": [
@@ -200,10 +201,10 @@ def test_workspace_ids_when_config_list() -> None:
     # 準備
     settings = {
         "sources": [
-            {"id": WORKSPACE_A, "config": ["/w/a/.mindstella/dev-docs.yaml"], "outsideRead": True},
+            {"id": WORKSPACE_A, "config": ["/w/a/.mindstella/project-index.yaml"], "outsideRead": True},
             {
                 "id": "mindstella-agent-flows",
-                "config": ["/p/agent-flows/dev-docs.yaml"],
+                "config": ["/p/agent-flows/project-index.yaml"],
                 "outsideRead": True,
             },
         ]
@@ -212,6 +213,22 @@ def test_workspace_ids_when_config_list() -> None:
     result = startup.workspace_ids(settings)
     # 検証
     assert result == [WORKSPACE_A]
+
+
+def test_workspace_ids_when_legacy_config() -> None:
+    """移し替えの前の名前の行もワークスペースの行として返却する（正常系）。"""
+    # 準備
+    settings = {
+        "sources": [
+            _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml"),
+            _row(WORKSPACE_B, "/w/b/.mindstella/project-index.yaml"),
+            _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
+        ]
+    }
+    # 実行
+    result = startup.workspace_ids(settings)
+    # 検証
+    assert result == [WORKSPACE_A, WORKSPACE_B]
 
 
 def test_check_agent_flows_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -304,7 +321,7 @@ def test_check_agent_flows_source_when_project_index_fails(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """project-index に失敗しても例外を送らない（正常系）。"""
+    """project-index に失敗しても例外を送信しない（正常系）。"""
     # 準備
     settings = {
         "version": "v1",
@@ -366,7 +383,7 @@ def test_serve_registered(
     state.create_ids_if_missing(state_root, [first_id, WORKSPACE_B, broken_id])
 
     def fake_get_settings(port: int, **kwargs: object) -> dict[str, Any]:
-        """A と C（broken）の行だけを返す。"""
+        """A と C（broken）の行だけを返却する。"""
         return {
             "version": "v1",
             "sources": [
@@ -400,7 +417,7 @@ def test_serve_registered(
 def test_serve_registered_when_project_index_down(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """project-index に問い合わせられなければ配らずに None を返す（異常系）。"""
+    """project-index に問い合わせられなければ配らずに None を返却する（異常系）。"""
     # 準備
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [WORKSPACE_A])

@@ -1,4 +1,4 @@
-// 配る書き出しの元にする書き出し用のビルド。vite.config.ts と同じソースから、JS・CSS を中に持つ 1 枚の HTML をプラグインのプレビューのフォルダの export/ へ書き、中に持つライブラリのライセンスを同じフォルダの licenses.md へ書く
+// 配る書き出しの元にする書き出し用のビルド。vite.config.ts と同じソースから、JS・CSS を中に持つ 1 枚の HTML をプラグインのプレビューのフォルダの export/ へ書き込み、中に持つライブラリのライセンスを同じフォルダの licenses.md へ書き込む
 import { fileURLToPath } from "node:url";
 import { defineConfig, mergeConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";

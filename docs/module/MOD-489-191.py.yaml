@@ -361,3 +361,5 @@ functions:
         condition: '`parametrize`: `run` が `OSError` を送出する / 終了コード 1 を返す / 標準出力 `x` を返す'
         mock: '`run`'
         expected: '`None`'
+visibility: internal
+lead: スキル専用の仮想環境の Python と依存のバージョンを確かめる。

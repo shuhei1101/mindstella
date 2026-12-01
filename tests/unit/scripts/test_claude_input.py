@@ -1,4 +1,4 @@
-"""claude_input.py（まとめて送った後の Claude Code への入力：送り先・tmux への貼り付け・会話の記録での確かめ）の単体テスト。"""
+"""claude_input.py（まとめて送信した後の Claude Code への入力：送信先・tmux への貼り付け・会話の記録での確認し）の単体テスト。"""
 
 from __future__ import annotations
 
@@ -15,10 +15,11 @@ from typing import Any
 import pytest
 
 import claude_input
+from rules import Rule
 import state
 from state import SessionState
 
-# 会話の記録の user の行に入る作業フォルダと、そのフォルダに当たる会話の記録のフォルダ名
+# 会話の記録の user の行に入る作業フォルダと、そのフォルダに該当する会話の記録のフォルダ名
 WORK_DIR = Path("/work/ws")
 WORK_FOLDER_NAME = "-work-ws"
 
@@ -33,7 +34,7 @@ INPUT_BYTES_2 = INPUT_TEXT_2.encode("utf-8")
 LONG_CWD = Path("/" + "a" * 229)
 LONG_PREFIX = "-" + "a" * 199
 
-# tmux の送り先（セッションの TMUX と、その最初の , より前のソケット）
+# tmux の送信先（セッションの TMUX と、その最初の , より前のソケット）
 TMUX = "/s,1,0"
 SOCKET = "/s"
 PANE = "%3"
@@ -42,7 +43,7 @@ PANE = "%3"
 CLAUDE_PID = 40
 STARTED_AT = "Mon Nov 2 10:00:00 2026"
 
-# 生きている宛先に ps・tmux が返す値（`ps -o lstart=` は空白の並びを含む）
+# 生きている宛先に ps・tmux が返却する値（`ps -o lstart=` は空白の並びを含む）
 ALIVE_RESPONSES: dict[tuple[str, ...], tuple[int, str]] = {
     ("ps", "-o", "lstart=", "-p", "40"): (0, "Mon Nov  2 10:00:00 2026\n"),
     ("tmux", "-S", "/s", "display-message", "-p", "-t", "%3", "#{pane_pid}"): (0, "10\n"),
@@ -50,13 +51,13 @@ ALIVE_RESPONSES: dict[tuple[str, ...], tuple[int, str]] = {
     ("ps", "-o", "ppid=", "-p", "20"): (0, "   10\n"),
 }
 
-# ペインで直に Claude Code を動かした宛先に ps・tmux が返す値
+# ペインで直に Claude Code を動かした宛先に ps・tmux が返却する値
 DIRECT_RESPONSES: dict[tuple[str, ...], tuple[int, str]] = {
     ("ps", "-o", "lstart=", "-p", "40"): (0, "Mon Nov  2 10:00:00 2026\n"),
     ("tmux", "-S", "/s", "display-message", "-p", "-t", "%3", "#{pane_pid}"): (0, "40\n"),
 }
 
-# 宛先が生きているかを確かめるコマンドの鍵
+# 宛先が生きているかを確認するコマンドの鍵
 LSTART_KEY = ("ps", "-o", "lstart=", "-p", "40")
 
 # 無い /proc（起動時刻を ps -o lstart= で求めさせる）
@@ -117,7 +118,7 @@ PARTIAL_USER_LINE = USER_LINE.rstrip("\n")
 
 
 def _target(tmp_path: Path) -> claude_input.InputTarget:
-    """作業フォルダが `/work/ws`・設定のフォルダが tmp_path の下の送り先を作る。"""
+    """作業フォルダが `/work/ws`・設定のフォルダが tmp_path の下の送信先を作る。"""
     return claude_input.InputTarget(
         socket=SOCKET,
         pane=PANE,
@@ -129,7 +130,7 @@ def _target(tmp_path: Path) -> claude_input.InputTarget:
 
 
 def _target_at(config_dir: Path, cwd: Path) -> claude_input.InputTarget:
-    """設定のフォルダと作業フォルダを決めた送り先を作る。"""
+    """設定のフォルダと作業フォルダを決めた送信先を作る。"""
     return claude_input.InputTarget(
         socket=SOCKET,
         pane=PANE,
@@ -141,7 +142,7 @@ def _target_at(config_dir: Path, cwd: Path) -> claude_input.InputTarget:
 
 
 def _session(**values: Any) -> claude_input.Session:
-    """作業フォルダが `/work/ws`・設定のフォルダが `/c` で、values を足したセッションを作る。"""
+    """作業フォルダが `/work/ws`・設定のフォルダが `/c` で、values を追加したセッションを作る。"""
     return claude_input.Session(cwd=WORK_DIR, claude_config_dir=Path("/c"), **values)
 
 
@@ -151,33 +152,33 @@ def _tmux_session(pane: str) -> claude_input.Session:
 
 
 def _work_folder(tmp_path: Path) -> Path:
-    """作業フォルダに当たる会話の記録のフォルダ（まだ作らない）を返す。"""
+    """作業フォルダに該当する会話の記録のフォルダ（まだ作らない）を返却する。"""
     return tmp_path / "cfg" / "projects" / WORK_FOLDER_NAME
 
 
 class _FakeTime:
-    """時刻を控え、待つと待った分だけ進む偽の時計と待ち。"""
+    """時刻を記録し、待つと待った分だけ進む偽の時計と待ち。"""
 
     def __init__(self) -> None:
-        """時刻を 0 から始め、待った秒を控える入れ物を作る。"""
+        """時刻を 0 から始め、待った秒を記録する入れ物を作る。"""
         self.now = 0.0
         self.sleeps: list[float] = []
 
     def clock(self) -> float:
-        """今の時刻を返す。"""
+        """今の時刻を返却する。"""
         return self.now
 
     def sleep(self, seconds: float) -> None:
-        """待たずに、待った秒を控えて時刻を進める。"""
+        """待たずに、待った秒を記録して時刻を進める。"""
         self.sleeps.append(seconds)
         self.now += seconds
 
 
 class _Runner:
-    """ps・tmux の呼び出しを控え、決めた結果を返す偽の `run`。
+    """ps・tmux の呼び出しを記録し、決めた結果を返却する偽の `run`。
 
-    `responses` にあるコマンドはその終了コードと標準出力を返す。
-    無い tmux のコマンドはサブコマンドの名前ごとの `outcomes`（既定 0）、無い ps は終了コード 1 を返す。
+    `responses` にあるコマンドはその終了コードと標準出力を返却する。
+    無い tmux のコマンドはサブコマンドの名前ごとの `outcomes`（既定 0）、無い ps は終了コード 1 を返却する。
     """
 
     def __init__(
@@ -195,7 +196,7 @@ class _Runner:
         self._on_call = on_call
 
     def __call__(self, command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[Any]:
-        """呼ばれた引数を控え、決めた結果（終了コードと標準出力・例外）を返す。"""
+        """呼ばれた引数を記録し、決めた結果（終了コードと標準出力・例外）を返却する。"""
         self.commands.append(command)
         self.kwargs.append(kwargs)
         if self._on_call is not None:
@@ -206,7 +207,7 @@ class _Runner:
         )
 
     def _result_of(self, command: list[str]) -> tuple[int, str]:
-        """コマンドの終了コードと標準出力を決める（tmux の決めた例外は送る）。"""
+        """コマンドの終了コードと標準出力を決める（tmux の決めた例外は送信する）。"""
         # 応答を決めたコマンド: その値
         if tuple(command) in self._responses:
             return self._responses[tuple(command)]
@@ -220,35 +221,35 @@ class _Runner:
         return outcome, ""
 
     def tmux_subcommands(self) -> list[str]:
-        """呼ばれた tmux のサブコマンドの名前を順に返す。"""
+        """呼ばれた tmux のサブコマンドの名前を順に返却する。"""
         return [command[3] for command in self.commands if command[0] == "tmux"]
 
     def kwargs_of(self, subcommand: str) -> dict[str, Any]:
-        """最初に呼ばれた tmux のサブコマンドのキーワード引数を返す。"""
+        """最初に呼ばれた tmux のサブコマンドのキーワード引数を返却する。"""
         for command, kwargs in zip(self.commands, self.kwargs, strict=True):
             if command[0] == "tmux" and command[3] == subcommand:
                 return kwargs
         raise AssertionError(f"{subcommand} が呼ばれていません")
 
     def called_with(self, word: str) -> bool:
-        """word を引数に持つコマンドが呼ばれたかを返す。"""
+        """word を引数に持つコマンドが呼ばれたかを返却する。"""
         return any(word in command for command in self.commands)
 
 
 def _as_output(text: str, kwargs: dict[str, Any]) -> Any:
-    """text か encoding で呼ばれたら文字列、無ければバイト列で標準出力を返す。"""
+    """text か encoding で呼ばれたら文字列、無ければバイト列で標準出力を返却する。"""
     is_text = bool(kwargs.get("text") or kwargs.get("encoding") or kwargs.get("universal_newlines"))
     return text if is_text else text.encode("utf-8")
 
 
 def _write_jsonl(path: Path, text: str) -> None:
-    """jsonl に text をそのまま書く（フォルダが無ければ作る）。"""
+    """jsonl に text をそのまま書き込む（フォルダが無ければ作る）。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
 
 
 def _append_jsonl(path: Path, text: str) -> None:
-    """jsonl の末尾に text をそのまま書き足す（フォルダが無ければ作る）。"""
+    """jsonl の末尾に text をそのまま追記する（フォルダが無ければ作る）。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as stream:
         stream.write(text)
@@ -263,14 +264,14 @@ def _make_folders(projects: Path, names: list[str] | None) -> None:
 
 
 def _names(paths: list[Path]) -> set[str]:
-    """パスの最後の名前の集合を返す。"""
+    """パスの最後の名前の集合を返却する。"""
     return {path.name for path in paths}
 
 
 def _prepare_transcripts(
     folder: Path, existing: str, appended: str, *, folder_exists: bool
 ) -> dict[Path, int]:
-    """会話の記録のフォルダに、控えの前の行を書いて大きさを控え、後ろの行を書き足す。フォルダが無いときは何も作らず空の控えを返す。"""
+    """会話の記録のフォルダに、記録の前の行を書き込んで大きさを記録し、後ろの行を追記する。フォルダが無いときは何も作らず空の記録を返却する。"""
     if not folder_exists:
         return {}
     _write_jsonl(folder / "a.jsonl", existing)
@@ -311,7 +312,7 @@ def test_enter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_enter_when_pane_lock(monkeypatch: pytest.MonkeyPatch) -> None:
-    """同じペインには同じ入力の鍵、別のペインには別の入力の鍵を渡し、貼り付けの鍵は 1 本（正常系）。"""
+    """同じペインには同じ入力の鍵、別のペインには別の入力の鍵を引き渡し、貼り付けの鍵は 1 本（正常系）。"""
     # 準備
     passed: list[tuple[threading.Lock | None, threading.Lock]] = []
 
@@ -320,10 +321,11 @@ def test_enter_when_pane_lock(monkeypatch: pytest.MonkeyPatch) -> None:
         count: int,
         *,
         choices: int = 0,
+        rules: object = (),
         pane_lock: threading.Lock | None,
         paste_lock: threading.Lock,
     ) -> bool:
-        """渡された鍵を控えて偽を返す。"""
+        """引き渡された鍵を記録して偽を返却する。"""
         passed.append((pane_lock, paste_lock))
         return False
 
@@ -346,7 +348,7 @@ def test_enter_when_pane_lock(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_parse_session() -> None:
-    """全ての値を読む（正常系）。"""
+    """全ての値を読み込む（正常系）。"""
     # 準備
     raw = {
         "cwd": "/w",
@@ -377,7 +379,7 @@ def test_parse_session() -> None:
     ],
 )
 def test_parse_session_when_partial(raw: dict[str, Any]) -> None:
-    """足りない値・形の違う値は None にする（正常系）。"""
+    """足りない値・構造の違う値は None にする（正常系）。"""
     # 実行
     session = claude_input.parse_session(raw)
     # 検証
@@ -400,7 +402,7 @@ def test_parse_session_when_partial(raw: dict[str, Any]) -> None:
     ],
 )
 def test_parse_session_when_invalid(raw: dict[str, Any] | None) -> None:
-    """作業フォルダが読めなければ None（正常系）。"""
+    """作業フォルダが読み込めなければ None（正常系）。"""
     # 実行
     session = claude_input.parse_session(raw)
     # 検証
@@ -525,7 +527,7 @@ def test_is_session_alive_when_ended(
     expected: str,
     runs: bool,
 ) -> None:
-    """プロセス・起動時刻・ペイン・親子のどれかが違えば理由を返す（異常系）。"""
+    """プロセス・起動時刻・ペイン・親子のどれかが違えば理由を返却する（異常系）。"""
     # 準備
     run = _Runner(responses=responses)
     # 実行
@@ -624,8 +626,27 @@ def test_input_text_when_choices(count: int, choices: int, expected: str) -> Non
     assert result == expected
 
 
+def test_input_text_with_rules() -> None:
+    """決まりがあれば件数の 1 行に続けて並べる（正常系）。"""
+    # 準備
+    rules = [
+        Rule(content="返信で聞かない", note="検討事項に挙げる"),
+        Rule(content="スレッドをクローズする", note=None),
+    ]
+    # 実行
+    result = claude_input.input_text(2, rules=rules)
+    # 検証
+    assert result == (
+        "[mindstella] ユーザーからのコメントが 2 件届きました。再読み込みしてください。\n"
+        "必ず守ること:\n"
+        "- 返信で聞かない\n"
+        "  検討事項に挙げる\n"
+        "- スレッドをクローズする"
+    )
+
+
 def test_snapshot_sizes(tmp_path: Path) -> None:
-    """jsonl だけの大きさを控える（正常系）。"""
+    """jsonl だけの大きさを記録する（正常系）。"""
     # 準備
     first = tmp_path / "first"
     second = tmp_path / "second"
@@ -689,7 +710,7 @@ def test_find_delivery(tmp_path: Path, existing: str, appended: str, new_file: s
 def test_find_delivery_when_not_found(
     tmp_path: Path, existing: str, appended: str, folder_exists: bool
 ) -> None:
-    """当たらない行だけなら届いていない（正常系）。"""
+    """該当しない行だけなら届いていない（正常系）。"""
     # 準備
     folder = tmp_path / "folder"
     sizes = _prepare_transcripts(folder, existing, appended, folder_exists=folder_exists)
@@ -751,7 +772,7 @@ def test_paste_to_pane_when_failed(
     expected_called: list[str],
     expected_reason: str,
 ) -> None:
-    """失敗したら残りを呼ばずに理由を返す（異常系）。"""
+    """失敗したら残りを呼ばずに理由を返却する（異常系）。"""
     # 準備
     run = _Runner(outcomes=outcomes)
     # 実行
@@ -770,7 +791,7 @@ def test_enter_to_claude(tmp_path: Path) -> None:
     transcript = _work_folder(tmp_path) / "session.jsonl"
 
     def _on_call(command: list[str]) -> None:
-        """`send-keys` を受けたら、入力した文字列の user の行を会話の記録へ書き足す。"""
+        """`send-keys` を受けたら、入力した文字列の user の行を会話の記録へ追記する。"""
         if command[0] == "tmux" and command[3] == "send-keys":
             _append_jsonl(
                 transcript,
@@ -804,7 +825,7 @@ def test_enter_to_claude(tmp_path: Path) -> None:
 
 
 def test_enter_to_claude_when_outside_tmux() -> None:
-    """送り先が無ければ ps・tmux を呼ばずに偽（正常系）。"""
+    """送信先が無ければ ps・tmux を呼ばずに偽（正常系）。"""
     # 準備
     run = _Runner()
     fake = _FakeTime()
@@ -887,7 +908,7 @@ def test_enter_to_claude_when_not_delivered(
     held_while_sleeping: list[bool] = []
 
     def _sleep(seconds: float) -> None:
-        """待つたびに貼り付けの鍵を持っているかを控え、時刻を進める。"""
+        """待つたびに貼り付けの鍵を持っているかを記録し、時刻を進める。"""
         held_while_sleeping.append(paste_lock.locked())
         fake.sleep(seconds)
 
@@ -912,7 +933,7 @@ def test_enter_to_claude_when_not_delivered(
 
 
 def test_enter_to_claude_when_paste_slow(tmp_path: Path) -> None:
-    """確かめの上限は貼り終えてから数える（正常系）。"""
+    """確認の上限は貼り終えてから数える（正常系）。"""
     # 準備
     fake = _FakeTime()
 
@@ -950,7 +971,7 @@ def test_enter_to_claude_when_concurrent(tmp_path: Path) -> None:
     second_about_to_call = threading.Event()
 
     def _on_call(command: list[str]) -> None:
-        """呼んだスレッドを控え、最初の呼び出しでは他方のスレッドが鍵を待ち始めるまで待つ。"""
+        """呼んだスレッドを記録し、最初の呼び出しでは他方のスレッドが鍵を待ち始めるまで待つ。"""
         owners.append(threading.get_ident())
         if len(owners) == 1:
             first_call_started.set()
@@ -1069,7 +1090,7 @@ def test_enter_or_restart(
     expected: tuple[bool, bool],
     restarter_calls: int,
 ) -> None:
-    """落ちていれば起動し直してから入力し、再起動の途中なら準備を待ってから入力する（正常系）。"""
+    """落ちていれば再起動してから入力し、再起動の途中なら準備を待ってから入力する（正常系）。"""
     # 準備
     dead = status == "running-dead"
     written = SessionState(
@@ -1083,13 +1104,13 @@ def test_enter_or_restart(
     )
     state.update_session(tmp_path, MINDSTELLA_WORKSPACE, lambda _current: written)
     calls: list[Path] = []
-    # running のまま落ちている: 起動し直すまで貼れない
+    # running のまま落ちている: 再起動するまで貼れない
     monkeypatch.setattr(
         claude_input, "enter_to_claude", lambda *_args, **_kwargs: not dead or bool(calls)
     )
 
     def _restarter(root: Path) -> bool:
-        """呼ばれたフォルダを控え、成功なら running にする。"""
+        """呼ばれたフォルダを記録し、成功なら running にする。"""
         calls.append(root)
         if restarted_ok:
             state.update_session(
@@ -1100,7 +1121,7 @@ def test_enter_or_restart(
         return restarted_ok
 
     def _waiter(_root: Path) -> bool:
-        """準備ができたら running にする（wait_until_running は running を見てから真を返す）。"""
+        """準備ができたら running にする（wait_until_running は running を確認してから真を返却する）。"""
         if waiter_ok:
             state.update_session(
                 tmp_path,

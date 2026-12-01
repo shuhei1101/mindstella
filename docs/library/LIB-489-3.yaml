@@ -35,3 +35,4 @@ install: '```bash
   ```'
 notes:
   shadcn/ui: shadcn/ui はパッケージではなく、部品のソースを frontend/src/shared/components/ui/ へコピーて持つ。Base UI バージョンの Button をコピー、variants（default・secondary・ghost・outline・destructive）で見た目を持つ
+visibility: internal

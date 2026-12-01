@@ -33,3 +33,4 @@ constants:
     usecase: スレッドで話す
     summary: 状態の札の種類 → マーカーと文言
     container: frontend/src/features/comments/shared/thread-state.tsx
+visibility: internal

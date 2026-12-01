@@ -1,0 +1,190 @@
+id: MOD-727-1
+title: サーバー / お気に入り / favorites.py
+lead: ワークスペースのお気に入り（`favorites.yaml`）の読み取りと、登録・解除の検証と書き込み。AI のツールと画面の要求が同じ関数で書き込む。読み書きと検証だけに依存する。
+constants:
+  - name: FAVORITES_FILE
+    title: お気に入りのファイル
+    container: plugins/mindstella/skills/mindmap/scripts/favorites.py
+    usecase: 項目をお気に入りにする
+    summary: お気に入りを持つファイルの名前（`records_root` の下。無ければお気に入り 0 件）。配信の書き換えのマーカーも同じ定数を見る
+    value: '"favorites.yaml"'
+  - name: FAVORITES_SCHEMA
+    title: お気に入りのスキーマ
+    container: plugins/mindstella/skills/mindmap/scripts/favorites.py
+    usecase: 項目をお気に入りにする
+    summary: '`schemas/` の下の JSON Schema'
+    value: '"favorites.schema.json"'
+  - name: PREVIEW_BODY_KEYS
+    title: 画面からの要求の本文のキー
+    container: plugins/mindstella/skills/mindmap/scripts/favorites.py
+    usecase: 項目をお気に入りにする
+    summary: 『画面からのお気に入りの登録・解除』の本文が持てるキー
+    value: ("id", "favorite")
+functions:
+  - name: load_favorites
+    title: お気に入りの読み取り
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/favorites.py
+    usecase: 項目をお気に入りにする
+    scope: public
+    summary: '`favorites.yaml` を読んでスキーマと突き合わせ（`comments.read_validated`）、`items` の `id` を並びの順に返す。ファイルが無ければ空。記録に無い ID もそのまま返す（『記録の取得』の `favorites`）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+    returns:
+      type: list[str]
+      description: お気に入りの ID
+    exceptions:
+      - name: SchemaMismatchError
+        condition: '`favorites.yaml` が YAML として読めないか、スキーマに合わない'
+    unit_tests:
+      - name: test_load_favorites
+        case: 正常
+        summary: 並びの順に返す
+        condition: '`parametrize`: `favorites.yaml` が無い / A-2・記録に無い A-9・A-1 の順の 3 行'
+        mock: なし（一時ディレクトリ）
+        expected: '`[]` / `[A-2, A-9, A-1]`'
+      - name: test_load_favorites_when_invalid
+        case: 異常
+        summary: スキーマに合わない
+        condition: '`items` の行が `note` を持つ'
+        mock: なし（一時ディレクトリ）
+        expected: '`SchemaMismatchError` で、`lines` に `favorites.yaml` を指す行がある'
+        exception: スキーマに合わない
+  - name: set_favorite
+    title: お気に入りの登録・解除
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/favorites.py
+    usecase: AI が項目をお気に入りにする
+    scope: public
+    summary: インターフェース定義『お気に入りの登録・解除』。登録は記録にある ID かを確かめて `items` の末尾に追加し、解除はその ID の行を除く。変わらなければ書かない
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: item_id
+        type: str
+        required: true
+        passing: keyword
+        description: 登録・解除する項目の ID
+      - name: favorite
+        type: bool
+        required: true
+        passing: keyword
+        description: 真で登録、偽で解除
+    returns:
+      type: dict[str, Any]
+      description: '`favorites`（書いた後の ID の並び）と `changed`'
+    process: |-
+      1. `load_workspace(root)` で記録を読む（`.mindstella/config.yaml` が無ければ `WorkspaceNotFoundError`）
+      2. `favorites.yaml` の行を `added` ごと読む（`load_favorites` と同じ読み方）
+      3. 登録で、`item_id` が登録済みなら書かずに `{favorites, changed: false}` を返す。種類ごとの YAML のどれにも無ければ `ItemNotFoundError`（メッセージに `item_id`）を送出する（`store.find_item`）。あれば末尾に `{id, added: now_utc()}` を追加する
+      4. 解除で、`item_id` の行が無ければ書かずに `{favorites, changed: false}` を返す。あればその行を除く（記録に無い ID も除ける）
+      5. 一時ファイルに書いてから `os.replace` で置き換える（`edits.py` の `_write_edits` と同じ手順。置き換えられなければ一時ファイルを消す）
+      6. `{favorites: 書いた後の ID の並び, changed: true}` を返す
+    callees:
+      - MOD-727-1#functions[load_favorites]
+    exceptions:
+      - name: WorkspaceNotFoundError
+        condition: '`.mindstella/config.yaml` が無い'
+      - name: ItemNotFoundError
+        condition: 登録で、`item_id` が種類ごとの YAML のどれにも無い
+      - name: WriteFailedError
+        condition: 一時ファイルの書き込みか置き換えに失敗した（`favorites.yaml` は前の中身のまま）
+    unit_tests:
+      - name: test_set_favorite
+        case: 正常
+        summary: 登録と解除
+        condition: 資料 A-1・A-2 で `favorites.yaml` に A-1。A-2 を登録してから A-1 を解除する
+        mock: なし（一時ディレクトリ）
+        expected: '1 回目が `{favorites: [A-1, A-2], changed: true}`、2 回目が `{favorites: [A-2], changed: true}`。A-2 の `added` が 1 回目と 2 回目で同じ。`docs.yaml`・`config.yaml`・`changes.yaml` が呼ぶ前と同じ'
+      - name: test_set_favorite_when_unchanged
+        case: 正常
+        summary: 登録済みの登録と未登録の解除は書かない
+        condition: '`favorites.yaml` に A-1。`parametrize`: A-1 を登録 / A-2 を解除'
+        mock: なし（一時ディレクトリ）
+        expected: '`changed` が偽で、`favorites.yaml` の更新日時が呼ぶ前と同じ'
+      - name: test_set_favorite_when_unfavorite_missing
+        case: 正常
+        summary: 記録に無い ID を解除できる
+        condition: 資料 A-1 で `favorites.yaml` に A-1・A-9。A-9 を解除する
+        mock: なし（一時ディレクトリ）
+        expected: '`{favorites: [A-1], changed: true}`'
+      - name: test_set_favorite_when_item_not_found
+        case: 異常
+        summary: 記録に無い ID の登録を拒む
+        condition: 資料 A-1。A-9 を登録する
+        mock: なし（一時ディレクトリ）
+        expected: '`ItemNotFoundError` でメッセージに A-9。`favorites.yaml` が作られていない'
+        exception: 記録に無い項目
+      - name: test_set_favorite_when_write_fails
+        case: 異常
+        summary: 置き換えに失敗しても前の中身を残す
+        condition: '`favorites.yaml` に A-1。`os.replace` が `OSError` を送出する'
+        mock: '`os.replace`'
+        expected: '`WriteFailedError` で、`favorites.yaml` が A-1 のまま、一時ファイルが残っていない'
+        exception: 書き込めない
+    refs:
+      - IF-727-1#
+  - name: set_favorite_from_preview
+    title: 画面からのお気に入りの登録・解除
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/favorites.py
+    usecase: 項目をお気に入りにする
+    scope: public
+    summary: インターフェース定義『画面からのお気に入りの登録・解除』。要求の本文を確かめて `set_favorite` を呼び、`favorites` だけを返す（配信の `write_response` が書き換えの鍵を取って呼ぶ）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: body
+        type: dict[str, Any]
+        required: true
+        passing: positional
+        description: 要求の本文（JSON のオブジェクト）
+    returns:
+      type: dict[str, Any]
+      description: '`favorites`'
+    process: |-
+      1. 本文の `id`・`favorite` のほかのキーごとに `{キー}: 知らないキーです` を作る
+      2. `id` が文字列でないか空なら `id: 項目の ID を渡してください`、`favorite` が真偽値でなければ `favorite: true か false を渡してください` を作る
+      3. 作った行があれば `、` でつないだ `SettingsInvalidError` を送出する
+      4. `set_favorite(root, item_id=id, favorite=favorite)` を呼び、`{favorites}` を返す
+    callees:
+      - MOD-727-1#functions[set_favorite]
+    exceptions:
+      - name: SettingsInvalidError
+        condition: 本文のキー・`id`・`favorite` が合わない（配信は 400）
+      - name: ItemNotFoundError
+        condition: 登録で、`id` が記録に無い（配信は 404）
+      - name: WriteFailedError
+        condition: 書き込めない（配信は 500）
+    unit_tests:
+      - name: test_set_favorite_from_preview
+        case: 正常
+        summary: 登録して favorites だけを返す
+        condition: '資料 A-1・A-3 で `favorites.yaml` に A-1。本文 `{id: A-3, favorite: true}`'
+        mock: なし（一時ディレクトリ）
+        expected: '`{favorites: [A-1, A-3]}`（`changed` を含まない）'
+      - name: test_set_favorite_from_preview_when_body_invalid
+        case: 異常
+        summary: 合わない本文は書かない
+        condition: '`parametrize`: `id` が空文字 / `favorite` が `"yes"` / `note` を持つ'
+        mock: なし（一時ディレクトリ）
+        expected: '`SettingsInvalidError` でメッセージに `id` / `favorite` / `note` があり、`favorites.yaml` が作られていない'
+        exception: 本文が合わない
+    refs:
+      - IF-727-2#
+notes:
+  単体テスト: '`tests/unit/scripts/test_favorites.py` に置く'
+  スキーマ: '`plugins/mindstella/skills/mindmap/schemas/favorites.schema.json` を追加する（ER 図『ワークスペース』の `favorites.yaml`。`items` は `id`（空でない文字列）・`added`（日時の文字列）を必須に持つ行の並びで、ほかのキーを持たない）'
+test_files:
+  - tests/unit/scripts/test_favorites.py
+visibility: internal

@@ -89,3 +89,4 @@ accessibility:
 refs:
   - CMP-489-46#
   - IF-362-1#
+visibility: internal

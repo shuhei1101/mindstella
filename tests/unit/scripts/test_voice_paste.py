@@ -22,19 +22,19 @@ from voice_paste import VoicePasteTranscriber
 # voice-paste の既定の待ち受け
 BASE_URL = "http://127.0.0.1:47823"
 
-# 依頼に渡す音声
+# 依頼に引き渡す音声
 AUDIO = b"\x1aE\xdf\xa3voice"
 
 
 class _FakeResponse:
-    """urllib の応答の代わり（with で使え、status と read を持つ）。"""
+    """urllib の応答の代わり（with で使用でき、status と read を持つ）。"""
 
     def __init__(self, status: int, payload: Any) -> None:
         self.status = status
         self._body = json.dumps(payload).encode("utf-8")
 
     def read(self) -> bytes:
-        """本文を返す。"""
+        """本文を返却する。"""
         return self._body
 
     def __enter__(self) -> _FakeResponse:
@@ -45,7 +45,7 @@ class _FakeResponse:
 
 
 class _FakeOpener:
-    """決めた順に応答を返すか例外を送り、受けた要求と引数を控える偽の opener。"""
+    """決めた順に応答を返却するか例外を送信し、受けた要求と引数を記録する偽の opener。"""
 
     def __init__(self, *outcomes: Any) -> None:
         self._outcomes = list(outcomes)
@@ -53,16 +53,16 @@ class _FakeOpener:
         self.calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
 
     def __call__(self, *args: Any, **kwargs: Any) -> _FakeResponse:
-        """次の結果を取り出し、例外なら送り、4xx・5xx なら HTTPError を送り、それ以外は応答を返す。"""
+        """次の結果を取り出し、例外なら送信し、4xx・5xx なら HTTPError を送信し、それ以外は応答を返却する。"""
         self.calls.append((args, kwargs))
         request = args[0]
         self.requests.append(request)
         outcome = self._outcomes.pop(0)
-        # 例外を決めた回: そのまま送る
+        # 例外を決めた回: そのまま送信する
         if isinstance(outcome, BaseException):
             raise outcome
         status, payload = outcome
-        # 4xx・5xx: urllib と同じく HTTPError を送る
+        # 4xx・5xx: urllib と同じく HTTPError を送信する
         if status >= 400:
             raise urllib.error.HTTPError(
                 request.full_url,
@@ -82,7 +82,7 @@ class _StepClock:
         self._step = step
 
     def __call__(self) -> float:
-        """今の時刻を返してから進める。"""
+        """今の時刻を返却してから進める。"""
         current = self._now
         self._now += self._step
         return current
@@ -94,7 +94,7 @@ def _refused() -> urllib.error.URLError:
 
 
 def _make(opener: _FakeOpener, sleeps: list[float] | None = None, clock: Any = None) -> VoicePasteTranscriber:
-    """偽の opener と、待った秒数を控える sleep と時計で実装を作る。"""
+    """偽の opener と、待った秒数を記録する sleep と時計で実装を作る。"""
     recorded = [] if sleeps is None else sleeps
     return VoicePasteTranscriber(
         base_url=BASE_URL,
@@ -105,7 +105,7 @@ def _make(opener: _FakeOpener, sleeps: list[float] | None = None, clock: Any = N
 
 
 def test_presets() -> None:
-    """一覧を返す（正常系）。"""
+    """一覧を返却する（正常系）。"""
     # 準備
     opener = _FakeOpener((200, {"presets": ["一般", "開発"], "active": "一般"}))
     target = _make(opener)
@@ -138,7 +138,7 @@ def test_presets_when_unavailable(outcome: Any, error: type[Exception]) -> None:
 
 
 def test_transcribe() -> None:
-    """依頼して終わるまで待ち、起こした文字を返す（正常系）。"""
+    """依頼して終わるまで待ち、作成した文字を返却する（正常系）。"""
     # 準備
     opener = _FakeOpener(
         (202, {"job_id": "j1"}),
@@ -258,7 +258,7 @@ def test_transcribe_when_progressing() -> None:
 
 
 def test_request() -> None:
-    """待ちの上限をキーワードで渡し、本文を置き換えない（正常系）。"""
+    """待ちの上限をキーワードで引き渡し、本文を置き換えない（正常系）。"""
     # 準備
     opener = _FakeOpener((200, {}))
     target = _make(opener)
@@ -272,7 +272,7 @@ def test_request() -> None:
 
 
 def test_request_when_http_error() -> None:
-    """4xx・5xx もステータスと本文で返す（正常系）。"""
+    """4xx・5xx もステータスと本文で返却する（正常系）。"""
     # 準備
     target = _make(_FakeOpener((400, {"detail": "x"})))
     # 実行

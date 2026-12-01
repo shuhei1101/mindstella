@@ -16,7 +16,7 @@ STATES = (
 )
 
 
-# box-shadow の層ごとに、内側（inset）か、色の無い空の層かを返す
+# box-shadow の層ごとに、内側（inset）か、色の無い空の層かを返却する
 SHADOW_LAYERS_JS = """(e) => getComputedStyle(e).boxShadow.split(/,(?![^(]*\\))/).map((layer) => ({ inset: layer.includes("inset"), empty: layer.includes("rgba(0, 0, 0, 0)") }))"""
 
 
@@ -30,7 +30,7 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
     assert page_errors == []
 
 
-# ボタンの幅と、組の左端からの位置を返す
+# ボタンの幅と、組の左端からの位置を返却する
 _BOXES_JS = """(group) => [...group.querySelectorAll('button')].map((b) => ({
     width: b.getBoundingClientRect().width,
     left: b.getBoundingClientRect().left - group.getBoundingClientRect().left,

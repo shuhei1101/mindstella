@@ -3,7 +3,7 @@
 /** RFC 9457 の problem+json の本文 */
 type Problem = { type: string; title: string; status: number; detail: string };
 
-/** 本文が problem+json の形か */
+/** 本文が problem+json の構造か */
 const isProblem = (data: unknown): data is Problem =>
   typeof data === "object" &&
   data !== null &&
@@ -15,7 +15,7 @@ export class AppError extends Error {
   readonly statusCode: number;
   /** problem+json の `type` の値（problem+json でない本文は空） */
   readonly code: string;
-  /** 応答の本文（`blocked` などの拡張を読む） */
+  /** 応答の本文（`blocked` などの拡張を読み込む） */
   readonly body: unknown;
 
   constructor({ message, statusCode, code, body = null }: { message: string; statusCode: number; code: string; body?: unknown }) {

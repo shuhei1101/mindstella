@@ -53,5 +53,5 @@ export const AtMin: Story = { args: { side: "right", width: 320, min: 320, max: 
 /** 上限の幅。広げる向きにドラッグ・キーを押しても上限のまま */
 export const AtMax: Story = { args: { side: "right", width: 800, min: 320, max: 800, label: "コメントの一覧の幅" } };
 
-/** 指の端末（`pointer: coarse`）。区切りの幅を 44px にし、パネルの端の線を中央に挟む（確かめるときは、区切りを描く幅 901px 以上で pointer: coarse を模して開く） */
+/** 指の端末（`pointer: coarse`）。区切りの幅を 44px にし、パネルの端の線を中央に挟む（確認するときは、区切りを描く幅 901px 以上で pointer: coarse を模して開く） */
 export const Touch: Story = { args: { side: "right", width: 384, min: 320, max: 800, label: "コメントの一覧の幅" } };

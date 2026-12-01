@@ -1,4 +1,4 @@
-"""作業の完了の通知（手番を返す直前の commit の成功で Discord の Webhook へ送信する）の結合テスト。"""
+"""作業の完了の通知（手番を返却する直前の commit の成功で Discord の Webhook へ送信する）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ NO_SEND_WAIT_SEC = 1.0
 # 送信を待つ上限（10 秒）より長く応答しない Mock の待ち秒数
 SLOW_RESPONSE_SEC = 15.0
 
-# 上限を過ぎた失敗の記録を待つ秒数（上限 10 秒に余裕を足す）
+# 上限を過ぎた失敗の記録を待つ秒数（上限 10 秒に余裕を追加する）
 TIMEOUT_LOG_WAIT_SEC = 20.0
 
 # commit の結果が送信を待たずに返ったとみなす秒数
@@ -114,7 +114,7 @@ def _start(world: SessionWorld, webhook: FakeWebhook | None) -> McpServer:
 
 
 def _prepare(world: SessionWorld, server: McpServer) -> Path:
-    """ワークスペースと MindStella のセッションの状態を作り、ワークスペースのフォルダを返す。"""
+    """ワークスペースと MindStella のセッションの状態を作り、ワークスペースのフォルダを返却する。"""
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(
         workspace_id, session=TEST_SESSION_ID, claude_session_id="c-mindstella-test"
@@ -146,12 +146,12 @@ def _reply(server: McpServer, root: Path) -> None:
 
 
 def _hand_back(server: McpServer, root: Path) -> Any:
-    """MindStella のセッションとして、手番を返す直前の commit を呼ぶ。"""
+    """MindStella のセッションとして、手番を返却する直前の commit を呼ぶ。"""
     return server.call("commit", workspace=str(root), summary="質問に答えた", hand_back=True)
 
 
 def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
-    """手番を返す直前の commit が成功したので、1 件送信する（正常系）。"""
+    """手番を返却する直前の commit が成功したので、1 件送信する（正常系）。"""
     # 準備
     world = session_world
     server = _start(world, webhook)

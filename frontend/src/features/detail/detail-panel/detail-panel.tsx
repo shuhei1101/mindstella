@@ -38,6 +38,7 @@ import { useRecords } from "@/shared/hooks/use-records";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { useScreenFilters } from "@/shared/hooks/use-screen-filters";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
+import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { useLocationHighlight } from "@/shared/stores/location-highlight-store";
 import { readBodyScrolls, readPrefs, usePrefs, writeBodyScroll } from "@/shared/stores/prefs-store";
@@ -182,7 +183,7 @@ const ChoosableOptions = ({ id, item }: { id: string; item: Item }) => {
 
 /** 項目に向けたスレッドの件数（送信していない新規スレッドを含む）。配る書き出しでは 0 */
 const useItemThreadCount = (id: string, embedded: boolean): number => {
-  // スレッドは外枠が読む。ここでは読み込みを起こさず、読み込んだ分を使う
+  // スレッドは外枠が読み込む。ここでは読み込みを作成せず、読み込んだ分を使用する
   const threads = useQuery({ ...threadsQuery(), enabled: false });
   const comments = useQuery({ ...commentsQuery(), enabled: !embedded });
   if (embedded) return 0;
@@ -191,8 +192,8 @@ const useItemThreadCount = (id: string, embedded: boolean): number => {
   return itemThreadCount({ threads: threadList, pending, id });
 };
 
-/** 見出しと本文。パネルと全画面が共通で使う */
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+/** 見出しと本文。パネルと全画面が共通で使用する */
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
   const { search, openItem, closeItem, setFull, setHeading, setDiff, fromList, openSibling } = usePreviewSearch();
   const orders = useListOrderStore((state) => state.orders);
@@ -235,14 +236,14 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
   const view = diffView.id === id ? diffView.view : "rendered";
   const [diagram, setDiagram] = useState<Omit<DiagramViewerProps, "onClose"> | null>(null);
   const blockedEdits = useEditSessionStore((state) => state.blocked);
-  // 語の差分の打ち切りの時刻は、描き直す項目と時点ごとに 1 つ
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- 項目と時点が変わるたびに決め直す
+  // 単語の差分の打ち切りの時刻は、描き直す項目と時点ごとに 1 つ
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- 項目と時点が変わるたびに決め修正する
   const deadline = useMemo(() => nextDiffDeadline(), [id, point?.sel]);
   const [display] = useState(bodyDisplayOf);
   const prefs = usePrefs();
-  // 本文の先頭のタイトルが、本文のスクロール領域の上へ外れているか
+  // 本文の先頭のタイトルが、本文のスクロール領域の上へ除外されているか
   const [titleElement, setTitleElement] = useState<HTMLElement | null>(null);
-  // 本文のスクロール領域（下端のコメントの入力が、選んだ箇所の入口を出すかを確かめる）
+  // 本文のスクロール領域（下端のコメントの入力が、選んだ箇所の起点を出すかを確認する）
   const bodyScroller = useCallback(() => titleElement?.closest(".panel-body") ?? null, [titleElement]);
   const [titleOut, setTitleOut] = useState(false);
   useEffect(() => {
@@ -478,20 +479,49 @@ export type DetailPanelProps = {
   id: string;
   index: RecordIndex;
   sibling?: SiblingNavProps | null;
-  /** コメントの一覧から開いたか。真のときはコメントの一覧のグレーアウトの上に出す */
+  /** コメントの一覧から開いたか。真のときは data-raised を付ける */
   raised?: boolean;
+  /** グレーアウトの下にならず、左のパネルと重なり順を競うか */
+  overlapsLeft?: boolean;
 };
 
-export const DetailPanel = ({ id, index, sibling, raised = false }: DetailPanelProps) => {
+export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft = false }: DetailPanelProps) => {
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
+  const front = usePanelFrontStore((state) => state.front === "detail");
+  const bringToFront = usePanelFrontStore((state) => state.bringToFront);
   const viewport = useViewportWidth();
   const max = detailPanelMax(viewport);
   const width = clampWidth(currentDetailWidth({ detailWidth: storedDetail }), DETAIL_PANEL_WIDTH.min, max);
+
+  // 詳細パネルは URL の search で開き・項目を移り、開く経路が 1 つではないため、開いたときと項目が変わったときに前に出す
+  useEffect(() => {
+    bringToFront("detail");
+  }, [id, bringToFront]);
+
   return (
-    <aside aria-label="詳細" data-raised={raised ? "" : undefined} style={{ width }} className={cn("relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!", raised && "lg:z-30")}>
-      <PanelResizer side="left" width={width} min={DETAIL_PANEL_WIDTH.min} max={max} step={DETAIL_PANEL_WIDTH.step} label="詳細パネルの幅" onChange={setDetailWidth} onCommit={commitDetailWidth} />
+    <aside
+      aria-label="詳細"
+      data-raised={raised ? "" : undefined}
+      style={{ width }}
+      className={cn("relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!", overlapsLeft && (front ? "lg:z-35" : "lg:z-30"))}
+      onPointerDownCapture={() => bringToFront("detail")}
+      onFocusCapture={() => bringToFront("detail")}
+    >
+      <PanelResizer
+        side="left"
+        width={width}
+        min={DETAIL_PANEL_WIDTH.min}
+        max={max}
+        step={DETAIL_PANEL_WIDTH.step}
+        label="詳細パネルの幅"
+        onChange={(next) => {
+          bringToFront("detail");
+          setDetailWidth(next);
+        }}
+        onCommit={commitDetailWidth}
+      />
       <DetailContent key={id} id={id} index={index} full={false} sibling={sibling} />
     </aside>
   );

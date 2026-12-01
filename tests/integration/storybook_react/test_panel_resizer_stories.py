@@ -9,13 +9,13 @@ from .storybook_react_fixture_types import OpenStory
 # ドラッグでポインターを動かす幅（px）
 DRAG_PX = 40
 
-# 区切りの帯の幅（マウスの端末・指の端末。px）
+# 区切りのバーの幅（マウスの端末・指の端末。px）
 STRIP_WIDTH_PX = 24
 TOUCH_STRIP_WIDTH_PX = 44
 
 
 def _separator(page: Page) -> Locator:
-    """ストーリーの幅の区切りを返す。"""
+    """ストーリーの幅の区切りを返却する。"""
     return page.get_by_role("separator")
 
 
@@ -33,7 +33,7 @@ def _drag(page: Page, separator: Locator, dx: int) -> None:
 
 
 def _cursor(separator: Locator) -> str:
-    """区切りのカーソルを返す。"""
+    """区切りのカーソルを返却する。"""
     return separator.evaluate("(element) => getComputedStyle(element).cursor")
 
 
@@ -120,7 +120,7 @@ def test_at_max(open_story: OpenStory, page_errors: list[str]) -> None:
 
 
 def test_touch(open_story: OpenStory, page: Page, page_errors: list[str]) -> None:
-    """指の端末（pointer: coarse）では、帯の幅を 44px にしてパネルの端の線を帯の中央に挟む（正常系）。"""
+    """指の端末（pointer: coarse）では、バーの幅を 44px にしてパネルの端の線をバーの中央に挟む（正常系）。"""
     # 準備
     session = page.context.new_cdp_session(page)
     session.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 1})
@@ -137,6 +137,6 @@ def test_touch(open_story: OpenStory, page: Page, page_errors: list[str]) -> Non
     assert panel is not None
     edge = panel.bounding_box()
     assert edge is not None
-    # パネルの右端が帯の中央にある
+    # パネルの右端がバーの中央にある
     assert abs(strip["x"] + strip["width"] / 2 - (edge["x"] + edge["width"])) <= 1
     assert page_errors == []

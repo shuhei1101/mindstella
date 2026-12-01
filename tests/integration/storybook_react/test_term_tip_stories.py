@@ -1,4 +1,4 @@
-"""部品設計『本文の印のツールチップ.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
+"""部品設計『本文のマーカーのツールチップ.tsx』の状態（React の Storybook のストーリー）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import pytest
 from playwright.sync_api import Page
 from .storybook_react_fixture_types import OpenStory
 
-# 部品が描き終わったとみなす要素（描画のライブラリを読んでから描く部品は、読み終わるまで待つ）
+# 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root [popover]:popover-open"
 
 # 部品が描き終わるまで待つ上限ミリ秒
@@ -22,10 +22,10 @@ def _open_ready(open_story: OpenStory, story_id: str) -> Page:
     return page
 
 
-# 位置の比べで許す差（ピクセル）。ツールチップを置いた後に文字の読み込みで本文が 1px ほど動くことがある
+# 位置の比べで許可する差（ピクセル）。ツールチップを配置した後に文字の読み込みで本文が 1px ほど動くことがある
 POSITION_TOLERANCE_PX = 2
 
-# ツールチップの最大の高さ（ピクセル）と、印との間の空き・画面の端から空ける幅（ピクセル）
+# ツールチップの最大の高さ（ピクセル）と、マーカーとの間の空き・画面の端から空ける幅（ピクセル）
 TIP_MAX_HEIGHT_PX = 360
 TIP_GAP_PX = 6
 SCREEN_EDGE_PX = 8
@@ -37,7 +37,7 @@ NARROW_SIZE = {"width": 390, "height": 844}
 # ツールチップ（開いている）
 TIP_OPEN = "#term-tip:popover-open"
 
-# ツールチップの形（役割・種類ごとの見出し・項目のリンク・項目の説明・区切り線）を読む
+# ツールチップの構造（役割・種類ごとの見出し・項目のリンク・項目の説明・区切り線）を読み込む
 READ_SHAPE_SCRIPT = """() => {
   const tip = document.getElementById('term-tip');
   const line = (element) => element === undefined ? null : getComputedStyle(element).borderTopWidth;
@@ -54,7 +54,7 @@ READ_SHAPE_SCRIPT = """() => {
   };
 }"""
 
-# ツールチップと印の枠（小数のまま）・ツールチップの中のスクロールを読む
+# ツールチップとマーカーのブロック（小数のまま）・ツールチップの中のスクロールを読み込む
 READ_BOX_SCRIPT = """() => {
   const tip = document.getElementById('term-tip');
   const box = tip.getBoundingClientRect();
@@ -68,7 +68,7 @@ READ_BOX_SCRIPT = """() => {
 
 
 def _open_tip(open_story: OpenStory, story_id: str) -> Page:
-    """ストーリーを開き、ツールチップが開いて置き場所が決まるのを待つ。"""
+    """ストーリーを開き、ツールチップが開いて配置先が決定するのを待つ。"""
     page = open_story(story_id)
     page.wait_for_selector(TIP_OPEN)
     page.wait_for_timeout(300)
@@ -76,7 +76,7 @@ def _open_tip(open_story: OpenStory, story_id: str) -> Page:
 
 
 def test_term_only(open_story: OpenStory) -> None:
-    """用語だけに一致した印。今と同じく用語・ID・意味を出し、役割は tooltip で、見出し・区切り線・リンクを持たない（正常系）。"""
+    """用語だけに一致したマーカー。今と同じく用語・ID・意味を出し、役割は tooltip で、見出し・区切り線・リンクを持たない（正常系）。"""
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--term-only")
     # 検証
@@ -89,7 +89,7 @@ def test_term_only(open_story: OpenStory) -> None:
 
 
 def test_few(open_story: OpenStory) -> None:
-    """用語・資料・調査に 1 件ずつ一致した印。種類ごとの見出しと区切り線で分け、全てのタイトルがリンクになる（正常系）。"""
+    """用語・資料・調査に 1 件ずつ一致したマーカー。種類ごとの見出しと区切り線で分け、全てのタイトルがリンクになる（正常系）。"""
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--few")
     # 検証
@@ -101,7 +101,7 @@ def test_few(open_story: OpenStory) -> None:
 
 
 def test_several_terms(open_story: OpenStory) -> None:
-    """用語 2 件だけに一致した印。「用語 2」の見出しの下に 2 件を区切り線で分けて並べ、それぞれ用語・ID・意味を出してタイトルをリンクにし、役割は付けない（正常系）。"""
+    """用語 2 件だけに一致したマーカー。「用語 2」の見出しの下に 2 件を区切り線で分けて並べ、それぞれ用語・ID・意味を出してタイトルをリンクにし、役割は付けない（正常系）。"""
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--several-terms")
     # 検証
@@ -115,7 +115,7 @@ def test_several_terms(open_story: OpenStory) -> None:
 
 
 def test_doc_only(open_story: OpenStory) -> None:
-    """資料 1 件だけに一致した印。「資料 1」の見出しの下に 1 件（正常系）。"""
+    """資料 1 件だけに一致したマーカー。「資料 1」の見出しの下に 1 件（正常系）。"""
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--doc-only")
     # 検証
@@ -138,7 +138,7 @@ def test_no_description(open_story: OpenStory) -> None:
 
 
 def test_many(open_story: OpenStory) -> None:
-    """用語 1・資料 6・調査 1 に一致した印。最大の高さ（360px）で止まり、印の上に出し、中をスクロールして末尾の調査まで読める（正常系）。"""
+    """用語 1・資料 6・調査 1 に一致したマーカー。最大の高さ（360px）で止まり、マーカーの上に出し、中をスクロールして末尾の調査まで読み込める（正常系）。"""
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--many")
     page.wait_for_function("document.getElementById('term-tip').scrollTop > 0")
@@ -154,7 +154,7 @@ def test_many(open_story: OpenStory) -> None:
 
 
 def test_below(open_story: OpenStory) -> None:
-    """印の上に収まらない。印の下に出す（正常系）。"""
+    """マーカーの上に収まらない。マーカーの下に出す（正常系）。"""
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--below")
     # 検証
@@ -164,8 +164,8 @@ def test_below(open_story: OpenStory) -> None:
 
 
 def test_shrunk(page: Page, open_story: OpenStory) -> None:
-    """上下どちらにも収まらない。広い側（上）に出して、印との 6px と画面の端の 8px を除いた高さに縮め、下端を印に留め、中をスクロールする（正常系）。"""
-    # 準備（印の位置は描くときの画面の高さで決まるので、高さを変えてから開く）
+    """上下どちらにも収まらない。広い側（上）に出して、マーカーとの 6px と画面の端の 8px を除いた高さに縮め、下端をマーカーに留め、中をスクロールする（正常系）。"""
+    # 準備（マーカーの位置は描くときの画面の高さで決定するので、高さを変えてから開く）
     page.set_viewport_size(SHORT_SIZE)
     # 実行
     _open_tip(open_story, "shared-termtip--shrunk")
@@ -180,7 +180,7 @@ def test_shrunk(page: Page, open_story: OpenStory) -> None:
 
 
 def test_link_focus(open_story: OpenStory) -> None:
-    """印から Tab で中の最初のリンクへ移った。印の色の輪でフォーカスを示す（正常系）。"""
+    """マーカーから Tab で中の最初のリンクへ移った。マーカーの色の輪でフォーカスを示す（正常系）。"""
     # 準備・実行
     page = _open_tip(open_story, "shared-termtip--link-focus")
     # 検証
@@ -193,7 +193,7 @@ def test_link_focus(open_story: OpenStory) -> None:
 
 def test_long_narrow(page: Page, open_story: OpenStory) -> None:
     """長いタイトル・説明を幅 390px で出す。折り返し、画面の端から 8px の内側に収まり、横にあふれない（正常系）。"""
-    # 準備（ツールチップの幅は描くときの画面の幅で決まるので、幅を変えてから開く）
+    # 準備（ツールチップの幅は描くときの画面の幅で決定するので、幅を変えてから開く）
     page.set_viewport_size(NARROW_SIZE)
     # 実行
     _open_tip(open_story, "shared-termtip--long-narrow")

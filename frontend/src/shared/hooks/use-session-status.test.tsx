@@ -20,7 +20,7 @@ describe("toSessionStatus", () => {
 });
 
 describe("useSessionStatus", () => {
-  // 状態を取得し、再起動して取得し直す（正常系）
+  // 状態を取得し、再起動して再取得する（正常系）
   test("use_session_status", async () => {
     // 準備
     server.use(http.get("*/api/session", () => HttpResponse.json({ status: "crashed", last_error: "x", waiting: 0, warnings: [] })));

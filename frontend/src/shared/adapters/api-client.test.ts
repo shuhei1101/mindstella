@@ -14,7 +14,7 @@ describe("apiClient", () => {
     vi.restoreAllMocks();
   });
 
-  // 成功の本文を返す（正常系）
+  // 成功の本文を返却する（正常系）
   test("api_client", async () => {
     // 準備
     server.use(http.get("/api/example", () => HttpResponse.json({ value: 1 })));

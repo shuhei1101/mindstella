@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from claude_pane_fixtures import started_at
 from session_fixtures import SessionWorld, wait_until
@@ -20,12 +21,15 @@ WEBHOOK_FILE_ENV = "MINDSTELLA_DISCORD_WEBHOOK_FILE"
 
 # エージェントフローの配信元の ID と、起動した常駐サーバーのプラグインの配信の設定
 AGENT_FLOWS_SOURCE = "mindstella-agent-flows"
-CURRENT_AGENT_FLOWS_CONFIG = str(REPO_ROOT / "plugins" / "mindstella" / "agent-flows" / "dev-docs.yaml")
+CURRENT_AGENT_FLOWS_CONFIG = str(REPO_ROOT / "plugins" / "mindstella" / "agent-flows" / "project-index.yaml")
 
 # 更新の前のプラグインの配信の設定
 OLD_AGENT_FLOWS_CONFIG = "/old/plugin/agent-flows/dev-docs.yaml"
 
-# 待ち受けの後のスレッドが要求を出し終えるまで、追加の要求が来ないことを確かめて待つ秒数
+# プラグインが持つ最初の決まりのファイル
+INITIAL_RULES_FILE = REPO_ROOT / "plugins" / "mindstella" / "content" / "initial-rules.yaml"
+
+# 待ち受けの後のスレッドが要求を出し終えるまで、追加の要求が来ないことを確認して待つ秒数
 SETTLE_SEC = 1.0
 
 
@@ -39,7 +43,7 @@ def webhook() -> Iterator[FakeWebhook]:
 
 
 def _prepare_workspaces(world: SessionWorld, *names: str) -> list[str]:
-    """常駐サーバーを 1 度起動してワークスペースを作り、常駐サーバーを止めて ID を返す。"""
+    """常駐サーバーを 1 度起動してワークスペースを作り、常駐サーバーを止めて ID を返却する。"""
     server = world.start()
     # ID の一覧が無いので、待ち受けの前の作り直しと待ち受けの後の確認の GET が 2 件届いてから作る
     # （後から届く要求を次の起動の分と混ぜない）
@@ -51,7 +55,7 @@ def _prepare_workspaces(world: SessionWorld, *names: str) -> list[str]:
 
 
 def _webhook_env(world: SessionWorld, webhook: FakeWebhook) -> dict[str, str]:
-    """Webhook の URL を記載した設定のファイルを置き、常駐サーバーへ指定する環境変数を返す。"""
+    """Webhook の URL を記載した設定のファイルを配置し、常駐サーバーへ指定する環境変数を返却する。"""
     path = world.root / "webhook.ini"
     path.write_text(f"{webhook.url}\n", encoding="utf-8")
     return {WEBHOOK_FILE_ENV: str(path)}
@@ -144,7 +148,7 @@ def test_normal_when_plugin_updated(session_world: SessionWorld) -> None:
     patch_calls: list[int] = []
 
     def patch_once_conflict(path: str, body: Any) -> tuple[int, Any]:
-        """最初の PATCH だけ版が更新前として 409 を返却し、2 回目からは Mock の処理に任せる。"""
+        """最初の PATCH だけバージョンが更新前として 409 を返却し、2 回目からは Mock の処理に任せる。"""
         patch_calls.append(1)
         if len(patch_calls) == 1:
             return 409, {"current": str(world.pi.version)}
@@ -197,7 +201,7 @@ def test_error_when_project_index_down(session_world: SessionWorld) -> None:
 
 
 def test_error_when_ids_unreadable(session_world: SessionWorld) -> None:
-    """読めない workspaces.yaml を書き換えず、照合を飛ばして待ち受ける（異常系）。"""
+    """読み込めない workspaces.yaml を書き換えず、照合を飛ばして待ち受ける（異常系）。"""
     # 準備
     world = session_world
     world.state_root.mkdir(parents=True, exist_ok=True)
@@ -208,3 +212,42 @@ def test_error_when_ids_unreadable(session_world: SessionWorld) -> None:
     assert world.api("GET", "/_admin/status")[0] == 200
     assert _ids_file(world).read_text(encoding="utf-8") == "ids: [a, b\n"
     assert "mindstella.startup.ids_unreadable" in server.stderr_text()
+
+
+def _rules_file(world: SessionWorld) -> Path:
+    """常駐サーバーに渡す `XDG_CONFIG_HOME` の下の共通の毎回守らせる決まりのファイル。"""
+    return world.root / "config" / "mindstella" / "rules.yaml"
+
+
+def test_normal_when_session_rules_missing(session_world: SessionWorld) -> None:
+    """共通の決まりのファイルが無ければ、プラグインが持つ最初の決まりで作る（正常系）。"""
+    # 準備
+    world = session_world
+    path = _rules_file(world)
+    assert not path.exists()
+    # 実行
+    server = world.start()
+    # 検証
+    assert path.read_bytes() == INITIAL_RULES_FILE.read_bytes(), server.stderr_text()
+    rules = yaml.safe_load(path.read_text(encoding="utf-8"))["rules"]
+    assert len(rules) == 3
+    assert all(set(rule) == {"content"} and rule["content"] for rule in rules)
+    status, _body = world.api("GET", "/workspaces")
+    assert status == 200
+
+
+def test_normal_when_session_rules_exist(session_world: SessionWorld) -> None:
+    """共通の決まりのファイルがあれば、中身が空でも書き換えない（正常系）。"""
+    # 準備
+    world = session_world
+    path = _rules_file(world)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("", encoding="utf-8")
+    before_mtime = path.stat().st_mtime_ns
+    # 実行
+    world.start()
+    # 検証
+    status, _body = world.api("GET", "/workspaces")
+    assert status == 200
+    assert path.read_text(encoding="utf-8") == ""
+    assert path.stat().st_mtime_ns == before_mtime

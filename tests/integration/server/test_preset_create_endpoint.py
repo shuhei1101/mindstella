@@ -16,7 +16,7 @@ from .preset_helpers import eq, read_settings, tags, with_presets
 # 画面からのプリセットの作成のパス
 PRESETS_PATH = "/api/presets"
 
-# 書き換えてから知らせが届くまでを待つ上限秒数
+# 書き換えてから通知が届くまでを待つ上限秒数
 CHANGED_WITHIN_SEC = 2
 
 
@@ -26,7 +26,7 @@ def _post(url: str, payload: dict[str, Any], **headers: str) -> Any:
 
 
 def _config_bytes(root: Path) -> bytes:
-    """config.yaml の中身をそのまま読む。"""
+    """config.yaml の中身をそのまま読み込む。"""
     return (root / RECORD_DIR / "config.yaml").read_bytes()
 
 
@@ -37,7 +37,7 @@ def test_normal(
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
-    """プリセットを末尾に追加し、該当する件数を返す（正常系）。"""
+    """プリセットを末尾に追加し、該当する件数を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", tags=tags("画面", "廃止")),
@@ -82,7 +82,7 @@ def test_error_when_value_invalid(
     payload: dict[str, Any],
     key: str,
 ) -> None:
-    """空の名前・空の束の式・受け付けないキーは書かない（異常系）。"""
+    """空の名前・空の束の式・受け付けないキーは書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)
@@ -98,7 +98,7 @@ def test_error_when_value_invalid(
 def test_error_when_origin_mismatch(
     make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]
 ) -> None:
-    """別のサイトのページからは書かない（異常系）。"""
+    """別のサイトのページからは書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)
@@ -135,7 +135,7 @@ def test_error_when_name_taken(
 def test_error_when_content_type_mismatch(
     make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]
 ) -> None:
-    """JSON でない本文は読まずに書かない（異常系）。"""
+    """JSON でない本文は読み込まずに書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)
@@ -158,7 +158,7 @@ def test_error_when_write_fails(
     serve_preview: Callable[[Path], str],
     lock_dirs: LockDirs,
 ) -> None:
-    """ワークスペースのフォルダに書けないと、理由を返して何も変えない（異常系）。"""
+    """ワークスペースのフォルダに書き込めないと、理由を返却して何も変えない（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)
@@ -179,7 +179,7 @@ def test_error_when_config_invalid(
     valid_settings: dict[str, Any],
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """今の config.yaml がスキーマに合わないと、合わない箇所を返して何も書かない（異常系）。"""
+    """今の config.yaml がスキーマに合わないと、合わない箇所を返却して何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)

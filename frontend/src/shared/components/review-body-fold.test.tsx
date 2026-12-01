@@ -3,11 +3,11 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { ReviewBodyFold } from "@/shared/components/review-body-fold";
 
-/** 描いた本文の高さを、行の高さ × 行数として返す */
+/** 描いた本文の高さを、行の高さ × 行数として返却する */
 const stubHeight = (lines: number) => {
   vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(lines * 20);
   const original = window.getComputedStyle.bind(window);
-  // 行の高さだけを差し替え、ほかの値は元の計算を返す（Testing Library が名前の計算に使う）
+  // 行の高さだけを差し替え、ほかの値は元の計算を返却する（Testing Library が名前の計算に使用する）
   vi.spyOn(window, "getComputedStyle").mockImplementation((element) => new Proxy(original(element), {
       get: (target, key) => {
         if (key === "lineHeight") return "20px";

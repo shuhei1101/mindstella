@@ -55,3 +55,4 @@ install: |-
 limitations:
   - item: 用途
     content: 本文の差分の塊を分ける `marked.lexer` だけに使い、HTML には描かない（`marked.parse` は本文中の HTML をそのまま通すため、使うときは無害化が要る）
+visibility: internal

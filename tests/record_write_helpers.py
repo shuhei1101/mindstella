@@ -1,6 +1,6 @@
-"""結合テストが記録を project-index の `write_docs` と同じ書き方で書き換え、変更の検知に変更履歴を積ませる関数。
+"""結合テストが記録を project-index の `write_docs` と同じ記載方法で書き換え、変更の検知に変更履歴を追加させる関数。
 
-ID は `next_id` で取り、種類ごとの YAML と本文のファイルを一時ファイルに書いて置き換える。書き換えは
+ID は `next_id` で取り、種類ごとの YAML と本文のファイルを一時ファイルに書き込んで置き換える。書き換えは
 MindStella のセッションの応答の途中として行い、変更の検知が `ai` の変更として記録するまで待つ
 （`McpServer.write_as_ai`）。
 """
@@ -16,12 +16,12 @@ from typing import Any
 import yaml
 from workspace_fixtures import KIND_FILES, McpServer, ToolResult
 
-# 項目に渡すと本文のファイルに書く、本文の原文のキー → 本文のファイルの拡張子
+# 項目に引き渡すと本文のファイルに書き込む、本文の原文のキー → 本文のファイルの拡張子
 BODY_KEYS = {"body_markdown": ".mark.md", "body_html": ".html"}
 
 
 def server_of(call_tool: Callable[..., ToolResult]) -> McpServer:
-    """fixture `call_tool`（`McpServer.call`）から、ツールを呼ぶ常駐サーバーを返す。"""
+    """fixture `call_tool`（`McpServer.call`）から、ツールを呼ぶ常駐サーバーを返却する。"""
     server = getattr(call_tool, "__self__", None)
     assert isinstance(server, McpServer), "call_tool は McpServer.call を渡してください"
     return server
@@ -35,10 +35,10 @@ def write_items(
     update: Mapping[str, Mapping[str, Any]] | None = None,
     remove: Sequence[str] = (),
 ) -> list[str]:
-    """項目を足す・直す・消す書き換えを 1 回で書き、変更の検知が記録し終えるまで待って、足した項目の ID を返す。
+    """項目を追加する・修正する・削除する書き換えを 1 回で書き込み、変更の検知が記録し終えるまで待って、追加した項目の ID を返却する。
 
-    add は (種類, 項目) の並び、update は ID → 重ねるキー、remove は消す ID の並び。項目の
-    `body_markdown`・`body_html` は直下の `docs/{ID}.mark.md`・`docs/{ID}.html` に書き、項目の `body` にそのパスを入れる。
+    add は (種類, 項目) の並び、update は ID → 重ねるキー、remove は削除する ID の並び。項目の
+    `body_markdown`・`body_html` は直下の `docs/{ID}.mark.md`・`docs/{ID}.html` に書き込み、項目の `body` にそのパスを入れる。
     """
     new_ids = [_next_id(call_tool, workspace, kind) for kind, _ in add]
 
@@ -47,7 +47,7 @@ def write_items(
         texts: dict[Path, str | None] = {}
 
         def _items(item_id: str) -> list[dict[str, Any]]:
-            """ID の種類の YAML の items を、1 回だけ読んで返す。"""
+            """ID の種類の YAML の items を、1 回だけ読み込んで返却する。"""
             name = KIND_FILES[item_id[0]]
             if name not in files:
                 path = records / name
@@ -55,15 +55,15 @@ def write_items(
                 files[name] = list((loaded or {}).get("items", []))
             return files[name]
 
-        # 足す: 取った ID を付けて末尾に並べる
+        # 追加する: 取った ID を付けて末尾に並べる
         for item_id, (_kind, item) in zip(new_ids, add, strict=True):
             _items(item_id).append(_with_body({"id": item_id, **item}, records, texts))
-        # 直す: 渡したキーを重ねる
+        # 修正する: 引き渡したキーを重ねる
         for item_id, changes in (update or {}).items():
             items = _items(item_id)
             index = next(index for index, item in enumerate(items) if item["id"] == item_id)
             items[index] = _with_body({**items[index], **changes}, records, texts)
-        # 消す: 項目と本文のファイルを消す
+        # 削除する: 項目と本文のファイルを削除する
         for item_id in remove:
             items = _items(item_id)
             removed = next(item for item in items if item["id"] == item_id)
@@ -83,19 +83,19 @@ def write_items(
 
 
 def write_tool(call_tool: Callable[..., ToolResult], name: str, **arguments: Any) -> ToolResult:
-    """`add`・`update`・`remove` を記録の書き換え（write_items）にし、それ以外はツールを呼んで結果を返す。
+    """`add`・`update`・`remove` を記録の書き換え（write_items）にし、それ以外はツールを呼んで結果を返却する。
 
     `add` は `kind`・`item`、`update` は `id`・`item`、`remove` は `id` を受け、結果の `data` に `{"id": 項目の ID}` を入れる。
     """
     workspace = arguments["workspace"]
-    # 項目を足す: next_id で取った ID を返す
+    # 項目を追加する: next_id で取った ID を返却する
     if name == "add":
         item_id = write_items(call_tool, workspace, add=[(arguments["kind"], arguments["item"])])[0]
-    # 項目を直す
+    # 項目を修正する
     elif name == "update":
         write_items(call_tool, workspace, update={arguments["id"]: arguments["item"]})
         item_id = arguments["id"]
-    # 項目を消す
+    # 項目を削除する
     elif name == "remove":
         write_items(call_tool, workspace, remove=[arguments["id"]])
         item_id = arguments["id"]
@@ -107,7 +107,7 @@ def write_tool(call_tool: Callable[..., ToolResult], name: str, **arguments: Any
 
 
 def call_or_write(call_tool: Callable[..., ToolResult], name: str, **arguments: Any) -> dict[str, Any]:
-    """write_tool を呼び、エラーならテストを止めて結果の `data` を返す。"""
+    """write_tool を呼び、エラーならテストを止めて結果の `data` を返却する。"""
     result = write_tool(call_tool, name, **arguments)
     assert result.is_error is False, result.text
     assert result.data is not None
@@ -123,11 +123,11 @@ def _next_id(call_tool: Callable[..., ToolResult], workspace: str, kind: str) ->
 
 
 def _with_body(item: dict[str, Any], records: Path, texts: dict[Path, str | None]) -> dict[str, Any]:
-    """本文の原文のキーを外して本文のファイルに書く分へ回し、`body` に本文のパスを入れた項目を返す。"""
+    """本文の原文のキーを除外して本文のファイルに書き込む分へ回し、`body` に本文のパスを入れた項目を返却する。"""
     result = dict(item)
     for key, suffix in BODY_KEYS.items():
         text = result.pop(key, None)
-        # 本文の原文を渡していない: 本文はそのまま
+        # 本文の原文を引き渡していない: 本文はそのまま
         if text is None:
             continue
         body = f"../docs/{result['id']}{suffix}"
@@ -137,7 +137,7 @@ def _with_body(item: dict[str, Any], records: Path, texts: dict[Path, str | None
 
 
 def _replace(path: Path, text: str | None) -> None:
-    """一時ファイルに書いて置き換える（None はファイルを消す）。"""
+    """一時ファイルに書き込んで置き換える（None はファイルを削除する）。"""
     if text is None:
         path.unlink(missing_ok=True)
         return

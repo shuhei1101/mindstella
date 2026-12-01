@@ -19,5 +19,7 @@ export interface Records {
   logs: ItemList;
   derived: Derived;
   built_at: string;
+  /** お気に入りの項目の ID（登録した順。記録に無い ID も含む） */
+  favorites?: string[];
   [key: string]: unknown;
  }

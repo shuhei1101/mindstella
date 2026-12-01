@@ -25,15 +25,15 @@ def ne(*values: str) -> dict[str, Any]:
 
 
 def with_presets(settings: dict[str, Any], *entries: dict[str, Any]) -> dict[str, Any]:
-    """設定に presets を加えた辞書を返す。"""
+    """設定に presets を加えた辞書を返却する。"""
     return {**settings, "presets": list(entries)}
 
 
 def read_settings(root: Path) -> dict[str, Any]:
-    """config.yaml を読む。"""
+    """config.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
 
 def config_text(root: Path) -> str:
-    """config.yaml の中身をそのまま読む。"""
+    """config.yaml の中身をそのまま読み込む。"""
     return (root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8")

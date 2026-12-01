@@ -386,3 +386,4 @@ uses:
   - component: CMP-489-42#
     how: '`pending` の書き換えていない本文を描いて畳み、開閉のボタンを本文の下の行に置く'
 refs: []
+visibility: internal

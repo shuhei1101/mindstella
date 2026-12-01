@@ -1,15 +1,15 @@
-// 描画のライブラリ（mdmark・mermaid・marked・jsdiff）を読む。mdmark は『記録の取得』の `mdmark_ref` から `integrity` なしで、それ以外はプラグインの libraries.json の URL から `integrity` で確かめて読む。配る書き出しは HTML が中に持つ配布ファイルを読む
+// 描画のライブラリ（mdmark・mermaid・marked・jsdiff）を読み込む。mdmark は『記録の取得』の `mdmark_ref` から `integrity` なしで、それ以外はプラグインの libraries.json の URL から `integrity` で確認して読み込む。配る書き出しは HTML が中に持つ配布ファイルを読み込む
 import { useSyncExternalStore } from "react";
 
 import libraryRows from "../../../../plugins/mindstella/skills/mindmap/preview/libraries.json";
 
-/** jsDelivr の mdmark の `dist/` の URL の形（`{ref}` に『記録の取得』の `mdmark_ref`。受ける前は `develop`） */
+/** jsDelivr の mdmark の `dist/` の URL の構造（`{ref}` に『記録の取得』の `mdmark_ref`。受ける前は `develop`） */
 export const MDMARK_CDN_BASE = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@{ref}/dist";
 
-/** ref を受ける前（前の版の配信が `mdmark_ref` を返さないときも）に読む mdmark のブランチ */
+/** ref を受ける前（前のバージョンの配信が `mdmark_ref` を返却しないときも）に読み込む mdmark のブランチ */
 const MDMARK_FALLBACK_REF = "develop";
 
-/** mdmark の `mount` の `config.map`（mdmark の設定の `map` と同じ形） */
+/** mdmark の `mount` の `config.map`（mdmark の設定の `map` と同じ構造） */
 export type MdmarkMapConfig = Record<string, unknown>;
 
 /** 『記録の取得』の `settings.mdmark` */
@@ -18,28 +18,28 @@ export type MdmarkSettings = { version?: string; map?: MdmarkMapConfig };
 let mdmarkRef = MDMARK_FALLBACK_REF;
 let mdmarkMap: MdmarkMapConfig | undefined;
 
-/** 『記録の取得』の `settings.mdmark` と `mdmark_ref` を受け取り、mdmark を読む URL（`mdmark_ref`。無ければ `develop`）と `mount` に指定する `map` を決める。読み始めた後に違う ref を受けたら、次に開いた画面から使う */
+/** 『記録の取得』の `settings.mdmark` と `mdmark_ref` を受け取り、mdmark を読み込む URL（`mdmark_ref`。無ければ `develop`）と `mount` に指定する `map` を決める。読み込み始めた後に違う ref を受けたら、次に開いた画面から使用する */
 export const setMdmarkSettings = (settings: MdmarkSettings | undefined, ref: string | undefined): void => {
   mdmarkRef = ref ?? MDMARK_FALLBACK_REF;
   mdmarkMap = settings?.map;
 };
 
-/** `setMdmarkSettings` で決めた mdmark の JavaScript と CSS の URL を返す（ref を受けていなければ `develop`） */
+/** `setMdmarkSettings` で決めた mdmark の JavaScript と CSS の URL を返却する（ref を受けていなければ `develop`） */
 export const mdmarkUrls = (): { js: string; css: string } => {
   const base = MDMARK_CDN_BASE.replace("{ref}", mdmarkRef);
   return { js: `${base}/index.js`, css: `${base}/index.css` };
 };
 
-/** `setMdmarkSettings` で受けた `map`（`mount` の `config.map` に渡す）を返す */
+/** `setMdmarkSettings` で受けた `map`（`mount` の `config.map` に引き渡す）を返却する */
 export const mdmarkMapConfig = (): MdmarkMapConfig | undefined => mdmarkMap;
 
-/** URL の ES モジュールを読む関数（単体テストで差し替える） */
+/** URL の ES モジュールを読み込む関数（単体テストで差し替える） */
 type ImportModule = (url: string) => Promise<unknown>;
 
 const importByUrl: ImportModule = (url) => import(/* @vite-ignore */ url) as Promise<unknown>;
 let importModule: ImportModule = importByUrl;
 
-/** script 要素で読むライブラリの名前 */
+/** script 要素で読み込むライブラリの名前 */
 type ScriptLibraryName = "marked" | "mermaid" | "jsdiff";
 
 /** libraries.json の package と、画面が引くライブラリの名前の対応 */
@@ -48,7 +48,7 @@ const PACKAGE_NAMES = { marked: "marked", mermaid: "mermaid", diff: "jsdiff" } a
 /** libraries.json の 1 行 */
 type LibraryRow = { package: string; url: string; integrity: string; global: string };
 
-/** script 要素で読むライブラリの URL・integrity と、読めたときに置かれるグローバルの名前（プラグインの libraries.json を名前で引ける形にしたもの） */
+/** script 要素で読み込むライブラリの URL・integrity と、読み込めたときに配置されるグローバルの名前（プラグインの libraries.json を名前で引ける構造にしたもの） */
 export const LIBRARIES = Object.fromEntries(
   (libraryRows as LibraryRow[]).map((row) => [PACKAGE_NAMES[row.package as keyof typeof PACKAGE_NAMES], { url: row.url, integrity: row.integrity, global: row.global }]),
 ) as Record<ScriptLibraryName, { url: string; integrity: string; global: string }>;
@@ -59,7 +59,7 @@ export type LibraryName = ScriptLibraryName | "mdmark";
 /** 読み込みの状態 */
 export type LibraryStatus = "loading" | "ready" | "failed";
 
-/** hook が返す状態 */
+/** hook が返却する状態 */
 export type LibraryState = { status: LibraryStatus; library: unknown };
 
 const loading = new Map<LibraryName, Promise<unknown>>();
@@ -71,7 +71,7 @@ const notify = (): void => {
   for (const listener of listeners) listener();
 };
 
-/** script 要素で読み、置かれたグローバルを返す。グローバルが既にあれば（配る書き出しの中身を持つ script 要素が置いたもの）それを返す */
+/** script 要素で読み込み、配置されたグローバルを返却する。グローバルが既にあれば（配る書き出しの中身を持つ script 要素が配置したもの）それを返却する */
 const loadScript = (name: ScriptLibraryName): Promise<unknown> =>
   new Promise((resolve, reject) => {
     const { url, integrity, global } = LIBRARIES[name];
@@ -109,7 +109,7 @@ const importText = async (text: string): Promise<unknown> => {
   }
 };
 
-/** 配る書き出しの、中身を持つ mdmark を読み、部品の読み込みを中身へ差し替える */
+/** 配る書き出しの、中身を持つ mdmark を読み込み、部品の読み込みを中身へ差し替える */
 const loadEmbeddedMdmark = async (embedded: Element): Promise<unknown> => {
   const library = (await importText(embedded.textContent ?? "")) as { setPartModuleLoader?: (name: string, load: () => Promise<unknown>) => void };
   for (const name of MDMARK_PART_NAMES) {
@@ -121,7 +121,7 @@ const loadEmbeddedMdmark = async (embedded: Element): Promise<unknown> => {
   return library;
 };
 
-/** 設定のバージョンの mdmark の CSS を link で読み、JavaScript を `integrity` なしで読む。配る書き出しは中身を持つ mdmark を読む */
+/** 設定のバージョンの mdmark の CSS を link で読み込み、JavaScript を `integrity` なしで読み込む。配る書き出しは中身を持つ mdmark を読み込む */
 const loadMdmark = async (): Promise<unknown> => {
   const embedded = document.getElementById(MDMARK_EMBEDDED_ID);
   if (embedded !== null) return await loadEmbeddedMdmark(embedded);
@@ -136,7 +136,7 @@ const loadMdmark = async (): Promise<unknown> => {
   return await importModule(js);
 };
 
-/** 1 つのライブラリを 1 度だけ読み、結果を返す。読めなかったら代わりを読まず null を返す */
+/** 1 つのライブラリを 1 度だけ読み込み、結果を返却する。読み込めなかったら代わりを読み込まず null を返却する */
 export const loadLibrary = (name: LibraryName): Promise<unknown> => {
   const started = loading.get(name);
   if (started !== undefined) return started;
@@ -156,10 +156,10 @@ export const loadLibrary = (name: LibraryName): Promise<unknown> => {
   return promise;
 };
 
-/** 読めたライブラリを返す。読めていなければ null */
+/** 読み込めたライブラリを返却する。読み込めていなければ null */
 export const getLibrary = (name: LibraryName): unknown => loaded.get(name) ?? null;
 
-/** 読み込みの状態を返す */
+/** 読み込みの状態を返却する */
 export const libraryState = (name: LibraryName): LibraryStatus => {
   if (loaded.has(name)) return "ready";
   return failed.has(name) ? "failed" : "loading";
@@ -170,7 +170,7 @@ const subscribe = (listener: () => void): (() => void) => {
   return () => listeners.delete(listener);
 };
 
-/** ライブラリを読み始め、読み込みの状態を返す */
+/** ライブラリを読み込み始め、読み込みの状態を返却する */
 export const useLibrary = (name: LibraryName): LibraryState => {
   void loadLibrary(name);
   const status = useSyncExternalStore(subscribe, () => libraryState(name));
@@ -178,7 +178,7 @@ export const useLibrary = (name: LibraryName): LibraryState => {
   return { status, library: status === "ready" ? getLibrary(name) : null };
 };
 
-/** テストの間で読み込みの状態と mdmark の設定を消す */
+/** テストの間で読み込みの状態と mdmark の設定を削除する */
 export const resetLibrariesForTest = (): void => {
   loading.clear();
   loaded.clear();

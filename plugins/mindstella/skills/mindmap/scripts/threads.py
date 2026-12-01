@@ -72,11 +72,11 @@ class Post:
     created: str
     # AI の既読
     read: bool
-    # 利用者の既読（AI の書き込みは偽で足し、利用者の書き込みは真で足す。画面で開くと真になる）
+    # 利用者の既読（AI の書き込みは偽で追加し、利用者の書き込みは真で追加する。画面で開くと真になる）
     seen: bool
-    # 利用者の書き込みを AI が取り込んだ日時（取り込んでいなければ None。AI の書き込みはキーを書かない）
+    # 利用者の書き込みを AI が取り込んだ日時（取り込んでいなければ None。AI の書き込みはキーを書き込まない）
     taken: str | None = None
-    # 送ったレビュー中のコメントの ID（まとめて送る途中で落ちたとき二重に足さないために持つ。無ければキーを書かない）
+    # 送信したレビュー中のコメントの ID（まとめて送信する途中で落ちたとき二重に追加しないために持つ。無ければキーを書き込まない）
     comment: str | None = None
 
 
@@ -86,7 +86,7 @@ class ThreadEvent:
 
     kind: Literal["closed", "reopened"]
     author: Literal["user", "ai"]
-    # 理由（持たなければ None で、`null` と書く）
+    # 理由（持たなければ None で、`null` と書き込む）
     reason: str | None
     created: str
 
@@ -98,21 +98,21 @@ class Thread:
     id: str
     status: Literal["open", "closed"]
     tags: list[str]
-    # 要約（まだ書いていなければ None で、`null` と書く）
+    # 要約（まだ書き込んでいなければ None で、`null` と書き込む）
     summary: str | None
     posts: list[Post]
     events: list[ThreadEvent]
-    # 向けた項目の ID（項目に紐づかないスレッドは None で、キーを書かない）
+    # 向けた項目の ID（項目に紐づかないスレッドは None で、キーを書き込まない）
     target: str | None = None
-    # 最初の書き込みに添えた箇所（持たなければ None で、キーを書かない）
+    # 最初の書き込みに添えた箇所（持たなければ None で、キーを書き込まない）
     loc: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class UserPostInput:
-    """まとめて送るレビュー中のコメント 1 件を、スレッドへ足す形にしたもの。"""
+    """まとめて送信するレビュー中のコメント 1 件を、スレッドへ追加する構造にしたもの。"""
 
-    # レビュー中のコメントの ID（すぐ送る書き込みはレビュー中を経ないため None）
+    # レビュー中のコメントの ID（すぐ送信する書き込みはレビュー中を経ないため None）
     comment: str | None
     # 返信先のスレッドの ID（新規スレッドの最初の書き込みは None）
     thread: str | None
@@ -125,16 +125,16 @@ class UserPostInput:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SentPost:
-    """まとめて送るの `items[]` の 1 行。"""
+    """まとめて送信するの `items[]` の 1 行。"""
 
-    # 送ったレビュー中のコメントの ID（すぐ送った書き込みは None）
+    # 送信したレビュー中のコメントの ID（すぐ送信した書き込みは None）
     comment: str | None
     thread: str
     post: str
 
 
 def load_threads(root: Path) -> list[Thread]:
-    """`threads.yaml` を読み、スキーマと突き合わせてスレッドの並びにする。"""
+    """`threads.yaml` を読み込み、スキーマと突き合わせてスレッドの並びにする。"""
     path = records_root(root) / THREADS_FILE
     # ファイルが無い: スレッド 0 件として扱う
     if not path.is_file():
@@ -142,7 +142,7 @@ def load_threads(root: Path) -> list[Thread]:
     try:
         value = load_yaml_text(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
-        # YAML として読めない: 全体の問題として送る
+        # YAML として読み込めない: 全体の問題として送信する
         reason = " ".join(str(error).split())
         raise SchemaMismatchError(
             [f"{THREADS_FILE}: {WHOLE_PATH}: YAML として読めません: {reason}"]
@@ -153,7 +153,7 @@ def load_threads(root: Path) -> list[Thread]:
         Draft202012Validator(schema).iter_errors(value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
-    # スキーマに合わない: 合わない箇所ごとの行を持って送る
+    # スキーマに合わない: 合わない箇所ごとの行を持って送信する
     if errors:
         raise SchemaMismatchError(
             [
@@ -165,20 +165,20 @@ def load_threads(root: Path) -> list[Thread]:
 
 
 def raw_thread_targets(root: Path) -> list[tuple[str, str, bool]]:
-    """スキーマに合わない `threads.yaml` から、項目を指すスレッドの（ID・向けた項目・取り込み待ちか）を読める範囲で拾う。"""
+    """スキーマに合わない `threads.yaml` から、項目を指すスレッドの（ID・向けた項目・取り込み待ちか）を読み込める範囲で取得する。"""
     path = records_root(root) / THREADS_FILE
     try:
         value = load_yaml_text(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
-        # 読めない: 拾えるものが無い
+        # 読み込めない: 取得できるものが無い
         return []
     items = value.get("items") if isinstance(value, dict) else None
-    # スレッドの並びでない: 拾えるものが無い
+    # スレッドの並びでない: 取得できるものが無い
     if not isinstance(items, list):
         return []
     targets: list[tuple[str, str, bool]] = []
     for item in items:
-        # ID と向けた項目が文字列のスレッドだけを拾う
+        # ID と向けた項目が文字列のスレッドだけを取得する
         if not (
             isinstance(item, dict)
             and isinstance(item.get("id"), str)
@@ -196,17 +196,17 @@ def raw_thread_targets(root: Path) -> list[tuple[str, str, bool]]:
 
 
 def awaiting_posts(thread: Thread) -> list[Post]:
-    """AI が取り込んでいない利用者の書き込みを書いた順に返す。"""
+    """AI が取り込んでいない利用者の書き込みを書き込んだ順に返却する。"""
     return [post for post in thread.posts if post.author == "user" and post.taken is None]
 
 
 def status_counts(root: Path) -> tuple[int, int, str | None]:
-    """利用者が読んでいない AI の書き込みの数・取り込み待ちの利用者の書き込みの数・最後の書き込みの日時を返す。何も書かない。"""
+    """利用者が読み込んでいない AI の書き込みの数・取り込み待ちの利用者の書き込みの数・最後の書き込みの日時を返却する。何も書き込まない。"""
     loaded = load_threads(root)
     posts = [post for thread in loaded for post in thread.posts]
     unseen_ai = sum(1 for post in posts if post.author == "ai" and not post.seen)
     awaiting = sum(len(awaiting_posts(thread)) for thread in loaded)
-    # 日時は UTC のタイムゾーン付き ISO 8601 で揃っているので、文字列の大小で新しい方を選ぶ
+    # 日時は UTC のタイムゾーン付き ISO 8601 で統一されているので、文字列の大小で新規の方を選ぶ
     latest = max((post.created for post in posts), default=None)
     return unseen_ai, awaiting, latest
 
@@ -220,7 +220,7 @@ def list_threads(
     awaiting: bool = False,
 ) -> list[dict[str, Any]]:
     """スレッドを状態・タグ・未読・取り込み待ちで絞り、本文を含めないキーだけの行にする。"""
-    # 状態を渡さない: 取り込み待ちを探すときはクローズも含め、そうでなければオープンだけ
+    # 状態を引き渡さない: 取り込み待ちを探すときはクローズも含め、そうでなければオープンだけ
     if status is None:
         status = "all" if awaiting else "open"
     rows: list[tuple[Thread, list[Post], int]] = []
@@ -259,7 +259,7 @@ def list_threads(
 def view_thread(
     root: Path, thread_id: str, *, unread_only: bool = True
 ) -> tuple[dict[str, Any], list[str]]:
-    """スレッド 1 件を読む形にし、返した書き込みのうち未読の ID を添える。ワークスペース全体は読み込まない。"""
+    """スレッド 1 件を読み込む構造にし、返却した書き込みのうち未読の ID を添える。ワークスペース全体は読み込まない。"""
     thread = _find_thread(load_threads(root), thread_id)
     shown = [post for post in thread.posts if not (unread_only and post.read)]
     view = {
@@ -287,13 +287,13 @@ def view_thread(
 
 
 def mark_read(root: Path, thread_id: str, post_ids: list[str]) -> None:
-    """スレッドの渡した書き込みの `read` を真にする。変わるものが無ければ書かない。"""
+    """スレッドの引き渡した書き込みの `read` を真にする。変わるものが無ければ書き込まない。"""
     current = load_threads(root)
     thread = _find_thread(current, thread_id)
     ids = set(post_ids)
-    # 渡した書き込みのうち、まだ未読のもの（鍵を取るまでに足された書き込みは変えない）
+    # 引き渡した書き込みのうち、まだ未読のもの（鍵を取るまでに追加された書き込みは変えない）
     unread = [post for post in thread.posts if post.id in ids and not post.read]
-    # 変わるものが無い: 書かない
+    # 変わるものが無い: 書き込まない
     if not unread:
         return
     posts = [replace(post, read=True) if post.id in ids else post for post in thread.posts]
@@ -301,11 +301,11 @@ def mark_read(root: Path, thread_id: str, post_ids: list[str]) -> None:
 
 
 def mark_seen(root: Path, thread_id: str) -> list[str]:
-    """スレッドの `seen` が偽の書き込みを全て真にし、真にした書き込みの ID を返す。未読が無ければ書かない。"""
+    """スレッドの `seen` が偽の書き込みを全て真にし、真にした書き込みの ID を返却する。未読が無ければ書き込まない。"""
     current = load_threads(root)
     thread = _find_thread(current, thread_id)
     unseen = [post.id for post in thread.posts if not post.seen]
-    # 未読が無い: 書かずに空を返す
+    # 未読が無い: 書き込まずに空を返却する
     if not unseen:
         return []
     posts = [post if post.seen else replace(post, seen=True) for post in thread.posts]
@@ -323,7 +323,7 @@ def create_thread(
     target: str | None = None,
     now: NowFn = now_utc,
 ) -> tuple[str, str, str]:
-    """AI の書き込みを最初の 1 件にしたオープンのスレッドを足す。"""
+    """AI の書き込みを最初の 1 件にしたオープンのスレッドを追加する。"""
     text = _check_text("body", body, MAX_BODY_CHARS)
     summary_text = _check_text("summary", summary, MAX_SUMMARY_CHARS)
     checked_tags = _check_tags([] if tags is None else tags)
@@ -359,7 +359,7 @@ def reply_thread(
     take: bool = True,
     now: NowFn = now_utc,
 ) -> tuple[str, str, list[str]]:
-    """オープンのスレッドの末尾に AI の書き込みを足し、要約を書き直し、既読の利用者の書き込みを取り込み済みにする。"""
+    """オープンのスレッドの末尾に AI の書き込みを追加し、要約を書き直し、既読の利用者の書き込みを取り込み済みにする。"""
     text = _check_text("body", body, MAX_BODY_CHARS)
     summary_text = _check_text("summary", summary, MAX_SUMMARY_CHARS)
     current = load_threads(root)
@@ -372,7 +372,7 @@ def reply_thread(
 
     created = now()
     taken: list[str] = []
-    # 既読にした利用者の書き込みを取り込み済みにする（足す書き込みと同じ日時）
+    # 既読にした利用者の書き込みを取り込み済みにする（追加する書き込みと同じ日時）
     if take:
         thread, taken = _take_read(thread, created)
     post_id = f"{thread_id}-{len(thread.posts) + 1}"
@@ -392,9 +392,9 @@ def set_thread_status(
     author: Literal["user", "ai"],
     now: NowFn = now_utc,
 ) -> bool:
-    """スレッドをクローズにするかオープンに戻し、書き手・理由・日時を状態の記録に足す。既にその状態なら書かない。
+    """スレッドをクローズにするかオープンに戻し、作成者・理由・日時を状態の記録に追加する。既にその状態なら書き込まない。
 
-    AI がクローズにするときは、取り込み待ちの書き込みと利用者が未読の AI の書き込みが無いことを確かめる。
+    AI がクローズにするときは、取り込み待ちの書き込みと利用者が未読の AI の書き込みが無いことを確認する。
     """
     # 状態は open・closed のどちらか
     if status not in EVENT_KINDS:
@@ -402,7 +402,7 @@ def set_thread_status(
     note = _check_reason(reason)
     current = load_threads(root)
     thread = _find_thread(current, thread_id)
-    # 既にその状態: 書かずに偽を返す
+    # 既にその状態: 書き込まずに偽を返却する
     if thread.status == status:
         return False
     # AI のクローズ: 取り込み待ちと利用者の未読が無いスレッドだけ
@@ -430,7 +430,7 @@ def update_thread(
     now: NowFn = now_utc,
 ) -> list[str]:
     """スレッドの要約とタグを置き換え、既読の利用者の書き込みを取り込み済みにする。クローズのスレッドも書き換える。"""
-    # 変えるものを何も渡していない
+    # 変えるものを何も引き渡していない
     if summary is None and tags is None and not take:
         raise ArgumentError("summary", "summary・tags・take のどれかを渡してください")
     summary_text = None if summary is None else _check_text("summary", summary, MAX_SUMMARY_CHARS)
@@ -453,7 +453,7 @@ def update_thread(
 def append_user_posts(
     root: Path, posts: list[UserPostInput], now: NowFn = now_utc
 ) -> tuple[str, list[SentPost]]:
-    """まとめて送る書き込みを並びの順に足す。同じコメントの書き込みが既にあれば足さずにそれを返す。"""
+    """まとめて送信する書き込みを並びの順に追加する。同じコメントの書き込みが既にあれば追加せずにそれを返却する。"""
     current = load_threads(root)
     sent_already = {
         post.comment: (thread.id, post.id)
@@ -463,15 +463,15 @@ def append_user_posts(
     }
     by_id = {thread.id: thread for thread in current}
     order = [thread.id for thread in current]
-    # 連番は最大 + 1 から振り、消した番号を使い回さない
+    # 連番は最大 + 1 から振り、削除した番号を再利用しない
     number = _next_number(current) - 1
     sent = ""
     added = False
     result: list[SentPost] = []
     for item in posts:
-        # レビュー中を経ない書き込みは二重に送ったかを比べない
+        # レビュー中を経ない書き込みは二重に送信したかを比べない
         existing = None if item.comment is None else sent_already.get(item.comment)
-        # 既に送っている: 足さずにその書き込みを返す
+        # 既に送信している: 追加せずにその書き込みを返却する
         if existing is not None:
             logger.warning("既に送っていたコメント: %s %s", item.comment, existing[1])
             result.append(SentPost(comment=item.comment, thread=existing[0], post=existing[1]))
@@ -481,7 +481,7 @@ def append_user_posts(
             sent = now()
         added = True
         if item.thread is None:
-            # 返信先を持たない: オープンのスレッドを立てて、その最初の書き込みにする
+            # 返信先を持たない: オープンのスレッドを起動して、その最初の書き込みにする
             number += 1
             thread_id = f"{THREAD_ID_PREFIX}-{number}"
             post = _user_post(f"{thread_id}-1", item, sent)
@@ -497,7 +497,7 @@ def append_user_posts(
             )
             order.append(thread_id)
         else:
-            # 返信先を持つ: そのスレッドの末尾に足す
+            # 返信先を持つ: そのスレッドの末尾に追加する
             thread = by_id.get(item.thread)
             if thread is None:
                 raise ThreadNotFoundError(f"スレッドがありません: {item.thread}")
@@ -506,14 +506,14 @@ def append_user_posts(
             by_id[thread_id] = replace(thread, posts=[*thread.posts, post])
         sent_already[item.comment] = (thread_id, post.id)
         result.append(SentPost(comment=item.comment, thread=thread_id, post=post.id))
-    # 足したものがある: 1 回で置き換える
+    # 追加したものがある: 1 回で置き換える
     if added:
         _write_threads(root, [by_id[thread_id] for thread_id in order])
     return sent, result
 
 
 def threads_for_preview(workspace: Workspace) -> dict[str, Any]:
-    """全てのスレッドを画面へ返す形にする。AI の既読と取り込み済みは含めず、利用者の既読は含める。"""
+    """全てのスレッドを画面へ返却する構造にする。AI の既読と取り込み済みは含めず、利用者の既読は含める。"""
     threads = sorted(load_threads(workspace.root), key=_recency_key, reverse=True)
     return {
         "threads": [
@@ -543,10 +543,10 @@ def threads_for_preview(workspace: Workspace) -> dict[str, Any]:
 
 
 def reset_unread(root: Path) -> int:
-    """全てのスレッドの書き込みの `read` を偽にし、未読に戻した件数を返す。"""
+    """全てのスレッドの書き込みの `read` を偽にし、未読に戻した件数を返却する。"""
     current = load_threads(root)
     count = sum(1 for thread in current for post in thread.posts if post.read)
-    # 既読が無い: 書かずに 0 を返す
+    # 既読が無い: 書き込まずに 0 を返却する
     if count == 0:
         return 0
     _write_threads(
@@ -560,7 +560,7 @@ def reset_unread(root: Path) -> int:
 
 
 def _take_read(thread: Thread, at: str) -> tuple[Thread, list[str]]:
-    """既読にした取り込んでいない利用者の書き込みの `taken` に日時を入れ、その ID を返す。未読の書き込みは取り込み待ちに残す。"""
+    """既読にした取り込んでいない利用者の書き込みの `taken` に日時を入れ、その ID を返却する。未読の書き込みは取り込み待ちに残す。"""
     posts: list[Post] = []
     taken: list[str] = []
     for post in thread.posts:
@@ -590,7 +590,7 @@ def _check_ai_close(thread: Thread) -> None:
 
 
 def _check_text(argument: str, value: Any, max_chars: int) -> str:
-    """本文・要約が文字列で、前後の空白を除いて 1 文字以上・上限以下かを確かめ、空白を除いた文を返す。"""
+    """本文・要約が文字列で、前後の空白を除いて 1 文字以上・上限以下かを確認し、空白を除いた文を返却する。"""
     if not isinstance(value, str):
         raise ArgumentError(argument, "文字列を渡してください")
     text = value.strip()
@@ -604,7 +604,7 @@ def _check_text(argument: str, value: Any, max_chars: int) -> str:
 
 
 def _check_tags(tags: Any) -> list[str]:
-    """タグが文字列の並びで、重なりと空の文字列を持たないかを確かめる。"""
+    """タグが文字列の並びで、重なりと空の文字列を持たないかを確認する。"""
     if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
         raise ArgumentError("tags", "文字列の並びを渡してください")
     # 空の文字列
@@ -617,7 +617,7 @@ def _check_tags(tags: Any) -> list[str]:
 
 
 def _check_reason(reason: Any) -> str | None:
-    """状態を変える理由が `None` か上限以下の文字列かを確かめ、空白だけは `None` にする。"""
+    """状態を変える理由が `None` か上限以下の文字列かを確認し、空白だけは `None` にする。"""
     if reason is None:
         return None
     if not isinstance(reason, str):
@@ -630,7 +630,7 @@ def _check_reason(reason: Any) -> str | None:
 
 
 def _find_thread(threads: list[Thread], thread_id: str) -> Thread:
-    """ID のスレッドを返す。無ければ `ThreadNotFoundError`。"""
+    """ID のスレッドを返却する。無ければ `ThreadNotFoundError`。"""
     found = next((thread for thread in threads if thread.id == thread_id), None)
     if found is None:
         raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
@@ -638,22 +638,22 @@ def _find_thread(threads: list[Thread], thread_id: str) -> Thread:
 
 
 def _next_number(threads: Iterable[Thread]) -> int:
-    """次に振るスレッドの連番（最大 + 1。消した番号を使い回さない）を返す。"""
+    """次に振るスレッドの連番（最大 + 1。削除した番号を再利用しない）を返却する。"""
     return max((_number_of(thread) for thread in threads), default=0) + 1
 
 
 def _number_of(thread: Thread) -> int:
-    """スレッドの ID の連番を返す。"""
+    """スレッドの ID の連番を返却する。"""
     return int(thread.id.removeprefix(f"{THREAD_ID_PREFIX}-"))
 
 
 def _recency_key(thread: Thread) -> tuple[str, int]:
-    """最後の書き込みの日時、同じ日時は連番で並べるためのキーを返す。"""
+    """最後の書き込みの日時、同じ日時は連番で並べるためのキーを返却する。"""
     return thread.posts[-1].created, _number_of(thread)
 
 
 def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
-    """項目のタイトルを返す（項目に紐づかないか、項目が消えていれば None）。"""
+    """項目のタイトルを返却する（項目に紐づかないか、項目が消えていれば None）。"""
     # 項目に紐づかない
     if item_id is None:
         return None
@@ -665,12 +665,12 @@ def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
 
 
 def _title_in(root: Path, item_id: str | None) -> str | None:
-    """項目のタイトルを、その ID の種類の YAML だけから返す（項目に紐づかないか、項目が無ければ None）。"""
+    """項目のタイトルを、その ID の種類の YAML だけから返却する（項目に紐づかないか、項目が無ければ None）。"""
     # 項目に紐づかない
     if item_id is None:
         return None
     kind = kind_of_id(item_id)
-    # ID の形が種類に当たらない: タイトルは持たない
+    # ID の構造が種類に該当しない: タイトルは持たない
     if kind is None:
         return None
     for item in read_kind_items(root, kind):
@@ -682,7 +682,7 @@ def _title_in(root: Path, item_id: str | None) -> str | None:
 
 
 def _user_post(post_id: str, item: UserPostInput, created: str) -> Post:
-    """まとめて送るコメントから、AI が読んでいない、取り込んでいない利用者の既読の書き込みを作る。"""
+    """まとめて送信するコメントから、AI が読み込んでいない、取り込んでいない利用者の既読の書き込みを作る。"""
     return Post(
         id=post_id,
         author="user",
@@ -696,12 +696,12 @@ def _user_post(post_id: str, item: UserPostInput, created: str) -> Post:
 
 
 def _replace_thread(root: Path, current: list[Thread], updated: Thread) -> None:
-    """並びの中の同じ ID のスレッドを置き換えて書く。"""
+    """並びの中の同じ ID のスレッドを置き換えて書き込む。"""
     _write_threads(root, [updated if thread.id == updated.id else thread for thread in current])
 
 
 def _write_threads(root: Path, threads: list[Thread]) -> None:
-    """スレッドの並びを一時ファイルに書いてから `threads.yaml` を置き換える。"""
+    """スレッドの並びを一時ファイルに書き込んでから `threads.yaml` を置き換える。"""
     path = records_root(root) / THREADS_FILE
     text = dump_yaml({"items": [_thread_dict(thread) for thread in threads]})
     try:
@@ -711,7 +711,7 @@ def _write_threads(root: Path, threads: list[Thread]) -> None:
     try:
         os.replace(temp, path)
     except OSError as error:
-        # 置き換えに失敗: 一時ファイルを消し、前のスレッドを残す
+        # 置き換えに失敗: 一時ファイルを削除し、前のスレッドを残す
         remove_files([temp])
         raise write_failed(path, error) from error
 
@@ -743,7 +743,7 @@ def _thread_of(item: dict[str, Any]) -> Thread:
 
 
 def _thread_dict(thread: Thread) -> dict[str, Any]:
-    """スレッドを YAML に書く辞書にする（`target`・`loc` は無ければ書かず、`summary` は `null` のまま書く）。"""
+    """スレッドを YAML に書き込む辞書にする（`target`・`loc` は無ければ書き込まず、`summary` は `null` のまま書き込む）。"""
     result: dict[str, Any] = {"id": thread.id, "status": thread.status, "tags": thread.tags}
     result["summary"] = thread.summary
     if thread.target is not None:
@@ -756,7 +756,7 @@ def _thread_dict(thread: Thread) -> dict[str, Any]:
 
 
 def _post_dict(post: Post) -> dict[str, Any]:
-    """書き込みを YAML に書く辞書にする（利用者の書き込みの `taken` は `null` のまま書き、AI の書き込みと `comment` が無いものは書かない）。"""
+    """書き込みを YAML に書き込む辞書にする（利用者の書き込みの `taken` は `null` のまま書き込み、AI の書き込みと `comment` が無いものは書き込まない）。"""
     return {
         name: value
         for name, value in asdict(post).items()

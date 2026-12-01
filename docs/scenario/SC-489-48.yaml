@@ -184,3 +184,4 @@ trigger: 利用者が検索のボタンを押すか、`Ctrl+K`（macOS は `Cmd+
 preconditions:
   - ワークスペースに記録があり、サーバーがプレビューを配っている
 test_file: tests/e2e/単一ユースケース/test_item_search_view.py
+visibility: internal

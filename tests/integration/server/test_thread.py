@@ -1,4 +1,4 @@
-"""thread（スレッドを読む）の結合テスト。"""
+"""thread（スレッドを読み込む）の結合テスト。"""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def test_normal(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """未読の書き込みだけを返し、返した書き込みを既読にする（正常系）。"""
+    """未読の書き込みだけを返却し、返却した書き込みを既読にする（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -76,7 +76,7 @@ def test_normal_when_all_posts(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """未読だけに絞らなければ既読の書き込みも返す（正常系）。"""
+    """未読だけに絞らなければ既読の書き込みも返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -104,7 +104,7 @@ def test_error_when_thread_not_found(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """無い ID を指すと何も書かずに終わる（異常系）。"""
+    """無い ID を指すと何も書き込まずに終わる（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -137,7 +137,7 @@ def test_error_when_write_fails(
     call_tool: CallTool,
     lock_dirs: LockDirs,
 ) -> None:
-    """既読を書けないときは既読にせずエラーで終わる（異常系）。"""
+    """既読を書き込めないときは既読にせずエラーで終わる（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -159,7 +159,7 @@ def test_error_when_schema_mismatch(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """手で崩した threads.yaml は読まずに、合わない箇所を返す（異常系）。"""
+    """手で崩した threads.yaml は読み込まずに、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))

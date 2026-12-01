@@ -1,4 +1,4 @@
-"""ワークスペースの記録を 1 つの JSON にまとめ、書き出し用のビルドに差し込んで配る書き出しを書く。"""
+"""ワークスペースの記録を 1 つの JSON にまとめ、書き出し用のビルドに差し込んで配る書き出しを書き込む。"""
 
 from __future__ import annotations
 
@@ -9,27 +9,46 @@ import json
 import os
 import random
 import re
+import shutil
+import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any, cast
 
 import store
-from errors import ArgumentError, DownloadFailedError
+from checker import IMAGE_PATH, embedded_paths
+from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
+from files_serve import FILES_DIR, resolve_file
 from graph import list_ready
 from history import load_changes, load_item_history, merge_item_history
 from read_point import load_turn_point
 from html_body import mark_lines
 from kinds import KINDS, SETTINGS_FILE
 from mdmark_ref import MDMARK_REPO, resolve_ref
+from favorites import load_favorites
 from presets import preset_counts
 from store import NowFn, Workspace, now_utc
+from urllib.parse import unquote
 
-# このファイルから見た `skills/mindmap/preview/`
+# 本文の画像の記法がワークスペースの files/ を指すときの頭
+EMBEDDED_FILE_PREFIX = "../files/"
+
+# 配る書き出しで HTML に埋める画像の拡張子と data: URL の MIME（ここに無い拡張子は動画・音声としてコピーする）
+EMBED_IMAGE_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+}
+
+# このファイルから確認した `skills/mindmap/preview/`
 PREVIEW_DIR = Path(__file__).resolve().parent.parent / "preview"
 
 # プレビューのフォルダからの相対パス。React の画面の JS・CSS を中に持つ 1 枚の HTML
@@ -41,13 +60,13 @@ LIBRARIES_FILE = "libraries.json"
 # プレビューのフォルダからの相対パス。書き出し用のビルドのときに生成し、ライセンスの表示の最後に続ける
 FRONTEND_LICENSES_FILE = "export/licenses.md"
 
-# 配る書き出しに置く、記録の JSON を中身に持つ要素の開きタグ（閉じタグは `</script>`）
+# 配る書き出しに配置する、記録の JSON を中身に持つ要素の開きタグ（閉じタグは `</script>`）
 DATA_OPEN = '<script type="application/json" id="mindmap-data">'
 
-# 書き出し用のビルドの HTML から外す、Google Fonts の `<link>`
+# 書き出し用のビルドの HTML から除外する、Google Fonts の `<link>`
 FONT_LINK = re.compile(r"<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*")
 
-# 書き出し用のビルドの HTML の最後のこのタグの前に差し込む（ビルドの JavaScript が文字列の `</body>` を持つため最後のものを使う）
+# 書き出し用のビルドの HTML の最後のこのタグの前に差し込む（ビルドの JavaScript が文字列の `</body>` を持つため最後のものを使用する）
 BODY_CLOSE = "</body>"
 
 # 差し込む要素を閉じるタグ
@@ -72,19 +91,19 @@ FETCH_RETRY_STATUSES = frozenset({HTTPStatus.FORBIDDEN, HTTPStatus.REQUEST_TIMEO
 # サーバーのエラー（5xx）の範囲の上端（この値は含まない）
 SERVER_ERROR_STATUS_END = 600
 
-# jsDelivr の、版を固定したパッケージの中のファイルの URL の形（ライセンスの本文を取るのに使う）
+# jsDelivr の、バージョンを固定したパッケージの中のファイルの URL の構造（ライセンスの本文を取るのに使用する）
 CDN_PACKAGE_URL = "https://cdn.jsdelivr.net/npm/{package}@{version}/{path}"
 
-# jsDelivr の、タグを固定した GitHub のリポジトリの中のファイルの URL の形（mdmark の配布物と同梱物のライセンスを取るのに使う）
+# jsDelivr の、タグを固定した GitHub のリポジトリの中のファイルの URL の構造（mdmark の配布物と同梱物のライセンスを取るのに使用する）
 CDN_REPO_URL = "https://cdn.jsdelivr.net/gh/{package}@{version}/{path}"
 
-# 配る書き出しに置く、ライセンスの表示を中身に持つ要素の開きタグ（画面には出ない）
+# 配る書き出しに配置する、ライセンスの表示を中身に持つ要素の開きタグ（画面には出ない）
 LICENSES_OPEN = '<script type="text/plain" id="mindmap-licenses">'
 
-# 配る書き出しに置く、mdmark の JavaScript を中身に持つ要素の開きタグ（閉じタグは `</script>`）。画面の JavaScript が中身から Blob の URL を作って `import()` する
+# 配る書き出しに配置する、mdmark の JavaScript を中身に持つ要素の開きタグ（閉じタグは `</script>`）。画面の JavaScript が中身から Blob の URL を作って `import()` する
 MDMARK_OPEN = '<script type="text/plain" id="mindmap-mdmark">'
 
-# 配る書き出しに置く、mdmark の CSS を中身に持つ要素の開きタグ（閉じタグは `</style>`）。画面の JavaScript が資料の HTML のエクスポートでこの中身を使う
+# 配る書き出しに配置する、mdmark の CSS を中身に持つ要素の開きタグ（閉じタグは `</style>`）。画面の JavaScript が資料の HTML のエクスポートでこの中身を使用する
 MDMARK_CSS_OPEN = '<style id="mindmap-mdmark-css">'
 
 # `CDN_REPO_URL` の `package` に入れる mdmark のリポジトリ
@@ -93,19 +112,19 @@ MDMARK_PACKAGE = MDMARK_REPO
 # `dist/index.js` が隣から `import()` する部品の配布ファイル
 MDMARK_PART_FILES = ("map.js", "view.js", "comments.js")
 
-# 配る書き出しに置く、mdmark の部品を中身に持つ要素の開きタグ（`{name}` に部品の名前）
+# 配る書き出しに配置する、mdmark の部品を中身に持つ要素の開きタグ（`{name}` に部品の名前）
 MDMARK_PART_OPEN = '<script type="text/plain" id="mindmap-mdmark-{name}">'
 
-# 差し込む中身が、script 要素を閉じる・開くタグを含むかを見る文字列（小文字で比べる）
+# 差し込む中身が、script 要素を閉じる・開くタグを含むかを確認する文字列（小文字で比べる）
 _SCRIPT_TAGS = ("</script", "<script")
 
-# 差し込む CSS が、style 要素を閉じるタグを含むかを見る文字列（小文字で比べる）
+# 差し込む CSS が、style 要素を閉じるタグを含むかを確認する文字列（小文字で比べる）
 _STYLE_TAGS = ("</style",)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class VendorLibrary:
-    """描画のライブラリ 1 つの、ライセンスの表示に使う値。"""
+    """描画のライブラリ 1 つの、ライセンスの表示に使用する値。"""
 
     # libraries.json の package と mdmark のリポジトリと結ぶ（npm はパッケージ名、GitHub は `{owner}/{repo}`）
     package: str
@@ -115,17 +134,17 @@ class VendorLibrary:
     notice: str
     # 配るときのライセンスの名前（選べるライセンスを持つときは選んだもの）
     license: str
-    # パッケージの中のライセンスの本文のファイル。取らずに `license_file` から読むライブラリは None
+    # パッケージの中のライセンスの本文のファイル。取らずに `license_file` から読み込むライブラリは None
     license_path: str | None
-    # ライセンスの本文を取らずに読む、プレビューのフォルダからの相対パス。`license_path` が None のライブラリだけが持つ
+    # ライセンスの本文を取らずに読み込む、プレビューのフォルダからの相対パス。`license_path` が None のライブラリだけが持つ
     license_file: str | None
-    # 配布物が中に束ねた依存のライセンスを並べた、パッケージの中のファイル（取る）。`bundled_license_file` と両方は持たない。無ければ None
+    # 配布物が中にグループ化した依存のライセンスを並べた、パッケージの中のファイル（取る）。`bundled_license_file` と両方は持たない。無ければ None
     bundled_license_path: str | None
-    # 配布ファイルが中に束ねた依存のライセンスを並べたファイル（プレビューのフォルダからの相対パス）。無ければ None
+    # 配布ファイルが中にグループ化した依存のライセンスを並べたファイル（プレビューのフォルダからの相対パス）。無ければ None
     bundled_license_file: str | None
     # ソースコードのリポジトリの URL
     repository: str
-    # 版のタグの形（`{version}` に外の読み込みの版を入れる）
+    # バージョンのタグの構造（`{version}` に外部の読み込みのバージョンを入れる）
     tag: str
 
 
@@ -145,15 +164,15 @@ class LicenseBlock:
     """ライブラリ 1 つのライセンスの表示を組み立てる材料。"""
 
     library: VendorLibrary
-    # 外の読み込みの版
+    # 外部の読み込みのバージョン
     version: str
-    # 取ったか `license_file` から読んだライセンスの本文
+    # 取ったか `license_file` から読み込んだライセンスの本文
     license_text: str
-    # 束ねた依存のライセンス（`bundled_license_file` の中身か、`bundled_license_path` から取った本文）。無ければ None
+    # グループ化した依存のライセンス（`bundled_license_file` の中身か、`bundled_license_path` から取った本文）。無ければ None
     bundled_text: str | None
 
 
-# 配る書き出しに入れるライブラリ（`package` で mdmark と libraries.json の行と結ぶ。版・URL・integrity は設定と libraries.json が持つ）
+# 配る書き出しに入れるライブラリ（`package` で mdmark と libraries.json の行と結ぶ。バージョン・URL・integrity は設定と libraries.json が持つ）
 VENDOR_LIBRARIES = (
     VendorLibrary(
         package="shuhei1101/mdmark",
@@ -205,18 +224,18 @@ VENDOR_LIBRARIES = (
     ),
 )
 
-# URL を受けて本文のバイト列を返す関数（取れなければ DownloadFailedError を送る）
+# URL を受けて本文のバイト列を返却する関数（取れなければ DownloadFailedError を送信する）
 type FetchFn = Callable[[str], bytes]
 
 
 def replace_file(path: Path, text: str) -> None:
-    """同じフォルダの一時ファイルに書いてから `os.replace` で置き換える（途中で止まっても前のファイルを壊さない）。"""
+    """同じフォルダの一時ファイルに書き込んでから `os.replace` で置き換える（途中で止まっても前のファイルを壊さない）。"""
     temp: Path | None = None
     try:
         temp = store.write_temp(path, text)
         os.replace(temp, path)
     except OSError as error:
-        # 書き込みか置き換えに失敗した（親のフォルダが無いときも）: 残った一時ファイルを消す
+        # 書き込みか置き換えに失敗した（親のフォルダが無いときも）: 残った一時ファイルを削除する
         if temp is not None:
             temp.unlink(missing_ok=True)
         raise store.write_failed(path, error) from error
@@ -229,7 +248,7 @@ def collect_preview_data(
     mdmark_ref: str,
     settings_problem: list[str] | None = None,
 ) -> dict[str, Any]:
-    """設定・7 種類・本文・まとまり・画面に出す値・プリセットの件数・読んだ日時・設定の問題・mdmark の ref を 1 つの辞書にまとめる（送信は含めない）。"""
+    """設定・7 種類・本文・まとまり・画面に出す値・プリセットの件数・読み込んだ日時・設定の問題・mdmark の ref を 1 つの辞書にまとめる（送信は含めない）。"""
     data: dict[str, Any] = {"settings": workspace.settings}
     rows = load_item_history(workspace.root)
     # 種類ごとの items を、ファイル名から `.yaml` を落としたキーで、history.yaml の行を合わせて入れる
@@ -237,7 +256,7 @@ def collect_preview_data(
         data[spec.file.removesuffix(".yaml")] = [
             merge_item_history(item, rows) for item in workspace.items[kind]
         ]
-    # 項目の body が指す本文だけを集める（読めないものは入れない）
+    # 項目の body が指す本文だけを集める（読み込めないものは入れない）
     bodies: dict[str, str] = {}
     marked_bodies: dict[str, str] = {}
     for kind in KINDS:
@@ -248,7 +267,7 @@ def collect_preview_data(
             text = store.read_body(workspace, body)
             if text is not None:
                 bodies[body] = text
-                # HTML の本文は、開きタグに原文の行の印を足したものも渡す
+                # HTML の本文は、開きタグに原文の行のマーカーを追加したものも引き渡す
                 if store.body_format(body) == "html":
                     marked_bodies[body] = mark_lines(text)
     data["bodies"] = bodies
@@ -267,6 +286,8 @@ def collect_preview_data(
     data["settings_problem"] = settings_problem
     # 画面が読み込む mdmark の ref（設定の mdmark のバージョンを解決したもの）
     data["mdmark_ref"] = mdmark_ref
+    # お気に入り（無ければ空。配る書き出しも書き出した時点の並びを持つ）
+    data["favorites"] = load_favorites(workspace.root)
     return data
 
 
@@ -277,16 +298,16 @@ def read_records(
     now: NowFn = now_utc,
     resolve: Callable[[str | None], str] = resolve_ref,
 ) -> dict[str, Any]:
-    """ワークスペースをその場で読んで検証し、記録の取得の辞書にして返す。config.yaml だけが合わないときは last_settings で返す。"""
+    """ワークスペースをその場で読み込んで検証し、記録の取得の辞書にして返却する。config.yaml だけが合わないときは last_settings で返却する。"""
     workspace = store.load_workspace(root)
     problems = store.validate_workspace(workspace)
     # config.yaml の問題とそれ以外に分ける
     settings_problems = [problem for problem in problems if problem.file == SETTINGS_FILE]
     other_problems = [problem for problem in problems if problem.file != SETTINGS_FILE]
-    # config.yaml 以外に問題があるときは返さない
+    # config.yaml 以外に問題があるときは返却しない
     if other_problems:
         raise store.build_mismatch_error(other_problems, workspace)
-    # config.yaml が合わないが、最後に検査に通った設定が無いときも返さない
+    # config.yaml が合わないが、最後に検査に通った設定が無いときも返却しない
     if settings_problems and last_settings is None:
         raise store.build_mismatch_error(settings_problems, workspace)
     # config.yaml だけが合わない: 最後に検査に通った設定に差し替え、合わない箇所を添える
@@ -308,7 +329,7 @@ def read_records(
 
 
 def _mdmark_version(settings: dict[str, Any]) -> str | None:
-    """設定の `mdmark.version` を返す（無ければ None）。"""
+    """設定の `mdmark.version` を返却する（無ければ None）。"""
     mdmark_settings = settings.get("mdmark") or {}
     version = mdmark_settings.get("version")
     return version if isinstance(version, str) else None
@@ -321,17 +342,17 @@ def escape_for_script(json_text: str) -> str:
 
 
 def mdmark_dist_url(ref: str, path: str) -> str:
-    """解決した mdmark の ref の、jsDelivr の `dist/{path}` の URL を返す。"""
+    """解決した mdmark の ref の、jsDelivr の `dist/{path}` の URL を返却する。"""
     return CDN_REPO_URL.format(package=MDMARK_PACKAGE, version=ref, path=f"dist/{path}")
 
 
 def derive_preview_values(workspace: Workspace) -> dict[str, Any]:
-    """表に出す着手できる検討事項を、記録の取得の `derived` にして返す。"""
+    """表に出す着手できる検討事項を、記録の取得の `derived` にして返却する。"""
     return {"ready": list_ready(workspace)}
 
 
 def validate_export_out(out: Path) -> Path:
-    """`out` が `.html` で終わることを確かめ、`resolve()` した絶対パスにして返す。"""
+    """`out` が `.html` で終わることを確認し、`resolve()` した絶対パスにして返却する。"""
     # 拡張子は大文字・小文字を区別しない
     if out.suffix.lower() != ".html":
         raise ArgumentError("out", f".html のファイルを指してください: {out}")
@@ -339,7 +360,7 @@ def validate_export_out(out: Path) -> Path:
 
 
 def _retry_after(error: urllib.error.HTTPError) -> float | None:
-    """応答の Retry-After（秒）を `FETCH_RETRY_AFTER_MAX_SEC` を上限に返す。無いか秒で読めなければ None。"""
+    """応答の Retry-After（秒）を `FETCH_RETRY_AFTER_MAX_SEC` を上限に返却する。無いか秒で読み込めなければ None。"""
     value = error.headers.get("Retry-After") if error.headers is not None else None
     if value is None or not value.strip().isdigit():
         return None
@@ -352,7 +373,7 @@ def _is_retryable_status(status: int) -> bool:
 
 
 def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
-    """URL を GET し、一時的な失敗は取り直して本文のバイト列を返す。"""
+    """URL を GET し、一時的な失敗は取り直して本文のバイト列を返却する。"""
     for attempt in range(1, FETCH_ATTEMPTS + 1):
         wait: float | None = None
         try:
@@ -371,7 +392,7 @@ def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
             reason = getattr(error, "reason", None) or error
             last_error = error
         else:
-            # 200 以外の成功（204 など）も、配布ファイルとして使えない
+            # 200 以外の成功（204 など）も、配布ファイルとして使用できない
             if status != HTTPStatus.OK:
                 raise DownloadFailedError(f"取れませんでした: {url}（HTTP {status}）")
             return body
@@ -383,7 +404,7 @@ def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
 
 
 def _fetch_checked(*, fetch: FetchFn, url: str, integrity: str) -> bytes:
-    """URL の中身を取り、sha384 を Base64 にした `sha384-{値}` が integrity と同じことを確かめて返す。違えば DownloadFailedError にする。"""
+    """URL の中身を取り、sha384 を Base64 にした `sha384-{値}` が integrity と同じことを確認して返却する。違えば DownloadFailedError にする。"""
     content = fetch(url)
     digest = base64.b64encode(hashlib.sha384(content).digest()).decode("ascii")
     if f"sha384-{digest}" != integrity:
@@ -394,18 +415,18 @@ def _fetch_checked(*, fetch: FetchFn, url: str, integrity: str) -> bytes:
 def _license_texts(
     *, library: VendorLibrary, base_url: str, version: str, preview_dir: Path, fetch: FetchFn
 ) -> tuple[str, str, str | None, str | None]:
-    """ライブラリのライセンスの本文と束ねた依存のライセンスを、取るかプレビューのフォルダから読んで返す（本文・本文の出どころ・束ねた依存・その出どころ）。
+    """ライブラリのライセンスの本文とグループ化した依存のライセンスを、取るかプレビューのフォルダから読み込んで返却する（本文・本文の出典・グループ化した依存・その出典）。
 
-    出どころは、取ったなら URL、読んだならプレビューのフォルダからの相対パス（無害化の確かめのメッセージに使う）。
+    出典は、取ったなら URL、読み込んだならプレビューのフォルダからの相対パス（無害化の確認のメッセージに使用する）。
     """
-    # ライセンスの本文: 取る（license_path）か、プレビューのフォルダから読む（license_file）か
+    # ライセンスの本文: 取る（license_path）か、プレビューのフォルダから読み込む（license_file）か
     if library.license_path is not None:
         license_source = base_url.format(package=library.package, version=version, path=library.license_path)
         license_text = fetch(license_source).decode("utf-8")
     else:
         license_source = library.license_file or ""
         license_text = (preview_dir / license_source).read_text(encoding="utf-8")
-    # 束ねた依存のライセンス: 取る（bundled_license_path）か、プレビューのフォルダから読む（bundled_license_file）か
+    # グループ化した依存のライセンス: 取る（bundled_license_path）か、プレビューのフォルダから読み込む（bundled_license_file）か
     bundled_source: str | None
     if library.bundled_license_path is not None:
         bundled_source = base_url.format(package=library.package, version=version, path=library.bundled_license_path)
@@ -430,7 +451,7 @@ def _reject_tags(*, source: str | None, text: str | None, tags: tuple[str, ...])
 
 
 def format_licenses(blocks: list[LicenseBlock]) -> str:
-    """ライブラリごとの名前・版・著作権・ライセンス・入手先・本文・束ねた依存のライセンスを並べた文字列を返す。"""
+    """ライブラリごとの名前・バージョン・著作権・ライセンス・入手先・本文・グループ化した依存のライセンスを並べた文字列を返却する。"""
     texts: list[str] = []
     for block in blocks:
         library = block.library
@@ -443,7 +464,7 @@ def format_licenses(blocks: list[LicenseBlock]) -> str:
             "",
             block.license_text.rstrip("\n"),
         ]
-        # 束ねた依存のライセンスを持つライブラリは、本文の後に見出しと一緒に続ける
+        # グループ化した依存のライセンスを持つライブラリは、本文の後に見出しと一緒に続ける
         if block.bundled_text is not None:
             lines += [
                 "",
@@ -456,7 +477,7 @@ def format_licenses(blocks: list[LicenseBlock]) -> str:
 
 
 def load_libraries(*, preview_dir: Path = PREVIEW_DIR) -> list[ExternalScript]:
-    """`LIBRARIES_FILE` を読み、並びの順に `ExternalScript` にして返す。"""
+    """`LIBRARIES_FILE` を読み込み、並びの順に `ExternalScript` にして返却する。"""
     path = preview_dir / LIBRARIES_FILE
     try:
         rows = json.loads(path.read_text(encoding="utf-8"))
@@ -488,7 +509,7 @@ def assemble_export_html(
     fetch: FetchFn = fetch_url,
     mdmark_ref: str,
 ) -> str:
-    """書き出し用のビルドに、取った mdmark・描画のライブラリ・記録・ライセンスの表示を差し込んだ HTML を返す。"""
+    """書き出し用のビルドに、取った mdmark・描画のライブラリ・記録・ライセンスの表示を差し込んだ HTML を返却する。"""
     html = FONT_LINK.sub("", (preview_dir / EXPORT_HTML_FILE).read_text(encoding="utf-8"))
     position = html.rfind(BODY_CLOSE)
     # 同梱のビルドの誤り: 差し込む位置が無い
@@ -501,7 +522,7 @@ def assemble_export_html(
         if package not in by_package:
             raise ValueError(f"ライセンスの表示が無い描画のライブラリ: {package}")
 
-    # mdmark は解決した ref の配布ファイルを取る（integrity は確かめない）
+    # mdmark は解決した ref の配布ファイルを取る（integrity は確認しない）
     mdmark_files: dict[str, str] = {}
     for name in ("index.css", "index.js", *MDMARK_PART_FILES):
         url = mdmark_dist_url(mdmark_ref, name)
@@ -542,7 +563,7 @@ def assemble_export_html(
 def _license_block(
     library: VendorLibrary, base_url: str, version: str, preview_dir: Path, fetch: FetchFn
 ) -> LicenseBlock:
-    """ライブラリのライセンスの本文と束ねた依存のライセンスを取るか読み、タグを含まないことを確かめて返す。"""
+    """ライブラリのライセンスの本文とグループ化した依存のライセンスを取るか読み込み、タグを含まないことを確認して返却する。"""
     license_text, license_source, bundled_text, bundled_source = _license_texts(
         library=library, base_url=base_url, version=version, preview_dir=preview_dir, fetch=fetch
     )
@@ -561,14 +582,124 @@ def export_preview(
     resolve: Callable[[str | None], str] = resolve_ref,
 ) -> Path:
     """検証してから、書き出し用のビルドに描画のライブラリ・ライセンスの表示・記録を差し込み、`out` を置き換える。"""
-    # 問題があるときは取らず、書かない（前の out を残す）
+    # 問題があるときは取らず、書き込まない（前の out を残す）
     problems = store.validate_workspace(workspace)
     if problems:
         raise store.build_mismatch_error(problems, workspace)
 
-    # 取れないときは DownloadFailedError がそのまま上がる（書かない）
+    # 本文が指すファイルが無い: 取らず、何も書き込まない（前の out と {名前}_files/ を残す）
+    plan = plan_embedded_files(workspace, out=out)
+    if plan.missing:
+        lines = "\n".join(f"{item_id}: {path}" for item_id, path in plan.missing)
+        raise EmbeddedFileMissingError(f"本文が埋め込んだファイルを読み込めません:\n{lines}")
+
+    # 取れないときは DownloadFailedError がそのまま上がる（書き込まない）
     ref = resolve(_mdmark_version(workspace.settings))
     data = collect_preview_data(workspace, built_at=built_at, mdmark_ref=ref)
+    # 埋め込みの記録の本文だけを置き換える（ワークスペースの本文のファイルは書き換えない）
+    data["bodies"] = {name: _replace_embedded(text, plan.replacements) for name, text in data["bodies"].items()}
     html = assemble_export_html(data, preview_dir=preview_dir, fetch=fetch, mdmark_ref=ref)
+    # 動画・音声を先にコピーし、失敗したら out を書き換えない
+    copy_embedded_files(plan.copies, out=out)
     replace_file(out, html)
     return out
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class EmbeddedPlan:
+    """配る書き出しで、資料の本文が埋め込んだファイルの振り分け。"""
+
+    # 本文のパス → 置き換える値（画像は data: URL、動画・音声は ./{out.stem}_files/{名前}）
+    replacements: dict[str, str]
+    # コピー元の絶対パスと {out.stem}_files/ からの名前
+    copies: list[tuple[Path, str]]
+    # 読み込めないファイルの資料の ID と本文のパス
+    missing: list[tuple[str, str]]
+
+
+def plan_embedded_files(workspace: Workspace, *, out: Path) -> EmbeddedPlan:
+    """資料の Markdown の本文が画像の記法で指す `../files/{名前}` を、画像の data: URL と動画・音声のコピーに振り分ける。"""
+    files_dir = workspace.root / FILES_DIR
+    media_dir = f"{out.stem}_files"
+    replacements: dict[str, str] = {}
+    copies: dict[str, Path] = {}
+    missing: list[tuple[str, str]] = []
+    for item in workspace.items["doc"]:
+        body = item.get("body")
+        # Markdown の本文だけを対象にする（HTML の本文は置き換えない）
+        if not isinstance(body, str) or not body.endswith(".md"):
+            continue
+        text = store.read_body(workspace, body)
+        if text is None:
+            continue
+        for written in embedded_paths(text):
+            if not written.startswith(EMBEDDED_FILE_PREFIX) or written in replacements:
+                continue
+            # `#`・`?` より後ろは再生位置などで、ファイルの名前に含めない
+            name_part, suffix = _split_suffix(written.removeprefix(EMBEDDED_FILE_PREFIX))
+            name = unquote(name_part)
+            source = resolve_file(files_dir, name_part)
+            # 無い・フォルダの外部を指す: 書き出さずに知らせる
+            if source is None:
+                missing.append((str(item.get("id")), written))
+                continue
+            mime = EMBED_IMAGE_TYPES.get(source.suffix.lower())
+            # 画像: 中身を data: URL にして本文に埋める
+            if mime is not None:
+                encoded = base64.b64encode(source.read_bytes()).decode("ascii")
+                replacements[written] = f"data:{mime};base64,{encoded}"
+            else:
+                # 動画・音声: 隣のフォルダへコピーし、本文はそのフォルダを指す
+                copies.setdefault(name, source)
+                replacements[written] = f"./{media_dir}/{name_part}{suffix}"
+    return EmbeddedPlan(
+        replacements=replacements,
+        copies=[(source, name) for name, source in copies.items()],
+        missing=missing,
+    )
+
+
+def copy_embedded_files(copies: Sequence[tuple[Path, str]], *, out: Path) -> None:
+    """動画・音声を `out` と同じフォルダの `{out.stem}_files/` へ、同じ名前のファイルだけを置き換えてコピーする。"""
+    # コピーが無い: フォルダを作らない
+    if not copies:
+        return
+    media_dir = out.parent / f"{out.stem}_files"
+    for source, name in copies:
+        target = media_dir / name
+        temp_name: str | None = None
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            # 同じフォルダの一時ファイルへコピーしてから置き換える（中身はメモリに載せない）
+            with tempfile.NamedTemporaryFile(dir=target.parent, prefix=f".{target.name}.", delete=False) as temp:
+                temp_name = temp.name
+            shutil.copyfile(source, temp_name)
+            os.replace(temp_name, target)
+        except OSError as error:
+            if temp_name is not None:
+                Path(temp_name).unlink(missing_ok=True)
+            raise WriteFailedError(f"書き込めませんでした: {target}（{error}）") from error
+
+
+def _split_suffix(path: str) -> tuple[str, str]:
+    """`#`・`?` より前と、それ以降（再生位置など）に分ける。"""
+    match = re.search(r"[#?]", path)
+    if match is None:
+        return path, ""
+    return path[: match.start()], path[match.start() :]
+
+
+def _replace_embedded(text: str, replacements: dict[str, str]) -> str:
+    """画像の記法のパスの部分だけを置き換える（`<…>` の囲みとタイトルは残す）。"""
+
+    def replace(matched: re.Match[str]) -> str:
+        path = matched[1]
+        wrapped = path.startswith("<") and path.endswith(">")
+        value = replacements.get(path[1:-1] if wrapped else path)
+        # 置き換えの対象でないパス: そのまま残す
+        if value is None:
+            return matched[0]
+        start, end = matched.start(1) - matched.start(0), matched.end(1) - matched.start(0)
+        return matched[0][:start] + (f"<{value}>" if wrapped else value) + matched[0][end:]
+
+    return IMAGE_PATH.sub(replace, text)

@@ -6,7 +6,7 @@ import unicodedata
 from collections.abc import Iterable
 from difflib import SequenceMatcher
 
-# どの項目も使っていないタグ 1 つに添える近いタグの数の上限
+# どの項目も使用していないタグ 1 つに添える近いタグの数の上限
 SIMILAR_LIMIT = 5
 
 
@@ -16,7 +16,7 @@ def normalize_tag(tag: str) -> str:
 
 
 def similar_tags(tag: str, names: Iterable[str]) -> list[str]:
-    """使われているタグを、渡したタグと字面が近い順に最大 `SIMILAR_LIMIT` 件返す。"""
+    """使用されているタグを、引き渡したタグと字面が近い順に最大 `SIMILAR_LIMIT` 件返す。"""
     normalized = normalize_tag(tag)
     scored: list[tuple[float, str]] = []
     for name in names:
@@ -30,7 +30,7 @@ def similar_tags(tag: str, names: Iterable[str]) -> list[str]:
 
 
 def tag_name(entry: object) -> str | None:
-    """タグの要素から名前を返す。文字列はそのまま、`name` の無い要素は None。"""
+    """タグの要素から名前を返却する。文字列はそのまま、`name` の無い要素は None。"""
     if isinstance(entry, str):
         return entry
     if isinstance(entry, dict):
@@ -41,7 +41,7 @@ def tag_name(entry: object) -> str | None:
 
 
 def compact_tags(tags: object) -> object:
-    """主題でないタグの `main` を除いた新しい並びを返す。並びでない値はそのまま返す。"""
+    """主題でないタグの `main` を除いた新規の並びを返却する。並びでない値はそのまま返却する。"""
     if not isinstance(tags, list):
         return tags
     compacted: list[object] = []
@@ -54,7 +54,7 @@ def compact_tags(tags: object) -> object:
 
 
 def duplicate_tag_indexes(tags: list[object]) -> list[int]:
-    """前の要素と正規化した名前が同じ要素の位置を返す。名前の無い要素は飛ばす。"""
+    """前の要素と正規化した名前が同じ要素の位置を返却する。名前の無い要素は飛ばす。"""
     seen: set[str] = set()
     indexes: list[int] = []
     for index, entry in enumerate(tags):

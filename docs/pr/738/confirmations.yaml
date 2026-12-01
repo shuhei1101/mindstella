@@ -1,0 +1,7 @@
+confirmations:
+  - topic: お気に入りを変更できなかったときのトーストの文言
+    decision: 「お気に入りを変更できませんでした。{detail}」（`{detail}` はサーバーが返す理由。推奨案 A）
+    decided_by: 👍
+    approver: shuhei1101
+    commit: a455e64d
+    thread: https://github.com/shuhei1101/mindstella/pull/738#discussion_r4726692527

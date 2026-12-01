@@ -612,3 +612,4 @@ functions:
     exceptions:
       - name: WriteFailedError
         condition: 一時ファイルの書き込みか置き換えで `OSError` が起きた（一時ファイルは削除する）
+visibility: internal

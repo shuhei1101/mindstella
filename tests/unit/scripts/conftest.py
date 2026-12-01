@@ -14,7 +14,7 @@ import pytest
 
 from fixture_types import FailingReplace, FailingUnlink, FailingWriteText, PatchPluginVersion
 
-# このファイルから見たリポジトリの直下（tests/unit/scripts の 3 つ上）
+# このファイルから確認したリポジトリの直下（tests/unit/scripts の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
 SCRIPTS_DIR = (
     Path(__file__).resolve().parents[REPO_ROOT_PARENT_DEPTH]
@@ -25,7 +25,7 @@ SCRIPTS_DIR = (
     / "scripts"
 )
 
-# スクリプトはパッケージとして入れず、同じフォルダの名前（import store など）で読む
+# スクリプトはパッケージとして入れず、同じフォルダの名前（import store など）で読み込む
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 
@@ -35,6 +35,14 @@ def isolate_state_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     state_home = tmp_path / "state-home"
     monkeypatch.setenv("XDG_STATE_HOME", str(state_home))
     return state_home
+
+
+@pytest.fixture(autouse=True)
+def isolate_config_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """MindStella の設定のフォルダ（共通の毎回守らせる決まりなど）を、テストごとの一時フォルダの下に向ける。"""
+    config_home = tmp_path / "config-home"
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
+    return config_home
 
 
 @pytest.fixture(autouse=True)
@@ -57,27 +65,27 @@ def offline_mdmark_ref(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def scripts_dir() -> Path:
-    """スクリプトのフォルダ（plugins/mindstella/skills/mindmap/scripts）を返す。"""
+    """スクリプトのフォルダ（plugins/mindstella/skills/mindmap/scripts）を返却する。"""
     return SCRIPTS_DIR
 
 
 @pytest.fixture
 def patch_plugin_version(monkeypatch: pytest.MonkeyPatch) -> PatchPluginVersion:
-    """read_plugin_version を、渡した版を返す関数に差し替える関数を返す。"""
+    """read_plugin_version を、引き渡したバージョンを返却する関数に差し替える関数を返却する。"""
 
     def _install(text: str) -> None:
-        """版の解釈・移し替えのモジュールが持つ read_plugin_version を、text の版を返すものに差し替える。"""
-        # 移し替えのモジュールを読み込めない間も、他のテストの収集を止めないよう、使うときに読む
+        """バージョンの解釈・移し替えのモジュールが持つ read_plugin_version を、text のバージョンを返却するものに差し替える。"""
+        # 移し替えのモジュールを読み込めない間も、他のテストの収集を止めないよう、使用するときに読み込む
         import migrator
         import versions
 
         version = versions.parse_release_version(text)
 
         def _read_plugin_version(*args: Any, **kwargs: Any) -> Any:
-            """プラグインの版のファイルを読まずに、決めた版を返す。"""
+            """プラグインのバージョンのファイルを読み込まずに、決めたバージョンを返却する。"""
             return version
 
-        # 版のモジュールの関数と、移し替えのモジュールが名前で取り込んだ関数の両方を差し替える
+        # バージョンのモジュールの関数と、移し替えのモジュールが名前で取り込んだ関数の両方を差し替える
         monkeypatch.setattr(versions, "read_plugin_version", _read_plugin_version)
         monkeypatch.setattr(migrator, "read_plugin_version", _read_plugin_version, raising=False)
 
@@ -86,15 +94,15 @@ def patch_plugin_version(monkeypatch: pytest.MonkeyPatch) -> PatchPluginVersion:
 
 @pytest.fixture
 def failing_replace() -> FailingReplace:
-    """指定したファイル名への置き換えだけを OSError にする os.replace の代わりを作る関数を返す。"""
-    # monkeypatch で差し替える前の本物を控える
+    """指定したファイル名への置き換えだけを OSError にする os.replace の代わりを作る関数を返却する。"""
+    # monkeypatch で差し替える前の本物を記録する
     real_replace = os.replace
 
     def _build(target_name: str) -> Callable[[Any, Any], None]:
-        """置き換え先が target_name のときだけ失敗する関数を返す。"""
+        """置き換え先が target_name のときだけ失敗する関数を返却する。"""
 
         def _replace(src: Any, dst: Any) -> None:
-            """置き換え先の名前を見て、失敗させるか本物に任せるかを決める。"""
+            """置き換え先の名前を確認して、失敗させるか本物に任せるかを決める。"""
             # 失敗させる対象のファイルへの置き換え
             if Path(dst).name == target_name:
                 raise OSError("置き換えできません")
@@ -108,19 +116,19 @@ def failing_replace() -> FailingReplace:
 
 @pytest.fixture
 def failing_write_text(monkeypatch: pytest.MonkeyPatch) -> FailingWriteText:
-    """指定したファイル名への Path.write_text だけを OSError にする関数を返す。"""
-    # monkeypatch で差し替える前の本物を控える
+    """指定したファイル名への Path.write_text だけを OSError にする関数を返却する。"""
+    # monkeypatch で差し替える前の本物を記録する
     real_write_text = Path.write_text
 
     def _install(target_name: str) -> None:
         """Path.write_text を、target_name のときだけ失敗するものに差し替える。"""
 
         def _write_text(self: Path, data: str, *args: Any, **kwargs: Any) -> int:
-            """書く先の名前を見て、失敗させるか本物に任せるかを決める。"""
+            """書き込む先の名前を確認して、失敗させるか本物に任せるかを決める。"""
             # 失敗させる対象のファイルへの書き込み
             if self.name == target_name:
                 raise OSError("書き込めません")
-            # それ以外は本物で書く
+            # それ以外は本物で書き込む
             return real_write_text(self, data, *args, **kwargs)
 
         monkeypatch.setattr(Path, "write_text", _write_text)
@@ -130,19 +138,19 @@ def failing_write_text(monkeypatch: pytest.MonkeyPatch) -> FailingWriteText:
 
 @pytest.fixture
 def failing_unlink(monkeypatch: pytest.MonkeyPatch) -> FailingUnlink:
-    """指定したファイル名への Path.unlink だけを PermissionError にする関数を返す。"""
-    # monkeypatch で差し替える前の本物を控える
+    """指定したファイル名への Path.unlink だけを PermissionError にする関数を返却する。"""
+    # monkeypatch で差し替える前の本物を記録する
     real_unlink = Path.unlink
 
     def _install(target_name: str) -> None:
         """Path.unlink を、target_name のときだけ失敗するものに差し替える。"""
 
         def _unlink(self: Path, *args: Any, **kwargs: Any) -> None:
-            """消す先の名前を見て、失敗させるか本物に任せるかを決める。"""
-            # 失敗させる対象のファイルを消すとき
+            """削除する先の名前を確認して、失敗させるか本物に任せるかを決める。"""
+            # 失敗させる対象のファイルを削除するとき
             if self.name == target_name:
                 raise PermissionError(13, "権限がありません")
-            # それ以外は本物で消す
+            # それ以外は本物で削除する
             real_unlink(self, *args, **kwargs)
 
         monkeypatch.setattr(Path, "unlink", _unlink)
@@ -152,7 +160,7 @@ def failing_unlink(monkeypatch: pytest.MonkeyPatch) -> FailingUnlink:
 
 @pytest.fixture
 def free_port() -> int:
-    """127.0.0.1 の空きポートを 1 つ取って閉じ、その番号を返す。"""
+    """127.0.0.1 の空きポートを 1 つ取って閉じ、その番号を返却する。"""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
         return int(probe.getsockname()[1])
@@ -160,7 +168,7 @@ def free_port() -> int:
 
 @pytest.fixture
 def listening_port() -> Iterator[int]:
-    """127.0.0.1 で待ち受けたままのポートの番号を返し、テストの後に閉じる。"""
+    """127.0.0.1 で待ち受けたままのポートの番号を返却し、テストの後に閉じる。"""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as occupier:
         occupier.bind(("127.0.0.1", 0))
         occupier.listen()

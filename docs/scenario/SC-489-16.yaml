@@ -261,3 +261,4 @@ success_guarantee: 参照切れとずれが全て、どの項目のどのキー�
 test_file: tests/e2e/単一ユースケース/test_workspace_check.py
 notes:
   project-index の検査との分担: 種類のスキーマに合わない書き込みは project-index の `write_docs` が書き込みの前に止める。`check` は MindStella に残し、ファイルを直接書き換えた記録を含めて、参照切れ・本文のずれ・設定に無いフェーズ・案と状態・重なった ID・スレッドの問題を洗い出す
+visibility: internal

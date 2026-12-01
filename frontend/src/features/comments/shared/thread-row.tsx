@@ -1,4 +1,4 @@
-// スレッドの行（部品設計『スレッドの行.tsx』）。状態の札・題・向けた項目・最後の書き手と日時・レビュー中の印・タグを出し、押すとそのスレッドを開く
+// スレッドの行（部品設計『スレッドの行.tsx』）。状態の札・タイトル・向けた項目・最後の作成者と日時・レビュー中のマーカー・タグを出し、押すとそのスレッドを開く
 import { AUTHOR_LABELS, PendingMark, STATE_LABELS, ThreadState, UnseenMark, type ThreadStateKind } from "@/features/comments/shared/thread-state";
 import { Icon } from "@/shared/components/icon";
 import { RecordText } from "@/shared/components/record-text";
@@ -8,9 +8,9 @@ import type { LookupRecordId } from "@/shared/core/record-ids";
 import { cn } from "@/shared/lib/cn";
 
 export type ThreadRowProps = {
-  /** 送ったスレッド。`pending` とどちらか片方 */
+  /** 送信したスレッド。`pending` とどちらか片方 */
   thread?: Thread | null;
-  /** まだ送っていない新規スレッドの最初の書き込み */
+  /** まだ送信していない新規スレッドの最初の書き込み */
   pending?: ReviewItem | null;
   hasPendingReply?: boolean;
   activeTag?: string | null;
@@ -20,7 +20,7 @@ export type ThreadRowProps = {
   onTag: (tag: string) => void;
 };
 
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = false, activeTag = null, lookup, onOpen, onTag }: ThreadRowProps) => {
   const last = thread?.posts.at(-1) ?? null;
   const sent = thread !== null && last !== null;
@@ -34,7 +34,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
   const summarized = sent && thread.summary !== null && thread.summary !== "";
   const status: ThreadStateKind = sent ? thread.status : "pending";
   const unseen = sent && hasUnseen(thread);
-  // 未読の行は、読み上げの名前が状態の次に「未読」を読む
+  // 未読の行は、読み上げの名前が状態の次に「未読」を読み込む
   const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target, AUTHOR_LABELS[author], formatJst(created), hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
   return (
     <li data-thread={sent ? id : undefined} data-pending={sent ? undefined : id} data-unread={unseen ? "" : undefined} className={cn("grid border-b border-border hover:bg-accent", !sent && "border-dashed")}>

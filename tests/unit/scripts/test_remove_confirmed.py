@@ -19,7 +19,7 @@ CONFIG_PATH = Path(".mindstella") / "config.yaml"
 
 @pytest.fixture
 def remove_confirmed(scripts_dir: Path) -> ModuleType:
-    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返す。"""
+    """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
     path = scripts_dir.parent / SCRIPT_PATH
     spec = importlib.util.spec_from_file_location("migration_v0_14_0_remove_confirmed", path)
     assert spec is not None
@@ -30,7 +30,7 @@ def remove_confirmed(scripts_dir: Path) -> ModuleType:
 
 
 def _write(root: Path, relative: Path, text: str | None) -> Path:
-    """ワークスペースのファイルに中身を書いて、そのパスを返す。text が None なら書かない。"""
+    """ワークスペースのファイルに中身を書き込んで、そのパスを返却する。text が None なら書き込まない。"""
     path = root / relative
     # ファイルを持たないワークスペースは、記録のフォルダだけを作る
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -40,14 +40,14 @@ def _write(root: Path, relative: Path, text: str | None) -> Path:
 
 
 def _read(path: Path) -> str | None:
-    """ファイルの中身を返す。ファイルが無ければ None を返す。"""
+    """ファイルの中身を返却する。ファイルが無ければ None を返却する。"""
     if not path.exists():
         return None
     return path.read_text(encoding="utf-8")
 
 
 def _dump(data: object) -> str:
-    """記録と同じ書き方の YAML にする。"""
+    """記録と同じ記載方法の YAML にする。"""
     return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
 
 
@@ -125,7 +125,7 @@ def test_migrate_when_already_current(
 def test_migrate_when_unreadable(
     remove_confirmed: ModuleType, tmp_path: Path, broken: Path, message: str
 ) -> None:
-    """読めないファイルは書き換えずに失敗する（異常系）。"""
+    """読み込めないファイルは書き換えずに失敗する（異常系）。"""
     # 準備
     texts = {
         HISTORY_PATH: "items:\n  D-1:\n    confirmed: true\n",

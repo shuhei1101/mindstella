@@ -52,6 +52,10 @@ items:
     summary: "adopt: 検討事項の採用する案を 1 つに切り替える"
   - page: IF-722-1.yaml
     summary: "user_choices: 利用者が案を選んだ検討事項を、選んだ案と一言つきで返却する"
+  - page: IF-727-1.yaml
+    summary: "set_favorite: AI が ID で指した項目をワークスペースのお気に入りに登録・解除する"
+  - page: IF-727-2.yaml
+    summary: "POST /w/{workspace}/api/favorites: プレビューの星で項目をワークスペースのお気に入りに登録・解除する"
   - page: IF-489-32.yaml
     summary: "POST /_admin/sessions/{session}/resume: 起動・再開の契機に、取り込み待ちのスレッド・前回から変わった項目・要見直し・進行中を返す"
   - page: IF-565-2.yaml
@@ -152,6 +156,8 @@ items:
     summary: MindStella のセッションを、同じ ID のまま止めて再起動する（API・利用上限・利用枠のしきい値・落ちた後のコメント）
   - page: IF-582-2.yaml
     summary: 起動中の MindStella のセッションを一定の間隔で見回り、落ちていれば記録して通知する
+  - page: IF-652-1.yaml
+    summary: 配信のフックが起動できない・0 以外の終了コードで終了する・上限まで終了しないとき、ログに記録して Discord へ通知する
   - page: IF-616-1.yaml
     summary: 起動中の MindStella のセッションが使用中のアカウントの利用枠を一定の間隔で確かめ、しきい値以上なら別のアカウントで再起動する
   - page: IF-605-1.yaml

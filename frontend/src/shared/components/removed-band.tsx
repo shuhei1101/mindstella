@@ -1,4 +1,4 @@
-// 削除した項目の帯（部品設計『削除した項目の帯.tsx』）。削除した項目は中身が残らないため、押せる要素にしない
+// 削除した項目のバー（部品設計『削除した項目のバー.tsx』）。削除した項目は中身が残らないため、押せる要素にしない
 import { DiffMark } from "@/shared/components/diff-mark";
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";

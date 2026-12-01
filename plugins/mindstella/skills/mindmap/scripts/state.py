@@ -19,7 +19,7 @@ import yaml
 
 logger = logging.getLogger("mindstella.state")
 
-# `XDG_STATE_HOME` の下に置くフォルダの名前
+# `XDG_STATE_HOME` の下に配置するフォルダの名前
 STATE_DIR_NAME = "mindstella"
 
 # ワークスペースの ID の一覧
@@ -31,7 +31,7 @@ SESSION_FILE = "session.json"
 # `workspaces/{ID}/` の下の追加の MCP とプラグイン
 LAUNCH_FILE = "launch.json"
 
-# ワークスペースごとのフォルダを置くフォルダ
+# ワークスペースごとのフォルダを配置するフォルダ
 WORKSPACES_DIR = "workspaces"
 
 # 鍵のファイルの名前の後ろに付ける文字列
@@ -61,17 +61,17 @@ class SessionState:
     close_pending: bool = False
     # 最後の停止に失敗した段階と理由
     last_error: str | None = None
-    # Claude Code が使う設定のフォルダの絶対パス（SessionStart のフックが入れる）
+    # Claude Code が使用する設定のフォルダの絶対パス（SessionStart のフックが入れる）
     claude_config_dir: str | None = None
-    # restarting の間の契機（api・rate_limit・compact・comment・usage_threshold）。起動し直しが終わったら None
+    # restarting の間の契機（api・rate_limit・compact・comment・usage_threshold）。再起動しが終わったら None
     restart_reason: str | None = None
     # claude-balancer が貸したアカウント名（SessionStart のフックが入れる。claude-balancer を通さなければ None）
     balancer_account: str | None = None
-    # 作成の依頼で指定したアカウントの設定のフォルダ。起動し直しで --account に渡し、解除したら None
+    # 作成の依頼で指定したアカウントの設定のフォルダ。再起動しで --account に引き渡し、解除したら None
     specified_account: str | None = None
 
     def replace(self, **changes: Any) -> SessionState:
-        """渡したキーだけを変えた値を返す。"""
+        """引き渡したキーだけを変えた値を返却する。"""
         return dataclasses.replace(self, **changes)
 
 
@@ -84,18 +84,18 @@ class LaunchOptions:
 
 
 def state_root(environ: Mapping[str, str]) -> Path:
-    """`${XDG_STATE_HOME:-~/.local/state}/mindstella` を返す（作らない）。"""
+    """`${XDG_STATE_HOME:-~/.local/state}/mindstella` を返却する（作らない）。"""
     base = environ.get("XDG_STATE_HOME")
     return (Path(base) if base else Path.home() / ".local" / "state") / STATE_DIR_NAME
 
 
 def workspace_dir(root: Path, workspace_id: str) -> Path:
-    """ワークスペースの状態を置くフォルダを返す。"""
+    """ワークスペースの状態を配置するフォルダを返却する。"""
     return root / WORKSPACES_DIR / workspace_id
 
 
 def read_ids(root: Path) -> list[str]:
-    """`workspaces.yaml` の `ids` を返す。ファイルが無ければ空の並び。"""
+    """`workspaces.yaml` の `ids` を返却する。ファイルが無ければ空の並び。"""
     path = root / IDS_FILE
     try:
         text = path.read_text(encoding="utf-8")
@@ -121,12 +121,12 @@ def read_ids(root: Path) -> list[str]:
 
 
 def ids_exist(root: Path) -> bool:
-    """`workspaces.yaml` があるかを返す（中身は読まない）。"""
+    """`workspaces.yaml` があるかを返却する（中身は読み込まない）。"""
     return (root / IDS_FILE).exists()
 
 
 def create_ids_if_missing(root: Path, ids: list[str]) -> bool:
-    """全体で 1 つの鍵を取り、`workspaces.yaml` が無いときだけ `ids` を書いて、書いたかを返す。"""
+    """全体で 1 つの鍵を取り、`workspaces.yaml` が無いときだけ `ids` を書き込んで、書き込んだかを返却する。"""
     with _file_lock(root / IDS_FILE):
         # 鍵を取るまでの間に作られた: 書き換えない
         if ids_exist(root):
@@ -136,7 +136,7 @@ def create_ids_if_missing(root: Path, ids: list[str]) -> bool:
 
 
 def add_id(root: Path, workspace_id: str) -> None:
-    """全体で 1 つの鍵を取り、`ids` に無ければ足して置き換える。"""
+    """全体で 1 つの鍵を取り、`ids` に無ければ追加して置き換える。"""
     with _file_lock(root / IDS_FILE):
         ids = read_ids(root)
         # 既にある: 書き換えない
@@ -146,7 +146,7 @@ def add_id(root: Path, workspace_id: str) -> None:
 
 
 def remove_id(root: Path, workspace_id: str) -> None:
-    """全体の鍵を取り、`ids` から外す（作成の巻き戻しに使う）。"""
+    """全体の鍵を取り、`ids` から除外する（作成の巻き戻しに使用する）。"""
     with _file_lock(root / IDS_FILE):
         ids = read_ids(root)
         # 無い: 書き換えない
@@ -156,7 +156,7 @@ def remove_id(root: Path, workspace_id: str) -> None:
 
 
 def read_session(root: Path, workspace_id: str) -> SessionState | None:
-    """`session.json` を読む。無ければ `None`。"""
+    """`session.json` を読み込む。無ければ `None`。"""
     data = _read_json(workspace_dir(root, workspace_id) / SESSION_FILE)
     if data is None:
         return None
@@ -166,11 +166,11 @@ def read_session(root: Path, workspace_id: str) -> SessionState | None:
 def update_session(
     root: Path, workspace_id: str, change: Callable[[SessionState | None], SessionState | None]
 ) -> SessionState | None:
-    """`session.json` ごとの鍵を取り、今の値を渡した関数で書き換えて置き換える。`None` が返ればファイルを消す。"""
+    """`session.json` ごとの鍵を取り、今の値を引き渡した関数で書き換えて置き換える。`None` が返ればファイルを削除する。"""
     path = workspace_dir(root, workspace_id) / SESSION_FILE
     with _file_lock(path):
         updated = change(read_session(root, workspace_id))
-        # 関数が None を返した: MindStella のセッションを作る前に戻す
+        # 関数が None を返却した: MindStella のセッションを作る前に戻す
         if updated is None:
             path.unlink(missing_ok=True)
             return None
@@ -179,7 +179,7 @@ def update_session(
 
 
 def read_launch(root: Path, workspace_id: str) -> LaunchOptions | None:
-    """`launch.json` を読む。無ければ `None`（記録が無いことと空の指定を区別する）。"""
+    """`launch.json` を読み込む。無ければ `None`（記録が無いことと空の指定を区別する）。"""
     data = _read_json(workspace_dir(root, workspace_id) / LAUNCH_FILE)
     if data is None:
         return None
@@ -189,7 +189,7 @@ def read_launch(root: Path, workspace_id: str) -> LaunchOptions | None:
 
 
 def write_launch(root: Path, workspace_id: str, options: LaunchOptions) -> None:
-    """`launch.json` を一時ファイルから置き換えて書く。"""
+    """`launch.json` を一時ファイルから置き換えて書き込む。"""
     _replace_text(
         workspace_dir(root, workspace_id) / LAUNCH_FILE,
         json.dumps(dataclasses.asdict(options), ensure_ascii=False, indent=2),
@@ -197,12 +197,12 @@ def write_launch(root: Path, workspace_id: str, options: LaunchOptions) -> None:
 
 
 def delete_launch(root: Path, workspace_id: str) -> None:
-    """`launch.json` を消す（作成の巻き戻しに使う）。"""
+    """`launch.json` を削除する（作成の巻き戻しに使用する）。"""
     (workspace_dir(root, workspace_id) / LAUNCH_FILE).unlink(missing_ok=True)
 
 
 def delete_workspace_state(root: Path, workspace_id: str) -> None:
-    """`workspaces/{ID}/` を中身ごと消す。無ければ何もしない（`ids` は変えない）。"""
+    """`workspaces/{ID}/` を中身ごと削除する。無ければ何もしない（`ids` は変えない）。"""
     try:
         shutil.rmtree(workspace_dir(root, workspace_id))
     except FileNotFoundError:
@@ -216,7 +216,7 @@ def _write_ids(root: Path, ids: list[str]) -> None:
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
-    """JSON のオブジェクトを読む。無ければ `None`。"""
+    """JSON のオブジェクトを読み込む。無ければ `None`。"""
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -252,7 +252,7 @@ def _file_lock(target: Path) -> Iterator[None]:
 
 
 def _replace_text(path: Path, text: str) -> None:
-    """同じフォルダの一時ファイルに書いてから置き換える。"""
+    """同じフォルダの一時ファイルに書き込んでから置き換える。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, temp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:

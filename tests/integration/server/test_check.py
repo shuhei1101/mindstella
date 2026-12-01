@@ -27,7 +27,7 @@ def _problem_keys(problems: list[dict[str, Any]]) -> set[tuple[str, str, str | N
 def test_normal_when_clean(
     make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
 ) -> None:
-    """整ったワークスペースで問題 0 件を返す（正常系）。"""
+    """整ったワークスペースで問題 0 件を返却する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", body="../docs/D-1.mark.md"),
@@ -49,7 +49,7 @@ def test_normal_when_problems_found(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """スキーマ違反・参照切れ・本文のずれを全て返す。問題があるときもツールのエラーにしない（正常系）。"""
+    """スキーマ違反・参照切れ・本文のずれを全て返却する。問題があるときもツールのエラーにしない（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", related=[{"to": "D-9", "type": "depends_on"}]),
@@ -95,10 +95,10 @@ def test_normal_when_history_stale(
     start_server: StartServer,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """本文を手で書き換えて前の版を組み立てられない変更履歴を、問題として返す（正常系）。"""
+    """本文を手で書き換えて前のバージョンを組み立てられない変更履歴を、問題として返却する（正常系）。"""
     # 準備
     root = make_workspace()
-    # 変更履歴を積んだ常駐サーバーを止め、変更の検知が見ていない間に本文を手で書き換える
+    # 変更履歴を追加した常駐サーバーを止め、変更の検知が確認していない間に本文を手で書き換える
     watching = start_server()
     add_item(watching.call, root, "decision", {**DECISION_ITEM, "body_markdown": "1 行目\n2 行目\n3 行目\n"})
     commit(watching.call, root, "足す")
@@ -130,7 +130,7 @@ def test_normal_when_options_and_status_mismatch(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """案を持たない・採用した案を持たない決定済み・採用した案を持つ未決定を拾い、案が要らない状態は拾わない（正常系）。"""
+    """案を持たない・採用した案を持たない決定済み・採用した案を持つ未決定を取得し、案が要らない状態は取得しない（正常系）。"""
     # 準備
     option_a = {"key": "A", "content": "案 A"}
     option_b = {"key": "B", "content": "案 B"}
@@ -169,7 +169,7 @@ def test_normal_when_removed_item_in_change_set(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """過去のまとまりと取り込み待ちでないスレッドが消した項目を指していても、参照切れにしない（正常系）。"""
+    """過去のまとまりと取り込み待ちでないスレッドが削除した項目を指していても、参照切れにしない（正常系）。"""
     # 準備
     root = make_workspace()
     add_item(call_tool, root, "note", {"title": "メモ", "content": "中身"})
@@ -220,7 +220,7 @@ def test_normal_when_string_tags(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """前の版の形式の文字列のタグを schema の問題として拾い、移し替えを案内する（正常系）。"""
+    """前のバージョンの形式の文字列のタグを schema の問題として取得し、移し替えを案内する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", tags=["通知"]),
@@ -261,7 +261,7 @@ def test_normal_when_duplicate_ids(
     assert snapshot_tree(root) == before
 
 
-# 埋め込んだファイルが無いことを確かめる資料の本文（あるファイル・無いファイル・絶対 URL・コードブロックの中）
+# 埋め込んだファイルが無いことを確認する資料の本文（あるファイル・無いファイル・絶対 URL・コードブロックの中）
 EMBEDDED_BODY = (
     "![動画](../files/clip.mp4)\n\n"
     "![無い](../files/missing.mp4)\n\n"
@@ -305,7 +305,7 @@ def test_normal_when_embedded_file_missing(
 def test_normal_when_preset_matches_nothing(
     make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any], call_tool: CallTool
 ) -> None:
-    """どの項目にも該当しないプリセットを警告に返し、ok を偽にしない（正常系）。"""
+    """どの項目にも該当しないプリセットを警告に返却し、ok を偽にしない（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", tags=tags("画面")),
@@ -334,7 +334,7 @@ def test_normal_when_user_choice_mismatch(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """案に無い記号を選んだ利用者の選択と、決定済みなのに持つ利用者の選択を拾う（正常系）。"""
+    """案に無い記号を選んだ利用者の選択と、決定済みなのに持つ利用者の選択を取得する（正常系）。"""
     # 準備
     option_a = {"key": "A", "content": "案 A"}
     option_b = {"key": "B", "content": "案 B"}
@@ -365,3 +365,29 @@ def test_normal_when_user_choice_mismatch(
     assert "adopt" in problems[1]["detail"]
     assert all(row["id"] != "D-3" for row in result.data["problems"])
     assert snapshot_tree(root) == before
+
+
+# 列 スキル・効き方 の表を、意味の列に表に無い列名 説明 を指定した用語集の表のマーカーで囲んだ資料の本文
+GLOSSARY_MISSING_COLUMN_BODY = (
+    '<!-- glossary: {"term": {"column": "スキル"}, "meaning": {"column": "説明"}} -->\n\n'
+    "| スキル | 効き方 |\n| --- | --- |\n| 眠気のスキル | 相手を眠らせる |\n\n<!-- /glossary -->\n"
+)
+
+
+def test_normal_when_glossary_table_column_missing(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
+) -> None:
+    """用語集の表のマーカーが指定した列が表に無い資料を glossary_table で返す（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": GLOSSARY_MISSING_COLUMN_BODY}
+    )
+    # 実行
+    result = call_tool("check", workspace=str(root))
+    # 検証
+    assert result.is_error is False
+    assert result.data is not None
+    assert result.data["ok"] is False
+    found = [row for row in result.data["problems"] if row["kind"] == "glossary_table"]
+    assert [(row["file"], row["id"], row["key"]) for row in found] == [("docs/A-1.mark.md", "A-1", "glossary[1]")]
+    assert "説明" in found[0]["detail"]

@@ -29,7 +29,7 @@ def test_normal(
     serve_preview: Callable[[Path], str],
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """全てのスレッドを書き込みと状態の記録ごと返し、AI の既読は変えない（正常系）。"""
+    """全てのスレッドを書き込みと状態の記録ごと返却し、AI の既読は変えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", title="最初の問い"))
     closed_by_ai = {
@@ -73,7 +73,7 @@ def test_normal(
         ("ai", "了解を受けた")
     ]
     assert all({"read", "taken", "comment"}.isdisjoint(post) for item in threads for post in item["posts"])
-    # 書き込みごとに、threads.yaml と同じ利用者の既読を返す
+    # 書き込みごとに、threads.yaml と同じ利用者の既読を返却する
     assert [post["seen"] for item in threads for post in item["posts"]] == [False, True]
     assert snapshot_tree(root) == before
 
@@ -83,7 +83,7 @@ def test_normal_when_empty(
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """threads.yaml が無ければ空を返す（正常系）。"""
+    """threads.yaml が無ければ空を返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     url = serve_preview(root)
@@ -102,7 +102,7 @@ def test_error_when_schema_mismatch(
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """手で崩した threads.yaml は読まずに、合わない箇所を返す（異常系）。"""
+    """手で崩した threads.yaml は読み込まずに、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))

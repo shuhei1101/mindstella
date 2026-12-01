@@ -33,7 +33,7 @@ describe("DetailComments", () => {
   // 箇所を添えて溜める（正常系）
   test("detail_comments", async () => {
     // 準備
-    // テストの mdmark は本文をそのまま入れるため、mdmark が付ける行の印を本文に書いておく
+    // テストの mdmark は本文をそのまま入れるため、mdmark が付ける行のマーカーを本文に書き込んでおく
     stubRecords({ docs: [doc], bodies: { "docs/A-1.md": '<p data-line-start="1">一行目</p><p data-line-start="3">二行目</p><p data-line-start="5">三行目</p>' } });
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
     const bodies: unknown[] = [];
@@ -60,7 +60,7 @@ describe("DetailComments", () => {
     expect(bodies[0]).toMatchObject({ target: "A-1", loc: { kind: "body", start: 3, end: 3 }, body: "ここを直す" });
   });
 
-  // 本文のスクロール領域の外から、選んだ箇所の入口を出す（正常系）
+  // 本文のスクロール領域の外から、選んだ箇所の起点を出す（正常系）
   test("detail_comments_when_outside_scroller", async () => {
     // 準備
     stubRecords({ docs: [doc], bodies: { "docs/A-1.md": '<p data-line-start="1">一行目</p><p data-line-start="3">二行目</p>' } });
@@ -86,7 +86,7 @@ describe("DetailComments", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "選んだ箇所にコメント" })).toBeNull());
   });
 
-  // 開閉を覚え、入口で開く（正常系）
+  // 開閉を覚え、起点で開く（正常系）
   test("detail_comments_when_toggle_open", async () => {
     // 準備
     const other = { id: "A-2", title: "A-2の題", status: "下書き", body: "docs/A-2.md" };
@@ -96,7 +96,7 @@ describe("DetailComments", () => {
     });
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
     renderRoute("/?tab=docs&id=A-1");
-    // 履歴を進めて別の項目を開く（ルーターは popstate で URL を読み直す）
+    // 履歴を進めて別の項目を開く（ルーターは popstate で URL を再読み込みする）
     const open = (id: string): void => {
       window.history.pushState(null, "", `/?tab=docs&id=${id}`);
       window.dispatchEvent(new PopStateEvent("popstate"));
@@ -111,7 +111,7 @@ describe("DetailComments", () => {
     await within(panel).findByRole("heading", { name: "A-2の題" });
     expect(within(panel).queryByRole("textbox", { name: /A-2 へのコメント/ })).toBeNull();
     expect(within(panel).getByRole("button", { name: "コメントの入力を開く" })).toBeInTheDocument();
-    // 実行（閉じたまま A-1 の本文を選んで入口を押す）
+    // 実行（閉じたまま A-1 の本文を選んで起点を押す）
     open("A-1");
     const line = await within(panel).findByText("二行目");
     const range = document.createRange();
@@ -125,7 +125,7 @@ describe("DetailComments", () => {
     expect(within(panel).getByRole("textbox", { name: /A-1 へのコメント/ })).toHaveFocus();
   });
 
-  // 音声で項目へのコメントを送る（正常系）
+  // 音声で項目へのコメントを送信する（正常系）
   test("detail_comments_when_voice", async () => {
     // 準備
     installFakeMedia();
@@ -211,7 +211,7 @@ describe("DetailComments", () => {
     renderRoute("/?tab=docs&id=A-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     const field = await within(panel).findByRole("textbox", { name: /A-1 へのコメント/ });
-    // 実行（入力欄へ戻すかを確かめるときはボタンを押し、戻さないかを確かめるときは入力欄で Ctrl+Enter を押す）
+    // 実行（入力欄へ戻すかを確認するときはボタンを押し、戻さないかを確認するときは入力欄で Ctrl+Enter を押す）
     await userEvent.type(field, body);
     if (expected === "submit") await userEvent.keyboard("{Control>}{Enter}{/Control}");
     else await userEvent.click(within(panel).getByRole("button", { name: /レビューに追加/ }));
@@ -274,7 +274,7 @@ describe("DetailReviewComments", () => {
     if (section === null) throw new Error("レビュー中のコメントのセクションがありません");
     // 検証
     expect(within(section).getAllByRole("listitem")).toHaveLength(1);
-    // 本文の項目の ID はリンクになるので、文字列はセクションの中身で確かめる
+    // 本文の項目の ID はリンクになるので、文字列はセクションの中身で確認する
     expect(section).toHaveTextContent("D-1 への意見");
     expect(section).not.toHaveTextContent("選んだ一言");
   });

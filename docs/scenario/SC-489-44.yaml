@@ -166,3 +166,4 @@ notes:
 
     HTML の本文の選択を元の HTML の行へ対応づける仕組み（sandbox の iframe に描いた本文の選択を親の画面が読み、サーバーが追加した行のマーカーから行にする）は PoC（#215）で成立を確かめた
 test_file: tests/e2e/単一ユースケース/test_selection_comment.py
+visibility: internal

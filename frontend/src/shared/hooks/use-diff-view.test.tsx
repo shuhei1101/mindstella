@@ -28,7 +28,7 @@ const withChanges = () =>
 // 既読のまとまりを持つ端末の保存領域のキー
 const READ_CHANGES_KEY = "mindmap-read-changes";
 
-/** 保存領域のどれかのワークスペースの既読にある、まとまりの ID を返す */
+/** 保存領域のどれかのワークスペースの既読にある、まとまりの ID を返却する */
 const storedReadIds = (): string[] => {
   const raw = localStorage.getItem(READ_CHANGES_KEY);
   return raw === null ? [] : Object.values((JSON.parse(raw) as { state: { read: Record<string, string[]> } }).state.read).flat();
@@ -52,7 +52,7 @@ describe("useDiffView", () => {
     await waitFor(() => expect(result.current.point?.sel).toBe("V-2"));
   });
 
-  // そのタブの時点を URL に書く（正常系）
+  // そのタブの時点を URL に書き込む（正常系）
   test("use_diff_view_when_saved", async () => {
     // 準備
     withChanges();

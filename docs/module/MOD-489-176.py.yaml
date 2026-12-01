@@ -1541,3 +1541,5 @@ functions:
         mock: なし
         exception: SchemaMismatchError
         expected: '`lines` に `decisions.yaml: items[0].user_choice:` で始まる行がある'
+visibility: internal
+lead: MCP のツールと起動スクリプトの各コマンド（init・adopt・check など）の処理を、読み書きと検証の関数で組み立てる。

@@ -1,6 +1,6 @@
 """React のプレビュー（SPA）を開く結合テストの共通の関数。
 
-`preview_url` が返した URL のワークスペースの経路 `/w/{ワークスペース}/` を開き、本文の区画に中身が入るまで待つ。
+`preview_url` が返却した URL のワークスペースの経路 `/w/{ワークスペース}/` を開き、本文の区画に中身が入るまで待つ。
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import ConsoleMessage, Error, Locator, Page
 
-# 本文の区画の中身（タイルか、記録を読めなかった表示）
+# 本文の区画の中身（タイルか、記録を読み込めなかった表示）
 SPA_CONTENT_SELECTOR = "main#main > div > *"
 
 # SPA が描き終わるまで待つ上限ミリ秒
@@ -20,7 +20,7 @@ SPA_RENDER_TIMEOUT_MS = 15_000
 # npm ci で入る axe-core の配布ファイル（リポジトリの直下からの位置）
 AXE_SCRIPT = Path(__file__).resolve().parents[3] / "node_modules" / "axe-core" / "axe.min.js"
 
-# 画面全体に WCAG 2.1 の A・AA の規則を当て、違反した規則と要素の目印を返す
+# 画面全体に WCAG 2.1 の A・AA の規則を適用し、違反した規則と要素の目印を返却する
 AXE_WCAG_JS = """async () => {
   const result = await axe.run(document, {
     runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] },
@@ -38,14 +38,14 @@ class ConsoleErrors:
 
 
 def spa_url(preview_url: str, search: str = "") -> str:
-    """`preview_url` が返した URL のワークスペースの経路 `/w/{ワークスペース}/` に search を付けた URL を返す。"""
+    """`preview_url` が返却した URL のワークスペースの経路 `/w/{ワークスペース}/` に search を付けた URL を返却する。"""
     parts = urlsplit(preview_url)
     workspace_base = parts.path.rsplit("/", 1)[0]
     return f"{parts.scheme}://{parts.netloc}{workspace_base}/{search}"
 
 
 def watch_console(page: Page) -> ConsoleErrors:
-    """画面のコンソールのエラーと未処理の例外を集め始め、集めた先を返す。"""
+    """画面のコンソールのエラーと未処理の例外を集め始め、集めた先を返却する。"""
     errors = ConsoleErrors()
 
     def _on_console(message: ConsoleMessage) -> None:
@@ -70,22 +70,22 @@ def open_spa(page: Page, preview_url: str, search: str = "") -> Page:
 
 
 def wcag_violations(page: Page) -> list[str]:
-    """画面全体に WCAG 2.1 の A・AA の規則を当て、違反を `{規則}: {要素}` の行で返す。"""
+    """画面全体に WCAG 2.1 の A・AA の規則を適用し、違反を `{規則}: {要素}` の行で返却する。"""
     if not page.evaluate("typeof axe !== 'undefined'"):
         page.add_script_tag(path=str(AXE_SCRIPT))
     violations: list[str] = page.evaluate(AXE_WCAG_JS)
     return violations
 
 
-# トップバーの下に並ぶタブの帯の読み上げの名前
+# トップバーの下に並ぶタブのバーの読み上げの名前
 TABS_NAME = "項目の種類"
 
-# 要素の位置を比べるときに許すずれ（px。小数の丸め）
+# 要素の位置を比べるときに許可するずれ（px。小数の丸め）
 BOX_TOLERANCE = 1
 
 
 def assert_below_topbar(page: Page, element: Locator) -> None:
-    """要素の上端がトップバーとタブの下端以上で、下端が画面の下端にあることを確かめる。"""
+    """要素の上端がトップバーとタブの下端以上で、下端が画面の下端にあることを確認する。"""
     tabs = page.get_by_role("navigation", name=TABS_NAME).bounding_box()
     box = element.bounding_box()
     viewport = page.viewport_size
@@ -97,7 +97,7 @@ def assert_below_topbar(page: Page, element: Locator) -> None:
 
 
 def assert_bottom_aligned(inner: Locator, outer: Locator) -> None:
-    """内側の要素の下端が外側の要素の下端と一致することを確かめる。"""
+    """内側の要素の下端が外側の要素の下端と一致することを確認する。"""
     inner_box = inner.bounding_box()
     outer_box = outer.bounding_box()
     assert inner_box is not None

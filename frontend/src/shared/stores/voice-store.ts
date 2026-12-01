@@ -1,4 +1,4 @@
-// 画面で 1 つの音声入力。録音を始めた入力欄の部品が外れても、録音と文字起こしを続ける
+// 画面で 1 つの音声入力。録音を始めた入力欄の部品が除外されても、録音と文字起こしを続ける
 import { create } from "zustand";
 
 import { addComment, postTranscription, saveDraft, sendNow } from "@/shared/api/generated/preview";
@@ -37,7 +37,7 @@ export type VoiceSession = VoiceInput & {
   ticket: number;
 };
 
-/** 文字起こしを終えた結果（`discarded` は文字起こし中に録音を捨てたため、何もしなかった）。`body` は入力欄に残す中身、`caret` は挿入した文字の後ろの位置（`inserted` だけ）、`count` は溜めた後のレビュー中の件数（`reviewed` だけ）、`entered` は Claude Code へ入力したか（`sent` だけ）、`reason` は使えない理由（`unavailable` だけ） */
+/** 文字起こしを終えた結果（`discarded` は文字起こし中に録音を捨てたため、何もしなかった）。`body` は入力欄に残す中身、`caret` は挿入した文字の後ろの位置（`inserted` だけ）、`count` は溜めた後のレビュー中の件数（`reviewed` だけ）、`entered` は Claude Code へ入力したか（`sent` だけ）、`reason` は使用できない理由（`unavailable` だけ） */
 export type VoiceResult = {
   kind: "reviewed" | "sent" | "inserted" | "failed" | "unavailable" | "discarded";
   body: string;
@@ -51,7 +51,7 @@ export type VoiceResult = {
 /** 結果の既定の値に `kind` と変わる値を重ねる */
 const resultOf = (kind: VoiceResult["kind"], body: string, patch: Partial<VoiceResult> = {}): VoiceResult => ({ kind, body, caret: null, count: null, entered: false, detail: null, reason: null, ...patch });
 
-/** トップバーの下の音声入力の知らせ */
+/** トップバーの下の音声入力の通知し */
 export type VoiceNotice = { kind: "discarded" | "failed"; text: string; key: string | null };
 
 /** 文字起こしの結果の扱い */
@@ -86,7 +86,7 @@ let timer: number | null = null;
 let starting = false;
 /** 最後に発行した番号 */
 let lastTicket = 0;
-/** 録音を始めた入力欄の向けた先と開く画面（知らせの「入力欄を開く」で開く） */
+/** 録音を始めた入力欄の向けた先と開く画面（通知の「入力欄を開く」で開く） */
 const targets = new Map<string, Pick<VoiceInput, "destination" | "view">>();
 
 /** 今の番号の録音中の session があるか */
@@ -126,7 +126,7 @@ const abandon = (): void => {
   useVoiceStore.setState({ session: null });
 };
 
-// 画面が見えたとき、録音中なら抑止を求め直す（ブラウザは画面が隠れると抑止を解く）
+// 画面が見えたとき、録音中なら抑止を求め修正する（ブラウザは画面が隠れると抑止を解く）
 document.addEventListener("visibilitychange", () => {
   const { session } = useVoiceStore.getState();
   if (document.visibilityState !== "visible" || session?.phase !== "recording") return;
@@ -141,13 +141,13 @@ export const useVoiceSession = (): VoiceSession | null => useVoiceStore((state) 
 export const useVoiceSessionFor = (key: string): VoiceSession | "busy" | null =>
   useVoiceStore((state) => (state.session === null ? null : state.session.key === key ? state.session : "busy"));
 
-/** トップバーの下の知らせ */
+/** トップバーの下の通知し */
 export const useVoiceNotice = (): VoiceNotice | null => useVoiceStore((state) => state.notice);
 
 /** 入力欄が画面に無い間に終わった結果 */
 export const useVoiceResult = (key: string): VoiceResult | null => useVoiceStore((state) => state.results[key] ?? null);
 
-/** session が無いときだけ録音を始め、画面の消灯の抑止を求める。始められなかった理由を返す */
+/** session が無いときだけ録音を始め、画面の消灯の抑止を求める。始められなかった理由を返却する */
 export const startVoice = async (input: VoiceInput): Promise<RecordingFailure | null> => {
   if (useVoiceStore.getState().session !== null || starting) return null;
   starting = true;
@@ -179,7 +179,7 @@ export const cancelVoice = (): void => {
   abandon();
 };
 
-/** 挿入した中身を設定の挙動で溜める・送る */
+/** 挿入した中身を設定の挙動で溜める・送信する */
 const deliver = async (destination: VoiceDestination, inserted: { value: string; caret: number }, action: VoiceAction): Promise<VoiceResult> => {
   const payload = { ...destination, body: inserted.value };
   switch (action) {
@@ -190,7 +190,7 @@ const deliver = async (destination: VoiceDestination, inserted: { value: string;
         const sent = await sendNow(payload);
         return resultOf("sent", "", { entered: (sent.data as { entered?: boolean }).entered === true });
       } catch {
-        // 送れなかった: 挿入した中身を入力欄に残す
+        // 送信できなかった: 挿入した中身を入力欄に残す
         return resultOf("failed", inserted.value, { detail: VOICE_TEXT.sendFailed });
       }
     case "review":
@@ -208,10 +208,10 @@ const deliver = async (destination: VoiceDestination, inserted: { value: string;
   }
 };
 
-/** 失敗した段（入力欄が画面に無い間の知らせの文を選ぶ） */
+/** 失敗した段階（入力欄が画面に無い間の通知の文を選ぶ） */
 type VoiceStage = "transcribe" | VoiceAction;
 
-/** 録った音声を文字起こしし、挿入して設定の挙動で溜める・送る */
+/** 録った音声を文字起こしし、挿入して設定の挙動で溜める・送信する */
 const transcribeAndDeliver = async ({ audio, destination, input, alive }: { audio: Blob; destination: VoiceDestination; input: VoiceFinishInput; alive: () => boolean }): Promise<{ result: VoiceResult; stage: VoiceStage }> => {
   let text: string;
   try {
@@ -224,20 +224,20 @@ const transcribeAndDeliver = async ({ audio, destination, input, alive }: { audi
     }
     return { result: resultOf("failed", input.body, { detail: error instanceof AppError ? error.message : VOICE_TEXT.failed }), stage: "transcribe" };
   }
-  // 文字起こしの間に録音を捨てた（行き先が削除された）: 溜めも送りもしない
+  // 文字起こしの間に録音を捨てた（行き先が削除された）: 溜めも送信もしない
   if (!alive()) return { result: resultOf("discarded", input.body), stage: "transcribe" };
-  // 話し声が無かった: 溜めも送りもしない
+  // 話し声が無かった: 溜めも送信もしない
   if (text.trim() === "") return { result: resultOf("failed", input.body, { detail: VOICE_TEXT.failed }), stage: "transcribe" };
   // 修正の入力は設定によらず挿入だけにする（修正は利用者が「修正」で確定する）
   const action = isReview(destination) ? "insert" : (input.action ?? "review");
   return { result: await deliver(destination, insertAtCursor(input.body, input.start, input.end, text), action), stage: action };
 };
 
-/** 入力欄が画面に無い間に失敗したときの知らせの文 */
+/** 入力欄が画面に無い間に失敗したときの通知の文 */
 const awayText = (stage: VoiceStage, label: string): string =>
   stage === "review" ? VOICE_TEXT.awayReviewFailed(label) : stage === "send" ? VOICE_TEXT.awaySendFailed(label) : VOICE_TEXT.awayTranscribeFailed(label);
 
-/** 文字起こしを終える。入力欄が画面に無い間に終わったら下書きへ当て、失敗だけを知らせる */
+/** 文字起こしを終える。入力欄が画面に無い間に終わったら下書きへ適用し、失敗だけを通知する */
 export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult> => {
   const { session } = useVoiceStore.getState();
   const current = recording;
@@ -249,17 +249,17 @@ export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult>
   const audio = await current.stop();
   const alive = (): boolean => useVoiceStore.getState().session?.ticket === session.ticket;
   const transcribed = await transcribeAndDeliver({ audio, destination: session.destination, input, alive });
-  // 溜める・送る間に録音を捨てた: 下書きも知らせも当てない
+  // 溜める・送信する間に録音を捨てた: 下書きも通知も適用しない
   if (!alive()) return resultOf("discarded", input.body);
   const { result, stage } = transcribed;
   useVoiceStore.setState({ session: null });
   if (input.mounted()) return result;
-  // 修正の入力の結果は下書きへ当てない（修正の入力を開き直したときに当てる）
+  // 修正の入力の結果は下書きへ適用しない（修正の入力を開き直したときに適用する）
   if (result.kind !== "unavailable" && !isReview(session.destination)) {
     try {
       await saveDraft({ ...session.destination, body: result.body });
     } catch {
-      // 下書きを保てない（サーバーが止まった・届かない）: 結果と知らせは当てて続ける
+      // 下書きを保てない（サーバーが止まった・届かない）: 結果と通知は適用して続ける
     }
   }
   useVoiceStore.setState((state) => ({
@@ -269,13 +269,13 @@ export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult>
   return result;
 };
 
-/** 向けた先の ID（知らせに出す） */
+/** 向けた先の ID（通知しに出す） */
 const destinationId = (destination: VoiceDestination): string => {
   if (isReview(destination)) return destination.review;
   return "thread" in destination ? destination.thread : (destination.target ?? "");
 };
 
-/** 結果のうち、条件に当たる修正の入力の分を消す */
+/** 結果のうち、条件に該当する修正の入力の分を削除する */
 const dropReviewResults = (drop: (destination: Extract<VoiceDestination, { review: string }>) => boolean): void => {
   useVoiceStore.setState((state) => ({
     results: Object.fromEntries(
@@ -287,7 +287,7 @@ const dropReviewResults = (drop: (destination: Extract<VoiceDestination, { revie
   }));
 };
 
-/** 記録を読み直したとき、向けた先の項目・スレッド・レビュー中の書き込みが無ければ録音を捨てて知らせ、無くなった書き込みの修正の結果も消す */
+/** 記録を再読み込みしたとき、向けた先の項目・スレッド・レビュー中の書き込みが無ければ録音を捨てて通知し、無くなった書き込みの修正の結果も削除する */
 export const discardVoice = (exists: (destination: VoiceDestination) => boolean): void => {
   dropReviewResults((destination) => !exists(destination));
   const { session } = useVoiceStore.getState();
@@ -296,7 +296,7 @@ export const discardVoice = (exists: (destination: VoiceDestination) => boolean)
   useVoiceStore.setState({ notice: { kind: "discarded", text: VOICE_TEXT.discarded(destinationId(session.destination)), key: null } });
 };
 
-/** 削除・送信した書き込みの修正の入力の録音と結果を、読み直しを待たずに捨てる（録音・文字起こし中なら知らせる） */
+/** 削除・送信した書き込みの修正の入力の録音と結果を、再読み込みを待たずに捨てる（録音・文字起こし中なら通知する） */
 export const discardReviewVoice = (ids: readonly string[]): void => {
   dropReviewResults((destination) => ids.includes(destination.review));
   const { session } = useVoiceStore.getState();
@@ -319,12 +319,12 @@ export const voiceEditingOf = (view: VoiceView): string | null => {
 /** 入力欄の向けた先と開く画面（録音を始めていない入力欄は null） */
 export const voiceTargetOf = (key: string): Pick<VoiceInput, "destination" | "view"> | null => targets.get(key) ?? null;
 
-/** 知らせを閉じる */
+/** 通知を閉じる */
 export const dismissVoiceNotice = (): void => {
   useVoiceStore.setState({ notice: null });
 };
 
-/** 入力欄が画面に無い間の結果を受け取って消す */
+/** 入力欄が画面に無い間の結果を受け取って削除する */
 export const takeVoiceResult = (key: string): VoiceResult | null => {
   const result = useVoiceStore.getState().results[key];
   if (result === undefined) return null;
@@ -332,10 +332,10 @@ export const takeVoiceResult = (key: string): VoiceResult | null => {
   return result;
 };
 
-/** 状態が変わるたびに呼ぶ関数を登録し、やめる関数を返す（React の外から購読する） */
+/** 状態が変わるたびに呼ぶ関数を登録し、やめる関数を返却する（React の外から購読する） */
 export const subscribeVoice = (listener: () => void): (() => void) => useVoiceStore.subscribe(listener);
 
-/** 今の状態（テストと React の外から読む） */
+/** 今の状態（テストと React の外から読み込む） */
 export const readVoiceState = (): VoiceState => useVoiceStore.getState();
 
 /** 録音を捨てて初めの状態に戻す（テスト） */

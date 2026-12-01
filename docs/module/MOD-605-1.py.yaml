@@ -14,6 +14,12 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/startup.py
     usecase: 常駐サーバーの起動
     summary: 配信元の行をワークスペースの行と見分ける `config` の末尾
+    value: '"/.mindstella/project-index.yaml"'
+  - name: LEGACY_WORKSPACE_CONFIG_SUFFIX
+    title: 移し替えの前のワークスペースの行の config の末尾
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    summary: 記録の形式の移行の v0.14.0 の `rename_source_config` を当てる前のワークスペースの行の `config` の末尾。この行もワークスペースの行として見分ける（インターフェース定義『常駐サーバーの起動時の照合』）
     value: '"/.mindstella/dev-docs.yaml"'
 functions:
   - name: reconcile_before_listen
@@ -22,8 +28,8 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/startup.py
     usecase: 常駐サーバーの起動
     scope: public
-    summary: ID の一覧が無ければ再作成し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない
-    side_effects: '`workspaces.yaml` を作ることがある。`running` の `session.json` を `crashed` にし、『停止の通知』を呼ぶことがある'
+    summary: 共通の決まりのファイルが無ければ作り、ID の一覧が無ければ再作成し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない
+    side_effects: '共通の決まりのファイル（`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml`）と `workspaces.yaml` を作ることがある。`running` の `session.json` を `crashed` にし、『停止の通知』を呼ぶことがある'
     args:
       - name: ctx
         type: ServerContext
@@ -34,10 +40,11 @@ functions:
       type: None
       description: なし
     process: |-
-      1. 状態のフォルダに ID の一覧が無ければ再作成する（`rebuild_ids_if_missing`）
-         - `Exception`（`workspaces.yaml` を書けない `OSError` など）を捕まえた場合、再作成を飛ばして 2 へ進む
+      1. 共通の決まりのファイルが無ければ、プラグインが持つ最初の決まりで作る（『rules.py』の `ensure_common_rules(os.environ)`。作れないときは関数が記録して偽を返し、例外を送出しない）
+      2. 状態のフォルダに ID の一覧が無ければ再作成する（`rebuild_ids_if_missing`）
+         - `Exception`（`workspaces.yaml` を書けない `OSError` など）を捕まえた場合、再作成を飛ばして 3 へ進む
            - `[ERROR]` ID の一覧の再作成に失敗した（例外の種類・理由）
-      2. 状態の照合を 1 回する（`sessions.watch_crashes_once`）
+      3. 状態の照合を 1 回する（`sessions.watch_crashes_once`）
          - `[INFO]` 起動時の照合で落ちたものを記録した（数）
          - `yaml.YAMLError`・`ValueError`（ID の一覧が読めない）を捕まえた場合、照合を飛ばす
            - `[ERROR]` ID の一覧が読めず状態の照合を飛ばした（理由）
@@ -49,9 +56,9 @@ functions:
       - name: test_reconcile_before_listen
         case: 正常
         summary: 再作成の後に照合する
-        condition: '`rebuild_ids_if_missing` と `sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える'
-        mock: '`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
-        expected: 再作成 → 照合の順に 1 回ずつ呼ばれる
+        condition: '`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える'
+        mock: '`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
+        expected: 決まりのファイル → 再作成 → 照合の順に 1 回ずつ呼ばれる
       - name: test_reconcile_before_listen_when_ids_unreadable
         case: 正常
         summary: ID の一覧が読めなければ照合を飛ばして戻る
@@ -126,7 +133,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/startup.py
     usecase: 常駐サーバーの起動
     scope: public
-    summary: '`GET /settings/sources` の応答の行のうち、`config` の末尾が `WORKSPACE_CONFIG_SUFFIX` の行の `id` を応答の並び順で返す'
+    summary: '`GET /settings/sources` の応答の行のうち、`config` の末尾が `WORKSPACE_CONFIG_SUFFIX` か `LEGACY_WORKSPACE_CONFIG_SUFFIX` の行の `id` を応答の並び順で返す'
     args:
       - name: settings
         type: dict[str, Any]
@@ -136,7 +143,7 @@ functions:
     returns:
       type: list[str]
       description: ワークスペースの ID の並び（重なりなし）
-    process: 1. `sources` の行ごとに、辞書で `id` が文字列、`config`（並びなら先頭の要素。`_row_config`）が `WORKSPACE_CONFIG_SUFFIX` で終わる行の `id` を、出た順に重なりなく並べて返す（`outsideRead` は見ない）
+    process: 1. `sources` の行ごとに、辞書で `id` が文字列、`config`（並びなら先頭の要素。`_row_config`）が `WORKSPACE_CONFIG_SUFFIX` か `LEGACY_WORKSPACE_CONFIG_SUFFIX` で終わる行の `id` を、出た順に重なりなく並べて返す（`outsideRead` は見ない）
     unit_tests:
       - name: test_workspace_ids
         case: 正常
@@ -147,16 +154,22 @@ functions:
       - name: test_workspace_ids_when_config_list
         case: 正常
         summary: config が並びの行は先頭の要素で見分ける
-        condition: '行が A（`config: [/w/a/.mindstella/dev-docs.yaml]`）・エージェントフロー（`config: [/p/agent-flows/dev-docs.yaml]`）'
+        condition: '行が A（`config: [/w/a/.mindstella/project-index.yaml]`）・エージェントフロー（`config: [/p/agent-flows/project-index.yaml]`）'
         mock: なし
         expected: '`[A]`'
+      - name: test_workspace_ids_when_legacy_config
+        case: 正常
+        summary: 移し替えの前の名前の行もワークスペースの行として返す
+        condition: '行が A（`config: /w/a/.mindstella/dev-docs.yaml`）・B（`config: /w/b/.mindstella/project-index.yaml`）・エージェントフロー（`config: /p/agent-flows/dev-docs.yaml`）'
+        mock: なし
+        expected: '`[A, B]`'
   - name: check_agent_flows_source
     title: エージェントフローの配信元の確認
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/startup.py
     usecase: 常駐サーバーの起動
     scope: public
-    summary: '`mindstella-agent-flows` の行の `config` が今のプラグインの `agent-flows/dev-docs.yaml` と違えば書き換え、書き換えたかを返す。失敗しても例外を送出しない'
+    summary: '`mindstella-agent-flows` の行の `config` が今のプラグインの `agent-flows/project-index.yaml` と違えば（前のプラグインの `agent-flows/dev-docs.yaml` を指す行も）書き換え、書き換えたかを返す。失敗しても例外を送出しない'
     side_effects: project-index の `PATCH /settings/sources/mindstella-agent-flows` を送信することがある
     args:
       - name: ctx
@@ -311,3 +324,4 @@ decisions:
 id: MOD-605-1
 test_files:
   - tests/unit/scripts/test_startup.py
+visibility: internal

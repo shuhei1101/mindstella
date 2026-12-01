@@ -1,4 +1,4 @@
-// コメントの一覧・スレッド・レビュー中の書き込みの画面が読む値（レビュー中の書き込み・下書き・スレッド・項目のタイトル・まとまりの説明）
+// コメントの一覧・スレッド・レビュー中の書き込みの画面が読み込む値（レビュー中の書き込み・下書き・スレッド・項目のタイトル・まとまりの説明）
 import { useQuery } from "@tanstack/react-query";
 import { useCallback } from "react";
 
@@ -17,13 +17,13 @@ export type CommentData = {
   items: readonly ReviewItem[];
   drafts: readonly Draft[];
   threads: readonly Thread[];
-  /** スレッドを読めたか */
+  /** スレッドを読み込めたか */
   threadsLoaded: boolean;
-  /** スレッドを読めなかった理由（届かなければ `detail` が null）。読めていれば null */
+  /** スレッドを読み込めなかった理由（届かなければ `detail` が null）。読み込めていれば null */
   threadsError: { detail: string | null } | null;
   titles: LookupTitle;
   changeSets: LookupTitle;
-  /** 記録の索引（本文の項目の ID のツールチップ）。読めていなければ null */
+  /** 記録の索引（本文の項目の ID のツールチップ）。読み込めていなければ null */
   index: RecordIndex | null;
 };
 

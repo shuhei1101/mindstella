@@ -36,7 +36,7 @@ from workspace_fixtures import (
 
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 
-# 手で崩した `changes.yaml`（`pending` から `added` を消した）
+# 手で崩した `changes.yaml`（`pending` から `added` を削除した）
 BROKEN_CHANGES = "last_seq: 0\nsets: []\npending:\n  changed: []\n"
 
 
@@ -75,7 +75,7 @@ def test_normal(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
 def test_normal_when_nothing_pending(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """まとめる書き換えが無いときは、まとまりを足さない（正常系）。"""
+    """まとめる書き換えが無いときは、まとまりを追加しない（正常系）。"""
     # 準備
     root = make_workspace()
     add_item(call_tool, root, "decision", DECISION_ITEM)
@@ -97,7 +97,7 @@ def test_normal_when_nothing_pending(
 def test_error_when_summary_empty(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """空白だけの説明は引数の誤りにして、何も書かない（異常系）。"""
+    """空白だけの説明は引数の誤りにして、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     add_item(call_tool, root, "decision", DECISION_ITEM)
@@ -111,7 +111,7 @@ def test_error_when_summary_empty(
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
-    """config.yaml が無いフォルダを指すと、何も書かずに終わる（異常系）。"""
+    """config.yaml が無いフォルダを指すと、何も書き込まずに終わる（異常系）。"""
     # 準備
     root = tmp_path / "empty"
     root.mkdir()
@@ -125,7 +125,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> 
 def test_error_when_schema_mismatch(
     make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree
 ) -> None:
-    """手で崩した changes.yaml が残っていると、まとめずに合わない箇所を返す（異常系）。"""
+    """手で崩した changes.yaml が残っていると、まとめずに合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(raw_files={"changes.yaml": BROKEN_CHANGES})
     before = snapshot_tree(root)
@@ -143,7 +143,7 @@ def test_error_when_write_fails(
     snapshot_tree: SnapshotTree,
     lock_dirs: LockDirs,
 ) -> None:
-    """書き込めないワークスペースでは、まとめずにエラーの行を返す（異常系）。"""
+    """書き込めないワークスペースでは、まとめずにエラーの行を返却する（異常系）。"""
     # 準備
     root = make_workspace()
     add_item(call_tool, root, "decision", DECISION_ITEM)
@@ -159,7 +159,7 @@ def test_error_when_write_fails(
 
 
 def test_normal_when_item_removed(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
-    """消した項目だけがあるときも、まとまりを 1 つ足す（正常系）。"""
+    """削除した項目だけがあるときも、まとまりを 1 つ追加する（正常系）。"""
     # 準備
     root = make_workspace()
     add_item(call_tool, root, "note", {"title": "メモ", "content": "中身"})
@@ -261,7 +261,7 @@ def test_normal_when_hand_back(session_world: SessionWorld, webhook: FakeWebhook
 
 
 def test_normal_when_not_hand_back(session_world: SessionWorld, webhook: FakeWebhook) -> None:
-    """hand_back を渡さない commit では、まとまりを追加しても通知を呼ばない（正常系）。"""
+    """hand_back を引き渡さない commit では、まとまりを追加しても通知を呼ばない（正常系）。"""
     # 準備
     server, root = _start_with_webhook(session_world, webhook)
     add_item(server.call, root, "decision", DECISION_ITEM)
@@ -307,7 +307,7 @@ def test_error_when_open_tasks_remain(session_world: SessionWorld, webhook: Fake
 
 
 def test_normal_when_open_tasks_during_work(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
-    """hand_back を渡さない commit は、未着手・進行中のタスクが残っていてもまとめる（正常系）。"""
+    """hand_back を引き渡さない commit は、未着手・進行中のタスクが残っていてもまとめる（正常系）。"""
     # 準備
     root = make_workspace()
     task_id = add_item(call_tool, root, "task", {"title": "画面を作る", "kind": "作業", "status": "未着手"})
@@ -344,7 +344,7 @@ def test_error_when_tasks_schema_mismatch_on_hand_back(session_world: SessionWor
 
 
 def test_normal_when_no_tasks_file_on_hand_back(session_world: SessionWorld, webhook: FakeWebhook) -> None:
-    """tasks.yaml が無いワークスペースでは、タスクが 0 件として手番を返す commit を通す（正常系）。"""
+    """tasks.yaml が無いワークスペースでは、タスクが 0 件として手番を返却する commit を通す（正常系）。"""
     # 準備
     server, root = _start_with_webhook(session_world, webhook)
     decision_id = add_item(server.call, root, "decision", DECISION_ITEM)

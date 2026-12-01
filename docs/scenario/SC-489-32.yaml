@@ -164,6 +164,70 @@ scenarios:
       - 削除した項目を指す通知が届かない
       - '`check` が問題を 0 件で返す'
     test: test_normal_when_taken_thread_refers
+  - name: 正常シナリオ（用語集の表の行を削除する）
+    setup:
+      - name: Mock
+        description: なし（MindStella の MCP サーバーと project-index を立て、両方の MCP にクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませ、project-index の配信元として配信しているワークスペース
+      - name: 記録
+        description: 用語集の表で囲んだ 2 行の表を持つ資料 A-1 と、その表から登録した用語 G-1（`眠気のスキル`）・G-2（`会社員のスキル`）
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant CD as 変更の検知
+
+        CC->>PI: A-1 の表から「会社員のスキル」の行を削除した本文を書き込む
+        PI->>WS: A-1 の本文を書く
+        CD->>WS: 表から消えた行の用語 G-2 を取り下げにする
+        CC->>PI: A-1 の表へ「会社員のスキル」の行を戻した本文を書き込む
+        PI->>WS: A-1 の本文を書く
+        CD->>WS: 取り下げた用語と同じ名前の行が同じ表へ戻ったので、G-2 の取り下げを解く
+        CC->>PI: A-1 を取り下げにする
+        PI->>WS: docs.yaml を書く
+        CD->>WS: 取り下げた資料の表から登録した用語 G-1 を取り下げにする
+      ```
+    expected:
+      - '行を削除した後、G-2 は用語集に残り、`withdrawn: true` と、元の表から行が削除されたことを表す `reason` を持つ'
+      - 行を削除した後も、G-1 は取り下げにならない
+      - 'A-1 を取り下げた後、G-1 も `withdrawn: true` と `reason` を持つ'
+      - G-1・G-2 を指すほかの記録の関連は切れない
+      - ワークスペースの全ての YAML がスキーマに合う
+      - 「会社員のスキル」の行を表へ戻した後、G-2 は同じ ID のまま `withdrawn` を持たない用語に戻り、新しい用語は追加されない
+    test: test_normal_when_glossary_table_row_removed
+  - name: 正常シナリオ（用語集の表の行の名前を変える）
+    setup:
+      - name: Mock
+        description: なし（MindStella の MCP サーバーと project-index を立て、両方の MCP にクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませ、project-index の配信元として配信しているワークスペース
+      - name: 記録
+        description: 用語集の表で囲んだ 2 行の表を持つ資料 A-1 と、その表から登録した用語 G-1（`眠気のスキル`）・G-2（`会社員のスキル`）
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant CD as 変更の検知
+
+        CC->>PI: A-1 の表の「会社員のスキル」を「勤め人のスキル」に変え、効き方は変えない本文を書き込む
+        PI->>WS: A-1 の本文を書く
+        CD->>WS: 同じ表で消えた行と同じ効き方の行が新しい名前で現れたので、G-2 の名前を変える
+        CC->>PI: A-1 の表の「眠気のスキル」の効き方を書き換える
+        PI->>WS: A-1 の本文を書く
+        CD->>WS: 書き換わった表を見つけ、G-1 の意味を書き換え、G-2 のやめた言い方の前の名前は残す
+      ```
+    expected:
+      - G-2 の名前が `勤め人のスキル` になり、ID・タグ・意味は変わらない
+      - G-2 のやめた言い方（`avoid`）に `会社員のスキル` が入る
+      - 新しい用語は追加されず、取り下げになった用語も無い
+      - G-2 が変更履歴を 1 回分持ち、修正する前の名前が入っている
+      - その後に表の「眠気のスキル」の行を書き換えても、G-2 の `avoid` に `会社員のスキル` が残る
+    test: test_normal_when_glossary_table_row_renamed
 lead: MindStella のセッションが、やめた項目を記録に残したまま取り下げ、誤って追加した・重複した項目をワークスペースから削除する単一ユースケース。
 issue: 96
 primary_actor: MindStella のセッション
@@ -181,4 +245,6 @@ notes:
   E2E の範囲: project-index と MindStella の MCP にクライアントでつなぎ、`delete_docs`・`write_docs`・`pending`・`commit`・`check`・`next_id` を呼んで、結果とワークスペースの状態を確かめる
   削除するか取り下げるか: やめた項目は経緯として読み返すため取り下げで残し、削除するのは誤って追加した・重複した項目に限る。削除した項目の中身は戻せない。削除する前の利用者への確認は、ターミナルに書かず、削除する項目を向けたスレッドで取る（単一ユースケース『AIがスレッドの作成』）
   スレッドが指す項目: project-index はスレッドを知らないため、取り込み待ちのスレッドが指す項目の削除は止められない。変更の検知が、削除を見つけたときに画面と MindStella のセッションへ通知する
+  用語集の表の行: 用語集の表から登録した用語は、表から行が消えたときと元の資料を取り下げた・削除したときに、削除せず取り下げにする。同じ表で、消えた行と同じ意味の行が新しい名前で現れたときは名前の変更とみなし、同じ用語の名前を変えて前の名前をやめた言い方に加える。名前と意味を同時に変えた行は、前の用語の取り下げと新しい用語の追加になる。取り下げた用語と同じ名前の行を同じ表へ戻すと、その用語の取り下げを解く
 test_file: tests/e2e/単一ユースケース/test_record_remove_withdraw.py
+visibility: internal

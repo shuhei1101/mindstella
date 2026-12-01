@@ -10,10 +10,10 @@ type LocationHighlightState = {
 
 const useLocationHighlightStore = create<LocationHighlightState>()(() => ({ highlight: null }));
 
-/** 開いている項目の中で示す箇所（別の項目の箇所は返さない） */
+/** 開いている項目の中で示す箇所（別の項目の箇所は返却しない） */
 export const useLocationHighlight = (id: string): Location | null => useLocationHighlightStore((state) => (state.highlight?.target === id ? state.highlight.loc : null));
 
-/** 項目を開く前に、その項目の中で示す箇所を控える（箇所を持たない書き込みは控えを外す） */
+/** 項目を開く前に、その項目の中で示す箇所を記録する（箇所を持たない書き込みは記録を除外する） */
 export const showLocation = ({ target, loc }: { target: string; loc: Location | null }): void => {
   useLocationHighlightStore.setState({ highlight: loc === null ? null : { target, loc } });
 };

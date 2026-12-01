@@ -8,7 +8,7 @@ from playwright.sync_api import Page, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_fixture_types import WritePreview, WriteReviewPreview
 from preview_spa_helpers import open_spa
-from preview_favorites_helpers import assert_card_star_toggles, assert_favorites_only_chip, assert_star_column, seed_prefs
+from preview_favorites_helpers import assert_card_star_toggles, assert_favorites_only_chip, assert_star_column, seed_favorites, seed_prefs
 from workspace_fixtures import MakeEdit, MakeItem
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 
@@ -122,7 +122,7 @@ def test_table_visible(page: Page, spa_preview: str) -> None:
 
 
 def test_board_diff_mark_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """差分の表示の間、選んだ時点で足したタスクのボードのカードに新規の印を出し、差分の表示でないときは出さない（正常系）。"""
+    """差分の表示の間、選んだ時点で追加したタスクのボードのカードに新規のマーカーを出し、差分の表示でないときは出さない（正常系）。"""
     # 準備
     url, _ = write_history_preview()
     open_spa(page, url, "?tab=tasks&view=board")
@@ -170,7 +170,7 @@ def test_region_visible(page: Page, spa_preview: str) -> None:
 
 
 def test_board_comment_mark_visible(page: Page, write_commented_preview: WriteReviewPreview) -> None:
-    """レビュー中のコメントがあるタスクのボードのカードにだけ、コメントの印を出す（正常系）。"""
+    """レビュー中のコメントがあるタスクのボードのカードにだけ、コメントのマーカーを出す（正常系）。"""
     # 準備・実行
     url, _ = write_commented_preview()
     open_spa(page, url, "?tab=tasks&view=board")
@@ -180,7 +180,7 @@ def test_board_comment_mark_visible(page: Page, write_commented_preview: WriteRe
 
 
 def test_removed_band_visible(page: Page, write_removed_preview: WriteReviewPreview) -> None:
-    """選んだ時点でタスクを消したときだけ削除した項目の帯を出す（正常系）。"""
+    """選んだ時点でタスクを削除したときだけ削除した項目のバーを出す（正常系）。"""
     # 準備
     url, _ = write_removed_preview()
     open_spa(page, url, "?tab=tasks&diff=V-2")
@@ -214,7 +214,7 @@ def test_add_button_visible(page: Page, write_history_preview: WriteReviewPrevie
 
 
 def test_pending_mark_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit) -> None:
-    """保存待ちの編集があるタスクにだけ、一覧の保存待ちの印を出す（正常系）。"""
+    """保存待ちの編集があるタスクにだけ、一覧の保存待ちのマーカーを出す（正常系）。"""
     # 準備・実行
     url, _ = write_edit_preview(*edit_items(make_item, "T"), make_item("T-4", title="触らない項目"), edits=edit_edits(make_edit, "T"))
     open_spa(page, url, "?tab=tasks&view=table")
@@ -246,7 +246,7 @@ def _tags(*names: str) -> list[dict[str, str]]:
 
 
 def test_board_tag_press(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """カードのタグを押すと詳細を開かずに f.tags に加え、履歴に 1 つ積む（正常系）。"""
+    """カードのタグを押すと詳細を開かずに f.tags に加え、履歴に 1 つ追加する（正常系）。"""
     # 準備
     url = write_preview(
         make_item("T-1", title="画面を作る", status="進行中", tags=_tags("画面")),
@@ -312,7 +312,7 @@ def test_table_scroll_restored(page: Page, write_preview: WritePreview, make_ite
     left_row = page.evaluate(FIRST_VISIBLE_ROW_JS, TABLE_SCROLL_SELECTOR)
     # 実行
     page.get_by_role("link", name="検討事項").click()
-    # タブの帯での移動は履歴を増やさない（インターフェース定義『プレビューを開く』の制約「履歴」）ため、同じタブで表の URL を開き直す
+    # タブのバーでの移動は履歴を増やさない（インターフェース定義『プレビューを開く』の制約「履歴」）ため、同じタブで表の URL を開き直す
     open_spa(page, url, "?tab=tasks&view=table")
     # 検証
     assert left_row not in (None, "T-1")
@@ -367,7 +367,7 @@ def test_drawer_presets(page: Page, write_preview: WritePreview, make_item: Make
 
 
 def test_preset_saved(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
-    """絞り込みのドロワーで今のタグの条件をプリセットとして保存すると、件数つきでプリセットの並びに出し、当たらないプリセットは 0 件で出す（正常系）。"""
+    """絞り込みのドロワーで今のタグの条件をプリセットとして保存すると、件数つきでプリセットの並びに出し、該当しないプリセットは 0 件で出す（正常系）。"""
     # 準備
     url = write_preview(
         make_item("T-1", title="画面の作業", status="未着手", tags=[{"name": "画面"}]),
@@ -403,7 +403,7 @@ def test_preset_saved(write_preview: WritePreview, make_item: MakeItem, page: Pa
 
 
 def _dated_items(make_item: MakeItem) -> tuple[dict[str, object], ...]:
-    """更新日時が T-1 < T-3 < T-2 の同じ状態の 3 件を返す。"""
+    """更新日時が T-1 < T-3 < T-2 の同じ状態の 3 件を返却する。"""
     return (
         make_item("T-1", title="一つ目", created="2026-11-01T00:00:00+00:00", updated="2026-11-02T00:00:00+00:00"),
         make_item("T-2", title="二つ目", created="2026-11-03T00:00:00+00:00", updated="2026-11-20T00:00:00+00:00"),
@@ -412,12 +412,12 @@ def _dated_items(make_item: MakeItem) -> tuple[dict[str, object], ...]:
 
 
 def _column_ids(page: Page) -> list[str]:
-    """「未着手」の列のカードの ID を並び順に返す。"""
+    """「未着手」の列のカードの ID を並び順に返却する。"""
     return page.get_by_role("region", name="未着手").locator("[data-card]").evaluate_all("cards => cards.map((card) => card.dataset.card)")
 
 
 def test_board_card_sort_default(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """ボードは開いた直後は連番の順で、「並べ替え」の「連番」が押された見た目になる。カードに作成日時・更新日時を出す（正常系）。"""
+    """ボードは開いた直後は連番の順で、「並べ替え」の「連番」が押された確認した目になる。カードに作成日時・更新日時を出す（正常系）。"""
     # 準備・実行
     open_spa(page, write_preview(*_dated_items(make_item)), "?tab=tasks")
     # 検証
@@ -485,7 +485,7 @@ def test_favorite_column_visible(page: Page, write_preview: WritePreview, make_i
     """表の一番左に「お気に入り」の列を出し、見出しで並べ替える（正常系）。"""
     # 準備
     url = write_preview(make_item("T-1"), make_item("T-2"), make_item("T-3"))
-    seed_prefs(page, {"favorites": ["T-2"]})
+    seed_favorites(url, ["T-2"])
     open_spa(page, url, "?tab=tasks&view=table")
     # 実行・検証
     assert_star_column(page, "T-2")
@@ -495,7 +495,8 @@ def test_favorites_only_chip_visible(page: Page, write_preview: WritePreview, ma
     """「お気に入りだけを表示する」の間はボードに「お気に入りのみ」のチップを出し、× で解除する（正常系）。"""
     # 準備
     url = write_preview(make_item("T-1"), make_item("T-2"))
-    seed_prefs(page, {"favorites": ["T-1"], "favoritesOnly": True})
+    seed_favorites(url, ["T-1"])
+    seed_prefs(page, {"favoritesOnly": True})
     open_spa(page, url, "?tab=tasks&view=board")
     # 実行・検証
     assert_favorites_only_chip(page, "T-1", "T-2")

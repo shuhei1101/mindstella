@@ -1,4 +1,4 @@
-// mdmark が描いた本文の中へ足す要素の組み立て（React の外の DOM に手を入れる処理だけが使う）
+// mdmark が描いた本文の中へ追加する要素の組み立て（React の外部の DOM に手を入れる処理だけが使用する）
 
 type Attr = string | number | boolean | null | undefined | ((event: MouseEvent) => void);
 

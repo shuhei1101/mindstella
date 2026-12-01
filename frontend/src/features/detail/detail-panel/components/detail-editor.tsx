@@ -72,7 +72,7 @@ const selectOptions = (kind: Kind, name: string): readonly string[] => {
   return kind === "decisions" ? DECISION_STATUSES : kind === "tasks" ? TASK_STATUSES : DOC_STATUSES;
 };
 
-/** 編集の表示から知らせる、溜める編集 1 件 */
+/** 編集の表示から通知する、溜める編集 1 件 */
 export type EditChange = { op: PendingEdit["op"]; key: string; value: unknown };
 
 export type DetailEditorProps = {
@@ -82,20 +82,20 @@ export type DetailEditorProps = {
   /** キーか案の記号 → 直前の保存で書き込めなかった編集 */
   blocked: Record<string, BlockedEdit>;
   removing: boolean;
-  /** 項目の削除・削除の取り消しを溜めてから保存待ちの編集を読み直し終えるまでか */
+  /** 項目の削除・削除の取り消しを溜めてから保存待ちの編集を再読み込みし終えるまでか */
   removePending: boolean;
   removedOptions: readonly string[];
   referrers: readonly string[];
   usedTags: readonly string[];
   body: string | undefined;
-  /** 記録の索引（関係の入力で、入れた ID かタイトルを項目に当てる。渡さなければ入れた値をそのまま追加する） */
+  /** 記録の索引（関係の入力で、入れた ID かタイトルを項目に適用する。引き渡さなければ入れた値をそのまま追加する） */
   index?: RecordIndex;
   onChange: (change: EditChange) => void;
   onRemove: () => void;
   onCancelRemove: () => void;
 };
 
-/** 関係の入力（種類ごとに見出しを置き、その下にチップの入力を 1 つずつ並べる）。どれかが変わったら全ての種類の並びを `related` にして溜める */
+/** 関係の入力（種類ごとに見出しを配置し、その下にチップの入力を 1 つずつ並べる）。どれかが変わったら全ての種類の並びを `related` にして溜める */
 const RelationsField = ({ kind, item, mark, removing, index, onChange }: { kind: Kind; item: Item; mark: PendingMarkKind | undefined; removing: boolean; index: RecordIndex | undefined; onChange: (related: Relation[]) => void }) => {
   const types = RELATION_TYPES[kind];
   const current = new Map<RelationType, string[]>(types.map((type) => [type, refsOf(item, type)]));
@@ -146,7 +146,7 @@ const Field = ({ label, controlId, required, mark, children }: { label: string; 
   </div>
 );
 
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const DetailEditor = ({ kind, item, marks, blocked, removing, removePending, removedOptions, referrers, usedTags, body, index, onChange, onRemove, onCancelRemove }: DetailEditorProps) => {
   const adding = item.id.startsWith(NEW_ID_PREFIX);
   const [titleEmpty, setTitleEmpty] = useState(false);
@@ -154,7 +154,7 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
   const keys = adding ? EDITABLE_KEYS[kind].filter((entry) => ADD_KEYS[kind].includes(entry.key)) : EDITABLE_KEYS[kind];
   const record = item as unknown as Record<string, unknown>;
   const set = (name: string, value: unknown): void => { onChange({ op: "set", key: name, value }); };
-  // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+  // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
   const field = (name: string, input: Input) => {
     const controlId = `pe-${item.id.replace(/[^A-Za-z0-9]/g, "")}-${name}`;
     const value = name === "body" ? (body ?? "") : record[name];

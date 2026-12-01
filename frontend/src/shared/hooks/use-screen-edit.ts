@@ -1,4 +1,4 @@
-// 一覧の画面の編集の入口。差分の表示の間は渡さない
+// 一覧の画面の編集の起点。差分の表示の間は引き渡さない
 import { useMemo } from "react";
 
 import { NEW_ID_PREFIX, pendingMarkOf, type PendingMarkKind, type ScreenEdit } from "@/shared/core/edits";

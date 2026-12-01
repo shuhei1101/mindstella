@@ -622,3 +622,4 @@ notes:
   受ける Host: API は `Host` が `127.0.0.1`・`localhost` の要求だけを受ける（D-340）
   E2E の範囲: MindStella のセッションのエージェントと claude-balancer は Mock にし、起動と再開のエージェントフローの中身は確かめない
   起動したアカウント: 起動したアカウントは、MindStella のセッションの Claude Code が使用する設定のフォルダの絶対パス。`CLAUDE_CONFIG_DIR` が無いまま起動したとき（claude-balancer が既定のアカウントを貸したときと、claude-balancer が無い端末で指定が無いとき）は、既定の設定のフォルダ `~/.claude` を絶対パスにした値にする。claude-balancer の `exec --account` は設定のフォルダのパスを受けるため、この値をそのまま次の指定に使用できる
+visibility: internal

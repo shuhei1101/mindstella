@@ -104,3 +104,4 @@ lead: ワークスペースの設定（題名・説明・関連する場所・�
 test_file: tests/integration/preview/test_spa_workspace_settings_screen.py
 refs:
   - IF-489-70#
+visibility: internal

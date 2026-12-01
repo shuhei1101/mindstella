@@ -1,9 +1,9 @@
-// 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確かめる）
+// 2 回目からの GET の応答を、release を呼ぶまで止める MSW の handler（書き込みの後の再読み込みを待つかを確認する）
 import { http, HttpResponse, type JsonBodyType } from "msw";
 
 import { server } from "@/testing/msw/server";
 
-/** `path` の GET を数え、2 回目からは `release` を呼ぶまで `body` を返さない */
+/** `path` の GET を数え、2 回目からは `release` を呼ぶまで `body` を返却しない */
 export const gateRefetch = (path: string, body: JsonBodyType) => {
   let release: () => void = () => undefined;
   const gate = new Promise<void>((resolve) => { release = resolve; });

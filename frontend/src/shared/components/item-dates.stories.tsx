@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { ItemDates } from "@/shared/components/item-dates";
 
-/** 去年の日時の見え方を確かめるときの今日 */
+/** 去年の日時の見え方を確認するときの今日 */
 const FIXED_NOW = "2026-11-24T03:00:00+00:00";
 
 const meta = {

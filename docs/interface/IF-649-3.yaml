@@ -139,3 +139,4 @@ flows:
       - ツールのエラーで、フォルダに `.mindstella/config.yaml` が無い旨がある
       - フォルダにファイルが増えていない
     test: test_error_when_workspace_not_found
+visibility: internal

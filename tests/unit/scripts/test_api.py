@@ -31,7 +31,7 @@ def _request(headers: dict[str, str]) -> Request:
 
 
 def test_build_routes() -> None:
-    """経路とメソッドが揃う。"""
+    """経路とメソッドが統一される。"""
     routes = api.build_routes(SimpleNamespace(port=PORT))
     pairs = {
         (route.path, method)
@@ -80,7 +80,7 @@ def test_check_host(headers: dict[str, str], allowed: bool) -> None:
 
 
 def test_problem_response() -> None:
-    """problem+json の形とステータス。"""
+    """problem+json の構造とステータス。"""
     response = api.problem_response(
         ApiError(409, "exists", "起動中です", session="S-1", pane="w:0.0")
     )

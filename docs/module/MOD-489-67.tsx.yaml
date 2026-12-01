@@ -6,9 +6,19 @@ components:
     title: 資料のエクスポートのメニュー
     kind: コンポーネント
     usecase: 資料を読む
-    summary: 部品設計『資料のエクスポートのメニュー.tsx』の props・イベント・状態を持つ
+    summary: '部品設計『資料のエクスポートのメニュー.tsx』の props・イベント・状態を持つ（props に `missingFiles?: readonly string[]` を追加し、`view` が `error` で 1 件以上あればファイルを読み込めなかった文とパスの並びを出す）'
     refs:
       - CMP-489-54#
     container: frontend/src/shared/components/doc-export-menu.tsx
+  - name: DocExportControl
+    title: 詳細の見出しのエクスポート
+    kind: コンポーネント
+    usecase: 資料を書き出す
+    summary: メニューの開閉と書き出しの処理を持つ。「HTML でエクスポート」は `view` を `busy` にし、`mdmarkAssets` を取ってから『doc-export』の `buildDocExport`（`fetchFile` は `isEmbedded()` が真なら `null`、偽なら `fetchWorkspaceFile`）を呼ぶ。`ok` なら `downloadBlob` でダウンロードさせて閉じ、`missing` が返れば `missingFiles` に入れて `error` にする。mdmark を取れないときは `missingFiles` を空にして `error` にする。「再試行」は `missingFiles` を空にして組み立てをやり直す。組み立てている間に閉じたときは組み立て終えたファイルをダウンロードさせない（今の `generation` の扱い）
+    refs:
+      - CMP-489-54#
+      - IF-489-70#
+    container: frontend/src/shared/components/doc-export-menu.tsx
 notes:
   単体テスト: 同じフォルダの `doc-export-menu.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

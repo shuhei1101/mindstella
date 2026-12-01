@@ -43,3 +43,4 @@ install: '```bash
 limitations:
   - item: jsdom に無い API
     content: ResizeObserver・matchMedia を持たない。ResizeObserver は setup-tests.ts で空の実装を置き、matchMedia は使う側が無いときをライトとして扱う
+visibility: internal

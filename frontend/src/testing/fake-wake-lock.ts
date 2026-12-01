@@ -31,7 +31,7 @@ export const installFakeWakeLock = (mode: "ok" | "denied" | "missing" = "ok"): F
   return { requested: () => [...requested], released: () => released };
 };
 
-/** navigator.wakeLock を外す */
+/** navigator.wakeLock を除外する */
 export const removeFakeWakeLock = (): void => {
   Object.defineProperty(navigator, "wakeLock", { configurable: true, value: undefined });
 };

@@ -1,14 +1,16 @@
-"""常駐サーバーの起動時の照合。待ち受けの前に ID の一覧を作り直して状態を照合し、待ち受けと並行してエージェントフローの配信元の行を確かめ、ID の一覧のワークスペースを配り始める。"""
+"""常駐サーバーの起動時の照合。待ち受けの前に ID の一覧を作り直して状態を照合し、待ち受けと並行してエージェントフローの配信元の行を確認し、ID の一覧のワークスペースを配り始める。"""
 
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from typing import Any
 
 import yaml
 
 import project_index
+import rules
 import sessions
 import state
 from errors import MindmapError, WriteFailedError
@@ -23,9 +25,12 @@ logger = logging.getLogger("mindstella.startup")
 STARTUP_GET_TIMEOUT_SEC = 5.0
 
 # 配信元の行をワークスペースの行と見分ける config の末尾
-WORKSPACE_CONFIG_SUFFIX = "/.mindstella/dev-docs.yaml"
+WORKSPACE_CONFIG_SUFFIX = "/.mindstella/project-index.yaml"
 
-# エージェントフローの配信元の行を確かめるスレッドの名前
+# 記録の形式の移行で配信の設定を改名する前のワークスペースの行の config の末尾（この行もワークスペースの行として見分ける）
+LEGACY_WORKSPACE_CONFIG_SUFFIX = "/.mindstella/dev-docs.yaml"
+
+# エージェントフローの配信元の行を確認するスレッドの名前
 AGENT_FLOWS_THREAD_NAME = "mindstella-agent-flows-check"
 
 # ID の一覧のワークスペースを配り始めるスレッドの名前
@@ -33,8 +38,10 @@ SERVE_REGISTERED_THREAD_NAME = "mindstella-serve-registered"
 
 
 def reconcile_before_listen(ctx: Any) -> None:
-    """ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送らない。"""
-    # 1. ID の一覧の作り直し（失敗しても照合へ進む）
+    """共通の決まりのファイルが無ければ作り、ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送信しない。"""
+    # 1. 共通の決まりのファイルの用意（作れないときは関数が記録して続ける）
+    rules.ensure_common_rules(os.environ)
+    # 2. ID の一覧の作り直し（失敗しても照合へ進む）
     try:
         rebuild_ids_if_missing(ctx)
     except Exception as error:
@@ -42,15 +49,15 @@ def reconcile_before_listen(ctx: Any) -> None:
             "mindstella.startup.rebuild_failed",
             extra={"error_type": type(error).__name__, "reason": str(error)},
         )
-    # 2. 状態の照合（落ちた MindStella のセッションを crashed にして通知する）
+    # 3. 状態の照合（落ちた MindStella のセッションを crashed にして通知する）
     try:
         count = sessions.watch_crashes_once(ctx)
     except (yaml.YAMLError, ValueError) as error:
-        # ID の一覧が読めない: 照合を飛ばす
+        # ID の一覧が読み込めない: 照合を飛ばす
         logger.exception("mindstella.startup.ids_unreadable", extra={"reason": str(error)})
         return
     except Exception as error:
-        # そのほかの失敗（workspaces.yaml を読めない など）: 照合を飛ばす
+        # そのほかの失敗（workspaces.yaml を読み込めない など）: 照合を飛ばす
         logger.exception(
             "mindstella.startup.reconcile_failed",
             extra={"error_type": type(error).__name__, "reason": str(error)},
@@ -88,7 +95,7 @@ def rebuild_ids_if_missing(ctx: Any) -> int | None:
 
 
 def workspace_ids(settings: dict[str, Any]) -> list[str]:
-    """応答の行のうち、config の末尾が WORKSPACE_CONFIG_SUFFIX の行の id を応答の並び順で返す。"""
+    """応答の行のうち、config の末尾が WORKSPACE_CONFIG_SUFFIX か LEGACY_WORKSPACE_CONFIG_SUFFIX の行の id を応答の並び順で返却する。"""
     ids: list[str] = []
     for row in settings.get("sources") or []:
         # 辞書でない行・id が文字列でない行・config が文字列でない行: ワークスペースの行でない
@@ -99,25 +106,26 @@ def workspace_ids(settings: dict[str, Any]) -> list[str]:
         if not isinstance(source_id, str) or config is None:
             continue
         # ワークスペースの記録を配る設定を指す行だけを、重ならないように並べる（クローズ済みも含める）
-        if config.endswith(WORKSPACE_CONFIG_SUFFIX) and source_id not in ids:
+        is_workspace = config.endswith((WORKSPACE_CONFIG_SUFFIX, LEGACY_WORKSPACE_CONFIG_SUFFIX))
+        if is_workspace and source_id not in ids:
             ids.append(source_id)
     return ids
 
 
 def check_agent_flows_source(ctx: Any) -> bool:
-    """エージェントフローの配信元の行が今のプラグインを指していなければ config を書き換え、書き換えたかを返す。"""
+    """エージェントフローの配信元の行が今のプラグインを指していなければ config を書き換え、書き換えたかを返却する。"""
     current = str(PLUGIN_DIR / AGENT_FLOWS_CONFIG)
     try:
         settings = project_index.get_settings(ctx.pi_port)
         row = _find_row(settings, AGENT_FLOWS_SOURCE)
-        # 行が無い: 足すのは『ワークスペースの作成』なので何もしない
+        # 行が無い: 追加するのは『ワークスペースの作成』なので何もしない
         if row is None:
             return False
         before = _row_config(row)
         # 今のプラグインを指している: 書き換えない
         if before == current:
             return False
-        # config だけを書き換える（409 のときの 1 回の取得し直しは patch_source が行う）
+        # config だけを書き換える（409 のときの 1 回の再取得しは patch_source が行う）
         project_index.patch_source(ctx.pi_port, AGENT_FLOWS_SOURCE, {"config": current})
     except ProjectIndexError as error:
         logger.warning(
@@ -132,7 +140,7 @@ def check_agent_flows_source(ctx: Any) -> bool:
 
 
 def start_agent_flows_check(ctx: Any) -> threading.Thread:
-    """check_agent_flows_source を 1 回だけ呼ぶ daemon のスレッドを始めて返す。"""
+    """check_agent_flows_source を 1 回だけ呼ぶ daemon のスレッドを始めて返却する。"""
     thread = threading.Thread(
         target=check_agent_flows_source, args=(ctx,), name=AGENT_FLOWS_THREAD_NAME, daemon=True
     )
@@ -141,9 +149,9 @@ def start_agent_flows_check(ctx: Any) -> threading.Thread:
 
 
 def serve_registered(ctx: Any) -> int | None:
-    """状態の ID の一覧のワークスペースを配信の台帳で配り始め、直下の README を書き直す。配り始めた数を返す。
+    """状態の ID の一覧のワークスペースを配信の台帳で配り始め、直下の README を書き直す。配り始めた数を返却する。
 
-    project-index に問い合わせられなければ None を返す。どれに失敗しても例外を送出しない。
+    project-index に問い合わせられなければ None を返却する。どれに失敗しても例外を送出しない。
     """
     ids = state.read_ids(ctx.state_root)
     try:
@@ -171,7 +179,7 @@ def serve_registered(ctx: Any) -> int | None:
         if not started:
             continue
         started_count += 1
-        # 配り始めたときは、run_preview_url と同じく README のプレビューの節をその URL にする
+        # 配り始めたときは、run_preview_url と同じく README のプレビューのセクションをその URL にする
         try:
             write_readme(root, preview_url=url)
         except WriteFailedError as error:
@@ -181,7 +189,7 @@ def serve_registered(ctx: Any) -> int | None:
 
 
 def start_serve_registered(ctx: Any) -> threading.Thread:
-    """serve_registered を 1 回だけ呼ぶ daemon のスレッドを始めて返す（待ち受けを始めるのを待たせない）。"""
+    """serve_registered を 1 回だけ呼ぶ daemon のスレッドを始めて返却する（待ち受けを始めるのを待たせない）。"""
     thread = threading.Thread(
         target=serve_registered, args=(ctx,), name=SERVE_REGISTERED_THREAD_NAME, daemon=True
     )
@@ -190,7 +198,7 @@ def start_serve_registered(ctx: Any) -> threading.Thread:
 
 
 def _find_row(settings: dict[str, Any], source_id: str) -> dict[str, Any] | None:
-    """応答の行のうち、ID の行を返す。"""
+    """応答の行のうち、ID の行を返却する。"""
     for row in settings.get("sources") or []:
         if isinstance(row, dict) and row.get("id") == source_id:
             return row
@@ -198,7 +206,7 @@ def _find_row(settings: dict[str, Any], source_id: str) -> dict[str, Any] | None
 
 
 def _row_config(row: dict[str, Any]) -> str | None:
-    """行の config を返す。並びなら先頭の要素、文字列でなければ None。"""
+    """行の config を返却する。並びなら先頭の要素、文字列でなければ None。"""
     config = row.get("config")
     # 複数の配信の設定を並べた行: 先頭の要素を行の config とする
     first = (config[0] if config else None) if isinstance(config, list) else config

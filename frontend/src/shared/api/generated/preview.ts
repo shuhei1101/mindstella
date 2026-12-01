@@ -33,6 +33,8 @@ import type {
   EditInput,
   EditReply,
   Edits,
+  FavoriteInput,
+  Favorites,
   PresetCreated,
   PresetInput,
   Problem,
@@ -2148,6 +2150,160 @@ export function usePostPreset<TData = Awaited<ReturnType<typeof postPreset>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPostPresetQueryOptions(presetInput,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type postFavoritesResponse200 = {
+  data: Favorites
+  status: 200
+}
+
+export type postFavoritesResponse400 = {
+  data: Problem
+  status: 400
+}
+
+export type postFavoritesResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type postFavoritesResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type postFavoritesResponse415 = {
+  data: Problem
+  status: 415
+}
+
+export type postFavoritesResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type postFavoritesResponseSuccess = (postFavoritesResponse200) & {
+  headers: Headers;
+};
+export type postFavoritesResponseError = (postFavoritesResponse400 | postFavoritesResponse403 | postFavoritesResponse404 | postFavoritesResponse415 | postFavoritesResponse500) & {
+  headers: Headers;
+};
+
+export type postFavoritesResponse = (postFavoritesResponseSuccess | postFavoritesResponseError)
+
+export const getPostFavoritesUrl = () => {
+
+
+
+
+  return `/api/favorites`
+}
+
+/**
+ * @summary 項目をワークスペースのお気に入り（favorites.yaml）に登録・解除する
+ */
+export const postFavorites = async (favoriteInput: FavoriteInput, options?: Parameters<typeof apiClient>[1]): Promise<postFavoritesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiClient<postFavoritesResponse>(getPostFavoritesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(favoriteInput)
+  }
+);}
+
+
+
+
+
+export const getPostFavoritesQueryKey = (favoriteInput?: FavoriteInput,) => {
+    return [
+    'POST', `/api/favorites`, favoriteInput
+    ] as const;
+    }
+
+
+export const getPostFavoritesQueryOptions = <TData = Awaited<ReturnType<typeof postFavorites>>, TError = Problem>(favoriteInput: FavoriteInput, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPostFavoritesQueryKey(favoriteInput);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof postFavorites>>> = ({ signal }) => postFavorites(favoriteInput, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof postFavorites>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PostFavoritesQueryResult = NonNullable<Awaited<ReturnType<typeof postFavorites>>>
+export type PostFavoritesQueryError = Problem
+
+
+export function usePostFavorites<TData = Awaited<ReturnType<typeof postFavorites>>, TError = Problem>(
+ favoriteInput: FavoriteInput, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof postFavorites>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postFavorites>>,
+          TError,
+          Awaited<ReturnType<typeof postFavorites>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePostFavorites<TData = Awaited<ReturnType<typeof postFavorites>>, TError = Problem>(
+ favoriteInput: FavoriteInput, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postFavorites>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postFavorites>>,
+          TError,
+          Awaited<ReturnType<typeof postFavorites>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePostFavorites<TData = Awaited<ReturnType<typeof postFavorites>>, TError = Problem>(
+ favoriteInput: FavoriteInput, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 項目をワークスペースのお気に入り（favorites.yaml）に登録・解除する
+ */
+
+export function usePostFavorites<TData = Awaited<ReturnType<typeof postFavorites>>, TError = Problem>(
+ favoriteInput: FavoriteInput, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postFavorites>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPostFavoritesQueryOptions(favoriteInput,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

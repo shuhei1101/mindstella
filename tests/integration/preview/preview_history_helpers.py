@@ -50,7 +50,7 @@ flowchart TD
 最後の段落です。
 """
 
-# D-1 の書き換えた後の本文（段落を消して足し、表の行を消して足し、図のノードを変えて足す）
+# D-1 の書き換えた後の本文（段落を削除して追加し、表の行を削除して追加し、図のノードを変えて追加する）
 BODY_D1_AFTER = """# 概要
 
 最初の段落です。
@@ -93,7 +93,7 @@ gantt
 ```
 """
 
-# 検討事項 D-2 の本文（V-2 で 1 行直し、まとめる前にもう一度、頭に段落を足して行をずらす）
+# 検討事項 D-2 の本文（V-2 で 1 行直し、まとめる前にもう一度、頭に段落を追加して行をずらす）
 BODY_D2_V1 = "1 行目の段落\n\n2 つ目の段落\n"
 BODY_D2_V2 = "1 行目の段落\n\n書き換えた 2 つ目の段落\n"
 BODY_D2_NOW = "頭に足した段落\n\n1 行目の段落\n\n書き換えた 2 つ目の段落\n"
@@ -104,19 +104,19 @@ SECOND_SET_AT = "2026-10-02T00:00:00+00:00"
 
 
 def read_yaml(path: Path) -> Any:
-    """YAML を読む。"""
+    """YAML を読み込む。"""
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
 def _call(call_tool: Any, name: str, **arguments: Any) -> dict[str, Any]:
-    """ツールを呼ぶか記録を書き換え（add・update・remove）、エラーならテストを止めて結果を返す。"""
+    """ツールを呼ぶか記録を書き換え（add・update・remove）、エラーならテストを止めて結果を返却する。"""
     return call_or_write(call_tool, name, **arguments)
 
 
 def build_history_workspace(
     make_workspace: Any, call_tool: Any, *, pending: bool = True, history_limit: int | None = None
 ) -> Path:
-    """実際のツールで、まとまり 2 つ（V-1 で足し、V-2 で直す）と、まとめていない変更を持つワークスペースを作る。"""
+    """実際のツールで、まとまり 2 つ（V-1 で追加し、V-2 で修正する）と、まとめていない変更を持つワークスペースを作る。"""
     root: Path = make_workspace()
     if history_limit is not None:
         settings = read_yaml(root / RECORD_DIR / "config.yaml")
@@ -184,7 +184,7 @@ def build_history_workspace(
 
 
 def mismatch_body_diff(root: Path, item_id: str) -> None:
-    """`history.yaml` の項目の変更履歴の本文の差分の `now` を、今の本文に当たらない行にする。"""
+    """`history.yaml` の項目の変更履歴の本文の差分の `now` を、今の本文に該当しない行にする。"""
     path = root / RECORD_DIR / "history.yaml"
     history = read_yaml(path)
     for entry in history["items"][item_id]["history"]:
@@ -202,7 +202,7 @@ def preselect_diff(page: Page, sel: str | None) -> None:
 
 
 def assert_topbar_history(page: Page) -> None:
-    """トップバーに「変更履歴」のボタンがあり、差分の表示の間は選んだ時点の札と外す × が右に並ぶ。"""
+    """トップバーに「変更履歴」のボタンがあり、差分の表示の間は選んだ時点の札と除外する × が右に並ぶ。"""
     history = page.get_by_role("button", name="変更履歴")
     assert history.get_attribute("aria-haspopup") == "dialog"
     chip = page.locator(".df-chip")

@@ -37,7 +37,7 @@ def test_normal(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """AI が理由つきでクローズにし、書き手・理由・日時を残す（正常系）。"""
+    """AI が理由つきでクローズにし、作成者・理由・日時を残す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -102,7 +102,7 @@ def test_normal_when_unchanged(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """既に渡した状態なら記録を足さずに返す（正常系）。"""
+    """既に引き渡した状態なら記録を追加せずに返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1", status="closed", events=[USER_CLOSED]))
@@ -145,7 +145,7 @@ def test_error_when_thread_not_found(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """無い ID を指すと何も書かずに終わる（異常系）。"""
+    """無い ID を指すと何も書き込まずに終わる（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -201,7 +201,7 @@ def test_error_when_schema_mismatch(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """手で崩した threads.yaml には書かずに、合わない箇所を返す（異常系）。"""
+    """手で崩した threads.yaml には書き込まずに、合わない箇所を返却する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
@@ -247,7 +247,7 @@ def test_error_when_ai_post_unseen(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """利用者が読んでいない AI の書き込みがあるスレッドは、最後が利用者の書き込みでも AI がクローズにできない（異常系）。"""
+    """利用者が読み込んでいない AI の書き込みがあるスレッドは、最後が利用者の書き込みでも AI がクローズにできない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -278,7 +278,7 @@ def test_normal_when_reopen_with_unseen(
     write_threads: WriteThreads,
     call_tool: CallTool,
 ) -> None:
-    """オープンに戻すときは取り込み待ちと利用者の既読を確かめない（正常系）。"""
+    """オープンに戻すときは取り込み待ちと利用者の既読を確認しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(

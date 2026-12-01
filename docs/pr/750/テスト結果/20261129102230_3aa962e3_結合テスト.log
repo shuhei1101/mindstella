@@ -1,0 +1,15 @@
+$ 管理の MCP の check_project（path: project-index.yaml, format: json）
+{
+  "path": "/home/shuhei2441/repo/mindstella/.claude/worktrees/chore-project-index-setup-search-scope",
+  "config_version": "3",
+  "version_state": "current",
+  "sync": {
+    "missing_refs": 0,
+    "unindexed_files": 0,
+    "missing_body_files": 0,
+    "unresolved_related": 0,
+    "duplicate_files": 0,
+    "duplicate_ids": 0
+  },
+  "alias_schema_version": "v0.3.0"
+}

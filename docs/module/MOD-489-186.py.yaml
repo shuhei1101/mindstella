@@ -51,3 +51,5 @@ functions:
         condition: 一番上が配列の `config.yaml`
         mock: なし
         expected: '`ValueError`。`config.yaml` が呼ぶ前と同じ'
+visibility: internal
+lead: ワークスペースのタグの語彙を外す移行の手順。

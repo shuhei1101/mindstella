@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- 正規表現の捕捉と描いた直後の要素を指す */
-// 描いた本文の加工（行の印・図と HTML の入れ物・見出しと本文の印・選んだ範囲の箇所・図の描画）
+// 描いた本文の加工（行のマーカー・図と HTML の入れ物・見出しと本文のマーカー・選んだ範囲の箇所・図の描画）
 import { getLibrary, libraryState, mdmarkMapConfig } from "@/shared/adapters/libraries";
 import { h, markupIcon } from "@/shared/core/dom-parts";
 import { RECORD_ID_PATTERN } from "@/shared/core/record-ids";
@@ -7,7 +7,7 @@ import type { Location, RecordIndex } from "@/shared/core/records";
 import { type LookupThread, type OpenThread, resolveThreadId } from "@/shared/core/thread-ids";
 import { workspacePath } from "@/shared/core/workspace-path";
 
-/** 差分の取り出し元が返すリビジョン */
+/** 差分の取り出し元が返却するリビジョン */
 type Revision = { id: string; at: string; label: string };
 
 /** 差分の取り出し元（リビジョンの一覧と、リビジョンごとの本文） */
@@ -29,12 +29,12 @@ type MountOptions = {
 /** 原文の差分で比べる項目の ID と、選んだ時点と今の本文 */
 export type BodyDiffSource = { docId: string; before: string; after: string };
 
-/** 原文の差分の取り出し元が返す、選んだ時点のリビジョンの ID */
+/** 原文の差分の取り出し元が返却する、選んだ時点のリビジョンの ID */
 const BEFORE_REVISION_ID = "selected";
-/** 原文の差分の取り出し元が返す、今のリビジョンの ID */
+/** 原文の差分の取り出し元が返却する、今のリビジョンの ID */
 const AFTER_REVISION_ID = "current";
 
-/** 選んだ時点と今の 2 つのリビジョンだけを新しい順に返す取り出し元 */
+/** 選んだ時点と今の 2 つのリビジョンだけを新しい順に返却する取り出し元 */
 const diffSourceOf = ({ before, after }: BodyDiffSource): DiffSource => {
   const now = new Date().toISOString();
   return {
@@ -47,19 +47,19 @@ const diffSourceOf = ({ before, after }: BodyDiffSource): DiffSource => {
   };
 };
 
-/** 読み込んだ mdmark の、ここで使う口 */
+/** 読み込んだ mdmark の、ここで使用するインターフェース */
 type Mdmark = {
   mount: (root: HTMLElement, options: MountOptions) => { update?: unknown; destroy?: () => void } | undefined;
   collectMatches: (input: { index: { docs: { id: string; path: string; title: string }[]; terms: { id: string; term: string; meaning: string }[] }; documents: Record<string, string> }) => { byDocument: Record<string, { id: string; line: number; start: number; end: number }[] | undefined> };
 };
 
-/** 読み込んだ mermaid の、ここで使う口 */
+/** 読み込んだ mermaid の、ここで使用するインターフェース */
 type Mermaid = {
   initialize: (config: Record<string, unknown>) => void;
   render: (id: string, source: string) => Promise<{ svg: string }>;
 };
 
-/** 読めなかったライブラリの名前を出す知らせの要素を返す */
+/** 読み込めなかったライブラリの名前を出す通知の要素を返却する */
 export const libraryNotice = ({ names, what }: { names: string[]; what: string }): HTMLElement =>
   h({
     tag: "div",
@@ -73,14 +73,14 @@ export const libraryNotice = ({ names, what }: { names: string[]; what: string }
 const mdmarkOf = (): Mdmark => getLibrary("mdmark") as Mdmark;
 const mermaidOf = (): Mermaid => getLibrary("mermaid") as Mermaid;
 
-/** 渡したライブラリのうち、読めていないものの名前を返す */
+/** 引き渡したライブラリのうち、読み込めていないものの名前を返却する */
 export const missingLibraries = (names: ("mdmark" | "mermaid")[]): ("mdmark" | "mermaid")[] => names.filter((name) => libraryState(name) !== "ready");
 
 
 /** 図の入れ物が原文を持つ属性の名前 */
 export const DIAGRAM_SOURCE_ATTR = "data-source";
 
-/** `mdmark.mount` の `config.features` に渡す、プレビューの画面と重なる機能のオフ（機能ごとの重なる画面の機能は外部ライブラリ『mdmark』）。ほかの機能（コードの色付け・コードブロックのバーと行の部品・印刷など）は既定のオンのまま。表の機能（`table`）はここではオフで持ち、`renderMarkdown` が `table` を偽で受けないときだけオンで指定する */
+/** `mdmark.mount` の `config.features` に引き渡す、プレビューの画面と重なる機能のオフ（機能ごとの重なる画面の機能は外部ライブラリ『mdmark』）。ほかの機能（コードの色付け・コードブロックのバーと行の部品・印刷など）は既定のオンのまま。表の機能（`table`）はここではオフで持ち、`renderMarkdown` が `table` を偽で受けないときだけオンで指定する */
 export const MDMARK_FEATURES: Record<string, boolean> = {
   glossary: false,
   backlinks: false,
@@ -104,21 +104,21 @@ export const MDMARK_PARAM_COPY_LABEL = "今の値をコピー";
 /** 配る書き出しが mdmark の JavaScript を中身に持つ要素の id */
 export const MDMARK_EMBEDDED_ID = "mindmap-mdmark";
 
-// ─── 本文の行の印 ───
+// ─── 本文の行のマーカー ───
 
 /** 本文のブロックの要素が持つ、元の Markdown の先頭の行（1 始まり）の属性 */
 export const LINE_ATTR = "data-line-start";
 
-/** Markdown の中の `html` のコードブロックを置き換えた、HTML の本文の枠の入れ物の class */
+/** Markdown の中の `html` のコードブロックを置き換えた、HTML の本文のブロックの入れ物の class */
 export const HTML_BLOCK_CLASS = "html-block";
 
 /** mdmark の表の機能が表を包む入れ物の class */
 export const MDMARK_TABLE_CLASS = "mdmark-table";
 
-/** mdmark が属性を付けないコードブロックの `pre` を、キーボードのフォーカスで止まり横に送れる要素にする属性（mdmark がフェンスのコードブロックに付ける値と同じ） */
+/** mdmark が属性を付けないコードブロックの `pre` を、キーボードのフォーカスで止まり横に送信できる要素にする属性（mdmark がフェンスのコードブロックに付ける値と同じ） */
 export const CODE_BLOCK_ATTRS: Readonly<Record<string, string>> = { tabindex: "0", "aria-label": "コード" };
 
-/** HTML の本文の開きタグが持つ、中身が始まる元の HTML の行（1 始まり）の属性。サーバーが足す */
+/** HTML の本文の開きタグが持つ、中身が始まる元の HTML の行（1 始まり）の属性。サーバーが追加する */
 export const HTML_LINE_ATTR = "data-line";
 
 /** 開きタグの直後の改行を、解析のときに取り除く要素 */
@@ -148,22 +148,22 @@ const FILE_SOURCE_SELECTORS: readonly { selector: string; attr: string }[] = [
 /** スキームを持つ値（`https:`・`data:`・`blob:` など） */
 const URL_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 
-/** mdmark の map の範囲の入れ物の class（中の mermaid の原文を mdmark の map の部品が読んで描く） */
+/** mdmark の map の範囲の入れ物の class（中の mermaid の原文を mdmark の map の部品が読み込んで描く） */
 const MAP_CLASS = "mdmark-map";
 
-/** 埋め込んだ HTML の範囲の要素が持つ、範囲の始まりの印 `<!-- html -->` の行（1 始まり）の属性 */
+/** 埋め込んだ HTML の範囲の要素が持つ、範囲の始まりのマーカー `<!-- html -->` の行（1 始まり）の属性 */
 export const HTML_OPEN_ATTR = "data-html-open";
 
-/** 埋め込んだ HTML の範囲の要素が持つ、範囲の終わりの印 `<!-- /html -->` の行（1 始まり）の属性 */
+/** 埋め込んだ HTML の範囲の要素が持つ、範囲の終了のマーカー `<!-- /html -->` の行（1 始まり）の属性 */
 export const HTML_CLOSE_ATTR = "data-html-close";
 
-/** 行全体が `<!-- html -->` の範囲の始まりの印（間の空白を許す） */
+/** 行全体が `<!-- html -->` の範囲の始まりのマーカー（間の空白を許可する） */
 const EMBEDDED_HTML_OPEN_LINE = /^\s*<!--\s*html\s*-->\s*$/;
 
-/** 行全体が `<!-- /html -->` の範囲の終わりの印（間の空白を許す） */
+/** 行全体が `<!-- /html -->` の範囲の終了のマーカー（間の空白を許可する） */
 const EMBEDDED_HTML_CLOSE_LINE = /^\s*<!--\s*\/html\s*-->\s*$/;
 
-/** 元の行の印（`data-line-start`）を付けるブロックの要素 */
+/** 元の行のマーカー（`data-line-start`）を付けるブロックの要素 */
 const LINE_MARK_TAGS: ReadonlySet<string> = new Set(["H1", "H2", "H3", "H4", "H5", "H6", "P", "LI", "TR", "PRE"]);
 
 /** 開始の行の行頭の空白・引用の `>`・リストのマーカーを除いた先が、フェンス（```` ``` ```` か `~~~`）で始まる行 */
@@ -326,7 +326,7 @@ export const withHardBreaks = (source: string): string => {
     .join("\n");
 };
 
-/** Markdown の本文の中の `<!-- html -->` 〜 `<!-- /html -->` の範囲を、本文の中の並びの順に印の行（1 始まり）で返す。フェンスの中の印は範囲にせず、閉じていない始まりは範囲にしない */
+/** Markdown の本文の中の `<!-- html -->` 〜 `<!-- /html -->` の範囲を、本文の中の並びの順にマーカーの行（1 始まり）で返却する。フェンスの中のマーカーは範囲にせず、閉じていない始まりは範囲にしない */
 export const embeddedHtmlRanges = (source: string): { open: number; close: number }[] => {
   const ranges: { open: number; close: number }[] = [];
   // 開いているフェンスの記号と、閉じるのに要る数
@@ -335,7 +335,7 @@ export const embeddedHtmlRanges = (source: string): { open: number; close: numbe
   let open: number | null = null;
   source.split("\n").forEach((line, index) => {
     const stripped = line.replace(/^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*/, "");
-    // フェンスの中は印を探さない。閉じる行でフェンスを終える
+    // フェンスの中はマーカーを探さない。閉じる行でフェンスを終える
     if (fence !== null) {
       if (new RegExp(`^${fence.symbol}{${fence.count},}[ \\t]*$`).test(stripped)) fence = null;
       return;
@@ -527,25 +527,25 @@ export const renderMarkdown = (source: string, options: { table?: boolean; base?
   const root = h({ tag: "div", attrs: { class: "md" } });
   const missing = missingLibraries(["mdmark"]);
   const hasDiagram = source.includes("```mermaid");
-  /** 知らせと原文を出す */
+  /** 通知と原文を出す */
   const raw = (names: string[]): HTMLElement => {
     root.replaceChildren(libraryNotice({ names, what: "本文" }), h({ tag: "pre", attrs: { class: "md-raw" }, children: [source] }));
     return root;
   };
-  // mdmark が読めていない
+  // mdmark が読み込めていない
   if (missing.length > 0) {
     const names: string[] = [...missing];
     if (hasDiagram && missingLibraries(["mermaid"]).length > 0) names.push("mermaid");
     return raw(names);
   }
-  // mdmark は描くときに無害化する（記録は利用者のもの）。`mount` が例外を投げたとき（部品を差し替えられないタグの mdmark で map を描いたときなど）は、読めていないときと同じにする
+  // mdmark は描くときに無害化する（記録は利用者のもの）。`mount` が例外を投げたとき（部品を差し替えられないタグの mdmark で map を描いたときなど）は、読み込めていないときと同じにする
   try {
     mountMarkdown({ root, markdown: source, table: options.table !== false, base: options.base, diffSource: options.diffSource });
   } catch {
     return raw(["mdmark"]);
   }
   convertSourceLines({ root, source });
-  // 埋め込んだ HTML の範囲は `data-source-line` を持たないので、本文の中の n 番目の範囲に、n 番目の範囲の印の行を持たせる（範囲の中の要素には行の印を付けない）
+  // 埋め込んだ HTML の範囲は `data-source-line` を持たないので、本文の中の n 番目の範囲に、n 番目の範囲のマーカーの行を持たせる（範囲の中の要素には行のマーカーを付けない）
   const ranges = embeddedHtmlRanges(source);
   root.querySelectorAll(`.${EMBEDDED_HTML_CLASS}`).forEach((element, order) => {
     const range = ranges[order];
@@ -553,7 +553,7 @@ export const renderMarkdown = (source: string, options: { table?: boolean; base?
     element.setAttribute(HTML_OPEN_ATTR, String(range.open));
     element.setAttribute(HTML_CLOSE_ATTR, String(range.close));
   });
-  // mermaid のコードブロックを、原文を持つ図の入れ物（拡大・Raw・コピーの道具つき）に置き換える（埋め込んだ HTML の範囲と、mdmark の map の部品が原文を読む map の範囲の外だけ）
+  // mermaid のコードブロックを、原文を持つ図の入れ物（拡大・Raw・コピーの道具つき）に置き換える（埋め込んだ HTML の範囲と、mdmark の map の部品が原文を読み込む map の範囲の外だけ）
   for (const code of root.querySelectorAll("code.language-mermaid")) {
     if (code.closest(`.${EMBEDDED_HTML_CLASS}, .${MAP_CLASS}`) !== null) continue;
     const original = code.textContent ?? "";
@@ -588,7 +588,7 @@ export const renderMarkdown = (source: string, options: { table?: boolean; base?
     });
     codeBlockOf(code).replaceWith(figure);
   }
-  // html のコードブロックを、原文と元の行の印を持つ HTML の本文の枠の入れ物に置き換える（枠を描くのは詳細の画面。埋め込んだ HTML の範囲の外だけ）
+  // html のコードブロックを、原文と元の行のマーカーを持つ HTML の本文のブロックの入れ物に置き換える（枠を描くのは詳細の画面。埋め込んだ HTML の範囲の外だけ）
   for (const code of root.querySelectorAll("code.language-html")) {
     if (code.closest(`.${EMBEDDED_HTML_CLASS}`) !== null) continue;
     const target = codeBlockOf(code);
@@ -612,7 +612,7 @@ export const headingSlug = ({ text, seen }: { text: string; seen: Map<string, nu
   return count === 0 ? base : `${base}-${count}`;
 };
 
-/** 今のハッシュの `id`・`h` を替えた URL のハッシュ（キーボードとリンクのコピーで使うリンク先。押したときは使う側の移動に替える） */
+/** 今のハッシュの `id`・`h` を替えた URL のハッシュ（キーボードとリンクのコピーで使用するリンク先。押したときは使用する側の移動に替える） */
 export const hashWith = ({ id, heading }: { id?: string; heading: string | null }): string => {
   const params = new URLSearchParams(location.hash.replace(/^#/, ""));
   if (id !== undefined) params.set("id", id);
@@ -621,7 +621,7 @@ export const hashWith = ({ id, heading }: { id?: string; heading: string | null 
   return `#${params.toString()}`;
 };
 
-/** 描いた本文の見出しに、見出しを指す名前（`data-heading`）と右の # のリンクを付け、本文の中の `#見出し` のリンクをその見出しへの移動に、`#diff=` のリンクをまとまりの知らせにする。押したときは既定の動作を止め、見出しの名前を `onHeading` に、`diff` の値を `onChangeSet` に知らせる */
+/** 描いた本文の見出しに、見出しを指す名前（`data-heading`）と右の # のリンクを付け、本文の中の `#見出し` のリンクをその見出しへの移動に、`#diff=` のリンクをまとまりの通知しにする。押したときは既定の動作を止め、見出しの名前を `onHeading` に、`diff` の値を `onChangeSet` に通知する */
 export const linkHeadings = ({
   root,
   onHeading,
@@ -631,7 +631,7 @@ export const linkHeadings = ({
   onHeading: (slug: string) => void;
   onChangeSet: (id: string) => void;
 }): void => {
-  // 本文の中の `[文言](#...)` のリンク（# のリンクを足す前の分）。`diff` の引数を持つものはまとまりのリンク、持たないものは見出しのリンクで、同じ名前の見出しがあるときだけ知らせ、無ければ何もしない
+  // 本文の中の `[文言](#...)` のリンク（# のリンクを追加する前の分）。`diff` の引数を持つものはまとまりのリンク、持たないものは見出しのリンクで、同じ名前の見出しがあるときだけ通知し、無ければ何もしない
   const bodyLinks = [...root.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
   const seen = new Map<string, number>();
   for (const heading of root.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")) {
@@ -658,7 +658,7 @@ export const linkHeadings = ({
     link.addEventListener("click", (event) => {
       event.preventDefault();
       const raw = (link.getAttribute("href") ?? "").slice(1);
-      // まとまりのリンク: 見出しとしては扱わない。空・`since`・`pending` は知らせない（記録にあるまとまりかは使う側が確かめる）
+      // まとまりのリンク: 見出しとしては扱わない。空・`since`・`pending` は通知しない（記録にあるまとまりかは使用する側が確認する）
       const changeSet = new URLSearchParams(raw).get("diff");
       if (changeSet !== null) {
         if (changeSet !== "" && changeSet !== "since" && changeSet !== "pending") onChangeSet(changeSet);
@@ -676,19 +676,19 @@ export const linkHeadings = ({
   }
 };
 
-/** 英数字だけの語か（前後が英数字のときと、後ろが `-` と数字のとき（`API-2` の `API`）は印にしない） */
+/** 英数字だけの単語か（前後が英数字のときと、後ろが `-` と数字のとき（`API-2` の `API`）はマーカーにしない） */
 const ALPHANUMERIC_WORD = /^[A-Za-z0-9]+$/;
 
-/** 本文の印に当てる項目の種類（一致した項目とツールチップの並びもこの順） */
+/** 本文のマーカーに適用する項目の種類（一致した項目とツールチップの並びもこの順） */
 export const MARK_KINDS = ["terms", "docs", "research"] as const;
 
-/** 差分を描いた本文の、削除したブロック（中の語と ID には印とリンクを付けない） */
+/** 差分を描いた本文の、削除したブロック（中の単語と ID にはマーカーとリンクを付けない） */
 const REMOVED_DIFF_BLOCK = '.mdmark-diff-block[data-kind="del"]';
 
-/** 印を当てない祖先（`pre`・インラインコード・図・リンク・ボタン・見出しの中。インラインコードは中身がちょうど語のときだけ `code` ごと当てる） */
+/** マーカーを適用しない祖先（`pre`・インラインコード・図・リンク・ボタン・見出しの中。インラインコードは中身がちょうど単語のときだけ `code` ごと適用する） */
 const UNMARKED_ANCESTORS = `pre, code, figure, a, button, svg, .mermaid, h1, h2, h3, h4, h5, h6, ${REMOVED_DIFF_BLOCK}`;
 
-/** 本文の中の、用語の印に当てられる文字のノード（祖先が `UNMARKED_ANCESTORS` でなく、本文のブロック `block` 自身の行を持つもの）を文書の順に返す */
+/** 本文の中の、用語のマーカーに適用される文字のノード（祖先が `UNMARKED_ANCESTORS` でなく、本文のブロック `block` 自身の行を持つもの）を文書の順に返却する */
 const markableTextNodes = (block: Element): Text[] => {
   const own = block.classList.contains(EMBEDDED_HTML_CLASS);
   const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, {
@@ -705,7 +705,7 @@ const markableTextNodes = (block: Element): Text[] => {
   return nodes;
 };
 
-/** 描いた本文の文中（埋め込んだ HTML の範囲の中を含む）の、用語集の用語のタイトルと別名、資料・調査のエイリアスを印に、記録にある項目の ID をリンクにする。語の一致と一致の前の正規化は mdmark の `collectMatches` に任せる。`pre`・図・リンク・見出しの中は飛ばし、インラインコードは中身がちょうど語か ID のときだけ当てる。押したときは既定の動作を止め、ID のリンクと用語 1 件だけに一致した印はその項目の ID を `onOpen` に知らせる（用語 2 件以上か、資料・調査にも一致した印は知らせず、ツールチップを残す使う側に任せる） */
+/** 描いた本文の文中（埋め込んだ HTML の範囲の中を含む）の、用語集の用語のタイトルと別名、資料・調査のエイリアスをマーカーに、記録にある項目の ID をリンクにする。単語の一致と一致の前の正規化は mdmark の `collectMatches` に任せる。`pre`・図・リンク・見出しの中は飛ばし、インラインコードは中身がちょうど単語か ID のときだけ適用する。押したときは既定の動作を止め、ID のリンクと用語 1 件だけに一致したマーカーはその項目の ID を `onOpen` に通知する（用語 2 件以上か、資料・調査にも一致したマーカーは通知せず、ツールチップを残す使用する側に任せる） */
 export const linkBody = ({
   root,
   index,
@@ -722,21 +722,21 @@ export const linkBody = ({
   source: string;
   threads?: LookupThread | null;
   onOpenThread?: OpenThread;
-// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読めるように保つ
+// eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 }): void => {
-  // 語 → 一致した項目の ID（用語 → 資料 → 調査の順）。項目自身・取り下げた資料と調査・空の語は当てない
+  // 単語 → 一致した項目の ID（用語 → 資料 → 調査の順）。項目自身・取り下げた資料と調査・空の単語は適用しない
   const byWord = new Map<string, string[]>();
   for (const kind of MARK_KINDS) {
     for (const item of index.data[kind]) {
       if (item.id === selfId || (kind !== "terms" && item.withdrawn === true)) continue;
       const words = kind === "terms" ? [item.title, ...(item.aliases ?? [])] : (item.aliases ?? []);
-      // 同じ項目の同じ語（用語のタイトルと同じ別名を含む）は 1 つにまとめる
+      // 同じ項目の同じ単語（用語のタイトルと同じ別名を含む）は 1 つにまとめる
       for (const word of new Set(words.map((value) => value.trim()).filter((value) => value !== ""))) {
         byWord.set(word, [...(byWord.get(word) ?? []), item.id]);
       }
     }
   }
-  // 項目の印と、押したときの動き。用語 2 件以上か、資料・調査にも一致した印は、ツールチップの中のリンクで移る先を選ぶ
+  // 項目のマーカーと、押したときの動き。用語 2 件以上か、資料・調査にも一致したマーカーは、ツールチップの中のリンクで移る先を選ぶ
   const termMark = ({ text, ids }: { text: string; ids: string[] }): HTMLElement => {
     const multi = ids.length > 1 || ids.some((id) => index.byId.get(id)?.kind !== "terms");
     return h({
@@ -771,7 +771,7 @@ export const linkBody = ({
       },
       children: [id],
     });
-  // 文字のノードの中の [開始, 終了) を、印に置き換える
+  // 文字のノードの中の [開始, 終了) を、マーカーに置き換える
   const replaceRanges = ({ node, ranges }: { node: Text; ranges: { start: number; end: number; mark: HTMLElement }[] }): void => {
     const text = node.data;
     const parts: (Node | string)[] = [];
@@ -784,7 +784,7 @@ export const linkBody = ({
     node.replaceWith(...parts.filter((part) => part !== ""));
   };
 
-  // 本文の語の位置を mdmark に求める。語ごとの用語（`meaning` が空だと照合しない）と、本文と語そのものの文書を渡す
+  // 本文の単語の位置を mdmark に求める。単語ごとの用語（`meaning` が空だと照合しない）と、本文と単語そのものの文書を引き渡す
   const words = [...byWord.keys()];
   if (words.length > 0) {
     const documents: Record<string, string> = { "self.md": source };
@@ -795,7 +795,7 @@ export const linkBody = ({
     });
     const terms = words.map((word, order) => ({ id: `W-${order}`, term: word, meaning: word }));
     const { byDocument } = mdmarkOf().collectMatches({ index: { docs, terms }, documents });
-    // 正規化の後に同じになる語は、まとまる先の用語に項目の ID を寄せる（用語 → 資料 → 調査の順）
+    // 正規化の後に同じになる単語は、まとまる先の用語に項目の ID を統一する（用語 → 資料 → 調査の順）
     const merged = new Map<string, string[]>();
     words.forEach((word, order) => {
       const hit = byDocument[`w${order}`]?.find((match) => match.line === 1 && match.start === 0 && match.end === word.length);
@@ -825,7 +825,7 @@ export const linkBody = ({
       }
       return found;
     };
-    // ブロックごとの、印に当てられる文字のノードと、前の一致の後ろの位置
+    // ブロックごとの、マーカーに適用される文字のノードと、前の一致の後ろの位置
     const cursors = new Map<Element, { nodes: Text[]; at: number; offset: number }>();
     const planned = new Map<Text, { start: number; end: number; mark: HTMLElement }[]>();
     const matches = [...(byDocument["self"] ?? [])].sort((a, b) => a.line - b.line || a.start - b.start);
@@ -839,7 +839,7 @@ export const linkBody = ({
         cursor = { nodes: markableTextNodes(block), at: 0, offset: 0 };
         cursors.set(block, cursor);
       }
-      // 前の一致の後ろから、元の語を探す。英数字だけの語は、前後が英数字のときと、後ろが `-` と数字のときは印にせず、次の出現を探す
+      // 前の一致の後ろから、元の単語を探す。英数字だけの単語は、前後が英数字のときと、後ろが `-` と数字のときはマーカーにせず、次の出現を探す
       const alphanumeric = ALPHANUMERIC_WORD.test(original);
       search: for (let at = cursor.at; at < cursor.nodes.length; at += 1) {
         const node = cursor.nodes[at]!;
@@ -859,7 +859,7 @@ export const linkBody = ({
     for (const [node, ranges] of planned) replaceRanges({ node, ranges });
   }
 
-  // インラインコードは、中身が前後の空白を除いてちょうど語のときだけ当てる（パスや識別子の一部には付けない）
+  // インラインコードは、中身が前後の空白を除いてちょうど単語のときだけ適用する（パスや識別子の一部には付けない）
   for (const code of root.querySelectorAll("code")) {
     if (code.closest("pre, figure, a, button, h1, h2, h3, h4, h5, h6") !== null) continue;
     const only = code.childNodes.length === 1 && code.firstChild?.nodeType === Node.TEXT_NODE ? (code.firstChild as Text) : null;
@@ -917,19 +917,19 @@ export const linkBody = ({
   }
 };
 
-/** 用語のツールチップの要素の id（用語の印の `aria-describedby` が指す） */
+/** 用語のツールチップの要素の id（用語のマーカーの `aria-describedby` が指す） */
 export const TERM_TIP_ID = "term-tip";
 
-/** mermaid を初期化したときの、地の色（変わったら初期化し直す） */
+/** mermaid を初期化したときの、背景の色（変わったら再初期化する） */
 let initializedFor: string | null = null;
 
 /** 図の ID を作る連番 */
 let diagramCounter = 0;
 
-/** 直前の `renderDiagrams` で描いた・写した図（記法 → mermaid の出力と、その SVG の ID） */
+/** 直前の `renderDiagrams` で描いた・コピーした図（記法 → mermaid の出力と、その SVG の ID） */
 let lastDrawn = new Map<string, { svg: string; id: string }>();
 
-/** 図の ID を新しく振る */
+/** 図の ID を新規に振る */
 const nextDiagramId = (): string => {
   return `mindmap-diagram-${(diagramCounter += 1)}`;
 };
@@ -971,12 +971,12 @@ const initializeMermaid = (): void => {
       themeVariables,
     });
     initializedFor = surface;
-    // 古いテーマの色で描いた SVG は使い回さない
+    // 旧テーマの色で描いた SVG は再利用しない
     lastDrawn = new Map();
   }
 };
 
-/** 記法を mermaid で SVG に描いて返す（画面には出さない）。mermaid が読めていないか、描けないときは null */
+/** 記法を mermaid で SVG に描いて返却する（画面には出さない）。mermaid が読み込めていないか、描けないときは null */
 export const renderDiagramSvg = async (source: string): Promise<SVGElement | null> => {
   if (missingLibraries(["mermaid"]).length > 0) return null;
   initializeMermaid();
@@ -987,7 +987,7 @@ export const renderDiagramSvg = async (source: string): Promise<SVGElement | nul
     holder.innerHTML = svg;
     return holder.content.firstElementChild as SVGElement;
   } catch {
-    // 描けなかった図: mermaid が body に残した作業用の要素を消す
+    // 描けなかった図: mermaid が body に残した作業用の要素を削除する
     document.getElementById(`d${id}`)?.remove();
     document.getElementById(id)?.remove();
     return null;
@@ -997,7 +997,7 @@ export const renderDiagramSvg = async (source: string): Promise<SVGElement | nul
 /** 要素の中の図の入れ物を mermaid で SVG に描く。描けない図は原文を残し、ほかの図は続ける */
 export const renderDiagrams = async (root: HTMLElement): Promise<void> => {
   const containers = [...root.querySelectorAll<HTMLElement>(`[${DIAGRAM_SOURCE_ATTR}]`)];
-  // mermaid が読めていない: 各入れ物に知らせと原文を入れる
+  // mermaid が読み込めていない: 各入れ物に通知と原文を入れる
   if (missingLibraries(["mermaid"]).length > 0) {
     for (const container of containers) {
       container.replaceChildren(
@@ -1012,13 +1012,13 @@ export const renderDiagrams = async (root: HTMLElement): Promise<void> => {
     return;
   }
   initializeMermaid();
-  // この呼び出しで描いた・写した図だけを、次の呼び出しのために覚える
+  // この呼び出しで描いた・コピーした図だけを、次の呼び出しのために覚える
   const drawn = new Map<string, { svg: string; id: string }>();
   for (const container of containers) {
     const source = container.getAttribute(DIAGRAM_SOURCE_ATTR) ?? "";
     const id = nextDiagramId();
     try {
-      // 直前に描いた同じ記法の図: 描き直さず、新しい ID に置き換えて写す（同じ図が文書に 2 つあっても ID と参照が重ならない）
+      // 直前に描いた同じ記法の図: 描き直さず、新規の ID に置き換えてコピーする（同じ図が文書に 2 つあっても ID と参照が重ならない）
       const reused = lastDrawn.get(source);
       const svg =
         reused === undefined
@@ -1027,7 +1027,7 @@ export const renderDiagrams = async (root: HTMLElement): Promise<void> => {
       container.innerHTML = svg;
       drawn.set(source, { svg, id });
     } catch {
-      // 描けなかった図: mermaid が body に残した作業用の要素を消し、描けなかったことと原文を入れる
+      // 描けなかった図: mermaid が body に残した作業用の要素を削除し、描けなかったことと原文を入れる
       document.getElementById(`d${id}`)?.remove();
       document.getElementById(id)?.remove();
       container.replaceChildren(

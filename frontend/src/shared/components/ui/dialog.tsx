@@ -1,4 +1,4 @@
-// shadcn/ui の Dialog（Base UI 版）。外側の押下と Esc で閉じる
+// shadcn/ui の Dialog（Base UI バージョン）。外側の押下と Esc で閉じる
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import type { ComponentProps, ReactNode } from "react";
 

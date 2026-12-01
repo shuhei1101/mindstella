@@ -17,13 +17,13 @@ export type HistoryDialogProps = {
   current: string;
   onSelect: (sel: string) => void;
   onClose: () => void;
-  /** 「すべて既読にする」を押したとき。渡したときだけボタンを出す */
+  /** 「すべて既読にする」を押したとき。引き渡したときだけボタンを出す */
   onMarkAllRead?: () => void;
 };
 
 export const HistoryDialog = ({ points, current, onSelect, onClose, onMarkAllRead }: HistoryDialogProps) => {
   const unreadCount = points.filter((point) => point.unread === true).length;
-  // 開いたときにフォーカスを置く、今選んでいる時点の行
+  // 開いたときにフォーカスを配置する、今選んでいる時点の行
   const selectedRow = useRef<HTMLButtonElement>(null);
   return (
   <Dialog

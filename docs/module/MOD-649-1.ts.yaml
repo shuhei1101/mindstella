@@ -138,3 +138,4 @@ functions:
         expected: それぞれの位置を読める
 notes:
   単体テスト: 同じフォルダの `screen-state-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

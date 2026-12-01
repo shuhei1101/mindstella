@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from session_fixtures import SessionWorld, wait_until
 
-# 起動し直しが終わるまで待つ秒数
+# 再起動しが終わるまで待つ秒数
 RESTARTED_WAIT_SEC = 30.0
 
-# 状態に書く MindStella のセッションの ID（落ちていることにする）
+# 状態に書き込む MindStella のセッションの ID（落ちていることにする）
 CRASHED_SESSION_ID = "S-0123456789ab"
 
 # 落ちたときの理由
@@ -18,7 +18,7 @@ REJECTED_ORIGIN = "http://attacker.example"
 
 
 def _crashed(world: SessionWorld) -> str:
-    """ワークスペースを作り、失敗して落ちた MindStella のセッションの状態を書いて、ワークスペースの ID を返す。"""
+    """ワークスペースを作り、失敗して落ちた MindStella のセッションの状態を書き込んで、ワークスペースの ID を返却する。"""
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(
         workspace_id,

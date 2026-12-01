@@ -30,7 +30,7 @@ const recordReviewEdit = async (): Promise<void> => {
 };
 
 describe("useAddComment", () => {
-  // 読み直す（正常系）
+  // 再読み込みする（正常系）
   test("use_add_comment", async () => {
     // 準備
     server.use(http.post("/api/comments", () => HttpResponse.json({ id: "C-3", created: "2026-11-01T00:00:00+00:00", count: 3 }, { status: 201 })));
@@ -143,7 +143,7 @@ describe("useRemoveComment の案の選択", () => {
 });
 
 describe("useRemoveComment", () => {
-  // 中身を返す（正常系）
+  // 中身を返却する（正常系）
   test("use_remove_comment", async () => {
     // 準備
     server.use(http.delete("/api/comments/:id", () => HttpResponse.json({ id: "C-1", target: "D-1", loc: null, body: "本文", created: "2026-11-01T00:00:00+00:00", count: 1 })));
@@ -156,7 +156,7 @@ describe("useRemoveComment", () => {
 });
 
 describe("useSendComments", () => {
-  // 読み直す（正常系）
+  // 再読み込みする（正常系）
   test("use_send_comments", async () => {
     // 準備
     server.use(http.post("/api/comments/send", () => HttpResponse.json({ sent: "2026-11-01T00:00:00+00:00", items: [], entered: true }, { status: 201 })));
@@ -191,7 +191,7 @@ describe("useSendComments", () => {
 });
 
 describe("useSaveDraft", () => {
-  // 止まってから送る（正常系）
+  // 止まってから送信する（正常系）
   test("use_save_draft", async () => {
     // 準備
     vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -216,7 +216,7 @@ describe("useSaveDraft", () => {
 });
 
 describe("useRemoveComment の修正の入力", () => {
-  // 修正の入力で録音中の書き込みを消すと、読み直しを待たずに録音を捨てる（正常系）
+  // 修正の入力で録音中の書き込みを削除すると、再読み込みを待たずに録音を捨てる（正常系）
   test("use_remove_comment_when_review_voice", async () => {
     // 準備
     await recordReviewEdit();
@@ -231,7 +231,7 @@ describe("useRemoveComment の修正の入力", () => {
 });
 
 describe("useSendComments の修正の入力", () => {
-  // 修正の入力で録音中の書き込みを送ると、録音を捨てる（正常系）
+  // 修正の入力で録音中の書き込みを送信すると、録音を捨てる（正常系）
   test("use_send_comments_when_review_voice", async () => {
     // 準備
     await recordReviewEdit();

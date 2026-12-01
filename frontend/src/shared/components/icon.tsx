@@ -1,4 +1,4 @@
-// 24px の枠に描いた線のアイコンと、状態の 10px の印
+// 24px のブロックに描いた線のアイコンと、状態の 10px のマーカー
 import type { ReactNode } from "react";
 
 import { statusMarkMarkup } from "@/shared/core/status-marks";
@@ -291,7 +291,7 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-/** 線のアイコン（読み上げから外す装飾）。大きさは className で変える */
+/** 線のアイコン（読み上げから除外する装飾）。大きさは className で変える */
 export const Icon = ({ name, className }: { name: IconName; className?: string }) => (
   <svg
     className={cn("size-4 flex-none fill-none stroke-current", className)}
@@ -307,7 +307,7 @@ export const Icon = ({ name, className }: { name: IconName; className?: string }
   </svg>
 );
 
-/** 状態の印。知らない状態は描かない */
+/** 状態のマーカー。知らない状態は描かない */
 export const StatusMark = ({ status }: { status: string | undefined }) => {
   const markup = statusMarkMarkup(status);
   if (markup === null) return null;

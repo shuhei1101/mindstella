@@ -11,18 +11,19 @@ import yaml
 
 import read_point
 import resume
+import rules
 from fixture_types import MakeItem, MakeThread, MakeWorkspace, WriteThreads
 
 
 def _write_last_seq(root: Path, last_seq: int) -> None:
-    """ワークスペースの changes.yaml を、まとまり 0 件・まだまとめていない変更なしの last_seq で書く。"""
+    """ワークスペースの changes.yaml を、まとまり 0 件・まだまとめていない変更なしの last_seq で書き込む。"""
     path = root / ".mindstella" / "changes.yaml"
     data = {"last_seq": last_seq, "sets": [], "pending": {"added": [], "changed": []}}
     path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
 
 
 def _status(**changes: Any) -> dict[str, Any]:
-    """注入文を描く元の、件数 0 の再開の状況に渡したキーを重ねて返す。"""
+    """注入文を描く元の、件数 0 の再開の状況に引き渡したキーを重ねて返却する。"""
     status: dict[str, Any] = {
         "trigger": "resume",
         "awaiting_threads": 0,
@@ -38,13 +39,14 @@ def _status(**changes: Any) -> dict[str, Any]:
         "flow": None,
         "migration": None,
         "until_seq": 0,
+        "rules": [],
     }
     status.update(changes)
     return status
 
 
 def _notes(make_item: MakeItem, count: int) -> list[dict[str, Any]]:
-    """N-1 から N-{count} までの、どれも時点 1 より後に足したメモを返す。"""
+    """N-1 から N-{count} までの、どれも時点 1 より後に追加したメモを返却する。"""
     return [make_item(f"N-{number}", seq=number + 1, added_seq=number + 1) for number in range(1, count + 1)]
 
 
@@ -55,7 +57,7 @@ def test_summarize_resume(
     write_threads: WriteThreads,
     tmp_path: Path,
 ) -> None:
-    """変更・要見直し・進行中・取り込み待ちをまとめ、何も書かない（正常系）。"""
+    """変更・要見直し・進行中・取り込み待ちをまとめ、何も書き込まない（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", status="要見直し", seq=5, added_seq=1),
@@ -107,10 +109,50 @@ def test_summarize_resume_when_user_choices(
     assert (root / ".mindstella" / "decisions.yaml").read_bytes() == decisions_before
 
 
+def test_summarize_resume_with_rules(
+    make_workspace: MakeWorkspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """共通の決まりの後にワークスペースだけの決まりを入れ、注入文に「必ず守ること」を描く（正常系）。"""
+    # 準備
+    root = make_workspace()
+    _write_last_seq(root, 0)
+    loaded = [
+        rules.Rule(content="共通の決まり", note=None),
+        rules.Rule(content="ワークスペースの決まり", note="ワークスペースの補足"),
+    ]
+    monkeypatch.setattr(rules, "load_rules", lambda root, **kwargs: loaded)
+    # 実行
+    result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
+    # 検証
+    assert result["rules"] == [
+        {"content": "共通の決まり", "note": None},
+        {"content": "ワークスペースの決まり", "note": "ワークスペースの補足"},
+    ]
+    assert "必ず守ること" in result["context"]
+    assert "共通の決まり" in result["context"]
+    assert "ワークスペースの決まり" in result["context"]
+    assert "ワークスペースの補足" in result["context"]
+
+
+def test_summarize_resume_without_rules(
+    make_workspace: MakeWorkspace, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """決まりが無ければ「必ず守ること」を描かない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    _write_last_seq(root, 0)
+    monkeypatch.setattr(rules, "load_rules", lambda root, **kwargs: [])
+    # 実行
+    result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
+    # 検証
+    assert result["rules"] == []
+    assert "必ず守ること" not in result["context"]
+
+
 def test_summarize_resume_when_no_read_point(
     make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path
 ) -> None:
-    """前回参照した時点が無ければ変更を返さない（正常系）。"""
+    """前回参照した時点が無ければ変更を返却しない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", seq=4, added_seq=4))
     _write_last_seq(root, 4)
@@ -140,7 +182,7 @@ def test_summarize_resume_when_over_limit(
 
 
 def test_summarize_resume_when_migrated(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
-    """知らせていない移し替えの報告を返し、消さない（正常系）。"""
+    """通知していない移し替えの報告を返却し、削除しない（正常系）。"""
     # 準備
     root = make_workspace()
     _write_last_seq(root, 0)

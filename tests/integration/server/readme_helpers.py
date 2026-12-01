@@ -1,4 +1,4 @@
-"""直下の README.md の結合テストが使う、期待する中身の組み立てと、見出しごとの切り出し（インターフェース定義『README の書き出し』の制約「README の中身」）。"""
+"""直下の README.md の結合テストが使用する、期待する中身の組み立てと、見出しごとの切り出し（インターフェース定義『README の書き出し』の制約「README の中身」）。"""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from pathlib import Path
 
 from workspace_fixtures import REPO_ROOT
 
-# README の 1 行目の、自動で書いた印
+# README の 1 行目の、自動で書き込んだマーカー
 README_MARK = "<!-- mindstella:readme -->"
 
-# 配信していないときにプレビューの節へ書く行
+# 配信していないときにプレビューのセクションへ書き込む行
 PREVIEW_HINT = "MindStella のセッションにプレビューを頼むと URL が表示されます。"
 
 # サーバーのプラグインのフォルダ（テストが動かす server.py の 3 つ上）
@@ -31,7 +31,7 @@ def session_name_of(root: Path) -> str:
 
 
 def expected_readme(root: Path, *, preview_url: str | None = None) -> str:
-    """制約「README の中身」の形に、プラグインのフォルダ・絶対パス・セッションの名前を埋めた README を作る。"""
+    """制約「README の中身」の構造に、プラグインのフォルダ・絶対パス・セッションの名前を埋めた README を作る。"""
     resolved = root.resolve()
     folder = shlex.quote(str(resolved))
     launch = shlex.quote(str(PLUGIN_DIR / "bin" / "mindstella"))
@@ -81,5 +81,5 @@ tmux attach-session -t ={session}
 
 
 def section_of(text: str, heading: str) -> str:
-    """`## ` の見出しから、次の `## ` の見出しの手前までを返す。"""
+    """`## ` の見出しから、次の `## ` の見出しの手前までを返却する。"""
     return text.split(f"{heading}\n", 1)[1].split("\n## ", 1)[0]

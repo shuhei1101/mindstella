@@ -50,7 +50,7 @@ describe("RecordText", () => {
     expect(container.querySelector("[data-record-id]")).toBeNull();
     expect(container.querySelector("#ids")).toBeNull();
   });
-  // カードのボタンの外のマーカーを押すと、カードのボタンを押したことにする（正常系）
+  // カードのボタンの外部のマーカーを押すと、カードのボタンを押したことにする（正常系）
   test("record_text_marker_card_click", async () => {
     // 準備
     const onCard = vi.fn();

@@ -19,7 +19,7 @@ from workspace_fixtures import RECORD_DIR
 # まとめた日時・書き換えた日時
 NOW = "2026-10-02T08:00:00+00:00"
 
-# 前回開いた時点として 1 回目・2 回目に渡す日時と通し番号
+# 前回開いた時点として 1 回目・2 回目に引き渡す日時と通し番号
 FIRST_OPENED = {"at": "2026-10-04T13:05:00+00:00", "seq": 3}
 SECOND_OPENED = {"at": "2026-10-04T14:45:00+00:00", "seq": 7}
 
@@ -30,7 +30,7 @@ BLANK_LINE_PERIOD = 4
 # 大きな書き換えの差分を作る時間の上限（秒）
 LARGE_DIFF_LIMIT_SEC = 1.0
 
-# 3 行の本文の 2 行目を書き換え、4 行目を足す前後
+# 3 行の本文の 2 行目を書き換え、4 行目を追加する前後
 BEFORE_BODY = "# 見出し\n元の段落\n末尾の段落\n"
 AFTER_BODY = "# 見出し\n書き換えた段落\n末尾の段落\n足した段落\n"
 
@@ -61,12 +61,12 @@ def _removed(item_id: str, seq: int, added_seq: int, title: str = "重複した�
 
 
 def _without_none(data: dict[str, Any]) -> dict[str, Any]:
-    """値が None のキーを除いた辞書を返す。"""
+    """値が None のキーを除いた辞書を返却する。"""
     return {key: value for key, value in data.items() if value is not None}
 
 
 def _save_read_point(root: Path, read_seq: int | None) -> None:
-    """read_seq があれば、状態のフォルダの read_point.json に書く。"""
+    """read_seq があれば、状態のフォルダの read_point.json に書き込む。"""
     if read_seq is not None:
         read_point.save_read_seq(root, read_seq)
 
@@ -81,7 +81,7 @@ def _markdown_of(prefix: str) -> str:
 
 
 def test_load_changes_when_missing(make_workspace: MakeWorkspace) -> None:
-    """ファイルが無ければ空の記録を返す（正常系）。"""
+    """ファイルが無ければ空の記録を返却する（正常系）。"""
     # 準備
     root = make_workspace()
     # 実行
@@ -91,7 +91,7 @@ def test_load_changes_when_missing(make_workspace: MakeWorkspace) -> None:
 
 
 def test_load_changes_when_schema_mismatch(make_workspace: MakeWorkspace) -> None:
-    """崩れたファイルは読まず、合わない箇所を返す（異常系）。"""
+    """崩れたファイルは読み込まず、合わない箇所を返却する（異常系）。"""
     # 準備
     broken = "last_seq: 0\nsets: []\npending:\n  changed: []\n"
     root = make_workspace(raw_files={"changes.yaml": broken})
@@ -115,7 +115,7 @@ def test_load_changes_reads_read_point(
     changes_read_seq: int | None,
     expected: int | None,
 ) -> None:
-    """前回参照した時点を状態のフォルダから読む（正常系）。"""
+    """前回参照した時点を状態のフォルダから読み込む（正常系）。"""
     # 準備
     changes = {"last_seq": 5, "sets": [], "pending": {"added": [], "changed": []}, "read_seq": changes_read_seq}
     root = make_workspace(
@@ -137,7 +137,7 @@ def test_load_changes_reads_read_point(
     ],
 )
 def test_history_limit(settings: dict[str, Any], expected: int) -> None:
-    """設定が無ければ既定の 5 を返し、あればその回数を返す（正常系）。"""
+    """設定が無ければ既定の 5 を返却し、あればその回数を返却する（正常系）。"""
     # 実行
     limit = history.history_limit(settings)
     # 検証
@@ -145,7 +145,7 @@ def test_history_limit(settings: dict[str, Any], expected: int) -> None:
 
 
 def test_diff_body() -> None:
-    """変えた行だけを持ち、当てると前の本文になる（正常系）。"""
+    """変えた行だけを持ち、適用すると前の本文になる（正常系）。"""
     # 実行
     hunks = history.diff_body(BEFORE_BODY, AFTER_BODY)
     # 検証
@@ -171,7 +171,7 @@ def test_diff_body_when_large_rewrite() -> None:
 
 
 def test_apply_body_diff_when_text_rewritten() -> None:
-    """手で書き換えた本文には当たらない（正常系）。"""
+    """手で書き換えた本文には該当しない（正常系）。"""
     # 準備
     hunks = history.diff_body(BEFORE_BODY, AFTER_BODY)
     rewritten = "手で書いた 1\n手で書いた 2\n手で書いた 3\n手で書いた 4\n"
@@ -182,7 +182,7 @@ def test_apply_body_diff_when_text_rewritten() -> None:
 
 
 def test_make_entry() -> None:
-    """変わった・消えた・足したキーを前の値で持つ（正常系）。"""
+    """変わった・消えた・追加したキーを前の値で持つ（正常系）。"""
     # 準備
     before_item = {
         "id": "D-1",
@@ -274,7 +274,7 @@ def test_make_entry_when_body_format_changed() -> None:
 
 
 def test_stack_history() -> None:
-    """保持する回数を超えた古いものを消し、消した回の seq を残す（正常系）。"""
+    """保持する回数を超えた古いものを削除し、削除した回の seq を残す（正常系）。"""
     # 準備
     old_entry = {"seq": 5, "at": "2026-10-01T00:00:00+00:00", "before": {"answer": None}}
     new_entry = {"seq": 9, "at": NOW, "before": {"status": "未決定"}}
@@ -289,7 +289,7 @@ def test_stack_history() -> None:
 
 
 def test_stack_history_when_not_dropped() -> None:
-    """消さなければ消した回の seq を付けない（正常系）。"""
+    """削除しなければ削除した回の seq を付けない（正常系）。"""
     # 準備
     new_entry = {"seq": 1, "at": NOW, "before": {"status": "未決定"}}
     item = {"id": "D-1", "title": "問い"}
@@ -301,7 +301,7 @@ def test_stack_history_when_not_dropped() -> None:
 
 
 def test_stack_history_when_limit_zero() -> None:
-    """回数が 0 なら変更履歴と消した回の seq を消す（正常系）。"""
+    """回数が 0 なら変更履歴と削除した回の seq を削除する（正常系）。"""
     # 準備
     old_entry = {"seq": 1, "at": "2026-10-01T00:00:00+00:00", "before": {"answer": None}}
     new_entry = {"seq": 2, "at": NOW, "before": {"status": "未決定"}}
@@ -314,7 +314,7 @@ def test_stack_history_when_limit_zero() -> None:
 
 
 def test_stack_history_keeps_unread() -> None:
-    """読んでいない回は保持する回数を超えても残す（正常系）。"""
+    """読み込んでいない回は保持する回数を超えても残す（正常系）。"""
     # 準備
     entry_4 = {"seq": 4, "at": "2026-10-01T00:00:00+00:00", "before": {"answer": None}}
     entry_2 = {"seq": 2, "at": "2026-10-01T00:00:00+00:00", "before": {"weight": "大"}}
@@ -328,7 +328,7 @@ def test_stack_history_keeps_unread() -> None:
 
 
 def test_note_pending() -> None:
-    """足した項目は変えても changed に入らず、通し番号は進めない（正常系）。"""
+    """追加した項目は変えても changed に入らず、通し番号は進めない（正常系）。"""
     # 準備
     added = history.note_pending(_empty_changes(), "D-1", "added")
     # 実行
@@ -404,7 +404,7 @@ def test_commit_pending_when_only_removed() -> None:
 
 
 def test_pending_view(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """変えたキーをまとめて返す（正常系）。"""
+    """変えたキーをまとめて返却する（正常系）。"""
     # 準備
     entries = [
         {"seq": 3, "at": NOW, "before": {"answer": None}},
@@ -442,7 +442,7 @@ def test_pending_view(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
 
 
 def test_pending_view_when_removed(make_workspace: MakeWorkspace) -> None:
-    """削除した項目を removed で返す（正常系）。"""
+    """削除した項目を removed で返却する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace())
     changes = {
@@ -459,7 +459,7 @@ def test_pending_view_when_removed(make_workspace: MakeWorkspace) -> None:
 
 
 def test_advance_seq() -> None:
-    """番号を 1 進め、渡した記録は書き換えない（正常系）。"""
+    """番号を 1 進め、引き渡した記録は書き換えない（正常系）。"""
     # 準備
     changes = {"last_seq": 3, "sets": [], "pending": {"added": [], "changed": []}}
     # 実行
@@ -471,7 +471,7 @@ def test_advance_seq() -> None:
 
 
 def test_values_at_read(make_item: MakeItem) -> None:
-    """読んだ時点の値と本文の差分を組み立てる（正常系）。"""
+    """読み込んだ時点の値と本文の差分を組み立てる（正常系）。"""
     # 準備
     entries = [
         {
@@ -493,7 +493,7 @@ def test_values_at_read(make_item: MakeItem) -> None:
 
 
 def test_values_at_read_when_changed_back(make_item: MakeItem) -> None:
-    """元の値に戻したキーは返さない（正常系）。"""
+    """元の値に戻したキーは返却しない（正常系）。"""
     # 準備
     entries = [
         {"seq": 5, "at": NOW, "before": {"answer": "b"}},
@@ -508,7 +508,7 @@ def test_values_at_read_when_changed_back(make_item: MakeItem) -> None:
 
 
 def test_changes_since(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """読んだ時点より後の追加と変更を分けて返す（正常系）。"""
+    """読み込んだ時点より後の追加と変更を分けて返却する（正常系）。"""
     # 準備
     entry = {"seq": 5, "at": NOW, "before": {"answer": None}}
     root = make_workspace(
@@ -543,7 +543,7 @@ def test_changes_since(make_workspace: MakeWorkspace, make_item: MakeItem) -> No
 def test_changes_since_when_no_read_point(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """読んだ時点が無ければ差分を返さない（正常系）。"""
+    """読み込んだ時点が無ければ差分を返却しない（正常系）。"""
     # 準備
     entry = {"seq": 2, "at": NOW, "before": {"answer": None}}
     root = make_workspace(make_item("D-1", answer="答え", added_seq=1, seq=2, history=[entry]))
@@ -591,7 +591,7 @@ def test_changes_since_when_limit_zero(
 
 
 def test_changes_since_reports_editors(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """読んだ後に利用者と AI が直した項目で、両方を返す（正常系）。"""
+    """読み込んだ後に利用者と AI が修正した項目で、両方を返却する（正常系）。"""
     # 準備
     entries = [
         {"seq": 5, "at": NOW, "by": "ai", "before": {"answer": "b"}},
@@ -609,12 +609,12 @@ def test_changes_since_reports_editors(make_workspace: MakeWorkspace, make_item:
     assert len(result["changed"]) == 1
     assert result["changed"][0]["id"] == "D-1"
     assert result["changed"][0]["updated_by"] == "ai"
-    # seq 2 の回は読んだ時点より前なので数えない
+    # seq 2 の回は読み込んだ時点より前なので数えない
     assert result["changed"][0]["by"] == ["user", "ai"]
 
 
 def test_changes_since_when_removed(make_workspace: MakeWorkspace) -> None:
-    """読んだ時点に有って後で削除した項目だけを返す（正常系）。"""
+    """読み込んだ時点に有って後で削除した項目だけを返却する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace())
     changes = {
@@ -640,12 +640,12 @@ def test_changes_since_when_removed(make_workspace: MakeWorkspace) -> None:
     # 実行
     result = history.changes_since(workspace, changes)
     # 検証
-    # N-1 は読む前に消した、N-3 は読んだ後に足して消したので返さない
+    # N-1 は読み込む前に削除した、N-3 は読み込んだ後に追加して削除したので返却しない
     assert result["removed"] == [{"id": "N-2", "kind": "note", "title": "重複したメモ"}]
 
 
 def test_note_removed() -> None:
-    """変えた項目を消すと changed から除き removed に足す（正常系）。"""
+    """変えた項目を削除すると changed から除き removed に追加する（正常系）。"""
     # 準備
     changes = {
         "last_seq": 5,
@@ -658,12 +658,12 @@ def test_note_removed() -> None:
     # 検証
     assert noted["pending"]["changed"] == ["D-2"]
     assert noted["pending"]["removed"] == [removed]
-    # 渡した記録は書き換えない
+    # 引き渡した記録は書き換えない
     assert changes["pending"] == {"added": [], "changed": ["D-1", "D-2"]}
 
 
 def test_note_removed_when_added_since_commit() -> None:
-    """まとめる前に足した項目も removed に記録する（正常系）。"""
+    """まとめる前に追加した項目も removed に記録する（正常系）。"""
     # 準備
     changes = {"last_seq": 1, "sets": [], "pending": {"added": ["N-1"], "changed": []}}
     removed = _removed("N-1", seq=2, added_seq=1)
@@ -675,7 +675,7 @@ def test_note_removed_when_added_since_commit() -> None:
 
 
 def test_removed_items() -> None:
-    """まとまりとまだまとめていない変更の記録を消した順に返す（正常系）。"""
+    """まとまりとまだまとめていない変更の記録を削除した順に返却する（正常系）。"""
     # 準備
     first = _removed("N-1", seq=3, added_seq=1)
     second = _removed("N-2", seq=5, added_seq=2)
@@ -702,7 +702,7 @@ def test_removed_items() -> None:
 
 
 def test_load_item_history(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """行を読み、無ければ空（正常系）。"""
+    """行を読み込み、無ければ空（正常系）。"""
     # 準備
     with_rows = make_workspace(make_item("D-1", updated=NOW), name="with_rows")
     without_rows = make_workspace(name="without_rows")
@@ -715,7 +715,7 @@ def test_load_item_history(make_workspace: MakeWorkspace, make_item: MakeItem) -
 
 
 def test_merge_item_history(make_item: MakeItem) -> None:
-    """行のキーを足す（正常系）。"""
+    """行のキーを追加する（正常系）。"""
     # 準備
     item = make_item("D-1")
     entry = {"seq": 1, "at": NOW, "by": "ai", "before": {"answer": None}}
@@ -757,7 +757,7 @@ def test_merge_item_history(make_item: MakeItem) -> None:
 def test_flush_pending(
     by: str, expected_sets: list[dict[str, Any]], expected_pending: dict[str, Any]
 ) -> None:
-    """書いた元が違えば先にまとめ、同じならまとめない（正常系）。"""
+    """書き込んだ元が違えば先にまとめ、同じならまとめない（正常系）。"""
     # 準備
     changes: Any = {
         "last_seq": 1,
@@ -772,7 +772,7 @@ def test_flush_pending(
 
 
 def test_last_updated(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
-    """最も新しい updated を返し、行が無ければ None を返す（正常系）。"""
+    """最も新規の updated を返却し、行が無ければ None を返却する（正常系）。"""
     # 準備
     with_rows = make_workspace(
         make_item("D-1", updated="2026-10-01T00:00:00+00:00"),
@@ -792,7 +792,7 @@ def test_last_updated(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
 
 
 def _history_rows(root: Path) -> dict[str, Any]:
-    """`history.yaml` の `items` を読む（無ければ空の辞書）。"""
+    """`history.yaml` の `items` を読み込む（無ければ空の辞書）。"""
     path = root / RECORD_DIR / history.HISTORY_FILE
     if not path.is_file():
         return {}
@@ -800,7 +800,7 @@ def _history_rows(root: Path) -> dict[str, Any]:
 
 
 def _drop_row(root: Path, item_id: str) -> None:
-    """`history.yaml` から 1 行を消す。"""
+    """`history.yaml` から 1 行を削除する。"""
     path = root / RECORD_DIR / history.HISTORY_FILE
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     data["items"].pop(item_id)

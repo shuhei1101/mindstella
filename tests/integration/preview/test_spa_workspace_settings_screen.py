@@ -73,7 +73,7 @@ def test_title_label(page: Page, spa_preview: str) -> None:
 
 
 def test_table_label(page: Page, spa_preview: str) -> None:
-    """関連する場所は、その名前の表と「関連する場所を追加」を並べ、狭い幅でも画面を横に送らない（正常系）。"""
+    """関連する場所は、その名前の表と「関連する場所を追加」を並べ、狭い幅でも画面を横に送信しない（正常系）。"""
     # 準備・実行
     page.set_viewport_size({"width": 390, "height": 844})
     open_spa(page, spa_preview, "?tab=settings")
@@ -92,7 +92,7 @@ def test_history_limit_label(page: Page, spa_preview: str) -> None:
 
 
 def test_description_label(page: Page, spa_preview: str) -> None:
-    """説明は「説明」の何行も書く欄で、空にして離れると説明を消す編集を溜める（正常系）。"""
+    """説明は「説明」の何行も書き込む欄で、空にして離れると説明を削除する編集を溜める（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=settings")
     description = page.get_by_role("textbox", name="説明", exact=True)
@@ -117,7 +117,7 @@ PRESET_HINT = "#pe-ws-transcription-preset-hint"
 def _open_voice_settings(
     page: Page, start_voice_preview: _StartVoicePreview, transcriber_url: str, settings: dict[str, Any]
 ) -> None:
-    """文字起こしのサービスの URL を渡して配信し、文字起こしの可否を取得し終えた設定の画面を開く。"""
+    """文字起こしのサービスの URL を引き渡して配信し、文字起こしの可否を取得し終えた設定の画面を開く。"""
     url, _ = start_voice_preview(transcriber_url, settings=settings)
     with wait_transcription_status(page):
         open_spa(page, url, "?tab=settings")
@@ -160,7 +160,7 @@ def test_transcription_when_service_stopped(
     unreachable_transcriber_url: str,
     valid_settings: dict[str, Any],
 ) -> None:
-    """文字起こしのサービスが使えないときは、用語集のプリセットを今の値だけにして押せなくし、理由の文を出す。文字起こし後の挙動は書き換えられるまま（正常系）。"""
+    """文字起こしのサービスが使用できないときは、用語集のプリセットを今の値だけにして押せなくし、理由の文を出す。文字起こし後の挙動は書き換えられるまま（正常系）。"""
     # 準備・実行
     _open_voice_settings(
         page,

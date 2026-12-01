@@ -1,4 +1,4 @@
-// 書き換えの知らせ（インターフェース定義『書き換えの知らせ』）へつなぎ、記録の query を読み直す
+// 書き換えの通知し（インターフェース定義『書き換えの通知し』）へつなぎ、記録の query を再読み込みする
 import type { QueryClient } from "@tanstack/react-query";
 
 import { getComments, getRecords, getThreads } from "@/shared/api/generated/preview";
@@ -14,17 +14,17 @@ import { useDuplicateIdsStore } from "@/shared/stores/duplicate-ids-store";
 import { releaseRefresh, requestRefresh, useRefreshHoldStore, watchTextFocus } from "@/shared/stores/refresh-hold-store";
 import { discardVoice, readVoiceState, subscribeVoice } from "@/shared/stores/voice-store";
 
-/** 書き換えの知らせのパスのうち、ワークスペースのパスの頭より後ろ */
+/** 書き換えの通知のパスのうち、ワークスペースのパスの頭より後ろ */
 export const EVENTS_URL = "/api/events";
 
-/** 音声入力の間に書き換えを受けたとき、記録・スレッド・レビュー中のコメントを query のキャッシュに入れずに読み、録音の行き先が無ければ録音を捨てる */
+/** 音声入力の間に書き換えを受けたとき、記録・スレッド・レビュー中のコメントを query のキャッシュに入れずに読み込み、録音の行き先が無ければ録音を捨てる */
 export const checkVoiceDestination = async (): Promise<void> => {
   if (readVoiceState().session === null) return;
   let responses;
   try {
     responses = await Promise.all([getRecords(), getThreads(), getComments()]);
   } catch (error) {
-    // 読めなければ何もしない（次の書き換えか、保留の解除の読み直しで確かめる）
+    // 読み込めなければ何もしない（次の書き換えか、保留の解除の再読み込みしで確認する）
     if (error instanceof AppError) return;
     throw error;
   }
@@ -38,7 +38,7 @@ export const checkVoiceDestination = async (): Promise<void> => {
   discardVoice(voiceDestinationExists({ itemIds: new Set(index.byId.keys()), threadIds }));
 };
 
-/** `duplicate_ids` の `data`（ID の JSON の配列）を読む。読めなければ null */
+/** `duplicate_ids` の `data`（ID の JSON の配列）を読み込む。読み込めなければ null */
 const parseDuplicateIds = (data: unknown): string[] | null => {
   if (typeof data !== "string") return null;
   try {
@@ -52,7 +52,7 @@ const parseDuplicateIds = (data: unknown): string[] | null => {
 /** `connectEvents` でつないでいる間だけ持つ、EventSource を作り直す関数（配る書き出しでは null） */
 let recreate: (() => void) | null = null;
 
-/** `EVENTS_URL` へつなぎ、`changed` とつなぎ直しで記録の query の読み直しを反映の依頼に渡し（入力中・音声入力中は保留して離れたときに読み直す）、`duplicate_ids` で重なった ID を、接続の状態を書き換える。つなぎ直しは EventSource に任せ、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときに閉じていた接続では作り直す。閉じる関数を返す */
+/** `EVENTS_URL` へつなぎ、`changed` とつなぎ修正しで記録の query の再読み込みを反映の依頼に引き渡し（入力中・音声入力中は保留して離れたときに再読み込みする）、`duplicate_ids` で重なった ID を、接続の状態を書き換える。つなぎ修正は EventSource に任せ、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときに閉じていた接続では作り直す。閉じる関数を返却する */
 export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const { setConnection, setRefreshing } = useConnectionStore.getState();
   const refresh = (): void => {
@@ -63,25 +63,25 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
     created.addEventListener("open", () => {
       setConnection("online");
       setRefreshing(false);
-      // 切れている間の書き換えを拾う
+      // 切れている間の書き換えを取得する
       requestRefresh(refresh);
     });
     created.addEventListener("changed", () => {
       requestRefresh(refresh);
-      // 音声入力の間は画面に反映せず、録音の行き先の有無だけを確かめる
+      // 音声入力の間は画面に反映せず、録音の行き先の有無だけを確認する
       if (readVoiceState().session !== null) void checkVoiceDestination();
     });
     created.addEventListener("session", () => {
-      // MindStella のセッションの状態が変わった: 入力中も保留せずに状態のバーを取得し直す
+      // MindStella のセッションの状態が変わった: 入力中も保留せずに状態のバーを再取得する
       void queryClient.invalidateQueries({ queryKey: SESSION_QUERY_KEY });
     });
     created.addEventListener("duplicate_ids", (event) => {
       const ids = parseDuplicateIds((event as MessageEvent<unknown>).data);
-      // 読めない知らせは捨てる（次の知らせで描き直す）
+      // 読み込めない通知は捨てる（次の通知しで描き直す）
       if (ids !== null) useDuplicateIdsStore.getState().setIds(ids);
     });
     created.addEventListener("error", () => {
-      // 前に読んだ記録の query は残し、トップバーに切れたことを出す
+      // 前に読み込んだ記録の query は残し、トップバーに切れたことを出す
       setConnection("offline");
       setRefreshing(false);
     });
@@ -94,7 +94,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
   };
   recreate = reopen;
   const stopWatching = watchTextFocus(document);
-  // フォーカスが離れたとき・音声入力が終わったときに、保留していた読み直しを 1 回だけ行う
+  // フォーカスが離れたとき・音声入力が終わったときに、保留していた再読み込みを 1 回だけ行う
   const release = (): void => {
     releaseRefresh(refresh);
   };
@@ -115,7 +115,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
   };
 };
 
-/** 更新のボタンで、今の EventSource を閉じて作り直す。`open` が届くと記録の query の読み直しを反映の依頼に渡す。つないでいなければ何もしない */
+/** 更新のボタンで、今の EventSource を閉じて作り直す。`open` が届くと記録の query の再読み込みを反映の依頼に引き渡す。つないでいなければ何もしない */
 export const reconnectEvents = (): void => {
   if (recreate === null) return;
   useConnectionStore.getState().setRefreshing(true);

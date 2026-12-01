@@ -66,21 +66,21 @@ def restore_umask() -> Iterator[None]:
 def _fail_body_temp(
     real_write_temp: Callable[[Path, str], Path],
 ) -> Callable[[Path, str], Path]:
-    """docs/ の本文の一時ファイルだけ書けない _write_temp の代わりを作る。"""
+    """docs/ の本文の一時ファイルだけ書き込めない _write_temp の代わりを作る。"""
 
     def _write_temp(target: Path, text: str) -> Path:
-        """置き換え先が docs/ の下なら OSError、それ以外は本物で書く。"""
+        """置き換え先が docs/ の下なら OSError、それ以外は本物で書き込む。"""
         # 本文（docs/ の下）の一時ファイル
         if target.parent.name == "docs":
             raise OSError("書き込めません")
-        # YAML の一時ファイルは本物で書く
+        # YAML の一時ファイルは本物で書き込む
         return real_write_temp(target, text)
 
     return _write_temp
 
 
 def test_load_workspace(make_workspace, make_item) -> None:
-    """設定と種類ごとの項目を読む（正常系）。"""
+    """設定と種類ごとの項目を読み込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     # 実行
@@ -102,7 +102,7 @@ def test_load_workspace(make_workspace, make_item) -> None:
 
 
 def test_load_workspace_when_yaml_broken(make_workspace) -> None:
-    """読めない YAML を問題に記録して続ける（正常系）。"""
+    """読み込めない YAML を問題に記録して続ける（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"tasks.yaml": BROKEN_YAML})
     # 実行
@@ -117,14 +117,14 @@ def test_load_workspace_when_yaml_broken(make_workspace) -> None:
 
 
 def test_load_workspace_when_settings_missing(tmp_path: Path) -> None:
-    """config.yaml が無いフォルダは読まない（異常系）。"""
+    """config.yaml が無いフォルダは読み込まない（異常系）。"""
     # 実行・検証
     with pytest.raises(WorkspaceNotFoundError, match=re.escape(str(tmp_path))):
         store.load_workspace(tmp_path)
 
 
 def test_load_workspace_when_top_level_list(make_workspace) -> None:
-    """一番上が配列のファイルは項目を空にし、読んだ値は raw に残す（正常系）。"""
+    """一番上が配列のファイルは項目を空にし、読み込んだ値は raw に残す（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"decisions.yaml": "- id: D-1\n"})
     # 実行
@@ -136,7 +136,7 @@ def test_load_workspace_when_top_level_list(make_workspace) -> None:
 
 
 def test_load_workspace_when_settings_broken(make_workspace) -> None:
-    """設定が YAML として読めなければ問題に記録して空にする（正常系）。"""
+    """設定が YAML として読み込めなければ問題に記録して空にする（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"config.yaml": BROKEN_YAML})
     # 実行
@@ -161,7 +161,7 @@ def test_validate_workspace(make_workspace, make_item) -> None:
 
 
 def test_validate_workspace_when_status_invalid(make_workspace, make_item) -> None:
-    """共通でない種類固有の値の誤りを拾う（正常系）。"""
+    """共通でない種類固有の値の誤りを取得する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("D-2", status="完了"))
     workspace = store.load_workspace(root)
@@ -177,7 +177,7 @@ def test_validate_workspace_when_status_invalid(make_workspace, make_item) -> No
 
 
 def test_validate_workspace_when_common_key_invalid(make_workspace, make_item) -> None:
-    """共通のスキーマ側で決めたキーの誤りも拾う（ファイルをまたぐ $ref）（正常系）。"""
+    """共通のスキーマ側で決めたキーの誤りも取得する（ファイルをまたぐ $ref）（正常系）。"""
     # 準備
     root = make_workspace(make_item("T-1", tags="データ"))
     workspace = store.load_workspace(root)
@@ -283,7 +283,7 @@ def test_read_kind_items(
 
 
 def test_validate_workspace_when_load_problem(make_workspace) -> None:
-    """読めなかったファイルの問題も含める（正常系）。"""
+    """読み込めなかったファイルの問題も含める（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"notes.yaml": BROKEN_YAML})
     workspace = store.load_workspace(root)
@@ -301,7 +301,7 @@ def test_validate_workspace_when_load_problem(make_workspace) -> None:
     ],
 )
 def test_validate_workspace_when_top_level_invalid(make_workspace, text: str) -> None:
-    """一番上の形の誤りを拾う（正常系）。"""
+    """一番上の構造の誤りを取得する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(raw_files={"decisions.yaml": text}))
     # 実行
@@ -313,17 +313,17 @@ def test_validate_workspace_when_top_level_invalid(make_workspace, text: str) ->
     assert problems[0].key == "(全体)"
 
 
-# 前の版の形式の設定（題名の無い設定）
+# 前のバージョンの形式の設定（題名の無い設定）
 LEGACY_SETTINGS: dict[str, Any] = {"field": "システム開発", "links": []}
 
-# 前の版の形式の設定（削除したキー `playbooks` を持つ。ほかは今の形式）
+# 前のバージョンの形式の設定（削除したキー `playbooks` を持つ。ほかは今の形式）
 PLAYBOOKS_SETTINGS: dict[str, Any] = {
     "summary": "要件出しのスキルを設計する",
     "playbooks": ["システム開発"],
     "links": [],
 }
 
-# 前の版の形式の設定（タグの語彙 `tags` を持つ。ほかは今の形式）
+# 前のバージョンの形式の設定（タグの語彙 `tags` を持つ。ほかは今の形式）
 TAGS_SETTINGS: dict[str, Any] = {
     "summary": "要件出しのスキルを設計する",
     "links": [],
@@ -353,11 +353,11 @@ def test_is_legacy_problem(
     settings: dict[str, Any],
     expected: bool,
 ) -> None:
-    """前の版の形式の問題を見分ける（正常系）。"""
+    """前のバージョンの形式の問題を見分ける（正常系）。"""
     # 準備
     root = make_legacy_workspace(legacy_docs={"A-1": True})
     write_yaml(root / RECORD_DIR / "config.yaml", settings)
-    # D-1 は v0.13.0 より前の形のキーを持たない今の形にする
+    # D-1 は v0.13.0 より前の構造のキーを持たない今の構造にする
     write_yaml(root / RECORD_DIR / "decisions.yaml", {"items": [make_item("D-1", status="完了")]})
     workspace = store.load_workspace(root)
     problems = store.validate_workspace(workspace)
@@ -411,7 +411,7 @@ def test_body_format(name: str | None, expected: str | None) -> None:
 
 
 def test_find_item(make_workspace, make_item) -> None:
-    """ID の項目と位置を返す（正常系）。"""
+    """ID の項目と位置を返却する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1"), make_item("D-2")))
     # 実行
@@ -423,7 +423,7 @@ def test_find_item(make_workspace, make_item) -> None:
 
 
 def test_find_item_when_unknown_prefix(make_workspace, make_item) -> None:
-    """種類に当たらない ID は見つからない（異常系）。"""
+    """種類に該当しない ID は見つからない（異常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
     # 実行・検証
@@ -432,7 +432,7 @@ def test_find_item_when_unknown_prefix(make_workspace, make_item) -> None:
 
 
 def test_find_item_when_id_missing(make_workspace, make_item) -> None:
-    """種類に当たるが項目が無い ID は見つからない（異常系）。"""
+    """種類に該当するが項目が無い ID は見つからない（異常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
     # 実行・検証
@@ -461,7 +461,7 @@ def test_next_id_when_empty(make_workspace, make_item) -> None:
 
 
 def test_next_id_skips_taken(make_workspace, make_item) -> None:
-    """消した ID を振り直さない（正常系）。"""
+    """削除した ID を振り直さない（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("N-1")))
     # 実行
@@ -472,7 +472,7 @@ def test_next_id_skips_taken(make_workspace, make_item) -> None:
 
 
 def test_save_change(make_workspace, make_item, snapshot_tree) -> None:
-    """項目の並びと本文を書き、一時ファイルを残さない（正常系）。"""
+    """項目の並びと本文を書き込み、一時ファイルを残さない（正常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
@@ -492,7 +492,7 @@ def test_save_change(make_workspace, make_item, snapshot_tree) -> None:
 
 
 def test_save_change_when_schema_mismatch(make_workspace, make_item, snapshot_tree) -> None:
-    """スキーマに合わない変更は書かない（異常系）。"""
+    """スキーマに合わない変更は書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
@@ -512,7 +512,7 @@ def test_save_change_when_schema_mismatch(make_workspace, make_item, snapshot_tr
 def test_save_change_when_temp_write_fails(
     make_workspace, make_item, snapshot_tree, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """一時ファイルを書けなければ何も置き換えない（異常系）。"""
+    """一時ファイルを書き込めなければ何も置き換えない（異常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
@@ -522,7 +522,7 @@ def test_save_change_when_temp_write_fails(
         items=[make_item("D-1", body="../docs/D-1.mark.md")],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="本文\n"),
     )
-    # store モジュールの参照を、本文の一時ファイルだけ書けないものに差し替える
+    # store モジュールの参照を、本文の一時ファイルだけ書き込めないものに差し替える
     monkeypatch.setattr(store, "_write_temp", _fail_body_temp(store._write_temp))
     # 実行・検証
     with pytest.raises(WriteFailedError):
@@ -564,7 +564,7 @@ def test_save_change_when_yaml_replace_fails_without_previous_body(
     failing_replace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """YAML の置き換えに失敗したら新しく書いた本文を消す（異常系）。"""
+    """YAML の置き換えに失敗したら新規に書き込んだ本文を削除する（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
@@ -612,7 +612,7 @@ def test_save_change_when_changes_replace_fails(
 
 
 def test_save_batch(make_workspace, make_item) -> None:
-    """複数の種類と本文とまとまりを書き、一時ファイルを残さない（正常系）。"""
+    """複数の種類と本文とまとまりを書き込み、一時ファイルを残さない（正常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
@@ -640,7 +640,7 @@ def test_save_batch(make_workspace, make_item) -> None:
 def test_save_batch_when_other_kind_unchanged(
     make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """差し替えない種類は検証し直さず、書き込んだ種類の結果を記録する（正常系）。"""
+    """差し替えない種類は再検証せず、書き込んだ種類の結果を記録する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
@@ -684,7 +684,7 @@ def test_save_batch_when_previous_batch_rejected(
 
 
 def test_save_batch_when_schema_mismatch(make_workspace, make_item, snapshot_tree) -> None:
-    """1 つの種類でもスキーマに合わなければ何も書かない（異常系）。"""
+    """1 つの種類でもスキーマに合わなければ何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
@@ -734,7 +734,7 @@ def test_save_batch_when_replace_fails(
 
 
 def test_save_batch_removes_bodies(make_workspace, make_item) -> None:
-    """書き換えた後に消す本文を消す（正常系）。"""
+    """書き換えた後に削除する本文を削除する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("N-1"),
@@ -756,7 +756,7 @@ def test_save_batch_removes_bodies(make_workspace, make_item) -> None:
 def test_save_batch_when_body_removal_fails(
     make_workspace, make_item, snapshot_tree, failing_unlink
 ) -> None:
-    """本文を消せなければ、置き換えたファイルを戻す（異常系）。"""
+    """本文を削除できなければ、置き換えたファイルを戻す（異常系）。"""
     # 準備
     changes = {"last_seq": 2, "sets": [], "pending": {"added": [], "changed": []}}
     root = make_workspace(
@@ -786,7 +786,7 @@ def test_save_batch_when_body_removal_fails(
 
 
 def _read_or_none(path: Path) -> Any:
-    """YAML を読んで返す。ファイルが無ければ None。"""
+    """YAML を読み込んで返却する。ファイルが無ければ None。"""
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
@@ -817,7 +817,7 @@ def test_save_batch_with_settings_and_edits(
     expectation: AbstractContextManager[Any],
     fails: bool,
 ) -> None:
-    """設定・スレッド・保存待ちの編集も一緒に書き、途中で失敗すれば全て戻す（正常系）。"""
+    """設定・スレッド・保存待ちの編集も一緒に書き込み、途中で失敗すれば全て戻す（正常系）。"""
     # 準備
     root = make_workspace(settings=valid_settings)
     write_threads(root, make_thread("TH-1", tags=["通知"]))
@@ -865,14 +865,14 @@ def test_create_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Non
         ".mindstella/notes.yaml",
         ".mindstella/logs.yaml",
         ".mindstella/mindstella-version.ini",
-        ".mindstella/dev-docs.yaml",
+        ".mindstella/project-index.yaml",
         ".mindstella/schemas/",
         "docs/",
     }
     records = root / RECORD_DIR
     assert yaml.safe_load((records / "config.yaml").read_text(encoding="utf-8")) == valid_settings
     assert (records / "mindstella-version.ini").read_text(encoding="utf-8") == "v0.3.0\n2\n"
-    # 直下には記録のフォルダと空の本文のフォルダと、自動で書いた印で始まる README だけが並ぶ
+    # 直下には記録のフォルダと空の本文のフォルダと、自動で書き込んだマーカーで始まる README だけが並ぶ
     assert sorted(path.name for path in root.iterdir()) == [".mindstella", "README.md", "docs"]
     assert list((root / "docs").iterdir()) == []
     assert not (records / "docs").exists()
@@ -880,7 +880,7 @@ def test_create_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Non
     assert first_line == "<!-- mindstella:readme -->"
 
 
-# 前の版の設定ファイル（mindmap.yaml）と検討事項 D-1 だけを持つフォルダの中身
+# 前のバージョンの設定ファイル（mindmap.yaml）と検討事項 D-1 だけを持つフォルダの中身
 LEGACY_WORKSPACE_FILES = {
     "mindmap.yaml": "field: システム開発\ntarget_label: システム\n",
     "decisions.yaml": "items:\n  - id: D-1\n    title: 前の版の検討事項\n",
@@ -916,7 +916,7 @@ def test_create_workspace_when_exists(
         store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
     assert snapshot_tree(root) == before
     assert sorted(path.name for path in root.iterdir()) == entries_before
-    # 直下の前の版の設定ファイルには、移し替えの案内を続ける
+    # 直下の前のバージョンの設定ファイルには、移し替えの案内を続ける
     assert (store.UPGRADE_HINT.replace("{root}", str(root)) in exc_info.value.lines) is expects_hint
 
 
@@ -966,10 +966,10 @@ def test_create_workspace_when_settings_invalid(
 def test_create_workspace_when_write_fails(
     tmp_path: Path, valid_settings: dict[str, Any], failing_write_text
 ) -> None:
-    """途中で書けなくなったら作ったものを消す（異常系）。"""
+    """途中で書き込めなくなったら作ったものを削除する（異常系）。"""
     # 準備
     root = tmp_path / "ws"
-    # 7 種類の YAML のうち最後の logs.yaml だけ書けないようにする
+    # 7 種類の YAML のうち最後の logs.yaml だけ書き込めないようにする
     failing_write_text("logs.yaml")
     # 実行・検証
     with pytest.raises(WriteFailedError):
@@ -980,7 +980,7 @@ def test_create_workspace_when_write_fails(
 def test_create_workspace_when_user_readme_exists(
     tmp_path: Path, valid_settings: dict[str, Any]
 ) -> None:
-    """利用者の README があるフォルダには README を書かずに作る（正常系）。"""
+    """利用者の README があるフォルダには README を書き込まずに作る（正常系）。"""
     # 準備
     (tmp_path / "README.md").write_text("# 家計簿アプリの話し合い\n", encoding="utf-8")
     before = (tmp_path / "README.md").read_bytes()
@@ -995,7 +995,7 @@ def test_create_workspace_when_user_readme_exists(
 def test_create_workspace_when_readme_write_fails(
     tmp_path: Path, valid_settings: dict[str, Any]
 ) -> None:
-    """README を書けなければ作ったものを消す（異常系）。"""
+    """README を書き込めなければ作ったものを削除する（異常系）。"""
     # 準備
     (tmp_path / "README.md").mkdir()
     # 実行・検証
@@ -1006,7 +1006,7 @@ def test_create_workspace_when_readme_write_fails(
 
 
 def test_read_body(make_workspace) -> None:
-    """ある本文を読む（正常系）。"""
+    """ある本文を読み込む（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(bodies={"D-1.mark.md": "本文\n"}))
     # 実行
@@ -1016,7 +1016,7 @@ def test_read_body(make_workspace) -> None:
 
 
 def test_read_body_when_missing(make_workspace) -> None:
-    """無い本文は None を返す（正常系）。"""
+    """無い本文は None を返却する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace())
     # 実行
@@ -1034,7 +1034,7 @@ def test_read_body_when_missing(make_workspace) -> None:
     ],
 )
 def test_read_body_when_outside(make_workspace, name: str) -> None:
-    """直下の docs/ の外を指す名前は読まない（正常系）。"""
+    """直下の docs/ の外を指す名前は読み込まない（正常系）。"""
     # 準備
     root = make_workspace()
     (root / RECORD_DIR / "docs").mkdir()
@@ -1084,7 +1084,7 @@ def test_save_change_when_file_shape_broken(
     snapshot_tree: SnapshotTree,
     broken_text: str,
 ) -> None:
-    """書き戻すと中身を失うファイルには書かない（異常系）。"""
+    """書き戻すと中身を失うファイルには書き込まない（異常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1"),
@@ -1105,7 +1105,7 @@ def test_save_change_when_file_shape_broken(
 def test_save_change_when_item_value_fixed(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """項目の中の合わない値は、それを直す変更なら書ける（正常系）。"""
+    """項目の中の合わない値は、それを修正する変更なら書き込める（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", status="完了"))
     workspace = store.load_workspace(root)
@@ -1131,7 +1131,7 @@ def test_write_temp_when_mode(
     target_mode: int | None,
     expected_mode: int,
 ) -> None:
-    """置き換え先の権限を一時ファイルに写す（正常系）。"""
+    """置き換え先の権限を一時ファイルにコピーする（正常系）。"""
     # 準備
     target = tmp_path / "target.yaml"
     _prepare_target(target, target_mode)
@@ -1143,7 +1143,7 @@ def test_write_temp_when_mode(
 
 
 def _try_lock_in_child(lock_file: Path) -> str:
-    """別のプロセスで lock_file に flock(LOCK_EX | LOCK_NB) を試し、取れたら acquired、取れなければ blocked を返す。"""
+    """別のプロセスで lock_file に flock(LOCK_EX | LOCK_NB) を試し、取れたら acquired、取れなければ blocked を返却する。"""
     code = (
         "import fcntl, sys\n"
         "stream = open(sys.argv[1], 'a')\n"
@@ -1244,7 +1244,7 @@ def test_workspace_lock_when_require_given(
     expectation: AbstractContextManager[Any],
     lock_file_exists: bool,
 ) -> None:
-    """渡した確かめの関数でワークスペースを確かめる（正常系）。"""
+    """引き渡した確認の関数でワークスペースを確認する（正常系）。"""
     # 準備
     (tmp_path / "mindmap.yaml").write_text("", encoding="utf-8")
     process_lock = threading.Lock()
@@ -1274,7 +1274,7 @@ def test_require_workspace(make_workspace: MakeWorkspace) -> None:
 def test_require_workspace_when_missing(
     tmp_path: Path, files: dict[str, str], expects_hint: bool
 ) -> None:
-    """無いフォルダと、前の版の形のフォルダを分けて送る（異常系）。"""
+    """無いフォルダと、前のバージョンの構造のフォルダを分けて送信する（異常系）。"""
     # 準備
     for file_name, text in files.items():
         (tmp_path / file_name).write_text(text, encoding="utf-8")
@@ -1286,7 +1286,7 @@ def test_require_workspace_when_missing(
 
 
 def test_check_settings(make_workspace: MakeWorkspace, valid_settings: dict[str, Any]) -> None:
-    """合う設定は問題 0 件で、display も読む（正常系）。"""
+    """合う設定は問題 0 件で、display も読み込む（正常系）。"""
     # 準備
     display = {"visible_kinds": ["decisions"]}
     root = make_workspace(settings={**valid_settings, "display": display})
@@ -1317,7 +1317,7 @@ def test_check_settings_when_invalid(
     raw_files: dict[str, str],
     expected_key: str,
 ) -> None:
-    """合わない設定と読めない設定を問題にする（正常系）。"""
+    """合わない設定と読み込めない設定を問題にする（正常系）。"""
     # 準備
     root = make_workspace(settings={**valid_settings, "display": display}, raw_files=raw_files)
     # 実行
@@ -1379,7 +1379,7 @@ def test_check_settings_when_invalid(
     ],
 )
 def test_check_decision_rules(items: list[dict[str, Any]]) -> None:
-    """決まりに合う検討事項は問題 0 件（正常系）。"""
+    """決定しに合う検討事項は問題 0 件（正常系）。"""
     # 実行
     problems = store.check_decision_rules({"items": items})
     # 検証
@@ -1387,7 +1387,7 @@ def test_check_decision_rules(items: list[dict[str, Any]]) -> None:
 
 
 def test_check_decision_rules_when_mismatch() -> None:
-    """合わない決まりを 1 件ずつ拾う（正常系）。"""
+    """合わない決定を 1 件ずつ取得する（正常系）。"""
     # 準備
     decisions = {
         "items": [
@@ -1420,7 +1420,7 @@ def test_check_decision_rules_when_mismatch() -> None:
 
 
 def test_check_decision_rules_when_user_choice_mismatch() -> None:
-    """利用者の選択が案と状態に合わない検討事項を拾う（正常系）。"""
+    """利用者の選択が案と状態に合わない検討事項を取得する（正常系）。"""
     # 準備
     decisions = {
         "items": [
@@ -1453,7 +1453,7 @@ def test_check_decision_rules_when_user_choice_mismatch() -> None:
 
 
 def test_check_decision_rules_when_malformed() -> None:
-    """形の崩れた要素は飛ばす（正常系）。"""
+    """構造の崩れた要素は飛ばす（正常系）。"""
     # 準備
     decisions = {"items": ["文字列", {"id": "D-1", "status": "未決定", "options": "文字列"}]}
     # 実行
@@ -1475,7 +1475,7 @@ def test_build_mismatch_error_when_decision_state(
     kwargs: dict[str, Any],
     expected_legacy: bool,
 ) -> None:
-    """書き込む項目だけが案と状態に合わないときは前の版の形式にしない（正常系）。"""
+    """書き込む項目だけが案と状態に合わないときは前のバージョンの形式にしない（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
     problem = store.Problem(
@@ -1494,7 +1494,7 @@ def test_build_mismatch_error_when_decision_state(
 
 
 def test_written_ids(make_item: MakeItem) -> None:
-    """足した項目と直した項目だけを返す（正常系）。"""
+    """追加した項目と修正した項目だけを返却する（正常系）。"""
     # 準備
     before = [make_item("D-1"), make_item("D-2")]
     after = [make_item("D-1"), make_item("D-2", status="保留"), make_item("D-3")]
@@ -1507,7 +1507,7 @@ def test_written_ids(make_item: MakeItem) -> None:
 def test_validate_workspace_when_decision_state(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """案と状態の決まりに合わない検討事項も問題に含める（正常系）。"""
+    """案と状態の決定しに合わない検討事項も問題に含める（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1", options=[])))
     # 実行
@@ -1546,7 +1546,7 @@ def test_validate_workspace_when_aliases(
     research_extra: dict[str, Any],
     expected: list[tuple[str, str]],
 ) -> None:
-    """資料・調査の `aliases`・`description` を受け、空の語を拾う（正常系）。"""
+    """資料・調査の `aliases`・`description` を受け、空の単語を取得する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("A-1", body="../docs/A-1.mark.md", **docs_extra), make_item("R-1", **research_extra)
@@ -1561,7 +1561,7 @@ def test_validate_workspace_when_aliases(
 def test_validate_workspace_when_duplicated_tag(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """表記をそろえて同じ名前になるタグの 2 件目以降を拾う（正常系）。"""
+    """表記をそろえて同じ名前になるタグの 2 件目以降を取得する（正常系）。"""
     # 準備
     root = make_workspace(
         make_item("D-1", tags=[{"name": "API"}, {"name": "ａｐｉ", "main": True}])
@@ -1592,7 +1592,7 @@ def test_save_change_when_decision_state(
     expected_legacy: bool,
     expected_id: str,
 ) -> None:
-    """書き換える項目以外の案と状態の合わない検討事項があるときだけ、前の版の形式とする（異常系）。"""
+    """書き換える項目以外の案と状態の合わない検討事項があるときだけ、前のバージョンの形式とする（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("D-2", **kept_d2))
     workspace = store.load_workspace(root)
@@ -1624,7 +1624,7 @@ def test_save_batch_when_decision_state(
     expected_legacy: bool,
     expected_id: str,
 ) -> None:
-    """書き換える項目以外の案と状態の合わない検討事項があるときだけ、前の版の形式とする（異常系）。"""
+    """書き換える項目以外の案と状態の合わない検討事項があるときだけ、前のバージョンの形式とする（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("D-2", **kept_d2))
     workspace = store.load_workspace(root)
@@ -1661,7 +1661,7 @@ def test_is_legacy_problem_when_decision_state(
     kwargs: dict[str, Any],
     expected: bool,
 ) -> None:
-    """書き込む項目以外の案と状態の合わない検討事項だけを前の版の形式とする（正常系）。"""
+    """書き込む項目以外の案と状態の合わない検討事項だけを前のバージョンの形式とする（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1", options=[])))
     problem = store.Problem(
@@ -1717,7 +1717,7 @@ def test_is_legacy_problem_when_legacy_item_form(
     kwargs: dict[str, Any],
     expected: bool,
 ) -> None:
-    """書き込む項目以外の v0.13.0 より前の形の項目だけを前のバージョンの形式とする（正常系）。"""
+    """書き込む項目以外の v0.13.0 より前の構造の項目だけを前のバージョンの形式とする（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1"), with_history=False))
     problem = next(
@@ -1731,12 +1731,12 @@ def test_is_legacy_problem_when_legacy_item_form(
     assert result is expected
 
 
-# 読んだ後にほかが書いた decisions.yaml の中身
+# 読み込んだ後にほかが書き込んだ decisions.yaml の中身
 OTHER_DECISIONS = "items:\n- id: D-1\n  title: ほかで書いた題\n  status: 未決定\n"
 
 
 def test_save_change_when_changed_by_other(make_workspace, make_item) -> None:
-    """置き換える直前に種類の YAML が読んだときと違えば書かない（異常系）。"""
+    """置き換える直前に種類の YAML が読み込んだときと違えば書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
@@ -1749,7 +1749,7 @@ def test_save_change_when_changed_by_other(make_workspace, make_item) -> None:
 
 
 def test_save_batch_when_changed_by_other(make_workspace, make_item) -> None:
-    """置き換える直前に種類の YAML が読んだときと違えば書かない（異常系）。"""
+    """置き換える直前に種類の YAML が読み込んだときと違えば書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
@@ -1809,7 +1809,7 @@ def test_sync_source_schemas(tmp_path: Path, valid_settings: dict[str, Any]) -> 
 def test_sync_source_schemas_when_same(
     tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
 ) -> None:
-    """全て同じなら何も書かない（正常系）。"""
+    """全て同じなら何も書き込まない（正常系）。"""
     # 準備
     root = tmp_path / "ws"
     store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
@@ -1824,7 +1824,7 @@ def test_sync_source_schemas_when_same(
 def test_sync_source_schemas_when_write_fails(
     tmp_path: Path, valid_settings: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """置き換えられなければ送る（異常系）。"""
+    """置き換えられなければ送信する（異常系）。"""
     # 準備
     root = tmp_path / "ws"
     store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
@@ -1845,8 +1845,8 @@ def test_sync_source_schemas_when_write_fails(
 
 
 def _strip_write_dates(root: Path, keep: dict[str, bool] | None = None) -> Path:
-    """配信の設定の全ての行から write_dates を消し、keep の行だけその値にして、設定のパスを返す。"""
-    path = root / ".mindstella" / "dev-docs.yaml"
+    """配信の設定の全ての行から write_dates を削除し、keep の行だけその値にして、設定のパスを返却する。"""
+    path = root / ".mindstella" / "project-index.yaml"
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     for row in config["documents"]:
         row.pop("write_dates", None)
@@ -1857,7 +1857,7 @@ def _strip_write_dates(root: Path, keep: dict[str, bool] | None = None) -> Path:
 
 
 def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, Any]) -> None:
-    """write_dates を持たない種類の行だけに false を足し、利用者が書いた値を残す（正常系）。"""
+    """write_dates を持たない種類の行だけに false を追加し、利用者が書き込んだ値を残す（正常系）。"""
     # 準備
     root = tmp_path / "ws"
     store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
@@ -1866,7 +1866,7 @@ def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, Any]) -> None
     # 実行
     written = store.add_write_dates(root)
     # 検証
-    assert written == [".mindstella/dev-docs.yaml"]
+    assert written == [".mindstella/project-index.yaml"]
     after = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert {row["id"]: row["write_dates"] for row in after["documents"]} == {
         "decisions": False,
@@ -1889,12 +1889,12 @@ def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, Any]) -> None
 def test_add_write_dates_when_present(
     tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree, remove_config: bool
 ) -> None:
-    """全ての行が持つか設定が無ければ書かない（正常系）。"""
+    """全ての行が持つか設定が無ければ書き込まない（正常系）。"""
     # 準備
     root = tmp_path / "ws"
     store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
     if remove_config:
-        (root / ".mindstella" / "dev-docs.yaml").unlink()
+        (root / ".mindstella" / "project-index.yaml").unlink()
     before = snapshot_tree(root)
     # 実行
     written = store.add_write_dates(root)
@@ -1906,7 +1906,7 @@ def test_add_write_dates_when_present(
 def test_add_write_dates_when_write_fails(
     tmp_path: Path, valid_settings: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """置き換えられなければ送る（異常系）。"""
+    """置き換えられなければ送信する（異常系）。"""
     # 準備
     root = tmp_path / "ws"
     store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
@@ -1931,11 +1931,11 @@ def test_add_write_dates_when_write_fails(
     [pytest.param("documents: [\n", id="unreadable"), pytest.param("documents: 文字列\n", id="not-list")],
 )
 def test_add_write_dates_when_unreadable(tmp_path: Path, valid_settings: dict[str, Any], text: str) -> None:
-    """読めない設定・documents が並びでない設定には書かない（正常系）。"""
+    """読み込めない設定・documents が並びでない設定には書き込まない（正常系）。"""
     # 準備
     root = tmp_path / "ws"
     store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
-    path = root / ".mindstella" / "dev-docs.yaml"
+    path = root / ".mindstella" / "project-index.yaml"
     path.write_text(text, encoding="utf-8")
     # 実行
     written = store.add_write_dates(root)

@@ -1,8 +1,8 @@
 """起動スクリプトの登録（`bin/mindstella register`）の結合テストが共有する、隔離したホームと偽の `claude`・偽の起動スクリプト。
 
-ホームのフォルダは空の一時フォルダを `HOME` にして差し替え、`PATH` の先頭に置いた偽の `claude` が
-`plugin list --json` に決めた `installPath` を返す。偽の `bin/mindstella` は、受け取った引数と
-`CLAUDE_CONFIG_DIR` をファイルに書く。alias の動作は `bash -ic` で確かめる。
+ホームのフォルダは空の一時フォルダを `HOME` にして差し替え、`PATH` の先頭に配置した偽の `claude` が
+`plugin list --json` に決めた `installPath` を返却する。偽の `bin/mindstella` は、受け取った引数と
+`CLAUDE_CONFIG_DIR` をファイルに書き込む。alias の動作は `bash -ic` で確認する。
 """
 
 from __future__ import annotations
@@ -31,19 +31,19 @@ type LockFiles = Callable[..., None]
 # 登録のサブコマンドを持つ起動のコマンド
 LAUNCH_COMMAND = PLUGIN_DIR / "bin" / "mindstella"
 
-# `~/.bashrc` に置いておく、印の範囲の外にある利用者の行
+# `~/.bashrc` に配置しておく、マーカーの範囲の外にある利用者の行
 BASHRC_USER_LINE = "export EDITOR=vim"
 
-# 印の範囲の頭の行
+# マーカーの範囲の頭の行
 MARK_BEGIN = "# >>> mindstella >>>"
 
-# 偽の起動スクリプトが `CLAUDE_CONFIG_DIR` を受け取らなかったときに控える値
+# 偽の起動スクリプトが `CLAUDE_CONFIG_DIR` を受け取らなかったときに記録する値
 CONFIG_UNSET = "__unset__"
 
 # 登録のサブコマンドと `bash -ic` を待つ上限秒数
 COMMAND_TIMEOUT_SEC = 60
 
-# 偽の `claude`（`plugin list --json` には設定のフォルダごとの一覧を返し、それ以外は失敗する）
+# 偽の `claude`（`plugin list --json` には設定のフォルダごとの一覧を返却し、それ以外は失敗する）
 FAKE_CLAUDE = """#!/bin/sh
 if [ "$1" = "plugin" ] && [ "$2" = "list" ]; then
   case "${{CLAUDE_CONFIG_DIR:-}}" in
@@ -55,7 +55,7 @@ fi
 exit 1
 """
 
-# 偽の `bin/mindstella`（引数と `CLAUDE_CONFIG_DIR` を `{records}/{name}.args`・`.config` に書く）
+# 偽の `bin/mindstella`（引数と `CLAUDE_CONFIG_DIR` を `{records}/{name}.args`・`.config` に書き込む）
 FAKE_LAUNCH = """#!/bin/sh
 printf '%s\\n' "$@" > "{records}/{name}.args"
 if [ "${{CLAUDE_CONFIG_DIR+set}}" = set ]; then
@@ -77,16 +77,16 @@ class RegisterSandbox:
 
     @property
     def bashrc(self) -> Path:
-        """ログインシェルの設定ファイル（`SHELL=/bin/bash` のとき印の範囲を足す先）。"""
+        """ログインシェルの設定ファイル（`SHELL=/bin/bash` のときマーカーの範囲を追加する先）。"""
         return self.home / ".bashrc"
 
     @property
     def registration_dir(self) -> Path:
-        """登録の中身と `shell.sh` を置くフォルダ（`XDG_CONFIG_HOME` を消しているので `~/.config/mindstella`）。"""
+        """登録の中身と `shell.sh` を配置するフォルダ（`XDG_CONFIG_HOME` を削除しているので `~/.config/mindstella`）。"""
         return self.home / ".config" / "mindstella"
 
     def env(self) -> dict[str, str]:
-        """登録のサブコマンドと `bash -ic` に渡す環境変数。`XDG_CONFIG_HOME`・`CLAUDE_CONFIG_DIR` は持たない。"""
+        """登録のサブコマンドと `bash -ic` に引き渡す環境変数。`XDG_CONFIG_HOME`・`CLAUDE_CONFIG_DIR` は持たない。"""
         return {
             "HOME": str(self.home),
             "SHELL": "/bin/bash",
@@ -98,7 +98,7 @@ class RegisterSandbox:
         }
 
     def write_claude(self, listings: dict[str, str]) -> None:
-        """偽の `claude` を置く。listings は `CLAUDE_CONFIG_DIR`（既定は空文字）→ `installPath` の対応。"""
+        """偽の `claude` を配置する。listings は `CLAUDE_CONFIG_DIR`（既定は空文字）→ `installPath` の対応。"""
         cases = "\n".join(
             f"    '{config_dir}') printf '%s\\n' '{json.dumps([{'id': 'mindstella@mindstella', 'installPath': install}])}' ;;"
             for config_dir, install in listings.items()
@@ -108,7 +108,7 @@ class RegisterSandbox:
         script.chmod(0o755)
 
     def make_install(self, name: str) -> Path:
-        """偽の起動スクリプトを持つ `installPath` を作って返す。受け取った引数と環境変数は `launch_record` で読む。"""
+        """偽の起動スクリプトを持つ `installPath` を作って返却する。受け取った引数と環境変数は `launch_record` で読み込む。"""
         install = self.root / f"install-{name}"
         (install / "bin").mkdir(parents=True)
         launch = install / "bin" / "mindstella"
@@ -132,7 +132,7 @@ class RegisterSandbox:
         )
 
     def bash(self, command: str) -> subprocess.CompletedProcess[str]:
-        """対話のシェル（`bash -ic`）でコマンドを動かし、ログインシェルの設定ファイルを読ませる。"""
+        """対話のシェル（`bash -ic`）でコマンドを動かし、ログインシェルの設定ファイルを読み込ませる。"""
         return subprocess.run(
             ["bash", "-ic", command],
             env=self.env(),
@@ -145,12 +145,12 @@ class RegisterSandbox:
         )
 
     def launch_record(self, name: str) -> tuple[list[str], str]:
-        """偽の起動スクリプトが受け取った引数と `CLAUDE_CONFIG_DIR`（受け取らなければ `CONFIG_UNSET`）を返す。"""
+        """偽の起動スクリプトが受け取った引数と `CLAUDE_CONFIG_DIR`（受け取らなければ `CONFIG_UNSET`）を返却する。"""
         args = (self.records_dir / f"{name}.args").read_text(encoding="utf-8").splitlines()
         config = (self.records_dir / f"{name}.config").read_text(encoding="utf-8")
         return args, config
 
 
 def read_report(result: subprocess.CompletedProcess[str]) -> dict[str, object]:
-    """登録のサブコマンドが標準出力に出した JSON を読む。"""
+    """登録のサブコマンドが標準出力に出した JSON を読み込む。"""
     return json.loads(result.stdout)  # type: ignore[no-any-return]
