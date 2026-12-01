@@ -17,3 +17,9 @@ confirmations:
     approver: shuhei1101
     commit: e52cfefc
     thread: https://github.com/shuhei1101/mindstella/pull/771#discussion_r4754322550
+  - topic: 修正の入力で自動での修正に失敗したときの文面
+    decision: '入力欄の下は「修正できませんでした。文字起こしの結果は入力欄に残しています。」、画面に無い間のバーは「{入力欄の名前}ができませんでした。文字起こしの結果は入力欄に残しています。」（例: D-1 へのコメントの修正ができませんでした。）にする（推奨案 A）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 6509a3f0
+    thread: https://github.com/shuhei1101/mindstella/pull/771#discussion_r4754884265
