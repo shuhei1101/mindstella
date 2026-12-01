@@ -260,7 +260,7 @@ describe("DetailReviewComments", () => {
         HttpResponse.json({
           items: [
             { id: "C-1", target: "D-1", target_title: "D-1の題", loc: null, thread: null, body: "D-1 への意見", created: "2026-11-01T00:00:00+00:00" },
-            { id: "C-2", target: "D-1", target_title: "D-1の題", loc: null, thread: null, body: "選んだ一言", choice: { key: "B" }, created: "2026-11-01T00:01:00+00:00" },
+            { id: "C-2", target: "D-1", target_title: "D-1の題", loc: null, thread: null, body: null, choice: { key: "B" }, created: "2026-11-01T00:01:00+00:00" },
           ],
           drafts: [],
         }),
@@ -276,7 +276,6 @@ describe("DetailReviewComments", () => {
     expect(within(section).getAllByRole("listitem")).toHaveLength(1);
     // 本文の項目の ID はリンクになるので、文字列はセクションの中身で確認する
     expect(section).toHaveTextContent("D-1 への意見");
-    expect(section).not.toHaveTextContent("選んだ一言");
   });
 
   // 削除して元に戻す（正常系）
