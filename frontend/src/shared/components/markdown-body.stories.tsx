@@ -352,3 +352,8 @@ export const EmbedMissingLongPath: Story = {
 export const EmbedMissingMany: Story = {
   args: { source: Array.from({ length: 8 }, (_, index) => `![録画 ${String(index + 1)}](../files/missing-${String(index + 1)}.mp4)\n`).join("\n") },
 };
+
+/** 右側の目次をオンにした本文。本文の右上に mdmark の目次のボタンを出し、押すと h1〜h3 の見出しを入れ子にした目次を開き、項目を押すとその見出しへ移る */
+export const SideToc: Story = {
+  args: { source: ["# 目的", "", "本文", "", "## 保存先", "", "本文", "", "### 決め方", "", "本文", ""].join("\n"), sideToc: true },
+};
