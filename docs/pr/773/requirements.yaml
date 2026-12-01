@@ -131,6 +131,9 @@ scope_out:
   - item: 開発ドキュメントのタブの並びとサイドバーのグループへの PR ドキュメントの追加
     reason: '要望は配信してリンクで開けることまで。ナビゲーションは #543 で定義する'
     plan: '#543'
+  - item: 結合テスト test_error_when_server_stopped が、常駐サーバーを立ち上げ直した後に接続の状態の表示が 10 秒以内に消えずに時々 fail する
+    reason: 要望に含まれない。この PR はその処理に触れておらず、develop でも 4 回中 1 回 fail する
+    plan: '#780'
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
