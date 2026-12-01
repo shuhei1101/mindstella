@@ -227,3 +227,83 @@ def test_delete_launch(tmp_path: Path) -> None:
     state.write_launch(tmp_path, WORKSPACE_ID, LaunchOptions(mcp_config=None, plugin_dirs=[]))
     state.delete_launch(tmp_path, WORKSPACE_ID)
     assert state.read_launch(tmp_path, WORKSPACE_ID) is None
+
+
+def test_read_specified_account(tmp_path: Path) -> None:
+    """無ければ None、書き込んだ後は書き込んだ値を返却する（正常系）。"""
+    # 準備・実行・検証: ファイルが無い
+    assert state.read_specified_account(tmp_path, WORKSPACE_ID) is None
+    # 準備
+    state.set_specified_account(tmp_path, WORKSPACE_ID, "/c")
+    # 実行・検証: 書き込んだ値
+    assert state.read_specified_account(tmp_path, WORKSPACE_ID) == "/c"
+    # 準備
+    state.set_specified_account(tmp_path, WORKSPACE_ID, None)
+    # 実行・検証: 解除した後
+    assert state.read_specified_account(tmp_path, WORKSPACE_ID) is None
+
+
+@pytest.mark.parametrize(
+    ("has_session", "account", "expected_session"),
+    [
+        pytest.param(True, "/c", "/c", id="session-and-account"),
+        pytest.param(True, None, None, id="session-and-release"),
+        pytest.param(False, "/c", None, id="no-session"),
+    ],
+)
+def test_set_specified_account(
+    has_session: bool, account: str | None, expected_session: str | None, tmp_path: Path
+) -> None:
+    """account.json と session.json の両方を書き換え、session.json が無ければ作らない（正常系）。"""
+    # 準備
+    if has_session:
+        state.update_session(
+            tmp_path, WORKSPACE_ID, lambda _current: _session(specified_account="/old")
+        )
+    # 実行
+    written = state.set_specified_account(tmp_path, WORKSPACE_ID, account)
+    # 検証
+    account_path = tmp_path / "workspaces" / WORKSPACE_ID / state.ACCOUNT_FILE
+    stored = json.loads(account_path.read_text(encoding="utf-8"))
+    assert stored["specified_account"] == account
+    assert stored["updated_at"].endswith("+00:00")
+    session = state.read_session(tmp_path, WORKSPACE_ID)
+    assert (written.specified_account if written else None) == expected_session
+    assert (session.specified_account if session else None) == expected_session
+
+
+def test_set_specified_account_concurrent(tmp_path: Path) -> None:
+    """update_session と並行しても失わず、session.json の指定が account.json と同じになる（正常系）。"""
+    # 準備
+    state.update_session(tmp_path, WORKSPACE_ID, lambda _current: _session())
+
+    def set_accounts() -> None:
+        """指定を 50 回書き換え、最後に /last にする。"""
+        for number in range(50):
+            state.set_specified_account(tmp_path, WORKSPACE_ID, f"/a{number}")
+        state.set_specified_account(tmp_path, WORKSPACE_ID, "/last")
+
+    def toggle_responding() -> None:
+        """responding を 50 回切り替え、最後に真にする。"""
+        for number in range(51):
+            value = number % 2 == 0
+
+            def change(current: SessionState | None, value: bool = value) -> SessionState | None:
+                """responding だけを書き換える。"""
+                assert current is not None
+                return current.replace(responding=value)
+
+            state.update_session(tmp_path, WORKSPACE_ID, change)
+
+    threads = [threading.Thread(target=set_accounts), threading.Thread(target=toggle_responding)]
+    # 実行
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    # 検証
+    final = state.read_session(tmp_path, WORKSPACE_ID)
+    assert final is not None
+    assert final.responding is True
+    assert final.specified_account == "/last"
+    assert state.read_specified_account(tmp_path, WORKSPACE_ID) == "/last"

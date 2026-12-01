@@ -216,6 +216,9 @@ def _write_session(ctx: SimpleNamespace, **changes: object) -> None:
     }
     values.update(changes)
     state.update_session(ctx.state_root, WORKSPACE_ID, lambda _current: SessionState(**values))
+    # 指定したアカウントは account.json にも書き込む（再起動が account.json から session.json へコピーするため）
+    if values.get("specified_account"):
+        state.set_specified_account(ctx.state_root, WORKSPACE_ID, str(values["specified_account"]))
 
 
 def _session(ctx: SimpleNamespace) -> SessionState:
@@ -517,7 +520,7 @@ def test_list_sessions_when_never_created(
     # 実行
     body = sessions.list_sessions(WORKSPACE_ID, ctx)
     # 検証
-    assert body == {"sessions": [], "close_pending": False}
+    assert body == {"sessions": [], "close_pending": False, "specified_account": None}
     assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
     assert stopped_notices == []
 
@@ -540,12 +543,14 @@ def test_list_sessions(
 ) -> None:
     """落ちていれば crashed を返却して書き換えない（正常系）。"""
     # 準備
-    _write_session(ctx, status=status)
+    _write_session(ctx, status=status, claude_config_dir="/c")
     ctx.tmux.pane_alive = pane_alive
     before = _session(ctx)
     # 実行
     body = sessions.list_sessions(WORKSPACE_ID, ctx)
     # 検証
+    assert body["sessions"][0]["account"] == "/c"
+    assert body["specified_account"] is None
     assert body["sessions"][0]["id"] == SESSION_ID
     assert body["sessions"][0]["status"] == expected_status
     assert body["sessions"][0]["pane"] == expected_pane
@@ -1645,27 +1650,37 @@ def test_build_env_when_balancer_url(balancer_url: str | None, expected: str | N
 
 
 @pytest.mark.parametrize(
-    ("config_dir", "expected"),
-    [pytest.param("~/c", "{home}/c", id="specified"), pytest.param(None, None, id="none")],
+    ("config_dir", "kept", "expected"),
+    [
+        pytest.param("~/c", None, "{home}/c", id="specified"),
+        pytest.param(None, None, None, id="none"),
+        pytest.param(None, "/k", "/k", id="kept"),
+    ],
 )
 def test_create_session_records_specified_account(
     config_dir: str | None,
+    kept: str | None,
     expected: str | None,
     ctx: SimpleNamespace,
     clock: FakeClock,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """依頼の claude_config_dir を specified_account に記録する（正常系）。"""
+    """依頼の claude_config_dir を specified_account に記録し、省くと account.json の指定を使用する（正常系）。"""
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    if kept:
+        state.set_specified_account(ctx.state_root, WORKSPACE_ID, kept)
     _register_on_sleep(ctx, clock)
     # 実行
     sessions.create_session(WORKSPACE_ID, config_dir, ctx)
     # 検証
-    assert _session(ctx).specified_account == (
-        expected.format(home=tmp_path) if expected else None
-    )
+    resolved = expected.format(home=tmp_path) if expected else None
+    assert _session(ctx).specified_account == resolved
+    assert state.read_specified_account(ctx.state_root, WORKSPACE_ID) == resolved
+    respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
+    assert ("--account" in respawn) is (resolved is not None)
 
 
 @pytest.mark.parametrize(
@@ -1854,6 +1869,129 @@ def test_restart_session_when_specified_account_unavailable(
     assert (current.status, current.specified_account) == (status, specified)
 
 
+@pytest.mark.parametrize(
+    ("resume", "has_resume"),
+    [pytest.param(False, False, id="new"), pytest.param(True, True, id="resume")],
+)
+def test_restart_session_when_account_switched(
+    resume: bool,
+    has_resume: bool,
+    restart_ctx: SimpleNamespace,
+    clock: FakeClock,
+    tmp_path: Path,
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """account と resume で --account と --resume が決定し、指定を書き換える（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    config_dir = tmp_path / "config"
+    _transcript(config_dir, folder, "c1")
+    account_b = tmp_path / "account-b"
+    account_b.mkdir()
+    _write_session(ctx, claude_config_dir=str(config_dir))
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    # 実行
+    sessions.restart_session(
+        WORKSPACE_ID, SESSION_ID, "api", False, ctx, account=str(account_b), resume=resume
+    )
+    # 検証
+    respawn = next(call for call in ctx.tmux.calls if call[0] == "respawn-pane")
+    assert respawn[respawn.index("--account") + 1] == str(account_b)
+    assert ("--resume" in respawn) is has_resume
+    assert _session(ctx).specified_account == str(account_b)
+    assert state.read_specified_account(ctx.state_root, WORKSPACE_ID) == str(account_b)
+
+
+def test_restart_session_when_account_missing(
+    restart_ctx: SimpleNamespace, tmp_path: Path
+) -> None:
+    """切り替え先のフォルダが無ければ 422 で何も変えない（異常系）。"""
+    # 準備
+    ctx = restart_ctx
+    _write_session(ctx, specified_account="/a")
+    before_session = _session(ctx)
+    before_account = state.read_specified_account(ctx.state_root, WORKSPACE_ID)
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        sessions.restart_session(
+            WORKSPACE_ID, SESSION_ID, "api", False, ctx, account=str(tmp_path / "missing")
+        )
+    assert (caught.value.status, caught.value.stage) == (422, "account")
+    assert ctx.tmux.calls == []
+    assert _session(ctx) == before_session
+    assert state.read_specified_account(ctx.state_root, WORKSPACE_ID) == before_account
+
+
+class SwitchTmux(RestartTmux):
+    """--account に切り替え先（account-b）を付けた起動だけ 125 で終わる tmux の偽。"""
+
+    def run(self, args: list[str], stdin: bytes | None = None) -> tuple[int, str]:
+        """respawn-pane の引数でペインの終わり方を決める。"""
+        if args[0] == "respawn-pane":
+            switched = any(arg.endswith("account-b") for arg in args)
+            self.pane_dead = "1:125:" if switched else "0::"
+        return super().run(args, stdin)
+
+
+@pytest.mark.parametrize(
+    "release_on_limit",
+    [pytest.param(True, id="release-on"), pytest.param(False, id="release-off")],
+)
+def test_restart_session_when_switch_account_unavailable(
+    release_on_limit: bool,
+    restart_ctx: SimpleNamespace,
+    clock: FakeClock,
+    log: list[Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """切り替えたアカウントを借りられなければ前の指定で起動し直し、last_error を残す（異常系）。"""
+    # 準備
+    ctx = restart_ctx
+    ctx.tmux = SwitchTmux(log)
+    ctx.proc = FakeProc(ctx.tmux)
+    ctx.home = HomeSettings(None, release_on_limit)
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    account_b = tmp_path / "account-b"
+    account_b.mkdir()
+    _write_session(ctx, status="crashed", specified_account="/a")
+    ctx.tmux.session_exists = False
+
+    def register_with_previous(_count: int) -> None:
+        """前の指定（/a）での起動の後だけ登録する。"""
+        respawned = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
+        if respawned and "/a" in respawned[-1]:
+            state.update_session(
+                ctx.state_root,
+                WORKSPACE_ID,
+                lambda current: (
+                    None
+                    if current is None
+                    else current.replace(
+                        claude_session_id="c2", pid=PID + 1, pid_started_at="67890"
+                    )
+                ),
+            )
+
+    clock.on_sleep = register_with_previous
+    # 実行
+    sessions.restart_session(
+        WORKSPACE_ID, SESSION_ID, "api", False, ctx, account=str(account_b)
+    )
+    # 検証
+    respawned = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
+    assert len(respawned) == 2
+    assert respawned[-1][respawned[-1].index("--account") + 1] == "/a"
+    current = _session(ctx)
+    assert (current.status, current.specified_account) == ("running", "/a")
+    assert state.read_specified_account(ctx.state_root, WORKSPACE_ID) == "/a"
+    assert (current.last_error or "").startswith("account_switch:")
+    assert str(account_b) in (current.last_error or "")
+
+
 def test_request_restart_when_usage_threshold(
     ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1905,19 +2043,19 @@ def _running_without_launch(ctx: SimpleNamespace) -> None:
         pytest.param(
             _no_session,
             0,
-            {"status": "none", "last_error": None, "waiting": 0, "warnings": []},
+            {"status": "none", "last_error": None, "waiting": 0, "warnings": [], "account": None, "specified_account": None},
             id="never_created",
         ),
         pytest.param(
             _unregistered_workspace,
             0,
-            {"status": "none", "last_error": None, "waiting": 0, "warnings": []},
+            {"status": "none", "last_error": None, "waiting": 0, "warnings": [], "account": None, "specified_account": None},
             id="unregistered",
         ),
         pytest.param(
             _running_session,
             0,
-            {"status": "running", "last_error": None, "waiting": 0, "warnings": []},
+            {"status": "running", "last_error": None, "waiting": 0, "warnings": [], "account": None, "specified_account": None},
             id="running",
         ),
         pytest.param(
@@ -1928,13 +2066,15 @@ def _running_without_launch(ctx: SimpleNamespace) -> None:
                 "last_error": "account: 空いたアカウントがありません",
                 "waiting": 2,
                 "warnings": [],
+                "account": None,
+                "specified_account": None,
             },
             id="crashed",
         ),
         pytest.param(
             _running_without_launch,
             0,
-            {"status": "running", "last_error": None, "waiting": 0, "warnings": ["launch_record_missing"]},
+            {"status": "running", "last_error": None, "waiting": 0, "warnings": ["launch_record_missing"], "account": None, "specified_account": None},
             id="launch_record_missing",
         ),
     ],
