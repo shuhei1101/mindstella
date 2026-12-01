@@ -23,3 +23,9 @@ confirmations:
     approver: shuhei1101
     commit: 033f5fcd
     thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4757339789
+  - topic: レビュー中の書き込みの一覧を <mdmark-comment-list> へ置き換えると今の機能が失われるときの対応
+    decision: 案 A。mdmark に行の中身の差し込み・本文の差し替え・修正をアプリの入力欄で受ける・削除した行の置き換え・quote と docId を持たないコメントのオプションを追加する Issue（shuhei1101/mdmark#864）を起票し、#737 の依存にして、対応後に置き換える
+    decided_by: 👍
+    approver: shuhei1101
+    commit: a6d5b7dc
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4757455839
