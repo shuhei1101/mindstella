@@ -40,8 +40,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T13:29:24.077829+00:00'
   - process: モック作成
-    status: todo
+    status: done
     note: 詳細パネルの見出しの元の場所へ移るボタンと、一覧のカード・ボード・表のハイライト（#759）。見た目を作る人が決める余地があるため、変わる画面だけモックを作る
+    updated_by: planner
+    updated_at: '2026-12-01T14:00:24.672611+00:00'
   - process: データ設計
     status: skipped
     reason: データストアの構造は変わらないため対象外

@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 詳細パネルで開いている項目の一覧での強調と、元の場所へ移るボタンのアイコン
+    decision: ボードで使用している選択中の強調をカード・ボード・表で共通に使用し、ボタンは照準のアイコンだけにする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4755209463
+  - topic: 元の場所へ移るボタンの名前（ツールチップと読み上げの名前）
+    decision: 「一覧で場所を表示する」（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4755210614
