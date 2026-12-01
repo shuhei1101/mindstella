@@ -354,14 +354,14 @@ def test_pending_post_edit_voice_input(
     start_voice_preview: _StartVoicePreview,
     valid_settings: dict[str, Any],
 ) -> None:
-    """スレッドの中のレビュー中の返信の修正の入力で録音し、文字起こし後の挙動が review でも結果を録音前のカーソルの位置へ挿入するだけで、レビュー中に溜めない（正常系）。"""
+    """スレッドの中のレビュー中の返信の修正の入力で録音し、文字起こし後の挙動が insert なら結果を録音前のカーソルの位置へ挿入するだけで、レビュー中に溜めず書き込みも変えない（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(
         fake.url,
         make_item("D-1"),
         threads=(make_thread("TH-1", make_post("TH-1-1", body="案を比べたい")),),
-        settings={**valid_settings, "transcription": {"action": "review"}},
+        settings={**valid_settings, "transcription": {"action": "insert"}},
     )
     write_comments(root, free_comment(make_comment("C-1", body="確認: でよい", thread="TH-1")))
     page.add_init_script(FAKE_MIC_SCRIPT)

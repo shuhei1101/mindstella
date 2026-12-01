@@ -1,0 +1,70 @@
+# 1 回目（39b64d98 の時点。test_paused_narrow が fail）
+$ npm run build-storybook-react
+build exit=0
+$ (rc=0; pytest tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_reply_form_stories.py tests/integration/storybook_react/test_thread_post_stories.py tests/integration/storybook_react/test_topbar_stories.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_comments_screen.py -m "not serial_integration" -n 4 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_reply_form_stories.py tests/integration/storybook_react/test_thread_post_stories.py tests/integration/storybook_react/test_topbar_stories.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_comments_screen.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-pause-cancel-confirm
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [635 items]
+
+........................................................................ [ 11%]
+............................F........................................... [ 22%]
+........................................................................ [ 34%]
+........................................................................ [ 45%]
+........................................................................ [ 56%]
+........................................................................ [ 68%]
+........................................................................ [ 79%]
+........................................................................ [ 90%]
+...........................................................              [100%]
+=================================== FAILURES ===================================
+_________________________ test_paused_narrow[chromium] _________________________
+[gw2] linux -- Python 3.12.13 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python
+
+open_story = <function open_story.<locals>._open at 0x7f01706a9800>
+
+    def test_paused_narrow(open_story: OpenStory) -> None:
+        """最も狭い幅（320px）の一時停止中。3 つのボタンは入力欄の右に並んだまま収まり、ページを横にはみ出さない（正常系）。"""
+        # 準備・実行
+        page = open_story("shared-sendform--paused-narrow")
+        page.set_viewport_size({"width": NARROWEST_WIDTH, "height": NARROWEST_HEIGHT})
+        page.wait_for_function(f"innerWidth === {NARROWEST_WIDTH}")
+        # 検証
+        assert_paused_buttons(page)
+>       assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+E       AssertionError: assert False
+E        +  where False = evaluate('document.documentElement.scrollWidth <= innerWidth')
+E        +    where evaluate = <Page url='http://127.0.0.1:46041/iframe.html?id=shared-sendform--paused-narrow&viewMode=story'>.evaluate
+
+tests/integration/storybook_react/test_send_form_stories.py:655: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/storybook_react/test_send_form_stories.py::test_paused_narrow[chromium]
+================== 1 failed, 634 passed in 314.11s (0:05:14) ===================
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-pause-cancel-confirm
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 635 items / 635 deselected / 0 selected
+
+=========================== 635 deselected in 0.20s ============================
+exit=1
+
+# 2 回目（bb270226。PausedNarrow のストーリーを画面幅で狭める作りに直した後。SPA のビルドの出力は 1 回目から変わらないため、変わった部品のストーリーのファイルだけを回し直した）
+$ npm run build-storybook-react && pytest tests/integration/storybook_react/test_send_form_stories.py -n 4 --dist loadfile
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-pause-cancel-confirm
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [36 items]
+
+....................................                                     [100%]
+============================= 36 passed in 21.23s ==============================
+exit=0

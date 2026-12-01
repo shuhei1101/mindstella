@@ -150,6 +150,8 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
         entered={voice.entered}
         onVoiceStart={() => void voice.onVoiceStart()}
         onVoiceCancel={voice.onVoiceCancel}
+        onVoicePause={voice.onVoicePause}
+        onVoiceResume={voice.onVoiceResume}
         onVoiceDone={() => void voice.onVoiceDone()}
         onVoiceBlocked={voice.onVoiceBlocked}
         open={formOpen}
@@ -240,6 +242,10 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
       const length = editing?.body.length ?? 0;
       return { start: field?.selectionStart ?? length, end: field?.selectionEnd ?? length };
     },
+    onEdited: () => {
+      // 「修正」で閉じたときと同じく、行を閉じてその行の「修正」のボタンへフォーカスを移す
+      if (editing !== null) focusAfter(() => { setEditing(null); }, `[data-focus="edit:${editing.id}"]`);
+    },
   });
   return (
     <div ref={host} data-review-comments="" className="grid gap-2">
@@ -307,6 +313,8 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
                       }}
                       onVoiceStart={() => void editVoice.onVoiceStart()}
                       onVoiceCancel={editVoice.onVoiceCancel}
+                      onVoicePause={editVoice.onVoicePause}
+                      onVoiceResume={editVoice.onVoiceResume}
                       onVoiceDone={() => void editVoice.onVoiceDone()}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
                       onCancel={() => {

@@ -5,6 +5,7 @@ from __future__ import annotations
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_voice_helpers import (
     FAKE_MIC_SCRIPT,
+    RECORD_MS,
     VOICE_TIMEOUT_MS,
     assert_mic_blocked_after_click,
     assert_mic_ready,
@@ -1519,6 +1520,80 @@ def test_voice_input_recording(
     assert not (root / ".mindstella" / "threads.yaml").exists()
 
 
+# 一時停止の間に経過の時間が進まないことを見る時間（経過の時間の 1 秒の刻みを超える）
+PAUSE_HOLD_MS = 1_500
+
+
+def test_voice_input_pause(
+    page: Page,
+    make_item: _MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: _StartVoicePreview,
+    valid_settings: dict[str, Any],
+) -> None:
+    """録音中に一時停止すると「録音を取り消す」・「再開」・✓ に替わって経過の時間を止め、再開すると一時停止に戻り、一時停止中の ✓ でも文字起こしの結果を挿入する（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, _root = start_voice_preview(fake.url, make_item("D-1"), settings={**valid_settings, "transcription": {"action": "insert"}})
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    put_caret(form.locator("textarea"), "確認: でよい", 4)
+    start_recording(form)
+    # 実行（一時停止）
+    form.get_by_role("button", name="一時停止").click()
+    # 検証（3 つのボタンと止まった経過の時間）
+    expect(form.get_by_role("button", name="再開")).to_be_focused()
+    expect(form.get_by_role("button", name="録音を取り消す")).to_be_visible()
+    stopped = form.locator("[role=status]").inner_text()
+    page.wait_for_timeout(PAUSE_HOLD_MS)
+    assert form.locator("[role=status]").inner_text() == stopped
+    # 実行（再開して、もう一度一時停止する）
+    form.get_by_role("button", name="再開").click()
+    expect(form.get_by_role("button", name="一時停止")).to_be_focused()
+    page.wait_for_timeout(RECORD_MS)
+    form.get_by_role("button", name="一時停止").click()
+    form.get_by_role("button", name="文字起こし", exact=True).click()
+    # 検証（一時停止中の ✓ でも挿入する）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果を挿入しました。", timeout=VOICE_TIMEOUT_MS)
+    expect(form.locator("textarea")).to_have_value("確認: 案 A にするでよい")
+
+
+def test_voice_input_cancel_confirm(
+    page: Page,
+    make_item: _MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: _StartVoicePreview,
+) -> None:
+    """一時停止中の「録音を取り消す」で確認のモーダルを出し、「キャンセル」では一時停止のまま残し、「録音を取り消す」で録音を捨ててマイクのボタンへ戻す。入力欄の中身は変えない（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, _root = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    put_caret(form.locator("textarea"), "確認: でよい", 4)
+    start_recording(form)
+    form.get_by_role("button", name="一時停止").click()
+    # 実行（確認のモーダルで「キャンセル」）
+    form.get_by_role("button", name="録音を取り消す").click()
+    dialog = page.get_by_role("alertdialog", name="録音を取り消しますか")
+    expect(dialog.get_by_role("button", name="キャンセル")).to_be_focused()
+    dialog.get_by_role("button", name="キャンセル").click()
+    # 検証（一時停止のまま）
+    expect(dialog).to_have_count(0)
+    expect(form.get_by_role("button", name="再開")).to_be_visible()
+    # 実行（確認のモーダルで「録音を取り消す」）
+    form.get_by_role("button", name="録音を取り消す").click()
+    dialog.get_by_role("button", name="録音を取り消す").click()
+    # 検証
+    expect(form.get_by_role("button", name="音声で入力")).to_be_visible()
+    expect(form.locator("textarea")).to_have_value("確認: でよい")
+    assert fake.jobs == []
+
+
 def test_voice_input_reviewed_after_moving(
     page: Page,
     make_item: _MakeItem,
@@ -1703,7 +1778,7 @@ def test_review_edit_voice_input_after_moving(
     start_fake_transcriber: Callable[..., Any],
     start_voice_preview: _StartVoicePreview,
 ) -> None:
-    """レビュー中のコメントの修正の入力で録音中にコメントの一覧を開いても録音を続け、トップバーの表示を押すとその行の修正の入力のまま戻って ✓ にフォーカスがあり、✓ で既定の挙動（review）によらず結果を挿入するだけにする（正常系）。"""
+    """レビュー中のコメントの修正の入力で録音中にコメントの一覧を開いても録音を続け、トップバーの表示を押すとその行の修正の入力のまま戻って ✓ にフォーカスがあり、✓ で既定の挙動（review）のとおり挿入した全文で書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"))
@@ -1730,12 +1805,11 @@ def test_review_edit_voice_input_after_moving(
     expect(done).to_be_focused()
     # 実行（文字起こし）
     done.click()
-    # 検証（挿入するだけで、レビュー中の書き込みを書き換えない）
-    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果を挿入しました。", timeout=VOICE_TIMEOUT_MS)
-    expect(form.locator("textarea")).to_have_value("確認: 案 A にするでよい")
-    expect(form.locator("textarea")).to_be_focused()
+    # 検証（書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す）
+    expect(form).to_have_count(0, timeout=VOICE_TIMEOUT_MS)
+    expect(row.get_by_role("button", name="D-1 へのコメントを修正")).to_be_focused()
     items = yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))["items"]
-    assert [(item["id"], item["body"]) for item in items] == [("C-1", "確認: でよい")]
+    assert [(item["id"], item["body"]) for item in items] == [("C-1", "確認: 案 A にするでよい")]
 
 
 def _tags(*names: str) -> list[dict[str, str]]:

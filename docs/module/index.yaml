@@ -124,6 +124,8 @@ items:
     summary: "shadcn/ui の Table"
   - page: MOD-489-91.tsx.yaml
     summary: "shadcn/ui の Dialog（Base UI バージョン）"
+  - page: MOD-766-1.tsx.yaml
+    summary: "録音の取り消しを確認するモーダル"
   - page: MOD-489-95.tsx.yaml
     summary: "shadcn/ui の Sheet（Base UI バージョン）"
   - page: MOD-489-93.tsx.yaml

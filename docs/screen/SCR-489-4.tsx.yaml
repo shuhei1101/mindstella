@@ -82,11 +82,11 @@ elements:
       - name: voiceReason
         value: 返信の入力の voiceReason と同じ
       - name: elapsed
-        value: 録音を始めてからの秒数（画面が 1 秒ごとに進める）
+        value: 録音を始めてからの秒数（画面が 1 秒ごとに進め、一時停止の間は止める）
       - name: levels
-        value: 録音中のマイクの音量（画面が AnalyserNode で一定の間隔ごとに取って追加する）
+        value: 録音中のマイクの音量（画面が AnalyserNode で一定の間隔ごとに取って追加し、一時停止の間は追加しない）
       - name: voiceStatus
-        value: 修正の入力へ文字起こしの結果を挿入した（inserted）・録音と文字起こしの失敗（voice-failed）
+        value: 設定の「文字起こし後の挙動」が `insert` で修正の入力へ文字起こしの結果を挿入した（inserted）・録音と文字起こしと、`review`・`send` のときの書き込みの修正（PATCH /w/{workspace}/api/comments/{id}）の失敗（voice-failed）。`review`・`send` で修正できたときは修正の入力を閉じ、その書き込みの「修正」のアイコンへフォーカスを移す
       - name: voiceDetail
         value: 音声入力の失敗の理由
       - name: threadTitles
@@ -127,9 +127,9 @@ elements:
       - name: voiceReason
         value: 文字起こしの可否.detail（ブラウザがマイクを使えないときは画面が持つ文「このページではマイクを使用できません。HTTPS か localhost の URL で開いてください。」、ほかの入力欄で音声入力中のときは「ほかの入力欄で音声入力中のため、音声で入力できません。」）
       - name: elapsed
-        value: 録音を始めてからの秒数（画面が 1 秒ごとに進める）
+        value: 録音を始めてからの秒数（画面が 1 秒ごとに進め、一時停止の間は止める）
       - name: levels
-        value: 録音中のマイクの音量（画面が AnalyserNode で一定の間隔ごとに取って追加する）
+        value: 録音中のマイクの音量（画面が AnalyserNode で一定の間隔ごとに取って追加し、一時停止の間は追加しない）
       - name: entered
         value: 書き込みをすぐ送信する（POST /w/{workspace}/api/comments/send-now）の entered
     position: 下端

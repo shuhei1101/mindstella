@@ -28,7 +28,7 @@ export type TopbarTab = {
 };
 
 /** 音声入力中の入力欄 */
-export type TopbarVoice = { state: "recording" | "transcribing"; label: string; elapsed: number };
+export type TopbarVoice = { state: "recording" | "paused" | "transcribing"; label: string; elapsed: number };
 
 /** トップバーの下の音声入力の通知し */
 export type TopbarVoiceNotice = { kind: "discarded" | "failed"; text: string };
@@ -496,27 +496,37 @@ const CommentsButton = ({
   </WithTip>
 );
 
-/** 音声入力中の表示（コメントのボタンの左隣）。押すと録音中の入力欄へ移る */
+/** 音声入力中の表示の文言（ツールチップ・読み上げの名前） */
+const VOICE_TEXT = {
+  recording: { tip: (label: string) => `音声入力中: ${label}。押すと録音中の入力欄へ移動します`, name: (label: string) => `音声入力中（${label}）。録音中の入力欄へ移動` },
+  paused: { tip: (label: string) => `一時停止中: ${label}。押すと録音中の入力欄へ移動します`, name: (label: string) => `一時停止中（${label}）。録音中の入力欄へ移動` },
+  transcribing: { tip: (label: string) => `文字起こし中: ${label}。押すと入力欄へ移動します`, name: (label: string) => `文字起こし中（${label}）。入力欄へ移動` },
+} as const satisfies Record<TopbarVoice["state"], { tip: (label: string) => string; name: (label: string) => string }>;
+
+/** 音声入力中の表示（コメントのボタンの左隣）。押すと録音中の入力欄へ移る。一時停止の間は枠を戻し、一時停止のアイコンと止まった経過の時間を出す */
 const VoiceButton = ({ voice, onClick }: { voice: TopbarVoice; onClick: (() => void) | undefined }) => {
-  const recording = voice.state === "recording";
+  const text = VOICE_TEXT[voice.state];
+  const transcribing = voice.state === "transcribing";
   return (
-    <WithTip text={recording ? `音声入力中: ${voice.label}。押すと録音中の入力欄へ移動します` : `文字起こし中: ${voice.label}。押すと入力欄へ移動します`}>
+    <WithTip text={text.tip(voice.label)}>
     <button
       type="button"
-      aria-label={recording ? `音声入力中（${voice.label}）。録音中の入力欄へ移動` : `文字起こし中（${voice.label}）。入力欄へ移動`}
+      aria-label={text.name(voice.label)}
       onClick={onClick}
       className={cn(
         "relative inline-flex h-8 min-w-8 flex-none cursor-pointer items-center justify-center gap-1.5 rounded-control border bg-transparent px-2.5 text-small whitespace-nowrap text-topbar-fg hover:bg-topbar-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mark-line",
-        recording ? "border-topbar-danger" : "border-topbar-line",
+        voice.state === "recording" ? "border-topbar-danger" : "border-topbar-line",
         "max-xl:px-2 max-sm:gap-0 max-sm:px-0.5 max-xs:min-w-6",
       )}
     >
-      {recording ? <Icon name="mic" className="text-topbar-danger" /> : <Icon name="spin" className="size-3 animate-spin" />}
-      {recording ? (
+      {voice.state === "recording" ? <Icon name="mic" className="text-topbar-danger" /> : null}
+      {voice.state === "paused" ? <Icon name="pause" /> : null}
+      {transcribing ? <Icon name="spin" className="size-3 animate-spin" /> : null}
+      {transcribing ? null : (
         <span aria-hidden="true" className="font-mono text-count text-topbar-fg-2 tabular-nums max-sm:hidden">
           {formatElapsed(voice.elapsed)}
         </span>
-      ) : null}
+      )}
     </button>
     </WithTip>
   );

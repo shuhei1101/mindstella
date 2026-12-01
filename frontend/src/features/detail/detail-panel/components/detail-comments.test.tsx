@@ -325,7 +325,13 @@ describe("DetailComments の修正の音声入力", () => {
       settings: { ...RECORDS.settings, transcription: { action: "send" } },
     });
     const sent: unknown[] = [];
+    const edited: unknown[] = [];
     server.use(
+      http.patch("/api/comments/:id", async ({ params, request }) => {
+        const body = (await request.json()) as { body: string };
+        edited.push({ id: params["id"], ...body });
+        return HttpResponse.json({ id: params["id"], body: body.body, loc: null });
+      }),
       http.get("/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", thread: null, target: "D-1", target_title: "D-1の題", loc: null, body: "確認: ", created: "2026-11-01T00:01:00+00:00" }], drafts: [] })),
       http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "send", preset: null })),
       http.post("/api/transcriptions", () => HttpResponse.json({ text: "案 A にする" })),
@@ -343,8 +349,13 @@ describe("DetailComments の修正の音声入力", () => {
     // 実行
     await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
     await userEvent.click(await within(edit).findByRole("button", { name: "文字起こし" }));
-    // 検証
-    await waitFor(() => expect(within(edit).getByRole<HTMLTextAreaElement>("textbox").value).toContain("案 A にする"));
+    // 検証: 設定の挙動が send なので、挿入した全文で書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す
+    await waitFor(() => expect(edited).toHaveLength(1));
+    const [first] = edited as { id: string; body: string }[];
+    expect(first?.id).toBe("C-1");
+    expect(first?.body).toContain("案 A にする");
+    await waitFor(() => expect(within(panel).queryByRole("textbox", { name: "D-1 へのコメントの本文" })).toBeNull());
+    await waitFor(() => expect(within(panel).getByRole("button", { name: "D-1 へのコメントを修正" })).toHaveFocus());
     expect(sent).toEqual([]);
     removeFakeMedia();
   });

@@ -547,6 +547,9 @@ export const PendingFitNarrowest: Story = {
 /** 録音中。コメントのボタンの左隣に、失敗の色のブロック・マイクのアイコン・「音声入力中」・経過の時間のボタンを出す */
 export const VoiceRecording: Story = { args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 12 }, onOpenVoice: fn() } };
 
+/** 一時停止中。枠をトップバーの線の色に戻し、マイクのアイコンを一時停止のアイコンに替えて、止まった経過の時間を出す */
+export const VoicePaused: Story = { args: { comments: true, commentCount: 3, voice: { state: "paused", label: "D-022 へのコメント", elapsed: 12 }, onOpenVoice: fn() } };
+
 /** 文字起こし中。アイコンを回るマーカーに替え、「文字起こし中」にして、枠をトップバーの線の色にする */
 export const VoiceTranscribing: Story = { args: { comments: true, commentCount: 3, voice: { state: "transcribing", label: "D-022 へのコメント", elapsed: 0 }, onOpenVoice: fn() } };
 

@@ -420,7 +420,7 @@ def test_edit_voice_input(
     start_voice_preview: StartVoicePreview,
     valid_settings: dict[str, Any],
 ) -> None:
-    """修正の入力のマイクで録音し、文字起こし後の挙動が send でも結果を録音前のカーソルの位置へ挿入するだけで、送信もレビュー中の書き込みの書き換えもしない（正常系）。"""
+    """修正の入力のマイクで録音し、文字起こし後の挙動が send なら、結果を録音前のカーソルの位置へ挿入した全文で「修正」と同じく書き込みを修正し、修正の入力を閉じてその行の修正のボタンへフォーカスを移す。送信はしない（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"), settings={**valid_settings, "transcription": {"action": "send"}})
@@ -436,11 +436,10 @@ def test_edit_voice_input(
     start_recording(form)
     assert_recording_wave(form)
     form.get_by_role("button", name="文字起こし", exact=True).click()
-    # 検証
-    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果を挿入しました。", timeout=VOICE_TIMEOUT_MS)
-    expect(form.locator("textarea")).to_have_value("確認: 案 A にするでよい")
-    expect(form.locator("textarea")).to_be_focused()
-    assert read_workspace_yaml(root, "comments.yaml")["items"][0]["body"] == "確認: でよい"
+    # 検証（書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す）
+    expect(form).to_have_count(0, timeout=VOICE_TIMEOUT_MS)
+    expect(row.get_by_role("button", name="D-1 へのコメントを修正")).to_be_focused()
+    assert read_workspace_yaml(root, "comments.yaml")["items"][0]["body"] == "確認: 案 A にするでよい"
     assert not (root / ".mindstella" / "threads.yaml").exists()
 
 

@@ -1,14 +1,16 @@
 // コメントの入力のストーリー（部品設計『コメントの入力.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, screen, userEvent, within } from "storybook/test";
 
-import { SendForm } from "@/shared/components/send-form";
+import { useState, type ComponentProps } from "react";
+
+import { SendForm, type VoicePhase } from "@/shared/components/send-form";
 
 
 const meta = {
   title: "Shared/SendForm",
   component: SendForm,
-  args: { target: null, loc: null, body: "", status: "idle", onSubmit: fn(), onInput: fn(), onVoiceStart: fn(), onVoiceCancel: fn(), onVoiceDone: fn(), onVoiceBlocked: fn(), onClearLoc: fn(), onCopyBody: fn() },
+  args: { target: null, loc: null, body: "", status: "idle", onSubmit: fn(), onInput: fn(), onVoiceStart: fn(), onVoiceCancel: fn(), onVoicePause: fn(), onVoiceResume: fn(), onVoiceDone: fn(), onVoiceBlocked: fn(), onClearLoc: fn(), onCopyBody: fn() },
 } satisfies Meta<typeof SendForm>;
 
 export default meta;
@@ -68,7 +70,7 @@ export const Closed: Story = { args: { target: "D-022", open: false } };
 /** 下書きを残して閉じた。「{ID} へのコメント」の右に鉛筆のアイコンと「下書き」を出す */
 export const ClosedWithDraft: Story = { args: { target: "D-022", body: "案 A にする", open: false } };
 
-/** 録音中。マイクと「レビューに追加」の位置に × の「キャンセル」（枠だけ）と ✓ の「文字起こし」（塗り）を配置し、結果の行に失敗の色の丸と経過の時間だけを出す（丸は点滅させない）。入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新規の音量を右端に追加し、枠からはみ出した旧棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない） */
+/** 録音中。マイクと「レビューに追加」の位置に一時停止の「一時停止」（枠だけ）と ✓ の「文字起こし」（塗り）を配置し、結果の行に失敗の色の丸と経過の時間だけを出す（丸は点滅させない）。入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新規の音量を右端に追加し、枠からはみ出した旧棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない） */
 export const Recording: Story = { args: { target: "D-022", voice: "recording", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
 
 /** 文字起こし中。2 つのボタンを押せなくし、✓ の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ */
@@ -115,3 +117,40 @@ export const VoiceReviewFailed: Story = { args: { target: "D-022", status: "voic
 
 /** ほかの入力欄で録音中・文字起こし中。マイクのボタンを押せない確認した目にし、キーボードの入力と「レビューに追加」はできる */
 export const VoiceBusy: Story = { args: { target: "D-022", voice: "disabled", voiceReason: "ほかの入力欄で音声入力中のため、音声で入力できません。", body: "D-2 も確認" } };
+
+/** 一時停止中。経過の時間と波形を止めて波形を薄くし、結果の行に一時停止のアイコンと止まった経過の時間を出す。一時停止の位置を「再開」にし、その左に「録音を取り消す」を追加して ✓ と 3 つ並べる */
+export const Paused: Story = { args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
+
+/** 最も狭い幅（320px）の一時停止中。3 つのボタンは入力欄の右に並んだまま、波形の幅だけが縮む */
+export const PausedNarrow: Story = { args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] } };
+
+/** 録音の取り消しの確認。「録音を取り消す」を押すと、取り消すかを確認するモーダルを出し、「キャンセル」にフォーカスを移す。外側の押下では閉じない */
+export const CancelConfirm: Story = {
+  args: { target: "D-022", voice: "paused", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "録音を取り消す" }));
+    await expect(await screen.findByRole("alertdialog", { name: "録音を取り消しますか" })).toBeVisible();
+  },
+};
+
+/** 一時停止・再開を自分の状態に持つ台（押した後のフォーカスを確かめる） */
+const PauseStage = (props: ComponentProps<typeof SendForm>) => {
+  const [voice, setVoice] = useState<VoicePhase>("recording");
+  return <SendForm {...props} voice={voice} onVoicePause={() => setVoice("paused")} onVoiceResume={() => setVoice("recording")} />;
+};
+
+/** 押した位置にフォーカスが残る確認の手順。一時停止を押したら一時停止の位置のボタンへ、再開を押したら一時停止へフォーカスが残る */
+const checkPauseFocus = async (canvasElement: HTMLElement): Promise<void> => {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: "一時停止" }));
+  await expect(document.activeElement).toBe(canvas.getByRole("button", { name: "再開" }));
+  await userEvent.click(canvas.getByRole("button", { name: "再開" }));
+  await expect(document.activeElement).toBe(canvas.getByRole("button", { name: "一時停止" }));
+};
+
+/** 一時停止・再開を押しても、押した位置にフォーカスが残る */
+export const PauseResumeFocus: Story = {
+  args: { target: "D-022", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] },
+  render: (args) => <PauseStage {...args} />,
+  play: async ({ canvasElement }) => checkPauseFocus(canvasElement),
+};
