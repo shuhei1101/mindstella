@@ -12,7 +12,7 @@ import { InStoryRouter } from "@/testing/story-router";
 const Screen = () => <WorkspaceSettingsScreen />;
 
 /** 画面の MindStella のセッションの状態の応答 */
-type SessionReply = { status: string; account: string | null; specified_account: string | null };
+type SessionReply = { status: string; account: string | null; specified_account: string | null; last_error?: string | null };
 
 const RUNNING: SessionReply = { status: "running", account: "~/.claude-mindstella", specified_account: null };
 
@@ -26,8 +26,8 @@ const OVER_ACCOUNT = `/home/very-long-user-name/${"nested-folder-without-any-bre
 /** 見つからないアカウントの応答 */
 const notFound = (account: string) => () =>
   HttpResponse.json(
-    { type: "about:blank", title: "Not Found", status: 404, detail: `アカウントが見つかりません: ${account}`, stage: "account" },
-    { status: 404, headers: { "Content-Type": "application/problem+json" } },
+    { type: "about:blank", title: "Unprocessable Content", status: 422, detail: `アカウントが見つかりません: ${account}`, stage: "account" },
+    { status: 422, headers: { "Content-Type": "application/problem+json" } },
   );
 
 const accepted = () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 });
@@ -124,6 +124,17 @@ export const AccountMissing: Story = {
     const canvas = await openAndType(canvasElement, "~/.claude-missing");
     await userEvent.click(canvas.getByRole("button", { name: "再起動" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent("アカウントが見つかりません");
+  },
+};
+
+/** 異常: 切り替え先のアカウントを借りられず、前のアカウントで起動し直した。使用中のアカウントの下に警告と理由を出す */
+export const SwitchFailed: Story = {
+  beforeEach: () => {
+    respond({ session: { ...RUNNING, last_error: `account_switch: ${TARGET}を借りられなかったため、前の指定で起動した: 指定したアカウントは claude-balancer の設定にありません` } });
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(await canvas.findByText("切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。")).toBeInTheDocument();
   },
 };
 

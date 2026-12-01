@@ -116,7 +116,7 @@ export const SessionAccountField = ({ account, specified, restarting, error, swi
           <Icon name="alert" className="mt-0.5 size-4 flex-none text-st-review" />
           <div className="flex min-w-0 flex-col gap-0.5">
             <span>切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。</span>
-            <span className="wrap-anywhere text-xs text-muted-foreground">{switchFailure}</span>
+            <span className="text-xs wrap-anywhere text-muted-foreground">{switchFailure}</span>
           </div>
         </div>
       )}

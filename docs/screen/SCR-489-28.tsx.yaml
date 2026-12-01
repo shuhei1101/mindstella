@@ -112,7 +112,7 @@ elements:
   - name: 使用中のアカウント
     kind: label
     position: MindStella のセッション
-    description: 「使用中のアカウント」の下に設定のフォルダの絶対パスを等幅で出し、右に `specified_account` があれば「指定したアカウント」、無ければ「自動で選んだアカウント」を添える。`account` が `null` なら「MindStella のセッションがありません」を出す。長いパス（200 文字まで）は区画の幅で折り返す
+    description: 「使用中のアカウント」の下に設定のフォルダの絶対パスを等幅で出し、右に `specified_account` があれば「指定したアカウント」、無ければ「claude-balancer が選んだアカウント」を添える。`account` が `null` なら「なし」を出し、添え書きを出さない。長いパスは区画の幅で折り返す
     label: 使用中のアカウント
     io: 表示
     source: 画面の MindStella のセッションの状態.account・specified_account
@@ -125,14 +125,14 @@ elements:
     description: 上下の矢印のアイコンと文字のボタン。切り替えのフォームを区画の中に開く。再起動を依頼してから起動中に戻るまでは、アイコンを回転するスピナーにして文言を「再起動中」にする
     label: アカウント切り替え
     visible_when: 切り替えのフォームを開いていない
-    enabled_when: '`status` が `restarting` でない'
+    enabled_when: '`account` が `null` でなく、`status` が `restarting` でない'
     status: planned
     introduced:
       pr: 763
   - name: 切り替え先のアカウント
     kind: input
     position: MindStella のセッション > 切り替えのフォーム
-    description: Claude Code の設定のフォルダを 1 行で入力する。フォームを開いたらフォーカスを移す。再起動が断られたときは、欄の下に理由（`stage` が `account` なら「入力したアカウントのフォルダがありません。」、ほかは応答の `detail`）をマーカーつきで出し、入力を変えると削除する。欄の幅より長い値は欄の中で横にスクロールする
+    description: Claude Code の設定のフォルダを 1 行で入力する。フォームを開いたらフォーカスを移す。再起動が断られたときは、欄の下に応答の `detail` をマーカーつきで出し、入力を変えると削除する。欄の幅より長い値は欄の中で横にスクロールする
     label: 切り替え先のアカウント
     io: 入力
     type: 文字列
