@@ -875,6 +875,14 @@ files:
   - tool:react
   - tool:storybook
   - topic:ストーリー
+- path: src/shared/components/choice-mark.test.tsx
+  name: 案の選択のマーカーの単体テスト
+  description: 案の選択のマーカーがチェックのピルを読み上げ名つきで描くことを確かめる単体テスト。案の選択のマーカーの振る舞いを変えるときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-756-1
+    type: tests
 - path: src/shared/components/choice-mark.tsx
   name: 案の選択のマーカー
   description: 利用者が案を選んだ検討事項に、一覧のボード・表で出すマーカー。案の選択のマーカーを変更するときに参照する。

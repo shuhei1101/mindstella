@@ -20,71 +20,53 @@ const cardOf = (key: string): HTMLElement => {
 };
 
 describe("OptionList", () => {
-  // この案を選ぶから一言を添えて確定する（正常系）
+  // 「選択」のトグルで案を選ぶ（正常系）
   test("option_list_when_choose", async () => {
     // 準備
     const user = userEvent.setup();
     const onChoose = vi.fn<(choice: OptionChoice) => void>();
     render(<OptionList options={OPTIONS} previous={null} onChoose={onChoose} />);
+    const toggle = within(cardOf("B")).getByRole("button", { name: "案 B を選ぶ" });
+    // 検証
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
     // 実行
-    await user.click(within(cardOf("B")).getByRole("button", { name: /選ぶ/ }));
-    const input = within(cardOf("B")).getByRole("textbox");
-    // 検証（入力欄にフォーカスが移る）
-    expect(input).toHaveFocus();
-    // 実行
-    await user.type(input, "  費用を優先する ");
-    await user.click(within(cardOf("B")).getByRole("button", { name: "この案を選ぶ" }));
+    await user.click(toggle);
     // 検証
     expect(onChoose).toHaveBeenCalledTimes(1);
-    expect(onChoose).toHaveBeenCalledWith({ key: "B", note: "費用を優先する" });
-  });
-
-  // 空白だけの一言は note を持たない（正常系）
-  test("option_list_when_choose_without_note", async () => {
-    // 準備
-    const user = userEvent.setup();
-    const onChoose = vi.fn<(choice: OptionChoice) => void>();
-    render(<OptionList options={OPTIONS} previous={null} onChoose={onChoose} />);
-    // 実行
-    await user.click(within(cardOf("B")).getByRole("button", { name: /選ぶ/ }));
-    await user.type(within(cardOf("B")).getByRole("textbox"), "   ");
-    await user.click(within(cardOf("B")).getByRole("button", { name: "この案を選ぶ" }));
-    // 検証
     expect(onChoose).toHaveBeenCalledWith({ key: "B" });
   });
 
-  // 送信前の選択は破線で、一言を編集・選択を取り消すを出す（正常系）
+  // 送信前の選択は破線の枠線で、トグルをもう一度押すと取り消す（正常系）
   test("option_list_when_chosen", async () => {
     // 準備
     const user = userEvent.setup();
     const onCancelChoice = vi.fn<() => void>();
     render(<OptionList options={OPTIONS} previous={null} choice={{ key: "B" }} onChoose={vi.fn()} onCancelChoice={onCancelChoice} />);
     const card = cardOf("B");
+    const toggle = within(card).getByRole("button", { name: "案 B を選んでいます（未送信）" });
     // 検証
-    expect(card).toHaveClass("border-dashed");
-    expect(within(card).getByText("選択済み")).toBeInTheDocument();
-    expect(within(card).getByText("（未送信）")).toHaveClass("sr-only");
-    expect(within(card).getByText("一言なし")).toBeInTheDocument();
+    expect(card).toHaveClass("outline-dashed");
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(within(card).queryByRole("textbox")).not.toBeInTheDocument();
+    expect(within(card).queryByText("選択済み")).not.toBeInTheDocument();
     // 実行
-    await user.click(within(card).getByRole("button", { name: "選択を取り消す" }));
+    await user.click(toggle);
     // 検証
     expect(onCancelChoice).toHaveBeenCalledTimes(1);
   });
 
-  // 送信済みの選択は実線で、一言を編集・選択を取り消すを出さない（正常系）
+  // 送信済みの選択は実線で、トグルを押せない（正常系）
   test("option_list_when_sent", () => {
     // 準備・実行
-    render(<OptionList options={OPTIONS} previous={null} choice={{ key: "B", note: "費用を優先する", sent: true }} onChoose={vi.fn()} onCancelChoice={vi.fn()} />);
+    render(<OptionList options={OPTIONS} previous={null} choice={{ key: "B", sent: true }} onChoose={vi.fn()} onCancelChoice={vi.fn()} />);
     const card = cardOf("B");
     // 検証
-    expect(card).not.toHaveClass("border-dashed");
-    expect(within(card).getByText("（送信済み）")).toHaveClass("sr-only");
-    expect(within(card).queryByRole("button", { name: "一言を編集" })).not.toBeInTheDocument();
-    expect(within(card).queryByRole("button", { name: "選択を取り消す" })).not.toBeInTheDocument();
-    expect(within(cardOf("A")).getByRole("button", { name: "案 A を選ぶ" })).toBeInTheDocument();
+    expect(card).not.toHaveClass("outline-dashed");
+    expect(within(card).getByRole("button", { name: "案 B を選んでいます（送信済み）" })).toBeDisabled();
+    expect(within(cardOf("A")).getByRole("button", { name: "案 A を選ぶ" })).toBeEnabled();
   });
 
-  // onChoose を指定しないときと差分の表示の間は選ぶ操作を出さない（正常系）
+  // onChoose を渡さないときと差分の表示の間はトグルを出さない（正常系）
   test.each([
     { name: "without_on_choose", previous: null, onChoose: undefined },
     { name: "diff", previous: OPTIONS, onChoose: vi.fn() },
@@ -92,6 +74,6 @@ describe("OptionList", () => {
     // 準備・実行
     render(<OptionList options={OPTIONS} previous={previous} {...(onChoose === undefined ? {} : { onChoose })} />);
     // 検証
-    expect(screen.queryByRole("button", { name: /選ぶ/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /を選/ })).not.toBeInTheDocument();
   });
 });

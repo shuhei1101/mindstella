@@ -124,4 +124,20 @@ describe("ItemCard", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(onOpen).not.toHaveBeenCalled();
   });
+
+  // chosen に含むカードだけに案の選択のマーカーを出す（正常系）
+  test.each([
+    { name: "chosen", id: "D-1", expected: true },
+    { name: "not_chosen", id: "D-2", expected: false },
+  ])("item_card_when_chosen ($name)", ({ id, expected }) => {
+    // 準備
+    const item: Item = { id, title: "保存先を決める", created: "2026-11-01", updated: "2026-11-01" };
+    // 実行
+    render(<ItemCard index={buildIndex(RECORDS as unknown as MindmapData)} lookup={sampleRecordLookup} item={item} meta={[]} links={[]} selected={false} marks={undefined} comments={{ [id]: 3 }} chosen={new Set(["D-1"])} edit={null} onOpen={vi.fn()} />);
+    // 検証
+    const mark = screen.queryByText("案を選択済み");
+    expect(mark !== null).toBe(expected);
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(mark === null || (mark.compareDocumentPosition(screen.getByText("3")) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+  });
 });
