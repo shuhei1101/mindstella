@@ -16,7 +16,7 @@ tasks:
     updated_at: '2026-11-28T13:18:19.884047+00:00'
   - process: PoC 検証
     status: done
-    note: 成立。mdmark develop（537cea76、mdmark#839 を含む）で全ての観点が成立（計画書『プレビュー』の `## PoC 結果`）。前回（75017230）は不成立
+    note: mdmark develop（537cea76）で、表・ボード・図の拡大・コメントの一覧は成立。選んだ箇所へのコメントは `<mdmark-comments>` が自分の入力欄で受けるため、今の入力欄の機能が失われる（計画書『プレビュー』の `## PoC 結果`）
     updated_by: planner
     updated_at: '2026-12-01T09:37:12.361910+00:00'
   - process: 複合ユースケース設計
