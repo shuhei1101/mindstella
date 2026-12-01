@@ -18,7 +18,7 @@ import yaml
 
 from playwright.sync_api import Page, Route, expect
 from preview_fixture_types import BODY_WITH_DIAGRAM, WritePreview, WriteReviewPreview
-from preview_embedded_files_helpers import EMBEDDED_FILES_BODY, put_embedded_files
+from preview_embedded_files_helpers import CLIP_MP4, EMBEDDED_FILES_BODY, put_embedded_files
 from preview_spa_helpers import SPA_CONTENT_SELECTOR, SPA_RENDER_TIMEOUT_MS, open_spa, spa_url, watch_console
 from workspace_fixtures import (
     PORT_ENV,
@@ -1347,40 +1347,67 @@ def test_normal_when_code_blocks(make_workspace: MakeWorkspace, make_item: MakeI
     assert errors.exceptions == []
 
 
-# 表のセルの中に動画を埋め込んだ資料の本文
-TABLE_CELL_MEDIA_BODY = "| 場面 | 動画 |\n| --- | --- |\n| 試し | ![動画](../files/clip.mp4) |\n"
+# 表のセルの中に音声を埋め込んだ資料の本文（「今」は配置し、「無い」は配置しない）
+TABLE_CELL_MEDIA_BODY = "| 場面 | 音声 |\n| --- | --- |\n| 今 | ![今](../files/se-now.m4a) |\n| 無い | ![無い](../files/missing.m4a) |\n"
 
 
 def test_normal_when_media_in_table_cell(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
-    """表のセルの中の動画の再生のボタンが配信のパスを指し、押すと再生のダイアログで読み込む（正常系）。"""
+    """表のセルの中の再生のボタンが配信のパスを指し、押すまで要求せず、押すとダイアログで再生し、ファイルが無いときは再生のボタンの後ろに警告を出す（正常系）。"""
     # 準備
     root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": TABLE_CELL_MEDIA_BODY})
-    put_embedded_files(root)
+    files = root / "files"
+    files.mkdir(parents=True, exist_ok=True)
+    (files / "se-now.m4a").write_bytes(CLIP_MP4)
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
     workspace_base = urlsplit(served.data["url"]).path.rsplit("/", 1)[0]
+    requested: list[str] = []
+    page.on("request", lambda request: requested.append(urlsplit(request.url).path) if "/files/" in request.url else None)
     open_spa(page, served.data["url"], "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
-    opener = panel.locator("td button.mdmark-media-open")
-    expect(opener).to_have_attribute("data-media-src", f"{workspace_base}/files/clip.mp4", timeout=UPDATE_TIMEOUT_MS)
+    now = panel.locator("td button.mdmark-media-open").nth(0)
+    missing = panel.locator("td button.mdmark-media-open").nth(1)
+    expect(now).to_have_attribute("data-media-src", f"{workspace_base}/files/se-now.m4a", timeout=UPDATE_TIMEOUT_MS)
+    expect(missing).to_have_attribute("data-media-src", f"{workspace_base}/files/missing.m4a")
+    # 検証（押す前は要求しない）
+    assert requested == []
     # 実行
-    opener.click()
+    now.click()
     # 検証
-    video = page.locator("dialog.mdmark-media-modal video")
-    expect(video).to_have_attribute("src", f"{workspace_base}/files/clip.mp4")
-    page.wait_for_function("(v) => v.readyState >= 1 && v.error === null", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    audio = page.locator("dialog.mdmark-media-modal audio")
+    expect(audio).to_have_attribute("src", f"{workspace_base}/files/se-now.m4a")
+    page.wait_for_function("(a) => a.readyState >= 1 && a.error === null", arg=audio.element_handle(), timeout=UPDATE_TIMEOUT_MS)
     expect(panel.locator(".embed-warning")).to_have_count(0)
+    # 実行
+    page.keyboard.press("Escape")
+    expect(page.locator("dialog.mdmark-media-modal")).to_have_count(0)
+    missing.click()
+    # 検証
+    warning = panel.locator("td .embed-warning")
+    expect(warning).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
+    expect(warning).to_contain_text("ファイルが見つかりません。本文のパス: ../files/missing.m4a")
+    assert missing.evaluate("(button) => button.nextElementSibling?.classList.contains('embed-warning') === true")
+
+
+# 資料 A-30 の ID を持つ検討事項 D-1 の本文
+LOCATE_LINK_BODY = "資料 A-30 を参照する。\n"
 
 
 def test_normal_when_locate_in_list(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
     """本文のリンクで開いた資料を「一覧で場所を表示する」で、資料の画面の既定の表示形式の一覧に移して画面に入れる（正常系）。"""
     # 準備
     docs = [make_item(f"A-{n}", updated=f"2026-11-{31 - n:02d}T00:00:00+00:00") for n in range(1, 31)]
-    root = make_workspace(make_item("D-1"), *docs)
+    root = make_workspace(make_item("D-1", body="../docs/D-1.mark.md"), *docs, bodies={"D-1.mark.md": LOCATE_LINK_BODY})
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"], "?tab=decisions&view=board&f.status=%E6%9C%AA%E6%B1%BA%E5%AE%9A&id=A-30")
+    open_spa(page, served.data["url"], "?tab=decisions&view=board&f.status=%E6%9C%AA%E6%B1%BA%E5%AE%9A&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
+    # 実行
+    panel.get_by_role("link", name="A-30").first.click()
+    # 検証
+    expect(page).to_have_url(re.compile(r"id=A-30"))
+    params = dict(re.findall(r"[?&]([^=&]+)=([^&]*)", page.url))
+    assert params.get("tab") == "decisions"
     before = page.evaluate("history.length")
     # 実行
     panel.get_by_role("button", name="一覧で場所を表示する").click()
