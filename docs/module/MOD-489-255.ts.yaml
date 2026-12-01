@@ -1,0 +1,231 @@
+id: MOD-489-255
+title: プレビュー / voice-persist
+lead: 録音の断片と録音を始めた入力欄をブラウザの IndexedDB に残し、読み込み直した後に戻す。録音中のタブは Web Locks API で録音の ID のロックを持つ。
+constants:
+  - name: VOICE_DB_NAME
+    title: 録音のデータベースの名前
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    summary: IndexedDB のデータベースの名前。バージョンは 1 で、`recordings`・`chunks` の 2 つのオブジェクトストアを持つ
+    value: "'mindstella-voice'"
+  - name: VOICE_LOCK_PREFIX
+    title: 録音のロックの名前の頭
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    summary: Web Locks API のロックの名前は `{VOICE_LOCK_PREFIX}{録音の ID}`
+    value: "'mindstella-voice:'"
+  - name: RECORDING_PERSIST_SIZE_LIMIT
+    title: 端末に残す録音の大きさの上限
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    summary: 1 つの録音の断片の合計の上限（バイト。非機能要件 NFR-37）
+    value: '80000000'
+data_models:
+  - name: PersistedRecording
+    title: 残した録音
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    summary: '`recordings` の 1 件（キーは `id`）。録音を始めた入力欄と進みを持つ'
+    properties:
+      - name: id
+        type: string
+        description: 録音の ID（`crypto.randomUUID()`）
+      - name: workspace
+        type: string
+        description: ワークスペースの ID（`workspaceIdOf()`）。開いたワークスペースの録音だけを戻す
+      - name: key
+        type: string
+        description: 入力欄の識別（voice-store の `session.key`）
+      - name: destination
+        type: VoiceDestination
+        description: 向けた先と開く画面（voice-store の `session.destination`）
+      - name: label
+        type: string
+        description: トップバーに出す入力欄の名前
+      - name: selection
+        type: '{start: number, end: number}'
+        description: マイクを押したときの選んだ範囲
+      - name: mimeType
+        type: string
+        description: '`MediaRecorder.mimeType`。断片をつなぐときの Blob の型'
+      - name: phase
+        type: "'recording' | 'paused'"
+        description: 最後に残したときの段階
+      - name: elapsed
+        type: number
+        description: 最後に残したときの経過の秒数
+      - name: bytes
+        type: number
+        description: 残した断片の合計（バイト）
+      - name: chunks
+        type: number
+        description: 残した断片の数（次の断片の連番）
+      - name: startedAt
+        type: number
+        description: 録音を始めた時刻（`Date.now()`）。戻す対象が 2 つ以上あるときに始めた順に並べる
+  - name: PersistedChunk
+    title: 残した断片
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    summary: '`chunks` の 1 件（キーは `[id, seq]`）。音声を ArrayBuffer で持つ'
+    properties:
+      - name: id
+        type: string
+        description: 録音の ID
+      - name: seq
+        type: number
+        description: 0 からの連番
+      - name: data
+        type: ArrayBuffer
+        description: 断片の音声（`BlobEvent.data.arrayBuffer()`）。WebKit で Blob を値にできないため ArrayBuffer で持つ（外部ライブラリ『@vitest/browser-playwright』の制約）
+  - name: PersistHandle
+    title: 録音の保存のハンドル
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    summary: '`beginPersist` が返却する、録音中の 1 回分の書き込みのハンドル。書き込みは受け取った順に 1 つずつ行う'
+    properties:
+      - name: id
+        type: string
+        description: 録音の ID
+      - name: append
+        type: '(chunk: Blob, progress: {phase, elapsed}) => Promise<PersistResult>'
+        description: 断片を次の連番で残し、`recordings` の `phase`・`elapsed`・`bytes`・`chunks` を同じトランザクションで書き換える
+      - name: update
+        type: '(progress: {phase, elapsed}) => Promise<PersistResult>'
+        description: 断片を追加せずに `phase`・`elapsed` だけを書き換える（一時停止・再開）
+      - name: remove
+        type: () => Promise<void>
+        description: '`removePersisted(id)` と同じく削除し、ロックを解く'
+enums:
+  - name: PersistResult
+    title: 残した結果
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    summary: 書き込みの結果
+    values:
+      - value: saved
+        title: 残した
+        description: 断片と進みを残した
+      - value: over-limit
+        title: 上限を超える
+        description: 合計が `RECORDING_PERSIST_SIZE_LIMIT` を超えるため、その断片と以降を残さない。それまでに残した断片は削除しない
+      - value: failed
+        title: 残せない
+        description: IndexedDB を開けない・書き込めない（容量を超えた・プライベートブラウズなど）。以降の断片も残さない
+functions:
+  - name: beginPersist
+    title: 録音の保存を始める
+    kind: 関数
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    is_async: true
+    summary: '録音の ID を振り、`navigator.locks.request(ロックの名前, () => 解くまで待つ Promise)` でロックを持ってから、`recordings` に入力欄と `phase: recording`・`elapsed: 0`・`bytes: 0`・`chunks: 0` を書き込む。開けない・書き込めない・`navigator.locks` が無いときはロックを解いて null を返却する'
+    args:
+      - name: meta
+        type: '{workspace, key, destination, label, selection, mimeType}'
+        required: true
+        description: 録音を始めた入力欄と `MediaRecorder.mimeType`
+    returns:
+      type: Promise<PersistHandle | null>
+      description: 書き込みのハンドル。残せないときは null
+    unit_tests:
+      - name: test_begin_persist
+        case: 正常
+        summary: 断片を連番で残し、進みを書き換える
+        condition: '一意の名前のデータベース。`beginPersist` の後に 3 バイトの断片を 2 つ `append` し、`update({phase: paused, elapsed: 2})` を呼ぶ'
+        mock: なし（実ブラウザーの IndexedDB と Web Locks）
+        expected: '`append` が 2 回とも `saved`、ロックを解いた後の `listPersisted` の 1 件が `chunks: 2`・`bytes: 6`・`phase: paused`・`elapsed: 2`、`loadPersistedAudio` の音声が 6 バイトで `mimeType` の型'
+      - name: test_begin_persist_when_over_limit
+        case: 異常
+        summary: 上限を超える断片から残さない
+        condition: 上限を小さい値で渡し、上限ちょうどまでの断片と、超える断片、その後の断片を `append` する
+        mock: なし
+        expected: '`saved`・`over-limit`・`over-limit`。残った断片は上限ちょうどまでの分だけ'
+      - name: test_begin_persist_when_unavailable
+        case: 異常
+        summary: IndexedDB を開けないときは null を返却し、ロックを残さない
+        condition: '`indexedDB.open` が失敗するように差し替える'
+        mock: '`indexedDB.open`（`vi.spyOn`）'
+        expected: null を返却し、`navigator.locks.query()` の `held` に録音のロックが無い
+  - name: listPersisted
+    title: 戻す対象の録音を挙げる
+    kind: 関数
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    is_async: true
+    summary: '`recordings` のうち、ワークスペースが一致し、`navigator.locks.request(ロックの名前, {ifAvailable: true})` でロックを取れたものを `startedAt` の順に返却する。取ったロックは `release` を呼ぶまで持ち続ける。断片が 0 個の録音は削除して返却しない。開けないときは空を返却する'
+    args:
+      - name: workspace
+        type: string
+        required: true
+        description: 開いたワークスペースの ID
+    returns:
+      type: 'Promise<{recording: PersistedRecording, release: () => void}[]>'
+      description: 戻す対象と、取ったロックを解く関数
+    unit_tests:
+      - name: test_list_persisted
+        case: 正常
+        summary: 開いたワークスペースの、ロックを取れる録音だけを始めた順に返却する
+        condition: ワークスペース W1 の録音 A（先に始めた）・B・C（ロックを別に持ったまま）と、W2 の録音 D を残してから `listPersisted(W1)`
+        mock: なし
+        expected: A・B の順で返り、C・D を返却しない。C・D は削除されていない
+      - name: test_list_persisted_when_empty_chunks
+        case: 正常
+        summary: 断片が 0 個の録音は削除して返却しない
+        condition: '`beginPersist` だけしてロックを解いた録音'
+        mock: なし
+        expected: 空を返却し、`recordings` に残らない
+  - name: loadPersistedAudio
+    title: 残した音声をつなぐ
+    kind: 関数
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    is_async: true
+    summary: '`chunks` を `IDBKeyRange.bound([id, 0], [id, Infinity])` で連番の順に取得し、`new Blob(data の並び, {type: mimeType})` の 1 つの音声にする'
+    args:
+      - name: recording
+        type: PersistedRecording
+        required: true
+        description: 戻す録音
+    returns:
+      type: Promise<Blob>
+      description: つないだ音声
+    unit_tests:
+      - name: test_load_persisted_audio
+        case: 正常
+        summary: 連番の順につなぐ
+        condition: '`abc`・`def` の断片を順に残した録音'
+        mock: なし
+        expected: '`text()` が `abcdef`、`type` が `mimeType`'
+  - name: removePersisted
+    title: 残した録音を削除する
+    kind: 関数
+    container: frontend/src/shared/adapters/voice-persist.ts
+    usecase: 音声でコメントする
+    is_async: true
+    summary: '`recordings` の 1 件と `chunks` の `[id, *]` を 1 つのトランザクションで削除する。開けないときは何もしない'
+    args:
+      - name: id
+        type: string
+        required: true
+        description: 録音の ID
+    returns:
+      type: Promise<void>
+      description: '-'
+    unit_tests:
+      - name: test_remove_persisted
+        case: 正常
+        summary: その録音だけを削除する
+        condition: 録音 A・B を残して A を削除する
+        mock: なし
+        expected: '`recordings` と `chunks` に A が無く、B は残る'
+test_files: []
+notes:
+  単体テスト: '同じフォルダの `voice-persist.browser.test.ts` に配置し、単体テストのブラウザーのプロジェクト（Chromium と WebKit）で回す（外部ライブラリ『@vitest/browser-playwright』、作業 PR #778 の確認ログ）。データベースの名前と上限は内部の引数で差し替え、テストごとに一意の名前にする'
+  書き込みの順: 断片は `dataavailable` を受けた順に、前の書き込みの Promise につないで 1 つずつ書き込む（連番を飛ばさない）。ページを離れるとき（`pagehide`・`beforeunload`）には書き込まない（PoC で完了しないと分かったため）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 録音を IndexedDB に残すモジュール（`voice-persist.ts`） | IndexedDB・indexedDB・persist・保存・storage・localStorage | 端末の保存領域へ書き込むストア（`prefs-store.ts`・`panel-width-store.ts` など、localStorage） | 既存は localStorage の小さい値だけで、音声の断片とトランザクションを扱えないため別途新規作成する。IndexedDB を使用する既存のコードは無い |
+    | 録音中のタブのロック | navigator.locks・lock・ロック・BroadcastChannel | なし | 新規作成する |
+visibility: internal
