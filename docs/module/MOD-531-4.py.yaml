@@ -760,7 +760,7 @@ functions:
     usecase: MindStella のセッションを再起動する
     scope: public
     summary: 'IF-582-1 の受け付け。ワークスペースごとの鍵の中でクローズ済み・`stopping`・`restarting` を断り、`status` を `restarting`、`restart_reason` を契機、契機が `api` なら `close_pending` を偽にして、止めて起動する工程を別のスレッドで始める。`account` があれば、同じ鍵の中で `_expand_account` したフォルダが無ければ 422（`stage: account`）を送出し、あれば切り替えの前の `state.read_specified_account` を別のスレッドへ指定してから `state.set_specified_account` で書き換える'
-    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`EXEC_EXIT_WAIT_SEC` まで tmux のセッションが閉じるのを待つ（過ぎたら `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `specified_account` を `None` にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。起動の前に `state.read_specified_account` を `session.json` の `specified_account` にコピーする。`check_launch_options`・`resume_id_for`（`resume` が偽なら呼ばず `None`）の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し、準備ができたら `running` にして `restart_reason`・`last_error` を戻す。`account` で切り替えた起動が `account` の段階で失敗したら、`release_on_limit` によらず `state.set_specified_account` で切り替えの前の値に戻してペインを閉じ、前の指定で 1 回だけ再起動し、準備ができても `last_error` を `{ACCOUNT_SWITCH_STAGE}: {切り替え先}を借りられなかったため、前の指定で起動した: {標準エラー}` のままにする。それ以外で `--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`state.set_specified_account` で `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
+    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`EXEC_EXIT_WAIT_SEC` まで tmux のセッションが閉じるのを待つ（過ぎたら `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `_release_specified_account`（`state.set_specified_account` で `account.json` と `session.json` を `None`）にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。起動の前に（利用上限・しきい値の解除の後に）`state.read_specified_account` を `session.json` の `specified_account` にコピーする。`check_launch_options`・`resume_id_for`（`resume` が偽なら呼ばず `None`）の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し、準備ができたら `running` にして `restart_reason`・`last_error` を戻す。`account` で切り替えた起動が `account` の段階で失敗したら、`release_on_limit` によらず `state.set_specified_account` で切り替えの前の値に戻してペインを閉じ、前の指定で 1 回だけ再起動し、準備ができても `last_error` を `{ACCOUNT_SWITCH_STAGE}: {切り替え先}を借りられなかったため、前の指定で起動した: {標準エラー}` のままにする。それ以外で `--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`state.set_specified_account` で `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
     side_effects: '`session.json` を書き換え、tmux のセッションを再作成する。停止の通知を呼ぶ'
     args:
       - name: workspace_id
@@ -1057,6 +1057,68 @@ functions:
     returns:
       type: str
       description: 絶対パス
+  - name: _release_specified_account
+    title: 指定したアカウントを解除する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: MindStella のセッションを再起動する
+    scope: internal
+    summary: 利用上限・しきい値の契機で、`release_on_limit` が真なら `_set_specified_account` で指定を `None` にし、偽なら再起動せずに止める。指定が無ければ何もしない
+    args:
+      - name: ctx
+        type: ServerContext
+        required: true
+        passing: positional
+        description: 状態のフォルダ・ホームの設定
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: MindStella のセッションの ID
+      - name: reason
+        type: str
+        required: true
+        passing: positional
+        description: 契機（`rate_limit`・`usage_threshold`）
+    returns:
+      type: None
+      description: なし
+  - name: _set_specified_account
+    title: 指定したアカウントを書き換える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: MindStella のセッションを再起動する
+    scope: internal
+    summary: '`state.set_specified_account` で `account.json` と `session.json` の `specified_account` を同じ鍵の中で書き換える（`state.update_session` で `session.json` だけを書き換えていた処理を置き換える）。解除・借りられないときの解除・切り替えの前への戻しは全てこの関数を呼ぶ'
+    args:
+      - name: ctx
+        type: ServerContext
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: session_id
+        type: str
+        required: true
+        passing: positional
+        description: MindStella のセッションの ID
+      - name: specified
+        type: str | None
+        required: true
+        passing: positional
+        description: 書き換える値。`None` は解除
+    returns:
+      type: None
+      description: なし
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの

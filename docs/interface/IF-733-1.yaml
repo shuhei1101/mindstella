@@ -37,7 +37,7 @@ response:
     example: /home/user/.claude-account-b
   - name: specified_account
     type: str | None
-    description: ワークスペースのアカウントの指定（`account.json` の `specified_account`）。画面はこれがあれば「指定したアカウント」、無ければ「自動で選んだアカウント」と添える
+    description: ワークスペースのアカウントの指定（`account.json` の `specified_account`）。画面はこれがあれば「指定したアカウント」、無ければ「claude-balancer が選んだアカウント」と添える
     notes: '`account.json` が無ければ `null`'
 status_codes:
   - code: '200'
