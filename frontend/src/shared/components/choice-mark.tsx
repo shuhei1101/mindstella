@@ -4,7 +4,7 @@ import { Icon } from "@/shared/components/icon";
 const SPOKEN = "案を選択済み";
 
 export const ChoiceMark = () => (
-  <span title={SPOKEN} className="inline-flex items-center rounded-full border border-primary px-1 text-xs text-primary">
+  <span title={SPOKEN} className="inline-flex h-4.5 items-center rounded-full border border-mark-line bg-mark-weak px-1.5 text-xs text-mark">
     <Icon name="check" className="size-3" />
     <span className="sr-only">{SPOKEN}</span>
   </span>

@@ -32,7 +32,7 @@ const resultOf = (option: Option | undefined): string | null => {
 const KEY_ICON_CLASS = "grid size-6 flex-none place-items-center rounded-full bg-muted font-mono text-small font-semibold text-foreground";
 
 /** 推奨・採用・不採用のバッジ */
-const BADGE_CLASS = "mt-0.5 inline-flex h-5 flex-none items-center gap-0.5 rounded-control border px-1.5 text-xs";
+const BADGE_CLASS = "inline-flex h-6 flex-none items-center gap-0.5 rounded-control border px-1.5 text-xs";
 
 /** 利用者が選んだ案（送信前のレビュー中。AI の採用とは別） */
 export type OptionChoice = { key: string; sent?: boolean };
@@ -57,7 +57,7 @@ const ChooseToggle = ({ optionKey, chosen, sent, onChoose, onCancel }: { optionK
     aria-label={chosen ? `案 ${optionKey} を選んでいます${sent ? "（送信済み）" : "（未送信）"}` : `案 ${optionKey} を選ぶ`}
     title={chosen ? (sent ? "送信済みの選択" : "選択を取り消す") : "この案を選ぶ"}
     disabled={chosen && sent}
-    className={cn("h-6 flex-none gap-0.5 px-1.5 text-xs", chosen && "border-primary bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-100")}
+    className={cn("h-6 flex-none gap-0.5 px-1.5 text-xs font-normal", chosen && "border-primary bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-100")}
     onClick={() => {
       if (chosen) onCancel?.();
       else onChoose({ key: optionKey });
