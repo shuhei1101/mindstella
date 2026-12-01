@@ -2362,3 +2362,61 @@ def test_favorite_star(page: Page, write_preview: WritePreview, make_item: MakeI
         star.click()
     # 検証
     expect(star).to_have_attribute("aria-pressed", "false")
+
+
+# 見出しの「一覧で場所を表示する」の読み上げの名前
+LOCATE_NAME = "一覧で場所を表示する"
+
+
+@pytest.mark.parametrize(
+    ("search", "settings", "title"),
+    [
+        pytest.param("?tab=decisions&id=A-3", None, LOCATE_NAME, id="enabled"),
+        pytest.param("?tab=decisions&id=A-3", {"display": {"visible_kinds": ["decisions", "tasks"]}}, "表示しない種類のため、一覧で場所を表示できません。", id="hidden"),
+        pytest.param("?tab=docs&f.status=%E5%AE%8C%E6%88%90&id=A-3", None, "絞り込みで一覧から除外されているため、一覧で場所を表示できません。", id="filtered"),
+    ],
+)
+def test_locate_button(
+    page: Page,
+    write_preview: WritePreview,
+    make_item: MakeItem,
+    valid_settings: dict[str, Any],
+    search: str,
+    settings: dict[str, Any] | None,
+    title: str,
+) -> None:
+    """見出しの「一覧で場所を表示する」は切り替えの後・星の前に出て、押せないときは aria-disabled と理由のツールチップを持つ（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1"), make_item("A-3", status="下書き"), settings=None if settings is None else {**valid_settings, **settings})
+    # 実行
+    open_spa(page, url, search)
+    panel = page.get_by_role("complementary", name="詳細")
+    button = panel.get_by_role("button", name=LOCATE_NAME)
+    # 検証
+    expect(button).to_have_attribute("title", title)
+    if title == LOCATE_NAME:
+        expect(button).not_to_have_attribute("aria-disabled", "true")
+    else:
+        expect(button).to_have_attribute("aria-disabled", "true")
+        # aria-disabled のボタンは操作できる状態を待たずに押す
+        button.click(force=True)
+        expect(page).to_have_url(re.compile(re.escape(search.split("&")[0])))
+    star = panel.get_by_role("button", name=re.compile("お気に入りに登録"))
+    assert button.evaluate("(b, s) => Boolean(b.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING)", star.element_handle())
+
+
+def test_locate_button_hidden_when_full_or_editing(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """詳細の全画面と編集の表示では「一覧で場所を表示する」を出さない（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1"))
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    expect(panel.get_by_role("button", name=LOCATE_NAME)).to_be_visible()
+    # 実行
+    panel.get_by_role("button", name="編集する").click()
+    # 検証
+    expect(panel.get_by_role("button", name=LOCATE_NAME)).to_have_count(0)
+    # 実行
+    open_spa(page, url, "?tab=decisions&id=D-1&full=1")
+    # 検証
+    expect(page.get_by_role("button", name=LOCATE_NAME)).to_have_count(0)

@@ -1,0 +1,657 @@
+$ npx vitest run frontend/src/shared/core/body-links.test.ts frontend/src/shared/hooks/use-preview-search.test.tsx frontend/src/shared/stores/list-order-store.test.ts frontend/src/features/detail/detail-panel/components/detail-header.test.tsx frontend/src/features/docs/docs/components/doc-cards.test.tsx frontend/src/shared/components/table.test.tsx frontend/src/features/comments/thread/thread-view.test.tsx frontend/src/shared/components/list-screen.test.tsx frontend/src/features/detail/detail-panel/detail-panel.test.tsx
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-media-button-thread-header-pr-docs-locate
+
+ ❯ frontend/src/shared/components/table.test.tsx (6 tests | 1 failed) 509ms
+   ❯ Table (6)
+     × table_when_selected 23ms
+ ❯ frontend/src/shared/core/body-links.test.ts (18 tests | 2 failed) 1306ms
+   ❯ resolveFileSources (2)
+     × resolve_file_sources_when_media_opener 9ms
+   ❯ watchEmbedFailures (2)
+     × watch_embed_failures_when_media_opener 1011ms
+stderr | frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView > thread_view_when_long_target
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ❯ frontend/src/shared/stores/list-order-store.test.ts (5 tests | 1 failed) 15ms
+   ❯ useListOrderStore (1)
+     × list_order_store_when_locate 4ms
+stderr | frontend/src/shared/components/list-screen.test.tsx > ListScreen locate > list_screen_when_locate (table)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/shared/components/list-screen.test.tsx > ListScreen locate > list_screen_when_locate (cards)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+stderr | frontend/src/shared/components/list-screen.test.tsx > ListScreen locate > list_screen_when_locate (board)
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ❯ frontend/src/shared/components/list-screen.test.tsx (8 tests | 3 failed) 1624ms
+   ❯ ListScreen locate (3)
+     × list_screen_when_locate (table) 125ms
+     × list_screen_when_locate (cards) 68ms
+     × list_screen_when_locate (board) 111ms
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx (14 tests | 2 failed) 1960ms
+   ❯ usePreviewSearch (14)
+     × use_preview_search_when_locate_item 57ms
+     × use_preview_search_when_locate_item 53ms
+ ❯ frontend/src/features/detail/detail-panel/detail-panel.test.tsx (26 tests | 4 failed) 3241ms
+   ❯ DetailPanel (26)
+     × detail_panel_when_locate (move) 1ms
+     × detail_panel_when_locate (hidden) 0ms
+     × detail_panel_when_locate (filtered) 0ms
+     × detail_panel_when_locate (full) 0ms
+ ❯ frontend/src/features/comments/thread/thread-view.test.tsx (17 tests | 1 failed) 3664ms
+   ❯ ThreadView (11)
+     × thread_view_when_long_target 399ms
+ ❯ frontend/src/features/detail/detail-panel/components/detail-header.test.tsx (18 tests | 3 failed) 4801ms
+   ❯ DetailHeader (18)
+     × detail_header_when_locate (enabled) 1062ms
+     × detail_header_when_locate (hidden) 1062ms
+     × detail_header_when_locate (filtered) 1060ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  frontend/src/shared/components/list-screen.test.tsx > ListScreen locate > list_screen_when_locate (table)
+TypeError: useListOrderStore.getState(...).requestLocate is not a function
+ ❯ frontend/src/shared/components/list-screen.test.tsx:138:36
+    136|     // 実行
+    137|     act(() => {
+    138|       useListOrderStore.getState().requestLocate("A-3");
+       |                                    ^
+    139|     });
+    140|     // 検証
+ ❯ node_modules/@testing-library/react/dist/act-compat.js:47:24
+ ❯ process.env.NODE_ENV.exports.act node_modules/react/cjs/react.development.js:890:22
+ ❯ node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ frontend/src/shared/components/list-screen.test.tsx:137:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/17]⎯
+
+ FAIL  frontend/src/shared/components/list-screen.test.tsx > ListScreen locate > list_screen_when_locate (cards)
+ FAIL  frontend/src/shared/components/list-screen.test.tsx > ListScreen locate > list_screen_when_locate (board)
+TypeError: useListOrderStore.getState(...).requestLocate is not a function
+ ❯ frontend/src/shared/components/list-screen.test.tsx:138:36
+    136|     // 実行
+    137|     act(() => {
+    138|       useListOrderStore.getState().requestLocate("A-3");
+       |                                    ^
+    139|     });
+    140|     // 検証
+ ❯ node_modules/@testing-library/react/dist/act-compat.js:47:24
+ ❯ process.env.NODE_ENV.exports.act node_modules/react/cjs/react.development.js:890:22
+ ❯ node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ frontend/src/shared/components/list-screen.test.tsx:137:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/17]⎯
+
+ FAIL  frontend/src/shared/components/table.test.tsx > Table > table_when_selected
+Error: expect(element).toHaveAttribute("aria-current", "true") // element.getAttribute("aria-current") === "true"
+
+Expected the element to have attribute:
+  aria-current="true"
+Received:
+  null
+ ❯ frontend/src/shared/components/table.test.tsx:97:17
+     95|     const row = container.querySelector('tr[data-id="D-2"]');
+     96|     const other = container.querySelector('tr[data-id="D-1"]');
+     97|     expect(row).toHaveAttribute("aria-current", "true");
+       |                 ^
+     98|     expect(row).toHaveClass("bg-row-selected");
+     99|     expect(other).not.toHaveAttribute("aria-current");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/17]⎯
+
+ FAIL  frontend/src/shared/core/body-links.test.ts > resolveFileSources > resolve_file_sources_when_media_opener
+AssertionError: expected { src: '../files/a.mp4', …(2) } to deeply equal { …(3) }
+
+- Expected
++ Received
+
+  {
+-   "poster": "/w/mindstella-x-1/files/a.png",
+-   "src": "/w/mindstella-x-1/files/a.mp4",
++   "poster": "../files/a.png",
++   "src": "../files/a.mp4",
+    "u": "https://example.com/u.m4a",
+  }
+
+ ❯ frontend/src/shared/core/body-links.test.ts:278:122
+    276|     resolveFileSources(root);
+    277|     // 検証
+    278|     expect({ src: attr("v", "data-media-src"), poster: attr("v", "data…
+       |                                                                                                                          ^
+    279|       src: "/w/mindstella-x-1/files/a.mp4",
+    280|       poster: "/w/mindstella-x-1/files/a.png",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/17]⎯
+
+ FAIL  frontend/src/shared/core/body-links.test.ts > watchEmbedFailures > watch_embed_failures_when_media_opener
+AssertionError: expected  to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ frontend/src/shared/core/body-links.test.ts:338:76
+    336|     video?.dispatchEvent(new Event("error"));
+    337|     video?.dispatchEvent(new Event("error"));
+    338|     await vi.waitFor(() => expect(root.querySelectorAll(".embed-warnin…
+       |                                                                            ^
+    339|     // 検証
+    340|     expect(button?.nextElementSibling?.textContent).toBe("ファイルが見つかりません…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/17]⎯
+
+ FAIL  frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_locate_item
+ FAIL  frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_locate_item
+TypeError: result.current.locateItem is not a function
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:186:30
+    184|     const before = history.length;
+    185|     // 実行
+    186|     act(() => result.current.locateItem("docs"));
+       |                              ^
+    187|     // 検証
+    188|     await waitFor(() => expect(result.current.search.tab).toBe("docs")…
+ ❯ node_modules/@testing-library/react/dist/act-compat.js:47:24
+ ❯ process.env.NODE_ENV.exports.act node_modules/react/cjs/react.development.js:890:22
+ ❯ node_modules/@testing-library/react/dist/act-compat.js:46:25
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:186:5
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/17]⎯
+
+ FAIL  frontend/src/shared/stores/list-order-store.test.ts > useListOrderStore > list_order_store_when_locate
+TypeError: store.requestLocate is not a function
+ ❯ frontend/src/shared/stores/list-order-store.test.ts:24:11
+     22|     const store = useListOrderStore.getState();
+     23|     // 実行
+     24|     store.requestLocate("A-3");
+       |           ^
+     25|     store.clear();
+     26|     const kept = useListOrderStore.getState().locating;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/17]⎯
+
+ FAIL  frontend/src/features/comments/thread/thread-view.test.tsx > ThreadView > thread_view_when_long_target
+Error: expect(element).toHaveClass("min-w-0 max-w-full")
+
+Expected the element to have class:
+  min-w-0 max-w-full
+Received:
+  flex cursor-pointer items-center gap-1 text-left text-small
+ ❯ frontend/src/features/comments/thread/thread-view.test.tsx:101:20
+     99|     const button = await screen.findByRole("button", { name: /^D-1\s*D…
+    100|     const [id, title] = [...button.querySelectorAll("span")];
+    101|     expect(button).toHaveClass("min-w-0", "max-w-full");
+       |                    ^
+    102|     expect(id).toHaveClass("shrink-0", "whitespace-nowrap");
+    103|     expect(title).toHaveClass("min-w-0", "truncate");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/17]⎯
+
+ FAIL  frontend/src/features/detail/detail-panel/detail-panel.test.tsx > DetailPanel > detail_panel_when_locate (move)
+ FAIL  frontend/src/features/detail/detail-panel/detail-panel.test.tsx > DetailPanel > detail_panel_when_locate (hidden)
+ FAIL  frontend/src/features/detail/detail-panel/detail-panel.test.tsx > DetailPanel > detail_panel_when_locate (filtered)
+ FAIL  frontend/src/features/detail/detail-panel/detail-panel.test.tsx > DetailPanel > detail_panel_when_locate (full)
+TypeError: useListOrderStore.getState(...).finishLocate is not a function
+ ❯ frontend/src/features/detail/detail-panel/detail-panel.test.tsx:360:34
+    358|   ])("detail_panel_when_locate ($name)", async ({ url, settings, title…
+    359|     // 準備
+    360|     useListOrderStore.getState().finishLocate();
+       |                                  ^
+    361|     stubRecords({ decisions: [decision], docs: [{ id: "A-3", title: "A…
+    362|     renderRoute(url);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/17]⎯
+
+ FAIL  frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_locate (enabled)
+ FAIL  frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_locate (hidden)
+ FAIL  frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_locate (filtered)
+TestingLibraryElementError: Unable to find role="button" and name "一覧で場所を表示する"
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="@container border-b border-border-soft"
+    >
+      <div
+        class="flex items-center gap-1 p-2"
+      >
+        <span
+          class="shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground"
+        >
+          D-2
+        </span>
+        <span
+          class="min-w-0 flex-1 truncate text-small transition-opacity duration-150 motion-reduce:transition-none opacity-0"
+          inert=""
+          title="保存先を決める"
+        >
+          保存先を決める
+        </span>
+        <div
+          class="flex min-w-0 shrink items-center gap-1 overflow-x-auto"
+        >
+          <div
+            aria-label="詳細の表示"
+            class="flex flex-none items-center rounded-control border border-border-soft"
+            role="group"
+          >
+            <button
+              aria-label="本文"
+              aria-pressed="true"
+              class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 hover:bg-accent hover:text-accent-foreground size-8 relative bg-tab-selected"
+              tabindex="0"
+              title="本文"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="size-4 flex-none fill-none stroke-current"
+                height="16"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+              >
+                <path
+                  d="M6 3h8l4 4v14H6Z"
+                />
+                <path
+                  d="M14 3v4h4"
+                />
+              </svg>
+            </button>
+            <button
+              aria-label="関連"
+              aria-pressed="false"
+              class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 relative"
+              tabindex="0"
+              title="関連"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="size-4 flex-none fill-none stroke-current"
+                height="16"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+              >
+                <path
+                  d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
+                />
+                <path
+                  d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+                />
+              </svg>
+            </button>
+            <button
+              aria-label="コメント"
+              aria-pressed="false"
+              class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 relative"
+              tabindex="0"
+              title="コメント"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="size-4 flex-none fill-none stroke-current"
+                height="16"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+              >
+                <path
+                  d="M4 5h16v11H10l-5 4v-4H4Z"
+                />
+                <path
+                  d="M8 9h8M8 12.5h5"
+                />
+              </svg>
+            </button>
+          </div>
+          <button
+            aria-label="保存先を決めるをお気に入りに登録"
+            aria-pressed="false"
+            class="relative z-10 inline-flex cursor-pointer items-center justify-center rounded-control hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-transparent text-subtle-foreground hover:text-foreground size-8 flex-none"
+            data-favorite="off"
+            title="お気に入りに登録"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="flex-none fill-none stroke-current size-4"
+              height="16"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+              viewBox="0 0 24 24"
+              width="16"
+            >
+              <path
+                d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"
+              />
+            </svg>
+          </button>
+          <button
+            aria-label="前の項目へ戻る"
+            class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none"
+            data-disabled=""
+            disabled=""
+            tabindex="0"
+            title="前の項目へ戻る"
+            type="button"
+          >
+            ←
+          </button>
+          <button
+            aria-label="次の項目へ進む"
+            class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none"
+            data-disabled=""
+            disabled=""
+            tabindex="0"
+            title="次の項目へ進む"
+            type="button"
+          >
+            →
+          </button>
+          <button
+            aria-label="全画面表示"
+            class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none max-md:hidden"
+            tabindex="0"
+            title="全画面表示"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-4 flex-none fill-none stroke-current"
+              height="16"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+              viewBox="0 0 24 24"
+              width="16"
+            >
+              <path
+                d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
+              />
+            </svg>
+          </button>
+        </div>
+        <button
+          aria-label="詳細を閉じる"
+          class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none"
+          tabindex="0"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="size-4 flex-none fill-none stroke-current"
+            height="16"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M18 6 6 18M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+
+Ignored nodes: comments, script, style
+<body>
+  <div>
+    <div
+      class="@container border-b border-border-soft"
+    >
+      <div
+        class="flex items-center gap-1 p-2"
+      >
+        <span
+          class="shrink-0 font-mono text-xs whitespace-nowrap text-muted-foreground"
+        >
+          D-2
+        </span>
+        <span
+          class="min-w-0 flex-1 truncate text-small transition-opacity duration-150 motion-reduce:transition-none opacity-0"
+          inert=""
+          title="保存先を決める"
+        >
+          保存先を決める
+        </span>
+        <div
+          class="flex min-w-0 shrink items-center gap-1 overflow-x-auto"
+        >
+          <div
+            aria-label="詳細の表示"
+            class="flex flex-none items-center rounded-control border border-border-soft"
+            role="group"
+          >
+            <button
+              aria-label="本文"
+              aria-pressed="true"
+              class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 hover:bg-accent hover:text-accent-foreground size-8 relative bg-tab-selected"
+              tabindex="0"
+              title="本文"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="size-4 flex-none fill-none stroke-current"
+                height="16"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+              >
+                <path
+                  d="M6 3h8l4 4v14H6Z"
+                />
+                <path
+                  d="M14 3v4h4"
+                />
+              </svg>
+            </button>
+            <button
+              aria-label="関連"
+              aria-pressed="false"
+              class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 relative"
+              tabindex="0"
+              title="関連"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="size-4 flex-none fill-none stroke-current"
+                height="16"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+              >
+                <path
+                  d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
+                />
+                <path
+                  d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+                />
+              </svg>
+            </button>
+            <button
+              aria-label="コメント"
+              aria-pressed="false"
+              class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 relative"
+              tabindex="0"
+              title="コメント"
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="size-4 flex-none fill-none stroke-current"
+                height="16"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+                width="16"
+              >
+                <path
+                  d="M4 5h16v11H10l-5 4v-4H4Z"
+                />
+                <path
+                  d="M8 9h8M8 12.5h5"
+                />
+              </svg>
+            </button>
+          </div>
+          <button
+            aria-label="保存先を決めるをお気に入りに登録"
+            aria-pressed="false"
+            class="relative z-10 inline-flex cursor-pointer items-center justify-center rounded-control hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-ring disabled:cursor-default disabled:hover:bg-transparent text-subtle-foreground hover:text-foreground size-8 flex-none"
+            data-favorite="off"
+            title="お気に入りに登録"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="flex-none fill-none stroke-current size-4"
+              height="16"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+              viewBox="0 0 24 24"
+              width="16"
+            >
+              <path
+                d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.2-5.6-3.1-5.6 3.1 1.2-6.2L3 9.6l6.3-.8z"
+              />
+            </svg>
+          </button>
+          <button
+            aria-label="前の項目へ戻る"
+            class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none"
+            data-disabled=""
+            disabled=""
+            tabindex="0"
+            title="前の項目へ戻る"
+            type="button"
+          >
+            ←
+          </button>
+          <button
+            aria-label="次の項目へ進む"
+            class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none"
+            data-disabled=""
+            disabled=""
+            tabindex="0"
+            title="次の項目へ進む"
+            type="button"
+          >
+            →
+          </button>
+          <button
+            aria-label="全画面表示"
+            class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none max-md:hidden"
+            tabindex="0"
+            title="全画面表示"
+            type="button"
+          >
+            <svg
+              aria-hidden="true"
+              class="size-4 flex-none fill-none stroke-current"
+              height="16"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+              viewBox="0 0 24 24"
+              width="16"
+            >
+              <path
+                d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
+              />
+            </svg>
+          </button>
+        </div>
+        <button
+          aria-label="詳細を閉じる"
+          class="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none"
+          tabindex="0"
+          type="button"
+        >
+          <svg
+            aria-hidden="true"
+            class="size-4 flex-none fill-none stroke-current"
+            height="16"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.75"
+            viewBox="0 0 24 24"
+            width="16"
+          >
+            <path
+              d="M18 6 6 18M6 6l12 12"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ frontend/src/features/detail/detail-panel/components/detail-header.test.tsx:169:33
+    167|     const tabSwitch = { tab: "main" as const, onTab: vi.fn(), comments…
+    168|     await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeade…
+    169|     const button = await screen.findByRole("button", { name: "一覧で場所を表示…
+       |                                 ^
+    170|     // 実行
+    171|     await user.click(button);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/17]⎯
+
+
+ Test Files  8 failed | 1 passed (9)
+      Tests  17 failed | 99 passed (116)
+   Start at  00:00:25
+   Duration  7.20s (tests 52%, environment 24%, import 12%, transform 6%, setup 5%)
+
+
+# 実装の前から pass したテスト
+- doc_cards_when_selected: frontend/src/features/docs/docs/components/doc-cards.tsx の DocCard（selected で border-mark bg-row-selected と aria-current）。モック作成の commit f25d3b1e で入った
+- detail_header_when_locate (null): locate を持たないとき（今の DetailHeader はボタンを描かない）。ボタンが無いことの確認で、実装の前から成り立つ

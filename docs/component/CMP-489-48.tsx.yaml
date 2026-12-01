@@ -97,6 +97,11 @@ args:
     required: false
     default: なし（マーカーを出さない）
     description: 利用者が案を選んだ検討事項の ID。含む行のタイトルの右、差分のマーカーとコメントのマーカーの間に部品『案の選択のマーカー』を配置する
+  - name: selectedId
+    type: 文字列
+    required: false
+    default: なし（どの行も強調しない）
+    description: 詳細パネルで開いている項目の ID（URL の `id`）。該当する行の背景を選択中の面（`--row-selected`）にし、固定した列のセルも同じ背景にする
 events:
   - name: タグの条件の式の解除
     when: チップの、タグの条件の式のチップの × か「すべて解除」を押したとき
@@ -245,6 +250,18 @@ states:
         value: '{"key": "favorite", "dir": "desc"}'
   - name: Chosen
     description: 案を選んだ行。タイトルの右に案の選択のマーカー、その後ろにコメントのマーカーを同じ高さで並べ、マーカーの無い行は変わらない
+  - name: Selected
+    description: 詳細パネルで D-2 を開いている。D-2 の行を選択中の面で強調し、ほかの行は変わらない
+    args:
+      - name: selectedId
+        value: D-2
+  - name: SelectedPinned
+    description: ID の列までピン留めし、D-2 を開いている。横にスクロールしても、固定した列のセルとほかのセルが同じ選択中の面になる
+    args:
+      - name: selectedId
+        value: D-2
+      - name: pinTo
+        value: id
 accessibility:
   - 並べ替え中の列の見出しに `aria-sort`（ascending・descending）を付け、ほかは `none`
   - ピン留めのボタンは `aria-pressed` で押した状態を伝え、`{列}まで固定` の読み上げ名を付ける
@@ -254,6 +271,7 @@ accessibility:
   - 文字の条件のチップの × に `{列}に「{文字}」を含む の条件を解除` の読み上げ名を付ける
   - 列の表示のボタンに「列の表示」の読み上げ名を付け、幅 720px 以下で文言を隠してアイコンだけにしても読み上げ名は残す
   - 行のタイトルの中の ID はマーカーにし、タイトルのボタンの中にフォーカスできる要素を増やさない。タイトルのボタンにフォーカスしたとき、`aria-describedby` で ID の項目・スレッドのタイトルと状態を読み上げ、ツールチップを出す
+  - 開いている項目の行のタイトルのボタンに `aria-current="true"` を付ける
 refs:
   - IF-489-70#
 notes:

@@ -657,3 +657,32 @@ def test_removed_style(page: Page, spa_comments_preview: tuple[str, Path]) -> No
         "e => { const s = getComputedStyle(e); return [s.borderLeftWidth !== '0px', s.borderTopWidth, s.borderRadius, s.backgroundColor]; }"
     )
     assert style == [True, "0px", "0px", "rgba(0, 0, 0, 0)"]
+
+
+@pytest.mark.parametrize("narrowed", [pytest.param(False, id="width-360"), pytest.param(True, id="panel-320")])
+def test_target_row_fits_panel(
+    page: Page,
+    write_review_preview: WriteReviewPreview,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    narrowed: bool,
+) -> None:
+    """見出しの向けた項目の行は、長いタイトルでもパネルの右端を超えず、ID を折り返さずにタイトルの側を省略する（正常系）。"""
+    # 準備
+    url, _ = write_review_preview(make_item("D-9", title="長い題" * 40), threads=(make_thread("TH-1", make_post("TH-1-1"), target="D-9"),))
+    page.set_viewport_size(WIDE_SIZE if narrowed else NARROWEST_SIZE)
+    # 実行
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    if narrowed:
+        narrow_left_panel(page)
+    # 検証
+    target = _panel(page).get_by_role("button", name=re.compile(r"^D-9"))
+    expect(target).to_be_visible()
+    panel_right = _panel(page).evaluate("(element) => element.getBoundingClientRect().right")
+    assert target.evaluate("(element) => element.getBoundingClientRect().right") <= panel_right
+    identifier = target.locator("span").first
+    assert identifier.evaluate("(element) => element.getClientRects().length") == 1
+    assert identifier.evaluate("(element) => element.getBoundingClientRect().height") <= target.locator("span").nth(1).evaluate("(element) => element.getBoundingClientRect().height") + 1
+    assert target.locator("span").nth(1).evaluate("(element) => element.scrollWidth > element.clientWidth")
+    assert_no_horizontal_scroll(page, _panel(page))

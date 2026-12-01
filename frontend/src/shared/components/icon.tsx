@@ -159,6 +159,11 @@ const ICONS = {
       <path d="M18 6 6 18M6 6l12 12"/>
     </>
   ),
+  locate: (
+    <>
+      <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+    </>
+  ),
   chev: (
     <>
       <path d="m9 6 6 6-6 6"/>
