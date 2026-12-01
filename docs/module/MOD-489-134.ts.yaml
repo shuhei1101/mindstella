@@ -22,16 +22,16 @@ functions:
     title: 音声入力
     kind: フック
     usecase: 音声でコメントする
-    summary: 入力欄の識別（`key`）・向けた先・開く画面・トップバーに出す名前と入力欄の中身の書き換えを受け、`useVoiceStore` の自分の `key` の分を購読して `voice`・`voiceReason`・`elapsed`・`levels` と `onVoiceStart`・`onVoiceCancel`・`onVoiceDone`・`onVoiceBlocked` を返す。録音は画面で同時に 1 つで、ほかの入力が録っている間は `voice` を `disabled`（`VOICE_TEXT.busy`）にする
+    summary: 入力欄の識別（`key`）・向けた先・開く画面・トップバーに出す名前と入力欄の中身の書き換えを受け、`useVoiceStore` の自分の `key` の分を購読して `voice`・`voiceReason`・`elapsed`・`levels` と `onVoiceStart`・`onVoiceCancel`・`onVoicePause`・`onVoiceResume`・`onVoiceDone`・`onVoiceBlocked` を返す。録音は画面で同時に 1 つで、ほかの入力が録っている間は `voice` を `disabled`（`VOICE_TEXT.busy`）にする
     description: |-
       - `voice` は、`micSupported()` が偽なら `disabled`（`VOICE_TEXT.noMicrophone`）、可否の `available` が偽なら `disabled`（`detail`）、`session` がほかの `key` なら `disabled`（`VOICE_TEXT.busy`）、自分の `key` なら `session.phase`、それ以外は `idle`
-      - `onVoiceStart` は `startVoice`、`onVoiceCancel` は `cancelVoice` を呼ぶ。`elapsed`・`levels` は `session` から読む
+      - `onVoiceStart` は `startVoice`、`onVoiceCancel` は `cancelVoice`、`onVoicePause` は `pauseVoice`、`onVoiceResume` は `resumeVoice` を呼ぶ。`onVoiceDone` は `session.phase` が `recording`・`paused` のときだけ呼ぶ。`elapsed`・`levels` は `session` から読む
       - `onVoiceDone` は、記録の `settings.transcription.action`（無ければ `review`）と、部品が付いているかを返す関数で `finishVoice` を呼ぶ。部品が付いていれば結果をコピー、`reviewed` は中身を空にしてレビュー中を再読み込みし、`sent` は中身を空にしてスレッドを再読み込み（`entered`）、`inserted` は中身を書き換え、`failed` は中身を残して `detail` を出す
-      - 向けた先がレビュー中の書き込みの修正（`{review, thread, target}`）のときは、設定の挙動によらず `action: insert` で `finishVoice` を呼ぶ
+      - 向けた先がレビュー中の書き込みの修正（`{review, thread, target}`）のときも、設定の挙動で `finishVoice` を呼ぶ。`edited` は中身を書き換え、レビュー中を再読み込みして、引数 `onEdited` を呼ぶ（使う側が修正の入力を閉じ、その行の「修正」のボタンへフォーカスを移す）。部品が外れている間に終わった `edited` は `results` に入らないため、レビュー中の再読み込みだけをして `onEdited` は呼ばない
       - 503 は可否の query のデータを返った `reason`・`detail` に書き換え、`voice` を `disabled` にする
       - 使う部品が外れても（unmount）・向けた先が変わっても録音と文字起こしは止めない。部品が付いたとき（mount）は `takeVoiceResult(key)` の結果があれば写す
     returns:
-      type: '{voice, voiceReason, elapsed, levels, status, detail, entered, onVoiceStart, onVoiceCancel, onVoiceDone, onVoiceBlocked}'
+      type: '{voice, voiceReason, elapsed, levels, status, detail, entered, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, clearResult}'
       description: 部品設計『コメントの入力.tsx』『返信の入力.tsx』の音声入力の props
     unit_tests:
       - name: test_use_voice_input
@@ -60,10 +60,16 @@ functions:
         expected: 録音中の `levels` が `[0.25, 0.75]`、× の後は `[]`
       - name: test_use_voice_input_when_review
         case: 正常
-        summary: 修正の入力は設定によらず挿入だけ
-        condition: '向けた先が `{review: C-1, thread: TH-1, target: null}`。`settings.transcription.action` が `send`。`POST /api/transcriptions` が `{text: 案 A にする}`'
+        summary: 修正の入力は設定の挙動で書き込みを修正するか挿入だけにする
+        condition: '向けた先が `{review: C-1, thread: TH-1, target: null}`。`parametrize`: `settings.transcription.action` が `send`（`PATCH /api/comments/C-1` が 200）/ `insert` / `review`（`PATCH /api/comments/C-1` が 422・`detail` あり）。`onEdited`（`vi.fn`）を渡す。`POST /api/transcriptions` が `{text: 案 A にする}`'
         mock: MSW と `vi.stubGlobal`
-        expected: '中身が `確認: 案 A にする` で `status` が `inserted`、`send-now`・`POST /api/comments` は呼ばれない'
+        expected: '`PATCH /api/comments/C-1` が `確認: 案 A にする` で 1 回、`onEdited` が 1 回、`send-now`・`POST /api/comments` は呼ばれない / 中身が `確認: 案 A にする` で `status` が `inserted`、`PATCH` と `onEdited` は呼ばれない / 中身が `確認: 案 A にする` で `status` が `voice-failed`、`detail` が返った `detail`、`onEdited` は呼ばれない'
+      - name: test_use_voice_input_pause
+        case: 正常
+        summary: 一時停止・再開して、一時停止中にも文字起こしできる
+        condition: '偽の録音。`onVoiceStart` の後に `onVoicePause` / 続けて `onVoiceResume` / `onVoicePause` の後に `onVoiceDone`（`action: insert`）'
+        mock: MSW と `vi.stubGlobal`
+        expected: '`voice` が `paused` / `recording` / 中身が挿入した全文で `status` が `inserted`'
     container: frontend/src/shared/hooks/use-voice-input.ts
 notes:
   単体テスト: 同じフォルダの `use-voice-input.test.ts` に置く（knowledge の規約『フォルダ構成』）

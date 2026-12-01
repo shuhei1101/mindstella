@@ -89,6 +89,13 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     return item === undefined ? null : { id: item.id, body: item.body ?? "", error: null };
   });
   const editingItem = editing === null ? null : (items.find((one) => one.id === editing.id) ?? null);
+  // 修正の入力を閉じ、描き終えてからその書き込みの「修正」のアイコンへフォーカスを移す（詳細パネルと同じ行き先）
+  const closeEditing = (target: string): void => {
+    flushSync(() => {
+      setEditing(null);
+    });
+    document.querySelector<HTMLElement>(`[data-focus="edit:${CSS.escape(target)}"]`)?.focus();
+  };
   // 修正の入力の音声入力（挿入だけ）。返信の入力とは別の入力欄で、画面で同時に 1 つだけ録音する
   const editVoice = useVoiceInput({
     key: `review:${editing?.id ?? ""}`,
@@ -103,6 +110,9 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
       const field = document.querySelector<HTMLTextAreaElement>(`[data-comment="${CSS.escape(editing?.id ?? "")}"] form[data-part="edit"] textarea`);
       const length = editing?.body.length ?? 0;
       return { start: field?.selectionStart ?? length, end: field?.selectionEnd ?? length };
+    },
+    onEdited: () => {
+      if (editing !== null) closeEditing(editing.id);
     },
   });
   const [opened, setOpened] = useState<Record<string, boolean>>({});
@@ -230,6 +240,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
         }}
         onEditVoiceStart={() => void editVoice.onVoiceStart()}
         onEditVoiceCancel={editVoice.onVoiceCancel}
+        onEditVoicePause={editVoice.onVoicePause}
+        onEditVoiceResume={editVoice.onVoiceResume}
         onEditVoiceDone={() => void editVoice.onVoiceDone()}
         onEditVoiceBlocked={editVoice.onVoiceBlocked}
         open={opened[item.id] ?? false}
@@ -246,7 +258,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
             { id: target, body },
             {
               onSuccess: () => {
-                setEditing(null);
+                closeEditing(target);
               },
               onError: (error) => {
                 setEditing({ id: target, body, error: detailOf(error) ?? "サーバーが止まっています。再起動してから修正してください。" });
@@ -368,6 +380,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           entered={voice.entered}
           onVoiceStart={() => void voice.onVoiceStart()}
           onVoiceCancel={voice.onVoiceCancel}
+          onVoicePause={voice.onVoicePause}
+          onVoiceResume={voice.onVoiceResume}
           onVoiceDone={() => void voice.onVoiceDone()}
           onVoiceBlocked={voice.onVoiceBlocked}
           onInput={(body) => {

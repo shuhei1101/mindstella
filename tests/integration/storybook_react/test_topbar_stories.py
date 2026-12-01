@@ -1357,6 +1357,18 @@ def test_voice_transcribing(open_story: OpenStory) -> None:
     assert _tip(page, "header button[aria-label^=文字起こし中]") == "文字起こし中: D-022 へのコメント。押すと入力欄へ移動します"
 
 
+def test_voice_paused(open_story: OpenStory) -> None:
+    """一時停止中。枠をトップバーの線の色に戻し、一時停止のアイコンと止まった経過の時間を出し、「一時停止中」はツールチップと読み上げに持つ（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-topbar--voice-paused")
+    # 検証
+    button = page.get_by_role("button", name="一時停止中（D-022 へのコメント）。録音中の入力欄へ移動")
+    assert button.count() == 1
+    assert button.inner_text().split() == ["0:12"]
+    assert "border-topbar-danger" not in (button.get_attribute("class") or "")
+    assert _tip(page, "header button[aria-label^=一時停止中]") == "一時停止中: D-022 へのコメント。押すと録音中の入力欄へ移動します"
+
+
 def test_voice_recording_narrow(open_story: OpenStory) -> None:
     """幅 390px の録音中。マイクのアイコンだけのボタンにし、名前は読み上げとツールチップに持つ。ページは横にはみ出さない（正常系）。"""
     # 準備

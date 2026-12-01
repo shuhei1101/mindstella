@@ -1,5 +1,6 @@
 // レビュー中の書き込み（画面設計『レビュー中の書き込み.tsx』）。新規スレッドの最初の書き込みとスレッドへの返信を溜めた順に並べ、チェックしたものだけをまとめて送信する
 import { useState } from "react";
+import { flushSync } from "react-dom";
 
 import { ReviewEditForm } from "@/features/comments/shared/review-edit-form";
 import { ThreadState } from "@/features/comments/shared/thread-state";
@@ -102,7 +103,14 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
     return item === undefined ? null : { id: item.id, body: item.body ?? "", error: null };
   });
   const editingItem = editing === null ? null : (items.find((one) => one.id === editing.id) ?? null);
-  // 修正の入力の音声入力（挿入だけ）
+  // 修正の入力を閉じ、描き終えてからその行の「修正」のボタンへフォーカスを移す（詳細パネルと同じ行き先）
+  const closeEditing = (target: string): void => {
+    flushSync(() => {
+      setEditing(null);
+    });
+    document.querySelector<HTMLElement>(`[data-focus="edit:${CSS.escape(target)}"]`)?.focus();
+  };
+  // 修正の入力の音声入力（設定の挙動で書き込みを修正するか、挿入だけ）
   const editVoice = useVoiceInput({
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: editingItem?.thread ?? null, target: editingItem?.target ?? null },
@@ -116,6 +124,9 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
       const field = document.querySelector<HTMLTextAreaElement>(`[data-comment="${CSS.escape(editing?.id ?? "")}"] form[data-part="edit"] textarea`);
       const length = editing?.body.length ?? 0;
       return { start: field?.selectionStart ?? length, end: field?.selectionEnd ?? length };
+    },
+    onEdited: () => {
+      if (editing !== null) closeEditing(editing.id);
     },
   });
   const [opened, setOpened] = useState<Record<string, boolean>>({});
@@ -257,7 +268,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       <>
                         {choice ? null : (
                           // 案の選択は本文を持たないため、修正のボタンを出さない
-                          <Button variant="ghost" size="icon" aria-label={`${label}を修正`} title="修正" onClick={() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }}>
+                          <Button variant="ghost" size="icon" aria-label={`${label}を修正`} title="修正" data-focus={`edit:${item.id}`} onClick={() => { setEditing({ id: item.id, body: item.body ?? "", error: null }); }}>
                             <Icon name="edit" />
                           </Button>
                         )}
@@ -308,11 +319,13 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       }}
                       onVoiceStart={() => void editVoice.onVoiceStart()}
                       onVoiceCancel={editVoice.onVoiceCancel}
+                      onVoicePause={editVoice.onVoicePause}
+                      onVoiceResume={editVoice.onVoiceResume}
                       onVoiceDone={() => void editVoice.onVoiceDone()}
                       onVoiceBlocked={editVoice.onVoiceBlocked}
                       onCancel={() => { setEditing(null); }}
                       onSubmit={(target, body) => {
-                        flight.run(() => update.mutateAsync({ id: target, body }, { onSuccess: () => { setEditing(null); }, onError: (error) => { setEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
+                        flight.run(() => update.mutateAsync({ id: target, body }, { onSuccess: () => { closeEditing(target); }, onError: (error) => { setEditing({ id: target, body, error: error instanceof AppError ? error.message : "サーバーが止まっています。再起動してから修正してください。" }); } }));
                       }}
                     />
                   ) : choice ? null : (

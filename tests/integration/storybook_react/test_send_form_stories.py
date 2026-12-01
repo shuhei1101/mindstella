@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
-from playwright.sync_api import Page
+import itertools
+
+from playwright.sync_api import Page, expect
 import pytest
 from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
 NARROW_SIZE = {"width": 390, "height": 844}
+
+# 確認のモーダルの左右に保つ画面の余白の下限（ピクセル。余白が無く見える 3px を超える）
+MODAL_SIDE_MARGIN_PX = 12
 
 # 溜めているマーカーと文言が出るまで待つ上限ミリ秒（部品は 1 秒を超えたら出す）
 SAVING_NOTICE_TIMEOUT_MS = 3_000
@@ -380,39 +385,39 @@ RECORDING_GEOMETRY_SCRIPT = """() => {
   const textarea = document.querySelector('textarea');
   const wave = document.querySelector('.send-wave, [data-part="voice-wave"]');
   const field = (wave ?? textarea).getBoundingClientRect();
-  const cancel = document.querySelector('button[aria-label="キャンセル"]').getBoundingClientRect();
+  const pause = document.querySelector('button[aria-label="一時停止"]').getBoundingClientRect();
   const done = document.querySelector('button[aria-label="文字起こし"]').getBoundingClientRect();
   return {
     fieldRight: field.right, fieldBottom: field.bottom, fieldHeight: field.height,
     textareaHidden: textarea.hidden && textarea.getBoundingClientRect().height === 0,
     waveHidden: wave === null ? null : wave.getAttribute('aria-hidden'),
     bars: wave === null ? 0 : wave.querySelectorAll('i').length,
-    cancelLeft: cancel.left, cancelRight: cancel.right, cancelBottom: cancel.bottom, cancelWidth: cancel.width, cancelHeight: cancel.height,
+    pauseLeft: pause.left, pauseRight: pause.right, pauseBottom: pause.bottom, pauseWidth: pause.width, pauseHeight: pause.height,
     doneLeft: done.left, doneRight: done.right, doneWidth: done.width, doneHeight: done.height,
   };
 }"""
 
 
 def assert_recording_buttons(page: Page, bars: int = 10) -> None:
-    """マイクと「レビューに追加」の位置に、アイコンだけの × の「キャンセル」と ✓ の「文字起こし」を配置している。"""
-    cancel = page.get_by_role("button", name="キャンセル")
+    """マイクと「レビューに追加」の位置に、アイコンだけの ‖ の「一時停止」と ✓ の「文字起こし」を配置している。"""
+    pause = page.get_by_role("button", name="一時停止")
     done = page.get_by_role("button", name="文字起こし", exact=True)
-    assert cancel.get_attribute("title") == "キャンセル（録音を破棄）"
+    assert pause.get_attribute("title") == "録音を一時停止"
     assert done.get_attribute("title") == "文字起こし"
-    assert cancel.inner_text().strip() == ""
+    assert pause.inner_text().strip() == ""
     assert done.inner_text().strip() == ""
-    assert cancel.is_enabled()
+    assert pause.is_enabled()
     assert done.is_enabled()
     assert page.get_by_role("button", name="音声で入力").count() == 0
     assert page.get_by_role("button", name="レビューに追加").count() == 0
     geometry = page.evaluate(RECORDING_GEOMETRY_SCRIPT)
-    assert geometry["cancelLeft"] >= geometry["fieldRight"] - POSITION_TOLERANCE_PX
-    assert geometry["doneLeft"] >= geometry["cancelRight"] - POSITION_TOLERANCE_PX
-    assert abs(geometry["cancelBottom"] - geometry["fieldBottom"]) <= POSITION_TOLERANCE_PX
-    assert (geometry["cancelWidth"], geometry["cancelHeight"]) == (geometry["doneWidth"], geometry["doneHeight"])
+    assert geometry["pauseLeft"] >= geometry["fieldRight"] - POSITION_TOLERANCE_PX
+    assert geometry["doneLeft"] >= geometry["pauseRight"] - POSITION_TOLERANCE_PX
+    assert abs(geometry["pauseBottom"] - geometry["fieldBottom"]) <= POSITION_TOLERANCE_PX
+    assert (geometry["pauseWidth"], geometry["pauseHeight"]) == (geometry["doneWidth"], geometry["doneHeight"])
     # 入力欄を隠し、同じ場所・同じ高さに読み上げない波形を出す
     assert (geometry["textareaHidden"], geometry["waveHidden"], geometry["bars"]) == (True, "true", bars)
-    assert abs(geometry["fieldHeight"] - geometry["cancelHeight"]) <= POSITION_TOLERANCE_PX
+    assert abs(geometry["fieldHeight"] - geometry["pauseHeight"]) <= POSITION_TOLERANCE_PX
 
 
 def assert_bars_keep_size(page: Page, *, overflows: bool) -> None:
@@ -444,7 +449,7 @@ def assert_mic_ready(page: Page) -> None:
 
 
 def test_recording(open_story: OpenStory) -> None:
-    """録音中。マイクと「レビューに追加」の位置に × の「キャンセル」と ✓ の「文字起こし」を配置し、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
+    """録音中。マイクと「レビューに追加」の位置に ‖ の「一時停止」と ✓ の「文字起こし」を配置し、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--recording")
     # 検証
@@ -456,11 +461,11 @@ def test_recording(open_story: OpenStory) -> None:
 
 
 def test_transcribing(open_story: OpenStory) -> None:
-    """文字起こし中。2 つのボタンを押せなくし、✓ の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ（正常系）。"""
+    """文字起こし中。一時停止と ✓ を押せなくし、✓ の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--transcribing")
     # 検証
-    assert page.get_by_role("button", name="キャンセル").is_disabled()
+    assert page.get_by_role("button", name="一時停止").is_disabled()
     busy = page.get_by_role("button", name="文字起こし中")
     assert busy.is_disabled()
     assert page.get_attribute("textarea", "readonly") is not None
@@ -561,7 +566,7 @@ def test_voice_send_failed(open_story: OpenStory) -> None:
 
 
 def test_recording_narrow(open_story: OpenStory) -> None:
-    """最も狭い幅（320px）の録音中。2 つのボタンは同じ大きさで、入力欄の右に並んだまま収まり、枠を超える 80 本の棒は同じ幅と間隔のまま並ぶ（正常系）。"""
+    """最も狭い幅（320px）の録音中。一時停止と ✓ は同じ大きさで、入力欄の右に並んだまま収まり、枠を超える 80 本の棒は同じ幅と間隔のまま並ぶ（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--recording-narrow")
     page.set_viewport_size({"width": NARROWEST_WIDTH, "height": NARROWEST_HEIGHT})
@@ -604,3 +609,90 @@ def test_voice_busy(open_story: OpenStory) -> None:
     assert_mic_blocked(page, "ほかの入力欄で音声入力中のため、音声で入力できません。")
     assert page.input_value("textarea") == "D-2 も確認"
     assert page.locator("textarea").is_editable()
+
+
+# 一時停止中の 3 つのボタンの読み上げの名前・ツールチップ・位置と大きさを、左から順に読み込む
+PAUSED_BUTTONS_SCRIPT = """() => {
+  const done = document.querySelector('button[aria-label="文字起こし"]');
+  return [...done.parentElement.querySelectorAll('button')].map((button) => {
+    const box = button.getBoundingClientRect();
+    return { name: button.getAttribute('aria-label'), title: button.getAttribute('title'), left: box.left, right: box.right, width: box.width, height: box.height };
+  });
+}"""
+
+
+def assert_paused_buttons(page: Page) -> None:
+    """一時停止中は、左から「録音を取り消す」・「再開」・✓ を同じ大きさで並べ、入力欄を隠して波形を止めたまま出す。"""
+    buttons = page.evaluate(PAUSED_BUTTONS_SCRIPT)
+    assert [(one["name"], one["title"]) for one in buttons] == [("録音を取り消す", "録音を取り消す"), ("再開", "録音を再開"), ("文字起こし", "文字起こし")]
+    assert len({(one["width"], one["height"]) for one in buttons}) == 1
+    assert all(left["right"] <= right["left"] + POSITION_TOLERANCE_PX for left, right in itertools.pairwise(buttons))
+    assert page.locator("textarea").is_hidden()
+    wave = page.locator("[data-part='voice-wave']")
+    assert wave.get_attribute("aria-hidden") == "true"
+    assert wave.get_attribute("data-paused") == "true"
+    assert page.get_by_role("button", name="レビューに追加").count() == 0
+
+
+def test_paused(open_story: OpenStory) -> None:
+    """一時停止中。「録音を取り消す」・「再開」・✓ を並べ、結果の行に止まった経過の時間と読み上げの「一時停止中」を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sendform--paused")
+    # 検証
+    assert_paused_buttons(page)
+    assert "0:12" in page.inner_text(VOICE_MESSAGE)
+    assert "一時停止中" in (page.text_content(VOICE_MESSAGE) or "")
+
+
+def test_paused_narrow(open_story: OpenStory) -> None:
+    """最も狭い幅（320px）の一時停止中。3 つのボタンは入力欄の右に並んだまま収まり、ページを横にはみ出さない（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sendform--paused-narrow")
+    page.set_viewport_size({"width": NARROWEST_WIDTH, "height": NARROWEST_HEIGHT})
+    page.wait_for_function(f"innerWidth === {NARROWEST_WIDTH}")
+    # 検証
+    assert_paused_buttons(page)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_cancel_confirm(open_story: OpenStory) -> None:
+    """録音の取り消しの確認。「録音を取り消す」で確認のモーダルを出して「キャンセル」へフォーカスを移し、外側の押下と Esc で閉じない・閉じる、狭い幅でも左右に余白を保つ（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sendform--cancel-confirm")
+    dialog = page.get_by_role("alertdialog", name="録音を取り消しますか")
+    expect(dialog).to_be_visible()
+    # 検証
+    expect(dialog).to_have_accessible_description("話した内容は文字起こしせずに破棄します。")
+    expect(dialog.get_by_role("button", name="キャンセル")).to_be_focused()
+    assert dialog.locator("button").evaluate_all("(buttons) => buttons.map((b) => b.textContent.trim())") == ["キャンセル", "録音を取り消す"]
+    # 実行（外側を押す）
+    page.mouse.click(5, 5)
+    # 検証（閉じない）
+    expect(dialog).to_be_visible()
+    # 実行（Esc）
+    page.keyboard.press("Escape")
+    # 検証（閉じて「録音を取り消す」へフォーカスが戻り、一時停止のまま）
+    expect(dialog).to_have_count(0)
+    expect(page.get_by_role("button", name="録音を取り消す")).to_be_focused()
+    assert_paused_buttons(page)
+    # 実行（狭い幅で開き直す）
+    page.set_viewport_size(NARROW_SIZE)
+    page.get_by_role("button", name="録音を取り消す").click()
+    box = dialog.bounding_box()
+    # 検証
+    assert box is not None
+    assert box["x"] >= MODAL_SIDE_MARGIN_PX
+    assert NARROW_SIZE["width"] - (box["x"] + box["width"]) >= MODAL_SIDE_MARGIN_PX
+
+
+def test_pause_resume_focus(open_story: OpenStory) -> None:
+    """一時停止・再開を押した後も、押した位置のボタンにフォーカスが残る（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sendform--pause-resume-focus")
+    page.get_by_role("button", name="一時停止").click()
+    # 検証
+    expect(page.get_by_role("button", name="再開")).to_be_focused()
+    # 実行
+    page.get_by_role("button", name="再開").click()
+    # 検証
+    expect(page.get_by_role("button", name="一時停止")).to_be_focused()

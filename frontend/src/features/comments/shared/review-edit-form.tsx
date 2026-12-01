@@ -2,7 +2,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
-import { fieldLocked, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, useVoiceFocus, type VoiceProps } from "@/shared/components/send-form";
+import { fieldHidden, fieldLocked, VoiceButtons, VoiceProgress, VoiceResult, VoiceWave, useVoiceFocus, type VoiceProps } from "@/shared/components/send-form";
 import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 import type { VoiceStatus } from "@/shared/hooks/use-voice-input";
@@ -27,7 +27,7 @@ export type ReviewEditFormProps = VoiceProps & {
 
 /** 結果の行の中身（録音中・文字起こし中、修正できなかった理由、音声入力の結果の順に選ぶ） */
 const EditMessage = ({ voice, elapsed, message, voiceStatus, voiceDetail }: { voice: NonNullable<VoiceProps["voice"]>; elapsed: number; message: string | null; voiceStatus: VoiceStatus; voiceDetail: string | null }) => {
-  if (voice === "recording" || voice === "transcribing") {
+  if (voice === "recording" || voice === "paused" || voice === "transcribing") {
     return (
       <p role="status" data-part="message" className="m-0 flex items-start gap-1 text-small text-muted-foreground">
         <VoiceProgress voice={voice} elapsed={elapsed} />
@@ -50,7 +50,7 @@ const EditMessage = ({ voice, elapsed, message, voiceStatus, voiceDetail }: { vo
   );
 };
 
-export const ReviewEditForm = ({ id, label, body, error = null, saving = false, voice, voiceReason = null, elapsed = 0, levels = [], voiceStatus = "idle", voiceDetail = null, onBodyChange, onSubmit, onCancel, onVoiceStart, onVoiceCancel, onVoiceDone, onVoiceBlocked }: ReviewEditFormProps) => {
+export const ReviewEditForm = ({ id, label, body, error = null, saving = false, voice, voiceReason = null, elapsed = 0, levels = [], voiceStatus = "idle", voiceDetail = null, onBodyChange, onSubmit, onCancel, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked }: ReviewEditFormProps) => {
   const [empty, setEmpty] = useState(false);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const doneRef = useRef<HTMLButtonElement>(null);
@@ -81,10 +81,10 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
   const message = empty ? "コメントを入れてから修正してください。" : error;
   const actions = (
     <>
-      <Button variant="ghost" disabled={saving} onClick={() => onCancel(id)}>
+      <Button variant="ghost" className="pointer-coarse:h-11" disabled={saving} onClick={() => onCancel(id)}>
         キャンセル
       </Button>
-      <Button ref={submitRef} type="submit" title="修正（Ctrl+Enter）" pending={saving}>
+      <Button ref={submitRef} type="submit" className="pointer-coarse:h-11" title="修正（Ctrl+Enter）" pending={saving}>
         修正
       </Button>
     </>
@@ -108,7 +108,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
           value={body}
           readOnly={fieldLocked(saving, phase)}
           // 録音中は波形と入れ替えて隠す（除外しないので中身と選んだ範囲が残る）
-          hidden={phase === "recording"}
+          hidden={fieldHidden(phase)}
           className="field-sizing-content min-w-0 flex-1 resize-y field-edit"
           onKeyDown={handleKeyDown}
           onChange={(event) => {
@@ -123,7 +123,7 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
         {voice === undefined ? (
           actions
         ) : (
-          <VoiceButtons doneRef={doneRef} voice={voice} voiceReason={voiceReason} submit={actions} onStart={onVoiceStart} onCancel={onVoiceCancel} onDone={() => onVoiceDone?.()} onBlocked={onVoiceBlocked} />
+          <VoiceButtons doneRef={doneRef} size="compact" voice={voice} voiceReason={voiceReason} submit={actions} onStart={onVoiceStart} onCancel={onVoiceCancel} onPause={onVoicePause} onResume={onVoiceResume} onDone={() => onVoiceDone?.()} onBlocked={onVoiceBlocked} />
         )}
       </div>
     </form>
