@@ -1,4 +1,4 @@
-// スレッドの見出しのタイトル。書き込みの並びの位置によらず 1 行にして末尾を「…」にし、収まらないときだけ行の右端の開閉のボタンで全文を開く
+// スレッドの見出しのタイトル。書き込みの並びの位置によらず 1 行にして末尾を「…」にし、収まらないときだけタイトルの下の行の開閉のボタンで全文を開く
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 
 import { Icon } from "@/shared/components/icon";
@@ -40,9 +40,9 @@ const useExceedsLine = (box: RefObject<HTMLSpanElement | null>, title: string, o
 
 type TitleToggleProps = { open: boolean; controls: string; onToggle: () => void };
 
-/** 1 行に省略したタイトルの全文を開く・閉じるボタン。タイトルの行の右端に配置し、縮めず折り返さない */
+/** 1 行に省略したタイトルの全文を開く・閉じるボタン。タイトルの下の行に配置する */
 const TitleToggle = ({ open, controls, onToggle }: TitleToggleProps) => (
-  <Button variant="ghost" aria-expanded={open} aria-controls={controls} data-part="more" aria-label={open ? "タイトルを折りたたむ" : "タイトルの続きを表示"} className="relative h-7 shrink-0 font-normal whitespace-nowrap pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2" onClick={onToggle}>
+  <Button variant="ghost" aria-expanded={open} aria-controls={controls} data-part="more" aria-label={open ? "タイトルを折りたたむ" : "タイトルの続きを表示"} className="relative -ml-2 h-7 font-normal pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2" onClick={onToggle}>
     <Icon name="chev" className={open ? "-rotate-90" : "rotate-90"} />
     <span>{open ? "折りたたむ" : "続きを表示"}</span>
   </Button>
@@ -55,14 +55,14 @@ export const ThreadTitle = ({ title, lookup, onOpen }: ThreadTitleProps) => {
   const exceeds = useExceedsLine(box, title, open);
   const clamped = exceeds && !open;
   return (
-    <span data-part="thread-title" data-clamped={clamped ? "" : undefined} className={cn("flex min-h-7 min-w-0 flex-1 gap-1", open ? "items-start" : "items-center")}>
+    <span data-part="thread-title" data-clamped={clamped ? "" : undefined} className="flex min-w-0 flex-1 flex-col items-start">
       <span
         ref={box}
         id={textId}
         title={open ? undefined : title}
         // 全文を開いた間は見出しの中でスクロールするため、キーボードでもスクロールの領域へ移れるようにする
         {...(open ? { tabIndex: 0, role: "region", "aria-label": "スレッドのタイトルの全文" } : {})}
-        className={cn("min-w-0 flex-1", open ? "max-h-72 overflow-y-auto wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring" : "truncate")}
+        className={cn("w-full min-w-0", open ? "max-h-72 overflow-y-auto wrap-anywhere focus-visible:outline-2 focus-visible:outline-ring" : "truncate")}
       >
         <RecordText text={title} mode="link" lookup={lookup} {...(onOpen === undefined ? {} : { onOpen })} />
       </span>

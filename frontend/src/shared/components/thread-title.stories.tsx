@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ThreadTitle } from "@/shared/components/thread-title";
 import type { LookupRecordId, RecordIdTarget } from "@/shared/core/record-ids";
 
-const SIX_LINES = "長文の書き込みで始めたスレッドのタイトルで、コメントの一覧のパネルの幅では何行にも折り返す。見出しは書き込みの並びの位置によらず 1 行にして末尾を省略の記号にし、全文は行の右端の「続きを表示」で開く。";
+const SIX_LINES = "長文の書き込みで始めたスレッドのタイトルで、コメントの一覧のパネルの幅では何行にも折り返す。見出しは書き込みの並びの位置によらず 1 行にして末尾を省略の記号にし、全文はタイトルの下の行の「続きを表示」で開く。";
 
 /** 見本の記録にある ID と中身（D-99 は記録に無い） */
 const TARGETS: Record<string, RecordIdTarget> = {
@@ -38,10 +38,10 @@ const LONG_TEXT = "長文の音声入力の書き込みから作ったスレッ�
 
 const LONG_WORD = "configuration-of-the-preview-server-and-the-workspace-settings-file-path";
 
-/** 1 行に収まらない長いタイトル。1 行にして末尾を「…」にし、行の右端に「続きを表示」を出す */
+/** 1 行に収まらない長いタイトル。1 行にして末尾を「…」にし、タイトルの下の行に「続きを表示」を出す */
 export const Truncated: Story = {};
 
-/** 「続きを表示」を押した後。全文をパネルの幅で折り返して出し、行の右端のボタンを「折りたたむ」にする */
+/** 「続きを表示」を押した後。全文をパネルの幅で折り返して出し、下の行のボタンを「折りたたむ」にする */
 export const Expanded: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "タイトルの続きを表示" }));
