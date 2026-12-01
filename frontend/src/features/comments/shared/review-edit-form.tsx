@@ -81,10 +81,10 @@ export const ReviewEditForm = ({ id, label, body, error = null, saving = false, 
   const message = empty ? "コメントを入れてから修正してください。" : error;
   const actions = (
     <>
-      <Button variant="ghost" disabled={saving} onClick={() => onCancel(id)}>
+      <Button variant="ghost" className="pointer-coarse:h-11" disabled={saving} onClick={() => onCancel(id)}>
         キャンセル
       </Button>
-      <Button ref={submitRef} type="submit" title="修正（Ctrl+Enter）" pending={saving}>
+      <Button ref={submitRef} type="submit" className="pointer-coarse:h-11" title="修正（Ctrl+Enter）" pending={saving}>
         修正
       </Button>
     </>

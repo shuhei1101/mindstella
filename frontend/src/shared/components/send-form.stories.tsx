@@ -2,7 +2,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, within } from "storybook/test";
 
-import { SendForm } from "@/shared/components/send-form";
+import { useState, type ComponentProps } from "react";
+
+import { SendForm, type PausedLayout, type VoicePhase } from "@/shared/components/send-form";
 
 
 const meta = {
@@ -135,4 +137,33 @@ export const CancelConfirm: Story = {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "録音を取り消す" }));
     await expect(await screen.findByRole("alertdialog", { name: "録音を取り消しますか" })).toBeVisible();
   },
+};
+
+/** 一時停止・再開を自分の状態に持つ台（押した後のフォーカスを確かめる） */
+const PauseStage = (props: ComponentProps<typeof SendForm>) => {
+  const [voice, setVoice] = useState<VoicePhase>("recording");
+  return <SendForm {...props} voice={voice} onVoicePause={() => setVoice("paused")} onVoiceResume={() => setVoice("recording")} />;
+};
+
+/** 押した位置にフォーカスが残る確認の手順。一時停止を押したら一時停止の位置のボタンへ、再開を押したら一時停止へフォーカスが残る */
+const checkPauseFocus = async (canvasElement: HTMLElement, layout: PausedLayout): Promise<void> => {
+  const canvas = within(canvasElement);
+  await userEvent.click(canvas.getByRole("button", { name: "一時停止" }));
+  await expect(document.activeElement).toBe(canvas.getByRole("button", { name: layout === "a" ? "再開" : "録音を取り消す" }));
+  await userEvent.click(canvas.getByRole("button", { name: "再開" }));
+  await expect(document.activeElement).toBe(canvas.getByRole("button", { name: "一時停止" }));
+};
+
+/** 一時停止・再開を押しても、押した位置にフォーカスが残る（案 A） */
+export const PauseResumeFocus: Story = {
+  args: { target: "D-022", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65] },
+  render: (args) => <PauseStage {...args} />,
+  play: async ({ canvasElement }) => checkPauseFocus(canvasElement, "a"),
+};
+
+/** 一時停止・再開を押しても、押した位置にフォーカスが残る（案 B） */
+export const PauseResumeFocusLayoutB: Story = {
+  args: { target: "D-022", elapsed: 12, levels: [0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65], pausedLayout: "b" },
+  render: (args) => <PauseStage {...args} />,
+  play: async ({ canvasElement }) => checkPauseFocus(canvasElement, "b"),
 };

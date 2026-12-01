@@ -190,12 +190,12 @@ export const focusAfterAdded = (form: HTMLFormElement | null, target: "input" | 
   form?.querySelector<HTMLElement>(target === "submit" ? 'button[type="submit"]' : "textarea")?.focus();
 };
 
-/** 音声入力のボタンの大きさ。`send` はコメント・返信の入力（1 行の入力欄と同じ高さ）、`compact` は修正の入力（並ぶ「キャンセル」「修正」と同じ高さ） */
+/** 音声入力のボタンの大きさ。`send` はコメント・返信の入力（1 行の入力欄と同じ高さ）、`compact` は修正の入力（並ぶ「キャンセル」「修正」と同じ高さ。タッチの端末ではどちらも 44px） */
 export type VoiceButtonSize = "send" | "compact";
 
 const VOICE_BUTTON_SIZE = {
   send: "size-send pointer-coarse:size-11",
-  compact: "size-8",
+  compact: "size-8 pointer-coarse:size-11",
 } as const satisfies Record<VoiceButtonSize, string>;
 
 /** 押せない間の見た目（面を沈める） */
@@ -203,34 +203,41 @@ const DISABLED_LOOK = "disabled:bg-muted disabled:text-muted-foreground disabled
 
 type ActiveVoice = Extract<VoicePhase, "recording" | "paused" | "transcribing">;
 
-/** 録音中・一時停止中・文字起こし中のボタン（recording・transcribing は一時停止と ✓、paused は録音を取り消す・再開・✓）。録音を取り消すときは確認のモーダルを出す */
+/** 一時停止の間だけ足すボタンと、一時停止の位置のボタンの中身 */
+type PausedSlot = { label: string; title: string; icon: "trash" | "mic" };
+
+const CANCEL_SLOT: PausedSlot = { label: "録音を取り消す", title: "録音を取り消す", icon: "trash" };
+const RESUME_SLOT: PausedSlot = { label: "再開", title: "録音を再開", icon: "mic" };
+
+/** 録音中・一時停止中・文字起こし中のボタン（recording・transcribing は一時停止と ✓、paused は録音を取り消す・再開・✓）。録音を取り消すときは確認のモーダルを出す。一時停止の位置のボタンは同じ要素のまま中身だけを替え、押した位置にフォーカスを残す */
 const ActiveVoiceButtons = ({ voice, sizeClass, doneRef, pausedLayout, onCancel, onPause, onResume, onDone }: { voice: ActiveVoice; sizeClass: string; doneRef?: RefObject<HTMLButtonElement | null>; pausedLayout: PausedLayout; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: () => void }) => {
   const [confirming, setConfirming] = useState(false);
+  const mainRef = useRef<HTMLButtonElement>(null);
   const busy = voice === "transcribing";
-  const cancel = (
-    <Button type="button" variant="outline" size="icon" className={sizeClass} aria-label="録音を取り消す" title="録音を取り消す" onClick={() => setConfirming(true)}>
-      <Icon name="trash" />
-    </Button>
-  );
-  const resume = (
-    <Button type="button" variant="outline" size="icon" className={sizeClass} aria-label="再開" title="録音を再開" onClick={onResume}>
-      <Icon name="mic" />
-    </Button>
-  );
-  const pausedButtons = pausedLayout === "a" ? [cancel, resume] : [resume, cancel];
+  const paused = voice === "paused";
+  // 案 A は一時停止の位置が「再開」で左に「録音を取り消す」、案 B は一時停止の位置が「録音を取り消す」で左に「再開」
+  const [extra, main] = pausedLayout === "a" ? [CANCEL_SLOT, RESUME_SLOT] : [RESUME_SLOT, CANCEL_SLOT];
+  const press = (slot: PausedSlot): void => {
+    if (slot === CANCEL_SLOT) {
+      setConfirming(true);
+      return;
+    }
+    // 足したボタンは再開すると消えるため、押す前に一時停止の位置へフォーカスを移しておく
+    mainRef.current?.focus();
+    onResume?.();
+  };
+  const mainSlot = paused ? main : { label: "一時停止", title: "録音を一時停止", icon: "pause" as const };
   return (
     <div className="flex shrink-0 items-end gap-2">
-      {voice === "paused" ? (
-        <>
-          {pausedButtons[0]}
-          {pausedButtons[1]}
-        </>
-      ) : (
-        <Button type="button" variant="outline" size="icon" className={cn(sizeClass, DISABLED_LOOK)} aria-label="一時停止" title="録音を一時停止" disabled={busy} onClick={onPause}>
-          <Icon name="pause" />
+      {paused ? (
+        <Button key="extra" type="button" variant="outline" size="icon" className={sizeClass} aria-label={extra.label} title={extra.title} onClick={() => press(extra)}>
+          <Icon name={extra.icon} />
         </Button>
-      )}
-      <Button type="button" size="icon" className={cn(sizeClass, DISABLED_LOOK, "aria-busy:disabled:cursor-progress")} ref={doneRef} aria-label={busy ? "文字起こし中" : "文字起こし"} title={busy ? "文字起こし中" : "文字起こし"} aria-busy={busy} disabled={busy} onClick={onDone}>
+      ) : null}
+      <Button key="main" ref={mainRef} type="button" variant="outline" size="icon" className={cn(sizeClass, DISABLED_LOOK)} aria-label={mainSlot.label} title={mainSlot.title} disabled={busy} onClick={paused ? () => press(main) : onPause}>
+        <Icon name={mainSlot.icon} />
+      </Button>
+      <Button key="done" type="button" size="icon" className={cn(sizeClass, DISABLED_LOOK, "aria-busy:disabled:cursor-progress")} ref={doneRef} aria-label={busy ? "文字起こし中" : "文字起こし"} title={busy ? "文字起こし中" : "文字起こし"} aria-busy={busy} disabled={busy} onClick={onDone}>
         <Icon name={busy ? "spin" : "check"} className={busy ? "animate-spin" : undefined} />
       </Button>
       <VoiceCancelDialog
