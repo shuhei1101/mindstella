@@ -198,7 +198,7 @@ RECORDING_GEOMETRY_SCRIPT = """() => {
   const textarea = document.querySelector('textarea');
   const wave = document.querySelector('.send-wave, [data-part="voice-wave"]');
   const field = (wave ?? textarea).getBoundingClientRect();
-  const cancel = document.querySelector('button[aria-label="キャンセル"]').getBoundingClientRect();
+  const cancel = document.querySelector('button[aria-label="一時停止"]').getBoundingClientRect();
   const done = document.querySelector('button[aria-label="文字起こし"]').getBoundingClientRect();
   return {
     fieldRight: field.right, fieldBottom: field.bottom, fieldHeight: field.height,
@@ -212,10 +212,10 @@ RECORDING_GEOMETRY_SCRIPT = """() => {
 
 
 def assert_recording_buttons(page: Page, bars: int = 10) -> None:
-    """マイクと「レビューに追加」の位置に、アイコンだけの × の「キャンセル」と ✓ の「文字起こし」を配置している。"""
-    cancel = page.get_by_role("button", name="キャンセル")
+    """マイクと「レビューに追加」の位置に、アイコンだけの ‖ の「一時停止」と ✓ の「文字起こし」を配置している。"""
+    cancel = page.get_by_role("button", name="一時停止")
     done = page.get_by_role("button", name="文字起こし", exact=True)
-    assert cancel.get_attribute("title") == "キャンセル（録音を破棄）"
+    assert cancel.get_attribute("title") == "録音を一時停止"
     assert done.get_attribute("title") == "文字起こし"
     assert cancel.inner_text().strip() == ""
     assert done.inner_text().strip() == ""
@@ -262,7 +262,7 @@ def assert_mic_ready(page: Page) -> None:
 
 
 def test_recording(open_story: OpenStory) -> None:
-    """録音中。マイクと「レビューに追加」の位置に × の「キャンセル」と ✓ の「文字起こし」を配置し、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
+    """録音中。マイクと「レビューに追加」の位置に ‖ の「一時停止」と ✓ の「文字起こし」を配置し、結果の行に失敗の色の丸と経過の時間だけを出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--recording")
     # 検証
@@ -274,11 +274,11 @@ def test_recording(open_story: OpenStory) -> None:
 
 
 def test_transcribing(open_story: OpenStory) -> None:
-    """文字起こし中。2 つのボタンを押せなくし、✓ の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ（正常系）。"""
+    """文字起こし中。一時停止と ✓ を押せなくし、✓ の位置と結果の行に回るマーカーだけを出す。入力欄は読み取りだけ（正常系）。"""
     # 準備・実行
     page = open_story("comments-replyform--transcribing")
     # 検証
-    assert page.get_by_role("button", name="キャンセル").is_disabled()
+    assert page.get_by_role("button", name="一時停止").is_disabled()
     busy = page.get_by_role("button", name="文字起こし中")
     assert busy.is_disabled()
     assert page.get_attribute("textarea", "readonly") is not None
@@ -378,3 +378,15 @@ def test_voice_busy(open_story: OpenStory) -> None:
     assert_mic_blocked(page, "ほかの入力欄で音声入力中のため、音声で入力できません。")
     assert page.input_value("textarea") == "D-2 も確認"
     assert page.locator("textarea").is_editable()
+
+
+def test_paused(open_story: OpenStory) -> None:
+    """一時停止中。コメントの入力と同じく「録音を取り消す」・「再開」・✓ を並べ、止まった経過の時間と読み上げの「一時停止中」を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-replyform--paused")
+    # 検証
+    names = page.locator("form button").evaluate_all("(buttons) => buttons.map((button) => button.getAttribute('aria-label'))")
+    assert names[-3:] == ["録音を取り消す", "再開", "文字起こし"]
+    assert page.locator("textarea").is_hidden()
+    assert "0:12" in page.inner_text("form [role=status]")
+    assert "一時停止中" in (page.text_content("form [role=status]") or "")
