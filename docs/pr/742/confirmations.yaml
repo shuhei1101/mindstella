@@ -5,3 +5,9 @@ confirmations:
     approver: shuhei1101
     commit: 748969b5
     thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4727237484
+  - topic: 選んだ箇所へのコメントを <mdmark-comments> へ置き換えると今の入力欄の機能が失われるときの対応
+    decision: '案 A。<mdmark-comments> が自分の入力欄を出さずに選んだ箇所をイベントで送信するオプションを mdmark に追加する。既に起票されていればそれを、無ければ起票して #737 の依存にして待つ'
+    decided_by: 返信
+    approver: shuhei1101
+    commit: 2f0800d1
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4752033908
