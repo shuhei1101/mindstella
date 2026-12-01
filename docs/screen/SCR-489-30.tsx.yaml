@@ -38,9 +38,9 @@ elements:
       - name: voiceReason
         value: 文字起こしの可否.detail（ブラウザがマイクを使えないときは画面が持つ文「このページではマイクを使用できません。HTTPS か localhost の URL で開いてください。」、ほかの入力欄で音声入力中のときは「ほかの入力欄で音声入力中のため、音声で入力できません。」）
       - name: elapsed
-        value: 録音を始めてからの秒数（画面が 1 秒ごとに進める）
+        value: 録音を始めてからの秒数（画面が 1 秒ごとに進め、一時停止の間は止める）
       - name: levels
-        value: 録音中のマイクの音量（画面が AnalyserNode で一定の間隔ごとに取って追加する）
+        value: 録音中のマイクの音量（画面が AnalyserNode で一定の間隔ごとに取って追加し、一時停止の間は追加しない）
       - name: entered
         value: 書き込みをすぐ送信する（POST /w/{workspace}/api/comments/send-now）の entered
     position: 詳細の中身 > 下端
