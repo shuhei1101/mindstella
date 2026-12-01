@@ -11,3 +11,9 @@ confirmations:
     approver: shuhei1101
     commit: 14265f13
     thread: https://github.com/shuhei1101/mindstella/pull/763#discussion_r4747460299
+  - topic: 切り替え先のアカウントがあるかの判定
+    decision: A（フォルダが端末にあるかで判定し、借りられないときは前のアカウントで起動し直して切り替えの失敗を画面に出す）
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 1f2e36a2
+    thread: https://github.com/shuhei1101/mindstella/pull/763#discussion_r4749500549
