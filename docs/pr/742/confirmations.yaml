@@ -11,3 +11,9 @@ confirmations:
     approver: shuhei1101
     commit: 2f0800d1
     thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4752033908
+  - topic: 項目の値へのコメントの箇所の形式
+    decision: '案 B。値の箇所も `{kind: value, key, quote, prefix, suffix}` にし、既存の値へのコメントも移し替える'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 331db12a
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4757171817
