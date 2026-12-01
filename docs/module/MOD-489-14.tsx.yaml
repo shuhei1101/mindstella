@@ -76,6 +76,12 @@ components:
         condition: '`PATCH /api/threads/TH-1` が 409（`detail` あり）で「クローズにする」を押し、続けてもう一度押す'
         mock: MSW
         expected: '`role="alert"` に「クローズにできませんでした。{detail}」が出て `onClosed` が呼ばれず、もう一度押すと送信の前に理由が消える'
+      - name: test_thread_view_when_fonts_ready
+        case: 正常
+        summary: フォントを読み終えたら、利用者が並びを操作していなければ最新の書き込みへ合わせ直す
+        condition: '`parametrize`: 3 件の書き込みを持つ TH-1 を開いて並びの `scrollTop` を 100 にし、操作なし / `wheel` を送った後で `document.fonts.ready` を解決する'
+        mock: MSW・要素の大きさの差し替え・`document.fonts.ready`
+        expected: 並びの `scrollTop` が 400（3 件目の先頭の位置）/ 100 のまま
     container: frontend/src/features/comments/thread/thread-view.tsx
 notes:
   単体テスト: 同じフォルダの `thread-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
