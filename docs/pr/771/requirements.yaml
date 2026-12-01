@@ -1,0 +1,28 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: changed
+    detail: 録音を一時停止・再開でき、録音の取り消しは確認してから破棄する。書き込みの修正でも、設定の挙動で文字起こしの後に自動で修正を終える
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: 書き込みの修正を音声で行ったときに、修正の結果がまとめて送信する書き込みに入る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドの返信を音声で入力するときの録音の操作が変わる
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 録音の操作の表に一時停止・再開・取り消しの確認を追加し、修正の入力の録音のボタンと自動での完了の説明を合わせる
+    status: todo
+scope_out:
+  - item: コメントの入力の部品を mdmark の部品へ置き換える
+    reason: 要望に含まれない（#737 が扱う）
+    plan: '#737'
+  - item: 全ての画面設計書・部品設計書の記載し直し
+    reason: 要望に含まれない（#741 が扱う）
+    plan: '#741'
