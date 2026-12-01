@@ -1,8 +1,9 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { useFilterCandidatesStore } from "@/shared/stores/filter-candidates-store";
+import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
@@ -111,5 +112,35 @@ describe("ListScreen chosen", () => {
     expect(rowOf("送信済みで選んだ題")).toHaveTextContent("案を選択済み");
     expect(rowOf("選んでいない題")).not.toHaveTextContent("案を選択済み");
     expect(rowOf("送信前に選んだ題")?.querySelector("[aria-label*='コメント']")).toBeNull();
+  });
+});
+
+describe("ListScreen locate", () => {
+  // 一覧で場所を表示すると、開いている項目の行・カードを画面に入れて依頼を終える（正常系）
+  test.each([
+    { view: "table", selector: 'tr[data-id="A-3"]' },
+    { view: "cards", selector: '[data-card="A-3"]' },
+    { view: "board", selector: '[data-card="A-3"]' },
+  ])("list_screen_when_locate ($view)", async ({ view, selector }) => {
+    // 準備
+    stubRecords({
+      docs: [
+        { id: "A-1", title: "資料 1", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
+        { id: "A-3", title: "資料 3", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-02T00:00:00+00:00" },
+      ],
+    });
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const { container } = renderRoute(`/?tab=docs&view=${view}&id=A-3`);
+    await screen.findAllByText("資料 3");
+    // 実行
+    act(() => {
+      useListOrderStore.getState().requestLocate("A-3");
+    });
+    // 検証
+    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    const target = container.querySelector(selector);
+    expect(scrolled.mock.contexts).toContain(target);
+    expect(target?.classList.contains("bg-row-selected")).toBe(true);
   });
 });

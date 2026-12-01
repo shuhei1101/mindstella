@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { siblingOf } from "@/shared/stores/list-order-store";
+import { siblingOf, useListOrderStore } from "@/shared/stores/list-order-store";
 
 describe("siblingOf", () => {
   // 前後を求める（正常系）
@@ -12,5 +12,21 @@ describe("siblingOf", () => {
   ])("sibling_of", ({ orders, id, expected }) => {
     // 実行・検証
     expect(siblingOf(orders, id)).toEqual(expected);
+  });
+});
+
+describe("useListOrderStore", () => {
+  // 一覧で場所を表示する項目は、画面を移るときの clear で削除しない（正常系）
+  test("list_order_store_when_locate", () => {
+    // 準備
+    const store = useListOrderStore.getState();
+    // 実行
+    store.requestLocate("A-3");
+    store.clear();
+    const kept = useListOrderStore.getState().locating;
+    useListOrderStore.getState().finishLocate();
+    // 検証
+    expect(kept).toBe("A-3");
+    expect(useListOrderStore.getState().locating).toBeNull();
   });
 });

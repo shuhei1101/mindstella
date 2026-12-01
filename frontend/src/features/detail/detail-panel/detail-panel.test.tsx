@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from "vitest";
 
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { useListOrderStore } from "@/shared/stores/list-order-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { stubRecords } from "@/testing/msw/fixtures";
@@ -346,5 +347,34 @@ describe("DetailPanel", () => {
     expect(sentToggles).toHaveLength(sent);
     expect(sentToggles.every((toggle) => toggle.closest("[data-chosen]")?.classList.contains("outline-dashed") === false)).toBe(true);
     expect(within(panel).queryAllByRole("button", { name: /^案 [AB] を選ぶ$/ })).toHaveLength(sent);
+  });
+
+  // 一覧で場所を表示するボタンで種類の画面へ移り、押せないときは理由を出す（正常系）
+  test.each([
+    { name: "move", url: "/?tab=decisions&id=A-3", settings: {}, title: "一覧で場所を表示する", moved: true },
+    { name: "hidden", url: "/?tab=decisions&id=A-3", settings: { display: { visible_kinds: ["decisions", "tasks"] } }, title: "表示しない種類のため、一覧で場所を表示できません。", moved: false },
+    { name: "filtered", url: "/?tab=docs&f.status=%E5%AE%8C%E6%88%90&id=A-3", settings: {}, title: "絞り込みで一覧から除外されているため、一覧で場所を表示できません。", moved: false },
+    { name: "full", url: "/?tab=decisions&id=A-3&full=1", settings: {}, title: null, moved: false },
+  ])("detail_panel_when_locate ($name)", async ({ url, settings, title, moved }) => {
+    // 準備
+    useListOrderStore.getState().finishLocate();
+    stubRecords({ decisions: [decision], docs: [{ id: "A-3", title: "A-3の題", status: "下書き" }], settings });
+    renderRoute(url);
+    await screen.findAllByText("A-3の題");
+    const before = window.history.length;
+    const button = screen.queryByRole("button", { name: "一覧で場所を表示する" });
+    // 実行
+    if (button !== null) await userEvent.click(button);
+    // 検証
+    expect(button?.getAttribute("title") ?? null).toBe(title);
+    if (moved) {
+      await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("docs"));
+      expect(useListOrderStore.getState().locating).toBe("A-3");
+    } else {
+      expect(new URLSearchParams(window.location.search).get("tab")).toBe(new URLSearchParams(url.slice(1)).get("tab"));
+      expect(useListOrderStore.getState().locating).toBeNull();
+    }
+    if (title !== null && !moved) expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(window.history.length).toBe(before);
   });
 });

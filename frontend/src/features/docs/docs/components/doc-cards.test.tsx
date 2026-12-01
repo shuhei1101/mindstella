@@ -60,4 +60,15 @@ describe("DocCards favorites", () => {
     expect(cards.map((card) => card.dataset["card"])).toEqual(["A-3", "A-1", "A-2"]);
     expect(screen.getAllByRole("button", { name: /をお気に入りに登録$/ })).toHaveLength(3);
   });
+
+  // 開いている資料のカードだけを強調し、タイトルのボタンに aria-current を付ける（正常系）
+  test("doc_cards_when_selected", () => {
+    // 実行
+    const { container } = render(<DocCards {...props({ selectedId: "A-2" })} />);
+    // 検証
+    const selected = [...container.querySelectorAll<HTMLElement>("[data-card]")].filter((card) => card.classList.contains("bg-row-selected"));
+    expect(selected.map((card) => card.dataset["card"])).toEqual(["A-2"]);
+    expect(container.querySelector('button[data-id="A-2"]')).toHaveAttribute("aria-current", "true");
+    expect(container.querySelector('button[data-id="A-1"]')).not.toHaveAttribute("aria-current");
+  });
 });

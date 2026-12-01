@@ -86,4 +86,17 @@ describe("Table", () => {
     expect(mark?.closest("tr")?.textContent).toContain("選んだ題");
     expect(((mark?.compareDocumentPosition(screen.getByText("2")) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
   });
+
+  // 開いている項目の行だけを強調し aria-current を付ける（正常系）
+  test("table_when_selected", () => {
+    // 実行
+    const { container } = render(<Table {...props({ rows: [{ id: "D-1", title: "題", status: "未決定" }, { id: "D-2", title: "二", status: "未決定" }], selectedId: "D-2" })} />);
+    // 検証
+    const row = container.querySelector('tr[data-id="D-2"]');
+    const other = container.querySelector('tr[data-id="D-1"]');
+    expect(row).toHaveAttribute("aria-current", "true");
+    expect(row).toHaveClass("bg-row-selected");
+    expect(other).not.toHaveAttribute("aria-current");
+    expect(other).not.toHaveClass("bg-row-selected");
+  });
 });
