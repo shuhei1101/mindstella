@@ -23,3 +23,9 @@ confirmations:
     approver: shuhei1101
     commit: adeec3e5
     thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4756026091
+  - topic: 開発ドキュメントのタブとサイドバー（nav）をこの PR で作るか
+    decision: 'この PR で nav を作る（タブ: はじめに・使い方・設計書・コード・リファレンス・PR ドキュメント）。#543 の mindstella の分をこの PR で済ませる（推奨案 A。前回の「nav は作らない」を改める）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 1fff51f7
+    thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4757109966
