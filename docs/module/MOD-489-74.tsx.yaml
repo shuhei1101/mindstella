@@ -12,7 +12,7 @@ components:
       - name: name
         type: IconName
         required: true
-        description: アイコンの名前（トップバー・タブ・タイル・詳細パネルの見出しが使うもの。見出しの切り替えのボタンの「関連」に `chain`（鎖）を加える）
+        description: アイコンの名前（トップバー・タブ・タイル・詳細パネルの見出しが使うもの。見出しの切り替えのボタンの「関連」に `chain`（鎖）、詳細パネルの「一覧で場所を表示する」に `locate`（照準）を加える）
       - name: className
         type: string
         required: false
