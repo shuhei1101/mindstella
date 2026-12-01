@@ -17,3 +17,9 @@ confirmations:
     approver: shuhei1101
     commit: 798cb7a9
     thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4755671936
+  - topic: PR ドキュメントを dev-docs の画面に出す配信の設定（#769）
+    decision: この配信の設定で進める。nav は作らず、種類ごとのタブのままにする（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: adeec3e5
+    thread: https://github.com/shuhei1101/mindstella/pull/773#discussion_r4756026091
