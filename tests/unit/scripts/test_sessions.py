@@ -1905,9 +1905,7 @@ def test_restart_session_when_account_switched(
     assert state.read_specified_account(ctx.state_root, WORKSPACE_ID) == str(account_b)
 
 
-def test_restart_session_when_account_missing(
-    restart_ctx: SimpleNamespace, tmp_path: Path
-) -> None:
+def test_restart_session_when_account_missing(restart_ctx: SimpleNamespace, tmp_path: Path) -> None:
     """切り替え先のフォルダが無ければ 422 で何も変えない（異常系）。"""
     # 準備
     ctx = restart_ctx
@@ -1978,9 +1976,7 @@ def test_restart_session_when_switch_account_unavailable(
 
     clock.on_sleep = register_with_previous
     # 実行
-    sessions.restart_session(
-        WORKSPACE_ID, SESSION_ID, "api", False, ctx, account=str(account_b)
-    )
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx, account=str(account_b))
     # 検証
     respawned = [call for call in ctx.tmux.calls if call[0] == "respawn-pane"]
     assert len(respawned) == 2
@@ -2043,19 +2039,40 @@ def _running_without_launch(ctx: SimpleNamespace) -> None:
         pytest.param(
             _no_session,
             0,
-            {"status": "none", "last_error": None, "waiting": 0, "warnings": [], "account": None, "specified_account": None},
+            {
+                "status": "none",
+                "last_error": None,
+                "waiting": 0,
+                "warnings": [],
+                "account": None,
+                "specified_account": None,
+            },
             id="never_created",
         ),
         pytest.param(
             _unregistered_workspace,
             0,
-            {"status": "none", "last_error": None, "waiting": 0, "warnings": [], "account": None, "specified_account": None},
+            {
+                "status": "none",
+                "last_error": None,
+                "waiting": 0,
+                "warnings": [],
+                "account": None,
+                "specified_account": None,
+            },
             id="unregistered",
         ),
         pytest.param(
             _running_session,
             0,
-            {"status": "running", "last_error": None, "waiting": 0, "warnings": [], "account": None, "specified_account": None},
+            {
+                "status": "running",
+                "last_error": None,
+                "waiting": 0,
+                "warnings": [],
+                "account": None,
+                "specified_account": None,
+            },
             id="running",
         ),
         pytest.param(
@@ -2074,7 +2091,14 @@ def _running_without_launch(ctx: SimpleNamespace) -> None:
         pytest.param(
             _running_without_launch,
             0,
-            {"status": "running", "last_error": None, "waiting": 0, "warnings": ["launch_record_missing"], "account": None, "specified_account": None},
+            {
+                "status": "running",
+                "last_error": None,
+                "waiting": 0,
+                "warnings": ["launch_record_missing"],
+                "account": None,
+                "specified_account": None,
+            },
             id="launch_record_missing",
         ),
     ],
