@@ -47,7 +47,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T00:33:52.831866+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T04:51:30.728681+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: 追加するのは画面と外部のアプリが呼ぶ HTTP の API で、エージェントの手順・MCP サーバーの構成は変えないため（判定フローチャート『機能を呼ぶインターフェースの選び方』）
