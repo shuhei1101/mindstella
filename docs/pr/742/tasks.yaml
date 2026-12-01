@@ -15,10 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T13:18:19.884047+00:00'
   - process: PoC 検証
-    status: done
-    note: 不成立。表・ボード・図の拡大の部品が、状態の変更のイベント・絞り込みの値・配列の値・行とカードの見た目・図の差分を外から指定・受け取れない（計画書『プレビュー』の `## PoC 結果`）
+    status: todo
+    note: '前回は不成立。mdmark#833・#836 の機能の追加（mdmark PR #839、develop の 66639511）を受けて検証をやり直す'
     updated_by: planner
-    updated_at: '2026-11-28T13:40:39.356884+00:00'
+    updated_at: '2026-12-01T09:26:12.948227+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: 部品の置き換えと箇所の形式の変更で、複合ユースケースの流れは変わらない
