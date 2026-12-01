@@ -21,7 +21,6 @@ const props = (patch: Partial<DetailHeaderProps> = {}): DetailHeaderProps => ({
   full: false,
   editable: false,
   editing: false,
-  comments: false,
   pending: null,
   showTitle: false,
   lookup: sampleRecordLookup,
@@ -67,7 +66,7 @@ describe("DetailHeader", () => {
     const doc = { id: "A-1", title: "目次の資料の題", status: "確認中", body: "docs/A-1.mark.md" };
     const data = { ...DATA, decisions: [], docs: [doc], bodies: { "docs/A-1.mark.md": "# 目的\n\n本文\n\n## 保存先" } } as unknown as MindmapData;
     // 実行
-    await renderInPreviewRouter("/?tab=docs&id=A-1", <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data), comments: true })} />);
+    await renderInPreviewRouter("/?tab=docs&id=A-1", <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} />);
     await screen.findByRole("button", { name: "前の項目へ戻る" });
     // 検証
     expect(screen.getByText("A-1")).toBeInTheDocument();

@@ -16,6 +16,7 @@ globalThis.ResizeObserver ??= NoopResizeObserver;
 class NoopIntersectionObserver {
   readonly root = null;
   readonly rootMargin = "";
+  readonly scrollMargin = "";
   readonly thresholds: readonly number[] = [];
   observe(): void {}
   unobserve(): void {}
