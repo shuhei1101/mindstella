@@ -52,23 +52,33 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 一覧の案の選択のマーカー・案を選ぶ操作（一言の削除）・詳細パネルの見出しの切り替えのボタンと目次の開き方を、変えた画面に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T10:13:31.516659+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: decisions.yaml の user_choice と comments.yaml の案の選択から一言を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T10:13:31.516659+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: user_choices と adopt の結果から一言（note）を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T10:13:31.516659+00:00'
   - page: docs/guide/エージェントフロー.md
     new: false
     change: コメントの取り込みのエージェントフローから一言を理由へ反映する工程の記述を削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T10:13:31.516659+00:00'
   - page: docs/guide/変更履歴.mark.md
     new: false
-    change: 保存済みの一言の扱いをワークスペースの移し替えにした場合、利用者向けの変更として記載する
-    status: todo
+    change: 'リリースの工程が #762 の行（保存済みの一言はワークスペースの移し替えでスレッドへ移る旨）を追加するため、作業 PR では変えない'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-01T10:13:31.516659+00:00'
 scope_out:
   - item: 詳細パネルの見出しに、開いている項目の一覧の場所へ移るボタンを追加する
     reason: 要望に含まれない（同じ見出しを変える別の要望）
