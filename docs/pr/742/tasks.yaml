@@ -15,10 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-11-28T13:18:19.884047+00:00'
   - process: PoC 検証
-    status: todo
-    note: '前回は不成立。mdmark#833・#836 の機能の追加（mdmark PR #839、develop の 66639511）を受けて検証をやり直す'
+    status: done
+    note: 成立。mdmark develop（537cea76、mdmark#839 を含む）で全ての観点が成立（計画書『プレビュー』の `## PoC 結果`）。前回（75017230）は不成立
     updated_by: planner
-    updated_at: '2026-12-01T09:26:12.948227+00:00'
+    updated_at: '2026-12-01T09:37:12.361910+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: 部品の置き換えと箇所の形式の変更で、複合ユースケースの流れは変わらない
