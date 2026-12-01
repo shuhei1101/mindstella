@@ -2091,6 +2091,11 @@ files:
   related:
   - to: MOD-721-2
     type: implements
+- path: src/shared/components/band-fold.tsx
+  name: 通知のバーの本文の折りたたみ
+  description: トップバーの下の通知・警告のバーの本文を、狭い幅では 1 行に折りたたみ、収まらないときだけ本文の横の開閉のボタンで全文を開く。通知のバーの狭い幅の見せ方を変更するときに参照する。
+  tags:
+  - tool:react
 - path: src/shared/components/thread-title.tsx
   name: スレッドの見出しのタイトル
   description: スレッドの見出しのタイトルを、書き込みの並びの位置によらず 1 行に省略して出し、収まらないときだけタイトルの下の行の「続きを表示」で全文を開く。見出しのタイトルの見せ方を変更するときに参照する。

@@ -609,7 +609,7 @@ export const VoicePlaybackBlocked: Story = {
   args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 18 }, voiceNotice: { kind: "playback-blocked", text: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() },
 };
 
-/** 狭い幅の録音中の再生の通知。文はバーの中で折り返す */
+/** 狭い幅の録音中の再生の通知。文は 1 行に折りたたみ、開閉のボタンで全文を開く */
 export const VoicePlaybackBlockedNarrow: Story = {
   args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 18 }, voiceNotice: { kind: "playback-blocked", text: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() },
   globals: { viewport: { value: "narrow", isRotated: false } },
@@ -626,10 +626,19 @@ export const VoiceStalledNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 狭い幅の録音の途切れの通知で、行き先の名前が長い。文はバーの中で折り返し、「入力欄を開く」を押し出さない */
+/** 狭い幅の録音の途切れの通知で、行き先の名前が長い。文は 1 行に折りたたみ、開閉のボタンと「入力欄を開く」を押し出さない */
 export const VoiceStalledLongLabelNarrow: Story = {
   args: { comments: true, commentCount: 3, voiceNotice: { kind: "stalled", text: "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
   globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 狭い幅の録音の途切れの通知の全文を開いた。文をバーの中で折り返し、開閉のボタンで 1 行に戻す */
+export const VoiceStalledLongLabelNarrowExpanded: Story = {
+  ...VoiceStalledLongLabelNarrow,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "通知の全文を表示" }));
+    await expect(within(canvasElement).getByRole("button", { name: "通知を折りたたむ" })).toHaveAttribute("aria-expanded", "true");
+  },
 };
 
 /** 狭い幅の行き先が無い録音の文字起こしの結果。結果は次の行に折り返して出す */

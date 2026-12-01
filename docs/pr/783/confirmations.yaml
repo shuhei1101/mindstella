@@ -11,3 +11,23 @@ confirmations:
     decision: 'A: iPad の Safari で 4 回目の測定を実施し、記録を貼り付けた'
     decided_by: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759456241
+  - topic: 録音中に再生を押したときの通知のボタン（#775）
+    decision: 'B: × だけを出す'
+    decided_by: 👍
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4762500384
+  - topic: 録音中に動画・音声の再生を受け付けない作り（#775）
+    decision: 'A: 録音中は再生バーを除外し、要素の上に押せる覆いを配置して、押したら通知する'
+    decided_by: 👍
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4762503479
+  - topic: 録音中に再生を押したときの通知の文言（#775）
+    decision: 'A: 「録音中のため、動画・音声を再生できません。録音を終えてから再生してください。」'
+    decided_by: 👍
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4762504820
+  - topic: 録音が途切れたときの通知の文言（#775）
+    decision: 'A: 「{行き先} の録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。」'
+    decided_by: 👍
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4762507485
