@@ -171,14 +171,15 @@ export const fieldLocked = (saving: boolean, voice: VoicePhase): boolean => savi
 /** 入力欄を波形と入れ替えて隠すか（録音中・一時停止中） */
 export const fieldHidden = (voice: VoicePhase): boolean => voice === "recording" || voice === "paused";
 
-/** 録音を始めたとき・録音中の入力欄が付いたときは ✓ へ、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで除外しないため、選んだ範囲が残る）。溜めた・送信した（`reviewed`・`sent`）後は、入力欄へ戻さない設定なら ✓ の位置に戻った「レビューに追加」へ移す */
+/** 録音を始めたとき・録音中の入力欄が付いたときは ✓ へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで除外しないため、選んだ範囲が残る）。溜めた・送信した（`reviewed`・`sent`）後は、入力欄へ戻さない設定なら ✓ の位置に戻った「レビューに追加」へ移す */
 export const useVoiceFocus = (voice: VoicePhase, field: RefObject<HTMLTextAreaElement | null>, done: RefObject<HTMLButtonElement | null>, submit: RefObject<HTMLButtonElement | null>, status: string): void => {
   const previous = useRef<VoicePhase>("idle");
   const target = useFocusAfterAddTarget();
   useEffect(() => {
     const before = previous.current;
     previous.current = voice;
-    if (voice === "recording" && before !== "recording") done.current?.focus();
+    // 一時停止からの再開では、押した位置のボタンにフォーカスを残す
+    if (voice === "recording" && before !== "recording" && before !== "paused") done.current?.focus();
     if (voice !== "idle" || (before !== "recording" && before !== "transcribing")) return;
     if ((status === "reviewed" || status === "sent") && target === "submit") submit.current?.focus();
     else field.current?.focus();
