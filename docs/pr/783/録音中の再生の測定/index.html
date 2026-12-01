@@ -50,6 +50,12 @@ const videoUrl = () => {
   });
 };
 document.getElementById("a").src = wav();
+for (const id of ["a", "v"]) {
+  const m = document.getElementById(id);
+  for (const e of ["play", "playing", "pause", "ended", "waiting", "stalled"]) m.addEventListener(e, () => L(`${id} ${e} (media event) state=${rec?.state} track=${track?.readyState} muted=${track?.muted}`));
+}
+document.addEventListener("visibilitychange", () => L(`visibility ${document.visibilityState} state=${rec?.state} track=${track?.readyState}`));
+window.addEventListener("pagehide", () => L("pagehide"));
 let stream, track, rec;
 document.getElementById("start").onclick = async () => {
   try {
@@ -66,7 +72,6 @@ document.getElementById("start").onclick = async () => {
 };
 const play = async (id) => {
   const m = document.getElementById(id);
-  for (const e of ["playing", "pause", "ended"]) m.addEventListener(e, () => L(`${id} ${e}`), { once: true });
   L(`before play ${id} state=${rec?.state} track=${track?.readyState} muted=${track?.muted}`);
   try { await m.play(); L(`${id} play() resolved`); } catch (e) { L(`${id} play() rejected ${e.name}`); }
   setTimeout(() => L(`after play +2s ${id} state=${rec?.state} track=${track?.readyState} muted=${track?.muted}`), 2000);
