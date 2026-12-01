@@ -615,14 +615,14 @@ export const VoicePlaybackBlockedNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
-/** 録音中に音声が一定時間届かなくなった。録音は止め、途切れるまでの長さと文字起こしできることを出し、扱うまで × を出さない */
+/** 録音中に音声が一定時間届かなくなった。録音は止めて再開を出さず（音声入力中の表示も出さない）、途切れるまでの長さと文字起こしか破棄できることを出し、扱うまで × を出さない */
 export const VoiceStalled: Story = {
-  args: { comments: true, commentCount: 3, voice: { state: "paused", label: "D-022 へのコメント", elapsed: 42 }, voiceNotice: { kind: "stalled", text: "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "stalled", text: "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
 };
 
 /** 狭い幅の録音の途切れの通知 */
 export const VoiceStalledNarrow: Story = {
-  args: { comments: true, commentCount: 3, voice: { state: "paused", label: "D-022 へのコメント", elapsed: 42 }, voiceNotice: { kind: "stalled", text: "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "stalled", text: "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
 
