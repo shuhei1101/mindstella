@@ -39,6 +39,6 @@ functions:
 notes:
   単体テスト: 同じフォルダの `list-order-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
   使用する側: '検討事項・タスク・資料・記録の表の画面が、表・ボード・カードの描いた並びを `setOrders` し、項目を開くときは `usePreviewSearch` の `openItem(id, {fromList: true})` を呼ぶ。詳細パネルは `fromList` が真のときだけ `siblingOf` の結果を `DetailHeader` の `sibling` に渡し、前後は `openSibling` で開く'
-  一覧で場所を表示する: "`useListOrderStore` の state に `locating: string | null`（初期は `null`。詳細パネルの「一覧で場所を表示する」で、一覧に画面に入る位置までスクロールさせる項目の ID）と、`requestLocate(id)`（`locating` を `id` にする）・`finishLocate()`（`null` にする）を加える。URL と履歴には持たせない（履歴をたどって戻った一覧でスクロールし直さない）。`clear` は `locating` を変えない（画面を移るときに前の一覧が `clear` を呼んでも、移った先の一覧へ指定する ID を削除しない）。単体テスト `test_list_order_store_when_locate`（`requestLocate('A-3')` の後に `clear()` しても `locating` が `A-3` で、`finishLocate()` の後に `null`）を追加する（#759）"
+  一覧で場所を表示する: "`useListOrderStore` の state に `locating: {id: string; tab: PreviewTab} | null`（初期は `null`。詳細パネルの「一覧で場所を表示する」で、一覧に画面に入る位置までスクロールさせる項目の ID と、その項目を描く画面）と、`requestLocate(id, tab)`（`locating` を `{id, tab}` にする）・`finishLocate()`（`null` にする）を加える。`tab` を持たせるのは、別の種類の画面へ移るときに、移る前の一覧がまだ描かれていても依頼を終えないようにするため（モジュール構成『list-screen』）。URL と履歴には持たせない（履歴をたどって戻った一覧でスクロールし直さない）。`clear` は `locating` を変えない（画面を移るときに前の一覧が `clear` を呼んでも、移った先の一覧へ指定する ID を削除しない）。単体テスト `test_list_order_store_when_locate`（`requestLocate('A-3', 'docs')` の後に `clear()` しても `locating` が `{id: A-3, tab: docs}` で、`finishLocate()` の後に `null`）を追加する（#759）"
 id: MOD-695-5
 visibility: internal

@@ -92,11 +92,9 @@ describe("Table", () => {
     // 実行
     const { container } = render(<Table {...props({ rows: [{ id: "D-1", title: "題", status: "未決定" }, { id: "D-2", title: "二", status: "未決定" }], selectedId: "D-2" })} />);
     // 検証
-    const row = container.querySelector('tr[data-id="D-2"]');
-    const other = container.querySelector('tr[data-id="D-1"]');
-    expect(row).toHaveAttribute("aria-current", "true");
-    expect(row).toHaveClass("bg-row-selected");
-    expect(other).not.toHaveAttribute("aria-current");
-    expect(other).not.toHaveClass("bg-row-selected");
+    expect(container.querySelector('tr[data-id="D-2"]')).toHaveClass("bg-row-selected");
+    expect(container.querySelector('tr[data-id="D-1"]')).not.toHaveClass("bg-row-selected");
+    expect(container.querySelector('button[data-id="D-2"]')).toHaveAttribute("aria-current", "true");
+    expect(container.querySelector('button[data-id="D-1"]')).not.toHaveAttribute("aria-current");
   });
 });

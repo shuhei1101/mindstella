@@ -370,7 +370,7 @@ describe("DetailPanel", () => {
     expect(button?.getAttribute("title") ?? null).toBe(title);
     if (moved) {
       await waitFor(() => expect(new URLSearchParams(window.location.search).get("tab")).toBe("docs"));
-      expect(requestLocate).toHaveBeenCalledWith("A-3");
+      expect(requestLocate).toHaveBeenCalledWith("A-3", "docs");
     } else {
       expect(new URLSearchParams(window.location.search).get("tab")).toBe(new URLSearchParams(url.slice(1)).get("tab"));
       expect(requestLocate).not.toHaveBeenCalled();

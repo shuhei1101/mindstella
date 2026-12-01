@@ -21,12 +21,12 @@ describe("useListOrderStore", () => {
     // 準備
     const store = useListOrderStore.getState();
     // 実行
-    store.requestLocate("A-3");
+    store.requestLocate("A-3", "docs");
     store.clear();
     const kept = useListOrderStore.getState().locating;
     useListOrderStore.getState().finishLocate();
     // 検証
-    expect(kept).toBe("A-3");
+    expect(kept).toEqual({ id: "A-3", tab: "docs" });
     expect(useListOrderStore.getState().locating).toBeNull();
   });
 });

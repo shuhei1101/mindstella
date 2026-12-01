@@ -135,12 +135,43 @@ describe("ListScreen locate", () => {
     await screen.findAllByText("資料 3");
     // 実行
     act(() => {
-      useListOrderStore.getState().requestLocate("A-3");
+      useListOrderStore.getState().requestLocate("A-3", "docs");
     });
     // 検証
     await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
     const target = container.querySelector(selector);
     expect(scrolled.mock.contexts).toContain(target);
     expect(target?.classList.contains("bg-row-selected")).toBe(true);
+  });
+
+  // 別の種類の画面の一覧は依頼に触らず、移った先の一覧がスクロールして依頼を終える（正常系）
+  test("list_screen_when_locate_other_tab", async () => {
+    // 準備
+    stubRecords({
+      docs: [
+        { id: "A-1", title: "資料 1", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
+        { id: "A-3", title: "資料 3", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-02T00:00:00+00:00" },
+      ],
+    });
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    const { container } = renderRoute("/?tab=decisions&id=A-3");
+    await screen.findAllByText("資料 3");
+    // 実行
+    act(() => {
+      useListOrderStore.getState().requestLocate("A-3", "docs");
+    });
+    // 検証
+    await new Promise((resolve) => window.setTimeout(resolve, 100));
+    expect(useListOrderStore.getState().locating).toEqual({ id: "A-3", tab: "docs" });
+    expect(scrolled).not.toHaveBeenCalled();
+    // 実行
+    act(() => {
+      window.history.replaceState(window.history.state, "", "/?tab=docs&id=A-3");
+      window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+    });
+    // 検証
+    await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
+    expect(scrolled.mock.contexts).toContain(container.querySelector('[data-card="A-3"]'));
   });
 });
