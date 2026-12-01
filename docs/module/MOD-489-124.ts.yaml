@@ -41,7 +41,7 @@ constants:
         value: 修正できませんでした。文字起こしの結果は入力欄に残しています。
         description: 修正の入力で、文字起こしの結果で書き込みを修正できず、サーバーが理由を返さなかったときの文
       - key: awayEditFailed
-        value: '`(label) => `${label}を修正できませんでした。文字起こしの結果は入力欄に残しています。``'
+        value: '`(label) => `${label}ができませんでした。文字起こしの結果は入力欄に残しています。``'
         description: 修正の入力欄が画面に無い間に、書き込みの修正に失敗したときの帯の文
     container: frontend/src/shared/core/voice.ts
   - name: WAVE_SAMPLE_MS

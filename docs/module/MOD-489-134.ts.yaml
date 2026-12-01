@@ -61,7 +61,7 @@ functions:
       - name: test_use_voice_input_when_review
         case: 正常
         summary: 修正の入力は設定の挙動で書き込みを修正するか挿入だけにする
-        condition: '向けた先が `{review: C-1, thread: TH-1, target: null}`。`parametrize`: `settings.transcription.action` が `send` / `insert` / `review` で `PATCH /api/comments/C-1` が 422（`detail` あり）。`onEdited`（`vi.fn`）を渡す。`POST /api/transcriptions` が `{text: 案 A にする}`'
+        condition: '向けた先が `{review: C-1, thread: TH-1, target: null}`。`parametrize`: `settings.transcription.action` が `send`（`PATCH /api/comments/C-1` が 200）/ `insert` / `review`（`PATCH /api/comments/C-1` が 422・`detail` あり）。`onEdited`（`vi.fn`）を渡す。`POST /api/transcriptions` が `{text: 案 A にする}`'
         mock: MSW と `vi.stubGlobal`
         expected: '`PATCH /api/comments/C-1` が `確認: 案 A にする` で 1 回、`onEdited` が 1 回、`send-now`・`POST /api/comments` は呼ばれない / 中身が `確認: 案 A にする` で `status` が `inserted`、`PATCH` と `onEdited` は呼ばれない / 中身が `確認: 案 A にする` で `status` が `voice-failed`、`detail` が返った `detail`、`onEdited` は呼ばれない'
       - name: test_use_voice_input_pause
