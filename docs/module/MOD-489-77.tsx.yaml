@@ -28,9 +28,16 @@ components:
         condition: '`sideToc` を指定する・指定しない'
         mock: mdmark の `mount`
         expected: '`sideToc` を指定すると `renderMarkdown` に `sideToc: true`、指定しないと `sideToc: false` を引き渡す'
+      - name: test_markdown_body_when_media_blocked
+        case: 正常
+        summary: 録音中は動画・音声と表のセルの再生のボタンで再生させない
+        condition: '`video` と表のセルの再生のボタンを持つ本文を `mediaBlocked` 真で描き、覆いと再生のボタンを押す。続けて `mediaBlocked` を偽にする'
+        mock: mdmark の `mount`
+        expected: '`video` が `controls` を持たず、覆いの押下と再生のボタンの押下で `onBlockedPlay` が 1 回ずつ呼ばれ、再生のダイアログが開かず `play` が呼ばれない。偽にすると覆いが無く `controls` が戻る'
     container: frontend/src/shared/components/markdown-body.tsx
 notes:
   単体テスト: 同じフォルダの `markdown-body.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   埋め込んだ音声: '本文の入れ物から、mdmark が描いた音声（`audio` の `controls`）の祖先に当たる高さの固定・`overflow: hidden`・`line-height` の上書きを外し、再生バーの高さを `audio` 自身に任せる（部品設計『Markdownの本文』の状態 `AudioEmbed`・`AudioEmbedNarrow`）。詳細パネル・詳細の全画面で描いた結果で、どの祖先が再生バーを切っているかを確かめてからその規則だけを変える。確かめるのは部品の結合テスト（再生バーの範囲が入れ物の範囲に収まる）'
   右側の目次: 引数 `sideToc`（既定 `false`）を `renderMarkdown` の `sideToc` へ引き渡し、真のときだけ mdmark の右側の目次（`features.side-toc`）をオンにして描く（部品設計『Markdownの本文』の引数 `sideToc`・状態 `SideToc`）
+  録音中の再生: '`mediaBlocked` が真の間は、描いた本文と開いている再生のダイアログ（`MEDIA_MODAL_SELECTOR`）の `video`・`audio` から `controls` を除外し、要素ごとに押せる覆い（`button`）を重ねて、押したら `onBlockedPlay` を呼ぶ。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`、モジュール構成『body-links』）の `click` は捕捉の段階で止め、再生のダイアログを開かずに `onBlockedPlay` を呼ぶ。偽に戻ったら覆いを除外して `controls` を戻す。`play` を受けてから `pause()` で止める作りは使用しない（部品設計『Markdownの本文』の引数 `mediaBlocked`・`onBlockedPlay`・状態 `MediaBlocked`）'
 visibility: internal

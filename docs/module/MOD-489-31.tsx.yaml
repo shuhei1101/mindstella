@@ -15,7 +15,14 @@ components:
         condition: '`D-1` と記録に無い `D-99` を含む値'
         mock: mdmark の差し替え
         expected: D-1 のリンクを押すと `onOpen('D-1')` が呼ばれ、D-99 は文字のまま
+      - name: test_value_text_when_recording
+        case: 正常
+        summary: 録音中・一時停止の間は本文の動画・音声を再生させない
+        condition: '`parametrize`: 音声入力の `session.phase` が `recording` / `paused` / `transcribing` / 無い。本文に `video` を含む値を描き、覆いがあれば押す'
+        mock: mdmark の差し替えと `vi.stubGlobal`
+        expected: '`MarkdownBody` に `mediaBlocked` が真で渡り、覆いを押すと音声入力の `notice` が `playback-blocked` / 同じ / `mediaBlocked` が偽 / 偽'
 notes:
   単体テスト: 同じフォルダの `value-text.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   値の欄のリンク: mdmark で描いた後に、本文と同じ `linkBody`（モジュール構成『body-links』）を描いた要素へ当て、本文のマーカー・項目の ID・スレッドの ID のリンクを付ける（#688）。索引・開く操作・スレッドの参照は本文を描く要素と同じ値を詳細パネルから受け取る。配る書き出しではスレッドの参照を `null` にする
+  録音中の再生: '`MarkdownBody` の `mediaBlocked` に `useVoiceMediaBlocked()`、`onBlockedPlay` に `blockVoicePlayback`（モジュール構成『voice-store』）を指定する（部品設計『Markdownの本文』の状態 `MediaBlocked`）。配る書き出しでは `mediaBlocked` を偽にする'
 visibility: internal

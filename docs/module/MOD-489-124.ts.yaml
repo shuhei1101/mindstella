@@ -64,6 +64,12 @@ constants:
       - key: restoredBusy
         value: 残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。
         description: 残っている録音があるうちのほかの入力欄のマイクの押せない理由
+      - key: playbackBlocked
+        value: 録音中のため、動画・音声を再生できません。録音を終えてから再生してください。
+        description: 録音中・一時停止の間に本文の動画・音声を再生しようとしたときの通知の文
+      - key: stalled
+        value: '`(label, elapsed) => `${label}の録音が途切れました。途切れるまでの録音（${elapsed}）は残っています。入力欄を開いて文字起こしするか破棄してください。``'
+        description: 録音が途切れたときの通知の文（`elapsed` は `formatElapsed` の値）
     container: frontend/src/shared/core/voice.ts
   - name: WAVE_SAMPLE_MS
     title: 音量を取る間隔
@@ -83,6 +89,12 @@ constants:
     usecase: 音声でコメントする
     summary: '`MediaRecorder.start(timeslice)` に指定する間隔（ミリ秒）。読み込み直されたときに失うのは最後の 1 区切り分で、作業 PR #778 の PoC（iPad の Safari）で 1 秒ごとの断片を結合して文字起こしできた。コンポーネントの中で閉じる値のため非機能要件に配置しない'
     value: '1000'
+  - name: VOICE_STALL_MS
+    title: 録音の途切れとみなす待ち時間
+    container: frontend/src/shared/core/voice.ts
+    usecase: 音声でコメントする
+    summary: 録音中に断片が届かなければ録音が途切れたとみなすまでのミリ秒（[非機能要件](id:NFR-489-1#requirements[録音の途切れの待ち時間])）
+    value: '10000'
 classes:
   - name: RecordingError
     title: 録音を始められなかったエラー
@@ -139,7 +151,7 @@ functions:
     title: 録音を始める
     kind: 関数
     usecase: 音声でコメントする
-    summary: マイクの許可を得て `MediaRecorder.start(VOICE_CHUNK_MS)` で録音を始め、`dataavailable` の断片を受けるたびに引数 `onChunk` を呼び（一時停止でその時点までの断片も出る）、`stop`（音声の `Blob` を返す）・`cancel`・`pause`・`resume` を持つ録音を返す。`pause` は `MediaRecorder.pause()` を呼んで音量を取るのをやめ（`AudioContext` とマイクのトラックは止めない）、`resume` は `MediaRecorder.resume()` を呼んで音量を取るのを再開する。一時停止を挟んだ録音の `stop` は、前と後を続けた 1 つの `Blob` を返す。録音中は `AudioContext` の `AnalyserNode`（`fftSize` 2048）で `WAVE_SAMPLE_MS` ごとに 0〜1 の音量を取って引数 `onLevel` を呼ぶ。`stop`・`cancel` はどちらも音量を取るのをやめて `AudioContext` を閉じ、マイクのトラックを全て止める。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る
+    summary: マイクの許可を得て `MediaRecorder.start(VOICE_CHUNK_MS)` で録音を始め、`dataavailable` の断片を受けるたびに引数 `onChunk` を呼び（一時停止でその時点までの断片も出る）、`stop`（音声の `Blob` を返す）・`cancel`・`pause`・`resume`・`collected`（`MediaRecorder` を止めずに、それまでに受けた断片をつないだ `Blob` を返却する）を持つ録音を返す。`pause` は `MediaRecorder.pause()` を呼んで音量を取るのをやめ（`AudioContext` とマイクのトラックは止めない）、`resume` は `MediaRecorder.resume()` を呼んで音量を取るのを再開する。一時停止を挟んだ録音の `stop` は、前と後を続けた 1 つの `Blob` を返す。録音中は `AudioContext` の `AnalyserNode`（`fftSize` 2048）で `WAVE_SAMPLE_MS` ごとに 0〜1 の音量を取って引数 `onLevel` を呼ぶ。`stop`・`cancel` はどちらも音量を取るのをやめて `AudioContext` を閉じ、マイクのトラックを全て止める。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る
     returns:
       type: Promise<Recording>（`Recording` は `mimeType` も持つ）
       description: 録音中の 1 回分
@@ -174,6 +186,12 @@ functions:
         condition: 偽の `MediaRecorder`。始めた後に `dataavailable` を 2 回発火させ、`pause()` でもう 1 回発火させる
         mock: '`vi.stubGlobal`'
         expected: '`MediaRecorder.start` が `VOICE_CHUNK_MS` で呼ばれ、`onChunk` が 3 回呼ばれる。`stop()` は 3 つをつないだ 1 つの `Blob` を返却する'
+      - name: test_start_recording_collected
+        case: 正常
+        summary: 録音を止めずに、それまでの断片をつないで返却する
+        condition: 偽の `MediaRecorder`。始めた後に `dataavailable` を 2 回発火させて `collected()` を呼び、続けて `cancel()` を呼ぶ
+        mock: '`vi.stubGlobal`'
+        expected: 2 つをつないだ `mimeType` の `Blob` を返却し、`collected()` では `MediaRecorder.stop` が呼ばれない。`cancel()` でトラックの `stop` が呼ばれる
     container: frontend/src/shared/core/voice.ts
   - name: insertAtCursor
     title: カーソルの位置への挿入

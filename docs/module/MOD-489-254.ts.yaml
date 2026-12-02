@@ -9,13 +9,13 @@ stores:
     summary: 録音は画面で同時に 1 つで、録音を始めた入力欄の部品が外れても（画面を移る・パネルや入力を閉じる）録音と文字起こしを続ける。部品は selector で自分の入力欄（`key`）の分だけを購読する
     state:
       - name: session
-        type: '{key, destination, view, label, phase, recording, elapsed, levels, selection, ticket, persist, restored} | null'
+        type: '{key, destination, view, label, phase, recording, elapsed, levels, selection, ticket, persist, restored, stalledAudio} | null'
         initial: 'null'
-        description: 'いま録音・文字起こししている入力欄。`key` は入力欄の識別（`{target}#{loc}` か `thread:{id}` か `new-thread`）、`destination` は向けた先（`{target, loc}` か `{thread}` か、レビュー中の書き込みの修正の `{review, thread, target}`）、`view` は開く画面（`panel`・`full`・`comments`・`thread`・`review`）。修正の入力の `key` は `review:{コメントの ID}`、`label` はトップバーに出す入力欄の名前、`phase` は `recording`・`paused`・`transcribing`・`restored`（読み込み直した後に残っている録音。`recording` は null）、`persist` は録音を端末に残すハンドル（モジュール構成『voice-persist』の `PersistHandle`。残せなくなったら null）、`restored` は戻した録音（`{recording: PersistedRecording, release, orphan}`。`orphan` は行き先が無いか。戻した録音でなければ null）、`selection` はマイクを押したときの選んだ範囲、`ticket` は録音を始めるたびに 1 進める番号'
+        description: 'いま録音・文字起こししている入力欄。`key` は入力欄の識別（`{target}#{loc}` か `thread:{id}` か `new-thread`）、`destination` は向けた先（`{target, loc}` か `{thread}` か、レビュー中の書き込みの修正の `{review, thread, target}`）、`view` は開く画面（`panel`・`full`・`comments`・`thread`・`review`）。修正の入力の `key` は `review:{コメントの ID}`、`label` はトップバーに出す入力欄の名前、`phase` は `recording`・`paused`・`transcribing`・`restored`（読み込み直した後に残っている録音。`recording` は null）・`stalled`（録音が途切れた。`recording` は null）、`persist` は録音を端末に残すハンドル（モジュール構成『voice-persist』の `PersistHandle`。残せなくなったら null）、`restored` は戻した録音（`{recording: PersistedRecording, release, orphan}`。`orphan` は行き先が無いか。戻した録音でなければ null）、`selection` はマイクを押したときの選んだ範囲、`ticket` は録音を始めるたびに 1 進める番号、`stalledAudio` は録音が途切れたときに取り出した途切れるまでの音声（`phase` が `stalled` のときだけ持ち、それ以外は null）'
       - name: notice
-        type: "{kind: 'discarded' | 'failed' | 'restorable' | 'orphan' | 'orphan-transcribing' | 'orphan-failed' | 'orphan-result' | 'not-saved', text: string, key: string | null, result?: string} | null"
+        type: "{kind: 'discarded' | 'failed' | 'restorable' | 'orphan' | 'orphan-transcribing' | 'orphan-failed' | 'orphan-result' | 'not-saved' | 'playback-blocked' | 'stalled', text: string, key: string | null, result?: string} | null"
         initial: 'null'
-        description: トップバーの `voiceNotice` に渡す知らせ。`failed`・`restorable` は「入力欄を開く」で開く入力欄の `key` を持つ。`orphan-result` は文字起こしの結果を `result` に持つ。文は `VOICE_TEXT` から作る（モジュール構成『voice』）
+        description: トップバーの `voiceNotice` に渡す知らせ。`failed`・`restorable`・`stalled` は「入力欄を開く」で開く入力欄の `key` を持つ。`orphan-result` は文字起こしの結果を `result` に持つ。文は `VOICE_TEXT` から作る（モジュール構成『voice』）
       - name: results
         type: Record<string, VoiceResult>
         initial: '{}'
@@ -25,7 +25,7 @@ stores:
         title: 録音を始める
         kind: メソッド
         is_async: true
-        summary: '`session` が無いときだけ（残っている録音の `restored` も `session` として扱う）、`startRecording` を `onChunk` つきで呼んで録り始め、`beginPersist` で端末に残し始める（null なら `notice` を `not-saved` にして録音は続ける）。`onChunk` ごとに `persist.append` を呼び、`over-limit`・`failed` なら `persist` を null にして `notice` を `not-saved` にする。録り始めたら `session` を `phase: recording` で入れ、1 秒ごとに `elapsed` を進め、`onLevel` で `levels` に `pushLevel` する。続けて `acquireWakeLock` を呼ぶ。`session` があれば何もしない'
+        summary: '`session` が無いときだけ（残っている録音の `restored` も `session` として扱う）、`startRecording` を `onChunk` つきで呼んで録り始め、`beginPersist` で端末に残し始める（null なら `notice` を `not-saved` にして録音は続ける）。`onChunk` ごとに `persist.append` を呼び、`over-limit`・`failed` なら `persist` を null にして `notice` を `not-saved` にする。録り始めたら `session` を `phase: recording` で入れ、1 秒ごとに `elapsed` を進め、`onLevel` で `levels` に `pushLevel` する。続けて `acquireWakeLock` を呼ぶ。`session` があれば何もしない。録り始めたときと、`phase` が `recording` の間に `onChunk` を受けるたびに、途切れの見張り（`VOICE_STALL_MS` のタイマー）を張り直す（補足『録音の途切れ』）'
         args:
           - name: input
             type: '{key, destination, label, selection}'
@@ -53,10 +53,16 @@ stores:
             condition: '`session.phase` が `restored` のときに別の入力欄で `startVoice`'
             mock: '`vi.stubGlobal`'
             expected: '`startRecording` を呼ばず、`session` が変わらない'
+          - name: test_start_voice_when_stalled
+            case: 異常
+            summary: 断片が届かなくなったら録音が途切れたとして、途切れるまでの音声を残す
+            condition: '偽の録音と `vi.useFakeTimers`。`parametrize`: 録音を始めて `onChunk` を呼ばずに 9999 ms 進める / 10000 ms 進め、その後に遅れて `onChunk` を呼ぶ / `pauseVoice` の後に 10000 ms 進める'
+            mock: '`vi.stubGlobal` と偽の時計とモジュール構成『voice-persist』（`vi.mock`）'
+            expected: '`phase` が `recording` / `phase` が `stalled`、`recording.collected` と `cancel` が 1 回ずつで `stop` が呼ばれず、`stalledAudio` が `collected` の `Blob`、`wakeLock` の `release` が 1 回、`persist.update` が `{phase: paused, elapsed}` で呼ばれ、`notice` が `stalled`（`key` を持ち、文が `VOICE_TEXT.stalled(label, formatElapsed(elapsed))`）。遅れた `onChunk` で `persist.append` が呼ばれない / `phase` が `paused` のまま'
       - name: cancelVoice
         title: 録音を取り消す
         kind: メソッド
-        summary: '`recording.cancel()` と `releaseWakeLock` を呼び、`persist.remove()`（`restored` のときは `removePersisted` と `release`）で端末の録音を削除して、`session` を null にする。残っている録音を破棄したときは、続けて `restoreVoice` で次の戻す対象を取る（一時停止の間の「録音を取り消す」を確認のモーダルで確定したとき）'
+        summary: '`recording.cancel()` と `releaseWakeLock` を呼び、`persist.remove()`（`restored` のときは `removePersisted` と `release`）で端末の録音を削除して、`session` を null にする。`stalled` のときは `recording` が無いため `cancel()` を呼ばず、`notice` が `stalled` なら null にする。残っている録音を破棄したときは、続けて `restoreVoice` で次の戻す対象を取る（一時停止の間の「録音を取り消す」を確認のモーダルで確定したとき）'
         returns:
           type: void
           description: '-'
@@ -67,6 +73,12 @@ stores:
             condition: 録音中に呼ぶ
             mock: '`vi.stubGlobal`'
             expected: '`cancel` と `release` が 1 回ずつ、`session` が null'
+          - name: test_cancel_voice_when_stalled
+            case: 正常
+            summary: 途切れた録音を破棄する
+            condition: '`phase` が `stalled` で `notice` が `stalled` のときに呼ぶ'
+            mock: '`vi.stubGlobal` とモジュール構成『voice-persist』（`vi.mock`）'
+            expected: '`cancel` を呼ばず、`persist.remove` が 1 回、`session` と `notice` が null'
       - name: finishVoice
         title: 文字起こしを終える
         kind: メソッド
@@ -81,7 +93,7 @@ stores:
           type: Promise<VoiceResult>
           description: '`reviewed`（空の中身・`count`）・`sent`（空の中身・`entered`）・`inserted`（中身・`caret`）・`edited`（修正の入力で書き込みを修正した。中身）・`failed`（中身・`detail`）・`unavailable`（`reason`・`detail`）・`discarded`（文字起こし中に録音を捨てた。何もしない）'
         process: |-
-          1. `phase`（`recording`・`paused`・`restored`）を `transcribing` にして経過の時間を止め、 `releaseWakeLock` を呼び、`recording.stop()` の音声（`restored` は `loadPersistedAudio` でつないだ音声）を `POST /api/transcriptions` へ送信する。`text` が返ったら端末の録音を削除する（`restored` のときは、溜める・送信する・挿入するを終えた後に `restoreVoice` で次の戻す対象を取る）。`restored` で失敗したときは削除せず `phase` を `restored` に戻し、取り直せるようにする
+          1. `phase`（`recording`・`paused`・`restored`・`stalled`）を `transcribing` にして経過の時間を止め、 `releaseWakeLock` を呼び、`recording.stop()` の音声（`restored` は `loadPersistedAudio` でつないだ音声、`stalled` は `stalledAudio`）を `POST /api/transcriptions` へ送信する。`text` が返ったら端末の録音を削除する（`restored` のときは、溜める・送信する・挿入するを終えた後に `restoreVoice` で次の戻す対象を取る）。`restored`・`stalled` で失敗したときは削除せず `phase` を元の段階に戻し（`stalled` は `notice` も `stalled` に戻す）、取り直せるようにする。`stalled` で文字起こしへ回したときは `notice` の `stalled` を null にする
              - 503 の場合、`unavailable` にする
              - 断られた・届かない・`text` が空の場合、元の中身のまま `failed`（`detail` か `VOICE_TEXT.failed`）にする
           2. 文字起こしが返った時点で `session.ticket` が変わっていれば（`discardVoice` で捨てた）、溜めも送りもせずに `discarded` を返す
@@ -144,6 +156,12 @@ stores:
             condition: '文字起こしの応答を待つ間に `document.visibilityState` を `hidden` にして `visibilitychange` を発火させる。`parametrize`: `action: review` / `send`、`mounted` が真 / 偽'
             mock: MSW と `vi.stubGlobal`
             expected: '`POST /api/comments` / `send-now` が 1 回呼ばれ、`reviewed` / `sent` を返却する（`mounted` が偽のときは `results` に入る）'
+          - name: test_finish_voice_when_stalled
+            case: 正常
+            summary: 途切れるまでの音声を文字起こしし、成功したら削除、失敗したら残す
+            condition: '`phase` が `stalled`。`parametrize`: 文字起こしが `{text: 案 A にする}`（`action: insert`）/ 502'
+            mock: MSW とモジュール構成『voice-persist』（`vi.mock`）
+            expected: '`stalledAudio` を送信し、`inserted` で `persist.remove` が 1 回、`session` と `notice` が null / `failed` で `persist.remove` を呼ばず、`phase` が `stalled` で `notice` が `stalled`'
       - name: discardVoice
         title: 行き先が無くなった録音を捨てる
         kind: メソッド
@@ -262,7 +280,7 @@ stores:
       - name: pauseVoice
         title: 録音を一時停止する
         kind: メソッド
-        summary: '`session.phase` が `recording` のときだけ、`recording.pause()` を呼んで `phase` を `paused` にし、`elapsed` を進めるタイマーを止める（`levels` はそのまま残す）。画面の消灯の抑止は解かない。`persist.update({phase: paused, elapsed})` で端末の録音の段階を書き換える（`MediaRecorder.pause()` が出すその時点までの断片は `onChunk` で残る）'
+        summary: '`session.phase` が `recording` のときだけ、`recording.pause()` を呼んで `phase` を `paused` にし、`elapsed` を進めるタイマーを止める（`levels` はそのまま残す）。画面の消灯の抑止は解かない。`persist.update({phase: paused, elapsed})` で端末の録音の段階を書き換える（`MediaRecorder.pause()` が出すその時点までの断片は `onChunk` で残る）。途切れの見張りを止める'
         returns:
           type: void
           description: '-'
@@ -282,7 +300,7 @@ stores:
       - name: resumeVoice
         title: 録音を再開する
         kind: メソッド
-        summary: '`session.phase` が `paused` のときだけ、`recording.resume()` を呼んで `phase` を `recording` に戻し、1 秒ごとに `elapsed` を進めるタイマーを止めた値から張り直す。`persist.update({phase: recording, elapsed})` を呼ぶ'
+        summary: '`session.phase` が `paused` のときだけ、`recording.resume()` を呼んで `phase` を `recording` に戻し、1 秒ごとに `elapsed` を進めるタイマーを止めた値から張り直す。`persist.update({phase: recording, elapsed})` を呼ぶ。途切れの見張りを張り直す'
         returns:
           type: void
           description: '-'
@@ -358,9 +376,55 @@ stores:
             condition: 文字起こしが 502
             mock: MSW とモジュール構成『voice-persist』（`vi.mock`）
             expected: '`notice` が `orphan-failed`、`removePersisted` を呼ばない、`session.phase` が `restored`'
+      - name: blockVoicePlayback
+        title: 録音中の再生を止めたことを通知する
+        kind: メソッド
+        summary: '`session.phase` が `recording`・`paused` のときだけ、`notice` を `playback-blocked`（`VOICE_TEXT.playbackBlocked`・`key` は null）にする。押すたびに入れ直す（× で閉じた後に押しても出す）。それ以外は何もしない'
+        returns:
+          type: void
+          description: '-'
+        unit_tests:
+          - name: test_block_voice_playback
+            case: 正常
+            summary: 録音中・一時停止の間だけ通知する
+            condition: '`parametrize`: `phase` が `recording` / `paused` / `transcribing` / `session` が null。`recording` では `dismissVoiceNotice` の後にもう一度呼ぶ'
+            mock: '`vi.stubGlobal`'
+            expected: '`notice.kind` が `playback-blocked`（閉じた後も再び `playback-blocked`）/ `playback-blocked` / 変わらない / 変わらない'
 notes:
   単体テスト: 同じフォルダの `voice-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
   画面の消灯の抑止: '`visibilitychange` で画面が見えたとき、`session` が `recording`・`paused` で抑止が解かれていれば `acquireWakeLock` を再呼び出しする。購読はストアを作るときに 1 回だけ張る'
   端末に残す録音: 録音を端末に残すのはモジュール構成『voice-persist』で、このストアは `session.persist` と `session.restored` でそれを持つ。文字起こしへ回した・取り消した・行き先が無くなって捨てた・破棄したときに削除し、文字起こしに失敗した残っている録音は削除しない（シナリオ『音声でコメントする』の `minimal_guarantee`）
   文字起こし中に移ったとき: 入力欄が画面に無い間・裏に回っている間に終わった文字起こしも `finishVoice` の中で溜める・送信する（`test_finish_voice_when_unmounted`・`test_finish_voice_when_hidden`）。#776 の報告の振る舞いの原因は、実装の工程で再現して特定し、差があればこの設計書を修正する
+  録音中の再生: 録音中・一時停止の間は、本文の動画・音声を再生させずに `blockVoicePlayback` で通知する（部品設計『Markdownの本文』の状態 `MediaBlocked`）。`session.phase` が `recording`・`paused` でなくなったら、`notice` が `playback-blocked` なら null にする
+  録音の途切れ: '録音中に `VOICE_STALL_MS` の間 `onChunk` が届かなければ（ほかの再生で `MediaRecorder` が止められた）、内部の関数 `stallVoice` が `recording.collected()` で途切れるまでの音声を `stalledAudio` に取り出し、`recording.cancel()` でマイクを解き、経過の時間を止めて `releaseWakeLock` を呼ぶ。`phase` を `stalled` にし、`persist.update({phase: paused, elapsed})` で端末の録音を残し（読み込み直した後は `restored` で戻る）、`notice` を `stalled`（`key`・`VOICE_TEXT.stalled(label, formatElapsed(elapsed))`）にする。`ticket` を 1 進め、遅れて届いた断片を捨てる。`recording.stop()` は止められた `MediaRecorder` の `stop` イベントを待ち続けるため使用しない（[非機能要件](id:NFR-489-1#requirements[録音の途切れの待ち時間])）'
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `VOICE_STALL_MS` | 途切れ・stall・timeout | `VOICE_CHUNK_MS`（録音を区切る間隔） | 別に新規作成（待つ長さと区切る間隔は別の値） |
+    | `phase` の `stalled` | restored・paused | `restored`（読み込み直した後に残っている録音） | 別に新規作成（音声を端末からつながずに `stalledAudio` で持ち、通知の文も異なる） |
+    | `blockVoicePlayback` | notice・dismissVoiceNotice | `dismissVoiceNotice`（通知を閉じる） | 別に新規作成（通知を閉じるのでなく入れる） |
+    | `useVoiceMediaBlocked` | useVoice・phase | モジュール構成『use-voice-input』（入力欄ごとの `key` で購読する） | 別に新規作成（`key` を持たない画面全体の判定） |
+    | `Recording.collected` | stop・Blob・chunks | `stop`（`stop` イベントを待って音声を返却する） | 別に新規作成（止められた `MediaRecorder` では `stop` が終わらない） |
+    | `EVENTS_REOPEN_MS`（モジュール構成『events-client』） | reconnect・reopen | `reconnectEvents`（接続を作り直す） | 既存を広げる（作り直す内部の関数を時間を空けて呼ぶ） |
+
+    <!-- /table -->
 visibility: internal
+functions:
+  - name: useVoiceMediaBlocked
+    title: 録音中の再生の禁止
+    kind: フック
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    summary: '`session.phase` が `recording`・`paused` のときだけ真を返却する（selector で購読する）'
+    returns:
+      type: boolean
+      description: 本文の動画・音声を再生させないか
+    unit_tests:
+      - name: test_use_voice_media_blocked
+        case: 正常
+        summary: 録音中・一時停止の間だけ真
+        condition: '`parametrize`: `phase` が `recording` / `paused` / `transcribing` / `restored` / `stalled` / `session` が null'
+        mock: '`vi.stubGlobal`'
+        expected: 真 / 真 / 偽 / 偽 / 偽 / 偽
