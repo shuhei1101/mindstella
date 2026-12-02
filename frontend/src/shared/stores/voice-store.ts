@@ -1,6 +1,7 @@
 // 画面で 1 つの音声入力。録音を始めた入力欄の部品が除外されても、録音と文字起こしを続ける
 import { create } from "zustand";
 
+import { pocLog } from "@/shared/adapters/poc-reload-log";
 import { beginPersist, listPersisted, loadPersistedAudio, removePersisted, type PersistedRecording, type PersistHandle, type PersistProgress } from "@/shared/adapters/voice-persist";
 import { addComment, postTranscription, saveDraft, sendNow, updateComment } from "@/shared/api/generated/preview";
 import { AppError } from "@/shared/core/app-error";
@@ -136,6 +137,7 @@ const persistChunk = async (ticket: number, chunk: Blob): Promise<void> => {
   const handle = await current.handle;
   if (handle === null) return;
   const result = await handle.append(chunk, progressOf(ticket) ?? { phase: "recording", elapsed: 0 });
+  if (result !== "saved") pocLog("persist-chunk", { result, size: chunk.size });
   if (result !== "saved" && persist === current) noticeNotSaved();
 };
 
@@ -446,6 +448,13 @@ const takeAudio = (session: VoiceSession): Promise<Blob> | null => {
 
 /** 文字起こしを終える。入力欄が画面に無い間に終わったら下書きへ適用し、失敗だけを通知する。文字起こしを返したら端末の録音を削除し、残っている録音の文字起こしに失敗したら残す */
 export const finishVoice = async (input: VoiceFinishInput): Promise<VoiceResult> => {
+  pocLog("finish-voice-start", { mounted: input.mounted() });
+  const finished = await finishVoiceInner(input);
+  pocLog("finish-voice-end", { kind: finished.kind, mounted: input.mounted() });
+  return finished;
+};
+
+const finishVoiceInner = async (input: VoiceFinishInput): Promise<VoiceResult> => {
   const { session } = useVoiceStore.getState();
   const taking = session === null ? null : takeAudio(session);
   if (session === null || taking === null) return resultOf("failed", input.body, { detail: VOICE_TEXT.failed });
@@ -518,6 +527,8 @@ const dropReviewResults = (drop: (destination: Extract<VoiceDestination, { revie
 
 /** 記録を再読み込みしたとき、向けた先の項目・スレッド・レビュー中の書き込みが無ければ録音を捨てて通知し、無くなった書き込みの修正の結果も削除する */
 export const discardVoice = (exists: (destination: VoiceDestination) => boolean): void => {
+  const pocSession = useVoiceStore.getState().session;
+  if (pocSession !== null) pocLog("discard-voice", { phase: pocSession.phase, exists: exists(pocSession.destination) });
   dropReviewResults((destination) => !exists(destination));
   const { session } = useVoiceStore.getState();
   if (session === null || exists(session.destination)) return;

@@ -4,6 +4,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { getComments, getRecords, getThreads } from "@/shared/api/generated/preview";
 import { AppError } from "@/shared/core/app-error";
 import type { ReviewItem, Thread } from "@/shared/core/comments";
+import { pocLog } from "@/shared/adapters/poc-reload-log";
 import { workspacePath } from "@/shared/core/workspace-path";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { voiceDestinationExists } from "@/shared/core/voice";
@@ -70,6 +71,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const open = (): EventSource => {
     const created = new EventSource(`${workspacePath()}${EVENTS_URL}`);
     created.addEventListener("open", () => {
+      pocLog("events-open", { readyState: created.readyState });
       setConnection("online");
       setRefreshing(false);
       // 切れている間の書き換えを取得する
@@ -90,6 +92,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
       if (ids !== null) useDuplicateIdsStore.getState().setIds(ids);
     });
     created.addEventListener("error", () => {
+      pocLog("events-error", { readyState: created.readyState });
       // 前に読み込んだ記録の query は残し、トップバーに切れたことを出す
       setConnection("offline");
       setRefreshing(false);

@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import json
 import logging
+import os
 import shlex
 import subprocess
 import threading
@@ -172,6 +173,8 @@ EDITS_SAVE_PATH = "/api/edits/save"
 # 記録の取得と書き換えの通知のパス
 RECORDS_PATH = "/api/records"
 EVENTS_PATH = "/api/events"
+# PoC #787: 画面が送信する読み込み直しの記録の受け付け
+POC_RELOAD_LOG_PATH = "/api/poc/reload-log"
 # 画面の MindStella のセッションの状態と、画面からの再起動
 SESSION_PATH = "/api/session"
 SESSION_RESTART_PATH = "/api/session/restart"
@@ -730,6 +733,8 @@ class PreviewEndpoint:
             return await _write(request, context, set_favorite_from_preview, HTTPStatus.OK)
         if path == TRANSCRIPTIONS_PATH:
             return await self._transcribe(request, context)
+        if path == POC_RELOAD_LOG_PATH:
+            return await _poc_reload_log(request, context)
         return _to_starlette(problem_response(HTTPStatus.NOT_FOUND, f"パスがありません: {path}"))
 
     async def _put(self, request: Request, context: ServeContext, path: str, base: str) -> StarletteResponse:
@@ -868,6 +873,30 @@ class PreviewEndpoint:
                 body=body,
             )
         )
+
+
+async def _poc_reload_log(request: Request, context: ServeContext) -> StarletteResponse:
+    """PoC #787: 画面が送信する記録（JSON の配列）を、状態のフォルダの poc-reload-log.jsonl に 1 行 1 件で追記する。"""
+    if not check_origin(request.headers.get("origin"), context.port, allowed_hosts=context.allowed_hosts):
+        return _to_starlette(problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません"))
+    length = _content_length(request)
+    if length is not None and length > MAX_REQUEST_BYTES:
+        return _to_starlette(problem_response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "記録が大きすぎます"))
+    body = await request.body()
+    try:
+        entries = json.loads(body)
+    except ValueError:
+        return _to_starlette(problem_response(HTTPStatus.BAD_REQUEST, "JSON ではありません"))
+    if not isinstance(entries, list):
+        return _to_starlette(problem_response(HTTPStatus.BAD_REQUEST, "配列ではありません"))
+    path = state.state_root(os.environ) / "poc-reload-log.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    received = time.time()
+    via = request.query_params.get("via", "fetch")
+    with path.open("a", encoding="utf-8") as stream:
+        for entry in entries:
+            stream.write(json.dumps({"received": received, "via": via, **entry} if isinstance(entry, dict) else {"received": received, "via": via, "value": entry}, ensure_ascii=False) + "\n")
+    return StarletteResponse(status_code=HTTPStatus.NO_CONTENT)
 
 
 def _file_chunks(plan: FilePlan) -> Iterator[bytes]:
