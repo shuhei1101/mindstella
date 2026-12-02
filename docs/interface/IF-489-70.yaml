@@ -981,7 +981,7 @@ flows:
       - name: Mock
         description: '`POST /w/{workspace}/api/transcriptions` を「案 A にする」で返す。マイクは音声のファイルを流す偽'
       - name: make_workspace
-        description: 本文に動画（`files/clip.mp4`）と、表のセルに音声（`files/voice.mp3`）を持つ資料 A-1 を持つワークスペース
+        description: 本文に動画（`files/clip.mp4`）と、表のセルに音声（`files/voice.m4a`）を持つ資料 A-1 を持つワークスペース
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -1010,7 +1010,7 @@ flows:
     summary: 区切った音声が待ち時間を超えて届かないとき、途切れたことと残っている録音を通知し、✓ で文字起こしできる
     setup:
       - name: Mock
-        description: '`POST /w/{workspace}/api/transcriptions` を「案 A にする」で返す。ページを読み込む前に `MediaRecorder` を、録音の開始から数秒の後に状態を `recording` のまま `dataavailable` を出さなくなる偽に差し替える。非機能要件の待ち時間はテストの設定で短くする'
+        description: '`POST /w/{workspace}/api/transcriptions` を「案 A にする」で返す。ページを読み込む前に `MediaRecorder` を、録音の開始から数秒の後に状態を `recording` のまま `dataavailable` を出さなくなる偽に差し替える。非機能要件の待ち時間は、ページの時計を進めて経過させる'
       - name: make_workspace
         description: 検討事項 D-1 を持つワークスペース
     flow: |-

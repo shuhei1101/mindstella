@@ -1570,3 +1570,139 @@ def test_normal_when_recording_in_another_tab(
     assert _comment_bodies(root) == [("D-1", "案 A にする")]
     page.wait_for_function(f"({PERSISTED_COUNT_JS})().then((count) => count === 0)", timeout=VOICE_TIMEOUT_MS)
     other.close()
+
+
+# 本文に動画、表のセルに音声を持つ資料の本文
+RECORDING_MEDIA_BODY = "打ち合わせの録画。\n\n![録画](../files/clip.mp4)\n\n| 場面 | 音声 |\n| --- | --- |\n| 今 | ![今](../files/voice.m4a) |\n"
+
+# 録音中の覆い
+BLOCKED_COVER = 'button[aria-label="録音中のため再生できません"]'
+
+# 録音中に再生を押したときの帯の文
+PLAYBACK_BLOCKED_TEXT = "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。"
+
+# 録音中の表示のボタン（A-1 のコメントの入力）
+VOICE_INDICATOR = "音声入力中（A-1 へのコメント）。録音中の入力欄へ移動"
+
+# 一時停止中の表示のボタン（A-1 のコメントの入力）
+PAUSED_INDICATOR = "一時停止中（A-1 へのコメント）。録音中の入力欄へ移動"
+
+
+def test_normal_when_media_played_while_recording(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """録音中・一時停止の間は動画・音声を再生せずに帯で知らせて録音を止めず、✓ の後は再生バーを戻す（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("A-1"), bodies={"A-1.mark.md": RECORDING_MEDIA_BODY})
+    files = root / "files"
+    files.mkdir(parents=True, exist_ok=True)
+    (files / "clip.mp4").write_bytes(CLIP_MP4)
+    (files / "voice.m4a").write_bytes(CLIP_MP4)
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    video = panel.locator(".md:not(.md-value) video")
+    expect(video).to_have_attribute("controls", "", timeout=UPDATE_TIMEOUT_MS)
+    form = page.locator("form[data-id='A-1']")
+    # 実行（録音を始め、本文の動画の覆いを押す）
+    start_recording(form)
+    expect(video).not_to_have_attribute("controls", "")
+    panel.locator(BLOCKED_COVER).first.click()
+    # 検証（再生せず、帯に通知と × が出て、録音中の表示が消えない）
+    band = page.get_by_role("status").filter(has_text=PLAYBACK_BLOCKED_TEXT)
+    expect(band).to_be_visible()
+    expect(band.locator("xpath=..").get_by_role("button", name="閉じる")).to_be_visible()
+    assert video.evaluate("(v) => v.paused && v.currentTime === 0") is True
+    indicator = page.get_by_role("button", name=VOICE_INDICATOR)
+    expect(indicator).to_be_visible()
+    expect(form.get_by_role("button", name="一時停止")).to_be_visible()
+    # 実行（帯を閉じ、一時停止して表のセルの音声を押す）
+    band.locator("xpath=..").get_by_role("button", name="閉じる").click()
+    expect(band).to_have_count(0)
+    form.get_by_role("button", name="一時停止").click()
+    panel.locator("td button.mdmark-media-open").click()
+    # 検証（再生のダイアログを開かず、帯に同じ通知を出し、一時停止のまま）
+    expect(band).to_be_visible()
+    expect(page.locator("dialog.mdmark-media-modal")).to_have_count(0)
+    expect(form.get_by_role("button", name="再開")).to_be_visible()
+    expect(page.get_by_role("button", name=PAUSED_INDICATOR)).to_be_visible()
+    # 実行（再開して ✓）
+    form.get_by_role("button", name="再開").click()
+    form.get_by_role("button", name="文字起こし", exact=True).click()
+    # 検証（1 回の文字起こしでレビュー中に溜まり、再生バーが戻って帯が閉じ、動画を再生できる）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert _comment_bodies(root) == [("A-1", "案 A にする")]
+    assert len(fake.jobs) == 1
+    expect(video).to_have_attribute("controls", "")
+    expect(panel.locator(BLOCKED_COVER)).to_have_count(0)
+    expect(band).to_have_count(0)
+    video.evaluate("(v) => { v.muted = true; return v.play(); }")
+    page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+
+
+# 偽の MediaRecorder: window.__voiceStalled を真にした後は、状態を recording のまま区切った音声を届けない
+STALLING_RECORDER_SCRIPT = """
+(() => {
+  const add = MediaRecorder.prototype.addEventListener;
+  MediaRecorder.prototype.addEventListener = function (type, listener, options) {
+    if (type !== "dataavailable") return add.call(this, type, listener, options);
+    return add.call(this, type, (event) => {
+      if (!window.__voiceStalled) listener.call(this, event);
+    }, options);
+  };
+})();
+"""
+
+# 録音の途切れの待ち時間（非機能要件『録音の途切れの待ち時間』10 秒）を超えて時計を進めるミリ秒
+STALL_FAST_FORWARD_MS = 11_000
+
+# 録音が途切れたときの帯の文の始まり
+STALLED_TEXT = "D-1 へのコメントの録音が途切れました。"
+
+
+def test_error_when_recording_stalled(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """区切った音声が待ち時間を超えて届かないとき、途切れたことと「入力欄を開く」を帯に出し、✓ で途切れる前の音声を文字起こしする（異常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.clock.install()
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    page.add_init_script(STALLING_RECORDER_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    start_recording(form)
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    # 実行（区切った音声が届かなくなり、待ち時間が過ぎる）
+    page.evaluate("window.__voiceStalled = true")
+    page.clock.fast_forward(STALL_FAST_FORWARD_MS)
+    # 検証（帯に途切れたことと「入力欄を開く」が出て × が無く、音声入力中の表示が無い）
+    band = page.get_by_role("status").filter(has_text=STALLED_TEXT)
+    expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    band_row = band.locator("xpath=..")
+    expect(band_row.get_by_role("button", name="入力欄を開く")).to_be_visible()
+    expect(band_row.get_by_role("button", name="閉じる")).to_have_count(0)
+    expect(page.locator('header button[aria-label^="音声入力中"]')).to_have_count(0)
+    # 実行（入力欄を開く）
+    band_row.get_by_role("button", name="入力欄を開く").click()
+    # 検証（D-1 の詳細パネルの ✓ にフォーカスがある）
+    done = page.locator("form[data-id='D-1']").get_by_role("button", name="文字起こし", exact=True)
+    expect(done).to_be_focused()
+    # 実行（文字起こし）
+    done.click()
+    # 検証（途切れる前の音声で 1 回文字起こしし、レビュー中に溜まり、帯が閉じる）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert len(fake.jobs) == 1
+    assert len(fake.jobs[0].audio) > 0
+    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    expect(band).to_have_count(0)
