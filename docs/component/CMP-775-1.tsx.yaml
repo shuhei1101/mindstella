@@ -1,6 +1,6 @@
 id: CMP-775-1
 title: 通知のバーの本文の折りたたみ
-lead: トップバーの下の通知・警告のバーの本文。幅 640px 未満では 1 行に折りたたんで末尾を「…」にし、収まらないときだけ本文の右の開閉のボタンで全文を開く。
+lead: トップバーの下の通知・警告のバーの本文。幅 481px 未満（`sm` のブレークポイント未満）では 1 行に折りたたんで末尾を「…」にし、収まらないときだけ本文の右の開閉のボタンで全文を開く。
 implementation: frontend/src/shared/components/band-fold.tsx#BandFold
 story: Shared/BandFold
 test_file: tests/integration/storybook_react/test_band_fold_stories.py
@@ -16,7 +16,7 @@ slots:
     description: バーの本文（見出し・文・リンク）。折りたたむ間も全文を DOM に残す
 states:
   - name: Wide
-    description: 幅 1280px で長い本文。折りたたまずにバーの幅で折り返し、開閉のボタンを出さない
+    description: 幅 1280px で長い本文。幅 481px 以上は同じ見せ方で、折りたたまずにバーの幅で折り返し、開閉のボタンを出さない
     notes:
       見せ方: Storybook の画面幅を 1280px にして見せる
   - name: Folded
