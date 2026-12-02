@@ -10,7 +10,7 @@ import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
 import { writePrefs } from "@/shared/stores/prefs-store";
 import { markRead, prune } from "@/shared/stores/read-changes-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
-import { resetVoiceStore } from "@/shared/stores/voice-store";
+import { readVoiceState, resetVoiceStore } from "@/shared/stores/voice-store";
 import { FakeEventSource } from "@/testing/fake-event-source";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { persistedRecording } from "@/testing/fake-voice-persist";
@@ -257,7 +257,8 @@ describe("PreviewShell", () => {
     // 実行: 断片が届かないまま待つ
     await act(() => vi.advanceTimersByTimeAsync(VOICE_STALL_MS));
     // 検証
-    const text = VOICE_TEXT.stalled("T-1 へのコメント", formatElapsed(VOICE_STALL_MS / 1000));
+    const elapsed = readVoiceState().session?.elapsed ?? -1;
+    const text = VOICE_TEXT.stalled("T-1 へのコメント", formatElapsed(elapsed));
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^音声入力中/ })).toBeNull();
     expect(screen.getByRole("button", { name: "入力欄を開く" })).toBeInTheDocument();

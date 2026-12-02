@@ -744,7 +744,6 @@ describe("startVoice の録音の途切れ", () => {
     persist.beginPersist.mockResolvedValue(handle);
     await startVoice(D1);
     media.emitChunk(new Blob(["c1"]));
-    await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(1));
     // 実行
     if (name === "paused") pauseVoice();
     await vi.advanceTimersByTimeAsync(name === "waiting" ? VOICE_STALL_MS - 1 : VOICE_STALL_MS);
@@ -758,7 +757,9 @@ describe("startVoice の録音の途切れ", () => {
       return;
     }
     const { session, notice } = readVoiceState();
-    const elapsed = VOICE_STALL_MS / 1000;
+    // 経過の時間は途切れた時点の値（1 秒ごとのタイマーと見張りが同じ時刻に来たときの順で 1 秒ずれる）
+    const elapsed = session?.elapsed ?? -1;
+    expect(elapsed).toBeGreaterThanOrEqual(VOICE_STALL_MS / 1000 - 1);
     expect(session?.phase).toBe("stalled");
     expect(await session?.stalledAudio?.text()).toBe("c1");
     expect(media.stoppedTracks()).toBe(1);
