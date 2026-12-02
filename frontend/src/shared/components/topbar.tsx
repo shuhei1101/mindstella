@@ -1,6 +1,7 @@
 // トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の起点・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の通知のバー・画面を移るタブのバー・重なった ID の通知を出す
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 
+import { BandFold } from "@/shared/components/band-fold";
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
 import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { SessionStatusBanner, type SessionStatus } from "@/shared/components/session-status-banner";
@@ -32,8 +33,8 @@ export type TopbarTab = {
 export type TopbarVoice = { state: "recording" | "paused" | "transcribing"; label: string; elapsed: number };
 
 /** トップバーの下の音声入力の通知し */
-/** `restorable` は読み込み直した後に残っている録音、`orphan` は行き先が無くなった残っている録音（`orphan-transcribing` はその文字起こし中、`orphan-failed` はその文字起こしの失敗）、`orphan-result` はその文字起こしの結果（`result` を持つ）、`not-saved` は録音を端末に残せない */
-export type TopbarVoiceNotice = { kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-transcribing" | "orphan-failed" | "orphan-result" | "not-saved"; text: string; result?: string };
+/** `restorable` は読み込み直した後に残っている録音、`orphan` は行き先が無くなった残っている録音（`orphan-transcribing` はその文字起こし中、`orphan-failed` はその文字起こしの失敗）、`orphan-result` はその文字起こしの結果（`result` を持つ）、`not-saved` は録音を端末に残せない、`playback-blocked` は録音中に動画・音声の再生を押した、`stalled` は録音中に音声が届かなくなった */
+export type TopbarVoiceNotice = { kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-transcribing" | "orphan-failed" | "orphan-result" | "not-saved" | "playback-blocked" | "stalled"; text: string; result?: string };
 
 /** 変更履歴で選んだ時点 */
 export type DiffPoint = { name: string; sub: string };
@@ -544,14 +545,12 @@ const VoiceButton = ({ voice, onClick }: { voice: TopbarVoice; onClick: (() => v
 const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, onCopy }: { notice: TopbarVoiceNotice; onOpen: (() => void) | undefined; onDismiss: (() => void) | undefined; onTranscribe: (() => void) | undefined; onDiscard: (() => void) | undefined; onCopy: (() => void) | undefined }) => {
   const [confirming, setConfirming] = useState(false);
   const orphan = notice.kind === "orphan" || notice.kind === "orphan-transcribing" || notice.kind === "orphan-failed";
-  const pending = notice.kind === "restorable" || orphan;
+  const pending = notice.kind === "restorable" || notice.kind === "stalled" || orphan;
   const busy = notice.kind === "orphan-transcribing";
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted py-1 pr-1 pl-5 text-small text-foreground max-sm:pl-2.5">
-      <Icon name={pending && notice.kind !== "orphan-failed" ? "mic" : "alert"} className={cn("flex-none", pending && notice.kind !== "orphan-failed" ? "text-foreground" : "text-st-review")} />
-      <span role="status" className="min-w-0 flex-1 wrap-anywhere">
-        {notice.text}
-      </span>
+      <Icon name={(pending && notice.kind !== "orphan-failed" && notice.kind !== "stalled") || notice.kind === "playback-blocked" ? "mic" : "alert"} className={cn("flex-none", (pending && notice.kind !== "orphan-failed" && notice.kind !== "stalled") || notice.kind === "playback-blocked" ? "text-foreground" : "text-st-review")} />
+      <BandFold role="status">{notice.text}</BandFold>
       {notice.kind === "orphan-result" && notice.result !== undefined ? (
         <span className="flex min-w-0 basis-full items-start gap-1 pl-6 max-sm:pl-0">
           <span className="min-w-0 flex-1 rounded-control border border-border bg-card px-2 py-1 wrap-anywhere whitespace-pre-wrap">{notice.result}</span>
@@ -560,7 +559,7 @@ const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, o
           </Button>
         </span>
       ) : null}
-      {notice.kind === "failed" || notice.kind === "restorable" ? (
+      {notice.kind === "failed" || notice.kind === "restorable" || notice.kind === "stalled" ? (
         <Button variant="outline" className="flex-none" onClick={onOpen}>
           入力欄を開く
         </Button>

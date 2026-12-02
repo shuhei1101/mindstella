@@ -2,18 +2,44 @@
 import { useEffect, useRef } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
-import { renderMarkdown } from "@/shared/core/body-links";
+import { blockMedia, renderMarkdown } from "@/shared/core/body-links";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { decorateMarkdown, BODY_VIEW_DEFAULT, type BodyView } from "@/shared/core/markdown-decorate";
 
 /** 原文の差分の取り出し元に引き渡す文書の ID */
 const DIFF_DOC_ID = "body";
 
-export type MarkdownBodyProps = { source: string; display?: BodyView; fold?: boolean; tables?: boolean; base?: string; diffView?: BodyDiffView; sideToc?: boolean };
+export type MarkdownBodyProps = {
+  source: string;
+  display?: BodyView;
+  fold?: boolean;
+  tables?: boolean;
+  base?: string;
+  diffView?: BodyDiffView;
+  sideToc?: boolean;
+  /** 録音中・一時停止中か。真の間は動画・音声を再生させない */
+  mediaBlocked?: boolean;
+  /** `mediaBlocked` の間に再生を押したとき */
+  onBlockedPlay?: () => void;
+};
 
-export const MarkdownBody = ({ source, display = BODY_VIEW_DEFAULT, fold = true, tables = true, base, diffView = "rendered", sideToc = false }: MarkdownBodyProps) => {
+export const MarkdownBody = ({
+  source,
+  display = BODY_VIEW_DEFAULT,
+  fold = true,
+  tables = true,
+  base,
+  diffView = "rendered",
+  sideToc = false,
+  mediaBlocked = false,
+  onBlockedPlay,
+}: MarkdownBodyProps) => {
   const { status } = useLibrary("mdmark");
   const host = useRef<HTMLDivElement>(null);
+  const blockedPlay = useRef(onBlockedPlay);
+  useEffect(() => {
+    blockedPlay.current = onBlockedPlay;
+  }, [onBlockedPlay]);
   useEffect(() => {
     const root = host.current;
     if (root === null || status !== "ready") return undefined;
@@ -27,6 +53,12 @@ export const MarkdownBody = ({ source, display = BODY_VIEW_DEFAULT, fold = true,
       root.replaceChildren();
     };
   }, [status, source, display, fold, tables, base, diffView, sideToc]);
+  // 録音中は描いた本文の動画・音声を再生させない（描き直したら当て直す）
+  useEffect(() => {
+    const root = host.current;
+    if (root === null || status !== "ready" || !mediaBlocked) return undefined;
+    return blockMedia({ root, onBlockedPlay: () => blockedPlay.current?.() });
+  }, [status, source, display, fold, tables, base, diffView, sideToc, mediaBlocked]);
   if (status === "failed") {
     return (
       <div>

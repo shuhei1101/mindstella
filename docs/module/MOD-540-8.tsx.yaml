@@ -19,4 +19,5 @@ components:
     container: frontend/src/shared/components/duplicate-id-notice.tsx
 notes:
   単体テスト: 同じフォルダの `duplicate-id-notice.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  狭い幅の折りたたみ: 通知のバーの本文を `BandFold`（モジュール構成『band-fold』）で包み、狭い幅では 1 行に折りたたむ（部品設計『重なった ID の通知』）
 visibility: internal

@@ -146,7 +146,8 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
   const mine = session !== null && session !== "busy" && session !== "restored-busy" ? session : null;
   const blockedReason = blockedReasonOf(status.data ?? null, session);
   // 行き先が無い残っている録音は、入力欄から扱わない（トップバーの帯で扱う）
-  const voice: VoicePhase = blockedReason !== null || mine?.restored?.orphan === true ? "disabled" : (mine?.phase ?? "idle");
+  const phase = mine?.phase === "stalled" ? "restored" : mine?.phase;
+  const voice: VoicePhase = blockedReason !== null || mine?.restored?.orphan === true ? "disabled" : (phase ?? "idle");
 
   const onVoiceStart = useCallback(async (): Promise<void> => {
     setResult({ key, status: "idle", detail: null, entered: false });
@@ -167,7 +168,7 @@ export const useVoiceInput = ({ key, destination, view, label, body, onBodyChang
   }, [mine]);
 
   const onVoiceDone = useCallback(async (): Promise<void> => {
-    if (mine?.phase !== "recording" && mine?.phase !== "paused" && mine?.phase !== "restored") return;
+    if (mine?.phase !== "recording" && mine?.phase !== "paused" && mine?.phase !== "restored" && mine?.phase !== "stalled") return;
     const { start, end } = getSelection();
     const done = await finishVoice({ body, start, end, action: transcriptionAction(records.data), mounted: () => shownKey.current === key });
     if (shownKey.current === key) apply(key, done);

@@ -1,0 +1,42 @@
+title: プレビュー / band-fold
+lead: 部品設計『通知のバーの本文の折りたたみ.tsx』の props・状態を持つ。
+components:
+  - name: BandFold
+    title: 通知のバーの本文の折りたたみ
+    kind: コンポーネント
+    container: frontend/src/shared/components/band-fold.tsx
+    usecase: 共通
+    summary: '本文を包む要素に、閉じている間だけ `max-sm:line-clamp-1` を付け、`useOverflows`（`axis: block`）が真のときと開いている間だけ本文の後ろに開閉のボタン（`Button`・`ghost`・`icon`）を出す'
+    refs:
+      - CMP-775-1#
+    props:
+      - name: children
+        type: ReactNode
+        required: true
+        description: バーの本文
+      - name: role
+        type: '"status"'
+        required: false
+        description: 本文の要素の読み上げの役割。省くと付けない
+    state:
+      - name: open
+        type: boolean
+        initial: 'false'
+        description: 全文を開いているか
+        notes: '`useState`'
+    unit_tests:
+      - name: test_band_fold
+        case: 正常
+        summary: 収まらないときだけ開閉のボタンを出し、押すと全文を開く
+        condition: '`parametrize`: `clientHeight` 20px で `scrollHeight` が 60 / 20。60 のときは開閉のボタンを押し、もう一度押す'
+        mock: '`scrollHeight`・`clientHeight`・`ResizeObserver`（`vi.stubGlobal`）'
+        expected: 「通知の全文を表示」のボタン（`aria-expanded="false"`・`aria-controls` が本文の要素）があり、押すと本文から `max-sm:line-clamp-1` が除外されて「通知を折りたたむ」（`aria-expanded="true"`）、もう一度押すと戻る / ボタンが無い
+      - name: test_band_fold_when_role
+        case: 正常
+        summary: 役割を本文の要素に付ける
+        condition: '`role` を `status` / 省く'
+        mock: なし
+        expected: 本文の要素が `role="status"` / `role` が無い
+notes:
+  単体テスト: 同じフォルダの `band-fold.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+id: MOD-775-2

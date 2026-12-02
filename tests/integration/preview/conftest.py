@@ -415,9 +415,10 @@ def start_voice_preview(
         *items: dict[str, Any],
         threads: tuple[dict[str, Any], ...] = (),
         settings: dict[str, Any] | None = None,
+        bodies: dict[str, str] | None = None,
     ) -> tuple[str, Path]:
-        """項目・スレッド・設定を書き込んだワークスペースを配信し、配信の URL とフォルダを返却する。"""
-        root = make_workspace(*items, settings=settings)
+        """項目・スレッド・設定・本文を書き込んだワークスペースを配信し、配信の URL とフォルダを返却する。"""
+        root = make_workspace(*items, settings=settings, bodies=bodies)
         if threads:
             write_threads(root, *threads)
         server = start_server(extra_env={TRANSCRIBER_URL_ENV: transcriber_url})

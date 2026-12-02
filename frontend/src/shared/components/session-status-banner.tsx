@@ -1,6 +1,7 @@
 // MindStella のセッションの状態のバー。トップバーの下に、再起動の途中・再起動の失敗と理由・追加の MCP とプラグインの記録が無いことの警告を出す。自動では閉じない
 import type { ReactNode } from "react";
 
+import { BandFold } from "@/shared/components/band-fold";
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 
@@ -19,11 +20,11 @@ export type SessionStatusBannerProps = {
 
 /** バーの本文の見出しと文 */
 const Body = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="min-w-0 flex-1 wrap-anywhere">
+  <BandFold>
     {/* eslint-disable-next-line no-restricted-syntax -- 見出しは部品が持つ固定の文言で、記録の文字ではない */}
     <strong className="mb-0.5 block">{title}</strong>
     {children}
-  </div>
+  </BandFold>
 );
 
 const BAR = "flex items-start gap-2.5 border-b border-border bg-card py-2.5 pl-5 text-small text-foreground max-sm:pl-2.5";

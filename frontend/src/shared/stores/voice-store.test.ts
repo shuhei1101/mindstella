@@ -1,8 +1,10 @@
+import { renderHook } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { VOICE_TEXT } from "@/shared/core/voice";
+import { formatElapsed, VOICE_STALL_MS, VOICE_TEXT } from "@/shared/core/voice";
 import {
+  blockVoicePlayback,
   cancelVoice,
   discardReviewVoice,
   discardVoice,
@@ -18,6 +20,7 @@ import {
   startVoice,
   takeVoiceResult,
   transcribeOrphanVoice,
+  useVoiceMediaBlocked,
   voiceEditingOf,
 } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
@@ -559,6 +562,28 @@ describe("startVoice の端末に残す録音", () => {
   });
 });
 
+describe("finishVoice の最後の断片", () => {
+  // ✓ で止めた後に遅れて届く最後の断片も端末に残し、文字起こしに失敗しても録音の末尾が欠けない（異常系）
+  test("finish_voice_when_last_chunk_late", async () => {
+    // 準備
+    const media = installFakeMedia(undefined, [192], { lateStop: true });
+    installFakeWakeLock();
+    const handle = fakePersistHandle();
+    persist.beginPersist.mockResolvedValue(handle);
+    stubVoiceApi({ transcribe: () => HttpResponse.json({ type: "about:blank", title: "Bad Gateway", status: 502, detail: "x" }, { status: 502 }) });
+    await startVoice(D1);
+    media.emitChunk(new Blob(["c1"]));
+    // 実行
+    const result = await finishVoice({ body: "確認: ", start: 4, end: 4, action: "review", mounted: () => true });
+    // 検証
+    expect(result.kind).toBe("failed");
+    await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(2));
+    const appended = await Promise.all(handle.append.mock.calls.map(([chunk]) => (chunk as Blob).text()));
+    expect(appended).toEqual(["c1", "ab"]);
+    expect(handle.remove).not.toHaveBeenCalled();
+  });
+});
+
 describe("finishVoice の残っている録音", () => {
   // 残っている録音をつないで文字起こしし、成功したら削除、失敗したら残す（正常系）
   test.each([
@@ -700,5 +725,225 @@ describe("transcribeOrphanVoice", () => {
     expect(readVoiceState().notice?.kind).toBe("orphan-failed");
     expect(persist.removePersisted).not.toHaveBeenCalled();
     expect(readVoiceState().session?.phase).toBe("restored");
+  });
+});
+
+/** 偽の時計で D-1 の録音を始め、断片 c1 を 1 つ出してから途切れさせる（handle は端末に残すハンドル） */
+const stallD1 = async () => {
+  vi.useFakeTimers();
+  const media = installFakeMedia(undefined, [192], { stopChunk: null });
+  const wakeLock = installFakeWakeLock();
+  const handle = fakePersistHandle();
+  persist.beginPersist.mockResolvedValue(handle);
+  await startVoice(D1);
+  media.emitChunk(new Blob(["c1"]));
+  await vi.advanceTimersByTimeAsync(VOICE_STALL_MS);
+  expect(readVoiceState().session?.phase).toBe("stalled");
+  return { media, wakeLock, handle };
+};
+
+/** 文字起こしの要求の本文を記録し、status で応答する */
+const stubTranscription = (status: 200 | 502) => {
+  const bodies: string[] = [];
+  server.use(
+    http.post("/api/transcriptions", async ({ request }) => {
+      bodies.push(await request.text());
+      if (status !== 200) return HttpResponse.json({ type: "about:blank", title: "Bad Gateway", status, detail: "x" }, { status });
+      return HttpResponse.json({ text: "案 A にする" });
+    }),
+  );
+  return bodies;
+};
+
+describe("startVoice の録音の途切れ", () => {
+  // 断片が届かなくなったら録音が途切れたとして、途切れるまでの音声を残す（異常系）
+  test.each(["waiting", "stalled", "paused"] as const)("start_voice_when_stalled (%s)", async (name) => {
+    // 準備
+    vi.useFakeTimers();
+    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    const wakeLock = installFakeWakeLock();
+    const handle = fakePersistHandle();
+    persist.beginPersist.mockResolvedValue(handle);
+    await startVoice(D1);
+    media.emitChunk(new Blob(["c1"]));
+    // 実行
+    if (name === "paused") pauseVoice();
+    await vi.advanceTimersByTimeAsync(name === "waiting" ? VOICE_STALL_MS - 1 : VOICE_STALL_MS);
+    // 検証
+    if (name === "waiting") {
+      expect(readVoiceState().session?.phase).toBe("recording");
+      return;
+    }
+    if (name === "paused") {
+      expect(readVoiceState().session?.phase).toBe("paused");
+      return;
+    }
+    const { session, notice } = readVoiceState();
+    // 経過の時間は途切れた時点の値（1 秒ごとのタイマーと見張りが同じ時刻に来たときの順で 1 秒ずれる）
+    const elapsed = session?.elapsed ?? -1;
+    expect(elapsed).toBeGreaterThanOrEqual(VOICE_STALL_MS / 1000 - 1);
+    expect(session?.phase).toBe("stalled");
+    expect(await session?.stalledAudio?.text()).toBe("c1");
+    expect(media.stoppedTracks()).toBe(1);
+    expect(media.stoppedRecorders()).toBe(1);
+    expect(wakeLock.released()).toBe(1);
+    await vi.waitFor(() => expect(handle.update).toHaveBeenCalledWith({ phase: "paused", elapsed }));
+    expect(notice).toEqual({ kind: "stalled", key: "D-1#", text: VOICE_TEXT.stalled(D1.label, formatElapsed(elapsed)) });
+    // 実行: 遅れて断片が届く
+    media.emitChunk(new Blob(["c2"]));
+    await Promise.resolve();
+    // 検証
+    expect(handle.append).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("cancelVoice の録音の途切れ", () => {
+  // 途切れた録音を破棄する（正常系）
+  test("cancel_voice_when_stalled", async () => {
+    // 準備
+    const { media, handle } = await stallD1();
+    // 実行
+    cancelVoice();
+    // 検証
+    expect(media.stoppedRecorders()).toBe(1);
+    await vi.waitFor(() => expect(handle.remove).toHaveBeenCalledTimes(1));
+    expect(readVoiceState().session).toBeNull();
+    expect(readVoiceState().notice).toBeNull();
+  });
+
+  // 録音を取り消したら再生を止めた通知を閉じる（正常系）
+  test("cancel_voice_when_playback_blocked", async () => {
+    // 準備
+    installFakeMedia();
+    installFakeWakeLock();
+    await startVoice(D1);
+    blockVoicePlayback();
+    const blocked = readVoiceState().notice?.kind;
+    // 実行
+    cancelVoice();
+    // 検証
+    expect(blocked).toBe("playback-blocked");
+    expect(readVoiceState().notice).toBeNull();
+  });
+});
+
+describe("finishVoice の録音の途切れ", () => {
+  // 途切れるまでの音声を文字起こしし、成功したら削除、失敗したら残す（正常系）
+  test.each([200, 502] as const)("finish_voice_when_stalled (%s)", async (status) => {
+    // 準備
+    const { handle } = await stallD1();
+    vi.useRealTimers();
+    const bodies = stubTranscription(status);
+    // 実行
+    const result = await finishVoice({ body: "確認: ", start: 4, end: 4, action: "insert", mounted: () => true });
+    // 検証
+    expect(bodies).toEqual(["c1"]);
+    if (status === 200) {
+      expect(result.kind).toBe("inserted");
+      await vi.waitFor(() => expect(handle.remove).toHaveBeenCalledTimes(1));
+      expect(readVoiceState().session).toBeNull();
+      expect(readVoiceState().notice).toBeNull();
+      return;
+    }
+    expect(result.kind).toBe("failed");
+    expect(handle.remove).not.toHaveBeenCalled();
+    expect(readVoiceState().session?.phase).toBe("stalled");
+    expect(readVoiceState().notice?.kind).toBe("stalled");
+  });
+
+  // 文字起こしへ回したら再生を止めた通知を閉じる（正常系）
+  test("finish_voice_when_playback_blocked", async () => {
+    // 準備
+    installFakeMedia();
+    installFakeWakeLock();
+    const pending: { reply: ((response: Response) => void) | null } = { reply: null };
+    stubVoiceApi({ transcribe: () => new Promise<Response>((resolve) => (pending.reply = resolve)) });
+    await startVoice(D1);
+    blockVoicePlayback();
+    // 実行
+    const finishing = finishVoice({ body: "", start: 0, end: 0, action: "insert", mounted: () => true });
+    await vi.waitFor(() => expect(pending.reply).not.toBeNull());
+    const whileTranscribing = { phase: readVoiceState().session?.phase, notice: readVoiceState().notice };
+    pending.reply?.(HttpResponse.json({ text: "x" }));
+    await finishing;
+    // 検証
+    expect(whileTranscribing).toEqual({ phase: "transcribing", notice: null });
+    expect(readVoiceState().notice).toBeNull();
+  });
+});
+
+/** D-1 の音声入力を phase の段階にする（null は音声入力が無い） */
+const enterPhase = async (phase: "recording" | "paused" | "transcribing" | "restored" | "stalled" | null): Promise<(() => Promise<void>) | null> => {
+  if (phase === null) return null;
+  if (phase === "restored") {
+    await restoreD1(true);
+    return null;
+  }
+  if (phase === "stalled") {
+    await stallD1();
+    vi.useRealTimers();
+    return null;
+  }
+  installFakeMedia();
+  installFakeWakeLock();
+  if (phase === "transcribing") {
+    const pending: { reply: ((response: Response) => void) | null } = { reply: null };
+    stubVoiceApi({ transcribe: () => new Promise<Response>((resolve) => (pending.reply = resolve)) });
+    await startVoice(D1);
+    const finishing = finishVoice({ body: "", start: 0, end: 0, action: "insert", mounted: () => true });
+    await vi.waitFor(() => expect(pending.reply).not.toBeNull());
+    return async () => {
+      pending.reply?.(HttpResponse.json({ text: "x" }));
+      await finishing;
+    };
+  }
+  await startVoice(D1);
+  if (phase === "paused") pauseVoice();
+  return null;
+};
+
+describe("blockVoicePlayback", () => {
+  // 録音中・一時停止の間だけ通知する（正常系）
+  test.each([
+    ["recording", "playback-blocked"],
+    ["paused", "playback-blocked"],
+    ["transcribing", null],
+    [null, null],
+  ] as const)("block_voice_playback (%s)", async (phase, kind) => {
+    // 準備
+    const settle = await enterPhase(phase);
+    // 実行
+    blockVoicePlayback();
+    // 検証
+    expect(readVoiceState().notice?.kind ?? null).toBe(kind);
+    if (kind !== null) expect(readVoiceState().notice).toEqual({ kind, text: VOICE_TEXT.playbackBlocked, key: null });
+    if (phase === "recording") {
+      // 実行: 閉じた後にもう一度押す
+      dismissVoiceNotice();
+      blockVoicePlayback();
+      // 検証
+      expect(readVoiceState().notice?.kind).toBe("playback-blocked");
+    }
+    await settle?.();
+  });
+});
+
+describe("useVoiceMediaBlocked", () => {
+  // 録音中・一時停止の間だけ真（正常系）
+  test.each([
+    ["recording", true],
+    ["paused", true],
+    ["transcribing", false],
+    ["restored", false],
+    ["stalled", false],
+    [null, false],
+  ] as const)("use_voice_media_blocked (%s)", async (phase, blocked) => {
+    // 準備
+    const settle = await enterPhase(phase);
+    // 実行
+    const { result } = renderHook(() => useVoiceMediaBlocked());
+    // 検証
+    expect(result.current).toBe(blocked);
+    await settle?.();
   });
 });

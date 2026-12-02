@@ -1,0 +1,23 @@
+# 利用者が iPad の Safari で 1 → 2 → 4 の順に押した記録（https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759295247）
+0ms userAgent=Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1
+4387ms video ready
+5548ms recording state=recording track=live muted=false
+5549ms recorder start
+6552ms dataavailable size=24811 state=recording track=live muted=false
+7555ms dataavailable size=22168 state=recording track=live muted=false
+8558ms dataavailable size=21434 state=recording track=live muted=false
+9562ms dataavailable size=27244 state=recording track=live muted=false
+10567ms dataavailable size=19714 state=recording track=live muted=false
+10590ms before play a state=recording track=live muted=false
+10596ms a playing
+10596ms a play() resolved
+11571ms dataavailable size=22543 state=recording track=live muted=false
+12575ms dataavailable size=28836 state=recording track=live muted=false
+12596ms after play +2s a state=recording track=live muted=false
+13579ms dataavailable size=19959 state=recording track=live muted=false
+13699ms a pause
+13699ms a ended
+14581ms dataavailable size=18534 state=recording track=live muted=false
+14876ms before stop state=recording track=live muted=false
+14905ms dataavailable size=1449 state=inactive track=ended muted=false
+14905ms recorder stop

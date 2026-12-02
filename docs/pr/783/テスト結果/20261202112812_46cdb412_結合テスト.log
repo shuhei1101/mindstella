@@ -1,0 +1,35 @@
+HEAD: 46cdb412
+$ (rc=0; pytest tests/integration/storybook_react/test_topbar_stories.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_duplicate_id_notice_stories.py tests/integration/storybook_react/test_session_status_banner_stories.py tests/integration/storybook_react/test_band_fold_stories.py tests/integration/storybook_react/test_thread_title_stories.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_tasks_screen.py -m "not serial_integration" -n 4 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/storybook_react/test_topbar_stories.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_duplicate_id_notice_stories.py tests/integration/storybook_react/test_session_status_banner_stories.py tests/integration/storybook_react/test_band_fold_stories.py tests/integration/storybook_react/test_thread_title_stories.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_tasks_screen.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-recording-playback-reconnect-screen-issues
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [884 items]
+
+........................................................................ [  8%]
+........................................................................ [ 16%]
+........................................................................ [ 24%]
+........................................................................ [ 32%]
+........................................................................ [ 40%]
+........................................................................ [ 48%]
+........................................................................ [ 57%]
+........................................................................ [ 65%]
+........................................................................ [ 73%]
+........................................................................ [ 81%]
+........................................................................ [ 89%]
+........................................................................ [ 97%]
+....................                                                     [100%]
+======================= 884 passed in 287.21s (0:04:47) ========================
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-recording-playback-reconnect-screen-issues
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 885 items / 884 deselected / 1 selected
+
+tests/integration/preview/test_spa_open.py .                             [100%]
+
+====================== 1 passed, 884 deselected in 15.22s ======================
+exit=0

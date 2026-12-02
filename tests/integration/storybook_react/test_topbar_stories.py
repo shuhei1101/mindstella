@@ -1643,3 +1643,109 @@ def test_voice_not_saved(open_story: OpenStory) -> None:
     status = page.get_by_role("status").filter(has_text="この端末に録音を残せない")
     assert status.inner_text().strip() == "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。"
     assert _band_buttons(page) == ["閉じる"]
+
+
+# 録音中に再生を押したときの通知の文
+PLAYBACK_BLOCKED_TEXT = "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。"
+
+# 録音が途切れたときの通知の文
+STALLED_TEXT = "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"
+
+# 帯の本文の要素
+BAND_TEXT = f"{VOICE_BAND} [data-part=band-text]"
+
+
+def _open_narrow(open_story: OpenStory, story_id: str) -> Page:
+    """ストーリーを幅 390px で開き、本文が収まらないことを測って開閉のボタンが出るまで待つ。"""
+    page = open_story(story_id)
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
+    expect(page.locator(VOICE_BAND).get_by_role("button", name="通知の全文を表示")).to_be_visible()
+    return page
+
+
+def _band_folded(page: Page) -> bool:
+    """帯の本文が 1 行に折りたたまれ、中身が見えている高さを超えているかを返却する。"""
+    return page.locator(BAND_TEXT).evaluate("e => getComputedStyle(e).webkitLineClamp === '1' && e.scrollHeight > e.clientHeight")
+
+
+def _right_of_text(page: Page, name: str) -> bool:
+    """名前のボタンが帯の本文と同じ行の右にあるかを返却する。"""
+    text = page.locator(BAND_TEXT).bounding_box()
+    button = page.locator(VOICE_BAND).get_by_role("button", name=name, exact=True).bounding_box()
+    assert text is not None and button is not None
+    return button["x"] >= text["x"] + text["width"] - 1 and button["y"] < text["y"] + text["height"] and button["x"] + button["width"] <= NARROW_SIZE["width"]
+
+
+def test_voice_playback_blocked(open_story: OpenStory) -> None:
+    """録音中に資料の動画・音声の再生を押した。録音中の表示はそのまま、帯にマイクのマーカー・文・× を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-topbar--voice-playback-blocked")
+    # 検証
+    assert page.get_by_role("button", name="音声入力中（D-022 へのコメント）。録音中の入力欄へ移動").count() == 1
+    assert page.locator(BAND_TEXT).inner_text().strip() == PLAYBACK_BLOCKED_TEXT
+    assert page.locator(VOICE_BAND).locator("svg").first.evaluate("e => e.classList.contains('text-foreground')")
+    assert _band_buttons(page) == ["閉じる"]
+
+
+def test_voice_playback_blocked_narrow(open_story: OpenStory) -> None:
+    """幅 390px の録音中の再生の通知。文を 1 行に折りたたみ、開閉のボタンと × を右に残す（正常系）。"""
+    # 準備・実行
+    page = _open_narrow(open_story, "shared-topbar--voice-playback-blocked-narrow")
+    # 検証
+    assert _band_folded(page)
+    assert _band_buttons(page) == ["通知の全文を表示", "閉じる"]
+    assert _right_of_text(page, "通知の全文を表示")
+    assert _right_of_text(page, "閉じる")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_voice_stalled(open_story: OpenStory) -> None:
+    """録音が途切れた。音声入力中の表示を出さず、帯に警告のマーカー・文・「入力欄を開く」を出し、× を出さない（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-topbar--voice-stalled")
+    # 検証
+    assert page.locator('header button[aria-label^="音声入力中"]').count() == 0
+    assert page.locator(BAND_TEXT).inner_text().strip() == STALLED_TEXT
+    assert page.locator(VOICE_BAND).locator("svg").first.evaluate("e => e.classList.contains('text-st-review')")
+    assert _band_buttons(page) == ["入力欄を開く"]
+
+
+def test_voice_stalled_narrow(open_story: OpenStory) -> None:
+    """幅 390px の録音の途切れの通知。文を 1 行に折りたたみ、開閉のボタンと「入力欄を開く」を右に残す（正常系）。"""
+    # 準備・実行
+    page = _open_narrow(open_story, "shared-topbar--voice-stalled-narrow")
+    # 検証
+    assert _band_folded(page)
+    assert _band_buttons(page) == ["通知の全文を表示", "入力欄を開く"]
+    assert _right_of_text(page, "通知の全文を表示")
+    assert _right_of_text(page, "入力欄を開く")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_voice_stalled_long_label_narrow(open_story: OpenStory) -> None:
+    """幅 390px で行き先の名前が長い録音の途切れの通知。文を 1 行に折りたたみ、開閉のボタンと「入力欄を開く」を押し出さない（正常系）。"""
+    # 準備・実行
+    page = _open_narrow(open_story, "shared-topbar--voice-stalled-long-label-narrow")
+    # 検証
+    assert _band_folded(page)
+    assert _right_of_text(page, "通知の全文を表示")
+    assert _right_of_text(page, "入力欄を開く")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def test_voice_stalled_long_label_narrow_expanded(open_story: OpenStory) -> None:
+    """幅 390px で通知の全文を開いた。文を帯の中で折り返し、開閉のボタンで 1 行に戻す（正常系）。"""
+    # 準備
+    page = _open_narrow(open_story, "shared-topbar--voice-stalled-long-label-narrow-expanded")
+    page.locator(VOICE_BAND).get_by_role("button", name="通知の全文を表示").click()
+    collapse = page.locator(VOICE_BAND).get_by_role("button", name="通知を折りたたむ")
+    expect(collapse).to_have_attribute("aria-expanded", "true")
+    # 検証
+    assert page.locator(BAND_TEXT).evaluate("e => e.scrollHeight <= e.clientHeight && e.getBoundingClientRect().height > parseFloat(getComputedStyle(e).lineHeight) * 1.5")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # 実行
+    collapse.click()
+    # 検証
+    expect(page.locator(VOICE_BAND).get_by_role("button", name="通知の全文を表示")).to_have_attribute("aria-expanded", "false")
+    assert _band_folded(page)

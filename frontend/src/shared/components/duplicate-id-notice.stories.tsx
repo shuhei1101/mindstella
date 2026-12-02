@@ -1,6 +1,6 @@
 // 重なった ID の通知のストーリー（部品設計『重なった ID の通知.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
 
@@ -28,7 +28,7 @@ export const Multiple: Story = {
   },
 };
 
-/** 幅 390px。本文を折り返し、閉じるボタンを右上に残す */
+/** 幅 390px。本文を 1 行に折りたたみ、開閉のボタンと閉じるボタンを右に残す */
 export const Narrow: Story = {
   parameters: {
     viewport: {
@@ -36,4 +36,13 @@ export const Narrow: Story = {
     },
   },
   globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 幅 390px で本文の全文を開いた。本文を折り返し、開閉のボタンで 1 行に戻す */
+export const NarrowExpanded: Story = {
+  ...Narrow,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "通知の全文を表示" }));
+    await expect(within(canvasElement).getByRole("button", { name: "通知を折りたたむ" })).toHaveAttribute("aria-expanded", "true");
+  },
 };

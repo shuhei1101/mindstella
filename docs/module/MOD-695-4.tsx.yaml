@@ -5,7 +5,7 @@ components:
     title: スレッドの見出しのタイトル
     kind: コンポーネント
     usecase: スレッドで話す
-    summary: '全文を閉じている間は `truncate` で 1 行にして `title` に全文を持たせ、開いた間は `wrap-anywhere`・`max-h-72 overflow-y-auto` で見出しの中でスクロールさせ、タイトルの要素に `tabIndex` 0・`role="region"`・`aria-label` を付ける。1 行に収まらないかは `useExceedsLine` が、タイトルの要素の `scrollWidth` を `clientWidth` + `TRUNCATE_TOLERANCE_PX`（1px）と比べて決め、描いた直後は `useLayoutEffect` で画面に出す前に、その後は `ResizeObserver` で幅が変わるたびに再計測する（開いている間は測らずに前の値を保つ。スレッドが開いた直後に最新の書き込みへスクロールする前に、開閉のボタンの行の有無で決まる見出しの高さを確定させる）。収まらないときと開いている間だけ、タイトルの下の行に開閉のボタン（`TitleToggle`）を出す（外側は `flex-col items-start`）。開いているか（`open`）は `useState` で持つ。開閉のボタンは `Button`（`ghost`・`h-7`）に `relative` を加えて `::after` の位置の基準をボタンにし、`pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2` で押せる領域を上下に 8px ずつ広げる。タイトルは `RecordText` の `link` で描く'
+    summary: '全文を閉じている間は `truncate` で 1 行にして `title` に全文を持たせ、開いた間は `wrap-anywhere`・`max-h-72 overflow-y-auto` で見出しの中でスクロールさせ、タイトルの要素に `tabIndex` 0・`role="region"`・`aria-label` を付ける。1 行に収まらないかは `useOverflows`（モジュール構成『use-overflows』の `axis: inline`）が、タイトルの要素の `scrollWidth` を `clientWidth` + `OVERFLOW_TOLERANCE_PX`（1px）と比べて決め、描いた直後は `useLayoutEffect` で画面に出す前に、その後は `ResizeObserver` で幅が変わるたびに再計測する（開いている間は測らずに前の値を保つ。スレッドが開いた直後に最新の書き込みへスクロールする前に、開閉のボタンの行の有無で決まる見出しの高さを確定させる）。収まらないときと開いている間だけ、タイトルの下の行に開閉のボタン（`TitleToggle`）を出す（外側は `flex-col items-start`）。開いているか（`open`）は `useState` で持つ。開閉のボタンは `Button`（`ghost`・`h-7`）に `relative` を加えて `::after` の位置の基準をボタンにし、`pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2` で押せる領域を上下に 8px ずつ広げる。タイトルは `RecordText` の `link` で描く'
     refs:
       - CMP-695-4#
     props:

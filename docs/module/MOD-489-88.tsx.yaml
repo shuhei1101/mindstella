@@ -83,6 +83,13 @@ components:
         condition: '`parametrize`: `voiceNotice.kind` が restorable / orphan（「文字起こし」を押す）/ orphan（「破棄」→「録音を破棄」）/ orphan-transcribing / orphan-result（コピーを押す）/ not-saved'
         mock: なし（イベントの props は `vi.fn`）
         expected: 「入力欄を開く」があり × が無い / `onTranscribeVoiceNotice` が 1 回で × が無い / `onDiscardVoiceNotice` が 1 回 / 「破棄」「文字起こし中」が `disabled` で「文字起こし中」が `aria-busy` / `onCopyVoiceNotice` が 1 回で × がある / × がありボタンは無い
+      - name: test_topbar_when_voice_notice_blocked
+        case: 正常
+        summary: 録音中の再生と録音の途切れの通知のバーのボタンとイベント
+        condition: '`parametrize`: `voiceNotice.kind` が playback-blocked（× を押す）/ stalled（「入力欄を開く」を押す）'
+        mock: なし（イベントの props は `vi.fn`）
+        expected: × があり「入力欄を開く」が無く、`onDismissVoiceNotice` が 1 回 / 「入力欄を開く」があり × が無く、`onOpenVoice` が 1 回
 notes:
   単体テスト: 同じフォルダの `topbar.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  通知のバーの折りたたみ: 音声入力の通知のバーの本文を `BandFold`（モジュール構成『band-fold』）で包み、狭い幅では 1 行に折りたたむ（部品設計『トップバー』の状態 `VoicePlaybackBlockedNarrow`・`VoiceStalledNarrow`）
 visibility: internal

@@ -1,0 +1,20 @@
+# 利用者が iPad の Safari で測定のページを操作した記録（https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759258046）
+0ms userAgent=Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1
+6967ms video ready
+8487ms recording state=recording track=live muted=false
+8487ms recorder start
+9491ms dataavailable size=25614 state=recording track=live muted=false
+10494ms dataavailable size=23059 state=recording track=live muted=false
+11497ms dataavailable size=19411 state=recording track=live muted=false
+12500ms dataavailable size=29202 state=recording track=live muted=false
+13503ms dataavailable size=17981 state=recording track=live muted=false
+15157ms dataavailable size=38379 state=recording track=live muted=false
+28545ms before play v state=recording track=live muted=false
+28561ms v playing
+28561ms v play() resolved
+30527ms v pause
+30527ms v ended
+30583ms after play +2s v state=recording track=live muted=false
+32596ms before stop state=recording track=live muted=false
+32635ms dataavailable size=1464 state=inactive track=ended muted=false
+32635ms recorder stop

@@ -25,4 +25,5 @@ components:
         expected: '`onRestart` / `onClose` が 1 回ずつ呼ばれる'
 notes:
   単体テスト: 同じフォルダの `session-status-banner.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  狭い幅の折りたたみ: バーの本文を `BandFold`（モジュール構成『band-fold』）で包み、狭い幅では 1 行に折りたたむ（部品設計『MindStellaのセッションの状態のバー』）
 visibility: internal

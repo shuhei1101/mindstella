@@ -1,0 +1,35 @@
+# 利用者が iPad の Safari で「録音中は再生を止める（再生が始まったら、すぐ一時停止する）」にチェックを入れ、再生バーの ▶ を押した記録（https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759456241）
+1ms userAgent=Mozilla/5.0 (iPad; CPU OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1
+2995ms block true
+5062ms visibility hidden state=undefined track=undefined
+16139ms visibility visible state=undefined track=undefined
+20779ms video ready
+21529ms recording state=recording track=live muted=false
+21529ms recorder start
+22534ms dataavailable size=24927 state=recording track=live muted=false
+23538ms dataavailable size=23149 state=recording track=live muted=false
+24542ms dataavailable size=20941 state=recording track=live muted=false
+25261ms a play (media event) state=recording track=live muted=false
+25287ms a blocked: pause() on play state=recording track=live muted=false
+26008ms a playing (media event) state=recording track=live muted=false
+26008ms a pause (media event) state=recording track=live muted=false
+26011ms dataavailable size=36111 state=recording track=live muted=false
+29470ms a play (media event) state=recording track=live muted=false
+29471ms a blocked: pause() on play state=recording track=live muted=false
+29471ms a playing (media event) state=recording track=live muted=false
+29519ms a pause (media event) state=recording track=live muted=false
+31861ms v play (media event) state=recording track=live muted=false
+31861ms v blocked: pause() on play state=recording track=live muted=false
+31861ms v playing (media event) state=recording track=live muted=false
+31916ms v pause (media event) state=recording track=live muted=false
+33501ms v play (media event) state=recording track=live muted=false
+33503ms v blocked: pause() on play state=recording track=live muted=false
+33503ms v playing (media event) state=recording track=live muted=false
+33554ms v pause (media event) state=recording track=live muted=false
+34803ms v play (media event) state=recording track=live muted=false
+34804ms v blocked: pause() on play state=recording track=live muted=false
+34804ms v playing (media event) state=recording track=live muted=false
+34846ms v pause (media event) state=recording track=live muted=false
+40569ms before stop state=recording track=live muted=false
+40608ms dataavailable size=1207 state=inactive track=ended muted=false
+40608ms recorder stop

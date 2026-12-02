@@ -2,7 +2,7 @@ import { act, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { VOICE_TEXT, WAVE_SAMPLE_MS } from "@/shared/core/voice";
+import { VOICE_STALL_MS, VOICE_TEXT, WAVE_SAMPLE_MS } from "@/shared/core/voice";
 import { useTranscriptionStatus, useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { finishVoice, resetVoiceStore, restoreVoice, startVoice } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
@@ -290,5 +290,41 @@ describe("useVoiceInput の修正の入力", () => {
     await waitFor(() => expect(result.current.voice).toBe(expected));
     if (expected === "restored") expect(result.current.elapsed).toBe(42);
     else expect(result.current.voiceReason).toBe(VOICE_TEXT.restoredBusy);
+  });
+
+  // 途切れた録音の入力欄は残っている録音と同じく出し、ほかの入力欄は押せない（正常系）
+  test.each([
+    ["D-1#", "restored"],
+    ["D-2#", "disabled"],
+  ] as const)("use_voice_input_when_stalled (%s)", async (key, expected) => {
+    // 準備: D-1 の録音を途切れさせる
+    vi.useFakeTimers();
+    installFakeMedia();
+    installFakeWakeLock();
+    await startVoice({ key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel", label: "D-1 へのコメント", selection: { start: 4, end: 4 } });
+    await vi.advanceTimersByTimeAsync(VOICE_STALL_MS);
+    vi.useRealTimers();
+    const transcribed: unknown[] = [];
+    server.use(
+      http.get("/api/transcription", () => HttpResponse.json(AVAILABLE)),
+      http.post("/api/transcriptions", () => {
+        transcribed.push(true);
+        return HttpResponse.json({ text: "案 A にする" });
+      }),
+    );
+    stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "insert" } } });
+    // 実行
+    const rendered = await renderVoice("確認: ", key);
+    // 検証
+    await waitFor(() => expect(rendered.result.current.voice).toBe(expected));
+    if (expected === "disabled") {
+      expect(rendered.result.current.voiceReason).toBe(VOICE_TEXT.restoredBusy);
+      return;
+    }
+    // 実行
+    await act(() => rendered.result.current.onVoiceDone());
+    // 検証
+    expect(transcribed).toHaveLength(1);
+    await waitFor(() => expect(rendered.result.current.status).toBe("inserted"));
   });
 });

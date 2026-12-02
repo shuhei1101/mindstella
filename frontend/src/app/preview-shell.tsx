@@ -128,8 +128,8 @@ const useVoiceTopbar = ({ exists, restore, openVoiceInput }: { exists: ((destina
     if (notice?.result !== undefined) void navigator.clipboard.writeText(notice.result);
   };
   return {
-    // 残っている録音は音声入力中として出さない（通知のバーと入力欄で扱う）
-    voice: session === null || session.phase === "restored" ? null : { state: session.phase, label: session.label, elapsed: session.elapsed },
+    // 残っている録音・途切れた録音は音声入力中として出さない（通知のバーと入力欄で扱う）
+    voice: session === null || session.phase === "restored" || session.phase === "stalled" ? null : { state: session.phase, label: session.label, elapsed: session.elapsed },
     voiceNotice: notice === null ? null : { kind: notice.kind, text: notice.text, ...(notice.result === undefined ? {} : { result: notice.result }) },
     onOpenVoice,
     onDismissVoiceNotice: dismissVoiceNotice,

@@ -450,6 +450,8 @@ STATES = (
     "audio-embed",
     "audio-embed-narrow",
     "side-toc",
+    "media-blocked",
+    "media-blocked-narrow",
 )
 
 
@@ -576,3 +578,59 @@ def test_side_toc_when_off(open_story: OpenStory) -> None:
     page = _open(open_story, "sections")
     # 検証
     expect(page.locator("aside.mdmark-side-toc")).to_have_count(0)
+
+
+# 録音中の覆い
+BLOCKED_COVER = '.md button[aria-label="録音中のため再生できません"]'
+
+# 覆いの大きさと、覆いが包んだ入れ物（動画は動画の要素も）と重なるか・再生バーを出しているか・本文の幅に収まるかを返却する
+_COVERS_JS = """() => [...document.querySelectorAll('.md button[aria-label="録音中のため再生できません"]')].map((cover) => {
+  const media = cover.parentElement.querySelector('video, audio');
+  const same = (a, b) => Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 1;
+  const c = cover.getBoundingClientRect();
+  const body = document.querySelector('.md').getBoundingClientRect();
+  return {
+    width: c.width,
+    height: c.height,
+    covers: same(c, cover.parentElement.getBoundingClientRect()) && (media.tagName !== 'VIDEO' || same(c, media.getBoundingClientRect())),
+    controls: media.hasAttribute('controls'),
+    inside: c.right <= body.right + 0.5,
+  };
+})"""
+
+
+def test_media_blocked(open_story: OpenStory) -> None:
+    """録音中の動画と音声。再生バーを出さずに要素の大きさのまま覆いを重ね、覆いと表のセルの再生のボタンは再生のダイアログを開かずに onBlockedPlay を呼ぶ（正常系）。"""
+    # 準備・実行（ストーリーの play が覆いと表のセルの再生のボタンを押す）
+    page = _open(open_story, "media-blocked")
+    page.wait_for_selector(BLOCKED_COVER, timeout=STORY_TIMEOUT_MS)
+    covers = page.evaluate(_COVERS_JS)
+    # 検証
+    assert len(covers) == 2
+    for cover in covers:
+        assert cover["controls"] is False
+        assert cover["covers"] is True
+        assert cover["width"] >= 24
+        assert cover["height"] >= 24
+    expect(page.locator(".md button.mdmark-media-open")).to_have_count(1)
+    expect(page.locator("dialog.mdmark-media-modal[open]")).to_have_count(0)
+    # 実行（もう一度押す）
+    page.locator(BLOCKED_COVER).first.click()
+    page.locator(".md button.mdmark-media-open").click()
+    # 検証
+    expect(page.locator("dialog.mdmark-media-modal[open]")).to_have_count(0)
+    assert page.evaluate("[...document.querySelectorAll('.md video, .md audio')].every((m) => m.paused)") is True
+
+
+def test_media_blocked_narrow(open_story: OpenStory) -> None:
+    """幅 390px で録音中の動画と音声。覆いを本文の幅に収め、上下を切らず、本文の区画を横にスクロールさせない（正常系）。"""
+    # 準備
+    page = _open(open_story, "media-blocked-narrow")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.wait_for_selector(BLOCKED_COVER, timeout=STORY_TIMEOUT_MS)
+    # 実行
+    covers = page.evaluate(_COVERS_JS)
+    # 検証
+    assert len(covers) == 2
+    assert all(cover["inside"] and cover["covers"] for cover in covers)
+    assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")

@@ -198,6 +198,24 @@ functions:
         condition: '`video` と `img` を持つ本文。`fetch` が `video` は 404、`img` は 206 を返し、両方に `error` を 2 回ずつ送る'
         mock: '`vi.stubGlobal` の `fetch`'
         expected: '`video` の後ろに `missing`、`img` の後ろに `unsupported` の警告が 1 つずつ。本文のパスは置き換える前の値'
+  - name: blockMedia
+    title: 録音中の再生の禁止
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 音声でコメントする
+    summary: 描いた本文（中に追加された再生のダイアログ `MEDIA_MODAL_SELECTOR` を含む）の `video`・`audio` から `controls` を除外し、要素を入れ物で包んで要素の大きさの覆い（`button`、読み上げの名前「録音中のため再生できません」、マイクのマーカー）を重ねる。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`）の `click` は捕捉の段階で止めて再生のダイアログを開かせない。覆いと再生のボタンの押下で `onBlockedPlay` を呼ぶ。戻す関数は覆いと入れ物を除外して `controls` を戻す。単体テストはモジュール構成『markdown-body』の `test_markdown_body_when_media_blocked` で確認する
+    args:
+      - name: root
+        type: HTMLElement
+        required: true
+        description: 描いた本文の要素
+      - name: onBlockedPlay
+        type: () => void
+        required: true
+        description: 覆いか再生のボタンを押したとき
+    returns:
+      type: () => void
+      description: 戻す関数
 notes:
   単体テスト: 同じフォルダの `body-links.test.ts` に置く（knowledge の規約『フォルダ構成』）
   原文の差分の指定: '`renderMarkdown` が取り出し元（`diffSource`）を渡して描くとき（「原文の差分」）は、`mount` の引数に `diffMode: "open"` に加えて `diffControls: false` を渡し、mdmark の「変更表示」のボタンとリビジョンを選ぶ欄を配置させない（『プレビューを開く』の制約「描画のライブラリ」）。`RenderOptions` の型に `diffControls?: false` を加える。単体テストは `renderMarkdown` に `test_render_markdown_when_diff_source`（取り出し元を渡すと `mount` の引数に `diffMode: open` と `diffControls: false` がある）を追加する'

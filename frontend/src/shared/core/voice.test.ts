@@ -126,6 +126,26 @@ describe("startRecording の断片", () => {
   });
 });
 
+describe("startRecording の途中の音声", () => {
+  // 録音を止めずに、それまでの断片をつないで返却する（正常系）
+  test("start_recording_collected", async () => {
+    // 準備
+    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    const recording = await startRecording(() => {});
+    media.emitChunk(new Blob(["c1"]));
+    media.emitChunk(new Blob(["c2"]));
+    // 実行
+    const blob = recording.collected();
+    const stopsWhileCollected = media.stoppedRecorders();
+    recording.cancel();
+    // 検証
+    expect(await blob.text()).toBe("c1c2");
+    expect(blob.type).toBe("audio/webm;codecs=opus");
+    expect(stopsWhileCollected).toBe(0);
+    expect(media.stoppedTracks()).toBe(1);
+  });
+});
+
 describe("pushLevel", () => {
   // 末尾に追加し、上限を超えた古いものを捨てる（正常系）
   test("push_level", () => {

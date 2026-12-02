@@ -24,8 +24,8 @@ functions:
     usecase: 音声でコメントする
     summary: 入力欄の識別（`key`）・向けた先・開く画面・トップバーに出す名前と入力欄の中身の書き換えを受け、`useVoiceStore` の自分の `key` の分を購読して `voice`・`voiceReason`・`elapsed`・`levels` と `onVoiceStart`・`onVoiceCancel`・`onVoicePause`・`onVoiceResume`・`onVoiceDone`・`onVoiceBlocked` を返す。録音は画面で同時に 1 つで、ほかの入力が録っている間は `voice` を `disabled`（`VOICE_TEXT.busy`）にする
     description: |-
-      - `voice` は、`micSupported()` が偽なら `disabled`（`VOICE_TEXT.noMicrophone`）、可否の `available` が偽なら `disabled`（`detail`）、`session` がほかの `key` なら `disabled`（`VOICE_TEXT.busy`）、自分の `key` なら `session.phase`（`restored` で行き先が無い `orphan` のときは `disabled`）、それ以外は `idle`。`session` がほかの `key` の `restored` のときは `disabled`（`VOICE_TEXT.restoredBusy`）
-      - `onVoiceStart` は `startVoice`、`onVoiceCancel` は `cancelVoice`、`onVoicePause` は `pauseVoice`、`onVoiceResume` は `resumeVoice` を呼ぶ。`onVoiceDone` は `session.phase` が `recording`・`paused`・`restored` のときだけ呼ぶ。`restored` の `onVoiceCancel` は残っている録音を破棄する（`cancelVoice`）。`elapsed`・`levels` は `session` から読む
+      - `voice` は、`micSupported()` が偽なら `disabled`（`VOICE_TEXT.noMicrophone`）、可否の `available` が偽なら `disabled`（`detail`）、`session` がほかの `key` なら `disabled`（`VOICE_TEXT.busy`）、自分の `key` なら `session.phase`（`stalled` は `restored` にする。`restored` で行き先が無い `orphan` のときは `disabled`）、それ以外は `idle`。`session` がほかの `key` の `restored`・`stalled` のときは `disabled`（`VOICE_TEXT.restoredBusy`）
+      - `onVoiceStart` は `startVoice`、`onVoiceCancel` は `cancelVoice`、`onVoicePause` は `pauseVoice`、`onVoiceResume` は `resumeVoice` を呼ぶ。`onVoiceDone` は `session.phase` が `recording`・`paused`・`restored`・`stalled` のときだけ呼ぶ。`restored`・`stalled` の `onVoiceCancel` は残っている録音を破棄する（`cancelVoice`）。`elapsed`・`levels` は `session` から読む
       - `onVoiceDone` は、記録の `settings.transcription.action`（無ければ `review`）と、部品が付いているかを返す関数で `finishVoice` を呼ぶ。部品が付いていれば結果をコピー、`reviewed` は中身を空にしてレビュー中を再読み込みし、`sent` は中身を空にしてスレッドを再読み込み（`entered`）、`inserted` は中身を書き換え、`failed` は中身を残して `detail` を出す
       - 向けた先がレビュー中の書き込みの修正（`{review, thread, target}`）のときも、設定の挙動で `finishVoice` を呼ぶ。`edited` は中身を書き換え、レビュー中を再読み込みして、引数 `onEdited` を呼ぶ（使う側が修正の入力を閉じ、その行の「修正」のボタンへフォーカスを移す）。部品が外れている間に終わった `edited` は `results` に入らないため、レビュー中の再読み込みだけをして `onEdited` は呼ばない
       - 503 は可否の query のデータを返った `reason`・`detail` に書き換え、`voice` を `disabled` にする
@@ -76,6 +76,12 @@ functions:
         condition: '`session` が D-1 の `key` の `restored`。`parametrize`: D-1 の `key` / D-2 の `key` で呼ぶ'
         mock: MSW と `vi.stubGlobal`
         expected: '`voice` が `restored` で `elapsed` が残した値 / `voice` が `disabled` で `voiceReason` が `VOICE_TEXT.restoredBusy`'
+      - name: test_use_voice_input_when_stalled
+        case: 正常
+        summary: 途切れた録音の入力欄は残っている録音と同じく出し、ほかの入力欄は押せない
+        condition: '`session` が D-1 の `key` の `stalled`。`parametrize`: D-1 の `key` で呼び `onVoiceDone`（`action: insert`）を呼ぶ / D-2 の `key` で呼ぶ'
+        mock: MSW と `vi.stubGlobal`
+        expected: '`voice` が `restored` で、`POST /api/transcriptions` が 1 回呼ばれ `status` が `inserted` / `voice` が `disabled` で `voiceReason` が `VOICE_TEXT.restoredBusy`'
     container: frontend/src/shared/hooks/use-voice-input.ts
 notes:
   単体テスト: 同じフォルダの `use-voice-input.test.ts` に置く（knowledge の規約『フォルダ構成』）

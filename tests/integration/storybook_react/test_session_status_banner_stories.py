@@ -17,7 +17,11 @@ STATES = (
     "shared-sessionstatusbanner--long-text",
     "shared-sessionstatusbanner--empty",
     "shared-sessionstatusbanner--narrow",
+    "shared-sessionstatusbanner--narrow-expanded",
 )
+
+# 幅 390px の画面の大きさ
+NARROW_SIZE = {"width": 390, "height": 844}
 
 # 再起動に失敗した見出し
 FAILED_TITLE = "MindStella のセッションを再起動できませんでした"
@@ -113,10 +117,36 @@ def test_empty(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 390px。本文を折り返し、横にスクロールさせず、「再起動」のボタンを右に残す（正常系）。"""
+    """幅 390px。見出しと本文を 1 行に折りたたみ、横にスクロールさせず、開閉のボタンと「再起動」のボタンを右に残す（正常系）。"""
     # 準備・実行
     page = open_story("shared-sessionstatusbanner--narrow")
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
     alert = page.get_by_role("alert")
     # 検証
     assert alert.evaluate("e => e.scrollWidth <= e.clientWidth") is True
     expect(alert.get_by_role("button", name="再起動")).to_be_in_viewport()
+    assert alert.locator("[data-part=band-text]").evaluate("e => getComputedStyle(e).webkitLineClamp === '1' && e.scrollHeight > e.clientHeight")
+    expect(alert.get_by_role("button", name="通知の全文を表示")).to_be_in_viewport()
+
+
+def test_narrow_expanded(open_story: OpenStory) -> None:
+    """幅 390px で本文の全文を開いた。見出しと本文を折り返し、開閉のボタンで 1 行に戻す（正常系）。"""
+    # 準備
+    page = open_story("shared-sessionstatusbanner--narrow-expanded")
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
+    alert = page.get_by_role("alert")
+    text = alert.locator("[data-part=band-text]")
+    alert.get_by_role("button", name="通知の全文を表示").click()
+    collapse = alert.get_by_role("button", name="通知を折りたたむ")
+    expect(collapse).to_have_attribute("aria-expanded", "true")
+    # 検証
+    assert text.evaluate("e => e.scrollHeight <= e.clientHeight")
+    expect(text).to_contain_text("空いたアカウントがありません")
+    assert alert.evaluate("e => e.scrollWidth <= e.clientWidth") is True
+    # 実行
+    collapse.click()
+    # 検証
+    expect(alert.get_by_role("button", name="通知の全文を表示")).to_have_attribute("aria-expanded", "false")
+    assert text.evaluate("e => getComputedStyle(e).webkitLineClamp === '1'")

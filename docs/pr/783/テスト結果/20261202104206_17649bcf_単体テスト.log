@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-recording-playback-reconnect-screen-issues
+
+
+ Test Files  132 passed (132)
+      Tests  870 passed (870)
+   Start at  10:42:06
+   Duration  32.70s (environment 41%, tests 33%, import 13%, setup 8%, transform 4%, worker 1%)
+

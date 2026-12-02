@@ -1,0 +1,53 @@
+title: プレビュー / use-overflows
+lead: 1 行に省略・折りたたみした要素の中身が、見えている幅か高さを超えたかを測る。
+constants:
+  - name: OVERFLOW_TOLERANCE_PX
+    title: はみ出しとみなす余裕
+    container: frontend/src/shared/hooks/use-overflows.ts
+    usecase: 共通
+    summary: 全文の大きさが見えている大きさを超えたとみなす余裕（小数の丸めを吸収する px）
+    value: '1'
+functions:
+  - name: useOverflows
+    title: 中身のはみ出しの測定
+    kind: フック
+    container: frontend/src/shared/hooks/use-overflows.ts
+    usecase: 共通
+    summary: '`axis` が `inline` なら `scrollWidth` を `clientWidth` + `OVERFLOW_TOLERANCE_PX` と、`block` なら `scrollHeight` を `clientHeight` + `OVERFLOW_TOLERANCE_PX` と比べ、超えたかを返却する'
+    args:
+      - name: box
+        type: RefObject<HTMLElement | null>
+        required: true
+        description: 測る要素
+      - name: axis
+        type: '"inline" | "block"'
+        required: true
+        description: 測る向き。`inline` は 1 行の省略、`block` は行数の折りたたみ
+      - name: open
+        type: boolean
+        required: true
+        description: 全文を開いているか。開いている間は測らずに前の値を保つ
+    returns:
+      type: boolean
+      description: 中身が見えている大きさを超えたか
+    process: |-
+      1. 描くたびに `useLayoutEffect` で画面に出す前に測る（中身だけが変わり要素の大きさが変わらない場合も検出する）
+      2. `axis`・`open` が変わったときだけ `ResizeObserver` を張り直し、大きさが変わったら次の描画の前（`requestAnimationFrame`）に測る
+      3. `open` が真の間は測らず、`ResizeObserver` を張らない
+    unit_tests:
+      - name: test_use_overflows
+        case: 正常
+        summary: 向きごとに超えたかを返却する
+        condition: '`parametrize`: `inline` で `scrollWidth` 401・`clientWidth` 400 / `inline` で 402・400 / `block` で `scrollHeight` 60・`clientHeight` 20'
+        mock: '`scrollWidth`・`clientWidth`・`scrollHeight`・`clientHeight`・`ResizeObserver`（`vi.stubGlobal`）'
+        expected: 偽 / 真 / 真
+      - name: test_use_overflows_when_resized
+        case: 正常
+        summary: 大きさが変わったら測り直し、開いている間は前の値を保つ
+        condition: '`block` で超えない状態から `scrollHeight` を 60 にして `ResizeObserver` を発火させる。続けて `open` を真にして `scrollHeight` を 20 にして発火させる'
+        mock: '`ResizeObserver`・`requestAnimationFrame`（`vi.stubGlobal`）'
+        expected: 発火の後に真。`open` の間は真のまま
+notes:
+  単体テスト: 同じフォルダの `use-overflows.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  使う部品: '部品『通知のバーの本文の折りたたみ』（モジュール構成『band-fold』、`axis: block`）と部品『スレッドの見出しのタイトル』（モジュール構成『thread-title』、`axis: inline`）。再利用と新規作成の判定は部品設計『通知のバーの本文の折りたたみ』の補足に記載する'
+id: MOD-775-3

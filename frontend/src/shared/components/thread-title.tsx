@@ -1,14 +1,12 @@
 // スレッドの見出しのタイトル。書き込みの並びの位置によらず 1 行にして末尾を「…」にし、収まらないときだけタイトルの下の行の開閉のボタンで全文を開く
-import { useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useId, useRef, useState } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { RecordText } from "@/shared/components/record-text";
 import { Button } from "@/shared/components/ui/button";
 import type { LookupRecordId } from "@/shared/core/record-ids";
+import { useOverflows } from "@/shared/hooks/use-overflows";
 import { cn } from "@/shared/lib/cn";
-
-/** 全文の幅が、見えている幅を超えたとみなす余裕（小数の丸め） */
-const TRUNCATE_TOLERANCE_PX = 1;
 
 export type ThreadTitleProps = {
   title: string;
@@ -16,31 +14,6 @@ export type ThreadTitleProps = {
   lookup: LookupRecordId;
   /** タイトルの中の ID のリンクを押したとき */
   onOpen?: (id: string) => void;
-};
-
-/** 1 行に収まらないかを、描いた直後は画面に出す前に、その後はタイトルの幅が変わるたびに測る（ブラウザの ResizeObserver と同期する）。全文を開いている間は測らずに前の値を保つ */
-const useExceedsLine = (box: RefObject<HTMLSpanElement | null>, title: string, open: boolean): boolean => {
-  const [exceeds, setExceeds] = useState(false);
-  // 開閉のボタンの行の有無で見出しの高さが決まるため、スレッドが最新の書き込みへスクロールする前に測り終える
-  useLayoutEffect(() => {
-    const element = box.current;
-    if (element === null || open) return undefined;
-    const measure = (): void => {
-      setExceeds(element.scrollWidth > element.clientWidth + TRUNCATE_TOLERANCE_PX);
-    };
-    measure();
-    let frame = 0;
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(measure);
-    });
-    observer.observe(element);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, [box, title, open]);
-  return exceeds;
 };
 
 type TitleToggleProps = { open: boolean; controls: string; onToggle: () => void };
@@ -57,7 +30,7 @@ export const ThreadTitle = ({ title, lookup, onOpen }: ThreadTitleProps) => {
   const textId = useId();
   const box = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
-  const exceeds = useExceedsLine(box, title, open);
+  const exceeds = useOverflows({ box, axis: "inline", open });
   const clamped = exceeds && !open;
   return (
     <span data-part="thread-title" data-clamped={clamped ? "" : undefined} className="flex min-w-0 flex-1 flex-col items-start">
