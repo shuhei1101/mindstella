@@ -70,8 +70,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T18:31:58.888354+00:00'
   - process: 部品設計
-    status: todo
-    note: トップバー（CMP-489-20）の音声入力の知らせ・接続の状態に、録音中の再生の通知と録音が途切れたときの通知が及ぶかを確認し、及ぶときだけ修正する
+    status: done
+    note: 部品『通知のバーの本文の折りたたみ』（CMP-775-1）を新設。トップバー（CMP-489-20）に音声入力の知らせの playback-blocked・stalled とその状態、重なった ID の通知（CMP-540-2）・MindStella のセッションの状態のバー（CMP-733-1）に狭い幅の折りたたみを追加（#775・#760）
+    updated_by: planner
+    updated_at: '2026-12-02T00:21:40.487142+00:00'
   - process: 画面設計
     status: todo
     note: 'SCR-489-2・SCR-489-32 の `fixed_area`・`overflow` に #760 の検出が誤検出である理由（背面の覆い・狭い幅で重ねるパネル・`sr-only` の文字）を記載し、`clipped-overflow-container` を本文の長いワークスペースで切り分ける（#760）。録音中の再生の通知・録音が途切れたときの通知（#775）'
