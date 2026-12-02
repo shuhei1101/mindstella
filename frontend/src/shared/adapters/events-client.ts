@@ -99,11 +99,11 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
     return created;
   };
   let source = open();
-  function reopen(): void {
+  const reopen = (): void => {
     cancelReopen();
     source.close();
     source = open();
-  }
+  };
   recreate = reopen;
   const stopWatching = watchTextFocus(document);
   // フォーカスが離れたとき・音声入力が終わったときに、保留していた再読み込みを 1 回だけ行う
