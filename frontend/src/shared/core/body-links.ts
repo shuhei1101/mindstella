@@ -166,10 +166,16 @@ export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlock
   const restores: (() => void)[] = [];
   for (const media of root.querySelectorAll<HTMLMediaElement>("video, audio")) {
     const controls = media.hasAttribute("controls");
+    const box = media.getBoundingClientRect();
     media.removeAttribute("controls");
     // 要素の大きさのまま覆いを重ねるため、要素を入れ物で包む
     const wrap = document.createElement("span");
     wrap.className = "relative inline-block max-w-full align-top";
+    // 再生バーを除外した音声の要素は大きさを持たないため、入れ物に再生バーの大きさを持たせる
+    if (media instanceof HTMLAudioElement) {
+      wrap.style.width = `${String(box.width)}px`;
+      wrap.style.height = `${String(box.height)}px`;
+    }
     const cover = document.createElement("button");
     cover.type = "button";
     cover.setAttribute("aria-label", BLOCKED_LABEL);
