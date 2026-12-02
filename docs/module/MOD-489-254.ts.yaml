@@ -174,6 +174,12 @@ stores:
             condition: '録音中に `blockVoicePlayback` を呼んだ後に `finishVoice`（`action: insert`）を呼ぶ。文字起こしの応答を待つ間に `notice` を参照する'
             mock: MSW と `vi.stubGlobal`
             expected: 応答を待つ間（`phase` が `transcribing`）に `notice` が null、終えた後も null
+          - name: test_finish_voice_when_last_chunk_late
+            case: 異常
+            summary: ✓ で止めた後に遅れて届く最後の断片も端末に残し、文字起こしに失敗しても録音の末尾が欠けない
+            condition: '録音中に断片 `c1` が届いた後に `finishVoice`（`action: review`）を呼ぶ。`MediaRecorder` は最後の断片 `ab` と `stop` のイベントを `stop()` の後に非同期で出す。文字起こしが 502'
+            mock: MSW と `vi.stubGlobal`、モジュール構成『voice-persist』（`vi.mock`）
+            expected: '`failed` を返し、`persist.append` が `c1`・`ab` の順で 2 回呼ばれ、`persist.remove` を呼ばない'
       - name: discardVoice
         title: 行き先が無くなった録音を捨てる
         kind: メソッド

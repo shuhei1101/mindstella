@@ -562,6 +562,28 @@ describe("startVoice の端末に残す録音", () => {
   });
 });
 
+describe("finishVoice の最後の断片", () => {
+  // ✓ で止めた後に遅れて届く最後の断片も端末に残し、文字起こしに失敗しても録音の末尾が欠けない（異常系）
+  test("finish_voice_when_last_chunk_late", async () => {
+    // 準備
+    const media = installFakeMedia(undefined, [192], { lateStop: true });
+    installFakeWakeLock();
+    const handle = fakePersistHandle();
+    persist.beginPersist.mockResolvedValue(handle);
+    stubVoiceApi({ transcribe: () => HttpResponse.json({ type: "about:blank", title: "Bad Gateway", status: 502, detail: "x" }, { status: 502 }) });
+    await startVoice(D1);
+    media.emitChunk(new Blob(["c1"]));
+    // 実行
+    const result = await finishVoice({ body: "確認: ", start: 4, end: 4, action: "review", mounted: () => true });
+    // 検証
+    expect(result.kind).toBe("failed");
+    await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(2));
+    const appended = await Promise.all(handle.append.mock.calls.map(([chunk]) => (chunk as Blob).text()));
+    expect(appended).toEqual(["c1", "ab"]);
+    expect(handle.remove).not.toHaveBeenCalled();
+  });
+});
+
 describe("finishVoice の残っている録音", () => {
   // 残っている録音をつないで文字起こしし、成功したら削除、失敗したら残す（正常系）
   test.each([
