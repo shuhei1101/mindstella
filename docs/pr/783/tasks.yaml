@@ -40,8 +40,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-01T18:38:57.529891+00:00'
   - process: モック作成
-    status: todo
+    status: done
     note: 録音中に再生を押したときの通知と、録音が途切れたときの通知（それまでの録音を文字起こしへ回せること）（#775）。トップバーのストーリー VoicePlaybackBlocked・VoiceStalled（狭い幅を含む）。#760 は検出が全て誤検出で見た目を変えないため、モックを作らない（計画書「検出の切り分け（#760）」）
+    updated_by: planner
+    updated_at: '2026-12-02T00:00:59.758791+00:00'
   - process: データ設計
     status: skipped
     reason: データストアの構造は変わらないため対象外

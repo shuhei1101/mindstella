@@ -31,3 +31,17 @@ confirmations:
     decided_by: 👍
     approver: shuhei1101
     thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4762507485
+  - topic: 録音中に再生を押したとき・録音が途切れたときの通知の出し方（#775）
+    decision: 'A: トップバーの下の音声入力の通知のバーに出す'
+    decided_by: 推奨案で確定
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4762497542
+  - topic: スマホで通知・警告のバーの縦幅を抑える方法
+    decision: 'A: 本文を 1 行に折りたたみ、収まらないときだけ本文の横のボタンで全文を開く'
+    decided_by: 👍
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4762766178
+  - topic: 録音が途切れたときの通知の閉じ方（#775）
+    decision: 'A: 途切れるまでの録音を文字起こしか破棄するまで × を出さない'
+    decided_by: 👍
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4762767054
