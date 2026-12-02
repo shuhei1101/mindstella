@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-02T01:07:12.243199+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: プレビューの使い方（docs/guide/プレビューを見る.mark.md）の音声でコメントする節に、録音中は動画・音声を再生しないことと、録音が途切れたときに通知が出てそれまでの録音を文字起こしへ回せることを加える
+    updated_by: planner
+    updated_at: '2026-12-02T01:18:09.087036+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

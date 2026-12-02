@@ -29,11 +29,15 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 音声でコメントする節に、録音中は資料の動画・音声を再生せず録音中であることを通知することと、録音が途切れたときに通知が出てそれまでの録音を文字起こしへ回せることを加える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-02T01:17:59.529169+00:00'
   - page: docs/nonfunctional/NFR-489-1.yaml
     new: false
     change: 録音中に音声が届かないことを途切れと判定する待ち時間を、録音を区切る間隔から導いて記載する（モジュール構成設計で決める）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-02T01:17:59.529169+00:00'
 scope_out:
   - item: 'プレビューの画面で #760 の切り分けの測定のときに出た、報告に無い axe の検出（skip-link・aria-valid-attr-value・target-size）'
     reason: '#760 の対象（固定の領域の高さ・全文を表示できない省略・カードの入れ子）に含まれず、本文のリンク・タグのボタンの別の箇所。この作業 PR がマージされなくても同じ内容で成り立つため、マージ提案の前に起票する'
