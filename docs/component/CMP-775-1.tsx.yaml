@@ -1,0 +1,52 @@
+id: CMP-775-1
+title: 通知のバーの本文の折りたたみ
+lead: トップバーの下の通知・警告のバーの本文。幅 640px 未満では 1 行に折りたたんで末尾を「…」にし、収まらないときだけ本文の右の開閉のボタンで全文を開く。
+implementation: frontend/src/shared/components/band-fold.tsx#BandFold
+story: Shared/BandFold
+test_file: tests/integration/storybook_react/test_band_fold_stories.py
+args:
+  - name: role
+    type: 列挙
+    required: false
+    choices: status
+    default: なし（役割を付けない）
+    description: 本文の要素に付ける読み上げの役割。バーの外側が `role="alert"` などの役割を持つときは省く
+slots:
+  - name: default
+    description: バーの本文（見出し・文・リンク）。折りたたむ間も全文を DOM に残す
+states:
+  - name: Wide
+    description: 幅 1280px で長い本文。折りたたまずにバーの幅で折り返し、開閉のボタンを出さない
+    notes:
+      見せ方: Storybook の画面幅を 1280px にして見せる
+  - name: Folded
+    description: 幅 390px で 1 行に収まらない本文。1 行にして末尾を「…」にし、本文の右に下向きの山形のアイコンだけの開閉のボタンを出す
+    notes:
+      見せ方: Storybook の画面幅を 390px にして見せる
+  - name: Expanded
+    description: 幅 390px で開閉のボタンを押した後。全文をバーの幅で折り返し、ボタンを上向きの山形にする。もう一度押すと 1 行に戻す
+    notes:
+      見せ方: Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す
+  - name: Short
+    description: 幅 390px で 1 行に収まる本文。省略せず、開閉のボタンを出さない
+    notes:
+      見せ方: Storybook の画面幅を 390px にして見せる
+  - name: LongWord
+    description: 幅 390px で切れ目の無い長い英字の本文。1 行にして末尾を「…」にし、開閉のボタンを押し出さず、バーもページも横にはみ出さない
+    notes:
+      見せ方: Storybook の画面幅を 390px にして見せる
+accessibility:
+  - 1 行に折りたたむ間も全文を DOM に残し、読み上げは全文を読む
+  - 開閉のボタンは `button` 要素にし、`aria-expanded` で開いているかを伝え、`aria-controls` で本文の要素を指す。読み上げの名前とツールチップは「通知の全文を表示」「通知を折りたたむ」
+  - 開閉のボタンの押せる的を縦横 `--target-min`（24px）以上に保つ
+refs:
+  - CMP-489-20#
+  - CMP-540-2#
+  - CMP-733-1#
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 部品『通知のバーの本文の折りたたみ』（バーの本文を狭い幅で 1 行に折りたたむ） | 折りたたみ・省略・続きを表示・全文・fold・line-clamp | 部品『本文の折りたたみ』（5 行まで畳み、「続きを表示」の文字のボタンを使う側が配置する）、部品『スレッドの見出しのタイトル』（どの幅でも 1 行にし、下の行に「続きを表示」） | 別に新規作成する。役割は似ているが、広げると折りたたむ幅・行数・ボタンの位置と形状の分岐用の引数が増える |
+    | フック `useOverflows`（中身が見えている大きさを超えたかを測る） | overflow・はみ出し・scrollWidth・scrollHeight・収まらない | 部品『スレッドの見出しのタイトル』の中の横のはみ出しの測定、部品『本文の折りたたみ』の行数の測定 | 既存を広げる（共通の配置先へ移す）。スレッドの見出しのタイトルの測定と意味が同じ知識のため `frontend/src/shared/hooks/use-overflows.ts` へ移して両方から使用する。本文の折りたたみは行数の閾値で測る別の知識のため移さない |
+visibility: internal

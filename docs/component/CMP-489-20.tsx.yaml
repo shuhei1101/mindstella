@@ -140,7 +140,7 @@ args:
     type: オブジェクト
     required: false
     default: なし（出さない）
-    description: 音声入力の知らせ。`kind`（discarded・failed・restorable・orphan・orphan-transcribing・orphan-failed・orphan-result・not-saved）と `text`（理由の文）を持ち、orphan-result は `result`（文字起こしの結果）も持つ。あるとき、トップバーの下にページの幅の帯を出し、警告のマーカー・`text`・閉じる × を並べる。failed は `text` の右に「入力欄を開く」のボタンも出す。帯は × か「入力欄を開く」を押すまで残す。restorable（読み込み直した後に残っている録音）はマーカーをマイクにして「入力欄を開く」を出す。orphan（行き先が無くなった残っている録音）はマーカーをマイクにして「破棄」（枠だけ）と「文字起こし」（塗り）を出し、幅 640px 未満では 2 つのボタンを次の行に右揃えで折り返す。orphan-transcribing は「破棄」「文字起こし」を押せない見た目（入力欄の押せない間と同じ面）にし、「文字起こし」を回るマーカーと「文字起こし中」に替える。orphan-failed は警告のマーカーにして「破棄」「文字起こし」を再び押せる。restorable・orphan・orphan-transcribing・orphan-failed は扱うまで × を出さない。orphan-result は次の行に `result` を枠に入れて折り返して出し、その右にコピーのボタンを置いて × で閉じる。not-saved は警告のマーカーと × を出す。「破棄」を押すと、部品の中で残っている録音の破棄の確認のモーダル（部品『コメントの入力』の `restored` と同じ）を出す
+    description: 音声入力の知らせ。`kind`（discarded・failed・restorable・orphan・orphan-transcribing・orphan-failed・orphan-result・not-saved・playback-blocked・stalled）と `text`（理由の文）を持ち、orphan-result は `result`（文字起こしの結果）も持つ。あるとき、トップバーの下にページの幅の帯を出し、警告のマーカー・`text`・閉じる × を並べる。failed は `text` の右に「入力欄を開く」のボタンも出す。帯は × か「入力欄を開く」を押すまで残す。restorable（読み込み直した後に残っている録音）はマーカーをマイクにして「入力欄を開く」を出す。orphan（行き先が無くなった残っている録音）はマーカーをマイクにして「破棄」（枠だけ）と「文字起こし」（塗り）を出し、幅 640px 未満では 2 つのボタンを次の行に右揃えで折り返す。orphan-transcribing は「破棄」「文字起こし」を押せない見た目（入力欄の押せない間と同じ面）にし、「文字起こし」を回るマーカーと「文字起こし中」に替える。orphan-failed は警告のマーカーにして「破棄」「文字起こし」を再び押せる。restorable・orphan・orphan-transcribing・orphan-failed は扱うまで × を出さない。orphan-result は次の行に `result` を枠に入れて折り返して出し、その右にコピーのボタンを置いて × で閉じる。not-saved は警告のマーカーと × を出す。playback-blocked（録音中・一時停止中に動画・音声の再生を押した）はマーカーをマイクにして × を出す。stalled（録音中に音声が届かなくなった）は警告のマーカーにして「入力欄を開く」を出し、扱うまで × を出さない。`text` は部品『通知のバーの本文の折りたたみ』に入れ、幅 640px 未満では 1 行に折りたたむ。「破棄」を押すと、部品の中で残っている録音の破棄の確認のモーダル（部品『コメントの入力』の `restored` と同じ）を出す
   - name: duplicateIds
     type: オブジェクトの配列
     required: false
@@ -207,9 +207,9 @@ events:
     value: '`onOpenVoice()`'
     description: 使う側が録音を始めた入力欄の画面（詳細パネル・詳細の全画面・コメントの一覧・スレッド）を、その画面を今開くときと同じ開き方と履歴の扱いで開き、入力欄が閉じていれば開いて、録音中・一時停止中なら ✓ の「文字起こし」、文字起こし中は入力欄へフォーカスを移す。その入力欄が開いている画面では、フォーカスを移すだけにする。レビュー中の書き込みの修正の入力で録音したときは、録音を始めた画面（レビュー中の書き込みの画面・スレッド・詳細パネル・詳細の全画面）を開き、その書き込みを修正の入力のまま出す
   - name: 音声入力の入力欄を開く
-    when: 帯の「入力欄を開く」を押したとき（`voiceNotice.kind` が failed・restorable）
+    when: 帯の「入力欄を開く」を押したとき（`voiceNotice.kind` が failed・restorable・stalled）
     value: '`onOpenVoice()`'
-    description: 使う側が「音声入力中の入力欄へ移る」と同じく入力欄の画面を開いてフォーカスを移し、帯を削除する。restorable のときは、その入力欄の `voice` を `restored` にして ✓ の「文字起こし」へフォーカスを移す
+    description: 使う側が「音声入力中の入力欄へ移る」と同じく入力欄の画面を開いてフォーカスを移し、帯を削除する。restorable・stalled のときは、その入力欄の `voice` を `restored` にして ✓ の「文字起こし」へフォーカスを移す
   - name: 音声入力の知らせを閉じる
     when: 帯の × を押したとき
     value: '`onDismissVoiceNotice()`'
@@ -1010,10 +1010,78 @@ states:
         value: '{"state": "recording", "label": "D-022 へのコメント", "elapsed": 5}'
       - name: voiceNotice
         value: '{"kind": "not-saved", "text": "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。"}'
+  - name: VoicePlaybackBlocked
+    description: 録音中に資料の動画・音声の再生を押した。録音中の表示はそのままにし、帯にマイクのマーカー・録音中のため再生できないこと・× を出す
+    args:
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+      - name: voice
+        value: '{"state": "recording", "label": "D-022 へのコメント", "elapsed": 18}'
+      - name: voiceNotice
+        value: '{"kind": "playback-blocked", "text": "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。"}'
+  - name: VoicePlaybackBlockedNarrow
+    description: 狭い幅の録音中の再生の通知。文を 1 行に折りたたみ、開閉のボタンと × を右に残す
+    args:
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+      - name: voice
+        value: '{"state": "recording", "label": "D-022 へのコメント", "elapsed": 18}'
+      - name: voiceNotice
+        value: '{"kind": "playback-blocked", "text": "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。"}'
+    notes:
+      見せ方: Storybook の画面幅を 390px にして確かめる
+  - name: VoiceStalled
+    description: 録音中に音声が届かなくなった。音声入力中の表示を出さず、帯に警告のマーカー・途切れるまでの録音の長さ・「入力欄を開く」を出し、× を出さない
+    args:
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+      - name: voiceNotice
+        value: '{"kind": "stalled", "text": "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}'
+  - name: VoiceStalledNarrow
+    description: 狭い幅の録音の途切れの通知。文を 1 行に折りたたみ、開閉のボタンと「入力欄を開く」を右に残す
+    args:
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+      - name: voiceNotice
+        value: '{"kind": "stalled", "text": "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}'
+    notes:
+      見せ方: Storybook の画面幅を 390px にして確かめる
+  - name: VoiceStalledLongLabelNarrow
+    description: 狭い幅の録音の途切れの通知で、行き先の名前が長い。文を 1 行に折りたたみ、開閉のボタンと「入力欄を開く」を押し出さない
+    args:
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+      - name: voiceNotice
+        value: '{"kind": "stalled", "text": "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}'
+    notes:
+      見せ方: Storybook の画面幅を 390px にして確かめる
+  - name: VoiceStalledLongLabelNarrowExpanded
+    description: 狭い幅の録音の途切れの通知の全文を開いた。文を帯の中で折り返し、開閉のボタンで 1 行に戻す
+    args:
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+      - name: voiceNotice
+        value: '{"kind": "stalled", "text": "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}'
+    notes:
+      見せ方: Storybook の画面幅を 390px にし、play で開閉のボタンを押す
 refs: []
 uses:
   - component: CMP-540-2#
     how: タブの帯の下の、重なった ID の通知の帯
+  - component: CMP-775-1#
+    how: 音声入力の知らせの帯の `text`
 accessibility:
   - タブはリンクの並び（`nav`）にし、開いている画面に `aria-current="page"` を付ける
   - 状態の表示とボタンはどの幅でもアイコンと件数だけにし、名前を `aria-label` と、ホバーと `:focus-visible` で出す CSS のツールチップに持たせる。`title` は使用しない。ツールチップは読み上げから外し、トップバーの左側の要素は左端、右側の要素は右端に揃えて画面の外へ出さず、幅 `max-w-64` で折り返す。ツールチップはボタンの外（ボタンと並べた包み）に配置して押してもボタンを押したことにせず、Esc で隠す
