@@ -95,6 +95,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-02T01:29:34.030127+00:00'
   - process: 実装
-    status: todo
+    status: done
+    note: 録音の途切れの検知と通知（voice・voice-store・use-voice-input・preview-shell）、録音中の再生の禁止（body-links の blockMedia を Markdownの本文・詳細パネルの本文・値の欄に適用）、閉じた書き換えの通知の作り直し（events-client）を実装。全 pass のログは docs/pr/783/テスト結果/20261202104206_17649bcf_単体テスト.log、lint は同じ時刻の lint.log
+    updated_by: planner
+    updated_at: '2026-12-02T01:44:19.379671+00:00'
   - process: 結合テスト作成
     status: todo
