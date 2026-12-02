@@ -49,14 +49,23 @@ const parseDuplicateIds = (data: unknown): string[] | null => {
   }
 };
 
+/** 閉じた接続を作り直すまでの待ち（ミリ秒） */
+export const EVENTS_REOPEN_MS = 3000;
+
 /** `connectEvents` でつないでいる間だけ持つ、EventSource を作り直す関数（配る書き出しでは null） */
 let recreate: (() => void) | null = null;
 
-/** `EVENTS_URL` へつなぎ、`changed` とつなぎ修正しで記録の query の再読み込みを反映の依頼に引き渡し（入力中・音声入力中は保留して離れたときに再読み込みする）、`duplicate_ids` で重なった ID を、接続の状態を書き換える。つなぎ修正は EventSource に任せ、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときに閉じていた接続では作り直す。閉じる関数を返却する */
+/** `EVENTS_URL` へつなぎ、`changed` とつなぎ修正しで記録の query の再読み込みを反映の依頼に引き渡し（入力中・音声入力中は保留して離れたときに再読み込みする）、`duplicate_ids` で重なった ID を、接続の状態を書き換える。つなぎ修正は EventSource に任せ、閉じた接続は `EVENTS_REOPEN_MS` の後に、更新のボタン（`reconnectEvents`）と画面をもう一度表示したときは閉じていた接続を作り直す。閉じる関数を返却する */
 export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const { setConnection, setRefreshing } = useConnectionStore.getState();
   const refresh = (): void => {
     void invalidatePreview(queryClient);
+  };
+  // 閉じた接続を作り直すタイマー（作り直す・閉じるときに取り消す）
+  let reopenTimer: ReturnType<typeof setTimeout> | null = null;
+  const cancelReopen = (): void => {
+    if (reopenTimer !== null) clearTimeout(reopenTimer);
+    reopenTimer = null;
   };
   const open = (): EventSource => {
     const created = new EventSource(`${workspacePath()}${EVENTS_URL}`);
@@ -84,14 +93,17 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
       // 前に読み込んだ記録の query は残し、トップバーに切れたことを出す
       setConnection("offline");
       setRefreshing(false);
+      // 閉じた接続は EventSource がつなぎ直さないため、待ってから作り直す（再接続中は EventSource に任せる）
+      if (created.readyState === EventSource.CLOSED && reopenTimer === null) reopenTimer = setTimeout(reopen, EVENTS_REOPEN_MS);
     });
     return created;
   };
   let source = open();
-  const reopen = (): void => {
+  function reopen(): void {
+    cancelReopen();
     source.close();
     source = open();
-  };
+  }
   recreate = reopen;
   const stopWatching = watchTextFocus(document);
   // フォーカスが離れたとき・音声入力が終わったときに、保留していた再読み込みを 1 回だけ行う
@@ -106,6 +118,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
   };
   document.addEventListener("visibilitychange", onVisibilityChange);
   return () => {
+    cancelReopen();
     source.close();
     stopWatching();
     unsubscribeHold();

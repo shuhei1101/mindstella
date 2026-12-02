@@ -25,10 +25,15 @@ export const VOICE_TEXT = {
   orphanResult: "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。",
   notSaved: "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。",
   restoredBusy: "残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。",
+  playbackBlocked: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。",
+  stalled: (label: string, elapsed: string) => `${label}の録音が途切れました。途切れるまでの録音（${elapsed}）は残っています。入力欄を開いて文字起こしするか破棄してください。`,
 } as const;
 
 /** `MediaRecorder.start(timeslice)` で録音を区切る間隔（ミリ秒）。読み込み直されたときに失うのは最後の 1 区切り分 */
 export const VOICE_CHUNK_MS = 1000;
+
+/** 録音中に断片が届かなければ録音が途切れたとみなすまでのミリ秒（非機能要件『録音の途切れの待ち時間』） */
+export const VOICE_STALL_MS = 10000;
 
 /** 録音中の 1 回分。`stop` と `cancel` のどちらかを 1 回だけ呼ぶ */
 export type Recording = {
@@ -40,6 +45,8 @@ export type Recording = {
   pause: () => void;
   /** 一時停止した録音を続け、音量を取るのを再開する */
   resume: () => void;
+  /** 録音を止めずに、それまでに受けた断片をつないだ音声を返却する（止められた `MediaRecorder` の `stop` は終わらないため） */
+  collected: () => Blob;
   /** 録音の型（`MediaRecorder.mimeType`）。区切った断片をつなぐときの型 */
   mimeType: string;
 };
@@ -168,6 +175,7 @@ export const startRecording = async (onLevel: (level: number) => void, onChunk?:
       recorder.resume();
       levels.resume();
     },
+    collected: () => new Blob(chunks, { type: recorder.mimeType }),
   };
 };
 
