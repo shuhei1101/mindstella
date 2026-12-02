@@ -1,10 +1,40 @@
-import { render, waitFor } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { act, render, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { ValueText } from "@/features/detail/detail-panel/components/value-text";
+import type { MarkdownBodyProps } from "@/shared/components/markdown-body";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { finishVoice, pauseVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
+import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
+import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
+import { server } from "@/testing/msw/server";
 
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
+
+// 録音を端末に残すモジュール（残せない状態にする）
+vi.mock("@/shared/adapters/voice-persist", () => ({
+  beginPersist: () => Promise.resolve(null),
+  listPersisted: () => Promise.resolve([]),
+  loadPersistedAudio: () => Promise.resolve(new Blob()),
+  removePersisted: () => Promise.resolve(),
+}));
+
+// Markdown の本文に渡る props を記録する
+const bodies = vi.hoisted(() => ({ props: [] as MarkdownBodyProps[] }));
+vi.mock("@/shared/components/markdown-body", () => ({
+  MarkdownBody: (props: MarkdownBodyProps) => {
+    bodies.props.push(props);
+    return null;
+  },
+}));
+
+afterEach(() => {
+  resetVoiceStore();
+  removeFakeMedia();
+  removeFakeWakeLock();
+  bodies.props.length = 0;
+});
 
 const DATA = { decisions: [{ id: "D-1", title: "保存先", status: "未決定" }], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [], derived: { ready: [] }, settings: {}, bodies: {} } as unknown as MindmapData;
 
@@ -27,3 +57,38 @@ describe("ValueText", () => {
     expect(container).toHaveTextContent("D-1 と D-99 を比べる");
   });
 });
+
+describe("ValueText の録音中の再生", () => {
+  // 録音中・一時停止の間は本文の動画・音声を再生させない（正常系）
+  test.each([
+    ["recording", true],
+    ["paused", true],
+    ["transcribing", false],
+    [null, false],
+  ] as const)("value_text_when_recording (%s)", async (phase, blocked) => {
+    // 準備
+    const pending: { reply: ((response: Response) => void) | null } = { reply: null };
+    let finishing: Promise<unknown> | null = null;
+    if (phase !== null) {
+      installFakeMedia();
+      installFakeWakeLock();
+      await startVoice({ key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel", label: "T-1 へのコメント", selection: { start: 0, end: 0 } });
+      if (phase === "paused") pauseVoice();
+      if (phase === "transcribing") {
+        server.use(http.post("/api/transcriptions", () => new Promise<Response>((resolve) => (pending.reply = resolve))));
+        finishing = finishVoice({ body: "", start: 0, end: 0, action: "insert", mounted: () => true });
+        await vi.waitFor(() => expect(pending.reply).not.toBeNull());
+      }
+    }
+    // 実行
+    render(<ValueText value={'<video src="a.mp4"></video>'} />);
+    const props = bodies.props.at(-1);
+    act(() => props?.onBlockedPlay?.());
+    // 検証
+    expect(props?.mediaBlocked ?? false).toBe(blocked);
+    if (blocked) expect(readVoiceState().notice?.kind).toBe("playback-blocked");
+    pending.reply?.(HttpResponse.json({ text: "x" }));
+    await finishing;
+  });
+});
+

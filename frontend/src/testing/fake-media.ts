@@ -10,6 +10,8 @@ export type FakeMedia = {
   readonly pausedRecorders: () => number;
   /** MediaRecorder の resume を呼んだ数 */
   readonly resumedRecorders: () => number;
+  /** MediaRecorder の stop を呼んだ数 */
+  readonly stoppedRecorders: () => number;
   /** 最後の MediaRecorder の start に指定した timeslice（start していなければ undefined） */
   readonly startedWith: () => number | undefined;
   /** 最後の MediaRecorder の dataavailable を、その断片で発火させる */
@@ -28,6 +30,7 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
   let read = 0;
   let paused = 0;
   let resumed = 0;
+  let recorderStops = 0;
   let current: FakeRecorder | null = null;
   class FakeAudioContext {
     createMediaStreamSource(): { connect: () => void } {
@@ -78,6 +81,7 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
       resumed += 1;
     }
     stop(): void {
+      recorderStops += 1;
       if (stopChunk !== null) this.emit(new Blob([stopChunk]));
       this.listeners.stop?.({});
     }
@@ -105,6 +109,7 @@ export const installFakeMedia = (failure?: string, peaks: readonly number[] = [1
     closedContexts: () => closed,
     pausedRecorders: () => paused,
     resumedRecorders: () => resumed,
+    stoppedRecorders: () => recorderStops,
     startedWith: () => current?.timeslice,
     emitChunk: (data) => current?.emit(data),
   };

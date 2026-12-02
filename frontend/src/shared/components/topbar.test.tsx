@@ -272,4 +272,22 @@ describe("Topbar", () => {
     expect(screen.queryByRole("button", { name: "文字起こし" })).toBeNull();
     expect(screen.queryByRole("button", { name: "破棄" })).toBeNull();
   });
+
+  // 録音中の再生と録音の途切れの通知のバーのボタンとイベント（正常系）
+  test.each(["playback-blocked", "stalled"] as const)("topbar_when_voice_notice_blocked (%s)", async (kind) => {
+    // 準備
+    const onOpenVoice = vi.fn();
+    const onDismissVoiceNotice = vi.fn();
+    render(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" voiceNotice={{ kind, text: "通知の文" }} onOpenVoice={onOpenVoice} onDismissVoiceNotice={onDismissVoiceNotice} />);
+    // 実行・検証
+    if (kind === "playback-blocked") {
+      expect(screen.queryByRole("button", { name: "入力欄を開く" })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
+      expect(onDismissVoiceNotice).toHaveBeenCalledTimes(1);
+      return;
+    }
+    expect(screen.queryByRole("button", { name: "閉じる" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" }));
+    expect(onOpenVoice).toHaveBeenCalledTimes(1);
+  });
 });

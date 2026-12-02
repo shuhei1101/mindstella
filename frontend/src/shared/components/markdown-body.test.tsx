@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { MarkdownBody } from "@/shared/components/markdown-body";
@@ -55,5 +56,39 @@ describe("MarkdownBody", () => {
     // 検証
     expect(screen.getByText("# 見出し")).toBeInTheDocument();
     expect(screen.getByText(/mdmark/)).toBeInTheDocument();
+  });
+
+  // 録音中は動画・音声と表のセルの再生のボタンで再生させない（正常系）
+  test("markdown_body_when_media_blocked", async () => {
+    // 準備: 動画と表のセルの再生のボタン（押すと再生のダイアログを開く）を持つ本文
+    const opened: string[] = [];
+    const play = vi.fn();
+    useLibrary.mockReturnValue({ status: "ready", library: {} });
+    renderMarkdown.mockImplementation(() => {
+      const root = document.createElement("div");
+      root.innerHTML = '<video src="a.mp4" controls></video><table><tbody><tr><td><button class="mdmark-media-open" data-media-src="b.mp4">再生</button></td></tr></tbody></table>';
+      const video = root.querySelector("video");
+      if (video !== null) video.play = () => (play(), Promise.resolve());
+      root.querySelector("button")?.addEventListener("click", () => opened.push("b.mp4"));
+      return root;
+    });
+    const onBlockedPlay = vi.fn();
+    const user = userEvent.setup();
+    const { container, rerender } = render(<MarkdownBody source="本文" mediaBlocked onBlockedPlay={onBlockedPlay} />);
+    await waitFor(() => expect(container.querySelector("video")).not.toBeNull());
+    // 実行
+    await user.click(await screen.findByRole("button", { name: "録音中のため再生できません" }));
+    await user.click(screen.getByRole("button", { name: "再生" }));
+    // 検証
+    expect(container.querySelector("video")?.hasAttribute("controls")).toBe(false);
+    expect(onBlockedPlay).toHaveBeenCalledTimes(2);
+    expect(opened).toEqual([]);
+    expect(container.querySelector("dialog")).toBeNull();
+    expect(play).not.toHaveBeenCalled();
+    // 実行: 録音を終えた
+    rerender(<MarkdownBody source="本文" mediaBlocked={false} onBlockedPlay={onBlockedPlay} />);
+    // 検証
+    await waitFor(() => expect(screen.queryByRole("button", { name: "録音中のため再生できません" })).toBeNull());
+    expect(container.querySelector("video")?.hasAttribute("controls")).toBe(true);
   });
 });
