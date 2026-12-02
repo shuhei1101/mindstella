@@ -209,7 +209,7 @@ events:
   - name: 音声入力の入力欄を開く
     when: 帯の「入力欄を開く」を押したとき（`voiceNotice.kind` が failed・restorable・stalled）
     value: '`onOpenVoice()`'
-    description: 使う側が「音声入力中の入力欄へ移る」と同じく入力欄の画面を開いてフォーカスを移し、帯を削除する。restorable・stalled のときは、その入力欄の `voice` を `restored` にして ✓ の「文字起こし」へフォーカスを移す
+    description: 使う側が「音声入力中の入力欄へ移る」と同じく入力欄の画面を開いてフォーカスを移し、帯を削除する（stalled のときは帯を削除せず、文字起こしへ回すか破棄するまで残す）。restorable・stalled のときは、その入力欄の `voice` を `restored` にして ✓ の「文字起こし」へフォーカスを移す
   - name: 音声入力の知らせを閉じる
     when: 帯の × を押したとき
     value: '`onDismissVoiceNotice()`'
