@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-02T01:18:09.087036+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: voice・voice-store・use-voice-input・events-client・markdown-body・value-text・topbar・preview-shell に録音中の再生と録音の途切れ・閉じた接続の作り直しのテスト、band-fold・use-overflows のテストを追加。Red のログは docs/pr/783/テスト結果/20261202102927_189cfa98_単体テスト.log
+    updated_by: planner
+    updated_at: '2026-12-02T01:29:34.030127+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成

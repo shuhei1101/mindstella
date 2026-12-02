@@ -1,0 +1,479 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-recording-playback-reconnect-screen-issues
+
+ ❯ |jsdom| frontend/src/shared/stores/voice-store.test.ts (52 tests | 16 failed) 1069ms
+   ❯ startVoice の録音の途切れ (3)
+     × start_voice_when_stalled (stalled) 56ms
+   ❯ cancelVoice の録音の途切れ (2)
+     × cancel_voice_when_stalled 1ms
+     × cancel_voice_when_playback_blocked 1ms
+   ❯ finishVoice の録音の途切れ (3)
+     × finish_voice_when_stalled (200) 1ms
+     × finish_voice_when_stalled (502) 1ms
+     × finish_voice_when_playback_blocked 1ms
+   ❯ blockVoicePlayback (4)
+     × block_voice_playback (recording) 0ms
+     × block_voice_playback (paused) 1ms
+     × block_voice_playback (transcribing) 52ms
+     × block_voice_playback (null) 0ms
+   ❯ useVoiceMediaBlocked (6)
+     × use_voice_media_blocked (recording) 13ms
+     × use_voice_media_blocked (paused) 4ms
+     × use_voice_media_blocked (transcribing) 56ms
+     × use_voice_media_blocked (restored) 3ms
+     × use_voice_media_blocked (stalled) 1ms
+     × use_voice_media_blocked (null) 4ms
+ ❯ |jsdom| frontend/src/shared/components/markdown-body.test.tsx (5 tests | 1 failed) 1215ms
+   ❯ MarkdownBody (5)
+     × markdown_body_when_media_blocked 1022ms
+ ❯ |jsdom| frontend/src/shared/adapters/events-client.test.ts (11 tests | 1 failed) 113ms
+   ❯ connectEvents (7)
+     × connect_events_when_closed 10ms
+stderr | frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-1#)
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-2#)
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to Host inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ❯ |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts (11 tests | 2 failed) 2228ms
+   ❯ useVoiceInput の修正の入力 (6)
+     × use_voice_input_when_stalled (D-1#) 1074ms
+     × use_voice_input_when_stalled (D-2#) 68ms
+stderr | frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_stalled
+An update to DetailComments inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PreviewShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to DetailComments inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PreviewShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to PreviewShell inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ❯ |jsdom| frontend/src/shared/core/voice.test.ts (13 tests | 1 failed) 26ms
+   ❯ startRecording の途中の音声 (1)
+     × start_recording_collected 2ms
+ ❯ |jsdom| frontend/src/app/preview-shell.test.tsx (33 tests | 1 failed) 5262ms
+   ❯ PreviewShell (33)
+     × preview_shell_when_voice_stalled 177ms
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx (5 tests | 2 failed) 150ms
+   ❯ ValueText の録音中の再生 (4)
+     × value_text_when_recording (recording) 16ms
+     × value_text_when_recording (paused) 3ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 24 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/app/preview-shell.test.tsx > PreviewShell > preview_shell_when_voice_stalled
+TypeError: VOICE_TEXT.stalled is not a function
+ ❯ frontend/src/app/preview-shell.test.tsx:260:29
+    258|     await act(() => vi.advanceTimersByTimeAsync(VOICE_STALL_MS));
+    259|     // 検証
+    260|     const text = VOICE_TEXT.stalled("T-1 へのコメント", formatElapsed(VOICE_…
+       |                             ^
+    261|     expect(await screen.findByText(text)).toBeInTheDocument();
+    262|     expect(screen.queryByRole("button", { name: /^音声入力中/ })).toBeNull(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/events-client.test.ts > connectEvents > connect_events_when_closed
+AssertionError: expected FakeEventSource{ …(4) } not to be FakeEventSource{ …(4) } // Object.is equality
+
+Compared values have no visual difference.
+
+ ❯ frontend/src/shared/adapters/events-client.test.ts:136:24
+    134|     expect(beforeReopen).toBe(first);
+    135|     expect(first.closed).toBe(true);
+    136|     expect(second).not.toBe(first);
+       |                        ^
+    137|     expect(second.closed).toBe(true);
+    138|     expect(third).not.toBe(second);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_media_blocked
+TestingLibraryElementError: Unable to find role="button" and name "録音中のため再生できません"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<video[39m
+          [33mcontrols[39m=[32m""[39m
+          [33msrc[39m=[32m"a.mp4"[39m
+        [36m/>[39m
+        [36m<table>[39m
+          [36m<tbody>[39m
+            [36m<tr>[39m
+              [36m<td>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"mdmark-media-open"[39m
+                  [33mdata-media-src[39m=[32m"b.mp4"[39m
+                [36m>[39m
+                  [0m再生[0m
+                [36m</button>[39m
+              [36m</td>[39m
+            [36m</tr>[39m
+          [36m</tbody>[39m
+        [36m</table>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<div>[39m
+      [36m<div>[39m
+        [36m<video[39m
+          [33mcontrols[39m=[32m""[39m
+          [33msrc[39m=[32m"a.mp4"[39m
+        [36m/>[39m
+        [36m<table>[39m
+          [36m<tbody>[39m
+            [36m<tr>[39m
+              [36m<td>[39m
+                [36m<button[39m
+                  [33mclass[39m=[32m"mdmark-media-open"[39m
+                  [33mdata-media-src[39m=[32m"b.mp4"[39m
+                [36m>[39m
+                  [0m再生[0m
+                [36m</button>[39m
+              [36m</td>[39m
+            [36m</tr>[39m
+          [36m</tbody>[39m
+        [36m</table>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ frontend/src/shared/components/markdown-body.test.tsx:80:35
+     78|     await waitFor(() => expect(container.querySelector("video")).not.t…
+     79|     // 実行
+     80|     await user.click(await screen.findByRole("button", { name: "録音中のため…
+       |                                   ^
+     81|     await user.click(screen.getByRole("button", { name: "再生" }));
+     82|     // 検証
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/voice.test.ts > startRecording の途中の音声 > start_recording_collected
+TypeError: recording.collected is not a function
+ ❯ frontend/src/shared/core/voice.test.ts:138:28
+    136|     media.emitChunk(new Blob(["c2"]));
+    137|     // 実行
+    138|     const blob = recording.collected();
+       |                            ^
+    139|     const stopsWhileCollected = media.stoppedRecorders();
+    140|     recording.cancel();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-1#)
+AssertionError: expected 'recording' to be 'restored' // Object.is equality
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-theme[39m=[32m"light"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div />[39m
+  [36m</body>[39m
+[36m</html>[39m
+
+Expected: "restored"
+Received: "recording"
+
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:319:63
+    317|     const rendered = await renderVoice("確認: ", key);
+    318|     // 検証
+    319|     await waitFor(() => expect(rendered.result.current.voice).toBe(exp…
+       |                                                               ^
+    320|     if (expected === "disabled") {
+    321|       expect(rendered.result.current.voiceReason).toBe(VOICE_TEXT.rest…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-voice-input.test.ts > useVoiceInput の修正の入力 > use_voice_input_when_stalled (D-2#)
+AssertionError: expected 'ほかの入力欄で音声入力中のため、音声で入力できません。' to be '残っている録音があるため、新しく録音できません。先に文字起こしするか破棄し…' // Object.is equality
+
+Expected: "残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。"
+Received: "ほかの入力欄で音声入力中のため、音声で入力できません。"
+
+ ❯ frontend/src/shared/hooks/use-voice-input.test.ts:321:51
+    319|     await waitFor(() => expect(rendered.result.current.voice).toBe(exp…
+    320|     if (expected === "disabled") {
+    321|       expect(rendered.result.current.voiceReason).toBe(VOICE_TEXT.rest…
+       |                                                   ^
+    322|       return;
+    323|     }
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > startVoice の録音の途切れ > start_voice_when_stalled (stalled)
+AssertionError: expected 'recording' to be 'stalled' // Object.is equality
+
+Expected: "stalled"
+Received: "recording"
+
+ ❯ frontend/src/shared/stores/voice-store.test.ts:762:28
+    760|     const { session, notice } = readVoiceState();
+    761|     const elapsed = VOICE_STALL_MS / 1000;
+    762|     expect(session?.phase).toBe("stalled");
+       |                            ^
+    763|     expect(await session?.stalledAudio?.text()).toBe("c1");
+    764|     expect(media.stoppedTracks()).toBe(1);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > cancelVoice の録音の途切れ > cancel_voice_when_stalled
+AssertionError: expected 'recording' to be 'stalled' // Object.is equality
+
+Expected: "stalled"
+Received: "recording"
+
+ ❯ stallD1 frontend/src/shared/stores/voice-store.test.ts:719:43
+    717|   media.emitChunk(new Blob(["c1"]));
+    718|   await vi.advanceTimersByTimeAsync(VOICE_STALL_MS);
+    719|   expect(readVoiceState().session?.phase).toBe("stalled");
+       |                                           ^
+    720|   return { media, wakeLock, handle };
+    721| };
+ ❯ frontend/src/shared/stores/voice-store.test.ts:781:31
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > cancelVoice の録音の途切れ > cancel_voice_when_playback_blocked
+TypeError: blockVoicePlayback is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:797:5
+    795|     installFakeWakeLock();
+    796|     await startVoice(D1);
+    797|     blockVoicePlayback();
+       |     ^
+    798|     const blocked = readVoiceState().notice?.kind;
+    799|     // 実行
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の録音の途切れ > finish_voice_when_stalled (200)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の録音の途切れ > finish_voice_when_stalled (502)
+AssertionError: expected 'recording' to be 'stalled' // Object.is equality
+
+Expected: "stalled"
+Received: "recording"
+
+ ❯ stallD1 frontend/src/shared/stores/voice-store.test.ts:719:43
+    717|   media.emitChunk(new Blob(["c1"]));
+    718|   await vi.advanceTimersByTimeAsync(VOICE_STALL_MS);
+    719|   expect(readVoiceState().session?.phase).toBe("stalled");
+       |                                           ^
+    720|   return { media, wakeLock, handle };
+    721| };
+ ❯ frontend/src/shared/stores/voice-store.test.ts:811:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > finishVoice の録音の途切れ > finish_voice_when_playback_blocked
+TypeError: blockVoicePlayback is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:839:5
+    837|     stubVoiceApi({ transcribe: () => new Promise<Response>((resolve) =…
+    838|     await startVoice(D1);
+    839|     blockVoicePlayback();
+       |     ^
+    840|     // 実行
+    841|     const finishing = finishVoice({ body: "", start: 0, end: 0, action…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > blockVoicePlayback > block_voice_playback (recording)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > blockVoicePlayback > block_voice_playback (paused)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > blockVoicePlayback > block_voice_playback (transcribing)
+TypeError: blockVoicePlayback is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:893:5
+    891|     const settle = await enterPhase(phase);
+    892|     // 実行
+    893|     blockVoicePlayback();
+       |     ^
+    894|     // 検証
+    895|     expect(readVoiceState().notice?.kind ?? null).toBe(kind);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > blockVoicePlayback > block_voice_playback (null)
+TypeError: blockVoicePlayback is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:893:5
+    891|     const settle = await enterPhase(phase);
+    892|     // 実行
+    893|     blockVoicePlayback();
+       |     ^
+    894|     // 検証
+    895|     expect(readVoiceState().notice?.kind ?? null).toBe(kind);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (recording)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (paused)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (transcribing)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (restored)
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (null)
+TypeError: useVoiceMediaBlocked is not a function
+ ❯ frontend/src/shared/stores/voice-store.test.ts:921:41
+    919|     const settle = await enterPhase(phase);
+    920|     // 実行
+    921|     const { result } = renderHook(() => useVoiceMediaBlocked());
+       |                                         ^
+    922|     // 検証
+    923|     expect(result.current).toBe(blocked);
+ ❯ TestComponent node_modules/@testing-library/react/dist/pure.js:339:27
+ ❯ Object.react_stack_bottom_frame node_modules/react-dom/cjs/react-dom-client.development.js:28571:20
+ ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:8030:22
+ ❯ updateFunctionComponent node_modules/react-dom/cjs/react-dom-client.development.js:10569:19
+ ❯ beginWork node_modules/react-dom/cjs/react-dom-client.development.js:12205:18
+ ❯ runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ❯ performUnitOfWork node_modules/react-dom/cjs/react-dom-client.development.js:19176:22
+ ❯ workLoopSync node_modules/react-dom/cjs/react-dom-client.development.js:19004:41
+ ❯ renderRootSync node_modules/react-dom/cjs/react-dom-client.development.js:18985:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/24]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts > useVoiceMediaBlocked > use_voice_media_blocked (stalled)
+AssertionError: expected 'recording' to be 'stalled' // Object.is equality
+
+Expected: "stalled"
+Received: "recording"
+
+ ❯ stallD1 frontend/src/shared/stores/voice-store.test.ts:719:43
+    717|   media.emitChunk(new Blob(["c1"]));
+    718|   await vi.advanceTimersByTimeAsync(VOICE_STALL_MS);
+    719|   expect(readVoiceState().session?.phase).toBe("stalled");
+       |                                           ^
+    720|   return { media, wakeLock, handle };
+    721| };
+ ❯ enterPhase frontend/src/shared/stores/voice-store.test.ts:860:5
+ ❯ frontend/src/shared/stores/voice-store.test.ts:919:20
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/24]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (recording)
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/value-text.test.tsx > ValueText の録音中の再生 > value_text_when_recording (paused)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/features/detail/detail-panel/components/value-text.test.tsx:88:42
+     86|     act(() => props?.onBlockedPlay?.());
+     87|     // 検証
+     88|     expect(props?.mediaBlocked ?? false).toBe(blocked);
+       |                                          ^
+     89|     if (blocked) expect(readVoiceState().notice?.kind).toBe("playback-…
+     90|     pending.reply?.(HttpResponse.json({ text: "x" }));
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[16/24]⎯
+
+
+ Test Files  7 failed | 125 passed (132)
+      Tests  24 failed | 845 passed (869)
+   Start at  10:28:50
+   Duration  31.44s (environment 41%, tests 31%, import 15%, setup 8%, transform 4%, worker 1%)
+
+exit=1
+
+# fail の内訳: 24 件とも実装が無いことによる（blockVoicePlayback・useVoiceMediaBlocked・VOICE_STALL_MS・VOICE_TEXT.stalled・Recording.collected・EVENTS_REOPEN_MS・段階 stalled・MarkdownBody の mediaBlocked が無い）
+
+# 実装の前から pass した新規のテスト（作業ブランチに既にある振る舞い）
+- start_voice_when_stalled (waiting)・(paused): 断片が待ち時間に届かないうちと一時停止中は phase が変わらない振る舞い（frontend/src/shared/stores/voice-store.ts の startVoice・pauseVoice。develop にある）
+- value_text_when_recording (transcribing)・(null): MarkdownBody に mediaBlocked を渡さない今の振る舞い（frontend/src/features/detail/detail-panel/components/value-text.tsx。develop にある）
+- topbar_when_voice_notice_blocked (playback-blocked)・(stalled): frontend/src/shared/components/topbar.tsx の通知のバー（モック作成の b7211366・f9fdcb4c）
+- band_fold (60)・(20)・band_fold_when_role (status)・(undefined): frontend/src/shared/components/band-fold.tsx（モック作成の 5a92b5da・be441b23）
+- use_overflows の 3 件・use_overflows_when_resized: frontend/src/shared/hooks/use-overflows.ts（モック作成の be441b23）
