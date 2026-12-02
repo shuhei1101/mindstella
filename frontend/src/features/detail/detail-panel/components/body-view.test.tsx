@@ -1,6 +1,10 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
+
+import { cancelVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
+import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
+import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 
 import { getLibrary } from "@/testing/libraries";
 
@@ -25,7 +29,34 @@ type MountOptions = { markdown: string; baseMarkdown?: string; diffMode?: string
 /** mdmark の `mount` を見張る */
 const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (root: HTMLElement, options: MountOptions) => unknown }, "mount");
 
+afterEach(() => {
+  resetVoiceStore();
+  removeFakeMedia();
+  removeFakeWakeLock();
+});
+
 describe("BodyView", () => {
+  // 録音中は本文の動画を再生させず、録音を終えたら戻す（正常系）
+  test("body_view_when_media_blocked", async () => {
+    // 準備
+    stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md" }], bodies: { "docs/D-1.md": '<video src="a.mp4" controls></video>' } });
+    installFakeMedia();
+    installFakeWakeLock();
+    const { container } = renderRoute("/?tab=decisions&id=D-1");
+    await waitFor(() => expect(container.querySelector("[data-body-view] video")).not.toBeNull());
+    // 実行
+    await act(() => startVoice({ key: "D-1#", destination: { target: "D-1", loc: null }, view: "panel", label: "D-1 へのコメント", selection: { start: 0, end: 0 } }));
+    await userEvent.click(await screen.findByRole("button", { name: "録音中のため再生できません" }));
+    // 検証
+    expect(container.querySelector("[data-body-view] video")?.hasAttribute("controls")).toBe(false);
+    expect(readVoiceState().notice?.kind).toBe("playback-blocked");
+    // 実行: 録音を取り消した
+    act(() => cancelVoice());
+    // 検証
+    await waitFor(() => expect(screen.queryByRole("button", { name: "録音中のため再生できません" })).toBeNull());
+    expect(container.querySelector("[data-body-view] video")?.hasAttribute("controls")).toBe(true);
+  });
+
   // 見出しへ送信する（正常系）
   test("body_view_when_heading", async () => {
     // 準備
