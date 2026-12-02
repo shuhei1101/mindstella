@@ -116,7 +116,7 @@ args:
     type: 文字列
     required: false
     default: なし（どの行も強調しない）
-    description: 詳細パネルで開いている項目の ID（URL の `id`）。該当する行の背景を選択中の面（`--row-selected`）にし、固定した列のセルも同じ背景にする
+    description: 詳細パネルで開いている項目の ID（URL の `id`）。該当する行の `rows[].className` に `is-selected` を付け、その行のセルの背景を選択中の面（`--row-selected`）にし、固定した列のセルも同じ背景にする。詳細パネルの「一覧で場所を表示する」で移ったときは `focusRow(selectedId)` でその行を画面に入れる
 events:
   - name: タグの条件の式の解除
     when: チップの、タグの条件の式のチップの × か「すべて解除」を押したとき

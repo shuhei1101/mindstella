@@ -29,3 +29,9 @@ confirmations:
     approver: shuhei1101
     commit: a6d5b7dc
     thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4757455839
+  - topic: mdmark#863・#864 の対応後もボードとレビュー中の書き込みの一覧で失われる機能の扱い
+    decision: ボードは失われる機能（列の見出しの要素・保存待ちの追加のカードの描き分け）を受け入れて `<mdmark-view>` へ置き換える。レビュー中の書き込みの一覧は mindstella の今の実装を残し、`<mdmark-comment-list>` へ置き換えない
+    decided_by: 返信
+    approver: shuhei1101
+    commit: d731d2cc
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4764391448
