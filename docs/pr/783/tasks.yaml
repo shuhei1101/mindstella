@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-02T01:44:19.379671+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: IF-489-70 のフロー 正常系（録音中に動画・音声の再生を押す）・異常系（録音が途切れる）を test_spa_open.py、部品『通知のバーの本文の折りたたみ』の状態を test_band_fold_stories.py（新規）、トップバー・Markdownの本文・重なった ID の通知・MindStella のセッションの状態のバーの追加した状態を各部品のテストに追加。ストーリー band-fold.stories.tsx と Markdownの本文の MediaBlocked・MediaBlockedNarrow を追加し、テストが見つけた音声の覆いの大きさの不具合を e5348f93 で修正。実行範囲の 885 件 全 pass のログは docs/pr/783/テスト結果/20261202112812_46cdb412_結合テスト.log
+    updated_by: planner
+    updated_at: '2026-12-02T02:28:18.879852+00:00'
