@@ -1,0 +1,46 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: PR ドキュメントのタスク一覧
+description: 作業 PR の工程ごとの状態（`docs/pr/{PR 番号}/tasks.yaml`）。MCP `write_pr_document_table` だけが記載し、並び順が進み具合のページの表の並びになる。
+type: object
+additionalProperties: false
+required:
+- tasks
+properties:
+  tasks:
+    type: array
+    title: タスク一覧
+    description: 1 要素が 1 つの工程。
+    items:
+      type: object
+      required:
+      - process
+      - status
+      properties:
+        process:
+          type: string
+          title: 工程
+          description: 工程の定義の工程名。
+        status:
+          type: string
+          title: 状態
+          description: 工程の状態。
+          enum:
+          - todo
+          - done
+          - skipped
+        reason:
+          type: [string, 'null']
+          title: 理由
+          description: '`skipped` にした理由。'
+        note:
+          type: [string, 'null']
+          title: 補足
+          description: 工程の補足。
+        updated_by:
+          type: [string, 'null']
+          title: 更新したエージェント
+          description: 状態を最後に変えたエージェント。
+        updated_at:
+          type: [string, 'null']
+          title: 更新した時刻
+          description: 状態を最後に変えた時刻（UTC のタイムゾーン付き ISO 8601）。

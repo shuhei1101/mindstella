@@ -34,7 +34,7 @@
 | [MindStella のセッションの出来事の受け取り](./IF-531-6.yaml) | POST /_admin/sessions/{session}/events: MindStella のセッションのフックが送信する出来事を状態に記録する |
 | [MindStella のセッションのフック](./IF-531-7.yaml) | session_hook.py: MindStella のセッションでだけ、フックの出来事を常駐サーバーへ送信し、進め方の文書の場所を注入する |
 | [採用する案の切り替え](./IF-489-40.yaml) | adopt: 検討事項の採用する案を 1 つに切り替える |
-| [利用者が案を選んだ検討事項の一覧](./IF-722-1.yaml) | user_choices: 利用者が案を選んだ検討事項を、選んだ案と一言つきで返却する |
+| [利用者が案を選んだ検討事項の一覧](./IF-722-1.yaml) | user_choices: 利用者が案を選んだ検討事項を、選んだ案つきで返却する |
 | [再開の状況](./IF-489-32.yaml) | POST /_admin/sessions/{session}/resume: 起動・再開の契機に、取り込み待ちのスレッド・前回から変わった項目・要見直し・進行中を返す |
 | [前回参照した時点の更新](./IF-565-2.yaml) | POST /_admin/sessions/{session}/read_point: 注入を書き終えた後に、前回参照した時点を再開の状況が返した連番へ進める |
 | [ワークスペースの点検](./IF-489-26.yaml) | check: スキーマ違反・参照切れ・本文のずれを洗い出す |

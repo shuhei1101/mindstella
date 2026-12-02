@@ -70,4 +70,31 @@ describe("Table", () => {
     // 検証
     expect(onOpenItem).toHaveBeenCalledWith("D-4", ["D-3", "D-4", "D-1"]);
   });
+
+  // chosen に含む行だけに案の選択のマーカーを出し、コメントのマーカーより前に並べる（正常系）
+  test("table_when_chosen", () => {
+    // 準備
+    const rows = [
+      { id: "D-1", title: "選んだ題", status: "未決定" },
+      { id: "D-2", title: "選んでいない題", status: "未決定" },
+    ];
+    // 実行
+    render(<Table {...props({ rows, comments: { "D-1": 2 }, chosen: new Set(["D-1"]) })} />);
+    // 検証
+    const [mark, ...rest] = screen.getAllByText("案を選択済み");
+    expect(rest).toHaveLength(0);
+    expect(mark?.closest("tr")?.textContent).toContain("選んだ題");
+    expect(((mark?.compareDocumentPosition(screen.getByText("2")) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+  });
+
+  // 開いている項目の行だけを強調し aria-current を付ける（正常系）
+  test("table_when_selected", () => {
+    // 実行
+    const { container } = render(<Table {...props({ rows: [{ id: "D-1", title: "題", status: "未決定" }, { id: "D-2", title: "二", status: "未決定" }], selectedId: "D-2" })} />);
+    // 検証
+    expect(container.querySelector('tr[data-id="D-2"]')).toHaveClass("bg-row-selected");
+    expect(container.querySelector('tr[data-id="D-1"]')).not.toHaveClass("bg-row-selected");
+    expect(container.querySelector('button[data-id="D-2"]')).toHaveAttribute("aria-current", "true");
+    expect(container.querySelector('button[data-id="D-1"]')).not.toHaveAttribute("aria-current");
+  });
 });

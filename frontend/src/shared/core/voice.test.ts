@@ -7,6 +7,7 @@ import {
   micSupported,
   pushLevel,
   startRecording,
+  VOICE_CHUNK_MS,
   voiceDestinationExists,
   WAVE_LEVELS_MAX,
   WAVE_SAMPLE_MS,
@@ -74,6 +75,74 @@ describe("startRecording の音量", () => {
     // 検証
     expect(levels).toEqual([0.5, 0.5]);
     expect(media.closedContexts()).toBe(1);
+  });
+});
+
+describe("startRecording の一時停止", () => {
+  // 一時停止の間は音量を知らせず、再開すると知らせる（正常系）
+  test("start_recording_pause", async () => {
+    // 準備
+    vi.useFakeTimers();
+    const media = installFakeMedia(undefined, [192]);
+    const levels: number[] = [];
+    // 実行
+    const recording = await startRecording((level) => levels.push(level));
+    vi.advanceTimersByTime(WAVE_SAMPLE_MS);
+    recording.pause();
+    vi.advanceTimersByTime(WAVE_SAMPLE_MS * 2);
+    const whilePaused = { closed: media.closedContexts(), stopped: media.stoppedTracks() };
+    recording.resume();
+    vi.advanceTimersByTime(WAVE_SAMPLE_MS);
+    const blob = await recording.stop();
+    // 検証
+    expect([media.pausedRecorders(), media.resumedRecorders()]).toEqual([1, 1]);
+    expect(levels).toHaveLength(2);
+    expect(whilePaused).toEqual({ closed: 0, stopped: 0 });
+    expect(blob).toBeInstanceOf(Blob);
+  });
+});
+
+describe("startRecording の断片", () => {
+  // 区切った断片を通知し、一時停止でもその時点までを通知する（正常系）
+  test("start_recording_chunks", async () => {
+    // 準備
+    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    const chunks: Blob[] = [];
+    // 実行
+    const recording = await startRecording(
+      () => {},
+      (chunk) => chunks.push(chunk),
+    );
+    media.emitChunk(new Blob(["c1"]));
+    media.emitChunk(new Blob(["c2"]));
+    recording.pause();
+    const blob = await recording.stop();
+    // 検証
+    expect(media.startedWith()).toBe(VOICE_CHUNK_MS);
+    expect(chunks).toHaveLength(3);
+    const [, , last] = chunks;
+    expect(await blob.text()).toBe(`c1c2${(await last?.text()) ?? ""}`);
+    expect(recording.mimeType).toBe("audio/webm;codecs=opus");
+  });
+});
+
+describe("startRecording の途中の音声", () => {
+  // 録音を止めずに、それまでの断片をつないで返却する（正常系）
+  test("start_recording_collected", async () => {
+    // 準備
+    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    const recording = await startRecording(() => {});
+    media.emitChunk(new Blob(["c1"]));
+    media.emitChunk(new Blob(["c2"]));
+    // 実行
+    const blob = recording.collected();
+    const stopsWhileCollected = media.stoppedRecorders();
+    recording.cancel();
+    // 検証
+    expect(await blob.text()).toBe("c1c2");
+    expect(blob.type).toBe("audio/webm;codecs=opus");
+    expect(stopsWhileCollected).toBe(0);
+    expect(media.stoppedTracks()).toBe(1);
   });
 });
 

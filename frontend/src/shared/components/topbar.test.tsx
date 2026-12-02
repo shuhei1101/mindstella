@@ -1,5 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import { Topbar } from "@/shared/components/topbar";
@@ -123,6 +124,21 @@ describe("Topbar", () => {
         current="overview"
         theme="light"
         comments
+        voice={{ state: "paused", label: "D-022 へのコメント", elapsed: 12 }}
+        onOpenVoice={onOpenVoice}
+        onDismissVoiceNotice={onDismissVoiceNotice}
+      />,
+    );
+    const paused = screen.getByRole("button", { name: "一時停止中（D-022 へのコメント）。録音中の入力欄へ移動" });
+    expect(paused).toHaveTextContent("0:12");
+    expect(paused).not.toHaveClass("border-topbar-danger");
+    rerender(
+      <Topbar
+        title="話し合い"
+        tabs={[...TABS]}
+        current="overview"
+        theme="light"
+        comments
         voiceNotice={{ kind: "failed", text: "D-022 へのコメントをレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。" }}
         onOpenVoice={onOpenVoice}
         onDismissVoiceNotice={onDismissVoiceNotice}
@@ -213,5 +229,65 @@ describe("Topbar", () => {
     expect(onRestartSession).toHaveBeenCalledTimes(1);
     rerender(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" sessionStatus={{ kind: "running" }} onRestartSession={onRestartSession} />);
     expect(screen.queryByText("MindStella のセッションを再起動できませんでした")).toBeNull();
+  });
+  // 残っている録音の帯の種類ごとのボタンとイベント（正常系）
+  test("topbar_when_voice_notice_restored", async () => {
+    // 準備
+    const onOpenVoice = vi.fn();
+    const onDismissVoiceNotice = vi.fn();
+    const onTranscribeVoiceNotice = vi.fn();
+    const onDiscardVoiceNotice = vi.fn();
+    const onCopyVoiceNotice = vi.fn();
+    const handlers = { onOpenVoice, onDismissVoiceNotice, onTranscribeVoiceNotice, onDiscardVoiceNotice, onCopyVoiceNotice };
+    const renderNotice = (voiceNotice: ComponentProps<typeof Topbar>["voiceNotice"]) => <Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" voiceNotice={voiceNotice} {...handlers} />;
+    // 実行・検証: restorable
+    const { rerender } = render(renderNotice({ kind: "restorable", text: "D-022 へのコメントの録音（0:42）が残っています。" }));
+    expect(screen.getByRole("button", { name: "入力欄を開く" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "閉じる" })).toBeNull();
+    // 実行・検証: orphan の「文字起こし」
+    rerender(renderNotice({ kind: "orphan", text: "D-022 が無くなったため" }));
+    await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
+    expect(onTranscribeVoiceNotice).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "閉じる" })).toBeNull();
+    // 実行・検証: orphan の「破棄」→「録音を破棄」
+    await userEvent.click(screen.getByRole("button", { name: "破棄" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "残っている録音を破棄しますか" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "録音を破棄" }));
+    expect(onDiscardVoiceNotice).toHaveBeenCalledTimes(1);
+    // 実行・検証: orphan-transcribing
+    rerender(renderNotice({ kind: "orphan-transcribing", text: "文字起こししています。" }));
+    expect(screen.getByRole("button", { name: "破棄" })).toBeDisabled();
+    const busy = screen.getByRole("button", { name: "文字起こし中" });
+    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute("aria-busy", "true");
+    // 実行・検証: orphan-result のコピー
+    rerender(renderNotice({ kind: "orphan-result", text: "残っていた録音を文字起こししました。", result: "案 A にする" }));
+    await userEvent.click(screen.getByRole("button", { name: "文字起こしの結果をコピー" }));
+    expect(onCopyVoiceNotice).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "閉じる" })).toBeInTheDocument();
+    // 実行・検証: not-saved
+    rerender(renderNotice({ kind: "not-saved", text: "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。" }));
+    expect(screen.getByRole("button", { name: "閉じる" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "入力欄を開く" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "文字起こし" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "破棄" })).toBeNull();
+  });
+
+  // 録音中の再生と録音の途切れの通知のバーのボタンとイベント（正常系）
+  test.each(["playback-blocked", "stalled"] as const)("topbar_when_voice_notice_blocked (%s)", async (kind) => {
+    // 準備
+    const onOpenVoice = vi.fn();
+    const onDismissVoiceNotice = vi.fn();
+    render(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" voiceNotice={{ kind, text: "通知の文" }} onOpenVoice={onOpenVoice} onDismissVoiceNotice={onDismissVoiceNotice} />);
+    // 実行・検証
+    if (kind === "playback-blocked") {
+      expect(screen.queryByRole("button", { name: "入力欄を開く" })).toBeNull();
+      await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
+      expect(onDismissVoiceNotice).toHaveBeenCalledTimes(1);
+      return;
+    }
+    expect(screen.queryByRole("button", { name: "閉じる" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" }));
+    expect(onOpenVoice).toHaveBeenCalledTimes(1);
   });
 });

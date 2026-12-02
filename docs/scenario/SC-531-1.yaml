@@ -591,6 +591,36 @@ scenarios:
   - Mock のセッションが `--mcp-config`・`--plugin-dir` を受けずに起動している
   - 外部のアプリが受け取った応答が、追加の MCP・プラグインの記録が無いことの警告を持つ
   test: test_normal_when_launch_record_missing
+- name: 正常シナリオ（前に切り替えたアカウントで開き直す）
+  setup:
+  - name: Mock
+    description: Claude Code のセッション（起動の引数と環境変数を記録し、SessionStart のフックを呼ぶ）・claude-balancer（`exec` の引数を記録し、指定されたアカウントを貸す）
+  - name: ワークスペース
+    description: 作成済みで、前の MindStella のセッションをアカウント B に切り替えて再起動し（単一ユースケース『MindStella のセッションを再起動する』）、その後に止めた。クローズはしていない
+  - name: MindStella のセッションの作成
+    description: Claude Code の設定のフォルダ（アカウント）を指定しない
+  flow: |-
+    ```mermaid
+    sequenceDiagram
+      participant APP as 外部のアプリ
+      participant API as MindStella の API
+      participant MGR as セッションの管理
+      participant CB as claude-balancer
+      participant CC as Claude Code
+
+      APP->>API: アカウントを指定せずに MindStella のセッションの作成を依頼する
+      API->>MGR: MindStella のセッションの作成を依頼する
+      MGR->>MGR: ワークスペースに保ったアカウントの指定 B を使用する
+      MGR->>CB: tmux のペインの中で、アカウント B を添えて claude-balancer exec を起動する
+      CB->>CC: アカウント B で Claude Code を起動する
+      API-->>APP: MindStella のセッションの ID・画面の URL・起動したアカウント
+    ```
+  expected:
+  - Mock の claude-balancer が、アカウント B の設定のフォルダをアカウントの指定として付けた `exec` を受けている
+  - 外部のアプリが受け取った起動したアカウントが、アカウント B の設定のフォルダである
+  test: test_normal_when_reopened_with_switched_account
+  notes:
+    作成で指定したとき: 作成でアカウントを指定したときは、保った指定より作成の指定を優先し、そのアカウントを以後の指定にする。利用上限・しきい値で指定を解除した後は、保った指定が無いので claude-balancer がアカウントを選ぶ
 lead: 外部のアプリがフォルダ・進め方の文書・追加の MCP・プラグインを指定してワークスペースを作り、続けて MindStella のセッションの作成を依頼し、MindStella のセッションの準備ができてから画面の URL と MindStella のセッションの ID を受け取る単一ユースケース。
 issue: 516
 primary_actor: 外部のアプリ（aituber など）

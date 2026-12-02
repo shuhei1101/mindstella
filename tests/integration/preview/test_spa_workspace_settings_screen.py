@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 from preview_edit_helpers import wait_edits_match
@@ -176,3 +177,156 @@ def test_transcription_when_service_stopped(
         "文字起こしのサービスが起動していないため、候補を取得できません。サービスを起動してから設定の画面を再度開いてください。"
     )
     expect(page.get_by_role("radio", name="入力欄へ挿入する")).to_be_enabled()
+
+
+# ─── MindStella のセッションの区画 ───
+
+# 使用中のアカウント
+SESSION_ACCOUNT = "/home/user/.claude-mindstella"
+
+# 切り替え先のアカウント
+SWITCH_ACCOUNT = "~/.claude-account-b"
+
+
+def _route_session(page: Page, reply: dict[str, Any]) -> None:
+    """画面の MindStella のセッションの状態の取得を、reply を返す応答に差し替える。"""
+    body = {"status": "running", "last_error": None, "waiting": 0, "warnings": [], "account": SESSION_ACCOUNT, "specified_account": None, **reply}
+    page.route("**/api/session", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(body)))
+
+
+def _route_restart(page: Page, status: int, body: dict[str, Any], requests: list[Any]) -> None:
+    """画面からの再起動を、受けた本文を requests に記録して status と body を返す応答に差し替える。"""
+
+    def handle(route: Any) -> None:
+        """本文を記録して応答する。"""
+        requests.append(route.request.post_data_json)
+        content_type = "application/json" if status < 400 else "application/problem+json"
+        route.fulfill(status=status, content_type=content_type, body=json.dumps(body))
+
+    page.route("**/api/session/restart", handle)
+
+
+def _session_section(page: Page) -> Any:
+    """「MindStella のセッション」の区画。"""
+    return page.get_by_role("group", name="MindStella のセッション")
+
+
+def test_session_section_label(page: Page, spa_preview: str) -> None:
+    """区画の見出しは「MindStella のセッション」で、使用中のアカウントと選んだ経路を出す（正常系）。"""
+    # 準備
+    _route_session(page, {})
+    # 実行
+    open_spa(page, spa_preview, "?tab=settings")
+    section = _session_section(page)
+    # 検証
+    expect(section).to_be_visible()
+    expect(section).to_contain_text("使用中のアカウント")
+    expect(section).to_contain_text(SESSION_ACCOUNT)
+    expect(section).to_contain_text("claude-balancer が選んだアカウント")
+
+
+def test_session_account_when_specified(page: Page, spa_preview: str) -> None:
+    """指定して起動したときは「指定したアカウント」と出す（正常系）。"""
+    # 準備
+    _route_session(page, {"specified_account": SESSION_ACCOUNT})
+    # 実行
+    open_spa(page, spa_preview, "?tab=settings")
+    # 検証
+    expect(_session_section(page)).to_contain_text("指定したアカウント")
+
+
+def test_session_account_when_none(page: Page, spa_preview: str) -> None:
+    """MindStella のセッションが無ければ「なし」と出し、アカウント切り替えを押せない（正常系）。"""
+    # 準備
+    _route_session(page, {"status": "none", "account": None})
+    # 実行
+    open_spa(page, spa_preview, "?tab=settings")
+    section = _session_section(page)
+    # 検証
+    expect(section).to_contain_text("なし")
+    expect(section.get_by_role("button", name="アカウント切り替え")).to_be_disabled()
+
+
+def test_switch_form_opens(page: Page, spa_preview: str) -> None:
+    """アカウント切り替えで、切り替え先のアカウント・会話（既定は新規の会話）・再起動・キャンセルを出す（正常系）。"""
+    # 準備
+    _route_session(page, {})
+    open_spa(page, spa_preview, "?tab=settings")
+    section = _session_section(page)
+    # 実行
+    section.get_by_role("button", name="アカウント切り替え").click()
+    # 検証
+    target = section.get_by_role("textbox", name="切り替え先のアカウント")
+    expect(target).to_be_visible()
+    expect(target).to_have_attribute("maxlength", "1024")
+    expect(section.get_by_role("radiogroup", name="会話")).to_be_visible()
+    expect(section.get_by_role("radio", name="新規の会話で始める")).to_be_checked()
+    expect(section.get_by_role("button", name="再起動")).to_be_disabled()
+    expect(section.get_by_role("button", name="キャンセル")).to_be_enabled()
+
+
+def test_switch_restarts(page: Page, spa_preview: str) -> None:
+    """切り替え先と会話を選んで再起動すると、本文の account・resume で依頼してフォームを閉じる（正常系）。"""
+    # 準備
+    requests: list[Any] = []
+    _route_session(page, {})
+    _route_restart(page, 202, {"status": "restarting", "warnings": []}, requests)
+    open_spa(page, spa_preview, "?tab=settings")
+    section = _session_section(page)
+    section.get_by_role("button", name="アカウント切り替え").click()
+    # 実行
+    section.get_by_role("textbox", name="切り替え先のアカウント").fill(SWITCH_ACCOUNT)
+    section.get_by_role("radio", name="前の会話を引き継ぐ").check()
+    section.get_by_role("button", name="再起動").click()
+    # 検証
+    expect(section.get_by_role("textbox", name="切り替え先のアカウント")).to_have_count(0)
+    assert requests == [{"account": SWITCH_ACCOUNT, "resume": True}]
+
+
+def test_switch_cancel(page: Page, spa_preview: str) -> None:
+    """キャンセルで依頼せずにフォームを閉じる（正常系）。"""
+    # 準備
+    requests: list[Any] = []
+    _route_session(page, {})
+    _route_restart(page, 202, {"status": "restarting", "warnings": []}, requests)
+    open_spa(page, spa_preview, "?tab=settings")
+    section = _session_section(page)
+    section.get_by_role("button", name="アカウント切り替え").click()
+    section.get_by_role("textbox", name="切り替え先のアカウント").fill(SWITCH_ACCOUNT)
+    # 実行
+    section.get_by_role("button", name="キャンセル").click()
+    # 検証
+    expect(section.get_by_role("button", name="アカウント切り替え")).to_be_visible()
+    assert requests == []
+
+
+def test_switch_when_account_missing(page: Page, spa_preview: str) -> None:
+    """切り替え先が無いと返れば、入力欄の下に応答の detail を出してフォームを開いたままにする（異常系）。"""
+    # 準備
+    requests: list[Any] = []
+    detail = f"アカウントの設定のフォルダがありません: {SWITCH_ACCOUNT}"
+    _route_session(page, {})
+    _route_restart(page, 422, {"type": "about:blank", "title": "Unprocessable Content", "status": 422, "detail": detail, "stage": "account"}, requests)
+    open_spa(page, spa_preview, "?tab=settings")
+    section = _session_section(page)
+    section.get_by_role("button", name="アカウント切り替え").click()
+    target = section.get_by_role("textbox", name="切り替え先のアカウント")
+    target.fill(SWITCH_ACCOUNT)
+    # 実行
+    section.get_by_role("button", name="再起動").click()
+    # 検証
+    expect(section.get_by_role("alert")).to_contain_text(detail)
+    expect(target).to_have_attribute("aria-invalid", "true")
+
+
+def test_switch_failure_alert(page: Page, spa_preview: str) -> None:
+    """切り替え先を借りられず前の指定で起動したときは、警告と理由を出す（異常系）。"""
+    # 準備
+    reason = f"{SWITCH_ACCOUNT}を借りられなかったため、前の指定で起動した: 借りられるアカウントがありません"
+    _route_session(page, {"last_error": f"account_switch: {reason}", "specified_account": SESSION_ACCOUNT})
+    # 実行
+    open_spa(page, spa_preview, "?tab=settings")
+    # 検証
+    alert = _session_section(page).get_by_role("alert")
+    expect(alert).to_contain_text("切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。")
+    expect(alert).to_contain_text(reason)

@@ -1,6 +1,6 @@
 id: ER-531-1
 title: 'ER 図: 常駐サーバーの状態'
-lead: 常駐サーバーが端末に持つ状態のフォルダ `${XDG_STATE_HOME:-~/.local/state}/mindstella/` の形式。ワークスペースの ID の一覧と、ワークスペースごとの MindStella のセッションと追加の MCP・プラグインと変更の検知の前回の中身を持つ。Git の外に置き、ワークスペースの設定と記録には入れない（D-289・D-318・D-323）。
+lead: 常駐サーバーが端末に持つ状態のフォルダ `${XDG_STATE_HOME:-~/.local/state}/mindstella/` の形式。ワークスペースの ID の一覧と、ワークスペースごとの MindStella のセッションとアカウントの指定と追加の MCP・プラグインと変更の検知の前回の中身を持つ。Git の外に置き、ワークスペースの設定と記録には入れない（D-289・D-318・D-323）。
 er:
   entities:
     - name: ワークスペースの ID の一覧
@@ -44,6 +44,14 @@ er:
           comment: '参照: ワークスペースの ID の一覧.ids'
         - type: number
           name: turn_seq
+    - name: アカウントの指定
+      columns:
+        - type: string
+          name: workspace
+          key: FK
+          comment: '参照: ワークスペースの ID の一覧.ids'
+        - type: string
+          name: specified_account
   relations:
     - from: ワークスペースの ID の一覧
       to: MindStella のセッション
@@ -80,6 +88,13 @@ er:
       from_cardinality: '1'
       to_cardinality: 0..1
       label: 利用者が最後に書き込んだ時点
+    - from: ワークスペースの ID の一覧
+      to: アカウントの指定
+      from_column: ids
+      to_column: workspace
+      from_cardinality: '1'
+      to_cardinality: 0..1
+      label: 起動するアカウントの指定
 tables:
   - name: workspaces.yaml
     title: ワークスペースの ID の一覧
@@ -170,7 +185,7 @@ tables:
       - name: specified_account
         title: 指定したアカウント
         type: string | null
-        description: 作成の依頼の `claude_config_dir` を `~` を展開した絶対パス。再起動で `--account` に渡す。利用上限・しきい値・借りられないときに指定を解除したら `null`。指定せずに作ったときも `null`
+        description: このセッションを起動したときの `account.json` の `specified_account` のコピー。作成・再起動のたびにコピーし、再起動で `--account` に指定する。利用上限・しきい値・借りられないときに指定を解除したら、`account.json` と一緒に `null` にする
   - name: workspaces/{ID}/launch.json
     title: 追加の MCP とプラグイン
     datastore: JSON
@@ -251,7 +266,25 @@ tables:
         not_null: true
         description: UTC の ISO 8601。変更履歴の「今回の差分」の説明の日時にする
         example: '2026-11-28T05:50:00+00:00'
+  - name: workspaces/{ID}/account.json
+    title: アカウントの指定
+    datastore: JSON
+    summary: ワークスペースの MindStella のセッションを起動するアカウントの指定。`session.json` を作り直す作成でも残し、作成でアカウントを指定しなかったときと再起動の起動に使用する
+    scale: ワークスペースごとに 0〜1 件
+    access: キー（ワークスペースの ID）
+    columns:
+      - name: specified_account
+        title: 指定したアカウント
+        type: string | null
+        description: 作成の依頼の `claude_config_dir` か再起動の依頼の `account` を、`~` を展開した絶対パス。どちらも指定の無い依頼では書き換えない。利用上限・しきい値・借りられないときに指定を解除したら `null`。ファイルが無いときは `null` として扱う
+        example: /home/user/.claude-account-b
+      - name: updated_at
+        title: 指定を変えた日時
+        type: string
+        not_null: true
+        description: UTC のタイムゾーン付き ISO 8601
+        example: '2026-12-01T00:30:00+00:00'
 notes:
   削除: インターフェース定義『ワークスペースの削除』で、そのワークスペースの `workspaces/{ID}/` と `ids` の行を削除する。クローズでは残す（D-322）
-  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く
+  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む
 visibility: internal

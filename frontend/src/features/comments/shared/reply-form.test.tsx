@@ -113,4 +113,21 @@ describe("ReplyForm", () => {
     expect(submit).toHaveFocus();
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  // 一時停止中のボタンとイベント（正常系）
+  test("reply_form_when_paused", async () => {
+    // 準備
+    const onVoicePause = vi.fn();
+    const onVoiceResume = vi.fn();
+    const { rerender } = render(<ReplyForm thread="TH-1" body="" status="idle" voice="paused" levels={[0.5]} onSubmit={vi.fn()} onInput={vi.fn()} onVoicePause={onVoicePause} onVoiceResume={onVoiceResume} />);
+    // 検証
+    for (const name of ["録音を取り消す", "再開", "文字起こし"]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "再開" }));
+    rerender(<ReplyForm thread="TH-1" body="" status="idle" voice="recording" levels={[0.5]} onSubmit={vi.fn()} onInput={vi.fn()} onVoicePause={onVoicePause} onVoiceResume={onVoiceResume} />);
+    await userEvent.click(screen.getByRole("button", { name: "一時停止" }));
+    // 検証
+    expect(onVoiceResume).toHaveBeenCalledTimes(1);
+    expect(onVoicePause).toHaveBeenCalledTimes(1);
+  });
 });

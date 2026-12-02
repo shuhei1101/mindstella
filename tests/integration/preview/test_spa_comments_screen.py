@@ -318,45 +318,28 @@ def test_voice_input_when_service_stopped(
     assert_mic_blocked_after_click(_panel(page).locator("form").filter(has=field), "[role=status]")
 
 
-def test_target_filter(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
-    """詳細パネルのボタンでその項目で絞った一覧を開き、絞っている間の新規スレッドはその項目へ向けて溜めて一覧に並べる。チップの × と、一覧を閉じて開き直すと絞らない（正常系）。"""
+def test_target_filter_removed(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """詳細パネルにコメントの一覧のボタンを置かず、トップバーで開いた一覧は項目で絞らずに全てのスレッドを並べ、新規スレッドは項目を指さずに溜める（正常系）。"""
     # 準備
     url, root = spa_comments_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
     detail = page.get_by_role("complementary", name="詳細")
-    # 実行（詳細パネルのボタンで開く）
-    detail.get_by_role("button", name="D-1 のコメントの一覧を開く").click()
-    # 検証（D-1 へ向けたスレッドだけ。D-2 への新規スレッド C-41 は出ない）
-    page.wait_for_url("**ttarget=D-1**")
-    expect(_panel(page)).to_contain_text("最初の問い")
-    expect(_rows(page)).to_have_count(1)
-    expect(_rows(page).first).to_contain_text("D-1 の案の相談")
-    # 実行（絞っている間の新規スレッド）
-    _panel(page).get_by_role("button", name="新規スレッド").click()
-    expect(_panel(page).get_by_role("heading", name="D-1 への新規スレッド")).to_be_visible()
-    _panel(page).get_by_role("textbox", name="D-1 への新規スレッド").fill("D-1 の進め方")
-    _panel(page).get_by_role("button", name="レビューに追加").click()
-    # 検証
-    expect(_rows(page)).to_have_count(2, timeout=UPDATE_TIMEOUT_MS)
-    expect(_rows(page).first).to_contain_text("D-1 の進め方")
-    saved = read_workspace_yaml(root, "comments.yaml")["items"]
-    assert (saved[-1].get("target"), saved[-1].get("loc"), saved[-1]["body"]) == ("D-1", None, "D-1 の進め方")
-    # 実行（チップの × で除外する）
-    _panel(page).get_by_role("button", name="項目「D-1」の絞り込みを外す").click()
-    # 検証
-    expect(_rows(page)).to_have_count(4)
-    assert "ttarget=" not in page.url
-    # 実行（一覧を閉じてからもう一度絞り、閉じてトップバーで開き直す）
-    _panel(page).get_by_role("button", name="コメントの一覧を閉じる").click()
-    expect(_panel(page)).to_have_count(0)
-    detail.get_by_role("button", name="D-1 のコメントの一覧を開く").click()
-    page.wait_for_url("**ttarget=D-1**")
-    _panel(page).get_by_role("button", name="コメントの一覧を閉じる").click()
-    expect(_panel(page)).to_have_count(0)
+    expect(detail.get_by_role("tab", name="本文")).to_be_visible()
+    expect(detail.get_by_role("button", name=re.compile("のコメントの一覧を開く"))).to_have_count(0)
+    # 実行
     page.get_by_role("button", name=re.compile(r"^コメント（")).click()
     # 検証
-    expect(_rows(page)).to_have_count(4)
+    expect(_rows(page)).to_have_count(3)
     assert "ttarget=" not in page.url
+    # 実行（新規スレッド）
+    _panel(page).get_by_role("button", name="新規スレッド").click()
+    expect(_panel(page).get_by_role("heading", name="新規スレッド")).to_be_visible()
+    _panel(page).get_by_role("textbox", name="新規スレッド").fill("全体の進め方")
+    _panel(page).get_by_role("button", name="レビューに追加").click()
+    # 検証
+    expect(_rows(page)).to_have_count(4, timeout=UPDATE_TIMEOUT_MS)
+    saved = read_workspace_yaml(root, "comments.yaml")["items"]
+    assert (saved[-1].get("target"), saved[-1]["body"]) == (None, "全体の進め方")
 
 # ─── パネルの上端（トップバーの下） ───
 

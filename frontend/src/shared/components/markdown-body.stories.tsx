@@ -1,6 +1,6 @@
 // Markdownの本文のストーリー（部品設計『Markdownの本文.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 
 import { MarkdownBody, type MarkdownBodyProps } from "@/shared/components/markdown-body";
 import { BODY_VIEW_DEFAULT } from "@/shared/core/markdown-decorate";
@@ -351,4 +351,49 @@ export const EmbedMissingLongPath: Story = {
 /** 読み込めないファイルが多い。ファイルごとに警告を出す */
 export const EmbedMissingMany: Story = {
   args: { source: Array.from({ length: 8 }, (_, index) => `![録画 ${String(index + 1)}](../files/missing-${String(index + 1)}.mp4)\n`).join("\n") },
+};
+
+/** 右側の目次をオンにした本文。本文の右上に mdmark の目次のボタンを出し、押すと h1〜h3 の見出しを入れ子にした目次を開き、項目を押すとその見出しへ移る */
+export const SideToc: Story = {
+  args: { source: ["# 目的", "", "本文", "", "## 保存先", "", "本文", "", "### 決め方", "", "本文", ""].join("\n"), sideToc: true },
+};
+
+/** 本文に動画と音声を埋め込み、表のセルにも動画を持つ本文（`files/sample.webm`・`files/sample.wav` は Storybook の静的なファイル） */
+const MEDIA_SOURCE = [
+  "打ち合わせの録画と音声を確かめる。",
+  "",
+  "![打ち合わせの録画](../files/sample.webm)",
+  "",
+  "![セリフの音声](../files/sample.wav)",
+  "",
+  "| 項目 | 録画 |",
+  "| --- | --- |",
+  "| 打ち合わせ | ![打ち合わせの録画](../files/sample.webm) |",
+  "",
+].join("\n");
+
+/** 録音中の覆いの読み上げの名前 */
+const BLOCKED_LABEL = "録音中のため再生できません";
+
+/** 録音中の動画と音声。再生バーを出さずに覆いを重ね、覆いと表のセルの再生のボタンは再生のダイアログを開かずに `onBlockedPlay` を呼ぶ */
+export const MediaBlocked: Story = {
+  args: { source: MEDIA_SOURCE, mediaBlocked: true, onBlockedPlay: fn() },
+  play: async ({ args, canvasElement }) => {
+    const cover = await rendered(canvasElement, `button[aria-label="${BLOCKED_LABEL}"]`);
+    await userEvent.click(cover);
+    await userEvent.click(await rendered(canvasElement, "button.mdmark-media-open"));
+    await expect(args.onBlockedPlay).toHaveBeenCalledTimes(2);
+    await expect(canvasElement.querySelector("dialog.mdmark-media-modal[open]")).toBeNull();
+  },
+};
+
+/** 幅 390px で録音中の動画と音声。覆いを本文の幅に収め、上下を切らず、本文の区画を横にスクロールさせない */
+export const MediaBlockedNarrow: Story = {
+  args: { source: MEDIA_SOURCE, mediaBlocked: true, onBlockedPlay: fn() },
+  parameters: {
+    viewport: {
+      options: { narrow390: { name: "幅 390px", styles: { width: "390px", height: "844px" } } },
+    },
+  },
+  globals: { viewport: { value: "narrow390", isRotated: false } },
 };

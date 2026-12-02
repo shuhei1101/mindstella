@@ -6,6 +6,7 @@ import { cn } from "@/shared/lib/cn";
 
 export const Dialog = BaseDialog.Root;
 export const DialogTitle = BaseDialog.Title;
+export const DialogDescription = BaseDialog.Description;
 export const DialogClose = BaseDialog.Close;
 
 /** 幕と中身を文書の末尾に描く */

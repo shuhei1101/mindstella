@@ -385,12 +385,6 @@ tables:
         not_null: true
         description: 選んだ案の `key`。その検討事項の `options` にある記号
         example: B
-      - name: user_choice.note
-        title: 一言
-        type: string
-        not_null: false
-        description: 選ぶときに添えた一言。前後の空白を除いて 1〜10000 文字。添えなかったときはキーを持たない
-        example: 費用を優先する
       - name: user_choice.at
         title: 送信した日時
         type: string
@@ -409,6 +403,8 @@ tables:
       | `決定済み` は `user_choice` を持たない | `{ID} は決定済みなのに利用者の選択を持つ（adopt で採用して片付ける）` |
 
       理由の行は、スキーマに合わない箇所と同じ `decisions.yaml: items[{番号}].{options・status・user_choice のどれか}: {理由}` の構造で返す。
+
+      前のバージョンの案の選択の一言（`user_choice.note`）は、移し替えの手順（v0.14.0 の `choice_notes_to_threads`）が `threads.yaml` へ移して削除する。
   - name: tasks.yaml
     title: タスク
     datastore: YAML
@@ -809,7 +805,7 @@ tables:
     growth: 詳細パネル・詳細の全画面・コメントの一覧で溜めるたびに 1 件追加する
     deletion: 削除と、まとめて送信したときに物理削除する（送信したものは `threads.yaml` へ移る）
     access: 全件
-    description: 最上位に `seq`（最後に振った連番。振った番号を使い回さないために持つ）と `items:` の配列を持ち、1 要素 = 1 件のコメント。初めて溜めたときにサーバーが作り、無ければ 0 件として扱う。書くのはサーバーのコメントの受け付け（`/api/comments`）だけで、project-index の配信の対象にしない。共通のキー（`common.schema.json`）は持たない。並びは連番の小さい順（溜めた順）。チェックの状態は画面だけが持ち、ここには書かない
+    description: 最上位に `seq`（最後に振った連番。振った番号を使い回さないために持つ）と `items:` の配列を持ち、1 要素 = 1 件のコメント。初めて溜めたときにサーバーが作り、無ければ 0 件として扱う。書くのはサーバーのコメントの受け付け（`/api/comments`）だけで、project-index の配信の対象にしない。共通のキー（`common.schema.json`）は持たない。並びは連番の小さい順（溜めた順）。チェックの状態は画面だけが持ち、ここには書かない。前のバージョンの案の選択の本文（一言）は、移し替えの手順（v0.14.0 の `choice_notes_to_threads`）が新規スレッドの書き込みへ移して削除する
     columns:
       - name: id
         title: ID
@@ -864,7 +860,7 @@ tables:
         title: 本文
         type: string
         not_null: false
-        description: コメントの本文。前後の空白を除いて 1〜10000 文字。`choice` を持たないものは必ず持ち、`choice` を持つものは案に添えた一言で、添えないときはキーを持たない
+        description: コメントの本文。前後の空白を除いて 1〜10000 文字。`choice` を持たないものは必ず持ち、`choice` を持つものはキーを持たない
         example: ここは言い換える
       - name: created
         title: 溜めた日時
@@ -883,7 +879,7 @@ tables:
         title: 案の選択
         type: object
         not_null: false
-        description: 検討事項の詳細で案を選んで確定したものだけが持つ。持つときは `target` が未決定・要見直しの検討事項で、`loc` と `thread` を持たず、一言は `body` に持つ。同じ検討事項への案の選択は 1 件だけで、選び直すとその 1 件を書き換え、取り消すと削除する。まとめて送信すると、検討事項の `user_choice` に移る（スレッドには移らない）
+        description: 検討事項の詳細で案を選んだものだけが持つ。持つときは `target` が未決定・要見直しの検討事項で、`loc`・`thread`・`body` を持たない。同じ検討事項への案の選択は 1 件だけで、選び直すとその 1 件を書き換え、取り消すと削除する。まとめて送信すると、検討事項の `user_choice` に移る（スレッドには移らない）
       - name: choice.key
         title: 選んだ案
         type: string
@@ -950,7 +946,7 @@ tables:
     growth: まとめて送信した新規スレッドの分と、AI が立てるたびに 1 件追加する。書き込みは返信のたびに追加する
     deletion: 削除しない（クローズにして残す）
     access: 全件
-    description: '`items:` の配列を持ち、1 要素 = 1 件のスレッド。初めてスレッドを作ったときにサーバーが作り、無ければ 0 件として扱う。書くのはサーバーのまとめて送信（`POST /api/comments/send`）・状態の書き換え（`PATCH /api/threads/{id}`）・利用者の既読（`POST /api/threads/{id}/seen`）・スレッドの MCP のツール・未読へ戻すスクリプトだけで、project-index の配信の対象にしない。共通のキー（`common.schema.json`）は持たない。並びは ID の連番の小さい順（立てた順）。前のバージョンの送信（`submissions.yaml`）は移し替えの手順でここへ移す'
+    description: '`items:` の配列を持ち、1 要素 = 1 件のスレッド。初めてスレッドを作ったときにサーバーが作り、無ければ 0 件として扱う。書くのはサーバーのまとめて送信（`POST /api/comments/send`）・状態の書き換え（`PATCH /api/threads/{id}`）・利用者の既読（`POST /api/threads/{id}/seen`）・スレッドの MCP のツール・未読へ戻すスクリプトだけで、project-index の配信の対象にしない。共通のキー（`common.schema.json`）は持たない。並びは ID の連番の小さい順（立てた順）。前のバージョンの送信（`submissions.yaml`）と送信済みの案の選択の一言（`decisions.yaml` の `user_choice.note`。v0.14.0 の `choice_notes_to_threads`）は移し替えの手順でここへ移す'
     columns:
       - name: id
         title: ID

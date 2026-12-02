@@ -143,7 +143,66 @@ const FILE_SOURCE_SELECTORS: readonly { selector: string; attr: string }[] = [
   { selector: "video[poster]", attr: "poster" },
   { selector: "audio[src]", attr: "src" },
   { selector: "source[src]", attr: "src" },
+  // mdmark の表のセルの中の動画・音声の再生のボタン（押すと `data-media-src` を `src` にした再生のダイアログを開く）
+  { selector: "[data-media-src]", attr: "data-media-src" },
+  { selector: "[data-media-poster]", attr: "data-media-poster" },
 ];
+
+/** mdmark の再生のボタン（表のセルの中の動画・音声） */
+export const MEDIA_OPENER_SELECTOR = "button.mdmark-media-open[data-media-src]";
+
+/** mdmark の再生のダイアログ（描いた本文の要素の中へ追加される） */
+export const MEDIA_MODAL_SELECTOR = "dialog.mdmark-media-modal";
+
+/** 録音中の覆いの読み上げの名前 */
+const BLOCKED_LABEL = "録音中のため再生できません";
+
+/** 録音中の覆いに出すマイクのマーカー（Lucide の mic） */
+const MIC_ICON =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
+
+/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声から再生バーを除外して覆いを重ねる。表のセルの再生のボタンは再生のダイアログを開かせず、覆いと同じく `onBlockedPlay` を呼ぶ。戻す関数を返却する */
+export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlockedPlay: () => void }): (() => void) => {
+  const restores: (() => void)[] = [];
+  for (const media of root.querySelectorAll<HTMLMediaElement>("video, audio")) {
+    const controls = media.hasAttribute("controls");
+    const box = media.getBoundingClientRect();
+    media.removeAttribute("controls");
+    // 要素の大きさのまま覆いを重ねるため、要素を入れ物で包む
+    const wrap = document.createElement("span");
+    wrap.className = "relative inline-block max-w-full align-top";
+    // 再生バーを除外した音声の要素は大きさを持たないため、入れ物に再生バーの大きさを持たせる
+    if (media instanceof HTMLAudioElement) {
+      wrap.style.width = `${String(box.width)}px`;
+      wrap.style.height = `${String(box.height)}px`;
+    }
+    const cover = document.createElement("button");
+    cover.type = "button";
+    cover.setAttribute("aria-label", BLOCKED_LABEL);
+    cover.title = BLOCKED_LABEL;
+    cover.className = "absolute inset-0 flex min-h-(--target-min) min-w-(--target-min) items-center justify-center bg-muted/80 text-muted-foreground";
+    cover.innerHTML = MIC_ICON;
+    cover.addEventListener("click", onBlockedPlay);
+    media.replaceWith(wrap);
+    wrap.append(media, cover);
+    restores.push(() => {
+      if (wrap.isConnected) wrap.replaceWith(media);
+      if (controls) media.setAttribute("controls", "");
+    });
+  }
+  // 表のセルの再生のボタンは、捕捉の段階で止めて再生のダイアログを開かせない
+  const onClick = (event: MouseEvent): void => {
+    if (!(event.target instanceof Element) || event.target.closest(MEDIA_OPENER_SELECTOR) === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onBlockedPlay();
+  };
+  root.addEventListener("click", onClick, true);
+  return () => {
+    root.removeEventListener("click", onClick, true);
+    for (const restore of restores) restore();
+  };
+};
 
 /** スキームを持つ値（`https:`・`data:`・`blob:` など） */
 const URL_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
@@ -229,19 +288,34 @@ const failureOf = async (src: string): Promise<EmbedFailure> => {
   }
 };
 
-/** `root` の中の `img`・`video`・`audio` が読み込めなかったとき、その要素の後ろに警告を置く（`source` の失敗は親の要素の後ろ）。本文のパスは配信のパスに置き換える前の値 */
+/** 再生のダイアログの `src` と同じファイルを指す再生のボタン。無ければ null */
+const openerOf = (root: HTMLElement, src: string): HTMLElement | null => {
+  for (const opener of root.querySelectorAll<HTMLElement>(MEDIA_OPENER_SELECTOR)) {
+    if (opener.dataset["mediaSrc"] === src) return opener;
+  }
+  return null;
+};
+
+/** `root` の中の `img`・`video`・`audio` が読み込めなかったとき、その要素の後ろに警告を置く（`source` の失敗は親の要素の後ろ、再生のダイアログの中の失敗は再生のボタンの後ろ）。本文のパスは配信のパスに置き換える前の値 */
 export const watchEmbedFailures = (root: HTMLElement): void => {
   for (const element of root.querySelectorAll<HTMLElement>("img[src], video[src], audio[src], source[src]")) {
     element.dataset["embedPath"] = element.getAttribute("src") ?? "";
+  }
+  for (const opener of root.querySelectorAll<HTMLElement>(MEDIA_OPENER_SELECTOR)) {
+    opener.dataset["embedPath"] = opener.dataset["mediaSrc"] ?? "";
   }
   root.addEventListener(
     "error",
     (event) => {
       const target = event.target;
-      if (!(target instanceof HTMLElement) || target.dataset["embedPath"] === undefined) return;
-      const media = target.tagName === "SOURCE" ? target.parentElement : target;
+      if (!(target instanceof HTMLElement)) return;
+      // 再生のダイアログの中の動画・音声の失敗は、同じファイルを指す再生のボタンの後ろに警告を配置する（ダイアログを閉じても残す）
+      const opener = target.dataset["embedPath"] === undefined && target.closest(MEDIA_MODAL_SELECTOR) !== null ? openerOf(root, target.getAttribute("src") ?? "") : null;
+      const source = opener ?? target;
+      if (source.dataset["embedPath"] === undefined) return;
+      const media = opener ?? (target.tagName === "SOURCE" ? target.parentElement : target);
       if (media === null || media.nextElementSibling?.classList.contains("embed-warning") === true) return;
-      const path = target.dataset["embedPath"];
+      const path = source.dataset["embedPath"];
       void failureOf(target.getAttribute("src") ?? "").then((reason) => {
         if (media.nextElementSibling?.classList.contains("embed-warning") === true) return;
         media.after(embedWarning({ reason, path }));
@@ -268,10 +342,10 @@ export const markExternalLinks = (root: HTMLElement): void => {
   }
 };
 
-/** 要素の中に、機能を止めた mdmark で Markdown を描く（`table` が真なら表の機能だけオンにする。描き直しは要素ごと作り直すので、返る `update`・`destroy` は使わない） */
-const mountMarkdown = ({ root, markdown, table = false, base, diffSource }: { root: HTMLElement; markdown: string; table?: boolean; base?: string | undefined; diffSource?: BodyDiffSource | undefined }): void => {
+/** 要素の中に、機能を止めた mdmark で Markdown を描く（`table` が真なら表の機能、`sideToc` が真なら右側の目次だけオンにする。描き直しは要素ごと作り直すので、返る `update`・`destroy` は使わない） */
+const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, diffSource }: { root: HTMLElement; markdown: string; table?: boolean; sideToc?: boolean; base?: string | undefined; diffSource?: BodyDiffSource | undefined }): void => {
   const map = mdmarkMapConfig();
-  const features = table ? { ...MDMARK_FEATURES, table: true } : MDMARK_FEATURES;
+  const features = { ...MDMARK_FEATURES, ...(table ? { table: true } : {}), ...(sideToc ? { "side-toc": true } : {}) };
   const diff = diffSource === undefined ? (base === undefined ? {} : { baseMarkdown: base }) : { docId: diffSource.docId, diffMode: "open" as const, diffControls: false, diffSource: diffSourceOf(diffSource) };
   mdmarkOf().mount(root, { markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, ...(map === undefined ? {} : { map }) }, ...diff });
   markExternalLinks(root);
@@ -523,7 +597,7 @@ const focusCodeBlocks = (root: HTMLElement): void => {
 const codeBlockOf = (code: Element): Element => code.closest(".mdmark-code") ?? code.closest("pre") ?? code;
 
 /** 本文の Markdown を mdmark で描いた要素にする（mdmark が描くときに無害化する）。ブロックに元の行の印を付け、mermaid のコードブロックは図の入れ物に、`html` のコードブロックは HTML の本文の枠の入れ物に置き換え、表は `table`（省くと真）のとき mdmark の表の機能で描く */
-export const renderMarkdown = (source: string, options: { table?: boolean; base?: string; diffSource?: BodyDiffSource } = {}): HTMLElement => {
+export const renderMarkdown = (source: string, options: { table?: boolean; sideToc?: boolean; base?: string; diffSource?: BodyDiffSource } = {}): HTMLElement => {
   const root = h({ tag: "div", attrs: { class: "md" } });
   const missing = missingLibraries(["mdmark"]);
   const hasDiagram = source.includes("```mermaid");
@@ -540,7 +614,7 @@ export const renderMarkdown = (source: string, options: { table?: boolean; base?
   }
   // mdmark は描くときに無害化する（記録は利用者のもの）。`mount` が例外を投げたとき（部品を差し替えられないタグの mdmark で map を描いたときなど）は、読み込めていないときと同じにする
   try {
-    mountMarkdown({ root, markdown: source, table: options.table !== false, base: options.base, diffSource: options.diffSource });
+    mountMarkdown({ root, markdown: source, table: options.table !== false, sideToc: options.sideToc === true, base: options.base, diffSource: options.diffSource });
   } catch {
     return raw(["mdmark"]);
   }

@@ -6,41 +6,35 @@ components:
     title: 案の一覧
     kind: コンポーネント
     usecase: 項目の詳細を読む
-    summary: 部品設計『案の一覧』の props・イベント・状態を持つ。検討事項の案をカードで並べ、`onChoose` を受けたときだけ案を選ぶ操作（「この案を選ぶ」・一言の入力・「一言を編集」・「選択を取り消す」）を出す。`choice` の案のカードは「選択済み」の札を付け、送信前は枠線と札の線を破線、送信済み（`choice.sent`）は実線にし、札に続けて「（未送信）」「（送信済み）」を `sr-only` で読み上げにだけ持たせる。一言は前後の空白を除き、空なら `note` を持たずに `onChoose` を呼ぶ
+    summary: 部品設計『案の一覧』の props・イベント・状態を持つ。検討事項の案をカードで並べ、`onChoose` を受けたときだけ各カードの右上に「選択」のトグル（`ChooseToggle`。チェックのアイコンと文字、`h-6`、`aria-pressed`）を出す。選んでいない案のトグルは `onChoose({key})`、送信前の選んだ案のトグルは `onCancelChoice()` を呼ぶ。送信済み（`choice.sent`）のトグルは押した状態のまま `disabled` にする。`choice` の案のカードを `outline-primary` の枠線で囲み、送信前は破線（`outline-dashed`）にする。推奨・採用・不採用の札はトグルと同じ `h-6`。トグルの読み上げ名は「案 {記号} を選ぶ」「案 {記号} を選んでいます（未送信）」「…（送信済み）」
     container: frontend/src/features/detail/detail-panel/components/option-list.tsx
     refs:
       - CMP-722-1#
     unit_tests:
       - name: test_option_list_when_choose
         case: 正常
-        summary: この案を選ぶから一言を添えて確定する
-        condition: '`onChoose` を渡し、案 B の「この案を選ぶ」を押して一言に「  費用を優先する 」を入れ、入力の下の「この案を選ぶ」を押す'
+        summary: 「選択」のトグルで案を選ぶ
+        condition: '`onChoose` を渡し、案 B の「選択」のトグルを押す'
         mock: なし
-        expected: '入力欄にフォーカスが移り、`onChoose` が `{key: B, note: 費用を優先する}` で 1 回呼ばれる'
-      - name: test_option_list_when_choose_without_note
-        case: 正常
-        summary: 空白だけの一言は note を持たない
-        condition: 一言に空白だけを入れて確定する
-        mock: なし
-        expected: '`onChoose` が `{key: B}` で呼ばれる'
+        expected: '`onChoose` が `{key: B}` で 1 回呼ばれる。トグルの読み上げ名が「案 B を選ぶ」で `aria-pressed` が `false`'
       - name: test_option_list_when_chosen
         case: 正常
-        summary: 送信前の選択は破線で、一言を編集・選択を取り消すを出す
-        condition: '`choice: {key: B}` で「選択を取り消す」を押す'
+        summary: 送信前の選択は破線の枠線で、トグルをもう一度押すと取り消す
+        condition: '`choice: {key: B}` で案 B のトグルを押す'
         mock: なし
-        expected: 案 B のカードが `border-dashed` で札の文字が「選択済み」、読み上げに「（未送信）」を持ち、「一言なし」を出す。`onCancelChoice` が 1 回呼ばれる
+        expected: 案 B のカードが `outline-dashed` を持ち、トグルが `aria-pressed` が `true` で読み上げ名「案 B を選んでいます（未送信）」。`onCancelChoice` が 1 回呼ばれる。カードに一言の入力と「選択済み」の札が無い
       - name: test_option_list_when_sent
         case: 正常
-        summary: 送信済みの選択は実線で、一言を編集・選択を取り消すを出さない
-        condition: '`choice: {key: B, note: 費用を優先する, sent: true}`'
+        summary: 送信済みの選択は実線で、トグルを押せない
+        condition: '`choice: {key: B, sent: true}`'
         mock: なし
-        expected: 案 B のカードが `border-dashed` を持たず、読み上げに「（送信済み）」を持つ。「一言を編集」「選択を取り消す」が無く、案 A に「案 A を選ぶ」がある
+        expected: 案 B のカードが `outline-dashed` を持たず、トグルが `disabled` で読み上げ名「案 B を選んでいます（送信済み）」。案 A のトグル「案 A を選ぶ」は押せる
       - name: test_option_list_when_not_choosable
         case: 正常
-        summary: onChoose を渡さないときと差分の表示の間は選ぶ操作を出さない
+        summary: onChoose を渡さないときと差分の表示の間はトグルを出さない
         condition: '`parametrize`: `onChoose` なし / `previous` と `onChoose` を渡す'
         mock: なし
-        expected: どちらも「この案を選ぶ」が無い
+        expected: どちらも「選択」のトグルが無い
 notes:
   単体テスト: 同じフォルダの `option-list.test.tsx` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal

@@ -144,10 +144,82 @@ scenarios:
       - A-1 の本文の段落は描かれる
       - 詳細の全画面でも同じ警告が出る
     test: test_error_when_file_unplayable
+  - name: 正常シナリオ（表のセルの中の動画・音声を再生する）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 数秒の mp4 の動画と m4a の音声
+        notes: '`files/trials/clip.mp4`・`files/trials/se-now.m4a` に配置する'
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: 本文の表のセルに `![動画](../files/trials/clip.mp4)` と `![今](../files/trials/se-now.m4a)` を持つ
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 資料のカードで A-1 を押す
+        P-->>U: 表のセルに動画・音声の再生のボタンを持つ詳細パネル
+        U->>P: 音声の再生のボタンを押す
+        P->>SV: 本文が指すファイルを要求する
+        SV-->>P: ファイルのフォルダの中のファイル
+        P-->>U: 音声を再生する再生のダイアログ
+      ```
+
+      <!-- /map -->
+    expected:
+      - 表のセルの中の動画・音声が、再生のボタンとして出る
+      - 再生のボタンを押すと、サーバーの配信のパス（`/w/{workspace}/files/trials/se-now.m4a`）のファイルを要求し、再生のダイアログで再生が始まる
+      - 動画の再生のボタンでも、同じく配信のパスのファイルを再生できる
+      - 詳細の全画面でも、表のセルの中の動画・音声を再生のボタンから再生できる
+    test: test_normal_when_media_in_table_cell
+  - name: 異常シナリオ（表のセルの中に埋め込んだファイルが無い）
+    setup:
+      - name: Mock
+        description: なし（常駐サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: 本文の表のセルに `![今](../files/missing.m4a)` を持ち、`files/missing.m4a` は配置しない
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 資料のカードで A-1 を押す
+        P-->>U: 表のセルに音声の再生のボタンを持つ詳細パネル
+        U->>P: 再生のボタンを押す
+        P->>SV: 再生のボタンが指すファイルを要求する
+        SV-->>P: 404
+        P-->>U: 再生のボタンの場所に読み込めないことの警告
+      ```
+
+      <!-- /map -->
+    expected:
+      - 再生のボタンを押した後、再生のボタンの場所に、ファイルを読み込めないことと本文のパス（`../files/missing.m4a`）を持つ警告が出る（表の外に埋め込んだファイルの警告と同じ）
+      - A-1 の本文のほかの部分は描かれる
+    test: test_error_when_table_cell_file_missing
 notes:
   パスの書き方: 資料（ワークスペースの直下の `docs/`）からの相対パス `../files/{名前}` で記載し、mdmark の書き出し・点検と画面で同じパスが通るようにする。ファイルのフォルダの下にフォルダを作ってよい
   E2E の範囲: React の画面で確認する
   HTML の本文: 本文を HTML で持つ資料は、`<img>`・`<video>` の `src` を本文の HTML のまま描き、`../files/{名前}` の解決をしない
   Git 管理外のワークスペース: mindstella はワークスペースの Git を操作しない（記録の YAML と同じ）。ワークスペースが Git のリポジトリの中にあっても Git 管理外でも、ファイルの配置・配信・再生・点検は同じに動く
   書き出し: 資料を書き出す・配る書き出しは、本文が埋め込んだ画像を HTML に埋め、動画・音声を `{名前}_files/` へコピーして、書き出した先でも再生・表示できるようにする（単一ユースケース『資料を書き出す』『プレビューを配る』）
+  録音中の再生: 録音中・一時停止の間は、動画・音声を再生せず、録音中であることを通知する（単一ユースケース『音声でコメントする』の正常シナリオ（録音中に動画・音声の再生を押す））
 visibility: internal

@@ -457,7 +457,7 @@ flows:
       - name: Mock
         description: なし（常駐サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`preview_url` の `session` に `tmux`・`tmux_pane` を入れない）
       - name: make_workspace
-        description: 案 A・B を持つ未決定の検討事項 D-1・D-2 と、D-1 への案 B の選択 C-1（一言なし）・D-2 への案 B の選択 C-2（一言「費用を優先する」）を持ち、`threads.yaml` を持たないワークスペース
+        description: 案 A・B を持つ未決定の検討事項 D-1・D-2 と、D-1 への案 B の選択 C-1・D-2 への案 B の選択 C-2 を持ち、`threads.yaml` を持たないワークスペース
         notes: '`ids` は `["C-1", "C-2"]`'
     flow: |-
       ```mermaid
@@ -475,7 +475,7 @@ flows:
       ```
     expected:
       - ステータスが 201 で、`items` が C-1 → D-1、C-2 → D-2 の順で、`thread`・`post` が `null`
-      - '`decisions.yaml` の D-1 の `user_choice` が `key: B`・`at` が `sent` と同じで `note` を持たず、D-2 の `user_choice` が `key: B`・`note: 費用を優先する`'
+      - '`decisions.yaml` の D-1・D-2 の `user_choice` が `key: B` で、`at` が `sent` と同じ'
       - D-1・D-2 の状態が `未決定` のままで、`adopted` の案が無い
       - '`threads.yaml` が作られておらず、`comments.yaml` のレビュー中が 0 件'
     test: test_normal_when_choices_sent
@@ -596,7 +596,7 @@ status_codes:
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。409 だけ `stale` を追加する
 constraints:
   - item: 書き込む中身
-    constraint: '案の選択（`choice` を持つ）は、スレッドに移さず、向けた検討事項の `user_choice` に `key`・`note`（`body` があれば）・`at`（送信した日時）を記載する（既に持つときは書き換える）。返信先（`thread`）を持たない書き込みは 1 件ごとにスレッドの作成（`id` は `TH-{連番}`。連番の最大 + 1 から順に・`status: open`・`tags: []`・`summary: null`・`target` と `loc`（あれば）・`events: []`）。返信先を持つ書き込みはそのスレッドの末尾に追加する。追加する書き込みは `author: user`・`body`・`created`（送信した日時）・`read: false`・`taken: null`・`comment`（元のコメントの ID）。ER 図『ワークスペース』の `threads.yaml`'
+    constraint: '案の選択（`choice` を持つ）は、スレッドに移さず、向けた検討事項の `user_choice` に `key`・`at`（送信した日時）を記載する（既に持つときは書き換える）。返信先（`thread`）を持たない書き込みは 1 件ごとにスレッドの作成（`id` は `TH-{連番}`。連番の最大 + 1 から順に・`status: open`・`tags: []`・`summary: null`・`target` と `loc`（あれば）・`events: []`）。返信先を持つ書き込みはそのスレッドの末尾に追加する。追加する書き込みは `author: user`・`body`・`created`（送信した日時）・`read: false`・`taken: null`・`comment`（元のコメントの ID）。ER 図『ワークスペース』の `threads.yaml`'
   - item: 全てか何もなしか
     constraint: 全ての ID・向けた項目・箇所を確かめてから書く。1 件でも 404・409 に当たれば、どのコメントも送信せずレビュー中に残す（単一ユースケース『コメントを選んで送信する』の補足）
   - item: 箇所の確認
@@ -641,7 +641,7 @@ constraints:
     constraint: '宛先が生きていないとき、ワークスペースの MindStella のセッションが `crashed`（`running` でも落ちていれば `crashed` にする）でクローズ待ちでもクローズ済みでもなければ、『MindStella のセッションの再起動』を契機 `comment` で呼び、準備ができたら新しいペインへ同じ文字列を入力して `restarted` を真にする。再起動に失敗したときと、クローズ待ち・クローズ済みのときは `entered: false` にし、コメントはスレッドに残す。再起動を待つ間も書き換えの鍵とワークスペースのロックを持たない'
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
   - item: 利用者の選択の変更履歴
-    constraint: '`user_choice` を記載した検討事項ごとに、『変更の検知』の「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」と同じ方法で変更履歴を 1 回分追加する（`by` は `user`、`before` は記載する前の `user_choice`。前に無ければ `null`）。追加する前に `changes.yaml` のまだまとめていない変更（`pending`）があれば先に 1 つのまとまりにし（『保存待ちの編集をまとめて保存』の制約「書き換えのまとまり」と同じ説明と `by`）、案の選択の変更を説明「画面からの案の選択」・`by: user` で別の 1 つのまとまりにする。`user_choice` の `key`・`note` が送信するものと同じ検討事項は書き換えず、変更履歴も追加しない'
+    constraint: '`user_choice` を記載した検討事項ごとに、『変更の検知』の「変更履歴を追加するとき」「変更履歴の 1 回分」「保持する回数」「連番」と同じ方法で変更履歴を 1 回分追加する（`by` は `user`、`before` は記載する前の `user_choice`。前に無ければ `null`）。追加する前に `changes.yaml` のまだまとめていない変更（`pending`）があれば先に 1 つのまとまりにし（『保存待ちの編集をまとめて保存』の制約「書き換えのまとまり」と同じ説明と `by`）、案の選択の変更を説明「画面からの案の選択」・`by: user` で別の 1 つのまとまりにする。`user_choice` の `key` が送信するものと同じ検討事項は書き換えず、変更履歴も追加しない'
   - item: 置き換える順
     constraint: '`decisions.yaml`・`history.yaml`・`changes.yaml` → `threads.yaml` → `comments.yaml` の順に置き換える。途中の置き換えに失敗したら、この送信で置き換えたファイルを前の中身に戻してから 500 を返却し、送信した書き込みをレビュー中に残す。`comments.yaml` を置き換える前にプロセスが落ちたときは、制約「二重に送信しない」と、`user_choice` が同じなら書き換えない決まりで、送信し直しても重ならない'
   - item: 今回の差分の始まり

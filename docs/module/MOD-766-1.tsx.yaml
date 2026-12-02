@@ -1,0 +1,24 @@
+id: MOD-766-1
+title: プレビュー / voice-cancel-dialog
+lead: 録音の取り消しを確認するモーダル。
+components:
+  - name: VoiceCancelDialog
+    title: 録音の取り消しの確認
+    kind: コンポーネント
+    usecase: 音声でコメントする
+    summary: 部品設計『コメントの入力.tsx』の状態 `CancelConfirm` のモーダル。`dialog.tsx` の `Dialog`（`disablePointerDismissal`）・`DialogContent`（`role="alertdialog"`・`initialFocus` に「キャンセル」）・`DialogTitle`「録音を取り消しますか」・`DialogDescription`「話した内容は文字起こしせずに破棄します。」と、「キャンセル」（ghost）・「録音を取り消す」（destructive）を並べる。引数は `open`・`onOpenChange`（Esc・「キャンセル」で false）・`onConfirm`（「録音を取り消す」）。外側の押下では閉じず、閉じたら Base UI が開いた元のボタンへフォーカスを戻す。狭い幅（390px）でも左右に画面の余白を保つ
+    container: frontend/src/shared/components/voice-cancel-dialog.tsx
+    unit_tests:
+      - name: test_voice_cancel_dialog
+        case: 正常
+        summary: 開いたら「キャンセル」へフォーカスを移し、確定したときだけ `onConfirm` を呼ぶ
+        condition: '`open: true` で描く。`parametrize`: 「録音を取り消す」を押す / 「キャンセル」を押す / Esc を押す / モーダルの外側を押す'
+        mock: '`onOpenChange`・`onConfirm`（`vi.fn`）'
+        expected: '`alertdialog` の名前が「録音を取り消しますか」で説明を持ち、開いた直後に「キャンセル」にフォーカスがある。`onConfirm` が 1 回 / `onOpenChange(false)` が 1 回で `onConfirm` は呼ばれない / 同じ / `onOpenChange` も `onConfirm` も呼ばれない'
+notes:
+  単体テスト: 同じフォルダの `voice-cancel-dialog.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `VoiceCancelDialog` | 確認・confirm・Dialog・alertdialog・取り消し | 既定の保存の確認（`features/settings/display-settings/settings-confirm-dialog.tsx`）、`Dialog`・`DialogContent`（`shared/components/ui/dialog.tsx`） | 確認の中身（既定の値の比較と保存）が違うため、既定の保存の確認とは別に新規作成する。モーダルの土台は既存の `Dialog`・`DialogContent` を使用する |
+visibility: internal

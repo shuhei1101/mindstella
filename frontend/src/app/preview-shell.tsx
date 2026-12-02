@@ -48,7 +48,7 @@ import { markRead, prune, useUnreadSetIds } from "@/shared/stores/read-changes-s
 import { restoreAnchor, useStale } from "@/shared/stores/refresh-hold-store";
 import { dropLegacyScreenState, writeScreenState } from "@/shared/stores/screen-state-store";
 import { useThemeStore } from "@/shared/stores/theme-store";
-import { discardVoice, dismissVoiceNotice, useVoiceNotice, useVoiceSession, voiceTargetOf, type VoiceDestination } from "@/shared/stores/voice-store";
+import { cancelVoice, discardVoice, dismissVoiceNotice, openRestoredVoice, restoreVoice, transcribeOrphanVoice, useVoiceNotice, useVoiceSession, voiceTargetOf, type VoiceDestination } from "@/shared/stores/voice-store";
 
 const TAB_ICON: Record<TabKey, IconName> = { overview: "home", decisions: "decision", tasks: "task", research: "research", docs: "doc", terms: "term", notes: "note", logs: "log" };
 
@@ -101,28 +101,41 @@ const focusVoiceInput = (): void => {
   }, 0);
 };
 
-/** トップバーの音声入力中の表示と通知のバー。記録・スレッドを再読み込みしたら、向けた先が無くなった録音を捨てる */
-const useVoiceTopbar = ({ exists, openVoiceInput }: { exists: ((destination: VoiceDestination) => boolean) | null; openVoiceInput: (target: VoiceTarget) => void }) => {
+/** トップバーの音声入力中の表示と通知のバー。記録・スレッドを再読み込みしたら、向けた先が無くなった録音を捨てる。記録を取得し終えた最初の描画で、残っている録音を戻す（restore が真のとき） */
+const useVoiceTopbar = ({ exists, restore, openVoiceInput }: { exists: ((destination: VoiceDestination) => boolean) | null; restore: boolean; openVoiceInput: (target: VoiceTarget) => void }) => {
   const session = useVoiceSession();
   const notice = useVoiceNotice();
+  const restored = useRef(false);
   useEffect(() => {
-    if (exists !== null) discardVoice(exists);
-  }, [exists]);
+    if (exists === null) return;
+    discardVoice(exists);
+    if (!restore || restored.current) return;
+    restored.current = true;
+    void restoreVoice(workspaceIdOf(), exists);
+  }, [exists, restore]);
   const onOpenVoice = (): void => {
     const key = session?.key ?? notice?.key ?? null;
     if (key === null) return;
-    if (session === null) dismissVoiceNotice();
+    if (notice?.kind === "restorable") openRestoredVoice();
+    else if (session === null) dismissVoiceNotice();
     const target = voiceTargetFor(key);
     if (target !== null) openVoiceInput(target);
     // 詳細のコメントの入力を閉じていれば開く
     if (target !== null && "item" in target) writePrefs({ commentFormClosed: null });
     focusVoiceInput();
   };
+  const onCopyVoiceNotice = (): void => {
+    if (notice?.result !== undefined) void navigator.clipboard.writeText(notice.result);
+  };
   return {
-    voice: session === null ? null : { state: session.phase, label: session.label, elapsed: session.elapsed },
-    voiceNotice: notice === null ? null : { kind: notice.kind, text: notice.text },
+    // 残っている録音・途切れた録音は音声入力中として出さない（通知のバーと入力欄で扱う）
+    voice: session === null || session.phase === "restored" || session.phase === "stalled" ? null : { state: session.phase, label: session.label, elapsed: session.elapsed },
+    voiceNotice: notice === null ? null : { kind: notice.kind, text: notice.text, ...(notice.result === undefined ? {} : { result: notice.result }) },
     onOpenVoice,
     onDismissVoiceNotice: dismissVoiceNotice,
+    onTranscribeVoiceNotice: () => void transcribeOrphanVoice(),
+    onDiscardVoiceNotice: cancelVoice,
+    onCopyVoiceNotice,
   };
 };
 
@@ -249,7 +262,7 @@ export const PreviewShell = () => {
     const threadIds = new Set([...(threads.data.data.threads as unknown as Thread[]).map((thread) => thread.id), ...((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []).map((item) => item.id)]);
     return voiceDestinationExists({ itemIds: new Set(index.byId.keys()), threadIds });
   }, [index, threads.data, comments.data]);
-  const voiceTopbar = useVoiceTopbar({ exists: voiceExists, openVoiceInput });
+  const voiceTopbar = useVoiceTopbar({ exists: voiceExists, restore: !isEmbedded(), openVoiceInput });
   // 反映を保留している間はトップバーの下にバーを出し、バーを出した後と削除した後に入力欄の位置を戻す
   const stale = useStale();
   useLayoutEffect(restoreAnchor, [stale]);

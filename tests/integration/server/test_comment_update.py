@@ -141,7 +141,7 @@ def test_normal_when_choice_changed(
     write_comments: WriteComments,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """案の選択の記号と一言を書き換え、向けた検討事項は変えない（正常系）。"""
+    """案の選択の記号を書き換え、向けた検討事項は変えない（正常系）。"""
     # 準備
     options = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
     root = make_workspace(make_item("D-1", options=options))
@@ -151,13 +151,11 @@ def test_normal_when_choice_changed(
     url = serve_preview(root)
     decisions_before = (root / RECORD_DIR / "decisions.yaml").read_bytes()
     # 実行
-    result = send_json(
-        url, "PATCH", "/api/comments/C-1", {"choice": {"key": "B"}, "body": "費用を優先する"}
-    )
+    result = send_json(url, "PATCH", "/api/comments/C-1", {"choice": {"key": "B"}})
     # 検証
     assert result.status == 200
-    payload = result.json()
-    assert (payload["choice"]["key"], payload["body"]) == ("B", "費用を優先する")
+    assert result.json()["choice"]["key"] == "B"
     [item] = _read_comments(root)["items"]
-    assert (item["target"], item["choice"], item["body"]) == ("D-1", {"key": "B"}, "費用を優先する")
+    assert (item["target"], item["choice"]) == ("D-1", {"key": "B"})
+    assert "body" not in item
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == decisions_before

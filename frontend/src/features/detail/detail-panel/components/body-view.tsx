@@ -1,10 +1,10 @@
 // 本文のセクション。mdmark が描いた本文に見出しのリンク・本文のマーカー・図を適用し、差分の表示の間は mdmark の差分と図の差分で描く（React の外部の DOM を `useEffect` の中で組む）
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { getLibrary, useLibrary } from "@/shared/adapters/libraries";
 import { BodyDiffViewSwitch, type BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { DomHost } from "@/shared/components/dom-host";
-import { DIAGRAM_SOURCE_ATTR, libraryNotice, linkBody, linkHeadings, renderDiagrams, renderMarkdown } from "@/shared/core/body-links";
+import { blockMedia, DIAGRAM_SOURCE_ATTR, libraryNotice, linkBody, linkHeadings, renderDiagrams, renderMarkdown } from "@/shared/core/body-links";
 import { BEFORE_SOURCE_ATTR, decorateDiagrams, drawHtmlBlocks, headingShift, HTML_BODY_ATTR, lowerHeadings, noteBox, replaceChangedRanges, withoutLineMarks } from "@/shared/core/body-render";
 import { diffLineParts, type JsDiff, type VersionPair } from "@/shared/core/diff";
 import { h } from "@/shared/core/dom-parts";
@@ -14,6 +14,7 @@ import { decorateMarkdown, type BodyView as BodyDisplay } from "@/shared/core/ma
 import { bodyFormatOf, type Item, type RecordIndex } from "@/shared/core/records";
 import { attachTermTips, scrollToHeading } from "@/shared/core/term-tips";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
+import { blockVoicePlayback, useVoiceMediaBlocked } from "@/shared/stores/voice-store";
 
 const NOTE_BODY_UNAVAILABLE = "本文の差分を出せません。書き換えの後に、本文のファイルが直接書き換えられています。今の本文を出しています。";
 const NOTE_BODY_TOO_LARGE = "本文の差分を出せません。書き換えが大きく、差分を計算しきれませんでした。今の本文を出しています。";
@@ -78,7 +79,8 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     const tooLarge = base !== null && jsdiff === "ready" && diffLineParts(base, source, getLibrary("jsdiff") as JsDiff) === null;
     if (tooLarge) notes.push(noteBox(NOTE_BODY_TOO_LARGE));
     const options = base === null || tooLarge ? {} : view === "source" ? { diffSource: { docId: item.id, before: base, after: source } } : { base };
-    const root = renderMarkdown(source, options);
+    // 資料の本文の見出しは mdmark の右側の目次で並べる
+    const root = renderMarkdown(source, { ...options, sideToc: true });
     lowerHeadings({ root, shift: headingShift({ roots: [root] }) });
     if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") replaceChangedRanges({ root, before: base, after: source });
     if (source !== current) withoutLineMarks(root);
@@ -134,8 +136,16 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     // heading の変更では描き直さない（見出しのリンクが送信する）
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread]);
+  // 録音中は本文の動画・音声を再生させない（`DomHost` が描き直したら当て直す）
+  const mediaBlocked = useVoiceMediaBlocked();
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const root = section.current;
+    if (root === null || !mediaBlocked) return undefined;
+    return blockMedia({ root, onBlockedPlay: blockVoicePlayback });
+  }, [create, mediaBlocked]);
   return (
-    <section data-body-view className="flex flex-col gap-1">
+    <section ref={section} data-body-view className="flex flex-col gap-1">
       <h3 className="m-0 text-h2 font-semibold">{label}</h3>
       {changed && !html ? <BodyDiffViewSwitch view={view} onChange={onView} /> : null}
       <DomHost create={create} />

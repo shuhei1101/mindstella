@@ -38,9 +38,9 @@ components:
       - name: test_topbar_when_voice
         case: 正常
         summary: 音声入力中の表示と知らせの帯
-        condition: '`voice` が `{state: recording, label: D-022 へのコメント, elapsed: 12}` / `{state: transcribing, label: D-022 へのコメント}` / `voiceNotice` が `{kind: failed, text: …}` で「入力欄を開く」と × を押す'
+        condition: '`voice` が `{state: recording, label: D-022 へのコメント, elapsed: 12}` / `{state: transcribing, label: D-022 へのコメント}` / `{state: paused, label: D-022 へのコメント, elapsed: 12}` / `voiceNotice` が `{kind: failed, text: …}` で「入力欄を開く」と × を押す'
         mock: なし
-        expected: 'コメントのボタンの左に読み上げの名前「音声入力中（D-022 へのコメント）。録音中の入力欄へ移動」のボタンと `0:12`、押すと `onOpenVoice` が 1 回 / 読み上げの名前「文字起こし中（D-022 へのコメント）。入力欄へ移動」で、画面に「文字起こし中」の文字が無い / 帯が `role="status"` で、`onOpenVoice` と `onDismissVoiceNotice` が 1 回ずつ'
+        expected: 'コメントのボタンの左に読み上げの名前「音声入力中（D-022 へのコメント）。録音中の入力欄へ移動」のボタンと `0:12`、押すと `onOpenVoice` が 1 回 / 読み上げの名前「文字起こし中（D-022 へのコメント）。入力欄へ移動」で、画面に「文字起こし中」の文字が無い / 読み上げの名前「一時停止中（D-022 へのコメント）。録音中の入力欄へ移動」で `0:12`、枠線が失敗の色でない / 帯が `role="status"` で、`onOpenVoice` と `onDismissVoiceNotice` が 1 回ずつ'
       - name: test_topbar_when_diff_point
         case: 正常
         summary: 差分の表示中は変更履歴のボタンに点だけを出し、差分の表示をやめるボタンを出さない
@@ -77,6 +77,19 @@ components:
         condition: '`sessionStatus` が `{kind: failed, reason: x, retrying: false}`、`duplicateIds` が 1 件。「再起動」を押す'
         mock: '`onRestartSession`'
         expected: 状態のバーがタブの帯の後ろ・重なった ID の通知の前にあり、`onRestartSession` が 1 回呼ばれる。`running` ではバーが無い
+      - name: test_topbar_when_voice_notice_restored
+        case: 正常
+        summary: 残っている録音の帯の種類ごとのボタンとイベント
+        condition: '`parametrize`: `voiceNotice.kind` が restorable / orphan（「文字起こし」を押す）/ orphan（「破棄」→「録音を破棄」）/ orphan-transcribing / orphan-result（コピーを押す）/ not-saved'
+        mock: なし（イベントの props は `vi.fn`）
+        expected: 「入力欄を開く」があり × が無い / `onTranscribeVoiceNotice` が 1 回で × が無い / `onDiscardVoiceNotice` が 1 回 / 「破棄」「文字起こし中」が `disabled` で「文字起こし中」が `aria-busy` / `onCopyVoiceNotice` が 1 回で × がある / × がありボタンは無い
+      - name: test_topbar_when_voice_notice_blocked
+        case: 正常
+        summary: 録音中の再生と録音の途切れの通知のバーのボタンとイベント
+        condition: '`parametrize`: `voiceNotice.kind` が playback-blocked（× を押す）/ stalled（「入力欄を開く」を押す）'
+        mock: なし（イベントの props は `vi.fn`）
+        expected: × があり「入力欄を開く」が無く、`onDismissVoiceNotice` が 1 回 / 「入力欄を開く」があり × が無く、`onOpenVoice` が 1 回
 notes:
   単体テスト: 同じフォルダの `topbar.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  通知のバーの折りたたみ: 音声入力の通知のバーの本文を `BandFold`（モジュール構成『band-fold』）で包み、狭い幅では 1 行に折りたたむ（部品設計『トップバー』の状態 `VoicePlaybackBlockedNarrow`・`VoiceStalledNarrow`）
 visibility: internal

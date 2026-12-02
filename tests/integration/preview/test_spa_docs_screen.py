@@ -422,3 +422,28 @@ def test_drawer_changed_condition(page: Page, write_history_preview: WriteReview
     # 検証
     expect(dialog.locator("fieldset:has(input[type=checkbox])").first.locator("legend")).to_contain_text("変更")
     expect(dialog.get_by_role("checkbox", name=re.compile("^未読の変更あり"))).to_be_enabled()
+
+
+@pytest.mark.parametrize(
+    ("view", "selector"),
+    [
+        pytest.param("cards", '[data-card="A-2"]', id="cards"),
+        pytest.param("board", '[data-card="A-2"]', id="board"),
+        pytest.param("table", 'tr[data-id="A-2"]', id="table"),
+    ],
+)
+def test_selected_item(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, selector: str) -> None:
+    """詳細パネルで開いている資料のカード・行だけを選択中の面で示し、タイトルのボタンに aria-current を付け、閉じると解除する（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1"), make_item("A-2"))
+    # 実行
+    open_spa(page, url, f"?tab=docs&view={view}&id=A-2")
+    # 検証
+    selected = page.locator(selector)
+    expect(selected).to_have_class(re.compile(r"\bbg-row-selected\b"))
+    expect(selected.locator('button[data-id="A-2"]')).to_have_attribute("aria-current", "true")
+    expect(page.locator('button[data-id="A-1"][aria-current="true"]')).to_have_count(0)
+    # 実行
+    page.get_by_role("complementary", name="詳細").get_by_role("button", name="詳細を閉じる").click()
+    # 検証
+    expect(selected).not_to_have_class(re.compile(r"\bbg-row-selected\b"))

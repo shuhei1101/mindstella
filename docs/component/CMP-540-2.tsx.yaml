@@ -15,9 +15,13 @@ states:
       - name: ids
         value: '[{"id": "D-12", "kind": "検討事項"}, {"id": "T-3", "kind": "タスク"}, {"id": "N-8", "kind": "メモ"}]'
   - name: Narrow
-    description: 幅 390px。本文を折り返し、閉じるボタンを右上に残す
+    description: 幅 390px。本文を 1 行に折りたたみ、開閉のボタンと閉じるボタンを右に残す
     notes:
       見せ方: Storybook の画面幅を 390px にして見せる
+  - name: NarrowExpanded
+    description: 幅 390px で本文の全文を開いた。本文を折り返し、開閉のボタンで 1 行に戻す
+    notes:
+      見せ方: Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す
 lead: トップバーの下に出す、同じ ID の項目が 2 件あることの通知の帯。重なった ID と、片方の ID を変更する案内を出し、閉じられる。
 test_file: tests/integration/storybook_react/test_duplicate_id_notice_stories.py
 args:
@@ -51,3 +55,6 @@ refs:
   - IF-540-2#
   - IF-489-44#
 visibility: internal
+uses:
+  - component: CMP-775-1#
+    how: 見出しと本文

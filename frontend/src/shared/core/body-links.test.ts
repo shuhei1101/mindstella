@@ -160,6 +160,20 @@ describe("renderMarkdown", () => {
     expect(off).toEqual(["anchors", "back-to-top", "backlinks", "comments", "diagram-resize", "glossary", "lightbox", "mermaid", "sections", "side-toc", "toc", "views"].sort());
   });
 
+  // sideToc を指定したときだけ右側の目次をオンにする（正常系）
+  test.each([
+    { name: "side_toc", options: { sideToc: true }, expected: true },
+    { name: "default", options: {}, expected: false },
+  ])("render_markdown_when_side_toc ($name)", ({ options, expected }) => {
+    // 準備
+    mount.options.length = 0;
+    // 実行
+    renderMarkdown("# 目的\n\n本文", options);
+    // 検証
+    const { features } = (mount.options.at(-1) as { config: { features: Record<string, boolean> } }).config;
+    expect(features["side-toc"]).toBe(expected);
+  });
+
   // 取り出し元を引き渡す（正常系）
   test("render_markdown_when_diff_source", async () => {
     // 準備
@@ -247,6 +261,26 @@ describe("resolveFileSources", () => {
       h: "../files/h.png",
     });
   });
+
+  // 表のセルの中の再生のボタンの相対パスだけを配信のパスにする（正常系）
+  test("resolve_file_sources_when_media_opener", () => {
+    // 準備
+    window.history.pushState({}, "", "/w/mindstella-x-1/");
+    const root = document.createElement("div");
+    root.innerHTML = [
+      '<table><tr><td><button id="v" class="mdmark-media-open" type="button" data-media-kind="video" data-media-src="../files/a.mp4" data-media-poster="../files/a.png"></button></td></tr></table>',
+      '<table><tr><td><button id="u" class="mdmark-media-open" type="button" data-media-kind="audio" data-media-src="https://example.com/u.m4a"></button></td></tr></table>',
+    ].join("");
+    const attr = (id: string, name: string) => root.querySelector(`#${id}`)?.getAttribute(name);
+    // 実行
+    resolveFileSources(root);
+    // 検証
+    expect({ src: attr("v", "data-media-src"), poster: attr("v", "data-media-poster"), u: attr("u", "data-media-src") }).toEqual({
+      src: "/w/mindstella-x-1/files/a.mp4",
+      poster: "/w/mindstella-x-1/files/a.png",
+      u: "https://example.com/u.m4a",
+    });
+  });
 });
 
 describe("embedWarning", () => {
@@ -282,6 +316,28 @@ describe("watchEmbedFailures", () => {
     // 検証
     expect(video?.nextElementSibling?.textContent).toBe("ファイルが見つかりません。本文のパス: files/a.mp4");
     expect(image?.nextElementSibling?.textContent).toBe("このファイルはブラウザで再生・表示できない形式です。本文のパス: files/b.png");
+    vi.unstubAllGlobals();
+  });
+
+  // 再生のダイアログで読み込めないとき、再生のボタンの後ろに警告を 1 つ配置する（異常系）
+  test("watch_embed_failures_when_media_opener", async () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<table><tr><td><button class="mdmark-media-open" type="button" data-media-kind="video" data-media-src="files/a.mp4"></button></td></tr></table>';
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 404 }))));
+    watchEmbedFailures(root);
+    const dialog = document.createElement("dialog");
+    dialog.className = "mdmark-media-modal";
+    dialog.innerHTML = '<div class="mdmark-media-modal-stage"><video src="files/a.mp4"></video></div>';
+    root.append(dialog);
+    const video = dialog.querySelector("video");
+    const button = root.querySelector("button");
+    // 実行
+    video?.dispatchEvent(new Event("error"));
+    video?.dispatchEvent(new Event("error"));
+    await vi.waitFor(() => expect(root.querySelectorAll(".embed-warning")).toHaveLength(1));
+    // 検証
+    expect(button?.nextElementSibling?.textContent).toBe("ファイルが見つかりません。本文のパス: files/a.mp4");
     vi.unstubAllGlobals();
   });
 });

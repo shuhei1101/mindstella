@@ -48,6 +48,7 @@ directory: |-
             remove_network_look.py     設定の display から network_look を削除する変換
             remove_preview_port.py     設定から preview を削除する変換
               rename_source_config.py    配信の設定 dev-docs.yaml を project-index.yaml へ改名する変換
+            choice_notes_to_threads.py 案の選択の一言をスレッドへ移す変換
       schemas/
         migration-steps.schema.json    steps.yaml の構造
       scripts/
@@ -97,4 +98,5 @@ notes:
   プレビューの配信の設定を削除する手順: '`migrations/v0.14.0/steps.yaml` の 5 つ目に `call`（`script: remove_preview_port`、`destructive: true`）を並べる。`scripts/remove_preview_port.py` が `migrate(root)` を持ち（モジュール構成『remove_preview_port.py』）、単体テストは `tests/unit/scripts/test_remove_preview_port.py` に置く。`schemas/settings.schema.json` から `preview` を外す。プラグインのバージョンは v0.14.0 のまま。変換はプラグインの `store.py` を読まず、このバージョンの形式を自分で組み立てる'
   確認済みを削除する手順: '`migrations/v0.14.0/steps.yaml` の 6 つ目に `call`（`script: remove_confirmed`、`destructive: true`）を並べる。`scripts/remove_confirmed.py` が `migrate(root)` を持ち（モジュール構成『remove_confirmed.py』）、単体テストは `tests/unit/scripts/test_remove_confirmed.py` に置く。`schemas/settings.schema.json` から `confirm_on_comment` を外す。プラグインのバージョンは v0.14.0 のまま。変換はプラグインの `history.py` を読まず、このバージョンの形式を自分で組み立てる'
   配信の設定を改名する手順: '`migrations/v0.14.0/steps.yaml` の 7 つ目に `call`（`script: rename_source_config`、`destructive: true`）を並べる。`scripts/rename_source_config.py` が `migrate(root)` を持ち（モジュール構成『rename_source_config.py』）、単体テストは `tests/unit/scripts/test_rename_source_config.py` に置く。プラグインのバージョンは v0.14.0 のまま。端末の設定の行の `config` は、移し替えの後に『ワークスペースの作成』が付け替える'
+  案の選択の一言をスレッドへ移す手順: '`migrations/v0.14.0/steps.yaml` の 8 つ目に `call`（`script: choice_notes_to_threads`、`destructive: true`）を並べる。`scripts/choice_notes_to_threads.py` が `migrate(root)` を持ち（モジュール構成『choice_notes_to_threads.py』）、単体テストは `tests/unit/scripts/test_choice_notes_to_threads.py` に配置する。`schemas/decisions.schema.json` の `user_choice` から `note` を削除する。プラグインのバージョンは v0.14.0 のまま。変換はプラグインの `comments.py`・`threads.py` を読まず、このバージョンの形式を自分で組み立てる'
 visibility: internal

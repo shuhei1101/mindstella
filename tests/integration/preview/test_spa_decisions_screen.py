@@ -10,7 +10,7 @@ from preview_edit_helpers import edit_edits, edit_items
 from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
 from preview_spa_helpers import AXE_SCRIPT, assert_below_topbar, open_spa
 from preview_favorites_helpers import assert_card_star_toggles, assert_favorites_only_chip, assert_star_column, seed_favorites, seed_prefs
-from workspace_fixtures import MakeEdit, MakeItem
+from workspace_fixtures import MakeComment, MakeEdit, MakeItem
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 
 # 押せる範囲と h1 の axe の規則を適用し、違反を返却する
@@ -158,6 +158,65 @@ def test_comment_mark_visible(page: Page, write_commented_preview: WriteReviewPr
     # 検証
     expect(page.locator("[data-card='D-2'] [title='コメント 2 件']").first).to_be_visible()
     expect(page.locator("[data-card='D-4'] [title^='コメント']")).to_have_count(0)
+
+
+# 案 A・B を持つ検討事項の案
+CHOICE_OPTIONS = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"}]
+
+
+@pytest.fixture
+def choice_mark_preview(write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> str:
+    """送信済みの選択を持つ D-1・送信前の案の選択を持つ D-2・コメントだけを持つ D-3・何も持たない D-4 のワークスペースの配信の URL を返却する。"""
+    pending = make_comment("C-1", target="D-2", choice={"key": "A"})
+    del pending["body"]
+    url, _ = write_review_preview(
+        make_item("D-1", status="未決定", options=CHOICE_OPTIONS, user_choice={"key": "B", "at": "2026-11-01T00:00:00+00:00"}),
+        make_item("D-2", status="未決定", options=CHOICE_OPTIONS),
+        make_item("D-3", status="未決定", options=CHOICE_OPTIONS),
+        make_item("D-4", status="未決定", options=CHOICE_OPTIONS),
+        comments=(pending, make_comment("C-2", target="D-3", body="案 B が気になる")),
+    )
+    return url
+
+
+@pytest.mark.parametrize(
+    ("search", "row"),
+    [
+        pytest.param("?tab=decisions&view=board", "[data-card='{id}']", id="board"),
+        pytest.param("?tab=decisions&view=table", "tr[data-id='{id}']", id="table"),
+    ],
+)
+def test_choice_mark_visible(page: Page, choice_mark_preview: str, search: str, row: str) -> None:
+    """送信前・送信済みの案の選択を持つ検討事項のカード・行にだけ、案の選択のマーカーをコメントのマーカーの前に出す（正常系）。"""
+    # 準備・実行
+    open_spa(page, choice_mark_preview, search)
+    # 検証
+    for decision_id in ("D-1", "D-2"):
+        mark = page.locator(row.format(id=decision_id)).locator("[title=案を選択済み]")
+        expect(mark).to_have_count(1)
+        expect(mark).to_be_visible()
+    for decision_id in ("D-3", "D-4"):
+        expect(page.locator(row.format(id=decision_id)).locator("[title=案を選択済み]")).to_have_count(0)
+    expect(page.locator(row.format(id="D-3")).locator("[title^='コメント']").first).to_be_visible()
+
+
+def test_choice_mark_action(page: Page, choice_mark_preview: str) -> None:
+    """詳細パネルで案を選ぶ・取り消すと、スクロールの位置を変えずにカードのマーカーだけを描き替える（正常系）。"""
+    # 準備
+    open_spa(page, choice_mark_preview, "?tab=decisions&view=board&id=D-4")
+    mark = page.locator("[data-card='D-4'] [title=案を選択済み]")
+    expect(mark).to_have_count(0)
+    detail = page.get_by_role("complementary", name="詳細")
+    before = page.evaluate("document.scrollingElement.scrollTop")
+    # 実行（選ぶ）
+    detail.get_by_role("button", name="案 A を選ぶ").click()
+    # 検証
+    expect(mark).to_have_count(1)
+    assert page.evaluate("document.scrollingElement.scrollTop") == before
+    # 実行（取り消す）
+    detail.get_by_role("button", name="案 A を選んでいます（未送信）").click()
+    # 検証
+    expect(mark).to_have_count(0)
 
 
 SHAKE_EARLY_MS = 120

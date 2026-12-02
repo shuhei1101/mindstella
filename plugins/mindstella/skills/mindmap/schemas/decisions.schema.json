@@ -192,12 +192,6 @@
               "minLength": 1,
               "description": "選んだ案の記号（その検討事項の `options` にある記号）"
             },
-            "note": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 10000,
-              "description": "選ぶときに添えた一言"
-            },
             "at": {
               "type": "string",
               "minLength": 1,

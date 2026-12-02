@@ -44,6 +44,8 @@ export type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapse
   onEditInput?: (id: string, body: string) => void;
   onEditVoiceStart?: () => void;
   onEditVoiceCancel?: () => void;
+  onEditVoicePause?: () => void;
+  onEditVoiceResume?: () => void;
   onEditVoiceDone?: () => void;
   onEditVoiceBlocked?: () => void;
   onRemove?: (id: string) => void;
@@ -97,6 +99,8 @@ export const ThreadPost = ({
   onEditInput = noop,
   onEditVoiceStart,
   onEditVoiceCancel,
+  onEditVoicePause,
+  onEditVoiceResume,
   onEditVoiceDone,
   onEditVoiceBlocked,
   onRemove = noop,
@@ -118,7 +122,7 @@ export const ThreadPost = ({
           <span className="flex-1" />
           {editing ? null : (
             <>
-              <Button variant="ghost" size="icon" aria-label={`${label}を修正`} title="修正" disabled={busy} onClick={() => onEditStart(pending.id)}>
+              <Button variant="ghost" size="icon" aria-label={`${label}を修正`} title="修正" data-focus={`edit:${pending.id}`} disabled={busy} onClick={() => onEditStart(pending.id)}>
                 <Icon name="edit" />
               </Button>
               <Button variant="ghost" size="icon" aria-label={`${label}を削除`} title="削除" pending={busy} onClick={() => onRemove(pending.id)}>
@@ -145,6 +149,8 @@ export const ThreadPost = ({
             onCancel={onEditCancel}
             onVoiceStart={onEditVoiceStart}
             onVoiceCancel={onEditVoiceCancel}
+            onVoicePause={onEditVoicePause}
+            onVoiceResume={onEditVoiceResume}
             onVoiceDone={onEditVoiceDone}
             onVoiceBlocked={onEditVoiceBlocked}
           />

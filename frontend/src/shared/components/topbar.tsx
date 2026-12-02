@@ -1,7 +1,9 @@
 // トップバー（部品設計『トップバー.tsx』）。題名・接続の状態・更新のボタン・検索の起点・変更履歴・ライト / ダーク・表示の設定・絞り込み・保存待ち・音声入力中の表示・コメントのボタンと、音声入力の通知のバー・画面を移るタブのバー・重なった ID の通知を出す
 import { type MouseEvent, type ReactNode, useEffect, useState } from "react";
 
+import { BandFold } from "@/shared/components/band-fold";
 import { DuplicateIdNotice } from "@/shared/components/duplicate-id-notice";
+import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { SessionStatusBanner, type SessionStatus } from "@/shared/components/session-status-banner";
 import { Icon, type IconName } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
@@ -28,10 +30,11 @@ export type TopbarTab = {
 };
 
 /** 音声入力中の入力欄 */
-export type TopbarVoice = { state: "recording" | "transcribing"; label: string; elapsed: number };
+export type TopbarVoice = { state: "recording" | "paused" | "transcribing"; label: string; elapsed: number };
 
 /** トップバーの下の音声入力の通知し */
-export type TopbarVoiceNotice = { kind: "discarded" | "failed"; text: string };
+/** `restorable` は読み込み直した後に残っている録音、`orphan` は行き先が無くなった残っている録音（`orphan-transcribing` はその文字起こし中、`orphan-failed` はその文字起こしの失敗）、`orphan-result` はその文字起こしの結果（`result` を持つ）、`not-saved` は録音を端末に残せない、`playback-blocked` は録音中に動画・音声の再生を押した、`stalled` は録音中に音声が届かなくなった */
+export type TopbarVoiceNotice = { kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-transcribing" | "orphan-failed" | "orphan-result" | "not-saved" | "playback-blocked" | "stalled"; text: string; result?: string };
 
 /** 変更履歴で選んだ時点 */
 export type DiffPoint = { name: string; sub: string };
@@ -82,6 +85,12 @@ export type TopbarProps = {
   /** 音声入力中の表示とバーの「入力欄を開く」を押したとき */
   onOpenVoice?: () => void;
   onDismissVoiceNotice?: () => void;
+  /** 行き先が無くなった残っている録音を文字起こしする */
+  onTranscribeVoiceNotice?: () => void;
+  /** 行き先が無くなった残っている録音を破棄する（確認のモーダルの後） */
+  onDiscardVoiceNotice?: () => void;
+  /** 文字起こしの結果をコピーする */
+  onCopyVoiceNotice?: () => void;
   /** 重なった ID と種類の名前。空でなければ、タブのバーの下に重なった ID の通知を出す */
   duplicateIds?: { id: string; kind: string }[];
   onOpenDuplicate?: (id: string) => void;
@@ -496,49 +505,93 @@ const CommentsButton = ({
   </WithTip>
 );
 
-/** 音声入力中の表示（コメントのボタンの左隣）。押すと録音中の入力欄へ移る */
+/** 音声入力中の表示の文言（ツールチップ・読み上げの名前） */
+const VOICE_TEXT = {
+  recording: { tip: (label: string) => `音声入力中: ${label}。押すと録音中の入力欄へ移動します`, name: (label: string) => `音声入力中（${label}）。録音中の入力欄へ移動` },
+  paused: { tip: (label: string) => `一時停止中: ${label}。押すと録音中の入力欄へ移動します`, name: (label: string) => `一時停止中（${label}）。録音中の入力欄へ移動` },
+  transcribing: { tip: (label: string) => `文字起こし中: ${label}。押すと入力欄へ移動します`, name: (label: string) => `文字起こし中（${label}）。入力欄へ移動` },
+} as const satisfies Record<TopbarVoice["state"], { tip: (label: string) => string; name: (label: string) => string }>;
+
+/** 音声入力中の表示（コメントのボタンの左隣）。押すと録音中の入力欄へ移る。一時停止の間は枠を戻し、一時停止のアイコンと止まった経過の時間を出す */
 const VoiceButton = ({ voice, onClick }: { voice: TopbarVoice; onClick: (() => void) | undefined }) => {
-  const recording = voice.state === "recording";
+  const text = VOICE_TEXT[voice.state];
+  const transcribing = voice.state === "transcribing";
   return (
-    <WithTip text={recording ? `音声入力中: ${voice.label}。押すと録音中の入力欄へ移動します` : `文字起こし中: ${voice.label}。押すと入力欄へ移動します`}>
+    <WithTip text={text.tip(voice.label)}>
     <button
       type="button"
-      aria-label={recording ? `音声入力中（${voice.label}）。録音中の入力欄へ移動` : `文字起こし中（${voice.label}）。入力欄へ移動`}
+      aria-label={text.name(voice.label)}
       onClick={onClick}
       className={cn(
         "relative inline-flex h-8 min-w-8 flex-none cursor-pointer items-center justify-center gap-1.5 rounded-control border bg-transparent px-2.5 text-small whitespace-nowrap text-topbar-fg hover:bg-topbar-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mark-line",
-        recording ? "border-topbar-danger" : "border-topbar-line",
+        voice.state === "recording" ? "border-topbar-danger" : "border-topbar-line",
         "max-xl:px-2 max-sm:gap-0 max-sm:px-0.5 max-xs:min-w-6",
       )}
     >
-      {recording ? <Icon name="mic" className="text-topbar-danger" /> : <Icon name="spin" className="size-3 animate-spin" />}
-      {recording ? (
+      {voice.state === "recording" ? <Icon name="mic" className="text-topbar-danger" /> : null}
+      {voice.state === "paused" ? <Icon name="pause" /> : null}
+      {transcribing ? <Icon name="spin" className="size-3 animate-spin" /> : null}
+      {transcribing ? null : (
         <span aria-hidden="true" className="font-mono text-count text-topbar-fg-2 tabular-nums max-sm:hidden">
           {formatElapsed(voice.elapsed)}
         </span>
-      ) : null}
+      )}
     </button>
     </WithTip>
   );
 };
 
-/** トップバーの下の音声入力の通知のバー。× か「入力欄を開く」を押すまで残す */
-const VoiceNoticeBand = ({ notice, onOpen, onDismiss }: { notice: TopbarVoiceNotice; onOpen: (() => void) | undefined; onDismiss: (() => void) | undefined }) => (
-  <div className="flex items-center gap-2 border-b border-border bg-muted py-1 pr-1 pl-5 text-small text-foreground max-sm:pl-2.5">
-    <Icon name="alert" className="flex-none text-st-review" />
-    <span role="status" className="min-w-0 flex-1 wrap-anywhere">
-      {notice.text}
-    </span>
-    {notice.kind === "failed" ? (
-      <Button variant="outline" className="flex-none" onClick={onOpen}>
-        入力欄を開く
-      </Button>
-    ) : null}
-    <Button variant="ghost" size="icon" className="flex-none" aria-label="閉じる" title="閉じる" onClick={onDismiss}>
-      <Icon name="x" />
-    </Button>
-  </div>
-);
+/** トップバーの下の音声入力の通知のバー。× か「入力欄を開く」を押すまで残す。残っている録音の通知は扱うまで × を出さない */
+const VoiceNoticeBand = ({ notice, onOpen, onDismiss, onTranscribe, onDiscard, onCopy }: { notice: TopbarVoiceNotice; onOpen: (() => void) | undefined; onDismiss: (() => void) | undefined; onTranscribe: (() => void) | undefined; onDiscard: (() => void) | undefined; onCopy: (() => void) | undefined }) => {
+  const [confirming, setConfirming] = useState(false);
+  const orphan = notice.kind === "orphan" || notice.kind === "orphan-transcribing" || notice.kind === "orphan-failed";
+  const pending = notice.kind === "restorable" || notice.kind === "stalled" || orphan;
+  const busy = notice.kind === "orphan-transcribing";
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted py-1 pr-1 pl-5 text-small text-foreground max-sm:pl-2.5">
+      <Icon name={(pending && notice.kind !== "orphan-failed" && notice.kind !== "stalled") || notice.kind === "playback-blocked" ? "mic" : "alert"} className={cn("flex-none", (pending && notice.kind !== "orphan-failed" && notice.kind !== "stalled") || notice.kind === "playback-blocked" ? "text-foreground" : "text-st-review")} />
+      <BandFold role="status">{notice.text}</BandFold>
+      {notice.kind === "orphan-result" && notice.result !== undefined ? (
+        <span className="flex min-w-0 basis-full items-start gap-1 pl-6 max-sm:pl-0">
+          <span className="min-w-0 flex-1 rounded-control border border-border bg-card px-2 py-1 wrap-anywhere whitespace-pre-wrap">{notice.result}</span>
+          <Button variant="ghost" size="icon" className="flex-none" aria-label="文字起こしの結果をコピー" title="文字起こしの結果をコピー" onClick={onCopy}>
+            <Icon name="copy" />
+          </Button>
+        </span>
+      ) : null}
+      {notice.kind === "failed" || notice.kind === "restorable" || notice.kind === "stalled" ? (
+        <Button variant="outline" className="flex-none" onClick={onOpen}>
+          入力欄を開く
+        </Button>
+      ) : null}
+      {orphan ? (
+        <span className="flex flex-none gap-2 max-sm:basis-full max-sm:justify-end">
+          <Button variant="outline" disabled={busy} className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100" onClick={() => setConfirming(true)}>
+            破棄
+          </Button>
+          <Button disabled={busy} aria-busy={busy} className="disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-busy:disabled:cursor-progress" onClick={onTranscribe}>
+            {busy ? <Icon name="spin" className="animate-spin" /> : null}
+            {busy ? "文字起こし中" : "文字起こし"}
+          </Button>
+        </span>
+      ) : null}
+      {pending ? null : (
+        <Button variant="ghost" size="icon" className="flex-none" aria-label="閉じる" title="閉じる" onClick={onDismiss}>
+          <Icon name="x" />
+        </Button>
+      )}
+      <VoiceCancelDialog
+        variant="discard"
+        open={confirming}
+        onOpenChange={setConfirming}
+        onConfirm={() => {
+          setConfirming(false);
+          onDiscard?.();
+        }}
+      />
+    </div>
+  );
+};
 
 /** ライト / ダークの切り替え */
 const ThemeButton = ({ fit, theme, onChange }: { fit: Fit; theme: Theme; onChange: ((theme: Theme) => void) | undefined }) => {
@@ -664,7 +717,7 @@ export const Topbar = (props: TopbarProps) => {
         ) : null}
         <ThemeButton fit={fit} theme={theme} onChange={props.onThemeChange} />
       </header>
-      {voiceNotice === null ? null : <VoiceNoticeBand notice={voiceNotice} onOpen={props.onOpenVoice} onDismiss={props.onDismissVoiceNotice} />}
+      {voiceNotice === null ? null : <VoiceNoticeBand notice={voiceNotice} onOpen={props.onOpenVoice} onDismiss={props.onDismissVoiceNotice} onTranscribe={props.onTranscribeVoiceNotice} onDiscard={props.onDiscardVoiceNotice} onCopy={props.onCopyVoiceNotice} />}
       <TabBar tabs={tabs} current={current} onNavigate={props.onNavigate} />
       <SessionStatusSlot {...props} />
       <DuplicateIdNotice ids={duplicateIds} onOpen={props.onOpenDuplicate} onClose={props.onCloseDuplicate} />

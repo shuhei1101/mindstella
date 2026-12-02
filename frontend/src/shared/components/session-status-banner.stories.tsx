@@ -1,6 +1,6 @@
 // MindStella のセッションの状態のバーのストーリー（状態ごと）
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { SessionStatusBanner } from "@/shared/components/session-status-banner";
 
@@ -50,7 +50,7 @@ export const LongText: Story = {
 /** 理由が空。見出しと「再起動」のボタンだけを出す */
 export const Empty: Story = { args: { status: { kind: "failed", reason: "", retrying: false } } };
 
-/** 幅 390px。本文を折り返し、「再起動」のボタンを右に残す */
+/** 幅 390px。見出しと本文を 1 行に折りたたみ、開閉のボタンと「再起動」のボタンを右に残す */
 export const Narrow: Story = {
   args: { status: { kind: "failed", reason: REASON, retrying: false } },
   parameters: {
@@ -59,4 +59,13 @@ export const Narrow: Story = {
     },
   },
   globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 幅 390px で本文の全文を開いた。見出しと本文を折り返し、開閉のボタンで 1 行に戻す */
+export const NarrowExpanded: Story = {
+  ...Narrow,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "通知の全文を表示" }));
+    await expect(within(canvasElement).getByRole("button", { name: "通知を折りたたむ" })).toHaveAttribute("aria-expanded", "true");
+  },
 };

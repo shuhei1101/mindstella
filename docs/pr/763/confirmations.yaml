@@ -1,0 +1,25 @@
+confirmations:
+  - topic: 使用中のアカウントと切り替えの操作を配置する場所
+    decision: 'A: 設定の画面の末尾に「MindStella のセッション」の区画を追加する'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 14265f13
+    thread: https://github.com/shuhei1101/mindstella/pull/763#discussion_r4747459420
+  - topic: 切り替えのフォームを開く契機
+    decision: 'A: 「アカウント切り替え」を押したときだけ区画の中に開き、再起動を受け付けたら閉じる'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 14265f13
+    thread: https://github.com/shuhei1101/mindstella/pull/763#discussion_r4747460299
+  - topic: 切り替え先のアカウントがあるかの判定
+    decision: A（フォルダが端末にあるかで判定し、借りられないときは前のアカウントで起動し直して切り替えの失敗を画面に出す）
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 1f2e36a2
+    thread: https://github.com/shuhei1101/mindstella/pull/763#discussion_r4749500549
+  - topic: 切り替えの失敗の警告の出し方と文言
+    decision: A（「MindStella のセッション」の区画の中だけに「切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。」と理由を出し、次の再起動まで出し続ける）
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 83f4cd52
+    thread: https://github.com/shuhei1101/mindstella/pull/763#discussion_r4751670516

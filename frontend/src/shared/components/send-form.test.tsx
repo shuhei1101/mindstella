@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { type ComponentProps, useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 
-import { SendForm } from "@/shared/components/send-form";
+import { SendForm, type VoicePhase } from "@/shared/components/send-form";
 
 // 「レビューに追加」の後のフォーカスの移動先（テストごとに書き換える）
 const focusTarget = vi.hoisted((): { current: "input" | "submit" } => ({ current: "input" }));
@@ -68,14 +69,22 @@ describe("SendForm", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] i')).toHaveLength(2);
     expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus();
-    expect(screen.getByRole("button", { name: "キャンセル" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "一時停止" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "文字起こし" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "レビューに追加" })).toBeNull();
     expect(screen.getByText("1:12")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("status")).toHaveTextContent("録音中");
     rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="transcribing" onSubmit={vi.fn()} onInput={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "キャンセル" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "一時停止" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "文字起こし中" })).toBeDisabled();
     expect(screen.getByRole("textbox")).toHaveAttribute("readonly");
+    rerender(<SendForm target="D-1" loc={null} body="" status="idle" voice="paused" elapsed={72} levels={[0.2, 0.8]} onSubmit={vi.fn()} onInput={vi.fn()} />);
+    const names = within(screen.getByRole("button", { name: "文字起こし" }).parentElement as HTMLElement).getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual(["録音を取り消す", "再開", "文字起こし"]);
+    expect(screen.getByText("1:12")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("一時停止中");
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] i')).toHaveLength(2);
   });
 
   // 音声入力のイベント（正常系）
@@ -83,22 +92,59 @@ describe("SendForm", () => {
     // 準備
     const onVoiceStart = vi.fn();
     const onVoiceCancel = vi.fn();
+    const onVoicePause = vi.fn();
+    const onVoiceResume = vi.fn();
     const onVoiceDone = vi.fn();
     const onVoiceBlocked = vi.fn();
-    const handlers = { onVoiceStart, onVoiceCancel, onVoiceDone, onVoiceBlocked, onSubmit: vi.fn(), onInput: vi.fn() };
+    const handlers = { onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, onSubmit: vi.fn(), onInput: vi.fn() };
     const { rerender } = render(<SendForm target="D-1" loc={null} body="" status="idle" voice="idle" {...handlers} />);
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "音声で入力" }));
     rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="recording" {...handlers} />);
-    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    await userEvent.click(screen.getByRole("button", { name: "一時停止" }));
+    await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
+    rerender(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="paused" {...handlers} />);
+    await userEvent.click(screen.getByRole("button", { name: "再開" }));
+    // 実行: 確認のモーダルで「キャンセル」
+    await userEvent.click(screen.getByRole("button", { name: "録音を取り消す" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "録音を取り消しますか" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "キャンセル" }));
+    // 検証
+    expect(onVoiceCancel).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "録音を取り消す" })).toHaveFocus());
+    // 実行: 確認のモーダルで「録音を取り消す」
+    await userEvent.click(screen.getByRole("button", { name: "録音を取り消す" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "録音を取り消す" }));
     await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
     rerender(<SendForm target="D-1" loc={null} body="" status="idle" voice="disabled" voiceReason="理由" {...handlers} />);
     await userEvent.click(screen.getByRole("button", { name: "音声で入力" }));
     // 検証
     expect(onVoiceStart).toHaveBeenCalledTimes(1);
+    expect(onVoicePause).toHaveBeenCalledTimes(1);
+    expect(onVoiceResume).toHaveBeenCalledTimes(1);
     expect(onVoiceCancel).toHaveBeenCalledTimes(1);
-    expect(onVoiceDone).toHaveBeenCalledWith("D-1", null, "確認: ");
+    expect(onVoiceDone).toHaveBeenNthCalledWith(1, "D-1", null, "確認: ");
+    expect(onVoiceDone).toHaveBeenNthCalledWith(2, "D-1", null, "確認: ");
     expect(onVoiceBlocked).toHaveBeenCalledTimes(1);
+  });
+
+  // 一時停止・再開を押した位置にフォーカスが残る（正常系）
+  test("send_form_when_pause_resume_focus", async () => {
+    // 準備: voice を使う側の状態に持つ台
+    const Stage = (props: Omit<ComponentProps<typeof SendForm>, "voice">) => {
+      const [voice, setVoice] = useState<VoicePhase>("recording");
+      return <SendForm {...props} voice={voice} onVoicePause={() => setVoice("paused")} onVoiceResume={() => setVoice("recording")} />;
+    };
+    render(<Stage target="D-1" loc={null} body="" status="idle" onSubmit={vi.fn()} onInput={vi.fn()} />);
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "一時停止" }));
+    // 検証
+    expect(screen.getByRole("button", { name: "再開" })).toHaveFocus();
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "再開" }));
+    // 検証
+    expect(screen.getByRole("button", { name: "一時停止" })).toHaveFocus();
   });
 
   // 録音を終えたら入力欄へフォーカスを戻す（正常系）
@@ -151,5 +197,29 @@ describe("SendForm", () => {
     const focused = expected === "submit" ? screen.getByRole("button", { name: "レビューに追加" }) : screen.getByRole("textbox");
     expect(focused).toHaveFocus();
     focusTarget.current = "input";
+  });
+  // 残っている録音の入力欄で、破棄の確認と ✓ を出す（正常系）
+  test.each([
+    ["discard", "録音を破棄"],
+    ["keep", "キャンセル"],
+    ["done", null],
+  ] as const)("send_form_when_restored (%s)", async (_case, choice) => {
+    // 準備
+    const onVoiceCancel = vi.fn();
+    const onVoiceDone = vi.fn();
+    render(<SendForm target="D-1" loc={null} body="確認: " status="idle" voice="restored" elapsed={42} onVoiceCancel={onVoiceCancel} onVoiceDone={onVoiceDone} onSubmit={vi.fn()} onInput={vi.fn()} />);
+    // 実行
+    if (choice === null) {
+      await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
+    } else {
+      await userEvent.click(screen.getByRole("button", { name: "残っている録音を破棄" }));
+      const dialog = await screen.findByRole("alertdialog", { name: "残っている録音を破棄しますか" });
+      await userEvent.click(within(dialog).getByRole("button", { name: choice }));
+    }
+    // 検証
+    expect(screen.getByText(/残っている録音（0:42）があります。/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "一時停止" })).toBeNull();
+    expect(onVoiceCancel).toHaveBeenCalledTimes(choice === "録音を破棄" ? 1 : 0);
+    expect(onVoiceDone).toHaveBeenCalledTimes(choice === null ? 1 : 0);
   });
 });

@@ -499,5 +499,49 @@ requirements:
     overflow: 上限を過ぎたら終わりを待つのをやめ、失敗の理由 `timeout` で『配信のフックの失敗の通知』を呼ぶ。フックのプロセスは止めない
     refs:
       - IF-652-1#
+  - id: NFR-37
+    name: 端末に残す録音の大きさの上限
+    english_name: recording_persist_size_limit
+    category: 性能
+    external_constraint: 戻した録音は『音声の文字起こし』へ 1 回で送信するため、NFR-22『録音の大きさの上限』を超えると文字起こしできない
+    source_kind: 外部 API の制限
+    source: API-489-2#
+    value: '80000000'
+    unit: バイト（端末に残す 1 つの録音の断片の合計）
+    rationale: 'NFR-22 と同じ値にする。これを超えて残しても文字起こしできない。作業 PR #778 の PoC の実測（iPad の Safari、約 27 KB／秒）では約 49 分分で、残した録音を扱うまで新規の録音を始めないため、残る録音は開いているタブの数までに限られ、ブラウザの保存領域の割り当てに対して小さい'
+    measurement: 合計が上限を超える断片を渡し、その断片から残さずに通知を出すことを単体テストで確かめる
+    overflow: 超える断片からは端末に残さず、録音は続けて、端末に残せないことをトップバーの下の帯に出す。それまでに残した断片は削除しない
+    refs:
+      - IF-489-70#
+      - SC-489-45#
+  - id: NFR-38
+    name: 録音の途切れの待ち時間
+    english_name: recording_stall_wait
+    category: 耐障害
+    external_constraint: iPad の Safari では、録音中に再生した音声・動画の再生が終わると、マイクのトラックと MediaRecorder が録音中のまま、イベントを出さずに区切った音声（`dataavailable`）が届かなくなる。区切る間隔は `MediaRecorder.start(timeslice)` に渡す 1000 ミリ秒
+    source_kind: 実行基盤の制限
+    source: https://github.com/shuhei1101/mindstella/pull/783#discussion_r4759334136
+    value: '10000'
+    unit: ミリ秒（録音中に区切った音声が届かない時間。録音の開始・再開と、区切った音声を受け取るたびに数え直し、一時停止の間は数えない）
+    rationale: 区切った音声が届かないことは、ブラウザの録音が止まったこと（ハング）の検知で、待つ相手の応答時間ではない。区切る間隔 1000 ミリ秒の 10 倍（自分の処理の完了を待つだけの待ちの既定）にする。途切れても途切れるまでの音声は残すため、待つ間に失う録音は最大 10 秒分
+    measurement: 偽の録音と偽の時計で、区切った音声を 9999 ミリ秒・10000 ミリ秒止めたときに途切れとするかを単体テストで確かめる（モジュール構成『voice-store』の `test_start_voice_when_stalled`）。実機では iPad の Safari で、録音中に再生バーの ▶ で音声を再生して終わらせ、10 秒後に通知が出ることを確かめる
+    overflow: 超えたら途切れとし、`MediaRecorder` を止めて途切れるまでの区切った音声を残し、再開を持たない段階に移して、トップバーの下の音声入力の通知のバーに途切れたことを出す（インターフェース定義『プレビューを開く』の制約「録音の途切れ」）
+    refs:
+      - IF-489-70#
+      - SC-489-45#
+  - id: NFR-39
+    name: 閉じた書き換えの通知の作り直しの間隔
+    english_name: events_reopen_interval
+    category: 可用性
+    external_constraint: '`EventSource` は、通信の失敗では自分で再接続するが、再接続の要求が 200 以外（常駐サーバーを立ち上げ直してワークスペースを配り始める前の 404 など）を返すと閉じて、再接続しない（HTML Living Standard の Server-sent events）'
+    source_kind: 実行基盤の制限
+    source: https://html.spec.whatwg.org/multipage/server-sent-events.html#sse-processing-model
+    value: '3000'
+    unit: ミリ秒（`EventSource` が閉じてから作り直すまで。作り直しが閉じるたびに同じ間隔で繰り返し、回数の上限を持たない）
+    rationale: 作り直しは手元の常駐サーバーへの読み取りだけの `GET` で、冪等で負荷は小さい。間隔は `EventSource` が自分で再接続するときの既定の待ち（ブラウザの既定の 3 秒）にそろえ、閉じたときも通信の失敗のときも同じ間隔で戻るようにする。待つ相手がいる限り止めず、回数の上限は持たない（切れている間はトップバーに接続が切れたことを出し続ける）
+    measurement: 偽の `EventSource` と偽の時計で、閉じてから 2999 ミリ秒では作り直さず、3000 ミリ秒で作り直すことを単体テストで確かめる（モジュール構成『events-client』の `test_connect_events_when_closed`）
+    overflow: 作り直した `EventSource` も閉じたら、同じ間隔を空けてまた作り直す。開いたら接続の状態をつながっているに戻し、記録を再読み込みする
+    refs:
+      - IF-489-70#
 lead: mindstella が外部の制約から逆算して決める値。
 visibility: internal

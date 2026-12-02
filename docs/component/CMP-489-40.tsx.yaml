@@ -18,7 +18,7 @@ states:
     args:
       - name: format
         value: html
-lead: 資料のカード・ボードのカードと詳細のヘッダーで、種類の右に置く本文の形式の札。Markdown の資料は `MD`、HTML の資料は `HTML` を等幅の文字で出し、HTML は地の面を敷いて一覧で拾いやすくする。
+lead: 資料のカード・ボードのカードで、種類の右に置く本文の形式の札。Markdown の資料は `MD`、HTML の資料は `HTML` を等幅の文字で出し、HTML は地の面を敷いて一覧で拾いやすくする。
 args:
   - name: format
     type: 列挙

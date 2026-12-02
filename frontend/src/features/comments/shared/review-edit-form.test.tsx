@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
@@ -15,7 +15,9 @@ describe("ReviewEditForm", () => {
     const onVoiceStart = vi.fn();
     const onVoiceDone = vi.fn();
     const onVoiceCancel = vi.fn();
-    const handlers = { onVoiceStart, onVoiceDone, onVoiceCancel };
+    const onVoicePause = vi.fn();
+    const onVoiceResume = vi.fn();
+    const handlers = { onVoiceStart, onVoiceDone, onVoiceCancel, onVoicePause, onVoiceResume };
     const { rerender } = render(<ReviewEditForm {...base} {...handlers} voice="idle" />);
     // 実行
     await user.click(screen.getByRole("button", { name: "音声で入力" }));
@@ -23,13 +25,24 @@ describe("ReviewEditForm", () => {
     expect(onVoiceStart).toHaveBeenCalledTimes(1);
     // 準備
     rerender(<ReviewEditForm {...base} {...handlers} voice="recording" elapsed={3} levels={[0.5]} />);
-    // 検証
+    // 検証: 「キャンセル」「修正」の代わりに一時停止と ✓（どちらも修正の入力の大きさ）
     expect(screen.queryByRole("button", { name: "修正" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "キャンセル" })).toBeNull();
+    for (const name of ["一時停止", "文字起こし"]) expect(screen.getByRole("button", { name })).toHaveClass("size-8", "pointer-coarse:size-11");
     // 実行
     await user.click(screen.getByRole("button", { name: "文字起こし" }));
-    await user.click(screen.getByRole("button", { name: "キャンセル" }));
+    await user.click(screen.getByRole("button", { name: "一時停止" }));
     // 検証
     expect(onVoiceDone).toHaveBeenCalledTimes(1);
+    expect(onVoicePause).toHaveBeenCalledTimes(1);
+    // 準備
+    rerender(<ReviewEditForm {...base} {...handlers} voice="paused" elapsed={3} levels={[0.5]} />);
+    // 実行
+    await user.click(screen.getByRole("button", { name: "再開" }));
+    await user.click(screen.getByRole("button", { name: "録音を取り消す" }));
+    await user.click(within(await screen.findByRole("alertdialog", { name: "録音を取り消しますか" })).getByRole("button", { name: "録音を取り消す" }));
+    // 検証
+    expect(onVoiceResume).toHaveBeenCalledTimes(1);
     expect(onVoiceCancel).toHaveBeenCalledTimes(1);
     // 準備
     rerender(<ReviewEditForm {...base} {...handlers} body="確認: 案 A にする" voice="idle" voiceStatus="inserted" />);

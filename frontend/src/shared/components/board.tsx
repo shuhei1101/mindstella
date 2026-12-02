@@ -1,6 +1,7 @@
 // 状態ごとの列にカードを並べたボードと、項目のカード
 import { useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefCallback } from "react";
 
+import { ChoiceMark } from "@/shared/components/choice-mark";
 import { CommentMark } from "@/shared/components/comment-mark";
 import { DiffMark, type DiffMarks } from "@/shared/components/diff-mark";
 import { FavoriteToggle } from "@/shared/components/favorite-toggle";
@@ -156,6 +157,8 @@ export type ItemCardProps = {
   selected: boolean;
   marks: DiffMarks | undefined;
   comments: Record<string, number>;
+  /** 利用者が案を選んだ検討事項の ID。含む項目に案の選択のマーカーを出す */
+  chosen?: ReadonlySet<string>;
   edit: ScreenEdit | null;
   onOpen: (id: string) => void;
   /** 引き渡すとタグを並べ、押したタグを絞り込みに加える */
@@ -164,7 +167,7 @@ export type ItemCardProps = {
   favorite?: { on: boolean; onToggle: () => void; disabled?: boolean };
 };
 
-export const ItemCard = ({ index, lookup, item, meta, links, selected, marks, comments, edit, onOpen, onSelectTag, favorite }: ItemCardProps) => {
+export const ItemCard = ({ index, lookup, item, meta, links, selected, marks, comments, chosen, edit, onOpen, onSelectTag, favorite }: ItemCardProps) => {
   const mark = marks?.[item.id];
   const pending = edit?.marks[item.id];
   const count = comments[item.id] ?? 0;
@@ -197,9 +200,10 @@ export const ItemCard = ({ index, lookup, item, meta, links, selected, marks, co
           <TagList values={item.tags} onSelect={onSelectTag} />
         </span>
       ) : null}
-      {count > 0 ? (
-        <span className="flex justify-end">
-          <CommentMark count={count} />
+      {count > 0 || chosen?.has(item.id) === true ? (
+        <span className="flex justify-end gap-1">
+          {chosen?.has(item.id) === true ? <ChoiceMark /> : null}
+          {count > 0 ? <CommentMark count={count} /> : null}
         </span>
       ) : null}
     </div>

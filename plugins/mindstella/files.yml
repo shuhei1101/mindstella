@@ -240,6 +240,15 @@ files:
   related:
   - to: MOD-752-1
     type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/choice_notes_to_threads.py
+  name: 案の選択の一言をスレッドへ移す変換
+  description: 案の選択の一言を、送信済みはその検討事項へのスレッドの書き込みに、レビュー中は新規スレッドの書き込みに移して削除する。v0.14.0 の変換を変更するときに参照する。
+  tags:
+  - topic:移行
+  - topic:スレッド
+  related:
+  - to: MOD-757-1
+    type: implements
 - path: skills/mindmap/migrations/v0.14.0/scripts/remove_discussion_keys.py
   name: 議論のキーを削除する変換
   description: 設定から削除するキーを削除し、項目の対象・カテゴリーをタグへ、属性・観点・確かさを本文へ移す。v0.14.0 の変換を変更するときに読む。

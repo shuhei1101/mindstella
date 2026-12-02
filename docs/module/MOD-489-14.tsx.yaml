@@ -46,12 +46,6 @@ components:
         condition: 3 件の書き込みを持つ TH-1 を開く
         mock: MSW・要素の大きさの差し替え
         expected: 3 件目の書き込みにフォーカスがあり、並びの `scrollTop` がその書き込みの先頭の位置、1・2 件目にだけ `fold` が渡る
-      - name: test_thread_view_when_title_collapsed
-        case: 正常
-        summary: スクロールしたらタイトルを 1 行にする
-        condition: 並びの `scrollTop` を 0 → 120 → 0 に変えて `scroll` を送る
-        mock: MSW・`requestAnimationFrame` の差し替え
-        expected: タイトルの `data-collapsed` が 無い → ある → 無い
       - name: test_thread_view_when_open_post
         case: 正常
         summary: 書き込みの ID のリンクで開いたときは最新の書き込みへ移らない
@@ -82,12 +76,19 @@ components:
         condition: '`PATCH /api/threads/TH-1` が 409（`detail` あり）で「クローズにする」を押し、続けてもう一度押す'
         mock: MSW
         expected: '`role="alert"` に「クローズにできませんでした。{detail}」が出て `onClosed` が呼ばれず、もう一度押すと送信の前に理由が消える'
+      - name: test_thread_view_when_fonts_ready
+        case: 正常
+        summary: フォントを読み終えたら、利用者が並びを操作していなければ最新の書き込みへ合わせ直す
+        condition: '`parametrize`: 3 件の書き込みを持つ TH-1 を開いて並びの `scrollTop` を 100 にし、操作なし / `wheel` を送った後で `document.fonts.ready` を解決する'
+        mock: MSW・要素の大きさの差し替え・`document.fonts.ready`
+        expected: 並びの `scrollTop` が 400（3 件目の先頭の位置）/ 100 のまま
     container: frontend/src/features/comments/thread/thread-view.tsx
 notes:
   単体テスト: 同じフォルダの `thread-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  修正の入力の音声入力: '書き換えている行を `{id, body, error}` で持ち、初めの値は `voiceEditingOf("thread")` の ID にする。書き換えている行に `useVoiceInput`（`key` は `review:{ID}`、向けた先は `{review: ID, thread, target}`、開く画面は `thread`）を使い、`ThreadPost` へ `editBody` と音声の props・イベントを渡す。返信の入力の `useVoiceInput` とは別の `key` で、同時に 1 つだけ録音する。単体テストに `test_thread_view_when_edit_voice` を追加する'
+  修正の入力の音声入力: '書き換えている行を `{id, body, error}` で持ち、初めの値は `voiceEditingOf("thread")` の ID にする。書き換えている行に `useVoiceInput`（`key` は `review:{ID}`、向けた先は `{review: ID, thread, target}`、開く画面は `thread`）を使い、`ThreadPost` へ `editBody` と音声の props・イベント（`onEditVoicePause`・`onEditVoiceResume` を含む）を渡す。「修正」で修正できたときと、`useVoiceInput` の `onEdited` では、書き換えている行を閉じた後にその書き込みの `[data-focus="edit:{ID}"]` へフォーカスを移す（詳細パネルと同じ行き先）。返信の入力の `useVoiceInput` とは別の `key` で、同時に 1 つだけ録音する。単体テストに `test_thread_view_when_edit_voice` を追加し、設定の挙動が `review` で ✓ を押すと `PATCH /api/comments/{ID}` が 1 回呼ばれ、修正の入力が閉じてその書き込みの修正のアイコンにフォーカスがあること、「修正」を押して閉じたときも同じアイコンにフォーカスがあることを確かめる'
   書き込みの幅: 書き込みの並び（`ol`）は列を `grid-cols-1`（`repeat(1, minmax(0, 1fr))`。Tailwind の任意値は lint が禁じる） にし、並びが書き込みの中の幅の広い表・コードブロックに合わせて広がらないようにする（#619）。書き込みの `article` にも `min-w-0` を付ける（モジュール構成『thread-post』）。単体テストに `test_thread_view_when_wide_table` を追加し、並びがそのクラスを持つことを確かめる
-  タイトルと最新の書き込み: '見出しのタイトルは `ThreadTitle`（モジュール構成『thread-title』）で描き、書き込みの並びのスクロール領域の `scrollTop` が 0 より大きい間だけ `collapsed` を真にする（`scroll` を `requestAnimationFrame` で 1 コマに 1 回読む。#372）。送信した書き込みのうち最後の 1 件以外に `fold` を渡す。スレッドを開いた直後（書き込みの ID を持たずに開いたとき。書き込みの ID のリンクは `requestPost`（`thread-ids.ts`）で開く書き込みを控え、画面は開いたときに `takeRequestedPost` で取り出して、控えがあれば最新の書き込みへ移さない）、描いた後に最新の送信した書き込みの先頭を並びの上端に合わせる位置（その位置が一番下を超えるときは一番下）へ `scrollTop` を設定し、その書き込みの `article`（`tabIndex={-1}`）へ `focus({preventScroll: true})` する（#374）'
-  見出しのタイトルの幅と開いた直後の位置: 見出しの `h2` は grid の子のため `min-w-0` を付ける（付けないと、`line-clamp-2` のタイトルが 1 行の幅を最小の幅にして列が広がり、折り返さず右端を超える）。状態の札はタイトルの 1 行目と同じ高さに配置する（`items-start`）。開いた直後に最新の書き込みへ移すとき、最新の書き込みが最初の書き込みなら `scrollTop` を 0 にし、並びの一番上のままにする（見出しのタイトルを 2 行の省略で出す）
+  タイトルと最新の書き込み: '見出しのタイトルは `ThreadTitle`（モジュール構成『thread-title』）で描く（書き込みの並びのスクロールの位置は指定しない）。送信した書き込みのうち最後の 1 件以外に `fold` を渡す。スレッドを開いた直後（書き込みの ID を持たずに開いたとき。書き込みの ID のリンクは `requestPost`（`thread-ids.ts`）で開く書き込みを控え、画面は開いたときに `takeRequestedPost` で取り出して、控えがあれば最新の書き込みへ移さない）、描いた後に最新の送信した書き込みの先頭を並びの上端に合わせる位置（その位置が一番下を超えるときは一番下）へ `scrollTop` を設定し、その書き込みの `article`（`tabIndex={-1}`）へ `focus({preventScroll: true})` する（#374）。フォントを読み終えると書き込みの高さが変わるため、`document.fonts.ready` の後に、並びへの利用者の操作（`wheel`・`touchstart`・`pointerdown`・`keydown`）がまだ無ければ同じ位置へ合わせ直す（`document.fonts` を持たない環境では合わせ直さない）。見出しのタイトルが 1 行に収まるかは部品が描画の前に測るため（モジュール構成『thread-title』）、合わせた後に見出しの高さは変わらない'
+  見出しのタイトルの幅と開いた直後の位置: 見出しの `h2` は grid の子のため `min-w-0` を付ける（付けないと、`truncate` のタイトルが全文の 1 行の幅を最小の幅にして列が広がり、末尾を「…」にせず右端を超える）。状態の札はタイトルの 1 行目と同じ高さに配置する（`items-start`。全文を開いて複数行になったときと、下の行に「続きを表示」を出したときも、札を 1 行目にそろえる）。開いた直後に最新の書き込みへ移すとき、最新の書き込みが最初の書き込みなら `scrollTop` を 0 にし、並びの一番上のままにする
   カードを重ねない: 削除した後の行（「コメントを削除しました。」と「元に戻す」）も、`rounded-card` と全周の枠線と背景色の組を持たせず、レビュー中の書き込みと同じ破線の左の線で示す（画面設計『スレッド』）
+  向けた項目の行: 見出しの向けた項目のボタンに `min-w-0 max-w-full` を付けてパネルの幅を超えないようにし、ID の `span` は `shrink-0 whitespace-nowrap`、タイトルの `span` は `min-w-0 truncate` にする（画面設計『スレッド』の要素「向けた項目」。#764）。単体テスト `test_thread_view_when_long_target`（長いタイトルの D-9 を向けた TH-1 を開くと、ボタンが `min-w-0`・`max-w-full`、ID の `span` が `shrink-0`・`whitespace-nowrap`、タイトルの `span` が `truncate` を持つ）を追加する
 visibility: internal

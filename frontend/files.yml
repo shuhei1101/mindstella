@@ -454,6 +454,13 @@ files:
   - tool:vitest
   - topic:sse
   - topic:テスト
+- path: src/testing/fake-voice-persist.ts
+  name: テスト用の残した録音
+  description: 録音を端末に残すアダプターを vi.mock で差し替えるときの、残した録音と書き込みのハンドル。残っている録音を確かめるテストの補助を変更するときに読む。
+  tags:
+  - tool:vitest
+  - topic:音声入力
+  - topic:テスト
 - path: src/testing/fake-wake-lock.ts
   name: テスト用の画面の消灯の抑止
   description: 'テスト用の navigator.wakeLock: 求めた回数と解いた回数を数え、断る・持たない環境も作る。画面の消灯の抑止を確かめるテストの補助を変更するときに読む。'
@@ -732,6 +739,16 @@ files:
   related:
   - to: MOD-489-44
     type: implements
+- path: src/features/settings/workspace-settings/components/session-account-field.tsx
+  name: 設定の画面の MindStella のセッションの区画
+  description: 設定の画面で、MindStella のセッションが使用中のアカウントを出し、切り替え先のアカウントと会話の引き継ぎを選んで再起動を依頼する区画。アカウントの切り替えの表示や操作を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: SCR-489-28
+    type: implements
+  - to: MOD-758-1
+    type: implements
 - path: src/features/settings/workspace-settings/form.ts
   name: 設定の画面の入力の検証
   description: 設定の画面の入力の Zod スキーマ。設定の画面の入力の検証を変更するときに参照する。
@@ -740,6 +757,28 @@ files:
   related:
   - to: MOD-489-50
     type: implements
+- path: src/features/settings/workspace-settings/use-session-account.ts
+  name: 設定の画面の MindStella のセッションのアカウントの取得と再起動
+  description: 設定の画面の MindStella のセッションの区画へ、使用中のアカウントと切り替えの再起動の依頼を指定する。アカウントの取得や再起動の依頼を変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:tanstack-query
+  related:
+  - to: MOD-758-2
+    type: implements
+  - to: IF-733-1
+    type: references
+  - to: IF-733-2
+    type: references
+- path: src/features/settings/workspace-settings/workspace-settings-screen.stories.tsx
+  name: 設定の画面のストーリー
+  description: 設定の画面のストーリー（MindStella のセッションのアカウントの切り替えと、データの量の場面）。ストーリーの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  related:
+  - to: frontend/src/features/settings/workspace-settings/workspace-settings-screen.tsx
+    type: tests
 - path: src/features/settings/workspace-settings/workspace-settings-screen.test.tsx
   name: 設定の画面の単体テスト
   description: 設定の画面の振る舞いを確かめる単体テスト。設定の画面の振る舞いや期待値を変更するときに参照する。
@@ -868,6 +907,26 @@ files:
   related:
   - to: MOD-489-63
     type: implements
+- path: src/shared/components/choice-mark.stories.tsx
+  name: 案の選択のマーカーのストーリー
+  description: 案の選択のマーカーの状態ごとの Storybook のストーリー。案の選択のマーカーの状態やストーリーを追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
+- path: src/shared/components/choice-mark.test.tsx
+  name: 案の選択のマーカーの単体テスト
+  description: 案の選択のマーカーがチェックのピルを読み上げ名つきで描くことを確かめる単体テスト。案の選択のマーカーの振る舞いを変えるときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-756-1
+    type: tests
+- path: src/shared/components/choice-mark.tsx
+  name: 案の選択のマーカー
+  description: 利用者が案を選んだ検討事項に、一覧のボード・表で出すマーカー。案の選択のマーカーを変更するときに参照する。
+  tags:
+  - tool:react
 - path: src/shared/components/comment-mark.stories.tsx
   name: コメントのマーカーのストーリー
   description: コメントのマーカーの状態ごとの Storybook のストーリー。コメントのマーカーの状態やストーリーを追加・変更するときに参照する。
@@ -974,21 +1033,6 @@ files:
   description: プリセットの保存の状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
   tags:
   - tool:react
-- path: src/shared/components/body-toc.tsx
-  name: 本文の目次
-  description: 詳細のヘッダーのボタンで開き、本文の見出しを階層つきで並べて押すとその見出しへ移る目次。目次の見た目や操作を変更するときに参照する。
-  tags:
-  - tool:react
-- path: src/shared/components/body-toc.stories.tsx
-  name: 本文の目次のストーリー
-  description: 本文の目次の状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
-  tags:
-  - tool:react
-- path: src/shared/core/body-toc.ts
-  name: 本文の目次の見出しの取り出し
-  description: 資料の本文の Markdown から、コードブロックの外の見出しを階層と見出しを指す名前つきで取り出す。目次に並べる見出しを変更するときに参照する。
-  tags:
-  - tool:react
 - path: src/features/detail/detail-panel/components/detail-supplements.tsx
   name: 詳細の本文と補足の見分け方
   description: 詳細の本文と参照・関連・経緯の欄を、タブ・折りたたみ・背景の色のどれかで分ける。本文と補足の見せ方を変更するときに参照する。
@@ -1017,22 +1061,6 @@ files:
   - tool:react
   related:
   - to: MOD-143-1
-    type: tests
-- path: src/shared/core/body-toc.test.ts
-  name: 本文の目次の見出しの取り出しの単体テスト
-  description: 本文の Markdown から見出しの階層・文字・名前を取り出す処理を確かめる単体テスト。テストを追加・修正するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-160-1
-    type: tests
-- path: src/shared/components/body-toc.test.tsx
-  name: 本文の目次の単体テスト
-  description: 本文の目次のポップオーバーの見出しの選択と Esc で閉じる操作を確かめる単体テスト。テストを追加・修正するときに参照する。
-  tags:
-  - tool:react
-  related:
-  - to: MOD-160-2
     type: tests
 - path: src/features/detail/detail-panel/components/detail-supplements.test.tsx
   name: 詳細のタブの単体テスト
@@ -1105,6 +1133,14 @@ files:
   - tool:react
   related:
   - to: MOD-489-71
+    type: implements
+- path: src/shared/components/voice-cancel-dialog.tsx
+  name: 録音の取り消しの確認
+  description: 録音を取り消すかを確認し、確認したときだけ録音を破棄するモーダル。録音の取り消しの確認を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-766-1
     type: implements
 - path: src/shared/components/html-body-diff.stories.tsx
   name: HTML の本文の差分のストーリー
@@ -2055,9 +2091,26 @@ files:
   related:
   - to: MOD-721-2
     type: implements
+- path: src/shared/hooks/use-overflows.ts
+  name: 中身のはみ出しの測定のフック
+  description: 1 行に省略・折りたたみした要素の中身が、見えている幅か高さを超えたかを測り、大きさが変わったら測り直す。省略した文の開閉のボタンを出す条件を変更するときに参照する。
+  tags:
+  - tool:react
+- path: src/shared/components/band-fold.tsx
+  name: 通知のバーの本文の折りたたみ
+  description: トップバーの下の通知・警告のバーの本文を、狭い幅では 1 行に折りたたみ、収まらないときだけ本文の横の開閉のボタンで全文を開く。通知のバーの狭い幅の見せ方を変更するときに参照する。
+  tags:
+  - tool:react
+- path: src/shared/components/band-fold.stories.tsx
+  name: React の通知のバーの本文の折りたたみのストーリー
+  description: 部品『通知のバーの本文の折りたたみ』の状態ごとの Storybook のストーリー。狭い幅の折りたたみ・開閉の表示を追加・変更するときに参照する。
+  tags:
+  - tool:storybook
+  - topic:ストーリー
+  - topic:部品
 - path: src/shared/components/thread-title.tsx
   name: スレッドの見出しのタイトル
-  description: スレッドの見出しのタイトルを、書き込みの並びが一番上のときは全文、スクロールした後は 1 行に省略して出す。見出しのタイトルの見せ方を変更するときに参照する。
+  description: スレッドの見出しのタイトルを、書き込みの並びの位置によらず 1 行に省略して出し、収まらないときだけタイトルの下の行の「続きを表示」で全文を開く。見出しのタイトルの見せ方を変更するときに参照する。
   tags:
   - tool:react
 - path: src/shared/components/thread-title.stories.tsx
@@ -2451,6 +2504,13 @@ files:
   related:
   - to: frontend/src/features/docs/docs/components/doc-cards.tsx
     type: tests
+- path: src/features/decisions/decisions/decisions-screen.stories.tsx
+  name: 検討事項の画面のストーリー
+  description: 検討事項の画面のストーリー（案の選択のマーカーとコメントのマーカー、データの量の場面）。ストーリーの状態を追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  - topic:ストーリー
 - path: src/features/docs/docs/docs-screen.stories.tsx
   name: 資料の画面のストーリー
   description: 資料の画面のストーリー。ストーリーの状態を追加・変更するときに読む。
@@ -2565,6 +2625,25 @@ files:
   - tool:react
   related:
   - to: MOD-489-49
+    type: implements
+- path: src/shared/adapters/voice-persist.browser.test.ts
+  name: 録音を端末に残すアダプターの単体テスト
+  description: 録音を IndexedDB に残して戻すアダプターの振る舞いを、Vitest のブラウザーのプロジェクト（Chromium と WebKit）で確かめる。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:vitest
+  - topic:単体テスト
+  - topic:音声入力
+  related:
+  - to: frontend/src/shared/adapters/voice-persist.ts
+    type: tests
+- path: src/shared/adapters/voice-persist.ts
+  name: 録音を端末に残すアダプター
+  description: 録音の断片と録音を始めた入力欄をブラウザの IndexedDB に残し、読み込み直した後に戻す。録音中のタブは Web Locks API でロックを持つ。端末に残す録音の書き込み・戻し方を変更するときに読む。
+  tags:
+  - topic:音声入力
+  - topic:indexeddb
+  related:
+  - to: MOD-489-255
     type: implements
 - path: src/shared/api/generated/model/blockedEdit.ts
   name: API の生成した型 blockedEdit

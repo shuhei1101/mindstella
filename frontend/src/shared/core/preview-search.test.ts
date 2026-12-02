@@ -115,18 +115,6 @@ describe("normalizeSearch", () => {
     expect(result.review).toBeUndefined();
   });
 
-  // 記録に無い項目で絞る値と、コメントの一覧を開いていないときの値（正常系）
-  test.each([
-    { patch: { panel: "comments" as const, ttarget: "D-99" }, expected: { panel: "comments", ttarget: undefined } },
-    { patch: { tab: "decisions" as const, ttarget: "D-1" }, expected: { panel: undefined, ttarget: undefined } },
-    { patch: { panel: "comments" as const, ttarget: "D-1" }, expected: { panel: "comments", ttarget: "D-1" } },
-  ])("normalize_search_when_target_missing $patch.ttarget", ({ patch, expected }) => {
-    // 実行
-    const result = normalizeSearch(search(patch), context());
-    // 検証
-    expect({ panel: result.panel, ttarget: result.ttarget }).toEqual(expected);
-  });
-
   // 無いタグ（正常系）
   test("normalize_search_when_tag_missing", () => {
     expect(normalizeSearch(search({ panel: "comments", ttag: "無いタグ" }), context()).ttag).toBeUndefined();

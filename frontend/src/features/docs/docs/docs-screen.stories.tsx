@@ -90,3 +90,12 @@ export const Many: Story = { beforeEach: prepare(MANY_DOCS, { favorites: ["A-7",
 
 /** 資料が 0 件 */
 export const Empty: Story = { beforeEach: prepare([], { favorites: ["A-1"] }) };
+
+/** 詳細パネルで A-2 を開いている間のカード。A-2 のカードを選択中の強調（枠と背景）で示す */
+export const SelectedInCards: Story = { args: { path: "/?tab=docs&sort=id&id=A-2" } };
+
+/** 詳細パネルで A-2 を開いている間の表。A-2 の行を選択中の強調（背景）で示し、固定した列も同じ背景にする */
+export const SelectedInTable: Story = { args: { path: "/?tab=docs&view=table&id=A-2" } };
+
+/** 詳細パネルで A-2 を開いている間のボード */
+export const SelectedInBoard: Story = { args: { path: "/?tab=docs&view=board&sort=id&id=A-2" } };

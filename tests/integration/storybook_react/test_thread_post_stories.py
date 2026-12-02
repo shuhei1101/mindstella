@@ -427,12 +427,12 @@ BUTTON_NAMES_JS = "(buttons) => buttons.map((button) => button.getAttribute('ari
 
 
 def test_pending_editing_recording(open_story: OpenStory) -> None:
-    """レビュー中の返信の修正の入力で録音中。「キャンセル」「修正」とマイクの位置に × と ✓ を配置し、入力欄の場所に入力欄の幅の波形、下に経過の時間を出す（正常系）。"""
+    """レビュー中の返信の修正の入力で録音中。「キャンセル」「修正」とマイクの位置に一時停止と ✓ を配置し、入力欄の場所に入力欄の幅の波形、下に経過の時間を出す（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-recording")
     # 検証
     form = page.locator("#storybook-root > article form[data-part=edit]")
-    assert form.locator("button").evaluate_all(BUTTON_NAMES_JS) == ["キャンセル", "文字起こし"]
+    assert form.locator("button").evaluate_all(BUTTON_NAMES_JS) == ["一時停止", "文字起こし"]
     wave = form.locator(".send-wave, [data-part='voice-wave']")
     assert wave.get_attribute("aria-hidden") == "true"
     assert wave.locator("i").count() == 10
@@ -442,12 +442,12 @@ def test_pending_editing_recording(open_story: OpenStory) -> None:
 
 
 def test_pending_editing_transcribing(open_story: OpenStory) -> None:
-    """修正の入力で文字起こし中。2 つのボタンを押せなくし、入力欄は読み取りだけ（正常系）。"""
+    """修正の入力で文字起こし中。一時停止と ✓ を押せなくし、入力欄は読み取りだけ（正常系）。"""
     # 準備・実行
     page = open_story("comments-threadpost--pending-editing-transcribing")
     # 検証
     form = page.locator("#storybook-root > article form[data-part=edit]")
-    assert form.get_by_role("button", name="キャンセル").is_disabled()
+    assert form.get_by_role("button", name="一時停止").is_disabled()
     assert form.get_by_role("button", name="文字起こし中").is_disabled()
     assert form.locator("textarea").get_attribute("readonly") is not None
 
@@ -544,3 +544,34 @@ def test_wide_table_post(open_story: OpenStory) -> None:
     scroller = table.evaluate("(e) => { for (let n = e; n; n = n.parentElement) { const x = getComputedStyle(n).overflowX; if (x === 'auto' || x === 'scroll') return n.scrollWidth > n.clientWidth; } return false; }")
     assert scroller is True
     _assert_fits_pane(page)
+
+
+# 修正の入力のボタンの高さを読み込む
+BUTTON_HEIGHTS_JS = "(buttons) => buttons.map((button) => button.getBoundingClientRect().height)"
+
+# 修正の入力の録音のボタンと「キャンセル」「修正」の高さ（ピクセル。タッチでない端末）
+EDIT_BUTTON_HEIGHT_PX = 32
+
+
+def test_pending_editing_paused(open_story: OpenStory) -> None:
+    """修正の入力で一時停止中。「録音を取り消す」・「再開」・✓ を「キャンセル」「修正」と同じ 32px で並べ、波形と経過の時間を止めて出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--pending-editing-paused")
+    # 検証
+    form = page.locator("#storybook-root > article form[data-part=edit]")
+    assert form.locator("button").evaluate_all(BUTTON_NAMES_JS) == ["録音を取り消す", "再開", "文字起こし"]
+    assert form.locator("button").evaluate_all(BUTTON_HEIGHTS_JS) == [EDIT_BUTTON_HEIGHT_PX] * 3
+    assert form.locator("[data-part='voice-wave']").get_attribute("data-paused") == "true"
+    assert "0:12" in form.locator("[role=status]").inner_text()
+
+
+def test_pending_editing_voice_edit_failed(open_story: OpenStory) -> None:
+    """設定の挙動が review・send で書き込みを修正できなかった。挿入した全文を入力欄に残し、理由を出して「修正」で続けられる（異常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadpost--pending-editing-voice-edit-failed")
+    # 検証
+    form = page.locator("#storybook-root > article form[data-part=edit]")
+    assert form.locator("textarea").input_value() == "確認: 案 A にするでよい"
+    assert "修正できませんでした。文字起こしの結果は入力欄に残しています。" in form.inner_text()
+    assert form.get_by_role("button", name="修正", exact=True).is_enabled()
+    assert form.locator("button").evaluate_all(BUTTON_HEIGHTS_JS) == [EDIT_BUTTON_HEIGHT_PX] * 3

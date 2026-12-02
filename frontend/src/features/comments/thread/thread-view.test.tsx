@@ -87,6 +87,22 @@ describe("ThreadView", () => {
     expect(post.closest("article")).toHaveClass("min-w-0");
   });
 
+  // 見出しの向けた項目の行をパネルの幅に収め、ID を折り返さずタイトルを省略する（正常系）
+  test("thread_view_when_long_target", async () => {
+    // 準備
+    const targeted = { threads: [{ ...unseen.threads[0], target: "D-1", target_title: "D-1の題" }] };
+    server.use(http.get("/api/threads", () => HttpResponse.json(targeted)), http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: ["TH-1-1"] })));
+    // 実行
+    renderRoute("/?panel=comments&thread=TH-1");
+    // 検証
+    await screen.findByText("どちらにしますか");
+    const button = await screen.findByRole("button", { name: /^D-1\s*D-1の題$/ });
+    const [id, title] = [...button.querySelectorAll("span")];
+    expect(button).toHaveClass("min-w-0", "max-w-full");
+    expect(id).toHaveClass("shrink-0", "whitespace-nowrap");
+    expect(title).toHaveClass("min-w-0", "truncate");
+  });
+
   // 失敗した後に呼び直さない（異常系）
   test("thread_view_when_seen_failed", async () => {
     // 準備
@@ -279,7 +295,13 @@ describe("ThreadView の修正の音声入力", () => {
     installFakeMedia();
     stubRecords({ settings: { ...RECORDS.settings, transcription: { action: "send" } } });
     const sent: unknown[] = [];
+    const edited: unknown[] = [];
     server.use(
+      http.patch("/api/comments/:id", async ({ params, request }) => {
+        const body = (await request.json()) as { body: string };
+        edited.push({ id: params["id"], ...body });
+        return HttpResponse.json({ id: params["id"], body: body.body, loc: null });
+      }),
       http.get("/api/threads", () => HttpResponse.json(unseen)),
       http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: [] })),
       http.get("/api/comments", () => HttpResponse.json({ items: [{ id: "C-1", thread: "TH-1", target: null, target_title: null, loc: null, body: "確認: ", created: "2026-11-01T00:01:00+00:00" }], drafts: [] })),
@@ -297,9 +319,19 @@ describe("ThreadView の修正の音声入力", () => {
     // 実行
     await userEvent.click(within(edit).getByRole("button", { name: "音声で入力" }));
     await userEvent.click(await within(edit).findByRole("button", { name: "文字起こし" }));
-    // 検証
-    await waitFor(() => expect(within(edit).getByRole<HTMLTextAreaElement>("textbox").value).toContain("案 A にする"));
+    // 検証: 設定の挙動が send なので、挿入した全文で書き込みを修正して修正の入力を閉じ、その書き込みの修正のアイコンへフォーカスを移す
+    await waitFor(() => expect(edited).toHaveLength(1));
+    const [first] = edited as { id: string; body: string }[];
+    expect(first?.id).toBe("C-1");
+    expect(first?.body).toContain("案 A にする");
+    await waitFor(() => expect(screen.queryByRole("textbox", { name: "TH-1 への返信の本文" })).toBeNull());
+    await waitFor(() => expect(screen.getByRole("button", { name: "TH-1 への返信を修正" })).toHaveFocus());
     expect(sent).toEqual([]);
+    // 実行: 「修正」を押して閉じたときも同じアイコンへ移す
+    await userEvent.click(screen.getByRole("button", { name: "TH-1 への返信を修正" }));
+    await userEvent.click(within((await screen.findByRole("textbox", { name: "TH-1 への返信の本文" })).closest("form") as HTMLElement).getByRole("button", { name: "修正" }));
+    // 検証
+    await waitFor(() => expect(screen.getByRole("button", { name: "TH-1 への返信を修正" })).toHaveFocus());
     removeFakeMedia();
   });
 
@@ -334,28 +366,54 @@ describe("ThreadView の修正の音声入力", () => {
     expect(["TH-1-1", "TH-1-2", "TH-1-3"].map((id) => folds.get(id) === true)).toEqual([true, true, false]);
   });
 
-  // スクロールしたらタイトルを 1 行にする（正常系）
-  test("thread_view_when_title_collapsed", async () => {
+  // フォントを読み終えたら、利用者が並びを操作していなければ最新の書き込みへ合わせ直す（正常系）
+  test.each([
+    { touched: false, expected: 400 },
+    { touched: true, expected: 100 },
+  ])("thread_view_when_fonts_ready（$touched）", async ({ touched, expected }) => {
     // 準備
-    server.use(http.get("/api/threads", () => HttpResponse.json(unseen)), http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-1", seen: ["TH-1-1"] })));
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      callback(0);
-      return 0;
-    });
-    renderRoute("/?panel=comments&thread=TH-1");
-    const post = await screen.findByText("どちらにしますか");
-    const scroller = post.closest("ol") as HTMLElement;
-    const title = () => document.querySelector("[data-part='thread-title']");
-    const scrollTo = (top: number) => {
-      scroller.scrollTop = top;
-      fireEvent.scroll(scroller);
+    const three = {
+      threads: [
+        {
+          ...unseen.threads[0],
+          posts: [
+            { id: "TH-1-1", author: "ai", body: "1 件目", created: "2026-11-01T00:00:00+00:00", seen: true },
+            { id: "TH-1-2", author: "user", body: "2 件目", created: "2026-11-02T00:00:00+00:00", seen: true },
+            { id: "TH-1-3", author: "ai", body: "3 件目", created: "2026-11-03T00:00:00+00:00", seen: true },
+          ],
+        },
+      ],
     };
-    // 実行・検証
-    expect(title()).not.toHaveAttribute("data-collapsed");
-    scrollTo(120);
-    await waitFor(() => expect(title()).toHaveAttribute("data-collapsed"));
-    scrollTo(0);
-    await waitFor(() => expect(title()).not.toHaveAttribute("data-collapsed"));
+    server.use(http.get("/api/threads", () => HttpResponse.json(three)));
+    vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+      return this.closest("article")?.textContent?.includes("3 件目") === true ? 400 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(300);
+    // フォントを読み終える時機をテストから決める
+    let fontsLoaded = (): void => undefined;
+    const ready = new Promise<void>((resolve) => {
+      fontsLoaded = resolve;
+    });
+    const original = document.fonts.ready;
+    Object.defineProperty(document.fonts, "ready", { value: ready, configurable: true });
+    try {
+      renderRoute("/?panel=comments&thread=TH-1");
+      const latest = (await screen.findByText("3 件目")).closest("article");
+      await waitFor(() => expect(latest).toHaveFocus());
+      const list = latest?.closest("ol") as HTMLOListElement;
+      // フォントの読み込みで並びの位置がずれた状態にする
+      list.scrollTop = 100;
+      if (touched) fireEvent.wheel(list);
+      // 実行
+      fontsLoaded();
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      // 検証
+      expect(list.scrollTop).toBe(expected);
+    } finally {
+      Object.defineProperty(document.fonts, "ready", { value: original, configurable: true });
+    }
   });
 
   // 書き込みの ID のリンクで開いたときは最新の書き込みへ移らない（正常系）

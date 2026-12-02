@@ -7,7 +7,7 @@ import json
 import re
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -17,9 +17,10 @@ import pytest
 import yaml
 
 from playwright.sync_api import Page, Route, expect
-from preview_fixture_types import BODY_WITH_DIAGRAM, WritePreview, WriteReviewPreview
-from preview_embedded_files_helpers import EMBEDDED_FILES_BODY, put_embedded_files
+from preview_fixture_types import BODY_WITH_DIAGRAM, StartVoicePreview, WritePreview, WriteReviewPreview
+from preview_embedded_files_helpers import CLIP_MP4, EMBEDDED_FILES_BODY, put_embedded_files
 from preview_spa_helpers import SPA_CONTENT_SELECTOR, SPA_RENDER_TIMEOUT_MS, open_spa, spa_url, watch_console
+from preview_voice_helpers import FAKE_MIC_SCRIPT, VOICE_TIMEOUT_MS, assert_mic_ready, start_recording, wait_transcription_status
 from workspace_fixtures import (
     PORT_ENV,
     RECORD_DIR,
@@ -446,16 +447,14 @@ def test_normal_when_option_chosen(make_workspace: MakeWorkspace, make_item: Mak
     open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
     detail = page.get_by_role("complementary", name="詳細")
     comments_button = page.locator("header button[aria-label^=コメント]")
-    # 実行（案 A を選ぶ）
+    # 実行（案 A の「選択」を押す）
     detail.get_by_role("button", name="案 A を選ぶ").click()
-    detail.get_by_role("button", name="この案を選ぶ").click()
     # 検証
     expect(detail.locator("[data-chosen]")).to_contain_text("案 A")
+    expect(detail.get_by_role("button", name="案 A を選んでいます（未送信）")).to_have_attribute("aria-pressed", "true")
     expect(comments_button).to_have_attribute("aria-label", re.compile("レビュー中 1 件"))
-    # 実行（案 B で選び直し、一言を添える）
+    # 実行（案 B の「選択」で選び直す）
     detail.get_by_role("button", name="案 B を選ぶ").click()
-    detail.get_by_role("textbox", name="一言（任意）").fill("費用を優先する")
-    detail.get_by_role("button", name="この案を選ぶ").click()
     # 検証
     expect(detail.locator("[data-chosen]")).to_have_count(1)
     expect(detail.locator("[data-chosen]")).to_contain_text("案 B")
@@ -468,7 +467,8 @@ def test_normal_when_option_chosen(make_workspace: MakeWorkspace, make_item: Mak
     expect(page.get_by_role("dialog", name="コメント").get_by_role("status").filter(has_text="1 件を送信し")).to_be_visible()
     expect(comments_button).to_have_attribute("aria-label", "コメント（レビュー中 0 件）")
     [item] = _workspace_yaml(root, "decisions.yaml")["items"]
-    assert (item["user_choice"]["key"], item["user_choice"]["note"], item["status"]) == ("B", "費用を優先する", "未決定")
+    assert (item["user_choice"]["key"], item["status"]) == ("B", "未決定")
+    assert "note" not in item["user_choice"]
     page.set_viewport_size({"width": 390, "height": 844})
     open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
     box = page.get_by_role("complementary", name="詳細").get_by_role("button", name="案 A を選ぶ").bounding_box()
@@ -826,58 +826,19 @@ def test_normal_when_display_settings(page: Page, write_review_preview: WriteRev
 def test_normal_when_comment_search_mismatched(
     page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread
 ) -> None:
-    """無いスレッド・無いタグ・無い項目を指す値と、コメントの一覧を開いていないときのコメントの値を除外して開く（正常系）。"""
+    """無いスレッド・無いタグを指す値と、コメントの一覧を開いていないときのコメントの値を除外して開く（正常系）。"""
     # 準備
     url, _ = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", tags=["画面"]),))
     # 実行
-    open_spa(page, url, "?panel=comments&thread=TH-99&ttag=無いタグ&ttarget=D-99")
+    open_spa(page, url, "?panel=comments&thread=TH-99&ttag=無いタグ")
     # 検証
     expect(page.get_by_role("dialog", name="コメント").get_by_role("group", name="スレッドの状態で絞る")).to_be_visible()
     page.wait_for_function("() => location.search === '?panel=comments'")
     # 実行
-    open_spa(page, url, "?tab=decisions&thread=TH-1&review=1&ttarget=D-1")
+    open_spa(page, url, "?tab=decisions&thread=TH-1&review=1")
     # 検証
     page.wait_for_function("() => location.search === '?tab=decisions'")
     expect(page.get_by_role("dialog", name="コメント")).to_have_count(0)
-
-
-def test_normal_when_comment_target_filtered(
-    page: Page,
-    write_review_preview: WriteReviewPreview,
-    make_item: MakeItem,
-    make_thread: MakeThread,
-    make_post: MakePost,
-    make_comment: MakeComment,
-) -> None:
-    """詳細パネルのボタンで、開いている項目で絞ったスレッドの一覧を開き、項目の絞り込みを除外する（正常系）。"""
-    # 準備
-    url, _ = write_review_preview(
-        make_item("D-1"),
-        make_item("D-2"),
-        threads=(
-            make_thread("TH-1", make_post("TH-1-1", body="D-1 の話", created="2026-10-12T01:00:00+00:00"), summary="D-1 の話", target="D-1"),
-            make_thread("TH-2", make_post("TH-2-1", body="D-2 の話", created="2026-10-12T02:00:00+00:00"), summary="D-2 の話", target="D-2"),
-        ),
-        comments=(make_comment("C-1", target="D-1", body="D-1 への新規スレッド"),),
-    )
-    open_spa(page, url, "?tab=decisions&id=D-1")
-    panel = page.get_by_role("dialog", name="コメント")
-    rows = panel.locator("li[data-thread], li[data-pending]")
-    before = page.evaluate("history.length")
-    # 実行
-    page.get_by_role("complementary", name="詳細").get_by_role("button", name="D-1 のコメントの一覧を開く").click()
-    # 検証
-    page.wait_for_function("() => location.search === '?tab=decisions&id=D-1&panel=comments&ttarget=D-1'")
-    expect(rows).to_have_count(2)
-    expect(rows.nth(0)).to_contain_text("D-1 への新規スレッド")
-    expect(rows.nth(1)).to_contain_text("D-1 の話")
-    assert page.evaluate("history.length") == before
-    # 実行
-    panel.get_by_role("button", name="項目「D-1」の絞り込みを外す").click()
-    # 検証
-    page.wait_for_function("() => !new URLSearchParams(location.search).has('ttarget')")
-    expect(rows).to_have_count(3)
-    assert page.evaluate("history.length") == before
 
 
 def test_error_when_comment_body_empty(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -1385,3 +1346,363 @@ def test_normal_when_code_blocks(make_workspace: MakeWorkspace, make_item: MakeI
     expect(panel.locator(".md button.code-copy, .md .code-lang")).to_have_count(0)
     assert errors.messages == []
     assert errors.exceptions == []
+
+
+# 表のセルの中に音声を埋め込んだ資料の本文（「今」は配置し、「無い」は配置しない）
+TABLE_CELL_MEDIA_BODY = "| 場面 | 音声 |\n| --- | --- |\n| 今 | ![今](../files/se-now.m4a) |\n| 無い | ![無い](../files/missing.m4a) |\n"
+
+
+def test_normal_when_media_in_table_cell(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """表のセルの中の再生のボタンが配信のパスを指し、押すまで要求せず、押すとダイアログで再生し、ファイルが無いときは再生のボタンの後ろに警告を出す（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": TABLE_CELL_MEDIA_BODY})
+    files = root / "files"
+    files.mkdir(parents=True, exist_ok=True)
+    (files / "se-now.m4a").write_bytes(CLIP_MP4)
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    workspace_base = urlsplit(served.data["url"]).path.rsplit("/", 1)[0]
+    requested: list[str] = []
+    page.on("request", lambda request: requested.append(urlsplit(request.url).path) if "/files/" in request.url else None)
+    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    now = panel.locator("td button.mdmark-media-open").nth(0)
+    missing = panel.locator("td button.mdmark-media-open").nth(1)
+    expect(now).to_have_attribute("data-media-src", f"{workspace_base}/files/se-now.m4a", timeout=UPDATE_TIMEOUT_MS)
+    expect(missing).to_have_attribute("data-media-src", f"{workspace_base}/files/missing.m4a")
+    # 検証（押す前は要求しない）
+    assert requested == []
+    # 実行
+    now.click()
+    # 検証
+    audio = page.locator("dialog.mdmark-media-modal audio")
+    expect(audio).to_have_attribute("src", f"{workspace_base}/files/se-now.m4a")
+    page.wait_for_function("(a) => a.readyState >= 1 && a.error === null", arg=audio.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    expect(panel.locator(".embed-warning")).to_have_count(0)
+    # 実行
+    page.keyboard.press("Escape")
+    expect(page.locator("dialog.mdmark-media-modal")).to_have_count(0)
+    missing.click()
+    # 検証
+    warning = panel.locator("td .embed-warning")
+    expect(warning).to_have_count(1, timeout=UPDATE_TIMEOUT_MS)
+    expect(warning).to_contain_text("ファイルが見つかりません。本文のパス: ../files/missing.m4a")
+    assert missing.evaluate("(button) => button.nextElementSibling?.classList.contains('embed-warning') === true")
+
+
+# 資料 A-30 の ID を持つ検討事項 D-1 の本文
+LOCATE_LINK_BODY = "資料 A-30 を参照する。\n"
+
+
+def test_normal_when_locate_in_list(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """本文のリンクで開いた資料を「一覧で場所を表示する」で、資料の画面の既定の表示形式の一覧に移して画面に入れる（正常系）。"""
+    # 準備
+    docs = [make_item(f"A-{n}", updated=f"2026-11-{31 - n:02d}T00:00:00+00:00") for n in range(1, 31)]
+    root = make_workspace(make_item("D-1", body="../docs/D-1.mark.md"), *docs, bodies={"D-1.mark.md": LOCATE_LINK_BODY})
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    open_spa(page, served.data["url"], "?tab=decisions&view=board&f.status=%E6%9C%AA%E6%B1%BA%E5%AE%9A&id=D-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 実行
+    panel.get_by_role("link", name="A-30").first.click()
+    # 検証
+    expect(page).to_have_url(re.compile(r"id=A-30"))
+    params = dict(re.findall(r"[?&]([^=&]+)=([^&]*)", page.url))
+    assert params.get("tab") == "decisions"
+    before = page.evaluate("history.length")
+    # 実行
+    panel.get_by_role("button", name="一覧で場所を表示する").click()
+    # 検証
+    card = page.locator('[data-card="A-30"]')
+    expect(card).to_be_in_viewport(timeout=UPDATE_TIMEOUT_MS)
+    expect(card.locator('button[data-id="A-30"]')).to_have_attribute("aria-current", "true")
+    params = dict(re.findall(r"[?&]([^=&]+)=([^&]*)", page.url))
+    assert (params.get("tab"), params.get("id"), "view" in params, "f.status" in params) == ("docs", "A-30", False, False)
+    assert page.evaluate("history.length") == before
+    expect(panel).to_be_visible()
+
+
+# 区切った断片が端末に残るまで録音を続ける間（録音を区切る間隔 1 秒より長く）
+PERSIST_WAIT_MS = 2_500
+
+# 残っている録音の帯の文の始まり（D-1 のコメントの入力）
+RESTORABLE_TEXT = "D-1 へのコメントの録音（"
+
+# 端末に録音を残せないときの帯の文
+NOT_SAVED_TEXT = "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。"
+
+# 端末に残した録音の数を数える（データベースが無ければ 0）
+PERSISTED_COUNT_JS = """async () => {
+  const names = (await indexedDB.databases()).map((database) => database.name);
+  if (!names.includes("mindstella-voice")) return 0;
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open("mindstella-voice", 1);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  const count = await new Promise((resolve, reject) => {
+    const request = db.transaction("recordings").objectStore("recordings").count();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  db.close();
+  return count;
+}"""
+
+# IndexedDB を開けない端末にする
+INDEXEDDB_UNAVAILABLE_SCRIPT = """
+IDBFactory.prototype.open = function () {
+  throw new DOMException("IndexedDB を開けない端末", "InvalidStateError");
+};
+"""
+
+
+def _comment_bodies(root: Path) -> list[tuple[str, str]]:
+    """レビュー中に溜まったコメントの向けた先と本文。"""
+    path = root / RECORD_DIR / "comments.yaml"
+    if not path.exists():
+        return []
+    items = yaml.safe_load(path.read_text(encoding="utf-8"))["items"]
+    return [(item["target"], item["body"]) for item in items]
+
+
+def test_normal_when_recording_restored(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """録音中に読み込み直すと、残っている録音の帯を出し、入力欄の ✓ でつないだ音声を文字起こしへ送信する（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    start_recording(page.locator("form[data-id='D-1']"))
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    # 実行（読み込み直す）
+    page.reload()
+    # 検証（残っている録音の帯と「入力欄を開く」が出て、× が無い）
+    band = page.get_by_role("status").filter(has_text=RESTORABLE_TEXT)
+    expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    band_row = band.locator("xpath=..")
+    expect(band_row.get_by_role("button", name="入力欄を開く")).to_be_visible()
+    expect(band_row.get_by_role("button", name="閉じる")).to_have_count(0)
+    # 実行（入力欄を開く）
+    band_row.get_by_role("button", name="入力欄を開く").click()
+    # 検証（D-1 の詳細パネルのコメントの入力に「残っている録音を破棄」と ✓ が出て、✓ にフォーカスがある）
+    form = page.locator("form[data-id='D-1']")
+    expect(form.get_by_role("button", name="残っている録音を破棄")).to_be_visible()
+    done = form.get_by_role("button", name="文字起こし", exact=True)
+    expect(done).to_be_focused()
+    expect(band).to_have_count(0)
+    # 実行（文字起こし）
+    done.click()
+    # 検証（D-1 への「案 A にする」がレビュー中に溜まる）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    assert len(fake.jobs) == 1
+    # 実行（もう一度読み込み直す）
+    with wait_transcription_status(page):
+        page.reload()
+    # 検証（帯が出ない）
+    expect(page.locator("form[data-id='D-1']").get_by_role("button", name="音声で入力")).to_be_visible()
+    expect(page.get_by_role("status").filter(has_text=RESTORABLE_TEXT)).to_have_count(0)
+
+
+def test_error_when_recording_not_persisted(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """IndexedDB を開けないときも録音を続け、帯に端末に残せないことを出す（異常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    page.add_init_script(INDEXEDDB_UNAVAILABLE_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    # 実行（録音を始める）
+    start_recording(form)
+    # 検証（録音中の表示と、端末に残せないことの帯と × が出る）
+    expect(page.get_by_role("button", name="音声入力中（D-1 へのコメント）。録音中の入力欄へ移動")).to_be_visible()
+    band = page.get_by_role("status").filter(has_text=NOT_SAVED_TEXT)
+    expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    expect(band.locator("xpath=..").get_by_role("button", name="閉じる")).to_be_visible()
+    # 実行（文字起こし）
+    form.get_by_role("button", name="文字起こし", exact=True).click()
+    # 検証（レビュー中に溜まる）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+
+
+def test_normal_when_recording_in_another_tab(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """同じワークスペースを別のタブで開いても、ほかのタブで録音中の録音を残っている録音として出さない（正常系）。"""
+    # 準備（タブ A で録音する）
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.context.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    start_recording(form)
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    # 実行（同じワークスペースをタブ B で開く）
+    other = page.context.new_page()
+    with wait_transcription_status(other):
+        open_spa(other, url, "?tab=decisions&id=D-1")
+    # 検証（タブ B に残っている録音の帯が出ず、マイクのボタンを押せる）
+    assert_mic_ready(other.locator("form[data-id='D-1']"))
+    expect(other.get_by_role("status").filter(has_text=RESTORABLE_TEXT)).to_have_count(0)
+    # 実行（タブ A で文字起こし）
+    form.get_by_role("button", name="文字起こし", exact=True).click()
+    # 検証（レビュー中に溜まり、端末に録音が残らない）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    page.wait_for_function(f"({PERSISTED_COUNT_JS})().then((count) => count === 0)", timeout=VOICE_TIMEOUT_MS)
+    other.close()
+
+
+# 本文に動画、表のセルに音声を持つ資料の本文
+RECORDING_MEDIA_BODY = "打ち合わせの録画。\n\n![録画](../files/clip.mp4)\n\n| 場面 | 音声 |\n| --- | --- |\n| 今 | ![今](../files/voice.m4a) |\n"
+
+# 録音中の覆い
+BLOCKED_COVER = 'button[aria-label="録音中のため再生できません"]'
+
+# 録音中に再生を押したときの帯の文
+PLAYBACK_BLOCKED_TEXT = "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。"
+
+# 録音中の表示のボタン（A-1 のコメントの入力）
+VOICE_INDICATOR = "音声入力中（A-1 へのコメント）。録音中の入力欄へ移動"
+
+# 一時停止中の表示のボタン（A-1 のコメントの入力）
+PAUSED_INDICATOR = "一時停止中（A-1 へのコメント）。録音中の入力欄へ移動"
+
+
+def test_normal_when_media_played_while_recording(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """録音中・一時停止の間は動画・音声を再生せずに帯で知らせて録音を止めず、✓ の後は再生バーを戻す（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("A-1"), bodies={"A-1.mark.md": RECORDING_MEDIA_BODY})
+    files = root / "files"
+    files.mkdir(parents=True, exist_ok=True)
+    (files / "clip.mp4").write_bytes(CLIP_MP4)
+    (files / "voice.m4a").write_bytes(CLIP_MP4)
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    video = panel.locator(".md:not(.md-value) video")
+    expect(video).to_have_attribute("controls", "", timeout=UPDATE_TIMEOUT_MS)
+    form = page.locator("form[data-id='A-1']")
+    # 実行（録音を始め、本文の動画の覆いを押す）
+    start_recording(form)
+    expect(video).not_to_have_attribute("controls", "")
+    panel.locator(BLOCKED_COVER).first.click()
+    # 検証（再生せず、帯に通知と × が出て、録音中の表示が消えない）
+    band = page.get_by_role("status").filter(has_text=PLAYBACK_BLOCKED_TEXT)
+    expect(band).to_be_visible()
+    expect(band.locator("xpath=..").get_by_role("button", name="閉じる")).to_be_visible()
+    assert video.evaluate("(v) => v.paused && v.currentTime === 0") is True
+    indicator = page.get_by_role("button", name=VOICE_INDICATOR)
+    expect(indicator).to_be_visible()
+    expect(form.get_by_role("button", name="一時停止")).to_be_visible()
+    # 実行（帯を閉じ、一時停止して表のセルの音声を押す）
+    band.locator("xpath=..").get_by_role("button", name="閉じる").click()
+    expect(band).to_have_count(0)
+    form.get_by_role("button", name="一時停止").click()
+    panel.locator("td button.mdmark-media-open").click()
+    # 検証（再生のダイアログを開かず、帯に同じ通知を出し、一時停止のまま）
+    expect(band).to_be_visible()
+    expect(page.locator("dialog.mdmark-media-modal")).to_have_count(0)
+    expect(form.get_by_role("button", name="再開")).to_be_visible()
+    expect(page.get_by_role("button", name=PAUSED_INDICATOR)).to_be_visible()
+    # 実行（再開して ✓）
+    form.get_by_role("button", name="再開").click()
+    form.get_by_role("button", name="文字起こし", exact=True).click()
+    # 検証（1 回の文字起こしでレビュー中に溜まり、再生バーが戻って帯が閉じ、動画を再生できる）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert _comment_bodies(root) == [("A-1", "案 A にする")]
+    assert len(fake.jobs) == 1
+    expect(video).to_have_attribute("controls", "")
+    expect(panel.locator(BLOCKED_COVER)).to_have_count(0)
+    expect(band).to_have_count(0)
+    video.evaluate("(v) => { v.muted = true; return v.play(); }")
+    page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+
+
+# 偽の MediaRecorder: window.__voiceStalled を真にした後は、状態を recording のまま区切った音声を届けない
+STALLING_RECORDER_SCRIPT = """
+(() => {
+  const add = MediaRecorder.prototype.addEventListener;
+  MediaRecorder.prototype.addEventListener = function (type, listener, options) {
+    if (type !== "dataavailable") return add.call(this, type, listener, options);
+    return add.call(this, type, (event) => {
+      if (!window.__voiceStalled) listener.call(this, event);
+    }, options);
+  };
+})();
+"""
+
+# 録音の途切れの待ち時間（非機能要件『録音の途切れの待ち時間』10 秒）を超えて時計を進めるミリ秒
+STALL_FAST_FORWARD_MS = 11_000
+
+# 録音が途切れたときの帯の文の始まり
+STALLED_TEXT = "D-1 へのコメントの録音が途切れました。"
+
+
+def test_error_when_recording_stalled(
+    page: Page,
+    make_item: MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: StartVoicePreview,
+) -> None:
+    """区切った音声が待ち時間を超えて届かないとき、途切れたことと「入力欄を開く」を帯に出し、✓ で途切れる前の音声を文字起こしする（異常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, root = start_voice_preview(fake.url, make_item("D-1"))
+    page.clock.install()
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    page.add_init_script(STALLING_RECORDER_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    start_recording(form)
+    page.wait_for_timeout(PERSIST_WAIT_MS)
+    # 実行（区切った音声が届かなくなり、待ち時間が過ぎる）
+    page.evaluate("window.__voiceStalled = true")
+    page.clock.fast_forward(STALL_FAST_FORWARD_MS)
+    # 検証（帯に途切れたことと「入力欄を開く」が出て × が無く、音声入力中の表示が無い）
+    band = page.get_by_role("status").filter(has_text=STALLED_TEXT)
+    expect(band).to_be_visible(timeout=VOICE_TIMEOUT_MS)
+    band_row = band.locator("xpath=..")
+    expect(band_row.get_by_role("button", name="入力欄を開く")).to_be_visible()
+    expect(band_row.get_by_role("button", name="閉じる")).to_have_count(0)
+    expect(page.locator('header button[aria-label^="音声入力中"]')).to_have_count(0)
+    # 実行（入力欄を開く）
+    band_row.get_by_role("button", name="入力欄を開く").click()
+    # 検証（D-1 の詳細パネルの ✓ にフォーカスがある）
+    done = page.locator("form[data-id='D-1']").get_by_role("button", name="文字起こし", exact=True)
+    expect(done).to_be_focused()
+    # 実行（文字起こし）
+    done.click()
+    # 検証（途切れる前の音声で 1 回文字起こしし、レビュー中に溜まり、帯が閉じる）
+    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
+    assert len(fake.jobs) == 1
+    assert len(fake.jobs[0].audio) > 0
+    assert _comment_bodies(root) == [("D-1", "案 A にする")]
+    expect(band).to_have_count(0)

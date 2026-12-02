@@ -61,7 +61,10 @@ response:
   - name: warnings
     type: "list[{stage: Literal['records', 'settings'], detail: str}]"
     description: 分からない項目があるときの警告。`records` は記録のフォルダが無いか、記録の設定・スレッド・変更履歴が読めない（`detail` にフォルダのパスか理由）、`settings` はグローバルの設定のファイルを参照できない（`detail` に理由）。無ければ空の並び
-response_notes: '`sessions`・`close_pending`・`launch_options_recorded` は、ワークスペースの部分を集められなくても返す'
+  - name: specified_account
+    type: str | None
+    description: ワークスペースのアカウントの指定（『MindStella のセッションの一覧』の `specified_account` と同じ）。使用中のアカウントは `sessions[].account`
+response_notes: '`sessions`・`close_pending`・`specified_account`・`launch_options_recorded` は、ワークスペースの部分を集められなくても返す'
 status_codes:
   - code: '200'
     condition: 返した（警告があるときも含む）

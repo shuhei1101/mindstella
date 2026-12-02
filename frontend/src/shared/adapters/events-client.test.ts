@@ -1,17 +1,26 @@
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { checkVoiceDestination, connectEvents, reconnectEvents } from "@/shared/adapters/events-client";
+import { checkVoiceDestination, connectEvents, EVENTS_REOPEN_MS, reconnectEvents } from "@/shared/adapters/events-client";
 import { useConnectionStore } from "@/shared/stores/connection-store";
 import { useDuplicateIdsStore } from "@/shared/stores/duplicate-ids-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
 import { readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
 import { FakeEventSource } from "@/testing/fake-event-source";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
+import { fakePersistHandle } from "@/testing/fake-voice-persist";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { http, HttpResponse } from "msw";
+
+// 録音を端末に残すモジュール（端末に残せる状態にする）
+vi.mock("@/shared/adapters/voice-persist", () => ({
+  beginPersist: () => Promise.resolve(fakePersistHandle()),
+  listPersisted: () => Promise.resolve([]),
+  loadPersistedAudio: () => Promise.resolve(new Blob()),
+  removePersisted: () => Promise.resolve(),
+}));
 
 /** T-1 のコメントの入力 */
 const T1 = { key: "T-1#", destination: { target: "T-1", loc: null }, view: "panel" as const, label: "T-1 へのコメント", selection: { start: 0, end: 0 } };
@@ -86,6 +95,49 @@ describe("connectEvents", () => {
     expect(first.closed).toBe(true);
     expect(second).not.toBe(first);
     expect(third).toBe(second);
+  });
+
+  // 閉じた接続は間隔を空けて作り直す（正常系）
+  test("connect_events_when_closed", () => {
+    // 準備
+    vi.useFakeTimers();
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const close = connectEvents(queryClient);
+    const first = FakeEventSource.last;
+    if (first === undefined) throw new Error("EventSource が作られていない");
+    // 実行: 閉じて error
+    first.readyState = FakeEventSource.CLOSED;
+    first.emit("error");
+    vi.advanceTimersByTime(EVENTS_REOPEN_MS - 1);
+    const beforeReopen = FakeEventSource.last;
+    vi.advanceTimersByTime(1);
+    const second = FakeEventSource.last;
+    // 実行: 作り直した接続も閉じて error
+    if (second === undefined) throw new Error("EventSource が作り直されていない");
+    second.readyState = FakeEventSource.CLOSED;
+    second.emit("error");
+    vi.advanceTimersByTime(EVENTS_REOPEN_MS);
+    const third = FakeEventSource.last;
+    if (third === undefined) throw new Error("EventSource が作り直されていない");
+    invalidate.mockClear();
+    third.emit("open");
+    const afterOpen = { connection: useConnectionStore.getState().connection, invalidations: recordsInvalidations(invalidate) };
+    // 実行: 再接続中（CONNECTING）の error
+    third.readyState = FakeEventSource.CONNECTING;
+    third.emit("error");
+    vi.advanceTimersByTime(EVENTS_REOPEN_MS);
+    const afterConnecting = FakeEventSource.last;
+    close();
+    vi.useRealTimers();
+    // 検証
+    expect(beforeReopen).toBe(first);
+    expect(first.closed).toBe(true);
+    expect(second).not.toBe(first);
+    expect(second.closed).toBe(true);
+    expect(third).not.toBe(second);
+    expect(afterOpen).toEqual({ connection: "online", invalidations: 1 });
+    expect(afterConnecting).toBe(third);
   });
 
   // duplicate_ids で重なった ID のストアを書き換える（正常系）

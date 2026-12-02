@@ -101,17 +101,14 @@ TWO_OPTIONS = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"
 CHOICE_FILES = ("decisions.yaml", "history.yaml", "changes.yaml", "threads.yaml", "comments.yaml")
 
 
-def _choice_comment(comment_id: str, target: str, key: str, note: str | None = None) -> dict[str, Any]:
-    """案の選択のレビュー中のコメント（loc・thread を持たず、一言が無ければ body も持たない）を作る。"""
-    comment: dict[str, Any] = {
+def _choice_comment(comment_id: str, target: str, key: str) -> dict[str, Any]:
+    """案の選択のレビュー中のコメント（loc・thread・body を持たない）を作る。"""
+    return {
         "id": comment_id,
         "target": target,
         "choice": {"key": key},
         "created": DEFAULT_TIMESTAMP,
     }
-    if note is not None:
-        comment["body"] = note
-    return comment
 
 
 def _read_decision(root: Path, decision_id: str) -> dict[str, Any]:
@@ -966,6 +963,9 @@ def test_send_comments_when_comments_write_fails(
             id="choice_with_loc",
         ),
         pytest.param({"thread": "TH-1", "choice": {"key": "B"}}, "choice", id="choice_with_thread"),
+        pytest.param(
+            {"target": "D-1", "choice": {"key": "B"}, "body": "x"}, "body", id="choice_with_body"
+        ),
     ],
 )
 def test_parse_comment_input_when_invalid(data: dict[str, Any], expected_key: str) -> None:
@@ -1114,36 +1114,35 @@ def test_add_comment_when_choice(
     make_draft: MakeDraft,
     write_drafts: WriteDrafts,
 ) -> None:
-    """案の選択を一言つきで溜め、検討事項と下書きは変えない（正常系）。"""
+    """案の選択を溜め、検討事項と下書きは変えない（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=TWO_OPTIONS))
     write_drafts(root, make_draft(target="D-1"))
     before = _file_bytes(root, ("decisions.yaml", "drafts.yaml"))
     # 実行
     comment, _count = comments.add_comment(
-        root, {"target": "D-1", "choice": {"key": "B"}, "body": "費用を優先する"}, now=_fixed_now
+        root, {"target": "D-1", "choice": {"key": "B"}}, now=_fixed_now
     )
     # 検証
-    assert (comment.choice, comment.body) == ("B", "費用を優先する")
+    assert (comment.choice, comment.body) == ("B", None)
     saved = _read_comments(root)["items"][-1]
     assert saved["choice"] == {"key": "B"}
-    assert ("loc" in saved, "thread" in saved) == (False, False)
+    assert ("loc" in saved, "thread" in saved, "body" in saved) == (False, False, False)
     assert _file_bytes(root, ("decisions.yaml", "drafts.yaml")) == before
 
 
-def test_add_comment_when_choice_without_note(
+def test_add_comment_when_choice_with_body(
     make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
-    """一言なしの案の選択は本文のキーを記載しない（正常系）。"""
+    """本文を添えた案の選択は溜めない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=TWO_OPTIONS))
-    # 実行
-    comment, _count = comments.add_comment(
-        root, {"target": "D-1", "choice": {"key": "A"}}, now=_fixed_now
-    )
-    # 検証
-    assert comment.body is None
-    assert "body" not in _read_comments(root)["items"][-1]
+    # 実行・検証
+    with pytest.raises(CommentInvalidError, match="body"):
+        comments.add_comment(
+            root, {"target": "D-1", "choice": {"key": "A"}, "body": "費用を優先する"}, now=_fixed_now
+        )
+    assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
 @pytest.mark.parametrize(
@@ -1182,36 +1181,21 @@ def test_add_comment_when_choice_rejected(
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
 
-@pytest.mark.parametrize(
-    ("data", "expected_choice", "expected_body"),
-    [
-        pytest.param(
-            {"choice": {"key": "B"}, "body": "費用を優先する"}, "B", "費用を優先する", id="rechoose"
-        ),
-        pytest.param({"body": None}, "A", None, id="remove_note"),
-    ],
-)
 def test_update_comment_when_choice(
-    make_workspace: MakeWorkspace,
-    make_item: MakeItem,
-    write_comments: WriteComments,
-    data: dict[str, Any],
-    expected_choice: str,
-    expected_body: str | None,
+    make_workspace: MakeWorkspace, make_item: MakeItem, write_comments: WriteComments
 ) -> None:
-    """案の選択を選び直して一言を書き換える・一言を削除する（正常系）。"""
+    """案の選択を選び直す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=TWO_OPTIONS))
-    write_comments(root, _choice_comment("C-1", "D-1", "A", note="x"))
+    write_comments(root, _choice_comment("C-1", "D-1", "A"))
     decisions_before = (root / RECORD_DIR / "decisions.yaml").read_bytes()
     # 実行
-    result = comments.update_comment(root, "C-1", data)
+    result = comments.update_comment(root, "C-1", {"choice": {"key": "B"}})
     # 検証
-    assert (result.target, result.choice, result.body) == ("D-1", expected_choice, expected_body)
+    assert (result.target, result.choice, result.body) == ("D-1", "B", None)
     saved = _read_comments(root)["items"][0]
-    assert saved["choice"] == {"key": expected_choice}
-    assert saved.get("body") == expected_body
-    assert ("body" in saved) == (expected_body is not None)
+    assert saved["choice"] == {"key": "B"}
+    assert "body" not in saved
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == decisions_before
 
 
@@ -1224,7 +1208,8 @@ def test_update_comment_when_choice(
         pytest.param(
             "C-2", {"choice": {"key": "A"}}, CommentInvalidError, "案の選択", id="choice_to_comment"
         ),
-        pytest.param("C-2", {"body": None}, CommentInvalidError, "案の選択", id="null_body_to_comment"),
+        pytest.param("C-1", {"body": "x"}, CommentInvalidError, "body", id="body_to_choice"),
+        pytest.param("C-1", {"body": None}, CommentInvalidError, "body", id="null_body_to_choice"),
     ],
 )
 def test_update_comment_when_choice_rejected(
@@ -1237,7 +1222,7 @@ def test_update_comment_when_choice_rejected(
     expected_error: type[MindmapError],
     message: str,
 ) -> None:
-    """案に無い記号と、案の選択でないコメントへの choice・body: null は書き換えない（異常系）。"""
+    """案に無い記号、案の選択でないコメントへの choice、案の選択への body は書き換えない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1", options=TWO_OPTIONS))
     write_comments(root, _choice_comment("C-1", "D-1", "A"), make_comment("C-2"))
@@ -1273,7 +1258,7 @@ def test_send_comments_when_choices(
     write_comments(
         root,
         _choice_comment("C-1", "D-1", "B"),
-        _choice_comment("C-2", "D-2", "B", note="費用を優先する"),
+        _choice_comment("C-2", "D-2", "B"),
     )
     sets_before = len(_read_changes(root).get("sets", []))
     # 実行
@@ -1285,7 +1270,7 @@ def test_send_comments_when_choices(
     ]
     first, second = _read_decision(root, "D-1"), _read_decision(root, "D-2")
     assert first["user_choice"] == {"key": "B", "at": FIXED_NOW}
-    assert second["user_choice"] == {"key": "B", "note": "費用を優先する", "at": FIXED_NOW}
+    assert second["user_choice"] == {"key": "B", "at": FIXED_NOW}
     assert (first["status"], second["status"]) == ("未決定", "未決定")
     assert not (root / RECORD_DIR / "threads.yaml").exists()
     assert _read_comments(root)["items"] == []
@@ -1327,7 +1312,7 @@ def test_send_comments_when_choices_and_posts(
 def test_send_comments_when_choice_same(
     make_workspace: MakeWorkspace, make_item: MakeItem, write_comments: WriteComments
 ) -> None:
-    """同じ記号と一言の利用者の選択を持つ検討事項は書き換えない（正常系）。"""
+    """同じ記号の利用者の選択を持つ検討事項は書き換えない（正常系）。"""
     # 準備
     previous = {"key": "B", "at": DEFAULT_TIMESTAMP}
     root = make_workspace(make_item("D-1", options=TWO_OPTIONS, user_choice=previous))
@@ -1463,12 +1448,12 @@ def test_write_user_choices(
         make_item("D-1", options=TWO_OPTIONS, user_choice={"key": "A", "at": DEFAULT_TIMESTAMP})
     )
     choice = comments.ReviewComment(
-        id="C-1", target="D-1", loc=None, body="x", created=DEFAULT_TIMESTAMP, choice="B"
+        id="C-1", target="D-1", loc=None, body=None, created=DEFAULT_TIMESTAMP, choice="B"
     )
     # 実行
     comments._write_user_choices(store.load_workspace(root), [choice], at=FIXED_NOW)
     # 検証
-    assert _read_decision(root, "D-1")["user_choice"] == {"key": "B", "note": "x", "at": FIXED_NOW}
+    assert _read_decision(root, "D-1")["user_choice"] == {"key": "B", "at": FIXED_NOW}
     last = _history_rows(root)["D-1"]["history"][-1]
     assert (last["before"]["user_choice"]["key"], last["by"]) == ("A", "user")
 

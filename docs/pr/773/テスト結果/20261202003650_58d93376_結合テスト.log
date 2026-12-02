@@ -1,0 +1,28 @@
+$ (rc=0; .venv/bin/pytest tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_thread_screen.py tests/integration/storybook_react/test_table_stories.py -m "not serial_integration" -n 4 --dist loadfile --basetemp=/tmp/gen773/pt; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; .venv/bin/pytest tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_thread_screen.py tests/integration/storybook_react/test_table_stories.py -m serial_integration --basetemp=/tmp/gen773/pt2; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-media-button-thread-header-pr-docs-locate
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [451 items]
+
+........................................................................ [ 15%]
+........................................................................ [ 31%]
+........................................................................ [ 47%]
+........................................................................ [ 63%]
+........................................................................ [ 79%]
+........................................................................ [ 95%]
+...................                                                      [100%]
+======================= 451 passed in 298.91s (0:04:58) ========================
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-media-button-thread-header-pr-docs-locate
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 452 items / 451 deselected / 1 selected
+
+tests/integration/preview/test_spa_open.py .                             [100%]
+
+====================== 1 passed, 451 deselected in 15.46s ======================
+exit=0

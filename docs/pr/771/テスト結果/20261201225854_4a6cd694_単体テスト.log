@@ -1,0 +1,15 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-voice-pause-cancel-confirm
+
+
+ Test Files  128 passed (128)
+      Tests  772 passed (772)
+   Start at  22:58:09
+   Duration  38.63s (environment 42%, tests 31%, import 14%, setup 9%, transform 4%)
+
+Environment  jsdom was created 128 times · 104.42s total, 42% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+
+exit=0

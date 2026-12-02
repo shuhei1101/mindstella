@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 from collections.abc import Awaitable, Callable
@@ -90,13 +91,24 @@ def build_routes(ctx: Any) -> list[Route]:
     async def restart_session(request: Request) -> Response:
         """MindStella のセッションを再起動する。"""
         force = request.query_params.get("force", "").lower() in TRUE_VALUES
+        body = await _json_body(request, required=False)
+        account = body.get("account")
+        resume = body.get("resume")
+        if account is not None and (not isinstance(account, str) or not account):
+            raise ApiError(422, "request", "account は空でない文字列か null にしてください")
+        if resume is not None and not isinstance(resume, bool):
+            raise ApiError(422, "request", "resume は真偽か null にしてください")
         status, result = await run_in_threadpool(
-            sessions.restart_session,
-            request.path_params["id"],
-            request.path_params["session"],
-            "api",
-            force,
-            ctx,
+            functools.partial(
+                sessions.restart_session,
+                request.path_params["id"],
+                request.path_params["session"],
+                "api",
+                force,
+                ctx,
+                account=account,
+                resume=resume,
+            )
         )
         return JSONResponse(result, status_code=status)
 

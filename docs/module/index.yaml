@@ -64,6 +64,10 @@ items:
     summary: "画面設計『設定の画面.tsx』の要素と操作を描く"
   - page: MOD-489-50.ts.yaml
     summary: "設定の画面の入力の Zod スキーマ"
+  - page: MOD-758-1.tsx.yaml
+    summary: "設定の画面の「MindStella のセッション」の区画を描く"
+  - page: MOD-758-2.ts.yaml
+    summary: "設定の画面の「MindStella のセッション」の区画へ指定する、使用中のアカウントと切り替えの再起動の依頼"
   - page: MOD-489-45.tsx.yaml
     summary: "部品設計『既定の保存の確認.tsx』の props・イベント・状態を持つ"
   - page: MOD-489-46.tsx.yaml
@@ -120,6 +124,8 @@ items:
     summary: "shadcn/ui の Table"
   - page: MOD-489-91.tsx.yaml
     summary: "shadcn/ui の Dialog（Base UI バージョン）"
+  - page: MOD-766-1.tsx.yaml
+    summary: "録音の取り消しを確認するモーダル"
   - page: MOD-489-95.tsx.yaml
     summary: "shadcn/ui の Sheet（Base UI バージョン）"
   - page: MOD-489-93.tsx.yaml
@@ -170,6 +176,8 @@ items:
     summary: "部品設計『チップの入力.tsx』の props・イベント・状態を持つ"
   - page: MOD-489-64.tsx.yaml
     summary: "部品設計『コメントのマーカー.tsx』の props・イベント・状態を持つ"
+  - page: MOD-756-1.tsx.yaml
+    summary: "プレビュー / choice-mark"
   - page: MOD-489-78.tsx.yaml
     summary: "部品設計『保存待ちのマーカー.tsx』の props・イベント・状態を持つ"
   - page: MOD-489-68.tsx.yaml
@@ -248,6 +256,8 @@ items:
     summary: "部品設計『MindStellaのセッションの状態のバー』の props・イベント・状態を持つ"
   - page: MOD-489-254.ts.yaml
     summary: "画面で 1 つの音声入力と、トップバーの下の音声入力の知らせを持つ（インターフェース定義『プレビューを開く』の制約「音声の入力」）"
+  - page: MOD-489-255.ts.yaml
+    summary: "録音の断片と録音を始めた入力欄を IndexedDB に残し、読み込み直した後に戻す（インターフェース定義『プレビューを開く』の制約「録音の端末への保存と戻し」）"
   - page: MOD-557-1.ts.yaml
     summary: "入力中・音声入力中に、書き換えの通知による画面への反映を保留する（インターフェース定義『プレビューを開く』の制約「入力中の再読み込みの保留」）"
   - page: MOD-489-141.ts.yaml
@@ -314,6 +324,8 @@ items:
     summary: "サーバー / 移行 / remove_confirmed.py"
   - page: MOD-752-1.py.yaml
     summary: "サーバー / 移行 / rename_source_config.py"
+  - page: MOD-757-1.py.yaml
+    summary: "サーバー / 移行 / choice_notes_to_threads.py"
   - page: MOD-489-183.py.yaml
     summary: "サーバー / 移行 / answer_to_adopted_option.py"
   - page: MOD-489-184.py.yaml
@@ -452,10 +464,6 @@ items:
     summary: プレビュー / use-preset-save
   - page: MOD-143-1.ts.yaml
     summary: プレビュー / filter-candidates-store
-  - page: MOD-160-1.ts.yaml
-    summary: プレビュー / body-toc（見出しの取り出し）
-  - page: MOD-160-2.tsx.yaml
-    summary: プレビュー / body-toc（目次のポップオーバー）
   - page: MOD-159-1.tsx.yaml
     summary: プレビュー / detail-supplements
   - page: MOD-659-2.tsx.yaml

@@ -138,7 +138,7 @@ states:
       - name: post
         value: '{"id":"TH-1-2","author":"ai","body":"見直して気になった点を挙げます。\n1. 概要のタイルの並びが毎回変わる\n2. 検討事項の表で列の幅が狭い\n3. タスクのボードで完了の列が長い\n4. 資料のカードの日付が読みにくい\n5. 用語集の別名の列が狭い\n6. 詳細パネルの本文の図が小さい\n7. 変更履歴の時点の並びが分かりにくい","created":"2026-11-04T01:24:00+00:00"}'
   - name: PendingEditingRecording
-    description: レビュー中の返信の修正の入力で録音中。「キャンセル」「修正」とマイクの位置に × の「キャンセル」と ✓ の「文字起こし」を置き、入力欄の場所に `levels` の波形、入力欄の下に失敗の色の丸と経過の時間を出す（部品『返信の入力』の `Recording` と同じ見た目）
+    description: レビュー中の返信の修正の入力で録音中。「キャンセル」「修正」とマイクの位置に ‖ の「一時停止」と ✓ の「文字起こし」を「キャンセル」「修正」と同じ高さ（32px）で置き、入力欄の場所に `levels` の波形、入力欄の下に失敗の色の丸と経過の時間を出す（部品『返信の入力』の `Recording` と同じ見た目）
     args:
       - name: pending
         value: '{"id":"C-43","thread":"TH-1","target":null,"body":"確認: でよい","created":"2026-10-12T05:14:00+00:00"}'
@@ -151,7 +151,7 @@ states:
       - name: levels
         value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
   - name: PendingEditingTranscribing
-    description: 修正の入力で文字起こし中。2 つのボタンを押せなくし、✓ の位置と入力欄の下に回るマーカーだけを出す。入力欄は読み取りだけ
+    description: 修正の入力で文字起こし中。一時停止と ✓ を押せなくし、✓ の位置と入力欄の下に回るマーカーだけを出す。入力欄は読み取りだけ
     args:
       - name: pending
         value: '{"id":"C-43","thread":"TH-1","target":null,"body":"確認: でよい","created":"2026-10-12T05:14:00+00:00"}'
@@ -160,7 +160,7 @@ states:
       - name: voice
         value: transcribing
   - name: PendingEditingInserted
-    description: 修正の入力へ文字起こしの結果を挿入した。入力欄が挿入した全文で、「キャンセル」「修正」とマイクに戻し、入力欄の下に「文字起こしの結果を挿入しました。」を出す
+    description: 設定の挙動が `insert` で、修正の入力へ文字起こしの結果を挿入した。入力欄が挿入した全文で、「キャンセル」「修正」とマイクに戻し、入力欄の下に「文字起こしの結果を挿入しました。」を出す
     args:
       - name: pending
         value: '{"id":"C-43","thread":"TH-1","target":null,"body":"確認: でよい","created":"2026-10-12T05:14:00+00:00"}'
@@ -215,6 +215,32 @@ states:
     description: 3000 文字を超える書き込みと、改行の無い長い URL を持つ書き込み。本文はカードの幅で折り返し（URL も折り返す）、カードの外へはみ出さず、ページ・パネルは横にスクロールしない
   - name: WideTablePost
     description: 画面の幅を超える列の多い表を持つ書き込み。表は mdmark の表の部品の中だけで横にスクロールし、カード・パネルは横にスクロールしない
+  - name: PendingEditingPaused
+    description: 修正の入力で一時停止中。「録音を取り消す」・「再開」・✓ を「キャンセル」「修正」と同じ高さ（32px）で並べ、波形と経過の時間を止めて出す（部品『コメントの入力』の `Paused` と同じ見た目）
+    args:
+      - name: pending
+        value: '{"id":"C-43","thread":"TH-1","target":null,"body":"確認: でよい","created":"2026-10-12T05:14:00+00:00","loc":null}'
+      - name: editing
+        value: 'true'
+      - name: voice
+        value: paused
+      - name: elapsed
+        value: '12'
+      - name: levels
+        value: '[0.25, 0.4, 0.7, 0.55, 0.9, 0.6, 0.35, 0.8, 1, 0.65]'
+  - name: PendingEditingVoiceEditFailed
+    description: 設定の挙動が `review`・`send` で、文字起こしはできたが書き込みを修正できなかった。挿入した全文を修正の入力欄に残し、入力欄の下に理由を出して「修正」で続けられるようにする
+    args:
+      - name: pending
+        value: '{"id":"C-43","thread":"TH-1","target":null,"body":"確認: でよい","created":"2026-10-12T05:14:00+00:00","loc":null}'
+      - name: editing
+        value: 'true'
+      - name: editBody
+        value: '確認: 案 A にするでよい'
+      - name: voiceStatus
+        value: voice-failed
+      - name: voiceDetail
+        value: 修正できませんでした。文字起こしの結果は入力欄に残しています。
 lead: スレッドの中に書いた順で並べる 1 件。利用者と AI の書き込み・クローズとオープンへの戻しの記録・レビュー中の返信を、書き手と種類が見分けられる形状で出す。
 args:
   - name: post
@@ -271,9 +297,9 @@ args:
   - name: voice
     type: 列挙
     default: idle
-    choices: idle・disabled・recording・transcribing
+    choices: idle・disabled・recording・paused・transcribing・restored
     enabled_when: '`editing` が true のとき'
-    description: 修正の入力の音声入力の状態。部品『返信の入力』の `voice` と同じ見た目で、idle は「キャンセル」の左にマイクのアイコンだけのボタンを置き、recording は「キャンセル」「修正」とマイクの位置を × の「キャンセル」と ✓ の「文字起こし」に切り替えて波形を出す
+    description: 修正の入力の音声入力の状態。部品『返信の入力』の `voice` と同じ見た目で、idle は「キャンセル」の左にマイクのアイコンだけのボタンを置き、recording は「キャンセル」「修正」とマイクの位置を ‖ の「一時停止」と ✓ の「文字起こし」に切り替えて波形を出し、paused は「録音を取り消す」・「再開」・✓ を並べて波形と経過の時間を止める。restored は「残っている録音を破棄」と ✓ を並べ、結果の行に残っている録音の長さを出す。マイクと録音中・一時停止中のボタンは「キャンセル」「修正」と同じ 32px の正方形（タッチが主な端末ではどれも 44px）にする
     status: planned
   - name: voiceReason
     type: 文字列
@@ -284,14 +310,14 @@ args:
     type: 整数
     default: '0'
     choices: 0 以上
-    enabled_when: '`voice` が `recording` のとき'
+    enabled_when: '`voice` が `recording`・`paused` のとき'
     description: 録音を始めてからの秒数。部品『返信の入力』の `elapsed` と同じ
     status: planned
   - name: levels
     type: 配列
     default: '[]'
     choices: 0〜1 の数の並び（古い順）
-    enabled_when: '`voice` が `recording` のとき'
+    enabled_when: '`voice` が `recording`・`paused` のとき'
     description: 録音中の音量の並び。部品『返信の入力』の `levels` と同じ
     status: planned
   - name: voiceStatus
@@ -356,18 +382,26 @@ events:
     when: 修正の入力のマイクのボタンを押したとき（`voice` が `idle`）
     value: '`onEditVoiceStart(id)`（`pending.id`）'
     description: 使う側が部品『返信の入力』の「録音を始める」と同じく録り始め、`voice` を `recording` にする
-  - name: 修正の録音をキャンセル
-    when: 修正の入力の × を押したとき（`voice` が `recording`）
+  - name: 修正の録音を取り消す
+    when: 修正の入力の「録音を取り消す」で出した確認のモーダルで、「録音を取り消す」を押したとき（`voice` が `paused`）
     value: '`onEditVoiceCancel(id)`（`pending.id`）'
     description: 使う側が録音を捨てて `voice` を `idle` に戻す。`editing` と入力欄の中身は変えない
   - name: 修正で文字起こし
-    when: 修正の入力の ✓ を押したとき（`voice` が `recording`）
+    when: 修正の入力の ✓ を押したとき（`voice` が `recording`・`paused`）
     value: '`onEditVoiceDone(id, body)`（`pending.id`・入力欄の中身そのまま）'
-    description: 使う側が `POST /w/{workspace}/api/transcriptions` へ送信し、返った文字を入力欄のカーソルの位置へ挿入して `editBody` と `voiceStatus` を `inserted` にする（設定の挙動によらず、レビュー中への追加・送信はしない）。失敗は入力欄の中身を残して `voice-failed`。どちらもフォーカスを入力欄へ戻し、`voice` を `idle` に戻す（503 のときは `disabled`）
+    description: 使う側が `POST /w/{workspace}/api/transcriptions` へ送信し、返った文字を入力欄のカーソルの位置へ挿入する（レビュー中への追加・送信はしない）。設定の挙動（無ければ `review`）が `review`・`send` なら、挿入した全文で「修正」と同じく `PATCH /w/{workspace}/api/comments/{id}` へ送信し、修正できたら `editing` を false にしてその書き込みの「修正」のアイコンへフォーカスを移す（「修正」を押して閉じたときと同じ）。修正できなければ挿入した全文を `editBody` に残して `voice-failed`（修正できなかった理由）にし、フォーカスを入力欄へ戻す。`insert` なら `editBody` と `voiceStatus` を `inserted` にする。文字起こしの失敗は入力欄の中身を残して `voice-failed`。`insert` と失敗はフォーカスを入力欄へ戻してカーソルを挿入した文字の後ろに置き、どの場合も`voice` を `idle` に戻す（503 のときは `disabled`）
   - name: スレッドを開く
     when: 本文の中のスレッドの ID・書き込みの ID のリンクを押したとき
     value: '`onOpenThread(threadId, postId)`（スレッドの ID と、書き込みの ID のときはその ID。スレッドの ID のときは `null`）'
     description: 使う側がそのスレッドの画面を開き、書き込みの ID のときはその書き込みまでスクロールする
+  - name: 修正の録音を一時停止
+    when: 修正の入力の「一時停止」を押したとき（`voice` が `recording`）
+    value: '`onEditVoicePause(id)`（`pending.id`）'
+    description: 使う側が部品『コメントの入力』の「一時停止」と同じく録音を止め、`voice` を `paused` にする
+  - name: 修正の録音を再開
+    when: 修正の入力の「再開」を押したとき（`voice` が `paused`）
+    value: '`onEditVoiceResume(id)`（`pending.id`）'
+    description: 使う側が部品『コメントの入力』の「再開」と同じく続きを録り、`voice` を `recording` にする
 accessibility:
   - 書き手は寄せと面の色だけでなく、頭の文字（「あなた」「AI」）でも示す。レビュー中は破線の左の線に加えてマーカーのアイコンと「レビュー中」の文字で示す
   - 日時は `time` 要素で `datetime` に元の日時を持つ
@@ -376,7 +410,7 @@ accessibility:
   - 書き換えの入力欄は `aria-keyshortcuts` に Ctrl+Enter を持つ。書き換えの「修正」の `title` は「修正（Ctrl+Enter）」
   - 書き換えを保てなかった理由は `role="alert"` で読み上げ、入力欄の `aria-describedby` から指す
   - 本文の中のまとまりのリンクは `href` を `#diff={まとまりの ID}` にした `a` 要素にし、読み上げの名前を `文言`、`title` をそのまとまりの説明にする。Tab で本文の並びの順に止まり、Enter で押せる
-  - 修正の入力のマイク・×・✓ の読み上げの名前とツールチップは、部品『返信の入力』の音声入力のボタンと同じにする
+  - 修正の入力のマイク・一時停止・再開・録音を取り消す・✓ の読み上げの名前とツールチップ、取り消しの確認のモーダル、一時停止・再開を押した後のフォーカスは、部品『返信の入力』の音声入力のボタンと同じにする
   - 本文の中のスレッドの ID・書き込みの ID のリンクはボタンにし、読み上げの名前を ID にする。スレッドのタイトルは [本文のマーカーのツールチップ](id:CMP-489-36) の `ThreadId` で出し、`title` は付けない
   - 本文の中の項目の ID・スレッドの ID・書き込みの ID のボタンを指で押したとき（ポインターの `pointerType` が `touch`）は、ツールチップを出さず、1 回で開く
 test_file: tests/integration/storybook_react/test_thread_post_stories.py

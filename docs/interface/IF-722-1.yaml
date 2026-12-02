@@ -1,6 +1,6 @@
 id: IF-722-1
 title: 利用者が案を選んだ検討事項の一覧
-lead: 利用者がプレビューで案を選んで送信し、AI がまだ採用していない検討事項（`user_choice` を持つ検討事項）を、選んだ案と一言つきで返却する。参照するだけで、何も書き換えない。
+lead: 利用者がプレビューで案を選んで送信し、AI がまだ採用していない検討事項（`user_choice` を持つ検討事項）を、選んだ案つきで返却する。参照するだけで、何も書き換えない。
 entry:
   kind: mcp_tool
   value: '`user_choices`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__user_choices`）。結果とエラーの返し方は『MCP サーバーの起動』'
@@ -38,9 +38,6 @@ response:
   - name: items[].content
     type: str
     description: 選んだ案の中身（`options[].content`）
-  - name: items[].note
-    type: str | None
-    description: 利用者が添えた一言。無ければ `null`
   - name: items[].at
     type: str
     description: まとめて送信した日時（UTC のタイムゾーン付き ISO 8601）
@@ -70,7 +67,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
       - name: make_workspace
-        description: '未決定の検討事項 D-1（`user_choice`: 案 B・一言なし・10:00 に送信）・D-2（`user_choice`: 案 A・一言「費用を優先する」・09:00 に送信）・D-3（`user_choice` なし）と、D-3 への送信前の案の選択（`comments.yaml` の `choice`）を持つワークスペース'
+        description: '未決定の検討事項 D-1（`user_choice`: 案 B・10:00 に送信）・D-2（`user_choice`: 案 A・09:00 に送信）・D-3（`user_choice` なし）と、D-3 への送信前の案の選択（`comments.yaml` の `choice`）を持つワークスペース'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -85,8 +82,7 @@ flows:
     expected:
       - ツールのエラーにならない
       - '`items` が D-2・D-1 の順の 2 件で、D-3 を含まない'
-      - D-2 の `key` が `A`、`content` が案 A の中身、`note` が `費用を優先する`
-      - D-1 の `note` が `null`
+      - D-2 の `key` が `A`、`content` が案 A の中身
       - ワークスペースの全てのファイルの中身が呼ぶ前と同じ
     test: test_normal
   - name: 正常系（選ばれた検討事項が無い）

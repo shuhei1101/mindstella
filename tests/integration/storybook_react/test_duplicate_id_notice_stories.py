@@ -12,6 +12,7 @@ STATES = (
     "shared-duplicateidnotice--single",
     "shared-duplicateidnotice--multiple",
     "shared-duplicateidnotice--narrow",
+    "shared-duplicateidnotice--narrow-expanded",
 )
 
 # 幅 390px の画面の大きさ
@@ -52,10 +53,11 @@ def test_multiple(open_story: OpenStory) -> None:
 
 
 def test_narrow(open_story: OpenStory) -> None:
-    """幅 390px。本文を折り返し、閉じるボタンを右上に残し、横にはみ出さない（正常系）。"""
+    """幅 390px。本文を 1 行に折りたたみ、開閉のボタンと閉じるボタンを右に残し、横にはみ出さない（正常系）。"""
     # 準備・実行
     page = open_story("shared-duplicateidnotice--narrow")
     page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
     notice = page.get_by_role("alert")
     # 検証
     notice_box = notice.bounding_box()
@@ -67,3 +69,32 @@ def test_narrow(open_story: OpenStory) -> None:
     assert notice_box["x"] + notice_box["width"] <= NARROW_SIZE["width"]
     assert close_box["x"] > link_box["x"]
     assert close_box["y"] <= notice_box["y"] + notice_box["height"] / 2
+    text = notice.locator("[data-part=band-text]")
+    assert text.evaluate("e => getComputedStyle(e).webkitLineClamp === '1' && e.scrollHeight > e.clientHeight")
+    toggle = notice.get_by_role("button", name="通知の全文を表示")
+    expect(toggle).to_be_visible()
+    toggle_box = toggle.bounding_box()
+    assert toggle_box is not None
+    assert toggle_box["x"] < close_box["x"]
+    assert toggle_box["x"] + toggle_box["width"] <= NARROW_SIZE["width"]
+
+
+def test_narrow_expanded(open_story: OpenStory) -> None:
+    """幅 390px で本文の全文を開いた。本文を折り返し、開閉のボタンで 1 行に戻す（正常系）。"""
+    # 準備
+    page = open_story("shared-duplicateidnotice--narrow-expanded")
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
+    notice = page.get_by_role("alert")
+    text = notice.locator("[data-part=band-text]")
+    notice.get_by_role("button", name="通知の全文を表示").click()
+    collapse = notice.get_by_role("button", name="通知を折りたたむ")
+    expect(collapse).to_have_attribute("aria-expanded", "true")
+    # 検証
+    assert text.evaluate("e => e.scrollHeight <= e.clientHeight")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # 実行
+    collapse.click()
+    # 検証
+    expect(notice.get_by_role("button", name="通知の全文を表示")).to_have_attribute("aria-expanded", "false")
+    assert text.evaluate("e => getComputedStyle(e).webkitLineClamp === '1'")

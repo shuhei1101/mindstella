@@ -1,6 +1,7 @@
 // 詳細パネルの画面のストーリー。検討事項の案のカード（記号のアイコン・推奨と採用のバッジ・一覧の下の推奨の理由）と、本文と補足の欄の見分け方・本文の目次を描く
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
+import { waitFor } from "storybook/test";
 
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
@@ -31,6 +32,25 @@ const DECISIONS = [
   },
 ];
 
+/** 案の数の場面（多い・上限を超える）の案 */
+const optionsOf = (count: number) => Array.from({ length: count }, (_, at) => ({ key: String.fromCharCode(65 + (at % 26)) + (at >= 26 ? String(Math.floor(at / 26)) : ""), content: `案 ${String(at + 1)} の中身` }));
+
+/** データの量の場面の検討事項（長い・多い・上限を超える・空） */
+const VOLUME_DECISIONS = [
+  {
+    id: "D-20",
+    title: "話し合いの記録を端末の外へ持ち出すときの保存先と、持ち出した記録を別の端末で読み込み直すときの手順の決め方（https://example.com/very/long/path/without/any/breaks/in/it を含む）",
+    status: "未決定",
+    options: [
+      { key: "A", content: "ワークスペースの直下の記録のフォルダをそのまま別の端末へ写し、写した先でサーバーが読み込み直すときに移し替えを当てる。写す途中で書き換えた記録は、写した後の点検で見つける", pros: "手順が短い", cons: "写す途中の書き換えを取りこぼす" },
+      { key: "B", content: "書き出しの 1 枚の HTML にして渡す", recommended: true, reason: "記録を書き換えずに読める" },
+    ],
+  },
+  { id: "D-21", title: "案の多い検討事項", status: "未決定", options: optionsOf(8) },
+  { id: "D-22", title: "案が上限を超える検討事項", status: "未決定", options: optionsOf(30) },
+  { id: "D-23", title: "", status: "未決定", options: [] },
+];
+
 /** 本文に見出しを持ち、関連・リンク・参照元を持つ資料 */
 const DOCS = [
   {
@@ -43,6 +63,7 @@ const DOCS = [
     links: [{ title: "保存先の比較の表", url: "https://example.com/storage" }],
   },
   { id: "A-10", title: "セリフの音声", status: "完成", body: "docs/A-10.mark.md" },
+  { id: "A-11", title: "話し合いの進め方の手引き", status: "完成", body: "docs/A-11.mark.md" },
 ];
 
 const NOTES = [{ id: "N-1", title: "保存先のメモ", status: "未整理", content: "A-9 を読み返す", related: [{ to: "A-9", type: "see_also" }] }];
@@ -52,7 +73,10 @@ const BODY_A9 = ["# 目的", "", "記録の保存先を決める。", "", "## �
 /** 音声を埋め込んだ本文（`files/sample.wav` は Storybook の静的なファイル） */
 const BODY_A10 = ["セリフの音声を確かめる。", "", "![セリフの音声](../files/sample.wav)", "", "音声の後ろの段落。"].join("\n");
 
-const DATA = { ...RECORDS, decisions: DECISIONS, docs: DOCS, notes: NOTES, bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10 } } as unknown as MindmapData;
+/** 詳細パネルの高さの数倍の長さの本文（下までスクロールすると本文の中のタブが隠れる） */
+const BODY_A11 = Array.from({ length: 12 }, (_, step) => [`## 手順 ${String(step + 1)}`, "", "話し合いの記録を読み返し、決めたことと残る論点を分けて書き出す。決めたことは検討事項の採用した案と理由に、残る論点は未決定の検討事項に記録する。", ""].join("\n")).join("\n");
+
+const DATA = { ...RECORDS, decisions: [...DECISIONS, ...VOLUME_DECISIONS], docs: DOCS, notes: NOTES, bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 } } as unknown as MindmapData;
 
 const respond = () => worker.use(http.get("*/api/records", () => HttpResponse.json(DATA)));
 
@@ -60,6 +84,24 @@ const panelOf = (id: string, sibling?: { position: number; total: number }) => {
   const Panel = () => <DetailPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
   return Panel;
 };
+
+/** 画面の高さに収めた詳細パネル（本文のスクロール領域が縦にスクロールする） */
+const fullHeightOf = (id: string) => {
+  const Panel = () => (
+    <div className="flex h-screen justify-end">
+      <DetailPanel id={id} index={buildIndex(DATA)} />
+    </div>
+  );
+  return Panel;
+};
+
+/** 項目へのまだ送信していない新規スレッドを `count` 件返すレビュー中の書き込み */
+const pendingThreads = (target: string, count: number) =>
+  worker.use(
+    http.get("*/api/comments", () =>
+      HttpResponse.json({ items: Array.from({ length: count }, (_, at) => ({ id: `C-${String(at + 1)}`, target, loc: null, thread: null, body: `コメント ${String(at + 1)}`, created: "2026-11-30T00:00:00+00:00" })), drafts: [] }),
+    ),
+  );
 
 const meta = {
   title: "Features/Detail/DetailPanelScreen",
@@ -79,8 +121,47 @@ export const Recommended: Story = {};
 /** 決定済みの検討事項。採用・不採用をバッジにし、理由はカードの中に出す */
 export const Decided: Story = { args: { path: "/?tab=decisions&id=D-8", screen: panelOf("D-8") } };
 
-/** 本文に見出しを持つ資料。ヘッダーの目次のボタンから本文の目次を開く */
-export const BodyToc: Story = { args: { path: "/?tab=docs&id=A-9", screen: panelOf("A-9") } };
+/** 本文に見出しを持つ資料。見出しに目次のボタン・種類の文字・本文の形式の札を出さず、本文の右側に mdmark の目次を出す */
+export const BodyToc: Story = { args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") } };
+
+/** 本文を下までスクロールし、本文の中のタブが隠れた後。見出しに本文・関連・コメントのアイコンだけの切り替えを出す */
+export const HeaderTabsWhenScrolled: Story = {
+  args: { path: "/?tab=docs&id=A-11", screen: fullHeightOf("A-11") },
+  play: async ({ canvasElement }) => {
+    const body = await waitFor(() => {
+      const found = canvasElement.querySelector<HTMLElement>(".panel-body");
+      if (found === null || found.scrollHeight <= found.clientHeight) throw new Error("本文がまだ描かれていない");
+      return found;
+    });
+    body.scrollTop = body.scrollHeight;
+    body.dispatchEvent(new Event("scroll"));
+  },
+};
+
+/** 見出しのコメントの切り替えのボタンの件数（1 桁）。本文を下までスクロールした後、ボタンの内側の右上に件数を重ねる */
+export const HeaderTabsWithComments: Story = {
+  ...HeaderTabsWhenScrolled,
+  beforeEach: () => {
+    respond();
+    pendingThreads("A-11", 3);
+  },
+};
+
+/** 見出しのコメントの切り替えのボタンの件数が上限を超える（120 件）。`99+` と出す */
+export const HeaderTabsWithManyComments: Story = {
+  ...HeaderTabsWhenScrolled,
+  beforeEach: () => {
+    respond();
+    pendingThreads("A-11", 120);
+  },
+};
+
+/** 詳細パネルを狭めた見出し。一覧の並びの位置を省き、閉じるボタン以外を横にスクロールさせる */
+export const NarrowHeader: Story = {
+  args: { path: "/?tab=decisions&id=D-7", screen: panelOf("D-7", { position: 2, total: 3 }) },
+  parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
 
 
 /** 一覧・表・ボードから開いた検討事項。見出しに、元の画面の今の並びで前後の項目へ移るボタンと位置（2 / 3）を出す */
@@ -91,3 +172,34 @@ export const SiblingNavLast: Story = { args: { path: "/?tab=decisions&id=D-8", s
 
 /** 音声を埋め込んだ資料の本文。再生バーの上下を切らずに全体を表示する */
 export const AudioBody: Story = { args: { path: "/?tab=docs&id=A-10", screen: panelOf("A-10") } };
+
+/** 長い（データの量の場面）。タイトルと案の中身が長く、切れ目の無い URL を含む。見出しの ID は折り返さず、案の中身だけを折り返す */
+export const LongText: Story = { args: { path: "/?tab=decisions&id=D-20", screen: panelOf("D-20", { position: 20, total: 120 }) } };
+
+/** 多い（データの量の場面）。案が 8 件。どのカードも「選択」のトグルを右上に持つ */
+export const Many: Story = { args: { path: "/?tab=decisions&id=D-21", screen: panelOf("D-21") } };
+
+/** 上限を超える（データの量の場面）。案が 30 件。本文のスクロール領域の中で縦にスクロールする */
+export const OverLimit: Story = { args: { path: "/?tab=decisions&id=D-22", screen: panelOf("D-22") } };
+
+/** 空（データの量の場面）。タイトルも案も無い検討事項 */
+export const Empty: Story = { args: { path: "/?tab=decisions&id=D-23", screen: panelOf("D-23") } };
+
+/** 一覧で場所を表示するボタンを持つ詳細パネル（一覧から開いた項目と、本文のリンクで開いた項目のどちらでも出す） */
+const locatePanelOf = (id: string, sibling?: { position: number; total: number }) => {
+  const Panel = () => <DetailPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
+  return Panel;
+};
+
+/** 見出しに「一覧で場所を表示する」のアイコンのボタンを出す。本文のリンクで開いた資料（後ろの画面は検討事項のまま） */
+export const Locate: Story = { args: { path: "/?tab=decisions&id=A-9", screen: locatePanelOf("A-9") } };
+
+/** 一覧から開いた検討事項。前後の項目へ移るボタンと並べて「一覧で場所を表示する」を出す */
+export const LocateWithSibling: Story = { args: { path: "/?tab=decisions&id=D-7", screen: locatePanelOf("D-7", { position: 2, total: 3 }) } };
+
+/** 狭めた見出し。「一覧で場所を表示する」も横にスクロールする並びに入り、閉じるボタンは右端に留まる */
+export const LocateNarrow: Story = {
+  args: { path: "/?tab=decisions&id=D-7", screen: locatePanelOf("D-7", { position: 2, total: 3 }) },
+  parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};

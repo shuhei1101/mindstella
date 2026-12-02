@@ -1,7 +1,7 @@
 // トップバーのストーリー（部品設計『トップバー.tsx』の状態）
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, screen, userEvent, within } from "storybook/test";
 
 import { Topbar, type TopbarProps } from "@/shared/components/topbar";
 
@@ -547,6 +547,9 @@ export const PendingFitNarrowest: Story = {
 /** 録音中。コメントのボタンの左隣に、失敗の色のブロック・マイクのアイコン・「音声入力中」・経過の時間のボタンを出す */
 export const VoiceRecording: Story = { args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 12 }, onOpenVoice: fn() } };
 
+/** 一時停止中。枠をトップバーの線の色に戻し、マイクのアイコンを一時停止のアイコンに替えて、止まった経過の時間を出す */
+export const VoicePaused: Story = { args: { comments: true, commentCount: 3, voice: { state: "paused", label: "D-022 へのコメント", elapsed: 12 }, onOpenVoice: fn() } };
+
 /** 文字起こし中。アイコンを回るマーカーに替え、「文字起こし中」にして、枠をトップバーの線の色にする */
 export const VoiceTranscribing: Story = { args: { comments: true, commentCount: 3, voice: { state: "transcribing", label: "D-022 へのコメント", elapsed: 0 }, onOpenVoice: fn() } };
 
@@ -567,6 +570,82 @@ export const VoiceDiscarded: Story = { args: { comments: true, commentCount: 3, 
 
 /** 入力欄が画面に無い間に、レビュー中への追加に失敗した。バーに理由と「入力欄を開く」を出す */
 export const VoiceFailed: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "failed", text: "D-022 へのコメントをレビュー中に追加できませんでした。文字起こしの結果は入力欄に残しています。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
+
+/** 読み込み直した後に残っている録音がある。バーに録音の行き先と長さ、「入力欄を開く」を出し、扱うまで × を出さない */
+export const VoiceRestorable: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "restorable", text: "D-022 へのコメントの録音（0:42）が残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() } };
+
+/** 読み込み直す間に行き先が無くなった、残っている録音がある。バーで文字起こしか破棄を選ぶ */
+export const VoiceOrphan: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan", text: "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() } };
+
+/** 行き先が無い録音の文字起こし中。「破棄」「文字起こし」を押せなくし、進行中を出す */
+export const VoiceOrphanTranscribing: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan-transcribing", text: "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こししています。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() } };
+
+/** 行き先が無い録音の文字起こしの失敗。理由を出し、残っている録音を保ったまま「破棄」「文字起こし」を再び押せる */
+export const VoiceOrphanFailed: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan-failed", text: "残っている録音（0:42）を文字起こしできませんでした。録音は残しています。もう一度文字起こしするか、破棄してください。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() } };
+
+/** 狭い幅の行き先が無い録音の通知。ボタンは次の行に折り返して出す */
+export const VoiceOrphanNarrow: Story = {
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan", text: "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 行き先が無い録音の文字起こしの結果。バーに結果とコピーのボタンを出す */
+export const VoiceOrphanResult: Story = { args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan-result", text: "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。", result: "案 A にする。ただし B の比較の表も残しておきたい。" }, onCopyVoiceNotice: fn(), onDismissVoiceNotice: fn() } };
+
+/** 行き先が無い録音の破棄の確認。「破棄」を押すと確認のモーダルを出す */
+export const VoiceOrphanDiscardConfirm: Story = {
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan", text: "D-022 が無くなったため、残っている録音（0:42）を入れる入力欄がありません。文字起こしして結果をコピーするか、破棄してください。" }, onTranscribeVoiceNotice: fn(), onDiscardVoiceNotice: fn() },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "破棄" }));
+    await expect(await screen.findByRole("alertdialog", { name: "残っている録音を破棄しますか" })).toBeVisible();
+  },
+};
+
+/** 録音を端末に残せない。録音は続け、バーに理由を出して × で閉じる */
+export const VoiceNotSaved: Story = { args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 5 }, voiceNotice: { kind: "not-saved", text: "この端末に録音を残せないため、ページが読み込み直されると録音が失われます。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() } };
+
+/** 録音中に資料の動画・音声の再生を押した。再生せずに録音を続け、バーに録音中のため再生できないことを出し、× で閉じる。入力欄へは音声入力中の表示から移る */
+export const VoicePlaybackBlocked: Story = {
+  args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 18 }, voiceNotice: { kind: "playback-blocked", text: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() },
+};
+
+/** 狭い幅の録音中の再生の通知。文は 1 行に折りたたみ、開閉のボタンで全文を開く */
+export const VoicePlaybackBlockedNarrow: Story = {
+  args: { comments: true, commentCount: 3, voice: { state: "recording", label: "D-022 へのコメント", elapsed: 18 }, voiceNotice: { kind: "playback-blocked", text: "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。" }, onOpenVoice: fn(), onDismissVoiceNotice: fn() },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 録音中に音声が一定時間届かなくなった。録音は止めて再開を出さず（音声入力中の表示も出さない）、途切れるまでの長さと文字起こしか破棄できることを出し、扱うまで × を出さない */
+export const VoiceStalled: Story = {
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "stalled", text: "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
+};
+
+/** 狭い幅の録音の途切れの通知 */
+export const VoiceStalledNarrow: Story = {
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "stalled", text: "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 狭い幅の録音の途切れの通知で、行き先の名前が長い。文は 1 行に折りたたみ、開閉のボタンと「入力欄を開く」を押し出さない */
+export const VoiceStalledLongLabelNarrow: Story = {
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "stalled", text: "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。" }, onOpenVoice: fn() },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
+/** 狭い幅の録音の途切れの通知の全文を開いた。文をバーの中で折り返し、開閉のボタンで 1 行に戻す */
+export const VoiceStalledLongLabelNarrowExpanded: Story = {
+  ...VoiceStalledLongLabelNarrow,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "通知の全文を表示" }));
+    await expect(within(canvasElement).getByRole("button", { name: "通知を折りたたむ" })).toHaveAttribute("aria-expanded", "true");
+  },
+};
+
+/** 狭い幅の行き先が無い録音の文字起こしの結果。結果は次の行に折り返して出す */
+export const VoiceOrphanResultNarrow: Story = {
+  args: { comments: true, commentCount: 3, voiceNotice: { kind: "orphan-result", text: "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。", result: "案 A にする。ただし B の比較の表も残しておきたい。" }, onCopyVoiceNotice: fn(), onDismissVoiceNotice: fn() },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
 
 /** 重なった ID の通知を出している。タブのバーの下にバーを出し、本文を下げる */
 export const DuplicateIds: Story = {

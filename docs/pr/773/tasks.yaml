@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 対象の設計書が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でないため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 既存のプレビューと配信元の設定の変更で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えないため対象外（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・削除と画面遷移の変更が無いため対象外（判定フローチャート『モック要否』。元の場所へ移るボタンは既存の一覧のタブの切り替えを使う）
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-46 に元の場所へ移るシナリオ、SC-587-1 に表のセルの中の動画・音声のシナリオを追加。スレッドの見出し（#764）は操作が変わらないため画面設計で扱う
+    updated_by: planner
+    updated_at: '2026-12-01T13:29:24.077829+00:00'
+  - process: モック作成
+    status: done
+    note: 詳細パネルの見出しの元の場所へ移るボタンと、一覧のカード・ボード・表のハイライト（#759）。見た目を作る人が決める余地があるため、変わる画面だけモックを作る
+    updated_by: planner
+    updated_at: '2026-12-01T14:00:24.672611+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データストアの構造は変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-70 に再生のボタンのパスの置き換え・警告（#767）と一覧で場所を表示する操作（#759）を加えた
+    updated_by: planner
+    updated_at: '2026-12-01T14:06:27.033791+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを追加・変更しないため対象外（判定フローチャート『機能を呼ぶインターフェースの選び方』）
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを追加・変更しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM・意思決定モデルを使用するノードが無いため対象外（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-01T13:25:06.700384+00:00'
+  - process: 部品設計
+    status: done
+    note: 表（CMP-489-48）に開いている行の強調を加えた。項目のカード（CMP-649-1）は既に選択中の強調を持つ。スレッドの見出しの向ける項目の行（#764）は画面が描くため画面設計で扱い、CMP-695-4 は変えない
+    updated_by: planner
+    updated_at: '2026-12-01T14:15:43.302365+00:00'
+  - process: 画面設計
+    status: done
+    note: SCR-489-4 にスレッドの見出しの ID を折り返さずタイトルを省略する決まり（#764）、SCR-489-32 に「一覧で場所を表示する」ボタン、一覧の画面（SCR-489-34・20・6・26）に開いている項目の強調とスクロール（#759）を加えた
+    updated_by: planner
+    updated_at: '2026-12-01T14:22:43.170260+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: body-links に再生のボタンのパスの置き換えと警告（#767）、use-preview-search・list-order-store・detail-panel・detail-header・list-screen・doc-cards・table・icon に一覧で場所を表示する（#759）、thread-view に向けた項目の行の幅（#764）を加えた
+    updated_by: planner
+    updated_at: '2026-12-01T14:44:16.063362+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: project-index.yaml・docs/pr/files.yml・schemas/pr-tasks.schema.yaml（#769。変換のスクリプトは持たず dev-docs のスキーマ駆動の変換で描く）、プレビューの使い方（#759・#767）
+    updated_by: planner
+    updated_at: '2026-12-01T14:52:20.698328+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: 9 ファイルに 17 件を追加し Red を確認した。doc_cards_when_selected はモック作成の f25d3b1e で振る舞いが入っていて実装の前から pass
+    updated_by: planner
+    updated_at: '2026-12-01T15:00:52.482476+00:00'
+  - process: 実装
+    status: done
+    note: 単体テスト 791 件 pass・lint 違反なし。表のストーリー Selected・SelectedPinned を追加した
+    updated_by: planner
+    updated_at: '2026-12-01T15:15:55.757704+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: IF-489-70 のフロー 2 件、画面設計・部品設計の確認を追加し、実行範囲の表の 452 件が pass
+    updated_by: planner
+    updated_at: '2026-12-01T15:36:58.777710+00:00'

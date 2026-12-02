@@ -1,0 +1,10 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-keep-on-reload-and-away
+
+
+ Test Files  130 passed (130)
+      Tests  831 passed (831)
+   Start at  02:47:44
+   Duration  45.49s (environment 41%, tests 31%, import 14%, setup 9%, transform 4%, worker 1%)
+

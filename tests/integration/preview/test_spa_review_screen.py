@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from collections.abc import Callable
@@ -419,7 +420,7 @@ def test_edit_voice_input(
     start_voice_preview: StartVoicePreview,
     valid_settings: dict[str, Any],
 ) -> None:
-    """修正の入力のマイクで録音し、文字起こし後の挙動が send でも結果を録音前のカーソルの位置へ挿入するだけで、送信もレビュー中の書き込みの書き換えもしない（正常系）。"""
+    """修正の入力のマイクで録音し、文字起こし後の挙動が send なら、結果を録音前のカーソルの位置へ挿入した全文で「修正」と同じく書き込みを修正し、修正の入力を閉じてその行の修正のボタンへフォーカスを移す。送信はしない（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("D-1"), settings={**valid_settings, "transcription": {"action": "send"}})
@@ -435,11 +436,10 @@ def test_edit_voice_input(
     start_recording(form)
     assert_recording_wave(form)
     form.get_by_role("button", name="文字起こし", exact=True).click()
-    # 検証
-    expect(form.locator("[role=status]")).to_have_text("文字起こしの結果を挿入しました。", timeout=VOICE_TIMEOUT_MS)
-    expect(form.locator("textarea")).to_have_value("確認: 案 A にするでよい")
-    expect(form.locator("textarea")).to_be_focused()
-    assert read_workspace_yaml(root, "comments.yaml")["items"][0]["body"] == "確認: でよい"
+    # 検証（書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す）
+    expect(form).to_have_count(0, timeout=VOICE_TIMEOUT_MS)
+    expect(row.get_by_role("button", name="D-1 へのコメントを修正")).to_be_focused()
+    assert read_workspace_yaml(root, "comments.yaml")["items"][0]["body"] == "確認: 案 A にするでよい"
     assert not (root / ".mindstella" / "threads.yaml").exists()
 
 
@@ -496,13 +496,14 @@ CHOICE_OPTIONS = [{"key": "A", "content": "種類ごとに分ける"}, {"key": "
 
 @pytest.fixture
 def choice_preview(write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> tuple[str, Path]:
-    """案の選択（D-2 への案 B の一言なしの C-51・D-3 への案 A の一言つきの C-52）を持つワークスペースの配信の URL とフォルダを返却する。"""
-    without_note = make_comment("C-51", target="D-2", choice={"key": "B"})
-    del without_note["body"]
+    """案の選択（D-2 への案 B の C-51・D-3 への案 A の C-52）を持つワークスペースの配信の URL とフォルダを返却する。"""
+    choices = (make_comment("C-51", target="D-2", choice={"key": "B"}), make_comment("C-52", target="D-3", choice={"key": "A"}))
+    for choice in choices:
+        del choice["body"]
     return write_review_preview(
         make_item("D-2", title="キーの分け方", options=CHOICE_OPTIONS),
         make_item("D-3", title="保存先", options=CHOICE_OPTIONS),
-        comments=(without_note, make_comment("C-52", target="D-3", choice={"key": "A"}, body="費用を優先する")),
+        comments=choices,
     )
 
 
@@ -543,28 +544,22 @@ def test_row_target_when_choice(page: Page, choice_preview: tuple[str, Path]) ->
 
 
 def test_row_body_when_choice(page: Page, choice_preview: tuple[str, Path]) -> None:
-    """案の選択の行は「案 {記号}」と選んだ案の中身を出し、一言を添えないものは「一言なし」を出す（正常系）。"""
+    """案の選択の行は本文の代わりに「案 {記号}」と選んだ案の中身を出し、「一言なし」を出さない（正常系）。"""
     # 準備・実行
     _open(page, choice_preview)
     # 検証
     expect(_row(page, "C-51").locator("[data-part=choice]")).to_have_text("案 B1 つにまとめる")
-    expect(_row(page, "C-51").locator("[data-part=body]")).to_have_text("一言なし")
-    expect(_row(page, "C-52").locator("[data-part=body]")).to_have_text("費用を優先する")
+    expect(_row(page, "C-52").locator("[data-part=choice]")).to_have_text("案 A種類ごとに分ける")
+    expect(_panel(page).get_by_text("一言なし")).to_have_count(0)
 
 
 def test_edit_when_choice(page: Page, choice_preview: tuple[str, Path]) -> None:
-    """案の選択の一言は「…への案の選択の一言を修正」で書き換え、空白だけにすると一言を削除する（正常系）。"""
-    # 準備
-    _, root = choice_preview
+    """案の選択の行には修正のボタンを出さず、削除のボタンだけを出す（正常系）。"""
+    # 準備・実行
     _open(page, choice_preview)
-    # 実行
-    _row(page, "C-52").get_by_role("button", name="D-3 への案の選択の一言を修正").click()
-    _row(page, "C-52").get_by_role("textbox").fill("  ")
-    _row(page, "C-52").get_by_role("button", name="修正", exact=True).click()
     # 検証
-    expect(_row(page, "C-52").locator("[data-part=body]")).to_have_text("一言なし")
-    items = {item["id"]: item for item in read_workspace_yaml(root, "comments.yaml")["items"]}
-    assert (items["C-52"]["choice"], items["C-52"].get("body")) == ({"key": "A"}, None)
+    expect(_row(page, "C-52").get_by_role("button", name="D-3 への案の選択を削除")).to_be_visible()
+    expect(_row(page, "C-52").get_by_role("button", name=re.compile("修正"))).to_have_count(0)
 
 
 def test_remove_and_undo_when_choice(page: Page, choice_preview: tuple[str, Path]) -> None:
@@ -578,4 +573,5 @@ def test_remove_and_undo_when_choice(page: Page, choice_preview: tuple[str, Path
     # 検証
     expect(_row(page, "C-52").locator("[data-part=kind]")).to_have_text("案の選択")
     items = {item["id"]: item for item in read_workspace_yaml(root, "comments.yaml")["items"]}
-    assert (items["C-52"]["target"], items["C-52"]["choice"], items["C-52"]["body"]) == ("D-3", {"key": "A"}, "費用を優先する")
+    assert (items["C-52"]["target"], items["C-52"]["choice"]) == ("D-3", {"key": "A"})
+    assert "body" not in items["C-52"]

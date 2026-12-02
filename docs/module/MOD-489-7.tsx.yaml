@@ -6,7 +6,7 @@ components:
     title: 返信の入力
     kind: コンポーネント
     usecase: スレッドで話す
-    summary: 部品設計『返信の入力.tsx』の props・イベント・状態を持つ。任意の props `formRef`（`RefObject<HTMLFormElement | null>`）を部品の `<form>` に付ける（`send-form.tsx` の `SendForm` と同じ）。入力欄が空白だけの間は「レビューに追加」を `aria-disabled`（`disabled` にしない）、溜めている間は `disabled` にする。録音を終えた後のフォーカスは `send-form.tsx` の `useVoiceFocus` を使う
+    summary: 部品設計『返信の入力.tsx』の props・イベント・状態を持つ。任意の props `formRef`（`RefObject<HTMLFormElement | null>`）を部品の `<form>` に付ける（`send-form.tsx` の `SendForm` と同じ）。入力欄が空白だけの間は「レビューに追加」を `aria-disabled`（`disabled` にしない）、溜めている間は `disabled` にする。録音を終えた後のフォーカスは `send-form.tsx` の `useVoiceFocus` を使う。一時停止・再開・録音の取り消しの確認は `send-form.tsx` の `VoiceButtons` に任せ、`onVoicePause`・`onVoiceResume` をそのまま渡す
     refs:
       - CMP-489-56#
     unit_tests:
@@ -46,6 +46,12 @@ components:
         condition: '`useFocusAfterAddTarget` が `submit`。`voice: transcribing` から `idle`・`status: reviewed` に再描画する'
         mock: '`useFocusAfterAddTarget`'
         expected: 「レビューに追加」にフォーカスがある
+      - name: test_reply_form_when_paused
+        case: 正常
+        summary: 一時停止中のボタンとイベント
+        condition: '`voice: paused`・`levels: [0.5]` で「再開」を押す / `voice: recording` で「一時停止」を押す'
+        mock: '`onVoicePause`・`onVoiceResume`（`vi.fn`）'
+        expected: 「録音を取り消す」・「再開」・✓ が並び、`onVoiceResume` が 1 回 / `onVoicePause` が 1 回
     container: frontend/src/features/comments/shared/reply-form.tsx
 notes:
   単体テスト: 同じフォルダの `reply-form.test.tsx` に置く（knowledge の規約『フォルダ構成』）

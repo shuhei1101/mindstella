@@ -89,6 +89,13 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     return item === undefined ? null : { id: item.id, body: item.body ?? "", error: null };
   });
   const editingItem = editing === null ? null : (items.find((one) => one.id === editing.id) ?? null);
+  // 修正の入力を閉じ、描き終えてからその書き込みの「修正」のアイコンへフォーカスを移す（詳細パネルと同じ行き先）
+  const closeEditing = (target: string): void => {
+    flushSync(() => {
+      setEditing(null);
+    });
+    document.querySelector<HTMLElement>(`[data-focus="edit:${CSS.escape(target)}"]`)?.focus();
+  };
   // 修正の入力の音声入力（挿入だけ）。返信の入力とは別の入力欄で、画面で同時に 1 つだけ録音する
   const editVoice = useVoiceInput({
     key: `review:${editing?.id ?? ""}`,
@@ -104,6 +111,9 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
       const length = editing?.body.length ?? 0;
       return { start: field?.selectionStart ?? length, end: field?.selectionEnd ?? length };
     },
+    onEdited: () => {
+      if (editing !== null) closeEditing(editing.id);
+    },
   });
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   const [removed, setRemoved] = useState<ReviewItem[]>([]);
@@ -116,27 +126,6 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     heading.current?.focus();
   }, []);
   const list = useRef<HTMLOListElement>(null);
-  // 書き込みの並びをスクロールした後は、見出しのタイトルを 1 行にする（scroll は 1 コマに 1 回読む）
-  const [titleCollapsed, setTitleCollapsed] = useState(false);
-  useEffect(() => {
-    const element = list.current;
-    if (element === null) return undefined;
-    let waiting = false;
-    let frame = 0;
-    const onScroll = (): void => {
-      if (waiting) return;
-      waiting = true;
-      frame = requestAnimationFrame(() => {
-        waiting = false;
-        setTitleCollapsed(element.scrollTop > 0);
-      });
-    };
-    element.addEventListener("scroll", onScroll);
-    return () => {
-      element.removeEventListener("scroll", onScroll);
-      if (waiting) cancelAnimationFrame(frame);
-    };
-  }, []);
   // 開いた直後に 1 回だけ、最新の送信した書き込みの先頭を並びの上端に合わせ、その書き込みへフォーカスを移す
   const latestPostId = thread === null ? null : (thread.posts.at(-1)?.id ?? null);
   // 書き込みの ID のリンクで開いたときは、その書き込みへ移す処理（`revealPost`）に任せ、最新の書き込みへ移さない
@@ -148,15 +137,41 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
     const article = element.querySelector<HTMLElement>(`article[data-post-id="${latestPostId}"]`);
     if (article === null) return undefined;
     movedToLatest.current = true;
-    // 外枠が開いたときに見出しへ移すフォーカスの後に移す
-    const frame = requestAnimationFrame(() => {
-      // 最新の書き込みが最初の書き込みなら、並びの一番上のまま（見出しのタイトルを 2 行の省略で出す）
+    // 最新の書き込みの先頭を並びの上端に合わせる（その位置が一番下を超えるときは一番下）。最新の書き込みが最初の書き込みなら、並びの一番上のまま
+    const place = (): void => {
       const first = element.querySelector("article[data-post-id]") === article;
       element.scrollTop = first ? 0 : Math.min(article.offsetTop - element.offsetTop, element.scrollHeight - element.clientHeight);
+    };
+    // 利用者が並びをスクロールする操作をしたか（した後は合わせ直さない）
+    let touched = false;
+    const touch = (): void => {
+      touched = true;
+    };
+    const touchEvents = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    for (const name of touchEvents) element.addEventListener(name, touch, { passive: true });
+    let placed = false;
+    let cancelled = false;
+    let replaceFrame = 0;
+    // 外枠が開いたときに見出しへ移すフォーカスの後に移す
+    const frame = requestAnimationFrame(() => {
+      place();
+      placed = true;
       article.focus({ preventScroll: true });
     });
+    // フォントを読み終えると書き込みの高さが変わるため、最初に合わせた後で利用者がまだスクロールの操作をしていなければ合わせ直す（フォントの API を持たない環境では合わせ直さない）
+    if ("fonts" in document) {
+      void document.fonts.ready.then(() => {
+        if (cancelled) return;
+        replaceFrame = requestAnimationFrame(() => {
+          if (placed && !touched) place();
+        });
+      });
+    }
     return () => {
+      cancelled = true;
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(replaceFrame);
+      for (const name of touchEvents) element.removeEventListener(name, touch);
     };
   }, [latestPostId]);
   const closed = thread?.status === "closed";
@@ -225,6 +240,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
         }}
         onEditVoiceStart={() => void editVoice.onVoiceStart()}
         onEditVoiceCancel={editVoice.onVoiceCancel}
+        onEditVoicePause={editVoice.onVoicePause}
+        onEditVoiceResume={editVoice.onVoiceResume}
         onEditVoiceDone={() => void editVoice.onVoiceDone()}
         onEditVoiceBlocked={editVoice.onVoiceBlocked}
         open={opened[item.id] ?? false}
@@ -241,7 +258,7 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
             { id: target, body },
             {
               onSuccess: () => {
-                setEditing(null);
+                closeEditing(target);
               },
               onError: (error) => {
                 setEditing({ id: target, body, error: detailOf(error) ?? "サーバーが止まっています。再起動してから修正してください。" });
@@ -283,12 +300,12 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
       <div className="grid gap-1 border-b border-border px-3 py-2">
         <h2 ref={heading} tabIndex={-1} className="m-0 flex min-w-0 items-start gap-2 text-body font-medium focus-visible:outline-none">
           <ThreadState status={thread === null ? "pending" : thread.status} />
-          <ThreadTitle title={title} collapsed={titleCollapsed} lookup={record.lookup} onOpen={record.onOpen} />
+          <ThreadTitle title={title} lookup={record.lookup} onOpen={record.onOpen} />
         </h2>
         {thread?.target === null || thread?.target === undefined ? null : (
-          <button type="button" className="flex cursor-pointer items-center gap-1 text-left text-small" disabled={titles(thread.target) === null} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
-            <span className="font-mono">{thread.target}</span>
-            <span className="truncate">{titles(thread.target) ?? ""}</span>
+          <button type="button" className="flex max-w-full min-w-0 cursor-pointer items-center gap-1 text-left text-small" disabled={titles(thread.target) === null} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
+            <span className="shrink-0 font-mono whitespace-nowrap">{thread.target}</span>
+            <span className="min-w-0 truncate">{titles(thread.target) ?? ""}</span>
           </button>
         )}
         {thread === null || thread.tags.length === 0 ? null : (
@@ -363,6 +380,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           entered={voice.entered}
           onVoiceStart={() => void voice.onVoiceStart()}
           onVoiceCancel={voice.onVoiceCancel}
+          onVoicePause={voice.onVoicePause}
+          onVoiceResume={voice.onVoiceResume}
           onVoiceDone={() => void voice.onVoiceDone()}
           onVoiceBlocked={voice.onVoiceBlocked}
           onInput={(body) => {

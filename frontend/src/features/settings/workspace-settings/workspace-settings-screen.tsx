@@ -2,7 +2,9 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
+import { SessionAccountField } from "@/features/settings/workspace-settings/components/session-account-field";
 import { HistoryLimitSchema } from "@/features/settings/workspace-settings/form";
+import { useSessionAccount } from "@/features/settings/workspace-settings/use-session-account";
 import { Icon } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
 import { Button } from "@/shared/components/ui/button";
@@ -126,6 +128,7 @@ export const WorkspaceSettingsScreen = () => {
   }, [refetch]);
   const actionLabel = useId();
   const [transcriptionChoice, setTranscriptionChoice] = useState<TranscriptionChoice | null>(null);
+  const sessionAccount = useSessionAccount();
   if (index === null) return null;
   const { settings } = index.data;
   const commit: Commit = (key, value) => {
@@ -266,6 +269,10 @@ export const WorkspaceSettingsScreen = () => {
                 </>
               );
             })()}
+          </fieldset>
+          <fieldset className="flex flex-col gap-3">
+            <legend className="font-medium">MindStella のセッション</legend>
+            <SessionAccountField {...sessionAccount} />
           </fieldset>
           {error === null ? null : (
             <p role="alert" className="flex items-center gap-1 text-small text-destructive">

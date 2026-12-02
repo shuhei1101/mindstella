@@ -227,7 +227,7 @@ def test_normal_when_user_choice_cleared(
     """利用者の選択を持つ検討事項の案を採用すると、選択を削除して片付けた選択を返却する（正常系）。"""
     # 準備
     options = [{"key": "A", "content": "種類ごとに分ける"}, {"key": "B", "content": "1 つにまとめる"}]
-    user_choice = {"key": "B", "note": "費用を優先する", "at": "2026-11-01T00:00:00+00:00"}
+    user_choice = {"key": "B", "at": "2026-11-01T00:00:00+00:00"}
     root = make_workspace(
         make_item("D-1", status="未決定", options=options, user_choice=user_choice)
     )
@@ -238,10 +238,7 @@ def test_normal_when_user_choice_cleared(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["adopted"] == "B"
-    assert (result.data["user_choice"]["key"], result.data["user_choice"]["note"]) == (
-        "B",
-        "費用を優先する",
-    )
+    assert result.data["user_choice"] == user_choice
     decided = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))[
         "items"
     ][0]

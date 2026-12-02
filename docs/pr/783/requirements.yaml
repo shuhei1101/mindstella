@@ -1,0 +1,44 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: changed
+    detail: 録音中に資料の動画・音声を再生しようとしたら、録音を止めずに再生せず、録音中であることを知らせる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: following
+    detail: 詳細パネルで動画・音声を再生する流れに、録音中は再生しないことを追随させる
+    depends_on:
+      - docs/scenario/SC-489-45.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 常駐サーバーを立ち上げ直した後に接続の状態の表示が消えることを、毎回確かめられるようにする（原因が画面の再接続にあれば流れを修正する）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 狭い幅で詳細パネルとタブを読むときの見た目を、画面の検出に合わせて修正する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: コメントの一覧の長い値・狭い幅の見た目を、画面の検出に合わせて修正する
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 音声でコメントする節に、録音中は資料の動画・音声を再生せず録音中であることを通知することと、録音が途切れたときに通知が出てそれまでの録音を文字起こしへ回せることを加える
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-02T01:17:59.529169+00:00'
+  - page: docs/nonfunctional/NFR-489-1.yaml
+    new: false
+    change: 録音中に音声が届かないことを途切れと判定する待ち時間を、録音を区切る間隔から導いて記載する（モジュール構成設計で決める）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-02T01:17:59.529169+00:00'
+scope_out:
+  - item: 'プレビューの画面で #760 の切り分けの測定のときに出た、報告に無い axe の検出（skip-link・aria-valid-attr-value・target-size）'
+    reason: '#760 の対象（固定の領域の高さ・全文を表示できない省略・カードの入れ子）に含まれず、本文のリンク・タグのボタンの別の箇所。この作業 PR がマージされなくても同じ内容で成り立つため、マージ提案の前に起票する'
+    plan: '785'

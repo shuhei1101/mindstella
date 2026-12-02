@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode, type RefObject, type SyntheticEvent, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
+import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { locationLabel, type Location } from "@/shared/core/records";
@@ -13,21 +14,24 @@ import { useFocusAfterAddTarget } from "@/shared/stores/prefs-store";
 export type SendStatus = "idle" | "saving" | "saved" | "empty" | "failed" | "sent" | "inserted" | "reviewed" | "voice-failed";
 
 /** 音声入力の状態（部品設計の `voice`） */
-export type VoicePhase = "idle" | "disabled" | "recording" | "transcribing";
+/** `restored` は読み込み直した後に残っている録音がこの入力欄にある */
+export type VoicePhase = "idle" | "disabled" | "recording" | "paused" | "transcribing" | "restored";
 
 /** 音声入力の props（コメントの入力と返信の入力で共通） */
 export type VoiceProps = {
   voice?: VoicePhase;
   /** マイクのボタンを押せない理由（`voice` が `disabled` のとき） */
   voiceReason?: string | null;
-  /** 録音を始めてからの秒数（`voice` が `recording` のとき） */
+  /** 録音を始めてからの秒数（`voice` が `recording`・`paused` のとき） */
   elapsed?: number;
-  /** 録音中の音量の並び（古い順。0〜1。`voice` が `recording` のとき） */
+  /** 録音中の音量の並び（古い順。0〜1。`voice` が `recording`・`paused` のとき） */
   levels?: readonly number[];
   /** `status` が `sent` のとき、Claude Code へ入力したか */
   entered?: boolean;
   onVoiceStart?: () => void;
   onVoiceCancel?: () => void;
+  onVoicePause?: () => void;
+  onVoiceResume?: () => void;
   onVoiceBlocked?: () => void;
 };
 
@@ -109,7 +113,7 @@ export const VoiceResult = ({ status, detail, entered }: { status: string; detai
   return null;
 };
 
-/** 録音中・文字起こし中の結果の行。どちらでもなければ null */
+/** 録音中・一時停止中・文字起こし中の結果の行。どれでもなければ null */
 export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: number }) => {
   if (voice === "recording") {
     // 丸と経過の時間は確認した目だけにし、読み上げは「録音中」だけにする
@@ -120,6 +124,26 @@ export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: 
         <span aria-hidden="true" className="font-mono text-foreground tabular-nums">
           {formatElapsed(elapsed)}
         </span>
+      </>
+    );
+  }
+  if (voice === "paused") {
+    // 一時停止の間は丸を出さず、止まった経過の時間を一時停止のアイコンと並べる
+    return (
+      <>
+        <Icon name="pause" />
+        <span className="sr-only">一時停止中</span>
+        <span aria-hidden="true" className="font-mono text-foreground tabular-nums">
+          {formatElapsed(elapsed)}
+        </span>
+      </>
+    );
+  }
+  if (voice === "restored") {
+    return (
+      <>
+        <Icon name="mic" />
+        <span>{`残っている録音（${formatElapsed(elapsed)}）があります。文字起こしするか破棄してください。`}</span>
       </>
     );
   }
@@ -134,10 +158,10 @@ export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: 
   return null;
 };
 
-/** 録音中に入力欄の場所へ出す波形。音量 1 つが縦の棒 1 本で、読み上げない。録音中でなければ何も出さない */
+/** 録音中・一時停止中に入力欄の場所へ出す波形。音量 1 つが縦の棒 1 本で、読み上げない。一時停止の間は止めたまま薄くする */
 export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readonly number[] }) =>
-  voice === "recording" ? (
-    <div data-part="voice-wave" className="wave-send text-small" aria-hidden="true">
+  voice === "recording" || voice === "paused" ? (
+    <div data-part="voice-wave" data-paused={voice === "paused" || undefined} className={cn("wave-send text-small", voice === "paused" && "opacity-50")} aria-hidden="true">
       {levels.map((level, index) => (
         // 棒は音量の並びの位置で見分ける（旧棒が左で捨てられ、並びが詰まる）
         <i key={index} className="wave-bar" style={{ "--lv": level } as CSSProperties} />
@@ -146,16 +170,20 @@ export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readon
   ) : null;
 
 /** 入力欄を書き換えられないか（溜めている間・録音中・文字起こし中） */
-export const fieldLocked = (saving: boolean, voice: VoicePhase): boolean => saving || voice === "recording" || voice === "transcribing";
+export const fieldLocked = (saving: boolean, voice: VoicePhase): boolean => saving || voice === "recording" || voice === "paused" || voice === "transcribing";
 
-/** 録音を始めたとき・録音中の入力欄が付いたときは ✓ へ、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで除外しないため、選んだ範囲が残る）。溜めた・送信した（`reviewed`・`sent`）後は、入力欄へ戻さない設定なら ✓ の位置に戻った「レビューに追加」へ移す */
+/** 入力欄を波形と入れ替えて隠すか（録音中・一時停止中） */
+export const fieldHidden = (voice: VoicePhase): boolean => voice === "recording" || voice === "paused";
+
+/** 録音を始めたとき・録音中の入力欄が付いたときは ✓ へ（一時停止からの再開を除く）、終えたら入力欄の録音前の範囲へフォーカスを移す（入力欄は隠すだけで除外しないため、選んだ範囲が残る）。溜めた・送信した（`reviewed`・`sent`）後は、入力欄へ戻さない設定なら ✓ の位置に戻った「レビューに追加」へ移す */
 export const useVoiceFocus = (voice: VoicePhase, field: RefObject<HTMLTextAreaElement | null>, done: RefObject<HTMLButtonElement | null>, submit: RefObject<HTMLButtonElement | null>, status: string): void => {
   const previous = useRef<VoicePhase>("idle");
   const target = useFocusAfterAddTarget();
   useEffect(() => {
     const before = previous.current;
     previous.current = voice;
-    if (voice === "recording" && before !== "recording") done.current?.focus();
+    // 一時停止からの再開では、押した位置のボタンにフォーカスを残す
+    if (voice === "recording" && before !== "recording" && before !== "paused") done.current?.focus();
     if (voice !== "idle" || (before !== "recording" && before !== "transcribing")) return;
     if ((status === "reviewed" || status === "sent") && target === "submit") submit.current?.focus();
     else field.current?.focus();
@@ -167,26 +195,76 @@ export const focusAfterAdded = (form: HTMLFormElement | null, target: "input" | 
   form?.querySelector<HTMLElement>(target === "submit" ? 'button[type="submit"]' : "textarea")?.focus();
 };
 
-/** 入力欄の右に並べる音声入力のボタン（idle・disabled はマイクと submit、recording・transcribing は × と ✓） */
-export const VoiceButtons = ({ voice, voiceReason, submit, doneRef, onStart, onCancel, onDone, onBlocked }: { voice: VoicePhase; voiceReason: string | null; submit: ReactNode; doneRef?: RefObject<HTMLButtonElement | null>; onStart?: () => void; onCancel?: () => void; onDone: () => void; onBlocked?: () => void }) => {
+/** 音声入力のボタンの大きさ。`send` はコメント・返信の入力（1 行の入力欄と同じ高さ）、`compact` は修正の入力（並ぶ「キャンセル」「修正」と同じ高さ。タッチの端末ではどちらも 44px） */
+export type VoiceButtonSize = "send" | "compact";
+
+const VOICE_BUTTON_SIZE = {
+  send: "size-send pointer-coarse:size-11",
+  compact: "size-8 pointer-coarse:size-11",
+} as const satisfies Record<VoiceButtonSize, string>;
+
+/** 押せない間の見た目（面を沈める） */
+const DISABLED_LOOK = "disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100";
+
+type ActiveVoice = Extract<VoicePhase, "recording" | "paused" | "transcribing" | "restored">;
+
+/** 録音を取り消す（一時停止の間）・残っている録音を破棄する（restored）ボタン */
+const DiscardButton = ({ restored, sizeClass, onClick }: { restored: boolean; sizeClass: string; onClick: () => void }) => {
+  const label = restored ? "残っている録音を破棄" : "録音を取り消す";
+  return (
+    <Button key="cancel" type="button" variant="outline" size="icon" className={sizeClass} aria-label={label} title={label} onClick={onClick}>
+      <Icon name="trash" />
+    </Button>
+  );
+};
+
+/** 録音中・一時停止中・文字起こし中・残っている録音のボタン（recording・transcribing は一時停止と ✓、paused は録音を取り消す・再開・✓）。録音を取り消すときは確認のモーダルを出す。一時停止の位置のボタンは同じ要素のまま中身だけを替え、押した位置にフォーカスを残す */
+const ActiveVoiceButtons = ({ voice, sizeClass, doneRef, onCancel, onPause, onResume, onDone }: { voice: ActiveVoice; sizeClass: string; doneRef?: RefObject<HTMLButtonElement | null>; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: () => void }) => {
+  const [confirming, setConfirming] = useState(false);
+  const mainRef = useRef<HTMLButtonElement>(null);
+  const busy = voice === "transcribing";
+  const paused = voice === "paused";
+  const restored = voice === "restored";
+  const resume = (): void => {
+    // 「録音を取り消す」は再開すると消えるため、押す前に一時停止の位置へフォーカスを移しておく
+    mainRef.current?.focus();
+    onResume?.();
+  };
+  return (
+    <div className="flex shrink-0 items-end gap-2">
+      {paused || restored ? <DiscardButton restored={restored} sizeClass={sizeClass} onClick={() => setConfirming(true)} /> : null}
+      {restored ? null : (
+        <Button key="main" ref={mainRef} type="button" variant="outline" size="icon" className={cn(sizeClass, DISABLED_LOOK)} aria-label={paused ? "再開" : "一時停止"} title={paused ? "録音を再開" : "録音を一時停止"} disabled={busy} onClick={paused ? resume : onPause}>
+          <Icon name={paused ? "mic" : "pause"} />
+        </Button>
+      )}
+      <Button key="done" type="button" size="icon" className={cn(sizeClass, DISABLED_LOOK, "aria-busy:disabled:cursor-progress")} ref={doneRef} aria-label={busy ? "文字起こし中" : "文字起こし"} title={busy ? "文字起こし中" : "文字起こし"} aria-busy={busy} disabled={busy} onClick={onDone}>
+        <Icon name={busy ? "spin" : "check"} className={busy ? "animate-spin" : undefined} />
+      </Button>
+      <VoiceCancelDialog
+        variant={restored ? "discard" : "cancel"}
+        open={confirming}
+        onOpenChange={setConfirming}
+        onConfirm={() => {
+          setConfirming(false);
+          onCancel?.();
+        }}
+      />
+    </div>
+  );
+};
+
+/** 入力欄の右に並べる音声入力のボタン（idle・disabled はマイクと submit、それ以外は録音中のボタン） */
+export const VoiceButtons = ({ voice, voiceReason, submit, doneRef, size = "send", onStart, onCancel, onPause, onResume, onDone, onBlocked }: { voice: VoicePhase; voiceReason: string | null; submit: ReactNode; doneRef?: RefObject<HTMLButtonElement | null>; size?: VoiceButtonSize; onStart?: () => void; onCancel?: () => void; onPause?: () => void; onResume?: () => void; onDone: () => void; onBlocked?: () => void }) => {
   const tipId = useId();
-  if (voice === "recording" || voice === "transcribing") {
-    const busy = voice === "transcribing";
-    return (
-      <div className="flex shrink-0 items-end gap-2">
-        <Button type="button" variant="outline" size="icon" className="size-send disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 pointer-coarse:size-11" aria-label="キャンセル" title="キャンセル（録音を破棄）" disabled={busy} onClick={onCancel}>
-          <Icon name="x" />
-        </Button>
-        <Button type="button" size="icon" className="size-send disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 aria-busy:disabled:cursor-progress pointer-coarse:size-11" ref={doneRef} aria-label={busy ? "文字起こし中" : "文字起こし"} title={busy ? "文字起こし中" : "文字起こし"} aria-busy={busy} disabled={busy} onClick={onDone}>
-          <Icon name={busy ? "spin" : "check"} className={busy ? "animate-spin" : undefined} />
-        </Button>
-      </div>
-    );
+  const sizeClass = VOICE_BUTTON_SIZE[size];
+  if (voice === "recording" || voice === "paused" || voice === "transcribing" || voice === "restored") {
+    return <ActiveVoiceButtons voice={voice} sizeClass={sizeClass} doneRef={doneRef} onCancel={onCancel} onPause={onPause} onResume={onResume} onDone={onDone} />;
   }
   const blocked = voice === "disabled";
   return (
     <>
-      <Button type="button" variant="outline" size="icon" className={cn("shrink-0 size-send pointer-coarse:size-11", blocked && "cursor-not-allowed bg-muted text-muted-foreground")} aria-label="音声で入力" title={blocked ? (voiceReason ?? undefined) : "音声で入力"} aria-disabled={blocked ? true : undefined} aria-describedby={blocked ? tipId : undefined} onClick={blocked ? onBlocked : onStart}>
+      <Button type="button" variant="outline" size="icon" className={cn("shrink-0", sizeClass, blocked && "cursor-not-allowed bg-muted text-muted-foreground")} aria-label="音声で入力" title={blocked ? (voiceReason ?? undefined) : "音声で入力"} aria-disabled={blocked ? true : undefined} aria-describedby={blocked ? tipId : undefined} onClick={blocked ? onBlocked : onStart}>
         <Icon name="mic" />
       </Button>
       {blocked ? (
@@ -247,7 +325,7 @@ const ResultMessage = ({ status, count, detail, showSpinner, onCopy }: { status:
 
 /** 結果の行の中身（録音中・文字起こし中、音声入力の結果、溜めた結果の順に選ぶ） */
 const FormMessage = ({ voice, elapsed, status, count, detail, entered, showSpinner, onCopy }: { voice: VoicePhase; elapsed: number; status: SendStatus; count: number | null; detail: string | null; entered: boolean; showSpinner: boolean; onCopy: () => void }) => {
-  if (voice === "recording" || voice === "transcribing") return <VoiceProgress voice={voice} elapsed={elapsed} />;
+  if (voice === "recording" || voice === "paused" || voice === "transcribing" || voice === "restored") return <VoiceProgress voice={voice} elapsed={elapsed} />;
   if (status === "sent" || status === "inserted" || status === "reviewed" || status === "voice-failed") return <VoiceResult status={status} detail={detail} entered={entered} />;
   return <ResultMessage status={status} count={count} detail={detail} showSpinner={showSpinner} onCopy={onCopy} />;
 };
@@ -307,7 +385,7 @@ const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onCl
   </div>
 );
 
-export const SendForm = ({ target, loc, body, status, count = null, detail = null, collapsed = false, label = NO_TARGET_LABEL, open = true, voice = "idle", voiceReason = null, elapsed = 0, levels = [], entered = false, onSubmit, onInput, onClearLoc, onCopyBody, onFocus, onBlur, onToggleOpen, onVoiceStart, onVoiceCancel, onVoiceDone, onVoiceBlocked, formRef }: SendFormProps) => {
+export const SendForm = ({ target, loc, body, status, count = null, detail = null, collapsed = false, label = NO_TARGET_LABEL, open = true, voice = "idle", voiceReason = null, elapsed = 0, levels = [], entered = false, onSubmit, onInput, onClearLoc, onCopyBody, onFocus, onBlur, onToggleOpen, onVoiceStart, onVoiceCancel, onVoicePause, onVoiceResume, onVoiceDone, onVoiceBlocked, formRef }: SendFormProps) => {
   const fieldId = useId();
   const messageId = `${fieldId}-msg`;
   const locId = `${fieldId}-loc`;
@@ -376,7 +454,7 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
       aria-invalid={shown === "empty" ? true : undefined}
       readOnly={fieldLocked(status === "saving", voice)}
       // 録音中は波形と入れ替えて隠す（除外しないので中身と選んだ範囲が残る）
-      hidden={voice === "recording"}
+      hidden={fieldHidden(voice)}
       onChange={(event) => {
         setEmpty(false);
         onInput(event.target.value);
@@ -397,6 +475,8 @@ export const SendForm = ({ target, loc, body, status, count = null, detail = nul
         voiceReason={voiceReason}
         onStart={onVoiceStart}
         onCancel={onVoiceCancel}
+        onPause={onVoicePause}
+        onResume={onVoiceResume}
         onBlocked={onVoiceBlocked}
         onDone={() => onVoiceDone?.(target, loc, body)}
         submit={

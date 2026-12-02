@@ -39,4 +39,6 @@ notes:
   単体テスト: 同じフォルダの `table.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   開いた並び: 行のタイトルを押したとき、絞り込み・並べ替えを当てた行の ID の並びを `onOpenItem(id, order)` で使用する側へ知らせる（#364）。ストーリーに部品設計の `DatetimeColumns`・`SortedByUpdatedDesc` を追加する
   お気に入り: '`onClearFavoritesOnly` を受け、指定されたときだけ部品『絞り込みの条件のチップ』へ指定する。星の列は使用する側が列の定義（`favoriteColumn`）で指定し、表は引数を増やさない。ストーリーに部品設計の `FavoriteColumn`・`FavoriteColumnSortedAsc`・`FavoriteColumnSortedDesc` を追加する'
+  案の選択のマーカー: '`chosen`（`ReadonlySet<string>`、省略可）を受け、行の ID を含むときタイトルの右の差分のマーカーとコメントのマーカーの間に部品『案の選択のマーカー』（`ChoiceMark`）を配置する。ストーリーに部品設計の `Chosen` を追加し、単体テスト `test_table_when_chosen`（`chosen` に含む行だけに「案を選択済み」があり、コメントのマーカーより前に並ぶ）を追加する'
+  開いている項目の行: 部品設計『表』の `selectedId` を受け、ID が同じ行に `bg-row-selected`、その行のタイトルのボタンに `aria-current="true"` を付け（部品設計『表』の accessibility。カード・ボードと同じくフォーカスを受ける要素に付ける）、留めた列のセルの面も同じ色にする（状態 `Selected`・`SelectedPinned`。#759）。ストーリーに部品設計の `Selected`・`SelectedPinned` を追加し、単体テスト `test_table_when_selected`（`selectedId` が D-2 の表で、D-2 の行だけが `bg-row-selected` を持ち、D-2 のタイトルのボタンだけが `aria-current="true"`）を追加する
 visibility: internal

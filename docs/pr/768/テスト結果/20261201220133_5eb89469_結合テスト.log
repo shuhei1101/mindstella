@@ -1,0 +1,21 @@
+# 環境: TMPDIR=/tmp/mindstella-768-tmp（/tmp/pytest-of-shuhei2441 が root の持ち物のため）・PATH の先頭に requirements-dev.txt の venv
+$ (rc=0; pytest tests/integration/storybook_react/test_thread_title_stories.py tests/integration/preview/test_spa_thread_screen.py -m "not serial_integration" -n 1 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/storybook_react/test_thread_title_stories.py tests/integration/preview/test_spa_thread_screen.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-thread-title-single-line
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 1/1 worker
+1 worker [57 items]
+
+.........................................................                [100%]
+======================== 57 passed in 92.17s (0:01:32) =========================
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-thread-title-single-line
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 57 items / 57 deselected / 0 selected
+
+============================ 57 deselected in 0.04s ============================
+exit=0

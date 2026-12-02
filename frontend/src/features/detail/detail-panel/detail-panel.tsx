@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { DetailEditor, type EditChange } from "@/features/detail/detail-panel/components/detail-editor";
-import { DetailHeader } from "@/features/detail/detail-panel/components/detail-header";
+import { DetailHeader, type HeaderLocate } from "@/features/detail/detail-panel/components/detail-header";
 import { BodyView } from "@/features/detail/detail-panel/components/body-view";
 import { DetailSupplements, type DetailTab } from "@/features/detail/detail-panel/components/detail-supplements";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
@@ -19,13 +19,12 @@ import { DiffMinimap } from "@/shared/components/diff-minimap";
 import { Icon, StatusMark } from "@/shared/components/icon";
 import { TagList } from "@/shared/components/tag-list";
 import { WithdrawnBadge } from "@/shared/components/withdrawn-badge";
-import { bodyToc } from "@/shared/core/body-toc";
 import { LINE_ATTR, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { HTML_BODY_ATTR } from "@/shared/core/body-render";
 import { buildVersions, type DiffPoint, type VersionPair } from "@/shared/core/diff";
 import { pendingMarkOf, type BlockedEdit, type PendingMarkKind } from "@/shared/core/edits";
 import type { BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
-import { bodyFormatOf, kindOfId, tagNames, type Item, type Kind, type RecordIndex, refsOf, relatedItems, type Tag } from "@/shared/core/records";
+import { kindOfId, tagNames, type Item, type Kind, type RecordIndex, refsOf, relatedItems, type Tag } from "@/shared/core/records";
 import { applyHighlight } from "@/shared/core/term-tips";
 import { AppError } from "@/shared/core/app-error";
 import { choiceOf, itemThreadCount, type ReviewItem, type Thread } from "@/shared/core/comments";
@@ -34,6 +33,7 @@ import { useAddComment, useRemoveComment, useUpdateComment } from "@/shared/hook
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useAddEdit, useCancelEdit } from "@/shared/hooks/use-edits";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
+import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { useScreenFilters } from "@/shared/hooks/use-screen-filters";
@@ -149,20 +149,15 @@ const ChoosableOptions = ({ id, item }: { id: string; item: Item }) => {
   const [error, setError] = useState<string | null>(null);
   const items = comments.data?.status === 200 ? ((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []) : [];
   const pending = choiceOf(items, id);
-  const userChoice = (item as { user_choice?: { key: string; note?: string } }).user_choice;
-  const choice: OptionChoice | null =
-    pending?.choice != null
-      ? { key: pending.choice.key, ...(pending.body === null ? {} : { note: pending.body }), sent: false }
-      : userChoice === undefined
-        ? null
-        : { key: userChoice.key, ...(userChoice.note === undefined ? {} : { note: userChoice.note }), sent: true };
+  const userChoice = (item as { user_choice?: { key: string } }).user_choice;
+  const choice: OptionChoice | null = pending?.choice != null ? { key: pending.choice.key, sent: false } : userChoice === undefined ? null : { key: userChoice.key, sent: true };
   const failed = (reason: unknown): void => {
     setError(reason instanceof AppError ? reason.message : CHOICE_UNREACHABLE);
   };
-  const choose = ({ key, note }: OptionChoice): void => {
+  const choose = ({ key }: OptionChoice): void => {
     setError(null);
-    if (pending === undefined) add.mutate({ target: id, choice: { key }, ...(note === undefined ? {} : { body: note }) }, { onError: failed });
-    else update.mutate({ id: pending.id, choice: { key }, body: note ?? null }, { onError: failed });
+    if (pending === undefined) add.mutate({ target: id, choice: { key } }, { onError: failed });
+    else update.mutate({ id: pending.id, choice: { key } }, { onError: failed });
   };
   const cancel = (): void => {
     if (pending === undefined) return;
@@ -195,8 +190,10 @@ const useItemThreadCount = (id: string, embedded: boolean): number => {
 /** 見出しと本文。パネルと全画面が共通で使用する */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
 export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
-  const { search, openItem, closeItem, setFull, setHeading, setDiff, fromList, openSibling } = usePreviewSearch();
+  const { search, openItem, closeItem, setFull, setHeading, setDiff, fromList, openSibling, locateItem } = usePreviewSearch();
   const orders = useListOrderStore((state) => state.orders);
+  const requestLocate = useListOrderStore((state) => state.requestLocate);
+  const visibleKinds = useVisibleKinds();
   const threadLinks = useThreadLinks();
   const commentCount = useItemThreadCount(id, isEmbedded());
   const record = useRecordLookup({ index, onOpenItem: openItem });
@@ -255,6 +252,19 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
     scroller.addEventListener("scroll", update, { passive: true });
     return () => { scroller.removeEventListener("scroll", update); };
   }, [titleElement]);
+  // 本文の中のタブが、本文のスクロール領域の上へ出たか（出ている間だけ見出しに切り替えのボタンを出す）。スクロール領域を root にした IntersectionObserver で見る
+  const [tablistElement, setTablistElement] = useState<HTMLElement | null>(null);
+  const [tabsOut, setTabsOut] = useState(false);
+  useEffect(() => {
+    const scroller = tablistElement?.closest(".panel-body") ?? null;
+    if (tablistElement === null || scroller === null) return undefined;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry === undefined) return;
+      setTabsOut(!entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0));
+    }, { root: scroller });
+    observer.observe(tablistElement);
+    return () => { observer.disconnect(); };
+  }, [tablistElement]);
   // コメントの一覧から開いたとき、描いた本文の中の書き込みの箇所を示す（描き終えるのを本文の要素の変化で待ち、本文を描き直したら示し直す）
   const loc = useLocationHighlight(id);
   useEffect(() => {
@@ -382,17 +392,22 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
   const removal = edits.find((edit) => edit.target === id && edit.op === "item-remove");
   const referrers = index.referencedBy.get(id) ?? [];
   const change = ({ op, key, value }: EditChange): void => { add.mutate({ op, target: id, key, value }); };
-  const ownBody = bodyFormatOf(entry.item.body) === "md" && !editing ? index.data.bodies[entry.item.body ?? ""] : undefined;
-  const toc = ownBody === undefined ? [] : bodyToc(ownBody);
   const selectTab = (next: DetailTab): void => { setTab({ id, tab: next }); };
-  const toHeading = (slug: string): void => {
-    selectTab("main");
-    setHeading(slug);
-  };
+  // 一覧で場所を表示する。詳細の全画面・編集の表示では出さない。表示しない種類と、同じ画面の絞り込みで一覧から除外されている項目では押せない
+  const locate: HeaderLocate | null =
+    full || editing
+      ? null
+      : {
+          disabled: !visibleKinds.has(kind) ? "hidden" : kind === search.tab && !orders.some((order) => order.includes(id)) ? "filtered" : null,
+          onLocate: () => {
+            locateItem(kind);
+            requestLocate(id, kind);
+          },
+        };
   return (
     <ValueLinksContext.Provider value={valueLinks}>
     <DiffDeadlineContext.Provider value={deadline}>
-      <DetailHeader item={entry.item} kind={kind} index={index} full={full} editable={canEdit} editing={editing} comments={!embedded} commentCount={commentCount} pending={pendingMarkOf({ edits, blocked: blockedIds, target: id })} showTitle={titleElement !== null && titleOut} lookup={record.lookup} onOpenRecord={record.onOpen} onToggleEdit={() => { setEditing(!editing); }} onToggleFull={() => { setFull(!full); }} onClose={closeItem} toc={toc} onHeading={toHeading} sibling={sibling} />
+      <DetailHeader item={entry.item} kind={kind} index={index} full={full} editable={canEdit} editing={editing} pending={pendingMarkOf({ edits, blocked: blockedIds, target: id })} showTitle={titleElement !== null && titleOut} lookup={record.lookup} onOpenRecord={record.onOpen} onToggleEdit={() => { setEditing(!editing); }} onToggleFull={() => { setFull(!full); }} onClose={closeItem} sibling={sibling} tabSwitch={tabsOut && !editing ? { tab: currentTab, onTab: selectTab, comments: !embedded, commentCount } : null} locate={locate} />
       <DiffMinimap shown={diff !== null && prefs.minimap !== false && view !== "source"} initialScrollTop={search.h === undefined ? readBodyScrolls()[id] : undefined} onBodyScroll={(top) => { writeBodyScroll(id, top); }}>
         {editing ? (
           <DetailEditor index={index} kind={kind} item={entry.item} marks={marks} blocked={blockedByKey} removing={removal !== undefined} removePending={flight.running} removedOptions={edits.filter((edit) => edit.target === id && edit.op === "option-remove").map((edit) => edit.key ?? "")} referrers={referrers} usedTags={[...new Set([...index.byId.values()].flatMap(({ item: other }) => tagNames(other.tags)))]} body={index.data.bodies[entry.item.body ?? ""]} onChange={change} onRemove={() => { flight.run(() => add.mutateAsync({ op: "item-remove", target: id })); }} onCancelRemove={() => { if (removal !== undefined) flight.run(() => cancel.mutateAsync(removal.id)); }} />
@@ -412,6 +427,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
               tab={currentTab}
               onTabChange={selectTab}
               commentCount={commentCount}
+              tablistRef={setTablistElement}
               main={
                 <>
             <div data-key="status">{keys?.has("status") === true ? <KeyDiff was={<Status value={keys.left["status"]} />} now={<Status value={keys.right["status"]} />} plain /> : <Status value={item.status} />}</div>

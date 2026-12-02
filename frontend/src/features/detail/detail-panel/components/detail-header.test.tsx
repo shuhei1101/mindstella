@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -8,7 +8,7 @@ import { DetailHeader, type DetailHeaderProps } from "@/features/detail/detail-p
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { sampleRecordLookup } from "@/testing/record-lookup";
 import { server } from "@/testing/msw/server";
-import { renderInPreviewRouter, renderRoute } from "@/testing/render";
+import { renderInPreviewRouter } from "@/testing/render";
 
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
@@ -21,7 +21,6 @@ const props = (patch: Partial<DetailHeaderProps> = {}): DetailHeaderProps => ({
   full: false,
   editable: false,
   editing: false,
-  comments: false,
   pending: null,
   showTitle: false,
   lookup: sampleRecordLookup,
@@ -33,21 +32,61 @@ const props = (patch: Partial<DetailHeaderProps> = {}): DetailHeaderProps => ({
 });
 
 describe("DetailHeader", () => {
-  // 見出しがあるときだけ目次のボタンを描く（正常系）
+  // 見出しの切り替えのボタンを描き、押したタブを知らせる（正常系）
   test.each([
-    { body: "# 目的\n\n本文\n\n## 保存先", expected: true },
-    { body: "見出しの無い本文", expected: false },
-  ])("detail_header_when_toc", async ({ body, expected }) => {
+    { name: "with_comments", tabSwitch: { tab: "main" as const, comments: true, commentCount: 3 }, comment: "コメント（3 件）" },
+    { name: "without_comments", tabSwitch: { tab: "main" as const, comments: false, commentCount: 0 }, comment: null },
+  ])("detail_header_when_tab_switch ($name)", async ({ tabSwitch, comment }) => {
     // 準備
-    stubRecords({ docs: [{ id: "A-1", title: "目次の資料の題", status: "確認中", body: "docs/A-1.md", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" }], bodies: { "docs/A-1.md": body } });
+    const user = userEvent.setup();
+    const onTab = vi.fn();
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ tabSwitch: { ...tabSwitch, onTab } })} />);
+    const main = await screen.findByRole("button", { name: "本文" });
     // 実行
-    renderRoute("/?tab=docs&id=A-1");
-    const panel = await screen.findByRole("complementary", { name: /詳細/ });
-    await within(panel).findAllByText("目次の資料の題");
+    await user.click(screen.getByRole("button", { name: "関連" }));
     // 検証
-    const button = within(panel).queryByRole("button", { name: "本文の目次" });
-    if (expected) expect(button).toBeInTheDocument();
-    else expect(button).toBeNull();
+    expect(main).toHaveAttribute("aria-pressed", "true");
+    expect(onTab).toHaveBeenCalledWith("related");
+    expect(screen.queryByRole("button", { name: /^コメント/ })?.getAttribute("aria-label") ?? null).toBe(comment);
+  });
+
+  // tabSwitch が null なら切り替えのボタンを描かない（正常系）
+  test("detail_header_when_tab_switch (null)", async () => {
+    // 実行
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ tabSwitch: null })} />);
+    await screen.findByRole("button", { name: "前の項目へ戻る" });
+    // 検証
+    expect(screen.queryByRole("button", { name: "本文" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "関連" })).not.toBeInTheDocument();
+  });
+
+  // 種類の文字・形式の札・目次・コメントの一覧のボタンを描かない（正常系）
+  test("detail_header_when_removed_items", async () => {
+    // 準備
+    const doc = { id: "A-1", title: "目次の資料の題", status: "確認中", body: "docs/A-1.mark.md" };
+    const data = { ...DATA, decisions: [], docs: [doc], bodies: { "docs/A-1.mark.md": "# 目的\n\n本文\n\n## 保存先" } } as unknown as MindmapData;
+    // 実行
+    await renderInPreviewRouter("/?tab=docs&id=A-1", <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} />);
+    await screen.findByRole("button", { name: "前の項目へ戻る" });
+    // 検証
+    expect(screen.getByText("A-1")).toBeInTheDocument();
+    expect(screen.queryByText("資料")).not.toBeInTheDocument();
+    expect(screen.queryByText("MD")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "本文の目次" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /コメントの一覧を開く/ })).not.toBeInTheDocument();
+  });
+
+  // 編集はアイコンだけのトグル（正常系）
+  test.each([
+    { name: "reading", editing: false, pressed: "false" },
+    { name: "editing", editing: true, pressed: "true" },
+  ])("detail_header_when_edit_toggle ($name)", async ({ editing, pressed }) => {
+    // 実行
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ editable: true, editing })} />);
+    const edit = await screen.findByRole("button", { name: "編集する" });
+    // 検証
+    expect(edit).toHaveAttribute("aria-pressed", pressed);
+    expect(edit.textContent).toBe("");
   });
 
   // 一覧の並びの前後を戻る・進むの左に描く（正常系）
@@ -96,19 +135,6 @@ describe("DetailHeader", () => {
     expect(onPrev).toHaveBeenCalledTimes(expected === "prev" ? 1 : 0);
   });
 
-  // コメントの一覧のボタンに件数のバッジを描く（正常系）
-  test.each([
-    { commentCount: 3, badge: "3", name: "D-2 のコメントの一覧を開く（3 件）" },
-    { commentCount: 0, badge: null, name: "D-2 のコメントの一覧を開く" },
-  ])("detail_header_when_comment_count: $commentCount", async ({ commentCount, badge, name }) => {
-    // 実行
-    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ comments: true, commentCount })} />);
-    // 検証
-    const button = await screen.findByRole("button", { name });
-    if (badge === null) expect(within(button).queryByText(/\d/)).toBeNull();
-    else expect(within(button).getByText(badge)).toBeInTheDocument();
-  });
-
   // 見出しの星で登録する（正常系）
   test("detail_header_when_favorite", async () => {
     // 準備
@@ -128,5 +154,37 @@ describe("DetailHeader", () => {
     await waitFor(() => { expect(star).toHaveAttribute("aria-pressed", "true"); });
     await waitFor(() => { expect(posts).toEqual([{ id: "D-2", favorite: true }]); });
   });
-});
 
+  // 一覧で場所を表示するボタンを、切り替えのボタンの後・星の前に描き、押せないときは理由を出す（正常系）
+  test.each([
+    { name: "enabled", disabled: null, title: "一覧で場所を表示する", called: 1 },
+    { name: "hidden", disabled: "hidden" as const, title: "表示しない種類のため、一覧で場所を表示できません。", called: 0 },
+    { name: "filtered", disabled: "filtered" as const, title: "絞り込みで一覧から除外されているため、一覧で場所を表示できません。", called: 0 },
+  ])("detail_header_when_locate ($name)", async ({ disabled, title, called }) => {
+    // 準備
+    const user = userEvent.setup();
+    const onLocate = vi.fn();
+    const tabSwitch = { tab: "main" as const, onTab: vi.fn(), comments: true, commentCount: 0 };
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ tabSwitch, locate: { disabled, onLocate } })} />);
+    const button = await screen.findByRole("button", { name: "一覧で場所を表示する" });
+    // 実行
+    await user.click(button);
+    // 検証
+    expect(button).toHaveAttribute("title", title);
+    expect(button.getAttribute("aria-disabled")).toBe(disabled === null ? null : "true");
+    expect(onLocate).toHaveBeenCalledTimes(called);
+    const tab = screen.getByRole("button", { name: /^コメント/ });
+    const star = screen.getByRole("button", { name: /お気に入りに登録/ });
+    expect(tab.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(button.compareDocumentPosition(star) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // locate が null ならボタンを描かない（正常系）
+  test("detail_header_when_locate (null)", async () => {
+    // 実行
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ locate: null })} />);
+    await screen.findByRole("button", { name: "前の項目へ戻る" });
+    // 検証
+    expect(screen.queryByRole("button", { name: "一覧で場所を表示する" })).not.toBeInTheDocument();
+  });
+});
