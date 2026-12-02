@@ -294,8 +294,6 @@ export const startVoice = async (input: VoiceInput): Promise<RecordingFailure | 
         if (session?.ticket === ticket) useVoiceStore.setState({ session: { ...session, levels: pushLevel(session.levels, level) } });
       },
       (chunk) => {
-        // 録音を終えた後や途切れた後に遅れて届いた断片は捨てる
-        if (!isCapturing(ticket)) return;
         if (isRecording(ticket)) armStall(ticket);
         void persistChunk(ticket, chunk);
       },
