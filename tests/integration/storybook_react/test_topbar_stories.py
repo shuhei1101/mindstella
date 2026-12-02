@@ -1656,10 +1656,11 @@ BAND_TEXT = f"{VOICE_BAND} [data-part=band-text]"
 
 
 def _open_narrow(open_story: OpenStory, story_id: str) -> Page:
-    """ストーリーを幅 390px で開く。"""
+    """ストーリーを幅 390px で開き、本文が収まらないことを測って開閉のボタンが出るまで待つ。"""
     page = open_story(story_id)
     page.set_viewport_size(NARROW_SIZE)
     page.wait_for_function("innerWidth === 390")
+    expect(page.locator(VOICE_BAND).get_by_role("button", name="通知の全文を表示")).to_be_visible()
     return page
 
 

@@ -71,7 +71,9 @@ def test_narrow(open_story: OpenStory) -> None:
     assert close_box["y"] <= notice_box["y"] + notice_box["height"] / 2
     text = notice.locator("[data-part=band-text]")
     assert text.evaluate("e => getComputedStyle(e).webkitLineClamp === '1' && e.scrollHeight > e.clientHeight")
-    toggle_box = notice.get_by_role("button", name="通知の全文を表示").bounding_box()
+    toggle = notice.get_by_role("button", name="通知の全文を表示")
+    expect(toggle).to_be_visible()
+    toggle_box = toggle.bounding_box()
     assert toggle_box is not None
     assert toggle_box["x"] < close_box["x"]
     assert toggle_box["x"] + toggle_box["width"] <= NARROW_SIZE["width"]
