@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-02T00:28:21.294245+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: voice-store（MOD-489-254）に録音中の再生を再生が始まる前に受け付けない振る舞いと、断片の到着で途切れを検知して通知する振る舞い（#775）、途切れの待ち時間を非機能要件（NFR-489-1）に記載（#775）、events-client（MOD-489-57）の再接続（#780。原因が画面にあったときだけ）。#760 は検出が全て誤検出のため preview-shell・detail-panel・detail-supplements は修正しない
+    status: done
+    note: voice・voice-store（MOD-489-124・MOD-489-254）に録音中の再生を受け付けない振る舞いと、断片の到着で途切れを検知して通知する段階 stalled、use-voice-input・preview-shell・topbar・markdown-body・value-text にその扱いを追加（#775）。非機能要件（NFR-489-1）に録音の途切れの待ち時間と閉じた書き換えの通知の作り直しの間隔、events-client（MOD-489-57）に閉じた接続の作り直しを追加（#780。原因は 404 で閉じた EventSource が再接続しないこと）。band-fold（MOD-775-2）・use-overflows（MOD-775-3）を新設（#775・#760）
+    updated_by: planner
+    updated_at: '2026-12-02T01:07:12.243199+00:00'
   - process: ドキュメント修正
     status: todo
     note: プレビューの使い方（docs/guide/プレビューを見る.mark.md）の音声でコメントする節に、録音中は動画・音声を再生しないことと、録音が途切れたときに通知が出てそれまでの録音を文字起こしへ回せることを加える
