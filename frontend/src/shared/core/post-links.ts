@@ -1,5 +1,5 @@
 // スレッドの書き込みとレビュー中の書き込みの描いた本文に、項目の ID のボタンとまとまりのリンクを付ける
-import { HTML_BLOCK_CLASS, TERM_TIP_ID } from "@/shared/core/body-links";
+import { HTML_BLOCK_CLASS } from "@/shared/core/body-links";
 import { RECORD_ID_PATTERN } from "@/shared/core/record-ids";
 import { type LookupThread, type OpenThread, resolveThreadId } from "@/shared/core/thread-ids";
 
@@ -49,7 +49,6 @@ export const buttonizeItemIds = ({ root, titles, onOpen }: { root: HTMLElement; 
       button.type = "button";
       button.className = "idlink";
       button.dataset["id"] = match[0];
-      button.setAttribute("aria-describedby", TERM_TIP_ID);
       button.textContent = match[0];
       button.addEventListener("click", () => {
         onOpen(match[0]);
@@ -82,7 +81,6 @@ export const linkThreadIds = ({ root, threads, onOpen }: { root: HTMLElement; th
       button.className = "idlink";
       button.dataset["thread"] = target.threadId;
       if (target.postId !== null) button.dataset["post"] = target.postId;
-      button.setAttribute("aria-describedby", TERM_TIP_ID);
       button.textContent = match[0];
       button.addEventListener("click", () => {
         onOpen(target.threadId, target.postId);

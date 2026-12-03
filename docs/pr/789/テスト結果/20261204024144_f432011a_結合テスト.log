@@ -1,0 +1,331 @@
+# 結合テスト（TL-4） commit f432011a
+# 対象: tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_search_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_pending_edits_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/storybook_react/test_term_tip_stories.py tests/integration/storybook_react/test_removed_band_stories.py tests/integration/storybook_react/test_review_body_fold_stories.py tests/integration/storybook_react/test_table_stories.py tests/integration/storybook_react/test_item_card_stories.py tests/integration/storybook_react/test_thread_row_stories.py tests/integration/storybook_react/test_thread_post_stories.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_reply_form_stories.py tests/integration/storybook_react/test_record_text_stories.py tests/integration/storybook_react/test_topbar_stories.py tests/integration/storybook_react/test_chips_input_stories.py tests/integration/storybook_react/test_settings_panel_stories.py 
+# コマンド: (rc=0; pytest {対象} -m "not serial_integration" -n {N} --dist loadfile; ...; pytest {対象} -m serial_integration; ...; exit $rc)
+
+## 1 回目: 対象の全体（並列）
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 4/4 workers
+4 workers [952 items]
+
+........................................................................ [  7%]
+........................................................................ [ 15%]
+........................................................................ [ 22%]
+........................................................................ [ 30%]
+........................................................................ [ 37%]
+........................................................................ [ 45%]
+........................................................................ [ 52%]
+........................................................................ [ 60%]
+........................................................................ [ 68%]
+........................................................................ [ 75%]
+........................................................................ [ 83%]
+..................................................F..................... [ 90%]
+......................F................................................. [ 98%]
+................                                                         [100%]
+=================================== FAILURES ===================================
+____________________________ test_narrow[chromium] _____________________________
+[gw3] linux -- Python 3.12.3 /tmp/axe789/venv/bin/python3
+
+open_story = <function open_story.<locals>._open at 0x704298839440>
+
+    def test_narrow(open_story: OpenStory) -> None:
+        """台の幅 390px。幅が狭くても確認した目の 5 行で畳み、「続きを表示」の文字をボタンの中で折り返さない（正常系）。"""
+        # 準備
+        page = open_story("shared-reviewbodyfold--narrow")
+        page.set_viewport_size(NARROW_SIZE)
+        page.wait_for_function("innerWidth === 390")
+        _wait_measured(page, hidden=False)
+        # 検証
+        assert _lines(page) == FOLD_LINES
+>       assert page.evaluate("document.querySelector('button[data-part=more] span').getClientRects().length") == 1
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/storybook_react/test_review_body_fold_stories.py:126: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py:9413: in evaluate
+    self._sync(
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_page.py:474: in evaluate
+    return await self._main_frame.evaluate(expression, arg)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_frame.py:346: in evaluate
+    await self._channel.send(
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x70429ac4d910>
+cb = <function Channel.send.<locals>.<lambda> at 0x70429883b740>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.Error: Page.evaluate: TypeError: Cannot read properties of null (reading 'getClientRects')
+E               at eval (eval at evaluate (:311:30), <anonymous>:1:54)
+E               at eval (<anonymous>)
+E               at UtilityScript.evaluate (<anonymous>:311:30)
+E               at UtilityScript.<anonymous> (<anonymous>:1:44)
+
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: Error
+_______________________ test_header_tab_switch[chromium] _______________________
+[gw0] linux -- Python 3.12.3 /tmp/axe789/venv/bin/python3
+
+page = <Page url='http://127.0.0.1:20000/w/mindstella-workspace-f410b6/?tab=docs&id=A-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x77672020f4c0>
+make_item = <function make_item.<locals>._make at 0x7767202351c0>
+make_thread = <function make_thread.<locals>._make at 0x776720235440>
+
+    def test_header_tab_switch(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread) -> None:
+        """本文の切り替えのタブが外れている間だけ見出しに本文・関連・コメントのボタンを出し、押すとそのタブを選び、URL と履歴を変えない（正常系）。"""
+        # 準備
+        url, _ = write_review_preview(
+            make_item("A-1", title="長い本文の資料", status="確認中"),
+            threads=(make_thread("TH-1", target="A-1"), make_thread("TH-2", target="A-1", status="closed")),
+            bodies={"A-1.mark.md": LONG_BODY},
+        )
+        open_spa(page, url, "?tab=docs&id=A-1")
+        panel = _panel(page)
+        switch = panel.get_by_role("group", name="詳細の表示")
+        region = panel.get_by_role("region", name="詳細の本文")
+        panel.get_by_text("120 番目の段落").wait_for(state="attached")
+        expect(switch).to_have_count(0)
+        before_url = page.url
+        before = page.evaluate("history.length")
+        # 実行（タブを本文のスクロール領域の上へ外す）
+        region.evaluate("e => { e.scrollTop = e.scrollHeight; }")
+        # 検証
+        expect(switch.get_by_role("button")).to_have_count(3)
+        expect(switch.get_by_role("button", name="本文", exact=True)).to_have_attribute("aria-pressed", "true")
+        comments = switch.get_by_role("button", name="コメント（2 件）")
+        expect(comments).to_have_attribute("aria-pressed", "false")
+        for button in switch.get_by_role("button").all():
+>           box = button.bounding_box()
+                  ^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1753: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py:17867: in bounding_box
+    self._sync(self._impl_obj.bounding_box(timeout=to_milliseconds(timeout)))
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_locator.py:133: in bounding_box
+    return await self._with_element(
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_locator.py:114: in _with_element
+    handle = await self.element_handle(timeout=timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_locator.py:325: in element_handle
+    handle = await self._frame.wait_for_selector(
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_frame.py:395: in wait_for_selector
+    await self._channel.send(
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x776723f51880>
+cb = <function Channel.send.<locals>.<lambda> at 0x776720236340>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Locator.bounding_box: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for get_by_role("complementary", name="詳細").get_by_role("group", name="詳細の表示").get_by_role("button").nth(1)
+
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+=========================== short test summary info ============================
+FAILED tests/integration/storybook_react/test_review_body_fold_stories.py::test_narrow[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_header_tab_switch[chromium]
+================== 2 failed, 950 passed in 329.62s (0:05:29) ===================
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 954 items / 952 deselected / 2 selected
+
+tests/integration/storybook_react/test_item_card_stories.py ..           [100%]
+
+====================== 2 passed, 952 deselected in 2.28s =======================
+
+## 2 回目: 1 回目に fail した 2 件を単独で実行
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 2 items
+
+tests/integration/storybook_react/test_review_body_fold_stories.py .     [ 50%]
+tests/integration/preview/test_spa_detail_panel_screen.py .              [100%]
+
+============================== 2 passed in 8.82s ===============================
+
+## 3 回目: fail した 2 件のファイルを並列数 2 で実行（fail するケースが 1 回目と入れ替わる）
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 2/2 workers
+2 workers [163 items]
+
+........................................................................ [ 44%]
+...........F................................................F........... [ 88%]
+...................                                                      [100%]
+=================================== FAILURES ===================================
+______________________ test_head_title_visible[chromium] _______________________
+[gw0] linux -- Python 3.12.3 /tmp/axe789/venv/bin/python3
+
+page = <Page url='http://127.0.0.1:20000/w/mindstella-workspace-c7d0dc/?tab=docs&id=A-1'>
+write_preview = <function write_preview.<locals>._write at 0x7706cf230d60>
+make_item = <function make_item.<locals>._make at 0x7706cf230400>
+
+    def test_head_title_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+        """見出しのタイトルは本文の先頭のタイトルが除外されている間だけ出す（正常系）。"""
+        # 準備
+        long_body = "\n\n".join(f"{number} 番目の段落" for number in range(1, 121)) + "\n"
+        url = write_preview(make_item("A-1", title="長い本文の資料"), bodies={"A-1.mark.md": long_body})
+        open_spa(page, url, "?tab=docs&id=A-1")
+        head = _panel(page).locator("span[title='長い本文の資料']")
+        expect(head).to_have_css("opacity", "0")
+        _panel(page).get_by_text("120 番目の段落").wait_for(state="attached")
+        # 実行
+        _panel(page).get_by_role("region", name="詳細の本文").evaluate("e => { e.scrollTop = e.scrollHeight; }")
+        # 検証
+>       expect(head).to_have_css("opacity", "1")
+E       AssertionError: Locator expected to have CSS '1'
+E       Actual value: 0 
+E       Call log:
+E         - Expect "to_have_css" get_by_role("complementary", name="詳細").locator("span[title='長い本文の資料']") with timeout 5000ms
+E         - waiting for get_by_role("complementary", name="詳細").locator("span[title='長い本文の資料']")
+E           - locator resolved to <span inert="" title="長い本文の資料" class="min-w-0 flex-1 truncate text-small transition-opacity duration-150 motion-reduce:transition-none opacity-0">長い本文の資料</span>
+E           - unexpected value "0"
+E           - locator resolved to <span title="長い本文の資料" class="min-w-0 flex-1 truncate text-small transition-opacity duration-150 motion-reduce:transition-none">長い本文の資料</span>
+E           12 × unexpected value "0"
+E              - locator resolved to <span inert="" title="長い本文の資料" class="min-w-0 flex-1 truncate text-small transition-opacity duration-150 motion-reduce:transition-none opacity-0">長い本文の資料</span>
+E           - unexpected value "0"
+E       
+E       Aria snapshot:
+E       - text: 長い本文の資料
+
+tests/integration/preview/test_spa_detail_panel_screen.py:1132: AssertionError
+___________________________ test_side_toc[chromium] ____________________________
+[gw0] linux -- Python 3.12.3 /tmp/axe789/venv/bin/python3
+
+write_preview = <function write_preview.<locals>._write at 0x7706ce96dbc0>
+make_item = <function make_item.<locals>._make at 0x7706ce96ccc0>
+page = <Page url='http://127.0.0.1:20000/w/mindstella-workspace-a907f7/?tab=docs&id=A-1'>
+
+    def test_side_toc(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+        """見出しを持つ Markdown の本文は右側に mdmark の目次を出し、項目を押すとその見出しへ移る。見出しには目次のボタンを置かない（正常系）。"""
+        # 準備
+        url = write_preview(
+            make_item("A-1", title="目次の資料", status="確認中", body="../docs/A-1.mark.md"),
+            bodies={"A-1.mark.md": TOC_BODY},
+        )
+        open_spa(page, url, "?tab=docs&id=A-1")
+        panel = page.get_by_role("complementary", name="詳細")
+        expect(panel.locator("aside.mdmark-side-toc")).to_have_count(1)
+        expect(panel.get_by_role("button", name="本文の目次")).to_have_count(0)
+        # 実行
+        panel.locator("aside.mdmark-side-toc").get_by_role("button", name="目次を表示").click()
+        nav = panel.get_by_role("navigation", name="右側の目次")
+        # 検証
+        expect(nav.locator("a[data-heading-id]")).to_have_text(["目的", "保存先", "決め方"])
+        # 実行
+>       nav.get_by_role("link", name="保存先").click()
+
+tests/integration/preview/test_spa_detail_panel_screen.py:2038: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py:18032: in click
+    self._sync(
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_locator.py:165: in click
+    return await self._frame._click(self._selector, strict=True, **params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_frame.py:594: in _click
+    await self._channel.send("click", self._timeout, locals_to_params(locals()))
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x7706d09bbd40>
+cb = <function Channel.send.<locals>.<lambda> at 0x7706ce9aeac0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E           Call log:
+E             - waiting for get_by_role("complementary", name="詳細").get_by_role("navigation", name="右側の目次").get_by_role("link", name="保存先")
+
+/tmp/axe789/venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_head_title_visible[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_side_toc[chromium]
+================== 2 failed, 161 passed in 335.59s (0:05:35) ===================
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 163 items / 163 deselected / 0 selected
+
+=========================== 163 deselected in 0.11s ============================
+
+## 4 回目: 1 回目・3 回目に fail した 4 件を単独で実行
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 4 items
+
+tests/integration/preview/test_spa_detail_panel_screen.py ..             [ 50%]
+tests/integration/storybook_react/test_review_body_fold_stories.py .     [ 75%]
+tests/integration/preview/test_spa_detail_panel_screen.py .              [100%]
+
+============================== 4 passed in 16.98s ==============================
+
+# 判定: fail したケースは回ごとに入れ替わり（test_narrow・test_header_tab_switch → test_head_title_visible・test_side_toc）、単独では全て pass する。いずれも並列の負荷での待ち時間切れ（getClientRects・bounding_box・click・opacity の遷移）で、この PR の変更（ツールチップの aria 属性・タグの行間）に触れないケースのため、負荷による不安定と判定した。

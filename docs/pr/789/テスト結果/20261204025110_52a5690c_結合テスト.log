@@ -1,0 +1,22 @@
+# 結合テスト（TL-4） commit 52a5690c
+# 対象: tests/integration/preview/test_spa_decisions_screen.py（レビューの指摘で test_titles_without_ids_pass_aria_valid_attr_value を追加）
+# 追加したテストを develop のビルド（修正前）で実行すると 2 件とも fail することを確認した（board: passes が空、table: 指す先の無い table-ids-D-1・table-ids-D-2）
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 2/2 workers
+2 workers [45 items]
+
+.............................................                            [100%]
+============================= 45 passed in 49.28s ==============================
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 45 items / 45 deselected / 0 selected
+
+============================ 45 deselected in 0.03s ============================

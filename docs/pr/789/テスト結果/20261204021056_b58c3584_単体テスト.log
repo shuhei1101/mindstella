@@ -1,0 +1,13 @@
+$ npx vitest run
+
+1 回目は frontend/src/app/preview-shell.test.tsx の 4 件が 5 秒の時間切れで fail した（単独の実行では 33 件とも pass）。負荷による時間切れのため、変えずに全件を実行し直した 2 回目の出力:
+
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+
+
+ Test Files  133 passed (133)
+      Tests  901 passed (901)
+   Start at  02:04:56
+   Duration  39.26s (environment 44%, tests 34%, import 14%, setup 9%, transform 4%)
+

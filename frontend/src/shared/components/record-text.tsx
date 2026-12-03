@@ -143,7 +143,7 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
   return (
     <>
       {parts}
-      {mode === "marker" && descriptionId !== undefined && found.length > 0 ? (
+      {mode === "marker" && descriptionId !== undefined ? (
         <span id={descriptionId} hidden>
           {found.map(({ target }) => describeTarget(target)).join("、")}
         </span>
