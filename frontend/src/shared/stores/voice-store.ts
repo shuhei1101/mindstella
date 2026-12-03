@@ -130,6 +130,9 @@ const progressOf = (ticket: number): PersistProgress | null => {
   return { phase: session.phase, elapsed: session.elapsed };
 };
 
+/** 端末に残せなくなった記録を残した録音の handle（録音 1 回につき 1 件だけ記録する） */
+const persistStopLogged = new WeakSet<PersistHandle>();
+
 /** 区切った断片を端末に残す。残せなくなったら通知する（録音は続ける） */
 const persistChunk = async (ticket: number, chunk: Blob): Promise<void> => {
   const current = persist;
@@ -137,7 +140,10 @@ const persistChunk = async (ticket: number, chunk: Blob): Promise<void> => {
   const handle = await current.handle;
   if (handle === null) return;
   const result = await handle.append(chunk, progressOf(ticket) ?? { phase: "recording", elapsed: 0 });
-  if (result !== "saved") logReload("persist_stop", { result });
+  if (result !== "saved" && !persistStopLogged.has(handle)) {
+    persistStopLogged.add(handle);
+    logReload("persist_stop", { result });
+  }
   if (result !== "saved" && persist === current) noticeNotSaved();
 };
 
