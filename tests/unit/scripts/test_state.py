@@ -411,7 +411,7 @@ def test_append_reload_log_concurrent(tmp_path: Path) -> None:
     results: list[state.ReloadLogAppend] = []
 
     def append() -> None:
-        """同じ 20 件を追記し、結果を控える。"""
+        """同じ 20 件を追記し、結果を記録する。"""
         results.append(state.append_reload_log(tmp_path, WORKSPACE_ID, entries, received_at=RECEIVED_AT))
 
     threads = [threading.Thread(target=append), threading.Thread(target=append)]

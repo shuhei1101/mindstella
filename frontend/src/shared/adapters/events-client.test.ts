@@ -2,10 +2,12 @@ import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { checkVoiceDestination, connectEvents, EVENTS_REOPEN_MS, reconnectEvents } from "@/shared/adapters/events-client";
+import { installReloadLog, RELOAD_LOG_KEY, type ReloadLogEntry } from "@/shared/adapters/reload-log";
+import { workspaceKey } from "@/shared/core/workspace-path";
 import { useConnectionStore } from "@/shared/stores/connection-store";
 import { useDuplicateIdsStore } from "@/shared/stores/duplicate-ids-store";
 import { useRefreshHoldStore } from "@/shared/stores/refresh-hold-store";
-import { readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
+import { readVoiceState, resetVoiceStore, startVoice, voiceLogContext } from "@/shared/stores/voice-store";
 import { FakeEventSource } from "@/testing/fake-event-source";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { fakePersistHandle } from "@/testing/fake-voice-persist";
@@ -189,6 +191,37 @@ describe("connectEvents", () => {
     expect(onChanged).toBe(0);
     expect(readVoiceState().session).toBeNull();
     expect(recordsInvalidations(invalidate)).toBe(1);
+  });
+
+  // 音声入力の間だけ接続の出来事を読み込み直しの記録に残す（正常系）
+  test("connect_events_reload_log", async () => {
+    // 準備
+    server.use(http.post("/api/reload-log", () => HttpResponse.json({}, { status: 500 })));
+    await startRecording();
+    const uninstall = installReloadLog(voiceLogContext);
+    vi.useFakeTimers();
+    const close = connectEvents(new QueryClient());
+    const first = FakeEventSource.last;
+    if (first === undefined) throw new Error("EventSource が作られていない");
+    // 実行: 録音中に閉じて error・作り直して open
+    first.readyState = FakeEventSource.CLOSED;
+    first.emit("error");
+    vi.advanceTimersByTime(EVENTS_REOPEN_MS);
+    const second = FakeEventSource.last;
+    if (second === undefined) throw new Error("EventSource が作り直されていない");
+    second.emit("open");
+    // 実行: 音声入力の無い状態の error
+    resetVoiceStore();
+    second.readyState = FakeEventSource.CONNECTING;
+    second.emit("error");
+    close();
+    uninstall();
+    vi.useRealTimers();
+    // 検証
+    const buffered = JSON.parse(localStorage.getItem(workspaceKey(RELOAD_LOG_KEY)) ?? "[]") as ReloadLogEntry[];
+    expect(buffered.map((entry) => entry.event)).toEqual(["page_open", "events_error", "events_reopen", "events_open"]);
+    expect(buffered[1]?.detail).toMatchObject({ ready_state: 2 });
+    expect(buffered[2]?.detail).toEqual({ reason: "timer" });
   });
 });
 

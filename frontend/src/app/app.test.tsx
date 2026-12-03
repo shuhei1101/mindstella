@@ -1,12 +1,15 @@
 import { render, screen } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { App } from "@/app/app";
 import { createQueryClient } from "@/app/query-client";
 import { createAppRouter } from "@/app/router";
+import { RELOAD_LOG_KEY, type ReloadLogEntry } from "@/shared/adapters/reload-log";
 import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
 import { FakeEventSource } from "@/testing/fake-event-source";
 import { RECORDS } from "@/testing/msw/handlers";
+import { server } from "@/testing/msw/server";
 
 describe("App", () => {
   afterEach(() => {
@@ -46,5 +49,34 @@ describe("App", () => {
     // 検証
     expect(await screen.findByRole("heading", { level: 1, name: "要件出しのスキル mindmap を設計する" })).toBeInTheDocument();
     expect(FakeEventSource.last).toBeUndefined();
+  });
+
+  // 開いたことを読み込み直しの記録に残す（正常系）
+  test("app_reload_log", async () => {
+    // 準備
+    vi.stubGlobal("EventSource", FakeEventSource);
+    server.use(http.post("/api/reload-log", () => HttpResponse.json({}, { status: 500 })));
+    window.history.replaceState(null, "", "/");
+    const queryClient = createQueryClient();
+    // 実行
+    const { unmount } = render(<App queryClient={queryClient} router={createAppRouter(queryClient)} />);
+    await screen.findByRole("heading", { level: 1, name: "要件出しのスキル mindmap を設計する" });
+    const served = JSON.parse(localStorage.getItem(RELOAD_LOG_KEY) ?? "[]") as ReloadLogEntry[];
+    unmount();
+    localStorage.clear();
+    // 準備: 配る書き出し
+    const data = document.createElement("script");
+    data.type = "application/json";
+    data.id = "mindmap-data";
+    data.textContent = JSON.stringify(RECORDS);
+    document.body.append(data);
+    window.history.replaceState(null, "", "/x/export.html#/");
+    const embeddedClient = createQueryClient();
+    // 実行
+    render(<App queryClient={embeddedClient} router={createAppRouter(embeddedClient)} />);
+    await screen.findByRole("heading", { level: 1, name: "要件出しのスキル mindmap を設計する" });
+    // 検証
+    expect(served.map((entry) => entry.event)).toEqual(["page_open"]);
+    expect(localStorage.getItem(RELOAD_LOG_KEY)).toBeNull();
   });
 });
