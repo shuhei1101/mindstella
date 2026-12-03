@@ -1,0 +1,1 @@
+# プレビューの画面で axe が検出する skip-link・aria-valid-attr-value・target-size を切り分けて修正する
