@@ -28,7 +28,7 @@ args:
     required: false
     default: なし（説明を描かない）
     enabled_when: '`mode` が `marker` のとき'
-    description: 行の中の ID の項目・スレッドの説明（タイトル・ID・種類・状態を「、」でつないだ文）を描く、隠した要素の id。使用する側が行のボタン（検索の結果は `option`）の `aria-describedby` に指定する。記録にある ID が無いときは要素を描かない
+    description: 行の中の ID の項目・スレッドの説明（タイトル・ID・種類・状態を「、」でつないだ文）を描く、隠した要素の id。使用する側が行のボタン（検索の結果は `option`）の `aria-describedby` に指定する。記録にある ID が無いときも中身の無い要素を描き、使用する側が `aria-describedby` に指定した id の指す先を常に文書に持つ
   - name: tooltip
     type: 真偽値
     required: false
@@ -108,7 +108,7 @@ states:
       - name: descriptionId
         value: result-a1-ids
   - name: NoIds
-    description: ID を持たないタイトル。文字をそのまま描き、説明の要素も描かない
+    description: ID を持たないタイトル。文字をそのまま描く。`descriptionId` を指定したときは中身の無い説明の要素を描く
     args:
       - name: text
         value: 保存先の比較
