@@ -11,12 +11,16 @@ import gzip
 import hashlib
 import json
 import logging
+import re
 import shlex
 import subprocess
 import threading
 import time
+import uuid
 from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from dataclasses import asdict, dataclass, field
+from dataclasses import replace as dataclasses_replace
+from datetime import UTC, datetime
 from http import HTTPStatus
 from pathlib import Path
 from typing import Any, cast
@@ -145,6 +149,27 @@ TRANSCRIPTION_PATH = "/api/transcription"
 
 # POST で音声を受けて文字起こしするパス
 TRANSCRIPTIONS_PATH = "/api/transcriptions"
+
+# POST で読み込み直しの記録を受け付けるパス（インターフェース定義『読み込み直しの記録の受け付け』）
+RELOAD_LOG_PATH = "/api/reload-log"
+
+# 読み込み直しの記録の 1 回の送信の大きさの上限（バイト。非機能要件「読み込み直しの記録の 1 回の送信の大きさの上限」）。超えたら本文を受信せずに 413
+RELOAD_LOG_REQUEST_LIMIT = 52428
+
+# 読み込み直しの記録 1 件の大きさの上限（バイト。非機能要件「読み込み直しの記録 1 件の大きさの上限」）
+RELOAD_LOG_ENTRY_LIMIT = 1024
+
+# 読み込み直しの記録で受けるメディアタイプ（`sendBeacon` は `text/plain` で送信する）
+RELOAD_LOG_MEDIA_TYPES = frozenset({"application/json", "text/plain"})
+
+# 読み込み直しの記録 1 件が持つキー
+RELOAD_LOG_KEYS = frozenset({"page_id", "seq", "at", "event", "phase", "recording_id", "detail"})
+
+# 読み込み直しの記録の `event` の形
+RELOAD_LOG_EVENT_PATTERN = re.compile(r"^[a-z_]{1,64}$")
+
+# 読み込み直しの記録の `phase` の値
+RELOAD_LOG_PHASES = frozenset({"recording", "paused", "transcribing", None})
 
 # POST で書き込み 1 件をすぐスレッドへ送信するパス
 SEND_NOW_PATH = "/api/comments/send-now"
@@ -642,8 +667,8 @@ class PreviewEndpoint:
         if handler is None:
             return _to_starlette(problem_response(HTTPStatus.METHOD_NOT_ALLOWED, f"メソッドを受けません: {request.method}"))
         response = await handler(request, context, path, base)
-        # 画面の保存・書き込み: 書き込んだファイルを次の記録の取得で再読み込みさせる
-        if request.method != "GET":
+        # 画面の保存・書き込み: 書き込んだファイルを次の記録の取得で再読み込みさせる（読み込み直しの記録はワークスペースを書き換えない）
+        if request.method != "GET" and not (request.method == "POST" and path == RELOAD_LOG_PATH):
             context.records_cache.discard()
         return response
 
@@ -730,7 +755,32 @@ class PreviewEndpoint:
             return await _write(request, context, set_favorite_from_preview, HTTPStatus.OK)
         if path == TRANSCRIPTIONS_PATH:
             return await self._transcribe(request, context)
+        if path == RELOAD_LOG_PATH:
+            return await self._reload_log(request, context)
         return _to_starlette(problem_response(HTTPStatus.NOT_FOUND, f"パスがありません: {path}"))
+
+    async def _reload_log(self, request: Request, context: ServeContext) -> StarletteResponse:
+        """本文の長さを確認して受信し、読み込み直しの記録の受け付けへ引き渡す。"""
+        length = _content_length(request)
+        # 長さが無い: 本文を受信せずに断る
+        if length is None:
+            return _to_starlette(
+                problem_response(HTTPStatus.BAD_REQUEST, f"本文の長さが要ります（{RELOAD_LOG_REQUEST_LIMIT} バイトまで）")
+            )
+        # 上限を超える: 本文を受信せずに断る
+        if length > RELOAD_LOG_REQUEST_LIMIT:
+            return _to_starlette(
+                problem_response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, f"本文は {RELOAD_LOG_REQUEST_LIMIT} バイトまでです")
+            )
+        body = await request.body()
+        return await _call(
+            lambda: reload_log_response(
+                context,
+                content_type=request.headers.get("content-type"),
+                origin=request.headers.get("origin"),
+                body=body,
+            )
+        )
 
     async def _put(self, request: Request, context: ServeContext, path: str, base: str) -> StarletteResponse:
         """下書き・設定の既定へ振り分ける。"""
@@ -1369,6 +1419,123 @@ def reload_response(context: ServeContext, *, origin: str | None) -> Response:
         content_type=JSON_TYPE,
         body=json.dumps({"settings": settings}, ensure_ascii=False).encode("utf-8"),
     )
+
+
+def reload_log_response(
+    context: ServeContext, *, content_type: str | None, origin: str | None, body: bytes
+) -> Response:
+    """読み込み直しの記録の値を 1 件ずつ確認し、合う記録を状態のフォルダの記録のファイルに追記して件数を返却する。
+
+    ワークスペースの書き換えの鍵は取らない。
+    """
+    # 別のサイトからの要求
+    if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
+        return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
+    if not _reload_log_type_ok(content_type):
+        return problem_response(
+            HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "application/json か text/plain（UTF-8）で送ってください"
+        )
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except ValueError:
+        return problem_response(HTTPStatus.BAD_REQUEST, "本文は JSON で送ってください")
+    if not isinstance(data, dict):
+        return problem_response(HTTPStatus.BAD_REQUEST, "本文は JSON のオブジェクトで送ってください")
+    raw_entries = data.get("entries")
+    if not isinstance(raw_entries, list) or not raw_entries:
+        return problem_response(HTTPStatus.BAD_REQUEST, "entries は 1 件以上の配列で送ってください")
+    entries: list[state.ReloadLogEntry] = []
+    rejected = 0
+    truncated = 0
+    for index, raw in enumerate(raw_entries):
+        reason = _reload_log_entry_problem(raw)
+        # 合わない記録: 除いて数える（値は出さない）
+        if reason is not None:
+            rejected += 1
+            keys = sorted(raw) if isinstance(raw, dict) else []
+            logger.warning(
+                "mindstella.serve.reload_log_rejected",
+                extra={"index": index, "keys": keys, "reason": reason},
+            )
+            continue
+        entry = state.ReloadLogEntry(**raw)
+        size = len(json.dumps(raw, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        # 1 件の上限を超える: detail を置き換える
+        if size > RELOAD_LOG_ENTRY_LIMIT:
+            entry = dataclasses_replace(entry, detail={"truncated": True})
+            truncated += 1
+        entries.append(entry)
+    appended = 0
+    duplicates = 0
+    if entries:
+        if context.state_root is None:
+            return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, "記録のファイルの場所がありません")
+        try:
+            result = state.append_reload_log(
+                context.state_root,
+                context.workspace_id,
+                entries,
+                received_at=datetime.now(UTC).isoformat(timespec="seconds"),
+            )
+        except OSError as error:
+            path = state.workspace_dir(context.state_root, context.workspace_id) / state.RELOAD_LOG_FILE
+            logger.error("mindstella.serve.reload_log_failed", extra={"path": str(path), "reason": str(error)})
+            return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, f"記録を書き込めません: {path}: {error}")
+        appended = result.appended
+        duplicates = result.duplicates
+    return Response(
+        status=HTTPStatus.OK,
+        content_type=JSON_TYPE,
+        body=json.dumps(
+            {"appended": appended, "duplicates": duplicates, "truncated": truncated, "rejected": rejected}
+        ).encode("utf-8"),
+    )
+
+
+def _reload_log_type_ok(content_type: str | None) -> bool:
+    """`Content-Type` が `application/json` か `text/plain` で、`charset` が無いか UTF-8 かを返却する。"""
+    media_type, *params = (content_type or "").split(";")
+    if media_type.strip().lower() not in RELOAD_LOG_MEDIA_TYPES:
+        return False
+    for param in params:
+        name, _, value = param.partition("=")
+        if name.strip().lower() == "charset" and value.strip().strip('"').lower() not in {"utf-8", "utf8"}:
+            return False
+    return True
+
+
+def _reload_log_entry_problem(raw: object) -> str | None:
+    """読み込み直しの記録 1 件の値が合わない理由を返却する。合えば None。"""
+    if not isinstance(raw, dict):
+        return "オブジェクトでない"
+    if set(raw) != RELOAD_LOG_KEYS:
+        return "キーが合わない"
+    page_id = raw["page_id"]
+    try:
+        uuid.UUID(page_id)
+    except (TypeError, ValueError, AttributeError):
+        return "page_id が UUID でない"
+    seq = raw["seq"]
+    if isinstance(seq, bool) or not isinstance(seq, int) or seq < 1:
+        return "seq が 1 以上の整数でない"
+    at = raw["at"]
+    if not isinstance(at, str):
+        return "at が文字列でない"
+    try:
+        datetime.fromisoformat(at[:-1] + "+00:00" if at.endswith("Z") else at)
+    except ValueError:
+        return "at が日時でない"
+    event = raw["event"]
+    if not isinstance(event, str) or RELOAD_LOG_EVENT_PATTERN.fullmatch(event) is None:
+        return "event の形が合わない"
+    if raw["phase"] not in RELOAD_LOG_PHASES:
+        return "phase の値が合わない"
+    recording_id = raw["recording_id"]
+    if recording_id is not None and not isinstance(recording_id, str):
+        return "recording_id が文字列でない"
+    if not isinstance(raw["detail"], dict):
+        return "detail がオブジェクトでない"
+    return None
 
 
 def workspace_signature(root: Path) -> str:

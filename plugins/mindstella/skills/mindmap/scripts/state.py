@@ -11,10 +11,10 @@ import os
 import shutil
 import tempfile
 from datetime import UTC, datetime
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 
@@ -40,6 +40,12 @@ WORKSPACES_DIR = "workspaces"
 
 # 鍵のファイルの名前の後ろに付ける文字列
 LOCK_SUFFIX = ".lock"
+
+# `workspaces/{ID}/` の下の読み込み直しの記録（1 行 1 件の JSON）
+RELOAD_LOG_FILE = "reload-log.jsonl"
+
+# `reload-log.jsonl` の大きさの上限（バイト。非機能要件「読み込み直しの記録のファイルの大きさの上限」）
+RELOAD_LOG_SIZE_LIMIT = 5242880
 
 
 @dataclass(frozen=True)
@@ -85,6 +91,36 @@ class LaunchOptions:
 
     mcp_config: dict[str, Any] | None
     plugin_dirs: list[str] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ReloadLogEntry:
+    """常駐サーバーが受け付けて値を確認した読み込み直しの記録 1 件。"""
+
+    # 開いた回の ID（UUID）
+    page_id: str
+    # 開いた回の中の連番（1 以上）
+    seq: int
+    # ブラウザーの時計で起きた日時（受けた文字列のまま）
+    at: str
+    # 出来事の名前
+    event: str
+    # 出来事が起きたときの録音の段階
+    phase: Literal["recording", "paused", "transcribing"] | None
+    # 出来事が起きたときの録音の ID
+    recording_id: str | None
+    # 出来事ごとの値（大きすぎた記録は `{"truncated": True}`）
+    detail: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ReloadLogAppend:
+    """`append_reload_log` が返却する件数。"""
+
+    # 追記した件数
+    appended: int
+    # ファイルか同じ呼び出しの中に同じ `page_id` と `seq` の記録があり、追記しなかった件数
+    duplicates: int
 
 
 def state_root(environ: Mapping[str, str]) -> Path:
@@ -249,6 +285,76 @@ def delete_workspace_state(root: Path, workspace_id: str) -> None:
     except FileNotFoundError:
         # 既に無い: 前の削除で消えたものとして続ける
         return
+
+
+def append_reload_log(
+    root: Path,
+    workspace_id: str,
+    entries: Sequence[ReloadLogEntry],
+    *,
+    received_at: str,
+    limit: int = RELOAD_LOG_SIZE_LIMIT,
+) -> ReloadLogAppend:
+    """`reload-log.jsonl` に重複を除いて追記し、`limit` を超えたら先頭の行から削除する。
+
+    Raises:
+        OSError: 書き込めなかった（ファイルは前の中身のまま）
+    """
+    path = workspace_dir(root, workspace_id) / RELOAD_LOG_FILE
+    with _file_lock(path):
+        seen = _reload_log_keys(path)
+        lines: list[str] = []
+        duplicates = 0
+        for entry in entries:
+            key = (entry.page_id, entry.seq)
+            # ファイルか同じ呼び出しの前の記録にある: 追記しない
+            if key in seen:
+                duplicates += 1
+                continue
+            seen.add(key)
+            record = {**dataclasses.asdict(entry), "received_at": received_at}
+            lines.append(json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n")
+        if lines:
+            with path.open("a", encoding="utf-8") as stream:
+                stream.write("".join(lines))
+            _trim_reload_log(path, limit)
+    return ReloadLogAppend(appended=len(lines), duplicates=duplicates)
+
+
+def _reload_log_keys(path: Path) -> set[tuple[str, int]]:
+    """`reload-log.jsonl` の全行の `page_id` と `seq` の組を集める。無ければ空。"""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return set()
+    keys: set[tuple[str, int]] = set()
+    for number, line in enumerate(text.splitlines(), start=1):
+        if not line:
+            continue
+        try:
+            record = json.loads(line)
+        except ValueError:
+            record = None
+        # 壊れた行: 組に入れずに続ける（以降の記録を止めない）
+        if not isinstance(record, dict) or not isinstance(record.get("page_id"), str) or not isinstance(record.get("seq"), int):
+            logger.warning("mindstella.state.reload_log_broken_line", extra={"path": str(path), "line": number})
+            continue
+        keys.add((record["page_id"], record["seq"]))
+    return keys
+
+
+def _trim_reload_log(path: Path, limit: int) -> None:
+    """`reload-log.jsonl` が `limit` を超えていれば、超えなくなるまで先頭の行を除いて置き換える。"""
+    data = path.read_bytes()
+    if len(data) <= limit:
+        return
+    lines = data.splitlines(keepends=True)
+    size = len(data)
+    start = 0
+    while start < len(lines) and size > limit:
+        size -= len(lines[start])
+        start += 1
+    _replace_text(path, b"".join(lines[start:]).decode("utf-8"))
 
 
 def _write_ids(root: Path, ids: list[str]) -> None:
