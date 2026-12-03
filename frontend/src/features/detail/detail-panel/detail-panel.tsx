@@ -119,7 +119,7 @@ const Meta = ({ item, keys, onSelectTag }: { item: Item; keys: KeyDiffs | null; 
       {(item.tags ?? []).length > 0 || tagsChanged ? (
         <div className="contents">
           <dt className="text-muted-foreground">タグ</dt>
-          <dd className="flex flex-wrap gap-1">{tagsChanged ? <KeyDiff was={tagNames(keys?.left["tags"] as Tag[] | undefined).join("、")} now={tagNames(keys?.right["tags"] as Tag[] | undefined).join("、")} /> : <TagList values={item.tags} onSelect={onSelectTag} />}</dd>
+          <dd className="flex flex-wrap gap-x-1 gap-y-1.5">{tagsChanged ? <KeyDiff was={tagNames(keys?.left["tags"] as Tag[] | undefined).join("、")} now={tagNames(keys?.right["tags"] as Tag[] | undefined).join("、")} /> : <TagList values={item.tags} onSelect={onSelectTag} />}</dd>
         </div>
       ) : null}
     </dl>

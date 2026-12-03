@@ -5,7 +5,7 @@ components:
     title: 記録の文字
     kind: コンポーネント
     usecase: 共通
-    summary: '`findRecordIds` で分けた文字を、`link` は `a[href=#id={ID}][data-record-id]`、`marker` は `span[data-record-id]`（等幅・点線の下線・`text-decoration-thickness: 1.5px`）で描き、記録に無い ID は文字のまま。乗せる・フォーカスで部品『本文のマーカーのツールチップ』を出し（『pointer-input』の `isTouchInput()` が真のときと、`marker` で `tooltip` が偽のときは出さない）、`marker` で `descriptionId` があるときは ID の説明を「、」でつないだ隠した `span` を描く'
+    summary: '`findRecordIds` で分けた文字を、`link` は `a[href=#id={ID}][data-record-id]`、`marker` は `span[data-record-id]`（等幅・点線の下線・`text-decoration-thickness: 1.5px`）で描き、記録に無い ID は文字のまま。乗せる・フォーカスで部品『本文のマーカーのツールチップ』を出し（『pointer-input』の `isTouchInput()` が真のときと、`marker` で `tooltip` が偽のときは出さない）、`marker` で `descriptionId` があるときは ID の説明を「、」でつないだ隠した `span` を描く（記録にある ID が無いときは中身の無い隠した `span` を描く）'
     refs:
       - CMP-701-1#
     props:
@@ -49,10 +49,10 @@ components:
         expected: D-1 は `span[data-record-id]` で `a`・`button`・`tabindex` を持たない。`#ids` の文字は D-1 のタイトル・ID・種類・状態
       - name: test_record_text_no_ids
         case: 正常
-        summary: 記録にある ID が無いときは文字だけ
+        summary: 記録にある ID が無いときは文字と中身の無い説明の要素
         condition: '`mode` が `marker`、`descriptionId` が `ids`、文字「保存先の比較」'
         mock: なし
-        expected: 文字だけを描き、`#ids` を描かない
+        expected: 文字だけを描き、`#ids` は中身の無い隠した要素
       - name: test_record_text_when_touch
         case: 正常
         summary: 指で押したときはツールチップを出さず 1 回で開く

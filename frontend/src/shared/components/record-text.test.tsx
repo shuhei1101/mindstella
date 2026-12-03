@@ -41,14 +41,17 @@ describe("RecordText", () => {
     for (const text of ["保存先の決め方", "D-1", "検討事項", "未決定"]) expect(description).toHaveTextContent(text);
   });
 
-  // 記録にある ID が無いときは文字だけ（正常系）
+  // 記録にある ID が無いときは文字と中身の無い説明の要素（正常系）
   test("record_text_no_ids", () => {
     // 実行
     const { container } = render(<RecordText text="保存先の比較" mode="marker" lookup={lookup} descriptionId="ids" />);
     // 検証
     expect(container).toHaveTextContent("保存先の比較");
     expect(container.querySelector("[data-record-id]")).toBeNull();
-    expect(container.querySelector("#ids")).toBeNull();
+    const description = container.querySelector("#ids");
+    expect(description).not.toBeNull();
+    expect(description?.textContent).toBe("");
+    expect(description).not.toBeVisible();
   });
   // カードのボタンの外部のマーカーを押すと、カードのボタンを押したことにする（正常系）
   test("record_text_marker_card_click", async () => {

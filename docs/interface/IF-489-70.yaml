@@ -3,7 +3,7 @@ title: プレビューを開く
 entry:
   kind: screen
   value: サーバーの配信の `/w/{workspace}/`（画面は『プレビューの配信』が返し、ソースは `frontend/`）
-  api: '`GET /w/{workspace}/api/records`（記録）・`GET /w/{workspace}/api/events`（書き換えの通知）・`GET /w/{workspace}/api/comments`（レビュー中の書き込みと下書き、項目ごとのコメントのマーカー）・`GET /w/{workspace}/api/edits`（保存待ちの編集の件数と、項目ごとの保存待ちのマーカー）・`GET /w/{workspace}/api/threads`（スレッドと利用者の未読）・`POST /w/{workspace}/api/edits`・`DELETE /w/{workspace}/api/edits/{id}`・`POST /w/{workspace}/api/edits/save`（保存待ちの編集を溜める・取り消す・まとめて保存する）・`POST /w/{workspace}/api/comments`・`PATCH`/`DELETE /w/{workspace}/api/comments/{id}`（レビュー中の書き込みを溜める・書き換える・削除する）・`PUT /w/{workspace}/api/drafts`（下書き）・`POST /w/{workspace}/api/comments/send`（まとめて送信する）・`PATCH /w/{workspace}/api/threads/{id}`（クローズとオープンへの戻し）・`POST /w/{workspace}/api/threads/{id}/seen`（利用者の既読）・`PUT /w/{workspace}/api/config/display`（ワークスペースの既定の書き換え）・`POST /w/{workspace}/api/presets`（絞り込みのプリセットの保存）・`POST /w/{workspace}/api/favorites`（お気に入りの登録・解除）・`GET /w/{workspace}/api/transcription`（文字起こしの可否と設定）・`POST /w/{workspace}/api/transcriptions`（音声の文字起こし）・`POST /w/{workspace}/api/comments/send-now`（入力欄の全文 1 件をすぐ送信する）'
+  api: '`GET /w/{workspace}/api/records`（記録）・`GET /w/{workspace}/api/events`（書き換えの通知）・`GET /w/{workspace}/api/comments`（レビュー中の書き込みと下書き、項目ごとのコメントのマーカー）・`GET /w/{workspace}/api/edits`（保存待ちの編集の件数と、項目ごとの保存待ちのマーカー）・`GET /w/{workspace}/api/threads`（スレッドと利用者の未読）・`POST /w/{workspace}/api/edits`・`DELETE /w/{workspace}/api/edits/{id}`・`POST /w/{workspace}/api/edits/save`（保存待ちの編集を溜める・取り消す・まとめて保存する）・`POST /w/{workspace}/api/comments`・`PATCH`/`DELETE /w/{workspace}/api/comments/{id}`（レビュー中の書き込みを溜める・書き換える・削除する）・`PUT /w/{workspace}/api/drafts`（下書き）・`POST /w/{workspace}/api/comments/send`（まとめて送信する）・`PATCH /w/{workspace}/api/threads/{id}`（クローズとオープンへの戻し）・`POST /w/{workspace}/api/threads/{id}/seen`（利用者の既読）・`PUT /w/{workspace}/api/config/display`（ワークスペースの既定の書き換え）・`POST /w/{workspace}/api/presets`（絞り込みのプリセットの保存）・`POST /w/{workspace}/api/favorites`（お気に入りの登録・解除）・`GET /w/{workspace}/api/transcription`（文字起こしの可否と設定）・`POST /w/{workspace}/api/transcriptions`（音声の文字起こし）・`POST /w/{workspace}/api/comments/send-now`（入力欄の全文 1 件をすぐ送信する）・`POST /w/{workspace}/api/reload-log`（読み込み直しの記録）'
 flows:
   - name: 正常系
     summary: '`/w/{workspace}/` を開くと、記録を読んでトップバーと概要を描く'
@@ -1293,6 +1293,8 @@ constraints:
     constraint: 録音中と一時停止の間（制約「音声の入力」の録音を始めてから、✓・録音の取り消し・失敗・捨てたで録音を終えるまで）は、本文・詳細の全画面・再生のダイアログの `video`・`audio` の再生を始めさせない。それぞれの要素の再生バー（`controls`）を除外し、要素の上に押せる覆いを配置して、覆いを押したら再生せず、トップバーの下の音声入力の通知のバーに「録音中のため、動画・音声を再生できません。録音を終えてから再生してください。」と × を出す（押すたびに出し直す）。録音は止めず、録音中のときは録音を続け、一時停止のときは一時停止のままにする。`play` を受けてから止める作り（`pause()`）は使用しない。録音を終えたら覆いを除外して再生バーを戻し、通知を閉じる。文字起こし中（録音を止めた後）と録音していないときは再生できる
   - item: 録音の途切れ
     constraint: 録音中（一時停止の間を除く）に、`MediaRecorder` の区切った音声（`dataavailable`）が[非機能要件](id:NFR-489-1#requirements[録音の途切れの待ち時間])の待ち時間を超えて届かないときは、録音が途切れたとする。待ち時間は録音の開始・再開と、区切った音声を受け取るたびに数え直し、一時停止の間は数えない。途切れたら、`MediaRecorder` を止めて途切れるまでの区切った音声を残し、再開を持たない段階に移して（トップバーの音声入力中の表示を出さない）、トップバーの下の音声入力の通知のバーに「{行き先} の録音が途切れました。途切れるまでの録音（{経過の時間}）は残っています。入力欄を開いて文字起こしするか破棄してください。」と「入力欄を開く」を出す（扱うまで × を出さない）。「入力欄を開く」は音声入力中の表示と同じく録音を始めた入力欄の画面を開き、✓ にフォーカスを移す。✓ は途切れるまでの録音を制約「音声の入力」の ✓ と同じく文字起こしへ送信し、録音の取り消しは録音を捨てる。どちらかで録音を終えたら通知を閉じる
+  - item: 読み込み直しの記録
+    constraint: 録音を始めてから文字起こしの結果を受け取るまでと、開いたときに、出来事を `localStorage` へ同期で書き込んで溜める（NFR-42）。開いたとき・表に戻ったときに『読み込み直しの記録の受け付け』へ NFR-40 に収まる件数ずつ `fetch` で送信し、`pagehide` では `sendBeacon` でも送信する。200・400・415 を受けた分は削除し、それ以外は残して次の契機で再送信する。記録の書き込み・送信の失敗は画面に出さず、録音・文字起こし・録音の保存と戻しを止めない
 refs:
   - IF-489-18#
   - IF-489-51#
@@ -1319,5 +1321,6 @@ refs:
   - IF-489-54#
   - IF-587-1#
   - ER-489-1#
+  - IF-786-1#
 test_file: tests/integration/preview/test_spa_open.py
 visibility: internal

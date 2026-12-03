@@ -1,0 +1,380 @@
+id: IF-786-1
+title: 読み込み直しの記録の受け付け
+visibility: internal
+entry:
+  kind: endpoint
+  value: POST /w/{workspace}/api/reload-log
+lead: プレビューがブラウザーに溜めた読み込み直しの記録を受け、重複を除いて常駐サーバーの状態のフォルダの記録のファイルに追記する。ワークスペースは書き換えない。
+test_file: tests/integration/server/test_reload_log.py
+idempotent: true
+side_effects: 状態のフォルダの `workspaces/{ID}/reload-log.jsonl` だけに追記する（無ければ作る）。NFR-43 を超えたら先頭の行から削除する。ワークスペースのファイルは書き換えず、書き換えの通知も送信しない
+permissions: 配信の画面からの要求だけ（`Host` と `Origin` を確認する）
+exclusivity: '`reload-log.jsonl` ごとの鍵を取ってから、重複の確認と追記をする。ワークスペースの書き換えの鍵は取らない'
+callers:
+  - IF-489-70#
+  - SC-489-45#
+request:
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: ブラウザが付ける接続先
+    constraints: 『プレビューの配信』の制約「接続先の確認」に合うもの
+  - name: Origin
+    type: str
+    required: false
+    location: header
+    description: 送信元
+    constraints: 無いか、『プレビューの配信』の制約「送信元の確認」に合うもの
+  - name: Content-Type
+    type: str
+    required: true
+    location: header
+    description: 本文の構造。`sendBeacon` は `text/plain` の Blob で送信する
+    constraints: '`application/json` か `text/plain`（`charset` は UTF-8 だけ）'
+  - name: Content-Length
+    type: int
+    required: true
+    location: header
+    description: 本文の大きさ
+    constraints: NFR-40 の上限以下
+  - name: entries
+    type: list[object]
+    required: true
+    location: body
+    description: 送信する記録の並び（古い順）
+    constraints: 1 件以上
+  - name: entries[].page_id
+    type: str
+    required: true
+    location: body
+    description: 開いた回の ID
+    format: uuid
+  - name: entries[].seq
+    type: int
+    required: true
+    location: body
+    description: 開いた回の中の連番
+    constraints: 1 以上
+  - name: entries[].at
+    type: str
+    required: true
+    location: body
+    description: ブラウザーの時計で起きた日時
+    format: date-time
+  - name: entries[].event
+    type: str
+    required: true
+    location: body
+    description: 出来事の名前
+    constraints: 英小文字と `_`、1〜64 文字
+  - name: entries[].phase
+    type: Literal['recording', 'paused', 'transcribing'] | None
+    required: true
+    location: body
+    nullable: true
+    description: 出来事が起きたときの録音の段階
+  - name: entries[].recording_id
+    type: str | None
+    required: true
+    location: body
+    nullable: true
+    description: 出来事が起きたときの録音の ID
+  - name: entries[].detail
+    type: dict
+    required: true
+    location: body
+    description: 出来事ごとの値
+    notes: '記録 1 件が NFR-41 を超えたら、`{"truncated": true}` に置き換えて追記する'
+request_example: |-
+  ```json
+  {"entries": [{"page_id": "3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f", "seq": 4, "at": "2026-12-03T05:50:00.123Z", "event": "pagehide", "phase": "recording", "recording_id": "9b1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f", "detail": {"persisted": false}}]}
+  ```
+response:
+  - name: appended
+    type: int
+    description: 追記した件数
+  - name: duplicates
+    type: int
+    description: 記録のファイルに同じ `page_id` と `seq` の行があるか、同じ要求の中で前に同じ組の記録があり、追記しなかった件数
+  - name: truncated
+    type: int
+    description: NFR-41 を超えたため `detail` を置き換えて追記した件数
+  - name: rejected
+    type: int
+    description: キーが足りない・型が合わない・受け付けないキーがあるため、追記しなかった記録の件数
+response_example: |-
+  ```json
+  {"appended": 3, "duplicates": 1, "truncated": 0, "rejected": 0}
+  ```
+response_notes: |-
+  > [!NOTE]
+  > 同じ記録を何度送信しても、記録のファイルの行は 1 件だけになる。プレビューは 200 を受けたら、送信した記録を全てブラウザーから削除する（`duplicates`・`rejected` の分も含む）。
+status_codes:
+  - code: '200'
+    condition: 受け付けた。全件が重複で何も追記しなかった場合と、値の合わない記録を除いて追記した場合も含む
+  - code: '400'
+    condition: '`Content-Length` が無い・本文が JSON のオブジェクトでない・`entries` が空か配列でない'
+    notes: '`detail` に合わない理由。何も追記しない。プレビューは送信した記録を削除する（再送信しても結果が変わらない）'
+  - code: '403'
+    condition: '`Host` か `Origin` が合わない'
+    notes: 何も追記しない
+  - code: '413'
+    condition: 本文が NFR-40 の上限を超える
+    notes: 本文を受信せずに返却する。何も追記しない
+  - code: '415'
+    condition: '`Content-Type` が `application/json` でも `text/plain` でもない'
+    notes: 何も追記しない。プレビューは送信した記録を削除する（再送信しても結果が変わらない）
+  - code: '500'
+    condition: 記録のファイルを書き込めない（状態のフォルダが読み取り専用 など）
+    notes: '`detail` に書き込めなかったパスと理由。記録のファイルは前の中身のまま。プレビューは記録を残し、次の送信の契機で再送信する'
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。プレビューは 400・415 のとき送信した記録を削除し、それ以外の 200 以外のときは記録をブラウザーに残す。どちらも画面には何も出さない（単一ユースケース『音声でコメントする』の「記録を常駐サーバーへ送信できない」）
+constraints:
+  - item: 重複の除き方
+    constraint: 記録のファイルの全行の `page_id` と `seq` の組と、同じ要求の中の組に、既にある組の記録は追記しない
+  - item: 受け付けた日時
+    constraint: 追記する行に、常駐サーバーの時計の `received_at`（UTC のタイムゾーン付き ISO 8601）を加える
+  - item: 記録のファイルの大きさ
+    constraint: 追記した後に NFR-43 を超えたら、上限に収まるまで先頭の行から削除する（一時ファイルへ出力してから置き換える）
+  - item: ほかの API への影響
+    constraint: 記録の追記が失敗しても、ほかのエンドポイントの応答を変えない
+  - item: 記録の中身
+    constraint: 録音の中身・文字起こしの結果・コメントの本文を記録に含めない（プレビューが送信しない。常駐サーバーは中身を確認しない）
+  - item: 配る書き出し
+    constraint: 配る書き出しの画面はこのエンドポイントを呼ばない
+  - item: 値の合わない記録
+    constraint: 記録ごとにキーと型を確認し、合わない記録だけを追記せずに `rejected` に数える。合わない記録の位置・キー・理由は常駐サーバーのログに WARNING で出力する（値は出力しない）
+refs:
+  - ER-531-1#tables[workspaces/{ID}/reload-log.jsonl]
+  - NFR-489-1#requirements[読み込み直しの記録の 1 回の送信の大きさの上限]
+  - NFR-489-1#requirements[読み込み直しの記録 1 件の大きさの上限]
+  - NFR-489-1#requirements[読み込み直しの記録のファイルの大きさの上限]
+  - IF-489-44#
+flows:
+  - name: 正常系
+    summary: 記録を重複を除いて追記する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持ち、記録のファイルに開いた回 P の連番 1 の行を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+        participant LOG as 記録のファイル
+
+        クライアント->>IF: POST（P の連番 1〜3）
+        IF->>LOG: 連番 2・3 を追記する
+        IF-->>クライアント: 200、appended: 2、duplicates: 1
+      ```
+    expected:
+      - ステータスが 200 で、`appended` が 2、`duplicates` が 1、`truncated` が 0
+      - 記録のファイルが P の連番 1・2・3 の 3 行で、追記した行に `received_at` がある
+      - '`GET /w/{workspace}/api/events` に書き換えの通知が届かない'
+      - ワークスペースのファイルが呼ぶ前と同じ
+    test: test_normal
+  - name: 正常系（sendBeacon の本文）
+    summary: '`text/plain` の本文も JSON として受け付ける'
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持つワークスペース
+        notes: '`Content-Type: text/plain;charset=UTF-8` を付ける'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+        participant LOG as 記録のファイル
+
+        クライアント->>IF: POST（text/plain、1 件）
+        IF->>LOG: 追記する
+        IF-->>クライアント: 200、appended: 1
+      ```
+    expected:
+      - ステータスが 200 で、`appended` が 1
+      - 記録のファイルが 1 行
+    test: test_normal_when_text_plain
+  - name: 正常系（1 件の上限を超える記録）
+    summary: NFR-41 を超える記録は `detail` を置き換えて追記する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持つワークスペース
+        notes: 1024 バイトの記録と 1025 バイトの記録を 1 回で送信する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+        participant LOG as 記録のファイル
+
+        クライアント->>IF: POST（1024 バイトと 1025 バイトの記録）
+        IF->>LOG: 1025 バイトの記録の detail を置き換えて 2 件を追記する
+        IF-->>クライアント: 200、appended: 2、truncated: 1
+      ```
+    expected:
+      - ステータスが 200 で、`appended` が 2、`truncated` が 1
+      - 1024 バイトの記録の行は `detail` が送信したまま
+      - '1025 バイトの記録の行は `detail` が `{"truncated": true}`'
+    test: test_normal_when_entry_too_large
+  - name: 正常系（記録のファイルが上限を超える）
+    summary: NFR-43 を超えたら先頭の行から削除する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持ち、記録のファイルを NFR-43 の上限まで 100 バイトの行で埋めたワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+        participant LOG as 記録のファイル
+
+        クライアント->>IF: POST（1 件）
+        IF->>LOG: 追記し、上限に収まるまで先頭の行を削除する
+        IF-->>クライアント: 200、appended: 1
+      ```
+    expected:
+      - ステータスが 200
+      - 記録のファイルが NFR-43 の上限以下で、最後の行が送信した記録
+      - 最初の行が呼ぶ前の 1 行目でない
+    test: test_normal_when_file_over_limit
+  - name: 異常系（値が合わない・400）
+    summary: 本文全体の構造が合わないと何も追記しない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持つワークスペース
+        notes: '`parametrize`: 配列の本文 / `entries` が空 / `entries` が文字列'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+
+        クライアント->>IF: POST（合わない値）
+        IF-->>クライアント: 400
+      ```
+    expected:
+      - ステータスが 400
+      - '`detail` に合わない理由がある'
+      - 記録のファイルが作られていない
+    test: test_error_when_value_invalid
+  - name: 異常系（送信元が違う・403）
+    summary: 別のサイトのページからは追記しない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持つワークスペース
+        notes: '`Origin: https://attacker.example` を付ける'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+
+        クライアント->>IF: POST（Origin: attacker.example）
+        IF-->>クライアント: 403
+      ```
+    expected:
+      - ステータスが 403
+      - 記録のファイルが作られていない
+    test: test_error_when_origin_mismatch
+  - name: 異常系（本文が大きすぎる・413）
+    summary: NFR-40 を超える本文は受信せずに断る
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持つワークスペース
+        notes: '`parametrize`: 本文が NFR-40 の上限ちょうど / 上限 + 1 バイト'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+
+        クライアント->>IF: POST（上限 + 1 バイト）
+        IF-->>クライアント: 413
+      ```
+    expected:
+      - 上限ちょうどはステータスが 200
+      - 上限 + 1 バイトはステータスが 413 で、記録のファイルが作られていない
+    test: test_error_when_request_too_large
+  - name: 異常系（本文の構造が違う・415）
+    summary: JSON でも `text/plain` でもない本文は受信せずに断る
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持つワークスペース
+        notes: '`Content-Type: application/x-www-form-urlencoded` を付ける'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+
+        クライアント->>IF: POST（application/x-www-form-urlencoded）
+        IF-->>クライアント: 415
+      ```
+    expected:
+      - ステータスが 415
+      - 記録のファイルが作られていない
+    test: test_error_when_content_type_mismatch
+  - name: 異常系（書き込めない・500）
+    summary: 記録のファイルを書き込めないと理由を返却し、ほかの API は変わらない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持ち、`preview_url` を呼んだ後に状態のフォルダの `workspaces/{ID}/` を読み取り専用（`0o500`）にしたワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+        participant LOG as 記録のファイル
+
+        クライアント->>IF: POST（1 件）
+        IF->>LOG: 追記する（書き込めない）
+        IF-->>クライアント: 500
+        クライアント->>IF: GET /w/{workspace}/api/records
+        IF-->>クライアント: 200
+      ```
+    expected:
+      - ステータスが 500 で、`detail` に書き込めなかったパスと理由がある
+      - 続けて呼んだ `GET /w/{workspace}/api/records` が 200
+    test: test_error_when_write_fails
+  - name: 正常系（値の合わない記録が混じる）
+    summary: 値の合わない記録だけを除いて追記する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持つワークスペース
+        notes: 1 件目は合う記録、2 件目は `seq` が無い記録、3 件目は `body` のキーを持つ記録を 1 回で送信する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+        participant LOG as 記録のファイル
+
+        クライアント->>IF: POST（合う記録 1 件と合わない記録 2 件）
+        IF->>LOG: 合う記録だけを追記する
+        IF-->>クライアント: 200、appended: 1、rejected: 2
+      ```
+    expected:
+      - ステータスが 200 で、`appended` が 1、`rejected` が 2
+      - 記録のファイルが 1 件目の記録の 1 行だけ
+      - 常駐サーバーのログに、2 件目と 3 件目の位置・キー・理由の WARNING がある
+    test: test_normal_when_some_entries_invalid

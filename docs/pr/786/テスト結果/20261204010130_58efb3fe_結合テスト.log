@@ -1,0 +1,45 @@
+$ pytest tests/integration/server/test_reload_log.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 13 items
+
+tests/integration/server/test_reload_log.py::test_normal PASSED          [  7%]
+tests/integration/server/test_reload_log.py::test_normal_when_text_plain PASSED [ 15%]
+tests/integration/server/test_reload_log.py::test_normal_when_entry_too_large PASSED [ 23%]
+tests/integration/server/test_reload_log.py::test_normal_when_file_over_limit PASSED [ 30%]
+tests/integration/server/test_reload_log.py::test_error_when_value_invalid[array] PASSED [ 38%]
+tests/integration/server/test_reload_log.py::test_error_when_value_invalid[empty_entries] PASSED [ 46%]
+tests/integration/server/test_reload_log.py::test_error_when_value_invalid[entries_not_list] PASSED [ 53%]
+tests/integration/server/test_reload_log.py::test_error_when_origin_mismatch PASSED [ 61%]
+tests/integration/server/test_reload_log.py::test_error_when_request_too_large[at_limit] PASSED [ 69%]
+tests/integration/server/test_reload_log.py::test_error_when_request_too_large[over_limit] PASSED [ 76%]
+tests/integration/server/test_reload_log.py::test_error_when_content_type_mismatch PASSED [ 84%]
+tests/integration/server/test_reload_log.py::test_error_when_write_fails PASSED [ 92%]
+tests/integration/server/test_reload_log.py::test_normal_when_some_entries_invalid PASSED [100%]
+
+============================== 13 passed in 8.99s ==============================
+
+$ (rc=0; pytest tests/integration/preview/test_spa_open.py -m "not serial_integration" -n 2 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview/test_spa_open.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 2/2 workers
+2 workers [54 items]
+
+......................................................                   [100%]
+======================== 54 passed in 151.14s (0:02:31) ========================
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 55 items / 54 deselected / 1 selected
+
+tests/integration/preview/test_spa_open.py .                             [100%]
+
+====================== 1 passed, 54 deselected in 16.41s =======================

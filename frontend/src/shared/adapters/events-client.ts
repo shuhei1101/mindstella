@@ -1,6 +1,7 @@
 // 書き換えの通知し（インターフェース定義『書き換えの通知し』）へつなぎ、記録の query を再読み込みする
 import type { QueryClient } from "@tanstack/react-query";
 
+import { logReload } from "@/shared/adapters/reload-log";
 import { getComments, getRecords, getThreads } from "@/shared/api/generated/preview";
 import { AppError } from "@/shared/core/app-error";
 import type { ReviewItem, Thread } from "@/shared/core/comments";
@@ -49,6 +50,9 @@ const parseDuplicateIds = (data: unknown): string[] | null => {
   }
 };
 
+/** EventSource を作り直した契機（読み込み直しの記録の `reason`） */
+type ReopenReason = "timer" | "visible" | "button";
+
 /** 閉じた接続を作り直すまでの待ち（ミリ秒） */
 export const EVENTS_REOPEN_MS = 3000;
 
@@ -70,6 +74,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const open = (): EventSource => {
     const created = new EventSource(`${workspacePath()}${EVENTS_URL}`);
     created.addEventListener("open", () => {
+      logReload("events_open", {}, { onlyDuringVoice: true });
       setConnection("online");
       setRefreshing(false);
       // 切れている間の書き換えを取得する
@@ -90,21 +95,28 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
       if (ids !== null) useDuplicateIdsStore.getState().setIds(ids);
     });
     created.addEventListener("error", () => {
+      logReload("events_error", { ready_state: created.readyState, visibility: document.visibilityState }, { onlyDuringVoice: true });
       // 前に読み込んだ記録の query は残し、トップバーに切れたことを出す
       setConnection("offline");
       setRefreshing(false);
       // 閉じた接続は EventSource がつなぎ直さないため、待ってから作り直す（再接続中は EventSource に任せる）
-      if (created.readyState === EventSource.CLOSED && reopenTimer === null) reopenTimer = setTimeout(reopen, EVENTS_REOPEN_MS);
+      if (created.readyState === EventSource.CLOSED && reopenTimer === null) reopenTimer = setTimeout(() => {
+          reopen("timer");
+        }, EVENTS_REOPEN_MS);
     });
     return created;
   };
   let source = open();
-  const reopen = (): void => {
+  const reopen = (reason: ReopenReason): void => {
     cancelReopen();
     source.close();
     source = open();
+    logReload("events_reopen", { reason }, { onlyDuringVoice: true });
   };
-  recreate = reopen;
+  const recreateByButton = (): void => {
+    reopen("button");
+  };
+  recreate = recreateByButton;
   const stopWatching = watchTextFocus(document);
   // フォーカスが離れたとき・音声入力が終わったときに、保留していた再読み込みを 1 回だけ行う
   const release = (): void => {
@@ -114,7 +126,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
   const unsubscribeVoice = subscribeVoice(release);
   // 画面をもう一度表示したとき、閉じていた接続だけを作り直す（開いている接続は EventSource に任せる）
   const onVisibilityChange = (): void => {
-    if (document.visibilityState === "visible" && source.readyState === EventSource.CLOSED) reopen();
+    if (document.visibilityState === "visible" && source.readyState === EventSource.CLOSED) reopen("visible");
   };
   document.addEventListener("visibilitychange", onVisibilityChange);
   return () => {
@@ -124,7 +136,7 @@ export const connectEvents = (queryClient: QueryClient): (() => void) => {
     unsubscribeHold();
     unsubscribeVoice();
     document.removeEventListener("visibilitychange", onVisibilityChange);
-    if (recreate === reopen) recreate = null;
+    if (recreate === recreateByButton) recreate = null;
   };
 };
 

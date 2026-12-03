@@ -1,0 +1,53 @@
+$ npx vitest run
+
+実装の前から pass したテスト: なし（追加・変更した 2 件はどちらも実装が無いことで fail）
+
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-axe-detections
+
+ ❯ |jsdom| frontend/src/shared/components/record-text.test.tsx (7 tests | 1 failed) 519ms
+   ❯ RecordText (7)
+     × record_text_no_ids 25ms
+ ❯ |jsdom| frontend/src/shared/core/term-tips.test.ts (4 tests | 1 failed) 81ms
+   ❯ attachTermTips (4)
+     × attach_term_tips_when_closed 25ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/record-text.test.tsx > RecordText > record_text_no_ids
+AssertionError: expected null not to be null
+ ❯ frontend/src/shared/components/record-text.test.tsx:52:29
+     50|     expect(container.querySelector("[data-record-id]")).toBeNull();
+     51|     const description = container.querySelector("#ids");
+     52|     expect(description).not.toBeNull();
+       |                             ^
+     53|     expect(description?.textContent).toBe("");
+     54|     expect(description).not.toBeVisible();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > attachTermTips > attach_term_tips_when_closed
+AssertionError: expected null to be 'term-tip' // Object.is equality
+
+- Expected:
+"term-tip"
+
++ Received:
+null
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:125:32
+    123|     vi.useRealTimers();
+    124|     // 検証
+    125|     expect(describedWhileOpen).toBe(TERM_TIP_ID);
+       |                                ^
+    126|     expect(idref.hasAttribute("aria-describedby")).toBe(false);
+    127|     expect(document.getElementById(TERM_TIP_ID)).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  2 failed | 131 passed (133)
+      Tests  2 failed | 899 passed (901)
+   Start at  01:59:57
+   Duration  63.62s (environment 42%, tests 28%, import 14%, setup 9%, transform 6%, worker 1%)
+

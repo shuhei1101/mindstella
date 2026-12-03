@@ -5,11 +5,14 @@ import { useEffect } from "react";
 
 import type { createAppRouter } from "@/app/router";
 import { connectEvents } from "@/shared/adapters/events-client";
+import { installReloadLog } from "@/shared/adapters/reload-log";
 import { isEmbedded } from "@/shared/core/embedded";
+import { voiceLogContext } from "@/shared/stores/voice-store";
 
 export const App = ({ queryClient, router }: { queryClient: QueryClient; router: ReturnType<typeof createAppRouter> }) => {
-  // 配る書き出しは書き換えの通知を持たない
+  // 配る書き出しは書き換えの通知と読み込み直しの記録を持たない
   useEffect(() => (isEmbedded() ? undefined : connectEvents(queryClient)), [queryClient]);
+  useEffect(() => (isEmbedded() ? undefined : installReloadLog(voiceLogContext)), []);
   return (
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />

@@ -52,6 +52,18 @@ er:
           comment: '参照: ワークスペースの ID の一覧.ids'
         - type: string
           name: specified_account
+    - name: 読み込み直しの記録
+      columns:
+        - type: string
+          name: workspace
+          key: FK
+          comment: '参照: ワークスペースの ID の一覧.ids'
+        - type: string
+          name: page_id
+          key: PK
+        - type: number
+          name: seq
+          key: PK
   relations:
     - from: ワークスペースの ID の一覧
       to: MindStella のセッション
@@ -95,6 +107,13 @@ er:
       from_cardinality: '1'
       to_cardinality: 0..1
       label: 起動するアカウントの指定
+    - from: ワークスペースの ID の一覧
+      to: 読み込み直しの記録
+      from_column: ids
+      to_column: workspace
+      from_cardinality: '1'
+      to_cardinality: 0..n
+      label: プレビューが送信した記録
 tables:
   - name: workspaces.yaml
     title: ワークスペースの ID の一覧
@@ -284,7 +303,63 @@ tables:
         not_null: true
         description: UTC のタイムゾーン付き ISO 8601
         example: '2026-12-01T00:30:00+00:00'
+  - name: workspaces/{ID}/reload-log.jsonl
+    title: 読み込み直しの記録
+    datastore: JSONL
+    summary: プレビューが録音中・文字起こし中に記録した出来事（ページの読み込み直し・裏に回る・書き換えの通知の接続の状態の移り変わり・録音の戻し）を、1 行 1 件の JSON で追記したもの。開発者が端末で読み込み直しと送信されない件の原因を調べるために参照する。録音の中身・文字起こしの結果・コメントの本文は持たない
+    primary_key: (page_id, seq)
+    scale: ワークスペースごとに 0〜1 件（大きさは NFR-43『読み込み直しの記録のファイルの大きさの上限』まで）
+    access: 末尾への追記。重複を除くときは全行を開いた回の ID と連番で引く
+    columns:
+      - name: page_id
+        title: 開いた回の ID
+        type: string
+        not_null: true
+        primary_key: true
+        description: プレビューがページを開くたびに振る UUID。`seq` と組で 1 件を一意にする
+        example: 3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f
+      - name: seq
+        title: 連番
+        type: number
+        not_null: true
+        primary_key: true
+        description: 開いた回の中で 1 から振る連番。同じ `page_id` と `seq` の行がファイルにあれば追記しない
+        example: '4'
+      - name: at
+        title: 起きた日時
+        type: string
+        not_null: true
+        description: ブラウザーの時計の UTC のタイムゾーン付き ISO 8601（ミリ秒まで）
+        example: '2026-12-03T05:50:00.123+00:00'
+      - name: received_at
+        title: 受け付けた日時
+        type: string
+        not_null: true
+        description: 常駐サーバーが受け付けた UTC のタイムゾーン付き ISO 8601。ブラウザーの時計とのずれを見分ける
+        example: '2026-12-03T05:50:03+00:00'
+      - name: event
+        title: 出来事
+        type: string
+        not_null: true
+        description: 出来事の名前（英小文字と `_`）。出来事の一覧はモジュール構成で定める
+        example: pagehide
+      - name: phase
+        title: 録音の段階
+        type: string | null
+        description: 出来事が起きたときの音声入力の段階。音声入力をしていないときは `null`
+        enum_values: "'recording'（録音中） / 'paused'（一時停止） / 'transcribing'（文字起こし中）"
+        example: recording
+      - name: recording_id
+        title: 録音の ID
+        type: string | null
+        description: 出来事が起きたときの録音の ID。録音が無いときは `null`
+      - name: detail
+        title: 出来事の値
+        type: object
+        not_null: true
+        description: 出来事ごとの値（`persisted`・`visibilityState`・ナビゲーションの種類・接続の状態など）。値が無い出来事は `{}`
+        example: '{"persisted": false}'
 notes:
-  削除: インターフェース定義『ワークスペースの削除』で、そのワークスペースの `workspaces/{ID}/` と `ids` の行を削除する。クローズでは残す（D-322）
-  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む
+  削除: インターフェース定義『ワークスペースの削除』で、そのワークスペースの `workspaces/{ID}/` と `ids` の行を削除する。クローズでは残す（D-322）。`reload-log.jsonl` は、追記で NFR-43 の上限を超えたら、上限に収まるまで先頭の行から削除する
+  書き込み: 一時ファイルから `os.replace` で置き換える。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書く。`account.json` は同じワークスペースの `session.json` の鍵を取り、`session.json` の `specified_account` と同じ鍵の中で書き込む。`reload-log.jsonl` はファイルごとの鍵を取り、重複を除いた行を末尾に追記する（先頭の行を削除するときだけ一時ファイルから置き換える）
 visibility: internal

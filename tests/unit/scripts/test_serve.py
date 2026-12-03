@@ -26,6 +26,7 @@ from starlette.testclient import TestClient
 import change_detection
 import errors
 import serve
+import state
 from claude_input import InputTargets
 from transcriber import (
     TranscriberStoppedError,
@@ -2860,3 +2861,227 @@ def test_session_restart_response_when_body_invalid(tmp_path: Path, body: bytes)
     assert response.status == 422
     assert json.loads(response.body)["stage"] == "request"
     assert calls == []
+
+
+# 読み込み直しの記録の開いた回の ID
+RELOAD_PAGE_ID = "3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f"
+
+
+def _reload_entry(number: int, **changes: Any) -> dict[str, Any]:
+    """開いた回 RELOAD_PAGE_ID の連番 number の、送信する形の読み込み直しの記録を作る（changes で値を上書きする）。"""
+    entry: dict[str, Any] = {
+        "page_id": RELOAD_PAGE_ID,
+        "seq": number,
+        "at": "2026-12-03T05:50:00.123Z",
+        "event": "pagehide",
+        "phase": "recording",
+        "recording_id": "9b1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+        "detail": {"persisted": False},
+    }
+    entry.update(changes)
+    return entry
+
+
+def _reload_body(*entries: dict[str, Any]) -> bytes:
+    """記録の並びを要求の本文にする。"""
+    return json.dumps({"entries": list(entries)}, ensure_ascii=False).encode("utf-8")
+
+
+def _reload_context(root: Path, state_root: Path) -> serve.ServeContext:
+    """状態のフォルダとワークスペースの ID を持つ、待ち受けない配信の文脈を作る。"""
+    return serve.ServeContext(
+        root=root,
+        port=PORT,
+        write_lock=threading.Lock(),
+        settings=serve.SettingsHolder({}),
+        workspace_id=change_detection.workspace_id_of(root),
+        state_root=state_root,
+    )
+
+
+def _reload_log_path(context: serve.ServeContext) -> Path:
+    """文脈のワークスペースの読み込み直しの記録のファイルのパス。"""
+    assert context.state_root is not None
+    return state.workspace_dir(context.state_root, context.workspace_id) / state.RELOAD_LOG_FILE
+
+
+def _reload_log_lines(context: serve.ServeContext) -> list[dict[str, Any]]:
+    """読み込み直しの記録のファイルの全行を JSON として読む。"""
+    return [json.loads(line) for line in _reload_log_path(context).read_text(encoding="utf-8").splitlines()]
+
+
+@pytest.mark.parametrize(
+    "content_type",
+    [pytest.param("application/json", id="json"), pytest.param("text/plain;charset=UTF-8", id="text_plain")],
+)
+def test_reload_log_response(
+    make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path, content_type: str
+) -> None:
+    """重複を除いて追記し、件数を返却する（正常系）。"""
+    # 準備
+    context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+    path = _reload_log_path(context)
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"page_id": RELOAD_PAGE_ID, "seq": 1}) + "\n", encoding="utf-8")
+    # 実行
+    response = serve.reload_log_response(
+        context,
+        content_type=content_type,
+        origin=None,
+        body=_reload_body(_reload_entry(1), _reload_entry(2), _reload_entry(3)),
+    )
+    # 検証
+    assert response.status == 200
+    assert json.loads(response.body) == {"appended": 2, "duplicates": 1, "truncated": 0, "rejected": 0}
+    lines = _reload_log_lines(context)
+    assert [line["seq"] for line in lines] == [1, 2, 3]
+    assert "received_at" in lines[1]
+    assert "received_at" in lines[2]
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+        pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+        pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+        pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+        pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+        pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+        pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+        pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+        pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+    ],
+)
+def test_reload_log_response_when_some_invalid(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    invalid: dict[str, Any],
+) -> None:
+    """値の合わない記録だけを除いて追記する（正常系）。"""
+    # 準備
+    context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+    caplog.set_level("WARNING")
+    # 実行
+    response = serve.reload_log_response(
+        context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+    )
+    # 検証
+    assert response.status == 200
+    assert json.loads(response.body) == {"appended": 1, "duplicates": 0, "truncated": 0, "rejected": 1}
+    rejected = [record for record in caplog.records if record.msg.startswith("mindstella.serve.reload_log_rejected ")]
+    assert len(rejected) == 1
+    assert "録音の文字" not in caplog.text
+    assert "not-a-uuid" not in caplog.text
+
+
+def test_reload_log_response_when_entry_too_large(
+    make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path
+) -> None:
+    """1 件の上限を超える記録は detail を置き換えて追記する（正常系）。"""
+    # 準備
+    context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+    # 実行
+    response = serve.reload_log_response(
+        context,
+        content_type="application/json",
+        origin=None,
+        body=_reload_body(_reload_entry(1, detail={"value": "a" * 2000})),
+    )
+    # 検証
+    assert response.status == 200
+    assert json.loads(response.body)["truncated"] == 1
+    assert _reload_log_lines(context)[0]["detail"] == {"truncated": True}
+
+
+@pytest.mark.parametrize(
+    ("origin", "content_type", "body", "status"),
+    [
+        pytest.param("https://attacker.example", "application/json", _reload_body(_reload_entry(1)), 403, id="origin"),
+        pytest.param(None, "text/html", _reload_body(_reload_entry(1)), 415, id="text_html"),
+        pytest.param(None, "text/plain;charset=Shift_JIS", _reload_body(_reload_entry(1)), 415, id="shift_jis"),
+        pytest.param(None, "application/json", b"[]", 400, id="array"),
+        pytest.param(None, "application/json", b'{"entries": []}', 400, id="entries_empty"),
+        pytest.param(None, "application/json", b"{broken", 400, id="not_json"),
+    ],
+)
+def test_reload_log_response_when_rejected(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    tmp_path: Path,
+    origin: str | None,
+    content_type: str,
+    body: bytes,
+    status: int,
+) -> None:
+    """送信元・本文の構造が合わなければ何も追記しない（異常系）。"""
+    # 準備
+    context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+    # 実行
+    response = serve.reload_log_response(context, content_type=content_type, origin=origin, body=body)
+    # 検証
+    assert response.status == status
+    assert response.content_type == serve.PROBLEM_TYPE
+    assert not _reload_log_path(context).exists()
+
+
+def test_reload_log_response_when_write_fails(
+    make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """書き込めなければ 500（異常系）。"""
+    # 準備
+    context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+
+    def fail(*_args: Any, **_kwargs: Any) -> state.ReloadLogAppend:
+        """書き込めない状態を再現する。"""
+        raise PermissionError("Permission denied: reload-log.jsonl")
+
+    monkeypatch.setattr(serve.state, "append_reload_log", fail)
+    # 実行
+    response = serve.reload_log_response(
+        context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1))
+    )
+    # 検証
+    assert response.status == 500
+    assert response.content_type == serve.PROBLEM_TYPE
+    assert "Permission denied" in json.loads(response.body)["detail"]
+
+
+def test_endpoint_when_reload_log(
+    tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """読み込み直しの記録を受け付け、大きすぎる本文は受信せずに 413（正常系）。"""
+    # 準備
+    monkeypatch.setattr(serve, "ChangeDetector", FakeDetector)
+    registry = serve.PreviewRegistry(threading.Lock(), port=PORT, state_root=tmp_path / "state")
+    root = make_workspace(make_item("D-1"))
+    url, _started = registry.start(root)
+    context = registry.context_of(change_detection.workspace_id_of(root))
+    assert context is not None
+    discards: list[None] = []
+    monkeypatch.setattr(context.records_cache, "discard", lambda: discards.append(None))
+    too_large = b"x" * (serve.RELOAD_LOG_REQUEST_LIMIT + 1)
+    try:
+        # 実行
+        with _client(registry) as client:
+            accepted = client.post(
+                f"{_base_of(url)}{serve.RELOAD_LOG_PATH}",
+                content=_reload_body(_reload_entry(1)),
+                headers={"Content-Type": "application/json"},
+            )
+            refused = client.post(
+                f"{_base_of(url)}{serve.RELOAD_LOG_PATH}",
+                content=too_large,
+                headers={"Content-Type": "application/json"},
+            )
+    finally:
+        registry.stop_all()
+    # 検証
+    assert accepted.status_code == 200
+    assert len(_reload_log_lines(context)) == 1
+    assert discards == []
+    assert refused.status_code == 413
+    assert refused.headers["Content-Type"] == serve.PROBLEM_TYPE
+    assert len(_reload_log_lines(context)) == 1

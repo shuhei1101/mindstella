@@ -155,6 +155,12 @@ def _panel(page: Page) -> Locator:
 # 指で操作するスマホの画面幅と高さ
 TOUCH_VIEWPORT = {"width": 390, "height": 844}
 
+# 指す先の無い ID・値の誤った ARIA の属性を検出する axe の規則
+ARIA_VALID_ATTR_VALUE_RULE = "aria-valid-attr-value"
+
+# 押せる範囲と周りの押す部品との間の大きさを検出する axe の規則
+TARGET_SIZE_RULE = "target-size"
+
 
 def _linked(page: Page, write_preview: WritePreview, make_item: MakeItem) -> Locator:
     """用語 G-1「保存先」・G-3「AI」、検討事項 D-3 と、リンクを持つ本文の資料 A-1 の詳細パネルを開く。"""
@@ -780,19 +786,41 @@ def test_id_link_visible(page: Page, write_preview: WritePreview, make_item: Mak
 
 
 def test_id_link_tooltip_action(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """項目の ID のリンクに乗せると、その項目のタイトルと ID、種類を持つツールチップを出し、リンクの `aria-describedby` で指す（正常系）。"""
+    """項目の ID のリンクに乗せると、その項目のタイトルと ID、種類を持つツールチップを出し、出している間だけリンクの `aria-describedby` で指す。離すとツールチップの要素と参照を除く（正常系）。"""
     # 準備
     panel = _linked(page, write_preview, make_item)
     link = panel.locator(".md a.idref").first
     tip = page.locator("[popover]:popover-open")
-    # 実行
+    described_before = link.get_attribute("aria-describedby")
+    # 実行（乗せる）
     link.hover()
-    # 検証
+    # 検証（出している間）
     expect(tip).to_have_attribute("role", "tooltip")
     expect(tip.locator(".tt-head")).to_contain_text("D-3")
     expect(tip.locator(".tt-meta")).to_contain_text("検討事項")
     expect(link).to_have_attribute("aria-describedby", "term-tip")
     assert link.get_attribute("title") is None
+    # 実行（離す）
+    page.mouse.move(0, 0)
+    # 検証（閉じた後）
+    expect(page.locator("#term-tip")).to_have_count(0)
+    expect(link).not_to_have_attribute("aria-describedby", re.compile(".*"))
+    assert described_before is None
+
+
+def test_body_links_pass_aria_valid_attr_value(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """本文の用語・項目の ID のリンクは、ツールチップを出す前と閉じた後のどちらも axe の `aria-valid-attr-value` に該当しない（正常系）。"""
+    # 準備
+    panel = _linked(page, write_preview, make_item)
+    link = panel.locator(".md a.idref").first
+    # 実行・検証（出す前）
+    assert axe_rule_results(page, ".md", ARIA_VALID_ATTR_VALUE_RULE)["violations"] == []
+    # 実行・検証（出して閉じた後）
+    link.hover()
+    expect(page.locator("#term-tip")).to_have_count(1)
+    page.mouse.move(0, 0)
+    expect(page.locator("#term-tip")).to_have_count(0)
+    assert axe_rule_results(page, ".md", ARIA_VALID_ATTR_VALUE_RULE)["violations"] == []
 
 
 def _thread_linked(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_post: MakePost) -> Locator:
@@ -1844,6 +1872,22 @@ def test_tag_press_from_overview(page: Page, write_preview: WritePreview, make_i
     # 検証
     expect(page).to_have_url(re.compile(r"tab=decisions"))
     expect(page).to_have_url(re.compile(r"f\.tags=%E7%94%BB%E9%9D%A2"))
+
+
+def test_tags_pass_target_size(page: Page, write_preview: WritePreview, make_item: _MakeItem) -> None:
+    """スマホの幅で詳細パネルのタグが折り返しても、行の間が 6px でタグのボタンは axe の `target-size` に該当しない（正常系）。"""
+    # 準備
+    names = ("action:コミット", "tool:ai-monitor", "topic:テスト", "topic:実装", "topic:手順", "topic:範囲", "topic:設計", "topic:設計書", "topic:論点")
+    url = write_preview(make_item("D-1", title="記録の形", status="未決定", tags=_tags(*names)))
+    page.set_viewport_size(TOUCH_VIEWPORT)
+    # 実行
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    buttons = _panel(page).locator("button[data-tag]")
+    expect(buttons).to_have_count(len(names))
+    tops = {round(box["y"]) for box in (buttons.nth(i).bounding_box() for i in range(len(names))) if box is not None}
+    # 検証
+    assert len(tops) > 1
+    assert axe_rule_results(page, "button[data-tag]", TARGET_SIZE_RULE)["violations"] == []
 
 
 def test_tags_not_selectable_in_diff(page: Page, write_history_preview: WriteReviewPreview) -> None:

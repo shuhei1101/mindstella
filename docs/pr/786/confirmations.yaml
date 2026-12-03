@@ -1,0 +1,12 @@
+confirmations:
+  - topic: PoC 検証で iPad の Safari の実機を操作するか
+    decision: 実機を操作する（推奨案 A）
+    decided_by: reply
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/786#discussion_r4764128065
+  - topic: 要望 No 5・6 を満たさずにマージするか
+    decision: No 1〜4・7 でマージし、No 5・6 はスコープ外に移して、記録から原因を特定し修正する Issue を起票する（推奨案 A）
+    decided_by: 👍
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/786#discussion_r4787643171
