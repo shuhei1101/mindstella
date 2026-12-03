@@ -33,7 +33,7 @@ docs:
     status: todo
   - page: docs/guide/プレビューを見る.mark.md
     new: false
-    change: 表・ボード・図の拡大・選んだ箇所へのコメントの操作（ピン止め・列の幅の変更・テーブル設定・表の上のアイコンのボタン）を置き換えた部品に合わせる
+    change: ボード・図の拡大・選んだ箇所へのコメントの操作を置き換えた部品に合わせ、一覧の表の上のアイコンのボタンとピン留めのアイコンを記載する
     status: todo
 scope_out:
   - item: 画面設計・部品設計の design-schemas v12.0.0 の新規の欄での記載し直し
@@ -48,3 +48,5 @@ scope_out:
   - item: Markdown の本文の表の列の幅の区切りで出る axe の検出
     reason: 要望に含まれない。本文の表は mdmark の `mount` が描き、画面の表と別
     plan: '#714'
+  - item: 一覧の共通の画面の表形式・表の部品の <mdmark-table> への置き換え
+    reason: 利用者の回答で、mindstella の今の表を使い移行しない（確認ログ）

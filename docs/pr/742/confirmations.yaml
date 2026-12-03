@@ -35,3 +35,9 @@ confirmations:
     approver: shuhei1101
     commit: d731d2cc
     thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4764391448
+  - topic: 表を <mdmark-table> へ置き換えると並べ替えの機能（決まった順の列・詳細パネルの前後の順）が失われるときの対応
+    decision: 一覧の表は <mdmark-table> へ置き換えず、mindstella の今の表を使う（案 A・B・C のどれでもなく移行しない）
+    decided_by: 返信
+    approver: shuhei1101
+    commit: fe250b1a
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4764560058
