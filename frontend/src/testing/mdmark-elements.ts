@@ -94,8 +94,11 @@ class FakeMap extends HTMLElement {
   options: Partial<MdmarkMapOptions> = {};
 }
 
+/** `<mdmark-table>` が受け付ける機能（mdmark の `TABLE_ELEMENT_FEATURES`） */
+const TABLE_ELEMENT_FEATURES = new Set(["sort", "pin", "filter", "resize", "count", "columns", "reorder", "add"]);
+
 class FakeTable extends HTMLElement {
-  features: Record<string, { enabled: false }> = {};
+  #features: Record<string, { enabled: false }> = {};
   #columns: MdmarkTableColumn[] = [];
   #rows: MdmarkTableRow[] = [];
 
@@ -108,6 +111,15 @@ class FakeTable extends HTMLElement {
     this.#draw();
   }
 
+  get features(): Record<string, { enabled: false }> {
+    return this.#features;
+  }
+
+  set features(value: Record<string, { enabled: false }>) {
+    this.#features = value;
+    this.#draw();
+  }
+
   get rows(): MdmarkTableRow[] {
     return this.#rows;
   }
@@ -117,8 +129,13 @@ class FakeTable extends HTMLElement {
     this.#draw();
   }
 
-  /** 行ごとにセルを描く（`render` があればその要素、無ければ値の文字） */
+  /** 行ごとにセルを描く（`render` があればその要素、無ければ値の文字）。受け付けない機能があれば mdmark と同じく表を描かずに誤りを出す */
   #draw(): void {
+    const unknown = Object.keys(this.#features).find((name) => !TABLE_ELEMENT_FEATURES.has(name));
+    if (unknown !== undefined) {
+      this.replaceChildren(`この表を表示できません: features.${unknown} は受け付けない機能です。`);
+      return;
+    }
     const table = document.createElement("table");
     for (const row of this.#rows) {
       const tr = document.createElement("tr");
