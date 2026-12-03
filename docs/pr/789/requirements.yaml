@@ -1,0 +1,16 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 詳細パネルの本文の用語・項目の ID のリンクとタグの押せる範囲・読み上げの説明を直すため、詳細を読んで関係する項目へ移る流れを壊さないかを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: スレッドの書き込みの本文の項目の ID のボタンの読み上げの説明を直すため、スレッドを読んで項目へ移る流れを壊さないかを確かめる
+    depends_on: []
+docs: []
+scope_out:
+  - item: 本文・スレッド以外の画面（概要・資料・タスク・記録の表）で出る axe の検出
+    reason: Issue の測定の条件（検討事項の画面の詳細パネルとコメントの一覧）に含まれない。同じ原因の要素（本文のリンク・ID のボタン・タグのボタン）は画面によらず同じ部品で描くので、部品の修正で合わせて直る
+    plan: none
