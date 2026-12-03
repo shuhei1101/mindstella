@@ -434,7 +434,7 @@ notes:
     | 操作 | 出来事 | 記録する時点 |
     | --- | --- | --- |
     | `startVoice` | `recording_start` | 録り始めた後 |
-    | `startVoice`（端末に残す録音） | `persist_stop` | `beginPersist` が null か、`append` が `over-limit`・`failed` を返却したとき |
+    | `startVoice`（端末に残す録音） | `persist_stop` | `beginPersist` が null か、`append` が `over-limit`・`failed` を最初に返却したとき（録音 1 回につき 1 件） |
     | `pauseVoice`・`resumeVoice` | `recording_pause`・`recording_resume` | 段階を書き換えた後 |
     | 録音の途切れ | `recording_stall` | `stalled` にした後 |
     | `cancelVoice` | `recording_cancel` | 取り消す前 |
@@ -487,5 +487,11 @@ functions:
         condition: '`installReloadLog(voiceLogContext)` の後に、`startVoice`・`pauseVoice`・`resumeVoice`・`finishVoice` を順に呼ぶ'
         mock: MediaRecorder（偽物）・voice-persist・MSW（`POST /api/transcriptions` が 200）
         expected: 溜めた記録の `event` が `page_open` の後に `recording_start`・`recording_pause`・`recording_resume`・`finish_start`・`finish_end` の順で、`finish_end` の `detail.kind` が返却した `VoiceResult.kind`
+      - name: test_voice_store_reload_log_when_persist_stopped
+        case: 正常
+        summary: 端末に残せなくなった記録は録音 1 回につき 1 件だけ残す
+        condition: '`installReloadLog(voiceLogContext)` の後に `startVoice` し、断片を 3 つ届ける'
+        mock: MediaRecorder（偽物）・voice-persist（`append` が `saved`・`over-limit`・`over-limit` を返却する）
+        expected: 溜めた記録の `persist_stop` が 1 件で、`detail.result` が `over-limit`
     callees:
       - MOD-786-1#functions[logReload]

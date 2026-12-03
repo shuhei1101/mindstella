@@ -72,7 +72,7 @@ enums:
         description: voice-store の `startVoice` で録り始めた。`detail` は `{}`
       - value: persist_stop
         title: 端末に残せなくなった
-        description: voice-persist の `beginPersist` が null か、`append` が `over-limit`・`failed`。`detail` は `result`（`unavailable`・`over-limit`・`failed`）
+        description: voice-persist の `beginPersist` が null か、`append` が `over-limit`・`failed` を最初に返却した（録音 1 回につき 1 件）。`detail` は `result`（`unavailable`・`over-limit`・`failed`）
       - value: recording_pause
         title: 一時停止した
         description: '`pauseVoice`。`detail` は `elapsed`'
