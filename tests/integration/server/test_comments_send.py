@@ -61,7 +61,7 @@ def test_normal(
     """チェックしたコメントだけをスレッドへ移し、残りはレビュー中に残す（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
-    loc = {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"}
+    loc = {"kind": "body", "quote": "言い換えたい文", "prefix": "1 行目", "suffix": "3 行目"}
     no_target = make_comment("C-3", body="全体に目を通した")
     del no_target["target"]
     write_comments(
@@ -232,7 +232,7 @@ def test_error_when_location_stale(
     root = make_workspace(
         make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": "1 行目\n2 行目\n3 行目"}
     )
-    stale_loc = {"kind": "body", "start": 5, "end": 5, "text": "5 行目"}
+    stale_loc = {"kind": "body", "quote": "5 行目", "prefix": "4 行目", "suffix": ""}
     write_comments(root, make_comment("C-1"), make_comment("C-2", target="A-1", loc=stale_loc))
     url = serve_preview(root)
     before = (root / RECORD_DIR / "comments.yaml").read_bytes()
@@ -260,7 +260,7 @@ def test_error_when_html_body_location_stale(
         make_item("A-1", body="docs/A-1.html"),
         bodies={"A-1.html": "<style>p { color: red; }</style>\n\n\n<p>書き直した文</p>\n"},
     )
-    loc = {"kind": "body", "start": 4, "end": 4, "text": "言い換えたい文"}
+    loc = {"kind": "body", "quote": "言い換えたい文", "prefix": "", "suffix": ""}
     write_comments(root, make_comment("C-1", target="A-1", loc=loc))
     url = serve_preview(root)
     before = (root / RECORD_DIR / "comments.yaml").read_bytes()
@@ -370,7 +370,7 @@ def test_normal_when_entered_to_claude_code(
     """tmux の中で起動したとき、届いた件数を Claude Code のペインへ 1 回の入力として貼り、会話の記録で確認する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
-    loc = {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"}
+    loc = {"kind": "body", "quote": "言い換えたい文", "prefix": "1 行目", "suffix": "3 行目"}
     no_target = make_comment("C-3", body="全体に目を通した\n2 行目")
     del no_target["target"]
     write_comments(

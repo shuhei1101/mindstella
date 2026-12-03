@@ -32,7 +32,7 @@ ALLOWED_HOSTS_ENV = "MINDSTELLA_ALLOWED_HOSTS"
 ALLOWED_HOST = "preview.example.test"
 
 # 資料 A-1 の本文（2 行目は書式の記号を持つ）
-A_BODY = "1 行目\n- **言い換えたい**文\n3 行目"
+A_BODY = "前の文。\n- **言い換えたい**文\n後ろの文。"
 
 # HTML で書き込んだ資料 A-1 の本文（4 行目はタグで文が分かれる）
 A_HTML_BODY = (
@@ -86,7 +86,7 @@ def test_normal_when_html_body_location(
     # 準備
     root = make_workspace(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": A_HTML_BODY})
     url = serve_preview(root)
-    loc = {"kind": "body", "start": 4, "end": 4, "text": "言い換えたい文"}
+    loc = {"kind": "body", "quote": "言い換えたい文", "prefix": "", "suffix": ""}
     # 実行
     created = post_json(
         url, COMMENTS_PATH, {"target": "A-1", "loc": loc, "body": "ここは言い換える"}
@@ -94,7 +94,7 @@ def test_normal_when_html_body_location(
     in_style = post_json(
         url,
         COMMENTS_PATH,
-        {"target": "A-1", "loc": {**loc, "start": 1, "end": 1, "text": "p { color"}, "body": "色"},
+        {"target": "A-1", "loc": {**loc, "quote": "p { color"}, "body": "色"},
     )
     # 検証
     assert created.status == 201
@@ -112,7 +112,7 @@ def test_normal_when_body_location(
     # 準備
     root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
     url = serve_preview(root)
-    loc = {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"}
+    loc = {"kind": "body", "quote": "言い換えたい文", "prefix": "前の文。", "suffix": "後ろの文。"}
     # 実行
     result = post_json(
         url, COMMENTS_PATH, {"target": "A-1", "loc": loc, "body": "ここは言い換える"}
@@ -259,7 +259,7 @@ def test_error_when_location_stale(
     # 準備
     root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
     url = serve_preview(root)
-    loc = {"kind": "body", "start": 1, "end": 1, "text": "本文に無い文"}
+    loc = {"kind": "body", "quote": "本文に無い文", "prefix": "", "suffix": ""}
     # 実行
     result = post_json(url, COMMENTS_PATH, {"target": "A-1", "loc": loc, "body": "本文"})
     # 検証
