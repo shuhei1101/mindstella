@@ -15,7 +15,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-02T02:40:45.043110+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-03T14:02:54.656959+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: ユースケースの連鎖は変わらず、単一ユースケース『音声でコメントする』の中に閉じるため対象外
