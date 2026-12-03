@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { TERM_TIP_ID } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
-import { attachTermTips, hideTermTip } from "@/shared/core/term-tips";
+import { applyHighlight, attachTermTips, hideTermTip } from "@/shared/core/term-tips";
 
 /** 検討事項 D-3 と用語 G-1 だけを持つ記録 */
 const DATA = {
@@ -125,5 +125,56 @@ describe("attachTermTips", () => {
     expect(describedWhileOpen).toBe(TERM_TIP_ID);
     expect(idref.hasAttribute("aria-describedby")).toBe(false);
     expect(document.getElementById(TERM_TIP_ID)).toBeNull();
+  });
+});
+
+describe("applyHighlight", () => {
+  beforeEach(() => {
+    // jsdom は scrollIntoView を持たないため、何もしない関数にする
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  /** `.loc-hit` を持つ要素の ID の並び */
+  const hits = (root: HTMLElement): string[] => [...root.querySelectorAll(".loc-hit")].map((element) => element.id);
+
+  // 本文の箇所のブロックを示す（正常系）
+  test("apply_highlight", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="md"><p id="p1">前の文。</p><p id="p2">言い換えたい文</p></div>';
+    document.body.append(root);
+    // 実行
+    applyHighlight({ root, loc: { kind: "body", quote: "言い換えたい文", prefix: "前の文。", suffix: "" } });
+    // 検証
+    expect(hits(root)).toEqual(["p2"]);
+  });
+
+  // 値の箇所はキーの要素の中で探す（正常系）
+  test("apply_highlight_when_value", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div data-key="title"><p id="title">同じ文</p></div><div data-key="lead"><p id="lead">同じ文</p></div>';
+    document.body.append(root);
+    // 実行
+    applyHighlight({ root, loc: { kind: "value", key: "lead", quote: "同じ文", prefix: "", suffix: "" } });
+    // 検証
+    expect(hits(root)).toEqual(["lead"]);
+  });
+
+  // 見つからない箇所は示さない（正常系）
+  test("apply_highlight_when_missing", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="md"><p id="p1">前の文。</p></div>';
+    document.body.append(root);
+    // 実行
+    applyHighlight({ root, loc: { kind: "body", quote: "本文に無い文", prefix: "", suffix: "" } });
+    // 検証
+    expect(hits(root)).toEqual([]);
   });
 });

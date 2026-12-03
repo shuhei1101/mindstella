@@ -33,8 +33,8 @@ from workspace_fixtures import RECORD_DIR
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-13T03:00:00+00:00"
 
-# 本文の 2 行目を指す箇所（資料 A-1 の本文 `A_BODY` の 2 行目）
-LINE2_LOC = {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"}
+# 本文の文を指す箇所（資料 A-1 の本文 `A_BODY` の 2 行目の文）
+LINE2_LOC = {"kind": "body", "quote": "言い換えたい文", "prefix": "1 行目", "suffix": "3 行目"}
 
 # 資料 A-1 の本文
 A_BODY = "1 行目\n言い換えたい文\n3 行目"
