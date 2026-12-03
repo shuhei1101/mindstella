@@ -107,4 +107,23 @@ describe("attachTermTips", () => {
     expect(opened).toBe(true);
     expect(navigate).toHaveBeenCalledTimes(1);
   });
+
+  // ツールチップを閉じるとマーカーのツールチップへの参照を解除する（正常系）
+  test("attach_term_tips_when_closed", () => {
+    // 準備
+    vi.useFakeTimers();
+    const { idref } = setUp();
+    // 実行（開く）
+    pointerDown(idref, "mouse");
+    idref.dispatchEvent(new Event("mouseover", { bubbles: true }));
+    const describedWhileOpen = idref.getAttribute("aria-describedby");
+    // 実行（閉じる）
+    idref.dispatchEvent(new Event("mouseout", { bubbles: true }));
+    vi.runAllTimers();
+    vi.useRealTimers();
+    // 検証
+    expect(describedWhileOpen).toBe(TERM_TIP_ID);
+    expect(idref.hasAttribute("aria-describedby")).toBe(false);
+    expect(document.getElementById(TERM_TIP_ID)).toBeNull();
+  });
 });
