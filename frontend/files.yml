@@ -2636,6 +2636,16 @@ files:
   related:
   - to: frontend/src/shared/adapters/reload-log.ts
     type: tests
+- path: src/shared/adapters/reload-log.ts
+  name: 読み込み直しの記録
+  description: 録音中・文字起こし中と開いたときの出来事を localStorage に溜めて常駐サーバーへ送信し、読み込み直しの記録の採取や送信を変更するときに参照する。
+  tags:
+  - tool:react
+  - topic:音声入力
+  - topic:ログ
+  related:
+  - to: MOD-786-1
+    type: implements
 - path: src/shared/adapters/voice-persist.browser.test.ts
   name: 録音を端末に残すアダプターの単体テスト
   description: 録音を IndexedDB に残して戻すアダプターの振る舞いを、Vitest のブラウザーのプロジェクト（Chromium と WebKit）で確かめる。テストの期待値や準備を確認・修正するときに読む。
