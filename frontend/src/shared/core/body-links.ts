@@ -820,8 +820,6 @@ export const linkBody = ({
         href: hashWith({ id: ids[0]!, heading: null }),
         "data-id": ids[0]!,
         "data-ids": ids.join(" "),
-        "aria-describedby": multi ? null : TERM_TIP_ID,
-        "aria-details": multi ? TERM_TIP_ID : null,
         onclick: (event: Event) => {
           event.preventDefault();
           if (!multi) onOpen(ids[0]!);
@@ -837,7 +835,6 @@ export const linkBody = ({
         class: "idref",
         href: hashWith({ id, heading: null }),
         "data-id": id,
-        "aria-describedby": TERM_TIP_ID,
         onclick: (event: Event) => {
           event.preventDefault();
           onOpen(id);
@@ -951,7 +948,6 @@ export const linkBody = ({
         href: "#",
         "data-thread": threadId,
         "data-post": postId,
-        "aria-describedby": TERM_TIP_ID,
         onclick: (event: Event) => {
           event.preventDefault();
           onOpenThread?.(threadId, postId);

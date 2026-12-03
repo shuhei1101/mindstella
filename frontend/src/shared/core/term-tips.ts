@@ -256,7 +256,7 @@ let tipState: { mark: HTMLElement; pinned: boolean } | null = null;
 /** Esc で閉じてマーカーへフォーカスを戻すとき、そのマーカーのフォーカスでツールチップを出し直さない */
 let refocused: Element | null = null;
 
-/** 今のツールチップの要素（再利用する 1 つ。隠していても文書に残る） */
+/** 今のツールチップの要素（出している間だけ文書にある） */
 const currentTip = (): HTMLElement | null => {
   return document.getElementById(TERM_TIP_ID);
 };
@@ -266,12 +266,24 @@ const isPinned = (): boolean => {
   return tipState?.pinned === true && currentTip()?.matches(":popover-open") === true;
 };
 
-/** ツールチップを隠す（`now` が偽のときは、少し待ってから） */
+/** マーカーがツールチップを指す属性（リンクを持つツールチップは `aria-details`、tooltip の役割のものは `aria-describedby`） */
+const TIP_REF_ATTRS = ["aria-describedby", "aria-details"] as const;
+
+/** ツールチップを文書から除き、指していたマーカーの属性を解除する */
+const removeTip = (): void => {
+  const tip = currentTip();
+  if (tip !== null) {
+    if (tip.matches(":popover-open")) tip.hidePopover();
+    tip.remove();
+  }
+  if (tipState !== null) for (const attr of TIP_REF_ATTRS) tipState.mark.removeAttribute(attr);
+};
+
+/** ツールチップを隠す（`now` が偽のときは、少し待ってから）。要素を文書から除き、マーカーの参照を解除する */
 export const hideTermTip = (now: boolean): void => {
   window.clearTimeout(tipTimer);
   const hide = (): void => {
-    const tip = currentTip();
-    if (tip?.matches(":popover-open") === true) tip.hidePopover();
+    removeTip();
     tipState = null;
   };
   if (now) hide();
@@ -294,10 +306,7 @@ const showTermTip = ({
   const previous = currentTip();
   // 同じマーカーを同じ出し方で出しているときは出し直さない（中のスクロールを保つ）
   if (tipState?.mark === mark && tipState.pinned === pinned && previous?.matches(":popover-open") === true) return;
-  if (previous !== null) {
-    if (previous.matches(":popover-open")) previous.hidePopover();
-    previous.remove();
-  }
+  removeTip();
   const tip = termTip({
     entries,
     anchor: mark,
@@ -317,6 +326,7 @@ const showTermTip = ({
   });
   (mark.closest("dialog, aside") ?? document.body).append(tip);
   tip.showPopover();
+  mark.setAttribute(tip.getAttribute("role") === "tooltip" ? "aria-describedby" : "aria-details", TERM_TIP_ID);
   tipState = { mark, pinned };
 };
 
