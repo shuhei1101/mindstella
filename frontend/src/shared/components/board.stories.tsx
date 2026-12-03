@@ -2,7 +2,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 
-import { ItemCard } from "@/shared/components/board";
+import type { ComponentProps } from "react";
+
+import { Board, ItemCard } from "@/shared/components/board";
 import { buildIndex, type Item, type MindmapData } from "@/shared/core/records";
 import { RECORDS } from "@/testing/msw/handlers";
 import { sampleRecordLookup } from "@/testing/record-lookup";
@@ -20,6 +22,13 @@ const task: Item = {
   updated: "2026-11-21T00:00:00+00:00",
 };
 
+/** `<mdmark-view>` の中に描き、`selected` にこの項目の ID を指定する */
+const InView = (args: ComponentProps<typeof ItemCard>) => (
+  <div className="flex h-80">
+    <Board columns={[{ status: args.item.status ?? "未着手", items: [args.item], excluded: false }]} card={(item) => <ItemCard {...args} item={item} />} emptyText="タスクはありません。" selectedId={args.item.id} onOpen={fn()} onOpenAdded={fn()} />
+  </div>
+);
+
 const meta = {
   title: "Shared/ItemCard",
   component: ItemCard,
@@ -28,18 +37,18 @@ const meta = {
       <ItemCard {...args} />
     </div>
   ),
-  args: { index, lookup: sampleRecordLookup, item: task, meta: ["作業"], links: [], selected: false, marks: undefined, comments: {}, edit: null, onOpen: fn() },
+  args: { index, lookup: sampleRecordLookup, item: task, meta: ["作業"], links: [], marks: undefined, comments: {}, edit: null },
 } satisfies Meta<typeof ItemCard>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** タグを押せるカード。タグを押すと `onSelectTag` だけが呼ばれ、カードのタグ以外の所を押すと `onOpen` が呼ばれる。カードの外枠は div で、ボタンの入れ子は無い */
+/** タグを押せるカード。タグを押すと `onSelectTag` だけが呼ばれ、`<mdmark-view>` の `mdmark-item-click` は送信されない。中身の外枠は div で、ボタンの入れ子は無い */
 export const SelectableTags: Story = { args: { onSelectTag: fn() } };
 
-/** 開いている項目のカード。タグを押せるまま、枠と背景で選択中を示す */
-export const SelectableTagsSelected: Story = { args: { onSelectTag: fn(), selected: true } };
+/** 開いている項目のカード。`<mdmark-view>` が付ける選択中の枠線と `aria-current="true"` の中で、タグを押せるまま中身を変えない */
+export const SelectableTagsSelected: Story = { args: { onSelectTag: fn() }, render: (args) => <InView {...args} /> };
 
 /** `onSelectTag` を指定しない今のカード。タグを並べない */
 export const Default: Story = {};
@@ -47,8 +56,8 @@ export const Default: Story = {};
 /** コメントのある項目のカード。コメントのマーカーをカードの右下に配置する */
 export const WithComments: Story = { args: { onSelectTag: fn(), comments: { [task.id]: 3 } } };
 
-/** 開いている、コメントのある項目のカード。選択中のブロックと背景がほかのカードと見分けられる */
-export const SelectedWithComments: Story = { args: { onSelectTag: fn(), comments: { [task.id]: 3 }, selected: true } };
+/** 開いている、コメントのある項目のカード。`<mdmark-view>` の選択中の枠線の中で、右下のコメントのマーカーの色は変えない */
+export const SelectedWithComments: Story = { args: { onSelectTag: fn(), comments: { [task.id]: 3 } }, render: (args) => <InView {...args} /> };
 
 /** 作成の後に更新した項目のカード。種類・状態の文字の行の次に「作成 {日時}・更新 {日時}」を出す */
 export const Dates: Story = { args: { item: { ...task, created: "2026-11-02T01:15:00+00:00", updated: "2026-11-20T09:40:00+00:00" } } };
@@ -66,7 +75,7 @@ export const DatesNarrow: Story = {
 /** 関係する項目の D-2 のタイトル「D-1 の見直し」を持つ記録 */
 const linkedIndex = buildIndex({ ...RECORDS, decisions: [...RECORDS.decisions, { id: "D-2", title: "D-1 の見直し", status: "決定済み" }] } as unknown as MindmapData);
 
-/** タイトルに記録にある D-1 と記録に無い D-99、関係する項目のタイトルに D-1 を持つカード。D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す */
+/** タイトルに記録にある D-1 と記録に無い D-99、関係する項目のタイトルに D-1 を持つカード。D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す。押すとカードを押したときと同じく `mdmark-item-click` で詳細を開く */
 export const TitleIdMarkers: Story = { args: { index: linkedIndex, item: { ...task, title: "D-1 の比較（D-99 は除く）" }, links: ["D-2"] } };
 
 /** お気に入りに登録していないカード。右上に線だけの星を出す */

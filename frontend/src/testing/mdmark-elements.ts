@@ -1,0 +1,149 @@
+// mdmark の部品のカスタム要素の差し替え。React がプロパティとして代入できるように要素を登録し、ビューはカードを描いて押下を `mdmark-item-click` で送信する
+import type { MdmarkComment, MdmarkMapOptions, MdmarkTableColumn, MdmarkTableRow, MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
+
+class FakeView extends HTMLElement {
+  columns: string[] = [];
+  group = "";
+  order: string[] = [];
+  columnEmptyText: Record<string, string> = {};
+  viewSwitch = true;
+  filterDrawer = true;
+  stackMaxWidth = 0;
+  dragScroll = false;
+  #selected: string | undefined = undefined;
+  #items: MdmarkViewItem[] = [];
+  #renderCard: ((item: MdmarkViewItem) => Node) | null = null;
+  #cards = new Map<string, HTMLElement>();
+
+  get selected(): string | undefined {
+    return this.#selected;
+  }
+
+  set selected(value: string | undefined) {
+    this.#selected = value;
+    this.#draw();
+  }
+
+  get items(): MdmarkViewItem[] {
+    return this.#items;
+  }
+
+  set items(value: MdmarkViewItem[]) {
+    this.#items = value;
+    this.#draw();
+  }
+
+  get renderCard(): ((item: MdmarkViewItem) => Node) | null {
+    return this.#renderCard;
+  }
+
+  set renderCard(value: ((item: MdmarkViewItem) => Node) | null) {
+    this.#renderCard = value;
+    this.#draw();
+  }
+
+  /** 列ごとに見出し（状態と件数）とカードを並べ、押下で `mdmark-item-click` を送信する */
+  #draw(): void {
+    const render = this.#renderCard;
+    if (render === null) return;
+    const board = document.createElement("div");
+    board.className = "mdmark-view-board";
+    for (const value of this.order) {
+      const items = this.#items.filter((item) => item.values[this.group] === value);
+      const column = document.createElement("section");
+      column.setAttribute("aria-label", value);
+      const heading = document.createElement("h2");
+      heading.textContent = `${value} ${items.length}`;
+      column.append(heading);
+      if (items.length === 0) column.append(this.columnEmptyText[value] ?? "");
+      for (const item of items) column.append(this.#card(item, render));
+      board.append(column);
+    }
+    this.replaceChildren(board);
+  }
+
+  /** 1 件のカード。押下で `mdmark-item-click` を送信する */
+  #card(item: MdmarkViewItem, render: (item: MdmarkViewItem) => Node): HTMLElement {
+    // 描き直しても同じ key のカードは同じ要素を使う
+    let card = this.#cards.get(item.key);
+    if (card === undefined) {
+      card = document.createElement("div");
+      card.className = "mdmark-view-card";
+      card.dataset["key"] = item.key;
+      card.tabIndex = 0;
+      card.addEventListener("click", () => {
+        this.dispatchEvent(new CustomEvent("mdmark-item-click", { detail: { key: item.key } }));
+      });
+      this.#cards.set(item.key, card);
+    }
+    card.replaceChildren(render(item));
+    if (item.key === this.#selected) card.setAttribute("aria-current", "true");
+    else card.removeAttribute("aria-current");
+    return card;
+  }
+}
+
+class FakeComments extends HTMLElement {
+  comments: MdmarkComment[] = [];
+  externalForm = false;
+  matchIgnore = "";
+}
+
+class FakeMap extends HTMLElement {
+  source = "";
+  options: Partial<MdmarkMapOptions> = {};
+}
+
+class FakeTable extends HTMLElement {
+  features: Record<string, { enabled: false }> = {};
+  #columns: MdmarkTableColumn[] = [];
+  #rows: MdmarkTableRow[] = [];
+
+  get columns(): MdmarkTableColumn[] {
+    return this.#columns;
+  }
+
+  set columns(value: MdmarkTableColumn[]) {
+    this.#columns = value;
+    this.#draw();
+  }
+
+  get rows(): MdmarkTableRow[] {
+    return this.#rows;
+  }
+
+  set rows(value: MdmarkTableRow[]) {
+    this.#rows = value;
+    this.#draw();
+  }
+
+  /** 行ごとにセルを描く（`render` があればその要素、無ければ値の文字） */
+  #draw(): void {
+    const table = document.createElement("table");
+    for (const row of this.#rows) {
+      const tr = document.createElement("tr");
+      for (const column of this.#columns) {
+        const td = document.createElement("td");
+        const value = row.values[column.key] ?? null;
+        if (column.render === undefined) td.textContent = value ?? "";
+        else td.append(column.render(value, row));
+        tr.append(td);
+      }
+      table.append(tr);
+    }
+    this.replaceChildren(table);
+  }
+}
+
+/** 差し替えの要素を登録する（登録済みなら何もしない） */
+export const defineFakeMdmarkElements = (): void => {
+  const entries: [string, CustomElementConstructor][] = [
+    ["mdmark-view", FakeView],
+    ["mdmark-comments", FakeComments],
+    ["mdmark-map", FakeMap],
+    ["mdmark-table", FakeTable],
+  ];
+  for (const [name, element] of entries) {
+    if (customElements.get(name) === undefined) customElements.define(name, element);
+  }
+};

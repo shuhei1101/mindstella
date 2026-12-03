@@ -39,8 +39,11 @@ export const TasksScreen = ({ drawerOpen, onCloseDrawer }: TasksScreenProps) => 
         columns={boardColumns({ items: shown, statuses: TASK_STATUSES, statusFilter: filters["status"] ?? [] })}
         sort={sort}
         emptyText="タスクはありません。"
-        added={addedCards(edit, TASK_STATUSES, onOpenAdded)}
-        card={(item) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[item.kind]} links={refsOf(item, "for")} selected={item.id === selectedId} marks={marks} comments={comments} edit={edit} onOpen={onOpen} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
+        added={addedCards(edit, TASK_STATUSES)}
+        selectedId={selectedId}
+        onOpen={onOpen}
+        onOpenAdded={onOpenAdded}
+        card={(item) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[item.kind]} links={refsOf(item, "for")} marks={marks} comments={comments} edit={edit} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
       />
     )}
   />

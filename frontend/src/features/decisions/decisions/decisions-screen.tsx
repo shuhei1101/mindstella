@@ -41,8 +41,11 @@ export const DecisionsScreen = ({ drawerOpen, onCloseDrawer }: DecisionsScreenPr
           columns={boardColumns({ items: shown, statuses: DECISION_STATUSES, statusFilter: filters["status"] ?? [] })}
           sort={sort}
           emptyText="検討事項はありません。"
-          added={addedCards(edit, DECISION_STATUSES, onOpenAdded)}
-          card={(item) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[]} links={refsOf(item, "depends_on")} selected={item.id === selectedId} marks={marks} comments={comments} chosen={chosen} edit={edit} onOpen={onOpen} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
+          added={addedCards(edit, DECISION_STATUSES)}
+          selectedId={selectedId}
+          onOpen={onOpen}
+          onOpenAdded={onOpenAdded}
+          card={(item) => <ItemCard key={item.id} index={index} lookup={lookup} item={item} meta={[]} links={refsOf(item, "depends_on")} marks={marks} comments={comments} chosen={chosen} edit={edit} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
         />
       )}
     />

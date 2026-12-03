@@ -8,6 +8,9 @@ import { stubRecords } from "@/testing/msw/fixtures";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
+// ボードは mdmark の `<mdmark-view>` で描く
+vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
+
 describe("ListScreen", () => {
   // 絞り込みの値と値を加える処理をストアへ引き渡す（正常系）
   test("list_screen_when_candidates", async () => {
@@ -118,10 +121,10 @@ describe("ListScreen chosen", () => {
 describe("ListScreen locate", () => {
   // 一覧で場所を表示すると、開いている項目の行・カードを画面に入れて依頼を終える（正常系）
   test.each([
-    { view: "table", selector: 'tr[data-id="A-3"]' },
-    { view: "cards", selector: '[data-card="A-3"]' },
-    { view: "board", selector: '[data-card="A-3"]' },
-  ])("list_screen_when_locate ($view)", async ({ view, selector }) => {
+    { view: "table", selector: 'tr[data-id="A-3"]', selected: (element: Element | null) => element?.classList.contains("bg-row-selected") },
+    { view: "cards", selector: '[data-card="A-3"]', selected: (element: Element | null) => element?.classList.contains("bg-row-selected") },
+    { view: "board", selector: 'mdmark-view [data-key="A-3"]', selected: (element: Element | null) => element?.getAttribute("aria-current") === "true" },
+  ])("list_screen_when_locate ($view)", async ({ view, selector, selected }) => {
     // 準備
     stubRecords({
       docs: [
@@ -141,7 +144,7 @@ describe("ListScreen locate", () => {
     await waitFor(() => expect(useListOrderStore.getState().locating).toBeNull());
     const target = container.querySelector(selector);
     expect(scrolled.mock.contexts).toContain(target);
-    expect(target?.classList.contains("bg-row-selected")).toBe(true);
+    expect(selected(target)).toBe(true);
   });
 
   // 別の種類の画面の一覧は依頼に触らず、移った先の一覧がスクロールして依頼を終える（正常系）

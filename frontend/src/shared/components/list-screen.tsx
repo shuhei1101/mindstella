@@ -142,7 +142,9 @@ const ScrollToLocated = ({ root, kind, id, signature }: { root: { current: HTMLE
     // 別の種類の画面へ移るとき、移る前の一覧が先に描き直されても依頼に触らない
     if (locating?.tab !== kind || locating.id !== id) return;
     const key = CSS.escape(locating.id);
-    root.current?.querySelector(`[data-card="${key}"], [data-id="${key}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // ボードは `<mdmark-view>` が選択中のカードに付ける `aria-current="true"`、ほかの表示形式はカードと行
+    const target = root.current?.querySelector('mdmark-view [aria-current="true"]') ?? root.current?.querySelector(`[data-card="${key}"], [data-id="${key}"]`);
+    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
     useListOrderStore.getState().finishLocate();
   }, [locating, kind, id, signature, root]);
   return null;

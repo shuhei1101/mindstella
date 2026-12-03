@@ -60,7 +60,10 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer }: DocsScreenProps) => (
             columns={boardColumns({ items: shown, statuses: DOC_STATUSES, statusFilter: filters["status"] ?? [] })}
             sort={sort}
             emptyText="資料はありません。"
-            added={addedCards(edit, DOC_STATUSES, onOpenAdded)}
+            added={addedCards(edit, DOC_STATUSES)}
+            selectedId={selectedId}
+            onOpen={onOpen}
+            onOpenAdded={onOpenAdded}
             card={(item) => <DocCard key={item.id} doc={item} lookup={lookup} inBoard selected={item.id === selectedId} marks={marks} comments={comments} edit={edit} onOpen={onOpen} onSelectTag={onSelectTag} favorite={{ on: favorites.has(item.id), onToggle: () => { onToggleFavorite(item.id); }, disabled: favoritesDisabled }} />}
           />
         );

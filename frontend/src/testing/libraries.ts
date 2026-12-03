@@ -3,6 +3,10 @@ import * as jsdiff from "diff";
 import { marked } from "marked";
 
 import type { LibraryName, LibraryState } from "@/shared/adapters/libraries";
+import { defineFakeMdmarkElements } from "@/testing/mdmark-elements";
+
+// mdmark の部品のカスタム要素は、mdmark を読み込んだときに登録される
+if (typeof window !== "undefined") defineFakeMdmarkElements();
 
 const mdmark = {
   mount: (root: HTMLElement, { markdown }: { markdown: string }) => {

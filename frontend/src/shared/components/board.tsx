@@ -1,12 +1,15 @@
 // 状態ごとの列にカードを並べたボードと、項目のカード
-import { useRef, type MouseEvent, type PointerEvent, type ReactNode, type RefCallback } from "react";
+import { useCallback, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefCallback } from "react";
+import { createPortal } from "react-dom";
+
+import { useLibrary } from "@/shared/adapters/libraries";
+import type { MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 
 import { ChoiceMark } from "@/shared/components/choice-mark";
 import { CommentMark } from "@/shared/components/comment-mark";
 import { DiffMark, type DiffMarks } from "@/shared/components/diff-mark";
 import { FavoriteToggle } from "@/shared/components/favorite-toggle";
 import { ItemDates } from "@/shared/components/item-dates";
-import { StatusMark } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
 import { RecordText } from "@/shared/components/record-text";
 import { sortItems } from "@/shared/components/card-sort";
@@ -27,125 +30,164 @@ export const boardColumns = ({ items, statuses, statusFilter = [] }: { items: re
     items: items.filter((item) => item.status === status).sort((a, b) => compareIds(a.id, b.id)),
     excluded: statusFilter.length > 0 && !statusFilter.includes(status),
   }));
+/** ボードの列の先頭に配置する保存待ちの追加の項目と、そのマーカー */
+export type AddedRow = { item: Item; mark: PendingMarkKind };
 
 export type BoardProps = {
   columns: BoardColumn[];
-  /** カードを描く。`order` はそのカードの列の描いた並びの ID */
+  /** カードの中身を描く。`order` はそのカードの列の描いた並びの ID */
   card: (item: Item, order: string[]) => ReactNode;
   /** 列の中の並び（`sortRows` の `sort`）。無ければ引き渡した列の順 */
   sort?: string;
   emptyText: string;
-  /** 状態の列の先頭に配置する追加する項目のカード */
-  added?: (status: string) => ReactNode[];
+  /** 状態の列の先頭に配置する保存待ちの追加の項目 */
+  added?: (status: string) => AddedRow[];
+  /** 詳細パネルで開いている項目の ID */
+  selectedId?: string | null | undefined;
+  /** カードを押した。`order` はそのカードの列の描いた並びの ID */
+  onOpen: (id: string, order: string[]) => void;
+  /** 保存待ちの追加のカードを押した（保存待ちの編集の ID） */
+  onOpenAdded: (id: string) => void;
   /** ボードのスクロール領域に付ける ref（スクロール位置の復元） */
   scrollRef?: RefCallback<HTMLElement>;
 };
 
-/** ドラッグを始めない要素（カード・ボタン・リンク・入力欄） */
-const NO_DRAG_SELECTOR = "[data-card], [data-new-id], button, a, input, textarea, select";
+/** ボードの列の名前（`<mdmark-view>` の `columns`・`group`） */
+const STATUS_COLUMN = "状態";
 
-/** 縦の 1 列に並べる幅（ドラッグで横にスクロールしない） */
-const SINGLE_COLUMN_QUERY = "(max-width: 720px)";
+/** 保存待ちの追加の項目の `key` の頭 */
+const ADDED_KEY_PREFIX = "add:";
 
-/** これ以上動かしたら、離した後の click を止める距離（px） */
-const DRAG_CLICK_THRESHOLD_PX = 4;
+/** 状態の条件で除外した列に出す文言 */
+const EXCLUDED_TEXT = "状態の条件で外しています。";
 
-type Drag = { pointerId: number; startX: number; startScroll: number; moved: boolean };
+/** 列を縦の 1 列に並べる要素の幅（px） */
+const STACK_MAX_WIDTH = 720;
 
-/** ボードの背景をマウスで押したまま動かして横にスクロールする操作 */
-const useDragScroll = () => {
-  const drag = useRef<Drag | null>(null);
-  // 4px 以上動かした直後の click を止める
-  const suppressClick = useRef(false);
-  const end = (event: PointerEvent<HTMLDivElement>): void => {
-    if (drag.current?.pointerId !== event.pointerId) return;
-    suppressClick.current = drag.current.moved;
-    drag.current = null;
-    event.currentTarget.releasePointerCapture(event.pointerId);
-    event.currentTarget.style.removeProperty("cursor");
-    event.currentTarget.style.removeProperty("user-select");
-  };
-  return {
-    onPointerDown: (event: PointerEvent<HTMLDivElement>): void => {
-      // マウスの左ボタンだけ。指はブラウザのスクロールに任せる
-      if (event.pointerType !== "mouse" || event.button !== 0) return;
-      // カード・ボタン・リンクの上からは始めない
-      if (event.target instanceof Element && event.target.closest(NO_DRAG_SELECTOR) !== null) return;
-      // 縦の 1 列では動かさない（matchMedia を持たない環境は横に並べた幅として扱う）
-      if (typeof window.matchMedia === "function" && window.matchMedia(SINGLE_COLUMN_QUERY).matches) return;
-      drag.current = { pointerId: event.pointerId, startX: event.clientX, startScroll: event.currentTarget.scrollLeft, moved: false };
-      suppressClick.current = false;
-      event.currentTarget.setPointerCapture(event.pointerId);
-    },
-    onPointerMove: (event: PointerEvent<HTMLDivElement>): void => {
-      const current = drag.current;
-      if (current?.pointerId !== event.pointerId) return;
-      const delta = current.startX - event.clientX;
-      // 動かし始めた: 文字を選ばせず、カーソルをつかんでいる構造にする
-      if (!current.moved && Math.abs(delta) >= DRAG_CLICK_THRESHOLD_PX) {
-        current.moved = true;
-        event.currentTarget.style.cursor = "grabbing";
-        event.currentTarget.style.userSelect = "none";
-      }
-      event.currentTarget.scrollLeft = current.startScroll + delta;
-    },
-    onPointerUp: end,
-    onPointerCancel: end,
-    onClickCapture: (event: MouseEvent<HTMLDivElement>): void => {
-      if (!suppressClick.current) return;
-      suppressClick.current = false;
-      event.preventDefault();
-      event.stopPropagation();
-    },
-  };
-};
+/** `<mdmark-view>` の 1 項目と、その中身 */
+type Entry = { key: string; status: string; node: ReactNode };
 
-export const Board = ({ columns, card, sort, emptyText, added, scrollRef }: BoardProps) => {
-  const dragHandlers = useDragScroll();
+export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpen, onOpenAdded, scrollRef }: BoardProps) => {
+  const { status } = useLibrary("mdmark");
+  const view = useRef<HTMLElement>(null);
+  // 項目の key ごとの、カードの中身を描く要素（描き直しても同じ要素を mdmark へ返却する）
+  const hosts = useRef(new Map<string, HTMLDivElement>());
+  // 項目の key ごとの、その列の描いた並びの ID
+  const orders = new Map<string, string[]>();
+  const entries: Entry[] = [];
+  for (const { status: columnStatus, items: columnItems, excluded } of columns) {
+    if (excluded) continue;
+    for (const { item, mark } of added?.(columnStatus) ?? []) {
+      entries.push({ key: `${ADDED_KEY_PREFIX}${item.id}`, status: columnStatus, node: <AddedCard item={item} mark={mark} /> });
+    }
+    const items = sort === undefined ? columnItems : sortItems(columnItems, sort);
+    const order = items.map((item) => item.id);
+    for (const item of items) {
+      orders.set(item.id, order);
+      entries.push({ key: item.id, status: columnStatus, node: card(item, order) });
+    }
+  }
+  const hostOf = useCallback((key: string): HTMLDivElement => {
+    let host = hosts.current.get(key);
+    if (host === undefined) {
+      host = document.createElement("div");
+      hosts.current.set(key, host);
+    }
+    return host;
+  }, []);
+  const renderCard = useCallback((item: MdmarkViewItem): Node => hostOf(item.key), [hostOf]);
+  // 押下を受けた時点の並びと受け取りで開く
+  const latest = useRef({ orders, onOpen, onOpenAdded });
+  useEffect(() => {
+    latest.current = { orders, onOpen, onOpenAdded };
+  });
+  const onItemClick = useCallback((event: CustomEvent<{ key: string }>): void => {
+    const { key } = event.detail;
+    if (key.startsWith(ADDED_KEY_PREFIX)) {
+      latest.current.onOpenAdded(key.slice(ADDED_KEY_PREFIX.length));
+      return;
+    }
+    latest.current.onOpen(key, latest.current.orders.get(key) ?? [key]);
+  }, []);
+  // スクロール領域は `<mdmark-view>` が描いた中にあるため、描かれてから ref を付ける
+  useEffect(() => {
+    const root = view.current;
+    if (root === null || scrollRef === undefined) return undefined;
+    let attached: HTMLElement | null = null;
+    const attach = (): void => {
+      const board = root.querySelector<HTMLElement>(".mdmark-view-board");
+      if (board === attached) return;
+      attached = board;
+      scrollRef(board);
+    };
+    attach();
+    const observer = new MutationObserver(attach);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      scrollRef(null);
+    };
+  }, [status, scrollRef]);
+  if (status === "failed") {
+    return <p className="px-3 text-small text-muted-foreground">mdmark を読み込めないため、ボードを表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
+  }
+  if (status !== "ready") return null;
+  const columnEmptyText = Object.fromEntries(columns.map(({ status: columnStatus, excluded }) => [columnStatus, excluded ? EXCLUDED_TEXT : emptyText]));
   return (
-  // 横にスクロールする領域。カードが 0 枚でもキーボードで送信できるようにする
-  // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-  <div ref={scrollRef} tabIndex={0} role="region" aria-label="ボード" className="flex min-h-0 flex-1 gap-3 overflow-x-auto px-3 pb-2" {...dragHandlers}>
-    {columns.map(({ status, items: columnItems, excluded }) => {
-      const adds = added?.(status) ?? [];
-      const items = sort === undefined ? columnItems : sortItems(columnItems, sort);
-      const order = items.map((item) => item.id);
-      return (
-      <section key={status} aria-label={status} className="flex w-72 flex-none flex-col gap-2">
-        <h2 className="flex items-center gap-1 text-h2 font-medium">
-          <StatusMark status={status} />
-          {status}
-          <span className="font-mono text-xs text-muted-foreground">{items.length}</span>
-        </h2>
-        {excluded ? <p className="text-small text-muted-foreground">状態の条件で外しています。</p> : null}
-        {!excluded && items.length === 0 && adds.length === 0 ? <p className="text-small text-muted-foreground">{emptyText}</p> : null}
-        {excluded ? null : adds}
-        {excluded ? null : items.map((item) => card(item, order))}
-      </section>
-      );
-    })}
-  </div>
+    <>
+      <mdmark-view
+        ref={view}
+        className="min-h-0 flex-1 px-3 pb-2"
+        style={{ "--mdmark-view-column-width": "290px" } as CSSProperties}
+        columns={[STATUS_COLUMN]}
+        group={STATUS_COLUMN}
+        order={columns.map((column) => column.status)}
+        columnEmptyText={columnEmptyText}
+        viewSwitch={false}
+        filterDrawer={false}
+        stackMaxWidth={STACK_MAX_WIDTH}
+        dragScroll
+        items={entries.map(({ key, status: entryStatus }) => ({ key, values: { [STATUS_COLUMN]: entryStatus } }))}
+        renderCard={renderCard}
+        selected={selectedId ?? undefined}
+        onmdmark-item-click={onItemClick}
+      />
+      {entries.map(({ key, node }) => createPortal(node, hostOf(key), key))}
+    </>
   );
 };
 
-export type AddedCardProps = { item: Item; mark: PendingMarkKind; onOpen: (id: string) => void };
+export type AddedCardProps = { item: Item; mark: PendingMarkKind; onOpen?: (id: string) => void };
 
-/** 追加する項目のカード。破線のブロックで、ID の場所に「ID は保存時に決定」を配置する */
-export const AddedCard = ({ item, mark, onOpen }: AddedCardProps) => (
-  <button type="button" data-new-id={item.id} className="flex w-full cursor-pointer flex-col gap-1 rounded-card border border-dashed border-mark-line bg-card p-2 text-left hover:bg-row-hover" onClick={() => { onOpen(item.id); }}>
-    <span className="text-small font-medium">{addedTitle(item.title)}</span>
-    <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-      <span>ID は保存時に決定</span>
-      <PendingMark kind={mark} />
-    </span>
-  </button>
-);
+/** 追加する項目のカード。ID の場所に「ID は保存時に決定」を配置する。`onOpen` を引き渡すと破線のブロックのボタン、無ければ（ボードの中）中身だけ */
+export const AddedCard = ({ item, mark, onOpen }: AddedCardProps) => {
+  const content = (
+    <>
+      <span className="text-small font-medium">{addedTitle(item.title)}</span>
+      <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+        <span>ID は保存時に決定</span>
+        <PendingMark kind={mark} />
+      </span>
+    </>
+  );
+  if (onOpen === undefined) return <div data-new-id={item.id} className="flex w-full flex-col gap-1 text-left">{content}</div>;
+  return (
+    <button type="button" data-new-id={item.id} className="flex w-full cursor-pointer flex-col gap-1 rounded-card border border-dashed border-mark-line bg-card p-2 text-left hover:bg-row-hover" onClick={() => { onOpen(item.id); }}>
+      {content}
+    </button>
+  );
+};
 
-/** 追加する項目が属する列（状態が並びに無ければ最初の列）のカードを返却する関数を作る */
-export const addedCards = (edit: ScreenEdit | null, statuses: readonly string[], onOpen: (id: string) => void) => (status: string): ReactNode[] =>
+/** 追加する項目が属する列（状態が並びに無ければ最初の列）の保存待ちの追加の項目を返却する関数を作る */
+export const addedCards = (edit: ScreenEdit | null, statuses: readonly string[]) => (status: string): AddedRow[] =>
   (edit?.adds ?? [])
     .filter((item) => (statuses.includes(item.status ?? "") ? item.status : statuses[0]) === status)
-    .map((item) => <AddedCard key={item.id} item={item} mark={edit?.marks[item.id] ?? "pending"} onOpen={onOpen} />);
+    .map((item) => ({ item, mark: edit?.marks[item.id] ?? "pending" }));
+
+/** カードの中のボタンの押下を `<mdmark-view>` のカードへ伝えない（項目を開かない） */
+const stopClick = (event: MouseEvent): void => {
+  event.stopPropagation();
+};
 
 export type ItemCardProps = {
   index: RecordIndex;
@@ -154,33 +196,35 @@ export type ItemCardProps = {
   item: Item;
   meta: (string | undefined)[];
   links: readonly string[];
-  selected: boolean;
   marks: DiffMarks | undefined;
   comments: Record<string, number>;
   /** 利用者が案を選んだ検討事項の ID。含む項目に案の選択のマーカーを出す */
   chosen?: ReadonlySet<string>;
   edit: ScreenEdit | null;
-  onOpen: (id: string) => void;
   /** 引き渡すとタグを並べ、押したタグを絞り込みに加える */
   onSelectTag?: (name: string) => void;
   /** 引き渡すとカードの右上に星を配置し、押すとお気に入りに登録・解除する */
   favorite?: { on: boolean; onToggle: () => void; disabled?: boolean };
 };
 
-export const ItemCard = ({ index, lookup, item, meta, links, selected, marks, comments, chosen, edit, onOpen, onSelectTag, favorite }: ItemCardProps) => {
+export const ItemCard = ({ index, lookup, item, meta, links, marks, comments, chosen, edit, onSelectTag, favorite }: ItemCardProps) => {
   const mark = marks?.[item.id];
   const pending = edit?.marks[item.id];
   const count = comments[item.id] ?? 0;
-  // タイトルのボタンの aria-describedby が指す、タイトルと関係する項目のタイトルの中の ID の説明
+  // タイトルの aria-describedby が指す、タイトルと関係する項目のタイトルの中の ID の説明
   const titleIdsId = `card-ids-${item.id}`;
   const linkIdsId = (id: string): string => `card-ids-${item.id}-${id}`;
   return (
-    // カードの中にタグのボタンを配置するため、外枠は div にし、タイトルのボタンの ::after をカード全体へ広げる
-    <div data-card={item.id} className={cn("relative flex w-full flex-col gap-1 rounded-card border border-border-soft bg-card p-2 text-left hover:bg-row-hover has-focus-visible:outline-2 has-focus-visible:outline-ring", selected && "border-mark bg-row-selected", pending === "remove" && "opacity-60", favorite !== undefined && "pr-9")}>
-      {favorite === undefined ? null : <FavoriteToggle title={item.title} on={favorite.on} onToggle={favorite.onToggle} disabled={favorite.disabled ?? false} className="absolute top-1.5 right-1.5" />}
-      <button type="button" data-id={item.id} aria-current={selected ? "true" : undefined} aria-describedby={[titleIdsId, ...links.map(linkIdsId)].join(" ")} className="min-w-0 cursor-pointer text-left text-small font-medium wrap-anywhere outline-none after:absolute after:inset-0 after:rounded-card" onClick={() => { onOpen(item.id); }}>
+    // 枠・選択中の表示・押下は `<mdmark-view>` のカードが持つ。タグと星の押下はカードへ伝えない
+    <div data-card={item.id} className={cn("relative flex w-full flex-col gap-1 text-left", pending === "remove" && "opacity-60", favorite !== undefined && "pr-8")}>
+      {favorite === undefined ? null : (
+        <span className="absolute -top-0.5 -right-0.5" onClick={stopClick}>
+          <FavoriteToggle title={item.title} on={favorite.on} onToggle={favorite.onToggle} disabled={favorite.disabled ?? false} />
+        </span>
+      )}
+      <span data-id={item.id} aria-describedby={[titleIdsId, ...links.map(linkIdsId)].join(" ")} className="min-w-0 text-small font-medium wrap-anywhere">
         <RecordText text={item.title} mode="marker" lookup={lookup} descriptionId={titleIdsId} />
-      </button>
+      </span>
       <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
         {mark === undefined ? null : <DiffMark kind={mark} />}
         <span className="font-mono">{item.id}</span>
@@ -196,7 +240,7 @@ export const ItemCard = ({ index, lookup, item, meta, links, selected, marks, co
         </span>
       ))}
       {onSelectTag !== undefined && (item.tags ?? []).length > 0 ? (
-        <span className="flex flex-wrap gap-x-1 gap-y-1.5">
+        <span className="flex flex-wrap gap-x-1 gap-y-1.5" onClick={stopClick}>
           <TagList values={item.tags} onSelect={onSelectTag} />
         </span>
       ) : null}
