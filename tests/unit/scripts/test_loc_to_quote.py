@@ -210,6 +210,47 @@ def test_migrate_when_html_body(loc_to_quote: ModuleType, tmp_path: Path) -> Non
     }
 
 
+def test_migrate_when_code(loc_to_quote: ModuleType, tmp_path: Path) -> None:
+    """前後の文字にコードの中の文字を入れない（正常系）。"""
+    # 準備
+    _write_body(tmp_path, "A-1.mark.md", "設定は `timeout` の値で決まる。\n")
+    _write_body(tmp_path, "A-2.html", "<p>値は <code>timeout</code> で決まる</p>\n")
+    _write(tmp_path, DOCS, {"items": [_doc("A-1", "../docs/A-1.mark.md"), _doc("A-2", "../docs/A-2.html")]})
+    _write(
+        tmp_path,
+        DECISIONS,
+        {
+            "items": [
+                {
+                    "id": "D-1",
+                    "title": "D-1 のタイトル",
+                    "status": "未決定",
+                    "options": [{"key": "A", "content": "案 A", "cons": "`x` が多いと長い"}],
+                    "created": T1,
+                    "updated": T1,
+                }
+            ]
+        },
+    )
+    _write(
+        tmp_path,
+        COMMENTS,
+        {
+            "seq": 3,
+            "items": [
+                _comment("C-1", "A-1", {"kind": "body", "start": 1, "end": 1, "text": "値で決まる"}),
+                _comment("C-2", "A-2", {"kind": "body", "start": 1, "end": 1, "text": "で決まる"}),
+                _comment("C-3", "D-1", {"kind": "value", "key": "options[A].cons", "text": "多いと"}),
+            ],
+        },
+    )
+    # 実行
+    loc_to_quote.migrate(tmp_path)
+    # 検証
+    contexts = [(c["loc"]["prefix"], c["loc"]["suffix"]) for c in _read(tmp_path, COMMENTS)["items"]]
+    assert contexts == [("設定はの", "。"), ("値は", ""), ("が", "長い")]
+
+
 def test_migrate_when_converted(loc_to_quote: ModuleType, tmp_path: Path) -> None:
     """書き換え済みの箇所は書かない（正常系）。"""
     # 準備

@@ -395,6 +395,20 @@ describe("selectionLocation", () => {
     expect(result).toEqual({ kind: "value", key: "options[B].cons", quote: "多いと", prefix: "数が", suffix: "長い" });
   });
 
+  // 前後の文字と選んだ文字にコードの中の文字を数えない（正常系）
+  test("selection_location_when_code", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="md"><p>設定は <code>timeout</code> の値で決まる。</p><pre>a = 1</pre></div>';
+    document.body.append(root);
+    // 実行
+    const result = selectionLocation(rangeOf(root, "timeout の値"));
+    const inside = selectionLocation(rangeOf(root, "a = 1"));
+    // 検証
+    expect(result).toEqual({ kind: "body", quote: "の値", prefix: "設定は  ", suffix: "で決まる。" });
+    expect(inside).toBeNull();
+  });
+
   // 値の欄をまたぐ選択は箇所にしない（正常系）
   test("selection_location_when_across_values", () => {
     // 準備
@@ -452,6 +466,18 @@ describe("findQuoteRange", () => {
     const range = findQuoteRange({ root, loc: { kind: "body", quote: "言い換えたい文", prefix: "前の文。", suffix: "後ろの文。" } });
     // 検証
     expect(range?.toString()).toBe("言い換えたい文");
+  });
+
+  // コードの中の文字を数えずに前後の文字と照らす（正常系）
+  test("find_quote_range_when_code", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = "<p>設定は <code>timeout</code> の値で決まる。</p><p>後も値で決まる。</p>";
+    // 実行
+    const range = findQuoteRange({ root, loc: { kind: "body", quote: "値で決まる", prefix: "設定は  の", suffix: "" } });
+    // 検証
+    expect(range?.toString()).toBe("値で決まる");
+    expect(range?.startContainer.parentElement).toBe(root.children[0]);
   });
 
   // 決まらなければ範囲を返却しない（正常系）

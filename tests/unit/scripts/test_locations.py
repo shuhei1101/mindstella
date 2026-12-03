@@ -105,6 +105,7 @@ def test_location_to_dict(expected: dict[str, Any]) -> None:
 OPTIONS = [
     {"key": "A", "content": "案 A"},
     {"key": "B", "content": "案 B", "cons": "数が多いと長い"},
+    {"key": "C", "content": "案 C", "cons": "設定は `timeout` の値で決まる。後も値で決まる"},
 ]
 
 
@@ -169,6 +170,18 @@ def _value_location(key: str, quote: str) -> dict[str, Any]:
             "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
         ),
         pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        pytest.param(
+            "A-1",
+            "設定は `timeout` の値で決まる。\n\n```\n値で決まる\n```\n\n後の段落も値で決まる。\n",
+            _body_location("値で決まる", prefix="設定は  の"),
+            id="code_in_context",
+        ),
+        pytest.param(
+            "D-1",
+            "",
+            {"kind": "value", "key": "options[C].cons", "quote": "値で決まる", "prefix": "設定は  の", "suffix": ""},
+            id="code_in_value",
+        ),
     ],
 )
 def test_check_location(
@@ -245,7 +258,9 @@ def test_check_location_when_stale(
 
 
 # HTML の本文の箇所を確認する資料の本文（1 行目が style、2 行目がコメント、4 行目が段落）
-HTML_BODY = "<style>p { color: red }</style>\n<!-- メモ -->\n\n<p>言い<b>換え</b>たい文</p>\n"
+HTML_BODY = (
+    "<style>p { color: red }</style>\n<!-- メモ -->\n\n<p>言い<b>換え</b>たい文</p>\n<p>値は <code>timeout</code> で決まる</p>\n"
+)
 
 
 @pytest.mark.parametrize(
@@ -253,6 +268,8 @@ HTML_BODY = "<style>p { color: red }</style>\n<!-- メモ -->\n\n<p>言い<b>換
     [
         pytest.param(_body_location("言い換えたい文"), True, "", id="rendered_text"),
         pytest.param(_body_location("color"), False, "", id="hidden_style"),
+        pytest.param(_body_location("timeout"), False, "本文", id="hidden_code"),
+        pytest.param(_body_location("で決まる", prefix="値は  "), True, "", id="code_in_context"),
         pytest.param(_body_location("書き直した文"), False, "本文", id="quote_missing"),
     ],
 )
@@ -311,10 +328,12 @@ def test_normalize_selected() -> None:
         pytest.param("![図](a.png)", "", id="image"),
         pytest.param("[資料](https://x)", "資料", id="link"),
         pytest.param("A &amp; B", "A&B", id="character_reference"),
+        pytest.param("前\n```\nコード\n```\n後", "前後", id="code_block"),
+        pytest.param("設定は `timeout` の値", "設定はの値", id="inline_code"),
     ],
 )
 def test_normalize_source(markdown: str, expected: str) -> None:
-    """行頭の記号・区切りの行・フェンス・画像・リンクの括弧と URL・文字参照を除外する（正常系）。"""
+    """行頭の記号・区切りの行・コード・画像・リンクの括弧と URL・文字参照を除外する（正常系）。"""
     # 実行
     result = locations.normalize_source(markdown)
     # 検証
