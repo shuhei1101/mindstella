@@ -114,7 +114,7 @@ functions:
         summary: 本文と値の名前
         condition: '`parametrize`: `{kind: body, quote: 文, prefix: "", suffix: ""}` / `{kind: value, key: title, …}` / `{kind: value, key: options[B].cons, …}`'
         mock: なし
-        expected: '`本文` / `タイトル` / `案 B の短所`'
+        expected: '`本文` / `タイトル` / `案 B のデメリット`'
 notes:
   単体テスト: 同じフォルダの `records.test.ts` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal
