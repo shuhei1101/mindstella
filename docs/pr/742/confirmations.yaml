@@ -41,3 +41,9 @@ confirmations:
     approver: shuhei1101
     commit: fe250b1a
     thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4764560058
+  - topic: 図の拡大で、窓より小さい図を拡大して中央に描くか
+    decision: 案 B。<mdmark-map> の今の描き方（100%・左上）で受け入れ、拡大のボタンとホイールで大きくしてもらう
+    decided_by: 返信
+    approver: shuhei1101
+    commit: d3278f9f
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4793049388
