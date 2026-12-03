@@ -96,23 +96,26 @@ response:
     description: 追記した件数
   - name: duplicates
     type: int
-    description: 記録のファイルに同じ `page_id` と `seq` の行があり、追記しなかった件数
+    description: 記録のファイルに同じ `page_id` と `seq` の行があるか、同じ要求の中で前に同じ組の記録があり、追記しなかった件数
   - name: truncated
     type: int
     description: NFR-41 を超えたため `detail` を置き換えて追記した件数
+  - name: rejected
+    type: int
+    description: キーが足りない・型が合わない・受け付けないキーがあるため、追記しなかった記録の件数
 response_example: |-
   ```json
-  {"appended": 3, "duplicates": 1, "truncated": 0}
+  {"appended": 3, "duplicates": 1, "truncated": 0, "rejected": 0}
   ```
 response_notes: |-
   > [!NOTE]
-  > 同じ記録を何度送信しても、記録のファイルの行は 1 件だけになる。プレビューは 200 を受けたら、送信した記録を全てブラウザーから削除する（`duplicates` の分も含む）。
+  > 同じ記録を何度送信しても、記録のファイルの行は 1 件だけになる。プレビューは 200 を受けたら、送信した記録を全てブラウザーから削除する（`duplicates`・`rejected` の分も含む）。
 status_codes:
   - code: '200'
-    condition: 受け付けた。全件が重複で何も追記しなかった場合も含む
+    condition: 受け付けた。全件が重複で何も追記しなかった場合と、値の合わない記録を除いて追記した場合も含む
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`entries` が空か配列でない・記録のキーが足りないか型が合わない・受け付けないキーがある
-    notes: '`detail` に合わない記録の位置とキーと理由。何も追記しない'
+    condition: 本文が JSON のオブジェクトでない・`entries` が空か配列でない
+    notes: '`detail` に合わない理由。何も追記しない。プレビューは送信した記録を削除する（再送信しても結果が変わらない）'
   - code: '403'
     condition: '`Host` か `Origin` が合わない'
     notes: 何も追記しない
@@ -121,11 +124,11 @@ status_codes:
     notes: 本文を受信せずに返却する。何も追記しない
   - code: '415'
     condition: '`Content-Type` が `application/json` でも `text/plain` でもない'
-    notes: 何も追記しない
+    notes: 何も追記しない。プレビューは送信した記録を削除する（再送信しても結果が変わらない）
   - code: '500'
     condition: 記録のファイルを書き込めない（状態のフォルダが読み取り専用 など）
     notes: '`detail` に書き込めなかったパスと理由。記録のファイルは前の中身のまま。プレビューは記録を残し、次の送信の契機で再送信する'
-error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。プレビューは 200 以外のとき記録をブラウザーに残し、画面には何も出さない（単一ユースケース『音声でコメントする』の「記録を常駐サーバーへ送信できない」）
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。プレビューは 400・415 のとき送信した記録を削除し、それ以外の 200 以外のときは記録をブラウザーに残す。どちらも画面には何も出さない（単一ユースケース『音声でコメントする』の「記録を常駐サーバーへ送信できない」）
 constraints:
   - item: 重複の除き方
     constraint: 記録のファイルの全行の `page_id` と `seq` の組と、同じ要求の中の組に、既にある組の記録は追記しない
@@ -139,6 +142,8 @@ constraints:
     constraint: 録音の中身・文字起こしの結果・コメントの本文を記録に含めない（プレビューが送信しない。常駐サーバーは中身を確認しない）
   - item: 配る書き出し
     constraint: 配る書き出しの画面はこのエンドポイントを呼ばない
+  - item: 値の合わない記録
+    constraint: 記録ごとにキーと型を確認し、合わない記録だけを追記せずに `rejected` に数える。合わない記録の位置・キー・理由は常駐サーバーのログに WARNING で出力する（値は出力しない）
 refs:
   - ER-531-1#tables[workspaces/{ID}/reload-log.jsonl]
   - NFR-489-1#requirements[NFR-40]
@@ -241,13 +246,13 @@ flows:
       - 最初の行が呼ぶ前の 1 行目でない
     test: test_normal_when_file_over_limit
   - name: 異常系（値が合わない・400）
-    summary: 構造の合わない本文は何も追記しない
+    summary: 本文全体の構造が合わないと何も追記しない
     setup:
       - name: Mock
         description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
       - name: make_workspace
         description: 資料 A-1 を持つワークスペース
-        notes: '`parametrize`: 配列の本文 / `entries` が空 / 2 件目の `seq` が無い / 2 件目に `body` のキーがある'
+        notes: '`parametrize`: 配列の本文 / `entries` が空 / `entries` が文字列'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -259,8 +264,8 @@ flows:
       ```
     expected:
       - ステータスが 400
-      - '`detail` に合わない記録の位置とキーと理由がある'
-      - 記録のファイルが作られていない（1 件目も追記しない）
+      - '`detail` に合わない理由がある'
+      - 記録のファイルが作られていない
     test: test_error_when_value_invalid
   - name: 異常系（送信元が違う・403）
     summary: 別のサイトのページからは追記しない
@@ -349,3 +354,27 @@ flows:
       - ステータスが 500 で、`detail` に書き込めなかったパスと理由がある
       - 続けて呼んだ `GET /w/{workspace}/api/records` が 200
     test: test_error_when_write_fails
+  - name: 正常系（値の合わない記録が混じる）
+    summary: 値の合わない記録だけを除いて追記する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する。`XDG_STATE_HOME` を一時フォルダにする）
+      - name: make_workspace
+        description: 資料 A-1 を持つワークスペース
+        notes: 1 件目は合う記録、2 件目は `seq` が無い記録、3 件目は `body` のキーを持つ記録を 1 回で送信する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reload-log
+        participant LOG as 記録のファイル
+
+        クライアント->>IF: POST（合う記録 1 件と合わない記録 2 件）
+        IF->>LOG: 合う記録だけを追記する
+        IF-->>クライアント: 200、appended: 1、rejected: 2
+      ```
+    expected:
+      - ステータスが 200 で、`appended` が 1、`rejected` が 2
+      - 記録のファイルが 1 件目の記録の 1 行だけ
+      - 常駐サーバーのログに、2 件目と 3 件目の位置・キー・理由の WARNING がある
+    test: test_normal_when_some_entries_invalid
