@@ -82,7 +82,7 @@ const stubGatedReloadLog = () => {
 
 /** sendBeacon を偽物にし、呼ばれた引数を記録する */
 const stubBeacon = () => {
-  const sendBeacon = vi.fn((_url: string, _data: Blob) => true);
+  const sendBeacon = vi.fn<(url: string, data: Blob) => boolean>(() => true);
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator) as Navigator, { sendBeacon }));
   return sendBeacon;
 };
