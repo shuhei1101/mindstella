@@ -1,0 +1,1095 @@
+# 単体テスト（Red）: commit c0421881
+
+$ ~/.venvs/mindstella-dev/bin/python -m pytest tests/unit --basetemp=/tmp/planner-786-pytest/full -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 1966 items
+
+tests/unit/scripts/test_answer_to_adopted_option.py .....                [  0%]
+tests/unit/scripts/test_api.py ......                                    [  0%]
+tests/unit/scripts/test_backup.py ......                                 [  0%]
+tests/unit/scripts/test_body_to_docs_path.py .                           [  0%]
+tests/unit/scripts/test_builder.py ..................................... [  2%]
+...........                                                              [  3%]
+tests/unit/scripts/test_change_detection.py ............................ [  4%]
+............                                                             [  5%]
+tests/unit/scripts/test_check_env.py ........................            [  6%]
+tests/unit/scripts/test_checker.py ................................      [  8%]
+tests/unit/scripts/test_choice_notes_to_threads.py .....                 [  8%]
+tests/unit/scripts/test_claude_input.py ................................ [ 10%]
+......................................                                   [ 12%]
+tests/unit/scripts/test_commands.py .................................... [ 13%]
+...................................................................      [ 17%]
+tests/unit/scripts/test_comments.py .................................... [ 19%]
+...............................................................          [ 22%]
+tests/unit/scripts/test_edits.py ....................................... [ 24%]
+...                                                                      [ 24%]
+tests/unit/scripts/test_ensure_server.py ............................... [ 26%]
+                                                                         [ 26%]
+tests/unit/scripts/test_favorites.py .............                       [ 26%]
+tests/unit/scripts/test_field_to_playbooks.py ....                       [ 26%]
+tests/unit/scripts/test_files_serve.py ................................  [ 28%]
+tests/unit/scripts/test_glossary_tables.py ...................           [ 29%]
+tests/unit/scripts/test_graph.py .........                               [ 29%]
+tests/unit/scripts/test_history.py ..................................... [ 31%]
+.....                                                                    [ 32%]
+tests/unit/scripts/test_home_settings.py ...................             [ 33%]
+tests/unit/scripts/test_html_body.py .................                   [ 33%]
+tests/unit/scripts/test_ids.py ....                                      [ 34%]
+tests/unit/scripts/test_inject_session.py ....................           [ 35%]
+tests/unit/scripts/test_kinds.py ..........                              [ 35%]
+tests/unit/scripts/test_launch.py ............                           [ 36%]
+tests/unit/scripts/test_locations.py ................................... [ 38%]
+...                                                                      [ 38%]
+tests/unit/scripts/test_markdown_bodies_to_mark_md.py ....               [ 38%]
+tests/unit/scripts/test_mdmark_documents.py .....                        [ 38%]
+tests/unit/scripts/test_mdmark_ref.py ..................                 [ 39%]
+tests/unit/scripts/test_meta_to_history_yaml.py .                        [ 39%]
+tests/unit/scripts/test_migration_coverage.py .........                  [ 40%]
+tests/unit/scripts/test_migration_ops.py ......................          [ 41%]
+tests/unit/scripts/test_migrator.py .................................... [ 43%]
+........                                                                 [ 43%]
+tests/unit/scripts/test_move_bodies_to_root.py ......                    [ 43%]
+tests/unit/scripts/test_notify.py ..................................     [ 45%]
+tests/unit/scripts/test_place_source_config.py .....                     [ 45%]
+tests/unit/scripts/test_presets.py ....................                  [ 46%]
+tests/unit/scripts/test_project_index.py ............................... [ 48%]
+............                                                             [ 48%]
+tests/unit/scripts/test_read_point.py .................                  [ 49%]
+tests/unit/scripts/test_readme.py ..........                             [ 50%]
+tests/unit/scripts/test_refs_to_related.py ..                            [ 50%]
+tests/unit/scripts/test_register.py ..................................s. [ 52%]
+..........                                                               [ 52%]
+tests/unit/scripts/test_remove_confirmed.py .....                        [ 53%]
+tests/unit/scripts/test_remove_discussion_keys.py .....                  [ 53%]
+tests/unit/scripts/test_remove_network_look.py ......                    [ 53%]
+tests/unit/scripts/test_remove_preview_port.py ....                      [ 53%]
+tests/unit/scripts/test_remove_tag_vocabulary.py ...                     [ 53%]
+tests/unit/scripts/test_rename_source_config.py ....                     [ 54%]
+tests/unit/scripts/test_reset_unread.py ............                     [ 54%]
+tests/unit/scripts/test_resume.py ............                           [ 55%]
+tests/unit/scripts/test_rules.py .............                           [ 56%]
+tests/unit/scripts/test_serve.py ....................................... [ 57%]
+........................................................................ [ 61%]
+............................................................FFFFFFFFFFFF [ 65%]
+FFFFFFFF                                                                 [ 65%]
+tests/unit/scripts/test_server.py ...................................... [ 67%]
+.....................                                                    [ 68%]
+tests/unit/scripts/test_session_hook.py ...................              [ 69%]
+tests/unit/scripts/test_sessions.py .................................... [ 71%]
+........................................................................ [ 75%]
+...........                                                              [ 75%]
+tests/unit/scripts/test_settings_update.py ............................. [ 77%]
+.                                                                        [ 77%]
+tests/unit/scripts/test_startup.py ....................                  [ 78%]
+tests/unit/scripts/test_state.py .......................FFFFF            [ 79%]
+tests/unit/scripts/test_store.py ....................................... [ 81%]
+........................................................................ [ 85%]
+...........................                                              [ 86%]
+tests/unit/scripts/test_submissions_to_threads.py ......                 [ 87%]
+tests/unit/scripts/test_tag_text.py ...............                      [ 87%]
+tests/unit/scripts/test_tags_to_objects.py ...                           [ 87%]
+tests/unit/scripts/test_tags_to_vocabulary.py ....                       [ 88%]
+tests/unit/scripts/test_threads.py ..................................... [ 90%]
+......................................                                   [ 91%]
+tests/unit/scripts/test_transcriber.py ....                              [ 92%]
+tests/unit/scripts/test_transcriber_registry.py ......                   [ 92%]
+tests/unit/scripts/test_usage_watch.py ....................              [ 93%]
+tests/unit/scripts/test_versions.py ......................               [ 94%]
+tests/unit/scripts/test_voice_paste.py ......................            [ 95%]
+tests/unit/scripts/test_workspaces.py .................................. [ 97%]
+...............................................                          [ 99%]
+tests/unit/test_isolated_environment.py ...                              [100%]
+
+=================================== FAILURES ===================================
+________________________ test_reload_log_response[json] ________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987800e0>
+make_item = <function make_item.<locals>._make at 0x725698780360>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_json_0')
+content_type = 'application/json'
+
+    @pytest.mark.parametrize(
+        "content_type",
+        [pytest.param("application/json", id="json"), pytest.param("text/plain;charset=UTF-8", id="text_plain")],
+    )
+    def test_reload_log_response(
+        make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path, content_type: str
+    ) -> None:
+        """重複を除いて追記し、件数を返却する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+>       path = _reload_log_path(context)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_serve.py:2923: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+context = ServeContext(root=PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_json_0/workspace'), port=5000, writ...569adce9c0>, state_root=PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_json_0/state'), sessions=None)
+
+    def _reload_log_path(context: serve.ServeContext) -> Path:
+        """文脈のワークスペースの読み込み直しの記録のファイルのパス。"""
+        assert context.state_root is not None
+>       return state.workspace_dir(context.state_root, context.workspace_id) / state.RELOAD_LOG_FILE
+                                                                               ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'state' has no attribute 'RELOAD_LOG_FILE'
+
+tests/unit/scripts/test_serve.py:2905: AttributeError
+_____________________ test_reload_log_response[text_plain] _____________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987afa60>
+make_item = <function make_item.<locals>._make at 0x7256987afc40>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_text_0')
+content_type = 'text/plain;charset=UTF-8'
+
+    @pytest.mark.parametrize(
+        "content_type",
+        [pytest.param("application/json", id="json"), pytest.param("text/plain;charset=UTF-8", id="text_plain")],
+    )
+    def test_reload_log_response(
+        make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path, content_type: str
+    ) -> None:
+        """重複を除いて追記し、件数を返却する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+>       path = _reload_log_path(context)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_serve.py:2923: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+context = ServeContext(root=PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_text_0/workspace'), port=5000, writ...5698729550>, state_root=PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_text_0/state'), sessions=None)
+
+    def _reload_log_path(context: serve.ServeContext) -> Path:
+        """文脈のワークスペースの読み込み直しの記録のファイルのパス。"""
+        assert context.state_root is not None
+>       return state.workspace_dir(context.state_root, context.workspace_id) / state.RELOAD_LOG_FILE
+                                                                               ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'state' has no attribute 'RELOAD_LOG_FILE'
+
+tests/unit/scripts/test_serve.py:2905: AttributeError
+_____________ test_reload_log_response_when_some_invalid[seq_zero] _____________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987af9c0>
+make_item = <function make_item.<locals>._make at 0x7256987ad9e0>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x725698729490>
+invalid = {'page_id': '3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f', 'seq': 0, 'at': '2026-12-03T05:50:00.123Z', 'event': 'pagehide', ...}
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+            pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+            pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+            pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+            pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+            pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+            pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+            pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+            pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+        ],
+    )
+    def test_reload_log_response_when_some_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        invalid: dict[str, Any],
+    ) -> None:
+        """値の合わない記録だけを除いて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        caplog.set_level("WARNING")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2968: AttributeError
+_____________ test_reload_log_response_when_some_invalid[seq_bool] _____________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987afd80>
+make_item = <function make_item.<locals>._make at 0x7256987adb20>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_1')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x72569af295e0>
+invalid = {'page_id': '3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f', 'seq': True, 'at': '2026-12-03T05:50:00.123Z', 'event': 'pagehide', ...}
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+            pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+            pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+            pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+            pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+            pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+            pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+            pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+            pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+        ],
+    )
+    def test_reload_log_response_when_some_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        invalid: dict[str, Any],
+    ) -> None:
+        """値の合わない記録だけを除いて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        caplog.set_level("WARNING")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2968: AttributeError
+_________ test_reload_log_response_when_some_invalid[page_id_not_uuid] _________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987ade40>
+make_item = <function make_item.<locals>._make at 0x7256987adf80>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_2')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x72569877a3f0>
+invalid = {'page_id': 'not-a-uuid', 'seq': 2, 'at': '2026-12-03T05:50:00.123Z', 'event': 'pagehide', ...}
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+            pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+            pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+            pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+            pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+            pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+            pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+            pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+            pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+        ],
+    )
+    def test_reload_log_response_when_some_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        invalid: dict[str, Any],
+    ) -> None:
+        """値の合わない記録だけを除いて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        caplog.set_level("WARNING")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2968: AttributeError
+__________ test_reload_log_response_when_some_invalid[event_pattern] ___________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987ae340>
+make_item = <function make_item.<locals>._make at 0x7256987ae480>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_3')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x725698778f20>
+invalid = {'page_id': '3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f', 'seq': 2, 'at': '2026-12-03T05:50:00.123Z', 'event': 'Page-Open', ...}
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+            pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+            pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+            pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+            pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+            pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+            pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+            pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+            pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+        ],
+    )
+    def test_reload_log_response_when_some_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        invalid: dict[str, Any],
+    ) -> None:
+        """値の合わない記録だけを除いて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        caplog.set_level("WARNING")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2968: AttributeError
+____________ test_reload_log_response_when_some_invalid[extra_key] _____________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987ae5c0>
+make_item = <function make_item.<locals>._make at 0x7256987ae520>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_4')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x72569b0356d0>
+invalid = {'page_id': '3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f', 'seq': 2, 'at': '2026-12-03T05:50:00.123Z', 'event': 'pagehide', ...}
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+            pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+            pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+            pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+            pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+            pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+            pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+            pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+            pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+        ],
+    )
+    def test_reload_log_response_when_some_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        invalid: dict[str, Any],
+    ) -> None:
+        """値の合わない記録だけを除いて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        caplog.set_level("WARNING")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2968: AttributeError
+___________ test_reload_log_response_when_some_invalid[missing_key] ____________
+
+make_workspace = <function make_workspace.<locals>._make at 0x72569afe6200>
+make_item = <function make_item.<locals>._make at 0x72569afe4b80>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_5')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7256987288f0>
+invalid = {'page_id': '3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f', 'seq': 2, 'at': '2026-12-03T05:50:00.123Z', 'event': 'pagehide', ...}
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+            pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+            pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+            pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+            pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+            pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+            pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+            pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+            pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+        ],
+    )
+    def test_reload_log_response_when_some_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        invalid: dict[str, Any],
+    ) -> None:
+        """値の合わない記録だけを除いて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        caplog.set_level("WARNING")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2968: AttributeError
+__________ test_reload_log_response_when_some_invalid[phase_unknown] ___________
+
+make_workspace = <function make_workspace.<locals>._make at 0x72569afe7b00>
+make_item = <function make_item.<locals>._make at 0x72569b0745e0>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_6')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x72569abbc9b0>
+invalid = {'page_id': '3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f', 'seq': 2, 'at': '2026-12-03T05:50:00.123Z', 'event': 'pagehide', ...}
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+            pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+            pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+            pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+            pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+            pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+            pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+            pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+            pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+        ],
+    )
+    def test_reload_log_response_when_some_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        invalid: dict[str, Any],
+    ) -> None:
+        """値の合わない記録だけを除いて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        caplog.set_level("WARNING")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2968: AttributeError
+___________ test_reload_log_response_when_some_invalid[detail_array] ___________
+
+make_workspace = <function make_workspace.<locals>._make at 0x72569ad97740>
+make_item = <function make_item.<locals>._make at 0x72569c274e00>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_7')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x725698728650>
+invalid = {'page_id': '3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f', 'seq': 2, 'at': '2026-12-03T05:50:00.123Z', 'event': 'pagehide', ...}
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+            pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+            pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+            pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+            pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+            pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+            pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+            pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+            pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+        ],
+    )
+    def test_reload_log_response_when_some_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        invalid: dict[str, Any],
+    ) -> None:
+        """値の合わない記録だけを除いて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        caplog.set_level("WARNING")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2968: AttributeError
+_________ test_reload_log_response_when_some_invalid[at_not_datetime] __________
+
+make_workspace = <function make_workspace.<locals>._make at 0x72569ab67b00>
+make_item = <function make_item.<locals>._make at 0x72569aee8d60>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_8')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x72569b0c36b0>
+invalid = {'page_id': '3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f', 'seq': 2, 'at': 'yesterday', 'event': 'pagehide', ...}
+
+    @pytest.mark.parametrize(
+        "invalid",
+        [
+            pytest.param(_reload_entry(2, seq=0), id="seq_zero"),
+            pytest.param(_reload_entry(2, seq=True), id="seq_bool"),
+            pytest.param(_reload_entry(2, page_id="not-a-uuid"), id="page_id_not_uuid"),
+            pytest.param(_reload_entry(2, event="Page-Open"), id="event_pattern"),
+            pytest.param(_reload_entry(2, body="録音の文字"), id="extra_key"),
+            pytest.param({key: value for key, value in _reload_entry(2).items() if key != "detail"}, id="missing_key"),
+            pytest.param(_reload_entry(2, phase="stopped"), id="phase_unknown"),
+            pytest.param(_reload_entry(2, detail=["x"]), id="detail_array"),
+            pytest.param(_reload_entry(2, at="yesterday"), id="at_not_datetime"),
+        ],
+    )
+    def test_reload_log_response_when_some_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        caplog: pytest.LogCaptureFixture,
+        invalid: dict[str, Any],
+    ) -> None:
+        """値の合わない記録だけを除いて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        caplog.set_level("WARNING")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context, content_type="application/json", origin=None, body=_reload_body(_reload_entry(1), invalid)
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2968: AttributeError
+________________ test_reload_log_response_when_entry_too_large _________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x72569aee8360>
+make_item = <function make_item.<locals>._make at 0x7256987afba0>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_9')
+
+    def test_reload_log_response_when_entry_too_large(
+        make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path
+    ) -> None:
+        """1 件の上限を超える記録は detail を置き換えて追記する（正常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        # 実行
+>       response = serve.reload_log_response(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+            context,
+            content_type="application/json",
+            origin=None,
+            body=_reload_body(_reload_entry(1, detail={"value": "a" * 2000})),
+        )
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:2987: AttributeError
+________________ test_reload_log_response_when_rejected[origin] ________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x72569b087740>
+make_item = <function make_item.<locals>._make at 0x7256987afe20>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_10')
+origin = 'https://attacker.example', content_type = 'application/json'
+body = b'{"entries": [{"page_id": "3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f", "seq": 1, "at": "2026-12-03T05:50:00.123Z", "event"...hide", "phase": "recording", "recording_id": "9b1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f", "detail": {"persisted": false}}]}'
+status = 403
+
+    @pytest.mark.parametrize(
+        ("origin", "content_type", "body", "status"),
+        [
+            pytest.param("https://attacker.example", "application/json", _reload_body(_reload_entry(1)), 403, id="origin"),
+            pytest.param(None, "text/html", _reload_body(_reload_entry(1)), 415, id="text_html"),
+            pytest.param(None, "text/plain;charset=Shift_JIS", _reload_body(_reload_entry(1)), 415, id="shift_jis"),
+            pytest.param(None, "application/json", b"[]", 400, id="array"),
+            pytest.param(None, "application/json", b'{"entries": []}', 400, id="entries_empty"),
+            pytest.param(None, "application/json", b"{broken", 400, id="not_json"),
+        ],
+    )
+    def test_reload_log_response_when_rejected(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        origin: str | None,
+        content_type: str,
+        body: bytes,
+        status: int,
+    ) -> None:
+        """送信元・本文の構造が合わなければ何も追記しない（異常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        # 実行
+>       response = serve.reload_log_response(context, content_type=content_type, origin=origin, body=body)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:3023: AttributeError
+______________ test_reload_log_response_when_rejected[text_html] _______________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987af380>
+make_item = <function make_item.<locals>._make at 0x7256987aea20>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_11')
+origin = None, content_type = 'text/html'
+body = b'{"entries": [{"page_id": "3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f", "seq": 1, "at": "2026-12-03T05:50:00.123Z", "event"...hide", "phase": "recording", "recording_id": "9b1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f", "detail": {"persisted": false}}]}'
+status = 415
+
+    @pytest.mark.parametrize(
+        ("origin", "content_type", "body", "status"),
+        [
+            pytest.param("https://attacker.example", "application/json", _reload_body(_reload_entry(1)), 403, id="origin"),
+            pytest.param(None, "text/html", _reload_body(_reload_entry(1)), 415, id="text_html"),
+            pytest.param(None, "text/plain;charset=Shift_JIS", _reload_body(_reload_entry(1)), 415, id="shift_jis"),
+            pytest.param(None, "application/json", b"[]", 400, id="array"),
+            pytest.param(None, "application/json", b'{"entries": []}', 400, id="entries_empty"),
+            pytest.param(None, "application/json", b"{broken", 400, id="not_json"),
+        ],
+    )
+    def test_reload_log_response_when_rejected(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        origin: str | None,
+        content_type: str,
+        body: bytes,
+        status: int,
+    ) -> None:
+        """送信元・本文の構造が合わなければ何も追記しない（異常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        # 実行
+>       response = serve.reload_log_response(context, content_type=content_type, origin=origin, body=body)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:3023: AttributeError
+______________ test_reload_log_response_when_rejected[shift_jis] _______________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987aef20>
+make_item = <function make_item.<locals>._make at 0x7256987af100>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_12')
+origin = None, content_type = 'text/plain;charset=Shift_JIS'
+body = b'{"entries": [{"page_id": "3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f", "seq": 1, "at": "2026-12-03T05:50:00.123Z", "event"...hide", "phase": "recording", "recording_id": "9b1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f", "detail": {"persisted": false}}]}'
+status = 415
+
+    @pytest.mark.parametrize(
+        ("origin", "content_type", "body", "status"),
+        [
+            pytest.param("https://attacker.example", "application/json", _reload_body(_reload_entry(1)), 403, id="origin"),
+            pytest.param(None, "text/html", _reload_body(_reload_entry(1)), 415, id="text_html"),
+            pytest.param(None, "text/plain;charset=Shift_JIS", _reload_body(_reload_entry(1)), 415, id="shift_jis"),
+            pytest.param(None, "application/json", b"[]", 400, id="array"),
+            pytest.param(None, "application/json", b'{"entries": []}', 400, id="entries_empty"),
+            pytest.param(None, "application/json", b"{broken", 400, id="not_json"),
+        ],
+    )
+    def test_reload_log_response_when_rejected(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        origin: str | None,
+        content_type: str,
+        body: bytes,
+        status: int,
+    ) -> None:
+        """送信元・本文の構造が合わなければ何も追記しない（異常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        # 実行
+>       response = serve.reload_log_response(context, content_type=content_type, origin=origin, body=body)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:3023: AttributeError
+________________ test_reload_log_response_when_rejected[array] _________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987af6a0>
+make_item = <function make_item.<locals>._make at 0x7256987afec0>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_13')
+origin = None, content_type = 'application/json', body = b'[]', status = 400
+
+    @pytest.mark.parametrize(
+        ("origin", "content_type", "body", "status"),
+        [
+            pytest.param("https://attacker.example", "application/json", _reload_body(_reload_entry(1)), 403, id="origin"),
+            pytest.param(None, "text/html", _reload_body(_reload_entry(1)), 415, id="text_html"),
+            pytest.param(None, "text/plain;charset=Shift_JIS", _reload_body(_reload_entry(1)), 415, id="shift_jis"),
+            pytest.param(None, "application/json", b"[]", 400, id="array"),
+            pytest.param(None, "application/json", b'{"entries": []}', 400, id="entries_empty"),
+            pytest.param(None, "application/json", b"{broken", 400, id="not_json"),
+        ],
+    )
+    def test_reload_log_response_when_rejected(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        origin: str | None,
+        content_type: str,
+        body: bytes,
+        status: int,
+    ) -> None:
+        """送信元・本文の構造が合わなければ何も追記しない（異常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        # 実行
+>       response = serve.reload_log_response(context, content_type=content_type, origin=origin, body=body)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:3023: AttributeError
+____________ test_reload_log_response_when_rejected[entries_empty] _____________
+
+make_workspace = <function make_workspace.<locals>._make at 0x72569ab4cfe0>
+make_item = <function make_item.<locals>._make at 0x72569ab4dd00>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_14')
+origin = None, content_type = 'application/json', body = b'{"entries": []}'
+status = 400
+
+    @pytest.mark.parametrize(
+        ("origin", "content_type", "body", "status"),
+        [
+            pytest.param("https://attacker.example", "application/json", _reload_body(_reload_entry(1)), 403, id="origin"),
+            pytest.param(None, "text/html", _reload_body(_reload_entry(1)), 415, id="text_html"),
+            pytest.param(None, "text/plain;charset=Shift_JIS", _reload_body(_reload_entry(1)), 415, id="shift_jis"),
+            pytest.param(None, "application/json", b"[]", 400, id="array"),
+            pytest.param(None, "application/json", b'{"entries": []}', 400, id="entries_empty"),
+            pytest.param(None, "application/json", b"{broken", 400, id="not_json"),
+        ],
+    )
+    def test_reload_log_response_when_rejected(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        origin: str | None,
+        content_type: str,
+        body: bytes,
+        status: int,
+    ) -> None:
+        """送信元・本文の構造が合わなければ何も追記しない（異常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        # 実行
+>       response = serve.reload_log_response(context, content_type=content_type, origin=origin, body=body)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:3023: AttributeError
+_______________ test_reload_log_response_when_rejected[not_json] _______________
+
+make_workspace = <function make_workspace.<locals>._make at 0x72569ab4f560>
+make_item = <function make_item.<locals>._make at 0x72569ab4ff60>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_15')
+origin = None, content_type = 'application/json', body = b'{broken'
+status = 400
+
+    @pytest.mark.parametrize(
+        ("origin", "content_type", "body", "status"),
+        [
+            pytest.param("https://attacker.example", "application/json", _reload_body(_reload_entry(1)), 403, id="origin"),
+            pytest.param(None, "text/html", _reload_body(_reload_entry(1)), 415, id="text_html"),
+            pytest.param(None, "text/plain;charset=Shift_JIS", _reload_body(_reload_entry(1)), 415, id="shift_jis"),
+            pytest.param(None, "application/json", b"[]", 400, id="array"),
+            pytest.param(None, "application/json", b'{"entries": []}', 400, id="entries_empty"),
+            pytest.param(None, "application/json", b"{broken", 400, id="not_json"),
+        ],
+    )
+    def test_reload_log_response_when_rejected(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        tmp_path: Path,
+        origin: str | None,
+        content_type: str,
+        body: bytes,
+        status: int,
+    ) -> None:
+        """送信元・本文の構造が合わなければ何も追記しない（異常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+        # 実行
+>       response = serve.reload_log_response(context, content_type=content_type, origin=origin, body=body)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'reload_log_response'. Did you mean: 'reload_response'?
+
+tests/unit/scripts/test_serve.py:3023: AttributeError
+__________________ test_reload_log_response_when_write_fails ___________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7256987afa60>
+make_item = <function make_item.<locals>._make at 0x7256987af740>
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_reload_log_response_when_16')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x725698779220>
+
+    def test_reload_log_response_when_write_fails(
+        make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """書き込めなければ 500（異常系）。"""
+        # 準備
+        context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
+    
+        def fail(*_args: Any, **_kwargs: Any) -> state.ReloadLogAppend:
+            """書き込めない状態を再現する。"""
+            raise PermissionError("Permission denied: reload-log.jsonl")
+    
+>       monkeypatch.setattr(serve.state, "append_reload_log", fail)
+E       AttributeError: <module 'state' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record/plugins/mindstella/skills/mindmap/scripts/state.py'> has no attribute 'append_reload_log'
+
+tests/unit/scripts/test_serve.py:3041: AttributeError
+________________________ test_endpoint_when_reload_log _________________________
+
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_endpoint_when_reload_log0')
+make_workspace = <function make_workspace.<locals>._make at 0x72569ab4e700>
+make_item = <function make_item.<locals>._make at 0x72569ab4d620>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x72569abe78c0>
+
+    def test_endpoint_when_reload_log(
+        tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """読み込み直しの記録を受け付け、大きすぎる本文は受信せずに 413（正常系）。"""
+        # 準備
+        monkeypatch.setattr(serve, "ChangeDetector", FakeDetector)
+        registry = serve.PreviewRegistry(threading.Lock(), port=PORT, state_root=tmp_path / "state")
+        root = make_workspace(make_item("D-1"))
+        url, _started = registry.start(root)
+        context = registry.context_of(change_detection.workspace_id_of(root))
+        assert context is not None
+        discards: list[None] = []
+        monkeypatch.setattr(context.records_cache, "discard", lambda: discards.append(None))
+>       too_large = b"x" * (serve.RELOAD_LOG_REQUEST_LIMIT + 1)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'serve' has no attribute 'RELOAD_LOG_REQUEST_LIMIT'
+
+tests/unit/scripts/test_serve.py:3065: AttributeError
+____________________________ test_append_reload_log ____________________________
+
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_append_reload_log0')
+
+    def test_append_reload_log(tmp_path: Path) -> None:
+        """ファイルと同じ呼び出しの中の重複を除いて追記する（正常系）。"""
+        # 準備
+>       _write_reload_log(
+            tmp_path, json.dumps({"page_id": PAGE_ID, "seq": 1, "received_at": "2026-12-03T05:00:00+00:00"}) + "\n"
+        )
+
+tests/unit/scripts/test_state.py:353: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_state.py:339: in _write_reload_log
+    path = _reload_log_path(root)
+           ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/planner-786-pytest/full/test_append_reload_log0')
+
+    def _reload_log_path(root: Path) -> Path:
+        """ワークスペースの読み込み直しの記録のファイルのパス。"""
+>       return state.workspace_dir(root, WORKSPACE_ID) / state.RELOAD_LOG_FILE
+                                                         ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'state' has no attribute 'RELOAD_LOG_FILE'
+
+tests/unit/scripts/test_state.py:334: AttributeError
+____________________ test_append_reload_log_when_over_limit ____________________
+
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_append_reload_log_when_ov0')
+
+    def test_append_reload_log_when_over_limit(tmp_path: Path) -> None:
+        """上限を超えたら先頭の行から削除する（正常系）。"""
+        # 準備（1 行の大きさは連番が 1 桁のあいだ同じ）
+>       state.append_reload_log(tmp_path, WORKSPACE_ID, [_reload_entry(1)], received_at=RECEIVED_AT)
+        ^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'state' has no attribute 'append_reload_log'
+
+tests/unit/scripts/test_state.py:383: AttributeError
+___________________ test_append_reload_log_when_broken_line ____________________
+
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_append_reload_log_when_br0')
+caplog = <_pytest.logging.LogCaptureFixture object at 0x72568be4e420>
+
+    def test_append_reload_log_when_broken_line(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+        """壊れた行があっても追記する（正常系）。"""
+        # 準備
+>       path = _write_reload_log(tmp_path, "{broken\n")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_state.py:397: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_state.py:339: in _write_reload_log
+    path = _reload_log_path(root)
+           ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/planner-786-pytest/full/test_append_reload_log_when_br0')
+
+    def _reload_log_path(root: Path) -> Path:
+        """ワークスペースの読み込み直しの記録のファイルのパス。"""
+>       return state.workspace_dir(root, WORKSPACE_ID) / state.RELOAD_LOG_FILE
+                                                         ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'state' has no attribute 'RELOAD_LOG_FILE'
+
+tests/unit/scripts/test_state.py:334: AttributeError
+______________________ test_append_reload_log_concurrent _______________________
+
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_append_reload_log_concurr0')
+
+    def test_append_reload_log_concurrent(tmp_path: Path) -> None:
+        """並行して呼んでも重複しない（正常系）。"""
+        # 準備
+>       entries = [_reload_entry(seq) for seq in range(1, 21)]
+                   ^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_state.py:410: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+seq = 1
+
+    def _reload_entry(seq: int) -> state.ReloadLogEntry:
+        """開いた回 PAGE_ID の連番 seq の読み込み直しの記録を作る。"""
+>       return state.ReloadLogEntry(
+               ^^^^^^^^^^^^^^^^^^^^
+            page_id=PAGE_ID,
+            seq=seq,
+            at="2026-12-03T05:50:00.123Z",
+            event="pagehide",
+            phase="recording",
+            recording_id="9b1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+            detail={"persisted": False},
+        )
+E       AttributeError: module 'state' has no attribute 'ReloadLogEntry'
+
+tests/unit/scripts/test_state.py:321: AttributeError
+____________________ test_append_reload_log_when_unwritable ____________________
+
+tmp_path = PosixPath('/tmp/planner-786-pytest/full/test_append_reload_log_when_un0')
+
+    def test_append_reload_log_when_unwritable(tmp_path: Path) -> None:
+        """書き込めなければ OSError を送出する（異常系）。"""
+        # 準備
+>       path = _write_reload_log(tmp_path, "")
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_state.py:431: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/unit/scripts/test_state.py:339: in _write_reload_log
+    path = _reload_log_path(root)
+           ^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/planner-786-pytest/full/test_append_reload_log_when_un0')
+
+    def _reload_log_path(root: Path) -> Path:
+        """ワークスペースの読み込み直しの記録のファイルのパス。"""
+>       return state.workspace_dir(root, WORKSPACE_ID) / state.RELOAD_LOG_FILE
+                                                         ^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'state' has no attribute 'RELOAD_LOG_FILE'
+
+tests/unit/scripts/test_state.py:334: AttributeError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /home/shuhei2441/.venvs/mindstella-dev/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response[json] - Att...
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response[text_plain]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_some_invalid[seq_zero]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_some_invalid[seq_bool]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_some_invalid[page_id_not_uuid]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_some_invalid[event_pattern]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_some_invalid[extra_key]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_some_invalid[missing_key]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_some_invalid[phase_unknown]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_some_invalid[detail_array]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_some_invalid[at_not_datetime]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_entry_too_large
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_rejected[origin]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_rejected[text_html]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_rejected[shift_jis]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_rejected[array]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_rejected[entries_empty]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_rejected[not_json]
+FAILED tests/unit/scripts/test_serve.py::test_reload_log_response_when_write_fails
+FAILED tests/unit/scripts/test_serve.py::test_endpoint_when_reload_log - Attr...
+FAILED tests/unit/scripts/test_state.py::test_append_reload_log - AttributeEr...
+FAILED tests/unit/scripts/test_state.py::test_append_reload_log_when_over_limit
+FAILED tests/unit/scripts/test_state.py::test_append_reload_log_when_broken_line
+FAILED tests/unit/scripts/test_state.py::test_append_reload_log_concurrent - ...
+FAILED tests/unit/scripts/test_state.py::test_append_reload_log_when_unwritable
+=========== 25 failed, 1940 passed, 1 skipped, 5 warnings in 37.87s ============
+exit=1
+
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record
+
+ ❯ |jsdom| frontend/src/shared/stores/voice-store.test.ts (0 test)
+ ❯ |jsdom| frontend/src/app/app.test.tsx (0 test)
+ ❯ |jsdom| frontend/src/shared/adapters/reload-log.test.ts (0 test)
+ ❯ |jsdom| frontend/src/shared/adapters/events-client.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/app/app.test.tsx [ frontend/src/app/app.test.tsx ]
+Error: Failed to resolve import "@/shared/adapters/reload-log" from "frontend/src/app/app.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record/frontend/src/app/app.test.tsx:8:52
+  5  |  import { createQueryClient } from "@/app/query-client";
+  6  |  import { createAppRouter } from "@/app/router";
+  7  |  import { RELOAD_LOG_KEY } from "@/shared/adapters/reload-log";
+     |                                  ^
+  8  |  import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
+  9  |  import { FakeEventSource } from "@/testing/fake-event-source";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/events-client.test.ts [ frontend/src/shared/adapters/events-client.test.ts ]
+Error: Failed to resolve import "@/shared/adapters/reload-log" from "frontend/src/shared/adapters/events-client.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record/frontend/src/shared/adapters/events-client.test.ts:5:0
+  7  |  const __vi_import_0__ = await import("@tanstack/react-query");
+  8  |  const __vi_import_1__ = await import("@/shared/adapters/events-client");
+  9  |  const __vi_import_2__ = await import("@/shared/adapters/reload-log");
+     |                                       ^
+  10 |  const __vi_import_3__ = await import("@/shared/core/workspace-path");
+  11 |  const __vi_import_4__ = await import("@/shared/stores/connection-store");
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  |jsdom| frontend/src/shared/adapters/reload-log.test.ts [ frontend/src/shared/adapters/reload-log.test.ts ]
+Error: Failed to resolve import "@/shared/adapters/reload-log" from "frontend/src/shared/adapters/reload-log.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record/frontend/src/shared/adapters/reload-log.test.ts:13:7
+  1  |  import { http, HttpResponse } from "msw";
+  2  |  import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+  3  |  ...BUFFER_LIMIT, RELOAD_LOG_KEY, RELOAD_LOG_SEND_LIMIT } from "@/shared/adapters/reload-log";
+     |                                                                 ^
+  4  |  import { workspaceKey } from "@/shared/core/workspace-path";
+  5  |  import { server } from "@/testing/msw/server";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  |jsdom| frontend/src/shared/stores/voice-store.test.ts [ frontend/src/shared/stores/voice-store.test.ts ]
+Error: Failed to resolve import "@/shared/adapters/reload-log" from "frontend/src/shared/stores/voice-store.test.ts". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-voice-reload-cause-record/frontend/src/shared/stores/voice-store.test.ts:5:0
+  8  |  const __vi_import_0__ = await import("@testing-library/react");
+  9  |  const __vi_import_1__ = await import("msw");
+  10 |  const __vi_import_2__ = await import("@/shared/adapters/reload-log");
+     |                                       ^
+  11 |  const __vi_import_3__ = await import("@/shared/core/voice");
+  12 |  const __vi_import_4__ = await import("@/shared/core/workspace-path");
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  4 failed | 129 passed (133)
+      Tests  805 passed (805)
+   Start at  00:20:47
+   Duration  43.78s (environment 40%, tests 32%, import 13%, setup 9%, transform 7%, worker 1%)
+
+exit=1
