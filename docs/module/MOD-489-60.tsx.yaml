@@ -6,30 +6,44 @@ components:
     title: ボード
     kind: コンポーネント
     usecase: タスクをボードで見る
-    summary: 状態ごとの列に `ItemCard` を並べたボード。`onSelectTag` を受けて各カードへ渡し、ボードのスクロール領域に `useListScroll` の ref を付ける。横にスクロールする領域は左右に余白を持ち、`tabIndex={0}`・`aria-label="ボード"` を付けてカードが 0 枚でもキーボードでフォーカス・スクロールできる。カード・ボタン・リンクの外（列と列の間・列の空いた所）をマウスの左ボタンで押したまま動かすと、動かした分だけ横にスクロールする（`pointerdown` で `pointerType` が `mouse` のときだけ始め、`setPointerCapture` して `pointermove` で `scrollLeft` を書き換え、`pointerup`・`pointercancel` で終える。幅 720px 以下の縦の 1 列では動かさない）。動かしている間は文字を選ばせずカーソルを `grabbing` にし、4px 以上動かした後の `click` は止める。指はブラウザのスクロールに任せる
+    summary: '状態ごとの列にカードを並べたボード。`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-view>`（モジュール構成『mdmark-elements』）を描き、`columns` に `["状態"]`、`group` に `状態`、`order` に `statuses`、`columnEmptyText` に状態ごとの 0 件の文言（状態の条件で除外した状態は「状態の条件で外しています。」、それ以外は `emptyText`）、`viewSwitch`・`filterDrawer` に `false`、`stackMaxWidth` に 720、`dragScroll` に `true` を指定し、列の幅を `--mdmark-view-column-width: 290px` にする。`items` は保存待ちの追加（`key` は `add:{保存待ちの編集の ID}`）を列の先頭に、続けて列ごとに `sortRows` で並べた項目を並べ、`renderCard` は `key` ごとに `useRef` の `Map` で覚えた `div` を返却して、その中へ `createPortal` で `card(item, order)` か `AddedCard` を描く。`selected` に `selectedId` を指定する。`mdmark-item-click` の `key` が `add:` で始まるときは `onOpenAdded(保存待ちの編集の ID)`、それ以外は `onOpen(ID, その列の描いた並びの ID)` を呼ぶ。読み込めなかったときは理由を出す。`scrollRef`（`useListScroll`）は `<mdmark-view>` の中の `.mdmark-view-board` を `MutationObserver` で見つけて付ける'
     container: frontend/src/shared/components/board.tsx
     unit_tests:
-      - name: test_board_when_drag_background
+      - name: test_board
         case: 正常
-        summary: 背景のドラッグで横にスクロールする
-        condition: '列と列の間で `pointerType: mouse` の `pointerdown` を送り、`clientX` を 120px 減らした `pointermove` と `pointerup` を送る'
-        mock: なし
-        expected: スクロール領域の `scrollLeft` が 120 増え、カードの `onOpen` が呼ばれない
-      - name: test_board_when_drag_starts_on_card
+        summary: 状態ごとの列に並べる
+        condition: '状態が `todo` の T-1 と `doing` の T-2、`statuses: [todo, doing, done]`、`emptyText: 項目はありません。`'
+        mock: mdmark の差し替え
+        expected: '`<mdmark-view>` の `order` が `[todo, doing, done]`、`items` の `values.状態` が T-1 は `todo`・T-2 は `doing`、`columnEmptyText.done` が `項目はありません。`'
+      - name: test_board_when_item_click
         case: 正常
-        summary: カードの上からはドラッグしない
-        condition: カードの上で `pointerdown`・`pointermove`・`pointerup` を送る
-        mock: なし
-        expected: '`scrollLeft` が変わらない'
+        summary: 項目の押下でその項目を開く
+        condition: '`todo` の T-1・T-3 を描き、`<mdmark-view>` から `mdmark-item-click`（`key: T-3`）を送信する'
+        mock: mdmark の差し替え
+        expected: '`onOpen` が `(T-3, [T-1, T-3])` で 1 回呼ばれる'
+      - name: test_board_when_added_click
+        case: 正常
+        summary: 保存待ちの追加の押下は追加を開く
+        condition: '保存待ちの編集 E-1 の追加を描き、`mdmark-item-click`（`key: add:E-1`）を送信する'
+        mock: mdmark の差し替え
+        expected: '`onOpenAdded` が `E-1` で 1 回呼ばれ、`onOpen` が呼ばれない'
+      - name: test_board_when_library_failed
+        case: 異常
+        summary: mdmark を読み込めないときは理由を出す
+        condition: '`useLibrary("mdmark")` が失敗を返却する'
+        mock: '`useLibrary`'
+        expected: '`<mdmark-view>` が無く、読み込めなかった理由が出る'
+        exception: ライブラリを読み込めない
   - name: ItemCard
     title: 項目のカード
     kind: コンポーネント
     usecase: 項目を表で絞り込む
-    summary: 部品設計『項目のカード.tsx』の props・イベント・状態を持つ。外枠は `div[data-card]`、タイトルは `button[data-id]` でその `::after` をカード全体へ広げ、`onSelectTag` を指定したときだけ部品『タグの並び』を `onSelect` つきで前面に並べる
+    summary: 部品設計『項目のカード.tsx』の props・イベント・状態を持つ。外枠は `div[data-card]` で、枠・影・押下は `<mdmark-view>` のカードに任せ、タイトルは文字で描く。`onSelectTag` を指定したときだけ部品『タグの並び』を `onSelect` つきで並べ、タグとお気に入りの星の `click` は `stopPropagation` して項目を開かない
     container: frontend/src/shared/components/board.tsx
 notes:
   単体テスト: 同じフォルダの `board.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   日時と並べ替え: '`ItemCard` は種類・状態の行の次に `ItemDates`（モジュール構成『item-dates』）を描く。`Board` は `sort` を受け、各列の中を `sortRows` で並べる。カードを押して開くときは、開いたカードの列の描いた並びの ID を `onOpen(id, order)` で使用する側へ知らせる（#186・#364）。単体テストに `test_board_when_sorted`（`sort=-updated` で列の中が更新日時の新しい順）・`test_board_when_open_order`（カードを押すとその列の並びが渡る）を追加する'
   お気に入りの星: '`ItemCard` は `favorite`（`{on, onToggle, disabled}`。`disabled` はそのまま部品へ指定する）を受け、指定されたときだけ部品『お気に入りの星』をカードの右上に配置し（タイトルの `::after` より前面）、カードの右の余白を星の分だけ広げる。タイトルは長い英単語でも折り返す（`wrap-anywhere`）。ストーリーに部品設計の `FavoriteOff`・`FavoriteOn`・`FavoriteLongTitle` を追加し、単体テスト `test_item_card_when_favorite`（星を押すと `onToggle` だけが呼ばれ `onOpen` は呼ばれない）を追加する'
   案の選択のマーカー: '`Board`・`ItemCard` は `chosen`（`ReadonlySet<string>`、省略可）を受け、項目の ID を含むときカードの一番下の行のコメントのマーカーの前に部品『案の選択のマーカー』（`ChoiceMark`）を配置する。ストーリーに部品設計の `Chosen`・`ChosenWithComments` を追加し、単体テスト `test_item_card_when_chosen`（`chosen` に含むカードだけに読み上げ名「案を選択済み」があり、コメントのマーカーより前に並ぶ）を追加する'
+  mdmark のビュー: '`Board` の背景のドラッグを `<mdmark-view>` の `dragScroll` に任せ、単体テスト `test_board_when_drag_background`・`test_board_when_drag_starts_on_card` を削除する。`Board` は `onOpen` に加えて `onOpenAdded` を受ける。`ItemCard` から `selected`・`onOpen` とタイトルのボタンを削除し、`addedCards(edit, statuses)` は `onOpen` を持たない行を返却する。`AddedCard` はボードの中ではボタンを持たない。単体テスト `test_item_card_when_favorite` は、星を押すと `onToggle` だけが呼ばれ `click` がカードの外へ伝わらないことを確かめる'
 visibility: internal

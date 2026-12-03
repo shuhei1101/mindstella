@@ -1,0 +1,135 @@
+id: MOD-737-2
+title: サーバー / 移行 / loc_to_quote.py
+lead: v0.14.0 の 9 手順目の変換。コメント・下書き・スレッドの箇所 `loc` のうち `text` を持つものを、`quote`・`prefix`・`suffix` の形式へ書き換える。PyYAML と標準ライブラリだけを読む。
+constants:
+  - name: RECORD_DIR
+    title: 記録のフォルダ
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
+    usecase: 記録の形式の移行
+    summary: ワークスペースの直下の記録のフォルダ
+    value: '".mindstella"'
+  - name: KIND_FILES
+    title: 種類ごとの YAML
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
+    usecase: 記録の形式の移行
+    summary: 箇所を向けた項目を引く、記録のフォルダの種類ごとの YAML
+    value: ("decisions.yaml", "tasks.yaml", "research.yaml", "docs.yaml", "terms.yaml", "notes.yaml", "logs.yaml")
+  - name: CONTEXT_CHARS
+    title: 前後の文字数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
+    usecase: 記録の形式の移行
+    summary: '`prefix`・`suffix` に取る文字数の上限'
+    value: '32'
+  - name: MARK_CHARS
+    title: 比べる前に除外する記号
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
+    usecase: 記録の形式の移行
+    summary: モジュール構成『locations.py』の `MARK_CHARS` と同じ値
+    value: '"*_~`\\|#>"'
+  - name: LINE_MARKUP_PATTERNS
+    title: 行ごとに除外する書式
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
+    usecase: 記録の形式の移行
+    summary: モジュール構成『locations.py』の `LINE_MARKUP_PATTERNS` と同じ値
+    value: ((re.compile(r"^\s*(?:[-+]|\d+[.)])\s+"), ""), (re.compile(r"^\s*\|?\s*:?-{3,}.*$"), ""), (re.compile(r"^\s*(?:`{3,}|~{3,}).*$"), ""), (re.compile(r"!\[[^\]]*\]\([^)]*\)"), ""), (re.compile(r"\[([^\]]*)\]\([^)]*\)"), r"\1"))
+functions:
+  - name: loc_to_quote.migrate
+    title: 箇所を前後の文字の形式へ書き換える
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
+    usecase: 記録の形式の移行
+    scope: public
+    summary: '`comments.yaml`・`drafts.yaml`・`threads.yaml` の `loc` のうち `text` を持つものを、`{kind, key（あれば）, quote, prefix, suffix}` へ書き換える'
+    side_effects: '`.mindstella/comments.yaml`・`.mindstella/drafts.yaml`・`.mindstella/threads.yaml` を書き換える'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+    returns:
+      type: list[str]
+      description: 変えたファイル（ワークスペースからの相対パス。`comments.yaml`・`drafts.yaml`・`threads.yaml` のうち書いたものをこの順に。何も変えなければ空）
+    process: |-
+      1. `KIND_FILES` を読み、`id` から項目を引く索引を作る（無いファイルは飛ばす）
+      2. `comments.yaml`・`drafts.yaml`・`threads.yaml` の `items` の要素のうち、`loc` が `text` を持つものごとに `_context_of` で `prefix`・`suffix` を求め、`loc` から `start`・`end`・`text` を削除して `quote`（`text` の値）・`prefix`・`suffix` を追加する（`kind`・`key` と要素のほかのキーは変えない）
+      3. 書き換えたファイルだけを、キーの並びを保って書き、変えたファイルを返却する
+    exceptions:
+      - name: RuntimeError
+        condition: 種類ごとの YAML・`comments.yaml`・`drafts.yaml`・`threads.yaml` が YAML として読めない。手順の `StepError` にしてコピーから戻すのは移行が担う
+    unit_tests:
+      - name: test_migrate
+        case: 正常
+        summary: 本文と値の箇所を書き換える
+        condition: '本文の 1〜3 行目が `前の文。`・`- **言い換えたい**文`・`後ろの文。` の資料 A-1、短所が `数が多いと長い` の案 B を持つ検討事項 D-1。`comments.yaml` に `{kind: body, start: 2, end: 2, text: 言い換えたい文}` の C-1（A-1）と `{kind: value, key: options[B].cons, text: 多いと}` の C-2（D-1）、`drafts.yaml` に C-1 と同じ `loc` の下書き、`threads.yaml` に `{kind: body, start: 9, end: 9, text: 消えた文}` の TH-1（A-1）'
+        mock: なし
+        expected: 'C-1 と下書きの `loc` が `{kind: body, quote: 言い換えたい文, prefix: 前の文。, suffix: 後ろの文。}`、C-2 が `{kind: value, key: options[B].cons, quote: 多いと, prefix: 数が, suffix: 長い}`、TH-1 が `{kind: body, quote: 消えた文, prefix: "", suffix: ""}`。戻り値が `[comments.yaml, drafts.yaml, threads.yaml]`'
+      - name: test_migrate_when_same_text
+        case: 正常
+        summary: 同じ文が複数あるときは行の範囲で選ぶ
+        condition: '本文の 1〜3 行目が `同じ文`・`間の文`・`同じ文` の資料 A-1 へ `{kind: body, start: 3, end: 3, text: 同じ文}` の C-1'
+        mock: なし
+        expected: 'C-1 の `loc` が `{kind: body, quote: 同じ文, prefix: 同じ文間の文, suffix: ""}`'
+      - name: test_migrate_when_html_body
+        case: 正常
+        summary: HTML の本文はタグを除外した文から取る
+        condition: '本文の 1・2 行目が `<p>前の文。</p>`・`<p>言い<b>換え</b>たい文</p>` の資料 A-1.html へ `{kind: body, start: 2, end: 2, text: 言い換えたい文}` の C-1'
+        mock: なし
+        expected: 'C-1 の `loc` が `{kind: body, quote: 言い換えたい文, prefix: 前の文。, suffix: ""}`'
+      - name: test_migrate_when_converted
+        case: 正常
+        summary: 書き換え済みの箇所は書かない
+        condition: '`quote`・`prefix`・`suffix` の `loc` だけを持つ `comments.yaml`。同じ呼び出しを 2 回当てる'
+        mock: なし
+        expected: どちらも空のリストを返却し、`comments.yaml` が呼ぶ前と同じ
+      - name: test_migrate_when_invalid_yaml
+        case: 異常
+        summary: YAML として読めないファイルは書き換えない
+        condition: '`comments.yaml` が `items: [` だけ'
+        mock: なし
+        expected: '`RuntimeError`。`comments.yaml` が呼ぶ前と同じ'
+        exception: YAML として読めない
+  - name: _context_of
+    title: 箇所の前後の文字
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py
+    usecase: 記録の形式の移行
+    scope: internal
+    summary: 箇所を向けた項目の本文か値から、`text` の前後の記号と空白を除外した文字を `CONTEXT_CHARS` 文字まで取る
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+      - name: item
+        type: dict[str, Any] | None
+        required: true
+        passing: positional
+        description: '`loc` を持つ要素の `target` の項目。無ければ `None`'
+      - name: loc
+        type: dict[str, Any]
+        required: true
+        passing: positional
+        description: 書き換える前の `loc`
+    returns:
+      type: tuple[str, str]
+      description: '`prefix` と `suffix`。見つからなければ両方とも空の文字列'
+    process: |-
+      1. `kind: body` の場合、項目の `body`（`.mindstella/` からのパス）の本文を行に分ける。拡張子が `.html` なら `html.parser.HTMLParser` で文の断片を行の番号つきで集め（タグとコメントを除外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）、それ以外は行ごとに `LINE_MARKUP_PATTERNS` を並びの順に当てて `html.unescape` する
+      2. `kind: value` の場合、`key` のパスの値（`name[{key}]` は配列のうち `key` が等しい要素。配列の値は要素を改行でつなぐ）を 1 つの行にする
+      3. 行ごとに `MARK_CHARS` の文字と空白を除外してつなぎ、各行の始まりの位置を控える
+      4. `text` の記号と空白を除外した文が始まる最初の位置を、本文は `start` 行の始まりから `end` 行の終わりまでの間、値は全体で探す
+      5. 見つかった位置の前の `CONTEXT_CHARS` 文字と、文の後ろの `CONTEXT_CHARS` 文字を返却する。項目・本文・キーが無いか見つからなければ `("", "")` を返却する
+refs:
+  - IF-489-52#
+  - MOD-489-164#
+visibility: internal
+notes:
+  単体テスト: '`tests/unit/scripts/test_loc_to_quote.py` に配置する'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `loc_to_quote.migrate`（箇所を前後の文字の形式へ書き換える変換） | migrate・loc・quote・prefix・normalize・移し替え | 『locations.py』の `normalize_source`・`normalize_selected`・`LINE_MARKUP_PATTERNS`・『html_body.py』の `text_of_lines`・v0.14.0 の `choice_notes_to_threads.migrate` | 別途新規作成する。移し替えの変換はプラグインのモジュールを読まない（モジュール構成『移行』）ため、記号の除外と HTML の文の集め方を変換の中に持つ。ファイルの読み書きの構成は `choice_notes_to_threads.migrate` に合わせる |
+test_files:
+  - tests/unit/scripts/test_loc_to_quote.py

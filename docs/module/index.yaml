@@ -508,3 +508,7 @@ items:
     summary: プレビュー / panel-front-store
   - page: MOD-221-1.py.yaml
     summary: サーバー / 用語集の表 / glossary_tables.py
+  - page: MOD-737-1.ts.yaml
+    summary: プレビュー / mdmark-elements
+  - page: MOD-737-2.py.yaml
+    summary: サーバー / 移行 / loc_to_quote.py

@@ -1,0 +1,194 @@
+id: MOD-737-1
+title: プレビュー / mdmark-elements
+lead: mdmark の部品のカスタム要素（`<mdmark-view>`・`<mdmark-comments>`・`<mdmark-map>`・`<mdmark-table>`）に指定するプロパティとイベントの型。
+visibility: internal
+data_models:
+  - name: MdmarkViewItem
+    title: ビューの項目
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-view>` の `items` の 1 要素'
+    properties:
+      - name: key
+        type: string
+        description: 項目のキー。記録の項目の ID か、保存待ちの追加の `add:{保存待ちの編集の ID}`
+      - name: values
+        type: Record<string, string>
+        description: 列名をキーにした値
+  - name: MdmarkViewAttributes
+    title: ビューの要素の属性
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-view>` に指定するプロパティとイベントの受け取り'
+    properties:
+      - name: columns
+        type: string[]
+        description: 列名
+      - name: items
+        type: MdmarkViewItem[]
+        description: 項目。並びが列の中の順
+      - name: group
+        type: string
+        description: ボードで列に分ける列名
+      - name: order
+        type: string[]
+        description: ボードの列にする値の並び。0 件の値も列にする
+      - name: columnEmptyText
+        type: Record<string, string>
+        description: 列の値をキーにした、0 件の列に出す文言
+      - name: viewSwitch
+        type: boolean
+        description: '`false` で「ボード・表」の切り替えを出さない'
+      - name: filterDrawer
+        type: boolean
+        description: '`false` で絞り込みのボタンとドロワーを出さない'
+      - name: stackMaxWidth
+        type: number
+        description: 要素の幅がこの値（px）以下のとき、列を縦に並べる
+      - name: dragScroll
+        type: boolean
+        description: '`true` で背景のドラッグで横にスクロールする'
+      - name: renderCard
+        type: '(item: MdmarkViewItem) => Node'
+        description: カードの中身を返却する関数
+      - name: selected
+        type: string | undefined
+        description: 選択中の項目の `key`
+      - name: onmdmark-item-click
+        type: '(event: CustomEvent<{ key: string }>) => void'
+        description: 項目の押下（`mdmark-item-click`）の受け取り
+  - name: MdmarkCommentQuote
+    title: 選んだ箇所
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`mdmark-comment-quote` の `detail`'
+    properties:
+      - name: quote
+        type: string
+        description: 選んだ文字（前後の空白を除いたもの）
+      - name: prefix
+        type: string
+        description: 選んだ文字の直前の、描いた本文の文字（32 文字まで）
+      - name: suffix
+        type: string
+        description: 選んだ文字の直後の、描いた本文の文字（32 文字まで）
+  - name: MdmarkComment
+    title: 付いたコメント
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-comments>` の `comments` の 1 要素。`MdmarkCommentQuote` に `id`・`body` を加えたもの'
+    properties:
+      - name: id
+        type: string
+        description: レビュー中のコメントかスレッドの ID
+      - name: quote
+        type: string
+        description: 選んだ文字
+      - name: prefix
+        type: string
+        description: 選んだ文字の直前の文字
+      - name: suffix
+        type: string
+        description: 選んだ文字の直後の文字
+      - name: body
+        type: string
+        description: コメントの本文。吹き出しに出す
+  - name: MdmarkCommentsAttributes
+    title: コメントの要素の属性
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-comments>` に指定するプロパティとイベントの受け取り'
+    properties:
+      - name: comments
+        type: MdmarkComment[]
+        description: マーカーと吹き出しを描くコメント
+      - name: externalForm
+        type: boolean
+        description: '`true` でコメントのボタンを押しても入力欄を開かず、`mdmark-comment-quote` を送信する'
+      - name: children
+        type: ReactNode
+        description: コメントを付ける本文
+      - name: onmdmark-comment-quote
+        type: '(event: CustomEvent<MdmarkCommentQuote>) => void'
+        description: 選んだ箇所の送信（`mdmark-comment-quote`）の受け取り
+  - name: MdmarkMapOptions
+    title: map の図の設定
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-map>` の `options` のうち、mindstella が指定するもの'
+    properties:
+      - name: before
+        type: string | undefined
+        description: 差分を出す変更前の Mermaid
+      - name: wheelZoom
+        type: boolean
+        description: ホイールで拡大・縮小する
+      - name: unsupported
+        type: "'notice' | 'mermaid'"
+        description: map が描かない種類の図の表示
+  - name: MdmarkMapAttributes
+    title: map の図の要素の属性
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-map>` に指定するプロパティ'
+    properties:
+      - name: source
+        type: string
+        description: 図の Mermaid の記法
+      - name: options
+        type: MdmarkMapOptions
+        description: map の設定
+  - name: MdmarkTableColumn
+    title: 表の列の定義
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-table>` の `columns` の 1 要素のうち、mindstella が指定するもの'
+    properties:
+      - name: key
+        type: string
+        description: 列のキー
+      - name: title
+        type: string
+        description: 列の見出し
+      - name: sortable
+        type: boolean | undefined
+        description: '`false` で並べ替えない'
+      - name: render
+        type: '((value: unknown, row: MdmarkTableRow) => Node) | undefined'
+        description: セルの中身を返却する関数
+  - name: MdmarkTableRow
+    title: 表の行のデータ
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-table>` の `rows` の 1 要素'
+    properties:
+      - name: key
+        type: string
+        description: 行のキー
+      - name: values
+        type: Record<string, string | null>
+        description: 列のキーごとの値
+  - name: MdmarkTableAttributes
+    title: 表の要素の属性
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-table>` に指定するプロパティ'
+    properties:
+      - name: columns
+        type: MdmarkTableColumn[]
+        description: 列の定義
+      - name: rows
+        type: MdmarkTableRow[]
+        description: 行のデータ
+      - name: features
+        type: 'Record<string, { enabled: false }>'
+        description: '表の機能。除外する機能を `enabled: false` で指定する'
+notes:
+  JSX の要素: '`declare module "react"` の `JSX.IntrinsicElements` に、`mdmark-view`・`mdmark-comments`・`mdmark-map`・`mdmark-table` を各属性の型に `ref`・`className`・`style`・`key` を加えた型で加える'
+  型の出どころ: mdmark は配信の URL から実行時に読み込み、npm の依存に無いため、mindstella が指定するプロパティとイベントだけを mdmark の『API』の「部品をカスタム要素で描く」の型に合わせて記載する
+  プロパティとイベントの指定: React 19 は、カスタム要素の props のうち要素がプロパティとして持つものをプロパティに代入し、`on{イベント名}` の props をそのイベントの受け取りにする。要素を登録する前は要素がプロパティを持たず、配列・関数が属性の文字列になるため、要素を描く部品は `useLibrary("mdmark")` が読み込み済みになってから要素を描く
+  単体テスト: 型だけを持ち、単体テストを持たない
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `mdmark-elements.ts`（mdmark の部品のカスタム要素の属性の型と JSX の要素の型） | IntrinsicElements・mdmark-view・mdmark-table・declare module・Mdmark | 『body-links』の `Mdmark`（`mount` の型）・『libraries』の `MdmarkMapConfig`・mdmark の `dist/index.d.ts` | 別途新規作成する。`body-links` の型は `mount` の呼び出しの型で JSX の要素を扱わず、mdmark の型定義は実行時に読み込むため取り込めない |

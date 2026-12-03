@@ -94,6 +94,50 @@ functions:
         mock: なし
         expected: '`html`'
     container: frontend/src/shared/core/records.ts
+  - name: locationLabel
+    title: 箇所の名前
+    kind: 関数
+    container: frontend/src/shared/core/records.ts
+    usecase: 選んだ箇所へコメントする
+    summary: 箇所を画面に出す名前にする。本文は「本文」、値は詳細パネルがそのキーに出す見出し（案の中は「案 {key} の{見出し}」）
+    args:
+      - name: loc
+        type: Location
+        required: true
+        description: 箇所
+    returns:
+      type: string
+      description: 箇所の名前
+    unit_tests:
+      - name: test_location_label
+        case: 正常
+        summary: 本文と値の名前
+        condition: '`parametrize`: `{kind: body, quote: 文, prefix: "", suffix: ""}` / `{kind: value, key: title, …}` / `{kind: value, key: options[B].cons, …}`'
+        mock: なし
+        expected: '`本文` / `タイトル` / `案 B の短所`'
 notes:
   単体テスト: 同じフォルダの `records.test.ts` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal
+data_models:
+  - name: Location
+    title: 箇所
+    container: frontend/src/shared/core/records.ts
+    usecase: 選んだ箇所へコメントする
+    role: DTO
+    summary: コメント・下書き・スレッドが持つ `loc`（ER 図『ワークスペース』）
+    properties:
+      - name: kind
+        type: "'body' | 'value'"
+        description: '`body` は本文の文、`value` は項目の値'
+      - name: key
+        type: string | undefined
+        description: '`value` のときの項目のキーのパス（案の中は `options[{案の key}].{キー}`）'
+      - name: quote
+        type: string
+        description: 選んだ文字（前後の空白を除いたもの）
+      - name: prefix
+        type: string
+        description: 選んだ文字の直前の描いた文字（32 文字まで）
+      - name: suffix
+        type: string
+        description: 選んだ文字の直後の描いた文字（32 文字まで）

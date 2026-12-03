@@ -44,4 +44,5 @@ components:
     container: frontend/src/features/settings/workspace-settings/workspace-settings-screen.tsx
 notes:
   単体テスト: 同じフォルダの `workspace-settings-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  関連する場所の表: '関連する場所の表は、`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-table>`（モジュール構成『mdmark-elements』）で描く。`columns` はタイトルと URL（`render` で入力欄を返却する）と削除（`render` で削除のボタンを返却する。`sortable: false`）、`rows` は行ごとの `key` と値、`features` は並べ替え以外を `enabled: false` にする。行の追加のボタンは表の下に配置する。入力欄の値と検証の誤りは今のとおり画面が持つ。単体テストに `test_workspace_settings_screen_when_links_table`（`<mdmark-table>` の `rows` が関連する場所の行で、削除のボタンで行が無くなる）を追加する'
 visibility: internal
