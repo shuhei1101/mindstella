@@ -990,4 +990,27 @@ describe("読み込み直しの記録", () => {
     expect(buffered.map((entry) => entry.event)).toEqual(["page_open", "recording_start", "recording_pause", "recording_resume", "finish_start", "finish_end"]);
     expect(buffered.at(-1)?.detail).toMatchObject({ kind: result.kind });
   });
+
+  // 端末に残せなくなった記録は録音 1 回につき 1 件だけ残す（正常系）
+  test("voice_store_reload_log_when_persist_stopped", async () => {
+    // 準備
+    server.use(http.post("/api/reload-log", () => HttpResponse.json({}, { status: 500 })));
+    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    installFakeWakeLock();
+    const handle = fakePersistHandle(["saved", "over-limit", "over-limit"]);
+    persist.beginPersist.mockResolvedValue(handle);
+    const uninstall = installReloadLog(voiceLogContext);
+    // 実行
+    await startVoice(D1);
+    media.emitChunk(new Blob(["c1"]));
+    media.emitChunk(new Blob(["c2"]));
+    media.emitChunk(new Blob(["c3"]));
+    await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(3));
+    uninstall();
+    // 検証
+    const buffered = JSON.parse(localStorage.getItem(workspaceKey(RELOAD_LOG_KEY)) ?? "[]") as ReloadLogEntry[];
+    const stopped = buffered.filter((entry) => entry.event === "persist_stop");
+    expect(stopped).toHaveLength(1);
+    expect(stopped[0]?.detail).toEqual({ result: "over-limit" });
+  });
 });
