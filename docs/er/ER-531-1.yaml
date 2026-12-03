@@ -61,7 +61,7 @@ er:
         - type: string
           name: page_id
           key: PK
-        - type: integer
+        - type: number
           name: seq
           key: PK
   relations:
