@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
@@ -22,6 +22,24 @@ vi.mock("@/shared/stores/prefs-store", async (importOriginal) => ({
 
 const doc = { id: "A-1", title: "A-1の題", status: "下書き", body: "docs/A-1.md" };
 
+/** 文字を選び、選択の終わりを送る */
+const select = (node: Node): void => {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  window.getSelection()?.removeAllRanges();
+  window.getSelection()?.addRange(range);
+  node.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+};
+
+/** 要素を包む `<mdmark-comments>` から、選んだ箇所を送る（mdmark のコメントのボタンの押下） */
+const quote = (node: Element, detail: { quote: string; prefix: string; suffix: string }): void => {
+  const scope = node.closest("mdmark-comments");
+  if (scope === null) throw new Error("mdmark-comments がありません");
+  act(() => {
+    scope.dispatchEvent(new CustomEvent("mdmark-comment-quote", { detail, bubbles: true, composed: true }));
+  });
+};
+
 afterEach(() => {
   focusTarget.current = "input";
   localStorage.clear();
@@ -30,11 +48,10 @@ afterEach(() => {
 });
 
 describe("DetailComments", () => {
-  // 箇所を添えて溜める（正常系）
+  // 本文の `<mdmark-comments>` で選んだ箇所を添えて溜める（正常系）
   test("detail_comments", async () => {
     // 準備
-    // テストの mdmark は本文をそのまま入れるため、mdmark が付ける行のマーカーを本文に書き込んでおく
-    stubRecords({ docs: [doc], bodies: { "docs/A-1.md": '<p data-line-start="1">一行目</p><p data-line-start="3">二行目</p><p data-line-start="5">三行目</p>' } });
+    stubRecords({ docs: [doc], bodies: { "docs/A-1.md": "<p>一行目</p><p>二行目</p><p>三行目</p>" } });
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
     const bodies: unknown[] = [];
     server.use(
@@ -47,36 +64,61 @@ describe("DetailComments", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     const line = await within(panel).findByText("二行目");
     // 実行
-    const range = document.createRange();
-    range.selectNodeContents(line);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
-    line.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-    await userEvent.click(await screen.findByRole("button", { name: "選んだ箇所にコメント" }));
+    quote(line, { quote: "二行目", prefix: "一行目", suffix: "三行目" });
     await userEvent.type(within(panel).getByRole("textbox", { name: /A-1 へのコメント/ }), "ここを直す");
     await userEvent.click(within(panel).getByRole("button", { name: /レビューに追加/ }));
     // 検証
     await waitFor(() => expect(bodies).toHaveLength(1));
-    expect(bodies[0]).toMatchObject({ target: "A-1", loc: { kind: "body", start: 3, end: 3 }, body: "ここを直す" });
+    expect(bodies[0]).toMatchObject({ target: "A-1", loc: { kind: "body", quote: "二行目", prefix: "一行目", suffix: "三行目" }, body: "ここを直す" });
   });
 
-  // 本文のスクロール領域の外から、選んだ箇所の起点を出す（正常系）
+  // 値の `<mdmark-comments>` で選んだ箇所は、値のキーを添える（正常系）
+  test("detail_comments_when_value_quote", async () => {
+    // 準備
+    stubRecords({ tasks: [{ id: "T-1", title: "T-1の題", status: "未着手", reason: "理由の文" }] });
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
+    const bodies: unknown[] = [];
+    server.use(
+      http.post("/api/comments", async ({ request }) => {
+        bodies.push(await request.json());
+        return HttpResponse.json({ id: "C-1", created: "2026-11-01T00:00:00+00:00", count: 1 }, { status: 201 });
+      }),
+    );
+    renderRoute("/?tab=tasks&id=T-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    // 実行
+    await waitFor(() => expect(within(panel).getByText("理由の文").closest("mdmark-comments")).not.toBeNull());
+    quote(within(panel).getByText("理由の文"), { quote: "理由", prefix: "", suffix: "の文" });
+    await userEvent.type(within(panel).getByRole("textbox", { name: /T-1 へのコメント/ }), "ここを直す");
+    await userEvent.click(within(panel).getByRole("button", { name: /レビューに追加/ }));
+    // 検証
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ target: "T-1", loc: { kind: "value", key: "reason", quote: "理由", prefix: "", suffix: "の文" } });
+  });
+
+  // `<mdmark-comments>` の中の選択では、選んだ箇所の起点を出さない（正常系）
+  test("detail_comments_when_selection_in_comments", async () => {
+    // 準備
+    stubRecords({ docs: [doc], bodies: { "docs/A-1.md": "<p>一行目</p><p>二行目</p>" } });
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
+    renderRoute("/?tab=docs&id=A-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    // 実行（本文の 2 行目を選ぶ）
+    select(await within(panel).findByText("二行目"));
+    // 検証
+    await waitFor(() => expect(screen.queryByRole("button", { name: "選んだ箇所にコメント" })).toBeNull());
+  });
+
+  // `<mdmark-comments>` の外の題名の選択で起点を出し、入力欄の中の選択では出さない（正常系）
   test("detail_comments_when_outside_scroller", async () => {
     // 準備
-    stubRecords({ docs: [doc], bodies: { "docs/A-1.md": '<p data-line-start="1">一行目</p><p data-line-start="3">二行目</p>' } });
+    stubRecords({ docs: [doc], bodies: { "docs/A-1.md": "<p>一行目</p><p>二行目</p>" } });
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [{ target: "A-1", loc: null, thread: null, body: "下書き" }] })));
     renderRoute("/?tab=docs&id=A-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
-    const select = (node: Node): void => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      window.getSelection()?.removeAllRanges();
-      window.getSelection()?.addRange(range);
-      node.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-    };
     const input = await within(panel).findByRole("textbox", { name: /A-1 へのコメント/ });
-    // 実行（本文の 2 行目を選ぶ）
-    select(await within(panel).findByText("二行目"));
+    // 実行（題名を選ぶ）
+    select(within(panel).getByRole("heading", { name: "A-1の題" }));
     // 検証
     expect(within(panel).getByRole("region", { name: "詳細の本文" })).not.toContainElement(input);
     expect(await screen.findByRole("button", { name: "選んだ箇所にコメント" })).toBeInTheDocument();
@@ -92,7 +134,7 @@ describe("DetailComments", () => {
     const other = { id: "A-2", title: "A-2の題", status: "下書き", body: "docs/A-2.md" };
     stubRecords({
       docs: [doc, other],
-      bodies: { "docs/A-1.md": '<p data-line-start="1">一行目</p><p data-line-start="3">二行目</p>', "docs/A-2.md": "本文" },
+      bodies: { "docs/A-1.md": "<p>一行目</p><p>二行目</p>", "docs/A-2.md": "本文" },
     });
     server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
     renderRoute("/?tab=docs&id=A-1");
@@ -113,13 +155,7 @@ describe("DetailComments", () => {
     expect(within(panel).getByRole("button", { name: "コメントの入力を開く" })).toBeInTheDocument();
     // 実行（閉じたまま A-1 の本文を選んで起点を押す）
     open("A-1");
-    const line = await within(panel).findByText("二行目");
-    const range = document.createRange();
-    range.selectNodeContents(line);
-    window.getSelection()?.removeAllRanges();
-    window.getSelection()?.addRange(range);
-    line.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-    await userEvent.click(await screen.findByRole("button", { name: "選んだ箇所にコメント" }));
+    quote(await within(panel).findByText("二行目"), { quote: "二行目", prefix: "一行目", suffix: "" });
     // 検証
     await waitFor(() => expect(stored() ?? null).toBeNull());
     expect(within(panel).getByRole("textbox", { name: /A-1 へのコメント/ })).toHaveFocus();

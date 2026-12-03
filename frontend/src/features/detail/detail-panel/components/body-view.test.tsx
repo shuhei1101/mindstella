@@ -1,6 +1,9 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
+
+import { COMMENT_MATCH_IGNORE } from "@/shared/adapters/mdmark-elements";
 
 import { cancelVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
@@ -9,6 +12,7 @@ import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-loc
 import { getLibrary } from "@/testing/libraries";
 
 import { stubRecords } from "@/testing/msw/fixtures";
+import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
@@ -122,5 +126,39 @@ describe("BodyView", () => {
     // 検証
     await waitFor(() => expect(mount.mock.calls.filter(([, options]) => options.diffMode === "open")).toHaveLength(2));
     mount.mockRestore();
+  });
+  // 本文を、その本文へのレビュー中のコメントを持つ `<mdmark-comments>` の中に描く（正常系）
+  test("body_view_when_comments", async () => {
+    // 準備
+    record();
+    const items = [
+      { id: "C-1", target: "D-1", loc: { kind: "body", quote: "決め方", prefix: "", suffix: "" }, body: "本文へ", thread: null, created: "2026-11-01T00:00:00+00:00" },
+      { id: "C-2", target: "D-1", loc: { kind: "value", key: "lead", quote: "冒頭", prefix: "", suffix: "" }, body: "値へ", thread: null, created: "2026-11-01T00:00:00+00:00" },
+      { id: "C-3", target: "D-2", loc: { kind: "body", quote: "決め方", prefix: "", suffix: "" }, body: "別の項目へ", thread: null, created: "2026-11-01T00:00:00+00:00" },
+    ];
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })));
+    // 実行
+    const { container } = renderRoute("/?tab=decisions&id=D-1");
+    // 検証
+    const scope = await waitFor(() => {
+      const found = container.querySelector<HTMLElement & { comments: { id: string }[]; externalForm: boolean; matchIgnore: string }>("[data-body-view] mdmark-comments");
+      if (found === null || found.comments.length === 0) throw new Error("コメントがまだ無い");
+      return found;
+    });
+    expect(scope.comments).toEqual([expect.objectContaining({ id: "C-1", quote: "決め方", body: "本文へ" })]);
+    expect(scope.externalForm).toBe(true);
+    expect(scope.matchIgnore).toBe(COMMENT_MATCH_IGNORE);
+    expect(scope).toHaveTextContent("決め方");
+  });
+
+  // 差分の表示では `<mdmark-comments>` で包まない（正常系）
+  test("body_view_when_diff_without_comments", async () => {
+    // 準備
+    diffRecord();
+    // 実行
+    const { container } = renderRoute("/?tab=decisions&id=D-1&diff=V-2");
+    // 検証
+    await screen.findByRole("button", { name: "原文の差分" });
+    expect(container.querySelector("[data-body-view] mdmark-comments")).toBeNull();
   });
 });

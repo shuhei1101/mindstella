@@ -1,7 +1,9 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { act, render, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { createQueryClient } from "@/app/query-client";
 import { ValueText } from "@/features/detail/detail-panel/components/value-text";
 import type { MarkdownBodyProps } from "@/shared/components/markdown-body";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
@@ -90,5 +92,30 @@ describe("ValueText の録音中の再生", () => {
     pending.reply?.(HttpResponse.json({ text: "x" }));
     await finishing;
   });
+  // 値を、そのキーへのレビュー中のコメントだけを持つ `<mdmark-comments>` の中に描く（正常系）
+  test("value_text_when_comments", async () => {
+    // 準備
+    const items = [
+      { id: "C-1", target: "T-1", loc: { kind: "value", key: "reason", quote: "理由", prefix: "", suffix: "" }, body: "理由へ", thread: null, created: "2026-11-01T00:00:00+00:00" },
+      { id: "C-2", target: "T-1", loc: { kind: "value", key: "lead", quote: "理由", prefix: "", suffix: "" }, body: "別のキーへ", thread: null, created: "2026-11-01T00:00:00+00:00" },
+      { id: "C-3", target: "T-1", loc: { kind: "body", quote: "理由", prefix: "", suffix: "" }, body: "本文へ", thread: null, created: "2026-11-01T00:00:00+00:00" },
+    ];
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items, drafts: [] })));
+    const client = createQueryClient();
+    // 実行
+    const { container } = render(
+      <QueryClientProvider client={client}>
+        <ValueText value="理由の文" commentKey="reason" index={buildIndex(DATA)} selfId="T-1" onOpen={vi.fn()} threads={null} comments />
+      </QueryClientProvider>,
+    );
+    // 検証
+    const scope = await waitFor(() => {
+      const found = container.querySelector<HTMLElement & { comments: { id: string }[]; externalForm: boolean }>("mdmark-comments");
+      if (found === null || found.comments.length === 0) throw new Error("コメントがまだ無い");
+      return found;
+    });
+    expect(scope.comments).toEqual([expect.objectContaining({ id: "C-1", body: "理由へ" })]);
+    expect(scope.externalForm).toBe(true);
+    await waitFor(() => expect(scope).toHaveTextContent("理由の文"));
+  });
 });
-

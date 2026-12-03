@@ -85,7 +85,7 @@ const Status = ({ value }: { value: unknown }) =>
 
 /** キーの値。変わっていれば前の値と今の値を並べる */
 const KeyValue = ({ name, value, keys, top }: { name: string; value: string | undefined; keys: KeyDiffs | null; top?: boolean }) =>
-  keys?.has(name) === true ? <KeyDiff was={valueText(keys.left[name])} now={valueText(keys.right[name])} /> : top === true ? <ValueText value={value} /> : <>{value}</>;
+  keys?.has(name) === true ? <KeyDiff was={valueText(keys.left[name])} now={valueText(keys.right[name])} /> : top === true ? <ValueText value={value} commentKey={name} /> : <>{value}</>;
 
 const Labelled = ({ label, name, value, keys }: { label: string; name: string; value: string | undefined; keys: KeyDiffs | null }) => {
   if ((value === undefined || value === "") && keys?.has(name) !== true) return null;
@@ -377,8 +377,8 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
   };
   // 差分の表示の間と配る書き出しは編集・確認済みを出さない
   const embedded = isEmbedded();
-  const valueLinks: ValueLinks = { index, selfId: id, onOpen: openItem, threads: embedded ? null : threadLinks.threads, onOpenThread: threadLinks.onOpenThread };
   const canEdit = point === null && !embedded;
+  const valueLinks: ValueLinks = { index, selfId: id, onOpen: openItem, threads: embedded ? null : threadLinks.threads, onOpenThread: threadLinks.onOpenThread, comments: canEdit };
   const marks: Record<string, PendingMarkKind> = {};
   const blockedIds = new Set(blockedEdits.map((entry) => entry.id));
   const blockedByKey: Record<string, BlockedEdit> = {};

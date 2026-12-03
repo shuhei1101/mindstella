@@ -10,7 +10,8 @@ import { SelectionComment } from "@/shared/components/selection-comment";
 import { focusAfterAdded, SendForm, type SendStatus } from "@/shared/components/send-form";
 import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
-import { selectionLocation } from "@/shared/core/body-links";
+import type { MdmarkCommentQuote } from "@/shared/adapters/mdmark-elements";
+import { selectionLocation, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { isChoice, commentNumber, reviewLabel, type Draft, type ReviewItem } from "@/shared/core/comments";
 import { locationLabel, type Location, type RecordIndex } from "@/shared/core/records";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
@@ -87,7 +88,9 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
       const common = range.commonAncestorContainer;
       const holder = common instanceof Element ? common : common.parentElement;
       const reviewList = holder?.closest(REVIEW_LIST_SELECTOR) ?? null;
-      if (!area.contains(common) || element.contains(common) || reviewList !== null) {
+      // `<mdmark-comments>` の中の選択は mdmark のコメントのボタンで受ける
+      const quoted = holder?.closest("mdmark-comments") ?? null;
+      if (!area.contains(common) || element.contains(common) || reviewList !== null || quoted !== null) {
         setEntry(null);
         return;
       }
@@ -115,6 +118,35 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
     flushSync(update);
     host.current?.querySelector<HTMLElement>(selector)?.focus();
   };
+  // 箇所を入力に添え、閉じていれば開いて入力欄へ移る
+  const attachLoc = (location: Location): void => {
+    focusAfter(() => {
+      if (!formOpen) writePrefs({ commentFormClosed: null });
+      setLoc(location);
+      setEntry(null);
+    }, "textarea[name=body]");
+  };
+  const attach = useRef(attachLoc);
+  useEffect(() => {
+    attach.current = attachLoc;
+  });
+
+  // 本文のスクロール領域の `<mdmark-comments>` で選んだ箇所を受け、送信元に最も近い値の欄のキーで箇所を作る
+  useEffect(() => {
+    const onQuote = (event: Event): void => {
+      const area = scroller();
+      const source = event.target;
+      if (area === null || !(source instanceof Element) || !area.contains(source)) return;
+      const { quote, prefix, suffix } = (event as CustomEvent<MdmarkCommentQuote>).detail;
+      const key = source.closest(`[${VALUE_KEY_ATTR}]`)?.getAttribute(VALUE_KEY_ATTR) ?? null;
+      attach.current(key === null ? { kind: "body", quote, prefix, suffix } : { kind: "value", key, quote, prefix, suffix });
+    };
+    // 要素の送信が泡立たなくても受けられるよう、捕捉の段階で受ける
+    document.addEventListener("mdmark-comment-quote", onQuote, true);
+    return () => {
+      document.removeEventListener("mdmark-comment-quote", onQuote, true);
+    };
+  }, [scroller]);
   const text = form.body ?? draft;
   // 音声入力（録音・文字起こし・レビュー中に溜める・すぐ送信する）。向けた先が変わっても録音は続ける
   const voice = useVoiceInput({
@@ -186,12 +218,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
           anchor={entry.anchor}
           area={entry.area}
           onOpen={() => {
-            focusAfter(() => {
-              // 閉じていれば開いて残してから、箇所を添えた入力欄へ移る
-              if (!formOpen) writePrefs({ commentFormClosed: null });
-              setLoc(entry.loc);
-              setEntry(null);
-            }, "textarea[name=body]");
+            attachLoc(entry.loc);
           }}
           onClose={() => { setEntry(null); }}
         />

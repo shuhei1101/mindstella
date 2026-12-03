@@ -86,7 +86,7 @@ const OptionCard = ({ option, before, compare, decided, mark, choose }: { option
           {option.key}
         </span>
         <div data-key={`options[${option.key}].content`} className="flex min-h-6 min-w-0 flex-1 items-center">
-          {compare && before?.content !== option.content ? <KeyDiff was={before?.content ?? null} now={option.content} /> : <ValueText value={option.content} />}
+          {compare && before?.content !== option.content ? <KeyDiff was={before?.content ?? null} now={option.content} /> : <ValueText value={option.content} commentKey={`options[${option.key}].content`} />}
         </div>
         {recommended ? (
           <span className={cn(BADGE_CLASS, "border-mark-line text-mark")}>
@@ -103,7 +103,7 @@ const OptionCard = ({ option, before, compare, decided, mark, choose }: { option
           {rows.map(({ label, field, value, was }) => (
             <div key={field} className="contents">
               <dt className="text-muted-foreground">{label}</dt>
-              <dd data-key={`options[${option.key}].${field}`}>{compare && was !== value ? <KeyDiff was={was ?? null} now={value ?? null} /> : <ValueText value={value} />}</dd>
+              <dd data-key={`options[${option.key}].${field}`}>{compare && was !== value ? <KeyDiff was={was ?? null} now={value ?? null} /> : <ValueText value={value} commentKey={`options[${option.key}].${field}`} />}</dd>
             </div>
           ))}
         </dl>

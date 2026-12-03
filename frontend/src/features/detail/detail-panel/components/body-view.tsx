@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import { getLibrary, useLibrary } from "@/shared/adapters/libraries";
+import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { BodyDiffViewSwitch, type BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { DomHost } from "@/shared/components/dom-host";
 import { blockMedia, DIAGRAM_SOURCE_ATTR, libraryNotice, linkBody, linkHeadings, renderDiagrams, renderMarkdown } from "@/shared/core/body-links";
@@ -9,6 +10,7 @@ import { BEFORE_SOURCE_ATTR, decorateDiagrams, drawHtmlBlocks, headingShift, HTM
 import { diffLineParts, type JsDiff, type VersionPair } from "@/shared/core/diff";
 import { h } from "@/shared/core/dom-parts";
 import { htmlBodyDiff } from "@/shared/core/html-body-diff";
+import { isEmbedded } from "@/shared/core/embedded";
 import { htmlFrameElement } from "@/shared/core/html-frame";
 import { decorateMarkdown, type BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
 import { bodyFormatOf, type Item, type RecordIndex } from "@/shared/core/records";
@@ -148,7 +150,13 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     <section ref={section} data-body-view className="flex flex-col gap-1">
       <h3 className="m-0 text-h2 font-semibold">{label}</h3>
       {changed && !html ? <BodyDiffViewSwitch view={view} onChange={onView} /> : null}
-      <DomHost create={create} />
+      {html || comparing || isEmbedded() ? (
+        <DomHost create={create} />
+      ) : (
+        <CommentScope id={id} valueKey={null}>
+          <DomHost create={create} />
+        </CommentScope>
+      )}
     </section>
   );
 };
