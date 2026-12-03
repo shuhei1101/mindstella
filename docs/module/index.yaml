@@ -110,6 +110,8 @@ items:
     summary: "orval の mutator。fetch で呼び、成功は本文と status を返し、失敗は AppError を投げる"
   - page: MOD-489-57.ts.yaml
     summary: "インターフェース定義『書き換えの通知』"
+  - page: MOD-786-1.ts.yaml
+    summary: プレビュー / reload-log
   - page: MOD-489-58.ts.yaml
     summary: "描画のライブラリ（mdmark・mermaid・marked・jsdiff）を、`preview/libraries.json` の配信元とバージョンから `integrity` で確かめて読む（制約「描画のライブラリ」）"
   - page: MOD-489-74.tsx.yaml

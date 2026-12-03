@@ -68,6 +68,45 @@ data_models:
       - name: plugin_dirs
         type: list[str]
         description: '`--plugin-dir` に渡すフォルダ'
+  - name: ReloadLogEntry
+    title: 読み込み直しの記録 1 件
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 音声でコメントする
+    summary: 常駐サーバーが受け付けて値を確認した記録 1 件（`frozen=True` の dataclass）。`reload-log.jsonl` の 1 行は、このプロパティに `received_at` を加えたもの
+    properties:
+      - name: page_id
+        type: str
+        description: 開いた回の ID（UUID）
+      - name: seq
+        type: int
+        description: 開いた回の中の連番（1 以上）
+      - name: at
+        type: str
+        description: ブラウザーの時計で起きた日時（受けた文字列のまま）
+      - name: event
+        type: str
+        description: 出来事の名前
+      - name: phase
+        type: Literal['recording', 'paused', 'transcribing'] | None
+        description: 出来事が起きたときの録音の段階
+      - name: recording_id
+        type: str | None
+        description: 出来事が起きたときの録音の ID
+      - name: detail
+        type: dict[str, Any]
+        description: '出来事ごとの値（大きすぎた記録は `{"truncated": True}`）'
+  - name: ReloadLogAppend
+    title: 読み込み直しの記録の追記の結果
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 音声でコメントする
+    summary: '`append_reload_log` が返却する件数（`frozen=True` の dataclass）'
+    properties:
+      - name: appended
+        type: int
+        description: 追記した件数
+      - name: duplicates
+        type: int
+        description: ファイルか同じ呼び出しの中に同じ `page_id` と `seq` の記録があり、追記しなかった件数
 constants:
   - name: STATE_DIR_NAME
     title: 状態のフォルダの名前
@@ -99,6 +138,18 @@ constants:
     usecase: MindStella のセッションを再起動する
     summary: '`workspaces/{ID}/` の下のアカウントの指定（ER 図『常駐サーバーの状態』の `account.json`）'
     value: '"account.json"'
+  - name: RELOAD_LOG_FILE
+    title: 読み込み直しの記録のファイル
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 音声でコメントする
+    summary: '`workspaces/{ID}/` の下の読み込み直しの記録（1 行 1 件の JSON）'
+    value: '"reload-log.jsonl"'
+  - name: RELOAD_LOG_SIZE_LIMIT
+    title: 読み込み直しの記録のファイルの大きさの上限
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 音声でコメントする
+    summary: '`reload-log.jsonl` の大きさの上限（バイト。[非機能要件](id:NFR-489-1#requirements[読み込み直しの記録のファイルの大きさの上限])）'
+    value: '5242880'
 functions:
   - name: state_root
     title: 状態のフォルダ
@@ -541,6 +592,83 @@ functions:
         condition: 2 つのスレッドから `set_specified_account` と `responding` の切り替えを 50 回ずつ呼ぶ
         mock: なし
         expected: '`session.json` が JSON として読め、`specified_account` が `account.json` と同じ'
+  - name: append_reload_log
+    title: 読み込み直しの記録を追記する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/state.py
+    usecase: 音声でコメントする
+    scope: public
+    summary: '`reload-log.jsonl` の鍵を取り、ファイルと同じ呼び出しの中で重複する記録を除いて追記し、`RELOAD_LOG_SIZE_LIMIT` を超えたら先頭の行から削除する'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 状態のフォルダ
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: entries
+        type: Sequence[ReloadLogEntry]
+        required: true
+        passing: positional
+        description: 追記する記録（受けた順）
+      - name: received_at
+        type: str
+        required: true
+        passing: keyword
+        description: 受け付けた日時（UTC のタイムゾーン付き ISO 8601）。全ての行に同じ値を入れる
+      - name: limit
+        type: int
+        required: false
+        default: RELOAD_LOG_SIZE_LIMIT
+        passing: keyword
+        description: ファイルの大きさの上限（バイト）。単体テストで差し替える
+    returns:
+      type: ReloadLogAppend
+      description: 追記した件数と重複の件数
+    side_effects: '`workspaces/{ID}/reload-log.jsonl` に追記する（無ければフォルダごと作る）。上限を超えたら一時ファイルから置き換える'
+    process: |-
+      1. `reload-log.jsonl` の鍵を取る（`_file_lock`。鍵を持つ間に 2〜4 をする）
+      2. ファイルの全行の `page_id` と `seq` の組を集める（無ければ空）
+         - JSON として解釈できない行・組を持たない行は、組に入れずに WARNING を出して続ける（壊れた行で以降の記録を止めない）
+      3. `entries` を順に確認し、組が集めた組か同じ呼び出しの前の記録にあれば `duplicates` に数え、無ければ `{...asdict(entry), received_at}` を `json.dumps(ensure_ascii=False, separators=(",", ":"))` の 1 行にして追記の対象にする
+      4. 追記の対象があれば、ファイルを `a` で開いて末尾に書き込む。書き込んだ後の大きさが `limit` を超えれば、超えなくなるまで先頭の行を除いた残りを `_replace_text` で置き換える
+         - `OSError` の場合、送出する（呼び出し元が 500 にする。置き換えの途中で失敗したときはファイルを前の中身のまま残す）
+      5. 件数を返却する
+    unit_tests:
+      - name: test_append_reload_log
+        case: 正常
+        summary: ファイルと同じ呼び出しの中の重複を除いて追記する
+        condition: ファイルに P の連番 1 の行がある状態で、P の連番 1・2・2・3 を指定する
+        mock: なし
+        expected: '`appended` が 2、`duplicates` が 2。ファイルが連番 1・2・3 の 3 行で、追記した行に指定した `received_at` がある'
+      - name: test_append_reload_log_when_over_limit
+        case: 正常
+        summary: 上限を超えたら先頭の行から削除する
+        condition: '`limit` を 2 行分の大きさにして、1 件ずつ 3 回呼ぶ'
+        mock: なし
+        expected: ファイルが 2 件目と 3 件目の 2 行で、大きさが `limit` 以下
+      - name: test_append_reload_log_when_broken_line
+        case: 正常
+        summary: 壊れた行があっても追記する
+        condition: ファイルの 1 行目が JSON でない状態で 1 件を指定する
+        mock: なし
+        expected: '`appended` が 1。1 行目が残り、WARNING が 1 件出る'
+      - name: test_append_reload_log_concurrent
+        case: 正常
+        summary: 並行して呼んでも重複しない
+        condition: 2 つのスレッドから同じ 20 件を同時に指定する
+        mock: なし
+        expected: ファイルが 20 行で、`appended` の合計が 20
+      - name: test_append_reload_log_when_unwritable
+        case: 異常
+        summary: 書き込めなければ OSError を送出する
+        condition: ワークスペースの状態のフォルダを読み取り専用にする
+        mock: なし
+        expected: '`OSError` を送出し、ファイルが前の中身のまま'
 notes:
   書き方: どのファイルも同じフォルダの一時ファイルに書いてから `os.replace` で置き換える。JSON は標準の `json`、`workspaces.yaml` は PyYAML で読み書きする
   ログ: |

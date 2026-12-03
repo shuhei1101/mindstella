@@ -1,0 +1,319 @@
+id: MOD-786-1
+title: プレビュー / reload-log
+visibility: internal
+lead: 録音中・文字起こし中と開いたときの出来事を、読み込み直しの記録としてブラウザーの localStorage に同期で溜め、インターフェース定義『読み込み直しの記録の受け付け』へ送信する（インターフェース定義『プレビューを開く』の制約「読み込み直しの記録」）。
+constants:
+  - name: RELOAD_LOG_KEY
+    title: 記録を溜める localStorage のキー
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: '`workspaceKey(RELOAD_LOG_KEY)` でワークスペースごとのキーにする。値は記録の配列の JSON'
+    value: "'mindstella-reload-log'"
+  - name: RELOAD_LOG_URL
+    title: 記録の送信先のパス
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: '[読み込み直しの記録の受け付け](id:IF-786-1) のパスのうち、ワークスペースのパスの頭より後ろ'
+    value: "'/api/reload-log'"
+  - name: RELOAD_LOG_BUFFER_LIMIT
+    title: 溜める記録の件数の上限
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: 超えたら先頭の記録から削除する（[非機能要件](id:NFR-489-1#requirements[ブラウザーに溜める読み込み直しの記録の件数の上限])）
+    value: '500'
+  - name: RELOAD_LOG_SEND_LIMIT
+    title: 1 回の送信の大きさの上限
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: 本文の UTF-8 のバイト数（[非機能要件](id:NFR-489-1#requirements[読み込み直しの記録の 1 回の送信の大きさの上限])）
+    value: '52428'
+  - name: RELOAD_LOG_ENTRY_LIMIT
+    title: 記録 1 件の大きさの上限
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: 記録 1 件の `JSON.stringify` の UTF-8 のバイト数（[非機能要件](id:NFR-489-1#requirements[読み込み直しの記録 1 件の大きさの上限])）
+    value: '1024'
+enums:
+  - name: ReloadLogEvent
+    title: 記録する出来事
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: 記録の `event` の値と、`detail` に入れる値（union のリテラルの型エイリアス）
+    values:
+      - value: page_open
+        title: 開いた
+        description: '`installReloadLog` を呼んだ。`detail` は `navigation`（`PerformanceNavigationTiming.type`。取れなければ null）・`previous_page_id`・`previous_event`・`previous_at`（溜めた記録のうち別の回の最後の 1 件。無ければ null）・`buffered`（溜めた件数）。音声入力の有無にかかわらず記録する'
+      - value: pagehide
+        title: ページを離れる
+        description: '`pagehide`。`detail` は `persisted`'
+      - value: pageshow
+        title: ページを表示した
+        description: '`pageshow`。`detail` は `persisted`'
+      - value: visibility_change
+        title: 表示の状態が変わった
+        description: '`visibilitychange`。`detail` は `state`（`document.visibilityState`）'
+      - value: freeze
+        title: 凍結された
+        description: '`freeze`。`detail` は `{}`'
+      - value: resume
+        title: 凍結から戻った
+        description: '`resume`。`detail` は `{}`'
+      - value: events_open
+        title: 書き換えの通知がつながった
+        description: events-client の `open`。`detail` は `{}`
+      - value: events_error
+        title: 書き換えの通知が切れた
+        description: events-client の `error`。`detail` は `ready_state`（`EventSource.readyState`）・`visibility`（`document.visibilityState`）
+      - value: events_reopen
+        title: 書き換えの通知を作り直した
+        description: events-client が EventSource を作り直した。`detail` は `reason`（`timer`・`visible`・`button`）
+      - value: recording_start
+        title: 録音を始めた
+        description: voice-store の `startVoice` で録り始めた。`detail` は `{}`
+      - value: persist_stop
+        title: 端末に残せなくなった
+        description: voice-persist の `beginPersist` が null か、`append` が `over-limit`・`failed` を最初に返却した（録音 1 回につき 1 件）。`detail` は `result`（`unavailable`・`over-limit`・`failed`）
+      - value: recording_pause
+        title: 一時停止した
+        description: '`pauseVoice`。`detail` は `elapsed`'
+      - value: recording_resume
+        title: 再開した
+        description: '`resumeVoice`。`detail` は `elapsed`'
+      - value: recording_stall
+        title: 録音が途切れた
+        description: 録音の途切れ。`detail` は `elapsed`
+      - value: recording_cancel
+        title: 録音を取り消した
+        description: '`cancelVoice`。`detail` は `phase`（取り消す前の `session.phase`）'
+      - value: restore_check
+        title: 残っている録音を探した
+        description: '`restoreVoice` が `listPersisted` を呼んだ後。`detail` は `count`（取れた件数）・`orphan`（先頭が行き先の無い録音か。無ければ null）'
+      - value: restore_open
+        title: 残っている録音の入力欄を開いた
+        description: '`openRestoredVoice`。`detail` は `{}`'
+      - value: finish_start
+        title: 文字起こしを始めた
+        description: '`finishVoice` の始め。`detail` は `from`（文字起こし前の `session.phase`）・`mounted`（`input.mounted()`）・`restored`（戻した録音か）'
+      - value: finish_end
+        title: 文字起こしを終えた
+        description: '`finishVoice` の終わり。`detail` は `kind`（返却する `VoiceResult.kind`）・`mounted`・`alive`（同じ番号の録音が残っていたか）'
+      - value: voice_discard
+        title: 録音を捨てた
+        description: '`discardVoice`・`discardReviewVoice` が録音を捨てたか、行き先の無い録音にした。`detail` は `caller`（`discard_voice`・`discard_review_voice`）・`outcome`（`abandoned`・`orphaned`）'
+      - value: orphan_transcribe_end
+        title: 行き先の無い録音の文字起こしを終えた
+        description: '`transcribeOrphanVoice` の終わり。`detail` は `transcribed`（文字を取れたか）'
+      - value: send_beacon
+        title: ページを離れる時点で送信した
+        description: '`pagehide` で `navigator.sendBeacon` を呼んだ。`detail` は `queued`（戻り値）・`count`（送信した件数）'
+data_models:
+  - name: ReloadLogEntry
+    title: 記録 1 件
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: localStorage に溜め、そのまま送信する記録 1 件。キーは [読み込み直しの記録の受け付け](id:IF-786-1) の `entries[]` と同じ
+    properties:
+      - name: page_id
+        type: string
+        description: 開いた回の ID（`installReloadLog` で `crypto.randomUUID()`）
+      - name: seq
+        type: number
+        description: 開いた回の中の 1 からの連番
+      - name: at
+        type: string
+        description: '`new Date().toISOString()`'
+      - name: event
+        type: ReloadLogEvent
+        description: 出来事
+      - name: phase
+        type: "'recording' | 'paused' | 'transcribing' | null"
+        description: 記録した時点の `ReloadLogContext.phase`
+      - name: recording_id
+        type: string | null
+        description: 記録した時点の `ReloadLogContext.recordingId`
+      - name: detail
+        type: Record<string, unknown>
+        description: '出来事ごとの値（`ReloadLogEvent` の値一覧）。`RELOAD_LOG_ENTRY_LIMIT` を超えた記録は `{truncated: true}`'
+  - name: ReloadLogContext
+    title: 記録に付ける音声入力の状態
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: '`installReloadLog` が受け取る関数が返却する、記録した時点の録音の段階と ID'
+    properties:
+      - name: phase
+        type: "'recording' | 'paused' | 'transcribing' | null"
+        description: 録音の段階。音声入力の間でなければ null
+      - name: recordingId
+        type: string | null
+        description: 録音の ID。無ければ null
+functions:
+  - name: installReloadLog
+    title: 読み込み直しの記録を始める
+    kind: 関数
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: 開いた回の ID を振って `page_open` を記録し、ページの出来事の受け取りを付けて、溜めた記録を送信する。記録の書き込み・送信の失敗は画面に出さず、送出しない
+    args:
+      - name: context
+        type: () => ReloadLogContext
+        required: true
+        description: 記録した時点の録音の段階と ID を返却する関数（voice-store の `voiceLogContext`。adapters から stores を import しないため引数で受け取る）
+    returns:
+      type: () => void
+      description: 受け取りを解除し、記録をやめる関数
+    process: |-
+      1. 開いた回の ID を `crypto.randomUUID()` で振り、連番を 0 にし、`context` をモジュールの内部に持つ（`logReload` が参照する）
+      2. `page_open` を記録する（`logReload`。`navigation` は `performance.getEntriesByType("navigation")[0]?.type ?? null`）
+      3. `window` の `pagehide`・`pageshow`・`freeze`・`resume` と `document` の `visibilitychange` を受け取り、音声入力の間だけ（`onlyDuringVoice`）それぞれの出来事を記録する
+      4. `pagehide` では、続けて溜めた記録の先頭から `RELOAD_LOG_SEND_LIMIT` に収まる分を `navigator.sendBeacon(workspacePath() + RELOAD_LOG_URL, new Blob([本文], {type: "text/plain"}))` で送信し、`send_beacon` を記録する（溜めた記録は削除しない）。溜めた記録が無いか `navigator.sendBeacon` が無ければ送信しない
+      5. `visibilitychange` で `visible` になったら `flushReloadLog` を呼ぶ
+      6. `flushReloadLog` を呼ぶ
+      7. 返却する関数は、受け取りを解除し、内部の `context` と開いた回の ID を削除する
+    unit_tests:
+      - name: test_install_reload_log
+        case: 正常
+        summary: 開いたことを前の回の最後の記録と一緒に記録し、送信する
+        condition: localStorage に別の回 P の記録 2 件を溜め、`performance.getEntriesByType` が `reload` を返却する状態で `installReloadLog` を呼ぶ
+        mock: '`performance.getEntriesByType`（`vi.spyOn`）・MSW（`POST /api/reload-log` が 200）'
+        expected: '今回の連番 1 が `page_open` で、`detail` が `navigation: reload`・`previous_page_id: P`・P の 2 件目の `event`・`at`・`buffered: 2`。送信の後に localStorage が空'
+      - name: test_install_reload_log_when_pagehide
+        case: 正常
+        summary: ページを離れる時点で sendBeacon で送信する
+        condition: '`context` が `phase: recording` を返却する状態で `installReloadLog` を呼び（MSW が 500 を返却して溜めたまま）、`pagehide`（`persisted: false`）を発火させる'
+        mock: '`navigator.sendBeacon`（`vi.stubGlobal`。true を返却する）・MSW'
+        expected: '`sendBeacon` が `/w/{ID}/api/reload-log` と `text/plain` の Blob で 1 回呼ばれ、本文の `entries` が `page_open`・`pagehide`。続けて `send_beacon`（`queued: true`・`count: 2`）が記録され、溜めた記録は 3 件'
+      - name: test_install_reload_log_when_not_voice
+        case: 正常
+        summary: 音声入力の間でなければページの出来事を記録しない
+        condition: '`context` が `phase: null` を返却する状態で `installReloadLog` を呼び、`visibilitychange`（`hidden`）と `freeze` を発火させる'
+        mock: MSW（500）
+        expected: 溜めた記録が `page_open` の 1 件だけ
+      - name: test_install_reload_log_when_visible
+        case: 正常
+        summary: 表に戻ったら送信する
+        condition: MSW を 500 から 200 に変えてから、`visibilityState` を `visible` にして `visibilitychange` を発火させる
+        mock: MSW
+        expected: '`POST /api/reload-log` が 2 回目に呼ばれ、localStorage が空'
+      - name: test_install_reload_log_when_uninstalled
+        case: 正常
+        summary: 返却した関数で受け取りを解除する
+        condition: 返却した関数を呼んだ後に `pagehide` を発火させ、`logReload` を呼ぶ
+        mock: '`navigator.sendBeacon`（`vi.stubGlobal`）・MSW'
+        expected: '`sendBeacon` が呼ばれず、溜めた記録が増えない'
+    callees:
+      - MOD-642-1#functions[workspacePath]
+  - name: logReload
+    title: 出来事を記録する
+    kind: 関数
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    summary: 記録 1 件を作り、localStorage の溜めた記録の末尾に同期で書き込む。`installReloadLog` の前と解除した後は何もしない
+    args:
+      - name: event
+        type: ReloadLogEvent
+        required: true
+        description: 出来事
+      - name: detail
+        type: Record<string, unknown>
+        required: false
+        default: '{}'
+        description: 出来事ごとの値
+      - name: options
+        type: '{onlyDuringVoice?: boolean}'
+        required: false
+        default: '{}'
+        description: '`onlyDuringVoice` が真なら、`context().phase` が null のとき記録しない'
+    returns:
+      type: void
+      description: '-'
+    process: |-
+      1. `installReloadLog` の前か解除した後なら何もしない。`onlyDuringVoice` が真で `context().phase` が null なら何もしない
+      2. 連番を 1 進め、`{page_id, seq, at, event, phase, recording_id, detail}` を作る。`TextEncoder` で `JSON.stringify` のバイト数が `RELOAD_LOG_ENTRY_LIMIT` を超えたら `detail` を `{truncated: true}` にする
+      3. localStorage の溜めた記録を取得して末尾に加え、末尾の `RELOAD_LOG_BUFFER_LIMIT` 件にして書き込む
+         - 取得した値が記録の配列の JSON でない場合、空の配列から始める
+         - localStorage を使用できない・容量を超えた場合、`console.warn` に出して何もしない（送出しない）
+    unit_tests:
+      - name: test_log_reload
+        case: 正常
+        summary: 連番と音声入力の状態を付けて溜める
+        condition: '`context` が `phase: paused`・`recordingId: R` を返却する状態で、`recording_pause`（`elapsed: 3`）と `finish_start` を記録する'
+        mock: なし（jsdom の localStorage）
+        expected: '溜めた記録の 2 件目・3 件目（1 件目は `page_open`）が連番 2・3 で、`phase: paused`・`recording_id: R`・指定した `detail`'
+      - name: test_log_reload_when_full
+        case: 正常
+        summary: 上限を超えたら先頭の記録から削除する
+        condition: '`RELOAD_LOG_BUFFER_LIMIT` 件を溜めた状態で 1 件を記録する'
+        mock: なし
+        expected: 溜めた記録が `RELOAD_LOG_BUFFER_LIMIT` 件で、先頭の 1 件が無く、末尾が今回の記録
+      - name: test_log_reload_when_entry_too_large
+        case: 正常
+        summary: 1 件の上限を超えたら detail を置き換える
+        condition: 2000 文字の値を持つ `detail` を記録する
+        mock: なし
+        expected: '溜めた記録の `detail` が `{truncated: true}`'
+      - name: test_log_reload_when_storage_fails
+        case: 異常
+        summary: localStorage に書き込めなくても送出しない
+        condition: '`localStorage.setItem` が `QuotaExceededError` を送出する状態で記録する'
+        mock: '`Storage.prototype.setItem`（`vi.spyOn`）'
+        expected: 送出せず、`console.warn` が 1 回呼ばれる
+      - name: test_log_reload_when_not_installed
+        case: 正常
+        summary: 始める前は記録しない
+        condition: '`installReloadLog` を呼ばずに記録する'
+        mock: なし
+        expected: localStorage に記録が無い
+  - name: flushReloadLog
+    title: 溜めた記録を送信する
+    kind: 関数
+    container: frontend/src/shared/adapters/reload-log.ts
+    usecase: 音声でコメントする
+    is_async: true
+    summary: 溜めた記録を先頭から `RELOAD_LOG_SEND_LIMIT` に収まる分ずつ `fetch` で送信し、200・400・415 を受けた分を削除する。それ以外の応答と送信の失敗では残して止める。送信中に呼ばれたら送信中の Promise を返却する
+    args: []
+    returns:
+      type: Promise<void>
+      description: 送信を終えたら解決する（失敗しても reject しない）
+    process: |-
+      1. 送信中なら、送信中の Promise を返却する
+      2. 溜めた記録を取得し、無ければ終える
+      3. 先頭から、`{"entries": [...]}` の UTF-8 のバイト数が `RELOAD_LOG_SEND_LIMIT` を超えない件数を取る
+      4. `fetch(workspacePath() + RELOAD_LOG_URL, {method: "POST", headers: {"Content-Type": "application/json"}, body, keepalive: true})` で送信する
+         - 200・400・415 の場合、送信した記録（`page_id` と `seq` の組）を溜めた記録から削除する（送信中に加わった記録は残す）。2 へ戻って続きを送信する
+         - それ以外の応答か `fetch` が reject した場合、残して終える（次の契機で再送信する）
+    unit_tests:
+      - name: test_flush_reload_log
+        case: 正常
+        summary: 上限に収まる分ずつ送信し、200 の分を削除する
+        condition: 1 件が約 300 バイトの記録を 300 件溜め、MSW が 200 を返却する
+        mock: MSW
+        expected: '`POST /api/reload-log` が 2 回以上呼ばれ、どの本文も `RELOAD_LOG_SEND_LIMIT` 以下。送信した記録の合計が 300 件で、localStorage が空'
+      - name: test_flush_reload_log_when_rejected
+        case: 正常
+        summary: 結果の変わらない応答では削除し、それ以外は残す
+        condition: '記録 3 件を溜める。`parametrize`: MSW が 400 / 415 / 403 / 413 / 500 / ネットワークの失敗'
+        mock: MSW
+        expected: 400・415 は localStorage が空 / 403・413・500・ネットワークの失敗は 3 件が残り、reject しない
+      - name: test_flush_reload_log_when_logged_during_send
+        case: 正常
+        summary: 送信中に加わった記録は残す
+        condition: MSW の応答を待たせている間に 1 件を記録し、200 を返却する
+        mock: MSW
+        expected: localStorage に送信中に加えた 1 件だけが残る
+      - name: test_flush_reload_log_when_called_twice
+        case: 正常
+        summary: 送信中に呼んでも同じ記録を重ねて送信しない
+        condition: 応答を待たせている間に `flushReloadLog` をもう一度呼ぶ
+        mock: MSW
+        expected: '`POST /api/reload-log` が 1 回だけ呼ばれ、2 回目の呼び出しが同じ Promise を返却する'
+    callees:
+      - MOD-642-1#functions[workspacePath]
+test_files: []
+notes:
+  単体テスト: 同じフォルダの `reload-log.test.ts` に配置する（knowledge の規約『フォルダ構成』）。jsdom の localStorage を使用し、テストごとに `localStorage.clear()` と、返却した関数での記録の終了をする
+  書き込みの時点: 出来事が起きた時点で localStorage へ同期で書き込み、ページを離れる時点の非同期の書き込みに頼らない（PoC の結論）。送信は `fetch` と `sendBeacon` の両方で届くことがあり、常駐サーバーが `page_id` と `seq` で重複を除く
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 記録を溜めて送信するモジュール（`reload-log.ts`） | localStorage・storage・log・sendBeacon・beacon・記録・送信 | 端末の保存領域に小さい値を持つストア（`theme-store.ts`・`read-changes-store.ts`）、API の呼び出し（`api-client.ts`） | 既存のストアは 1 つの値の読み書きだけで、件数の上限・送信の分割・削除の条件を持たないため新規作成する。`sendBeacon` を使用する既存のコードは無い。ワークスペースごとのキーは既存の `workspaceKey` を使用する |
+    | 記録する出来事の列挙（`ReloadLogEvent`） | event・出来事・lifecycle・pagehide | なし | 新規作成する |

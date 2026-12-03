@@ -7,7 +7,7 @@ components:
     kind: コンポーネント
     container: frontend/src/app/app.tsx
     usecase: 共通
-    summary: QueryClientProvider と RouterProvider を組み、書き換えの通知へつなぐ（書き換えの通知への接続）。配る書き出し（`isEmbedded()` が真）は書き換えの通知へつながない
+    summary: QueryClientProvider と RouterProvider を組み、書き換えの通知へつなぐ（書き換えの通知への接続）。配る書き出し（`isEmbedded()` が真）は書き換えの通知へつながない。配る書き出しでなければ、読み込み直しの記録を始め（reload-log の `installReloadLog(voiceLogContext)`）、アンマウントで返却された関数を呼ぶ
     props:
       - name: queryClient
         type: QueryClient
@@ -30,6 +30,12 @@ components:
         condition: 記録の `mindmap-data` の要素を配置する
         mock: EventSource（偽物。作られた回数を数える）
         expected: 概要の画面が描かれ、EventSource が作られない
+      - name: test_app_reload_log
+        case: 正常
+        summary: 開いたことを読み込み直しの記録に残す
+        condition: MSW で `GET /api/records` と `POST /api/reload-log`（500）を返却する
+        mock: MSW・EventSource（偽物）
+        expected: localStorage の読み込み直しの記録に `page_open` が 1 件ある。配る書き出しでは記録が無い
 notes:
   単体テスト: 同じフォルダの `app.test.tsx` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal

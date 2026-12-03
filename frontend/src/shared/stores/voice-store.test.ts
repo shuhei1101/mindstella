@@ -2,7 +2,9 @@ import { renderHook } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { installReloadLog, RELOAD_LOG_KEY, type ReloadLogEntry } from "@/shared/adapters/reload-log";
 import { formatElapsed, VOICE_STALL_MS, VOICE_TEXT } from "@/shared/core/voice";
+import { workspaceKey } from "@/shared/core/workspace-path";
 import {
   blockVoicePlayback,
   cancelVoice,
@@ -22,6 +24,7 @@ import {
   transcribeOrphanVoice,
   useVoiceMediaBlocked,
   voiceEditingOf,
+  voiceLogContext,
 } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { fakePersistHandle, persistedRecording } from "@/testing/fake-voice-persist";
@@ -945,5 +948,69 @@ describe("useVoiceMediaBlocked", () => {
     // 検証
     expect(result.current).toBe(blocked);
     await settle?.();
+  });
+});
+
+describe("voiceLogContext", () => {
+  // 段階と録音の ID を返却する（正常系）
+  test.each([
+    [null, { phase: null, recordingId: null }],
+    ["recording", { phase: "recording", recordingId: "R-1" }],
+    ["paused", { phase: "paused", recordingId: "R-1" }],
+    ["stalled", { phase: "paused", recordingId: "R-1" }],
+    ["transcribing", { phase: "transcribing", recordingId: "R-1" }],
+    ["restored", { phase: null, recordingId: "R-9" }],
+  ] as const)("voice_log_context (%s)", async (phase, expected) => {
+    // 準備（戻す録音は端末に残す録音と別の ID にする）
+    persist.listPersisted.mockResolvedValueOnce([{ recording: persistedRecording({ id: "R-9" }), release: vi.fn() }]);
+    const settle = await enterPhase(phase);
+    // 実行・検証
+    await vi.waitFor(() => expect(voiceLogContext()).toEqual(expected));
+    await settle?.();
+  });
+});
+
+describe("読み込み直しの記録", () => {
+  // 録音の操作で読み込み直しの記録を残す（正常系）
+  test("voice_store_reload_log", async () => {
+    // 準備
+    server.use(http.post("/api/reload-log", () => HttpResponse.json({}, { status: 500 })));
+    installFakeMedia();
+    installFakeWakeLock();
+    stubVoiceApi();
+    const uninstall = installReloadLog(voiceLogContext);
+    // 実行
+    await startVoice(D1);
+    pauseVoice();
+    resumeVoice();
+    const result = await finishVoice({ body: "", start: 0, end: 0, action: "insert", mounted: () => true });
+    uninstall();
+    // 検証
+    const buffered = JSON.parse(localStorage.getItem(workspaceKey(RELOAD_LOG_KEY)) ?? "[]") as ReloadLogEntry[];
+    expect(buffered.map((entry) => entry.event)).toEqual(["page_open", "recording_start", "recording_pause", "recording_resume", "finish_start", "finish_end"]);
+    expect(buffered.at(-1)?.detail).toMatchObject({ kind: result.kind });
+  });
+
+  // 端末に残せなくなった記録は録音 1 回につき 1 件だけ残す（正常系）
+  test("voice_store_reload_log_when_persist_stopped", async () => {
+    // 準備
+    server.use(http.post("/api/reload-log", () => HttpResponse.json({}, { status: 500 })));
+    const media = installFakeMedia(undefined, [192], { stopChunk: null });
+    installFakeWakeLock();
+    const handle = fakePersistHandle(["saved", "over-limit", "over-limit"]);
+    persist.beginPersist.mockResolvedValue(handle);
+    const uninstall = installReloadLog(voiceLogContext);
+    // 実行
+    await startVoice(D1);
+    media.emitChunk(new Blob(["c1"]));
+    media.emitChunk(new Blob(["c2"]));
+    media.emitChunk(new Blob(["c3"]));
+    await vi.waitFor(() => expect(handle.append).toHaveBeenCalledTimes(3));
+    uninstall();
+    // 検証
+    const buffered = JSON.parse(localStorage.getItem(workspaceKey(RELOAD_LOG_KEY)) ?? "[]") as ReloadLogEntry[];
+    const stopped = buffered.filter((entry) => entry.event === "persist_stop");
+    expect(stopped).toHaveLength(1);
+    expect(stopped[0]?.detail).toEqual({ result: "over-limit" });
   });
 });
