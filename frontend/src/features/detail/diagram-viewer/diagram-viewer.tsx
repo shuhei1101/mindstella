@@ -1,4 +1,4 @@
-// 図の拡大（画面設計『図の拡大.tsx』）。窓の端から余白を空けて重ね、外側を押すか Esc で閉じる。ホイールで拡大・縮小し、背景のドラッグで動かす。Raw で記法を出し、差分の表示の間は詳細パネルと同じ色・凡例・行の差分を出す
+// 図の拡大（画面設計『図の拡大.tsx』）。窓の端から余白を空けて重ね、外側を押すか Esc で閉じる。Mermaid の記法を持つ図は mdmark の `<mdmark-map>` で描き、記法を持たない図はホイールで拡大・縮小し、背景のドラッグで動かす。Raw で記法を出し、差分の表示の間は詳細パネルと同じ色・凡例・行の差分を出す
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
@@ -35,6 +35,9 @@ export type DiagramViewerProps = {
 
 export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes = null, framed = false, onClose }: DiagramViewerProps) => {
   const { status, library } = useLibrary("jsdiff");
+  const mdmark = useLibrary("mdmark").status;
+  // 記法を持つ図は、mdmark を読み込み終えてから `<mdmark-map>` で描く
+  const mapped = source !== null && mdmark === "ready";
   // Dialog は portal へ描くので、窓の要素を受け取ってから配置する
   const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -117,25 +120,32 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
       <DialogContent className={cn("inset-6 flex size-auto max-h-none max-w-none translate-none flex-col gap-2", framed && "df-frame")}>
         <DialogTitle className="sr-only">図の拡大</DialogTitle>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" aria-label="縮小" onClick={() => { centerZoom(1 / SCALE.button); }}>
-            −
-          </Button>
-          <span className="w-12 text-center font-mono text-small">{`${String(Math.round(view.scale * 100))}%`}</span>
-          <Button variant="ghost" size="icon" aria-label="拡大" onClick={() => { centerZoom(SCALE.button); }}>
-            ＋
-          </Button>
+          {mapped ? null : (
+            <>
+              <Button variant="ghost" size="icon" aria-label="縮小" onClick={() => { centerZoom(1 / SCALE.button); }}>
+                −
+              </Button>
+              <span className="w-12 text-center font-mono text-small">{`${String(Math.round(view.scale * 100))}%`}</span>
+              <Button variant="ghost" size="icon" aria-label="拡大" onClick={() => { centerZoom(SCALE.button); }}>
+                ＋
+              </Button>
+            </>
+          )}
           {source === null ? null : (
             <Button variant="ghost" aria-pressed={raw} className="ml-auto" onClick={() => { setRaw(!raw); }}>
               Raw
             </Button>
           )}
         </div>
-        {/* 背景のドラッグはポインターの操作で、拡大と Raw のボタンがキーボードの手段になる */}
-        { }
-        <div ref={setCanvas} hidden={raw} className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={release} onPointerCancel={release}>
+        {mapped ? (
+          <mdmark-map hidden={raw} className="min-h-0 flex-1" source={source} options={{ wheelZoom: true, unsupported: "mermaid", before: beforeSource ?? undefined }} />
+        ) : (
+          // 背景のドラッグはポインターの操作で、拡大と Raw のボタンがキーボードの手段になる
+          <div ref={setCanvas} hidden={raw} className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={release} onPointerCancel={release}>
           {/* mermaid が描いた SVG をそのまま配置する */}
-          <div ref={stage} className="absolute top-0 left-0 origin-top-left select-text" style={{ transform: `translate(${String(view.x)}px, ${String(view.y)}px) scale(${String(view.scale)})` }} dangerouslySetInnerHTML={{ __html: svg }} />
-        </div>
+            <div ref={stage} className="absolute top-0 left-0 origin-top-left select-text" style={{ transform: `translate(${String(view.x)}px, ${String(view.y)}px) scale(${String(view.scale)})` }} dangerouslySetInnerHTML={{ __html: svg }} />
+          </div>
+        )}
         {raw ? <DomHost create={createRaw} className="min-h-0 flex-1 overflow-auto" /> : null}
         {notes === null ? null : <div dangerouslySetInnerHTML={{ __html: notes }} />}
       </DialogContent>

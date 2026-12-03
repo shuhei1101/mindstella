@@ -105,7 +105,7 @@ export type MdmarkTableAttributes = {
 };
 
 /** JSX の要素に共通で指定する属性 */
-type ElementBase<T extends HTMLElement = HTMLElement> = { ref?: Ref<T>; className?: string; style?: CSSProperties; key?: string };
+type ElementBase<T extends HTMLElement = HTMLElement> = { ref?: Ref<T>; className?: string; style?: CSSProperties; key?: string; hidden?: boolean };
 
 declare module "react" {
   // eslint-disable-next-line @typescript-eslint/no-namespace -- React の JSX の型の拡張
