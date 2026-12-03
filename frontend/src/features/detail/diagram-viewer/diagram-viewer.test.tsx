@@ -19,7 +19,7 @@ describe("DiagramViewer", () => {
       return found;
     });
     expect(map.source).toBe("flowchart LR\n  A --> B");
-    expect(map.options).toEqual({ wheelZoom: true, unsupported: "mermaid", before: "flowchart LR\n  A" });
+    expect(map.options).toEqual({ wheelZoom: true, fill: true, unsupported: "mermaid", before: "flowchart LR\n  A" });
     expect(screen.getByRole("button", { name: "Raw" })).toBeInTheDocument();
   });
 

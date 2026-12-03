@@ -4,7 +4,7 @@ screen: frontend/src/features/detail/diagram-viewer/diagram-viewer.tsx
 elements:
   - name: 図
     kind: svg
-    description: mdmark の `<mdmark-map>` に図の Mermaid の記法を `source`、`options` の `wheelZoom` に `true` を指定して描いた図。map で描かない種類（`pie` など）は `options.unsupported` を `mermaid` にして mermaid の図として描く。ホイールで拡大・縮小し、背景のドラッグで動かす。図の文字は選んでコピーできる（文字の上のドラッグは動かさずに選ぶ）
+    description: mdmark の `<mdmark-map>` に図の Mermaid の記法を `source`、`options` の `wheelZoom` と `fill` に `true` を指定して描いた図。窓の高さいっぱいに広げ、図の全体を窓の幅と高さの両方に収まる倍率で描く。map で描かない種類（`pie` など）は `options.unsupported` を `mermaid` にして mermaid の図として描く。ホイールで拡大・縮小し、背景のドラッグで動かす。図の文字は選んでコピーできる（文字の上のドラッグは動かさずに選ぶ）
     io: 表示
     source: 詳細パネルの本文の図
   - name: 図の差分

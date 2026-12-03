@@ -138,7 +138,7 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
           )}
         </div>
         {mapped ? (
-          <mdmark-map hidden={raw} className="min-h-0 flex-1" source={source} options={{ wheelZoom: true, unsupported: "mermaid", before: beforeSource ?? undefined }} />
+          <mdmark-map hidden={raw} className="min-h-0 flex-1" source={source} options={{ wheelZoom: true, fill: true, unsupported: "mermaid", before: beforeSource ?? undefined }} />
         ) : (
           // 背景のドラッグはポインターの操作で、拡大と Raw のボタンがキーボードの手段になる
           <div ref={setCanvas} hidden={raw} className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden" onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={release} onPointerCancel={release}>

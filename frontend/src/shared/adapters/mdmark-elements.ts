@@ -68,6 +68,8 @@ export type MdmarkMapOptions = {
   /** 差分を出す変更前の Mermaid */
   before: string | undefined;
   wheelZoom: boolean;
+  /** 真で図の枠を要素の高さいっぱいに広げ、図の全体を幅と高さの両方で収める倍率で描く */
+  fill: boolean;
   /** map が描かない種類の図の表示 */
   unsupported: "notice" | "mermaid";
 };

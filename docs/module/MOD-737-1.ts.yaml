@@ -129,6 +129,9 @@ data_models:
       - name: unsupported
         type: "'notice' | 'mermaid'"
         description: map が描かない種類の図の表示
+      - name: fill
+        type: boolean
+        description: '`true` で図の枠を要素の高さいっぱいに広げ、図の全体を幅と高さの両方で収める倍率で描く（mdmark の shuhei1101/mdmark#876）'
   - name: MdmarkMapAttributes
     title: map の図の要素の属性
     container: frontend/src/shared/adapters/mdmark-elements.ts
