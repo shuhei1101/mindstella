@@ -111,6 +111,9 @@ data_models:
       - name: onmdmark-comment-quote
         type: '(event: CustomEvent<MdmarkCommentQuote>) => void'
         description: 選んだ箇所の送信（`mdmark-comment-quote`）の受け取り
+      - name: matchIgnore
+        type: string
+        description: 指定すると、空白とこの文字列に含む文字を本文の文字とコメントの `quote`・`prefix`・`suffix` の両方から除外してから箇所を探す（mdmark の shuhei1101/mdmark#871）
   - name: MdmarkMapOptions
     title: map の図の設定
     container: frontend/src/shared/adapters/mdmark-elements.ts
@@ -192,3 +195,9 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `mdmark-elements.ts`（mdmark の部品のカスタム要素の属性の型と JSX の要素の型） | IntrinsicElements・mdmark-view・mdmark-table・declare module・Mdmark | 『body-links』の `Mdmark`（`mount` の型）・『libraries』の `MdmarkMapConfig`・mdmark の `dist/index.d.ts` | 別途新規作成する。`body-links` の型は `mount` の呼び出しの型で JSX の要素を扱わず、mdmark の型定義は実行時に読み込むため取り込めない |
+constants:
+  - name: COMMENT_MATCH_IGNORE
+    title: 箇所を比べる前に除外する記号
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    summary: '`<mdmark-comments>` の `matchIgnore` に指定する記号。モジュール構成『locations.py』の `MARK_CHARS` と同じ値'
+    value: '"*_~`\\|#>"'

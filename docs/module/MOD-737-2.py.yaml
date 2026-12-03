@@ -116,7 +116,7 @@ functions:
       type: tuple[str, str]
       description: '`prefix` と `suffix`。見つからなければ両方とも空の文字列'
     process: |-
-      1. `kind: body` の場合、項目の `body`（`.mindstella/` からのパス）の本文を行に分ける。拡張子が `.html` なら `html.parser.HTMLParser` で文の断片を行の番号つきで集め（タグとコメントを除外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）、それ以外は行ごとに `LINE_MARKUP_PATTERNS` を並びの順に当てて `html.unescape` する
+      1. `kind: body` の場合、項目の `body`（`.mindstella/` からのパス）の本文を行に分ける。拡張子が `.html` なら `html.parser.HTMLParser` で文の断片を行の番号つきで集め（タグとコメントを除外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）、それ以外は行ごとに `LINE_MARKUP_PATTERNS` を並びの順に当てて `html.unescape` する。描いた本文の文字（mdmark の `commentText`）が数えないコードブロックの中の行と行内のコード（`` ` `` で囲んだ文字）は空にする
       2. `kind: value` の場合、`key` のパスの値（`name[{key}]` は配列のうち `key` が等しい要素。配列の値は要素を改行でつなぐ）を 1 つの行にする
       3. 行ごとに `MARK_CHARS` の文字と空白を除外してつなぎ、各行の始まりの位置を控える
       4. `text` の記号と空白を除外した文が始まる最初の位置を、本文は `start` 行の始まりから `end` 行の終わりまでの間、値は全体で探す
@@ -131,5 +131,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `loc_to_quote.migrate`（箇所を前後の文字の形式へ書き換える変換） | migrate・loc・quote・prefix・normalize・移し替え | 『locations.py』の `normalize_source`・`normalize_selected`・`LINE_MARKUP_PATTERNS`・『html_body.py』の `text_of_lines`・v0.14.0 の `choice_notes_to_threads.migrate` | 別途新規作成する。移し替えの変換はプラグインのモジュールを読まない（モジュール構成『移行』）ため、記号の除外と HTML の文の集め方を変換の中に持つ。ファイルの読み書きの構成は `choice_notes_to_threads.migrate` に合わせる |
+  比べ方: 移し替えた `prefix`・`suffix` は、空白と `MARK_CHARS` を除外した文字になる。`<mdmark-comments>` には `matchIgnore` に `COMMENT_MATCH_IGNORE`（モジュール構成『mdmark-elements』）を指定し、同じ文字を除外して比べる（shuhei1101/mdmark#871）
 test_files:
   - tests/unit/scripts/test_loc_to_quote.py
