@@ -153,7 +153,7 @@ def test_id_link(open_story: OpenStory) -> None:
     _wait_measured(page, hidden=True)
     # 検証
     assert page.get_attribute(f"{BODY} button.idlink", "title") is None
-    assert page.get_attribute(f"{BODY} button.idlink", "aria-describedby") == "term-tip"
+    assert page.get_attribute(f"{BODY} button.idlink", "aria-describedby") is None
     assert page.inner_text(f"{BODY} button.idlink") == "T-14"
     assert page.locator(f"{BODY} button.idlink").count() == 1
     assert "D-99" in page.inner_text(BODY)

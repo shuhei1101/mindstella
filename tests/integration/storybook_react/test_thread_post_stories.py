@@ -45,7 +45,7 @@ def test_user_post(open_story: OpenStory) -> None:
     assert page.inner_text(f"{POST} [data-part=body]").startswith("D-12 は案 B にしたい")
     # 本文の中の記録にある ID は、その項目を開くボタンにする
     assert page.get_attribute(f"{POST} button.idlink", "title") is None
-    assert page.get_attribute(f"{POST} button.idlink", "aria-describedby") == "term-tip"
+    assert page.get_attribute(f"{POST} button.idlink", "aria-describedby") is None
     box = page.locator(POST).bounding_box()
     assert box is not None
     assert box["x"] + box["width"] >= page.evaluate("innerWidth") * 0.5
@@ -96,7 +96,7 @@ def test_markdown_post(open_story: OpenStory) -> None:
     assert "[!NOTE]" not in text
     # 検証（段落の中の D-1 は項目を開くボタン）
     assert page.get_attribute(f"{body} > .md > p button.idlink", "title") is None
-    assert page.get_attribute(f"{body} > .md > p button.idlink", "aria-describedby") == "term-tip"
+    assert page.get_attribute(f"{body} > .md > p button.idlink", "aria-describedby") is None
     # 検証（生の HTML の `onerror` は取り除かれて動かない）
     assert page.locator(f"{body} [onerror]").count() == 0
     assert page.evaluate("window.injected !== true")
@@ -134,7 +134,7 @@ def test_thread_id_links(open_story: OpenStory) -> None:
         f"{POST} button.idlink",
         "buttons => buttons.map(b => [b.textContent, b.dataset.thread, b.dataset.post ?? null, b.getAttribute('aria-describedby')])",
     )
-    assert buttons == [["TH-2", "TH-2", None, "term-tip"], ["TH-2-3", "TH-2", "TH-2-3", "term-tip"]]
+    assert buttons == [["TH-2", "TH-2", None, None], ["TH-2-3", "TH-2", "TH-2-3", None]]
     assert "TH-99 は存在しません" in page.inner_text(f"{POST} [data-part=body]")
 
 
@@ -193,7 +193,7 @@ def test_pending(open_story: OpenStory) -> None:
     assert page.get_by_role("button", name="TH-1 への返信を修正").count() == 1
     assert page.get_by_role("button", name="TH-1 への返信を削除").count() == 1
     assert page.get_attribute(f"{POST} button.idlink", "title") is None
-    assert page.get_attribute(f"{POST} button.idlink", "aria-describedby") == "term-tip"
+    assert page.get_attribute(f"{POST} button.idlink", "aria-describedby") is None
 
 
 def test_pending_editing(open_story: OpenStory) -> None:
