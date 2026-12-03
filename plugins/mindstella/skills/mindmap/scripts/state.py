@@ -337,7 +337,12 @@ def _reload_log_keys(path: Path) -> set[tuple[str, int]]:
             record = None
         # 壊れた行: 組に入れずに続ける（以降の記録を止めない）
         if not isinstance(record, dict) or not isinstance(record.get("page_id"), str) or not isinstance(record.get("seq"), int):
-            logger.warning("mindstella.state.reload_log_broken_line", extra={"path": str(path), "line": number})
+            logger.warning(
+                "mindstella.state.reload_log_broken_line path=%s line=%d",
+                path,
+                number,
+                extra={"path": str(path), "line": number},
+            )
             continue
         keys.add((record["page_id"], record["seq"]))
     return keys

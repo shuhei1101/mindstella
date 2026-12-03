@@ -1454,7 +1454,10 @@ def reload_log_response(
             rejected += 1
             keys = sorted(raw) if isinstance(raw, dict) else []
             logger.warning(
-                "mindstella.serve.reload_log_rejected",
+                "mindstella.serve.reload_log_rejected index=%d keys=%s reason=%s",
+                index,
+                keys,
+                reason,
                 extra={"index": index, "keys": keys, "reason": reason},
             )
             continue
@@ -1479,7 +1482,11 @@ def reload_log_response(
             )
         except OSError as error:
             path = state.workspace_dir(context.state_root, context.workspace_id) / state.RELOAD_LOG_FILE
-            logger.exception("mindstella.serve.reload_log_failed", extra={"path": str(path), "reason": str(error)})
+            logger.exception(
+                "mindstella.serve.reload_log_failed path=%s",
+                path,
+                extra={"path": str(path), "reason": str(error)},
+            )
             return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, f"記録を書き込めません: {path}: {error}")
         appended = result.appended
         duplicates = result.duplicates
