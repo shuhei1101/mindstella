@@ -1,0 +1,2717 @@
+# 実装の前から通る追加のテスト
+# - body-links.test.ts selection_location_when_across_values: 値をまたぐ選択は今の selectionLocation（frontend/src/shared/core/body-links.ts:457, 70e77f0c）も null を返す
+# - records.test.ts location_label: title: 値の見出しは今の locationLabel（frontend/src/shared/core/records.ts:441, 70e77f0c）も「タイトル」を返す
+
+# TL-1 単体テスト（バックエンド）
+$ python3 -m pytest tests/unit -q -p no:cacheprovider --basetemp=/tmp/ut742_tmp/bt
+........................................................................ [  3%]
+........................................................................ [  7%]
+........................................................................ [ 10%]
+........................................................................ [ 14%]
+.............................................................F...F...... [ 18%]
+FF......F........F....F............F..F...........F..................... [ 21%]
+........................................................................ [ 25%]
+........................................................................ [ 29%]
+........................................................................ [ 32%]
+.................................................................EEEEEFF [ 36%]
+.......FFFFFFFFFFFFFFFFFFFFF............................................ [ 40%]
+........................................................................ [ 43%]
+........................................................................ [ 47%]
+........................................................................ [ 51%]
+.........................s.............................................. [ 54%]
+........................................................................ [ 58%]
+........................................................................ [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+........................................................................ [ 76%]
+........................................................................ [ 80%]
+........................................................................ [ 83%]
+........................................................................ [ 87%]
+.............F.......................................................... [ 91%]
+........................................................................ [ 94%]
+........................................................................ [ 98%]
+..............................                                           [100%]
+==================================== ERRORS ====================================
+________________________ ERROR at setup of test_migrate ________________________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def loc_to_quote(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location("migration_v0_14_0_loc_to_quote", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_loc_to_quote.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7464d5aa86e0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+________________ ERROR at setup of test_migrate_when_same_text _________________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def loc_to_quote(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location("migration_v0_14_0_loc_to_quote", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_loc_to_quote.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7464d57af8c0>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+________________ ERROR at setup of test_migrate_when_html_body _________________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def loc_to_quote(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location("migration_v0_14_0_loc_to_quote", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_loc_to_quote.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7464d5aaa120>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+________________ ERROR at setup of test_migrate_when_converted _________________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def loc_to_quote(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location("migration_v0_14_0_loc_to_quote", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_loc_to_quote.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7464d5aa8e30>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+_______________ ERROR at setup of test_migrate_when_invalid_yaml _______________
+
+scripts_dir = PosixPath('/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/scripts')
+
+    @pytest.fixture
+    def loc_to_quote(scripts_dir: Path) -> ModuleType:
+        """バージョンのフォルダにある変換のスクリプトを、`call` と同じように場所から読み込んで返却する。"""
+        path = scripts_dir.parent / SCRIPT_PATH
+        spec = importlib.util.spec_from_file_location("migration_v0_14_0_loc_to_quote", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+>       spec.loader.exec_module(module)
+
+tests/unit/scripts/test_loc_to_quote.py:35: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+<frozen importlib._bootstrap_external>:995: in exec_module
+    ???
+<frozen importlib._bootstrap_external>:1132: in get_code
+    ???
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <_frozen_importlib_external.SourceFileLoader object at 0x7464d5aa9b80>
+path = '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+>   ???
+E   FileNotFoundError: [Errno 2] No such file or directory: '/home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements/plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py'
+
+<frozen importlib._bootstrap_external>:1190: FileNotFoundError
+=================================== FAILURES ===================================
+____________ test_add_comment_when_location_and_no_target[location] ____________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5bb2de0>
+make_item = <function make_item.<locals>._make at 0x7464d5bb3240>
+data = {'target': 'A-1', 'loc': {'kind': 'body', 'quote': '言い換えたい文', 'prefix': '1 行目', 'suffix': '3 行目'}, 'body': 'ここは言い換える'}
+expected_target = 'A-1'
+expected_loc = {'kind': 'body', 'quote': '言い換えたい文', 'prefix': '1 行目', 'suffix': '3 行目'}
+
+    @pytest.mark.parametrize(
+        ("data", "expected_target", "expected_loc"),
+        [
+            pytest.param(
+                {"target": "A-1", "loc": LINE2_LOC, "body": "ここは言い換える"},
+                "A-1",
+                LINE2_LOC,
+                id="location",
+            ),
+            pytest.param({"body": "全体に目を通した"}, None, None, id="no_target"),
+        ],
+    )
+    def test_add_comment_when_location_and_no_target(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        data: dict[str, Any],
+        expected_target: str | None,
+        expected_loc: dict[str, Any] | None,
+    ) -> None:
+        """箇所を持つコメントと項目を指さないコメントを溜める（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
+        # 実行
+>       comment, _count = comments.add_comment(root, data, now=_fixed_now)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_comments.py:347: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:260: in add_comment
+    parsed = _parse_comment_input(data)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:573: in _parse_comment_input
+    target, loc, thread = _parse_destination(data)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:623: in _parse_destination
+    loc = parse_location(data["loc"])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'kind': 'body', 'quote': '言い換えたい文', 'prefix': '1 行目', 'suffix': '3 行目'}
+
+    def parse_location(value: Any) -> Location:
+        """要求の `loc` の構造を確認し、`Location` にする。"""
+        # オブジェクトでない
+        if not isinstance(value, dict):
+            raise CommentInvalidError("loc: オブジェクトで渡してください")
+        kind = value.get("kind")
+        start = end = key = None
+        if kind == "body":
+            start, end = value.get("start"), value.get("end")
+            # 行が 1 以上の整数でない（真偽値は整数として扱わない）
+            for name, line in (("start", start), ("end", end)):
+                if isinstance(line, bool) or not isinstance(line, int) or line < 1:
+>                   raise CommentInvalidError(f"loc.{name}: 1 以上の整数で渡してください")
+E                   errors.CommentInvalidError: loc.start: 1 以上の整数で渡してください
+
+plugins/mindstella/skills/mindmap/scripts/locations.py:64: CommentInvalidError
+________________ test_add_comment_when_rejected[location_stale] ________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5c649a0>
+make_item = <function make_item.<locals>._make at 0x7464d5c66200>
+make_comment = <function make_comment.<locals>._make at 0x7464d5c65c60>
+write_comments = <function write_comments.<locals>._write at 0x7464d5c64a40>
+data = {'target': 'A-1', 'loc': {'kind': 'body', 'quote': '本文に無い文', 'prefix': '', 'suffix': ''}, 'body': '本文'}
+expected_error = <class 'errors.CommentConflictError'>
+
+    @pytest.mark.parametrize(
+        ("data", "expected_error"),
+        [
+            pytest.param({"target": "D-99", "body": "本文"}, ItemNotFoundError, id="target_missing"),
+            pytest.param(
+                {
+                    "target": "A-1",
+                    "loc": MISSING_LOC,
+                    "body": "本文",
+                },
+                CommentConflictError,
+                id="location_stale",
+            ),
+            pytest.param(
+                {"id": "C-1", "created": DEFAULT_TIMESTAMP, "target": "D-1", "body": "本文"},
+                CommentConflictError,
+                id="restore_existing_id",
+            ),
+            pytest.param(
+                {"id": "C-9", "created": DEFAULT_TIMESTAMP, "target": "D-1", "body": "本文"},
+                CommentConflictError,
+                id="restore_beyond_seq",
+            ),
+        ],
+    )
+    def test_add_comment_when_rejected(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_comment: MakeComment,
+        write_comments: WriteComments,
+        data: dict[str, Any],
+        expected_error: type[MindmapError],
+    ) -> None:
+        """無い項目・合わない箇所・使用できない ID は溜めない（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
+        write_comments(root, make_comment("C-1"), seq=3)
+        before = (root / RECORD_DIR / "comments.yaml").read_bytes()
+        # 実行・検証
+        with pytest.raises(expected_error):
+>           comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:426: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:260: in add_comment
+    parsed = _parse_comment_input(data)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:573: in _parse_comment_input
+    target, loc, thread = _parse_destination(data)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:623: in _parse_destination
+    loc = parse_location(data["loc"])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'kind': 'body', 'quote': '本文に無い文', 'prefix': '', 'suffix': ''}
+
+    def parse_location(value: Any) -> Location:
+        """要求の `loc` の構造を確認し、`Location` にする。"""
+        # オブジェクトでない
+        if not isinstance(value, dict):
+            raise CommentInvalidError("loc: オブジェクトで渡してください")
+        kind = value.get("kind")
+        start = end = key = None
+        if kind == "body":
+            start, end = value.get("start"), value.get("end")
+            # 行が 1 以上の整数でない（真偽値は整数として扱わない）
+            for name, line in (("start", start), ("end", end)):
+                if isinstance(line, bool) or not isinstance(line, int) or line < 1:
+>                   raise CommentInvalidError(f"loc.{name}: 1 以上の整数で渡してください")
+E                   errors.CommentInvalidError: loc.start: 1 以上の整数で渡してください
+
+plugins/mindstella/skills/mindmap/scripts/locations.py:64: CommentInvalidError
+__________________________ test_update_comment[body] ___________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5c65b20>
+make_item = <function make_item.<locals>._make at 0x7464d5c660c0>
+make_comment = <function make_comment.<locals>._make at 0x7464d5c66b60>
+write_comments = <function write_comments.<locals>._write at 0x7464d5c65120>
+comment_id = 'C-1', data = {'body': ' 案 A に決める '}
+expected_items = [{'id': 'C-1', 'target': 'D-1', 'body': '案 A に決める', 'created': '2026-10-01T00:00:00+00:00'}, {'id': 'C-2', 'target': 'A-1', 'loc': {'kind': 'body', 'quote': '言い換えたい文', 'prefix': '1 行目', 'suffix': '3 行目'}, 'body': 'C-2の本文', ...}]
+
+    @pytest.mark.parametrize(
+        ("comment_id", "data", "expected_items"),
+        [
+            pytest.param(
+                "C-1",
+                {"body": " 案 A に決める "},
+                [
+                    {
+                        "id": "C-1",
+                        "target": "D-1",
+                        "body": "案 A に決める",
+                        "created": DEFAULT_TIMESTAMP,
+                    },
+                    {
+                        "id": "C-2",
+                        "target": "A-1",
+                        "loc": LINE2_LOC,
+                        "body": "C-2の本文",
+                        "created": DEFAULT_TIMESTAMP,
+                    },
+                ],
+                id="body",
+            ),
+            pytest.param(
+                "C-2",
+                {"loc": None},
+                [
+                    {
+                        "id": "C-1",
+                        "target": "D-1",
+                        "body": "C-1の本文",
+                        "created": DEFAULT_TIMESTAMP,
+                    },
+                    {
+                        "id": "C-2",
+                        "target": "A-1",
+                        "body": "C-2の本文",
+                        "created": DEFAULT_TIMESTAMP,
+                    },
+                ],
+                id="detach_location",
+            ),
+        ],
+    )
+    def test_update_comment(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_comment: MakeComment,
+        write_comments: WriteComments,
+        comment_id: str,
+        data: dict[str, Any],
+        expected_items: list[dict[str, Any]],
+    ) -> None:
+        """本文を修正する・箇所を解除（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
+        write_comments(
+            root, make_comment("C-1"), make_comment("C-2", target="A-1", loc=LINE2_LOC), seq=2
+        )
+        # 実行
+>       result = comments.update_comment(root, comment_id, data)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_comments.py:563: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:354: in update_comment
+    current = load_comments(root)
+              ^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:192: in load_comments
+    value = read_validated(records_root(root) / COMMENTS_FILE, COMMENTS_SCHEMA)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/tmp/ut742_tmp/bt/test_update_comment_body_0/workspace/.mindstella/comments.yaml')
+schema_name = 'comments.schema.json'
+
+    def read_validated(path: Path, schema_name: str) -> Any | None:
+        """YAML を読み込んでスキーマと突き合わせる（ファイルが無ければ None）。"""
+        # ファイルが無い: 0 件として扱う
+        if not path.is_file():
+            return None
+        try:
+            value = load_yaml_text(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            # YAML として読み込めない: 全体の問題として送信する
+            reason = " ".join(str(error).split())
+            raise SchemaMismatchError(
+                [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
+            ) from error
+        schema = json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))
+        errors = sorted(
+            Draft202012Validator(schema).iter_errors(value),
+            key=lambda error: [str(part) for part in error.absolute_path],
+        )
+        # スキーマに合わない: 合わない箇所ごとの行を持って送信する
+        if errors:
+>           raise SchemaMismatchError(
+                [
+                    f"{path.name}: {format_path(error.absolute_path)}: {error.message}"
+                    for error in errors
+                ]
+            )
+E           errors.SchemaMismatchError: スキーマに合いません
+
+plugins/mindstella/skills/mindmap/scripts/comments.py:850: SchemaMismatchError
+_____________________ test_update_comment[detach_location] _____________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5c66ac0>
+make_item = <function make_item.<locals>._make at 0x7464d5c651c0>
+make_comment = <function make_comment.<locals>._make at 0x7464d5c66fc0>
+write_comments = <function write_comments.<locals>._write at 0x7464d5c67420>
+comment_id = 'C-2', data = {'loc': None}
+expected_items = [{'id': 'C-1', 'target': 'D-1', 'body': 'C-1の本文', 'created': '2026-10-01T00:00:00+00:00'}, {'id': 'C-2', 'target': 'A-1', 'body': 'C-2の本文', 'created': '2026-10-01T00:00:00+00:00'}]
+
+    @pytest.mark.parametrize(
+        ("comment_id", "data", "expected_items"),
+        [
+            pytest.param(
+                "C-1",
+                {"body": " 案 A に決める "},
+                [
+                    {
+                        "id": "C-1",
+                        "target": "D-1",
+                        "body": "案 A に決める",
+                        "created": DEFAULT_TIMESTAMP,
+                    },
+                    {
+                        "id": "C-2",
+                        "target": "A-1",
+                        "loc": LINE2_LOC,
+                        "body": "C-2の本文",
+                        "created": DEFAULT_TIMESTAMP,
+                    },
+                ],
+                id="body",
+            ),
+            pytest.param(
+                "C-2",
+                {"loc": None},
+                [
+                    {
+                        "id": "C-1",
+                        "target": "D-1",
+                        "body": "C-1の本文",
+                        "created": DEFAULT_TIMESTAMP,
+                    },
+                    {
+                        "id": "C-2",
+                        "target": "A-1",
+                        "body": "C-2の本文",
+                        "created": DEFAULT_TIMESTAMP,
+                    },
+                ],
+                id="detach_location",
+            ),
+        ],
+    )
+    def test_update_comment(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_comment: MakeComment,
+        write_comments: WriteComments,
+        comment_id: str,
+        data: dict[str, Any],
+        expected_items: list[dict[str, Any]],
+    ) -> None:
+        """本文を修正する・箇所を解除（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
+        write_comments(
+            root, make_comment("C-1"), make_comment("C-2", target="A-1", loc=LINE2_LOC), seq=2
+        )
+        # 実行
+>       result = comments.update_comment(root, comment_id, data)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_comments.py:563: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:354: in update_comment
+    current = load_comments(root)
+              ^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:192: in load_comments
+    value = read_validated(records_root(root) / COMMENTS_FILE, COMMENTS_SCHEMA)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/tmp/ut742_tmp/bt/test_update_comment_detach_loc0/workspace/.mindstella/comments.yaml')
+schema_name = 'comments.schema.json'
+
+    def read_validated(path: Path, schema_name: str) -> Any | None:
+        """YAML を読み込んでスキーマと突き合わせる（ファイルが無ければ None）。"""
+        # ファイルが無い: 0 件として扱う
+        if not path.is_file():
+            return None
+        try:
+            value = load_yaml_text(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            # YAML として読み込めない: 全体の問題として送信する
+            reason = " ".join(str(error).split())
+            raise SchemaMismatchError(
+                [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
+            ) from error
+        schema = json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))
+        errors = sorted(
+            Draft202012Validator(schema).iter_errors(value),
+            key=lambda error: [str(part) for part in error.absolute_path],
+        )
+        # スキーマに合わない: 合わない箇所ごとの行を持って送信する
+        if errors:
+>           raise SchemaMismatchError(
+                [
+                    f"{path.name}: {format_path(error.absolute_path)}: {error.message}"
+                    for error in errors
+                ]
+            )
+E           errors.SchemaMismatchError: スキーマに合いません
+
+plugins/mindstella/skills/mindmap/scripts/comments.py:850: SchemaMismatchError
+_______________________________ test_save_draft ________________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5c665c0>
+make_item = <function make_item.<locals>._make at 0x7464d5c66d40>
+make_draft = <function make_draft.<locals>._make at 0x7464d5c663e0>
+write_drafts = <function write_drafts.<locals>._write at 0x7464d5c67ba0>
+
+    def test_save_draft(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_draft: MakeDraft,
+        write_drafts: WriteDrafts,
+    ) -> None:
+        """向けた先ごとに上書きする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        located = make_draft(target="D-1", loc=LINE2_LOC, body="箇所の下書き")
+        write_drafts(root, make_draft(target="D-1", body="案 A に"), located)
+        # 実行
+>       comments.save_draft(root, {"target": "D-1", "body": "案 B も見たい"}, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:647: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:412: in save_draft
+    for draft in load_drafts(root)
+                 ^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:213: in load_drafts
+    value = read_validated(records_root(root) / DRAFTS_FILE, DRAFTS_SCHEMA)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/tmp/ut742_tmp/bt/test_save_draft0/workspace/.mindstella/drafts.yaml')
+schema_name = 'drafts.schema.json'
+
+    def read_validated(path: Path, schema_name: str) -> Any | None:
+        """YAML を読み込んでスキーマと突き合わせる（ファイルが無ければ None）。"""
+        # ファイルが無い: 0 件として扱う
+        if not path.is_file():
+            return None
+        try:
+            value = load_yaml_text(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            # YAML として読み込めない: 全体の問題として送信する
+            reason = " ".join(str(error).split())
+            raise SchemaMismatchError(
+                [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
+            ) from error
+        schema = json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))
+        errors = sorted(
+            Draft202012Validator(schema).iter_errors(value),
+            key=lambda error: [str(part) for part in error.absolute_path],
+        )
+        # スキーマに合わない: 合わない箇所ごとの行を持って送信する
+        if errors:
+>           raise SchemaMismatchError(
+                [
+                    f"{path.name}: {format_path(error.absolute_path)}: {error.message}"
+                    for error in errors
+                ]
+            )
+E           errors.SchemaMismatchError: スキーマに合いません
+
+plugins/mindstella/skills/mindmap/scripts/comments.py:850: SchemaMismatchError
+______________________________ test_send_comments ______________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5c64a40>
+make_item = <function make_item.<locals>._make at 0x7464d5c677e0>
+make_comment = <function make_comment.<locals>._make at 0x7464d5c66de0>
+write_comments = <function write_comments.<locals>._write at 0x7464d5c64cc0>
+
+    def test_send_comments(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_comment: MakeComment,
+        write_comments: WriteComments,
+    ) -> None:
+        """チェックしたものだけを溜めた順に送信し、新規スレッドを起動する（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
+        no_target = make_comment("C-3")
+        del no_target["target"]
+        write_comments(
+            root,
+            make_comment("C-1"),
+            make_comment("C-2", target="A-1", loc=LINE2_LOC),
+            no_target,
+        )
+        decisions_before = (root / RECORD_DIR / "decisions.yaml").read_bytes()
+        docs_before = (root / RECORD_DIR / "docs.yaml").read_bytes()
+        # 実行
+>       sent, sent_comments = comments.send_comments(root, {"ids": ["C-2", "C-1"]}, now=_fixed_now)
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_comments.py:775: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:431: in send_comments
+    current = load_comments(root)
+              ^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:192: in load_comments
+    value = read_validated(records_root(root) / COMMENTS_FILE, COMMENTS_SCHEMA)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/tmp/ut742_tmp/bt/test_send_comments0/workspace/.mindstella/comments.yaml')
+schema_name = 'comments.schema.json'
+
+    def read_validated(path: Path, schema_name: str) -> Any | None:
+        """YAML を読み込んでスキーマと突き合わせる（ファイルが無ければ None）。"""
+        # ファイルが無い: 0 件として扱う
+        if not path.is_file():
+            return None
+        try:
+            value = load_yaml_text(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            # YAML として読み込めない: 全体の問題として送信する
+            reason = " ".join(str(error).split())
+            raise SchemaMismatchError(
+                [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
+            ) from error
+        schema = json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))
+        errors = sorted(
+            Draft202012Validator(schema).iter_errors(value),
+            key=lambda error: [str(part) for part in error.absolute_path],
+        )
+        # スキーマに合わない: 合わない箇所ごとの行を持って送信する
+        if errors:
+>           raise SchemaMismatchError(
+                [
+                    f"{path.name}: {format_path(error.absolute_path)}: {error.message}"
+                    for error in errors
+                ]
+            )
+E           errors.SchemaMismatchError: スキーマに合いません
+
+plugins/mindstella/skills/mindmap/scripts/comments.py:850: SchemaMismatchError
+________________________ test_send_comments_when_stale _________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5c65120>
+make_item = <function make_item.<locals>._make at 0x7464d5c65800>
+make_comment = <function make_comment.<locals>._make at 0x7464d5c65bc0>
+make_thread = <function make_thread.<locals>._make at 0x7464d5c67600>
+write_comments = <function write_comments.<locals>._write at 0x7464d5c660c0>
+write_threads = <function write_threads.<locals>._write at 0x7464d5c667a0>
+
+    def test_send_comments_when_stale(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_comment: MakeComment,
+        make_thread: MakeThread,
+        write_comments: WriteComments,
+        write_threads: WriteThreads,
+    ) -> None:
+        """送信できないコメントを全て返却し、何も送信しない（異常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": "1 行目\n2 行目\n3 行目"}
+        )
+        write_threads(root, make_thread("TH-2", status="closed"))
+        write_comments(
+            root,
+            make_comment("C-1"),
+            make_comment("C-2", target="A-1", loc=MISSING_LOC),
+            make_comment("C-3", target="D-9"),
+            _reply_comment("C-4", "TH-2"),
+            _reply_comment("C-5", "TH-9"),
+        )
+        comments_before = (root / RECORD_DIR / "comments.yaml").read_bytes()
+        threads_before = (root / RECORD_DIR / "threads.yaml").read_bytes()
+        # 実行・検証
+        with pytest.raises(CommentConflictError) as exc_info:
+>           comments.send_comments(root, {"ids": ["C-1", "C-2", "C-3", "C-4", "C-5"]}, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:875: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:431: in send_comments
+    current = load_comments(root)
+              ^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:192: in load_comments
+    value = read_validated(records_root(root) / COMMENTS_FILE, COMMENTS_SCHEMA)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+path = PosixPath('/tmp/ut742_tmp/bt/test_send_comments_when_stale0/workspace/.mindstella/comments.yaml')
+schema_name = 'comments.schema.json'
+
+    def read_validated(path: Path, schema_name: str) -> Any | None:
+        """YAML を読み込んでスキーマと突き合わせる（ファイルが無ければ None）。"""
+        # ファイルが無い: 0 件として扱う
+        if not path.is_file():
+            return None
+        try:
+            value = load_yaml_text(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            # YAML として読み込めない: 全体の問題として送信する
+            reason = " ".join(str(error).split())
+            raise SchemaMismatchError(
+                [f"{path.name}: {WHOLE_PATH}: YAML として読めません: {reason}"]
+            ) from error
+        schema = json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))
+        errors = sorted(
+            Draft202012Validator(schema).iter_errors(value),
+            key=lambda error: [str(part) for part in error.absolute_path],
+        )
+        # スキーマに合わない: 合わない箇所ごとの行を持って送信する
+        if errors:
+>           raise SchemaMismatchError(
+                [
+                    f"{path.name}: {format_path(error.absolute_path)}: {error.message}"
+                    for error in errors
+                ]
+            )
+E           errors.SchemaMismatchError: スキーマに合いません
+
+plugins/mindstella/skills/mindmap/scripts/comments.py:850: SchemaMismatchError
+______ test_parse_comment_input_when_invalid[thread_with_target_and_loc] _______
+
+data = {'thread': 'TH-1', 'target': 'D-1', 'loc': {'kind': 'body', 'quote': '言い換えたい文', 'prefix': '1 行目', 'suffix': '3 行目'}, 'body': 'x'}
+expected_key = 'thread'
+
+    @pytest.mark.parametrize(
+        ("data", "expected_key"),
+        [
+            pytest.param({"target": "D-1"}, "body", id="body_missing"),
+            pytest.param({"body": "  "}, "body", id="body_blank"),
+            pytest.param({"body": "あ" * (MAX_BODY_CHARS + 1)}, "body", id="body_too_long"),
+            pytest.param({"body": 1}, "body", id="body_not_string"),
+            pytest.param({"target": 1, "body": "x"}, "target", id="target_not_string"),
+            pytest.param({"loc": LINE2_LOC, "body": "x"}, "target", id="loc_without_target"),
+            pytest.param({"id": "C-2", "body": "x"}, "created", id="id_without_created"),
+            pytest.param(
+                {"id": "X-1", "created": DEFAULT_TIMESTAMP, "body": "x"}, "id", id="id_wrong_form"
+            ),
+            pytest.param({"thread": 1, "body": "x"}, "thread", id="thread_not_string"),
+            pytest.param(
+                {"thread": "TH-1", "target": "D-1", "body": "x"}, "thread", id="thread_with_target"
+            ),
+            pytest.param(
+                {"thread": "TH-1", "target": "D-1", "loc": LINE2_LOC, "body": "x"},
+                "thread",
+                id="thread_with_target_and_loc",
+            ),
+            pytest.param({"target": "D-1", "choice": "B"}, "choice", id="choice_not_object"),
+            pytest.param({"choice": {"key": "B"}}, "choice", id="choice_without_target"),
+            pytest.param(
+                {"target": "A-1", "loc": LINE2_LOC, "choice": {"key": "B"}},
+                "choice",
+                id="choice_with_loc",
+            ),
+            pytest.param({"thread": "TH-1", "choice": {"key": "B"}}, "choice", id="choice_with_thread"),
+            pytest.param(
+                {"target": "D-1", "choice": {"key": "B"}, "body": "x"}, "body", id="choice_with_body"
+            ),
+        ],
+    )
+    def test_parse_comment_input_when_invalid(data: dict[str, Any], expected_key: str) -> None:
+        """構造の誤りを取得する（異常系）。"""
+        # 実行・検証
+        with pytest.raises(CommentInvalidError) as exc_info:
+            comments._parse_comment_input(data)
+>       assert str(exc_info.value).startswith(expected_key)
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 0x7464d583d840>('thread')
+E        +    where <built-in method startswith of str object at 0x7464d583d840> = 'loc.start: 1 以上の整数で渡してください'.startswith
+E        +      where 'loc.start: 1 以上の整数で渡してください' = str(CommentInvalidError('loc.start: 1 以上の整数で渡してください'))
+E        +        where CommentInvalidError('loc.start: 1 以上の整数で渡してください') = <ExceptionInfo CommentInvalidError('loc.start: 1 以上の整数で渡してください') tblen=4>.value
+
+tests/unit/scripts/test_comments.py:978: AssertionError
+____________ test_parse_comment_input_when_invalid[choice_with_loc] ____________
+
+data = {'target': 'A-1', 'loc': {'kind': 'body', 'quote': '言い換えたい文', 'prefix': '1 行目', 'suffix': '3 行目'}, 'choice': {'key': 'B'}}
+expected_key = 'choice'
+
+    @pytest.mark.parametrize(
+        ("data", "expected_key"),
+        [
+            pytest.param({"target": "D-1"}, "body", id="body_missing"),
+            pytest.param({"body": "  "}, "body", id="body_blank"),
+            pytest.param({"body": "あ" * (MAX_BODY_CHARS + 1)}, "body", id="body_too_long"),
+            pytest.param({"body": 1}, "body", id="body_not_string"),
+            pytest.param({"target": 1, "body": "x"}, "target", id="target_not_string"),
+            pytest.param({"loc": LINE2_LOC, "body": "x"}, "target", id="loc_without_target"),
+            pytest.param({"id": "C-2", "body": "x"}, "created", id="id_without_created"),
+            pytest.param(
+                {"id": "X-1", "created": DEFAULT_TIMESTAMP, "body": "x"}, "id", id="id_wrong_form"
+            ),
+            pytest.param({"thread": 1, "body": "x"}, "thread", id="thread_not_string"),
+            pytest.param(
+                {"thread": "TH-1", "target": "D-1", "body": "x"}, "thread", id="thread_with_target"
+            ),
+            pytest.param(
+                {"thread": "TH-1", "target": "D-1", "loc": LINE2_LOC, "body": "x"},
+                "thread",
+                id="thread_with_target_and_loc",
+            ),
+            pytest.param({"target": "D-1", "choice": "B"}, "choice", id="choice_not_object"),
+            pytest.param({"choice": {"key": "B"}}, "choice", id="choice_without_target"),
+            pytest.param(
+                {"target": "A-1", "loc": LINE2_LOC, "choice": {"key": "B"}},
+                "choice",
+                id="choice_with_loc",
+            ),
+            pytest.param({"thread": "TH-1", "choice": {"key": "B"}}, "choice", id="choice_with_thread"),
+            pytest.param(
+                {"target": "D-1", "choice": {"key": "B"}, "body": "x"}, "body", id="choice_with_body"
+            ),
+        ],
+    )
+    def test_parse_comment_input_when_invalid(data: dict[str, Any], expected_key: str) -> None:
+        """構造の誤りを取得する（異常系）。"""
+        # 実行・検証
+        with pytest.raises(CommentInvalidError) as exc_info:
+            comments._parse_comment_input(data)
+>       assert str(exc_info.value).startswith(expected_key)
+E       AssertionError: assert False
+E        +  where False = <built-in method startswith of str object at 0x7464d583c340>('choice')
+E        +    where <built-in method startswith of str object at 0x7464d583c340> = 'loc.start: 1 以上の整数で渡してください'.startswith
+E        +      where 'loc.start: 1 以上の整数で渡してください' = str(CommentInvalidError('loc.start: 1 以上の整数で渡してください'))
+E        +        where CommentInvalidError('loc.start: 1 以上の整数で渡してください') = <ExceptionInfo CommentInvalidError('loc.start: 1 以上の整数で渡してください') tblen=4>.value
+
+tests/unit/scripts/test_comments.py:978: AssertionError
+___________________ test_send_now_when_conflict[loc-missing] ___________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d57b82c0>
+make_item = <function make_item.<locals>._make at 0x7464d57b9b20>
+make_thread = <function make_thread.<locals>._make at 0x7464d57b9620>
+write_threads = <function write_threads.<locals>._write at 0x7464d57b8d60>
+data = {'target': 'A-1', 'loc': {'kind': 'body', 'quote': '本文に無い文', 'prefix': '', 'suffix': ''}, 'body': 'x'}
+message = '本文'
+
+    @pytest.mark.parametrize(
+        ("data", "message"),
+        [
+            pytest.param({"target": "D-9", "body": "x"}, "D-9", id="missing-item"),
+            pytest.param({"thread": "TH-1", "body": "x"}, "クローズ", id="closed-thread"),
+            pytest.param({"thread": "TH-9", "body": "x"}, "TH-9", id="missing-thread"),
+            pytest.param(
+                {
+                    "target": "A-1",
+                    "loc": MISSING_LOC,
+                    "body": "x",
+                },
+                "本文",
+                id="loc-missing",
+            ),
+        ],
+    )
+    def test_send_now_when_conflict(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+        data: dict[str, Any],
+        message: str,
+    ) -> None:
+        """向けた先が無いか送信できない（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": A_BODY})
+        write_threads(root, make_thread("TH-1", status="closed"))
+        before = (root / RECORD_DIR / "threads.yaml").read_bytes()
+        # 実行・検証
+        with pytest.raises(CommentConflictError, match=message):
+>           comments.send_now(root, data, now=_unexpected_now)
+
+tests/unit/scripts/test_comments.py:1095: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:530: in send_now
+    target, loc, thread = _parse_destination(data)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^
+plugins/mindstella/skills/mindmap/scripts/comments.py:623: in _parse_destination
+    loc = parse_location(data["loc"])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'kind': 'body', 'quote': '本文に無い文', 'prefix': '', 'suffix': ''}
+
+    def parse_location(value: Any) -> Location:
+        """要求の `loc` の構造を確認し、`Location` にする。"""
+        # オブジェクトでない
+        if not isinstance(value, dict):
+            raise CommentInvalidError("loc: オブジェクトで渡してください")
+        kind = value.get("kind")
+        start = end = key = None
+        if kind == "body":
+            start, end = value.get("start"), value.get("end")
+            # 行が 1 以上の整数でない（真偽値は整数として扱わない）
+            for name, line in (("start", start), ("end", end)):
+                if isinstance(line, bool) or not isinstance(line, int) or line < 1:
+>                   raise CommentInvalidError(f"loc.{name}: 1 以上の整数で渡してください")
+E                   errors.CommentInvalidError: loc.start: 1 以上の整数で渡してください
+
+plugins/mindstella/skills/mindmap/scripts/locations.py:64: CommentInvalidError
+__________________________ test_parse_location[body] ___________________________
+
+value = {'kind': 'body', 'quote': ' 文 ', 'prefix': '前', 'suffix': ''}
+expected = {'kind': 'body', 'quote': '文', 'prefix': '前', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            pytest.param(
+                {"kind": "body", "quote": " 文 ", "prefix": "前", "suffix": ""},
+                {"kind": "body", "quote": "文", "prefix": "前", "suffix": ""},
+                id="body",
+            ),
+            pytest.param(
+                {"kind": "value", "key": "options[B].cons", "quote": "文", "prefix": "", "suffix": "後"},
+                {"kind": "value", "key": "options[B].cons", "quote": "文", "prefix": "", "suffix": "後"},
+                id="value",
+            ),
+        ],
+    )
+    def test_parse_location(value: dict[str, Any], expected: dict[str, Any]) -> None:
+        """本文と値の箇所を読み込む（正常系）。"""
+        # 実行
+>       result = locations.parse_location(value)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_locations.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'kind': 'body', 'quote': ' 文 ', 'prefix': '前', 'suffix': ''}
+
+    def parse_location(value: Any) -> Location:
+        """要求の `loc` の構造を確認し、`Location` にする。"""
+        # オブジェクトでない
+        if not isinstance(value, dict):
+            raise CommentInvalidError("loc: オブジェクトで渡してください")
+        kind = value.get("kind")
+        start = end = key = None
+        if kind == "body":
+            start, end = value.get("start"), value.get("end")
+            # 行が 1 以上の整数でない（真偽値は整数として扱わない）
+            for name, line in (("start", start), ("end", end)):
+                if isinstance(line, bool) or not isinstance(line, int) or line < 1:
+>                   raise CommentInvalidError(f"loc.{name}: 1 以上の整数で渡してください")
+E                   errors.CommentInvalidError: loc.start: 1 以上の整数で渡してください
+
+plugins/mindstella/skills/mindmap/scripts/locations.py:64: CommentInvalidError
+__________________________ test_parse_location[value] __________________________
+
+value = {'kind': 'value', 'key': 'options[B].cons', 'quote': '文', 'prefix': '', ...}
+expected = {'kind': 'value', 'key': 'options[B].cons', 'quote': '文', 'prefix': '', ...}
+
+    @pytest.mark.parametrize(
+        ("value", "expected"),
+        [
+            pytest.param(
+                {"kind": "body", "quote": " 文 ", "prefix": "前", "suffix": ""},
+                {"kind": "body", "quote": "文", "prefix": "前", "suffix": ""},
+                id="body",
+            ),
+            pytest.param(
+                {"kind": "value", "key": "options[B].cons", "quote": "文", "prefix": "", "suffix": "後"},
+                {"kind": "value", "key": "options[B].cons", "quote": "文", "prefix": "", "suffix": "後"},
+                id="value",
+            ),
+        ],
+    )
+    def test_parse_location(value: dict[str, Any], expected: dict[str, Any]) -> None:
+        """本文と値の箇所を読み込む（正常系）。"""
+        # 実行
+>       result = locations.parse_location(value)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_locations.py:40: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+value = {'kind': 'value', 'key': 'options[B].cons', 'quote': '文', 'prefix': '', ...}
+
+    def parse_location(value: Any) -> Location:
+        """要求の `loc` の構造を確認し、`Location` にする。"""
+        # オブジェクトでない
+        if not isinstance(value, dict):
+            raise CommentInvalidError("loc: オブジェクトで渡してください")
+        kind = value.get("kind")
+        start = end = key = None
+        if kind == "body":
+            start, end = value.get("start"), value.get("end")
+            # 行が 1 以上の整数でない（真偽値は整数として扱わない）
+            for name, line in (("start", start), ("end", end)):
+                if isinstance(line, bool) or not isinstance(line, int) or line < 1:
+                    raise CommentInvalidError(f"loc.{name}: 1 以上の整数で渡してください")
+            if start > end:
+                raise CommentInvalidError("loc.end: start 以上にしてください")
+        elif kind == "value":
+            key = value.get("key")
+            # キーが空でない文字列でない
+            if not isinstance(key, str) or not key:
+                raise CommentInvalidError("loc.key: 空でない文字列で渡してください")
+        else:
+            raise CommentInvalidError("loc.kind: body か value で渡してください")
+        text = value.get("text")
+        # 選んだ文が文字列でない
+        if not isinstance(text, str):
+>           raise CommentInvalidError("loc.text: 文字列で渡してください")
+E           errors.CommentInvalidError: loc.text: 文字列で渡してください
+
+plugins/mindstella/skills/mindmap/scripts/locations.py:77: CommentInvalidError
+_________________ test_parse_location_when_invalid[line_range] _________________
+
+value = {'kind': 'body', 'start': 1, 'end': 1, 'text': '文'}
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            pytest.param([], id="not_object"),
+            pytest.param({"kind": "line", "quote": "文", "prefix": "", "suffix": ""}, id="kind_unknown"),
+            pytest.param({"kind": "value", "quote": "文", "prefix": "", "suffix": ""}, id="key_missing"),
+            pytest.param(
+                {"kind": "value", "key": "title", "quote": "  ", "prefix": "", "suffix": ""},
+                id="quote_blank",
+            ),
+            pytest.param(
+                {
+                    "kind": "value",
+                    "key": "title",
+                    "quote": "あ" * (MAX_TEXT_CHARS + 1),
+                    "prefix": "",
+                    "suffix": "",
+                },
+                id="quote_long",
+            ),
+            pytest.param({"kind": "body", "quote": "文", "suffix": ""}, id="prefix_missing"),
+            pytest.param(
+                {"kind": "body", "quote": "文", "prefix": "", "suffix": "あ" * (CONTEXT_CHARS + 1)},
+                id="suffix_long",
+            ),
+            pytest.param({"kind": "body", "start": 1, "end": 1, "text": "文"}, id="line_range"),
+        ],
+    )
+    def test_parse_location_when_invalid(value: Any) -> None:
+        """崩れた箇所は読み込まない（異常系）。"""
+        # 実行・検証
+>       with pytest.raises(CommentInvalidError) as exc_info:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE CommentInvalidError
+
+tests/unit/scripts/test_locations.py:76: Failed
+_________________________ test_location_to_dict[value] _________________________
+
+expected = {'kind': 'value', 'key': 'title', 'quote': '文', 'prefix': '', ...}
+
+    @pytest.mark.parametrize(
+        "expected",
+        [
+            pytest.param(
+                {"kind": "value", "key": "title", "quote": "文", "prefix": "", "suffix": ""},
+                id="value",
+            ),
+            pytest.param(
+                {"kind": "body", "quote": "文", "prefix": "前", "suffix": "後"},
+                id="body",
+            ),
+        ],
+    )
+    def test_location_to_dict(expected: dict[str, Any]) -> None:
+        """無いキーを書き込まない（正常系）。"""
+        # 準備
+>       location = locations.Location(**expected)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:97: TypeError
+_________________________ test_location_to_dict[body] __________________________
+
+expected = {'kind': 'body', 'quote': '文', 'prefix': '前', 'suffix': '後'}
+
+    @pytest.mark.parametrize(
+        "expected",
+        [
+            pytest.param(
+                {"kind": "value", "key": "title", "quote": "文", "prefix": "", "suffix": ""},
+                id="value",
+            ),
+            pytest.param(
+                {"kind": "body", "quote": "文", "prefix": "前", "suffix": "後"},
+                id="body",
+            ),
+        ],
+    )
+    def test_location_to_dict(expected: dict[str, Any]) -> None:
+        """無いキーを書き込まない（正常系）。"""
+        # 準備
+>       location = locations.Location(**expected)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:97: TypeError
+______________________ test_check_location[list_and_bold] ______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af2700>
+make_item = <function make_item.<locals>._make at 0x7464d5af1580>
+item_id = 'A-1', body = '前の文。\n- **言い換えたい**文\n3 行目\n'
+location = {'kind': 'body', 'quote': '言い換えたい文', 'prefix': '前の文。', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+__________________ test_check_location[same_text_with_prefix] __________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af0e00>
+make_item = <function make_item.<locals>._make at 0x7464d5af2840>
+item_id = 'A-1', body = '同じ文\n間の文\n同じ文\n'
+location = {'kind': 'body', 'quote': '同じ文', 'prefix': '同じ文間の文', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+______________________ test_check_location[unique_quote] _______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af2660>
+make_item = <function make_item.<locals>._make at 0x7464d5af2ca0>
+item_id = 'A-1', body = '書き直した前の文。言い換えたい文\n'
+location = {'kind': 'body', 'quote': '言い換えたい文', 'prefix': '元の前の文。', 'suffix': '後ろの文。'}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+_______________________ test_check_location[soft_break] ________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af2c00>
+make_item = <function make_item.<locals>._make at 0x7464d5af31a0>
+item_id = 'A-1', body = '1 行目\n前半の文\n後半の文\n'
+location = {'kind': 'body', 'quote': '前半の文\n後半の文', 'prefix': '', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+________________________ test_check_location[table_row] ________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af3100>
+make_item = <function make_item.<locals>._make at 0x7464d5af36a0>
+item_id = 'A-1', body = '| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n'
+location = {'kind': 'body', 'quote': 'A 内容', 'prefix': '', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+__________________________ test_check_location[link] ___________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af3600>
+make_item = <function make_item.<locals>._make at 0x7464d5af3ba0>
+item_id = 'A-1', body = '[資料](https://x)\n'
+location = {'kind': 'body', 'quote': '資料', 'prefix': '', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+____________________ test_check_location[link_in_sentence] _____________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af3b00>
+make_item = <function make_item.<locals>._make at 0x7464d5af3c40>
+item_id = 'A-1', body = '詳しくは [規約](https://e.x) を読む。\n'
+location = {'kind': 'body', 'quote': '詳しくは規約を読む', 'prefix': '', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+____________________ test_check_location[image_in_sentence] ____________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af3d80>
+make_item = <function make_item.<locals>._make at 0x7464d5b58220>
+item_id = 'A-1', body = '図は ![構成](a.png) のとおり。\n'
+location = {'kind': 'body', 'quote': '図は のとおり', 'prefix': '', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+___________________ test_check_location[character_reference] ___________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5b58540>
+make_item = <function make_item.<locals>._make at 0x7464d5b58ae0>
+item_id = 'A-1', body = 'A &amp; B\n'
+location = {'kind': 'body', 'quote': '&', 'prefix': '', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+______________________ test_check_location[option_value] _______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5b58a40>
+make_item = <function make_item.<locals>._make at 0x7464d5b58fe0>
+item_id = 'D-1', body = ''
+location = {'kind': 'value', 'key': 'options[B].cons', 'quote': '数が多いと長い', 'prefix': '', ...}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+_______________________ test_check_location[title_value] _______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af3100>
+make_item = <function make_item.<locals>._make at 0x7464d5af31a0>
+item_id = 'D-1', body = ''
+location = {'kind': 'value', 'key': 'title', 'quote': 'D-1の題', 'prefix': '', ...}
+
+    @pytest.mark.parametrize(
+        ("item_id", "body", "location"),
+        [
+            pytest.param(
+                "A-1",
+                "前の文。\n- **言い換えたい**文\n3 行目\n",
+                _body_location("言い換えたい文", prefix="前の文。"),
+                id="list_and_bold",
+            ),
+            pytest.param(
+                "A-1",
+                "同じ文\n間の文\n同じ文\n",
+                _body_location("同じ文", prefix="同じ文間の文"),
+                id="same_text_with_prefix",
+            ),
+            pytest.param(
+                "A-1",
+                "書き直した前の文。言い換えたい文\n",
+                _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+                id="unique_quote",
+            ),
+            pytest.param(
+                "A-1",
+                "1 行目\n前半の文\n後半の文\n",
+                _body_location("前半の文\n後半の文"),
+                id="soft_break",
+            ),
+            pytest.param(
+                "A-1",
+                "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
+                _body_location("A 内容"),
+                id="table_row",
+            ),
+            pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
+            pytest.param(
+                "A-1",
+                "詳しくは [規約](https://e.x) を読む。\n",
+                _body_location("詳しくは規約を読む"),
+                id="link_in_sentence",
+            ),
+            pytest.param(
+                "A-1",
+                "図は ![構成](a.png) のとおり。\n",
+                _body_location("図は のとおり"),
+                id="image_in_sentence",
+            ),
+            pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
+            pytest.param(
+                "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+            ),
+            pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        ],
+    )
+    def test_check_location(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        body: str,
+        location: dict[str, Any],
+    ) -> None:
+        """書式の記号を除外して合う箇所を通す（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1", options=OPTIONS), make_item("A-1"), bodies={"A-1.mark.md": body}
+        )
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:189: TypeError
+________________ test_check_location_when_stale[quote_missing] _________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5c66ac0>
+make_item = <function make_item.<locals>._make at 0x7464d5bb31a0>
+item_id = 'A-1', bodies = {'A-1.mark.md': '1 行目\n2 行目\n3 行目'}
+location = {'kind': 'body', 'quote': '存在しない文', 'prefix': '', 'suffix': ''}
+expected_in_reason = '本文'
+
+    @pytest.mark.parametrize(
+        ("item_id", "bodies", "location", "expected_in_reason"),
+        [
+            pytest.param(
+                "A-1",
+                {"A-1.mark.md": "1 行目\n2 行目\n3 行目"},
+                _body_location("存在しない文"),
+                "本文",
+                id="quote_missing",
+            ),
+            pytest.param(
+                "A-1",
+                {"A-1.mark.md": "同じ文\n間の文\n同じ文"},
+                _body_location("同じ文", prefix="無い文", suffix="無い文"),
+                "本文",
+                id="quote_ambiguous",
+            ),
+            pytest.param(
+                "D-1",
+                None,
+                _body_location("文"),
+                "本文を持ちません",
+                id="no_body",
+            ),
+            pytest.param(
+                "D-1",
+                None,
+                _value_location("options[Z].cons", "文"),
+                "options[Z].cons",
+                id="key_missing",
+            ),
+        ],
+    )
+    def test_check_location_when_stale(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        bodies: dict[str, str] | None,
+        location: dict[str, Any],
+        expected_in_reason: str,
+    ) -> None:
+        """合わない箇所は理由を返却する（正常系）。"""
+        # 準備
+        root = make_workspace(make_item(item_id, options=OPTIONS), bodies=bodies)
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:241: TypeError
+_______________ test_check_location_when_stale[quote_ambiguous] ________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d8037a60>
+make_item = <function make_item.<locals>._make at 0x7464d6d44fe0>
+item_id = 'A-1', bodies = {'A-1.mark.md': '同じ文\n間の文\n同じ文'}
+location = {'kind': 'body', 'quote': '同じ文', 'prefix': '無い文', 'suffix': '無い文'}
+expected_in_reason = '本文'
+
+    @pytest.mark.parametrize(
+        ("item_id", "bodies", "location", "expected_in_reason"),
+        [
+            pytest.param(
+                "A-1",
+                {"A-1.mark.md": "1 行目\n2 行目\n3 行目"},
+                _body_location("存在しない文"),
+                "本文",
+                id="quote_missing",
+            ),
+            pytest.param(
+                "A-1",
+                {"A-1.mark.md": "同じ文\n間の文\n同じ文"},
+                _body_location("同じ文", prefix="無い文", suffix="無い文"),
+                "本文",
+                id="quote_ambiguous",
+            ),
+            pytest.param(
+                "D-1",
+                None,
+                _body_location("文"),
+                "本文を持ちません",
+                id="no_body",
+            ),
+            pytest.param(
+                "D-1",
+                None,
+                _value_location("options[Z].cons", "文"),
+                "options[Z].cons",
+                id="key_missing",
+            ),
+        ],
+    )
+    def test_check_location_when_stale(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        bodies: dict[str, str] | None,
+        location: dict[str, Any],
+        expected_in_reason: str,
+    ) -> None:
+        """合わない箇所は理由を返却する（正常系）。"""
+        # 準備
+        root = make_workspace(make_item(item_id, options=OPTIONS), bodies=bodies)
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:241: TypeError
+___________________ test_check_location_when_stale[no_body] ____________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af36a0>
+make_item = <function make_item.<locals>._make at 0x7464d5af0d60>
+item_id = 'D-1', bodies = None
+location = {'kind': 'body', 'quote': '文', 'prefix': '', 'suffix': ''}
+expected_in_reason = '本文を持ちません'
+
+    @pytest.mark.parametrize(
+        ("item_id", "bodies", "location", "expected_in_reason"),
+        [
+            pytest.param(
+                "A-1",
+                {"A-1.mark.md": "1 行目\n2 行目\n3 行目"},
+                _body_location("存在しない文"),
+                "本文",
+                id="quote_missing",
+            ),
+            pytest.param(
+                "A-1",
+                {"A-1.mark.md": "同じ文\n間の文\n同じ文"},
+                _body_location("同じ文", prefix="無い文", suffix="無い文"),
+                "本文",
+                id="quote_ambiguous",
+            ),
+            pytest.param(
+                "D-1",
+                None,
+                _body_location("文"),
+                "本文を持ちません",
+                id="no_body",
+            ),
+            pytest.param(
+                "D-1",
+                None,
+                _value_location("options[Z].cons", "文"),
+                "options[Z].cons",
+                id="key_missing",
+            ),
+        ],
+    )
+    def test_check_location_when_stale(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        bodies: dict[str, str] | None,
+        location: dict[str, Any],
+        expected_in_reason: str,
+    ) -> None:
+        """合わない箇所は理由を返却する（正常系）。"""
+        # 準備
+        root = make_workspace(make_item(item_id, options=OPTIONS), bodies=bodies)
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:241: TypeError
+_________________ test_check_location_when_stale[key_missing] __________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af2980>
+make_item = <function make_item.<locals>._make at 0x7464d5af3740>
+item_id = 'D-1', bodies = None
+location = {'kind': 'value', 'key': 'options[Z].cons', 'quote': '文', 'prefix': '', ...}
+expected_in_reason = 'options[Z].cons'
+
+    @pytest.mark.parametrize(
+        ("item_id", "bodies", "location", "expected_in_reason"),
+        [
+            pytest.param(
+                "A-1",
+                {"A-1.mark.md": "1 行目\n2 行目\n3 行目"},
+                _body_location("存在しない文"),
+                "本文",
+                id="quote_missing",
+            ),
+            pytest.param(
+                "A-1",
+                {"A-1.mark.md": "同じ文\n間の文\n同じ文"},
+                _body_location("同じ文", prefix="無い文", suffix="無い文"),
+                "本文",
+                id="quote_ambiguous",
+            ),
+            pytest.param(
+                "D-1",
+                None,
+                _body_location("文"),
+                "本文を持ちません",
+                id="no_body",
+            ),
+            pytest.param(
+                "D-1",
+                None,
+                _value_location("options[Z].cons", "文"),
+                "options[Z].cons",
+                id="key_missing",
+            ),
+        ],
+    )
+    def test_check_location_when_stale(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        item_id: str,
+        bodies: dict[str, str] | None,
+        location: dict[str, Any],
+        expected_in_reason: str,
+    ) -> None:
+        """合わない箇所は理由を返却する（正常系）。"""
+        # 準備
+        root = make_workspace(make_item(item_id, options=OPTIONS), bodies=bodies)
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, item_id).item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:241: TypeError
+______________ test_check_location_when_html_body[rendered_text] _______________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af2200>
+make_item = <function make_item.<locals>._make at 0x7464d5af3600>
+location = {'kind': 'body', 'quote': '言い換えたい文', 'prefix': '', 'suffix': ''}
+matches = True, expected_in_reason = ''
+
+    @pytest.mark.parametrize(
+        ("location", "matches", "expected_in_reason"),
+        [
+            pytest.param(_body_location("言い換えたい文"), True, "", id="rendered_text"),
+            pytest.param(_body_location("color"), False, "", id="hidden_style"),
+            pytest.param(_body_location("書き直した文"), False, "本文", id="quote_missing"),
+        ],
+    )
+    def test_check_location_when_html_body(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        location: dict[str, Any],
+        matches: bool,
+        expected_in_reason: str,
+    ) -> None:
+        """HTML の本文はタグを除外した描いた文と照らす（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": HTML_BODY})
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, "A-1").item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:272: TypeError
+_______________ test_check_location_when_html_body[hidden_style] _______________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af0180>
+make_item = <function make_item.<locals>._make at 0x7464d5af3ba0>
+location = {'kind': 'body', 'quote': 'color', 'prefix': '', 'suffix': ''}
+matches = False, expected_in_reason = ''
+
+    @pytest.mark.parametrize(
+        ("location", "matches", "expected_in_reason"),
+        [
+            pytest.param(_body_location("言い換えたい文"), True, "", id="rendered_text"),
+            pytest.param(_body_location("color"), False, "", id="hidden_style"),
+            pytest.param(_body_location("書き直した文"), False, "本文", id="quote_missing"),
+        ],
+    )
+    def test_check_location_when_html_body(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        location: dict[str, Any],
+        matches: bool,
+        expected_in_reason: str,
+    ) -> None:
+        """HTML の本文はタグを除外した描いた文と照らす（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": HTML_BODY})
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, "A-1").item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:272: TypeError
+______________ test_check_location_when_html_body[quote_missing] _______________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464d5af2700>
+make_item = <function make_item.<locals>._make at 0x7464d5b59120>
+location = {'kind': 'body', 'quote': '書き直した文', 'prefix': '', 'suffix': ''}
+matches = False, expected_in_reason = '本文'
+
+    @pytest.mark.parametrize(
+        ("location", "matches", "expected_in_reason"),
+        [
+            pytest.param(_body_location("言い換えたい文"), True, "", id="rendered_text"),
+            pytest.param(_body_location("color"), False, "", id="hidden_style"),
+            pytest.param(_body_location("書き直した文"), False, "本文", id="quote_missing"),
+        ],
+    )
+    def test_check_location_when_html_body(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        location: dict[str, Any],
+        matches: bool,
+        expected_in_reason: str,
+    ) -> None:
+        """HTML の本文はタグを除外した描いた文と照らす（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("A-1", body="../docs/A-1.html"), bodies={"A-1.html": HTML_BODY})
+        workspace = store.load_workspace(root)
+        item = store.find_item(workspace, "A-1").item
+        # 実行
+>       result = locations.check_location(workspace, item, locations.Location(**location))
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: Location.__init__() got an unexpected keyword argument 'quote'
+
+tests/unit/scripts/test_locations.py:272: TypeError
+______________________________ test_load_threads _______________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7464c7e8ab60>
+make_item = <function make_item.<locals>._make at 0x7464c7e8ad40>
+make_post = <function make_post.<locals>._make at 0x7464c7e8aca0>
+make_thread = <function make_thread.<locals>._make at 0x7464c7e8b880>
+write_threads = <function write_threads.<locals>._write at 0x7464c7e8afc0>
+
+    def test_load_threads(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_post: MakePost,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+    ) -> None:
+        """並びの順に読み込む（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_threads(
+            root,
+            make_thread(
+                "TH-1",
+                make_post("TH-1-1"),
+                make_post("TH-1-2", author="ai"),
+                target="D-1",
+                loc=LINE2_LOC,
+                events=[
+                    {"kind": "closed", "author": "ai", "reason": None, "created": T_0100},
+                ],
+            ),
+            make_thread("TH-2"),
+        )
+        # 実行
+>       result = threads.load_threads(root)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_threads.py:135: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/ut742_tmp/bt/test_load_threads0/workspace')
+
+    def load_threads(root: Path) -> list[Thread]:
+        """`threads.yaml` を読み込み、スキーマと突き合わせてスレッドの並びにする。"""
+        path = records_root(root) / THREADS_FILE
+        # ファイルが無い: スレッド 0 件として扱う
+        if not path.is_file():
+            return []
+        try:
+            value = load_yaml_text(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            # YAML として読み込めない: 全体の問題として送信する
+            reason = " ".join(str(error).split())
+            raise SchemaMismatchError(
+                [f"{THREADS_FILE}: {WHOLE_PATH}: YAML として読めません: {reason}"]
+            ) from error
+    
+        schema = json.loads((SCHEMA_DIR / THREADS_SCHEMA).read_text(encoding="utf-8"))
+        errors = sorted(
+            Draft202012Validator(schema).iter_errors(value),
+            key=lambda error: [str(part) for part in error.absolute_path],
+        )
+        # スキーマに合わない: 合わない箇所ごとの行を持って送信する
+        if errors:
+>           raise SchemaMismatchError(
+                [
+                    f"{THREADS_FILE}: {format_path(error.absolute_path)}: {error.message}"
+                    for error in errors
+                ]
+            )
+E           errors.SchemaMismatchError: スキーマに合いません
+
+plugins/mindstella/skills/mindmap/scripts/threads.py:158: SchemaMismatchError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_location_and_no_target[location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_rejected[location_stale]
+FAILED tests/unit/scripts/test_comments.py::test_update_comment[body] - error...
+FAILED tests/unit/scripts/test_comments.py::test_update_comment[detach_location]
+FAILED tests/unit/scripts/test_comments.py::test_save_draft - errors.SchemaMi...
+FAILED tests/unit/scripts/test_comments.py::test_send_comments - errors.Schem...
+FAILED tests/unit/scripts/test_comments.py::test_send_comments_when_stale - e...
+FAILED tests/unit/scripts/test_comments.py::test_parse_comment_input_when_invalid[thread_with_target_and_loc]
+FAILED tests/unit/scripts/test_comments.py::test_parse_comment_input_when_invalid[choice_with_loc]
+FAILED tests/unit/scripts/test_comments.py::test_send_now_when_conflict[loc-missing]
+FAILED tests/unit/scripts/test_locations.py::test_parse_location[body] - erro...
+FAILED tests/unit/scripts/test_locations.py::test_parse_location[value] - err...
+FAILED tests/unit/scripts/test_locations.py::test_parse_location_when_invalid[line_range]
+FAILED tests/unit/scripts/test_locations.py::test_location_to_dict[value] - T...
+FAILED tests/unit/scripts/test_locations.py::test_location_to_dict[body] - Ty...
+FAILED tests/unit/scripts/test_locations.py::test_check_location[list_and_bold]
+FAILED tests/unit/scripts/test_locations.py::test_check_location[same_text_with_prefix]
+FAILED tests/unit/scripts/test_locations.py::test_check_location[unique_quote]
+FAILED tests/unit/scripts/test_locations.py::test_check_location[soft_break]
+FAILED tests/unit/scripts/test_locations.py::test_check_location[table_row]
+FAILED tests/unit/scripts/test_locations.py::test_check_location[link] - Type...
+FAILED tests/unit/scripts/test_locations.py::test_check_location[link_in_sentence]
+FAILED tests/unit/scripts/test_locations.py::test_check_location[image_in_sentence]
+FAILED tests/unit/scripts/test_locations.py::test_check_location[character_reference]
+FAILED tests/unit/scripts/test_locations.py::test_check_location[option_value]
+FAILED tests/unit/scripts/test_locations.py::test_check_location[title_value]
+FAILED tests/unit/scripts/test_locations.py::test_check_location_when_stale[quote_missing]
+FAILED tests/unit/scripts/test_locations.py::test_check_location_when_stale[quote_ambiguous]
+FAILED tests/unit/scripts/test_locations.py::test_check_location_when_stale[no_body]
+FAILED tests/unit/scripts/test_locations.py::test_check_location_when_stale[key_missing]
+FAILED tests/unit/scripts/test_locations.py::test_check_location_when_html_body[rendered_text]
+FAILED tests/unit/scripts/test_locations.py::test_check_location_when_html_body[hidden_style]
+FAILED tests/unit/scripts/test_locations.py::test_check_location_when_html_body[quote_missing]
+FAILED tests/unit/scripts/test_threads.py::test_load_threads - errors.SchemaM...
+ERROR tests/unit/scripts/test_loc_to_quote.py::test_migrate - FileNotFoundErr...
+ERROR tests/unit/scripts/test_loc_to_quote.py::test_migrate_when_same_text - ...
+ERROR tests/unit/scripts/test_loc_to_quote.py::test_migrate_when_html_body - ...
+ERROR tests/unit/scripts/test_loc_to_quote.py::test_migrate_when_converted - ...
+ERROR tests/unit/scripts/test_loc_to_quote.py::test_migrate_when_invalid_yaml
+34 failed, 1934 passed, 1 skipped, 5 warnings, 5 errors in 33.46s
+EXIT 1
+
+# TL-2 単体テスト（フロントエンド）
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements
+
+ ❯ |jsdom| frontend/src/shared/core/comments.test.ts (16 tests | 2 failed) 34ms
+   ❯ mdmarkCommentsOf (2)
+     × mdmark_comments_of 2ms
+     × mdmark_comments_of_when_value 0ms
+ ❯ |jsdom| frontend/src/shared/core/records.test.ts (7 tests | 1 failed) 18ms
+   ❯ locationLabel (3)
+     × location_label: body 5ms
+ ❯ |jsdom| frontend/src/shared/core/term-tips.test.ts (7 tests | 2 failed) 88ms
+   ❯ applyHighlight (3)
+     × apply_highlight 21ms
+     × apply_highlight_when_value 3ms
+ ❯ |jsdom| frontend/src/shared/core/body-links.test.ts (26 tests | 7 failed) 282ms
+   ❯ selectionLocation (3)
+     × selection_location 14ms
+     × selection_location_when_value 3ms
+   ❯ htmlSelectionLocation (1)
+     × html_selection_location 7ms
+   ❯ findQuoteRange (4)
+     × find_quote_range 1ms
+     × find_quote_range_when_unique 2ms
+     × find_quote_range_when_ambiguous: ambiguous 0ms
+     × find_quote_range_when_ambiguous: missing 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 12 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location
+AssertionError: expected null to deeply equal { Object (kind, quote, ...) }
+
+- Expected:
+{
+  "kind": "body",
+  "prefix": "前の文。",
+  "quote": "言い換えたい文",
+  "suffix": "後ろの文。",
+}
+
++ Received:
+null
+
+ ❯ frontend/src/shared/core/body-links.test.ts:383:20
+    381|     const result = selectionLocation(rangeOf(root, "言い換えたい文"));
+    382|     // 検証
+    383|     expect(result).toEqual({ kind: "body", quote: "言い換えたい文", prefix: "…
+       |                    ^
+    384|   });
+    385|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > selectionLocation > selection_location_when_value
+AssertionError: expected { kind: 'value', …(2) } to deeply equal { kind: 'value', …(4) }
+
+- Expected
++ Received
+
+  {
+    "key": "options[B].cons",
+    "kind": "value",
+-   "prefix": "数が",
+-   "quote": "多いと",
+-   "suffix": "長い",
++   "text": "多いと",
+  }
+
+ ❯ frontend/src/shared/core/body-links.test.ts:395:20
+    393|     const result = selectionLocation(rangeOf(root, "多いと"));
+    394|     // 検証
+    395|     expect(result).toEqual({ kind: "value", key: "options[B].cons", qu…
+       |                    ^
+    396|   });
+    397|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > htmlSelectionLocation > html_selection_location
+AssertionError: expected null to deeply equal { Object (kind, quote, ...) }
+
+- Expected:
+{
+  "kind": "body",
+  "prefix": "前の文。",
+  "quote": "言い換えたい文",
+  "suffix": "",
+}
+
++ Received:
+null
+
+ ❯ frontend/src/shared/core/body-links.test.ts:420:20
+    418|     const result = htmlSelectionLocation(rangeOf(frame.body, "言い換えたい文"…
+    419|     // 検証
+    420|     expect(result).toEqual({ kind: "body", quote: "言い換えたい文", prefix: "…
+       |                    ^
+    421|   });
+    422| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range
+TypeError: findQuoteRange is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:441:19
+    439|     const root = paragraphs("同じ文", "間の文", "同じ文");
+    440|     // 実行
+    441|     const range = findQuoteRange({ root, loc: { kind: "body", quote: "…
+       |                   ^
+    442|     // 検証
+    443|     expect(range?.toString()).toBe("同じ文");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_unique
+TypeError: findQuoteRange is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:452:19
+    450|     const root = paragraphs("書き直した前の文。言い換えたい文");
+    451|     // 実行
+    452|     const range = findQuoteRange({ root, loc: { kind: "body", quote: "…
+       |                   ^
+    453|     // 検証
+    454|     expect(range?.toString()).toBe("言い換えたい文");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_ambiguous: ambiguous
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > findQuoteRange > find_quote_range_when_ambiguous: missing
+TypeError: findQuoteRange is not a function
+ ❯ frontend/src/shared/core/body-links.test.ts:465:19
+    463|     const root = paragraphs("同じ文", "同じ文");
+    464|     // 実行
+    465|     const range = findQuoteRange({ root, loc: { kind: "body", quote, p…
+       |                   ^
+    466|     // 検証
+    467|     expect(range).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/comments.test.ts > mdmarkCommentsOf > mdmark_comments_of
+TypeError: mdmarkCommentsOf is not a function
+ ❯ frontend/src/shared/core/comments.test.ts:163:20
+    161|   test("mdmark_comments_of", () => {
+    162|     // 実行
+    163|     const result = mdmarkCommentsOf({ id: "D-1", key: null, items, thr…
+       |                    ^
+    164|     // 検証
+    165|     expect(result).toEqual([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/comments.test.ts > mdmarkCommentsOf > mdmark_comments_of_when_value
+TypeError: mdmarkCommentsOf is not a function
+ ❯ frontend/src/shared/core/comments.test.ts:174:20
+    172|   test("mdmark_comments_of_when_value", () => {
+    173|     // 実行
+    174|     const result = mdmarkCommentsOf({ id: "D-1", key: "title", items, …
+       |                    ^
+    175|     // 検証
+    176|     expect(result.map((comment) => comment.id)).toEqual(["C-2"]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/records.test.ts > locationLabel > location_label: body
+AssertionError: expected '本文 0 行目' to be '本文' // Object.is equality
+
+Expected: "本文"
+Received: "本文 0 行目"
+
+ ❯ frontend/src/shared/core/records.test.ts:63:32
+     61|   ])("location_label: $name", ({ loc, label }) => {
+     62|     // 実行・検証
+     63|     expect(locationLabel(loc)).toBe(label);
+       |                                ^
+     64|   });
+     65| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight
+AssertionError: expected [] to deeply equal [ 'p2' ]
+
+- Expected
++ Received
+
+- [
+-   "p2",
+- ]
++ []
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:154:24
+    152|     applyHighlight({ root, loc: { kind: "body", quote: "言い換えたい文", pref…
+    153|     // 検証
+    154|     expect(hits(root)).toEqual(["p2"]);
+       |                        ^
+    155|   });
+    156|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/term-tips.test.ts > applyHighlight > apply_highlight_when_value
+AssertionError: expected [ '' ] to deeply equal [ 'lead' ]
+
+- Expected
++ Received
+
+  [
+-   "lead",
++   "",
+  ]
+
+ ❯ frontend/src/shared/core/term-tips.test.ts:166:24
+    164|     applyHighlight({ root, loc: { kind: "value", key: "lead", quote: "…
+    165|     // 検証
+    166|     expect(hits(root)).toEqual(["lead"]);
+       |                        ^
+    167|   });
+    168|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+
+ Test Files  4 failed | 129 passed (133)
+      Tests  12 failed | 905 passed (917)
+   Start at  05:00:06
+   Duration  30.70s (environment 41%, tests 33%, import 14%, setup 8%, transform 4%, worker 1%)
+
+EXIT 1
