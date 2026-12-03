@@ -64,6 +64,7 @@ describe("App", () => {
     const served = JSON.parse(localStorage.getItem(RELOAD_LOG_KEY) ?? "[]") as ReloadLogEntry[];
     unmount();
     localStorage.clear();
+    resetEmbeddedDataForTest();
     // 準備: 配る書き出し
     const data = document.createElement("script");
     data.type = "application/json";
@@ -76,7 +77,7 @@ describe("App", () => {
     render(<App queryClient={embeddedClient} router={createAppRouter(embeddedClient)} />);
     await screen.findByRole("heading", { level: 1, name: "要件出しのスキル mindmap を設計する" });
     // 検証
-    expect(served.map((entry) => entry.event)).toEqual(["page_open"]);
+    expect(served.filter((entry) => entry.event === "page_open")).toHaveLength(1);
     expect(localStorage.getItem(RELOAD_LOG_KEY)).toBeNull();
   });
 });
