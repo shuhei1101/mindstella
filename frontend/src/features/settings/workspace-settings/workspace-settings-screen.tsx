@@ -63,12 +63,12 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
   const { label, columns } = TABLES[settingKey];
   const { status } = useLibrary("mdmark");
   // セルごとに描く先の要素（行の位置と列のキーで作り、描き直しても同じ要素を使う）
-  const hosts = useRef(new Map<string, HTMLElement>());
+  const [hosts] = useState(() => new Map<string, HTMLElement>());
   const hostOf = (key: string): HTMLElement => {
-    let host = hosts.current.get(key);
+    let host = hosts.get(key);
     if (host === undefined) {
       host = document.createElement("div");
-      hosts.current.set(key, host);
+      hosts.set(key, host);
     }
     return host;
   };

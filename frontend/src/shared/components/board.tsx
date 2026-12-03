@@ -1,5 +1,5 @@
 // 状態ごとの列にカードを並べたボードと、項目のカード
-import { useCallback, useEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode, type RefCallback } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefCallback } from "react";
 import { createPortal } from "react-dom";
 
 import { useLibrary } from "@/shared/adapters/libraries";
@@ -58,6 +58,9 @@ const STATUS_COLUMN = "状態";
 /** 保存待ちの追加の項目の `key` の頭 */
 const ADDED_KEY_PREFIX = "add:";
 
+/** カードの中で押下をカードへ伝えない操作の要素 */
+const CARD_CONTROL_SELECTOR = "button, a, input, select, textarea";
+
 /** 状態の条件で除外した列に出す文言 */
 const EXCLUDED_TEXT = "状態の条件で外しています。";
 
@@ -71,7 +74,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
   const { status } = useLibrary("mdmark");
   const view = useRef<HTMLElement>(null);
   // 項目の key ごとの、カードの中身を描く要素（描き直しても同じ要素を mdmark へ返却する）
-  const hosts = useRef(new Map<string, HTMLDivElement>());
+  const [hosts] = useState(() => new Map<string, HTMLDivElement>());
   // 項目の key ごとの、その列の描いた並びの ID
   const orders = new Map<string, string[]>();
   const entries: Entry[] = [];
@@ -88,13 +91,17 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
     }
   }
   const hostOf = useCallback((key: string): HTMLDivElement => {
-    let host = hosts.current.get(key);
+    let host = hosts.get(key);
     if (host === undefined) {
       host = document.createElement("div");
-      hosts.current.set(key, host);
+      // カードの中のボタン（星・タグ）の押下は `<mdmark-view>` のカードへ伝えない（項目を開かない）
+      host.addEventListener("click", (event) => {
+        if (event.target instanceof Element && event.target.closest(CARD_CONTROL_SELECTOR) !== null) event.stopPropagation();
+      });
+      hosts.set(key, host);
     }
     return host;
-  }, []);
+  }, [hosts]);
   const renderCard = useCallback((item: MdmarkViewItem): Node => hostOf(item.key), [hostOf]);
   // 押下を受けた時点の並びと受け取りで開く
   const latest = useRef({ orders, onOpen, onOpenAdded });
@@ -184,11 +191,6 @@ export const addedCards = (edit: ScreenEdit | null, statuses: readonly string[])
     .filter((item) => (statuses.includes(item.status ?? "") ? item.status : statuses[0]) === status)
     .map((item) => ({ item, mark: edit?.marks[item.id] ?? "pending" }));
 
-/** カードの中のボタンの押下を `<mdmark-view>` のカードへ伝えない（項目を開かない） */
-const stopClick = (event: MouseEvent): void => {
-  event.stopPropagation();
-};
-
 export type ItemCardProps = {
   index: RecordIndex;
   /** タイトルと関係する項目のタイトルの中の ID から記録の項目・スレッドを検索する */
@@ -215,10 +217,10 @@ export const ItemCard = ({ index, lookup, item, meta, links, marks, comments, ch
   const titleIdsId = `card-ids-${item.id}`;
   const linkIdsId = (id: string): string => `card-ids-${item.id}-${id}`;
   return (
-    // 枠・選択中の表示・押下は `<mdmark-view>` のカードが持つ。タグと星の押下はカードへ伝えない
+    // 枠・選択中の表示・押下は `<mdmark-view>` のカードが持つ
     <div data-card={item.id} className={cn("relative flex w-full flex-col gap-1 text-left", pending === "remove" && "opacity-60", favorite !== undefined && "pr-8")}>
       {favorite === undefined ? null : (
-        <span className="absolute -top-0.5 -right-0.5" onClick={stopClick}>
+        <span className="absolute -top-0.5 -right-0.5">
           <FavoriteToggle title={item.title} on={favorite.on} onToggle={favorite.onToggle} disabled={favorite.disabled ?? false} />
         </span>
       )}
@@ -240,7 +242,7 @@ export const ItemCard = ({ index, lookup, item, meta, links, marks, comments, ch
         </span>
       ))}
       {onSelectTag !== undefined && (item.tags ?? []).length > 0 ? (
-        <span className="flex flex-wrap gap-x-1 gap-y-1.5" onClick={stopClick}>
+        <span className="flex flex-wrap gap-x-1 gap-y-1.5">
           <TagList values={item.tags} onSelect={onSelectTag} />
         </span>
       ) : null}

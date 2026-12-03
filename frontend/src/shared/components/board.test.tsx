@@ -123,19 +123,23 @@ describe("Board", () => {
 });
 
 describe("ItemCard", () => {
-  // 星を押すと onToggle だけを呼び、カードの外へ伝わらない（正常系）
+  // ボードの中で星を押すと onToggle だけを呼び、項目を開かない（正常系）
   test("item_card_when_favorite", async () => {
     // 準備
     const onToggle = vi.fn();
     const outside = vi.fn();
-    const target: Item = { id: "T-1", title: "画面を作る", created: "2026-11-01", updated: "2026-11-01" };
+    const target: Item = { id: "T-1", title: "画面を作る", status: "未着手", created: "2026-11-01", updated: "2026-11-01" };
     render(
-      <div onClick={outside}>
-        <ItemCard index={buildIndex(RECORDS as unknown as MindmapData)} lookup={sampleRecordLookup} item={target} meta={[]} links={[]} marks={undefined} comments={{}} edit={null} favorite={{ on: true, onToggle }} />
-      </div>,
+      <Board
+        columns={[{ status: "未着手", items: [target], excluded: false }]}
+        card={(item) => <ItemCard index={buildIndex(RECORDS as unknown as MindmapData)} lookup={sampleRecordLookup} item={item} meta={[]} links={[]} marks={undefined} comments={{}} edit={null} favorite={{ on: true, onToggle }} />}
+        emptyText="なし"
+        onOpen={outside}
+        onOpenAdded={vi.fn()}
+      />,
     );
     // 実行
-    await userEvent.click(screen.getByRole("button", { name: "画面を作るをお気に入りに登録" }));
+    await userEvent.click(await screen.findByRole("button", { name: "画面を作るをお気に入りに登録" }));
     // 検証
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(outside).not.toHaveBeenCalled();

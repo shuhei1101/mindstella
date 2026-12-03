@@ -110,6 +110,7 @@ type ElementBase<T extends HTMLElement = HTMLElement> = { ref?: Ref<T>; classNam
 declare module "react" {
   // eslint-disable-next-line @typescript-eslint/no-namespace -- React の JSX の型の拡張
   namespace JSX {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- React の型と宣言を併合するため interface にする
     interface IntrinsicElements {
       "mdmark-view": Partial<MdmarkViewAttributes> & ElementBase;
       "mdmark-comments": Partial<MdmarkCommentsAttributes> & ElementBase;

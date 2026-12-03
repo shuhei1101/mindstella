@@ -280,7 +280,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                           pending={remove.isPending && remove.variables === item.id}
                           disabled={flight.running}
                           onClick={() => {
-                            flight.run(() => remove.mutateAsync(item.id, { onSuccess: (content) => { setRemoved((current) => [...current, { id: content.id, target: content.target ?? null, loc: (content.loc as ReviewItem["loc"] | undefined) ?? null, thread: content.thread ?? null, body: content.body ?? null, choice: content.choice ?? null, created: content.created }]); } }));
+                            flight.run(() => remove.mutateAsync(item.id, { onSuccess: (content) => { setRemoved((current) => [...current, { id: content.id, target: content.target ?? null, loc: content.loc ?? null, thread: content.thread ?? null, body: content.body ?? null, choice: content.choice ?? null, created: content.created }]); } }));
                           }}
                         >
                           <Icon name="trash" />

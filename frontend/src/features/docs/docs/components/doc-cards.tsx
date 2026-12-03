@@ -1,5 +1,4 @@
 // 資料のカード。種類・形式・状態・タグを並べる
-import type { MouseEvent } from "react";
 
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
@@ -19,11 +18,6 @@ import { bodyFormatOf, type Item } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
 
-/** ボードの中のカードのボタンの押下を `<mdmark-view>` のカードへ伝えない（項目を開かない） */
-const stopClick = (event: MouseEvent): void => {
-  event.stopPropagation();
-};
-
 export type DocCardProps = {
   doc: Item;
   /** タイトルの中の ID から記録の項目・スレッドを検索する */
@@ -40,16 +34,35 @@ export type DocCardProps = {
   favorite?: { on: boolean; onToggle: () => void; disabled?: boolean };
 };
 
+/** カードの外枠の class（ボードの中は枠・選択中の表示を `<mdmark-view>` のカードが持つ） */
+const cardClassName = ({ inBoard, selected, removing, starred }: { inBoard: boolean; selected: boolean; removing: boolean; starred: boolean }): string =>
+  cn("relative flex w-full flex-col gap-1 text-left", !inBoard && "rounded-card border border-border-soft bg-card p-3 hover:bg-row-hover has-focus-visible:outline-2 has-focus-visible:outline-ring", !inBoard && selected && "border-mark bg-row-selected", removing && "opacity-60", starred && (inBoard ? "pr-8" : "pr-9"));
+
+/** カードのタイトル。ボードの中は押下を `<mdmark-view>` のカードが受けるので文字だけにし、ほかはボタンにする */
+const DocCardTitle = ({ doc, lookup, inBoard, selected, onOpen }: { doc: Item; lookup: LookupRecordId; inBoard: boolean; selected: boolean; onOpen: (id: string) => void }) => {
+  const descriptionId = `doc-card-ids-${doc.id}`;
+  const text = <RecordText text={doc.title} mode="marker" lookup={lookup} descriptionId={descriptionId} />;
+  return inBoard ? (
+    <span data-id={doc.id} aria-describedby={descriptionId}>
+      {text}
+    </span>
+  ) : (
+    <button type="button" data-id={doc.id} aria-current={selected ? "true" : undefined} aria-describedby={descriptionId} className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card" onClick={() => { onOpen(doc.id); }}>
+      {text}
+    </button>
+  );
+};
+
 export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit, onOpen, onSelectTag, favorite }: DocCardProps) => {
   const format = bodyFormatOf(doc.body);
   const mark = marks?.[doc.id];
   const pending = edit?.marks[doc.id];
   const count = comments[doc.id] ?? 0;
   return (
-    // カードの中にタグのボタンを配置するため、外枠は div にし、タイトルのボタンの ::after をカード全体へ広げる。ボードの中は枠と押下を `<mdmark-view>` のカードが持ち、タグと星の押下をカードへ伝えない
-    <div data-card={doc.id} className={cn("relative flex w-full flex-col gap-1 text-left", !inBoard && "rounded-card border border-border-soft bg-card p-3 hover:bg-row-hover has-focus-visible:outline-2 has-focus-visible:outline-ring", !inBoard && selected && "border-mark bg-row-selected", pending === "remove" && "opacity-60", favorite !== undefined && (inBoard ? "pr-8" : "pr-9"))}>
+    // カードの中にタグのボタンを配置するため、外枠は div にし、タイトルのボタンの ::after をカード全体へ広げる。ボードの中は枠と押下を `<mdmark-view>` のカードが持つ
+    <div data-card={doc.id} className={cardClassName({ inBoard, selected, removing: pending === "remove", starred: favorite !== undefined })}>
       {favorite === undefined ? null : (
-        <span className={inBoard ? "absolute -top-0.5 -right-0.5" : "absolute top-2 right-2"} onClick={inBoard ? stopClick : undefined}>
+        <span className={inBoard ? "absolute -top-0.5 -right-0.5" : "absolute top-2 right-2"}>
           <FavoriteToggle title={doc.title} on={favorite.on} onToggle={favorite.onToggle} disabled={favorite.disabled ?? false} />
         </span>
       )}
@@ -59,15 +72,7 @@ export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit,
         {format === null ? null : <BodyFormatBadge format={format} />}
       </span>
       <h2 className="m-0 min-w-0 text-small font-medium wrap-anywhere">
-        {inBoard ? (
-          <span data-id={doc.id} aria-describedby={`doc-card-ids-${doc.id}`}>
-            <RecordText text={doc.title} mode="marker" lookup={lookup} descriptionId={`doc-card-ids-${doc.id}`} />
-          </span>
-        ) : (
-          <button type="button" data-id={doc.id} aria-current={selected ? "true" : undefined} aria-describedby={`doc-card-ids-${doc.id}`} className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card" onClick={() => { onOpen(doc.id); }}>
-            <RecordText text={doc.title} mode="marker" lookup={lookup} descriptionId={`doc-card-ids-${doc.id}`} />
-          </button>
-        )}
+        <DocCardTitle doc={doc} lookup={lookup} inBoard={inBoard} selected={selected} onOpen={onOpen} />
       </h2>
       {doc.withdrawn === true ? <WithdrawnBadge /> : null}
       <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
@@ -83,7 +88,7 @@ export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit,
       </span>
       <ItemDates created={doc.created} updated={doc.updated} />
       {(doc.tags ?? []).length > 0 ? (
-        <span className="flex flex-wrap gap-x-1 gap-y-1.5" onClick={inBoard ? stopClick : undefined}>
+        <span className="flex flex-wrap gap-x-1 gap-y-1.5">
           <TagList values={doc.tags} onSelect={onSelectTag} />
         </span>
       ) : null}
