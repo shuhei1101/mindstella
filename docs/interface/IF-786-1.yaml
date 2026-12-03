@@ -34,7 +34,7 @@ request:
     constraints: '`application/json` か `text/plain`（`charset` は UTF-8 だけ）'
   - name: Content-Length
     type: int
-    required: false
+    required: true
     location: header
     description: 本文の大きさ
     constraints: NFR-40 の上限以下
@@ -114,7 +114,7 @@ status_codes:
   - code: '200'
     condition: 受け付けた。全件が重複で何も追記しなかった場合と、値の合わない記録を除いて追記した場合も含む
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`entries` が空か配列でない
+    condition: '`Content-Length` が無い・本文が JSON のオブジェクトでない・`entries` が空か配列でない'
     notes: '`detail` に合わない理由。何も追記しない。プレビューは送信した記録を削除する（再送信しても結果が変わらない）'
   - code: '403'
     condition: '`Host` か `Origin` が合わない'
