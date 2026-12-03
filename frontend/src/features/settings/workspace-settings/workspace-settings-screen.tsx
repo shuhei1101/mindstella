@@ -1,10 +1,13 @@
 // 設定の画面（画面設計『設定の画面.tsx』）。ワークスペースの設定をキーごとの入力で書き換え、保存待ちに溜める
 import { useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { SessionAccountField } from "@/features/settings/workspace-settings/components/session-account-field";
 import { HistoryLimitSchema } from "@/features/settings/workspace-settings/form";
 import { useSessionAccount } from "@/features/settings/workspace-settings/use-session-account";
+import { useLibrary } from "@/shared/adapters/libraries";
+import type { MdmarkTableColumn, MdmarkTableRow } from "@/shared/adapters/mdmark-elements";
 import { Icon } from "@/shared/components/icon";
 import { PendingMark } from "@/shared/components/pending-mark";
 import { Button } from "@/shared/components/ui/button";
@@ -49,57 +52,67 @@ const TABLES: Record<"links", { label: string; columns: ColumnDef[] }> = {
 
 type Commit = (key: string, value: unknown) => void;
 
-/** 関連する場所（1 行ずつの表） */
+/** 削除のボタンの列のキー */
+const REMOVE_COLUMN = "remove";
+
+/** mdmark の表で、並べ替えのほかに除外する機能 */
+const TABLE_FEATURES_OFF = ["pin", "filter", "resize", "count", "columns", "reorder", "total", "copy", "rowlink"] as const;
+
+/** 関連する場所（1 行ずつの表）。mdmark の `<mdmark-table>` で描き、セルの入力欄と削除のボタンを各セルの要素へ描く */
 const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TABLES; rows: Record<string, string>[]; commit: Commit }) => {
   const { label, columns } = TABLES[settingKey];
+  const { status } = useLibrary("mdmark");
+  // セルごとに描く先の要素（行の位置と列のキーで作り、描き直しても同じ要素を使う）
+  const hosts = useRef(new Map<string, HTMLElement>());
+  const hostOf = (key: string): HTMLElement => {
+    let host = hosts.current.get(key);
+    if (host === undefined) {
+      host = document.createElement("div");
+      hosts.current.set(key, host);
+    }
+    return host;
+  };
+  const tableColumns: MdmarkTableColumn[] = [
+    ...columns.map((column) => ({ key: column.key, title: column.title, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:${column.key}`) })),
+    { key: REMOVE_COLUMN, title: "操作", sortable: false, render: (_: unknown, row: MdmarkTableRow) => hostOf(`${row.key}:${REMOVE_COLUMN}`) },
+  ];
+  const tableRows: MdmarkTableRow[] = rows.map((row, at) => ({ key: String(at), values: Object.fromEntries(columns.map((column) => [column.key, row[column.key] ?? ""])) }));
+  if (status === "failed") return <p className="text-small text-destructive">mdmark を読み込めないため、関連する場所を表示できません。ネットワークにつながっているか確認して、再読み込みしてください。</p>;
+  if (status !== "ready") return null;
   return (
     <div className="flex flex-col gap-1">
-      <table aria-label={label} className="w-full text-small">
-        <thead>
-          <tr>
-            {columns.map((column) => (
-              <th key={column.key} scope="col" className="text-left font-medium">
-                {/* eslint-disable-next-line no-restricted-syntax -- 表の列の見出しの固定の文言で、記録の文字ではない */}
-                {column.title}
-              </th>
-            ))}
-            <th>
-              <span className="sr-only">操作</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, at) => (
-            <tr key={`${String(at)}:${row[columns[0]?.key ?? ""] ?? ""}`}>
-              {columns.map((column) => (
-                <td key={column.key} className="pr-1">
-                  <Input
-                    key={row[column.key]}
-                    type={column.type}
-                    defaultValue={row[column.key] ?? ""}
-                    aria-label={`${String(at + 1)} 行目の${column.title}`}
-                    onBlur={(event) => {
-                      const { value } = event.target;
-                      if (value === (row[column.key] ?? "")) return;
-                      commit(settingKey, rows.map((entry, position) => (position === at ? { ...entry, [column.key]: value } : entry)));
-                    }}
-                  />
-                </td>
-              ))}
-              <td>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`${String(at + 1)} 行目を削除`}
-                  onClick={() => { commit(settingKey, rows.filter((_, position) => position !== at)); }}
-                >
-                  <Icon name="trash" />
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <mdmark-table aria-label={label} className="text-small" columns={tableColumns} rows={tableRows} features={Object.fromEntries(TABLE_FEATURES_OFF.map((name) => [name, { enabled: false as const }]))} />
+      {rows.flatMap((row, at) => [
+        ...columns.map((column) =>
+          createPortal(
+            <Input
+              key={row[column.key]}
+              type={column.type}
+              defaultValue={row[column.key] ?? ""}
+              aria-label={`${String(at + 1)} 行目の${column.title}`}
+              onBlur={(event) => {
+                const { value } = event.target;
+                if (value === (row[column.key] ?? "")) return;
+                commit(settingKey, rows.map((entry, position) => (position === at ? { ...entry, [column.key]: value } : entry)));
+              }}
+            />,
+            hostOf(`${String(at)}:${column.key}`),
+            `${String(at)}:${column.key}`,
+          ),
+        ),
+        createPortal(
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`${String(at + 1)} 行目を削除`}
+            onClick={() => { commit(settingKey, rows.filter((_, position) => position !== at)); }}
+          >
+            <Icon name="trash" />
+          </Button>,
+          hostOf(`${String(at)}:${REMOVE_COLUMN}`),
+          `${String(at)}:${REMOVE_COLUMN}`,
+        ),
+      ])}
       <Button variant="outline" className="self-start" onClick={() => { commit(settingKey, [...rows, Object.fromEntries(columns.map((column) => [column.key, ""]))]); }}>
         <Icon name="plus" />
         {`${label}を追加`}
