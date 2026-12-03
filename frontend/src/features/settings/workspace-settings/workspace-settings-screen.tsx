@@ -55,8 +55,8 @@ type Commit = (key: string, value: unknown) => void;
 /** 削除のボタンの列のキー */
 const REMOVE_COLUMN = "remove";
 
-/** mdmark の表で、並べ替えのほかに除外する機能 */
-const TABLE_FEATURES_OFF = ["pin", "filter", "resize", "count", "columns", "reorder", "total", "copy", "rowlink"] as const;
+/** mdmark の表で、並べ替えのほかに除外する機能（`<mdmark-table>` が受け付ける機能の名前だけを指定する） */
+const TABLE_FEATURES_OFF = ["pin", "filter", "resize", "count", "columns", "reorder"] as const;
 
 /** 関連する場所（1 行ずつの表）。mdmark の `<mdmark-table>` で描き、セルの入力欄と削除のボタンを各セルの要素へ描く */
 const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TABLES; rows: Record<string, string>[]; commit: Commit }) => {
