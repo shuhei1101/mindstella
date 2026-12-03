@@ -1,4 +1,4 @@
-"""コメントが指す箇所（本文の行の範囲か項目の値のキーと、選んだ文）の構造を確認し、今の項目に合うかを確認する。"""
+"""コメントが指す箇所（本文か項目の値のキーと、選んだ文とその前後の文）の構造を確認し、今の項目に合うかを確認する。"""
 
 from __future__ import annotations
 
@@ -29,6 +29,9 @@ LINE_MARKUP_PATTERNS = (
     (re.compile(r"\[([^\]]*)\]\([^)]*\)"), r"\1"),
 )
 
+# `prefix`・`suffix` の文字数の上限（mdmark の `<mdmark-comments>` と同じ）
+CONTEXT_CHARS = 32
+
 # キーのパスの 1 段階が `name[{key}]` の構造のとき、名前と案の key に分ける
 INDEXED_STEP = re.compile(r"^([^\[\]]+)\[([^\]]*)\]$")
 
@@ -39,14 +42,14 @@ class Location:
 
     # `body` は本文の文、`value` は項目の値
     kind: Literal["body", "value"]
-    # `body` のときの始めの行（1 始まり）
-    start: int | None = None
-    # `body` のときの終了の行（`start` 以上）
-    end: int | None = None
     # `value` のときの項目のキーのパス
     key: str | None = None
     # 画面で選んだ文（前後の空白を除いたもの）
-    text: str
+    quote: str
+    # 選んだ文の直前の描いた文（`CONTEXT_CHARS` 文字まで）
+    prefix: str
+    # 選んだ文の直後の描いた文（`CONTEXT_CHARS` 文字まで）
+    suffix: str
 
 
 def parse_location(value: Any) -> Location:
@@ -55,31 +58,30 @@ def parse_location(value: Any) -> Location:
     if not isinstance(value, dict):
         raise CommentInvalidError("loc: オブジェクトで渡してください")
     kind = value.get("kind")
-    start = end = key = None
-    if kind == "body":
-        start, end = value.get("start"), value.get("end")
-        # 行が 1 以上の整数でない（真偽値は整数として扱わない）
-        for name, line in (("start", start), ("end", end)):
-            if isinstance(line, bool) or not isinstance(line, int) or line < 1:
-                raise CommentInvalidError(f"loc.{name}: 1 以上の整数で渡してください")
-        if start > end:
-            raise CommentInvalidError("loc.end: start 以上にしてください")
-    elif kind == "value":
+    key = None
+    if kind == "value":
         key = value.get("key")
         # キーが空でない文字列でない
         if not isinstance(key, str) or not key:
             raise CommentInvalidError("loc.key: 空でない文字列で渡してください")
-    else:
+    elif kind != "body":
         raise CommentInvalidError("loc.kind: body か value で渡してください")
-    text = value.get("text")
+    quote = value.get("quote")
     # 選んだ文が文字列でない
-    if not isinstance(text, str):
-        raise CommentInvalidError("loc.text: 文字列で渡してください")
-    text = text.strip()
+    if not isinstance(quote, str):
+        raise CommentInvalidError("loc.quote: 文字列で渡してください")
+    quote = quote.strip()
     # 空白だけか、上限を超える
-    if not text or len(text) > MAX_BODY_CHARS:
-        raise CommentInvalidError(f"loc.text: 1〜{MAX_BODY_CHARS} 文字で渡してください")
-    return Location(kind=kind, start=start, end=end, key=key, text=text)
+    if not quote or len(quote) > MAX_BODY_CHARS:
+        raise CommentInvalidError(f"loc.quote: 1〜{MAX_BODY_CHARS} 文字で渡してください")
+    context = {}
+    for name in ("prefix", "suffix"):
+        text = value.get(name)
+        # 前後の文が文字列でないか、上限を超える
+        if not isinstance(text, str) or len(text) > CONTEXT_CHARS:
+            raise CommentInvalidError(f"loc.{name}: {CONTEXT_CHARS} 文字以下の文字列で渡してください")
+        context[name] = text
+    return Location(kind=kind, key=key, quote=quote, prefix=context["prefix"], suffix=context["suffix"])
 
 
 def location_to_dict(location: Location) -> dict[str, Any]:
@@ -96,16 +98,12 @@ def check_location(workspace: Workspace, item: dict[str, Any], location: Locatio
         # 本文を持たない
         if text is None:
             return f"{item_id} は本文を持ちません"
-        lines = text.splitlines()
-        # 行の範囲が本文に収まらない
-        if location.end is None or location.start is None or location.end > len(lines):
-            return f"{item_id} の本文は {len(lines)} 行しかありません"
-        # Markdown は行の範囲の書式を除外した文、HTML は行の範囲の描いた文を元の文にする
+        # Markdown は本文の書式を除外した文、HTML は本文の描いた文を元の文にする
         if body_format(name) == "html":
-            source = normalize_selected(text_of_lines(text, location.start, location.end))
+            source = normalize_selected(text_of_lines(text, 1, len(text.splitlines())))
         else:
-            source = normalize_source("\n".join(lines[location.start - 1 : location.end]))
-        where = f"本文の {location.start}〜{location.end} 行目"
+            source = normalize_source(text)
+        where = "本文"
     else:
         value = value_at(item, location.key or "")
         # キーが無い
@@ -115,10 +113,14 @@ def check_location(workspace: Workspace, item: dict[str, Any], location: Locatio
         joined = "\n".join(str(entry) for entry in value) if isinstance(value, list) else str(value)
         source = normalize_selected(joined)
         where = str(location.key)
-    # 選んだ文が元の文に含まれない
-    if normalize_selected(location.text) not in source:
-        return f"選んだ文が {item_id} の {where} にありません"
-    return None
+    quote = normalize_selected(location.quote)
+    # 前後の文と合わせて元の文に含まれる
+    if normalize_selected(location.prefix) + quote + normalize_selected(location.suffix) in source:
+        return None
+    # 前後の文が合わなくても、選んだ文が元の文にちょうど 1 か所だけある
+    if source.count(quote) == 1:
+        return None
+    return f"選んだ文が {item_id} の {where} にありません"
 
 
 def value_at(item: dict[str, Any], key: str) -> Any | None:
