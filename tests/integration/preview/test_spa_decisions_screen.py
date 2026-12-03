@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import Page, ViewportSize, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
+from preview_a11y_checks import axe_rule_results
 from preview_spa_helpers import AXE_SCRIPT, assert_below_topbar, open_spa
 from preview_favorites_helpers import assert_card_star_toggles, assert_favorites_only_chip, assert_star_column, seed_favorites, seed_prefs
 from workspace_fixtures import MakeComment, MakeEdit, MakeItem
@@ -379,6 +380,29 @@ def test_card_title_id_markers(page: Page, write_preview: WritePreview, make_ite
     assert_described(page, card.locator("button[data-id]"))
     marker.click()
     expect(page).to_have_url(re.compile(r"id=D-2"))
+
+
+# 範囲の中で aria-describedby が指す id のうち、文書に無いものを返却する
+MISSING_DESCRIBED_JS = """(roots) => roots
+  .flatMap((root) => [root, ...root.querySelectorAll("[aria-describedby]")])
+  .flatMap((element) => (element.getAttribute("aria-describedby") ?? "").split(/\\s+/).filter(Boolean))
+  .filter((id) => document.getElementById(id) === null)"""
+
+
+@pytest.mark.parametrize(("view", "selector"), [("board", "[data-card] button[data-id]"), ("table", "table")])
+def test_titles_without_ids_pass_aria_valid_attr_value(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, selector: str) -> None:
+    """記録にある ID を持たないタイトルのカード・行も、`aria-describedby` が文書にある説明の要素を指す（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1", title="記録の形", status="未決定"), make_item("D-2", title="画面の幅", status="未決定"))
+    open_spa(page, url, f"?tab=decisions&view={view}")
+    expect(page.locator(selector).first).to_be_visible()
+    # 実行
+    result = axe_rule_results(page, selector, "aria-valid-attr-value")
+    missing = page.locator(selector).evaluate_all(MISSING_DESCRIBED_JS)
+    # 検証
+    assert result["violations"] == []
+    assert result["passes"] != []
+    assert missing == []
 
 
 # ─── お気に入り ───
