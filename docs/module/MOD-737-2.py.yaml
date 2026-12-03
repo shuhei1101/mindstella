@@ -89,6 +89,12 @@ functions:
         mock: なし
         expected: '`RuntimeError`。`comments.yaml` が呼ぶ前と同じ'
         exception: YAML として読めない
+      - name: test_migrate_when_code
+        case: 正常
+        summary: 前後の文字にコードの中の文字を入れない
+        condition: '本文が ``設定は `timeout` の値で決まる。`` の資料 A-1、本文が `<p>値は <code>timeout</code> で決まる</p>` の資料 A-2.html、短所が ``\`x\` が多いと長い`` の案 A を持つ検討事項 D-1。`comments.yaml` に `{kind: body, start: 1, end: 1, text: 値で決まる}` の C-1（A-1）・`{kind: body, start: 1, end: 1, text: で決まる}` の C-2（A-2）・`{kind: value, key: options[A].cons, text: 多いと}` の C-3（D-1）'
+        mock: なし
+        expected: '`(prefix, suffix)` が順に `(設定はの, 。)` / `(値は, "")` / `(が, 長い)`'
   - name: _context_of
     title: 箇所の前後の文字
     kind: 関数
@@ -116,8 +122,8 @@ functions:
       type: tuple[str, str]
       description: '`prefix` と `suffix`。見つからなければ両方とも空の文字列'
     process: |-
-      1. `kind: body` の場合、項目の `body`（`.mindstella/` からのパス）の本文を行に分ける。拡張子が `.html` なら `html.parser.HTMLParser` で文の断片を行の番号つきで集め（タグとコメントを除外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）、それ以外は行ごとに `LINE_MARKUP_PATTERNS` を並びの順に当てて `html.unescape` する。描いた本文の文字（mdmark の `commentText`）が数えないコードブロックの中の行と行内のコード（`` ` `` で囲んだ文字）は空にする
-      2. `kind: value` の場合、`key` のパスの値（`name[{key}]` は配列のうち `key` が等しい要素。配列の値は要素を改行でつなぐ）を 1 つの行にする
+      1. `kind: body` の場合、項目の `body`（`.mindstella/` からのパス）の本文を行に分ける。拡張子が `.html` なら `html.parser.HTMLParser` で文の断片を行の番号つきで集め（タグとコメントを除外し、`style`・`script`・`template`・`title` と、描いた本文の文字が数えないコードの `pre`・`code` の中身を除き、文字参照を文字に戻す）、それ以外は行ごとに `LINE_MARKUP_PATTERNS` を並びの順に当てて `html.unescape` する。描いた本文の文字（mdmark の `commentText`）が数えないコードブロックの中の行と行内のコード（`` ` `` で囲んだ文字）は空にする
+      2. `kind: value` の場合、`key` のパスの値（`name[{key}]` は配列のうち `key` が等しい要素。配列の値は要素を改行でつなぐ）から、本文と同じくコードブロックの中の行と行内のコードを除外して 1 つの行にする（値も Markdown で描くため）
       3. 行ごとに `MARK_CHARS` の文字と空白を除外してつなぎ、各行の始まりの位置を控える
       4. `text` の記号と空白を除外した文が始まる最初の位置を、本文は `start` 行の始まりから `end` 行の終わりまでの間、値は全体で探す
       5. 見つかった位置の前の `CONTEXT_CHARS` 文字と、文の後ろの `CONTEXT_CHARS` 文字を返却する。項目・本文・キーが無いか見つからなければ `("", "")` を返却する

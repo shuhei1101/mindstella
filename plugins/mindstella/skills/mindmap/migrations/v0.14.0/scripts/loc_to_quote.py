@@ -50,8 +50,8 @@ INLINE_CODE_PATTERN = re.compile(r"`[^`]*`")
 # キーのパスの 1 段階が `name[{key}]` の構造のとき、名前と案の key に分ける
 INDEXED_STEP = re.compile(r"^([^\[\]]+)\[([^\]]*)\]$")
 
-# 描いた文に出ない中身を持つ HTML の要素
-HIDDEN_TAGS = frozenset({"style", "script", "template", "title"})
+# 描いた文に出ない中身を持つ HTML の要素と、mdmark の `<mdmark-comments>` が文字を数えないコードの要素
+HIDDEN_TAGS = frozenset({"style", "script", "template", "title", "pre", "code"})
 
 
 def migrate(root: Path) -> list[str]:
@@ -250,7 +250,24 @@ def _value_lines(item: dict[str, Any], key: Any) -> list[str] | None:
         # 途中で無くなった
         if current is None:
             return None
-    return ["\n".join(str(entry) for entry in current) if isinstance(current, list) else str(current)]
+    joined = "\n".join(str(entry) for entry in current) if isinstance(current, list) else str(current)
+    # 値は Markdown で描くため、本文と同じくコードを除外する
+    return ["".join(_strip_code_lines(joined))]
+
+
+def _strip_code_lines(source: str) -> list[str]:
+    """Markdown の行ごとに、コードブロック（フェンスの行を含む）と行内のコードを除外する。"""
+    lines: list[str] = []
+    in_fence = False
+    for line in source.split("\n"):
+        # フェンスの行: コードブロックの出入りを切り替えて空にする
+        if FENCE_PATTERN.match(line):
+            in_fence = not in_fence
+            lines.append("")
+            continue
+        # コードブロックの中の行: 空にする
+        lines.append("" if in_fence else INLINE_CODE_PATTERN.sub("", line))
+    return lines
 
 
 def _normalize(text: str) -> str:

@@ -424,22 +424,53 @@ export const embeddedHtmlRanges = (source: string): { open: number; close: numbe
 /** 箇所の `prefix`・`suffix` に取る文字数の上限（mdmark の `<mdmark-comments>` と同じ） */
 export const CONTEXT_CHARS = 32;
 
-/** 選んだ範囲と、前後の文字を取る要素から、選んだ文字と前後の文字を作る。選んだ文字が空白だけなら null */
-const quoteOf = ({ range, container }: { range: Range; container: Node }): { quote: string; prefix: string; suffix: string } | null => {
-  const quote = range.toString().trim();
-  // 文が空白だけ
-  if (quote === "") return null;
+/** 箇所の文字に数えない要素（mdmark の `<mdmark-comments>` と同じくコードの中） */
+const QUOTE_EXCLUDED = "pre, code";
+
+/** `root` の中の、`QUOTE_EXCLUDED` に入らない文字のノードを順に集め、つないだ文字とノードごとの始まりの位置を返す */
+const quoteText = (root: Node): { text: string; nodes: { node: Text; start: number }[] } => {
+  const doc = root.ownerDocument ?? (root as Document);
+  const nodes: { node: Text; start: number }[] = [];
+  let text = "";
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    const excluded = node.parentElement?.closest(QUOTE_EXCLUDED);
+    // 除外する要素が `root` の外の祖先なら、除外しない
+    if (excluded !== null && excluded !== undefined && root.contains(excluded)) continue;
+    nodes.push({ node, start: text.length });
+    text += node.data;
+  }
+  return { text, nodes };
+};
+
+/** 範囲の端を、`quoteText` の文字の中の位置にする。除外した文字のノードと要素の中の位置は、その位置より後ろで最初の文字のノードの始まりにする */
+const positionOf = (collected: ReturnType<typeof quoteText>, container: Node, offset: number): number => {
+  const hit = collected.nodes.find(({ node }) => node === container);
+  if (hit !== undefined) return hit.start + offset;
   const doc = container.ownerDocument ?? (container as Document);
-  const before = doc.createRange();
-  before.selectNodeContents(container);
-  before.setEnd(range.startContainer, range.startOffset);
-  const after = doc.createRange();
-  after.selectNodeContents(container);
-  after.setStart(range.endContainer, range.endOffset);
+  const point = doc.createRange();
+  point.setStart(container, offset);
+  point.collapse(true);
+  const after = collected.nodes.find(({ node }) => point.comparePoint(node, 0) > 0);
+  return after === undefined ? collected.text.length : after.start;
+};
+
+/** 選んだ範囲と、前後の文字を取る要素から、コードの中の文字を数えずに選んだ文字と前後の文字を作る。選んだ文字が空白だけなら null */
+const quoteOf = ({ range, container }: { range: Range; container: Node }): { quote: string; prefix: string; suffix: string } | null => {
+  const collected = quoteText(container);
+  let start = positionOf(collected, range.startContainer, range.startOffset);
+  let end = positionOf(collected, range.endContainer, range.endOffset);
+  // 選んだ文字の前後の空白を落とし、落とした分だけ位置をずらす
+  const raw = collected.text.slice(start, end);
+  start += raw.length - raw.trimStart().length;
+  end -= raw.length - raw.trimEnd().length;
+  // 文が空白だけ（コードの中だけの選択を含む）
+  if (end <= start) return null;
   return {
-    quote,
-    prefix: before.toString().slice(-CONTEXT_CHARS).trimStart(),
-    suffix: after.toString().slice(0, CONTEXT_CHARS).trimEnd(),
+    quote: collected.text.slice(start, end),
+    prefix: collected.text.slice(Math.max(0, start - CONTEXT_CHARS), start).trimStart(),
+    suffix: collected.text.slice(end, end + CONTEXT_CHARS).trimEnd(),
   };
 };
 
@@ -479,15 +510,13 @@ const ignoredInMatch = (char: string): boolean => /\s/.test(char) || COMMENT_MAT
 /** 文字列から、箇所を比べる前に除外する文字を除外する */
 const matchText = (text: string): string => [...text].filter((char) => !ignoredInMatch(char)).join("");
 
-/** `root` の描いた文字から箇所の範囲を探す。前後の文字と選んだ文字をつないだ文字が見つかればその中の選んだ文字の範囲、見つからなければ選んだ文字がちょうど 1 か所だけ現れるときその範囲。決まらなければ null */
+/** `root` の描いた文字（コードの中を除く）から箇所の範囲を探す。前後の文字と選んだ文字をつないだ文字が見つかればその中の選んだ文字の範囲、見つからなければ選んだ文字がちょうど 1 か所だけ現れるときその範囲。決まらなければ null */
 export const findQuoteRange = ({ root, loc }: { root: Node; loc: Location }): Range | null => {
   const doc = root.ownerDocument ?? (root as Document);
-  // 除外した後の 1 文字ごとの、文字のノードとその中の位置
+  // 除外した後の 1 文字ごとの、文字のノードとその中の位置（コードの中の文字は数えない）
   const points: { node: Text; offset: number }[] = [];
   let joined = "";
-  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
-    const node = walker.currentNode as Text;
+  for (const { node } of quoteText(root).nodes) {
     const data = node.data;
     for (let offset = 0; offset < data.length; offset += 1) {
       const char = data[offset]!;

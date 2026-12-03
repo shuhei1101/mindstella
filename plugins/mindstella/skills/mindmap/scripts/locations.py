@@ -21,13 +21,17 @@ LINE_MARKUP_PATTERNS = (
     (re.compile(r"^\s*(?:[-+]|\d+[.)])\s+"), ""),
     # 表の区切りの行
     (re.compile(r"^\s*\|?\s*:?-{3,}.*$"), ""),
-    # コードブロックのフェンスの行
-    (re.compile(r"^\s*(?:`{3,}|~{3,}).*$"), ""),
     # 画像（描いた文では代わりの文が選んだ文に入らない）
     (re.compile(r"!\[[^\]]*\]\([^)]*\)"), ""),
     # リンク（描いた文には括弧と URL が出ない）
     (re.compile(r"\[([^\]]*)\]\([^)]*\)"), r"\1"),
 )
+
+# コードブロックのフェンスの行
+FENCE_PATTERN = re.compile(r"^\s*(?:`{3,}|~{3,})")
+
+# 行内のコード
+INLINE_CODE_PATTERN = re.compile(r"`[^`]*`")
 
 # `prefix`・`suffix` の文字数の上限（mdmark の `<mdmark-comments>` と同じ）
 CONTEXT_CHARS = 32
@@ -100,7 +104,7 @@ def check_location(workspace: Workspace, item: dict[str, Any], location: Locatio
             return f"{item_id} は本文を持ちません"
         # Markdown は本文の書式を除外した文、HTML は本文の描いた文を元の文にする
         if body_format(name) == "html":
-            source = normalize_selected(text_of_lines(text, 1, len(text.splitlines())))
+            source = normalize_selected(text_of_lines(text, 1, len(text.splitlines()), exclude_code=True))
         else:
             source = normalize_source(text)
         where = "本文"
@@ -111,7 +115,7 @@ def check_location(workspace: Workspace, item: dict[str, Any], location: Locatio
             return f"{item_id} にキー {location.key} がありません"
         # 配列は要素を改行でつなぎ、それ以外は文字列にする
         joined = "\n".join(str(entry) for entry in value) if isinstance(value, list) else str(value)
-        source = normalize_selected(joined)
+        source = normalize_selected(strip_code(joined))
         where = str(location.key)
     quote = normalize_selected(location.quote)
     # 前後の文と合わせて元の文に含まれる
@@ -157,10 +161,26 @@ def normalize_selected(text: str) -> str:
     return "".join(char for char in text if char not in MARK_CHARS and not char.isspace())
 
 
-def normalize_source(markdown: str) -> str:
-    """本文の Markdown の行から、描いた文に現れない書式を除外してから記号と空白を除外する。"""
+def strip_code(markdown: str) -> str:
+    """Markdown のコードブロック（フェンスの行を含む）と行内のコードを除外する（mdmark の `<mdmark-comments>` はコードの中の文字を数えない）。"""
     lines = []
+    in_fence = False
     for line in markdown.split("\n"):
+        # フェンスの行: コードブロックの出入りを切り替えて除外する
+        if FENCE_PATTERN.match(line):
+            in_fence = not in_fence
+            continue
+        # コードブロックの中の行
+        if in_fence:
+            continue
+        lines.append(INLINE_CODE_PATTERN.sub("", line))
+    return "\n".join(lines)
+
+
+def normalize_source(markdown: str) -> str:
+    """本文の Markdown からコードを除外し、行から描いた文に現れない書式を除外してから記号と空白を除外する。"""
+    lines = []
+    for line in strip_code(markdown).split("\n"):
         # 行ごとに並びの順で書式を除外する
         for pattern, replacement in LINE_MARKUP_PATTERNS:
             line = pattern.sub(replacement, line)

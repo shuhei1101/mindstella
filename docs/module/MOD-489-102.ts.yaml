@@ -221,7 +221,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/core/body-links.ts
     usecase: 選んだ箇所へコメントする
-    summary: '本文・値の欄の選択から箇所を作る。選んだ文字（前後の空白を除く）を `quote`、選択の前と後ろの同じ本文の要素（値の欄は `[data-key]`、本文は `.md`）の描いた文字の `CONTEXT_CHARS` 文字まで（`prefix` は前の空白、`suffix` は後ろの空白を除く）を `prefix`・`suffix` にし、選択が `[data-key]` の中なら `kind: value` とそのキー、それ以外は `kind: body` にする。空の選択・値の欄をまたぐ選択は `null`'
+    summary: '本文・値の欄の選択から箇所を作る。選択と同じ本文の要素（値の欄は `[data-key]`、本文は `.md`）の、コードの中（`pre`・`code`）を除いた描いた文字から、選んだ文字（前後の空白を除く）を `quote`、その前と後ろの `CONTEXT_CHARS` 文字まで（`prefix` は前の空白、`suffix` は後ろの空白を除く）を `prefix`・`suffix` にし、選択が `[data-key]` の中なら `kind: value` とそのキー、それ以外は `kind: body` にする。空の選択・コードの中だけの選択・値の欄をまたぐ選択は `null`。コードの中を数えないのは mdmark の `<mdmark-comments>`（`COMMENT_EXCLUDED`）と同じ文字にするため'
     args:
       - name: range
         type: Range
@@ -249,12 +249,18 @@ functions:
         condition: '`[data-key=title]` から `[data-key=lead]` まで選ぶ'
         mock: なし
         expected: '`null`'
+      - name: test_selection_location_when_code
+        case: 正常
+        summary: 前後の文字と選んだ文字にコードの中の文字を数えない
+        condition: '`.md` の `<p>設定は <code>timeout</code> の値で決まる。</p><pre>a = 1</pre>` で「timeout の値」を選ぶ / `pre` の中の「a = 1」を選ぶ'
+        mock: なし
+        expected: '`{kind: body, quote: の値, prefix: "設定は  ", suffix: で決まる。}` / `null`'
   - name: htmlSelectionLocation
     title: HTML の本文の選択の箇所
     kind: 関数
     container: frontend/src/shared/core/body-links.ts
     usecase: 選んだ箇所へコメントする
-    summary: 'HTML の本文の枠の中の選択から `kind: body` の箇所を作る。`quote` は選んだ文字、`prefix`・`suffix` は枠の文書の `body` の描いた文字の、選択の前と後ろの `CONTEXT_CHARS` 文字まで。空の選択は `null`'
+    summary: 'HTML の本文の枠の中の選択から `kind: body` の箇所を作る。枠の文書の `body` の、コードの中を除いた描いた文字から `selectionLocation` と同じく `quote`・`prefix`・`suffix` を取る。空の選択・コードの中だけの選択は `null`'
     args:
       - name: range
         type: Range
@@ -275,7 +281,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/core/body-links.ts
     usecase: コメントを選んで送信する
-    summary: '`root` の描いた文字から箇所の `Range` を探す。`prefix`・`quote`・`suffix` をつないだ文字が見つかればその中の `quote` の範囲、見つからなければ `quote` がちょうど 1 か所だけ現れるときその範囲を返却する。比べる前に両方から空白を除外する（サーバーの『レビュー中のコメントの追加』の「箇所の確認」と同じ探し方）'
+    summary: '`root` のコードの中（`pre`・`code`）を除いた描いた文字から箇所の `Range` を探す。`prefix`・`quote`・`suffix` をつないだ文字が見つかればその中の `quote` の範囲、見つからなければ `quote` がちょうど 1 か所だけ現れるときその範囲を返却する。比べる前に両方から空白を除外する（サーバーの『レビュー中のコメントの追加』の「箇所の確認」と同じ探し方）'
     args:
       - name: root
         type: Node
@@ -307,6 +313,12 @@ functions:
         condition: '`<p>同じ文</p><p>同じ文</p>` へ `{quote: 同じ文, prefix: 無い文, suffix: ""}` / 本文に無い `quote`'
         mock: なし
         expected: どちらも `null`
+      - name: test_find_quote_range_when_code
+        case: 正常
+        summary: コードの中の文字を数えずに前後の文字と照らす
+        condition: '`<p>設定は <code>timeout</code> の値で決まる。</p><p>後も値で決まる。</p>` へ `{quote: 値で決まる, prefix: "設定は  の", suffix: ""}`'
+        mock: なし
+        expected: 1 つ目の段落の「値で決まる」の範囲
 notes:
   単体テスト: 同じフォルダの `body-links.test.ts` に置く（knowledge の規約『フォルダ構成』）
   原文の差分の指定: '`renderMarkdown` が取り出し元（`diffSource`）を渡して描くとき（「原文の差分」）は、`mount` の引数に `diffMode: "open"` に加えて `diffControls: false` を渡し、mdmark の「変更表示」のボタンとリビジョンを選ぶ欄を配置させない（『プレビューを開く』の制約「描画のライブラリ」）。`RenderOptions` の型に `diffControls?: false` を加える。単体テストは `renderMarkdown` に `test_render_markdown_when_diff_source`（取り出し元を渡すと `mount` の引数に `diffMode: open` と `diffControls: false` がある）を追加する'
