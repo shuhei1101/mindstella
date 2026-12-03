@@ -24,24 +24,22 @@ CONTEXT_CHARS = 32
     [
         pytest.param(
             {"kind": "body", "quote": " 文 ", "prefix": "前", "suffix": ""},
-            locations.Location(kind="body", quote="文", prefix="前", suffix=""),
+            {"kind": "body", "quote": "文", "prefix": "前", "suffix": ""},
             id="body",
         ),
         pytest.param(
             {"kind": "value", "key": "options[B].cons", "quote": "文", "prefix": "", "suffix": "後"},
-            locations.Location(
-                kind="value", key="options[B].cons", quote="文", prefix="", suffix="後"
-            ),
+            {"kind": "value", "key": "options[B].cons", "quote": "文", "prefix": "", "suffix": "後"},
             id="value",
         ),
     ],
 )
-def test_parse_location(value: dict[str, Any], expected: locations.Location) -> None:
+def test_parse_location(value: dict[str, Any], expected: dict[str, Any]) -> None:
     """本文と値の箇所を読み込む（正常系）。"""
     # 実行
     result = locations.parse_location(value)
     # 検証
-    assert result == expected
+    assert result == locations.Location(**expected)
 
 
 @pytest.mark.parametrize(
@@ -81,22 +79,22 @@ def test_parse_location_when_invalid(value: Any) -> None:
 
 
 @pytest.mark.parametrize(
-    ("location", "expected"),
+    "expected",
     [
         pytest.param(
-            locations.Location(kind="value", key="title", quote="文", prefix="", suffix=""),
             {"kind": "value", "key": "title", "quote": "文", "prefix": "", "suffix": ""},
             id="value",
         ),
         pytest.param(
-            locations.Location(kind="body", quote="文", prefix="前", suffix="後"),
             {"kind": "body", "quote": "文", "prefix": "前", "suffix": "後"},
             id="body",
         ),
     ],
 )
-def test_location_to_dict(location: locations.Location, expected: dict[str, Any]) -> None:
+def test_location_to_dict(expected: dict[str, Any]) -> None:
     """無いキーを書き込まない（正常系）。"""
+    # 準備
+    location = locations.Location(**expected)
     # 実行
     result = locations.location_to_dict(location)
     # 検証
@@ -110,14 +108,14 @@ OPTIONS = [
 ]
 
 
-def _body_location(quote: str, prefix: str = "", suffix: str = "") -> locations.Location:
-    """本文の箇所を作る。"""
-    return locations.Location(kind="body", quote=quote, prefix=prefix, suffix=suffix)
+def _body_location(quote: str, prefix: str = "", suffix: str = "") -> dict[str, Any]:
+    """本文の箇所の引数を作る。"""
+    return {"kind": "body", "quote": quote, "prefix": prefix, "suffix": suffix}
 
 
-def _value_location(key: str, quote: str) -> locations.Location:
-    """前後の文字を持たない値の箇所を作る。"""
-    return locations.Location(kind="value", key=key, quote=quote, prefix="", suffix="")
+def _value_location(key: str, quote: str) -> dict[str, Any]:
+    """前後の文字を持たない値の箇所の引数を作る。"""
+    return {"kind": "value", "key": key, "quote": quote, "prefix": "", "suffix": ""}
 
 
 @pytest.mark.parametrize(
@@ -178,7 +176,7 @@ def test_check_location(
     make_item: MakeItem,
     item_id: str,
     body: str,
-    location: locations.Location,
+    location: dict[str, Any],
 ) -> None:
     """書式の記号を除外して合う箇所を通す（正常系）。"""
     # 準備
@@ -188,7 +186,7 @@ def test_check_location(
     workspace = store.load_workspace(root)
     item = store.find_item(workspace, item_id).item
     # 実行
-    result = locations.check_location(workspace, item, location)
+    result = locations.check_location(workspace, item, locations.Location(**location))
     # 検証
     assert result is None
 
@@ -231,7 +229,7 @@ def test_check_location_when_stale(
     make_item: MakeItem,
     item_id: str,
     bodies: dict[str, str] | None,
-    location: locations.Location,
+    location: dict[str, Any],
     expected_in_reason: str,
 ) -> None:
     """合わない箇所は理由を返却する（正常系）。"""
@@ -240,7 +238,7 @@ def test_check_location_when_stale(
     workspace = store.load_workspace(root)
     item = store.find_item(workspace, item_id).item
     # 実行
-    result = locations.check_location(workspace, item, location)
+    result = locations.check_location(workspace, item, locations.Location(**location))
     # 検証
     assert result is not None
     assert expected_in_reason in result
@@ -261,7 +259,7 @@ HTML_BODY = "<style>p { color: red }</style>\n<!-- メモ -->\n\n<p>言い<b>換
 def test_check_location_when_html_body(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    location: locations.Location,
+    location: dict[str, Any],
     matches: bool,
     expected_in_reason: str,
 ) -> None:
@@ -271,7 +269,7 @@ def test_check_location_when_html_body(
     workspace = store.load_workspace(root)
     item = store.find_item(workspace, "A-1").item
     # 実行
-    result = locations.check_location(workspace, item, location)
+    result = locations.check_location(workspace, item, locations.Location(**location))
     # 検証
     assert (result is None) is matches
     assert expected_in_reason in (result or "")

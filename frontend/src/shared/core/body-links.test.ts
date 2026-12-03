@@ -378,7 +378,7 @@ describe("selectionLocation", () => {
     root.innerHTML = '<div class="md"><p>前の文。言い換えたい文後ろの文。</p></div>';
     document.body.append(root);
     // 実行
-    const result = selectionLocation({ range: rangeOf(root, "言い換えたい文") });
+    const result = selectionLocation(rangeOf(root, "言い換えたい文"));
     // 検証
     expect(result).toEqual({ kind: "body", quote: "言い換えたい文", prefix: "前の文。", suffix: "後ろの文。" });
   });
@@ -390,7 +390,7 @@ describe("selectionLocation", () => {
     root.innerHTML = '<div data-key="options[B].cons">数が多いと長い</div>';
     document.body.append(root);
     // 実行
-    const result = selectionLocation({ range: rangeOf(root, "多いと") });
+    const result = selectionLocation(rangeOf(root, "多いと"));
     // 検証
     expect(result).toEqual({ kind: "value", key: "options[B].cons", quote: "多いと", prefix: "数が", suffix: "長い" });
   });
@@ -402,7 +402,7 @@ describe("selectionLocation", () => {
     root.innerHTML = '<div data-key="title">題の文</div><div data-key="lead">概要の文</div>';
     document.body.append(root);
     // 実行
-    const result = selectionLocation({ range: rangeOf(root, "題の文概要の文") });
+    const result = selectionLocation(rangeOf(root, "題の文概要の文"));
     // 検証
     expect(result).toBeNull();
   });
@@ -415,7 +415,7 @@ describe("htmlSelectionLocation", () => {
     const frame = document.implementation.createHTMLDocument("");
     frame.body.innerHTML = "<p>前の文。</p><p>言い<b>換え</b>たい文</p>";
     // 実行
-    const result = htmlSelectionLocation({ range: rangeOf(frame.body, "言い換えたい文") });
+    const result = htmlSelectionLocation(rangeOf(frame.body, "言い換えたい文"));
     // 検証
     expect(result).toEqual({ kind: "body", quote: "言い換えたい文", prefix: "前の文。", suffix: "" });
   });

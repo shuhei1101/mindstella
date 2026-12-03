@@ -57,7 +57,7 @@ describe("locationLabel", () => {
   test.each<{ name: string; loc: Location; label: string }>([
     { name: "body", loc: { kind: "body", quote: "文", prefix: "", suffix: "" }, label: "本文" },
     { name: "title", loc: { kind: "value", key: "title", quote: "文", prefix: "", suffix: "" }, label: "タイトル" },
-    { name: "option", loc: { kind: "value", key: "options[B].cons", quote: "文", prefix: "", suffix: "" }, label: "案 B の短所" },
+    { name: "option", loc: { kind: "value", key: "options[B].cons", quote: "文", prefix: "", suffix: "" }, label: "案 B のデメリット" },
   ])("location_label: $name", ({ loc, label }) => {
     // 実行・検証
     expect(locationLabel(loc)).toBe(label);
