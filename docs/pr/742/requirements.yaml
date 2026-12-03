@@ -26,15 +26,21 @@ docs:
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: コメント・下書き・スレッドの箇所（`loc`）のキーを、選んだ文字とその前後の文字（`quote`・`prefix`・`suffix`）の形式にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-03T15:07:16.443563+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 箇所を受け取る・返却するツールの `loc` の記述を新規の形式にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-03T15:07:16.443563+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: ボード・図の拡大・選んだ箇所へのコメントの操作を置き換えた部品に合わせ、一覧の表の上のアイコンのボタンとピン留めのアイコンを記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-03T15:07:16.443563+00:00'
 scope_out:
   - item: 画面設計・部品設計の design-schemas v12.0.0 の新規の欄での記載し直し
     reason: 要望に含まれない。置き換えた画面の設計書は今のスキーマで `component` を合わせる
