@@ -6,11 +6,14 @@ use_cases:
     depends_on: []
 scope_out:
   - item: MindStella の外部（shuhdev-gateway・iPad の Safari など）にある原因の修正
-    reason: MindStella のリポジトリでは修正できない。特定したらそのリポジトリへ起票する（やりたいこと No 2）
-    plan: to_file
+    reason: 'MindStella のリポジトリでは修正できない。原因は記録が溜まってから特定するため、特定と起票は #788 が引き継ぐ（要望 No 6）'
+    plan: '#788'
   - item: '#775 の報告（voice-store.ts の別の事象）'
     reason: 同じファイルを触るが別の事象で、この作業 PR の要望に含まれない
     plan: '#775'
   - item: '#780 の報告（events-client.ts の別の事象）'
     reason: 同じファイルを触るが別の事象で、この作業 PR の要望に含まれない
     plan: '#780'
+  - item: 記録からの原因の特定と、MindStella で取り除ける原因の修正（要望 No 5）
+    reason: 記録はこのマージを含むリリースの後に iPad で事象が起きて初めて溜まるため、作業 PR の中では特定できない（確認ログの 2 行目で決着）
+    plan: '#788'

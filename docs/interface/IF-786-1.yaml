@@ -146,9 +146,9 @@ constraints:
     constraint: 記録ごとにキーと型を確認し、合わない記録だけを追記せずに `rejected` に数える。合わない記録の位置・キー・理由は常駐サーバーのログに WARNING で出力する（値は出力しない）
 refs:
   - ER-531-1#tables[workspaces/{ID}/reload-log.jsonl]
-  - NFR-489-1#requirements[NFR-40]
-  - NFR-489-1#requirements[NFR-41]
-  - NFR-489-1#requirements[NFR-43]
+  - NFR-489-1#requirements[読み込み直しの記録の 1 回の送信の大きさの上限]
+  - NFR-489-1#requirements[読み込み直しの記録 1 件の大きさの上限]
+  - NFR-489-1#requirements[読み込み直しの記録のファイルの大きさの上限]
   - IF-489-44#
 flows:
   - name: 正常系
