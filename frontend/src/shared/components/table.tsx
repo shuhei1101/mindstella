@@ -81,6 +81,8 @@ export type TableProps = {
   onClearFavoritesOnly?: () => void;
   /** 表のスクロール領域に付ける ref（スクロール位置の復元） */
   scrollRef?: RefCallback<HTMLElement>;
+  /** チップの行の右端の、列の表示のボタンの左に配置する要素（画面の「項目追加」のボタン） */
+  actions?: ReactNode;
 };
 
 /** 追加する項目のタイトル（まだ書き込んでいなければ「（タイトル未入力）」） */
@@ -110,7 +112,7 @@ const RowMarks = ({ withdrawn, kindMark, chosen, count, pendingMark }: { withdra
   </>
 );
 
-export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo = null, hiddenColumns, marks, comments, chosen, pendingMarks, addedRows = [], onOpenAdded, onSort, onFilter, onPin, onHiddenColumnsChange, onResetColumns, onOpenItem, selectedId, tagMatch = "all", onSelectTag, scrollRef, tagExprText, onClearTagExpr, onClearFavoritesOnly }: TableProps) => {
+export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo = null, hiddenColumns, marks, comments, chosen, pendingMarks, addedRows = [], onOpenAdded, onSort, onFilter, onPin, onHiddenColumnsChange, onResetColumns, onOpenItem, selectedId, tagMatch = "all", onSelectTag, scrollRef, tagExprText, onClearTagExpr, onClearFavoritesOnly, actions }: TableProps) => {
   const hidden = hiddenColumns ?? columns.filter((column) => column.hidden === true).map((column) => column.key);
   const defs: ColumnDef<typeof features, Row>[] = columns.map((column) => ({ id: column.key, accessorFn: (row: Row) => cellText(column.get === undefined ? row[column.key] : column.get(row)), header: column.label }));
   // 条件に合う行を、並べ替えの向きで並べる
@@ -165,30 +167,32 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
     <div data-kind={kind} className="flex min-h-0 flex-col gap-3">
       <div className="flex items-start gap-2">
         <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={onFilter} {...(tagExprText === undefined || onClearTagExpr === undefined ? {} : { tagExprText, onClearTagExpr })} {...(onClearFavoritesOnly === undefined ? {} : { onClearFavoritesOnly })} />
-        <Popover>
-          <PopoverTrigger render={<Button variant="outline" aria-label="列の表示" className="ml-auto flex-none" />}>
-            <Icon name="cols" />
-            <span className="max-sm:sr-only">列の表示</span>
-          </PopoverTrigger>
-          <PopoverContent>
-            <PopoverTitle className="mb-1 text-small font-medium">列の表示</PopoverTitle>
-            {columns.map((column) => (
-              <label key={column.key} className="flex items-center gap-1 py-0.5 text-small">
-                <Checkbox
-                  checked={!hidden.includes(column.key)}
-                  disabled={column.fixed === true}
-                  onChange={(event) => {
-                    onHiddenColumnsChange(event.target.checked ? hidden.filter((key) => key !== column.key) : [...hidden, column.key]);
-                  }}
-                />
-                {column.label}
-              </label>
-            ))}
-            <Button variant="ghost" onClick={onResetColumns}>
-              列・並べ替え・固定を初期設定に戻す
-            </Button>
-          </PopoverContent>
-        </Popover>
+        <div className="ml-auto flex flex-none items-center gap-1">
+          {actions}
+          <Popover>
+            <PopoverTrigger render={<Button variant="outline" size="icon" aria-label="列の表示" title="列の表示" />}>
+              <Icon name="cols" />
+            </PopoverTrigger>
+            <PopoverContent>
+              <PopoverTitle className="mb-1 text-small font-medium">列の表示</PopoverTitle>
+              {columns.map((column) => (
+                <label key={column.key} className="flex items-center gap-1 py-0.5 text-small">
+                  <Checkbox
+                    checked={!hidden.includes(column.key)}
+                    disabled={column.fixed === true}
+                    onChange={(event) => {
+                      onHiddenColumnsChange(event.target.checked ? hidden.filter((key) => key !== column.key) : [...hidden, column.key]);
+                    }}
+                  />
+                  {column.label}
+                </label>
+              ))}
+              <Button variant="ghost" onClick={onResetColumns}>
+                列・並べ替え・固定を初期設定に戻す
+              </Button>
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
       <div ref={attachWrap} className="min-h-0 overflow-auto rounded-control border border-border-soft">
         <TableRoot>
@@ -205,7 +209,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
                         <Icon name="updown" className={cn("size-3", direction === undefined && "text-subtle-foreground opacity-0 group-focus-within/head:opacity-100 group-hover/head:opacity-100")} />
                       </button>
                       <button type="button" data-pin={column.key} aria-pressed={pinTo === column.key} aria-label={`${column.label}まで固定`} className="inline-flex size-6 cursor-pointer items-center justify-center text-subtle-foreground hover:text-foreground" onClick={() => { onPin(column.key); }}>
-                        <Icon name={pinTo === column.key ? "lock" : "unlock"} className="size-3" />
+                        <Icon name={pinTo === column.key ? "pin" : "pin-off"} className="size-3" />
                       </button>
                     </span>
                   </TableHead>

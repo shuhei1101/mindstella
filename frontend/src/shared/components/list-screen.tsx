@@ -284,8 +284,16 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
     setSaved(next);
   };
   const labels = { ...Object.fromEntries(columns.map((column) => [column.key, column.label])), [CHANGED_FILTER_KEY]: "変更" };
+  // 項目追加のボタン（アイコンだけ）。表では列の表示のボタンの左、ほかの見せ方では切り替えの帯の右端に配置する
+  const addButton =
+    edit === null ? null : (
+      <Button variant="outline" size="icon" aria-label={`${KIND_LABEL[kind]}の項目を追加`} title="項目追加" onClick={edit.onAdd}>
+        <Icon name="plus" />
+      </Button>
+    );
   const table = (
     <Table
+      actions={view === "table" ? addButton : undefined}
       kind={kind}
       lookup={record.lookup}
       columns={columns}
@@ -327,12 +335,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
       <div className="flex flex-wrap items-center gap-2">
         {views === null ? null : <ViewSwitch views={views} current={view} onChange={setView} />}
         <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort(cardSortToParam(next, initialCardSort)); }} />
-        {edit === null ? null : (
-          <Button variant="outline" aria-label={`${KIND_LABEL[kind]}の項目を追加`} title="項目追加" className="ml-auto" onClick={edit.onAdd}>
-            <Icon name="plus" />
-            <span className="max-sm:sr-only">項目追加</span>
-          </Button>
-        )}
+        {view === "table" || addButton === null ? null : <div className="ml-auto">{addButton}</div>}
       </div>
       {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={setFilters} {...exprChip} {...favoritesChip} />}
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />
