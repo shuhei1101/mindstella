@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -14,6 +15,12 @@ from state import LaunchOptions, SessionState
 
 # テストのワークスペースの ID
 WORKSPACE_ID = "mindstella-家計簿-3f2a9c"
+
+# 読み込み直しの記録の開いた回の ID
+PAGE_ID = "3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f"
+
+# 読み込み直しの記録を受け付けた日時
+RECEIVED_AT = "2026-12-03T05:50:01+00:00"
 
 
 def _session(**changes: object) -> SessionState:
@@ -307,3 +314,128 @@ def test_set_specified_account_concurrent(tmp_path: Path) -> None:
     assert final.responding is True
     assert final.specified_account == "/last"
     assert state.read_specified_account(tmp_path, WORKSPACE_ID) == "/last"
+
+
+def _reload_entry(seq: int) -> state.ReloadLogEntry:
+    """開いた回 PAGE_ID の連番 seq の読み込み直しの記録を作る。"""
+    return state.ReloadLogEntry(
+        page_id=PAGE_ID,
+        seq=seq,
+        at="2026-12-03T05:50:00.123Z",
+        event="pagehide",
+        phase="recording",
+        recording_id="9b1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+        detail={"persisted": False},
+    )
+
+
+def _reload_log_path(root: Path) -> Path:
+    """ワークスペースの読み込み直しの記録のファイルのパス。"""
+    return state.workspace_dir(root, WORKSPACE_ID) / state.RELOAD_LOG_FILE
+
+
+def _write_reload_log(root: Path, text: str) -> Path:
+    """読み込み直しの記録のファイルを text の中身で作る。"""
+    path = _reload_log_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def _reload_log_lines(root: Path) -> list[dict[str, object]]:
+    """読み込み直しの記録のファイルの全行を JSON として読む。"""
+    return [json.loads(line) for line in _reload_log_path(root).read_text(encoding="utf-8").splitlines()]
+
+
+def test_append_reload_log(tmp_path: Path) -> None:
+    """ファイルと同じ呼び出しの中の重複を除いて追記する（正常系）。"""
+    # 準備
+    _write_reload_log(
+        tmp_path, json.dumps({"page_id": PAGE_ID, "seq": 1, "received_at": "2026-12-03T05:00:00+00:00"}) + "\n"
+    )
+    # 実行
+    result = state.append_reload_log(
+        tmp_path,
+        WORKSPACE_ID,
+        [_reload_entry(1), _reload_entry(2), _reload_entry(2), _reload_entry(3)],
+        received_at=RECEIVED_AT,
+    )
+    # 検証
+    assert result == state.ReloadLogAppend(appended=2, duplicates=2)
+    lines = _reload_log_lines(tmp_path)
+    assert [line["seq"] for line in lines] == [1, 2, 3]
+    assert lines[1] == {
+        "page_id": PAGE_ID,
+        "seq": 2,
+        "at": "2026-12-03T05:50:00.123Z",
+        "event": "pagehide",
+        "phase": "recording",
+        "recording_id": "9b1d2e3f-4a5b-4c6d-8e7f-0a1b2c3d4e5f",
+        "detail": {"persisted": False},
+        "received_at": RECEIVED_AT,
+    }
+    assert lines[2]["received_at"] == RECEIVED_AT
+
+
+def test_append_reload_log_when_over_limit(tmp_path: Path) -> None:
+    """上限を超えたら先頭の行から削除する（正常系）。"""
+    # 準備（1 行の大きさは連番が 1 桁のあいだ同じ）
+    state.append_reload_log(tmp_path, WORKSPACE_ID, [_reload_entry(1)], received_at=RECEIVED_AT)
+    line_size = _reload_log_path(tmp_path).stat().st_size
+    limit = line_size * 2
+    # 実行
+    state.append_reload_log(tmp_path, WORKSPACE_ID, [_reload_entry(2)], received_at=RECEIVED_AT, limit=limit)
+    state.append_reload_log(tmp_path, WORKSPACE_ID, [_reload_entry(3)], received_at=RECEIVED_AT, limit=limit)
+    # 検証
+    assert [line["seq"] for line in _reload_log_lines(tmp_path)] == [2, 3]
+    assert _reload_log_path(tmp_path).stat().st_size <= limit
+
+
+def test_append_reload_log_when_broken_line(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """壊れた行があっても追記する（正常系）。"""
+    # 準備
+    path = _write_reload_log(tmp_path, "{broken\n")
+    caplog.set_level(logging.WARNING, logger="mindstella.state")
+    # 実行
+    result = state.append_reload_log(tmp_path, WORKSPACE_ID, [_reload_entry(1)], received_at=RECEIVED_AT)
+    # 検証
+    assert result == state.ReloadLogAppend(appended=1, duplicates=0)
+    assert path.read_text(encoding="utf-8").splitlines()[0] == "{broken"
+    assert len([record for record in caplog.records if record.levelno == logging.WARNING]) == 1
+
+
+def test_append_reload_log_concurrent(tmp_path: Path) -> None:
+    """並行して呼んでも重複しない（正常系）。"""
+    # 準備
+    entries = [_reload_entry(seq) for seq in range(1, 21)]
+    results: list[state.ReloadLogAppend] = []
+
+    def append() -> None:
+        """同じ 20 件を追記し、結果を控える。"""
+        results.append(state.append_reload_log(tmp_path, WORKSPACE_ID, entries, received_at=RECEIVED_AT))
+
+    threads = [threading.Thread(target=append), threading.Thread(target=append)]
+    # 実行
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    # 検証
+    assert len(_reload_log_lines(tmp_path)) == 20
+    assert sum(result.appended for result in results) == 20
+
+
+def test_append_reload_log_when_unwritable(tmp_path: Path) -> None:
+    """書き込めなければ OSError を送出する（異常系）。"""
+    # 準備
+    path = _write_reload_log(tmp_path, "")
+    path.chmod(0o400)
+    path.parent.chmod(0o500)
+    try:
+        # 実行・検証
+        with pytest.raises(OSError, match="Permission denied"):
+            state.append_reload_log(tmp_path, WORKSPACE_ID, [_reload_entry(1)], received_at=RECEIVED_AT)
+        assert path.read_text(encoding="utf-8") == ""
+    finally:
+        path.parent.chmod(0o700)
+        path.chmod(0o600)
