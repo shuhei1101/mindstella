@@ -2971,7 +2971,7 @@ def test_reload_log_response_when_some_invalid(
     # 検証
     assert response.status == 200
     assert json.loads(response.body) == {"appended": 1, "duplicates": 0, "truncated": 0, "rejected": 1}
-    rejected = [record for record in caplog.records if record.getMessage() == "mindstella.serve.reload_log_rejected"]
+    rejected = [record for record in caplog.records if record.msg.startswith("mindstella.serve.reload_log_rejected ")]
     assert len(rejected) == 1
     assert "録音の文字" not in caplog.text
     assert "not-a-uuid" not in caplog.text
