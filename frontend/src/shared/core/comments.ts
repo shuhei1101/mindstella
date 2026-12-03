@@ -1,4 +1,5 @@
 // コメントの一覧・スレッド・レビュー中の書き込みの計算
+import type { MdmarkComment } from "@/shared/adapters/mdmark-elements";
 import type { Location } from "@/shared/core/records";
 
 /** スレッドの書き込み 1 件（`GET /api/threads` の `threads[].posts[]`） */
@@ -125,3 +126,17 @@ export const anyOpenUnseen = (threads: readonly Thread[]): boolean => threads.so
 /** 指したスレッドの書き込みを全て既読にした新規の並び（引き渡した並びは書き換えない） */
 export const withSeen = ({ threads, id }: { threads: readonly Thread[]; id: string }): Thread[] =>
   threads.map((thread) => (thread.id === id ? { ...thread, posts: thread.posts.map((post) => ({ ...post, seen: true })) } : thread));
+
+/** 項目のその箇所（`key` が null なら本文、それ以外はそのキーの値）を指す `loc` か */
+const atPlace = (loc: Location | null, key: string | null): loc is Location =>
+  loc !== null && (key === null ? loc.kind === "body" : loc.kind === "value" && loc.key === key);
+
+/** レビュー中のコメントとスレッドのうち、その項目のその箇所を指すものを `<mdmark-comments>` の `comments` にする（レビュー中のコメントを溜めた順、続けてスレッドを ID の順） */
+export const mdmarkCommentsOf = ({ id, key, items, threads }: { id: string; key: string | null; items: readonly ReviewItem[]; threads: readonly Thread[] }): MdmarkComment[] => {
+  const byId = (a: { id: string }, b: { id: string }): number => idNumber(a.id) - idNumber(b.id);
+  const of = ({ entryId, loc, body }: { entryId: string; loc: Location | null; body: string }): MdmarkComment[] =>
+    atPlace(loc, key) ? [{ id: entryId, quote: loc.quote, prefix: loc.prefix, suffix: loc.suffix, body }] : [];
+  const reviews = [...items].filter((item) => item.target === id).sort(byId).flatMap((item) => of({ entryId: item.id, loc: item.loc, body: item.body ?? "" }));
+  const posted = [...threads].filter((thread) => thread.target === id).sort(byId).flatMap((thread) => of({ entryId: thread.id, loc: thread.loc, body: thread.posts[0]?.body ?? "" }));
+  return [...reviews, ...posted];
+};

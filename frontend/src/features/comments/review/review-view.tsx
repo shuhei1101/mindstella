@@ -297,7 +297,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                   {item.loc === null ? null : (
                     <div data-part="loc" className="grid gap-0.5 text-small">
                       <span className="font-medium">{locationLabel(item.loc)}</span>
-                      <blockquote className="m-0 line-clamp-3 text-muted-foreground">{item.loc.text}</blockquote>
+                      <blockquote className="m-0 line-clamp-3 text-muted-foreground">{item.loc.quote}</blockquote>
                     </div>
                   )}
                   {editing?.id === item.id ? (

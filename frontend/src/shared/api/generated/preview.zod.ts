@@ -81,10 +81,10 @@ export const AddCommentBody = zod.object({
   "target": zod.string().nullish(),
   "loc": zod.union([zod.object({
   "kind": zod.enum(['body', 'value']),
-  "start": zod.int().optional(),
-  "end": zod.int().optional(),
   "key": zod.string().optional(),
-  "text": zod.string().optional()
+  "quote": zod.string(),
+  "prefix": zod.string(),
+  "suffix": zod.string()
 }),zod.null()]).optional(),
   "body": zod.string().nullish(),
   "thread": zod.string().nullish(),
@@ -193,10 +193,10 @@ export const UpdateCommentResponse = zod.object({
   "body": zod.string().nullable(),
   "loc": zod.union([zod.object({
   "kind": zod.enum(['body', 'value']),
-  "start": zod.int().optional(),
-  "end": zod.int().optional(),
   "key": zod.string().optional(),
-  "text": zod.string().optional()
+  "quote": zod.string(),
+  "prefix": zod.string(),
+  "suffix": zod.string()
 }),zod.null()]).optional(),
   "choice": zod.union([zod.object({
   "key": zod.string()
@@ -216,10 +216,10 @@ export const RemoveCommentResponse = zod.object({
   "target": zod.string().nullish(),
   "loc": zod.union([zod.object({
   "kind": zod.enum(['body', 'value']),
-  "start": zod.int().optional(),
-  "end": zod.int().optional(),
   "key": zod.string().optional(),
-  "text": zod.string().optional()
+  "quote": zod.string(),
+  "prefix": zod.string(),
+  "suffix": zod.string()
 }),zod.null()]).optional(),
   "thread": zod.string().nullish(),
   "body": zod.string().nullable(),
@@ -257,10 +257,10 @@ export const SaveDraftBody = zod.object({
   "target": zod.string().nullish(),
   "loc": zod.union([zod.object({
   "kind": zod.enum(['body', 'value']),
-  "start": zod.int().optional(),
-  "end": zod.int().optional(),
   "key": zod.string().optional(),
-  "text": zod.string().optional()
+  "quote": zod.string(),
+  "prefix": zod.string(),
+  "suffix": zod.string()
 }),zod.null()]).optional(),
   "thread": zod.string().nullish(),
   "body": zod.string()
@@ -380,10 +380,10 @@ export const SendNowBody = zod.object({
   "target": zod.string().nullish(),
   "loc": zod.union([zod.object({
   "kind": zod.enum(['body', 'value']),
-  "start": zod.int().optional(),
-  "end": zod.int().optional(),
   "key": zod.string().optional(),
-  "text": zod.string().optional()
+  "quote": zod.string(),
+  "prefix": zod.string(),
+  "suffix": zod.string()
 }),zod.null()]).optional(),
   "thread": zod.string().nullish(),
   "body": zod.string()

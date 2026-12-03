@@ -28,11 +28,11 @@ export const Typing: Story = {
   },
 };
 
-/** 本文の箇所を添えた。入力欄の上に「本文 3 行目」と選んだ文を出し、× で除外できる */
-export const WithBodyLocation: Story = { args: { target: "A-005", loc: {"kind": "body", "start": 3, "end": 3, "text": "受け取る人へ渡す形"} } };
+/** 本文の箇所を添えた。入力欄の上に「本文」と選んだ文を出し、× で除外できる */
+export const WithBodyLocation: Story = { args: { target: "A-005", loc: { kind: "body", quote: "受け取る人へ渡す構造", prefix: "箇所を", suffix: "にする。" } } };
 
 /** 値の箇所を添えた。箇所の名前にキーの名前を出し、選んだ文は 3 行までにして末尾を省く */
-export const WithValueLocation: Story = { args: { target: "D-022", loc: { kind: "value", key: "options[C].cons", text: "表の密度が下がる。表の列を詰めて並べるため、1 行に出せる項目の数が減り、ID と状態の列が画面の外へ押し出される。狭い幅では横に送らないと読めない列が増え、比べるのに手間がかかる" }, body: "ここは別の言い方にしたい" } };
+export const WithValueLocation: Story = { args: { target: "D-022", loc: { kind: "value", key: "options[C].cons", prefix: "", suffix: "", quote: "表の密度が下がる。表の列を詰めて並べるため、1 行に出せる項目の数が減り、ID と状態の列が画面の外へ押し出される。狭い幅では横に送らないと読めない列が増え、比べるのに手間がかかる" }, body: "ここは別の言い方にしたい" } };
 
 /** 溜めている。入力欄を書き換えられなくし、ボタンを押せなくする。1 秒を超えたら「レビューに追加」に回るマーカーを重ね、結果の行に「レビューに追加しています」を出す */
 export const Saving: Story = { args: { target: "D-022", body: "案 A にする", status: "saving" } };
@@ -47,7 +47,7 @@ export const Empty: Story = { args: { target: "D-022", status: "empty" } };
 export const FailedUnreachable: Story = { args: { target: "D-022", body: "案 A にする", status: "failed" } };
 
 /** サーバーが溜めなかった理由を返却した。本文を残し、「レビューに追加できませんでした。{理由}」を出す（本文のコピーのボタンは出さない） */
-export const FailedDetail: Story = { args: { target: "A-005", body: "ここは言い換える", status: "failed", detail: "選んだ文が本文の 3 行目にありません" } };
+export const FailedDetail: Story = { args: { target: "A-005", body: "ここは言い換える", status: "failed", detail: "選んだ文が本文にありません" } };
 
 /** 長文。8 行を超えたら入力欄の中を送信する */
 export const Long: Story = { args: { target: "D-022", body: "案 A にする。\n理由: 読み返す画面なので、表と数値を長く読んでも疲れない無彩色の骨格がよい。\n印の色は 1 色に絞る。\n状態の色は状態の表示だけに使う。\nB のカード中心は一覧が長くなると縦に伸びる。\nC のダークは明暗の切り替えで足りる。\nトップバーは暗い帯にしておきたい。\nID の等幅は残す。\n以上。" } };
@@ -56,7 +56,7 @@ export const Long: Story = { args: { target: "D-022", body: "案 A にする。\
 export const NoTarget: Story = { args: {  } };
 
 /** 幅 390px。左右の余白をパネルの本文に統一する。部品の幅によらず入力欄と「レビューに追加」を 1 行に並べ、結果は入力欄の下に幅いっぱいで出す */
-export const Narrow: Story = { args: { target: "A-005", loc: {"kind": "body", "start": 3, "end": 3, "text": "受け取る人へ渡す形"}, body: "案 A にする", status: "failed" } };
+export const Narrow: Story = { args: { target: "A-005", loc: { kind: "body", quote: "受け取る人へ渡す構造", prefix: "箇所を", suffix: "にする。" }, body: "案 A にする", status: "failed" } };
 
 /** 項目を指さないコメントを畳んだ構造。読み上げのラベルと 1 行の入力欄だけを出す */
 export const NoTargetCollapsed: Story = { args: { collapsed: true } };

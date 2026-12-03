@@ -1,0 +1,120 @@
+// mdmark の部品のカスタム要素（`<mdmark-view>`・`<mdmark-comments>`・`<mdmark-map>`・`<mdmark-table>`）に指定するプロパティとイベントの型
+// mdmark は配信の URL から実行時に読み込み npm の依存に無いため、mindstella が指定するものだけを mdmark の『API』の型に合わせて持つ
+import type { CSSProperties, ReactNode, Ref } from "react";
+
+/** `<mdmark-comments>` の `matchIgnore` に指定する記号（サーバーの `locations.py` の `MARK_CHARS` と同じ値） */
+export const COMMENT_MATCH_IGNORE = "*_~`\\|#>";
+
+/** `<mdmark-view>` の `items` の 1 要素 */
+export type MdmarkViewItem = {
+  /** 項目のキー。記録の項目の ID か、保存待ちの追加の `add:{保存待ちの編集の ID}` */
+  key: string;
+  /** 列名をキーにした値 */
+  values: Record<string, string>;
+};
+
+/** `<mdmark-view>` に指定するプロパティとイベントの受け取り */
+export type MdmarkViewAttributes = {
+  columns: string[];
+  items: MdmarkViewItem[];
+  /** ボードで列に分ける列名 */
+  group: string;
+  /** ボードの列にする値の並び。0 件の値も列にする */
+  order: string[];
+  /** 列の値をキーにした、0 件の列に出す文言 */
+  columnEmptyText: Record<string, string>;
+  viewSwitch: boolean;
+  filterDrawer: boolean;
+  /** 要素の幅がこの値（px）以下のとき、列を縦に並べる */
+  stackMaxWidth: number;
+  dragScroll: boolean;
+  renderCard: (item: MdmarkViewItem) => Node;
+  /** 選択中の項目の `key` */
+  selected: string | undefined;
+  "onmdmark-item-click": (event: CustomEvent<{ key: string }>) => void;
+};
+
+/** `mdmark-comment-quote` の `detail` */
+export type MdmarkCommentQuote = {
+  /** 選んだ文字（前後の空白を除いたもの） */
+  quote: string;
+  /** 選んだ文字の直前の、描いた本文の文字（32 文字まで） */
+  prefix: string;
+  /** 選んだ文字の直後の、描いた本文の文字（32 文字まで） */
+  suffix: string;
+};
+
+/** `<mdmark-comments>` の `comments` の 1 要素 */
+export type MdmarkComment = MdmarkCommentQuote & {
+  /** レビュー中のコメントかスレッドの ID */
+  id: string;
+  /** 吹き出しに出す本文 */
+  body: string;
+};
+
+/** `<mdmark-comments>` に指定するプロパティとイベントの受け取り */
+export type MdmarkCommentsAttributes = {
+  comments: MdmarkComment[];
+  /** 真でコメントのボタンを押しても入力欄を開かず、`mdmark-comment-quote` を送信する */
+  externalForm: boolean;
+  children: ReactNode;
+  "onmdmark-comment-quote": (event: CustomEvent<MdmarkCommentQuote>) => void;
+  /** 空白とこの文字列に含む文字を、本文の文字とコメントの両方から除外してから箇所を探す */
+  matchIgnore: string;
+};
+
+/** `<mdmark-map>` の `options` のうち、mindstella が指定するもの */
+export type MdmarkMapOptions = {
+  /** 差分を出す変更前の Mermaid */
+  before: string | undefined;
+  wheelZoom: boolean;
+  /** map が描かない種類の図の表示 */
+  unsupported: "notice" | "mermaid";
+};
+
+/** `<mdmark-map>` に指定するプロパティ */
+export type MdmarkMapAttributes = {
+  /** 図の Mermaid の記法 */
+  source: string;
+  options: MdmarkMapOptions;
+};
+
+/** `<mdmark-table>` の `rows` の 1 要素 */
+export type MdmarkTableRow = {
+  key: string;
+  /** 列のキーごとの値 */
+  values: Record<string, string | null>;
+};
+
+/** `<mdmark-table>` の `columns` の 1 要素のうち、mindstella が指定するもの */
+export type MdmarkTableColumn = {
+  key: string;
+  title: string;
+  /** `false` で並べ替えない */
+  sortable?: boolean | undefined;
+  /** セルの中身を返却する関数 */
+  render?: ((value: unknown, row: MdmarkTableRow) => Node) | undefined;
+};
+
+/** `<mdmark-table>` に指定するプロパティ */
+export type MdmarkTableAttributes = {
+  columns: MdmarkTableColumn[];
+  rows: MdmarkTableRow[];
+  /** 除外する機能を `enabled: false` で指定する */
+  features: Record<string, { enabled: false }>;
+};
+
+/** JSX の要素に共通で指定する属性 */
+type ElementBase<T extends HTMLElement = HTMLElement> = { ref?: Ref<T>; className?: string; style?: CSSProperties; key?: string };
+
+declare module "react" {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- React の JSX の型の拡張
+  namespace JSX {
+    interface IntrinsicElements {
+      "mdmark-view": Partial<MdmarkViewAttributes> & ElementBase;
+      "mdmark-comments": Partial<MdmarkCommentsAttributes> & ElementBase;
+      "mdmark-map": Partial<MdmarkMapAttributes> & ElementBase;
+      "mdmark-table": Partial<MdmarkTableAttributes> & ElementBase;
+    }
+  }
+}
