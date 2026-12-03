@@ -428,6 +428,21 @@ notes:
     | `EVENTS_REOPEN_MS`（モジュール構成『events-client』） | reconnect・reopen | `reconnectEvents`（接続を作り直す） | 既存を広げる（作り直す内部の関数を時間を空けて呼ぶ） |
 
     <!-- /table -->
+  読み込み直しの記録: |-
+    各操作で reload-log の `logReload` を呼び、読み込み直しの記録に出来事を残す（値は reload-log の `ReloadLogEvent`）。記録の書き込みの失敗は操作を止めない。
+
+    | 操作 | 出来事 | 記録する時点 |
+    | --- | --- | --- |
+    | `startVoice` | `recording_start` | 録り始めた後 |
+    | `startVoice`（端末に残す録音） | `persist_stop` | `beginPersist` が null か、`append` が `over-limit`・`failed` を返却したとき |
+    | `pauseVoice`・`resumeVoice` | `recording_pause`・`recording_resume` | 段階を書き換えた後 |
+    | 録音の途切れ | `recording_stall` | `stalled` にした後 |
+    | `cancelVoice` | `recording_cancel` | 取り消す前 |
+    | `finishVoice` | `finish_start`・`finish_end` | 始めと、`VoiceResult` を返却する前 |
+    | `discardVoice`・`discardReviewVoice` | `voice_discard` | 捨てたか行き先の無い録音にした後 |
+    | `restoreVoice` | `restore_check` | `listPersisted` を呼んだ後 |
+    | `openRestoredVoice` | `restore_open` | 入力欄を開いた後 |
+    | `transcribeOrphanVoice` | `orphan_transcribe_end` | 文字起こしを終えた後 |
 visibility: internal
 functions:
   - name: useVoiceMediaBlocked
@@ -446,3 +461,31 @@ functions:
         condition: '`parametrize`: `phase` が `recording` / `paused` / `transcribing` / `restored` / `stalled` / `session` が null'
         mock: '`vi.stubGlobal`'
         expected: 真 / 真 / 偽 / 偽 / 偽 / 偽
+  - name: voiceLogContext
+    title: 読み込み直しの記録に付ける音声入力の状態
+    kind: 関数
+    container: frontend/src/shared/stores/voice-store.ts
+    usecase: 音声でコメントする
+    summary: 今の音声入力の段階と録音の ID を、読み込み直しの記録（reload-log の `installReloadLog` の引数）に付ける値にして返却する
+    returns:
+      type: ReloadLogContext
+      description: '`{phase, recordingId}`'
+    process: |-
+      1. `session` が無ければ `{phase: null, recordingId: null}` を返却する
+      2. `session.phase` を `recording` は `recording`、`paused`・`stalled` は `paused`、`transcribing` は `transcribing`、`restored` は null にする
+      3. `recordingId` は、端末に残す録音の ID（`persist` の handle が解決した後に `persist.id` へ控える）、無ければ `session.restored?.recording.id`、どちらも無ければ null にする
+    unit_tests:
+      - name: test_voice_log_context
+        case: 正常
+        summary: 段階と録音の ID を返却する
+        condition: '`parametrize`: 音声入力なし / 録音中で handle が解決済み / 一時停止中 / 途切れ / 文字起こし中 / 戻した録音（`restored`）'
+        mock: voice-persist（`beginPersist` が ID R の handle を返却する）
+        expected: null・null / `recording`・R / `paused`・R / `paused`・R / `transcribing`・R / null・戻した録音の ID
+      - name: test_voice_store_reload_log
+        case: 正常
+        summary: 録音の操作で読み込み直しの記録を残す
+        condition: '`installReloadLog(voiceLogContext)` の後に、`startVoice`・`pauseVoice`・`resumeVoice`・`finishVoice` を順に呼ぶ'
+        mock: MediaRecorder（偽物）・voice-persist・MSW（`POST /api/transcriptions` が 200）
+        expected: 溜めた記録の `event` が `page_open` の後に `recording_start`・`recording_pause`・`recording_resume`・`finish_start`・`finish_end` の順で、`finish_end` の `detail.kind` が返却した `VoiceResult.kind`
+    callees:
+      - MOD-786-1#functions[logReload]
