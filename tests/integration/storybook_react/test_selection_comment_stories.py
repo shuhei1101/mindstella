@@ -32,6 +32,9 @@ POINTER_STEPS = 10
 PILL_NAME = "選んだ箇所にコメント"
 
 PILL = "button[data-part=pill]"
+
+# 選んだ箇所の操作のボタンを並べるグループ（出す側と吹き出しの寄せ方を持つ）
+ACTIONS = '[role=group][aria-label="選んだ箇所の操作"]'
 TIP = "button[data-part=pill] [data-part=tip]"
 
 # 起点のブロックを読み込む
@@ -76,7 +79,7 @@ def test_above(open_story: OpenStory) -> None:
     assert box["height"] == PILL_SIZE_PX
     assert page.evaluate(PILL_STYLE_SCRIPT)["radius"] >= PILL_SIZE_PX / 2
     assert page.evaluate(PILL_OPAQUE_SCRIPT)
-    assert page.locator(PILL).get_attribute("data-side") == "above"
+    assert page.locator(ACTIONS).get_attribute("data-side") == "above"
 
 
 def test_hover(open_story: OpenStory) -> None:
@@ -128,7 +131,7 @@ def test_below(open_story: OpenStory) -> None:
     assert box["left"] == BELOW_ANCHOR_LAST_LEFT_PX
     assert box["width"] == PILL_SIZE_PX
     assert box["height"] == PILL_SIZE_PX
-    assert page.locator(PILL).get_attribute("data-side") == "below"
+    assert page.locator(ACTIONS).get_attribute("data-side") == "below"
     assert page.locator(TIP).is_visible()
     assert page.evaluate(TIP_BOX_SCRIPT)["top"] >= box["bottom"]
 
@@ -145,7 +148,7 @@ def test_narrow(page: Page, open_story: OpenStory) -> None:
     tip = page.evaluate(TIP_BOX_SCRIPT)
     assert box["right"] == NARROW_SIZE["width"] - SCREEN_EDGE_PX
     assert box["width"] == PILL_SIZE_PX
-    assert page.locator(PILL).get_attribute("data-tip") == "end"
+    assert page.locator(ACTIONS).get_attribute("data-tip") == "end"
     assert tip["right"] <= box["right"]
     assert tip["left"] >= 0
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
