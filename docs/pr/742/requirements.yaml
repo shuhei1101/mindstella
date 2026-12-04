@@ -56,3 +56,6 @@ scope_out:
     plan: '#714'
   - item: 一覧の共通の画面の表形式・表の部品の <mdmark-table> への置き換え
     reason: 利用者の回答で、mindstella の今の表を使い移行しない（確認ログ）
+  - item: 本文の長い資料の区画のスクロールが先頭へ戻り、結合テスト test_normal_when_doc_keeps_page_height が揺れる
+    reason: 要望に含まれない。develop でも同じく失敗する既存の不具合
+    plan: '#791'

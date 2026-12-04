@@ -1,0 +1,13 @@
+$ python3 -m pytest -p no:cacheprovider --basetemp=/tmp/it742/bt31 -m serial_integration tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_diagram_viewer_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_workspace_settings_screen.py tests/integration/storybook_react/test_html_body_frame_stories.py tests/integration/storybook_react/test_item_card_stories.py tests/integration/storybook_react/test_option_list_stories.py tests/integration/storybook_react/test_selection_comment_stories.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_table_stories.py tests/integration/storybook_react/test_term_tip_stories.py 
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 711 items / 708 deselected / 3 selected
+
+tests/integration/preview/test_spa_open.py .                             [ 33%]
+tests/integration/storybook_react/test_item_card_stories.py ..           [100%]
+
+====================== 3 passed, 708 deselected in 20.68s ======================

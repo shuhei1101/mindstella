@@ -1,0 +1,114 @@
+$ python3 -m pytest -p no:cacheprovider --basetemp=/tmp/it742/bt30 -m "not serial_integration" -n 3 --dist loadfile tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_diagram_viewer_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_workspace_settings_screen.py tests/integration/storybook_react/test_html_body_frame_stories.py tests/integration/storybook_react/test_item_card_stories.py tests/integration/storybook_react/test_option_list_stories.py tests/integration/storybook_react/test_selection_comment_stories.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_table_stories.py tests/integration/storybook_react/test_term_tip_stories.py 
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 3/3 workers
+3 workers [708 items]
+
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+........................................................................ [ 30%]
+...................F...........................................F........ [ 40%]
+........................................................................ [ 50%]
+........................................................................ [ 61%]
+........................................................................ [ 71%]
+........................................................................ [ 81%]
+........................................................................ [ 91%]
+............................................................             [100%]
+=================================== FAILURES ===================================
+___________ test_normal_when_media_played_while_recording[chromium] ____________
+[gw1] linux -- Python 3.12.13 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+page = <Page url='http://127.0.0.1:20510/w/mindstella-workspace-c2f1c6/?tab=docs&id=A-1'>
+make_item = <function make_item.<locals>._make at 0x7daeec796b60>
+start_fake_transcriber = <function start_fake_transcriber.<locals>._start at 0x7daeec604c20>
+start_voice_preview = <function start_voice_preview.<locals>._start at 0x7daeec719940>
+
+    def test_normal_when_media_played_while_recording(
+        page: Page,
+        make_item: MakeItem,
+        start_fake_transcriber: Callable[..., Any],
+        start_voice_preview: StartVoicePreview,
+    ) -> None:
+        """録音中・一時停止の間は動画・音声を再生せずに帯で知らせて録音を止めず、✓ の後は再生バーを戻す（正常系）。"""
+        # 準備
+        fake = start_fake_transcriber("done")
+        url, root = start_voice_preview(fake.url, make_item("A-1"), bodies={"A-1.mark.md": RECORDING_MEDIA_BODY})
+        files = root / "files"
+        files.mkdir(parents=True, exist_ok=True)
+        (files / "clip.mp4").write_bytes(CLIP_MP4)
+        (files / "voice.m4a").write_bytes(CLIP_MP4)
+        page.add_init_script(FAKE_MIC_SCRIPT)
+>       with wait_transcription_status(page):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/preview/test_spa_open.py:1606: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/contextlib.py:144: in __exit__
+    next(self.gen)
+tests/integration/preview/preview_voice_helpers.py:32: in wait_transcription_status
+    with page.expect_response(
+../../../../ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_sync_base.py:85: in __exit__
+    self._event.value
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._sync_base.EventInfo object at 0x7daeec7ca6c0>
+
+    @property
+    def value(self) -> T:
+        while not self._future.done():
+            self._sync_base._dispatcher_fiber.switch()
+        asyncio._set_running_loop(self._sync_base._loop)
+        exception = self._future.exception()
+        if exception:
+>           raise exception
+E           playwright._impl._errors.TimeoutError: Timeout 10000ms exceeded while waiting for event "response"
+
+../../../../ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_sync_base.py:59: TimeoutError
+____________ test_normal_when_doc_keeps_page_height[chromium-w390] _____________
+[gw1] linux -- Python 3.12.13 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+make_workspace = <function make_workspace.<locals>._make at 0x7daeec604400>
+make_item = <function make_item.<locals>._make at 0x7daeec797740>
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x7daef47260f0>>
+page = <Page url='http://127.0.0.1:20500/w/mindstella-workspace-a4d632/?tab=docs&id=A-1'>
+width = 390
+
+    @pytest.mark.parametrize("width", [pytest.param(1280, id="w1280"), pytest.param(390, id="w390")])
+    def test_normal_when_doc_keeps_page_height(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page, width: int) -> None:
+        """本文の長い資料を開いても画面の全体は縦にスクロールせず、本文の区画の中だけがスクロールする（正常系）。"""
+        # 準備
+        body = "\n\n".join(f"段落 {number}" for number in range(1, 121)) + "\n\n最後の段落\n"
+        root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": body})
+        served = call_tool("preview_url", workspace=str(root))
+        assert served.data is not None
+        page.set_viewport_size({"width": width, "height": 800})
+        open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+        region = page.get_by_role("region", name="詳細の本文")
+        # 本文を最後の段落まで描き終えてからスクロールする
+        region.get_by_text("最後の段落", exact=True).wait_for(state="attached")
+        # 実行
+        region.evaluate("e => { e.scrollTop = e.scrollHeight; }")
+        # 検証
+        assert page.evaluate("document.scrollingElement.scrollHeight <= document.scrollingElement.clientHeight")
+        assert page.locator("header").evaluate("e => e.getBoundingClientRect().top") == 0
+>       expect(region.get_by_text("最後の段落", exact=True)).to_be_in_viewport()
+E       AssertionError: Locator expected to be in viewport
+E       Actual value: viewport ratio 0 
+E       Call log:
+E         - Expect "to_be_in_viewport" with timeout 5000ms
+E         - waiting for get_by_role("region", name="詳細の本文").get_by_text("最後の段落", exact=True)
+E           14 × locator resolved to <p data-line-start="241">最後の段落</p>
+E              - unexpected value "viewport ratio 0"
+E       
+E       Aria snapshot:
+E       - paragraph: 最後の段落
+
+tests/integration/preview/test_spa_open.py:436: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_media_played_while_recording[chromium]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390]
+================== 2 failed, 706 passed in 374.79s (0:06:14) ===================
