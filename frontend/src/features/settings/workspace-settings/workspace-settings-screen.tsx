@@ -190,6 +190,12 @@ export const WorkspaceSettingsScreen = () => {
           </fieldset>
           <fieldset className="flex flex-col gap-3">
             <legend className="font-medium">ローカルルール</legend>
+            {localRule.failed ? (
+              <p role="alert" className="m-0 flex items-start gap-1 text-small text-destructive">
+                <Icon name="alert" className="size-4 flex-none" />
+                CLAUDE.md を読み込めませんでした。画面を再読み込みしてください。
+              </p>
+            ) : null}
             {localRule.loaded ? <LocalRuleField {...localRule} /> : null}
           </fieldset>
           <fieldset className="flex flex-col gap-3">

@@ -23,7 +23,7 @@ import { Topbar, type TabKey, type TopbarTab } from "@/shared/components/topbar"
 import { AppError } from "@/shared/core/app-error";
 import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { changedKinds } from "@/shared/core/diff";
-import { SETTINGS_TARGET } from "@/shared/core/edits";
+import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
 import { normalizeSearch } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_LABEL, kindOfId, type Kind } from "@/shared/core/records";
@@ -368,7 +368,7 @@ export const PreviewShell = () => {
           onOpen={(target) => {
             const added = edits.find((edit) => edit.op === "item-add" && edit.target === target);
             // 設定の画面は本文の区画を置き換えるので、保存待ちのパネルを閉じて開く（溜めた編集は残る）
-            if (target === SETTINGS_TARGET) openList("settings", {});
+            if (target === SETTINGS_TARGET || target === LOCAL_RULE_TARGET) openList("settings", {});
             else if (added === undefined) {
               closeAdd();
               openItem(target);

@@ -787,9 +787,18 @@ files:
     type: references
   - to: IF-733-2
     type: references
+- path: src/app/preview-shell.stories.tsx
+  name: 保存待ちのパネルのストーリー
+  description: プレビューの外枠の上に保存待ちのパネルを開いたストーリー（ローカルルールの編集・書き込めない編集と、データの量の場面）。保存待ちのパネルの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  related:
+  - to: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
+    type: tests
 - path: src/features/settings/workspace-settings/workspace-settings-screen.stories.tsx
   name: 設定の画面のストーリー
-  description: 設定の画面のストーリー（MindStella のセッションのアカウントの切り替えと、データの量の場面）。ストーリーの状態を追加・変更するときに読む。
+  description: 設定の画面のストーリー（MindStella のセッションのアカウントの切り替え・ローカルルールの表示と編集と、データの量の場面）。ストーリーの状態を追加・変更するときに読む。
   tags:
   - tool:react
   - tool:storybook

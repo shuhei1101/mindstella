@@ -17,14 +17,16 @@ export type LocalRuleFieldProps = {
   staged: string | null;
   /** 溜めた編集を書き込めない理由（溜めた後に CLAUDE.md が書き換わった 等）。無ければ null */
   blocked: string | null;
-  /** 編集した本文を保存待ちに溜める */
-  onStage: (text: string) => void;
+  /** 溜める依頼の応答を待っているか */
+  staging: boolean;
+  /** 編集した本文を保存待ちに溜め、溜め終えたら `done` を呼ぶ */
+  onStage: (text: string, done: () => void) => void;
   /** 溜めた編集を取り消す */
   onDiscard: () => void;
 };
 
 /** 本文を Markdown のまま編集する入力欄 */
-const Editor = ({ initial, onStage, onCancel }: { initial: string; onStage: (text: string) => void; onCancel: () => void }) => {
+const Editor = ({ initial, staging, onStage, onCancel }: { initial: string; staging: boolean; onStage: (text: string) => void; onCancel: () => void }) => {
   const [text, setText] = useState(initial);
   const inputId = useId();
   return (
@@ -32,14 +34,20 @@ const Editor = ({ initial, onStage, onCancel }: { initial: string; onStage: (tex
       <label htmlFor={inputId} className="sr-only">
         ローカルルールの本文
       </label>
-      <Textarea id={inputId} rows={EDITOR_ROWS} value={text} spellCheck={false} className="font-mono" aria-describedby={`${inputId}-hint`} onChange={(event) => { setText(event.target.value); }} />
-      <p id={`${inputId}-hint`} className="m-0 text-xs text-muted-foreground">Markdown で記載します。決まりは対象・決まり・出典の表にします。</p>
+      <Textarea id={inputId} rows={EDITOR_ROWS} value={text} spellCheck={false} className="font-mono" onChange={(event) => { setText(event.target.value); }} />
       <div className="flex gap-2">
-        <Button disabled={text === initial} onClick={() => { onStage(text); }}>
+        <Button
+          pending={staging}
+          onClick={() => {
+            // 変えていなければ溜めずに閉じる
+            if (text === initial) onCancel();
+            else onStage(text);
+          }}
+        >
           <Icon name="layers" />
-          保存待ちに溜める
+          適用
         </Button>
-        <Button variant="outline" onClick={onCancel}>
+        <Button variant="outline" disabled={staging} onClick={onCancel}>
           キャンセル
         </Button>
       </div>
@@ -47,7 +55,7 @@ const Editor = ({ initial, onStage, onCancel }: { initial: string; onStage: (tex
   );
 };
 
-export const LocalRuleField = ({ content, staged, blocked, onStage, onDiscard }: LocalRuleFieldProps) => {
+export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard }: LocalRuleFieldProps) => {
   const [editing, setEditing] = useState(false);
   const shown = staged ?? content;
   return (
@@ -72,16 +80,14 @@ export const LocalRuleField = ({ content, staged, blocked, onStage, onDiscard }:
       {editing ? (
         <Editor
           initial={shown ?? ""}
-          onStage={(text) => {
-            onStage(text);
-            setEditing(false);
-          }}
+          staging={staging}
+          onStage={(text) => { onStage(text, () => { setEditing(false); }); }}
           onCancel={() => { setEditing(false); }}
         />
       ) : (
         <>
           {shown === null ? (
-            <p className="m-0 rounded-control border border-dashed border-border p-3 text-small text-muted-foreground">CLAUDE.md はまだありません。「編集する」から決まりを記載すると、保存したときに作成します。</p>
+            <p className="m-0 rounded-control border border-dashed border-border p-3 text-small text-muted-foreground">CLAUDE.md はありません。</p>
           ) : (
             // 縦に長い本文をキーボードでもスクロールできるようにする
             // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
@@ -91,7 +97,7 @@ export const LocalRuleField = ({ content, staged, blocked, onStage, onDiscard }:
           )}
           <Button variant="outline" className="self-start" onClick={() => { setEditing(true); }}>
             <Icon name="edit" />
-            編集する
+            編集
           </Button>
         </>
       )}

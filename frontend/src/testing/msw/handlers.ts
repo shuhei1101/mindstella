@@ -53,8 +53,6 @@ export const handlers = [
   http.post("*/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
   http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [] })),
   http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),
-  http.get("*/api/local-rule", () => HttpResponse.json({ content: LOCAL_RULE, staged: null, blocked: null })),
-  http.put("*/api/local-rule/staged", () => new HttpResponse(null, { status: 204 })),
-  http.delete("*/api/local-rule/staged", () => new HttpResponse(null, { status: 204 })),
+  http.get("*/api/local-rule", () => HttpResponse.json({ content: LOCAL_RULE })),
   http.put("*/api/config/display", async ({ request }) => HttpResponse.json({ display: await request.json() })),
 ];
