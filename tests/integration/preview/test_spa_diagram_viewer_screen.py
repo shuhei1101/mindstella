@@ -19,15 +19,21 @@ BOX_TOLERANCE_PX = 2
 # mdmark の map の倍率のボタン（文字が倍率）
 ZOOM_SELECTOR = "mdmark-map .mdmark-diagram-zoom"
 
-# mdmark の map の図を動かす領域と、図を載せる要素
+# mdmark の map の図を動かす領域
 VIEWPORT_SELECTOR = "mdmark-map .mdmark-diagram-viewport"
-STAGE_SELECTOR = "mdmark-map .mdmark-diagram-stage"
 
 # ドラッグで動かす前に拡大するホイールの量（px。負の値で拡大）
 ZOOM_IN_WHEEL_PX = -600
 
 # 背景をドラッグする量（px）
 DRAG_PX = 40
+
+# fixture `viewer` の図（`;` で区切る 1 行の書き方）と、そのノードの数
+ONE_LINE_DIAGRAM = "```mermaid\nflowchart LR; A-->B\n```\n"
+ONE_LINE_NODES = 2
+
+# 図のノード
+NODE_SELECTOR = "mdmark-map .mdmark-diagram-node"
 
 # 縦に長い図（20 個のノードを上から下へつなぐ）
 TALL_DIAGRAM = "```mermaid\nflowchart TB\n" + "\n".join(f"  N{index}[手順 {index}] --> N{index + 1}[手順 {index + 1}]" for index in range(1, 20)) + "\n```\n"
@@ -36,7 +42,7 @@ TALL_DIAGRAM = "```mermaid\nflowchart TB\n" + "\n".join(f"  N{index}[手順 {ind
 @pytest.fixture
 def viewer(page: Page, write_preview: WritePreview, make_item: MakeItem) -> Locator:
     """本文の図を拡大して開き、図の拡大のモーダルを返却する。"""
-    url = write_preview(make_item("D-1", title="図", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": "```mermaid\nflowchart LR; A-->B\n```\n"})
+    url = write_preview(make_item("D-1", title="図", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": ONE_LINE_DIAGRAM})
     open_spa(page, url, "?tab=decisions&id=D-1")
     page.locator(".mermaid svg").wait_for()
     page.get_by_role("button", name="図を拡大表示").click()
@@ -44,8 +50,9 @@ def viewer(page: Page, write_preview: WritePreview, make_item: MakeItem) -> Loca
 
 
 def test_fits_on_open(viewer: Locator) -> None:
-    """開いた直後に `<mdmark-map>` を窓の高さいっぱいに広げ、倍率を出す（正常系）。"""
+    """開いた直後に `<mdmark-map>` を窓の高さいっぱいに広げ、本文の図のノードを全て描いて倍率を出す（正常系）。"""
     # 準備・実行・検証
+    expect(viewer.locator(NODE_SELECTOR)).to_have_count(ONE_LINE_NODES)
     expect(viewer.locator(ZOOM_SELECTOR)).to_have_text(re.compile(r"^\d+%$"))
     frame = viewer.bounding_box()
     box = viewer.locator("mdmark-map").bounding_box()
@@ -63,7 +70,7 @@ def test_fits_on_open_when_tall(page: Page, write_preview: WritePreview, make_it
     # 実行
     page.get_by_role("button", name="図を拡大表示").click()
     dialog = page.get_by_role("dialog", name="図の拡大")
-    nodes = dialog.locator("mdmark-map .mdmark-diagram-node")
+    nodes = dialog.locator(NODE_SELECTOR)
     expect(nodes).to_have_count(20)
     # 検証
     area = dialog.locator(VIEWPORT_SELECTOR).bounding_box()
@@ -170,7 +177,7 @@ def test_diff_visible(page: Page, write_history_preview: WriteReviewPreview) -> 
 def test_diff_hidden(viewer: Locator) -> None:
     """差分の表示でないときは、図の差分の色と差分の凡例を出さない（正常系）。"""
     # 準備・実行・検証
-    expect(viewer.locator(STAGE_SELECTOR)).to_be_visible()
+    expect(viewer.locator(NODE_SELECTOR)).to_have_count(ONE_LINE_NODES)
     expect(viewer.locator(".map-change-added, .map-change-removed")).to_have_count(0)
     expect(viewer.locator(".mdmark-diagram-legend-change, .df-legend")).to_have_count(0)
 
@@ -202,7 +209,7 @@ def test_source_visible(viewer: Locator) -> None:
     raw.click()
     # 検証
     expect(region).to_have_count(0)
-    expect(viewer.locator(STAGE_SELECTOR)).to_be_visible()
+    expect(viewer.locator(NODE_SELECTOR)).to_have_count(ONE_LINE_NODES)
 
 
 # 倍率のボタンの文字を数で返却する
