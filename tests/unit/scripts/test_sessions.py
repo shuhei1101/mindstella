@@ -24,7 +24,6 @@ import state
 import threads
 from errors import ApiError, WriteFailedError
 from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
-from project_index import ProjectIndexError
 from workspace_fixtures import RECORD_DIR
 from home_settings import HomeSettings
 from state import LaunchOptions, SessionState
@@ -2189,8 +2188,8 @@ def test_screen_session_status_when_closed(
 
 
 def _unreachable_row(*_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
-    """project-index へつながらないとして ProjectIndexError を送出する。"""
-    raise ProjectIndexError(None, "project-index へつながりません")
+    """project-index へつながらないとして、stage が source の ApiError を送出する。"""
+    raise ApiError(502, "source", "project-index へつながりません")
 
 
 def test_screen_session_status_when_source_unreachable(

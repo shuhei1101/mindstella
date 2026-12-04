@@ -29,7 +29,6 @@ import workspaces
 from errors import ApiError, ArgumentError, SchemaMismatchError
 from inject_session import process_started_at
 from kinds import SETTINGS_FILE, records_root
-from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
 from store import now_utc, workspace_lock
 
@@ -464,7 +463,10 @@ def screen_session_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
     warnings: list[str] = []
     try:
         row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
-    except ProjectIndexError:
+    except ApiError as error:
+        # project-index へつながらない以外の失敗
+        if error.stage != "source":
+            raise
         # project-index へつながらない: クローズしたかを判定できない
         row = None
         warnings.append(SOURCE_UNREACHABLE)
