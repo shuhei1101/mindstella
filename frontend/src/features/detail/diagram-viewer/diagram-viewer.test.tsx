@@ -7,10 +7,10 @@ import { DiagramViewer } from "@/features/detail/diagram-viewer/diagram-viewer";
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
 describe("DiagramViewer", () => {
-  // 記法を持つ図を `<mdmark-map>` で大きく出す（正常系）
+  // 記法を持つ図を `<mdmark-map>` で大きく出し、詳細パネルの凡例は重ねない（正常系）
   test("diagram_viewer", async () => {
     // 実行
-    render(<DiagramViewer svg="<svg><title>図の題</title></svg>" source={"flowchart LR\n  A --> B"} beforeSource={"flowchart LR\n  A"} onClose={vi.fn()} />);
+    render(<DiagramViewer svg="<svg><title>図の題</title></svg>" source={"flowchart LR\n  A --> B"} beforeSource={"flowchart LR\n  A"} notes={'<div class="df-notes">凡例</div>'} onClose={vi.fn()} />);
     // 検証
     const dialog = screen.getByRole("dialog", { name: "図の拡大" });
     const map = await waitFor(() => {
@@ -21,6 +21,7 @@ describe("DiagramViewer", () => {
     expect(map.source).toBe("flowchart LR\n  A --> B");
     expect(map.options).toEqual({ wheelZoom: true, fill: true, unsupported: "mermaid", before: "flowchart LR\n  A" });
     expect(screen.getByRole("button", { name: "Raw" })).toBeInTheDocument();
+    expect(dialog.querySelector(".df-notes")).toBeNull();
   });
 
   // 記法を持たない図は svg で大きく出す（正常系）

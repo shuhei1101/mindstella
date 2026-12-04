@@ -90,7 +90,9 @@ states:
   - name: DatesNarrow
     description: 列の幅 240px。日時は「作成 {日時}」と「更新 {日時}」の組ごとに折り返し、カードの外へはみ出さない
   - name: TitleIdMarkers
-    description: タイトルに記録にある D-1 と記録に無い D-99、関係する項目のタイトルに D-1 を持つカード。D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す。押すとカードを押したときと同じく `mdmark-item-click` で詳細を開く
+    description: タイトルに記録にある D-1 と記録に無い D-99、関係する項目のタイトルに D-1 を持つカード。D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す。押すとカードを押したときと同じく `mdmark-item-click` で詳細を開く。カードに Tab でフォーカスすると D-1 のツールチップを出す
+    notes:
+      見せ方: '`<mdmark-view>` の中に描き、`selected` は指定しない'
   - name: FavoriteOff
     description: お気に入りに登録していないカード。右上に線だけの星を出す
     args:

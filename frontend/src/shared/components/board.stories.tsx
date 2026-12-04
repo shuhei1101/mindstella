@@ -22,10 +22,10 @@ const task: Item = {
   updated: "2026-11-21T00:00:00+00:00",
 };
 
-/** `<mdmark-view>` の中に描き、`selected` にこの項目の ID を指定する */
-const InView = (args: ComponentProps<typeof ItemCard>) => (
+/** `<mdmark-view>` の中に描く。`selected` が真なら `selected` にこの項目の ID を指定する */
+const inView = (selected: boolean) => (args: ComponentProps<typeof ItemCard>) => (
   <div className="flex h-80">
-    <Board columns={[{ status: args.item.status ?? "未着手", items: [args.item], excluded: false }]} card={(item) => <ItemCard {...args} item={item} />} emptyText="タスクはありません。" selectedId={args.item.id} onOpen={fn()} onOpenAdded={fn()} />
+    <Board columns={[{ status: args.item.status ?? "未着手", items: [args.item], excluded: false }]} card={(item) => <ItemCard {...args} item={item} />} emptyText="タスクはありません。" selectedId={selected ? args.item.id : null} onOpen={fn()} onOpenAdded={fn()} />
   </div>
 );
 
@@ -48,7 +48,7 @@ type Story = StoryObj<typeof meta>;
 export const SelectableTags: Story = { args: { onSelectTag: fn() } };
 
 /** 開いている項目のカード。`<mdmark-view>` が付ける選択中の枠線と `aria-current="true"` の中で、タグを押せるまま中身を変えない */
-export const SelectableTagsSelected: Story = { args: { onSelectTag: fn() }, render: (args) => <InView {...args} /> };
+export const SelectableTagsSelected: Story = { args: { onSelectTag: fn() }, render: inView(true) };
 
 /** `onSelectTag` を指定しない今のカード。タグを並べない */
 export const Default: Story = {};
@@ -57,7 +57,7 @@ export const Default: Story = {};
 export const WithComments: Story = { args: { onSelectTag: fn(), comments: { [task.id]: 3 } } };
 
 /** 開いている、コメントのある項目のカード。`<mdmark-view>` の選択中の枠線の中で、右下のコメントのマーカーの色は変えない */
-export const SelectedWithComments: Story = { args: { onSelectTag: fn(), comments: { [task.id]: 3 } }, render: (args) => <InView {...args} /> };
+export const SelectedWithComments: Story = { args: { onSelectTag: fn(), comments: { [task.id]: 3 } }, render: inView(true) };
 
 /** 作成の後に更新した項目のカード。種類・状態の文字の行の次に「作成 {日時}・更新 {日時}」を出す */
 export const Dates: Story = { args: { item: { ...task, created: "2026-11-02T01:15:00+00:00", updated: "2026-11-20T09:40:00+00:00" } } };
@@ -75,8 +75,8 @@ export const DatesNarrow: Story = {
 /** 関係する項目の D-2 のタイトル「D-1 の見直し」を持つ記録 */
 const linkedIndex = buildIndex({ ...RECORDS, decisions: [...RECORDS.decisions, { id: "D-2", title: "D-1 の見直し", status: "決定済み" }] } as unknown as MindmapData);
 
-/** タイトルに記録にある D-1 と記録に無い D-99、関係する項目のタイトルに D-1 を持つカード。D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す。押すとカードを押したときと同じく `mdmark-item-click` で詳細を開く */
-export const TitleIdMarkers: Story = { args: { index: linkedIndex, item: { ...task, title: "D-1 の比較（D-99 は除く）" }, links: ["D-2"] } };
+/** タイトルに記録にある D-1 と記録に無い D-99、関係する項目のタイトルに D-1 を持つカード。D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す。押すとカードを押したときと同じく `mdmark-item-click` で詳細を開く。カードに Tab でフォーカスすると D-1 のツールチップを出す */
+export const TitleIdMarkers: Story = { args: { index: linkedIndex, item: { ...task, title: "D-1 の比較（D-99 は除く）" }, links: ["D-2"] }, render: inView(false) };
 
 /** お気に入りに登録していないカード。右上に線だけの星を出す */
 export const FavoriteOff: Story = { args: { onSelectTag: fn(), favorite: { on: false, onToggle: fn() } } };

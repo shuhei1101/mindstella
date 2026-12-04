@@ -81,7 +81,7 @@ const TableField = ({ settingKey, rows, commit }: { settingKey: keyof typeof TAB
   if (status !== "ready") return null;
   return (
     <div className="flex flex-col gap-1">
-      <mdmark-table aria-label={label} className="text-small" columns={tableColumns} rows={tableRows} features={Object.fromEntries(TABLE_FEATURES_OFF.map((name) => [name, { enabled: false as const }]))} />
+      <mdmark-table role="group" aria-label={label} className="text-small" columns={tableColumns} rows={tableRows} features={Object.fromEntries(TABLE_FEATURES_OFF.map((name) => [name, { enabled: false as const }]))} />
       {rows.flatMap((row, at) => [
         ...columns.map((column) =>
           createPortal(

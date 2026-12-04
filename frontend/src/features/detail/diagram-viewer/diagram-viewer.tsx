@@ -147,7 +147,8 @@ export const DiagramViewer = ({ svg, source = null, beforeSource = null, notes =
           </div>
         )}
         {raw ? <DomHost create={createRaw} className="min-h-0 flex-1 overflow-auto" /> : null}
-        {notes === null ? null : <div dangerouslySetInnerHTML={{ __html: notes }} />}
+        {/* `<mdmark-map>` は差分の凡例を自分で描くため、詳細パネルの凡例は mermaid で描くときだけ配置する */}
+        {mapped || notes === null ? null : <div dangerouslySetInnerHTML={{ __html: notes }} />}
       </DialogContent>
     </Dialog>
   );
