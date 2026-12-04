@@ -56,7 +56,7 @@ events:
   - name: 開き直す
     when: クローズの「開き直す」を押したとき
     value: '`onReopen()`'
-    description: 使う側が『画面からのワークスペースの再オープン』を呼び、応答まで `reopening` を真にする。開き直したら使う側が `kind` を `running` に戻し、失敗したら `error` に理由を入れる
+    description: 使う側が『画面からのワークスペースの再オープン』を呼び、応答まで `reopening` を真にする。開き直したら、使う側が『画面の MindStella のセッションの状態』を取得し直して `status` を組み立て直し、失敗したら `error` に理由を入れる
 states:
   - name: Restarting
     description: 再起動の途中。回るマーカーと「MindStella のセッションを再起動しています」

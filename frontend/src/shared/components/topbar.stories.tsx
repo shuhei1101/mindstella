@@ -657,6 +657,11 @@ export const SessionFailed: Story = {
   args: { sessionStatus: { kind: "failed", reason: "空いたアカウントがありません。", retrying: false }, onRestartSession: fn(), onCloseSessionWarning: fn() },
 };
 
+/** ワークスペースがクローズしている。タブのバーの下に状態のバー（「クローズしています」と「開き直す」）を出し、本文を下げる */
+export const SessionClosed: Story = {
+  args: { sessionStatus: { kind: "closed", reopening: false, error: null }, onReopenWorkspace: fn() },
+};
+
 /** 幅ごとのビューポート（更新のボタンのストーリーで使用する） */
 const refreshViewports = {
   viewport: {
