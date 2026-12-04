@@ -1,0 +1,18 @@
+# 単体テスト（実装。commit 219a99ba で全件を実行）
+
+## $ pytest tests/unit
+  /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2041 passed, 1 skipped, 5 warnings in 33.85s
+pytest exit 0
+
+## $ npx vitest run
+
+ Test Files  134 passed (134)
+      Tests  955 passed (955)
+   Start at  19:13:40
+   Duration  38.28s (environment 39%, tests 30%, import 12%, setup 8%, worker 7%, transform 4%)
+
+vitest exit 0
