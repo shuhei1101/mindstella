@@ -16,7 +16,20 @@ components:
         condition: 差分のマーカーを持たない本文
         mock: なし
         expected: 帯を描かない
+      - name: test_diff_minimap_when_scrolled_after_render
+        case: 正常
+        summary: 入力を伴わないスクロールの後は、本文が伸びても位置を戻さない
+        condition: '`initialScrollTop` 0 で描き、本文のスクロール領域の `scrollTop` を 500 にして `scroll` を発生させた後に、子の要素を追加して `ResizeObserver` の通知を発生させる'
+        mock: '`ResizeObserver`'
+        expected: '`scrollTop` が 500 のままで、`onBodyScroll` が 500 で呼ばれる'
+      - name: test_diff_minimap_when_restoring
+        case: 正常
+        summary: 利用者が動かすまでは、本文が伸びるたびに位置を戻す
+        condition: '`initialScrollTop` 300 で描き、戻した代入で発生した `scroll` の後に、子の要素を追加して `ResizeObserver` の通知を発生させる'
+        mock: '`ResizeObserver`'
+        expected: '`scrollTop` が 300で、`onBodyScroll` が呼ばれない'
     container: frontend/src/shared/components/diff-minimap.tsx
 notes:
   単体テスト: 同じフォルダの `diff-minimap.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  位置を戻すのをやめる契機: '`initialScrollTop` を受けたときに本文の伸び縮みで位置を戻し続ける処理は、`wheel`・`pointerdown`・`keydown` に加え、本文のスクロール領域の `scroll` で `scrollTop` が直前に戻した値（代入した後に読んだ値。本文が短いときはブラウザが詰めた値）と違うときにもやめる。スクロールバーの操作・支援技術・スクリプトの `scrollTop` の代入など、`wheel`・`pointerdown`・`keydown` を伴わないスクロールの後に、本文の描き終わりで先頭へ戻さないため（#791）'
 visibility: internal

@@ -7,7 +7,7 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/session-status-banner.tsx
     usecase: MindStella のセッションを再起動する
-    summary: 部品設計『MindStellaのセッションの状態のバー』の props・イベント・状態を持つ。`status.kind` で出し分け、`running` は何も描かない。再起動の途中は `role="status"`、失敗と警告は `role="alert"`
+    summary: 部品設計『MindStellaのセッションの状態のバー』の props・イベント・状態を持つ。`status.kind` で出し分け、`running` は何も描かない。再起動の途中とクローズ（`error` が `null`）は `role="status"`、失敗・警告・開き直しの失敗は `role="alert"`
     refs:
       - CMP-733-1#
     unit_tests:
@@ -23,6 +23,18 @@ components:
         condition: '`failed` で「再起動」を押す / `launch_record_missing` で「警告を閉じる」を押す'
         mock: '`onRestart`・`onClose`'
         expected: '`onRestart` / `onClose` が 1 回ずつ呼ばれる'
+      - name: test_session_status_banner_when_closed
+        case: 正常
+        summary: クローズの見出し・本文・開き直しのボタンを出す
+        condition: '`parametrize`: `closed`（`reopening` 偽・`error` なし） / `closed`（`reopening` 真） / `closed`（`error` 「project-index へつながりません」）'
+        mock: なし
+        expected: '`status` で「クローズしています」と本文「送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。」、押せる「開き直す」 / 押せない「開き直し中」 / `alert` で「開き直せませんでした」・理由・「ワークスペースはクローズしたままです。」と押せる「開き直す」'
+      - name: test_session_status_banner_when_reopen_clicked
+        case: 正常
+        summary: 開き直しを伝える
+        condition: '`closed` で「開き直す」を押す'
+        mock: '`onReopen`'
+        expected: '`onReopen` が 1 回呼ばれる'
 notes:
   単体テスト: 同じフォルダの `session-status-banner.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
   狭い幅の折りたたみ: バーの本文を `BandFold`（モジュール構成『band-fold』）で包み、狭い幅では 1 行に折りたたむ（部品設計『MindStellaのセッションの状態のバー』）

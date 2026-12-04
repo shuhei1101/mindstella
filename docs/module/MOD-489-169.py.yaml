@@ -129,7 +129,7 @@ data_models:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: MindStella のセッションを再起動する
     role: DTO
-    summary: 『エントリーポイント』が『セッションの管理』の関数で作って配信の台帳へ渡す、ワークスペースの ID を受ける 2 つの関数。`@dataclass(frozen=True, slots=True, kw_only=True)`。配信は『セッションの管理』を import せず、この 2 つだけを呼ぶ
+    summary: 『エントリーポイント』が『セッションの管理』の関数で作って配信の台帳へ渡す、ワークスペースの ID を受ける 3 つの関数。`@dataclass(frozen=True, slots=True, kw_only=True)`。配信は『セッションの管理』を import せず、この 3 つだけを呼ぶ
     properties:
       - name: status
         type: Callable[[str], dict[str, Any]]
@@ -137,6 +137,9 @@ data_models:
       - name: restart
         type: Callable[[str, str | None, bool | None], tuple[int, dict[str, Any]]]
         description: 契機 `api`・`force` 偽で、ワークスペースの ID・`account`・`resume` を受けて再起動を依頼し、ステータスコードと `{status, warnings}` を返す関数（`sessions.restart_session`。`ApiError` を送出する）
+      - name: reopen
+        type: Callable[[str], dict[str, Any]]
+        description: ワークスペースの ID を受けて開き直し、`{id, reopened, closed}` を返却する関数（`workspaces.reopen_workspace`。`ApiError` を送出する）
   - name: HookTarget
     title: フックの対象
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -537,6 +540,7 @@ classes:
              - `GET /api/events` の場合、`_stream` へ渡す
              - `GET {SESSION_PATH}` の場合、`session_response` へ渡す
              - `POST {SESSION_RESTART_PATH}` の場合、`MAX_REQUEST_BYTES` までの本文を取得して `session_restart_response` へ指定する（`Origin` も指定する。`Content-Length` が 0 か無いときは空の本文）
+             - `POST {REOPEN_PATH}` の場合、`reopen_response` へ指定する（`Origin` も指定する。本文は受信しない）
              - `POST /api/transcriptions` の場合、`_transcribe` へ渡す
              - `POST {RELOAD_LOG_PATH}` の場合、`Content-Length` が `RELOAD_LOG_REQUEST_LIMIT` を超えれば本文を受信せずに 413 を返却し（`problem_response`）、それ以外は本文と `Content-Type`・`Origin` を `reload_log_response` へ指定する（`Content-Length` が無いときは本文を受信するほかの要求と同じく 400）
              - `POST /api/comments/send` の場合、`send_comments` が返した送信した日時と `SentItem` の並びを `{sent, items}`（`items` は `SentItem` の `asdict`）にし、鍵を外した後に `thread` を持つ件数と `decision` を持つ件数を Claude Code への入力（『ClaudeCodeへの入力』の `enter_or_restart(root, count, choices)`）に渡す
@@ -908,6 +912,12 @@ constants:
     usecase: 音声でコメントする
     summary: 記録 1 件を `json.dumps(ensure_ascii=False, separators=(",", ":"))` にした UTF-8 のバイト数（[非機能要件](id:NFR-489-1#requirements[読み込み直しの記録 1 件の大きさの上限])）
     value: '1024'
+  - name: REOPEN_PATH
+    title: ワークスペースの再オープンのパス
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: ワークスペースを再度開いて削除する
+    summary: インターフェース定義『画面からのワークスペースの再オープン』のパス
+    value: '"/api/reopen"'
 functions:
   - name: check_host
     title: 接続先の確かめ
@@ -2034,9 +2044,9 @@ functions:
         description: 配信の文脈
     returns:
       type: Response
-      description: 200 の `{status, last_error, waiting, warnings, account, specified_account}`
+      description: 200 の `{status, last_error, waiting, warnings, account, specified_account, closed}`
     process: |-
-      1. `context.sessions` が `None` なら `{status: none, last_error: null, waiting: 0, warnings: [], account: null, specified_account: null}` を 200 で返却する
+      1. `context.sessions` が `None` なら `{status: none, last_error: null, waiting: 0, warnings: [], account: null, specified_account: null, closed: false}` を 200 で返却する
       2. `context.sessions.status(context.workspace_id)` を 200 の JSON で返す（`Cache-Control: no-store`）
          - `ApiError` の場合、そのステータスコードとメッセージの `problem_response` を返す
     unit_tests:
@@ -2045,7 +2055,7 @@ functions:
         summary: 操作の応答をそのまま返し、操作が無ければ none
         condition: '`parametrize`: `status` が `{status: crashed, last_error: x, waiting: 2, warnings: []}` を返す操作 / 操作が `None`'
         mock: '`SessionAccess.status`'
-        expected: '200。本文が操作の応答 / `{status: none, last_error: null, waiting: 0, warnings: []}`'
+        expected: '200。本文が操作の応答 / `{status: none, last_error: null, waiting: 0, warnings: [], closed: false}`'
   - name: session_restart_response
     title: 画面からのセッションの再起動
     kind: 関数
@@ -2322,6 +2332,46 @@ functions:
         expected: 500 の問題の応答で、`detail` に理由がある
     callees:
       - MOD-531-1#functions[append_reload_log]
+  - name: reopen_response
+    title: 画面からのワークスペースの再オープン
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: ワークスペースを再度開いて削除する
+    scope: public
+    summary: 送り元を確認し、インターフェース定義『画面からのワークスペースの再オープン』を受け付ける
+    args:
+      - name: context
+        type: ServeContext
+        required: true
+        passing: positional
+        description: 配信の文脈
+      - name: origin
+        type: str | None
+        required: true
+        passing: keyword
+        description: 要求の `Origin`
+    returns:
+      type: Response
+      description: 200 の `{id, reopened, closed}`、または 403・404・502 の `problem+json`
+    process: |-
+      1. `check_origin` が偽なら 403 を返却する（`detail` は「送り元が合いません」）
+      2. `context.sessions` が `None` なら 404（`stage: workspace`）を返却する（`detail` は「配っていないワークスペースです」）
+      3. `context.sessions.reopen(context.workspace_id)` を呼び、返った `{id, reopened, closed}` を 200 の JSON で返却する（`Cache-Control: no-store`）
+         - `ApiError` の場合、そのステータスコードとメッセージで、拡張のメンバー `stage` を持つ `problem_response` を返却する
+      4. `event: session` は、`reopen_workspace` が `session.json` の `close_pending` を書き換えたことで `stream_events` が送信する（`session.json` が無いワークスペースは、画面が応答を受けて状態を取得し直す）
+    unit_tests:
+      - name: test_reopen_response
+        case: 正常
+        summary: 開き直しの応答をそのまま返却する
+        condition: '`parametrize`: `reopen` が `{id: ws, reopened: true, closed: false}` を返す操作 / `{id: ws, reopened: false, closed: false}` を返す操作。`Origin` なし'
+        mock: '`SessionAccess.reopen`'
+        expected: 200、本文が操作の応答。`reopen` が `(ws)` で 1 回呼ばれる
+      - name: test_reopen_response_when_refused
+        case: 異常
+        summary: 送り元が違う・操作が無い・開き直せないときは断る
+        condition: '`parametrize`: `Origin: https://evil.example.test` / 操作が `None` / `reopen` が `ApiError(502, "source", ...)` を送出する / `ApiError(404, "workspace", ...)` を送出する'
+        mock: '`SessionAccess.reopen`'
+        expected: 403（`reopen` を呼ばない） / 404、`stage` が `workspace` / 502、`stage` が `source` / 404、`stage` が `workspace`
 notes:
   プリセットの保存: 定数 `PRESETS_PATH = "/api/presets"` を足し、`_post` で `PRESETS_PATH` の要求を `_write(request, context, create_preset_from_preview, HTTPStatus.CREATED)` へ振り分ける（『画面からのプリセットの作成』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめる）。`error_response` は `PresetNameTakenError` を 409 にする（`detail` はエラーのメッセージ。重なった名前を含む）。`config.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と記録の取得の保持した応答の破棄は既存の経路のまま動く。結合テストはインターフェース定義『画面からのプリセットの作成』の `tests/integration/server/test_preset_create_endpoint.py` が確かめる
   お気に入りの登録・解除: 定数 `FAVORITES_PATH = "/api/favorites"` を足し、`_post` で `FAVORITES_PATH` の要求を `_write(request, context, set_favorite_from_preview, HTTPStatus.OK)` へ振り分ける（『画面からのお気に入りの登録・解除』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめ、`error_response` が `SettingsInvalidError` を 400、`ItemNotFoundError` を 404、`WriteFailedError` を 500 にする）。`favorites.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と保持した記録の応答の破棄は見張りが行う。`workspace_signature` は `favorites.FAVORITES_FILE` を参照する

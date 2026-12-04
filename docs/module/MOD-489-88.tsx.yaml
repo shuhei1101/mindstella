@@ -7,7 +7,7 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/topbar.tsx
     usecase: 共通
-    summary: 部品設計『トップバー.tsx』の props・イベント・状態を持つ。`sessionStatus` が `running` 以外なら、タブの帯の下・重なった ID の通知の上に『MindStellaのセッションの状態のバー』（`SessionStatusBanner`）を描き、`onRestart` に `onRestartSession`、`onClose` に `onCloseSessionWarning` を渡す
+    summary: 部品設計『トップバー.tsx』の props・イベント・状態を持つ。`sessionStatus` が `running` 以外なら、タブの帯の下・重なった ID の通知の上に『MindStellaのセッションの状態のバー』（`SessionStatusBanner`）を描き、`onRestart` に `onRestartSession`、`onClose` に `onCloseSessionWarning`、`onReopen` に `onReopenWorkspace` を渡す
     refs:
       - CMP-489-20#
     unit_tests:
@@ -89,6 +89,12 @@ components:
         condition: '`parametrize`: `voiceNotice.kind` が playback-blocked（× を押す）/ stalled（「入力欄を開く」を押す）'
         mock: なし（イベントの props は `vi.fn`）
         expected: × があり「入力欄を開く」が無く、`onDismissVoiceNotice` が 1 回 / 「入力欄を開く」があり × が無く、`onOpenVoice` が 1 回
+      - name: test_topbar_when_session_closed
+        case: 正常
+        summary: クローズの状態のバーを出し、開き直しを伝える
+        condition: '`sessionStatus` が `{closed, reopening: false, error: null}` で「開き直す」を押す'
+        mock: '`onReopenWorkspace`'
+        expected: 状態のバーがタブの帯の後ろにあり「クローズしています」を出し、`onReopenWorkspace` が 1 回呼ばれる
 notes:
   単体テスト: 同じフォルダの `topbar.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   通知のバーの折りたたみ: 音声入力の通知のバーの本文を `BandFold`（モジュール構成『band-fold』）で包み、狭い幅では 1 行に折りたたむ（部品設計『トップバー』の状態 `VoicePlaybackBlockedNarrow`・`VoiceStalledNarrow`）

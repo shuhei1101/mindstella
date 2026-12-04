@@ -1,6 +1,6 @@
 id: MOD-733-2
 title: プレビュー / use-session-status
-lead: インターフェース定義『画面の MindStella のセッションの状態』の query と『画面からの MindStella のセッションの再起動』の mutation をまとめ、状態のバーへ指定する状態を返却する。
+lead: インターフェース定義『画面の MindStella のセッションの状態』の query と『画面からの MindStella のセッションの再起動』・『画面からのワークスペースの再オープン』の mutation をまとめ、状態のバーへ指定する状態を返却する。
 constants:
   - name: SESSION_QUERY_KEY
     title: セッションの状態の query のキー
@@ -19,7 +19,7 @@ functions:
       - name: response
         type: SessionStatusResponse
         required: true
-        description: '`{status, last_error, waiting, warnings}`'
+        description: '`{status, last_error, waiting, warnings, closed}`'
       - name: retrying
         type: boolean
         required: true
@@ -28,9 +28,17 @@ functions:
         type: boolean
         required: true
         description: 記録が無い警告を閉じたか
+      - name: reopening
+        type: boolean
+        required: true
+        description: 再オープンの mutation の応答を待っているか
+      - name: reopenError
+        type: string | null
+        required: true
+        description: 再オープンに失敗した理由
     returns:
       type: SessionStatus
-      description: '`status` が `restarting` なら `{restarting, waiting}`、`running`・`none` 以外で `last_error` があれば `{failed, reason: last_error, retrying}`、それ以外で `warnings` に `launch_record_missing` があり閉じていなければ `{launch_record_missing}`、どれでもなければ `{running}`'
+      description: '`closed` が真なら `{closed, reopening, error: reopenError}`、それ以外で `status` が `restarting` なら `{restarting, waiting}`、`running`・`none` 以外で `last_error` があれば `{failed, reason: last_error, retrying}`、それ以外で `warnings` に `launch_record_missing` があり閉じていなければ `{launch_record_missing}`、どれでもなければ `{running}`'
     unit_tests:
       - name: test_to_session_status
         case: 正常
@@ -38,18 +46,25 @@ functions:
         condition: '`parametrize`: `restarting`・`waiting` 2 / `crashed`・`last_error` あり・`retrying` 真 / `crashed`・`last_error` なし / `running`・`warnings` に `launch_record_missing` / 同じで `warningClosed` 真'
         mock: なし
         expected: '`{restarting, 2}` / `{failed, last_error, true}` / `{running}` / `{launch_record_missing}` / `{running}`'
+      - name: test_to_session_status_when_closed
+        case: 正常
+        summary: クローズをほかの状態より先に出す
+        condition: '`parametrize`: `closed` 真・`stopped` / `closed` 真・`crashed`・`last_error` あり・`reopening` 真 / `closed` 真・`reopenError` 「project-index へつながりません」'
+        mock: なし
+        expected: '`{closed, false, null}` / `{closed, true, null}` / `{closed, false, project-index へつながりません}`'
   - name: useSessionStatus
     title: セッションの状態
     kind: フック
     container: frontend/src/shared/hooks/use-session-status.ts
     usecase: MindStella のセッションを再起動する
-    summary: '`GET /api/session` の query（`SESSION_QUERY_KEY`。画面を開いたときに取得し、`event: session` とまとめて送信の成功で再読み込みする）と `POST /api/session/restart` の mutation をまとめ、`toSessionStatus` の `status` と `restart`・`closeWarning` を返却する。配る書き出しでは query を呼ばず `{running}` を返却する'
+    summary: '`GET /api/session` の query（`SESSION_QUERY_KEY`。画面を開いたときに取得し、`event: session` とまとめて送信の成功で再読み込みする）と `POST /api/session/restart`・`POST /api/reopen` の mutation をまとめ、`toSessionStatus` の `status` と `restart`・`reopen`・`closeWarning` を返却する。配る書き出しでは query を呼ばず `{running}` を返却する'
     description: |-
       - `restart` は mutation を呼び、応答まで `retrying` を真にする。202 の後は query を再読み込みし、409（`stage: restarting`）も再読み込みする。そのほかの失敗はバーの理由を `detail` にして「再起動」を押せるままにする
+      - `reopen` は mutation を呼び、応答まで `reopening` を真にする。200 の後は query を再読み込みし、失敗は `reopenError` を応答の `detail`（無ければ「開き直せませんでした」）にして「開き直す」を押せるままにする。次に `reopen` を呼んだときと、応答の `closed` が偽になったときに `reopenError` を `null` に戻す
       - `closeWarning` は記録が無い警告を閉じたことを、画面を開き直すまで持つ（状態が `restarting` になったら戻し、再起動の後の警告は再び出す）
     returns:
-      type: '{ status: SessionStatus; restart: () => void; closeWarning: () => void }'
-      description: トップバーの `sessionStatus`・`onRestartSession`・`onCloseSessionWarning`
+      type: '{ status: SessionStatus; restart: () => void; reopen: () => void; closeWarning: () => void }'
+      description: トップバーの `sessionStatus`・`onRestartSession`・`onReopenWorkspace`・`onCloseSessionWarning`
     unit_tests:
       - name: test_use_session_status
         case: 正常
@@ -63,6 +78,22 @@ functions:
         condition: '`warnings` に `launch_record_missing` を返し、`closeWarning` を呼ぶ。その後 `restarting`、続けて同じ警告を返す'
         mock: MSW
         expected: '`status` が `launch_record_missing`→`running`→`restarting`→`launch_record_missing`'
+      - name: test_use_session_status_when_reopen
+        case: 正常
+        summary: 開き直して状態を取得し直す
+        condition: '`GET /api/session` が `closed: true` を返し、`reopen` を呼ぶと `POST /api/reopen` が 200、その後の `GET` が `closed: false`・`stopped` を返す'
+        mock: MSW
+        expected: '`status` が `{closed, false, null}`→（応答まで）`{closed, true, null}`→`{running}`'
+      - name: test_use_session_status_when_reopen_failed
+        case: 異常
+        summary: 開き直せなければ理由を出し、もう一度押せる
+        condition: '`GET /api/session` が `closed: true` を返し、`POST /api/reopen` が 502・`detail` 「project-index へつながりません」を返す。その後にもう一度 `reopen` を呼ぶ'
+        mock: MSW
+        expected: '`status` が `{closed, false, project-index へつながりません}`。2 回目の呼び出しで `{closed, true, null}`'
 notes:
   単体テスト: 同じフォルダの `use-session-status.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `reopen` の mutation | reopen・useMutation・開き直し | `restart` の mutation（同じフック。応答まで待ち、成功で query を再読み込みする） | 同じフックに並べて新規作成する。応答の型と失敗の扱い（409 の再読み込みが無い）が違うため、`restart` の mutation は共通にしない |
 visibility: internal

@@ -6,7 +6,7 @@ components:
     title: 詳細のコメント
     kind: コンポーネント
     usecase: 項目へコメントする
-    summary: '詳細パネル・詳細の全画面の下端のコメントの入力と、本文の選択から出す選んだ箇所のコメントの入口を描く。本文のスクロール領域の外（パネルの下端）に置かれるので、選択を判定する本文のスクロール領域の要素は props の `scroller`（要素を返す関数）から取る。コメントの入力の `open` は `usePrefsStore` の `commentFormClosed` から渡し、`onToggleOpen` で書き換える。コメントを溜めたら、`SendForm` に渡した `formRef` の form で `focusAfterAdded` を呼び、`useFocusAfterAddTarget` が `submit` なら入力の「レビューに追加」へ、`input` なら入力欄へフォーカスを移す。閉じている間に選んだ箇所の入口を押したら `commentFormClosed` を `null` にしてから入力欄へフォーカスを移す。本文のスクロール領域で `<mdmark-comments>` の `mdmark-comment-quote` を受けたら、`detail` の `quote`・`prefix`・`suffix` と、送信元の要素に最も近い `[data-key]` のキー（あれば `kind: value` の `key`、無ければ `kind: body`）で箇所を作って入力に添え、入口を押したときと同じく入力欄へフォーカスを移す。本文の選択から出す入口は `<mdmark-comments>` の外（差分の表示・HTML の本文の枠の中）の選択だけで出し、箇所は `selectionLocation`・`htmlSelectionLocation`（モジュール構成『body-links』）で作る'
+    summary: '詳細パネル・詳細の全画面の下端のコメントの入力と、本文の選択から出す選んだ箇所のコメントの入口を描く。本文のスクロール領域の外（パネルの下端）に置かれるので、選択を判定する本文のスクロール領域の要素は props の `scroller`（要素を返す関数）から取る。コメントの入力の `open` は `usePrefsStore` の `commentFormClosed` から渡し、`onToggleOpen` で書き換える。コメントを溜めたら、`SendForm` に渡した `formRef` の form で `focusAfterAdded` を呼び、`useFocusAfterAddTarget` が `submit` なら入力の「レビューに追加」へ、`input` なら入力欄へフォーカスを移す。閉じている間に選んだ箇所の入口を押したら `commentFormClosed` を `null` にしてから入力欄へフォーカスを移す。本文のスクロール領域で `<mdmark-comments>` の `mdmark-comment-quote` を受けたら、`detail` の `quote`・`prefix`・`suffix` と、送信元の要素に最も近い `[data-key]` のキー（あれば `kind: value` の `key`、無ければ `kind: body`）で箇所を作って入力に添え、入口を押したときと同じく入力欄へフォーカスを移す。本文の選択から出す入口は `<mdmark-comments>` の外（差分の表示・HTML の本文の枠の中）の選択だけで出し、箇所は `selectionLocation`・`htmlSelectionLocation`（モジュール構成『body-links』）で作る。入口には `onSearch` も指定し、検索のボタンを押したら入口を閉じて、選んだ箇所の `quote` を `usePreviewSearch` の `setSearch({ search: "1", q: quote })` で全体の検索のモーダルの検索の言葉にして開く'
     refs:
       - SCR-489-32#
       - SCR-489-30#
@@ -65,6 +65,12 @@ components:
         condition: '`<mdmark-comments>` の中の本文の文を選ぶ'
         mock: MSW と mdmark の差し替え
         expected: 選んだ箇所の入口が出ない
+      - name: test_detail_comments_when_search
+        case: 正常
+        summary: 選んだ文字列で全体の検索を開く
+        condition: 差分の表示の本文で「案 A」を選び、入口の「選んだ文字列で検索」を押す
+        mock: なし
+        expected: 入口が消え、URL の search が `search=1`・`q=案 A`。コメントの入力に箇所が添えられていない
     container: frontend/src/features/detail/detail-panel/components/detail-comments.tsx
   - name: DetailReviewComments
     title: 詳細のレビュー中のコメント

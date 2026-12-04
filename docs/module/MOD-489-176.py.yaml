@@ -551,7 +551,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: 記録の追加と更新
     scope: public
-    summary: まだまとめていない変更を説明つきのまとまりにして書き込む
+    summary: まだまとめていない変更を説明つきのまとまりにして書き込み、公開していない AI のスレッド・書き込み・状態の記録と要約を公開する
     args:
       - name: root
         type: Path
@@ -577,13 +577,14 @@ functions:
         description: 手番を利用者へ返す直前の `commit` か（真ならまとめる前にタスクの状態を検証する）
     returns:
       type: dict[str, Any]
-      description: '`{id, at, summary, added, changed, removed}`（まとめなかったときは `id`・`at`・`summary` が `None`、`added`・`changed`・`removed` が空。`removed` はまとまりの `removed` を `{id, kind, title}` にしたもの）'
+      description: '`{id, at, summary, added, changed, removed, published}`（`published` は公開したものを持っていたスレッドの ID。まとめなかったときは `id`・`at`・`summary` が `None`、`added`・`changed`・`removed` が空。`removed` はまとまりの `removed` を `{id, kind, title}` にしたもの）'
     process: |-
       1. 前後の空白を除いた `summary` が空か `SUMMARY_MAX_LENGTH` を超えれば `ArgumentError`（`summary`）を送出する
       2. ワークスペースを確かめる（`require_workspace`）。`hand_back` が真なら、タスクの状態を検証する（`check_hand_back`。送出したら外部の変更もまとめずに終える）。まとまりを読む（`load_changes`）
       3. `pending.by` が `external` なら、先に外部の変更のまとまりにする（`flush_pending`）。その後にまとめる（`commit_pending`。`by` は `ai`）
-         - 自分のまとまりが `None` の場合、外部の変更のまとまりだけを書いて（あれば）空の結果を返す
+         - 自分のまとまりが `None` の場合、外部の変更のまとまりだけを書いて（あれば）、公開して（`publish_threads`。`set_id` は `None`）、空の結果に `published` を添えて返す
       4. 新しい記録を `records_root(root) / CHANGES_FILE` に書く（一時ファイルから `os.replace`。`OSError` は一時ファイルを削除して `WriteFailedError`）
+      5. 公開する（『スレッド』の `publish_threads`。`set_id` は追加したまとまりの ID）。`changes.yaml` を書いた後に送出された `WriteFailedError` はそのまま送出し、公開していないものは次の呼び出しで公開する（インターフェース定義『書き換えのまとまり』の制約「書き込みの順番」）
     exceptions:
       - name: ArgumentError
         condition: '`summary` が空白だけか 200 文字を超える'
@@ -641,6 +642,24 @@ functions:
         mock: なし
         exception: WorkspaceNotFoundError
         expected: '`WorkspaceNotFoundError`'
+      - name: test_run_commit_when_publish
+        case: 正常
+        summary: まとめた書き換えと一緒に、公開していない AI の書き込みと状態の記録を公開する
+        condition: 'D-1 を修正して `pending` に記録し、TH-1 が本文に `[変更](#diff=next)` を含む `published: false` の AI の書き込みと `published: false` のクローズの記録を持つ。`summary` 「D-1 を修正し、TH-1 に返信する」'
+        mock: '`now`'
+        expected: '`id` が `V-2`・`changed` が `[D-1]`・`published` が `[TH-1]`。TH-1 の書き込みと記録が `published` のキーを持たず、本文が `[変更](#diff=V-2)`'
+      - name: test_run_commit_when_publish_only
+        case: 正常
+        summary: まとめる書き換えが無くても公開だけをする
+        condition: '`pending` が空。公開済みの TH-1 が `published_values` を持ち、`published: false` の TH-2 の書き込みの本文に `#diff=next` を含む'
+        mock: '`now`'
+        expected: '`id` が `None`・`published` が `[TH-1, TH-2]`。`changes.yaml` が呼ぶ前と同じ。TH-2 の書き込みの本文が `#diff=next` のまま'
+      - name: test_run_commit_when_publish_fails
+        case: 異常
+        summary: 公開を書けなければ、まとまりを書いた後に書き込みの失敗にする
+        condition: 'D-1 を追加した直後で、TH-1 が `published: false` の書き込みを持つ。`threads.yaml` の置き換えが `OSError` を送出する'
+        mock: '`now`・`os.replace`（`threads.yaml` のときだけ `OSError`）'
+        expected: '`WriteFailedError`。`changes.yaml` の `sets` の先頭が追加したまとまりで、TH-1 の書き込みが `published: false` のまま'
   - name: run_pending
     title: pending の処理
     kind: 関数
@@ -1252,7 +1271,7 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, Any]
-      description: '`{id, post, created}`'
+      description: '`{id, post, created, published}`（`published` は常に偽）'
     process: |-
       1. ワークスペースを読み、スレッドの作成（`load_workspace`、`create_thread`）
     unit_tests: []
@@ -1297,7 +1316,7 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, Any]
-      description: '`{id, post, created, taken}`'
+      description: '`{id, post, created, taken, published}`（`published` は常に偽）'
     process: 1. ワークスペースを確かめ（`require_workspace`）、返信する（`reply_thread`。単体テストは `reply_thread` が持つ）
   - name: run_set_thread_status
     title: set_thread_status の処理
@@ -1335,7 +1354,7 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, Any]
-      description: '`{id, status, changed}`'
+      description: '`{id, status, changed, published}`（`published` は `changed` の否定。状態を変えたときは公開していない記録を追加する）'
     process: 1. ワークスペースを確かめ（`require_workspace`）、書き手を `ai` にして状態を変える（`set_thread_status`）
     unit_tests:
       - name: test_run_set_thread_status
@@ -1343,7 +1362,7 @@ functions:
         summary: 書き手を AI にして記録する
         condition: 取り込み済みの利用者の書き込みと利用者の既読の AI の書き込みを持つオープンの TH-1。`status="closed"`・`reason="了解を受けた"`
         mock: '`now`'
-        expected: '`{id: TH-1, status: closed, changed: true}`。`events` の末尾の `author` が `ai`'
+        expected: '`{id: TH-1, status: closed, changed: true, published: false}`。`events` の末尾の `author` が `ai`'
   - name: run_update_thread
     title: update_thread の処理
     kind: 関数

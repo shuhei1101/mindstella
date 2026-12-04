@@ -359,8 +359,8 @@ functions:
          - 合わなければ、その理由の `CommentConflictError` を送出する
       4. `choice` があれば案の選択を確かめる（`_check_choice`）
          - 理由が返れば、その理由の `CommentConflictError` を送出する
-      5. `thread` があればスレッドを読み（`load_threads`）、ID で引く
-         - 無ければ `ThreadNotFoundError` を送出する
+      5. `thread` があればスレッドを読み（`load_threads`）、ID で引いて公開した範囲にする（`public_view`）
+         - 無いか `public_view` が `None` なら `ThreadNotFoundError` を送出する
          - クローズなら `スレッド {ID} はクローズです` の `CommentConflictError` を送出する（元に戻すときも同じ）
       6. コメントを読む（`load_comments`）
          - `choice` があり、同じ `target` に `choice` を持つコメントが既にある場合、`{target} への案の選択は {ID} にあります` の `CommentConflictError` を送出する
@@ -450,6 +450,12 @@ functions:
         mock: なし
         expected: どれも `CommentConflictError`（3 つ目のメッセージに `D-1` と `C-1`）。`comments.yaml` が呼ぶ前と同じ
         exception: 案の選択が合わない
+      - name: test_add_comment_when_unpublished_thread
+        case: 正常
+        summary: 公開していないスレッドは無いものとし、公開していない AI のクローズはオープンとして扱う
+        condition: '`parametrize`: `published: false` の TH-2 に `{thread: TH-2, body: x}` / 公開済みの TH-1 を AI がクローズしその記録が `published: false` で `{thread: TH-1, body: x}`'
+        mock: '`now`'
+        expected: '`ThreadNotFoundError`、`comments.yaml` が無い / 溜めたコメントの `thread` が TH-1'
   - name: update_comment
     title: コメントを修正する
     kind: 関数
@@ -602,7 +608,7 @@ functions:
       description: '-'
     process: |-
       1. `body` が文字列で `MAX_BODY_CHARS` 以下か、`target`・`thread` が文字列か無いか、`loc` を渡すときは `target` もあるか、`thread` を `target`・`loc` と一緒に渡していないかを確かめる（`loc` は `parse_location`。今の項目に合うかは確かめない）
-      2. `body` が空でなければ、`target` の項目があるか（`find_item`）、`thread` のスレッドがあるか（`load_threads`。クローズでも保つ）を確かめる
+      2. `body` が空でなければ、`target` の項目があるか（`find_item`）、`thread` のスレッドがあるか（`load_threads`。クローズでも保つ。`public_view` が `None` のスレッドは無いものとして扱う）を確かめる
       3. 下書きを読み、同じ向けた先の 1 件を除き、`body` が空でなければ今の日時で末尾に追加して書く（`_write_yaml`）
     exceptions:
       - name: CommentInvalidError
@@ -679,7 +685,7 @@ functions:
       2. コメントを読み、無い ID があればその全てを持った `CommentNotFoundError` を送出する
       3. ワークスペースとスレッドを読み（`load_workspace`、`load_threads`）、渡したコメントを溜めた順に確かめる。同じ `comment` を持つ書き込みが既にあるコメントは確かめない（二重に送信しないため、追加せずに外すだけ）
          - 新規スレッドの分は、向けた項目が無ければ `{target} がありません`、箇所が合わなければ `check_location` の理由を控える
-         - 返信の分は、返信先のスレッドが無ければ `スレッド {ID} がありません`、クローズなら `スレッド {ID} はクローズです` を控える
+         - 返信の分は、返信先のスレッドを公開した範囲（`public_view`）で判定し、無いか `None` なら `スレッド {ID} がありません`、クローズなら `スレッド {ID} はクローズです` を控える（公開していない AI のクローズだけがあるスレッドはオープンとして扱う）
          - 案の選択の分は、向けた検討事項が無ければ `{target} がありません`、`_check_choice` に合わなければその理由を控える
          - 控えが 1 件でもあれば、全てを `stale` に持った `CommentConflictError` を送出する
       4. 前の `decisions.yaml`・`history.yaml`・`changes.yaml` の中身を控え、案の選択があれば利用者の選択を記載する（`_write_user_choices`。まだまとめていない変更も先にまとまりにする）
@@ -779,6 +785,18 @@ functions:
         mock: '`os.replace`'
         expected: '`WriteFailedError`。`decisions.yaml`・`history.yaml`・`changes.yaml`・`threads.yaml`・`comments.yaml` が呼ぶ前と同じで、変更の検知の前回の中身も呼ぶ前と同じ（その後に検知を動かしても `external` の変更履歴とまとまりが増えない）'
         exception: 置き換えで OSError
+      - name: test_send_comments_when_unpublished_ai_close
+        case: 正常
+        summary: 公開していない AI のクローズがあるスレッドへの返信を送信できる
+        condition: '公開済みの TH-1 を AI がクローズしその記録が `published: false`。C-1（`thread: TH-1`）で `{ids: [C-1]}`'
+        mock: '`now`'
+        expected: '`items` が C-1 → TH-1 の書き込み。TH-1 がオープンで `events` が AI の記録を持たない'
+      - name: test_send_comments_when_unpublished_thread
+        case: 異常
+        summary: 公開していないスレッドへの返信は古いコメントとして断る
+        condition: '`published: false` の TH-2。C-1（`thread: TH-2`）で `{ids: [C-1]}`'
+        mock: '`now`'
+        expected: '`CommentConflictError` の `stale` が C-1 で理由が `スレッド TH-2 がありません`。`threads.yaml`・`comments.yaml` が呼ぶ前と同じ'
   - name: send_now
     title: すぐ送信する
     kind: 関数
@@ -809,7 +827,7 @@ functions:
       description: 送信した日時と、スレッド・書き込みの ID（`SentPost` の `comment` は `None`）
     process: |-
       1. 本文と向けた先の構造を、溜めるときと同じく確かめる（`_validate_body`・`_parse_destination`。合わなければ `{キー}: {理由}` の `CommentInvalidError`）
-      2. ワークスペースとスレッドを読み（`load_workspace`、`load_threads`）、まとめて送信するときと同じ理由で向けた先を確かめる（`_stale_reason` を、コメントでなく向けた先の組で受けるように分けたもの）
+      2. ワークスペースとスレッドを読み（`load_workspace`、`load_threads`）、まとめて送信するときと同じ理由で向けた先を確かめる（スレッドは公開した範囲で判定する）（`_stale_reason` を、コメントでなく向けた先の組で受けるように分けたもの）
          - 理由がある場合、その理由をメッセージにした `CommentConflictError` を送出する（`stale` は空）
       3. 前の `changes.yaml` の中身を控え、まだまとめていない変更を 1 つのまとまりにする（`_commit_pending_set`。インターフェース定義『書き込みをすぐ送信する』の制約「今回の差分の始まり」）
       4. `comment` を `None` にした `UserPostInput` 1 件でスレッドへ追加する（`append_user_posts`。`loc` は `location_to_dict`）
