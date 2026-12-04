@@ -144,10 +144,10 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
           ) : null}
           {source === undefined ? null : <DocExportControl item={item} source={source} index={index} />}
           {sibling === null ? null : <SiblingNav {...sibling} keys={siblingKeys} />}
-          <Button variant="ghost" size="icon" className="flex-none" aria-label="前の項目へ戻る" title="前の項目へ戻る" disabled={!canBack} onClick={backItem}>
+          <Button variant="ghost" size="icon" className={cn("flex-none", !canBack && "cursor-not-allowed opacity-50")} aria-label="前の項目へ戻る" title={canBack ? "前の項目へ戻る" : "前の項目はありません"} aria-disabled={canBack ? undefined : true} onClick={canBack ? backItem : undefined}>
             ←
           </Button>
-          <Button variant="ghost" size="icon" className="flex-none" aria-label="次の項目へ進む" title="次の項目へ進む" disabled={!canForward} onClick={forwardItem}>
+          <Button variant="ghost" size="icon" className={cn("flex-none", !canForward && "cursor-not-allowed opacity-50")} aria-label="次の項目へ進む" title={canForward ? "次の項目へ進む" : "次の項目はありません"} aria-disabled={canForward ? undefined : true} onClick={canForward ? forwardItem : undefined}>
             →
           </Button>
           <Button variant="ghost" size="icon" aria-label={fullLabel} title={fullLabel} className="flex-none max-md:hidden" onClick={onToggleFull}>
