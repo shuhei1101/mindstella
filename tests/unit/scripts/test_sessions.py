@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+import yaml
 
 import commands
 import notify
@@ -21,13 +22,19 @@ import resume
 import sessions
 import state
 import threads
-from errors import ApiError
+from errors import ApiError, WriteFailedError
+from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
+from project_index import ProjectIndexError
+from workspace_fixtures import RECORD_DIR
 from home_settings import HomeSettings
 from state import LaunchOptions, SessionState
 from workspaces import WorkspaceLocks
 
 # テストのワークスペースの ID
 WORKSPACE_ID = "mindstella-家計簿-3f2a9c"
+
+# fixture ctx が差し替える前の、まとめていない変更を読む本物の関数
+REAL_RUN_PENDING = commands.run_pending
 
 # テストの MindStella のセッションの ID
 SESSION_ID = "S-0123456789ab"
@@ -2046,6 +2053,7 @@ def _running_without_launch(ctx: SimpleNamespace) -> None:
                 "warnings": [],
                 "account": None,
                 "specified_account": None,
+                "closed": False,
             },
             id="never_created",
         ),
@@ -2059,6 +2067,7 @@ def _running_without_launch(ctx: SimpleNamespace) -> None:
                 "warnings": [],
                 "account": None,
                 "specified_account": None,
+                "closed": False,
             },
             id="unregistered",
         ),
@@ -2072,6 +2081,7 @@ def _running_without_launch(ctx: SimpleNamespace) -> None:
                 "warnings": [],
                 "account": None,
                 "specified_account": None,
+                "closed": False,
             },
             id="running",
         ),
@@ -2085,6 +2095,7 @@ def _running_without_launch(ctx: SimpleNamespace) -> None:
                 "warnings": [],
                 "account": None,
                 "specified_account": None,
+                "closed": False,
             },
             id="crashed",
         ),
@@ -2098,6 +2109,7 @@ def _running_without_launch(ctx: SimpleNamespace) -> None:
                 "warnings": ["launch_record_missing"],
                 "account": None,
                 "specified_account": None,
+                "closed": False,
             },
             id="launch_record_missing",
         ),
@@ -2114,9 +2126,261 @@ def test_screen_session_status(
     # 準備
     arrange(ctx)
     monkeypatch.setattr(threads, "status_counts", lambda _root: (0, awaiting, None))
+    monkeypatch.setattr(
+        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+    )
     before = state.read_session(ctx.state_root, WORKSPACE_ID)
     # 実行
     body = sessions.screen_session_status(WORKSPACE_ID, ctx)
     # 検証
     assert body == expected
     assert state.read_session(ctx.state_root, WORKSPACE_ID) == before
+
+
+@pytest.mark.parametrize(
+    ("event", "expected_calls"),
+    [
+        pytest.param({"event": "stop", "claude_session_id": "c1"}, 1, id="stop"),
+        pytest.param(
+            {"event": "stop_failure", "claude_session_id": "c1", "error": "server_error"},
+            1,
+            id="stop_failure",
+        ),
+        pytest.param({"event": "prompt_submit", "claude_session_id": "c1"}, 0, id="prompt_submit"),
+    ],
+)
+def test_record_event_when_stop_publishes(
+    event: dict[str, Any],
+    expected_calls: int,
+    ctx: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """stop・stop_failure の後に応答の終わりのまとめを始める（正常系）。"""
+    # 準備
+    _write_session(ctx)
+    calls: list[tuple[Any, str, str]] = []
+    monkeypatch.setattr(sessions, "_start_thread", lambda body: body())
+    monkeypatch.setattr(
+        sessions,
+        "_commit_pending",
+        lambda passed_ctx, workspace_id, reason: calls.append((passed_ctx, workspace_id, reason)),
+    )
+    # 実行
+    sessions.record_event(SESSION_ID, event, ctx)
+    # 検証
+    assert calls == [(ctx, WORKSPACE_ID, "response_end")] * expected_calls
+
+
+def test_screen_session_status_when_closed(
+    ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """クローズしたワークスペースは closed を真にする（正常系）。"""
+    # 準備
+    _write_session(ctx, status="stopped", pane=None)
+    ctx.row["outsideRead"] = False
+    monkeypatch.setattr(threads, "status_counts", lambda _root: (0, 0, None))
+    monkeypatch.setattr(
+        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+    )
+    # 実行
+    body = sessions.screen_session_status(WORKSPACE_ID, ctx)
+    # 検証
+    assert (body["closed"], body["warnings"]) == (True, [])
+
+
+def _unreachable_row(*_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
+    """project-index へつながらないとして ProjectIndexError を送出する。"""
+    raise ProjectIndexError(None, "project-index へつながりません")
+
+
+def test_screen_session_status_when_source_unreachable(
+    ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """project-index へつながらなければ closed を偽にして警告を添える（正常系）。"""
+    # 準備
+    _running_without_launch(ctx)
+    monkeypatch.setattr(threads, "status_counts", lambda _root: (0, 2, None))
+    monkeypatch.setattr(sessions.workspaces, "find_workspace_row", _unreachable_row)
+    # 実行
+    body = sessions.screen_session_status(WORKSPACE_ID, ctx)
+    # 検証
+    assert (body["closed"], body["waiting"], body["warnings"]) == (
+        False,
+        0,
+        ["launch_record_missing", "source_unreachable"],
+    )
+
+
+def _workspace_with_unpublished_reply(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    pending_changed: str,
+) -> Path:
+    """D-1 と、公開していない AI の書き込みを持つ TH-1 のワークスペースを作る（pending_changed は pending の changed の YAML）。"""
+    root = make_workspace(
+        make_item("D-1"),
+        raw_files={
+            "changes.yaml": f"last_seq: 1\nsets: []\npending: {{added: [], changed: {pending_changed}}}\n"
+        },
+    )
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)),
+    )
+    return root
+
+
+def _point_row(ctx: SimpleNamespace, root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """配信元の行を root のワークスペースに向け、まとめていない変更を本物の関数で読む。"""
+    ctx.row["config"] = [f"{root}/{RECORD_DIR}/project-index.yaml"]
+    monkeypatch.setattr(
+        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+    )
+    monkeypatch.setattr(commands, "run_pending", REAL_RUN_PENDING)
+
+
+def _read_record(root: Path, name: str) -> Any:
+    """ワークスペースの記録のフォルダの YAML を読み込む。"""
+    return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
+
+
+def test_commit_pending_when_unpublished_only(
+    ctx: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """まとめる変更が無くても公開していないものがあれば公開する（正常系）。"""
+    # 準備
+    root = _workspace_with_unpublished_reply(
+        make_workspace, make_item, make_post, make_thread, write_threads, "[]"
+    )
+    _point_row(ctx, root, monkeypatch)
+    changes_before = (root / RECORD_DIR / "changes.yaml").read_bytes()
+    # 実行
+    sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
+    # 検証
+    assert "published" not in _read_record(root, "threads.yaml")["items"][0]["posts"][1]
+    assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
+
+
+def test_commit_pending_when_response_end(
+    ctx: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """まとめていない変更を応答の終わりの説明でまとめ、一緒に公開する（正常系）。"""
+    # 準備
+    root = _workspace_with_unpublished_reply(
+        make_workspace, make_item, make_post, make_thread, write_threads, "[D-1]"
+    )
+    _point_row(ctx, root, monkeypatch)
+    notified: list[str] = []
+    monkeypatch.setattr(
+        notify, "notify_work_done", lambda *_args, **_kwargs: notified.append("done"), raising=False
+    )
+    # 実行
+    sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
+    # 検証
+    first = _read_record(root, "changes.yaml")["sets"][0]
+    assert (first["summary"], first["by"], first["changed"]) == (
+        "commit を呼ばずに終えた応答の書き換え",
+        "ai",
+        ["D-1"],
+    )
+    assert "published" not in _read_record(root, "threads.yaml")["items"][0]["posts"][1]
+    assert notified == []
+
+
+def _all_published_row(
+    ctx: SimpleNamespace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> dict[str, Any] | None:
+    """pending が空で全て公開済みのワークスペースに向けた配信元の行を返却する。"""
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1"))
+    ctx.row["config"] = [f"{root}/{RECORD_DIR}/project-index.yaml"]
+    return ctx.row
+
+
+def _no_row(
+    ctx: SimpleNamespace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> dict[str, Any] | None:
+    """配信元の行が無い。"""
+    return None
+
+
+@pytest.mark.parametrize(
+    "arrange",
+    [pytest.param(_all_published_row, id="all_published"), pytest.param(_no_row, id="no_row")],
+)
+def test_commit_pending_when_nothing(
+    arrange: Callable[..., dict[str, Any] | None],
+    ctx: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """まとめる変更も公開するものも無ければ何もしない（正常系）。"""
+    # 準備
+    row = arrange(ctx, make_workspace, make_item, make_thread, write_threads)
+    monkeypatch.setattr(sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: row)
+    monkeypatch.setattr(commands, "run_pending", REAL_RUN_PENDING)
+    committed: list[str] = []
+    monkeypatch.setattr(
+        commands, "run_commit", lambda *_args, **_kwargs: committed.append("commit") or {}
+    )
+    # 実行
+    sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
+    # 検証
+    assert committed == []
+
+
+def _warning_count(caplog: pytest.LogCaptureFixture) -> int:
+    """記録したログのうち WARNING の件数を返却する。"""
+    return sum(1 for record in caplog.records if record.levelno == logging.WARNING)
+
+
+def _failing_commit(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
+    """書き込めないとして WriteFailedError を送出する。"""
+    raise WriteFailedError("書き込めませんでした: changes.yaml（置き換えできません）")
+
+
+def test_commit_pending_when_response_end_fails(
+    ctx: SimpleNamespace,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """応答の後のまとめの失敗は警告だけにする（異常系）。"""
+    # 準備
+    monkeypatch.setattr(
+        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+    )
+    monkeypatch.setattr(
+        commands, "run_pending", lambda _root: {"added": [], "changed": ["D-1"], "removed": []}
+    )
+    monkeypatch.setattr(commands, "run_commit", _failing_commit)
+    # 実行
+    with caplog.at_level(logging.WARNING):
+        sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
+    # 検証
+    assert _warning_count(caplog) == 1

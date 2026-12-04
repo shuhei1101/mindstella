@@ -40,6 +40,21 @@ const quote = (node: Element, detail: { quote: string; prefix: string; suffix: s
   });
 };
 
+/** 要素を包む `<mdmark-comments>` から、選んだ箇所のボタンの押下を送る */
+const selectionAction = (node: Element, detail: { id: string; quote: string; prefix: string; suffix: string }): void => {
+  const scope = node.closest("mdmark-comments");
+  if (scope === null) throw new Error("mdmark-comments がありません");
+  act(() => {
+    scope.dispatchEvent(new CustomEvent("mdmark-selection-action", { detail, bubbles: true, composed: true }));
+  });
+};
+
+/** URL の検索の言葉 */
+const searchParams = (): { search: string | null; q: string | null } => {
+  const params = new URLSearchParams(window.location.search);
+  return { search: params.get("search"), q: params.get("q") };
+};
+
 afterEach(() => {
   focusTarget.current = "input";
   localStorage.clear();
@@ -126,6 +141,41 @@ describe("DetailComments", () => {
     select(input);
     // 検証
     await waitFor(() => expect(screen.queryByRole("button", { name: "選んだ箇所にコメント" })).toBeNull());
+  });
+
+  // 選んだ文字列で全体の検索を開く（正常系）
+  test("detail_comments_when_search", async () => {
+    // 準備
+    stubRecords({ docs: [doc], bodies: { "docs/A-1.md": "<p>一行目</p>" } });
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
+    renderRoute("/?tab=docs&id=A-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    await within(panel).findByRole("textbox", { name: /A-1 へのコメント/ });
+    select(within(panel).getByRole("heading", { name: "A-1の題" }));
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: "選んだ文字列で検索" }));
+    // 検証
+    await waitFor(() => expect(searchParams()).toEqual({ search: "1", q: "A-1の題" }));
+    expect(screen.queryByRole("group", { name: "選んだ箇所の操作" })).toBeNull();
+    expect(panel.querySelector("blockquote")).toBeNull();
+  });
+
+  // Markdown の本文の検索のボタンで全体の検索を開く（正常系）
+  test.each([
+    { name: "search", id: "search", expected: { search: "1", q: "二行目" } },
+    { name: "other", id: "other", expected: { search: null, q: null } },
+  ])("detail_comments_when_mdmark_search: $name", async ({ id, expected }) => {
+    // 準備
+    stubRecords({ docs: [doc], bodies: { "docs/A-1.md": "<p>一行目</p><p>二行目</p>" } });
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })));
+    renderRoute("/?tab=docs&id=A-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    const line = await within(panel).findByText("二行目");
+    // 実行
+    selectionAction(line, { id, quote: "二行目", prefix: "", suffix: "" });
+    // 検証
+    await waitFor(() => expect(searchParams()).toEqual(expected));
+    expect(panel.querySelector("blockquote")).toBeNull();
   });
 
   // 開閉を覚え、起点で開く（正常系）

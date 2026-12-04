@@ -2705,41 +2705,54 @@ def _refusing_restart(
     raise errors.ApiError(409, "restarting", "MindStella のセッションは restarting の途中です")
 
 
+def _session_access(status: Callable[[str], dict[str, Any]] | None) -> serve.SessionAccess | None:
+    """状態の操作を持つ画面からのセッションの操作を作る。status が None なら操作も None。"""
+    # 状態の操作が無い場合は、画面からのセッションの操作を持たない配信にする
+    if status is None:
+        return None
+    return serve.SessionAccess(
+        status=status,
+        restart=lambda workspace_id, account, resume: (202, {}),
+        reopen=lambda workspace_id: {},
+    )
+
+
 # 操作が返却するセッションの状態（落ちて再起動に失敗した）
 CRASHED_STATUS = {"status": "crashed", "last_error": "x", "waiting": 2, "warnings": []}
 
 
-def test_session_response(tmp_path: Path) -> None:
-    """操作の応答をそのまま返却する（正常系）。"""
+@pytest.mark.parametrize(
+    ("status", "expected_body"),
+    [
+        pytest.param(lambda workspace_id: CRASHED_STATUS, CRASHED_STATUS, id="access"),
+        pytest.param(
+            None,
+            {
+                "status": "none",
+                "last_error": None,
+                "waiting": 0,
+                "warnings": [],
+                "account": None,
+                "specified_account": None,
+                "closed": False,
+            },
+            id="no_access",
+        ),
+    ],
+)
+def test_session_response(
+    tmp_path: Path,
+    status: Callable[[str], dict[str, Any]] | None,
+    expected_body: dict[str, Any],
+) -> None:
+    """操作の応答をそのまま返し、操作が無ければ none（正常系）。"""
     # 準備
-    access = serve.SessionAccess(
-        status=lambda workspace_id: CRASHED_STATUS,
-        restart=lambda workspace_id, account, resume: (202, {}),
-    )
-    context = _session_context(tmp_path, access)
+    context = _session_context(tmp_path, _session_access(status))
     # 実行
     response = serve.session_response(context)
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == CRASHED_STATUS
-
-
-def test_session_response_when_no_access(tmp_path: Path) -> None:
-    """操作が無ければ none（正常系）。"""
-    # 準備
-    context = _session_context(tmp_path, None)
-    # 実行
-    response = serve.session_response(context)
-    # 検証
-    assert response.status == 200
-    assert json.loads(response.body) == {
-        "status": "none",
-        "last_error": None,
-        "waiting": 0,
-        "warnings": [],
-        "account": None,
-        "specified_account": None,
-    }
+    assert json.loads(response.body) == expected_body
 
 
 def test_session_restart_response(tmp_path: Path) -> None:
@@ -2751,6 +2764,7 @@ def test_session_restart_response(tmp_path: Path) -> None:
             202,
             {"session": "S-1", "status": "restarting", "warnings": []},
         ),
+        reopen=lambda workspace_id: {},
     )
     context = _session_context(tmp_path, access)
     # 実行
@@ -2793,7 +2807,9 @@ def test_session_restart_response_when_refused(
         calls.append(workspace_id)
         return restart(workspace_id, account, resume)
 
-    access = serve.SessionAccess(status=lambda workspace_id: {}, restart=_restart)
+    access = serve.SessionAccess(
+        status=lambda workspace_id: {}, restart=_restart, reopen=lambda workspace_id: {}
+    )
     context = _session_context(tmp_path, access)
     # 実行
     response = serve.session_restart_response(context, origin=origin, body=b"")
@@ -2824,7 +2840,9 @@ def test_session_restart_response_with_account(
         calls.append((workspace_id, account, resume))
         return 202, {"session": "S-1", "status": "restarting", "warnings": []}
 
-    access = serve.SessionAccess(status=lambda workspace_id: {}, restart=_restart)
+    access = serve.SessionAccess(
+        status=lambda workspace_id: {}, restart=_restart, reopen=lambda workspace_id: {}
+    )
     context = _session_context(tmp_path, access)
     # 実行
     response = serve.session_restart_response(context, origin=None, body=body)
@@ -2853,7 +2871,9 @@ def test_session_restart_response_when_body_invalid(tmp_path: Path, body: bytes)
         calls.append(workspace_id)
         return 202, {}
 
-    access = serve.SessionAccess(status=lambda workspace_id: {}, restart=_restart)
+    access = serve.SessionAccess(
+        status=lambda workspace_id: {}, restart=_restart, reopen=lambda workspace_id: {}
+    )
     context = _session_context(tmp_path, access)
     # 実行
     response = serve.session_restart_response(context, origin=None, body=body)
@@ -2861,6 +2881,151 @@ def test_session_restart_response_when_body_invalid(tmp_path: Path, body: bytes)
     assert response.status == 422
     assert json.loads(response.body)["stage"] == "request"
     assert calls == []
+
+
+def test_session_revision() -> None:
+    """bump のたびに回数が進む（正常系）。"""
+    # 準備
+    revision = serve.SessionRevision()
+    before = revision.current()
+    # 実行
+    revision.bump()
+    revision.bump()
+    # 検証
+    assert (before, revision.current()) == (0, 2)
+
+
+def _recording_reopen(
+    calls: list[str], reopen: Callable[[str], dict[str, Any]]
+) -> serve.SessionAccess:
+    """開き直しを呼ばれた ID を記録してから引き渡した操作を呼ぶ、画面からのセッションの操作を作る。"""
+
+    def _reopen(workspace_id: str) -> dict[str, Any]:
+        """呼ばれた ID を記録して、引き渡した操作を呼ぶ。"""
+        calls.append(workspace_id)
+        return reopen(workspace_id)
+
+    return serve.SessionAccess(
+        status=lambda workspace_id: {},
+        restart=lambda workspace_id, account, resume: (202, {}),
+        reopen=_reopen,
+    )
+
+
+def _optional_reopen_access(
+    calls: list[str], reopen: Callable[[str], dict[str, Any]], *, has_access: bool
+) -> serve.SessionAccess | None:
+    """has_access が真なら開き直しを記録する操作を作り、偽なら None を返却する。"""
+    # 操作を持たない配信の場合は None
+    if not has_access:
+        return None
+    return _recording_reopen(calls, reopen)
+
+
+def _refusing_reopen(status: int, stage: str) -> Callable[[str], dict[str, Any]]:
+    """引き渡したステータスコードと stage の ApiError を送出する開き直しの操作を作る。"""
+
+    def _reopen(workspace_id: str) -> dict[str, Any]:
+        """開き直せないとして断る。"""
+        raise errors.ApiError(status, stage, "開き直せません")
+
+    return _reopen
+
+
+@pytest.mark.parametrize(
+    "reopen_body",
+    [
+        pytest.param({"id": "W-1", "reopened": True, "closed": False}, id="reopened"),
+        pytest.param({"id": "W-1", "reopened": False, "closed": False}, id="already_open"),
+    ],
+)
+def test_reopen_response(tmp_path: Path, reopen_body: dict[str, Any]) -> None:
+    """開き直しの応答をそのまま返却する（正常系）。"""
+    # 準備
+    calls: list[str] = []
+    access = _recording_reopen(calls, lambda workspace_id: reopen_body)
+    context = _session_context(tmp_path, access)
+    # 実行
+    response = serve.reopen_response(context, origin=None)
+    # 検証
+    assert response.status == 200
+    assert json.loads(response.body) == reopen_body
+    assert calls == ["W-1"]
+
+
+@pytest.mark.parametrize(
+    ("origin", "has_access", "reopen", "expected_status", "expected_stage", "expected_calls"),
+    [
+        pytest.param(
+            "https://evil.example.test",
+            True,
+            lambda workspace_id: {},
+            403,
+            None,
+            0,
+            id="origin",
+        ),
+        pytest.param(None, False, lambda workspace_id: {}, 404, "workspace", 0, id="no_access"),
+        pytest.param(None, True, _refusing_reopen(502, "source"), 502, "source", 1, id="source"),
+        pytest.param(
+            None, True, _refusing_reopen(404, "workspace"), 404, "workspace", 1, id="workspace"
+        ),
+    ],
+)
+def test_reopen_response_when_refused(
+    tmp_path: Path,
+    origin: str | None,
+    has_access: bool,
+    reopen: Callable[[str], dict[str, Any]],
+    expected_status: int,
+    expected_stage: str | None,
+    expected_calls: int,
+) -> None:
+    """送り元が違う・操作が無い・開き直せないときは断る（異常系）。"""
+    # 準備
+    calls: list[str] = []
+    access = _optional_reopen_access(calls, reopen, has_access=has_access)
+    context = _session_context(tmp_path, access)
+    # 実行
+    response = serve.reopen_response(context, origin=origin)
+    # 検証
+    assert response.status == expected_status
+    assert json.loads(response.body).get("stage") == expected_stage
+    assert len(calls) == expected_calls
+
+
+@pytest.mark.parametrize(
+    ("reopened", "expected_revision", "expected_changed"),
+    [
+        pytest.param(True, 1, True, id="reopened"),
+        pytest.param(False, 0, False, id="already_open"),
+    ],
+)
+def test_reopen_response_when_no_session_file(
+    tmp_path: Path, reopened: bool, expected_revision: int, expected_changed: bool
+) -> None:
+    """開き直したら session.json が無くても session を送信する契機を作る（正常系）。"""
+    # 準備
+    access = _recording_reopen(
+        [], lambda workspace_id: {"id": "W-1", "reopened": reopened, "closed": False}
+    )
+    context = serve.ServeContext(
+        root=tmp_path / "ws",
+        port=PORT,
+        write_lock=threading.Lock(),
+        settings=serve.SettingsHolder({}),
+        workspace_id="W-1",
+        sessions=access,
+        state_root=tmp_path / "state",
+    )
+    signature = serve._session_signature(context)
+    assert signature is not None
+    mark_before = signature()
+    # 実行
+    serve.reopen_response(context, origin=None)
+    # 検証
+    assert context.session_revision.current() == expected_revision
+    assert (signature() != mark_before) is expected_changed
 
 
 # 読み込み直しの記録の開いた回の ID
