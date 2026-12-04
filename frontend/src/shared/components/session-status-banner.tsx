@@ -38,12 +38,12 @@ const ClosedBar = ({ status, onReopen }: { status: Extract<SessionStatus, { kind
     <div role={failed ? "alert" : "status"} className={`${BAR} pr-5 max-sm:pr-2.5`}>
       <Icon name={failed ? "alert" : "lock"} className={failed ? "mt-0.5 flex-none text-st-review" : "mt-0.5 flex-none text-muted-foreground"} />
       {failed ? (
-        <Body title="ワークスペースを開き直せませんでした">
+        <Body title="開き直せませんでした">
           {status.error}
           <span className="block text-muted-foreground">ワークスペースはクローズしたままです。</span>
         </Body>
       ) : (
-        <Body title="このワークスペースはクローズしています">送信したコメントは保存されます。開き直すと、MindStella のセッションでコメントを取り込めるようになります。</Body>
+        <Body title="クローズしています">送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。</Body>
       )}
       <Button variant="outline" className="flex-none whitespace-nowrap" disabled={status.reopening} onClick={onReopen}>
         {status.reopening ? <Icon name="spin" className="animate-spin" /> : null}

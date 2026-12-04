@@ -73,7 +73,7 @@ export const NarrowExpanded: Story = {
 /** 開き直しに失敗した理由（project-index の標準エラー） */
 const REOPEN_ERROR = "project-index が配信元の行を変更できませんでした（project-index: connection refused 127.0.0.1:8770）。";
 
-/** ワークスペースがクローズしている。錠のマーカーと「このワークスペースはクローズしています」と「開き直す」のボタンを出す */
+/** ワークスペースがクローズしている。錠のマーカーと「クローズしています」と「開き直す」のボタンを出す */
 export const Closed: Story = { args: { status: { kind: "closed", reopening: false, error: null } } };
 
 /** 「開き直す」を押してから応答までの間。ボタンを押せなくし、回るマーカーと「開き直し中」。続けて押しても依頼は 1 件だけ */
