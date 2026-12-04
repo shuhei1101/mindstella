@@ -113,3 +113,49 @@ def test_error_when_schema_mismatch(
     # 検証
     assert result.status == 422
     assert "threads.yaml" in result.json()["detail"]
+
+
+def test_normal_when_unpublished(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """commit の前の AI の書き込み・スレッド・状態の記録・要約を返さない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", body="案 A と案 B のどちらにする？"),
+            make_post("TH-1-2", author="ai", body="案 A にしました", published=False),
+            target="D-1",
+            status="closed",
+            summary="案の決定",
+            published_values={"summary": "案の相談", "tags": []},
+            events=[
+                {
+                    "kind": "closed",
+                    "author": "ai",
+                    "reason": None,
+                    "created": "2026-10-12T02:00:00+00:00",
+                    "published": False,
+                }
+            ],
+        ),
+        make_thread("TH-2", make_post("TH-2-1", author="ai", body="質問です"), published=False),
+    )
+    url = serve_preview(root)
+    # 実行
+    result = http_request(url, THREADS_PATH)
+    # 検証
+    assert result.status == 200
+    threads = result.json()["threads"]
+    assert [thread["id"] for thread in threads] == ["TH-1"]
+    thread = threads[0]
+    assert (thread["status"], thread["summary"]) == ("open", "案の相談")
+    assert [post["id"] for post in thread["posts"]] == ["TH-1-1"]
+    assert thread["events"] == []

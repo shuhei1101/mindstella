@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import threading
 from pathlib import Path
 from typing import Any
@@ -1509,3 +1510,116 @@ def test_record_turn_point_when_write_fails(
     comments._record_turn_point(root, FIXED_NOW)
     # 検証
     assert "今回の差分の始まりを記録できません" in capsys.readouterr().err
+
+
+# 公開していない AI のクローズの記録（threads.yaml の events の 1 件）
+UNPUBLISHED_AI_CLOSE = {
+    "kind": "closed",
+    "author": "ai",
+    "reason": None,
+    "created": DEFAULT_TIMESTAMP,
+    "published": False,
+}
+
+
+def _saved_comment_threads(root: Path) -> list[str | None] | None:
+    """comments.yaml の溜めたコメントの返信先の並び。comments.yaml が無ければ None。"""
+    path = root / RECORD_DIR / "comments.yaml"
+    # comments.yaml が無い場合は溜めたものが無い
+    if not path.exists():
+        return None
+    return [item.get("thread") for item in _read_comments(root)["items"]]
+
+
+@pytest.mark.parametrize(
+    ("thread_id", "expectation", "expected_threads"),
+    [
+        pytest.param(
+            "TH-2", pytest.raises(errors.ThreadNotFoundError, match="TH-2"), None, id="unpublished_thread"
+        ),
+        pytest.param("TH-1", contextlib.nullcontext(), ["TH-1"], id="unpublished_ai_close"),
+    ],
+)
+def test_add_comment_when_unpublished_thread(
+    thread_id: str,
+    expectation: contextlib.AbstractContextManager[Any],
+    expected_threads: list[str] | None,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """公開していないスレッドは無いものとし、公開していない AI のクローズはオープンとして扱う（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken=DEFAULT_TIMESTAMP),
+            status="closed",
+            events=[UNPUBLISHED_AI_CLOSE],
+        ),
+        make_thread("TH-2", make_post("TH-2-1", author="ai", seen=False), published=False),
+    )
+    # 実行・検証
+    with expectation:
+        comments.add_comment(root, {"thread": thread_id, "body": "x"}, now=_fixed_now)
+    assert _saved_comment_threads(root) == expected_threads
+
+
+def test_send_comments_when_unpublished_ai_close(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_comments: WriteComments,
+    write_threads: WriteThreads,
+) -> None:
+    """公開していない AI のクローズがあるスレッドへの返信を送信できる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken=DEFAULT_TIMESTAMP),
+            status="closed",
+            events=[UNPUBLISHED_AI_CLOSE],
+        ),
+    )
+    write_comments(root, _reply_comment("C-1", "TH-1"))
+    # 実行
+    _sent, sent_comments = comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now)
+    # 検証
+    assert [(item.comment, item.thread, item.post) for item in sent_comments] == [
+        ("C-1", "TH-1", "TH-1-2")
+    ]
+    thread = _read_threads(root)[0]
+    assert (thread["status"], thread["events"]) == ("open", [])
+
+
+def test_send_comments_when_unpublished_thread(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_comments: WriteComments,
+    write_threads: WriteThreads,
+) -> None:
+    """公開していないスレッドへの返信は古いコメントとして断る（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root, make_thread("TH-2", make_post("TH-2-1", author="ai", seen=False), published=False)
+    )
+    write_comments(root, _reply_comment("C-1", "TH-2"))
+    comments_before = (root / RECORD_DIR / "comments.yaml").read_bytes()
+    threads_before = (root / RECORD_DIR / "threads.yaml").read_bytes()
+    # 実行・検証
+    with pytest.raises(CommentConflictError) as exc_info:
+        comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now)
+    assert exc_info.value.stale == [("C-1", "スレッド TH-2 がありません")]
+    assert (root / RECORD_DIR / "comments.yaml").read_bytes() == comments_before
+    assert (root / RECORD_DIR / "threads.yaml").read_bytes() == threads_before

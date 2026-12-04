@@ -176,3 +176,48 @@ def test_error_when_target_stale(
     # 検証
     assert result.status == 409
     assert threads_path(root).read_bytes() == before
+
+
+# AI がクローズにして、まだ公開していない記録
+UNPUBLISHED_AI_CLOSED_EVENT = {
+    "kind": "closed",
+    "author": "ai",
+    "reason": None,
+    "created": "2026-10-12T01:00:00+00:00",
+    "published": False,
+}
+
+
+def test_normal_when_ai_close_unpublished(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """AI がクローズして commit していないスレッドへの返信は、AI のクローズを削除してオープンのまま追加する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", author="ai", body="D-1 を決めました"),
+            status="closed",
+            events=[UNPUBLISHED_AI_CLOSED_EVENT],
+        ),
+    )
+    url = serve_preview(root)
+    # 実行
+    result = post_json(url, SEND_NOW_PATH, {"thread": "TH-1", "body": "まだ残っている"})
+    # 検証
+    assert result.status == 201
+    assert result.json()["thread"] == "TH-1"
+    thread = read_threads(root)[0]
+    assert thread["status"] == "open"
+    assert all(event["author"] != "ai" for event in thread["events"])
+    assert (thread["posts"][-1]["author"], thread["posts"][-1]["body"]) == (
+        "user",
+        "まだ残っている",
+    )

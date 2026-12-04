@@ -1,0 +1,25 @@
+confirmations:
+  - topic: クローズしたワークスペースの開き直しのボタンを出す場所（#603）
+    decision: トップバーの下のセッションの状態のバーに、クローズの状態と一緒に出す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/795#discussion_r4795909811
+  - topic: 本文の文字列を選んだときの検索のボタンの並べ方（#245）
+    decision: コメントのボタンの右に同じ丸いボタンを並べ、ツールチップで「選んだ文字列で検索」を出す（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/795#discussion_r4795910326
+  - topic: クローズのバーとボタンの文言（#603）
+    decision: ボタン「開き直す」（応答待ちは「開き直し中」）、見出し「クローズしています」「開き直せませんでした」、本文「送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。」、失敗の補足「ワークスペースはクローズしたままです。」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/795#discussion_r4795911219
+  - topic: Markdown の本文・項目の値で文字列を選んだときの検索のボタン（#245）
+    decision: mdmark に、選んだ箇所のボタンの横へ利用側のボタンを追加する指定を依頼し（mdmark へ起票）、Markdown の本文でもコメントと検索のボタンを並べる（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/795#discussion_r4795919049

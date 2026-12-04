@@ -1067,6 +1067,26 @@ tables:
         type: boolean
         not_null: true
         description: 利用者がプレビューでそのスレッドを開いたか。AI の書き込みは `false` で追加し、利用者の書き込みと移し替えた送信は `true` で追加する。画面でスレッドを開いたとき（`POST /api/threads/{id}/seen`）にそのスレッドの全てを `true` にする。セッションを開いたときに戻すのは AI の既読 `read` だけで、このキーは戻さない
+      - name: published
+        title: 公開
+        type: boolean
+        not_null: false
+        description: AI が作成したスレッドを利用者の画面に出したか。`new_thread` が `false` で書き、`commit`（『書き換えのまとまり』）がキーを削除する。キーが無ければ公開済み
+      - name: published_values
+        title: 公開した要約とタグ
+        type: object
+        not_null: false
+        description: AI が公開済みのスレッドの `summary`・`tags` を書き換えたときの、書き換える前の `summary`・`tags`。キーが無いときだけ書き、`commit` がキーを削除する。利用者の画面は、キーがあればこの値を要約・タグとして出す
+      - name: posts[].published
+        title: 公開
+        type: boolean
+        not_null: false
+        description: AI の書き込みを利用者の画面に出したか。`reply` が `false` で書き、`commit` がキーを削除する。キーが無ければ公開済み。利用者の書き込みはキーを持たない
+      - name: events[].published
+        title: 公開
+        type: boolean
+        not_null: false
+        description: AI の状態の記録を利用者の画面に出したか。`set_thread_status` が `false` で書き、`commit` がキーを削除する。キーが無ければ公開済み。利用者の画面は、公開していない最初の記録の前の状態をスレッドの状態として出す
   - name: edits.yaml
     title: 保存待ちの編集
     datastore: YAML

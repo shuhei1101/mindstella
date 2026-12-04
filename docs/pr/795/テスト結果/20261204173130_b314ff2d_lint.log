@@ -1,0 +1,41 @@
+# lint（単体テスト作成。型検査・構造の検査の違反は実装が無いことによるもの: SEARCH_SELECTION_ACTION・pendingCommentCounts・toSessionStatus の引数・useSessionStatus の reopen）
+## $ ruff check plugins tests; ruff_status=$?; npm run typecheck && npm run lint && [ "$ruff_status" -eq 0 ]
+All checks passed!
+ruff exit 0
+
+> typecheck
+> tsc -p frontend
+
+frontend/src/features/detail/detail-panel/components/body-view.test.tsx(6,32): error TS2305: Module '"@/shared/adapters/mdmark-elements"' has no exported member 'SEARCH_SELECTION_ACTION'.
+frontend/src/features/detail/detail-panel/components/value-text.test.tsx(6,10): error TS2305: Module '"@/shared/adapters/mdmark-elements"' has no exported member 'SEARCH_SELECTION_ACTION'.
+frontend/src/shared/core/comments.test.ts(9,3): error TS2305: Module '"@/shared/core/comments"' has no exported member 'pendingCommentCounts'.
+frontend/src/shared/hooks/use-session-status.test.tsx(18,104): error TS2554: Expected 3 arguments, but got 5.
+frontend/src/shared/hooks/use-session-status.test.tsx(27,93): error TS2554: Expected 3 arguments, but got 5.
+frontend/src/shared/hooks/use-session-status.test.tsx(104,31): error TS2339: Property 'reopen' does not exist on type '{ status: SessionStatus; restart: () => void; closeWarning: () => void; }'.
+frontend/src/shared/hooks/use-session-status.test.tsx(123,31): error TS2339: Property 'reopen' does not exist on type '{ status: SessionStatus; restart: () => void; closeWarning: () => void; }'.
+frontend/src/shared/hooks/use-session-status.test.tsx(136,31): error TS2339: Property 'reopen' does not exist on type '{ status: SessionStatus; restart: () => void; closeWarning: () => void; }'.
+typecheck exit 2
+## typecheck が止めた後の検査（npm run lint）
+
+> lint
+> eslint frontend/src
+
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-bundle-794-screen-fixes/frontend/src/shared/core/comments.test.ts
+  151:11  error  Unsafe assignment of an error typed value         @typescript-eslint/no-unsafe-assignment
+  151:20  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-bundle-794-screen-fixes/frontend/src/shared/hooks/use-session-status.test.tsx
+  104:5   error  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator  @typescript-eslint/no-floating-promises
+  104:15  error  Unsafe return of a value of type error                                                                                                                              @typescript-eslint/no-unsafe-return
+  104:15  error  Unsafe call of a type that could not be resolved                                                                                                                    @typescript-eslint/no-unsafe-call
+  123:5   error  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator  @typescript-eslint/no-floating-promises
+  123:15  error  Unsafe return of a value of type error                                                                                                                              @typescript-eslint/no-unsafe-return
+  123:15  error  Unsafe call of a type that could not be resolved                                                                                                                    @typescript-eslint/no-unsafe-call
+  136:5   error  Promises must be awaited, end with a call to .catch, end with a call to .then with a rejection handler or be explicitly marked as ignored with the `void` operator  @typescript-eslint/no-floating-promises
+  136:15  error  Unsafe return of a value of type error                                                                                                                              @typescript-eslint/no-unsafe-return
+  136:15  error  Unsafe call of a type that could not be resolved                                                                                                                    @typescript-eslint/no-unsafe-call
+
+✖ 11 problems (11 errors, 0 warnings)
+
+lint exit 1

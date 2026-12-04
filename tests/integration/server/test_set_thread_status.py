@@ -55,11 +55,11 @@ def test_normal(
     )
     # 検証
     assert result.is_error is False
-    assert result.data == {"id": "TH-1", "status": "closed", "changed": True}
+    assert result.data == {"id": "TH-1", "status": "closed", "changed": True, "published": False}
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "closed"
     last = thread["events"][-1]
-    assert (last["kind"], last["author"], last["reason"]) == ("closed", "ai", "了解を受けた")
+    assert (last["kind"], last["author"], last["reason"], last["published"]) == ("closed", "ai", "了解を受けた", False)
     assert last["created"]
     assert [post["id"] for post in thread["posts"]] == ["TH-1-1", "TH-1-2", "TH-1-3"]
 

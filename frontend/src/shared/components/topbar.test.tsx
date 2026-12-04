@@ -230,6 +230,18 @@ describe("Topbar", () => {
     rerender(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" sessionStatus={{ kind: "running" }} onRestartSession={onRestartSession} />);
     expect(screen.queryByText("MindStella のセッションを再起動できませんでした")).toBeNull();
   });
+  // クローズの状態のバーを出し、開き直しを伝える（正常系）
+  test("topbar_when_session_closed", async () => {
+    // 準備
+    const onReopenWorkspace = vi.fn();
+    render(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" sessionStatus={{ kind: "closed", reopening: false, error: null }} onReopenWorkspace={onReopenWorkspace} />);
+    const bar = screen.getByText("クローズしています");
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "開き直す" }));
+    // 検証
+    expect(screen.getByRole("navigation", { name: "項目の種類" }).compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(onReopenWorkspace).toHaveBeenCalledTimes(1);
+  });
   // 残っている録音の帯の種類ごとのボタンとイベント（正常系）
   test("topbar_when_voice_notice_restored", async () => {
     // 準備

@@ -101,6 +101,8 @@ export type TopbarProps = {
   onRestartSession?: () => void;
   /** 記録が無い警告の閉じるボタンを押したとき */
   onCloseSessionWarning?: () => void;
+  /** 状態のバーの「開き直す」を押したとき */
+  onReopenWorkspace?: () => void;
 };
 
 /** 件数の表示を揺らさない上限 */
@@ -640,9 +642,9 @@ const fitOf = (props: TopbarProps): Fit => {
 };
 
 /** 状態を受け取ったときだけ、MindStella のセッションの状態のバーを出す */
-const SessionStatusSlot = ({ sessionStatus, onRestartSession, onCloseSessionWarning }: TopbarProps) => {
+const SessionStatusSlot = ({ sessionStatus, onRestartSession, onCloseSessionWarning, onReopenWorkspace }: TopbarProps) => {
   if (sessionStatus === undefined) return null;
-  return <SessionStatusBanner status={sessionStatus} {...(onRestartSession === undefined ? {} : { onRestart: onRestartSession })} {...(onCloseSessionWarning === undefined ? {} : { onClose: onCloseSessionWarning })} />;
+  return <SessionStatusBanner status={sessionStatus} {...(onRestartSession === undefined ? {} : { onRestart: onRestartSession })} {...(onReopenWorkspace === undefined ? {} : { onReopen: onReopenWorkspace })} {...(onCloseSessionWarning === undefined ? {} : { onClose: onCloseSessionWarning })} />;
 };
 
 export const Topbar = (props: TopbarProps) => {

@@ -253,12 +253,13 @@ def main(
         state_root=state_root,
         public_url=home.public_url,
         project_index_port=int(source.get(PI_PORT_ENV) or project_index.DEFAULT_PORT),
-        # 画面の状態のバーからの状態の取得と再起動（公開 URL で開いた画面からも呼ぶ）
+        # 画面の状態のバーからの状態の取得・再起動・開き直し（公開 URL で開いた画面からも呼ぶ）
         sessions=SessionAccess(
             status=lambda workspace_id: sessions.screen_session_status(workspace_id, context),
             restart=lambda workspace_id, account, resume: sessions.restart_session(
                 workspace_id, None, "api", False, context, account=account, resume=resume
             ),
+            reopen=lambda workspace_id: workspaces.reopen_workspace(workspace_id, context),
         ),
     )
     started_at = datetime.now(UTC).isoformat(timespec="seconds")

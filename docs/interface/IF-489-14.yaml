@@ -216,6 +216,15 @@ response:
   - name: events[].created
     type: str
     description: 変えた日時
+  - name: published
+    type: bool
+    description: スレッドを利用者の画面に公開したか。AI が作成して『書き換えのまとまり』をまだ呼んでいなければ偽
+  - name: posts[].published
+    type: bool
+    description: 書き込みを利用者の画面に公開したか。利用者の書き込みは常に真
+  - name: events[].published
+    type: bool
+    description: 状態の記録を利用者の画面に公開したか
 exceptions:
   - name: なし（正常終了）
     condition: 返した（返す書き込みが 0 件のときも含む）
@@ -244,8 +253,11 @@ constraints:
     constraint: '`posts`・`events` とも書いた順'
   - item: 同時の呼び出し
     constraint: 既読を書くときは、書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。未読が無いときはロックを取らない
+  - item: 公開していないもの
+    constraint: 公開していないスレッド・書き込み・状態の記録も返し、`status`・`summary`・`tags` は公開していないものを含めた値を返す（ER 図『ワークスペース』の `threads.yaml`）
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#
+  - IF-489-43#
 test_file: tests/integration/server/test_thread.py
 visibility: internal

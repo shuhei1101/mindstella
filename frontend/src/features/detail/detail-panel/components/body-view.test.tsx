@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { COMMENT_MATCH_IGNORE } from "@/shared/adapters/mdmark-elements";
+import { COMMENT_MATCH_IGNORE, SEARCH_SELECTION_ACTION } from "@/shared/adapters/mdmark-elements";
 
 import { cancelVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
@@ -141,13 +141,14 @@ describe("BodyView", () => {
     const { container } = renderRoute("/?tab=decisions&id=D-1");
     // 検証
     const scope = await waitFor(() => {
-      const found = container.querySelector<HTMLElement & { comments: { id: string }[]; externalForm: boolean; matchIgnore: string }>("[data-body-view] mdmark-comments");
+      const found = container.querySelector<HTMLElement & { comments: { id: string }[]; externalForm: boolean; matchIgnore: string; selectionActions: unknown }>("[data-body-view] mdmark-comments");
       if (found === null || found.comments.length === 0) throw new Error("コメントがまだ無い");
       return found;
     });
     expect(scope.comments).toEqual([expect.objectContaining({ id: "C-1", quote: "決め方", body: "本文へ" })]);
     expect(scope.externalForm).toBe(true);
     expect(scope.matchIgnore).toBe(COMMENT_MATCH_IGNORE);
+    expect(scope.selectionActions).toEqual([SEARCH_SELECTION_ACTION]);
     expect(scope).toHaveTextContent("決め方");
   });
 

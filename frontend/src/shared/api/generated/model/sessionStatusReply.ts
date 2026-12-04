@@ -22,4 +22,6 @@ export interface SessionStatusReply {
      * @nullable
      */
   specified_account: string | null;
+  /** ワークスペースをクローズしているか */
+  closed: boolean;
 }

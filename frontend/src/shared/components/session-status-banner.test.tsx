@@ -42,4 +42,43 @@ describe("SessionStatusBanner", () => {
     expect(onRestart).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  // クローズの見出し・本文・開き直しのボタンを出す（正常系）
+  test.each<{ name: string; status: SessionStatus; role: string; texts: string[]; button: string; disabled: boolean }>([
+    {
+      name: "closed",
+      status: { kind: "closed", reopening: false, error: null },
+      role: "status",
+      texts: ["クローズしています", "送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。"],
+      button: "開き直す",
+      disabled: false,
+    },
+    { name: "reopening", status: { kind: "closed", reopening: true, error: null }, role: "status", texts: ["クローズしています"], button: "開き直し中", disabled: true },
+    {
+      name: "reopen_failed",
+      status: { kind: "closed", reopening: false, error: "project-index へつながりません" },
+      role: "alert",
+      texts: ["開き直せませんでした", "project-index へつながりません", "ワークスペースはクローズしたままです。"],
+      button: "開き直す",
+      disabled: false,
+    },
+  ])("session_status_banner_when_closed: $name", ({ status, role, texts, button, disabled }) => {
+    // 実行
+    render(<SessionStatusBanner status={status} onReopen={vi.fn()} />);
+    // 検証
+    const bar = screen.getByRole(role);
+    expect(texts.filter((text) => !(bar.textContent ?? "").includes(text))).toEqual([]);
+    expect(screen.getByRole("button", { name: button }).hasAttribute("disabled")).toBe(disabled);
+  });
+
+  // 開き直しを伝える（正常系）
+  test("session_status_banner_when_reopen_clicked", async () => {
+    // 準備
+    const onReopen = vi.fn();
+    render(<SessionStatusBanner status={{ kind: "closed", reopening: false, error: null }} onReopen={onReopen} />);
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "開き直す" }));
+    // 検証
+    expect(onReopen).toHaveBeenCalledTimes(1);
+  });
 });

@@ -706,3 +706,57 @@ def test_normal_when_turn_point_recorded(
     point = json.loads(point_path.read_text(encoding="utf-8"))
     assert point["turn_seq"] == last_seq
     assert datetime.fromisoformat(point["at"]).timestamp() >= int(sent_after) - 1
+
+
+def test_normal_when_ai_close_unpublished(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+    serve_preview: Callable[[Path], str],
+    call_tool: CallTool,
+) -> None:
+    """AI がクローズして commit していないスレッドへの返信は、AI のクローズを削除してオープンのまま追加する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", author="ai", body="D-1 を決めました"),
+            status="closed",
+            events=[
+                {
+                    "kind": "closed",
+                    "author": "ai",
+                    "reason": None,
+                    "created": "2026-10-12T01:00:00+00:00",
+                    "published": False,
+                }
+            ],
+        ),
+    )
+    reply = make_comment("C-1", body="まだ残っている", thread="TH-1")
+    del reply["target"]
+    write_comments(root, reply)
+    url = serve_preview(root)
+    # 実行
+    result = post_json(url, SEND_PATH, {"ids": ["C-1"]})
+    # 検証
+    assert result.status == 201
+    assert [(item["comment"], item["thread"]) for item in result.json()["items"]] == [
+        ("C-1", "TH-1")
+    ]
+    thread = read_threads(root)[0]
+    assert thread["status"] == "open"
+    assert all(event["author"] != "ai" for event in thread["events"])
+    assert (thread["posts"][-1]["author"], thread["posts"][-1]["body"]) == (
+        "user",
+        "まだ残っている",
+    )
+    awaiting = call_tool("threads", workspace=str(root), awaiting=True)
+    assert awaiting.data is not None
+    assert [item["id"] for item in awaiting.data["items"]] == ["TH-1"]

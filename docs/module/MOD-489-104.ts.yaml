@@ -271,19 +271,19 @@ functions:
         mock: なし
         expected: C-2 / `undefined`
     container: frontend/src/shared/core/comments.ts
-  - name: itemThreadCount
-    title: 項目に向けたスレッドの件数
+  - name: pendingCommentCounts
+    title: 項目ごとのレビュー中の書き込みの件数
     kind: 関数
     usecase: 項目の詳細を読む
-    summary: '`itemThreadCount({ threads, pending, id })`。`threads` のうち `target` が `id` のスレッド（状態を問わない）と、`pending` のうち `thread` を持たず `target` が `id` の書き込みの件数の和を返却する。案の選択（`choice` を持つ書き込み）は数えない'
+    summary: '`pendingCommentCounts({ pending, threads })`。`pending` のうち案の選択（`isChoice`）でないものを、新規スレッド（`thread` が `null`）は `target`、返信は `threads` のそのスレッドの `target` の項目へ数え、項目の ID → 件数（1 以上）を返却する。`target` を持たない新規スレッドと、スレッドが見つからないか `target` を持たない返信は数えない（部品設計『コメントのマーカー』の `count`）'
     container: frontend/src/shared/core/comments.ts
     unit_tests:
-      - name: test_item_thread_count
+      - name: test_pending_comment_counts
         case: 正常
-        summary: 項目に向けたスレッドと新規スレッドを数える
-        condition: D-1 へのオープンとクローズのスレッド、D-2 へのスレッド、D-1 への新規スレッドと返信と案の選択を指定する。`id` は D-1 / D-3
+        summary: 新規スレッドと返信を向けた項目へ数え、案の選択を数えない
+        condition: D-1 への TH-1・D-2 への TH-2・`target` の無い TH-3 と、レビュー中の D-1 への新規スレッド・TH-1 への返信 2 件・TH-2 への返信・TH-3 への返信・TH-9 への返信・D-1 への案の選択
         mock: なし
-        expected: 3 / 0
+        expected: '`{D-1: 3, D-2: 1}`'
   - name: mdmarkCommentsOf
     title: 箇所に付けるコメント
     kind: 関数
@@ -325,4 +325,8 @@ functions:
         expected: C-2 だけ
 notes:
   単体テスト: 同じフォルダの `comments.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `pendingCommentCounts` | 件数・count・isChoice・pending | `itemThreadCount`（詳細パネルの件数。スレッドを数え、返信を数えない）・『list-screen』の `counts`（一覧の件数。`target` を持つ書き込みだけを数える） | `itemThreadCount` を置き換え、一覧の `counts` もこの関数へ寄せる。詳細パネルと一覧が同じ数え方（部品設計『コメントのマーカー』の `count`）になる |
 visibility: internal

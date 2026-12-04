@@ -5,8 +5,8 @@ import {
   commentNumber,
   hasUnseen,
   isBlockedReply,
-  itemThreadCount,
   mdmarkCommentsOf,
+  pendingCommentCounts,
   pendingThreads,
   reviewLabel,
   threadCounts,
@@ -133,17 +133,24 @@ describe("choiceOf", () => {
   });
 });
 
-describe("itemThreadCount", () => {
-  // 項目に向けたスレッドと新規スレッドを数える（正常系）
-  test.each([
-    { id: "D-1", expected: 3 },
-    { id: "D-3", expected: 0 },
-  ])("item_thread_count: $id", ({ id, expected }) => {
+describe("pendingCommentCounts", () => {
+  // 新規スレッドと返信を向けた項目へ数え、案の選択を数えない（正常系）
+  test("pending_comment_counts", () => {
     // 準備
-    const threads = [thread({ id: "TH-1", target: "D-1" }), thread({ id: "TH-2", target: "D-1", status: "closed" }), thread({ id: "TH-3", target: "D-2" })];
-    const pending = [item({ id: "C-1", target: "D-1" }), item({ id: "C-2", target: "D-1", thread: "TH-1" }), item({ id: "C-3", target: "D-1", choice: { key: "A" } })];
-    // 実行・検証
-    expect(itemThreadCount({ threads, pending, id })).toBe(expected);
+    const threads = [thread({ id: "TH-1", target: "D-1" }), thread({ id: "TH-2", target: "D-2" }), thread({ id: "TH-3", target: null })];
+    const pending = [
+      item({ id: "C-1", target: "D-1" }),
+      item({ id: "C-2", target: null, thread: "TH-1" }),
+      item({ id: "C-3", target: null, thread: "TH-1" }),
+      item({ id: "C-4", target: null, thread: "TH-2" }),
+      item({ id: "C-5", target: null, thread: "TH-3" }),
+      item({ id: "C-6", target: null, thread: "TH-9" }),
+      item({ id: "C-7", target: "D-1", choice: { key: "A" } }),
+    ];
+    // 実行
+    const result = pendingCommentCounts({ pending, threads });
+    // 検証
+    expect(result).toEqual({ "D-1": 3, "D-2": 1 });
   });
 });
 

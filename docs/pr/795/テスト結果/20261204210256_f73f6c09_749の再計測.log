@@ -1,0 +1,143 @@
+# #749 の再計測（負荷の平均をログに残す。各行の load は 1 分の負荷の平均、### の下の行は /proc/loadavg）
+
+ワークスペース: nandemo-kaiwa のコピー（検討事項 876 件・資料 318 件）。ヘッドレスの Chromium 1280x800。mdmark 69f2f882。
+計測のスクリプト: /tmp/claude-795-tmp/measure749.py（作業 PR の常駐サーバーで配り、pushState と popstate から詳細パネルに新規の本文が出て 2 フレーム経つまで）
+
+## 修正の前（3dcc34d9 の画面。負荷の平均が 1 を下回ってから開始）
+
+### 1 回目
+0.98 1.76 2.98 2/1463 60782
+URL で直接開く 6.7
+0 A-237 606 load 0.76
+0 A-244 566 load 0.76
+0 A-200 449 load 0.76
+0 D-800 464 load 0.86
+1 A-237 1016 load 0.86
+1 A-244 448 load 0.86
+1 A-200 297 load 0.86
+1 D-800 424 load 0.86
+2 A-237 1046 load 1.03
+2 A-244 326 load 1.03
+2 A-200 314 load 1.03
+2 D-800 361 load 1.03
+3 A-237 942 load 1.27
+3 A-244 378 load 1.27
+3 A-200 262 load 1.27
+3 D-800 398 load 1.27
+4 A-237 925 load 1.27
+4 A-244 312 load 1.25
+4 A-200 262 load 1.25
+4 D-800 330 load 1.25
+{"A-237": [606, 1016, 1046, 942, 925], "A-244": [566, 448, 326, 378, 312], "A-200": [449, 297, 314, 262, 262], "D-800": [464, 424, 361, 398, 330]}
+1.25 1.72 2.92 2/1448 62204
+### 2 回目
+1.25 1.72 2.92 2/1448 62205
+URL で直接開く 5.83
+0 A-237 674 load 1.91
+0 A-244 578 load 1.91
+0 A-200 458 load 1.91
+0 D-800 512 load 1.91
+1 A-237 1175 load 1.91
+1 A-244 375 load 1.91
+1 A-200 331 load 1.84
+1 D-800 423 load 1.84
+2 A-237 999 load 1.84
+2 A-244 365 load 1.84
+2 A-200 272 load 1.84
+2 D-800 330 load 1.85
+3 A-237 910 load 1.85
+3 A-244 395 load 1.85
+3 A-200 287 load 1.85
+3 D-800 436 load 1.85
+4 A-237 862 load 1.87
+4 A-244 379 load 1.87
+4 A-200 345 load 1.87
+4 D-800 414 load 1.87
+{"A-237": [674, 1175, 999, 910, 862], "A-244": [578, 375, 365, 395, 379], "A-200": [458, 331, 272, 287, 345], "D-800": [512, 423, 330, 436, 414]}
+1.87 1.83 2.91 1/1431 63205
+exit 0
+
+## 修正の前の A-237 の CPU のプロファイル（3dcc34d9 の画面。各行は自己時間の ms の上位）
+
+1.91 1.85 2.89 6/1489 64116
+0 A-237 591 load 2.02 {'(program)': 421, 'mdmark': 312, 'app': 106, 'getBoundingClientRect<-mdmark': 98, '(garbage collector)': 19, 'removeChild<-app': 6, 'closest<-mdmark': 2, 'remove<-mdmark': 2}
+1 A-237 988 load 2.10 {'app': 345, '(program)': 269, 'mdmark': 238, 'get clientHeight<-mdmark': 164, 'getBoundingClientRect<-mdmark': 112, '(garbage collector)': 30, 'setAttribute<-app': 9, 'appendChild<-app': 5}
+2 A-237 929 load 2.01 {'app': 292, '(program)': 269, 'mdmark': 233, 'get clientHeight<-mdmark': 128, 'getBoundingClientRect<-mdmark': 111, 'structuredClone<-app': 39, '(garbage collector)': 22, '(idle)': 15}
+3 A-237 884 load 1.93 {'app': 300, 'mdmark': 212, '(program)': 155, 'get clientHeight<-mdmark': 122, 'getBoundingClientRect<-mdmark': 94, 'structuredClone<-app': 32, '(garbage collector)': 25, '(idle)': 15}
+4 A-237 950 load 1.85 {'(program)': 299, 'app': 287, 'mdmark': 245, 'get clientHeight<-mdmark': 141, 'getBoundingClientRect<-mdmark': 111, 'structuredClone<-app': 36, '(garbage collector)': 36, 'setAttribute<-app': 6}
+listeners 922
+exit 0
+
+## 修正の前の A-237 の画面の側の関数（3dcc34d9 を minify せずにビルド。5 回の平均の ms）
+
+1.29 1.71 2.75 1/1441 66390
+0 A-237 587 load 1.55 {'(program)': 406, 'mdmark': 301, 'app': 112, 'getBoundingClientRect<-mdmark': 99, '(garbage collector)': 27, 'removeChild<-app': 3, 'pushState<-app': 2, 'remove<-mdmark': 2}
+1 A-237 1069 load 1.67 {'app': 389, '(program)': 299, 'mdmark': 261, 'get clientHeight<-mdmark': 162, 'getBoundingClientRect<-mdmark': 116, '(garbage collector)': 33, '(idle)': 8, 'setAttribute<-app': 7}
+2 A-237 890 load 1.85 {'app': 300, '(program)': 239, 'mdmark': 225, 'get clientHeight<-mdmark': 125, 'getBoundingClientRect<-mdmark': 103, 'structuredClone<-app': 33, '(garbage collector)': 23, '(idle)': 12}
+3 A-237 1075 load 2.27 {'app': 415, 'mdmark': 229, '(program)': 193, 'get clientHeight<-mdmark': 141, 'getBoundingClientRect<-mdmark': 107, 'structuredClone<-app': 38, '(garbage collector)': 32, 'setAttribute<-app': 16}
+4 A-237 974 load 2.27 {'app': 335, '(program)': 310, 'mdmark': 222, 'get clientHeight<-mdmark': 144, 'getBoundingClientRect<-mdmark': 102, '(garbage collector)': 44, 'structuredClone<-app': 38, 'setAttribute<-app': 8}
+自己時間 [('applyEdits:41635', 127), ('formatItemDateTime:35339', 66), ('formatJst$1:35326', 32), ('buildIndex:22419', 14), ('setProp:9062', 7), ('completeWork:5837', 4), ('completeUnitOfWork:8197', 3), ('updateProperties:9455', 3), ('linkBody:38346', 2), ('referencesOf:22406', 2), ('renderWithHooks:3827', 2), ('jsxProd:11504', 2), ('commitMutationEffectsOnFiber:7014', 1), ('compareValues:47160', 1), ('compareIds:22414', 1), ('DocCard:64391', 1), ('ListScreen:55308', 1), ('setInitialProperties:9296', 1), ('t4:50039', 1), ('setValueForAttribute:1651', 1), ('reconcileChildrenArray:3410', 1), ('(anon):47217', 1), ('buildPoint:38694', 1), ('setTextContent:1844', 1), ('reconcileChildFibersImpl:3465', 1), ('useMemoCache:3966', 1), ('(anon):47231', 1), ('(anon):22406', 1), ('FavoriteToggle:46976', 1), ('(anon):47172', 1), ('get:24455', 1), ('DocCardTitle:64346', 1), ('shouldSetTextContent:9672', 1), ('shallowEqualObjects:11917', 0), ('workLoopSync:8049', 0), ('beginWork:5648', 0), ('createWorkInProgress:2675', 0), ('propagateParentContextChanges:3018', 0), ('useRecords:41699', 0), ('performUnitOfWork:8145', 0)]
+呼び出し先を含む時間 [('performWorkOnRoot:7799', 493), ('flushSyncWorkAcrossRoots_impl:8537', 493), ('processRootScheduleInMicrotask:8563', 493), ('performSyncWorkOnRoot:8628', 493), ('(anon):8633', 493), ('renderRootSync:8001', 332), ('workLoopSync:8049', 332), ('performUnitOfWork:8145', 314), ('beginWork:5648', 299), ('updateFunctionComponent:5226', 293), ('renderWithHooks:3827', 292), ('useRecords:41699', 167), ('completeRootWhenReady:7878', 161), ('completeRoot:8238', 161), ('commitRoot:8255', 161), ('flushSpawnedWork:8372', 151), ('flushPassiveEffects:8422', 151), ('flushPendingEffects:8415', 151), ('recursivelyTraversePassiveMountEffects:7479', 150), ('commitPassiveMountOnFiber:7484', 150), ('commitHookEffectListMount:6175', 150), ('applyEdits:41635', 149), ('t1:42847', 135), ('(anon):60437', 135), ('renderMarkdown:38133', 112), ('mountMarkdown:37860', 112), ('ItemDates:47043', 99), ('formatItemDateTime:35339', 98), ('ListScreen:55308', 90), ('DetailContent:63575', 88), ('useDiffView:54441', 65), ('linkBody:38346', 35), ('completeUnitOfWork:8197', 33), ('formatJst$1:35326', 32), ('completeWork:5837', 30), ('useScreenEdit:54729', 26), ('link:60487', 24), ('buildIndex:22419', 18), ('setProp:9062', 17), ('setInitialProperties:9296', 17)]
+exit 0
+
+## 修正の後（f73f6c09 の画面。30 分待っても負荷の平均が 1 を下回らなかったため、そのまま開始）
+
+### 1 回目
+2.36 2.07 2.48 3/1418 69917
+URL で直接開く 5.95
+0 A-237 524 load 2.06
+0 A-244 468 load 2.06
+0 A-200 438 load 2.06
+0 D-800 273 load 2.13
+1 A-237 750 load 2.13
+1 A-244 262 load 2.13
+1 A-200 212 load 2.13
+1 D-800 196 load 2.13
+2 A-237 627 load 2.13
+2 A-244 262 load 1.96
+2 A-200 230 load 1.96
+2 D-800 196 load 1.96
+3 A-237 595 load 1.96
+3 A-244 311 load 1.96
+3 A-200 212 load 1.96
+3 D-800 194 load 1.96
+4 A-237 701 load 1.96
+4 A-244 349 load 1.96
+4 A-200 210 load 1.96
+4 D-800 196 load 1.96
+{"A-237": [524, 750, 627, 595, 701], "A-244": [468, 262, 262, 311, 349], "A-200": [438, 212, 230, 212, 210], "D-800": [273, 196, 196, 194, 196]}
+1.96 2.00 2.45 3/1446 70978
+### 2 回目
+1.96 2.00 2.45 4/1446 70979
+URL で直接開く 6.06
+0 A-237 518 load 1.86
+0 A-244 497 load 1.86
+0 A-200 383 load 1.86
+0 D-800 224 load 1.86
+1 A-237 607 load 1.79
+1 A-244 275 load 1.79
+1 A-200 228 load 1.79
+1 D-800 195 load 1.79
+2 A-237 696 load 1.79
+2 A-244 280 load 1.79
+2 A-200 228 load 2.04
+2 D-800 194 load 2.04
+3 A-237 782 load 2.04
+3 A-244 374 load 2.04
+3 A-200 259 load 2.04
+3 D-800 244 load 2.04
+4 A-237 897 load 2.12
+4 A-244 292 load 2.12
+4 A-200 229 load 2.12
+4 D-800 194 load 2.12
+{"A-237": [518, 607, 696, 782, 897], "A-244": [497, 275, 280, 374, 292], "A-200": [383, 228, 228, 259, 229], "D-800": [224, 195, 194, 244, 194]}
+2.12 2.02 2.44 1/1448 72758
+### プロファイル
+2.12 2.02 2.44 1/1448 72759
+0 A-237 490 load 2.01 {'(program)': 321, 'mdmark': 298, 'getBoundingClientRect<-mdmark': 97, 'app': 42, '(garbage collector)': 7, 'closest<-mdmark': 3, 'remove<-mdmark': 3, '(idle)': 2}
+1 A-237 654 load 2.25 {'mdmark': 239, '(program)': 151, 'get clientHeight<-mdmark': 130, 'getBoundingClientRect<-mdmark': 109, 'app': 75, 'setAttribute<-app': 9, '(garbage collector)': 8, 'remove<-mdmark': 5}
+2 A-237 623 load 2.25 {'mdmark': 221, 'get clientHeight<-mdmark': 159, '(program)': 102, 'getBoundingClientRect<-mdmark': 95, 'app': 59, '(idle)': 13, 'setAttribute<-app': 7, 'appendChild<-app': 4}
+3 A-237 662 load 2.31 {'mdmark': 250, 'get clientHeight<-mdmark': 140, '(program)': 116, 'getBoundingClientRect<-mdmark': 114, 'app': 56, '(idle)': 12, 'setAttribute<-app': 6, 'appendChild<-app': 4}
+4 A-237 796 load 2.12 {'mdmark': 281, 'get clientHeight<-mdmark': 203, '(program)': 157, 'getBoundingClientRect<-mdmark': 121, 'app': 67, '(garbage collector)': 11, 'setAttribute<-app': 9, 'appendChild<-app': 7}
+2.12 2.04 2.42 2/1467 74036
+exit 0

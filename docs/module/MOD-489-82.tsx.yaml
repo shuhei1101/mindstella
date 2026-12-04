@@ -22,6 +22,18 @@ components:
         condition: 選んだ範囲がスクロール領域の上端
         mock: なし
         expected: 入口が終わりの下に出る
+      - name: test_selection_comment_when_search
+        case: 正常
+        summary: 検索のボタンを並べて押す
+        condition: '`parametrize`: `onSearch` を指定して「選んだ文字列で検索」を押す / `onSearch` を指定しない'
+        mock: '`onSearch`・`onOpen`'
+        expected: '`role="group"`・名前「選んだ箇所の操作」の中に 2 つのボタンがあり、`onSearch` が 1 回呼ばれ `onOpen` が呼ばれない / 「選んだ文字列で検索」が無い'
+      - name: test_selection_comment_when_search_keyboard
+        case: 正常
+        summary: Tab で検索のボタンへ移り、Esc で閉じる
+        condition: '`onSearch` を指定し、コメントのボタンにフォーカスして Tab、続けて Esc を押す'
+        mock: '`onSearch`・`onClose`'
+        expected: フォーカスが「選んだ文字列で検索」へ移り、`onClose` が 1 回呼ばれる
     container: frontend/src/shared/components/selection-comment.tsx
 notes:
   単体テスト: 同じフォルダの `selection-comment.test.tsx` に置く（knowledge の規約『フォルダ構成』）

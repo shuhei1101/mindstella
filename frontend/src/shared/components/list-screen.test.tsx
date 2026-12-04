@@ -116,6 +116,40 @@ describe("ListScreen chosen", () => {
     expect(rowOf("選んでいない題")).not.toHaveTextContent("案を選択済み");
     expect(rowOf("送信前に選んだ題")?.querySelector("[aria-label*='コメント']")).toBeNull();
   });
+
+  // 返信を、そのスレッドが向けた項目のコメントの件数に数える（正常系）
+  test("list_screen_when_comment_counts", async () => {
+    // 準備
+    const options = [{ key: "A", content: "案 A" }, { key: "B", content: "案 B" }];
+    stubRecords({
+      decisions: [
+        { id: "D-1", title: "返信のある題", status: "未決定", options },
+        { id: "D-2", title: "案を選んだ題", status: "未決定", options },
+      ],
+    });
+    server.use(
+      http.get("*/api/threads", () =>
+        HttpResponse.json({ threads: [{ id: "TH-1", status: "open", summary: null, tags: [], target: "D-1", target_title: "返信のある題", loc: null, posts: [{ id: "TH-1-1", author: "ai", body: "質問", created: "2026-11-01T00:00:00+00:00", seen: true }], events: [] }] }),
+      ),
+      http.get("*/api/comments", () =>
+        HttpResponse.json({
+          items: [
+            { id: "C-1", target: "D-1", loc: null, thread: null, body: "新規", created: "2026-11-01T00:00:00+00:00" },
+            { id: "C-2", target: null, loc: null, thread: "TH-1", body: "返信", created: "2026-11-01T00:00:00+00:00" },
+            { id: "C-3", target: "D-2", loc: null, thread: null, choice: { key: "B" }, created: "2026-11-01T00:00:00+00:00" },
+          ],
+          drafts: [],
+        }),
+      ),
+    );
+    // 実行
+    renderRoute("/?tab=decisions&view=table");
+    await screen.findByText("案を選んだ題");
+    // 検証
+    const rowOf = (title: string) => screen.getByText(title).closest("tr");
+    await waitFor(() => expect(rowOf("返信のある題")).toHaveTextContent("コメント 2 件"));
+    expect(rowOf("案を選んだ題")).not.toHaveTextContent("コメント");
+  });
 });
 
 describe("ListScreen locate", () => {

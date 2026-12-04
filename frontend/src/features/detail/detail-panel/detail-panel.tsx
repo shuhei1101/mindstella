@@ -27,7 +27,7 @@ import type { BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
 import { kindOfId, tagNames, type Item, type Kind, type RecordIndex, refsOf, relatedItems, type Tag } from "@/shared/core/records";
 import { applyHighlight } from "@/shared/core/term-tips";
 import { AppError } from "@/shared/core/app-error";
-import { choiceOf, itemThreadCount, type ReviewItem, type Thread } from "@/shared/core/comments";
+import { choiceOf, pendingCommentCounts, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 import { useAddComment, useRemoveComment, useUpdateComment } from "@/shared/hooks/use-comments";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
@@ -176,7 +176,7 @@ const ChoosableOptions = ({ id, item }: { id: string; item: Item }) => {
   );
 };
 
-/** 項目に向けたスレッドの件数（送信していない新規スレッドを含む）。配る書き出しでは 0 */
+/** 項目へ向けた利用者のレビュー中の書き込みの件数。配る書き出しでは 0 */
 const useItemThreadCount = (id: string, embedded: boolean): number => {
   // スレッドは外枠が読み込む。ここでは読み込みを作成せず、読み込んだ分を使用する
   const threads = useQuery({ ...threadsQuery(), enabled: false });
@@ -184,7 +184,7 @@ const useItemThreadCount = (id: string, embedded: boolean): number => {
   if (embedded) return 0;
   const threadList = threads.data?.status === 200 ? ((threads.data.data.threads as unknown as Thread[] | undefined) ?? []) : [];
   const pending = comments.data?.status === 200 ? ((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []) : [];
-  return itemThreadCount({ threads: threadList, pending, id });
+  return pendingCommentCounts({ pending, threads: threadList })[id] ?? 0;
 };
 
 /** 見出しと本文。パネルと全画面が共通で使用する */

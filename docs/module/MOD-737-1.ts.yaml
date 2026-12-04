@@ -114,6 +114,12 @@ data_models:
       - name: matchIgnore
         type: string
         description: 指定すると、空白とこの文字列に含む文字を本文の文字とコメントの `quote`・`prefix`・`suffix` の両方から除外してから箇所を探す（mdmark の shuhei1101/mdmark#871）
+      - name: selectionActions
+        type: MdmarkSelectionAction[]
+        description: 文字列を選んだときにコメントのボタンの直後に並べるボタン（mdmark の shuhei1101/mdmark#888）
+      - name: onmdmark-selection-action
+        type: '(event: CustomEvent<MdmarkSelectionActionDetail>) => void'
+        description: '`selectionActions` のボタンの押下（`mdmark-selection-action`）の受け取り'
   - name: MdmarkMapOptions
     title: map の図の設定
     container: frontend/src/shared/adapters/mdmark-elements.ts
@@ -189,6 +195,39 @@ data_models:
       - name: features
         type: 'Record<string, { enabled: false }>'
         description: '表の機能。除外する機能を `enabled: false` で指定する'
+  - name: MdmarkSelectionAction
+    title: 選んだ箇所のボタンの指定
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`<mdmark-comments>` の `selectionActions` の 1 要素。文字列を選んだときにコメントのボタンの直後に並べるアイコンだけのボタン'
+    properties:
+      - name: id
+        type: string
+        description: 押されたボタンを見分ける値。`mdmark-selection-action` の `detail.id` に入る
+      - name: label
+        type: string
+        description: '`aria-label` とツールチップの文言'
+      - name: icon
+        type: string
+        description: Lucide のアイコン名
+  - name: MdmarkSelectionActionDetail
+    title: 押された選んだ箇所のボタン
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    role: DTO
+    summary: '`mdmark-selection-action` の `detail`。`MdmarkCommentQuote` に `id` を加えたもの'
+    properties:
+      - name: id
+        type: string
+        description: 押されたボタンの `MdmarkSelectionAction.id`
+      - name: quote
+        type: string
+        description: 選んだ文字
+      - name: prefix
+        type: string
+        description: 選んだ文字の直前の文字
+      - name: suffix
+        type: string
+        description: 選んだ文字の直後の文字
 notes:
   JSX の要素: '`declare module "react"` の `JSX.IntrinsicElements` に、`mdmark-view`・`mdmark-comments`・`mdmark-map`・`mdmark-table` を各属性の型に `ref`・`className`・`style`・`key` を加えた型で加える'
   型の出どころ: mdmark は配信の URL から実行時に読み込み、npm の依存に無いため、mindstella が指定するプロパティとイベントだけを mdmark の『API』の「部品をカスタム要素で描く」の型に合わせて記載する
@@ -198,9 +237,15 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `mdmark-elements.ts`（mdmark の部品のカスタム要素の属性の型と JSX の要素の型） | IntrinsicElements・mdmark-view・mdmark-table・declare module・Mdmark | 『body-links』の `Mdmark`（`mount` の型）・『libraries』の `MdmarkMapConfig`・mdmark の `dist/index.d.ts` | 別途新規作成する。`body-links` の型は `mount` の呼び出しの型で JSX の要素を扱わず、mdmark の型定義は実行時に読み込むため取り込めない |
+  選んだ箇所のボタンの名前: '`selectionActions`・`mdmark-selection-action`・`MdmarkSelectionActionDetail` の名前と構造は、shuhei1101/mdmark#888 の案に合わせる。mdmark のインターフェース定義で決定した名前との食い違いは shuhei1101/mindstella#796 で修正する。mdmark が対応する前はボタンが出ず、イベントも送信されない'
 constants:
   - name: COMMENT_MATCH_IGNORE
     title: 箇所を比べる前に除外する記号
     container: frontend/src/shared/adapters/mdmark-elements.ts
     summary: '`<mdmark-comments>` の `matchIgnore` に指定する記号。モジュール構成『locations.py』の `MARK_CHARS` と同じ値'
     value: '"*_~`\\|#>"'
+  - name: SEARCH_SELECTION_ACTION
+    title: 選んだ文字列の検索のボタン
+    container: frontend/src/shared/adapters/mdmark-elements.ts
+    summary: '`<mdmark-comments>` の `selectionActions` に指定する検索のボタン。文言とアイコンは部品設計『選んだ箇所のコメントの起点』の検索のボタンと同じ'
+    value: '{ id: "search", label: "選んだ文字列で検索", icon: "search" }'

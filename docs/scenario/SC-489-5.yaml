@@ -120,7 +120,7 @@ scenarios:
   - name: 正常シナリオ（AI の返信が画面に届く）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開いた後に、スレッドへ返信するツールを決めた引数で呼ぶ。描画のライブラリは CDN から読む
+        description: モデルを呼ばない。MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開いた後に、スレッドへ返信するツールと `commit` を決めた引数で呼ぶ。描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: スレッド
@@ -137,6 +137,7 @@ scenarios:
         participant CC as MindStella のセッション
 
         CC->>SV: スレッドへ返信する
+        CC->>SV: commit
         SV-->>P: 書き換えの通知
         P->>SV: 記録を再読み込みする
         P-->>U: スレッドの末尾に AI の返信を出す
@@ -300,7 +301,7 @@ scenarios:
   - name: 正常シナリオ（AI のクローズが画面に届く）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開いた後に、スレッドをクローズにするツールを決めた引数で呼ぶ。描画のライブラリは CDN から読む
+        description: モデルを呼ばない。MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開いた後に、スレッドをクローズにするツールと `commit` を決めた引数で呼ぶ。描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: スレッド
@@ -317,6 +318,7 @@ scenarios:
         participant CC as MindStella のセッション
 
         CC->>SV: スレッドをクローズにする（理由つき）
+        CC->>SV: commit
         SV-->>P: 書き換えの通知
         P->>SV: 記録を再読み込みする
         P-->>U: 並びの末尾に、AI がクローズにした記録と理由を出す
@@ -332,7 +334,7 @@ scenarios:
   - name: 正常シナリオ（未読の返信を開いて既読にする）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開いた後に、スレッドへ返信するツールを決めた引数で呼ぶ。描画のライブラリは CDN から読む
+        description: モデルを呼ばない。MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開いた後に、スレッドへ返信するツールと `commit` を決めた引数で呼ぶ。描画のライブラリは CDN から読む
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: スレッド
@@ -351,6 +353,7 @@ scenarios:
 
         CC->>SV: 1 件目のスレッドへ返信する
         SV->>WS: AI の返信を利用者の未読で追加する
+        CC->>SV: commit
         SV-->>P: 書き換えの通知
         P->>SV: 記録を再読み込みする
         P-->>U: 1 件目の行とコメントのボタンに未読のマーカーを出す

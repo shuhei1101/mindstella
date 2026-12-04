@@ -1,5 +1,5 @@
 // mdmark の部品のカスタム要素の差し替え。React がプロパティとして代入できるように要素を登録し、ビューはカードを描いて押下を `mdmark-item-click` で送信する
-import type { MdmarkComment, MdmarkMapOptions, MdmarkTableColumn, MdmarkTableRow, MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
+import type { MdmarkComment, MdmarkMapOptions, MdmarkSelectionAction, MdmarkTableColumn, MdmarkTableRow, MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 
 class FakeView extends HTMLElement {
   columns: string[] = [];
@@ -87,6 +87,7 @@ class FakeComments extends HTMLElement {
   comments: MdmarkComment[] = [];
   externalForm = false;
   matchIgnore = "";
+  selectionActions: MdmarkSelectionAction[] = [];
 }
 
 class FakeMap extends HTMLElement {

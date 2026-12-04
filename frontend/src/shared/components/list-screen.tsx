@@ -13,7 +13,7 @@ import { RemovedBand } from "@/shared/components/removed-band";
 import { Table, type Row, type TableColumn } from "@/shared/components/table";
 import { Button } from "@/shared/components/ui/button";
 import { ViewSwitch, type View } from "@/shared/components/view-switch";
-import { isChoice, type ReviewItem } from "@/shared/core/comments";
+import { isChoice, pendingCommentCounts, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { removedOf, unreadChangedIds } from "@/shared/core/diff";
 import { favoritesFirst, favoritesOnly } from "@/shared/core/favorites";
 import { NEW_ID_PREFIX, type ScreenEdit } from "@/shared/core/edits";
@@ -24,7 +24,7 @@ import { describeTagExpr, matchesTagExpr, presetChoicesOf, simpleTagsOf } from "
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
 import { KIND_LABEL, tagNames, type Item, type Kind, type RecordIndex } from "@/shared/core/records";
-import { commentsQuery } from "@/shared/hooks/preview-queries";
+import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useFavorites } from "@/shared/hooks/use-favorites";
 import { useListScroll } from "@/shared/hooks/use-list-scroll";
@@ -220,6 +220,8 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
   const savePreset = usePresetSave(tagExpr);
   const favorites = useFavorites();
   const comments = useQuery(commentsQuery());
+  // スレッドは外枠が読み込む。配る書き出しでは数えない
+  const threads = useQuery({ ...threadsQuery(), enabled: !isEmbedded() });
   const startAdd = useEditSessionStore((state) => state.startAdd);
   const openAdded = useEditSessionStore((state) => state.openAdded);
   const closeAdd = useEditSessionStore((state) => state.closeAdd);
@@ -238,14 +240,13 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
   };
   // 差分の表示の間と配る書き出しは項目の追加を出さない
   const edit = useScreenEdit(kind, point !== null || isEmbedded(), onAdd);
+  // 詳細パネルの件数と同じ数え方にする
   const counts = useMemo(() => {
-    const result: Record<string, number> = {};
-    // 案の選択は詳細パネルの件数と統一して数えない
-    for (const item of comments.data?.status === 200 ? ((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []) : []) {
-      if (typeof item.target === "string" && !isChoice(item)) result[item.target] = (result[item.target] ?? 0) + 1;
-    }
-    return result;
-  }, [comments.data]);
+    if (isEmbedded()) return {};
+    const pending = comments.data?.status === 200 ? ((comments.data.data.items as unknown as ReviewItem[] | undefined) ?? []) : [];
+    const threadList = threads.data?.status === 200 ? ((threads.data.data.threads as unknown as Thread[] | undefined) ?? []) : [];
+    return pendingCommentCounts({ pending, threads: threadList });
+  }, [comments.data, threads.data]);
   // 案の選択のマーカーは、送信前の案の選択と、記録の送信済みの利用者の選択を数える
   const chosen = useMemo(() => {
     const result = new Set<string>();

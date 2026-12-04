@@ -999,6 +999,14 @@ files:
   related:
   - to: MOD-489-67
     type: implements
+- path: src/shared/components/dom-host.test.tsx
+  name: React の外で組み立てた要素を置く入れ物の単体テスト
+  description: React の外で組み立てた要素を置く入れ物の作り直しの振る舞いを確かめる単体テスト。入れ物の作り直しの振る舞いや期待値を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: frontend/src/shared/components/dom-host.tsx
+    type: tests
 - path: src/shared/components/dom-host.tsx
   name: React の外で組み立てた要素を置く入れ物
   description: React の外で組み立てた要素を置く入れ物。React の外で組み立てた要素を置く入れ物を変更するときに参照する。
@@ -1678,6 +1686,14 @@ files:
   related:
   - to: MOD-489-129
     type: implements
+- path: src/shared/hooks/use-records.test.tsx
+  name: 記録の索引の読み取りのフックの単体テスト
+  description: 記録の索引の読み取りのフックの振る舞いを確認する単体テスト。記録の索引の読み取りのフックの振る舞いや期待値を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: frontend/src/shared/hooks/use-records.ts
+    type: tests
 - path: src/shared/hooks/use-records.ts
   name: 保存待ちの編集を重ねた記録の索引のフック
   description: 記録に保存待ちの編集を重ねた索引を読む。保存待ちの編集を重ねた記録の索引のフックを変更するときに参照する。
@@ -2878,6 +2894,12 @@ files:
 - path: src/shared/api/generated/model/records.ts
   name: API の生成した型 records
   description: orval が OpenAPI の定義から生成した `records`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
+- path: src/shared/api/generated/model/reopenReply.ts
+  name: API の生成した型 reopenReply
+  description: orval が OpenAPI の定義から生成した `reopenReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
   tags:
   - tool:orval
   - topic:api

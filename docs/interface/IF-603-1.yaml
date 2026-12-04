@@ -1,0 +1,162 @@
+id: IF-603-1
+title: 画面からのワークスペースの再オープン
+entry:
+  kind: endpoint
+  value: POST `/w/{workspace}/api/reopen`
+lead: プレビューの画面の状態のバーの開き直しのボタンを押したときに、画面の配信の経路で『ワークスペースの再オープン』を呼ぶ。公開 URL で開いた画面からも押せる。
+idempotent: true
+side_effects: '『ワークスペースの再オープン』と同じ（project-index の配信元の行の `outside_read` を真にし、状態の `close_pending` を偽にする）。再度開いたときは『書き換えの通知』の `event: session` を送信する'
+callers:
+  - SC-601-1#scenarios[正常シナリオ（画面から再度開く）]
+request:
+  - name: workspace
+    type: str
+    required: true
+    location: path
+    description: ワークスペースの ID
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: 要求のホスト
+  - name: Origin
+    type: str
+    required: false
+    location: header
+    description: 要求元のオリジン
+    default: なし（確かめない）
+response:
+  - name: id
+    type: str
+    description: ワークスペースの ID
+  - name: reopened
+    type: bool
+    description: 『ワークスペースの再オープン』の `reopened` と同じ。別の経路で開き直した後に押したときは偽
+  - name: closed
+    type: bool
+    description: 常に偽
+status_codes:
+  - code: '200'
+    condition: 再度開いた（既に開き直していたときも 200）
+  - code: '403'
+    condition: '`Host` が受ける値でないか、`Origin` が同じオリジンでない'
+  - code: '404'
+    condition: '`workspace` を配信していないか、配信元の行が無い'
+    notes: '`stage` は `workspace`'
+  - code: '502'
+    condition: 『ワークスペースの再オープン』の 502 と同じ（project-index へつながらないか、行の参照・変更がエラーを返した）
+    notes: '`stage` は `source`。画面は `detail` を状態のバーに出す'
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
+constraints:
+  - item: 受ける Host
+    constraint: 『画面の MindStella のセッションの状態』と同じ
+  - item: 送信元の確認
+    constraint: 『プレビューの配信』の制約「送信元の確認」と同じ（`Origin` があれば要求の `Host` と同じオリジンでなければ 403）
+  - item: 再オープンの依頼
+    constraint: 『ワークスペースの再オープン』の処理を同じ鍵で呼ぶ。判定・失敗の扱いはそのインターフェース定義に従う
+  - item: 画面への反映
+    constraint: '`reopened` が真のとき、応答を返した後に『書き換えの通知』で `event: session` を送信する。画面はそれを受けて『画面の MindStella のセッションの状態』を取得し直す'
+  - item: 続けて押したとき
+    constraint: サーバーは依頼を二重に弾かない（冪等で、2 回目は `reopened` が偽）。応答を待つ間ボタンを押せなくするのは画面が受け持つ
+flows:
+  - name: 正常系
+    summary: クローズしたワークスペースを画面から開き直す
+    setup:
+      - name: Mock
+        description: 'project-index（テストごとに起動した HTTP のエンドポイント。`GET /settings/sources` が配信元の行を `outside_read: false` で返却し、`PATCH /settings/sources/{id}` を受けて記録する）'
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: ワークスペース
+        description: MindStella のセッションを止めてクローズした
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as POST /w/{workspace}/api/reopen
+        participant PI as project-index
+
+        画面->>IF: POST
+        IF->>PI: GET /settings/sources
+        IF->>PI: PATCH outside_read: true
+        IF-->>画面: 200 reopened: true
+        IF-->>画面: event: session
+      ```
+    expected:
+      - ステータスが 200、`reopened` が真、`closed` が偽
+      - 'project-index が `outside_read: true` の PATCH を 1 件受けている'
+      - その後の『画面の MindStella のセッションの状態』が `closed` を偽で返す
+    test: test_normal
+  - name: 正常系（既に開き直していた）
+    summary: 別の経路で開き直した後に押しても、エラーにせず reopened を偽で返す
+    setup:
+      - name: Mock
+        description: 'project-index（`GET /settings/sources` が配信元の行を `outside_read: true` で返却する）'
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: クローズした後に、外部のアプリが『ワークスペースの再オープン』で開き直した
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as POST /w/{workspace}/api/reopen
+        participant PI as project-index
+
+        画面->>IF: POST
+        IF->>PI: GET /settings/sources
+        IF-->>画面: 200 reopened: false
+      ```
+    expected:
+      - ステータスが 200、`reopened` が偽
+      - project-index が PATCH を受けていない
+    test: test_normal_when_already_reopened
+  - name: 異常系（project-index の失敗・502）
+    summary: 開き直せなければ理由を返し、クローズしたままにする
+    setup:
+      - name: Mock
+        description: project-index（`PATCH /settings/sources/{id}` が 500 を返却する）
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as POST /w/{workspace}/api/reopen
+        participant PI as project-index
+
+        画面->>IF: POST
+        IF->>PI: PATCH outside_read: true
+        PI-->>IF: 500
+        IF-->>画面: 502 stage: source
+      ```
+    expected:
+      - ステータスが 502、`stage` が `source`、`detail` が日本語
+      - 状態の `close_pending` が呼ぶ前と同じ
+    test: test_error_when_source_failed
+  - name: 異常系（送信元が違う・403）
+    summary: 別のオリジンからの依頼を断る
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/reopen
+
+        クライアント->>IF: POST（Origin: https://evil.example.test）
+        IF-->>クライアント: 403
+      ```
+    expected:
+      - ステータスが 403 で、project-index へ依頼していない
+    test: test_error_when_origin_rejected
+refs:
+  - IF-601-1#
+  - IF-733-1#
+  - IF-489-44#
+visibility: internal
+test_file: tests/integration/server/test_preview_reopen.py

@@ -1,0 +1,98 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: changed
+    detail: AI の返信と記録の修正が、同じ書き換えのまとまり（commit）で同時に利用者に見えるようになる（#698）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: コメントの取り込みで書いた返信・新規の報告のスレッドを、commit するまで利用者に見せず、commit で修正と一緒に見せる。commit を呼び忘れたときの扱いを決める（#698）
+    depends_on:
+      - docs/scenario/SC-489-52.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-1.yaml
+    impact: changed
+    detail: AI が作った報告のスレッドを、commit するまで利用者に見せない（#698）
+    depends_on:
+      - docs/scenario/SC-489-52.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: スレッドの画面に AI の返信が出る時点が commit の時点になる（#698）
+    depends_on:
+      - docs/scenario/SC-489-52.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: changed
+    detail: 本文の文字列を選んだときの入口に検索のボタンを追加し、選んだ文字列で全体の検索を開ける（#245）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: changed
+    detail: 全体の検索を、本文で選んだ文字列を入れた状態で開く入口が増える（#245）
+    depends_on:
+      - docs/scenario/SC-489-44.yaml
+  - kind: single
+    scenario: docs/scenario/SC-601-1.yaml
+    impact: changed
+    detail: 利用者が画面で、クローズしたワークスペースを開き直せるようになる（#603）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: changed
+    detail: コメント数のバッジが、その項目に付いた利用者のレビュー中の書き込みだけを数える（#735）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: following
+    detail: レビュー中の書き込みを送信するとバッジの数が減る見え方に追随する（#735）
+    depends_on:
+      - docs/scenario/SC-489-47.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 本文の長い資料を最下部までスクロールしても先頭へ戻らない（#791）。リンクから資料・検討事項を開く・切り替える時間を 1 秒以内にする（#749）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: following
+    detail: 書き換えの通知で再描画される時点に、AI の返信が commit まで出ないことが加わる（#698）
+    depends_on:
+      - docs/scenario/SC-489-43.yaml
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 選んだ文字列の検索のボタン（#245）・クローズしたワークスペースの開き直しのボタン（#603）・コメント数のバッジの数え方（#735）・AI の返信が commit で出ること（#698）を利用者の操作の説明に反映する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T08:06:32.141537+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: reply・new_thread の返信が commit まで利用者に見えないことと、commit がその間の返信を公開することをツールの結果に反映する。`workspace` の利用者の未読の数・最後の更新が公開した書き込みだけを数えることを反映する（#698）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T08:06:32.141537+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: threads.yaml に公開のキー（スレッド・書き込み・状態の記録の `published` と、スレッドの `published_values`）を反映する（#698。ER 図『ワークスペース』のとおり）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T08:06:32.141537+00:00'
+  - page: plugins/mindstella/agent-flows/on-comment.yaml
+    new: false
+    change: コメントの取り込みで、返信・報告のスレッドを書いた後に commit して公開する手順にし、返信の差分のリンクを `#diff=next` で記載して途中の commit を省く（#698）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T08:06:32.141537+00:00'
+  - page: docs/guide/変更履歴.mark.md
+    new: false
+    change: release を master へ入れるときに、この束の 6 件の変更を記載する
+    status: todo
+scope_out:
+  - item: 資料の上（詳細パネルの見出し）のコメントのボタンの削除（#735 のやりたいこと No 3）
+    reason: '#735 の本文で #755 へ移した項目で、この束の終了の条件に含まれない'
+    plan: '#755'
+  - item: '詳細パネルの画面の検出のうち、この作業 PR が変えていない要素のもの: 案のカードの切れた文字に全文を出す手段が無い（clipped-text-without-full-text）・スマホ幅で詳細パネルの固定の領域が画面の高さを占める（fixed-area-height）・題が空の項目の見出しが空（empty-heading）'
+    reason: 実装した画面の撮影（ストーリー `features-detail-detailpanelscreen--long-text`・`--many`・`--over-limit`・`--empty`）で detect_screen_issues が返したもので、この束の変更（コメントの件数のバッジ）の要素ではない
+    plan: 未定

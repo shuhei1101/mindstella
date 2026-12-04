@@ -43,6 +43,10 @@ data_models:
       - name: seen
         type: bool
         description: 利用者の既読。AI の書き込みは `False`、利用者の書き込みと移し替えた書き込みは `True` で追加し、画面で開いたときに `mark_seen` が `True` にする。`read`（AI の既読）とは別に持ち、`reset_unread` は変えない
+      - name: published
+        type: bool
+        default: 'True'
+        description: 利用者の画面に公開したか。AI の書き込みは `create_thread`・`reply_thread` が `False` で追加し、`publish_threads` が `True` にする。利用者の書き込みは常に `True`。`True` はキーを書かない（ER 図『ワークスペース』の `threads.yaml` の `posts[].published`）
   - name: ThreadEvent
     title: 状態の記録
     container: plugins/mindstella/skills/mindmap/scripts/threads.py
@@ -62,6 +66,10 @@ data_models:
       - name: created
         type: str
         description: 変えた日時
+      - name: published
+        type: bool
+        default: 'True'
+        description: 利用者の画面に公開したか。書き手が `ai` の記録は `set_thread_status` が `False` で追加し、`publish_threads` が `True` にする。`True` はキーを書かない（`events[].published`）
   - name: Thread
     title: スレッド
     container: plugins/mindstella/skills/mindmap/scripts/threads.py
@@ -95,6 +103,14 @@ data_models:
       - name: events
         type: list[ThreadEvent]
         description: 書いた順の状態の記録
+      - name: published
+        type: bool
+        default: 'True'
+        description: スレッドを利用者の画面に公開したか。`create_thread` が `False` で立て、`publish_threads` が `True` にする。`True` はキーを書かない（`published`）
+      - name: published_values
+        type: PublishedValues | None
+        default: None
+        description: 公開済みのスレッドの要約・タグを AI が書き換えたときの、書き換える前の値。利用者の画面はこれを要約・タグとして出す。`publish_threads` が `None` に戻す。`None` はキーを書かない（`published_values`）
   - name: UserPostInput
     title: 追加する利用者の書き込み
     container: plugins/mindstella/skills/mindmap/scripts/threads.py
@@ -133,6 +149,19 @@ data_models:
       - name: post
         type: str
         description: 追加した（既にあった）書き込みの ID
+  - name: PublishedValues
+    title: 公開した要約とタグ
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    role: DTO
+    summary: 公開済みのスレッドの、AI が書き換える前の要約とタグ。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: summary
+        type: str | None
+        description: 書き換える前の要約
+      - name: tags
+        type: list[str]
+        description: 書き換える前のタグ
 constants:
   - name: THREADS_FILE
     title: スレッドのファイル名
@@ -170,6 +199,12 @@ constants:
     usecase: スレッドで話す
     summary: 一覧の `head`（最初の書き込みの先頭）の文字数
     value: '80'
+  - name: NEXT_DIFF_FRAGMENT
+    title: 次のまとまりの差分のリンク
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    summary: AI の書き込みの本文で、公開するときに追加したまとまりの差分へ書き換えるリンクの断片（インターフェース定義『書き換えのまとまり』の制約「差分のリンク」）
+    value: '"#diff=next"'
 functions:
   - name: load_threads
     title: スレッドの読み込み
@@ -191,7 +226,7 @@ functions:
       1. ファイルが無ければ空を返す
       2. 読み込み（モジュール構成『読み書きと検証』の `load_yaml_text`）、`THREADS_SCHEMA` と突き合わせる
          - 読めないか合わない場合、合わない箇所ごとの `threads.yaml: {キーのパス}: {理由}` を持った `SchemaMismatchError` を送出する
-      3. `items` の要素を `Thread`（`posts` は `Post`、`events` は `ThreadEvent`）にして返す
+      3. `items` の要素を `Thread`（`posts` は `Post`、`events` は `ThreadEvent`）にして返す。`published` のキーが無ければ真、`published_values` のキーが無ければ `None` にする
     exceptions:
       - name: SchemaMismatchError
         condition: '`threads.yaml` が YAML として読めないか、スキーマに合わない'
@@ -238,7 +273,7 @@ functions:
       type: None
       description: '-'
     process: |-
-      1. `{"items": [...]}` を `dump_yaml` し、一時ファイルに書いて（`write_temp`）`os.replace` で置き換える。`None` の `target`・`loc`・`comment` と、AI の書き込みの `taken` はキーを書かない。`summary`・`reason` と利用者の書き込みの `taken` は `None` を `null` で書く
+      1. `{"items": [...]}` を `dump_yaml` し、一時ファイルに書いて（`write_temp`）`os.replace` で置き換える。`None` の `target`・`loc`・`comment` と、AI の書き込みの `taken` はキーを書かない。`summary`・`reason` と利用者の書き込みの `taken` は `None` を `null` で書く。`published` は偽のときだけ `published: false` を書き、`published_values` は `None` でなければ `{summary, tags}` を書く
          - `OSError` の場合、一時ファイルを削除して `WriteFailedError` を送出する（前の `threads.yaml` は残る）
     exceptions:
       - name: WriteFailedError
@@ -320,12 +355,12 @@ functions:
         description: 取り込み待ちのものだけ
     returns:
       type: list[dict[str, Any]]
-      description: '`{id, status, tags, summary, head, target, target_title, last_author, last_at, posts, unread, awaiting}` の行'
+      description: '`{id, status, tags, summary, head, target, target_title, last_author, last_at, posts, unread, awaiting, published}` の行'
     process: |-
       1. スレッドの取得（`load_threads`）
       2. 渡した条件を全て満たすものを残す（`status` が `None` なら `awaiting` で決めた状態。取り込み待ちは `awaiting_posts` が 1 件以上）
       3. 最後の書き込みの日時の新しい順、同じ日時は ID の連番の大きい順に並べる
-      4. 行にする。`head` は最初の書き込みの本文の改行を空白にした先頭 `HEAD_CHARS` 文字、`target_title` は `target` の項目の `title`（`target` が `None` か項目が無ければ `None`。`find_item` の `ItemNotFoundError` は `None` にする）、`posts`・`unread`・`awaiting` は件数
+      4. 行にする。`head` は最初の書き込みの本文の改行を空白にした先頭 `HEAD_CHARS` 文字、`target_title` は `target` の項目の `title`（`target` が `None` か項目が無ければ `None`。`find_item` の `ItemNotFoundError` は `None` にする）、`posts`・`unread`・`awaiting` は件数。`status`・`summary`・`tags`・件数は公開していないものを含めた値にし、`published` はスレッド・全ての書き込み・状態の記録の `published` が真で `published_values` が `None` なら真にする
     exceptions:
       - name: SchemaMismatchError
         condition: '`load_threads` が送信するもの'
@@ -354,6 +389,12 @@ functions:
         condition: '`parametrize`: 最後の書き込みが同じ日時の TH-2・TH-10 / `threads.yaml` が無い / 消えた D-9 への TH-1'
         mock: なし
         expected: '`[TH-10, TH-2]` / `[]` / `target` が D-9 で `target_title` が `None`'
+      - name: test_list_threads_when_unpublished
+        case: 正常
+        summary: 公開していないものも返し、公開したかを添える
+        condition: 'TH-1 が `published: false` の AI の書き込みを持ち、TH-2 が `published: false`、TH-3 が `published_values` を持ち、TH-4 が全て公開済み。`status="all"`'
+        mock: なし
+        expected: 4 行とも返り、`published` が TH-1・TH-2・TH-3 で偽、TH-4 で真。TH-1 の `posts` が公開していない書き込みを含めた件数
   - name: view_thread
     title: スレッドの取得構造
     kind: 関数
@@ -380,12 +421,12 @@ functions:
         description: 未読の書き込みだけを返すか
     returns:
       type: tuple[dict[str, Any], list[str]]
-      description: '`{id, status, tags, summary, target, target_title, loc, posts, events}` と、返した書き込みのうち未読の ID'
+      description: '`{id, status, tags, summary, target, target_title, loc, published, posts, events}` と、返した書き込みのうち未読の ID'
     process: |-
       1. スレッドを読み、ID で引く（無ければ `ThreadNotFoundError`）
       2. `target` があれば、その ID の種類の YAML だけを読み込み、同じ ID の項目の `title` を `target_title` にする（`kind_of_id`、`read_kind_items`）。種類が決まらないか項目が無ければ `None`
-      3. `posts` を、`unread_only` が真なら `read` が偽のものだけ、偽なら全て、書いた順に `{id, author, body, created, read, taken}` にする（`read` は読む前の値。AI の書き込みの `taken` は `None`）
-      4. `events` は全ての記録を書いた順に `{kind, author, reason, created}` にする
+      3. `posts` を、`unread_only` が真なら `read` が偽のものだけ、偽なら全て、書いた順に `{id, author, body, created, read, taken, published}` にする（`read` は読む前の値。AI の書き込みの `taken` は `None`）
+      4. `events` は全ての記録を書いた順に `{kind, author, reason, created, published}` にする。`status`・`summary`・`tags` は公開していないものを含めた値にする
     exceptions:
       - name: ThreadNotFoundError
         condition: その ID のスレッドが無い
@@ -412,6 +453,12 @@ functions:
         mock: なし
         expected: '`ThreadNotFoundError`（メッセージに `TH-9`）'
         exception: その ID のスレッドが無い
+      - name: test_view_thread_when_unpublished
+        case: 正常
+        summary: 公開していないものも公開したかを添えて返す
+        condition: '`published: false` の AI の書き込み TH-1-2 と `published: false` の AI のクローズの記録を持つ TH-1。`unread_only=False`'
+        mock: なし
+        expected: '`published` が真、TH-1-1 の `published` が真、TH-1-2 の `published` が偽、`events` の記録の `published` が偽、`status` が `closed`'
   - name: mark_read
     title: 既読にする
     kind: 関数
@@ -466,7 +513,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/threads.py
     usecase: AIがスレッドの作成
     scope: public
-    summary: AI の書き込みを最初の 1 件にしたオープンのスレッドを追加する（鍵は呼ぶ側が取る）
+    summary: AI の書き込みを最初の 1 件にしたオープンのスレッドを、公開していない状態で追加する（鍵は呼ぶ側が取る）
     side_effects: '`threads.yaml` を置き換える（無ければ作る）'
     args:
       - name: workspace
@@ -508,7 +555,7 @@ functions:
     process: |-
       1. `body`・`summary`・`tags` を確かめる（`_check_text`、`_check_tags`）
       2. `target` があれば項目を引く（`find_item`）
-      3. スレッドを読み、`TH-{連番の最大 + 1}`・`status: open`・`tags`・`summary`・`target`・`events: []` と、`{ID}-1`・`author: ai`・`read: True`・`seen: False` の書き込み 1 件を末尾に追加して書く（`_write_threads`）
+      3. スレッドを読み、`TH-{連番の最大 + 1}`・`status: open`・`tags`・`summary`・`target`・`events: []`・`published: False` と、`{ID}-1`・`author: ai`・`read: True`・`seen: False`・`published: False` の書き込み 1 件を末尾に追加して書く（`_write_threads`）
          - `[INFO]` スレッドを立てた（スレッドの ID・向けた項目）
     exceptions:
       - name: ArgumentError
@@ -527,7 +574,7 @@ functions:
         summary: 連番を振って AI の既読の書き込みで立てる
         condition: D-1 と TH-1・TH-3 を持つワークスペース。`body=" 起票してよいですか "`・`summary="起票の確認"`・`tags=["起票"]`・`target="D-1"`。`now` は `2026-10-13T03:00:00+00:00`
         mock: '`now`'
-        expected: '`(TH-4, TH-4-1, now の値)`。TH-4 が `open`・タグ `起票`・`events` が空で、書き込みが `author: ai`・`read: True`・`seen: False`・本文 `起票してよいですか`・`taken` のキーなし'
+        expected: '`(TH-4, TH-4-1, now の値)`。TH-4 が `open`・タグ `起票`・`events` が空で、書き込みが `author: ai`・`read: True`・`seen: False`・本文 `起票してよいですか`・`taken` のキーなし。TH-4 と書き込みが `published: false`'
       - name: test_create_thread_when_first
         case: 正常
         summary: ファイルが無ければ作って TH-1。項目を指さないスレッドは target を書かない
@@ -596,7 +643,7 @@ functions:
       2. スレッドを読み、ID で引く（無ければ `ThreadNotFoundError`）
          - `status` が `closed` の場合、`ThreadClosedError` を送出する
       3. `take` が真なら取り込み済みにする（`_take_read`。追加する書き込みと同じ日時）
-      4. `{ID}-{書き込みの件数 + 1}`・`author: ai`・`read: True`・`seen: False` の書き込みを末尾に追加し、`summary` を置き換えて書く（`_write_threads`）
+      4. `{ID}-{書き込みの件数 + 1}`・`author: ai`・`read: True`・`seen: False`・`published: False` の書き込みを末尾に追加し、`summary` を置き換えて書く。スレッドの `published` が真で `published_values` が `None` なら、置き換える前の `summary`・`tags` を `published_values` に入れる（`_write_threads`）
          - `[INFO]` 返信した（スレッドの ID・書き込みの ID・取り込み済みにした件数）
     exceptions:
       - name: ArgumentError
@@ -631,6 +678,12 @@ functions:
         mock: なし
         expected: '`ThreadClosedError`（メッセージに `set_thread_status`）/ `ThreadNotFoundError` / `ArgumentError` / `ArgumentError`。`threads.yaml` が呼ぶ前と同じ'
         exception: クローズ・無い ID・形式の誤り
+      - name: test_reply_thread_when_published_values
+        case: 正常
+        summary: 公開済みのスレッドの要約を書き直すときだけ、前の要約とタグを残す
+        condition: '`parametrize`: 公開済みで `published_values` が無い TH-1（要約 `案の相談`・タグ `[案]`） / 同じ TH-1 に 2 回返信する / `published: false` の TH-2'
+        mock: '`now`'
+        expected: '追加した書き込みが `published: false`。`published_values` が `{案の相談, [案]}` / 2 回目の後も `{案の相談, [案]}` / `published_values` のキーが無い'
   - name: set_thread_status
     title: 状態を変える
     kind: 関数
@@ -678,9 +731,10 @@ functions:
     process: |-
       1. `status` が `open`・`closed` のどちらかで、`reason` が `None` か文字列で前後の空白を除いて `MAX_SUMMARY_CHARS` 文字以下かを確かめる（空白だけは `None` にする）
       2. スレッドを読み、ID で引く（無ければ `ThreadNotFoundError`）
-         - 既にその状態の場合、書かずに偽を返す
+         - `author` が `user` の場合、スレッドの `published` が偽なら `ThreadNotFoundError` を送出し、公開していない状態の記録を削除して状態を戻す（`_drop_unpublished_events`）
+         - 既にその状態の場合（`author` が `ai` は公開していない記録を含めた `status` で決める）、書かずに偽を返す
       3. `author` が `ai` で `status` が `closed` の場合、クローズにできるかを確かめる（`_check_ai_close`）
-      4. `status` を置き換え、`events` の末尾に `kind`（`closed` へは `closed`、`open` へは `reopened`）・`author`・`reason`・今の日時を追加して書く（`_write_threads`）。書き込みの `taken`・`read` は変えない
+      4. `status` を置き換え、`events` の末尾に `kind`（`closed` へは `closed`、`open` へは `reopened`）・`author`・`reason`・今の日時（`author` が `ai` なら `published: False` も）を追加して書く（記録を削除したときは、既にその状態でも削除したスレッドを書く）（`_write_threads`）。書き込みの `taken`・`read` は変えない
          - `[INFO]` スレッドの状態を変えた（スレッドの ID・状態・書き手）
     exceptions:
       - name: ArgumentError
@@ -745,6 +799,25 @@ functions:
         condition: 取り込んでいない TH-1-1（利用者）を持つクローズの TH-1。`status="closed"`・`author="ai"`
         mock: '`now`（呼ばれないことを確かめる）'
         expected: 偽。`threads.yaml` の更新日時が呼ぶ前と同じ
+      - name: test_set_thread_status_when_ai_unpublished
+        case: 正常
+        summary: AI の状態の記録を公開していない状態で追加する
+        condition: 取り込み済みの利用者の書き込みを持つオープンの TH-1。`status="closed"`・`author="ai"`
+        mock: '`now`'
+        expected: '真。`events` の末尾が `author: ai`・`published: false`'
+      - name: test_set_thread_status_when_user_drops_unpublished
+        case: 正常
+        summary: 利用者は公開していない AI の記録を削除してから状態を決める
+        condition: '公開済みのオープンの TH-1 を AI がクローズし、その記録が `published: false`。`parametrize`: `status="closed"`・`reason="案 A で決着"`・`author="user"` / `status="open"`・`author="user"`'
+        mock: '`now`'
+        expected: '真、`events` が AI の記録を持たず末尾が `{kind: closed, author: user, reason: 案 A で決着}` / 偽、`status` が `open` で `events` が AI の記録を持たない（削除したスレッドを書く）'
+      - name: test_set_thread_status_when_user_unpublished_thread
+        case: 異常
+        summary: 利用者からは公開していないスレッドが無い
+        condition: '`published: false` の TH-2。`status="closed"`・`author="user"`'
+        mock: なし
+        expected: '`ThreadNotFoundError`。`threads.yaml` が呼ぶ前と同じ'
+        exception: 公開していないスレッド
   - name: update_thread
     title: スレッドを書き換える
     kind: 関数
@@ -794,7 +867,7 @@ functions:
     process: |-
       1. `summary`・`tags` が `None` で `take` が偽なら `ArgumentError`（`argument` は `summary`、理由は `summary・tags・take のどれかを渡してください`）。渡した `summary`・`tags` を確かめる（`_check_text`、`_check_tags`）
       2. スレッドを読み、ID で引く（無ければ `ThreadNotFoundError`）
-      3. 渡した `summary`・`tags` を置き換え、`take` が真なら取り込み済みにして（`_take_read`）書く（`_write_threads`）
+      3. 渡した `summary`・`tags` を置き換え（スレッドの `published` が真で `published_values` が `None` なら、置き換える前の `summary`・`tags` を `published_values` に入れる）、`take` が真なら取り込み済みにして（`_take_read`）書く（`_write_threads`）
     exceptions:
       - name: ArgumentError
         condition: 変えるものを渡さない、`summary` が空白だけか上限を超える、`tags` に重なりか空の文字列がある
@@ -825,6 +898,12 @@ functions:
         mock: なし
         expected: '`ArgumentError`（`argument` が `summary`）/ `ArgumentError`（`summary`）/ `ArgumentError`（`tags`）/ `ThreadNotFoundError`。`threads.yaml` が呼ぶ前と同じ'
         exception: 変えるものが無い・構造の誤り・無い ID
+      - name: test_update_thread_when_published_values
+        case: 正常
+        summary: 公開済みのスレッドの要約・タグを書き換えるときだけ、前の値を残す
+        condition: '`parametrize`: 公開済みで `published_values` が無い TH-1（要約 `案の相談`・タグ `[案]`）に `tags=["決着"]` / `published_values` を既に持つ TH-1 / `published: false` の TH-2'
+        mock: '`now`'
+        expected: '`published_values` が `{案の相談, [案]}` / 呼ぶ前の `published_values` のまま / `published_values` のキーが無い'
   - name: append_user_posts
     title: 利用者の書き込みのまとめた追加
     kind: 関数
@@ -859,7 +938,7 @@ functions:
          - `[WARNING]` 既に送信していたコメント（コメントの ID・書き込みの ID）
       3. 無ければ追加する。追加する書き込みは `author: user`・`body`・`created`（この呼び出しで 1 つの日時）・`read: False`・`seen: True`・`taken: None`・`comment`（`None` ならキーを書かない）
          - `thread` が `None` の場合、`TH-{連番の最大 + 1 から順}`・`status: open`・`tags: []`・`summary: None`・`target`・`loc`・`events: []` のスレッドを末尾に追加し、その最初の書き込みにする
-         - `thread` がある場合、そのスレッドの末尾に `{ID}-{書き込みの件数 + 1}` で追加する（無ければ `ThreadNotFoundError`）
+         - `thread` がある場合、そのスレッドの末尾に `{ID}-{書き込みの件数 + 1}` で追加する（無いか `published` が偽なら `ThreadNotFoundError`）。公開していない状態の記録があれば、先に削除して状態を戻す（`_drop_unpublished_events`）
       4. 追加したものがあれば書く（`_write_threads`）
     exceptions:
       - name: ThreadNotFoundError
@@ -900,6 +979,19 @@ functions:
         mock: '`os.replace`（`threads` モジュールの参照を monkeypatch）'
         expected: '`WriteFailedError`。`threads.yaml` が呼ぶ前と同じ'
         exception: 置き換えで OSError
+      - name: test_append_user_posts_when_unpublished_ai_close
+        case: 正常
+        summary: 公開していない AI のクローズがあるスレッドへの返信は、クローズを削除してオープンのまま追加する
+        condition: '公開済みの TH-1 を AI がクローズし、その記録が `published: false`。`thread: TH-1` の C-1'
+        mock: '`now`'
+        expected: TH-1 が `open` で `events` が AI の記録を持たず、末尾に C-1 の書き込み
+      - name: test_append_user_posts_when_unpublished_thread
+        case: 異常
+        summary: 公開していないスレッドへは返信できない
+        condition: '`published: false` の TH-2。`thread: TH-2` の C-1'
+        mock: '`now`'
+        expected: '`ThreadNotFoundError`。`threads.yaml` が呼ぶ前と同じ'
+        exception: 公開していないスレッド
   - name: threads_for_preview
     title: 画面へ返すスレッド
     kind: 関数
@@ -917,7 +1009,7 @@ functions:
       type: dict[str, Any]
       description: '`{threads: [{id, status, tags, summary, target, target_title, loc, posts: [{id, author, body, created, seen}], events: [{kind, author, reason, created}]}]}`'
     process: |-
-      1. スレッドを読み、最後の書き込みの日時の新しい順（同じ日時は ID の連番の大きい順）に並べる
+      1. スレッドを読み、公開した範囲にして（`public_view`。`None` のスレッドは除く）、公開した最後の書き込みの日時の新しい順（同じ日時は ID の連番の大きい順）に並べる
       2. `target_title` を付ける（`list_threads` と同じ引き方）
     exceptions:
       - name: SchemaMismatchError
@@ -935,6 +1027,12 @@ functions:
         condition: '`threads.yaml` が無いワークスペース'
         mock: なし
         expected: '`{threads: []}`'
+      - name: test_threads_for_preview_when_unpublished
+        case: 正常
+        summary: 公開していない AI の書き込み・スレッド・状態の記録・要約を返さない
+        condition: 'TH-1 が `published_values` の要約 `案の相談`・`published: false` の AI の書き込み（最も新しい）・`published: false` の AI のクローズの記録を持ち、TH-2 が `published: false`、TH-3 の最後の公開した書き込みが TH-1 の公開した書き込みより新しい'
+        mock: なし
+        expected: '`threads` が TH-3・TH-1 の順。TH-1 の `status` が `open`、`summary` が `案の相談`、公開していない書き込みと記録を持たない'
   - name: reset_unread
     title: 未読へ戻す
     kind: 関数
@@ -1101,8 +1199,8 @@ functions:
       type: list[str]
       description: 利用者の既読にした書き込みの ID（書いた順）。未読が無ければ空
     process: |-
-      1. スレッドを読み、ID で引く（無ければ `ThreadNotFoundError`）
-      2. `seen` が偽の書き込みを集める
+      1. スレッドを読み、ID で引く（無いか `published` が偽なら `ThreadNotFoundError`）
+      2. `seen` が偽の、公開した書き込みを集める
          - 0 件の場合、書かずに空を返す
       3. その書き込みの `seen` を真にした並びを書き（`_write_threads`）、ID を返す
          - `[INFO]` 利用者の既読にした（スレッドの ID・件数）
@@ -1133,6 +1231,19 @@ functions:
         mock: なし
         expected: '`ThreadNotFoundError`。`threads.yaml` が呼ぶ前と同じ'
         exception: 無い ID
+      - name: test_mark_seen_when_unpublished
+        case: 正常
+        summary: 公開していない AI の書き込みは既読にしない
+        condition: 'TH-1 が `seen` が偽の公開した AI の書き込み TH-1-2 と `published: false` の TH-1-3 を持つ'
+        mock: なし
+        expected: '`[TH-1-2]`。TH-1-3 の `seen` が偽のまま'
+      - name: test_mark_seen_when_unpublished_thread
+        case: 異常
+        summary: 公開していないスレッドは無いものとして扱う
+        condition: '`published: false` の TH-2 で `TH-2`'
+        mock: なし
+        expected: '`ThreadNotFoundError`'
+        exception: 公開していないスレッド
   - name: _check_ai_close
     title: AI のクローズの確かめ
     kind: 関数
@@ -1165,7 +1276,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/threads.py
     usecase: ワークスペースとMindStella のセッションの状態を取得する
     scope: public
-    summary: 全てのスレッドの、書き手が `ai` で `seen` が偽の書き込みの数・`awaiting_posts` の数の合計・書き込みの `created` のうち最も新しいものを返す。何も書かない（鍵を取らない）
+    summary: 全てのスレッドの、書き手が `ai` で `seen` が偽の公開した書き込み（公開していないスレッドの書き込みを除く）の数・`awaiting_posts` の数の合計・同じく公開した書き込みの `created` のうち最も新しいものを返す。何も書かない（鍵を取らない）
     args:
       - name: root
         type: Path
@@ -1182,7 +1293,162 @@ functions:
         condition: '`seen` が偽の AI の書き込み 2 件・`seen` が真の AI の書き込み 1 件・取り込み待ちの利用者の書き込み 1 件を 2 つのスレッドに分ける / `threads.yaml` が無い'
         mock: なし
         expected: '`(2, 1, {最も新しい created})` / `(0, 0, None)`。どちらも `threads.yaml` が呼ぶ前と同じ'
+      - name: test_status_counts_when_unpublished
+        case: 正常
+        summary: 公開していない AI の書き込みを未読の数と最後の日時に入れない
+        condition: '`seen` が偽の公開した AI の書き込み 1 件と、それより新しい `seen` が偽の `published: false` の AI の書き込み 1 件・`published: false` のスレッドの書き込み 1 件'
+        mock: なし
+        expected: '`(1, 0, {公開した AI の書き込みの created})`'
     exceptions:
       - name: SchemaMismatchError
         condition: '`load_threads` と同じ（`threads.yaml` が YAML として読めない・スキーマに合わない）'
+  - name: public_view
+    title: 公開した範囲のスレッド
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    scope: public
+    summary: スレッドを利用者の画面に出す範囲（公開したものだけ）にする。公開していないスレッドは `None`（何も書かない）
+    args:
+      - name: thread
+        type: Thread
+        required: true
+        passing: positional
+        description: スレッド
+    returns:
+      type: Thread | None
+      description: 公開した書き込み・状態の記録だけを持ち、状態・要約・タグを公開した値にしたスレッド。`published` が偽なら `None`
+    process: |-
+      1. `published` が偽なら `None` を返す
+      2. `posts` を `published` が真のものだけにする
+      3. `published` が偽の最初の状態の記録より前の記録だけを `events` にし、`status` をその前の状態にする（前の記録の `kind` が `closed` ならクローズ、`reopened` か前の記録が無ければオープン）。偽の記録が無ければ `events`・`status` は変えない
+      4. `published_values` があれば、その `summary`・`tags` を要約・タグにする
+    unit_tests:
+      - name: test_public_view
+        case: 正常
+        summary: 公開していない書き込みと状態の記録を除き、前の状態と公開した要約にする
+        condition: 'オープンの TH-1 が、公開した書き込み TH-1-1・`published: false` の AI の書き込み TH-1-2・`published: false` の AI のクローズの記録・`published_values`（要約 `案の相談`・タグ `[案]`）を持ち、`status` が `closed`・要約 `決着`'
+        mock: なし
+        expected: '`posts` が TH-1-1 だけ、`events` が空、`status` が `open`、`summary` が `案の相談`、`tags` が `[案]`'
+      - name: test_public_view_when_reopened_before
+        case: 正常
+        summary: 公開していない記録の前の記録から状態を決める
+        condition: '`parametrize`: 公開したクローズの記録の後に `published: false` の再オープンの記録 / 公開した再オープンの記録の後に `published: false` のクローズの記録'
+        mock: なし
+        expected: '`status` が `closed`・`events` が 1 件 / `status` が `open`・`events` が 1 件'
+      - name: test_public_view_when_unpublished_thread
+        case: 正常
+        summary: 公開していないスレッドは出さない
+        condition: '`published: false` の TH-2'
+        mock: なし
+        expected: '`None`'
+      - name: test_public_view_when_all_published
+        case: 正常
+        summary: 全て公開済みならそのまま
+        condition: '`published` のキーと `published_values` を持たない TH-1'
+        mock: なし
+        expected: 渡したスレッドと同じ値
+  - name: publish_threads
+    title: スレッドの公開
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    scope: public
+    summary: 全てのスレッドの公開していないスレッド・書き込み・状態の記録と `published_values` を公開する（鍵は呼ぶ側が取る。インターフェース定義『書き換えのまとまり』の制約「公開する範囲」）
+    side_effects: 公開するものがあれば `threads.yaml` を書き換える
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペース
+      - name: set_id
+        type: str | None
+        required: true
+        passing: keyword
+        description: この呼び出しで追加したまとまりの ID。`None` はまとまりを追加しなかった
+    returns:
+      type: list[str]
+      description: 公開したものを持っていたスレッドの ID（ファイルの並びの順）。無ければ空
+    process: |-
+      1. スレッドの取得（`load_threads`）
+      2. `published` が偽のスレッド・書き込み・状態の記録か、`published_values` を持つスレッドを選ぶ
+         - 0 件の場合、書かずに空を返す
+      3. 選んだスレッドの `published` を真、`published_values` を `None` にし、書き込みと状態の記録の `published` を真にする。`set_id` が `None` でなければ、公開する書き込みの本文の `NEXT_DIFF_FRAGMENT` を `#diff={set_id}` に置き換える
+      4. 書いて（`_write_threads`）、選んだスレッドの ID を返す
+         - `[INFO]` スレッドを公開した（スレッドの ID の並び・まとまりの ID）
+    unit_tests:
+      - name: test_publish_threads
+        case: 正常
+        summary: 公開していないものを全て公開し、差分のリンクを追加したまとまりへ書き換える
+        condition: 'TH-1 が本文に `[変更](#diff=next)` を含む `published: false` の AI の書き込みと `published: false` の状態の記録を持ち、TH-2 が `published: false` のスレッド、TH-3 が `published_values` を持ち、TH-4 が全て公開済み。`set_id="V-2"`'
+        mock: なし
+        expected: '`[TH-1, TH-2, TH-3]`。どのスレッド・書き込み・状態の記録も `published` のキーを持たず、TH-3 が `published_values` のキーを持たない。TH-1 の書き込みの本文が `[変更](#diff=V-2)`。TH-4 が呼ぶ前と同じ'
+      - name: test_publish_threads_when_no_set
+        case: 正常
+        summary: まとまりを追加しなかったときは差分のリンクを書き換えない
+        condition: 'TH-1 が本文に `#diff=next` を含む `published: false` の書き込みを持つ。`set_id=None`'
+        mock: なし
+        expected: '`[TH-1]`。書き込みが `published` のキーを持たず、本文が `#diff=next` のまま'
+      - name: test_publish_threads_when_nothing
+        case: 正常
+        summary: 公開するものが無ければ書かない
+        condition: '`parametrize`: 全て公開済みのスレッド / `threads.yaml` が無い'
+        mock: なし
+        expected: 空。`threads.yaml` が呼ぶ前と同じ（無いままの）
+  - name: has_unpublished
+    title: 公開していないものの有無
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    scope: public
+    summary: 公開していないスレッド・書き込み・状態の記録か `published_values` があるかを返す。何も書かない（鍵を取らない）
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペース
+    returns:
+      type: bool
+      description: 公開するものがあるか。`threads.yaml` が無ければ偽
+    process: |-
+      1. スレッドの取得（`load_threads`）
+      2. `publish_threads` の手順 2 と同じ条件のスレッドが 1 つでもあれば真を返す
+    unit_tests:
+      - name: test_has_unpublished
+        case: 正常
+        summary: 公開していないものがあれば真
+        condition: '`parametrize`: `published: false` の書き込み / `published: false` の状態の記録 / `published: false` のスレッド / `published_values` / 全て公開済み / `threads.yaml` が無い'
+        mock: なし
+        expected: 真 / 真 / 真 / 真 / 偽 / 偽
+  - name: _drop_unpublished_events
+    title: 公開していない状態の記録の削除
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/threads.py
+    usecase: スレッドで話す
+    scope: internal
+    summary: スレッドの公開していない状態の記録を削除し、状態を公開した状態に戻したスレッドを返す（単体テストは `set_thread_status`・`append_user_posts` が持つ）
+    args:
+      - name: thread
+        type: Thread
+        required: true
+        passing: positional
+        description: スレッド
+    returns:
+      type: Thread
+      description: '`events` から `published` が偽の記録を除き、`status` を `public_view` の手順 3 と同じ決め方で戻したスレッド。偽の記録が無ければ渡したスレッド'
+    process: |-
+      1. `published` が偽の記録が無ければ、渡したスレッドを返す
+      2. `events` から `published` が偽の記録を除き、`status` を除いた最初の記録の前の状態にしたスレッドを返す
 visibility: internal
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `public_view` | 公開・published・画面に出す・スレッドの読み取り | `threads_for_preview`（画面へ返す構造を作る。入力が全てのスレッドで出力が辞書） | 別に新規作成する。`threads_for_preview`・`mark_seen`・`status_counts`・『コメント』の返信先の確かめが 1 件のスレッドの公開した範囲を使うため、スレッド 1 件を受けてスレッドを返す関数に分ける |
+    | `publish_threads` | 公開・publish・commit・取り込み済み | `_take_read`（書き込みに日時を入れる。1 件のスレッドの利用者の書き込みだけが対象）・`reset_unread`（全てのスレッドの `read` を偽にする） | 別に新規作成する。対象のキーと差分のリンクの書き換えが違い、`reset_unread` を広げると分岐用の引数が増える |
+    | `has_unpublished` | 公開・未公開・有無・status_counts | `status_counts`（未読と取り込み待ちの数） | 別に新規作成する。数える対象が違い、`status_counts` の戻り値を広げると呼ぶ側（状態の取得）の構造が変わる |
+    | `_drop_unpublished_events` | 状態の記録・events・戻す | `set_thread_status`（状態の記録を追加する） | 別に新規作成する。記録を削除して状態を戻す処理で、`set_thread_status`（利用者）と `append_user_posts` の 2 か所が使う |
+    | `PublishedValues` | 要約・タグ・summary・tags | `Thread`（要約とタグを持つ） | 別に新規作成する。書き換える前の値だけを持つ型で、`Thread` の全てのキーは要らない |
+    | `NEXT_DIFF_FRAGMENT` | diff=next・差分のリンク | なし（`frontend/` と `scripts/` に無い） | 別に新規作成する |

@@ -29,7 +29,7 @@ args:
   - name: comments
     type: object
     required: true
-    description: 項目の ID → レビュー中のコメントの件数。1 以上のとき部品『コメントのマーカー』を置く
+    description: 項目の ID → 部品『コメントのマーカー』の `count` と同じ数え方の件数。1 以上のとき部品『コメントのマーカー』を置く
   - name: edit
     type: object
     required: true

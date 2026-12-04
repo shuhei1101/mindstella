@@ -1,0 +1,13 @@
+# lint（#749 の修正。commit f73f6c09 で実行）
+
+## $ ruff check plugins tests; ruff_status=$?; npm run typecheck && npm run lint && [ "$ruff_status" -eq 0 ]
+All checks passed!
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+exit 0

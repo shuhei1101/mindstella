@@ -135,7 +135,7 @@ elements:
       - name: marks
         value: 差分の表示の間、選んだ時点で追加した・変えた検討事項（記録の取得.changes）
       - name: comments
-        value: サーバーにつながって開いたとき、検討事項の ID → その検討事項を指すレビュー中のコメントの件数（レビュー中のコメントの読み取り.items[].target）
+        value: サーバーにつながって開いたとき、検討事項の ID → その検討事項を指すレビュー中のコメントの件数（レビュー中のコメントの読み取り.items のうち、`target` がその項目のものと、`thread` のスレッドの `target` がその項目のもの。部品『コメントのマーカー』の `count` と同じ数え方）
       - name: tagMatch
         value: プレビューを開く.tagmatch（無ければ all）
       - name: onSelectTag

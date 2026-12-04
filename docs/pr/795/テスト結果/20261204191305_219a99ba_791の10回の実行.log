@@ -1,0 +1,45 @@
+# #791 test_normal_when_doc_keeps_page_height を 1280・390 の幅で 10 回続けて実行（commit 219a99ba のビルド）
+
+## $ for i in $(seq 1 10); do python3 -m pytest tests/integration/preview/test_spa_open.py -k test_normal_when_doc_keeps_page_height -v; done
+=== run 1 2026-12-04T19:08:59+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 9.43s =======================
+=== run 2 2026-12-04T19:09:10+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 7.88s =======================
+=== run 3 2026-12-04T19:09:18+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 7.81s =======================
+=== run 4 2026-12-04T19:09:27+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 8.84s =======================
+=== run 5 2026-12-04T19:09:36+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 7.77s =======================
+=== run 6 2026-12-04T19:09:45+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 7.99s =======================
+=== run 7 2026-12-04T19:09:54+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 7.74s =======================
+=== run 8 2026-12-04T19:10:02+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 8.14s =======================
+=== run 9 2026-12-04T19:10:11+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 7.88s =======================
+=== run 10 2026-12-04T19:10:20+09:00
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w1280] PASSED [ 50%]
+tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390] PASSED [100%]
+======================= 2 passed, 53 deselected in 8.52s =======================
+
+PASSED 20 / FAILED 0

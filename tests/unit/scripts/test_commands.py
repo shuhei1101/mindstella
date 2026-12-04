@@ -35,6 +35,7 @@ from export_helpers import (
     write_export_preview_dir,
 )
 from fixture_types import (
+    FailingReplace,
     MakeItem,
     MakeLegacyWorkspace,
     MakePost,
@@ -813,6 +814,7 @@ def test_run_commit(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
         "added": ["D-1"],
         "changed": [],
         "removed": [],
+        "published": [],
     }
     assert _read_changes(root)["pending"] == {"added": [], "changed": []}
 
@@ -1208,7 +1210,7 @@ def test_run_set_thread_status(
     make_thread: MakeThread,
     write_threads: WriteThreads,
 ) -> None:
-    """作成者を AI にして記録する（正常系）。"""
+    """書き手を AI にして記録する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(
@@ -1222,7 +1224,7 @@ def test_run_set_thread_status(
     # 実行
     payload = commands.run_set_thread_status(root, "TH-1", "closed", "了解を受けた", now=_thread_now)
     # 検証
-    assert payload == {"id": "TH-1", "status": "closed", "changed": True}
+    assert payload == {"id": "TH-1", "status": "closed", "changed": True, "published": False}
     assert _read_threads(root)[0]["events"][-1]["author"] == "ai"
 
 
@@ -1605,3 +1607,108 @@ def test_run_user_choices_when_rule_mismatch(make_workspace: MakeWorkspace, make
         commands.run_user_choices(root)
     # 検証
     assert exc_info.value.lines[0].startswith("decisions.yaml: items[0].user_choice:")
+
+
+def test_run_commit_when_publish(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """まとめた書き換えと一緒に、公開していない AI の書き込みと状態の記録を公開する（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("D-1"),
+        raw_files={
+            "changes.yaml": (
+                "last_seq: 2\n"
+                "sets:\n"
+                "  - {id: V-1, at: '2026-10-12T00:00:00+00:00', summary: D-1 を足す,"
+                " until_seq: 1, added: [D-1], changed: []}\n"
+                "pending: {added: [], changed: [D-1]}\n"
+            )
+        },
+    )
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", read=True, taken=DEFAULT_TIMESTAMP),
+            make_post("TH-1-2", author="ai", body="[変更](#diff=next)", published=False),
+            status="closed",
+            events=[
+                {
+                    "kind": "closed",
+                    "author": "ai",
+                    "reason": None,
+                    "created": DEFAULT_TIMESTAMP,
+                    "published": False,
+                }
+            ],
+        ),
+    )
+    # 実行
+    payload = commands.run_commit(root, "D-1 を修正し、TH-1 に返信する", now=_fixed_now)
+    # 検証
+    assert (payload["id"], payload["changed"], payload["published"]) == ("V-2", ["D-1"], ["TH-1"])
+    thread = _read_threads(root)[0]
+    assert "published" not in thread["posts"][1]
+    assert "published" not in thread["events"][0]
+    assert thread["posts"][1]["body"] == "[変更](#diff=V-2)"
+
+
+def test_run_commit_when_publish_only(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """まとめる書き換えが無くても公開だけをする（正常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("D-1"),
+        raw_files={"changes.yaml": "last_seq: 1\nsets: []\npending: {added: [], changed: []}\n"},
+    )
+    write_threads(
+        root,
+        make_thread("TH-1", published_values={"summary": "案の相談", "tags": []}),
+        make_thread(
+            "TH-2", make_post("TH-2-1", author="ai", body="[変更](#diff=next)"), published=False
+        ),
+    )
+    changes_before = (root / RECORD_DIR / "changes.yaml").read_bytes()
+    # 実行
+    payload = commands.run_commit(root, "返信を公開する", now=_fixed_now)
+    # 検証
+    assert (payload["id"], payload["published"]) == (None, ["TH-1", "TH-2"])
+    assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
+    assert _read_threads(root)[1]["posts"][0]["body"] == "[変更](#diff=next)"
+
+
+def test_run_commit_when_publish_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    failing_replace: FailingReplace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """公開を書けなければ、まとまりを書いた後に書き込みの失敗にする（異常系）。"""
+    # 準備
+    root = make_workspace(
+        make_item("D-1"),
+        raw_files={"changes.yaml": "last_seq: 1\nsets: []\npending: {added: [D-1], changed: []}\n"},
+    )
+    write_threads(
+        root,
+        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)),
+    )
+    monkeypatch.setattr(os, "replace", failing_replace("threads.yaml"))
+    # 実行・検証
+    with pytest.raises(errors.WriteFailedError):
+        commands.run_commit(root, "足す", now=_fixed_now)
+    assert _read_changes(root)["sets"][0]["added"] == ["D-1"]
+    assert _read_threads(root)[0]["posts"][1]["published"] is False

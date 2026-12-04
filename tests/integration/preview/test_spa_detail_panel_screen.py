@@ -1766,11 +1766,14 @@ def test_related_items_by_type(page: Page, write_preview: WritePreview, make_ite
 LONG_BODY = "\n\n".join(f"{number} 番目の段落" for number in range(1, 121)) + "\n"
 
 
-def test_header_tab_switch(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread) -> None:
+def test_header_tab_switch(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_comment: MakeComment) -> None:
     """本文の切り替えのタブが外れている間だけ見出しに本文・関連・コメントのボタンを出し、押すとそのタブを選び、URL と履歴を変えない（正常系）。"""
-    # 準備
+    # 準備（A-1 へのレビュー中の新規スレッドと、A-1 へのスレッドへのレビュー中の返信）
+    reply = make_comment("C-2", body="返信", thread="TH-1")
+    del reply["target"]
     url, _ = write_review_preview(
         make_item("A-1", title="長い本文の資料", status="確認中"),
+        comments=(make_comment("C-1", target="A-1", body="新規のスレッド"), reply),
         threads=(make_thread("TH-1", target="A-1"), make_thread("TH-2", target="A-1", status="closed")),
         bodies={"A-1.mark.md": LONG_BODY},
     )
@@ -2401,12 +2404,14 @@ def test_review_comments_when_choice(page: Page, choice_preview: tuple[str, Path
 
 
 def test_comment_count_badges(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_comment: MakeComment) -> None:
-    """「コメント」のタブとヘッダーのコメントのボタンに、その項目に向けたスレッド（状態を問わず、レビュー中の新規スレッドを含む）の件数のバッジを出す。件数の無い項目には出さない（正常系）。"""
-    # 準備（D-1 へのオープンとクローズのスレッド・D-1 への新規スレッド・D-2 へのスレッド）
+    """「コメント」のタブとヘッダーのコメントのボタンに、その項目へ向けた利用者のレビュー中の書き込み（新規スレッドと返信）の件数のバッジを出す。送信済みのスレッドは数えず、件数の無い項目には出さない（正常系）。"""
+    # 準備（D-1 へのオープンとクローズのスレッド・D-1 への新規スレッド・TH-1 への返信・D-2 へのスレッド）
+    reply = make_comment("C-2", body="返信", thread="TH-1")
+    del reply["target"]
     url, _ = write_review_preview(
         make_item("D-1", title="記録の形", status="未決定"),
         make_item("D-2", title="画面の幅", status="保留"),
-        comments=(make_comment("C-1", target="D-1", body="新規のスレッド"),),
+        comments=(make_comment("C-1", target="D-1", body="新規のスレッド"), reply),
         threads=(
             make_thread("TH-1", target="D-1"),
             make_thread("TH-2", target="D-1", status="closed"),
@@ -2416,12 +2421,12 @@ def test_comment_count_badges(page: Page, write_review_preview: WriteReviewPrevi
     # 実行
     open_spa(page, url, "?tab=decisions&id=D-1")
     panel = _panel(page)
-    # 検証（D-1 は 3 件）
-    expect(panel.get_by_role("tab", name="コメント 3 件")).to_be_visible()
-    expect(panel.get_by_role("tab", name="コメント 3 件")).to_contain_text("3")
-    # 実行・検証（D-2 は 1 件。スレッドの無い項目は無い）
+    # 検証（D-1 は新規スレッドと返信の 2 件）
+    expect(panel.get_by_role("tab", name="コメント 2 件")).to_be_visible()
+    expect(panel.get_by_role("tab", name="コメント 2 件")).to_contain_text("2")
+    # 実行・検証（D-2 は送信済みのスレッドだけで、バッジを出さない）
     open_spa(page, url, "?tab=decisions&id=D-2")
-    expect(_panel(page).get_by_role("tab", name="コメント 1 件")).to_be_visible()
+    expect(_panel(page).get_by_role("tab", name="コメント", exact=True)).to_be_visible()
 
 def test_favorite_star(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
     """見出しの「編集する」の左の星で開いている項目を登録・解除し、詳細パネルを閉じない（正常系）。"""

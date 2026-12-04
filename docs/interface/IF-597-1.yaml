@@ -39,7 +39,7 @@ response:
     notes: グローバルの設定のファイルを参照できないときは `None`
   - name: unseen_ai_posts
     type: int | None
-    description: 利用者が読んでいない AI の書き込みの数（スレッドの書き込みのうち、書き手が `ai` で `seen` が偽のもの）
+    description: 利用者が読んでいない AI の書き込みの数（スレッドの書き込みのうち、書き手が `ai` で `seen` が偽の、公開したもの）
     notes: 記録のフォルダが無いとき・スレッド・変更履歴が読めないとき・グローバルの設定のファイルを参照できないときは `None`
   - name: awaiting_user_posts
     type: int | None
@@ -47,7 +47,7 @@ response:
     notes: '`unseen_ai_posts` と同じ'
   - name: updated
     type: str | None
-    description: 記録の最後の更新の日時（ISO 8601）。項目の変更履歴（`history.yaml`）の `updated` と、スレッドの書き込みの `created` のうち最も新しいもの
+    description: 記録の最後の更新の日時（ISO 8601）。項目の変更履歴（`history.yaml`）の `updated` と、公開したスレッドの書き込みの `created` のうち最も新しいもの
     notes: '`unseen_ai_posts` と同じ。項目もスレッドの書き込みも無いときも `None`'
   - name: sessions
     type: list
@@ -96,6 +96,8 @@ constraints:
     constraint: 鍵を取らずに読む。ファイルは一時ファイルからの置き換えで書かれるので、書き込みの前か後の内容を読む
   - item: MCP のツール
     constraint: '`workspace` は `workspace_id` を受け、同じ処理を呼び、応答と同じ JSON を構造化の結果で返す。404 はエラー `エラー: {detail}`（『MCP サーバーの起動』のエラーの構造）。`Host` の確かめは `/mcp` の確かめに任せる'
+  - item: 公開していないもの
+    constraint: '`unseen_ai_posts`・`updated` は、`published: false` の書き込みと、`published: false` のスレッドの書き込みを数えない（ER 図『ワークスペース』の `threads.yaml`）。`awaiting_user_posts` は利用者の書き込みを数えるため、公開を問わない'
 flows:
   - name: 正常系
     summary: 起動中の MindStella のセッションと、未読の数・最後の更新を返す
@@ -276,9 +278,34 @@ flows:
       - '`warnings` に `stage` が `settings` の要素がある'
       - '`status`・`closed`・未読の 2 つの数・`updated` が `None`、`sessions` は返っている'
     test: test_error_when_settings_unreadable
+  - name: 正常系（公開していない AI の書き込みがある）
+    summary: 公開していない AI の書き込みを未読の数と最後の更新に入れない
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 'スレッドに `seen` が偽の公開した AI の書き込みが 1 件と、それより新しい `seen` が偽の `published: false` の AI の書き込みが 1 件ある'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as GET /workspaces/{id}
+
+        クライアント->>API: GET
+        API->>API: 公開した書き込みだけを数える
+        API-->>クライアント: 200
+      ```
+    expected:
+      - '`unseen_ai_posts` が 1'
+      - '`updated` が公開した AI の書き込みの `created`'
+    test: test_normal_when_unpublished
 refs:
   - IF-531-3#
   - IF-531-1#
+  - ER-489-1#
+  - IF-489-43#
 callers:
   - SC-597-1#
 test_file: tests/integration/server/test_workspace_status.py

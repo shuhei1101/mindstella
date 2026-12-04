@@ -95,6 +95,7 @@ from threads import (
     create_thread,
     list_threads,
     mark_read as mark_thread_read,
+    publish_threads,
     reply_thread,
     set_thread_status,
     update_thread,
@@ -667,7 +668,7 @@ def check_hand_back(root: Path) -> None:
 def run_commit(
     root: Path, summary: str, now: NowFn = now_utc, *, hand_back: bool = False
 ) -> dict[str, Any]:
-    """まだまとめていない変更を、説明つきの 1 つのまとまりにして書き込む。"""
+    """まだまとめていない変更を説明つきの 1 つのまとまりにして書き込み、公開していない AI のスレッドの書き込みを公開する。"""
     text = summary.strip()
     # 説明が空白だけか、長すぎる
     if not text or len(text) > SUMMARY_MAX_LENGTH:
@@ -694,8 +695,11 @@ def run_commit(
             "added": [],
             "changed": [],
             "removed": [],
+            "published": publish_threads(root, set_id=None),
         }
     _write_changes(root, committed)
+    # まとまりを書き込んだ後に公開する（失敗したら、公開していないものは次の呼び出しで公開する）
+    published = publish_threads(root, set_id=change_set["id"])
     return {
         "id": change_set["id"],
         "at": change_set["at"],
@@ -706,6 +710,7 @@ def run_commit(
             {"id": removed["id"], "kind": removed["kind"], "title": removed["title"]}
             for removed in change_set.get("removed", [])
         ],
+        "published": published,
     }
 
 
@@ -831,7 +836,7 @@ def run_new_thread(
     thread_id, post_id, created = create_thread(
         load_workspace(root), body=body, summary=summary, tags=tags, target=target, now=now
     )
-    return {"id": thread_id, "post": post_id, "created": created}
+    return {"id": thread_id, "post": post_id, "created": created, "published": False}
 
 
 def run_reply(
@@ -847,7 +852,13 @@ def run_reply(
     post_id, created, taken = reply_thread(
         root, thread_id, body=body, summary=summary, take=take, now=now
     )
-    return {"id": thread_id, "post": post_id, "created": created, "taken": taken}
+    return {
+        "id": thread_id,
+        "post": post_id,
+        "created": created,
+        "taken": taken,
+        "published": False,
+    }
 
 
 def run_set_thread_status(
@@ -856,7 +867,7 @@ def run_set_thread_status(
     """作成者を AI にしてスレッドの状態を変え、出力の構造にする。"""
     require_workspace(root)
     changed = set_thread_status(root, thread_id, status=status, reason=reason, author="ai", now=now)
-    return {"id": thread_id, "status": status, "changed": changed}
+    return {"id": thread_id, "status": status, "changed": changed, "published": not changed}
 
 
 def run_update_thread(

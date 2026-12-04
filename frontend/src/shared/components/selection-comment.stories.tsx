@@ -45,3 +45,23 @@ export const Narrow: Story = {
   },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
+
+/** 検索のボタンを並べる（`onSearch` を指定した）。コメントのボタンの右に 4px 空けて、虫眼鏡のアイコンだけの丸いボタンを置く。2 つの丸の左端を選んだ範囲の始まりの左端に統一する */
+export const WithSearch: Story = { args: { onSearch: fn() } };
+
+/** 検索のボタンのホバー。名前「選んだ文字列で検索」のツールチップを、コメントのボタンと同じ側（起点の上）に出す（検索のボタンへマウスを乗せて確認する） */
+export const WithSearchHover: Story = { args: { onSearch: fn() } };
+
+/** 検索のボタンのキーボードのフォーカス。Tab でコメントのボタンから検索のボタンへ移り、マーカーの色の輪とツールチップを出す */
+export const WithSearchFocus: Story = {
+  args: { onSearch: fn() },
+  play: ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>('button[aria-label="選んだ文字列で検索"]')?.focus({ focusVisible: true });
+  },
+};
+
+/** 検索のボタンを並べて、上に収まらない。2 つの丸を選んだ範囲の終了の下に出し、ツールチップは丸の下に出す */
+export const WithSearchBelow: Story = { args: { onSearch: fn(), anchor: { first: new DOMRect(120, 20, 220, 22), last: new DOMRect(120, 50, 160, 22) } } };
+
+/** 検索のボタンを並べて、幅 390px で選んだ範囲が右端に寄る。2 つの丸の幅（68px）を含めて画面の端から 8px の内側に収め、ツールチップを丸の右端に統一する */
+export const WithSearchNarrow: Story = { ...Narrow, args: { ...Narrow.args, onSearch: fn() } };

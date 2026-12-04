@@ -15,10 +15,16 @@ components:
         condition: '未読のまとまり V-2 で D-2 を変更した記録で、search の `f` が `{changed: 未読の変更あり}`'
         mock: MSW
         expected: '行が D-2 だけで、条件のチップが「変更: 未読の変更あり」'
+      - name: test_list_screen_when_comment_counts
+        case: 正常
+        summary: 返信を、そのスレッドが向けた項目のコメントの件数に数える
+        condition: D-1 への TH-1 と、レビュー中の D-1 への新規スレッド・TH-1 への返信・D-2 への案の選択の表
+        mock: MSW
+        expected: D-1 の行のコメントのマーカーが 2 件、D-2 の行にコメントのマーカーが無い
 notes:
   プリセットの保存と絞り込みの候補: "ドロワーの `presetSave` に、`hasOtherConditions`（`filters` に `tags` 以外の条件か文字の条件があるか）と `onSave`（`usePresetSave(tagExpr)`）を渡す（配る書き出しでは渡さない）。描いている間は、ドロワーに渡す `drawerGroups` の結果（タグの条件の `key` は `tags`）と、`apply(key, value)`（値を `filters[key]` に加えて `setFilters(…, {push: true})`。既にあれば何もしない。`tags` は `addTag`）を、後片付けつきの `useEffect` で `useFilterCandidatesStore` の `publish` に渡し、外したときに `clear` を呼ぶ。単体テスト `test_list_screen_when_candidates`（描いた後にストアの `groups` がドロワーと同じで、`apply('status', '保留')` で URL に `f.status=保留` が入り履歴が 1 つ増える。外すと `groups` が空）を追加する"
   お気に入り: '`useFavorites`（モジュール構成『use-favorites』）を使用し、表の列の先頭に `favoriteColumn(ids, toggle)` を加える。`only` が真なら絞り込みの後の行を `favoritesOnly` で絞り（カード・ボード・表のどれでも）、条件のチップと表に `onClearFavoritesOnly`（`clearOnly`）を指定する。表示形式がカードで `first` が真のときだけ、並べ替えたカードを `favoritesFirst` で先頭に並べ（ボードは並びを変えない）、その並びを `shown` と詳細の一覧の並びに使用する。`content` に `favorites`（`ids`）・`favoritesFirst`（`first`）・`onToggleFavorite`（`toggle`）を指定する。`disabled` を表の列（`favoriteColumn(ids, toggle, disabled)`）・ボードのカードの `favorite.disabled`・資料のカードの `favoritesDisabled` に指定する。単体テスト `test_list_screen_when_favorites`（カードでお気に入りが先頭、`favoritesOnly: true` でお気に入りだけとチップ「お気に入りのみ」が出る）を追加する'
-  コメントの件数: ボードのカードと表に指定する項目ごとのコメントの件数は、レビュー中の書き込みのうち `target` を持ち、案の選択（`isChoice`）でないものを数える（詳細パネルの件数と統一する）
+  コメントの件数: ボードのカードと表に指定する項目ごとのコメントの件数は、『comments』の `pendingCommentCounts` で数える（スレッドは `threadsQuery()` の結果を使用する。配る書き出しでは数えない）（詳細パネルの件数と統一する）
   案の選択のマーカー: ボードのカードと表に `chosen`（検討事項の ID の `Set`）を指定する。レビュー中の書き込みのうち案の選択（`isChoice`）の `target` と、記録の `user_choice` を持つ検討事項の ID を合わせる（要件 18）。`content` にも `chosen` を指定する。単体テスト `test_list_screen_when_chosen`（D-1 へのレビュー中の案の選択と `user_choice` を持つ D-2 の表で、D-1・D-2 の行に案の選択のマーカーがあり D-3 に無く、D-1 のコメントのマーカーが無い）を追加する
   開いている項目と一覧で場所を表示する: "表と資料のカードに `selectedId`（`search.id`）を指定する（ボードは今のまま開いているカードを強調する）。`useListOrderStore` の `locating` の `tab` がこの一覧の種類（`kind`）と同じで、`id` が `search.id` と同じ間だけ、描いた後（行・カードが変わるたび）の `useEffect` で、一覧の中の `[data-card=\"{ID}\"]`・`[data-id=\"{ID}\"]` のうち最初の要素を `scrollIntoView({block: \"nearest\", inline: \"nearest\"})` で画面に入れて `finishLocate()` を呼ぶ。要素が無いとき（絞り込みで除外されている）も `finishLocate()` を呼ぶ。別の種類の画面へ移るときは、search の更新が遷移として後から描かれ、移る前の一覧が先に描き直されるため、`tab` が異なる一覧は依頼に触らない（インターフェース定義『プレビューを開く』の制約「一覧で場所を表示する」。#759）。単体テスト `test_list_screen_when_locate`（`parametrize`: 表 / カード / ボードで A-3 を開いて `requestLocate('A-3', 'docs')` を呼ぶ。A-3 の行・カードの `scrollIntoView` が 1 回呼ばれ、`locating` が `null`。A-3 の行・カードが選択中の強調を持つ）と `test_list_screen_when_locate_other_tab`（`tab=decisions&id=A-3` の検討事項の一覧を描いたまま `requestLocate('A-3', 'docs')` を呼ぶと `locating` が残り、その後に `tab=docs` へ移ると資料の一覧が A-3 のカードを `scrollIntoView` して `locating` が `null`）を追加する"
 visibility: internal

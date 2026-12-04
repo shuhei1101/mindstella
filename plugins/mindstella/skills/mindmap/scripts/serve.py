@@ -200,6 +200,8 @@ EVENTS_PATH = "/api/events"
 # 画面の MindStella のセッションの状態と、画面からの再起動
 SESSION_PATH = "/api/session"
 SESSION_RESTART_PATH = "/api/session/restart"
+# 画面からのワークスペースの再オープン
+REOPEN_PATH = "/api/reopen"
 
 # 配信が画面を返却するパス（ワークスペースのパスの頭より後ろ）。画面の URL はこのパスで終わる
 PAGE_PATH = "/"
@@ -330,14 +332,36 @@ class SettingsHolder:
             return self._revision
 
 
+class SessionRevision:
+    """画面からの開き直しの回数。`event: session` のマーカーに混ぜ、`session.json` が変わらない開き直しでも通知する。"""
+
+    def __init__(self) -> None:
+        """回数を 0 にする。"""
+        self._count = 0
+        # 要求ごとのスレッドから触るため、触る間だけ取る鍵
+        self._guard = threading.Lock()
+
+    def bump(self) -> None:
+        """回数を 1 進める。"""
+        with self._guard:
+            self._count += 1
+
+    def current(self) -> int:
+        """今の回数を返却する。"""
+        with self._guard:
+            return self._count
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class SessionAccess:
-    """画面からの MindStella のセッションの操作。配信は『セッションの管理』を import せず、この 2 つだけを呼ぶ。"""
+    """画面からの MindStella のセッションの操作。配信は『セッションの管理』を import せず、この 3 つだけを呼ぶ。"""
 
     # ワークスペースの ID から、画面の MindStella のセッションの状態の応答を返却する
     status: Callable[[str], dict[str, Any]]
     # ワークスペースの ID・切り替え先のアカウント・会話を引き継ぐかから、契機 api で再起動を依頼してステータスコードと応答を返却する（ApiError を送信する）
     restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, Any]]]
+    # ワークスペースの ID から、開き直して `{id, reopened, closed}` を返却する（ApiError を送信する）
+    reopen: Callable[[str], dict[str, Any]]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -367,6 +391,8 @@ class ServeContext:
     state_root: Path | None = None
     # 画面からの MindStella のセッションの操作（None なら状態は none、再起動は 404）
     sessions: SessionAccess | None = None
+    # 画面からの開き直しの回数（`event: session` のマーカーに混ぜる）
+    session_revision: SessionRevision = field(default_factory=SessionRevision)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -721,6 +747,8 @@ class PreviewEndpoint:
             return await _call(
                 lambda: session_restart_response(context, origin=origin, body=restart_body)
             )
+        if path == REOPEN_PATH:
+            return await _call(lambda: reopen_response(context, origin=origin))
         if path == EDITS_SAVE_PATH:
             return await _call(lambda: edits_save_response(context, origin=origin))
         if path == EDITS_PATH:
@@ -1192,6 +1220,7 @@ def session_response(context: ServeContext) -> Response:
             "warnings": [],
             "account": None,
             "specified_account": None,
+            "closed": False,
         }
     else:
         try:
@@ -1238,6 +1267,31 @@ def session_restart_response(context: ServeContext, *, origin: str | None, body:
     )
 
 
+def reopen_response(context: ServeContext, *, origin: str | None) -> Response:
+    """送信元を確認し、画面からワークスペースを開き直す。開き直したら `event: session` を送信する契機を作る。"""
+    # 別のサイトからの依頼
+    if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
+        return problem_response(HTTPStatus.FORBIDDEN, "送り元が合いません")
+    # 画面からのセッションの操作を持たない
+    if context.sessions is None:
+        return _stage_problem(
+            ApiError(HTTPStatus.NOT_FOUND, "workspace", "配っていないワークスペースです")
+        )
+    try:
+        reply = context.sessions.reopen(context.workspace_id)
+    except ApiError as error:
+        return _stage_problem(error)
+    # 開き直した: session.json の有無に依らず画面へ通知する
+    if reply.get("reopened"):
+        context.session_revision.bump()
+    return Response(
+        status=HTTPStatus.OK,
+        content_type=JSON_TYPE,
+        headers={"Cache-Control": "no-store"},
+        body=json.dumps(reply, ensure_ascii=False).encode("utf-8"),
+    )
+
+
 def _restart_request(body: bytes) -> tuple[str | None, bool | None] | None:
     """再起動の本文から account と resume を取り出す。空の本文は両方 None、型が誤りなら None を返却する。"""
     if not body.strip():
@@ -1269,7 +1323,7 @@ def _stage_problem(error: ApiError) -> Response:
 
 
 def _session_signature(context: ServeContext) -> Callable[[], str] | None:
-    """`session.json` の更新日時と大きさを返却する関数を作る。状態のフォルダが無ければ None。"""
+    """`session.json` の更新日時と大きさに開き直しの回数をつないだマーカーを返却する関数を作る。状態のフォルダが無ければ None。"""
     if context.state_root is None:
         return None
     path = state.workspace_dir(context.state_root, context.workspace_id) / state.SESSION_FILE
@@ -1278,9 +1332,10 @@ def _session_signature(context: ServeContext) -> Callable[[], str] | None:
         """session.json のマーカー（無ければ `-`）。"""
         try:
             stat = path.stat()
+            mark = f"{stat.st_mtime_ns}:{stat.st_size}"
         except OSError:
-            return "-"
-        return f"{stat.st_mtime_ns}:{stat.st_size}"
+            mark = "-"
+        return f"{mark}|reopen:{context.session_revision.current()}"
 
     return _signature
 

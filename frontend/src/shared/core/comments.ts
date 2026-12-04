@@ -85,9 +85,17 @@ export const pendingThreads = ({ items, filter, tag }: { items: readonly ReviewI
   return items.filter((item) => item.thread === null && !isChoice(item));
 };
 
-/** 項目に向けたスレッドの件数（状態を問わない）と、レビュー中の新規スレッドの件数の和。返信と案の選択は数えない */
-export const itemThreadCount = ({ threads, pending, id }: { threads: readonly Thread[]; pending: readonly ReviewItem[]; id: string }): number =>
-  threads.filter((thread) => thread.target === id).length + pending.filter((item) => item.thread === null && !isChoice(item) && item.target === id).length;
+/** 項目ごとのレビュー中の書き込みの件数。新規スレッドは target、返信はそのスレッドの target の項目へ数え、案の選択は数えない */
+export const pendingCommentCounts = ({ pending, threads }: { pending: readonly ReviewItem[]; threads: readonly Thread[] }): Record<string, number> => {
+  const targets = new Map(threads.map((thread) => [thread.id, thread.target]));
+  const result: Record<string, number> = {};
+  for (const item of pending) {
+    if (isChoice(item)) continue;
+    const target = item.thread === null ? item.target : targets.get(item.thread);
+    if (typeof target === "string") result[target] = (result[target] ?? 0) + 1;
+  }
+  return result;
+};
 
 /** レビュー中の書き込みが、クローズのスレッドへの返信か（スレッドが見つからなければ偽） */
 export const isBlockedReply = ({ item, threads }: { item: ReviewItem; threads: readonly Thread[] }): boolean => {

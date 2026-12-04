@@ -69,3 +69,21 @@ export const NarrowExpanded: Story = {
     await expect(within(canvasElement).getByRole("button", { name: "通知を折りたたむ" })).toHaveAttribute("aria-expanded", "true");
   },
 };
+
+/** 開き直しに失敗した理由（project-index の標準エラー） */
+const REOPEN_ERROR = "project-index が配信元の行を変更できませんでした（project-index: connection refused 127.0.0.1:8770）。";
+
+/** ワークスペースがクローズしている。錠のマーカーと「クローズしています」と「開き直す」のボタンを出す */
+export const Closed: Story = { args: { status: { kind: "closed", reopening: false, error: null } } };
+
+/** 「開き直す」を押してから応答までの間。ボタンを押せなくし、回るマーカーと「開き直し中」。続けて押しても依頼は 1 件だけ */
+export const Reopening: Story = { args: { status: { kind: "closed", reopening: true, error: null } } };
+
+/** 開き直しに失敗した。理由と「ワークスペースはクローズしたままです。」を出し、「開き直す」のボタンを残す */
+export const ReopenFailed: Story = { args: { status: { kind: "closed", reopening: false, error: REOPEN_ERROR } } };
+
+/** 幅 390px でクローズしている。見出しと本文を 1 行に折りたたみ、開閉のボタンと「開き直す」のボタンを右に残す */
+export const ClosedNarrow: Story = { ...Narrow, args: { status: { kind: "closed", reopening: false, error: null } } };
+
+/** 幅 390px で開き直しに失敗した。理由を 1 行に折りたたみ、「開き直す」のボタンを押し出さない */
+export const ReopenFailedNarrow: Story = { ...Narrow, args: { status: { kind: "closed", reopening: false, error: REOPEN_ERROR } } };

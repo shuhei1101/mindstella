@@ -12,7 +12,7 @@ scenarios:
       - name: project-index の配信元への登録
         description: Mock にしない。project-index の接続先（`PROJECT_INDEX_PORT`）は「依存が揃った環境」で起動した project-index を指し、`create_workspace` がワークスペースを配信元の行として登録して、記録が `search_docs`・`write_docs`・`trace_related` で読み書きできる状態になる
       - name: 再生する手順
-        description: '起動のコマンドが呼ぶ API と同じ操作の `create_workspace` → SessionStart のフック（起動）→ 起動と再開の `pending`・`threads`（取り込み待ちが無い）→ 利用者のコメントの送信 → コメントの取り込みの `threads`・`thread` → 記録の使い分けの `search_docs`（`group_by: tags`）・`next_id`・`write_docs`（決定済みの検討事項 D-1・未決定の検討事項 D-2・D-2 を `for` の種類の `related` で指す作業 T-1・会話ログを 1 回で）→ `commit` → `reply`（変えた項目の ID と差分のリンク）→ `set_thread_status`・`update_thread`（クローズにして取り込み済み）→ `new_thread`（追加した検討事項 D-2 の通知）→ プレビューの URL の取得'
+        description: '起動のコマンドが呼ぶ API と同じ操作の `create_workspace` → SessionStart のフック（起動）→ 起動と再開の `pending`・`threads`（取り込み待ちが無い）→ 利用者のコメントの送信 → コメントの取り込みの `threads`・`thread` → 記録の使い分けの `search_docs`（`group_by: tags`）・`next_id`・`write_docs`（決定済みの検討事項 D-1・未決定の検討事項 D-2・D-2 を `for` の種類の `related` で指す作業 T-1・会話ログを 1 回で）→ `reply`（変えた項目の ID と差分のリンク）→ `set_thread_status`・`update_thread`（クローズにして取り込み済み）→ `commit`（スレッドごとの作業の途中の commit）→ `new_thread`（追加した検討事項 D-2 の通知）→ `commit`（手番を返す直前の commit）→ プレビューの URL の取得'
         notes: '`create_workspace` には、空のワークスペースのフォルダと、進め方の文書・追加の MCP・プラグインの指定なし（どれも空）を渡す。コメントの本文は `ログインはメールとパスワードにする。SSO をいつ入れるかは決めていない`。D-1 は選ばれた案を採用にして決定済みで追加し、D-2 は案 A・B と推奨のマーカー A を持つ未決定で追加する'
     flow: |-
       ```mermaid
@@ -23,7 +23,7 @@ scenarios:
         P1 -->|スレッドの一覧の「新規スレッド」でコメントを書き、まとめて送信する| A1([コメントを選んで送信する:正常シナリオ])
         A1 -->|MindStella のセッションにコメントの通知が入力される| I1([コメントの取り込み:正常シナリオ])
         I1 -->|コメントを記録の種類に振り分ける| R1([記録の使い分け:正常シナリオ])
-        R1 -->|commit して変えた項目の ID を返信し、クローズにして、追加した検討事項を通知する| N1([AIがスレッドの作成:正常シナリオ（検討事項と回答の通知）])
+        R1 -->|変えた項目の ID を返信してクローズにしてから commit し、追加した検討事項を通知して手番を返す直前に commit する| N1([AIがスレッドの作成:正常シナリオ（検討事項と回答の通知）])
         N1 --> DONE([コメントから記録が追加され、回答の要る検討事項が通知された状態])
 
         click L1 "id:SC-489-41#scenarios[正常シナリオ]"
@@ -47,6 +47,7 @@ scenarios:
       - ワークスペースの直下には `.mindstella/` と `README.md` だけがある
       - サーバーが配るプレビューの記録が、最後の編集を含んでいる
       - '`check` が問題を 0 件で返す'
+      - サーバーが配るプレビューの記録に、送信したコメントのスレッドの AI の返信と報告のスレッドと、`added` が D-1・D-2・T-1 の書き換えのまとまりがある
     test: test_normal_when_new_discussion
   - name: 正常シナリオ（続きから再開）
     setup:
@@ -116,7 +117,7 @@ scenarios:
   - name: 正常シナリオ（画面から送信した回答を取り込む）
     setup:
       - name: Mock
-        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、SessionStart のフック（起動）・プレビューの URL の取得・コメントの取り込みの `threads`・`thread`・記録の使い分けの `adopt` と `next_id`・`write_docs`・`commit`・`reply`・`set_thread_status`・`update_thread`・`new_thread` を、決めた引数で再生する。コメントを溜めて送信するのは実際のブラウザで、サーバーが配るプレビューの詳細パネルとコメントの一覧から行う。起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
+        description: モデル（エージェントフローを読む Claude）を呼ばない。起動のコマンドの代わりに MindStella の MCP サーバーを立て、MindStella と project-index の MCP にクライアントでつなぎ、SessionStart のフック（起動）・プレビューの URL の取得・コメントの取り込みの `threads`・`thread`・記録の使い分けの `adopt` と `next_id`・`write_docs`・`reply`・`set_thread_status`・`update_thread`・`commit`・`new_thread`・`commit` を、決めた引数で再生する。コメントを溜めて送信するのは実際のブラウザで、サーバーが配るプレビューの詳細パネルとコメントの一覧から行う。起動のコマンドそのものは単一ユースケース『端末から起動する』で確かめる
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている。テストごとの一時の端末の設定で project-index を起動し、ワークスペースのフォルダが配信元の行に載って配信されている
       - name: 未決定の検討事項と資料を持つワークスペース
@@ -133,7 +134,7 @@ scenarios:
         A2 -->|コメントのボタンから一覧を開き、レビュー中を確かめる入口を押す| A3([コメントを選んで送信する:正常シナリオ])
         A3 -->|MindStella のセッションにコメントの通知が入力される| I1([コメントの取り込み:正常シナリオ（検討事項への回答と箇所への意見）])
         I1 -->|スレッドごとに記録の種類に振り分ける| R1([記録の使い分け:正常シナリオ])
-        R1 -->|反映した回答を通知する| N1([AIがスレッドの作成:正常シナリオ（検討事項と回答の通知）])
+        R1 -->|返信してクローズにしてから commit し、反映した回答を通知して手番を返す直前に commit する| N1([AIがスレッドの作成:正常シナリオ（検討事項と回答の通知）])
         N1 --> DONE([送信したコメントで D-1 が決まり、A-1 が言い換えられ、反映した回答が通知された状態])
 
         click L1 "id:SC-489-41#scenarios[正常シナリオ]"

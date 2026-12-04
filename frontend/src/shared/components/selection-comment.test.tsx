@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
@@ -23,8 +23,44 @@ describe("SelectionComment", () => {
   test("selection_comment_when_below", () => {
     // 準備と実行
     render(<SelectionComment anchor={{ first: rect(62), last: rect(82) }} area={area} onOpen={vi.fn()} onClose={vi.fn()} />);
-    const button = screen.getByRole("button", { name: "選んだ箇所にコメント" });
+    const group = screen.getByRole("group", { name: "選んだ箇所の操作" });
     // 検証
-    expect(Number.parseFloat(button.style.top)).toBeGreaterThanOrEqual(82 + 20);
+    expect(Number.parseFloat(group.style.top)).toBeGreaterThanOrEqual(82 + 20);
+  });
+
+  // 検索のボタンを並べて押す（正常系）
+  test.each([
+    { name: "with_search", withSearch: true, buttons: ["選んだ箇所にコメント", "選んだ文字列で検索"], press: "選んだ文字列で検索", searchCalls: 1, openCalls: 0 },
+    { name: "without_search", withSearch: false, buttons: ["選んだ箇所にコメント"], press: "選んだ箇所にコメント", searchCalls: 0, openCalls: 1 },
+  ])("selection_comment_when_search: $name", async ({ withSearch, buttons, press, searchCalls, openCalls }) => {
+    // 準備
+    const onOpen = vi.fn();
+    const onSearch = vi.fn();
+    render(<SelectionComment anchor={{ first: rect(300), last: rect(320) }} area={area} onOpen={onOpen} onSearch={withSearch ? onSearch : undefined} onClose={vi.fn()} />);
+    const group = screen.getByRole("group", { name: "選んだ箇所の操作" });
+    const shown = within(group).getAllByRole("button");
+    // 実行
+    await userEvent.click(within(group).getByRole("button", { name: press }));
+    // 検証
+    expect(shown.map((button) => button.getAttribute("aria-label"))).toEqual(buttons);
+    expect(onSearch).toHaveBeenCalledTimes(searchCalls);
+    expect(onOpen).toHaveBeenCalledTimes(openCalls);
+  });
+
+  // Tab で検索のボタンへ移り、Esc で閉じる（正常系）
+  test("selection_comment_when_search_keyboard", async () => {
+    // 準備
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<SelectionComment anchor={{ first: rect(300), last: rect(320) }} area={area} onOpen={vi.fn()} onSearch={vi.fn()} onClose={onClose} />);
+    screen.getByRole("button", { name: "選んだ箇所にコメント" }).focus();
+    // 実行
+    await user.tab();
+    const search = screen.getByRole("button", { name: "選んだ文字列で検索" });
+    const focused = document.activeElement === search;
+    await user.keyboard("{Escape}");
+    // 検証
+    expect(focused).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

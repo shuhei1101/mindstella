@@ -3,17 +3,17 @@ title: MindStellaのセッションの状態のバー
 implementation: frontend/src/shared/components/session-status-banner.tsx#SessionStatusBanner
 story: Shared/SessionStatusBanner
 status: planned
-lead: トップバーの下に、MindStella のセッションの再起動の途中・再起動の失敗と理由・追加の MCP とプラグインの記録が無い警告を出すバー。自動では閉じない。
+lead: トップバーの下に、MindStella のセッションの再起動の途中・再起動の失敗と理由・追加の MCP とプラグインの記録が無い警告・ワークスペースのクローズと開き直しのボタンを出すバー。自動では閉じない。
 test_file: tests/integration/storybook_react/test_session_status_banner_stories.py
 args:
   - name: status
     type: object
     required: true
-    description: 出す状態。`kind` で出し分ける（`running`：出さない、`restarting`：再起動の途中、`failed`：再起動の失敗、`launch_record_missing`：記録が無い警告）。使う側が『画面の MindStella のセッションの状態』の応答から組み立てる
+    description: 出す状態。`kind` で出し分ける（`running`：出さない、`restarting`：再起動の途中、`failed`：再起動の失敗、`launch_record_missing`：記録が無い警告、`closed`：ワークスペースのクローズ）。使う側が『画面の MindStella のセッションの状態』の応答から組み立てる
   - name: status.kind
     type: enum
     required: true
-    choices: running・restarting・failed・launch_record_missing
+    choices: running・restarting・failed・launch_record_missing・closed
     description: 状態の種類
   - name: status.waiting
     type: integer
@@ -32,6 +32,18 @@ args:
     enabled_when: '`kind` が `failed` のとき'
     default: 'false'
     description: 「再起動」を押してから起動中に戻るまでの間か。真の間はボタンを押せなくし「再起動中」と回るマーカーを出す
+  - name: status.reopening
+    type: boolean
+    required: false
+    enabled_when: '`kind` が `closed` のとき'
+    default: 'false'
+    description: 「開き直す」を押してから『画面からのワークスペースの再オープン』の応答までの間か。真の間はボタンを押せなくし「開き直し中」と回るマーカーを出す
+  - name: status.error
+    type: string
+    required: false
+    enabled_when: '`kind` が `closed` のとき'
+    default: なし（失敗していない）
+    description: 前回の開き直しに失敗した理由（応答の `detail`）。あるときは見出しを「開き直せませんでした」にし、理由と「ワークスペースはクローズしたままです。」を折り返して全文を出す
 events:
   - name: 再起動
     when: 「再起動」を押したとき
@@ -41,6 +53,10 @@ events:
     when: 記録が無い警告の閉じるボタンを押したとき
     value: '`onClose()`'
     description: 使う側が警告を隠す。その MindStella のセッションの間は再表示しない
+  - name: 開き直す
+    when: クローズの「開き直す」を押したとき
+    value: '`onReopen()`'
+    description: 使う側が『画面からのワークスペースの再オープン』を呼び、応答まで `reopening` を真にする。開き直したら、使う側が『画面の MindStella のセッションの状態』を取得し直して `status` を組み立て直し、失敗したら `error` に理由を入れる
 states:
   - name: Restarting
     description: 再起動の途中。回るマーカーと「MindStella のセッションを再起動しています」
@@ -68,11 +84,28 @@ states:
     description: 幅 390px で本文の全文を開いた。見出しと本文を折り返し、開閉のボタンで 1 行に戻す
     notes:
       見せ方: Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す
+  - name: Closed
+    description: ワークスペースがクローズしている。錠のマーカー、見出し「クローズしています」、本文「送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。」、右に「開き直す」
+  - name: Reopening
+    description: 「開き直す」を押した後。ボタンを押せなくし、回るマーカーと「開き直し中」。続けて押しても依頼は 1 件だけ
+  - name: ReopenFailed
+    description: 開き直しに失敗した。警告のマーカー、見出し「開き直せませんでした」、理由と「ワークスペースはクローズしたままです。」、右に「開き直す」を残す
+  - name: ClosedNarrow
+    description: 幅 390px でクローズしている。見出しと本文を 1 行に折りたたみ、開閉のボタンと「開き直す」のボタンを右に残す
+    viewport: mobile
+    notes:
+      見せ方: Storybook の画面幅を 390px にして見せる
+  - name: ReopenFailedNarrow
+    description: 幅 390px で開き直しに失敗した。理由を 1 行に折りたたみ、「開き直す」のボタンを押し出さない
+    viewport: mobile
+    notes:
+      見せ方: Storybook の画面幅を 390px にして見せる
 accessibility:
   rules:
     - 再起動の途中は `role="status"`、失敗と警告は `role="alert"` を付け、出たときに読み上げる
     - マーカー（警告のアイコン・回るマーカー）に加えて見出しと本文の文言で伝え、色だけに頼らない
     - 閉じるボタンの読み上げ名を「警告を閉じる」にする
+    - クローズは `role="status"`、開き直しの失敗は `role="alert"` を付ける
 refs:
   - to: CMP-489-20
     type: references
@@ -86,6 +119,9 @@ refs:
   - to: IF-733-2
     type: references
     when: 『画面からの MindStella のセッションの再起動』の仕様を確かめるとき
+  - to: IF-603-1
+    type: references
+    when: 『画面からのワークスペースの再オープン』の仕様を確かめるとき
 visibility: internal
 uses:
   - component: CMP-775-1#

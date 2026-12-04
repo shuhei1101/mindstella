@@ -1,0 +1,70 @@
+# 結合テスト（commit 181af950 で、サーバー.mark.md・プレビュー.mark.md の実行範囲の表のテストを実行）
+
+## TL-3: $ python3 -m pytest tests/integration/plugin/test_agent_flows.py tests/integration/server/test_comments_send.py tests/integration/server/test_comments_send_now.py tests/integration/server/test_commit.py tests/integration/server/test_new_thread.py tests/integration/server/test_preview_reopen.py tests/integration/server/test_preview_session.py tests/integration/server/test_reopen_workspace.py tests/integration/server/test_reply.py tests/integration/server/test_session_events.py tests/integration/server/test_set_thread_status.py tests/integration/server/test_thread.py tests/integration/server/test_thread_seen.py tests/integration/server/test_thread_status_update.py tests/integration/server/test_threads.py tests/integration/server/test_threads_read.py tests/integration/server/test_update_thread.py tests/integration/server/test_workspace_status.py 
+........................................................................ [ 50%]
+......................................................................   [100%]
+142 passed in 202.34s (0:03:22)
+TL-3 exit 0
+
+## TL-4 並列: $ python3 -m pytest -m 'not serial_integration' -n 4 --dist loadfile tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_diagram_viewer_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_workspace_settings_screen.py tests/integration/storybook_react/test_diff_minimap_stories.py tests/integration/storybook_react/test_html_body_diff_stories.py tests/integration/storybook_react/test_html_body_frame_stories.py tests/integration/storybook_react/test_selection_comment_stories.py tests/integration/storybook_react/test_session_status_banner_stories.py tests/integration/storybook_react/test_term_tip_stories.py tests/integration/storybook_react/test_topbar_stories.py 
+
+page = <Page url='http://127.0.0.1:44833/iframe.html?id=shared-termtip--shrunk&viewMode=story'>
+open_story = <function open_story.<locals>._open at 0x7076b62d00e0>
+
+    def test_shrunk(page: Page, open_story: OpenStory) -> None:
+        """上下どちらにも収まらない。広い側（上）に出して、マーカーとの 6px と画面の端の 8px を除いた高さに縮め、下端をマーカーに留め、中をスクロールする（正常系）。"""
+        # 準備（マーカーの位置は描くときの画面の高さで決定するので、高さを変えてから開く）
+        page.set_viewport_size(SHORT_SIZE)
+        # 実行
+        _open_tip(open_story, "shared-termtip--shrunk")
+        # 検証
+        box: dict[str, Any] = page.evaluate(READ_BOX_SCRIPT)
+>       assert box["bottom"] == pytest.approx(box["markTop"] - TIP_GAP_PX, abs=POSITION_TOLERANCE_PX)
+E       assert 274.390625 == 271.390625 ± 2
+E         
+E         comparison failed
+E         Obtained: 274.390625
+E         Expected: 271.390625 ± 2
+
+tests/integration/storybook_react/test_term_tip_stories.py:174: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_wide_table_scrolls_inside[chromium]
+FAILED tests/integration/storybook_react/test_term_tip_stories.py::test_many[chromium]
+FAILED tests/integration/storybook_react/test_term_tip_stories.py::test_shrunk[chromium]
+3 failed, 957 passed in 373.77s (0:06:13)
+TL-4 並列 exit 1
+
+## TL-4 直列: $ python3 -m pytest -m serial_integration tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_diagram_viewer_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_workspace_settings_screen.py tests/integration/storybook_react/test_diff_minimap_stories.py tests/integration/storybook_react/test_html_body_diff_stories.py tests/integration/storybook_react/test_html_body_frame_stories.py tests/integration/storybook_react/test_selection_comment_stories.py tests/integration/storybook_react/test_session_status_banner_stories.py tests/integration/storybook_react/test_term_tip_stories.py tests/integration/storybook_react/test_topbar_stories.py 
+.                                                                        [100%]
+1 passed, 960 deselected in 15.95s
+TL-4 直列 exit 0
+
+# 並列の実行で落ちた件の確認（並列の実行ごとに落ちる件が変わり、単独では全て合格する。描いた位置・高さの測定が並列の負荷で揺れる）
+
+## 単独の再実行: $ python3 -m pytest tests/integration/preview/test_spa_thread_screen.py::test_wide_table_scrolls_inside tests/integration/storybook_react/test_term_tip_stories.py::test_many tests/integration/storybook_react/test_term_tip_stories.py::test_shrunk
+3 passed in 9.53s
+
+## TL-4 並列（2 回目）: $ python3 -m pytest -m 'not serial_integration' -n 4 --dist loadfile tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_decisions_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_diagram_viewer_screen.py tests/integration/preview/test_spa_docs_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_overview_screen.py tests/integration/preview/test_spa_records_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_tasks_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/preview/test_spa_workspace_settings_screen.py tests/integration/storybook_react/test_diff_minimap_stories.py tests/integration/storybook_react/test_html_body_diff_stories.py tests/integration/storybook_react/test_html_body_frame_stories.py tests/integration/storybook_react/test_selection_comment_stories.py tests/integration/storybook_react/test_session_status_banner_stories.py tests/integration/storybook_react/test_term_tip_stories.py tests/integration/storybook_react/test_topbar_stories.py 
+        # 先頭を並びの上端に合わせる。その位置が一番下を超えるときは一番下まで送信する
+        placed = latest.evaluate(
+            """(article) => {
+              const list = article.closest('ol');
+              const offset = article.getBoundingClientRect().top - list.getBoundingClientRect().top;
+              return offset < 40 || list.scrollTop >= list.scrollHeight - list.clientHeight - 1;
+            }"""
+        )
+>       assert placed
+E       assert False
+
+tests/integration/preview/test_spa_thread_screen.py:474: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest[chromium]
+1 failed, 959 passed in 361.06s (0:06:01)
+TL-4 並列（2 回目） exit 1
+
+## 並列で落ちた 4 件を単独で 5 回: $ python3 -m pytest tests/integration/preview/test_spa_thread_screen.py::test_open_latest tests/integration/preview/test_spa_thread_screen.py::test_wide_table_scrolls_inside tests/integration/storybook_react/test_term_tip_stories.py::test_many tests/integration/storybook_react/test_term_tip_stories.py::test_shrunk
+4 passed in 10.19s
+4 passed in 10.04s
+4 passed in 10.48s
+4 passed in 10.33s
+4 passed in 10.59s

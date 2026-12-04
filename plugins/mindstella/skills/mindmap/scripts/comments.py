@@ -59,6 +59,7 @@ from threads import (
     UserPostInput,
     append_user_posts,
     load_threads,
+    public_view,
 )
 
 logger = logging.getLogger(__name__)
@@ -796,8 +797,9 @@ def _destination_reason(
 
 
 def _find_thread(threads: list[Thread], thread_id: str) -> Thread | None:
-    """ID のスレッドを返却する（無ければ None）。"""
-    return next((thread for thread in threads if thread.id == thread_id), None)
+    """ID のスレッドを利用者の画面に出す範囲（`public_view`）で返却する（無いか公開していなければ None）。"""
+    found = next((thread for thread in threads if thread.id == thread_id), None)
+    return None if found is None else public_view(found)
 
 
 def _closed_reason(thread: Thread) -> str | None:

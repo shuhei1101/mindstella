@@ -21,12 +21,18 @@ export const DiffMinimap = ({ shown, children, initialScrollTop, onBodyScroll }:
   }, [shown]);
   // 利用者が動かすまで、本文が描き直されても位置を戻し続ける（ライブラリや図の読み込みで本文は後から伸び縮みする）
   const restoring = useRef(initialScrollTop !== undefined);
+  // 直前に戻した位置（代入した後に読んだ値。本文が短いときはブラウザが詰めた値）と、戻すのをやめる処理
+  const restored = useRef<number | null>(null);
+  const stopRestoring = useRef<() => void>(() => undefined);
   useEffect(() => {
     const element = body.current;
     const outer = frame.current;
     if (initialScrollTop === undefined || element === null || outer === null) return undefined;
     const restore = (): void => {
+      // やめた後に届いた通知では戻さない
+      if (!restoring.current) return;
       element.scrollTop = initialScrollTop;
+      restored.current = element.scrollTop;
     };
     const resized = new ResizeObserver(restore);
     const watchChildren = (): void => {
@@ -42,6 +48,7 @@ export const DiffMinimap = ({ shown, children, initialScrollTop, onBodyScroll }:
       outer.removeEventListener("pointerdown", stop);
       outer.removeEventListener("keydown", stop);
     };
+    stopRestoring.current = stop;
     mutated.observe(element, { childList: true, subtree: true });
     outer.addEventListener("wheel", stop, { passive: true });
     outer.addEventListener("pointerdown", stop);
@@ -58,7 +65,12 @@ export const DiffMinimap = ({ shown, children, initialScrollTop, onBodyScroll }:
     <div ref={frame} className="panel-scroll">
       {/* 本文のスクロール領域。中にフォーカスできる要素が無くてもキーボードで送信できるようにする */}
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
-      <div ref={body} tabIndex={0} role="region" aria-label="詳細の本文" className="panel-body overflow-y-auto" onScroll={(event) => { if (!restoring.current) onBodyScroll?.(event.currentTarget.scrollTop); }}>
+      <div ref={body} tabIndex={0} role="region" aria-label="詳細の本文" className="panel-body overflow-y-auto" onScroll={(event) => {
+          const { scrollTop } = event.currentTarget;
+          // 戻した位置と違う: wheel・pointerdown・keydown を伴わずに動かされたので、位置を戻すのをやめる（#791）
+          if (restoring.current && restored.current !== null && scrollTop !== restored.current) stopRestoring.current();
+          if (!restoring.current) onBodyScroll?.(scrollTop);
+        }}>
         {children}
       </div>
     </div>
