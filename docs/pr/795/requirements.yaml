@@ -93,3 +93,6 @@ scope_out:
   - item: 資料の上（詳細パネルの見出し）のコメントのボタンの削除（#735 のやりたいこと No 3）
     reason: '#735 の本文で #755 へ移した項目で、この束の終了の条件に含まれない'
     plan: '#755'
+  - item: '詳細パネルの画面の検出のうち、この作業 PR が変えていない要素のもの: 案のカードの切れた文字に全文を出す手段が無い（clipped-text-without-full-text）・スマホ幅で詳細パネルの固定の領域が画面の高さを占める（fixed-area-height）・題が空の項目の見出しが空（empty-heading）'
+    reason: 実装した画面の撮影（ストーリー `features-detail-detailpanelscreen--long-text`・`--many`・`--over-limit`・`--empty`）で detect_screen_issues が返したもので、この束の変更（コメントの件数のバッジ）の要素ではない
+    plan: 未定
