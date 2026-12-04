@@ -177,10 +177,36 @@ scenarios:
     notes:
       一致の判定: 検索の文字と絞り込みの値の名前を、項目の検索と同じく NFKC と大文字小文字をそろえて比べ、値の名前が検索の文字で始まるものを候補にする。候補は開いている画面のドロワーの条件の値だけから作る
     test: test_normal_when_filter_value_matched
+  - name: 正常シナリオ（本文の選んだ文字列で検索する）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文に「保存先」を含む資料 A-1、タイトルに「保存先」を含む検討事項 D-2、どちらにも含まないタスク T-1
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: A-1 の詳細パネルで、本文の「保存先」を選ぶ
+        P-->>U: 選んだ範囲の始まりの上に、コメントのボタンと検索のボタン
+        U->>P: 検索のボタンを押す
+        P-->>U: 「保存先」を入れた全体の検索と、D-2・A-1 の結果
+      ```
+    expected:
+      - 全体の検索が開き、入力欄が「保存先」で、結果に D-2 と A-1 があり、T-1 は無い
+      - URL の search params の `search`・`q` が「保存先」の検索を指す
+      - レビュー中のコメントが 0 件である
+    test: test_normal_when_searched_from_selection
 lead: 利用者が、トップバーの全体の検索で全ての種類の項目を ID・タイトル・本文で探し、結果からその項目のタブと詳細を開き、検索の文字と一致した絞り込みの値の候補から、その画面の絞り込みをオンにする単一ユースケース。
 issue: 5
 primary_actor: 利用者
-trigger: 利用者が検索のボタンを押すか、`Ctrl+K`（macOS は `Cmd+K`）を押す
+trigger: 利用者が検索のボタンを押すか、`Ctrl+K`（macOS は `Cmd+K`）を押すか、本文の文字列を選んで出る検索のボタンを押す
 preconditions:
   - ワークスペースに記録があり、サーバーがプレビューを配っている
 test_file: tests/e2e/単一ユースケース/test_item_search_view.py

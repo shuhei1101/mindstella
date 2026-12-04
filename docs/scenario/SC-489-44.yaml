@@ -166,5 +166,6 @@ notes:
     Markdown の本文と項目の値は `externalForm: true` の `<mdmark-comments>` で包み、選んだ箇所を `mdmark-comment-quote` の選んだ文とその前後の文字で受ける仕組みは PoC（#743）で成立を確かめた。本文の外は、見出しの帯・関係する項目・図の SVG・図の Raw の原文
 
     HTML の本文は sandbox の iframe に描き `<mdmark-comments>` の範囲外になるため、親の画面が枠の中の選択を読み、選んだ文とその前後の文字を同じ形式で求める（iframe の選択を親が読む仕組みは PoC（#215）で成立を確かめた）
+  検索のボタン: 入口には、コメントのボタンと並べて、選んだ文字列で全体の検索を開く検索のボタンを出す。検索の流れは単一ユースケース『項目を検索する』が持つ
 test_file: tests/e2e/単一ユースケース/test_selection_comment.py
 visibility: internal

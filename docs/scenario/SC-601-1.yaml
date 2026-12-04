@@ -9,7 +9,7 @@ stakeholders:
     interest: 終了した制作を再開するときに、クローズの前と同じ指定で MindStella のセッションを再作成できる。制作を削除するときに、前の試行で MindStella の側だけ削除済みでも、削除済みと判定して続けられる
   - name: 利用者
     interest: 削除したワークスペースの配信元の行と状態の記録が端末に残らず、Git で管理する記録のフォルダは消えない
-trigger: 外部のアプリが MindStella の API に、ワークスペースの再オープン（`POST /workspaces/{id}/reopen`）か削除（`DELETE /workspaces/{id}`）を依頼する
+trigger: 外部のアプリが MindStella の API に、ワークスペースの再オープン（`POST /workspaces/{id}/reopen`）か削除（`DELETE /workspaces/{id}`）を依頼する。または、利用者がクローズしたワークスペースの画面で開き直しのボタンを押す
 preconditions:
   - 常駐サーバーが起動している
   - 外部のアプリがワークスペースを作っている（単一ユースケース『外部のアプリから起動する』）
@@ -22,6 +22,7 @@ reading: |-
   | --- | --- |
   | 端末の起動のコマンド | 同じ MindStella の API を呼ぶので、外部のアプリを利用者に読み替える |
   | MindStella の MCP の再オープン・削除のツール | 外部のアプリを、MCP を呼んだセッションに読み替える |
+  | 画面の開き直しのボタン | 再オープンだけを、画面の配信の経路から同じ処理で呼ぶ。外部のアプリを、ボタンを押した利用者に読み替える |
 scenarios:
   - name: 正常シナリオ
     setup:
@@ -265,6 +266,69 @@ scenarios:
       - 外部のアプリが、ワークスペースが無いエラーを受け取っている
       - グローバルの設定のファイルと状態のフォルダが、依頼の前と同じ
     test: test_error_when_reopen_missing
+  - name: 正常シナリオ（画面から再度開く）
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない。サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: project-index
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 正常シナリオと同じくクローズした
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as 画面の配信の経路
+        participant WSM as ワークスペースの管理
+        participant PI as project-index
+
+        U->>P: クローズしたワークスペースの画面を開く
+        P->>SV: MindStella のセッションの状態を取得する
+        SV-->>P: クローズしている
+        P-->>U: クローズしていることと開き直しのボタン
+        U->>P: 開き直しのボタンを押す
+        P->>SV: 開き直しを依頼する
+        SV->>WSM: 再オープンを依頼する
+        WSM->>PI: 配信元の行を outside_read: true に戻す
+        SV-->>P: 再度開いた
+        P-->>U: クローズの表示を解除する
+      ```
+    expected:
+      - 'ワークスペースの配信元の行が `outside_read: true` になり、状態の取得が進行中を返却する'
+      - 画面からクローズしていることの表示と開き直しのボタンが消える
+    test: test_normal_when_reopened_from_screen
+  - name: 異常シナリオ（画面からの開き直しに失敗する）
+    setup:
+      - name: Mock
+        description: project-index（配信元の行の変更にエラーを返却する）。サーバーが配るプレビューを実際のブラウザで開く
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 正常シナリオと同じくクローズした
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as 画面の配信の経路
+        participant WSM as ワークスペースの管理
+        participant PI as project-index
+
+        U->>P: 開き直しのボタンを押す
+        P->>SV: 開き直しを依頼する
+        SV->>WSM: 再オープンを依頼する
+        WSM->>PI: 配信元の行を outside_read: true に戻す
+        PI-->>WSM: エラー
+        SV-->>P: project-index の失敗のエラー
+        P-->>U: 開き直せなかった理由
+      ```
+    expected:
+      - 画面に開き直せなかった理由が出て、クローズしていることの表示と開き直しのボタンが残る
+      - '配信元の行が `outside_read: false` のままで、状態がクローズ待ちのままである'
+    test: test_error_when_reopen_from_screen_failed
 refs:
   - SC-531-1#
   - SC-531-2#
