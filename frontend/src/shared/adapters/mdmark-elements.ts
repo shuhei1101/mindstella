@@ -1,6 +1,6 @@
 // mdmark の部品のカスタム要素（`<mdmark-view>`・`<mdmark-comments>`・`<mdmark-map>`・`<mdmark-table>`）に指定するプロパティとイベントの型
 // mdmark は配信の URL から実行時に読み込み npm の依存に無いため、mindstella が指定するものだけを mdmark の『API』の型に合わせて持つ
-import type { CSSProperties, ReactNode, Ref } from "react";
+import type { AriaRole, CSSProperties, ReactNode, Ref } from "react";
 
 /** `<mdmark-comments>` の `matchIgnore` に指定する記号（サーバーの `locations.py` の `MARK_CHARS` と同じ値） */
 export const COMMENT_MATCH_IGNORE = "*_~`\\|#>";
@@ -107,7 +107,7 @@ export type MdmarkTableAttributes = {
 };
 
 /** JSX の要素に共通で指定する属性 */
-type ElementBase<T extends HTMLElement = HTMLElement> = { ref?: Ref<T>; className?: string; style?: CSSProperties; key?: string; hidden?: boolean };
+type ElementBase<T extends HTMLElement = HTMLElement> = { ref?: Ref<T>; className?: string; style?: CSSProperties; key?: string; hidden?: boolean; role?: AriaRole };
 
 declare module "react" {
   // eslint-disable-next-line @typescript-eslint/no-namespace -- React の JSX の型の拡張
