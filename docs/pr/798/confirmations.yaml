@@ -5,3 +5,9 @@ confirmations:
     approver: shuhei1101
     commit: 7275c6f4
     thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4799883316
+  - topic: '#227 を除外する範囲'
+    decision: '#227（一時的なメモと、資料・メモのクローズ・再オープン・非表示）をこの作業 PR から丸ごと除外する（案 A）'
+    decided_by: reply
+    approver: shuhei1101
+    commit: 6c351c08
+    thread: https://github.com/shuhei1101/mindstella/pull/798#issuecomment-7412029634
