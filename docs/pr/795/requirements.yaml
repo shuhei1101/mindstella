@@ -71,11 +71,11 @@ docs:
     status: todo
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
-    change: スレッドの書き込みに未公開の状態を持たせる場合、threads.yaml のキーを反映する（#698。保存の形式はデータ設計で決める）
+    change: threads.yaml に公開のキー（スレッド・書き込み・状態の記録の `published` と、スレッドの `published_values`）を反映する（#698。ER 図『ワークスペース』のとおり）
     status: todo
   - page: plugins/mindstella/agent-flows/on-comment.yaml
     new: false
-    change: コメントの取り込みで、返信・報告のスレッドを書いた後に commit して公開する手順にする（#698）
+    change: コメントの取り込みで、返信・報告のスレッドを書いた後に commit して公開する手順にし、返信の差分のリンクを `#diff=next` で記載して途中の commit を省く（#698）
     status: todo
   - page: docs/guide/変更履歴.mark.md
     new: false

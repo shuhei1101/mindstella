@@ -47,7 +47,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-04T06:22:04.763197+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T06:39:23.038685+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP サーバーを新設しない。#698 の commit の手順はコメントの取り込みのエージェントフローの修正（ドキュメント修正）で扱う
