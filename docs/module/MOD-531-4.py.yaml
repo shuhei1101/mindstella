@@ -1039,7 +1039,7 @@ functions:
     process: |-
       1. `list_sessions(workspace_id, ctx)` と同じ判定で最後の MindStella のセッションの `status`・`last_error` を取る（無ければ `status` は `none`、`last_error` は `None`）
       2. 配信元の行を引き（`workspaces.find_workspace_row`）、`closed` を行がクローズ済みか（`workspaces.is_closed`。行が無ければ偽）にする
-         - `ProjectIndexError` の場合、行は無いものとして `closed` を偽にし、`warnings` に `SOURCE_UNREACHABLE` を加える
+         - `stage` が `source` の `ApiError`（project-index へつながらない）の場合、行は無いものとして `closed` を偽にし、`warnings` に `SOURCE_UNREACHABLE` を加える
       3. `waiting` を、手順 2 の行のフォルダ（`workspace_folder`）の取り込み待ちの利用者の書き込みの数（『スレッド』の `status_counts` の 2 つ目）にする
          - 行が無いか、スレッドが読めない（`SchemaMismatchError`）場合、0 にする
       4. MindStella のセッションがあり、状態のフォルダに追加の MCP・プラグインの記録が無ければ（`state.read_launch` が `None`）、`warnings` の先頭に `LAUNCH_RECORD_MISSING` を置く（それ以外は手順 2 の警告だけ）
@@ -1064,7 +1064,7 @@ functions:
       - name: test_screen_session_status_when_source_unreachable
         case: 正常
         summary: project-index へつながらなければ closed を偽にして警告を添える
-        condition: '`workspaces.find_workspace_row` が `ProjectIndexError` を送出する。`running` で `launch.json` が無い'
+        condition: '`workspaces.find_workspace_row` が `stage` が `source` の `ApiError` を送出する。`running` で `launch.json` が無い'
         mock: '`TmuxRunner`・`ProcessInspector`・`workspaces.find_workspace_row`'
         expected: '`closed` が偽、`waiting` が 0、`warnings` が `[launch_record_missing, source_unreachable]`'
   - name: _expand_account
