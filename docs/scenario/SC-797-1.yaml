@@ -1,0 +1,203 @@
+title: 画面でローカルルールを編集する
+lead: 利用者が、サーバーが配るプレビューの設定の画面で、ワークスペースだけの決まり（ローカルルール）を対象・決まり・出典の表で参照し、表の行の中で追加・修正・削除した編集を保存待ちに溜め、保存待ちのパネルからまとめて保存する単一ユースケース。
+issue: 797
+primary_actor: 利用者
+stakeholders:
+  - name: 利用者
+    interest: そのワークスペースで守らせたい決まりを、ファイルを開かずに画面で参照・編集できる。決まりごとに、何に適用するかとどこで決定したかを参照できる
+  - name: MindStella のセッション
+    interest: 利用者が画面で書き換えたローカルルールを、次の起動・再開の注入と、次に届いたコメント・案の選択の入力から受け取る
+trigger: 利用者が表示の設定のパネルの「設定を編集する」を押して設定の画面を開く
+preconditions:
+  - ワークスペースに記録があり、サーバーがプレビューを配っている
+  - 差分の表示をしていない
+success_guarantee: 保存した編集だけがローカルルールのファイル（`.mindstella/rules.yaml`）に書き込まれ、ファイルがスキーマに合う。全てのワークスペースに共通の決まりのファイルは書き換わらない。
+minimal_guarantee: 決まりが空の行は保存待ちに溜めない。スキーマに合わないローカルルールのファイルは画面から上書きしない。溜めた後にファイルが書き換わっていたときは、ファイルを書き換えず、保存待ちの編集を残して書き込めない理由を示す。
+frequency: 話し合いの合間に、守らせたいことを決めたとき・見直すとき
+priority: 中
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: '`.mindstella/rules.yaml` に、対象・決まり・出典を持つ決まり R1 と、決まりだけを持つ決まり R2 の 2 件'
+      - name: 共通の決まり
+        description: 全てのワークスペースに共通の決まりのファイルに、決まり C1 の 1 件
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        U->>P: 表示の設定のパネルの「設定を編集する」を押す
+        P->>SV: 記録とローカルルールと保存待ちの編集を読み込む
+        P-->>U: 設定の画面のローカルルールの表（R1・R2）
+        U->>P: 行を追加して対象・決まり・出典を入力し（R3）、R1 の決まりを書き換え、R2 を削除する
+        P->>SV: ローカルルールの編集を保存待ちに溜める
+        P-->>U: 変えた行にバッジ、トップバーに保存待ちの件数
+        U->>P: 保存待ちのパネルを開き、まとめて保存する
+        P->>SV: 保存する
+        SV->>WS: ローカルルールのファイルを R1・R3 の順で書き込み、保存待ちの編集を空にする
+        SV-->>P: 受け付けた
+        P-->>U: ローカルルールの表を R1・R3 にする
+      ```
+
+      <!-- /map -->
+    expected:
+      - 設定の画面のローカルルールの表に、R1・R2 がこの順に対象・決まり・出典の列で並び、共通の決まり C1 は出ない
+      - 保存する前は、保存待ちのパネルにローカルルールの追加・修正・削除の 3 件が並び、トップバーの件数が 3 である
+      - 保存した後、`.mindstella/rules.yaml` が R1（書き換えた決まりと元の対象・出典）と R3（入力した対象・決まり・出典）をこの順に持ち、R2 を持たず、スキーマに合う
+      - 共通の決まりのファイルの中身が、設定の画面を開く前と同じ
+      - 保存した後、保存待ちの編集が 0 件で、画面を再度開かずにローカルルールの表が R1・R3 になる
+    test: test_normal
+  - name: 正常シナリオ（ローカルルールのファイルが無い）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませ、`.mindstella/rules.yaml` を持たないワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        U->>P: 設定の画面を開く
+        P-->>U: ローカルルールの空の表示と、行を追加するボタン
+        U->>P: 行を追加して決まりだけを入力する（R1）
+        P->>SV: ローカルルールの編集を保存待ちに溜める
+        U->>P: 保存待ちのパネルでまとめて保存する
+        P->>SV: 保存する
+        SV->>WS: ローカルルールのファイルを作って R1 を書き込む
+        SV-->>P: 受け付けた
+      ```
+
+      <!-- /map -->
+    expected:
+      - 設定の画面を開いた直後、ローカルルールにまだ決まりが無いことを示す空の表示と、行を追加するボタンが出る
+      - 保存した後、`.mindstella/rules.yaml` があり、R1 の 1 件だけを持ち、スキーマに合う
+      - 保存した後、保存待ちの編集が 0 件である
+    test: test_normal_when_rules_file_missing
+  - name: 異常シナリオ（決まりが空）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: '`.mindstella/rules.yaml` に決まり R1 の 1 件'
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 行を追加し、対象だけを入力して決まりを空のままにする
+        P->>P: 入力の検証に失敗する
+        P-->>U: 決まりの入力の下に、決まりが要ることを出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - 決まりの入力の下に、決まりを入力する必要があることが出る
+      - 保存待ちの編集が 0 件で、トップバーに保存待ちの件数が出ない
+      - '`.mindstella/rules.yaml` の中身が、設定の画面を開く前と同じ'
+    test: test_error_when_rule_content_empty
+  - name: 異常シナリオ（ローカルルールのファイルがスキーマに合わない）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: '`.mindstella/rules.yaml` が、スキーマに無いキーを持つ決まりを持つ'
+        notes: 利用者がファイルを手で書き換えた状態
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 設定の画面を開く
+        P->>SV: ローカルルールを読み込む
+        SV-->>P: ファイルがスキーマに合わない箇所と理由
+        P-->>U: ローカルルールの場所に、読み込めないファイルのパスと理由を出し、追加・修正・削除の操作を出さない
+      ```
+
+      <!-- /map -->
+    expected:
+      - ローカルルールの場所に、`.mindstella/rules.yaml` のパスと、スキーマに合わない箇所と理由が出る
+      - ローカルルールの行を追加・修正・削除する操作が出ない
+      - 設定の画面のほかのまとまり（話し合い・関連・変更履歴・音声入力）は、今までどおり編集できる
+      - '`.mindstella/rules.yaml` の中身が、設定の画面を開く前と同じ'
+    test: test_error_when_rules_file_invalid
+  - name: 異常シナリオ（溜めた後にローカルルールのファイルが書き換わった）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: '`.mindstella/rules.yaml` に決まり R1 の 1 件'
+      - name: 保存待ちの編集
+        description: R1 の決まりを書き換える編集 1 件
+        notes: 溜めた後に、MindStella のセッションが書き込んだ形式でファイルに決まり R2 を追記する
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        U->>P: 保存待ちのパネルでまとめて保存する
+        P->>SV: 保存する
+        SV-->>P: ローカルルールのファイルは溜めた後に書き換わっている（何も書き込んでいない）
+        P-->>U: R1 の編集の行に、書き込めない理由を出す
+        U->>P: R1 の編集を取り消す
+        P->>SV: 保存待ちの編集を取り消す
+        P-->>U: ローカルルールの表を R1・R2 にする
+      ```
+
+      <!-- /map -->
+    expected:
+      - 最初の保存の後、`.mindstella/rules.yaml` が R1（書き換える前）・R2 を持ち、保存待ちの編集が 1 件のまま残る
+      - R1 の編集の行に、溜めた後にファイルが書き換わったため書き込めない理由が出る
+      - 取り消した後、保存待ちの編集が 0 件で、ローカルルールの表に R1・R2 が並ぶ
+    test: test_error_when_rules_file_changed_after_staged
+test_file: tests/e2e/単一ユースケース/test_local_rule_edit.py
+notes:
+  E2E の範囲: MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで操作し、ローカルルールのファイルと共通の決まりのファイルを読み込んで確認する。保存したローカルルールが注入と入力に入ることは、単一ユースケース『起動と再開』『コメントを選んで送信する』の毎回守らせる決まりのシナリオが確認する
+  画面で扱う範囲: 設定の画面で扱うのはワークスペースだけのローカルルールで、全てのワークスペースに共通の決まりは出さず、書き換えない
+  列: 対象は決まりを適用する場面、決まりは守らせる内容、出典は決まりが生まれた場所（スレッド・検討事項など）。決まりだけが必須で、対象・出典は空にできる
+  取り消しと差分の表示: 溜めた編集の 1 件ずつの取り消しと、差分の表示中の扱いは単一ユースケース『画面で項目を編集して保存する』と同じ
+visibility: internal
+id: SC-797-1

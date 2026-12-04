@@ -228,6 +228,64 @@ scenarios:
       - G-2 が変更履歴を 1 回分持ち、修正する前の名前が入っている
       - その後に表の「眠気のスキル」の行を書き換えても、G-2 の `avoid` に `会社員のスキル` が残る
     test: test_normal_when_glossary_table_row_renamed
+  - name: 正常シナリオ（クローズする）
+    setup:
+      - name: Mock
+        description: なし（MindStella の MCP サーバーと project-index を立て、両方の MCP にクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませ、資料 A-1 と、A-1 を `related` で指すメモ N-1 を追加したワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant PI as project-index
+        participant WS as ワークスペース
+        participant CD as 変更の検知
+
+        CC->>PI: A-1 にクローズのマーカーと理由を書き込む
+        PI->>WS: docs.yaml に書き込む
+        CD->>WS: クローズする前の値を A-1 の変更履歴に追加する
+        CC->>PI: A-1 のクローズを解除する
+        PI->>WS: docs.yaml に書き込む
+        CD->>WS: 再オープンする前の値を A-1 の変更履歴に追加する
+      ```
+
+      <!-- /map -->
+    expected:
+      - クローズした後、`.mindstella/docs.yaml` に A-1 が残り、クローズのマーカーと指定した理由を持ち、取り下げのマーカーを持たない
+      - N-1 の `related` が A-1 を指したままである
+      - 再オープンした後、A-1 がクローズのマーカーと理由を持たない
+      - A-1 の変更履歴が、クローズする前と再オープンする前の値を 1 回分ずつ持つ
+      - '`check` が問題を 0 件で返却する'
+    test: test_normal_when_closed
+  - name: 異常シナリオ（理由を持たずにクローズする）
+    setup:
+      - name: Mock
+        description: なし（MindStella の MCP サーバーと project-index を立て、両方の MCP にクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませ、メモ N-1 を追加したワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant PI as project-index
+        participant WS as ワークスペース
+
+        CC->>PI: N-1 に理由を持たないクローズのマーカーを書き込む
+        PI->>PI: スキーマと突き合わせて、理由が無い
+        PI-->>CC: 理由が要ることを示す違反
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`write_docs` が違反を返却し、書き込まない'
+      - 違反に、N-1 とクローズの理由のキーがある
+      - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
+    test: test_error_when_closed_without_reason
 lead: MindStella のセッションが、やめた項目を記録に残したまま取り下げ、誤って追加した・重複した項目をワークスペースから削除する単一ユースケース。
 issue: 96
 primary_actor: MindStella のセッション
@@ -246,5 +304,6 @@ notes:
   削除するか取り下げるか: やめた項目は経緯として読み返すため取り下げで残し、削除するのは誤って追加した・重複した項目に限る。削除した項目の中身は戻せない。削除する前の利用者への確認は、ターミナルに書かず、削除する項目を向けたスレッドで取る（単一ユースケース『AIがスレッドの作成』）
   スレッドが指す項目: project-index はスレッドを知らないため、取り込み待ちのスレッドが指す項目の削除は止められない。変更の検知が、削除を見つけたときに画面と MindStella のセッションへ通知する
   用語集の表の行: 用語集の表から登録した用語は、表から行が消えたときと元の資料を取り下げた・削除したときに、削除せず取り下げにする。同じ表で、消えた行と同じ意味の行が新しい名前で現れたときは名前の変更とみなし、同じ用語の名前を変えて前の名前をやめた言い方に加える。名前と意味を同時に変えた行は、前の用語の取り下げと新しい用語の追加になる。取り下げた用語と同じ名前の行を同じ表へ戻すと、その用語の取り下げを解く
+  クローズ: クローズできるのは資料とメモだけ。内容は正しいまま役目を終えた資料・メモを、理由を記載してクローズする。クローズした項目は既定で一覧に出さず、再オープンで元に戻せる。やめた項目の取り下げとは別のマーカーで持ち、両方を同時には持たない。画面からのクローズは単一ユースケース『画面で資料・メモをクローズする』
 test_file: tests/e2e/単一ユースケース/test_record_remove_withdraw.py
 visibility: internal

@@ -560,6 +560,38 @@ scenarios:
       - 用語集に用語が追加されない
       - 点検（`check`）が、A-1 の用語集の表に指定した列 `説明` が無いことを返す
     test: test_error_when_glossary_table_column_missing
+  - name: 正常シナリオ（一時的なメモを追加する）
+    setup:
+      - name: Mock
+        description: なし（MindStella の MCP サーバーと project-index を起動し、両方の MCP にクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませた、項目を持たないワークスペース
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant MS as MindStella の MCP
+        participant PI as project-index
+        participant WS as ワークスペース
+
+        CC->>MS: メモの次の ID を取る
+        MS-->>CC: N-1
+        CC->>PI: 一時的なメモのマーカーを持つ N-1 を書き込む
+        PI->>WS: notes.yaml に書き込む
+        CC->>PI: N-1 の一時的なメモのマーカーを解除する
+        PI->>WS: notes.yaml に書き込む
+      ```
+
+      <!-- /map -->
+    expected:
+      - 追加した後、`.mindstella/notes.yaml` の N-1 が一時的なメモのマーカーを持つ
+      - 解除した後、N-1 が一時的なメモのマーカーを持たず、N-1 の変更履歴が解除する前の値を 1 回分持つ
+      - ワークスペースの全ての YAML がスキーマに合い、点検が問題を 0 件で返却する
+    test: test_normal_when_temporary_note_added
+    notes:
+      一時的なメモ: 話し合いの間だけ使用する補足に付ける。付けられるのはメモだけで、資料には付けない。役目を終えた一時的なメモはクローズする（単一ユースケース『記録の削除と取り下げ』）
 lead: MindStella のセッションが、会話で出た検討事項・タスク・調査・資料・用語・メモ・会話ログを、MindStella の MCP で ID を取ってから project-index の書き込みでワークスペースに追加し、後から修正する単一ユースケース。
 issue: 3
 primary_actor: MindStella のセッション
