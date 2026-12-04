@@ -67,7 +67,7 @@ docs:
     status: todo
   - page: docs/guide/コマンド.mark.md
     new: false
-    change: reply・new_thread の返信が commit まで利用者に見えないことと、commit がその間の返信を公開することをツールの結果に反映する（#698）
+    change: reply・new_thread の返信が commit まで利用者に見えないことと、commit がその間の返信を公開することをツールの結果に反映する。`workspace` の利用者の未読の数・最後の更新が公開した書き込みだけを数えることを反映する（#698）
     status: todo
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
