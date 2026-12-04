@@ -87,7 +87,7 @@ steps:
     calls:
       - {server: mindstella, tool: set_thread_status}
   - name: 書き換えをまとめる
-    when: スレッド 1 件の記録の書き換え・返信・取り込み済み・クローズを終えた
+    when: スレッド 1 件の記録の書き換え・返信・取り込み済み・クローズを終えたか、スレッドを扱わずに記録を書き換えた
     body: |-
       そのスレッドで何をしたかを一言の説明（1〜200 文字）にして `commit` を呼び、記録の書き換えと返信・クローズを 1 回で公開する。`hand_back` は指定しない。
       `reply`・`new_thread`・`set_thread_status` で記載したものは、`commit` を呼ぶまで利用者の画面に出ない。
