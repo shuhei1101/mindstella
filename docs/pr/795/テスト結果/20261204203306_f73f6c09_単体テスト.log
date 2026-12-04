@@ -1,0 +1,15 @@
+# 単体テスト（#749 の修正。commit f73f6c09 で全件を実行）
+
+## $ pytest tests/unit --basetemp /tmp/claude-795-tmp/pytest
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2041 passed, 1 skipped, 5 warnings in 32.94s
+pytest exit 0
+
+## $ npx vitest run
+
+ Test Files  135 passed (135)
+      Tests  956 passed (956)
+   Start at  20:33:39
+   Duration  33.24s (environment 40%, tests 33%, import 13%, setup 8%, transform 4%, worker 1%)
+
+vitest exit 0
