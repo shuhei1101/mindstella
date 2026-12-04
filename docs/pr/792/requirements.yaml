@@ -1,0 +1,127 @@
+use_cases:
+  - kind: composite
+    scenario: docs/scenario/SC-489-50.yaml
+    impact: run_only
+    detail: プレビューの画面の振る舞いを設計書の見直しに合わせて修正するため、読み返しの流れが壊れていないかを確かめる
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-51.yaml
+    impact: run_only
+    detail: 画面全体と要素の保持する状態を見直すため、表示の好みの人ごとの分け方が壊れていないかを確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: プレビューの画面全体の型・離脱の警告・保持する状態の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-25.yaml
+    impact: run_only
+    detail: 概要の画面の要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: run_only
+    detail: 変更履歴と差分の表示の要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 詳細パネル・全画面・図の拡大の閉じ方とフォーカス・ペインの見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料のカード・ボードの要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-6.yaml
+    impact: run_only
+    detail: タスクのボードの要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 表の並べ替え・絞り込み・ピン留め・列の表示の欄の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 全体の検索の要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-31.yaml
+    impact: run_only
+    detail: 表示の設定のパネルの要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-15.yaml
+    impact: run_only
+    detail: 既定の保存の確認の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: run_only
+    detail: コメントの一覧とスレッドの画面の要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: run_only
+    detail: レビュー中の書き込みの画面の要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: run_only
+    detail: 選んだ箇所へのコメントの要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: run_only
+    detail: 項目へのコメントの入力の要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: マイクのボタンの押した後の振る舞いの見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-27.yaml
+    impact: run_only
+    detail: 項目の削除の確認の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 編集・保存待ちと離脱の警告の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 項目の追加の要素の見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 資料の書き出しのボタンの見直しの影響を確かめる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: run_only
+    detail: お気に入りの星のボタンの切り替えの状態の見直しの影響を確かめる
+    depends_on: []
+docs:
+  - page: schemas/screen.schema.yaml
+    new: false
+    change: knowledge の design-schemas/v12.1.1 の画面設計のスキーマ（v12.0.0 から画面設計は同じ）に置き換える
+    status: todo
+  - page: schemas/component.schema.yaml
+    new: false
+    change: knowledge の design-schemas/v12.1.1 の部品設計のスキーマ（v12.0.0 から部品設計は同じ）に置き換える
+    status: todo
+scope_out:
+  - item: 画面設計・部品設計以外のスキーマ（schemas/ のほかの種類）の design-schemas/v12 への追従と、その種類の設計書の記載し直し
+    reason: 要望は画面設計・部品設計の新規の欄だけで、ほかの種類のスキーマの差分は含まない。スキーマのタグをそろえるかはレビューで確定する
+    plan: to_file
+  - item: 記録の表・詳細パネルの表の見出し行の結合テストの期待値
+    reason: 同じ画面を対象にするが、目的が別の既存の Issue がある
+    plan: '#614'
