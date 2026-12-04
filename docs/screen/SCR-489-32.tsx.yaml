@@ -15,7 +15,6 @@ elements:
     icon: back / chev
     label_display: icon_only
     enabled_when: 詳細の履歴のその向きに項目がある
-    status: planned
   - name: タイトル
     kind: heading
     position: 本文のスクロール領域 > 先頭

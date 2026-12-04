@@ -199,7 +199,6 @@ elements:
     enabled_when: 切り替え先のアカウントが空白だけでなく、`status` が `restarting` でない
     target: 画面からの MindStella のセッションの再起動
     action_ref: IF-733-2#
-    status: planned
   - name: キャンセル
     kind: button
     position: MindStella のセッション > 切り替えのフォーム > 再起動の右
