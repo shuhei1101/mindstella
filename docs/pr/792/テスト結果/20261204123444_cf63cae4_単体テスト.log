@@ -1,0 +1,11 @@
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/docs-screen-design-schemas-v12
+
+
+ Test Files  133 passed (133)
+      Tests  936 passed (936)
+   Start at  12:33:10
+   Duration  46.48s (environment 40%, tests 33%, import 14%, setup 8%, transform 5%, worker 1%)
+
+rc=0
