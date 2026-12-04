@@ -1,0 +1,4 @@
+$ python3 -m pytest -p no:cacheprovider tests/integration/preview/test_spa_thread_screen.py::test_wide_table_scrolls_inside tests/integration/preview/test_spa_review_screen.py::test_normal_when_pressed_again_while_sending -q
+..                                                                       [100%]
+2 passed in 16.47s
+exit=0
