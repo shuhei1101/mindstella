@@ -208,9 +208,9 @@ def test_back_forward_enabled(page: Page, spa_preview: str) -> None:
     expect(forward).to_have_attribute("title", "次の項目はありません")
     # aria-disabled のボタンは操作できる状態を待たずに押す
     back.click(force=True)
-    expect(page).to_have_url(re.compile(r"id=D-1"))
-    # 実行
+    # 実行（タブの切り替えは URL を変えないので、押した後の移動が済んでから URL を確認できる）
     panel.get_by_role("tab", name="関連").click()
+    expect(page).to_have_url(re.compile(r"id=D-1"))
     panel.get_by_role("button", name="D-2").click()
     # 検証
     expect(back).to_be_enabled()
