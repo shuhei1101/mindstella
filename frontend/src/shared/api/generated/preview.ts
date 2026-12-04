@@ -40,6 +40,7 @@ import type {
   Problem,
   Records,
   RemovedComment,
+  ReopenReply,
   SaveReply,
   SeenReply,
   SendInput,
@@ -2987,6 +2988,136 @@ export function usePostSessionRestart<TData = Awaited<ReturnType<typeof postSess
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPostSessionRestartQueryOptions(sessionRestartRequest,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type postReopenResponse200 = {
+  data: ReopenReply
+  status: 200
+}
+
+export type postReopenResponse403 = {
+  data: Problem
+  status: 403
+}
+
+export type postReopenResponse404 = {
+  data: Problem
+  status: 404
+}
+
+export type postReopenResponse502 = {
+  data: Problem
+  status: 502
+}
+
+export type postReopenResponseSuccess = (postReopenResponse200) & {
+  headers: Headers;
+};
+export type postReopenResponseError = (postReopenResponse403 | postReopenResponse404 | postReopenResponse502) & {
+  headers: Headers;
+};
+
+export type postReopenResponse = (postReopenResponseSuccess | postReopenResponseError)
+
+export const getPostReopenUrl = () => {
+
+
+
+
+  return `/api/reopen`
+}
+
+/**
+ * @summary 画面の状態のバーの「開き直す」からクローズしたワークスペースを開き直す
+ */
+export const postReopen = async ( options?: Parameters<typeof apiClient>[1]): Promise<postReopenResponse> => {
+
+  return apiClient<postReopenResponse>(getPostReopenUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPostReopenQueryKey = () => {
+    return [
+    'POST', `/api/reopen`
+    ] as const;
+    }
+
+
+export const getPostReopenQueryOptions = <TData = Awaited<ReturnType<typeof postReopen>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postReopen>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPostReopenQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof postReopen>>> = ({ signal }) => postReopen({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof postReopen>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PostReopenQueryResult = NonNullable<Awaited<ReturnType<typeof postReopen>>>
+export type PostReopenQueryError = Problem
+
+
+export function usePostReopen<TData = Awaited<ReturnType<typeof postReopen>>, TError = Problem>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof postReopen>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postReopen>>,
+          TError,
+          Awaited<ReturnType<typeof postReopen>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePostReopen<TData = Awaited<ReturnType<typeof postReopen>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postReopen>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof postReopen>>,
+          TError,
+          Awaited<ReturnType<typeof postReopen>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePostReopen<TData = Awaited<ReturnType<typeof postReopen>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postReopen>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary 画面の状態のバーの「開き直す」からクローズしたワークスペースを開き直す
+ */
+
+export function usePostReopen<TData = Awaited<ReturnType<typeof postReopen>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof postReopen>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPostReopenQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

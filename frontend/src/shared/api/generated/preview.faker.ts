@@ -25,6 +25,7 @@ import type {
   PresetCreated,
   Records,
   RemovedComment,
+  ReopenReply,
   SaveReply,
   SeenReply,
   SendNowReply,
@@ -84,7 +85,9 @@ export const getPostTranscriptionResponseMock = (overrideResponse: Partial<Extra
 
 export const getSendNowResponseMock = (overrideResponse: Partial<Extract<SendNowReply, object>> = {}): SendNowReply => ({sent: faker.string.alpha({length: {min: 10, max: 20}}), thread: faker.string.alpha({length: {min: 10, max: 20}}), post: faker.string.alpha({length: {min: 10, max: 20}}), entered: faker.datatype.boolean(), ...overrideResponse})
 
-export const getGetSessionResponseMock = (overrideResponse: Partial<Extract<SessionStatusReply, object>> = {}): SessionStatusReply => ({status: faker.helpers.arrayElement(['none','running','stopping','restarting','stopped','crashed'] as const), last_error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), waiting: faker.number.int(), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), specified_account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), ...overrideResponse})
+export const getGetSessionResponseMock = (overrideResponse: Partial<Extract<SessionStatusReply, object>> = {}): SessionStatusReply => ({status: faker.helpers.arrayElement(['none','running','stopping','restarting','stopped','crashed'] as const), last_error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), waiting: faker.number.int(), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), specified_account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), closed: faker.datatype.boolean(), ...overrideResponse})
 
 export const getPostSessionRestartResponseMock = (overrideResponse: Partial<Extract<SessionRestartReply, object>> = {}): SessionRestartReply => ({status: faker.helpers.arrayElement(['restarting'] as const), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), ...overrideResponse})
+
+export const getPostReopenResponseMock = (overrideResponse: Partial<Extract<ReopenReply, object>> = {}): ReopenReply => ({id: faker.string.alpha({length: {min: 10, max: 20}}), reopened: faker.datatype.boolean(), closed: faker.datatype.boolean(), ...overrideResponse})
 

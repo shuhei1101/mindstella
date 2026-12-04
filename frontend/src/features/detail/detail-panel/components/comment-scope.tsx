@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
-import { COMMENT_MATCH_IGNORE } from "@/shared/adapters/mdmark-elements";
+import { COMMENT_MATCH_IGNORE, SEARCH_SELECTION_ACTION } from "@/shared/adapters/mdmark-elements";
 import { mdmarkCommentsOf, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 
@@ -17,6 +17,7 @@ export type CommentScopeProps = {
 
 const NO_ITEMS: readonly ReviewItem[] = [];
 const NO_THREADS: readonly Thread[] = [];
+const SELECTION_ACTIONS = [SEARCH_SELECTION_ACTION];
 
 export const CommentScope = ({ id, valueKey, children }: CommentScopeProps) => {
   const { status } = useLibrary("mdmark");
@@ -27,7 +28,7 @@ export const CommentScope = ({ id, valueKey, children }: CommentScopeProps) => {
   const items = comments.data?.status === 200 ? ((comments.data.data as { items?: ReviewItem[] }).items ?? NO_ITEMS) : NO_ITEMS;
   const posted = threads.data?.status === 200 ? ((threads.data.data as { threads?: Thread[] }).threads ?? NO_THREADS) : NO_THREADS;
   return (
-    <mdmark-comments comments={mdmarkCommentsOf({ id, key: valueKey, items, threads: posted })} externalForm matchIgnore={COMMENT_MATCH_IGNORE}>
+    <mdmark-comments comments={mdmarkCommentsOf({ id, key: valueKey, items, threads: posted })} externalForm matchIgnore={COMMENT_MATCH_IGNORE} selectionActions={SELECTION_ACTIONS}>
       {children}
     </mdmark-comments>
   );

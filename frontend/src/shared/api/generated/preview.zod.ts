@@ -406,7 +406,8 @@ export const GetSessionResponse = zod.object({
   "waiting": zod.int(),
   "warnings": zod.array(zod.string()),
   "account": zod.string().nullable().describe('claude-balancer が選んだアカウントの設定のフォルダ（セッションが無ければ null）'),
-  "specified_account": zod.string().nullable().describe('指定したアカウントの設定のフォルダ（指定していなければ null）')
+  "specified_account": zod.string().nullable().describe('指定したアカウントの設定のフォルダ（指定していなければ null）'),
+  "closed": zod.boolean().describe('ワークスペースをクローズしているか')
 })
 
 
@@ -424,4 +425,14 @@ export const PostSessionRestartBody = zod.object({
 export const PostSessionRestartResponse = zod.object({
   "status": zod.enum(['restarting']),
   "warnings": zod.array(zod.string())
+})
+
+
+/**
+ * @summary 画面の状態のバーの「開き直す」からクローズしたワークスペースを開き直す
+ */
+export const PostReopenResponse = zod.object({
+  "id": zod.string(),
+  "reopened": zod.boolean(),
+  "closed": zod.boolean()
 })

@@ -2881,6 +2881,12 @@ files:
   tags:
   - tool:orval
   - topic:api
+- path: src/shared/api/generated/model/reopenReply.ts
+  name: API の生成した型 reopenReply
+  description: orval が OpenAPI の定義から生成した `reopenReply`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。
+  tags:
+  - tool:orval
+  - topic:api
 - path: src/shared/api/generated/model/removedComment.ts
   name: API の生成した型 removedComment
   description: orval が OpenAPI の定義から生成した `removedComment`。OpenAPI の定義を変えて生成し直すときに読む（手で書き換えない）。

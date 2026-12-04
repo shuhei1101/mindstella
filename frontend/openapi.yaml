@@ -601,11 +601,40 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/reopen:
+    post:
+      operationId: postReopen
+      summary: 画面の状態のバーの「開き直す」からクローズしたワークスペースを開き直す
+      responses:
+        "200":
+          description: 開き直した（クローズしていなければ reopened が偽）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReopenReply"
+        "403":
+          description: Host か Origin が合わない
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: 配っていないワークスペース・状態や配信元の行が無い（stage が workspace）
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: project-index へつながらないか行を戻せない（stage が source）
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 components:
   schemas:
     SessionStatusReply:
       type: object
-      required: [status, last_error, waiting, warnings, account, specified_account]
+      required: [status, last_error, waiting, warnings, account, specified_account, closed]
       properties:
         status: { type: string, enum: [none, running, stopping, restarting, stopped, crashed] }
         last_error: { type: [string, "null"] }
@@ -619,6 +648,16 @@ components:
         specified_account:
           type: [string, "null"]
           description: 指定したアカウントの設定のフォルダ（指定していなければ null）
+        closed:
+          type: boolean
+          description: ワークスペースをクローズしているか
+    ReopenReply:
+      type: object
+      required: [id, reopened, closed]
+      properties:
+        id: { type: string }
+        reopened: { type: boolean }
+        closed: { type: boolean }
     SessionRestartRequest:
       type: object
       properties:

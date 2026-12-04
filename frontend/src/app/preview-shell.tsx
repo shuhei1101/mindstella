@@ -333,7 +333,7 @@ export const PreviewShell = () => {
           refreshing={refreshing}
           {...(embedded ? {} : { onRefresh: reconnectEvents })}
           duplicateIds={duplicateIds}
-          {...(embedded ? {} : { sessionStatus: session.status, onRestartSession: session.restart, onCloseSessionWarning: session.closeWarning })}
+          {...(embedded ? {} : { sessionStatus: session.status, onRestartSession: session.restart, onReopenWorkspace: session.reopen, onCloseSessionWarning: session.closeWarning })}
           onOpenDuplicate={openItem}
           onCloseDuplicate={() => { useDuplicateIdsStore.getState().dismiss(); }}
           onNavigate={setTab}

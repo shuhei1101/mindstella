@@ -10,12 +10,13 @@ import { SelectionComment } from "@/shared/components/selection-comment";
 import { focusAfterAdded, SendForm, type SendStatus } from "@/shared/components/send-form";
 import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
-import type { MdmarkCommentQuote } from "@/shared/adapters/mdmark-elements";
+import { SEARCH_SELECTION_ACTION, type MdmarkCommentQuote, type MdmarkSelectionActionDetail } from "@/shared/adapters/mdmark-elements";
 import { selectionLocation, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { isChoice, commentNumber, reviewLabel, type Draft, type ReviewItem } from "@/shared/core/comments";
 import { locationLabel, type Location, type RecordIndex } from "@/shared/core/records";
 import { commentsQuery } from "@/shared/hooks/preview-queries";
 import { useAddComment, useRemoveComment, useSaveDraft, useUpdateComment } from "@/shared/hooks/use-comments";
+import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { voiceEditingOf } from "@/shared/stores/voice-store";
 import { useFocusAfterAddTarget, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
@@ -71,6 +72,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
   const draft = (body?.drafts ?? []).find((one) => one.target === id && one.thread === null && JSON.stringify(one.loc) === JSON.stringify(loc))?.body ?? "";
   const [form, setForm] = useState<{ body: string | null; status: SendStatus; count: number | null; detail: string | null }>({ body: null, status: "idle", count: null, detail: null });
   const [entry, setEntry] = useState<Entry | null>(null);
+  const { setSearch } = usePreviewSearch();
 
   // 本文の選択（ブラウザの選択の API）と同期して、選んだ箇所の起点を出す
   useEffect(() => {
@@ -127,8 +129,15 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
     }, "textarea[name=body]");
   };
   const attach = useRef(attachLoc);
+  // 選んだ文字列を全体の検索のモーダルの検索の言葉にして開く
+  const searchQuote = (quote: string): void => {
+    setEntry(null);
+    setSearch({ search: "1", q: quote });
+  };
+  const search = useRef(searchQuote);
   useEffect(() => {
     attach.current = attachLoc;
+    search.current = searchQuote;
   });
 
   // 本文のスクロール領域の `<mdmark-comments>` で選んだ箇所を受け、送信元に最も近い値の欄のキーで箇所を作る
@@ -141,10 +150,20 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
       const key = source.closest(`[${VALUE_KEY_ATTR}]`)?.getAttribute(VALUE_KEY_ATTR) ?? null;
       attach.current(key === null ? { kind: "body", quote, prefix, suffix } : { kind: "value", key, quote, prefix, suffix });
     };
+    // 選んだ箇所のボタンのうち検索のボタンだけを受け、コメントの入力に箇所を添えない
+    const onAction = (event: Event): void => {
+      const area = scroller();
+      const source = event.target;
+      if (area === null || !(source instanceof Element) || !area.contains(source)) return;
+      const { id: action, quote } = (event as CustomEvent<MdmarkSelectionActionDetail>).detail;
+      if (action === SEARCH_SELECTION_ACTION.id) search.current(quote);
+    };
     // 要素の送信が泡立たなくても受けられるよう、捕捉の段階で受ける
     document.addEventListener("mdmark-comment-quote", onQuote, true);
+    document.addEventListener("mdmark-selection-action", onAction, true);
     return () => {
       document.removeEventListener("mdmark-comment-quote", onQuote, true);
+      document.removeEventListener("mdmark-selection-action", onAction, true);
     };
   }, [scroller]);
   const text = form.body ?? draft;
@@ -219,6 +238,9 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
           area={entry.area}
           onOpen={() => {
             attachLoc(entry.loc);
+          }}
+          onSearch={() => {
+            searchQuote(entry.loc.quote);
           }}
           onClose={() => { setEntry(null); }}
         />

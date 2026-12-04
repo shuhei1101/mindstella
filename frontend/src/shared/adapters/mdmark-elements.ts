@@ -52,6 +52,25 @@ export type MdmarkComment = MdmarkCommentQuote & {
   body: string;
 };
 
+/** `<mdmark-comments>` の `selectionActions` の 1 要素。文字列を選んだときにコメントのボタンの直後に並べるアイコンだけのボタン */
+export type MdmarkSelectionAction = {
+  /** 押されたボタンを見分ける値。`mdmark-selection-action` の `detail.id` に入る */
+  id: string;
+  /** `aria-label` とツールチップの文言 */
+  label: string;
+  /** Lucide のアイコン名 */
+  icon: string;
+};
+
+/** `mdmark-selection-action` の `detail` */
+export type MdmarkSelectionActionDetail = MdmarkCommentQuote & {
+  /** 押されたボタンの `MdmarkSelectionAction.id` */
+  id: string;
+};
+
+/** `<mdmark-comments>` の `selectionActions` に指定する検索のボタン（文言とアイコンは選んだ箇所のコメントの起点の検索のボタンと同じ） */
+export const SEARCH_SELECTION_ACTION: MdmarkSelectionAction = { id: "search", label: "選んだ文字列で検索", icon: "search" };
+
 /** `<mdmark-comments>` に指定するプロパティとイベントの受け取り */
 export type MdmarkCommentsAttributes = {
   comments: MdmarkComment[];
@@ -61,6 +80,9 @@ export type MdmarkCommentsAttributes = {
   "onmdmark-comment-quote": (event: CustomEvent<MdmarkCommentQuote>) => void;
   /** 空白とこの文字列に含む文字を、本文の文字とコメントの両方から除外してから箇所を探す */
   matchIgnore: string;
+  /** 文字列を選んだときにコメントのボタンの直後に並べるボタン */
+  selectionActions: MdmarkSelectionAction[];
+  "onmdmark-selection-action": (event: CustomEvent<MdmarkSelectionActionDetail>) => void;
 };
 
 /** `<mdmark-map>` の `options` のうち、mindstella が指定するもの */

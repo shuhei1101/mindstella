@@ -43,6 +43,7 @@ export * from './presetInputFilter';
 export * from './problem';
 export * from './records';
 export * from './removedComment';
+export * from './reopenReply';
 export * from './saveReply';
 export * from './saveReplyAddedItem';
 export * from './seenReply';
