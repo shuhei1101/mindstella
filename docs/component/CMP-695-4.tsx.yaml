@@ -5,15 +5,15 @@ story: Shared/ThreadTitle
 test_file: tests/integration/storybook_react/test_thread_title_stories.py
 args:
   - name: title
-    type: 文字列
+    type: string
     required: true
     description: スレッドのタイトル（要約、無ければ最初の書き込みの 1 行目）
   - name: lookup
-    type: 関数
+    type: function
     required: true
     description: タイトルの中の ID から記録の項目・スレッドを検索する関数。部品『記録の文字』の `lookup` にそのまま指定し、記録にある ID をリンクにする
   - name: onOpen
-    type: 関数
+    type: function
     required: false
     default: なし（押しても何もしない）
     description: タイトルの中の ID のリンクを押したときに呼ぶ（`onOpen(id)`）。部品『記録の文字』の `onOpen` にそのまま指定する
@@ -59,13 +59,16 @@ states:
     notes:
       見せ方: '`TitleIdLinks` の `title` の後ろに `Truncated` の `title` をつなげて指定する'
 accessibility:
-  - 1 行に省略したときも全文を DOM に残し、読み上げは全文を読む
-  - 1 行に省略している間は `title` に全文を持たせ、ポインターを乗せると全文を出す
-  - 開閉のボタンは `button` 要素にし、`aria-expanded` で開いているかを伝え、`aria-controls` でタイトルの要素を指す。読み上げの名前は「タイトルの続きを表示」「タイトルを折りたたむ」
-  - 全文を開いて見出しの中でスクロールさせる間は、タイトルの要素を Tab で届く `role="region"`（読み上げの名前「スレッドのタイトルの全文」）にし、キーボードでスクロールできるようにする。フォーカスはマーカーの色の輪で示す
-  - '指の端末（`pointer: coarse`）では、開閉のボタンの押せる領域を高さ 44px 以上にする。見た目の高さ（28px）は変えず、ボタンの擬似要素（`::after`）をボタンの上下に 8px ずつはみ出して配置し、その範囲も押せるようにする'
+  rules:
+    - 1 行に省略したときも全文を DOM に残し、読み上げは全文を読む
+    - 1 行に省略している間は `title` に全文を持たせ、ポインターを乗せると全文を出す
+    - 開閉のボタンは `button` 要素にし、`aria-expanded` で開いているかを伝え、`aria-controls` でタイトルの要素を指す。読み上げの名前は「タイトルの続きを表示」「タイトルを折りたたむ」
+    - 全文を開いて見出しの中でスクロールさせる間は、タイトルの要素を Tab で届く `role="region"`（読み上げの名前「スレッドのタイトルの全文」）にし、キーボードでスクロールできるようにする。フォーカスはマーカーの色の輪で示す
+    - '指の端末（`pointer: coarse`）では、開閉のボタンの押せる領域を高さ 44px 以上にする。見た目の高さ（28px）は変えず、ボタンの擬似要素（`::after`）をボタンの上下に 8px ずつはみ出して配置し、その範囲も押せるようにする'
 refs:
-  - SCR-489-4#
+  - to: SCR-489-4
+    type: references
+    when: 『スレッド』の仕様を確かめるとき
 id: CMP-695-4
 uses:
   - component: CMP-701-1#

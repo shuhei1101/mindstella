@@ -38,6 +38,7 @@ states:
         value: true（まとまりの 2 つ目）
   - name: Narrow
     description: 幅 390px。モーダルを画面幅に合わせ、一覧を縦にスクロールする。「すべて既読にする」の押す領域は縦横 24px 以上
+    viewport: mobile
     notes:
       見せ方: Storybook の画面幅を 390px にして見せる
   - name: TurnDiff
@@ -54,38 +55,38 @@ states:
 lead: トップバーの「変更履歴」で開くモーダル。差分の表示で比べる時点を、日時・説明・変わった項目の数つきで新しい順に並べ、1 つ選ばせる。
 args:
   - name: points
-    type: オブジェクトの配列
+    type: array
     required: true
     description: 選べる時点。先頭から「最新」・「まだまとめていない変更」（あるときだけ）・まとまりを新しい順に。その並びで出す
   - name: points[].sel
-    type: 文字列
+    type: string
     required: true
     description: 時点の識別子。空文字列は「最新」（差分を出さない）、`pending`・まとまりの ID
   - name: points[].name
-    type: 文字列
+    type: string
     required: true
     description: 行の名前。まとまりは `commit` の説明。長ければ折り返し、日時と件数の列を押し出さない
   - name: points[].sub
-    type: 文字列
+    type: string
     required: true
     description: 名前の下の補足（まとまりの日時・「最新」の行の説明）
   - name: points[].count
-    type: 整数
+    type: integer
     required: false
     default: なし（件数を出さない）
     choices: 0 以上
     description: その時点で追加した・変えた・削除した項目の数。「{数} 件」と出す
   - name: points[].external
-    type: 真偽値
+    type: boolean
     required: false
     default: 偽（札を付けない）
     description: 'ほかのセッションの書き込みのまとまり（`changes.yaml` の `sets[].by` が `external`）か。真なら名前の横に「外部の変更」の札を付ける。札は文言で伝え、色だけに頼らない'
   - name: current
-    type: 文字列
+    type: string
     required: true
     description: 今選んでいる時点の `sel`。その行にチェックを付け、開いたときにフォーカスを置く
   - name: points[].unread
-    type: 真偽値
+    type: boolean
     required: false
     default: 偽（未読のマーカーを付けない）
     enabled_when: '`sel` がまとまりの ID のとき'
@@ -104,12 +105,14 @@ events:
     value: '`onMarkAllRead()`'
     description: 使用する側が記録の全てのまとまりを既読にして端末の保存領域に残し、モーダルとトップバーの未読を削除する。モーダルは閉じず、選んだ時点も変えない。`onMarkAllRead` を指定しないとき（配る書き出し）は、件数とボタンの行を出さない
 accessibility:
-  - '`dialog` を `showModal()` で開き、見出し「変更履歴」を読み上げ名にする'
-  - 選んでいる行に `aria-current="true"` を付け、チェックのアイコンだけに頼らない
-  - 行はボタンにし、キーボードで移って選べる
-  - 「外部の変更」の札は行のボタンの読み上げ名に含める（名前に続けて読む）
-  - 未読の点は読み上げから除外し、行のボタンの読み上げ名の頭に「未読」を続ける
-  - 「すべて既読にする」はボタンで、未読が 0 件の間は `disabled` にする
+  keyboard: 行の間を Tab で移り、Enter / Space で時点を選ぶ
+  rules:
+    - '`dialog` を `showModal()` で開き、見出し「変更履歴」を読み上げ名にする'
+    - 選んでいる行に `aria-current="true"` を付け、チェックのアイコンだけに頼らない
+    - 行はボタンにし、キーボードで移って選べる
+    - 「外部の変更」の札は行のボタンの読み上げ名に含める（名前に続けて読む）
+    - 未読の点は読み上げから除外し、行のボタンの読み上げ名の頭に「未読」を続ける
+    - 「すべて既読にする」はボタンで、未読が 0 件の間は `disabled` にする
 test_file: tests/integration/storybook_react/test_history_dialog_stories.py
 refs: []
 visibility: internal

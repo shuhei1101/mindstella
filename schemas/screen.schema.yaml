@@ -1,6 +1,8 @@
 $schema: https://json-schema.org/draft/2020-12/schema
 title: 画面設計
-description: 1 画面の要素の仕様（表示条件・活性条件・制限・初期値・取得元・送信先・アクション）と入力チェック。1 ファイル = 1 画面。
+description: |-
+  1 画面の要素の仕様（表示条件・活性条件・制限・初期値・取得元・送信先・アクション）と入力チェック。
+  1 ファイル = 1 画面。
 x-kind: screen
 x-folder: docs/screen
 x-id-prefix: SCR
@@ -12,46 +14,239 @@ additionalProperties: false
 required:
 - id
 - title
+- screen_type
+- leave_guard
 - elements
+allOf:
+- if:
+    properties:
+      screen_type:
+        const: list
+    required:
+    - screen_type
+  then:
+    properties:
+      elements:
+        x-used-by:
+          - 検査で、画面の型に要る種類の要素があるかを確認する。
+        contains:
+          properties:
+            kind:
+              x-used-by:
+                - 検査で、画面の型に要る要素の種類にする。
+              enum:
+              - table
+              - list
+              - board
+              - tree
+          required:
+          - kind
+- if:
+    properties:
+      screen_type:
+        enum:
+        - list
+        - detail
+        - edit
+        - settings
+    required:
+    - screen_type
+  then:
+    properties:
+      elements:
+        x-used-by:
+          - 検査で、画面の型に要る種類の要素があるかを確認する。
+        contains:
+          properties:
+            kind:
+              x-used-by:
+                - 検査で、画面の型に要る要素の種類にする。
+              const: heading
+          required:
+          - kind
+- if:
+    properties:
+      screen_type:
+        enum:
+        - edit
+        - settings
+    required:
+    - screen_type
+  then:
+    properties:
+      elements:
+        x-used-by:
+          - 検査で、画面の型に要る種類の要素があるかを確認する。
+        contains:
+          properties:
+            kind:
+              x-used-by:
+                - 検査で、画面の型に要る要素の種類にする。
+              enum:
+              - input
+              - textarea
+              - select
+              - checkbox
+              - radio
+              - toggle
+          required:
+          - kind
+- if:
+    properties:
+      screen_type:
+        const: shell
+    required:
+    - screen_type
+  then:
+    required:
+    - retained_state
+    properties:
+      elements:
+        x-used-by:
+          - 検査で、画面の型に要る種類の要素があるかを確認する。
+        contains:
+          properties:
+            kind:
+              x-used-by:
+                - 検査で、画面の型に要る要素の種類にする。
+              enum:
+              - nav
+              - sidebar
+          required:
+          - kind
 properties:
   id:
     $ref: common.schema.yaml#/$defs/id
     title: ID
-    description: 設計書の変わらない ID。書くツールの `create` が振り、改名・移動でも変わらない。他の設計書からは `{ID}#{項目のパス}` で指す。
+    description: 設計書の変わらない ID。他の設計書からは `{ID}#{項目のパス}` で指す。
+    x-rules:
+      - 設計書を作るときに振り、改名・移動でも変えない。
   visibility:
     $ref: common.schema.yaml#/$defs/doc_visibility
     title: 公開範囲
-    description: 文書を Pages に出すか（`public` / `internal`）。
+  tags:
+    $ref: common.schema.yaml#/$defs/tags
+  aliases:
+    $ref: common.schema.yaml#/$defs/aliases
   title:
     type: string
     title: タイトル
     description: 日本語の画面名。ファイル名に合わせる。
+    x-used-by:
+      - 生成で、ページの見出しにする。
+      - project-index の検索で、文書の名前にする。
+    x-rules:
+      - '種類の名前（`データ: `・`ER 図: ` など）・フォルダの名前を前置きに付けない。'
   screen:
     type: string
     title: 画面
     description: 画面の実装ファイルのパス。
+    x-used-by:
+      - 実装で、画面を作るファイルにする。
+      - 結合テストで、開く画面にする。
   mock:
     type: string
     title: モック
-    description: 採用したモックの置き場所。
+    description: 採用したモックの配置場所。
+    x-used-by:
+      - 実装で、合意したモックの見た目に合わせる。
+      - レビューで、実装した画面とモックを照合する。
   lead:
     $ref: common.schema.yaml#/$defs/markdown
     title: 冒頭リード
-    description: |-
-      対象を 1〜3 行で説明する。
-      初回に書いた内容のまま保ち、後から情報を足さない（仕様は各項目に書く）。
-      対象そのものが変わったときだけ書き換える。
+    description: 対象を 1〜3 行で説明する。
+    x-used-by:
+      - 生成で、ページの冒頭の説明にする。
+      - project-index の検索で、文書の概要文にする。
+    x-rules:
+      - 初回に記載した内容のまま保ち、後から情報を追加しない（仕様は各項目に記載する）。
+      - 対象そのものが変わったときだけ書き換える。
+    x-bad-examples:
+      - value: 決済の API。仕様は次のとおり。タイムアウトは 30 秒で、3 回までリトライする。
+        reason: 仕様を冒頭リードに記載している。仕様は各項目へ分ける
   test_file:
     type: string
     title: 対応テストファイル
     description: 対応する結合テストのファイル（規約『V字モデル』）。
-    pattern: ^tests/.+
+    x-used-by:
+      - テストで、画面を開いて確認する結合テストを作るファイルにする。
+      - 検査で、テストのファイルがあるかを確認する。
+    x-rules:
+      - 規約『フォルダ構成』で対象の横に配置する React の結合テストは、対象の横のファイル（`*.test.ts`・`*.test.tsx`）を記載する。
+    pattern: ^(?:tests/.+|.+\.test\.tsx?)$
+    examples:
+    - "tests/integration/task/test_タスク作成画面.py"
+    - "frontend/src/features/plan/plan-list/plan-list-screen.test.tsx"
+  impl_files:
+    type: array
+    title: 実装のファイル
+    description: '`screen` のほかに、この画面だけが使用する実装のファイル（画面の中の部品・スクリプト・スタイル）の、リポジトリの直下からのパス。'
+    x-used-by:
+      - 実行で、判定フローチャート『結合テストの実行範囲』の Q5 で、変更したファイルが 1 つの画面の実装のファイルかを決める。
+      - レビューで、実行範囲の表の R4 の行が `screen` とこの一覧のとおりかを確認する。
+    x-rules:
+      - 複数の画面が使用する共通の部品は記載しない。
+      - 実装を作った・移したときに記載する。
+    x-shape: list
+    items:
+      type: string
+      pattern: ^(?!tests/).+
+    examples:
+      - - app/(authenticated)/tasks/new/_components/task-create-form.tsx
+  screen_type:
+    type: string
+    title: 画面の型
+    description: 画面の型。型ごとに、持つべき要素の種類を検査で求める。
+    x-used-by:
+      - 実装で、規約『レイアウト』の `screen-template-01` の画面型の構成にする。
+      - 検査で、型ごとに要る要素の `kind` があるかを確認する。
+    x-rules:
+      - '`list`: 項目を並べて選ぶ一覧の画面。`table`・`list`・`board`・`tree` の要素と `heading` の要素を持つ。'
+      - '`detail`: 1 件を参照する詳細の画面。`heading` の要素を持つ。'
+      - '`edit`: 1 件を作る・編集する画面。`heading` の要素と入力の要素を持つ。'
+      - '`settings`: 設定を変える画面。`heading` の要素と入力の要素を持つ。'
+      - '`shell`: ほかの画面を中に描く共通のレイアウト（ヘッダー・サイドバー・上タブ）。`nav` か `sidebar` の要素を持つ。'
+      - '`other`: どの型にも該当しない画面。'
+      - 一覧の画面の必須の要素（読み込み中・空の表示・ページ送り）は、規約『一覧画面』の `required-elements-01` に従って要素に並べる。
+    enum:
+    - list
+    - detail
+    - edit
+    - settings
+    - shell
+    - other
+  leave_guard:
+    type: string
+    title: 離脱の警告
+    description: 画面を離れるときに警告する条件。
+    x-used-by:
+      - 実装で、画面を離れる操作（画面の移動・タブを閉じる・再読み込み）の前に警告する条件にする。
+      - テストで、警告が出るケースと出ないケースにする。
+    x-rules:
+      - 未保存の入力があるまま画面を離れるときは警告する（規約『入力と文言』の `state-retention-02`）。
+      - 自動保存の画面は、保存に失敗した入力が残るときに警告する（規約『自動保存』の `rules-01`）。
+      - '`none`: 警告しない（入力を持たない画面）。'
+      - '`unsaved`: 未保存の入力があるときに警告する。'
+      - '`autosave_error`: 自動保存に失敗した入力が残るときに警告する。'
+    enum:
+    - none
+    - unsaved
+    - autosave_error
+  retained_state:
+    $ref: common.schema.yaml#/$defs/retained_state
+    description: 画面全体で保持する状態（上タブ（領域）ごとに最後に開いたページ・ページ全体のスクロール位置 等）。要素ごとの状態は要素の `retained_state` に記載する。
+    x-rules:
+      - '`shell` の画面には必ず記載し、上タブ（領域）ごとに最後に開いたページを記載する（規約『入力と文言』の `state-retention-01`）。上タブを持たない `shell` は、`store` を `none` にした行を記載する。'
   elements:
     type: array
     title: 要素一覧
-    description: |-
-      画面の要素 1 つ = 1 要素。ダイアログの中の要素も並べ、位置の先頭にダイアログ名を書く。
-      列の表示・非表示は dev-docs の画面の表の列の設定で切り替える。
+    description: 画面の要素 1 つ = 1 要素。
+    x-used-by:
+      - 実装で、画面の要素にする。
+      - 生成で、要素一覧の表にする。
+    x-rules:
+      - ダイアログの中の要素も並べ、位置の先頭にダイアログ名を記載する。
+      - 列の表示・非表示は dev-docs の画面の表の列の設定で切り替える。
     x-heading: 要素一覧
     x-shape: table
     x-key: name
@@ -63,30 +258,527 @@ properties:
       - name
       - kind
       - description
+      allOf:
+      - if:
+          properties:
+            io:
+              const: output
+          required:
+          - io
+          - source
+        then:
+          required:
+          - overflow
+      - if:
+          properties:
+            fixed_area:
+              const: true
+          required:
+          - fixed_area
+          anyOf:
+          - required:
+            - source
+          - properties:
+              io:
+                enum:
+                - input
+                - input_output
+            required:
+            - io
+        then:
+          required:
+          - overflow
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - input
+                - textarea
+                - select
+                - checkbox
+                - radio
+                - toggle
+          required:
+          - kind
+        then:
+          properties:
+            required: false
+            required_label: false
+            constraints: false
+            hint: false
+            input_example: false
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - input
+                - textarea
+                - select
+          required:
+          - kind
+        then:
+          properties:
+            placeholder: false
+            autocomplete: false
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - input
+                - textarea
+          required:
+          - kind
+        then:
+          properties:
+            min_length: false
+            max_length: false
+            pattern: false
+            charset: false
+            inputmode: false
+            prefix: false
+            suffix: false
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - input
+          required:
+          - kind
+        then:
+          properties:
+            range: false
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - select
+                - radio
+                - checkbox
+          required:
+          - kind
+        then:
+          properties:
+            options: false
+      - if:
+          properties:
+            kind:
+              enum:
+              - select
+              - radio
+          required:
+          - kind
+        then:
+          required:
+          - options
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - table_column
+          required:
+          - kind
+        then:
+          properties:
+            sortable: false
+            filterable: false
+            pinnable: false
+            hideable: false
+      - if:
+          properties:
+            kind:
+              enum:
+              - table_column
+          required:
+          - kind
+        then:
+          required:
+          - align
+          - sortable
+      - if:
+          properties:
+            kind:
+              const: button
+          required:
+          - kind
+        then:
+          required:
+          - label_display
+          - confirm
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - button
+                - link
+                - toggle
+          required:
+          - kind
+        then:
+          properties:
+            label_display: false
+      - if:
+          properties:
+            label_display:
+              enum:
+              - icon_only
+              - icon_and_text
+          required:
+          - label_display
+        then:
+          required:
+          - icon
+      - if:
+          properties:
+            label_display:
+              const: icon_only
+          required:
+          - label_display
+        then:
+          required:
+          - accessible_name
+          - tooltip
+          properties:
+            label: false
+      - if:
+          properties:
+            kind:
+              enum:
+              - input
+              - textarea
+              - select
+          required:
+          - kind
+        then:
+          properties:
+            icon: false
+      - if:
+          properties:
+            kind:
+              const: toggle
+          required:
+          - kind
+        then:
+          required:
+          - toggle_state
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - toggle
+                - button
+          required:
+          - kind
+        then:
+          properties:
+            toggle_state: false
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - button
+                - link
+                - toggle
+                - drag_handle
+          required:
+          - kind
+        then:
+          properties:
+            confirm: false
+      - if:
+          not:
+            required:
+            - enabled_when
+        then:
+          properties:
+            disabled_reason: false
+      - if:
+          properties:
+            kind:
+              const: button
+          required:
+          - kind
+          - enabled_when
+        then:
+          required:
+          - disabled_reason
+      - if:
+          properties:
+            kind:
+              const: tabs
+          required:
+          - kind
+        then:
+          required:
+          - tabs
+          - retained_state
+        else:
+          properties:
+            tabs: false
+      - if:
+          properties:
+            kind:
+              const: sidebar
+          required:
+          - kind
+        then:
+          required:
+          - pane
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - sidebar
+                - pane
+          required:
+          - kind
+        then:
+          properties:
+            pane: false
+      - if:
+          properties:
+            kind:
+              const: table
+          required:
+          - kind
+        then:
+          required:
+          - table
+        else:
+          properties:
+            table: false
+      - if:
+          properties:
+            kind:
+              enum:
+              - dialog
+              - popover
+          required:
+          - kind
+        then:
+          required:
+          - close
+          - initial_focus
+          - return_focus
+        else:
+          properties:
+            close: false
+            initial_focus: false
+            return_focus: false
+            modal: false
+      - if:
+          properties:
+            kind:
+              const: shortcut
+          required:
+          - kind
+        then:
+          required:
+          - shortcut
+      - if:
+          properties:
+            kind:
+              enum:
+              - label
+              - heading
+              - image
+              - tooltip
+              - progress
+              - separator
+              - table_column
+          required:
+          - kind
+        then:
+          properties:
+            shortcut: false
+            feedback: false
+            history: false
+      - if:
+          properties:
+            kind:
+              enum:
+              - input
+              - textarea
+              - select
+              - checkbox
+              - radio
+              - toggle
+              - tabs
+              - sidebar
+              - pane
+              - disclosure
+              - list
+              - table
+              - tree
+              - board
+          required:
+          - kind
+        then:
+          required:
+          - retained_state
+      - if:
+          properties:
+            kind:
+              enum:
+              - label
+              - heading
+              - image
+              - tooltip
+              - progress
+              - separator
+              - toast
+              - shortcut
+              - link
+              - table_column
+          required:
+          - kind
+        then:
+          properties:
+            retained_state: false
+      - if:
+          properties:
+            kind:
+              not:
+                enum:
+                - alert
+                - toast
+                - label
+                - progress
+          required:
+          - kind
+        then:
+          properties:
+            live: false
+      - if:
+          properties:
+            kind:
+              enum:
+              - label
+              - heading
+              - image
+              - tooltip
+              - progress
+              - separator
+              - shortcut
+          required:
+          - kind
+        then:
+          properties:
+            pending_state: false
       properties:
         name:
           type: string
           title: 要素
-          description: ボタン・入力欄・ラベル・テーブル等の日本語の論理名。画面の中で一意にする。
+          description: ボタン・入力欄・ラベル・テーブル等の日本語の論理名。
+          x-used-by:
+            - 生成で、表の行の名前にする。
+            - 設計で、入力チェックから要素を指す。
+          x-rules:
+            - 画面の中で一意にする。
         id:
           type: string
           title: 項目 ID
-          description: 画面の中で一意な識別子。テスト・実装から引く。
+          description: 画面の中で一意な識別子。テスト・実装から参照する。
+          x-used-by:
+            - 実装で、要素の `id`・`data-testid` にする。
+            - テストで、要素を探すセレクタにする。
         kind:
           type: string
           title: 種類
-          description: '`button` / `input` / `select` / `table` / `label` 等。'
+          description: 要素の役割の種類。種類ごとに、記載する欄と記載しない欄を検査で分ける。
+          x-used-by:
+            - 実装で、要素の HTML の要素と部品を決める。
+            - 検査で、種類ごとに必須の欄と記載しない欄を決める。
+          x-rules:
+            - HTML の要素名（`div`・`a`・`h1`・`p`）ではなく、要素の役割で選ぶ。
+            - '`button`: 押すと操作を始める要素（アイコンだけのボタン・メニューの項目を含む）。'
+            - '`link`: 押すと別の画面・場所へ移る要素。'
+            - '`toggle`: 押すたびにオンとオフを切り替え、切り替えた時点で反映する要素（スイッチ・押した状態を持つボタン）。'
+            - '`input`: 1 行の文字・数値・日付を入力する欄。'
+            - '`textarea`: 複数行の文字を入力する欄。'
+            - '`select`: 選択肢を開いて選ぶ要素（ドロップダウン・コンボボックス）。'
+            - '`checkbox`: 項目ごとにオンとオフを選び、送信で反映する要素。'
+            - '`radio`: 並べた選択肢から 1 つを選ぶ要素（セグメントの切り替えを含む）。'
+            - '`tabs`: 押した見出しの中身に切り替えるタブの並び。'
+            - '`nav`: 画面の間を移るリンクの並び（グローバルナビゲーション・パンくず）。'
+            - '`sidebar`: 画面の端に配置し、開閉できる区画。'
+            - '`pane`: 画面を分けた区画（ヘッダー・フッター・本文・フォーム・パネル）。'
+            - '`splitter`: 区画の境目をドラッグして大きさを変える要素。'
+            - '`drag_handle`: 掴んで項目を並べ替える・区画を動かす要素。'
+            - '`disclosure`: 見出しを押して中身を開閉する区画（アコーディオン・`details`）。'
+            - '`list`: 同じ形の項目を並べる一覧。'
+            - '`tree`: 項目を階層で並べ、階層ごとに開閉する一覧。'
+            - '`board`: 列ごとに項目を並べるボード。'
+            - '`table`: 行と列で値を並べる表。'
+            - '`table_column`: 表の 1 列。'
+            - '`dialog`: 画面の上に重ねて開き、閉じるまで後ろを操作させない区画（モーダル・シート）。'
+            - '`popover`: 要素に添えて開く浮いた区画（メニュー・ポップオーバー）。'
+            - '`tooltip`: ホバー・フォーカスで出す説明。'
+            - '`heading`: 区画の見出し。'
+            - '`label`: 固定の文言か取得した値を出す文字（バッジ・状態の表示を含む）。'
+            - '`image`: 画像・アイコン・図。'
+            - '`alert`: 画面の中に出し続ける通知（エラー・警告・情報のバー）。'
+            - '`toast`: 一時的に出て消える通知。'
+            - '`progress`: 処理中・読み込み中の表示（進捗バー・スピナー・スケルトン）。'
+            - '`separator`: 区切り線。'
+            - '`shortcut`: 見た目を持たず、画面全体で受けるキー操作。'
+          enum:
+          - button
+          - link
+          - toggle
+          - input
+          - textarea
+          - select
+          - checkbox
+          - radio
+          - tabs
+          - nav
+          - sidebar
+          - pane
+          - splitter
+          - drag_handle
+          - disclosure
+          - list
+          - tree
+          - board
+          - table
+          - table_column
+          - dialog
+          - popover
+          - tooltip
+          - heading
+          - label
+          - image
+          - alert
+          - toast
+          - progress
+          - separator
+          - shortcut
         component:
           $ref: common.schema.yaml#/$defs/ref
           title: 部品
-          description: 使う部品の部品設計（`docs/component/...#`）。部品を使わない要素は書かない。
+          description: 使用する部品の部品設計（部品設計の `{ID}#`）。
+          x-used-by:
+            - 実装で、要素に使用する部品を決める。
           examples:
-          - "docs/component/CMP-3038-17.html#"
-          - "docs/component/CMP-3038-15.html#"
+          - "CMP-5#"
+          - "CMP-6#"
         args:
           type: array
-          title: 部品へ渡す引数
-          description: 部品設計の引数へ渡す値。`component` を持つ要素だけが持ち、部品設計の必須の引数を全て並べる。
+          title: 部品へ指定する引数
+          description: 部品設計の引数へ指定する値。`component` を持つ要素だけが持ち、部品設計の必須の引数を全て並べる。
+          x-used-by:
+            - 実装で、部品へ指定する値にする。
+            - レビューで、部品の必須の引数が全て指定されているかを確認する。
           x-shape: table
           x-key: name
           items:
@@ -100,20 +792,26 @@ properties:
                 type: string
                 title: 引数
                 description: 部品設計の `args` の `name`。
+                x-used-by:
+                  - 実装で、指定する部品の引数にする。
                 examples:
                 - "status"
                 - "filterable"
               value:
                 type: string
-                title: 渡す値
+                title: 指定する値
                 description: 固定の値か取得元（`{インターフェース定義の論理名}.{フィールドのパス}`）。
+                x-used-by:
+                  - 実装で、引数に指定する固定の値か、値を取るインターフェース定義のフィールドにする。
                 examples:
                 - "`計画画面.行の材料[].status`"
-                - "※2 で絞り込みを持つ列なら `true`"
+                - "絞り込みを持つ列なら `true`"
         slots:
           type: array
           title: スロットに差し込む中身
           description: 部品設計のスロットへ差し込む要素か部品。`component` を持つ要素だけが持つ。
+          x-used-by:
+            - 実装で、部品のスロットへ差し込む中身にする。
           x-shape: table
           x-key: name
           items:
@@ -127,6 +825,8 @@ properties:
                 type: string
                 title: スロット
                 description: 部品設計の `slots` の `name`。
+                x-used-by:
+                  - 実装で、差し込むスロットにする。
                 examples:
                 - "default"
                 - "actions"
@@ -134,169 +834,1136 @@ properties:
                 type: string
                 title: 差し込む中身
                 description: 差し込む要素の名前か、部品の部品設計。
+                x-used-by:
+                  - 実装で、差し込む要素か部品にする。
                 examples:
                 - "行の番号"
-                - "docs/component/CMP-3038-4.html#"
+                - "CMP-3#"
         position:
           type: string
           title: 位置
-          description: '`>` で区切った入れ子のパス（例 `削除確認ダイアログ > フッター`）。'
+          description: '`>` で区切った入れ子のパス。'
+          x-used-by:
+            - 実装で、要素を配置する入れ子の場所にする。
+          examples:
+            - 削除確認ダイアログ > フッター
+        fixed_area:
+          type: boolean
+          title: 固定の領域
+          description: 幅か高さが固定の領域（ヘッダー・フッター・サイドバー・ツールバー・表のセル 等）に配置する要素なら `true`。
+          x-used-by:
+            - 実装で、値が長くても領域の大きさを変えない折り返し・省略・横スクロールにする。
+            - 検査で、`overflow` を必須にする要素を決める。
         description:
           type: string
           title: 説明
+          description: 要素の役割（何を表示し、何を受け付けるか）。
+          x-used-by:
+            - 実装で、要素に表示する値と受け付ける入力を決める。
         label:
           type: string
           title: 表示文言
           description: 画面に固定で出る文字列。
+          x-used-by:
+            - 実装で、画面に出す文字列にする。
+          x-rules:
+            - 見れば分かるものにラベルを付けない（規約『入力と文言』の `wording-01`）。
+            - 本文の区画に操作の説明文を置かない（規約『情報の階層と見た目』の `information-hierarchy-01`）。
+            - 単語・操作の単語・状態名は、規約『入力と文言』の `wording-term-format-02` に従う。
+            - '`label_display` が `icon_only` の要素には記載しない（文言は `accessible_name` と `tooltip` に記載する）。'
         placeholder:
           type: string
           title: プレースホルダ
+          description: 入力欄が空のときに出す文言。
+          x-used-by:
+            - 実装で、入力欄のプレースホルダにする。
+          x-rules:
+            - '`kind` が `input`・`textarea`・`select` の要素だけに記載する。'
         io:
           type: string
           title: 入出力区分
+          description: 表示だけか、入力を受けるかの区分。
+          x-used-by:
+            - 実装で、表示だけか、入力を受けるかを決める。
+          x-rules:
+            - '`input`: 入力を受けるだけで、取得した値を出さない。'
+            - '`output`: 値を表示するだけで、入力を受けない。'
+            - '`input_output`: 取得した値を出し、入力で変えられる。'
           enum:
-          - 入力
-          - 表示
-          - 入出力
+          - input
+          - output
+          - input_output
         type:
           type: string
           title: 型
           description: 値を持つ要素の型（文字列 / 数値 / 日付 / 真偽値 等）。
+          x-used-by:
+            - 実装で、値の型と入力欄の種類にする。
         visible_when:
           type: string
           title: 表示条件
           description: '`常時` か出し分けの条件。'
+          x-used-by:
+            - 実装で、要素を出す条件にする。
+            - テストで、出る状態と出ない状態のケースにする。
         enabled_when:
           type: string
           title: 活性条件
           description: 表示はされるが操作できない条件。
+          x-used-by:
+            - 実装で、要素を操作できる条件にする。
+            - テストで、操作できない状態のケースにする。
         required:
           type: boolean
           title: 必須
+          description: 入力が必須なら `true`。
+          x-used-by:
+            - 実装で、入力を必須にするかを決める。
+          x-rules:
+            - '`kind` が `input`・`textarea`・`select`・`checkbox`・`radio`・`toggle` の要素だけに記載する。'
+        condition:
+          $ref: common.schema.yaml#/$defs/key_condition
         required_label:
           type: string
           title: 要否の表示
           description: '`※必須` / `※任意` の出し方。'
+          x-used-by:
+            - 実装で、必須・任意の表示にする。
+          x-rules:
+            - '`kind` が `input`・`textarea`・`select`・`checkbox`・`radio`・`toggle` の要素だけに記載する。'
         constraints:
           type: string
           title: 制限
-          description: 入力の上限・許容値・形式。
+          description: '`min_length`・`max_length`・`range`・`pattern`・`charset` で表せない入力の制限。'
+          x-used-by:
+            - 実装で、個別のキーで表せない入力の検証にする。
+          x-rules:
+            - '`kind` が `input`・`textarea`・`select`・`checkbox`・`radio`・`toggle` の要素だけに記載する。'
         min_length:
           type: integer
           title: 最小長
+          description: 入力の最小の文字数。
+          x-used-by:
+            - 実装で、入力の最小の長さの検証にする。
+            - テストで、境界の長さのケースにする。
+          x-rules:
+            - '`kind` が `input`・`textarea` の要素だけに記載する。'
         max_length:
           type: integer
           title: 最大長
+          description: 入力の最大の文字数。
+          x-used-by:
+            - 実装で、入力の最大の長さの検証と `maxlength` にする。
+            - テストで、境界の長さのケースにする。
+          x-rules:
+            - '`kind` が `input`・`textarea` の要素だけに記載する。'
         range:
           type: object
           title: 値の範囲・刻み
+          description: 数値の入力の最小・最大・刻み。
+          x-used-by:
+            - 実装で、数値の入力の `min`・`max`・`step` にする。
+          x-rules:
+            - '`kind` が `input` の要素だけに記載する。'
           additionalProperties: false
           properties:
             min:
               type: string
               title: 最小
+              description: 入力の最小値。
+              x-used-by:
+                - 実装で、入力の最小値にする。
             max:
               type: string
               title: 最大
+              description: 入力の最大値。
+              x-used-by:
+                - 実装で、入力の最大値にする。
             step:
               type: string
               title: 刻み
+              description: 入力の刻み。
+              x-used-by:
+                - 実装で、入力の刻みにする。
         pattern:
           type: string
           title: 形式
           description: 正規表現。
+          x-used-by:
+            - 実装で、入力の形式の検証にする。
+          x-rules:
+            - '`kind` が `input`・`textarea` の要素だけに記載する。'
         charset:
           type: string
           title: 文字種の扱い
           description: 受け付ける文字と、制限せず変換するか。
+          x-used-by:
+            - 実装で、受け付ける文字の検証と変換にする。
+          x-rules:
+            - '`kind` が `input`・`textarea` の要素だけに記載する。'
         width:
           type: string
           title: 表示幅
+          description: 要素の表示幅（CSS の長さか、全体に対する割合）。
+          x-used-by:
+            - 実装で、要素の表示幅にする。
+        overflow:
+          type: object
+          title: 長い値の扱い
+          description: 長さが変わる値（記録から取得する値・利用者が入力する値）を表示する要素の、値が表示幅に収まらないときの扱いと、表示する値の最大の長さ。
+          x-used-by:
+            - 実装で、値が収まらないときの折り返し・省略・横スクロールにする。
+            - テストで、最大の長さの値を入れた場面にする。
+            - レビューで、最大の長さの値を入れた画面のスクリーンショットと照合する。
+          x-rules:
+            - 長さが変わる値を表示する要素に記載し、固定の文言だけの要素には記載しない。
+            - 入力を持たない値を表示する要素（`io` が `output` で `source` を持つ要素）には必ず記載する。
+            - 固定の領域に配置する要素（`fixed_area` が `true`）で、`source` を持つか `io` が `input`・`input_output` の要素には必ず記載する。
+            - '`type` は、規約『レイアウト』の `pitfall-text-code-05`（長さが変わる値を折り返すか省略するかの既定）に従って選ぶ。'
+          additionalProperties: false
+          required:
+          - type
+          allOf:
+          - if:
+              properties:
+                unbounded:
+                  const: true
+              required:
+              - unbounded
+            then:
+              properties:
+                max_length: false
+          properties:
+            type:
+              type: string
+              title: 扱い
+              description: 値が収まらないときに、折り返す（`wrap`）・省略する（`truncate`）・横にスクロールする（`scroll`）のどれにするか。
+              x-used-by:
+                - 実装で、値の側の折り返し・省略・横スクロールの指定にする。
+              x-rules:
+                - '`truncate` にする要素は、省略した値の全文を出す方法を `description` に記載する。'
+              enum:
+              - wrap
+              - truncate
+              - scroll
+            max_length:
+              type: integer
+              title: 表示する最大の長さ
+              description: 表示する値の最大の文字数。
+              x-used-by:
+                - テストで、最大の長さの値を入れた場面の値の文字数にする。
+                - レビューで、スクリーンショットの値が最大の長さかを確認する。
+              x-rules:
+                - 入力の最大長（`max_length`）を持たず、`unbounded` が `true` でない要素には記載する。
+                - 入力を受ける要素で、入力の最大長（`max_length`）と同じ値なら省く。
+            unbounded:
+              type: boolean
+              title: 長さの上限が無い値
+              description: 表示する値の長さに上限が無い（AI や他の人が記載した文字を、長さを制限せずに表示する）なら `true`。
+              x-used-by:
+                - 実装で、どれだけ長い値でも崩れない折り返し・省略・横スクロールにする。
+                - テストで、`x-rules` の文字数の値を入れた場面にする。
+                - レビューで、長さを制限していない値の要素に `overflow` の記載が漏れていないかを確認する。
+              x-rules:
+                - '`true` の要素は、表示する最大の長さ（`max_length`）を記載しない。'
+                - テストで入れる値の文字数は、同じ画面設計の要素の表示する最大の長さ（`overflow.max_length`、無ければ `max_length`）のうち最大の値の 3 倍にする。
+                - 同じ画面設計に最大の長さを持つ要素が無いときは、テストで入れる値の文字数を `description` に記載する。
+        count_limit:
+          type: object
+          title: 件数の上限
+          description: 複数の値を並べる要素（タグ・一覧・チップ 等）の、表示する件数の上限と、上限を超えたときの扱い。
+          x-used-by:
+            - 実装で、表示する件数の上限と、超えた分の折り返し・件数でのまとめ・読み込みの分割にする。
+            - テストで、上限の件数と上限を超える件数の値を入れた場面にする。
+            - レビューで、上限を超える件数の値を入れた画面のスクリーンショットと照合する。
+          x-rules:
+            - 並べる値の件数が変わる要素に記載し、件数が固定の要素には記載しない。
+          additionalProperties: false
+          required:
+          - max_count
+          - type
+          properties:
+            max_count:
+              type: integer
+              minimum: 1
+              title: 表示する最大の件数
+              description: '`summarize`・`paginate` では一度に表示する値の最大の件数、`wrap` では折り返さずに 1 行に並べる値の最大の件数。'
+              x-used-by:
+                - 実装で、件数でまとめる・読み込みを分ける・折り返す境目の件数にする。
+                - テストで、上限の件数と、上限を超える件数（`wrap` では折り返す件数）の値を入れた場面の件数にする。
+            type:
+              type: string
+              title: 上限を超えたときの扱い
+              description: 上限を超えたときに、折り返して全て出す（`wrap`）・超えた分を件数でまとめる（`summarize`、「+3」と出す）・読み込みを分ける（`paginate`、ページネーション・続きの読み込み）のどれにするか。
+              x-used-by:
+                - 実装で、上限を超えた分の出し方にする。
+              x-rules:
+                - '`summarize` にする要素は、まとめた値の全てを出す方法を `description` に記載する。'
+              enum:
+              - wrap
+              - summarize
+              - paginate
         display_format:
           type: string
           title: 表示形式
-          description: 日付・時刻・数値の表示の形と、表示の例。
+          description: 日付・時刻・数値の表示の形式と、表示の例。
+          x-used-by:
+            - 実装で、日付・時刻・数値の書式にする。
         align:
           type: string
           title: 文字揃え
+          description: 文字揃え（左 `left`・中央 `center`・右 `right`）。
+          x-used-by:
+            - 実装で、文字揃えにする。
+          x-rules:
+            - '`kind` が `table_column` の要素には必ず記載する。'
           enum:
-          - 左
-          - 中央
-          - 右
+          - left
+          - center
+          - right
         tab_order:
           type: integer
           title: タブ順
+          description: Tab キーで移る順番。
+          x-used-by:
+            - 実装で、キー操作の順にする。
         autofocus:
           type: boolean
           title: 初期フォーカス
+          description: 画面を開いたときにフォーカスを設定する要素なら `true`。
+          x-used-by:
+            - 実装で、画面を開いたときにフォーカスを設定する要素にする。
         initial_state:
           type: string
           title: 初期状態
+          description: 画面を開いたときの要素の状態（無効・非表示 等）。
+          x-used-by:
+            - 実装で、画面を開いたときの要素の状態にする。
+          x-rules:
+            - '`enabled`: 操作できる。'
+            - '`disabled`: 表示するが操作できない。'
+            - '`readonly`: 値を出し、選択・コピーはできるが変えられない。'
           enum:
-          - 活性
-          - 非活性
-          - 読み取り専用
+          - enabled
+          - disabled
+          - readonly
+        pending_state:
+          type: string
+          title: 応答を待つ間の状態
+          description: 書き込み（送信・保存・更新・削除）の応答を待つ間の要素の状態と見た目。
+          x-used-by:
+            - 実装で、書き込みの応答を待つ間の要素の状態と見た目にする。
+            - レビューで、応答を待つ間に続けて操作したときの振る舞いと照合する。
+          x-rules:
+            - 書き込みを始める要素と、応答を待つ間に操作を止める要素に記載する。
+            - '`kind` が `label`・`heading`・`image`・`tooltip`・`progress`・`separator`・`shortcut` の要素には記載しない。'
+          examples:
+            - 非活性にし、ボタンの文言の左に回る表示を出す（ボタンの幅は変えない）
+        icon:
+          type: string
+          title: アイコン
+          description: 要素に出すアイコンの名前（アイコンのライブラリの名前）。
+          x-used-by:
+            - 実装で、要素に出すアイコンにする。
+            - レビューで、同じ操作に同じアイコンを使用しているかを確認する。
+          x-rules:
+            - 同じ操作には画面をまたいで同じアイコンを使用する（規約『情報の階層と見た目』の `visual-consistency-01`）。
+            - 標準の操作（閉じる・コピー・設定へ移る 等）は既定でアイコンを付ける（規約『ボタンのラベル』の `icon-01`）。
+            - '`kind` が `input`・`textarea`・`select` の要素には記載しない。'
+          examples:
+          - x
+          - copy
+        label_display:
+          type: string
+          title: ラベルの出し方
+          description: アイコンと文字の出し方。
+          x-used-by:
+            - 実装で、アイコンだけ・アイコンと文字・文字だけのどれで出すかにする。
+            - 検査で、アイコンだけのときに読み上げ名とツールチップを必須にする。
+          x-rules:
+            - 規約『ボタンのラベル』の `icon-or-text-01` で選ぶ。
+            - '`icon_only`: アイコンだけを出す。`accessible_name`・`tooltip`・`icon` を記載する。'
+            - '`icon_and_text`: アイコンと文字を出す。`icon` を記載する。'
+            - '`text_only`: 文字だけを出す。'
+            - '`kind` が `button` の要素には必ず記載し、`button`・`link`・`toggle` 以外の要素には記載しない。'
+          enum:
+          - icon_only
+          - icon_and_text
+          - text_only
+        accessible_name:
+          type: string
+          title: 読み上げ名
+          description: スクリーンリーダーが読み上げる要素の名前。
+          x-used-by:
+            - 実装で、要素の `aria-label` にする。
+            - テストで、ロールと名前で要素を探すセレクタにする。
+          x-rules:
+            - '`label_display` が `icon_only` の要素には必ず記載する（規約『操作とアクセシビリティ』の `operation-accessibility-01`）。'
+          examples:
+          - 閉じる
+        tooltip:
+          type: string
+          title: ツールチップ
+          description: ホバー・フォーカスで出す説明の文言。
+          x-used-by:
+            - 実装で、ツールチップの文言にする。
+          x-rules:
+            - '`label_display` が `icon_only` の要素には必ず記載する（規約『ボタンのラベル』の `tooltip-01`）。'
+            - ショートカットを持つ要素は、文言の後ろにキーを出す（規約『キーボード操作』の `discoverability-01`）。
+          examples:
+          - 閉じる（Esc）
+        narrow:
+          type: object
+          title: 狭い幅の出し方
+          description: '`md` 未満の幅で、要素をどう出すか。'
+          x-used-by:
+            - 実装で、狭い幅の要素の出し方にする。
+            - テストで、スマホの幅の場面にする。
+            - レビューで、スマホの幅のスクリーンショットと照合する。
+          x-rules:
+            - 判定フローチャート『狭い幅の短い文言の対処』と、規約『レイアウト』の `responsive-01`〜`responsive-03` で選ぶ。
+            - 狭い幅でも出し方を変えない要素は記載しない。
+          additionalProperties: false
+          required:
+          - action
+          allOf:
+          - if:
+              properties:
+                action:
+                  const: short_label
+              required:
+              - action
+            then:
+              required:
+              - short_label
+            else:
+              properties:
+                short_label: false
+          properties:
+            action:
+              type: string
+              title: 出し方
+              description: 狭い幅での出し方。
+              x-used-by:
+                - 実装で、狭い幅での出し方にする。
+              x-rules:
+                - '`hidden`: 出さない。'
+                - '`icon_only`: アイコンだけにする。'
+                - '`short_label`: 短い別の文言にする。'
+                - '`into_menu`: メニュー（その他の操作）へしまう。'
+                - '`stack`: 縦に並べる。'
+                - '`horizontal_scroll`: 横にスクロールさせる。'
+                - '`collapse_column`: 表の列を畳み、行の詳細に出す。'
+                - '`drawer`: ドロワーにする。'
+              enum:
+              - hidden
+              - icon_only
+              - short_label
+              - into_menu
+              - stack
+              - horizontal_scroll
+              - collapse_column
+              - drawer
+            short_label:
+              type: string
+              title: 短い文言
+              description: '`action` が `short_label` のときに出す文言。'
+              x-used-by:
+                - 実装で、狭い幅で出す文言にする。
+              examples:
+              - 保存
+            priority:
+              type: integer
+              minimum: 1
+              title: 残す順
+              description: 幅が足りないときに残す順（1 が最後まで残る）。
+              x-used-by:
+                - 実装で、幅が足りないときにメニューへしまう順にする。
+        disabled_reason:
+          type: string
+          title: 押せない理由
+          description: '`enabled_when` を満たさないときに、押せない理由を示す文言と出し方。'
+          x-used-by:
+            - 実装で、押せない理由の表示にする。
+            - テストで、押せない状態で理由が出ることを確認する。
+          x-rules:
+            - '`kind` が `button` で `enabled_when` を持つ要素には必ず記載する（規約『入力と文言』の `input-submit-01`）。'
+            - '`enabled_when` を持たない要素には記載しない。'
+          examples:
+          - タスク名を入力すると保存できます（ボタンの下に出す）
+        confirm:
+          type: string
+          title: 取り消しの手段
+          description: 取り返しのつかない操作の前に確認するか、操作の後に取り消せるようにするか。
+          x-used-by:
+            - 実装で、確認のダイアログか、取り消しの通知を出すかにする。
+            - テストで、確認・取り消しのケースにする。
+          x-rules:
+            - 規約『画面設計の原則』の `screen-design-principles-01` で選ぶ。
+            - '`dialog`: 操作の前に確認のダイアログを出す。'
+            - '`undo`: 操作の後に取り消しの手段を出す。'
+            - '`none`: 確認も取り消しもしない（元に戻せる操作）。'
+            - '`kind` が `button` の要素には必ず記載し、`button`・`link`・`toggle`・`drag_handle` 以外の要素には記載しない。'
+          enum:
+          - dialog
+          - undo
+          - none
+        feedback:
+          type: object
+          title: 結果の伝え方
+          description: 操作が成功したとき・失敗したときの伝え方。
+          x-used-by:
+            - 実装で、操作の結果の表示にする。
+            - テストで、成功と失敗の表示を確認する。
+          x-rules:
+            - 結果はアイコンの変化を先に検討する（規約『画面設計の原則』の `screen-design-principles-01`）。
+            - 失敗の伝え方は、規約『入力と文言』の `error-notification-01` に従う。
+          additionalProperties: false
+          properties:
+            success:
+              type: string
+              title: 成功
+              description: 成功したときの表示。
+              x-used-by:
+                - 実装で、成功したときの表示にする。
+              examples:
+              - アイコンを 2 秒だけチェックに変える
+            failure:
+              type: string
+              title: 失敗
+              description: 失敗したときの表示。
+              x-used-by:
+                - 実装で、失敗したときの表示にする。
+              examples:
+              - 画面の上にエラーのバーを出し、入力は残す
+        toggle_state:
+          type: string
+          title: 切り替えの状態
+          description: 押した状態を支援技術へ伝える属性。
+          x-used-by:
+            - 実装で、`aria-pressed`・`aria-expanded`・`aria-checked` のどれを使用するかにする。
+          x-rules:
+            - 状態でラベルを替えず、属性で状態を伝える（規約『操作とアクセシビリティ』の `operation-accessibility-01`）。
+            - '`pressed`: 押した状態を持つボタン。'
+            - '`expanded`: 区画を開閉するボタン。'
+            - '`checked`: スイッチ。'
+            - '`kind` が `toggle` の要素には必ず記載し、`toggle`・`button` 以外の要素には記載しない。'
+          enum:
+          - pressed
+          - expanded
+          - checked
+        live:
+          type: string
+          title: 読み上げの割り込み
+          description: 表示が変わったときに支援技術へ読み上げさせるか。
+          x-used-by:
+            - 実装で、要素の `aria-live` にする。
+          x-rules:
+            - '`polite`: 読み上げ中の内容の後に読み上げる。'
+            - '`assertive`: 割り込んで読み上げる（失敗の通知だけ）。'
+            - '`kind` が `alert`・`toast`・`label`・`progress` の要素だけに記載する。'
+          enum:
+          - polite
+          - assertive
+        history:
+          type: string
+          title: 履歴の扱い
+          description: 操作で URL を変えるときに、履歴に追加するか置き換えるか。
+          x-used-by:
+            - 実装で、ルーターの `push`・`replace` のどちらにするかにする。
+            - テストで、ブラウザの戻るで戻る先を確認する。
+          x-rules:
+            - 絞り込みの確定とオーバーレイを開く操作は `push`、入力中の値の反映は `replace` にする（規約『URL の状態』の `write-02`・`write-03`）。
+            - URL を変えない要素は記載しない。
+          enum:
+          - push
+          - replace
+        resets:
+          type: string
+          title: 一緒に戻す値
+          description: 操作で URL を変えるときに、一緒に初期に戻す値。
+          x-used-by:
+            - 実装で、URL を変えるときに一緒に戻す search の値にする。
+          x-rules:
+            - 絞り込み・並べ替えを変えるときは、ページを 1 に戻す（規約『URL の状態』の `write-03`）。
+          examples:
+          - page を 1 に戻す
+        shortcut:
+          type: object
+          title: ショートカット
+          description: 要素の操作を始めるキーと、キーが効く範囲。
+          x-used-by:
+            - 実装で、キーの割り当てと `aria-keyshortcuts` にする。
+            - テストで、キーで操作できることを確認する。
+          x-rules:
+            - キーの選び方と範囲は、規約『キーボード操作』の `shortcut-design-01`〜`shortcut-design-05` と `shortcut-assignment-01` に従う。
+            - ボタン・メニューの項目にキーを出す（規約『キーボード操作』の `discoverability-01`）。
+            - '`kind` が `shortcut` の要素には必ず記載する。'
+          additionalProperties: false
+          required:
+          - key
+          - scope
+          properties:
+            key:
+              type: string
+              title: キー
+              description: '`aria-keyshortcuts` の書式のキー。'
+              x-used-by:
+                - 実装で、受けるキーと `aria-keyshortcuts` の値にする。
+              examples:
+              - Control+S
+            scope:
+              type: string
+              title: 効く範囲
+              description: キーが効く範囲。
+              x-used-by:
+                - 実装で、キーを受ける要素にする。
+              x-rules:
+                - '`app`: アプリ全体。'
+                - '`screen`: この画面を開いている間。'
+                - '`pane`: その区画にフォーカスがある間。'
+                - '`dialog`: そのダイアログを開いている間。'
+              enum:
+              - app
+              - screen
+              - pane
+              - dialog
+        pane:
+          type: object
+          title: 区画の配置
+          description: サイドバー・補助のペインの配置・幅・開閉・狭い幅での出し方。
+          x-used-by:
+            - 実装で、区画の配置・スプリッター・開閉のボタンにする。
+            - テストで、幅を変える・開閉する・狭い幅で開くケースにする。
+          x-rules:
+            - スプリッターと開閉の決まりは、規約『レイアウト』の `splitter-01` に従う。
+            - 幅と開閉の保持は、要素の `retained_state` に記載する。
+            - '`kind` が `sidebar` の要素には必ず記載し、`sidebar`・`pane` 以外の要素には記載しない。'
+          additionalProperties: false
+          required:
+          - side
+          - narrow
+          allOf:
+          - if:
+              properties:
+                resizable:
+                  const: true
+              required:
+              - resizable
+            then:
+              required:
+              - width
+              properties:
+                width:
+                  x-used-by:
+                    - 検査で、幅を変えられる区画に既定・最小・最大の幅があるかを確認する。
+                  required:
+                  - default
+                  - min
+                  - max
+          - if:
+              properties:
+                collapsible:
+                  const: true
+              required:
+              - collapsible
+            then:
+              required:
+              - default_collapsed
+            else:
+              properties:
+                default_collapsed: false
+          properties:
+            side:
+              type: string
+              title: 配置
+              description: 区画を配置する画面の端。
+              x-used-by:
+                - 実装で、区画を配置する端にする。
+              enum:
+              - left
+              - right
+              - top
+              - bottom
+            width:
+              type: object
+              title: 幅
+              description: 区画の既定・最小・最大の幅（CSS の長さ）。
+              x-used-by:
+                - 実装で、区画の既定の幅とスプリッターで変えられる範囲にする。
+              x-rules:
+                - 最小はペインの主な操作が収まる幅、最大はメインに主な操作が残る幅にする（規約『レイアウト』の `splitter-01`）。
+              additionalProperties: false
+              properties:
+                default:
+                  type: string
+                  title: 既定
+                  description: 開いたときの既定の幅。
+                  x-used-by:
+                    - 実装で、区画の既定の幅にする。
+                  examples:
+                  - 240px
+                min:
+                  type: string
+                  title: 最小
+                  description: スプリッターで狭められる最小の幅。
+                  x-used-by:
+                    - 実装で、区画の最小の幅にする。
+                  examples:
+                  - 180px
+                max:
+                  type: string
+                  title: 最大
+                  description: スプリッターで広げられる最大の幅。
+                  x-used-by:
+                    - 実装で、区画の最大の幅にする。
+                  examples:
+                  - 480px
+            resizable:
+              type: boolean
+              title: 幅を変えられる
+              description: スプリッターで幅を変えられるなら `true`。
+              x-used-by:
+                - 実装で、スプリッターを配置するかにする。
+            collapsible:
+              type: boolean
+              title: 開閉できる
+              description: 開閉のボタンで閉じられるなら `true`。
+              x-used-by:
+                - 実装で、開閉のボタンを配置するかにする。
+            default_collapsed:
+              type: boolean
+              title: 既定で閉じる
+              description: 初めて開いたときに閉じた状態にするなら `true`。
+              x-used-by:
+                - 実装で、保持した開閉が無いときの状態にする。
+            narrow:
+              type: string
+              title: 狭い幅の出し方
+              description: '`md` 未満の幅での区画の出し方。'
+              x-used-by:
+                - 実装で、狭い幅の区画の出し方にする。
+                - テストで、スマホの幅の場面にする。
+              x-rules:
+                - 狭い幅の出し方は、規約『モバイル対応ルール』の `shell-responsibility-02` と規約『画面の分け方』の `structure-transition-01` で選ぶ。
+                - '`drawer`: ボタンで開くドロワーにする。'
+                - '`bottom_sheet`: 下から開くシートにする。'
+                - '`stack_below`: メインの下に並べる。'
+                - '`separate_screen`: 別の画面にする。'
+                - '`hidden`: 出さない。'
+              enum:
+              - drawer
+              - bottom_sheet
+              - stack_below
+              - separate_screen
+              - hidden
+            focus_on_open:
+              type: string
+              title: 開いたときのフォーカス
+              description: 区画を開いたときにフォーカスを移す要素。移さないときは記載しない。
+              x-used-by:
+                - 実装で、区画を開いたときにフォーカスを移す要素にする。
+              x-rules:
+                - フォーカスの移し方は、規約『キーボード操作』の `focus-management-02`・`focus-management-04` に従う。
+              examples:
+              - 選んでいる項目
+        tabs:
+          type: object
+          title: タブ
+          description: タブの並び・切り替えの方式・中身が無いときの扱い。
+          x-used-by:
+            - 実装で、タブの並び・切り替え・件数の表示にする。
+            - テストで、タブを切り替えるケースにする。
+          x-rules:
+            - タブの決まりは、規約『画面の分け方』の `tab-01` と規約『URL の状態』の `tab-01` に従う。
+            - 切り替えで枠の大きさを変えない（規約『表示の安定』の `display-stability-01`）。
+            - 選んだタブの保持は、要素の `retained_state` に記載する。
+            - '`kind` が `tabs` の要素には必ず記載し、ほかの要素には記載しない。'
+          additionalProperties: false
+          required:
+          - items
+          - mode
+          properties:
+            items:
+              type: array
+              title: タブの並び
+              description: タブ 1 つ = 1 要素。
+              x-used-by:
+                - 実装で、タブの並びにする。
+              x-shape: table
+              x-key: label
+              minItems: 1
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - label
+                - value
+                properties:
+                  label:
+                    type: string
+                    title: 見出し
+                    description: タブに出す文言。
+                    x-used-by:
+                      - 実装で、タブの見出しにする。
+                  value:
+                    type: string
+                    title: 値
+                    description: URL・保持先に記載するタブの値。
+                    x-used-by:
+                      - 実装で、URL の search と保持先に記載する値にする。
+                    examples:
+                    - settings
+                  count_source:
+                    type: string
+                    title: 件数の取得元
+                    description: タブに件数を出すときの取得元（`{インターフェース定義の論理名}.{フィールドのパス}`）。
+                    x-used-by:
+                      - 実装で、タブに出す件数の取得元にする。
+            mode:
+              type: string
+              title: 切り替えの方式
+              description: 画面の中で中身を切り替えるか、別の画面へ移るか。
+              x-used-by:
+                - 実装で、`tablist` にするか `nav` のリンクにするかにする。
+              x-rules:
+                - 画面の中の切り替えと画面の移動を 1 つのタブの並びに混ぜない（規約『画面の分け方』の `tab-01`）。
+                - '`in_screen`: 画面の中で中身を切り替える。'
+                - '`navigation`: 押すと別の画面へ移る。'
+              enum:
+              - in_screen
+              - navigation
+            activation:
+              type: string
+              title: 選ぶ方式
+              description: 矢印キーでフォーカスを移したときに選ぶか（`in_screen` のとき）。
+              x-used-by:
+                - 実装で、タブのキー操作にする。
+              x-rules:
+                - キー操作は、規約『キーボード操作』の `composite-widget-01` に従う。
+                - '`automatic`: フォーカスを移すと選ぶ。'
+                - '`manual`: Enter・Space で選ぶ。'
+              enum:
+              - automatic
+              - manual
+            empty_behavior:
+              type: string
+              title: 中身が無いときの扱い
+              description: タブの中身が 0 件のときの出し方。
+              x-used-by:
+                - 実装で、中身が無いタブの出し方にする。
+              x-rules:
+                - 中身が無くてもタブを隠さず、空の表示を出す（規約『画面の分け方』の `tab-01`）。
+              examples:
+              - タブを残し、件数 0 と空の表示を出す
+        table:
+          type: object
+          title: 表の機能
+          description: 表の並べ替え・絞り込み・選択・行の操作・見出しの固定などの機能。
+          x-used-by:
+            - 実装で、表の機能にする。
+            - テストで、並べ替え・絞り込み・選択のケースにする。
+          x-rules:
+            - 表の機能の決まりは、規約『業務画面のUI要素』の `data-display-01`・`action-01` に従う。
+            - 列ごとの並べ替え・絞り込み・固定・非表示は、`table_column` の要素に記載する。
+            - '`kind` が `table` の要素には必ず記載し、ほかの要素には記載しない。'
+          additionalProperties: false
+          required:
+          - default_sort
+          - selection
+          - sticky_header
+          allOf:
+          - if:
+              properties:
+                selection:
+                  const: multiple
+              required:
+              - selection
+            then:
+              required:
+              - bulk_actions
+          properties:
+            default_sort:
+              type: string
+              title: 既定の並び
+              description: 表を開いたときの並びの列と向き。並べ替えの巡回（既定 → 昇順 → 降順 → 既定）を外すときはその旨も記載する。
+              x-used-by:
+                - 実装で、表を開いたときの並びにする。
+              examples:
+              - 更新日時の降順
+            filter:
+              type: string
+              title: 絞り込み
+              description: 表全体の絞り込みの方法と、絞り込んだ後の件数の出し方。
+              x-used-by:
+                - 実装で、表の絞り込みと件数の表示にする。
+              examples:
+              - タイトルのキーワードで絞り込み、「12 / 40 件」と出す
+            column_visibility:
+              type: boolean
+              title: 列の表示の切り替え
+              description: 利用者が列の表示・非表示と既定に戻す操作を持つなら `true`。
+              x-used-by:
+                - 実装で、列の設定のパネルを配置するかにする。
+            sticky_header:
+              type: boolean
+              title: 見出し行の固定
+              description: 縦にスクロールしても見出し行を残すなら `true`。
+              x-used-by:
+                - 実装で、見出し行を固定するかにする。
+            row_click:
+              type: string
+              title: 行を押したとき
+              description: 行を押したときの動き。
+              x-used-by:
+                - 実装で、行を押したときの動きにする。
+              examples:
+              - 右の詳細パネルにその行を開く
+            row_link:
+              $ref: common.schema.yaml#/$defs/ref
+              title: 行のリンク先
+              description: 行から移る画面の画面設計。新しいタブで開けるリンクにする。
+              x-used-by:
+                - 実装で、行のリンクの移動先にする。
+            selection:
+              type: string
+              title: 行の選択
+              description: 行を選べるか。
+              x-used-by:
+                - 実装で、行の選択のチェックボックスにする。
+              x-rules:
+                - '`none`: 選ばない。'
+                - '`single`: 1 行だけ選ぶ。'
+                - '`multiple`: まとめて選ぶ。`bulk_actions` を記載する。'
+              enum:
+              - none
+              - single
+              - multiple
+            bulk_actions:
+              type: string
+              title: 一括操作
+              description: まとめて選んだ行への操作。
+              x-used-by:
+                - 実装で、選んだ行に出す操作のバーにする。
+              examples:
+              - 削除・状態の変更
+            copy:
+              type: string
+              title: コピー
+              description: セル・行の値をコピーする方法。
+              x-used-by:
+                - 実装で、コピーの操作にする。
+              examples:
+              - セルにホバーするとコピーのボタンを出す
+            grid_navigation:
+              type: boolean
+              title: 矢印キーでのセルの移動
+              description: 矢印キーでセルを移る（`grid` のロール）なら `true`。
+              x-used-by:
+                - 実装で、表のロールとキー操作にする。
+              x-rules:
+                - キー操作は、規約『キーボード操作』の `composite-widget-01` に従う。
+        sortable:
+          type: boolean
+          title: 並べ替え
+          description: 列の見出しで並べ替えられるなら `true`。
+          x-used-by:
+            - 実装で、列の見出しの並べ替えにする。
+          x-rules:
+            - '`kind` が `table_column` の要素には必ず記載し、ほかの要素には記載しない。'
+        filterable:
+          type: boolean
+          title: 絞り込み
+          description: 列の値で絞り込めるなら `true`。
+          x-used-by:
+            - 実装で、列の絞り込みのボタンにする。
+          x-rules:
+            - '`kind` が `table_column` の要素だけに記載する。'
+        pinnable:
+          type: boolean
+          title: 固定
+          description: 横にスクロールしても列を残せるなら `true`。
+          x-used-by:
+            - 実装で、列を固定するボタンにする。
+          x-rules:
+            - '`kind` が `table_column` の要素だけに記載する。'
+        hideable:
+          type: boolean
+          title: 非表示
+          description: 利用者が列を隠せるなら `true`。
+          x-used-by:
+            - 実装で、列の設定のパネルに列を並べるかにする。
+          x-rules:
+            - '`kind` が `table_column` の要素だけに記載する。'
+        close:
+          type: object
+          title: 閉じ方
+          description: ダイアログ・ポップオーバーを外側のクリックと Esc で閉じるか。
+          x-used-by:
+            - 実装で、外側のクリックと Esc の扱いにする。
+            - テストで、閉じる・閉じないケースにする。
+          x-rules:
+            - 規約『表示の安定』の `close-behavior-01` の表で選ぶ。
+            - Esc は一番上の層だけを閉じる（規約『画面の分け方』の `modal-01`）。
+            - '`kind` が `dialog`・`popover` の要素には必ず記載し、ほかの要素には記載しない。'
+          additionalProperties: false
+          required:
+          - outside_click
+          - escape
+          properties:
+            outside_click:
+              type: boolean
+              title: 外側のクリック
+              description: 外側をクリックしたら閉じるなら `true`。
+              x-used-by:
+                - 実装で、外側のクリックで閉じるかにする。
+            escape:
+              type: string
+              title: Esc
+              description: Esc を押したときの扱い。
+              x-used-by:
+                - 実装で、Esc を押したときの扱いにする。
+              x-rules:
+                - '`close`: 閉じる。'
+                - '`confirm`: 確認を挟んでから閉じる（入力を持つダイアログ）。'
+                - '`none`: 閉じない。'
+              enum:
+              - close
+              - confirm
+              - none
+        modal:
+          type: boolean
+          title: 後ろの操作を止める
+          description: 開いている間、後ろの画面を操作させないなら `true`。
+          x-used-by:
+            - 実装で、モーダルにするかにする。
+          x-rules:
+            - '`kind` が `dialog`・`popover` の要素だけに記載する。'
+        initial_focus:
+          type: string
+          title: 開いたときのフォーカス
+          description: 開いたときにフォーカスを移す要素の名前。
+          x-used-by:
+            - 実装で、開いたときにフォーカスを移す要素にする。
+            - テストで、開いた直後のフォーカスを確認する。
+          x-rules:
+            - 規約『キーボード操作』の `focus-management-02` に従う。
+            - '`kind` が `dialog`・`popover` の要素には必ず記載し、ほかの要素には記載しない。'
+          examples:
+          - タイトル入力欄
+        return_focus:
+          type: string
+          title: 閉じた後のフォーカス
+          description: 閉じた後にフォーカスを戻す要素の名前。
+          x-used-by:
+            - 実装で、閉じた後にフォーカスを戻す要素にする。
+            - テストで、閉じた後のフォーカスを確認する。
+          x-rules:
+            - 規約『キーボード操作』の `focus-management-02` に従い、既定は開いた要素にする。
+            - '`kind` が `dialog`・`popover` の要素には必ず記載し、ほかの要素には記載しない。'
+          examples:
+          - 開いた要素
+        retained_state:
+          $ref: common.schema.yaml#/$defs/retained_state
+          x-rules:
+            - 規約『入力と文言』の `retention-design-01` の要素（入力・選択・タブ・開閉するもの・スクロール領域。`kind` が `input`・`textarea`・`select`・`checkbox`・`radio`・`toggle`・`tabs`・`sidebar`・`pane`・`disclosure`・`list`・`table`・`tree`・`board` の要素）には必ず記載する。
+            - '`kind` が `label`・`heading`・`image`・`tooltip`・`progress`・`separator`・`toast`・`shortcut`・`link`・`table_column` の要素には記載しない。'
         initial_value:
           type: string
           title: 初期値
           description: 表示時点の値（`空` / 取得値 等）。
+          x-used-by:
+            - 実装で、画面を開いたときの値にする。
         hint:
           type: string
           title: 補助文
           description: ラベルの下に出す説明。
-        error_message:
-          type: string
-          title: エラーの文言
-          description: 項目ごとの誤りと直し方。
+          x-used-by:
+            - 実装で、ラベルの下の補助文にする。
+          x-rules:
+            - '`kind` が `input`・`textarea`・`select`・`checkbox`・`radio`・`toggle` の要素だけに記載する。'
+            - 入力の形式・範囲が、ラベルとプレースホルダで伝わらないときだけ記載する（規約『入力と文言』の `wording-01`）。
         autocomplete:
           type: string
           title: 入力の目的
           description: 自動入力の種類（HTML の `autocomplete`）。
+          x-used-by:
+            - 実装で、入力欄の `autocomplete` にする。
+          x-rules:
+            - '`kind` が `input`・`textarea`・`select` の要素だけに記載する。'
         inputmode:
           type: string
           title: 入力モード
+          description: 入力欄の `inputmode`（`numeric`・`email` 等）。
+          x-used-by:
+            - 実装で、入力欄の `inputmode` にする。
+          x-rules:
+            - '`kind` が `input`・`textarea` の要素だけに記載する。'
         prefix:
           type: string
           title: 接頭辞
+          description: 入力欄の前に出す文字列（通貨記号 等）。
+          x-used-by:
+            - 実装で、入力欄の前に出す文字列にする。
+          x-rules:
+            - '`kind` が `input`・`textarea` の要素だけに記載する。'
         suffix:
           type: string
           title: 接尾辞
+          description: 入力欄の後に出す文字列（単位 等）。
+          x-used-by:
+            - 実装で、入力欄の後に出す文字列にする。
+          x-rules:
+            - '`kind` が `input`・`textarea` の要素だけに記載する。'
         options:
           type: string
           title: 選択肢
           description: 出所・並び・既定・複数選択の可否・排他入力。
-        sorting:
-          type: string
-          title: 並べ替え・絞り込み
-          description: 表の列のとき、できるかと既定の並び。
+          x-used-by:
+            - 実装で、選択肢の出所・並び・既定・複数選択にする。
+          x-rules:
+            - '`kind` が `select`・`radio` の要素には必ず記載し、`checkbox` の要素には選択肢を並べるときに記載する。'
         input_example:
           type: string
           title: 入力例
+          description: テストで入力する値の具体例。
+          x-used-by:
+            - テストで、入力する値にする。
+          x-rules:
+            - '`kind` が `input`・`textarea`・`select`・`checkbox`・`radio`・`toggle` の要素だけに記載する。'
         source:
           type: string
           title: 取得元
           description: '`{インターフェース定義の論理名}.{フィールドのパス}`。'
+          x-used-by:
+            - 実装で、要素に出す値を取るインターフェース定義のフィールドにする。
         target:
           type: string
           title: 送信先
           description: '`{インターフェース定義の論理名}.{フィールドのパス}`。変換・合成・除外は括弧書きで添える。'
+          x-used-by:
+            - 実装で、入力した値を送信するインターフェース定義のフィールドにする。
         action:
           type: string
           title: アクション
-          description: 画面の中で閉じる動きは日本語で書く。送信・画面遷移は `action_ref` に参照で持つ。
+          description: 画面の中で閉じる動きは日本語で記載する。送信・画面遷移は `action_ref` に参照で持つ。
+          x-used-by:
+            - 実装で、画面の中で閉じる動きにする。
         action_ref:
           $ref: common.schema.yaml#/$defs/ref
           title: アクションの参照
           description: 送信を伴う動きはインターフェース定義、画面遷移は遷移先の画面設計。
+          x-used-by:
+            - 実装で、送信先のインターフェースか遷移先の画面を決める。
         refs:
-          type: array
-          title: 関連
-          items:
-            $ref: common.schema.yaml#/$defs/ref
+          $ref: common.schema.yaml#/$defs/related
         decisions:
           type: array
           title: 検討事項
           description: 根拠になった話し合いの記録の検討事項の ID。
+          x-used-by:
+            - 生成で、話し合いの記録の検討事項へのリンクにする。
+            - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
           items:
             $ref: common.schema.yaml#/$defs/decision
         reason:
@@ -305,18 +1972,15 @@ properties:
           $ref: common.schema.yaml#/$defs/status
         visibility:
           $ref: common.schema.yaml#/$defs/visibility
-        implementation:
-          $ref: common.schema.yaml#/$defs/implementation
-        introduced:
-          $ref: common.schema.yaml#/$defs/introduced
-        aliases:
-          $ref: common.schema.yaml#/$defs/aliases
         notes:
           $ref: common.schema.yaml#/$defs/notes
   input_checks:
     type: array
     title: 入力チェック
     description: 1 要素 = 1 ケースの入力チェック。無い画面は持たない。
+    x-used-by:
+      - 実装で、入力の検証とエラーの表示にする。
+      - テストで、違反ごとのケースにする。
     x-heading: 入力チェック
     x-shape: table
     items:
@@ -333,30 +1997,41 @@ properties:
           type: string
           title: 要素
           description: '`elements` の要素の名前。'
+          x-used-by:
+            - 実装で、検証する要素にする。
         violation:
           type: string
           title: 違反の条件
           description: 1 要素に 1 つの違反。
+          x-used-by:
+            - 実装で、エラーにする条件にする。
         trigger:
           type: string
           title: 検証の契機
-          description: 入力のたび / フォーカスが外れたとき / 送信ボタンのクリック 等。
+          description: 入力のたび / フォーカスを失ったとき / 送信ボタンのクリック 等。
+          x-used-by:
+            - 実装で、検証する契機（入力・フォーカスを失ったとき・送信）にする。
         message:
           type: string
           title: エラー文言
           description: 画面に出る文字列そのまま。
+          x-used-by:
+            - 実装で、画面に出すエラーの文言にする。
         position:
           type: string
           title: 表示位置
+          description: エラーを出す場所（入力欄の下・フォームの上 等）。
+          x-used-by:
+            - 実装で、エラーを出す場所にする。
   refs:
-    type: array
-    title: 関連
-    items:
-      $ref: common.schema.yaml#/$defs/ref
+    $ref: common.schema.yaml#/$defs/related
   decisions:
     type: array
     title: 検討事項
     description: 根拠になった話し合いの記録の検討事項の ID。
+    x-used-by:
+      - 生成で、話し合いの記録の検討事項へのリンクにする。
+      - レビューで、根拠の検討事項の結論と食い違わないかを確認する。
     items:
       $ref: common.schema.yaml#/$defs/decision
   notes:
@@ -370,34 +2045,92 @@ examples:
   mock: docs/mock/pages/タスク作成/12/a-plan/
   lead: タスクの新規作成フォーム画面。タスク名・優先度を入力して登録する。
   test_file: tests/integration/task/test_タスク作成画面.py
+  impl_files:
+  - app/(authenticated)/tasks/new/_components/task-create-form.tsx
+  screen_type: edit
+  leave_guard: unsaved
   elements:
+  - name: 画面の見出し
+    kind: heading
+    position: フォーム本体 > 先頭
+    description: 画面名を出す
+    label: タスクの作成
+    visible_when: 常時
+  - name: プロジェクト名
+    kind: label
+    position: フォーム本体 > 見出しの下
+    description: タスクを作るプロジェクトの名前を出す。1 行に収まらないときは省略し、全文をツールチップに出す
+    io: output
+    type: 文字列
+    visible_when: 常時
+    overflow:
+      type: truncate
+      max_length: 50
+    source: プロジェクト詳細取得.project.name
+  - name: プロジェクトのタグ
+    kind: label
+    position: フォーム本体 > プロジェクト名の下
+    description: プロジェクトに付いたタグを横に並べる。1 件のタグが 20 文字を超えたら省略し、全文をツールチップに出す。上限を超えた分は「+3」にまとめ、押すと全てのタグをポップオーバーに出す
+    io: output
+    type: 文字列の配列
+    visible_when: タグが 1 件以上あるとき
+    overflow:
+      type: truncate
+      max_length: 20
+    count_limit:
+      max_count: 5
+      type: summarize
+    source: プロジェクト詳細取得.project.tags[]
+  - name: プロジェクトの説明
+    kind: label
+    position: サイドバー > プロジェクトの情報
+    fixed_area: true
+    description: 他の人が記載したプロジェクトの説明を出す。3 行を超えたら省略し、押すと全文をダイアログに出す
+    io: output
+    type: 文字列
+    visible_when: 説明があるとき
+    overflow:
+      type: truncate
+      unbounded: true
+    source: プロジェクト詳細取得.project.description
   - name: タスク名入力欄
     kind: input
     position: フォーム本体
     description: タスク名を入力
     placeholder: '例: 企画書を作る'
-    io: 入力
+    io: input
     type: 文字列
     visible_when: 常時
     required: true
     max_length: 100
     constraints: 100 文字以内
     initial_value: 空（編集時は取得値）
+    retained_state:
+    - what: 入力途中の値
+      store: session_storage
+      key: "todo:v1:task-create:title"
+      save_on: 入力のたび
+      restore_on: 同じタブで画面を開き直したとき
+      reset_when: 保存したとき
     source: タスク詳細取得.task.title
     target: タスク作成.title
   - name: 優先度選択
     kind: select
     position: フォーム本体
     description: 優先度を選択
-    io: 入力
+    io: input
     type: 文字列
     visible_when: 常時
     options: low / medium / high（既定 medium）
     initial_value: medium
+    retained_state:
+    - what: 選んだ優先度
+      store: none
+      reason: 既定の medium から選び直す手間が小さく、入力途中の値と一緒に戻すほどではない
     target: タスク作成.priority
   - name: 優先度のバッジ
     kind: label
-    component: docs/component/バッジ.html#
+    component: CMP-7#
     args:
     - name: kind
       value: 優先度選択の値（low は `muted`、high は `danger`）
@@ -408,13 +2141,25 @@ examples:
     visible_when: 常時
   - name: 保存ボタン
     kind: button
-    component: docs/component/CMP-3038-4.html#
+    component: CMP-3#
     position: フッター
     description: 入力内容でタスクを作成
     label: 保存
+    label_display: text_only
+    narrow:
+      action: stack
     visible_when: 常時
     enabled_when: 必須項目が入力済みで制限の違反が無いとき
-    action_ref: docs/interface/タスク作成.py#
+    disabled_reason: タスク名を入力すると保存できます（ボタンの下に出す）
+    confirm: none
+    feedback:
+      success: タスクの詳細画面へ移り、「タスクを作成しました」の通知を出す
+      failure: フォームの上にエラーのバーを出し、入力は残す
+    shortcut:
+      key: Control+S
+      scope: screen
+    pending_state: 非活性にし、ボタンの文言の左に回る表示を出す（ボタンの幅は変えない）
+    action_ref: IF-1#
   input_checks:
   - element: タスク名入力欄
     violation: 空

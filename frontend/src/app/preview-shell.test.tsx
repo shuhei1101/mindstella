@@ -87,6 +87,20 @@ describe("PreviewShell", () => {
     expect(screen.queryByRole("link", { current: "page" })).not.toBeInTheDocument();
   });
 
+  // 一覧の画面の名前を読み上げ用の見出しに描く（正常系）
+  test.each([
+    { tab: "tasks", name: "タスク" },
+    { tab: "decisions", name: "検討事項" },
+    { tab: "docs", name: "資料" },
+    { tab: "research", name: "調査" },
+  ])("preview_shell_when_heading ($tab)", async ({ tab, name }) => {
+    // 実行
+    renderRoute(`/?tab=${tab}`);
+    // 検証
+    const heading = await within(await screen.findByRole("main")).findByRole("heading", { name, level: 1 });
+    expect(heading).toHaveClass("sr-only");
+  });
+
   // 記録に合わない値を除外する（正常系）
   test("preview_shell_when_search_mismatched", async () => {
     // 実行

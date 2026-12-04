@@ -5,11 +5,11 @@ story: Shared/ItemDates
 test_file: tests/integration/storybook_react/test_item_dates_stories.py
 args:
   - name: created
-    type: 文字列
+    type: string
     required: true
     description: 項目の `created`（ISO 8601）。JST で、今年の日時は `MM/DD HH:mm`、今年でない日時は `YYYY/MM/DD HH:mm` で出す
   - name: updated
-    type: 文字列
+    type: string
     required: true
     description: 項目の `updated`（ISO 8601）。`created` と同じ書式で出す。`created` と同じ値でも出す
 states:
@@ -42,9 +42,12 @@ states:
       - name: updated
         value: '2026-11-20T09:40:00+00:00'
 accessibility:
-  - 日時は `time` 要素で `datetime` に元の日時を持つ
-  - 「作成」「更新」の文字で日時の種類を示す
+  rules:
+    - 日時は `time` 要素で `datetime` に元の日時を持つ
+    - 「作成」「更新」の文字で日時の種類を示す
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 id: CMP-695-2
 visibility: internal

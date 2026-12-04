@@ -196,18 +196,28 @@ def test_back_forward_label(page: Page, spa_preview: str) -> None:
 
 
 def test_back_forward_enabled(page: Page, spa_preview: str) -> None:
-    """戻る・進むは、その向きに確認してきた項目があるときだけ押せる（正常系）。"""
+    """戻る・進むは、その向きに確認してきた項目があるときだけ押せる。押せないときは aria-disabled と理由のツールチップを持ち、押しても移らない（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=decisions&id=D-1")
     panel = _panel(page)
-    expect(panel.get_by_role("button", name="前の項目へ戻る")).to_be_disabled()
-    expect(panel.get_by_role("button", name="次の項目へ進む")).to_be_disabled()
-    # 実行
+    back = panel.get_by_role("button", name="前の項目へ戻る")
+    forward = panel.get_by_role("button", name="次の項目へ進む")
+    expect(back).to_have_attribute("aria-disabled", "true")
+    expect(back).to_have_attribute("title", "前の項目はありません")
+    expect(forward).to_have_attribute("aria-disabled", "true")
+    expect(forward).to_have_attribute("title", "次の項目はありません")
+    # aria-disabled のボタンは操作できる状態を待たずに押す
+    back.click(force=True)
+    # 実行（タブの切り替えは URL を変えないので、押した後の移動が済んでから URL を確認できる）
     panel.get_by_role("tab", name="関連").click()
+    expect(page).to_have_url(re.compile(r"id=D-1"))
     panel.get_by_role("button", name="D-2").click()
     # 検証
-    expect(panel.get_by_role("button", name="前の項目へ戻る")).to_be_enabled()
-    expect(panel.get_by_role("button", name="次の項目へ進む")).to_be_disabled()
+    expect(back).to_be_enabled()
+    expect(back).not_to_have_attribute("aria-disabled", "true")
+    expect(back).to_have_attribute("title", "前の項目へ戻る")
+    expect(forward).to_have_attribute("aria-disabled", "true")
+    expect(forward).to_have_attribute("title", "次の項目はありません")
 
 
 def test_full_label(page: Page, spa_preview: str) -> None:

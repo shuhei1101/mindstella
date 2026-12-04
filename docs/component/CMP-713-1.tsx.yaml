@@ -6,30 +6,30 @@ story: Shared/PanelResizer
 test_file: tests/integration/storybook_react/test_panel_resizer_stories.py
 args:
   - name: side
-    type: 列挙
+    type: enum
     required: true
     choices: left・right
     description: 区切りを配置するパネルの端。`left` はポインターを左へ動かすと広がり、`right` は右へ動かすと広がる。矢印キーも同じ向き（`left` は←で広げ、`right` は→で広げる）
   - name: width
-    type: 整数
+    type: integer
     required: true
     choices: min 以上・max 以下（px）
     description: 今のパネルの幅
   - name: min
-    type: 整数
+    type: integer
     required: true
     description: 幅の下限（px）
   - name: max
-    type: 整数
+    type: integer
     required: true
     description: 幅の上限（px）。使用する側が画面設計の上限（詳細パネル・コメントの一覧は表示の幅の 4/5）を指定する
   - name: step
-    type: 整数
+    type: integer
     required: false
     default: '16'
     description: 矢印キー 1 回で変える幅（px）
   - name: label
-    type: 文字列
+    type: string
     required: true
     description: 読み上げの名前（`詳細パネルの幅`・`コメントの一覧の幅`）
 events:
@@ -108,15 +108,21 @@ states:
       - name: label
         value: コメントの一覧の幅
 accessibility:
-  - '`role="separator"`・`aria-orientation="vertical"`・`aria-label`（`label`）・`aria-valuenow`（`width`）・`aria-valuemin`（`min`）・`aria-valuemax`（`max`）を持ち、`tabIndex=0` でフォーカスを受ける'
-  - フォーカス中は左右の矢印キーで `step` ずつ幅を変え、Home で下限、End で上限にする（ページの横スクロールは止める）
-  - 帯の幅は 24px、指の端末では帯の幅を 44px にしてパネルの端の線を帯の中央に挟み、マウスの端末では隣の本文のスクロールバーに重ねない
-  - ドラッグ中は線を強調の色にし、離すと戻す
-  - 帯の縦の中央につまみをふだんから薄く出し、乗せると線とつまみを濃く、ドラッグ中とキーボードのフォーカスではアクセントの色にする。フォーカスはつまみの周りだけを枠で囲み、隣の見出しと本文の文字に重ねない
-  - 下限・上限で止まっている間は、動かせる向きだけのカーソルにする（下限では広げる向き、上限では狭める向き）
+  keyboard: 左右の矢印キーで `step` ずつ幅を変え、Home で下限、End で上限にする
+  rules:
+    - '`role="separator"`・`aria-orientation="vertical"`・`aria-label`（`label`）・`aria-valuenow`（`width`）・`aria-valuemin`（`min`）・`aria-valuemax`（`max`）を持ち、`tabIndex=0` でフォーカスを受ける'
+    - フォーカス中は左右の矢印キーで `step` ずつ幅を変え、Home で下限、End で上限にする（ページの横スクロールは止める）
+    - 帯の幅は 24px、指の端末では帯の幅を 44px にしてパネルの端の線を帯の中央に挟み、マウスの端末では隣の本文のスクロールバーに重ねない
+    - ドラッグ中は線を強調の色にし、離すと戻す
+    - 帯の縦の中央につまみをふだんから薄く出し、乗せると線とつまみを濃く、ドラッグ中とキーボードのフォーカスではアクセントの色にする。フォーカスはつまみの周りだけを枠で囲み、隣の見出しと本文の文字に重ねない
+    - 下限・上限で止まっている間は、動かせる向きだけのカーソルにする（下限では広げる向き、上限では狭める向き）
 refs:
-  - SCR-489-32#
-  - SCR-489-2#
+  - to: SCR-489-32
+    type: references
+    when: 『詳細パネル』の仕様を確かめるとき
+  - to: SCR-489-2
+    type: references
+    when: 『コメントの一覧』の仕様を確かめるとき
 notes:
   ドラッグの作り: ポインターを押したときに `setPointerCapture` でつかみ、動いた分を押したときの幅から計算する。ドラッグ中の `onChange` は `requestAnimationFrame` で 1 フレームに 1 回にまとめ、`pointerup`・`pointercancel`・`lostpointercapture` のどれでもドラッグを終えて `onCommit` を 1 回出す。上限・下限の値と保存は使用する側が持ち、部品は収めた幅を通知するだけにする
 visibility: internal

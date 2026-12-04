@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 詳細パネルの戻る・進むを押せないときの文言
+    decision: 「前の項目はありません」「次の項目はありません」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: dd6fb75c7ec0beb1b314d21d081e28fe985d18ea
+    thread: https://github.com/shuhei1101/mindstella/pull/792#discussion_r4794609058
+  - topic: 設定の画面の再起動を押せないときの文言
+    decision: 「切り替え先のアカウントを入力してください」（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: dd6fb75c7ec0beb1b314d21d081e28fe985d18ea
+    thread: https://github.com/shuhei1101/mindstella/pull/792#discussion_r4794609452

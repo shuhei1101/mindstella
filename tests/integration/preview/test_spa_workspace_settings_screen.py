@@ -248,7 +248,7 @@ def test_session_account_when_none(page: Page, spa_preview: str) -> None:
 
 
 def test_switch_form_opens(page: Page, spa_preview: str) -> None:
-    """アカウント切り替えで、切り替え先のアカウント・会話（既定は新規の会話）・再起動・キャンセルを出す（正常系）。"""
+    """アカウント切り替えで、切り替え先のアカウント・会話（既定は新規の会話）・再起動・キャンセルを出す。切り替え先が空の間は、再起動を aria-disabled にして理由のツールチップを出す（正常系）。"""
     # 準備
     _route_session(page, {})
     open_spa(page, spa_preview, "?tab=settings")
@@ -261,7 +261,9 @@ def test_switch_form_opens(page: Page, spa_preview: str) -> None:
     expect(target).to_have_attribute("maxlength", "1024")
     expect(section.get_by_role("radiogroup", name="会話")).to_be_visible()
     expect(section.get_by_role("radio", name="新規の会話で始める")).to_be_checked()
-    expect(section.get_by_role("button", name="再起動")).to_be_disabled()
+    restart = section.get_by_role("button", name="再起動")
+    expect(restart).to_have_attribute("aria-disabled", "true")
+    expect(restart).to_have_attribute("title", "切り替え先のアカウントを入力してください")
     expect(section.get_by_role("button", name="キャンセル")).to_be_enabled()
 
 

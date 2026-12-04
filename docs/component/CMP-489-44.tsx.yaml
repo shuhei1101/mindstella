@@ -15,6 +15,7 @@ states:
         value: '[{"id": "D-53", "title": "差分のマーカーの色を、項目の種類ごとに変えるか"}, {"id": "D-54", "title": "変更履歴のモーダルを時系列の一覧にして、未読のマーカーを付け、読んだ時点から後の書き換えだけを数えるか"}, {"id": "D-55", "title": "マーカーの凡例を置くか"}]'
   - name: Narrow
     description: 幅 390px。見出しの下に項目を折り返す
+    viewport: mobile
     args:
       - name: items
         value: '[{"id": "N-6", "title": "ゴールを後から変える・追加する・無しで始める"}, {"id": "N-7", "title": "読み返したい点をメモする"}]'
@@ -28,23 +29,23 @@ states:
 lead: 差分の表示の間、選んだ時点で削除したその種類の項目を、一覧（ボード・カード・表）の上に削除したマーカー・ID・削除したときのタイトルで並べる帯。削除した項目は中身が残らないため、押せる要素にしない。
 args:
   - name: items
-    type: オブジェクトの配列
+    type: array
     required: true
     description: 削除した項目。渡した並びで出す。1 件以上を渡す（0 件のとき使う側は帯を置かない）
   - name: items[].id
-    type: 文字列
+    type: string
     required: true
     description: 削除した項目の ID。等幅の文字で出す
   - name: items[].title
-    type: 文字列
+    type: string
     required: true
     description: 削除したときのタイトル。途中で切らずに折り返す
   - name: lookup
-    type: 関数
+    type: function
     required: true
     description: タイトルの中の ID から記録の項目・スレッドを検索する関数。部品『記録の文字』の `lookup` にそのまま指定し、記録にある ID をリンクにする
   - name: onOpen
-    type: 関数
+    type: function
     required: false
     default: なし（押しても何もしない）
     description: タイトルの中の ID のリンクを押したときに呼ぶ（`onOpen(id)`）
@@ -54,8 +55,9 @@ uses:
   - component: CMP-701-1#
     how: 削除したときのタイトルを `mode` を `link` にして描く
 accessibility:
-  - 帯は `section` にし、「この時点で削除した項目」を読み上げ名にする
-  - 項目は `ul` の `li` にし、ボタン・リンクにしない（キーボードの移動先にしない）。タイトルの中の記録にある ID だけを部品『記録の文字』のリンクにする
+  rules:
+    - 帯は `section` にし、「この時点で削除した項目」を読み上げ名にする
+    - 項目は `ul` の `li` にし、ボタン・リンクにしない（キーボードの移動先にしない）。タイトルの中の記録にある ID だけを部品『記録の文字』のリンクにする
 test_file: tests/integration/storybook_react/test_removed_band_stories.py
 refs: []
 visibility: internal

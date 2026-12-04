@@ -1,6 +1,8 @@
 id: SCR-489-22
 title: 概要
 screen: frontend/src/features/overview/overview/overview-screen.tsx
+screen_type: other
+leave_guard: none
 lead: プレビューを開いたときの既定の画面。未読の AI の書き込み・未決定の検討事項・要見直しの検討事項・確認中の資料のタイルを並べる。
 test_file: tests/integration/preview/test_spa_overview_screen.py
 elements:
@@ -50,21 +52,39 @@ elements:
         value: サーバーの配信で、記録の取得.changes.sets のうち端末の保存領域の既読に無いまとまりの件数（『プレビューを開く』の制約「既読のまとまり」。書き換えの通知で再読み込みするたびに数え直す）。配る書き出しでは指定しない
     description: 全ての画面で共通の帯
     visible_when: 常時
+  - name: 題名
+    kind: heading
+    description: 話し合いの題名（h1）。話し合いの概要の下に出し、読める幅で折り返す
+    io: output
+    source: 記録の取得.settings.summary
+    overflow:
+      type: wrap
+      unbounded: true
   - name: 要見直し
     id: tile-review
     kind: list
     description: 状態が要見直しの検討事項の件数と名前。押すと詳細パネル（`?tab={種類}&id={ID}`）を開く。「すべて表示」で検討事項の表を状態 = 要見直しで絞って開く。表示する種類に検討事項が無いときは「すべて表示」だけを外し、タイルは残す
-    io: 表示
+    retained_state:
+      - what: なし
+        store: none
+        reason: 記録の値を出すだけで、利用者が変える状態を持たない
+    io: output
     source: 記録の取得.decisions
+    overflow:
+      type: wrap
+      unbounded: true
     visible_when: 常時（0 件のときは「要見直しの検討事項はありません。」）
   - name: 話し合いの概要
     id: overview-description
     kind: label
     description: 題名の上に、設定の話し合いの概要（1 文の短い文）を出す。読める幅（46em）で折り返す
-    io: 表示
+    io: output
     type: 文字列
     visible_when: 設定が話し合いの概要を持つとき（無ければ行を出さない）
     source: 記録の取得.settings.description
+    overflow:
+      type: wrap
+      unbounded: true
   - name: タイルの項目の差分のマーカー
     kind: label
     component: CMP-489-32#
@@ -72,32 +92,57 @@ elements:
       - name: kind
         value: 選んだ時点で追加した項目は new、変えた項目は changed（記録の取得.changes）
     description: 未読の AI の書き込み以外のタイル（未決定・要見直し・確認中の資料）の各行で、項目のタイトルの横に文言なしで置く
-    io: 表示
+    io: output
     visible_when: 差分の表示の間で、その項目が選んだ時点で追加されたか変わったとき
   - name: 画面の領域
-    kind: region
+    kind: pane
     description: トップバーとタブの帯の下の、窓の高さに収めた領域。ページ全体は縦にも横にもスクロールさせず、トップバーとタブの帯は常に見えたままにする。タイルはこの領域の中で縦にスクロールする。タイルの並び（横 2 列）・題名の文字の大きさ・タイルと領域の余白は、ビューポートではなくこの領域の幅（コンテナクエリ）で切り替え、領域が 768px 未満のとき（右の詳細パネルを広げて狭くなったときを含む）はスマホの幅と同じ横 1 列・狭い幅の文字の大きさと余白にする
+    retained_state:
+      - what: スクロール位置
+        store: none
+        reason: タイルの件数は少なく、開くたびに先頭から読む
     visible_when: 常時
   - name: 未読の AI の書き込み
     id: tile-unread
     kind: list
     description: 状態がオープンで、利用者が読んでいない AI の書き込み（`posts[].seen` が偽）を持つスレッドの件数と、スレッドごとの ID・要約・最後の未読の書き込みの日時を、新しい順にタイルの枠に収まるだけ並べる。押すとコメントの一覧でそのスレッドを開く（`?panel=comments&thread={ID}`）。「すべて表示」でコメントの一覧を開く（`?panel=comments`。未読のスレッドの行に未読の札が出る）
-    io: 表示
+    retained_state:
+      - what: なし
+        store: none
+        reason: 記録の値を出すだけで、利用者が変える状態を持たない
+    io: output
     source: スレッドの読み取り.threads
+    overflow:
+      type: wrap
+      unbounded: true
     visible_when: 常時（0 件のときは「未読の AI の書き込みはありません。」）
   - name: 未決定の検討事項
     id: tile-open
     kind: list
     description: 状態が未決定の検討事項の件数と名前を ID の順に、タイルの枠に収まるだけ並べる。押すと詳細パネル（`?tab=decisions&id={ID}`）を開く。「すべて表示」で検討事項の表を状態 = 未決定で絞って開く（`?tab=decisions&view=table&f.status=未決定`）。表示する種類に検討事項が無いときは「すべて表示」だけを外し、タイルは残す
-    io: 表示
+    retained_state:
+      - what: なし
+        store: none
+        reason: 記録の値を出すだけで、利用者が変える状態を持たない
+    io: output
     source: 記録の取得.decisions
+    overflow:
+      type: wrap
+      unbounded: true
     visible_when: 常時（0 件のときは「未決定の検討事項はありません。」）
   - name: 確認中の資料
     id: tile-docs
     kind: list
     description: 状態が確認中の資料の件数と名前。押すと詳細パネル（`?tab=docs&id={ID}`）を開く。「すべて表示」で資料を状態 = 確認中で絞って開く（`?tab=docs&f.status=確認中`）。表示する種類に資料が無いときは「すべて表示」だけを外し、タイルは残す
-    io: 表示
+    retained_state:
+      - what: なし
+        store: none
+        reason: 記録の値を出すだけで、利用者が変える状態を持たない
+    io: output
     source: 記録の取得.docs
+    overflow:
+      type: wrap
+      unbounded: true
     visible_when: 常時（0 件のときは「確認中の資料はありません。」で、「すべて表示」を出さない）
   - name: タイルの行のタイトルの中の ID
     kind: label
@@ -113,7 +158,9 @@ elements:
       - name: lookup
         value: 記録の項目・スレッドから ID を検索する関数（記録に無い ID と、配る書き出しのスレッドの ID は `null`）
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 notes:
   画面への移り方: '概要からの操作は、全て SPA の中で移る。
 

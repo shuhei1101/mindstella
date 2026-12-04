@@ -6,25 +6,25 @@ story: Shared/PresetSave
 test_file: tests/integration/storybook_react/test_preset_save_stories.py
 args:
   - name: hasTagCondition
-    type: 真偽値
+    type: boolean
     required: true
     description: 今の絞り込みにタグの条件があるか。偽のときは「プリセットとして保存」を押せない見た目にし、下に「タグの条件を選ぶと、プリセットとして保存できます。」を出す
   - name: hasOtherConditions
-    type: 真偽値
+    type: boolean
     required: true
     description: タグの条件のほかに、状態・種類・列の文字の条件があるか。真のときは名前の入力の下に「タグの条件だけを保存します。状態・種類・文字の条件は保存しません。」を出す
   - name: defaultOpen
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 最初から名前の入力を開いた状態で出す（ストーリー用）
   - name: defaultError
-    type: 文字列
+    type: string
     required: false
     default: なし（エラーを出さない）
     description: 最初に出すエラー（ストーリー用）
   - name: defaultName
-    type: 文字列
+    type: string
     required: false
     default: 空文字
     description: 最初に入れておく名前（ストーリー用）
@@ -83,10 +83,15 @@ states:
       - name: defaultName
         value: 画面の設計の見直しで使用する廃止予定の画面と部品をまとめて開くためのプリセット集
 accessibility:
-  - 「プリセットとして保存」を押せないときは `disabled` にせず `aria-disabled="true"` にし、フォーカスできるまま押せない理由を `aria-describedby` で結ぶ
-  - 名前の入力欄に「プリセットの名前」の `label` を付け、エラーがある間は `aria-invalid="true"` と `aria-describedby` でエラーの文を結ぶ
-  - 保存中は「保存」のボタンを `aria-disabled="true"` と「保存中…」の文字にし、もう一度押しても送信しない
+  rules:
+    - 「プリセットとして保存」を押せないときは `disabled` にせず `aria-disabled="true"` にし、フォーカスできるまま押せない理由を `aria-describedby` で結ぶ
+    - 名前の入力欄に「プリセットの名前」の `label` を付け、エラーがある間は `aria-invalid="true"` と `aria-describedby` でエラーの文を結ぶ
+    - 保存中は「保存」のボタンを `aria-disabled="true"` と「保存中…」の文字にし、もう一度押しても送信しない
 refs:
-  - CMP-489-46#
-  - IF-362-1#
+  - to: CMP-489-46
+    type: references
+    when: 『絞り込み』の仕様を確かめるとき
+  - to: IF-362-1
+    type: references
+    when: 『画面からのプリセットの作成』の仕様を確かめるとき
 visibility: internal

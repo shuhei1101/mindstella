@@ -378,84 +378,83 @@ lead: 詳細パネル・詳細の全画面の下端と、コメントの一覧�
 test_file: tests/integration/storybook_react/test_send_form_stories.py
 args:
   - name: target
-    type: 文字列
+    type: string
     required: false
     default: なし（項目を指さないコメント）
     description: コメントを向ける項目の ID。ラベル「{ID} へのコメント」に等幅で出す。無いときはラベルを見せず、読み上げの名前「項目を指さないコメント」だけを持つ
   - name: loc
-    type: オブジェクト
+    type: object
     required: false
     default: なし（箇所を添えない）
     enabled_when: '`target` があるとき'
     description: 添えた箇所（『レビュー中のコメントの追加』の `loc`）。入力欄の上に箇所の名前（本文は「本文」、値はキーの名前（例 「案 C のデメリット」）。部品が `loc` から作る）と選んだ文（`loc.quote`）を 3 行まで出し（超えたら末尾を省く）、外す × を添える
   - name: body
-    type: 文字列
+    type: string
     required: false
     default: '""'
     description: 入力欄の中身。1 行から始まり、中身に合わせて 8 行まで伸び、それより長いと入力欄の中を送信する
   - name: status
-    type: 列挙
+    type: enum
     required: false
     default: idle
     choices: idle・saving・saved・empty・failed・sent・inserted・reviewed・voice-failed
     description: 溜める状態。idle は結果を出さない。saving はボタンを押せなくし入力欄を書き換えられなくする。sent は送信した結果、inserted は入力欄へ挿入した結果、reviewed は文字起こしの結果をレビュー中に追加した結果（「文字起こしの結果をレビュー中に追加しました。」）、voice-failed は音声入力の失敗の理由（`detail`）を出す。empty・failed は入力欄の中身を残す
   - name: count
-    type: 整数
+    type: integer
     required: false
     choices: 1 以上
     enabled_when: '`status` が `saved` のとき'
     description: 溜めた後のレビュー中のコメントの件数（『レビュー中のコメントの追加』の `count`）。「レビューに追加しました（レビュー中 {件数} 件）。」と出す
   - name: detail
-    type: 文字列
+    type: string
     required: false
     default: なし（サーバーに届かなかった）
     enabled_when: '`status` が `failed` のとき'
     description: サーバーが返した溜められなかった理由（`detail`）。無ければ、サーバーが止まっているので起動スクリプトで再起動して新しい URL で開くよう出し、本文をコピーするアイコンだけのボタンを添える
   - name: collapsed
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     enabled_when: '`target` が無いとき'
     description: 畳んだ状態にするか。畳むと余白を詰め、読み上げのラベルと 1 行の入力欄だけを出す（入力欄は伸ばさず、結果と「レビューに追加」を出さない）。畳むかは使う側が決める
   - name: label
-    type: 文字列
+    type: string
     default: 項目を指さないコメント
     enabled_when: '`target` が無いとき'
     description: 入力欄の読み上げの名前（`aria-label`）。使う側が見出しを出すときは、その見出しと同じ文言を渡す
     status: implemented
   - name: open
-    type: 真偽値
+    type: boolean
     required: false
     default: 'true'
     enabled_when: '`target` があるとき'
     description: 開いているか。「{ID} へのコメント」の行の右端に開閉のボタンを置き、開いている間は v（コメントの入力を閉じる）、閉じている間は ^（コメントの入力を開く）を出す。閉じている間は見出しの行だけを出し、入力欄・添えた箇所・結果・「レビューに追加」を出さない。`body` が空白だけでなければ、見出しの右に鉛筆のアイコンと「下書き」を出す
   - name: voice
-    type: 列挙
+    type: enum
     required: false
     default: idle
     choices: idle・disabled・recording・paused・transcribing・restored
     description: 音声入力の状態。idle は「レビューに追加」の左にマイクのアイコンだけのボタンを置く。disabled はマイクのボタンを押せない見た目にし、フォーカスは受けたまま `voiceReason` をツールチップに出す。recording はマイクと「レビューに追加」の位置を ‖ の「一時停止」と ✓ の「文字起こし」のアイコンだけのボタンに切り替え、結果の行に失敗の色の丸と `elapsed` を出し、入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新しい音量を右端に追加し、枠からはみ出した古い棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない）。paused は一時停止の位置をマイクのアイコンの「再開」にし、その左にごみ箱のアイコンの「録音を取り消す」を追加して ✓ と 3 つ並べ、結果の行に丸の代わりに一時停止のアイコンと止まった `elapsed` を出し、波形を止めたまま薄くして出す（入力欄を隠すことは recording と同じ）。「録音を取り消す」を押すと、取り消すかを確認するモーダル（`alertdialog`）を部品の中で出す。transcribing は一時停止と ✓ を押せなくし、✓ の位置と結果の行に回るマーカーだけを出し、入力欄を書き換えられなくする。restored（読み込み直した後に、この入力欄の残っている録音がある）は、マイクと「レビューに追加」の位置にごみ箱のアイコンの「残っている録音を破棄」と ✓ の「文字起こし」を並べ、結果の行にマイクのアイコンと「残っている録音（{`elapsed` の m:ss}）があります。文字起こしするか破棄してください。」を出す（入力欄は隠さない）。「残っている録音を破棄」を押すと、タイトル「残っている録音を破棄しますか」・確定のボタン「録音を破棄」の確認のモーダルを部品の中で出す
   - name: voiceReason
-    type: 文字列
+    type: string
     required: false
     enabled_when: '`voice` が `disabled` のとき'
     description: マイクのボタンを押せない理由（『文字起こしの可否』の `detail`、ブラウザがマイクを使えないときとほかの入力欄で音声入力中のときは使う側が持つ文）。ツールチップと読み上げの説明に出す
   - name: elapsed
-    type: 整数
+    type: integer
     required: false
     default: '0'
     choices: 0 以上
     enabled_when: '`voice` が `recording`・`paused`・`restored` のとき'
     description: 録音を始めてからの秒数。`m:ss` で出す（経過の時間は読み上げない）
   - name: levels
-    type: 配列
+    type: array
     required: false
     default: '[]'
-    choices: 0〜1 の数の並び（古い順）
     enabled_when: '`voice` が `recording`・`paused` のとき'
-    description: 録音中の音量の並び。使う側がマイクの音量を一定の間隔で取って追加する。1 つが波形の縦の棒 1 本で、0 は最も短い棒、1 は入力欄の高さいっぱいの棒
+    description: 値は 0〜1 の数の並び（古い順）。録音中の音量の並び。使う側がマイクの音量を一定の間隔で取って追加する。1 つが波形の縦の棒 1 本で、0 は最も短い棒、1 は入力欄の高さいっぱいの棒
   - name: entered
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     enabled_when: '`status` が `sent` のとき'
@@ -514,25 +513,27 @@ events:
     value: '`onVoiceResume()`'
     description: 使う側が `MediaRecorder.resume()` で続きを録り、経過の時間と音量の取得を再開して `voice` を `recording` にする。フォーカスは同じ位置の「一時停止」に残る
 accessibility:
-  - 「レビューに追加」はアイコンだけのボタンにし、読み上げの名前（`aria-label`）「レビューに追加」とツールチップ（`title`）「レビューに追加（Ctrl+Enter）」を持つ。本文のコピーのボタンは `aria-label`・`title` に「本文をコピー」を持つ
-  - 入力欄にラベル「{ID} へのコメント」を常に見せ、入力欄の中の例示文をラベルの代わりにしない。`target` が無いときは `aria-label`「項目を指さないコメント」
-  - 添えた箇所は入力欄の `aria-describedby` から指し、× のボタンに読み上げの名前「箇所を解除」を付ける
-  - 結果の文言は `role="status"` で読み上げに伝え、入力欄の `aria-describedby` から指す。本文が空のときは入力欄に `aria-invalid="true"`
-  - 開閉のボタン・入力欄・箇所を外す・音声で入力・レビューに追加・本文をコピーに Tab で届き、マーカーの色の輪でフォーカスを見せる
-  - 失敗と本文が空は、赤の色だけでなくマーカーのアイコンと文言でも伝える
-  - '「レビューに追加」は 1 行の入力欄と同じ高さの正方形にし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
-  - 開閉のボタンは `aria-label`・`title` に、開いている間は「コメントの入力を閉じる」、閉じている間は「コメントの入力を開く」を持ち、`aria-expanded` で開閉を、`aria-controls` で開閉する範囲を指す
-  - 下書きのマーカーは「下書き」を文字で出し、鉛筆のアイコンは読み上げから外す
-  - マイクのボタンはアイコンだけのボタンにし、`aria-label`・`title` に「音声で入力」を持つ。押せないときは `aria-disabled="true"` でフォーカスを受けたまま、ツールチップに理由を出して `aria-describedby` から指す
-  - 録音中の一時停止と ✓ はアイコンだけのボタンにし、`aria-label` にそれぞれ「一時停止」と「文字起こし」、`title` に「録音を一時停止」と「文字起こし」を持つ。一時停止中の再開と録音を取り消すは、`aria-label` に「再開」と「録音を取り消す」、`title` に「録音を再開」と「録音を取り消す」を持つ。文字起こし中は ✓ を「文字起こし中」にして押せなくする
-  - 録音を始めた・終えたことは結果の行（`role="status"`）の読み上げだけの「録音中」で伝え、経過の時間は読み上げない
-  - 録音中の波形は読み上げから外す（`aria-hidden`）。録音を始めたらフォーカスを ✓ の「文字起こし」へ移し、録音を終えたら入力欄へ戻してカーソルを録音前の位置に置く（文字起こしの結果を溜めた・送信したときは制約「「レビューに追加」の後のフォーカス」に従い、戻さないときは ✓ の位置に戻した「レビューに追加」に置く）
-  - 'マイク・一時停止・再開・録音を取り消す・✓ のボタンは「レビューに追加」と同じ大きさにし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
-  - 画面の文言に文字起こしのサービスの名前（voice-paste）を出さない
-  - トップバーの音声入力中の表示から戻ったときは、録音中なら ✓ の「文字起こし」へフォーカスを移す
-  - 録音の取り消しの確認のモーダルは `role="alertdialog"` にし、タイトルを `aria-labelledby`、説明を `aria-describedby` から指す。開いたら「キャンセル」へフォーカスを移してモーダルの中にフォーカスを閉じ込め、Esc・「キャンセル」で閉じたら「録音を取り消す」のボタンへフォーカスを戻す。外側の押下では閉じない
-  - 一時停止の間は、結果の行（`role="status"`）の読み上げだけの「一時停止中」で伝え、止まった経過の時間は読み上げない
-  - 残っている録音の「残っている録音を破棄」はアイコンだけのボタンにし、`aria-label`・`title` に「残っている録音を破棄」を持つ。✓ は録音中と同じ「文字起こし」を持つ。トップバーの帯の「入力欄を開く」から来たときは ✓ へフォーカスを移す
+  keyboard: 入力欄の Ctrl+Enter でレビューに追加する
+  rules:
+    - 「レビューに追加」はアイコンだけのボタンにし、読み上げの名前（`aria-label`）「レビューに追加」とツールチップ（`title`）「レビューに追加（Ctrl+Enter）」を持つ。本文のコピーのボタンは `aria-label`・`title` に「本文をコピー」を持つ
+    - 入力欄にラベル「{ID} へのコメント」を常に見せ、入力欄の中の例示文をラベルの代わりにしない。`target` が無いときは `aria-label`「項目を指さないコメント」
+    - 添えた箇所は入力欄の `aria-describedby` から指し、× のボタンに読み上げの名前「箇所を解除」を付ける
+    - 結果の文言は `role="status"` で読み上げに伝え、入力欄の `aria-describedby` から指す。本文が空のときは入力欄に `aria-invalid="true"`
+    - 開閉のボタン・入力欄・箇所を外す・音声で入力・レビューに追加・本文をコピーに Tab で届き、マーカーの色の輪でフォーカスを見せる
+    - 失敗と本文が空は、赤の色だけでなくマーカーのアイコンと文言でも伝える
+    - '「レビューに追加」は 1 行の入力欄と同じ高さの正方形にし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
+    - 開閉のボタンは `aria-label`・`title` に、開いている間は「コメントの入力を閉じる」、閉じている間は「コメントの入力を開く」を持ち、`aria-expanded` で開閉を、`aria-controls` で開閉する範囲を指す
+    - 下書きのマーカーは「下書き」を文字で出し、鉛筆のアイコンは読み上げから外す
+    - マイクのボタンはアイコンだけのボタンにし、`aria-label`・`title` に「音声で入力」を持つ。押せないときは `aria-disabled="true"` でフォーカスを受けたまま、ツールチップに理由を出して `aria-describedby` から指す
+    - 録音中の一時停止と ✓ はアイコンだけのボタンにし、`aria-label` にそれぞれ「一時停止」と「文字起こし」、`title` に「録音を一時停止」と「文字起こし」を持つ。一時停止中の再開と録音を取り消すは、`aria-label` に「再開」と「録音を取り消す」、`title` に「録音を再開」と「録音を取り消す」を持つ。文字起こし中は ✓ を「文字起こし中」にして押せなくする
+    - 録音を始めた・終えたことは結果の行（`role="status"`）の読み上げだけの「録音中」で伝え、経過の時間は読み上げない
+    - 録音中の波形は読み上げから外す（`aria-hidden`）。録音を始めたらフォーカスを ✓ の「文字起こし」へ移し、録音を終えたら入力欄へ戻してカーソルを録音前の位置に置く（文字起こしの結果を溜めた・送信したときは制約「「レビューに追加」の後のフォーカス」に従い、戻さないときは ✓ の位置に戻した「レビューに追加」に置く）
+    - 'マイク・一時停止・再開・録音を取り消す・✓ のボタンは「レビューに追加」と同じ大きさにし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
+    - 画面の文言に文字起こしのサービスの名前（voice-paste）を出さない
+    - トップバーの音声入力中の表示から戻ったときは、録音中なら ✓ の「文字起こし」へフォーカスを移す
+    - 録音の取り消しの確認のモーダルは `role="alertdialog"` にし、タイトルを `aria-labelledby`、説明を `aria-describedby` から指す。開いたら「キャンセル」へフォーカスを移してモーダルの中にフォーカスを閉じ込め、Esc・「キャンセル」で閉じたら「録音を取り消す」のボタンへフォーカスを戻す。外側の押下では閉じない
+    - 一時停止の間は、結果の行（`role="status"`）の読み上げだけの「一時停止中」で伝え、止まった経過の時間は読み上げない
+    - 残っている録音の「残っている録音を破棄」はアイコンだけのボタンにし、`aria-label`・`title` に「残っている録音を破棄」を持つ。✓ は録音中と同じ「文字起こし」を持つ。トップバーの帯の「入力欄を開く」から来たときは ✓ へフォーカスを移す
 refs: []
 visibility: internal
 notes:

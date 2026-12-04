@@ -6,21 +6,21 @@ story: Shared/FilterChips
 test_file: tests/integration/storybook_react/test_filter_chips_stories.py
 args:
   - name: filters
-    type: オブジェクト
+    type: object
     required: true
     description: 列の `key` → 選んだ値の配列。`~{列}` は文字の条件。値ごとにチップを出し、条件が 1 つも無いときは何も出さない
   - name: labels
-    type: オブジェクト
+    type: object
     required: true
     description: 列の `key` → チップに出す列の名前
   - name: tagMatch
-    type: 列挙
+    type: enum
     required: false
     default: all
     choices: all・any
     description: 'タグの組み合わせ方。any でタグを 2 つ以上選んでいるとき、タグのチップを「タグ（どれかを含む）: {名前}」にする。それ以外は「タグ: {名前}」'
   - name: tagExprText
-    type: 文字列
+    type: string
     required: false
     default: なし（タグの条件の式のチップを出さない）
     description: '簡易で表せないタグの条件の式を文にしたもの（例: 「画面」を含む かつ 「廃止」を含まない）。チップの先頭に「タグ: {文}」のチップを 1 つ出す'
@@ -73,8 +73,11 @@ states:
       - name: filters
         value: changed に「未読の変更あり」
 accessibility:
-  - 'チップの × に `{列}: {値} の条件を解除` の読み上げ名を付ける（タグの組み合わせ方が any のときは列の名前をチップと同じ「タグ（どれかを含む）」にする）'
-  - 「お気に入りのみ」のチップの × に `お気に入りのみ の条件を解除` の読み上げ名を付ける
+  rules:
+    - 'チップの × に `{列}: {値} の条件を解除` の読み上げ名を付ける（タグの組み合わせ方が any のときは列の名前をチップと同じ「タグ（どれかを含む）」にする）'
+    - 「お気に入りのみ」のチップの × に `お気に入りのみ の条件を解除` の読み上げ名を付ける
 refs:
-  - CMP-489-48#
+  - to: CMP-489-48
+    type: references
+    when: 『表』の仕様を確かめるとき
 visibility: internal

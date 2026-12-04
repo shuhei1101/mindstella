@@ -43,40 +43,40 @@ states:
 lead: 値を並べるキー（タグ・参照・設定の名前の並び）の入力。値ごとのチップと、値を追加する入力欄を並べる。項目のタグでは、チップの左端のトグルで主題を付け外しする。
 args:
   - name: controlId
-    type: 文字列
+    type: string
     required: true
     description: 入力欄の `id`（ラベルの `for` が指す）
   - name: name
-    type: 文字列
+    type: string
     required: true
     description: キーの表示名。チップの並びの `aria-label` と、入力欄の読み上げ名「{name}を追加」に使う
   - name: hint
-    type: 文字列
+    type: string
     required: true
     description: 入力欄のプレースホルダ
   - name: values
-    type: 配列
+    type: array
     required: true
     description: 今の値の並び。`mainToggle` が `true` のときは `{name, main?}` の並び、それ以外は文字列の並び
   - name: suggestions
-    type: 配列
+    type: array
     required: true
     description: 入力欄に出す候補（記録で使われているタグ）。候補を出さないときは `null`。候補に無い値も入れられる
   - name: monospace
-    type: 真偽値
+    type: boolean
     required: true
     description: 真のとき、チップを等幅の文字で出す（参照の ID）
   - name: mainToggle
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 真のとき、チップの名前の前に主題のトグルを置き、値を `{name, main?}` で持つ。項目のタグでだけ真にする。入力欄から追加したタグは主題でないまま並べる
   - name: disabled
-    type: 真偽値
+    type: boolean
     required: true
     description: 真のとき、入力欄・チップを外すボタン・主題のトグルを押せなくする（削除を溜めた項目）
   - name: validate
-    type: 関数
+    type: function
     required: false
     default: なし（入れた値をそのまま追加する）
     description: '追加する前に入れた値を受け取り、`{error: 誤りの文}` か `{value: 追加する値}` を返す関数。`value` を返したときは入れた値の代わりにその値を追加する（ID への置き換えなど）。`error` を返したときは追加せず、入れた値を入力欄に残して、入力欄の直下に「入力の誤り: {誤りの文}」を出し、入力欄に `aria-invalid="true"` と、その文を指す `aria-describedby` を付ける。入力を書き換えると誤りの文を削除する'
@@ -89,12 +89,13 @@ uses:
   - component: CMP-489-16#
     how: 主題のチップに、タグの並びと同じ二重丸のマーカーと枠の濃さを当てる
 accessibility:
-  - 入力の誤りは色に加えて「入力の誤り:」の文言で伝え、入力欄と `aria-describedby` で結ぶ
-  - 主題のトグルは `button` で、読み上げ名「{タグ} を主題」と押した状態（`aria-pressed`）を読み上げる。`title` は主題のとき「主題を解除」、それ以外は「主題にする」
-  - 主題のトグルの押せる範囲は縦横 24px にする
-  - トグルを押した後も、同じタグのトグルにフォーカスを残す
-  - チップを外すボタンの読み上げ名は「{値} を解除」
-  - 主題は色だけに頼らず、二重丸と輪の形状で見分ける
+  rules:
+    - 入力の誤りは色に加えて「入力の誤り:」の文言で伝え、入力欄と `aria-describedby` で結ぶ
+    - 主題のトグルは `button` で、読み上げ名「{タグ} を主題」と押した状態（`aria-pressed`）を読み上げる。`title` は主題のとき「主題を解除」、それ以外は「主題にする」
+    - 主題のトグルの押せる範囲は縦横 24px にする
+    - トグルを押した後も、同じタグのトグルにフォーカスを残す
+    - チップを外すボタンの読み上げ名は「{値} を解除」
+    - 主題は色だけに頼らず、二重丸と輪の形状で見分ける
 notes:
   モック: '`docs/mock/components/main-tag/index.html` の「編集のタグの入力」「トグルのホバー・キーボードのフォーカス」「長いタグ・狭い幅」（採用は案 A: 二重丸）'
 test_file: tests/integration/storybook_react/test_chips_input_stories.py

@@ -5,11 +5,11 @@ implementation: frontend/src/shared/components/tag-expr-editor.tsx#TagExprEditor
 story: Shared/TagExprEditor
 args:
   - name: expr
-    type: オブジェクト
+    type: object
     required: true
     description: 編集するタグの式（『記録の取得』の `settings.presets[].filter` と同じ構造）。最上位が条件のときは「すべて一致」の束に入れて出す
   - name: tags
-    type: オブジェクトの配列
+    type: array
     required: true
     description: 選択できるタグ（`value`・`count`）。条件のタグの入力欄の候補にし、候補に無いタグは追加しない
 events:
@@ -36,11 +36,16 @@ states:
   - name: ManyTags
     description: 選択できるタグが 50 件。選択したタグだけをチップで出し、残りは入力欄の候補から追加する
 accessibility:
-  - 比較方法・組み合わせ・選択したタグの組み合わせは `select` にし、読み上げ名を「タグの比較方法」「条件の組み合わせ」「選択したタグの組み合わせ」にする
-  - 削除のボタンに「条件削除」「グループ削除」の読み上げ名を付ける
-  - タグの入力欄は部品設計『値を並べるキーの入力』と同じく、チップの × に「{タグ} を解除」の読み上げ名を付け、候補に無いタグを入れたら入力欄の直下に「該当するタグはありません」を出す
+  rules:
+    - 比較方法・組み合わせ・選択したタグの組み合わせは `select` にし、読み上げ名を「タグの比較方法」「条件の組み合わせ」「選択したタグの組み合わせ」にする
+    - 削除のボタンに「条件削除」「グループ削除」の読み上げ名を付ける
+    - タグの入力欄は部品設計『値を並べるキーの入力』と同じく、チップの × に「{タグ} を解除」の読み上げ名を付け、候補に無いタグを入れたら入力欄の直下に「該当するタグはありません」を出す
 refs:
-  - CMP-489-18#
-  - CMP-489-46#
+  - to: CMP-489-18
+    type: references
+    when: 『チップの入力』の仕様を確かめるとき
+  - to: CMP-489-46
+    type: references
+    when: 『絞り込み』の仕様を確かめるとき
 test_file: tests/integration/storybook_react/test_tag_expr_editor_stories.py
 visibility: internal

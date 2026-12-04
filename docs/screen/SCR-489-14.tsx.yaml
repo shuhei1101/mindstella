@@ -1,43 +1,56 @@
 id: SCR-489-14
 title: 図の拡大
 screen: frontend/src/features/detail/diagram-viewer/diagram-viewer.tsx
+screen_type: other
+leave_guard: none
 elements:
   - name: 図
-    kind: svg
+    kind: image
     description: mdmark の `<mdmark-map>` に図の Mermaid の記法を `source`、`options` の `wheelZoom` と `fill` に `true` を指定して描いた図。窓の高さいっぱいに広げ、図の全体を窓の幅と高さの両方に収まる倍率で描く。map で描かない種類（`pie` など）は `options.unsupported` を `mermaid` にして mermaid の図として描く。ホイールで拡大・縮小し、背景のドラッグで動かす。図の文字は選んでコピーできる（文字の上のドラッグは動かさずに選ぶ）
-    io: 表示
+    io: output
     source: 詳細パネルの本文の図
+    overflow:
+      type: wrap
+      unbounded: true
   - name: 図の差分
     kind: label
     description: '`<mdmark-map>` の `options.before` に選んだ時点の図の記法を指定し、差分の色と凡例（追加したもの・削除したもの）を mdmark が描く'
-    io: 表示
+    io: output
     visible_when: 差分の表示の間で、その図の記法が選んだ時点で変わったとき
   - name: Raw
     kind: button
     description: 上の帯に置き、押すと図の代わりに記法を出す。`<mdmark-map>` の Raw（`options.raw`）は使用せず、この画面の Raw と記法の枠で出す。差分の表示の間は、記法の行ごとに追加した行（+）と削除した行（−）をマーカーつきで出す。jsdiff を読めないときと記法の行の差分を打ち切ったときは、今の記法を差分なしで出す。押した状態を `aria-pressed` で伝える
+    toggle_state: pressed
+    confirm: none
+    label_display: text_only
     label: Raw
     visible_when: 常時
   - name: 記法
-    kind: region
+    kind: pane
     description: Raw で図の代わりに出す記法の枠。長い行を折り返して窓の幅に収め、横にスクロールさせない。差分の表示の間の行は、折り返した続きをマーカー（+ / −）の幅だけ下げて、マーカーの列の下へ回り込ませない。変えた行の対は、詳細パネルの図の Raw の差分と同じく変わった語だけに濃い面を付ける。窓の高さで縦にスクロールし、Tab の順で上の帯のボタンの後に入り、フォーカスしたら上下の矢印・PageUp / PageDown・Home / End で送信する。読み上げの名前は「図の記法」で、フォーカスの輪郭は全画面で共通の輪郭の色と太さで、枠の内側に描く
-    io: 表示
+    retained_state:
+      - what: Raw の表示
+        store: memory
+        reset_when: 図の拡大を閉じたとき
+    io: output
     visible_when: Raw を押している間
     reason: 非機能要件の入力方式（全ての操作にキーボードで届く）を満たすため
     status: implemented
-  - name: 外側の幕
-    kind: region
-    description: 図の拡大の外側のグレーアウト。押すと図の拡大を閉じ、開いた元（詳細パネルか詳細の全画面の本文）へ戻して、図の拡大を開いた要素へフォーカスを戻す。Esc でも同じく閉じる。「本文へ戻る」のボタンは配置しない
-    io: 入力
-    visible_when: 常時
-    action: 図の拡大を閉じる
   - name: 図の拡大の窓
     kind: dialog
-    description: 窓の端から全周 24px の余白を空けて重ねる枠。上部のバーに Raw、その下に図か記法を出す。図は枠の内側に余白 16px で収める。幅 390px でも余白は同じ 24px で、外側の幕を押せる
-    io: 表示
+    description: 窓の端から全周 24px の余白を空けて重ねる枠。上部のバーに Raw、その下に図か記法を出す。図は枠の内側に余白 16px で収める。幅 390px でも余白は同じ 24px で、外側の幕を押せる。外側の外側の幕は、図の拡大の外側のグレーアウト。押すと図の拡大を閉じ、開いた元（詳細パネルか詳細の全画面の本文）へ戻して、図の拡大を開いた要素へフォーカスを戻す。Esc でも同じく閉じる。「本文へ戻る」のボタンは配置しない
+    return_focus: 図の拡大を開いた要素
+    initial_focus: Raw
+    close:
+      outside_click: true
+      escape: close
+    io: output
     visible_when: 常時
 lead: 本文の図を大きく見る。詳細パネルからはモーダルで開き、詳細の全画面からは全画面の中身を切り替える。
 test_file: tests/integration/preview/test_spa_diagram_viewer_screen.py
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 mock: frontend/src/features/detail/diagram-viewer/diagram-viewer-screen.stories.tsx
 visibility: internal

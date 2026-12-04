@@ -1,18 +1,22 @@
 id: SCR-489-2
 title: コメントの一覧
 screen: frontend/src/features/comments/comments-panel/comments-panel.tsx
+screen_type: list
+leave_guard: none
 elements:
   - name: パネルの見出し
     kind: heading
     position: 見出しの帯
     description: 「コメント」。スレッド・レビュー中の書き込みの画面でも同じ帯を出す
     label: コメント
-    io: 表示
+    io: output
     status: planned
   - name: レビュー中の入口
     kind: button
     position: 見出しの帯 > 右
     description: 「レビュー中」とレビュー中の書き込みの件数（トップバーのコメントのボタンと同じ丸い札）。押すとパネルの中をレビュー中の書き込みの画面に切り替える（履歴に積まない）。スレッドの画面でも同じ場所に出し、レビュー中の書き込みの画面では出さない。0 件のときも出し、件数の塗りを外す。読み上げの名前は「レビュー中の書き込みを確かめる（{件数} 件）」
+    confirm: none
+    label_display: text_only
     label: レビュー中（{件数}）
     visible_when: レビュー中の書き込みの画面を開いていない
     source: レビュー中のコメントの読み取り.items の件数
@@ -22,20 +26,30 @@ elements:
     kind: button
     position: 見出しの帯 > 右端
     description: パネルを閉じ、重ねていた画面に戻る（履歴に積まない）。トップバーのコメントのボタンでも閉じ、スレッドの一覧では Esc でも閉じる。幅 901px 以上で詳細パネルを開いているときの Esc は詳細パネルを先に閉じる。幅 900px 以下の Esc は前に出ている側から閉じる。ピン止めしていなければ、グレーアウトした所を押しても閉じる。次に開くときは、閉じる前のパネルの中の画面（スレッドの一覧・スレッド・レビュー中の書き込み）と開いていたスレッド、スクロールの位置に戻す（ページを開いている間）。読み上げの名前は「コメントの一覧を閉じる」
+    confirm: none
+    tooltip: 閉じる（Esc）
+    accessible_name: コメントの一覧を閉じる
+    icon: x
+    label_display: icon_only
     status: planned
   - name: 状態の絞り込み
-    kind: segment
+    kind: radio
     position: 絞り込みの帯
     description: 「オープン」「クローズ」「すべて」を、それぞれの件数（タグで絞っていれば、絞った後のスレッドの件数）つきで並べる。押した状態を `aria-pressed` で持ち、見た目は部品設計『表示形式の切り替え』と同じ切り替えボタン（1 つの枠線の中につなげて並べ、選んでいる状態を `--tab-selected` の面とボタンの内側に収めた輪と太字で示す）。グループの読み上げの名前は「スレッドの状態で絞る」。パネルを開いている間はスレッドの画面との行き来をまたいで保つ
-    io: 入力
+    retained_state:
+      - what: 状態の絞り込み
+        store: url_query
+        key: tstatus
+        reset_when: パネルを閉じたとき
+    io: input
     initial_value: オープン
-    options: オープン・クローズ・すべての 1 つ
+    options: オープン・クローズ・すべての 3 つ。既定はオープン
     status: planned
   - name: タグの絞り込み
-    kind: chip
+    kind: label
     position: 絞り込みの帯 > 状態の絞り込みの下
     description: '# のマーカーと絞っているタグ、外す ×（読み上げの名前「タグ「{タグ}」の絞り込みを外す」）と「{残った件数} / {状態で絞った件数} 件」。スレッドの行のタグを押すとそのタグで絞り、同じタグを再度押すか × で外す。タグは 1 つだけで絞る'
-    io: 表示
+    io: output
     visible_when: タグで絞っている
     status: planned
   - name: スレッドの行
@@ -54,29 +68,43 @@ elements:
         value: 記録の項目・スレッドから ID を検索する関数（記録に無い ID は `null`）
     position: 一覧
     description: 状態・タグで絞ったスレッドを最後の書き込みの新しい順に並べる。行は角丸のカードにせず、行の下の区切りの線で分ける（部品『スレッドの行』の `List`）。状態の絞り込みがクローズでなく、タグで絞っていないときは、まだ送信していない新規スレッドを溜めた順に先頭へ並べる。行を押すとパネルの中をそのスレッドの画面に切り替える（履歴に積まない）。書き換えの通知が届いたらスレッドを再読み込みして再描画する（スクロールの位置と絞り込みは保つ）。クローズにしたスレッドは、絞り込みがオープンなら一覧へ戻ったときに外れる。`seen` が `false` の書き込みを持つスレッドの行には未読の札が出る（クローズの行でも出る）。幅 390px で値を最大の長さにした行でも、状態の札・未読の札・レビュー中のマーカーは折り返さず、要約の側で省く（部品『スレッドの行』の `LongValuesNarrow`）
-    io: 表示
+    retained_state:
+      - what: スクロール位置と開いていた行
+        store: memory
+        restore_on: スレッドから一覧へ戻ったとき
+        reset_when: パネルを閉じたとき
+    io: output
     source: スレッドの読み取り.threads
+    overflow:
+      type: wrap
+      unbounded: true
     action_ref: SCR-489-4#
     status: planned
   - name: 空の状態
     kind: label
     position: 一覧
     description: マーカーと、絞り込みを含めた文言（「オープンのスレッドはありません。」「クローズのスレッドはありません。」「スレッドはありません。」。タグで絞っていれば頭に「タグ「{タグ}」の」を）
-    io: 表示
+    io: output
     visible_when: 並べる行が 0 件
     status: planned
   - name: 読めない理由
     kind: label
     position: 一覧
     description: '`role="alert"`。スレッドを読めなかったとき、マーカーのアイコンと「スレッドを読めませんでした。」に、届かないときは「サーバーが止まっています。再起動してから開いてください。」、422 は `detail` を続ける。まだ送信していない新規スレッドは並べる。次に読めたら削除する'
-    io: 表示
+    io: output
     visible_when: 直前のスレッドの読み取りが 200 以外か届かなかった
     source: スレッドの読み取りのエラーの detail
+    overflow:
+      type: wrap
+      unbounded: true
     status: planned
   - name: 新規スレッド
     kind: button
     position: 下端
     description: 押すと同じ場所に新規スレッドの入力を出し、入力欄へフォーカスを移す
+    confirm: none
+    icon: plus
+    label_display: icon_and_text
     label: 新規スレッド
     visible_when: 新規スレッドの入力を出していない
     status: planned
@@ -84,10 +112,15 @@ elements:
     kind: button
     position: 下端 > 新規スレッドの入力の見出し
     description: 見出し「新規スレッド」の右の ×。入力を畳んで「新規スレッド」に戻し、下書きは残す。読み上げの名前は「新規スレッドの入力を閉じる」
+    confirm: none
+    tooltip: 閉じる
+    accessible_name: 新規スレッドの入力を閉じる
+    icon: x
+    label_display: icon_only
     visible_when: 新規スレッドの入力を出している
     status: planned
   - name: 新規スレッドの入力
-    kind: form
+    kind: textarea
     component: CMP-489-8#
     args:
       - name: body
@@ -114,32 +147,53 @@ elements:
         value: 書き込みをすぐ送信する（POST /w/{workspace}/api/comments/send-now）の entered
     position: 下端
     description: 見出し「新規スレッド」の下に、項目を指さない新規スレッドの最初の書き込みを溜める入力を出す（`target` を渡さない）。入口のボタンの文言は「新規スレッド」のまま。溜めてレビュー中の書き込みを読み直し終えたら（読み直し終えるまでは部品『コメントの入力』の `saving`）入力欄を空にし、まだ送信していない新規スレッドとして一覧の先頭に追加し、コメントのボタンと「レビュー中」の入口の件数を再描画する（この画面に留まる）。溜めた後のフォーカスは『プレビューを開く』の制約「「レビューに追加」の後のフォーカス」に従い、入力欄か「レビューに追加」のボタンへ移す
-    io: 入力
+    retained_state:
+      - what: 新規スレッドの下書き
+        store: server
+        save_on: 入力が止まったときと入力を閉じたとき
+        restore_on: 入力を開き直したとき
+    io: input
     visible_when: 「新規スレッド」を押した後
     target: レビュー中のコメントの追加.body
     action_ref: IF-489-24#
     status: planned
   - name: ピン止め
-    kind: button
+    kind: toggle
     position: 見出しの帯 > 一覧を閉じるの左
     description: 錠のアイコンだけのボタン。押すとピン止めを切り替え、押した状態を `aria-pressed` と、閉じた錠のアイコン（`lock`）のアクセントの色で示す（押していない間は開いた錠のアイコン `unlock`）。ピン止めの間はグレーアウトせず、外側を押しても閉じない。状態は端末の保存領域に残し、次に開いたときも当てる。スレッド・レビュー中の書き込みの画面でも同じ場所に出す。読み上げの名前は、押していないとき「ピン止めする（外側を押しても閉じない）」、押しているとき「ピン止めを外す（外側を押したら閉じる）」
-    io: 入力
+    retained_state:
+      - what: ピン止め
+        store: local_storage
+        key: mindmap-preview:{ワークスペース}
+        save_on: 押したとき
+        restore_on: パネルを開いたとき
+    toggle_state: pressed
+    tooltip: ピン止め
+    accessible_name: ピン止め
+    icon: lock / unlock
+    label_display: icon_only
+    io: input
     initial_value: 押していない（端末の保存領域に残した状態があればその状態）
-    status: planned
-  - name: グレーアウト
-    kind: backdrop
-    position: トップバーとタブの帯の下から画面の下端まで（パネルの後ろ）
-    description: パネル以外を、ほかのモーダルと同じ濃さ（`--scrim`）で覆い、後ろの画面は透けて見える。押すとパネルを閉じ、押した操作は後ろの部品へ届けない。パネルの中（スレッドの向けた項目・書き込みの項目の ID など）から開いた詳細パネルはグレーアウトの上に出し、パネルと詳細パネルの両方を操作できる（詳細パネルを `inert` にせず、詳細パネルの中を押してもパネルを閉じない）。幅 900px 以下はパネルが画面の幅いっぱいに出るため出さない
-    visible_when: 幅 901px 以上で、ピン止めしていない
     status: planned
   - name: パネル
     kind: dialog
     position: トップバーとタブの帯の下から画面の下端まで、左端
-    description: 見出しの帯・絞り込みの帯・一覧・下端を縦に並べる。トップバーとタブの帯を覆わず、開いている間もトップバーのボタンを押せる。幅 901px 以上は左のパネルの幅（右端の幅の区切りで変えた幅。既定 384px）、幅 900px 以下は画面の幅いっぱいで、どちらも上端はトップバーとタブの帯の下端にする。幅 901px 以上で、グレーアウトの下にない詳細パネル（ピン止めの間か、パネルの中から開いた詳細パネル）と重なるときは、詳細パネルとのうち最後に操作した（中を押した・中へフォーカスが移った・開いた・幅の区切りを動かした）側を前に出す（詳細パネルの画面設計の `notes` の「パネルの重なり」）。読み上げの名前は「コメント」で、ピン止めしていない間はモーダルのダイアログにする
+    description: 見出しの帯・絞り込みの帯・一覧・下端を縦に並べる。トップバーとタブの帯を覆わず、開いている間もトップバーのボタンを押せる。幅 901px 以上は左のパネルの幅（右端の幅の区切りで変えた幅。既定 384px）、幅 900px 以下は画面の幅いっぱいで、どちらも上端はトップバーとタブの帯の下端にする。幅 901px 以上で、グレーアウトの下にない詳細パネル（ピン止めの間か、パネルの中から開いた詳細パネル）と重なるときは、詳細パネルとのうち最後に操作した（中を押した・中へフォーカスが移った・開いた・幅の区切りを動かした）側を前に出す（詳細パネルの画面設計の `notes` の「パネルの重なり」）。読み上げの名前は「コメント」で、ピン止めしていない間はモーダルのダイアログにする。外側のグレーアウトは、パネル以外を、ほかのモーダルと同じ濃さ（`--scrim`）で覆い、後ろの画面は透けて見える。押すとパネルを閉じ、押した操作は後ろの部品へ届けない。パネルの中（スレッドの向けた項目・書き込みの項目の ID など）から開いた詳細パネルはグレーアウトの上に出し、パネルと詳細パネルの両方を操作できる（詳細パネルを `inert` にせず、詳細パネルの中を押してもパネルを閉じない）。幅 900px 以下はパネルが画面の幅いっぱいに出るため出さない
+    retained_state:
+      - what: パネルの開閉
+        store: url_query
+        key: panel
+        save_on: パネルを開いたとき・閉じたとき
+        restore_on: 再読み込みしたとき・履歴で戻ったとき
+    return_focus: トップバーのコメントのボタン
+    initial_focus: パネルの見出し
+    close:
+      outside_click: true
+      escape: close
     visible_when: search params に `panel=comments` がある
     status: planned
   - name: 幅の区切り
-    kind: separator
+    kind: splitter
     component: CMP-713-1#
     args:
       - name: side
@@ -153,13 +207,16 @@ elements:
       - name: label
         value: コメントの一覧の幅
     position: パネルの内側の右端
-    description: ドラッグかキーで左のパネルの幅を変える縦の帯。見た目・帯の幅・指の端末のタップ領域・フォーカスの出し方は部品『幅の区切り』のとおりで、向きは `right`（右へドラッグ・→ で広げる）。スレッドの一覧・スレッド・レビュー中の書き込みの画面で同じ場所に出す
-    io: 入出力
+    description: ドラッグかキーで左のパネルの幅を変える縦の帯。見た目・帯の幅・指の端末のタップ領域・フォーカスの出し方は部品『幅の区切り』のとおりで、向きは `right`（右へドラッグ・→ で広げる）。スレッドの一覧・スレッド・レビュー中の書き込みの画面で同じ場所に出す。幅は下限 320px・上限 表示の幅 × 4/5（小数は切り捨て）。詳細パネルの幅も本文に残す幅も引かない。下限を下回るときは下限・矢印キー 1 回で 16px で変える
+    retained_state:
+      - what: 左のパネルの幅
+        store: session_storage
+        key: mindmap-left-panel-width:{ワークスペース}
+        save_on: ドラッグを終えたとき・キーで変えたとき
+        restore_on: コメントの一覧・保存待ちのパネル・表示の設定を開いたとき・再読み込みしたとき
+        reset_when: 残した幅が上限を超えるときは上限に収めて出し、残した値は書き換えない
+    io: input_output
     type: 数値（px）
-    range:
-      min: '320'
-      max: 表示の幅 × 4/5（小数は切り捨て）。詳細パネルの幅も本文に残す幅も引かない。下限を下回るときは下限
-      step: 矢印キー 1 回で 16
     initial_value: そのタブの `sessionStorage` に残した左のパネルの幅。無ければ既定の 384。上限を超えるときは上限に収めて出し、残した値は書き換えない
     action: 右へドラッグで広げ、左へドラッグで狭める。フォーカス中は → で広げ、← で狭め、Home で下限、End で上限にする。変えた幅は、ドラッグを終えたとき（離した・中断した）とキーで変えたときにそのタブの `sessionStorage` に残し、ドラッグ中は残さない
     action_ref: IF-489-70#constraints[端末の保存領域]
@@ -173,5 +230,7 @@ notes:
   画面の検出: 画面の検出の `fixed-area-height` が指すグレーアウト（幅 901px 以上）と、幅 900px 以下で画面の幅いっぱいに重ねるパネルは、この画面の作りのため修正の対象にしない。パネルの中身はパネルの中のスクロール領域でスクロールし、画面の外へ出る要素は無い
 test_file: tests/integration/preview/test_spa_comments_screen.py
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 visibility: internal

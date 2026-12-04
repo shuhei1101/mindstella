@@ -6,169 +6,168 @@ story: Shared/Topbar
 test_file: tests/integration/storybook_react/test_topbar_stories.py
 args:
   - name: title
-    type: 文字列
+    type: string
     required: true
     description: 話し合いの題名（`config.yaml` の `summary`）。1 行で末尾を省略し、全文を `title` 属性に持たせる
   - name: tabs
-    type: オブジェクトの配列
+    type: array
     required: true
     description: タブの帯に並べる画面（概要と、表示する種類の検討事項・タスク・調査・資料・用語集・メモ・会話ログ）。表示しない種類は使う側が外して渡す。概要は常に含める
   - name: tabs[].key
-    type: 列挙
+    type: enum
     required: true
     choices: overview・decisions・tasks・research・docs・terms・notes・logs
     description: 画面の識別子。URL の search params の `tab` と同じ値
   - name: tabs[].label
-    type: 文字列
+    type: string
     required: true
     description: タブの文字
   - name: tabs[].icon
-    type: 文字列
+    type: string
     required: true
     description: タブのアイコンの名前
   - name: tabs[].count
-    type: 整数
+    type: integer
     required: false
     default: なし（件数を出さない）
     choices: 0 以上
     description: その種類の項目の件数。概要は持たない
   - name: current
-    type: 列挙
+    type: enum
     required: true
     choices: '`tabs[].key` のどれか'
     description: 開いている画面
   - name: theme
-    type: 列挙
+    type: enum
     required: true
     choices: light・dark
     description: 今のライト / ダーク。ライト / ダークの切り替えのボタンは、トップバーの右端に置く
   - name: connection
-    type: 列挙
+    type: enum
     required: false
     default: online
     choices: online・offline
     description: サーバーにつながっているか。offline のときだけ、検索の入口の左に押せない接続の状態を出す。配る書き出しは常に online
   - name: readAt
-    type: 文字列
+    type: string
     required: false
     enabled_when: '`connection` が `offline` のとき'
     description: 描いている記録を読んだ日時（『記録の取得』の `built_at`）。どの幅でも接続の状態はマーカーだけにし、「サーバーにつながりません（{日時} に読んだ記録）」（日時は JST の `MM/DD HH:mm`）をツールチップと読み上げに持たせる
   - name: tabs[].marked
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 差分の表示の間、その種類に新規・変更・削除した項目があるか。真のとき、件数を残したままタブの右上に点を重ね、「新規・変更・削除した項目があります」を読み上げに残す。タブの幅は変えない
   - name: diffPoint
-    type: オブジェクト
+    type: object
     required: false
     default: なし（差分を出さない）
     description: 変更履歴で選んだ時点。`name`（「まだまとめていない変更」・まとまりの説明）と `sub`（日時など）を持つ。あるとき、「変更履歴」のボタンの左上に差分の色（`--diff-changed`）の点を付ける。差分の表示をやめる操作はトップバーに配置せず、変更履歴のモーダルで「最新」を選ぶ。時点の名前と日時は出さない
   - name: comments
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: コメントのボタンを出すか。サーバーの配信では true、配る書き出しでは false。出すときはライト / ダークの切り替えの左隣に置き、全体の検索の入口を中央へ寄せる
   - name: commentCount
-    type: 整数
+    type: integer
     required: false
     default: '0'
     choices: 0 以上
     enabled_when: '`comments` が `true` のとき'
     description: レビュー中のコメントの件数。吹き出しのマーカーの右に出す（詰める間はマーカーの右上に重ねる）。0 件は件数の塗りを外し、99 を超えたら `99+` にして幅を揺らさない。99 を超えたら件数の札に幅の広い中身のマーカー `data-wide` を付ける
   - name: commentsOpen
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     enabled_when: '`comments` が `true` のとき'
     description: コメントの一覧を開いているか。開いているときはボタンを枠と面で選んだ見た目にする
   - name: settingsOpen
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 表示の設定のパネルを開いているか。開いているときは表示の設定のボタンを枠と面で選んだ見た目にする。表示の設定のボタンはサーバーの配信でも配る書き出しでも出し、絞り込みのボタンがあればその左、無ければコメントのボタンの左に置く
   - name: filter
-    type: 真偽値
+    type: boolean
     default: 'false'
     description: 絞り込みのボタンを出すか。項目を並べる画面（検討事項・タスク・資料・記録の表）では true、概要では false。出すときはコメントのボタンの左隣（コメントのボタンが無いときはライト / ダークの切り替えの左隣）に置き、どちらのパネルにも覆われないようにする
   - name: filterCount
-    type: 整数
+    type: integer
     default: '0'
     choices: 0 以上
     enabled_when: '`filter` が `true` のとき'
     description: 値を 1 つ以上選んでいる条件の数。1 以上のときだけマーカーの色のバッジで絞り込みのマーカーの右に出し（詰める間はマーカーの右上に重ねる）、0 のときはバッジを出さない。10 以上のときはバッジに幅の広い中身のマーカー `data-wide` を付ける
   - name: filterOpen
-    type: 真偽値
+    type: boolean
     default: 'false'
     enabled_when: '`filter` が `true` のとき'
     description: 絞り込みのドロワー（部品設計『絞り込み』）を開いているか。開いているときはボタンを枠と面で選んだ見た目にする
   - name: commentsUnread
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     enabled_when: '`comments` が `true` のとき'
     description: オープンのスレッドに利用者の未読の書き込みがあるか。`true` のとき、コメントのボタンの吹き出しのアイコンの右上に点を重ねる（ボタンの幅は変えない。件数は出さない）。点の色は暗い地で読めるマーカーの色（`--teal-400`）
   - name: pending
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 保存待ちのボタンを出すか。サーバーの配信で保存待ちの編集が 1 件以上あるとき true、配る書き出しと差分の表示の間は false。出すときは絞り込みのボタンとコメントのボタンの間に置き、マーカーと件数だけを出す。幅 480px 以下で出している間はツール名の文字を隠して幅を回す
   - name: pendingCount
-    type: 整数
+    type: integer
     required: false
     default: '0'
     choices: 1 以上
     enabled_when: '`pending` が `true` のとき'
     description: 保存待ちの編集の件数。重ねた紙のアイコンの右に（詰める間はアイコンの右上に重ねて）マーカーの色の塗りで出す。99 を超えたら `99+` にして幅を揺らさず、件数の札に幅の広い中身のマーカー `data-wide` を付ける
   - name: pendingOpen
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     enabled_when: '`pending` が `true` のとき'
     description: 保存待ちのパネルを開いているか。開いているときはボタンを枠と面で選んだ見た目にする
   - name: pendingBlocked
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     enabled_when: '`pending` が `true` のとき'
     description: 直前の保存で書き込めない編集があったか。真のとき、マーカーを警告に替え、件数の塗りをトップバーの上の失敗の赤（`--red-300`）にする
   - name: voice
-    type: オブジェクト
+    type: object
     required: false
     default: なし（出さない）
     description: 音声入力中の入力欄。`state`（recording・paused・transcribing）・`label`（入力欄の名前。「{ID} へのコメント」「新規スレッド」「{スレッド} への返信」「{ID} へのコメントの修正」「{スレッド} への返信の修正」）・`elapsed`（録音を始めてからの秒数）を持つ。あるとき、コメントのボタンの左隣に失敗の色（`--red-300`）の枠のボタンを出す。recording は失敗の色のマイクのアイコンと `elapsed` の `m:ss`、paused は枠をトップバーの線の色にして一時停止のアイコンと止まった `elapsed` の `m:ss`、transcribing は回るマーカーで枠をトップバーの線の色にし、「音声入力中」「文字起こし中」の文字は出さない。幅 480px 以下はアイコンだけにする。配る書き出しでは渡さない
   - name: voiceNotice
-    type: オブジェクト
+    type: object
     required: false
     default: なし（出さない）
     description: 音声入力の知らせ。`kind`（discarded・failed・restorable・orphan・orphan-transcribing・orphan-failed・orphan-result・not-saved・playback-blocked・stalled）と `text`（理由の文）を持ち、orphan-result は `result`（文字起こしの結果）も持つ。あるとき、トップバーの下にページの幅の帯を出し、警告のマーカー・`text`・閉じる × を並べる。failed は `text` の右に「入力欄を開く」のボタンも出す。帯は × か「入力欄を開く」を押すまで残す。restorable（読み込み直した後に残っている録音）はマーカーをマイクにして「入力欄を開く」を出す。orphan（行き先が無くなった残っている録音）はマーカーをマイクにして「破棄」（枠だけ）と「文字起こし」（塗り）を出し、幅 640px 未満では 2 つのボタンを次の行に右揃えで折り返す。orphan-transcribing は「破棄」「文字起こし」を押せない見た目（入力欄の押せない間と同じ面）にし、「文字起こし」を回るマーカーと「文字起こし中」に替える。orphan-failed は警告のマーカーにして「破棄」「文字起こし」を再び押せる。restorable・orphan・orphan-transcribing・orphan-failed は扱うまで × を出さない。orphan-result は次の行に `result` を枠に入れて折り返して出し、その右にコピーのボタンを置いて × で閉じる。not-saved は警告のマーカーと × を出す。playback-blocked（録音中・一時停止中に動画・音声の再生を押した）はマーカーをマイクにして × を出す。stalled（録音中に音声が届かなくなった）は警告のマーカーにして「入力欄を開く」を出し、扱うまで × を出さない。`text` は部品『通知のバーの本文の折りたたみ』に入れ、幅 481px 未満では 1 行に折りたたむ。「破棄」を押すと、部品の中で残っている録音の破棄の確認のモーダル（部品『コメントの入力』の `restored` と同じ）を出す
   - name: duplicateIds
-    type: オブジェクトの配列
+    type: array
     required: false
     default: '`[]`（通知を出さない）'
     description: '重なった ID と種類の名前（`{id, kind}`）。空でなければ、タブの帯の下に重なった ID の通知を出す（『書き換えの通知』の `event: duplicate_ids` から使う側が組み立て、閉じたら重なった ID の集まりが変わるまで空を渡す）'
   - name: stale
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 書き換えの通知の反映を保留しているか（入力中・音声入力中の書き換え）。真のとき、更新のボタンの右上に点を重ね、ツールチップと読み上げの名前を「更新があります。最新の記録を読み込む」にする
   - name: refreshing
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 接続し直して読み込み直している間か。真のとき、更新のボタンのアイコンを回るマーカーにし、`aria-busy` を付けて押せなくする
   - name: historyUnread
-    type: 整数
+    type: integer
     required: false
     default: 0（件数を出さない）
     choices: 0 以上
     enabled_when: '`onOpenHistory` を指定したとき'
     description: 変更履歴の未読のまとまりの件数（インターフェース定義『プレビューを開く』の制約「既読のまとまり」）。1 以上のとき「変更履歴」のボタンの右上に件数の札を重ね、100 以上は `99+` にする。ボタンの幅は変えない
   - name: sessionStatus
-    type: オブジェクト
+    type: object
     required: false
     default: なし（出さない）
     description: 'MindStella のセッションの状態（部品設計『MindStellaのセッションの状態のバー』の `status`）。`running` 以外なら、タブの帯の下、重なった ID の通知の上に状態のバーを出す。使う側が『画面の MindStella のセッションの状態』を開いたとき・まとめて送信の応答の後・`event: session` を受けたときに取得して組み立てる。組み立ては、応答の `status` が `restarting` なら `restarting`（`waiting` は応答の `waiting`）、`running` 以外で `last_error` があれば `failed`（`reason` は `last_error`）、それ以外で `warnings` に `launch_record_missing` があれば `launch_record_missing`、どれでもなければ `running`（出さない）。`crashed`・`stopped` で `last_error` が無いときは、次のコメントの送信で再起動するため出さない。配る書き出しでは渡さない'
-    component: CMP-733-1#
 events:
   - name: 画面を移る
     when: タブを押したとき
@@ -268,6 +267,7 @@ states:
         value: dark
   - name: Narrow
     description: 幅 390px。検索の入口を虫眼鏡だけにし、題名を隠す。タブは帯の中で横にスクロールする
+    viewport: mobile
     notes:
       見せ方: Storybook（React）の画面幅を 390px にして確かめる
   - name: Offline
@@ -281,6 +281,7 @@ states:
       見せ方: Storybook（React）の画面幅を 1280px にして見せる
   - name: OfflineNarrow
     description: 幅 390px でサーバーにつながらない。`Offline` と同じくマーカーだけを出し、状態と読んだ日時をツールチップと読み上げに持つ
+    viewport: mobile
     args:
       - name: connection
         value: offline
@@ -299,6 +300,7 @@ states:
         value: '1'
   - name: DiffOnNarrow
     description: 幅 390px のサーバーの配信で、差分の表示の間。「変更履歴」とコメントのボタンをアイコン（コメントは件数も）だけにし、未読の件数 12 と点の付いた「変更履歴」とコメントのボタンを押し出さずに 390px の中に収める
+    viewport: mobile
     args:
       - name: diffPoint
         value: '{"name": "フェーズの切り方を見直しに戻す", "sub": "10/04 14:45"}'
@@ -342,6 +344,7 @@ states:
         value: 'true'
   - name: CommentsNarrow
     description: 幅 390px。コメントのボタンは、ほかの幅と同じくマーカーと件数だけ
+    viewport: mobile
     args:
       - name: comments
         value: 'true'
@@ -407,6 +410,7 @@ states:
         value: '2'
   - name: FilterNarrow
     description: 幅 390px。絞り込みのボタンは、ほかの幅と同じくアイコンとバッジだけ
+    viewport: mobile
     args:
       - name: filter
         value: 'true'
@@ -545,6 +549,7 @@ states:
         value: 'true'
   - name: CommentsUnreadNarrow
     description: 幅 390px で未読がある。コメントのボタンはマーカーと件数だけで、点を重ねてもボタンと × を押し出さず 390px の中に収める
+    viewport: mobile
     args:
       - name: comments
         value: 'true'
@@ -750,6 +755,7 @@ states:
         value: 'true'
   - name: PendingNarrow
     description: 幅 390px。保存待ちのボタンはマーカーと件数だけのまま、ツール名の文字を隠す（マーカーは残す）。絞り込み・表示の設定・コメント・変更履歴のボタンを 1 つも隠さず、トップバーもページも横にはみ出さない
+    viewport: mobile
     args:
       - name: pending
         value: 'true'
@@ -786,6 +792,7 @@ states:
         value: '{"state": "transcribing", "label": "D-022 へのコメント"}'
   - name: VoiceRecordingNarrow
     description: 幅 390px の録音中。マイクのアイコンだけのボタンにし、名前は読み上げとツールチップに持つ
+    viewport: mobile
     args:
       - name: voice
         value: '{"state": "recording", "label": "D-022 へのコメント", "elapsed": 12}'
@@ -959,6 +966,7 @@ states:
         value: '{"kind": "orphan-failed", "text": "残っている録音（0:42）を文字起こしできませんでした。録音は残しています。もう一度文字起こしするか、破棄してください。"}'
   - name: VoiceOrphanNarrow
     description: 幅 390px の行き先が無い録音。「破棄」「文字起こし」を次の行に右揃えで折り返す
+    viewport: mobile
     args:
       - name: comments
         value: 'true'
@@ -979,6 +987,7 @@ states:
         value: '{"kind": "orphan-result", "text": "残っていた録音を文字起こししました。結果をコピーして、ほかの入力欄に貼り付けてください。", "result": "案 A にする。ただし B の比較の表も残しておきたい。"}'
   - name: VoiceOrphanResultNarrow
     description: 幅 390px の文字起こしの結果。結果を折り返し、ページを横にはみ出さない
+    viewport: mobile
     args:
       - name: comments
         value: 'true'
@@ -1023,6 +1032,7 @@ states:
         value: '{"kind": "playback-blocked", "text": "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。"}'
   - name: VoicePlaybackBlockedNarrow
     description: 狭い幅の録音中の再生の通知。文を 1 行に折りたたみ、開閉のボタンと × を右に残す
+    viewport: mobile
     args:
       - name: comments
         value: 'true'
@@ -1045,6 +1055,7 @@ states:
         value: '{"kind": "stalled", "text": "D-022 へのコメントの録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}'
   - name: VoiceStalledNarrow
     description: 狭い幅の録音の途切れの通知。文を 1 行に折りたたみ、開閉のボタンと「入力欄を開く」を右に残す
+    viewport: mobile
     args:
       - name: comments
         value: 'true'
@@ -1056,6 +1067,7 @@ states:
       見せ方: Storybook の画面幅を 390px にして確かめる
   - name: VoiceStalledLongLabelNarrow
     description: 狭い幅の録音の途切れの通知で、行き先の名前が長い。文を 1 行に折りたたみ、開閉のボタンと「入力欄を開く」を押し出さない
+    viewport: mobile
     args:
       - name: comments
         value: 'true'
@@ -1083,21 +1095,22 @@ uses:
   - component: CMP-775-1#
     how: 音声入力の知らせの帯の `text`
 accessibility:
-  - タブはリンクの並び（`nav`）にし、開いている画面に `aria-current="page"` を付ける
-  - 状態の表示とボタンはどの幅でもアイコンと件数だけにし、名前を `aria-label` と、ホバーと `:focus-visible` で出す CSS のツールチップに持たせる。`title` は使用しない。ツールチップは読み上げから外し、トップバーの左側の要素は左端、右側の要素は右端に揃えて画面の外へ出さず、幅 `max-w-64` で折り返す。ツールチップはボタンの外（ボタンと並べた包み）に配置して押してもボタンを押したことにせず、Esc で隠す
-  - ホバーは面の色、キーボードのフォーカスはマーカーの色の輪で見分ける
-  - 接続の状態は `role="status"` で読み上げに伝え、色だけでなくマーカーのアイコンでも示す。押せる部品にはしないが、キーボードでもツールチップを確かめられるようにフォーカスを受ける
-  - 「変更履歴」は `aria-haspopup="dialog"` と読み上げ名「変更履歴」を持ち、差分を表示している間は読み上げ名を「変更履歴（過去の差分を表示中）」にし、点は読み上げから除外する。未読のまとまりがある間は、読み上げ名の後ろに「（未読 {件数} 件）」を続け、件数の札は読み上げから除外する
-  - コメントのボタンの読み上げの名前は「コメント（レビュー中 {件数} 件）」と実際の件数を持ち、`commentsUnread` が `true` のときは「コメント（未読あり・レビュー中 {件数} 件）」にする。点は読み上げから外し、一覧を開いているかを `aria-expanded` で示す
-  - 表示の設定のボタンの読み上げの名前は「表示の設定」で、パネルを開いているかを `aria-expanded` で示す
-  - 絞り込みのボタンの読み上げの名前は、絞っていないとき「絞り込み」、絞り込み中は「絞り込み（{条件の数} つの条件で絞り込み中）」にし、バッジは読み上げから外す。ドロワーを開いているかを `aria-expanded`、開く先を `aria-controls` で示す
-  - 検索の入口は `aria-keyshortcuts="Control+K Meta+K"` でキーの近道を支援技術にも伝える。キーの案内は幅 901px 以上で `kbd` 要素で出し、読み上げ名「すべての項目を検索」を持つ
-  - どの幅でも、全てのボタンの押せる的を縦横 `--target-min`（24px）以上に保つ。表示の設定・絞り込み・コメントのボタンの幅の下限は幅で区切らずに持ち、狭い幅の詰め方を追加しても 24px を割らないようにする
-  - '音声入力中の表示はボタンにし、読み上げの名前を「音声入力中（{label}）。録音中の入力欄へ移動」（一時停止中は「一時停止中（{label}）。録音中の入力欄へ移動」、文字起こし中は「文字起こし中（{label}）。入力欄へ移動」）、ツールチップに「音声入力中: {label}。押すと録音中の入力欄へ移動します」（一時停止中は「一時停止中: {label}。押すと録音中の入力欄へ移動します」、文字起こし中は「文字起こし中: {label}。押すと入力欄へ移動します」）を持つ。経過の時間とアイコンは読み上げから外す。色だけでなくマイクのアイコンとツールチップで音声入力中を伝える'
-  - 音声入力の知らせの帯は `role="status"` で読み上げに伝え、× に読み上げの名前「閉じる」を持つ。警告のマーカーは読み上げから外す
-  - 残っている録音の帯の「破棄」「文字起こし」は文字のボタンにする。文字起こし中は両方を `disabled` にし、「文字起こし」に `aria-busy="true"` を付けて名前を「文字起こし中」にする。回るマーカーは読み上げから外す
-  - 文字起こしの結果のコピーはアイコンだけのボタンにし、`aria-label`・`title` に「文字起こしの結果をコピー」を持つ
-  - 残っている録音の破棄の確認のモーダルは、録音の取り消しの確認のモーダル（部品『コメントの入力』）と同じく `role="alertdialog"` にし、開いたら「キャンセル」へフォーカスを移して、閉じたら「破棄」へフォーカスを戻す
+  rules:
+    - タブはリンクの並び（`nav`）にし、開いている画面に `aria-current="page"` を付ける
+    - 状態の表示とボタンはどの幅でもアイコンと件数だけにし、名前を `aria-label` と、ホバーと `:focus-visible` で出す CSS のツールチップに持たせる。`title` は使用しない。ツールチップは読み上げから外し、トップバーの左側の要素は左端、右側の要素は右端に揃えて画面の外へ出さず、幅 `max-w-64` で折り返す。ツールチップはボタンの外（ボタンと並べた包み）に配置して押してもボタンを押したことにせず、Esc で隠す
+    - ホバーは面の色、キーボードのフォーカスはマーカーの色の輪で見分ける
+    - 接続の状態は `role="status"` で読み上げに伝え、色だけでなくマーカーのアイコンでも示す。押せる部品にはしないが、キーボードでもツールチップを確かめられるようにフォーカスを受ける
+    - 「変更履歴」は `aria-haspopup="dialog"` と読み上げ名「変更履歴」を持ち、差分を表示している間は読み上げ名を「変更履歴（過去の差分を表示中）」にし、点は読み上げから除外する。未読のまとまりがある間は、読み上げ名の後ろに「（未読 {件数} 件）」を続け、件数の札は読み上げから除外する
+    - コメントのボタンの読み上げの名前は「コメント（レビュー中 {件数} 件）」と実際の件数を持ち、`commentsUnread` が `true` のときは「コメント（未読あり・レビュー中 {件数} 件）」にする。点は読み上げから外し、一覧を開いているかを `aria-expanded` で示す
+    - 表示の設定のボタンの読み上げの名前は「表示の設定」で、パネルを開いているかを `aria-expanded` で示す
+    - 絞り込みのボタンの読み上げの名前は、絞っていないとき「絞り込み」、絞り込み中は「絞り込み（{条件の数} つの条件で絞り込み中）」にし、バッジは読み上げから外す。ドロワーを開いているかを `aria-expanded`、開く先を `aria-controls` で示す
+    - 検索の入口は `aria-keyshortcuts="Control+K Meta+K"` でキーの近道を支援技術にも伝える。キーの案内は幅 901px 以上で `kbd` 要素で出し、読み上げ名「すべての項目を検索」を持つ
+    - どの幅でも、全てのボタンの押せる的を縦横 `--target-min`（24px）以上に保つ。表示の設定・絞り込み・コメントのボタンの幅の下限は幅で区切らずに持ち、狭い幅の詰め方を追加しても 24px を割らないようにする
+    - '音声入力中の表示はボタンにし、読み上げの名前を「音声入力中（{label}）。録音中の入力欄へ移動」（一時停止中は「一時停止中（{label}）。録音中の入力欄へ移動」、文字起こし中は「文字起こし中（{label}）。入力欄へ移動」）、ツールチップに「音声入力中: {label}。押すと録音中の入力欄へ移動します」（一時停止中は「一時停止中: {label}。押すと録音中の入力欄へ移動します」、文字起こし中は「文字起こし中: {label}。押すと入力欄へ移動します」）を持つ。経過の時間とアイコンは読み上げから外す。色だけでなくマイクのアイコンとツールチップで音声入力中を伝える'
+    - 音声入力の知らせの帯は `role="status"` で読み上げに伝え、× に読み上げの名前「閉じる」を持つ。警告のマーカーは読み上げから外す
+    - 残っている録音の帯の「破棄」「文字起こし」は文字のボタンにする。文字起こし中は両方を `disabled` にし、「文字起こし」に `aria-busy="true"` を付けて名前を「文字起こし中」にする。回るマーカーは読み上げから外す
+    - 文字起こしの結果のコピーはアイコンだけのボタンにし、`aria-label`・`title` に「文字起こしの結果をコピー」を持つ
+    - 残っている録音の破棄の確認のモーダルは、録音の取り消しの確認のモーダル（部品『コメントの入力』）と同じく `role="alertdialog"` にし、開いたら「キャンセル」へフォーカスを移して、閉じたら「破棄」へフォーカスを戻す
 notes:
   部品の作り: shadcn/ui（Base UI バージョン）の Button を使い、ボタンの見た目の違いは Button の variants で持つ。色・余白はデザイン方針のトークンだけを Tailwind のクラスで指す
   引数の名前: 今の部品（関連の『トップバー』の `.ts`）と同じ引数・イベント・状態を、camelCase の props と `on{動作}` の props で持つ

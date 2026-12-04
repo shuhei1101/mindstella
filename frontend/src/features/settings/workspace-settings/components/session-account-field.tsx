@@ -2,6 +2,7 @@
 import { useId, useState } from "react";
 
 import { Icon } from "@/shared/components/icon";
+import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 
@@ -39,6 +40,7 @@ const ACCOUNT_MAX_LENGTH = 1024;
 /** 切り替え先のアカウントと会話の引き継ぎを選んで再起動を依頼するフォーム */
 const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pick<SessionAccountFieldProps, "restarting" | "error" | "onClearError"> & { onSubmit: (request: AccountRestartRequest) => void; onCancel: () => void }) => {
   const [target, setTarget] = useState("");
+  const empty = target.trim() === "";
   const [conversation, setConversation] = useState<ConversationChoice>("new");
   const inputId = useId();
   const errorId = useId();
@@ -87,7 +89,15 @@ const SwitchForm = ({ restarting, error, onClearError, onSubmit, onCancel }: Pic
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={restarting || target.trim() === ""} onClick={() => { onSubmit({ account: target.trim(), resume: conversation === "resume" }); }}>
+        <Button
+          disabled={restarting}
+          className={cn(empty && "cursor-not-allowed opacity-50")}
+          aria-disabled={empty ? true : undefined}
+          title={empty ? "切り替え先のアカウントを入力してください" : undefined}
+          onClick={() => {
+            if (!empty) onSubmit({ account: target.trim(), resume: conversation === "resume" });
+          }}
+        >
           {restarting ? <Icon name="spin" className="animate-spin" /> : <Icon name="refresh" />}
           {restarting ? "再起動中" : "再起動"}
         </Button>

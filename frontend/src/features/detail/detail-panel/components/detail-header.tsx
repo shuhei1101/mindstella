@@ -1,4 +1,6 @@
 // 詳細の見出し（ID・確認済み・タブの切り替え・戻る・進む・編集・エクスポート・全画面・閉じる）。狭い幅では一覧の並びの位置を省き、閉じるボタン以外を横にスクロールさせる
+import type { ReactNode } from "react";
+
 import type { DetailTab } from "@/features/detail/detail-panel/components/detail-supplements";
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
@@ -49,6 +51,21 @@ export type DetailHeaderProps = {
   /** 一覧で場所を表示する。null のときはボタンを描かない */
   locate?: HeaderLocate | null;
 };
+
+/** 詳細の履歴を戻る・進むボタン。履歴の端でもフォーカスを受けて理由のツールチップを出すため、disabled 属性ではなく aria-disabled にする */
+const HistoryButton = ({ label, disabledTitle, enabled, onMove, children }: { label: string; disabledTitle: string; enabled: boolean; onMove: () => void; children: ReactNode }) => (
+  <Button
+    variant="ghost"
+    size="icon"
+    className={cn("flex-none", !enabled && "cursor-not-allowed opacity-50")}
+    aria-label={label}
+    aria-disabled={enabled ? undefined : true}
+    title={enabled ? label : disabledTitle}
+    onClick={() => { if (enabled) onMove(); }}
+  >
+    {children}
+  </Button>
+);
 
 /** 一覧で場所を表示するボタン。`disabled` は押せない理由（null は押せる） */
 export type HeaderLocate = { disabled: LocateDisabled | null; onLocate: () => void };
@@ -144,12 +161,12 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
           ) : null}
           {source === undefined ? null : <DocExportControl item={item} source={source} index={index} />}
           {sibling === null ? null : <SiblingNav {...sibling} keys={siblingKeys} />}
-          <Button variant="ghost" size="icon" className="flex-none" aria-label="前の項目へ戻る" title="前の項目へ戻る" disabled={!canBack} onClick={backItem}>
+          <HistoryButton label="前の項目へ戻る" disabledTitle="前の項目はありません" enabled={canBack} onMove={backItem}>
             ←
-          </Button>
-          <Button variant="ghost" size="icon" className="flex-none" aria-label="次の項目へ進む" title="次の項目へ進む" disabled={!canForward} onClick={forwardItem}>
+          </HistoryButton>
+          <HistoryButton label="次の項目へ進む" disabledTitle="次の項目はありません" enabled={canForward} onMove={forwardItem}>
             →
-          </Button>
+          </HistoryButton>
           <Button variant="ghost" size="icon" aria-label={fullLabel} title={fullLabel} className="flex-none max-md:hidden" onClick={onToggleFull}>
             <Icon name={full ? "shrink" : "expand"} />
           </Button>

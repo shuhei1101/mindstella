@@ -21,13 +21,14 @@ states:
 lead: 資料のカード・ボードのカードで、種類の右に置く本文の形式の札。Markdown の資料は `MD`、HTML の資料は `HTML` を等幅の文字で出し、HTML は地の面を敷いて一覧で拾いやすくする。
 args:
   - name: format
-    type: 列挙
+    type: enum
     required: true
     choices: md・html
     description: 本文の形式。資料の `body` の拡張子（`.md` / `.html`）から使う側が決める。`html` のコードブロックを含む Markdown の資料は `md`
 accessibility:
-  - 形式は `MD` / `HTML` の文字で伝え、色だけに頼らない
-  - '`title` に「本文は Markdown」「本文は HTML」を持ち、略語だけにしない'
+  rules:
+    - 形式は `MD` / `HTML` の文字で伝え、色だけに頼らない
+    - '`title` に「本文は Markdown」「本文は HTML」を持ち、略語だけにしない'
 notes:
   モック: '`docs/mock/components/body-format-badge/`（種類の右に置く案 A を採用）'
 test_file: tests/integration/storybook_react/test_body_format_badge_stories.py

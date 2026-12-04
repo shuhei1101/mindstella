@@ -1,6 +1,8 @@
 id: SCR-489-16
 title: 変更履歴
 screen: frontend/src/features/history/history/history-dialog.tsx
+screen_type: other
+leave_guard: none
 elements:
   - name: 既読の操作
     kind: button
@@ -9,7 +11,10 @@ elements:
       - name: onMarkAllRead
         value: サーバーの配信でだけ指定する（配る書き出しでは指定せず、件数とボタンの行を出さない）
     description: 一覧の上に「未読 {件数} 件」（0 件は「未読はありません」）と「すべて既読にする」を出す。押すと記録の全てのまとまりを既読にし（『プレビューを開く』の制約「既読のまとまり」）、一覧の未読のマーカーとトップバーの未読の件数を削除する。モーダルは閉じず、選んだ時点も変えない
-    io: 入力
+    disabled_reason: 未読が無いときは、ボタンの左の「未読はありません」で示す
+    confirm: none
+    label_display: text_only
+    io: input
     source: 記録の取得.changes.sets と、端末の保存領域の既読のまとまり
     visible_when: サーバーの配信
     enabled_when: 未読のまとまりが 1 件以上
@@ -34,17 +39,32 @@ elements:
       - name: current
         value: プレビューを開く.diff（無ければ空文字列）
     description: 時点を新しい順に並べる。行を押すとモーダルを閉じ、どの画面もその時点の差分の表示で再描画し、まとまりの行ならそのまとまりを既読にする。「最新」は差分の表示をやめる。書き換えの通知で再読み込みして増えたまとまりは、開いたままのモーダルにも未読で加わる
-    io: 入力
+    retained_state:
+      - what: 選んだ時点
+        store: url_query
+        key: diff
+      - what: 既読のまとまり
+        store: local_storage
+        key: mindmap-read-changes:{ワークスペース}
+        save_on: まとまりの行を押したときと「すべて既読にする」を押したとき
+    io: input
     source: 記録の取得.changes、端末の保存領域の既読のまとまり
     visible_when: 常時
   - name: 閉じる
     kind: button
     description: モーダルを閉じる。Esc と外側の押下でも閉じる。選んだ時点は変えない
+    confirm: none
+    tooltip: 閉じる（Esc）
+    accessible_name: 閉じる
+    icon: x
+    label_display: icon_only
     visible_when: 常時
 lead: 差分の表示で比べる時点を選ぶモーダル。トップバーの「変更履歴」で開く。
 notes:
   削除した項目を含む件数のモック: 削除した項目を含む時点の件数の見本は `docs/mock/pages/decisions/179/b-band/index.html` の変更履歴のモーダル
 test_file: tests/integration/preview/test_spa_history_screen.py
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 visibility: internal

@@ -190,60 +190,59 @@ states:
 lead: スレッドの下端に留める、返信をレビュー中に溜める入力欄と「レビューに追加」のボタン。箇所を添えず、入力が空の間はボタンを押せない。
 args:
   - name: thread
-    type: 文字列
+    type: string
     required: true
     description: 返信先のスレッドの ID。「溜める」で使う側へ渡す
     status: implemented
   - name: body
-    type: 文字列
+    type: string
     default: '""'
     description: 入力欄の中身。1 行から始まり、中身に合わせて 8 行まで伸びる。10000 文字まで
     status: implemented
   - name: status
-    type: 列挙
+    type: enum
     default: idle
     choices: idle・saving・saved・failed・sent・inserted・reviewed・voice-failed
     description: 溜める状態。idle は結果を出さない。saving は入力欄を読み取りだけにしボタンを押せなくする。failed は入力欄の中身を残す。sent は送信した結果、inserted は入力欄へ挿入した結果、reviewed は文字起こしの結果をレビュー中に追加した結果（「文字起こしの結果をレビュー中に追加しました。」）、voice-failed は音声入力の失敗の理由（`detail`）を出す
     status: implemented
   - name: count
-    type: 整数
+    type: integer
     choices: 1 以上
     enabled_when: '`status` が `saved` のとき'
     description: 溜めた後のレビュー中の書き込みの件数（『レビュー中のコメントの追加』の `count`）
     status: implemented
   - name: detail
-    type: 文字列
+    type: string
     default: なし（サーバーに届かなかった）
     enabled_when: '`status` が `failed` のとき'
     description: サーバーが返した溜めなかった理由（`detail`）。無ければサーバーが止まっていることと再起動することを出す
     status: implemented
   - name: voice
-    type: 列挙
+    type: enum
     required: false
     default: idle
     choices: idle・disabled・recording・paused・transcribing・restored
     description: 音声入力の状態。idle は「レビューに追加」の左にマイクのアイコンだけのボタンを置く。disabled はマイクのボタンを押せない見た目にし、フォーカスは受けたまま `voiceReason` をツールチップに出す。recording はマイクと「レビューに追加」の位置を ‖ の「一時停止」と ✓ の「文字起こし」のアイコンだけのボタンに切り替え、結果の行に失敗の色の丸と `elapsed` を出し、入力欄の中身とカーソルの位置を残したまま入力欄を隠してキーボードの入力を受け付けず、同じ場所・同じ大きさに `levels` の縦の棒の波形を出す（新しい音量を右端に追加し、枠からはみ出した古い棒は左で切る。録音を始めてから終えるまで、棒の幅と間隔は変えない）。paused は部品『コメントの入力』の `paused` と同じく、「録音を取り消す」・「再開」・✓ を並べ、結果の行に一時停止のアイコンと止まった `elapsed` を出し、波形を止めたまま薄くして出す。「録音を取り消す」を押すと取り消すかを確認するモーダルを出す。transcribing は一時停止と ✓ を押せなくし、✓ の位置と結果の行に回るマーカーだけを出し、入力欄を書き換えられなくする。restored は部品『コメントの入力』の `restored` と同じく、「残っている録音を破棄」と ✓ を並べ、結果の行に残っている録音の長さを出す
   - name: voiceReason
-    type: 文字列
+    type: string
     required: false
     enabled_when: '`voice` が `disabled` のとき'
     description: マイクのボタンを押せない理由（『文字起こしの可否』の `detail`、ブラウザがマイクを使えないときとほかの入力欄で音声入力中のときは使う側が持つ文）。ツールチップと読み上げの説明に出す
   - name: elapsed
-    type: 整数
+    type: integer
     required: false
     default: '0'
     choices: 0 以上
     enabled_when: '`voice` が `recording`・`paused` のとき'
     description: 録音を始めてからの秒数。`m:ss` で出す（経過の時間は読み上げない）
   - name: levels
-    type: 配列
+    type: array
     required: false
     default: '[]'
-    choices: 0〜1 の数の並び（古い順）
     enabled_when: '`voice` が `recording`・`paused` のとき'
-    description: 録音中の音量の並び。使う側がマイクの音量を一定の間隔で取って追加する。1 つが波形の縦の棒 1 本で、0 は最も短い棒、1 は入力欄の高さいっぱいの棒
+    description: 値は 0〜1 の数の並び（古い順）。録音中の音量の並び。使う側がマイクの音量を一定の間隔で取って追加する。1 つが波形の縦の棒 1 本で、0 は最も短い棒、1 は入力欄の高さいっぱいの棒
   - name: entered
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     enabled_when: '`status` が `sent` のとき'
@@ -282,21 +281,25 @@ events:
     value: '`onVoiceResume()`'
     description: 使う側が部品『コメントの入力』の「再開」と同じく続きを録り、`voice` を `recording` にする
 accessibility:
-  - 入力欄にラベル「返信」を常に見せ、`aria-keyshortcuts` に Ctrl+Enter を持つ。「レビューに追加」はアイコンだけのボタンにし、`aria-label`「レビューに追加」と `title`「レビューに追加（Ctrl+Enter）」を持つ
-  - 入力欄の Esc は入力から外れるだけにし、使う側の Esc（一覧へ戻る）へ伝えない
-  - 結果の文言は `role="status"` で読み上げに伝え、入力欄の `aria-describedby` から指す
-  - 失敗は色だけでなくマーカーのアイコンと文言でも伝える
-  - 入力欄・「音声で入力」・録音中・一時停止中のボタン・「レビューに追加」に Tab で届き、マーカーの色の輪でフォーカスを見せる
-  - '「レビューに追加」は 1 行の入力欄と同じ高さの正方形にし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
-  - マイクのボタンはアイコンだけのボタンにし、`aria-label`・`title` に「音声で入力」を持つ。押せないときは `aria-disabled="true"` でフォーカスを受けたまま、ツールチップに理由を出して `aria-describedby` から指す
-  - 録音中・一時停止中のボタンの読み上げの名前とツールチップ、取り消しの確認のモーダルのフォーカス、一時停止・再開を押した後のフォーカスは、部品『コメントの入力』と同じにする。文字起こし中は ✓ を「文字起こし中」にして押せなくする
-  - 録音を始めた・終えたことは結果の行（`role="status"`）の読み上げだけの「録音中」で伝え、経過の時間は読み上げない
-  - 録音中の波形は読み上げから外す（`aria-hidden`）。録音を始めたらフォーカスを ✓ の「文字起こし」へ移し、録音を終えたら入力欄へ戻してカーソルを録音前の位置に置く（文字起こしの結果を溜めた・送信したときは制約「「レビューに追加」の後のフォーカス」に従い、戻さないときは ✓ の位置に戻した「レビューに追加」に置く）
-  - 'マイク・一時停止・再開・録音を取り消す・✓ のボタンは「レビューに追加」と同じ大きさにし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
-  - 画面の文言に文字起こしのサービスの名前（voice-paste）を出さない
-  - トップバーの音声入力中の表示から戻ったときは、録音中なら ✓ の「文字起こし」へフォーカスを移す
-  - 入力が空の間の「レビューに追加」は `aria-disabled="true"` にして押しても溜めず、`disabled` にしない（溜めた後に入力欄へ戻さないとき、空になった入力の「レビューに追加」へフォーカスを移す）
+  keyboard: 入力欄の Ctrl+Enter でレビューに追加する。Esc は入力から外れるだけにする
+  rules:
+    - 入力欄にラベル「返信」を常に見せ、`aria-keyshortcuts` に Ctrl+Enter を持つ。「レビューに追加」はアイコンだけのボタンにし、`aria-label`「レビューに追加」と `title`「レビューに追加（Ctrl+Enter）」を持つ
+    - 入力欄の Esc は入力から外れるだけにし、使う側の Esc（一覧へ戻る）へ伝えない
+    - 結果の文言は `role="status"` で読み上げに伝え、入力欄の `aria-describedby` から指す
+    - 失敗は色だけでなくマーカーのアイコンと文言でも伝える
+    - 入力欄・「音声で入力」・録音中・一時停止中のボタン・「レビューに追加」に Tab で届き、マーカーの色の輪でフォーカスを見せる
+    - '「レビューに追加」は 1 行の入力欄と同じ高さの正方形にし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
+    - マイクのボタンはアイコンだけのボタンにし、`aria-label`・`title` に「音声で入力」を持つ。押せないときは `aria-disabled="true"` でフォーカスを受けたまま、ツールチップに理由を出して `aria-describedby` から指す
+    - 録音中・一時停止中のボタンの読み上げの名前とツールチップ、取り消しの確認のモーダルのフォーカス、一時停止・再開を押した後のフォーカスは、部品『コメントの入力』と同じにする。文字起こし中は ✓ を「文字起こし中」にして押せなくする
+    - 録音を始めた・終えたことは結果の行（`role="status"`）の読み上げだけの「録音中」で伝え、経過の時間は読み上げない
+    - 録音中の波形は読み上げから外す（`aria-hidden`）。録音を始めたらフォーカスを ✓ の「文字起こし」へ移し、録音を終えたら入力欄へ戻してカーソルを録音前の位置に置く（文字起こしの結果を溜めた・送信したときは制約「「レビューに追加」の後のフォーカス」に従い、戻さないときは ✓ の位置に戻した「レビューに追加」に置く）
+    - 'マイク・一時停止・再開・録音を取り消す・✓ のボタンは「レビューに追加」と同じ大きさにし、タッチが主な端末（`pointer: coarse`）では 44 x 44 CSS px にする'
+    - 画面の文言に文字起こしのサービスの名前（voice-paste）を出さない
+    - トップバーの音声入力中の表示から戻ったときは、録音中なら ✓ の「文字起こし」へフォーカスを移す
+    - 入力が空の間の「レビューに追加」は `aria-disabled="true"` にして押しても溜めず、`disabled` にしない（溜めた後に入力欄へ戻さないとき、空になった入力の「レビューに追加」へフォーカスを移す）
 refs:
-  - CMP-489-8#
+  - to: CMP-489-8
+    type: references
+    when: 『コメントの入力』の仕様を確かめるとき
 test_file: tests/integration/storybook_react/test_reply_form_stories.py
 visibility: internal

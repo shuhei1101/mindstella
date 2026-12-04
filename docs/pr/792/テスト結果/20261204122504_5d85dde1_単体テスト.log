@@ -1,0 +1,60 @@
+$ npx vitest run --project jsdom frontend/src/features/detail/detail-panel/components/detail-header.test.tsx frontend/src/features/settings/workspace-settings/components/session-account-field.test.tsx frontend/src/app/preview-shell.test.tsx
+
+# 実装の前から pass したテスト
+# - preview_shell_when_heading (tasks/decisions/docs/research): frontend/src/app/preview-shell.tsx の 302 行目の h1（commit fa0a6328d）
+# - detail_header_when_history_edge (middle): detail-header.tsx の 147〜152 行目（履歴の途中では disabled も aria-disabled も付かない。develop の既存の振る舞い）
+
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/docs-screen-design-schemas-v12
+
+ ❯ |jsdom| frontend/src/features/settings/workspace-settings/components/session-account-field.test.tsx (4 tests | 1 failed) 544ms
+   ❯ SessionAccountField (4)
+     × session_account_field_when_account_empty 88ms
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx (21 tests | 2 failed) 1647ms
+   ❯ DetailHeader (21)
+     × detail_header_when_history_edge (head) 79ms
+     × detail_header_when_history_edge (tail) 83ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_history_edge (head)
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_history_edge (tail)
+Error: expect(element).toHaveAttribute("aria-disabled", "true") // element.getAttribute("aria-disabled") === "true"
+
+Expected the element to have attribute:
+  aria-disabled="true"
+Received:
+  null
+ ❯ frontend/src/features/detail/detail-panel/components/detail-header.test.tsx:131:24
+    129|         expect(button).not.toHaveAttribute("aria-disabled");
+    130|       } else {
+    131|         expect(button).toHaveAttribute("aria-disabled", "true");
+       |                        ^
+    132|         expect(button).not.toBeDisabled();
+    133|         expect(button).toHaveAttribute("title", reason);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  |jsdom| frontend/src/features/settings/workspace-settings/components/session-account-field.test.tsx > SessionAccountField > session_account_field_when_account_empty
+Error: expect(element).toHaveAttribute("aria-disabled", "true") // element.getAttribute("aria-disabled") === "true"
+
+Expected the element to have attribute:
+  aria-disabled="true"
+Received:
+  null
+ ❯ frontend/src/features/settings/workspace-settings/components/session-account-field.test.tsx:42:21
+     40|     await userEvent.click(restart);
+     41|     // 検証
+     42|     expect(restart).toHaveAttribute("aria-disabled", "true");
+       |                     ^
+     43|     expect(restart).not.toBeDisabled();
+     44|     expect(restart).toHaveAttribute("title", "切り替え先のアカウントを入力してください");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+
+ Test Files  2 failed | 1 passed (3)
+      Tests  3 failed | 59 passed (62)
+   Start at  12:24:28
+   Duration  9.75s (tests 43%, transform 27%, environment 17%, import 8%, setup 4%)
+

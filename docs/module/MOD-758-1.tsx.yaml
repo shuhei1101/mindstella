@@ -65,9 +65,16 @@ components:
         condition: '`switchFailure` が理由の文字列'
         mock: なし（props）
         expected: '`role=alert` に「切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。」と理由'
+      - name: test_session_account_field_when_account_empty
+        case: 異常
+        summary: 切り替え先が空なら再起動の押せない理由を出す
+        condition: 「アカウント切り替え」を押し、切り替え先を空白だけにして「再起動」を押す
+        mock: なし（props）
+        expected: 「再起動」の `aria-disabled` が `true` で `title` が「切り替え先のアカウントを入力してください」、`onRestart` が呼ばれない
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `SessionAccountField` | アカウント・account・再起動・restart | `SessionStatusBanner`（状態のバー。再起動の途中・失敗を出す） | 役割が似た既存があるが、入力を持たず画面をまたいで出すバーで意味が違うため、別に新規作成する（確認ログの配置 A） |
+  再起動を押せないとき: 切り替え先のアカウントが空白だけのときは、「再起動」に `disabled` 属性を付けずに `aria-disabled="true"` にし（フォーカスを受けたまま）、`title` を「切り替え先のアカウントを入力してください」にして、押しても `onRestart` を呼ばない（画面設計『設定の画面』の `再起動`）
 id: MOD-758-1

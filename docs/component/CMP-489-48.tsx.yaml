@@ -6,107 +6,105 @@ story: Shared/Table
 test_file: tests/integration/storybook_react/test_table_stories.py
 args:
   - name: kind
-    type: 列挙
+    type: enum
     required: true
     choices: decisions・tasks・research・docs・terms・notes・logs
     description: 項目の種類。該当なしの文言と、端末の保存領域のキーに使う
   - name: columns
-    type: オブジェクトの配列
+    type: array
     required: true
     description: 列の定義。並びが列の並び。`filterable` が偽で数でない列は、絞り込みのドロワーの文字の欄で絞れる
   - name: columns[].key
-    type: 文字列
+    type: string
     required: true
     description: 列の識別子。並べ替え・絞り込み・ピン留めの対象を指す
   - name: columns[].label
-    type: 文字列
+    type: string
     required: true
     description: 見出しの文字
   - name: columns[].filterable
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 値で絞り込めるか。真の列を絞り込みのドロワーの条件にする。列の見出しには絞り込みのボタンを出さない
   - name: columns[].fixed
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 列の表示で外せないか（タイトルの列）
   - name: columns[].hidden
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 初期設定で隠すか
   - name: rows
-    type: オブジェクトの配列
+    type: array
     required: true
     description: 行にする項目（埋め込みのデータの項目そのもの）。`withdrawn` が真の行は、差分の表示によらずタイトルの右、差分のマーカーより前に部品『取り下げの札』を置き、行の文字を薄くする
   - name: sort
-    type: オブジェクト
+    type: object
     required: false
     default: なし（並べ替えない）
     description: 並べ替えている列と向き（`key`・`dir` は asc・desc）
   - name: filters
-    type: オブジェクト
+    type: object
     required: false
     default: なし（絞り込まない）
     description: 列の `key` → 選んだ値の配列。絞り込みのドロワーで選んだ条件をそのまま受ける。同じ列の中はどれかに合う行（タグの列は `tagMatch` に従う）、列どうしは全てに合う行を出し、値を 1 つも選んでいない列では絞らない。`~{列}` のキーは文字の条件で、その列の値に文字を含む行を出す（大文字・小文字を区別しない）
   - name: pinTo
-    type: 文字列
+    type: string
     required: false
     default: なし（固定しない）
     description: 左端からこの列までを横スクロールでも固定する列の `key`
   - name: hiddenColumns
-    type: 配列
+    type: array
     required: false
     default: '`columns[].hidden` が真の列'
     description: 隠している列の `key`
   - name: marks
-    type: オブジェクト
+    type: object
     required: false
     default: なし（マーカーを出さない）
     description: 項目の ID → `new`（新規）か `changed`（変更）。差分の表示の間だけ渡され、当たる行のタイトルの右に部品『差分のマーカー』を文言なしで置く
   - name: comments
-    type: オブジェクト
+    type: object
     required: false
     default: なし（マーカーを出さない）
     description: 項目の ID → レビュー中のコメントの件数（1 以上）。サーバーにつながって開いたときだけ渡され、当たる行のタイトルの右、差分のマーカーの後ろに部品『コメントのマーカー』を置く。収まらなければ次の行へ送信する
   - name: tagMatch
-    type: 列挙
+    type: enum
     required: false
     default: all
     choices: all・any
     description: タグの列の組み合わせ方。all は選んだタグを全て持つ行、any はどれかを持つ行を出す。チップ（部品『絞り込みの条件のチップ』）へそのまま渡す
   - name: tagExprText
-    type: 文字列
+    type: string
     required: false
     default: なし（タグの条件の式のチップを出さない）
     description: '簡易で表せないタグの条件の式を文にしたもの。チップ（部品『絞り込みの条件のチップ』）へそのまま渡し、先頭に「タグ: {文}」のチップを出す。式に合う行は使う側が `rows` に絞って渡す'
     enabled_when: '`onClearTagExpr` を渡したとき'
   - name: columns[].cell
-    type: 関数
+    type: function
     required: false
     default: なし（値を文字にして出す）
     description: セルの中身を描く関数（`cell(row)`）。作成日時・更新日時の列は、部品『項目の日時』と同じ書式（今年は `MM/DD HH:mm`、今年でない日時は `YYYY/MM/DD HH:mm`）を `time` 要素で出す。並べ替えと絞り込みは元の値で行う
   - name: lookup
-    type: 関数
+    type: function
     required: true
     description: 行のタイトルの中の ID から記録の項目・スレッドを検索する関数。部品『記録の文字』の `lookup` にそのまま指定し、記録にある ID をマーカーにする
   - name: chosen
-    type: 配列
+    type: array
     required: false
     default: なし（マーカーを出さない）
     description: 利用者が案を選んだ検討事項の ID。含む行のタイトルの右、差分のマーカーとコメントのマーカーの間に部品『案の選択のマーカー』を配置する
   - name: selectedId
-    type: 文字列
+    type: string
     required: false
     default: なし（どの行も強調しない）
     description: 詳細パネルで開いている項目の ID（URL の `id`）。該当する行の背景を選択中の面（`--row-selected`）にし、固定した列のセルも同じ背景にする
+slots:
   - name: actions
-    type: 要素
-    required: false
-    default: なし（列の表示のボタンだけを配置する）
-    description: チップの行の右端の、列の表示のボタンの左に配置する要素。画面の「項目を追加」のアイコンだけのボタンを指定し、列の表示のボタンと横に並べる
+    description: チップの行の右端の、列の表示のボタンの左に配置する要素。画面の「項目を追加」のアイコンだけのボタンを指定し、列の表示のボタンと横に並べる。差し込まなければ列の表示のボタンだけを配置する
 events:
   - name: タグの条件の式の解除
     when: チップの、タグの条件の式のチップの × か「すべて解除」を押したとき
@@ -268,17 +266,20 @@ states:
       - name: pinTo
         value: id
 accessibility:
-  - 並べ替え中の列の見出しに `aria-sort`（ascending・descending）を付け、ほかは `none`
-  - ピン留めのボタンは `aria-pressed` で押した状態を伝え、`{列}まで固定` の読み上げ名を付ける
-  - 'チップの × に `{列}: {値} の条件を解除` の読み上げ名を付ける'
-  - 行のタイトルは `button` 要素にし、キーボードで詳細を開ける
-  - 操作してもスクロールの位置を保つ
-  - 文字の条件のチップの × に `{列}に「{文字}」を含む の条件を解除` の読み上げ名を付ける
-  - 行のタイトルの中の ID はマーカーにし、タイトルのボタンの中にフォーカスできる要素を増やさない。タイトルのボタンにフォーカスしたとき、`aria-describedby` で ID の項目・スレッドのタイトルと状態を読み上げ、ツールチップを出す
-  - 開いている項目の行のタイトルのボタンに `aria-current="true"` を付ける
-  - 列の表示のボタンはアイコンだけにし、「列の表示」の読み上げ名とツールチップを付ける
+  rules:
+    - 並べ替え中の列の見出しに `aria-sort`（ascending・descending）を付け、ほかは `none`
+    - ピン留めのボタンは `aria-pressed` で押した状態を伝え、`{列}まで固定` の読み上げ名を付ける
+    - 'チップの × に `{列}: {値} の条件を解除` の読み上げ名を付ける'
+    - 行のタイトルは `button` 要素にし、キーボードで詳細を開ける
+    - 操作してもスクロールの位置を保つ
+    - 文字の条件のチップの × に `{列}に「{文字}」を含む の条件を解除` の読み上げ名を付ける
+    - 行のタイトルの中の ID はマーカーにし、タイトルのボタンの中にフォーカスできる要素を増やさない。タイトルのボタンにフォーカスしたとき、`aria-describedby` で ID の項目・スレッドのタイトルと状態を読み上げ、ツールチップを出す
+    - 開いている項目の行のタイトルのボタンに `aria-current="true"` を付ける
+    - 列の表示のボタンはアイコンだけにし、「列の表示」の読み上げ名とツールチップを付ける
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 notes:
   組み方: TanStack Table の `useReactTable` に列と行を渡し、shadcn の data-table のガイドの形式（`Table`・`TableHeader`・`TableRow`・`TableCell` の部品と、並べ替え・絞り込み・列の表示・列のピン留めの状態）で組む。並べ替えと絞り込みの状態は使う側が URL の search params から渡し、表は受け取った状態で行を並べて絞る（インターフェース定義『プレビューを開く』の `sort`・`f.{列}`）
 uses:
