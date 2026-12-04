@@ -148,6 +148,12 @@ components:
         condition: '`?tab=tasks&id=T-1` で T-1 のコメントの入力のマイクを押し、偽の録音が断片を出さないまま `VOICE_STALL_MS` 進める。続けてコメントの一覧を開いてから「入力欄を開く」を押す'
         mock: MSW と `vi.stubGlobal` と偽の時計
         expected: トップバーの音声入力中の表示が消え、通知のバーに `VOICE_TEXT.stalled` の文と「入力欄を開く」があり × が無い。押すと URL が `?tab=tasks&id=T-1` になり、T-1 のコメントの入力の ✓ にフォーカスがあり、通知のバーが残る
+      - name: test_preview_shell_when_heading
+        case: 正常
+        summary: 一覧の画面の名前を読み上げ用の見出しに描く
+        condition: '`parametrize`: `?tab=tasks` / `?tab=decisions` / `?tab=docs` / `?tab=research`'
+        mock: MSW
+        expected: '`main` の中の `h1` の名前が「タスク」 / 「検討事項」 / 「資料」 / 「調査」で、`sr-only` のクラスを持つ'
     container: frontend/src/app/preview-shell.tsx
 notes:
   単体テスト: 同じフォルダの `preview-shell.test.tsx` に置く（knowledge の規約『フォルダ構成』）

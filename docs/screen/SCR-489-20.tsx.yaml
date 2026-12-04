@@ -56,10 +56,10 @@ elements:
     visible_when: 常時
   - name: 画面の見出し
     kind: heading
+    position: 外枠（モジュール構成『preview-shell』）の `main` の先頭
     description: 画面の名前の見出し（h1）。見た目には出さず（トップバーのタブが同じ名前を出す）、読み上げと見出しの移動で画面を区別できるようにする
     io: output
     label: 検討事項
-    status: planned
   - name: 表示形式の切り替え
     kind: radio
     component: CMP-489-52#
