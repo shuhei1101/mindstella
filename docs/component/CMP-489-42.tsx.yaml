@@ -84,42 +84,42 @@ states:
 lead: レビュー中の書き込みの行の本文を、折り返した後の見た目の行で 5 行までに畳み、超えるときだけ「続きを表示」「折りたたむ」を出す。本文と開閉のボタンを子の関数へ別々に渡し、ボタンの置き場所は使う側が決める。
 args:
   - name: id
-    type: 文字列
+    type: string
     required: true
     description: レビュー中の書き込みか送信した書き込みの ID。本文の要素の `id` を `review-body-{ID}`、開閉のボタンの `data-focus` を `{focus}more:{ID}` にする
     status: implemented
   - name: label
-    type: 文字列
+    type: string
     required: true
     description: 行の読み上げの名前の頭（「{スレッドの ID} への返信」「{向けた項目の ID} へのコメント」「項目を指さないコメント」。送信した書き込みは「{書き込みの ID} の書き込み」）。開閉のボタンの読み上げの名前に使う
     status: implemented
   - name: body
-    type: 文字列
+    type: string
     required: true
     description: 書き込みの本文。`postBody` の描き方で描き（改行を保ち、`titles` にある項目の ID のリンクとまとまりのリンクを描く）、描いた要素を畳む
     status: implemented
   - name: changeSets
-    type: オブジェクト
+    type: object
     default: '{}'
     description: 記録にある書き換えのまとまりの ID からその説明への対応。本文の描き方へそのまま渡す
     status: implemented
   - name: open
-    type: 真偽値
+    type: boolean
     default: 'false'
     description: 本文を開いているか。使う側が行ごとに覚えて渡し、再描画と本文の書き換えをまたいで保つ
     status: implemented
   - name: lines
-    type: 整数
+    type: integer
     default: '5'
     description: 畳んだときに出す行の数。折り返した後の見た目の行で数える
     status: implemented
   - name: titles
-    type: オブジェクト
+    type: object
     default: '{}'
     description: 本文の中の項目の ID からそのタイトルへの対応（記録にある ID だけ）。`postBody` へそのまま渡し、対応にある ID はその項目を開くリンクにする。既定の空の対応では ID を文字のまま出す
     status: planned
   - name: focus
-    type: 文字列
+    type: string
     default: 空文字列
     description: 開閉のボタンの `data-focus` の接頭辞。詳細パネルは `detail-` を渡し、コメントの一覧と同時に開いても再描画した後のフォーカスの戻し先を分ける
     status: planned
@@ -140,11 +140,12 @@ events:
     value: '`onOpenItem(id)`（項目の ID）'
     description: '`postBody` の項目を開くをそのまま使う側へ渡す'
 accessibility:
-  - 開閉のボタンは `aria-expanded` で開いているかを、`aria-controls` で本文の要素を伝える
-  - 読み上げの名前は畳んでいるとき「{label}の続きを表示」、開いているとき「{label}の本文を折りたたむ」にし、行ごとに取り違えない
-  - 畳んだ部分も DOM に残し（見た目だけを行の高さ × 行数までの高さで切る）、読み上げでは飛ばさない
-  - 開閉はマーカーの向きだけでなく「続きを表示」「折りたたむ」の文字でも示す
-  - キーボードのフォーカスは `--accent` の 2px の輪郭で示す
+  rules:
+    - 開閉のボタンは `aria-expanded` で開いているかを、`aria-controls` で本文の要素を伝える
+    - 読み上げの名前は畳んでいるとき「{label}の続きを表示」、開いているとき「{label}の本文を折りたたむ」にし、行ごとに取り違えない
+    - 畳んだ部分も DOM に残し（見た目だけを行の高さ × 行数までの高さで切る）、読み上げでは飛ばさない
+    - 開閉はマーカーの向きだけでなく「続きを表示」「折りたたむ」の文字でも示す
+    - キーボードのフォーカスは `--accent` の 2px の輪郭で示す
 refs: []
 notes:
   測り方: 本文の `scrollHeight` が行の高さ × `lines` を超えるときだけ開閉のボタンを出す（測るまでは `hidden`）。本文の幅が変わったときは `ResizeObserver` で再計測する

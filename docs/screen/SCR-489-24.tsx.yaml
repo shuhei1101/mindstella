@@ -1,21 +1,28 @@
 id: SCR-489-24
 title: 表示の設定
 screen: frontend/src/features/settings/display-settings/display-settings-panel.tsx
+screen_type: settings
+leave_guard: none
 elements:
   - name: パネルの見出し
     kind: heading
     position: 見出し
     description: 「表示の設定」
     label: 表示の設定
-    io: 表示
+    io: output
     status: planned
   - name: パネルを閉じる
     kind: button
     position: 見出し
     description: パネルを閉じ、重ねていた画面に戻る（履歴に積まない）。Esc とトップバーの表示の設定のボタンでも閉じる。幅 901px 以上で詳細パネルを開いているときの Esc は詳細パネルを先に閉じる。幅 900px 以下の Esc は前に出ている側から閉じる。グレーアウトした所を押しても閉じる。読み上げの名前は「表示の設定を閉じる」
+    confirm: none
+    tooltip: 閉じる（Esc）
+    accessible_name: 表示の設定を閉じる
+    icon: x
+    label_display: icon_only
     status: planned
   - name: 表示の設定の中身
-    kind: form
+    kind: checkbox
     component: CMP-489-50#
     args:
       - name: visibleKinds
@@ -46,29 +53,47 @@ elements:
         value: プレビューを開く.個人の上書き.favorites_only が真なら true、それ以外は false
     position: 本文
     description: 表示する種類を選ぶと、その場で個人の上書きとして端末の保存領域に残し、画面に当てる（サーバーへは送信しない）。開いている画面の種類を外したときは概要へ移し、履歴は置き換える。差分のミニマップを表示しないにすると個人の上書きとして残し、表示するに戻すと上書きを外して、開いている詳細パネル・詳細の全画面をその場で再描画する（履歴に積まない）。セクションの折りたたみは、既定と違う値にすると個人の上書きとして残し、既定と同じ値に戻すと上書きを外して、開いている詳細パネル・詳細の全画面をその場で再描画する（履歴に積まない）。区画「コメントの入力」の「レビューに追加した後のフォーカス」は、「入力欄へ戻す」「戻さない」を選ぶと個人の上書きとして残し、「自動」を選ぶと上書きを外す（再描画する画面は無く、履歴に積まない）。区画「お気に入り」の「お気に入りを一番上にする」はオフにすると個人の上書きとして残し、オンに戻すと上書きを外す。「お気に入りだけを表示する」はオンにすると個人の上書きとして残し、オフに戻すと上書きを外す。どちらも開いている一覧をその場で再描画する（履歴に積まない）。「既定に戻す」で個人の上書き（「お気に入りを一番上にする」「お気に入りだけを表示する」の上書きを含み、お気に入りの登録は残す。サーバーの配信で残した画面ごとの絞り込みの条件と、差分のミニマップと、セクションの折りたたみと、詳細で選んだレビュー中のコメントの並びと、「レビューに追加」の後のフォーカスを含む）を全て外す。開いている画面は画面の既定の条件で再描画する。「ワークスペースの既定にする」で『既定の保存の確認』を開く（差分のミニマップとセクションの折りたたみは保存する対象に含めない）
-    io: 入力
+    retained_state:
+      - what: 表示する種類・差分のミニマップ・本文の表とセクションの見せ方の個人の上書き
+        store: local_storage
+        key: mindmap-preview:{ワークスペース}
+        save_on: 選んだとき
+        restore_on: 再読み込みしたとき
+    options: 表示する種類（概要・検討事項・タスク・資料・調査・用語集・メモ・会話ログ）と、差分のミニマップ・本文の表とセクションの見せ方
+    io: input
     status: planned
   - name: 既定の変更の通知
     kind: label
     position: 画面の下（パネルを開いていなくても出す）
     description: '`role="status"`。書き換えの通知で再読み込みした記録の `settings.display` が前と違うとき、上書きを持たない項目に新しい既定を当て、画面の下に 6 秒出す。同じ知らせを時刻つきでパネルの `message` にも残す。自分が既定にした直後の知らせでは出さない'
     label: ワークスペースの既定が変わりました。
-    io: 表示
+    io: output
     source: 書き換えの通知・記録の取得.settings.display
+    overflow:
+      type: wrap
+      unbounded: true
     visible_when: サーバーの配信で、他の人の保存・`update_settings`・設定の再読み込みで既定が変わってから 6 秒の間
     status: planned
   - name: 設定を編集する
     kind: button
     position: 本文 > 下端（見出し「ワークスペースの設定」と「題名・説明・関連する場所」の下）
     description: パネルを閉じて『設定の画面』を開く
+    confirm: none
+    icon: edit
+    label_display: icon_and_text
     label: 設定を編集する
     visible_when: サーバーの配信で、差分の表示をしていないとき（配る書き出しでは出さない）
     action_ref: SCR-489-28#
     status: planned
-  - name: グレーアウト
-    kind: backdrop
+  - name: パネル
+    kind: dialog
     position: トップバーとタブの帯の下から画面の下端まで（パネルの後ろ）
-    description: コメントの一覧のグレーアウトと同じ。押すとパネルを閉じ、押した操作は後ろの部品へ届けない
+    description: 表示の設定を並べる左のパネル。開いている間、トップバーとタブの帯とパネル以外をコメントの一覧のグレーアウトと同じ濃さで覆う。グレーアウトを押すとパネルを閉じ、押した操作は後ろの部品へ届けない
+    return_focus: トップバーの表示の設定のボタン
+    initial_focus: パネルの見出し
+    close:
+      outside_click: true
+      escape: close
     visible_when: 幅 901px 以上
     status: planned
 lead: 表示する種類と差分のミニマップと本文の表とセクションの見せ方を、この端末だけの個人の上書きとして変える。トップバーの表示の設定のボタンで開き、コメントの一覧と同じ左のパネルで見ている画面に重ねる。幅 900px 以下は画面の幅いっぱいに出す。コメントの一覧とは片方だけを開き、右の詳細パネルは開いたままにする。開いているかは URL の search params の `panel=display` に持つ（インターフェース定義『プレビューを開く』）。
@@ -77,5 +102,7 @@ notes:
   パネルの幅: コメントの一覧と同じ左のパネルの幅（幅 901px 以上）で開く。幅の区切りは持たない（画面設計『コメントの一覧』の補足「左のパネルの幅」）
 test_file: tests/integration/preview/test_spa_display_settings_screen.py
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 visibility: internal

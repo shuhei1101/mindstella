@@ -5,12 +5,12 @@ story: Shared/SiblingNav
 test_file: tests/integration/storybook_react/test_sibling_nav_stories.py
 args:
   - name: position
-    type: 整数
+    type: integer
     required: true
     choices: 1 以上 `total` 以下
     description: 開いている項目の並びの中の位置（1 始まり）
   - name: total
-    type: 整数
+    type: integer
     required: true
     choices: 1 以上
     description: 並びの件数
@@ -53,11 +53,14 @@ states:
       - name: total
         value: '5678'
 accessibility:
-  - 外枠は `role="group"` で読み上げの名前を「一覧の並び」にする
-  - ボタンの読み上げの名前と `title` を「一覧の前の項目」「一覧の次の項目」にし、押せないときは `disabled` にする
-  - 位置の文字は等幅の数字で出し、折り返さない
-  - 配置した見出し（コンテナ）の幅が md（28rem）未満のときは位置の文字を出さず、前後のボタンだけを残す。ボタンの読み上げの名前は変えない
+  rules:
+    - 外枠は `role="group"` で読み上げの名前を「一覧の並び」にする
+    - ボタンの読み上げの名前と `title` を「一覧の前の項目」「一覧の次の項目」にし、押せないときは `disabled` にする
+    - 位置の文字は等幅の数字で出し、折り返さない
+    - 配置した見出し（コンテナ）の幅が md（28rem）未満のときは位置の文字を出さず、前後のボタンだけを残す。ボタンの読み上げの名前は変えない
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 id: CMP-695-1
 visibility: internal

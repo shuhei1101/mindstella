@@ -21,14 +21,15 @@ states:
 lead: レビュー中のコメントを書いた項目に、吹き出しの線のアイコンと件数の小さなピルを出す。ボード・カード・字下げの一覧・表が同じ構造を使う。
 args:
   - name: count
-    type: 整数
+    type: integer
     required: true
     choices: 1 以上
     description: その項目へのレビュー中のコメントの件数。99 を超えると画面には「99+」と出し、読み上げは実数で読む。件数 0 の項目には使う側が部品を置かない
 accessibility:
-  - 吹き出しと数字は `aria-hidden` にし、「コメント {件数} 件」を読み上げにだけ残す文字と `title` を持つ（件数は 99 を超えても実数）
-  - 押す操作を持たず、フォーカスも受けない。置いたカード・行・節点を押すと詳細パネルが開く
-  - 置いたカード・行・節点がホバー・フォーカス・選んでいる状態になっても、マーカーの色は変えない。ピルは `--mark-line` の縁と `--mark-weak` の面で、選んでいるカードの面（`--row-selected`）の上でも縁で見分ける
+  rules:
+    - 吹き出しと数字は `aria-hidden` にし、「コメント {件数} 件」を読み上げにだけ残す文字と `title` を持つ（件数は 99 を超えても実数）
+    - 押す操作を持たず、フォーカスも受けない。置いたカード・行・節点を押すと詳細パネルが開く
+    - 置いたカード・行・節点がホバー・フォーカス・選んでいる状態になっても、マーカーの色は変えない。ピルは `--mark-line` の縁と `--mark-weak` の面で、選んでいるカードの面（`--row-selected`）の上でも縁で見分ける
 test_file: tests/integration/storybook_react/test_comment_mark_stories.py
 refs: []
 visibility: internal

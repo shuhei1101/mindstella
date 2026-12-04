@@ -5,20 +5,20 @@ story: Shared/FavoriteToggle
 test_file: tests/integration/storybook_react/test_favorite_toggle_stories.py
 args:
   - name: title
-    type: 文字列
+    type: string
     required: true
     description: 項目のタイトル。読み上げの名前「{タイトル}をお気に入りに登録」に入れる
-  - name: on
-    type: 真偽値
+  - name: "on"
+    type: boolean
     required: true
     description: お気に入りに登録しているか。真のとき塗った星を印の色（`--mark`）で、偽のとき線だけの星を薄い文字色で出す
   - name: className
-    type: 文字列
+    type: string
     required: false
     default: なし
     description: 使う側が配置する位置（カードの右上の `absolute` など）
   - name: disabled
-    type: 真偽値
+    type: boolean
     required: false
     default: 偽
     description: 真のとき、登録しているかを星で出したまま押せなくする（`disabled`）。配る書き出しで使う側が真にする
@@ -28,12 +28,12 @@ events:
     value: '`onToggle()`'
     description: 使う側が『画面からのお気に入りの登録・解除』で登録・解除する。押した操作はカード・行へ伝えず、詳細は開かない
 states:
-  - name: Off
+  - name: "Off"
     description: 登録していない。線だけの星を薄い色で出し、`aria-pressed` は false
-  - name: On
+  - name: "On"
     description: 登録している。塗った星を印の色で出し、`aria-pressed` は true
     args:
-      - name: on
+      - name: "on"
         value: 'true'
   - name: Focused
     description: キーボードで移った。フォーカスの輪を出し、Enter で `onToggle` を呼ぶ
@@ -42,16 +42,23 @@ states:
   - name: Disabled
     description: 配る書き出し。登録していれば塗った星を出し、`disabled` で押せず、押しても `onToggle` を呼ばない
     args:
-      - name: on
+      - name: "on"
         value: 'true'
       - name: disabled
         value: 'true'
 accessibility:
-  - '`button` 要素にし、`aria-pressed` で登録しているかを伝える'
-  - 読み上げの名前は登録の有無によらず「{タイトル}をお気に入りに登録」にし、状態は `aria-pressed` で伝える。`title` は「お気に入りに登録」「お気に入りを解除」
-  - 押せる的は 24px 四方。カードのタイトルのボタンがカード全体へ広げた押せる範囲より前面に置き、ボタンを入れ子にしない
-  - 登録しているかを色だけで伝えず、塗った星・線だけの星の形状でも分ける
+  label_display:
+    - icon_only
+  accessible_name_arg: title
+  keyboard: Enter と Space で押す
+  rules:
+    - '`button` 要素にし、`aria-pressed` で登録しているかを伝える'
+    - 読み上げの名前は登録の有無によらず「{タイトル}をお気に入りに登録」にし、状態は `aria-pressed` で伝える。`title` は「お気に入りに登録」「お気に入りを解除」
+    - 押せる的は 24px 四方。カードのタイトルのボタンがカード全体へ広げた押せる範囲より前面に置き、ボタンを入れ子にしない
+    - 登録しているかを色だけで伝えず、塗った星・線だけの星の形状でも分ける
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 id: CMP-721-1
 visibility: internal

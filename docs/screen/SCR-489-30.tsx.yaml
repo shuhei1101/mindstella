@@ -1,22 +1,42 @@
 id: SCR-489-30
 title: 詳細の全画面
 screen: frontend/src/features/detail/detail-fullscreen/detail-fullscreen.tsx
+screen_type: other
+leave_guard: none
 elements:
   - name: 元の大きさに戻す
     kind: button
     position: 見出し
     description: 全画面の間の全画面表示のボタン。縮小（矢印が内向き）のアイコンにし、ボタンの色は詳細パネルと同じで変えない。押された状態（`aria-pressed`）は持たない。押すと詳細パネルに戻す。全てを閉じるボタンは置かない
-    label: 元の大きさに戻す
-  - name: 後ろの幕
-    kind: backdrop
-    description: ほかのモーダルと同じ濃さ（`--scrim`）の幕。後ろの画面は透けて見える。押すと元の大きさ（詳細パネル）に戻す。Esc でも戻す。開いている間は、モーダルの中でスクロールしても後ろの画面をスクロールさせない
+    confirm: none
+    tooltip: 元の大きさに戻す（Esc）
+    accessible_name: 元の大きさに戻す
+    icon: shrink
+    label_display: icon_only
+  - name: モーダル
+    kind: dialog
+    description: 詳細の中身を入れる中央のモーダル。後ろをほかのモーダルと同じ濃さ（`--scrim`）の幕で覆い、後ろの画面は透けて見える。幕を押すか Esc で元の大きさ（詳細パネル）に戻す。開いている間は、モーダルの中でスクロールしても後ろの画面をスクロールさせない
+    return_focus: 詳細パネルの全画面表示のボタン
+    initial_focus: 中身の最初のフォーカスできる要素
+    close:
+      outside_click: true
+      escape: close
   - name: 詳細の中身
-    kind: article
+    kind: pane
     description: 詳細パネルと同じ要素（一覧の並びの前後・お気に入りの星・戻る・進む・本文の切り替え・見出しの切り替えのボタン・ID・見出しのタイトル・タイトル・タグ・取り下げの札・取り下げた理由・背景・案・推奨のマーカー・案の選択・採用した案と理由・文字列の値の描画・説明・エイリアス・本文・HTML の本文・html のコードブロック・HTML の本文の差分・埋め込んだ HTML・チャート・操作できる部品・今の値をコピー・埋め込んだ HTML の差分・エクスポート・エクスポートのメニュー・本文の差分の見せ方の切り替え・見出しのリンク・まとまりのリンク・本文のマーカーとそのツールチップ・項目の ID のリンク・図の操作・関係する項目・レビュー中のコメント・レビュー中のコメントの並びの切り替え・行の修正・行の削除・行の本文・続きを表示・行の本文の書き換え・行の元に戻す・選んだ箇所へのコメントの範囲・選んだ箇所のコメントの入口・示す箇所・本文のスクロール領域・差分のミニマップ・編集する・見出しの保存待ちのマーカー・キー・案の保存待ちのマーカー・編集の表示・タイトルの入力・タグの入力・案の入力・項目を削除・書き込めない理由）。一覧の並びの前後のキー（Alt+↑ / Alt+↓）も全画面の間に有効にし、前後の項目へ移っても全画面のままにする。本文はモーダルの幅いっぱいに広げ（差分のミニマップを出している間は帯の分を除く）、差分のミニマップはモーダルの本文のスクロール領域の右に並べる。図を拡大表示するときは、モーダルを重ねずにこの中身を図の拡大に切り替え、閉じると本文に戻す。図の拡大を開いている間は選んだ箇所のコメントの入口と差分のミニマップを出さない。行の本文の書き換えの入力欄での Esc は書き換えだけを捨て、全画面を閉じない。本文のマーカーのツールチップはモーダルの中に置き、ツールチップを出している間の Esc はツールチップだけを閉じ、全画面を閉じない。エクスポートのメニューもモーダルの中に置き、開いている間の Esc はメニューだけを閉じ、全画面を閉じない
-    io: 表示
+    retained_state:
+      - what: 本文のスクロール位置
+        store: session_storage
+        key: mindmap-body-scroll:{ワークスペース}
+        save_on: スクロールが止まったとき
+        restore_on: 同じ項目を開き直したとき
+    io: output
     source: 詳細パネルと同じ
+    overflow:
+      type: wrap
+      unbounded: true
   - name: コメントの入力
-    kind: form
+    kind: textarea
     component: CMP-489-8#
     args:
       - name: target
@@ -45,7 +65,16 @@ elements:
         value: 書き込みをすぐ送信する（POST /w/{workspace}/api/comments/send-now）の entered
     position: 詳細の中身 > 下端
     description: 詳細パネルと同じ部品をモーダルの下端に留め、本文だけをスクロールする。本文の長さ・スクロールの位置によらず、入力の下端とモーダルの下端の間を空けない。レビュー中のコメントは本文と一緒にスクロールし、下端に留めない。図の拡大を開いている間は拡大の下に隠れる。開閉は詳細パネルと同じく端末の保存領域に覚えた開閉で出す。溜めた後のフォーカスも詳細パネルと同じ
-    io: 入力
+    retained_state:
+      - what: コメントの下書き
+        store: server
+        save_on: 入力が止まったときとモーダルを閉じたとき
+        restore_on: 同じ項目を開き直したとき
+      - what: 入力の開閉
+        store: local_storage
+        key: mindmap-preview:{ワークスペース}
+        save_on: 開閉したとき
+    io: input
     visible_when: サーバーの配信で開いたとき
     status: planned
 lead: 詳細パネルの中身を画面の中央のモーダルで大きく出す。モーダルは窓の幅と高さの 90% の大きさ（上下左右に窓の 5% の間）で、窓の中央に出す。後ろはほかのモーダルと同じ濃さでグレーアウトし、元の画面が透けて見える。
@@ -57,5 +86,7 @@ notes:
   主題のタグのモック: 'タグの主題のマーカーと、タグの入力の主題のトグルの見本は `docs/mock/pages/detail-full/385/a-ring/index.html`（採用した案 A。確認ログ: docs/pr/385/確認ログ.md）'
 test_file: tests/integration/preview/test_spa_detail_fullscreen_screen.py
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 visibility: internal

@@ -47,23 +47,28 @@ states:
 lead: 保存待ちの編集がある項目・キー・案に、破線の枠に重ねた紙のアイコンと文字の札を出す。ボード・カード・表・詳細パネルのキーと案の見出しが同じ構造を使う。差分のマーカー（記号の塗り）・コメントのマーカー（吹き出しのピル）とは形状で見分ける。
 args:
   - name: kind
-    type: 列挙
+    type: enum
     required: true
     choices: pending・remove・blocked
     description: '`pending` は書き換え・追加の編集（マーカーの色の破線と「保存待ち」）、`remove` は削除の編集（文字色の破線とゴミ箱のマーカーと「保存で削除」）、`blocked` は保存で書き込めなかった編集（失敗の赤の実線と警告のマーカーと「書き込めない」）'
   - name: compact
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: マーカーだけにするか。キー・案の見出し・詳細パネルの見出しのように場所が狭いところで使う。真のときも文字は読み上げと `title` に残す
 accessibility:
-  - マーカーは `aria-hidden` にし、「保存待ち」「保存で削除」「書き込めない」を文字（`compact` のときは読み上げにだけ残す文字と `title`）で持つ
-  - 押す操作を持たず、フォーカスも受けない。置いたカード・行・セクションを押すと詳細パネルが開く
-  - 色だけに頼らず、枠の線の種類（破線・実線）とマーカーの形状（重ねた紙・ゴミ箱・警告）で 3 種類を見分ける
-  - 置いたカード・行・セクションがホバー・フォーカス・選んでいる状態になっても、マーカーの色は変えない
+  rules:
+    - マーカーは `aria-hidden` にし、「保存待ち」「保存で削除」「書き込めない」を文字（`compact` のときは読み上げにだけ残す文字と `title`）で持つ
+    - 押す操作を持たず、フォーカスも受けない。置いたカード・行・セクションを押すと詳細パネルが開く
+    - 色だけに頼らず、枠の線の種類（破線・実線）とマーカーの形状（重ねた紙・ゴミ箱・警告）で 3 種類を見分ける
+    - 置いたカード・行・セクションがホバー・フォーカス・選んでいる状態になっても、マーカーの色は変えない
 refs:
-  - CMP-489-32#
-  - CMP-489-10#
+  - to: CMP-489-32
+    type: references
+    when: 『差分のマーカー』の仕様を確かめるとき
+  - to: CMP-489-10
+    type: references
+    when: 『コメントのマーカー』の仕様を確かめるとき
 notes:
   モック: '`docs/mock/components/pending-mark/index.html`（モック作成で合意。確認ログの「モックへの合意」）'
 test_file: tests/integration/storybook_react/test_pending_mark_stories.py

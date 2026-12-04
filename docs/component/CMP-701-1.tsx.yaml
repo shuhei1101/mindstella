@@ -5,32 +5,32 @@ story: Shared/RecordText
 test_file: tests/integration/storybook_react/test_record_text_stories.py
 args:
   - name: text
-    type: 文字列
+    type: string
     required: true
     description: 記録から取得した文字。項目の ID（`D-1` など）とスレッドの ID（`TH-1`）・書き込みの ID（`TH-1-2`）を、前後が英数字・`-` でないときだけヒットさせる（本文のリンクと同じ判定）
   - name: mode
-    type: 列挙
+    type: enum
     required: true
     choices: link・marker
     description: '`link` は押せない場所（詳細・スレッドの見出しのタイトル、関係する項目のタイトル、削除した項目の帯）、`marker` は押す要素の中（カード・行・表のタイトルのボタン、ボードの `<mdmark-view>` のカード、検索の結果の `option`、外部の URL のリンクの文字）で使用する'
   - name: lookup
-    type: 関数
+    type: function
     required: true
     description: ID から記録の項目・スレッドを検索する（`lookup(id)`）。ある ID は `{id, title, kindLabel, status}`（状態を持たない種類は `status` なし）、無い ID は `null` を返却する。配る書き出しではスレッドの ID に `null` を返却し、スレッドの ID を文字のままにする
   - name: onOpen
-    type: 関数
+    type: function
     required: false
     default: なし（押しても何もしない）
     enabled_when: '`mode` が `link` のとき'
     description: ID のリンクを押したときに呼ぶ
   - name: descriptionId
-    type: 文字列
+    type: string
     required: false
     default: なし（説明を描かない）
     enabled_when: '`mode` が `marker` のとき'
     description: 行の中の ID の項目・スレッドの説明（タイトル・ID・種類・状態を「、」でつないだ文）を描く、隠した要素の id。使用する側が行のボタン（検索の結果は `option`）の `aria-describedby` に指定する。記録にある ID が無いときも中身の無い要素を描き、使用する側が `aria-describedby` に指定した id の指す先を常に文書に持つ
   - name: tooltip
-    type: 真偽値
+    type: boolean
     required: false
     default: 'true'
     enabled_when: '`mode` が `marker` のとき'
@@ -145,12 +145,18 @@ uses:
   - component: CMP-489-36#
     how: ID に乗せたときの、種類 `item`・`thread` のツールチップ
 accessibility:
-  - '`link` の ID は `a` 要素にし、Tab で届いて Enter で開ける。フォーカスしたときも乗せたときと同じツールチップを出し、リンクの `aria-describedby` で指す'
-  - '`marker` の ID はフォーカスできる要素にせず、押す要素の中に操作の要素を入れ子にしない。行のボタン（検索の結果は `option`、ボードは `<mdmark-view>` のカード）にフォーカスしたとき、使用する側が `descriptionId` の説明を `aria-describedby` で読み上げ、`tooltip` が true のときだけ行の中の ID のツールチップを出す'
-  - '`marker` の点線の下線は `link` の実線の下線と形状で見分ける。状態はツールチップの状態名でも示す'
-  - 指で押したとき（ポインターの `pointerType` が `touch`）は、`link` の ID にツールチップを出さず、1 回で `onOpen` を呼ぶ。マウスとキーボードのときは、乗せたとき・フォーカスしたときにツールチップを出す
+  keyboard: '`link` の ID に Tab で届き、Enter で開く'
+  rules:
+    - '`link` の ID は `a` 要素にし、Tab で届いて Enter で開ける。フォーカスしたときも乗せたときと同じツールチップを出し、リンクの `aria-describedby` で指す'
+    - '`marker` の ID はフォーカスできる要素にせず、押す要素の中に操作の要素を入れ子にしない。行のボタン（検索の結果は `option`、ボードは `<mdmark-view>` のカード）にフォーカスしたとき、使用する側が `descriptionId` の説明を `aria-describedby` で読み上げ、`tooltip` が true のときだけ行の中の ID のツールチップを出す'
+    - '`marker` の点線の下線は `link` の実線の下線と形状で見分ける。状態はツールチップの状態名でも示す'
+    - 指で押したとき（ポインターの `pointerType` が `touch`）は、`link` の ID にツールチップを出さず、1 回で `onOpen` を呼ぶ。マウスとキーボードのときは、乗せたとき・フォーカスしたときにツールチップを出す
 refs:
-  - CMP-489-36#
-  - SC-489-5#
+  - to: CMP-489-36
+    type: references
+    when: 『本文のマーカーのツールチップ』の仕様を確かめるとき
+  - to: SC-489-5
+    type: references
+    when: 『スレッドで話す』の仕様を確かめるとき
 id: CMP-701-1
 visibility: internal

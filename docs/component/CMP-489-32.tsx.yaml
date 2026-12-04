@@ -28,18 +28,19 @@ states:
 lead: 差分の表示の間、選んだ時点で追加した項目に新規（太い +）、変えた項目に変更（塗った ●）、削除した項目に削除した（太い −）の記号を出す。表・ボード・カード・概要のタイル・削除した項目の帯では記号だけ、詳細パネルのタイトルの横では文言つきの札にする。
 args:
   - name: kind
-    type: 列挙
+    type: enum
     required: true
     choices: new・changed・removed
     description: 新規か変更か削除したか。色だけでなく形状（+ と ● と −）でも分ける。`removed` は部品『削除した項目の帯』だけが使う
   - name: labeled
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 真のとき記号に文言（「新規」「変更」）を付けた札にする。詳細パネルのタイトルの横だけが使う
 accessibility:
-  - 記号は `aria-hidden` にし、「新規」「変更」「削除した」を読み上げにだけ残す文字と `title` を持つ
-  - 色だけに頼らず、新規・変更・削除したを記号の形状でも分ける
+  rules:
+    - 記号は `aria-hidden` にし、「新規」「変更」「削除した」を読み上げにだけ残す文字と `title` を持つ
+    - 色だけに頼らず、新規・変更・削除したを記号の形状でも分ける
 test_file: tests/integration/storybook_react/test_diff_mark_stories.py
 refs: []
 visibility: internal

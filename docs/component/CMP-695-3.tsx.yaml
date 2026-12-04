@@ -5,7 +5,7 @@ story: Shared/CardSort
 test_file: tests/integration/storybook_react/test_card_sort_stories.py
 args:
   - name: value
-    type: オブジェクト
+    type: object
     required: true
     description: '今の並び（`key` は default・created・updated、`dir` は asc・desc）。資料を開いた直後は `{key: updated, dir: desc}`、ほかの種類は `{key: default, dir: asc}`'
 events:
@@ -35,10 +35,13 @@ states:
       - name: value
         value: '{"key": "created", "dir": "asc"}'
 accessibility:
-  - 外枠は `role="group"` で読み上げの名前を「並べ替え」にする
-  - 選んでいるボタンは `aria-pressed="true"` にする
-  - 日時のボタンを選んでいるときは `title` を「{項目}（新しい順 / 古い順）」にし、向きを矢印の向きだけで伝えない
+  rules:
+    - 外枠は `role="group"` で読み上げの名前を「並べ替え」にする
+    - 選んでいるボタンは `aria-pressed="true"` にする
+    - 日時のボタンを選んでいるときは `title` を「{項目}（新しい順 / 古い順）」にし、向きを矢印の向きだけで伝えない
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 id: CMP-695-3
 visibility: internal

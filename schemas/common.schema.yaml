@@ -448,3 +448,281 @@ $defs:
     pattern: "^[A-Z]+-[0-9]+$"
     examples:
       - "D-313"
+  key_condition:
+    type: string
+    title: 条件
+    description: 'ほかのキーの値でこのキーを持つかが変わるときの条件。`{キー}: {値}` か、そのキーを省略したときの `{キー} なし`。'
+    x-used-by:
+    - 実装で、条件に該当するときだけキーを持たせる検証にする。
+    - レビューで、判別のキーで分かれるキーを表で一覧して確認する。
+    x-rules:
+    - 条件があるキーだけに記載する。
+    - 必須（ER 図は NOT NULL）は、条件に該当するときの扱いを記載する。
+    - 条件に該当しないときは、キーを持たない（ER 図は NULL にする）。
+    pattern: ^[^\n]+$
+    examples:
+    - 'type: anime'
+    - work なし
+    - 'styles[].type: parody'
+  related:
+    type: array
+    title: 関連
+    description: 関連する設計書の一覧。
+    x-used-by:
+    - 生成で、関連する設計書へのリンクにする。
+    - レビューで、関連する設計書をたどって食い違いを確認する。
+    maxItems: 8
+    items:
+      $ref: '#/$defs/related_item'
+  related_item:
+    type: object
+    title: 関連
+    description: 別の設計書への関連 1 件。関連先の設計書の ID・項目のパス・関係の種類・いつ参照するかを持つ。
+    x-used-by:
+    - 検査で、`to` の設計書と `item` の項目が実在するかを確認する。
+    - 生成で、関連する設計書の項目へのリンクにする。
+    - レビューで、`when` の場面で関連する設計書をたどって食い違いを確認する。
+    x-shape: attributes
+    additionalProperties: false
+    required:
+    - to
+    - type
+    - when
+    properties:
+      to:
+        type: string
+        title: 相手の ID
+        description: 関連先の設計書の最上位の `id`。項目のパスは `item` に分ける。
+        x-used-by:
+        - 検査で、関連先の設計書が実在するかを確認する。
+        - project-index の `trace_related` で、文書の ID と一致させて関連をたどる。
+        pattern: ^[A-Z]+-\d+(-\d+)?$
+        examples:
+        - IF-12
+        - IF-3038-1
+      item:
+        type: string
+        title: 項目のパス
+        description: 関連先の項目のパス。設計書全体を指すときは記載しない。
+        x-used-by:
+        - 検査で、`to` の設計書に項目が実在するかを確認する。
+        - 生成で、関連先の項目へのリンクにする。
+        x-rules:
+        - 記載方法は参照（`ref`）の `#` より後と同じにする。
+        pattern: ^(?:[^\s\[\]#]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])(?:[^\s\[\]]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*$
+        examples:
+        - flows[正常系]
+        - functions[resolve_base].exceptions
+      type:
+        type: string
+        title: 関係の種類
+        description: 関係の種類で、`requires`（前提にする）/ `references`（参照する）/ `replaces`（置き換える）/ `part_of`（一部になる）/ `change_together`（同時に修正する）のどれか。
+        x-used-by:
+        - レビューで、関連先の変更がこの設計書へ及ぶかを判断する。
+        - project-index の `trace_related` で、たどった関連の影響の理由にする。
+        x-rules:
+        - 片側だけに記載し、逆向きはツールで出す。`change_together` だけは両側に記載する。
+        - '`type` と記載する側は、規約『ドキュメント管理』の「関連」と判定フローチャート『関連の張り方』で決める。'
+        enum:
+        - requires
+        - references
+        - replaces
+        - part_of
+        - change_together
+      when:
+        type: string
+        title: いつ参照するか
+        description: 関連先をいつ参照するかの 1 文。
+        x-used-by:
+        - 実装とレビューで、関連先を参照する場面を判断する。
+        x-rules:
+        - '`when` を記載できない関連は張らない。'
+        minLength: 1
+        pattern: ^[^\n]+$
+        examples:
+        - 例外の型を変えるときに、呼び出し側の異常系のフローを確認する。
+      paths:
+        type: array
+        title: 対象のパス
+        description: 機械で判定できるときだけ、関連が該当するファイルの glob を並べる。
+        x-used-by:
+        - 検査で、該当するファイルを変えたときに関連先を確認させる。
+        items:
+          type: string
+          minLength: 1
+        examples:
+        - - scripts/*.py
+    examples:
+    - to: IF-12
+      item: flows[正常系]
+      type: requires
+      when: 入出力を変えるときに、インターフェース定義の正常系のフローと突き合わせる。
+    - to: CFG-3
+      type: references
+      when: 設定値の既定値を確認するとき。
+  retained_state:
+    type: array
+    title: 保持する状態
+    description: 画面を移って戻ったとき・再読み込みしたときに戻す状態。保持するもの 1 つ = 1 要素。
+    x-used-by:
+    - 実装で、状態を保存する場所・キーと、保存して戻す契機にする。
+    - テストで、移って戻ったとき・再読み込みしたときに状態が戻るケースにする。
+    - レビューで、規約『入力と文言』の `retention-design-01` の要素に保持の記載が漏れていないかを確認する。
+    x-rules:
+    - 保持先は、規約『入力と文言』の `state-retention-01` の表と、判定フローチャート『画面の状態の保持先』で選ぶ。
+    - 保持しないものは、`store` を `none` にした要素で記載する。
+    x-shape: table
+    x-key: what
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required:
+      - what
+      - store
+      allOf:
+      - if:
+          properties:
+            store:
+              enum:
+              - url_query
+              - session_storage
+              - local_storage
+              - cookie
+          required:
+          - store
+        then:
+          required:
+          - key
+      - if:
+          properties:
+            store:
+              const: none
+          required:
+          - store
+        then:
+          properties:
+            key: false
+            save_on: false
+            restore_on: false
+            precedence: false
+          required:
+          - reason
+      properties:
+        what:
+          type: string
+          title: 保持するもの
+          description: 保持する状態（入力した値・選んだタブ・開閉・幅・スクロール位置・領域で最後に開いたページ 等）。
+          x-used-by:
+          - 実装で、保存して戻す値にする。
+          examples:
+          - スクロール位置
+          - 領域で最後に開いたページ
+        store:
+          type: string
+          title: 保持先
+          description: 状態を保存する場所。
+          x-used-by:
+          - 実装で、状態を保存する場所（URL・Web Storage・Cookie・ルーター・サーバー・メモリ）にする。
+          x-rules:
+          - '`url_path`: URL のパス。'
+          - '`url_query`: URL の search（クエリの値）。'
+          - '`session_storage`: sessionStorage（そのブラウザのタブの中だけ）。'
+          - '`local_storage`: localStorage（端末ごとの好み）。'
+          - '`cookie`: Cookie（最初の描画で要る端末ごとの好み）。'
+          - '`router`: ルーターの機能（履歴の項目ごと）。'
+          - '`server`: サーバー（保存ビュー 等）。'
+          - '`memory`: 画面を開いている間だけのメモリ。'
+          - '`none`: 保持しない。'
+          enum:
+          - url_path
+          - url_query
+          - session_storage
+          - local_storage
+          - cookie
+          - router
+          - server
+          - memory
+          - none
+        key:
+          type: string
+          title: キー
+          description: Web Storage・Cookie のキーか、URL の search の名前。
+          x-used-by:
+          - 実装で、保存と読み込みに使用するキーにする。
+          - レビューで、ほかの領域・アプリのキーと重ならないかを確認する。
+          x-rules:
+          - Web Storage・Cookie のキーは、規約『入力と文言』の `storage-key-01` の書式で記載する。
+          examples:
+          - aituber:v1:admin:sidebar:{area}:scroll
+          - q
+        save_on:
+          type: string
+          title: 保存する契機
+          description: 状態を保存する操作・タイミング。
+          x-used-by:
+          - 実装で、状態を保存する契機にする。
+          examples:
+          - スクロールが止まったとき
+        restore_on:
+          type: string
+          title: 戻す契機
+          description: 保存した状態を戻す操作・タイミング。
+          x-used-by:
+          - 実装で、保存した状態を戻す契機にする。
+          - テストで、状態が戻ることを確認する操作にする。
+          examples:
+          - 上タブを移って戻ったときと再読み込みしたとき
+        precedence:
+          type: string
+          title: 優先する値
+          description: 保持先が複数あるときに、どれを優先し、使用した値をどこへ書き戻すか。
+          x-used-by:
+          - 実装で、値を参照する順と書き戻す先にする。
+          x-rules:
+          - URL に値があれば URL を優先し、sessionStorage の値を使用したら URL に `replace` で書き戻す（規約『入力と文言』の `state-retention-01`）。
+          examples:
+          - URL の値を優先し、無ければ sessionStorage の値を使用して URL に `replace` で書き戻す
+        reset_when:
+          type: string
+          title: 初期に戻す条件
+          description: 保存した状態を捨てて初期の状態に戻す条件。
+          x-used-by:
+          - 実装で、保存した状態を捨てる条件にする。
+          - テストで、初期に戻るケースにする。
+          examples:
+          - 一覧の絞り込みを変えたとき
+        reason:
+          $ref: '#/$defs/reason'
+  tags:
+    type: array
+    title: タグ
+    description: '設計書を検索で絞り込むタグで、`name` にタグの名前（`action:`・`topic:`・`tool:` などで始める）、最も分量の多い主題 1 つに `main: true` を記載する。
+
+      付け方は knowledge の規約『文書のタグと description の記載』に従う。'
+    x-used-by:
+    - project-index の検索で、文書をタグで絞り込む。
+    uniqueItems: true
+    items:
+      type: object
+      additionalProperties: false
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          title: タグの名前
+          description: タグの名前。`action:`・`topic:`・`tool:` などで始める。
+          x-used-by:
+          - 検索で、文書をタグで絞り込む値にする。
+          minLength: 1
+        main:
+          type: boolean
+          title: 主題
+          description: 最も分量の多い主題のタグだけ `true` にする。
+          x-used-by:
+          - 検索で、文書の主題のタグとして扱う。
+    examples:
+    - - name: topic:タグ
+        main: true
+      - name: action:記載

@@ -6,22 +6,22 @@ story: Features/Detail/OptionList
 test_file: tests/integration/storybook_react/test_option_list_stories.py
 args:
   - name: options
-    type: オブジェクトの配列
+    type: array
     required: true
     description: 検討事項の案（`options`）。記号・中身・メリット・デメリット・備考・理由・推奨・採用を持ち、その並びでカードを並べる
   - name: previous
-    type: オブジェクトの配列
+    type: array
     required: false
     default: なし（差分を出さない）
     description: 差分の表示の間の、選んだ時点の案の並び。指定すると前の値と今の値を並べ、削除した案を取り消し線で出す。指定している間は案を選ぶ操作を出さない
   - name: choice
-    type: オブジェクト
+    type: object
     required: false
     default: なし（選んでいない）
     enabled_when: '`onChoose` を指定したとき'
     description: 利用者の選択。`key`（選んだ案の記号）・`sent`（送信済みか）を持つ。送信前はレビュー中の案の選択（`comments.yaml` の `choice`）、送信済みは記録の `user_choice`
   - name: choice.sent
-    type: 真偽値
+    type: boolean
     required: false
     default: 偽（送信前）
     description: 真なら送信済みの選択。選んだ案のカードの枠線を実線にし、その「選択」のトグルを押せなくする（取り消せない）。ほかの案のカードの「選択」を押すと選び直し、レビュー中の案の選択になる
@@ -58,15 +58,17 @@ states:
     description: 決定済み（AI が案 B を採用した）。採用・不採用の札を出し、「選択」のトグルを出さない
   - name: Narrow
     description: 幅 390px。カードを幅に収め、「選択」のトグルの押す領域を縦横 24px 以上に保つ
+    viewport: mobile
     args:
       - name: choice
         value: '{"key": "B"}'
     notes:
       見せ方: Storybook（React）の画面幅を 390px にして見せる
 accessibility:
-  - 「選択」のトグルはボタンにし、`aria-pressed` で選んでいるかを伝える。読み上げ名に案の記号を含め、選んでいないときは「案 B を選ぶ」、選んだときは「案 B を選んでいます（未送信）」「…（送信済み）」にする
-  - 送信前と送信済みは枠線の種類（破線・実線）と読み上げ名の「未送信」「送信済み」で見分け、線の種類だけに頼らない
-  - 送信済みの選択のトグルは `disabled` にする（ポインターを重ねても `title` は出ないため、状態は枠線と読み上げ名で伝える）
-  - 押す領域はどの幅でも縦横 24px 以上
+  rules:
+    - 「選択」のトグルはボタンにし、`aria-pressed` で選んでいるかを伝える。読み上げ名に案の記号を含め、選んでいないときは「案 B を選ぶ」、選んだときは「案 B を選んでいます（未送信）」「…（送信済み）」にする
+    - 送信前と送信済みは枠線の種類（破線・実線）と読み上げ名の「未送信」「送信済み」で見分け、線の種類だけに頼らない
+    - 送信済みの選択のトグルは `disabled` にする（ポインターを重ねても `title` は出ないため、状態は枠線と読み上げ名で伝える）
+    - 押す領域はどの幅でも縦横 24px 以上
 refs: []
 visibility: internal

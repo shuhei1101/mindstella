@@ -36,15 +36,17 @@ states:
 lead: 項目のタグを記録の順のまま並べる。主題のタグは枠と文字を 1 段階濃くし、名前の前に二重丸のマーカーを置く。
 args:
   - name: values
-    type: オブジェクトの配列
+    type: array
     required: false
     default: '[]'
     description: 項目の `tags`（`{name, main?}` の並び）。`main` が `true` のタグを主題として出す。スレッドのタグのように名前の文字列の並びを渡したときは、どれも主題でないタグとして出す
 accessibility:
-  - 二重丸のマーカーは `aria-hidden` にし、名前の前に読み上げだけの「主題」の文字を置く（読み上げは「主題 画面」）
-  - 主題のタグに `title` で「主題」を持たせ、ポインターを重ねたときに文字で伝える
-  - 色だけに頼らず、二重丸のマーカーと枠の濃さで主題のタグを見分ける
-  - '`onSelect` を渡したとき、各タグを `button` にし、読み上げ名を「タグ「{名前}」で絞り込む」にする。Enter・Space で押せる'
+  keyboard: '`onSelect` を渡したとき、各タグを Enter / Space で押す'
+  rules:
+    - 二重丸のマーカーは `aria-hidden` にし、名前の前に読み上げだけの「主題」の文字を置く（読み上げは「主題 画面」）
+    - 主題のタグに `title` で「主題」を持たせ、ポインターを重ねたときに文字で伝える
+    - 色だけに頼らず、二重丸のマーカーと枠の濃さで主題のタグを見分ける
+    - '`onSelect` を渡したとき、各タグを `button` にし、読み上げ名を「タグ「{名前}」で絞り込む」にする。Enter・Space で押せる'
 notes:
   モック: '`docs/mock/components/main-tag/index.html`（採用は案 A: 二重丸）'
 test_file: tests/integration/storybook_react/test_tag_list_stories.py

@@ -6,20 +6,20 @@ story: Shared/ViewSwitch
 test_file: tests/integration/storybook_react/test_view_switch_stories.py
 args:
   - name: views
-    type: オブジェクトの配列
+    type: array
     required: true
     description: 並べる表示形式。並びがボタンの並び
   - name: views[].key
-    type: 列挙
+    type: enum
     required: true
     choices: board・cards・table
     description: 表示形式の識別子。URL の search params の `view` と同じ値
   - name: views[].label
-    type: 文字列
+    type: string
     required: true
     description: ボタンの文字（ボード・カード・表）
   - name: current
-    type: 列挙
+    type: enum
     required: true
     choices: '`views[].key` のどれか'
     description: 選んでいる表示形式
@@ -56,8 +56,10 @@ states:
       - name: current
         value: cards
 accessibility:
-  - ボタンは `button` 要素にし、選んでいる形式を `aria-pressed="true"` で伝える
-  - 全体を `role="group"` にし、`aria-label` に「表示形式」を付ける
-  - ボタンを 1 つの枠線と `--muted` の面の中につなげて並べる。選んでいる形式は `--tab-selected`（マーカーの色を 22% 混ぜた面）・ボタンの内側に収めたマーカーの色の細い輪・太字で示し（影を付けず、輪を隣のボタンにかけない）、色だけでなく輪と太字でも見分ける。選んでいない形式は薄い文字で、ホバーで `--card` の面と濃い文字にし、選んでいる形式はホバーで色を変えない。キーボードのフォーカスはマーカーの色の輪で見分ける
+  keyboard: Tab で各ボタンに届き、Enter と Space で押す
+  rules:
+    - ボタンは `button` 要素にし、選んでいる形式を `aria-pressed="true"` で伝える
+    - 全体を `role="group"` にし、`aria-label` に「表示形式」を付ける
+    - ボタンを 1 つの枠線と `--muted` の面の中につなげて並べる。選んでいる形式は `--tab-selected`（マーカーの色を 22% 混ぜた面）・ボタンの内側に収めたマーカーの色の細い輪・太字で示し（影を付けず、輪を隣のボタンにかけない）、色だけでなく輪と太字でも見分ける。選んでいない形式は薄い文字で、ホバーで `--card` の面と濃い文字にし、選んでいる形式はホバーで色を変えない。キーボードのフォーカスはマーカーの色の輪で見分ける
 refs: []
 visibility: internal

@@ -6,52 +6,50 @@ story: Shared/ItemCard
 test_file: tests/integration/storybook_react/test_item_card_stories.py
 args:
   - name: item
-    type: オブジェクト
+    type: object
     required: true
     description: カードにする項目（埋め込みのデータの項目そのもの）。`created`・`updated` をタイトルの下の文字の行の次に部品『項目の日時』で出す
   - name: index
-    type: オブジェクト
+    type: object
     required: true
     description: 記録の索引。関係する項目のタイトルを引く
   - name: meta
-    type: 配列
+    type: array
     required: true
     description: タイトルの下に並べる文字（種類・状態など）
   - name: links
-    type: 配列
+    type: array
     required: true
     description: 関係する項目の ID
   - name: marks
-    type: オブジェクト
+    type: object
     required: false
     default: なし（マーカーを出さない）
-    choices: new・changed
-    description: 項目の ID → `new`（新規）か `changed`（変更）。差分の表示の間だけ渡され、この項目の ID の値があるときタイトルの右に部品『差分のマーカー』を置く
+    description: 値は new・changed。項目の ID → `new`（新規）か `changed`（変更）。差分の表示の間だけ渡され、この項目の ID の値があるときタイトルの右に部品『差分のマーカー』を置く
   - name: comments
-    type: オブジェクト
+    type: object
     required: true
     description: 項目の ID → レビュー中のコメントの件数。1 以上のとき部品『コメントのマーカー』を置く
   - name: edit
-    type: オブジェクト
+    type: object
     required: true
-    choices: add・edit・remove・null
-    description: 画面の保存待ちの編集か null。`edit.marks` のこの項目の ID の値で部品『保存待ちのマーカー』を置き、値が `remove` のときはカードを薄くする。null のときはマーカーを出さない
+    description: 値は add・edit・remove・null。画面の保存待ちの編集か null。`edit.marks` のこの項目の ID の値で部品『保存待ちのマーカー』を置き、値が `remove` のときはカードを薄くする。null のときはマーカーを出さない
   - name: lookup
-    type: 関数
+    type: function
     required: true
     description: タイトルと関係する項目のタイトルの中の ID から記録の項目・スレッドを検索する関数。部品『記録の文字』の `lookup` にそのまま指定し、記録にある ID をマーカーにする
   - name: favorite
-    type: オブジェクト
+    type: object
     required: false
     default: なし（星を出さない）
     description: お気に入りの星。渡すとカードの右上に部品『お気に入りの星』を配置し、タイトルと星が重ならないようカードの右の余白を広げる
   - name: favorite.on
-    type: 真偽値
+    type: boolean
     required: true
     enabled_when: '`favorite` を渡したとき'
     description: お気に入りに登録しているか
   - name: chosen
-    type: 配列
+    type: array
     required: false
     default: なし（マーカーを出さない）
     description: 利用者が案を選んだ検討事項の ID。この項目の ID を含むとき、カードの一番下の行のコメントのマーカーの前に部品『案の選択のマーカー』を配置する
@@ -130,9 +128,12 @@ uses:
   - component: CMP-756-1#
     how: 案の選択のマーカー。カードの一番下の行のコメントのマーカーの前に配置する
 accessibility:
-  - カードのフォーカス・Enter での押下・選択中の `aria-current="true"` は `<mdmark-view>` が持ち、中身はタイトルを `button` にしない。タグと星のボタンだけを中身のフォーカスできる要素にし、ボタンを入れ子にしない
-  - 中身の外枠に `data-card={ID}`、タイトルの要素に `data-id={ID}` を付ける。タイトルの文字は `[data-id]` で、カードの中のマーカーは `[data-card]` で引く
-  - タイトルと関係する項目のタイトルの中の ID はマーカーにし、カードの中にフォーカスできる要素を増やさない。ID の項目・スレッドのタイトルと状態は、タイトルの要素の `aria-describedby` で読み上げ、カードにフォーカスしたときにツールチップを出す
+  rules:
+    - カードのフォーカス・Enter での押下・選択中の `aria-current="true"` は `<mdmark-view>` が持ち、中身はタイトルを `button` にしない。タグと星のボタンだけを中身のフォーカスできる要素にし、ボタンを入れ子にしない
+    - 中身の外枠に `data-card={ID}`、タイトルの要素に `data-id={ID}` を付ける。タイトルの文字は `[data-id]` で、カードの中のマーカーは `[data-card]` で引く
+    - タイトルと関係する項目のタイトルの中の ID はマーカーにし、カードの中にフォーカスできる要素を増やさない。ID の項目・スレッドのタイトルと状態は、タイトルの要素の `aria-describedby` で読み上げ、カードにフォーカスしたときにツールチップを出す
 refs:
-  - IF-489-70#
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
 visibility: internal

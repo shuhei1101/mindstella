@@ -35,20 +35,20 @@ states:
 lead: 表示の設定の「ワークスペースの既定にする」で開くモーダル。見出し「ワークスペースの既定を書き換えますか」の下に、表示する種類の今の既定と保存する値を並べ、取り消すと保存するを出す。
 args:
   - name: from
-    type: オブジェクト
+    type: object
     required: true
     description: 今のワークスペースの既定（`visible_kinds`）
   - name: to
-    type: オブジェクト
+    type: object
     required: true
     description: 保存する値（表示の設定で今当てている `visible_kinds`）。「{今の既定} → {保存する値}」で出す。表示する種類は「すべて表示」か「{外した種類}を表示しない」で書く
   - name: busy
-    type: 真偽値
+    type: boolean
     required: false
     default: 'false'
     description: 保存している途中か。true のときは 2 つのボタンを押せなくし、1 秒を超えたら保存するボタンの上に回るマーカーを出す（ボタンの文言と幅は変えない）。Esc でも閉じない
   - name: error
-    type: 文字列
+    type: string
     required: false
     default: なし（理由を出さない）
     description: 保存できなかった理由と修正方法。あるときは並べた値の下に出し、もう一度保存できるままにする
@@ -62,9 +62,10 @@ events:
     description: 使う側がモーダルを閉じ、「ワークスペースの既定にする」にフォーカスを戻す。何も書かない
     value: '`onCancel()`'
 accessibility:
-  - '`dialog` を `showModal()` で開き、見出し「ワークスペースの既定を書き換えますか」を読み上げ名にする。開いたときのフォーカスは取り消すに置く'
-  - 変える項目は「今の既定」「保存する値」を読み上げにだけ残し、矢印のマーカーに頼らない
-  - 保存できなかった理由は `role="alert"` で読み上げに伝える
+  rules:
+    - '`dialog` を `showModal()` で開き、見出し「ワークスペースの既定を書き換えますか」を読み上げ名にする。開いたときのフォーカスは取り消すに置く'
+    - 変える項目は「今の既定」「保存する値」を読み上げにだけ残し、矢印のマーカーに頼らない
+    - 保存できなかった理由は `role="alert"` で読み上げに伝える
 test_file: tests/integration/storybook_react/test_settings_confirm_stories.py
 refs: []
 visibility: internal

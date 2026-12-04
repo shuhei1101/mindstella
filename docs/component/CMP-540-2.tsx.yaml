@@ -16,6 +16,7 @@ states:
         value: '[{"id": "D-12", "kind": "検討事項"}, {"id": "T-3", "kind": "タスク"}, {"id": "N-8", "kind": "メモ"}]'
   - name: Narrow
     description: 幅 390px。本文を 1 行に折りたたみ、開閉のボタンと閉じるボタンを右に残す
+    viewport: mobile
     notes:
       見せ方: Storybook の画面幅を 390px にして見せる
   - name: NarrowExpanded
@@ -26,15 +27,15 @@ lead: トップバーの下に出す、同じ ID の項目が 2 件あること�
 test_file: tests/integration/storybook_react/test_duplicate_id_notice_stories.py
 args:
   - name: ids
-    type: オブジェクトの配列
+    type: array
     required: true
     description: '重なった ID と、その項目の種類の名前（変更の検知の `event: duplicate_ids` から使う側が組み立てる）。空なら何も出さない'
   - name: ids[].id
-    type: 文字列
+    type: string
     required: true
     description: 重なった ID。押すとその項目の詳細を開くリンクにする
   - name: ids[].kind
-    type: 文字列
+    type: string
     required: true
     description: 項目の種類の名前（検討事項・タスクなど）
 events:
@@ -47,13 +48,20 @@ events:
     value: '`onClose()`'
     description: 使う側が帯を隠す。重なった ID の集まりが変わるまで再表示しない（自動では閉じない）
 accessibility:
-  - 帯に `role="alert"` を付け、出たときに読み上げる
-  - マーカー（警告のアイコン）に加えて見出しと本文の文言で伝え、色だけに頼らない
-  - 閉じるボタンの読み上げ名を「通知を閉じる」にする
+  rules:
+    - 帯に `role="alert"` を付け、出たときに読み上げる
+    - マーカー（警告のアイコン）に加えて見出しと本文の文言で伝え、色だけに頼らない
+    - 閉じるボタンの読み上げ名を「通知を閉じる」にする
 refs:
-  - CMP-489-20#
-  - IF-540-2#
-  - IF-489-44#
+  - to: CMP-489-20
+    type: references
+    when: 『トップバー』の仕様を確かめるとき
+  - to: IF-540-2
+    type: references
+    when: 『変更の検知』の仕様を確かめるとき
+  - to: IF-489-44
+    type: references
+    when: 『書き換えの通知』の仕様を確かめるとき
 visibility: internal
 uses:
   - component: CMP-775-1#

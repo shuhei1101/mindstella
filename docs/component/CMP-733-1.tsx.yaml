@@ -7,27 +7,27 @@ lead: トップバーの下に、MindStella のセッションの再起動の途
 test_file: tests/integration/storybook_react/test_session_status_banner_stories.py
 args:
   - name: status
-    type: オブジェクト
+    type: object
     required: true
     description: 出す状態。`kind` で出し分ける（`running`：出さない、`restarting`：再起動の途中、`failed`：再起動の失敗、`launch_record_missing`：記録が無い警告）。使う側が『画面の MindStella のセッションの状態』の応答から組み立てる
   - name: status.kind
-    type: 列挙
+    type: enum
     required: true
     choices: running・restarting・failed・launch_record_missing
     description: 状態の種類
   - name: status.waiting
-    type: 整数
+    type: integer
     required: false
     enabled_when: '`kind` が `restarting` のとき'
     choices: 0 以上
     description: 準備ができてから入力する送信したコメントの数。0 なら件数を出さない
   - name: status.reason
-    type: 文字列
+    type: string
     required: false
     enabled_when: '`kind` が `failed` のとき'
     description: 再起動に失敗した理由（`last_error`）。折り返して全文を出す
   - name: status.retrying
-    type: 真偽値
+    type: boolean
     required: false
     enabled_when: '`kind` が `failed` のとき'
     default: 'false'
@@ -61,6 +61,7 @@ states:
     description: 理由が空。見出しと「再起動」のボタンだけを出す
   - name: Narrow
     description: 幅 390px。見出しと本文を 1 行に折りたたみ、開閉のボタンと「再起動」のボタンを右に残す
+    viewport: mobile
     notes:
       見せ方: Storybook の画面幅を 390px にして見せる
   - name: NarrowExpanded
@@ -68,14 +69,23 @@ states:
     notes:
       見せ方: Storybook の画面幅を 390px にし、ストーリーの play で開閉のボタンを押す
 accessibility:
-  - 再起動の途中は `role="status"`、失敗と警告は `role="alert"` を付け、出たときに読み上げる
-  - マーカー（警告のアイコン・回るマーカー）に加えて見出しと本文の文言で伝え、色だけに頼らない
-  - 閉じるボタンの読み上げ名を「警告を閉じる」にする
+  rules:
+    - 再起動の途中は `role="status"`、失敗と警告は `role="alert"` を付け、出たときに読み上げる
+    - マーカー（警告のアイコン・回るマーカー）に加えて見出しと本文の文言で伝え、色だけに頼らない
+    - 閉じるボタンの読み上げ名を「警告を閉じる」にする
 refs:
-  - CMP-489-20#
-  - CMP-540-2#
-  - IF-733-1#
-  - IF-733-2#
+  - to: CMP-489-20
+    type: references
+    when: 『トップバー』の仕様を確かめるとき
+  - to: CMP-540-2
+    type: references
+    when: 『重なった ID の通知』の仕様を確かめるとき
+  - to: IF-733-1
+    type: references
+    when: 『画面の MindStella のセッションの状態』の仕様を確かめるとき
+  - to: IF-733-2
+    type: references
+    when: 『画面からの MindStella のセッションの再起動』の仕様を確かめるとき
 visibility: internal
 uses:
   - component: CMP-775-1#
