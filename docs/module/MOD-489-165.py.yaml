@@ -19,21 +19,19 @@ data_models:
       - name: kind
         type: Literal['body', 'value']
         description: '`body` は本文の文、`value` は項目の値'
-      - name: start
-        type: int | None
-        default: None
-        description: '`body` のときの始めの行（1 始まり）'
-      - name: end
-        type: int | None
-        default: None
-        description: '`body` のときの終わりの行（`start` 以上）'
       - name: key
         type: str | None
         default: None
         description: '`value` のときの項目のキーのパス（案の中は `options[{案の key}].{キー}`）'
-      - name: text
+      - name: quote
         type: str
         description: 画面で選んだ文（前後の空白を除いたもの）
+      - name: prefix
+        type: str
+        description: 選んだ文の直前の描いた文（`CONTEXT_CHARS` 文字まで。空でもよい）
+      - name: suffix
+        type: str
+        description: 選んだ文の直後の描いた文（`CONTEXT_CHARS` 文字まで。空でもよい）
 constants:
   - name: MARK_CHARS
     title: 比べる前に外す記号
@@ -45,8 +43,26 @@ constants:
     title: 行ごとに外す書式
     container: plugins/mindstella/skills/mindmap/scripts/locations.py
     usecase: 選んだ箇所へコメントする
-    summary: 本文の元の文から、記号を外す前に行ごとに並びの順に置き換える正規表現と置き換え先の組（行頭のリストの記号 `-`・`+`・`数字.`・`数字)` を外す、表の区切りの行とコードブロックのフェンスの行を外す、画像 `![代わりの文](URL)` を丸ごと外す、リンク `[文](URL)` を `文` にする。描いた文では画像の `alt` が `Range.toString()` に入らず、リンクの括弧も出ないため。画像はリンクより先に当てる）
-    value: ((re.compile(r"^\s*(?:[-+]|\d+[.)])\s+"), ""), (re.compile(r"^\s*\|?\s*:?-{3,}.*$"), ""), (re.compile(r"^\s*(?:`{3,}|~{3,}).*$"), ""), (re.compile(r"!\[[^\]]*\]\([^)]*\)"), ""), (re.compile(r"\[([^\]]*)\]\([^)]*\)"), r"\1"))
+    summary: 本文の元の文から、記号を外す前に行ごとに並びの順に置き換える正規表現と置き換え先の組（行頭のリストの記号 `-`・`+`・`数字.`・`数字)` を外す、表の区切りの行を外す、画像 `![代わりの文](URL)` を丸ごと外す、リンク `[文](URL)` を `文` にする。描いた文では画像の `alt` が `Range.toString()` に入らず、リンクの括弧も出ないため。画像はリンクより先に当てる）
+    value: ((re.compile(r"^\s*(?:[-+]|\d+[.)])\s+"), ""), (re.compile(r"^\s*\|?\s*:?-{3,}.*$"), ""), (re.compile(r"!\[[^\]]*\]\([^)]*\)"), ""), (re.compile(r"\[([^\]]*)\]\([^)]*\)"), r"\1"))
+  - name: CONTEXT_CHARS
+    title: 前後の文字数の上限
+    container: plugins/mindstella/skills/mindmap/scripts/locations.py
+    usecase: 選んだ箇所へコメントする
+    summary: '`prefix`・`suffix` の文字数の上限（mdmark の `<mdmark-comments>` と同じ）'
+    value: '32'
+  - name: FENCE_PATTERN
+    title: コードブロックのフェンスの行
+    container: plugins/mindstella/skills/mindmap/scripts/locations.py
+    usecase: 選んだ箇所へコメントする
+    summary: コードブロックの出入りを切り替えるフェンスの行の正規表現
+    value: re.compile(r"^\s*(?:`{3,}|~{3,})")
+  - name: INLINE_CODE_PATTERN
+    title: 行内のコード
+    container: plugins/mindstella/skills/mindmap/scripts/locations.py
+    usecase: 選んだ箇所へコメントする
+    summary: '`` ` `` で囲んだ行内のコードの正規表現'
+    value: re.compile(r"`[^`]*`")
 functions:
   - name: parse_location
     title: 箇所の読み取り
@@ -63,27 +79,28 @@ functions:
         description: 要求の `loc` の値
     returns:
       type: Location
-      description: 確かめた箇所（`text` は前後の空白を除く）
+      description: 確かめた箇所（`quote` は前後の空白を除く）
     process: |-
       1. オブジェクトで、`kind` が `body` か `value` かを確かめる
-      2. `body` なら `start`・`end` が 1 以上の整数（真偽値でない）で `start <= end` か、`value` なら `key` が空でない文字列かを確かめる
-      3. `text` が文字列で、前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字かを確かめる
+      2. `value` なら `key` が空でない文字列かを確かめる
+      3. `quote` が文字列で、前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字かを確かめる
+      4. `prefix`・`suffix` が文字列で、`CONTEXT_CHARS` 文字以下かを確かめる
          - どれかに合わない場合、`loc.{キー}: {理由}` の `CommentInvalidError` を送出する
     exceptions:
       - name: CommentInvalidError
-        condition: オブジェクトでない、`kind` が違う、`kind` に合うキーが無いか型が違う、`start > end`、`text` が空白だけか上限を超える
+        condition: オブジェクトでない、`kind` が違う、`value` で `key` が無いか型が違う、`quote` が空白だけか上限を超える、`prefix`・`suffix` が無いか文字列でないか上限を超える
         message: 'loc.{キー}: {理由}'
     unit_tests:
       - name: test_parse_location
         case: 正常
         summary: 本文と値の箇所を読む
-        condition: '`parametrize`: `{kind: body, start: 2, end: 3, text: " 文 "}` / `{kind: value, key: options[B].cons, text: 文}`'
+        condition: '`parametrize`: `{kind: body, quote: " 文 ", prefix: 前, suffix: ""}` / `{kind: value, key: options[B].cons, quote: 文, prefix: "", suffix: 後}`'
         mock: なし
-        expected: '`Location(kind=body, start=2, end=3, text=文)` / `Location(kind=value, key=options[B].cons, text=文)`'
+        expected: '`Location(kind=body, quote=文, prefix=前, suffix="")` / `Location(kind=value, key=options[B].cons, quote=文, prefix="", suffix=後)`'
       - name: test_parse_location_when_invalid
         case: 異常
         summary: 崩れた箇所は読まない
-        condition: '`parametrize`: `[]` / `kind: line` / `body` で `end` が無い / `start: 3, end: 2` / `start: true` / `value` で `key` が無い / `text: "  "` / `text` が 10001 文字'
+        condition: '`parametrize`: `[]` / `kind: line` / `value` で `key` が無い / `quote: "  "` / `quote` が 10001 文字 / `prefix` が無い / `suffix` が 33 文字 / `{kind: body, start: 1, end: 1, text: 文}`'
         mock: なし
         expected: '`CommentInvalidError`（メッセージが `loc` で始まる）'
         exception: 箇所の構造の誤り
@@ -102,15 +119,15 @@ functions:
         description: 箇所
     returns:
       type: dict[str, Any]
-      description: '`kind`・`start`・`end`・`key`・`text` のうち値を持つもの'
+      description: '`kind`・`key`・`quote`・`prefix`・`suffix` のうち値を持つもの（空の `prefix`・`suffix` も書く）'
     process: 1. `asdict` し、値が `None` のキーを落として返す
     unit_tests:
       - name: test_location_to_dict
         case: 正常
         summary: 無いキーを書かない
-        condition: '`Location(kind=value, key=title, text=文)`'
+        condition: '`parametrize`: `Location(kind=value, key=title, quote=文, prefix="", suffix="")` / `Location(kind=body, quote=文, prefix=前, suffix=後)`'
         mock: なし
-        expected: '`{kind: value, key: title, text: 文}`（`start`・`end` を持たない）'
+        expected: '`{kind: value, key: title, quote: 文, prefix: "", suffix: ""}` / `{kind: body, quote: 文, prefix: 前, suffix: 後}`（`key` を持たない）'
   - name: check_location
     title: 箇所の確かめ
     kind: 関数
@@ -140,30 +157,32 @@ functions:
     process: |-
       1. `body` の場合
          - 項目の `body` の本文を読む（`read_body`。無ければ `{ID} は本文を持ちません` を返す）
-         - 改行で分け、`end` が行数を超えれば `{ID} の本文は {行数} 行しかありません` を返す
-         - 形式（`body_format`）が `markdown` なら `start`〜`end` 行をつないだものを元の文にする（`normalize_source`）。`html` ならその行の範囲の描いた文（`text_of_lines`）を元の文にする（`normalize_selected`）
+         - 形式（`body_format`）が `markdown` なら本文の全体を元の文にする（`normalize_source`）。`html` なら本文の全体の、コードの中を除いた描いた文（`text_of_lines` の 1 行目から最後の行まで、`exclude_code=True`）を元の文にする（`normalize_selected`）
       2. `value` の場合
          - キーのパスで値を引く（`value_at`。無ければ `{ID} にキー {key} がありません` を返す）
-         - 配列は要素を改行でつなぎ、それ以外は文字列にして元の文にする（`normalize_selected`）
-      3. 選んだ文を記号と空白を外して（`normalize_selected`）元の文に含まれれば `None`、含まれなければ `選んだ文が {ID} の {本文の {start}〜{end} 行目 | {key}} にありません` を返す
+         - 配列は要素を改行でつなぎ、それ以外は文字列にして、コードを外して（`strip_code`）元の文にする（`normalize_selected`）
+      3. `prefix`・`quote`・`suffix` をそれぞれ記号と空白を外して（`normalize_selected`）つないだ文が元の文に含まれれば `None` を返す
+      4. 含まれなければ、記号と空白を外した `quote` が元の文にちょうど 1 か所だけ含まれれば `None`、それ以外は `選んだ文が {ID} の {本文 | {key}} にありません` を返す
+
+      元の文からコードを外すのは、`<mdmark-comments>` が `prefix`・`suffix`・`quote` にコードの中の文字を数えないため（mdmark の `COMMENT_EXCLUDED`）
     unit_tests:
       - name: test_check_location
         case: 正常
         summary: 書式の記号を外して合う箇所を通す
-        condition: '`parametrize`: 本文の 2 行目 `- **言い換えたい**文` で「言い換えたい文」 / 2〜3 行目のソフト改行をまたぐ文 / 表の行 `| A | 内容 |` で「A 内容」 / リンク `[資料](https://x)` で「資料」 / `詳しくは [規約](https://e.x) を読む。` でリンクの前後をまたぐ「詳しくは規約を読む」 / `図は ![構成](a.png) のとおり。` で画像をまたぐ「図は のとおり」 / `&amp;` を含む行で `&` / 値 `options[B].cons` の文 / 値 `title` の文'
+        condition: '`parametrize`: 本文の 2 行目 `- **言い換えたい**文` で `quote` が「言い換えたい文」・`prefix` が 1 行目の `前の文。` / 同じ文が 2 か所ある本文で、`prefix` で 1 か所に決まる文 / 前後の行を書き直した本文で、`prefix`・`suffix` が合わず `quote` が 1 か所だけの文 / 2〜3 行目のソフト改行をまたぐ文 / 表の行 `| A | 内容 |` で「A 内容」 / リンク `[資料](https://x)` で「資料」 / `詳しくは [規約](https://e.x) を読む。` でリンクの前後をまたぐ「詳しくは規約を読む」 / `図は ![構成](a.png) のとおり。` で画像をまたぐ「図は のとおり」 / `&amp;` を含む行で `&` / 値 `options[B].cons` の文 / 値 `title` の文 / ``設定は `timeout` の値で決まる。``・コードブロックの中・後の段落に「値で決まる」がある本文で、`prefix` がコードを数えない `設定は  の` の「値で決まる」 / 同じ文を持つ値 `options[C].cons` で、同じ `prefix` の「値で決まる」'
         mock: なし
         expected: どれも `None`
       - name: test_check_location_when_stale
         case: 正常
         summary: 合わない箇所は理由を返す
-        condition: '`parametrize`: 3 行の本文で `end: 5` / 1 行目に無い文 / 本文を持たない項目で `body` / 無いキー `options[Z].cons`'
+        condition: '`parametrize`: 本文に無い文 / `prefix`・`suffix` が合わず本文に 2 か所ある文 / 本文を持たない項目で `body` / 無いキー `options[Z].cons`'
         mock: なし
-        expected: どれも空でない文字列（順に `3 行`・`1〜1 行目`・`本文を持ちません`・`options[Z].cons` を含む）
+        expected: どれも空でない文字列（順に `本文`・`本文`・`本文を持ちません`・`options[Z].cons` を含む）
       - name: test_check_location_when_html_body
         case: 正常
         summary: HTML の本文はタグを外した描いた文と照らす
-        condition: '`body: A-1.html` で 1・2 行目が `<style>p { color: red }</style>` とコメント、4 行目が `<p>言い<b>換え</b>たい文</p>` の資料。`parametrize`: 4〜4 行で「言い換えたい文」 / 1〜1 行で「color」 / 4〜4 行で「書き直した文」'
-        expected: 順に `None` / 空でない文字列 / 空でない文字列（`4〜4 行目` を含む）
+        condition: '`body: A-1.html` で 1・2 行目が `<style>p { color: red }</style>` とコメント、4 行目が `<p>言い<b>換え</b>たい文</p>`、5 行目が `<p>値は <code>timeout</code> で決まる</p>` の資料。`parametrize`: `quote` が「言い換えたい文」 / `quote` が「color」 / `quote` が「timeout」 / `quote` が「で決まる」で `prefix` がコードを数えない `値は  `（ほかの `prefix`・`suffix` はどれも空） / `quote` が「書き直した文」'
+        expected: 順に `None` / 空でない文字列 / 空でない文字列（`本文` を含む） / `None` / 空でない文字列（`本文` を含む）
         mock: なし
   - name: value_at
     title: キーのパスの値
@@ -227,7 +246,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/locations.py
     usecase: 選んだ箇所へコメントする
     scope: public
-    summary: 本文の Markdown の行から、描いた文に現れない書式を外してから記号と空白を外す
+    summary: 本文の Markdown からコードを外し、行から描いた文に現れない書式を外してから記号と空白を外す
     args:
       - name: markdown
         type: str
@@ -238,14 +257,35 @@ functions:
       type: str
       description: 比べるための文
     process: |-
-      1. 行ごとに `LINE_MARKUP_PATTERNS` を並びの順に当てる（リストの記号を外し、表の区切りの行とフェンスの行は行ごと外し、画像は丸ごと外し、リンクは中の文だけを残す）
-      2. `html.unescape` で文字参照を文字に戻す
-      3. `normalize_selected` を当てて返す
+      1. `strip_code` でコードブロックと行内のコードを外す
+      2. 行ごとに `LINE_MARKUP_PATTERNS` を並びの順に当てる（リストの記号を外し、表の区切りの行は行ごと外し、画像は丸ごと外し、リンクは中の文だけを残す）
+      3. `html.unescape` で文字参照を文字に戻す
+      4. `normalize_selected` を当てて返す
     unit_tests:
       - name: test_normalize_source
         case: 正常
-        summary: 行頭の記号・区切りの行・フェンス・画像・リンクの括弧と URL・文字参照を外す
-        condition: '`parametrize`: `1. 項目` / `| --- | --- |` / … ```` ```mermaid ```` / `![図](a.png)` / `[資料](https://x)` / `A &amp; B`'
+        summary: 行頭の記号・区切りの行・コード・画像・リンクの括弧と URL・文字参照を外す
+        condition: '`parametrize`: `1. 項目` / `| --- | --- |` / … ```` ```mermaid ```` / `![図](a.png)` / `[資料](https://x)` / `A &amp; B` / フェンスで囲んだ `コード` を前後の行 `前`・`後` で挟んだ本文 / ``設定は `timeout` の値``'
         mock: なし
-        expected: '`項目` / 空 / 空 / 空 / `資料` / `A&B`'
+        expected: '`項目` / 空 / 空 / 空 / `資料` / `A&B` / `前後` / `設定はの値`'
+  - name: strip_code
+    title: コードの除外
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/locations.py
+    usecase: 選んだ箇所へコメントする
+    scope: public
+    summary: Markdown のコードブロック（フェンスの行を含む）と行内のコードを外す。`<mdmark-comments>` はコードの中の文字を数えないため
+    args:
+      - name: markdown
+        type: str
+        required: true
+        passing: positional
+        description: 本文か値の Markdown
+    returns:
+      type: str
+      description: コードを外した Markdown（行は改行でつなぐ）
+    process: |-
+      1. 行ごとに、`FENCE_PATTERN` に当たる行でコードブロックの出入りを切り替えてその行を外す
+      2. コードブロックの中の行を外す
+      3. 残りの行から `INLINE_CODE_PATTERN` に当たる部分を外す
 visibility: internal

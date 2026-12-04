@@ -23,3 +23,6 @@ steps:
   - op: call
     script: choice_notes_to_threads
     destructive: true
+  - op: call
+    script: loc_to_quote
+    destructive: true

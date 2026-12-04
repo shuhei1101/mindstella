@@ -1,8 +1,11 @@
 import { screen } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { stubRecords } from "@/testing/msw/fixtures";
 import { renderRoute } from "@/testing/render";
+
+// ボードは mdmark の `<mdmark-view>` で描く
+vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
 describe("DecisionsScreen", () => {
   // 既定はボード（正常系）

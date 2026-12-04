@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- 正規表現の捕捉と描いた直後の要素を指す */
 // 本文のマーカーのツールチップ
 import { HTML_BODY_ATTR } from "@/shared/core/body-render";
-import { hashWith, LINE_ATTR, MARK_KINDS, TERM_TIP_ID, VALUE_KEY_ATTR } from "@/shared/core/body-links";
+import { findQuoteRange, hashWith, highlightBlockOf, MARK_KINDS, TERM_TIP_ID, VALUE_KEY_ATTR } from "@/shared/core/body-links";
 import { h } from "@/shared/core/dom-parts";
-import { highlightFrameLine } from "@/shared/core/html-frame";
+import { highlightFrameQuote } from "@/shared/core/html-frame";
 import { revealHeading } from "@/shared/core/markdown-decorate";
 import { isRendered } from "@/shared/core/minimap";
 import { KIND_LABEL, type Item, type Kind, type Location, type RecordIndex } from "@/shared/core/records";
@@ -434,28 +434,27 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
   });
 };
 
-/** コメントの一覧から開いたとき、そのコメントの箇所にマーカーの色の背景を付け、描いた後にその箇所までスクロールする。合わなければ示さず、項目の先頭を出す */
+/** コメントの一覧から開いたとき、そのコメントの箇所を含む最も内側のブロックにマーカーの色の背景を付け、描いた後にそのブロックまでスクロールする。範囲が決まらなければ示さない */
 export const applyHighlight = ({ root, loc }: { root: ParentNode; loc: Location }): void => {
-  let hits: Element[] = [];
-  if (loc.kind === "value") {
-    hits = [...root.querySelectorAll(`[${VALUE_KEY_ATTR}]`)].filter((element) => element.getAttribute(VALUE_KEY_ATTR) === loc.key);
-  } else {
-    const start = loc.start ?? 0;
-    const end = loc.end ?? start;
-    // HTML の本文: 枠の中で、始まりの行を含む最も内側の要素を示す
+  if (loc.kind === "body") {
+    // HTML の本文: 枠の文書の body の中で示す
     const frame = root.querySelector<HTMLIFrameElement>(`iframe[${HTML_BODY_ATTR}]`);
     if (frame !== null) {
-      highlightFrameLine({ frame, line: start, scroller: root.querySelector<HTMLElement>(".panel-body") });
+      highlightFrameQuote({ frame, loc, scroller: root.querySelector<HTMLElement>(".panel-body") });
       return;
     }
-    const blocks = [...root.querySelectorAll(`.md [${LINE_ATTR}]`)];
-    const lineOf = (element: Element): number => Number(element.getAttribute(LINE_ATTR));
-    // 始まりの行を含む（始まりの行以前で最も後ろの）ブロックから、終了の行までのブロック
-    const first = blocks.filter((element) => lineOf(element) <= start).at(-1);
-    if (first !== undefined) hits = blocks.filter((element) => lineOf(element) >= lineOf(first) && lineOf(element) <= end);
   }
-  for (const element of hits) element.classList.add("loc-hit");
-  // 文書に入れた後でないとスクロールできない
-  const target = hits[0];
-  if (target !== undefined) requestAnimationFrame(() => target.scrollIntoView({ block: "center" }));
+  const scopes =
+    loc.kind === "value"
+      ? [...root.querySelectorAll(`[${VALUE_KEY_ATTR}]`)].filter((element) => element.getAttribute(VALUE_KEY_ATTR) === loc.key)
+      : [...root.querySelectorAll(".md")];
+  for (const scope of scopes) {
+    const range = findQuoteRange({ root: scope, loc });
+    const block = range === null ? null : highlightBlockOf(range);
+    if (block === null) continue;
+    block.classList.add("loc-hit");
+    // 文書に入れた後でないとスクロールできない
+    requestAnimationFrame(() => block.scrollIntoView({ block: "center" }));
+    return;
+  }
 };

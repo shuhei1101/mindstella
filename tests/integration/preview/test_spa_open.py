@@ -19,7 +19,7 @@ import yaml
 from playwright.sync_api import Page, Route, expect
 from preview_fixture_types import BODY_WITH_DIAGRAM, StartVoicePreview, WritePreview, WriteReviewPreview
 from preview_embedded_files_helpers import CLIP_MP4, EMBEDDED_FILES_BODY, put_embedded_files
-from preview_spa_helpers import SPA_CONTENT_SELECTOR, SPA_RENDER_TIMEOUT_MS, open_spa, spa_url, watch_console
+from preview_spa_helpers import SPA_CONTENT_SELECTOR, SPA_RENDER_TIMEOUT_MS, open_spa, press_comment_add, spa_url, watch_console
 from preview_voice_helpers import FAKE_MIC_SCRIPT, VOICE_TIMEOUT_MS, assert_mic_ready, start_recording, wait_transcription_status
 from workspace_fixtures import (
     PORT_ENV,
@@ -696,23 +696,23 @@ def _workspace_yaml(root: Path, name: str) -> Any:
 
 
 def test_normal_when_comment_sent(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, call_tool: CallTool) -> None:
-    """詳細の本文の文を選んで箇所を添えたコメントを溜め、コメントの一覧のレビュー中の書き込みからまとめて送信（正常系）。"""
+    """詳細の本文の文を選んで mdmark のコメントのボタンから箇所を添えたコメントを溜め、コメントの一覧のレビュー中の書き込みからまとめて送信（正常系）。"""
     # 準備
     url, root = write_review_preview(make_item("A-1", title="手引き"), bodies={"A-1.mark.md": THREE_LINE_BODY})
     errors = watch_console(page)
     open_spa(page, url, "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     expect(panel.locator(".md")).to_contain_text("二行目の文")
-    # 実行（本文の 2 行目の文を選び、起点からコメントを溜める）
-    page.evaluate(SELECT_TEXT_JS, "二行目の文")
-    page.get_by_role("button", name="選んだ箇所にコメント").click()
+    # 実行（本文の 2 行目の文を選び、mdmark のコメントのボタンからコメントを溜める）
+    press_comment_add(panel, lambda: page.evaluate(SELECT_TEXT_JS, "二行目の文"))
     field = panel.get_by_role("textbox", name="A-1 へのコメント")
     field.fill("ここを言い換える")
     field.press("Control+Enter")
     # 検証
+    expect(panel.locator(".md mark.mdmark-comment-mark")).to_have_text("二行目の文")
     panel.get_by_role("tab", name="コメント").click()
     expect(panel.locator("li[data-comment]")).to_have_count(1)
-    expect(panel.locator("li[data-comment]")).to_contain_text("本文 2 行目")
+    expect(panel.locator("li[data-comment]")).to_contain_text("本文")
     expect(page.locator(COMMENTS_BUTTON)).to_have_attribute("aria-label", "コメント（レビュー中 1 件）")
     # 実行（コメントのボタン・「レビュー中」を押す）
     before = _history_length(page)
@@ -731,7 +731,7 @@ def test_normal_when_comment_sent(page: Page, write_review_preview: WriteReviewP
     assert awaiting.data is not None
     assert [(item["target"], item["head"]) for item in awaiting.data["items"]] == [("A-1", "ここを言い換える")]
     threads = _workspace_yaml(root, "threads.yaml")["items"]
-    assert threads[0]["loc"]["start"] == 2
+    assert threads[0]["loc"] == {"kind": "body", "quote": "二行目の文", "prefix": "一行目の文\n", "suffix": "\n三行目の文"}
     assert errors.messages == []
     assert errors.exceptions == []
 
@@ -890,7 +890,7 @@ def test_error_when_comment_send_stale(page: Page, write_review_preview: WriteRe
     # 準備
     url, root = write_review_preview(
         make_item("A-1", title="手引き"),
-        comments=(make_comment("C-1", target="A-1", loc={"kind": "body", "start": 3, "end": 3, "text": "三行目の文"}, body="言い換える"),),
+        comments=(make_comment("C-1", target="A-1", loc={"kind": "body", "quote": "三行目の文", "prefix": "", "suffix": ""}, body="言い換える"),),
         bodies={"A-1.mark.md": THREE_LINE_BODY},
     )
     errors = watch_console(page)

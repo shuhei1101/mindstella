@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useRef } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
+import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { MarkdownBody } from "@/shared/components/markdown-body";
 import { blockMedia, linkBody, renderMarkdown, withHardBreaks } from "@/shared/core/body-links";
 import { decorateMarkdown } from "@/shared/core/markdown-decorate";
@@ -17,12 +18,18 @@ export type ValueLinks = {
   /** 配る書き出しでは null（スレッドの ID は文字のまま） */
   threads: LookupThread | null;
   onOpenThread?: OpenThread;
+  /** 値を選んだ箇所へのコメントの範囲で包むか（差分の表示でなくサーバーの配信で開いたとき） */
+  comments?: boolean;
 };
 
 /** 詳細パネルが値の欄のリンクの値を引き渡す */
 export const ValueLinksContext = createContext<ValueLinks | null>(null);
 
-export type ValueTextProps = { value: string | undefined } & Partial<ValueLinks>;
+export type ValueTextProps = {
+  value: string | undefined;
+  /** 値のキーのパス（選んだ箇所へのコメントの範囲が、このキーへのコメントを描く） */
+  commentKey?: string;
+} & Partial<ValueLinks>;
 
 const LinkedValue = ({ source, links, mediaBlocked }: { source: string; links: ValueLinks; mediaBlocked: boolean }) => {
   const { status } = useLibrary("mdmark");
@@ -49,14 +56,18 @@ const LinkedValue = ({ source, links, mediaBlocked }: { source: string; links: V
   return <div ref={host} />;
 };
 
-export const ValueText = ({ value, index, selfId, onOpen, threads, onOpenThread }: ValueTextProps) => {
+export const ValueText = ({ value, commentKey, index, selfId, onOpen, threads, onOpenThread, comments }: ValueTextProps) => {
   const context = useContext(ValueLinksContext);
   const mediaBlocked = useVoiceMediaBlocked();
   if (value === undefined || value === "") return null;
   const source = withHardBreaks(value);
-  const links: ValueLinks | null = index !== undefined && selfId !== undefined && onOpen !== undefined ? { index, selfId, onOpen, threads: threads ?? null, ...(onOpenThread === undefined ? {} : { onOpenThread }) } : context;
+  const links: ValueLinks | null = index !== undefined && selfId !== undefined && onOpen !== undefined ? { index, selfId, onOpen, threads: threads ?? null, ...(onOpenThread === undefined ? {} : { onOpenThread }), ...(comments === undefined ? {} : { comments }) } : context;
   return links === null ? (
     <MarkdownBody source={source} fold={false} mediaBlocked={mediaBlocked} onBlockedPlay={blockVoicePlayback} />
+  ) : commentKey !== undefined && links.comments === true ? (
+    <CommentScope id={links.selfId} valueKey={commentKey}>
+      <LinkedValue source={source} links={links} mediaBlocked={mediaBlocked} />
+    </CommentScope>
   ) : (
     <LinkedValue source={source} links={links} mediaBlocked={mediaBlocked} />
   );

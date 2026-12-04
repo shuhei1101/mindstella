@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { bodyFormatOf, buildIndex, compareIds, relatedItems, type MindmapData } from "@/shared/core/records";
+import { bodyFormatOf, buildIndex, compareIds, locationLabel, relatedItems, type Location, type MindmapData } from "@/shared/core/records";
 
 const data = {
   decisions: [
@@ -49,5 +49,17 @@ describe("bodyFormatOf", () => {
   // 拡張子で分ける（正常系）
   test("body_format_of", () => {
     expect(bodyFormatOf("docs/A-1.html")).toBe("html");
+  });
+});
+
+describe("locationLabel", () => {
+  // 本文と値の名前（正常系）
+  test.each<{ name: string; loc: Location; label: string }>([
+    { name: "body", loc: { kind: "body", quote: "文", prefix: "", suffix: "" }, label: "本文" },
+    { name: "title", loc: { kind: "value", key: "title", quote: "文", prefix: "", suffix: "" }, label: "タイトル" },
+    { name: "option", loc: { kind: "value", key: "options[B].cons", quote: "文", prefix: "", suffix: "" }, label: "案 B のデメリット" },
+  ])("location_label: $name", ({ loc, label }) => {
+    // 実行・検証
+    expect(locationLabel(loc)).toBe(label);
   });
 });

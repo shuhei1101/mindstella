@@ -3,8 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 
+import { stubRecords } from "@/testing/msw/fixtures";
+import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
+
+vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
 describe("WorkspaceSettingsScreen", () => {
   // 題名を溜める（正常系）
@@ -95,6 +99,29 @@ describe("WorkspaceSettingsScreen", () => {
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "用語集のプリセット" }), "一般");
     // 検証
     await waitFor(() => expect(posted).toHaveBeenLastCalledWith({ op: "setting", target: "settings", key: "transcription", value: { action: "review", preset: "一般" } }));
+  });
+  // 関連する場所を `<mdmark-table>` で描き、削除のボタンで行を除く（正常系）
+  test("workspace_settings_screen_when_links_table", async () => {
+    // 準備
+    stubRecords({ settings: { ...RECORDS.settings, links: [{ title: "設計", url: "https://example.com/a" }, { title: "議事録", url: "https://example.com/b" }] } });
+    const posted = vi.fn<(body: unknown) => Response>(() => HttpResponse.json({ id: "E-1", target: "settings", count: 1 }, { status: 201 }));
+    server.use(http.post("/api/edits", async ({ request }) => posted(await request.json())));
+    const { container } = renderRoute("/?tab=settings");
+    const table = await waitFor(() => {
+      const found = container.querySelector<HTMLElement & { rows: { key: string; values: Record<string, string | null> }[] }>("mdmark-table");
+      if (found === null) throw new Error("mdmark-table がまだ無い");
+      return found;
+    });
+    // 検証（行）
+    expect(table.rows).toEqual([
+      { key: "0", values: { title: "設計", url: "https://example.com/a" } },
+      { key: "1", values: { title: "議事録", url: "https://example.com/b" } },
+    ]);
+    expect(await screen.findByRole("textbox", { name: "1 行目の表示名" })).toHaveValue("設計");
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "1 行目を削除" }));
+    // 検証（削除）
+    await waitFor(() => expect(posted).toHaveBeenCalledWith({ op: "setting", target: "settings", key: "links", value: [{ title: "議事録", url: "https://example.com/b" }] }));
   });
 });
 

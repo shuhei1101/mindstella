@@ -1,128 +1,148 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
+import type { MdmarkViewItem } from "@/shared/adapters/mdmark-elements";
 import { Board, ItemCard } from "@/shared/components/board";
 import { buildIndex, type Item, type MindmapData } from "@/shared/core/records";
 import { RECORDS } from "@/testing/msw/handlers";
 import { sampleRecordLookup } from "@/testing/record-lookup";
 
-const ITEMS: Item[] = [
-  { id: "T-1", title: "画面を作る", created: "2026-11-01", updated: "2026-11-01" },
-  { id: "T-2", title: "テストを書く", created: "2026-11-01", updated: "2026-11-01" },
-];
-
-beforeEach(() => {
-  // jsdom はポインターの捕捉を持たないため、捕捉の呼び出しだけを受ける
-  HTMLElement.prototype.setPointerCapture = vi.fn();
-  HTMLElement.prototype.releasePointerCapture = vi.fn();
+// 読み込みの結果（テストごとに書き換える）
+const libraryStatus = vi.hoisted((): { current: "ready" | "failed" } => ({ current: "ready" }));
+vi.mock("@/shared/adapters/libraries", async (original) => {
+  const fake = await import("@/testing/libraries");
+  return { ...(await original<object>()), ...fake, useLibrary: () => ({ status: libraryStatus.current, library: null }) };
 });
 
-const renderBoard = (onOpen: (id: string) => void) =>
-  render(
-    <Board
-      columns={[
-        { status: "未着手", items: [ITEMS[0] as Item], excluded: false },
-        { status: "進行中", items: [ITEMS[1] as Item], excluded: false },
-      ]}
-      card={(item) => (
-        <button key={item.id} type="button" onClick={() => onOpen(item.id)}>
-          {item.title}
-        </button>
-      )}
-      emptyText="タスクはありません。"
-    />,
-  );
+/** 状態と更新日時を持つ項目を作る */
+const item = (id: string, status: string, updated = "2026-11-01T00:00:00+00:00"): Item => ({ id, title: `${id}の題`, status, created: "2026-11-01T00:00:00+00:00", updated });
+
+/** 描いた `<mdmark-view>` */
+const viewElement = (): HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string> } => {
+  const view = document.querySelector("mdmark-view");
+  if (view === null) throw new Error("mdmark-view が無い");
+  return view as HTMLElement & { order: string[]; items: MdmarkViewItem[]; columnEmptyText: Record<string, string> };
+};
+
+/** `<mdmark-view>` から項目の押下を送信する */
+const clickItem = (key: string): void => {
+  viewElement().dispatchEvent(new CustomEvent("mdmark-item-click", { detail: { key } }));
+};
 
 describe("Board", () => {
-  // 背景のドラッグで横にスクロールする（正常系）
-  test("board_when_drag_background", () => {
+  // 状態ごとの列に並べる（正常系）
+  test("board", () => {
     // 準備
-    const onOpen = vi.fn();
-    renderBoard(onOpen);
-    const region = screen.getByRole("region", { name: "ボード" });
-    region.scrollLeft = 200;
+    libraryStatus.current = "ready";
+    const statuses = ["todo", "doing", "done"];
     // 実行
-    fireEvent.pointerDown(region, { pointerType: "mouse", button: 0, pointerId: 1, clientX: 300 });
-    fireEvent.pointerMove(region, { pointerType: "mouse", pointerId: 1, clientX: 180 });
-    fireEvent.pointerUp(region, { pointerType: "mouse", pointerId: 1, clientX: 180 });
+    render(<Board columns={statuses.map((status) => ({ status, items: [item("T-1", "todo"), item("T-2", "doing")].filter((entry) => entry.status === status), excluded: false }))} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
     // 検証
-    expect(region.scrollLeft).toBe(320);
+    const view = viewElement();
+    expect(view.order).toEqual(statuses);
+    expect(view.items.map((entry) => [entry.key, entry.values["状態"]])).toEqual([
+      ["T-1", "todo"],
+      ["T-2", "doing"],
+    ]);
+    expect(view.columnEmptyText["done"]).toBe("項目はありません。");
+  });
+
+  // 項目の押下でその項目を開く（正常系）
+  test("board_when_item_click", () => {
+    // 準備
+    libraryStatus.current = "ready";
+    const onOpen = vi.fn();
+    render(<Board columns={[{ status: "todo", items: [item("T-1", "todo"), item("T-3", "todo")], excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={onOpen} onOpenAdded={vi.fn()} />);
+    // 実行
+    clickItem("T-3");
+    // 検証
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledWith("T-3", ["T-1", "T-3"]);
+  });
+
+  // 保存待ちの追加の押下は追加を開く（正常系）
+  test("board_when_added_click", () => {
+    // 準備
+    libraryStatus.current = "ready";
+    const onOpen = vi.fn();
+    const onOpenAdded = vi.fn();
+    render(<Board columns={[{ status: "todo", items: [], excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" added={() => [{ item: item("E-1", "todo"), mark: "pending" }]} onOpen={onOpen} onOpenAdded={onOpenAdded} />);
+    // 実行
+    clickItem("add:E-1");
+    // 検証
+    expect(onOpenAdded).toHaveBeenCalledTimes(1);
+    expect(onOpenAdded).toHaveBeenCalledWith("E-1");
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  // カードの上からはドラッグしない（正常系）
-  test("board_when_drag_starts_on_card", () => {
+  // mdmark を読み込めないときは理由を出す（異常系）
+  test("board_when_library_failed", () => {
     // 準備
-    renderBoard(vi.fn());
-    const region = screen.getByRole("region", { name: "ボード" });
-    region.scrollLeft = 200;
-    const card = screen.getByRole("button", { name: "画面を作る" });
+    libraryStatus.current = "failed";
     // 実行
-    fireEvent.pointerDown(card, { pointerType: "mouse", button: 0, pointerId: 1, clientX: 300 });
-    fireEvent.pointerMove(card, { pointerType: "mouse", pointerId: 1, clientX: 180 });
-    fireEvent.pointerUp(card, { pointerType: "mouse", pointerId: 1, clientX: 180 });
+    render(<Board columns={[{ status: "todo", items: [item("T-1", "todo")], excluded: false }]} card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
     // 検証
-    expect(region.scrollLeft).toBe(200);
+    expect(document.querySelector("mdmark-view")).toBeNull();
+    expect(screen.getByText(/mdmark を読み込めないため/)).toBeInTheDocument();
   });
 
   // 列の中を並べ替える（正常系）
   test("board_when_sorted", () => {
     // 準備
-    const items: Item[] = [
-      { id: "T-1", title: "古い", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-02T00:00:00+00:00" },
-      { id: "T-2", title: "新しい", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-20T00:00:00+00:00" },
-      { id: "T-3", title: "間", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-10T00:00:00+00:00" },
-    ];
+    libraryStatus.current = "ready";
+    const items = [item("T-1", "todo", "2026-11-02T00:00:00+00:00"), item("T-2", "todo", "2026-11-20T00:00:00+00:00"), item("T-3", "todo", "2026-11-10T00:00:00+00:00")];
     // 実行
-    render(<Board columns={[{ status: "未着手", items, excluded: false }]} sort="-updated" card={(item) => <button key={item.id} type="button">{item.title}</button>} emptyText="タスクはありません。" />);
+    render(<Board columns={[{ status: "todo", items, excluded: false }]} sort="-updated" card={(entry) => <span>{entry.title}</span>} emptyText="項目はありません。" onOpen={vi.fn()} onOpenAdded={vi.fn()} />);
     // 検証
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["新しい", "間", "古い"]);
+    expect(viewElement().items.map((entry) => entry.key)).toEqual(["T-2", "T-3", "T-1"]);
   });
 
   // カードを押すとその列の並びが渡る（正常系）
   test("board_when_open_order", async () => {
     // 準備
+    libraryStatus.current = "ready";
     const onOpen = vi.fn();
-    const items: Item[] = [
-      { id: "T-1", title: "一", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
-      { id: "T-2", title: "二", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
-      { id: "T-3", title: "三", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00" },
-    ];
     render(
       <Board
         columns={[
-          { status: "未着手", items: [items[0] as Item], excluded: false },
-          { status: "進行中", items: [items[1] as Item, items[2] as Item], excluded: false },
+          { status: "todo", items: [item("T-1", "todo")], excluded: false },
+          { status: "doing", items: [item("T-2", "doing"), item("T-3", "doing")], excluded: false },
         ]}
-        card={(item, order) => (
-          <button key={item.id} type="button" onClick={() => { onOpen(item.id, order); }}>
-            {item.title}
-          </button>
-        )}
-        emptyText="タスクはありません。"
+        card={(entry) => <span>{entry.title}</span>}
+        emptyText="項目はありません。"
+        onOpen={onOpen}
+        onOpenAdded={vi.fn()}
       />,
     );
     // 実行
-    await userEvent.click(screen.getByRole("button", { name: "三" }));
+    await userEvent.click(await screen.findByText("T-3の題"));
     // 検証
-    expect(onOpen).toHaveBeenCalledWith("T-3", ["T-2", "T-3"]);
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith("T-3", ["T-2", "T-3"]));
   });
 });
 
 describe("ItemCard", () => {
-  // 星を押すと onToggle だけを呼び、カードを開かない（正常系）
+  // ボードの中で星を押すと onToggle だけを呼び、項目を開かない（正常系）
   test("item_card_when_favorite", async () => {
     // 準備
     const onToggle = vi.fn();
-    const onOpen = vi.fn();
-    const item: Item = { id: "T-1", title: "画面を作る", created: "2026-11-01", updated: "2026-11-01" };
-    render(<ItemCard index={buildIndex(RECORDS as unknown as MindmapData)} lookup={sampleRecordLookup} item={item} meta={[]} links={[]} selected={false} marks={undefined} comments={{}} edit={null} onOpen={onOpen} favorite={{ on: true, onToggle }} />);
+    const outside = vi.fn();
+    const target: Item = { id: "T-1", title: "画面を作る", status: "未着手", created: "2026-11-01", updated: "2026-11-01" };
+    render(
+      <Board
+        columns={[{ status: "未着手", items: [target], excluded: false }]}
+        card={(item) => <ItemCard index={buildIndex(RECORDS as unknown as MindmapData)} lookup={sampleRecordLookup} item={item} meta={[]} links={[]} marks={undefined} comments={{}} edit={null} favorite={{ on: true, onToggle }} />}
+        emptyText="なし"
+        onOpen={outside}
+        onOpenAdded={vi.fn()}
+      />,
+    );
     // 実行
-    await userEvent.click(screen.getByRole("button", { name: "画面を作るをお気に入りに登録" }));
+    await userEvent.click(await screen.findByRole("button", { name: "画面を作るをお気に入りに登録" }));
     // 検証
     expect(onToggle).toHaveBeenCalledTimes(1);
-    expect(onOpen).not.toHaveBeenCalled();
+    expect(outside).not.toHaveBeenCalled();
   });
 
   // chosen に含むカードだけに案の選択のマーカーを出す（正常系）
@@ -131,9 +151,9 @@ describe("ItemCard", () => {
     { name: "not_chosen", id: "D-2", expected: false },
   ])("item_card_when_chosen ($name)", ({ id, expected }) => {
     // 準備
-    const item: Item = { id, title: "保存先を決める", created: "2026-11-01", updated: "2026-11-01" };
+    const target: Item = { id, title: "保存先を決める", created: "2026-11-01", updated: "2026-11-01" };
     // 実行
-    render(<ItemCard index={buildIndex(RECORDS as unknown as MindmapData)} lookup={sampleRecordLookup} item={item} meta={[]} links={[]} selected={false} marks={undefined} comments={{ [id]: 3 }} chosen={new Set(["D-1"])} edit={null} onOpen={vi.fn()} />);
+    render(<ItemCard index={buildIndex(RECORDS as unknown as MindmapData)} lookup={sampleRecordLookup} item={target} meta={[]} links={[]} marks={undefined} comments={{ [id]: 3 }} chosen={new Set(["D-1"])} edit={null} />);
     // 検証
     const mark = screen.queryByText("案を選択済み");
     expect(mark !== null).toBe(expected);

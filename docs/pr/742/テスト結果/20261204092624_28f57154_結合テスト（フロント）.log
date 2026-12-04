@@ -1,0 +1,150 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 10%]
+........................................................................ [ 20%]
+........................................................................ [ 30%]
+........................................................................ [ 40%]
+........................................................................ [ 50%]
+.........................................F.............................. [ 61%]
+...............................F........................................ [ 71%]
+........................................................................ [ 81%]
+........................................................................ [ 91%]
+............................................................             [100%]
+=================================== FAILURES ===================================
+___________________ test_wide_table_scrolls_inside[chromium] ___________________
+[gw2] linux -- Python 3.12.13 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+page = <Page url='http://127.0.0.1:21008/w/mindstella-workspace-e5a559/?tab=decisions&panel=comments&thread=TH-1'>
+write_review_preview = <function write_review_preview.<locals>._write at 0x729c00672980>
+make_item = <function make_item.<locals>._make at 0x729c00670cc0>
+make_post = <function make_post.<locals>._make at 0x729c00672b60>
+make_thread = <function make_thread.<locals>._make at 0x729c00671620>
+
+    def test_wide_table_scrolls_inside(
+        page: Page,
+        write_review_preview: WriteReviewPreview,
+        make_item: MakeItem,
+        make_post: MakePost,
+        make_thread: MakeThread,
+    ) -> None:
+        """パネルの幅より広い表・コードブロックを持つ書き込みは、並びと書き込みをパネルの幅に収め、表とコードブロックの中だけを横にスクロールし、段落は折り返す（正常系）。"""
+        # 準備
+        url, _ = write_review_preview(
+            make_item("D-1"),
+            threads=(make_thread("TH-1", make_post("TH-1-1", body=WIDE_BODY, read=True), target="D-1"),),
+        )
+        for width in (1280, 390):
+            page.set_viewport_size({"width": width, "height": 900})
+            # 実行
+            open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+            post = _panel(page).locator("article").filter(has_text="column_heading_01").first
+            expect(post).to_be_visible()
+            # 検証
+>           sizes = post.evaluate(
+                """(article) => {
+                  const list = article.closest('ol');
+                  const scroller = article.querySelector('.post-table-scroll');
+                  const table = scroller.querySelector('table');
+                  const pre = article.querySelector('pre');
+                  const paragraph = [...article.querySelectorAll('p')].find((element) => element.textContent.includes('段落の文は'));
+                  return {
+                    list: list.scrollWidth <= list.clientWidth,
+                    article: article.getBoundingClientRect().right <= list.getBoundingClientRect().right + 1,
+                    table: [scroller, table].some((element) => element.scrollWidth > element.clientWidth && getComputedStyle(element).overflowX === 'auto'),
+                    code: pre.scrollWidth > pre.clientWidth,
+                    wrapped: paragraph.getBoundingClientRect().height > parseFloat(getComputedStyle(paragraph).lineHeight) * 1.5,
+                  };
+                }"""
+            )
+
+tests/integration/preview/test_spa_thread_screen.py:406: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/sync_api/_generated.py:18092: in evaluate
+    self._sync(
+../../../../ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_locator.py:195: in evaluate
+    return await self._with_element(
+../../../../ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_locator.py:118: in _with_element
+    return await task(
+../../../../ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_js_handle.py:72: in evaluate
+    await self._channel.send(
+../../../../ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:76: in send
+    return await self._connection.wrap_api_call(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <playwright._impl._connection.Connection object at 0x729c0840cad0>
+cb = <function Channel.send.<locals>.<lambda> at 0x729c02c05da0>
+is_internal = False, title = None
+
+    async def wrap_api_call(
+        self, cb: Callable[[], Any], is_internal: bool = False, title: str = None
+    ) -> Any:
+        if self._api_zone.get():
+            return await cb()
+        task = asyncio.current_task(self._loop)
+        parsed_st = _attach_api_call_information(
+            getattr(task, "__pw_stack__", None) or _capture_stack_trace(),
+            is_internal,
+            title,
+        )
+        self._api_zone.set(parsed_st)
+        try:
+            return await cb()
+        except Exception as error:
+>           raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E           playwright._impl._errors.Error: Locator.evaluate: TypeError: Cannot read properties of null (reading 'querySelector')
+E               at eval (eval at evaluate (:311:30), <anonymous>:4:38)
+E               at UtilityScript.evaluate (<anonymous>:318:18)
+E               at UtilityScript.<anonymous> (<anonymous>:1:44)
+
+../../../../ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: Error
+____________ test_normal_when_pressed_again_while_sending[chromium] ____________
+[gw2] linux -- Python 3.12.13 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+page = <Page url='http://127.0.0.1:21011/w/mindstella-workspace-131f98/?tab=decisions&panel=comments&review=1'>
+review_preview = ('http://127.0.0.1:21011/w/mindstella-workspace-131f98/', PosixPath('/tmp/it742/bt4/popen-gw2/test_normal_when_pressed_again1/workspace'))
+
+    def test_normal_when_pressed_again_while_sending(page: Page, review_preview: tuple[str, Path]) -> None:
+        """送信を待つ間にもう一度押しても要求は 1 回で、待つ間はボタンが押せず、1 秒を超えると回るマーカーを出す（正常系）。"""
+        # 準備
+        _, root = review_preview
+        _open(page, review_preview)
+        held = hold_requests(page, "**/api/comments/send", "POST")
+        button = _panel(page).get_by_role("button", name="まとめて送信（3 件）")
+        box = button.bounding_box()
+        assert box is not None
+        # 実行（再描画の前に 2 回押す）
+        press_twice(button)
+        # 検証
+>       assert_waiting(page, button, held, box["width"])
+
+tests/integration/preview/test_spa_review_screen.py:180: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:21011/w/mindstella-workspace-131f98/?tab=decisions&panel=comments&review=1'>
+button = <Locator frame=<Frame name= url='http://127.0.0.1:21011/w/mindstella-workspace-131f98/?tab=decisions&panel=comments&review=1'> selector='internal:role=dialog[name="コメント"i] >> internal:role=button[name="まとめて送信（3 件）"i]'>
+held = HeldRequests(routes=[<Route request=<Request url='http://127.0.0.1:21011/w/mindstella-workspace-131f98/api/comments/send' method='POST'>>])
+width = 171.40625
+
+    def assert_waiting(page: Page, button: Locator, held: HeldRequests, width: float) -> None:
+        """要求が 1 件だけ届き、待つ間はボタンが押せず、1 秒を超えると回るマーカーを出し、幅が押す前と同じかを確認する。"""
+        # 1 秒未満: 押せないが、回るマーカーはまだ出さない
+        page.wait_for_timeout(SETTLE_MS)
+        assert len(held.routes) == 1
+        expect(button).to_be_disabled()
+        expect(button).to_have_attribute("aria-busy", "true")
+        expect(button.locator(SPINNER)).to_have_count(0)
+        # 1 秒を超えた: 回るマーカーを重ね、幅は変えない
+        page.wait_for_timeout(SPINNER_SHOWN_MS - SETTLE_MS)
+        expect(button.locator(SPINNER)).to_have_count(1)
+        box = button.bounding_box()
+        assert box is not None
+>       assert box["width"] == width
+               ^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_pending_helpers.py:69: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_wide_table_scrolls_inside[chromium]
+FAILED tests/integration/preview/test_spa_review_screen.py::test_normal_when_pressed_again_while_sending[chromium]
+2 failed, 706 passed in 430.75s (0:07:10)

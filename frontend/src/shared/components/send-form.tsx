@@ -381,7 +381,7 @@ const LocationChip = ({ loc, id, onClearLoc }: { loc: Location; id: string; onCl
         <Icon name="x" />
       </Button>
     </div>
-    <blockquote className="m-0 line-clamp-3 text-small text-muted-foreground">{loc.text}</blockquote>
+    <blockquote className="m-0 line-clamp-3 text-small text-muted-foreground">{loc.quote}</blockquote>
   </div>
 );
 

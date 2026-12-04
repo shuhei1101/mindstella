@@ -24,7 +24,7 @@ export type RecordTextProps = {
 };
 
 /** 押す要素の中のマーカーのフォーカスを受ける祖先（行のボタン・検索の結果の `option`・リンク） */
-const MARKER_HOST = "button, [role='option'], a";
+const MARKER_HOST = "button, [role='option'], a, .mdmark-view-card";
 
 /** 読み上げの説明の文（タイトル・ID・種類・状態） */
 const describeTarget = (target: RecordIdTarget): string => [`${target.title}（${target.id}）`, target.kindLabel, target.status].filter((value) => value !== undefined).join(" ");
@@ -59,26 +59,32 @@ export const RecordText = ({ text, mode, lookup, onOpen, descriptionId, tooltip 
     setTip(null);
   };
 
-  // マーカーはフォーカスを受けないため、行のボタン（検索の結果は option）にフォーカスしたとき、行の中の最初の ID のツールチップを出す
+  // マーカーはフォーカスを受けないため、行のボタン（検索の結果は option、ボードは <mdmark-view> のカード）にフォーカスしたとき、行の中の最初の ID のツールチップを出す
+  // ボードのカードの中身は描いた後に <mdmark-view> のカードへ移るため、フォーカスは document で受け、受けた要素がマーカーを含むかで判定する
   const firstTarget = found[0]?.target ?? null;
   useEffect(() => {
     const marker = firstMarker.current;
-    const host = marker?.closest<HTMLElement>(MARKER_HOST) ?? null;
-    if (mode !== "marker" || !tooltip || marker === null || host === null || firstTarget === null) return undefined;
-    const onFocus = (): void => {
+    if (mode !== "marker" || !tooltip || marker === null || firstTarget === null) return undefined;
+    // 行の中に記録の文字が並ぶとき（カードのタイトルと関係する項目のタイトル）は、行の最初のマーカーを持つものだけが出す
+    const isHost = (element: EventTarget | null): boolean =>
+      element instanceof Element && element.matches(MARKER_HOST) && element.querySelector("[data-record-id]") === marker;
+    const showFirst = (): void => {
       const entry = tipEntryOf(firstTarget);
       setTip(entry === null ? null : { anchor: marker, entry });
     };
-    const onBlur = (): void => {
-      setTip(null);
+    const onFocusIn = (event: FocusEvent): void => {
+      if (isHost(event.target)) showFirst();
     };
-    host.addEventListener("focus", onFocus);
-    host.addEventListener("blur", onBlur);
+    const onFocusOut = (event: FocusEvent): void => {
+      if (isHost(event.target)) setTip(null);
+    };
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("focusout", onFocusOut);
     // 描く前にフォーカスを受けていた行のボタンにも出す
-    if (document.activeElement === host) onFocus();
+    if (isHost(document.activeElement)) showFirst();
     return () => {
-      host.removeEventListener("focus", onFocus);
-      host.removeEventListener("blur", onBlur);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("focusout", onFocusOut);
     };
   }, [mode, tooltip, firstTarget]);
 

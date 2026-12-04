@@ -33,7 +33,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
       - name: make_workspace
-        description: 資料 A-1 と、A-1 の本文の 5 行目を指すレビュー中のコメント C-1 を持つワークスペース
+        description: 資料 A-1 と、A-1 の本文の 5 行目の文を選んだ箇所を持つレビュー中のコメント C-1 を持つワークスペース
         notes: '`{loc: null}`'
     flow: |-
       ```mermaid

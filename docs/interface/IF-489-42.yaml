@@ -203,9 +203,9 @@ constraints:
   - item: 呼ぶ間隔
     constraint: 画面は入力が止まってから待って 1 回呼ぶ（待ちの長さはモジュール構成で決める）。パネルを閉じるときは待たずに呼ぶ
   - item: 向けた先の同じさ
-    constraint: '`target` と `loc`（`kind`・`start`・`end`・`key`・`text` の全て）が同じものか、`thread` が同じものを同じ向けた先として上書きする。スレッドの返信の下書きはクローズのスレッドへも保つ（戻したときに入力欄へ戻す）'
+    constraint: '`target` と `loc`（`kind`・`key`・`quote`・`prefix`・`suffix` の全て）が同じものか、`thread` が同じものを同じ向けた先として上書きする。スレッドの返信の下書きはクローズのスレッドへも保つ（戻したときに入力欄へ戻す）'
   - item: 本文の上限
-    constraint: '`body` と `loc.text` は 10000 文字。リクエストの本文は 128KiB まで読み、超えたら読まずに 400'
+    constraint: '`body` と `loc.quote` は 10000 文字、`loc.prefix`・`loc.suffix` は 32 文字。リクエストの本文は 128KiB まで読み、超えたら読まずに 400'
     decided_by: NFR-489-1#requirements[送信の本文の長さ]
   - item: 送信元の確認
     constraint: 『コメントをまとめて送信する』と同じ

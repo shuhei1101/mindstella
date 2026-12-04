@@ -6,6 +6,7 @@ import {
   hasUnseen,
   isBlockedReply,
   itemThreadCount,
+  mdmarkCommentsOf,
   pendingThreads,
   reviewLabel,
   threadCounts,
@@ -143,5 +144,35 @@ describe("itemThreadCount", () => {
     const pending = [item({ id: "C-1", target: "D-1" }), item({ id: "C-2", target: "D-1", thread: "TH-1" }), item({ id: "C-3", target: "D-1", choice: { key: "A" } })];
     // 実行・検証
     expect(itemThreadCount({ threads, pending, id })).toBe(expected);
+  });
+});
+
+describe("mdmarkCommentsOf", () => {
+  /** D-1 の本文への C-1・D-1 の title への C-2・D-2 の本文への C-3 と、D-1 の本文への TH-1 */
+  const bodyLoc = { kind: "body" as const, quote: "言い換えたい文", prefix: "前の文。", suffix: "後ろの文。" };
+  const items = [
+    item({ id: "C-1", target: "D-1", loc: bodyLoc, body: "ここを言い換える" }),
+    item({ id: "C-2", target: "D-1", loc: { kind: "value", key: "title", quote: "題", prefix: "", suffix: "" }, body: "題を変える" }),
+    item({ id: "C-3", target: "D-2", loc: bodyLoc, body: "別の項目" }),
+  ];
+  const threads = [thread({ id: "TH-1", target: "D-1", loc: bodyLoc, posts: [post({ id: "TH-1-1", body: "最初の書き込み" }), post({ id: "TH-1-2", body: "返信" })] })];
+
+  // その箇所のコメントだけを並べる（正常系）
+  test("mdmark_comments_of", () => {
+    // 実行
+    const result = mdmarkCommentsOf({ id: "D-1", key: null, items, threads });
+    // 検証
+    expect(result).toEqual([
+      { id: "C-1", quote: "言い換えたい文", prefix: "前の文。", suffix: "後ろの文。", body: "ここを言い換える" },
+      { id: "TH-1", quote: "言い換えたい文", prefix: "前の文。", suffix: "後ろの文。", body: "最初の書き込み" },
+    ]);
+  });
+
+  // 値のキーで絞る（正常系）
+  test("mdmark_comments_of_when_value", () => {
+    // 実行
+    const result = mdmarkCommentsOf({ id: "D-1", key: "title", items, threads });
+    // 検証
+    expect(result.map((comment) => comment.id)).toEqual(["C-2"]);
   });
 });

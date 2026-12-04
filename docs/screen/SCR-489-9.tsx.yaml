@@ -98,7 +98,7 @@ elements:
   - name: 行の箇所
     kind: label
     position: 書き込みの行
-    description: 箇所の名前（「本文 {行} 行目」かキーの見出し）と選んだ文の引用（3 行まで）
+    description: 箇所の名前（本文の箇所は「本文」、値の箇所はキーの見出し）と選んだ文（`quote`）の引用（3 行まで）
     io: 表示
     visible_when: 書き込みが箇所を持つ
     source: items[].loc

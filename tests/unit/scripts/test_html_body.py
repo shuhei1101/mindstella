@@ -124,3 +124,20 @@ def test_text_of_lines(source: str, start: int, end: int, expected: str) -> None
     text = html_body.text_of_lines(source, start, end)
     # 検証
     assert _squash(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("exclude_code", "expected"),
+    [
+        pytest.param(False, "値はtimeoutで決まるa=1", id="keep_code"),
+        pytest.param(True, "値はで決まる", id="exclude_code"),
+    ],
+)
+def test_text_of_lines_when_code(exclude_code: bool, expected: str) -> None:
+    """`exclude_code` が真のときだけ、行内のコードとコードブロックの文を除外する（正常系）。"""
+    # 準備
+    source = "<p>値は <code>timeout</code> で決まる</p>\n<pre>a = 1</pre>\n"
+    # 実行
+    text = html_body.text_of_lines(source, 1, 2, exclude_code=exclude_code)
+    # 検証
+    assert _squash(text) == expected

@@ -73,4 +73,5 @@ components:
     container: frontend/src/shared/components/send-form.tsx
 notes:
   単体テスト: 同じフォルダの `send-form.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  箇所のチップ: 箇所のチップは `locationLabel`（モジュール構成『records』）の名前と `loc.quote` を出す。ストーリーの箇所を持つ状態の `loc` を `{kind, key, quote, prefix, suffix}` にする
 visibility: internal

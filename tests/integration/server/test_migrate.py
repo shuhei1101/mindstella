@@ -29,12 +29,16 @@ from workspace_fixtures import (
 
 from .fixture_types import (
     CallTool,
+    MakeComment,
+    MakeDraft,
     MakeItem,
     MakeLegacyWorkspace,
     MakeSubmission,
     MakeThread,
     MakeWorkspace,
     SnapshotTree,
+    WriteComments,
+    WriteDrafts,
     WriteSubmissions,
     WriteThreads,
 )
@@ -1095,6 +1099,7 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 6, "call", True),
         ("v0.14.0", 7, "call", True),
         ("v0.14.0", 8, "call", True),
+        ("v0.14.0", 9, "call", True),
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"
@@ -1114,6 +1119,75 @@ def test_normal_when_markdown_bodies_renamed(
     ) == "どこからも指されない本文\n"
     assert not (root / "docs" / "X-1.md").exists()
     assert not (records / "docs").exists()
+    # もう一度当てても、ワークスペースが変わらない
+    after = snapshot_tree(root)
+    again = _migrate(root)
+    assert again.error is None, again.text
+    assert snapshot_tree(root) == after
+
+
+def test_normal_when_loc_to_quote(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    make_draft: MakeDraft,
+    make_thread: MakeThread,
+    write_comments: WriteComments,
+    write_drafts: WriteDrafts,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    snapshot_tree: SnapshotTree,
+) -> None:
+    """v0.14.0 の手順で、コメント・下書き・スレッドの箇所を選んだ文と前後の文字の形式へ移す（正常系）。"""
+    # 準備
+    option_b = {"key": "B", "content": "案 B", "cons": "数が多いと長い"}
+    root = make_workspace(
+        make_item("D-1", options=[option_b]),
+        make_item("A-1", body="docs/A-1.md"),
+        bodies={"A-1.md": "前の文。\n- **言い換えたい**文\n後ろの文。\n"},
+        legacy_bodies=True,
+    )
+    body_loc = {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"}
+    write_comments(
+        root,
+        make_comment("C-1", target="A-1", loc=body_loc),
+        make_comment("C-2", target="D-1", loc={"kind": "value", "key": "options[B].cons", "text": "多いと"}),
+    )
+    write_drafts(root, make_draft(target="A-1", loc=body_loc))
+    write_threads(
+        root,
+        make_thread("TH-1", target="A-1", loc={"kind": "body", "start": 9, "end": 9, "text": "消えた文"}),
+    )
+    (root / RECORD_DIR / VERSION_FILE).write_text("v0.13.0\n", encoding="utf-8")
+    # 実行
+    result = _migrate(root)
+    # 検証
+    assert result.error is None, result.text
+    assert result.data is not None
+    assert [
+        (step["op"], step["destructive"])
+        for step in result.data["steps"]
+        if (step["version"], step["index"]) == ("v0.14.0", 9)
+    ] == [("call", True)]
+    quoted = {"kind": "body", "quote": "言い換えたい文", "prefix": "前の文。", "suffix": "後ろの文。"}
+    comments = _read_items(root, "comments.yaml")
+    assert comments[0]["loc"] == quoted
+    assert comments[1]["loc"] == {
+        "kind": "value",
+        "key": "options[B].cons",
+        "quote": "多いと",
+        "prefix": "数が",
+        "suffix": "長い",
+    }
+    assert _read_items(root, "drafts.yaml")[0]["loc"] == quoted
+    assert _read_items(root, "threads.yaml")[0]["loc"] == {
+        "kind": "body",
+        "quote": "消えた文",
+        "prefix": "",
+        "suffix": "",
+    }
+    # ワークスペースの全ての YAML がスキーマに合う
+    assert call_tool("check", workspace=str(root)).data["problems"] == []
     # もう一度当てても、ワークスペースが変わらない
     after = snapshot_tree(root)
     again = _migrate(root)
@@ -1389,6 +1463,9 @@ RENAME_SOURCE_CONFIG_INDEX = 7
 # v0.14.0 の steps.yaml の choice_notes_to_threads の番号（1 始まり）
 CHOICE_NOTES_TO_THREADS_INDEX = 8
 
+# v0.14.0 の steps.yaml の loc_to_quote の番号（1 始まり）
+LOC_TO_QUOTE_INDEX = 9
+
 
 def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Path:
     """配信の設定を旧名 `dev-docs.yaml` で持ち、v0.14.0 の手順を 6 つ当て終えたワークスペースを作る。"""
@@ -1414,10 +1491,11 @@ def test_normal_when_source_config_renamed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8 つ目の手順を当てる
+    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8・9 つ目の手順を当てる
     assert [(step["version"], step["index"], step["op"]) for step in result.data["steps"]] == [
         (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call"),
         (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
+        (PLUGIN_VERSION, LOC_TO_QUOTE_INDEX, "call"),
     ]
     assert (records / "project-index.yaml").read_bytes() == before_config
     assert not (records / "dev-docs.yaml").exists()
@@ -1481,7 +1559,8 @@ def test_normal_when_choice_notes_moved_to_threads(
     assert result.error is None, result.text
     assert result.data is not None
     assert [(step["version"], step["index"], step["op"]) for step in result.data["steps"]] == [
-        (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call")
+        (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
+        (PLUGIN_VERSION, LOC_TO_QUOTE_INDEX, "call"),
     ]
     decisions = {item["id"]: item for item in _read_decisions(root)}
     assert decisions["D-1"]["user_choice"] == {"key": "B", "at": noted_at}

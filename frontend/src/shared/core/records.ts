@@ -2,7 +2,7 @@
 import type { MdmarkSettings } from "@/shared/adapters/libraries";
 import type { Preset } from "@/shared/core/presets";
 
-export type Location = { kind: "body" | "value"; start?: number; end?: number; key?: string; text: string };
+export type Location = { kind: "body" | "value"; key?: string; quote: string; prefix: string; suffix: string };
 
 /** 項目の種類（`mindmap-data` のキー） */
 export type Kind = "decisions" | "tasks" | "research" | "docs" | "terms" | "notes" | "logs";
@@ -437,13 +437,9 @@ const VALUE_HEADINGS: Record<string, string> = {
 /** 案の中のキー（`options[C].cons`）の形 */
 const OPTION_KEY = /^options\[([^\]]+)\]\.(\w+)$/;
 
-/** 箇所を画面に出す名前にする。本文は行（範囲は「〜」でつなぐ）、値は詳細パネルがそのキーに出す見出し（案の中は「案 {key} の{見出し}」） */
+/** 箇所を画面に出す名前にする。本文は「本文」、値は詳細パネルがそのキーに出す見出し（案の中は「案 {key} の{見出し}」） */
 export const locationLabel = (loc: Location): string => {
-  if (loc.kind === "body") {
-    const start = loc.start ?? 0;
-    const end = loc.end ?? start;
-    return start === end ? `本文 ${start} 行目` : `本文 ${start}〜${end} 行目`;
-  }
+  if (loc.kind === "body") return "本文";
   const key = loc.key ?? "";
   const option = OPTION_KEY.exec(key);
   // 案の中の値: 案の記号と見出し

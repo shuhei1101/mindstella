@@ -18,6 +18,9 @@ VOID_TAGS = frozenset(
 # 中身の文を描いた文に入れない要素
 HIDDEN_TEXT_TAGS = frozenset({"style", "script", "template", "title"})
 
+# コメントの箇所の文に入れない要素（mdmark の `<mdmark-comments>` と同じくコードの中）
+CODE_TAGS = frozenset({"pre", "code"})
+
 # 行のマーカーを追加しない要素（文書の外枠と、描いた文を持たない要素）
 UNMARKED_TAGS = frozenset({"html", "head", "body", "meta", "link", "base"}) | HIDDEN_TEXT_TAGS
 
@@ -25,9 +28,10 @@ UNMARKED_TAGS = frozenset({"html", "head", "body", "meta", "link", "base"}) | HI
 class _Collector(HTMLParser):
     """開きタグの位置と、描いた文の断片を、原文の行つきで集める。"""
 
-    def __init__(self) -> None:
-        """集める入れ物を空にして、文字参照を文字に戻す設定で始める。"""
+    def __init__(self, *, hidden_tags: frozenset[str] = HIDDEN_TEXT_TAGS) -> None:
+        """集める入れ物を空にして、文字参照を文字に戻す設定で始める。`hidden_tags` の中身の文は集めない。"""
         super().__init__(convert_charrefs=True)
+        self._hidden_tags = hidden_tags
         # (タグ名の直後の原文の位置, 中身が始まる行)
         self.marks: list[tuple[int, int]] = []
         # marks と同じ並びの、要素が閉じる行
@@ -59,7 +63,7 @@ class _Collector(HTMLParser):
         line, column = self.getpos()
         raw = self.get_starttag_text() or ""
         start_line = line + raw.count("\n")
-        if tag in HIDDEN_TEXT_TAGS and not empty:
+        if tag in self._hidden_tags and not empty:
             self._hidden_depth += 1
         mark_index: int | None = None
         # 文書の外枠と描いた文を持たない要素にはマーカーを付けない
@@ -82,7 +86,7 @@ class _Collector(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         """描いた文に出ない要素の終わりで深さを戻し、同じタグ名の要素までを閉じタグの行で閉じる。"""
-        if tag in HIDDEN_TEXT_TAGS and self._hidden_depth > 0:
+        if tag in self._hidden_tags and self._hidden_depth > 0:
             self._hidden_depth -= 1
         # 積み上げを上からたどって、同じタグ名の最も内側の要素を探す
         position = next(
@@ -119,9 +123,9 @@ def mark_lines(source: str) -> str:
     return "".join(pieces)
 
 
-def text_of_lines(source: str, start: int, end: int) -> str:
-    """原文の `start`〜`end` 行（1 始まり）にある、描いた文に出る文を改行でつないで返却する。"""
-    collector = _Collector()
+def text_of_lines(source: str, start: int, end: int, *, exclude_code: bool = False) -> str:
+    """原文の `start`〜`end` 行（1 始まり）にある、描いた文に出る文を改行でつないで返却する。`exclude_code` が真ならコードの中の文も除外する。"""
+    collector = _Collector(hidden_tags=HIDDEN_TEXT_TAGS | CODE_TAGS if exclude_code else HIDDEN_TEXT_TAGS)
     collector.collect(source)
     lines: list[str] = []
     for first_line, data in collector.texts:

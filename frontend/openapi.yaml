@@ -639,13 +639,13 @@ components:
           items: { type: string }
     Loc:
       type: object
-      required: [kind]
+      required: [kind, quote, prefix, suffix]
       properties:
         kind: { type: string, enum: [body, value] }
-        start: { type: integer }
-        end: { type: integer }
         key: { type: string }
-        text: { type: string }
+        quote: { type: string }
+        prefix: { type: string }
+        suffix: { type: string }
     Choice:
       type: object
       required: [key]

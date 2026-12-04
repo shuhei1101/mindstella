@@ -394,7 +394,7 @@ functions:
       - name: test_add_comment_when_location_and_no_target
         case: 正常
         summary: 箇所を持つコメントと項目を指さないコメントを溜める
-        condition: '`parametrize`: A-1 の本文の 2 行目の `loc` / `body` だけ'
+        condition: '`parametrize`: A-1 の本文の文の `loc` / `body` だけ'
         mock: '`now`'
         expected: 前者は渡した `loc` を持ち、後者は `target`・`loc` を持たない（ファイルにもキーが無い）
       - name: test_add_comment_when_restore
@@ -617,7 +617,7 @@ functions:
       - name: test_save_draft
         case: 正常
         summary: 向けた先ごとに上書きする
-        condition: 'D-1 への下書き「案 A に」と、D-1 の本文の 2 行目への下書き。`{target: D-1, body: 案 B も見たい}`'
+        condition: 'D-1 への下書き「案 A に」と、D-1 の本文の文への下書き。`{target: D-1, body: 案 B も見たい}`'
         mock: '`now`'
         expected: '`drafts.yaml` が 2 件で、箇所を持たない D-1 の本文が `案 B も見たい`、箇所を持つ方は呼ぶ前と同じ'
       - name: test_save_draft_when_empty
@@ -711,7 +711,7 @@ functions:
       - name: test_send_comments
         case: 正常
         summary: チェックしたものだけを溜めた順に送信し、新規スレッドの作成
-        condition: 'D-1・A-1、C-1（D-1）・C-2（A-1 の本文の 2 行目）・C-3（項目を指さない）。`{ids: [C-2, C-1]}`'
+        condition: 'D-1・A-1、C-1（D-1）・C-2（A-1 の本文の文）・C-3（項目を指さない）。`{ids: [C-2, C-1]}`'
         mock: '`now`'
         expected: '`items` が C-1 → TH-1・TH-1-1、C-2 → TH-2・TH-2-1。`threads.yaml` がオープンの TH-1（D-1）・TH-2（A-1・`loc` あり）で書き込みが `comment` を持ち、`comments.yaml` が C-3 だけ'
       - name: test_send_comments_when_reply
@@ -730,7 +730,7 @@ functions:
       - name: test_send_comments_when_stale
         case: 異常
         summary: 送信できないコメントを全て返し、何も送信しない
-        condition: 'クローズの TH-2。C-1（D-1）・C-2（3 行の本文の 5 行目）・C-3（消えた D-9）・C-4（`thread: TH-2`）・C-5（`thread: TH-9`）で `{ids: [C-1, C-2, C-3, C-4, C-5]}`'
+        condition: 'クローズの TH-2。C-1（D-1）・C-2（本文に無い文を `quote` にした D-1 の本文）・C-3（消えた D-9）・C-4（`thread: TH-2`）・C-5（`thread: TH-9`）で `{ids: [C-1, C-2, C-3, C-4, C-5]}`'
         mock: なし
         expected: '`CommentConflictError` の `stale` が C-2・C-3・C-4・C-5 の順で理由が空でない（C-4 の理由に `クローズ`）。`threads.yaml`・`comments.yaml` が呼ぶ前と同じ'
         exception: 送信できない書き込みがある
@@ -851,9 +851,9 @@ functions:
       - name: test_send_now_when_conflict
         case: 異常
         summary: 向けた先が無いか送信できない
-        condition: '`parametrize`: `{target: D-9, body: x}` / クローズの TH-1 へ `{thread: TH-1, body: x}` / `{thread: TH-9, body: x}` / 3 行の本文の D-1 へ 5 行目の `loc`'
+        condition: '`parametrize`: `{target: D-9, body: x}` / クローズの TH-1 へ `{thread: TH-1, body: x}` / `{thread: TH-9, body: x}` / 本文に無い文を `quote` にした D-1 への `loc`'
         mock: なし
-        expected: '`CommentConflictError`（メッセージに `D-9` / `クローズ` / `TH-9` / 行数）。`threads.yaml` が呼ぶ前と同じ'
+        expected: '`CommentConflictError`（メッセージに `D-9` / `クローズ` / `TH-9` / `本文`）。`threads.yaml` が呼ぶ前と同じ'
         exception: 送信できない向けた先
   - name: _parse_comment_input
     title: コメントの入力の確かめ

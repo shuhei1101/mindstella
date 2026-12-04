@@ -284,6 +284,45 @@ functions:
         condition: D-1 へのオープンとクローズのスレッド、D-2 へのスレッド、D-1 への新規スレッドと返信と案の選択を指定する。`id` は D-1 / D-3
         mock: なし
         expected: 3 / 0
+  - name: mdmarkCommentsOf
+    title: 箇所に付けるコメント
+    kind: 関数
+    container: frontend/src/shared/core/comments.ts
+    usecase: 項目へコメントする
+    summary: 'レビュー中のコメントとスレッドのうち、その項目のその箇所（`key` が `null` なら `kind: body`、それ以外は `kind: value` で `key` が等しい）の `loc` を持つものを、`<mdmark-comments>` の `comments`（`id`・`quote`・`prefix`・`suffix`・`body`）にする。レビュー中のコメントは `body`、スレッドは最初の書き込みの本文を `body` にし、レビュー中のコメントを溜めた順、続けてスレッドを ID の順に並べる'
+    args:
+      - name: id
+        type: string
+        required: true
+        description: 開いている項目の ID
+      - name: key
+        type: string | null
+        required: true
+        description: 値のキーのパス。本文は `null`
+      - name: items
+        type: readonly ReviewItem[]
+        required: true
+        description: レビュー中の書き込み
+      - name: threads
+        type: readonly Thread[]
+        required: true
+        description: スレッド
+    returns:
+      type: MdmarkComment[]
+      description: 箇所に付けるコメント（モジュール構成『mdmark-elements』）
+    unit_tests:
+      - name: test_mdmark_comments_of
+        case: 正常
+        summary: その箇所のコメントだけを並べる
+        condition: 'D-1 の本文への C-1、D-1 の `title` への C-2、D-2 の本文への C-3、D-1 の本文への TH-1。`id: D-1`・`key: null`'
+        mock: なし
+        expected: C-1・TH-1 の順で、TH-1 の `body` が最初の書き込みの本文
+      - name: test_mdmark_comments_of_when_value
+        case: 正常
+        summary: 値のキーで絞る
+        condition: '同じ記録で `id: D-1`・`key: title`'
+        mock: なし
+        expected: C-2 だけ
 notes:
   単体テスト: 同じフォルダの `comments.test.ts` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal

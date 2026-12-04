@@ -25,7 +25,7 @@ def test_board_is_default(page: Page, spa_preview: str) -> None:
     """既定はボードで、状態の列にカードを並べる（正常系）。"""
     open_spa(page, spa_preview, "?tab=decisions")
     expect(page.get_by_role("button", name="ボード", exact=True)).to_have_attribute("aria-pressed", "true")
-    expect(page.get_by_role("region", name="未決定")).to_contain_text("記録の形")
+    expect(page.get_by_role("list", name="未決定")).to_contain_text("記録の形")
 
 
 def test_table_sort(page: Page, spa_preview: str) -> None:
@@ -93,7 +93,7 @@ def test_board_visible(page: Page, spa_preview: str) -> None:
     # 準備・実行
     open_spa(page, spa_preview, "?tab=decisions&view=board")
     # 検証
-    expect(page.get_by_role("region", name="未決定")).to_contain_text("記録の形")
+    expect(page.get_by_role("list", name="未決定")).to_contain_text("記録の形")
     expect(page.get_by_role("table")).to_have_count(0)
 
 
@@ -236,11 +236,11 @@ def test_removed_band_visible(page: Page, write_removed_preview: WriteReviewPrev
 
 
 def test_add_button_label(page: Page, spa_preview: str) -> None:
-    """項目を追加のボタンの文言は「項目を追加」（正常系）。"""
+    """項目を追加のボタンはアイコンだけで、読み上げの名前に種類を持ち、ツールチップは「項目追加」（正常系）。"""
     # 準備・実行
     open_spa(page, spa_preview, "?tab=decisions")
     # 検証
-    expect(page.get_by_role("button", name="検討事項の項目を追加")).to_have_text("項目追加")
+    expect(page.get_by_role("button", name="検討事項の項目を追加")).to_have_attribute("title", "項目追加")
 
 
 def test_add_button_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
@@ -330,7 +330,9 @@ def _dated_items(make_item: MakeItem) -> tuple[dict[str, object], ...]:
 
 def _column_ids(page: Page) -> list[str]:
     """「未決定」の列のカードの ID を並び順に返却する。"""
-    return page.get_by_role("region", name="未決定").locator("[data-card]").evaluate_all("cards => cards.map((card) => card.dataset.card)")
+    cards = page.get_by_role("list", name="未決定").locator("[data-card]")
+    expect(cards.first).to_be_visible()
+    return cards.evaluate_all("cards => cards.map((card) => card.dataset.card)")
 
 
 def test_board_card_sort_default(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -371,13 +373,13 @@ def test_card_title_id_markers(page: Page, write_preview: WritePreview, make_ite
     url = write_preview(make_item("D-1", title=TARGET_TITLE, status="未決定"), make_item("D-2", title=LINKED_TITLE, status="未決定"))
     open_spa(page, url, "?tab=decisions&view=board")
     card = page.locator("[data-card='D-2']")
-    marker = card.locator("button[data-id] [data-record-id='D-1']")
+    marker = card.locator("[data-id] [data-record-id='D-1']")
     # 実行
     marker.hover()
     # 検証
     expect(card.locator("[data-record-id='D-99'], a")).to_have_count(0)
     assert_tip(page)
-    assert_described(page, card.locator("button[data-id]"))
+    assert_described(page, card.locator("[data-id]"))
     marker.click()
     expect(page).to_have_url(re.compile(r"id=D-2"))
 
@@ -389,7 +391,7 @@ MISSING_DESCRIBED_JS = """(roots) => roots
   .filter((id) => document.getElementById(id) === null)"""
 
 
-@pytest.mark.parametrize(("view", "selector"), [("board", "[data-card] button[data-id]"), ("table", "table")])
+@pytest.mark.parametrize(("view", "selector"), [("board", "[data-card] [data-id]"), ("table", "table")])
 def test_titles_without_ids_pass_aria_valid_attr_value(page: Page, write_preview: WritePreview, make_item: MakeItem, view: str, selector: str) -> None:
     """記録にある ID を持たないタイトルのカード・行も、`aria-describedby` が文書にある説明の要素を指す（正常系）。"""
     # 準備

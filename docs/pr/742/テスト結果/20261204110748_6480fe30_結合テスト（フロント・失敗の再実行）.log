@@ -1,0 +1,54 @@
+$ python3 -m pytest -p no:cacheprovider --basetemp=/tmp/it742/bt32 "tests/integration/preview/test_spa_open.py::test_normal_when_media_played_while_recording" "tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height"
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-preview-mdmark-part-elements
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 3 items
+
+tests/integration/preview/test_spa_open.py ..F                           [100%]
+
+=================================== FAILURES ===================================
+____________ test_normal_when_doc_keeps_page_height[chromium-w390] _____________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7cce689f1260>
+make_item = <function make_item.<locals>._make at 0x7cce689f27a0>
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x7cce689504d0>>
+page = <Page url='http://127.0.0.1:20004/w/mindstella-workspace-14f1ad/?tab=docs&id=A-1'>
+width = 390
+
+    @pytest.mark.parametrize("width", [pytest.param(1280, id="w1280"), pytest.param(390, id="w390")])
+    def test_normal_when_doc_keeps_page_height(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page, width: int) -> None:
+        """本文の長い資料を開いても画面の全体は縦にスクロールせず、本文の区画の中だけがスクロールする（正常系）。"""
+        # 準備
+        body = "\n\n".join(f"段落 {number}" for number in range(1, 121)) + "\n\n最後の段落\n"
+        root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": body})
+        served = call_tool("preview_url", workspace=str(root))
+        assert served.data is not None
+        page.set_viewport_size({"width": width, "height": 800})
+        open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+        region = page.get_by_role("region", name="詳細の本文")
+        # 本文を最後の段落まで描き終えてからスクロールする
+        region.get_by_text("最後の段落", exact=True).wait_for(state="attached")
+        # 実行
+        region.evaluate("e => { e.scrollTop = e.scrollHeight; }")
+        # 検証
+        assert page.evaluate("document.scrollingElement.scrollHeight <= document.scrollingElement.clientHeight")
+        assert page.locator("header").evaluate("e => e.getBoundingClientRect().top") == 0
+>       expect(region.get_by_text("最後の段落", exact=True)).to_be_in_viewport()
+E       AssertionError: Locator expected to be in viewport
+E       Actual value: viewport ratio 0 
+E       Call log:
+E         - Expect "to_be_in_viewport" with timeout 5000ms
+E         - waiting for get_by_role("region", name="詳細の本文").get_by_text("最後の段落", exact=True)
+E           14 × locator resolved to <p data-line-start="241">最後の段落</p>
+E              - unexpected value "viewport ratio 0"
+E       
+E       Aria snapshot:
+E       - paragraph: 最後の段落
+
+tests/integration/preview/test_spa_open.py:436: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_doc_keeps_page_height[chromium-w390]
+========================= 1 failed, 2 passed in 27.17s =========================

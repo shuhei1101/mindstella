@@ -137,13 +137,13 @@ def test_typing(open_story: OpenStory) -> None:
 
 
 def test_with_body_location(open_story: OpenStory) -> None:
-    """本文の箇所を添えた。入力欄の上に「本文 3 行目」と選んだ文を出し、× で除外できる（正常系）。"""
+    """本文の箇所を添えた。入力欄の上に「本文」と選んだ文を出し、× で除外できる（正常系）。"""
     # 準備・実行
     page = open_story("shared-sendform--with-body-location")
     # 検証
     assert page.inner_text("form label") == "A-005 へのコメント"
-    assert page.inner_text("[id$='-loc'] span") == "本文 3 行目"
-    assert page.inner_text("[id$='-loc'] blockquote") == "受け取る人へ渡す形"
+    assert page.inner_text("[id$='-loc'] span") == "本文"
+    assert page.inner_text("[id$='-loc'] blockquote") == "受け取る人へ渡す構造"
     assert page.get_by_role("button", name="箇所を解除").count() == 1
     # 添えた箇所は入力欄の説明として、結果の前に指す
     loc_id = page.get_attribute("[id$='-loc']", "id")
@@ -243,7 +243,7 @@ def test_failed_detail(open_story: OpenStory) -> None:
     assert page.input_value("textarea") == "ここは言い換える"
     assert (
         page.inner_text("form [role=status]")
-        == "レビューに追加できませんでした。選んだ文が本文の 3 行目にありません"
+        == "レビューに追加できませんでした。選んだ文が本文にありません"
     )
     assert page.get_by_role("button", name="本文をコピー").count() == 0
 

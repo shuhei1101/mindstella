@@ -1,6 +1,6 @@
 id: CMP-649-1
 title: 項目のカード
-lead: ボードの列に並べる項目 1 件のカード。タイトル・種類などの文字・マーカーと、押して絞り込めるタグを出し、タグ以外の所を押すと詳細を開く。
+lead: ボード（`<mdmark-view>`）の `renderCard` が返却する、項目 1 件のカードの中身。タイトル・種類などの文字・マーカーと、押して絞り込めるタグを出す。カードの枠・選択中の表示・押して詳細を開く操作は `<mdmark-view>` が持つ。
 implementation: frontend/src/shared/components/board.tsx#ItemCard
 story: Shared/ItemCard
 test_file: tests/integration/storybook_react/test_item_card_stories.py
@@ -21,10 +21,6 @@ args:
     type: 配列
     required: true
     description: 関係する項目の ID
-  - name: selected
-    type: 真偽値
-    required: true
-    description: 詳細パネルで開いている項目か。真のとき枠と背景で選択中を示す
   - name: marks
     type: オブジェクト
     required: false
@@ -60,10 +56,6 @@ args:
     default: なし（マーカーを出さない）
     description: 利用者が案を選んだ検討事項の ID。この項目の ID を含むとき、カードの一番下の行のコメントのマーカーの前に部品『案の選択のマーカー』を配置する
 events:
-  - name: 詳細を開く
-    when: タグ以外のカードの所を押したとき
-    value: '`onOpen(id)`（項目の ID。`data-id`）'
-    description: 使う側が詳細パネルを開く
   - name: タグの選択
     when: カードのタグを押したとき（`onSelectTag` を指定したときだけタグを並べる）
     value: '`onSelectTag(name)`（タグの名前。`data-tag`）'
@@ -74,12 +66,11 @@ events:
     description: 使う側がお気に入りに登録・解除する。詳細は開かない
 states:
   - name: SelectableTags
-    description: タグを押せるカード。タグを押すと `onSelectTag` だけが呼ばれ、カードのタグ以外の所を押すと `onOpen` が呼ばれる。カードの外枠は div で、ボタンの入れ子は無い
+    description: タグを押せるカード。タグを押すと `onSelectTag` だけが呼ばれ、`<mdmark-view>` の `mdmark-item-click` は送信されない。中身の外枠は div で、ボタンの入れ子は無い
   - name: SelectableTagsSelected
-    description: 開いている項目のカード。タグを押せるまま、枠（`--mark`）と背景（`--row-selected`。`--mark` を 14% 混ぜた面）で選択中を示す
-    args:
-      - name: selected
-        value: 'true'
+    description: 開いている項目のカード。`<mdmark-view>` が付ける選択中の枠線と `aria-current="true"` の中で、タグを押せるまま中身を変えない
+    notes:
+      見せ方: '`<mdmark-view>` の中に描き、`selected` にこの項目の ID を指定する'
   - name: Default
     description: '`onSelectTag` を指定しないカード。タグを並べない'
   - name: WithComments
@@ -88,18 +79,20 @@ states:
       - name: comments
         value: '{T-1: 3}'
   - name: SelectedWithComments
-    description: 開いている、コメントのある項目のカード。選択中の枠と背景がほかのカードと見分けられ、右下のコメントのマーカーの色は変えない
+    description: 開いている、コメントのある項目のカード。`<mdmark-view>` の選択中の枠線の中で、右下のコメントのマーカーの色は変えない
     args:
       - name: comments
         value: '{T-1: 3}'
-      - name: selected
-        value: 'true'
+    notes:
+      見せ方: '`<mdmark-view>` の中に描き、`selected` にこの項目の ID を指定する'
   - name: Dates
     description: 作成の後に更新した項目のカード。種類・状態の文字の行の次に「作成 {日時}　更新 {日時}」を出す
   - name: DatesNarrow
     description: 列の幅 240px。日時は「作成 {日時}」と「更新 {日時}」の組ごとに折り返し、カードの外へはみ出さない
   - name: TitleIdMarkers
-    description: タイトルに記録にある D-1 と記録に無い D-99、関係する項目のタイトルに D-1 を持つカード。D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す。押すとカードを押したときと同じく詳細を開く
+    description: タイトルに記録にある D-1 と記録に無い D-99、関係する項目のタイトルに D-1 を持つカード。D-1 は点線の下線のマーカーにし、乗せるとタイトルと状態のツールチップを出す。押すとカードを押したときと同じく `mdmark-item-click` で詳細を開く。カードに Tab でフォーカスすると D-1 のツールチップを出す
+    notes:
+      見せ方: '`<mdmark-view>` の中に描き、`selected` は指定しない'
   - name: FavoriteOff
     description: お気に入りに登録していないカード。右上に線だけの星を出す
     args:
@@ -137,11 +130,9 @@ uses:
   - component: CMP-756-1#
     how: 案の選択のマーカー。カードの一番下の行のコメントのマーカーの前に配置する
 accessibility:
-  - カードの外枠は `div` にし、タイトルを `button` にして、その押せる範囲をカード全体へ広げる。タグのボタンをタイトルのボタンより前面に置き、ボタンを入れ子にしない
-  - 開いている項目のタイトルに `aria-current="true"` を付ける
-  - タイトルにフォーカスがあるとき、カードの外枠に輪郭を出す
-  - 外枠に `data-card={ID}`、タイトルのボタンに `data-id={ID}` を付ける。タイトルの文字は `button[data-id]` で、カードの中のマーカーは `[data-card]` で引く
-  - タイトルと関係する項目のタイトルの中の ID はマーカーにし、カードの中にフォーカスできる要素を増やさない。タイトルのボタンにフォーカスしたとき、`aria-describedby` で ID の項目・スレッドのタイトルと状態を読み上げ、ツールチップを出す
+  - カードのフォーカス・Enter での押下・選択中の `aria-current="true"` は `<mdmark-view>` が持ち、中身はタイトルを `button` にしない。タグと星のボタンだけを中身のフォーカスできる要素にし、ボタンを入れ子にしない
+  - 中身の外枠に `data-card={ID}`、タイトルの要素に `data-id={ID}` を付ける。タイトルの文字は `[data-id]` で、カードの中のマーカーは `[data-card]` で引く
+  - タイトルと関係する項目のタイトルの中の ID はマーカーにし、カードの中にフォーカスできる要素を増やさない。ID の項目・スレッドのタイトルと状態は、タイトルの要素の `aria-describedby` で読み上げ、カードにフォーカスしたときにツールチップを出す
 refs:
   - IF-489-70#
 visibility: internal

@@ -8,8 +8,8 @@ import type { LocKind } from './locKind';
 
 export interface Loc {
   kind: LocKind;
-  start?: number;
-  end?: number;
   key?: string;
-  text?: string;
+  quote: string;
+  prefix: string;
+  suffix: string;
 }

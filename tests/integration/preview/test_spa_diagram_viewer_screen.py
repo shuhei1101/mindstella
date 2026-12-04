@@ -10,14 +10,39 @@ from preview_fixture_types import WritePreview, WriteReviewPreview
 from preview_spa_helpers import open_spa
 from workspace_fixtures import MakeItem
 
-# 図が窓の中央にあるとみなす差（px）
-CENTER_TOLERANCE_PX = 16
+# 図の拡大の窓の内側の余白と枠線（px。`<mdmark-map>` の下端から窓の下端まで）
+WINDOW_PADDING_PX = 17
+
+# 要素の位置を比べるときに許可するずれ（px。小数の丸め）
+BOX_TOLERANCE_PX = 2
+
+# mdmark の map の倍率のボタン（文字が倍率）
+ZOOM_SELECTOR = "mdmark-map .mdmark-diagram-zoom"
+
+# mdmark の map の図を動かす領域
+VIEWPORT_SELECTOR = "mdmark-map .mdmark-diagram-viewport"
+
+# ドラッグで動かす前に拡大するホイールの量（px。負の値で拡大）
+ZOOM_IN_WHEEL_PX = -600
+
+# 背景をドラッグする量（px）
+DRAG_PX = 40
+
+# fixture `viewer` の図（`;` で区切る 1 行の書き方）と、そのノードの数
+ONE_LINE_DIAGRAM = "```mermaid\nflowchart LR; A-->B\n```\n"
+ONE_LINE_NODES = 2
+
+# 図のノード
+NODE_SELECTOR = "mdmark-map .mdmark-diagram-node"
+
+# 縦に長い図（20 個のノードを上から下へつなぐ）
+TALL_DIAGRAM = "```mermaid\nflowchart TB\n" + "\n".join(f"  N{index}[手順 {index}] --> N{index + 1}[手順 {index + 1}]" for index in range(1, 20)) + "\n```\n"
 
 
 @pytest.fixture
 def viewer(page: Page, write_preview: WritePreview, make_item: MakeItem) -> Locator:
     """本文の図を拡大して開き、図の拡大のモーダルを返却する。"""
-    url = write_preview(make_item("D-1", title="図", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": "```mermaid\nflowchart LR; A-->B\n```\n"})
+    url = write_preview(make_item("D-1", title="図", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": ONE_LINE_DIAGRAM})
     open_spa(page, url, "?tab=decisions&id=D-1")
     page.locator(".mermaid svg").wait_for()
     page.get_by_role("button", name="図を拡大表示").click()
@@ -25,13 +50,34 @@ def viewer(page: Page, write_preview: WritePreview, make_item: MakeItem) -> Loca
 
 
 def test_fits_on_open(viewer: Locator) -> None:
-    """開いた直後に窓へ収まる大きさで中央に配置する（正常系）。"""
-    expect(viewer.locator(".font-mono")).not_to_have_text("100%")
-    box = viewer.locator(".select-text svg").bounding_box()
+    """開いた直後に `<mdmark-map>` を窓の高さいっぱいに広げ、本文の図のノードを全て描いて倍率を出す（正常系）。"""
+    # 準備・実行・検証
+    expect(viewer.locator(NODE_SELECTOR)).to_have_count(ONE_LINE_NODES)
+    expect(viewer.locator(ZOOM_SELECTOR)).to_have_text(re.compile(r"^\d+%$"))
     frame = viewer.bounding_box()
-    assert box is not None
+    box = viewer.locator("mdmark-map").bounding_box()
     assert frame is not None
-    assert abs((box["x"] + box["width"] / 2) - (frame["x"] + frame["width"] / 2)) < CENTER_TOLERANCE_PX
+    assert box is not None
+    assert (frame["y"] + frame["height"]) - (box["y"] + box["height"]) <= WINDOW_PADDING_PX + BOX_TOLERANCE_PX
+
+
+def test_fits_on_open_when_tall(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """縦に長い図は、縦に送らずに全てのノードが窓の中に収まる倍率で描く（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1", title="図", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": TALL_DIAGRAM})
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    page.locator(".mermaid svg").wait_for(timeout=DIAGRAM_TIMEOUT_MS)
+    # 実行
+    page.get_by_role("button", name="図を拡大表示").click()
+    dialog = page.get_by_role("dialog", name="図の拡大")
+    nodes = dialog.locator(NODE_SELECTOR)
+    expect(nodes).to_have_count(20)
+    # 検証
+    area = dialog.locator(VIEWPORT_SELECTOR).bounding_box()
+    assert area is not None
+    for box in nodes.evaluate_all("nodes => nodes.map((node) => { const r = node.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; })"):
+        assert box["top"] >= area["y"] - BOX_TOLERANCE_PX
+        assert box["bottom"] <= area["y"] + area["height"] + BOX_TOLERANCE_PX
 
 
 def test_raw_shows_source(viewer: Locator) -> None:
@@ -114,7 +160,7 @@ def test_window_margin_when_narrow(page: Page, write_preview: WritePreview, make
 
 
 def test_diff_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
-    """差分の表示の間で図の記法が変わったときは、図に差分の色を付け、窓の下端に凡例を並べる（正常系）。"""
+    """差分の表示の間で図の記法が変わったときは、mdmark が図に差分の色を付けて凡例を並べ、詳細パネルの凡例は重ねない（正常系）。"""
     # 準備
     url, _ = write_history_preview()
     open_spa(page, url, "?tab=decisions&id=D-1&diff=V-2")
@@ -123,15 +169,17 @@ def test_diff_visible(page: Page, write_history_preview: WriteReviewPreview) -> 
     page.get_by_role("button", name="図を拡大表示").click()
     dialog = page.get_by_role("dialog", name="図の拡大")
     # 検証
-    expect(dialog.locator("svg g.df-n-add")).to_have_count(1)
-    expect(dialog.locator(".df-legend")).to_have_count(1)
+    expect(dialog.locator("mdmark-map .mdmark-diagram-node.map-change-added")).to_have_count(1)
+    expect(dialog.locator("mdmark-map .mdmark-diagram-legend-change")).not_to_have_count(0)
+    expect(dialog.locator(".df-legend")).to_have_count(0)
 
 
 def test_diff_hidden(viewer: Locator) -> None:
-    """差分の表示でないときは、図の差分の色と凡例を出さない（正常系）。"""
+    """差分の表示でないときは、図の差分の色と差分の凡例を出さない（正常系）。"""
     # 準備・実行・検証
-    expect(viewer.locator("svg g.df-n-add, svg g.df-n-chg")).to_have_count(0)
-    expect(viewer.locator(".df-legend")).to_have_count(0)
+    expect(viewer.locator(NODE_SELECTOR)).to_have_count(ONE_LINE_NODES)
+    expect(viewer.locator(".map-change-added, .map-change-removed")).to_have_count(0)
+    expect(viewer.locator(".mdmark-diagram-legend-change, .df-legend")).to_have_count(0)
 
 
 def test_raw_label(viewer: Locator) -> None:
@@ -161,15 +209,15 @@ def test_source_visible(viewer: Locator) -> None:
     raw.click()
     # 検証
     expect(region).to_have_count(0)
-    expect(viewer.locator(".select-text svg")).to_be_visible()
+    expect(viewer.locator(NODE_SELECTOR)).to_have_count(ONE_LINE_NODES)
 
 
-# 倍率の表示を数で返却する
-_PERCENT_JS = """(dialog) => parseInt(dialog.querySelector('.font-mono').textContent, 10)"""
+# 倍率のボタンの文字を数で返却する
+_PERCENT_JS = """(dialog) => parseInt(dialog.querySelector('mdmark-map .mdmark-diagram-zoom').textContent, 10)"""
 
-# 図の配置先の左上（px）を返却する
+# 図を載せる要素の左上（px）を返却する
 _STAGE_JS = """(dialog) => {
-    const box = dialog.querySelector('.select-text').getBoundingClientRect();
+    const box = dialog.querySelector('mdmark-map .mdmark-diagram-stage').getBoundingClientRect();
     return { x: box.left, y: box.top };
 }"""
 
@@ -177,37 +225,47 @@ _STAGE_JS = """(dialog) => {
 def test_wheel_zooms(page: Page, viewer: Locator) -> None:
     """図の上でホイールを回すと拡大し、逆に回すと縮小する（正常系）。"""
     # 準備
-    expect(viewer.locator(".font-mono")).to_have_text(re.compile(r"\d+%"))
+    expect(viewer.locator(ZOOM_SELECTOR)).to_have_text(re.compile(r"\d+%"))
     before = viewer.evaluate(_PERCENT_JS)
-    box = viewer.locator(".select-text").bounding_box()
+    box = viewer.locator(VIEWPORT_SELECTOR).bounding_box()
     assert box is not None
     page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
     # 実行
     page.mouse.wheel(0, -300)
-    page.wait_for_function(f"document.querySelector('[role=dialog] .font-mono').textContent !== '{before}%'")
+    page.wait_for_function(f"parseInt(document.querySelector('{ZOOM_SELECTOR}').textContent, 10) > {before}")
     zoomed_in = viewer.evaluate(_PERCENT_JS)
     page.mouse.wheel(0, 600)
-    page.wait_for_function(f"parseInt(document.querySelector('[role=dialog] .font-mono').textContent, 10) < {zoomed_in}")
+    page.wait_for_function(f"parseInt(document.querySelector('{ZOOM_SELECTOR}').textContent, 10) < {zoomed_in}")
     # 検証
     assert zoomed_in > before
     assert viewer.evaluate(_PERCENT_JS) < zoomed_in
 
 
-def test_background_drag_moves(page: Page, viewer: Locator) -> None:
-    """背景をドラッグすると図が動く（正常系）。"""
-    # 準備
-    canvas = viewer.locator(".cursor-grab").bounding_box()
-    assert canvas is not None
+def test_background_drag_moves(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """拡大して窓からはみ出した図は、背景をドラッグすると動く（正常系）。"""
+    # 準備（全体が窓に収まる間は動かさないため、縦に長い図をホイールで拡大してから動かす）
+    url = write_preview(make_item("D-1", title="図", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": TALL_DIAGRAM})
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    page.locator(".mermaid svg").wait_for(timeout=DIAGRAM_TIMEOUT_MS)
+    page.get_by_role("button", name="図を拡大表示").click()
+    viewer = page.get_by_role("dialog", name="図の拡大")
+    expect(viewer.locator("mdmark-map .mdmark-diagram-node")).to_have_count(20)
+    area = viewer.locator(VIEWPORT_SELECTOR).bounding_box()
+    assert area is not None
+    page.mouse.move(area["x"] + area["width"] / 2, area["y"] + area["height"] / 2)
+    page.mouse.wheel(0, ZOOM_IN_WHEEL_PX)
+    expect(viewer.locator(ZOOM_SELECTOR)).not_to_have_text("100%")
     before = viewer.evaluate(_STAGE_JS)
-    # 実行（図の外部の背景の左上の隅を押して動かす）
-    page.mouse.move(canvas["x"] + 8, canvas["y"] + 8)
+    # 実行（図の外部の背景の左下を押して上へ動かす）
+    start_x = area["x"] + 16
+    start_y = area["y"] + area["height"] - 32
+    page.mouse.move(start_x, start_y)
     page.mouse.down()
-    page.mouse.move(canvas["x"] + 88, canvas["y"] + 48, steps=5)
+    page.mouse.move(start_x, start_y - DRAG_PX, steps=5)
     page.mouse.up()
     after = viewer.evaluate(_STAGE_JS)
     # 検証
-    assert abs(after["x"] - before["x"] - 80) <= 2
-    assert abs(after["y"] - before["y"] - 40) <= 2
+    assert abs(after["y"] - before["y"] + DRAG_PX) <= BOX_TOLERANCE_PX
 
 
 def test_escape_closes(page: Page, viewer: Locator) -> None:

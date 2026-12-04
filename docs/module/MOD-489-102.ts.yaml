@@ -216,6 +216,109 @@ functions:
     returns:
       type: () => void
       description: 戻す関数
+  - name: selectionLocation
+    title: 選択の箇所
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 選んだ箇所へコメントする
+    summary: '本文・値の欄の選択から箇所を作る。選択と同じ本文の要素（値の欄は `[data-key]`、本文は `.md`）の、コードの中（`pre`・`code`）を除いた描いた文字から、選んだ文字（前後の空白を除く）を `quote`、その前と後ろの `CONTEXT_CHARS` 文字まで（`prefix` は前の空白、`suffix` は後ろの空白を除く）を `prefix`・`suffix` にし、選択が `[data-key]` の中なら `kind: value` とそのキー、それ以外は `kind: body` にする。空の選択・コードの中だけの選択・値の欄をまたぐ選択は `null`。コードの中を数えないのは mdmark の `<mdmark-comments>`（`COMMENT_EXCLUDED`）と同じ文字にするため'
+    args:
+      - name: range
+        type: Range
+        required: true
+        description: 選択の範囲
+    returns:
+      type: Location | null
+      description: 箇所
+    unit_tests:
+      - name: test_selection_location
+        case: 正常
+        summary: 本文の選択の前後の文字を取る
+        condition: '`.md` の `<p>前の文。言い換えたい文後ろの文。</p>` の「言い換えたい文」を選ぶ'
+        mock: なし
+        expected: '`{kind: body, quote: 言い換えたい文, prefix: 前の文。, suffix: 後ろの文。}`'
+      - name: test_selection_location_when_value
+        case: 正常
+        summary: 値の欄の選択はキーを持つ
+        condition: '`[data-key="options[B].cons"]` の `数が多いと長い` の「多いと」を選ぶ'
+        mock: なし
+        expected: '`{kind: value, key: options[B].cons, quote: 多いと, prefix: 数が, suffix: 長い}`'
+      - name: test_selection_location_when_across_values
+        case: 正常
+        summary: 値の欄をまたぐ選択は箇所にしない
+        condition: '`[data-key=title]` から `[data-key=lead]` まで選ぶ'
+        mock: なし
+        expected: '`null`'
+      - name: test_selection_location_when_code
+        case: 正常
+        summary: 前後の文字と選んだ文字にコードの中の文字を数えない
+        condition: '`.md` の `<p>設定は <code>timeout</code> の値で決まる。</p><pre>a = 1</pre>` で「timeout の値」を選ぶ / `pre` の中の「a = 1」を選ぶ'
+        mock: なし
+        expected: '`{kind: body, quote: の値, prefix: "設定は  ", suffix: で決まる。}` / `null`'
+  - name: htmlSelectionLocation
+    title: HTML の本文の選択の箇所
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 選んだ箇所へコメントする
+    summary: 'HTML の本文の枠の中の選択から `kind: body` の箇所を作る。枠の文書の `body` の、コードの中を除いた描いた文字から `selectionLocation` と同じく `quote`・`prefix`・`suffix` を取る。空の選択・コードの中だけの選択は `null`'
+    args:
+      - name: range
+        type: Range
+        required: true
+        description: 枠の文書の選択の範囲
+    returns:
+      type: Location | null
+      description: 箇所
+    unit_tests:
+      - name: test_html_selection_location
+        case: 正常
+        summary: 枠の中の選択の前後の文字を取る
+        condition: 枠の文書の `<p>前の文。</p><p>言い<b>換え</b>たい文</p>` の「言い換えたい文」を選ぶ
+        mock: なし
+        expected: '`{kind: body, quote: 言い換えたい文, prefix: 前の文。, suffix: ""}`'
+  - name: findQuoteRange
+    title: 箇所の範囲
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: コメントを選んで送信する
+    summary: '`root` のコードの中（`pre`・`code`）を除いた描いた文字から箇所の `Range` を探す。`prefix`・`quote`・`suffix` をつないだ文字が見つかればその中の `quote` の範囲、見つからなければ `quote` がちょうど 1 か所だけ現れるときその範囲を返却する。比べる前に両方から空白を除外する（サーバーの『レビュー中のコメントの追加』の「箇所の確認」と同じ探し方）'
+    args:
+      - name: root
+        type: Node
+        required: true
+        description: 探す範囲の要素
+      - name: loc
+        type: Location
+        required: true
+        description: 箇所
+    returns:
+      type: Range | null
+      description: '`quote` の範囲。決まらなければ `null`'
+    unit_tests:
+      - name: test_find_quote_range
+        case: 正常
+        summary: 前後の文字で同じ文のどれかを決める
+        condition: '`<p>同じ文</p><p>間の文</p><p>同じ文</p>` へ `{quote: 同じ文, prefix: 同じ文間の文, suffix: ""}`'
+        mock: なし
+        expected: 3 つ目の段落の文字の範囲
+      - name: test_find_quote_range_when_unique
+        case: 正常
+        summary: 前後の文字が合わなくても 1 か所なら決める
+        condition: '`<p>書き直した前の文。言い換えたい文</p>` へ `{quote: 言い換えたい文, prefix: 前の文。, suffix: 後ろの文。}`'
+        mock: なし
+        expected: 「言い換えたい文」の範囲
+      - name: test_find_quote_range_when_ambiguous
+        case: 正常
+        summary: 決まらなければ範囲を返却しない
+        condition: '`<p>同じ文</p><p>同じ文</p>` へ `{quote: 同じ文, prefix: 無い文, suffix: ""}` / 本文に無い `quote`'
+        mock: なし
+        expected: どちらも `null`
+      - name: test_find_quote_range_when_code
+        case: 正常
+        summary: コードの中の文字を数えずに前後の文字と照らす
+        condition: '`<p>設定は <code>timeout</code> の値で決まる。</p><p>後も値で決まる。</p>` へ `{quote: 値で決まる, prefix: "設定は  の", suffix: ""}`'
+        mock: なし
+        expected: 1 つ目の段落の「値で決まる」の範囲
 notes:
   単体テスト: 同じフォルダの `body-links.test.ts` に置く（knowledge の規約『フォルダ構成』）
   原文の差分の指定: '`renderMarkdown` が取り出し元（`diffSource`）を渡して描くとき（「原文の差分」）は、`mount` の引数に `diffMode: "open"` に加えて `diffControls: false` を渡し、mdmark の「変更表示」のボタンとリビジョンを選ぶ欄を配置させない（『プレビューを開く』の制約「描画のライブラリ」）。`RenderOptions` の型に `diffControls?: false` を加える。単体テストは `renderMarkdown` に `test_render_markdown_when_diff_source`（取り出し元を渡すと `mount` の引数に `diffMode: open` と `diffControls: false` がある）を追加する'
@@ -225,4 +328,15 @@ notes:
   外部のリンク: '`renderMarkdown` は mdmark の `mount` の直後に `markExternalLinks(root)` を呼ぶ。`root` の中の `a[href]` のうち、`href` が `#` で始まらず、`new URL(href, location.href)` のスキームが `http:`・`https:` で、その `origin` が `location.origin` と異なるものに `target="_blank"`・`rel="noopener noreferrer"` を付ける（解決できない `href` は変えない）。サーバーの配信の本文・値の欄・スレッドの書き込みはどれも `renderMarkdown` を通る。配る書き出しは `renderMarkdown` を通らないため、『doc-export』が埋め込むスクリプトで同じ判定をする（#708。『プレビューを開く』の制約「外部のリンク」）。単体テスト `test_mark_external_links`（別のオリジン・同じオリジン・`#id=D-1`・`#見出し` のリンクのうち、別のオリジンだけが `target` と `rel` を持つ）を追加する'
   右側の目次: '`renderMarkdown` の `options` に `sideToc?: boolean` を加え、真のときだけ `config.features` の `side-toc` をオンにする（`MDMARK_FEATURES` の既定はオフのまま。値の欄・スレッドの書き込みは指定しない）。単体テスト `test_render_markdown_when_side_toc`（`sideToc: true` で `mount` の `config.features` の `side-toc` が真、指定しなければ偽）を追加する'
   表のセルの中の動画・音声の再生のボタン: 'mdmark は表のセルの中の動画・音声を再生のボタン（`button.mdmark-media-open`）にし、ファイルのパスを `data-media-src`、動画のサムネイルを `data-media-poster` に持たせる。押すと mdmark が `data-media-src` の値を `src` にした `video`・`audio` を持つ再生のダイアログ（`dialog.mdmark-media-modal`）を描いた本文の要素の中へ追加する。`FILE_SOURCE_SELECTORS` に `{selector: "[data-media-src]", attr: "data-media-src"}`・`{selector: "[data-media-poster]", attr: "data-media-poster"}` を加え、`resolveFileSources` が `src`・`poster` と同じ判定で置き換える（サムネイルの `img` は既存の `img[src]` で置き換わる）。`watchEmbedFailures` は、処理 1 で再生のボタンの `data-media-src` の値も置き換える前に `data-embed-path` へ記録し、処理 2 で `data-embed-path` を持たない要素の失敗のうち、再生のダイアログの中の `video`・`audio` の失敗を受けて、その `src` と `data-media-src` が同じ再生のボタンを本文から探し、そのボタンの `data-embed-path` を本文のパスにして、ボタンの後ろに警告を 1 つだけ配置する（ダイアログを閉じても警告は残す。インターフェース定義『プレビューを開く』の制約「本文のファイルのパス」。#767）。単体テスト `test_resolve_file_sources_when_media_opener`（相対パスの `data-media-src`・`data-media-poster` を持つボタンと、`https:` の `data-media-src` を持つボタンで、`location` を `http://127.0.0.1:8784/w/mindstella-x-1/` にすると、相対パスだけが `/w/mindstella-x-1/files/a.mp4`・`/w/mindstella-x-1/files/a.png` になる）と `test_watch_embed_failures_when_media_opener`（`data-media-src` が `files/a.mp4` のボタンを持つ本文で、ボタンと同じ `src` の `video` を持つ `dialog.mdmark-media-modal` を本文へ追加し、`fetch` が 404 を返して `video` に `error` を 2 回送る。ボタンの後ろに `missing` の警告が 1 つで、本文のパスが `files/a.mp4`）を追加する'
+  再利用と新規作成の判定（箇所の範囲）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `findQuoteRange`（描いた文字から箇所の範囲を探す） | quote・prefix・Range・locate・findStart | mdmark の `<mdmark-comments>` の `locateComments`・`findStart` | 別途新規作成する。mdmark の関数は公開の API に無く、mindstella から呼べない |
 visibility: internal
+constants:
+  - name: CONTEXT_CHARS
+    title: 前後の文字数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 選んだ箇所へコメントする
+    summary: 箇所の `prefix`・`suffix` に取る文字数の上限（mdmark の `<mdmark-comments>` と同じ）
+    value: '32'

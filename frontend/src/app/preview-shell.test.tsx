@@ -20,6 +20,9 @@ import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
+// ボードは mdmark の `<mdmark-view>` で描く
+vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
+
 // 録音を端末に残すモジュール（既定は残っている録音が無い）
 const persist = vi.hoisted(() => ({ beginPersist: vi.fn(), listPersisted: vi.fn(), loadPersistedAudio: vi.fn(), removePersisted: vi.fn() }));
 vi.mock("@/shared/adapters/voice-persist", () => persist);
@@ -55,7 +58,7 @@ describe("PreviewShell", () => {
     renderRoute("/?tab=tasks");
     // 検証
     expect(await screen.findByRole("group", { name: "表示形式" })).toBeInTheDocument();
-    expect(await screen.findByRole("button", { name: "T-1の題" })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-card="T-1"]')).not.toBeNull());
   });
 
   // id で詳細パネルを重ねる（正常系）
@@ -329,11 +332,11 @@ describe("PreviewShell", () => {
     await waitFor(() => expect(FakeEventSource.last).not.toBeNull());
     // 更新のボタンのツールチップ（読み上げから除外した要素）の文言はバーに数えない
     expect(screen.queryByText(/更新があります/, { ignore: "[aria-hidden='true'] *" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "T-2の題" })).toBeNull();
+    expect(document.querySelector('[data-card="T-2"]')).toBeNull();
     // 実行
     await userEvent.click(screen.getByRole("group", { name: "表示形式" }));
     // 検証
-    expect(await screen.findByRole("button", { name: "T-2の題" })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-card="T-2"]')).not.toBeNull());
     expect(screen.getByRole("textbox", { name: /T-1 へのコメント/ })).toHaveValue("途中まで");
     close();
   });
@@ -350,7 +353,7 @@ describe("PreviewShell", () => {
     // 実行
     act(() => FakeEventSource.last?.emit("changed"));
     // 検証
-    expect(await screen.findByRole("button", { name: "T-2の題" })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-card="T-2"]')).not.toBeNull());
     const after = screen.getByRole("textbox", { name: /T-1 へのコメント/ });
     expect(after).toBe(input);
     expect(after).toHaveValue("途中まで");
@@ -522,7 +525,7 @@ describe("PreviewShell", () => {
   test("preview_shell_when_favorite_failed", async () => {
     // 準備
     renderRoute("/?tab=tasks");
-    await screen.findByRole("button", { name: "T-1の題" });
+    await waitFor(() => expect(document.querySelector('[data-card="T-1"]')).not.toBeNull());
     vi.useFakeTimers({ shouldAdvanceTime: true });
     // 実行
     act(() => { showFavoriteFailure("書き込めません"); });

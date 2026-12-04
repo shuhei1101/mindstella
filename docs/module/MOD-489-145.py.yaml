@@ -44,6 +44,12 @@ constants:
     summary: 空要素。終わりの行を始まりの行と同じにし、開いている要素の積み上げに積まない
     value: frozenset({"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"})
     status: implemented
+  - name: CODE_TAGS
+    title: コードの要素
+    container: plugins/mindstella/skills/mindmap/scripts/html_body.py
+    usecase: 選んだ箇所へコメントする
+    summary: コメントの箇所の文に入れない要素。mdmark の `<mdmark-comments>` と同じくコードの中の文字を数えない
+    value: frozenset({"pre", "code"})
 functions:
   - name: mark_lines
     title: 行のマーカーを追加する
@@ -93,7 +99,7 @@ functions:
     usecase: 選んだ箇所へコメントする
     kind: 関数
     scope: public
-    summary: 原文の `start`〜`end` 行にある、描いた文に出る文をつないで返す
+    summary: 原文の `start`〜`end` 行にある、描いた文に出る文をつないで返す。`exclude_code` が真ならコードの中の文も除く
     status: implemented
     args:
       - name: source
@@ -111,11 +117,17 @@ functions:
         required: true
         passing: positional
         description: 終わりの行
+      - name: exclude_code
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 真ならコードの中（`CODE_TAGS`）の文も除く。コメントの箇所の照合（`check_location`）で真にする
     returns:
       type: str
-      description: その行の範囲の文の断片を改行でつないだもの（タグとコメントを外し、`HIDDEN_TEXT_TAGS` の中身を除き、文字参照を文字に戻したもの）
+      description: その行の範囲の文の断片を改行でつないだもの（タグとコメントを外し、`HIDDEN_TEXT_TAGS` の中身と、`exclude_code` が真なら `CODE_TAGS` の中身も除き、文字参照を文字に戻したもの）
     process: |-
-      1. `HTMLParser` で読み、`HIDDEN_TEXT_TAGS` の外の `handle_data` の断片を、断片の先頭の行つきで控える
+      1. `HTMLParser` で読み、`HIDDEN_TEXT_TAGS`（`exclude_code` が真なら `CODE_TAGS` も）の外の `handle_data` の断片を、断片の先頭の行つきで控える
       2. 断片を改行で分け、行が `start`〜`end` に入るものだけを改行でつなぐ
     unit_tests:
       - name: test_text_of_lines
@@ -123,5 +135,11 @@ functions:
         summary: タグをまたぐ文をつなぎ、隠れた中身と範囲の外を外す
         condition: '`parametrize`: 4 行目 `<p>言い<b>換え</b>たい文</p>` で 4〜4 / `<style>p{}</style>` の行 / コメントの行 / `&amp;` を含む行 / 範囲の外の行'
         expected: 順に `言い換えたい文` / 空 / 空 / `&` を含む / 範囲の外の文を含まない
+        mock: なし
+      - name: test_text_of_lines_when_code
+        case: 正常
+        summary: '`exclude_code` が真のときだけ、行内のコードとコードブロックの文を除く'
+        condition: '`<p>値は <code>timeout</code> で決まる</p>` と `<pre>a = 1</pre>` の 2 行で 1〜2。`parametrize`: `exclude_code` が偽 / 真'
+        expected: 空白を除いて順に `値はtimeoutで決まるa=1` / `値はで決まる`
         mock: なし
 visibility: internal

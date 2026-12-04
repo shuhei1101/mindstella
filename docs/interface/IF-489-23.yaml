@@ -96,7 +96,7 @@ response:
     description: 向けた項目のタイトル。項目に紐づかないか、項目が消えていれば `null`
   - name: items[].loc
     type: dict | None
-    description: 選んだ箇所（`kind`・`start`・`end`・`key`・`text`）。箇所を持たなければ `null`。形式は ER 図『ワークスペース』の `comments.yaml`
+    description: 選んだ箇所（`kind`・`key`・`quote`・`prefix`・`suffix`）。箇所を持たなければ `null`。形式は ER 図『ワークスペース』の `comments.yaml`
   - name: items[].body
     type: str | None
     description: 本文。案の選択は `null`

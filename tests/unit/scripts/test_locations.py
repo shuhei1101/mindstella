@@ -15,42 +15,59 @@ from fixture_types import MakeItem, MakeWorkspace
 MAX_TEXT_CHARS = 10000
 
 
+# 箇所の前後の文字の上限（mdmark の `<mdmark-comments>` と同じ）
+CONTEXT_CHARS = 32
+
+
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
         pytest.param(
-            {"kind": "body", "start": 2, "end": 3, "text": " 文 "},
-            locations.Location(kind="body", start=2, end=3, text="文"),
+            {"kind": "body", "quote": " 文 ", "prefix": "前", "suffix": ""},
+            {"kind": "body", "quote": "文", "prefix": "前", "suffix": ""},
             id="body",
         ),
         pytest.param(
-            {"kind": "value", "key": "options[B].cons", "text": "文"},
-            locations.Location(kind="value", key="options[B].cons", text="文"),
+            {"kind": "value", "key": "options[B].cons", "quote": "文", "prefix": "", "suffix": "後"},
+            {"kind": "value", "key": "options[B].cons", "quote": "文", "prefix": "", "suffix": "後"},
             id="value",
         ),
     ],
 )
-def test_parse_location(value: dict[str, Any], expected: locations.Location) -> None:
+def test_parse_location(value: dict[str, Any], expected: dict[str, Any]) -> None:
     """本文と値の箇所を読み込む（正常系）。"""
     # 実行
     result = locations.parse_location(value)
     # 検証
-    assert result == expected
+    assert result == locations.Location(**expected)
 
 
 @pytest.mark.parametrize(
     "value",
     [
         pytest.param([], id="not_object"),
-        pytest.param({"kind": "line", "text": "文"}, id="kind_unknown"),
-        pytest.param({"kind": "body", "start": 1, "text": "文"}, id="end_missing"),
-        pytest.param({"kind": "body", "start": 3, "end": 2, "text": "文"}, id="start_after_end"),
-        pytest.param({"kind": "body", "start": True, "end": 2, "text": "文"}, id="start_bool"),
-        pytest.param({"kind": "value", "text": "文"}, id="key_missing"),
-        pytest.param({"kind": "value", "key": "title", "text": "  "}, id="text_blank"),
+        pytest.param({"kind": "line", "quote": "文", "prefix": "", "suffix": ""}, id="kind_unknown"),
+        pytest.param({"kind": "value", "quote": "文", "prefix": "", "suffix": ""}, id="key_missing"),
         pytest.param(
-            {"kind": "value", "key": "title", "text": "あ" * (MAX_TEXT_CHARS + 1)}, id="text_long"
+            {"kind": "value", "key": "title", "quote": "  ", "prefix": "", "suffix": ""},
+            id="quote_blank",
         ),
+        pytest.param(
+            {
+                "kind": "value",
+                "key": "title",
+                "quote": "あ" * (MAX_TEXT_CHARS + 1),
+                "prefix": "",
+                "suffix": "",
+            },
+            id="quote_long",
+        ),
+        pytest.param({"kind": "body", "quote": "文", "suffix": ""}, id="prefix_missing"),
+        pytest.param(
+            {"kind": "body", "quote": "文", "prefix": "", "suffix": "あ" * (CONTEXT_CHARS + 1)},
+            id="suffix_long",
+        ),
+        pytest.param({"kind": "body", "start": 1, "end": 1, "text": "文"}, id="line_range"),
     ],
 )
 def test_parse_location_when_invalid(value: Any) -> None:
@@ -61,26 +78,45 @@ def test_parse_location_when_invalid(value: Any) -> None:
     assert str(exc_info.value).startswith("loc")
 
 
-def test_location_to_dict() -> None:
+@pytest.mark.parametrize(
+    "expected",
+    [
+        pytest.param(
+            {"kind": "value", "key": "title", "quote": "文", "prefix": "", "suffix": ""},
+            id="value",
+        ),
+        pytest.param(
+            {"kind": "body", "quote": "文", "prefix": "前", "suffix": "後"},
+            id="body",
+        ),
+    ],
+)
+def test_location_to_dict(expected: dict[str, Any]) -> None:
     """無いキーを書き込まない（正常系）。"""
     # 準備
-    location = locations.Location(kind="value", key="title", text="文")
+    location = locations.Location(**expected)
     # 実行
     result = locations.location_to_dict(location)
     # 検証
-    assert result == {"kind": "value", "key": "title", "text": "文"}
+    assert result == expected
 
 
 # 値の箇所を確認する検討事項の案（B だけが短所を持つ）
 OPTIONS = [
     {"key": "A", "content": "案 A"},
     {"key": "B", "content": "案 B", "cons": "数が多いと長い"},
+    {"key": "C", "content": "案 C", "cons": "設定は `timeout` の値で決まる。後も値で決まる"},
 ]
 
 
-def _body_location(start: int, end: int, text: str) -> locations.Location:
-    """本文の箇所を作る。"""
-    return locations.Location(kind="body", start=start, end=end, text=text)
+def _body_location(quote: str, prefix: str = "", suffix: str = "") -> dict[str, Any]:
+    """本文の箇所の引数を作る。"""
+    return {"kind": "body", "quote": quote, "prefix": prefix, "suffix": suffix}
+
+
+def _value_location(key: str, quote: str) -> dict[str, Any]:
+    """前後の文字を持たない値の箇所の引数を作る。"""
+    return {"kind": "value", "key": key, "quote": quote, "prefix": "", "suffix": ""}
 
 
 @pytest.mark.parametrize(
@@ -88,47 +124,63 @@ def _body_location(start: int, end: int, text: str) -> locations.Location:
     [
         pytest.param(
             "A-1",
-            "1 行目\n- **言い換えたい**文\n3 行目\n",
-            _body_location(2, 2, "言い換えたい文"),
+            "前の文。\n- **言い換えたい**文\n3 行目\n",
+            _body_location("言い換えたい文", prefix="前の文。"),
             id="list_and_bold",
         ),
         pytest.param(
             "A-1",
+            "同じ文\n間の文\n同じ文\n",
+            _body_location("同じ文", prefix="同じ文間の文"),
+            id="same_text_with_prefix",
+        ),
+        pytest.param(
+            "A-1",
+            "書き直した前の文。言い換えたい文\n",
+            _body_location("言い換えたい文", prefix="元の前の文。", suffix="後ろの文。"),
+            id="unique_quote",
+        ),
+        pytest.param(
+            "A-1",
             "1 行目\n前半の文\n後半の文\n",
-            _body_location(2, 3, "前半の文\n後半の文"),
+            _body_location("前半の文\n後半の文"),
             id="soft_break",
         ),
         pytest.param(
             "A-1",
             "| 名前 | 説明 |\n| --- | --- |\n| A | 内容 |\n",
-            _body_location(3, 3, "A 内容"),
+            _body_location("A 内容"),
             id="table_row",
         ),
-        pytest.param("A-1", "[資料](https://x)\n", _body_location(1, 1, "資料"), id="link"),
+        pytest.param("A-1", "[資料](https://x)\n", _body_location("資料"), id="link"),
         pytest.param(
             "A-1",
             "詳しくは [規約](https://e.x) を読む。\n",
-            _body_location(1, 1, "詳しくは規約を読む"),
+            _body_location("詳しくは規約を読む"),
             id="link_in_sentence",
         ),
         pytest.param(
             "A-1",
             "図は ![構成](a.png) のとおり。\n",
-            _body_location(1, 1, "図は のとおり"),
+            _body_location("図は のとおり"),
             id="image_in_sentence",
         ),
-        pytest.param("A-1", "A &amp; B\n", _body_location(1, 1, "&"), id="character_reference"),
+        pytest.param("A-1", "A &amp; B\n", _body_location("&"), id="character_reference"),
         pytest.param(
-            "D-1",
-            "",
-            locations.Location(kind="value", key="options[B].cons", text="数が多いと長い"),
-            id="option_value",
+            "D-1", "", _value_location("options[B].cons", "数が多いと長い"), id="option_value"
+        ),
+        pytest.param("D-1", "", _value_location("title", "D-1の題"), id="title_value"),
+        pytest.param(
+            "A-1",
+            "設定は `timeout` の値で決まる。\n\n```\n値で決まる\n```\n\n後の段落も値で決まる。\n",
+            _body_location("値で決まる", prefix="設定は  の"),
+            id="code_in_context",
         ),
         pytest.param(
             "D-1",
             "",
-            locations.Location(kind="value", key="title", text="D-1の題"),
-            id="title_value",
+            {"kind": "value", "key": "options[C].cons", "quote": "値で決まる", "prefix": "設定は  の", "suffix": ""},
+            id="code_in_value",
         ),
     ],
 )
@@ -137,7 +189,7 @@ def test_check_location(
     make_item: MakeItem,
     item_id: str,
     body: str,
-    location: locations.Location,
+    location: dict[str, Any],
 ) -> None:
     """書式の記号を除外して合う箇所を通す（正常系）。"""
     # 準備
@@ -147,7 +199,7 @@ def test_check_location(
     workspace = store.load_workspace(root)
     item = store.find_item(workspace, item_id).item
     # 実行
-    result = locations.check_location(workspace, item, location)
+    result = locations.check_location(workspace, item, locations.Location(**location))
     # 検証
     assert result is None
 
@@ -158,28 +210,28 @@ def test_check_location(
         pytest.param(
             "A-1",
             {"A-1.mark.md": "1 行目\n2 行目\n3 行目"},
-            _body_location(1, 5, "1 行目"),
-            "3 行",
-            id="past_last_line",
+            _body_location("存在しない文"),
+            "本文",
+            id="quote_missing",
         ),
         pytest.param(
             "A-1",
-            {"A-1.mark.md": "1 行目\n2 行目\n3 行目"},
-            _body_location(1, 1, "存在しない文"),
-            "1〜1 行目",
-            id="text_missing",
+            {"A-1.mark.md": "同じ文\n間の文\n同じ文"},
+            _body_location("同じ文", prefix="無い文", suffix="無い文"),
+            "本文",
+            id="quote_ambiguous",
         ),
         pytest.param(
             "D-1",
             None,
-            _body_location(1, 1, "文"),
+            _body_location("文"),
             "本文を持ちません",
             id="no_body",
         ),
         pytest.param(
             "D-1",
             None,
-            locations.Location(kind="value", key="options[Z].cons", text="文"),
+            _value_location("options[Z].cons", "文"),
             "options[Z].cons",
             id="key_missing",
         ),
@@ -190,7 +242,7 @@ def test_check_location_when_stale(
     make_item: MakeItem,
     item_id: str,
     bodies: dict[str, str] | None,
-    location: locations.Location,
+    location: dict[str, Any],
     expected_in_reason: str,
 ) -> None:
     """合わない箇所は理由を返却する（正常系）。"""
@@ -199,28 +251,32 @@ def test_check_location_when_stale(
     workspace = store.load_workspace(root)
     item = store.find_item(workspace, item_id).item
     # 実行
-    result = locations.check_location(workspace, item, location)
+    result = locations.check_location(workspace, item, locations.Location(**location))
     # 検証
     assert result is not None
     assert expected_in_reason in result
 
 
 # HTML の本文の箇所を確認する資料の本文（1 行目が style、2 行目がコメント、4 行目が段落）
-HTML_BODY = "<style>p { color: red }</style>\n<!-- メモ -->\n\n<p>言い<b>換え</b>たい文</p>\n"
+HTML_BODY = (
+    "<style>p { color: red }</style>\n<!-- メモ -->\n\n<p>言い<b>換え</b>たい文</p>\n<p>値は <code>timeout</code> で決まる</p>\n"
+)
 
 
 @pytest.mark.parametrize(
     ("location", "matches", "expected_in_reason"),
     [
-        pytest.param(_body_location(4, 4, "言い換えたい文"), True, "", id="rendered_text"),
-        pytest.param(_body_location(1, 1, "color"), False, "1〜1 行目", id="hidden_style"),
-        pytest.param(_body_location(4, 4, "書き直した文"), False, "4〜4 行目", id="text_missing"),
+        pytest.param(_body_location("言い換えたい文"), True, "", id="rendered_text"),
+        pytest.param(_body_location("color"), False, "", id="hidden_style"),
+        pytest.param(_body_location("timeout"), False, "本文", id="hidden_code"),
+        pytest.param(_body_location("で決まる", prefix="値は  "), True, "", id="code_in_context"),
+        pytest.param(_body_location("書き直した文"), False, "本文", id="quote_missing"),
     ],
 )
 def test_check_location_when_html_body(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    location: locations.Location,
+    location: dict[str, Any],
     matches: bool,
     expected_in_reason: str,
 ) -> None:
@@ -230,7 +286,7 @@ def test_check_location_when_html_body(
     workspace = store.load_workspace(root)
     item = store.find_item(workspace, "A-1").item
     # 実行
-    result = locations.check_location(workspace, item, location)
+    result = locations.check_location(workspace, item, locations.Location(**location))
     # 検証
     assert (result is None) is matches
     assert expected_in_reason in (result or "")
@@ -272,10 +328,12 @@ def test_normalize_selected() -> None:
         pytest.param("![図](a.png)", "", id="image"),
         pytest.param("[資料](https://x)", "資料", id="link"),
         pytest.param("A &amp; B", "A&B", id="character_reference"),
+        pytest.param("前\n```\nコード\n```\n後", "前後", id="code_block"),
+        pytest.param("設定は `timeout` の値", "設定はの値", id="inline_code"),
     ],
 )
 def test_normalize_source(markdown: str, expected: str) -> None:
-    """行頭の記号・区切りの行・フェンス・画像・リンクの括弧と URL・文字参照を除外する（正常系）。"""
+    """行頭の記号・区切りの行・コード・画像・リンクの括弧と URL・文字参照を除外する（正常系）。"""
     # 実行
     result = locations.normalize_source(markdown)
     # 検証

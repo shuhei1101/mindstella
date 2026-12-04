@@ -37,4 +37,41 @@ functions:
         condition: '`pointerType` が `mouse` の `pointerdown` の後、D-3 の `a.idref` へ `mouseover` を送信し、続けて `mouseout` を送信して閉じるまで待つ'
         mock: なし
         expected: 開いている間は `a.idref` の `aria-describedby` が `term-tip` で、閉じた後は `aria-describedby` を持たず、ツールチップの要素（`#term-tip`）も文書に無い
+  - name: applyHighlight
+    title: 示す箇所
+    kind: 関数
+    container: frontend/src/shared/core/term-tips.ts
+    usecase: コメントを選んで送信する
+    summary: コメントの一覧から開いたとき、その箇所を示す。値の箇所は `[data-key]` がキーに等しい要素の中、本文の箇所は `.md` の中（HTML の本文は枠の文書の `body` の中）で `findQuoteRange`（モジュール構成『body-links』）で範囲を探し、範囲の始まりを含む最も内側のブロックの要素に `.loc-hit` を付けて、描いた後にその要素までスクロールする。範囲が決まらなければ示さない
+    args:
+      - name: root
+        type: ParentNode
+        required: true
+        description: 詳細パネル・詳細の全画面の要素
+      - name: loc
+        type: Location
+        required: true
+        description: 示す箇所
+    returns:
+      type: void
+      description: '-'
+    unit_tests:
+      - name: test_apply_highlight
+        case: 正常
+        summary: 本文の箇所のブロックを示す
+        condition: '`.md` の 2 つの段落の 2 つ目の文へ `{kind: body, quote, prefix, suffix}`'
+        mock: なし
+        expected: 2 つ目の段落だけが `.loc-hit` を持つ
+      - name: test_apply_highlight_when_value
+        case: 正常
+        summary: 値の箇所はキーの要素の中で探す
+        condition: '`[data-key=title]` と `[data-key=lead]` が同じ文を持ち、`{kind: value, key: lead, quote: その文}`'
+        mock: なし
+        expected: '`[data-key=lead]` の中のブロックだけが `.loc-hit` を持つ'
+      - name: test_apply_highlight_when_missing
+        case: 正常
+        summary: 見つからない箇所は示さない
+        condition: 本文に無い `quote`
+        mock: なし
+        expected: '`.loc-hit` を持つ要素が無い'
 visibility: internal

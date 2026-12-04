@@ -6,16 +6,22 @@ components:
     title: 図の拡大
     kind: 画面
     usecase: 項目の詳細を読む
-    summary: 画面設計『図の拡大.tsx』の要素と操作を描く
+    summary: '画面設計『図の拡大.tsx』の要素と操作を描く。Mermaid の `source` を持つ図は、`useLibrary("mdmark")` が読み込み済みになってから `<mdmark-map>`（モジュール構成『mdmark-elements』）に `source` と `options: {wheelZoom: true, fill: true, unsupported: "mermaid", before: 変更前の source}` を指定して描く。`source` を持たない図は拡大・移動の `svg` で描く。Raw のボタンは今のとおり持つ'
     refs:
       - SCR-489-14#
     unit_tests:
       - name: test_diagram_viewer
         case: 正常
         summary: 図を大きく出す
-        condition: 図を渡す
+        condition: Mermaid の `source` と変更前の `source` を持つ図を渡す
+        mock: mdmark の差し替え
+        expected: 'モーダルの `<mdmark-map>` の `source` が図の `source`、`options` が `{wheelZoom: true, fill: true, unsupported: "mermaid", before: 変更前の source}`'
+      - name: test_diagram_viewer_when_no_source
+        case: 正常
+        summary: source を持たない図は svg で出す
+        condition: '`source` を持たない図を渡す'
         mock: なし
-        expected: モーダルに図
+        expected: モーダルに図の `svg` があり、`<mdmark-map>` が無い
       - name: test_diagram_viewer_when_outside_pressed
         case: 正常
         summary: 外側の幕を押すと閉じる

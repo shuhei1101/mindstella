@@ -1,13 +1,12 @@
 // HTML の本文のブロック。枠の文書に手を入れる
-import { HTML_LINE_ATTR, htmlLinkAction, htmlSelectionLocation } from "@/shared/core/body-links";
+import { findQuoteRange, highlightBlockOf, HTML_LINE_ATTR, htmlLinkAction, htmlSelectionLocation } from "@/shared/core/body-links";
+import type { Location } from "@/shared/core/records";
 import { h } from "@/shared/core/dom-parts";
 
-/** 枠の中で選んだ範囲（行は元の HTML の 1 始まりの行） */
+/** 枠の中で選んだ範囲 */
 export type HtmlFrameSelection = {
-  start: number;
-  end: number;
-  /** 選んだ描いた文 */
-  text: string;
+  /** 選んだ箇所 */
+  loc: Location;
   /** 選択の最初と最後の矩形に枠の位置を追加した、親の画面の座標 */
   rects: { first: DOMRect; last: DOMRect };
 };
@@ -16,7 +15,7 @@ export type HtmlFrameSelection = {
 export type HtmlBodyFrameProps = {
   /** 描く HTML。資料の本文は記録の `marked_bodies`（行のマーカーつき）、`html` のコードブロックはその中身をそのまま引き渡す */
   source: string;
-  /** 真のとき、枠の中で選んだ文を行の範囲にして `on.select` で通知する。`html` のコードブロックと配る書き出しでは偽 */
+  /** 真のとき、枠の中で選んだ文を箇所にして `on.select` で通知する。`html` のコードブロックと配る書き出しでは偽 */
   selectable?: boolean;
   /** 枠の読み上げの名前（iframe の `title`） */
   label?: string;
@@ -38,11 +37,6 @@ const MARK_ATTR = "data-df";
 /** 要素が閉じる元の HTML の行（1 始まり）の属性。サーバーが追加する */
 const HTML_LINE_END_ATTR = "data-line-end";
 
-/** 行のマーカー（` data-line="n"`・` data-line-end="n"`）を除外して、原文に戻す */
-const withoutHtmlLineMarks = (marked: string): string => {
-  return marked.replace(/ data-line(?:-end)?="\d+"/g, "");
-};
-
 /** 枠の文書の中で、行を含む最も内側の行のマーカーを持つ要素（無ければ null）。要素の範囲は、始まりの行（`data-line`）から終了の行（`data-line-end`）まで。範囲に行を含む要素のうち、文書の順で最後のもの */
 const innermostAt = ({ doc, line }: { doc: Document; line: number }): Element | null => {
   let found: Element | null = null;
@@ -55,11 +49,12 @@ const innermostAt = ({ doc, line }: { doc: Document; line: number }): Element | 
   return found;
 };
 
-/** コメントの一覧から開いたとき、枠の中でその行を含む最も内側の行のマーカーを持つ要素をマーカーの色の背景で示し、その要素が見える位置まで `scroller` を送信する。枠を描いた後に呼ぶ */
-export const highlightFrameLine = ({ frame, line, scroller }: { frame: HTMLIFrameElement; line: number; scroller: HTMLElement | null }): void => {
+/** コメントの一覧から開いたとき、枠の文書の body の中で箇所の範囲の始まりを含む最も内側のブロックをマーカーの色の背景で示し、その要素が見える位置まで `scroller` を送信する。範囲が決まらなければ示さない */
+export const highlightFrameQuote = ({ frame, loc, scroller }: { frame: HTMLIFrameElement; loc: Location; scroller: HTMLElement | null }): void => {
   const show = (): void => {
     const doc = frame.contentDocument;
-    const hit = doc === null ? null : innermostAt({ doc, line });
+    const range = doc === null ? null : findQuoteRange({ root: doc.body, loc });
+    const hit = range === null ? null : highlightBlockOf(range);
     if (doc === null || hit === null) return;
     const color = getComputedStyle(document.documentElement).getPropertyValue("--hit").trim();
     const style = doc.createElement("style");
@@ -94,20 +89,20 @@ const paintMarks = ({ doc, marks }: { doc: Document; marks: { added: number[]; c
 };
 
 /** 枠の文書で選んでいる範囲を、親の画面の座標の矩形つきの選択にする（空の選択・行のマーカーの外は null） */
-const frameSelection = ({ frame, original }: { frame: HTMLIFrameElement; original: string }): HtmlFrameSelection | null => {
+const frameSelection = (frame: HTMLIFrameElement): HtmlFrameSelection | null => {
   const selection = frame.contentWindow?.getSelection() ?? null;
   if (selection === null || selection.rangeCount === 0 || selection.isCollapsed) return null;
   const range = selection.getRangeAt(0);
-  const location = htmlSelectionLocation(range, original);
+  const location = htmlSelectionLocation(range);
   const rects = range.getClientRects();
   const first = rects[0];
   const last = rects[rects.length - 1];
-  if (location === null || location.start === undefined || location.end === undefined) return null;
+  if (location === null) return null;
   if (first === undefined || last === undefined) return null;
   const outer = frame.getBoundingClientRect();
   const shift = (rect: DOMRect): DOMRect =>
     new DOMRect(rect.left + outer.left + frame.clientLeft, rect.top + outer.top + frame.clientTop, rect.width, rect.height);
-  return { start: location.start, end: location.end, text: location.text, rects: { first: shift(first), last: shift(last) } };
+  return { loc: location, rects: { first: shift(first), last: shift(last) } };
 };
 
 /** 枠から親をたどって最初に該当する、縦にスクロールできる要素（計算した `overflow-y` が `auto` か `scroll`）。無ければ null */
@@ -179,7 +174,6 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
       style: `height:${FRAME_INITIAL_HEIGHT}px`,
     },
   }) as HTMLIFrameElement;
-  const original = selectable ? withoutHtmlLineMarks(source) : source;
   frame.addEventListener("load", () => {
     const doc = frame.contentDocument;
     if (doc === null) return;
@@ -197,7 +191,7 @@ export const htmlFrameElement = ({ source, selectable = true, label = "本文（
     // 選び終えた（空でない選択）・選びを除外した（空になった）を通知する
     let selected = false;
     const report = (): void => {
-      const selection = frameSelection({ frame, original });
+      const selection = frameSelection(frame);
       if (selection !== null) {
         selected = true;
         on?.select?.(selection);

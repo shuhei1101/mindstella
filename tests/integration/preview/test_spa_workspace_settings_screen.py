@@ -79,7 +79,7 @@ def test_table_label(page: Page, spa_preview: str) -> None:
     page.set_viewport_size({"width": 390, "height": 844})
     open_spa(page, spa_preview, "?tab=settings")
     # 検証
-    expect(page.get_by_role("table", name="関連する場所")).to_be_visible()
+    expect(page.get_by_role("group", name="関連する場所").get_by_role("table")).to_be_visible()
     expect(page.locator("[data-key=links]").get_by_role("button", name="関連する場所を追加")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
 

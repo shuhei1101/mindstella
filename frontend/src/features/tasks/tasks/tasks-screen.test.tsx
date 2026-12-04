@@ -1,8 +1,11 @@
-import { screen, within } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, test, vi } from "vitest";
 
 import { stubEdits } from "@/testing/msw/fixtures";
 import { renderRoute } from "@/testing/render";
+
+// ボードは mdmark の `<mdmark-view>` で描く
+vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
 describe("TasksScreen", () => {
   // 既定はボード（正常系）
@@ -11,7 +14,7 @@ describe("TasksScreen", () => {
     renderRoute("/?tab=tasks");
     // 検証
     expect(await screen.findByRole("heading", { level: 2, name: /進行中/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "T-1の題" })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector('[data-card="T-1"]')).toHaveTextContent("T-1の題"));
   });
 
   // 追加する項目を差し込む（正常系）

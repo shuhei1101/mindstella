@@ -1,0 +1,49 @@
+confirmations:
+  - topic: PoC 検証が不成立だったときの mdmark 側の対応の決め方
+    decision: 案 A。不足のインターフェースを mdmark のオプションの機能として追加する Issue を mdmark に起票し、#737 の依存にして、mdmark のリリース後に全ての置き換えをまとめて進める
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 748969b5
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4727237484
+  - topic: 選んだ箇所へのコメントを <mdmark-comments> へ置き換えると今の入力欄の機能が失われるときの対応
+    decision: '案 A。<mdmark-comments> が自分の入力欄を出さずに選んだ箇所をイベントで送信するオプションを mdmark に追加する。既に起票されていればそれを、無ければ起票して #737 の依存にして待つ'
+    decided_by: 返信
+    approver: shuhei1101
+    commit: 2f0800d1
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4752033908
+  - topic: 項目の値へのコメントの箇所の形式
+    decision: '案 B。値の箇所も `{kind: value, key, quote, prefix, suffix}` にし、既存の値へのコメントも移し替える'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 331db12a
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4757171817
+  - topic: ボードを <mdmark-view> へ置き換えると今のボードの機能が失われるときの対応
+    decision: 案 A。mdmark にボードの列の並び・0 件の列の文言・切り替えと絞り込みを出さない指定・狭い幅で縦に並べる指定・背景のドラッグのオプションを追加する Issue（shuhei1101/mdmark#863）を起票し、#737 の依存にして、対応後にボードも置き換える
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 033f5fcd
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4757339789
+  - topic: レビュー中の書き込みの一覧を <mdmark-comment-list> へ置き換えると今の機能が失われるときの対応
+    decision: 案 A。mdmark に行の中身の差し込み・本文の差し替え・修正をアプリの入力欄で受ける・削除した行の置き換え・quote と docId を持たないコメントのオプションを追加する Issue（shuhei1101/mdmark#864）を起票し、#737 の依存にして、対応後に置き換える
+    decided_by: 👍
+    approver: shuhei1101
+    commit: a6d5b7dc
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4757455839
+  - topic: mdmark#863・#864 の対応後もボードとレビュー中の書き込みの一覧で失われる機能の扱い
+    decision: ボードは失われる機能（列の見出しの要素・保存待ちの追加のカードの描き分け）を受け入れて `<mdmark-view>` へ置き換える。レビュー中の書き込みの一覧は mindstella の今の実装を残し、`<mdmark-comment-list>` へ置き換えない
+    decided_by: 返信
+    approver: shuhei1101
+    commit: d731d2cc
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4764391448
+  - topic: 表を <mdmark-table> へ置き換えると並べ替えの機能（決まった順の列・詳細パネルの前後の順）が失われるときの対応
+    decision: 一覧の表は <mdmark-table> へ置き換えず、mindstella の今の表を使う（案 A・B・C のどれでもなく移行しない）
+    decided_by: 返信
+    approver: shuhei1101
+    commit: fe250b1a
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4764560058
+  - topic: 図の拡大で、窓より小さい図を拡大して中央に描くか
+    decision: 案 B。<mdmark-map> の今の描き方（100%・左上）で受け入れ、拡大のボタンとホイールで大きくしてもらう
+    decided_by: 返信
+    approver: shuhei1101
+    commit: d3278f9f
+    thread: https://github.com/shuhei1101/mindstella/pull/742#discussion_r4793049388

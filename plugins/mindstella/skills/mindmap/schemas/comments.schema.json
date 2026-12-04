@@ -36,7 +36,9 @@
             "additionalProperties": false,
             "required": [
               "kind",
-              "text"
+              "quote",
+              "prefix",
+              "suffix"
             ],
             "properties": {
               "kind": {
@@ -45,55 +47,36 @@
                   "value"
                 ]
               },
-              "start": {
-                "type": "integer",
-                "minimum": 1
-              },
-              "end": {
-                "type": "integer",
-                "minimum": 1
-              },
               "key": {
                 "type": "string",
                 "minLength": 1
               },
-              "text": {
+              "quote": {
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 10000
+              },
+              "prefix": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "suffix": {
+                "type": "string",
+                "maxLength": 32
               }
             },
-            "allOf": [
-              {
-                "if": {
-                  "properties": {
-                    "kind": {
-                      "const": "body"
-                    }
-                  }
-                },
-                "then": {
-                  "required": [
-                    "start",
-                    "end"
-                  ]
-                }
-              },
-              {
-                "if": {
-                  "properties": {
-                    "kind": {
-                      "const": "value"
-                    }
-                  }
-                },
-                "then": {
-                  "required": [
-                    "key"
-                  ]
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "value"
                 }
               }
-            ]
+            },
+            "then": {
+              "required": [
+                "key"
+              ]
+            }
           },
           "body": {
             "type": "string",

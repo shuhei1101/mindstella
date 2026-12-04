@@ -48,8 +48,11 @@ DEFAULT_TIMESTAMP = "2026-10-01T00:00:00+00:00"
 # 本文の上限（非機能要件の「送信の本文の長さ」）
 MAX_BODY_CHARS = 10000
 
-# 本文の 2 行目を指す箇所（A-1 の本文 `A_BODY` の 2 行目）
-LINE2_LOC = {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"}
+# 本文の文を指す箇所（A-1 の本文 `A_BODY` の 2 行目の文）
+LINE2_LOC = {"kind": "body", "quote": "言い換えたい文", "prefix": "1 行目", "suffix": "3 行目"}
+
+# 本文に無い文を指す箇所
+MISSING_LOC = {"kind": "body", "quote": "本文に無い文", "prefix": "", "suffix": ""}
 
 # 資料 A-1 の本文
 A_BODY = "1 行目\n言い換えたい文\n3 行目"
@@ -387,7 +390,7 @@ def test_add_comment_when_restore(
         pytest.param(
             {
                 "target": "A-1",
-                "loc": {"kind": "body", "start": 1, "end": 1, "text": "本文に無い文"},
+                "loc": MISSING_LOC,
                 "body": "本文",
             },
             CommentConflictError,
@@ -857,11 +860,10 @@ def test_send_comments_when_stale(
         make_item("D-1"), make_item("A-1"), bodies={"A-1.mark.md": "1 行目\n2 行目\n3 行目"}
     )
     write_threads(root, make_thread("TH-2", status="closed"))
-    out_of_range = {"kind": "body", "start": 5, "end": 5, "text": "5 行目"}
     write_comments(
         root,
         make_comment("C-1"),
-        make_comment("C-2", target="A-1", loc=out_of_range),
+        make_comment("C-2", target="A-1", loc=MISSING_LOC),
         make_comment("C-3", target="D-9"),
         _reply_comment("C-4", "TH-2"),
         _reply_comment("C-5", "TH-9"),
@@ -1041,7 +1043,7 @@ def test_send_now_when_reply(
         pytest.param({"body": "  "}, id="blank"),
         pytest.param({"target": "D-1", "thread": "TH-1", "body": "x"}, id="target-and-thread"),
         pytest.param(
-            {"loc": {"kind": "body", "start": 1, "end": 1, "text": "x"}, "body": "x"},
+            {"loc": {"kind": "body", "quote": "x", "prefix": "", "suffix": ""}, "body": "x"},
             id="loc-only",
         ),
     ],
@@ -1067,11 +1069,11 @@ def test_send_now_when_invalid(
         pytest.param(
             {
                 "target": "A-1",
-                "loc": {"kind": "body", "start": 5, "end": 5, "text": "x"},
+                "loc": MISSING_LOC,
                 "body": "x",
             },
-            "3 行",
-            id="loc-out-of-range",
+            "本文",
+            id="loc-missing",
         ),
     ],
 )

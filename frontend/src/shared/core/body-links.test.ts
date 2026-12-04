@@ -1,6 +1,6 @@
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { embedWarning, linkBody, linkHeadings, markExternalLinks, renderMarkdown, resolveFileSources, watchEmbedFailures } from "@/shared/core/body-links";
+import { embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markExternalLinks, renderMarkdown, resolveFileSources, selectionLocation, watchEmbedFailures } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 
 // mdmark の代わりに、決定した HTML を描く（mdmark と同じ属性のフェンスのコードブロック 2 つ（1 つはバーを持つ）・属性の無い字下げのコードブロック・mermaid のコードブロック・範囲の中の pre）
@@ -339,5 +339,157 @@ describe("watchEmbedFailures", () => {
     // 検証
     expect(button?.nextElementSibling?.textContent).toBe("ファイルが見つかりません。本文のパス: files/a.mp4");
     vi.unstubAllGlobals();
+  });
+});
+
+/** `root` の描いた文字のうち、最初に現れる `text` を選んだ範囲を作る（要素をまたぐ文字も選べる） */
+const rangeOf = (root: Node, text: string): Range => {
+  const doc = root.ownerDocument ?? document;
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes: Text[] = [];
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) nodes.push(node as Text);
+  const whole = nodes.map((node) => node.data).join("");
+  const begin = whole.indexOf(text);
+  if (begin < 0) throw new Error(`本文に ${text} が無い`);
+  const finish = begin + text.length;
+  const range = doc.createRange();
+  let offset = 0;
+  for (const node of nodes) {
+    const next = offset + node.data.length;
+    if (begin >= offset && begin <= next) range.setStart(node, begin - offset);
+    if (finish >= offset && finish <= next) {
+      range.setEnd(node, finish - offset);
+      break;
+    }
+    offset = next;
+  }
+  return range;
+};
+
+describe("selectionLocation", () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  // 本文の選択の前後の文字を取る（正常系）
+  test("selection_location", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="md"><p>前の文。言い換えたい文後ろの文。</p></div>';
+    document.body.append(root);
+    // 実行
+    const result = selectionLocation(rangeOf(root, "言い換えたい文"));
+    // 検証
+    expect(result).toEqual({ kind: "body", quote: "言い換えたい文", prefix: "前の文。", suffix: "後ろの文。" });
+  });
+
+  // 値の欄の選択はキーを持つ（正常系）
+  test("selection_location_when_value", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div data-key="options[B].cons">数が多いと長い</div>';
+    document.body.append(root);
+    // 実行
+    const result = selectionLocation(rangeOf(root, "多いと"));
+    // 検証
+    expect(result).toEqual({ kind: "value", key: "options[B].cons", quote: "多いと", prefix: "数が", suffix: "長い" });
+  });
+
+  // 前後の文字と選んだ文字にコードの中の文字を数えない（正常系）
+  test("selection_location_when_code", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div class="md"><p>設定は <code>timeout</code> の値で決まる。</p><pre>a = 1</pre></div>';
+    document.body.append(root);
+    // 実行
+    const result = selectionLocation(rangeOf(root, "timeout の値"));
+    const inside = selectionLocation(rangeOf(root, "a = 1"));
+    // 検証
+    expect(result).toEqual({ kind: "body", quote: "の値", prefix: "設定は  ", suffix: "で決まる。" });
+    expect(inside).toBeNull();
+  });
+
+  // 値の欄をまたぐ選択は箇所にしない（正常系）
+  test("selection_location_when_across_values", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = '<div data-key="title">題の文</div><div data-key="lead">概要の文</div>';
+    document.body.append(root);
+    // 実行
+    const result = selectionLocation(rangeOf(root, "題の文概要の文"));
+    // 検証
+    expect(result).toBeNull();
+  });
+});
+
+describe("htmlSelectionLocation", () => {
+  // 枠の中の選択の前後の文字を取る（正常系）
+  test("html_selection_location", () => {
+    // 準備
+    const frame = document.implementation.createHTMLDocument("");
+    frame.body.innerHTML = "<p>前の文。</p><p>言い<b>換え</b>たい文</p>";
+    // 実行
+    const result = htmlSelectionLocation(rangeOf(frame.body, "言い換えたい文"));
+    // 検証
+    expect(result).toEqual({ kind: "body", quote: "言い換えたい文", prefix: "前の文。", suffix: "" });
+  });
+});
+
+describe("findQuoteRange", () => {
+  /** 段落を並べた要素を作る */
+  const paragraphs = (...texts: string[]): HTMLElement => {
+    const root = document.createElement("div");
+    for (const text of texts) {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = text;
+      root.append(paragraph);
+    }
+    return root;
+  };
+
+  // 前後の文字で同じ文のどれかを決める（正常系）
+  test("find_quote_range", () => {
+    // 準備
+    const root = paragraphs("同じ文", "間の文", "同じ文");
+    // 実行
+    const range = findQuoteRange({ root, loc: { kind: "body", quote: "同じ文", prefix: "同じ文間の文", suffix: "" } });
+    // 検証
+    expect(range?.toString()).toBe("同じ文");
+    expect(range?.startContainer.parentElement).toBe(root.children[2]);
+  });
+
+  // 前後の文字が合わなくても 1 か所なら決める（正常系）
+  test("find_quote_range_when_unique", () => {
+    // 準備
+    const root = paragraphs("書き直した前の文。言い換えたい文");
+    // 実行
+    const range = findQuoteRange({ root, loc: { kind: "body", quote: "言い換えたい文", prefix: "前の文。", suffix: "後ろの文。" } });
+    // 検証
+    expect(range?.toString()).toBe("言い換えたい文");
+  });
+
+  // コードの中の文字を数えずに前後の文字と照らす（正常系）
+  test("find_quote_range_when_code", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = "<p>設定は <code>timeout</code> の値で決まる。</p><p>後も値で決まる。</p>";
+    // 実行
+    const range = findQuoteRange({ root, loc: { kind: "body", quote: "値で決まる", prefix: "設定は  の", suffix: "" } });
+    // 検証
+    expect(range?.toString()).toBe("値で決まる");
+    expect(range?.startContainer.parentElement).toBe(root.children[0]);
+  });
+
+  // 決まらなければ範囲を返却しない（正常系）
+  test.each([
+    { name: "ambiguous", quote: "同じ文", prefix: "無い文" },
+    { name: "missing", quote: "本文に無い文", prefix: "" },
+  ])("find_quote_range_when_ambiguous: $name", ({ quote, prefix }) => {
+    // 準備
+    const root = paragraphs("同じ文", "同じ文");
+    // 実行
+    const range = findQuoteRange({ root, loc: { kind: "body", quote, prefix, suffix: "" } });
+    // 検証
+    expect(range).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- 正規表現の捕捉と描いた直後の要素を指す */
 // 描いた本文の加工（行のマーカー・図と HTML の入れ物・見出しと本文のマーカー・選んだ範囲の箇所・図の描画）
 import { getLibrary, libraryState, mdmarkMapConfig } from "@/shared/adapters/libraries";
+import { COMMENT_MATCH_IGNORE } from "@/shared/adapters/mdmark-elements";
 import { h, markupIcon } from "@/shared/core/dom-parts";
 import { RECORD_ID_PATTERN } from "@/shared/core/record-ids";
 import type { Location, RecordIndex } from "@/shared/core/records";
@@ -121,9 +122,6 @@ export const CODE_BLOCK_ATTRS: Readonly<Record<string, string>> = { tabindex: "0
 /** HTML の本文の開きタグが持つ、中身が始まる元の HTML の行（1 始まり）の属性。サーバーが追加する */
 export const HTML_LINE_ATTR = "data-line";
 
-/** 開きタグの直後の改行を、解析のときに取り除く要素 */
-const LEADING_NEWLINE_TAGS = ["PRE", "TEXTAREA", "LISTING"];
-
 /** 項目の値を描いた要素が持つ、項目のキーのパスの属性 */
 export const VALUE_KEY_ATTR = "data-key";
 
@@ -227,11 +225,6 @@ const LINE_MARK_TAGS: ReadonlySet<string> = new Set(["H1", "H2", "H3", "H4", "H5
 
 /** 開始の行の行頭の空白・引用の `>`・リストのマーカーを除いた先が、フェンス（```` ``` ```` か `~~~`）で始まる行 */
 const FENCE_LINE = /^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*(```|~~~)/;
-
-/** 改行の数を返す */
-const countNewlines = (text: string): number => {
-  return text.split("\n").length - 1;
-};
 
 /** mdmark が付けた `data-source-line`（0 始まり）を元の行の印 `data-line-start`（1 始まり。フェンスのコードは中身の最初の行）に読み替え、全ての `data-source-line` を外す。段落を持つリストの項目は中の段落が印を持つので付けない */
 const convertSourceLines = ({ root, source }: { root: HTMLElement; source: string }): void => {
@@ -428,115 +421,138 @@ export const embeddedHtmlRanges = (source: string): { open: number; close: numbe
   return ranges;
 };
 
-/** 印を持つブロックの先頭から、選択の端までにある改行（文の \n と br）の数を返す */
-const linesBefore = ({ block, node, offset }: { block: Element; node: Node; offset: number }): number => {
-  // 表の行は 1 行で、セルの間の空白の改行は数えない
-  if (block.tagName === "TR") return 0;
-  const range = document.createRange();
-  range.setStart(block, 0);
-  range.setEnd(node, offset);
-  const fragment = range.cloneContents();
-  return countNewlines(fragment.textContent ?? "") + fragment.querySelectorAll("br").length;
+/** 箇所の `prefix`・`suffix` に取る文字数の上限（mdmark の `<mdmark-comments>` と同じ） */
+export const CONTEXT_CHARS = 32;
+
+/** 箇所の文字に数えない要素（mdmark の `<mdmark-comments>` と同じくコードの中） */
+const QUOTE_EXCLUDED = "pre, code";
+
+/** `root` の中の、`QUOTE_EXCLUDED` に入らない文字のノードを順に集め、つないだ文字とノードごとの始まりの位置を返す */
+const quoteText = (root: Node): { text: string; nodes: { node: Text; start: number }[] } => {
+  const doc = root.ownerDocument ?? (root as Document);
+  const nodes: { node: Text; start: number }[] = [];
+  let text = "";
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode as Text;
+    const excluded = node.parentElement?.closest(QUOTE_EXCLUDED);
+    // 除外する要素が `root` の外の祖先なら、除外しない
+    if (excluded !== null && excluded !== undefined && root.contains(excluded)) continue;
+    nodes.push({ node, start: text.length });
+    text += node.data;
+  }
+  return { text, nodes };
 };
 
-/** 選択の端から、本文の中で印を持つ最も近いブロックを返す（本文の外なら null） */
-const lineBlock = (node: Node): Element | null => {
+/** 範囲の端を、`quoteText` の文字の中の位置にする。除外した文字のノードと要素の中の位置は、その位置より後ろで最初の文字のノードの始まりにする */
+const positionOf = (collected: ReturnType<typeof quoteText>, container: Node, offset: number): number => {
+  const hit = collected.nodes.find(({ node }) => node === container);
+  if (hit !== undefined) return hit.start + offset;
+  const doc = container.ownerDocument ?? (container as Document);
+  const point = doc.createRange();
+  point.setStart(container, offset);
+  point.collapse(true);
+  const after = collected.nodes.find(({ node }) => point.comparePoint(node, 0) > 0);
+  return after === undefined ? collected.text.length : after.start;
+};
+
+/** 選んだ範囲と、前後の文字を取る要素から、コードの中の文字を数えずに選んだ文字と前後の文字を作る。選んだ文字が空白だけなら null */
+const quoteOf = ({ range, container }: { range: Range; container: Node }): { quote: string; prefix: string; suffix: string } | null => {
+  const collected = quoteText(container);
+  let start = positionOf(collected, range.startContainer, range.startOffset);
+  let end = positionOf(collected, range.endContainer, range.endOffset);
+  // 選んだ文字の前後の空白を落とし、落とした分だけ位置をずらす
+  const raw = collected.text.slice(start, end);
+  start += raw.length - raw.trimStart().length;
+  end -= raw.length - raw.trimEnd().length;
+  // 文が空白だけ（コードの中だけの選択を含む）
+  if (end <= start) return null;
+  return {
+    quote: collected.text.slice(start, end),
+    prefix: collected.text.slice(Math.max(0, start - CONTEXT_CHARS), start).trimStart(),
+    suffix: collected.text.slice(end, end + CONTEXT_CHARS).trimEnd(),
+  };
+};
+
+/** 選択の端から、最も近い本文の要素（`.md`）を返す（無ければ null） */
+const bodyElement = (node: Node): Element | null => {
   const element = node instanceof Element ? node : node.parentElement;
-  const block = element?.closest(`[${LINE_ATTR}]`) ?? null;
-  return block?.closest(".md") ? block : null;
+  return element?.closest(".md") ?? null;
 };
 
-/** 選択の端から、本文の中で行の印（`data-html-open`）を持つ埋め込んだ HTML の範囲の要素を返す（範囲の中でなければ null） */
-const embeddedHtmlElement = (node: Node): Element | null => {
-  const element = node instanceof Element ? node : node.parentElement;
-  const range = element?.closest(`.${EMBEDDED_HTML_CLASS}[${HTML_OPEN_ATTR}]`) ?? null;
-  return range?.closest(".md") ? range : null;
-};
-
-/** 選んだ範囲を、本文なら元の Markdown の行の範囲、値ならキーのパスの箇所にする。本文と値の外・空の選択は null */
+/** 選んだ範囲を、選んだ文字と同じ本文・値の欄の前後の文字の箇所にする。値の欄の中なら値の箇所、本文の中なら本文の箇所。空の選択・本文と値の外・またぐ選択は null */
 export const selectionLocation = (range: Range): Location | null => {
   if (range.collapsed) return null;
-  const text = range.toString().trim();
-  // 文が空白だけ
-  if (text === "") return null;
   // 始点と終点が同じ値の中: 値の箇所
   const startKey = keyElement(range.startContainer);
   if (startKey !== null && startKey === keyElement(range.endContainer)) {
-    return { kind: "value", key: startKey.getAttribute(VALUE_KEY_ATTR) ?? "", text };
+    const quoted = quoteOf({ range, container: startKey });
+    return quoted === null ? null : { kind: "value", key: startKey.getAttribute(VALUE_KEY_ATTR) ?? "", ...quoted };
   }
-  const startRange = embeddedHtmlElement(range.startContainer);
-  const endRange = embeddedHtmlElement(range.endContainer);
-  const startBlock = startRange === null ? lineBlock(range.startContainer) : null;
-  const endBlock = endRange === null ? lineBlock(range.endContainer) : null;
-  // 本文の外（端が埋め込んだ HTML の範囲の中なら、範囲の印の行がある）
-  if ((startRange === null && !startBlock) || (endRange === null && !endBlock)) return null;
-  // 範囲の中の始点は範囲の始まりの印の行、終点は終わりの印の行にする。それ以外は、印を持つブロックの行に端までの改行の数を足す
-  const start =
-    startRange !== null
-      ? Number(startRange.getAttribute(HTML_OPEN_ATTR))
-      : Number(startBlock!.getAttribute(LINE_ATTR)) + linesBefore({ block: startBlock!, node: range.startContainer, offset: range.startOffset });
-  const end =
-    endRange !== null
-      ? Number(endRange.getAttribute(HTML_CLOSE_ATTR))
-      : Number(endBlock!.getAttribute(LINE_ATTR)) + linesBefore({ block: endBlock!, node: range.endContainer, offset: range.endOffset });
-  return { kind: "body", start, end, text };
+  // 始点と終点が同じ本文の中: 本文の箇所
+  const startBody = bodyElement(range.startContainer);
+  if (startKey !== null || startBody === null || startBody !== bodyElement(range.endContainer)) return null;
+  const quoted = quoteOf({ range, container: startBody });
+  return quoted === null ? null : { kind: "body", ...quoted };
 };
 
-/** 文書の順で端より前にある、行の印（`data-line`）を持つ要素のうち最も後のものを返す（無ければ null） */
-const htmlLineElement = ({ doc, node, offset }: { doc: Document; node: Node; offset: number }): Element | null => {
-  const probe = doc.createRange();
-  probe.setStart(node, offset);
-  probe.collapse(true);
-  let found: Element | null = null;
-  for (const element of doc.querySelectorAll(`[${HTML_LINE_ATTR}]`)) {
-    // 要素の先頭が端より前（端と同じ位置を含む）にあるものだけが候補
-    if (probe.comparePoint(element, 0) > 0) break;
-    found = element;
-  }
-  return found;
-};
-
-/** 行の印を持つ要素の開きタグの直後から端までにある改行（文とコメントの中の改行。`br` は数えない）の数を返す */
-const htmlLinesBefore = ({ element, node, offset }: { element: Element; node: Node; offset: number }): number => {
-  const range = element.ownerDocument.createRange();
-  range.setStart(element, 0);
-  range.setEnd(node, offset);
-  const fragment = range.cloneContents();
-  let count = countNewlines(fragment.textContent ?? "");
-  // コメントは textContent に入らないので、中の改行を足す
-  const walker = element.ownerDocument.createTreeWalker(fragment, NodeFilter.SHOW_COMMENT);
-  while (walker.nextNode()) count += countNewlines((walker.currentNode as Comment).data);
-  return count;
-};
-
-/** `pre`・`textarea`・`listing` の開きタグの直後に改行があるとき 1（その改行は解析のときに取り除かれる）を返す */
-const leadingNewlineBefore = ({ element, source }: { element: Element; source: string }): number => {
-  if (!LEADING_NEWLINE_TAGS.includes(element.tagName)) return 0;
-  const line = source.split("\n")[Number(element.getAttribute(HTML_LINE_ATTR)) - 1] ?? "";
-  return /<(?:pre|textarea|listing)\b[^>]*>\r?$/i.test(line) ? 1 : 0;
-};
-
-/** HTML の本文の枠の中で選んだ範囲を、元の HTML の行の範囲の箇所にする。空の選択・端より前に行の印を持つ要素が無い選択は null */
-export const htmlSelectionLocation = (range: Range, source: string): Location | null => {
+/** HTML の本文の枠の中で選んだ範囲を、枠の文書の `body` の前後の文字の本文の箇所にする。空の選択は null */
+export const htmlSelectionLocation = (range: Range): Location | null => {
   if (range.collapsed) return null;
-  const text = range.toString().trim();
-  // 文が空白だけ
-  if (text === "") return null;
   const doc = range.startContainer.ownerDocument ?? (range.startContainer as Document);
-  const startElement = htmlLineElement({ doc, node: range.startContainer, offset: range.startOffset });
-  const endElement = htmlLineElement({ doc, node: range.endContainer, offset: range.endOffset });
-  // 端より前に行の印を持つ要素が無い
-  if (startElement === null || endElement === null) return null;
-  const lineOfBoundary = (element: Element, node: Node, offset: number): number =>
-    Number(element.getAttribute(HTML_LINE_ATTR)) +
-    htmlLinesBefore({ element, node, offset }) +
-    leadingNewlineBefore({ element, source });
-  return {
-    kind: "body",
-    start: lineOfBoundary(startElement, range.startContainer, range.startOffset),
-    end: lineOfBoundary(endElement, range.endContainer, range.endOffset),
-    text,
-  };
+  const quoted = quoteOf({ range, container: doc.body });
+  return quoted === null ? null : { kind: "body", ...quoted };
+};
+
+/** 箇所を比べる前に除外する文字か（空白と、`<mdmark-comments>` の `matchIgnore` に指定する記号） */
+const ignoredInMatch = (char: string): boolean => /\s/.test(char) || COMMENT_MATCH_IGNORE.includes(char);
+
+/** 文字列から、箇所を比べる前に除外する文字を除外する */
+const matchText = (text: string): string => [...text].filter((char) => !ignoredInMatch(char)).join("");
+
+/** `root` の描いた文字（コードの中を除く）から箇所の範囲を探す。前後の文字と選んだ文字をつないだ文字が見つかればその中の選んだ文字の範囲、見つからなければ選んだ文字がちょうど 1 か所だけ現れるときその範囲。決まらなければ null */
+export const findQuoteRange = ({ root, loc }: { root: Node; loc: Location }): Range | null => {
+  const doc = root.ownerDocument ?? (root as Document);
+  // 除外した後の 1 文字ごとの、文字のノードとその中の位置（コードの中の文字は数えない）
+  const points: { node: Text; offset: number }[] = [];
+  let joined = "";
+  for (const { node } of quoteText(root).nodes) {
+    const data = node.data;
+    for (let offset = 0; offset < data.length; offset += 1) {
+      const char = data[offset]!;
+      if (ignoredInMatch(char)) continue;
+      points.push({ node, offset });
+      joined += char;
+    }
+  }
+  const quote = matchText(loc.quote);
+  // 選んだ文字が空
+  if (quote === "") return null;
+  const prefix = matchText(loc.prefix);
+  const withContext = joined.indexOf(prefix + quote + matchText(loc.suffix));
+  let start = withContext < 0 ? -1 : withContext + prefix.length;
+  // 前後の文字が合わない: 選んだ文字がちょうど 1 か所だけ現れるときだけ決める
+  if (start < 0) {
+    const first = joined.indexOf(quote);
+    if (first < 0 || joined.indexOf(quote, first + 1) >= 0) return null;
+    start = first;
+  }
+  const head = points[start]!;
+  const tail = points[start + quote.length - 1]!;
+  const range = doc.createRange();
+  range.setStart(head.node, head.offset);
+  range.setEnd(tail.node, tail.offset + 1);
+  return range;
+};
+
+/** 示す箇所のブロックの要素 */
+const HIGHLIGHT_BLOCKS = "p, li, td, th, dt, dd, pre, blockquote, h1, h2, h3, h4, h5, h6, figure, tr, div";
+
+/** 箇所の範囲の始まりを含む最も内側のブロックの要素を返す（無ければ null） */
+export const highlightBlockOf = (range: Range): Element | null => {
+  const start = range.startContainer;
+  const element = start instanceof Element ? start : start.parentElement;
+  return element?.closest(HIGHLIGHT_BLOCKS) ?? element;
 };
 
 /** HTML の本文の枠の中のリンクのうち、新しいタブで開く URL のスキーム（`URL` の `protocol` の形） */

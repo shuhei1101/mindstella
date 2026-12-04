@@ -142,7 +142,9 @@ const ScrollToLocated = ({ root, kind, id, signature }: { root: { current: HTMLE
     // 別の種類の画面へ移るとき、移る前の一覧が先に描き直されても依頼に触らない
     if (locating?.tab !== kind || locating.id !== id) return;
     const key = CSS.escape(locating.id);
-    root.current?.querySelector(`[data-card="${key}"], [data-id="${key}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // ボードは `<mdmark-view>` が選択中のカードに付ける `aria-current="true"`、ほかの表示形式はカードと行
+    const target = root.current?.querySelector('mdmark-view [aria-current="true"]') ?? root.current?.querySelector(`[data-card="${key}"], [data-id="${key}"]`);
+    target?.scrollIntoView({ block: "nearest", inline: "nearest" });
     useListOrderStore.getState().finishLocate();
   }, [locating, kind, id, signature, root]);
   return null;
@@ -190,6 +192,14 @@ const listOrders = ({ kind, view, sort, filtered, sorted, favorites }: { kind: K
 /** 未読のまとまりで追加・変更された項目に絞る「変更」の列（表には出さず、絞り込みとドロワーの条件だけに使用する。配る書き出しでは出さない） */
 const changedColumns = (index: RecordIndex, unreadSets: readonly string[]): ListColumn<Row>[] =>
   isEmbedded() ? [] : [changedColumn<Row>(unreadChangedIds(index.data.changes, unreadSets))];
+
+/** 項目追加のボタン（アイコンだけ）。表では列の表示のボタンの左、ほかの見せ方では切り替えの帯の右端に配置する */
+const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: ScreenEdit | null; shown: boolean; className?: string }) =>
+  edit === null || !shown ? null : (
+    <Button variant="outline" size="icon" aria-label={`${KIND_LABEL[kind]}の項目を追加`} title="項目追加" className={className} onClick={edit.onAdd}>
+      <Icon name="plus" />
+    </Button>
+  );
 
 export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, content }: ListScreenProps) => {
   const { search, openItem, closeItem, setSort, setView } = usePreviewSearch();
@@ -284,6 +294,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
   const labels = { ...Object.fromEntries(columns.map((column) => [column.key, column.label])), [CHANGED_FILTER_KEY]: "変更" };
   const table = (
     <Table
+      actions={<AddItemButton kind={kind} edit={edit} shown={view === "table"} />}
       kind={kind}
       lookup={record.lookup}
       columns={columns}
@@ -325,12 +336,7 @@ export const ListScreen = ({ kind, views, columnsOf, drawerOpen, onCloseDrawer, 
       <div className="flex flex-wrap items-center gap-2">
         {views === null ? null : <ViewSwitch views={views} current={view} onChange={setView} />}
         <CardSortControl shown={view !== "table" && content !== undefined} value={cardSort} onChange={(next) => { setSort(cardSortToParam(next, initialCardSort)); }} />
-        {edit === null ? null : (
-          <Button variant="outline" aria-label={`${KIND_LABEL[kind]}の項目を追加`} title="項目追加" className="ml-auto" onClick={edit.onAdd}>
-            <Icon name="plus" />
-            <span className="max-sm:sr-only">項目追加</span>
-          </Button>
-        )}
+        <AddItemButton kind={kind} edit={edit} shown={view !== "table"} className="ml-auto" />
       </div>
       {view === "table" ? null : <FilterChips filters={filters} labels={labels} tagMatch={tagMatch} onFilter={setFilters} {...exprChip} {...favoritesChip} />}
       <RemovedBand items={removedOf({ point, kind })} lookup={record.lookup} onOpen={record.onOpen} />

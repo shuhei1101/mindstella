@@ -4,17 +4,17 @@ screen: frontend/src/features/detail/diagram-viewer/diagram-viewer.tsx
 elements:
   - name: 図
     kind: svg
-    description: mermaid で描いた図。ホイールで拡大・縮小し、背景のドラッグで動かす。図の文字は選んでコピーできる（文字の上のドラッグは動かさずに選ぶ）
+    description: mdmark の `<mdmark-map>` に図の Mermaid の記法を `source`、`options` の `wheelZoom` と `fill` に `true` を指定して描いた図。窓の高さいっぱいに広げ、図の全体を窓の幅と高さの両方に収まる倍率で描く。map で描かない種類（`pie` など）は `options.unsupported` を `mermaid` にして mermaid の図として描く。ホイールで拡大・縮小し、背景のドラッグで動かす。図の文字は選んでコピーできる（文字の上のドラッグは動かさずに選ぶ）
     io: 表示
     source: 詳細パネルの本文の図
   - name: 図の差分
     kind: label
-    description: 詳細パネルの図の差分と同じ色を付け、窓の下端に凡例と「削除したもの」の札を並べる
+    description: '`<mdmark-map>` の `options.before` に選んだ時点の図の記法を指定し、差分の色と凡例（追加したもの・削除したもの）を mdmark が描く'
     io: 表示
     visible_when: 差分の表示の間で、その図の記法が選んだ時点で変わったとき
   - name: Raw
     kind: button
-    description: 上の帯に置き、押すと図の代わりに記法を出す。差分の表示の間は、記法の行ごとに追加した行（+）と削除した行（−）をマーカーつきで出す。jsdiff を読めないときと記法の行の差分を打ち切ったときは、今の記法を差分なしで出す。押した状態を `aria-pressed` で伝える
+    description: 上の帯に置き、押すと図の代わりに記法を出す。`<mdmark-map>` の Raw（`options.raw`）は使用せず、この画面の Raw と記法の枠で出す。差分の表示の間は、記法の行ごとに追加した行（+）と削除した行（−）をマーカーつきで出す。jsdiff を読めないときと記法の行の差分を打ち切ったときは、今の記法を差分なしで出す。押した状態を `aria-pressed` で伝える
     label: Raw
     visible_when: 常時
   - name: 記法

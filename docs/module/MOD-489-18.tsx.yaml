@@ -32,4 +32,5 @@ components:
 notes:
   単体テスト: 同じフォルダの `decisions-screen.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   お気に入り: 一覧の画面の枠から受けた `favorites`・`onToggleFavorite` で、ボードの `ItemCard` に `favorite` を指定する
+  ボード: ボードの表示は `Board`（モジュール構成『board』）に `onOpen` と、保存待ちの追加を開く `onOpenAdded` を指定する。`ItemCard` に `selected`・`onOpen` を指定しない
 visibility: internal

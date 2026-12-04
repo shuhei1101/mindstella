@@ -33,7 +33,7 @@ from preview_embed_helpers import EMBEDDED_BODY, build_embedded_diff_workspace
 from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
 from preview_history_helpers import mismatch_body_diff
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice
-from preview_spa_helpers import assert_bottom_aligned, open_spa
+from preview_spa_helpers import assert_bottom_aligned, open_spa, press_comment_add
 from workspace_fixtures import ADOPTED_OPTIONS, RECORD_DIR, CallTool, MakeComment, MakeEdit, MakeItem, MakePost, MakeThread, MakeWorkspace, WriteComments
 from record_write_helpers import call_or_write, write_tool
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
@@ -320,7 +320,7 @@ COMMENT_BODY = "## 見出し\n\n一つ目の段落\n\n二つ目の段落\n"
 
 # 本文の中の文字が一致する段落を選び、選び終えたことを通知する
 SELECT_PARAGRAPH_JS = """(text) => {
-  const block = [...document.querySelectorAll('.md [data-line-start]')].find((element) => element.textContent === text);
+  const block = [...document.querySelectorAll('.md p')].find((element) => element.textContent === text);
   const range = document.createRange();
   range.selectNodeContents(block);
   const selection = getSelection();
@@ -340,7 +340,7 @@ def comment_preview(write_review_preview: WriteReviewPreview, make_item: MakeIte
         make_item("D-1", title="記録の形", status="未決定", body="../docs/D-1.mark.md"),
         make_item("D-2", title="画面の幅", status="保留"),
         comments=(
-            make_comment("C-1", target="D-1", loc={"kind": "body", "start": 5, "end": 5, "text": "二つ目の段落"}, body="ここを直す"),
+            make_comment("C-1", target="D-1", loc={"kind": "body", "quote": "二つ目の段落", "prefix": "", "suffix": ""}, body="ここを直す"),
             make_comment("C-2", target="D-1", body="D-2 と合わせたい"),
             make_comment("C-3", target="D-1", body=LONG_COMMENT),
         ),
@@ -373,7 +373,7 @@ def test_comment_input(page: Page, comment_preview: tuple[str, Path]) -> None:
 
 
 def test_comment_input_when_toggle_open(page: Page, comment_preview: tuple[str, Path]) -> None:
-    """開閉のボタンで閉じると端末に残し、項目を移っても開き直しても閉じた構造で出す。起点を押すと開いて箇所を添えた入力欄へ移る（正常系）。"""
+    """開閉のボタンで閉じると端末に残し、項目を移っても開き直しても閉じた構造で出す。コメントのボタンを押すと開いて箇所を添えた入力欄へ移る（正常系）。"""
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
@@ -384,11 +384,10 @@ def test_comment_input_when_toggle_open(page: Page, comment_preview: tuple[str, 
     expect(_panel(page).get_by_role("button", name="コメントの入力を開く")).to_have_attribute("aria-expanded", "false")
     expect(_panel(page).get_by_role("textbox", name="D-2 へのコメント")).to_have_count(0)
     assert page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').commentFormClosed") is True
-    # 実行（D-1 の本文を選んで起点を押す）
+    # 実行（D-1 の本文を選んでコメントのボタンを押す）
     open_spa(page, url, "?tab=decisions&id=D-1")
-    expect(_panel(page).locator(".md [data-line-start='5']")).to_have_text("二つ目の段落")
-    page.evaluate(SELECT_PARAGRAPH_JS, "二つ目の段落")
-    page.get_by_role("button", name="選んだ箇所にコメント").click()
+    expect(_panel(page).locator(".md p").filter(has_text="二つ目の段落")).to_be_visible()
+    press_comment_add(_panel(page), lambda: page.evaluate(SELECT_PARAGRAPH_JS, "二つ目の段落"))
     # 検証
     expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_be_focused()
     assert page.evaluate("JSON.parse(localStorage.getItem('mindmap-preview' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')) ?? '{}').commentFormClosed ?? null") is None
@@ -403,7 +402,7 @@ def test_review_comments(page: Page, comment_preview: tuple[str, Path]) -> None:
     # 検証
     expect(_panel(page).get_by_role("heading", name="レビュー中のコメント")).to_be_visible()
     assert _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)") == ["C-3", "C-2", "C-1"]
-    expect(_comments(page).last).to_contain_text("本文 5 行目")
+    expect(_comments(page).last).to_contain_text("本文")
     expect(_comments(page).last).to_contain_text("ここを直す")
 
 
@@ -433,17 +432,48 @@ def test_review_order(page: Page, comment_preview: tuple[str, Path]) -> None:
 
 
 def test_selection_comment(page: Page, comment_preview: tuple[str, Path]) -> None:
-    """本文の文を選ぶと起点を出し、押すとコメントの入力に箇所を添えて入力欄へフォーカスを移す（正常系）。"""
+    """本文の文を選ぶと mdmark のコメントのボタンを出し、押すとコメントの入力に箇所を添えて入力欄へフォーカスを移す（正常系）。"""
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
-    expect(_panel(page).locator(".md [data-line-start='5']")).to_have_text("二つ目の段落")
+    expect(_panel(page).locator(".md p").filter(has_text="二つ目の段落")).to_be_visible()
     # 実行（本文の段落を選び終える）
-    page.evaluate(SELECT_PARAGRAPH_JS, "二つ目の段落")
-    page.get_by_role("button", name="選んだ箇所にコメント").click()
+    press_comment_add(_panel(page), lambda: page.evaluate(SELECT_PARAGRAPH_JS, "二つ目の段落"))
     # 検証
     expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_be_focused()
-    expect(_panel(page).locator("form[data-id='D-1']")).to_contain_text("本文 5 行目")
+    expect(_panel(page).locator("form[data-id='D-1']")).to_contain_text("本文")
+
+
+# キーのパスの値の要素の中で、文字が一致する部分を選ぶ
+SELECT_VALUE_JS = """([key, text]) => {
+  const holder = document.querySelector(`[data-key="${key}"]`);
+  const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node !== null && !node.textContent.includes(text)) node = walker.nextNode();
+  const start = node.textContent.indexOf(text);
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, start + text.length);
+  const selection = getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+}"""
+
+
+def test_selection_comment_when_value(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """項目の値の文を選ぶと mdmark のコメントのボタンを出し、押すとキーの名前と選んだ文をコメントの入力に添える（正常系）。"""
+    # 準備
+    option = {"key": "C", "content": "表に寄せる", "cons": "表の密度が下がる"}
+    url = write_preview(make_item("D-1", title="記録の形", status="未決定", options=[option]))
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    expect(_panel(page).locator("[data-key='options[C].cons']")).to_contain_text("表の密度が下がる")
+    # 実行
+    press_comment_add(_panel(page), lambda: page.evaluate(SELECT_VALUE_JS, ["options[C].cons", "密度が下がる"]))
+    # 検証
+    form = _panel(page).locator("form[data-id='D-1']")
+    expect(_panel(page).get_by_role("textbox", name="D-1 へのコメント")).to_be_focused()
+    expect(form).to_contain_text("案 C のデメリット")
+    expect(form.locator("blockquote")).to_have_text("密度が下がる")
 
 
 def test_location_highlight(page: Page, comment_preview: tuple[str, Path]) -> None:
@@ -1782,7 +1812,7 @@ def test_header_when_narrow(page: Page, write_preview: WritePreview, make_item: 
     page.set_viewport_size({"width": 390, "height": 844})
     open_spa(page, url, "?tab=tasks")
     # 実行（一覧から開く）
-    page.locator("[data-card='T-1'] button[data-id='T-1']").click()
+    page.locator("li.mdmark-view-card[data-key='T-1']").click()
     # 検証
     panel = _panel(page)
     nav = panel.get_by_role("group", name="一覧の並び")
@@ -2073,7 +2103,7 @@ def _ordered_tasks(make_item: MakeItem) -> tuple[dict[str, Any], ...]:
 def _open_from_board(page: Page, url: str, item_id: str) -> Locator:
     """タスクのボードを開き、カードを押して詳細パネルを開く。"""
     open_spa(page, url, "?tab=tasks")
-    page.locator(f"[data-card='{item_id}'] button[data-id='{item_id}']").click()
+    page.locator(f"li.mdmark-view-card[data-key='{item_id}']").click()
     panel = page.get_by_role("complementary", name="詳細")
     expect(page).to_have_url(re.compile(rf"id={item_id}"))
     return panel
@@ -2148,7 +2178,7 @@ def test_back_skips_sort(page: Page, write_preview: WritePreview, make_item: Mak
     panel = _open_from_board(page, url, "T-1")
     page.get_by_role("group", name="並べ替え").get_by_role("button", name="作成日時").click()
     expect(page).to_have_url(re.compile(r"sort=-created"))
-    page.locator("button[data-id='T-3']").first.click()
+    page.locator("li.mdmark-view-card[data-key='T-3']").click()
     expect(page).to_have_url(re.compile(r"id=T-3"))
     # 実行
     panel.get_by_role("button", name="前の項目へ戻る").click()

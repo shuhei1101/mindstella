@@ -805,7 +805,7 @@ tables:
     growth: 詳細パネル・詳細の全画面・コメントの一覧で溜めるたびに 1 件追加する
     deletion: 削除と、まとめて送信したときに物理削除する（送信したものは `threads.yaml` へ移る）
     access: 全件
-    description: 最上位に `seq`（最後に振った連番。振った番号を使い回さないために持つ）と `items:` の配列を持ち、1 要素 = 1 件のコメント。初めて溜めたときにサーバーが作り、無ければ 0 件として扱う。書くのはサーバーのコメントの受け付け（`/api/comments`）だけで、project-index の配信の対象にしない。共通のキー（`common.schema.json`）は持たない。並びは連番の小さい順（溜めた順）。チェックの状態は画面だけが持ち、ここには書かない。前のバージョンの案の選択の本文（一言）は、移し替えの手順（v0.14.0 の `choice_notes_to_threads`）が新規スレッドの書き込みへ移して削除する
+    description: 最上位に `seq`（最後に振った連番。振った番号を使い回さないために持つ）と `items:` の配列を持ち、1 要素 = 1 件のコメント。初めて溜めたときにサーバーが作り、無ければ 0 件として扱う。書くのはサーバーのコメントの受け付け（`/api/comments`）だけで、project-index の配信の対象にしない。共通のキー（`common.schema.json`）は持たない。並びは連番の小さい順（溜めた順）。チェックの状態は画面だけが持ち、ここには書かない。前のバージョンの案の選択の本文（一言）は、移し替えの手順（v0.14.0 の `choice_notes_to_threads`）が新規スレッドの書き込みへ移して削除する。前のバージョンの箇所の行の範囲と選んだ文（`loc.start`・`loc.end`・`loc.text`）は、移し替えの手順（v0.14.0 の `loc_to_quote`）が `loc.quote`・`loc.prefix`・`loc.suffix` へ書き換える
     columns:
       - name: id
         title: ID
@@ -832,30 +832,30 @@ tables:
         not_null: true
         description: '`body`（本文の文を選んだ）か `value`（項目の値を選んだ）'
         example: body
-      - name: loc.start
-        title: 始めの行
-        type: number
-        not_null: false
-        description: '`body` のとき。本文の Markdown の行（1 始まり）'
-        example: '2'
-      - name: loc.end
-        title: 終わりの行
-        type: number
-        not_null: false
-        description: '`body` のとき。本文の Markdown の行（1 始まり）。`start` 以上'
-        example: '2'
+      - name: loc.quote
+        title: 選んだ文字
+        type: string
+        not_null: true
+        description: '画面で選んだ文字（描いた文字のまま）。前後の空白を除いて 1〜10000 文字'
+        example: '言い換えたい文'
+      - name: loc.prefix
+        title: 前の文字
+        type: string
+        not_null: true
+        description: '選んだ文字の直前の描いた文字。32 文字まで（空でもよい）'
+        example: '前の文。'
       - name: loc.key
         title: 値のキー
         type: string
         not_null: false
         description: '`value` のとき。項目のキーのパス。案の中は `options[{案の key}].{キー}`'
         example: options[B].cons
-      - name: loc.text
-        title: 選んだ文
+      - name: loc.suffix
+        title: 後ろの文字
         type: string
         not_null: true
-        description: 画面で選んだ文（描いた文のまま）。前後の空白を除いて 1〜10000 文字
-        example: 言い換えたい文
+        description: 選んだ文字の直後の描いた文字。32 文字まで（空でもよい）
+        example: 後ろの文。
       - name: body
         title: 本文
         type: string
