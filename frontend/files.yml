@@ -1686,6 +1686,14 @@ files:
   related:
   - to: MOD-489-129
     type: implements
+- path: src/shared/hooks/use-records.test.tsx
+  name: 記録の索引の読み取りのフックの単体テスト
+  description: 記録の索引の読み取りのフックの振る舞いを確認する単体テスト。記録の索引の読み取りのフックの振る舞いや期待値を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: frontend/src/shared/hooks/use-records.ts
+    type: tests
 - path: src/shared/hooks/use-records.ts
   name: 保存待ちの編集を重ねた記録の索引のフック
   description: 記録に保存待ちの編集を重ねた索引を読む。保存待ちの編集を重ねた記録の索引のフックを変更するときに参照する。

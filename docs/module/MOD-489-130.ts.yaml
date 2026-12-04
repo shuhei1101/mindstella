@@ -7,9 +7,17 @@ functions:
     kind: 関数
     usecase: 項目の詳細を読む
     summary: 記録に保存待ちの編集を重ねた索引を読む
+    description: 同じ記録と編集から作った索引は、呼び出し元の部品が別でも同じものを返却する（部品ごとに索引を作成しない）。
     args: []
     returns:
       type: unknown
       description: 処理の結果
+    unit_tests:
+      - name: test_use_records_when_called_twice
+        case: 正常
+        summary: 2 か所から呼んでも同じ索引を返却する
+        condition: 同じ部品の中で `useRecords` を 2 回呼ぶ
+        mock: MSW の記録
+        expected: '`index`・`rawIndex` がどちらも同じオブジェクト'
     container: frontend/src/shared/hooks/use-records.ts
 visibility: internal
