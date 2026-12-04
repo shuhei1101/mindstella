@@ -29,6 +29,7 @@ import workspaces
 from errors import ApiError, ArgumentError, SchemaMismatchError
 from inject_session import process_started_at
 from kinds import SETTINGS_FILE, records_root
+from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
 from store import now_utc, workspace_lock
 
@@ -109,6 +110,9 @@ CRASH_WATCH_INTERVAL_ENV = "MINDSTELLA_CRASH_WATCH_INTERVAL"
 # 作成・再起動しの応答の warnings に入れる値（launch.json が無い）
 LAUNCH_RECORD_MISSING = "launch_record_missing"
 
+# 画面の状態の警告: project-index へつながらず、クローズしたかを判定できなかった
+SOURCE_UNREACHABLE = "source_unreachable"
+
 # restart_reason に入る値
 RESTART_REASONS = ("api", "rate_limit", "comment", "usage_threshold")
 
@@ -135,6 +139,7 @@ COMMIT_SUMMARIES = {
     "before_stop": "MindStella のセッションを止める前の、まとめていない変更",
     "crashed": "MindStella のセッションが落ちていたため、まとめていない変更を記録する",
     "forced": "MindStella のセッションを強制で止めたため、まとめていない変更を記録する",
+    "response_end": "commit を呼ばずに終えた応答の書き換え",
 }
 
 
@@ -451,36 +456,36 @@ def screen_session_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
             "warnings": [],
             "account": None,
             "specified_account": None,
+            "closed": False,
         }
     listed = list_sessions(workspace_id, ctx)
     sessions = listed["sessions"]
-    # 一度も MindStella のセッションを作っていない
-    if not sessions:
-        return {
-            "status": "none",
-            "last_error": None,
-            "waiting": 0,
-            "warnings": [],
-            "account": None,
-            "specified_account": listed["specified_account"],
-        }
-    entry = sessions[0]
+    entry = sessions[0] if sessions else None
+    warnings: list[str] = []
+    try:
+        row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
+    except ProjectIndexError:
+        # project-index へつながらない: クローズしたかを判定できない
+        row = None
+        warnings.append(SOURCE_UNREACHABLE)
     waiting = 0
-    row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
     # 配信元の行がある: 取り込み待ちの利用者の書き込みを数える（読み込めなければ 0）
     if row is not None:
         try:
             waiting = threads.status_counts(workspaces.workspace_folder(row))[1]
         except SchemaMismatchError:
             waiting = 0
-    warnings = [] if state.read_launch(ctx.state_root, workspace_id) is not None else [LAUNCH_RECORD_MISSING]
+    # MindStella のセッションがあり、追加の MCP とプラグインの記録が無い
+    if entry is not None and state.read_launch(ctx.state_root, workspace_id) is None:
+        warnings.insert(0, LAUNCH_RECORD_MISSING)
     return {
-        "status": entry["status"],
-        "last_error": entry["last_error"],
+        "status": "none" if entry is None else entry["status"],
+        "last_error": None if entry is None else entry["last_error"],
         "waiting": waiting,
         "warnings": warnings,
-        "account": entry["account"],
+        "account": None if entry is None else entry["account"],
         "specified_account": listed["specified_account"],
+        "closed": row is not None and workspaces.is_closed(row),
     }
 
 
@@ -588,6 +593,9 @@ def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
     reason = _restart_reason_of(kind, event)
     if reason is not None and previous == ["running"]:
         _start_thread(lambda: request_restart(workspace_id, reason, ctx))
+    # 応答の終わり: commit を呼ばずに終えた応答の書き換えをまとめて公開する
+    if kind in ("stop", "stop_failure"):
+        _start_thread(lambda: _commit_pending(ctx, workspace_id, "response_end"))
     return True
 
 
@@ -1324,16 +1332,27 @@ def _terminate(ctx: Any, workspace_id: str) -> None:
 
 
 def _commit_pending(ctx: Any, workspace_id: str, reason: str) -> None:
-    """まとめていない変更があれば、理由を説明に入れてまとめる。"""
+    """まとめていない変更か公開していないスレッドの書き込みがあれば、理由を説明に入れてまとめて公開する。"""
     row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
     if row is None:
         return
     folder = workspaces.workspace_folder(row)
     pending = commands.run_pending(folder)
-    if not any(pending.get(key) for key in ("added", "changed", "removed")):
+    changed = any(pending.get(key) for key in ("added", "changed", "removed"))
+    # まとめる変更も公開するものも無い
+    if not changed and not threads.has_unpublished(folder):
         return
-    with workspace_lock(folder, ctx.write_lock):
-        commands.run_commit(folder, COMMIT_SUMMARIES[reason])
+    try:
+        with workspace_lock(folder, ctx.write_lock):
+            commands.run_commit(folder, COMMIT_SUMMARIES[reason])
+    except Exception as error:
+        # 応答の後のまとめは、失敗しても応答の終わりの記録を止めない
+        if reason != "response_end":
+            raise
+        logger.warning(
+            "mindstella.session.response_commit_failed",
+            extra={"workspace_id": workspace_id, "reason": str(error)},
+        )
 
 
 def _mark_stopped(ctx: Any, workspace_id: str, session_id: str) -> str | None:

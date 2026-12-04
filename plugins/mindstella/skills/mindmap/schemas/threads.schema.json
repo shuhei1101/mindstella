@@ -99,6 +99,36 @@
               ]
             }
           },
+          "published": {
+            "type": "boolean",
+            "description": "スレッドを利用者の画面に公開したか。公開していないときだけ false を書き、公開したらキーを書かない"
+          },
+          "published_values": {
+            "type": "object",
+            "description": "公開済みのスレッドの要約・タグを AI が書き換えたときの、書き換える前の値。公開したらキーを書かない",
+            "additionalProperties": false,
+            "required": [
+              "summary",
+              "tags"
+            ],
+            "properties": {
+              "summary": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
           "posts": {
             "type": "array",
             "minItems": 1,
@@ -148,6 +178,10 @@
                 "comment": {
                   "type": "string",
                   "pattern": "^C-[0-9]+$"
+                },
+                "published": {
+                  "type": "boolean",
+                  "description": "書き込みを利用者の画面に公開したか。公開していないときだけ false を書き、公開したらキーを書かない"
                 }
               },
               "allOf": [
@@ -210,6 +244,10 @@
                 "created": {
                   "type": "string",
                   "minLength": 1
+                },
+                "published": {
+                  "type": "boolean",
+                  "description": "状態の記録を利用者の画面に公開したか。公開していないときだけ false を書き、公開したらキーを書かない"
                 }
               }
             }

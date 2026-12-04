@@ -56,6 +56,9 @@ THREAD_ID_PREFIX = "TH"
 # 一覧の `head`（最初の書き込みの先頭）の文字数
 HEAD_CHARS = 80
 
+# AI の書き込みの本文で、公開するときに追加したまとまりの差分へ書き換えるリンクの断片
+NEXT_DIFF_FRAGMENT = "#diff=next"
+
 # 状態の記録の種類（変えた後の状態ごと）
 EVENT_KINDS: dict[str, Literal["closed", "reopened"]] = {"closed": "closed", "open": "reopened"}
 
@@ -78,6 +81,8 @@ class Post:
     taken: str | None = None
     # 送信したレビュー中のコメントの ID（まとめて送信する途中で落ちたとき二重に追加しないために持つ。無ければキーを書き込まない）
     comment: str | None = None
+    # 利用者の画面に公開したか（AI の書き込みは偽で追加し、commit で真にする。真はキーを書き込まない）
+    published: bool = True
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -89,6 +94,16 @@ class ThreadEvent:
     # 理由（持たなければ None で、`null` と書き込む）
     reason: str | None
     created: str
+    # 利用者の画面に公開したか（AI の記録は偽で追加し、commit で真にする。真はキーを書き込まない）
+    published: bool = True
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class PublishedValues:
+    """公開済みのスレッドの、AI が書き換える前の要約とタグ。"""
+
+    summary: str | None
+    tags: list[str]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -106,6 +121,10 @@ class Thread:
     target: str | None = None
     # 最初の書き込みに添えた箇所（持たなければ None で、キーを書き込まない）
     loc: dict[str, Any] | None = None
+    # 利用者の画面に公開したか（AI が立てたスレッドは偽で追加し、commit で真にする。真はキーを書き込まない）
+    published: bool = True
+    # 公開済みのスレッドの要約・タグを AI が書き換えたときの、書き換える前の値（利用者の画面はこれを出す）
+    published_values: PublishedValues | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -203,7 +222,8 @@ def awaiting_posts(thread: Thread) -> list[Post]:
 def status_counts(root: Path) -> tuple[int, int, str | None]:
     """利用者が読み込んでいない AI の書き込みの数・取り込み待ちの利用者の書き込みの数・最後の書き込みの日時を返却する。何も書き込まない。"""
     loaded = load_threads(root)
-    posts = [post for thread in loaded for post in thread.posts]
+    # 公開していないスレッドと書き込みは数えない
+    posts = [post for thread in loaded if thread.published for post in thread.posts if post.published]
     unseen_ai = sum(1 for post in posts if post.author == "ai" and not post.seen)
     awaiting = sum(len(awaiting_posts(thread)) for thread in loaded)
     # 日時は UTC のタイムゾーン付き ISO 8601 で統一されているので、文字列の大小で新規の方を選ぶ
@@ -251,6 +271,7 @@ def list_threads(
             "posts": len(thread.posts),
             "unread": unread_count,
             "awaiting": len(waiting),
+            "published": _fully_published(thread),
         }
         for thread, waiting, unread_count in rows
     ]
@@ -270,6 +291,7 @@ def view_thread(
         "target": thread.target,
         "target_title": _title_in(root, thread.target),
         "loc": thread.loc,
+        "published": thread.published,
         "posts": [
             {
                 "id": post.id,
@@ -278,10 +300,11 @@ def view_thread(
                 "created": post.created,
                 "read": post.read,
                 "taken": post.taken,
+                "published": post.published,
             }
             for post in shown
         ],
-        "events": [_event_dict(event) for event in thread.events],
+        "events": [{**_event_dict(event), "published": event.published} for event in thread.events],
     }
     return view, [post.id for post in shown if not post.read]
 
@@ -303,12 +326,14 @@ def mark_read(root: Path, thread_id: str, post_ids: list[str]) -> None:
 def mark_seen(root: Path, thread_id: str) -> list[str]:
     """スレッドの `seen` が偽の書き込みを全て真にし、真にした書き込みの ID を返却する。未読が無ければ書き込まない。"""
     current = load_threads(root)
-    thread = _find_thread(current, thread_id)
-    unseen = [post.id for post in thread.posts if not post.seen]
+    thread = _find_published_thread(current, thread_id)
+    # 公開していない書き込みは利用者がまだ読めない
+    unseen = [post.id for post in thread.posts if not post.seen and post.published]
     # 未読が無い: 書き込まずに空を返却する
     if not unseen:
         return []
-    posts = [post if post.seen else replace(post, seen=True) for post in thread.posts]
+    ids = set(unseen)
+    posts = [replace(post, seen=True) if post.id in ids else post for post in thread.posts]
     _replace_thread(root, current, replace(thread, posts=posts))
     logger.info("利用者の既読にした: %s %d", thread_id, len(unseen))
     return unseen
@@ -342,8 +367,19 @@ def create_thread(
         tags=checked_tags,
         summary=summary_text,
         target=target,
-        posts=[Post(id=post_id, author="ai", body=text, created=created, read=True, seen=False)],
+        posts=[
+            Post(
+                id=post_id,
+                author="ai",
+                body=text,
+                created=created,
+                read=True,
+                seen=False,
+                published=False,
+            )
+        ],
         events=[],
+        published=False,
     )
     _write_threads(root, [*current, thread])
     logger.info("スレッドを立てた: %s %s", thread_id, target)
@@ -376,8 +412,12 @@ def reply_thread(
     if take:
         thread, taken = _take_read(thread, created)
     post_id = f"{thread_id}-{len(thread.posts) + 1}"
-    post = Post(id=post_id, author="ai", body=text, created=created, read=True, seen=False)
-    updated = replace(thread, summary=summary_text, posts=[*thread.posts, post])
+    post = Post(
+        id=post_id, author="ai", body=text, created=created, read=True, seen=False, published=False
+    )
+    updated = replace(
+        _keep_published_values(thread), summary=summary_text, posts=[*thread.posts, post]
+    )
     _replace_thread(root, current, updated)
     logger.info("返信した: %s %s %d", thread_id, post_id, len(taken))
     return post_id, created, taken
@@ -402,14 +442,31 @@ def set_thread_status(
     note = _check_reason(reason)
     current = load_threads(root)
     thread = _find_thread(current, thread_id)
-    # 既にその状態: 書き込まずに偽を返却する
+    dropped = False
+    if author == "user":
+        # 利用者からは公開していないスレッドが見えない
+        if not thread.published:
+            raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
+        # 公開していない AI の記録を削除して、利用者が見ている状態から変える
+        kept = _drop_unpublished_events(thread)
+        dropped = kept is not thread
+        thread = kept
+    # 既にその状態: 書き込まずに偽を返却する（記録を削除したときは削除したスレッドを書き込む）
     if thread.status == status:
+        if dropped:
+            _replace_thread(root, current, thread)
         return False
     # AI のクローズ: 取り込み待ちと利用者の未読が無いスレッドだけ
     if author == "ai" and status == "closed":
         _check_ai_close(thread)
 
-    event = ThreadEvent(kind=EVENT_KINDS[status], author=author, reason=note, created=now())
+    event = ThreadEvent(
+        kind=EVENT_KINDS[status],
+        author=author,
+        reason=note,
+        created=now(),
+        published=author != "ai",
+    )
     updated = replace(
         thread,
         status="closed" if status == "closed" else "open",
@@ -441,6 +498,9 @@ def update_thread(
     taken: list[str] = []
     if take:
         thread, taken = _take_read(thread, now())
+    # 要約かタグを書き換える: 公開済みのスレッドなら書き換える前の値を残す
+    if summary_text is not None or checked_tags is not None:
+        thread = _keep_published_values(thread)
     updated = replace(
         thread,
         summary=thread.summary if summary_text is None else summary_text,
@@ -499,8 +559,11 @@ def append_user_posts(
         else:
             # 返信先を持つ: そのスレッドの末尾に追加する
             thread = by_id.get(item.thread)
-            if thread is None:
+            # 無いか、利用者からは見えない公開していないスレッド
+            if thread is None or not thread.published:
                 raise ThreadNotFoundError(f"スレッドがありません: {item.thread}")
+            # 公開していない AI の状態の記録を削除して、利用者が見ている状態のまま追加する
+            thread = _drop_unpublished_events(thread)
             thread_id = thread.id
             post = _user_post(f"{thread_id}-{len(thread.posts) + 1}", item, sent)
             by_id[thread_id] = replace(thread, posts=[*thread.posts, post])
@@ -514,7 +577,8 @@ def append_user_posts(
 
 def threads_for_preview(workspace: Workspace) -> dict[str, Any]:
     """全てのスレッドを画面へ返却する構造にする。AI の既読と取り込み済みは含めず、利用者の既読は含める。"""
-    threads = sorted(load_threads(workspace.root), key=_recency_key, reverse=True)
+    public = [view for view in map(public_view, load_threads(workspace.root)) if view is not None]
+    threads = sorted(public, key=_recency_key, reverse=True)
     return {
         "threads": [
             {
@@ -540,6 +604,41 @@ def threads_for_preview(workspace: Workspace) -> dict[str, Any]:
             for thread in threads
         ]
     }
+
+
+def public_view(thread: Thread) -> Thread | None:
+    """スレッドを利用者の画面に出す範囲（公開したものだけ）にする。公開していないスレッドは `None`。"""
+    if not thread.published:
+        return None
+    shown = _drop_unpublished_events(thread)
+    values = thread.published_values
+    return replace(
+        shown,
+        posts=[post for post in thread.posts if post.published],
+        summary=shown.summary if values is None else values.summary,
+        tags=shown.tags if values is None else list(values.tags),
+    )
+
+
+def publish_threads(root: Path, *, set_id: str | None) -> list[str]:
+    """公開していないスレッド・書き込み・状態の記録と書き換える前の要約とタグを公開し、そのスレッドの ID を返却する。"""
+    current = load_threads(root)
+    chosen = [thread.id for thread in current if not _fully_published(thread)]
+    # 公開するものが無い: 書き込まずに空を返却する
+    if not chosen:
+        return []
+    ids = set(chosen)
+    _write_threads(
+        root,
+        [_published(thread, set_id) if thread.id in ids else thread for thread in current],
+    )
+    logger.info("スレッドを公開した: %s %s", "、".join(chosen), set_id)
+    return chosen
+
+
+def has_unpublished(root: Path) -> bool:
+    """公開するもの（公開していないスレッド・書き込み・状態の記録か、書き換える前の要約とタグ）があるかを返却する。"""
+    return any(not _fully_published(thread) for thread in load_threads(root))
 
 
 def reset_unread(root: Path) -> int:
@@ -570,6 +669,57 @@ def _take_read(thread: Thread, at: str) -> tuple[Thread, list[str]]:
         else:
             posts.append(post)
     return replace(thread, posts=posts), taken
+
+
+def _fully_published(thread: Thread) -> bool:
+    """スレッド・全ての書き込み・状態の記録を公開し、書き換える前の要約とタグを持たないかを返却する。"""
+    return (
+        thread.published
+        and thread.published_values is None
+        and all(post.published for post in thread.posts)
+        and all(event.published for event in thread.events)
+    )
+
+
+def _published(thread: Thread, set_id: str | None) -> Thread:
+    """スレッド・書き込み・状態の記録を公開し、公開する書き込みの次のまとまりの差分のリンクをまとまりの ID にする。"""
+    posts = [
+        post
+        if post.published
+        else replace(
+            post,
+            published=True,
+            body=post.body
+            if set_id is None
+            else post.body.replace(NEXT_DIFF_FRAGMENT, f"#diff={set_id}"),
+        )
+        for post in thread.posts
+    ]
+    events = [event if event.published else replace(event, published=True) for event in thread.events]
+    return replace(thread, published=True, published_values=None, posts=posts, events=events)
+
+
+def _keep_published_values(thread: Thread) -> Thread:
+    """公開済みのスレッドで書き換える前の値をまだ持たなければ、今の要約とタグを書き換える前の値に入れる。"""
+    if not thread.published or thread.published_values is not None:
+        return thread
+    return replace(
+        thread, published_values=PublishedValues(summary=thread.summary, tags=list(thread.tags))
+    )
+
+
+def _drop_unpublished_events(thread: Thread) -> Thread:
+    """公開していない状態の記録を除き、状態を除いた最初の記録の前の状態に戻す。除くものが無ければ渡したスレッドを返却する。"""
+    first = next((index for index, event in enumerate(thread.events) if not event.published), None)
+    if first is None:
+        return thread
+    # 前の記録がクローズならクローズ、オープンへの戻しか前の記録が無ければオープン
+    before = thread.events[first - 1].kind if first > 0 else None
+    return replace(
+        thread,
+        status="closed" if before == "closed" else "open",
+        events=[event for event in thread.events if event.published],
+    )
 
 
 def _check_ai_close(thread: Thread) -> None:
@@ -633,6 +783,14 @@ def _find_thread(threads: list[Thread], thread_id: str) -> Thread:
     """ID のスレッドを返却する。無ければ `ThreadNotFoundError`。"""
     found = next((thread for thread in threads if thread.id == thread_id), None)
     if found is None:
+        raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
+    return found
+
+
+def _find_published_thread(threads: list[Thread], thread_id: str) -> Thread:
+    """ID の公開したスレッドを返却する。無いか公開していなければ `ThreadNotFoundError`。"""
+    found = _find_thread(threads, thread_id)
+    if not found.published:
         raise ThreadNotFoundError(f"スレッドがありません: {thread_id}")
     return found
 
@@ -735,10 +893,18 @@ def _thread_of(item: dict[str, Any]) -> Thread:
                 seen=post["seen"],
                 taken=post.get("taken"),
                 comment=post.get("comment"),
+                published=post.get("published", True),
             )
             for post in item["posts"]
         ],
         events=[ThreadEvent(**event) for event in item["events"]],
+        published=item.get("published", True),
+        published_values=None
+        if item.get("published_values") is None
+        else PublishedValues(
+            summary=item["published_values"]["summary"],
+            tags=list(item["published_values"]["tags"]),
+        ),
     )
 
 
@@ -750,8 +916,12 @@ def _thread_dict(thread: Thread) -> dict[str, Any]:
         result["target"] = thread.target
     if thread.loc is not None:
         result["loc"] = thread.loc
+    if not thread.published:
+        result["published"] = False
+    if thread.published_values is not None:
+        result["published_values"] = asdict(thread.published_values)
     result["posts"] = [_post_dict(post) for post in thread.posts]
-    result["events"] = [_event_dict(event) for event in thread.events]
+    result["events"] = [_event_yaml(event) for event in thread.events]
     return result
 
 
@@ -760,10 +930,20 @@ def _post_dict(post: Post) -> dict[str, Any]:
     return {
         name: value
         for name, value in asdict(post).items()
-        if (name == "taken" and post.author == "user") or (name != "taken" and value is not None)
+        if (name == "taken" and post.author == "user")
+        or (name == "published" and not value)
+        or (name not in ("taken", "published") and value is not None)
     }
 
 
 def _event_dict(event: ThreadEvent) -> dict[str, Any]:
-    """状態の記録を辞書にする。"""
-    return asdict(event)
+    """状態の記録を画面と YAML の辞書にする（`published` は含めない）。"""
+    return {name: value for name, value in asdict(event).items() if name != "published"}
+
+
+def _event_yaml(event: ThreadEvent) -> dict[str, Any]:
+    """状態の記録を YAML に書き込む辞書にする（公開していないときだけ `published: false` を書き込む）。"""
+    result = _event_dict(event)
+    if not event.published:
+        result["published"] = False
+    return result
