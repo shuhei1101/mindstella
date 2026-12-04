@@ -89,6 +89,11 @@ elements:
     kind: dialog
     position: トップバーとタブの帯の下から画面の下端まで（パネルの後ろ）
     description: 表示の設定を並べる左のパネル。開いている間、トップバーとタブの帯とパネル以外をコメントの一覧のグレーアウトと同じ濃さで覆う。グレーアウトを押すとパネルを閉じ、押した操作は後ろの部品へ届けない
+    retained_state:
+      - what: 左のパネルの幅
+        store: session_storage
+        key: mindmap-left-panel-width:{ワークスペース}
+        restore_on: パネルを開いたとき（幅はコメントの一覧の幅の区切りで変える）
     return_focus: トップバーの表示の設定のボタン
     initial_focus: パネルの見出し
     close:
