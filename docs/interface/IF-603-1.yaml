@@ -159,3 +159,4 @@ refs:
   - IF-733-1#
   - IF-489-44#
 visibility: internal
+test_file: tests/integration/server/test_preview_reopen.py
