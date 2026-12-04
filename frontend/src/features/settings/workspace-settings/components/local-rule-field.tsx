@@ -81,9 +81,11 @@ export const LocalRuleField = ({ content, staged, blocked, onStage, onDiscard }:
       ) : (
         <>
           {shown === null ? (
-            <p className="m-0 rounded-control border border-dashed p-3 text-small text-muted-foreground">CLAUDE.md はまだありません。「編集する」から決まりを記載すると、保存したときに作成します。</p>
+            <p className="m-0 rounded-control border border-dashed border-border p-3 text-small text-muted-foreground">CLAUDE.md はまだありません。「編集する」から決まりを記載すると、保存したときに作成します。</p>
           ) : (
-            <div className="min-w-0 overflow-x-auto rounded-control border p-3">
+            // 縦に長い本文をキーボードでもスクロールできるようにする
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            <div tabIndex={0} role="region" aria-label="CLAUDE.md の本文" className="max-h-96 min-w-0 overflow-auto rounded-control border border-border p-3">
               <MarkdownBody source={shown} fold={false} />
             </div>
           )}
