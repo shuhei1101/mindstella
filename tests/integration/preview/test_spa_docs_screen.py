@@ -71,7 +71,7 @@ def test_cards_visible(page: Page, write_preview: WritePreview, make_item: MakeI
     # 検証
     expect(page.locator("button[data-id='A-1']")).to_contain_text("カードの資料")
     expect(page.get_by_role("table")).to_have_count(0)
-    expect(page.get_by_role("region", name="下書き")).to_have_count(0)
+    expect(page.get_by_role("list", name="下書き")).to_have_count(0)
 
 
 def test_table_visible(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -88,7 +88,7 @@ def test_board_visible(page: Page, write_preview: WritePreview, make_item: MakeI
     # 準備・実行
     open_spa(page, write_preview(make_item("A-1", status="下書き")), "?tab=docs&view=board")
     # 検証
-    expect(page.get_by_role("region", name="下書き")).to_contain_text("A-1の題")
+    expect(page.get_by_role("list", name="下書き")).to_contain_text("A-1の題")
     expect(page.get_by_role("table")).to_have_count(0)
 
 
@@ -182,11 +182,11 @@ def test_format_badge_visible(page: Page, write_preview: WritePreview, make_item
 
 
 def test_add_button_label(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """項目を追加のボタンの文言は「項目を追加」（正常系）。"""
+    """項目を追加のボタンはアイコンだけで、読み上げの名前に種類を持ち、ツールチップは「項目追加」（正常系）。"""
     # 準備・実行
     open_spa(page, write_preview(make_item("A-1")), "?tab=docs")
     # 検証
-    expect(page.get_by_role("button", name="資料の項目を追加")).to_have_text("項目追加")
+    expect(page.get_by_role("button", name="資料の項目を追加")).to_have_attribute("title", "項目追加")
 
 
 def test_add_button_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
@@ -343,7 +343,7 @@ def test_board_sorted_in_column(page: Page, write_preview: WritePreview, make_it
     """ボードの列の中もカードと同じ並びにする（正常系）。"""
     # 準備・実行
     open_spa(page, write_preview(*_three_docs(make_item)), "?tab=docs&view=board")
-    column = page.get_by_role("region", name="下書き")
+    column = page.get_by_role("list", name="下書き")
     # 検証
     expect(column.locator("[data-card] h2")).to_have_text(["新しい資料", "間の資料", "古い資料"])
 
@@ -428,7 +428,6 @@ def test_drawer_changed_condition(page: Page, write_history_preview: WriteReview
     ("view", "selector"),
     [
         pytest.param("cards", '[data-card="A-2"]', id="cards"),
-        pytest.param("board", '[data-card="A-2"]', id="board"),
         pytest.param("table", 'tr[data-id="A-2"]', id="table"),
     ],
 )
@@ -447,3 +446,19 @@ def test_selected_item(page: Page, write_preview: WritePreview, make_item: MakeI
     page.get_by_role("complementary", name="詳細").get_by_role("button", name="詳細を閉じる").click()
     # 検証
     expect(selected).not_to_have_class(re.compile(r"\bbg-row-selected\b"))
+
+
+def test_selected_item_when_board(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """ボードでは詳細パネルで開いている資料の mdmark のカードだけに aria-current を付け、閉じると解除する（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1"), make_item("A-2"))
+    # 実行
+    open_spa(page, url, "?tab=docs&view=board&id=A-2")
+    # 検証
+    selected = page.locator('li.mdmark-view-card[data-key="A-2"]')
+    expect(selected).to_have_attribute("aria-current", "true")
+    expect(page.locator('li.mdmark-view-card[aria-current="true"]')).to_have_count(1)
+    # 実行
+    page.get_by_role("complementary", name="詳細").get_by_role("button", name="詳細を閉じる").click()
+    # 検証
+    expect(selected).not_to_have_attribute("aria-current", "true")

@@ -321,7 +321,7 @@ def write_commented_preview(
                 make_comment(
                     "C-3",
                     target="D-3",
-                    loc={"kind": "body", "start": 3, "end": 3, "text": "本文の段落"},
+                    loc={"kind": "body", "quote": "本文の段落", "prefix": "", "suffix": ""},
                 ),
                 make_comment("C-4", target="T-1"),
                 make_comment("C-5", target="A-1"),

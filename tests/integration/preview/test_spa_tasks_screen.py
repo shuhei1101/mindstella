@@ -39,7 +39,7 @@ TABLE_SCROLL_SELECTOR = "[data-kind='tasks'] .overflow-auto"
 def test_board_columns(page: Page, spa_preview: str) -> None:
     """既定はボードで、タスクを状態の列に並べる（正常系）。"""
     open_spa(page, spa_preview, "?tab=tasks")
-    expect(page.get_by_role("region", name="進行中")).to_contain_text("画面を作る")
+    expect(page.get_by_role("list", name="進行中")).to_contain_text("画面を作る")
 
 
 def test_item_add_flow(page: Page, spa_preview: str) -> None:
@@ -107,7 +107,7 @@ def test_board_visible(page: Page, spa_preview: str) -> None:
     # 準備・実行
     open_spa(page, spa_preview, "?tab=tasks&view=board")
     # 検証
-    expect(page.get_by_role("region", name="進行中")).to_be_visible()
+    expect(page.get_by_role("list", name="進行中")).to_be_visible()
     expect(page.get_by_role("table")).to_have_count(0)
 
 
@@ -117,7 +117,7 @@ def test_table_visible(page: Page, spa_preview: str) -> None:
     open_spa(page, spa_preview, "?tab=tasks&view=table")
     # 検証
     expect(page.get_by_role("table")).to_be_visible()
-    expect(page.get_by_role("region", name="進行中")).to_have_count(0)
+    expect(page.get_by_role("list", name="進行中")).to_have_count(0)
     expect(page.get_by_role("button", name="画面を作る", exact=True)).to_be_visible()
 
 
@@ -194,11 +194,11 @@ def test_removed_band_visible(page: Page, write_removed_preview: WriteReviewPrev
 
 
 def test_add_button_label(page: Page, spa_preview: str) -> None:
-    """項目を追加のボタンの文言は「項目を追加」（正常系）。"""
+    """項目を追加のボタンはアイコンだけで、読み上げの名前に種類を持ち、ツールチップは「項目追加」（正常系）。"""
     # 準備・実行
     open_spa(page, spa_preview, "?tab=tasks")
     # 検証
-    expect(page.get_by_role("button", name="タスクの項目を追加")).to_have_text("項目追加")
+    expect(page.get_by_role("button", name="タスクの項目を追加")).to_have_attribute("title", "項目追加")
 
 
 def test_add_button_visible(page: Page, write_history_preview: WriteReviewPreview) -> None:
@@ -413,7 +413,9 @@ def _dated_items(make_item: MakeItem) -> tuple[dict[str, object], ...]:
 
 def _column_ids(page: Page) -> list[str]:
     """「未着手」の列のカードの ID を並び順に返却する。"""
-    return page.get_by_role("region", name="未着手").locator("[data-card]").evaluate_all("cards => cards.map((card) => card.dataset.card)")
+    cards = page.get_by_role("list", name="未着手").locator("[data-card]")
+    expect(cards.first).to_be_visible()
+    return cards.evaluate_all("cards => cards.map((card) => card.dataset.card)")
 
 
 def test_board_card_sort_default(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -464,7 +466,7 @@ def test_card_link_row_id_markers(page: Page, write_preview: WritePreview, make_
     # 検証
     expect(card.locator("a")).to_have_count(0)
     assert_tip(page)
-    assert_described(page, card.locator("button[data-id]"))
+    assert_described(page, card.locator("[data-id]"))
     marker.click()
     expect(page).to_have_url(re.compile(r"id=T-1"))
 

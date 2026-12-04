@@ -40,7 +40,7 @@ REVIEW_COLOR_JS = """(() => {
 })()"""
 
 # 本文 5 行目の箇所
-BODY_LOC = {"kind": "body", "start": 5, "end": 5, "text": "選んだ文"}
+BODY_LOC = {"kind": "body", "quote": "選んだ文", "prefix": "", "suffix": ""}
 
 
 @pytest.fixture
@@ -275,7 +275,7 @@ def test_row_location(page: Page, review_preview: tuple[str, Path]) -> None:
     # 準備・実行
     _open(page, review_preview)
     # 検証
-    expect(_row(page, "C-41").locator("[data-part=loc]")).to_contain_text("本文 5 行目")
+    expect(_row(page, "C-41").locator("[data-part=loc]")).to_contain_text("本文")
     expect(_row(page, "C-41").locator("[data-part=loc] blockquote")).to_have_text("選んだ文")
 
 

@@ -95,7 +95,7 @@ def test_sibling_nav_in_fullscreen(page: Page, write_preview: WritePreview, make
     # 準備
     url = write_preview(*(make_item(f"T-{number}") for number in (1, 2, 3)))
     open_spa(page, url, "?tab=tasks")
-    page.locator("[data-card='T-1'] button[data-id='T-1']").click()
+    page.locator("li.mdmark-view-card[data-key='T-1']").click()
     page.get_by_role("button", name="全画面表示").click()
     nav = page.get_by_role("group", name="一覧の並び")
     # 検証

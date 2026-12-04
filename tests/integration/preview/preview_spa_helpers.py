@@ -9,7 +9,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from collections.abc import Callable
+
 from playwright.sync_api import ConsoleMessage, Error, Locator, Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 # 本文の区画の中身（タイルか、記録を読み込めなかった表示）
 SPA_CONTENT_SELECTOR = "main#main > div > *"
@@ -104,3 +107,23 @@ def assert_bottom_aligned(inner: Locator, outer: Locator) -> None:
     assert outer_box is not None
     assert abs((inner_box["y"] + inner_box["height"]) - (outer_box["y"] + outer_box["height"])) <= BOX_TOLERANCE
 
+
+# mdmark のコメントのボタンを押すまでに範囲を選び直す回数（描いた直後に mdmark が範囲の中身を描き直すと選択が外れるため）
+COMMENT_ADD_ATTEMPTS = 3
+
+# 1 回の選択で mdmark のコメントのボタンを押せるまで待つ時間（ms）
+COMMENT_ADD_TIMEOUT_MS = 3_000
+
+
+def press_comment_add(scope: Locator, select: Callable[[], None]) -> None:
+    """文字を選んで、scope の中の mdmark のコメントのボタンを押す。押す前に選択が外れたら選び直す。"""
+    button = scope.locator("button.mdmark-comment-add")
+    for _ in range(COMMENT_ADD_ATTEMPTS - 1):
+        select()
+        try:
+            button.click(timeout=COMMENT_ADD_TIMEOUT_MS)
+        except PlaywrightTimeoutError:
+            continue
+        return
+    select()
+    button.click()

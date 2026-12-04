@@ -10,6 +10,9 @@ from .storybook_react_fixture_types import OpenStory
 # カードの右端・下端からマーカーまでの許可する差（パディング分。px）
 EDGE_TOLERANCE_PX = 12
 
+# 星を中身の外枠の右上からはみ出させる量（`-right-0.5`。mdmark のカードのパディングの中に収まる。px）
+STAR_OVERHANG_PX = 2
+
 # 部品設計の状態
 STATES = (
     "shared-itemcard--selectable-tags",
@@ -39,25 +42,25 @@ def test_state_renders(open_story: OpenStory, page_errors: list[str], state: str
 
 
 def test_selectable_tags(open_story: OpenStory) -> None:
-    """外枠は div で、タイトルのボタンとタグのボタンを入れ子にせず並べる（正常系）。"""
+    """外枠は div で、タイトルをボタンにせず、タグのボタンだけを入れ子にせず並べる（正常系）。"""
     # 準備・実行
     page = open_story("shared-itemcard--selectable-tags")
     card = page.locator("div[data-card='T-1']")
     # 検証
-    expect(card.locator("button[data-id='T-1']")).to_have_text("絞り込みの条件をタブの保存領域に残す")
+    expect(card.locator("[data-id='T-1']")).to_have_text("絞り込みの条件をタブの保存領域に残す")
     expect(card.locator("button[data-tag]")).to_have_count(3)
+    expect(card.locator("button")).to_have_count(3)
     expect(card.get_by_role("button", name="タグ「保存」で絞り込む")).to_be_visible()
     assert page.locator("button button").count() == 0
-    expect(card.locator("button[data-id='T-1']")).not_to_have_attribute("aria-current", "true")
 
 
 def test_selectable_tags_selected(open_story: OpenStory) -> None:
-    """開いている項目のタイトルに aria-current を付け、タグを押せるまま残す（正常系）。"""
+    """開いている項目の mdmark のカードに aria-current を付け、タグを押せるまま残す（正常系）。"""
     # 準備・実行
     page = open_story("shared-itemcard--selectable-tags-selected")
     card = page.locator("div[data-card='T-1']")
     # 検証
-    expect(card.locator("button[data-id='T-1']")).to_have_attribute("aria-current", "true")
+    expect(page.locator("li.mdmark-view-card[data-key='T-1']")).to_have_attribute("aria-current", "true")
     expect(card.locator("button[data-tag]")).to_have_count(3)
 
 
@@ -67,7 +70,7 @@ def test_default(open_story: OpenStory) -> None:
     page = open_story("shared-itemcard--default")
     card = page.locator("div[data-card='T-1']")
     # 検証
-    expect(card.locator("button[data-id='T-1']")).to_be_visible()
+    expect(card.locator("[data-id='T-1']")).to_be_visible()
     expect(card.locator("[data-tag]")).to_have_count(0)
 
 
@@ -97,17 +100,19 @@ def test_with_comments(open_story: OpenStory) -> None:
 
 
 def test_selected_with_comments(open_story: OpenStory) -> None:
-    """選択中のカードは枠と背景がほかのカードと違い、右下のコメントのマーカーの色は変えない（正常系）。"""
+    """選択中の mdmark のカードは枠の色がほかのカードと違い、右下のコメントのマーカーの色は変えない（正常系）。"""
     # 準備
     plain = open_story("shared-itemcard--with-comments")
-    plain_style = _card_style(plain.locator("div[data-card='T-1']"))
+    plain_mark = _mark_color(plain.locator("div[data-card='T-1']"))
+    other = open_story("shared-itemcard--title-id-markers")
+    other_border = _border_color(other.locator("li.mdmark-view-card"))
     # 実行
     page = open_story("shared-itemcard--selected-with-comments")
-    selected_style = _card_style(page.locator("div[data-card='T-1']"))
+    selected = page.locator("li.mdmark-view-card[data-key='T-1']")
     # 検証
-    assert selected_style["border"] != plain_style["border"]
-    assert selected_style["background"] != plain_style["background"]
-    assert selected_style["mark"] == plain_style["mark"]
+    expect(selected).to_have_attribute("aria-current", "true")
+    assert _border_color(selected) != other_border
+    assert _mark_color(page.locator("div[data-card='T-1']")) == plain_mark
 
 
 def test_chosen(open_story: OpenStory) -> None:
@@ -145,15 +150,19 @@ def test_chosen_with_comments(open_story: OpenStory) -> None:
     assert abs(choice["y"] - comments["y"]) <= 1
 
 
-def _card_style(card: Locator) -> dict[str, str]:
-    """カードのブロック・背景と、コメントのマーカーの縁・面の色を返却する。"""
+def _mark_color(card: Locator) -> str:
+    """カードのコメントのマーカーの縁・面の色を返却する。"""
     return card.evaluate(
         """(card) => {
-            const style = getComputedStyle(card);
             const mark = getComputedStyle(card.querySelector('[title^="コメント"]'));
-            return {border: style.borderTopColor, background: style.backgroundColor, mark: `${mark.borderTopColor} ${mark.backgroundColor}`};
+            return `${mark.borderTopColor} ${mark.backgroundColor}`;
         }"""
     )
+
+
+def _border_color(card: Locator) -> str:
+    """mdmark のカードの枠の色を返却する。"""
+    return card.evaluate("(card) => getComputedStyle(card).borderTopColor")
 
 
 def test_dates(open_story: OpenStory) -> None:
@@ -187,12 +196,12 @@ def test_title_id_markers(open_story: OpenStory) -> None:
     # 準備・実行
     page = open_story("shared-itemcard--title-id-markers")
     card = page.locator("div[data-card]")
-    title = card.locator("button[data-id]")
+    title = card.locator("[data-id]")
     # 検証
     expect(title.locator("[data-record-id='D-1']")).to_have_text("D-1")
     expect(title.locator("[data-record-id='D-99']")).to_have_count(0)
     expect(card.locator("a")).to_have_count(0)
-    expect(card.locator(":scope > span [data-record-id='D-1']")).to_have_count(1)
+    expect(card.locator(":scope > span:not([data-id]) [data-record-id='D-1']")).to_have_count(1)
     described = (title.get_attribute("aria-describedby") or "").split()
     expect(page.locator(f"#{described[0]}")).to_contain_text("保存先の決め方（D-1）")
 
@@ -201,12 +210,12 @@ def test_title_id_markers(open_story: OpenStory) -> None:
 @pytest.mark.serial_integration
 @pytest.mark.parametrize("viewport", [{"width": 1280, "height": 800}, {"width": 390, "height": 844}])
 def test_title_id_marker_hover(open_story: OpenStory, viewport: dict[str, int]) -> None:
-    """タイトルの D-1 のマーカーに乗せると、ボタンの ::after に覆われずに D-1 のツールチップを出す（正常系）。"""
+    """タイトルの D-1 のマーカーに乗せると、D-1 のツールチップを出す（正常系）。"""
     # 準備
     page = open_story("shared-itemcard--title-id-markers")
     page.set_viewport_size(viewport)
     # 実行
-    page.locator("button[data-id] [data-record-id='D-1']").hover()
+    page.locator("[data-id] [data-record-id='D-1']").hover()
     # 検証
     tip = page.locator(".term-tip")
     expect(tip).to_be_visible()
@@ -215,13 +224,13 @@ def test_title_id_marker_hover(open_story: OpenStory, viewport: dict[str, int]) 
 
 
 def test_title_id_marker_focus(open_story: OpenStory) -> None:
-    """タイトルのボタンに Tab でフォーカスすると、タイトルの中の D-1 のツールチップを出す（正常系）。"""
+    """mdmark のカードにフォーカスすると、タイトルの中の D-1 のツールチップを出す（正常系）。"""
     # 準備
     page = open_story("shared-itemcard--title-id-markers")
     # 実行
-    page.keyboard.press("Tab")
+    page.locator("li.mdmark-view-card").focus()
     # 検証
-    expect(page.locator("button[data-id]")).to_be_focused()
+    expect(page.locator("li.mdmark-view-card")).to_be_focused()
     expect(page.locator(".term-tip")).to_contain_text("保存先の決め方")
 
 
@@ -243,7 +252,7 @@ def test_favorite(open_story: OpenStory, state: str, pressed: str) -> None:
     card_box = card.bounding_box()
     star_box = star.bounding_box()
     assert card_box is not None and star_box is not None
-    assert star_box["x"] + star_box["width"] <= card_box["x"] + card_box["width"]
+    assert star_box["x"] + star_box["width"] <= card_box["x"] + card_box["width"] + STAR_OVERHANG_PX
     assert star_box["x"] > card_box["x"] + card_box["width"] / 2
     assert star_box["y"] - card_box["y"] < star_box["height"]
 
@@ -254,7 +263,7 @@ def test_favorite_long_title(open_story: OpenStory) -> None:
     page = open_story("shared-itemcard--favorite-long-title")
     # 検証
     card = page.locator("[data-card]").first
-    title = card.locator("button[data-id]").bounding_box()
+    title = card.locator("[data-id]").bounding_box()
     star = card.locator("[data-favorite]").bounding_box()
     assert title is not None and star is not None
     assert title["x"] + title["width"] <= star["x"] + 1

@@ -107,11 +107,11 @@ def test_removed_band_visible(page: Page, write_removed_preview: WriteReviewPrev
 
 
 def test_add_button_label(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """項目を追加のボタンの文言は「項目を追加」（正常系）。"""
+    """項目を追加のボタンはアイコンだけで、読み上げの名前に種類を持ち、ツールチップは「項目追加」（正常系）。"""
     # 準備・実行
     open_spa(page, write_preview(make_item("G-1")), "?tab=terms")
     # 検証
-    expect(page.get_by_role("button", name="用語集の項目を追加")).to_have_text("項目追加")
+    expect(page.get_by_role("button", name="用語集の項目を追加")).to_have_attribute("title", "項目追加")
 
 
 def test_add_button_visible(page: Page, write_removed_preview: WriteReviewPreview) -> None:
