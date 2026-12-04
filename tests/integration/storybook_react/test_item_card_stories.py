@@ -224,11 +224,13 @@ def test_title_id_marker_hover(open_story: OpenStory, viewport: dict[str, int]) 
 
 
 def test_title_id_marker_focus(open_story: OpenStory) -> None:
-    """mdmark のカードにフォーカスすると、タイトルの中の D-1 のツールチップを出す（正常系）。"""
+    """mdmark のカードに Tab でフォーカスすると、タイトルの中の D-1 のツールチップを出す（正常系）。"""
     # 準備
     page = open_story("shared-itemcard--title-id-markers")
+    # mdmark のボードの帯（スクロールできる領域）が、カードの前の Tab の止まり先になる
+    page.locator("div.mdmark-view-board").focus()
     # 実行
-    page.locator("li.mdmark-view-card").focus()
+    page.keyboard.press("Tab")
     # 検証
     expect(page.locator("li.mdmark-view-card")).to_be_focused()
     expect(page.locator(".term-tip")).to_contain_text("保存先の決め方")
