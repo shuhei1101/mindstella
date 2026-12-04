@@ -30,17 +30,17 @@ describe("SelectionComment", () => {
 
   // 検索のボタンを並べて押す（正常系）
   test.each([
-    { name: "with_search", withSearch: true, buttons: ["選んだ箇所にコメント", "選んだ文字列で検索"], searchCalls: 1, openCalls: 0 },
-    { name: "without_search", withSearch: false, buttons: ["選んだ箇所にコメント"], searchCalls: 0, openCalls: 1 },
-  ])("selection_comment_when_search: $name", async ({ withSearch, buttons, searchCalls, openCalls }) => {
+    { name: "with_search", withSearch: true, buttons: ["選んだ箇所にコメント", "選んだ文字列で検索"], press: "選んだ文字列で検索", searchCalls: 1, openCalls: 0 },
+    { name: "without_search", withSearch: false, buttons: ["選んだ箇所にコメント"], press: "選んだ箇所にコメント", searchCalls: 0, openCalls: 1 },
+  ])("selection_comment_when_search: $name", async ({ withSearch, buttons, press, searchCalls, openCalls }) => {
     // 準備
     const onOpen = vi.fn();
     const onSearch = vi.fn();
     render(<SelectionComment anchor={{ first: rect(300), last: rect(320) }} area={area} onOpen={onOpen} onSearch={withSearch ? onSearch : undefined} onClose={vi.fn()} />);
     const group = screen.getByRole("group", { name: "選んだ箇所の操作" });
     const shown = within(group).getAllByRole("button");
-    // 実行（最後のボタンを押す）
-    await userEvent.click(shown[shown.length - 1]);
+    // 実行
+    await userEvent.click(within(group).getByRole("button", { name: press }));
     // 検証
     expect(shown.map((button) => button.getAttribute("aria-label"))).toEqual(buttons);
     expect(onSearch).toHaveBeenCalledTimes(searchCalls);
