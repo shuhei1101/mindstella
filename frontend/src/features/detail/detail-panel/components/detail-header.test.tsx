@@ -117,7 +117,7 @@ describe("DetailHeader", () => {
     const user = userEvent.setup();
     const { router } = await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props()} />);
     await act(async () => {
-      await router.navigate({ to: "/", search: (previous) => previous, replace: true, state: (previous) => ({ ...previous, trail, seq: trail.seqs[trail.position] }) });
+      await router.navigate({ to: "/", search: { tab: "decisions", id: "D-2", f: {} }, replace: true, state: (previous) => ({ ...previous, trail, seq: trail.seqs[trail.position] }) });
     });
     const backButton = await screen.findByRole("button", { name: "前の項目へ戻る" });
     const forwardButton = screen.getByRole("button", { name: "次の項目へ進む" });
