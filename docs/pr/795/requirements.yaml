@@ -64,19 +64,27 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 選んだ文字列の検索のボタン（#245）・クローズしたワークスペースの開き直しのボタン（#603）・コメント数のバッジの数え方（#735）・AI の返信が commit で出ること（#698）を利用者の操作の説明に反映する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T08:06:32.141537+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: reply・new_thread の返信が commit まで利用者に見えないことと、commit がその間の返信を公開することをツールの結果に反映する。`workspace` の利用者の未読の数・最後の更新が公開した書き込みだけを数えることを反映する（#698）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T08:06:32.141537+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: threads.yaml に公開のキー（スレッド・書き込み・状態の記録の `published` と、スレッドの `published_values`）を反映する（#698。ER 図『ワークスペース』のとおり）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T08:06:32.141537+00:00'
   - page: plugins/mindstella/agent-flows/on-comment.yaml
     new: false
     change: コメントの取り込みで、返信・報告のスレッドを書いた後に commit して公開する手順にし、返信の差分のリンクを `#diff=next` で記載して途中の commit を省く（#698）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T08:06:32.141537+00:00'
   - page: docs/guide/変更履歴.mark.md
     new: false
     change: release を master へ入れるときに、この束の 6 件の変更を記載する
