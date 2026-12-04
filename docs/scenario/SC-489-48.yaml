@@ -203,6 +203,31 @@ scenarios:
       - URL の search params の `search`・`q` が「保存先」の検索を指す
       - レビュー中のコメントが 0 件である
     test: test_normal_when_searched_from_selection
+  - name: 正常シナリオ（複数行を選んで検索する）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文の 1 行目の末尾が「保存先の」、2 行目の先頭が「決め方」の資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: A-1 の詳細パネルで、1 行目の「保存先の」から 2 行目の「決め方」までを選ぶ
+        P-->>U: コメントのボタンと検索のボタン
+        U->>P: 検索のボタンを押す
+        P-->>U: 改行を空白 1 つにした文字列を入れた全体の検索
+      ```
+    expected:
+      - 全体の検索の入力欄が「保存先の 決め方」で、改行と前後の空白を含まない
+      - URL の search params の `q` が「保存先の 決め方」である
+    test: test_normal_when_searched_from_multiline_selection
 lead: 利用者が、トップバーの全体の検索で全ての種類の項目を ID・タイトル・本文で探し、結果からその項目のタブと詳細を開き、検索の文字と一致した絞り込みの値の候補から、その画面の絞り込みをオンにする単一ユースケース。
 issue: 5
 primary_actor: 利用者

@@ -329,6 +329,64 @@ scenarios:
       - 画面に開き直せなかった理由が出て、クローズしていることの表示と開き直しのボタンが残る
       - '配信元の行が `outside_read: false` のままで、状態がクローズ待ちのままである'
     test: test_error_when_reopen_from_screen_failed
+  - name: 正常シナリオ（画面の開き直しのボタンを続けて押す）
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない。サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ。画面の配信の経路の開き直しは、応答を 2 秒遅らせる
+      - name: project-index
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: 正常シナリオと同じくクローズした
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as 画面の配信の経路
+
+        U->>P: 開き直しのボタンを押す
+        P->>SV: 開き直しを依頼する
+        P-->>U: ボタンを押せない状態にする
+        U->>P: 応答の前に、開き直しのボタンをもう一度押す
+        SV-->>P: 再度開いた
+        P-->>U: クローズの表示を解除する
+      ```
+    expected:
+      - 画面の配信の経路が受けた開き直しの依頼が 1 件だけである
+      - 応答を待つ間、開き直しのボタンが押せない状態である
+      - 応答の後に、クローズしていることの表示と開き直しのボタンが消える
+    test: test_normal_when_reopen_pressed_twice
+  - name: 正常シナリオ（別の経路で開き直した後に画面のボタンを押す）
+    setup:
+      - name: Mock
+        description: なし（Claude Code を起動しない。サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: 常駐サーバー
+        description: 正常シナリオと同じ
+      - name: project-index
+        description: 正常シナリオと同じ
+      - name: ワークスペース
+        description: クローズした状態で画面を開いた後に、外部のアプリが MindStella の API で再オープンした
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as 画面の配信の経路
+        participant WSM as ワークスペースの管理
+
+        U->>P: クローズしていることを出したままの画面で、開き直しのボタンを押す
+        P->>SV: 開き直しを依頼する
+        SV->>WSM: 再オープンを依頼する
+        WSM->>WSM: クローズしていないので、配信元の行は変えない
+        SV-->>P: 再度開いた
+        P-->>U: クローズの表示を解除する
+      ```
+    expected:
+      - 画面にエラーが出ず、クローズしていることの表示と開き直しのボタンが消える
+      - '配信元の行が `outside_read: true` のままで、状態の取得が進行中を返却する'
+    test: test_normal_when_reopen_pressed_after_reopened
 refs:
   - SC-531-1#
   - SC-531-2#
