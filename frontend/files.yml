@@ -999,6 +999,14 @@ files:
   related:
   - to: MOD-489-67
     type: implements
+- path: src/shared/components/dom-host.test.tsx
+  name: React の外で組み立てた要素を置く入れ物の単体テスト
+  description: React の外で組み立てた要素を置く入れ物の作り直しの振る舞いを確かめる単体テスト。入れ物の作り直しの振る舞いや期待値を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: frontend/src/shared/components/dom-host.tsx
+    type: tests
 - path: src/shared/components/dom-host.tsx
   name: React の外で組み立てた要素を置く入れ物
   description: React の外で組み立てた要素を置く入れ物。React の外で組み立てた要素を置く入れ物を変更するときに参照する。

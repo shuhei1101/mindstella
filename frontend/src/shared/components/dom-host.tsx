@@ -8,11 +8,11 @@ export const DomHost = ({ create, className }: DomHostProps) => {
   useEffect(() => {
     const root = host.current;
     if (root === null) return undefined;
+    // 前の要素を残したまま組み立て、1 回で入れ替える（先に空にすると本文のスクロール領域が縮み、位置が先頭へ詰められる）
     const { node, destroy } = create();
     root.replaceChildren(...(node === null ? [] : [node]));
     return () => {
       destroy?.();
-      root.replaceChildren();
     };
   }, [create]);
   return <div ref={host} className={className} />;
