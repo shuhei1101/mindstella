@@ -1620,7 +1620,15 @@ def test_run_commit_when_publish(
     # 準備
     root = make_workspace(
         make_item("D-1"),
-        raw_files={"changes.yaml": "last_seq: 1\nsets: []\npending: {added: [], changed: [D-1]}\n"},
+        raw_files={
+            "changes.yaml": (
+                "last_seq: 2\n"
+                "sets:\n"
+                "  - {id: V-1, at: '2026-10-12T00:00:00+00:00', summary: D-1 を足す,"
+                " until_seq: 1, added: [D-1], changed: []}\n"
+                "pending: {added: [], changed: [D-1]}\n"
+            )
+        },
     )
     write_threads(
         root,
