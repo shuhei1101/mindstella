@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 画面一覧・画面遷移（#425・#227）
+    decision: プレビューの計画書の画面一覧・画面遷移のとおりに進める。新規の画面は無く、設定の画面・保存待ちのパネル・詳細パネル・資料・記録の表を変更する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 7275c6f4
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4799883316
