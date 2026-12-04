@@ -27,6 +27,7 @@ flows:
       - ツールのエラーにならない
       - 'TH-1 の `status` が `closed` で、`events` の末尾が `kind: closed`・`author: ai`・`reason: 了解を受けた`・日時'
       - 書き込みは呼ぶ前と同じ（返信を追加しない）
+      - '`events` の末尾の記録が `published: false` で、結果の `published` が偽'
     test: test_normal
   - name: 正常系（オープンに戻す）
     summary: クローズのスレッドを AI が理由つきでオープンに戻す
@@ -260,7 +261,7 @@ flows:
     test: test_error_when_not_mindstella_session
 lead: AI がスレッドをクローズにするかオープンに戻し、書き手（AI）・任意の理由・日時をスレッドに残す。利用者の書き換えは『画面からのスレッドの状態の書き換え』。
 idempotent: true
-side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に 1 件追加する（既にその状態なら書かない）。一時ファイルから `os.replace` で置き換える'
+side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に `published: false` の記録を 1 件追加する（既にその状態なら書かない）。一時ファイルから `os.replace` で置き換える'
 callers:
   - IF-565-1#
 request:
@@ -304,6 +305,9 @@ response:
   - name: changed
     type: bool
     description: 状態を変えたか。既にその状態なら `false`
+  - name: published
+    type: bool
+    description: 状態を変えたとき偽（『書き換えのまとまり』（`commit`）を呼ぶまで利用者の画面に出ない）。既にその状態で変えなかったとき真
 exceptions:
   - name: なし（正常終了）
     condition: 状態を変えたか、既にその状態だった
@@ -347,8 +351,11 @@ constraints:
   - item: AI のクローズの条件
     constraint: クローズにできるのは、利用者の書き込みが全て取り込み済みで、AI の書き込みが全て利用者の既読のスレッドだけ。最後の書き込みが AI のものかは確かめない。オープンに戻すときは確かめない。利用者の書き換え（『画面からのスレッドの状態の書き換え』）には当てない
     notes: '#424。質問にほかの場所で回答済みのスレッドを閉じられるように、最後の書き手は条件にしない'
+  - item: 公開
+    constraint: 追加した記録は『書き換えのまとまり』が公開するまで利用者の画面に出さず、画面はその記録の前の状態を出す（ER 図『ワークスペース』の `threads.yaml` の `events[].published`）。既にその状態かは、公開していない記録を含めた `status` で決める
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#
+  - IF-489-43#
 test_file: tests/integration/server/test_set_thread_status.py
 visibility: internal

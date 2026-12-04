@@ -385,9 +385,65 @@ flows:
       - エンドポイントが 1 件の要求を受けている
       - '`tasks.yaml` が無いままである'
     test: test_normal_when_no_tasks_file_on_hand_back
+  - name: 正常系（返信と書き換えを一緒に公開する）
+    summary: まだまとめていない書き換えをまとめ、公開していない AI の書き込みと状態の記録を同時に公開する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: '検討事項 D-1 を追加して `commit` した後、D-1 の `answer` を修正して `pending` に記録したワークスペース。スレッド TH-1 が、本文に `[変更](#diff=next)` を含む AI の `published: false` の書き込みと、AI がクローズにした `published: false` の状態の記録を持つ'
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: commit workspace summary「D-1 を修正し、TH-1 に返信する」
+        IF-->>WS: changes.yaml と threads.yaml を読む
+        IF->>WS: changes.yaml にまとまり V-2 を追加する
+        IF->>WS: threads.yaml の TH-1 の書き込みと状態の記録を公開する
+        IF-->>クライアント: JSON（id: V-2・published: [TH-1]）
+      ```
+    expected:
+      - ツールのエラーにならない
+      - '`id` が `V-2`、`changed` が `[D-1]`、`published` が `[TH-1]`'
+      - TH-1 の書き込みと状態の記録が `published` のキーを持たない
+      - TH-1 の AI の書き込みの本文のリンクが `#diff=V-2`
+      - 『スレッドの読み取り』が TH-1 をクローズで、AI の書き込みを含めて返す
+    test: test_normal_when_publishing_threads
+  - name: 正常系（公開だけ）
+    summary: まだまとめていない書き換えが無くても、公開していない AI のスレッドと要約を公開する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: '検討事項 D-1 を追加して `commit` したワークスペース（まだまとめていない書き換えが無い）。公開済みのスレッド TH-1 が `published_values` を持ち、AI が作成した TH-2 が `published: false` で、TH-2 の書き込みの本文に `[変更](#diff=next)` を含む'
+      - name: MindStella のセッション
+        description: 状態に登録した MindStella のセッションの `claude_session_id` を `session.claude_session_id` に入れて呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: commit workspace summary「質問に答えた」
+        IF-->>WS: changes.yaml と threads.yaml を読む
+        IF->>WS: threads.yaml の TH-1・TH-2 を公開する
+        IF-->>クライアント: JSON（id: null・published: [TH-1, TH-2]）
+      ```
+    expected:
+      - ツールのエラーにならず、`id` が `null`、`published` が `[TH-1, TH-2]`
+      - TH-1 が `published_values` を持たず、TH-2 が `published` のキーを持たない
+      - TH-2 の書き込みの本文のリンクが `#diff=next` のまま
+      - '`changes.yaml` の中身が呼ぶ前と同じ'
+    test: test_normal_when_only_publishing
 lead: まだまとめていない書き換え（最後のまとまりより後に `pending` に入った書き換え）を、日時と一言の説明を付けた 1 つのまとまりにする。プレビューの変更履歴は、このまとまりを並べる。
 idempotent: false
-side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。項目の YAML と本文は書き換えない'
+side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。`threads.yaml` の公開していない AI の書き込み・スレッド・状態の記録と `published_values` を公開する（`published`・`published_values` のキーを削除する）。項目の YAML と本文は書き換えない'
 callers:
   - IF-565-1#
 request:
@@ -437,6 +493,10 @@ response:
   - name: removed
     type: list[{id, kind, title}]
     description: このまとまりで削除した項目（ID・種類・削除したときのタイトル）
+  - name: published
+    type: list[str]
+    description: この呼び出しで公開した AI の書き込み・スレッド・状態の記録・要約とタグを持つスレッドの ID。公開するものが無ければ空
+    example: '["TH-1"]'
 exceptions:
   - name: なし（正常終了）
     condition: まとめた（まだまとめていない書き換えが無く、何も追加しなかったときも含む）
@@ -477,7 +537,7 @@ constraints:
     constraint: '`pending.by` が `external` なら、それを先に説明「ほかのセッションの書き込み」・`by: external` のまとまりにしてから、このまとまりを追加する。外部の変更だけが残っていたときは、外部の変更のまとまりだけを追加し、結果はまとまりを追加しなかったときと同じにする'
     notes: 外部の変更は MindStella のセッションの応答の途中でない間にだけ記録されるため、`commit` を呼んだ応答の変更と混ざらない（『変更の検知』）
   - item: まだまとめていない書き換えが無いとき
-    constraint: '`pending` の `added`・`changed`・`removed` が全て空なら、まとまりを追加せず、`changes.yaml` も書かない'
+    constraint: '`pending` の `added`・`changed`・`removed` が全て空なら、まとまりを追加せず、`changes.yaml` も書かない。公開していない AI の書き込み・スレッド・状態の記録があれば、公開だけをする'
   - item: まとまりの保持
     constraint: 削除しない（保持する回数は項目の変更履歴だけにかかる）
   - item: 巻き戻し
@@ -489,6 +549,12 @@ constraints:
   - item: 手番を返す条件
     constraint: '`hand_back` が真のときだけ、まとめる前に `tasks.yaml` を読み、状態が `未着手`・`進行中` のタスクがあれば OpenTasksRemainError にする。`保留`・`完了`・`中止` だけなら、タスクが 0 件のときも、今までどおりまとめる。`tasks.yaml` が無いときはタスクが 0 件として扱う。`tasks.yaml` がスキーマに合わないか YAML として読めないときは SchemaMismatchError にし、何も書き込まず、作業の完了の通知も呼ばない。決めるのはタスクの状態だけで、進め方の工程が残っているかは調べない（エージェントフロー mindstella/on-comment の「手番を返す前の確認」が受け持つ）。`hand_back` が偽のときはタスクの状態を問わない'
     notes: 調べるのは、引数の誤り・WorkspaceNotFoundError・NotMindStellaSessionError の後で、外部の変更をまとめる前。拒んだときは外部の変更のまとまりも追加しない
+  - item: 公開する範囲
+    constraint: 'ワークスペースの全てのスレッドの、`published: false` のスレッド・AI の書き込み・AI の状態の記録と、`published_values`（ER 図『ワークスペース』の `threads.yaml`）。`commit` を呼んだ応答で書いたものに限らない'
+  - item: 書き込みの順番
+    constraint: 同じ書き換えの鍵とワークスペースのロックの中で、`changes.yaml` を書いてから `threads.yaml` を書く。`threads.yaml` を書けなかったときは WriteFailedError にし、公開していないものは次の `commit` で公開する
+  - item: 差分のリンク
+    constraint: '公開する AI の書き込みの本文の `#diff=next` を、この呼び出しで追加した `by: ai` のまとまりの ID（`#diff=V-2`）に書き換える。まとまりを追加しなかったときは書き換えない（画面は知らない ID のリンクを文字のまま出す）'
 exclusivity: ワークスペースを書き換えるツールと同じ鍵とロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
 refs:
   - ER-489-1#

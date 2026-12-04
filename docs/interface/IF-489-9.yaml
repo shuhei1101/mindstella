@@ -28,6 +28,7 @@ flows:
       - TH-1 の要約が渡した文で、`了解` の `taken` に日時が入る
       - 書き込みの件数と状態は呼ぶ前と同じ（クローズのまま）
       - '`threads` を `awaiting` で呼ぶと TH-1 を含まない'
+      - TH-1 の `published_values` の `summary` が呼ぶ前の要約
     test: test_normal
   - name: 正常系（タグを書き換える）
     summary: タグだけを渡した一覧で置き換える
@@ -177,7 +178,7 @@ flows:
     test: test_error_when_not_mindstella_session
 lead: スレッドの要約とタグを書き換え、AI が読んだ利用者の書き込みを取り込み済みにする。返信せずに取り込むとき（クローズにしたとき・クローズのまま取り込むとき）に使う。
 idempotent: true
-side_effects: '`threads.yaml` のそのスレッドの `summary`・`tags` と利用者の書き込みの `taken` を書く。一時ファイルから `os.replace` で置き換える'
+side_effects: '`threads.yaml` のそのスレッドの `summary`・`tags` と利用者の書き込みの `taken` を書く。公開済みのスレッドの要約・タグを書き換えたときは、書き換える前の要約とタグを `published_values` に残す（既にあれば書かない）。一時ファイルから `os.replace` で置き換える'
 callers:
   - IF-565-1#
 request:
@@ -265,8 +266,11 @@ constraints:
     constraint: 書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
   - item: タグ
     constraint: 『スレッドの作成』と同じ
+  - item: 公開
+    constraint: 書き換えた要約・タグは『書き換えのまとまり』が公開するまで利用者の画面に出さない（ER 図『ワークスペース』の `threads.yaml` の `published_values`）。取り込み済み（`taken`）は利用者の画面に出さないため、公開の対象にしない
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#
+  - IF-489-43#
 test_file: tests/integration/server/test_update_thread.py
 visibility: internal

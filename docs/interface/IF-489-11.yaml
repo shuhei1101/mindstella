@@ -68,6 +68,29 @@ flows:
     expected:
       - ステータスが 422 で、`detail` に `threads.yaml` がある
     test: test_error_when_schema_mismatch
+  - name: 正常系（公開していない AI の書き込みがある）
+    summary: commit の前の AI の書き込み・スレッド・状態の記録・要約を返さない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 'オープンのスレッド TH-1 が、`published_values` の要約 `案の相談`・`published: false` の AI の書き込み・AI がクローズにした `published: false` の状態の記録を持ち、AI が作成した TH-2 が `published: false` のワークスペース'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/threads
+        participant WS as ワークスペース
+
+        クライアント->>IF: GET
+        IF-->>WS: threads.yaml と項目を読む
+        IF-->>クライアント: 200、JSON（threads: TH-1）
+      ```
+    expected:
+      - ステータスが 200 で、`threads` が TH-1 の 1 件
+      - TH-1 の `status` が `open`、`summary` が `案の相談`
+      - TH-1 の `posts` が公開していない AI の書き込みを含まず、`events` が公開していない状態の記録を含まない
+    test: test_normal_when_unpublished
 lead: スレッドを全て、書き込みと状態の記録ごとその場で読んで返す。プレビューの画面がスレッドの一覧とスレッド 1 件を描くときと、書き換えの通知を受けたときに読む。AI の既読は変えない。
 idempotent: true
 side_effects: なし（読むだけ）
@@ -146,8 +169,11 @@ constraints:
     constraint: 『プレビューの配信』と同じ（`Host` が合わなければ 403。確かめは『プレビューの配信』の異常系が持つ）
   - item: 件数
     constraint: 制限なし（クローズも含めて全て返し、絞り込みは画面が持つ。ER 図の `threads.yaml` の規模 ~1000 件）
+  - item: 公開していないもの
+    constraint: '`published: false` のスレッド・書き込み・状態の記録を返さない。`published_values` を持つスレッドは、その `summary`・`tags` を返す。`status` は公開していない最初の状態の記録の前の状態（その記録が最初の記録ならオープン）を返す。並びに使用する最後の書き込みの日時も、公開した書き込みで決める（ER 図『ワークスペース』の `threads.yaml`）'
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-5#
+  - IF-489-43#
 test_file: tests/integration/server/test_threads_read.py
 visibility: internal

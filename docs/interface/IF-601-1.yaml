@@ -164,5 +164,6 @@ refs:
   - API-531-1#
 callers:
   - SC-601-1#
+  - IF-603-1#
 test_file: tests/integration/server/test_reopen_workspace.py
 visibility: internal

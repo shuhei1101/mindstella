@@ -30,6 +30,7 @@ flows:
       - TH-2 の書き込みが AI の 1 件で、`read` が `true`、`taken` を持たない
       - '`threads` を `awaiting` で呼ぶと TH-2 を含まない'
       - 'TH-2 の書き込みが `seen: false`（利用者の未読）'
+      - 'TH-2 が `published: false` で、結果の `published` が偽'
     test: test_normal
   - name: 異常系（本文が空・ArgumentError）
     summary: 空白だけの本文では立てない
@@ -161,7 +162,7 @@ flows:
     test: test_error_when_not_mindstella_session
 lead: AI から利用者へ返事を求めるスレッドの作成。最初の書き込みは AI の本文で、要約とタグを一緒に書く。
 idempotent: false
-side_effects: '`threads.yaml` にオープンのスレッドを 1 件追加する（無ければ作る）。一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
+side_effects: '`threads.yaml` にオープンのスレッドを 1 件追加する（無ければ作る）。スレッドは `published: false` で書く。一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
 callers:
   - IF-565-1#
 request:
@@ -215,6 +216,9 @@ response:
   - name: created
     type: str
     description: 書いた日時（UTC のタイムゾーン付き ISO 8601）
+  - name: published
+    type: bool
+    description: 常に偽。『書き換えのまとまり』（`commit`）を呼ぶまで、作成したスレッドは利用者の画面に出ない
 exceptions:
   - name: なし（正常終了）
     condition: 立てた
@@ -259,9 +263,12 @@ constraints:
     constraint: どの文字列でも、渡した表記のまま書く。重なりと空の文字列は今までどおり ArgumentError
   - item: 作業の完了の通知
     constraint: スレッドを作成しても、『作業の完了の通知』は送信しない。通知は、手番を返す直前の『書き換えのまとまり』（`hand_back` が真）が送信する
+  - item: 公開
+    constraint: 作成したスレッドは、『書き換えのまとまり』が公開するまで利用者の画面（『スレッドの読み取り』）に出さない（ER 図『ワークスペース』の `threads.yaml` の `published`）
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-1#
   - IF-568-1#
+  - IF-489-43#
 test_file: tests/integration/server/test_new_thread.py
 visibility: internal

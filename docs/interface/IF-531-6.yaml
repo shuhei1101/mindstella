@@ -5,7 +5,7 @@ entry:
   value: POST `/_admin/sessions/{session}/events`
 lead: MindStella のセッションのフックが送信する出来事（起動・終了・応答の始まりと終わり）を受け、状態のフォルダの MindStella のセッションに記録する。
 idempotent: true
-side_effects: '`session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。`session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ'
+side_effects: '`session.json` の `claude_session_id`・`pid`・`pane`・`claude_config_dir`・`balancer_account`・`status`・`responding` を書き換える。`session_end` が `running` から `stopped` に書き換えたときに『停止の通知』を呼ぶ。`stop`・`stop_failure` で、そのワークスペースに公開していない AI の書き込み・スレッド・状態の記録・要約とタグが残っていれば、『書き換えのまとまり』と同じ処理でまとめて公開する'
 request:
   - name: session
     type: str
@@ -108,6 +108,9 @@ constraints:
     constraint: '`stop_failure` の `error` が `rate_limit` で、`status` が `running` のとき、応答を返した後に『MindStella のセッションの再起動』を契機 `rate_limit` で呼ぶ'
   - item: 再起動の途中の終了
     constraint: '`status` が `restarting` のときの `session_end` は、`status` を書き換えず `responding` を偽にするだけにし、『停止の通知』を呼ばない'
+  - item: commit を呼ばずに終えた応答
+    constraint: '`stop`・`stop_failure` を記録して応答を返した後に、そのワークスペースの `threads.yaml` に公開していないものがあれば、『書き換えのまとまり』の処理を説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`hand_back` を偽で呼ぶ（まだまとめていない書き換えも一緒にまとめる）。公開していないものが無ければ呼ばない。失敗しても応答に含めず、ログに記録する'
+    notes: '`commit` を呼ぶ前に応答が止まっても、AI の返信が利用者に届かないまま残らないようにする（要件『AI の返信と修正を同時に出す』）'
 flows:
   - name: 正常系
     summary: SessionStart で claude_session_id とペインを記録する
@@ -189,11 +192,38 @@ flows:
       - 応答が 200 で `recorded` が偽
       - 状態のフォルダが変わっていない
     test: test_normal_when_unknown_session
+  - name: 正常系（commit を呼ばずに終えた応答）
+    summary: stop で、公開していない AI の書き込みをまだまとめていない書き換えと一緒にまとめて公開する
+    setup:
+      - name: Mock
+        description: なし
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: ワークスペース
+        description: 'MindStella のセッションを状態に登録し、`pending` に `changed: [D-1]` があり、スレッド TH-1 に AI の `published: false` の書き込みを持つ'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /_admin/sessions/{session}/events
+        participant WS as ワークスペース
+
+        クライアント->>API: prompt_submit
+        クライアント->>API: stop
+        API-->>クライアント: recorded: true
+        API->>WS: まとまりを追加し、TH-1 の書き込みを公開する
+      ```
+    expected:
+      - '`changes.yaml` の `sets` の先頭が説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`changed: [D-1]`'
+      - TH-1 の AI の書き込みが `published` のキーを持たない
+      - 『作業の完了の通知』を呼ばない
+    test: test_normal_when_stopped_without_commit
 refs:
   - IF-531-7#
   - IF-568-1#
   - IF-570-1#
   - IF-582-1#
+  - IF-489-43#
 callers:
   - IF-531-7#
 test_file: tests/integration/server/test_session_events.py

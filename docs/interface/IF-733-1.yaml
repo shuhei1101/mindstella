@@ -29,7 +29,7 @@ response:
     description: 取り込み待ちのスレッドのうち、MindStella のセッションがまだ参照していない利用者の書き込みの数。画面は再起動の途中に「送信したコメント {n} 件は、準備ができてから入力します。」に出す
   - name: warnings
     type: list[str]
-    description: 状態のフォルダに追加の MCP・プラグインの記録（`launch.json`）が無く、MindStella のセッションがあるとき `launch_record_missing` を含む。無ければ空の並び
+    description: 状態のフォルダに追加の MCP・プラグインの記録（`launch.json`）が無く、MindStella のセッションがあるとき `launch_record_missing` を含む。project-index へつながらず、クローズしたかを判定できなかったとき `source_unreachable` を含む。無ければ空の並び
   - name: account
     type: str | None
     description: MindStella のセッションが使用中のアカウント（`session.json` の `claude_config_dir`）。画面は「使用中のアカウント」に出す
@@ -39,6 +39,9 @@ response:
     type: str | None
     description: ワークスペースのアカウントの指定（`account.json` の `specified_account`）。画面はこれがあれば「指定したアカウント」、無ければ「claude-balancer が選んだアカウント」と添える
     notes: '`account.json` が無ければ `null`'
+  - name: closed
+    type: bool
+    description: ワークスペースをクローズしているか。画面は真のとき、状態のバーにクローズしていることと開き直しのボタンを出す
 status_codes:
   - code: '200'
     condition: 返却した
@@ -54,6 +57,8 @@ constraints:
     constraint: 『MindStella のセッションの一覧』の制約「落ちたかの判定」と同じ
   - item: 取得し直す契機
     constraint: '画面は開いたとき・まとめて送信の応答を受けたとき・『書き換えの通知』の `event: session` を受けたときに取得し直す'
+  - item: クローズの判定
+    constraint: '『ワークスペースの再オープン』の制約「クローズ済みの判定」と同じ（project-index の配信元の行が `outside_read: false`）。project-index へつながらないか、行の参照がエラーを返したときは `closed` を偽にし、`warnings` に `source_unreachable` を入れる'
 flows:
   - name: 正常系
     summary: 起動中の MindStella のセッションの状態を返却する
@@ -137,12 +142,61 @@ flows:
     expected:
       - ステータスが 403
     test: test_error_when_host_rejected
+  - name: 正常系（クローズしたワークスペース）
+    summary: クローズしたワークスペースで closed を真で返却する
+    setup:
+      - name: Mock
+        description: 'project-index（テストごとに起動した HTTP のエンドポイント。`GET /settings/sources` がそのワークスペースの配信元の行を `outside_read: false` で返却する）'
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: ワークスペース
+        description: MindStella のセッションを止めてクローズした
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session
+        participant PI as project-index
+
+        画面->>IF: GET
+        IF->>PI: GET /settings/sources
+        PI-->>IF: outside_read: false
+        IF-->>画面: 200 closed: true
+      ```
+    expected:
+      - ステータスが 200、`closed` が真、`warnings` が空の並び
+    test: test_normal_when_closed
+  - name: 正常系（project-index へつながらない）
+    summary: クローズしたかを判定できなければ closed を偽にして警告を返却する
+    setup:
+      - name: Mock
+        description: project-index（`GET /settings/sources` が 500 を返却する HTTP のエンドポイント）
+      - name: 常駐サーバー
+        description: 正常系（クローズしたワークスペース）と同じ
+      - name: ワークスペース
+        description: MindStella のセッションが起動していて、`launch.json` がある
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant 画面
+        participant IF as GET /w/{workspace}/api/session
+        participant PI as project-index
+
+        画面->>IF: GET
+        IF->>PI: GET /settings/sources
+        PI-->>IF: 500
+        IF-->>画面: 200 closed: false・warnings: [source_unreachable]
+      ```
+    expected:
+      - ステータスが 200、`closed` が偽、`warnings` が `["source_unreachable"]`
+    test: test_normal_when_source_unreachable
 refs:
   - IF-531-3#
   - IF-489-18#
   - IF-489-44#
   - ER-531-1#
   - IF-582-1#
+  - IF-601-1#
 callers:
   - SC-582-1#
 test_file: tests/integration/server/test_preview_session.py

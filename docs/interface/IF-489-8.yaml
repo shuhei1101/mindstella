@@ -218,6 +218,9 @@ response:
   - name: items[].awaiting
     type: int
     description: AI が取り込んでいない利用者の書き込みの件数
+  - name: items[].published
+    type: bool
+    description: スレッドと、その書き込み・状態の記録・要約とタグを全て利用者の画面に公開したか。公開していないものが 1 つでもあれば偽
 response_example: |-
   ```json
   {"items": [{"id": "TH-3", "status": "open", "tags": ["起票"], "summary": null, "head": "案 A にする", "target": "D-1", "target_title": "コピーの取り方", "last_author": "user", "last_at": "2026-10-12T03:00:00+00:00", "posts": 1, "unread": 1, "awaiting": 1}]}
@@ -248,8 +251,11 @@ constraints:
     constraint: 制限なし（キーだけのため、ER 図の `threads.yaml` の規模 ~1000 件でも結果は小さい）
   - item: 同時の呼び出し
     constraint: 読むだけでロックを取らない（『MCP サーバーの起動』の同時の呼び出し）
+  - item: 公開していないもの
+    constraint: 公開していないスレッドも返し、`status`・`summary`・`tags`・件数は公開していないものを含めた値を返す（ER 図『ワークスペース』の `threads.yaml`）
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#
+  - IF-489-43#
 test_file: tests/integration/server/test_threads.py
 visibility: internal

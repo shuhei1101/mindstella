@@ -174,6 +174,30 @@ flows:
       - ステータスが 500 で、`detail` が書けなかったパスを含み、トレースバックを含まない
       - '`threads.yaml` の中身が送信する前と同じ'
     test: test_error_when_write_fails
+  - name: 正常系（公開していない AI の状態の記録がある）
+    summary: 画面に出ていない AI のクローズを削除し、利用者のクローズを記録する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: '公開済みのオープンのスレッド TH-1 を AI がクローズにし、その状態の記録が `published: false` のワークスペース'
+        notes: '本文は `{"status": "closed", "reason": "案 A で決着"}`'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as PATCH /w/{workspace}/api/threads/TH-1
+        participant WS as ワークスペース
+
+        クライアント->>IF: PATCH {status: closed, reason}
+        IF->>WS: 公開していない AI の記録を削除し、利用者の記録を追加する
+        IF-->>クライアント: 200、JSON（status closed・changed true）
+      ```
+    expected:
+      - ステータスが 200 で、`changed` が真
+      - 'TH-1 の `events` が AI の記録を持たず、末尾が `kind: closed`・`author: user`・`reason: 案 A で決着`'
+      - TH-1 の `status` が `closed`
+    test: test_normal_when_ai_event_unpublished
 lead: 利用者が画面でスレッドをクローズにするかオープンに戻し、書き手（利用者）・任意の理由・日時をスレッドに残す。
 idempotent: true
 side_effects: '`threads.yaml` のそのスレッドの `status` を書き、`events` に 1 件追加する（既にその状態なら書かない）。一時ファイルから `os.replace` で置き換える'
@@ -268,8 +292,11 @@ constraints:
   - item: 待ち受け
     constraint: '`127.0.0.1` だけ'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
+  - item: 公開していない AI の状態の記録
+    constraint: 'そのスレッドに `published: false` の AI の状態の記録があれば、それを削除して状態を公開した状態に戻してから、既にその状態かを決め、利用者の記録を追加する。`published: false` のスレッドは無いものとして 404 にする（ER 図『ワークスペース』の `threads.yaml`）'
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-5#
+  - IF-489-43#
 test_file: tests/integration/server/test_thread_status_update.py
 visibility: internal
