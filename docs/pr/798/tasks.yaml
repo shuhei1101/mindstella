@@ -34,7 +34,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-04T12:51:31.739694+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T13:15:35.183052+00:00'
   - process: モック作成
     status: todo
   - process: データ設計
