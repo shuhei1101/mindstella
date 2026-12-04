@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -105,6 +105,35 @@ describe("DetailHeader", () => {
     } else {
       expect(position).toBeNull();
     }
+  });
+
+  // 履歴の端の向きのボタンは押せない理由を出す（正常系）
+  test.each([
+    { name: "head", trail: { items: ["D-2", "D-3"], position: 0, seqs: [0, 1] }, press: "前の項目へ戻る", back: "前の項目はありません", forward: null },
+    { name: "tail", trail: { items: ["D-1", "D-2"], position: 1, seqs: [0, 1] }, press: "次の項目へ進む", back: null, forward: "次の項目はありません" },
+    { name: "middle", trail: { items: ["D-1", "D-2", "D-3"], position: 1, seqs: [0, 1, 2] }, press: null, back: null, forward: null },
+  ])("detail_header_when_history_edge ($name)", async ({ trail, press, back, forward }) => {
+    // 準備
+    const user = userEvent.setup();
+    const { router } = await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props()} />);
+    await act(async () => {
+      await router.navigate({ to: "/", search: (previous) => previous, replace: true, state: (previous) => ({ ...previous, trail, seq: trail.seqs[trail.position] }) });
+    });
+    const backButton = await screen.findByRole("button", { name: "前の項目へ戻る" });
+    const forwardButton = screen.getByRole("button", { name: "次の項目へ進む" });
+    // 実行
+    if (press !== null) await user.click(screen.getByRole("button", { name: press }));
+    // 検証
+    for (const [button, reason] of [[backButton, back], [forwardButton, forward]] as const) {
+      if (reason === null) {
+        expect(button).not.toHaveAttribute("aria-disabled");
+      } else {
+        expect(button).toHaveAttribute("aria-disabled", "true");
+        expect(button).not.toBeDisabled();
+        expect(button).toHaveAttribute("title", reason);
+      }
+    }
+    expect(router.state.location.search).toMatchObject({ id: "D-2" });
   });
 
   // j・k で前後へ移る（正常系）
