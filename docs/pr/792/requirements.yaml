@@ -113,11 +113,15 @@ docs:
   - page: schemas/screen.schema.yaml
     new: false
     change: knowledge の design-schemas/v12.1.1 の画面設計のスキーマ（v12.0.0 から画面設計は同じ）に置き換える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T02:47:10.818624+00:00'
   - page: schemas/component.schema.yaml
     new: false
     change: knowledge の design-schemas/v12.1.1 の部品設計のスキーマ（v12.0.0 から部品設計は同じ）に置き換える
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-04T02:47:10.818624+00:00'
 scope_out:
   - item: 画面設計・部品設計以外のスキーマ（schemas/ のほかの種類）の design-schemas/v12 への追従と、その種類の設計書の記載し直し
     reason: 要望は画面設計・部品設計の新規の欄だけで、ほかの種類のスキーマの差分は含まない。スキーマのタグをそろえるかはレビューで確定する
