@@ -2,7 +2,16 @@
 
 from __future__ import annotations
 
-from session_fixtures import SessionWorld
+import time
+from collections.abc import Iterator
+
+import pytest
+import yaml
+
+from session_fixtures import SessionWorld, wait_until
+from workspace_fixtures import RECORD_DIR, MakePost, MakeThread, WriteThreads
+
+from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 
 # 状態に書き込む MindStella のセッションの ID
 SESSION_ID = "S-0123456789ab"
@@ -94,3 +103,60 @@ def test_normal_when_unknown_session(session_world: SessionWorld) -> None:
     # 検証
     assert (status, body) == (200, {"recorded": False})
     assert world.session_file(workspace_id).read_bytes() == before
+
+
+@pytest.fixture
+def webhook() -> Iterator[FakeWebhook]:
+    """200 を返却する Webhook の Mock を起動し、テストの後で閉じる。"""
+    fake = FakeWebhook()
+    fake.start()
+    yield fake
+    fake.close()
+
+
+def _read_changes(world: SessionWorld) -> dict[str, object]:
+    """ワークスペースの changes.yaml を読み込む。"""
+    return yaml.safe_load(
+        (world.folder() / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8")
+    )
+
+
+def test_normal_when_stopped_without_commit(
+    session_world: SessionWorld,
+    webhook: FakeWebhook,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """stop で、公開していない AI の書き込みをまだまとめていない書き換えと一緒にまとめて公開する（正常系）。"""
+    # 準備
+    world = session_world
+    path = world.root / "webhook.ini"
+    path.write_text(f"{webhook.url}\n", encoding="utf-8")
+    world.start({WEBHOOK_FILE_ENV: str(path)})
+    workspace_id = str(world.create_workspace()["id"])
+    world.write_session(workspace_id, session=SESSION_ID, claude_session_id="c-1")
+    (world.folder() / RECORD_DIR / "changes.yaml").write_text(
+        "last_seq: 1\nsets: []\npending:\n  added: []\n  changed:\n  - D-1\n", encoding="utf-8"
+    )
+    write_threads(
+        world.folder(),
+        make_thread("TH-1", make_post("TH-1-1"), make_post("TH-1-2", author="ai", published=False)),
+    )
+    # 実行
+    status, _body = _send(world, {"event": "stop", "claude_session_id": "c-1"})
+    sets = wait_until(lambda: _read_changes(world)["sets"])
+    time.sleep(NO_SEND_WAIT_SEC)
+    # 検証
+    assert status == 200
+    first = sets[0]
+    assert (first["summary"], first["by"], first["changed"]) == (
+        "commit を呼ばずに終えた応答の書き換え",
+        "ai",
+        ["D-1"],
+    )
+    threads = yaml.safe_load(
+        (world.folder() / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8")
+    )
+    assert "published" not in threads["items"][0]["posts"][1]
+    assert webhook.requests == []

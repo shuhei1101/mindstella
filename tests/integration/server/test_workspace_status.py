@@ -244,3 +244,36 @@ def test_error_when_settings_unreadable(session_world: SessionWorld) -> None:
         None,
     )
     assert body["sessions"][0]["status"] == "stopped"
+
+
+def test_normal_when_unpublished(
+    session_world: SessionWorld,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """公開していない AI の書き込みを未読の数と最後の更新に入れない（正常系）。"""
+    # 準備
+    world = session_world
+    _start(world)
+    workspace_id = str(world.create_workspace()["id"])
+    write_threads(
+        world.folder(),
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1", author="ai", seen=False, created="2026-10-12T01:00:00+00:00"),
+            make_post(
+                "TH-1-2",
+                author="ai",
+                seen=False,
+                created="2026-10-12T02:00:00+00:00",
+                published=False,
+            ),
+        ),
+    )
+    # 実行
+    status, body = world.api("GET", f"/workspaces/{workspace_id}")
+    # 検証
+    assert status == 200, body
+    assert body["unseen_ai_posts"] == 1
+    assert body["updated"] == "2026-10-12T01:00:00+00:00"

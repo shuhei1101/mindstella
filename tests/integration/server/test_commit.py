@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -12,9 +12,12 @@ from .fixture_types import (
     CallTool,
     LockDirs,
     MakeItem,
+    MakePost,
+    MakeThread,
     MakeWorkspace,
     McpServer,
     SnapshotTree,
+    WriteThreads,
 )
 from .history_helpers import (
     DECISION_ITEM,
@@ -25,6 +28,8 @@ from .history_helpers import (
     remove_item,
     update_item,
 )
+from .http_helpers import http_request
+from .thread_helpers import find_thread
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
     MDMARK_COMMAND_ENV,
@@ -360,3 +365,98 @@ def test_normal_when_no_tasks_file_on_hand_back(session_world: SessionWorld, web
     assert result.data["added"] == [decision_id]
     assert len(webhook.requests) == 1
     assert not tasks.exists()
+
+
+# AI がクローズにして、まだ公開していない状態の記録
+UNPUBLISHED_AI_CLOSED = {
+    "kind": "closed",
+    "author": "ai",
+    "reason": None,
+    "created": "2026-10-12T02:00:00+00:00",
+    "published": False,
+}
+
+
+def test_normal_when_publishing_threads(
+    make_workspace: MakeWorkspace,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """まだまとめていない書き換えをまとめ、公開していない AI の書き込みと状態の記録を同時に公開する（正常系）。"""
+    # 準備
+    root = make_workspace()
+    decision_id = add_item(call_tool, root, "decision", DECISION_ITEM)
+    commit(call_tool, root, "足す")
+    update_item(call_tool, root, decision_id, {"answer": "種類ごとに分ける"})
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1"),
+            make_post(
+                "TH-1-2", author="ai", body="D-1 を決めました [変更](#diff=next)", published=False
+            ),
+            status="closed",
+            events=[UNPUBLISHED_AI_CLOSED],
+        ),
+    )
+    # 実行
+    result = call_tool("commit", workspace=str(root), summary="D-1 を決めた")
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert (result.data["id"], result.data["changed"], result.data["published"]) == (
+        "V-2",
+        [decision_id],
+        ["TH-1"],
+    )
+    thread = find_thread(root, "TH-1")
+    assert "published" not in thread["posts"][1]
+    assert "published" not in thread["events"][0]
+    assert thread["posts"][1]["body"] == "D-1 を決めました [変更](#diff=V-2)"
+    read = http_request(serve_preview(root), "/api/threads").json()["threads"]
+    assert [(item["id"], item["status"]) for item in read] == [("TH-1", "closed")]
+    assert [post["id"] for post in read[0]["posts"]] == ["TH-1-1", "TH-1-2"]
+
+
+def test_normal_when_only_publishing(
+    make_workspace: MakeWorkspace,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    call_tool: CallTool,
+) -> None:
+    """まだまとめていない書き換えが無くても、公開していない AI のスレッドと要約を公開する（正常系）。"""
+    # 準備
+    root = make_workspace()
+    add_item(call_tool, root, "decision", DECISION_ITEM)
+    commit(call_tool, root, "足す")
+    write_threads(
+        root,
+        make_thread(
+            "TH-1",
+            make_post("TH-1-1"),
+            summary="案の決定",
+            published_values={"summary": "案の相談", "tags": []},
+        ),
+        make_thread(
+            "TH-2",
+            make_post("TH-2-1", author="ai", body="質問です [変更](#diff=next)"),
+            published=False,
+        ),
+    )
+    changes_before = (root / RECORD_DIR / "changes.yaml").read_bytes()
+    # 実行
+    result = call_tool("commit", workspace=str(root), summary="公開する")
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert (result.data["id"], result.data["published"]) == (None, ["TH-1", "TH-2"])
+    assert "published_values" not in find_thread(root, "TH-1")
+    second = find_thread(root, "TH-2")
+    assert "published" not in second
+    assert second["posts"][0]["body"] == "質問です [変更](#diff=next)"
+    assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before

@@ -38,6 +38,7 @@ def test_normal(session_world: SessionWorld) -> None:
         "warnings": [],
         "account": str(config_dir),
         "specified_account": None,
+        "closed": False,
     }
 
 
@@ -76,6 +77,38 @@ def test_normal_when_launch_record_missing(session_world: SessionWorld) -> None:
     # 検証
     assert status == 200, body
     assert body["warnings"] == ["launch_record_missing"]
+
+
+def test_normal_when_closed(session_world: SessionWorld) -> None:
+    """クローズしたワークスペースで closed を真で返却する（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    workspace_id = str(world.create_workspace()["id"])
+    world.write_session(workspace_id, status="stopped", pane=None)
+    status, closed = world.api("POST", f"/workspaces/{workspace_id}/close")
+    assert status == 200, closed
+    # 実行
+    status, body = world.api("GET", _session_path(workspace_id))
+    # 検証
+    assert status == 200, body
+    assert (body["closed"], body["warnings"]) == (True, [])
+
+
+def test_normal_when_source_unreachable(session_world: SessionWorld) -> None:
+    """project-index へつながらなければ closed を偽にして source_unreachable を返却する（正常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    workspace_id = str(world.create_workspace()["id"])
+    status, created = world.create_session(workspace_id)
+    assert status == 201, created
+    world.pi.settings_get_status = 500
+    # 実行
+    status, body = world.api("GET", _session_path(workspace_id))
+    # 検証
+    assert status == 200, body
+    assert (body["closed"], body["warnings"]) == (False, ["source_unreachable"])
 
 
 def test_error_when_host_rejected(session_world: SessionWorld) -> None:

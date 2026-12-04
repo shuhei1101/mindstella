@@ -149,3 +149,112 @@ def test_narrow(page: Page, open_story: OpenStory) -> None:
     assert tip["right"] <= box["right"]
     assert tip["left"] >= 0
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+# 検索のボタンの名前（読み上げとツールチップ）
+SEARCH_NAME = "選んだ文字列で検索"
+
+# コメントのボタンと検索のボタンの間の空き（ピクセル）
+PILL_SPACING_PX = 4
+
+# 丸を 2 つ並べた幅（ピクセル）
+TWO_PILLS_WIDTH_PX = PILL_SIZE_PX * 2 + PILL_SPACING_PX
+
+# 名前で指した丸のブロックを読み込む
+NAMED_PILL_BOX_SCRIPT = """name => {
+  const r = document.querySelector(`button[aria-label="${name}"]`).getBoundingClientRect();
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+}"""
+
+# 名前で指した丸のツールチップのブロックを読み込む
+NAMED_TIP_BOX_SCRIPT = """name => {
+  const r = document.querySelector(`button[aria-label="${name}"] [data-part=tip]`).getBoundingClientRect();
+  return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+}"""
+
+SEARCH_PILL = f'button[aria-label="{SEARCH_NAME}"]'
+SEARCH_TIP = f"{SEARCH_PILL} [data-part=tip]"
+
+
+def test_with_search(open_story: OpenStory) -> None:
+    """検索のボタンを並べる。コメントのボタンの右に 4px 空けて同じ丸を置き、左端を選んだ範囲の始まりの左端に揃える（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-selectioncomment--with-search")
+    # 検証
+    comment = page.evaluate(NAMED_PILL_BOX_SCRIPT, PILL_NAME)
+    search = page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)
+    assert comment["left"] == MIDDLE_ANCHOR_LEFT_PX
+    assert search["left"] == comment["right"] + PILL_SPACING_PX
+    assert search["top"] == comment["top"]
+    assert search["width"] == PILL_SIZE_PX
+    assert search["height"] == PILL_SIZE_PX
+    assert page.get_by_role("button", name=SEARCH_NAME).inner_text() == ""
+
+
+def test_with_search_hover(open_story: OpenStory) -> None:
+    """検索のボタンのホバー。名前のツールチップを起点の上に出す（正常系）。"""
+    # 準備
+    page = open_story("shared-selectioncomment--with-search-hover")
+    # 実行
+    page.hover(SEARCH_PILL)
+    # 検証
+    assert page.locator(SEARCH_TIP).is_visible()
+    assert page.locator(SEARCH_TIP).inner_text() == SEARCH_NAME
+    assert (
+        page.evaluate(NAMED_TIP_BOX_SCRIPT, SEARCH_NAME)["bottom"]
+        <= page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)["top"]
+    )
+
+
+def test_with_search_focus(open_story: OpenStory) -> None:
+    """検索のボタンのキーボードのフォーカス。マーカーの色の輪とツールチップを出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-selectioncomment--with-search-focus")
+    page.wait_for_function(
+        f"document.activeElement?.getAttribute('aria-label') === '{SEARCH_NAME}'"
+    )
+    # 検証
+    assert page.locator(SEARCH_PILL).evaluate("e => getComputedStyle(e).outlineStyle") == "solid"
+    assert page.locator(SEARCH_TIP).is_visible()
+
+
+def test_with_search_tab(open_story: OpenStory) -> None:
+    """Tab でコメントのボタンから検索のボタンへフォーカスを移す（正常系）。"""
+    # 準備
+    page = open_story("shared-selectioncomment--with-search")
+    page.get_by_role("button", name=PILL_NAME).focus()
+    # 実行
+    page.keyboard.press("Tab")
+    # 検証
+    assert page.evaluate("document.activeElement?.getAttribute('aria-label')") == SEARCH_NAME
+
+
+def test_with_search_below(open_story: OpenStory) -> None:
+    """検索のボタンを並べて上に収まらない。2 つの丸を選んだ範囲の終わりの下に出し、ツールチップは丸の下に出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-selectioncomment--with-search-below")
+    page.hover(SEARCH_PILL)
+    # 検証
+    comment = page.evaluate(NAMED_PILL_BOX_SCRIPT, PILL_NAME)
+    search = page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)
+    assert comment["top"] == BELOW_ANCHOR_LAST_BOTTOM_PX + PILL_GAP_PX
+    assert search["top"] == comment["top"]
+    assert page.evaluate(NAMED_TIP_BOX_SCRIPT, SEARCH_NAME)["top"] >= search["bottom"]
+
+
+def test_with_search_narrow(page: Page, open_story: OpenStory) -> None:
+    """幅 390px で選んだ範囲が右端に寄る。2 つの丸を画面の端から 8px の内側に収め、ツールチップを画面の外へはみ出させない（正常系）。"""
+    # 準備（起点の位置は描くときの画面の幅で決定するので、幅を変えてから開く）
+    page.set_viewport_size(NARROW_SIZE)
+    open_story("shared-selectioncomment--with-search-narrow")
+    # 実行
+    page.hover(SEARCH_PILL)
+    # 検証
+    comment = page.evaluate(NAMED_PILL_BOX_SCRIPT, PILL_NAME)
+    search = page.evaluate(NAMED_PILL_BOX_SCRIPT, SEARCH_NAME)
+    tip = page.evaluate(NAMED_TIP_BOX_SCRIPT, SEARCH_NAME)
+    assert search["right"] == NARROW_SIZE["width"] - SCREEN_EDGE_PX
+    assert search["right"] - comment["left"] == TWO_PILLS_WIDTH_PX
+    assert tip["right"] <= search["right"]
+    assert tip["left"] >= 0
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

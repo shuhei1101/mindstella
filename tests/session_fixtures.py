@@ -147,6 +147,7 @@ class FakeProjectIndex:
         self.docs: dict[str, list[dict[str, str]]] = {}
         self.version = 1
         self.requests: list[tuple[str, str, Any]] = []
+        self.settings_get_status: int | None = None
         self.post_status: int | None = None
         self.patch_delay_sec = 0.0
         self.patch_status: int | None = None
@@ -217,6 +218,8 @@ class FakeProjectIndex:
         parsed = urllib.parse.urlsplit(path)
         parts = [urllib.parse.unquote(part) for part in parsed.path.strip("/").split("/")]
         with self._lock:
+            if parsed.path == "/settings/sources" and self.settings_get_status is not None:
+                return self.settings_get_status, {"error": "settings unavailable"}
             if parsed.path == "/settings/sources":
                 return 200, {
                     "settingsPath": str(self.settings_path),

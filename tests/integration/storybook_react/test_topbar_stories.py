@@ -1524,6 +1524,24 @@ def test_session_failed(open_story: OpenStory) -> None:
 VOICE_BAND = "header + div:has([role=status])"
 
 
+def test_session_closed(open_story: OpenStory) -> None:
+    """ワークスペースがクローズしている。タブのバーの下に状態のバー（「クローズしています」と「開き直す」）を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-topbar--session-closed")
+    status = page.get_by_role("status").filter(has_text="クローズしています")
+    tabs = page.locator("nav[aria-label=項目の種類]").bounding_box()
+    bar = status.bounding_box()
+    # 検証
+    assert status.get_by_role("button", name="開き直す").is_enabled()
+    assert tabs is not None
+    assert bar is not None
+    assert bar["y"] >= tabs["y"] + tabs["height"]
+
+
+# 残っている録音の帯（トップバーの下の音声入力の帯）の行
+VOICE_BAND = "header + div:has([role=status])"
+
+
 def _band_buttons(page: Page) -> list[str]:
     """帯のボタンの読み上げの名前（文字のボタンは文字）を左から順に返却する。"""
     return page.locator(VOICE_BAND).locator("button").evaluate_all(

@@ -222,3 +222,35 @@ def test_error_when_write_fails(
     assert str(root) in detail
     assert "Traceback" not in detail
     assert threads_path(root).read_bytes() == before
+
+
+def test_normal_when_ai_event_unpublished(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """画面に出ていない AI のクローズを削除し、利用者のクローズを記録する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(
+        root,
+        make_thread(
+            "TH-1", make_post("TH-1-1"), status="closed", events=[{**AI_CLOSED, "published": False}]
+        ),
+    )
+    url = serve_preview(root)
+    # 実行
+    result = send_json(
+        url, "PATCH", "/api/threads/TH-1", {"status": "closed", "reason": "案 A で決着"}
+    )
+    # 検証
+    assert result.status == 200
+    assert result.json()["changed"] is True
+    thread = find_thread(root, "TH-1")
+    assert [event["author"] for event in thread["events"]] == ["user"]
+    last = thread["events"][-1]
+    assert (last["kind"], last["reason"]) == ("closed", "案 A で決着")
+    assert thread["status"] == "closed"

@@ -18,6 +18,11 @@ STATES = (
     "shared-sessionstatusbanner--empty",
     "shared-sessionstatusbanner--narrow",
     "shared-sessionstatusbanner--narrow-expanded",
+    "shared-sessionstatusbanner--closed",
+    "shared-sessionstatusbanner--reopening",
+    "shared-sessionstatusbanner--reopen-failed",
+    "shared-sessionstatusbanner--closed-narrow",
+    "shared-sessionstatusbanner--reopen-failed-narrow",
 )
 
 # 幅 390px の画面の大きさ
@@ -25,6 +30,14 @@ NARROW_SIZE = {"width": 390, "height": 844}
 
 # 再起動に失敗した見出し
 FAILED_TITLE = "MindStella のセッションを再起動できませんでした"
+
+# ワークスペースのクローズの見出しと本文
+CLOSED_TITLE = "クローズしています"
+CLOSED_TEXT = "送信したコメントはスレッドに残ります。開き直した後にコメントを送信すると、MindStella のセッションが起動して取り込みます。"
+
+# 開き直しに失敗した見出しと補足
+REOPEN_FAILED_TITLE = "開き直せませんでした"
+REOPEN_FAILED_NOTE = "ワークスペースはクローズしたままです。"
 
 
 @pytest.mark.parametrize("state", STATES)
@@ -150,3 +163,53 @@ def test_narrow_expanded(open_story: OpenStory) -> None:
     # 検証
     expect(alert.get_by_role("button", name="通知の全文を表示")).to_have_attribute("aria-expanded", "false")
     assert text.evaluate("e => getComputedStyle(e).webkitLineClamp === '1'")
+
+
+def test_closed(open_story: OpenStory) -> None:
+    """ワークスペースがクローズしている。role="status" で見出し・本文と押せる「開き直す」を出す（正常系）。"""
+    # 準備・実行
+    status = open_story("shared-sessionstatusbanner--closed").get_by_role("status")
+    # 検証
+    expect(status).to_contain_text(CLOSED_TITLE)
+    expect(status).to_contain_text(CLOSED_TEXT)
+    expect(status.get_by_role("button", name="開き直す")).to_be_enabled()
+
+
+def test_reopening(open_story: OpenStory) -> None:
+    """「開き直す」を押した後。ボタンを押せなくし「開き直し中」にする（正常系）。"""
+    # 準備・実行
+    status = open_story("shared-sessionstatusbanner--reopening").get_by_role("status")
+    # 検証
+    expect(status.get_by_role("button", name="開き直し中")).to_be_disabled()
+
+
+def test_reopen_failed(open_story: OpenStory) -> None:
+    """開き直しに失敗した。role="alert" で見出し・理由・クローズしたままの補足と「開き直す」を出す（正常系）。"""
+    # 準備・実行
+    alert = open_story("shared-sessionstatusbanner--reopen-failed").get_by_role("alert")
+    # 検証
+    expect(alert).to_contain_text(REOPEN_FAILED_TITLE)
+    expect(alert).to_contain_text(REOPEN_FAILED_NOTE)
+    expect(alert.get_by_role("button", name="開き直す")).to_be_enabled()
+
+
+@pytest.mark.parametrize(
+    ("story", "role"),
+    [
+        ("shared-sessionstatusbanner--closed-narrow", "status"),
+        ("shared-sessionstatusbanner--reopen-failed-narrow", "alert"),
+    ],
+)
+def test_closed_narrow(open_story: OpenStory, story: str, role: str) -> None:
+    """幅 390px でクローズしている・開き直しに失敗した。本文を 1 行に折りたたみ、横にスクロールさせず「開き直す」を押し出さない（正常系）。"""
+    # 準備・実行
+    page = open_story(story)
+    page.set_viewport_size(NARROW_SIZE)
+    page.wait_for_function("innerWidth === 390")
+    bar = page.get_by_role(role)  # type: ignore[arg-type]
+    # 検証
+    assert bar.evaluate("e => e.scrollWidth <= e.clientWidth") is True
+    expect(bar.get_by_role("button", name="開き直す")).to_be_in_viewport()
+    assert bar.locator("[data-part=band-text]").evaluate(
+        "e => getComputedStyle(e).webkitLineClamp === '1'"
+    )
