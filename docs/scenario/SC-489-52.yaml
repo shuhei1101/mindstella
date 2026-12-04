@@ -12,7 +12,7 @@ scenarios:
       - name: project-index の配信元への登録
         description: Mock にしない。project-index の接続先（`PROJECT_INDEX_PORT`）は「依存が揃った環境」で起動した project-index を指し、`create_workspace` がワークスペースを配信元の行として登録して、記録が `search_docs`・`write_docs`・`trace_related` で読み書きできる状態になる
       - name: 再生する手順
-        description: '起動のコマンドが呼ぶ API と同じ操作の `create_workspace` → SessionStart のフック（起動）→ 起動と再開の `pending`・`threads`（取り込み待ちが無い）→ 利用者のコメントの送信 → コメントの取り込みの `threads`・`thread` → 記録の使い分けの `search_docs`（`group_by: tags`）・`next_id`・`write_docs`（決定済みの検討事項 D-1・未決定の検討事項 D-2・D-2 を `for` の種類の `related` で指す作業 T-1・会話ログを 1 回で）→ `commit` → `reply`（変えた項目の ID と差分のリンク）→ `set_thread_status`・`update_thread`（クローズにして取り込み済み）→ `new_thread`（追加した検討事項 D-2 の通知）→ プレビューの URL の取得'
+        description: '起動のコマンドが呼ぶ API と同じ操作の `create_workspace` → SessionStart のフック（起動）→ 起動と再開の `pending`・`threads`（取り込み待ちが無い）→ 利用者のコメントの送信 → コメントの取り込みの `threads`・`thread` → 記録の使い分けの `search_docs`（`group_by: tags`）・`next_id`・`write_docs`（決定済みの検討事項 D-1・未決定の検討事項 D-2・D-2 を `for` の種類の `related` で指す作業 T-1・会話ログを 1 回で）→ `reply`（変えた項目の ID と差分のリンク）→ `set_thread_status`・`update_thread`（クローズにして取り込み済み）→ `new_thread`（追加した検討事項 D-2 の通知）→ プレビューの記録の取得 → `commit` → プレビューの URL の取得'
         notes: '`create_workspace` には、空のワークスペースのフォルダと、進め方の文書・追加の MCP・プラグインの指定なし（どれも空）を渡す。コメントの本文は `ログインはメールとパスワードにする。SSO をいつ入れるかは決めていない`。D-1 は選ばれた案を採用にして決定済みで追加し、D-2 は案 A・B と推奨のマーカー A を持つ未決定で追加する'
     flow: |-
       ```mermaid
@@ -23,7 +23,7 @@ scenarios:
         P1 -->|スレッドの一覧の「新規スレッド」でコメントを書き、まとめて送信する| A1([コメントを選んで送信する:正常シナリオ])
         A1 -->|MindStella のセッションにコメントの通知が入力される| I1([コメントの取り込み:正常シナリオ])
         I1 -->|コメントを記録の種類に振り分ける| R1([記録の使い分け:正常シナリオ])
-        R1 -->|commit して変えた項目の ID を返信し、クローズにして、追加した検討事項を通知する| N1([AIがスレッドの作成:正常シナリオ（検討事項と回答の通知）])
+        R1 -->|変えた項目の ID を返信し、クローズにして、追加した検討事項を通知してから commit する| N1([AIがスレッドの作成:正常シナリオ（検討事項と回答の通知）])
         N1 --> DONE([コメントから記録が追加され、回答の要る検討事項が通知された状態])
 
         click L1 "id:SC-489-41#scenarios[正常シナリオ]"
@@ -47,6 +47,7 @@ scenarios:
       - ワークスペースの直下には `.mindstella/` と `README.md` だけがある
       - サーバーが配るプレビューの記録が、最後の編集を含んでいる
       - '`check` が問題を 0 件で返す'
+      - 送信したコメントのスレッドの AI の返信と報告のスレッドが、`commit` の前に取得したプレビューの記録には無く、`commit` の後のプレビューの記録に D-1・D-2・T-1 の追加と一緒に含まれる
     test: test_normal_when_new_discussion
   - name: 正常シナリオ（続きから再開）
     setup:
