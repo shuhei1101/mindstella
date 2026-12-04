@@ -1,20 +1,22 @@
-// MindStella のセッションの状態のバー。トップバーの下に、再起動の途中・再起動の失敗と理由・追加の MCP とプラグインの記録が無いことの警告を出す。自動では閉じない
+// MindStella のセッションの状態のバー。トップバーの下に、再起動の途中・再起動の失敗と理由・追加の MCP とプラグインの記録が無いことの警告・ワークスペースのクローズと開き直しのボタンを出す。自動では閉じない
 import type { ReactNode } from "react";
 
 import { BandFold } from "@/shared/components/band-fold";
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 
-/** バーに出す状態。`failed` の `retrying` は再起動を依頼してから起動中に戻るまでの間 */
+/** バーに出す状態。`failed` の `retrying` は再起動を依頼してから起動中に戻るまでの間。`closed` の `reopening` は開き直しを依頼してから応答までの間、`error` は前回の開き直しに失敗した理由 */
 export type SessionStatus =
   | { kind: "running" }
   | { kind: "restarting"; waiting: number }
   | { kind: "failed"; reason: string; retrying: boolean }
-  | { kind: "launch_record_missing" };
+  | { kind: "launch_record_missing" }
+  | { kind: "closed"; reopening: boolean; error: string | null };
 
 export type SessionStatusBannerProps = {
   status: SessionStatus;
   onRestart?: () => void;
+  onReopen?: () => void;
   onClose?: () => void;
 };
 
@@ -29,7 +31,29 @@ const Body = ({ title, children }: { title: string; children: ReactNode }) => (
 
 const BAR = "flex items-start gap-2.5 border-b border-border bg-card py-2.5 pl-5 text-small text-foreground max-sm:pl-2.5";
 
-export const SessionStatusBanner = ({ status, onRestart, onClose }: SessionStatusBannerProps) => {
+/** ワークスペースのクローズと、開き直しのボタン・開き直しに失敗した理由 */
+const ClosedBar = ({ status, onReopen }: { status: Extract<SessionStatus, { kind: "closed" }>; onReopen: (() => void) | undefined }) => {
+  const failed = status.error !== null;
+  return (
+    <div role={failed ? "alert" : "status"} className={`${BAR} pr-5 max-sm:pr-2.5`}>
+      <Icon name={failed ? "alert" : "lock"} className={failed ? "mt-0.5 flex-none text-st-review" : "mt-0.5 flex-none text-muted-foreground"} />
+      {failed ? (
+        <Body title="ワークスペースを開き直せませんでした">
+          {status.error}
+          <span className="block text-muted-foreground">ワークスペースはクローズしたままです。</span>
+        </Body>
+      ) : (
+        <Body title="このワークスペースはクローズしています">送信したコメントは保存されます。開き直すと、MindStella のセッションでコメントを取り込めるようになります。</Body>
+      )}
+      <Button variant="outline" className="flex-none whitespace-nowrap" disabled={status.reopening} onClick={onReopen}>
+        {status.reopening ? <Icon name="spin" className="animate-spin" /> : null}
+        {status.reopening ? "開き直し中" : "開き直す"}
+      </Button>
+    </div>
+  );
+};
+
+export const SessionStatusBanner = ({ status, onRestart, onReopen, onClose }: SessionStatusBannerProps) => {
   switch (status.kind) {
     case "running":
       return null;
@@ -68,6 +92,8 @@ export const SessionStatusBanner = ({ status, onRestart, onClose }: SessionStatu
           </Button>
         </div>
       );
+    case "closed":
+      return <ClosedBar status={status} onReopen={onReopen} />;
     default: {
       const unknown: never = status;
       return unknown;

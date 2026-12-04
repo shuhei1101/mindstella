@@ -23,8 +23,8 @@ describe("SelectionComment", () => {
   test("selection_comment_when_below", () => {
     // 準備と実行
     render(<SelectionComment anchor={{ first: rect(62), last: rect(82) }} area={area} onOpen={vi.fn()} onClose={vi.fn()} />);
-    const button = screen.getByRole("button", { name: "選んだ箇所にコメント" });
+    const group = screen.getByRole("group", { name: "選んだ箇所の操作" });
     // 検証
-    expect(Number.parseFloat(button.style.top)).toBeGreaterThanOrEqual(82 + 20);
+    expect(Number.parseFloat(group.style.top)).toBeGreaterThanOrEqual(82 + 20);
   });
 });
