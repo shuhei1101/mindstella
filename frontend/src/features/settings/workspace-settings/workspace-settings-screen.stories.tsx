@@ -5,7 +5,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { WorkspaceSettingsScreen } from "@/features/settings/workspace-settings/workspace-settings-screen";
 import { worker } from "@/testing/msw/browser";
-import { RECORDS } from "@/testing/msw/handlers";
+import { LOCAL_RULE, RECORDS } from "@/testing/msw/handlers";
 import { InStoryRouter } from "@/testing/story-router";
 
 /** 記録を読み込むまで何も描かない画面を、ルーターの中で描く要素にする */
@@ -38,10 +38,27 @@ const recordsWithLinks = (count: number, title: string) => ({
   settings: { ...RECORDS.settings, links: Array.from({ length: count }, (_, at) => ({ title: `${title}${String(at + 1)}`, url: `https://example.test/${String(at + 1)}` })) },
 });
 
-type RespondOptions = { session?: SessionReply; restart?: () => Response; records?: object };
+/** ローカルルールの応答 */
+type LocalRuleReply = { content: string | null; staged: string | null; blocked: string | null };
 
-const respond = ({ session = RUNNING, restart = accepted, records = RECORDS }: RespondOptions = {}) => {
+const LOCAL_RULE_REPLY: LocalRuleReply = { content: LOCAL_RULE, staged: null, blocked: null };
+
+/** 決まりを n 行持つローカルルールの本文 */
+const localRuleWithRows = (count: number, rule: string) =>
+  ["# ローカルルール", "", "| 対象 | 決まり | 出典 |", "| --- | --- | --- |", ...Array.from({ length: count }, (_, at) => `| 対象${String(at + 1)} | ${rule}${String(at + 1)} | S-${String(at + 1)} |`), ""].join("\n");
+
+/** 溜めた本文（決まり R2 を削除して R3 を追加した） */
+const STAGED_RULE = LOCAL_RULE.replace("| 資料 | 出典の無い数字は資料に入れない | D-1 |\n", "| 検討事項 | 案は 3 つまでに絞る | S-2 |\n");
+
+/** 長い・上限を超える場面の、切れ目の無い決まりの文 */
+const LONG_RULE = `資料に載せる図は左から右へ描き、ノードの名前は記録の用語集のタイトルにそろえ、${"凡例と注釈を図の下に置いて読み手が図だけで意味をたどれるようにする".repeat(3)}`;
+const OVER_PATH = `docs/${"very-long-folder-name-without-any-breaks-".repeat(8)}rule.md`;
+
+type RespondOptions = { session?: SessionReply; restart?: () => Response; records?: object; localRule?: LocalRuleReply };
+
+const respond = ({ session = RUNNING, restart = accepted, records = RECORDS, localRule = LOCAL_RULE_REPLY }: RespondOptions = {}) => {
   worker.use(
+    http.get("*/api/local-rule", () => HttpResponse.json(localRule)),
     http.get("*/api/records", () => HttpResponse.json(records)),
     http.get("*/api/session", () => HttpResponse.json({ last_error: null, waiting: 0, warnings: [], ...session })),
     http.post("*/api/session/restart", restart),
@@ -140,16 +157,16 @@ export const SwitchFailed: Story = {
 
 /** 長い: 使用中のアカウントと切り替え先の入力に、切れ目の無い長いパスを入れる */
 export const LongText: Story = {
-  beforeEach: () => { respond({ session: { ...RUNNING, account: LONG_ACCOUNT, specified_account: LONG_ACCOUNT }, records: recordsWithLinks(3, "長い表示名の関連する場所") }); },
+  beforeEach: () => { respond({ session: { ...RUNNING, account: LONG_ACCOUNT, specified_account: LONG_ACCOUNT }, records: recordsWithLinks(3, "長い表示名の関連する場所"), localRule: { ...LOCAL_RULE_REPLY, content: localRuleWithRows(3, LONG_RULE) } }); },
   play: async ({ canvasElement }) => { await openAndType(canvasElement, LONG_ACCOUNT); },
 };
 
 /** 多い: 関連する場所を 20 件持つ */
-export const Many: Story = { beforeEach: () => { respond({ records: recordsWithLinks(20, "関連する場所") }); } };
+export const Many: Story = { beforeEach: () => { respond({ records: recordsWithLinks(20, "関連する場所"), localRule: { ...LOCAL_RULE_REPLY, content: localRuleWithRows(40, "決まり") } }); } };
 
 /** 上限を超える: 使用中のアカウントと見つからない理由に、上限より長いパスを入れる */
 export const OverLimit: Story = {
-  beforeEach: () => { respond({ session: { ...RUNNING, account: OVER_ACCOUNT }, records: recordsWithLinks(25, "関連する場所"), restart: notFound(OVER_ACCOUNT) }); },
+  beforeEach: () => { respond({ session: { ...RUNNING, account: OVER_ACCOUNT }, records: recordsWithLinks(25, "関連する場所"), restart: notFound(OVER_ACCOUNT), localRule: { content: localRuleWithRows(120, `${OVER_PATH} の決まり`), staged: null, blocked: null } }); },
   play: async ({ canvasElement }) => {
     const canvas = await openAndType(canvasElement, OVER_ACCOUNT);
     await userEvent.click(canvas.getByRole("button", { name: "再起動" }));
@@ -158,4 +175,27 @@ export const OverLimit: Story = {
 };
 
 /** 空: MindStella のセッションを一度も作っていない。使用中のアカウントは「なし」で、切り替えは押せない */
-export const Empty: Story = { beforeEach: () => { respond({ session: { status: "none", account: null, specified_account: null }, records: recordsWithLinks(0, "") }); } };
+export const Empty: Story = { beforeEach: () => { respond({ session: { status: "none", account: null, specified_account: null }, records: recordsWithLinks(0, ""), localRule: { content: null, staged: null, blocked: null } }); } };
+
+/** ローカルルールの「編集する」を開いた。CLAUDE.md の本文を Markdown のまま入力欄に出す */
+export const LocalRuleEditing: Story = {
+  beforeEach: () => { respond(); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "編集する" }));
+    await expect(canvas.getByLabelText("ローカルルールの本文")).toHaveValue(LOCAL_RULE);
+  },
+};
+
+/** ローカルルールの編集を保存待ちに溜めた。溜めた本文を描き、保存待ちのマーカーを出す */
+export const LocalRuleStaged: Story = { beforeEach: () => { respond({ localRule: { ...LOCAL_RULE_REPLY, staged: STAGED_RULE } }); } };
+
+/** CLAUDE.md が無い。空の表示と「編集する」を出す */
+export const LocalRuleMissing: Story = { beforeEach: () => { respond({ localRule: { content: null, staged: null, blocked: null } }); } };
+
+/** 異常: 溜めた後に CLAUDE.md が書き換わった。書き込めない理由と、編集を取り消すボタンを出す */
+export const LocalRuleBlocked: Story = {
+  beforeEach: () => {
+    respond({ localRule: { content: `${LOCAL_RULE}| 検討事項 | 案は 3 つまでに絞る | S-2 |\n`, staged: STAGED_RULE, blocked: "保存待ちに溜めた後に CLAUDE.md が書き換わったため、書き込めません。編集を取り消して、今の本文から編集し直してください。" } });
+  },
+};

@@ -757,6 +757,23 @@ files:
   related:
   - to: MOD-489-50
     type: implements
+- path: src/features/settings/workspace-settings/components/local-rule-field.tsx
+  name: 設定の画面のローカルルールの区画
+  description: 設定の画面で、ワークスペースの直下の CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める区画。ローカルルールの表示や編集の操作を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: SC-797-1
+    type: implements
+- path: src/features/settings/workspace-settings/use-local-rule.ts
+  name: 設定の画面のローカルルールの取得と保存待ちへの溜め
+  description: 設定の画面のローカルルールの区画へ、CLAUDE.md の本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼を指定する。ローカルルールの取得や溜める依頼を変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:tanstack-query
+  related:
+  - to: SC-797-1
+    type: implements
 - path: src/features/settings/workspace-settings/use-session-account.ts
   name: 設定の画面の MindStella のセッションのアカウントの取得と再起動
   description: 設定の画面の MindStella のセッションの区画へ、使用中のアカウントと切り替えの再起動の依頼を指定する。アカウントの取得や再起動の依頼を変更するときに参照する。

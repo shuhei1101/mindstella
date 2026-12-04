@@ -23,6 +23,15 @@ export const RECORDS = {
   favorites: [],
 };
 
+/** ローカルルール（ワークスペースの直下の CLAUDE.md）の本文 */
+export const LOCAL_RULE = `# ローカルルール
+
+| 対象 | 決まり | 出典 |
+| --- | --- | --- |
+| 図 | 図は左から右へ描く | S-1 |
+| 資料 | 出典の無い数字は資料に入れない | D-1 |
+`;
+
 export const handlers = [
   http.get("*/api/records", () => HttpResponse.json(RECORDS)),
   http.get("*/api/comments", () => HttpResponse.json({ items: [{ id: "C-1" }, { id: "C-2" }], drafts: [] })),
@@ -44,5 +53,8 @@ export const handlers = [
   http.post("*/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
   http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [] })),
   http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),
+  http.get("*/api/local-rule", () => HttpResponse.json({ content: LOCAL_RULE, staged: null, blocked: null })),
+  http.put("*/api/local-rule/staged", () => new HttpResponse(null, { status: 204 })),
+  http.delete("*/api/local-rule/staged", () => new HttpResponse(null, { status: 204 })),
   http.put("*/api/config/display", async ({ request }) => HttpResponse.json({ display: await request.json() })),
 ];
