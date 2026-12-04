@@ -11,3 +11,9 @@ confirmations:
     approver: shuhei1101
     commit: 6c351c08
     thread: https://github.com/shuhei1101/mindstella/pull/798#issuecomment-7412029634
+  - topic: ローカルルールの置き場（#425）
+    decision: ワークスペースの直下の CLAUDE.md をローカルルールの置き場にし、画面で編集できるようにする。AI は毎ターン CLAUDE.md を保守し、保守の決まりは起動と再開の注入文に記載する（`.mindstella/rules.yaml` は使用しない）
+    decided_by: reply
+    approver: shuhei1101
+    commit: 707aa868
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4800743949

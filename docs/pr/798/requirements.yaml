@@ -2,23 +2,17 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-797-1.yaml
     impact: new
-    detail: 利用者がプレビューでワークスペースのローカルルールを見て、追加・修正・削除して保存する（#425）
+    detail: 利用者がプレビューの設定の画面でワークスペースの直下の CLAUDE.md（ローカルルール）を参照し、本文を編集して保存する（#425）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-30.yaml
     impact: changed
-    detail: MindStella のセッションが、利用者の指示と話し合いの中で生まれた決まりを、判定フローチャートに沿ってローカルルールへ追記・修正する（#425）
+    detail: MindStella のセッションが毎ターン手番を返す前に、判定フローチャートに沿って CLAUDE.md（ローカルルール）へ決まりを追記し、実態に合わなくなった決まりを修正・削除する（#425）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-26.yaml
-    impact: following
-    detail: 起動と再開で注入するワークスペースの決まりが、画面と AI で編集したローカルルールになる（#425）
-    depends_on:
-      - docs/scenario/SC-489-30.yaml
-  - kind: single
-    scenario: docs/scenario/SC-489-17.yaml
-    impact: run_only
-    detail: 記録の形式が変わるため、既存のワークスペースの移し替えが壊れないことを確認する（#425）
+    impact: changed
+    detail: 起動と再開の注入文に、毎ターン CLAUDE.md（ローカルルール）を保守する決まりの 1 行を追加する（#425）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-16.yaml
@@ -29,11 +23,11 @@ use_cases:
 docs:
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
-    change: ワークスペースのローカルルールを画面で編集する手順と、AI に追記・修正させる方法、記載方法（対象・決まり・出どころ）を記載する（#425）
+    change: ワークスペースの直下の CLAUDE.md（ローカルルール）を画面で編集する手順と、AI が毎ターン保守すること、記載方法（対象・決まり・出典の表）を記載する（#425）
     status: todo
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
-    change: ローカルルールのファイルのキーを記載する（#425）
+    change: ワークスペースの直下の CLAUDE.md（ローカルルール）の置き場と記載方法を記載する（#425）
     status: todo
   - page: docs/guide/プレビューを見る.mark.md
     new: false
@@ -56,4 +50,7 @@ scope_out:
     plan: none
   - item: '#227（一時的なメモと、資料・メモのクローズ・再オープン・非表示）'
     reason: 利用者がこの作業 PR から丸ごと除外するよう指示した（使用しない見込み）
+    plan: none
+  - item: '`.mindstella/rules.yaml`（ワークスペースだけの決まり）の仕組みの変更・廃止'
+    reason: '利用者の回答でローカルルールの置き場を CLAUDE.md に決定した。既存の `.mindstella/rules.yaml` の注入は #425 の要望に含まない'
     plan: none
