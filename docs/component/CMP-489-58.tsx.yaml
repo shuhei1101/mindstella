@@ -22,7 +22,24 @@ states:
     viewport: mobile
     notes:
       見せ方: Storybook の画面幅を 390px にし、選んだ範囲を右端に置いて、ホバーの疑似クラスで見せる
-lead: 詳細パネルと詳細の全画面で、HTML の本文（sandbox の iframe に描いた本文）と、差分の表示の間の本文・項目の値の文章を選び終えたときに、選んだ範囲の始まりの上に出す、マーカーだけの丸い入口。押すと使う側が下端のコメントの入力に箇所を添える。差分の表示をしていない Markdown の本文と項目の値は mdmark の `<mdmark-comments>` のコメントのボタンを使用し、この部品を出さない。
+  - name: WithSearch
+    description: 検索のボタンを並べる。コメントのボタンの右に 4px 空けて同じ丸いボタンを置き、2 つの丸の左端を選んだ範囲の始まりの左端に揃える
+  - name: WithSearchHover
+    description: 検索のボタンのホバー。名前「選んだ文字列で検索」のツールチップを、コメントのボタンと同じ側（起点の上）に出す
+    notes:
+      見せ方: Storybook のホバーの疑似クラスで見せる
+  - name: WithSearchFocus
+    description: 検索のボタンのキーボードのフォーカス。Tab でコメントのボタンから検索のボタンへ移り、マーカーの色の輪とツールチップを出す
+    notes:
+      見せ方: ストーリーの play で検索のボタンへフォーカスを移す
+  - name: WithSearchBelow
+    description: 検索のボタンを並べて、上に収まらない。2 つの丸を選んだ範囲の終わりの下に出し、ツールチップは丸の下に出す
+  - name: WithSearchNarrow
+    description: 検索のボタンを並べて、幅 390px で選んだ範囲が右端に寄る。2 つの丸の幅（68px）を含めて画面の端から 8px の内側に収め、ツールチップを丸の右端に揃える
+    viewport: mobile
+    notes:
+      見せ方: Storybook の画面幅を 390px にし、選んだ範囲を右端に置いて、ホバーの疑似クラスで見せる
+lead: 詳細パネルと詳細の全画面で、HTML の本文（sandbox の iframe に描いた本文）と、差分の表示の間の本文・項目の値の文章を選び終えたときに、選んだ範囲の始まりの上に出す、マーカーだけの丸い入口（コメントと、使う側が指定したときは検索）。コメントを押すと使う側が下端のコメントの入力に箇所を添え、検索を押すと選んだ文字列で全体の検索を開く。差分の表示をしていない Markdown の本文と項目の値は mdmark の `<mdmark-comments>` のコメントのボタンを使用し、この部品を出さない。
 args:
   - name: anchor
     type: object
@@ -41,6 +58,10 @@ events:
     when: Esc を押したとき
     description: 使う側が入口を閉じ、選択を残したままフォーカスを本文へ戻す。選択を外したとき・内容を送信したときも使う側が閉じる
     value: '`onClose()`'
+  - name: 検索
+    when: 検索のボタンを押したときと、フォーカスして Enter・Space を押したとき
+    value: '`onSearch()`'
+    description: 使う側がこのイベントを受けるときだけ、コメントのボタンの右に 4px 空けて虫眼鏡のアイコンだけの丸いボタンを並べる。押すと使う側が起点を閉じ、選んだ文字列を検索の言葉に入れて全体の検索のモーダルを開く（URL の `search`・`q` も選んだ文字列にする）
 accessibility:
   keyboard: Tab で開いている詳細の本文の次に届き、Enter / Space で入力欄を開く。Esc で閉じる
   rules:
@@ -49,6 +70,9 @@ accessibility:
     - ホバーは面の色、キーボードのフォーカスはマーカーの色の輪で見分ける
     - 押せる的は高さ 32px 以上にする
     - 名前のツールチップは、乗せている間とフォーカスしている間は出し続け、ツールチップの上へポインターを動かしても削除しない（WCAG 1.4.13）
+    - 検索のボタンを並べるときは、2 つのボタンを `role="group"`・名前「選んだ箇所の操作」で包む。検索のボタンの読み上げの名前は「選んだ文字列で検索」で、Tab でコメントのボタンの次に届き、どちらのボタンでも Esc で閉じる
 test_file: tests/integration/storybook_react/test_selection_comment_stories.py
 refs: []
 visibility: internal
+notes:
+  Markdown の本文の検索のボタン: 差分の表示をしていない Markdown の本文と項目の値の検索のボタンは、mdmark の `<mdmark-comments>` に選んだ箇所のボタンの横へ利用側のボタンを追加する指定（[shuhei1101/mdmark#888](https://github.com/shuhei1101/mdmark/issues/888)）で出す。指定が入るまではこの部品を出さず、付け替えは [#796](https://github.com/shuhei1101/mindstella/issues/796) で扱う

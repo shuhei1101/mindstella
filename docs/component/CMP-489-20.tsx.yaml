@@ -74,7 +74,7 @@ args:
     default: '0'
     choices: 0 以上
     enabled_when: '`comments` が `true` のとき'
-    description: レビュー中のコメントの件数。吹き出しのマーカーの右に出す（詰める間はマーカーの右上に重ねる）。0 件は件数の塗りを外し、99 を超えたら `99+` にして幅を揺らさない。99 を超えたら件数の札に幅の広い中身のマーカー `data-wide` を付ける
+    description: ワークスペース全体の利用者のレビュー中の書き込み（新規スレッドの最初の書き込みと返信のうち、まだ送信していないもの）の件数。吹き出しのマーカーの右に出す（詰める間はマーカーの右上に重ねる）。0 件は件数の塗りを外し、99 を超えたら `99+` にして幅を揺らさない。99 を超えたら件数の札に幅の広い中身のマーカー `data-wide` を付ける
   - name: commentsOpen
     type: boolean
     required: false
@@ -167,7 +167,7 @@ args:
     type: object
     required: false
     default: なし（出さない）
-    description: 'MindStella のセッションの状態（部品設計『MindStellaのセッションの状態のバー』の `status`）。`running` 以外なら、タブの帯の下、重なった ID の通知の上に状態のバーを出す。使う側が『画面の MindStella のセッションの状態』を開いたとき・まとめて送信の応答の後・`event: session` を受けたときに取得して組み立てる。組み立ては、応答の `status` が `restarting` なら `restarting`（`waiting` は応答の `waiting`）、`running` 以外で `last_error` があれば `failed`（`reason` は `last_error`）、それ以外で `warnings` に `launch_record_missing` があれば `launch_record_missing`、どれでもなければ `running`（出さない）。`crashed`・`stopped` で `last_error` が無いときは、次のコメントの送信で再起動するため出さない。配る書き出しでは渡さない'
+    description: 'MindStella のセッションの状態（部品設計『MindStellaのセッションの状態のバー』の `status`）。`running` 以外なら、タブの帯の下、重なった ID の通知の上に状態のバーを出す。使う側が『画面の MindStella のセッションの状態』を開いたとき・まとめて送信の応答の後・`event: session` を受けたときに取得して組み立てる。組み立ては、応答の `closed` が真なら `closed`（`reopening` は『画面からのワークスペースの再オープン』の応答まで真、`error` は前回の開き直しの失敗の `detail`）、`status` が `restarting` なら `restarting`（`waiting` は応答の `waiting`）、`running` 以外で `last_error` があれば `failed`（`reason` は `last_error`）、それ以外で `warnings` に `launch_record_missing` があれば `launch_record_missing`、どれでもなければ `running`（出さない）。`crashed`・`stopped` で `last_error` が無いときは、次のコメントの送信で再起動するため出さない。配る書き出しでは渡さない'
 events:
   - name: 画面を移る
     when: タブを押したとき
@@ -244,6 +244,10 @@ events:
     when: 帯のコピーのボタンを押したとき（`voiceNotice.kind` が orphan-result）
     value: '`onCopyVoiceNotice()`'
     description: 使う側が `result` をクリップボードに入れる
+  - name: ワークスペースの開き直し
+    when: 状態のバーの「開き直す」を押したとき
+    value: '`onReopenWorkspace()`'
+    description: 使う側が『画面からのワークスペースの再オープン』を呼ぶ。開き直したら『画面の MindStella のセッションの状態』を取得し直して `sessionStatus` を組み立て直し、失敗したら `error` に応答の `detail` を入れる
 states:
   - name: DuplicateIds
     description: 重なった ID の通知を出している。タブの帯の下に帯を出し、本文を下げる
@@ -1088,7 +1092,15 @@ states:
         value: '{"kind": "stalled", "text": "「プレビューの画面（概要・検討事項・タスク・資料・詳細パネル）を見本に沿って作るための話し合いで、録音中の再生の扱いを決める」への返信の録音が途切れました。途切れるまでの録音（0:42）は残っています。入力欄を開いて文字起こしするか破棄してください。"}'
     notes:
       見せ方: Storybook の画面幅を 390px にし、play で開閉のボタンを押す
-refs: []
+  - name: SessionClosed
+    description: ワークスペースがクローズしている。タブの帯の下に状態のバー（「クローズしています」と「開き直す」）を出し、本文を下げる
+    args:
+      - name: sessionStatus
+        value: '{"kind": "closed", "reopening": false, "error": null}'
+refs:
+  - to: IF-603-1
+    type: references
+    when: 『画面からのワークスペースの再オープン』の仕様を確認するとき
 uses:
   - component: CMP-540-2#
     how: タブの帯の下の、重なった ID の通知の帯
