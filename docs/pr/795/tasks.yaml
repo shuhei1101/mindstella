@@ -42,7 +42,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-04T06:21:14.060819+00:00'
   - process: データ設計
-    status: todo
+    status: skipped
+    reason: このプロジェクトはデータ・状態遷移・データフローの設計書を持たず、threads.yaml の形式は ER 図（ER-489-1）とスキーマが持つ。#698 の未公開の状態のキーと移し替えはインターフェース定義設計・モジュール構成設計で記載する。設定（CFG-489-1）のキーは変わらない
+    updated_by: planner
+    updated_at: '2026-12-04T06:22:04.763197+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
