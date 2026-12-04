@@ -4505,3 +4505,28 @@ files:
   description: 'PR #789「プレビューの画面で axe が検出する skip-link・aria-valid-attr-value・target-size を切り分けて修正する」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
   tags:
   - topic:pr
+- path: 742/README.mark.md
+  name: 'PR #742 目次と概要'
+  description: 'PR #742「画面の表・ボード・図・コメントを mdmark の部品のカスタム要素に置き換える」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 742/サーバー.mark.md
+  name: 'PR #742 サーバーの計画書'
+  description: 'PR #742「画面の表・ボード・図・コメントを mdmark の部品のカスタム要素に置き換える」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 742/プラグイン.mark.md
+  name: 'PR #742 プラグインの計画書'
+  description: 'PR #742「画面の表・ボード・図・コメントを mdmark の部品のカスタム要素に置き換える」のプラグインの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 742/プレビュー.mark.md
+  name: 'PR #742 プレビューの計画書'
+  description: 'PR #742「画面の表・ボード・図・コメントを mdmark の部品のカスタム要素に置き換える」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+- path: 742/要件.mark.md
+  name: 'PR #742 要件と変更箇所の由来'
+  description: 'PR #742「画面の表・ボード・図・コメントを mdmark の部品のカスタム要素に置き換える」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
