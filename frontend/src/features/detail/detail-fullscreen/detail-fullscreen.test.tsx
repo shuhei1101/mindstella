@@ -1,11 +1,14 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
+import { DetailFullscreen } from "@/features/detail/detail-fullscreen/detail-fullscreen";
+import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { stubRecords } from "@/testing/msw/fixtures";
+import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
-import { renderRoute } from "@/testing/render";
+import { renderInPreviewRouter, renderRoute } from "@/testing/render";
 
 describe("DetailFullscreen", () => {
   // モーダルで開く（正常系）
@@ -31,6 +34,24 @@ describe("DetailFullscreen", () => {
     const dialog = await screen.findByRole("dialog", { name: /D-1の題/ });
     // 検証
     expect(await within(dialog).findByRole("textbox", { name: /D-1 へのコメント/ })).toBeInTheDocument();
+  });
+
+  // 選んでいるタブで開き、見出しのボタンでタブを選ぶ（正常系）
+  test("detail_fullscreen_when_tab", async () => {
+    // 準備
+    const decisions = [{ id: "D-1", title: "D-1の題", status: "未決定", related: [{ to: "D-2", type: "see_also" }] }, { id: "D-2", title: "D-2の題", status: "未決定" }];
+    stubRecords({ decisions });
+    const onSelectTab = vi.fn();
+    await renderInPreviewRouter("/?tab=decisions&id=D-1&full=1", <DetailFullscreen id="D-1" index={buildIndex({ ...RECORDS, decisions } as unknown as MindmapData)} selection={{ id: "D-1", tab: "related" }} onSelectTab={onSelectTab} />);
+    const dialog = await screen.findByRole("dialog", { name: /D-1の題/ });
+    const group = within(dialog).getByRole("group", { name: "詳細の表示" });
+    // 検証
+    expect(within(group).getByRole("button", { name: "関連" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(dialog).getByRole("heading", { name: "関連する項目" })).toBeInTheDocument();
+    // 実行
+    await userEvent.click(within(group).getByRole("button", { name: /^コメント/ }));
+    // 検証
+    expect(onSelectTab).toHaveBeenCalledWith({ id: "D-1", tab: "comments" });
   });
 
   // 全画面でも案を選んで溜める（正常系）
