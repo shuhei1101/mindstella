@@ -198,6 +198,12 @@ files:
   related:
   - to: MOD-489-57
     type: implements
+- path: src/shared/components/confirm-dialog.tsx
+  name: 確認ダイアログ
+  description: '`useConfirmDialog` で開く確認ダイアログと、それを持つ ConfirmDialogProvider。破棄・削除の前に確認を求める画面を実装・変更するときに参照する。'
+  tags:
+  - tool:react
+  - topic:ダイアログ
 - path: src/shared/components/duplicate-id-notice.stories.tsx
   name: React の重なった ID の通知のストーリー
   description: 部品『重なった ID の通知.tsx』の状態ごとの Storybook のストーリー。重なった ID の通知の状態を追加・変更するときに読む。

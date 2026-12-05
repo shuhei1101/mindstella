@@ -19,10 +19,12 @@ export type LocalRuleFieldProps = {
   onStage: (text: string, done: () => void) => void;
   /** 溜めた編集を取り消す */
   onDiscard: () => void;
+  /** 適用していない本文の入力があるかが変わった */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 /** 本文を Markdown のまま編集する入力欄。ペインの高さいっぱいに広げる */
-const Editor = ({ initial, staging, onStage, onCancel }: { initial: string; staging: boolean; onStage: (text: string) => void; onCancel: () => void }) => {
+const Editor = ({ initial, staging, onStage, onCancel, onDirtyChange }: { initial: string; staging: boolean; onStage: (text: string) => void; onCancel: () => void; onDirtyChange: (dirty: boolean) => void }) => {
   const [text, setText] = useState(initial);
   const inputId = useId();
   return (
@@ -30,7 +32,10 @@ const Editor = ({ initial, staging, onStage, onCancel }: { initial: string; stag
       <label htmlFor={inputId} className="sr-only">
         ローカルルールの本文
       </label>
-      <Textarea id={inputId} value={text} rows={12} spellCheck={false} className="flex-1 resize-none font-mono" onChange={(event) => { setText(event.target.value); }} />
+      <Textarea id={inputId} value={text} rows={12} spellCheck={false} className="flex-1 resize-none font-mono" onChange={(event) => {
+          setText(event.target.value);
+          onDirtyChange(event.target.value !== initial);
+        }} />
       <div className="flex gap-2">
         <Button
           pending={staging}
@@ -51,9 +56,14 @@ const Editor = ({ initial, staging, onStage, onCancel }: { initial: string; stag
   );
 };
 
-export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard }: LocalRuleFieldProps) => {
+export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {} }: LocalRuleFieldProps) => {
   const [editing, setEditing] = useState(false);
   const shown = staged ?? content;
+  // 本文の表示に戻ったら、適用していない入力は無くなる
+  const leave = (): void => {
+    setEditing(false);
+    onDirtyChange(false);
+  };
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <p className="m-0 text-xs text-muted-foreground">ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。</p>
@@ -73,8 +83,9 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
         <Editor
           initial={shown ?? ""}
           staging={staging}
-          onStage={(text) => { onStage(text, () => { setEditing(false); }); }}
-          onCancel={() => { setEditing(false); }}
+          onStage={(text) => { onStage(text, leave); }}
+          onCancel={leave}
+          onDirtyChange={onDirtyChange}
         />
       ) : (
         <>

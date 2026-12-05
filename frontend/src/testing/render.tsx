@@ -7,6 +7,7 @@ import { vi } from "vitest";
 
 import { createQueryClient } from "@/app/query-client";
 import { createAppRouter } from "@/app/router";
+import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
 import { parsePreviewSearch, parseSearchString, stringifySearchString } from "@/shared/core/preview-search";
 import { FakeEventSource } from "@/testing/fake-event-source";
 
@@ -18,7 +19,9 @@ export const renderRoute = (path: string) => {
   const router = createAppRouter(queryClient);
   const rendered = render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ConfirmDialogProvider>
+        <RouterProvider router={router} />
+      </ConfirmDialogProvider>
     </QueryClientProvider>,
   );
   return { ...rendered, queryClient };
@@ -38,7 +41,9 @@ export const renderPreviewHook = async <T,>(path: string, useHook: () => T) => {
   const queryClient = createQueryClient();
   const { unmount } = render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ConfirmDialogProvider>
+        <RouterProvider router={router} />
+      </ConfirmDialogProvider>
     </QueryClientProvider>,
   );
   await waitFor(() => {
@@ -56,7 +61,9 @@ export const renderInPreviewRouter = async (path: string, ui: ReactNode) => {
   const queryClient = createQueryClient();
   const rendered = render(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ConfirmDialogProvider>
+        <RouterProvider router={router} />
+      </ConfirmDialogProvider>
     </QueryClientProvider>,
   );
   await waitFor(() => {

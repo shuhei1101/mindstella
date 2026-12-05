@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 
 import { createQueryClient } from "@/app/query-client";
 import { setMdmarkSettings } from "@/shared/adapters/libraries";
+import { ConfirmDialogProvider } from "@/shared/components/confirm-dialog";
 import { worker } from "@/testing/msw/browser";
 import "@/shared/styles/index.css";
 
@@ -20,7 +21,9 @@ const preview: Preview = {
   decorators: [
     (Story) => (
       <QueryClientProvider client={createQueryClient()}>
-        <Story />
+        <ConfirmDialogProvider>
+          <Story />
+        </ConfirmDialogProvider>
       </QueryClientProvider>
     ),
   ],
