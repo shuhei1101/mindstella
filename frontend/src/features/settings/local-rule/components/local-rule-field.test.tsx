@@ -1,8 +1,11 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
 import { LocalRuleField } from "@/features/settings/local-rule/components/local-rule-field";
+
+// 本文は mdmark の配布物で描く
+vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
 const R1 = "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n";
 const R2 = "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| タスク | 完了の前に結果を記載する | D-2 |\n";
@@ -17,7 +20,7 @@ describe("LocalRuleField", () => {
     // 準備・実行
     render(<LocalRuleField content={content} staged={staged} blocked={null} staging={false} onStage={vi.fn()} onDiscard={vi.fn()} />);
     // 検証
-    expect(await screen.findByText(expected)).toBeInTheDocument();
+    await waitFor(() => { expect(document.body).toHaveTextContent(expected); });
   });
 
   // 編集した本文を溜めて表示に戻す（正常系）

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
@@ -6,6 +6,9 @@ import { describe, expect, test, vi } from "vitest";
 import { LocalRulePanel } from "@/features/settings/local-rule/local-rule-panel";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter } from "@/testing/render";
+
+// 本文は mdmark の配布物で描く
+vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
 const R1 = "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n";
 
@@ -17,7 +20,7 @@ describe("LocalRulePanel", () => {
     // 実行
     await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
     // 検証
-    expect(await screen.findByText("案は 3 つまで")).toBeInTheDocument();
+    await waitFor(() => { expect(screen.getByRole("complementary", { name: "ローカルルール" })).toHaveTextContent("案は 3 つまで"); });
     expect(screen.getByRole("heading", { name: "CLAUDE.md" })).toHaveFocus();
   });
 
