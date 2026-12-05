@@ -58,12 +58,6 @@ components:
         condition: '`selection`・`onSelectTab` を `useState` で持つ包みで、サーバーの配信で `id=A-9` を開き、見出しの「関連」を押し、関係する項目の D-8 を押す'
         mock: MSW
         expected: 本文のスクロール領域に「関連する項目」の見出しがあり、D-8 へ移ると見出しの「本文」が `aria-pressed`
-      - name: test_detail_panel_when_toc
-        case: 正常
-        summary: 目次から見出しへ移る
-        condition: '`selection`・`onSelectTab` を `useState` で持つ包みで、見出しを持つ資料で見出しの「関連」を選んだ後、「本文の目次」から「保存先」を押す'
-        mock: MSW
-        expected: 見出しの「本文」が `aria-pressed` で、search の `h` が「保存先」の `slug` で、履歴の数が変わらない
       - name: test_detail_panel_when_over_max
         case: 正常
         summary: 上限は表示の幅の 4/5 で、左のパネルの幅によらない
@@ -103,7 +97,7 @@ notes:
   コメントの件数: '`DetailContent` が『comments』の `pendingCommentCounts` で開いている項目の件数（無ければ 0）を求め、`DetailHeader` の `tabSwitch.commentCount` に指定する。スレッドは `threadsQuery()` の結果、まだ送信していない新規スレッドと返信は `commentsQuery()` の `items` を使用する。配る書き出しでは求めず 0 にする（#724）'
   一覧で場所を表示する: '`DetailContent` は、開いている項目の種類（`kindOfId(id)`）を画面にして `DetailHeader` の `locate` を求める。種類を `useVisibleKinds()` が持たないときは `{disabled: "hidden"}`、種類の画面が今の画面（`search.tab`）と同じで `useListOrderStore` の `orders` のどの並びにも ID が無いとき（絞り込みで一覧から除外されている）は `{disabled: "filtered"}`、それ以外は `{disabled: null}` にし、`onLocate` で `usePreviewSearch` の `locateItem(種類)` と `useListOrderStore` の `requestLocate(id, 種類)` を呼ぶ。詳細の全画面（`full` が真）・編集の表示・差分の表示で削除した項目を開いているときは `locate` を `null` にする（画面設計『詳細パネル』の要素「一覧で場所を表示する」）。モックで加えた `DetailContent`・`DetailPanel` の props の `onLocate` は削除する（#759）。単体テスト `test_detail_panel_when_locate`（`parametrize`: `tab=decisions` で A-3 を開いて「一覧で場所を表示する」を押す / 表示の設定で資料を表示しない / `tab=docs` で `orders` に A-3 が無い / 全画面で開く。URL の `tab` が `docs` で履歴の数が変わらず、ストアの `requestLocate` が `A-3`・`docs` で呼ばれる（移った先の一覧がすぐに `finishLocate` を呼ぶため `locating` では確認しない） / ボタンが `aria-disabled` で `title` が「表示しない種類のため、一覧で場所を表示できません。」、押しても URL が変わらない / `title` が「絞り込みで一覧から除外されているため、一覧で場所を表示できません。」 / ボタンが無い）を追加する'
   示す箇所: 本文を描き終えた後の示す箇所は `applyHighlight`（モジュール構成『term-tips』）に任せ、行の番号で `.loc-hit` を付ける処理を持たない。描き終えたかは、値の箇所は `[data-key]`、本文の箇所は `[data-body-view] .md` か HTML の本文の枠があるかで判定する
-  タブの選択: '`DetailPanel` と `DetailContent` の props に `selection: {id: string; tab: DetailTab} | null` と `onSelectTab: (selection: {id: string; tab: DetailTab}) => void` を加える（持ち主はモジュール構成『preview-shell』。`DetailTab` は『prefs-store』）。`DetailContent` は `selection` の `id` が開いている項目と同じならその `tab`、違えば `main` を今のタブにし、タブを選ぶとき（見出しの切り替えのボタン・目次から見出しへ移るときの `main`）は `onSelectTab({id, tab})` を呼ぶ。`DetailContent` の中のタブの `useState` は削除する'
+  タブの選択: '`DetailPanel` と `DetailContent` の props に `selection: {id: string; tab: DetailTab} | null` と `onSelectTab: (selection: {id: string; tab: DetailTab}) => void` を加える（持ち主はモジュール構成『preview-shell』。`DetailTab` は『prefs-store』）。`DetailContent` は `selection` の `id` が開いている項目と同じならその `tab`、違えば `main` を今のタブにし、見出しの切り替えのボタンでタブを選ぶときは `onSelectTab({id, tab})` を呼ぶ。`DetailContent` の中のタブの `useState` は削除する'
   タブごとのスクロール位置: '部品『差分のミニマップ』（`DiffMinimap`）に `key={今のタブ}` を付け、タブを切り替えるたびに本文のスクロール領域を描画し直して `initialScrollTop` を有効にする。`initialScrollTop` は `readBodyScroll({id, tab: 今のタブ})`（search の `h` があり今のタブが `main` のときは見出しへの移動を優先して `undefined`）、`onBodyScroll` は `writeBodyScroll({id, tab: 今のタブ, top})` にする。単体テスト `test_detail_panel_when_tab_scroll_restored`（`selection`・`onSelectTab` を `useState` で持つ包みで、保存領域の D-1 の `main` に 300、`related` に 120 を配置して開き、見出しの「関連」を押し、本文のスクロール領域を 200 までスクロールし、「本文」を押す。`parametrize`: `h` なし / `h` を指定して開く。本文のスクロール領域が 300 → 120 → 300 になり、保存領域の D-1 の `related` が 200 / 開いたときと「本文」を押したときは 300 に戻さず、「関連」では 120）を追加する'
   再利用と新規作成の判定: 新規作成するものは無い。タブの選択はこのファイルの `DetailContent` の `{id, tab}` の状態を『preview-shell』へ引き上げ、タブごとの位置は『prefs-store』の `readBodyScroll`・`writeBodyScroll` と『差分のミニマップ』の `initialScrollTop`・`onBodyScroll` を使用する
 visibility: internal
