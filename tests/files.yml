@@ -195,6 +195,13 @@ files:
   - topic:プレビュー
   - topic:ヘルパー
   - topic:結合テスト
+- path: integration/preview/test_spa_local_rule_screen.py
+  name: ローカルルールのペインの結合テスト
+  description: 画面設計『ローカルルールのペイン』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:playwright
+  - topic:ローカルルール
+  - topic:結合テスト
 - path: integration/preview/test_spa_open.py
   name: インターフェース定義『プレビューを開く』の結合テスト
   description: インターフェース定義『プレビューを開く』の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -429,6 +436,13 @@ files:
   - tool:pytest
   - topic:結合テスト
   - topic:起動
+- path: integration/server/test_local_rule_read.py
+  name: GET /api/local-ruleの結合テスト
+  description: ローカルルールの読み取り（GET /api/local-rule）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:ローカルルール
+  - topic:結合テスト
 - path: integration/server/test_mcp_server.py
   name: 常駐の MCP サーバーの結合テスト
   description: MCP サーバーの起動（常駐サーバーとして起動したときの、ツールの一覧・結果とエラー・相対パス・終わり方・排他・待ち受けのポート）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
