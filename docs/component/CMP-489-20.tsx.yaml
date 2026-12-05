@@ -131,6 +131,18 @@ args:
     default: 'false'
     enabled_when: '`pending` が `true` のとき'
     description: 直前の保存で書き込めない編集があったか。真のとき、マーカーを警告に替え、件数の塗りをトップバーの上の失敗の赤（`--red-300`）にする
+  - name: ruleOpen
+    type: boolean
+    required: false
+    default: 'false'
+    enabled_when: '`onToggleRule` を指定したとき'
+    description: ローカルルールのペインを開いているか。開いているときはローカルルールのボタンを枠と面で選んだ見た目にする
+  - name: ruleStaged
+    type: boolean
+    required: false
+    default: 'false'
+    enabled_when: '`onToggleRule` を指定したとき'
+    description: ローカルルール（CLAUDE.md）の保存待ちの編集があるか。真のとき、ローカルルールのボタンのアイコンの右上にマーカーの色（`--mark-line`）の点を重ねる（ボタンの幅は変えない）
   - name: voice
     type: object
     required: false
@@ -201,6 +213,10 @@ events:
     when: 保存待ちのボタンを押したとき
     description: 使う側が保存待ちのパネルを開く。開いているときは閉じる。コメントの一覧・表示の設定のパネル・絞り込みのドロワーを開いていれば閉じてから開く。どちらも履歴に積まない
     value: '`onTogglePending()`'
+  - name: ローカルルールを開く
+    when: ローカルルールのボタンを押したとき
+    description: 使う側がローカルルールのペイン（詳細パネルと同じ右のペイン）を開く。開いているときは閉じる。開くときは詳細パネル・項目の追加のパネルを閉じて替える。どちらも URL の search params の `rule` に反映し、履歴に積まない。指定したときだけ、表示の設定のボタンの左隣にローカルルールのボタン（本のアイコン）を出す。配る書き出しでは指定しない
+    value: '`onToggleRule()`'
   - name: 音声入力中の入力欄へ移る
     when: 音声入力中の表示を押したとき
     value: '`onOpenVoice()`'
@@ -1097,6 +1113,44 @@ states:
     args:
       - name: sessionStatus
         value: '{"kind": "closed", "reopening": false, "error": null}'
+  - name: Rule
+    description: ローカルルールのボタンを出している。表示の設定のボタンの左隣に本のアイコンだけを出し、「ローカルルール（CLAUDE.md）」はツールチップと読み上げに持つ
+    args:
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+      - name: onToggleRule
+        value: fn()
+  - name: RuleStagedOpen
+    description: ローカルルールのペインを開き、保存待ちの編集がある。ボタンを枠と面で選んだ見た目にし、アイコンの右上に点を重ねる
+    args:
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+      - name: onToggleRule
+        value: fn()
+      - name: ruleOpen
+        value: 'true'
+      - name: ruleStaged
+        value: 'true'
+  - name: RuleNarrow
+    description: 幅 390px で、ローカルルールのボタンと保存待ちのボタンを出している。ほかのボタンを 1 つも隠さず、トップバーもページも横にはみ出さない
+    viewport: mobile
+    args:
+      - name: comments
+        value: 'true'
+      - name: commentCount
+        value: '3'
+      - name: pending
+        value: 'true'
+      - name: pendingCount
+        value: '1'
+      - name: onToggleRule
+        value: fn()
+      - name: ruleStaged
+        value: 'true'
 refs:
   - to: IF-603-1
     type: references
@@ -1115,6 +1169,7 @@ accessibility:
     - 「変更履歴」は `aria-haspopup="dialog"` と読み上げ名「変更履歴」を持ち、差分を表示している間は読み上げ名を「変更履歴（過去の差分を表示中）」にし、点は読み上げから除外する。未読のまとまりがある間は、読み上げ名の後ろに「（未読 {件数} 件）」を続け、件数の札は読み上げから除外する
     - コメントのボタンの読み上げの名前は「コメント（レビュー中 {件数} 件）」と実際の件数を持ち、`commentsUnread` が `true` のときは「コメント（未読あり・レビュー中 {件数} 件）」にする。点は読み上げから外し、一覧を開いているかを `aria-expanded` で示す
     - 表示の設定のボタンの読み上げの名前は「表示の設定」で、パネルを開いているかを `aria-expanded` で示す
+    - ローカルルールのボタンの読み上げの名前は「ローカルルール（CLAUDE.md）」、保存待ちの編集がある間は「ローカルルール（CLAUDE.md・保存待ちの編集あり）」にし、点は読み上げから外す。ペインを開いているかを `aria-expanded` で示す
     - 絞り込みのボタンの読み上げの名前は、絞っていないとき「絞り込み」、絞り込み中は「絞り込み（{条件の数} つの条件で絞り込み中）」にし、バッジは読み上げから外す。ドロワーを開いているかを `aria-expanded`、開く先を `aria-controls` で示す
     - 検索の入口は `aria-keyshortcuts="Control+K Meta+K"` でキーの近道を支援技術にも伝える。キーの案内は幅 901px 以上で `kbd` 要素で出し、読み上げ名「すべての項目を検索」を持つ
     - どの幅でも、全てのボタンの押せる的を縦横 `--target-min`（24px）以上に保つ。表示の設定・絞り込み・コメントのボタンの幅の下限は幅で区切らずに持ち、狭い幅の詰め方を追加しても 24px を割らないようにする
@@ -1127,4 +1182,10 @@ notes:
   部品の作り: shadcn/ui（Base UI バージョン）の Button を使い、ボタンの見た目の違いは Button の variants で持つ。色・余白はデザイン方針のトークンだけを Tailwind のクラスで指す
   引数の名前: 今の部品（関連の『トップバー』の `.ts`）と同じ引数・イベント・状態を、camelCase の props と `on{動作}` の props で持つ
   詰める間: 幅 720px 以下で、更新のボタン・更新があります・音声入力中の表示のどれかを出している間。ツール名を隠し、マーカーだけのボタンと表示の設定・絞り込み・保存待ち・コメントのボタンを幅 28px（幅 389px 以下は 24px）に揃え、件数の札とバッジをマーカーの右上に重ね、要素の間隔を 1px、左右の余白を 6px（幅 389px 以下は 4px）に詰める
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | ローカルルールのボタン（右のペインを開閉するボタン） | ローカルルール・ペイン・パネル・開閉・ボタン | 表示の設定のボタン（`SettingsButton`）・保存待ちのボタン（`PendingButton`） | 別に新規作成する。見た目のクラス（`panelButtonClass`）は既存を使用するが、ボタンの名前・アイコン・保存待ちの点が違い、共通化すると分岐用の引数が増える |
+    | 本のアイコン `rule` | ルール・本・アイコン | `Icon` の名前の一覧に同じ役割のアイコンが無い | 既存の `Icon` を広げ、lucide の `book-open` を `rule` で追加する |
+    | ローカルルールのペイン | ペイン・パネル・幅・右 | 部品設計『幅の区切り』・詳細パネルの幅の保存（`usePanelWidthStore`） | 既存を使用する（幅の区切りと詳細パネルの幅を共用し、ペインの中身は画面の部品として新規作成する） |
 visibility: internal
