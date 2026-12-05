@@ -9,6 +9,12 @@ use_cases:
     impact: none
     detail: 溜めたコメントをコメントのタブで確かめる流れは変わらない（タブの置き場所だけが見出しへ移る）
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: スレッドから開いた詳細パネルで関連へ切り替える操作を、本文の中のタブから見出しのボタンに変える
+    depends_on:
+      - docs/scenario/SC-489-46.yaml
 docs: []
 scope_out:
   - item: 音声入力の録音中にリンクとボタンを 2 回タップしないと押せない不具合
