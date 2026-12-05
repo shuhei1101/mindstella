@@ -1684,7 +1684,7 @@ def test_voice_input_reviewed_after_moving(
     put_caret(form.locator("textarea"), "確認: ", 4)
     start_recording(form)
     # 実行（コメントの一覧を開く）
-    page.get_by_role("button", name=re.compile("^コメント（")).click()
+    page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント（")).click()
     expect(page.get_by_role("dialog", name="コメント")).to_be_visible()
     # 検証（録音を続ける）
     voice = page.get_by_role("button", name="音声入力中（D-1 へのコメント）。録音中の入力欄へ移動")
@@ -1896,7 +1896,7 @@ def test_review_edit_voice_input_after_moving(
     put_caret(form.locator("textarea"), "確認: でよい", 4)
     start_recording(form)
     # 実行（コメントの一覧を開く）
-    page.get_by_role("button", name=re.compile("^コメント（")).click()
+    page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント（")).click()
     expect(page.get_by_role("dialog", name="コメント")).to_be_visible()
     voice = page.get_by_role("button", name="音声入力中（D-1 へのコメントの修正）。録音中の入力欄へ移動")
     expect(voice).to_be_visible()

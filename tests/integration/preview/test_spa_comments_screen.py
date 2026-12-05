@@ -332,7 +332,7 @@ def test_target_filter_removed(page: Page, spa_comments_preview: tuple[str, Path
     expect(_header_tab(detail, "本文")).to_be_visible()
     expect(detail.get_by_role("button", name=re.compile("のコメントの一覧を開く"))).to_have_count(0)
     # 実行
-    page.get_by_role("button", name=re.compile(r"^コメント（")).click()
+    page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント（")).click()
     # 検証
     expect(_rows(page)).to_have_count(3)
     assert "ttarget=" not in page.url
@@ -668,7 +668,7 @@ def test_detail_before_panel_under_scrim(page: Page, spa_comments_preview: tuple
     detail = page.get_by_role("complementary", name="詳細")
     expect(detail).to_be_visible()
     # 実行
-    page.get_by_role("button", name=re.compile(r"^コメント（")).click()
+    page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント（")).click()
     # 検証
     expect(_panel(page)).to_have_attribute("aria-modal", "true")
     expect(detail).not_to_have_attribute("data-raised", "")
