@@ -41,6 +41,11 @@ docs:
     new: false
     change: 用語（ローカルルール）が増えたら用語の行を追加する（#425）
     status: todo
+  - page: docs/guide/エージェントフロー.md
+    change: 記録の使い分けの工程「覚えておく決まりの配置場所を判定する」を「ローカルルールを保守する」に置き換える（#425）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:12:18.621442+00:00'
 scope_out:
   - item: 全てのワークスペースに共通の決まり（`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml`）を画面で編集する
     reason: '#425 の要望はワークスペースだけのローカルルールで、共通の決まりの画面での編集は含まない'
