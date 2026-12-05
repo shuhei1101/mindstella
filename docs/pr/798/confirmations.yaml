@@ -23,3 +23,9 @@ confirmations:
     approver: shuhei1101
     commit: f655f23c
     thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4809339411
+  - topic: ローカルルールのペインのモック（#425）
+    decision: トップバーのボタンから右のペインに CLAUDE.md を開いて表示・編集するモックのとおりに進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: c945cd0c
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4809439879
