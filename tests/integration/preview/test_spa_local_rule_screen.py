@@ -333,16 +333,10 @@ def test_reload_with_unapplied_input(page: Page, write_edit_preview: WriteReview
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="編集", exact=True).click()
-    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
-    dialogs: list[str] = []
-
-    def _dismiss(dialog: Dialog) -> None:
-        """確認の種類を記録して断る。"""
-        dialogs.append(dialog.type)
-        dialog.dismiss()
-
-    page.on("dialog", _dismiss)
+    _pane(page).get_by_role("textbox", name="ローカルルールの本文").press_sequentially("| 図 |")
     # 実行
-    page.close(run_before_unload=True)
+    with page.expect_event("dialog") as dialog_info:
+        page.close(run_before_unload=True)
     # 検証
-    assert dialogs == ["beforeunload"]
+    assert dialog_info.value.type == "beforeunload"
+    dialog_info.value.dismiss()
