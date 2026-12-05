@@ -42,7 +42,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-05T06:04:38.752428+00:00'
   - process: データ設計
-    status: todo
+    status: skipped
+    reason: 永続化するのはワークスペースの直下の CLAUDE.md（構造を持たない Markdown の本文）だけで、記録のキー・状態遷移・設定のキー・定数は増えない。保存待ちの編集の target の値はインターフェース定義設計で決める
+    updated_by: planner
+    updated_at: '2026-12-05T06:05:11.628113+00:00'
   - process: インターフェース定義設計
     status: todo
   - process: エージェント・MCP サーバー設計
