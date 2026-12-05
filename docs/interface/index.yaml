@@ -136,6 +136,8 @@ items:
     summary: "POST /w/{workspace}/api/threads/{id}/seen: 利用者が開いたスレッドの未読の書き込みを利用者の既読にする"
   - page: IF-489-29.yaml
     summary: "GET /w/{workspace}/api/edits: 保存待ちの編集をその場で読んで返す"
+  - page: IF-797-1.yaml
+    summary: "GET /w/{workspace}/api/local-rule: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文をその場で参照して返却する"
   - page: IF-489-30.yaml
     summary: "POST /w/{workspace}/api/edits: 項目と設定の編集 1 件を保存待ちに溜める（同じキーは書き換える）"
   - page: IF-489-28.yaml

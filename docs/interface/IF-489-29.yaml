@@ -87,7 +87,7 @@ response:
     example: E-1
   - name: items[].target
     type: str
-    description: 編集する項目の ID、追加する項目の仮の ID（`new-{連番}`）、または設定（`settings`）
+    description: 編集する項目の ID、追加する項目の仮の ID（`new-{連番}`）、設定（`settings`）、またはローカルルール（`local-rule`）
     example: D-1
   - name: items[].op
     type: Literal['set', 'option-add', 'option-edit', 'option-remove', 'adopt', 'item-add', 'item-remove', 'setting']

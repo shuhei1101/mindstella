@@ -1,0 +1,106 @@
+title: ローカルルールの読み取り
+lead: ローカルルールのペインが開いたときと書き換えの通知を受けたときに、ワークスペースの直下の CLAUDE.md（ローカルルール）の本文をその場で参照して返却する。画面はこれでペインに本文を描いて表示し、編集の入力欄の初期値にする。
+entry:
+  kind: endpoint
+  value: GET /w/{workspace}/api/local-rule
+flows:
+  - name: 正常系
+    summary: CLAUDE.md の本文をそのまま返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 直下の CLAUDE.md に、対象・決まり・出典の表で決まり R1・R2 の 2 行を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/local-rule
+        participant WS as ワークスペース
+
+        クライアント->>IF: GET
+        IF-->>WS: 直下の CLAUDE.md を参照する
+        IF-->>クライアント: 200、JSON（content）
+      ```
+    expected:
+      - ステータスが 200 で、`content` が CLAUDE.md の中身と一字一句同じ
+      - CLAUDE.md と `.mindstella/` の中身が参照する前と同じ
+    test: test_normal
+  - name: 正常系（CLAUDE.md が無い）
+    summary: CLAUDE.md が無ければ `null` を返却し、ファイルは作らない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 直下に CLAUDE.md を持たないワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/local-rule
+
+        クライアント->>IF: GET
+        IF-->>クライアント: 200、JSON（content: null）
+      ```
+    expected:
+      - ステータスが 200 で、`content` が `null`
+      - 直下に CLAUDE.md が作られていない
+    test: test_normal_when_missing
+  - name: 異常系（参照できない・500）
+    summary: UTF-8 として解釈できない CLAUDE.md は返却せず、参照できない理由を返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び、返却された URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 直下に UTF-8 でないバイト列の CLAUDE.md を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/local-rule
+        participant WS as ワークスペース
+
+        クライアント->>IF: GET
+        IF-->>WS: 直下の CLAUDE.md を参照する
+        IF-->>クライアント: 500
+      ```
+    expected:
+      - ステータスが 500 で、`detail` に CLAUDE.md のパスと UTF-8 として解釈できない旨があり、トレースバックを含まない
+    test: test_error_when_not_utf8
+idempotent: true
+side_effects: なし（参照するだけ）
+callers:
+  - IF-489-70#
+request:
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: ブラウザが付ける接続先
+    constraints: 『プレビューの配信』の制約「接続先の確認」に合うもの
+response:
+  - name: content
+    type: str | None
+    description: ワークスペースの直下の CLAUDE.md の本文（UTF-8 で解釈し、改行も含めて変えない）。ファイルが無ければ `null`
+    example: '# ローカルルール'
+status_codes:
+  - code: '200'
+    condition: 参照した（CLAUDE.md が無ければ `content` は `null`）
+  - code: '500'
+    condition: CLAUDE.md を参照できない（権限が無い・UTF-8 として解釈できない・ファイルでない など）
+    notes: '`detail` に参照できなかったパスと理由'
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語
+constraints:
+  - item: 参照するファイル
+    constraint: ワークスペースのフォルダの直下の `CLAUDE.md` だけ。`.mindstella/rules.yaml`・全てのワークスペースに共通の決まり（`~/.config/mindstella/rules.yaml`）・親のフォルダの CLAUDE.md・`CLAUDE.local.md` は参照しない
+  - item: 配る書き出し
+    constraint: 配る書き出しの 1 枚の HTML は呼び出さない（ローカルルールを出さない）
+  - item: 待ち受け
+    constraint: '`127.0.0.1` だけ'
+    decided_by: NFR-489-1#requirements[待ち受けの範囲]
+refs:
+  - ER-489-1#
+  - SC-797-1#
+test_file: tests/integration/server/test_local_rule_read.py
+visibility: internal
+id: IF-797-1
