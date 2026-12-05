@@ -63,47 +63,6 @@ functions:
         mock: '`localStorage`'
         expected: '`readPrefs()` の 3 つの項目が書き込んだ値で、ほかの項目は残る'
     container: frontend/src/shared/stores/prefs-store.ts
-  - name: readBodyScrolls
-    title: 本文のスクロール位置の読み取り
-    kind: 関数
-    usecase: 項目の詳細を読む
-    summary: 詳細の本文をスクロールした位置を、項目の ID ごとに sessionStorage のキー `workspaceKey(BODY_SCROLL_KEY)`（`mindmap-body-scroll`。サーバーの配信では末尾に `:{workspace}`）から読む
-    args: []
-    returns:
-      type: Record<string, number>
-      description: 項目の ID → 位置。0 以上の数だけ
-    unit_tests:
-      - name: test_read_body_scrolls
-        case: 正常
-        summary: 書いた位置を読む
-        condition: 2 件の項目の位置を書く
-        mock: なし
-        expected: 項目の ID ごとの位置を返す
-      - name: test_read_body_scrolls_when_broken
-        case: 異常
-        summary: 壊れた値は読まない
-        condition: 負の数・文字・読めない JSON
-        mock: なし
-        expected: 0 以上の数だけを返す
-    container: frontend/src/shared/stores/prefs-store.ts
-  - name: writeBodyScroll
-    title: 本文のスクロール位置の書き込み
-    kind: 関数
-    usecase: 項目の詳細を読む
-    summary: 項目の本文をスクロールした位置を残す。書けない保存領域では何もしない
-    args:
-      - name: id
-        type: string
-        required: true
-        description: 項目の ID
-      - name: top
-        type: number
-        required: true
-        description: スクロールの位置
-    returns:
-      type: void
-      description: 無し
-    container: frontend/src/shared/stores/prefs-store.ts
   - name: usePrefs
     title: 端末の保存領域の購読
     kind: フック
@@ -130,6 +89,60 @@ functions:
         condition: '`parametrize`: 上書き無し・`pointer: coarse` に当たらない / 上書き無し・当たる / `focusAfterAdd: input`・当たる'
         mock: '`localStorage`・`matchMedia`'
         expected: '`input` / `submit` / `input`'
+    container: frontend/src/shared/stores/prefs-store.ts
+  - name: readBodyScroll
+    title: 本文のスクロール位置の読み取り
+    kind: 関数
+    usecase: 項目の詳細を読む
+    summary: '項目とタブの組の本文のスクロール位置を、sessionStorage のキー `workspaceKey(BODY_SCROLL_KEY)`（`mindmap-body-scroll`。サーバーの配信では末尾に `:{workspace}`）の `{項目の ID: {タブ: 位置}}` から取り出す。項目の ID の値が数のとき（項目の ID ごとに持っていた値）は、本文のタブ（`main`）の位置として扱う'
+    args:
+      - name: target
+        type: '{ id: string; tab: DetailTab }'
+        required: true
+        description: 項目の ID とタブ
+    returns:
+      type: number | undefined
+      description: 残した位置。無いとき・0 以上の数でないときは `undefined`
+    unit_tests:
+      - name: test_read_body_scroll
+        case: 正常
+        summary: 書いた位置をタブごとに取り出す
+        condition: D-1 の `main` に 100、`related` に 200、D-2 の `main` に 50 を書く
+        mock: なし
+        expected: D-1 の `main` が 100、`related` が 200、`comments` が `undefined`、D-2 の `main` が 50
+      - name: test_read_body_scroll_when_legacy
+        case: 正常
+        summary: 項目の ID ごとの値を本文のタブの位置として扱う
+        condition: '保存領域に `{"D-1": 300}` を置く'
+        mock: なし
+        expected: D-1 の `main` が 300、`related` が `undefined`
+      - name: test_read_body_scroll_when_broken
+        case: 異常
+        summary: 壊れた値は位置にしない
+        condition: '`parametrize`: `main` が負の数 / `main` が文字 / 読み込めない JSON / 配列'
+        mock: なし
+        expected: D-1 の `main` が `undefined`
+    container: frontend/src/shared/stores/prefs-store.ts
+  - name: writeBodyScroll
+    title: 本文のスクロール位置の書き込み
+    kind: 関数
+    usecase: 項目の詳細を読む
+    summary: 項目とタブの組の本文のスクロール位置を残し、ほかの項目・タブの位置は残す。項目の ID の値が数のときは、本文のタブの位置として移してから書く。書けない保存領域では何もしない
+    args:
+      - name: target
+        type: '{ id: string; tab: DetailTab; top: number }'
+        required: true
+        description: 項目の ID・タブ・スクロールの位置
+    returns:
+      type: void
+      description: 無し
+    unit_tests:
+      - name: test_write_body_scroll_when_legacy
+        case: 正常
+        summary: 項目の ID ごとの値を本文のタブへ移して書く
+        condition: '保存領域に `{"D-1": 300, "D-2": 40}` を置き、D-1 の `related` に 50 を書く'
+        mock: なし
+        expected: '保存領域が `{"D-1": {"main": 300, "related": 50}, "D-2": 40}`'
     container: frontend/src/shared/stores/prefs-store.ts
 stores:
   - name: usePrefsStore
@@ -176,4 +189,25 @@ stores:
     container: frontend/src/shared/stores/prefs-store.ts
 notes:
   単体テスト: 同じフォルダの `prefs-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `DetailTab` | `DetailTab`・タブ・`main`・`related`・`comments` | `detail-supplements.tsx` の `DetailTab`（同じ値の union） | 既存を広げる（共通の配置先へ移す）。`shared/` は `features/` を import しないため、このファイルへ移し、詳細の部品はここから import する |
+    | `readBodyScroll`・`writeBodyScroll` の項目とタブの組 | `BodyScroll`・`mindmap-body-scroll`・`sessionStorage` | このファイルの `readBodyScrolls`・`writeBodyScroll`（項目の ID ごと） | 既存を広げる（同じキーの同じ知識。引数を項目とタブの組にし、`readBodyScrolls` は呼ぶ側が無くなるため `readBodyScroll` に置き換える） |
 visibility: internal
+enums:
+  - name: DetailTab
+    title: 詳細のタブ
+    container: frontend/src/shared/stores/prefs-store.ts
+    usecase: 項目の詳細を読む
+    summary: 詳細パネル・詳細の全画面で見出しの切り替えのボタンが選ぶタブ。本文のスクロール位置を持つ単位にもする（union のリテラルの型）
+    values:
+      - value: main
+        title: 本文
+        description: 状態・タイトルから本文まで
+      - value: related
+        title: 関連
+        description: リンクと関係する項目
+      - value: comments
+        title: コメント
+        description: レビュー中のコメント
