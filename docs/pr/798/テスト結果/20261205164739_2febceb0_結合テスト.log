@@ -1,0 +1,140 @@
+$ (rc=0; pytest tests/integration/server/test_local_rule_read.py tests/integration/server/test_events.py tests/integration/server/test_edits_add.py tests/integration/server/test_edits_save.py tests/integration/server/test_edits_read.py tests/integration/plugin/test_session_hook.py tests/integration/preview/test_spa_local_rule_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_pending_edits_screen.py tests/integration/storybook_react/ -m "not serial_integration" -n 1 --dist loadfile; ...; pytest tests/integration/server/test_local_rule_read.py tests/integration/server/test_events.py tests/integration/server/test_edits_add.py tests/integration/server/test_edits_save.py tests/integration/server/test_edits_read.py tests/integration/plugin/test_session_hook.py tests/integration/preview/test_spa_local_rule_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_pending_edits_screen.py tests/integration/storybook_react/ -m serial_integration; ...)
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-local-rules-and-item-close
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 1/1 worker
+1 worker [1149 items]
+
+.F...................................................................... [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 18%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+..........................FF............................................ [ 37%]
+........................................................................ [ 43%]
+........................................................................ [ 50%]
+........................................................................ [ 56%]
+........................................................................ [ 62%]
+........................................................................ [ 68%]
+........................................................................ [ 75%]
+........................................................................ [ 81%]
+........................................................................ [ 87%]
+........................................................................ [ 93%]
+.....................................................................    [100%]
+=================================== FAILURES ===================================
+__________________________ test_long_title[chromium] ___________________________
+[gw0] linux -- Python 3.12.13 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+open_story = <function open_story.<locals>._open at 0x7267446dd260>
+
+    def test_long_title(open_story: OpenStory) -> None:
+        """題名が長いと 1 行で末尾を省略し、検索の起点とテーマの切り替えを押し出さない（正常系）。"""
+        # 準備・実行
+        page = open_story("shared-topbar--long-title")
+        page.set_viewport_size(MEDIUM_SIZE)
+        page.wait_for_function("innerWidth === 1000")
+        # 検証
+        title = page.evaluate(
+            "(() => { const t = document.querySelector('header > span[title]:not([role])'); return [t.scrollWidth > t.clientWidth, getComputedStyle(t).textOverflow, t.title.length > 40]; })()"
+        )
+>       assert title == [True, "ellipsis", True]
+E       AssertionError: assert [False, 'ellipsis', True] == [True, 'ellipsis', True]
+E         
+E         At index 0 diff: False != True
+E         Use -v to get more diff
+
+tests/integration/storybook_react/test_topbar_stories.py:73: AssertionError
+_________________ test_normal_when_exported_offline[chromium] __________________
+[gw0] linux -- Python 3.12.13 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+make_workspace = <function make_workspace.<locals>._make at 0x7267405b9120>
+make_item = <function make_item.<locals>._make at 0x7267405ba2a0>
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x726743b53410>>
+page = <Page url='about:blank'>
+tmp_path = PosixPath('/tmp/mindstella-798-pytest/pytest-of-shuhei2441/pytest-13/popen-gw0/test_normal_when_exported_offl0')
+
+    def test_normal_when_exported_offline(
+        make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page, tmp_path: Path
+    ) -> None:
+        """配る書き出しを `file://` で開くと、外部への要求をせずに概要と詳細の本文・mermaid と map の図を描く（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("A-1", status="下書き", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": EXPORT_BODY})
+>       url = _export_url(call_tool, root, tmp_path / "配る.html")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/preview/test_spa_open.py:970: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x726743b53410>>
+root = PosixPath('/tmp/mindstella-798-pytest/pytest-of-shuhei2441/pytest-13/popen-gw0/test_normal_when_exported_offl0/workspace')
+out = PosixPath('/tmp/mindstella-798-pytest/pytest-of-shuhei2441/pytest-13/popen-gw0/test_normal_when_exported_offl0/配る.html')
+
+    def _export_url(call_tool: CallTool, root: Path, out: Path) -> str:
+        """ワークスペースを `out` へ書き出し、書き出した HTML の `file://` の URL を返却する。"""
+        result = call_tool("export", workspace=str(root), out=str(out))
+>       assert result.is_error is False, result.text
+E       AssertionError: エラー: 取れませんでした: https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@99aeed907b9654d6ac38bd33241af6454c731619/dist/THIRD_PARTY_LICENSES.txt（HTTP 403）
+E       assert True is False
+E        +  where True = ToolResult(is_error=True, text='エラー: 取れませんでした: https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@99aeed907b9654d6ac38bd33241af6454c731619/dist/THIRD_PARTY_LICENSES.txt（HTTP 403）', data=None).is_error
+
+tests/integration/preview/test_spa_open.py:960: AssertionError
+________________ test_normal_when_exported_read_only[chromium] _________________
+[gw0] linux -- Python 3.12.13 /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/bin/python3
+
+make_workspace = <function make_workspace.<locals>._make at 0x726743a73560>
+make_item = <function make_item.<locals>._make at 0x726743a73240>
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x726743b53410>>
+page = <Page url='about:blank'>
+tmp_path = PosixPath('/tmp/mindstella-798-pytest/pytest-of-shuhei2441/pytest-13/popen-gw0/test_normal_when_exported_read0')
+
+    def test_normal_when_exported_read_only(
+        make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page, tmp_path: Path
+    ) -> None:
+        """配る書き出しは、項目の追加・編集・確認済み・コメント・保存待ち・ワークスペースの既定にするの操作を出さない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("T-1", status="進行中"))
+        _write_favorites(root, ["T-1"])
+>       url = _export_url(call_tool, root, tmp_path / "配る.html")
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/integration/preview/test_spa_open.py:1003: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+call_tool = <bound method McpServer.call of <workspace_fixtures.McpServer object at 0x726743b53410>>
+root = PosixPath('/tmp/mindstella-798-pytest/pytest-of-shuhei2441/pytest-13/popen-gw0/test_normal_when_exported_read0/workspace')
+out = PosixPath('/tmp/mindstella-798-pytest/pytest-of-shuhei2441/pytest-13/popen-gw0/test_normal_when_exported_read0/配る.html')
+
+    def _export_url(call_tool: CallTool, root: Path, out: Path) -> str:
+        """ワークスペースを `out` へ書き出し、書き出した HTML の `file://` の URL を返却する。"""
+        result = call_tool("export", workspace=str(root), out=str(out))
+>       assert result.is_error is False, result.text
+E       AssertionError: エラー: 取れませんでした: https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@99aeed907b9654d6ac38bd33241af6454c731619/dist/THIRD_PARTY_LICENSES.txt（HTTP 403）
+E       assert True is False
+E        +  where True = ToolResult(is_error=True, text='エラー: 取れませんでした: https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@99aeed907b9654d6ac38bd33241af6454c731619/dist/THIRD_PARTY_LICENSES.txt（HTTP 403）', data=None).is_error
+
+tests/integration/preview/test_spa_open.py:960: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/storybook_react/test_topbar_stories.py::test_long_title[chromium]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_exported_offline[chromium]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_exported_read_only[chromium]
+================== 3 failed, 1146 passed in 894.62s (0:14:54) ==================
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-local-rules-and-item-close
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 1152 items / 1149 deselected / 3 selected
+
+tests/integration/preview/test_spa_open.py .                             [ 33%]
+tests/integration/storybook_react/test_item_card_stories.py ..           [100%]
+
+===================== 3 passed, 1149 deselected in 17.65s ======================
+rc=1
+
+# 上の 3 件の fail を個別に再実行した（export の 2 件は jsDelivr の一時的な HTTP 403。再実行の前に同じ URL が 200 を返すことを確認した。test_long_title は再実行で pass）
+$ pytest tests/integration/storybook_react/test_topbar_stories.py::test_long_title tests/integration/preview/test_spa_open.py::test_normal_when_exported_offline tests/integration/preview/test_spa_open.py::test_normal_when_exported_read_only
+3 passed in 9.89s
