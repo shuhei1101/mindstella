@@ -1,0 +1,19 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 本文・関連・コメントのタブを開いたときから見出しに出し、タブを切り替えて戻ったとき・項目を開き直したときにタブごとに最後に読んだ位置へ戻る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: none
+    detail: 溜めたコメントをコメントのタブで確かめる流れは変わらない（タブの置き場所だけが見出しへ移る）
+    depends_on: []
+docs: []
+scope_out:
+  - item: 音声入力の録音中にリンクとボタンを 2 回タップしないと押せない不具合
+    reason: 同じ話し合い（D-86）で原因が別として別の Issue に分けた
+    plan: '#803'
+  - item: 詳細パネル・詳細の全画面の本文の区画のほかのスクロール位置の保存
+    reason: 要望はタブごとの位置。一覧のスクロール位置は既にそのタブの sessionStorage（mindmap-list-scroll）に持つ
+    plan: none
