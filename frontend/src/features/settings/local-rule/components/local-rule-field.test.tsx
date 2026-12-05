@@ -77,4 +77,17 @@ describe("LocalRuleField", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("溜めた後に CLAUDE.md が書き換わりました");
     expect(onDiscard).toHaveBeenCalledTimes(1);
   });
+
+  // 適用していない入力があるかを知らせる（正常系）
+  test("local_rule_field_when_dirty", async () => {
+    // 準備
+    const onDirtyChange = vi.fn<(dirty: boolean) => void>();
+    render(<LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={vi.fn()} onDiscard={vi.fn()} onDirtyChange={onDirtyChange} />);
+    await userEvent.click(screen.getByRole("button", { name: "編集" }));
+    // 実行
+    await userEvent.type(screen.getByRole("textbox", { name: "ローカルルールの本文" }), "|");
+    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    // 検証
+    expect(onDirtyChange.mock.calls).toEqual([[true], [false]]);
+  });
 });
