@@ -29,3 +29,9 @@ confirmations:
     approver: shuhei1101
     commit: c945cd0c
     thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4809439879
+  - topic: ローカルルールの破棄の確認の文言（#425）
+    decision: 質問は「適用していない入力を破棄しますか」、確定のボタンは「入力を破棄」、取り消しのボタンは「キャンセル」にし、録音の確認ダイアログの書き方（末尾に「？」を付けない・「{対象}を破棄」）に統一する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 9538fd8c
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4809955384

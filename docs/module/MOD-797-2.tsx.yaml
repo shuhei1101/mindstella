@@ -6,7 +6,7 @@ components:
     title: ローカルルールのペイン
     kind: 画面
     usecase: 画面でローカルルールを編集する
-    summary: '`useLocalRule`（モジュール構成『use-local-rule』）の値でペインを描く。幅は詳細パネルと同じ `usePanelWidthStore` の `detailWidth` を `DETAIL_PANEL_WIDTH` の範囲に収めた値で、幅の区切り（`PanelResizer`）が書き換える。開いたときに見出しへフォーカスを移し（`preventScroll`）、`usePanelFrontStore` で前に出す。幅 1023px 以下では画面全体に重ねる。読み込み中は本文の区画を描かず、読み込めなければ知らせ（`role="alert"`）を描き、読み込めたら `LocalRuleField` を描く。`LocalRuleField` の `onDirtyChange` で適用していない入力があるかを持ち、ある間は `useBlocker` で `rule` の無い URL への移動（閉じる・項目を開く・戻る）を止めて `useConfirmDialog`（モジュール構成『confirm-dialog』）で「適用していない本文の入力を破棄しますか？」（確定のボタンは「破棄する」・`destructive`）を確認し、確定なら移る。同じ間、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す。閉じるボタンで閉じたときは、ペインが外れた後にトップバーのローカルルールのボタンへフォーカスを戻す'
+    summary: '`useLocalRule`（モジュール構成『use-local-rule』）の値でペインを描く。幅は詳細パネルと同じ `usePanelWidthStore` の `detailWidth` を `DETAIL_PANEL_WIDTH` の範囲に収めた値で、幅の区切り（`PanelResizer`）が書き換える。開いたときに見出しへフォーカスを移し（`preventScroll`）、`usePanelFrontStore` で前に出す。幅 1023px 以下では画面全体に重ねる。読み込み中は本文の区画を描かず、読み込めなければ知らせ（`role="alert"`）を描き、読み込めたら `LocalRuleField` を描く。`LocalRuleField` の `onDirtyChange` で適用していない入力があるかを持ち、ある間は `useBlocker` で `rule` の無い URL への移動（閉じる・項目を開く・戻る）を止めて `useConfirmDialog`（モジュール構成『confirm-dialog』）で「適用していない入力を破棄しますか」（確定のボタンは「入力を破棄」・`destructive`）を確認し、確定なら移る。同じ間、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す。閉じるボタンで閉じたときは、ペインが外れた後にトップバーのローカルルールのボタンへフォーカスを戻す'
     refs:
       - SCR-797-1#
     props:

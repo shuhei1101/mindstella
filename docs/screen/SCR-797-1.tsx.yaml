@@ -148,17 +148,17 @@ elements:
     kind: heading
     position: 破棄の確認 > 先頭
     description: ダイアログのアクセシブルな名前にもなる
-    label: 適用していない本文の入力を破棄しますか？
-  - name: 破棄する
+    label: 適用していない入力を破棄しますか
+  - name: 入力を破棄
     kind: button
     position: 破棄の確認 > 右下
     description: 入力を捨てて、止めた移動を続ける。破壊的な操作の見た目（`destructive`）
     confirm: none
     label_display: text_only
-    label: 破棄する
+    label: 入力を破棄
   - name: 破棄の確認のキャンセル
     kind: button
-    position: 破棄の確認 > 右下 > 破棄するの左
+    position: 破棄の確認 > 右下 > 入力を破棄の左
     description: ダイアログを閉じて移動を止め、入力を残す
     confirm: none
     label_display: text_only
