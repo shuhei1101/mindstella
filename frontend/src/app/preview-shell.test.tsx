@@ -15,7 +15,7 @@ import { FakeEventSource } from "@/testing/fake-event-source";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { persistedRecording } from "@/testing/fake-voice-persist";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
-import { stubRecords } from "@/testing/msw/fixtures";
+import { stubEdits, stubRecords } from "@/testing/msw/fixtures";
 import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
@@ -568,5 +568,27 @@ describe("PreviewShell", () => {
     await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" }));
     await waitFor(() => expect(new URLSearchParams(window.location.search).get("id")).toBe("D-1"));
     await waitFor(() => expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus());
+  });
+
+  // ボタンでローカルルールのペインを開閉し、保存待ちのパネルのローカルルールの行で開く（正常系）
+  test("preview_shell_when_rule", async () => {
+    // 準備
+    stubEdits([{ id: "E-1", target: "local-rule", op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" }]);
+    renderRoute("/?tab=tasks");
+    const button = await screen.findByRole("button", { name: "ローカルルール（CLAUDE.md・保存待ちの編集あり）" });
+    // 実行
+    await userEvent.click(button);
+    // 検証
+    expect(await screen.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
+    await waitFor(() => expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"));
+    // 実行（閉じる）
+    await userEvent.click(button);
+    // 検証
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "ローカルルール" })).toBeNull());
+    // 実行（保存待ちのパネルの行で開く）
+    await userEvent.click(screen.getByRole("button", { name: /^保存待ち（1 件/ }));
+    await userEvent.click(await screen.findByRole("button", { name: "ローカルルール「CLAUDE.md」を開く" }));
+    // 検証
+    expect(await screen.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
   });
 });

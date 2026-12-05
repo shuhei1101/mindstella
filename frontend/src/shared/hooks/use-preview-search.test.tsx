@@ -189,4 +189,25 @@ describe("usePreviewSearch", () => {
     expect({ tab: result.current.search.tab, id: result.current.search.id, view: result.current.search.view, f: result.current.search.f }).toEqual(expected);
     expect(history.length).toBe(before);
   });
+
+  // ローカルルールのペインを開閉する（正常系）
+  test("use_preview_search_when_set_rule", async () => {
+    // 準備
+    const { result } = await renderPreviewHook("/?tab=decisions&id=D-1&panel=comments", usePreviewSearch);
+    // 実行
+    act(() => result.current.setRule(true));
+    // 検証
+    await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    expect(result.current.search.id).toBeUndefined();
+    expect(result.current.search.panel).toBe("comments");
+    // 実行（閉じる）
+    act(() => result.current.setRule(false));
+    // 検証
+    await waitFor(() => expect(result.current.search.rule).toBeUndefined());
+    // 実行（左のパネルも閉じて開く）
+    act(() => result.current.setRule(true, { closePanel: true }));
+    // 検証
+    await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    expect(result.current.search.panel).toBeUndefined();
+  });
 });

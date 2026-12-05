@@ -994,6 +994,16 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/launch.py
     type: tests
+- path: unit/scripts/test_local_rule.py
+  name: ローカルルールの参照の単体テスト
+  description: local_rule.py（ワークスペースの直下の CLAUDE.md の参照）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:ローカルルール
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/local_rule.py
+    type: tests
 - path: unit/scripts/test_locations.py
   name: コメントが指す箇所の構造の確かめ・今の項目に合うかの確かめの単体テスト
   description: locations.py（コメントが指す箇所の構造の確かめ・今の項目に合うかの確かめ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

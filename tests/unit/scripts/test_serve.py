@@ -1208,6 +1208,104 @@ def test_workspace_signature_with_favorites(make_workspace: MakeWorkspace, make_
     assert after != before
 
 
+def _no_local_rule(root: Path) -> None:
+    """直下に CLAUDE.md を配置しない。"""
+
+
+def _add_local_rule(root: Path) -> None:
+    """直下に CLAUDE.md を追加する。"""
+    (root / "CLAUDE.md").write_text("| 対象 | 決まり | 出典 |\n", encoding="utf-8")
+
+
+def _rewrite_local_rule(root: Path) -> None:
+    """直下の CLAUDE.md の本文を書き換える。"""
+    (root / "CLAUDE.md").write_text("| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n", encoding="utf-8")
+
+
+def _remove_local_rule(root: Path) -> None:
+    """直下の CLAUDE.md を削除する。"""
+    (root / "CLAUDE.md").unlink()
+
+
+@pytest.mark.parametrize(
+    ("prepare", "change"),
+    [
+        pytest.param(_no_local_rule, _add_local_rule, id="add"),
+        pytest.param(_add_local_rule, _rewrite_local_rule, id="rewrite"),
+        pytest.param(_add_local_rule, _remove_local_rule, id="remove"),
+    ],
+)
+def test_workspace_signature_with_local_rule(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    prepare: Callable[[Path], None],
+    change: Callable[[Path], None],
+) -> None:
+    """ワークスペースの直下の CLAUDE.md の書き換えでもマーカーが変わる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    prepare(root)
+    before = serve.workspace_signature(root)
+    # 実行
+    change(root)
+    after = serve.workspace_signature(root)
+    # 検証
+    assert after != before
+
+
+def _write_local_rule_r1(root: Path) -> None:
+    """直下の CLAUDE.md に R1 の表を書き込む。"""
+    (root / "CLAUDE.md").write_text(
+        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize(
+    ("prepare", "expected", "exists"),
+    [
+        pytest.param(
+            _write_local_rule_r1,
+            {"content": "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"},
+            True,
+            id="exists",
+        ),
+        pytest.param(_no_local_rule, {"content": None}, False, id="missing"),
+    ],
+)
+def test_local_rule_response(
+    make_workspace: MakeWorkspace,
+    prepare: Callable[[Path], None],
+    expected: dict[str, Any],
+    exists: bool,
+) -> None:
+    """CLAUDE.md の本文か null を返却する（正常系）。"""
+    # 準備
+    root = make_workspace()
+    prepare(root)
+    # 実行
+    response = serve.local_rule_response(root)
+    # 検証
+    assert response.status == 200
+    assert json.loads(response.body) == expected
+    assert (root / "CLAUDE.md").exists() is exists
+
+
+def test_local_rule_response_when_unreadable(make_workspace: MakeWorkspace) -> None:
+    """参照できない CLAUDE.md は 500（異常系）。"""
+    # 準備
+    root = make_workspace()
+    (root / "CLAUDE.md").write_bytes(b"\xff\xfe\x00broken")
+    # 実行
+    response = serve.local_rule_response(root)
+    # 検証
+    assert response.status == 500
+    assert response.content_type == "application/problem+json; charset=utf-8"
+    detail = json.loads(response.body)["detail"]
+    assert str(root / "CLAUDE.md") in detail
+    assert "Traceback" not in detail
+
+
 class _ScriptedSignature:
     """決めたマーカーを順に返却する、書き換えのマーカーを作る代わりの関数。"""
 

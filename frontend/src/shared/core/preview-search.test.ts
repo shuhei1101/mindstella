@@ -106,6 +106,12 @@ describe("normalizeSearch", () => {
     expect(normalizeSearch(search({ panel: "comments", thread: "TH-99" }), context())).toEqual(search({ panel: "comments" }));
   });
 
+  // 詳細とローカルルールの両方がある（正常系）
+  test("normalize_search_when_rule", () => {
+    expect(normalizeSearch(search({ id: "D-1", rule: "1" }), context()).rule).toBeUndefined();
+    expect(normalizeSearch(search({ rule: "1" }), context()).rule).toBe("1");
+  });
+
   // コメントの一覧を開いていない（正常系）
   test("normalize_search_when_comments_closed", () => {
     // 実行

@@ -302,4 +302,17 @@ describe("Topbar", () => {
     await userEvent.click(screen.getByRole("button", { name: "入力欄を開く" }));
     expect(onOpenVoice).toHaveBeenCalledTimes(1);
   });
+
+  // ローカルルールのボタンを押すと onToggleRule（正常系）
+  test("topbar_when_rule", async () => {
+    // 準備
+    const onToggleRule = vi.fn();
+    const { rerender } = render(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" onToggleRule={onToggleRule} />);
+    // 実行
+    await userEvent.click(screen.getByRole("button", { name: "ローカルルール（CLAUDE.md）" }));
+    // 検証
+    expect(onToggleRule).toHaveBeenCalledTimes(1);
+    rerender(<Topbar title="話し合い" tabs={[...TABS]} current="overview" theme="light" />);
+    expect(screen.queryByRole("button", { name: /ローカルルール/ })).toBeNull();
+  });
 });
