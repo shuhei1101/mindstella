@@ -47,9 +47,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-05T06:05:11.628113+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:11:02.663525+00:00'
   - process: エージェント・MCP サーバー設計
-    status: todo
+    status: skipped
+    reason: MindStella のセッションはワークスペースを作業場所に起動するので、直下の CLAUDE.md を Claude Code の既存のファイルの編集で追記・修正できる。エージェントの定義・MCP のツール・起動の構成は変わらない
+    updated_by: planner
+    updated_at: '2026-12-05T06:11:02.663525+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: todo
   - process: 精度評価設計
