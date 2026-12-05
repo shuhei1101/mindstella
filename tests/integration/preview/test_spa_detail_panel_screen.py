@@ -87,7 +87,7 @@ def test_back_keeps_trail_over_reload(page: Page, spa_preview: str) -> None:
     back = panel.get_by_role("button", name="前の項目へ戻る")
     forward = panel.get_by_role("button", name="次の項目へ進む")
     expect(back).to_be_disabled()
-    panel.get_by_role("tab", name="関連").click()
+    _header_tab(panel, "関連").click()
     panel.get_by_role("button", name="D-2").click()
     expect(back).to_be_enabled()
     page.reload()
@@ -102,7 +102,7 @@ def test_back_keeps_trail_over_filter(page: Page, spa_preview: str) -> None:
     """絞り込みを変えても、確認してきた項目の位置を保つ（正常系）。"""
     open_spa(page, spa_preview, "?tab=decisions&view=table&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
-    panel.get_by_role("tab", name="関連").click()
+    _header_tab(panel, "関連").click()
     panel.get_by_role("button", name="D-2").click()
     expect(page).to_have_url(re.compile("id=D-2"))
     page.get_by_role("button", name="状態: 保留 の条件を解除").click()
@@ -150,6 +150,11 @@ HTML_BODY = "<style>p { color: rgb(51, 51, 51); }</style>\n\n<h1>画面のモッ
 def _panel(page: Page) -> Locator:
     """詳細パネルを返却する。"""
     return page.get_by_role("complementary", name="詳細")
+
+
+def _header_tab(panel: Locator, name: str) -> Locator:
+    """詳細の見出しの切り替えのボタン（本文・関連・コメント）のうち、読み上げの名前が name で始まるものを返却する。"""
+    return panel.get_by_role("group", name="詳細の表示").get_by_role("button", name=re.compile(f"^{name}"))
 
 
 # 指で操作するスマホの画面幅と高さ
@@ -209,7 +214,7 @@ def test_back_forward_enabled(page: Page, spa_preview: str) -> None:
     # aria-disabled のボタンは操作できる状態を待たずに押す
     back.click(force=True)
     # 実行（タブの切り替えは URL を変えないので、押した後の移動が済んでから URL を確認できる）
-    panel.get_by_role("tab", name="関連").click()
+    _header_tab(panel, "関連").click()
     expect(page).to_have_url(re.compile(r"id=D-1"))
     panel.get_by_role("button", name="D-2").click()
     # 検証
@@ -315,11 +320,11 @@ def test_related_visible(page: Page, write_sample_preview: WriteSamplePreview) -
     # 準備
     url = write_sample_preview()
     open_spa(page, url, "?tab=decisions&id=D-2")
-    _panel(page).get_by_role("tab", name="関連").click()
+    _header_tab(_panel(page), "関連").click()
     expect(_panel(page).get_by_role("heading", name="前提", exact=True)).to_be_visible()
     # 実行
     open_spa(page, url, "?tab=decisions&id=D-1")
-    _panel(page).get_by_role("tab", name="関連").click()
+    _header_tab(_panel(page), "関連").click()
     # 検証
     expect(_panel(page).get_by_role("heading", name="前提", exact=True)).to_have_count(0)
     expect(_panel(page).get_by_role("heading", name="後続の項目", exact=True)).to_be_visible()
@@ -374,7 +379,7 @@ def test_comment_input(page: Page, comment_preview: tuple[str, Path]) -> None:
     field.press("Control+Enter")
     # 検証
     expect(field).to_have_value("")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     expect(_comments(page)).to_have_count(4)
     expect(page.get_by_role("button", name=re.compile("レビュー中 4 件"))).to_be_visible()
     items = yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))["items"]
@@ -408,7 +413,7 @@ def test_review_comments(page: Page, comment_preview: tuple[str, Path]) -> None:
     # 準備・実行
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     # 検証
     expect(_panel(page).get_by_role("heading", name="レビュー中のコメント")).to_be_visible()
     assert _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)") == ["C-3", "C-2", "C-1"]
@@ -421,7 +426,7 @@ def test_review_comments_when_none(page: Page, comment_preview: tuple[str, Path]
     # 準備・実行
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-2")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     # 検証
     expect(_panel(page)).to_contain_text("レビュー中のコメントはありません。")
 
@@ -431,7 +436,7 @@ def test_review_order(page: Page, comment_preview: tuple[str, Path]) -> None:
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     # 実行
     _panel(page).get_by_role("button", name="コメントの並び: 新しい順").click()
     # 検証
@@ -502,7 +507,7 @@ def test_row_edit(page: Page, comment_preview: tuple[str, Path]) -> None:
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     # 実行
     _comments(page).filter(has_text="D-2 と合わせたい").get_by_role("button", name="D-1 へのコメントを修正").click()
     field = _panel(page).get_by_role("textbox", name="D-1 へのコメントの本文")
@@ -523,7 +528,7 @@ def test_row_edit_when_empty(page: Page, comment_preview: tuple[str, Path]) -> N
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     _panel(page).locator("li[data-comment='C-2']").get_by_role("button", name="D-1 へのコメントを修正").click()
     # 実行
     _panel(page).get_by_role("textbox", name="D-1 へのコメントの本文").fill("  ")
@@ -557,7 +562,7 @@ def test_row_remove_and_undo(page: Page, comment_preview: tuple[str, Path]) -> N
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     # 実行
     _panel(page).locator("li[data-comment='C-2']").get_by_role("button", name="D-1 へのコメントを削除").click()
     # 検証
@@ -577,7 +582,7 @@ def test_row_body(page: Page, comment_preview: tuple[str, Path]) -> None:
     # 準備・実行
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     # 検証
     expect(_panel(page).locator("li[data-comment='C-2'] button.idlink")).to_have_text("D-2")
 
@@ -587,7 +592,7 @@ def test_row_more(page: Page, comment_preview: tuple[str, Path]) -> None:
     # 準備
     url, _ = comment_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     # 実行
     _panel(page).get_by_role("button", name="D-1 へのコメントの続きを表示").click()
     # 検証
@@ -1754,20 +1759,20 @@ def test_related_items_by_type(page: Page, write_preview: WritePreview, make_ite
     open_spa(page, url, "?tab=decisions&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     # 実行
-    panel.get_by_role("tab", name="関連").click()
+    _header_tab(panel, "関連").click()
     expect(panel.get_by_role("heading", name="派生した項目")).to_be_visible()
     panel.get_by_role("button", name="D-2").click()
-    panel.get_by_role("tab", name="関連").click()
+    _header_tab(panel, "関連").click()
     # 検証
     expect(panel.get_by_role("heading", name="派生元")).to_be_visible()
 
 
-# 見出しの切り替えのボタンを確認する、本文の切り替えのタブがスクロールで外れる長さの本文
+# 見出しの切り替えのボタンを確認する、本文のスクロール領域がスクロールする長さの本文
 LONG_BODY = "\n\n".join(f"{number} 番目の段落" for number in range(1, 121)) + "\n"
 
 
 def test_header_tab_switch(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_comment: MakeComment) -> None:
-    """本文の切り替えのタブが外れている間だけ見出しに本文・関連・コメントのボタンを出し、押すとそのタブを選び、URL と履歴を変えない（正常系）。"""
+    """開いたときから本文のスクロールの位置によらず見出しに本文・関連・コメントのボタンを出し、押すとそのタブの中身に切り替え、URL と履歴を変えない（正常系）。"""
     # 準備（A-1 へのレビュー中の新規スレッドと、A-1 へのスレッドへのレビュー中の返信）
     reply = make_comment("C-2", body="返信", thread="TH-1")
     del reply["target"]
@@ -1780,42 +1785,69 @@ def test_header_tab_switch(page: Page, write_review_preview: WriteReviewPreview,
     open_spa(page, url, "?tab=docs&id=A-1")
     panel = _panel(page)
     switch = panel.get_by_role("group", name="詳細の表示")
-    region = panel.get_by_role("region", name="詳細の本文")
     panel.get_by_text("120 番目の段落").wait_for(state="attached")
-    expect(switch).to_have_count(0)
-    before_url = page.url
-    before = page.evaluate("history.length")
-    # 実行（タブを本文のスクロール領域の上へ外す）
-    region.evaluate("e => { e.scrollTop = e.scrollHeight; }")
-    # 検証
+    # 検証（開いた時点で出し、「本文」を選んでいる）
     expect(switch.get_by_role("button")).to_have_count(3)
     expect(switch.get_by_role("button", name="本文", exact=True)).to_have_attribute("aria-pressed", "true")
-    comments = switch.get_by_role("button", name="コメント（2 件）")
-    expect(comments).to_have_attribute("aria-pressed", "false")
+    expect(switch.get_by_role("button", name="コメント（2 件）")).to_have_attribute("aria-pressed", "false")
+    expect(panel.get_by_role("tablist")).to_have_count(0)
     for button in switch.get_by_role("button").all():
         box = button.bounding_box()
         assert box is not None
         assert (box["width"] >= 24, box["height"] >= 24) == (True, True)
+    before_url = page.url
+    before = page.evaluate("history.length")
+    # 実行（本文を下までスクロールする）
+    panel.get_by_role("region", name="詳細の本文").evaluate("e => { e.scrollTop = e.scrollHeight; }")
+    # 検証（スクロールしても出したまま）
+    expect(switch.get_by_role("button")).to_have_count(3)
     # 実行（関連を選ぶ）
     switch.get_by_role("button", name="関連").click()
     # 検証
-    expect(panel.get_by_role("tab", name="関連")).to_have_attribute("aria-selected", "true")
+    expect(switch.get_by_role("button", name="関連")).to_have_attribute("aria-pressed", "true")
+    expect(switch.get_by_role("button", name="本文", exact=True)).to_have_attribute("aria-pressed", "false")
+    expect(panel.get_by_text("120 番目の段落")).to_have_count(0)
     assert page.url == before_url
     assert page.evaluate("history.length") == before
 
 
 def test_header_tab_switch_when_editing(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """編集の表示の間は、本文のタブが外れても見出しの切り替えのボタンを出さない（正常系）。"""
+    """編集の表示の間は、見出しの切り替えのボタンを出さない（正常系）。"""
     # 準備
     url = write_preview(make_item("A-1", title="長い本文の資料", status="確認中"), bodies={"A-1.mark.md": LONG_BODY})
     open_spa(page, url, "?tab=docs&id=A-1")
     panel = _panel(page)
-    panel.get_by_role("button", name="編集する").click()
+    expect(panel.get_by_role("group", name="詳細の表示")).to_be_visible()
     # 実行
-    panel.get_by_role("region", name="詳細の本文").evaluate("e => { e.scrollTop = e.scrollHeight; }")
+    panel.get_by_role("button", name="編集する").click()
     # 検証
     expect(panel.get_by_role("button", name="編集する")).to_have_attribute("aria-pressed", "true")
     expect(panel.get_by_role("group", name="詳細の表示")).to_have_count(0)
+
+
+def test_body_scroll_per_tab(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """本文のスクロールの位置をタブごとに持ち、見出しのボタンでタブを切り替えるとそのタブの位置へ戻す（正常系）。"""
+    # 準備
+    url = write_preview(
+        make_item("A-1", title="長い本文の資料", status="確認中", related=[{"to": "D-1", "type": "see_also"}]),
+        make_item("D-1", title="関係する検討事項", status="未決定"),
+        bodies={"A-1.mark.md": LONG_BODY},
+    )
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = _panel(page)
+    panel.get_by_text("120 番目の段落").wait_for(state="attached")
+    panel.get_by_role("region", name="詳細の本文").evaluate(f"(element) => {{ element.scrollTop = {SCROLLED_TOP}; }}")
+    page.wait_for_function(f"Object.values(sessionStorage).some((value) => value.includes('\"main\":{SCROLLED_TOP}'))")
+    # 実行（関連へ切り替える）
+    _header_tab(panel, "関連").click()
+    # 検証（関連のタブは保存した位置が無いので先頭から出す）
+    expect(panel.get_by_role("heading", name="関連する項目")).to_be_visible()
+    assert panel.get_by_role("region", name="詳細の本文").evaluate("(element) => element.scrollTop") == 0
+    # 実行（本文へ戻す）
+    _header_tab(panel, "本文").click()
+    # 検証
+    panel.get_by_text("120 番目の段落").wait_for(state="attached")
+    page.wait_for_function(f"Math.abs(document.querySelector('aside .panel-body').scrollTop - {SCROLLED_TOP}) < {SCROLL_TOLERANCE}")
 
 
 def test_header_when_narrow(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
@@ -1857,7 +1889,7 @@ def test_review_edit_voice_input_after_moving(
     page.add_init_script(FAKE_MIC_SCRIPT)
     with wait_transcription_status(page):
         open_spa(page, url, "?tab=decisions&id=D-1")
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     row = _panel(page).locator("li[data-comment='C-1']")
     row.get_by_role("button", name="D-1 へのコメントを修正").click()
     form = row.locator("form[data-part=edit]")
@@ -1998,7 +2030,7 @@ def test_review_comments_scroll_with_body(page: Page, long_comment_preview: tupl
     assert region.evaluate("element => element.scrollTop") > 0
     assert form.bounding_box() == before
     # 実行（「コメント」のタブを選ぶ）
-    _panel(page).get_by_role("tab", name="コメント").click()
+    _header_tab(_panel(page), "コメント").click()
     # 検証
     expect(region.get_by_role("heading", name="レビュー中のコメント")).to_be_visible()
     expect(_comments(page).first).to_be_in_viewport()
@@ -2009,13 +2041,8 @@ def test_review_comments_scroll_with_body(page: Page, long_comment_preview: tupl
 TOC_BODY = "# 目的\n\n本文\n\n## 保存先\n\n本文\n\n### 決め方\n\n本文\n"
 
 
-def _tabs(panel: Locator) -> Locator:
-    """詳細の本文の切り替えのタブを返却する。"""
-    return panel.get_by_role("tablist", name="詳細の表示").get_by_role("tab")
-
-
 def test_supplement_tabs(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
-    """「本文」「関連」「コメント」のタブで中身を切り替え、URL と履歴を変えない。関係する項目へ移ると「本文」に戻る（正常系）。"""
+    """見出しのボタンで「関連」を選ぶと関係する項目を出し、関係する項目へ移ると「本文」に戻る（正常系）。"""
     # 準備
     url = write_preview(
         make_item("A-9", title="関連を持つ資料", status="確認中", related=[{"to": "D-8", "type": "see_also"}]),
@@ -2023,42 +2050,16 @@ def test_supplement_tabs(write_preview: WritePreview, make_item: MakeItem, page:
     )
     open_spa(page, url, "?tab=docs&id=A-9")
     panel = page.get_by_role("complementary", name="詳細")
-    expect(_tabs(panel)).to_have_text(["本文", "関連", "コメント"])
-    expect(panel.get_by_role("tab", name="本文")).to_have_attribute("aria-selected", "true")
-    before_url = page.url
-    before = page.evaluate("history.length")
     # 実行
-    panel.get_by_role("tab", name="関連").click()
+    _header_tab(panel, "関連").click()
     # 検証
-    expect(panel.get_by_role("tab", name="関連")).to_have_attribute("aria-selected", "true")
-    expect(panel.get_by_role("tabpanel").get_by_role("heading", name="関連する項目")).to_be_visible()
-    assert page.url == before_url
-    assert page.evaluate("history.length") == before
+    expect(panel.get_by_role("heading", name="関連する項目")).to_be_visible()
     # 実行
-    panel.get_by_role("tabpanel").get_by_role("button", name=re.compile("D-8")).click()
+    panel.get_by_role("region", name="詳細の本文").get_by_role("button", name=re.compile("D-8")).click()
     # 検証
     page.wait_for_url("**id=D-8**")
-    expect(panel.get_by_role("tab", name="本文")).to_have_attribute("aria-selected", "true")
-    expect(panel.get_by_role("tabpanel")).to_contain_text("関係する検討事項")
-
-
-def test_supplement_tabs_when_arrow(page: Page, spa_preview: str) -> None:
-    """左右の矢印で隣のタブへフォーカスを移して選ぶ（正常系）。"""
-    # 準備
-    open_spa(page, spa_preview, "?tab=decisions&id=D-1")
-    panel = page.get_by_role("complementary", name="詳細")
-    panel.get_by_role("tab", name="本文").focus()
-    # 実行
-    page.keyboard.press("ArrowRight")
-    # 検証
-    expect(panel.get_by_role("tab", name="関連")).to_be_focused()
-    expect(panel.get_by_role("tab", name="関連")).to_have_attribute("aria-selected", "true")
-    # 実行
-    page.keyboard.press("ArrowLeft")
-    page.keyboard.press("ArrowLeft")
-    # 検証
-    expect(panel.get_by_role("tab", name="コメント")).to_be_focused()
-    expect(panel.get_by_role("tab", name="コメント")).to_have_attribute("aria-selected", "true")
+    expect(_header_tab(panel, "本文")).to_have_attribute("aria-pressed", "true")
+    expect(panel.get_by_role("region", name="詳細の本文")).to_contain_text("関係する検討事項")
 
 
 def test_side_toc(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
@@ -2252,9 +2253,9 @@ def test_related_title_id_links(page: Page, write_preview: WritePreview, make_it
     )
     open_spa(page, url, "?tab=decisions&id=D-3")
     detail = page.get_by_role("complementary", name="詳細")
-    detail.get_by_role("tab", name="関連").click()
+    _header_tab(detail, "関連").click()
     # 検証
-    expect(detail.get_by_role("tabpanel", name="関連").get_by_role("link", name="D-1", exact=True)).to_have_attribute("href", "#id=D-1")
+    expect(detail.get_by_role("region", name="詳細の本文").get_by_role("link", name="D-1", exact=True)).to_have_attribute("href", "#id=D-1")
 
 
 def _touch_page(browser: Browser) -> Page:
@@ -2398,13 +2399,13 @@ def test_review_comments_when_choice(page: Page, choice_preview: tuple[str, Path
     panel.get_by_role("button", name="案 B を選ぶ").click()
     expect(panel.locator("[data-chosen]")).to_have_count(1)
     # 実行
-    panel.get_by_role("tab", name="コメント").click()
+    _header_tab(panel, "コメント").click()
     # 検証
     assert _comments(page).evaluate_all("rows => rows.map(r => r.dataset.comment)") == ["C-1"]
 
 
 def test_comment_count_badges(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_thread: MakeThread, make_comment: MakeComment) -> None:
-    """「コメント」のタブとヘッダーのコメントのボタンに、その項目へ向けた利用者のレビュー中の書き込み（新規スレッドと返信）の件数のバッジを出す。送信済みのスレッドは数えず、件数の無い項目には出さない（正常系）。"""
+    """見出しのコメントのボタンに、その項目へ向けた利用者のレビュー中の書き込み（新規スレッドと返信）の件数のバッジを出す。送信済みのスレッドは数えず、件数の無い項目には出さない（正常系）。"""
     # 準備（D-1 へのオープンとクローズのスレッド・D-1 への新規スレッド・TH-1 への返信・D-2 へのスレッド）
     reply = make_comment("C-2", body="返信", thread="TH-1")
     del reply["target"]
@@ -2422,11 +2423,11 @@ def test_comment_count_badges(page: Page, write_review_preview: WriteReviewPrevi
     open_spa(page, url, "?tab=decisions&id=D-1")
     panel = _panel(page)
     # 検証（D-1 は新規スレッドと返信の 2 件）
-    expect(panel.get_by_role("tab", name="コメント 2 件")).to_be_visible()
-    expect(panel.get_by_role("tab", name="コメント 2 件")).to_contain_text("2")
+    expect(_header_tab(panel, "コメント（2 件）")).to_be_visible()
+    expect(_header_tab(panel, "コメント（2 件）")).to_contain_text("2")
     # 実行・検証（D-2 は送信済みのスレッドだけで、バッジを出さない）
     open_spa(page, url, "?tab=decisions&id=D-2")
-    expect(_panel(page).get_by_role("tab", name="コメント", exact=True)).to_be_visible()
+    expect(_panel(page).get_by_role("group", name="詳細の表示").get_by_role("button", name="コメント", exact=True)).to_be_visible()
 
 def test_favorite_star(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
     """見出しの「編集する」の左の星で開いている項目を登録・解除し、詳細パネルを閉じない（正常系）。"""
