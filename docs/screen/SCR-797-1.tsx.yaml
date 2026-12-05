@@ -20,7 +20,6 @@ elements:
       - what: ペインの幅
         store: memory
         reason: 詳細パネルの幅と共用し、詳細パネルと同じく再読み込みで既定の幅に戻る
-    status: planned
   - name: 幅の区切り
     kind: splitter
     component: CMP-713-1#
@@ -31,19 +30,16 @@ elements:
         value: left
       - name: label
         value: ローカルルールのペインの幅
-    status: planned
   - name: 見出し
     kind: heading
     position: ペイン > 見出しの帯
     description: 本のアイコンと「CLAUDE.md」。開いたときにフォーカスを移す（スクロールさせない）
     label: CLAUDE.md
-    status: planned
   - name: 保存待ちのマーカー
     kind: label
     position: ペイン > 見出しの帯 > 見出しの右
     description: 部品『保存待ちのマーカー』。書き込めない理由があれば警告の見た目にする
     visible_when: ローカルルールの保存待ちの編集がある
-    status: planned
   - name: 閉じる
     kind: button
     position: ペイン > 見出しの帯 > 右端
@@ -53,20 +49,17 @@ elements:
     accessible_name: ローカルルールを閉じる
     icon: x
     label_display: icon_only
-    status: planned
   - name: 説明
     kind: label
     position: ペイン > 本文 > 先頭
     description: ペインが扱うファイルと、AI も書き換えることを示す
     label: ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。
-    status: planned
   - name: 読み込めない知らせ
     kind: alert
     position: ペイン > 本文 > 先頭
     description: '`role="alert"`。警告のアイコンと文言を出す'
     label: CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。
     visible_when: 『ローカルルールの読み取り』が 500 を返却したか、サーバーに届かなかった
-    status: planned
   - name: 書き込めない理由
     kind: alert
     position: ペイン > 本文 > 説明の下
@@ -77,7 +70,6 @@ elements:
     overflow:
       type: wrap
       unbounded: true
-    status: planned
   - name: 編集を取り消す
     kind: button
     position: 書き込めない理由 > 下
@@ -88,7 +80,6 @@ elements:
     label_display: icon_and_text
     label: 編集を取り消す
     action_ref: IF-489-28#
-    status: planned
   - name: 編集
     kind: button
     position: ペイン > 本文 > 本文の表示の上
@@ -98,7 +89,6 @@ elements:
     icon: edit
     label_display: icon_and_text
     label: 編集
-    status: planned
   - name: 本文の表示
     kind: label
     position: ペイン > 本文
@@ -109,14 +99,12 @@ elements:
     overflow:
       type: wrap
       unbounded: true
-    status: planned
   - name: 空の表示
     kind: label
     position: ペイン > 本文
     description: 点線の枠で CLAUDE.md が無いことを示す
     label: CLAUDE.md はありません。
     visible_when: 本文の入力を開いておらず、CLAUDE.md が無く、溜めた本文も無い
-    status: planned
   - name: 本文の入力
     kind: textarea
     position: ペイン > 本文
@@ -129,7 +117,6 @@ elements:
     io: input
     required: false
     target: 保存待ちの編集の追加.value（target が local-rule、key が body）
-    status: planned
   - name: 適用
     kind: button
     position: 本文の入力 > 下
@@ -139,7 +126,6 @@ elements:
     label_display: icon_and_text
     label: 適用
     action_ref: IF-489-30#
-    status: planned
   - name: キャンセル
     kind: button
     position: 本文の入力 > 下 > 適用の右
@@ -147,7 +133,6 @@ elements:
     confirm: none
     label_display: text_only
     label: キャンセル
-    status: planned
 lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める右のペイン。トップバーのローカルルールのボタンで開き、詳細パネルと同じ場所・幅に出す。詳細パネル・項目の追加のパネルとは片方だけを開く。配る書き出しには無い。
 test_file: tests/integration/preview/test_spa_local_rule_screen.py
 refs:
