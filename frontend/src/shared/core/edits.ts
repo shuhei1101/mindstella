@@ -39,6 +39,9 @@ export const NEW_ID_PREFIX = "new-";
 /** 設定の編集の向け先 */
 export const SETTINGS_TARGET = "settings";
 
+/** ローカルルール（ワークスペースの直下の CLAUDE.md）の編集の向け先 */
+export const LOCAL_RULE_TARGET = "local-rule";
+
 /** 値の入った案（記号と中身）を作る */
 const optionOf = (key: string, value: unknown): Option => {
   return { key, content: "", ...(value as Partial<Option>) };

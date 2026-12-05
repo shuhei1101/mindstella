@@ -338,3 +338,85 @@ def test_error_when_write_fails(
     assert str(root / RECORD_DIR / "edits.yaml") in detail
     assert "Traceback" not in detail
     assert snapshot_tree(root) == before
+
+
+def test_normal_when_local_rule(
+    make_workspace: MakeWorkspace,
+    make_edit: MakeEdit,
+    write_edits: WriteEdits,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """ローカルルールの編集を CLAUDE.md に書き込み、書き換えのまとまりと変更履歴には記録しない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    (root / "CLAUDE.md").write_text(
+        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n",
+        encoding="utf-8",
+    )
+    write_edits(
+        root,
+        make_edit(
+            "E-1",
+            target="local-rule",
+            key="body",
+            value="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 用語 | 用語は英語で書く | T-1 |\n",
+            before="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n",
+            base=None,
+        ),
+    )
+    url = serve_preview(root)
+    history_before = read_history(root)
+    # 実行
+    result = post_json(url, SAVE_PATH, {})
+    # 検証
+    assert result.status == 200
+    payload = result.json()
+    assert (payload["set"], payload["local_rule"], payload["changed"]) == (None, True, [])
+    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
+        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 用語 | 用語は英語で書く | T-1 |\n"
+    )
+    assert not (root / RECORD_DIR / "changes.yaml").exists()
+    assert read_history(root) == history_before
+    assert not (root / RECORD_DIR / "rules.yaml").exists()
+    assert _read_edits(root)["items"] == []
+
+
+def test_error_when_local_rule_changed(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_edit: MakeEdit,
+    write_edits: WriteEdits,
+    serve_preview: Callable[[Path], str],
+) -> None:
+    """溜めた後に CLAUDE.md が書き換わっていれば、どの編集も適用しない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1", answer=""))
+    write_edits(
+        root,
+        make_edit(
+            "E-1",
+            target="local-rule",
+            key="body",
+            value="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 2 つまで | D-1 |\n",
+            before="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",
+            base=None,
+        ),
+        make_edit("E-2", value="案 A にする", before=""),
+    )
+    (root / "CLAUDE.md").write_text(
+        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n",
+        encoding="utf-8",
+    )
+    url = serve_preview(root)
+    # 実行
+    result = post_json(url, SAVE_PATH, {})
+    # 検証
+    assert result.status == 409
+    blocked = result.json()["blocked"]
+    assert [(entry["id"], entry["reason"]) for entry in blocked] == [("E-1", "changed")]
+    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
+        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n"
+    )
+    assert _find(read_items(root, "decisions.yaml"), "D-1")["answer"] == ""
+    assert not (root / RECORD_DIR / "changes.yaml").exists()
+    assert [edit["id"] for edit in _read_edits(root)["items"]] == ["E-1", "E-2"]

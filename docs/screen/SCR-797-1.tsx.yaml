@@ -1,0 +1,175 @@
+id: SCR-797-1
+title: ローカルルールのペイン
+screen: frontend/src/features/settings/local-rule/local-rule-panel.tsx
+impl_files:
+  - frontend/src/features/settings/local-rule/components/local-rule-field.tsx
+  - frontend/src/features/settings/local-rule/use-local-rule.ts
+screen_type: edit
+leave_guard: unsaved
+elements:
+  - name: ペイン
+    kind: pane
+    position: 本文の右（詳細パネルと同じ場所）
+    description: 読み上げの名前「ローカルルール」の `aside`。幅は詳細パネルと共用し、左端の幅の区切りで変える。幅 1023px 以下は画面いっぱいに重ねる。開いているかは URL の search params の `rule=1` に持ち、項目の ID（`id`）を開くと `rule` を消して詳細パネルに替える。開いたときに見出しへフォーカスを移し、閉じたときにトップバーのローカルルールのボタンへフォーカスを戻す。適用していない本文の入力があるまま閉じる・別の項目を開くときは入力を破棄してよいかを確認し、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す
+    retained_state:
+      - what: 開いているか
+        store: url_query
+        key: rule
+        save_on: トップバーのローカルルールのボタン・閉じるボタンで開閉したとき（履歴に積まない）
+        restore_on: 再読み込み・戻る・URL の共有で開いたとき
+      - what: ペインの幅
+        store: memory
+        reason: 詳細パネルの幅と共用し、詳細パネルと同じく再読み込みで既定の幅に戻る
+  - name: 幅の区切り
+    kind: splitter
+    component: CMP-713-1#
+    position: ペイン > 左端
+    description: ドラッグと矢印キーでペインの幅を変える
+    args:
+      - name: side
+        value: left
+      - name: label
+        value: ローカルルールのペインの幅
+  - name: 見出し
+    kind: heading
+    position: ペイン > 見出しの帯
+    description: 本のアイコンと「CLAUDE.md」。開いたときにフォーカスを移す（スクロールさせない）
+    label: CLAUDE.md
+  - name: 保存待ちのマーカー
+    kind: label
+    position: ペイン > 見出しの帯 > 見出しの右
+    description: 部品『保存待ちのマーカー』。書き込めない理由があれば警告の見た目にする
+    visible_when: ローカルルールの保存待ちの編集がある
+  - name: 閉じる
+    kind: button
+    position: ペイン > 見出しの帯 > 右端
+    description: ペインを閉じ、URL の search params の `rule` を消す（履歴に積まない）。保存待ちの編集は残る
+    confirm: none
+    tooltip: 閉じる
+    accessible_name: ローカルルールを閉じる
+    icon: x
+    label_display: icon_only
+  - name: 説明
+    kind: label
+    position: ペイン > 本文 > 先頭
+    description: ペインが扱うファイルと、AI も書き換えることを示す
+    label: ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。
+  - name: 読み込めない知らせ
+    kind: alert
+    position: ペイン > 本文 > 先頭
+    description: '`role="alert"`。警告のアイコンと文言を出す'
+    label: CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。
+    visible_when: 『ローカルルールの読み取り』が 500 を返却したか、サーバーに届かなかった
+  - name: 書き込めない理由
+    kind: alert
+    position: ペイン > 本文 > 説明の下
+    description: '`role="alert"` の赤い枠に、警告のアイコンと書き込めない理由を出す'
+    io: output
+    visible_when: 直前の保存で、ローカルルールの編集が `blocked` に入った
+    source: 保存待ちの編集をまとめて保存.blocked[].detail（ローカルルールの編集）
+    overflow:
+      type: wrap
+      unbounded: true
+  - name: 編集を取り消す
+    kind: button
+    position: 書き込めない理由 > 下
+    description: ローカルルールの保存待ちの編集を外し、今の CLAUDE.md の本文の表示に戻す
+    visible_when: 書き込めない理由を出している
+    confirm: none
+    icon: undo
+    label_display: icon_and_text
+    label: 編集を取り消す
+    action_ref: IF-489-28#
+  - name: 編集
+    kind: button
+    position: ペイン > 本文 > 本文の表示の上
+    description: 本文の入力に切り替える。入力の初期値は溜めた本文があればそれ、無ければ今の CLAUDE.md の本文（無ければ空）
+    visible_when: 本文の入力を開いていない
+    confirm: none
+    icon: edit
+    label_display: icon_and_text
+    label: 編集
+  - name: 本文の表示
+    kind: label
+    position: ペイン > 本文
+    description: 溜めた本文があればそれ、無ければ今の CLAUDE.md の本文を Markdown で描く（セクションを畳まない）。ペインの中で縦にスクロールし、横にはみ出す表は表の中で横にスクロールする
+    io: output
+    visible_when: 本文の入力を開いておらず、本文がある
+    source: ローカルルールの読み取り.content、または保存待ちの編集の読み取り.items[].value（target が local-rule）
+    overflow:
+      type: wrap
+      unbounded: true
+  - name: 空の表示
+    kind: label
+    position: ペイン > 本文
+    description: 点線の枠で CLAUDE.md が無いことを示す
+    label: CLAUDE.md はありません。
+    visible_when: 本文の入力を開いておらず、CLAUDE.md が無く、溜めた本文も無い
+  - name: 本文の入力
+    kind: textarea
+    position: ペイン > 本文
+    description: Markdown のまま本文全体を編集する、等幅の文字の入力。ペインの高さいっぱいに広げ（最低 12 行分）、スペルチェックをしない。読み上げの名前は「ローカルルールの本文」
+    retained_state:
+      - what: 入力した値
+        store: memory
+        reason: 適用で保存待ちに溜めるまでの下書きで、破棄の確認の後に閉じると捨てる
+    visible_when: 編集を押した
+    io: input
+    required: false
+    target: 保存待ちの編集の追加.value（target が local-rule、key が body）
+  - name: 適用
+    kind: button
+    position: 本文の入力 > 下
+    description: 入力した本文を保存待ちに溜め、溜め終えたら本文の表示に戻す。入力を変えていなければ溜めずに本文の表示に戻す。溜めている間は押せず、ボタンの上に回るマーカーを出す
+    confirm: none
+    icon: layers
+    label_display: icon_and_text
+    label: 適用
+    action_ref: IF-489-30#
+  - name: キャンセル
+    kind: button
+    position: 本文の入力 > 下 > 適用の右
+    description: 入力を捨てて本文の表示に戻す。溜めている間は押せない
+    confirm: none
+    label_display: text_only
+    label: キャンセル
+  - name: 破棄の確認
+    kind: dialog
+    position: 画面の中央（幕の上）
+    description: モジュール構成『confirm-dialog』の確認ダイアログ（`role="alertdialog"`）。Esc と取り消しのボタンで閉じて移動を止める。狭い幅でも左右に画面の余白を保つ
+    visible_when: 適用していない本文の入力があるまま、`rule` の無い URL へ移ろうとした（閉じる・別の項目を開く・戻る）
+    close:
+      outside_click: false
+      escape: close
+    modal: true
+    initial_focus: 破棄の確認のキャンセル
+    return_focus: 移動の操作をした要素
+  - name: 破棄の確認の質問
+    kind: heading
+    position: 破棄の確認 > 先頭
+    description: ダイアログのアクセシブルな名前にもなる
+    label: 適用していない入力を破棄しますか
+  - name: 入力を破棄
+    kind: button
+    position: 破棄の確認 > 右下
+    description: 入力を捨てて、止めた移動を続ける。破壊的な操作の見た目（`destructive`）
+    confirm: none
+    label_display: text_only
+    label: 入力を破棄
+  - name: 破棄の確認のキャンセル
+    kind: button
+    position: 破棄の確認 > 右下 > 入力を破棄の左
+    description: ダイアログを閉じて移動を止め、入力を残す
+    confirm: none
+    label_display: text_only
+    label: キャンセル
+lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める右のペイン。トップバーのローカルルールのボタンで開き、詳細パネルと同じ場所・幅に出す。詳細パネル・項目の追加のパネルとは片方だけを開く。配る書き出しには無い。
+test_file: tests/integration/preview/test_spa_local_rule_screen.py
+refs:
+  - to: IF-489-70
+    type: references
+    when: 『プレビューを開く』の仕様を確かめるとき
+  - to: IF-797-1
+    type: references
+    when: 『ローカルルールの読み取り』の仕様を確かめるとき
+visibility: internal

@@ -232,4 +232,5 @@ functions:
     container: frontend/src/shared/core/preview-search.ts
 notes:
   単体テスト: 同じフォルダの `preview-search.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  ローカルルールのペイン: '`PreviewSearchSchema` に `rule`（`"1"` だけ。ほかの値は無いものとして扱う）を足す。`normalizeSearch` は `id` が残るときに `rule` を外す（右のペインは詳細とローカルルールのどちらか 1 つ）。書き出しでは `rule` を外す。単体テスト `test_normalize_search_when_rule`（`id` と `rule` の両方があると `rule` が外れ、`rule` だけなら残る）を追加する'
 visibility: internal

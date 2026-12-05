@@ -1137,6 +1137,13 @@ request:
     description: スレッドの一覧を絞るタグ。1 つだけ
     constraints: '`panel` が `comments` のときだけ効く。それ以外のときと、どのスレッドにも無いタグは無いものとして扱い、URL から外す'
     example: 画面
+  - name: rule
+    type: "'1'"
+    required: false
+    default: なし（ローカルルールのペインを開かない）
+    location: query
+    description: 右のペインにローカルルール（ワークスペースの直下の CLAUDE.md）を開く。トップバーのローカルルールのボタンとペインの閉じるボタンが書き、履歴に積まない
+    constraints: '`id` があるときと、配る書き出しでは無いものとして扱い、URL から外す。項目を開いて `id` を書くときと項目の追加を始めるときに外し、ローカルルールを開くときは `id`・`full`・`h` を外す'
   - name: search
     type: "'1'"
     required: false

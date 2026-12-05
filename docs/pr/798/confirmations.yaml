@@ -1,0 +1,37 @@
+confirmations:
+  - topic: 画面一覧・画面遷移（#425・#227）
+    decision: プレビューの計画書の画面一覧・画面遷移のとおりに進める。新規の画面は無く、設定の画面・保存待ちのパネル・詳細パネル・資料・記録の表を変更する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 7275c6f4
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4799883316
+  - topic: '#227 を除外する範囲'
+    decision: '#227（一時的なメモと、資料・メモのクローズ・再オープン・非表示）をこの作業 PR から丸ごと除外する（案 A）'
+    decided_by: reply
+    approver: shuhei1101
+    commit: 6c351c08
+    thread: https://github.com/shuhei1101/mindstella/pull/798#issuecomment-7412029634
+  - topic: ローカルルールの置き場（#425）
+    decision: ワークスペースの直下の CLAUDE.md をローカルルールの置き場にし、画面で編集できるようにする。AI は毎ターン CLAUDE.md を保守し、保守の決まりは起動と再開の注入文に記載する（`.mindstella/rules.yaml` は使用しない）
+    decided_by: reply
+    approver: shuhei1101
+    commit: 707aa868
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4800743949
+  - topic: ローカルルールの画面の配置（#425）
+    decision: 設定の画面には配置せず、トップバーに「ローカルルール」のボタンを追加し、押すと右のペイン（詳細パネルと同じ場所・幅）に CLAUDE.md を開いて表示・編集する（案 A・B ではなく利用者の案）
+    decided_by: reply
+    approver: shuhei1101
+    commit: f655f23c
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4809339411
+  - topic: ローカルルールのペインのモック（#425）
+    decision: トップバーのボタンから右のペインに CLAUDE.md を開いて表示・編集するモックのとおりに進める（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: c945cd0c
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4809439879
+  - topic: ローカルルールの破棄の確認の文言（#425）
+    decision: 質問は「適用していない入力を破棄しますか」、確定のボタンは「入力を破棄」、取り消しのボタンは「キャンセル」にし、録音の確認ダイアログの書き方（末尾に「？」を付けない・「{対象}を破棄」）に統一する（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 9538fd8c
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4809955384

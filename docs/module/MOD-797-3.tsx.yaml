@@ -1,0 +1,77 @@
+id: MOD-797-3
+title: プレビュー / local-rule-field
+lead: 画面設計『ローカルルールのペイン』の本文の区画を描く。CLAUDE.md の本文（保存待ちがあればその本文）を Markdown で描き、編集で入力欄に切り替えて保存待ちに溜める。
+components:
+  - name: LocalRuleField
+    title: ローカルルールの本文
+    kind: コンポーネント
+    usecase: 画面でローカルルールを編集する
+    summary: '表示は `staged ?? content` を `MarkdownBody`（`fold={false}`）で描き、どちらも `null` なら空の表示を描く。編集を押すと同じ本文を初期値にした入力欄（`useState`）に切り替え、適用で `onStage` を呼んで溜め終えたら表示に戻し、本文を変えていなければ溜めずに表示に戻す。キャンセルは溜めずに表示に戻す。`blocked` があれば書き込めない理由と「編集を取り消す」（`onDiscard`）を描く'
+    refs:
+      - SCR-797-1#
+    props:
+      - name: content
+        type: string | null
+        required: true
+        description: CLAUDE.md の本文。ファイルが無ければ null
+      - name: staged
+        type: string | null
+        required: true
+        description: 保存待ちに溜めた本文。溜めていなければ null
+      - name: blocked
+        type: string | null
+        required: true
+        description: 溜めた編集を書き込めない理由。無ければ null
+      - name: staging
+        type: boolean
+        required: true
+        description: 溜める依頼の応答を待っているか（適用を処理中にし、キャンセルを押せなくする）
+      - name: onStage
+        type: '(text: string, done: () => void) => void'
+        required: true
+        description: 編集した本文を溜め、溜め終えたら `done` を呼ぶ
+      - name: onDiscard
+        type: () => void
+        required: true
+        description: 溜めた編集を取り消す
+      - name: onDirtyChange
+        type: '(dirty: boolean) => void'
+        required: false
+        default: 何もしない
+        description: 適用していない本文の入力があるかが変わったとき（入力するたびに今の本文と初期値が違うかを、本文の表示に戻ったときに false を指定する）
+    unit_tests:
+      - name: test_local_rule_field
+        case: 正常
+        summary: 保存待ちがあればその本文を描く
+        condition: '`parametrize`: `content` が R1・`staged` が null / `content` が R1・`staged` が R2 / どちらも null'
+        mock: なし
+        expected: R1 / R2 / 「CLAUDE.md はありません。」が描かれる
+      - name: test_local_rule_field_when_stage
+        case: 正常
+        summary: 編集した本文を溜めて表示に戻す
+        condition: 編集を押し、入力欄の末尾に R3 の行を足して適用を押し、`onStage` の `done` を呼ぶ
+        mock: なし
+        expected: '`onStage` が R1 と R3 の行の本文で呼ばれ、`done` の後に入力欄が無く表示に戻る'
+      - name: test_local_rule_field_when_unchanged
+        case: 正常
+        summary: 変えずに適用すると溜めない
+        condition: '`parametrize`: 編集を押して何も変えずに適用を押す / 入力してからキャンセルを押す'
+        mock: なし
+        expected: '`onStage` が呼ばれず、表示に戻る'
+      - name: test_local_rule_field_when_blocked
+        case: 正常
+        summary: 書き込めない理由と取り消しを出す
+        condition: '`blocked` が「溜めた後に CLAUDE.md が書き換わりました」で、「編集を取り消す」を押す'
+        mock: なし
+        expected: '`role="alert"` に理由が出て、`onDiscard` が 1 回呼ばれる'
+      - name: test_local_rule_field_when_dirty
+        case: 正常
+        summary: 適用していない入力があるかを通知する
+        condition: 編集を押し、入力欄に 1 文字入れてからキャンセルを押す
+        mock: なし
+        expected: '`onDirtyChange` が `true`・`false` の順に呼ばれる'
+    container: frontend/src/features/settings/local-rule/components/local-rule-field.tsx
+notes:
+  単体テスト: 同じフォルダの `local-rule-field.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  入力欄の高さ: 画面設計『ローカルルールのペイン』の本文の入力の最低 12 行分に合わせ、入力欄に `rows={12}` を指定し、残りはペインの高さいっぱいに広げる（`flex-1`）
+visibility: internal

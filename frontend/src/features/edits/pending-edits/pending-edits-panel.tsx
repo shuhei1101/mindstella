@@ -9,7 +9,7 @@ import { BlockedNote } from "@/shared/components/blocked-note";
 import { TagList } from "@/shared/components/tag-list";
 import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
-import { SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
+import { LOCAL_RULE_TARGET, SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
 import { toText } from "@/shared/core/format";
 import { KIND_LABEL, type Kind, type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
 import { useCancelEdit, useSaveEdits } from "@/shared/hooks/use-edits";
@@ -82,6 +82,7 @@ const groupEdits = (edits: readonly PendingEdit[]): { target: string; edits: Pen
 
 const describeTarget = (target: string, edits: readonly PendingEdit[], index: RecordIndex): { kind: string; id: string | null; title: string } => {
   if (target === SETTINGS_TARGET) return { kind: "設定", id: null, title: index.data.settings.summary };
+  if (target === LOCAL_RULE_TARGET) return { kind: "ローカルルール", id: null, title: "CLAUDE.md" };
   const added = edits.find((edit) => edit.op === "item-add");
   if (added !== undefined) return { kind: `${KIND_LABEL[(added.key ?? "") as Kind]}を追加`, id: null, title: (added.value as { title?: string }).title ?? "" };
   const entry = index.byId.get(target);

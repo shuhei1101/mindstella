@@ -73,7 +73,7 @@ describe("useSaveEdits", () => {
     // 実行
     await act(() => result.current.mutateAsync(2));
     // 検証
-    await waitFor(() => expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([["/api/records"], ["/api/comments"], ["/api/edits"], ["/api/threads"]]));
+    await waitFor(() => expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([["/api/records"], ["/api/comments"], ["/api/edits"], ["/api/threads"], ["/api/local-rule"]]));
   });
 
   // 保存した件数と書き込めない編集を、呼んだ部品が除外されても残す（正常系）

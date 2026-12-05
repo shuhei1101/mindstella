@@ -1,0 +1,97 @@
+title: プレビュー / confirm-dialog
+lead: '`await confirm({ ... })` で開いて確定か取り消しかを返却する確認ダイアログと、それを 1 つ持って配下の部品に使用させる Provider。'
+data_models:
+  - name: ConfirmOptions
+    title: 確認の内容
+    container: frontend/src/shared/components/confirm-dialog.tsx
+    usecase: 共通
+    summary: 確認ダイアログに出す質問・説明・ボタンの文言・確定のボタンの見た目
+    properties:
+      - name: title
+        type: string
+        description: 確認の質問。ダイアログの読み上げの名前にもなる
+      - name: description
+        type: string | undefined
+        description: 質問の下に出す説明。省くと出さない
+      - name: confirmText
+        type: string | undefined
+        default: OK
+        description: 確定のボタンの文言
+      - name: cancelText
+        type: string | undefined
+        default: キャンセル
+        description: 取り消しのボタンの文言
+      - name: variant
+        type: "'default' | 'destructive' | undefined"
+        default: default
+        description: 確定のボタンの見た目。破壊的な操作は destructive
+function_types:
+  - name: Confirm
+    title: 確認を開く関数
+    container: frontend/src/shared/components/confirm-dialog.tsx
+    usecase: 共通
+    summary: 確認ダイアログを開き、確定なら true・取り消しなら false で解決する
+    args:
+      - name: options
+        type: ConfirmOptions
+        required: true
+        description: 確認の内容
+    returns:
+      type: Promise<boolean>
+      description: 確定なら true、取り消しのボタン・Esc なら false
+components:
+  - name: ConfirmDialogProvider
+    title: 確認ダイアログの Provider
+    kind: コンポーネント
+    container: frontend/src/shared/components/confirm-dialog.tsx
+    usecase: 共通
+    summary: 共通の `ui/dialog` の `Dialog`・`DialogContent`（`role="alertdialog"`、幅 `w-11/12 max-w-sm`、外側の押下では閉じず、開いたら取り消しのボタンへフォーカスを移す）を 1 つ持ち、`Confirm` を Context で配下へ配る。`Confirm` を呼ぶと内容を state に入れてダイアログを開き、確定・取り消しのボタンか Esc で閉じて Promise を解決する。`App`・テストの描画・Storybook の decorator が包む
+    props:
+      - name: children
+        type: ReactNode
+        required: true
+        description: 確認ダイアログを使用する部品
+    state:
+      - name: options
+        type: ConfirmOptions | null
+        initial: 'null'
+        description: 開いている確認の内容。null なら閉じている
+        notes: useState
+    unit_tests:
+      - name: test_confirm_dialog_provider
+        case: 正常
+        summary: 確定・取り消し・Esc で回答を返却する
+        condition: '`parametrize`: 確定のボタンを押す / キャンセルを押す / Esc を押す'
+        mock: なし
+        expected: '`true` / `false` / `false` で解決し、ダイアログが閉じる'
+functions:
+  - name: useConfirmDialog
+    title: 確認ダイアログの使用
+    kind: フック
+    container: frontend/src/shared/components/confirm-dialog.tsx
+    usecase: 共通
+    scope: public
+    summary: '`ConfirmDialogProvider` が配る `Confirm` を返却する'
+    returns:
+      type: Confirm
+      description: 確認ダイアログを開く関数
+    process: |-
+      1. Context から `Confirm` を取得する
+         - Provider の外の場合、エラーを送出する
+    exceptions:
+      - name: Error
+        condition: '`ConfirmDialogProvider` の外で呼んだ'
+        message: useConfirmDialog は ConfirmDialogProvider の中で呼んでください
+    unit_tests:
+      - name: test_use_confirm_dialog_when_outside
+        case: 異常
+        summary: Provider の外で呼ぶとエラーにする
+        condition: Provider で包まずに呼ぶ
+        mock: なし
+        expected: '`Error`（「useConfirmDialog は ConfirmDialogProvider の中で呼んでください」）'
+        exception: Provider の外で呼んだ
+notes:
+  単体テスト: 同じフォルダの `confirm-dialog.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  使い分け: knowledge の規約『確認ダイアログ』に従い、`window.confirm` の代わりに使用する。確認の中身が独自の部品（既定の保存の確認・録音の取り消しの確認）は、それぞれの部品のまま
+visibility: internal
+id: MOD-797-5

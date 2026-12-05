@@ -113,6 +113,10 @@ er:
           name: id
           key: FK
           comment: '参照: 検討事項.id'
+    - name: ローカルルール
+      columns:
+        - type: string
+          name: (本文)
   relations:
     - from: 検討事項
       to: 検討事項
@@ -226,6 +230,13 @@ er:
       from_cardinality: 0..n
       to_cardinality: 0..1
       label: target が settings
+    - from: 保存待ちの編集
+      to: ローカルルール
+      from_column: target
+      to_column: (本文)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: target が local-rule
     - from: お気に入り
       to: 検討事項
       from_column: id
@@ -1110,7 +1121,7 @@ tables:
         title: 編集するもの
         type: string
         not_null: true
-        description: 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、または設定（`settings`）
+        description: 編集する項目の ID（どの種類でもよい）、追加する項目の仮の ID（`new-` + 連番。連番は `new_seq` + 1）、設定（`settings`）、またはローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.md の本文全体を `key` が `body` の編集で書き換える）
         example: D-17
       - name: op
         title: 編集の種類
@@ -1132,12 +1143,12 @@ tables:
       - name: before
         title: 元の値
         type: string / number / boolean / object / array
-        description: 最初に溜めたときの元の値。保存待ちのパネルの「前 → 後」と、設定の編集で保存の前に書き換わったかの確かめに使う。`option-add`・`item-add` は `null`
+        description: 最初に溜めたときの元の値。保存待ちのパネルの「前 → 後」と、設定・ローカルルールの編集で保存の前に書き換わったかの確かめに使う。`option-add`・`item-add` は `null`
         example: '-'
       - name: base
         title: 溜めたときの更新日時
         type: string
-        description: 項目への編集（`item-add`・`setting` を除く）のとき、最初に溜めた時点のその項目の `updated`（`history.yaml`）。保存のときに今の `updated` と違えば、溜めた後に書き換わった編集として書き込まない
+        description: 項目への編集（`item-add`・`setting`・`local-rule` を除く）のとき、最初に溜めた時点のその項目の `updated`（`history.yaml`）。保存のときに今の `updated` と違えば、溜めた後に書き換わった編集として書き込まない
         example: '2026-10-07T01:18:00+00:00'
       - name: created
         title: 溜めた日時
@@ -1211,4 +1222,22 @@ tables:
         type: string
         not_null: false
         description: 内容を守るときの前提や例。省ける
+  - name: CLAUDE.md
+    title: ローカルルール
+    datastore: ファイル
+    summary: AI に覚えておかせる、このワークスペースだけの決まりを持つ Markdown
+    scale: ~100 行
+    growth: MindStella のセッションが毎ターンの保守で追記・修正・削除し、利用者がプレビューのローカルルールのペインで書き換える
+    deletion: 実態に合わなくなった決まりと、仕組みに入った決まりの行を削除する
+    access: 全文
+    description: '`.mindstella/` の外の、ワークスペースの直下に置く。MindStella のセッションはワークスペースを作業場所に起動するので、Claude Code が起動・再開のときに読み込む。常駐サーバーは作らず、無ければ決まりが無いものとして扱う。書くのは MindStella のセッションと、画面の『保存待ちの編集をまとめて保存』だけ。記録ではなく、ID・変更履歴・書き換えのまとまりを持たず、project-index の配信の対象にしない。変更の検知は比べず、『書き換えの通知』だけが監視する'
+    columns:
+      - name: (本文)
+        title: 本文
+        type: string
+        description: 決まりを、対象（決まりを適用する場面）・決まり（守らせる内容）・出典（決まりが生まれた場所）の表で持つ Markdown。決まりだけが必須で、対象・出典は空にできる
+    refs:
+      - IF-797-1#
+      - IF-489-30#
+      - IF-489-31#
 visibility: internal

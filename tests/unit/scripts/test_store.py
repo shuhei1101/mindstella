@@ -733,6 +733,56 @@ def test_save_batch_when_replace_fails(
     assert list(root.rglob("*.tmp")) == []
 
 
+def test_save_batch_with_local_rule(make_workspace) -> None:
+    """CLAUDE.md を一緒に書き込み、返り値には含めない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace = store.load_workspace(root)
+    change = store.BatchChange(
+        items={},
+        local_rule="| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n",
+        edits={"seq": 1, "new_seq": 0, "items": []},
+    )
+    # 実行
+    result = store.save_batch(workspace, change)
+    # 検証
+    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
+        "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
+    )
+    assert yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8")) == {
+        "seq": 1,
+        "new_seq": 0,
+        "items": [],
+    }
+    assert result == {}
+    assert list(root.rglob("*.tmp")) == []
+
+
+def test_save_batch_when_local_rule_write_failed(
+    make_workspace,
+    make_item,
+    snapshot_tree,
+    failing_replace,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CLAUDE.md を置き換えられなければ、置き換えたファイルを戻す（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "CLAUDE.md").write_text("| 対象 |\n", encoding="utf-8")
+    workspace = store.load_workspace(root)
+    before = snapshot_tree(root)
+    change = store.BatchChange(
+        items={"decision": [make_item("D-1", answer="a")]},
+        local_rule="| 対象 | 決まり |\n",
+    )
+    # store モジュールの参照を、CLAUDE.md への置き換えだけ失敗するものに差し替える
+    monkeypatch.setattr(store.os, "replace", failing_replace("CLAUDE.md"))
+    # 実行・検証
+    with pytest.raises(WriteFailedError, match=r"CLAUDE\.md"):
+        store.save_batch(workspace, change)
+    assert snapshot_tree(root) == before
+
+
 def test_save_batch_removes_bodies(make_workspace, make_item) -> None:
     """書き換えた後に削除する本文を削除する（正常系）。"""
     # 準備

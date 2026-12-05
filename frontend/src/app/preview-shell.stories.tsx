@@ -1,0 +1,68 @@
+// プレビューの外枠のストーリー。設定の画面の上に保存待ちのパネルを開き、保存待ちの編集と保存の応答は MSW が返却する
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { http, HttpResponse } from "msw";
+import { expect, userEvent, within } from "storybook/test";
+
+import { PreviewShell } from "@/app/preview-shell";
+import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
+import { useEditSessionStore } from "@/shared/stores/edit-session-store";
+import { worker } from "@/testing/msw/browser";
+import { LOCAL_RULE } from "@/testing/msw/handlers";
+import { InStoryRouter } from "@/testing/story-router";
+
+const CREATED = "2026-12-04T05:00:00+00:00";
+
+/** ローカルルールの編集（決まりを 1 行追加した本文） */
+const LOCAL_RULE_EDIT = { id: "E-1", target: LOCAL_RULE_TARGET, op: "set", key: "body", value: `${LOCAL_RULE}| 検討事項 | 案は 3 つまでに絞る | S-2 |\n`, before: LOCAL_RULE, created: CREATED };
+
+/** 設定の題名の編集 */
+const settingEdit = (at: number, value: string) => ({ id: `E-${String(at + 2)}`, target: SETTINGS_TARGET, op: "setting", key: "summary", value, before: "要件出しのスキル mindmap を設計する", created: CREATED });
+
+/** 記録の項目の決定内容の編集 */
+const itemEdit = (at: number) => ({ id: `E-${String(at + 2)}`, target: "D-1", op: "set", key: "answer", value: `決定内容の書き換え ${String(at + 1)}`, before: "決定内容", created: CREATED });
+
+/** 溜めた後に CLAUDE.md が書き換わった応答 */
+const CHANGED = { id: "E-1", reason: "changed", detail: "保存待ちに溜めた後に CLAUDE.md が書き換わりました。", refs: [] };
+
+const respond = (items: object[]) => {
+  useEditSessionStore.getState().setBlocked([]);
+  worker.use(http.get("*/api/edits", () => HttpResponse.json({ items, count: items.length })));
+};
+
+const meta = {
+  title: "App/PreviewShell/PendingEditsPanel",
+  component: InStoryRouter,
+  args: { path: "/?tab=settings&panel=pending", screen: PreviewShell },
+} satisfies Meta<typeof InStoryRouter>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+/** ローカルルールの編集が保存待ちの 1 件として並び、トップバーの件数が 1 になる */
+export const LocalRuleStaged: Story = { beforeEach: () => { respond([LOCAL_RULE_EDIT]); } };
+
+/** 異常: まとめて保存したが、溜めた後に CLAUDE.md が書き換わったため書き込めない */
+export const LocalRuleBlocked: Story = {
+  beforeEach: () => {
+    respond([LOCAL_RULE_EDIT]);
+    worker.use(http.post("*/api/edits/save", () => HttpResponse.json({ type: "about:blank", title: "Conflict", status: 409, detail: "書き込めません", blocked: [CHANGED] }, { status: 409, headers: { "Content-Type": "application/problem+json" } })));
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "まとめて保存する" }));
+    await expect(await canvas.findByText(CHANGED.detail)).toBeInTheDocument();
+  },
+};
+
+/** 長い題名の設定の編集と、ローカルルールの編集が並ぶ */
+export const LongText: Story = { beforeEach: () => { respond([LOCAL_RULE_EDIT, settingEdit(0, `要件出しのスキル mindmap を設計し、${"話し合いの記録から資料と検討事項を作る流れを整える".repeat(3)}`)]); } };
+
+/** 記録の項目の編集が多く並び、末尾にローカルルールの編集がある */
+export const Many: Story = { beforeEach: () => { respond([...Array.from({ length: 20 }, (_, at) => itemEdit(at)), LOCAL_RULE_EDIT]); } };
+
+/** 記録の項目の編集が上限を超えて並び、末尾にローカルルールの編集がある */
+export const OverLimit: Story = { beforeEach: () => { respond([...Array.from({ length: 60 }, (_, at) => itemEdit(at)), LOCAL_RULE_EDIT]); } };
+
+/** 保存待ちの編集が無い */
+export const Empty: Story = { beforeEach: () => { respond([]); } };

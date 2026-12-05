@@ -151,6 +151,10 @@ class ThreadClosedError(MindmapError):
     """クローズのスレッドへ返信しようとした。メッセージにオープンに戻す手段を持つ。"""
 
 
+class LocalRuleUnreadableError(MindmapError):
+    """ワークスペースの直下の CLAUDE.md がファイルでない・読めない・UTF-8 として解釈できない。配信は 500 にする。"""
+
+
 class ThreadCloseRejectedError(MindmapError):
     """取り込み待ちの利用者の書き込みか利用者が未読の AI の書き込みのあるスレッドを、AI がクローズにしようとした。`lines` に該当した条件ごとの書き込みの ID と案内を持つ。"""
 

@@ -155,7 +155,8 @@ export const SaveEditsResponse = zod.object({
 })),
   "changed": zod.array(zod.string()),
   "removed": zod.array(zod.string()),
-  "settings": zod.array(zod.string())
+  "settings": zod.array(zod.string()),
+  "local_rule": zod.boolean()
 })
 
 
@@ -408,6 +409,14 @@ export const GetSessionResponse = zod.object({
   "account": zod.string().nullable().describe('claude-balancer が選んだアカウントの設定のフォルダ（セッションが無ければ null）'),
   "specified_account": zod.string().nullable().describe('指定したアカウントの設定のフォルダ（指定していなければ null）'),
   "closed": zod.boolean().describe('ワークスペースをクローズしているか')
+})
+
+
+/**
+ * @summary ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
+ */
+export const GetLocalRuleResponse = zod.object({
+  "content": zod.string().nullable()
 })
 
 

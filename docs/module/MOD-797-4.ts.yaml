@@ -1,0 +1,35 @@
+id: MOD-797-4
+title: プレビュー / use-local-rule
+lead: ローカルルールのペインへ渡す CLAUDE.md の本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼をまとめる。
+functions:
+  - name: useLocalRule
+    title: ローカルルールの値と依頼
+    kind: フック
+    usecase: 画面でローカルルールを編集する
+    summary: '`localRuleQuery`（モジュール構成『preview-queries』）で CLAUDE.md を取得し、保存待ちの編集のうち `target` が `LOCAL_RULE_TARGET` の 1 件と、`useEditSessionStore` の `blocked` のうちその編集の理由を組み合わせる'
+    returns:
+      type: '{loaded, failed, content, staged, blocked, staging, onStage, onDiscard}'
+      description: '`loaded`・`failed` は取得の状態、`content` は CLAUDE.md の本文（無ければ null）、`staged` は保存待ちの本文、`blocked` は書き込めない理由。`onStage` は `useAddEdit` で `{op: set, target: local-rule, key: body, value}` を溜め、`onDiscard` は `useCancelEdit` で保存待ちの編集を取り消す'
+    unit_tests:
+      - name: test_use_local_rule
+        case: 正常
+        summary: 本文と保存待ちの本文を返す
+        condition: '`GET /api/local-rule` が R1 を返し、保存待ちの編集に E-1（ローカルルールを R2）'
+        mock: MSW
+        expected: '`content` が R1、`staged` が R2、`blocked` が null'
+      - name: test_use_local_rule_when_stage
+        case: 正常
+        summary: ローカルルールの編集を溜める
+        condition: '`onStage` を R2 の本文で呼ぶ'
+        mock: MSW
+        expected: '`POST /api/edits` の本文が `{op: set, target: local-rule, key: body, value: R2}` で、成功の後に `done` が呼ばれる'
+      - name: test_use_local_rule_when_blocked
+        case: 正常
+        summary: 保存で書き込めなかった理由を返す
+        condition: '`blocked` に E-1 の `changed`（`detail` あり）を持つ'
+        mock: MSW
+        expected: '`blocked` が E-1 の `detail`'
+    container: frontend/src/features/settings/local-rule/use-local-rule.ts
+notes:
+  単体テスト: 同じフォルダの `use-local-rule.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

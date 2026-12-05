@@ -80,6 +80,12 @@ export type TopbarProps = {
   onToggleComments?: () => void;
   /** 引き渡さないと表示の設定のボタンを出さない */
   onToggleSettings?: () => void;
+  /** ローカルルールのペインを開いているか */
+  ruleOpen?: boolean;
+  /** ローカルルールに保存待ちの編集があるか */
+  ruleStaged?: boolean;
+  /** ローカルルールのペインを開閉する。省くとボタンを出さない */
+  onToggleRule?: () => void;
   onToggleFilter?: () => void;
   onTogglePending?: () => void;
   /** 音声入力中の表示とバーの「入力欄を開く」を押したとき */
@@ -373,6 +379,22 @@ const HistoryButton = ({ fit, active, unread, onClick }: { fit: Fit; active: boo
       </span>
     ) : null}
   </button>
+  </WithTip>
+);
+
+/** ローカルルール（CLAUDE.md）を右のペインに開くボタン。保存待ちの編集があれば点を付ける */
+const RuleButton = ({ fit, open, staged, onClick }: { fit: Fit; open: boolean; staged: boolean; onClick: () => void }) => (
+  <WithTip text="ローカルルール（CLAUDE.md）">
+  <Button
+    variant="ghost"
+    aria-label={staged ? "ローカルルール（CLAUDE.md・保存待ちの編集あり）" : "ローカルルール（CLAUDE.md）"}
+    aria-expanded={open}
+    onClick={onClick}
+    className={cn("relative", panelButtonClass(fit, open), fit.diff && "max-xl:px-1", !fit.crowded && "max-xs:px-0.5")}
+  >
+    <Icon name="rule" />
+    {staged ? <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-mark-line ring-2 ring-topbar-bg" /> : null}
+  </Button>
   </WithTip>
 );
 
@@ -674,6 +696,9 @@ export const Topbar = (props: TopbarProps) => {
     duplicateIds = [],
     onOpenHistory,
     onToggleSettings,
+    ruleOpen = false,
+    ruleStaged = false,
+    onToggleRule,
   } = props;
   const fit = fitOf(props);
   // Esc でツールチップを隠し、ポインタが別の要素へ移るかフォーカスが動いたら戻す（WCAG 1.4.13 の Dismissible）
@@ -708,6 +733,7 @@ export const Topbar = (props: TopbarProps) => {
         <SearchButton fit={fit} onClick={props.onOpenSearch} />
         {onOpenHistory === undefined ? null : <HistoryButton fit={fit} active={diffPoint !== null} unread={props.historyUnread ?? 0} onClick={onOpenHistory} />}
         {comments ? <span className={cn("flex-1 basis-0", diffSqueezeClass(fit))} /> : null}
+        {onToggleRule === undefined ? null : <RuleButton fit={fit} open={ruleOpen} staged={ruleStaged} onClick={onToggleRule} />}
         {onToggleSettings === undefined ? null : <SettingsButton fit={fit} open={settingsOpen} onClick={onToggleSettings} />}
         {filter ? <FilterButton fit={fit} count={filterCount} open={filterOpen} onClick={props.onToggleFilter} /> : null}
         {fit.pending ? (

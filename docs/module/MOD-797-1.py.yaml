@@ -1,0 +1,86 @@
+id: MOD-797-1
+title: サーバー / ローカルルール / local_rule.py
+lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の場所を決め、本文を参照する。保存待ちの編集と配信がこのモジュールに依存し、このモジュールは『読み込みと書き込みと検証』の例外だけに依存する。
+test_files:
+  - tests/unit/scripts/test_local_rule.py
+constants:
+  - name: LOCAL_RULE_FILE
+    title: ローカルルールのファイル名
+    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
+    usecase: 画面でローカルルールを編集する
+    summary: ワークスペースのフォルダの直下に置くファイル名（記録のフォルダの下ではない）
+    value: '"CLAUDE.md"'
+  - name: LOCAL_RULE_TARGET
+    title: ローカルルールの編集の向け先
+    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
+    usecase: 画面でローカルルールを編集する
+    summary: 保存待ちの編集の `target`（インターフェース定義『保存待ちの編集の追加』）
+    value: '"local-rule"'
+  - name: LOCAL_RULE_KEY
+    title: ローカルルールの編集のキー
+    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
+    usecase: 画面でローカルルールを編集する
+    summary: '`target` が `LOCAL_RULE_TARGET` の編集の `key`（CLAUDE.md の本文全体）'
+    value: '"body"'
+functions:
+  - name: local_rule_path
+    title: ローカルルールの場所
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
+    usecase: 画面でローカルルールを編集する
+    scope: public
+    summary: '`root / LOCAL_RULE_FILE` を返す。ファイルは作らない'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+    returns:
+      type: Path
+      description: ワークスペースの直下の CLAUDE.md のパス
+  - name: read_local_rule
+    title: ローカルルールの参照
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
+    usecase: 画面でローカルルールを編集する
+    scope: public
+    summary: CLAUDE.md の本文を UTF-8 で読み、改行も変えずに返す。無ければ `None`
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+    returns:
+      type: str | None
+      description: CLAUDE.md の本文。ファイルが無ければ `None`
+    process: |-
+      1. `local_rule_path(root)` が無ければ `None` を返す（ファイルは作らない）
+      2. バイト列を読み、`utf-8` で解釈して返す（`newline` を変換しない）
+         - `OSError`（ファイルでない・権限が無い など）か `UnicodeDecodeError` の場合、`LocalRuleUnreadableError` を送出する（`raise ... from` で元の例外をつなぐ）
+    exceptions:
+      - name: LocalRuleUnreadableError
+        condition: CLAUDE.md がファイルでない・読めない・UTF-8 として解釈できない
+        message: 'CLAUDE.md を参照できません: {パス}（{理由}）'
+    unit_tests:
+      - name: test_read_local_rule
+        case: 正常
+        summary: 本文を一字一句そのまま返す
+        condition: 直下の CLAUDE.md に `\r\n` の改行と日本語を含む表
+        mock: なし
+        expected: ファイルの中身と同じ文字列
+      - name: test_read_local_rule_when_missing
+        case: 正常
+        summary: 無ければ None で、ファイルを作らない
+        condition: 直下に CLAUDE.md を持たないワークスペース
+        mock: なし
+        expected: '`None`。直下に CLAUDE.md が無いまま'
+      - name: test_read_local_rule_when_unreadable
+        case: 異常
+        summary: 読めない CLAUDE.md は返さない
+        condition: '`parametrize`: UTF-8 でないバイト列の CLAUDE.md / CLAUDE.md という名前のフォルダ'
+        mock: なし
+        expected: '`LocalRuleUnreadableError`（メッセージに CLAUDE.md のパス）'
+        exception: 読めない
+visibility: internal

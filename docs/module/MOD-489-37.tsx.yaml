@@ -25,4 +25,5 @@ components:
     container: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
 notes:
   単体テスト: 同じフォルダの `pending-edits-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  ローカルルールの行: '`describeTarget` は `target` が `LOCAL_RULE_TARGET` のとき、種類「ローカルルール」・タイトル「CLAUDE.md」の行にする。単体テスト `test_pending_edits_panel_when_local_rule`（ローカルルールの編集の行が「ローカルルール」「CLAUDE.md」で出る）を追加する'
 visibility: internal

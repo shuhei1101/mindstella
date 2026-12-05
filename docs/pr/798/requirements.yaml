@@ -1,0 +1,71 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: new
+    detail: 利用者がプレビューの設定の画面でワークスペースの直下の CLAUDE.md（ローカルルール）を参照し、本文を編集して保存する（#425）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: changed
+    detail: MindStella のセッションが毎ターン手番を返す前に、判定フローチャートに沿って CLAUDE.md（ローカルルール）へ決まりを追記し、実態に合わなくなった決まりを修正・削除する（#425）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: changed
+    detail: 起動と再開の注入文に、毎ターン CLAUDE.md（ローカルルール）を保守する決まりの 1 行を追加する（#425）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-16.yaml
+    impact: following
+    detail: 点検がローカルルールのファイルを扱う（#425）
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+docs:
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: ワークスペースの直下の CLAUDE.md（ローカルルール）を画面で編集する手順と、AI が毎ターン保守すること、記載方法（対象・決まり・出典の表）を記載する（#425）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: ワークスペースの直下の CLAUDE.md（ローカルルール）の置き場と記載方法を記載する（#425）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: ローカルルールの画面を記載する（#425）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: ワークスペースのローカルルールの置き場を記載する（#425）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
+  - page: docs/guide/リファレンス.md
+    new: false
+    change: 用語（ローカルルール）が増えたら用語の行を追加する（#425）。リファレンスは用語の表を持たないため追加する行は無い
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
+  - page: docs/guide/エージェントフロー.md
+    change: 記録の使い分けの工程「覚えておく決まりの配置場所を判定する」を「ローカルルールを保守する」に置き換える（#425）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:12:18.621442+00:00'
+scope_out:
+  - item: 全てのワークスペースに共通の決まり（`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml`）を画面で編集する
+    reason: '#425 の要望はワークスペースだけのローカルルールで、共通の決まりの画面での編集は含まない'
+    plan: none
+  - item: MCP を持たないセッション向けに、検索スクリプトの使い方を CLAUDE.md に自動で書く
+    reason: '#304 の要望で、計画で取り下げ済み'
+    plan: none
+  - item: '#227（一時的なメモと、資料・メモのクローズ・再オープン・非表示）'
+    reason: 利用者がこの作業 PR から丸ごと除外するよう指示した（使用しない見込み）
+    plan: none
+  - item: '`.mindstella/rules.yaml`（ワークスペースだけの決まり）の仕組みの変更・廃止'
+    reason: '利用者の回答でローカルルールの置き場を CLAUDE.md に決定した。既存の `.mindstella/rules.yaml` の注入は #425 の要望に含まない'
+    plan: none

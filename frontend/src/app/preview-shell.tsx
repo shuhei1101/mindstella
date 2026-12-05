@@ -15,6 +15,7 @@ import { RecordsScreen, type RecordKind } from "@/features/records/records/recor
 import { SearchDialog, type FilterCandidate } from "@/features/search/search/search-dialog";
 import { useSearchShortcut } from "@/features/search/search/use-search-shortcut";
 import { DisplaySettingsPanel } from "@/features/settings/display-settings/display-settings-panel";
+import { LocalRulePanel } from "@/features/settings/local-rule/local-rule-panel";
 import { WorkspaceSettingsScreen } from "@/features/settings/workspace-settings/workspace-settings-screen";
 import { TasksScreen } from "@/features/tasks/tasks/tasks-screen";
 import { reconnectEvents } from "@/shared/adapters/events-client";
@@ -23,7 +24,7 @@ import { Topbar, type TabKey, type TopbarTab } from "@/shared/components/topbar"
 import { AppError } from "@/shared/core/app-error";
 import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { changedKinds } from "@/shared/core/diff";
-import { SETTINGS_TARGET } from "@/shared/core/edits";
+import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
 import { normalizeSearch } from "@/shared/core/preview-search";
 import { KIND_KEYS, KIND_LABEL, kindOfId, type Kind } from "@/shared/core/records";
@@ -146,7 +147,7 @@ export const PreviewShell = () => {
     dropLegacyScreenState();
     return true;
   });
-  const { search, setTab, openItem, openList, setDiff, setPanel, replaceSearch, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
+  const { search, setTab, openItem, openList, setDiff, setPanel, setRule, replaceSearch, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
   const records = useQuery(recordsQuery());
   const comments = useQuery(commentsQuery());
   const threads = useQuery(threadsQuery());
@@ -280,6 +281,11 @@ export const PreviewShell = () => {
     { key: "overview", label: "概要", icon: TAB_ICON.overview },
     ...KIND_KEYS.filter((kind) => visible.has(kind)).map((kind) => ({ key: kind, label: KIND_LABEL[kind], icon: TAB_ICON[kind], ...(data === undefined ? {} : { count: data[kind].length }), marked: markedKinds.has(kind) })),
   ];
+  // 右のペインは詳細・項目追加・ローカルルールのうち 1 つだけ。ローカルルールを開くときは項目追加を閉じる
+  const openRule = (open: boolean): void => {
+    if (open) closeAdd();
+    setRule(open);
+  };
   const tab = search.tab ?? "overview";
   const listTab = tab !== "overview" && tab !== "settings";
   useSearchShortcut({ open: search.search !== undefined, onOpen: () => { setSearch({ search: "1" }); } });
@@ -342,6 +348,9 @@ export const PreviewShell = () => {
           onOpenHistory={() => { setHistoryOpen(true); }}
           onToggleComments={() => { setPanel(search.panel === "comments" ? undefined : "comments"); }}
           onToggleSettings={() => { setPanel(search.panel === "display" ? undefined : "display"); }}
+          ruleOpen={search.rule !== undefined && adding === null}
+          ruleStaged={edits.some((edit) => edit.target === LOCAL_RULE_TARGET)}
+          {...(embedded ? {} : { onToggleRule: () => { openRule(search.rule === undefined || adding !== null); } })}
           onToggleFilter={() => { setDrawerOpen(!drawerOpen); }}
           onTogglePending={() => { setPanel(search.panel === "pending" ? undefined : "pending"); }}
         />
@@ -356,6 +365,7 @@ export const PreviewShell = () => {
         ) : null}
         {screen()}
         {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={detailRaised} overlapsLeft={detailOverlapsLeft} /> : null}
+        {!embedded && search.rule !== undefined && search.id === undefined && adding === null ? <LocalRulePanel onClose={() => { setRule(false); }} /> : null}
         {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} /> : null}
@@ -369,6 +379,10 @@ export const PreviewShell = () => {
             const added = edits.find((edit) => edit.op === "item-add" && edit.target === target);
             // 設定の画面は本文の区画を置き換えるので、保存待ちのパネルを閉じて開く（溜めた編集は残る）
             if (target === SETTINGS_TARGET) openList("settings", {});
+            else if (target === LOCAL_RULE_TARGET) {
+              closeAdd();
+              setRule(true, { closePanel: true });
+            }
             else if (added === undefined) {
               closeAdd();
               openItem(target);

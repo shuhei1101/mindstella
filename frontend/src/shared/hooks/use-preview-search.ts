@@ -43,7 +43,7 @@ export type PreviewSearchApi = {
   /** 詳細の履歴の 1 つ前・後の項目へ戻る・進む（間の絞り込み・並べ替えの履歴を飛ばし、今の条件と画面を残す） */
   backItem: () => void;
   forwardItem: () => void;
-  /** 詳細を閉じる（置き換える） */
+  /** 右のペインの詳細とローカルルールを閉じる（置き換える） */
   closeItem: () => void;
   /** 画面を移る（置き換える）。`id`・`diff` を残し、`view`・`f.{列}`・`sort` を除外する */
   setTab: (tab: PreviewTab) => void;
@@ -71,6 +71,8 @@ export type PreviewSearchApi = {
   setDiff: (diff: string | undefined) => void;
   /** 左のパネルを開閉する（置き換える）。コメントの一覧でないときは `thread`・`review`・`tstatus`・`ttag` を除外する */
   setPanel: (panel: PreviewSearch["panel"]) => void;
+  /** 右のペインのローカルルールを開閉する（置き換える）。開くときは詳細を閉じ、`closePanel` を引き渡すと左のパネルも閉じる */
+  setRule: (open: boolean, options?: { closePanel: boolean }) => void;
   /** コメントの一覧の中の画面と絞り込みを移る（置き換える） */
   setComments: (patch: Pick<Patch, "thread" | "review" | "tstatus" | "ttag">) => void;
   /** 別の画面の項目か一覧を開く（履歴に追加する） */
@@ -143,7 +145,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       goItem(trail.position + 1);
     },
     closeItem: () => {
-      void navigate({ search: (previous) => ({ ...previous, id: undefined, full: undefined, h: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
+      void navigate({ search: (previous) => ({ ...previous, id: undefined, full: undefined, h: undefined, rule: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
     },
     setTab: (tab) => {
       apply({ tab, view: undefined, f: {}, sort: undefined, tagmatch: undefined, tx: undefined }, true);
@@ -190,6 +192,14 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     },
     setPanel: (panel) => {
       apply(panel === "comments" ? { panel } : { panel, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }, true);
+    },
+    setRule: (open, options) => {
+      if (!open) {
+        apply({ rule: undefined }, true);
+        return;
+      }
+      const panel: Patch = options?.closePanel === true ? { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined } : {};
+      void navigate({ search: (previous) => ({ ...previous, ...panel, rule: "1", id: undefined, full: undefined, h: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
     },
     setComments: (patch) => {
       apply(patch, true);

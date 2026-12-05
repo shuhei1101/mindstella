@@ -543,6 +543,7 @@ classes:
              - `GET /files/...` の場合、`_send_file` へ渡す
              - `GET /api/events` の場合、`_stream` へ渡す
              - `GET {SESSION_PATH}` の場合、`session_response` へ渡す
+             - `GET {LOCAL_RULE_PATH}` の場合、`local_rule_response` へ渡す
              - `POST {SESSION_RESTART_PATH}` の場合、`MAX_REQUEST_BYTES` までの本文を取得して `session_restart_response` へ指定する（`Origin` も指定する。`Content-Length` が 0 か無いときは空の本文）
              - `POST {REOPEN_PATH}` の場合、`reopen_response` へ指定する（`Origin` も指定する。本文は受信しない）
              - `POST /api/transcriptions` の場合、`_transcribe` へ渡す
@@ -888,6 +889,12 @@ constants:
     usecase: 画面で項目を編集して保存する
     summary: GET（読み取り）・POST（追加）と、DELETE `/api/edits/{id}`（取り消し）の頭
     value: '"/api/edits"'
+  - name: LOCAL_RULE_PATH
+    title: ローカルルールの読み取りのパス
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: 画面でローカルルールを編集する
+    summary: GET でワークスペースの直下の CLAUDE.md を返す（インターフェース定義『ローカルルールの読み取り』）
+    value: '"/api/local-rule"'
   - name: EDITS_SAVE_PATH
     title: まとめて保存のパス
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -1164,6 +1171,7 @@ functions:
     process: |-
       1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）の直下の `*.md`・`*.html` を名前の順に並べる（本文は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
       2. ファイルごとに `{名前}:{st_mtime_ns}:{st_size}` を作り（無いファイルは `{名前}:-`）、`|` でつなぐ
+      3. 末尾にワークスペースの直下の CLAUDE.md（『ローカルルール』の `local_rule_path`）の `{LOCAL_RULE_FILE}:{st_mtime_ns}:{st_size}`（無ければ `{LOCAL_RULE_FILE}:-`）を `|` でつなぐ
     unit_tests:
       - name: test_workspace_signature
         case: 正常
@@ -1183,6 +1191,12 @@ functions:
         condition: '`docs/A-1.html` を持つワークスペース。`parametrize`: `docs/A-1.html` を書き換える / `docs/A-2.html` を追加する'
         expected: どちらも書き換えの前と後でマーカーが違う
         mock: なし
+      - name: test_workspace_signature_with_local_rule
+        case: 正常
+        summary: ワークスペースの直下の CLAUDE.md の書き換えでもマーカーが変わる
+        condition: '`parametrize`: 直下の CLAUDE.md を追加する / 書き換える / 削除する'
+        mock: なし
+        expected: どれも書き換えの前と後でマーカーが違う
       - name: test_workspace_signature_with_edits
         case: 正常
         summary: 保存待ちの編集の書き換えでもマーカーが変わる
@@ -2100,6 +2114,38 @@ functions:
         condition: '`parametrize`: `status` が `{status: crashed, last_error: x, waiting: 2, warnings: []}` を返す操作 / 操作が `None`'
         mock: '`SessionAccess.status`'
         expected: '200。本文が操作の応答 / `{status: none, last_error: null, waiting: 0, warnings: [], closed: false}`'
+  - name: local_rule_response
+    title: ローカルルールの応答
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: 画面でローカルルールを編集する
+    scope: public
+    summary: インターフェース定義『ローカルルールの読み取り』の応答を返す
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 配っているワークスペース
+    returns:
+      type: Response
+      description: 200 の `{content}`
+    process: |-
+      1. 『ローカルルール』の `read_local_rule(root)` を `{content}` の JSON にして 200 で返す（`Cache-Control: no-store`）。書き換えの鍵は取らない
+         - `LocalRuleUnreadableError` の場合、500 の `problem_response`（`detail` はエラーのメッセージ）を返す
+    unit_tests:
+      - name: test_local_rule_response
+        case: 正常
+        summary: CLAUDE.md の本文か null を返す
+        condition: '`parametrize`: 直下の CLAUDE.md に R1 の表 / 直下に CLAUDE.md が無い'
+        mock: なし
+        expected: '200。本文が `{content: R1 の表}` / `{content: null}` で、直下に CLAUDE.md が作られていない'
+      - name: test_local_rule_response_when_unreadable
+        case: 異常
+        summary: 読めない CLAUDE.md は 500
+        condition: 直下に UTF-8 でないバイト列の CLAUDE.md
+        mock: なし
+        expected: 500 の `application/problem+json`。`detail` に CLAUDE.md のパスがあり、トレースバックを含まない
   - name: session_restart_response
     title: 画面からのセッションの再起動
     kind: 関数
@@ -2425,6 +2471,7 @@ functions:
 notes:
   プリセットの保存: 定数 `PRESETS_PATH = "/api/presets"` を足し、`_post` で `PRESETS_PATH` の要求を `_write(request, context, create_preset_from_preview, HTTPStatus.CREATED)` へ振り分ける（『画面からのプリセットの作成』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめる）。`error_response` は `PresetNameTakenError` を 409 にする（`detail` はエラーのメッセージ。重なった名前を含む）。`config.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と記録の取得の保持した応答の破棄は既存の経路のまま動く。結合テストはインターフェース定義『画面からのプリセットの作成』の `tests/integration/server/test_preset_create_endpoint.py` が確かめる
   お気に入りの登録・解除: 定数 `FAVORITES_PATH = "/api/favorites"` を足し、`_post` で `FAVORITES_PATH` の要求を `_write(request, context, set_favorite_from_preview, HTTPStatus.OK)` へ振り分ける（『画面からのお気に入りの登録・解除』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめ、`error_response` が `SettingsInvalidError` を 400、`ItemNotFoundError` を 404、`WriteFailedError` を 500 にする）。`favorites.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と保持した記録の応答の破棄は見張りが行う。`workspace_signature` は `favorites.FAVORITES_FILE` を参照する
+  ローカルルール: 定数 `LOCAL_RULE_PATH` を足し、`GET {LOCAL_RULE_PATH}` を `local_rule_response(context.root)` へ振り分ける。保存の `POST {EDITS_SAVE_PATH}` の応答は `save_edits` の返り値のまま（`local_rule` を含む）。CLAUDE.md の書き換えは `workspace_signature` の 3. で書き換えの通知に乗り、変更の検知は比べない。結合テストはインターフェース定義『ローカルルールの読み取り』の `tests/integration/server/test_local_rule_read.py` が確かめる
 refs:
   - IF-652-1#
 visibility: internal

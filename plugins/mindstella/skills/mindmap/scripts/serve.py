@@ -60,6 +60,7 @@ from errors import (
     EditNotFoundError,
     EditsBlockedError,
     ItemNotFoundError,
+    LocalRuleUnreadableError,
     MindmapError,
     PresetNameTakenError,
     SchemaMismatchError,
@@ -70,6 +71,7 @@ from errors import (
     WriteFailedError,
 )
 from favorites import FAVORITES_FILE, set_favorite_from_preview
+from local_rule import LOCAL_RULE_FILE, local_rule_path, read_local_rule
 from presets import create_preset_from_preview
 from files_serve import (
     FILE_SECURITY_HEADERS,
@@ -199,6 +201,8 @@ RECORDS_PATH = "/api/records"
 EVENTS_PATH = "/api/events"
 # 画面の MindStella のセッションの状態と、画面からの再起動
 SESSION_PATH = "/api/session"
+# ワークスペースの直下の CLAUDE.md（ローカルルール）の読み取り
+LOCAL_RULE_PATH = "/api/local-rule"
 SESSION_RESTART_PATH = "/api/session/restart"
 # 画面からのワークスペースの再オープン
 REOPEN_PATH = "/api/reopen"
@@ -712,6 +716,8 @@ class PreviewEndpoint:
             return self._stream(request, context)
         if path == SESSION_PATH:
             return await _call(lambda: session_response(context))
+        if path == LOCAL_RULE_PATH:
+            return await _call(lambda: local_rule_response(context.root))
         simple = {
             RECORDS_PATH: lambda: records_response(
                 context,
@@ -1234,6 +1240,19 @@ def session_response(context: ServeContext) -> Response:
     )
 
 
+def local_rule_response(root: Path) -> Response:
+    """ワークスペースの直下の CLAUDE.md の本文（無ければ null）を返却する。書き換えの鍵は取らない。"""
+    try:
+        content = read_local_rule(root)
+    except LocalRuleUnreadableError as error:
+        return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, str(error))
+    return Response(
+        status=HTTPStatus.OK,
+        content_type=JSON_TYPE,
+        body=json.dumps({"content": content}, ensure_ascii=False).encode("utf-8"),
+    )
+
+
 def session_restart_response(context: ServeContext, *, origin: str | None, body: bytes) -> Response:
     """送信元を確認し、本文の account・resume を指定して画面からの MindStella のセッションの再起動を受け付ける。"""
     # 別のサイトからの依頼
@@ -1628,6 +1647,12 @@ def workspace_signature(root: Path) -> str:
             parts.append(f"{name}:-")
             continue
         parts.append(f"{name}:{stat.st_mtime_ns}:{stat.st_size}")
+    # ワークスペースの直下の CLAUDE.md（ローカルルール）は、記録のフォルダの外なので末尾に加える
+    try:
+        stat = local_rule_path(root).stat()
+        parts.append(f"{LOCAL_RULE_FILE}:{stat.st_mtime_ns}:{stat.st_size}")
+    except OSError:
+        parts.append(f"{LOCAL_RULE_FILE}:-")
     return "|".join(parts)
 
 
@@ -1884,7 +1909,7 @@ def error_response(error: MindmapError) -> Response:
     if isinstance(error, (WorkspaceNotFoundError, SchemaMismatchError)):
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, "\n".join([detail, *error.lines]))
     # 書き込めなかった・引き渡された種類のないエラー
-    if not isinstance(error, WriteFailedError):
+    if not isinstance(error, (WriteFailedError, LocalRuleUnreadableError)):
         logger.error("渡された種類のないエラー: %s %s", type(error).__name__, detail)
     return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, detail)
 

@@ -34,4 +34,14 @@ describe("PendingEditsPanel", () => {
     // 検証
     expect(await screen.findByText("溜めた後に書き換わりました")).toBeInTheDocument();
   });
+
+  // ローカルルールの編集の行（正常系）
+  test("pending_edits_panel_when_local_rule", async () => {
+    // 準備
+    stubEdits([{ id: "E-1", target: "local-rule", op: "set", key: "body", value: "| 対象 |\n", before: null, base: null, created: "2026-11-01T00:00:00+00:00" }]);
+    // 実行
+    renderRoute("/?tab=decisions&panel=pending");
+    // 検証
+    expect(await screen.findByRole("button", { name: "ローカルルール「CLAUDE.md」を開く" })).toBeInTheDocument();
+  });
 });

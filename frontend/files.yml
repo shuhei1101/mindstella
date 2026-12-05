@@ -198,6 +198,12 @@ files:
   related:
   - to: MOD-489-57
     type: implements
+- path: src/shared/components/confirm-dialog.tsx
+  name: 確認ダイアログ
+  description: '`useConfirmDialog` で開く確認ダイアログと、それを持つ ConfirmDialogProvider。破棄・削除の前に確認を求める画面を実装・変更するときに参照する。'
+  tags:
+  - tool:react
+  - topic:ダイアログ
 - path: src/shared/components/duplicate-id-notice.stories.tsx
   name: React の重なった ID の通知のストーリー
   description: 部品『重なった ID の通知.tsx』の状態ごとの Storybook のストーリー。重なった ID の通知の状態を追加・変更するときに読む。
@@ -757,6 +763,31 @@ files:
   related:
   - to: MOD-489-50
     type: implements
+- path: src/features/settings/local-rule/local-rule-panel.tsx
+  name: ローカルルールのペイン
+  description: トップバーのボタンで右のペインに開き、ワークスペースの直下の CLAUDE.md の本文の表示と編集を持つペイン。ペインの配置や幅・閉じる操作を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: SC-797-1
+    type: implements
+- path: src/features/settings/local-rule/components/local-rule-field.tsx
+  name: ローカルルールのペインの中身
+  description: ローカルルールのペインで、CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める部品。ローカルルールの表示や編集の操作を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: SC-797-1
+    type: implements
+- path: src/features/settings/local-rule/use-local-rule.ts
+  name: ローカルルールの取得と保存待ちへの溜め
+  description: ローカルルールのペインへ、CLAUDE.md の本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼を指定する。ローカルルールの取得や溜める依頼を変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:tanstack-query
+  related:
+  - to: SC-797-1
+    type: implements
 - path: src/features/settings/workspace-settings/use-session-account.ts
   name: 設定の画面の MindStella のセッションのアカウントの取得と再起動
   description: 設定の画面の MindStella のセッションの区画へ、使用中のアカウントと切り替えの再起動の依頼を指定する。アカウントの取得や再起動の依頼を変更するときに参照する。
@@ -770,6 +801,24 @@ files:
     type: references
   - to: IF-733-2
     type: references
+- path: src/app/preview-shell.stories.tsx
+  name: 保存待ちのパネルのストーリー
+  description: プレビューの外枠の上に保存待ちのパネルを開いたストーリー（ローカルルールの編集・書き込めない編集と、データの量の場面）。保存待ちのパネルの状態を追加・変更するときに読む。
+  tags:
+  - tool:react
+  - tool:storybook
+  related:
+  - to: frontend/src/features/edits/pending-edits/pending-edits-panel.tsx
+    type: tests
+- path: src/app/local-rule-pane.stories.tsx
+  name: ローカルルールのペインのストーリー
+  description: プレビューの外枠の右のペインにローカルルールを開いたストーリー（トップバーのボタン・項目追加からの切り替え・編集・保存待ち・書き込めない編集・読み込めない場合と、データの量の場面）。ローカルルールのペインの状態を追加・変更するときに参照する。
+  tags:
+  - tool:react
+  - tool:storybook
+  related:
+  - to: frontend/src/features/settings/local-rule/local-rule-panel.tsx
+    type: tests
 - path: src/features/settings/workspace-settings/workspace-settings-screen.stories.tsx
   name: 設定の画面のストーリー
   description: 設定の画面のストーリー（MindStella のセッションのアカウントの切り替えと、データの量の場面）。ストーリーの状態を追加・変更するときに読む。

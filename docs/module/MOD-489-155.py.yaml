@@ -20,10 +20,12 @@ diagrams:
         class 入口
         class 設定の更新
         class 変更履歴
+        class ローカルルール
         保存待ちの編集 --> 読み書きと検証 : 読む・まとめて書く
         保存待ちの編集 --> 入口 : 追加・更新・案をメモリの上で当てる
         保存待ちの編集 --> 設定の更新 : 設定を置き換えて付け替える
         保存待ちの編集 --> 変更履歴 : 削除の記録・まとまりにする
+        保存待ちの編集 --> ローカルルール : CLAUDE.md の今の本文を参照する
       ```
 data_models:
   - name: PendingEdit
@@ -38,7 +40,7 @@ data_models:
         description: '`E-{連番}`'
       - name: target
         type: str
-        description: 項目の ID・追加する項目の仮の ID（`new-{連番}`）・`settings`
+        description: 項目の ID・追加する項目の仮の ID（`new-{連番}`）・`settings`・ローカルルール（モジュール構成『ローカルルール』の `LOCAL_RULE_TARGET`）
       - name: op
         type: Literal['set', 'option-add', 'option-edit', 'option-remove', 'adopt', 'item-add', 'item-remove', 'setting']
         description: 編集の種類
@@ -50,10 +52,10 @@ data_models:
         description: 編集した後の値
       - name: before
         type: Any
-        description: 最初に溜めたときの元の値。`option-add`・`item-add` は `None`
+        description: 最初に溜めたときの元の値。`option-add`・`item-add` は `None`。ローカルルールは溜めたときの CLAUDE.md の本文（無ければ `None`）
       - name: base
         type: str | None
-        description: 項目への編集で、最初に溜めた時点のその項目の `updated`（`history.yaml` の行）。`item-add`・`setting` は `None`
+        description: 項目への編集で、最初に溜めた時点のその項目の `updated`（`history.yaml` の行）。`item-add`・`setting`・ローカルルールは `None`
       - name: created
         type: str
         description: 最初に溜めた日時
@@ -261,18 +263,21 @@ functions:
       2. 構造を確かめる（`_parse_edit_input`）
          - `op` が `EDIT_OPS` に無い、`op` に要る `target`・`key`・`value` が無い、値が型に合わない場合、`EditInvalidError` を送出する
       3. 向け先を確かめる
-         - `item-add` 以外で項目か仮の ID が無い場合、`option-edit`・`option-remove`・`adopt` の案がその項目の案にも溜めた `option-add` にも無い場合、`EditNotFoundError` を送出する
+         - `item-add` とローカルルール以外で項目か仮の ID が無い場合、`option-edit`・`option-remove`・`adopt` の案がその項目の案にも溜めた `option-add` にも無い場合、`EditNotFoundError` を送出する
          - `option-add` の記号が既にある場合、削除を溜めた項目へ `item-remove` 以外を溜める場合、`EditConflictError` を送出する
-      4. `set`・`item-add` の `value` のキーを確かめる（`UNEDITABLE_KEYS` を持たず（`item-add` の `options` は除く。その種類のスキーマに `options` が無ければ「この種類にないキー」。スキーマの型に加えて案の記号が重ならないかも確かめる。`tags` はスキーマの型に加えて、`duplicate_tag_indexes` で同じ名前のタグが無いかも確かめ、あれば `tags: 同じタグが既にあります（{名前}）`）、その種類のスキーマのそのキーの型に合い、`title` は前後の空白を除いて 1 文字以上）。`setting` の `key` は『設定の更新』の `EDITABLE_KEYS` にあるか
+      4. `target` がローカルルール（`LOCAL_RULE_TARGET`）の場合、`op` が `set`・`key` が `LOCAL_RULE_KEY`・`value` が文字列（空の文字列も可）かを確かめ、合わなければ `EditInvalidError` を送出する。項目のスキーマとの突き合わせはしない
+      5. それ以外の `set`・`item-add` の `value` のキーを確かめる（`UNEDITABLE_KEYS` を持たず（`item-add` の `options` は除く。その種類のスキーマに `options` が無ければ「この種類にないキー」。スキーマの型に加えて案の記号が重ならないかも確かめる。`tags` はスキーマの型に加えて、`duplicate_tag_indexes` で同じ名前のタグが無いかも確かめ、あれば `tags: 同じタグが既にあります（{名前}）`）、その種類のスキーマのそのキーの型に合い、`title` は前後の空白を除いて 1 文字以上）。`setting` の `key` は『設定の更新』の `EDITABLE_KEYS` にあるか
          - 合わない場合、`EditInvalidError` を送出する
-      5. 同じ編集を探す（`item-add` は `target`、それ以外は `target`・`op`・`key` が同じもの）
+      6. 同じ編集を探す（`item-add` は `target`、それ以外は `target`・`op`・`key` が同じもの）
          - ある場合、`value` だけを書き換える
-         - 無い場合、`E-{seq + 1}` を振り、元の値（`_current_value`）・`base`（項目への編集はその項目の `history.yaml` の行の `updated`）・`created` を付けて追加する。`item-add` で `target` を省いたときは `new-{new_seq + 1}` を振る
-      6. `set`・`option-edit`・`adopt`・`setting` で、`value` が今のワークスペースの値（`_current_value`）と同じなら、その編集を外し `id` を `None` にする
-      7. `edits.yaml` を書き（`_write_edits`）、本文と新しく溜めたかを返す
+         - 無い場合、`E-{seq + 1}` を振り、元の値（`_current_value`。ローカルルールは `read_local_rule`）・`base`（項目への編集はその項目の `history.yaml` の行の `updated`。ローカルルールは `None`）・`created` を付けて追加する。`item-add` で `target` を省いたときは `new-{new_seq + 1}` を振る
+      7. `set`・`option-edit`・`adopt`・`setting` で、`value` が今のワークスペースの値（ローカルルールは `read_local_rule` の本文。`_current_value`）と同じなら、その編集を外し `id` を `None` にする
+      8. `edits.yaml` を書き（`_write_edits`）、本文と新しく溜めたかを返す
     exceptions:
       - name: EditInvalidError
         condition: 構造・キー・値の型が合わない
+      - name: LocalRuleUnreadableError
+        condition: ローカルルールの編集で、`read_local_rule` から伝わる
       - name: EditNotFoundError
         condition: 項目・仮の ID・案が無い
       - name: EditConflictError
@@ -353,6 +358,25 @@ functions:
         mock: なし
         expected: どれも `EditInvalidError`（メッセージに `tags`。1 つめ・3 つめは重なった名前）で、`edits.yaml` が呼ぶ前と同じ
         exception: 構造が合わない
+      - name: test_add_edit_when_local_rule
+        case: 正常
+        summary: ローカルルールの編集を、今の CLAUDE.md の本文を控えて溜める
+        condition: '直下の CLAUDE.md に R1 の表。`{op: set, target: local-rule, key: body, value: R1・R2 の表}`'
+        mock: '`now`'
+        expected: '`({id: E-1, target: local-rule, count: 1}, True)`。E-1 の `before` が R1 の表で `base` が `None`。CLAUDE.md が呼ぶ前と同じ'
+      - name: test_add_edit_when_local_rule_reverted
+        case: 正常
+        summary: 今の CLAUDE.md と同じ本文に戻すと外す
+        condition: 直下の CLAUDE.md に R1 の表と、E-1（ローカルルールを R1・R2 の表）。ローカルルールの `value` を R1 の表にして溜める
+        mock: '`now`'
+        expected: '`({id: None, target: local-rule, count: 0}, False)`。`edits.yaml` の `items` が空'
+      - name: test_add_edit_when_local_rule_invalid
+        case: 異常
+        summary: ローカルルールに合わない編集は溜めない
+        condition: '`parametrize`: `{op: setting, target: local-rule, ...}` / `key: title` / `value: 1` / `op: item-remove`'
+        mock: なし
+        expected: どれも `EditInvalidError` で、`edits.yaml` が呼ぶ前と同じ
+        exception: 構造が合わない
   - name: delete_edit
     title: 保存待ちの編集の取り消し
     kind: 関数
@@ -426,29 +450,32 @@ functions:
         description: 今の日時を返す関数
     returns:
       type: dict[str, Any]
-      description: '`{set, at, added: [{temp, id}], changed, removed, settings}`'
+      description: '`{set, at, added: [{temp, id}], changed, removed, settings, local_rule}`。`set` は保存した編集がローカルルールだけのとき `None`'
     process: |-
       1. ワークスペース・`changes.yaml`・`load_edits` を読む
          - 編集が 0 件の場合、`EditInvalidError` を送出する
-      2. 書き込めない編集を集める（`_find_blocked`）。`changed`（`base` が項目の `history.yaml` の行の今の `updated` と違う、`setting` は `before` が今の設定の値と違う）・`missing`（項目が無い）・`referenced`（削除する項目を、同じ保存で削除しない項目が指している。`find_referrers`）
+      2. 書き込めない編集を集める（`_find_blocked`）。`changed`（`base` が項目の `history.yaml` の行の今の `updated` と違う、`setting` は `before` が今の設定の値と違う、ローカルルールは `before` が `read_local_rule` の今の本文と違う）・`missing`（項目が無い）・`referenced`（削除する項目を、同じ保存で削除しない項目が指している。`find_referrers`）
       3. 当てる（`_apply_edits`）。削除を溜めた項目へのほかの編集は捨てる
-         - まだまとめていない変更があれば、先に `commit_pending` で `AI_PENDING_SUMMARY` のまとまりにする
+         - ローカルルールの編集は項目へ当てず、その `value` を CLAUDE.md に書く本文として控える
+         - ローカルルール以外の編集があり、まだまとめていない変更があれば、先に `commit_pending` で `AI_PENDING_SUMMARY` のまとまりにする
          - 設定（`setting`）を `stage_settings` で当てる
          - 項目の追加（`item-add`）を仮の ID の連番の順に `stage_add`（`editor` は `USER_EDITOR`）で当て、仮の ID → 振った ID を控える。参照のキー（`REF_KEYS`）の値の仮の ID は振った ID に置き換える
          - キー・案・採用（`set`・`option-*`・`adopt`）を溜めた順に項目ごとにまとめ、`apply_option_edit`・`switch_adopted` で案を組み、`stage_update`（`editor` は `USER_EDITOR`）で 1 項目 1 回で当てる。`option-remove` で利用者の選択（`user_choice.key`）の案を削除したら `user_choice` も削除する（インターフェース定義『案の書き換え』の制約「利用者の選択」と同じ）。`adopt` は `switch_adopted` が `user_choice` を削除する
          - 項目の削除（`item-remove`）を当て、`note_removed` で記録する
          - 当てる途中の `SchemaMismatchError`・`ArgumentError` は、引き起こした編集の ID に紐づけて `invalid` にする
       4. 2. か 3. で書き込めない編集が 1 件以上あれば、溜めた順に並べて `EditsBlockedError` を送出する（何も書かない）
-      5. 利用者の変更を `commit_pending` で `USER_EDIT_SUMMARY` のまとまりにする
-      6. 項目・本文・設定・`history.yaml`・`changes.yaml`・空にした `edits.yaml`（`seq`・`new_seq` はそのまま）を `save_batch` で 1 回で書く
+      5. ローカルルール以外の編集があれば、利用者の変更を `commit_pending` で `USER_EDIT_SUMMARY` のまとまりにする（ローカルルールだけなら `changes.yaml` を書かない）
+      6. 項目・本文・設定・CLAUDE.md（`BatchChange.local_rule`）・`history.yaml`・`changes.yaml`・空にした `edits.yaml`（`seq`・`new_seq` はそのまま）を `save_batch` で 1 回で書く
          - `ConcurrentWriteError` の場合（project-index が間に書いた）、ワークスペースを再読み込みして 2. から 1 回だけ再適用する。2 回目も同じなら 409（`changed`）にする
       7. 変更の検知の前回の中身を、書いたファイルとその中身で置き換える（『変更の検知』の `accept_own_write`）
-      7. まとまりの ID・日時・追加した項目・書き換えた項目・削除した項目・書き換えた設定のキーを返す
+      8. まとまりの ID・日時・追加した項目・書き換えた項目・削除した項目・書き換えた設定のキー・CLAUDE.md を書いたかを返す
     exceptions:
       - name: EditInvalidError
         condition: 保存待ちの編集が 0 件
       - name: EditsBlockedError
         condition: 書き込めない編集が 1 件以上ある
+      - name: LocalRuleUnreadableError
+        condition: ローカルルールの編集があり、`read_local_rule` から伝わる
       - name: SchemaMismatchError
         condition: ワークスペース・`changes.yaml`・`edits.yaml` が読めない
       - name: WriteFailedError
@@ -504,6 +531,31 @@ functions:
         condition: '案 A・B・C を持ち `user_choice` が案 B の未決定の D-1。`parametrize`: E-1（案 B の `option-remove`）/ E-1（採用する案を A）/ E-1（案 C の `option-remove`）'
         mock: '`now`'
         expected: D-1 が `user_choice` を持たず未決定 / D-1 が `user_choice` を持たず決定済み / D-1 の `user_choice` が案 B のまま。どれも `EditsBlockedError` にならない
+      - name: test_save_edits_when_local_rule
+        case: 正常
+        summary: ローカルルールだけを CLAUDE.md に書き、まとまりを作らない
+        condition: 直下の CLAUDE.md に R1・R2 の表、まだまとめていない変更が無いワークスペースと、E-1（ローカルルールを R1・R3 の表）
+        mock: '`now`'
+        expected: '`set` が `None`・`local_rule` が `True`・`changed` が空。CLAUDE.md が R1・R3 の表で、`changes.yaml`・`history.yaml`・`.mindstella/rules.yaml` が呼ぶ前と同じ。`edits.yaml` が 0 件'
+      - name: test_save_edits_when_local_rule_with_ai_pending
+        case: 正常
+        summary: ローカルルールだけの保存では AI のまだまとめていない変更をまとめない
+        condition: 直下の CLAUDE.md に R1 の表と、AI がまだまとめていない D-1 の書き換え（`pending.by` が `ai`）を持つワークスペースと、E-1（ローカルルールを R1・R2 の表）
+        mock: '`now`'
+        expected: '`set` が `None`・`local_rule` が `True`。CLAUDE.md が R1・R2 の表で、`changes.yaml` が呼ぶ前と同じ（`pending` に D-1 の書き換えが残る）'
+      - name: test_save_edits_when_local_rule_with_items
+        case: 正常
+        summary: ローカルルールと項目の編集を一緒に書く
+        condition: D-1 と、E-1（ローカルルールを R1 の表）・E-2（D-1 の `answer`）。直下に CLAUDE.md が無い
+        mock: '`now`'
+        expected: '`set` が V-1・`changed` が `[D-1]`・`local_rule` が `True`。直下に CLAUDE.md が作られ R1 の表と同じ'
+      - name: test_save_edits_when_local_rule_changed
+        case: 異常
+        summary: 溜めた後に CLAUDE.md が書き換わっていれば、どの編集も当てない
+        condition: 直下の CLAUDE.md に R1 の表と、E-1（ローカルルール。`before` が R1 の表）・E-2（D-1 の `answer`）。溜めた後に CLAUDE.md へ R2 の行を追記する
+        mock: '`now`'
+        expected: '`EditsBlockedError` の `blocked` が E-1 の `changed` 1 件。CLAUDE.md が R1・R2 の表のままで、D-1・`changes.yaml`・`edits.yaml` が呼ぶ前と同じ'
+        exception: 書き込めない編集がある
   - name: _parse_edit_input
     title: 追加の本文の確かめ
     kind: 関数
@@ -529,7 +581,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/edits.py
     usecase: 画面で項目を編集して保存する
     scope: internal
-    summary: 編集の向け先の今のワークスペースの値（`set` は項目のキー、`option-edit` は案の中身、`adopt` は採用している案の記号、`setting` は設定のキー）を返す。元の値の控えと、元に戻したかの判定に使う
+    summary: 編集の向け先の今のワークスペースの値（ローカルルールは `read_local_rule` の本文、`set` は項目のキー、`option-edit` は案の中身、`adopt` は採用している案の記号、`setting` は設定のキー）を返す。元の値の控えと、元に戻したかの判定に使う
     args:
       - name: workspace
         type: Workspace

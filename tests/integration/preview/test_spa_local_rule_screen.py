@@ -1,0 +1,339 @@
+"""画面設計『ローカルルールのペイン』の結合テスト。"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+from playwright.sync_api import Locator, Page, expect
+from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
+from preview_fixture_types import WriteReviewPreview
+from preview_spa_helpers import open_spa
+
+from workspace_fixtures import MakeEdit, MakeItem
+
+# ペインを開く search
+RULE_SEARCH = "?tab=decisions&rule=1"
+
+# 決まり R1 の 1 行の表を持つ CLAUDE.md
+LOCAL_RULE_R1 = "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"
+
+# 決まり R1・R2 の 2 行の表を持つ CLAUDE.md
+LOCAL_RULE_R1_R2 = (
+    "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n"
+)
+
+
+def _pane(page: Page) -> Locator:
+    """ローカルルールのペインを返却する。"""
+    return page.get_by_role("complementary", name="ローカルルール")
+
+
+def _open(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, content: str | None) -> Path:
+    """CLAUDE.md の本文を持つワークスペースで、ローカルルールのペインを開く。content が None なら CLAUDE.md を作らない。"""
+    url, root = write_edit_preview(make_item("D-1"))
+    if content is not None:
+        (root / "CLAUDE.md").write_text(content, encoding="utf-8")
+    open_spa(page, url, RULE_SEARCH)
+    expect(_pane(page)).to_be_visible()
+    return root
+
+
+def _open_staged(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit, before: str
+) -> Path:
+    """CLAUDE.md の R1 の表を、R1・R2 の表にする保存待ちの編集を持つワークスペースを作る。before は溜めたときの本文。"""
+    url, root = write_edit_preview(
+        make_item("D-1"),
+        edits=(make_edit("E-1", target="local-rule", key="body", value=LOCAL_RULE_R1_R2, before=before, base=None),),
+    )
+    (root / "CLAUDE.md").write_text(LOCAL_RULE_R1, encoding="utf-8")
+    open_spa(page, url, "?tab=decisions")
+    return root
+
+
+def _block_by_saving(page: Page) -> None:
+    """保存待ちのパネルからまとめて保存し、書き込めない編集を残してパネルを閉じる（異常系の準備）。"""
+    page.get_by_role("button", name=re.compile(r"^保存待ち")).click()
+    panel = page.get_by_role("complementary", name="保存待ちの編集")
+    panel.get_by_role("button", name="まとめて保存する").click()
+    expect(panel.get_by_role("alert")).to_be_visible()
+    panel.get_by_role("button", name="保存待ちの編集を閉じる").click()
+    expect(panel).to_have_count(0)
+
+
+def test_pane_restored_on_reload(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """開いているかを URL の rule に持ち、再読み込みしても開いたままにする（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 実行
+    page.reload()
+    # 検証
+    expect(_pane(page)).to_be_visible()
+    expect(page).to_have_url(re.compile(r"rule=1"))
+
+
+def test_pane_replaced_by_item(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """項目を開くと rule を削除して詳細パネルに替える（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 実行
+    page.locator("[data-id]").filter(has_text="D-1の題").click()
+    # 検証
+    expect(_pane(page)).to_have_count(0)
+    expect(page).to_have_url(re.compile(r"id=D-1"))
+    expect(page).not_to_have_url(re.compile(r"rule="))
+
+
+def test_heading_label(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """見出しは「CLAUDE.md」で、開いたときに見出しへフォーカスを移す（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    heading = _pane(page).get_by_role("heading", level=2)
+    # 検証
+    expect(heading).to_have_text("CLAUDE.md")
+    expect(heading).to_be_focused()
+
+
+def test_staged_marker_visible(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit
+) -> None:
+    """保存待ちのマーカーは、ローカルルールの保存待ちの編集があるときだけ出す（正常系）。"""
+    # 準備
+    _open_staged(page, write_edit_preview, make_item, make_edit, LOCAL_RULE_R1)
+    # 実行
+    page.get_by_role("button", name="ローカルルール（CLAUDE.md・保存待ちの編集あり）").click()
+    # 検証
+    expect(_pane(page).get_by_text("保存待ち", exact=True)).to_be_visible()
+
+
+def test_staged_marker_hidden(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """保存待ちの編集が無ければ、保存待ちのマーカーを出さない（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 検証
+    expect(_pane(page).get_by_text("保存待ち", exact=True)).to_have_count(0)
+
+
+def test_close(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """閉じるでペインを閉じて rule を削除し、トップバーのボタンへフォーカスを戻す（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 実行
+    _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
+    # 検証
+    expect(_pane(page)).to_have_count(0)
+    expect(page).not_to_have_url(re.compile(r"rule="))
+    expect(page.get_by_role("button", name="ローカルルール（CLAUDE.md）")).to_be_focused()
+
+
+def test_description_label(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """説明はペインが扱うファイルと、AI も書き換えることを示す（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 検証
+    expect(_pane(page)).to_contain_text(
+        "ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。"
+    )
+
+
+def test_unreadable_notice_visible(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """CLAUDE.md を読み込めなければ、読み込めない知らせを出す（異常系）。"""
+    # 準備
+    url, root = write_edit_preview(make_item("D-1"))
+    (root / "CLAUDE.md").write_bytes(b"\xff\xfe\x00broken")
+    # 実行
+    open_spa(page, url, RULE_SEARCH)
+    # 検証
+    expect(_pane(page).get_by_role("alert")).to_have_text(
+        "CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。"
+    )
+
+
+def test_blocked_reason_visible(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit
+) -> None:
+    """直前の保存でローカルルールの編集が書き込めなければ、書き込めない理由を出す（異常系）。"""
+    # 準備
+    _open_staged(page, write_edit_preview, make_item, make_edit, "| 対象 | 決まり | 出典 |\n")
+    _block_by_saving(page)
+    # 実行
+    page.get_by_role("button", name="ローカルルール（CLAUDE.md・保存待ちの編集あり）").click()
+    # 検証
+    expect(_pane(page).get_by_role("alert")).to_contain_text("溜めた後に CLAUDE.md が書き換わっています")
+    expect(_pane(page).get_by_text("書き込めない", exact=True)).to_be_visible()
+
+
+def test_discard(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit
+) -> None:
+    """編集を取り消すで保存待ちの編集を除外し、今の CLAUDE.md の本文の表示に戻す（正常系）。"""
+    # 準備
+    root = _open_staged(page, write_edit_preview, make_item, make_edit, "| 対象 | 決まり | 出典 |\n")
+    _block_by_saving(page)
+    page.get_by_role("button", name="ローカルルール（CLAUDE.md・保存待ちの編集あり）").click()
+    # 実行
+    _pane(page).get_by_role("button", name="編集を取り消す").click()
+    # 検証
+    wait_no_saved_edits(page)
+    expect(_pane(page).get_by_role("alert")).to_have_count(0)
+    expect(_pane(page).get_by_role("cell", name="図は左から右へ描く")).to_have_count(0)
+    expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_be_visible()
+    assert read_edits_file(root)["items"] == []
+
+
+def test_edit_initial_value(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """編集を押すと、今の CLAUDE.md の本文を初期値にした本文の入力に切り替える（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 実行
+    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    # 検証
+    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1)
+    expect(_pane(page).get_by_role("button", name="編集", exact=True)).to_have_count(0)
+
+
+def test_edit_initial_value_when_staged(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit
+) -> None:
+    """溜めた本文があれば、それを本文の入力の初期値にする（正常系）。"""
+    # 準備
+    _open_staged(page, write_edit_preview, make_item, make_edit, LOCAL_RULE_R1)
+    page.get_by_role("button", name="ローカルルール（CLAUDE.md・保存待ちの編集あり）").click()
+    # 実行
+    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    # 検証
+    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1_R2)
+
+
+def test_body_shows_staged(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit
+) -> None:
+    """本文の表示は、溜めた本文があればそれを Markdown で描く（正常系）。"""
+    # 準備
+    _open_staged(page, write_edit_preview, make_item, make_edit, LOCAL_RULE_R1)
+    # 実行
+    page.get_by_role("button", name="ローカルルール（CLAUDE.md・保存待ちの編集あり）").click()
+    # 検証
+    expect(_pane(page).get_by_role("cell", name="図は左から右へ描く")).to_be_visible()
+
+
+def test_body_shows_content(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """本文の表示は、溜めた本文が無ければ今の CLAUDE.md の本文を Markdown で描く（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 検証
+    expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_be_visible()
+
+
+def test_empty_label(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """CLAUDE.md が無く、溜めた本文も無ければ、空の表示を出す（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, None)
+    # 検証
+    expect(_pane(page).get_by_text("CLAUDE.md はありません。")).to_be_visible()
+
+
+def test_input_spellcheck(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """本文の入力はスペルチェックをせず、最低 12 行分の高さを持つ（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 実行
+    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    # 検証
+    textarea = _pane(page).get_by_role("textbox", name="ローカルルールの本文")
+    expect(textarea).to_have_attribute("spellcheck", "false")
+    expect(textarea).to_have_attribute("rows", "12")
+
+
+def test_apply(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """適用で入力した本文を保存待ちに溜め、本文の表示に戻す。CLAUDE.md は書き換えない（正常系）。"""
+    # 準備
+    root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
+    # 実行
+    _pane(page).get_by_role("button", name="適用").click()
+    # 検証
+    wait_saved_edit(page, "body", LOCAL_RULE_R1_R2, op="set")
+    expect(_pane(page).get_by_role("textbox")).to_have_count(0)
+    expect(_pane(page).get_by_role("cell", name="図は左から右へ描く")).to_be_visible()
+    expect(_pane(page).get_by_text("保存待ち", exact=True)).to_be_visible()
+    assert (root / "CLAUDE.md").read_text(encoding="utf-8") == LOCAL_RULE_R1
+
+
+def test_apply_without_change(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """入力を変えていなければ、溜めずに本文の表示に戻す（正常系）。"""
+    # 準備
+    root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    # 実行
+    _pane(page).get_by_role("button", name="適用").click()
+    # 検証
+    expect(_pane(page).get_by_role("textbox")).to_have_count(0)
+    expect(_pane(page).get_by_text("保存待ち", exact=True)).to_have_count(0)
+    assert not (root / ".mindstella" / "edits.yaml").exists()
+
+
+def test_cancel(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """キャンセルで入力を捨てて本文の表示に戻す（正常系）。"""
+    # 準備
+    root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
+    # 実行
+    _pane(page).get_by_role("button", name="キャンセル").click()
+    # 検証
+    expect(_pane(page).get_by_role("textbox")).to_have_count(0)
+    expect(_pane(page).get_by_role("cell", name="図は左から右へ描く")).to_have_count(0)
+    assert not (root / ".mindstella" / "edits.yaml").exists()
+
+
+def test_close_with_unapplied_input_dismissed(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem
+) -> None:
+    """適用していない入力があるまま閉じると破棄してよいかを確認し、断ればペインと入力を残す（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
+    _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
+    dialog = page.get_by_role("alertdialog", name="適用していない入力を破棄しますか")
+    # 実行
+    dialog.get_by_role("button", name="キャンセル").click()
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1_R2)
+    expect(page).to_have_url(re.compile(r"rule=1"))
+
+
+def test_close_with_unapplied_input_accepted(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem
+) -> None:
+    """適用していない入力があるまま閉じて破棄すると、入力を捨ててペインを閉じる（正常系）。"""
+    # 準備
+    root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
+    _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
+    dialog = page.get_by_role("alertdialog", name="適用していない入力を破棄しますか")
+    # 実行
+    dialog.get_by_role("button", name="入力を破棄").click()
+    # 検証
+    expect(_pane(page)).to_have_count(0)
+    expect(page).not_to_have_url(re.compile(r"rule="))
+    assert not (root / ".mindstella" / "edits.yaml").exists()
+
+
+def test_reload_with_unapplied_input(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """適用していない入力があるままタブを閉じると、ブラウザの離脱の確認を出す（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("textbox", name="ローカルルールの本文").press_sequentially("| 図 |")
+    # 実行
+    with page.expect_event("dialog") as dialog_info:
+        page.close(run_before_unload=True)
+    # 検証
+    assert dialog_info.value.type == "beforeunload"
+    dialog_info.value.dismiss()

@@ -35,6 +35,7 @@ import type {
   Edits,
   FavoriteInput,
   Favorites,
+  LocalRuleReply,
   PresetCreated,
   PresetInput,
   Problem,
@@ -2839,6 +2840,126 @@ export function useGetSession<TData = Awaited<ReturnType<typeof getSession>>, TE
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getLocalRuleResponse200 = {
+  data: LocalRuleReply
+  status: 200
+}
+
+export type getLocalRuleResponse500 = {
+  data: Problem
+  status: 500
+}
+
+export type getLocalRuleResponseSuccess = (getLocalRuleResponse200) & {
+  headers: Headers;
+};
+export type getLocalRuleResponseError = (getLocalRuleResponse500) & {
+  headers: Headers;
+};
+
+export type getLocalRuleResponse = (getLocalRuleResponseSuccess | getLocalRuleResponseError)
+
+export const getGetLocalRuleUrl = () => {
+
+
+
+
+  return `/api/local-rule`
+}
+
+/**
+ * @summary ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
+ */
+export const getLocalRule = async ( options?: Parameters<typeof apiClient>[1]): Promise<getLocalRuleResponse> => {
+
+  return apiClient<getLocalRuleResponse>(getGetLocalRuleUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLocalRuleQueryKey = () => {
+    return [
+    `/api/local-rule`
+    ] as const;
+    }
+
+
+export const getGetLocalRuleQueryOptions = <TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLocalRuleQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLocalRule>>> = ({ signal }) => getLocalRule({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLocalRuleQueryResult = NonNullable<Awaited<ReturnType<typeof getLocalRule>>>
+export type GetLocalRuleQueryError = Problem
+
+
+export function useGetLocalRule<TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLocalRule>>,
+          TError,
+          Awaited<ReturnType<typeof getLocalRule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLocalRule<TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLocalRule>>,
+          TError,
+          Awaited<ReturnType<typeof getLocalRule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLocalRule<TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
+ */
+
+export function useGetLocalRule<TData = Awaited<ReturnType<typeof getLocalRule>>, TError = Problem>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLocalRule>>, TError, TData>>, request?: SecondParameter<typeof apiClient>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLocalRuleQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

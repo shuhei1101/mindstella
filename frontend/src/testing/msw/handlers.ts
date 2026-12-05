@@ -23,6 +23,15 @@ export const RECORDS = {
   favorites: [],
 };
 
+/** ローカルルール（ワークスペースの直下の CLAUDE.md）の本文 */
+export const LOCAL_RULE = `# ローカルルール
+
+| 対象 | 決まり | 出典 |
+| --- | --- | --- |
+| 図 | 図は左から右へ描く | S-1 |
+| 資料 | 出典の無い数字は資料に入れない | D-1 |
+`;
+
 export const handlers = [
   http.get("*/api/records", () => HttpResponse.json(RECORDS)),
   http.get("*/api/comments", () => HttpResponse.json({ items: [{ id: "C-1" }, { id: "C-2" }], drafts: [] })),
@@ -34,7 +43,7 @@ export const handlers = [
   }),
   http.post("*/api/edits", () => HttpResponse.json({ id: "E-1", target: "D-1", count: 1 }, { status: 201 })),
   http.delete("*/api/edits/:id", ({ params }) => HttpResponse.json({ removed: [params["id"]], count: 0 })),
-  http.post("*/api/edits/save", () => HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [] })),
+  http.post("*/api/edits/save", () => HttpResponse.json({ set: "V-1", at: "2026-11-04T02:21:00+00:00", added: [], changed: [], removed: [], settings: [], local_rule: false })),
   http.post("*/api/comments", () => HttpResponse.json({ id: "C-3", created: "2026-11-04T02:21:00+00:00", count: 3 }, { status: 201 })),
   http.patch("*/api/comments/:id", async ({ params, request }) => HttpResponse.json({ id: params["id"], body: "", loc: null, ...((await request.json()) as object) })),
   http.delete("*/api/comments/:id", ({ params }) => HttpResponse.json({ id: params["id"], target: null, loc: null, thread: null, body: "", created: "2026-11-04T02:21:00+00:00", count: 1 })),
@@ -44,5 +53,6 @@ export const handlers = [
   http.post("*/api/threads/:id/seen", ({ params }) => HttpResponse.json({ id: params["id"], seen: [] })),
   http.get("*/api/session", () => HttpResponse.json({ status: "running", last_error: null, waiting: 0, warnings: [] })),
   http.post("*/api/session/restart", () => HttpResponse.json({ status: "restarting", warnings: [] }, { status: 202 })),
+  http.get("*/api/local-rule", () => HttpResponse.json({ content: LOCAL_RULE })),
   http.put("*/api/config/display", async ({ request }) => HttpResponse.json({ display: await request.json() })),
 ];

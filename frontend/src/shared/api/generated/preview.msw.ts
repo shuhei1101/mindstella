@@ -38,6 +38,7 @@ import type {
   FavoriteInput,
   Favorites,
   Loc,
+  LocalRuleReply,
   PresetCreated,
   PresetInput,
   Records,
@@ -72,7 +73,7 @@ export const getAddEditResponseMock = (overrideResponse: Partial<Extract<EditRep
 
 export const getCancelEditResponseMock = (overrideResponse: Partial<Extract<CancelEdit200, object>> = {}): CancelEdit200 => ({removed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), count: faker.number.int(), ...overrideResponse})
 
-export const getSaveEditsResponseMock = (overrideResponse: Partial<Extract<SaveReply, object>> = {}): SaveReply => ({set: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), at: faker.string.alpha({length: {min: 10, max: 20}}), added: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({temp: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.alpha({length: {min: 10, max: 20}})})), changed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), removed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), settings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), ...overrideResponse})
+export const getSaveEditsResponseMock = (overrideResponse: Partial<Extract<SaveReply, object>> = {}): SaveReply => ({set: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), at: faker.string.alpha({length: {min: 10, max: 20}}), added: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({temp: faker.string.alpha({length: {min: 10, max: 20}}), id: faker.string.alpha({length: {min: 10, max: 20}})})), changed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), removed: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), settings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), local_rule: faker.datatype.boolean(), ...overrideResponse})
 
 export const getGetThreadsResponseMock = (overrideResponse: Partial<Extract<Threads, object>> = {}): Threads => ({threads: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({id: faker.string.alpha({length: {min: 10, max: 20}}), status: faker.helpers.arrayElement(['open','closed'] as const), posts: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => ({seen: faker.datatype.boolean()}))})), ...overrideResponse})
 
@@ -107,6 +108,8 @@ export const getPostTranscriptionResponseMock = (overrideResponse: Partial<Extra
 export const getSendNowResponseMock = (overrideResponse: Partial<Extract<SendNowReply, object>> = {}): SendNowReply => ({sent: faker.string.alpha({length: {min: 10, max: 20}}), thread: faker.string.alpha({length: {min: 10, max: 20}}), post: faker.string.alpha({length: {min: 10, max: 20}}), entered: faker.datatype.boolean(), ...overrideResponse})
 
 export const getGetSessionResponseMock = (overrideResponse: Partial<Extract<SessionStatusReply, object>> = {}): SessionStatusReply => ({status: faker.helpers.arrayElement(['none','running','stopping','restarting','stopped','crashed'] as const), last_error: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), waiting: faker.number.int(), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), specified_account: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), closed: faker.datatype.boolean(), ...overrideResponse})
+
+export const getGetLocalRuleResponseMock = (overrideResponse: Partial<Extract<LocalRuleReply, object>> = {}): LocalRuleReply => ({content: faker.helpers.arrayElement([faker.string.alpha({length: {min: 10, max: 20}}), null]), ...overrideResponse})
 
 export const getPostSessionRestartResponseMock = (overrideResponse: Partial<Extract<SessionRestartReply, object>> = {}): SessionRestartReply => ({status: faker.helpers.arrayElement(['restarting'] as const), warnings: Array.from({ length: faker.number.int({min: 1, max: 10}) }, (_, i) => i + 1).map(() => (faker.string.alpha({length: {min: 10, max: 20}}))), ...overrideResponse})
 
@@ -363,6 +366,18 @@ export const getGetSessionMockHandler = (overrideResponse?: SessionStatusReply |
   }, options)
 }
 
+export const getGetLocalRuleMockHandler = (overrideResponse?: LocalRuleReply | ((info: Parameters<HttpResponseResolver>[0]) => Promise<LocalRuleReply> | LocalRuleReply), options?: RequestHandlerOptions) => {
+  return http.get('*/api/local-rule', async (info: Parameters<HttpResponseResolver>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetLocalRuleResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
 export const getPostSessionRestartMockHandler = (overrideResponse?: SessionRestartReply | ((info: Parameters<HttpResponseResolver<PathParams, SessionRestartRequest>>[0]) => Promise<SessionRestartReply> | SessionRestartReply), options?: RequestHandlerOptions) => {
   return http.post<PathParams, SessionRestartRequest>('*/api/session/restart', async (info: Parameters<HttpResponseResolver<PathParams, SessionRestartRequest>>[0]) => {
 
@@ -408,6 +423,7 @@ export const getMindstellaPreviewMock = () => [
   getPostTranscriptionMockHandler(),
   getSendNowMockHandler(),
   getGetSessionMockHandler(),
+  getGetLocalRuleMockHandler(),
   getPostSessionRestartMockHandler(),
   getPostReopenMockHandler()
 ]

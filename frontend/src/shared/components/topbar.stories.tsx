@@ -172,6 +172,23 @@ export const CommentsUnreadNarrow: Story = {
 /** 表示の設定のパネルを開いている。表示の設定のボタンを枠と面で選んだ確認した目にし、コメントのボタンは選んでいない確認した目のまま */
 export const SettingsOpen: Story = { args: { comments: true, commentCount: 3, settingsOpen: true } };
 
+/** ローカルルールのボタンを出す。押すと右のペインに CLAUDE.md を開く */
+export const Rule: Story = { args: { comments: true, commentCount: 3, onToggleRule: fn() } };
+
+/** ローカルルールのペインを開き、保存待ちの編集がある。ボタンを選んだ見た目にし、右上に点を重ねる */
+export const RuleStagedOpen: Story = { args: { comments: true, commentCount: 3, onToggleRule: fn(), ruleOpen: true, ruleStaged: true } };
+
+/** 幅 390px でローカルルールのボタンと保存待ちの編集がある。ボタンを 390px の中に収める */
+export const RuleNarrow: Story = {
+  args: { comments: true, commentCount: 3, pending: true, pendingCount: 1, onToggleRule: fn(), ruleStaged: true },
+  parameters: {
+    viewport: {
+      options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } },
+    },
+  },
+  globals: { viewport: { value: "narrow", isRotated: false } },
+};
+
 /** 表示の設定でタスクと資料を除外した。タブのバーからその 2 つを除外し、概要は残す */
 export const KindsHidden: Story = {
   args: {

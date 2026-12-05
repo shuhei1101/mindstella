@@ -1,0 +1,39 @@
+id: MOD-797-2
+title: プレビュー / local-rule-panel
+lead: 画面設計『ローカルルールのペイン』の外枠を描く。詳細パネルと同じ場所・幅の右のペインに、見出し・保存待ちのマーカー・閉じるボタンと、読み込めない知らせ・本文の区画を並べる。
+components:
+  - name: LocalRulePanel
+    title: ローカルルールのペイン
+    kind: 画面
+    usecase: 画面でローカルルールを編集する
+    summary: '`useLocalRule`（モジュール構成『use-local-rule』）の値でペインを描く。幅は詳細パネルと同じ `usePanelWidthStore` の `detailWidth` を `DETAIL_PANEL_WIDTH` の範囲に収めた値で、幅の区切り（`PanelResizer`）が書き換える。開いたときに見出しへフォーカスを移し（`preventScroll`）、`usePanelFrontStore` で前に出す。幅 1023px 以下では画面全体に重ねる。読み込み中は本文の区画を描かず、読み込めなければ知らせ（`role="alert"`）を描き、読み込めたら `LocalRuleField` を描く。`LocalRuleField` の `onDirtyChange` で適用していない入力があるかを持ち、ある間は `useBlocker` で `rule` の無い URL への移動（閉じる・項目を開く・戻る）を止めて `useConfirmDialog`（モジュール構成『confirm-dialog』）で「適用していない入力を破棄しますか」（確定のボタンは「入力を破棄」・`destructive`）を確認し、確定なら移る。同じ間、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す。閉じるボタンで閉じたときは、ペインが外れた後にトップバーのローカルルールのボタンへフォーカスを戻す'
+    refs:
+      - SCR-797-1#
+    props:
+      - name: onClose
+        type: () => void
+        required: true
+        description: 閉じるボタンを押したとき（呼ぶ側が URL の `rule` を外す）
+    unit_tests:
+      - name: test_local_rule_panel
+        case: 正常
+        summary: CLAUDE.md の本文を描き、見出しへフォーカスを移す
+        condition: '`GET /api/local-rule` が R1 の表を返す'
+        mock: MSW
+        expected: 見出し「CLAUDE.md」にフォーカスがあり、R1 の表が描かれる
+      - name: test_local_rule_panel_when_failed
+        case: 異常
+        summary: 読み込めなければ知らせを出す
+        condition: '`GET /api/local-rule` が 500 を返す'
+        mock: MSW
+        expected: '`role="alert"` に「CLAUDE.md を読み込めませんでした。」が出て、編集ボタンが無い'
+      - name: test_local_rule_panel_when_close
+        case: 正常
+        summary: 閉じるボタンで onClose を呼ぶ
+        condition: 閉じるボタンを押す
+        mock: MSW
+        expected: '`onClose` が 1 回呼ばれる'
+    container: frontend/src/features/settings/local-rule/local-rule-panel.tsx
+notes:
+  単体テスト: 同じフォルダの `local-rule-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+visibility: internal

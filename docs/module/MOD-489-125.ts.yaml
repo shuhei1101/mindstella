@@ -41,4 +41,5 @@ functions:
     container: frontend/src/shared/hooks/preview-queries.ts
 notes:
   単体テスト: 同じフォルダの `preview-queries.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  ローカルルール: '`localRuleQuery`（orval で生成した `getGetLocalRuleQueryOptions`）を足す。ローカルルールのペインを開いたときだけ取得するため、`previewQueries` の先読みには入れず、`invalidatePreview` は 4 つと一緒に `localRuleQuery` の queryKey も再読み込みする（書き換えの通知と保存の後に CLAUDE.md の本文を取り直す）。単体テスト `test_invalidate_preview` の期待を 5 つの queryKey にする'
 visibility: internal

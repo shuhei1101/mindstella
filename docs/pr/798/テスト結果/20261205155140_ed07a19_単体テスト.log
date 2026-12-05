@@ -1,0 +1,123 @@
+# 単体テスト（Red。fail は実装が無いことによるものだけ）
+# commit: ed07a19
+# 実行日時: 2026-12-05 15:51:40 JST
+
+## 実装の前から pass したテスト
+
+- tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[setting]: edits.py の setting の key の確認（EDITABLE_KEYS に無い key を EditInvalidError にする。plugins/mindstella/skills/mindmap/scripts/edits.py の 557 行目）。develop から既にある振る舞い
+- フロントの local_rule_panel・local_rule_panel_when_failed・local_rule_panel_when_close・local_rule_field の 4 件・use_local_rule の 3 件・topbar_when_rule・pending_edits_panel_when_local_rule・normalize_search_when_rule・use_preview_search_when_set_rule・preview_shell_when_rule: モックの作成の工程で入れた画面のコード（local-rule-panel.tsx・local-rule-field.tsx・use-local-rule.ts・topbar.tsx の RuleButton・pending-edits-panel.tsx の describeTarget・preview-search.ts の rule・use-preview-search.ts の setRule・preview-shell.tsx）。commit f1b349ef・f655f23c・c945cd0c
+
+## 単体テスト（バック）
+
+$ pytest tests/unit
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-local-rules-and-item-close
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 2060 items / 1 error
+
+==================================== ERRORS ====================================
+____________ ERROR collecting tests/unit/scripts/test_local_rule.py ____________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-local-rules-and-item-close/tests/unit/scripts/test_local_rule.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_local_rule.py:10: in <module>
+    import local_rule
+E   ModuleNotFoundError: No module named 'local_rule'
+=========================== short test summary info ============================
+ERROR tests/unit/scripts/test_local_rule.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+=============================== 1 error in 6.13s ===============================
+exit=2
+
+# 収集のエラー（local_rule.py が無い）で中断したため、残りのテストの結果を次で確かめた
+$ TMPDIR=/tmp/mindstella-798-pytest pytest tests/unit --continue-on-collection-errors
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule - erro...
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_reverted
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[key]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[value]
+FAILED tests/unit/scripts/test_edits.py::test_add_edit_when_local_rule_invalid[item_remove]
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule - er...
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule_with_ai_pending
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule_with_items
+FAILED tests/unit/scripts/test_edits.py::test_save_edits_when_local_rule_changed
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_with_local_rule[add]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_with_local_rule[rewrite]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_with_local_rule[remove]
+FAILED tests/unit/scripts/test_serve.py::test_local_rule_response[exists] - A...
+FAILED tests/unit/scripts/test_serve.py::test_local_rule_response[missing] - ...
+FAILED tests/unit/scripts/test_serve.py::test_local_rule_response_when_unreadable
+FAILED tests/unit/scripts/test_store.py::test_save_batch_with_local_rule - Ty...
+FAILED tests/unit/scripts/test_store.py::test_save_batch_when_local_rule_write_failed
+ERROR tests/unit/scripts/test_local_rule.py
+======= 17 failed, 2042 passed, 1 skipped, 5 warnings, 1 error in 35.72s =======
+exit=1
+
+# fail と error の理由（E の行を集計）
+      5 E errors.ItemNotFoundError: 項目がありません: local-rule
+      5 E errors.EditNotFoundError: 項目がありません: local-rule
+      3 E errors.EditsBlockedError: 1 件の編集を書き込めないため、何も保存していません。
+      3 E AttributeError: module 'serve' has no attribute 'local_rule_response'
+      2 E TypeError: BatchChange.__init__() got an unexpected keyword argument 'local_rule'
+      1 E Use -v to get more diff
+      1 E ModuleNotFoundError: No module named 'local_rule'
+      1 E At index 0 diff: ('E-1', 'missing') != ('E-1', 'changed')
+      1 E AssertionError: assert [('E-1', 'missing')] == [('E-1', 'changed')]
+      1 E AssertionError: assert 'changes.yaml:-|config.yaml:1796453422291537230:68|decisions.yaml:1796453422291537230:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-' != 'changes.yaml:-|config.yaml:1796453422291537230:68|decisions.yaml:1796453422291537230:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-'
+      1 E AssertionError: assert 'changes.yaml:-|config.yaml:1796453422263536471:68|decisions.yaml:1796453422263536471:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-' != 'changes.yaml:-|config.yaml:1796453422263536471:68|decisions.yaml:1796453422263536471:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-'
+      1 E AssertionError: assert 'changes.yaml:-|config.yaml:1796453422223535387:68|decisions.yaml:1796453422223535387:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-' != 'changes.yaml:-|config.yaml:1796453422223535387:68|decisions.yaml:1796453422223535387:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-'
+
+## 単体テスト（フロント）
+
+$ npx vitest run
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/preview-queries.test.ts > invalidatePreview > invalidate_preview
+AssertionError: expected [ [ '/api/records' ], …(3) ] to deeply equal [ [ '/api/records' ], …(4) ]
+
+- Expected
++ Received
+
+@@ -9,9 +9,6 @@
+      "/api/edits",
+    ],
+    [
+      "/api/threads",
+    ],
+-   [
+-     "/api/local-rule",
+-   ],
+  ]
+
+ ❯ frontend/src/shared/hooks/preview-queries.test.ts:24:73
+     22|     await invalidatePreview(queryClient);
+     23|     // 検証
+     24|     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)…
+       |                                                                         ^
+     25|   });
+     26| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 137 passed (138)
+      Tests  1 failed | 973 passed (974)
+   Start at  15:50:44
+   Duration  42.26s (environment 40%, tests 32%, import 14%, setup 9%, transform 4%, worker 1%)
+
+exit=1
+
+## lint（追加・変更したテストコード）
+
+$ ruff check tests/unit/scripts/test_local_rule.py tests/unit/scripts/test_edits.py tests/unit/scripts/test_serve.py tests/unit/scripts/test_store.py
+All checks passed!
+$ npm run typecheck
+（違反なし）
+$ npx eslint {変更したテストファイル}
+（違反なし）

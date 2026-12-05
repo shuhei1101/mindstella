@@ -84,6 +84,33 @@ flows:
       - '`changes.yaml` のまとまりが新しい順に V-2（「画面からの編集」・`changed: [D-1]`）・V-1（「まとめる前の AI の書き換え」・`changed: [T-1]`）で、`pending` が空'
       - T-1 の変更履歴の最後の回の `by` が `ai` のまま
     test: test_normal_when_ai_pending
+  - name: 正常系（ローカルルール）
+    summary: ローカルルールの編集を CLAUDE.md に書き込み、書き換えのまとまりと変更履歴には記録しない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 直下の CLAUDE.md に決まり R1・R2 の表を持ち、まだまとめていない変更が無いワークスペース
+        notes: 保存待ちの編集は E-1（`local-rule` の `body` を R1・R3 の表）だけ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/edits/save
+        participant WS as ワークスペース
+
+        クライアント->>IF: POST
+        IF-->>WS: CLAUDE.md と edits.yaml を参照する
+        IF->>IF: CLAUDE.md の今の本文が E-1 の before と同じ
+        IF->>WS: CLAUDE.md を書き、edits.yaml を空にする
+        IF-->>クライアント: 200、set は null・local_rule は true
+      ```
+    expected:
+      - ステータスが 200 で、`set` が `null`、`local_rule` が `true`、`changed` が空
+      - CLAUDE.md が E-1 の `value`（R1・R3 の表）と一字一句同じ
+      - '`changes.yaml` のまとまりが増えず、`.mindstella/rules.yaml` と全てのワークスペースに共通の決まりのファイルの中身が保存する前と同じ'
+      - '`edits.yaml` の編集が 0 件'
+    test: test_normal_when_local_rule
   - name: 異常系（保存待ちが空・400）
     summary: 保存待ちの編集が 0 件なら何もしない
     setup:
@@ -216,9 +243,34 @@ flows:
       - ステータスが 500 で、`detail` が `edits.yaml` のパスを含み、トレースバックを含まない
       - '`decisions.yaml`・`changes.yaml`・`edits.yaml` の中身が保存する前と同じ'
     test: test_error_when_write_fails
+  - name: 異常系（CLAUDE.md が書き換わった・409）
+    summary: 溜めた後に CLAUDE.md が書き換わっていれば、どの編集も当てない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動して `preview_url` を呼び出し、返却された URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 直下の CLAUDE.md に決まり R1 の表を持ち、検討事項 D-1 と、保存待ちの編集 E-1（`local-rule` の `body`）・E-2（D-1 の `answer`）を持つワークスペース
+        notes: 溜めた後に CLAUDE.md の表へ R2 の行を追記する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/edits/save
+        participant WS as ワークスペース
+
+        クライアント->>IF: POST
+        IF-->>WS: CLAUDE.md を参照する
+        IF->>IF: E-1 の before と違う
+        IF-->>クライアント: 409、blocked は E-1（changed）
+      ```
+    expected:
+      - 'ステータスが 409 で、`blocked` が `[{id: E-1, reason: changed, ...}]` の 1 件'
+      - CLAUDE.md が R1・R2 の表のままで、D-1 と `changes.yaml` が保存する前のまま
+      - '`edits.yaml` に E-1・E-2 が残る'
+    test: test_error_when_local_rule_changed
 lead: 保存待ちのパネルの「まとめて保存する」で、`edits.yaml` の編集を全て 1 回で項目と設定に当て、編集した人を利用者にして 1 つの書き換えのまとまりにする。1 件でも書き込めない編集があれば何も書かず、書き込めない編集と理由を全て返す。
 idempotent: false
-side_effects: 項目の YAML・本文・`config.yaml`・`changes.yaml` を書き換え、`edits.yaml` の編集を空にする。どれも一時ファイルから `os.replace` で置き換え、`edits.yaml` を最後に書く
+side_effects: 項目の YAML・本文・`config.yaml`・`changes.yaml`・ワークスペースの直下の CLAUDE.md を書き換え、`edits.yaml` の編集を空にする。どれも一時ファイルから `os.replace` で置き換え、`edits.yaml` を最後に書く
 callers:
   - IF-489-70#
 request:
@@ -237,9 +289,13 @@ request:
     constraints: 付いていれば『プレビューの配信』の制約「送信元の確認」に合うもの
 response:
   - name: set
-    type: str
-    description: 利用者の編集をまとめた書き換えのまとまりの ID
+    type: str | None
+    description: 利用者の編集をまとめた書き換えのまとまりの ID。保存した編集が `local-rule` だけのときは `null`
     example: V-4
+  - name: local_rule
+    type: bool
+    description: ワークスペースの直下の CLAUDE.md を書いたか
+    example: 'true'
   - name: at
     type: str
     description: 保存した日時（UTC のタイムゾーン付き ISO 8601、秒まで）
@@ -275,22 +331,24 @@ status_codes:
     condition: ワークスペースの YAML（`edits.yaml`・`changes.yaml` を含む）がスキーマに合わないか YAML として読めない、または `config.yaml` が無くなった
     notes: 何も書かない。`detail` は『記録の取得』の 422 と同じ構造
   - code: '500'
-    condition: 項目の YAML・本文・`config.yaml`・`changes.yaml`・`edits.yaml` のどれかを書けない（権限が無い など）
+    condition: 項目の YAML・本文・`config.yaml`・CLAUDE.md・`changes.yaml`・`edits.yaml` のどれかを書けない（権限が無い など）
     notes: '`detail` に書けなかったパスと理由。書いたファイルを前の中身に書き戻し（前に無かったファイルは削除）、全て前のままにする'
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。409 だけ `blocked` を追加する
 constraints:
   - item: 書き込めない編集
-    constraint: '当てる前に全ての編集を確かめ、当たったものを全て `blocked` に載せる。`reason` は次のどれか。`changed`: 項目の今の `updated` が編集の `base` と違う（溜めた後に AI がその項目を書き換えた）か、設定の今の値が `before` と違う。`missing`: 編集する項目が無くなった。`referenced`: 削除する項目をほかの項目が指している（同じ保存で指す側も削除するか、参照を外すときは当たらない。`refs` に指している項目の ID。project-index の `delete_docs` が参照されている項目の削除を断るのと同じ確かめ）。`invalid`: 当てた後の項目・設定がスキーマ・検討事項の案と状態の決まり・参照の指す先に合わない（`detail` に合わないキーと理由。合わない箇所を引き起こした編集の ID に紐づける）'
+    constraint: '当てる前に全ての編集を確かめ、当たったものを全て `blocked` に載せる。`reason` は次のどれか。`changed`: 項目の今の `updated` が編集の `base` と違う（溜めた後に AI がその項目を書き換えた）か、設定の今の値が `before` と違うか、`local-rule` の今の CLAUDE.md の本文（ファイルが無ければ `null`）が `before` と違う（溜めた後に AI か利用者が CLAUDE.md を書き換えた）。`missing`: 編集する項目が無くなった。`referenced`: 削除する項目をほかの項目が指している（同じ保存で指す側も削除するか、参照を外すときは当たらない。`refs` に指している項目の ID。project-index の `delete_docs` が参照されている項目の削除を断るのと同じ確かめ）。`invalid`: 当てた後の項目・設定がスキーマ・検討事項の案と状態の決まり・参照の指す先に合わない（`detail` に合わないキーと理由。合わない箇所を引き起こした編集の ID に紐づける）'
   - item: 適用する順
     constraint: 設定（`setting`）→ 項目の追加（`item-add`、仮の ID の連番の順）→ キー・案・採用（`set`・`option-*`・`adopt`、溜めた順）→ 項目の削除（`item-remove`）の順に、削除を溜めた項目へのほかの編集は当てずに捨てて（書き込めない編集の確かめもしない）、メモリの上のワークスペースへ当ててから、全ての YAML を 1 回だけ確かめて書く。ID は『ID の採番』と同じ予約から振り、日時・連番・変更履歴の付け方は『変更の検知』の追加・変更・削除の記録と同じで、項目ごとに 1 回分の変更履歴にまとめる。書いた後に変更の検知の前回の中身を今の中身で置き換え、二重に記録させない
+  - item: ローカルルール
+    constraint: '`local-rule` の編集は、ワークスペースの直下の CLAUDE.md を `value` の本文で書く（無ければ作る）。CLAUDE.md は記録の項目ではないため、ID・`history.yaml`・変更履歴・書き換えのまとまりに記録せず、`.mindstella/rules.yaml` と全てのワークスペースに共通の決まりのファイルは書き換えない'
   - item: 参照の置き換え
     constraint: 参照（`related[].to`・`sources`）の値が溜めた追加する項目の仮の ID（`new-{連番}`）なら、振った ID に置き換える
   - item: 編集した人
     constraint: 書いた項目の `history.yaml` の行の `updated_by` と、積んだ変更履歴の `by` を `user` にする。MCP のツールは今どおり `ai` で書く
   - item: 書き換えのまとまり
-    constraint: '当てる前に `changes.yaml` のまだまとめていない変更（`pending`）があれば、それを先に 1 つのまとまりにする（`pending.by` が `ai` なら説明「まとめる前の AI の書き換え」、`external` なら説明「ほかのセッションの書き込み」・`by: external`）。その後、利用者の編集で積んだ変更を説明「画面からの編集」・`by: user` で別の 1 つのまとまりにする（まとまりの中身は『書き換えのまとまり』と同じ）。保存の後の `pending` は空'
+    constraint: '当てる前に `changes.yaml` のまだまとめていない変更（`pending`）があれば、それを先に 1 つのまとまりにする（`pending.by` が `ai` なら説明「まとめる前の AI の書き換え」、`external` なら説明「ほかのセッションの書き込み」・`by: external`）。その後、利用者の編集で積んだ変更を説明「画面からの編集」・`by: user` で別の 1 つのまとまりにする（まとまりの中身は『書き換えのまとまり』と同じ）。保存の後の `pending` は空。保存した編集が `local-rule` だけのときは `changes.yaml` に触れず、まだまとめていない変更もそのまま残す（次の `commit` でまとまる）'
   - item: 書き込む順と戻し方
-    constraint: 項目の YAML・本文・`config.yaml` → `history.yaml` → `changes.yaml` → `edits.yaml`（編集を空にし、`seq`・`new_seq` はそのまま）の順に書く。途中で書けなければ、書いたファイルを前の中身に書き戻して（前に無かったファイルは削除して） 500 を返す
+    constraint: 項目の YAML・本文・`config.yaml`・CLAUDE.md → `history.yaml` → `changes.yaml` → `edits.yaml`（編集を空にし、`seq`・`new_seq` はそのまま）の順に書く。途中で書けなければ、書いたファイルを前の中身に書き戻して（前に無かったファイルは削除して） 500 を返す
   - item: 書き換えの通知
     constraint: 書いた後、今の書き換えの通知（『書き換えの通知』）で開いている画面へ知らせる
   - item: 送信元の確認
@@ -309,5 +367,6 @@ refs:
   - SC-489-29#
   - SC-489-27#
   - SC-489-19#
+  - SC-797-1#
 test_file: tests/integration/server/test_edits_save.py
 visibility: internal
