@@ -1,4 +1,4 @@
-// 切り替えボタン（表示形式の切り替え・スレッドの状態の絞り込み・詳細の本文の切り替え）が共有する確認した目のクラス
+// 切り替えボタン（表示形式の切り替え・スレッドの状態の絞り込み）が共有する見た目のクラス
 
 /** ボタンを 1 つの枠線と `--muted` の面の中につなげて並べる組 */
 export const SEGMENTED_GROUP_CLASS = "inline-flex rounded-control border border-border bg-muted p-0.5";

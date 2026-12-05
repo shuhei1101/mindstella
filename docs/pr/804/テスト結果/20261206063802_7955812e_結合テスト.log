@@ -1,0 +1,31 @@
+# 結合テスト（TL-4。結合テストの実行範囲の表の 4 ファイル。並列数 4）
+# commit: 7955812e
+# 実行日時: 2026-12-06 06:38:02 JST
+# 環境: TMPDIR=/home/shuhei2441/tmp/pytest-804（/tmp/pytest-of-shuhei2441 が root の所有で書き込めないため）。pytest はテストの依存が入った python3.12 の -m pytest で起動
+$ (rc=0; pytest tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_open.py -m "not serial_integration" -n 4 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_detail_fullscreen_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_open.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-detail-tabs-in-header-scroll-per-tab
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+created: 4/4 workers
+4 workers [257 items]
+
+........................................................................ [ 28%]
+........................................................................ [ 56%]
+........................................................................ [ 84%]
+.........................................                                [100%]
+======================= 257 passed in 267.35s (0:04:27) ========================
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-detail-tabs-in-header-scroll-per-tab
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 258 items / 257 deselected / 1 selected
+
+tests/integration/preview/test_spa_open.py .                             [100%]
+
+====================== 1 passed, 257 deselected in 15.35s ======================
+exit=0

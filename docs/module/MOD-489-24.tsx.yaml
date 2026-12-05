@@ -13,7 +13,7 @@ components:
         type: HeaderTabSwitch | null
         required: false
         default: 'null'
-        description: 見出しの切り替えのボタン（`{tab, onTab, comments, commentCount}`）。使用する側が本文の切り替えのタブが外れている読む表示の間だけ渡す。本文（`doc`）・関連（`chain`）・コメント（`comment`。`comments` が偽のときは描かない）のアイコンだけのボタンを並べ、`tab` のボタンを `aria-pressed`、押したら `onTab` を呼ぶ。`commentCount` が 1 以上のときコメントのボタンの右上の内側（`absolute top-0 right-0`）にバッジ（100 以上は `99+`）を重ね、読み上げ名を「コメント（{件数} 件）」にする
+        description: 見出しの切り替えのボタン（`{tab, onTab, comments, commentCount}`）。使用する側が読む表示の間は開いたときから指定し、編集の表示の間は `null` にする。`tab` の型はモジュール構成『prefs-store』の `DetailTab`。本文（`doc`）・関連（`chain`）・コメント（`comment`。`comments` が偽のときは描かない）のアイコンだけのボタンを並べ、`tab` のボタンを `aria-pressed`、押したら `onTab` を呼ぶ。`commentCount` が 1 以上のときコメントのボタンの右上の内側（`absolute top-0 right-0`）にバッジ（100 以上は `99+`）を重ね、読み上げ名を「コメント（{件数} 件）」にする
       - name: sibling
         type: SiblingNavProps | null
         required: false

@@ -1,7 +1,7 @@
 // 詳細の見出し（ID・確認済み・タブの切り替え・戻る・進む・編集・エクスポート・全画面・閉じる）。狭い幅では一覧の並びの位置を省き、閉じるボタン以外を横にスクロールさせる
 import type { ReactNode } from "react";
 
-import type { DetailTab } from "@/features/detail/detail-panel/components/detail-supplements";
+import type { DetailTab } from "@/shared/stores/prefs-store";
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { DocExportControl } from "@/shared/components/doc-export-menu";

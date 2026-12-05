@@ -12,21 +12,6 @@ class NoopResizeObserver {
 }
 globalThis.ResizeObserver ??= NoopResizeObserver;
 
-// jsdom は IntersectionObserver を持たないため、交差を通知しない空の実装を配置する
-class NoopIntersectionObserver {
-  readonly root = null;
-  readonly rootMargin = "";
-  readonly scrollMargin = "";
-  readonly thresholds: readonly number[] = [];
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-  takeRecords(): IntersectionObserverEntry[] {
-    return [];
-  }
-}
-globalThis.IntersectionObserver ??= NoopIntersectionObserver;
-
 // `// @vitest-environment node` のテスト（DOM を使用しない）では、DOM の空の実装を配置しない
 const hasDom = typeof window !== "undefined";
 

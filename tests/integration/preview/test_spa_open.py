@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import pytest
 import yaml
 
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import Locator, Page, Route, expect
 from preview_fixture_types import BODY_WITH_DIAGRAM, StartVoicePreview, WritePreview, WriteReviewPreview
 from preview_embedded_files_helpers import CLIP_MP4, EMBEDDED_FILES_BODY, put_embedded_files
 from preview_spa_helpers import SPA_CONTENT_SELECTOR, SPA_RENDER_TIMEOUT_MS, open_spa, press_comment_add, spa_url, watch_console
@@ -88,6 +88,11 @@ NEW_DECISION = {
     "status": "未決定",
     "options": [{"key": "A", "content": "案 A"}],
 }
+
+
+def _header_tab(panel: Locator, name: str) -> Locator:
+    """詳細の見出しの切り替えのボタン（本文・関連・コメント）のうち、読み上げの名前が name で始まるものを返却する。"""
+    return panel.get_by_role("group", name="詳細の表示").get_by_role("button", name=re.compile(f"^{name}"))
 
 
 def test_normal(
@@ -710,7 +715,7 @@ def test_normal_when_comment_sent(page: Page, write_review_preview: WriteReviewP
     field.press("Control+Enter")
     # 検証
     expect(panel.locator(".md mark.mdmark-comment-mark")).to_have_text("二行目の文")
-    panel.get_by_role("tab", name="コメント").click()
+    _header_tab(panel, "コメント").click()
     expect(panel.locator("li[data-comment]")).to_have_count(1)
     expect(panel.locator("li[data-comment]")).to_contain_text("本文")
     expect(page.locator(COMMENTS_BUTTON)).to_have_attribute("aria-label", "コメント（レビュー中 1 件）")

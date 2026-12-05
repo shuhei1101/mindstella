@@ -6,14 +6,14 @@ components:
     title: 詳細パネル
     kind: 画面
     usecase: 項目の詳細を読む
-    summary: 画面設計『詳細パネル.tsx』の要素と操作を描く。`DetailContent`（詳細の全画面も使う）は、部品『差分のミニマップ』の中（本文のスクロール領域）に `DetailSupplements` を描き、状態・タイトルから本文までを `main`、リンクと関係する項目を `supplements`、`DetailReviewComments` を `comments`（配る書き出しでは null）に渡す。選んでいるタブは `useState` で持ち、項目の `id` が変わったら `main` に戻す。関係する項目の `see_also` の見出しは「関連する項目」（会話ログは「更新した項目」）にする。`DetailSupplements` の `tablistRef` で受けた本文の切り替えのタブの要素を、本文のスクロール領域を root にした `IntersectionObserver` で見張り、タブの下端が領域の上端より上にある間（`tabsOut`）だけ、読む表示のとき `DetailHeader` の `tabSwitch` に今のタブ・タブを選ぶ関数・コメントのタブを出すか（配る書き出しでは偽）・件数を指定する。本文の部品『本文の描き分け』は右側の目次（`sideToc`）をオンにして描く。`DetailComments` を差分のミニマップの後（パネルの下端）に描き、`DetailComments` の `scroller` に本文のスクロール領域の要素を返す関数を渡す。差分の表示をしていないときはタグの行の部品『タグの並び』に `onSelect` を渡し、押したタグを後ろの画面の `useScreenFilters` の `addTag`（後ろの画面が概要のときは項目の種類を添える）へ渡す。幅は『panel-width-store』の `currentDetailWidth(state)` を `clampWidth(幅, DETAIL_PANEL_WIDTH.min, detailPanelMax(表示の幅))` で収めた値（表示の幅は『use-viewport-width』の `useViewportWidth()`。窓の幅が変わると上限と幅も追従する）にし、左端に部品『幅の区切り』（`side=left`）を描いて `onChange` で `setDetailWidth`、`onCommit` で `commitDetailWidth` を呼ぶ。`aside` の `onPointerDownCapture`・`onFocusCapture` と幅の区切りの `onChange` で『panel-front-store』の `bringToFront("detail")` を呼び、開いたときと項目の `id` が変わったときにも `useEffect`（依存は `id`）で呼ぶ（開く経路は左のパネルと同じく URL の search で、ハンドラが 1 つではないため）
+    summary: 画面設計『詳細パネル.tsx』の要素と操作を描く。`DetailContent`（詳細の全画面も使う）は、部品『差分のミニマップ』の中（本文のスクロール領域）に `DetailSupplements` を描き、状態・タイトルから本文までを `main`、リンクと関係する項目を `supplements`、`DetailReviewComments` を `comments`（配る書き出しでは null）に渡す。選んでいるタブは props の `selection` から求める（『タブの選択』の注記）。関係する項目の `see_also` の見出しは「関連する項目」（会話ログは「更新した項目」）にする。読む表示の間は開いたときから `DetailHeader` の `tabSwitch` に今のタブ・タブを選ぶ関数・コメントのボタンを出すか（配る書き出しでは偽）・件数を指定し、編集の表示の間は `null` にする。タブの並びの要素を見張る `IntersectionObserver` は持たない。本文の部品『本文の描き分け』は右側の目次（`sideToc`）をオンにして描く。`DetailComments` を差分のミニマップの後（パネルの下端）に描き、`DetailComments` の `scroller` に本文のスクロール領域の要素を返す関数を渡す。差分の表示をしていないときはタグの行の部品『タグの並び』に `onSelect` を渡し、押したタグを後ろの画面の `useScreenFilters` の `addTag`（後ろの画面が概要のときは項目の種類を添える）へ渡す。幅は『panel-width-store』の `currentDetailWidth(state)` を `clampWidth(幅, DETAIL_PANEL_WIDTH.min, detailPanelMax(表示の幅))` で収めた値（表示の幅は『use-viewport-width』の `useViewportWidth()`。窓の幅が変わると上限と幅も追従する）にし、左端に部品『幅の区切り』（`side=left`）を描いて `onChange` で `setDetailWidth`、`onCommit` で `commitDetailWidth` を呼ぶ。`aside` の `onPointerDownCapture`・`onFocusCapture` と幅の区切りの `onChange` で『panel-front-store』の `bringToFront("detail")` を呼び、開いたときと項目の `id` が変わったときにも `useEffect`（依存は `id`）で呼ぶ（開く経路は左のパネルと同じく URL の search で、ハンドラが 1 つではないため）
     refs:
       - SCR-489-32#
     unit_tests:
       - name: test_detail_panel_when_body_scroll_saved
         case: 正常
         summary: 本文のスクロール位置へ戻す
-        condition: 項目の位置が保存領域にある
+        condition: 項目の本文のタブ（`main`）の位置が保存領域にある
         mock: MSW
         expected: 本文のスクロール領域がその位置に戻る
       - name: test_detail_panel
@@ -42,10 +42,10 @@ components:
         expected: 下端に部品『DetailComments』があり、本文のスクロール領域（「詳細の本文」）の外にある。「レビュー中のコメント」の見出しは本文のスクロール領域の中にある
       - name: test_detail_panel_when_header_tabs
         case: 正常
-        summary: 本文の切り替えのタブが外れたら見出しに切り替えのボタンを出す
-        condition: 'サーバーの配信で長い本文の D-1 を開き、`IntersectionObserver` の役でタブが領域の上へ外れたことを通知し、見出しの「コメント」を押す。`parametrize`: 読む表示 / 編集の表示'
-        mock: MSW・`IntersectionObserver` の役
-        expected: 見出しに「本文」「関連」「コメント」があり、押した後に「コメント」のタブが選ばれ、search が変わらない / 切り替えのボタンが無い。どちらも「コメントの一覧を開く」のボタンが無い
+        summary: 開いたときから見出しに切り替えのボタンを出す
+        condition: '`selection`・`onSelectTab` を `useState` で持つ包みで、サーバーの配信で D-1 を開き、見出しの「コメント」を押す。`parametrize`: 読む表示 / 編集の表示'
+        mock: MSW
+        expected: 開いた直後から見出しに「本文」「関連」「コメント」があり「本文」が `aria-pressed`。押した後に「コメント」が `aria-pressed` で、本文のスクロール領域に「レビュー中のコメント」があり、search が変わらない。`role="tab"` が無い / 切り替えのボタンが無い。どちらも「コメントの一覧を開く」のボタンが無い
       - name: test_detail_panel_when_width_saved
         case: 正常
         summary: ワークスペースごとのキーに残した幅で開く
@@ -54,16 +54,10 @@ components:
         expected: 詳細パネルの幅が 880px（読み書きのキーは `workspaceKey(PANEL_WIDTH_KEY)`）
       - name: test_detail_panel_when_tabs
         case: 正常
-        summary: タブで関連とコメントへ切り替え、項目を移ると本文に戻る
-        condition: サーバーの配信で `id=A-9` を開き、「関連」を押し、関係する項目の D-8 を押す
+        summary: 見出しのボタンで関連へ切り替え、項目を移ると本文に戻る
+        condition: '`selection`・`onSelectTab` を `useState` で持つ包みで、サーバーの配信で `id=A-9` を開き、見出しの「関連」を押し、関係する項目の D-8 を押す'
         mock: MSW
-        expected: 「関連」のパネルに「関連する項目」の見出しがあり、D-8 へ移ると「本文」が選ばれている
-      - name: test_detail_panel_when_toc
-        case: 正常
-        summary: 目次から見出しへ移る
-        condition: 見出しを持つ資料で「関連」を選んだ後、「本文の目次」から「保存先」を押す
-        mock: MSW
-        expected: 「本文」が選ばれ、search の `h` が「保存先」の `slug` で、履歴の数が変わらない
+        expected: 本文のスクロール領域に「関連する項目」の見出しがあり、D-8 へ移ると見出しの「本文」が `aria-pressed`
       - name: test_detail_panel_when_over_max
         case: 正常
         summary: 上限は表示の幅の 4/5 で、左のパネルの幅によらない
@@ -100,7 +94,10 @@ notes:
   グレーアウトの上: 'props に `raised?: boolean`（既定は偽）と `overlapsLeft?: boolean`（既定は偽）を加える。`raised` が真のときは `aside` に `data-raised` を付ける。`overlapsLeft` が真のときは、『panel-front-store』の `front` が `detail` なら `lg:z-35`、`left` なら `lg:z-30` を付け、コメントの一覧のグレーアウト（`fixed`・`z-20`）の上で左のパネル（前のとき `lg:z-35`、後ろのとき `z-30`）と重なり順を競う。`overlapsLeft` が偽のときは重なり順を付けない（グレーアウトの下になる）。`aside` は `relative` のままで、重なりの順だけを上げる。単体テスト `test_detail_panel_when_raised`（`raised` を真で描くと `aside` が `data-raised` を持つ。偽では持たない）を追加する'
   案の選択: '状態が `未決定`・`要見直し` の検討事項の案の一覧（`OptionList`）に `choice`・`onChoose`・`onCancelChoice` を指定する。`choice` は、レビュー中の書き込みのうちその検討事項への案の選択（『コメント』の `choiceOf`）があれば `{key, sent: false}`、無ければ記録の `user_choice` の `{key, sent: true}`、どちらも無ければ `null`。`onChoose` は、レビュー中の案の選択があれば `useUpdateComment` で `choice` を、無ければ `useAddComment` で `target`・`choice` を送信する（どちらも `body` を送信しない）。`onCancelChoice` は `useRemoveComment` でレビュー中の案の選択を削除する。差分の表示の間・配る書き出し・そのほかの状態では `onChoose` を指定しない。送信が届かない・エラーのときは選ぶ前の表示のまま、コメントの入力の送信の失敗と同じ出し方で理由を出す'
   パネルの幅の上限: "`DetailPanel` の幅の上限は『panel-width-store』の `detailPanelMax(表示の幅)` にし、左のパネルの幅と開いているかを参照しない。`setOpen('detail', …)` の呼び出しを削除する（#725）"
-  コメントの件数: '`DetailContent` が『comments』の `pendingCommentCounts` で開いている項目の件数（無ければ 0）を求め、`DetailHeader` の `tabSwitch.commentCount` と `DetailSupplements` の `commentCount` に指定する。スレッドは `threadsQuery()` の結果、まだ送信していない新規スレッドと返信は `commentsQuery()` の `items` を使用する。配る書き出しでは求めず 0 にする（#724）'
+  コメントの件数: '`DetailContent` が『comments』の `pendingCommentCounts` で開いている項目の件数（無ければ 0）を求め、`DetailHeader` の `tabSwitch.commentCount` に指定する。スレッドは `threadsQuery()` の結果、まだ送信していない新規スレッドと返信は `commentsQuery()` の `items` を使用する。配る書き出しでは求めず 0 にする（#724）'
   一覧で場所を表示する: '`DetailContent` は、開いている項目の種類（`kindOfId(id)`）を画面にして `DetailHeader` の `locate` を求める。種類を `useVisibleKinds()` が持たないときは `{disabled: "hidden"}`、種類の画面が今の画面（`search.tab`）と同じで `useListOrderStore` の `orders` のどの並びにも ID が無いとき（絞り込みで一覧から除外されている）は `{disabled: "filtered"}`、それ以外は `{disabled: null}` にし、`onLocate` で `usePreviewSearch` の `locateItem(種類)` と `useListOrderStore` の `requestLocate(id, 種類)` を呼ぶ。詳細の全画面（`full` が真）・編集の表示・差分の表示で削除した項目を開いているときは `locate` を `null` にする（画面設計『詳細パネル』の要素「一覧で場所を表示する」）。モックで加えた `DetailContent`・`DetailPanel` の props の `onLocate` は削除する（#759）。単体テスト `test_detail_panel_when_locate`（`parametrize`: `tab=decisions` で A-3 を開いて「一覧で場所を表示する」を押す / 表示の設定で資料を表示しない / `tab=docs` で `orders` に A-3 が無い / 全画面で開く。URL の `tab` が `docs` で履歴の数が変わらず、ストアの `requestLocate` が `A-3`・`docs` で呼ばれる（移った先の一覧がすぐに `finishLocate` を呼ぶため `locating` では確認しない） / ボタンが `aria-disabled` で `title` が「表示しない種類のため、一覧で場所を表示できません。」、押しても URL が変わらない / `title` が「絞り込みで一覧から除外されているため、一覧で場所を表示できません。」 / ボタンが無い）を追加する'
   示す箇所: 本文を描き終えた後の示す箇所は `applyHighlight`（モジュール構成『term-tips』）に任せ、行の番号で `.loc-hit` を付ける処理を持たない。描き終えたかは、値の箇所は `[data-key]`、本文の箇所は `[data-body-view] .md` か HTML の本文の枠があるかで判定する
+  タブの選択: '`DetailPanel` と `DetailContent` の props に `selection: {id: string; tab: DetailTab} | null` と `onSelectTab: (selection: {id: string; tab: DetailTab}) => void` を加える（持ち主はモジュール構成『preview-shell』。`DetailTab` は『prefs-store』）。`DetailContent` は `selection` の `id` が開いている項目と同じならその `tab`、違えば `main` を今のタブにし、見出しの切り替えのボタンでタブを選ぶときは `onSelectTab({id, tab})` を呼ぶ。`DetailContent` の中のタブの `useState` は削除する'
+  タブごとのスクロール位置: '部品『差分のミニマップ』（`DiffMinimap`）に `key={今のタブ}` を付け、タブを切り替えるたびに本文のスクロール領域を描画し直して `initialScrollTop` を有効にする。`initialScrollTop` は `readBodyScroll({id, tab: 今のタブ})`（search の `h` があり今のタブが `main` のときは見出しへの移動を優先して `undefined`）、`onBodyScroll` は `writeBodyScroll({id, tab: 今のタブ, top})` にする。単体テスト `test_detail_panel_when_tab_scroll_restored`（`selection`・`onSelectTab` を `useState` で持つ包みで、保存領域の D-1 の `main` に 300、`related` に 120 を配置して開き、見出しの「関連」を押し、本文のスクロール領域を 200 までスクロールし、「本文」を押す。`parametrize`: `h` なし / `h` を指定して開く。本文のスクロール領域が 300 → 120 → 300 になり、保存領域の D-1 の `related` が 200 / 開いたときと「本文」を押したときは 300 に戻さず、「関連」では 120）を追加する'
+  再利用と新規作成の判定: 新規作成するものは無い。タブの選択はこのファイルの `DetailContent` の `{id, tab}` の状態を『preview-shell』へ引き上げ、タブごとの位置は『prefs-store』の `readBodyScroll`・`writeBodyScroll` と『差分のミニマップ』の `initialScrollTop`・`onBodyScroll` を使用する
 visibility: internal

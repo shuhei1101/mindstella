@@ -70,11 +70,13 @@ def test_comment_input_at_bottom(page: Page, spa_preview: str, size: dict[str, i
 
 
 def test_supplement_tabs_and_side_toc(page: Page, spa_preview: str) -> None:
-    """全画面にも本文の切り替えのタブと右側の目次を出す。広い全画面では目次を右端の線で出し、線に乗せて開いた目次の項目を押すとその見出しへ移る（正常系）。"""
+    """全画面にも見出しの本文・関連・コメントのボタンと右側の目次を出す。広い全画面では目次を右端の線で出し、線に乗せて開いた目次の項目を押すとその見出しへ移る（正常系）。"""
     # 準備
     open_spa(page, spa_preview, "?tab=decisions&id=D-1&full=1")
     dialog = page.get_by_role("dialog", name="記録の形")
-    expect(dialog.get_by_role("tablist", name="詳細の表示").get_by_role("tab")).to_have_text(["本文", "関連", "コメント"])
+    expect(dialog.get_by_role("group", name="詳細の表示").get_by_role("button")).to_have_count(3)
+    expect(dialog.get_by_role("group", name="詳細の表示").get_by_role("button", name="本文", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(dialog.get_by_role("tablist")).to_have_count(0)
     expect(dialog.get_by_role("button", name="本文の目次")).to_have_count(0)
     dialog.get_by_role("heading", name="決め方").wait_for()
     rail = dialog.locator("aside.mdmark-side-toc[data-mode=hover] .mdmark-side-toc-rail")
@@ -88,6 +90,29 @@ def test_supplement_tabs_and_side_toc(page: Page, spa_preview: str) -> None:
     nav.get_by_role("link", name="決め方").click()
     # 検証
     expect(dialog.get_by_role("heading", name="決め方")).to_be_in_viewport()
+
+
+def test_tab_kept_between_panel_and_fullscreen(page: Page, write_preview: WritePreview, make_item: _MakeItem) -> None:
+    """詳細パネルで選んだタブを全画面でも選んだまま出し、元の大きさへ戻しても保つ（正常系）。"""
+    # 準備
+    url = write_preview(
+        make_item("A-1", title="関連を持つ資料", status="確認中", related=[{"to": "D-1", "type": "see_also"}]),
+        make_item("D-1", title="関係する検討事項", status="未決定"),
+    )
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    panel.get_by_role("group", name="詳細の表示").get_by_role("button", name="関連").click()
+    # 実行（全画面にする）
+    panel.get_by_role("button", name="全画面表示").click()
+    # 検証
+    dialog = page.get_by_role("dialog", name="関連を持つ資料")
+    expect(dialog.get_by_role("group", name="詳細の表示").get_by_role("button", name="関連")).to_have_attribute("aria-pressed", "true")
+    expect(dialog.get_by_role("heading", name="関連する項目")).to_be_visible()
+    # 実行（元の大きさへ戻す）
+    dialog.get_by_role("button", name="元の大きさに戻す").click()
+    # 検証
+    expect(panel.get_by_role("group", name="詳細の表示").get_by_role("button", name="関連")).to_have_attribute("aria-pressed", "true")
+    expect(panel.get_by_role("heading", name="関連する項目")).to_be_visible()
 
 
 def test_sibling_nav_in_fullscreen(page: Page, write_preview: WritePreview, make_item: _MakeItem) -> None:

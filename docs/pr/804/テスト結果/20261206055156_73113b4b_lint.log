@@ -1,0 +1,45 @@
+$ ruff check plugins tests
+All checks passed!
+exit=0
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+frontend/src/features/detail/detail-fullscreen/detail-fullscreen.test.tsx(45,165): error TS2322: Type '{ id: string; index: RecordIndex; selection: { id: string; tab: string; }; onSelectTab: Mock<Procedure>; }' is not assignable to type 'IntrinsicAttributes & DetailFullscreenProps'.
+  Property 'selection' does not exist on type 'IntrinsicAttributes & DetailFullscreenProps'.
+frontend/src/features/detail/detail-panel/components/detail-supplements.test.tsx(5,15): error TS2305: Module '"@/shared/stores/prefs-store"' has no exported member 'DetailTab'.
+frontend/src/features/detail/detail-panel/components/detail-supplements.test.tsx(15,13): error TS2741: Property 'onTabChange' is missing in type '{ tab: DetailTab; main: Element; supplements: Element; comments: Element; }' but required in type 'DetailSupplementsProps'.
+frontend/src/features/detail/detail-panel/components/detail-supplements.test.tsx(25,13): error TS2741: Property 'onTabChange' is missing in type '{ tab: "comments"; main: Element; supplements: Element; comments: null; }' but required in type 'DetailSupplementsProps'.
+frontend/src/features/detail/detail-panel/detail-panel.test.tsx(10,15): error TS2305: Module '"@/shared/stores/prefs-store"' has no exported member 'DetailTab'.
+frontend/src/features/detail/detail-panel/detail-panel.test.tsx(272,104): error TS2322: Type '{ id: string; index: RecordIndex; overlapsLeft: boolean; selection: { id: string; tab: DetailTab; } | null; onSelectTab: Dispatch<SetStateAction<{ id: string; tab: DetailTab; } | null>>; }' is not assignable to type 'IntrinsicAttributes & DetailPanelProps'.
+  Property 'selection' does not exist on type 'IntrinsicAttributes & DetailPanelProps'.
+frontend/src/features/detail/detail-panel/detail-panel.test.tsx(300,122): error TS2322: Type '{ id: string; index: RecordIndex; raised: boolean; selection: null; onSelectTab: () => undefined; }' is not assignable to type 'IntrinsicAttributes & DetailPanelProps'.
+  Property 'selection' does not exist on type 'IntrinsicAttributes & DetailPanelProps'.
+frontend/src/shared/stores/prefs-store.test.ts(4,10): error TS2724: '"@/shared/stores/prefs-store"' has no exported member named 'readBodyScroll'. Did you mean 'readBodyScrolls'?
+frontend/src/shared/stores/prefs-store.test.ts(79,5): error TS2554: Expected 2 arguments, but got 1.
+frontend/src/shared/stores/prefs-store.test.ts(80,5): error TS2554: Expected 2 arguments, but got 1.
+frontend/src/shared/stores/prefs-store.test.ts(81,5): error TS2554: Expected 2 arguments, but got 1.
+frontend/src/shared/stores/prefs-store.test.ts(120,5): error TS2554: Expected 2 arguments, but got 1.
+exit=2
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-detail-tabs-in-header-scroll-per-tab/frontend/src/features/detail/detail-panel/components/detail-supplements.test.tsx
+  15:36  error  Unsafe assignment of an error typed value  @typescript-eslint/no-unsafe-assignment
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-detail-tabs-in-header-scroll-per-tab/frontend/src/shared/stores/prefs-store.test.ts
+   83:12  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+   84:12  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+   85:12  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+   86:12  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+   94:12  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+   95:12  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+  108:12  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+✖ 8 problems (8 errors, 0 warnings)
+
+exit=1

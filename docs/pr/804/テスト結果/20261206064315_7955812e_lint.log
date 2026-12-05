@@ -1,0 +1,19 @@
+# lint（TL-7）
+# commit: 7955812e
+# 実行日時: 2026-12-06 06:43:15 JST
+$ ruff check plugins tests
+All checks passed!
+ruff exit=0
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+typecheck exit=0
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+lint exit=0
+exit=0

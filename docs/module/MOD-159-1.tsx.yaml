@@ -1,13 +1,13 @@
 id: MOD-159-1
 title: プレビュー / detail-supplements
-lead: 詳細の中身を「本文」「関連」「コメント」のタブで切り替える。
+lead: 詳細の中身のうち、見出しの切り替えのボタンで選んだ「本文」「関連」「コメント」の 1 つを描画する。
 components:
   - name: DetailSupplements
-    title: 本文の切り替え
+    title: 選んだタブの中身
     kind: コンポーネント
     container: frontend/src/features/detail/detail-panel/components/detail-supplements.tsx
     usecase: 項目の詳細を読む
-    summary: 画面設計『詳細パネル』の要素「本文の切り替え」。`role="tablist"` の中に `role="tab"` のボタンを `SEGMENTED_GROUP_CLASS`・`SEGMENTED_ITEM_CLASS`（選んだタブは `SEGMENTED_SELECTED_CLASS`）で並べ、選んだタブの中身を `role="tabpanel"` に描く。`comments` が null（配る書き出し）のときは「コメント」のタブを出さない。`commentCount` が 1 以上のとき、「コメント」のタブのラベルの右に件数のバッジ（100 以上は `99+`）を描き、タブの `aria-label` を「コメント {件数} 件」にする。選んだタブだけを `tabIndex=0`、ほかを `-1` にし、左右の矢印・Home・End で隣・端のタブを選んでフォーカスを移す。タブとパネルを `aria-controls`・`aria-labelledby` で結ぶ。モックで見比べた `collapse`・`tint` の見せ方と引数 `layout` は削除する
+    summary: 画面設計『詳細パネル』の要素「見出しの切り替えのボタン」で選んだタブの中身を描画する。`tab` が `main` なら `main`、`related` なら `supplements`、`comments` なら `comments` を描画し、`comments` が null（配る書き出し）で `tab` が `comments` のときは `main` を描画する。タブの並び（`role="tablist"`・`role="tab"`）・件数のバッジ・矢印のキーの移動は描画しない（タブの切り替えは見出しの切り替えのボタンだけが持つ）。`SEGMENTED_*` のクラスは使用しない
     props:
       - name: main
         type: ReactNode
@@ -20,50 +20,26 @@ components:
       - name: comments
         type: ReactNode | null
         required: true
-        description: 「コメント」のタブの中身（レビュー中のコメント）。null のときはタブを出さない
+        description: 「コメント」の中身（レビュー中のコメント）。null のときは `tab` が `comments` でも `main` を描画する
       - name: tab
-        type: '"main" | "related" | "comments"'
+        type: 'DetailTab'
         required: true
-        description: 選んでいるタブ
-      - name: onTabChange
-        type: '(tab: "main" | "related" | "comments") => void'
-        required: true
-        description: タブを選んだ
-      - name: commentCount
-        type: number
-        required: false
-        default: '0'
-        description: その項目へ向けた利用者のレビュー中の書き込みの件数（『comments』の `pendingCommentCounts`）。0 のときはバッジを描かない
-      - name: tablistRef
-        type: '(element: HTMLElement | null) => void'
-        required: false
-        description: タブの並び（`role="tablist"`）の要素を受ける ref。使用する側（詳細パネル）が、タブが本文のスクロール領域の上へ外れたかを `IntersectionObserver` で見張るのに使用する
+        description: 見出しの切り替えのボタンで選んでいるタブ（モジュール構成『prefs-store』の `DetailTab`）
     unit_tests:
       - name: test_detail_supplements
         case: 正常
-        summary: タブを押して切り替える
-        condition: '`tab` が `main` で「関連」を押す'
-        mock: なし（`onTabChange` は vi.fn）
-        expected: 「本文」が `aria-selected="true"` でパネルに `main` があり、`onTabChange` が `related` で呼ばれる
-      - name: test_detail_supplements_when_arrow
-        case: 正常
-        summary: 矢印で隣のタブへ移る
-        condition: '`tab` が `main` で「本文」にフォーカスを置き、右の矢印・左の矢印・End を押す'
-        mock: なし（`onTabChange` は vi.fn）
-        expected: '`onTabChange` が `related`・`comments`（先頭から左は末尾へ回る）・`comments` の順で呼ばれる'
+        summary: 選んだタブの中身だけを描画する
+        condition: '`parametrize`: `tab` が `main` / `related` / `comments`'
+        mock: なし
+        expected: '`main` だけがある / `supplements` だけがある / `comments` だけがある。どれも `role="tab"` が無い'
       - name: test_detail_supplements_when_no_comments
         case: 正常
-        summary: 配る書き出しではコメントのタブを出さない
-        condition: '`comments` が null'
+        summary: 配る書き出しでコメントを選んでいるときは本文を描画する
+        condition: '`comments` が null で `tab` が `comments`'
         mock: なし
-        expected: タブが「本文」「関連」の 2 つ
-      - name: test_detail_supplements_when_comment_count
-        case: 正常
-        summary: コメントのタブに件数のバッジを描く
-        condition: '`parametrize`: `commentCount` が 3 / 0 / 120'
-        mock: なし
-        expected: 「コメント」のタブに `3` のバッジと名前「コメント 3 件」 / バッジが無く名前「コメント」 / `99+` のバッジと名前「コメント 120 件」
+        expected: '`main` だけがある'
 notes:
   単体テスト: 同じフォルダの `detail-supplements.test.tsx` に置く
-  タブの状態の持ち主: 選んでいるタブは `DetailContent` が持ち（項目の `id` が変わったら `main` に戻す）、目次から見出しへ移るときに `main` を選ぶ
+  タブの状態の持ち主: 選んでいるタブは `PreviewShell` が `{id, tab}` で持ち、詳細パネル・詳細の全画面の `DetailContent` へ渡す（モジュール構成『preview-shell』）
+  再利用と新規作成の判定: 新規作成するものは無い。`DetailTab` は `frontend/src/shared/stores/prefs-store.ts` へ移し、ここから import する（モジュール構成『prefs-store』の判定）
 visibility: internal

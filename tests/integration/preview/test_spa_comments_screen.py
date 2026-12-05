@@ -52,6 +52,11 @@ def _open(page: Page, spa_comments_preview: tuple[str, Path], search: str = "") 
     return open_spa(page, url, f"?tab=decisions&panel=comments{search}")
 
 
+def _header_tab(panel: Locator, name: str) -> Locator:
+    """詳細の見出しの切り替えのボタン（本文・関連・コメント）のうち、読み上げの名前が name で始まるものを返却する。"""
+    return panel.get_by_role("group", name="詳細の表示").get_by_role("button", name=re.compile(f"^{name}"))
+
+
 def test_heading(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     """見出し「コメント」を、スレッドの一覧とスレッドの画面の両方で出す（正常系）。"""
     # 準備・実行
@@ -324,10 +329,10 @@ def test_target_filter_removed(page: Page, spa_comments_preview: tuple[str, Path
     url, root = spa_comments_preview
     open_spa(page, url, "?tab=decisions&id=D-1")
     detail = page.get_by_role("complementary", name="詳細")
-    expect(detail.get_by_role("tab", name="本文")).to_be_visible()
+    expect(_header_tab(detail, "本文")).to_be_visible()
     expect(detail.get_by_role("button", name=re.compile("のコメントの一覧を開く"))).to_have_count(0)
     # 実行
-    page.get_by_role("button", name=re.compile(r"^コメント（")).click()
+    page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント（")).click()
     # 検証
     expect(_rows(page)).to_have_count(3)
     assert "ttarget=" not in page.url
@@ -639,10 +644,10 @@ def test_detail_from_thread_operable(page: Page, spa_comments_preview: tuple[str
     # 実行（スレッドの向けた項目から詳細パネルを開き、タブを押す）
     _panel(page).get_by_role("button", name=re.compile("最初の問い")).click()
     detail = page.get_by_role("complementary", name="詳細")
-    detail.get_by_role("tab", name="関連").click()
+    _header_tab(detail, "関連").click()
     # 検証
     expect(detail).to_have_attribute("data-raised", "")
-    expect(detail.get_by_role("tab", name="関連")).to_have_attribute("aria-selected", "true")
+    expect(_header_tab(detail, "関連")).to_have_attribute("aria-pressed", "true")
     expect(_panel(page)).to_be_visible()
     expect(_panel(page)).not_to_have_attribute("aria-modal", "true")
     # 実行（詳細パネルと一覧の間のグレーアウトを押す）
@@ -663,7 +668,7 @@ def test_detail_before_panel_under_scrim(page: Page, spa_comments_preview: tuple
     detail = page.get_by_role("complementary", name="詳細")
     expect(detail).to_be_visible()
     # 実行
-    page.get_by_role("button", name=re.compile(r"^コメント（")).click()
+    page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント（")).click()
     # 検証
     expect(_panel(page)).to_have_attribute("aria-modal", "true")
     expect(detail).not_to_have_attribute("data-raised", "")

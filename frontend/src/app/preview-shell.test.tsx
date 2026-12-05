@@ -51,6 +51,12 @@ const enableVoice = (): void => {
   server.use(http.get("/api/transcription", () => HttpResponse.json({ available: true, reason: null, detail: null, presets: [], action: "review", preset: null })));
 };
 
+/** 一覧のカードを押す */
+const clickCard = async (id: string): Promise<void> => {
+  await waitFor(() => expect(document.querySelector(`[data-card="${id}"]`)).not.toBeNull());
+  await userEvent.click(document.querySelector<HTMLElement>(`[data-card="${id}"]`) as HTMLElement);
+};
+
 describe("PreviewShell", () => {
   // tab の画面を描く（正常系）
   test("preview_shell", async () => {
@@ -76,6 +82,44 @@ describe("PreviewShell", () => {
     // 検証
     expect(await screen.findByRole("dialog", { name: /T-1の題/ })).toBeInTheDocument();
     expect(screen.queryByRole("complementary", { name: /詳細/ })).not.toBeInTheDocument();
+  });
+
+  // 詳細パネルと全画面を行き来しても選んだタブを保ち、閉じるか項目を移ると本文に戻す（正常系）
+  test.each([
+    { name: "そのまま", after: async (): Promise<void> => {}, expected: "関連" },
+    {
+      name: "閉じて開き直す",
+      after: async (): Promise<void> => {
+        await userEvent.click(screen.getByRole("button", { name: "詳細を閉じる" }));
+        await clickCard("T-1");
+      },
+      expected: "本文",
+    },
+    {
+      name: "T-2 を開く",
+      after: async (): Promise<void> => {
+        await clickCard("T-2");
+      },
+      expected: "本文",
+    },
+  ])("preview_shell_when_detail_tab ($name)", async ({ after, expected }) => {
+    // 準備
+    stubRecords({ tasks: [{ id: "T-1", title: "T-1の題", status: "進行中" }, { id: "T-2", title: "T-2の題", status: "進行中" }] });
+    renderRoute("/?tab=tasks&id=T-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    const tabOf = (root: HTMLElement, name: string): HTMLElement => within(within(root).getByRole("group", { name: "詳細の表示" })).getByRole("button", { name });
+    // 実行
+    await userEvent.click(tabOf(panel, "関連"));
+    await userEvent.click(within(panel).getByRole("button", { name: "全画面表示" }));
+    const dialog = await screen.findByRole("dialog", { name: /T-1の題/ });
+    // 検証
+    expect(tabOf(dialog, "関連")).toHaveAttribute("aria-pressed", "true");
+    // 実行
+    await userEvent.click(within(dialog).getByRole("button", { name: "元の大きさに戻す" }));
+    await after();
+    // 検証
+    const reopened = await screen.findByRole("complementary", { name: /詳細/ });
+    expect(tabOf(reopened, expected)).toHaveAttribute("aria-pressed", "true");
   });
 
   // 設定の画面を開く（正常系）
