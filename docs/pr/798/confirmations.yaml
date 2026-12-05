@@ -17,3 +17,9 @@ confirmations:
     approver: shuhei1101
     commit: 707aa868
     thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4800743949
+  - topic: ローカルルールの画面の配置（#425）
+    decision: 設定の画面には配置せず、トップバーに「ローカルルール」のボタンを追加し、押すと右のペイン（詳細パネルと同じ場所・幅）に CLAUDE.md を開いて表示・編集する（案 A・B ではなく利用者の案）
+    decided_by: reply
+    approver: shuhei1101
+    commit: f655f23c
+    thread: https://github.com/shuhei1101/mindstella/pull/798#discussion_r4809339411
