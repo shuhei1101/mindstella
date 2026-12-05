@@ -45,7 +45,7 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/confirm-dialog.tsx
     usecase: 共通
-    summary: Base UI の `AlertDialog` を 1 つ持ち、`Confirm` を Context で配下へ配る。`Confirm` を呼ぶと内容を state に入れてダイアログを開き、確定・取り消しのボタンか Esc で閉じて Promise を解決する。`App`・テストの描画・Storybook の decorator が包む
+    summary: 共通の `ui/dialog` の `Dialog`・`DialogContent`（`role="alertdialog"`、幅 `w-11/12 max-w-sm`、外側の押下では閉じず、開いたら取り消しのボタンへフォーカスを移す）を 1 つ持ち、`Confirm` を Context で配下へ配る。`Confirm` を呼ぶと内容を state に入れてダイアログを開き、確定・取り消しのボタンか Esc で閉じて Promise を解決する。`App`・テストの描画・Storybook の decorator が包む
     props:
       - name: children
         type: ReactNode

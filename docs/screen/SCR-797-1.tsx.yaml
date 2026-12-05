@@ -133,6 +133,36 @@ elements:
     confirm: none
     label_display: text_only
     label: キャンセル
+  - name: 破棄の確認
+    kind: dialog
+    position: 画面の中央（幕の上）
+    description: モジュール構成『confirm-dialog』の確認ダイアログ（`role="alertdialog"`）。Esc と取り消しのボタンで閉じて移動を止める。狭い幅でも左右に画面の余白を保つ
+    visible_when: 適用していない本文の入力があるまま、`rule` の無い URL へ移ろうとした（閉じる・別の項目を開く・戻る）
+    close:
+      outside_click: false
+      escape: close
+    modal: true
+    initial_focus: 破棄の確認のキャンセル
+    return_focus: 移動の操作をした要素
+  - name: 破棄の確認の質問
+    kind: heading
+    position: 破棄の確認 > 先頭
+    description: ダイアログのアクセシブルな名前にもなる
+    label: 適用していない本文の入力を破棄しますか？
+  - name: 破棄する
+    kind: button
+    position: 破棄の確認 > 右下
+    description: 入力を捨てて、止めた移動を続ける。破壊的な操作の見た目（`destructive`）
+    confirm: none
+    label_display: text_only
+    label: 破棄する
+  - name: 破棄の確認のキャンセル
+    kind: button
+    position: 破棄の確認 > 右下 > 破棄するの左
+    description: ダイアログを閉じて移動を止め、入力を残す
+    confirm: none
+    label_display: text_only
+    label: キャンセル
 lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める右のペイン。トップバーのローカルルールのボタンで開き、詳細パネルと同じ場所・幅に出す。詳細パネル・項目の追加のパネルとは片方だけを開く。配る書き出しには無い。
 test_file: tests/integration/preview/test_spa_local_rule_screen.py
 refs:
