@@ -30,7 +30,7 @@ const Editor = ({ initial, staging, onStage, onCancel }: { initial: string; stag
       <label htmlFor={inputId} className="sr-only">
         ローカルルールの本文
       </label>
-      <Textarea id={inputId} value={text} spellCheck={false} className="min-h-48 flex-1 resize-none font-mono" onChange={(event) => { setText(event.target.value); }} />
+      <Textarea id={inputId} value={text} rows={12} spellCheck={false} className="flex-1 resize-none font-mono" onChange={(event) => { setText(event.target.value); }} />
       <div className="flex gap-2">
         <Button
           pending={staging}

@@ -560,6 +560,23 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/local-rule:
+    get:
+      operationId: getLocalRule
+      summary: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
+      responses:
+        "200":
+          description: 本文（CLAUDE.md が無ければ content が null）
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocalRuleReply"
+        "500":
+          description: CLAUDE.md を参照できない
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/session/restart:
     post:
       operationId: postSessionRestart
@@ -923,9 +940,14 @@ components:
             blocked:
               type: array
               items: { $ref: "#/components/schemas/BlockedEdit" }
+    LocalRuleReply:
+      type: object
+      required: [content]
+      properties:
+        content: { type: [string, "null"] }
     SaveReply:
       type: object
-      required: [set, at, added, changed, removed, settings]
+      required: [set, at, added, changed, removed, settings, local_rule]
       properties:
         set: { type: [string, "null"] }
         at: { type: string }
@@ -946,6 +968,7 @@ components:
         settings:
           type: array
           items: { type: string }
+        local_rule: { type: boolean }
     TranscriptionStatus:
       type: object
       required: [available, reason, detail, presets, action, preset]

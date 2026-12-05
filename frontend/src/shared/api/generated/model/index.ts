@@ -33,6 +33,7 @@ export * from './item';
 export * from './itemList';
 export * from './kind';
 export * from './loc';
+export * from './localRuleReply';
 export * from './locKind';
 export * from './post';
 export * from './presetCreated';

@@ -28,6 +28,7 @@ from errors import (
     WriteFailedError,
 )
 from jsonschema import Draft202012Validator
+from local_rule import local_rule_path
 from kinds import (
     BODY_DIR,
     HISTORY_FILE,
@@ -235,6 +236,8 @@ class BatchChange:
     threads: list[dict[str, Any]] | None = None
     # 最後に書き込む `edits.yaml` の新規の中身。変えないときは None（まとめて保存が編集を空にする）
     edits: dict[str, Any] | None = None
+    # 一緒に書き込むワークスペースの直下の CLAUDE.md の本文。変えないときは None（まとめて保存がローカルルールの編集を当てる）
+    local_rule: str | None = None
 
 
 def load_workspace(root: Path) -> Workspace:
@@ -865,9 +868,11 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
     targets.extend(
         (records / KINDS[kind].file, dump_yaml({"items": change.items[kind]})) for kind in kinds
     )
-    # 設定 → スレッド → まとまり → 保存待ちの編集の順に、引き渡したものだけを置き換える
+    # 設定 → CLAUDE.md → スレッド → まとまり → 保存待ちの編集の順に、引き渡したものだけを置き換える
     if change.settings is not None:
         targets.append((records / SETTINGS_FILE, dump_yaml(change.settings)))
+    if change.local_rule is not None:
+        targets.append((local_rule_path(workspace.root), change.local_rule))
     if change.threads is not None:
         targets.append((records / THREADS_FILE, dump_yaml({"items": change.threads})))
     if change.history is not None:
