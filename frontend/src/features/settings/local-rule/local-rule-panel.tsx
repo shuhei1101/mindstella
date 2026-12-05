@@ -16,7 +16,7 @@ import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthSt
 export type LocalRulePanelProps = { onClose: () => void };
 
 /** 適用していない本文の入力があるままペインを外すときの確認 */
-const DISCARD_CONFIRM = { title: "適用していない本文の入力を破棄しますか？", confirmText: "破棄する", variant: "destructive" } as const;
+const DISCARD_CONFIRM = { title: "適用していない入力を破棄しますか", confirmText: "入力を破棄", variant: "destructive" } as const;
 
 /** 閉じた後にフォーカスを戻す、トップバーのローカルルールのボタン */
 const RULE_BUTTON_SELECTOR = 'header button[aria-label^="ローカルルール（CLAUDE.md"]';
