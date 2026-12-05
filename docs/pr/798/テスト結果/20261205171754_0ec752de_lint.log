@@ -1,0 +1,11 @@
+# commit 0ec752de / ruff check plugins tests; npm run typecheck; npm run lint
+All checks passed!
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+exit=0
