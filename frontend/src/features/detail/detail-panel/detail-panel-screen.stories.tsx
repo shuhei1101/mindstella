@@ -131,7 +131,7 @@ export const Decided: Story = { args: { path: "/?tab=decisions&id=D-8", screen: 
 /** 本文に見出しを持つ資料。見出しに目次のボタン・種類の文字・本文の形式の札を出さず、本文の右側に mdmark の目次を出す */
 export const BodyToc: Story = { args: { path: "/?tab=docs&id=A-9", screen: fullHeightOf("A-9") } };
 
-/** 本文を下までスクロールし、本文の中のタブが隠れた後。見出しに本文・関連・コメントのアイコンだけの切り替えを出す */
+/** 本文を下までスクロールした後。見出しに本文・関連・コメントのアイコンだけの切り替えを出したまま保つ */
 export const HeaderTabsWhenScrolled: Story = {
   args: { path: "/?tab=docs&id=A-11", screen: fullHeightOf("A-11") },
   play: async ({ canvasElement }) => {
