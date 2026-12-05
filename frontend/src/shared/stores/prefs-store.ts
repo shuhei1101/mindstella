@@ -55,7 +55,7 @@ const readBodyScrollsRaw = (): BodyScrolls => {
 /** 項目の値をタブごとの位置にする（数は本文のタブの位置として扱う） */
 const tabScrollsOf = (value: unknown): Partial<Record<DetailTab, unknown>> => {
   if (typeof value === "number") return { main: value };
-  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Partial<Record<DetailTab, unknown>>) : {};
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
 };
 
 /** 項目とタブの組の本文をスクロールした位置を読み込む（0 以上の数だけを返却する） */
