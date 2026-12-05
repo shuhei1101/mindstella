@@ -34,6 +34,11 @@ components:
         type: () => void
         required: true
         description: 溜めた編集を取り消す
+      - name: onDirtyChange
+        type: '(dirty: boolean) => void'
+        required: false
+        default: 何もしない
+        description: 適用していない本文の入力があるかが変わったとき（入力するたびに今の本文と初期値が違うかを、本文の表示に戻ったときに false を指定する）
     unit_tests:
       - name: test_local_rule_field
         case: 正常
@@ -59,6 +64,12 @@ components:
         condition: '`blocked` が「溜めた後に CLAUDE.md が書き換わりました」で、「編集を取り消す」を押す'
         mock: なし
         expected: '`role="alert"` に理由が出て、`onDiscard` が 1 回呼ばれる'
+      - name: test_local_rule_field_when_dirty
+        case: 正常
+        summary: 適用していない入力があるかを通知する
+        condition: 編集を押し、入力欄に 1 文字入れてからキャンセルを押す
+        mock: なし
+        expected: '`onDirtyChange` が `true`・`false` の順に呼ばれる'
     container: frontend/src/features/settings/local-rule/components/local-rule-field.tsx
 notes:
   単体テスト: 同じフォルダの `local-rule-field.test.tsx` に置く（knowledge の規約『フォルダ構成』）

@@ -366,6 +366,8 @@ items:
     summary: "CLAUDE.md の本文を Markdown で描き、編集で入力欄に切り替えて保存待ちに溜める"
   - page: MOD-797-4.ts.yaml
     summary: "ローカルルールのペインへ渡す CLAUDE.md の本文・保存待ちの本文・書き込めない理由と依頼をまとめる"
+  - page: MOD-797-5.tsx.yaml
+    summary: "`await confirm({ ... })` で開いて確定か取り消しかを返却する確認ダイアログと、配下の部品に使用させる Provider"
   - page: MOD-797-1.py.yaml
     summary: "ワークスペースの直下の CLAUDE.md（ローカルルール）の場所を決め、本文を参照する"
   - page: MOD-489-155.py.yaml
