@@ -43,7 +43,7 @@ export type PreviewSearchApi = {
   /** 詳細の履歴の 1 つ前・後の項目へ戻る・進む（間の絞り込み・並べ替えの履歴を飛ばし、今の条件と画面を残す） */
   backItem: () => void;
   forwardItem: () => void;
-  /** 詳細を閉じる（置き換える） */
+  /** 右のペインの詳細とローカルルールを閉じる（置き換える） */
   closeItem: () => void;
   /** 画面を移る（置き換える）。`id`・`diff` を残し、`view`・`f.{列}`・`sort` を除外する */
   setTab: (tab: PreviewTab) => void;
@@ -145,7 +145,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
       goItem(trail.position + 1);
     },
     closeItem: () => {
-      void navigate({ search: (previous) => ({ ...previous, id: undefined, full: undefined, h: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
+      void navigate({ search: (previous) => ({ ...previous, id: undefined, full: undefined, h: undefined, rule: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
     },
     setTab: (tab) => {
       apply({ tab, view: undefined, f: {}, sort: undefined, tagmatch: undefined, tx: undefined }, true);

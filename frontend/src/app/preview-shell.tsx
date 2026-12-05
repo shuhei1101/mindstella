@@ -281,6 +281,11 @@ export const PreviewShell = () => {
     { key: "overview", label: "概要", icon: TAB_ICON.overview },
     ...KIND_KEYS.filter((kind) => visible.has(kind)).map((kind) => ({ key: kind, label: KIND_LABEL[kind], icon: TAB_ICON[kind], ...(data === undefined ? {} : { count: data[kind].length }), marked: markedKinds.has(kind) })),
   ];
+  // 右のペインは詳細・項目追加・ローカルルールのうち 1 つだけ。ローカルルールを開くときは項目追加を閉じる
+  const openRule = (open: boolean): void => {
+    if (open) closeAdd();
+    setRule(open);
+  };
   const tab = search.tab ?? "overview";
   const listTab = tab !== "overview" && tab !== "settings";
   useSearchShortcut({ open: search.search !== undefined, onOpen: () => { setSearch({ search: "1" }); } });
@@ -343,9 +348,9 @@ export const PreviewShell = () => {
           onOpenHistory={() => { setHistoryOpen(true); }}
           onToggleComments={() => { setPanel(search.panel === "comments" ? undefined : "comments"); }}
           onToggleSettings={() => { setPanel(search.panel === "display" ? undefined : "display"); }}
-          ruleOpen={search.rule !== undefined}
+          ruleOpen={search.rule !== undefined && adding === null}
           ruleStaged={edits.some((edit) => edit.target === LOCAL_RULE_TARGET)}
-          {...(embedded ? {} : { onToggleRule: () => { setRule(search.rule === undefined); } })}
+          {...(embedded ? {} : { onToggleRule: () => { openRule(search.rule === undefined || adding !== null); } })}
           onToggleFilter={() => { setDrawerOpen(!drawerOpen); }}
           onTogglePending={() => { setPanel(search.panel === "pending" ? undefined : "pending"); }}
         />
@@ -374,7 +379,10 @@ export const PreviewShell = () => {
             const added = edits.find((edit) => edit.op === "item-add" && edit.target === target);
             // 設定の画面は本文の区画を置き換えるので、保存待ちのパネルを閉じて開く（溜めた編集は残る）
             if (target === SETTINGS_TARGET) openList("settings", {});
-            else if (target === LOCAL_RULE_TARGET) setRule(true, { closePanel: true });
+            else if (target === LOCAL_RULE_TARGET) {
+              closeAdd();
+              setRule(true, { closePanel: true });
+            }
             else if (added === undefined) {
               closeAdd();
               openItem(target);

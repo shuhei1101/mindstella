@@ -58,6 +58,20 @@ export const Closed: Story = {
   },
 };
 
+/** 項目追加のパネルに替わった右のペインで、トップバーの「ローカルルール」のボタンを 1 回押すと、項目追加を閉じてローカルルールを開く */
+export const FromAdding: Story = {
+  beforeEach: () => { respond(); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "検討事項の項目を追加" }));
+    await expect(await canvas.findByRole("complementary", { name: "検討事項を追加" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("complementary", { name: "ローカルルール" })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "ローカルルール（CLAUDE.md）" }));
+    await expect(await canvas.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("complementary", { name: "検討事項を追加" })).not.toBeInTheDocument();
+  },
+};
+
 /** 「編集」を押した。CLAUDE.md の本文を Markdown のまま入力欄に出す */
 export const Editing: Story = {
   beforeEach: () => { respond(); },
