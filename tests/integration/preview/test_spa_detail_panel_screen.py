@@ -1825,12 +1825,19 @@ def test_header_tab_switch_when_editing(page: Page, write_preview: WritePreview,
     expect(panel.get_by_role("group", name="詳細の表示")).to_have_count(0)
 
 
+# タブごとのスクロール位置を確認する、関連のタブがスクロールする件数の関係する項目の ID
+RELATED_IDS = tuple(f"D-{number}" for number in range(1, 61))
+
+# 関連のタブで送信するスクロールの位置（px）。本文の位置（SCROLLED_TOP）と別の値にする
+RELATED_SCROLLED_TOP = 300
+
+
 def test_body_scroll_per_tab(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
-    """本文のスクロールの位置をタブごとに持ち、見出しのボタンでタブを切り替えるとそのタブの位置へ戻す（正常系）。"""
-    # 準備
+    """本文のスクロールの位置をタブごとに持ち、見出しのボタンでタブを切り替えるとそのタブで最後にスクロールした位置へ戻す（正常系）。"""
+    # 準備（本文も関連もスクロールする長さの項目）
     url = write_preview(
-        make_item("A-1", title="長い本文の資料", status="確認中", related=[{"to": "D-1", "type": "see_also"}]),
-        make_item("D-1", title="関係する検討事項", status="未決定"),
+        make_item("A-1", title="長い本文の資料", status="確認中", related=[{"to": item_id, "type": "see_also"} for item_id in RELATED_IDS]),
+        *(make_item(item_id, title=f"{item_id} の検討事項", status="未決定") for item_id in RELATED_IDS),
         bodies={"A-1.mark.md": LONG_BODY},
     )
     open_spa(page, url, "?tab=docs&id=A-1")
@@ -1840,14 +1847,23 @@ def test_body_scroll_per_tab(page: Page, write_preview: WritePreview, make_item:
     page.wait_for_function(f"Object.values(sessionStorage).some((value) => value.includes('\"main\":{SCROLLED_TOP}'))")
     # 実行（関連へ切り替える）
     _header_tab(panel, "関連").click()
-    # 検証（関連のタブは保存した位置が無いので先頭から出す）
+    # 検証（関連のタブは保存した位置が無いので、本文の位置を当てずに先頭から出す）
     expect(panel.get_by_role("heading", name="関連する項目")).to_be_visible()
-    assert panel.get_by_role("region", name="詳細の本文").evaluate("(element) => element.scrollTop") == 0
-    # 実行（本文へ戻す）
+    related_region = panel.get_by_role("region", name="詳細の本文")
+    assert related_region.evaluate("(element) => element.scrollHeight - element.clientHeight") > SCROLLED_TOP
+    assert related_region.evaluate("(element) => element.scrollTop") == 0
+    # 実行（関連のタブを本文と別の位置までスクロールしてから、本文へ戻す）
+    related_region.evaluate(f"(element) => {{ element.scrollTop = {RELATED_SCROLLED_TOP}; }}")
+    page.wait_for_function(f"Object.values(sessionStorage).some((value) => value.includes('\"related\":{RELATED_SCROLLED_TOP}'))")
     _header_tab(panel, "本文").click()
     # 検証
     panel.get_by_text("120 番目の段落").wait_for(state="attached")
     page.wait_for_function(f"Math.abs(document.querySelector('aside .panel-body').scrollTop - {SCROLLED_TOP}) < {SCROLL_TOLERANCE}")
+    # 実行（関連へ戻す）
+    _header_tab(panel, "関連").click()
+    # 検証
+    expect(panel.get_by_role("heading", name="関連する項目")).to_be_visible()
+    page.wait_for_function(f"Math.abs(document.querySelector('aside .panel-body').scrollTop - {RELATED_SCROLLED_TOP}) < {SCROLL_TOLERANCE}")
 
 
 def test_header_when_narrow(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
