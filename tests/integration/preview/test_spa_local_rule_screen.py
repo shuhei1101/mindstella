@@ -298,7 +298,7 @@ def test_close_with_unapplied_input_dismissed(
     _pane(page).get_by_role("button", name="編集", exact=True).click()
     _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
     _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
-    dialog = page.get_by_role("alertdialog", name="適用していない本文の入力を破棄しますか？")
+    dialog = page.get_by_role("alertdialog", name="適用していない入力を破棄しますか")
     # 実行
     dialog.get_by_role("button", name="キャンセル").click()
     # 検証
@@ -316,9 +316,9 @@ def test_close_with_unapplied_input_accepted(
     _pane(page).get_by_role("button", name="編集", exact=True).click()
     _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
     _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
-    dialog = page.get_by_role("alertdialog", name="適用していない本文の入力を破棄しますか？")
+    dialog = page.get_by_role("alertdialog", name="適用していない入力を破棄しますか")
     # 実行
-    dialog.get_by_role("button", name="破棄する").click()
+    dialog.get_by_role("button", name="入力を破棄").click()
     # 検証
     expect(_pane(page)).to_have_count(0)
     expect(page).not_to_have_url(re.compile(r"rule="))
