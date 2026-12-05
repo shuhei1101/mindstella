@@ -34,24 +34,41 @@ export type Prefs = {
   favoritesOnly?: true | null;
 };
 
+/** 詳細パネル・詳細の全画面で見出しの切り替えのボタンが選ぶタブ（本文のスクロール位置を持つ単位） */
+export type DetailTab = "main" | "related" | "comments";
+
 /** 詳細の本文をスクロールした位置を残す sessionStorage のキー */
 export const BODY_SCROLL_KEY = "mindmap-body-scroll";
 
-/** そのタブで詳細の本文をスクロールした位置を読み込む（項目の ID → 位置。0 以上の数だけを返却する） */
-export const readBodyScrolls = (): Record<string, number> => {
+/** 保存領域の位置の一覧（項目の ID → タブごとの位置。前のバージョンの項目の ID ごとの数も残す） */
+type BodyScrolls = Record<string, unknown>;
+
+const readBodyScrollsRaw = (): BodyScrolls => {
   try {
     const parsed: unknown = JSON.parse(sessionStorage.getItem(workspaceKey(BODY_SCROLL_KEY)) ?? "{}");
-    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
-    return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, number] => typeof entry[1] === "number" && entry[1] >= 0));
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as BodyScrolls) : {};
   } catch {
     return {};
   }
 };
 
-/** 項目の本文をスクロールした位置を残す */
-export const writeBodyScroll = (id: string, top: number): void => {
+/** 項目の値をタブごとの位置にする（数は本文のタブの位置として扱う） */
+const tabScrollsOf = (value: unknown): Partial<Record<DetailTab, unknown>> => {
+  if (typeof value === "number") return { main: value };
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Partial<Record<DetailTab, unknown>>) : {};
+};
+
+/** 項目とタブの組の本文をスクロールした位置を読み込む（0 以上の数だけを返却する） */
+export const readBodyScroll = ({ id, tab }: { id: string; tab: DetailTab }): number | undefined => {
+  const top = tabScrollsOf(readBodyScrollsRaw()[id])[tab];
+  return typeof top === "number" && top >= 0 ? top : undefined;
+};
+
+/** 項目とタブの組の本文をスクロールした位置を残す（ほかの項目・タブの位置は残す） */
+export const writeBodyScroll = ({ id, tab, top }: { id: string; tab: DetailTab; top: number }): void => {
   try {
-    sessionStorage.setItem(workspaceKey(BODY_SCROLL_KEY), JSON.stringify({ ...readBodyScrolls(), [id]: top }));
+    const scrolls = readBodyScrollsRaw();
+    sessionStorage.setItem(workspaceKey(BODY_SCROLL_KEY), JSON.stringify({ ...scrolls, [id]: { ...tabScrollsOf(scrolls[id]), [tab]: top } }));
   } catch {
     // 書き込めない保存領域では残さない
   }

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { DetailEditor, type EditChange } from "@/features/detail/detail-panel/components/detail-editor";
 import { DetailHeader, type HeaderLocate } from "@/features/detail/detail-panel/components/detail-header";
 import { BodyView } from "@/features/detail/detail-panel/components/body-view";
-import { DetailSupplements, type DetailTab } from "@/features/detail/detail-panel/components/detail-supplements";
+import { DetailSupplements } from "@/features/detail/detail-panel/components/detail-supplements";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { DetailComments, DetailReviewComments } from "@/features/detail/detail-panel/components/detail-comments";
 import { DiffDeadlineContext, KeyDiff, keyDiffs, nextDiffDeadline, valueText, type KeyDiffs } from "@/features/detail/detail-panel/components/key-diff";
@@ -41,7 +41,7 @@ import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
 import { useLocationHighlight } from "@/shared/stores/location-highlight-store";
-import { readBodyScrolls, readPrefs, usePrefs, writeBodyScroll } from "@/shared/stores/prefs-store";
+import { readBodyScroll, readPrefs, usePrefs, writeBodyScroll, type DetailTab } from "@/shared/stores/prefs-store";
 import { isEmbedded } from "@/shared/core/embedded";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
 import { useRecordLookup } from "@/shared/hooks/use-record-lookup";
@@ -132,7 +132,17 @@ const bodyDisplayOf = (): BodyDisplay => {
   return { fold: prefs.sectionFold !== false };
 };
 
-export type DetailContentProps = { id: string; index: RecordIndex; full: boolean; onClose: () => void; onTitle?: (id: string) => string; sibling?: SiblingNavProps | null };
+export type DetailContentProps = {
+  id: string;
+  index: RecordIndex;
+  full: boolean;
+  onClose: () => void;
+  onTitle?: (id: string) => string;
+  sibling?: SiblingNavProps | null;
+  /** 選んでいる項目とタブの組。項目が違うときは本文のタブを選ぶ */
+  selection: { id: string; tab: DetailTab } | null;
+  onSelectTab: (selection: { id: string; tab: DetailTab }) => void;
+};
 
 /** 案を選べる検討事項の状態 */
 const CHOOSABLE_STATUSES = new Set(["未決定", "要見直し"]);
@@ -189,7 +199,7 @@ const useItemThreadCount = (id: string, embedded: boolean): number => {
 
 /** 見出しと本文。パネルと全画面が共通で使用する */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
+export const DetailContent = ({ id, index, full, sibling: siblingProp, selection, onSelectTab }: Omit<DetailContentProps, "onClose" | "onTitle">) => {
   const { search, openItem, closeItem, setFull, setHeading, setDiff, fromList, openSibling, locateItem } = usePreviewSearch();
   const orders = useListOrderStore((state) => state.orders);
   const requestLocate = useListOrderStore((state) => state.requestLocate);
@@ -226,8 +236,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
   const flight = useSingleFlight();
   const [editing, setEditing] = useState(false);
   // 選んでいるタブ。項目を移ったら本文に戻す
-  const [tab, setTab] = useState<{ id: string; tab: DetailTab }>({ id, tab: "main" });
-  const currentTab = tab.id === id ? tab.tab : "main";
+  const currentTab = selection?.id === id ? selection.tab : "main";
   // 本文の差分の見せ方。開いた項目ごとに「描いた結果」から始め、選んだ回数で押し直しを描き直す
   const [diffView, setDiffView] = useState<{ id: string; view: BodyDiffView; nonce: number }>({ id, view: "rendered", nonce: 0 });
   const view = diffView.id === id ? diffView.view : "rendered";
@@ -252,19 +261,6 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
     scroller.addEventListener("scroll", update, { passive: true });
     return () => { scroller.removeEventListener("scroll", update); };
   }, [titleElement]);
-  // 本文の中のタブが、本文のスクロール領域の上へ出たか（出ている間だけ見出しに切り替えのボタンを出す）。スクロール領域を root にした IntersectionObserver で見る
-  const [tablistElement, setTablistElement] = useState<HTMLElement | null>(null);
-  const [tabsOut, setTabsOut] = useState(false);
-  useEffect(() => {
-    const scroller = tablistElement?.closest(".panel-body") ?? null;
-    if (tablistElement === null || scroller === null) return undefined;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry === undefined) return;
-      setTabsOut(!entry.isIntersecting && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 0));
-    }, { root: scroller });
-    observer.observe(tablistElement);
-    return () => { observer.disconnect(); };
-  }, [tablistElement]);
   // コメントの一覧から開いたとき、描いた本文の中の書き込みの箇所を示す（描き終えるのを本文の要素の変化で待ち、本文を描き直したら示し直す）
   const loc = useLocationHighlight(id);
   useEffect(() => {
@@ -392,7 +388,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
   const removal = edits.find((edit) => edit.target === id && edit.op === "item-remove");
   const referrers = index.referencedBy.get(id) ?? [];
   const change = ({ op, key, value }: EditChange): void => { add.mutate({ op, target: id, key, value }); };
-  const selectTab = (next: DetailTab): void => { setTab({ id, tab: next }); };
+  const selectTab = (next: DetailTab): void => { onSelectTab({ id, tab: next }); };
   // 一覧で場所を表示する。詳細の全画面・編集の表示では出さない。表示しない種類と、同じ画面の絞り込みで一覧から除外されている項目では押せない
   const locate: HeaderLocate | null =
     full || editing
@@ -407,8 +403,9 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
   return (
     <ValueLinksContext.Provider value={valueLinks}>
     <DiffDeadlineContext.Provider value={deadline}>
-      <DetailHeader item={entry.item} kind={kind} index={index} full={full} editable={canEdit} editing={editing} pending={pendingMarkOf({ edits, blocked: blockedIds, target: id })} showTitle={titleElement !== null && titleOut} lookup={record.lookup} onOpenRecord={record.onOpen} onToggleEdit={() => { setEditing(!editing); }} onToggleFull={() => { setFull(!full); }} onClose={closeItem} sibling={sibling} tabSwitch={tabsOut && !editing ? { tab: currentTab, onTab: selectTab, comments: !embedded, commentCount } : null} locate={locate} />
-      <DiffMinimap shown={diff !== null && prefs.minimap !== false && view !== "source"} initialScrollTop={search.h === undefined ? readBodyScrolls()[id] : undefined} onBodyScroll={(top) => { writeBodyScroll(id, top); }}>
+      <DetailHeader item={entry.item} kind={kind} index={index} full={full} editable={canEdit} editing={editing} pending={pendingMarkOf({ edits, blocked: blockedIds, target: id })} showTitle={titleElement !== null && titleOut} lookup={record.lookup} onOpenRecord={record.onOpen} onToggleEdit={() => { setEditing(!editing); }} onToggleFull={() => { setFull(!full); }} onClose={closeItem} sibling={sibling} tabSwitch={editing ? null : { tab: currentTab, onTab: selectTab, comments: !embedded, commentCount }} locate={locate} />
+      {/* タブを切り替えるたびに本文のスクロール領域を描き直し、そのタブの位置へ戻す。見出しを示して開いた本文は見出しへの移動を優先する */}
+      <DiffMinimap key={currentTab} shown={diff !== null && prefs.minimap !== false && view !== "source"} initialScrollTop={search.h !== undefined && currentTab === "main" ? undefined : readBodyScroll({ id, tab: currentTab })} onBodyScroll={(top) => { writeBodyScroll({ id, tab: currentTab, top }); }}>
         {editing ? (
           <DetailEditor index={index} kind={kind} item={entry.item} marks={marks} blocked={blockedByKey} removing={removal !== undefined} removePending={flight.running} removedOptions={edits.filter((edit) => edit.target === id && edit.op === "option-remove").map((edit) => edit.key ?? "")} referrers={referrers} usedTags={[...new Set([...index.byId.values()].flatMap(({ item: other }) => tagNames(other.tags)))]} body={index.data.bodies[entry.item.body ?? ""]} onChange={change} onRemove={() => { flight.run(() => add.mutateAsync({ op: "item-remove", target: id })); }} onCancelRemove={() => { if (removal !== undefined) flight.run(() => cancel.mutateAsync(removal.id)); }} />
         ) : (
@@ -425,9 +422,6 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp }: Omit<De
             {diff?.versions?.trimmed === true ? <p role="note" className="text-small text-muted-foreground">{NOTE_TRIMMED}</p> : null}
             <DetailSupplements
               tab={currentTab}
-              onTabChange={selectTab}
-              commentCount={commentCount}
-              tablistRef={setTablistElement}
               main={
                 <>
             <div data-key="status">{keys?.has("status") === true ? <KeyDiff was={<Status value={keys.left["status"]} />} now={<Status value={keys.right["status"]} />} plain /> : <Status value={item.status} />}</div>
@@ -499,9 +493,12 @@ export type DetailPanelProps = {
   raised?: boolean;
   /** グレーアウトの下にならず、左のパネルと重なり順を競うか */
   overlapsLeft?: boolean;
+  /** 選んでいる項目とタブの組 */
+  selection: { id: string; tab: DetailTab } | null;
+  onSelectTab: (selection: { id: string; tab: DetailTab }) => void;
 };
 
-export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft = false }: DetailPanelProps) => {
+export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft = false, selection, onSelectTab }: DetailPanelProps) => {
   const storedDetail = usePanelWidthStore((state) => state.detailWidth);
   const setDetailWidth = usePanelWidthStore((state) => state.setDetailWidth);
   const commitDetailWidth = usePanelWidthStore((state) => state.commitDetailWidth);
@@ -538,7 +535,7 @@ export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft =
         }}
         onCommit={commitDetailWidth}
       />
-      <DetailContent key={id} id={id} index={index} full={false} sibling={sibling} />
+      <DetailContent key={id} id={id} index={index} full={false} sibling={sibling} selection={selection} onSelectTab={onSelectTab} />
     </aside>
   );
 };

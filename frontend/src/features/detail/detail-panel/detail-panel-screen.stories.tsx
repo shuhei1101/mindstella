@@ -1,6 +1,7 @@
 // 詳細パネルの画面のストーリー。検討事項の案のカード（記号のアイコン・推奨と採用のバッジ・一覧の下の推奨の理由）と、本文と補足の欄の見分け方・本文の目次を描く
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
+import { useState, type ComponentProps } from "react";
 import { waitFor } from "storybook/test";
 
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
@@ -78,10 +79,16 @@ const BODY_A11 = Array.from({ length: 12 }, (_, step) => [`## 手順 ${String(st
 
 const DATA = { ...RECORDS, decisions: [...DECISIONS, ...VOLUME_DECISIONS], docs: DOCS, notes: NOTES, bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 } } as unknown as MindmapData;
 
+/** 見出しの切り替えのボタンで選んだタブを持つ詳細パネル（アプリでは外枠が持つ） */
+const TabbedPanel = (props: Omit<ComponentProps<typeof DetailPanel>, "selection" | "onSelectTab">) => {
+  const [selection, setSelection] = useState<ComponentProps<typeof DetailPanel>["selection"]>(null);
+  return <DetailPanel {...props} selection={selection} onSelectTab={setSelection} />;
+};
+
 const respond = () => worker.use(http.get("*/api/records", () => HttpResponse.json(DATA)));
 
 const panelOf = (id: string, sibling?: { position: number; total: number }) => {
-  const Panel = () => <DetailPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
+  const Panel = () => <TabbedPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
   return Panel;
 };
 
@@ -89,7 +96,7 @@ const panelOf = (id: string, sibling?: { position: number; total: number }) => {
 const fullHeightOf = (id: string) => {
   const Panel = () => (
     <div className="flex h-screen justify-end">
-      <DetailPanel id={id} index={buildIndex(DATA)} />
+      <TabbedPanel id={id} index={buildIndex(DATA)} />
     </div>
   );
   return Panel;
@@ -187,7 +194,7 @@ export const Empty: Story = { args: { path: "/?tab=decisions&id=D-23", screen: p
 
 /** 一覧で場所を表示するボタンを持つ詳細パネル（一覧から開いた項目と、本文のリンクで開いた項目のどちらでも出す） */
 const locatePanelOf = (id: string, sibling?: { position: number; total: number }) => {
-  const Panel = () => <DetailPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
+  const Panel = () => <TabbedPanel id={id} index={buildIndex(DATA)} {...(sibling === undefined ? {} : { sibling: { ...sibling, onPrev: () => undefined, onNext: () => undefined } })} />;
   return Panel;
 };
 
