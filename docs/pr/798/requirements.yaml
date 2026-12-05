@@ -24,23 +24,33 @@ docs:
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: ワークスペースの直下の CLAUDE.md（ローカルルール）を画面で編集する手順と、AI が毎ターン保守すること、記載方法（対象・決まり・出典の表）を記載する（#425）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: ワークスペースの直下の CLAUDE.md（ローカルルール）の置き場と記載方法を記載する（#425）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: ローカルルールの画面を記載する（#425）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
   - page: docs/guide/コアコンセプト-ワークスペース.md
     new: false
     change: ワークスペースのローカルルールの置き場を記載する（#425）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
   - page: docs/guide/リファレンス.md
     new: false
-    change: 用語（ローカルルール）が増えたら用語の行を追加する（#425）
-    status: todo
+    change: 用語（ローカルルール）が増えたら用語の行を追加する（#425）。リファレンスは用語の表を持たないため追加する行は無い
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T06:38:15.562302+00:00'
   - page: docs/guide/エージェントフロー.md
     change: 記録の使い分けの工程「覚えておく決まりの配置場所を判定する」を「ローカルルールを保守する」に置き換える（#425）
     status: done
