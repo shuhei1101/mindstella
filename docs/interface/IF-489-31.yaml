@@ -346,7 +346,7 @@ constraints:
   - item: 編集した人
     constraint: 書いた項目の `history.yaml` の行の `updated_by` と、積んだ変更履歴の `by` を `user` にする。MCP のツールは今どおり `ai` で書く
   - item: 書き換えのまとまり
-    constraint: '当てる前に `changes.yaml` のまだまとめていない変更（`pending`）があれば、それを先に 1 つのまとまりにする（`pending.by` が `ai` なら説明「まとめる前の AI の書き換え」、`external` なら説明「ほかのセッションの書き込み」・`by: external`）。その後、利用者の編集で積んだ変更を説明「画面からの編集」・`by: user` で別の 1 つのまとまりにする（まとまりの中身は『書き換えのまとまり』と同じ。保存した編集が `local-rule` だけのときは作らない）。保存の後の `pending` は空'
+    constraint: '当てる前に `changes.yaml` のまだまとめていない変更（`pending`）があれば、それを先に 1 つのまとまりにする（`pending.by` が `ai` なら説明「まとめる前の AI の書き換え」、`external` なら説明「ほかのセッションの書き込み」・`by: external`）。その後、利用者の編集で積んだ変更を説明「画面からの編集」・`by: user` で別の 1 つのまとまりにする（まとまりの中身は『書き換えのまとまり』と同じ）。保存の後の `pending` は空。保存した編集が `local-rule` だけのときは `changes.yaml` に触れず、まだまとめていない変更もそのまま残す（次の `commit` でまとまる）'
   - item: 書き込む順と戻し方
     constraint: 項目の YAML・本文・`config.yaml`・CLAUDE.md → `history.yaml` → `changes.yaml` → `edits.yaml`（編集を空にし、`seq`・`new_seq` はそのまま）の順に書く。途中で書けなければ、書いたファイルを前の中身に書き戻して（前に無かったファイルは削除して） 500 を返す
   - item: 書き換えの通知

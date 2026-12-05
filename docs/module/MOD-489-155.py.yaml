@@ -537,6 +537,12 @@ functions:
         condition: 直下の CLAUDE.md に R1・R2 の表、まだまとめていない変更が無いワークスペースと、E-1（ローカルルールを R1・R3 の表）
         mock: '`now`'
         expected: '`set` が `None`・`local_rule` が `True`・`changed` が空。CLAUDE.md が R1・R3 の表で、`changes.yaml`・`history.yaml`・`.mindstella/rules.yaml` が呼ぶ前と同じ。`edits.yaml` が 0 件'
+      - name: test_save_edits_when_local_rule_with_ai_pending
+        case: 正常
+        summary: ローカルルールだけの保存では AI のまだまとめていない変更をまとめない
+        condition: 直下の CLAUDE.md に R1 の表と、AI がまだまとめていない D-1 の書き換え（`pending.by` が `ai`）を持つワークスペースと、E-1（ローカルルールを R1・R2 の表）
+        mock: '`now`'
+        expected: '`set` が `None`・`local_rule` が `True`。CLAUDE.md が R1・R2 の表で、`changes.yaml` が呼ぶ前と同じ（`pending` に D-1 の書き換えが残る）'
       - name: test_save_edits_when_local_rule_with_items
         case: 正常
         summary: ローカルルールと項目の編集を一緒に書く

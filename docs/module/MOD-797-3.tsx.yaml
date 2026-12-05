@@ -62,5 +62,5 @@ components:
     container: frontend/src/features/settings/local-rule/components/local-rule-field.tsx
 notes:
   単体テスト: 同じフォルダの `local-rule-field.test.tsx` に置く（knowledge の規約『フォルダ構成』）
-  入力欄の高さ: 画面設計『ローカルルールのペイン』の本文の入力の最低 12 行分に合わせ、入力欄の最小の高さを 12 行分（`min-h-[12lh]`）にし、残りはペインの高さいっぱいに広げる
+  入力欄の高さ: 画面設計『ローカルルールのペイン』の本文の入力の最低 12 行分に合わせ、入力欄に `rows={12}` を指定し、残りはペインの高さいっぱいに広げる（`flex-1`）
 visibility: internal
