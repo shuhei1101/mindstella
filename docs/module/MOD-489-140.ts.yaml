@@ -123,6 +123,8 @@ functions:
         mock: なし
         expected: D-1 の `main` が `undefined`
     container: frontend/src/shared/stores/prefs-store.ts
+    refs:
+      - IF-489-70#constraints[端末の保存領域]
   - name: writeBodyScroll
     title: 本文のスクロール位置の書き込み
     kind: 関数
@@ -144,6 +146,8 @@ functions:
         mock: なし
         expected: '保存領域が `{"D-1": {"main": 300, "related": 50}, "D-2": 40}`'
     container: frontend/src/shared/stores/prefs-store.ts
+    refs:
+      - IF-489-70#constraints[端末の保存領域]
 stores:
   - name: usePrefsStore
     title: 端末の保存領域
@@ -211,3 +215,5 @@ enums:
       - value: comments
         title: コメント
         description: レビュー中のコメント
+    refs:
+      - SCR-489-32#elements[見出しの切り替えのボタン]
