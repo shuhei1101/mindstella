@@ -108,10 +108,9 @@ describe("DetailPanel", () => {
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     // 検証
     const input = await within(panel).findByRole("textbox", { name: /D-1 へのコメント/ });
-    const scroller = within(panel).getByRole("region", { name: "詳細の本文" });
-    expect(scroller).not.toContainElement(input);
+    expect(within(panel).getByRole("region", { name: "詳細の本文" })).not.toContainElement(input);
     await userEvent.click(headerTab(panel, /^コメント/));
-    expect(scroller).toContainElement(within(panel).getByRole("heading", { name: "レビュー中のコメント" }));
+    expect(within(panel).getByRole("region", { name: "詳細の本文" })).toContainElement(within(panel).getByRole("heading", { name: "レビュー中のコメント" }));
   });
   // 開いたときから見出しに切り替えのボタンを出す（正常系）
   test.each([
@@ -162,8 +161,10 @@ describe("DetailPanel", () => {
     { name: "h を指定", path: "/?tab=decisions&id=D-1&h=%E4%BF%9D%E5%AD%98%E5%85%88", main: [null, null] },
   ])("detail_panel_when_tab_scroll_restored ($name)", async ({ path, main }) => {
     // 準備
-    stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "## 保存先\n\n本文" } });
+    stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "<h2>保存先</h2>" } });
+    // 見出しへ送信できるように、見出しを画面に描いたものとして扱う
     Element.prototype.scrollIntoView = vi.fn();
+    const rects = vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as unknown as DOMRectList);
     sessionStorage.setItem("mindmap-body-scroll", '{"D-1":{"main":300,"related":120}}');
     renderRoute(path);
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
@@ -182,6 +183,7 @@ describe("DetailPanel", () => {
     expect(JSON.parse(sessionStorage.getItem("mindmap-body-scroll") ?? "null")).toMatchObject({ "D-1": { related: 200 } });
     await waitFor(() => expect(main[1] === null ? scroller().scrollTop !== 300 : scroller().scrollTop === main[1]).toBe(true));
     sessionStorage.clear();
+    rects.mockRestore();
   });
 
   // 上限は表示の幅の 4/5 で、左のパネルの幅によらない（正常系）
