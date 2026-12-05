@@ -71,6 +71,8 @@ export type PreviewSearchApi = {
   setDiff: (diff: string | undefined) => void;
   /** 左のパネルを開閉する（置き換える）。コメントの一覧でないときは `thread`・`review`・`tstatus`・`ttag` を除外する */
   setPanel: (panel: PreviewSearch["panel"]) => void;
+  /** 右のペインのローカルルールを開閉する（置き換える）。開くときは詳細を閉じ、`closePanel` を引き渡すと左のパネルも閉じる */
+  setRule: (open: boolean, options?: { closePanel: boolean }) => void;
   /** コメントの一覧の中の画面と絞り込みを移る（置き換える） */
   setComments: (patch: Pick<Patch, "thread" | "review" | "tstatus" | "ttag">) => void;
   /** 別の画面の項目か一覧を開く（履歴に追加する） */
@@ -190,6 +192,14 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     },
     setPanel: (panel) => {
       apply(panel === "comments" ? { panel } : { panel, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined }, true);
+    },
+    setRule: (open, options) => {
+      if (!open) {
+        apply({ rule: undefined }, true);
+        return;
+      }
+      const panel: Patch = options?.closePanel === true ? { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined } : {};
+      void navigate({ search: (previous) => ({ ...previous, ...panel, rule: "1", id: undefined, full: undefined, h: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
     },
     setComments: (patch) => {
       apply(patch, true);

@@ -3,10 +3,8 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { LocalRuleField } from "@/features/settings/workspace-settings/components/local-rule-field";
 import { SessionAccountField } from "@/features/settings/workspace-settings/components/session-account-field";
 import { HistoryLimitSchema } from "@/features/settings/workspace-settings/form";
-import { useLocalRule } from "@/features/settings/workspace-settings/use-local-rule";
 import { useSessionAccount } from "@/features/settings/workspace-settings/use-session-account";
 import { useLibrary } from "@/shared/adapters/libraries";
 import type { MdmarkTableColumn, MdmarkTableRow } from "@/shared/adapters/mdmark-elements";
@@ -144,7 +142,6 @@ export const WorkspaceSettingsScreen = () => {
   const actionLabel = useId();
   const [transcriptionChoice, setTranscriptionChoice] = useState<TranscriptionChoice | null>(null);
   const sessionAccount = useSessionAccount();
-  const localRule = useLocalRule();
   if (index === null) return null;
   const { settings } = index.data;
   const commit: Commit = (key, value) => {
@@ -187,16 +184,6 @@ export const WorkspaceSettingsScreen = () => {
           <fieldset className="flex flex-col gap-3">
             <legend className="font-medium">関連</legend>
             {field("links", "関連する場所", <TableField settingKey="links" rows={rowsOf("links")} commit={commit} />)}
-          </fieldset>
-          <fieldset className="flex flex-col gap-3">
-            <legend className="font-medium">ローカルルール</legend>
-            {localRule.failed ? (
-              <p role="alert" className="m-0 flex items-start gap-1 text-small text-destructive">
-                <Icon name="alert" className="size-4 flex-none" />
-                CLAUDE.md を読み込めませんでした。画面を再読み込みしてください。
-              </p>
-            ) : null}
-            {localRule.loaded ? <LocalRuleField {...localRule} /> : null}
           </fieldset>
           <fieldset className="flex flex-col gap-3">
             <legend className="font-medium">変更履歴</legend>

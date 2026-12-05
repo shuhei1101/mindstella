@@ -15,6 +15,7 @@ import { RecordsScreen, type RecordKind } from "@/features/records/records/recor
 import { SearchDialog, type FilterCandidate } from "@/features/search/search/search-dialog";
 import { useSearchShortcut } from "@/features/search/search/use-search-shortcut";
 import { DisplaySettingsPanel } from "@/features/settings/display-settings/display-settings-panel";
+import { LocalRulePanel } from "@/features/settings/local-rule/local-rule-panel";
 import { WorkspaceSettingsScreen } from "@/features/settings/workspace-settings/workspace-settings-screen";
 import { TasksScreen } from "@/features/tasks/tasks/tasks-screen";
 import { reconnectEvents } from "@/shared/adapters/events-client";
@@ -146,7 +147,7 @@ export const PreviewShell = () => {
     dropLegacyScreenState();
     return true;
   });
-  const { search, setTab, openItem, openList, setDiff, setPanel, replaceSearch, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
+  const { search, setTab, openItem, openList, setDiff, setPanel, setRule, replaceSearch, setSearch, openFromSearch, openVoiceInput } = usePreviewSearch();
   const records = useQuery(recordsQuery());
   const comments = useQuery(commentsQuery());
   const threads = useQuery(threadsQuery());
@@ -342,6 +343,9 @@ export const PreviewShell = () => {
           onOpenHistory={() => { setHistoryOpen(true); }}
           onToggleComments={() => { setPanel(search.panel === "comments" ? undefined : "comments"); }}
           onToggleSettings={() => { setPanel(search.panel === "display" ? undefined : "display"); }}
+          ruleOpen={search.rule !== undefined}
+          ruleStaged={edits.some((edit) => edit.target === LOCAL_RULE_TARGET)}
+          {...(embedded ? {} : { onToggleRule: () => { setRule(search.rule === undefined); } })}
           onToggleFilter={() => { setDrawerOpen(!drawerOpen); }}
           onTogglePending={() => { setPanel(search.panel === "pending" ? undefined : "pending"); }}
         />
@@ -356,6 +360,7 @@ export const PreviewShell = () => {
         ) : null}
         {screen()}
         {index !== null && search.id !== undefined && search.full === undefined ? <DetailPanel id={search.id} index={index} raised={detailRaised} overlapsLeft={detailOverlapsLeft} /> : null}
+        {!embedded && search.rule !== undefined && search.id === undefined && adding === null ? <LocalRulePanel onClose={() => { setRule(false); }} /> : null}
         {index !== null && adding !== null && search.id === undefined ? <ItemAddPanel key={adding.target ?? adding.kind} kind={adding.kind} target={adding.target} index={index} edits={edits} /> : null}
       </div>
       {index !== null && search.id !== undefined && search.full !== undefined ? <DetailFullscreen id={search.id} index={index} /> : null}
@@ -368,7 +373,8 @@ export const PreviewShell = () => {
           onOpen={(target) => {
             const added = edits.find((edit) => edit.op === "item-add" && edit.target === target);
             // 設定の画面は本文の区画を置き換えるので、保存待ちのパネルを閉じて開く（溜めた編集は残る）
-            if (target === SETTINGS_TARGET || target === LOCAL_RULE_TARGET) openList("settings", {});
+            if (target === SETTINGS_TARGET) openList("settings", {});
+            else if (target === LOCAL_RULE_TARGET) setRule(true, { closePanel: true });
             else if (added === undefined) {
               closeAdd();
               openItem(target);

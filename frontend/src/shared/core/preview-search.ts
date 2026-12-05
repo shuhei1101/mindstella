@@ -22,6 +22,8 @@ export const PreviewSearchSchema = z.object({
   diff: z.string().optional().catch(undefined),
   sort: z.string().optional().catch(undefined),
   panel: z.enum(["pending", "comments", "display"]).optional().catch(undefined),
+  /** 右のペインにローカルルール（CLAUDE.md）を開く */
+  rule: z.enum(["1"]).optional().catch(undefined),
   thread: z.string().regex(/^(TH|C)-\d+$/).optional().catch(undefined),
   review: z.enum(["1"]).optional().catch(undefined),
   tstatus: z.enum(["closed", "all"]).optional().catch(undefined),
@@ -107,6 +109,8 @@ export const normalizeSearch = (search: PreviewSearch, context: SearchContext): 
   if (next.view !== undefined && !(VIEWS_OF_TAB[next.tab ?? ""] ?? ["table"]).includes(next.view)) delete next.view;
   const entry = next.id === undefined ? undefined : index.byId.get(next.id);
   if (entry === undefined) delete next.id;
+  // 右のペインは詳細とローカルルールのどちらか 1 つ
+  if (next.id !== undefined) delete next.rule;
   if (next.id === undefined) {
     delete next.full;
     delete next.h;
