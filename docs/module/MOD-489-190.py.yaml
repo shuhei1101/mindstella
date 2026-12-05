@@ -199,6 +199,13 @@ classes:
       - name: blocked
         type: list[BlockedEdit]
         description: 書き込めない編集（モジュール構成『保存待ちの編集』）。溜めた順
+  - name: LocalRuleUnreadableError
+    title: ローカルルールを参照できない
+    container: plugins/mindstella/skills/mindmap/scripts/errors.py
+    usecase: 画面でローカルルールを編集する
+    summary: ワークスペースの直下の CLAUDE.md がファイルでない・読めない・UTF-8 として解釈できない。配信は 500 にする。メッセージは CLAUDE.md のパスと理由（`raise ... from` で元の例外をつなぐ）
+    kind: クラス
+    inherits: MindmapError
   - name: ThreadCloseRejectedError
     title: クローズにできない
     container: plugins/mindstella/skills/mindmap/scripts/errors.py

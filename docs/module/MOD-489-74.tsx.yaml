@@ -30,4 +30,5 @@ components:
         description: 項目の状態
 notes:
   単体テスト: 絵を返すだけで分岐を持たないため置かない。使う側（トップバー・概要の画面）の単体テストとストーリーで描かれることを確かめる
+  ローカルルールのアイコン: '名前 `rule` に lucide の `book-open` の線を足す'
 visibility: internal

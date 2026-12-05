@@ -149,6 +149,10 @@ data_models:
         type: dict[str, Any] | None
         default: None
         description: 最後に書く `edits.yaml` の新しい中身。変えないときは `None`（まとめて保存が編集を空にする）
+      - name: local_rule
+        type: str | None
+        default: None
+        description: 一緒に書くワークスペースの直下の CLAUDE.md の本文（モジュール構成『ローカルルール』）。変えないときは `None`（まとめて保存がローカルルールの編集を当てる）
 constants:
   - name: SCHEMA_DIR
     title: スキーマのフォルダ
@@ -1167,14 +1171,14 @@ functions:
       1. `items` の種類ごとに、書き戻しても中身を失わない構造かを確かめる（`save_change` の 1. と同じ）
       2. `raw` の `items` の種類のファイル（`settings` があれば `config.yaml` も）を全て差し替えたワークスペースを作り、検証する（`validate_workspace`。`unchanged` は差し替えたファイルを除く `raw` のファイル）
          - 問題がある場合、書き換える項目の ID（種類ごとの `_written_ids` の和）を `written_ids` にして `SchemaMismatchError` を送出する（`build_mismatch_error`。何も書かない）
-      3. 書く全てのファイル（本文・種類の YAML・`config.yaml`・`threads.yaml`・`history.yaml`・`changes.yaml`・`edits.yaml`。`None` のものは書かない）の一時ファイルを書き、置き換える前の中身を控える（無ければ `None`）。`removed_bodies` の本文の中身も控える
+      3. 書く全てのファイル（本文・種類の YAML・`config.yaml`・直下の CLAUDE.md（`local_rule`）・`threads.yaml`・`history.yaml`・`changes.yaml`・`edits.yaml`。`None` のものは書かない）の一時ファイルを書き、置き換える前の中身を控える（無ければ `None`）。`removed_bodies` の本文の中身も控える
          - 一時ファイルの書き込みで `OSError` が起きた場合、書いた一時ファイルを削除して `WriteFailedError` を送出する
       4. 置き換える直前に、書き換える種類の YAML の今の中身の要約（`_digest`）が、読んだときの `workspace.digests` と同じかを確かめる
          - 違う場合（project-index の `write_docs` が間に書いた）、一時ファイルを削除して `ConcurrentWriteError` を送出する（何も置き換えない。呼ぶ側が再読み込みして 1 回だけ再適用する）
-      5. 本文 → 種類の YAML（`KINDS` の順）→ `config.yaml` → `threads.yaml` → `history.yaml` → `changes.yaml` → `edits.yaml` の順に `os.replace` で置き換え、最後に `removed_bodies` の本文を削除する（無ければ飛ばす）
+      5. 本文 → 種類の YAML（`KINDS` の順）→ `config.yaml` → 直下の CLAUDE.md → `threads.yaml` → `history.yaml` → `changes.yaml` → `edits.yaml` の順に `os.replace` で置き換え、最後に `removed_bodies` の本文を削除する（無ければ飛ばす）
          - 途中で `OSError` が起きた場合、置き換えたファイルと削除した本文を控えに戻し（控えが `None` なら削除）、残った一時ファイルを削除して `WriteFailedError` を送出する
       6. 書き込んだ種類の YAML と `config.yaml` の文字列の要約（`_digest`）と空の問題で、`_VALIDATION_CACHE` の `(root, ファイル名)` を置き換える（次の読み込みで同じ中身を再検証しない）
-      7. 書き込んだ種類の YAML と本文の名前と中身（削除した本文は `None`）を返す。名前は変更の検知の前回の中身のキーで、種類の YAML は記録のフォルダからのファイル名、本文は `f"{BODY_DIR}/{ファイル名}"`
+      7. 書き込んだ種類の YAML と本文の名前と中身（削除した本文は `None`）を返す（CLAUDE.md は変更の検知が比べないため返さない）。名前は変更の検知の前回の中身のキーで、種類の YAML は記録のフォルダからのファイル名、本文は `f"{BODY_DIR}/{ファイル名}"`
     exceptions:
       - name: ConcurrentWriteError
         condition: 置き換える直前に、書き換える種類の YAML が読んだときと違う
@@ -1199,6 +1203,19 @@ functions:
         condition: D-1 を追加した検討事項の並び、T-1 を追加したタスクの並び、本文 `D-1.mark.md`、新しいまとまり
         mock: なし
         expected: '`decisions.yaml`・`tasks.yaml`・`docs/D-1.mark.md`・`changes.yaml` を読むと渡した中身。`.tmp` のファイルが無い'
+      - name: test_save_batch_with_local_rule
+        case: 正常
+        summary: CLAUDE.md を一緒に書き、返り値には含めない
+        condition: '直下に CLAUDE.md を持たないワークスペース。`items` が空で、`local_rule` が R1 の表、`edits` が空の `edits.yaml`'
+        mock: なし
+        expected: 直下の CLAUDE.md が渡した本文と同じで、`edits.yaml` が空。返り値が CLAUDE.md を含まず、`.tmp` のファイルが無い
+      - name: test_save_batch_when_local_rule_write_failed
+        case: 異常
+        summary: CLAUDE.md を置き換えられなければ、置き換えたファイルを戻す
+        condition: D-1 を書き換えた検討事項の並びと `local_rule`。CLAUDE.md の置き換えだけで `OSError` を起こす
+        mock: '`os.replace`（CLAUDE.md のときだけ `OSError`）'
+        expected: '`WriteFailedError`（メッセージに CLAUDE.md のパス）。`decisions.yaml` と CLAUDE.md が呼ぶ前と同じ'
+        exception: 書けない
       - name: test_save_batch_when_schema_mismatch
         case: 異常
         summary: 1 つの種類でもスキーマに合わなければ何も書かない

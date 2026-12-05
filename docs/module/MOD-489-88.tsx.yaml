@@ -98,4 +98,5 @@ components:
 notes:
   単体テスト: 同じフォルダの `topbar.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   通知のバーの折りたたみ: 音声入力の通知のバーの本文を `BandFold`（モジュール構成『band-fold』）で包み、狭い幅では 1 行に折りたたむ（部品設計『トップバー』の状態 `VoicePlaybackBlockedNarrow`・`VoiceStalledNarrow`）
+  ローカルルールのボタン: '引数 `ruleOpen`・`ruleStaged`・`onToggleRule` を足し、`onToggleRule` があるときだけ表示の設定のボタンの左にローカルルールのボタン（`RuleButton`。アイコン `rule`・ツールチップ「ローカルルール（CLAUDE.md）」）を描く（部品設計『トップバー』の状態 `Rule`・`RuleStagedOpen`・`RuleNarrow`）。見た目はパネルのボタンと同じ `panelButtonClass(fit, ruleOpen)` で、`aria-expanded` に `ruleOpen` を指定する。`ruleStaged` のときは右上に点を重ね、アクセシブルな名前を「ローカルルール（CLAUDE.md・保存待ちの編集あり）」にする。単体テスト `test_topbar_when_rule`（押すと `onToggleRule` が 1 回呼ばれ、`onToggleRule` を省くとボタンが無い）を追加する'
 visibility: internal

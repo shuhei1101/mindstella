@@ -360,6 +360,14 @@ items:
     summary: "サーバー / 入口 / commands.py"
   - page: MOD-489-147.py.yaml
     summary: "レビュー中のコメント（`comments.yaml`）と下書き（`drafts.yaml`）を読み書きし、チェックしたコメントをスレッドへ移す。文字起こしの結果の書き込み 1 件は、レビュー中に溜めずにすぐスレッドへ追加する。箇所・スレッド・読み書きと検証に依存し、鍵は呼ぶ側（配信）が取る。"
+  - page: MOD-797-2.tsx.yaml
+    summary: "画面設計『ローカルルールのペイン』の外枠を、詳細パネルと同じ場所・幅の右のペインに描く"
+  - page: MOD-797-3.tsx.yaml
+    summary: "CLAUDE.md の本文を Markdown で描き、編集で入力欄に切り替えて保存待ちに溜める"
+  - page: MOD-797-4.ts.yaml
+    summary: "ローカルルールのペインへ渡す CLAUDE.md の本文・保存待ちの本文・書き込めない理由と依頼をまとめる"
+  - page: MOD-797-1.py.yaml
+    summary: "ワークスペースの直下の CLAUDE.md（ローカルルール）の場所を決め、本文を参照する"
   - page: MOD-489-155.py.yaml
     summary: "プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。読み書きと検証・入口（項目の追加と更新）・設定の更新・変更履歴に依存し、鍵は呼ぶ側（配信）が取る。例外はモジュール構成『読み書きと検証』の `EditInvalidError`・`EditNotFoundError`・`EditConflictError`・`EditsBlockedError`。単体テストは `tests/unit/scripts/test_edits.py` に置く。"
   - page: MOD-489-192.py.yaml

@@ -75,4 +75,5 @@ functions:
     container: frontend/src/shared/core/edits.ts
 notes:
   単体テスト: 同じフォルダの `edits.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  ローカルルールの向け先: '定数 `LOCAL_RULE_TARGET = "local-rule"`（ワークスペースの直下の CLAUDE.md の編集の向け先。インターフェース定義『保存待ちの編集の追加』の `target`）を足す'
 visibility: internal
