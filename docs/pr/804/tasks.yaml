@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-05T20:10:39.563533+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-05T20:15:31.172246+00:00'
   - process: モック作成
     status: skipped
     reason: 判定フローチャート『モック要否』の q3 NO（既存の見出しの切り替えのボタンを常に出す要望で、見た目を作る人が決める余地が無い）
