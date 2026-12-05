@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from playwright.sync_api import Dialog, Locator, Page, expect
+from playwright.sync_api import Locator, Page, expect
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
 from preview_fixture_types import WriteReviewPreview
 from preview_spa_helpers import open_spa
@@ -297,34 +297,31 @@ def test_close_with_unapplied_input_dismissed(
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="編集", exact=True).click()
     _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
-    dialogs: list[str] = []
-
-    def _dismiss(dialog: Dialog) -> None:
-        """確認の種類を記録して断る。"""
-        dialogs.append(dialog.type)
-        dialog.dismiss()
-
-    page.on("dialog", _dismiss)
-    # 実行
     _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
+    dialog = page.get_by_role("alertdialog", name="適用していない本文の入力を破棄しますか？")
+    # 実行
+    dialog.get_by_role("button", name="キャンセル").click()
     # 検証
+    expect(dialog).to_have_count(0)
     expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1_R2)
-    assert dialogs == ["confirm"]
+    expect(page).to_have_url(re.compile(r"rule=1"))
 
 
 def test_close_with_unapplied_input_accepted(
     page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem
 ) -> None:
-    """適用していない入力があるまま閉じて破棄を受け入れると、入力を捨ててペインを閉じる（正常系）。"""
+    """適用していない入力があるまま閉じて破棄すると、入力を捨ててペインを閉じる（正常系）。"""
     # 準備
     root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     _pane(page).get_by_role("button", name="編集", exact=True).click()
     _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
-    page.once("dialog", lambda dialog: dialog.accept())
-    # 実行
     _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
+    dialog = page.get_by_role("alertdialog", name="適用していない本文の入力を破棄しますか？")
+    # 実行
+    dialog.get_by_role("button", name="破棄する").click()
     # 検証
     expect(_pane(page)).to_have_count(0)
+    expect(page).not_to_have_url(re.compile(r"rule="))
     assert not (root / ".mindstella" / "edits.yaml").exists()
 
 
