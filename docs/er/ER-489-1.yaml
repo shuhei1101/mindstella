@@ -113,6 +113,10 @@ er:
           name: id
           key: FK
           comment: '参照: 検討事項.id'
+    - name: ローカルルール
+      columns:
+        - type: string
+          name: (本文)
   relations:
     - from: 検討事項
       to: 検討事項
