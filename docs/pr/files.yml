@@ -4613,3 +4613,9 @@ files:
   tags:
   - topic:pr
   - pr:804
+- path: 805/README.md
+  name: 'PR #805 目次と概要'
+  description: 'PR #805「音声入力の録音中も、リンクとボタンを 1 回のタップで押せるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:805
