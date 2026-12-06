@@ -5,3 +5,9 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/mindstella/pull/805#discussion_r4814427490
+  - topic: 録音中・一時停止中と文字起こし中・録音中の 2 つ目のタップに要る回数
+    decision: 録音中 2 回・一時停止中と文字起こし中 1 回・録音中の 2 つ目 2 回。原因を録音中の波形の要素の追加と style の書き換えに確定
+    decided_by: reply
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/805#discussion_r4814919843
