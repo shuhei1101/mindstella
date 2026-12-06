@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-06T01:03:48.763286+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-489-124 に drawWave と棒の定数、MOD-489-83 に VoiceWave を追加
+    updated_by: planner
+    updated_at: '2026-12-06T01:12:37.555759+00:00'
   - process: ドキュメント修正
     status: skipped
     reason: 設計書のほかに更新が要るドキュメント（使い方・リファレンス）が録音中のタップの回数を記載していないため対象外
