@@ -1,0 +1,170 @@
+$ npx vitest run
+
+# 実装の前から pass したテスト
+# - send-form.test.tsx > VoiceWave > voice_wave_when_idle (idle / transcribing): 録音していないときに波形を出さない振る舞いは frontend/src/shared/components/send-form.tsx の VoiceWave（voice が recording・paused のときだけ描く）に既にあり、テストコードより前の commit 099acccc に入っている
+
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-preview-voice-recording-single-tap
+
+ ❯ |jsdom| frontend/src/shared/components/send-form.test.tsx (19 tests | 4 failed) 1360ms
+   ❯ SendForm (14)
+     × send_form_when_voice 58ms
+   ❯ VoiceWave (5)
+     × voice_wave 5ms
+     × voice_wave_when_levels_change 4ms
+     × voice_wave_when_paused 1ms
+ ❯ |jsdom| frontend/src/shared/core/voice.test.ts (16 tests | 3 failed) 38ms
+   ❯ drawWave (3)
+     × draw_wave 2ms
+     × draw_wave_when_overflow 0ms
+     × draw_wave_when_silent 0ms
+ ❯ |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx (8 tests | 1 failed) 390ms
+   ❯ ReplyForm (8)
+     × reply_form_when_voice 57ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/send-form.test.tsx > SendForm > send_form_when_voice
+AssertionError: expected  to have a length of 1 but got +0
+
+- Expected
++ Received
+
+- 1
++ 0
+
+ ❯ frontend/src/shared/components/send-form.test.tsx:78:95
+     76|     rerender(<SendForm target="D-1" loc={null} body="" status="idle" v…
+     77|     expect(screen.queryByRole("textbox")).toBeNull();
+     78|     expect(container.querySelectorAll('[data-part="voice-wave"][aria-h…
+       |                                                                                               ^
+     79|     expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus(…
+     80|     expect(screen.getByRole("button", { name: "一時停止" })).toBeEnabled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/send-form.test.tsx > VoiceWave > voice_wave
+AssertionError: expected [ 'I', 'I' ] to deeply equal [ 'CANVAS' ]
+
+- Expected
++ Received
+
+  [
+-   "CANVAS",
++   "I",
++   "I",
+  ]
+
+ ❯ frontend/src/shared/components/send-form.test.tsx:254:62
+    252|     const wave = container.querySelector('[data-part="voice-wave"]') a…
+    253|     expect(wave).toHaveAttribute("aria-hidden", "true");
+    254|     expect([...wave.children].map((child) => child.tagName)).toEqual([…
+       |                                                              ^
+    255|     expect(drawnLevels()).toContainEqual([0.2, 0.8]);
+    256|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/send-form.test.tsx > VoiceWave > voice_wave_when_levels_change
+AssertionError: expected [ <i class="wave-bar" …(1)></i>, …(1) ] to deeply equal [ <i class="wave-bar" …(1)></i> ]
+
+- Expected
++ Received
+
+  [
+    <i
+      class="wave-bar"
+      style="--lv: 0.2;"
+    />,
++   <i
++     class="wave-bar"
++     style="--lv: 0.8;"
++   />,
+  ]
+
+ ❯ frontend/src/shared/components/send-form.test.tsx:268:32
+    266|     rerender(<VoiceWave voice="recording" levels={[0.2, 0.8]} />);
+    267|     // 検証
+    268|     expect([...wave.children]).toEqual([canvas]);
+       |                                ^
+    269|     expect([wave.getAttribute("style"), canvas?.getAttribute("style")]…
+    270|     expect(drawnLevels().filter((levels) => JSON.stringify(levels) ===…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/send-form.test.tsx > VoiceWave > voice_wave_when_paused
+AssertionError: expected "vi.fn()" to be called at least once
+ ❯ frontend/src/shared/components/send-form.test.tsx:281:22
+    279|     expect(wave).toHaveAttribute("data-paused");
+    280|     expect(wave).toHaveClass("opacity-50");
+    281|     expect(drawWave).toHaveBeenCalled();
+       |                      ^
+    282|   });
+    283|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/voice.test.ts > drawWave > draw_wave
+TypeError: drawWave is not a function
+ ❯ frontend/src/shared/core/voice.test.ts:238:5
+    236|     const { context, calls } = createRecordingContext();
+    237|     // 実行
+    238|     drawWave(context, [0.5, 1], { width: 20, height: 10, scale: 2 }, "…
+       |     ^
+    239|     // 検証
+    240|     expect(drawCalls(calls)).toEqual([
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/voice.test.ts > drawWave > draw_wave_when_overflow
+TypeError: drawWave is not a function
+ ❯ frontend/src/shared/core/voice.test.ts:256:5
+    254|     const { context, calls } = createRecordingContext();
+    255|     // 実行
+    256|     drawWave(context, Array.from({ length: 10 }, () => 0.5), { width: …
+       |     ^
+    257|     // 検証
+    258|     expect(calls.filter((call) => call.name === "roundRect").map((call…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/voice.test.ts > drawWave > draw_wave_when_silent
+TypeError: drawWave is not a function
+ ❯ frontend/src/shared/core/voice.test.ts:266:5
+    264|     const { context, calls } = createRecordingContext();
+    265|     // 実行
+    266|     drawWave(context, [0], { width: 10, height: 10, scale: 1 }, "red");
+       |     ^
+    267|     // 検証
+    268|     expect(calls.filter((call) => call.name === "roundRect").map((call…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  |jsdom| frontend/src/features/comments/shared/reply-form.test.tsx > ReplyForm > reply_form_when_voice
+AssertionError: expected [ null, +0 ] to deeply equal [ null, 1 ]
+
+- Expected
++ Received
+
+  [
+    null,
+-   1,
++   0,
+  ]
+
+ ❯ frontend/src/features/comments/shared/reply-form.test.tsx:53:28
+     51|     await userEvent.click(screen.getByRole("button", { name: "音声で入力" }…
+     52|     // 検証
+     53|     expect([hidden, bars]).toEqual([null, 1]);
+       |                            ^
+     54|     expect(onVoiceDone).toHaveBeenCalledWith("TH-1", "案 A");
+     55|     expect(elapsed).toBeTruthy();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  3 failed | 136 passed (139)
+      Tests  8 failed | 988 passed (996)
+   Start at  12:50:29
+   Duration  33.84s (environment 35%, tests 30%, import 12%, worker 9%, transform 7%, setup 7%)
+
