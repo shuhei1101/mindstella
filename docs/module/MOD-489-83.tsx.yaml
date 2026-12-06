@@ -76,7 +76,7 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/send-form.tsx
     usecase: 音声でコメントする
-    summary: '`voice` が `recording`・`paused` のとき、入力欄の場所に波形の枠（`wave-send`・`data-part="voice-wave"`・読み上げない）を出し、枠の中の 1 つの `<canvas>` に `drawWave`（モジュール構成『プレビュー / voice』）で棒を描く。この部品と、返信の入力・修正の入力が使用する。`levels` が変わるたびと、`ResizeObserver` でキャンバスの大きさが変わるたびに、キャンバスの画素を CSS の大きさ × `devicePixelRatio` に合わせて再描画する。棒の色はキャンバスの `--st-review` の計算値。録音中に要素を追加しない（iOS の Safari は、タップの直後に要素が現れるとそのタップをホバーだけにしてクリックを出さないため、音量の更新ごとに棒の要素を追加すると画面のリンクとボタンが 1 回のタップで反応しなくなる）'
+    summary: '`voice` が `recording`・`paused` のとき、入力欄の場所に波形の枠（`wave-send`・`data-part="voice-wave"`・読み上げない）を出し、枠の中の 1 つの `<canvas>` に `drawWave`（モジュール構成『プレビュー / voice』）で棒を描く。キャンバスの CSS の大きさは、幅が枠の `padding` の内側いっぱい、高さが今の棒の上限と同じ `calc(1lh + 2px)` で、枠の `align-items: center` で上下の中央に配置する（棒の高さの上限はこの高さになる）。棒を並べるための `wave-send` の `gap`・`justify-content` は削除し、`wave-bar` のユーティリティも削除する（角丸 1px は `WAVE_BAR_RADIUS` で保つ）。この部品と、返信の入力・修正の入力が使用する。`levels` が変わるたびと、`ResizeObserver` でキャンバスの大きさが変わるたびに、キャンバスの画素を CSS の大きさ × `devicePixelRatio` に合わせて再描画する。棒の色はキャンバスの `--st-review` の計算値。録音中に要素を追加しない（iOS の Safari は、タップの直後に要素が現れるとそのタップをホバーだけにしてクリックを出さないため、音量の更新ごとに棒の要素を追加すると画面のリンクとボタンが 1 回のタップで反応しなくなる）'
     props:
       - name: voice
         type: VoicePhase
@@ -120,6 +120,6 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `drawWave`（音量の並びをキャンバスに棒で描く） | 波形・wave・キャンバス・canvas・getContext・fillRect | `shared/core/minimap.ts` の `attachMinimap`（差分の位置をキャンバスに描く） | 役割が似た既存はあるが、扱うデータ（差分の位置と音量）も描き方も違い、同じ見た目のコードは 2 か所目のため別に新規作成する |
-    | `WAVE_BAR_WIDTH`・`WAVE_BAR_GAP`・`WAVE_BAR_MIN_HEIGHT` | 棒・bar・wave-bar | `shared/styles/index.css` の `wave-bar`（幅 3px・すき間 2px・最小 2px） | 同じ知識をキャンバスで描くため定数へ移し、`wave-bar` のユーティリティは削除する |
+    | `WAVE_BAR_WIDTH`・`WAVE_BAR_GAP`・`WAVE_BAR_MIN_HEIGHT`・`WAVE_BAR_RADIUS` | 棒・bar・wave-bar | `shared/styles/index.css` の `wave-bar`（幅 3px・すき間 2px・最小 2px・角丸 1px） | 同じ知識をキャンバスで描くため定数へ移し、`wave-bar` のユーティリティは削除する |
     | `VoiceWave` のキャンバスの大きさの追従 | ResizeObserver・大きさ | `shared/hooks/use-overflows.ts`（はみ出しの検出） | 入力・出力と意味が違うため、部品の中で `ResizeObserver` を購読する |
 visibility: internal
