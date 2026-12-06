@@ -181,6 +181,140 @@ $ for w in bug-preview-voice-recording-single-tap develop; do ...; pytest tests/
 bug-preview-voice-recording-single-tap fail=0/10
 develop fail=0/10
 
-# まとめ: このテストの fail は作業ブランチ 14 回中 2 回・develop 20 回中 1 回で、どちらのブランチでも低い率で不安定に fail する。
-# この作業の差分（波形の描き方）は「まとめて送信」のボタンに触れないため、base からある不安定なテストとしてスコープ外に記録した。
+# 回数を揃えて回し直した結果: 作業ブランチ（dde6ce36）と develop（099acccc）で交互に 30 回ずつ回した各回の結果
+$ for i in 1..30; do for w in bug-preview-voice-recording-single-tap develop; do (cd $w; pytest tests/integration/preview/test_spa_review_screen.py::test_normal_when_pressed_again_while_sending -q -p no:cacheprovider); done; done
+bug-preview-voice-recording-single-tap 1 1 passed in 9.31s
+develop 1 1 passed in 8.26s
+bug-preview-voice-recording-single-tap 2 1 passed in 8.31s
+develop 2 1 passed in 8.73s
+bug-preview-voice-recording-single-tap 3 1 passed in 8.45s
+develop 3 1 passed in 8.92s
+bug-preview-voice-recording-single-tap 4 1 passed in 8.37s
+develop 4 1 passed in 8.28s
+bug-preview-voice-recording-single-tap 5 1 passed in 8.62s
+develop 5 1 passed in 8.58s
+bug-preview-voice-recording-single-tap 6 1 passed in 8.74s
+develop 6 1 passed in 8.42s
+bug-preview-voice-recording-single-tap 7 1 passed in 8.56s
+develop 7 1 passed in 8.35s
+bug-preview-voice-recording-single-tap 8 1 passed in 8.37s
+develop 8 1 passed in 8.35s
+bug-preview-voice-recording-single-tap 9 1 passed in 8.52s
+develop 9 1 passed in 8.33s
+bug-preview-voice-recording-single-tap 10 1 passed in 8.29s
+develop 10 1 passed in 8.35s
+bug-preview-voice-recording-single-tap 11 1 passed in 8.27s
+develop 11 1 passed in 8.46s
+bug-preview-voice-recording-single-tap 12 1 passed in 8.43s
+develop 12 1 passed in 8.57s
+bug-preview-voice-recording-single-tap 13 1 passed in 9.53s
+develop 13 1 failed in 8.28s
+bug-preview-voice-recording-single-tap 14 1 passed in 8.66s
+develop 14 1 passed in 8.62s
+bug-preview-voice-recording-single-tap 15 1 passed in 8.70s
+develop 15 1 passed in 8.71s
+bug-preview-voice-recording-single-tap 16 1 passed in 8.85s
+develop 16 1 passed in 8.94s
+bug-preview-voice-recording-single-tap 17 1 passed in 8.46s
+develop 17 1 passed in 8.56s
+bug-preview-voice-recording-single-tap 18 1 passed in 8.68s
+develop 18 1 passed in 8.53s
+bug-preview-voice-recording-single-tap 19 1 passed in 8.61s
+develop 19 1 passed in 8.70s
+bug-preview-voice-recording-single-tap 20 1 passed in 8.66s
+develop 20 1 passed in 8.41s
+bug-preview-voice-recording-single-tap 21 1 passed in 8.82s
+develop 21 1 passed in 8.66s
+bug-preview-voice-recording-single-tap 22 1 passed in 8.69s
+develop 22 1 passed in 8.67s
+bug-preview-voice-recording-single-tap 23 1 passed in 8.66s
+develop 23 1 passed in 8.83s
+bug-preview-voice-recording-single-tap 24 1 passed in 8.46s
+develop 24 1 passed in 8.59s
+bug-preview-voice-recording-single-tap 25 1 passed in 8.40s
+develop 25 1 passed in 8.25s
+bug-preview-voice-recording-single-tap 26 1 passed in 8.26s
+develop 26 1 passed in 8.20s
+bug-preview-voice-recording-single-tap 27 1 passed in 8.50s
+develop 27 1 passed in 8.34s
+bug-preview-voice-recording-single-tap 28 1 passed in 8.37s
+develop 28 1 passed in 8.22s
+bug-preview-voice-recording-single-tap 29 1 passed in 8.43s
+develop 29 1 passed in 8.10s
+bug-preview-voice-recording-single-tap 30 1 passed in 8.55s
+develop 30 1 passed in 8.91s
+
+# develop の 13 回目に fail した 1 回の出力
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_normal_when_pressed_again_while_sending[chromium] ____________
+
+page = <Page url='http://127.0.0.1:20002/w/mindstella-workspace-1e98f8/?tab=decisions&panel=comments&review=1'>
+review_preview = ('http://127.0.0.1:20002/w/mindstella-workspace-1e98f8/', PosixPath('/tmp/claude-1000/tmp805/pytest-of-shuhei2441/pytest-64/test_normal_when_pressed_again0/workspace'))
+
+    def test_normal_when_pressed_again_while_sending(page: Page, review_preview: tuple[str, Path]) -> None:
+        """送信を待つ間にもう一度押しても要求は 1 回で、待つ間はボタンが押せず、1 秒を超えると回るマーカーを出す（正常系）。"""
+        # 準備
+        _, root = review_preview
+        _open(page, review_preview)
+        held = hold_requests(page, "**/api/comments/send", "POST")
+        button = _panel(page).get_by_role("button", name="まとめて送信（3 件）")
+        box = button.bounding_box()
+        assert box is not None
+        # 実行（再描画の前に 2 回押す）
+        press_twice(button)
+        # 検証
+>       assert_waiting(page, button, held, box["width"])
+
+tests/integration/preview/test_spa_review_screen.py:180: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:20002/w/mindstella-workspace-1e98f8/?tab=decisions&panel=comments&review=1'>
+button = <Locator frame=<Frame name= url='http://127.0.0.1:20002/w/mindstella-workspace-1e98f8/?tab=decisions&panel=comments&review=1'> selector='internal:role=dialog[name="コメント"i] >> internal:role=button[name="まとめて送信（3 件）"i]'>
+held = HeldRequests(routes=[<Route request=<Request url='http://127.0.0.1:20002/w/mindstella-workspace-1e98f8/api/comments/send' method='POST'>>])
+width = 171.40625
+
+    def assert_waiting(page: Page, button: Locator, held: HeldRequests, width: float) -> None:
+        """要求が 1 件だけ届き、待つ間はボタンが押せず、1 秒を超えると回るマーカーを出し、幅が押す前と同じかを確認する。"""
+        # 1 秒未満: 押せないが、回るマーカーはまだ出さない
+        page.wait_for_timeout(SETTLE_MS)
+        assert len(held.routes) == 1
+        expect(button).to_be_disabled()
+        expect(button).to_have_attribute("aria-busy", "true")
+        expect(button.locator(SPINNER)).to_have_count(0)
+        # 1 秒を超えた: 回るマーカーを重ね、幅は変えない
+        page.wait_for_timeout(SPINNER_SHOWN_MS - SETTLE_MS)
+        expect(button.locator(SPINNER)).to_have_count(1)
+        box = button.bounding_box()
+        assert box is not None
+>       assert box["width"] == width
+               ^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError
+
+tests/integration/preview/preview_pending_helpers.py:69: AssertionError
+---------------------------- Captured log teardown -----------------------------
+ERROR    asyncio:base_events.py:1833 Exception in callback Connection.dispatch.<locals>._done_callback(<Task cancell..._page.py:294>>) at /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:539
+handle: <Handle Connection.dispatch.<locals>._done_callback(<Task cancell..._page.py:294>>) at /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:539>
+Traceback (most recent call last):
+  File "/home/shuhei2441/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/asyncio/events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "/home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py", line 540, in _done_callback
+    exc = future.exception()
+          ^^^^^^^^^^^^^^^^^^
+  File "/home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_page.py", line 308, in _on_route
+    handled = await route_handler.handle(route)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_helper.py", line 442, in handle
+    return await self._handle_internal(route)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_helper.py", line 484, in _handle_internal
+    return await handled_future
+           ^^^^^^^^^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_review_screen.py::test_normal_when_pressed_again_while_sending[chromium]
+1 failed in 8.28s
+
+# まとめ: このテストの fail は、ログにある実行で作業ブランチ 42 回中 2 回（全体の実行 1・単独 1・10 回 0・30 回 0）、develop 45 回中 1 回（単独 5 回 0・10 回 0・30 回 1）。
+# develop でも同じ箇所（box["width"] == width）で fail するため、base からある不安定なテストとしてスコープ外に記録した。この作業の差分（波形の描き方）は「まとめて送信」のボタンに触れない。
 # ほかの 439 件と、serial_integration の 1 件は pass した
