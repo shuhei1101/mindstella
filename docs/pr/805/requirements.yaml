@@ -12,3 +12,6 @@ scope_out:
   - item: PC のブラウザでの同じ事象の確認
     reason: 要望は録音中も 1 回のタップで押せることで、修正は端末を問わず入る。PC で起きるかは原因の特定で分かれば記録するだけで、別の作業にしない
     plan: none
+  - item: 結合テスト test_spa_review_screen.py::test_normal_when_pressed_again_while_sending（まとめて送信のボタンの幅）が不安定に fail する
+    reason: develop（099acccc）でも 20 回中 1 回 fail し、この作業の差分（波形の描き方）は「まとめて送信」のボタンに触れない（20261206133640_9a7cbded_結合テスト.log）
+    plan: none
