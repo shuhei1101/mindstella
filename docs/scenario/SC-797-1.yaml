@@ -255,6 +255,39 @@ scenarios:
       - 同じタブで再読み込みした後も、ローカルルールのペインが広げた幅で開く
       - ペインの左端の区切りの `aria-valuenow` が、ドラッグした後の幅を指す
     test: test_normal_when_width_kept
+  - name: 正常シナリオ（再読み込みと URL の共有でペインを開いたまま戻す）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読み込む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: CLAUDE.md に決まり R1 の 1 行の表
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant P2 as 別のタブのプレビュー
+
+        U->>P: トップバーのローカルルールのボタンを押す
+        P-->>U: ローカルルールのペイン（URL に rule=1）
+        U->>P: ペインを開いたままページを再読み込みする
+        P-->>U: 開いたままのローカルルールのペイン
+        U->>P2: 同じ URL を別のタブで開く
+        P2-->>U: 開いたローカルルールのペイン
+      ```
+
+      <!-- /map -->
+    expected:
+      - ペインを開いたまま再読み込みすると、ローカルルールのペインが開いたまま出て、URL の search params に `rule=1` が残る
+      - '`rule=1` を持つ URL を別のタブで開くと、ローカルルールのペインが開いて出る'
+      - どちらのペインにも CLAUDE.md の本文（R1 の表）が出る
+    test: test_normal_when_rule_url_restored
 test_file: tests/e2e/単一ユースケース/test_local_rule_edit.py
 notes:
   E2E の範囲: MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで操作し、CLAUDE.md を読み込んで確認する。MindStella のセッションが CLAUDE.md を読み込むことは Claude Code の仕組みで、確認しない

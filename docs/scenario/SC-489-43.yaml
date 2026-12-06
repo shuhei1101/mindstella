@@ -530,7 +530,7 @@ scenarios:
   - name: 正常シナリオ（ローカルルールへのコメントを取り込む）
     setup:
       - name: Mock
-        description: モデルを呼ばない。MindStella の MCP サーバーを立て、コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・CLAUDE.md のファイルの編集・`reply`・`set_thread_status`・`update_thread`・`commit`・手番を返す直前の commit を、決めた引数で順に再生する
+        description: モデルを呼ばない。MindStella の MCP サーバーを立て、コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・CLAUDE.md のファイルの編集・`reply`・`commit`・手番を返す直前の commit を、決めた引数で順に再生する
       - name: 依存が揃った環境
         description: スキル専用の仮想環境に Python 3.12 以上・PyYAML・jsonschema・MCP の SDK が入っている
       - name: 作成済みのワークスペース
@@ -554,7 +554,6 @@ scenarios:
         SV-->>CC: 向けた先がローカルルールで箇所を持つ書き込み
         CC->>WS: CLAUDE.md の R1 の決まりを書き換える
         CC->>SV: 返信する（書き換えた決まり）
-        CC->>SV: クローズにする・取り込み済みにする
         CC->>SV: commit
         CC->>SV: 手番を返す直前の commit
       ```
@@ -563,9 +562,10 @@ scenarios:
     expected:
       - CLAUDE.md の R1 の決まりが「資料は表を先に置く」になり、R2 の行は変わらない
       - 記録の項目と会話ログが、取り込む前と同じである
-      - TH-1 の最後の書き込みが、書き換えた決まりを示す AI の返信で、TH-1 がクローズで取り込み済みである
+      - TH-1 の最後の書き込みが、書き換えた決まりを示す AI の返信で、TH-1 がオープンで取り込み済みである
       - 取り込み待ちのスレッドの一覧が 0 件を返す
       - 最後の呼び出しが手番を返す直前の commit である
+      - 報告のスレッドが作成されていない
     test: test_normal_when_local_rule_comment
 lead: 'MindStella のセッションが、コメントの取り込みのエージェントフロー（`mindstella/on-comment`）に従い、取り込み待ちのスレッド（AI が取り込んでいない利用者の書き込みを持つスレッド。オープンでもクローズでも）を 1 件ずつ読んで記録に反映し、返信か取り込み済みにしてクローズにしてから commit し、最後にその回の報告を新規の報告のスレッド 1 件にまとめ、前の回の報告のスレッドをクローズにする単一ユースケース。'
 issue: 67
