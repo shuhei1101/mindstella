@@ -587,6 +587,84 @@ scenarios:
       - 入力が、最初の決まり 3 件の内容を持たない
       - 2 つの決まりのファイルの中身が、送信する前と同じ
     test: test_normal_when_session_rules_edited
+  - name: 正常シナリオ（ローカルルールへのコメントを送信する）
+    setup:
+      - name: Mock
+        description: Claude Code を起動しない。MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。ワークスペースの MindStella のセッションは、貼られた入力を記録する tmux のペインにする。描画のライブラリは CDN から読む
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: CLAUDE.md に、決まり「資料は図を先に置く」の R1 の 1 行の表
+      - name: レビュー中の書き込み
+        description: ローカルルールの R1 の「図を先に置く」を選んだ箇所を指す 1 件と、箇所を持たないローカルルールへの 1 件
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant CC as MindStella のセッション
+
+        U->>P: レビュー中を確かめる画面を開く
+        P-->>U: 向けた先が「CLAUDE.md」の 2 行
+        U->>P: 2 件をまとめて送信する
+        P->>SV: 送信する
+        SV->>SV: 箇所をローカルルールの本文と照合し、1 件ずつオープンのスレッドの最初の書き込みにする
+        SV-->>CC: 届いた件数を入力として貼る
+        SV-->>P: 受け付けた
+        U->>P: スレッドの一覧で、向けた先の「CLAUDE.md」を押す
+        P-->>U: ローカルルールのペイン
+      ```
+
+      <!-- /map -->
+    expected:
+      - オープンのスレッドが 2 件でき、どちらも向けた先がローカルルールで、箇所を選んだコメントのスレッドの最初の書き込みは箇所を持つ
+      - MindStella のセッションのペインに入力が 1 回だけ入り、1 行目が届いたコメントの件数 2 を持つ
+      - レビュー中を確かめる画面・スレッドの一覧・スレッドの見出しで、向けた先が「CLAUDE.md」と出る
+      - スレッドの一覧で向けた先の「CLAUDE.md」を押すと、ローカルルールのペインが開く
+      - レビュー中の書き込みが 0 件で、CLAUDE.md の中身が送信する前と同じである
+    test: test_normal_when_local_rule_comments_sent
+  - name: 異常シナリオ（ローカルルールの箇所が本文に合わない）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ローカルルール
+        description: CLAUDE.md に、決まり「資料は図を先に置く」の R1 の 1 行の表
+      - name: レビュー中の書き込み
+        description: ローカルルールの R1 の「図を先に置く」を選んだ箇所を指す 1 件
+        notes: 溜めた後に、MindStella のセッションが保守として R1 の決まりを「資料は表を先に置く」に書き換える
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: チェックした 1 件を送信する
+        P->>SV: 送信する
+        SV-->>P: ローカルルールへのコメントの箇所が本文に合わない（何も送信していない）
+        P-->>U: その行に、箇所が合わない理由を出す
+        U->>P: 箇所を外し、もう一度送信する
+        P->>SV: 送信する
+        SV-->>P: 受け付けた
+      ```
+
+      <!-- /map -->
+    expected:
+      - 最初に送信したとき、スレッドが 0 件で、1 件がレビュー中に残る
+      - ローカルルールへのコメントの行に、箇所が本文に合わない理由が出る
+      - 箇所を外して再送信すると、向けた先がローカルルールで箇所を持たないオープンのスレッドが 1 件できる
+    test: test_error_when_local_rule_location_stale
 lead: 利用者が、レビュー中を確かめる画面でレビュー中の書き込み（新規スレッドの最初の書き込みと、既存のスレッドへの返信）を確かめ、修正・削除して、チェックしたものだけをまとめて送信する単一ユースケース。新規スレッドの分は 1 件ずつオープンのスレッドの最初の書き込みになり、返信の分は向けたスレッドの末尾に追加し、そのワークスペースを指してツールを呼んだ tmux のセッションの Claude Code へすぐに入力する。書き込みは単一ユースケース『項目へコメントする』『選んだ箇所へコメントする』『スレッドで話す』と、スレッドの一覧の「新規スレッド」で溜める。
 issue: 13
 primary_actor: 利用者
