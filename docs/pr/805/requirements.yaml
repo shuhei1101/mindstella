@@ -1,0 +1,14 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: run_only
+    detail: 録音中に画面のリンクとボタンが 1 回のタップで反応しない不具合を直す。利用者の操作の記述は変わらないが、録音中の入力の振る舞いを変えるため回帰を確かめる
+    depends_on: []
+docs: []
+scope_out:
+  - item: 録音中の読み込み直しと、文字起こし中に移ったときに送信されない件の原因の除去
+    reason: 要望に含まれない（同じ use-voice-input.ts を対象に持つが別の事象）
+    plan: '#788'
+  - item: PC のブラウザでの同じ事象の確認
+    reason: 要望は録音中も 1 回のタップで押せることで、修正は端末を問わず入る。PC で起きるかは原因の特定で分かれば記録するだけで、別の作業にしない
+    plan: none
