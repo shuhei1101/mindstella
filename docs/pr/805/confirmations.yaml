@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 実装の前に、録音中のタップの回数をスマホの Safari の実機で確認するか
+    decision: 実機で確認した（推奨案 A）。結果は 2 回要った
+    decided_by: reply
+    approver: shuhei1101
+    commit:
+    thread: https://github.com/shuhei1101/mindstella/pull/805#discussion_r4814427490
