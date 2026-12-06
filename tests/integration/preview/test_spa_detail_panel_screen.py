@@ -14,6 +14,7 @@ from preview_voice_helpers import (
     start_recording,
     wait_transcription_status,
 )
+from integration.voice_wave_helpers import WAVE_SELECTOR
 from workspace_fixtures import MakeItem as _MakeItem
 from collections.abc import Callable
 from typing import Any
@@ -1591,6 +1592,84 @@ def test_voice_input_recording(
     expect(field).to_have_value("確認: 案 A にするでよい")
     expect(field).to_be_focused()
     assert not (root / ".mindstella" / "threads.yaml").exists()
+
+
+# 録音中の波形のブロックの変化を数える時間（音量を取る 50 ms の間隔の 20 回分）
+WAVE_WATCH_MS = 1_000
+
+# 波形のブロックの中で起きた要素の追加・削除と属性・文字の書き換えを ms の間だけ記録し、記録とキャンバスの絵が変わったかを返却する
+WATCH_WAVE_MUTATIONS_JS = """async (wave, ms) => {
+  const canvas = wave.querySelector('canvas');
+  const before = canvas.toDataURL();
+  const records = [];
+  const observer = new MutationObserver((list) => {
+    records.push(...list.map((record) => `${record.type}:${record.attributeName ?? ''}`));
+  });
+  observer.observe(wave, { childList: true, attributes: true, characterData: true, subtree: true });
+  await new Promise((resolve) => setTimeout(resolve, ms));
+  observer.disconnect();
+  return { records, redrawn: canvas.toDataURL() !== before };
+}"""
+
+
+def test_voice_input_recording_wave_mutations(
+    page: Page,
+    make_item: _MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: _StartVoicePreview,
+) -> None:
+    """録音中は音量の更新ごとに波形をキャンバスに描き直し、波形のブロックの中で要素の追加も属性の書き換えも起こさない（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, _ = start_voice_preview(fake.url, make_item("D-1"))
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=decisions&id=D-1")
+    form = page.locator("form[data-id='D-1']")
+    start_recording(form)
+    # 実行
+    watched = form.locator(WAVE_SELECTOR).evaluate(WATCH_WAVE_MUTATIONS_JS, WAVE_WATCH_MS)
+    # 検証
+    assert watched["redrawn"] is True
+    assert watched["records"] == []
+
+
+# 録音中に指で押す、関係する項目への ID のリンクを持つ資料の本文
+RECORDING_TAP_BODY = "続きは D-8 で決める\n"
+
+
+def test_voice_input_recording_single_tap(
+    browser: Browser,
+    make_item: _MakeItem,
+    start_fake_transcriber: Callable[..., Any],
+    start_voice_preview: _StartVoicePreview,
+) -> None:
+    """指で操作する端末で録音中も、詳細パネルの見出しのボタンと本文の ID のリンクを 1 回のタップで押せる（正常系）。"""
+    # 準備
+    fake = start_fake_transcriber("done")
+    url, _ = start_voice_preview(
+        fake.url,
+        make_item("A-9", title="関連を持つ資料", status="確認中", related=[{"to": "D-8", "type": "see_also"}]),
+        make_item("D-8", title="関係する検討事項", status="未決定"),
+        bodies={"A-9.mark.md": RECORDING_TAP_BODY},
+    )
+    context = browser.new_context(has_touch=True, viewport={"width": 1280, "height": 800})
+    page = context.new_page()
+    page.add_init_script(FAKE_MIC_SCRIPT)
+    with wait_transcription_status(page):
+        open_spa(page, url, "?tab=docs&id=A-9")
+    panel = page.get_by_role("complementary", name="詳細")
+    start_recording(page.locator("form[data-id='A-9']"))
+    # 実行（見出しのボタン「関連」を 1 回押す）
+    _header_tab(panel, "関連").tap()
+    # 検証
+    expect(panel.get_by_role("heading", name="関連する項目")).to_be_visible()
+    # 実行（見出しのボタン「本文」を 1 回押して、本文の D-8 のリンクを 1 回押す）
+    _header_tab(panel, "本文").tap()
+    panel.locator(".md a.idref", has_text="D-8").tap()
+    # 検証
+    expect(page).to_have_url(re.compile(r"id=D-8"))
+    context.close()
 
 
 # 一時停止の間に経過の時間が進まないことを見る時間（経過の時間の 1 秒の刻みを超える）

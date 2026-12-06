@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from playwright.sync_api import Page
+from integration.voice_wave_helpers import WAVE_SELECTOR, assert_wave_bars
+
 from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
@@ -172,27 +174,6 @@ VOICE_MESSAGE = "form [role=status]"
 NARROWEST_WIDTH = 320
 NARROWEST_HEIGHT = 640
 
-# 録音中の波形の棒の幅と、隣り合う棒の間隔（録音を始めてから終えるまで変えない）
-BAR_WIDTH_PX = 3
-BAR_GAP_PX = 2
-BAR_SIZE_TOLERANCE_PX = 0.01
-
-# 録音中の波形の中身の幅（枠線と余白を除く）と、棒ごとの幅・隣の棒との間隔・棒の並びの幅を読み込む
-RECORDING_BARS_SCRIPT = """() => {
-  const wave = document.querySelector('.send-wave, [data-part="voice-wave"]');
-  const style = getComputedStyle(wave);
-  const inner = wave.getBoundingClientRect().width
-    - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-    - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
-  const bars = [...wave.querySelectorAll('i')].map((bar) => bar.getBoundingClientRect());
-  return {
-    inner,
-    widths: bars.map((bar) => bar.width),
-    gaps: bars.slice(1).map((bar, index) => bar.left - bars[index].right),
-    extent: bars[bars.length - 1].right - bars[0].left,
-  };
-}"""
-
 # 録音中の波形（入力欄の場所）と 2 つのボタンの位置と大きさ、入力欄を隠しているかを読み込む
 RECORDING_GEOMETRY_SCRIPT = """() => {
   const textarea = document.querySelector('textarea');
@@ -204,14 +185,14 @@ RECORDING_GEOMETRY_SCRIPT = """() => {
     fieldRight: field.right, fieldBottom: field.bottom, fieldHeight: field.height,
     textareaHidden: textarea.hidden && textarea.getBoundingClientRect().height === 0,
     waveHidden: wave === null ? null : wave.getAttribute('aria-hidden'),
-    bars: wave === null ? 0 : wave.querySelectorAll('i').length,
+    canvases: wave === null ? 0 : wave.querySelectorAll('canvas').length,
     pauseLeft: pause.left, pauseRight: pause.right, pauseBottom: pause.bottom, pauseWidth: pause.width, pauseHeight: pause.height,
     doneLeft: done.left, doneRight: done.right, doneWidth: done.width, doneHeight: done.height,
   };
 }"""
 
 
-def assert_recording_buttons(page: Page, bars: int = 10) -> None:
+def assert_recording_buttons(page: Page) -> None:
     """マイクと「レビューに追加」の位置に、アイコンだけの ‖ の「一時停止」と ✓ の「文字起こし」を配置している。"""
     pause = page.get_by_role("button", name="一時停止")
     done = page.get_by_role("button", name="文字起こし", exact=True)
@@ -229,16 +210,8 @@ def assert_recording_buttons(page: Page, bars: int = 10) -> None:
     assert abs(geometry["pauseBottom"] - geometry["fieldBottom"]) <= POSITION_TOLERANCE_PX
     assert (geometry["pauseWidth"], geometry["pauseHeight"]) == (geometry["doneWidth"], geometry["doneHeight"])
     # 入力欄を隠し、同じ場所・同じ高さに読み上げない波形を出す
-    assert (geometry["textareaHidden"], geometry["waveHidden"], geometry["bars"]) == (True, "true", bars)
+    assert (geometry["textareaHidden"], geometry["waveHidden"], geometry["canvases"]) == (True, "true", 1)
     assert abs(geometry["fieldHeight"] - geometry["pauseHeight"]) <= POSITION_TOLERANCE_PX
-
-
-def assert_bars_keep_size(page: Page, *, overflows: bool) -> None:
-    """録音中の波形の棒が、枠を超えるかに依らず同じ幅・同じ間隔で並ぶ。"""
-    sizes = page.evaluate(RECORDING_BARS_SCRIPT)
-    assert all(abs(width - BAR_WIDTH_PX) <= BAR_SIZE_TOLERANCE_PX for width in sizes["widths"]), sizes["widths"]
-    assert all(abs(gap - BAR_GAP_PX) <= BAR_SIZE_TOLERANCE_PX for gap in sizes["gaps"]), sizes["gaps"]
-    assert (sizes["extent"] > sizes["inner"]) is overflows
 
 
 def assert_mic_blocked(page: Page, reason: str) -> None:
@@ -267,7 +240,7 @@ def test_recording(open_story: OpenStory) -> None:
     page = open_story("comments-replyform--recording")
     # 検証
     assert_recording_buttons(page)
-    assert_bars_keep_size(page, overflows=False)
+    assert_wave_bars(page.locator(WAVE_SELECTOR), count=10, overflows=False)
     assert "0:12" in page.inner_text(VOICE_MESSAGE)
     assert "録音中" in (page.text_content(VOICE_MESSAGE) or "")
     assert page.input_value("textarea") == ""
@@ -341,9 +314,9 @@ def test_recording_narrow(open_story: OpenStory) -> None:
     page.set_viewport_size({"width": NARROWEST_WIDTH, "height": NARROWEST_HEIGHT})
     page.wait_for_function(f"innerWidth === {NARROWEST_WIDTH}")
     # 検証
-    assert_recording_buttons(page, bars=80)
+    assert_recording_buttons(page)
     # 80 本の棒は波形のブロックを超え、旧棒を左で切っても、棒を縮めない
-    assert_bars_keep_size(page, overflows=True)
+    assert_wave_bars(page.locator(WAVE_SELECTOR), count=None, overflows=True)
     form = page.locator("form").bounding_box()
     assert form is not None
     assert form["width"] <= NARROWEST_WIDTH

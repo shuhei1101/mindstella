@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from integration.voice_wave_helpers import WAVE_SELECTOR, read_wave_bars
 from playwright.sync_api import Locator, Page, expect
 
 # 文字起こしのサービスが起動していないときの理由（『文字起こしの可否』の detail）
@@ -105,8 +106,8 @@ def start_recording(form: Locator) -> None:
 def assert_recording_wave(form: Locator) -> None:
     """録音中は入力欄を隠し、入力欄の場所に読み上げない波形の棒を出し、✓ の「文字起こし」にフォーカスがある。"""
     expect(form.locator("textarea")).to_be_hidden()
-    wave = form.locator(".send-wave, [data-part='voice-wave']")
+    wave = form.locator(WAVE_SELECTOR)
     expect(wave).to_be_visible()
     expect(wave).to_have_attribute("aria-hidden", "true")
-    assert wave.locator("i").count() > 0
+    assert read_wave_bars(wave)["bars"]
     expect(form.get_by_role("button", name="文字起こし", exact=True)).to_be_focused()
