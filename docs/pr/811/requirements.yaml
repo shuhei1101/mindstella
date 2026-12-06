@@ -1,0 +1,80 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 詳細パネルの幅を変えると、再読み込みしても同じ幅で開く（#807）。見出しの「← →」の履歴に、ローカルルールを開いた回も積む（#806）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: コメントの一覧（左のパネル）の幅を変えると、再読み込みしても同じ幅で開く（#807）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 差分の表示の間も、今の状態が未決定・要見直しの検討事項では案を選べ、今決定済みの検討事項では選べない（#808）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: changed
+    detail: 録音中と一時停止中も、資料に埋め込んだ動画の再生位置を動かしてその位置の映像を見られる。再生（音を出すこと）だけはできない（#809）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-45.yaml
+    impact: changed
+    detail: 録音中に埋め込んだ動画の再生位置を動かしても、録音が途切れない（#809）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: changed
+    detail: ローカルルールを資料の詳細と同じ見た目で読み、全画面と行き来し、本文とコメントを切り替える。お気に入り・エクスポート・関連は出さない。今の編集と保存待ちの流れは残す（#806）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: changed
+    detail: ローカルルールの本文の選んだ箇所にもコメントを溜められる（#806）
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: changed
+    detail: ローカルルールの全体へのコメントも溜められる（#806）
+    depends_on:
+      - docs/scenario/SC-797-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-3.yaml
+    impact: following
+    detail: ローカルルールへのコメントも、ほかの項目へのコメントと同じくまとめて送信する（#806）
+    depends_on:
+      - docs/scenario/SC-489-44.yaml
+      - docs/scenario/SC-489-47.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: MindStella のセッションが、ローカルルールへのコメントを記録の項目へのコメントと区別して受け、ローカルルールを修正する（#806）
+    depends_on:
+      - docs/scenario/SC-489-44.yaml
+      - docs/scenario/SC-489-47.yaml
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 「詳細パネル」「一覧のペイン」の幅の保持を動作に合わせ、「検討事項の案を選ぶ」に差分の表示の間の条件（今の状態で決める）を、録音中の再生の記載を「再生位置は動かせて再生だけできない」に、ローカルルールのペインの見た目と操作（全画面・「← →」・本文とコメントの切り替え・コメントの登録）を修正する（#807・#808・#809・#806）
+    status: todo
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: ローカルルールのペインで決まりの箇所にコメントを付けて AI に修正を頼む手順を、変えた見た目と操作に合わせる（#806）
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: レビュー中のコメント・スレッドの向けた先にローカルルールを追加する場合、そのキーと値を追加する（データ設計で決める書式に合わせる。#806）
+    status: todo
+scope_out:
+  - item: ローカルルールのペインのお気に入りの星・エクスポート・関連の欄
+    reason: '#806 の「決定事項」で利用者が付けないと決めた（ローカルルールはワークスペースに 1 つで一覧に並ばず、CLAUDE.md はファイルとして取り出せ、関連を持たない）'
+    plan: none
+  - item: 差分の表示で比べている時点の状態で「選択」のトグルを出すかを決めること
+    reason: '#808 の「決定事項」で、今の状態で決めると決めた（選んだ案は今の検討事項に記録される）'
+    plan: none
+  - item: 録音中と一時停止中に、埋め込んだ動画・音声を再生（音を出すこと）すること
+    reason: '#809 の「決定事項」で、音を出すとブラウザが録音を止めるため再生は止めたままにすると決めた'
+    plan: none
