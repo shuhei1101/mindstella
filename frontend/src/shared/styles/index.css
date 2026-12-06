@@ -176,15 +176,13 @@
   line-height: 1.5;
 }
 
-/* 録音中に入力欄の場所へ出す波形: 1 行の入力欄と同じ大きさ・枠・角丸。棒の本数で幅を広げず、新しい棒を右端に足して古い棒を左で切る */
+/* 録音中に入力欄の場所へ出す波形: 1 行の入力欄と同じ大きさ・枠・角丸。中のキャンバスを上下の中央に配置する */
 @utility wave-send {
   flex: 1 1 0;
   min-inline-size: 0;
   inline-size: 0;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
   block-size: calc(1lh + 18px);
   line-height: 1.5;
   padding: 0 10px;
@@ -197,14 +195,10 @@
   }
 }
 
-/* 波形の棒: 音量（--lv は 0〜1）に合わせて伸ばし、録音中の丸と同じ色にする */
-@utility wave-bar {
-  flex: none;
-  inline-size: 3px;
-  block-size: max(2px, calc(var(--lv) * 100%));
-  max-block-size: calc(1lh + 2px);
-  background: var(--st-review);
-  border-radius: 1px;
+/* 波形を描くキャンバス: 枠の padding の内側いっぱいの幅で、高さが棒の高さの上限 */
+@utility wave-canvas {
+  inline-size: 100%;
+  block-size: calc(1lh + 2px);
 }
 
 /* レビュー中の書き込みの書き換えの入力欄の高さ（2 行から 10 行） */
