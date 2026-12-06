@@ -43,7 +43,7 @@ describe("ReplyForm", () => {
     const onVoiceBlocked = vi.fn();
     const { rerender, container } = render(<ReplyForm thread="TH-1" body="案 A" status="idle" voice="recording" elapsed={5} levels={[0.5]} onVoiceDone={onVoiceDone} onVoiceBlocked={onVoiceBlocked} onSubmit={vi.fn()} onInput={vi.fn()} />);
     const hidden = screen.queryByRole("textbox");
-    const bars = container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] i').length;
+    const bars = container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] canvas').length;
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "文字起こし" }));
     const elapsed = screen.getByText("0:05");
