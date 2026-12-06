@@ -11,3 +11,8 @@ confirmations:
     approver: shuhei1101
     commit:
     thread: https://github.com/shuhei1101/mindstella/pull/805#discussion_r4814919843
+  - topic: 録音中に 1 回のタップで押せることの実機の確認の方法
+    decision: 案 C。マージの前の確認をやめ、マージしてプラグインを更新した後に確認する。2 回要ったら新規の Issue で作り直す
+    decided_by: reply
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/805#discussion_r4816004076
