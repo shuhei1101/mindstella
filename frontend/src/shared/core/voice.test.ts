@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import {
   acquireWakeLock,
+  drawWave,
   formatElapsed,
   insertAtCursor,
   micSupported,
@@ -12,6 +13,7 @@ import {
   WAVE_LEVELS_MAX,
   WAVE_SAMPLE_MS,
 } from "@/shared/core/voice";
+import { type CanvasCall, createRecordingContext } from "@/testing/fake-canvas";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
 import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-lock";
 
@@ -221,5 +223,48 @@ describe("voiceDestinationExists", () => {
     const results = [{ target: "T-1", loc: null }, { target: "T-9", loc: null }, { target: null, loc: null }, { thread: "TH-1" }, { thread: "TH-9" }].map((destination) => exists(destination));
     // 検証
     expect(results).toEqual([true, false, true, true, false]);
+  });
+});
+
+/** 記録のうち、描く順番を確かめる呼び出しだけを名前と引数で返す */
+const drawCalls = (calls: CanvasCall[]): CanvasCall[] => calls.filter((call) => ["setTransform", "clearRect", "beginPath", "roundRect", "set:fillStyle", "fill"].includes(call.name));
+
+describe("drawWave", () => {
+  // 右端を最新の音量にして描く（正常系）
+  test("draw_wave", () => {
+    // 準備
+    const { context, calls } = createRecordingContext();
+    // 実行
+    drawWave(context, [0.5, 1], { width: 20, height: 10, scale: 2 }, "red");
+    // 検証
+    expect(drawCalls(calls)).toEqual([
+      { name: "setTransform", args: [2, 0, 0, 2, 0, 0] },
+      { name: "clearRect", args: [0, 0, 20, 10] },
+      { name: "beginPath", args: [] },
+      { name: "roundRect", args: [17, 0, 3, 10, 1] },
+      { name: "roundRect", args: [12, 2.5, 3, 5, 1] },
+      { name: "set:fillStyle", args: ["red"] },
+      { name: "fill", args: [] },
+    ]);
+  });
+
+  // 幅からはみ出した前の音量は描かない（正常系）
+  test("draw_wave_when_overflow", () => {
+    // 準備
+    const { context, calls } = createRecordingContext();
+    // 実行
+    drawWave(context, Array.from({ length: 10 }, () => 0.5), { width: 12, height: 10, scale: 1 }, "red");
+    // 検証
+    expect(calls.filter((call) => call.name === "roundRect").map((call) => call.args[0])).toEqual([9, 4, -1]);
+  });
+
+  // 無音でも最小の高さで描く（正常系）
+  test("draw_wave_when_silent", () => {
+    // 準備
+    const { context, calls } = createRecordingContext();
+    // 実行
+    drawWave(context, [0], { width: 10, height: 10, scale: 1 }, "red");
+    // 検証
+    expect(calls.filter((call) => call.name === "roundRect").map((call) => call.args)).toEqual([[7, 4, 3, 2, 1]]);
   });
 });

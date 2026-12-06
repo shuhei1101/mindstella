@@ -30,6 +30,14 @@ files:
   - tool:pytest
   - topic:ヘルパー
   - topic:結合テスト
+- path: integration/voice_wave_helpers.py
+  name: 録音中の波形の結合テストの補助
+  description: 録音中の波形のキャンバスを画素で読み込み、棒の数・幅・すき間・右端からの並びを確認する、プレビューと部品の結合テストが共有する関数。波形の確認を追加・変更するときに読む。
+  tags:
+  - tool:playwright
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:結合テスト
 - path: integration/plugin/test_agent_flows.py
   name: エージェントフローの参照の結合テスト
   description: '実際の project-index でエージェントフローを配信元として参照できることと、工程の calls が今のツールを指すことの結合テスト。テストの期待値や準備を確認・修正するときに読む。'

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 from playwright.sync_api import Page, expect
+from integration.voice_wave_helpers import WAVE_SELECTOR, assert_wave_bars
+
 from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
@@ -433,9 +435,9 @@ def test_pending_editing_recording(open_story: OpenStory) -> None:
     # 検証
     form = page.locator("#storybook-root > article form[data-part=edit]")
     assert form.locator("button").evaluate_all(BUTTON_NAMES_JS) == ["一時停止", "文字起こし"]
-    wave = form.locator(".send-wave, [data-part='voice-wave']")
+    wave = form.locator(WAVE_SELECTOR)
     assert wave.get_attribute("aria-hidden") == "true"
-    assert wave.locator("i").count() == 10
+    assert_wave_bars(wave, count=10, overflows=False)
     assert wave.bounding_box()["width"] >= form.bounding_box()["width"] * 0.9
     assert form.locator("textarea").is_hidden()
     assert "0:12" in form.locator("[role=status]").inner_text()

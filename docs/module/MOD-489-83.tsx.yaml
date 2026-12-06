@@ -33,7 +33,7 @@ components:
         summary: 音声入力の状態ごとのボタンと結果の行
         condition: '`voice` が idle / disabled（`voiceReason` あり）/ recording（`elapsed: 72`・`levels: [0.2, 0.8]`）/ transcribing / paused（`elapsed: 72`・`levels: [0.2, 0.8]`）'
         mock: なし
-        expected: マイクのボタン（`aria-label`「音声で入力」）が「レビューに追加」の左 / マイクが `aria-disabled="true"` で理由を `aria-describedby` で指す / 「一時停止」と ✓ があり「レビューに追加」が無く、結果の行に `1:12` と読み上げの「録音中」、入力欄が隠れて、読み上げない波形に棒が 2 本あり、✓ にフォーカスがある / 「一時停止」と ✓ が押せず入力欄が読み取りだけ / 「録音を取り消す」・「再開」・✓ がこの順に並び、結果の行に `1:12` と読み上げの「一時停止中」、入力欄が隠れて波形に棒が 2 本
+        expected: マイクのボタン（`aria-label`「音声で入力」）が「レビューに追加」の左 / マイクが `aria-disabled="true"` で理由を `aria-describedby` で指す / 「一時停止」と ✓ があり「レビューに追加」が無く、結果の行に `1:12` と読み上げの「録音中」、入力欄が隠れて、読み上げない波形のキャンバスがあり、✓ にフォーカスがある / 「一時停止」と ✓ が押せず入力欄が読み取りだけ / 「録音を取り消す」・「再開」・✓ がこの順に並び、結果の行に `1:12` と読み上げの「一時停止中」、入力欄が隠れて波形のキャンバスがある
       - name: test_send_form_when_voice_events
         case: 正常
         summary: 音声入力のイベント
@@ -71,7 +71,55 @@ components:
         mock: なし（props の `onVoiceCancel`・`onVoiceDone` は `vi.fn`）
         expected: 結果の行に `残っている録音（0:42）があります。` が出て、`alertdialog`「残っている録音を破棄しますか」の後に `onVoiceCancel` が 1 回 / 呼ばれない / `onVoiceDone` が 1 回。一時停止のボタンは出ない
     container: frontend/src/shared/components/send-form.tsx
+  - name: VoiceWave
+    title: 録音中の波形
+    kind: コンポーネント
+    container: frontend/src/shared/components/send-form.tsx
+    usecase: 音声でコメントする
+    summary: '`voice` が `recording`・`paused` のとき、入力欄の場所に波形の枠（`wave-send`・`data-part="voice-wave"`・読み上げない）を出し、枠の中の 1 つの `<canvas>` に `drawWave`（モジュール構成『プレビュー / voice』）で棒を描く。キャンバスの CSS の大きさは、幅が枠の `padding` の内側いっぱい、高さが今の棒の上限と同じ `calc(1lh + 2px)` で、枠の `align-items: center` で上下の中央に配置する（棒の高さの上限はこの高さになる）。棒を並べるための `wave-send` の `gap`・`justify-content` は削除し、`wave-bar` のユーティリティも削除する（角丸 1px は `WAVE_BAR_RADIUS` で保つ）。この部品と、返信の入力・修正の入力が使用する。`levels` が変わるたびと、`ResizeObserver` でキャンバスの大きさが変わるたびに、キャンバスの画素を CSS の大きさ × `devicePixelRatio` に合わせて再描画する（キャンバスの `width`・`height` の属性は値が変わるときだけ書き換える）。棒の色はキャンバスの `--st-review` の計算値。録音中に要素の追加も style の書き換えもしない（音量の更新ごとに棒の要素を追加するか `--lv` を書き換えると、iOS の Safari で画面のリンクとボタンが 1 回のタップで反応しなくなる）'
+    props:
+      - name: voice
+        type: VoicePhase
+        required: true
+        description: 音声入力の段階
+      - name: levels
+        type: readonly number[]
+        required: true
+        description: 0〜1 の音量の並び（末尾が最新）
+    refs:
+      - CMP-489-8#states[Recording]
+    unit_tests:
+      - name: test_voice_wave
+        case: 正常
+        summary: 録音中は枠の中のキャンバスに波形を描く
+        condition: '`voice: recording`・`levels: [0.2, 0.8]`'
+        mock: '`drawWave`（`vi.mock` で差し替える）と `HTMLCanvasElement.getContext`（`testing/fake-canvas.ts`）'
+        expected: '`data-part="voice-wave"` の枠が `aria-hidden="true"` で、子は `canvas` 1 つだけ。`drawWave` が `levels: [0.2, 0.8]` で呼ばれる'
+      - name: test_voice_wave_when_levels_change
+        case: 正常
+        summary: 音量が増えても要素の追加も style の書き換えもしない
+        condition: '`levels: [0.2]` で描いた後、`levels: [0.2, 0.8]` で再描画する'
+        mock: 同上
+        expected: '枠の子は同じ `canvas` の要素 1 つのままで、枠とキャンバスの `style` 属性が変わらず、`drawWave` が `levels: [0.2, 0.8]` でもう 1 回呼ばれる'
+      - name: test_voice_wave_when_paused
+        case: 正常
+        summary: 一時停止中は波形を薄くする
+        condition: '`voice: paused`・`levels: [0.2, 0.8]`'
+        mock: 同上
+        expected: 枠が `data-paused` と `opacity-50` を持ち、`drawWave` が呼ばれる
+      - name: test_voice_wave_when_idle
+        case: 正常
+        summary: 録音していないときは出さない
+        condition: '`parametrize`: `voice` が `idle` / `transcribing`'
+        mock: 同上
+        expected: 何も描かず、`drawWave` が呼ばれない
 notes:
   単体テスト: 同じフォルダの `send-form.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   箇所のチップ: 箇所のチップは `locationLabel`（モジュール構成『records』）の名前と `loc.quote` を出す。ストーリーの箇所を持つ状態の `loc` を `{kind, key, quote, prefix, suffix}` にする
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `drawWave`（音量の並びをキャンバスに棒で描く） | 波形・wave・キャンバス・canvas・getContext・fillRect | `shared/core/minimap.ts` の `attachMinimap`（差分の位置をキャンバスに描く） | 役割が似た既存はあるが、扱うデータ（差分の位置と音量）も描き方も違い、同じ見た目のコードは 2 か所目のため別に新規作成する |
+    | `WAVE_BAR_WIDTH`・`WAVE_BAR_GAP`・`WAVE_BAR_MIN_HEIGHT`・`WAVE_BAR_RADIUS` | 棒・bar・wave-bar | `shared/styles/index.css` の `wave-bar`（幅 3px・すき間 2px・最小 2px・角丸 1px） | 同じ知識をキャンバスで描くため定数へ移し、`wave-bar` のユーティリティは削除する |
+    | `VoiceWave` のキャンバスの大きさの追従 | ResizeObserver・大きさ | `shared/hooks/use-overflows.ts`（はみ出しの検出） | 入力・出力と意味が違うため、部品の中で `ResizeObserver` を購読する |
 visibility: internal

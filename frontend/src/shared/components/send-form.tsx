@@ -1,12 +1,12 @@
 // コメントの入力。詳細パネル・詳細の全画面の下端と、コメントの一覧の新規スレッドの入力に配置する、コメントをレビュー中に溜める入力欄と「レビューに追加」のボタン
-import { useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode, type RefObject, type SyntheticEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode, type RefObject, type SyntheticEvent, type KeyboardEvent } from "react";
 
 import { Icon } from "@/shared/components/icon";
 import { VoiceCancelDialog } from "@/shared/components/voice-cancel-dialog";
 import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { locationLabel, type Location } from "@/shared/core/records";
-import { formatElapsed } from "@/shared/core/voice";
+import { drawWave, formatElapsed } from "@/shared/core/voice";
 import { cn } from "@/shared/lib/cn";
 import { useFocusAfterAddTarget } from "@/shared/stores/prefs-store";
 
@@ -158,16 +158,47 @@ export const VoiceProgress = ({ voice, elapsed }: { voice: VoicePhase; elapsed: 
   return null;
 };
 
-/** 録音中・一時停止中に入力欄の場所へ出す波形。音量 1 つが縦の棒 1 本で、読み上げない。一時停止の間は止めたまま薄くする */
-export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readonly number[] }) =>
-  voice === "recording" || voice === "paused" ? (
+/** キャンバスの画素を CSS の大きさ × devicePixelRatio に合わせ（属性は値が変わるときだけ書き換える）、音量の並びを描く。描く幅・高さは画素の数から求め、CSS の大きさが端数でも棒を画素の境にそろえる */
+const paintWave = (canvas: HTMLCanvasElement, levels: readonly number[]): void => {
+  const context = canvas.getContext("2d");
+  if (context === null) return;
+  const rect = canvas.getBoundingClientRect();
+  const scale = window.devicePixelRatio;
+  const pixelWidth = Math.round(rect.width * scale);
+  const pixelHeight = Math.round(rect.height * scale);
+  if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+  if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
+  drawWave(context, levels, { width: pixelWidth / scale, height: pixelHeight / scale, scale }, getComputedStyle(canvas).getPropertyValue("--st-review").trim());
+};
+
+/** 録音中・一時停止中に入力欄の場所へ出す波形。音量 1 つを縦の棒 1 本として 1 つのキャンバスに描き、音量が変わっても要素の追加も style の書き換えもしない。読み上げない。一時停止の間は止めたまま薄くする */
+export const VoiceWave = ({ voice, levels }: { voice: VoicePhase; levels: readonly number[] }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const levelsRef = useRef(levels);
+  const shown = voice === "recording" || voice === "paused";
+  // 音量が変わるたびにキャンバスへ描き直す
+  useEffect(() => {
+    levelsRef.current = levels;
+    if (canvasRef.current !== null) paintWave(canvasRef.current, levels);
+  }, [levels, shown]);
+  // キャンバスの大きさが変わったら描き直す（ブラウザの ResizeObserver と同期する）
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (canvas === null) return undefined;
+    const observer = new ResizeObserver(() => {
+      paintWave(canvas, levelsRef.current);
+    });
+    observer.observe(canvas);
+    return () => {
+      observer.disconnect();
+    };
+  }, [shown]);
+  return shown ? (
     <div data-part="voice-wave" data-paused={voice === "paused" || undefined} className={cn("wave-send text-small", voice === "paused" && "opacity-50")} aria-hidden="true">
-      {levels.map((level, index) => (
-        // 棒は音量の並びの位置で見分ける（旧棒が左で捨てられ、並びが詰まる）
-        <i key={index} className="wave-bar" style={{ "--lv": level } as CSSProperties} />
-      ))}
+      <canvas ref={canvasRef} className="wave-canvas" />
     </div>
   ) : null;
+};
 
 /** 入力欄を書き換えられないか（溜めている間・録音中・文字起こし中） */
 export const fieldLocked = (saving: boolean, voice: VoicePhase): boolean => saving || voice === "recording" || voice === "paused" || voice === "transcribing";

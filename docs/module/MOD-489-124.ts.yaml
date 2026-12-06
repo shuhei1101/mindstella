@@ -81,7 +81,7 @@ constants:
     title: 持つ音量の数の上限
     container: frontend/src/shared/core/voice.ts
     usecase: 音声でコメントする
-    summary: 波形に持つ音量の数の上限（古いものから捨てる）。入力欄の最も広い詳細の全画面の幅の上限 1600px を、縦の棒の最も狭い間隔（棒 2px + すき間 2px）の 4px で割った数で、どの幅でも枠を埋める
+    summary: 波形に持つ音量の数の上限（古いものから捨てる）。入力欄の最も広い詳細の全画面の幅の上限 1600px を、縦の棒の間隔（`WAVE_BAR_WIDTH` + `WAVE_BAR_GAP` の 5px）より狭い 4px で割った数で、どの幅でも枠を埋める
     value: '400'
   - name: VOICE_CHUNK_MS
     title: 録音を区切る間隔
@@ -95,6 +95,30 @@ constants:
     usecase: 音声でコメントする
     summary: 録音中に断片が届かなければ録音が途切れたとみなすまでのミリ秒（[非機能要件](id:NFR-489-1#requirements[録音の途切れの待ち時間])）
     value: '10000'
+  - name: WAVE_BAR_WIDTH
+    title: 波形の棒の幅
+    container: frontend/src/shared/core/voice.ts
+    usecase: 音声でコメントする
+    summary: 波形の縦の棒 1 本の幅（CSS ピクセル）。録音を始めてから終えるまで変えない
+    value: '3'
+  - name: WAVE_BAR_GAP
+    title: 波形の棒のすき間
+    container: frontend/src/shared/core/voice.ts
+    usecase: 音声でコメントする
+    summary: 波形の隣り合う棒のすき間（CSS ピクセル）
+    value: '2'
+  - name: WAVE_BAR_MIN_HEIGHT
+    title: 波形の棒の最小の高さ
+    container: frontend/src/shared/core/voice.ts
+    usecase: 音声でコメントする
+    summary: 無音でも棒が見える高さ（CSS ピクセル）
+    value: '2'
+  - name: WAVE_BAR_RADIUS
+    title: 波形の棒の角の丸み
+    container: frontend/src/shared/core/voice.ts
+    usecase: 音声でコメントする
+    summary: 波形の棒の四隅の角丸の半径（CSS ピクセル）
+    value: '1'
 classes:
   - name: RecordingError
     title: 録音を始められなかったエラー
@@ -274,6 +298,57 @@ functions:
         condition: '`itemIds` に T-1、`threadIds` に TH-1 を渡し、`{target: T-1}`・`{target: T-9}`・`{target: null}`・`{thread: TH-1}`・`{thread: TH-9}` を確かめる'
         mock: なし
         expected: true・false・true・true・false
+  - name: drawWave
+    title: 波形を描く
+    kind: 関数
+    container: frontend/src/shared/core/voice.ts
+    usecase: 音声でコメントする
+    scope: public
+    summary: 音量の並びを、キャンバスの 2D の文脈へ右端を最新の音量にした縦の棒の並びとして描く。棒の高さは `size.height` を上限にする（上限はキャンバスの CSS の高さになる）。棒ごとの要素を作らないため、波形の更新で画面の要素が増えない
+    args:
+      - name: context
+        type: CanvasRenderingContext2D
+        required: true
+        description: 描く先の 2D の文脈
+      - name: levels
+        type: readonly number[]
+        required: true
+        description: 0〜1 の音量の並び（末尾が最新）
+      - name: size
+        type: '{ width: number; height: number; scale: number }'
+        required: true
+        description: キャンバスの CSS ピクセルの幅と高さと、`devicePixelRatio`
+      - name: color
+        type: string
+        required: true
+        description: 棒の色
+    returns:
+      type: void
+      description: なし
+    process: |-
+      1. `setTransform(scale, 0, 0, scale, 0, 0)` で CSS ピクセルで描けるようにし、`clearRect` で全体をクリアする
+      2. `levels` を末尾から順に、右端から `WAVE_BAR_WIDTH` + `WAVE_BAR_GAP` ずつ左へずらした位置に、幅 `WAVE_BAR_WIDTH`・高さ `max(WAVE_BAR_MIN_HEIGHT, level × height)` の棒を上下の中央にそろえ、角丸の半径 `WAVE_BAR_RADIUS` の `roundRect` で 1 つのパスに加える（始めに `beginPath`）
+         - 棒の右端が 0 以下になったら、それより前の音量は描かない
+      3. `fillStyle` を `color` にして、パスを `fill` で 1 回で塗る
+    unit_tests:
+      - name: test_draw_wave
+        case: 正常
+        summary: 右端を最新の音量にして描く
+        condition: '`levels: [0.5, 1]`・`size: {width: 20, height: 10, scale: 2}`・`color: red`'
+        mock: なし（`testing/fake-canvas.ts` の記録する文脈）
+        expected: '`setTransform(2, 0, 0, 2, 0, 0)`・`clearRect(0, 0, 20, 10)` の後に `beginPath`・`roundRect(17, 0, 3, 10, 1)`・`roundRect(12, 2.5, 3, 5, 1)` の順で、`fillStyle` を `red` にして `fill` が 1 回'
+      - name: test_draw_wave_when_overflow
+        case: 正常
+        summary: 幅からはみ出した前の音量は描かない
+        condition: '`levels` が 0.5 を 10 個・`size: {width: 12, height: 10, scale: 1}`'
+        mock: なし（`testing/fake-canvas.ts` の記録する文脈）
+        expected: '`roundRect` が x = 9・4・-1 の 3 回だけ'
+      - name: test_draw_wave_when_silent
+        case: 正常
+        summary: 無音でも最小の高さで描く
+        condition: '`levels: [0]`・`size: {width: 10, height: 10, scale: 1}`'
+        mock: なし（`testing/fake-canvas.ts` の記録する文脈）
+        expected: '`roundRect(7, 4, 3, 2, 1)`'
 notes:
   単体テスト: 同じフォルダの `voice.test.ts` に置く（knowledge の規約『フォルダ構成』）
   修正の入力の音声入力: '`voiceDestinationExists` は、向けた先がレビュー中の書き込みの修正（`{review, thread, target}`）なら、`threadIds`（レビュー中の書き込みの ID を含む）にその ID があるかで確認する（`thread` を持つため、スレッドより先に分ける）'

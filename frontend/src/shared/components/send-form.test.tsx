@@ -1,15 +1,23 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type ComponentProps, useState } from "react";
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { SendForm, type VoicePhase } from "@/shared/components/send-form";
+import { SendForm, VoiceWave, type VoicePhase } from "@/shared/components/send-form";
+import { drawWave } from "@/shared/core/voice";
+import { createRecordingContext } from "@/testing/fake-canvas";
 
 // 「レビューに追加」の後のフォーカスの移動先（テストごとに書き換える）
 const focusTarget = vi.hoisted((): { current: "input" | "submit" } => ({ current: "input" }));
 vi.mock("@/shared/stores/prefs-store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/shared/stores/prefs-store")>()),
   useFocusAfterAddTarget: () => focusTarget.current,
+}));
+
+// 波形の描画は drawWave の単体テストで確かめるため、呼ばれた引数だけを記録する
+vi.mock("@/shared/core/voice", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/core/voice")>()),
+  drawWave: vi.fn(),
 }));
 
 describe("SendForm", () => {
@@ -67,7 +75,7 @@ describe("SendForm", () => {
     expect(disabledMic).toHaveAccessibleDescription("理由の文");
     rerender(<SendForm target="D-1" loc={null} body="" status="idle" voice="recording" elapsed={72} levels={[0.2, 0.8]} onSubmit={vi.fn()} onInput={vi.fn()} />);
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] i')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] canvas')).toHaveLength(1);
     expect(screen.getByRole("button", { name: "文字起こし" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "一時停止" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "文字起こし" })).toBeEnabled();
@@ -84,7 +92,7 @@ describe("SendForm", () => {
     expect(screen.getByText("1:12")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("status")).toHaveTextContent("一時停止中");
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] i')).toHaveLength(2);
+    expect(container.querySelectorAll('[data-part="voice-wave"][aria-hidden="true"] canvas')).toHaveLength(1);
   });
 
   // 音声入力のイベント（正常系）
@@ -221,5 +229,64 @@ describe("SendForm", () => {
     expect(screen.queryByRole("button", { name: "一時停止" })).toBeNull();
     expect(onVoiceCancel).toHaveBeenCalledTimes(choice === "録音を破棄" ? 1 : 0);
     expect(onVoiceDone).toHaveBeenCalledTimes(choice === null ? 1 : 0);
+  });
+});
+
+describe("VoiceWave", () => {
+  beforeEach(() => {
+    vi.mocked(drawWave).mockClear();
+    // jsdom のキャンバスは 2D の文脈を返さないため、呼び出しを記録する文脈を返す
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(function (this: HTMLCanvasElement) {
+      return createRecordingContext(this).context;
+    } as never);
+  });
+
+  /** drawWave に渡した音量の並び */
+  const drawnLevels = (): unknown[] => vi.mocked(drawWave).mock.calls.map((call) => call[1]);
+
+  // 録音中は枠の中のキャンバスに波形を描く（正常系）
+  test("voice_wave", () => {
+    // 準備・実行
+    const { container } = render(<VoiceWave voice="recording" levels={[0.2, 0.8]} />);
+    // 検証
+    const wave = container.querySelector('[data-part="voice-wave"]') as HTMLElement;
+    expect(wave).toHaveAttribute("aria-hidden", "true");
+    expect([...wave.children].map((child) => child.tagName)).toEqual(["CANVAS"]);
+    expect(drawnLevels()).toContainEqual([0.2, 0.8]);
+  });
+
+  // 音量が増えても要素の追加も style の書き換えもしない（正常系）
+  test("voice_wave_when_levels_change", () => {
+    // 準備
+    const { container, rerender } = render(<VoiceWave voice="recording" levels={[0.2]} />);
+    const wave = container.querySelector('[data-part="voice-wave"]') as HTMLElement;
+    const canvas = wave.firstElementChild;
+    const styles = [wave.getAttribute("style"), canvas?.getAttribute("style")];
+    // 実行
+    rerender(<VoiceWave voice="recording" levels={[0.2, 0.8]} />);
+    // 検証
+    expect([...wave.children]).toEqual([canvas]);
+    expect([wave.getAttribute("style"), canvas?.getAttribute("style")]).toEqual(styles);
+    expect(drawnLevels().filter((levels) => JSON.stringify(levels) === "[0.2,0.8]")).toHaveLength(1);
+  });
+
+  // 一時停止中は波形を薄くする（正常系）
+  test("voice_wave_when_paused", () => {
+    // 準備・実行
+    const { container } = render(<VoiceWave voice="paused" levels={[0.2, 0.8]} />);
+    // 検証
+    const wave = container.querySelector('[data-part="voice-wave"]') as HTMLElement;
+    expect(wave).toHaveAttribute("data-paused");
+    expect(wave).toHaveClass("opacity-50");
+    expect(drawWave).toHaveBeenCalled();
+  });
+
+  // 録音していないときは出さない（正常系）
+  test.each<VoicePhase>(["idle", "transcribing"])("voice_wave_when_idle (%s)", (voice) => {
+    // 準備・実行
+    const { container } = render(<VoiceWave voice={voice} levels={[0.2, 0.8]} />);
+    // 検証
+    expect(container).toBeEmptyDOMElement();
+    expect(drawWave).not.toHaveBeenCalled();
   });
 });

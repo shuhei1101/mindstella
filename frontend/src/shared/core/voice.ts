@@ -124,6 +124,35 @@ export const pushLevel = (levels: readonly number[], level: number): number[] =>
   return next.length > WAVE_LEVELS_MAX ? next.slice(next.length - WAVE_LEVELS_MAX) : next;
 };
 
+/** 波形の縦の棒 1 本の幅（CSS ピクセル） */
+export const WAVE_BAR_WIDTH = 3;
+
+/** 波形の隣り合う棒のすき間（CSS ピクセル） */
+export const WAVE_BAR_GAP = 2;
+
+/** 無音でも棒が見える高さ（CSS ピクセル） */
+export const WAVE_BAR_MIN_HEIGHT = 2;
+
+/** 波形の棒の四隅の角丸の半径（CSS ピクセル） */
+export const WAVE_BAR_RADIUS = 1;
+
+/** キャンバスの CSS の大きさと、CSS ピクセル 1 つあたりの画素の数 */
+export type WaveSize = { width: number; height: number; scale: number };
+
+/** 音量の並びを、右端を最新の音量にした縦の棒の並びとしてキャンバスに描く。左端からはみ出す棒は描かない */
+export const drawWave = (context: CanvasRenderingContext2D, levels: readonly number[], size: WaveSize, color: string): void => {
+  const { width, height, scale } = size;
+  context.setTransform(scale, 0, 0, scale, 0, 0);
+  context.clearRect(0, 0, width, height);
+  context.beginPath();
+  for (let index = levels.length - 1, x = width - WAVE_BAR_WIDTH; index >= 0 && x + WAVE_BAR_WIDTH > 0; index -= 1, x -= WAVE_BAR_WIDTH + WAVE_BAR_GAP) {
+    const barHeight = Math.max(WAVE_BAR_MIN_HEIGHT, (levels[index] ?? 0) * height);
+    context.roundRect(x, (height - barHeight) / 2, WAVE_BAR_WIDTH, barHeight, WAVE_BAR_RADIUS);
+  }
+  context.fillStyle = color;
+  context.fill();
+};
+
 /** マイクの許可を得て録音を始め、録音を返却する。録音中は onLevel に音量を、VOICE_CHUNK_MS ごとと一時停止のときに onChunk に区切った断片を通知する。許可の拒否は `reason` が `denied`、それ以外は `no-microphone` の `RecordingError` で断る */
 export const startRecording = async (onLevel: (level: number) => void, onChunk?: (chunk: Blob) => void): Promise<Recording> => {
   if (!micSupported()) throw new RecordingError("no-microphone");
