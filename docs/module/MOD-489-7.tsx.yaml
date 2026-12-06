@@ -27,7 +27,7 @@ components:
         summary: 音声入力の状態とイベント
         condition: '`voice` が recording（`levels: [0.5]`）で ✓ / disabled でマイク'
         mock: なし
-        expected: '入力欄が隠れて読み上げない波形に棒が 1 本あり、`onVoiceDone` が thread・body で呼ばれ、結果の行に経過の時間 / `onVoiceBlocked` が呼ばれる'
+        expected: '入力欄が隠れて読み上げない波形のキャンバスがあり、`onVoiceDone` が thread・body で呼ばれ、結果の行に経過の時間 / `onVoiceBlocked` が呼ばれる'
       - name: test_reply_form_when_recording_ended
         case: 正常
         summary: 録音を始めたら ✓ へ、終えたら入力欄の録音前の範囲へフォーカスを移す
