@@ -76,7 +76,7 @@ components:
     kind: コンポーネント
     container: frontend/src/shared/components/send-form.tsx
     usecase: 音声でコメントする
-    summary: '`voice` が `recording`・`paused` のとき、入力欄の場所に波形の枠（`wave-send`・`data-part="voice-wave"`・読み上げない）を出し、枠の中の 1 つの `<canvas>` に `drawWave`（モジュール構成『プレビュー / voice』）で棒を描く。キャンバスの CSS の大きさは、幅が枠の `padding` の内側いっぱい、高さが今の棒の上限と同じ `calc(1lh + 2px)` で、枠の `align-items: center` で上下の中央に配置する（棒の高さの上限はこの高さになる）。棒を並べるための `wave-send` の `gap`・`justify-content` は削除し、`wave-bar` のユーティリティも削除する（角丸 1px は `WAVE_BAR_RADIUS` で保つ）。この部品と、返信の入力・修正の入力が使用する。`levels` が変わるたびと、`ResizeObserver` でキャンバスの大きさが変わるたびに、キャンバスの画素を CSS の大きさ × `devicePixelRatio` に合わせて再描画する。棒の色はキャンバスの `--st-review` の計算値。録音中に要素を追加しない（iOS の Safari は、タップの直後に要素が現れるとそのタップをホバーだけにしてクリックを出さないため、音量の更新ごとに棒の要素を追加すると画面のリンクとボタンが 1 回のタップで反応しなくなる）'
+    summary: '`voice` が `recording`・`paused` のとき、入力欄の場所に波形の枠（`wave-send`・`data-part="voice-wave"`・読み上げない）を出し、枠の中の 1 つの `<canvas>` に `drawWave`（モジュール構成『プレビュー / voice』）で棒を描く。キャンバスの CSS の大きさは、幅が枠の `padding` の内側いっぱい、高さが今の棒の上限と同じ `calc(1lh + 2px)` で、枠の `align-items: center` で上下の中央に配置する（棒の高さの上限はこの高さになる）。棒を並べるための `wave-send` の `gap`・`justify-content` は削除し、`wave-bar` のユーティリティも削除する（角丸 1px は `WAVE_BAR_RADIUS` で保つ）。この部品と、返信の入力・修正の入力が使用する。`levels` が変わるたびと、`ResizeObserver` でキャンバスの大きさが変わるたびに、キャンバスの画素を CSS の大きさ × `devicePixelRatio` に合わせて再描画する（キャンバスの `width`・`height` の属性は値が変わるときだけ書き換える）。棒の色はキャンバスの `--st-review` の計算値。録音中に要素の追加も style の書き換えもしない（音量の更新ごとに棒の要素を追加するか `--lv` を書き換えると、iOS の Safari で画面のリンクとボタンが 1 回のタップで反応しなくなる）'
     props:
       - name: voice
         type: VoicePhase
@@ -97,10 +97,10 @@ components:
         expected: '`data-part="voice-wave"` の枠が `aria-hidden="true"` で、子は `canvas` 1 つだけ。`drawWave` が `levels: [0.2, 0.8]` で呼ばれる'
       - name: test_voice_wave_when_levels_change
         case: 正常
-        summary: 音量が増えても要素を追加しない
+        summary: 音量が増えても要素の追加も style の書き換えもしない
         condition: '`levels: [0.2]` で描いた後、`levels: [0.2, 0.8]` で再描画する'
         mock: 同上
-        expected: '枠の子は同じ `canvas` の要素 1 つのままで、`drawWave` が `levels: [0.2, 0.8]` でもう 1 回呼ばれる'
+        expected: '枠の子は同じ `canvas` の要素 1 つのままで、枠とキャンバスの `style` 属性が変わらず、`drawWave` が `levels: [0.2, 0.8]` でもう 1 回呼ばれる'
       - name: test_voice_wave_when_paused
         case: 正常
         summary: 一時停止中は波形を薄くする
