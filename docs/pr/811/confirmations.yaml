@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 画面一覧・画面遷移のまま進めるか
+    decision: 案 A。計画書の画面一覧・画面遷移のまま進める（ローカルルールの「編集」の配置はモック作成で決める）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ebdaabf8
+    thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4816441424
