@@ -1,13 +1,13 @@
 use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-46.yaml
-    impact: changed
-    detail: 詳細パネルの幅を変えると、再読み込みしても同じ幅で開く（#807）。見出しの「← →」の履歴に、ローカルルールを開いた回も積む（#806）
+    impact: following
+    detail: 詳細パネルの幅を変えると、再読み込みしても同じ幅で開く（#807）。幅を再読み込みの後も保つシナリオは既にあり、実装の不具合として直す。ローカルルールを前後の移動で行き来する流れは単一ユースケース『画面でローカルルールを編集する』で確認する（#806）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-5.yaml
-    impact: changed
-    detail: コメントの一覧（左のパネル）の幅を変えると、再読み込みしても同じ幅で開く（#807）
+    impact: following
+    detail: コメントの一覧（左のパネル）の幅を変えると、再読み込みしても同じ幅で開く（#807）。幅を再読み込みの後も保つシナリオは既にあり、実装の不具合として直す
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-18.yaml
@@ -43,7 +43,7 @@ use_cases:
       - docs/scenario/SC-797-1.yaml
   - kind: single
     scenario: docs/scenario/SC-489-3.yaml
-    impact: following
+    impact: changed
     detail: ローカルルールへのコメントも、ほかの項目へのコメントと同じくまとめて送信する（#806）
     depends_on:
       - docs/scenario/SC-489-44.yaml
