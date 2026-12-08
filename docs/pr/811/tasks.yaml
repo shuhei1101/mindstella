@@ -55,7 +55,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-06T09:13:37.795463+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:34:37.927555+00:00'
   - process: 精度評価設計
     status: skipped
     reason: 新しいノードは無く、MindStella のセッション（Claude Code のエージェント）は E2E・結合テストで Mock にする（判定フローチャート『精度評価をするか』）
