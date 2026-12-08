@@ -37,13 +37,14 @@ steps:
   - name: コメントを参照する
     body: |-
       スレッドごとに `thread` で未読の書き込みと箇所を参照する。
-      箇所（`loc`）を持つスレッドは本文の行の範囲か値のキーと選んだ文への意見として、`target` が `null` のスレッドは発言と同じく記録の種類を振り分けて扱う。
+      箇所（`loc`）を持つスレッドは本文の行の範囲か値のキーと選んだ文への意見として、`target` が `local-rule` のスレッドはワークスペースの直下の CLAUDE.md（ローカルルール）の行の範囲と選んだ文への意見として、`target` が `null` のスレッドは発言と同じく記録の種類を振り分けて扱う。
       `thread` で参照しただけでは取り込み済みにならない。
     calls:
       - {server: mindstella, tool: thread}
   - name: 記録に反映する
     body: |-
       mindstella/record のとおり記録に書き込む。
+      `target` が `local-rule` のスレッドは、mindstella/record の工程「ローカルルールを保守する」の書式で CLAUDE.md を修正する。
       利用者の回答が要ることは、mindstella/record の工程「利用者に聞くことを方針と細部に分ける」で分ける。
     refs:
       - mindstella/record
