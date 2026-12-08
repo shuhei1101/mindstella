@@ -172,11 +172,19 @@ const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBl
   // 音声は再生バーを除外すると幅を失うため、除外する前の幅をバーに持たせる
   const width = media.getBoundingClientRect().width;
   const hadControls = media.hasAttribute("controls");
+  const hadAutoplay = media.autoplay;
   media.removeAttribute("controls");
+  // 再生のダイアログの動画・音声は自動で再生するため、録音中は自動の再生も止める
+  media.autoplay = false;
+  media.pause();
+  const onPlay = (): void => {
+    media.pause();
+  };
+  media.addEventListener("play", onPlay);
   const wrap = document.createElement("span");
   wrap.className = audio ? "inline-block max-w-full align-middle" : "relative inline-block max-w-full align-top";
   const bar = document.createElement("span");
-  bar.className = `${audio ? "" : "absolute inset-x-0 bottom-0 "}flex items-center gap-2 rounded-control bg-muted/90 px-1 text-muted-foreground`;
+  bar.className = `${audio ? "max-w-full " : "absolute inset-x-0 bottom-0 "}flex items-center gap-2 rounded-control bg-muted/90 px-1 text-muted-foreground`;
   if (audio) bar.style.width = `${String(width)}px`;
   const mark = document.createElement("button");
   mark.type = "button";
@@ -211,6 +219,8 @@ const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBl
   wrap.append(media, bar);
   return () => {
     for (const name of mediaEvents) media.removeEventListener(name, sync);
+    media.removeEventListener("play", onPlay);
+    media.autoplay = hadAutoplay;
     if (hadControls) media.setAttribute("controls", "");
     if (wrap.isConnected) wrap.replaceWith(media);
   };

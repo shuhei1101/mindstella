@@ -129,9 +129,10 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     const items = [...trail.items.slice(0, trail.position + 1), entry];
     const seqs = [...(trail.seqs ?? []).slice(0, trail.position + 1), nextSeq];
     const next: DetailTrail = { items, position: trail.position + 1, seqs };
-    // 戻った先で「進む」を押せるよう、今の履歴の項目にも次の項目を残す
+    // 戻った先で「進む」を押せるよう、今の履歴の項目にも次の項目を残す。続く追加とまとめられて消えないよう、先に書き出す
     const current = router.history.location;
-    router.history.replace(current.href, { ...current.state, trail: { items, position: trail.position, seqs } });
+    router.history.replace(current.href, { ...current.state, trail: { items, position: trail.position, seqs } }, { ignoreBlocker: true });
+    router.history.flush();
     void navigate({ search: (previous) => ({ ...previous, ...patch }), state: (previous) => ({ ...previous, trail: next, fromList, seq: nextSeq }) });
   };
   const openItem = (id: string, options?: { fromList: boolean }): void => {

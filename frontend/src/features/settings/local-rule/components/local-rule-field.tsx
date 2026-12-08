@@ -1,10 +1,12 @@
 // ローカルルールのペインの本文のタブ。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
 import { useId, useState } from "react";
 
+import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { Icon } from "@/shared/components/icon";
 import { MarkdownBody } from "@/shared/components/markdown-body";
 import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
 
 export type LocalRuleFieldProps = {
   /** CLAUDE.md の本文。ファイルが無ければ null */
@@ -102,7 +104,10 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
       ) : shown === null ? (
         <p className="m-0 rounded-control border border-dashed border-border p-3 text-small text-muted-foreground">CLAUDE.md はありません。見出しの「編集する」から記載できます。</p>
       ) : (
-        <MarkdownBody source={shown} fold={false} />
+        // 本文の選んだ箇所へのコメントのマーカーと入口を、項目の本文と同じく出す
+        <CommentScope id={LOCAL_RULE_TARGET} valueKey={null}>
+          <MarkdownBody source={shown} fold={false} />
+        </CommentScope>
       )}
     </div>
   );
