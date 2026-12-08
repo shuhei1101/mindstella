@@ -151,8 +151,8 @@ request:
     required: false
     default: なし（項目に紐づかないコメントの入力欄）
     location: body
-    description: 入力欄が向ける項目の ID
-    constraints: 配信しているワークスペースにある項目の ID
+    description: 入力欄が向ける項目の ID か、ローカルルール（`local-rule`）
+    constraints: 配信しているワークスペースにある項目の ID か `local-rule`
     example: D-1
   - name: loc
     type: dict
@@ -187,7 +187,7 @@ status_codes:
     condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
     notes: 何も書かない
   - code: '404'
-    condition: '`target` の項目か `thread` のスレッドがワークスペースに無い'
+    condition: '`target` の項目（`local-rule` を除く）か `thread` のスレッドがワークスペースに無い'
     notes: 何も書かない。削除する（`body` が空）ときは項目が無くても 204 で削除する
   - code: '415'
     condition: '`Content-Type` が `application/json` でない'

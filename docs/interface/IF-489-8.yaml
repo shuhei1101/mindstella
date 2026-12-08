@@ -202,7 +202,7 @@ response:
     example: D-1
   - name: items[].target_title
     type: str | None
-    description: その項目のタイトル。項目に紐づかないか、項目が消えていれば `null`
+    description: その項目のタイトル。`target` が `local-rule` なら `CLAUDE.md`。項目に紐づかないか、項目が消えていれば `null`
   - name: items[].last_author
     type: Literal['user', 'ai']
     description: 最後の書き込みの書き手

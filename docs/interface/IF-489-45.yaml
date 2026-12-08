@@ -126,7 +126,7 @@ request:
     required: false
     default: なし（項目を指さない）
     location: body
-    description: 新規スレッドを向ける項目の ID
+    description: 新規スレッドを向ける項目の ID か、ローカルルール（`local-rule`）
     constraints: '`thread` と一緒に渡せない'
   - name: loc
     type: object | None
@@ -174,7 +174,7 @@ status_codes:
     condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
     notes: 何も書かない
   - code: '409'
-    condition: '`target` の項目が無い・`loc` が今の項目に合わない・`thread` がクローズか無い'
+    condition: '`target` の項目が無い（`local-rule` を除く）・`loc` が今の項目に合わない・`thread` がクローズか無い'
     notes: 何も書かない
   - code: '415'
     condition: '`Content-Type` が `application/json` でない'

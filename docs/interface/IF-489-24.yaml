@@ -394,6 +394,35 @@ flows:
       - ステータスが 400 で、`detail` に `body` がある
       - '`comments.yaml` が無い'
     test: test_error_when_choice_with_body
+  - name: 正常系（ローカルルールへのコメント）
+    summary: ローカルルールの選んだ箇所と全体へのコメントを、項目と同じく溜める
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL へ HTTP のクライアントで送信する）
+      - name: make_workspace
+        description: 直下の CLAUDE.md に `- 資料には出典を書く` の行を持つワークスペース
+        notes: '1 件目の `loc` は `{kind: body, quote: 出典を書く, prefix: 資料には, suffix: ""}`、2 件目は `loc` を持たない'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/comments
+        participant WS as ワークスペース
+
+        クライアント->>IF: POST {target: local-rule, loc, body: 出典の書き方も決める}
+        IF-->>WS: CLAUDE.md を読む
+        IF->>IF: 選んだ文が CLAUDE.md にある
+        IF->>WS: comments.yaml に追加する
+        IF-->>クライアント: 201
+        クライアント->>IF: POST {target: local-rule, body: 全体を短くする}
+        IF->>WS: comments.yaml に追加する
+        IF-->>クライアント: 201
+      ```
+    expected:
+      - どちらもステータスが 201 で、`count` が 1・2
+      - '`comments.yaml` に `target: local-rule` の 2 件があり、1 件目が渡した `loc` を持ち、2 件目が `loc` を持たない'
+      - '`loc.quote` を `CLAUDE.md に無い文` にすると 409、`loc.kind` を `value` にすると 400 で、`comments.yaml` は 2 件のまま'
+    test: test_normal_when_local_rule
 lead: 詳細パネル・詳細の全画面・コメントの一覧の入力から、項目・選んだ箇所へのコメントか項目に紐づかないコメントを受け、送信せずにレビュー中のコメントとして `comments.yaml` に溜める。削除したコメントを元に戻すときもこれを呼ぶ。
 idempotent: false
 side_effects: '`comments.yaml` に 1 件追加（無ければ作る）、同じ向けた先（`target` と `loc`）の下書きを `drafts.yaml` から削除する。どちらも一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
@@ -424,8 +453,8 @@ request:
     required: false
     default: なし（項目に紐づかないコメント）
     location: body
-    description: コメントを向ける項目の ID
-    constraints: 配信しているワークスペースにある項目の ID
+    description: コメントを向ける項目の ID か、ローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.md）
+    constraints: 配信しているワークスペースにある項目の ID か `local-rule`。`local-rule` のときは `loc.kind` に `body` だけを渡し、`choice` を渡さない
     example: A-1
   - name: loc.kind
     type: Literal['body', 'value']
@@ -527,13 +556,13 @@ status_codes:
   - code: '201'
     condition: 溜めた
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`choice` を渡さないのに `body` が無い・`body` が空白だけか 10000 文字を超える・`loc` の形式が崩れている（`target` が無い、`kind` に合うキーが無い など）・`thread` を `target` か `loc` と一緒に渡した・`choice` を `target` 無しで渡したか `loc`・`thread`・`body` と一緒に渡した・リクエストの本文が 128KiB を超える
+    condition: 本文が JSON のオブジェクトでない・`choice` を渡さないのに `body` が無い・`body` が空白だけか 10000 文字を超える・`loc` の形式が崩れている（`target` が無い、`kind` に合うキーが無い など）・`thread` を `target` か `loc` と一緒に渡した・`choice` を `target` 無しで渡したか `loc`・`thread`・`body` と一緒に渡した・`target` が `local-rule` で `loc.kind` が `value` か `choice` を渡した・リクエストの本文が 128KiB を超える
     notes: 何も書かない
   - code: '403'
     condition: '`Origin` が『プレビューの配信』の制約「送信元の確認」に合わない'
     notes: 何も書かない
   - code: '404'
-    condition: '`target` の項目か `thread` のスレッドがワークスペースに無い'
+    condition: '`target` の項目（`local-rule` を除く）か `thread` のスレッドがワークスペースに無い'
     notes: 何も書かない
   - code: '409'
     condition: 箇所が今の項目に合わない（「箇所の確認」）、`thread` のスレッドがクローズ、`id` が今のレビュー中にあるか `seq` を超える、または `choice` の検討事項が `未決定`・`要見直し` でないか `choice.key` が案に無いか、同じ検討事項への案の選択が既にレビュー中にある
@@ -552,7 +581,7 @@ constraints:
   - item: 書き込む中身
     constraint: '`id`（`C-{seq + 1}`。元に戻すときは渡した ID）・`target`（あれば）・`loc`（あれば）・`thread`（あれば）・`choice`（あれば）・`body`（あれば。前後の空白を除く）・`created`。新しく振ったときは `seq` を 1 上げる。スレッドは作らない（作るのは『コメントをまとめて送信する』）。ER 図『ワークスペース』の `comments.yaml`'
   - item: 箇所の確認
-    constraint: 本文の箇所は項目の本文の全体の文、値の箇所はキーがその項目にあることを確かめてからその値の文を元の文にし、`prefix`・`quote`・`suffix` をつないだ文が元の文に含まれるか、含まれなければ `quote` が元の文にちょうど 1 か所だけ含まれるかを確かめる（mdmark の `<mdmark-comments>` がマーカーを付ける箇所の探し方と同じ）。比べる前に、`prefix`・`quote`・`suffix` と元の文の全てから記号 `*`・`_`・`~`・`` ` ``・`\`・`|`・`#`・`>` と空白・改行を外す。Markdown の本文の元の文は先に、各行の行頭のリストの記号（`-`・`+`・`数字.`・`数字)`）・表の区切りの行・コードブロックのフェンスの行・画像（`![代わりの文](URL)` を丸ごと）を外し、リンク `[文](URL)` を `文` にし、文字参照を文字に戻す。HTML の本文の元の文は、`html.parser.HTMLParser` で原文を読んだときの文の断片を全てつなぐ（タグとコメントを外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）。『コメントをまとめて送信する』も同じ確かめ方を使う
+    constraint: 本文の箇所は項目の本文の全体の文、値の箇所はキーがその項目にあることを確かめてからその値の文を元の文にし、`prefix`・`quote`・`suffix` をつないだ文が元の文に含まれるか、含まれなければ `quote` が元の文にちょうど 1 か所だけ含まれるかを確かめる（mdmark の `<mdmark-comments>` がマーカーを付ける箇所の探し方と同じ）。比べる前に、`prefix`・`quote`・`suffix` と元の文の全てから記号 `*`・`_`・`~`・`` ` ``・`\`・`|`・`#`・`>` と空白・改行を外す。Markdown の本文の元の文は先に、各行の行頭のリストの記号（`-`・`+`・`数字.`・`数字)`）・表の区切りの行・コードブロックのフェンスの行・画像（`![代わりの文](URL)` を丸ごと）を外し、リンク `[文](URL)` を `文` にし、文字参照を文字に戻す。HTML の本文の元の文は、`html.parser.HTMLParser` で原文を読んだときの文の断片を全てつなぐ（タグとコメントを外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）。『コメントをまとめて送信する』も同じ確かめ方を使う。`target` が `local-rule` の本文の箇所は、ワークスペースの直下の CLAUDE.md を Markdown の本文として元の文にする（CLAUDE.md が無ければ箇所が合わない）
   - item: 下書き
     constraint: 溜めたら、同じ向けた先（`target` と `loc` の組か、`thread`）の下書きを `drafts.yaml` から削除する（元に戻すときは削除しない）
   - item: 本文の上限
