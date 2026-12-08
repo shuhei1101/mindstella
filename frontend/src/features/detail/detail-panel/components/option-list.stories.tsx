@@ -11,11 +11,11 @@ const OPTION_B: Option = { key: "B", content: "列の名前で指す", pros: "�
 const OPTIONS: Option[] = [OPTION_A, OPTION_B];
 
 /** 選ぶ・選び直す・取り消すを操作できる入れ物 */
-const Interactive = ({ initial, options = OPTIONS, previous = null }: { initial: OptionChoice | null; options?: Option[]; previous?: Option[] | null }) => {
+const Interactive = ({ initial, options = OPTIONS, previous = null, choosableKeys }: { initial: OptionChoice | null; options?: Option[]; previous?: Option[] | null; choosableKeys?: ReadonlySet<string> }) => {
   const [choice, setChoice] = useState<OptionChoice | null>(initial);
   return (
     <div className="max-w-xl p-4">
-      <OptionList options={options} previous={previous} choice={choice} onChoose={setChoice} onCancelChoice={() => setChoice(null)} />
+      <OptionList options={options} previous={previous} choice={choice} onChoose={setChoice} onCancelChoice={() => setChoice(null)} {...(choosableKeys === undefined ? {} : { choosableKeys })} />
     </div>
   );
 };
@@ -52,6 +52,11 @@ export const Many: Story = {
 /** 差分の表示の間で、今も未決定。前の値と今の値を並べたまま、案のカードの右上に「選択」のトグルを出し、選べる */
 export const InDiff: Story = {
   render: () => <Interactive initial={null} previous={[OPTION_A, { ...OPTION_B, content: "列の見出しで指す", recommended: false }]} />,
+};
+
+/** 差分の表示の間で、比べている時点の後に案 B を削除した。今の案にある A にだけ「選択」のトグルを出し、今は無い B は選べない */
+export const InDiffRemovedLater: Story = {
+  render: () => <Interactive initial={null} previous={[OPTION_A, { ...OPTION_B, content: "列の見出しで指す", recommended: false }]} choosableKeys={new Set(["A"])} />,
 };
 
 /** 決定済み（AI が採用した）。選ぶ操作を出さない */

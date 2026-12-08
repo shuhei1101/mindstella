@@ -33,6 +33,9 @@ const LOCAL_RULE_TABS = ["main", "comments"] as const;
 /** 適用していない本文の入力があるままペインを閉じるときの確認 */
 const DISCARD_CONFIRM = { title: "適用していない入力を破棄しますか", confirmText: "入力を破棄", variant: "destructive" } as const;
 
+/** 全画面を閉じた後にフォーカスを戻す、ペインの見出しの「全画面表示」のボタン */
+const FULL_BUTTON_SELECTOR = 'button[aria-label="全画面表示"]';
+
 /** 閉じた後にフォーカスを戻す、トップバーのローカルルールのボタン */
 const RULE_BUTTON_SELECTOR = 'header button[aria-label^="ローカルルール（CLAUDE.md"]';
 
@@ -45,6 +48,9 @@ type ContentProps = {
   editing: boolean;
   onEditingChange: (editing: boolean) => void;
   onDirtyChange: (dirty: boolean) => void;
+  /** 入力中の本文。ペインと全画面で同じ値を使用し、行き来しても残す */
+  draft: string | null;
+  onDraftChange: (draft: string | null) => void;
   onToggleFull: () => void;
   onClose: () => void;
   /** 見出しのタイトルの要素（開いたときにフォーカスを移す） */
@@ -103,7 +109,7 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
 };
 
 /** 見出しと、選んだタブの中身。ペインと全画面が共通で使用する */
-const LocalRuleContent = ({ onDirtyChange, ...header }: ContentProps) => {
+const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: ContentProps) => {
   const { tab, editing, onEditingChange } = header;
   const localRule = useLocalRule();
   const { index } = useRecords();
@@ -124,7 +130,7 @@ const LocalRuleContent = ({ onDirtyChange, ...header }: ContentProps) => {
         {tab === "comments" && index !== null ? (
           <DetailReviewComments id={LOCAL_RULE_TARGET} index={index} titles={(target) => index.byId.get(target)?.item.title ?? null} changeSets={(set) => index.data.changes.sets.find((one) => one.id === set)?.summary ?? null} onOpenItem={openItem} onOpenChangeSet={setDiff} />
         ) : localRule.loaded ? (
-          <LocalRuleField {...localRule} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} />
+          <LocalRuleField {...localRule} editing={editing} onLeave={() => { onEditingChange(false); }} onDirtyChange={onDirtyChange} draft={draft} onDraftChange={onDraftChange} />
         ) : null}
       </div>
       {editing ? null : <DetailComments id={LOCAL_RULE_TARGET} scroller={() => scroller.current} />}
@@ -146,6 +152,11 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
   const [tab, setTab] = useState<LocalRuleTab>("main");
   const [editing, setEditing] = useState(false);
   const [full, setFull] = useState(false);
+  // 入力中の本文。ペインと全画面で中身を別々に描くため、ここで持って両方へ渡す
+  const [draft, setDraft] = useState<string | null>(null);
+  const pane = useRef<HTMLElement>(null);
+  // 全画面を閉じたか（閉じ終えたらペインの「全画面表示」のボタンへフォーカスを戻す）
+  const leavingFull = useRef(false);
   // 閉じるボタンで閉じたか（閉じ終えたときにトップバーのボタンへフォーカスを戻す）
   const closing = useRef(false);
   // 適用していない入力があるまま rule の無い URL へ移る（閉じる・項目を開く・戻る）なら破棄してよいかを確認し、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す
@@ -166,6 +177,12 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
       if (closing.current) document.querySelector<HTMLElement>(RULE_BUTTON_SELECTOR)?.focus();
     };
   }, [bringToFront]);
+  // 全画面の中身は閉じると消え、ペインの見出しを描き直すため、描き直した「全画面表示」のボタンへフォーカスを戻す
+  useEffect(() => {
+    if (full || !leavingFull.current) return;
+    leavingFull.current = false;
+    pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR)?.focus();
+  }, [full]);
   const content = (isFull: boolean) => (
     <LocalRuleContent
       full={isFull}
@@ -174,7 +191,12 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
       editing={editing}
       onEditingChange={setEditing}
       onDirtyChange={setDirty}
-      onToggleFull={() => { setFull(!isFull); }}
+      draft={draft}
+      onDraftChange={setDraft}
+      onToggleFull={() => {
+        if (isFull) leavingFull.current = true;
+        setFull(!isFull);
+      }}
       onClose={() => {
         closing.current = true;
         onClose();
@@ -184,6 +206,7 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
   );
   return (
     <aside
+      ref={pane}
       aria-label="ローカルルール"
       style={{ width }}
       className="relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!"
@@ -206,10 +229,12 @@ export const LocalRulePanel = ({ onClose }: LocalRulePanelProps) => {
         <Dialog
           open
           onOpenChange={(open) => {
-            if (!open) setFull(false);
+            if (open) return;
+            leavingFull.current = true;
+            setFull(false);
           }}
         >
-          <DialogContent className="flex size-9/10 max-w-none flex-col p-0">
+          <DialogContent finalFocus={() => pane.current?.querySelector<HTMLElement>(FULL_BUTTON_SELECTOR) ?? true} className="flex size-9/10 max-w-none flex-col p-0">
             <DialogTitle className="sr-only">CLAUDE.md</DialogTitle>
             {content(true)}
           </DialogContent>

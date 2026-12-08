@@ -109,6 +109,23 @@ export const Editing: Story = {
   },
 };
 
+/** 編集中に入力してから「全画面表示」を押し、全画面でも入力が残る。「元の大きさに戻す」でペインへ戻っても入力は残り、フォーカスはペインの「全画面表示」のボタンへ戻る */
+export const EditingFullscreen: Story = {
+  beforeEach: () => { respond(); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = within(document.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "編集する" }));
+    await userEvent.type(canvas.getByLabelText("ローカルルールの本文"), "| 資料 | 図は左から右へ描く | S-3 |");
+    await userEvent.click(canvas.getByRole("button", { name: "全画面表示" }));
+    await expect(await page.findByRole("button", { name: "元の大きさに戻す" })).toBeInTheDocument();
+    await expect(page.getByLabelText("ローカルルールの本文")).toHaveValue(`${LOCAL_RULE}| 資料 | 図は左から右へ描く | S-3 |`);
+    await userEvent.click(page.getByRole("button", { name: "元の大きさに戻す" }));
+    await expect(canvas.getByLabelText("ローカルルールの本文")).toHaveValue(`${LOCAL_RULE}| 資料 | 図は左から右へ描く | S-3 |`);
+    await expect(canvas.getByRole("button", { name: "全画面表示" })).toHaveFocus();
+  },
+};
+
 /** 編集を保存待ちに溜めた。溜めた本文を描き、ペインの見出しとトップバーのボタンに保存待ちのマーカーを出す */
 export const Staged: Story = { beforeEach: () => { respond({ edits: [LOCAL_RULE_EDIT] }); } };
 

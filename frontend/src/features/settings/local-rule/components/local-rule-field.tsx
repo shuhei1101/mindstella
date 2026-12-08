@@ -25,11 +25,14 @@ export type LocalRuleFieldProps = {
   editing: boolean;
   /** 本文の表示へ戻すとき（適用し終えた・キャンセルした） */
   onLeave: () => void;
+  /** 入力中の本文。入力していなければ null。省くとこの部品の中で持つ */
+  draft?: string | null;
+  /** 入力中の本文が変わった（本文の表示へ戻ったら null） */
+  onDraftChange?: (draft: string | null) => void;
 };
 
-/** 本文を Markdown のまま編集する入力欄。ペインの高さいっぱいに広げる */
-const Editor = ({ initial, staging, onStage, onCancel, onDirtyChange }: { initial: string; staging: boolean; onStage: (text: string) => void; onCancel: () => void; onDirtyChange: (dirty: boolean) => void }) => {
-  const [text, setText] = useState(initial);
+/** 本文を Markdown のまま編集する入力欄。ペインの高さいっぱいに広げる。入力中の本文は使用する側が持つ（ペインと全画面を行き来しても残す） */
+const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChange }: { initial: string; text: string; staging: boolean; onText: (text: string) => void; onStage: (text: string) => void; onCancel: () => void; onDirtyChange: (dirty: boolean) => void }) => {
   const inputId = useId();
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -37,7 +40,7 @@ const Editor = ({ initial, staging, onStage, onCancel, onDirtyChange }: { initia
         ローカルルールの本文
       </label>
       <Textarea id={inputId} value={text} rows={12} spellCheck={false} className="flex-1 resize-none font-mono" onChange={(event) => {
-          setText(event.target.value);
+          onText(event.target.value);
           onDirtyChange(event.target.value !== initial);
         }} />
       <div className="flex gap-2">
@@ -60,10 +63,14 @@ const Editor = ({ initial, staging, onStage, onCancel, onDirtyChange }: { initia
   );
 };
 
-export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave }: LocalRuleFieldProps) => {
+export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: LocalRuleFieldProps) => {
+  const [ownDraft, setOwnDraft] = useState<string | null>(null);
+  const draft = draftProp === undefined ? ownDraft : draftProp;
+  const setDraft = onDraftChange ?? setOwnDraft;
   const shown = staged ?? content;
   // 本文の表示に戻ったら、適用していない入力は無くなる
   const leave = (): void => {
+    setDraft(null);
     onLeave();
     onDirtyChange(false);
   };
@@ -85,7 +92,9 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
       {editing ? (
         <Editor
           initial={shown ?? ""}
+          text={draft ?? shown ?? ""}
           staging={staging}
+          onText={setDraft}
           onStage={(text) => { onStage(text, leave); }}
           onCancel={leave}
           onDirtyChange={onDirtyChange}
