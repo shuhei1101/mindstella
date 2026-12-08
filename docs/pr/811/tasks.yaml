@@ -46,7 +46,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-08T09:50:51.812173+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:03:05.347331+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: MindStella のセッションは取り込み待ちのスレッドを既存の MCP のツールで読み、作業場所の直下の CLAUDE.md を Claude Code のファイルの編集で書き換える。エージェントの定義・MCP のツール・起動の構成は変わらない
