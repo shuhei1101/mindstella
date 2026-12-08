@@ -87,3 +87,5 @@ scope_out:
   - item: シナリオ『コメントの取り込み』（SC-489-43）の既存シナリオが、AI の返信の直後にスレッドをクローズにしている
     reason: インターフェース定義『スレッドの状態の書き換え』の ThreadCloseRejectedError と、エージェントフロー『コメントの取り込み』の工程「返信する」（返信してもクローズにしない）から外れているが、今回の要望に含まれない既存のシナリオの不具合
     plan: '#812'
+  - item: 詳細パネルのタイトルの区切りの無い長い URL
+    reason: 幅 390px の `features-detail-detailpanelscreen--long-text` で、タイトル（`h2[data-key=title]`）の区切りの無い URL が折り返さず、本文の区画（`.panel-body`）が横にスクロールする（scrollWidth 659 / clientWidth 389）。この作業 PR はタイトルの描き方を変えていない
