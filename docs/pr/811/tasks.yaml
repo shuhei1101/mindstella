@@ -76,7 +76,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-08T12:22:18.843290+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: プレビューを見る.mark.md の幅の保持（#807）は、原因を特定する実装で内容が定まるため、更新ドキュメントの行を todo のまま実装の工程で修正する
+    updated_by: planner
+    updated_at: '2026-12-08T12:30:48.819863+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

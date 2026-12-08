@@ -63,11 +63,15 @@ docs:
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: ローカルルールのペインで決まりの箇所にコメントを付けて AI に修正を頼む手順を、変えた見た目と操作に合わせる（#806）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:30:33.306967+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: レビュー中のコメント・下書き・スレッドの `target` の値にローカルルール（`local-rule`）を追加する（#806）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:30:33.306967+00:00'
 scope_out:
   - item: ローカルルールのペインのお気に入りの星・エクスポート・関連の欄
     reason: '#806 の「決定事項」で利用者が付けないと決めた（ローカルルールはワークスペースに 1 つで一覧に並ばず、CLAUDE.md はファイルとして取り出せ、関連を持たない）'
