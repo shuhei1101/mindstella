@@ -33,3 +33,9 @@ scope_out:
   - item: 指定から除外したファイルの `@` の行を CLAUDE.md から削除する
     reason: 要望は追加に限られる。CLAUDE.md は画面のローカルルールのペインで編集できる
     plan: none
+  - item: claude-balancer が無い端末で、利用者の既定のアカウントの取り込みの承認を書き込む
+    reason: claude-balancer が無い端末は利用者が自分のアカウントで対話して起動し、作業フォルダの信頼も今は MindStella が書き込んでいない。同じ扱いにする
+    plan: none
+  - item: claude-balancer の貸与で取り込みを承認済みにする
+    reason: claude-balancer のリポジトリの変更
+    plan: shuhei1101/claude-balancer#401
