@@ -66,7 +66,7 @@ docs:
     status: todo
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
-    change: レビュー中のコメント・スレッドの向けた先にローカルルールを追加する場合、そのキーと値を追加する（データ設計で決める書式に合わせる。#806）
+    change: レビュー中のコメント・下書き・スレッドの `target` の値にローカルルール（`local-rule`）を追加する（#806）
     status: todo
 scope_out:
   - item: ローカルルールのペインのお気に入りの星・エクスポート・関連の欄
