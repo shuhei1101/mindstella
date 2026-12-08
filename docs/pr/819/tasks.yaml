@@ -15,8 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-08T14:28:00.697299+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     note: 作業ディレクトリの外部を指す @ の取り込みで、借りたアカウントの CLAUDE_CONFIG_DIR で起動した MindStella のセッションが承認ダイアログで止まるか、止まるなら起動の前に承認済みにする方法
+    updated_by: planner
+    updated_at: '2026-12-08T14:37:56.601845+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: 複合ユースケースの流れは変わらず、単一ユースケース『ワークスペースの作成』『外部のアプリから起動する』の中で収まるため
