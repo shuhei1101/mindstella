@@ -159,43 +159,106 @@ const BLOCKED_LABEL = "録音中のため再生できません";
 const MIC_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
 
-/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生だけを止める。再生バーは残し、再生位置の操作・音量は今と同じく使える。再生を始めた要素は止めて `onBlockedPlay` を呼び、動画の左上・音声の左に録音中の印を出す。戻す関数を返却する */
+/** 再生位置のスライダーの読み上げの名前 */
+const SEEK_LABEL = "再生位置";
+
+/** 要素へ届かせない再生のキー */
+const PLAY_KEYS: ReadonlySet<string> = new Set([" ", "k"]);
+
+/** 秒を `m:ss` にする */
+const formatTime = (seconds: number): string => {
+  const whole = Number.isFinite(seconds) ? Math.floor(seconds) : 0;
+  return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, "0")}`;
+};
+
+/** 1 つの動画・音声の再生バーを除外し、録音中のマーカーと再生位置のスライダーのバーを配置する。戻す関数を返却する */
+const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBlockedPlay: () => void }): (() => void) => {
+  const audio = media instanceof HTMLAudioElement;
+  // 音声は再生バーを除外すると幅を失うため、除外する前の幅をバーに持たせる
+  const width = media.getBoundingClientRect().width;
+  const hadControls = media.hasAttribute("controls");
+  media.removeAttribute("controls");
+  const wrap = document.createElement("span");
+  wrap.className = audio ? "inline-block max-w-full align-middle" : "relative inline-block max-w-full align-top";
+  const bar = document.createElement("span");
+  bar.className = `${audio ? "" : "absolute inset-x-0 bottom-0 "}flex items-center gap-2 rounded-control bg-muted/90 px-1 text-muted-foreground`;
+  if (audio) bar.style.width = `${String(width)}px`;
+  const mark = document.createElement("button");
+  mark.type = "button";
+  mark.setAttribute("aria-label", BLOCKED_LABEL);
+  mark.title = BLOCKED_LABEL;
+  mark.className = "flex min-h-(--target-min) min-w-(--target-min) flex-none items-center justify-center";
+  mark.innerHTML = MIC_ICON;
+  mark.addEventListener("click", onBlockedPlay);
+  const seek = document.createElement("input");
+  seek.type = "range";
+  seek.min = "0";
+  seek.step = "any";
+  seek.setAttribute("aria-label", SEEK_LABEL);
+  seek.className = "min-w-0 flex-1 accent-primary";
+  // スライダーの値と読み上げを要素の今の位置と長さに合わせる
+  const sync = (): void => {
+    seek.max = String(Number.isFinite(media.duration) ? media.duration : 0);
+    seek.value = String(media.currentTime);
+    seek.setAttribute("aria-valuetext", `${formatTime(media.currentTime)} / ${formatTime(media.duration)}`);
+  };
+  // `play()` を呼ばずに再生位置だけを書き換える
+  const onSeek = (): void => {
+    media.currentTime = Number(seek.value);
+    sync();
+  };
+  seek.addEventListener("input", onSeek);
+  const mediaEvents = ["loadedmetadata", "durationchange", "timeupdate", "seeked"] as const;
+  for (const name of mediaEvents) media.addEventListener(name, sync);
+  sync();
+  bar.append(mark, seek);
+  media.replaceWith(wrap);
+  wrap.append(media, bar);
+  return () => {
+    for (const name of mediaEvents) media.removeEventListener(name, sync);
+    if (hadControls) media.setAttribute("controls", "");
+    if (wrap.isConnected) wrap.replaceWith(media);
+  };
+};
+
+/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生バーを除外し、録音中のマーカーと、`play()` を呼ばずに再生位置だけを動かすスライダーを配置する。要素へのクリックと再生のキーは要素へ届かせず `onBlockedPlay` を呼ぶ。戻す関数を返却する */
 export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlockedPlay: () => void }): (() => void) => {
-  const restores: (() => void)[] = [];
-  for (const media of root.querySelectorAll<HTMLMediaElement>("video, audio")) {
-    // 再生バーを覆わないよう、動画は印を左上の角に小さく重ね、音声は印を再生バーの左に並べる
-    const audio = media instanceof HTMLAudioElement;
-    // 音声は包むと幅を失うため、包む前の幅を持たせる
-    const width = media.getBoundingClientRect().width;
-    const wrap = document.createElement("span");
-    wrap.className = audio ? "flex max-w-full min-w-0 items-center gap-1" : "relative inline-block max-w-full align-top";
-    const mark = document.createElement("button");
-    mark.type = "button";
-    mark.setAttribute("aria-label", BLOCKED_LABEL);
-    mark.title = BLOCKED_LABEL;
-    mark.className = `${audio ? "flex-none" : "absolute top-1 left-1"} flex min-h-(--target-min) min-w-(--target-min) items-center justify-center rounded-control bg-muted/90 text-muted-foreground`;
-    mark.innerHTML = MIC_ICON;
-    mark.addEventListener("click", onBlockedPlay);
-    media.replaceWith(wrap);
-    if (audio) {
-      media.style.width = `${String(width)}px`;
-      wrap.append(mark, media);
-    } else wrap.append(media, mark);
-    restores.push(() => {
-      if (audio) media.style.removeProperty("width");
-      if (wrap.isConnected) wrap.replaceWith(media);
-    });
-  }
-  // 再生の開始は捕捉の段階で受けて止める（後から追加された再生のダイアログの動画・音声も同じ）
-  const onPlay = (event: Event): void => {
+  const restores = new Map<HTMLMediaElement, () => void>();
+  const block = (media: HTMLMediaElement): void => {
+    if (restores.has(media)) return;
+    restores.set(media, blockOneMedia({ media, onBlockedPlay }));
+  };
+  for (const media of root.querySelectorAll<HTMLMediaElement>("video, audio")) block(media);
+  // 後から追加された再生のダイアログの動画・音声も同じく扱う
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof HTMLMediaElement) block(node);
+        else if (node instanceof Element) for (const media of node.querySelectorAll<HTMLMediaElement>("video, audio")) block(media);
+      }
+    }
+  });
+  observer.observe(root, { childList: true, subtree: true });
+  // 要素へのクリックと再生のキーは捕捉の段階で止める
+  const onClick = (event: MouseEvent): void => {
     if (!(event.target instanceof HTMLMediaElement)) return;
-    event.target.pause();
+    event.preventDefault();
+    event.stopPropagation();
     onBlockedPlay();
   };
-  root.addEventListener("play", onPlay, true);
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (!(event.target instanceof HTMLMediaElement) || !PLAY_KEYS.has(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onBlockedPlay();
+  };
+  root.addEventListener("click", onClick, true);
+  root.addEventListener("keydown", onKeyDown, true);
   return () => {
-    root.removeEventListener("play", onPlay, true);
-    for (const restore of restores) restore();
+    observer.disconnect();
+    root.removeEventListener("click", onClick, true);
+    root.removeEventListener("keydown", onKeyDown, true);
+    for (const restore of restores.values()) restore();
   };
 };
 

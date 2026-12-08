@@ -372,21 +372,24 @@ const MEDIA_SOURCE = [
   "",
 ].join("\n");
 
-/** 録音中の印の読み上げの名前 */
+/** 録音中のマーカーの読み上げの名前 */
 const BLOCKED_LABEL = "録音中のため再生できません";
 
-/** 録音中の動画と音声。再生バーを残して左上に録音中の印を重ね、再生位置・音量は動かせる。再生を押しても再生中にならず `onBlockedPlay` を呼ぶ。表のセルの再生のボタンは今と同じく再生のダイアログを開き、ダイアログの中でも再生だけを止める */
+/** 録音中の動画と音声。再生バーを除外し、動画の下端と音声の位置に録音中のマーカーと再生位置のスライダーを配置する。スライダーは再生せずに再生位置だけを動かし、マーカーを押すと `onBlockedPlay` を呼ぶ。表のセルの再生のボタンは今と同じく再生のダイアログを開き、ダイアログの中の動画も同じバーにする */
 export const MediaBlocked: Story = {
   args: { source: MEDIA_SOURCE, mediaBlocked: true, onBlockedPlay: fn() },
   play: async ({ args, canvasElement }) => {
     const mark = await rendered(canvasElement, `button[aria-label="${BLOCKED_LABEL}"]`);
     await userEvent.click(mark);
     await expect(args.onBlockedPlay).toHaveBeenCalledTimes(1);
-    await expect(canvasElement.querySelector("video")?.hasAttribute("controls")).toBe(true);
+    const video = canvasElement.querySelector("video");
+    await expect(video?.hasAttribute("controls")).toBe(false);
+    await expect(canvasElement.querySelector('input[type="range"][aria-label="再生位置"]')).not.toBeNull();
+    await expect(video?.paused).toBe(true);
   },
 };
 
-/** 幅 390px で録音中の動画と音声。録音中の印は再生バーに重ならず、本文の区画を横にスクロールさせない */
+/** 幅 390px で録音中の動画と音声。録音中のマーカーとスライダーのバーは本文の区画を横にスクロールさせない */
 export const MediaBlockedNarrow: Story = {
   args: { source: MEDIA_SOURCE, mediaBlocked: true, onBlockedPlay: fn() },
   parameters: {
