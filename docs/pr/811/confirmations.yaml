@@ -23,3 +23,9 @@ confirmations:
     approver: shuhei1101
     commit: 7c5613b6
     thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4839133413
+  - topic: 録音中の再生位置の測定（#809）
+    decision: 案 A。iPad の Safari で測定し、録音中に `currentTime` を動かしても録音の断片が約 1000ms 間隔で届き続けたため、確認ログ「録音中の動画・音声の扱い（#809）の出し直し」の案 A のまま進める
+    decided_by: reply
+    approver: shuhei1101
+    commit: d545a905
+    thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4840452089
