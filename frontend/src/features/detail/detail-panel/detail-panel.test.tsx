@@ -77,14 +77,14 @@ describe("DetailPanel", () => {
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
     // 880px が上限（表示の幅 − 400）に収まる表示の幅
     window.innerWidth = 1440;
-    sessionStorage.setItem("mindmap-panel-width:mindstella-x-1", "880");
-    sessionStorage.setItem("mindmap-panel-width", "1000");
+    localStorage.setItem("mindmap-panel-width:mindstella-x-1", "880");
+    localStorage.setItem("mindmap-panel-width", "1000");
     // 実行
     renderRoute("/w/mindstella-x-1/?tab=decisions&id=D-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     // 検証
     expect(panel.style.width).toBe("880px");
-    sessionStorage.clear();
+    localStorage.clear();
     window.history.replaceState(null, "", "/");
   });
 

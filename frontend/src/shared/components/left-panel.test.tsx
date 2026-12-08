@@ -22,7 +22,7 @@ const stubViewport = (width: number): void => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  sessionStorage.clear();
+  localStorage.clear();
   usePanelWidthStore.setState({ leftWidth: null, detailWidth: null });
   usePanelFrontStore.setState({ front: "left" });
 });
@@ -46,14 +46,14 @@ describe("LeftPanel", () => {
     fireEvent.keyDown(separator, { key: "ArrowRight" });
     // 検証
     expect(screen.getByRole("complementary", { name: "コメント" }).style.width).toBe("416px");
-    expect(sessionStorage.getItem("mindmap-left-panel-width")).toBe("416");
+    expect(localStorage.getItem("mindmap-left-panel-width")).toBe("416");
   });
 
   // 残した幅で開く（正常系）
   test("left_panel_when_width_saved", () => {
     // 準備
     stubViewport(1440);
-    sessionStorage.setItem("mindmap-left-panel-width", "520");
+    localStorage.setItem("mindmap-left-panel-width", "520");
     // 実行
     renderPanel("コメントの一覧の幅");
     // 検証
@@ -65,14 +65,14 @@ describe("LeftPanel", () => {
   test("left_panel_when_over_max", () => {
     // 準備
     stubViewport(1440);
-    sessionStorage.setItem("mindmap-left-panel-width", "1200");
+    localStorage.setItem("mindmap-left-panel-width", "1200");
     usePanelWidthStore.setState({ leftWidth: 1200, detailWidth: 960 });
     // 実行
     renderPanel("コメントの一覧の幅");
     // 検証
     expect(screen.getByRole("complementary", { name: "コメント" }).style.width).toBe("1152px");
     expect(screen.getByRole("separator", { name: "コメントの一覧の幅" })).toHaveAttribute("aria-valuemax", "1152");
-    expect(sessionStorage.getItem("mindmap-left-panel-width")).toBe("1200");
+    expect(localStorage.getItem("mindmap-left-panel-width")).toBe("1200");
   });
 
   // 900px 以下は区切りを描かない（正常系）

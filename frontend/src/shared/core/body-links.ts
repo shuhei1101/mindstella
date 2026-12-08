@@ -6,6 +6,7 @@ import { h, markupIcon } from "@/shared/core/dom-parts";
 import { RECORD_ID_PATTERN } from "@/shared/core/record-ids";
 import type { Location, RecordIndex } from "@/shared/core/records";
 import { type LookupThread, type OpenThread, resolveThreadId } from "@/shared/core/thread-ids";
+import { formatElapsed } from "@/shared/core/voice";
 import { workspacePath } from "@/shared/core/workspace-path";
 
 /** 差分の取り出し元が返却するリビジョン */
@@ -165,12 +166,6 @@ const SEEK_LABEL = "再生位置";
 /** 要素へ届かせない再生のキー */
 const PLAY_KEYS: ReadonlySet<string> = new Set([" ", "k"]);
 
-/** 秒を `m:ss` にする */
-const formatTime = (seconds: number): string => {
-  const whole = Number.isFinite(seconds) ? Math.floor(seconds) : 0;
-  return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, "0")}`;
-};
-
 /** 1 つの動画・音声の再生バーを除外し、録音中のマーカーと再生位置のスライダーのバーを配置する。戻す関数を返却する */
 const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBlockedPlay: () => void }): (() => void) => {
   const audio = media instanceof HTMLAudioElement;
@@ -200,7 +195,7 @@ const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBl
   const sync = (): void => {
     seek.max = String(Number.isFinite(media.duration) ? media.duration : 0);
     seek.value = String(media.currentTime);
-    seek.setAttribute("aria-valuetext", `${formatTime(media.currentTime)} / ${formatTime(media.duration)}`);
+    seek.setAttribute("aria-valuetext", `${formatElapsed(media.currentTime)} / ${formatElapsed(media.duration)}`);
   };
   // `play()` を呼ばずに再生位置だけを書き換える
   const onSeek = (): void => {

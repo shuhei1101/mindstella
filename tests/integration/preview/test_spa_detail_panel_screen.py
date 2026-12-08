@@ -1414,7 +1414,7 @@ def test_resizer_initial_value(page: Page, spa_preview: str) -> None:
     separator = page.get_by_role("separator", name="詳細パネルの幅")
     expect(separator).to_have_attribute("aria-valuenow", "640")
     # 実行
-    page.evaluate("sessionStorage.setItem('mindmap-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''), '700')")
+    page.evaluate("localStorage.setItem('mindmap-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''), '700')")
     page.reload()
     # 検証
     expect(separator).to_have_attribute("aria-valuenow", "700")
@@ -1435,7 +1435,7 @@ def test_resizer_action(page: Page, spa_preview: str) -> None:
     # 検証
     assert wider > 640
     assert int(separator.get_attribute("aria-valuenow") or "0") < 640
-    assert page.evaluate("sessionStorage.getItem('mindmap-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''))") == separator.get_attribute("aria-valuenow")
+    assert page.evaluate("localStorage.getItem('mindmap-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''))") == separator.get_attribute("aria-valuenow")
 
 
 def test_resizer_max_when_left_open(page: Page, spa_preview: str) -> None:

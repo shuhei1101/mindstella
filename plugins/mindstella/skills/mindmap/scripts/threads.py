@@ -22,6 +22,7 @@ from errors import (
     ThreadNotFoundError,
 )
 from kinds import kind_of_id, records_root
+from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
 from store import (
     SCHEMA_DIR,
     THREADS_FILE,
@@ -352,8 +353,8 @@ def create_thread(
     text = _check_text("body", body, MAX_BODY_CHARS)
     summary_text = _check_text("summary", summary, MAX_SUMMARY_CHARS)
     checked_tags = _check_tags([] if tags is None else tags)
-    # 向ける項目がある: 無ければ ItemNotFoundError にする
-    if target is not None:
+    # 向ける項目がある: 無ければ ItemNotFoundError にする（ローカルルールは項目でないため検索しない）
+    if target is not None and target != LOCAL_RULE_TARGET:
         find_item(workspace, target)
 
     root = workspace.root
@@ -811,10 +812,12 @@ def _recency_key(thread: Thread) -> tuple[str, int]:
 
 
 def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
-    """項目のタイトルを返却する（項目に紐づかないか、項目が消えていれば None）。"""
+    """項目のタイトルを返却する（項目に紐づかないか、項目が消えていれば None。ローカルルールは CLAUDE.md）。"""
     # 項目に紐づかない
     if item_id is None:
         return None
+    if item_id == LOCAL_RULE_TARGET:
+        return LOCAL_RULE_FILE
     try:
         return find_item(workspace, item_id).item["title"]
     except ItemNotFoundError:
@@ -827,6 +830,8 @@ def _title_in(root: Path, item_id: str | None) -> str | None:
     # 項目に紐づかない
     if item_id is None:
         return None
+    if item_id == LOCAL_RULE_TARGET:
+        return LOCAL_RULE_FILE
     kind = kind_of_id(item_id)
     # ID の構造が種類に該当しない: タイトルは持たない
     if kind is None:
