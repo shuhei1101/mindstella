@@ -203,7 +203,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/core/body-links.ts
     usecase: 音声でコメントする
-    summary: 描いた本文の `video`・`audio` と、後から追加された要素（再生のダイアログ `MEDIA_MODAL_SELECTOR` の中を含む。`MutationObserver` で見張る）から `controls` を除外し、要素を入れ物で包んで、要素の下端に録音中のマーカー（`button`、読み上げの名前「録音中のため再生できません」、マイクのアイコン）と再生位置のスライダー（`input type=range`、読み上げの名前「再生位置」、`aria-valuetext` は今の位置と長さを `formatElapsed`（モジュール構成『voice』）で `m:ss / m:ss` にした値）のバーを配置する。スライダーの入力は `play()` を呼ばずに `currentTime` だけを書き換え、要素の `loadedmetadata`・`durationchange`・`timeupdate`・`seeked` でスライダーを今の位置と長さに合わせる。要素への `click` と再生のキー（Space・`k`）は捕捉の段階で止める。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`）の `click` は捕捉の段階で止めて再生のダイアログを開かせない。マーカー・要素の `click`・再生のキー・再生のボタンで `onBlockedPlay` を呼ぶ。戻す関数は見張りと捕捉を解除し、バーと入れ物を除外して `controls` を戻す。単体テストはモジュール構成『markdown-body』の `test_markdown_body_when_media_blocked` で確認する
+    summary: 描いた本文の `video`・`audio` と、後から追加された要素（再生のダイアログ `MEDIA_MODAL_SELECTOR` の中を含む。`MutationObserver` で見張る）から `controls` を除外し、要素を入れ物で包んで、要素の下端に録音中のマーカー（`button`、読み上げの名前「録音中のため再生できません」、マイクのアイコン）と再生位置のスライダー（`input type=range`、読み上げの名前「再生位置」、`aria-valuetext` は今の位置と長さを `formatElapsed`（モジュール構成『voice』）で `m:ss / m:ss` にした値）のバーを配置する。スライダーの入力は `play()` を呼ばずに `currentTime` だけを書き換え、要素の `loadedmetadata`・`durationchange`・`timeupdate`・`seeked` でスライダーを今の位置と長さに合わせる。要素への `click` と再生のキー（Space・`k`）は捕捉の段階で止める。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`）の `click` は止めず、開いた再生のダイアログの中の要素も見張りで同じバーにする。マーカー・要素の `click`・再生のキーで `onBlockedPlay` を呼ぶ。戻す関数は見張りと捕捉を解除し、バーと入れ物を除外して `controls` を戻す。単体テストはモジュール構成『markdown-body』の `test_markdown_body_when_media_blocked` で確認する
     args:
       - name: root
         type: HTMLElement
