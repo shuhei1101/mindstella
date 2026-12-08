@@ -3,6 +3,7 @@ import { AUTHOR_LABELS, PendingMark, STATE_LABELS, ThreadState, UnseenMark, type
 import { Icon } from "@/shared/components/icon";
 import { RecordText } from "@/shared/components/record-text";
 import { hasUnseen, threadTitle, type ReviewItem, type Thread } from "@/shared/core/comments";
+import { targetLabel } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { cn } from "@/shared/lib/cn";
@@ -35,7 +36,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
   const status: ThreadStateKind = sent ? thread.status : "pending";
   const unseen = sent && hasUnseen(thread);
   // 未読の行は、読み上げの名前が状態の次に「未読」を読み込む
-  const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target, AUTHOR_LABELS[author], formatJst(created), hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
+  const openLabel = unseen ? [STATE_LABELS[status].label, "未読", title, target === null ? null : targetLabel(target), AUTHOR_LABELS[author], formatJst(created), hasPendingReply ? "レビュー中の返信あり" : null].filter((part) => part !== null).join("、") : undefined;
   return (
     <li data-thread={sent ? id : undefined} data-pending={sent ? undefined : id} data-unread={unseen ? "" : undefined} className={cn("grid border-b border-border hover:bg-accent", !sent && "border-dashed")}>
       <button type="button" aria-label={openLabel} aria-describedby={titleIdsId} className={cn("grid w-full cursor-pointer gap-1 px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-ring", sent && thread.tags.length > 0 && "pb-1")} data-focus={sent ? `thread:${id}` : `thread:new:${id}`} onClick={() => onOpen(id)}>
@@ -47,7 +48,7 @@ export const ThreadRow = ({ thread = null, pending = null, hasPendingReply = fal
         </span>
         <span data-part="line2" className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
           {unseen ? <UnseenMark /> : null}
-          {target === null ? null : <span data-part="target" title={target} className="min-w-0 truncate font-mono text-foreground">{target}</span>}
+          {target === null ? null : <span data-part="target" title={targetLabel(target)} className="min-w-0 truncate font-mono text-foreground">{targetLabel(target)}</span>}
           <span data-part="author" className={cn("shrink-0 font-semibold whitespace-nowrap", unseen && "text-foreground")}>{AUTHOR_LABELS[author]}</span>
           <time dateTime={created} className={cn("flex-none", unseen && "text-foreground")}>
             {created === "" ? "" : formatJst(created)}

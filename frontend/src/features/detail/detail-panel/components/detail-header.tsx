@@ -25,6 +25,8 @@ export type HeaderTabSwitch = {
   comments: boolean;
   /** コメントのタブの件数。0 のときはバッジを描かない */
   commentCount: number;
+  /** 出すタブ。省くと本文・関連・コメントの全て */
+  keys?: readonly DetailTab[];
 };
 
 export type DetailHeaderProps = {
@@ -53,7 +55,7 @@ export type DetailHeaderProps = {
 };
 
 /** 詳細の履歴を戻る・進むボタン。履歴の端でもフォーカスを受けて理由のツールチップを出すため、disabled 属性ではなく aria-disabled にする */
-const HistoryButton = ({ label, disabledTitle, enabled, onMove, children }: { label: string; disabledTitle: string; enabled: boolean; onMove: () => void; children: ReactNode }) => (
+export const HistoryButton = ({ label, disabledTitle, enabled, onMove, children }: { label: string; disabledTitle: string; enabled: boolean; onMove: () => void; children: ReactNode }) => (
   <Button
     variant="ghost"
     size="icon"
@@ -91,9 +93,9 @@ const TAB_BUTTONS: { key: DetailTab; label: string; icon: IconName }[] = [
 ];
 
 /** 本文・関連・コメントのアイコンだけの切り替え。今のタブは押した状態 */
-const TabSwitch = ({ tab, onTab, comments, commentCount }: HeaderTabSwitch) => (
+export const TabSwitch = ({ tab, onTab, comments, commentCount, keys }: HeaderTabSwitch) => (
   <div role="group" aria-label="詳細の表示" className="flex flex-none items-center rounded-control border border-border-soft">
-    {TAB_BUTTONS.filter((entry) => entry.key !== "comments" || comments).map((entry) => {
+    {TAB_BUTTONS.filter((entry) => (entry.key !== "comments" || comments) && (keys === undefined || keys.includes(entry.key))).map((entry) => {
       const count = entry.key === "comments" ? commentCount : 0;
       const label = count > 0 ? `${entry.label}（${String(count)} 件）` : entry.label;
       return (

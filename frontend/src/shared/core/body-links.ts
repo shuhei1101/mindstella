@@ -152,52 +152,42 @@ export const MEDIA_OPENER_SELECTOR = "button.mdmark-media-open[data-media-src]";
 /** mdmark の再生のダイアログ（描いた本文の要素の中へ追加される） */
 export const MEDIA_MODAL_SELECTOR = "dialog.mdmark-media-modal";
 
-/** 録音中の覆いの読み上げの名前 */
+/** 録音中の印の読み上げの名前 */
 const BLOCKED_LABEL = "録音中のため再生できません";
 
-/** 録音中の覆いに出すマイクのマーカー（Lucide の mic） */
+/** 録音中の印に出すマイクのマーカー（Lucide の mic） */
 const MIC_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
 
-/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声から再生バーを除外して覆いを重ねる。表のセルの再生のボタンは再生のダイアログを開かせず、覆いと同じく `onBlockedPlay` を呼ぶ。戻す関数を返却する */
+/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生だけを止める。再生バーは残し、再生位置の操作・音量は今と同じく使える。再生を始めた要素は止めて `onBlockedPlay` を呼び、動画・音声の左上に録音中の印を出す。戻す関数を返却する */
 export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlockedPlay: () => void }): (() => void) => {
   const restores: (() => void)[] = [];
   for (const media of root.querySelectorAll<HTMLMediaElement>("video, audio")) {
-    const controls = media.hasAttribute("controls");
-    const box = media.getBoundingClientRect();
-    media.removeAttribute("controls");
-    // 要素の大きさのまま覆いを重ねるため、要素を入れ物で包む
+    // 再生バーを覆わないよう、印は要素の左上の角に小さく重ねる
     const wrap = document.createElement("span");
     wrap.className = "relative inline-block max-w-full align-top";
-    // 再生バーを除外した音声の要素は大きさを持たないため、入れ物に再生バーの大きさを持たせる
-    if (media instanceof HTMLAudioElement) {
-      wrap.style.width = `${String(box.width)}px`;
-      wrap.style.height = `${String(box.height)}px`;
-    }
-    const cover = document.createElement("button");
-    cover.type = "button";
-    cover.setAttribute("aria-label", BLOCKED_LABEL);
-    cover.title = BLOCKED_LABEL;
-    cover.className = "absolute inset-0 flex min-h-(--target-min) min-w-(--target-min) items-center justify-center bg-muted/80 text-muted-foreground";
-    cover.innerHTML = MIC_ICON;
-    cover.addEventListener("click", onBlockedPlay);
+    const mark = document.createElement("button");
+    mark.type = "button";
+    mark.setAttribute("aria-label", BLOCKED_LABEL);
+    mark.title = BLOCKED_LABEL;
+    mark.className = "absolute top-1 left-1 flex min-h-(--target-min) min-w-(--target-min) items-center justify-center rounded-control bg-muted/90 text-muted-foreground";
+    mark.innerHTML = MIC_ICON;
+    mark.addEventListener("click", onBlockedPlay);
     media.replaceWith(wrap);
-    wrap.append(media, cover);
+    wrap.append(media, mark);
     restores.push(() => {
       if (wrap.isConnected) wrap.replaceWith(media);
-      if (controls) media.setAttribute("controls", "");
     });
   }
-  // 表のセルの再生のボタンは、捕捉の段階で止めて再生のダイアログを開かせない
-  const onClick = (event: MouseEvent): void => {
-    if (!(event.target instanceof Element) || event.target.closest(MEDIA_OPENER_SELECTOR) === null) return;
-    event.preventDefault();
-    event.stopPropagation();
+  // 再生の開始は捕捉の段階で受けて止める（後から追加された再生のダイアログの動画・音声も同じ）
+  const onPlay = (event: Event): void => {
+    if (!(event.target instanceof HTMLMediaElement)) return;
+    event.target.pause();
     onBlockedPlay();
   };
-  root.addEventListener("click", onClick, true);
+  root.addEventListener("play", onPlay, true);
   return () => {
-    root.removeEventListener("click", onClick, true);
+    root.removeEventListener("play", onPlay, true);
     for (const restore of restores) restore();
   };
 };

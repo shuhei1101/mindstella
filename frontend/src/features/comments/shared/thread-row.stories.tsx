@@ -36,6 +36,9 @@ export const Asking: Story = { args: { thread: {"id": "TH-2", "status": "open", 
 /** 要約がまだ無く、最後の作成者が利用者。タイトルは最初の書き込みの 1 行目を太さを落として出し、作成者は「あなた」 */
 export const NoSummary: Story = { args: { thread: {"id": "TH-3", "status": "open", "tags": ["資料"], "summary": null, "target": "A-1", "posts": [{"id": "P-6", "author": "user", "body": "A-1 の背景の節が長いので、3 行にまとめてほしい。経緯は会話ログへのリンクで足りる", "created": "2026-10-12T05:01:00+00:00", "seen": true}], "events": [], "loc": null} } };
 
+/** ローカルルール（CLAUDE.md）へ向けたスレッド。2 行目の向けた先に「CLAUDE.md」を出す */
+export const ToLocalRule: Story = { args: { thread: {"id": "TH-7", "status": "open", "tags": [], "summary": "CLAUDE.md の資料の決まりに出典の書き方を足す相談", "target": "local-rule", "posts": [{"id": "P-7", "author": "user", "body": "出典の書き方（URL か記録の ID か）も決まりに書いておきたい", "created": "2026-12-06T05:02:00+00:00", "seen": true}], "events": [], "loc": null} } };
+
 /** まだ送信していない、項目へ向けた新規スレッド。状態の札の代わりに鉛筆のアイコンと「レビュー中」の札、行のブロックを破線にする。タイトルは最初の書き込みの 1 行目、作成者は「あなた」、日時は溜めた日時。タグは出さない */
 export const PendingNewToItem: Story = { args: { pending: {"id": "C-41", "target": "D-5", "thread": null, "body": "写しは git のコミットで取るほうが戻しやすいと思う", "created": "2026-10-12T05:10:00+00:00", "loc": null} } };
 

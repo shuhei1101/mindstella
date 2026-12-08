@@ -36,7 +36,7 @@ describe("LocalRulePanel", () => {
     await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
     // 検証
     expect(await screen.findByRole("alert")).toHaveTextContent("CLAUDE.md を読み込めませんでした。");
-    expect(screen.queryByRole("button", { name: "編集" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "ローカルルールの本文" })).toBeNull();
   });
 
   // 閉じるボタンで onClose を呼ぶ（正常系）

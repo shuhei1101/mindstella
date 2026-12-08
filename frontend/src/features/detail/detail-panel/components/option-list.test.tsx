@@ -66,13 +66,10 @@ describe("OptionList", () => {
     expect(within(cardOf("A")).getByRole("button", { name: "案 A を選ぶ" })).toBeEnabled();
   });
 
-  // onChoose を渡さないときと差分の表示の間はトグルを出さない（正常系）
-  test.each([
-    { name: "without_on_choose", previous: null, onChoose: undefined },
-    { name: "diff", previous: OPTIONS, onChoose: vi.fn() },
-  ])("option_list_when_not_choosable ($name)", ({ previous, onChoose }) => {
+  // onChoose を渡さないときはトグルを出さない（正常系）
+  test("option_list_when_not_choosable", () => {
     // 準備・実行
-    render(<OptionList options={OPTIONS} previous={previous} {...(onChoose === undefined ? {} : { onChoose })} />);
+    render(<OptionList options={OPTIONS} previous={null} />);
     // 検証
     expect(screen.queryByRole("button", { name: /を選/ })).not.toBeInTheDocument();
   });

@@ -1,4 +1,4 @@
-// ローカルルールのペインのストーリー。トップバーのボタンで右のペインに CLAUDE.md を開き、本文・保存待ちの編集・書き込めない理由は MSW が返却する
+// ローカルルールのペインのストーリー。トップバーのボタンで右のペインに CLAUDE.md を開き、詳細パネルと同じ見出しで本文とコメントを切り替える。本文・保存待ちの編集・書き込めない理由・レビュー中のコメントは MSW が返却する
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
@@ -24,13 +24,20 @@ const OVER_PATH = `docs/${"very-long-folder-name-without-any-breaks-".repeat(8)}
 /** ローカルルールの保存待ちの編集 */
 const LOCAL_RULE_EDIT = { id: "E-1", target: LOCAL_RULE_TARGET, op: "set", key: "body", value: STAGED_RULE, before: LOCAL_RULE, created: "2026-12-04T05:00:00+00:00" };
 
-type RespondOptions = { content?: string | null; edits?: object[]; blocked?: BlockedEdit[] };
+/** ローカルルールへ向けたレビュー中のコメント（全体へのコメントと、選んだ箇所へのコメント） */
+const RULE_COMMENTS = [
+  { id: "C-1", target: LOCAL_RULE_TARGET, loc: null, thread: null, body: "決まりの表に、AI が追記した日付の列も足してほしい", created: "2026-12-06T05:00:00+00:00" },
+  { id: "C-2", target: LOCAL_RULE_TARGET, loc: { kind: "body", quote: "出典の無い数字は資料に入れない", prefix: "| 資料 | ", suffix: " | D-1 |" }, thread: null, body: "出典の書き方（URL か記録の ID か）も決まりに書いておきたい", created: "2026-12-06T05:02:00+00:00" },
+];
 
-const respond = ({ content = LOCAL_RULE, edits = [], blocked = [] }: RespondOptions = {}) => {
+type RespondOptions = { content?: string | null; edits?: object[]; blocked?: BlockedEdit[]; comments?: object[] };
+
+const respond = ({ content = LOCAL_RULE, edits = [], blocked = [], comments = [] }: RespondOptions = {}) => {
   useEditSessionStore.getState().setBlocked(blocked);
   worker.use(
     http.get("*/api/local-rule", () => HttpResponse.json({ content })),
     http.get("*/api/edits", () => HttpResponse.json({ items: edits, count: edits.length })),
+    http.get("*/api/comments", () => HttpResponse.json({ items: comments, drafts: [] })),
   );
 };
 
@@ -44,8 +51,28 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** トップバーの「ローカルルール」のボタンで開いた。CLAUDE.md の本文を描いて表示する */
-export const Shown: Story = { beforeEach: () => { respond(); } };
+/** トップバーの「ローカルルール」のボタンで開いた。見出しは詳細パネルと同じ並び（タイトル・本文とコメントの切り替え・編集する・← →・全画面表示・閉じる）で、本文のタブに CLAUDE.md の本文を描く */
+export const Shown: Story = { beforeEach: () => { respond({ comments: RULE_COMMENTS }); } };
+
+/** 見出しのコメントのボタンを押した。ローカルルールへのレビュー中のコメントを並べ、下にローカルルールへのコメントの入力を出す */
+export const Comments: Story = {
+  beforeEach: () => { respond({ comments: RULE_COMMENTS }); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "コメント（2 件）" }));
+    await expect(await canvas.findByText("決まりの表に、AI が追記した日付の列も足してほしい")).toBeInTheDocument();
+  },
+};
+
+/** 見出しの「全画面表示」を押した。ローカルルールの中身を詳細の全画面と同じモーダルで大きく出し、見出しは「元の大きさに戻す」になる */
+export const Fullscreen: Story = {
+  beforeEach: () => { respond({ comments: RULE_COMMENTS }); },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "全画面表示" }));
+    await expect(await within(document.body).findByRole("button", { name: "元の大きさに戻す" })).toBeInTheDocument();
+  },
+};
 
 /** ペインを閉じている。トップバーの「ローカルルール」のボタンを押すと開く */
 export const Closed: Story = {
@@ -72,12 +99,12 @@ export const FromAdding: Story = {
   },
 };
 
-/** 「編集」を押した。CLAUDE.md の本文を Markdown のまま入力欄に出す */
+/** 見出しの「編集する」を押した（詳細パネルの「編集する」と同じ位置）。CLAUDE.md の本文を Markdown のまま入力欄に出す */
 export const Editing: Story = {
   beforeEach: () => { respond(); },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByRole("button", { name: "編集" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "編集する" }));
     await expect(canvas.getByLabelText("ローカルルールの本文")).toHaveValue(LOCAL_RULE);
   },
 };
@@ -109,5 +136,5 @@ export const Many: Story = { beforeEach: () => { respond({ content: localRuleWit
 /** 上限を超える: 切れ目の無い長いパスの決まりを 120 行持つ */
 export const OverLimit: Story = { beforeEach: () => { respond({ content: localRuleWithRows(120, `${OVER_PATH} の決まり`) }); } };
 
-/** 空: CLAUDE.md が無い。空の表示と「編集」を出す */
+/** 空: CLAUDE.md が無い。空の表示を出し、見出しの「編集する」から記載できる */
 export const Empty: Story = { beforeEach: () => { respond({ content: null }); } };

@@ -18,7 +18,7 @@ describe("LocalRuleField", () => {
     { name: "missing", content: null, staged: null, expected: "CLAUDE.md はありません。" },
   ])("local_rule_field ($name)", async ({ content, staged, expected }) => {
     // 準備・実行
-    render(<LocalRuleField content={content} staged={staged} blocked={null} staging={false} onStage={vi.fn()} onDiscard={vi.fn()} />);
+    render(<LocalRuleField content={content} staged={staged} blocked={null} staging={false} onStage={vi.fn()} onDiscard={vi.fn()} editing={false} onLeave={vi.fn()} />);
     // 検証
     await waitFor(() => { expect(document.body).toHaveTextContent(expected); });
   });
@@ -27,8 +27,8 @@ describe("LocalRuleField", () => {
   test("local_rule_field_when_stage", async () => {
     // 準備
     const onStage = vi.fn<(text: string, done: () => void) => void>();
-    render(<LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={onStage} onDiscard={vi.fn()} />);
-    await userEvent.click(screen.getByRole("button", { name: "編集" }));
+    const onLeave = vi.fn();
+    render(<LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={onStage} onDiscard={vi.fn()} editing onLeave={onLeave} />);
     // 実行
     await userEvent.type(screen.getByRole("textbox", { name: "ローカルルールの本文" }), "| 資料 | 出典の URL を添える | D-3 |");
     await userEvent.click(screen.getByRole("button", { name: "適用" }));
@@ -36,7 +36,7 @@ describe("LocalRuleField", () => {
     // 検証
     expect(onStage).toHaveBeenCalledTimes(1);
     expect(onStage.mock.calls[0]?.[0]).toBe("| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 資料 | 出典の URL を添える | D-3 |");
-    expect(screen.queryByRole("textbox", { name: "ローカルルールの本文" })).toBeNull();
+    expect(onLeave).toHaveBeenCalledTimes(1);
   });
 
   // 変えずに適用すると溜めない（正常系）
@@ -57,20 +57,20 @@ describe("LocalRuleField", () => {
   ])("local_rule_field_when_unchanged ($name)", async ({ operate }) => {
     // 準備
     const onStage = vi.fn();
-    render(<LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={onStage} onDiscard={vi.fn()} />);
-    await userEvent.click(screen.getByRole("button", { name: "編集" }));
+    const onLeave = vi.fn();
+    render(<LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={onStage} onDiscard={vi.fn()} editing onLeave={onLeave} />);
     // 実行
     await operate();
     // 検証
     expect(onStage).not.toHaveBeenCalled();
-    expect(screen.queryByRole("textbox", { name: "ローカルルールの本文" })).toBeNull();
+    expect(onLeave).toHaveBeenCalledTimes(1);
   });
 
   // 書き込めない理由と取り消しを出す（正常系）
   test("local_rule_field_when_blocked", async () => {
     // 準備
     const onDiscard = vi.fn();
-    render(<LocalRuleField content={R1} staged={R2} blocked="溜めた後に CLAUDE.md が書き換わりました" staging={false} onStage={vi.fn()} onDiscard={onDiscard} />);
+    render(<LocalRuleField content={R1} staged={R2} blocked="溜めた後に CLAUDE.md が書き換わりました" staging={false} onStage={vi.fn()} onDiscard={onDiscard} editing={false} onLeave={vi.fn()} />);
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "編集を取り消す" }));
     // 検証
@@ -82,8 +82,7 @@ describe("LocalRuleField", () => {
   test("local_rule_field_when_dirty", async () => {
     // 準備
     const onDirtyChange = vi.fn<(dirty: boolean) => void>();
-    render(<LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={vi.fn()} onDiscard={vi.fn()} onDirtyChange={onDirtyChange} />);
-    await userEvent.click(screen.getByRole("button", { name: "編集" }));
+    render(<LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={vi.fn()} onDiscard={vi.fn()} onDirtyChange={onDirtyChange} editing onLeave={vi.fn()} />);
     // 実行
     await userEvent.type(screen.getByRole("textbox", { name: "ローカルルールの本文" }), "|");
     await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));

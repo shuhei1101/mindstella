@@ -232,6 +232,11 @@ export const PreviewShell = () => {
   const commentsPinned = usePrefs().commentsPinned === true;
   const detailOverlapsLeft = detailRaised || (search.panel === "comments" && commentsPinned);
   const openItemFromComments = (id: string): void => {
+    // ローカルルールへ向けたスレッド・コメントの向けた先は、ローカルルールのペインを開く
+    if (id === LOCAL_RULE_TARGET) {
+      openRule(true);
+      return;
+    }
     setDetailFromComments(true);
     openItem(id);
   };

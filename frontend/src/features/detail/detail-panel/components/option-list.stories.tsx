@@ -1,4 +1,4 @@
-// 検討事項の案のカードのストーリー。利用者が案を選ぶ操作（選ぶ前・選んだ後・送信済み・決定済み）を描く
+// 検討事項の案のカードのストーリー。利用者が案を選ぶ操作（選ぶ前・選んだ後・送信済み・差分の表示の間・決定済み）を描く
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
@@ -11,11 +11,11 @@ const OPTION_B: Option = { key: "B", content: "列の名前で指す", pros: "�
 const OPTIONS: Option[] = [OPTION_A, OPTION_B];
 
 /** 選ぶ・選び直す・取り消すを操作できる入れ物 */
-const Interactive = ({ initial, options = OPTIONS }: { initial: OptionChoice | null; options?: Option[] }) => {
+const Interactive = ({ initial, options = OPTIONS, previous = null }: { initial: OptionChoice | null; options?: Option[]; previous?: Option[] | null }) => {
   const [choice, setChoice] = useState<OptionChoice | null>(initial);
   return (
     <div className="max-w-xl p-4">
-      <OptionList options={options} previous={null} choice={choice} onChoose={setChoice} onCancelChoice={() => setChoice(null)} />
+      <OptionList options={options} previous={previous} choice={choice} onChoose={setChoice} onCancelChoice={() => setChoice(null)} />
     </div>
   );
 };
@@ -47,6 +47,11 @@ export const LongText: Story = {
 /** 案が多い */
 export const Many: Story = {
   render: () => <Interactive initial={{ key: "C" }} options={[...OPTIONS, { key: "C", content: "名前付きの範囲で指す" }, { key: "D", content: "表ごとに ID の列を持たせて指す" }, { key: "E", content: "計算式を使わずに手で値を書く" }]} />,
+};
+
+/** 差分の表示の間で、今も未決定。前の値と今の値を並べたまま、案のカードの右上に「選択」のトグルを出し、選べる */
+export const InDiff: Story = {
+  render: () => <Interactive initial={null} previous={[OPTION_A, { ...OPTION_B, content: "列の見出しで指す", recommended: false }]} />,
 };
 
 /** 決定済み（AI が採用した）。選ぶ操作を出さない */

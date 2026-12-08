@@ -1,4 +1,4 @@
-// 検討事項の案のカード（左上の記号のアイコン、採用 / 不採用と推奨のバッジ、右上の「選択」のトグル。選んだ案は枠線で示す。採用した案が無いときは推奨の案の理由を「推奨理由」の欄に出す）。差分の表示の間は前の値と今の値を並べる
+// 検討事項の案のカード（左上の記号のアイコン、採用 / 不採用と推奨のバッジ、右上の「選択」のトグル。選んだ案は枠線で示す。採用した案が無いときは推奨の案の理由を「推奨理由」の欄に出す）。差分の表示の間は前の値と今の値を並べ、「選択」のトグルも出す
 import type { ReactNode } from "react";
 
 import { KeyDiff } from "@/features/detail/detail-panel/components/key-diff";
@@ -124,8 +124,8 @@ export const OptionList = ({ options, previous, marks = {}, choice = null, onCho
   const compare = previous !== null;
   const removed = (previous ?? []).filter((entry) => !options.some((option) => option.key === entry.key));
   const decided = options.some((option) => option.adopted === true);
-  // 選ぶ操作は onChoose を受けたときだけ出す（選べる状態かは使用する側が決める）。差分の表示の間は出さない
-  const choosable = onChoose !== undefined && !compare;
+  // 選ぶ操作は onChoose を受けたときだけ出す（選べる状態かは使用する側が今の状態で決め、差分の表示の間も出す）
+  const choosable = onChoose !== undefined;
   return (
     <div className="flex flex-col gap-2">
       {options.map((option) => (

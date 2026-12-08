@@ -1,4 +1,4 @@
-// ローカルルールのペインの中身。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める
+// ローカルルールのペインの本文のタブ。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
 import { useId, useState } from "react";
 
 import { Icon } from "@/shared/components/icon";
@@ -21,6 +21,10 @@ export type LocalRuleFieldProps = {
   onDiscard: () => void;
   /** 適用していない本文の入力があるかが変わった */
   onDirtyChange?: (dirty: boolean) => void;
+  /** 本文の入力を出しているか（見出しの「編集する」で切り替える） */
+  editing: boolean;
+  /** 本文の表示へ戻すとき（適用し終えた・キャンセルした） */
+  onLeave: () => void;
 };
 
 /** 本文を Markdown のまま編集する入力欄。ペインの高さいっぱいに広げる */
@@ -56,12 +60,11 @@ const Editor = ({ initial, staging, onStage, onCancel, onDirtyChange }: { initia
   );
 };
 
-export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {} }: LocalRuleFieldProps) => {
-  const [editing, setEditing] = useState(false);
+export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave }: LocalRuleFieldProps) => {
   const shown = staged ?? content;
   // 本文の表示に戻ったら、適用していない入力は無くなる
   const leave = (): void => {
-    setEditing(false);
+    onLeave();
     onDirtyChange(false);
   };
   return (
@@ -87,14 +90,10 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
           onCancel={leave}
           onDirtyChange={onDirtyChange}
         />
+      ) : shown === null ? (
+        <p className="m-0 rounded-control border border-dashed border-border p-3 text-small text-muted-foreground">CLAUDE.md はありません。見出しの「編集する」から記載できます。</p>
       ) : (
-        <>
-          <Button variant="outline" className="self-start" onClick={() => { setEditing(true); }}>
-            <Icon name="edit" />
-            編集
-          </Button>
-          {shown === null ? <p className="m-0 rounded-control border border-dashed border-border p-3 text-small text-muted-foreground">CLAUDE.md はありません。</p> : <MarkdownBody source={shown} fold={false} />}
-        </>
+        <MarkdownBody source={shown} fold={false} />
       )}
     </div>
   );
