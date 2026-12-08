@@ -1,0 +1,1 @@
+# PoC: CLAUDE.md の外部の取り込みの承認ダイアログで MindStella のセッションが止まるか

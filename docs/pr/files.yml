@@ -4649,3 +4649,9 @@ files:
   tags:
   - topic:pr
   - pr:819
+- path: 820/README.md
+  name: 'PR #820 目次と概要'
+  description: 'PR #820「PoC: CLAUDE.md の外部の取り込みの承認ダイアログで MindStella のセッションが止まるか」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:820
