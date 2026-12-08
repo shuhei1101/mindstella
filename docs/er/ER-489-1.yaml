@@ -251,6 +251,27 @@ er:
       from_cardinality: 0..1
       to_cardinality: 0..n
       label: 用語集の表から登録した用語
+    - from: レビュー中のコメント
+      to: ローカルルール
+      from_column: target
+      to_column: (本文)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: target が local-rule
+    - from: 下書き
+      to: ローカルルール
+      from_column: target
+      to_column: (本文)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: target が local-rule
+    - from: 送信
+      to: ローカルルール
+      from_column: target
+      to_column: (本文)
+      from_cardinality: 0..n
+      to_cardinality: 0..1
+      label: target が local-rule
 tables:
   - name: config.yaml
     title: 設定
@@ -830,13 +851,13 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: コメントを向けた項目の ID（どの種類でもよい）。項目に紐づかないコメントはキーを持たない
+        description: コメントを向けた項目の ID（どの種類でもよい）か、ローカルルール（`local-rule`。ワークスペースの直下の CLAUDE.md）。項目の ID は `{記号}-{連番}` のため `local-rule` と重ならない。項目に紐づかないコメントはキーを持たない
         example: D-22
       - name: loc
         title: 箇所
         type: object
         not_null: false
-        description: 選んだ箇所。箇所を持たないコメントはキーを持たない。`target` を持つときだけ持つ
+        description: 選んだ箇所。箇所を持たないコメントはキーを持たない。`target` を持つときだけ持つ。`target` が `local-rule` のときは `kind` が `body` で、選んだ文字は CLAUDE.md の描いた本文の文字
       - name: loc.kind
         title: 箇所の種類
         type: string
@@ -912,7 +933,7 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: 入力欄が向ける項目の ID。項目に紐づかないコメントの入力欄はキーを持たない
+        description: 入力欄が向ける項目の ID か、ローカルルール（`local-rule`）。項目に紐づかないコメントの入力欄はキーを持たない
         example: D-22
       - name: loc
         title: 箇所
@@ -990,7 +1011,7 @@ tables:
         title: 向けた項目
         type: string
         not_null: false
-        description: 最初の書き込みを向けた項目の ID（どの種類でもよい）。立てたときにワークスペースにあった項目。項目に紐づかないスレッドはキーを持たない
+        description: 最初の書き込みを向けた項目の ID（どの種類でもよい）か、ローカルルール（`local-rule`）。立てたときにワークスペースにあった項目。項目に紐づかないスレッドはキーを持たない
         example: D-22
       - name: loc
         title: 箇所
