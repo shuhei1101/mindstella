@@ -401,7 +401,7 @@ def test_wide_table_scrolls_inside(
         # 実行
         open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
         post = _panel(page).locator("article").filter(has_text="column_heading_01").first
-        expect(post).to_be_visible()
+        expect(post.locator(".post-table-scroll")).to_be_visible()
         # 検証
         sizes = post.evaluate(
             """(article) => {
