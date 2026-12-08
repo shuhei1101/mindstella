@@ -21,6 +21,7 @@ import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { voiceEditingOf } from "@/shared/stores/voice-store";
 import { useFocusAfterAddTarget, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
+import { targetLabel } from "@/shared/core/edits";
 
 export type DetailCommentsProps = {
   /** 開いている項目の ID */
@@ -172,7 +173,7 @@ export const DetailComments = ({ id, scroller }: DetailCommentsProps) => {
     key: `${id}#${loc === null ? "" : JSON.stringify(loc)}`,
     destination: { target: id, loc },
     view: "panel",
-    label: `${id} へのコメント`,
+    label: `${targetLabel(id)} へのコメント`,
     body: text,
     onBodyChange: (next) => {
       if (next === "") setLoc(null);
@@ -281,7 +282,7 @@ export const DetailReviewComments = ({ id, titles, changeSets, index, onOpenItem
     key: `review:${editing?.id ?? ""}`,
     destination: { review: editing?.id ?? "", thread: null, target: id },
     view: "panel",
-    label: `${id} へのコメントの修正`,
+    label: `${targetLabel(id)} へのコメントの修正`,
     body: editing?.body ?? "",
     onBodyChange: (next) => {
       setEditing((current) => (current === null ? current : { ...current, body: next }));

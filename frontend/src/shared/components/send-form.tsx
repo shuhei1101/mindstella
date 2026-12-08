@@ -9,6 +9,7 @@ import { locationLabel, type Location } from "@/shared/core/records";
 import { drawWave, formatElapsed } from "@/shared/core/voice";
 import { cn } from "@/shared/lib/cn";
 import { useFocusAfterAddTarget } from "@/shared/stores/prefs-store";
+import { targetLabel } from "@/shared/core/edits";
 
 /** 溜める状態。idle は結果を出さない */
 export type SendStatus = "idle" | "saving" | "saved" | "empty" | "failed" | "sent" | "inserted" | "reviewed" | "voice-failed";
@@ -378,7 +379,7 @@ const FormHead = ({ target, fieldId, bodyId, open, hasDraft, onToggleOpen }: { t
   const toggleLabel = open ? "コメントの入力を閉じる" : "コメントの入力を開く";
   const name = (
     <>
-      <span className="font-mono">{target}</span> へのコメント
+      <span className="font-mono">{targetLabel(target)}</span> へのコメント
     </>
   );
   return (
