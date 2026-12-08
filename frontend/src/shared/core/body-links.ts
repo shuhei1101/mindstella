@@ -159,23 +159,30 @@ const BLOCKED_LABEL = "録音中のため再生できません";
 const MIC_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
 
-/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生だけを止める。再生バーは残し、再生位置の操作・音量は今と同じく使える。再生を始めた要素は止めて `onBlockedPlay` を呼び、動画・音声の左上に録音中の印を出す。戻す関数を返却する */
+/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生だけを止める。再生バーは残し、再生位置の操作・音量は今と同じく使える。再生を始めた要素は止めて `onBlockedPlay` を呼び、動画の左上・音声の左に録音中の印を出す。戻す関数を返却する */
 export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlockedPlay: () => void }): (() => void) => {
   const restores: (() => void)[] = [];
   for (const media of root.querySelectorAll<HTMLMediaElement>("video, audio")) {
-    // 再生バーを覆わないよう、印は要素の左上の角に小さく重ねる
+    // 再生バーを覆わないよう、動画は印を左上の角に小さく重ね、音声は印を再生バーの左に並べる
+    const audio = media instanceof HTMLAudioElement;
+    // 音声は包むと幅を失うため、包む前の幅を持たせる
+    const width = media.getBoundingClientRect().width;
     const wrap = document.createElement("span");
-    wrap.className = "relative inline-block max-w-full align-top";
+    wrap.className = audio ? "flex max-w-full min-w-0 items-center gap-1" : "relative inline-block max-w-full align-top";
     const mark = document.createElement("button");
     mark.type = "button";
     mark.setAttribute("aria-label", BLOCKED_LABEL);
     mark.title = BLOCKED_LABEL;
-    mark.className = "absolute top-1 left-1 flex min-h-(--target-min) min-w-(--target-min) items-center justify-center rounded-control bg-muted/90 text-muted-foreground";
+    mark.className = `${audio ? "flex-none" : "absolute top-1 left-1"} flex min-h-(--target-min) min-w-(--target-min) items-center justify-center rounded-control bg-muted/90 text-muted-foreground`;
     mark.innerHTML = MIC_ICON;
     mark.addEventListener("click", onBlockedPlay);
     media.replaceWith(wrap);
-    wrap.append(media, mark);
+    if (audio) {
+      media.style.width = `${String(width)}px`;
+      wrap.append(mark, media);
+    } else wrap.append(media, mark);
     restores.push(() => {
+      if (audio) media.style.removeProperty("width");
       if (wrap.isConnected) wrap.replaceWith(media);
     });
   }
