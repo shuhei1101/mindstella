@@ -1623,3 +1623,136 @@ def test_send_comments_when_unpublished_thread(
     assert exc_info.value.stale == [("C-1", "スレッド TH-2 がありません")]
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == comments_before
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == threads_before
+
+
+# ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
+LOCAL_RULE_BODY = "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n"
+
+# CLAUDE.md の表の行の文を指す箇所
+LOCAL_RULE_LOC = {"kind": "body", "quote": "表は 2 列にする", "prefix": "", "suffix": ""}
+
+
+@pytest.mark.parametrize(
+    ("data", "expected_loc"),
+    [
+        pytest.param(
+            {"target": "local-rule", "loc": LOCAL_RULE_LOC, "body": "3 列にしたい"},
+            LOCAL_RULE_LOC,
+            id="location",
+        ),
+        pytest.param({"target": "local-rule", "body": "全体を見直したい"}, None, id="whole"),
+    ],
+)
+def test_add_comment_when_local_rule(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    data: dict[str, Any],
+    expected_loc: dict[str, Any] | None,
+) -> None:
+    """項目を検索せずにローカルルールへのコメントを溜める（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+    # 実行
+    comments.add_comment(root, data, now=_fixed_now)
+    # 検証
+    saved = _read_comments(root)["items"]
+    assert [(item["target"], item.get("loc")) for item in saved] == [("local-rule", expected_loc)]
+
+
+@pytest.mark.parametrize(
+    ("data", "expected_key"),
+    [
+        pytest.param(
+            {
+                "target": "local-rule",
+                "loc": {"kind": "value", "key": "title", "quote": "表", "prefix": "", "suffix": ""},
+                "body": "x",
+            },
+            "loc",
+            id="value_location",
+        ),
+        pytest.param({"target": "local-rule", "choice": {"key": "B"}}, "choice", id="choice"),
+    ],
+)
+def test_add_comment_when_local_rule_invalid(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    data: dict[str, Any],
+    expected_key: str,
+) -> None:
+    """ローカルルールへは本文の箇所以外と案の選択を溜めない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(CommentInvalidError) as exc_info:
+        comments.add_comment(root, data, now=_fixed_now)
+    assert str(exc_info.value).startswith(expected_key)
+    assert not (root / RECORD_DIR / "comments.yaml").exists()
+
+
+def test_add_comment_when_local_rule_stale(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+) -> None:
+    """CLAUDE.md に無い文を選んだ箇所は溜めない（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+    data = {"target": "local-rule", "loc": MISSING_LOC, "body": "x"}
+    # 実行・検証
+    with pytest.raises(CommentConflictError):
+        comments.add_comment(root, data, now=_fixed_now)
+    assert not (root / RECORD_DIR / "comments.yaml").exists()
+
+
+def test_save_draft_when_local_rule(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """項目を検索せずにローカルルールへの下書きを保つ（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    # 実行
+    comments.save_draft(root, {"target": "local-rule", "body": "表の列を見直す"}, now=_fixed_now)
+    # 検証
+    assert _read_drafts(root) == [
+        {"target": "local-rule", "body": "表の列を見直す", "updated": FIXED_NOW}
+    ]
+
+
+def test_send_comments_when_local_rule(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+) -> None:
+    """ローカルルールへのコメントは向けた先を local-rule のまま新規スレッドにする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+    write_comments(root, make_comment("C-1", target="local-rule", loc=LOCAL_RULE_LOC))
+    # 実行
+    comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now)
+    # 検証
+    saved = _read_threads(root)
+    assert [(thread["target"], thread["loc"]) for thread in saved] == [
+        ("local-rule", LOCAL_RULE_LOC)
+    ]
+
+
+def test_list_review_when_local_rule(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_comment: MakeComment,
+    write_comments: WriteComments,
+) -> None:
+    """ローカルルールへのコメントのタイトルは CLAUDE.md にする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_comments(root, make_comment("C-1", target="local-rule"))
+    workspace = store.load_workspace(root)
+    # 実行
+    result = comments.list_review(workspace)
+    # 検証
+    assert [(item["id"], item["target_title"]) for item in result["items"]] == [
+        ("C-1", "CLAUDE.md")
+    ]

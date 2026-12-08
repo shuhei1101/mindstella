@@ -1,9 +1,10 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test, vi } from "vitest";
 
 import { LocalRulePanel } from "@/features/settings/local-rule/local-rule-panel";
+import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { server } from "@/testing/msw/server";
 import { renderInPreviewRouter } from "@/testing/render";
 
@@ -35,7 +36,7 @@ describe("LocalRulePanel", () => {
     // 実行
     await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
     // 検証
-    expect(await screen.findByRole("alert")).toHaveTextContent("CLAUDE.md を読み込めませんでした。");
+    expect(await screen.findByRole("alert")).toHaveTextContent("CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。");
     expect(screen.queryByRole("textbox", { name: "ローカルルールの本文" })).toBeNull();
   });
 
@@ -48,5 +49,103 @@ describe("LocalRulePanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "ローカルルールを閉じる" }));
     // 検証
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // 本文とコメントのタブを切り替え、コメントはローカルルールへのものだけを出す（正常系）
+  test("local_rule_panel_when_tabs", async () => {
+    // 準備
+    server.use(
+      http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })),
+      http.get("*/api/comments", () =>
+        HttpResponse.json({
+          items: [
+            { id: "C-1", thread: null, target: "local-rule", target_title: "CLAUDE.md", loc: null, body: "表の列を見直したい", created: "2026-11-01T00:01:00+00:00" },
+            { id: "C-2", thread: null, target: "D-1", target_title: "D-1の題", loc: null, body: "案 A にする", created: "2026-11-01T00:02:00+00:00" },
+          ],
+          drafts: [],
+        }),
+      ),
+    );
+    await renderInPreviewRouter("/?rule=1", <LocalRulePanel onClose={vi.fn()} />);
+    const pane = screen.getByRole("complementary", { name: "ローカルルール" });
+    await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
+    // 実行
+    await userEvent.click(await within(pane).findByRole("button", { name: "コメント（1 件）" }));
+    // 検証
+    expect(within(pane).queryByRole("button", { name: /^関連/ })).toBeNull();
+    await waitFor(() => { expect(pane).toHaveTextContent("表の列を見直したい"); });
+    expect(pane).not.toHaveTextContent("案 A にする");
+    expect(pane).not.toHaveTextContent("案は 3 つまで");
+  });
+
+  // 見出しの「編集する」で入力を切り替える（正常系）
+  test("local_rule_panel_when_edit", async () => {
+    // 準備
+    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
+    await renderInPreviewRouter("/?rule=1", <LocalRulePanel onClose={vi.fn()} />);
+    const pane = screen.getByRole("complementary", { name: "ローカルルール" });
+    await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
+    await userEvent.click(within(pane).getByRole("button", { name: "コメント" }));
+    const edit = within(pane).getByRole("button", { name: "編集する" });
+    // 実行（1 回目）
+    await userEvent.click(edit);
+    // 検証
+    expect(edit).toHaveAttribute("aria-pressed", "true");
+    expect(within(pane).getByRole("textbox", { name: "ローカルルールの本文" })).toBeInTheDocument();
+    expect(within(pane).queryByRole("group", { name: "詳細の表示" })).toBeNull();
+    expect(within(pane).queryByRole("textbox", { name: "CLAUDE.md へのコメント" })).toBeNull();
+    // 実行（2 回目）
+    await userEvent.click(edit);
+    // 検証
+    expect(within(pane).queryByRole("textbox", { name: "ローカルルールの本文" })).toBeNull();
+    await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
+  });
+
+  // 全画面でも入力を残し、閉じたら全画面表示のボタンへ戻る（正常系）
+  test("local_rule_panel_when_full", async () => {
+    // 準備
+    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
+    await renderInPreviewRouter("/?rule=1", <LocalRulePanel onClose={vi.fn()} />);
+    const pane = screen.getByRole("complementary", { name: "ローカルルール" });
+    await waitFor(() => { expect(pane).toHaveTextContent("案は 3 つまで"); });
+    await userEvent.click(within(pane).getByRole("button", { name: "編集する" }));
+    await userEvent.type(within(pane).getByRole("textbox", { name: "ローカルルールの本文" }), "|");
+    // 実行（全画面を開く）
+    await userEvent.click(within(pane).getByRole("button", { name: "全画面表示" }));
+    // 検証
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("textbox", { name: "ローカルルールの本文" })).toHaveValue(`${R1}|`);
+    expect(within(dialog).queryByRole("button", { name: "ローカルルールを閉じる" })).toBeNull();
+    // 実行（元の大きさに戻す）
+    await userEvent.click(within(dialog).getByRole("button", { name: "元の大きさに戻す" }));
+    // 検証
+    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+    expect(within(pane).getByRole("textbox", { name: "ローカルルールの本文" })).toHaveValue(`${R1}|`);
+    await waitFor(() => { expect(within(pane).getByRole("button", { name: "全画面表示" })).toHaveFocus(); });
+  });
+
+  // 戻る・進むで項目と行き来する（正常系）
+  test("local_rule_panel_when_history", async () => {
+    // 準備
+    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1 })));
+    const api: { current: ReturnType<typeof usePreviewSearch> | null } = { current: null };
+    const Host = () => {
+      api.current = usePreviewSearch();
+      return api.current.search.rule === "1" ? <LocalRulePanel onClose={vi.fn()} /> : null;
+    };
+    const { router } = await renderInPreviewRouter("/?tab=decisions", <Host />);
+    act(() => { api.current?.openItem("D-1"); });
+    await waitFor(() => { expect(api.current?.search.id).toBe("D-1"); });
+    // 実行（開く）
+    act(() => { api.current?.setRule(true); });
+    // 検証
+    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
+    expect(within(pane).getByRole("button", { name: "前の項目へ戻る" })).not.toHaveAttribute("aria-disabled");
+    expect(within(pane).getByRole("button", { name: "次の項目へ進む" })).toHaveAttribute("aria-disabled", "true");
+    // 実行（戻る）
+    await userEvent.click(within(pane).getByRole("button", { name: "前の項目へ戻る" }));
+    // 検証
+    await waitFor(() => { expect(router.state.location.search).toMatchObject({ id: "D-1" }); });
+    expect(router.state.location.search).not.toHaveProperty("rule");
   });
 });

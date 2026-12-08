@@ -58,6 +58,7 @@ describe("BodyView", () => {
     act(() => cancelVoice());
     // 検証
     await waitFor(() => expect(screen.queryByRole("button", { name: "録音中のため再生できません" })).toBeNull());
+    expect(screen.queryByRole("slider", { name: "再生位置" })).toBeNull();
     expect(container.querySelector("[data-body-view] video")?.hasAttribute("controls")).toBe(true);
   });
 

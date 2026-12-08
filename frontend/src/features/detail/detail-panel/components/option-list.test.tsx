@@ -66,11 +66,15 @@ describe("OptionList", () => {
     expect(within(cardOf("A")).getByRole("button", { name: "案 A を選ぶ" })).toBeEnabled();
   });
 
-  // onChoose を渡さないときはトグルを出さない（正常系）
-  test("option_list_when_not_choosable", () => {
+  // onChoose を渡さないときと、選べる案の記号に無いカードはトグルを出さない（正常系）
+  test.each([
+    { name: "no_on_choose", props: { previous: null }, chooseA: false },
+    { name: "choosable_keys", props: { previous: OPTIONS, onChoose: vi.fn(), choosableKeys: new Set(["A"]) }, chooseA: true },
+  ])("option_list_when_not_choosable ($name)", ({ props, chooseA }) => {
     // 準備・実行
-    render(<OptionList options={OPTIONS} previous={null} />);
+    render(<OptionList options={OPTIONS} {...props} />);
     // 検証
-    expect(screen.queryByRole("button", { name: /を選/ })).not.toBeInTheDocument();
+    expect(within(cardOf("B")).queryByRole("button", { name: /を選/ })).not.toBeInTheDocument();
+    expect(within(cardOf("A")).queryByRole("button", { name: "案 A を選ぶ" }) !== null).toBe(chooseA);
   });
 });

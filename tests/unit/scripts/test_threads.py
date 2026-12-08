@@ -2069,3 +2069,68 @@ def test_has_unpublished(
     result = threads.has_unpublished(root)
     # 検証
     assert result is expected
+
+
+def test_new_thread_when_local_rule(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """ローカルルールへ向けたスレッドは項目を検索せずに立てる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    workspace = store.load_workspace(root)
+    # 実行
+    thread_id, _, _ = threads.create_thread(
+        workspace, body="表を 3 列にしました", summary="ローカルルールの表", target="local-rule", now=_fixed_now
+    )
+    # 検証
+    assert _find(_read_threads(root), thread_id)["target"] == "local-rule"
+
+
+def test_list_threads_when_local_rule(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """ローカルルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-7", target="local-rule"))
+    workspace = store.load_workspace(root)
+    # 実行
+    result = threads.list_threads(workspace)
+    # 検証
+    assert [(row["id"], row["target_title"]) for row in result] == [("TH-7", "CLAUDE.md")]
+
+
+def test_view_thread_when_local_rule(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """ローカルルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-7", target="local-rule"))
+    # 実行
+    view, _ = threads.view_thread(root, "TH-7")
+    # 検証
+    assert (view["target"], view["target_title"]) == ("local-rule", "CLAUDE.md")
+
+
+def test_threads_for_preview_when_local_rule(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """ローカルルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-7", target="local-rule"))
+    workspace = store.load_workspace(root)
+    # 実行
+    result = threads.threads_for_preview(workspace)
+    # 検証
+    assert [(thread["id"], thread["target_title"]) for thread in result["threads"]] == [
+        ("TH-7", "CLAUDE.md")
+    ]

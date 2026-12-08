@@ -193,11 +193,13 @@ describe("usePreviewSearch", () => {
   // ローカルルールのペインを開閉する（正常系）
   test("use_preview_search_when_set_rule", async () => {
     // 準備
-    const { result } = await renderPreviewHook("/?tab=decisions&id=D-1&panel=comments", usePreviewSearch);
+    const { result, history } = await renderPreviewHook("/?tab=decisions&id=D-1&panel=comments", usePreviewSearch);
+    const before = history.length;
     // 実行
     act(() => result.current.setRule(true));
     // 検証
     await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    expect(history.length).toBe(before + 1);
     expect(result.current.search.id).toBeUndefined();
     expect(result.current.search.panel).toBe("comments");
     // 実行（閉じる）
@@ -209,5 +211,33 @@ describe("usePreviewSearch", () => {
     // 検証
     await waitFor(() => expect(result.current.search.rule).toBe("1"));
     expect(result.current.search.panel).toBeUndefined();
+  });
+
+  // ローカルルールのペインを詳細の履歴に積み、戻る・進むで項目と行き来する（正常系）
+  test("use_preview_search_when_rule_in_trail", async () => {
+    // 準備
+    const { result, history } = await renderPreviewHook("/?tab=decisions", usePreviewSearch);
+    act(() => result.current.openItem("D-1"));
+    await waitFor(() => expect(result.current.search.id).toBe("D-1"));
+    const before = history.length;
+    // 実行（開く）
+    act(() => result.current.setRule(true));
+    // 検証
+    await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    expect(history.length).toBe(before + 1);
+    expect(result.current.search.id).toBeUndefined();
+    expect(result.current.canBack).toBe(true);
+    expect(result.current.canForward).toBe(false);
+    // 実行（戻る）
+    act(() => result.current.backItem());
+    // 検証
+    await waitFor(() => expect(result.current.search.id).toBe("D-1"));
+    expect(result.current.search.rule).toBeUndefined();
+    expect(result.current.canForward).toBe(true);
+    // 実行（進む）
+    act(() => result.current.forwardItem());
+    // 検証
+    await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    expect(result.current.search.id).toBeUndefined();
   });
 });

@@ -457,4 +457,19 @@ describe("ThreadView の修正の音声入力", () => {
     // 検証
     expect(takeRequestedPost("TH-1")).toBeNull();
   });
+
+  // ローカルルールへ向けたスレッドの向けた先は CLAUDE.md にして押せる（正常系）
+  test("thread_view_when_local_rule", async () => {
+    // 準備
+    const targeted = { threads: [{ ...unseen.threads[0], id: "TH-7", target: "local-rule", target_title: "CLAUDE.md" }] };
+    server.use(http.get("/api/threads", () => HttpResponse.json(targeted)), http.post("/api/threads/:id/seen", () => HttpResponse.json({ id: "TH-7", seen: ["TH-1-1"] })));
+    renderRoute("/?panel=comments&thread=TH-7");
+    await screen.findByText("どちらにしますか");
+    const button = await screen.findByRole("button", { name: /^CLAUDE\.md/ });
+    // 実行
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    // 検証
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"); });
+  });
 });

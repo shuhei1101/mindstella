@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -336,5 +337,44 @@ def test_normalize_source(markdown: str, expected: str) -> None:
     """行頭の記号・区切りの行・コード・画像・リンクの括弧と URL・文字参照を除外する（正常系）。"""
     # 実行
     result = locations.normalize_source(markdown)
+    # 検証
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("claude_md", "location", "expected"),
+    [
+        pytest.param(
+            "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+            locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+            None,
+            id="matched",
+        ),
+        pytest.param(
+            "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+            locations.Location(kind="body", key=None, quote="本文に無い文", prefix="", suffix=""),
+            "選んだ文が CLAUDE.md の本文にありません",
+            id="stale",
+        ),
+        pytest.param(
+            None,
+            locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+            "CLAUDE.md がありません",
+            id="missing",
+        ),
+    ],
+)
+def test_check_local_rule_location(
+    tmp_path: Path,
+    claude_md: str | None,
+    location: locations.Location,
+    expected: str | None,
+) -> None:
+    """今の CLAUDE.md に合うかを確認する（正常系）。"""
+    # 準備
+    if claude_md is not None:
+        (tmp_path / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
+    # 実行
+    result = locations.check_local_rule_location(tmp_path, location)
     # 検証
     assert result == expected

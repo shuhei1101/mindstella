@@ -15,7 +15,7 @@ describe("LocalRuleField", () => {
   test.each([
     { name: "content", content: R1, staged: null, expected: "案は 3 つまで" },
     { name: "staged", content: R1, staged: R2, expected: "完了の前に結果を記載する" },
-    { name: "missing", content: null, staged: null, expected: "CLAUDE.md はありません。" },
+    { name: "missing", content: null, staged: null, expected: "CLAUDE.md はありません。見出しの「編集する」から記載できます。" },
   ])("local_rule_field ($name)", async ({ content, staged, expected }) => {
     // 準備・実行
     render(<LocalRuleField content={content} staged={staged} blocked={null} staging={false} onStage={vi.fn()} onDiscard={vi.fn()} editing={false} onLeave={vi.fn()} />);
@@ -88,5 +88,19 @@ describe("LocalRuleField", () => {
     await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
     // 検証
     expect(onDirtyChange.mock.calls).toEqual([[true], [false]]);
+  });
+
+  // 入力中の本文を使用する側が持つ（正常系）
+  test("local_rule_field_when_draft", async () => {
+    // 準備
+    const onDraftChange = vi.fn<(draft: string | null) => void>();
+    render(<LocalRuleField content={R1} staged={null} blocked={null} staging={false} onStage={vi.fn()} onDiscard={vi.fn()} editing onLeave={vi.fn()} draft={R2} onDraftChange={onDraftChange} />);
+    const input = screen.getByRole("textbox", { name: "ローカルルールの本文" });
+    // 実行
+    expect(input).toHaveValue(R2);
+    await userEvent.type(input, "|");
+    await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+    // 検証
+    expect(onDraftChange.mock.calls).toEqual([[`${R2}|`], [null]]);
   });
 });

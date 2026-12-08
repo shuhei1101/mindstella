@@ -178,10 +178,14 @@ describe("insertAtCursor", () => {
 
 describe("formatElapsed", () => {
   // 分と秒（正常系）
-  test("format_elapsed", () => {
+  test.each([
+    [0, "0:00"],
+    [72, "1:12"],
+    [Number.NaN, "0:00"],
+    [Number.POSITIVE_INFINITY, "0:00"],
+  ])("format_elapsed(%s)", (seconds, expected) => {
     // 実行・検証
-    expect(formatElapsed(0)).toBe("0:00");
-    expect(formatElapsed(72)).toBe("1:12");
+    expect(formatElapsed(seconds)).toBe(expected);
   });
 });
 
