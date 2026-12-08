@@ -1,0 +1,1185 @@
+# 単体テスト（Red。fail は実装が無いことによるものだけ）
+# commit: 77fd03be
+# 実行日時: 2026-12-08 21:42:21 JST
+#
+# 実装の前から pass したテスト（振る舞いを持つコードの箇所と、それを入れたテストコードより前の commit。モック作成の工程で画面へ入れた振る舞い）
+#   target_label                                   frontend/src/shared/core/edits.ts:46                                        c46ce0ae
+#   thread_row_when_local_rule                     frontend/src/features/comments/shared/thread-row.tsx:39,51                  c46ce0ae
+#   thread_view_when_local_rule                    frontend/src/features/comments/thread/thread-view.tsx:307-308               c46ce0ae
+#   review_view_when_local_rule                    frontend/src/features/comments/review/review-view.tsx:253,262               c46ce0ae
+#   send_form_when_local_rule                      frontend/src/shared/components/send-form.tsx:382                            90c63ae9
+#   detail_comments_when_local_rule                frontend/src/features/detail/detail-panel/components/detail-comments.tsx:176 90c63ae9
+#   preview_shell_when_local_rule_target           frontend/src/app/preview-shell.tsx:234-242                                  c46ce0ae
+#   option_list_when_not_choosable                 frontend/src/features/detail/detail-panel/components/option-list.tsx:130,141 22db4d8d
+#   detail_panel_when_user_choice                  frontend/src/features/detail/detail-panel/detail-panel.tsx:179（ChoosableOptions の choosableKeys） 22db4d8d
+#   markdown_body_when_media_blocked・body_view_when_media_blocked  frontend/src/shared/core/body-links.ts:162-255（blockOneMedia・blockMedia） 674a568f
+#   local_rule_panel_when_failed・_when_tabs・_when_edit  frontend/src/features/settings/local-rule/local-rule-panel.tsx:31,62-105,119   c46ce0ae
+#   local_rule_panel_when_full                     frontend/src/features/settings/local-rule/local-rule-panel.tsx:37（全画面と draft の共有）  22db4d8d
+#   local_rule_field（missing）                     frontend/src/features/settings/local-rule/components/local-rule-field.tsx:103 c46ce0ae
+#   local_rule_field_when_draft                    frontend/src/features/settings/local-rule/components/local-rule-field.tsx:29-31,66-68 22db4d8d
+#
+# pytest の実行ファイル（/usr/bin/python3）は mcp を持たず conftest を読めないため、前提（mcp 2.3.0 以上が入った Python）を満たす python3 で同じ全件実行を流した
+
+$ python3 -m pytest tests/unit
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-bundle-810-screen-fixes
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 2080 items
+
+tests/unit/scripts/test_answer_to_adopted_option.py .....                [  0%]
+tests/unit/scripts/test_api.py ......                                    [  0%]
+tests/unit/scripts/test_backup.py ......                                 [  0%]
+tests/unit/scripts/test_body_to_docs_path.py .                           [  0%]
+tests/unit/scripts/test_builder.py ..................................... [  2%]
+...........                                                              [  3%]
+tests/unit/scripts/test_change_detection.py ............................ [  4%]
+............                                                             [  5%]
+tests/unit/scripts/test_check_env.py ........................            [  6%]
+tests/unit/scripts/test_checker.py ................................F     [  7%]
+tests/unit/scripts/test_choice_notes_to_threads.py .....                 [  8%]
+tests/unit/scripts/test_claude_input.py ................................ [  9%]
+......................................                                   [ 11%]
+tests/unit/scripts/test_commands.py .................................... [ 13%]
+......................................................................   [ 16%]
+tests/unit/scripts/test_comments.py .................................... [ 18%]
+...................................................................FFFFF [ 21%]
+FFF                                                                      [ 21%]
+tests/unit/scripts/test_edits.py ....................................... [ 23%]
+.............                                                            [ 24%]
+tests/unit/scripts/test_ensure_server.py ............................... [ 25%]
+                                                                         [ 25%]
+tests/unit/scripts/test_favorites.py .............                       [ 26%]
+tests/unit/scripts/test_field_to_playbooks.py ....                       [ 26%]
+tests/unit/scripts/test_files_serve.py ................................  [ 28%]
+tests/unit/scripts/test_glossary_tables.py ...................           [ 29%]
+tests/unit/scripts/test_graph.py .........                               [ 29%]
+tests/unit/scripts/test_history.py ..................................... [ 31%]
+.....                                                                    [ 31%]
+tests/unit/scripts/test_home_settings.py ...................             [ 32%]
+tests/unit/scripts/test_html_body.py ...................                 [ 33%]
+tests/unit/scripts/test_ids.py ....                                      [ 33%]
+tests/unit/scripts/test_inject_session.py ....................           [ 34%]
+tests/unit/scripts/test_kinds.py ..........                              [ 35%]
+tests/unit/scripts/test_launch.py ............                           [ 35%]
+tests/unit/scripts/test_loc_to_quote.py ......                           [ 35%]
+tests/unit/scripts/test_local_rule.py ....                               [ 36%]
+tests/unit/scripts/test_locations.py ................................... [ 37%]
+............FFF                                                          [ 38%]
+tests/unit/scripts/test_markdown_bodies_to_mark_md.py ....               [ 38%]
+tests/unit/scripts/test_mdmark_documents.py .....                        [ 38%]
+tests/unit/scripts/test_mdmark_ref.py ..................                 [ 39%]
+tests/unit/scripts/test_meta_to_history_yaml.py .                        [ 39%]
+tests/unit/scripts/test_migration_coverage.py .........                  [ 40%]
+tests/unit/scripts/test_migration_ops.py ......................          [ 41%]
+tests/unit/scripts/test_migrator.py .................................... [ 43%]
+........                                                                 [ 43%]
+tests/unit/scripts/test_move_bodies_to_root.py ......                    [ 43%]
+tests/unit/scripts/test_notify.py ..................................     [ 45%]
+tests/unit/scripts/test_place_source_config.py .....                     [ 45%]
+tests/unit/scripts/test_presets.py ....................                  [ 46%]
+tests/unit/scripts/test_project_index.py ............................... [ 48%]
+............                                                             [ 48%]
+tests/unit/scripts/test_read_point.py .................                  [ 49%]
+tests/unit/scripts/test_readme.py ..........                             [ 49%]
+tests/unit/scripts/test_refs_to_related.py ..                            [ 50%]
+tests/unit/scripts/test_register.py ..................................s. [ 51%]
+..........                                                               [ 52%]
+tests/unit/scripts/test_remove_confirmed.py .....                        [ 52%]
+tests/unit/scripts/test_remove_discussion_keys.py .....                  [ 52%]
+tests/unit/scripts/test_remove_network_look.py ......                    [ 53%]
+tests/unit/scripts/test_remove_preview_port.py ....                      [ 53%]
+tests/unit/scripts/test_remove_tag_vocabulary.py ...                     [ 53%]
+tests/unit/scripts/test_rename_source_config.py ....                     [ 53%]
+tests/unit/scripts/test_reset_unread.py ............                     [ 54%]
+tests/unit/scripts/test_resume.py ............                           [ 54%]
+tests/unit/scripts/test_rules.py .............                           [ 55%]
+tests/unit/scripts/test_serve.py ....................................... [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 64%]
+.......................                                                  [ 65%]
+tests/unit/scripts/test_server.py ...................................... [ 67%]
+.....................                                                    [ 68%]
+tests/unit/scripts/test_session_hook.py ...................              [ 68%]
+tests/unit/scripts/test_sessions.py .................................... [ 70%]
+........................................................................ [ 74%]
+.....................                                                    [ 75%]
+tests/unit/scripts/test_settings_update.py ............................. [ 76%]
+.                                                                        [ 76%]
+tests/unit/scripts/test_startup.py ....................                  [ 77%]
+tests/unit/scripts/test_state.py ............................            [ 78%]
+tests/unit/scripts/test_store.py ....................................... [ 80%]
+........................................................................ [ 84%]
+.............................                                            [ 85%]
+tests/unit/scripts/test_submissions_to_threads.py ......                 [ 85%]
+tests/unit/scripts/test_tag_text.py ...............                      [ 86%]
+tests/unit/scripts/test_tags_to_objects.py ...                           [ 86%]
+tests/unit/scripts/test_tags_to_vocabulary.py ....                       [ 87%]
+tests/unit/scripts/test_threads.py ..................................... [ 88%]
+.......................................................................F [ 92%]
+FFF                                                                      [ 92%]
+tests/unit/scripts/test_transcriber.py ....                              [ 92%]
+tests/unit/scripts/test_transcriber_registry.py ......                   [ 92%]
+tests/unit/scripts/test_usage_watch.py ....................              [ 93%]
+tests/unit/scripts/test_versions.py ......................               [ 94%]
+tests/unit/scripts/test_voice_paste.py ......................            [ 95%]
+tests/unit/scripts/test_workspaces.py .................................. [ 97%]
+...............................................                          [ 99%]
+tests/unit/test_isolated_environment.py ...                              [100%]
+
+=================================== FAILURES ===================================
+_________________ test_check_workspace_when_local_rule_thread __________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd94314e0>
+make_item = <function make_item.<locals>._make at 0x7a5dd9432b60>
+make_post = <function make_post.<locals>._make at 0x7a5dd9432d40>
+make_thread = <function make_thread.<locals>._make at 0x7a5dd9432e80>
+write_threads = <function write_threads.<locals>._write at 0x7a5dd9432fc0>
+
+    def test_check_workspace_when_local_rule_thread(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_post: MakePost,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+    ) -> None:
+        """取り込み待ちのローカルルールへ向けたスレッドは壊れた参照にしない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=False), target="local-rule"))
+        workspace = store.load_workspace(root)
+        # 実行
+        problems = checker.check_workspace(workspace)
+        # 検証
+>       assert problems == []
+E       AssertionError: assert [Problem(kind... local-rule')] == []
+E         
+E         Left contains one more item: Problem(kind='broken_ref', file='.mindstella/threads.yaml', id='TH-1', key='target', detail='存在しない ID: local-rule')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_checker.py:602: AssertionError
+__________________ test_add_comment_when_local_rule[location] __________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd92cce00>
+make_item = <function make_item.<locals>._make at 0x7a5dd92cd300>
+data = {'target': 'local-rule', 'loc': {'kind': 'body', 'quote': '表は 2 列にする', 'prefix': '', 'suffix': ''}, 'body': '3 列にしたい'}
+expected_loc = {'kind': 'body', 'quote': '表は 2 列にする', 'prefix': '', 'suffix': ''}
+
+    @pytest.mark.parametrize(
+        ("data", "expected_loc"),
+        [
+            pytest.param(
+                {"target": "local-rule", "loc": LOCAL_RULE_LOC, "body": "3 列にしたい"},
+                LOCAL_RULE_LOC,
+                id="location",
+            ),
+            pytest.param({"target": "local-rule", "body": "全体を見直したい"}, None, id="whole"),
+        ],
+    )
+    def test_add_comment_when_local_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        data: dict[str, Any],
+        expected_loc: dict[str, Any] | None,
+    ) -> None:
+        """項目を検索せずにローカルルールへのコメントを溜める（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+        # 実行
+>       comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1657: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:266: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_add_comment_when_local_ru0/workspace'), raw={'conf...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'local-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+>           raise ItemNotFoundError(f"項目がありません: {item_id}")
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:617: ItemNotFoundError
+___________________ test_add_comment_when_local_rule[whole] ____________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd92ce160>
+make_item = <function make_item.<locals>._make at 0x7a5dd9509300>
+data = {'target': 'local-rule', 'body': '全体を見直したい'}, expected_loc = None
+
+    @pytest.mark.parametrize(
+        ("data", "expected_loc"),
+        [
+            pytest.param(
+                {"target": "local-rule", "loc": LOCAL_RULE_LOC, "body": "3 列にしたい"},
+                LOCAL_RULE_LOC,
+                id="location",
+            ),
+            pytest.param({"target": "local-rule", "body": "全体を見直したい"}, None, id="whole"),
+        ],
+    )
+    def test_add_comment_when_local_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        data: dict[str, Any],
+        expected_loc: dict[str, Any] | None,
+    ) -> None:
+        """項目を検索せずにローカルルールへのコメントを溜める（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+        # 実行
+>       comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1657: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:266: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_add_comment_when_local_ru1/workspace'), raw={'conf...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'local-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+>           raise ItemNotFoundError(f"項目がありません: {item_id}")
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:617: ItemNotFoundError
+___________ test_add_comment_when_local_rule_invalid[value_location] ___________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd9509580>
+make_item = <function make_item.<locals>._make at 0x7a5dd950b100>
+data = {'target': 'local-rule', 'loc': {'kind': 'value', 'key': 'title', 'quote': '表', 'prefix': '', ...}, 'body': 'x'}
+expected_key = 'loc'
+
+    @pytest.mark.parametrize(
+        ("data", "expected_key"),
+        [
+            pytest.param(
+                {
+                    "target": "local-rule",
+                    "loc": {"kind": "value", "key": "title", "quote": "表", "prefix": "", "suffix": ""},
+                    "body": "x",
+                },
+                "loc",
+                id="value_location",
+            ),
+            pytest.param({"target": "local-rule", "choice": {"key": "B"}}, "choice", id="choice"),
+        ],
+    )
+    def test_add_comment_when_local_rule_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        data: dict[str, Any],
+        expected_key: str,
+    ) -> None:
+        """ローカルルールへは本文の箇所以外と案の選択を溜めない（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+        # 実行・検証
+        with pytest.raises(CommentInvalidError) as exc_info:
+>           comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1690: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:266: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_add_comment_when_local_ru2/workspace'), raw={'conf...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'local-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+>           raise ItemNotFoundError(f"項目がありません: {item_id}")
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:617: ItemNotFoundError
+_______________ test_add_comment_when_local_rule_invalid[choice] _______________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd950a980>
+make_item = <function make_item.<locals>._make at 0x7a5dd950b380>
+data = {'target': 'local-rule', 'choice': {'key': 'B'}}, expected_key = 'choice'
+
+    @pytest.mark.parametrize(
+        ("data", "expected_key"),
+        [
+            pytest.param(
+                {
+                    "target": "local-rule",
+                    "loc": {"kind": "value", "key": "title", "quote": "表", "prefix": "", "suffix": ""},
+                    "body": "x",
+                },
+                "loc",
+                id="value_location",
+            ),
+            pytest.param({"target": "local-rule", "choice": {"key": "B"}}, "choice", id="choice"),
+        ],
+    )
+    def test_add_comment_when_local_rule_invalid(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        data: dict[str, Any],
+        expected_key: str,
+    ) -> None:
+        """ローカルルールへは本文の箇所以外と案の選択を溜めない（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+        # 実行・検証
+        with pytest.raises(CommentInvalidError) as exc_info:
+>           comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1690: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:266: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_add_comment_when_local_ru3/workspace'), raw={'conf...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'local-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+>           raise ItemNotFoundError(f"項目がありません: {item_id}")
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:617: ItemNotFoundError
+____________________ test_add_comment_when_local_rule_stale ____________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd950bba0>
+make_item = <function make_item.<locals>._make at 0x7a5dd950bce0>
+
+    def test_add_comment_when_local_rule_stale(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+    ) -> None:
+        """CLAUDE.md に無い文を選んだ箇所は溜めない（異常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+        data = {"target": "local-rule", "loc": MISSING_LOC, "body": "x"}
+        # 実行・検証
+        with pytest.raises(CommentConflictError):
+>           comments.add_comment(root, data, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1706: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:266: in add_comment
+    item = None if target is None else find_item(workspace, target).item
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_add_comment_when_local_ru4/workspace'), raw={'conf...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'local-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+>           raise ItemNotFoundError(f"項目がありません: {item_id}")
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:617: ItemNotFoundError
+_______________________ test_save_draft_when_local_rule ________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd950ab60>
+make_item = <function make_item.<locals>._make at 0x7a5dd950ac00>
+
+    def test_save_draft_when_local_rule(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+        """項目を検索せずにローカルルールへの下書きを保つ（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        # 実行
+>       comments.save_draft(root, {"target": "local-rule", "body": "表の列を見直す"}, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1715: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/comments.py:406: in save_draft
+    find_item(load_workspace(root), target)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_save_draft_when_local_rul0/workspace'), raw={'conf...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'local-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+>           raise ItemNotFoundError(f"項目がありません: {item_id}")
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:617: ItemNotFoundError
+______________________ test_send_comments_when_local_rule ______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd950b1a0>
+make_item = <function make_item.<locals>._make at 0x7a5dd950a980>
+make_comment = <function make_comment.<locals>._make at 0x7a5dd9509580>
+write_comments = <function write_comments.<locals>._write at 0x7a5dd9508cc0>
+
+    def test_send_comments_when_local_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_comment: MakeComment,
+        write_comments: WriteComments,
+    ) -> None:
+        """ローカルルールへのコメントは向けた先を local-rule のまま新規スレッドにする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        (root / "CLAUDE.md").write_text(LOCAL_RULE_BODY, encoding="utf-8")
+        write_comments(root, make_comment("C-1", target="local-rule", loc=LOCAL_RULE_LOC))
+        # 実行
+>       comments.send_comments(root, {"ids": ["C-1"]}, now=_fixed_now)
+
+tests/unit/scripts/test_comments.py:1734: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+root = PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_send_comments_when_local_0/workspace')
+data = {'ids': ['C-1']}, now = <function _fixed_now at 0x7a5dd9d432e0>
+
+    def send_comments(
+        root: Path, data: dict[str, Any], now: NowFn = now_utc
+    ) -> tuple[str, list[SentItem]]:
+        """引き渡した ID のコメントを全て確認してから、案の選択は検討事項の `user_choice` へ、ほかはスレッドへ追加し、レビュー中から除外する。1 件でも合わなければ何も書き換えない。"""
+        ids = data.get("ids")
+        # ids が 1 件以上の文字列の配列でない、または重なりがある
+        if not isinstance(ids, list) or not ids or not all(isinstance(entry, str) for entry in ids):
+            raise CommentInvalidError("ids: 1 件以上の文字列の配列で渡してください")
+        if len(set(ids)) != len(ids):
+            raise CommentInvalidError("ids: 重ならないように渡してください")
+    
+        current = load_comments(root)
+        known = {comment.id for comment in current.items}
+        missing = [comment_id for comment_id in ids if comment_id not in known]
+        # レビュー中に無い ID がある
+        if missing:
+            raise CommentNotFoundError(f"コメントがありません: {'、'.join(missing)}")
+        chosen = [comment for comment in current.items if comment.id in set(ids)]
+    
+        workspace = load_workspace(root)
+        threads = load_threads(root)
+        # 同じコメントの書き込みが既にあるものは確認しない（追加せずに除外するだけ）
+        sent_already = {post.comment for thread in threads for post in thread.posts}
+        stale = [
+            (comment.id, reason)
+            for comment in chosen
+            if comment.id not in sent_already
+            and (reason := _stale_reason(workspace, threads, comment)) is not None
+        ]
+        # 向けた項目が消えた・箇所が合わない・返信先が無いかクローズのコメントがある
+        if stale:
+>           raise CommentConflictError(f"送信できない書き込みが {len(stale)} 件あります", stale=stale)
+E           errors.CommentConflictError: 送信できない書き込みが 1 件あります
+
+plugins/mindstella/skills/mindmap/scripts/comments.py:452: CommentConflictError
+_______________________ test_list_review_when_local_rule _______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd950b100>
+make_item = <function make_item.<locals>._make at 0x7a5dd95084a0>
+make_comment = <function make_comment.<locals>._make at 0x7a5dd95096c0>
+write_comments = <function write_comments.<locals>._write at 0x7a5dd95094e0>
+
+    def test_list_review_when_local_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_comment: MakeComment,
+        write_comments: WriteComments,
+    ) -> None:
+        """ローカルルールへのコメントのタイトルは CLAUDE.md にする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_comments(root, make_comment("C-1", target="local-rule"))
+        workspace = store.load_workspace(root)
+        # 実行
+        result = comments.list_review(workspace)
+        # 検証
+>       assert [(item["id"], item["target_title"]) for item in result["items"]] == [
+            ("C-1", "CLAUDE.md")
+        ]
+E       AssertionError: assert [('C-1', None)] == [('C-1', 'CLAUDE.md')]
+E         
+E         At index 0 diff: ('C-1', None) != ('C-1', 'CLAUDE.md')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_comments.py:1756: AssertionError
+___________________ test_check_local_rule_location[matched] ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_check_local_rule_location0')
+claude_md = '# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n'
+location = Location(kind='body', key=None, quote='表は 2 列にする', prefix='', suffix='')
+expected = None
+
+    @pytest.mark.parametrize(
+        ("claude_md", "location", "expected"),
+        [
+            pytest.param(
+                "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                None,
+                id="matched",
+            ),
+            pytest.param(
+                "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="本文に無い文", prefix="", suffix=""),
+                "選んだ文が CLAUDE.md の本文にありません",
+                id="stale",
+            ),
+            pytest.param(
+                None,
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                "CLAUDE.md がありません",
+                id="missing",
+            ),
+        ],
+    )
+    def test_check_local_rule_location(
+        tmp_path: Path,
+        claude_md: str | None,
+        location: locations.Location,
+        expected: str | None,
+    ) -> None:
+        """今の CLAUDE.md に合うかを確認する（正常系）。"""
+        # 準備
+        if claude_md is not None:
+            (tmp_path / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
+        # 実行
+>       result = locations.check_local_rule_location(tmp_path, location)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'locations' has no attribute 'check_local_rule_location'
+
+tests/unit/scripts/test_locations.py:378: AttributeError
+____________________ test_check_local_rule_location[stale] _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_check_local_rule_location1')
+claude_md = '# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n'
+location = Location(kind='body', key=None, quote='本文に無い文', prefix='', suffix='')
+expected = '選んだ文が CLAUDE.md の本文にありません'
+
+    @pytest.mark.parametrize(
+        ("claude_md", "location", "expected"),
+        [
+            pytest.param(
+                "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                None,
+                id="matched",
+            ),
+            pytest.param(
+                "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="本文に無い文", prefix="", suffix=""),
+                "選んだ文が CLAUDE.md の本文にありません",
+                id="stale",
+            ),
+            pytest.param(
+                None,
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                "CLAUDE.md がありません",
+                id="missing",
+            ),
+        ],
+    )
+    def test_check_local_rule_location(
+        tmp_path: Path,
+        claude_md: str | None,
+        location: locations.Location,
+        expected: str | None,
+    ) -> None:
+        """今の CLAUDE.md に合うかを確認する（正常系）。"""
+        # 準備
+        if claude_md is not None:
+            (tmp_path / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
+        # 実行
+>       result = locations.check_local_rule_location(tmp_path, location)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'locations' has no attribute 'check_local_rule_location'
+
+tests/unit/scripts/test_locations.py:378: AttributeError
+___________________ test_check_local_rule_location[missing] ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_check_local_rule_location2')
+claude_md = None
+location = Location(kind='body', key=None, quote='表は 2 列にする', prefix='', suffix='')
+expected = 'CLAUDE.md がありません'
+
+    @pytest.mark.parametrize(
+        ("claude_md", "location", "expected"),
+        [
+            pytest.param(
+                "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                None,
+                id="matched",
+            ),
+            pytest.param(
+                "# ローカルルール\n\n| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n",
+                locations.Location(kind="body", key=None, quote="本文に無い文", prefix="", suffix=""),
+                "選んだ文が CLAUDE.md の本文にありません",
+                id="stale",
+            ),
+            pytest.param(
+                None,
+                locations.Location(kind="body", key=None, quote="表は 2 列にする", prefix="", suffix=""),
+                "CLAUDE.md がありません",
+                id="missing",
+            ),
+        ],
+    )
+    def test_check_local_rule_location(
+        tmp_path: Path,
+        claude_md: str | None,
+        location: locations.Location,
+        expected: str | None,
+    ) -> None:
+        """今の CLAUDE.md に合うかを確認する（正常系）。"""
+        # 準備
+        if claude_md is not None:
+            (tmp_path / "CLAUDE.md").write_text(claude_md, encoding="utf-8")
+        # 実行
+>       result = locations.check_local_rule_location(tmp_path, location)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'locations' has no attribute 'check_local_rule_location'
+
+tests/unit/scripts/test_locations.py:378: AttributeError
+_______________________ test_new_thread_when_local_rule ________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd2d1e340>
+make_item = <function make_item.<locals>._make at 0x7a5dd2d1e200>
+
+    def test_new_thread_when_local_rule(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+        """ローカルルールへ向けたスレッドは項目を検索せずに立てる（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        workspace = store.load_workspace(root)
+        # 実行
+>       thread_id, _, _ = threads.create_thread(
+            workspace, body="表を 3 列にしました", summary="ローカルルールの表", target="local-rule", now=_fixed_now
+        )
+
+tests/unit/scripts/test_threads.py:2080: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+plugins/mindstella/skills/mindmap/scripts/threads.py:357: in create_thread
+    find_item(workspace, target)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+workspace = Workspace(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-229/test_new_thread_when_local_rul0/workspace'), raw={'conf...'(無い)', 'research.yaml': '(無い)', 'docs.yaml': '(無い)', 'terms.yaml': '(無い)', 'notes.yaml': '(無い)', 'logs.yaml': '(無い)'})
+item_id = 'local-rule'
+
+    def find_item(workspace: Workspace, item_id: str) -> ItemRef:
+        """ID で項目を引く。"""
+        kind = kind_of_id(item_id)
+        # 構造が合わないか、頭の文字がどの種類にも該当しない
+        if kind is None:
+>           raise ItemNotFoundError(f"項目がありません: {item_id}")
+E           errors.ItemNotFoundError: 項目がありません: local-rule
+
+plugins/mindstella/skills/mindmap/scripts/store.py:617: ItemNotFoundError
+______________________ test_list_threads_when_local_rule _______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd9701f80>
+make_item = <function make_item.<locals>._make at 0x7a5dd958b7e0>
+make_thread = <function make_thread.<locals>._make at 0x7a5dd95880e0>
+write_threads = <function write_threads.<locals>._write at 0x7a5dd958be20>
+
+    def test_list_threads_when_local_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+    ) -> None:
+        """ローカルルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_threads(root, make_thread("TH-7", target="local-rule"))
+        workspace = store.load_workspace(root)
+        # 実行
+        result = threads.list_threads(workspace)
+        # 検証
+>       assert [(row["id"], row["target_title"]) for row in result] == [("TH-7", "CLAUDE.md")]
+E       AssertionError: assert [('TH-7', None)] == [('TH-7', 'CLAUDE.md')]
+E         
+E         At index 0 diff: ('TH-7', None) != ('TH-7', 'CLAUDE.md')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_threads.py:2101: AssertionError
+_______________________ test_view_thread_when_local_rule _______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dd958b920>
+make_item = <function make_item.<locals>._make at 0x7a5dda71e660>
+make_thread = <function make_thread.<locals>._make at 0x7a5dd9701620>
+write_threads = <function write_threads.<locals>._write at 0x7a5dd97011c0>
+
+    def test_view_thread_when_local_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+    ) -> None:
+        """ローカルルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_threads(root, make_thread("TH-7", target="local-rule"))
+        # 実行
+        view, _ = threads.view_thread(root, "TH-7")
+        # 検証
+>       assert (view["target"], view["target_title"]) == ("local-rule", "CLAUDE.md")
+E       AssertionError: assert ('local-rule', None) == ('local-rule', 'CLAUDE.md')
+E         
+E         At index 1 diff: None != 'CLAUDE.md'
+E         Use -v to get more diff
+
+tests/unit/scripts/test_threads.py:2117: AssertionError
+___________________ test_threads_for_preview_when_local_rule ___________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7a5dda71e5c0>
+make_item = <function make_item.<locals>._make at 0x7a5dd80d0fe0>
+make_thread = <function make_thread.<locals>._make at 0x7a5dd80d0b80>
+write_threads = <function write_threads.<locals>._write at 0x7a5dd80d22a0>
+
+    def test_threads_for_preview_when_local_rule(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        make_thread: MakeThread,
+        write_threads: WriteThreads,
+    ) -> None:
+        """ローカルルールへ向けたスレッドのタイトルは CLAUDE.md にする（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"))
+        write_threads(root, make_thread("TH-7", target="local-rule"))
+        workspace = store.load_workspace(root)
+        # 実行
+        result = threads.threads_for_preview(workspace)
+        # 検証
+>       assert [(thread["id"], thread["target_title"]) for thread in result["threads"]] == [
+            ("TH-7", "CLAUDE.md")
+        ]
+E       AssertionError: assert [('TH-7', None)] == [('TH-7', 'CLAUDE.md')]
+E         
+E         At index 0 diff: ('TH-7', None) != ('TH-7', 'CLAUDE.md')
+E         Use -v to get more diff
+
+tests/unit/scripts/test_threads.py:2134: AssertionError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_checker.py::test_check_workspace_when_local_rule_thread
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_local_rule[location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_local_rule[whole]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_local_rule_invalid[value_location]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_local_rule_invalid[choice]
+FAILED tests/unit/scripts/test_comments.py::test_add_comment_when_local_rule_stale
+FAILED tests/unit/scripts/test_comments.py::test_save_draft_when_local_rule
+FAILED tests/unit/scripts/test_comments.py::test_send_comments_when_local_rule
+FAILED tests/unit/scripts/test_comments.py::test_list_review_when_local_rule
+FAILED tests/unit/scripts/test_locations.py::test_check_local_rule_location[matched]
+FAILED tests/unit/scripts/test_locations.py::test_check_local_rule_location[stale]
+FAILED tests/unit/scripts/test_locations.py::test_check_local_rule_location[missing]
+FAILED tests/unit/scripts/test_threads.py::test_new_thread_when_local_rule - ...
+FAILED tests/unit/scripts/test_threads.py::test_list_threads_when_local_rule
+FAILED tests/unit/scripts/test_threads.py::test_view_thread_when_local_rule
+FAILED tests/unit/scripts/test_threads.py::test_threads_for_preview_when_local_rule
+=========== 16 failed, 2063 passed, 1 skipped, 5 warnings in 34.95s ============
+exit=1
+
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/design-preview-bundle-810-screen-fixes
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+stderr | frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_history
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ❯ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx (7 tests | 1 failed) 1102ms
+   ❯ LocalRulePanel (7)
+     × local_rule_panel_when_history 154ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx (16 tests | 2 failed) 2465ms
+   ❯ usePreviewSearch (16)
+     × use_preview_search_when_set_rule 113ms
+     × use_preview_search_when_rule_in_trail 190ms
+ ❯ |jsdom| frontend/src/shared/core/voice.test.ts (19 tests | 2 failed) 41ms
+   ❯ formatElapsed (4)
+     × format_elapsed(NaN) 3ms
+     × format_elapsed(Infinity) 0ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/voice.test.ts > formatElapsed > format_elapsed(NaN)
+AssertionError: expected 'NaN:NaN' to be '0:00' // Object.is equality
+
+Expected: "0:00"
+Received: "NaN:NaN"
+
+ ❯ frontend/src/shared/core/voice.test.ts:188:36
+    186|   ])("format_elapsed(%s)", (seconds, expected) => {
+    187|     // 実行・検証
+    188|     expect(formatElapsed(seconds)).toBe(expected);
+       |                                    ^
+    189|   });
+    190| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/voice.test.ts > formatElapsed > format_elapsed(Infinity)
+AssertionError: expected 'Infinity:NaN' to be '0:00' // Object.is equality
+
+Expected: "0:00"
+Received: "Infinity:NaN"
+
+ ❯ frontend/src/shared/core/voice.test.ts:188:36
+    186|   ])("format_elapsed(%s)", (seconds, expected) => {
+    187|     // 実行・検証
+    188|     expect(formatElapsed(seconds)).toBe(expected);
+       |                                    ^
+    189|   });
+    190| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_set_rule
+AssertionError: expected 1 to be 2 // Object.is equality
+
+- Expected
++ Received
+
+- 2
++ 1
+
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:202:28
+    200|     // 検証
+    201|     await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    202|     expect(history.length).toBe(before + 1);
+       |                            ^
+    203|     expect(result.current.search.id).toBeUndefined();
+    204|     expect(result.current.search.panel).toBe("comments");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  |jsdom| frontend/src/shared/hooks/use-preview-search.test.tsx > usePreviewSearch > use_preview_search_when_rule_in_trail
+AssertionError: expected 2 to be 3 // Object.is equality
+
+- Expected
++ Received
+
+- 3
++ 2
+
+ ❯ frontend/src/shared/hooks/use-preview-search.test.tsx:227:28
+    225|     // 検証
+    226|     await waitFor(() => expect(result.current.search.rule).toBe("1"));
+    227|     expect(history.length).toBe(before + 1);
+       |                            ^
+    228|     expect(result.current.search.id).toBeUndefined();
+    229|     expect(result.current.canBack).toBe(true);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_history
+Error: expect(element).not.toHaveAttribute("aria-disabled") // element.hasAttribute("aria-disabled")
+
+Expected the element not to have attribute:
+  aria-disabled
+Received:
+  aria-disabled="true"
+ ❯ frontend/src/features/settings/local-rule/local-rule-panel.test.tsx:143:71
+    141|     // 検証
+    142|     const pane = await screen.findByRole("complementary", { name: "ローカ…
+    143|     expect(within(pane).getByRole("button", { name: "前の項目へ戻る" })).not.…
+       |                                                                       ^
+    144|     expect(within(pane).getByRole("button", { name: "次の項目へ進む" })).toHa…
+    145|     // 実行（戻る）
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  3 failed | 136 passed (139)
+      Tests  5 failed | 1008 passed (1013)
+   Start at  21:39:34
+   Duration  49.44s (environment 38%, tests 32%, import 15%, setup 8%, transform 6%, worker 1%)
+
+exit=1
