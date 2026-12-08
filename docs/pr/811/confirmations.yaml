@@ -5,3 +5,15 @@ confirmations:
     approver: shuhei1101
     commit: ebdaabf8
     thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4816441424
+  - topic: ローカルルールのペインと全画面の「編集」の配置
+    decision: 案 A。ペインと全画面の見出しの、詳細パネルの「編集する」と同じ位置に出し、全画面でも編集できる
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 22db4d8d
+    thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4838768894
+  - topic: 録音中の動画・音声の扱い（#809）
+    decision: 案 A。再生バーを残して再生の開始だけを止め、録音中のマーカーを動画の左上・音声の再生バーの左に出す
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 22db4d8d
+    thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4838770329
