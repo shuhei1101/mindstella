@@ -203,7 +203,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/core/body-links.ts
     usecase: 音声でコメントする
-    summary: 描いた本文（中に追加された再生のダイアログ `MEDIA_MODAL_SELECTOR` を含む）の `video`・`audio` から `controls` を除外し、要素を入れ物で包んで要素の大きさの覆い（`button`、読み上げの名前「録音中のため再生できません」、マイクのマーカー）を重ねる。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`）の `click` は捕捉の段階で止めて再生のダイアログを開かせない。覆いと再生のボタンの押下で `onBlockedPlay` を呼ぶ。戻す関数は覆いと入れ物を除外して `controls` を戻す。単体テストはモジュール構成『markdown-body』の `test_markdown_body_when_media_blocked` で確認する
+    summary: 描いた本文の `video`・`audio` と、後から追加された要素（再生のダイアログ `MEDIA_MODAL_SELECTOR` の中を含む。`MutationObserver` で見張る）から `controls` を除外し、要素を入れ物で包んで、要素の下端に録音中のマーカー（`button`、読み上げの名前「録音中のため再生できません」、マイクのアイコン）と再生位置のスライダー（`input type=range`、読み上げの名前「再生位置」、`aria-valuetext` は今の位置と長さを `formatElapsed`（モジュール構成『voice』）で `m:ss / m:ss` にした値）のバーを配置する。スライダーの入力は `play()` を呼ばずに `currentTime` だけを書き換え、要素の `loadedmetadata`・`durationchange`・`timeupdate`・`seeked` でスライダーを今の位置と長さに合わせる。要素への `click` と再生のキー（Space・`k`）は捕捉の段階で止める。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`）の `click` は捕捉の段階で止めて再生のダイアログを開かせない。マーカー・要素の `click`・再生のキー・再生のボタンで `onBlockedPlay` を呼ぶ。戻す関数は見張りと捕捉を解除し、バーと入れ物を除外して `controls` を戻す。単体テストはモジュール構成『markdown-body』の `test_markdown_body_when_media_blocked` で確認する
     args:
       - name: root
         type: HTMLElement
@@ -212,7 +212,7 @@ functions:
       - name: onBlockedPlay
         type: () => void
         required: true
-        description: 覆いか再生のボタンを押したとき
+        description: 録音中のマーカー・要素・再生のキー・再生のボタンを押したとき
     returns:
       type: () => void
       description: 戻す関数
@@ -332,6 +332,7 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `findQuoteRange`（描いた文字から箇所の範囲を探す） | quote・prefix・Range・locate・findStart | mdmark の `<mdmark-comments>` の `locateComments`・`findStart` | 別途新規作成する。mdmark の関数は公開の API に無く、mindstella から呼べない |
+  再利用と新規作成の判定（録音中の再生位置）: 新規作成するのはファイルの中の `blockOneMedia`（要素 1 つのバーの配置と戻す関数）。秒の `m:ss` は『voice』の `formatElapsed` と同じ役割のため、有限でない値を `0:00` にする分だけ広げて使用し、モックで作った `formatTime` は削除する。探した単語は `formatElapsed`・`m:ss`・`type=range`・`currentTime`。範囲の入力の部品は `frontend/src/shared/components/` に無く、描いた本文の DOM へ直接配置するため React の部品は使用できない
 visibility: internal
 constants:
   - name: CONTEXT_CHARS

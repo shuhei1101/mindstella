@@ -31,10 +31,11 @@ components:
         expected: 案 B のカードが `outline-dashed` を持たず、トグルが `disabled` で読み上げ名「案 B を選んでいます（送信済み）」。案 A のトグル「案 A を選ぶ」は押せる
       - name: test_option_list_when_not_choosable
         case: 正常
-        summary: onChoose を渡さないときと差分の表示の間はトグルを出さない
-        condition: '`parametrize`: `onChoose` なし / `previous` と `onChoose` を渡す'
+        summary: onChoose を渡さないときと、選べる案の記号に無いカードはトグルを出さない
+        condition: '`parametrize`: `onChoose` なし / `previous`・`onChoose` と、案 A だけの `choosableKeys` を指定する'
         mock: なし
-        expected: どちらも「選択」のトグルが無い
+        expected: どちらも案 B に「選択」のトグルが無い。2 つ目は案 A に「選択」のトグルがある
 notes:
   単体テスト: 同じフォルダの `option-list.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  選べる案の記号: 'props に `choosableKeys?: ReadonlySet<string>` を加え、`onChoose` を受けたうえで記号が `choosableKeys` にある（省くと全て）カードにだけトグルを出す。差分の表示（`previous` あり）の間もトグルを出す'
 visibility: internal
