@@ -2324,7 +2324,7 @@ files:
     type: implements
 - path: src/shared/stores/panel-width-store.ts
   name: パネルの幅のストア
-  description: 左のパネルと詳細パネルの幅・開いているか・互いの幅を引いた上限を持ち、確定した幅をそのタブの sessionStorage に残す。パネルの幅の保存や上限を変えるときに参照する。
+  description: 左のパネルと詳細パネルの幅・開いているか・互いの幅を引いた上限を持ち、確定した幅を端末の localStorage に残す。パネルの幅の保存や上限を変えるときに参照する。
   tags:
   - tool:zustand
   related:

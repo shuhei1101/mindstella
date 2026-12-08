@@ -18,10 +18,10 @@ elements:
         save_on: トップバーのローカルルールのボタンで開いたとき（履歴に積む）・閉じるボタンで閉じたとき（履歴に積まない）
         restore_on: 再読み込み・戻る・進む・「← →」・URL の共有で開いたとき
       - what: ペインの幅
-        store: session_storage
+        store: local_storage
         key: mindmap-panel-width:{ワークスペース}
         save_on: ドラッグを終えたとき・キーで変えたとき（詳細パネルの幅と共用する）
-        restore_on: ペインを開いたとき・再読み込みしたとき
+        restore_on: ペインを開いたとき・再読み込みしたとき・別のタブで開き直したとき
         reset_when: 残した幅が上限を超えるときは上限に収めて出し、残した値は書き換えない
       - what: 選んだタブ・全画面
         store: memory
