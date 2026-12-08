@@ -4661,3 +4661,9 @@ files:
   tags:
   - topic:pr
   - pr:811
+- path: '811/録音中の再生位置の測定/index.html'
+  name: 'PR #811 録音中の再生位置の測定のページ'
+  description: 'PR #811 で、録音中に play を出さずに currentTime だけを書き換えたときのマイクのトラックと MediaRecorder の断片の届き方を時刻つきで記録するページを受け持ち、端末で録音が途切れないかを測るときに参照する。'
+  tags:
+  - topic:pr
+  - pr:811
