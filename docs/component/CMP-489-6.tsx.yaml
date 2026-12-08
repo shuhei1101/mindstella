@@ -98,14 +98,14 @@ states:
       - name: sideToc
         value: 'true'
   - name: MediaBlocked
-    description: 本文に動画と音声を埋め込み、表のセルにも動画を持ち、録音中。本文の動画・音声は再生バーを出さず、要素の大きさのまま上に重ねた覆いにマイクのマーカーを出す。覆いと表のセルの再生のボタンは、押しても再生せず再生のダイアログも開かず、`onBlockedPlay` を呼ぶ
+    description: 本文に動画と音声を埋め込み、表のセルにも動画を持ち、録音中。動画・音声の再生バー（`controls`）を除外し、動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダーを並べたバーを配置する。スライダーは再生せずに再生位置だけを動かし、マーカーのボタンを押すと `onBlockedPlay` を呼ぶ。表のセルの再生のボタンは今と同じく再生のダイアログを開き、ダイアログの中の動画・音声も同じバーにする
     args:
       - name: mediaBlocked
         value: 'true'
     notes:
-      見せ方: ストーリーの play で動画の覆いと表のセルの再生のボタンを押す
+      見せ方: ストーリーの play でマーカーのボタンを押し、動画が再生バーを持たず、再生位置のスライダーがあり、一時停止のままであることを確認する
   - name: MediaBlockedNarrow
-    description: 幅 390px で録音中の動画と音声。覆いを本文の幅に収め、上下を切らず、本文の区画を横にスクロールさせない
+    description: 幅 390px で録音中の動画と音声。マーカーとスライダーのバーを本文の幅に収め、本文の区画を横にスクロールさせない
     args:
       - name: mediaBlocked
         value: 'true'
@@ -152,7 +152,7 @@ args:
     type: boolean
     required: false
     default: 'false'
-    description: 録音中・一時停止中か（インターフェース定義『プレビューを開く』の制約「録音中の再生」）。真の間は、本文の `video`・`audio` の再生バー（`controls`）を除外し、要素の上に押せる覆いを配置して再生を始めさせない。表のセルの中の動画・音声の再生のボタン（mdmark の `button.mdmark-media-open`）は、押しても再生のダイアログ（`dialog.mdmark-media-modal`）を開かない。偽に戻ったら覆いを除外して再生バーを戻す。詳細パネル・詳細の全画面の本文では使う側が音声入力の状態から渡し、スレッドの書き込みと本文の差分では渡さない
+    description: 録音中・一時停止中か（インターフェース定義『プレビューを開く』の制約「録音中の再生」）。真の間は、本文と、表のセルの再生のボタン（mdmark の `button.mdmark-media-open`）から開く再生のダイアログ（`dialog.mdmark-media-modal`。後から追加されたものを含む）の `video`・`audio` の再生バー（`controls`）を除外し、動画は下端、音声は要素の位置に、録音中のマーカーのボタンと再生位置のスライダー（`input type="range"`。範囲は 0 から `duration`、値は `currentTime`）を並べたバーを配置する。スライダーは `currentTime` だけを書き換え、`play()` を呼ばない。要素へのクリックと再生のキー（Space・k）は要素へ届かせない。`play` を受けてから `pause()` する作りは使用しない。偽に戻ったらバーを除外して再生バーを戻す（`currentTime` はそのまま）。詳細パネル・詳細の全画面の本文では使う側が音声入力の状態から渡し、スレッドの書き込みと本文の差分では渡さない
 accessibility:
   rules:
     - 表の入れ物・ピン止め・並べ替え・列の幅の変更のボタンの読み上げの名前とキーボードの操作は mdmark の表のままにし、上書きしない
@@ -161,7 +161,7 @@ accessibility:
     - Alert の種類は色だけでなく見出しの文言でも示す
     - 'コードブロックの `pre` は `tabindex="0"` と読み上げの名前「コード: {言語}」（言語を書かないものは「コード」）を持ち、キーボードで横にスクロールできる（フェンスのコードブロックは mdmark が付け、mdmark が付けない字下げのコードブロックには描画の関数が「コード」で付ける）'
     - 差分の色分け・行の差分の読み上げ（「追加:」「削除:」）は mdmark のままにし、上書きしない
-    - 録音中の覆いは `button` 要素にし、読み上げの名前は「録音中のため再生できません」にする。押せる的は要素の大きさで、縦横 `--target-min`（24px）以上
+    - 録音中のマーカーは `button` 要素にし、読み上げの名前は「録音中のため再生できません」にする。押す領域は縦横 `--target-min`（24px）以上。再生位置のスライダーの読み上げの名前は「再生位置」、`aria-valuetext` は「{今の位置} / {長さ}」（`m:ss`）にし、← →・Home・End で動かせる
 refs:
   - to: IF-489-70
     type: references
@@ -181,6 +181,6 @@ test_file: tests/integration/storybook_react/test_markdown_body_stories.py
 visibility: internal
 events:
   - name: 録音中に再生を押す
-    when: '`mediaBlocked` が真の間に、動画・音声の覆いか、表のセルの再生のボタンを押したとき（キーボードの Enter・Space を含む）'
+    when: '`mediaBlocked` が真の間に、録音中のマーカーのボタンを押したとき（キーボードの Enter・Space を含む）か、動画・音声の要素をクリックした・要素で Space・k を押したとき'
     value: '`onBlockedPlay()`'
     description: 使う側がトップバーの `voiceNotice` を playback-blocked にして出し直す。録音は止めない
