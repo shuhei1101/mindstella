@@ -1,0 +1,35 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-14.yaml
+    impact: changed
+    detail: 作る側が取り込むファイルを指定すると、ワークスペースの CLAUDE.md の先頭にそのファイルを取り込む行が入る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: changed
+    detail: 外部のアプリが取り込むファイルを指定して起動すると、MindStella のセッションが取り込みの承認で止まらずに、取り込んだ決まりを参照した状態で始まる
+    depends_on:
+      - docs/scenario/SC-489-14.yaml
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: create_workspace の引数に CLAUDE.md へ取り込むファイルの指定を追加する
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 直下の CLAUDE.md を作成の指定でも作る・先頭へ取り込みの行が入ることを追加する
+    status: todo
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: どのワークスペースにも入れる決まりのファイルを、作成の指定で CLAUDE.md から取り込む手順を追加する
+    status: todo
+scope_out:
+  - item: aituber の起動の手順で、作成の引数に共通の決まりのファイルを指定する
+    reason: aituber のリポジトリの作業で、この作業 PR の引数を前提にする後続
+    plan: shuhei1101/aituber#484
+  - item: ワークスペースの設定の書き換え（PATCH /workspaces/{id}・update_workspace）と起動のコマンドで取り込むファイルを指定する
+    reason: 要望は作成の指定に限られる。作成をもう一度呼べば既にあるワークスペースにも追加できる（要件の未確定の推奨 A の場合）
+    plan: none
+  - item: 指定から除外したファイルの `@` の行を CLAUDE.md から削除する
+    reason: 要望は追加に限られる。CLAUDE.md は画面のローカルルールのペインで編集できる
+    plan: none
