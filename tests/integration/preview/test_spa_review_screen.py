@@ -575,3 +575,17 @@ def test_remove_and_undo_when_choice(page: Page, choice_preview: tuple[str, Path
     items = {item["id"]: item for item in read_workspace_yaml(root, "comments.yaml")["items"]}
     assert (items["C-52"]["target"], items["C-52"]["choice"]) == ("D-3", {"key": "A"})
     assert "body" not in items["C-52"]
+
+
+def test_row_target_when_local_rule(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_comment: MakeComment) -> None:
+    """ローカルルールへ向けた新規スレッドの行は、向けた先に「CLAUDE.md」を出し、押すと画面を開いたまま右にローカルルールのペインを開く（正常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("D-1"), comments=(make_comment("C-61", target="local-rule", body="出典の書き方も決める"),))
+    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    open_spa(page, url, "?tab=decisions&panel=comments&review=1")
+    # 実行
+    _row(page, "C-61").get_by_role("button", name="CLAUDE.md").click()
+    # 検証
+    page.wait_for_url("**rule=1**")
+    expect(page.get_by_role("complementary", name="ローカルルール")).to_be_visible()
+    expect(_panel(page).get_by_role("heading", level=2, name="レビュー中の書き込み（1）")).to_be_visible()

@@ -18,7 +18,7 @@ import yaml
 
 from playwright.sync_api import Locator, Page, Route, expect
 from preview_fixture_types import BODY_WITH_DIAGRAM, StartVoicePreview, WritePreview, WriteReviewPreview
-from preview_embedded_files_helpers import CLIP_MP4, EMBEDDED_FILES_BODY, put_embedded_files
+from preview_embedded_files_helpers import CLIP_4S_MP4, CLIP_MP4, EMBEDDED_FILES_BODY, put_embedded_files
 from preview_spa_helpers import SPA_CONTENT_SELECTOR, SPA_RENDER_TIMEOUT_MS, open_spa, press_comment_add, spa_url, watch_console
 from preview_voice_helpers import FAKE_MIC_SCRIPT, VOICE_TIMEOUT_MS, assert_mic_ready, start_recording, wait_transcription_status
 from workspace_fixtures import (
@@ -1580,8 +1580,11 @@ def test_normal_when_recording_in_another_tab(
 # 本文に動画、表のセルに音声を持つ資料の本文
 RECORDING_MEDIA_BODY = "打ち合わせの録画。\n\n![録画](../files/clip.mp4)\n\n| 場面 | 音声 |\n| --- | --- |\n| 今 | ![今](../files/voice.m4a) |\n"
 
-# 録音中の覆い
-BLOCKED_COVER = 'button[aria-label="録音中のため再生できません"]'
+# 録音中のマーカー
+BLOCKED_MARK = 'button[aria-label="録音中のため再生できません"]'
+
+# 録音中の再生位置のスライダー
+SEEK_SLIDER = 'input[type="range"][aria-label="再生位置"]'
 
 # 録音中に再生を押したときの帯の文
 PLAYBACK_BLOCKED_TEXT = "録音中のため、動画・音声を再生できません。録音を終えてから再生してください。"
@@ -1592,6 +1595,15 @@ VOICE_INDICATOR = "音声入力中（A-1 へのコメント）。録音中の入
 # 一時停止中の表示のボタン（A-1 のコメントの入力）
 PAUSED_INDICATOR = "一時停止中（A-1 へのコメント）。録音中の入力欄へ移動"
 
+# 動画・音声が再生を始めた（playing のイベント）回数を数える（ページを読み込む前に入れる）
+PLAY_COUNTER_SCRIPT = """
+window.__plays = 0;
+document.addEventListener("playing", () => { window.__plays += 1; }, true);
+"""
+
+# 録音中の経過の時間（録音中の入力欄の時間の表示）
+ELAPSED = "span.tabular-nums"
+
 
 def test_normal_when_media_played_while_recording(
     page: Page,
@@ -1599,52 +1611,74 @@ def test_normal_when_media_played_while_recording(
     start_fake_transcriber: Callable[..., Any],
     start_voice_preview: StartVoicePreview,
 ) -> None:
-    """録音中・一時停止の間は動画・音声を再生せずに帯で知らせて録音を止めず、✓ の後は再生バーを戻す（正常系）。"""
+    """録音中・一時停止の間も再生位置のスライダーで再生位置を動かせ、再生は始めずに帯で知らせて録音を止めず、✓ の後は再生バーを戻す（正常系）。"""
     # 準備
     fake = start_fake_transcriber("done")
     url, root = start_voice_preview(fake.url, make_item("A-1"), bodies={"A-1.mark.md": RECORDING_MEDIA_BODY})
     files = root / "files"
     files.mkdir(parents=True, exist_ok=True)
-    (files / "clip.mp4").write_bytes(CLIP_MP4)
-    (files / "voice.m4a").write_bytes(CLIP_MP4)
+    (files / "clip.mp4").write_bytes(CLIP_4S_MP4)
+    (files / "voice.m4a").write_bytes(CLIP_4S_MP4)
     page.add_init_script(FAKE_MIC_SCRIPT)
+    page.add_init_script(PLAY_COUNTER_SCRIPT)
     with wait_transcription_status(page):
         open_spa(page, url, "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     video = panel.locator(".md:not(.md-value) video")
     expect(video).to_have_attribute("controls", "", timeout=UPDATE_TIMEOUT_MS)
+    page.wait_for_function("(v) => v.readyState >= 1", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
     form = page.locator("form[data-id='A-1']")
-    # 実行（録音を始め、本文の動画の覆いを押す）
+    # 実行（録音を始め、本文の動画の再生位置を 3 秒へ動かす）
     start_recording(form)
     expect(video).not_to_have_attribute("controls", "")
-    panel.locator(BLOCKED_COVER).first.click()
-    # 検証（再生せず、帯に通知と × が出て、録音中の表示が消えない）
+    slider = panel.locator(f".md:not(.md-value) {SEEK_SLIDER}").first
+    expect(slider).to_be_visible()
+    expect(panel.locator(BLOCKED_MARK).first).to_be_visible()
+    slider.fill("3")
+    # 検証（再生位置だけが 3 秒になり、再生しない）
+    page.wait_for_function("(v) => Math.abs(v.currentTime - 3) < 0.01", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
+    assert video.evaluate("(v) => v.paused") is True
+    elapsed = form.locator(ELAPSED).first
+    before = elapsed.inner_text()
+    # 実行（動画をクリックする）
+    video.click()
+    # 検証（再生せず、帯に通知と × が出て、録音中の表示が消えず、経過の時間が進む）
     band = page.get_by_role("status").filter(has_text=PLAYBACK_BLOCKED_TEXT)
     expect(band).to_be_visible()
     expect(band.locator("xpath=..").get_by_role("button", name="閉じる")).to_be_visible()
-    assert video.evaluate("(v) => v.paused && v.currentTime === 0") is True
-    indicator = page.get_by_role("button", name=VOICE_INDICATOR)
-    expect(indicator).to_be_visible()
-    expect(form.get_by_role("button", name="一時停止")).to_be_visible()
-    # 実行（帯を閉じ、一時停止して表のセルの音声を押す）
+    assert video.evaluate("(v) => v.paused") is True
+    expect(page.get_by_role("button", name=VOICE_INDICATOR)).to_be_visible()
+    expect(elapsed).not_to_have_text(before, timeout=UPDATE_TIMEOUT_MS)
+    # 実行（帯を閉じ、一時停止して、表のセルの再生のボタンで開いたダイアログの音声のマーカーを押す）
     band.locator("xpath=..").get_by_role("button", name="閉じる").click()
     expect(band).to_have_count(0)
     form.get_by_role("button", name="一時停止").click()
+    paused_at = elapsed.inner_text()
     panel.locator("td button.mdmark-media-open").click()
-    # 検証（再生のダイアログを開かず、帯に同じ通知を出し、一時停止のまま）
+    dialog = page.locator("dialog.mdmark-media-modal[open]")
+    expect(dialog).to_be_visible()
+    expect(dialog.locator(SEEK_SLIDER)).to_be_visible()
+    dialog.locator(BLOCKED_MARK).click()
+    # 検証（再生せず、帯に同じ通知を出し、一時停止のまま経過の時間が止まっている）
     expect(band).to_be_visible()
-    expect(page.locator("dialog.mdmark-media-modal")).to_have_count(0)
+    assert dialog.locator("video, audio").first.evaluate("(m) => m.paused && !m.hasAttribute('controls')") is True
     expect(form.get_by_role("button", name="再開")).to_be_visible()
     expect(page.get_by_role("button", name=PAUSED_INDICATOR)).to_be_visible()
+    assert elapsed.inner_text() == paused_at
+    assert page.evaluate("window.__plays") == 0
+    page.keyboard.press("Escape")
+    expect(dialog).to_have_count(0)
     # 実行（再開して ✓）
     form.get_by_role("button", name="再開").click()
     form.get_by_role("button", name="文字起こし", exact=True).click()
-    # 検証（1 回の文字起こしでレビュー中に溜まり、再生バーが戻って帯が閉じ、動画を再生できる）
+    # 検証（1 回の文字起こしでレビュー中に溜まり、再生バーが戻って再生位置は 3 秒のまま、帯が閉じて動画を再生できる）
     expect(form.locator("[role=status]")).to_have_text("文字起こしの結果をレビュー中に追加しました。", timeout=VOICE_TIMEOUT_MS)
     assert _comment_bodies(root) == [("A-1", "案 A にする")]
     assert len(fake.jobs) == 1
     expect(video).to_have_attribute("controls", "")
-    expect(panel.locator(BLOCKED_COVER)).to_have_count(0)
+    expect(panel.locator(BLOCKED_MARK)).to_have_count(0)
+    expect(panel.locator(SEEK_SLIDER)).to_have_count(0)
+    assert abs(video.evaluate("(v) => v.currentTime") - 3) < 0.01
     expect(band).to_have_count(0)
     video.evaluate("(v) => { v.muted = true; return v.play(); }")
     page.wait_for_function("(v) => !v.paused || v.ended", arg=video.element_handle(), timeout=UPDATE_TIMEOUT_MS)
@@ -1711,3 +1745,218 @@ def test_error_when_recording_stalled(
     assert len(fake.jobs[0].audio) > 0
     assert _comment_bodies(root) == [("D-1", "案 A にする")]
     expect(band).to_have_count(0)
+
+
+# ローカルルールのペイン・トップバーのローカルルールのボタン
+RULE_PANE_NAME = "ローカルルール"
+RULE_BUTTON = 'header button[aria-label^="ローカルルール（CLAUDE.md"]'
+
+# 幅を確かめる画面の大きさ
+WIDTH_VIEWPORT = {"width": 1280, "height": 800}
+
+
+def _drag(page: Page, separator: Locator, dx: int) -> None:
+    """幅の区切りを横に dx だけドラッグする。"""
+    box = separator.bounding_box()
+    assert box is not None
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + dx / 2, y)
+    page.mouse.move(x + dx, y)
+    page.mouse.up()
+
+
+def _width(locator: Locator) -> int:
+    """要素の描いた幅（px）を返却する。"""
+    box = locator.bounding_box()
+    assert box is not None
+    return round(box["width"])
+
+
+def _widths(page: Page) -> tuple[int, int]:
+    """コメントの一覧と詳細パネルの幅の区切りの値を返却する。"""
+    left = page.get_by_role("separator", name="コメントの一覧の幅").get_attribute("aria-valuenow")
+    detail = page.get_by_role("separator", name="詳細パネルの幅").get_attribute("aria-valuenow")
+    assert left is not None
+    assert detail is not None
+    return int(left), int(detail)
+
+
+def _assert_widths(page: Page, left: int, detail: int) -> None:
+    """コメントの一覧と詳細パネルの幅の区切りの値と、詳細パネルの描いた幅を確認する。"""
+    expect(page.get_by_role("separator", name="コメントの一覧の幅")).to_have_attribute("aria-valuenow", str(left), timeout=UPDATE_TIMEOUT_MS)
+    expect(page.get_by_role("separator", name="詳細パネルの幅")).to_have_attribute("aria-valuenow", str(detail))
+    assert _width(page.get_by_role("complementary", name="詳細")) == detail
+
+
+def test_normal_when_panel_width_reopened(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """左のパネルと詳細パネルの幅を、再読み込みと同じブラウザの別のタブで開き直した後も保ち、ローカルルールのペインも同じ幅で開く（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    search = "?tab=decisions&id=D-1&panel=comments"
+    page.set_viewport_size(WIDTH_VIEWPORT)
+    open_spa(page, served.data["url"], search)
+    _assert_widths(page, 384, 640)
+    # 実行（左のパネルを広げ、コメントの一覧を閉じてから詳細パネルを狭め、コメントの一覧を開いて再読み込みする）
+    _drag(page, page.get_by_role("separator", name="コメントの一覧の幅"), 16)
+    open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
+    _drag(page, page.get_by_role("separator", name="詳細パネルの幅"), 40)
+    open_spa(page, served.data["url"], search)
+    left, detail = _widths(page)
+    assert left > 384
+    assert detail < 640
+    page.reload()
+    # 検証
+    _assert_widths(page, left, detail)
+    # 実行（同じブラウザの別のタブで同じワークスペースを開く）
+    other = page.context.new_page()
+    other.set_viewport_size(WIDTH_VIEWPORT)
+    open_spa(other, served.data["url"], search)
+    # 検証
+    _assert_widths(other, left, detail)
+    # 実行（ローカルルールを開き、再読み込みする）
+    other.locator(RULE_BUTTON).click()
+    pane = other.get_by_role("complementary", name=RULE_PANE_NAME)
+    # 検証
+    expect(pane).to_be_visible()
+    assert _width(pane) == detail
+    other.reload()
+    expect(pane).to_be_visible()
+    assert _width(pane) == detail
+    other.close()
+    # 実行（幅 700px で再読み込みする）
+    page.set_viewport_size({"width": 700, "height": 800})
+    page.reload()
+    # 検証（画面いっぱいに重なる）
+    expect(page.get_by_role("complementary", name="詳細")).to_be_visible()
+    assert _width(page.get_by_role("complementary", name="詳細")) == 700
+    # 実行・検証（幅 1280px に戻すと、残した幅で開く）
+    page.set_viewport_size(WIDTH_VIEWPORT)
+    page.reload()
+    _assert_widths(page, left, detail)
+
+
+def test_normal_when_choice_in_diff(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """差分の表示の間も、今の状態で「選択」のトグルを出し、今の案だけを選べる（正常系）。"""
+    # 準備（V-1 の時点で決定済みの案 A・B・C、今は要見直しで案 C を削除した D-1 と、決定済みの D-2）
+    three = [{"key": "A", "content": "分ける"}, {"key": "B", "content": "まとめる"}, {"key": "C", "content": "やめる"}]
+    adopted = [{**three[0], "adopted": True}, *three[1:]]
+    root = make_workspace(make_item("D-1", status="未決定", options=three), make_item("D-2", status="未決定", options=three[:2]))
+    workspace = str(root)
+    for target, options in (("D-1", adopted), ("D-2", adopted[:2])):
+        decided = write_tool(call_tool, "update", workspace=workspace, id=target, item={"status": "決定済み", "answer": "分ける", "reason": "読みやすい", "options": options})
+        assert decided.is_error is False, decided.text
+    committed = call_tool("commit", workspace=workspace, summary="決める")
+    assert committed.is_error is False, committed.text
+    reopened = write_tool(call_tool, "update", workspace=workspace, id="D-1", item={"status": "要見直し", "options": three[:2]})
+    assert reopened.is_error is False, reopened.text
+    served = call_tool("preview_url", workspace=workspace)
+    assert served.data is not None
+    # 実行
+    open_spa(page, served.data["url"], "?tab=decisions&id=D-1&diff=V-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 検証（今の案 A・B だけに「選択」があり、削除した C には無く、差分を出したまま）
+    expect(panel.get_by_role("button", name="案 A を選ぶ")).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
+    expect(panel.get_by_role("button", name="案 B を選ぶ")).to_be_visible()
+    expect(panel.get_by_role("button", name="案 C を選ぶ")).to_have_count(0)
+    expect(panel.get_by_text("やめる")).to_be_visible()
+    # 実行
+    panel.get_by_role("button", name="案 A を選ぶ").click()
+    # 検証
+    expect(panel.get_by_role("button", name="案 A を選んでいます（未送信）")).to_be_visible()
+    items = _workspace_yaml(root, "comments.yaml")["items"]
+    assert [(item["target"], item["choice"]) for item in items] == [("D-1", {"key": "A"})]
+    expect(page).to_have_url(re.compile(r"diff=V-1"))
+    # 実行（今決定済みの D-2 を開く）
+    open_spa(page, served.data["url"], "?tab=decisions&id=D-2&diff=V-1")
+    # 検証
+    expect(page.get_by_role("complementary", name="詳細").get_by_text("分ける").first).to_be_visible()
+    expect(page.get_by_role("complementary", name="詳細").get_by_role("button", name=re.compile(r"^案 . を選"))).to_have_count(0)
+
+
+def test_normal_when_local_rule_in_trail(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """ローカルルールを開いた回を詳細の履歴に積み、「← →」とブラウザの戻る・進むで項目と行き来する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
+    detail = page.get_by_role("complementary", name="詳細")
+    expect(detail).to_be_visible()
+    before = _history_length(page)
+    # 実行（トップバーのローカルルールを押す）
+    page.locator(RULE_BUTTON).click()
+    pane = page.get_by_role("complementary", name=RULE_PANE_NAME)
+    # 検証
+    expect(pane).to_be_visible()
+    expect(page).to_have_url(re.compile(r"rule=1"))
+    expect(page).not_to_have_url(re.compile(r"[?&]id="))
+    assert _history_length(page) == before + 1
+    expect(pane.get_by_role("button", name="前の項目へ戻る")).not_to_have_attribute("aria-disabled", "true")
+    expect(pane.get_by_role("button", name="次の項目へ進む")).to_have_attribute("aria-disabled", "true")
+    # 実行（前の項目へ戻る）
+    pane.get_by_role("button", name="前の項目へ戻る").click()
+    # 検証
+    expect(detail).to_be_visible()
+    expect(page).to_have_url(re.compile(r"id=D-1"))
+    expect(page).not_to_have_url(re.compile(r"rule="))
+    expect(detail.get_by_role("button", name="次の項目へ進む")).not_to_have_attribute("aria-disabled", "true")
+    # 実行（次の項目へ進む）
+    detail.get_by_role("button", name="次の項目へ進む").click()
+    # 検証
+    expect(pane).to_be_visible()
+    expect(page).to_have_url(re.compile(r"rule=1"))
+    # 実行（ブラウザの戻る）
+    page.go_back()
+    # 検証
+    expect(detail).to_be_visible()
+    expect(page).to_have_url(re.compile(r"id=D-1"))
+    # 実行（進んでペインを閉じる）
+    page.go_forward()
+    expect(pane).to_be_visible()
+    length = _history_length(page)
+    pane.get_by_role("button", name="ローカルルールを閉じる").click()
+    # 検証
+    expect(pane).to_have_count(0)
+    expect(page).not_to_have_url(re.compile(r"rule="))
+    assert _history_length(page) == length
+
+
+def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """ローカルルールの本文の選んだ箇所へコメントを溜め、コメントの一覧の「CLAUDE.md」からペインを開く（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    open_spa(page, served.data["url"], "?rule=1")
+    pane = page.get_by_role("complementary", name=RULE_PANE_NAME)
+    expect(pane.locator(".md")).to_contain_text("出典を書く")
+    # 実行（本文の「出典を書く」を選んでコメントし、レビューに追加）
+    press_comment_add(pane, lambda: page.evaluate(SELECT_TEXT_JS, "出典を書く"))
+    field = pane.get_by_role("textbox", name="CLAUDE.md へのコメント")
+    field.fill("出典の書き方も決める")
+    field.press("Control+Enter")
+    # 検証
+    expect(pane.locator(".md mark.mdmark-comment-mark")).to_have_text("出典を書く")
+    items = _workspace_yaml(root, "comments.yaml")["items"]
+    assert [(item["target"], item["loc"]["quote"]) for item in items] == [("local-rule", "出典を書く")]
+    pane.get_by_role("button", name="コメント（1 件）").click()
+    expect(pane.locator("li[data-comment]")).to_have_count(1)
+    # 実行（ペインを閉じ、コメントの一覧のレビュー中の行の「CLAUDE.md」を押す）
+    pane.get_by_role("button", name="ローカルルールを閉じる").click()
+    expect(pane).to_have_count(0)
+    page.locator(COMMENTS_BUTTON).click()
+    page.wait_for_url("**panel=comments**")
+    page.get_by_role("dialog", name="コメント").get_by_role("button", name="レビュー中の書き込みを確かめる（1 件）").click()
+    before = _history_length(page)
+    page.get_by_role("button", name=re.compile(r"CLAUDE\.md")).first.click()
+    # 検証
+    expect(pane).to_be_visible()
+    expect(page).to_have_url(re.compile(r"rule=1"))
+    assert _history_length(page) == before + 1

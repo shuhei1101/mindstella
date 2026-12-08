@@ -27,7 +27,7 @@ _FITS_JS = "(e) => e.scrollWidth <= e.clientWidth + 1"
 
 
 def narrow_left_panel(page: Page) -> None:
-    """そのタブに残す左のパネルの幅を下限にして、開き直す。"""
+    """端末に残す左のパネルの幅を下限にして、開き直す。"""
     page.evaluate(f"localStorage.setItem({_LEFT_WIDTH_KEY_JS}, '{LEFT_PANEL_MIN_PX}')")
     page.reload()
 

@@ -351,3 +351,13 @@ def test_many(open_story: OpenStory) -> None:
     # 検証
     expect(page.locator(ROW)).to_have_count(MANY_ROWS)
     assert page.evaluate(NO_PAGE_SCROLL_JS)
+
+
+def test_to_local_rule(open_story: OpenStory) -> None:
+    """ローカルルール（CLAUDE.md）へ向けたスレッド。2 行目の向けた先に「CLAUDE.md」を出す（正常系）。"""
+    # 準備・実行
+    page = open_story("comments-threadrow--to-local-rule")
+    # 検証
+    assert page.inner_text(f"{LINE2} [data-part=target]") == "CLAUDE.md"
+    assert page.inner_text(TITLE) == "CLAUDE.md の資料の決まりに出典の書き方を足す相談"
+    assert page.evaluate(NO_PAGE_SCROLL_JS) is True
