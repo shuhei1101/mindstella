@@ -1264,7 +1264,7 @@ functions:
     usecase: 外部のアプリから起動する
     scope: public
     summary: claude-balancer が無い端末で、起動するアカウントの `.claude.json` の `projects.{フォルダ}` の 3 つのキーを `true` にする
-    description: ロックの取り方と、シンボリックリンクの扱いは claude-balancer の [作業フォルダの信頼設定](id:MOD-275-37#functions[mark_project_trusted]) と同じにする。claude-balancer と違い、`.claude.json` が無いときもロックを取る前に 502 にする
+    description: ロックの取り方と、シンボリックリンクの扱いは claude-balancer の [作業フォルダの信頼設定](https://github.com/shuhei1101/claude-balancer/blob/develop/docs/module/MOD-275-37.py.yaml)（claude-balancer の MOD-275-37 の `mark_project_trusted`） と同じにする。claude-balancer と違い、`.claude.json` が無いときもロックを取る前に 502 にする
     side_effects: '`.claude.json` の実体を差し替える。`.claude.json.lock` フォルダを作って削除する'
     args:
       - name: account
