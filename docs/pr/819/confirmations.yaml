@@ -1,0 +1,7 @@
+confirmations:
+  - topic: claude-balancer が無い端末で、起動の前に利用者のアカウントの .claude.json へ信頼と取り込みの承認を書き込むか
+    decision: 'A: 起動の前に projects.{ワークスペース} の 3 つのキーを true で書き込む（取り込みの指定の有無によらない）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: c75381848174b381cdb910a5ce1b0f1e3ab0d818
+    thread: https://github.com/shuhei1101/mindstella/pull/819#discussion_r4873730348
