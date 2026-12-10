@@ -8,6 +8,8 @@ python3 ensure_server.py --hook
 python3 ensure_server.py
 # このスクリプトのプラグインのフォルダでユニットを書き直し、待ち受けていても再起動する
 python3 ensure_server.py --restart
+# 起動も再起動もせず、同じコードで（前提の commit を含むコードで）動いているかを判定する
+python3 ensure_server.py --check [--contains {commit} [--repo {フォルダ}]]
 """
 
 from __future__ import annotations
@@ -99,6 +101,16 @@ RESTART_GUIDE = (
 # 待ち受けのポートが使用されているときの案内
 PORT_GUIDE = "環境変数 MINDSTELLA_PORT で別のポートを渡してください"
 
+# commit を含むかを判定できないときの、取り込んでから実行し直す案内
+FETCH_GUIDE = "--repo のクローンで git fetch してから実行し直してください（プラグインのフォルダ名が commit でないインストールは判定できません）"
+
+# 動いているコードが前提の commit を含まないときの、更新してから再起動する案内
+UPDATE_GUIDE = "プラグインを前提の commit を含むバージョンへ更新してから mindstella server restart を実行してください"
+
+# `git merge-base --is-ancestor` の、含む・含まないの終了コード
+GIT_CONTAINED = 0
+GIT_NOT_CONTAINED = 1
+
 # systemd --user が使用できないときの案内
 SYSTEMD_GUIDE = "常駐サーバーは systemd --user のユニットで動かします。systemd --user が動く端末で使ってください"
 
@@ -114,6 +126,15 @@ class ServerExitedError(Exception):
         super().__init__(f"常駐サーバーが待ち受ける前に落ちました（ユニットの状態 {state}）")
         self.state = state
         self.log_tail = log_tail
+
+
+class CommitCheckError(Exception):
+    """`git merge-base --is-ancestor` が判定できなかった（0・1 以外で終わった、または git を起動できない）。"""
+
+    def __init__(self, message: str, output: list[str]) -> None:
+        """理由と、git の標準エラーの行を持つ。"""
+        super().__init__(message)
+        self.output = output
 
 
 class ServerStartTimeoutError(Exception):
@@ -133,15 +154,27 @@ def main(
     stderr: TextIO | None = None,
     fetch: Callable[[int], Any] | None = None,
     systemctl: Callable[[list[str]], int] | None = None,
+    git: Callable[[list[str], Path], subprocess.CompletedProcess[str]] | None = None,
     log_file: Path | None = None,
 ) -> int:
     """同じコードで待ち受けていれば何もせず、違えば違いと手順を示し、落ちていればユニットを書き込んで起動して待つ。"""
     parser = argparse.ArgumentParser(description="mindstella の常駐サーバーの起動の確認")
-    parser.add_argument("--hook", action="store_true", help="SessionStart のフックからの呼び出し")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--hook", action="store_true", help="SessionStart のフックからの呼び出し")
+    mode.add_argument(
         "--restart", action="store_true", help="待ち受けていてもユニットを書き直して起動し直す"
     )
+    mode.add_argument(
+        "--check", action="store_true", help="起動も再起動もせず、同じコードで動いているかを判定する"
+    )
+    parser.add_argument("--contains", help="--check で、動いているコードが含むべき commit")
+    parser.add_argument("--repo", help="--contains を判定するリポジトリのフォルダ")
     args = parser.parse_args(argv)
+    # 組み合わせの誤り: --contains は --check と、--repo は --contains と一緒にだけ受ける
+    if args.contains is not None and not args.check:
+        parser.error("--contains は --check と一緒に指定してください")
+    if args.repo is not None and args.contains is None:
+        parser.error("--repo は --contains と一緒に指定してください")
     env = os.environ if environ is None else environ
     read_status = fetch_status if fetch is None else fetch
     run = run_systemctl if systemctl is None else systemctl
@@ -152,6 +185,10 @@ def main(
         (sys.stdin if stdin is None else stdin).read()
         out = sys.stdout if stdout is None else stdout
         failure = 0
+    elif args.check:
+        # 判定だけ: 結果を標準出力に出し、不合格は終了コード 1
+        out = sys.stdout if stdout is None else stdout
+        failure = 1
     else:
         # 起動スクリプトからの呼び出し: 案内を標準エラーに出し、失敗は終了コード 1
         out = sys.stderr if stderr is None else stderr
@@ -169,6 +206,19 @@ def main(
             f"{ERROR_PREFIX}MINDSTELLA_PORT の値 {raw_port} は誤りです。1〜65535 の整数を渡してください"
         )
         return failure
+
+    # 判定だけ: 起動も再起動もせず、判定の行を出して終える
+    if args.check:
+        code, lines = check_running(
+            port,
+            plugin_root=PLUGIN_ROOT,
+            contains=args.contains,
+            repo=Path(args.repo) if args.repo else Path.cwd(),
+            fetch=read_status,
+            git=run_git if git is None else git,
+        )
+        say(*lines)
+        return code
 
     status = read_status(port)
     # ポートを別のプロセスが使用している: 起動しても待ち受けられないので起動しない
@@ -315,6 +365,80 @@ def is_outdated(status: dict[str, Any], plugin_root: Path) -> list[tuple[str, st
     if running_root and Path(str(running_root)).name != plugin_root.name:
         differences.append(("plugin", Path(str(running_root)).name, plugin_root.name))
     return differences or None
+
+
+def check_running(
+    port: int,
+    *,
+    plugin_root: Path,
+    contains: str | None,
+    repo: Path,
+    fetch: Callable[[int], Any],
+    git: Callable[[list[str], Path], subprocess.CompletedProcess[str]],
+) -> tuple[int, list[str]]:
+    """起動も再起動もせず、待ち受けているか・同じコードか・指定した commit を含むかを判定し、終了コードと出す行を返却する。"""
+    status = fetch(port)
+    if status is None:
+        return 1, [f"{ERROR_PREFIX}ポート {port} で常駐サーバーが待ち受けていません", RESTART_GUIDE]
+    if status == PORT_IN_USE:
+        return 1, [f"{ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", PORT_GUIDE]
+    differences = is_outdated(status, plugin_root)
+    if differences is not None:
+        return 1, [
+            f"{MESSAGE_PREFIX}常駐サーバーは古いコードで動いています",
+            *[
+                f"  {name}: 動いている {running} / インストールした {installed}"
+                for name, running, installed in differences
+            ],
+            RESTART_GUIDE,
+        ]
+    if contains is not None:
+        # 動いているコードの commit は、読み込んだプラグインのフォルダの末尾の名前
+        running = Path(str(status.get("plugin_root") or "")).name
+        try:
+            contained = is_contained(contains, running, repo, git=git)
+        except CommitCheckError as error:
+            return 1, [
+                f"{ERROR_PREFIX}{contains} を含むかを判定できません（動いているコード {running}）: {error}",
+                *error.output,
+                FETCH_GUIDE,
+            ]
+        if not contained:
+            return 1, [
+                f"{ERROR_PREFIX}常駐サーバーのコード {running} は {contains} を含みません",
+                UPDATE_GUIDE,
+            ]
+    return 0, [
+        f"{MESSAGE_PREFIX}常駐サーバーはインストールしたプラグインと同じコード（{plugin_root.name}）で動いています"
+    ]
+
+
+def is_contained(
+    commit: str,
+    running: str,
+    repo: Path,
+    *,
+    git: Callable[[list[str], Path], subprocess.CompletedProcess[str]] | None = None,
+) -> bool:
+    """`git merge-base --is-ancestor {commit} {running}` で、running の commit が commit を含むかを返却する。"""
+    call = run_git if git is None else git
+    try:
+        completed = call(["merge-base", "--is-ancestor", commit, running], repo)
+    except OSError as error:
+        raise CommitCheckError(f"git を起動できません（{error}）", []) from error
+    if completed.returncode == GIT_CONTAINED:
+        return True
+    if completed.returncode == GIT_NOT_CONTAINED:
+        return False
+    output = [line for line in (completed.stderr or "").splitlines() if line.strip()]
+    raise CommitCheckError(f"git が終了コード {completed.returncode} で終わりました", output)
+
+
+def run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+    """`git -C {cwd} {引数}` を子プロセスで呼び、終了コードと出力を返却する（git が無ければ OSError をそのまま送出する）。"""
+    return subprocess.run(
+        ["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False
+    )
 
 
 def unit_text(

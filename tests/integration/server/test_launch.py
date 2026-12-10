@@ -502,3 +502,43 @@ def test_error_when_session_not_created(world: LaunchWorld) -> None:
     assert "借りられるアカウントがありません" in result.stderr
     assert "画面: http://" in result.stderr
     assert world.sandbox.sessions() == []
+
+
+def test_normal_when_server_check(world: LaunchWorld) -> None:
+    """server check は installPath の ensure_server.py を --check で呼び、tmux を確かめずに合格と終了コードをそのまま返却する（正常系）。"""
+    # 準備
+    started = world.launch("server", "restart")
+    assert started.returncode == 0, started.stderr
+    world.sandbox.remove_tool("tmux")
+    before = world.systemctl.calls()
+    # 実行
+    result = world.launch("server", "check")
+    # 検証
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (
+        f"常駐サーバーはインストールしたプラグインと同じコード（{PLUGIN_DIR.name}）で動いています"
+        in result.stdout
+    )
+    assert world.systemctl.calls() == before
+    assert "tmux" not in result.stderr
+
+
+def test_error_when_server_check_failed(
+    world: LaunchWorld, serve_fake_status: ServeFakeStatus
+) -> None:
+    """server check は、--check が不合格ならその出力をそのまま出して終了コード 1 で終わる（異常系）。"""
+    # 準備
+    status = {
+        "name": "mindstella",
+        "version": plugin_version(),
+        "plugin_root": f"/other/plugins/cache/mindstella/{PLUGIN_DIR.name}-old",
+    }
+    serve_fake_status(world.sandbox.port, 200, status)
+    # 実行
+    result = world.launch("server", "check")
+    # 検証
+    assert result.returncode == 1
+    assert f"動いている {PLUGIN_DIR.name}-old / インストールした {PLUGIN_DIR.name}" in result.stdout
+    assert "mindstella server restart" in result.stdout
+    assert not any(call[:1] in (["start"], ["restart"]) for call in world.systemctl.calls())
+    assert read_server_status(world.sandbox.port) == status

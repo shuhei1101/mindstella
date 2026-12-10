@@ -1,0 +1,37 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: changed
+    detail: プラグインのコードが更新されたのに常駐サーバーが旧コードで動いているときに、反映作業の疎通確認がそれを判定して止まり、実行者が再起動してから進めるようにする（自動で再起動する仕組みは作らない）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 起動スクリプトが常駐サーバーの起動の確認を呼ぶため、起動の確認の変更が壊しうる
+    depends_on: []
+docs:
+  - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
+    new: false
+    change: 常駐サーバーがインストールしたプラグインと同じコードで動いているかを、終了コードで確認する手順を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T21:20:31.660125+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 常駐サーバーのコードのバージョンを確認する引数・終了コードを、起動スクリプトの server のサブコマンドのセクションへ追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T21:20:31.660125+00:00'
+scope_out:
+  - item: server restart の後に、待ち受けているサーバーが今のバージョンかを確認して成功・失敗を判定すること
+    reason: 起動し直しの成功の判定は別の事象で、同じ内容の open の Issue がある
+    plan: '#546'
+  - item: '#827 の反映作業『本物のclaude-balancerで取り込みの確認』の疎通確認.py の修正'
+    reason: '#827 はマージ済みで、その作業は常駐サーバーを起動し直して done になっている。今後の反映作業はこの作業 PR で用意する確認を呼ぶ'
+    plan: none
+  - item: AI Monitor のテンプレート『PRドキュメント/反映作業スクリプト』へ、疎通確認で常駐サーバーが前提の commit を含むコードで動いているかを確認する決まりを追加すること
+    reason: 別のリポジトリ（shuhei1101/ai-monitor）の変更で、中身はこの作業 PR で決定する確認の方法（引数・終了コード）を前提にする
+    plan: shuhei1101/ai-monitor#3966
+  - item: 起動のコマンドの結合テスト test_normal_when_another_account の fail の修正
+    reason: '#819 で入った .claude.json の確認にテストの準備が合っていない既存の不具合（develop でも fail する）で、今回の要望に含まれない'
+    plan: '#833'
