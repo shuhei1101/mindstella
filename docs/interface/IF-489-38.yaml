@@ -207,7 +207,158 @@ flows:
       - 常駐サーバーが起動しておらず、ユニットのファイルが書かれていない
       - '`--hook` を付けずに同じ状態で呼ぶと、終了コード 1 で、標準エラーに同じ案内がある'
     test: test_error_when_systemd_unavailable
-lead: Claude Code が会話を始めるたびと起動スクリプトが Claude Code を立ち上げる前に、mindstella の常駐サーバーが待ち受けているかを確かめ、落ちていれば起動する。
+  - name: 正常系（判定だけをする）
+    summary: '`--check` は、同じコードの常駐サーバーが待ち受けていれば、起動せずに合格を出して終了コード 0 で終わる'
+    setup:
+      - name: Mock
+        description: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`・`version` がプラグインと同じ・`plugin_root` の末尾のフォルダ名がプラグインのフォルダと同じ JSON を返す HTTP のサーバーを先に待ち受ける。`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く
+      - name: 前提の commit
+        description: テストの一時フォルダに作った Git のリポジトリで、commit A の後に commit B を作る。プラグインのフォルダの末尾の名前を commit B の SHA にする
+        notes: '`--contains {commit A} --repo {リポジトリ}` を指定する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as ensure_server.py --check
+        participant SV as 常駐サーバー
+        participant GIT as git
+
+        クライアント->>IF: --check --contains {commit A} --repo {リポジトリ}
+        IF-->>SV: GET /_admin/status
+        SV-->>IF: name mindstella、同じバージョン、同じフォルダ
+        IF-->>GIT: merge-base --is-ancestor {commit A} {commit B}
+        GIT-->>IF: 終了コード 0
+        IF-->>クライアント: 合格の 1 行、終了コード 0
+      ```
+    expected:
+      - 終了コードが 0 で、標準出力に合格した旨の行がある
+      - 偽の `systemctl` が何も受けておらず、ユニットのファイルが書かれていない
+      - 先に待ち受けていた HTTP のサーバーが、そのまま待ち受けている
+    test: test_normal_when_checked
+  - name: 異常系（判定だけ・待ち受けていない・ServerNotRunningError）
+    summary: '`--check` は、待ち受けているプロセスが無ければ起動せずに終了コード 1 で終わる'
+    setup:
+      - name: Mock
+        description: '`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く'
+      - name: 待ち受けのポート
+        description: テストごとに選んだ空きポートを `MINDSTELLA_PORT` で渡す（待ち受けているプロセスが無い）
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as ensure_server.py --check
+        participant SV as 常駐サーバー
+
+        クライアント->>IF: --check
+        IF-->>SV: GET /_admin/status
+        SV-->>IF: 接続を拒む
+        IF-->>クライアント: 待ち受けていないポートと起動の手順、終了コード 1
+      ```
+    expected:
+      - 終了コードが 1
+      - 標準出力に `MINDSTELLA_PORT` のポートと `mindstella server restart` がある
+      - 偽の `systemctl` が何も受けておらず、ポートで待ち受けているプロセスが無い
+    test: test_error_when_checked_not_running
+  - name: 異常系（判定だけ・ポートが使われている・PortInUseError）
+    summary: '`--check` は、ポートを mindstella でないプロセスが使っていれば終了コード 1 で終わる'
+    setup:
+      - name: Mock
+        description: テストが `MINDSTELLA_PORT` のポートを先に待ち受け、`GET /_admin/status` に 404 を返す。`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as ensure_server.py --check
+        participant SV as ポートを使っているプロセス
+
+        クライアント->>IF: --check
+        IF-->>SV: GET /_admin/status
+        SV-->>IF: 404
+        IF-->>クライアント: 使われているポートと MINDSTELLA_PORT の案内、終了コード 1
+      ```
+    expected:
+      - 終了コードが 1
+      - 標準出力に使われているポートの番号と `MINDSTELLA_PORT` で別のポートを渡す案内がある
+      - 偽の `systemctl` が何も受けておらず、ポートを先に待ち受けていた側がそのまま待ち受けている
+    test: test_error_when_checked_port_in_use
+  - name: 異常系（判定だけ・古いコードが待ち受けている・OutdatedServerError）
+    summary: '`--check` は、待ち受けている常駐サーバーのフォルダかバージョンが違えば、再起動せずに違いと手順を出して終了コード 1 で終わる'
+    setup:
+      - name: Mock
+        description: テストが `MINDSTELLA_PORT` で、`GET /_admin/status` に `name` が `mindstella`・`version` がプラグインと同じ・`plugin_root` の末尾のフォルダ名がプラグインのフォルダと違う JSON を返す HTTP のサーバーを先に待ち受ける。`PATH` の先頭に、受けた引数を記録する偽の `systemctl` を置く
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as ensure_server.py --check
+        participant SV as 常駐サーバー（古い）
+
+        クライアント->>IF: --check
+        IF-->>SV: GET /_admin/status
+        SV-->>IF: 同じバージョン、違うフォルダ
+        IF-->>クライアント: 違う組と再起動の手順、終了コード 1
+      ```
+    expected:
+      - 終了コードが 1
+      - 標準出力に 2 つのフォルダの名前と `mindstella server restart` がある
+      - 偽の `systemctl` が何も受けておらず、先に待ち受けていた HTTP のサーバーがそのまま待ち受けている
+    test: test_error_when_checked_outdated
+  - name: 異常系（判定だけ・前提の commit を含まない・CommitNotContainedError）
+    summary: '`--check --contains` は、動いているコードの commit が指定した commit を含まなければ終了コード 1 で終わる'
+    setup:
+      - name: Mock
+        description: 正常系（判定だけをする）と同じ HTTP のサーバーと偽の `systemctl`
+      - name: 前提の commit
+        description: テストの一時フォルダに作った Git のリポジトリで、commit A の後に commit B を作る。プラグインのフォルダの末尾の名前を commit A の SHA にする
+        notes: '`--contains {commit B} --repo {リポジトリ}` を指定する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as ensure_server.py --check
+        participant SV as 常駐サーバー
+        participant GIT as git
+
+        クライアント->>IF: --check --contains {commit B} --repo {リポジトリ}
+        IF-->>SV: GET /_admin/status
+        SV-->>IF: 同じバージョン、同じフォルダ（commit A）
+        IF-->>GIT: merge-base --is-ancestor {commit B} {commit A}
+        GIT-->>IF: 終了コード 1
+        IF-->>クライアント: 指定した commit・動いている commit と手順、終了コード 1
+      ```
+    expected:
+      - 終了コードが 1
+      - 標準出力に commit B と commit A の SHA と `mindstella server restart` がある
+      - 偽の `systemctl` が何も受けていない
+    test: test_error_when_checked_commit_not_contained
+  - name: 異常系（判定だけ・commit を解決できない・CommitCheckError）
+    summary: '`--check --contains` は、動いているコードの commit をリポジトリで解決できなければ終了コード 1 で終わる'
+    setup:
+      - name: Mock
+        description: 正常系（判定だけをする）と同じ HTTP のサーバーと偽の `systemctl`
+      - name: 前提の commit
+        description: テストの一時フォルダに作った Git のリポジトリの commit A。プラグインのフォルダの末尾の名前を commit でない名前（`0.12.1`）にする
+        notes: '`--contains {commit A} --repo {リポジトリ}` を指定する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as ensure_server.py --check
+        participant SV as 常駐サーバー
+        participant GIT as git
+
+        クライアント->>IF: --check --contains {commit A} --repo {リポジトリ}
+        IF-->>SV: GET /_admin/status
+        SV-->>IF: 同じバージョン、同じフォルダ（0.12.1）
+        IF-->>GIT: merge-base --is-ancestor {commit A} 0.12.1
+        GIT-->>IF: 終了コード 128
+        IF-->>クライアント: 解決できなかった値と git の出力、終了コード 1
+      ```
+    expected:
+      - 終了コードが 1
+      - 標準出力に `0.12.1` と `git` の出力がある
+    test: test_error_when_checked_commit_unresolved
+lead: Claude Code が会話を始めるたびと起動スクリプトが Claude Code を立ち上げる前に、mindstella の常駐サーバーが待ち受けているかを確かめ、落ちていれば起動する。`--check` では起動せず、常駐サーバーが前提の変更を含むコードで動いているかを終了コードで返却する。
 idempotent: true
 side_effects: 常駐サーバーが落ちていれば、ユニットのファイル `mindstella.service` を書いて（内容が同じなら書かない）`systemctl --user daemon-reload` と `systemctl --user start mindstella.service` を呼ぶ。常駐サーバーの出力はユニットが `~/.mindmap/server.log` に追記する。systemd --user が使えない端末では起動しない。ワークスペースは書かない
 request:
@@ -235,6 +386,28 @@ request:
     default: '`~/.mindmap/venv`（『依存の確認』の `venv` の既定）'
     location: argument
     description: 環境変数。常駐サーバーを動かす仮想環境のフォルダ
+  - name: --check
+    type: bool
+    required: false
+    default: なし（待ち受けを確かめ、落ちていれば起動する）
+    location: argument
+    description: 起動のコマンドの `mindstella server check` からの呼び出し。起動も再起動もせず、常駐サーバーがこのスクリプトのプラグインと同じコードで動いているか（`--contains` があればその commit を含むか）を判定し、結果を標準出力に出して終了コードで返却する
+    constraints: '`--hook`・`--restart` と同時に指定できない（引数の誤りで終了コード 2）'
+  - name: --contains
+    type: str
+    required: false
+    default: なし（commit を含むかを判定しない）
+    location: argument
+    description: '`--check` で、待ち受けている常駐サーバーのコードが含んでいなければならない commit。反映作業が前提にする変更の commit を指定する'
+    constraints: '`--check` と一緒にだけ指定できる。`git rev-parse` で解決できる commit の名前'
+    example: '565853980825'
+  - name: --repo
+    type: str
+    required: false
+    default: なし（今の作業フォルダ）
+    location: argument
+    description: '`--contains` を判定する Git のリポジトリのフォルダ。mindstella のクローンか worktree'
+    constraints: '`--contains` と一緒にだけ指定できる'
 exceptions:
   - name: なし（正常終了）
     condition: 常駐サーバーが待ち受けていたか、起動して待ち受けた（古いコードのときを含む）
@@ -251,7 +424,22 @@ exceptions:
   - name: SystemdUnavailableError
     condition: '`systemctl --user show-environment` が終了コード 0 でない（macOS・systemd を有効にしていない WSL）'
     notes: '`--hook` では終了コード 0、無ければ 1。systemd --user が要ることを示し、起動しない'
-error_format: '`[mindstella] エラー: {内容}` の行を出し、そろえるコマンド・案内があれば次の行に出す。`--hook` では標準出力、無ければ標準エラーに出す'
+  - name: なし（判定に合格）
+    condition: '`--check` で、常駐サーバーがこのスクリプトのプラグインと同じバージョン・同じフォルダの末尾の名前で動き、`--contains` があればその commit を含む'
+    notes: 終了コード 0。標準出力に合格した旨の 1 行を出す
+  - name: ServerNotRunningError
+    condition: '`--check` で、ポートで待ち受けているプロセスが無い'
+    notes: 終了コード 1。標準出力に待ち受けていないポートと、起動の手順（`mindstella server restart`）を出す。起動しない
+  - name: OutdatedServerError
+    condition: '`--check` で、待ち受けている常駐サーバーのバージョンかプラグインのフォルダの末尾の名前が、このスクリプトのプラグインと違う'
+    notes: 終了コード 1。標準出力に違う組（動いている / インストールした）と `mindstella server restart` の手順を出す。再起動しない
+  - name: CommitNotContainedError
+    condition: '`--check --contains` で、待ち受けている常駐サーバーのプラグインのフォルダの末尾の名前の commit が、指定した commit を含まない'
+    notes: 終了コード 1。標準出力に指定した commit・動いているコードの commit と、プラグインを更新してから `mindstella server restart` を実行する手順を出す
+  - name: CommitCheckError
+    condition: '`--check --contains` で、`--repo` が Git のリポジトリでない、または指定した commit か動いているコードの commit を解決できない（プラグインのフォルダの末尾の名前が commit でない）'
+    notes: 終了コード 1。標準出力に解決できなかった値と `git` の出力を出す
+error_format: '`[mindstella] エラー: {内容}` の行を出し、そろえるコマンド・案内があれば次の行に出す。`--hook`・`--check` では標準出力、無ければ標準エラーに出す'
 constraints:
   - item: 契機
     constraint: プラグインの `hooks/hooks.json` の `SessionStart`（`matcher` なし）。既存の `reset_unread.py` の呼び出しと並べて置く
@@ -276,6 +464,12 @@ constraints:
   - item: 再起動（--restart）
     constraint: 待ち受けているかを確かめず、ユニットのファイルを書き直し（このスクリプトのプラグインのフォルダと、呼び出し元の環境の `Environment=`）、`daemon-reload` してから `systemctl --user restart mindstella.service` を呼ぶ。その後は「起動を待つ上限」と同じに待つ
     notes: 起動のコマンドは `installPath` の `ensure_server.py` を `--restart` で呼ぶので、古いコードの常駐サーバーは、比べる値（`installPath` の末尾のフォルダ名）と同じフォルダのコードに替わる
+  - item: 判定だけをする（--check）
+    constraint: 待ち受けているかの判定と更新前のコードの判別方法は既定の呼び出しと同じ。起動も再起動もユニットのファイルの書き込みもしない。判定の順は、待ち受け（落ちている → ServerNotRunningError、別のプロセス → PortInUseError）→ 更新前のコード（OutdatedServerError）→ `--contains` の commit（CommitNotContainedError・CommitCheckError）。結果は標準出力へ出し、合格は終了コード 0、どの不合格も 1
+    notes: 反映作業の疎通確認が終了コードで止め、出力をそのまま `failed` の理由にする。依存の確認をしないので、仮想環境が無くても判定できる
+  - item: commit を含むかの判定
+    constraint: 動いているコードの commit は、`GET /_admin/status` の `plugin_root` の末尾のフォルダ名とする。`git -C {--repo} merge-base --is-ancestor {--contains} {動いているコードの commit}` の終了コードが 0 なら含む、1 なら含まない、それ以外は CommitCheckError にする
+    notes: マーケットプレースから入れたプラグインのフォルダは commit の SHA の名前になる。ローカルのフォルダから入れたプラグインはバージョンの名前になり、CommitCheckError で判定できないことを示す
 refs:
   - IF-489-1#
   - IF-489-37#
