@@ -31,6 +31,15 @@ SERVER_NAME = "mindstella"
 # 呼び出し元の環境から除外する、ユニットの配置先・状態のフォルダ・mindstella の設定の環境変数
 ISOLATED_PREFIXES = ("XDG_", "MINDSTELLA_", "PROJECT_INDEX_PORT")
 
+# 起動スクリプトの再起動の手順（判定の不合格の出力に含まれる）
+RESTART_COMMAND = "mindstella server restart"
+
+# 判定に合格したときの行の一部
+CHECK_PASSED = "常駐サーバーはインストールしたプラグインと同じコード"
+
+# 判定する commit の代わりに、commit でない名前のプラグインのフォルダ
+NOT_COMMIT_NAME = "0.12.1"
+
 
 @pytest.fixture
 def home(tmp_path: Path) -> Path:
@@ -97,6 +106,43 @@ def _server_pids(port: int) -> list[int]:
 def _changes(fake_systemctl: FakeSystemctl) -> list[list[str]]:
     """systemctl の Mock が受けた引数のうち、状態を読み込むだけの is-active を除いたもの。"""
     return [call for call in fake_systemctl.calls() if call[:1] != ["is-active"]]
+
+
+def _check_path(fake_systemctl: FakeSystemctl) -> str:
+    """判定で git を呼べるように、systemctl の Mock のフォルダの後ろに git のフォルダを並べた `PATH`。"""
+    git = shutil.which("git")
+    assert git is not None
+    return f"{fake_systemctl.bin_dir}:{Path(git).parent}"
+
+
+def _make_commits(folder: Path) -> tuple[str, str]:
+    """一時のリポジトリに commit A と、その後の commit B を作り、2 つの SHA を返却する。"""
+    folder.mkdir()
+    git = ["git", "-C", str(folder), "-c", "user.name=test", "-c", "user.email=test@example.test"]
+    subprocess.run([*git, "init", "--quiet"], check=True)
+    shas = []
+    for message in ("A", "B"):
+        subprocess.run([*git, "commit", "--quiet", "--allow-empty", "-m", message], check=True)
+        head = subprocess.run(
+            [*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+        )
+        shas.append(head.stdout.strip())
+    return shas[0], shas[1]
+
+
+def _plugin_named(tmp_path: Path, name: str) -> Path:
+    """末尾のフォルダ名が name のプラグインのフォルダを複製し、その起動の確認のスクリプトを返却する。"""
+    plugin = copy_plugin(tmp_path / "plugins" / name)
+    return plugin / "skills" / "mindmap" / "scripts" / "ensure_server.py"
+
+
+def _running_status(folder_name: str) -> dict[str, str]:
+    """末尾のフォルダ名が folder_name のプラグインで、同じバージョンの常駐サーバーが返却する状態。"""
+    return {
+        "name": SERVER_NAME,
+        "version": plugin_version(),
+        "plugin_root": f"/other/plugins/cache/mindstella/{folder_name}",
+    }
 
 
 def _unit(home: Path) -> Path:
@@ -294,3 +340,153 @@ def test_error_when_systemd_unavailable(
     assert "systemd --user" in launched.stderr
     assert not _unit(home).exists()
     assert is_listening(resident_port) is False
+
+
+def test_normal_when_checked(
+    tmp_path: Path,
+    home: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: object,
+    serve_fake_status: ServeFakeStatus,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """--check は、同じコードの常駐サーバーが待ち受けていれば、起動せずに合格を出して終了コード 0 で終わる（正常系）。"""
+    # 準備
+    repo = tmp_path / "repo"
+    commit_a, commit_b = _make_commits(repo)
+    script = _plugin_named(tmp_path, commit_b)
+    status = _running_status(commit_b)
+    serve_fake_status(resident_port, 200, status)
+    # 実行
+    completed = run_ensure(
+        ready_venv,
+        hook=False,
+        args=("--check", "--contains", commit_a, "--repo", str(repo)),
+        script=script,
+        path=_check_path(fake_systemctl),
+    )
+    # 検証
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert CHECK_PASSED in completed.stdout
+    assert fake_systemctl.calls() == []
+    assert not _unit(home).exists()
+    assert read_server_status(resident_port) == status
+
+
+def test_error_when_checked_not_running(
+    ready_venv: Path, resident_port: int, run_ensure: object, fake_systemctl: FakeSystemctl
+) -> None:
+    """--check は、待ち受けているプロセスが無ければ起動せずに終了コード 1 で終わる（異常系）。"""
+    # 実行
+    completed = run_ensure(ready_venv, hook=False, args=("--check",))
+    # 検証
+    assert completed.returncode == 1
+    assert f"ポート {resident_port} で常駐サーバーが待ち受けていません" in completed.stdout
+    assert RESTART_COMMAND in completed.stdout
+    assert fake_systemctl.calls() == []
+    assert is_listening(resident_port) is False
+
+
+def test_error_when_checked_port_in_use(
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: object,
+    serve_fake_status: ServeFakeStatus,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """--check は、ポートを mindstella でないプロセスが使っていれば終了コード 1 で終わる（異常系）。"""
+    # 準備
+    serve_fake_status(resident_port, 404, None)
+    # 実行
+    completed = run_ensure(ready_venv, hook=False, args=("--check",))
+    # 検証
+    assert completed.returncode == 1
+    assert f"ポート {resident_port} は mindstella でないプロセスが使っています" in completed.stdout
+    assert "環境変数 MINDSTELLA_PORT で別のポートを渡してください" in completed.stdout
+    assert fake_systemctl.calls() == []
+    assert is_listening(resident_port) is True
+
+
+def test_error_when_checked_outdated(
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: object,
+    serve_fake_status: ServeFakeStatus,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """--check は、待ち受けている常駐サーバーのフォルダが違えば、再起動せずに違いと手順を出して終了コード 1 で終わる（異常系）。"""
+    # 準備
+    status = _running_status(f"{PLUGIN_DIR.name}-old")
+    serve_fake_status(resident_port, 200, status)
+    # 実行
+    completed = run_ensure(ready_venv, hook=False, args=("--check",))
+    # 検証
+    assert completed.returncode == 1
+    assert (
+        f"動いている {PLUGIN_DIR.name}-old / インストールした {PLUGIN_DIR.name}" in completed.stdout
+    )
+    assert RESTART_COMMAND in completed.stdout
+    assert fake_systemctl.calls() == []
+    assert read_server_status(resident_port) == status
+
+
+def test_error_when_checked_commit_not_contained(
+    tmp_path: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: object,
+    serve_fake_status: ServeFakeStatus,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """--check --contains は、動いているコードの commit が指定した commit を含まなければ終了コード 1 で終わる（異常系）。"""
+    # 準備
+    repo = tmp_path / "repo"
+    commit_a, commit_b = _make_commits(repo)
+    script = _plugin_named(tmp_path, commit_a)
+    serve_fake_status(resident_port, 200, _running_status(commit_a))
+    # 実行
+    completed = run_ensure(
+        ready_venv,
+        hook=False,
+        args=("--check", "--contains", commit_b, "--repo", str(repo)),
+        script=script,
+        path=_check_path(fake_systemctl),
+    )
+    # 検証
+    assert completed.returncode == 1
+    assert f"常駐サーバーのコード {commit_a} は {commit_b} を含みません" in completed.stdout
+    assert RESTART_COMMAND in completed.stdout
+    assert fake_systemctl.calls() == []
+
+
+def test_error_when_checked_commit_unresolved(
+    tmp_path: Path,
+    ready_venv: Path,
+    resident_port: int,
+    run_ensure: object,
+    serve_fake_status: ServeFakeStatus,
+    fake_systemctl: FakeSystemctl,
+) -> None:
+    """--check --contains は、動いているコードの commit をリポジトリで解決できなければ終了コード 1 で終わる（異常系）。"""
+    # 準備
+    repo = tmp_path / "repo"
+    commit_a, _ = _make_commits(repo)
+    script = _plugin_named(tmp_path, NOT_COMMIT_NAME)
+    serve_fake_status(resident_port, 200, _running_status(NOT_COMMIT_NAME))
+    # 実行
+    completed = run_ensure(
+        ready_venv,
+        hook=False,
+        args=("--check", "--contains", commit_a, "--repo", str(repo)),
+        script=script,
+        path=_check_path(fake_systemctl),
+    )
+    # 検証
+    assert completed.returncode == 1
+    assert (
+        f"{commit_a} を含むかを判定できません（動いているコード {NOT_COMMIT_NAME}）"
+        in completed.stdout
+    )
+    assert "fatal:" in completed.stdout
+    assert "git fetch" in completed.stdout
