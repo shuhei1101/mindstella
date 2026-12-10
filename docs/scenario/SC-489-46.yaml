@@ -1424,9 +1424,10 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: ファイル
-        description: ワークスペースの `files/` に、テキスト `files/prompt.txt`（5 行。3 行目に「三行目の指示」）と Markdown `files/section.md`（見出し `## 演出` の下に段落「演出の本文」、見出し `## 素材` の下に段落「素材の本文」）
+        description: 'ワークスペースのテキスト `files/prompt.txt`（5 行。3 行目に「三行目の指示」）と、項目でない Markdown `docs/parts/overview.mark.md`（段落「概要の本文」と、`<!-- include: {"path": "../../files/prompt.txt", "lines": {"from": 3, "to": 3}} -->`）'
+        notes: docs/parts/overview.mark.md の取り込みは入れ子にするため、自分のフォルダからの相対パスで files/ を指す
       - name: 記録
-        description: '資料 A-1。本文の Markdown は見出し `## プロンプト` の下に `<!-- include: {"path": "../files/prompt.txt"} -->`、見出し `## 演出` の下に `<!-- include: {"path": "../files/section.md", "heading": "演出"} -->`、見出し `## 指示` の下に `<!-- include: {"path": "../files/prompt.txt", "lines": {"from": 3, "to": 3}} -->` を持つ'
+        description: '資料 A-2（本文の Markdown は見出し `## 決め方` の下に段落「決め方の本文」、見出し `## 保存先` の下に段落「保存先の本文」）と、資料 A-1。A-1 の本文の Markdown は見出し `## プロンプト` の下に `<!-- include: {"path": "../files/prompt.txt"} -->`、見出し `## 概要` の下に `<!-- include: {"path": "parts/overview.mark.md"} -->`、見出し `## 決め方` の下に `<!-- include: {"path": "A-2.mark.md", "heading": "決め方"} -->` を持つ'
       - name: 配信
         description: 記録を配っているサーバー
     flow: |-
@@ -1439,21 +1440,23 @@ scenarios:
         participant SV as サーバー
 
         U->>P: 資料の画面で A-1 を押す
-        P->>SV: 取り込みのマーカーが指す files/prompt.txt・files/section.md を取得する
+        P->>SV: 取り込みのマーカーが指す files/prompt.txt・docs/parts/overview.mark.md・docs/A-2.mark.md を取得する
+        SV-->>P: ファイルの本文
+        P->>SV: 取り込んだ docs/parts/overview.mark.md の中の取り込みが指す files/prompt.txt を取得する
         SV-->>P: ファイルの本文
         P-->>U: マーカーの場所に取り込み先の本文を描いた A-1 の詳細パネル
       ```
 
       <!-- /map -->
     expected:
-      - 見出し「プロンプト」の下に files/prompt.txt の 5 行がテキストとして出る
-      - 見出し「演出」の下に files/section.md の「演出」の見出しの中の段落「演出の本文」が出て、「素材の本文」は出ない
-      - 見出し「指示」の下に files/prompt.txt の 3 行目「三行目の指示」だけが出る
-      - 本文に記載の警告（「取り込み先が見つかりません」）が出ない
+      - 見出し「プロンプト」の下に files/prompt.txt の 5 行が出る
+      - 見出し「概要」の下に docs/parts/overview.mark.md の段落「概要の本文」と、その中の取り込みの files/prompt.txt の 3 行目「三行目の指示」だけが出る
+      - 見出し「決め方」の下に A-2 の「決め方」の見出しの中の段落「決め方の本文」が出て、「保存先の本文」は出ない
+      - 本文に mdmark の記載の警告が出ない
       - 全画面表示でも同じ本文が出る
     test: test_normal_when_includes_rendered
     notes:
-      取り込み先の範囲: 取り込み先は、資料のファイルのフォルダからの相対パスで指すワークスペースの中のファイルだけ。本文はサーバーが配るワークスペースのファイルから取得する
+      取り込み先の範囲: 取り込み先はワークスペースの中（`docs/`・`files/` の下）のファイルだけ。マーカーのパスはマーカーを記載したファイルのフォルダからの相対パスで解決し、取り込んだファイルの中の取り込み（入れ子）も同じく描画する。取り込み先の本文を取得する経路はインターフェース定義設計で決める
   - name: 異常シナリオ（取り込み先を取得できない）
     setup:
       - name: Mock
