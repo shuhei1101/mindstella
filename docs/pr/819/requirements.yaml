@@ -42,3 +42,6 @@ scope_out:
   - item: claude-balancer の貸与で取り込みを承認済みにする
     reason: claude-balancer のリポジトリの変更
     plan: shuhei1101/claude-balancer#401
+  - item: 結合テスト `tests/integration/server/test_create_workspace.py::test_error_when_host_not_local` が、403 の本文を読み込む途中で `ConnectionResetError` になり、まれに fail する（1 回目の実行で fail し、単独の 3 回と全体の再実行では pass）
+    reason: テストが安定して同じ結果になる決まりから外れる不具合。Host の確認とテストは今回の要望に含まれず、この作業 PR で変えていない
+    plan: to_file
