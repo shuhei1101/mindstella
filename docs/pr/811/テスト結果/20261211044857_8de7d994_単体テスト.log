@@ -1,0 +1,12 @@
+commit: 8de7d994d64b8dc5c0fe60550e307e679adbab68
+### python3 -m pytest tests/unit
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2079 passed, 1 skipped, 5 warnings in 32.08s
+### npx vitest run
+
+ Test Files  139 passed (139)
+      Tests  1016 passed (1016)
+   Start at  04:49:30
+   Duration  39.92s (environment 37%, tests 34%, import 14%, setup 8%, transform 5%, worker 1%)
+
