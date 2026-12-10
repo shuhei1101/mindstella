@@ -45,11 +45,10 @@ status_codes:
     condition: '`Host` が『プレビューの配信』の制約「接続先の確認」に合わない'
     notes: 本文は返さない
   - code: '404'
-    condition: ファイルが無い、フォルダを指す、`docs/`・`files/` の配下の外部（`.mindstella/` とワークスペースの外部を含む）を指す
+    condition: ファイルが無い、フォルダを指す、`docs/`・`files/` の配下の外部（`.mindstella/` とワークスペースの外部を含む）を指す、中身が UTF-8 として読めない（画像・動画など）
+    notes: 理由は `problem+json` の `type` で分ける（無い・範囲の外・テキストでない）。画面は 200 以外を区別せず記載の警告にする
   - code: '413'
     condition: ファイルの大きさが制約「大きさの上限」を超える
-  - code: '415'
-    condition: ファイルの中身が UTF-8 として読めない（画像・動画など）
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語で、ワークスペースの絶対パスを含めない
 constraints:
   - item: 待ち受け
@@ -115,8 +114,8 @@ flows:
       - どの要求もステータスが 404 で、`Content-Type` が `application/problem+json`
       - 本文に `decisions.yaml`・`README.md`・ワークスペースの外部のファイルの中身が無く、フォルダの中の一覧も無い
     test: test_error_when_not_found_or_outside
-  - name: 異常系（テキストでない・415）
-    summary: UTF-8 として読めないファイルは 415 を返却する
+  - name: 異常系（テキストでない・404）
+    summary: UTF-8 として読めないファイルは 404 を返却する
     setup:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
@@ -131,10 +130,10 @@ flows:
         participant IF as GET /w/{workspace}/text/{path}
 
         クライアント->>IF: GET /w/{workspace}/text/files/shot.png
-        IF-->>クライアント: 415、problem+json
+        IF-->>クライアント: 404、problem+json
       ```
     expected:
-      - ステータスが 415 で、`Content-Type` が `application/problem+json`、本文に png の中身が無い
+      - ステータスが 404 で、`Content-Type` が `application/problem+json`、`type` がファイルが無いときと別の値で、本文に png の中身が無い
     test: test_error_when_not_text
   - name: 異常系（大きすぎる・413）
     summary: 大きさの上限を超えるファイルは読まずに 413 を返却する
