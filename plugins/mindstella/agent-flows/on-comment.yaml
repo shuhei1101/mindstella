@@ -1,12 +1,12 @@
 id: mindstella/on-comment
 title: コメントの取り込み
-summary: 保留のタスクを見直し、取り込み待ちのスレッドを 1 件ずつ参照し、利用者が選んだ案を採用し、記録に反映して、返信するかクローズにしてから commit して公開し、最後にその回の報告を 1 件の報告のスレッドにまとめ、手番を返す直前に手番を返す commit をする
+summary: 保留のタスクを見直し、取り込み待ちのスレッドを 1 件ずつ参照し、利用者が選んだ案を採用し、記録に反映して、返信するかクローズにしてから commit して公開し、手番を返す直前に手番を返す commit をする
 condition: 「[mindstella] ユーザーからのコメントが N 件」か「[mindstella] ユーザーからの案の選択が N 件」で始まる入力を受けたとき（入力された文字列そのものは記録に使わない）
 steps:
   - name: 保留のタスクを見直す
     body: |-
       `search_docs` で状態が `保留` のタスクを全て検索し、`reason` の着手できる条件を満たしたものを `進行中` にしてすぐに着手する。
-      状態を変えたら mindstella/record の「記録を書き込む」で書き、この回の書き換えとして「書き換えをまとめる」で `commit` し、「報告のスレッドで報告する」で着手したタスクを報告する。
+      状態を変えたら mindstella/record の「記録を書き込む」で書き、この回の書き換えとして「書き換えをまとめる」で `commit` する。
     calls:
       - {server: project-index, tool: search_docs}
       - {server: project-index, tool: write_docs}
@@ -20,7 +20,7 @@ steps:
   - name: 利用者が選んだ案を取得する
     body: |-
       `user_choices` を呼び、利用者がプレビューで案を選んで送信した検討事項を取得する。
-      取り込み待ちのスレッドも利用者が案を選んだ検討事項も 0 件で、見直しで記録を変えていなければ、何も記録せずに終える。変えていれば、「書き換えをまとめる」・「手番を返す前の確認」・「報告のスレッドで報告する」・「手番を返す」へ進む。
+      取り込み待ちのスレッドも利用者が案を選んだ検討事項も 0 件で、見直しで記録を変えていなければ、何も記録せずに終える。変えていれば、「書き換えをまとめる」・「手番を返す前の確認」・「手番を返す」へ進む。
     calls:
       - {server: mindstella, tool: user_choices}
   - name: 利用者が選んだ案を採用する
@@ -28,7 +28,6 @@ steps:
     body: |-
       検討事項ごとに、利用者が選んだ案（`key`）で `adopt` を呼ぶ。`adopt` が利用者の選択を片付けるため、別に削除しない。
       会話ログには、mindstella/record のとおり、選んだ案を残す。
-      採用した検討事項は、報告のスレッドの反映した回答に並べる。
     calls:
       - {server: mindstella, tool: adopt}
       - {server: project-index, tool: write_docs}
@@ -99,15 +98,6 @@ steps:
       mindstella/record の工程「手番を返す前の確認」のとおり確認する。
     refs:
       - mindstella/record
-  - name: 報告のスレッドで報告する
-    when: この回で会話ログのほかに記録を追加・変更した
-    body: |-
-      その回の報告（追加した検討事項、AI が決めた細部の検討事項、反映した回答、追加・着手したタスク）を、`new_thread` で新規の報告のスレッド 1 件に表で書く（列は ID・タイトル・したこと）。
-      報告を前の回のスレッドに続けて書き込まない。作成した後に、前の回の報告のスレッドを `set_thread_status` でクローズにする。
-      報告のスレッドでも利用者に回答を求めない。利用者はターミナルを見ないため、知らせはスレッドだけで出す。
-    calls:
-      - {server: mindstella, tool: new_thread}
-      - {server: mindstella, tool: set_thread_status}
   - name: オープンのスレッドを取得する
     body: |-
       `threads` を `status: open` で呼び、残っているオープンのスレッドを一覧で参照する。
