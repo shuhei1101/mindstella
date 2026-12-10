@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -340,10 +341,8 @@ def update_folder_trust(account: str | None, folder: Path) -> None:
         _write_trust_keys(path.resolve(), str(folder.resolve()))
     finally:
         # 抜けるときにロックを解く（既に無ければ解けたものとして扱う）
-        try:
+        with contextlib.suppress(FileNotFoundError):
             lock.rmdir()
-        except FileNotFoundError:
-            pass
 
 
 def _acquire_trust_lock(lock: Path, path: Path) -> None:
@@ -362,10 +361,8 @@ def _acquire_trust_lock(lock: Path, path: Path) -> None:
             continue
         # 取り残しのロック: 削除して取り直す
         if stale:
-            try:
+            with contextlib.suppress(FileNotFoundError):
                 lock.rmdir()
-            except FileNotFoundError:
-                pass
             continue
         if time.monotonic() >= deadline:
             raise ApiError(502, "trust", f"{path} のロックを取れません（{lock} が残っています）")
