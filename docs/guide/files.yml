@@ -48,6 +48,7 @@ files:
   tags:
   - topic:プレビュー
   - topic:使い方
+  - action:取り込み
 - path: セットアップ手順-プラグインをインストールする.md
   name: プラグインのインストールの手順
   description: mindstella を初めて使うときに実行する。mindstella を初めて入れる手順を調べるときに読む。
@@ -146,6 +147,7 @@ files:
   - tool:mcp
   - topic:コマンド
   - topic:リファレンス
+  - action:取り込み
 - path: ワークスペースの書式.mark.md
   name: ワークスペースの書式のリファレンス
   description: ワークスペース（1 つの話し合いのフォルダ）のファイル構成と、各 YAML のキーの一覧。ワークスペースのファイル構成と YAML のキーを調べるときに読む。
@@ -155,6 +157,8 @@ files:
   - tool:yaml
   - topic:リファレンス
   - topic:ワークスペース
+  - action:取り込み
+  - tool:mdmark
 - path: 動作環境.mark.md
   name: 動作環境
   description: mindstella を使う端末に要る条件の一覧。mindstella を使う端末に要る条件を調べるときに読む。

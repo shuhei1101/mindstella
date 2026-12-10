@@ -34,11 +34,15 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 資料の取り込みのマーカーが指すワークスペースのファイルの本文がマーカーの場所に描画されることと、変更のマーカーつきの表示でもセクションを折りたためることを追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T17:57:58.481593+00:00'
   - page: docs/library/LIB-489-13.yaml
     new: false
     change: プレビューが mdmark の mount に取り込み先の本文（includes）を指定することと、Mermaid で描く要素をプレビューが作る図の入れ物に絞り mdmark のファイルツリーには触れないことを、使用する範囲に追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T17:57:58.481593+00:00'
   - page: frontend/src/shared/components/markdown-body.stories.tsx
     new: false
     change: 取り込みのマーカーを持つ本文・ファイルツリーを持つ本文・変更のマーカーつきで折りたためる本文のストーリーを追加する
@@ -46,11 +50,15 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 配信の経路の一覧と節に、取り込み先の本文を返却する `GET /text/{path}`（インターフェース定義『ワークスペースのテキストの取得』）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T17:57:58.481593+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 資料の本文から docs/・files/ の下のファイルを mdmark の取り込みのマーカーで取り込めることと、パスの書き方を追記する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T17:57:58.481593+00:00'
 scope_out:
   - item: ワークスペースの外部を指す取り込みのマーカーのパスの本文の取得
     reason: '#817 の要望はワークスペースの中のファイルの本文の描画で、外部のファイルを画面へ配信しない。外部を指すパスは取り込み先が無いときと同じく mdmark の記載の警告にする'

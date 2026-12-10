@@ -68,6 +68,11 @@ catalogs:
             type: string | null
             required: false
             description: 比較元の Markdown。プレビューは本文の差分の「描いた結果」で渡す
+          - name: opts.includes
+            type: Record<string, string>
+            required: false
+            description: '取り込みのマーカー（`<!-- include: {"path": ...} -->`）が指す取り込み先の本文。キーは描く文書のフォルダからの正規化したパス（`#` 以降を含めない。入れ子の取り込み先も同じ表に並べる）。プレビューは、資料の本文のマーカーが指す `docs/`・`files/` のテキストをインターフェース定義『ワークスペースのテキストの取得』で取得して指定する'
+            notes: キーに無い取り込み先と循環した取り込みは、マーカーの場所に記載の警告を出して本文のほかの部分を描く（mdmark の `src/render/includes.ts`）
         returns:
           - name: update
             type: '(markdown: string) => void'
@@ -132,7 +137,7 @@ install: |-
   配信が `latest` を解決した commit の SHA（例は 2026-11-19 の develop）を URL に入れる。プレビューの画面が `import()` で `dist/index.js` を読む。グローバルには入らない
 limitations:
   - item: 図
-    content: 埋め込んだ HTML の範囲の外の mermaid のコードブロックは描かないため、mermaid で描く
+    content: 埋め込んだ HTML の範囲の外の mermaid のコードブロックは描かないため、mermaid で描く。mermaid で描くのは mermaid のコードブロックから作った図の入れ物（`div.mermaid[data-source]`）だけで、mdmark が描いたファイルツリーなど `data-source` を持つほかの要素には触れない
   - item: 行の範囲
     content: '`data-source-line` はブロックの開始行だけを持ち、0 始まり。フェンスのコードは開始行がフェンスの行になる'
   - item: 埋め込んだ HTML の行
