@@ -50,10 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T16:26:42.722439+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-10T16:46:52.109778+00:00'
-    note: プレビューが取り込み先の本文（docs/・files/ の下で、ワークスペースの外部を指さないパス）を取得する経路をインターフェース定義に追加する（外部のパスの拒否をサーバーで判定する）
+    updated_at: '2026-12-10T16:58:23.134854+00:00'
+    note: IF-817-1（ワークスペースのテキストの取得。GET /w/{workspace}/text/{path}。docs/・files/ の配下だけを返却し、外部のパスはサーバーで 404）を追加
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: 判定フローチャート『機能を呼ぶインターフェースの選び方』で、エージェントに指定する手順も新しい機能のインターフェースも増えないため対象外
