@@ -1,0 +1,23 @@
+# 1 回目: test_error_when_host_not_local が 403 の本文の読み込みで ConnectionResetError になり fail（この作業 PR で変えていない Host の確認。単独で 3 回回して全て pass。スコープ外に記載）
+$ pytest tests/integration/server/test_create_workspace.py tests/integration/server/test_create_session.py tests/integration/server/test_restart_session.py tests/integration/server/test_mcp_server.py
+
+FAILED tests/integration/server/test_create_workspace.py::test_error_when_host_not_local
+=================== 1 failed, 53 passed in 141.55s (0:02:21) ===================
+
+# 2 回目（同じコマンド・同じ commit）
+$ pytest tests/integration/server/test_create_workspace.py tests/integration/server/test_create_session.py tests/integration/server/test_restart_session.py tests/integration/server/test_mcp_server.py
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-claude-md-imports
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 54 items
+
+tests/integration/server/test_create_workspace.py .................      [ 31%]
+tests/integration/server/test_create_session.py ...........              [ 51%]
+tests/integration/server/test_restart_session.py ................        [ 81%]
+tests/integration/server/test_mcp_server.py ..........                   [100%]
+
+======================== 54 passed in 142.16s (0:02:22) ========================
+exit=0

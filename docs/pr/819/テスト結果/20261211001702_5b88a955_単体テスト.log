@@ -1,0 +1,1049 @@
+$ pytest tests/unit
+
+# 実装の前から pass したテスト
+# - test_create_session_skips_trust_with_balancer: create_session（plugins/mindstella/skills/mindmap/scripts/sessions.py の create_session）は信頼の記録を呼ばない。テストコードより前の commit fad0a2b7 の時点のコード
+# - test_create_workspace_without_claude_md_imports（4 件）: create_workspace（plugins/mindstella/skills/mindmap/scripts/workspaces.py の create_workspace・_parse_request）は claude_md_imports を読まず、CLAUDE.md に触れない。テストコードより前の commit fad0a2b7 の時点のコード
+
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-claude-md-imports
+configfile: pytest.ini
+plugins: xdist-3.8.0, base-url-2.1.0, anyio-4.14.1, asyncio-1.4.0, playwright-0.9.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collected 2101 items
+
+tests/unit/scripts/test_answer_to_adopted_option.py .....                [  0%]
+tests/unit/scripts/test_api.py ......                                    [  0%]
+tests/unit/scripts/test_backup.py ......                                 [  0%]
+tests/unit/scripts/test_body_to_docs_path.py .                           [  0%]
+tests/unit/scripts/test_builder.py ..................................... [  2%]
+...........                                                              [  3%]
+tests/unit/scripts/test_change_detection.py ............................ [  4%]
+............                                                             [  5%]
+tests/unit/scripts/test_check_env.py ........................            [  6%]
+tests/unit/scripts/test_checker.py ................................      [  7%]
+tests/unit/scripts/test_choice_notes_to_threads.py .....                 [  7%]
+tests/unit/scripts/test_claude_input.py ................................ [  9%]
+......................................                                   [ 11%]
+tests/unit/scripts/test_commands.py .................................... [ 12%]
+......................................................................   [ 16%]
+tests/unit/scripts/test_comments.py .................................... [ 18%]
+...................................................................      [ 21%]
+tests/unit/scripts/test_edits.py ....................................... [ 23%]
+.............                                                            [ 23%]
+tests/unit/scripts/test_ensure_server.py ............................... [ 25%]
+                                                                         [ 25%]
+tests/unit/scripts/test_favorites.py .............                       [ 25%]
+tests/unit/scripts/test_field_to_playbooks.py ....                       [ 25%]
+tests/unit/scripts/test_files_serve.py ................................  [ 27%]
+tests/unit/scripts/test_glossary_tables.py ...................           [ 28%]
+tests/unit/scripts/test_graph.py .........                               [ 28%]
+tests/unit/scripts/test_history.py ..................................... [ 30%]
+.....                                                                    [ 30%]
+tests/unit/scripts/test_home_settings.py ...................             [ 31%]
+tests/unit/scripts/test_html_body.py ...................                 [ 32%]
+tests/unit/scripts/test_ids.py ....                                      [ 32%]
+tests/unit/scripts/test_inject_session.py ....................           [ 33%]
+tests/unit/scripts/test_kinds.py ..........                              [ 34%]
+tests/unit/scripts/test_launch.py ............                           [ 34%]
+tests/unit/scripts/test_loc_to_quote.py ......                           [ 35%]
+tests/unit/scripts/test_local_rule.py ....FFFFF                          [ 35%]
+tests/unit/scripts/test_locations.py ................................... [ 37%]
+............                                                             [ 37%]
+tests/unit/scripts/test_markdown_bodies_to_mark_md.py ....               [ 37%]
+tests/unit/scripts/test_mdmark_documents.py .....                        [ 38%]
+tests/unit/scripts/test_mdmark_ref.py ..................                 [ 39%]
+tests/unit/scripts/test_meta_to_history_yaml.py .                        [ 39%]
+tests/unit/scripts/test_migration_coverage.py .........                  [ 39%]
+tests/unit/scripts/test_migration_ops.py ......................          [ 40%]
+tests/unit/scripts/test_migrator.py .................................... [ 42%]
+........                                                                 [ 42%]
+tests/unit/scripts/test_move_bodies_to_root.py ......                    [ 42%]
+tests/unit/scripts/test_notify.py ..................................     [ 44%]
+tests/unit/scripts/test_place_source_config.py .....                     [ 44%]
+tests/unit/scripts/test_presets.py ....................                  [ 45%]
+tests/unit/scripts/test_project_index.py ............................... [ 47%]
+............                                                             [ 47%]
+tests/unit/scripts/test_read_point.py .................                  [ 48%]
+tests/unit/scripts/test_readme.py ..........                             [ 49%]
+tests/unit/scripts/test_refs_to_related.py ..                            [ 49%]
+tests/unit/scripts/test_register.py ..................................s. [ 50%]
+..........                                                               [ 51%]
+tests/unit/scripts/test_remove_confirmed.py .....                        [ 51%]
+tests/unit/scripts/test_remove_discussion_keys.py .....                  [ 51%]
+tests/unit/scripts/test_remove_network_look.py ......                    [ 52%]
+tests/unit/scripts/test_remove_preview_port.py ....                      [ 52%]
+tests/unit/scripts/test_remove_tag_vocabulary.py ...                     [ 52%]
+tests/unit/scripts/test_rename_source_config.py ....                     [ 52%]
+tests/unit/scripts/test_reset_unread.py ............                     [ 53%]
+tests/unit/scripts/test_resume.py ............                           [ 53%]
+tests/unit/scripts/test_rules.py .............                           [ 54%]
+tests/unit/scripts/test_serve.py ....................................... [ 56%]
+........................................................................ [ 59%]
+........................................................................ [ 63%]
+.......................                                                  [ 64%]
+tests/unit/scripts/test_server.py ............................FF........ [ 66%]
+.......................                                                  [ 67%]
+tests/unit/scripts/test_session_hook.py ...................              [ 68%]
+tests/unit/scripts/test_sessions.py .................................... [ 69%]
+........................................................................ [ 73%]
+.....................F.FFFFFFFFFFFF                                      [ 74%]
+tests/unit/scripts/test_settings_update.py ............................. [ 76%]
+.                                                                        [ 76%]
+tests/unit/scripts/test_startup.py ....................                  [ 77%]
+tests/unit/scripts/test_state.py ............................            [ 78%]
+tests/unit/scripts/test_store.py ....................................... [ 80%]
+........................................................................ [ 83%]
+.............................                                            [ 85%]
+tests/unit/scripts/test_submissions_to_threads.py ......                 [ 85%]
+tests/unit/scripts/test_tag_text.py ...............                      [ 86%]
+tests/unit/scripts/test_tags_to_objects.py ...                           [ 86%]
+tests/unit/scripts/test_tags_to_vocabulary.py ....                       [ 86%]
+tests/unit/scripts/test_threads.py ..................................... [ 88%]
+.......................................................................  [ 91%]
+tests/unit/scripts/test_transcriber.py ....                              [ 91%]
+tests/unit/scripts/test_transcriber_registry.py ......                   [ 92%]
+tests/unit/scripts/test_usage_watch.py ....................              [ 93%]
+tests/unit/scripts/test_versions.py ......................               [ 94%]
+tests/unit/scripts/test_voice_paste.py ......................            [ 95%]
+tests/unit/scripts/test_workspaces.py ..............................FF.. [ 96%]
+..FFFFFFFFFF...................................................          [ 99%]
+tests/unit/test_isolated_environment.py ...                              [100%]
+
+=================================== FAILURES ===================================
+_________________ test_update_local_rule_imports_when_missing __________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x76342e496840>
+
+    def test_update_local_rule_imports_when_missing(make_workspace: MakeWorkspace) -> None:
+        """CLAUDE.md が無ければ、指定の順の行だけを持つファイルを作る（正常系）。"""
+        # 準備
+        root = make_workspace()
+        # 実行
+>       result = local_rule.update_local_rule_imports(root, ["~/a.md", "/b.md", "~/a.md"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'local_rule' has no attribute 'update_local_rule_imports'
+
+tests/unit/scripts/test_local_rule.py:76: AttributeError
+_______________ test_update_local_rule_imports_prepends_missing ________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x76342e496200>
+
+    def test_update_local_rule_imports_prepends_missing(make_workspace: MakeWorkspace) -> None:
+        """無い行だけを先頭へ追加し、ほかの行は変えない（正常系）。"""
+        # 準備
+        root = make_workspace()
+        (root / "CLAUDE.md").write_bytes("# 決まり\r\n  @/b.md  \r\n本文\r\n".encode())
+        # 実行
+>       result = local_rule.update_local_rule_imports(root, ["/a.md", "/b.md"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'local_rule' has no attribute 'update_local_rule_imports'
+
+tests/unit/scripts/test_local_rule.py:88: AttributeError
+_______________ test_update_local_rule_imports_when_all_present ________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x76342e494cc0>
+
+    def test_update_local_rule_imports_when_all_present(make_workspace: MakeWorkspace) -> None:
+        """全ての行が既にあれば書き換えない（正常系）。"""
+        # 準備
+        root = make_workspace()
+        path = root / "CLAUDE.md"
+        path.write_bytes("@/a.md\n本文\n".encode())
+        os.utime(path, (1_000_000_000, 1_000_000_000))
+        # 実行
+>       result = local_rule.update_local_rule_imports(root, ["/a.md"])
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'local_rule' has no attribute 'update_local_rule_imports'
+
+tests/unit/scripts/test_local_rule.py:102: AttributeError
+________________ test_update_local_rule_imports_when_unreadable ________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x76342e495da0>
+
+    def test_update_local_rule_imports_when_unreadable(make_workspace: MakeWorkspace) -> None:
+        """読めない CLAUDE.md は書き換えない（異常系）。"""
+        # 準備
+        root = make_workspace()
+        _write_invalid_bytes(root)
+        # 実行・検証
+        with pytest.raises(LocalRuleUnreadableError, match=r"CLAUDE\.md"):
+>           local_rule.update_local_rule_imports(root, ["/a.md"])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'local_rule' has no attribute 'update_local_rule_imports'
+
+tests/unit/scripts/test_local_rule.py:116: AttributeError
+________________ test_update_local_rule_imports_replace_failed _________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x76342e495b20>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342e4c7b60>
+
+    def test_update_local_rule_imports_replace_failed(
+        make_workspace: MakeWorkspace, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """差し替えに失敗したら一時ファイルを残さない（異常系）。"""
+        # 準備
+        root = make_workspace()
+        (root / "CLAUDE.md").write_bytes("本文\n".encode())
+        before = sorted(path.name for path in root.iterdir())
+    
+        def fail_replace(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
+            raise OSError("差し替えの失敗")
+    
+        monkeypatch.setattr(os, "replace", fail_replace)
+        # 実行・検証
+        with pytest.raises(OSError, match="差し替えの失敗"):
+>           local_rule.update_local_rule_imports(root, ["/a.md"])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'local_rule' has no attribute 'update_local_rule_imports'
+
+tests/unit/scripts/test_local_rule.py:135: AttributeError
+_________ test_build_server_create_workspace_claude_md_imports[given] __________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342c51b350>
+arguments = {'folder': '/w/家計簿', 'claude_md_imports': ['~/a.md']}
+expected = ['~/a.md']
+
+    @pytest.mark.parametrize(
+        ("arguments", "expected"),
+        [
+            pytest.param(
+                {"folder": "/w/家計簿", "claude_md_imports": ["~/a.md"]}, ["~/a.md"], id="given"
+            ),
+            pytest.param({"folder": "/w/家計簿"}, [], id="omitted"),
+        ],
+    )
+    def test_build_server_create_workspace_claude_md_imports(
+        monkeypatch: pytest.MonkeyPatch, arguments: dict[str, Any], expected: list[str]
+    ) -> None:
+        """create_workspace は claude_md_imports を本文に入れて渡し、省略は空の並びにする（正常系）。"""
+        # 準備
+        received: list[dict[str, Any]] = []
+    
+        def _create(request: dict[str, Any], _ctx: object) -> tuple[int, dict[str, Any]]:
+            received.append(request)
+            return 201, {"id": "mindstella-家計簿-000000", "url": "http://127.0.0.1:8784/", "result": "created"}
+    
+        monkeypatch.setattr(server.workspaces, "create_workspace", _create)
+        mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+        # 実行
+        result = _run_async(mcp_server.call_tool("create_workspace", arguments))
+        # 検証
+        assert isinstance(result, CallToolResult)
+        assert result.is_error is False
+>       assert received[0]["claude_md_imports"] == expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'claude_md_imports'
+
+tests/unit/scripts/test_server.py:689: KeyError
+________ test_build_server_create_workspace_claude_md_imports[omitted] _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342c388aa0>
+arguments = {'folder': '/w/家計簿'}, expected = []
+
+    @pytest.mark.parametrize(
+        ("arguments", "expected"),
+        [
+            pytest.param(
+                {"folder": "/w/家計簿", "claude_md_imports": ["~/a.md"]}, ["~/a.md"], id="given"
+            ),
+            pytest.param({"folder": "/w/家計簿"}, [], id="omitted"),
+        ],
+    )
+    def test_build_server_create_workspace_claude_md_imports(
+        monkeypatch: pytest.MonkeyPatch, arguments: dict[str, Any], expected: list[str]
+    ) -> None:
+        """create_workspace は claude_md_imports を本文に入れて渡し、省略は空の並びにする（正常系）。"""
+        # 準備
+        received: list[dict[str, Any]] = []
+    
+        def _create(request: dict[str, Any], _ctx: object) -> tuple[int, dict[str, Any]]:
+            received.append(request)
+            return 201, {"id": "mindstella-家計簿-000000", "url": "http://127.0.0.1:8784/", "result": "created"}
+    
+        monkeypatch.setattr(server.workspaces, "create_workspace", _create)
+        mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+        # 実行
+        result = _run_async(mcp_server.call_tool("create_workspace", arguments))
+        # 検証
+        assert isinstance(result, CallToolResult)
+        assert result.is_error is False
+>       assert received[0]["claude_md_imports"] == expected
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'claude_md_imports'
+
+tests/unit/scripts/test_server.py:689: KeyError
+_________________ test_create_session_trusts_without_balancer __________________
+
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_session_trus...la/dev-docs.yaml'], 'outsideRead': True}, home=HomeSettings(balancer_url=None, release_on_limit=True, public_url=None))
+clock = <test_sessions.FakeClock object at 0x76342d711f40>
+folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_session_trusts_wit0/家計簿')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342e021010>
+
+    def test_create_session_trusts_without_balancer(
+        ctx: SimpleNamespace, clock: FakeClock, folder: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """claude-balancer が無ければペインを作る前に信頼を記録する（正常系）。"""
+        # 準備
+        monkeypatch.setattr(
+            sessions,
+            "update_folder_trust",
+            lambda account, target: ctx.tmux.log.append(("trust", account, target)),
+            raising=False,
+        )
+        _register_on_sleep(ctx, clock)
+        # 実行
+        status, _body = sessions.create_session(WORKSPACE_ID, "/c", ctx)
+        # 検証
+        assert status == 201
+        trusts = [entry for entry in ctx.tmux.log if entry[0] == "trust"]
+>       assert trusts == [("trust", "/c", folder)]
+E       AssertionError: assert [] == [('trust', '/...s_wit0/家計簿'))]
+E         
+E         Right contains one more item: ('trust', '/c', PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_session_trusts_wit0/家計簿'))
+E         Use -v to get more diff
+
+tests/unit/scripts/test_sessions.py:2423: AssertionError
+_______________________ test_create_session_trust_failed _______________________
+
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_session_trus...la/dev-docs.yaml'], 'outsideRead': True}, home=HomeSettings(balancer_url=None, release_on_limit=True, public_url=None))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342da7db80>
+
+    def test_create_session_trust_failed(ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
+        """信頼を記録できなければペインを作らずに 502（異常系）。"""
+        # 準備
+    
+        def fail(_account: str | None, _target: Path) -> None:
+            """記録できない。"""
+            raise ApiError(502, "trust", ".claude.json を参照できません")
+    
+        monkeypatch.setattr(sessions, "update_folder_trust", fail, raising=False)
+        # 実行
+        with pytest.raises(ApiError) as caught:
+            sessions.create_session(WORKSPACE_ID, "/c", ctx)
+        # 検証
+>       assert (caught.value.status, caught.value.stage) == (502, "trust")
+E       AssertionError: assert (504, 'ready') == (502, 'trust')
+E         
+E         At index 0 diff: 504 != 502
+E         Use -v to get more diff
+
+tests/unit/scripts/test_sessions.py:2462: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    mindstella.sessions:sessions.py:395 mindstella.session.start_failed
+___________________________ test_update_folder_trust ___________________________
+
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust0/account')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust0/w')
+
+    def test_update_folder_trust(account: Path, trust_folder: Path) -> None:
+        """3 つのキーを true にし、ほかのキーと行を残す（正常系）。"""
+        # 準備
+        path = account / ".claude.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "numStartups": 3,
+                    "projects": {
+                        "/other": {"hasTrustDialogAccepted": False},
+                        str(trust_folder.resolve()): {"allowedTools": ["Bash"], "memo": "家計簿"},
+                    },
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        # 実行
+>       sessions.update_folder_trust(str(account), trust_folder)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2503: AttributeError
+___________________ test_update_folder_trust_default_account ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_defau0')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_defau0/w')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342e4304d0>
+
+    def test_update_folder_trust_default_account(
+        tmp_path: Path, trust_folder: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """アカウントが無ければ ~/.claude.json に記録する（正常系）。"""
+        # 準備
+        home = tmp_path / "home"
+        home.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        (home / ".claude.json").write_text('{"projects": {}}', encoding="utf-8")
+        # 実行
+>       sessions.update_folder_trust(None, trust_folder)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2527: AttributeError
+_______________________ test_update_folder_trust_symlink _______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_symli0')
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_symli0/account')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_symli0/w')
+
+    def test_update_folder_trust_symlink(tmp_path: Path, account: Path, trust_folder: Path) -> None:
+        """シンボリックリンクはリンク先を差し替え、リンクを残す（正常系）。"""
+        # 準備
+        real_dir = tmp_path / "real"
+        real_dir.mkdir()
+        real = real_dir / "claude.json"
+        real.write_text('{"projects": {}}', encoding="utf-8")
+        (account / ".claude.json").symlink_to(real)
+        # 実行
+>       sessions.update_folder_trust(str(account), trust_folder)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2541: AttributeError
+_____________________ test_update_folder_trust_stale_lock ______________________
+
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_stale0/account')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_stale0/w')
+
+    def test_update_folder_trust_stale_lock(account: Path, trust_folder: Path) -> None:
+        """取り残しのロックは削除して記録する（正常系）。"""
+        # 準備
+        (account / ".claude.json").write_text('{"projects": {}}', encoding="utf-8")
+        lock = account / ".claude.json.lock"
+        lock.mkdir()
+        stale = time.time() - 11
+        os.utime(lock, (stale, stale))
+        # 実行
+>       sessions.update_folder_trust(str(account), trust_folder)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2556: AttributeError
+__________________ test_update_folder_trust_missing[missing] ___________________
+
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_missi0/account')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_missi0/w')
+prepare = <function _no_claude_json at 0x76342dc76660>
+
+    @pytest.mark.parametrize(
+        "prepare",
+        [
+            pytest.param(_no_claude_json, id="missing"),
+            pytest.param(_dangling_claude_json, id="dangling_symlink"),
+        ],
+    )
+    def test_update_folder_trust_missing(
+        account: Path, trust_folder: Path, prepare: Callable[[Path], None]
+    ) -> None:
+        """.claude.json が無ければ作らずに 502（異常系）。"""
+        # 準備
+        prepare(account)
+        # 実行
+        with pytest.raises(ApiError) as caught:
+>           sessions.update_folder_trust(str(account), trust_folder)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2586: AttributeError
+______________ test_update_folder_trust_missing[dangling_symlink] ______________
+
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_missi1/account')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_missi1/w')
+prepare = <function _dangling_claude_json at 0x76342dc76700>
+
+    @pytest.mark.parametrize(
+        "prepare",
+        [
+            pytest.param(_no_claude_json, id="missing"),
+            pytest.param(_dangling_claude_json, id="dangling_symlink"),
+        ],
+    )
+    def test_update_folder_trust_missing(
+        account: Path, trust_folder: Path, prepare: Callable[[Path], None]
+    ) -> None:
+        """.claude.json が無ければ作らずに 502（異常系）。"""
+        # 準備
+        prepare(account)
+        # 実行
+        with pytest.raises(ApiError) as caught:
+>           sessions.update_folder_trust(str(account), trust_folder)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2586: AttributeError
+_______________ test_update_folder_trust_unreadable[broken_json] _______________
+
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_unrea0/account')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_unrea0/w')
+content = '{broken'
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            pytest.param("{broken", id="broken_json"),
+            pytest.param("[]", id="top_level_list"),
+            pytest.param('{"projects": "x"}', id="projects_string"),
+        ],
+    )
+    def test_update_folder_trust_unreadable(account: Path, trust_folder: Path, content: str) -> None:
+        """JSON として参照できなければ 502 で書き換えない（異常系）。"""
+        # 準備
+        path = account / ".claude.json"
+        path.write_text(content, encoding="utf-8")
+        # 実行
+        with pytest.raises(ApiError) as caught:
+>           sessions.update_folder_trust(str(account), trust_folder)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2610: AttributeError
+_____________ test_update_folder_trust_unreadable[top_level_list] ______________
+
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_unrea1/account')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_unrea1/w')
+content = '[]'
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            pytest.param("{broken", id="broken_json"),
+            pytest.param("[]", id="top_level_list"),
+            pytest.param('{"projects": "x"}', id="projects_string"),
+        ],
+    )
+    def test_update_folder_trust_unreadable(account: Path, trust_folder: Path, content: str) -> None:
+        """JSON として参照できなければ 502 で書き換えない（異常系）。"""
+        # 準備
+        path = account / ".claude.json"
+        path.write_text(content, encoding="utf-8")
+        # 実行
+        with pytest.raises(ApiError) as caught:
+>           sessions.update_folder_trust(str(account), trust_folder)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2610: AttributeError
+_____________ test_update_folder_trust_unreadable[projects_string] _____________
+
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_unrea2/account')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_unrea2/w')
+content = '{"projects": "x"}'
+
+    @pytest.mark.parametrize(
+        "content",
+        [
+            pytest.param("{broken", id="broken_json"),
+            pytest.param("[]", id="top_level_list"),
+            pytest.param('{"projects": "x"}', id="projects_string"),
+        ],
+    )
+    def test_update_folder_trust_unreadable(account: Path, trust_folder: Path, content: str) -> None:
+        """JSON として参照できなければ 502 で書き換えない（異常系）。"""
+        # 準備
+        path = account / ".claude.json"
+        path.write_text(content, encoding="utf-8")
+        # 実行
+        with pytest.raises(ApiError) as caught:
+>           sessions.update_folder_trust(str(account), trust_folder)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2610: AttributeError
+______________________ test_update_folder_trust_lock_busy ______________________
+
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_lock_0/account')
+trust_folder = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_lock_0/w')
+log = []
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342c647920>
+
+    def test_update_folder_trust_lock_busy(
+        account: Path, trust_folder: Path, log: list[Any], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """取り残しでないロックが消えなければ待ちの上限で 502（異常系）。"""
+        # 準備
+        path = account / ".claude.json"
+        path.write_text('{"projects": {}}', encoding="utf-8")
+        lock = account / ".claude.json.lock"
+        lock.mkdir()
+        fake = FakeClock(log)
+        monkeypatch.setattr(
+            sessions, "time", SimpleNamespace(monotonic=fake.monotonic, sleep=fake.sleep, time=time.time)
+        )
+        # 実行
+        with pytest.raises(ApiError) as caught:
+>           sessions.update_folder_trust(str(account), trust_folder)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2632: AttributeError
+__________________ test_update_folder_trust_symlinked_folder ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_symli1')
+account = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_update_folder_trust_symli1/account')
+
+    def test_update_folder_trust_symlinked_folder(tmp_path: Path, account: Path) -> None:
+        """シンボリックリンクを含むフォルダは解決したパスをキーにする（正常系）。"""
+        # 準備
+        real = tmp_path / "real"
+        (real / "w").mkdir(parents=True)
+        (tmp_path / "link").symlink_to(real)
+        linked = tmp_path / "link" / "w"
+        (account / ".claude.json").write_text('{"projects": {}}', encoding="utf-8")
+        # 実行
+>       sessions.update_folder_trust(str(account), linked)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'sessions' has no attribute 'update_folder_trust'
+
+tests/unit/scripts/test_sessions.py:2649: AttributeError
+___________________ test_create_workspace_claude_md_imports ____________________
+
+allowed = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m0/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x76342c0bbb00>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_cl...in_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m0/plugin'), tmux=None, proc=None)
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m0')
+
+    def test_create_workspace_claude_md_imports(
+        allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """作成の後に CLAUDE.md へ取り込みの行を記載する（正常系）。"""
+        # 準備
+        folder = allowed / "家計簿"
+        first = _write_rule_file(tmp_path, "共通1.md")
+        second = _write_rule_file(tmp_path, "共通2.md")
+        # 実行
+        status, body = workspaces.create_workspace(
+            _request(folder, claude_md_imports=[str(first), str(second)]), ctx
+        )
+        # 検証
+        assert (status, body["result"]) == (201, "created")
+>       assert (folder / "CLAUDE.md").read_text(encoding="utf-8") == f"@{first}\n@{second}\n"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/unit/scripts/test_workspaces.py:659: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1027: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m0/allowed/家計簿/CLAUDE.md')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m0/allowed/家計簿/CLAUDE.md'
+
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/pathlib.py:1013: FileNotFoundError
+_____________ test_create_workspace_claude_md_imports_already_open _____________
+
+allowed = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m1/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x76342c1cf740>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_cl...in_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m1/plugin'), tmux=None, proc=None)
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m1')
+
+    def test_create_workspace_claude_md_imports_already_open(
+        allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, tmp_path: Path
+    ) -> None:
+        """既に開いていても無い行だけを先頭へ追加する（正常系）。"""
+        # 準備
+        folder = allowed / "家計簿"
+        first = _write_rule_file(tmp_path, "共通1.md")
+        second = _write_rule_file(tmp_path, "共通2.md")
+        _status, created = workspaces.create_workspace(_request(folder), ctx)
+        (folder / "CLAUDE.md").write_text(f"@{first}\n# ローカルルール\n", encoding="utf-8")
+        # 実行
+        status, body = workspaces.create_workspace(
+            _request(folder, mcp_config=None, claude_md_imports=[str(first), str(second)]), ctx
+        )
+        # 検証
+        assert (status, body["result"]) == (200, "already_open")
+>       assert (folder / "CLAUDE.md").read_text(encoding="utf-8") == (
+            f"@{second}\n@{first}\n# ローカルルール\n"
+        )
+E       AssertionError: assert '@/tmp/pytest...\n# ローカルルール\n' == '@/tmp/pytest...\n# ローカルルール\n'
+E         
+E         Skipping 62 identical leading characters in diff, use -v to show
+E         - aude_m1/共通2.md
+E         ?           ^
+E         + aude_m1/共通1.md
+E         ?           ^
+E         - @/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m1/共通1.md
+E           # ローカルルール
+
+tests/unit/scripts/test_workspaces.py:678: AssertionError
+__________ test_create_workspace_claude_md_imports_invalid[not_list] ___________
+
+allowed = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m2/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x76342c1ceab0>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_cl...in_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m2/plugin'), tmux=None, proc=None)
+imports = '/a.md', status = 400, received = '/a.md'
+
+    @pytest.mark.parametrize(
+        ("imports", "status", "received"),
+        [
+            pytest.param("/a.md", 400, "/a.md", id="not_list"),
+            pytest.param(["a.md"], 400, "a.md", id="relative"),
+            pytest.param([1], 400, "1", id="not_string"),
+            pytest.param(
+                ["/nonexistent-mindstella/無いファイル.md"],
+                422,
+                "/nonexistent-mindstella/無いファイル.md",
+                id="missing_file",
+            ),
+        ],
+    )
+    def test_create_workspace_claude_md_imports_invalid(
+        allowed: Path,
+        fake_pi: FakeProjectIndex,
+        ctx: SimpleNamespace,
+        imports: object,
+        status: int,
+        received: str,
+    ) -> None:
+        """受けられない指定は 400、無いファイルは 422 で何も書かない（異常系）。"""
+        # 準備
+        folder = allowed / "家計簿"
+        # 実行
+>       with pytest.raises(ApiError) as caught:
+             ^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ApiError
+
+tests/unit/scripts/test_workspaces.py:754: Failed
+__________ test_create_workspace_claude_md_imports_invalid[relative] ___________
+
+allowed = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m3/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x76342c2f7050>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_cl...in_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m3/plugin'), tmux=None, proc=None)
+imports = ['a.md'], status = 400, received = 'a.md'
+
+    @pytest.mark.parametrize(
+        ("imports", "status", "received"),
+        [
+            pytest.param("/a.md", 400, "/a.md", id="not_list"),
+            pytest.param(["a.md"], 400, "a.md", id="relative"),
+            pytest.param([1], 400, "1", id="not_string"),
+            pytest.param(
+                ["/nonexistent-mindstella/無いファイル.md"],
+                422,
+                "/nonexistent-mindstella/無いファイル.md",
+                id="missing_file",
+            ),
+        ],
+    )
+    def test_create_workspace_claude_md_imports_invalid(
+        allowed: Path,
+        fake_pi: FakeProjectIndex,
+        ctx: SimpleNamespace,
+        imports: object,
+        status: int,
+        received: str,
+    ) -> None:
+        """受けられない指定は 400、無いファイルは 422 で何も書かない（異常系）。"""
+        # 準備
+        folder = allowed / "家計簿"
+        # 実行
+>       with pytest.raises(ApiError) as caught:
+             ^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ApiError
+
+tests/unit/scripts/test_workspaces.py:754: Failed
+_________ test_create_workspace_claude_md_imports_invalid[not_string] __________
+
+allowed = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m4/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x76342c0b8a70>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_cl...in_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m4/plugin'), tmux=None, proc=None)
+imports = [1], status = 400, received = '1'
+
+    @pytest.mark.parametrize(
+        ("imports", "status", "received"),
+        [
+            pytest.param("/a.md", 400, "/a.md", id="not_list"),
+            pytest.param(["a.md"], 400, "a.md", id="relative"),
+            pytest.param([1], 400, "1", id="not_string"),
+            pytest.param(
+                ["/nonexistent-mindstella/無いファイル.md"],
+                422,
+                "/nonexistent-mindstella/無いファイル.md",
+                id="missing_file",
+            ),
+        ],
+    )
+    def test_create_workspace_claude_md_imports_invalid(
+        allowed: Path,
+        fake_pi: FakeProjectIndex,
+        ctx: SimpleNamespace,
+        imports: object,
+        status: int,
+        received: str,
+    ) -> None:
+        """受けられない指定は 400、無いファイルは 422 で何も書かない（異常系）。"""
+        # 準備
+        folder = allowed / "家計簿"
+        # 実行
+>       with pytest.raises(ApiError) as caught:
+             ^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ApiError
+
+tests/unit/scripts/test_workspaces.py:754: Failed
+________ test_create_workspace_claude_md_imports_invalid[missing_file] _________
+
+allowed = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m5/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x76342c24ee40>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_cl...in_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m5/plugin'), tmux=None, proc=None)
+imports = ['/nonexistent-mindstella/無いファイル.md'], status = 422
+received = '/nonexistent-mindstella/無いファイル.md'
+
+    @pytest.mark.parametrize(
+        ("imports", "status", "received"),
+        [
+            pytest.param("/a.md", 400, "/a.md", id="not_list"),
+            pytest.param(["a.md"], 400, "a.md", id="relative"),
+            pytest.param([1], 400, "1", id="not_string"),
+            pytest.param(
+                ["/nonexistent-mindstella/無いファイル.md"],
+                422,
+                "/nonexistent-mindstella/無いファイル.md",
+                id="missing_file",
+            ),
+        ],
+    )
+    def test_create_workspace_claude_md_imports_invalid(
+        allowed: Path,
+        fake_pi: FakeProjectIndex,
+        ctx: SimpleNamespace,
+        imports: object,
+        status: int,
+        received: str,
+    ) -> None:
+        """受けられない指定は 400、無いファイルは 422 で何も書かない（異常系）。"""
+        # 準備
+        folder = allowed / "家計簿"
+        # 実行
+>       with pytest.raises(ApiError) as caught:
+             ^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ApiError
+
+tests/unit/scripts/test_workspaces.py:754: Failed
+_____________ test_create_workspace_claude_md_imports_write_failed _____________
+
+allowed = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m6/allowed')
+fake_pi = <test_workspaces.FakeProjectIndex object at 0x76342c24e810>
+ctx = namespace(port=8784, pi_port=8786, state_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_cl...in_root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m6/plugin'), tmux=None, proc=None)
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_create_workspace_claude_m6')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342c24e270>
+
+    def test_create_workspace_claude_md_imports_write_failed(
+        allowed: Path,
+        fake_pi: FakeProjectIndex,
+        ctx: SimpleNamespace,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """CLAUDE.md への書き込みに失敗したら 500 で、作った記録は残す（異常系）。"""
+        # 準備
+        folder = allowed / "家計簿"
+        rule = _write_rule_file(tmp_path, "共通.md")
+    
+        def fail(*_args: object) -> list[str]:
+            """書き込めない。"""
+            raise OSError("書き込めません")
+    
+>       monkeypatch.setattr(local_rule, "update_local_rule_imports", fail)
+E       AttributeError: <module 'local_rule' from '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-workspace-claude-md-imports/plugins/mindstella/skills/mindmap/scripts/local_rule.py'> has no attribute 'update_local_rule_imports'
+
+tests/unit/scripts/test_workspaces.py:782: AttributeError
+__________________ test_check_claude_md_imports[no_claude_md] __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_check_claude_md_imports_n0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342c24f740>
+prepare = <function _no_rule at 0x76342dff1080>
+
+    @pytest.mark.parametrize(
+        "prepare",
+        [
+            pytest.param(_no_rule, id="no_claude_md"),
+            pytest.param(_readable_rule, id="readable_claude_md"),
+        ],
+    )
+    def test_check_claude_md_imports(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prepare: Any
+    ) -> None:
+        """ファイルがあれば何も送出しない（正常系）。"""
+        # 準備
+        home = tmp_path / "home"
+        home.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        _write_rule_file(home, "共通.md")
+        other = _write_rule_file(tmp_path, "別.md")
+        folder = tmp_path / "w"
+        folder.mkdir()
+        prepare(folder)
+        # 実行
+>       workspaces.check_claude_md_imports(folder, ["~/共通.md", str(other)])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'workspaces' has no attribute 'check_claude_md_imports'
+
+tests/unit/scripts/test_workspaces.py:827: AttributeError
+_______________ test_check_claude_md_imports[readable_claude_md] _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_check_claude_md_imports_r0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76342c2f4770>
+prepare = <function _readable_rule at 0x76342dff1120>
+
+    @pytest.mark.parametrize(
+        "prepare",
+        [
+            pytest.param(_no_rule, id="no_claude_md"),
+            pytest.param(_readable_rule, id="readable_claude_md"),
+        ],
+    )
+    def test_check_claude_md_imports(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prepare: Any
+    ) -> None:
+        """ファイルがあれば何も送出しない（正常系）。"""
+        # 準備
+        home = tmp_path / "home"
+        home.mkdir()
+        monkeypatch.setenv("HOME", str(home))
+        _write_rule_file(home, "共通.md")
+        other = _write_rule_file(tmp_path, "別.md")
+        folder = tmp_path / "w"
+        folder.mkdir()
+        prepare(folder)
+        # 実行
+>       workspaces.check_claude_md_imports(folder, ["~/共通.md", str(other)])
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'workspaces' has no attribute 'check_claude_md_imports'
+
+tests/unit/scripts/test_workspaces.py:827: AttributeError
+_______________ test_check_claude_md_imports_error[missing_file] _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_check_claude_md_imports_e0')
+prepare = <function _missing_file at 0x76342dff1260>
+
+    @pytest.mark.parametrize(
+        "prepare",
+        [
+            pytest.param(_missing_file, id="missing_file"),
+            pytest.param(_folder_path, id="folder"),
+            pytest.param(_unreadable_rule, id="unreadable_claude_md"),
+        ],
+    )
+    def test_check_claude_md_imports_error(tmp_path: Path, prepare: Any) -> None:
+        """無いファイルと参照できない CLAUDE.md は 422（異常系）。"""
+        # 準備
+        folder = tmp_path / "w"
+        folder.mkdir()
+        imports = prepare(tmp_path, folder)
+        # 実行
+        with pytest.raises(ApiError) as caught:
+>           workspaces.check_claude_md_imports(folder, imports)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'workspaces' has no attribute 'check_claude_md_imports'
+
+tests/unit/scripts/test_workspaces.py:865: AttributeError
+__________________ test_check_claude_md_imports_error[folder] __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_check_claude_md_imports_e1')
+prepare = <function _folder_path at 0x76342dff1300>
+
+    @pytest.mark.parametrize(
+        "prepare",
+        [
+            pytest.param(_missing_file, id="missing_file"),
+            pytest.param(_folder_path, id="folder"),
+            pytest.param(_unreadable_rule, id="unreadable_claude_md"),
+        ],
+    )
+    def test_check_claude_md_imports_error(tmp_path: Path, prepare: Any) -> None:
+        """無いファイルと参照できない CLAUDE.md は 422（異常系）。"""
+        # 準備
+        folder = tmp_path / "w"
+        folder.mkdir()
+        imports = prepare(tmp_path, folder)
+        # 実行
+        with pytest.raises(ApiError) as caught:
+>           workspaces.check_claude_md_imports(folder, imports)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'workspaces' has no attribute 'check_claude_md_imports'
+
+tests/unit/scripts/test_workspaces.py:865: AttributeError
+___________ test_check_claude_md_imports_error[unreadable_claude_md] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-670/test_check_claude_md_imports_e2')
+prepare = <function _unreadable_rule at 0x76342dff13a0>
+
+    @pytest.mark.parametrize(
+        "prepare",
+        [
+            pytest.param(_missing_file, id="missing_file"),
+            pytest.param(_folder_path, id="folder"),
+            pytest.param(_unreadable_rule, id="unreadable_claude_md"),
+        ],
+    )
+    def test_check_claude_md_imports_error(tmp_path: Path, prepare: Any) -> None:
+        """無いファイルと参照できない CLAUDE.md は 422（異常系）。"""
+        # 準備
+        folder = tmp_path / "w"
+        folder.mkdir()
+        imports = prepare(tmp_path, folder)
+        # 実行
+        with pytest.raises(ApiError) as caught:
+>           workspaces.check_claude_md_imports(folder, imports)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'workspaces' has no attribute 'check_claude_md_imports'
+
+tests/unit/scripts/test_workspaces.py:865: AttributeError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /home/shuhei2441/repo/ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_local_rule.py::test_update_local_rule_imports_when_missing
+FAILED tests/unit/scripts/test_local_rule.py::test_update_local_rule_imports_prepends_missing
+FAILED tests/unit/scripts/test_local_rule.py::test_update_local_rule_imports_when_all_present
+FAILED tests/unit/scripts/test_local_rule.py::test_update_local_rule_imports_when_unreadable
+FAILED tests/unit/scripts/test_local_rule.py::test_update_local_rule_imports_replace_failed
+FAILED tests/unit/scripts/test_server.py::test_build_server_create_workspace_claude_md_imports[given]
+FAILED tests/unit/scripts/test_server.py::test_build_server_create_workspace_claude_md_imports[omitted]
+FAILED tests/unit/scripts/test_sessions.py::test_create_session_trusts_without_balancer
+FAILED tests/unit/scripts/test_sessions.py::test_create_session_trust_failed
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust - Attrib...
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_default_account
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_symlink
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_stale_lock
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_missing[missing]
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_missing[dangling_symlink]
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_unreadable[broken_json]
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_unreadable[top_level_list]
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_unreadable[projects_string]
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_lock_busy
+FAILED tests/unit/scripts/test_sessions.py::test_update_folder_trust_symlinked_folder
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_already_open
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_invalid[not_list]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_invalid[relative]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_invalid[not_string]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_invalid[missing_file]
+FAILED tests/unit/scripts/test_workspaces.py::test_create_workspace_claude_md_imports_write_failed
+FAILED tests/unit/scripts/test_workspaces.py::test_check_claude_md_imports[no_claude_md]
+FAILED tests/unit/scripts/test_workspaces.py::test_check_claude_md_imports[readable_claude_md]
+FAILED tests/unit/scripts/test_workspaces.py::test_check_claude_md_imports_error[missing_file]
+FAILED tests/unit/scripts/test_workspaces.py::test_check_claude_md_imports_error[folder]
+FAILED tests/unit/scripts/test_workspaces.py::test_check_claude_md_imports_error[unreadable_claude_md]
+====== 32 failed, 2068 passed, 1 skipped, 5 warnings in 64.74s (0:01:04) =======
+exit=1

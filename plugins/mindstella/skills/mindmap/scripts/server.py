@@ -887,6 +887,15 @@ def build_server(
             list[str] | None,
             Field(description="Claude Code の --plugin-dir に渡すフォルダの絶対パス"),
         ] = None,
+        claude_md_imports: Annotated[
+            list[str] | None,
+            Field(
+                description=(
+                    "直下の CLAUDE.md の先頭へ @ で取り込むファイルのパス（/ で始まる絶対パスか ~/ で始まるパス）。"
+                    "まだ無い行だけを追加し、ほかの行は変えない"
+                )
+            ),
+        ] = None,
         session: SessionArg = None,
     ) -> CallToolResult:
         request = {
@@ -894,6 +903,7 @@ def build_server(
             "flow": flow,
             "mcp_config": mcp_config,
             "plugin_dirs": plugin_dirs or [],
+            "claude_md_imports": claude_md_imports or [],
         }
         return call_tool(
             lambda: workspaces.create_workspace(request, context)[1], write_lock=write_lock

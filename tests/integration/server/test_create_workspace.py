@@ -7,6 +7,7 @@ import shutil
 import urllib.request
 from pathlib import Path
 
+import pytest
 import yaml
 from launch_fixtures import PLUGIN_DIR
 from session_fixtures import SessionWorld
@@ -112,6 +113,8 @@ def test_normal(session_world: SessionWorld) -> None:
             "outside_read": True,
         },
     ]
+    # 取り込むファイルを指定していないので CLAUDE.md を作らない
+    assert not (folder / "CLAUDE.md").exists()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open(body["url"], timeout=10) as response:
         assert response.status == 200
@@ -516,3 +519,87 @@ def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> Non
     assert reopened_status == 200, reopened
     assert [item["id"] for item in doc["items"]] == ["A-1"]
     assert "deliverable" not in json.dumps(doc, ensure_ascii=False)
+
+
+def _import_files(world: SessionWorld) -> tuple[Path, list[str]]:
+    """許可するフォルダの外に取り込む 2 つのファイルを作り、HOME と指定するパス（絶対パス・~/ で始まるパス）を返却する。"""
+    home = world.root / "home"
+    (home / "rules").mkdir(parents=True)
+    (home / "rules" / "home.md").write_text("# 共有の決まり\n", encoding="utf-8")
+    shared = world.root / "shared" / "rules.md"
+    shared.parent.mkdir(parents=True)
+    shared.write_text("# 共有の決まり\n", encoding="utf-8")
+    return home, [str(shared), "~/rules/home.md"]
+
+
+def test_normal_when_claude_md_imports_given(session_world: SessionWorld) -> None:
+    """記録を作った後に CLAUDE.md を作り、指定の順に @{パス} の行を記載する（正常系）。"""
+    # 準備
+    world = session_world
+    home, imports = _import_files(world)
+    world.start({"HOME": str(home)})
+    folder = world.folder()
+    # 実行
+    status, body = world.api(
+        "POST", "/workspaces", {"folder": str(folder), "claude_md_imports": imports}
+    )
+    # 検証
+    assert (status, body["result"]) == (201, "created"), body
+    assert (folder / "CLAUDE.md").read_text(encoding="utf-8") == "".join(
+        f"@{path}\n" for path in imports
+    )
+
+
+def test_normal_when_already_open_with_claude_md_imports(session_world: SessionWorld) -> None:
+    """記録・配信元の行・状態のフォルダの記録を変えずに、CLAUDE.md に無い @{パス} の行だけを先頭へ追加する（正常系）。"""
+    # 準備
+    world = session_world
+    home, imports = _import_files(world)
+    world.start({"HOME": str(home)})
+    created = world.create_workspace(mcp_config=MCP_CONFIG)
+    folder = world.folder()
+    rest = f"@{imports[0]}\n# 決まり\n\n本文\n"
+    (folder / "CLAUDE.md").write_text(rest, encoding="utf-8")
+    config_path = folder / ".mindstella" / "config.yaml"
+    before = (config_path.read_bytes(), _launch_json(world, created["id"]))
+    world.pi.requests.clear()
+    # 実行
+    status, body = world.api(
+        "POST", "/workspaces", {"folder": str(folder), "claude_md_imports": imports}
+    )
+    # 検証
+    assert (status, body["result"]) == (200, "already_open"), body
+    text = (folder / "CLAUDE.md").read_text(encoding="utf-8")
+    assert text == f"@{imports[1]}\n" + rest
+    assert text.splitlines().count(f"@{imports[0]}") == 1
+    assert (config_path.read_bytes(), _launch_json(world, created["id"])) == before
+    assert world.pi.changes() == []
+
+
+@pytest.mark.parametrize(
+    ("make_path", "expected_status"),
+    [
+        pytest.param(lambda _root: "rules.md", 400, id="relative"),
+        pytest.param(lambda root: str(root / "no-such.md"), 422, id="missing-file"),
+    ],
+)
+def test_error_when_claude_md_import_invalid(
+    session_world: SessionWorld, make_path: object, expected_status: int
+) -> None:
+    """形式が違うパスは 400、ファイルが無いパスは 422 を返却し、何も書き込まない（異常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    folder = world.folder()
+    path = make_path(world.root)  # type: ignore[operator]
+    # 実行
+    status, body = world.api(
+        "POST", "/workspaces", {"folder": str(folder), "claude_md_imports": [path]}
+    )
+    # 検証
+    assert (status, body["stage"]) == (expected_status, "claude_md_imports"), body
+    assert path in body["detail"]
+    assert not (folder / ".mindstella").exists()
+    assert not (folder / "CLAUDE.md").exists()
+    assert not (world.state_root / "workspaces").exists()
+    assert world.pi.changes() == []

@@ -5,7 +5,7 @@ entry:
   value: POST `/workspaces/{id}/sessions`
 lead: ワークスペースの MindStella のセッションを tmux のペインの中で起動し、SessionStart のフックが状態に登録するのを待ってから、MindStella のセッションの ID・tmux のペイン・画面の URL を返す。MindStella の MCP の `create_session` も同じ処理を呼ぶ。
 idempotent: false
-side_effects: tmux のセッションを 1 つ立て、その中で Claude Code を起動する（claude-balancer がある端末は `claude-balancer exec` で借りる）。状態のフォルダの `workspaces/{id}/session.json` に MindStella のセッションを書き、クローズ待ちを解く。失敗したときは起動したプロセスを止めてペインを閉じ、`session.json` を作る前に戻す。既存の MindStella のセッションが `running` のまま落ちていて `crashed` にしたときは、『停止の通知』を止まった理由 `crashed` で呼ぶ
+side_effects: tmux のセッションを 1 つ立て、その中で Claude Code を起動する（claude-balancer がある端末は `claude-balancer exec` で借りる）。claude-balancer が無い端末は、起動の前に起動するアカウントの `.claude.json` の `projects.{フォルダ}` へ作業フォルダの信頼と取り込みの承認の 3 つのキーを `true` で書き込む。状態のフォルダの `workspaces/{id}/session.json` に MindStella のセッションを書き、クローズ待ちを解く。失敗したときは起動したプロセスを止めてペインを閉じ、`session.json` を作る前に戻す。既存の MindStella のセッションが `running` のまま落ちていて `crashed` にしたときは、『停止の通知』を止まった理由 `crashed` で呼ぶ
 request:
   - name: id
     type: str
@@ -54,8 +54,8 @@ status_codes:
     condition: ペインのコマンドが SessionStart の登録の前に終了コード 125 で終わった（claude-balancer が借りられない・指定したアカウントを貸せないか claude-balancer の設定に無い・`--client mindstella` が claude-balancer の `clients` に無い・claude-balancer のバックエンドへつながらない）
     notes: ペインを閉じる。ほかのアカウントで再起動しない。`stage` は `account`。`detail` にペインの最後の 20 行（claude-balancer の標準エラー）を入れる
   - code: '502'
-    condition: ペインのコマンドが SessionStart の登録の前に 125 以外の終了コードで終わった（Claude Code が起動直後に終わった・`claude` が見つからない（127）など）
-    notes: ペインを閉じる。`stage` は `launch`。`detail` に終了コードとペインの最後の 20 行
+    condition: ペインのコマンドが SessionStart の登録の前に 125 以外の終了コードで終わった（Claude Code が起動直後に終わった・`claude` が見つからない（127）など）、または claude-balancer が無い端末で `.claude.json` へ書き込めない
+    notes: ペインを閉じる。`stage` は `launch`。`detail` に終了コードとペインの最後の 20 行。`.claude.json` へ書き込めないときはペインを作らず、`stage` が `trust` で、`detail` にファイルのパスと理由（ファイルが無いときは初期設定を済ませる案内）
   - code: '504'
     condition: 上限の時間までに SessionStart のフックが状態に登録しない
     notes: Claude Code を止めてペインを閉じる。`stage` は `ready`
@@ -95,6 +95,9 @@ constraints:
     constraint: 既存の `session.json`（停止済み・落ちている）に `claude_session_id` があれば、『MindStella のセッションの再起動』の「会話の引き継ぎ」と同じ見分けで `--resume {claude_session_id}` を付ける。MindStella のセッションの ID は新しく振る
   - item: 追加の MCP・プラグインの記録が無い
     constraint: '`launch.json` が無ければ `--mcp-config`・`--plugin-dir` を付けずに起動し、応答の `warnings` に `launch_record_missing` を入れる。`launch.json` は作らない'
+  - item: 作業フォルダの信頼と取り込みの承認
+    constraint: '`PATH` に `claude-balancer` が無いときだけ、ペインを作る前に、起動するアカウントの `.claude.json`（`specified_account` があれば `{specified_account}/.claude.json`、無ければ `~/.claude.json`）の `projects.{フォルダの絶対パス（シンボリックリンクを解決したパス。Claude Code が `projects` のキーにする作業ディレクトリと同じ）}` の `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` を `true` にする。取り込みの指定の有無によらない。ほかのキーと行は変えない。`.claude.json` の隣の `.claude.json.lock` フォルダでロックを取り、同じフォルダの一時ファイルへ記載してから差し替える。ファイルが無い・ロックを取れない・JSON として読み込めない・差し替えられないときは起動せずに 502（`stage: trust`）。ファイルが無いときの `detail` には、そのアカウントの `CLAUDE_CONFIG_DIR` を付けて `claude` を起動し、初期設定を済ませる案内を入れる。claude-balancer がある端末は書き込まない'
+    notes: ロックの取り方（取り残しの判定・待つ上限）と、`.claude.json` がシンボリックリンクのときの扱い（ロックはリンクの隣に取り、差し替えはリンク先の実体に行う）は claude-balancer の [作業フォルダの信頼設定](https://github.com/shuhei1101/claude-balancer/blob/develop/docs/module/MOD-275-37.py.yaml)（claude-balancer の MOD-275-37 の `mark_project_trusted`） と同じ。claude-balancer がある端末は貸与が書き込む（shuhei1101/claude-balancer#401）
 flows:
   - name: 正常系
     summary: claude-balancer exec で起動し、フックの登録の後に ID・ペイン・URL を返す
@@ -133,6 +136,7 @@ flows:
       - '`session.json` の `status` が `running` で、`claude_session_id`・`pane`・`pid` が入っている'
       - ペインに最初の入力の行が貼られている
       - 応答の `account` が、Mock の Claude Code の設定のフォルダの絶対パスで、`session.json` の `claude_config_dir` と同じ
+      - 常駐サーバーが Mock の Claude Code の設定のフォルダの `.claude.json` を書き換えていない
     test: test_normal
   - name: 正常系（claude-balancer が無い）
     summary: claude を直接起動し、`claude_config_dir` を `CLAUDE_CONFIG_DIR` に入れる
@@ -143,6 +147,8 @@ flows:
         description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
       - name: tmux
         description: 正常系と同じ
+      - name: 設定のフォルダ
+        description: 指定する `claude_config_dir` の一時フォルダに、ほかのフォルダの `projects` の行と最上位のキーを持つ `.claude.json` を配置する
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -151,6 +157,7 @@ flows:
         participant CC as Claude Code（Mock）
 
         クライアント->>API: claude_config_dir
+        API->>API: .claude.json に信頼と取り込みの承認を書き込む
         API->>CC: CLAUDE_CONFIG_DIR を入れて起動する
         CC->>API: SessionStart
         API-->>クライアント: 201 account
@@ -159,6 +166,7 @@ flows:
       - 応答が 201
       - Mock の Claude Code が `CLAUDE_CONFIG_DIR` に渡した値を受けている
       - 応答の `account` が渡した `claude_config_dir` の絶対パス
+      - '`{claude_config_dir}/.claude.json` の `projects.{フォルダ}` の 3 つのキーが `true` で、ほかのフォルダの行と最上位のキーが呼ぶ前と同じ'
     test: test_normal_when_no_balancer
   - name: 異常系（既にある）
     summary: 起動中の MindStella のセッションがあれば 409 と起動中の ID・ペインを返す
@@ -362,6 +370,32 @@ flows:
       - Mock の claude-balancer が受けた引数に `--account` と B の設定のフォルダがある
       - '`session.json` の `specified_account` が B の設定のフォルダで、`account.json` が依頼の前と同じ'
     test: test_normal_with_kept_account
+  - name: 異常系（claude-balancer が無い端末で .claude.json が無い）
+    summary: 起動するアカウントに `.claude.json` が無ければ、ペインを作らずに 502 を返却する
+    setup:
+      - name: Mock
+        description: 正常系の Claude Code だけ（`PATH` に claude-balancer が無い）
+      - name: 常駐サーバー
+        description: 常駐サーバー（テストを動かす Python で子プロセスとして起動する。`MINDSTELLA_PORT` は空きポート、`XDG_STATE_HOME` はテストごとの一時フォルダ）
+      - name: tmux
+        description: 正常系と同じ
+      - name: 設定のフォルダ
+        description: 指定する `claude_config_dir` の一時フォルダに `.claude.json` を配置しない
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+
+        クライアント->>API: claude_config_dir
+        API->>API: .claude.json が無い
+        API-->>クライアント: 502 stage: trust
+      ```
+    expected:
+      - 応答が 502 で `stage` が `trust`、`detail` に `.claude.json` のパスと初期設定を済ませる案内がある
+      - Mock の Claude Code が起動しておらず、tmux のセッションと `session.json` が無い
+      - 設定のフォルダに `.claude.json` が作られていない
+    test: test_error_when_claude_json_missing
 refs:
   - IF-531-6#
   - IF-531-7#

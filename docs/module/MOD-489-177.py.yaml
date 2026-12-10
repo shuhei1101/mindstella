@@ -508,6 +508,12 @@ functions:
         condition: '資料 A-1 を持つワークスペース。`call_tool("set_favorite", {"workspace": ..., "id": "A-1", "favorite": true})`'
         mock: '`PreviewRegistry.discard_records`'
         expected: '結果が `{favorites: [A-1], changed: true}` で、`discard_records` がワークスペースのフォルダで 1 回呼ばれる'
+      - name: test_build_server_create_workspace_claude_md_imports
+        case: 正常
+        summary: '`create_workspace` は `claude_md_imports` を本文に入れて渡し、省略は空の並びにする'
+        condition: '`parametrize`: `folder` と `claude_md_imports: ["~/a.md"]` / `folder` だけで `create_workspace` を呼ぶ'
+        mock: '`workspaces.create_workspace`（受けた本文を記録して `(201, {id, url, result: created})` を返却する）'
+        expected: '`workspaces.create_workspace` が受けた本文の `claude_md_imports` が `["~/a.md"]` / `[]` で、結果の `is_error` が偽'
   - name: call_tool
     title: ツールの呼び出し
     kind: 関数

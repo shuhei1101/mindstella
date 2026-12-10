@@ -1,6 +1,6 @@
 id: MOD-797-1
 title: サーバー / ローカルルール / local_rule.py
-lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の場所を決め、本文を参照する。保存待ちの編集と配信がこのモジュールに依存し、このモジュールは『読み込みと書き込みと検証』の例外だけに依存する。
+lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の場所を決め、本文を参照し、取り込みの行を先頭へ追加する。保存待ちの編集と配信がこのモジュールに依存し、このモジュールは『読み込みと書き込みと検証』の例外だけに依存する。
 test_files:
   - tests/unit/scripts/test_local_rule.py
 constants:
@@ -83,4 +83,68 @@ functions:
         mock: なし
         expected: '`LocalRuleUnreadableError`（メッセージに CLAUDE.md のパス）'
         exception: 読めない
+  - name: update_local_rule_imports
+    title: 取り込みの行の追加
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/local_rule.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: CLAUDE.md の先頭へ、まだ無い `@{パス}` の行を指定の順に追加する。無ければ作る
+    side_effects: 直下の CLAUDE.md を作るか書き換える
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: paths
+        type: list[str]
+        required: true
+        passing: positional
+        description: 取り込むファイルのパス（受けた文字列のまま。`~` を展開しない）
+    returns:
+      type: list[str]
+      description: 追加した行のパス（指定の順）。追加が無ければ空の並びで、ファイルに触れない
+    process: |-
+      1. `paths` の同じパスを最初の 1 つだけ残す
+      2. `read_local_rule(root)` で今の本文を参照する（`LocalRuleUnreadableError` はそのまま送出する）
+      3. 本文の各行の前後の空白を除いた値が `@{パス}` と一致するパスを除く。残りが無ければ空の並びを返却する
+      4. 残りのパスを `@{パス}` の行にして本文の先頭へ追加する。行の改行は、本文の最初の改行が `\r\n` なら `\r\n`、それ以外（本文が無い・改行を持たないときを含む）は `\n` にする。追加した行より後ろは本文を一字一句変えない
+      5. 同じフォルダの一時ファイルへ UTF-8 で記載し（`newline` を変換しない）、`os.replace` で `local_rule_path(root)` へ差し替えて、追加したパスを返却する。差し替えに失敗したら一時ファイルを削除して `OSError` を送出する
+    exceptions:
+      - name: LocalRuleUnreadableError
+        condition: 既にある CLAUDE.md がファイルでない・読めない・UTF-8 として解釈できない
+    unit_tests:
+      - name: test_update_local_rule_imports_when_missing
+        case: 正常
+        summary: CLAUDE.md が無ければ、指定の順の行だけを持つファイルを作る
+        condition: 直下に CLAUDE.md が無く、`["~/a.md", "/b.md", "~/a.md"]` を渡す
+        mock: なし
+        expected: 戻り値が `["~/a.md", "/b.md"]`。CLAUDE.md が `@~/a.md\n@/b.md\n`
+      - name: test_update_local_rule_imports_prepends_missing
+        case: 正常
+        summary: 無い行だけを先頭へ追加し、ほかの行は変えない
+        condition: CLAUDE.md が `# 決まり\r\n  @/b.md  \r\n本文\r\n`、`["/a.md", "/b.md"]` を渡す
+        mock: なし
+        expected: 戻り値が `["/a.md"]`。CLAUDE.md が `@/a.md\r\n# 決まり\r\n  @/b.md  \r\n本文\r\n`
+      - name: test_update_local_rule_imports_when_all_present
+        case: 正常
+        summary: 全ての行が既にあれば書き換えない
+        condition: CLAUDE.md が `@/a.md\n本文\n`、`["/a.md"]` を渡す
+        mock: なし
+        expected: 戻り値が空の並び。CLAUDE.md の中身と更新時刻が呼ぶ前と同じ
+      - name: test_update_local_rule_imports_when_unreadable
+        case: 異常
+        summary: 読めない CLAUDE.md は書き換えない
+        condition: UTF-8 でないバイト列の CLAUDE.md
+        mock: なし
+        expected: '`LocalRuleUnreadableError`。CLAUDE.md のバイト列が呼ぶ前と同じ'
+        exception: 読めない
+      - name: test_update_local_rule_imports_replace_failed
+        case: 異常
+        summary: 差し替えに失敗したら一時ファイルを残さない
+        condition: '`os.replace` が `OSError`'
+        mock: '`os.replace`'
+        expected: '`OSError`。フォルダに一時ファイルが無く、CLAUDE.md が呼ぶ前と同じ'
+        exception: 差し替えの失敗
 visibility: internal

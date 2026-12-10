@@ -659,6 +659,36 @@ def test_build_server_when_update_workspace_flow_conflict(monkeypatch: pytest.Mo
     assert received == []
 
 
+@pytest.mark.parametrize(
+    ("arguments", "expected"),
+    [
+        pytest.param(
+            {"folder": "/w/家計簿", "claude_md_imports": ["~/a.md"]}, ["~/a.md"], id="given"
+        ),
+        pytest.param({"folder": "/w/家計簿"}, [], id="omitted"),
+    ],
+)
+def test_build_server_create_workspace_claude_md_imports(
+    monkeypatch: pytest.MonkeyPatch, arguments: dict[str, Any], expected: list[str]
+) -> None:
+    """create_workspace は claude_md_imports を本文に入れて渡し、省略は空の並びにする（正常系）。"""
+    # 準備
+    received: list[dict[str, Any]] = []
+
+    def _create(request: dict[str, Any], _ctx: object) -> tuple[int, dict[str, Any]]:
+        received.append(request)
+        return 201, {"id": "mindstella-家計簿-000000", "url": "http://127.0.0.1:8784/", "result": "created"}
+
+    monkeypatch.setattr(server.workspaces, "create_workspace", _create)
+    mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784))
+    # 実行
+    result = _run_async(mcp_server.call_tool("create_workspace", arguments))
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is False
+    assert received[0]["claude_md_imports"] == expected
+
+
 def test_build_server_when_relative_workspace(
     tmp_path: Path, make_workspace: MakeWorkspace, make_item: MakeItem
 ) -> None:
