@@ -1,0 +1,7 @@
+confirmations:
+  - topic: プラグインの更新の後に常駐サーバーを自動で再起動する仕組みを作るか
+    decision: 仕組みを作らず、反映作業の疎通確認で旧コードを見つけて止め、実行者が mindstella server restart で再起動する（推奨案 B）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: c7516acd51aedb84ed7721c58f6c55a2e81b3c27
+    thread: https://github.com/shuhei1101/mindstella/pull/832#discussion_r4879079501

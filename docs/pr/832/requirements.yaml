@@ -2,7 +2,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-20.yaml
     impact: changed
-    detail: プラグインのコードが更新されたのに常駐サーバーが古いコードで動いているときに、反映作業の確認や自動の仕組みが古いことを判定して止め（または起動し直し）、利用者が気づくのを待たずに済むようにする
+    detail: プラグインのコードが更新されたのに常駐サーバーが旧コードで動いているときに、反映作業の疎通確認がそれを判定して止まり、実行者が再起動してから進めるようにする（自動で再起動する仕組みは作らない）
     depends_on: []
   - kind: single
     scenario: docs/scenario/SC-489-41.yaml
