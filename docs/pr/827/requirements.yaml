@@ -69,11 +69,11 @@ scope_out:
     reason: mdmark 側の機能で、この作業 PR はプレビューが includes を指定するところまでを持つ。#817 の反映作業（動画の資料 A-37 の置き換え）だけが mdmark#917 のマージを待つ
     plan: shuhei1101/mdmark#917
   - item: 原因が mdmark にあった場合の右側の目次の位置の mdmark 側の修正
-    reason: '#818 の終了の条件どおり、原因が mdmark にあると分かった時点で mdmark へ起票し、この作業 PR は MindStella の配置の修正までを持つ。原因が MindStella の配置・入れ物の CSS にあれば、この作業 PR で修正する'
-    plan: to_file
+    reason: 原因は MindStella の配置（描く要素を本文の区画へ配置する前に mdmark で描いていた）で、`renderMarkdown` の `host` で区画に配置してから描くよう修正した。詳細パネルで目次がボタンを塞がないことは結合テスト `test_side_toc_when_long_body` で確認したため、mdmark へは起票しない
+    plan: none
   - item: 配る書き出し・資料の書き出し（サーバーを持たない 1 枚の HTML）での取り込み先の描画
     reason: '#817 の要望はサーバーが配るプレビューでの描画。書き出しは取り込み先の本文を HTML に埋める仕組みが別に要り、この作業 PR の取り込み先の取得（インターフェース定義『ワークスペースのテキストの取得』）を前提にする'
-    plan: to_file
+    plan: '#830'
   - item: 全体の検索の画面の既存の検出（結果が空の `listbox` の axe `aria-required-children` と、ダイアログの sr-only の見出しの `clipped-text-without-full-text`）
     reason: 実装した画面の撮影で `detect_screen_issues` が返した検出で、今回変えた変換中の入力と関係なく前からある。#816 の終了の条件（変換中の入力）に含まれない
-    plan: to_file
+    plan: '#829'
