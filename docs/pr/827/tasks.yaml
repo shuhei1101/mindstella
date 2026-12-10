@@ -90,7 +90,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T17:58:19.135297+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
+    note: 'Red: 20261211031736_d0663eda_単体テスト.log（Python 6 件・フロント 14 件が実装が無いことによる fail。実装の前から pass は markdown-decorate と workspace_signature_without_media）'
+    updated_by: planner
+    updated_at: '2026-12-10T18:18:25.239396+00:00'
   - process: 実装
     status: todo
   - process: 結合テスト作成
