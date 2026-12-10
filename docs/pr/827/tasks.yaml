@@ -35,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T16:26:42.722439+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-489-46（取り込み・取り込み先を取得できない・ファイルツリー・右側の目次）・SC-489-18（変更のマーカーつきの折りたたみ）・SC-489-48・SC-489-49（変換中の入力）にシナリオを追加し、SC-587-1 に取り込みの補足を追加
+    updated_by: planner
+    updated_at: '2026-12-10T16:37:19.626781+00:00'
   - process: モック作成
     status: skipped
     reason: 判定フローチャート『モック要否』で、見た目の結果を Issue が定めていて作る人が決める余地が無いため作らない
