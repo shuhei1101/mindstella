@@ -157,6 +157,7 @@ flows:
       ```
     expected:
       - 'それぞれ書き換えてから 1 秒以内に `event: changed` が届く'
+      - '両方を書き換えた後に `files/clip.mp4` を書き換えても、そこから 2 秒の間に `event: changed` が届かない'
     test: test_normal_when_include_target_rewritten
 lead: 配信しているワークスペースのファイルが書き換わったら、開いている画面へ Server-Sent Events で知らせる。画面は知らせを受けて『記録の取得』を再読み込みする。
 idempotent: true
@@ -191,7 +192,7 @@ response_notes: |-
   > つながりが切れたら、ブラウザの EventSource が自分で再接続する。サーバーが止まっている間は画面に「サーバーにつながりません」と出し、前に読んだ記録で描き続ける（『プレビューを開く』）。
 constraints:
   - item: 監視するファイル
-    constraint: '`config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`favorites.yaml`・`docs/`・`files/` の下（入れ子を含む）の全てのファイル（本文と、取り込みのマーカーが指す取り込み先を書き換えたときに描き直すために監視する）・ワークスペースの直下の `CLAUDE.md`（ローカルルール。AI の保守と利用者の保存を開いているローカルルールのペインへ届けるために監視する。変更の検知は比べない）。`comments.yaml`・`drafts.yaml` は見ない（書くのは画面だけで、画面が応答から再描画する）。`threads.yaml` は AI の返信・スレッドの作成・クローズとオープンへの戻しを開いている画面へ届けるために見る（AI の既読だけの書き換えも知らせる）。`favorites.yaml` は、別のプロセスからの『お気に入りの登録・解除』を開いている画面へ届けるために監視する（変更の検知は比べない）'
+    constraint: '`config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`favorites.yaml`・`docs/` の下（入れ子を含む）の全てのファイルと `files/` の下（入れ子を含む）の `.md`・`.markdown`・`.txt` のファイル（本文と、取り込みのマーカーが指す取り込み先を書き換えたときに描き直すために監視する。`files/` の動画・音声・画像は書き出しの間に大きさが変わり続けるため監視しない。それ以外の拡張子の取り込み先は、書き換えてもその場では描き直さない）・ワークスペースの直下の `CLAUDE.md`（ローカルルール。AI の保守と利用者の保存を開いているローカルルールのペインへ届けるために監視する。変更の検知は比べない）。`comments.yaml`・`drafts.yaml` は見ない（書くのは画面だけで、画面が応答から再描画する）。`threads.yaml` は AI の返信・スレッドの作成・クローズとオープンへの戻しを開いている画面へ届けるために見る（AI の既読だけの書き換えも知らせる）。`favorites.yaml` は、別のプロセスからの『お気に入りの登録・解除』を開いている画面へ届けるために監視する（変更の検知は比べない）'
   - item: 監視する間隔
     constraint: 250ms ごとに書き換えのマーカーを再作成し、前と違えば知らせる
     decided_by: NFR-489-1#requirements[画面への反映の時間]

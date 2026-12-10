@@ -1021,6 +1021,12 @@ constants:
     usecase: ワークスペースを再度開いて削除する
     summary: インターフェース定義『画面からのワークスペースの再オープン』のパス
     value: '"/api/reopen"'
+  - name: WATCHED_FILE_SUFFIXES
+    title: 監視する files/ の拡張子
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: プレビューを開く
+    summary: 書き換えのマーカーに含める `files/` のファイルの拡張子（小文字で比べる）。取り込み先になるテキストだけを持ち、書き出しの間に大きさが変わり続ける動画・音声・画像を含めない（インターフェース定義『書き換えの通知』の制約「監視するファイル」）
+    value: (".md", ".markdown", ".txt")
 functions:
   - name: check_host
     title: 接続先の確かめ
@@ -1221,7 +1227,7 @@ functions:
       type: str
       description: 書き換えのマーカー。どれかのファイルが変わる・追加される・削除されると変わる
     process: |-
-      1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）と `files/` の下（入れ子を含む）の全てのファイルを名前の順に並べる（本文と取り込み先は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
+      1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）の下（入れ子を含む）の全てのファイルと、`files/` の下（入れ子を含む）の拡張子が `WATCHED_FILE_SUFFIXES` のファイルを名前の順に並べる（本文と取り込み先は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
       2. ファイルごとに `{名前}:{st_mtime_ns}:{st_size}` を作り（無いファイルは `{名前}:-`）、`|` でつなぐ
       3. 末尾にワークスペースの直下の CLAUDE.md（『ローカルルール』の `local_rule_path`）の `{LOCAL_RULE_FILE}:{st_mtime_ns}:{st_size}`（無ければ `{LOCAL_RULE_FILE}:-`）を `|` でつなぐ
     unit_tests:
@@ -1267,6 +1273,12 @@ functions:
         condition: '`docs/parts/overview.mark.md` と `files/prompt.txt` を持つワークスペース。`parametrize`: `docs/parts/overview.mark.md` を書き換える / `files/prompt.txt` を書き換える / `docs/parts/new.mark.md` を追加する'
         mock: なし
         expected: どれも書き換えの前と後でマーカーが違う
+      - name: test_workspace_signature_without_media
+        case: 正常
+        summary: files/ の動画・音声・画像の書き換えではマーカーが変わらない
+        condition: '`files/jobs/out.mp4`・`files/voice.wav`・`files/shot.png`・`files/meta.json` を持つワークスペース。`parametrize`: それぞれの大きさを変えて書き換える / `files/jobs/new.mp4` を追加する'
+        mock: なし
+        expected: どれも書き換えの前と後でマーカーが同じ
   - name: stream_events
     title: 書き換えの通知
     kind: 関数
