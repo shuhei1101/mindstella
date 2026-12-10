@@ -244,12 +244,12 @@ flows:
       - '`配る.html` の中身が呼ぶ前と同じで、`配る_files/` が無い'
     test: test_error_when_embedded_file_missing
   - name: 正常系（取り込み先を埋め込む）
-    summary: 資料の本文の取り込みのマーカーが指すファイルの本文を入れ子まで `include_texts` に入れ、ワークスペースの外部と取得できないファイルは入れない
+    summary: 項目の本文の取り込みのマーカーが指すファイルの本文を入れ子まで `include_texts` に入れ、ワークスペースの外部と取得できないファイルは入れない
     setup:
       - name: Mock
         description: なし（MCP サーバーを起動して MCP のクライアントでツールを呼び、描画のライブラリの配布ファイルとライセンスの本文は jsDelivr から取得する）
       - name: make_workspace
-        description: '本文を Markdown で持つ資料 A-1 と、`files/prompt.txt`・`docs/parts/overview.mark.md`（`<!-- include: {"path": "../../files/prompt.txt"} -->` を持つ）を持つワークスペース'
+        description: '本文を Markdown で持つ資料 A-1 と、本文 `docs/D-1.mark.md` に `<!-- include: {"path": "../files/note.txt"} -->` を持つ検討事項 D-1 と、`files/note.txt`・`files/prompt.txt`・`docs/parts/overview.mark.md`（`<!-- include: {"path": "../../files/prompt.txt"} -->` を持つ）を持つワークスペース'
         notes: 'A-1 の本文に `<!-- include: {"path": "../files/prompt.txt"} -->`・`<!-- include: {"path": "parts/overview.mark.md"} -->`・`<!-- include: {"path": "../../outside.txt"} -->`・`<!-- include: {"path": "../files/missing.txt"} -->` を持つ。ワークスペースのフォルダの親のフォルダに `outside.txt` を配置する'
       - name: 書き出す先
         description: ワークスペースの外部の一時フォルダの `配る.html`（まだ無い）
@@ -263,13 +263,13 @@ flows:
 
         クライアント->>IF: export workspace out
         IF-->>WS: 全ての YAML と docs/ を参照し、取り込みのマーカーのパスを入れ子まで集める
-        IF-->>WS: files/prompt.txt・docs/parts/overview.mark.md を参照する
+        IF-->>WS: files/prompt.txt・files/note.txt・docs/parts/overview.mark.md を参照する
         IF->>OUT: HTML を書き出す
         IF-->>クライアント: JSON（path）
       ```
     expected:
       - ツールのエラーにならない
-      - '`配る.html` の `mindmap-data` の中身を JSON として参照すると、`include_texts` のキーが `files/prompt.txt`・`docs/parts/overview.mark.md` の 2 つだけで、値がそれぞれのファイルの中身と同じ'
+      - '`配る.html` の `mindmap-data` の中身を JSON として参照すると、`include_texts` のキーが `files/prompt.txt`・`files/note.txt`・`docs/parts/overview.mark.md` の 3 つだけで、値がそれぞれのファイルの中身と同じ'
       - どの種類の項目も `file_path` を持たない
     test: test_normal_when_includes_embedded
 lead: ワークスペースの記録を、画面と描画のライブラリまで中に持つ見るだけの 1 枚の HTML にして、指定したパスへ書き出す。ワークスペースもサーバーもネットも持たない人へ配るために使う。
@@ -357,7 +357,7 @@ constraints:
   - item: 端末のパス
     constraint: 埋め込みの記録の項目に `file_path`（『記録の取得』の項目のファイルの絶対パス）を含めない
   - item: 取り込み先
-    constraint: '資料の本文（Markdown）の取り込みのマーカー（`<!-- include: {"path": …} -->`）のパスを、マーカーを記載したファイルのフォルダからの相対パスとしてワークスペースの直下からのパスに解決し（解決の方法は『プレビューを開く』の正常系（取り込みのマーカーの取り込み先を描く）と同じ）、取り込み先の本文の中のマーカーも同じく解決して入れ子まで集める。『ワークスペースのテキストの取得』が 200 で返却するファイルの本文を、埋め込みの記録の `include_texts` に入れる。同じパスは 1 回だけ参照する。ワークスペースの外部を指すパスと、『ワークスペースのテキストの取得』が 200 を返却しないファイル（`docs/`・`files/` の外部・テキストでない・大きさの上限を超える・無い）は入れず、エラーにもしない（画面が記載の警告を出す）'
+    constraint: '本文（`body`）が Markdown の全ての項目の本文の取り込みのマーカー（`<!-- include: {"path": …} -->`）のパスを、マーカーを記載したファイルのフォルダからの相対パスとしてワークスペースの直下からのパスに解決し（解決の方法は『プレビューを開く』の正常系（取り込みのマーカーの取り込み先を描く）と同じ）、取り込み先の本文の中のマーカーも同じく解決して入れ子まで集める。『ワークスペースのテキストの取得』が 200 で返却するファイルの本文を、埋め込みの記録の `include_texts` に入れる。同じパスは 1 回だけ参照する。ワークスペースの外部を指すパスと、『ワークスペースのテキストの取得』が 200 を返却しないファイル（`docs/`・`files/` の外部・テキストでない・大きさの上限を超える・無い）は入れず、エラーにもしない（画面が記載の警告を出す）'
 refs:
   - IF-489-51#
   - IF-489-70#
