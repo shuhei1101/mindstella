@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import os
 import time
+from pathlib import Path
 
 from session_fixtures import SessionWorld, wait_until
 
@@ -15,6 +17,37 @@ FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
 
 # 準備を待つ上限（テストで短くする）
 READY_TIMEOUT_SEC = 3
+
+
+# 作業フォルダの信頼と取り込みの承認で true にするキー
+TRUST_KEYS = (
+    "hasTrustDialogAccepted",
+    "hasClaudeMdExternalIncludesApproved",
+    "hasClaudeMdExternalIncludesWarningShown",
+)
+
+
+def _write_claude_json(config_dir: Path) -> dict[str, object]:
+    """ほかのフォルダの projects の行と最上位のキーを持つ .claude.json を配置し、書いた内容を返却する。"""
+    config_dir.mkdir(parents=True, exist_ok=True)
+    data: dict[str, object] = {
+        "numStartups": 3,
+        "projects": {"/other": {"hasTrustDialogAccepted": False, "allowedTools": ["Bash"]}},
+    }
+    (config_dir / ".claude.json").write_text(json.dumps(data), encoding="utf-8")
+    return data
+
+
+def _assert_trusted(config_dir: Path, folder: Path, before: dict[str, object]) -> None:
+    """ワークスペースの行の 3 つのキーが true で、ほかの行と最上位のキーが呼ぶ前と同じことを確かめる。"""
+    after = json.loads((config_dir / ".claude.json").read_text(encoding="utf-8"))
+    projects = after.pop("projects")
+    row = projects.pop(str(folder.resolve()))
+    assert all(row[key] is True for key in TRUST_KEYS)
+    expected = dict(before)
+    expected_projects = expected.pop("projects")
+    assert projects == expected_projects
+    assert after == expected
 
 
 def _workspace(world: SessionWorld, **body: object) -> str:
@@ -90,12 +123,14 @@ def test_normal_when_no_balancer(session_world: SessionWorld) -> None:
     world.start()
     workspace_id = _workspace(world)
     config_dir = str(world.root / "claude-sub1")
+    before = _write_claude_json(Path(config_dir))
     # 実行
     status, body = world.create_session(workspace_id, claude_config_dir=config_dir)
     # 検証
     assert status == 201, body
     assert world.claude_records()[0]["env"]["CLAUDE_CONFIG_DIR"] == config_dir
     assert body["account"] == config_dir
+    _assert_trusted(Path(config_dir), world.folder(), before)
 
 
 def test_normal_when_account_specified(session_world: SessionWorld) -> None:
@@ -232,3 +267,24 @@ def test_normal_with_kept_account(session_world: SessionWorld) -> None:
     assert session is not None
     assert session["specified_account"] == config_dir
     assert world.read_account(workspace_id) == config_dir
+
+
+def test_error_when_claude_json_missing(session_world: SessionWorld) -> None:
+    """起動するアカウントに .claude.json が無ければ、ペインを作らずに 502 を返却する（異常系）。"""
+    # 準備
+    world = session_world
+    world.remove_balancer()
+    world.start()
+    workspace_id = _workspace(world)
+    config_dir = world.root / "claude-sub-empty"
+    config_dir.mkdir()
+    # 実行
+    status, body = world.create_session(workspace_id, claude_config_dir=str(config_dir))
+    # 検証
+    assert (status, body["stage"]) == (502, "trust"), body
+    assert str(config_dir / ".claude.json") in body["detail"]
+    assert f"CLAUDE_CONFIG_DIR={config_dir} claude" in body["detail"]
+    assert world.claude_records() == []
+    assert world.sessions() == []
+    assert world.read_session(workspace_id) is None
+    assert not (config_dir / ".claude.json").exists()

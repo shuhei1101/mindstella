@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -515,3 +516,66 @@ def test_error_when_switch_account_unavailable(session_world: SessionWorld) -> N
     assert last_error.startswith("account_switch:")
     assert str(account_b) in last_error
     assert "借りられるアカウントがありません" in last_error
+
+
+def test_normal_when_no_balancer(session_world: SessionWorld) -> None:
+    """claude-balancer が無い端末では、起動の前に ~/.claude.json へ信頼と取り込みの承認を書き込んでから再起動する（正常系）。"""
+    # 準備
+    world = session_world
+    world.remove_balancer()
+    home = world.root / "home"
+    home.mkdir()
+    before = {
+        "numStartups": 3,
+        "projects": {"/other": {"hasTrustDialogAccepted": False, "allowedTools": ["Bash"]}},
+    }
+    (home / ".claude.json").write_text(json.dumps(before), encoding="utf-8")
+    world.start({"HOME": str(home)})
+    workspace_id = _crashed(world, world.root / "account")
+    # 実行
+    status, _body = _restart(world, workspace_id, CRASHED_SESSION_ID)
+    wait_until(
+        lambda: _session(world, workspace_id)["status"] == "running", timeout=RESTARTED_WAIT_SEC
+    )
+    # 検証
+    assert status == 202
+    after = json.loads((home / ".claude.json").read_text(encoding="utf-8"))
+    row = after["projects"].pop(str(world.folder().resolve()))
+    assert all(
+        row[key] is True
+        for key in (
+            "hasTrustDialogAccepted",
+            "hasClaudeMdExternalIncludesApproved",
+            "hasClaudeMdExternalIncludesWarningShown",
+        )
+    )
+    assert after == before
+
+
+def test_error_when_claude_json_missing(session_world: SessionWorld) -> None:
+    """起動するアカウントに .claude.json が無ければ、起動せずに crashed にする（異常系）。"""
+    # 準備
+    world = session_world
+    world.remove_balancer()
+    home = world.root / "home"
+    home.mkdir()
+    world.start({"HOME": str(home)})
+    workspace_id = _crashed(world, world.root / "account")
+    # 実行
+    status, _body = _restart(world, workspace_id, CRASHED_SESSION_ID)
+    listed = wait_until(
+        lambda: (
+            (result := world.api("GET", f"/workspaces/{workspace_id}/sessions"))[1]["sessions"]
+            and (result[1]["sessions"][0].get("last_error") or "").startswith("trust:")
+            and result[1]
+        ),
+        timeout=RESTARTED_WAIT_SEC,
+    )
+    # 検証
+    assert status == 202
+    entry = listed["sessions"][0]
+    assert entry["status"] == "crashed"
+    assert str(home / ".claude.json") in entry["last_error"]
+    assert "`claude` を起動して" in entry["last_error"]
+    assert world.claude_records() == []
+    assert not (home / ".claude.json").exists()
