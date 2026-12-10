@@ -68,6 +68,11 @@ catalogs:
             type: string | null
             required: false
             description: 比較元の Markdown。プレビューは本文の差分の「描いた結果」で渡す
+          - name: opts.mediaAutoplay
+            type: () => boolean
+            required: false
+            description: 再生のボタンで再生のダイアログを開くたびに呼ぶ関数。`false` を返却するか例外を投げると、`autoplay` を付けず `play()` も呼ばずに開く。省くと開いたら再生を始める。プレビューは、録音中・一時停止中に `blockMedia` を適用した本文で `false` を返却する関数を指定する
+            notes: shuhei1101/mdmark#916。mdmark#921 で develop（`2419a4a2`、配布物は `79b7eb69`）に入った。それより前の ref はこの指定を受けず、開いたら再生を始める
         returns:
           - name: update
             type: '(markdown: string) => void'

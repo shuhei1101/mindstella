@@ -26,6 +26,7 @@ type MountOptions = {
   docId?: string;
   diffMode?: "open";
   diffSource?: DiffSource;
+  mediaAutoplay?: () => boolean;
 };
 
 /** 原文の差分で比べる項目の ID と、選んだ時点と今の本文 */
@@ -172,15 +173,7 @@ const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBl
   // 音声は再生バーを除外すると幅を失うため、除外する前の幅をバーに持たせる
   const width = media.getBoundingClientRect().width;
   const hadControls = media.hasAttribute("controls");
-  const hadAutoplay = media.autoplay;
   media.removeAttribute("controls");
-  // 再生のダイアログの動画・音声は自動で再生するため、録音中は自動の再生も止める
-  media.autoplay = false;
-  media.pause();
-  const onPlay = (): void => {
-    media.pause();
-  };
-  media.addEventListener("play", onPlay);
   const wrap = document.createElement("span");
   wrap.className = audio ? "inline-block max-w-full align-middle" : "relative inline-block max-w-full align-top";
   const bar = document.createElement("span");
@@ -219,15 +212,20 @@ const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBl
   wrap.append(media, bar);
   return () => {
     for (const name of mediaEvents) media.removeEventListener(name, sync);
-    media.removeEventListener("play", onPlay);
-    media.autoplay = hadAutoplay;
     if (hadControls) media.setAttribute("controls", "");
     if (wrap.isConnected) wrap.replaceWith(media);
   };
 };
 
-/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生バーを除外し、録音中のマーカーと、`play()` を呼ばずに再生位置だけを動かすスライダーを配置する。要素へのクリックと再生のキーは要素へ届かせず `onBlockedPlay` を呼ぶ。戻す関数を返却する */
+/** `blockMedia` で再生させない間の要素 */
+const blockedRoots = new Set<HTMLElement>();
+
+/** 描いた本文の要素が `blockMedia` で再生させない要素の中にあるか */
+const isMediaBlocked = (el: HTMLElement): boolean => [...blockedRoots].some((root) => root.contains(el));
+
+/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生バーを除外し、録音中のマーカーと、`play()` を呼ばずに再生位置だけを動かすスライダーを配置する。再生のダイアログは再生を始めずに開かせる。要素へのクリックと再生のキーは要素へ届かせず `onBlockedPlay` を呼ぶ。戻す関数を返却する */
 export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlockedPlay: () => void }): (() => void) => {
+  blockedRoots.add(root);
   const restores = new Map<HTMLMediaElement, () => void>();
   const block = (media: HTMLMediaElement): void => {
     if (restores.has(media)) return;
@@ -260,6 +258,7 @@ export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlock
   root.addEventListener("click", onClick, true);
   root.addEventListener("keydown", onKeyDown, true);
   return () => {
+    blockedRoots.delete(root);
     observer.disconnect();
     root.removeEventListener("click", onClick, true);
     root.removeEventListener("keydown", onKeyDown, true);
@@ -405,7 +404,7 @@ const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, d
   const map = mdmarkMapConfig();
   const features = { ...MDMARK_FEATURES, ...(table ? { table: true } : {}), ...(sideToc ? { "side-toc": true } : {}) };
   const diff = diffSource === undefined ? (base === undefined ? {} : { baseMarkdown: base }) : { docId: diffSource.docId, diffMode: "open" as const, diffControls: false, diffSource: diffSourceOf(diffSource) };
-  mdmarkOf().mount(root, { markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, ...(map === undefined ? {} : { map }) }, ...diff });
+  mdmarkOf().mount(root, { markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, ...(map === undefined ? {} : { map }) }, ...diff, mediaAutoplay: () => !isMediaBlocked(root) });
   markExternalLinks(root);
   watchEmbedFailures(root);
   resolveFileSources(root);
