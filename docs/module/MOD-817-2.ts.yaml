@@ -12,12 +12,12 @@ constants:
     usecase: 項目の詳細を読む
     summary: ワークスペースの配信のパスに続ける、テキストの取得のパスの頭（インターフェース定義『ワークスペースのテキストの取得』）
     value: '"/text/"'
-  - name: RECORDS_DIR_PREFIX
-    title: 記録のフォルダからのパスの頭
+  - name: RECORDS_DIR
+    title: 記録のフォルダの名前
     container: frontend/src/shared/core/includes.ts
     usecase: 項目の詳細を読む
-    summary: 項目の `body`（`.mindstella/` からのパス）をワークスペースの直下からのパスにするときに取り除く頭（公開ドキュメント『ワークスペースの書式』の `body`）
-    value: '"../"'
+    summary: 項目の `body`（`.mindstella/` からのパス）をワークスペースの直下からのパスにするときの基準のフォルダ（公開ドキュメント『ワークスペースの書式』の `body`）
+    value: '".mindstella"'
 functions:
   - name: bodyDocPath
     title: 本文のファイルのパス
@@ -229,6 +229,7 @@ notes:
     | --- | --- | --- | --- |
     | `bodyDocPath`・`toWorkspacePath`（パスの正規化） | normalize・解決・相対パス | body-links.ts の `resolveFileSources`（`../files/` を配信のパスに置き換える）・mdmark の `normalizePath`（公開していない） | 別途新規作成する。前者は描いた要素の `src` を書き換える処理で、外部の判定を持たない。後者は公開されていない |
     | `collectIncludeKeys` | include・取り込み・マーカー | mdmark の `resolveIncludePath`・`writtenOf`（公開していない） | 別途新規作成する。キーの作り方は mdmark と同じ規則にそろえる |
+    | 内部の `normalizePath`・`folderOf`・`insideWorkspace`（パスの正規化・フォルダ・外部の判定）と `markerPath`・`linesOutsideCode`（マーカーの JSON の `path`・コードの外部の行） | normalize・dirname・fence・コードブロック | body-links.ts の `withHardBreaks`（フェンスの中を飛ばして行を書き換える）・mdmark の `normalizePath`（公開していない） | 別途新規作成する。`withHardBreaks` は行を書き換えて返却する処理で、コードの外部の行だけを取り出せない。外して共通化すると分岐用の引数が増える |
     | `fetchWorkspaceText` | fetch・text・workspacePath | `workspacePath`（配信のパスの頭） | 既存を使用する。URL の頭は `workspacePath` で作る |
   単体テスト: 同じフォルダの `includes.test.ts` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal

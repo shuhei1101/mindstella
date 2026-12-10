@@ -46,7 +46,9 @@ docs:
   - page: frontend/src/shared/components/markdown-body.stories.tsx
     new: false
     change: 取り込みのマーカーを持つ本文・ファイルツリーを持つ本文・変更のマーカーつきで折りたためる本文のストーリーを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T18:34:40.630304+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 配信の経路の一覧と節に、取り込み先の本文を返却する `GET /text/{path}`（インターフェース定義『ワークスペースのテキストの取得』）を追加する

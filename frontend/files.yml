@@ -3482,6 +3482,15 @@ files:
   related:
   - to: frontend/src/shared/core/workspace-path.ts
     type: tests
+- path: src/shared/core/includes.ts
+  name: 資料の本文の取り込み先の取得
+  description: 資料の本文の取り込みのマーカーのパスを集め、ワークスペースの直下からのパスに解決して、入れ子まで取り込み先の本文を取得する。この部品・処理を変更するときに読む。
+  tags:
+  - tool:react
+  - action:取り込み
+  related:
+  - to: MOD-817-2
+    type: implements
 - path: src/shared/core/workspace-path.ts
   name: 端末の保存領域のキーを求める
   description: 開いた画面の URL のパスから、配っているワークスペースのパスの頭と、端末の保存領域のキーを求める。この部品・処理を変更するときに読む。
