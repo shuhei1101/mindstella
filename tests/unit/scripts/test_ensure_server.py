@@ -906,7 +906,9 @@ def test_main_when_check(
         pytest.param(["--check", "--repo", "d"], id="repo-without-contains"),
     ],
 )
-def test_main_when_check_args_invalid(tmp_path: Path, argv: list[str]) -> None:
+def test_main_when_check_args_invalid(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], argv: list[str]
+) -> None:
     """--check と組み合わせられない引数は、終了コード 2 の引数の誤りにする（異常系）。"""
     # 準備
     fetch = _Recorder(None)
@@ -924,3 +926,5 @@ def test_main_when_check_args_invalid(tmp_path: Path, argv: list[str]) -> None:
         )
     assert caught.value.code == 2
     assert fetch.calls == []
+    # 知らない引数ではなく、組み合わせの誤りとして止める
+    assert "unrecognized arguments" not in capsys.readouterr().err
