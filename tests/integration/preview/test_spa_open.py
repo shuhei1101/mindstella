@@ -1595,10 +1595,10 @@ VOICE_INDICATOR = "音声入力中（A-1 へのコメント）。録音中の入
 # 一時停止中の表示のボタン（A-1 のコメントの入力）
 PAUSED_INDICATOR = "一時停止中（A-1 へのコメント）。録音中の入力欄へ移動"
 
-# 動画・音声が再生を始めた（playing のイベント）回数を数える（ページを読み込む前に入れる）
+# 動画・音声の再生を始めようとした（play のイベント）回数を数える（ページを読み込む前に入れる。すぐ止めた再生も数える）
 PLAY_COUNTER_SCRIPT = """
 window.__plays = 0;
-document.addEventListener("playing", () => { window.__plays += 1; }, true);
+document.addEventListener("play", () => { window.__plays += 1; }, true);
 """
 
 # 録音中の経過の時間（録音中の入力欄の時間の表示）
@@ -1658,6 +1658,9 @@ def test_normal_when_media_played_while_recording(
     dialog = page.locator("dialog.mdmark-media-modal[open]")
     expect(dialog).to_be_visible()
     expect(dialog.locator(SEEK_SLIDER)).to_be_visible()
+    # 検証（ダイアログを開いても再生を始めない）
+    assert dialog.locator("video, audio").first.evaluate("(m) => !m.autoplay") is True
+    assert page.evaluate("window.__plays") == 0
     dialog.locator(BLOCKED_MARK).click()
     # 検証（再生せず、帯に同じ通知を出し、一時停止のまま経過の時間が止まっている）
     expect(band).to_be_visible()
