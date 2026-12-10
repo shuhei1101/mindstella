@@ -1018,15 +1018,20 @@ def _launch_again(
         current.specified_account if current else None,
         resume_id=resume_id,
     )
+    # claude-balancer が無いときに Claude Code へ入れる設定のフォルダ（入れないので既定のアカウント）
+    launch_account = None
     env = build_env(
         session_id,
         workspace_id,
         ctx.port,
         _read_flow(folder),
-        None,
+        launch_account,
         balancer is not None,
         balancer_url=ctx.home.balancer_url,
     )
+    # claude-balancer が無い: 起動するアカウントの .claude.json に信頼と取り込みの承認をペインの前に記録する
+    if balancer is None:
+        update_folder_trust(launch_account, folder)
     # 準備の判定に使用するため、登録を空けて起動する（失敗したら戻す）
     state.update_session(
         ctx.state_root,
