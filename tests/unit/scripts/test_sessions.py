@@ -2466,6 +2466,87 @@ def test_create_session_trust_failed(ctx: SimpleNamespace, monkeypatch: pytest.M
     assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
 
 
+def test_restart_session_trusts_without_balancer(
+    restart_ctx: SimpleNamespace, clock: FakeClock, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """claude-balancer が無ければ、ペインの前に信頼を記録して再起動する（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(
+        sessions,
+        "update_folder_trust",
+        lambda account, target: ctx.tmux.log.append(("trust", account, target)),
+    )
+    _write_session(ctx)
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    # 検証
+    trusts = [entry for entry in ctx.tmux.log if entry[0] == "trust"]
+    assert trusts == [("trust", None, folder)]
+    names = [
+        entry[0] if entry[0] == "trust" else entry[1][0]
+        for entry in ctx.tmux.log
+        if entry[0] != "sleep"
+    ]
+    assert names.index("trust") < names.index("new-session")
+    assert _session(ctx).status == "running"
+
+
+def test_restart_session_skips_trust_with_balancer(
+    restart_ctx: SimpleNamespace, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """claude-balancer があれば信頼を記録しない（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    trusts: list[tuple[str | None, Path]] = []
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(
+        sessions, "update_folder_trust", lambda account, target: trusts.append((account, target))
+    )
+    _write_session(ctx)
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    # 検証
+    assert trusts == []
+    assert _session(ctx).status == "running"
+
+
+def test_restart_session_trust_failed(
+    restart_ctx: SimpleNamespace,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """信頼を記録できなければ起動せずに crashed（異常系）。"""
+    # 準備
+    ctx = restart_ctx
+
+    def fail(_account: str | None, _target: Path) -> None:
+        """記録できない。"""
+        raise ApiError(502, "trust", ".claude.json を参照できません")
+
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(sessions, "update_folder_trust", fail)
+    _write_session(ctx, status="crashed")
+    ctx.tmux.session_exists = False
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    # 検証
+    names = [call[0] for call in ctx.tmux.calls]
+    assert "new-session" not in names
+    assert "respawn-pane" not in names
+    current = _session(ctx)
+    assert current.status == "crashed"
+    assert current.last_error is not None
+    assert current.last_error.startswith("trust:")
+    assert stopped_notices == [(WORKSPACE_ID, "restart_failed")]
+
+
 @pytest.fixture
 def account(tmp_path: Path) -> Path:
     """起動するアカウントの設定のフォルダ。"""

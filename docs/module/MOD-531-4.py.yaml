@@ -809,7 +809,7 @@ functions:
     usecase: MindStella のセッションを再起動する
     scope: public
     summary: 'IF-582-1 の受け付け。ワークスペースごとの鍵の中でクローズ済み・`stopping`・`restarting` を断り、`status` を `restarting`、`restart_reason` を契機、契機が `api` なら `close_pending` を偽にして、止めて起動する工程を別のスレッドで始める。`account` があれば、同じ鍵の中で `_expand_account` したフォルダが無ければ 422（`stage: account`）を送出し、あれば切り替えの前の `state.read_specified_account` を別のスレッドへ指定してから `state.set_specified_account` で書き換える'
-    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`EXEC_EXIT_WAIT_SEC` まで tmux のセッションが閉じるのを待つ（過ぎたら `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `_release_specified_account`（`state.set_specified_account` で `account.json` と `session.json` を `None`）にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。起動の前に（利用上限・しきい値の解除の後に）`state.read_specified_account` を `session.json` の `specified_account` にコピーする。`check_launch_options`・`resume_id_for`（`resume` が偽なら呼ばず `None`）の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し、準備ができたら `running` にして `restart_reason`・`last_error` を戻す。`account` で切り替えた起動が `account` の段階で失敗したら、`release_on_limit` によらず `state.set_specified_account` で切り替えの前の値に戻してペインを閉じ、前の指定で 1 回だけ再起動し、準備ができても `last_error` を `{ACCOUNT_SWITCH_STAGE}: {切り替え先}を借りられなかったため、前の指定で起動した: {標準エラー}` のままにする。それ以外で `--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`state.set_specified_account` で `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
+    description: '別のスレッドは、生きていれば停止と同じ待ち方で `/exit` を貼り、`EXEC_EXIT_WAIT_SEC` まで tmux のセッションが閉じるのを待つ（過ぎたら `kill-session`）。最後の書き込みを待つ上限を過ぎたら再起動せず、`pending_write` を真・`status` を `running`・`restart_reason` を `None` に戻す。契機が `rate_limit` なら `notify_stopped` を `rate_limited` で、`usage_threshold` なら `usage_threshold` で呼ぶ。`specified_account` があり契機が `rate_limit`・`usage_threshold` のとき、`ctx.home.release_on_limit` が真なら `_release_specified_account`（`state.set_specified_account` で `account.json` と `session.json` を `None`）にしてから起動し、偽なら `rate_limit` では起動せずに `crashed`・`last_error` を `account: 指定したアカウントが利用上限に達した` にする。起動の前に（利用上限・しきい値の解除の後に）`state.read_specified_account` を `session.json` の `specified_account` にコピーする。`check_launch_options`・`resume_id_for`（`resume` が偽なら呼ばず `None`）の後、`create_session` と同じ起動の工程（`build_command` に `resume_id`）で起動し（`PATH` に `claude-balancer` が無ければ、ペインを作る前に `build_env` に渡すアカウント（`None`）とワークスペースのフォルダで `update_folder_trust` を呼び、`ApiError` は起動の失敗として扱う）、準備ができたら `running` にして `restart_reason`・`last_error` を戻す。`account` で切り替えた起動が `account` の段階で失敗したら、`release_on_limit` によらず `state.set_specified_account` で切り替えの前の値に戻してペインを閉じ、前の指定で 1 回だけ再起動し、準備ができても `last_error` を `{ACCOUNT_SWITCH_STAGE}: {切り替え先}を借りられなかったため、前の指定で起動した: {標準エラー}` のままにする。それ以外で `--account` を付けた起動が `account` の段階で失敗し、`ctx.home.release_on_limit` が真なら、`state.set_specified_account` で `None` にしてペインを閉じ、`--account` を付けずに 1 回だけ再起動する。失敗はペインを閉じて `crashed`・`last_error` にし、契機が `api` なら `notify_stopped` を `restart_failed` で呼ぶ'
     side_effects: '`session.json` を書き換え、tmux のセッションを再作成する。停止の通知を呼ぶ'
     args:
       - name: workspace_id
@@ -934,6 +934,25 @@ functions:
         condition: '`account.json` が A、`account` が B。`TmuxRunner` の偽は `--account {B}` で 125 で終わる。`parametrize`: `release_on_limit` が真 / 偽'
         mock: '`TmuxRunner`'
         expected: どちらも `respawn-pane` を 2 回呼び 2 回目が `--account {A}`。`running`・`account.json` と `session.json` の `specified_account` が A・`last_error` が `account_switch:` で始まる
+      - name: test_restart_session_trusts_without_balancer
+        case: 正常
+        summary: claude-balancer が無ければ、ペインの前に信頼を記録して再起動する
+        condition: '`shutil.which` が `claude-balancer` に `None`。`session.json` が `running`。別のスレッドの終わりを待つ'
+        mock: '`shutil.which`・`update_folder_trust`・`TmuxRunner`・`ProcessInspector`・`time.monotonic`・`time.sleep`'
+        expected: '`update_folder_trust` が `(None, ワークスペースのフォルダ)` で、再起動の `new-session` より前に 1 回呼ばれる。終わった後の `session.json` が `running`'
+      - name: test_restart_session_skips_trust_with_balancer
+        case: 正常
+        summary: claude-balancer があれば信頼を記録しない
+        condition: '`shutil.which` が `claude-balancer` のパスを返却する。`session.json` が `running`'
+        mock: '`shutil.which`・`update_folder_trust`・`TmuxRunner`・`ProcessInspector`・`time.monotonic`・`time.sleep`'
+        expected: '`update_folder_trust` が呼ばれない。終わった後の `session.json` が `running`'
+      - name: test_restart_session_trust_failed
+        case: 異常
+        summary: 信頼を記録できなければ起動せずに crashed
+        condition: '`shutil.which` が `None`、`update_folder_trust` が `ApiError`（502、`stage: trust`）。契機 `api`'
+        mock: '`shutil.which`・`update_folder_trust`・`TmuxRunner`・`notify.notify_stopped`'
+        expected: 再起動の `new-session`・`respawn-pane` を呼ばない。`crashed`、`last_error` が `trust:` で始まる。`notify_stopped` を `restart_failed` で 1 回
+        exception: 信頼を記録できない
   - name: request_restart
     title: 内部の契機で再起動する
     kind: 関数
