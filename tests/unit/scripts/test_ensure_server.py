@@ -661,3 +661,266 @@ def test_wait_until_ready_when_timeout(tmp_path: Path) -> None:
             sleep=fake.sleep,
         )
     assert sum(fake.sleeps) <= ensure_server.START_TIMEOUT_SEC
+
+
+# 前提の commit（--contains に指定する値）
+REQUIRED_COMMIT = "565853980825"
+
+
+class _Git:
+    """git の引数とフォルダを記録し、決めた終了コードと標準エラーを返却する偽の関数。"""
+
+    def __init__(self, returncode: int = 0, stderr: str = "", error: Exception | None = None) -> None:
+        """返却する終了コードと標準エラー、または送出する例外を受け取る。"""
+        self.calls: list[tuple[list[str], Path]] = []
+        self._returncode = returncode
+        self._stderr = stderr
+        self._error = error
+
+    def __call__(self, args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
+        """引数を記録し、決めた結果を返却する（例外を受け取っていれば送出する）。"""
+        self.calls.append((list(args), cwd))
+        if self._error is not None:
+            raise self._error
+        return subprocess.CompletedProcess(["git", *args], self._returncode, "", self._stderr)
+
+
+def _check(
+    fetch: Callable[[int], Any], git: _Git, *, contains: str | None, repo: Path
+) -> tuple[int, list[str]]:
+    """check_running をこのテストの既定の引数で呼ぶ。"""
+    return ensure_server.check_running(
+        ensure_server.DEFAULT_PORT,
+        plugin_root=ensure_server.PLUGIN_ROOT,
+        contains=contains,
+        repo=repo,
+        fetch=fetch,
+        git=git,
+    )
+
+
+@pytest.mark.parametrize(
+    ("contains", "expected_git_calls"),
+    [
+        pytest.param(None, 0, id="without-contains"),
+        pytest.param(REQUIRED_COMMIT, 1, id="contained"),
+    ],
+)
+def test_check_running(
+    tmp_path: Path,
+    running_status: dict[str, Any],
+    contains: str | None,
+    expected_git_calls: int,
+) -> None:
+    """同じコードで、指定した commit を含めば合格の行を返却する（正常系）。"""
+    # 準備
+    git = _Git(returncode=0)
+    # 実行
+    code, lines = _check(_Recorder(running_status), git, contains=contains, repo=tmp_path)
+    # 検証
+    assert code == 0
+    assert len(lines) == 1
+    assert PLUGIN_TAIL in lines[0]
+    assert len(git.calls) == expected_git_calls
+
+
+def test_check_running_when_not_running(tmp_path: Path, installed_version: str) -> None:
+    """待ち受けていなければ、ポートと起動の手順を返却する（異常系）。"""
+    # 実行
+    code, lines = _check(_Recorder(None), _Git(), contains=None, repo=tmp_path)
+    # 検証
+    assert code == 1
+    text = "\n".join(lines)
+    assert str(ensure_server.DEFAULT_PORT) in text
+    assert "mindstella server restart" in text
+
+
+def test_check_running_when_port_in_use(tmp_path: Path, installed_version: str) -> None:
+    """ポートを mindstella でないプロセスが使っていれば、ポートの案内を返却する（異常系）。"""
+    # 実行
+    code, lines = _check(
+        _Recorder(ensure_server.PORT_IN_USE), _Git(), contains=None, repo=tmp_path
+    )
+    # 検証
+    assert code == 1
+    text = "\n".join(lines)
+    assert str(ensure_server.DEFAULT_PORT) in text
+    assert "MINDSTELLA_PORT" in text
+
+
+def test_check_running_when_outdated(tmp_path: Path, running_status: dict[str, Any]) -> None:
+    """旧コードで待ち受けていれば、違う組と再起動の手順を返却し、git を呼ばない（異常系）。"""
+    # 準備
+    git = _Git()
+    status = {**running_status, "plugin_root": "/p/mindstella/0fd2"}
+    # 実行
+    code, lines = _check(_Recorder(status), git, contains=REQUIRED_COMMIT, repo=tmp_path)
+    # 検証
+    assert code == 1
+    text = "\n".join(lines)
+    assert "0fd2" in text
+    assert PLUGIN_TAIL in text
+    assert "mindstella server restart" in text
+    assert git.calls == []
+
+
+def test_check_running_when_commit_not_contained(
+    tmp_path: Path, running_status: dict[str, Any]
+) -> None:
+    """動いているコードが指定した commit を含まなければ、更新の案内を返却する（異常系）。"""
+    # 実行
+    code, lines = _check(
+        _Recorder(running_status), _Git(returncode=1), contains=REQUIRED_COMMIT, repo=tmp_path
+    )
+    # 検証
+    assert code == 1
+    text = "\n".join(lines)
+    assert REQUIRED_COMMIT in text
+    assert PLUGIN_TAIL in text
+    assert ensure_server.UPDATE_GUIDE in text
+
+
+def test_check_running_when_commit_unresolved(
+    tmp_path: Path, running_status: dict[str, Any]
+) -> None:
+    """commit を判定できなければ、git の出力と取り込みの案内を返却する（異常系）。"""
+    # 準備
+    git = _Git(returncode=128, stderr="fatal: Not a valid commit name 0.12.1\n")
+    # 実行
+    code, lines = _check(_Recorder(running_status), git, contains=REQUIRED_COMMIT, repo=tmp_path)
+    # 検証
+    assert code == 1
+    text = "\n".join(lines)
+    assert "fatal: Not a valid commit name 0.12.1" in text
+    assert ensure_server.FETCH_GUIDE in text
+
+
+@pytest.mark.parametrize(
+    ("returncode", "expected"),
+    [pytest.param(0, True, id="contained"), pytest.param(1, False, id="not-contained")],
+)
+def test_is_contained(tmp_path: Path, returncode: int, expected: bool) -> None:
+    """merge-base --is-ancestor の終了コード 0 で含む、1 で含まない（正常系）。"""
+    # 準備
+    git = _Git(returncode=returncode)
+    # 実行
+    result = ensure_server.is_contained(REQUIRED_COMMIT, PLUGIN_TAIL, tmp_path, git=git)
+    # 検証
+    assert result is expected
+    assert git.calls == [(["merge-base", "--is-ancestor", REQUIRED_COMMIT, PLUGIN_TAIL], tmp_path)]
+
+
+def test_is_contained_when_git_failed(tmp_path: Path) -> None:
+    """終了コードが 0・1 以外なら、標準エラーの行を持つ CommitCheckError を送出する（異常系）。"""
+    # 準備
+    git = _Git(returncode=128, stderr="fatal: bad object\n")
+    # 実行・検証
+    with pytest.raises(ensure_server.CommitCheckError) as caught:
+        ensure_server.is_contained(REQUIRED_COMMIT, PLUGIN_TAIL, tmp_path, git=git)
+    assert caught.value.output == ["fatal: bad object"]
+
+
+def test_is_contained_when_git_missing(tmp_path: Path) -> None:
+    """git を起動できなければ、output が空の CommitCheckError を送出する（異常系）。"""
+    # 準備
+    git = _Git(error=FileNotFoundError("git"))
+    # 実行・検証
+    with pytest.raises(ensure_server.CommitCheckError) as caught:
+        ensure_server.is_contained(REQUIRED_COMMIT, PLUGIN_TAIL, tmp_path, git=git)
+    assert caught.value.output == []
+
+
+def test_run_git(tmp_path: Path) -> None:
+    """一時のリポジトリで git を呼び、終了コードと標準出力を返却する（正常系）。"""
+    # 準備
+    env_args = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(
+        ["git", "-C", str(tmp_path), *env_args, "commit", "-q", "--allow-empty", "-m", "a"],
+        check=True,
+    )
+    head = subprocess.run(
+        ["git", "-C", str(tmp_path), "rev-parse", "HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    # 実行
+    result = ensure_server.run_git(["rev-parse", "HEAD"], tmp_path)
+    # 検証
+    assert result.returncode == 0
+    assert result.stdout.strip() == head
+
+
+@pytest.mark.parametrize(
+    ("argv_tail", "status_changes", "git_returncode", "expected_code", "expected_texts"),
+    [
+        pytest.param([], {}, 0, 0, [PLUGIN_TAIL], id="same-code"),
+        pytest.param(
+            ["--contains", "abc", "--repo"], {}, 1, 1, ["abc", "UPDATE_GUIDE"], id="not-contained"
+        ),
+    ],
+)
+def test_main_when_check(
+    tmp_path: Path,
+    running_status: dict[str, Any],
+    argv_tail: list[str],
+    status_changes: dict[str, str],
+    git_returncode: int,
+    expected_code: int,
+    expected_texts: list[str],
+) -> None:
+    """--check は判定の行を標準出力に出し、その終了コードを返却する（正常系）。"""
+    # 準備
+    systemctl = _Systemctl()
+    git = _Git(returncode=git_returncode)
+    argv = ["--check", *argv_tail, *([str(tmp_path)] if argv_tail else [])]
+    stdout = io.StringIO()
+    # 実行
+    code = ensure_server.main(
+        argv,
+        environ={},
+        stdout=stdout,
+        stderr=io.StringIO(),
+        fetch=_Recorder({**running_status, **status_changes}),
+        systemctl=systemctl,
+        git=git,
+        log_file=tmp_path / "server.log",
+    )
+    # 検証
+    assert code == expected_code
+    output = stdout.getvalue()
+    for text in expected_texts:
+        expected = ensure_server.UPDATE_GUIDE if text == "UPDATE_GUIDE" else text
+        assert expected in output
+    assert systemctl.calls == []
+    assert all(cwd == tmp_path for _args, cwd in git.calls)
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        pytest.param(["--check", "--hook"], id="check-hook"),
+        pytest.param(["--check", "--restart"], id="check-restart"),
+        pytest.param(["--contains", "abc"], id="contains-without-check"),
+        pytest.param(["--check", "--repo", "d"], id="repo-without-contains"),
+    ],
+)
+def test_main_when_check_args_invalid(tmp_path: Path, argv: list[str]) -> None:
+    """--check と組み合わせられない引数は、終了コード 2 の引数の誤りにする（異常系）。"""
+    # 準備
+    fetch = _Recorder(None)
+    # 実行・検証
+    with pytest.raises(SystemExit) as caught:
+        ensure_server.main(
+            argv,
+            environ={},
+            stdin=io.StringIO(HOOK_INPUT),
+            stdout=io.StringIO(),
+            stderr=io.StringIO(),
+            fetch=fetch,
+            systemctl=_Systemctl(),
+            log_file=tmp_path / "server.log",
+        )
+    assert caught.value.code == 2
+    assert fetch.calls == []
