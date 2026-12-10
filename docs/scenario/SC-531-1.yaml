@@ -161,7 +161,7 @@ scenarios:
   - name: ワークスペース
     description: 作成済みで、MindStella のセッションが無い
   - name: 既定のアカウント
-    description: 環境変数 `HOME` はテストごとの一時フォルダを指し、その直下の `.claude.json` はほかのフォルダの `projects` の行だけを持つ
+    description: 環境変数 `HOME` はテストごとの一時フォルダを指し、その直下の `.claude.json` は、ほかのフォルダの `projects` の行と、ワークスペースの絶対パスの行（`allowedTools` だけを持つ）と、最上位のキー（`numStartups`）を持つ
   flow: |-
     <!-- map -->
 
@@ -184,7 +184,7 @@ scenarios:
   expected:
   - Mock のセッションが claude-balancer を通さずに起動し、外部のアプリが MindStella のセッションの ID と画面の URL を受け取っている
   - 外部のアプリが受け取った起動したアカウントが、既定の設定のフォルダ `~/.claude` を絶対パスにした値である
-  - '`HOME` の直下の `.claude.json` の `projects` のワークスペースの絶対パスの行で、`hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` が `true` であり、ほかのフォルダの行は呼ぶ前と同じである'
+  - '`HOME` の直下の `.claude.json` の `projects` のワークスペースの絶対パスの行で、`hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` が `true` であり、その行の `allowedTools`、ほかのフォルダの行、最上位のキーは呼ぶ前と同じである'
   notes:
     書き込み先: 起動するアカウントの `.claude.json`。`CLAUDE_CONFIG_DIR` を付けて起動するときは `{CLAUDE_CONFIG_DIR}/.claude.json`、付けないときは `~/.claude.json`。claude-balancer の貸与と同じロック（`.claude.json.lock`）を取ってから書き込む
 - name: 異常シナリオ（MindStella のセッションが既にある）

@@ -5,7 +5,7 @@ entry:
   value: POST `/workspaces`
 lead: 許可するフォルダの下に、ワークスペースの記録を作るか残っている記録を開き、project-index の配信元に登録して、ワークスペースの ID と画面の URL を返す。MindStella の MCP の `create_workspace` も同じ処理を呼ぶ。
 idempotent: true
-side_effects: 記録が無いフォルダには `.mindstella/` に既定の設定（ワークスペースの ID・進め方の文書）と空の記録と、記録を project-index の配信元として配る設定（`dev-docs.yaml`・`schemas/`）を書き（『ワークスペースの作成』と同じ書き方）、直下に本文のフォルダ `docs/` を作って `README.md` を書く。状態のフォルダに追加の MCP・プラグインを記録し、project-index の配信元の行を追加し、状態のフォルダのワークスペースの ID の一覧に追加する。記録が既にあるフォルダは、記録のバージョンが古ければ『記録の形式の移行』で移し替えてから開き、それ以外はスキーマの複製（『記録の形式の移行』の制約『スキーマの複製』）のほかは書き換えない。スキーマの複製を書き直したときは、project-index にその配信元を読み直させる。そのワークスペースのプレビューの配信を立てる
+side_effects: 記録が無いフォルダには `.mindstella/` に既定の設定（ワークスペースの ID・進め方の文書）と空の記録と、記録を project-index の配信元として配る設定（`dev-docs.yaml`・`schemas/`）を書き（『ワークスペースの作成』と同じ書き方）、直下に本文のフォルダ `docs/` を作って `README.md` を書く。状態のフォルダに追加の MCP・プラグインを記録し、project-index の配信元の行を追加し、状態のフォルダのワークスペースの ID の一覧に追加する。記録が既にあるフォルダは、記録のバージョンが古ければ『記録の形式の移行』で移し替えてから開き、それ以外はスキーマの複製（『記録の形式の移行』の制約『スキーマの複製』）のほかは書き換えない。スキーマの複製を書き直したときは、project-index にその配信元を読み直させる。そのワークスペースのプレビューの配信を立てる。`claude_md_imports` を指定したときは、どの `result` でも直下の `CLAUDE.md` の先頭へ無い `@{パス}` の行を追加する（無ければ `CLAUDE.md` を作る）
 request:
   - name: folder
     type: str
@@ -44,6 +44,13 @@ request:
     default: なし
     location: header
     description: ブラウザからの要求の送信元
+  - name: claude_md_imports
+    type: list[str]
+    required: false
+    default: '`[]`（`CLAUDE.md` を作らず、書き換えない）'
+    location: body
+    description: ワークスペースの直下の `CLAUDE.md` の先頭へ `@{パス}` の行で取り込むファイルのパス
+    constraints: 各要素は `/` で始まる絶対パスか `~/` で始まるパスで、`~` を展開したパスにファイルがある
 response:
   - name: id
     type: str
@@ -67,8 +74,8 @@ status_codes:
   - code: '200'
     condition: '`result` が `opened`・`reopened`・`already_open`'
   - code: '400'
-    condition: 本文が JSON のオブジェクトでない・`folder` が絶対パスでない・`flow` の形式が違う
-    notes: 何も書かない
+    condition: 本文が JSON のオブジェクトでない・`folder` が絶対パスでない・`flow` の形式が違う・`claude_md_imports` が文字列の並びでないか `/` でも `~/` でも始まらない要素を持つ
+    notes: 何も書かない。`claude_md_imports` のときは `stage` が `claude_md_imports` で、`detail` に受けられないパスと理由
   - code: '403'
     condition: 許可するフォルダの外、または `Host`・`Origin` が受ける値でない
     notes: 何も書かない。`stage` は `folder` か `host`
@@ -76,8 +83,8 @@ status_codes:
     condition: 記録のバージョンがプラグインのバージョンより新しい、配信元の行が指す別のフォルダに同じ ID の記録がある、または記録が無いフォルダの直下に `docs/` か `files/` が既にある
     notes: 何も書かない。記録のバージョンが新しいときは `stage` が `version` で、`detail` にワークスペースとプラグインのバージョンと、プラグインを更新する案内。同じ ID の記録が別のフォルダにあるときは `stage` が `duplicate` で、`detail` にそのフォルダのパス。直下に `docs/` か `files/` があるときは `stage` が `root_folder` で、`detail` に既にあるフォルダの名前と、改名してから再作成する案内
   - code: '422'
-    condition: '`mcp_config`・`plugin_dirs` が読めない、`flow` の文書を参照できない（文書が無い・配信元の `scope.read` にフォルダが含まれない）、または『記録の形式の移行』が手順の途中で失敗した'
-    notes: 何も書かない。`stage` は `mcp_config`・`plugin_dirs`・`flow`・`migration` のどれか。`detail` に読めない値と理由（`migration` は失敗したバージョン・手順・理由。記録はコピーから戻し、配信しない）
+    condition: '`mcp_config`・`plugin_dirs` が読めない、`claude_md_imports` の要素が指すファイルが無い、`flow` の文書を参照できない（文書が無い・配信元の `scope.read` にフォルダが含まれない）、または『記録の形式の移行』が手順の途中で失敗した'
+    notes: 何も書かない。`stage` は `mcp_config`・`plugin_dirs`・`claude_md_imports`・`flow`・`migration` のどれか。`detail` に読めない値と理由（`migration` は失敗したバージョン・手順・理由。記録はコピーから戻し、配信しない）
   - code: '502'
     condition: project-index へつながらない、または配信元の行の追加・変更がエラーを返した
     notes: この依頼で作った記録と状態のフォルダの記録を削除する（記録が既にあって開いたときは記録を削除しない）。`stage` は `source`
@@ -87,7 +94,7 @@ constraints:
     constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 確認する順
-    constraint: '`Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）→ 書き込み → 配信元の行 → ID の一覧。どこかで止まったら、それより後は何もしない'
+    constraint: '`Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → `claude_md_imports` の指すファイル → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）→ 書き込み → 配信元の行 → ID の一覧 → CLAUDE.md への取り込みの行。どこかで止まったら、それより後は何もしない'
   - item: 既定の設定
     constraint: '記録が無いフォルダの `config.yaml` は、`id`（ワークスペースの ID）・`flow`（渡したときだけ）・`summary`（フォルダ名）にする。題名・概要は、作った後に『設定の更新』で書く（ER 図『ワークスペース』の `config.yaml`）'
     notes: 設定のスキーマが `summary` に 1 文字以上を求めるため、空にできない
@@ -109,7 +116,7 @@ constraints:
   - item: 同時の依頼
     constraint: 同じフォルダへの作成はフォルダごとの鍵、ID の一覧の書き込みは全体で 1 つの鍵、記録と状態の書き込みはワークスペースごとの鍵（セッションの管理と共有する）を取ってから行う
   - item: MCP のツール
-    constraint: '`create_workspace` は同じ引数（`folder`・`flow`・`mcp_config`・`plugin_dirs`）を受け、同じ処理を呼び、応答と同じ JSON を構造化の結果で返す。エラーは `エラー: {detail}`（『MCP サーバーの起動』のエラーの構造）。`Host` の確かめは `/mcp` の確かめに任せる'
+    constraint: '`create_workspace` は同じ引数（`folder`・`flow`・`mcp_config`・`plugin_dirs`・`claude_md_imports`）を受け、同じ処理を呼び、応答と同じ JSON を構造化の結果で返す。エラーは `エラー: {detail}`（『MCP サーバーの起動』のエラーの構造）。`Host` の確かめは `/mcp` の確かめに任せる'
   - item: 進め方の文書の確認方法
     constraint: 'project-index の HTTP の読み取り API で 3 段階に確かめる。(1) `GET /settings/sources` の `flow.source` の行の `scope.read` に、ワークスペースのフォルダが当たる（当たらなければ 422・理由 `scope`）。(2) `GET /sources/{flow.source}/docs` の一覧から、`id` が `flow.doc` の文書のパスを引く（無ければ 422・理由 `missing`。配信元が無ければ 404 の `missing: source`）。(3) `GET /sources/{flow.source}/docs/{パス}?id={flow.doc}` が 200 を返す（404 なら 422・理由 `missing`）'
     notes: 常駐サーバーは文書の MCP（`search_docs`）を呼ばない
@@ -121,6 +128,8 @@ constraints:
     constraint: 配信の設定の `write_dates` を知らない project-index（shuhei1101/project-index の 368b731 より前）は、`documents` の行が `write_dates` を持つ配信の設定を検証に通さず、その配信元を配信しない（端末の設定の行の状態が `not_served`）。この操作は配信元の行の状態を確かめず、そのまま開いて応答を返す（記録は配信されず、MindStella のセッションの `search_docs`・`write_docs` が配信元を見つけられない）。必要な project-index のバージョンは、使い方『動作環境』に記載する
   - item: 公開 URL
     constraint: 応答の `url` は『プレビューの URL』の制約「公開 URL」と同じ
+  - item: CLAUDE.md への取り込みの行
+    constraint: '`claude_md_imports` が 1 件以上なら、`result` によらず、ID の一覧に追加した後（`already_open` は既に開いていると分かった後）にワークスペースの直下の `CLAUDE.md` へ書き込む。無ければ作り、指定の順に `@{パス}` の行を記載する。あれば、前後の空白を除いて `@{パス}` と一致する行が既にあるパスを除き、残りを指定の順に先頭へ追加して、ほかの行は一字一句変えない。パスは受けた文字列のまま記載し、指定の中の同じパスは 1 行にする。空の並びのときは `CLAUDE.md` を作らず、書き換えない。ワークスペースごとの鍵の中で、同じフォルダの一時ファイルへ記載してから差し替える'
 flows:
   - name: 正常系
     summary: 記録が無いフォルダに記録を作り、配信元に登録して ID と URL を返す
@@ -463,6 +472,100 @@ flows:
       - フォルダに `.mindstella/` と直下の `README.md` が無く、状態のフォルダと project-index の Mock に記録が無い
       - 直下の `docs/memo.md` の中身が、依頼の前と同じ
     test: test_error_when_root_docs_exists
+  - name: 正常系（CLAUDE.md へ取り込む）
+    summary: 記録を作った後に CLAUDE.md を作り、指定の順に @{パス} の行を記載する
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock
+      - name: 常駐サーバー
+        description: 正常系と同じ。環境変数 `HOME` はテストごとの一時フォルダ
+      - name: 取り込むファイル
+        description: 許可するフォルダに含まれない 2 つのファイル。1 つは絶対パスで、もう 1 つは `HOME` の下に配置し `~/` で始まるパスで指定する
+      - name: フォルダ
+        description: 許可するフォルダの下の、まだ無いフォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+        participant PI as project-index（Mock）
+
+        クライアント->>API: folder・claude_md_imports
+        API->>API: 各パスの形式と、~ を展開したパスにファイルがあることを確認する
+        API->>API: 記録を作る
+        API->>PI: POST /settings/sources
+        API->>API: workspaces.yaml の ids に追加する
+        API->>API: CLAUDE.md を作り、指定の順に @{パス} の行を記載する
+        API-->>クライアント: 201 created
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答が 201 で `result` が `created`
+      - 直下の `CLAUDE.md` が指定の順の 2 行の `@{パス}` だけを持ち、パスが指定した文字列のまま（`~` を展開しない）
+    test: test_normal_when_claude_md_imports_given
+  - name: 正常系（既に開いているワークスペースへ取り込む）
+    summary: 記録・配信元の行・状態のフォルダの記録を変えずに、CLAUDE.md に無い @{パス} の行だけを先頭へ追加する
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock
+      - name: 常駐サーバー
+        description: 正常系（CLAUDE.md へ取り込む）と同じ
+      - name: 取り込むファイル
+        description: 正常系（CLAUDE.md へ取り込む）と同じ 2 つのファイル
+      - name: フォルダ
+        description: 正常系で作ったフォルダ。直下に、1 つ目のパスの `@{パス}` の行と、見出しと本文を持つ `CLAUDE.md` を配置する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+
+        クライアント->>API: folder・claude_md_imports
+        API->>API: 既に開いていることを確認する
+        API->>API: CLAUDE.md に無い 2 つ目の @{パス} の行だけを先頭へ追加する
+        API-->>クライアント: 200 already_open
+      ```
+
+      <!-- /map -->
+    expected:
+      - 応答が 200 で `result` が `already_open`
+      - '`CLAUDE.md` の先頭の行が 2 つ目のパスの `@{パス}` で、1 つ目のパスの `@{パス}` の行は 1 行だけで、追加した行より後ろが呼ぶ前と一字一句同じ'
+      - '`launch.json` と `config.yaml` が呼ぶ前と同じで、project-index の Mock が新規の依頼を受けていない'
+    test: test_normal_when_already_open_with_claude_md_imports
+  - name: 異常系（取り込むファイルのパスを受けられない）
+    summary: 形式が違うパスは 400、ファイルが無いパスは 422 を返却し、何も書かない
+    setup:
+      - name: Mock
+        description: 正常系と同じ project-index の Mock
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 指定
+        description: 相対パス（400）と、ファイルの無い絶対パス（422）を 1 つずつ指定する
+        notes: '`parametrize` で 2 つを分ける'
+      - name: フォルダ
+        description: 許可するフォルダの下の、まだ無いフォルダ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+
+        クライアント->>API: 受けられない claude_md_imports
+        API-->>クライアント: 400 / 422 stage: claude_md_imports
+      ```
+
+      <!-- /map -->
+    expected:
+      - それぞれ 400・422 で `stage` が `claude_md_imports`、`detail` に受けられないパスがある
+      - フォルダに `.mindstella/`・`CLAUDE.md` が無く、状態のフォルダの記録と配信元の行が作られていない
+    test: test_error_when_claude_md_import_invalid
 refs:
   - IF-489-1#
   - IF-489-17#
