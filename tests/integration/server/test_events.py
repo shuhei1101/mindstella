@@ -105,6 +105,34 @@ def test_normal_when_html_body_rewritten(
     assert stream.wait_for_changed(CHANGED_WITHIN_SEC) is True
 
 
+def test_normal_when_include_target_rewritten(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    serve_preview: Callable[[Path], str],
+    open_events: Callable[[str], EventStream],
+) -> None:
+    """資料の本文を書き換えずに docs/ の部品や files/ のテキストだけが変わっても通知し、動画の書き換えでは通知しない（正常系）。"""
+    # 準備
+    body = '<!-- include: {"path": "parts/overview.mark.md"} -->\n<!-- include: {"path": "../files/prompt.txt"} -->\n'
+    root = make_workspace(make_item("A-1", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": body})
+    (root / "docs" / "parts").mkdir(parents=True)
+    (root / "docs" / "parts" / "overview.mark.md").write_text("# 部品\n", encoding="utf-8")
+    (root / "files").mkdir()
+    (root / "files" / "prompt.txt").write_text("指示\n", encoding="utf-8")
+    (root / "files" / "clip.mp4").write_bytes(b"\x00" * 16)
+    stream = open_events(serve_preview(root))
+    time.sleep(WATCH_START_SEC)
+    # 実行・検証（docs/ の部品）
+    (root / "docs" / "parts" / "overview.mark.md").write_text("# 書き換えた部品\n", encoding="utf-8")
+    assert stream.wait_for_changed(CHANGED_WITHIN_SEC) is True
+    # 実行・検証（files/ のテキスト）
+    (root / "files" / "prompt.txt").write_text("書き換えた指示\n", encoding="utf-8")
+    assert stream.wait_for_changed(CHANGED_WITHIN_SEC) is True
+    # 実行・検証（files/ の動画は通知しない）
+    (root / "files" / "clip.mp4").write_bytes(b"\x00" * 64)
+    assert stream.wait_for_changed(QUIET_SEC) is False
+
+
 def test_normal_when_duplicate_ids(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,

@@ -1035,6 +1035,63 @@ flows:
       - '`POST /w/{workspace}/api/transcriptions` が 1 回で、その音声に途切れる前の部分が入り、D-1 への「案 A にする」がレビュー中に溜まる'
       - ✓ の後、帯が閉じる
     test: test_error_when_recording_stalled
+  - name: 正常系（取り込みのマーカーの取り込み先を描く）
+    summary: 本文の取り込みのマーカーのパスをワークスペースの直下からのパスに解決し、/w/{workspace}/text/ で取得して入れ子も取得してから mdmark の includes に指定する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: '`files/prompt.txt`、`docs/parts/overview.mark.md`（`<!-- include: {"path": "../../files/prompt.txt"} -->` と、自分自身を指す `<!-- include: {"path": "overview.mark.md"} -->` を持つ）'
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-2（見出し `## 決め方`）と、資料 A-1
+        notes: 'A-1 の本文に `<!-- include: {"path": "../files/prompt.txt"} -->`・`<!-- include: {"path": "parts/overview.mark.md"} -->`・`<!-- include: {"path": "A-2.mark.md", "heading": "決め方"} -->` を持つ'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as 配信
+
+        ユーザー->>IF: /w/{workspace}/ で A-1 の詳細パネルを開く
+        IF-->>SV: GET /w/{workspace}/text/files/prompt.txt・GET /w/{workspace}/text/docs/parts/overview.mark.md・GET /w/{workspace}/text/docs/A-2.mark.md
+        IF-->>SV: 取得した docs/parts/overview.mark.md の中の取り込みのうち、まだ取得していないパスだけを取得する
+        IF-->>ユーザー: マーカーの場所に取り込み先の本文を描いた本文
+      ```
+    expected:
+      - マーカーのパスは、マーカーを記載したファイルのフォルダからの相対パスとして、ワークスペースの直下からのパス（`/w/{workspace}/text/` の後ろ）に解決して要求する（A-1 の `../files/prompt.txt` は `files/prompt.txt`、`parts/overview.mark.md` は `docs/parts/overview.mark.md`、`A-2.mark.md` は `docs/A-2.mark.md`、docs/parts/overview.mark.md の `../../files/prompt.txt` は `files/prompt.txt`）
+      - 同じパスは 1 回だけ要求し、自分自身を指す取り込みでも要求を繰り返さない（`files/prompt.txt` と `docs/parts/overview.mark.md` への要求はそれぞれ 1 回）
+      - 本文のマーカーの場所に files/prompt.txt・docs/parts/overview.mark.md・A-2 の「決め方」の本文が描かれ、入れ子の files/prompt.txt も描かれる
+      - 本文のファイルのパスは、項目の `body`（`.mindstella/` からのパス `../docs/A-1.mark.md`）を `.mindstella/` を基準に解決したワークスペースの直下からのパス `docs/A-1.mark.md` にして、マーカーの相対パスの基準にする
+    test: test_normal_when_includes
+  - name: 異常系（取り込み先を取得できない）
+    summary: ワークスペースの外部を指すパスは要求せず、200 以外を受けたパスは includes に入れずに mdmark の記載の警告に任せる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配る `/w/{workspace}/` を実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: '本文に `<!-- include: {"path": "../files/missing.txt"} -->`（無いファイル）と `<!-- include: {"path": "../../outside.txt"} -->`（ワークスペースの外部）を持つ'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        actor ユーザー
+        participant IF as React のプレビュー
+        participant SV as 配信
+
+        ユーザー->>IF: /w/{workspace}/ で A-1 の詳細パネルを開く
+        IF-->>SV: GET /w/{workspace}/text/files/missing.txt
+        SV-->>IF: 404
+        IF-->>ユーザー: 2 つのマーカーの場所に mdmark の記載の警告を出した本文
+      ```
+    expected:
+      - 正規化した結果がワークスペースの外部を指す `../../outside.txt` は、配信へ要求しない
+      - 404 を受けた `files/missing.txt` と要求しなかったパスは `includes` に入れず、本文の 2 つのマーカーの場所に mdmark の記載の警告が出る
+      - ほかの本文は描かれ、画面に取得の失敗の通知は出ない
+    test: test_error_when_include_unavailable
 lead: 利用者がサーバーの配信の `/w/{workspace}/` をブラウザで開くと、React のプレビューが記録をサーバーから読み、URL の search params が指す画面を開く。書き換えの通知を受けると記録を再読み込みして再描画する。
 callers:
   - SC-489-12#

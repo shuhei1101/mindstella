@@ -162,6 +162,7 @@ export const decorateMarkdown = ({
   display?: BodyView;
   fold?: boolean;
 }): void => {
-  if (fold && display.fold) addFoldButtons(root);
+  // 右側の目次をオンにすると、mdmark は本文を `.mdmark-content` に入れて目次と並べる
+  if (fold && display.fold) addFoldButtons(root.querySelector<HTMLElement>(":scope > .mdmark-content") ?? root);
   decorateCallouts(root);
 };

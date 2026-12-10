@@ -2201,6 +2201,86 @@ def test_side_toc_when_hidden(write_preview: WritePreview, make_item: MakeItem, 
     expect(panel.get_by_role("navigation", name="右側の目次")).to_have_count(0)
 
 
+# ファイルツリーと mermaid の図を持つ本文
+TREE_BODY = "# 構成\n\n```tree\ndocs/\n├── A-1.mark.md\n└── parts/\n    └── overview.mark.md\n```\n\n```mermaid\nflowchart LR\n  A --> B\n```\n"
+
+# 本文の区画のスクロールの範囲より長い本文（見出し 12 個）
+LONG_TOC_BODY = "\n".join(f"## 見出し {number}\n\n{'本文の段落です。' * 40}\n" for number in range(1, 13))
+
+# 本文の区画を中ほどまでスクロールする
+SCROLL_MAIN_TO_MIDDLE = "() => { const main = document.querySelector('main#main'); main.scrollTop = (main.scrollHeight - main.clientHeight) / 2; }"
+
+# 要素の中心の位置で一番上にある要素が、その要素自身（か子孫）か
+HIT_SELF_SCRIPT = "(element) => { const r = element.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return hit !== null && element.contains(hit); }"
+
+
+def test_draws_file_tree(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+    """ファイルツリーは mdmark のファイルツリーのまま描き、図として描かず、本文の箇条書きの黒丸を付けない（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1", title="構成の資料", status="確認中", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": TREE_BODY})
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = _panel(page)
+    # 検証
+    expect(panel.locator(".mdmark-tree")).to_have_count(1)
+    expect(panel.locator(".mermaid svg")).to_have_count(1, timeout=20_000)
+    expect(panel.get_by_text("この図は表示できませんでした")).to_have_count(0)
+    expect(panel.locator(".mdmark-tree li").first).to_have_css("list-style-type", "none")
+
+
+def test_side_toc_when_long_body(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:
+    """長い本文を中ほどまでスクロールしても、右側の目次は本文の列の中にあり、パネルの下端の「レビューに追加」を塞がない（正常系）。"""
+    # 準備
+    url = write_preview(make_item("A-1", title="長い資料", status="確認中", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": LONG_TOC_BODY})
+    open_spa(page, url, "?tab=docs&id=A-1")
+    panel = _panel(page)
+    toc = panel.locator("aside.mdmark-side-toc")
+    toc.get_by_role("button", name="目次を表示").click()
+    # 実行
+    page.evaluate(SCROLL_MAIN_TO_MIDDLE)
+    add = panel.get_by_role("button", name="レビューに追加")
+    # 検証
+    body = panel.get_by_role("region", name="詳細の本文").bounding_box()
+    toc_box = panel.get_by_role("navigation", name="右側の目次").bounding_box()
+    assert body is not None
+    assert toc_box is not None
+    assert toc_box["x"] + toc_box["width"] <= body["x"] + body["width"] + 1
+    expect(add).to_be_in_viewport()
+    assert add.evaluate(HIT_SELF_SCRIPT) is True
+
+
+def test_body_diff_rendered_fold(make_workspace: MakeWorkspace, call_tool: CallTool, page: Page) -> None:
+    """「描いた結果」の本文の差分は見出しに開閉の矢印を置き、開いた状態で描き、「原文の差分」には置かない（正常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace = str(root)
+    before = "## 目的\n\n話し合いの記録を残す。\n\n## 保存先\n\nワークスペースのフォルダ。\n"
+    after = "## 目的\n\n話し合いの記録を短くまとめる。\n\n## 保存先\n\nワークスペースのフォルダ。\n"
+    call_or_write(call_tool, "add", workspace=workspace, kind="doc", item={"title": "折りたたむ資料", "kind": "図", "status": "下書き", "body_markdown": before})
+    call_or_write(call_tool, "commit", workspace=workspace, summary="足す")
+    call_or_write(call_tool, "update", workspace=workspace, id="A-1", item={"body_markdown": after})
+    call_or_write(call_tool, "commit", workspace=workspace, summary="書き換える")
+    served = call_tool("preview_url", workspace=workspace)
+    assert served.data is not None
+    # 実行
+    panel = _diff(page, str(served.data["url"]), "V-2", item="A-1", tab="docs")
+    # 検証（描いた結果）
+    folds = panel.locator(".md button.md-fold")
+    expect(folds).to_have_count(2)
+    expect(folds.nth(0)).to_have_attribute("aria-expanded", "true")
+    expect(panel.locator(".md .mdmark-diff-block").first).to_be_visible()
+    # 実行
+    folds.nth(1).click()
+    # 検証（畳んでも変更の色は残る）
+    expect(folds.nth(1)).to_have_attribute("aria-expanded", "false")
+    expect(panel.locator(".md .mdmark-diff-block").first).to_be_visible()
+    # 実行（原文の差分）
+    panel.get_by_role("button", name="原文の差分").click()
+    # 検証
+    expect(panel.locator(".mdmark-diff-line").first).to_be_visible()
+    expect(panel.locator(".md button.md-fold")).to_have_count(0)
+
+
 # ─── 一覧の並びの前後・詳細の履歴・値の欄のリンク（#148・#364・#688） ───
 
 

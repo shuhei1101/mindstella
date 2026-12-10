@@ -541,6 +541,7 @@ classes:
              - `GET {PAGE_PATH}` と `GET {ASSETS_PATH}/...` の場合、`spa_response` へ渡す（`{プレビューのフォルダ}/{SPA_DIR}` と受けたパス）
              - `GET` のパスが `OLD_PAGE_PATHS` のどれかか `/spa/` で始まる場合、`302`・`Location: {PREVIEW_PREFIX}/{workspace}{PAGE_PATH}` で再送信する。要求に search があれば `?{search}` を付ける（パスは受けたままのパーセントエンコードで組み立てる）
              - `GET /files/...` の場合、`_send_file` へ渡す
+             - `GET {TEXT_PATH}...`（`/text/`）の場合、`_send_text` へ渡す
              - `GET /api/events` の場合、`_stream` へ渡す
              - `GET {SESSION_PATH}` の場合、`session_response` へ渡す
              - `GET {LOCAL_RULE_PATH}` の場合、`local_rule_response` へ渡す
@@ -708,6 +709,57 @@ classes:
             condition: '`Content-Length` を付けずに `MAX_AUDIO_BYTES` + 1 バイトを `/w/{ID}/api/transcriptions` へ送信する'
             mock: 文字起こしのインターフェース（呼ばれたかを記録する）
             expected: 413 で、文字起こしが呼ばれていない
+      - name: _send_text
+        title: テキストの応答
+        kind: メソッド
+        container: plugins/mindstella/skills/mindmap/scripts/serve.py
+        usecase: 項目の詳細を読む
+        scope: internal
+        summary: ワークスペースの `docs/`・`files/` のテキストを解決して本文を `text/plain; charset=utf-8` で返却する。解決できない・テキストでないときは 404、大きすぎるときは 413（インターフェース定義『ワークスペースのテキストの取得』）
+        args:
+          - name: context
+            type: ServeContext
+            required: true
+            passing: positional
+            description: 配信の文脈（ワークスペースの直下 `root` を使用する）
+          - name: sub_path
+            type: str
+            required: true
+            passing: positional
+            description: '`/text/` より後ろのパス（URL エンコードのまま。`request.url.path` から切り出す）'
+        returns:
+          type: starlette.responses.Response
+          description: テキストの応答か 404・413
+        process: |-
+          1. 直下 `root` と `sub_path` でテキストを解決する（テキストの解決）
+             - None の場合、404 を返却する（`problem_response`。`type` はファイルが無いことを示す値、`detail` は「ファイルがありません」で、パスを含めない。`FILE_SECURITY_HEADERS` を付ける）
+          2. スレッドで本文を取得する（テキストの読み込み。`run_in_threadpool`）
+             - `OSError` の場合、手順 1 と同じ 404 を返却する
+             - `kind: not_text` の場合、404 を返却する（`type` はテキストでないことを示す値、`detail` は「テキストとして読めないファイルです」。`FILE_SECURITY_HEADERS` を付ける）
+             - `kind: too_large` の場合、413 を返却する（`problem_response`。`detail` は「ファイルが大きすぎます」。`FILE_SECURITY_HEADERS` を付ける）
+          3. 200・`text/plain; charset=utf-8`・本文に `TEXT_HEADERS` を付けて返却する（`Cache-Control: no-store` は付けない）
+        callees:
+          - MOD-817-1#functions[resolve_text]
+          - MOD-817-1#functions[read_text]
+        unit_tests:
+          - name: test_send_text
+            case: 正常
+            summary: docs/・files/ のテキストの本文を返却する
+            condition: 一時ワークスペースに `docs/parts/overview.mark.md` と `files/prompt.txt` を配置し、`start` して `/w/{ID}/text/docs/parts/overview.mark.md`・`/w/{ID}/text/files/prompt.txt` を GET する
+            mock: なし（`TestClient`）
+            expected: 'どちらも 200 で、`Content-Type` が `text/plain; charset=utf-8`、`Cache-Control: no-cache`、`Content-Security-Policy: sandbox`、本文がファイルの中身と同じ'
+          - name: test_send_text_when_not_found
+            case: 正常
+            summary: 範囲の外・無い・テキストでないファイルは 404
+            condition: 同じワークスペースで `/w/{ID}/text/.mindstella/config.yaml`・`/w/{ID}/text/docs/missing.md`・`/w/{ID}/text/files/shot.png`（png の中身）
+            mock: なし（`TestClient`）
+            expected: 'どれも 404 の問題の応答で、本文に `config.yaml` と png の中身が無い。テキストでないファイルの `type` は無いファイルと別の値。`Content-Security-Policy: sandbox` を持つ'
+          - name: test_send_text_when_too_large
+            case: 正常
+            summary: 大きすぎるファイルは 413
+            condition: '`TEXT_MAX_BYTES` を 8 にし、同じワークスペースの 9 バイトの `files/large.txt` を GET する'
+            mock: '`TEXT_MAX_BYTES`（monkeypatch）'
+            expected: 413 の問題の応答で、本文にファイルの中身が無い
   - name: RecordsCache
     title: 記録の応答の保持
     kind: クラス
@@ -969,6 +1021,12 @@ constants:
     usecase: ワークスペースを再度開いて削除する
     summary: インターフェース定義『画面からのワークスペースの再オープン』のパス
     value: '"/api/reopen"'
+  - name: WATCHED_FILE_SUFFIXES
+    title: 監視する files/ の拡張子
+    container: plugins/mindstella/skills/mindmap/scripts/serve.py
+    usecase: プレビューを開く
+    summary: 書き換えのマーカーに含める `files/` のファイルの拡張子（小文字で比べる）。取り込み先になるテキストだけを持ち、書き出しの間に大きさが変わり続ける動画・音声・画像を含めない（インターフェース定義『書き換えの通知』の制約「監視するファイル」）
+    value: (".md", ".markdown", ".txt")
 functions:
   - name: check_host
     title: 接続先の確かめ
@@ -1169,7 +1227,7 @@ functions:
       type: str
       description: 書き換えのマーカー。どれかのファイルが変わる・追加される・削除されると変わる
     process: |-
-      1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）の直下の `*.md`・`*.html` を名前の順に並べる（本文は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
+      1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）の下（入れ子を含む）の全てのファイルと、`files/` の下（入れ子を含む）の拡張子が `WATCHED_FILE_SUFFIXES` のファイルを名前の順に並べる（本文と取り込み先は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
       2. ファイルごとに `{名前}:{st_mtime_ns}:{st_size}` を作り（無いファイルは `{名前}:-`）、`|` でつなぐ
       3. 末尾にワークスペースの直下の CLAUDE.md（『ローカルルール』の `local_rule_path`）の `{LOCAL_RULE_FILE}:{st_mtime_ns}:{st_size}`（無ければ `{LOCAL_RULE_FILE}:-`）を `|` でつなぐ
     unit_tests:
@@ -1209,6 +1267,18 @@ functions:
         condition: '`.mindstella/favorites.yaml` を追加する'
         mock: なし
         expected: 追加する前と後でマーカーが違う
+      - name: test_workspace_signature_with_include_targets
+        case: 正常
+        summary: 取り込み先の書き換えでもマーカーが変わる
+        condition: '`docs/parts/overview.mark.md` と `files/prompt.txt` を持つワークスペース。`parametrize`: `docs/parts/overview.mark.md` を書き換える / `files/prompt.txt` を書き換える / `docs/parts/new.mark.md` を追加する'
+        mock: なし
+        expected: どれも書き換えの前と後でマーカーが違う
+      - name: test_workspace_signature_without_media
+        case: 正常
+        summary: files/ の動画・音声・画像の書き換えではマーカーが変わらない
+        condition: '`files/jobs/out.mp4`・`files/voice.wav`・`files/shot.png`・`files/meta.json` を持つワークスペース。`parametrize`: それぞれの大きさを変えて書き換える / `files/jobs/new.mp4` を追加する'
+        mock: なし
+        expected: どれも書き換えの前と後でマーカーが同じ
   - name: stream_events
     title: 書き換えの通知
     kind: 関数
@@ -2472,6 +2542,11 @@ notes:
   プリセットの保存: 定数 `PRESETS_PATH = "/api/presets"` を足し、`_post` で `PRESETS_PATH` の要求を `_write(request, context, create_preset_from_preview, HTTPStatus.CREATED)` へ振り分ける（『画面からのプリセットの作成』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめる）。`error_response` は `PresetNameTakenError` を 409 にする（`detail` はエラーのメッセージ。重なった名前を含む）。`config.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と記録の取得の保持した応答の破棄は既存の経路のまま動く。結合テストはインターフェース定義『画面からのプリセットの作成』の `tests/integration/server/test_preset_create_endpoint.py` が確かめる
   お気に入りの登録・解除: 定数 `FAVORITES_PATH = "/api/favorites"` を足し、`_post` で `FAVORITES_PATH` の要求を `_write(request, context, set_favorite_from_preview, HTTPStatus.OK)` へ振り分ける（『画面からのお気に入りの登録・解除』。`write_response` が `Content-Type`・`Origin`・JSON のオブジェクト・書き換えの鍵を確かめ、`error_response` が `SettingsInvalidError` を 400、`ItemNotFoundError` を 404、`WriteFailedError` を 500 にする）。`favorites.yaml` を書くと書き換えのマーカーが変わり、書き換えの通知と保持した記録の応答の破棄は見張りが行う。`workspace_signature` は `favorites.FAVORITES_FILE` を参照する
   ローカルルール: 定数 `LOCAL_RULE_PATH` を足し、`GET {LOCAL_RULE_PATH}` を `local_rule_response(context.root)` へ振り分ける。保存の `POST {EDITS_SAVE_PATH}` の応答は `save_edits` の返り値のまま（`local_rule` を含む）。CLAUDE.md の書き換えは `workspace_signature` の 3. で書き換えの通知に乗り、変更の検知は比べない。結合テストはインターフェース定義『ローカルルールの読み取り』の `tests/integration/server/test_local_rule_read.py` が確かめる
+  再利用と新規作成の判定（テキストの配信）: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `_typed_problem`（`type` を持つ問題の応答） | problem・type・about:blank | `problem_response`（`type` は常に `about:blank`）・api.py の問題の応答 | 別途新規作成する。`problem_response` の本文を作り、`type` だけを置き換える。`problem_response` に引数を足すと、呼ぶ側の全てに関わらない引数が増える |
+    | `_TEXT_NOT_FOUND_TYPE`・`_TEXT_NOT_TEXT_TYPE`（404 の `type` の値） | type・urn・problem | 無し | 別途新規作成する。テキストの配信の 404 の理由を分ける値（`urn:mindstella:problem:file-not-found`・`urn:mindstella:problem:not-text`） |
 refs:
   - IF-652-1#
 visibility: internal

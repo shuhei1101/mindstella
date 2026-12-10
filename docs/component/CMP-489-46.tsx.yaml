@@ -91,6 +91,13 @@ states:
         value: changed に「未読の変更あり」
   - name: ChangedNone
     description: 未読の変更が 0 件。値の文字と件数を薄くし、選べるまま残す
+  - name: TextComposing
+    description: 「文字を含む」のタイトルの欄で日本語を変換している途中。変換中の文字は確定されずに欄に残り、文字の変更の通知はまだ呼ばれない。確定すると確定した文字で 1 回通知する
+    args:
+      - name: texts
+        value: タイトルの列
+    notes:
+      見せ方: ストーリーの play で `compositionstart` と変換中の入力を起こし、最後に `compositionend` を起こす
 lead: 項目を並べる画面で、列ごとに文字を入れる欄と、条件ごとに値を件数つきのチェックボックスで並べて選ぶドロワー。タブの帯の下から左に重ねるパネルで、開いている間はトップバーとタブの帯とドロワー以外をグレーアウトする。開閉はトップバーの絞り込みのボタン（部品設計『トップバー』）が持つ。
 args:
   - name: groups
@@ -134,7 +141,7 @@ args:
     type: array
     required: false
     default: なし（文字の欄を出さない）
-    description: 文字で絞れる列（`key`・`label`・今入っている文字 `value`）。値を選ぶ条件にしない、数でない列（ID・タイトル・用語・意味など）だけを表の列の順に渡す。値の条件より上に「文字を含む」のまとまりとして、列ごとに見出しと文字の欄を並べる
+    description: 文字で絞れる列（`key`・`label`・今入っている文字 `value`）。値を選ぶ条件にしない、数でない列（ID・タイトル・用語・意味など）だけを表の列の順に渡す。値の条件より上に「文字を含む」のまとまりとして、列ごとに見出しと文字の欄を並べる。日本語の変換中（`compositionstart`〜`compositionend`）は文字の変更を使う側へ通知せず、変換を確定した時点の文字で通知する
   - name: tagMatch
     type: enum
     required: false

@@ -7,7 +7,7 @@ components:
     kind: 画面
     container: frontend/src/features/search/search/search-dialog.tsx
     usecase: 項目を検索する
-    summary: shadcn/ui の Dialog で、検索の言葉と、`searchItems` の結果を段ごとの見出しの下に並べる。`filterCandidates` があるときは、`matchFilterCandidates` で検索の言葉に前方一致した値を「絞り込みをオンにする」の段に「{見出し} = {値}」と件数つきで先頭に並べ、上下の矢印の位置を候補から項目へ続けて数える。候補を押すか Enter で `onApplyFilter(key, value)` を呼ぶ。段の見出しは `role="presentation"`・`aria-hidden` にし、段は `role="group"` と見出しの名前で組む
+    summary: shadcn/ui の Dialog で、検索の言葉の入力欄は部品の内部の入力中の文字を値に持ち（`query` が変わったとき、変換中でなければ入れ直す）、変換中（`compositionstart`〜`compositionend`）は `onQueryChange` を呼ばず、`compositionend` で確定した文字を指定する。検索の言葉と、`searchItems` の結果を段ごとの見出しの下に並べる。`filterCandidates` があるときは、`matchFilterCandidates` で検索の言葉に前方一致した値を「絞り込みをオンにする」の段に「{見出し} = {値}」と件数つきで先頭に並べ、上下の矢印の位置を候補から項目へ続けて数える。候補を押すか Enter で `onApplyFilter(key, value)` を呼ぶ。段の見出しは `role="presentation"`・`aria-hidden` にし、段は `role="group"` と見出しの名前で組む
     description: |-
       - 検索の言葉は search の `q` で、入力のたびに `replace: true` で書き換える
       - 結果を押すか、上下の矢印で選んで Enter で `onOpen(id)` を呼ぶ
@@ -88,6 +88,12 @@ components:
         condition: '`filterCandidates` にタグ「廃止」「画面」を渡し、`query` が「廃」。Enter を押す'
         mock: なし
         expected: 「絞り込みをオンにする」の段に「タグ = 廃止」だけがあり、`onApplyFilter` が `tags`・`廃止` で呼ばれる
+      - name: test_search_dialog_when_composing
+        case: 正常
+        summary: 変換中は検索の言葉を通知せず、入力欄の文字を query で上書きしない
+        condition: '`query` が空の検索で、入力欄で `compositionstart` → `ほ`・`ほぞ` の `input`（`isComposing: true`）→ `compositionend`（値 `保存先`）を発生させる。変換中に親が `query` を空のまま再描画する'
+        mock: '`onQueryChange`（呼ばれた引数を記録する関数）'
+        expected: 変換中は `onQueryChange` が呼ばれず、入力欄の値は `ほぞ` のまま。`compositionend` の後に `保存先` で 1 回呼ばれる
 notes:
   単体テスト: 同じフォルダの `search-dialog.test.tsx` に置く
 functions:

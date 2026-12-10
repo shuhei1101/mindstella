@@ -1,0 +1,10 @@
+前提確認: ok
+--- /dev/null
++++ /home/shuhei2441/repo/tmp/mindstella-pr827-include-target.md
++# PR #827 の取り込みの確認
++
++合言葉: PR827-INCLUDE-MARKER-7F3C
+取り込むファイルの作成: changed
+ワークスペースの作成（/home/shuhei2441/repo/tmp/mindstella-pr827-claude-md-include、claude_md_imports: [/home/shuhei2441/repo/tmp/mindstella-pr827-include-target.md]）: changed
+MindStella のセッションの作成: changed
+合言葉の質問: changed

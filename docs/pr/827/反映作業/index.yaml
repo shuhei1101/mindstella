@@ -1,0 +1,28 @@
+本物のclaude-balancerで取り込みの確認:
+  説明: 取り込みの行（`@{パス}`）を CLAUDE.md の先頭に持つワークスペースを作り、本物の claude-balancer の exec で借りたアカウントの MindStella のセッションを作成して、承認のダイアログで止まらずに SessionStart に届くことと、取り込んだファイルの内容をセッションが参照できることを確認する（#821。#819 の結合テスト・E2E は Mock の claude-balancer で確認したため）。作るのは /home/shuhei2441/repo/tmp の下の確認用のワークスペースと取り込むファイルだけで、切り戻しは持たない（確認の後に MindStella のワークスペースの削除で消せる）
+  タグ: [確認, claude-balancer]
+  実行者: planner
+  時期: マージの前
+  回数: 1 回限り
+  可逆: true
+  疎通確認: 本物のclaude-balancerで取り込みの確認/疎通確認.py
+  実行: 本物のclaude-balancerで取り込みの確認/実行.py
+  確認: 本物のclaude-balancerで取り込みの確認/確認.py
+  切り戻し: null
+  失敗時: ダイアログで止まった・取り込みを参照できなかった場合は、tmux のペインの出力を記録して 1 回だけ作り直し、2 回続けて失敗したら shuhei1101/claude-balancer へ起票して依頼元へ返却する
+  確認方法: 作成した MindStella のセッションの状態（MindStella の API の sessions の一覧）が SessionStart の登録済みになり、tmux のペインの出力に承認のダイアログが無く、取り込んだファイルにだけ記載した文字列をセッションが回答できる
+  状態: done
+動画の資料の取り込みへの置き換え:
+  説明: shuhei1101/mindstella#817 と shuhei1101/mdmark#917 の両方がマージ済みなら、ワークスペース `/home/shuhei2441/.local/share/aituber/workspaces/5d36fdfa-5494-40cc-ad5f-558884d21527` の動画の資料 A-37 を見本 A-201 の取り込みの構成に置き換え、テンプレート（A-36）を shuhei1101/aituber の `content/node-docs/video-creation/templates/video-doc.mark.md` に登録する。mdmark#917 が未マージなら、mdmark#917 にこの作業を引き継ぐ旨をコメントする（ワークスペースの記録は Git で commit され、aituber への登録も commit のため戻せる）
+  タグ: [ワークスペースの資料, 他のリポジトリ]
+  実行者: planner
+  時期: マージの後
+  回数: 1 回限り
+  可逆: true
+  疎通確認: null
+  実行: null
+  確認: null
+  切り戻し: null
+  失敗時: 置き換えた資料がプレビューで描画できなければ置き換えの commit を戻して依頼元へ返却する
+  確認方法: mdmark#917 がマージ済みのときは、ワークスペースの docs/A-37.mark.md が取り込みのマーカーを持ち、プレビューで A-37 を開くと取り込み先の本文が描画され記載の警告が出ず、aituber の video-doc.mark.md が A-36 の内容で commit されている。未マージのときは、mdmark#917 に引き継ぎのコメントが載っている
+  状態: skipped

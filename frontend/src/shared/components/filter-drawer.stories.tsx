@@ -1,6 +1,6 @@
 // 絞り込みのストーリー（部品設計『絞り込み.tsx』の状態）
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fireEvent, fn, within } from "storybook/test";
 
 import { FilterDrawer, type FilterGroup } from "@/shared/components/filter-drawer";
 
@@ -219,3 +219,18 @@ export const ChangedOnly: Story = { args: { groups: [changeGroup, ...decisionGro
 
 /** 未読の変更が無い。値の文字と件数を薄くし、選べるまま残す */
 export const ChangedNone: Story = { args: { groups: [{ ...changeGroup, values: [{ value: "未読の変更あり", count: 0 }] }, ...decisionGroups], total: 36, shown: 36 } };
+
+/** 「文字を含む」のタイトルの欄で日本語を変換している途中。変換中は文字の変更を通知せず、確定すると確定した文字で 1 回通知する */
+export const TextComposing: Story = {
+  args: { groups: [], texts: [{ key: "title", label: "タイトル", value: "" }], total: 8, shown: 8, onTextChange: fn() },
+  play: async ({ canvasElement, args }) => {
+    const input = within(canvasElement.ownerDocument.body).getByRole("searchbox", { name: "タイトル" });
+    await fireEvent.compositionStart(input);
+    await fireEvent.input(input, { target: { value: "ほぞ" }, isComposing: true });
+    await expect(args.onTextChange).not.toHaveBeenCalled();
+    await fireEvent.input(input, { target: { value: "保存先" }, isComposing: true });
+    await fireEvent.compositionEnd(input, { data: "保存先" });
+    await expect(args.onTextChange).toHaveBeenCalledTimes(1);
+    await expect(args.onTextChange).toHaveBeenCalledWith("title", "保存先");
+  },
+};

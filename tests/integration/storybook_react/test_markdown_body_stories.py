@@ -634,3 +634,73 @@ def test_media_blocked_narrow(open_story: OpenStory) -> None:
     assert len(covers) == 2
     assert all(cover["inside"] and cover["covers"] for cover in covers)
     assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+
+
+def test_includes(open_story: OpenStory) -> None:
+    """取り込みのマーカーの場所に取り込み先の本文を描き、取り込んだ Markdown の中のマーカーも描いて、記載の警告を出さない（正常系）。"""
+    # 準備・実行
+    page = _open(open_story, "includes")
+    # 検証
+    expect(page.get_by_text("ほかの資料の見出し「決め方」の中身です。")).to_be_visible(timeout=STORY_TIMEOUT_MS)
+    expect(page.get_by_text("部品の Markdown の本文です。")).to_be_visible()
+    expect(page.get_by_text("あなたは話し合いの記録係です。")).to_have_count(1)
+    expect(page.get_by_text("決めたことを短く書き留めます。")).to_have_count(2)
+    expect(page.get_by_text("取り込まない段落です。")).to_have_count(0)
+    expect(page.get_by_text("記載の警告")).to_have_count(0)
+
+
+def test_include_unavailable(open_story: OpenStory) -> None:
+    """取得できない取り込み先とワークスペースの外部を指す取り込み先の場所に記載の警告を出し、ほかの段落は描く（異常系）。"""
+    # 準備・実行
+    page = _open(open_story, "include-unavailable")
+    # 検証
+    expect(page.get_by_text("記載の警告")).to_have_count(2, timeout=STORY_TIMEOUT_MS)
+    expect(page.get_by_text("前の段落。")).to_be_visible()
+    expect(page.get_by_text("後ろの段落。")).to_be_visible()
+
+
+def test_file_tree(open_story: OpenStory) -> None:
+    """ファイルツリーは mdmark のファイルツリーのまま描いて箇条書きの黒丸を付けず、mermaid の図は SVG で描く（正常系）。"""
+    # 準備・実行
+    page = _open(open_story, "file-tree")
+    # 検証
+    expect(page.locator(".md .mermaid svg")).to_have_count(1, timeout=STORY_TIMEOUT_MS)
+    expect(page.locator(".md .mdmark-tree")).to_have_count(1)
+    expect(page.get_by_text("この図は表示できませんでした")).to_have_count(0)
+    expect(page.locator(".md .mdmark-tree li").first).to_have_css("list-style-type", "none")
+
+
+def test_diff_rendered_folded(open_story: OpenStory) -> None:
+    """「描いた結果」の差分は全ての見出しに開閉の矢印を開いた状態で置き、畳んだ後も変更の色は残る（正常系）。"""
+    # 準備
+    page = _open(open_story, "diff-rendered-folded")
+    folds = page.locator(".md button.md-fold")
+    expect(folds).to_have_count(3)
+    expect(folds.nth(0)).to_have_attribute("aria-expanded", "true")
+    expect(folds.nth(1)).to_have_attribute("aria-expanded", "true")
+    expect(folds.nth(2)).to_have_attribute("aria-expanded", "true")
+    # 実行
+    folds.nth(1).click()
+    # 検証
+    expect(folds.nth(1)).to_have_attribute("aria-expanded", "false")
+    expect(page.locator(".md .mdmark-diff-block").first).to_be_visible()
+
+
+# 要素の中心の位置で一番上にある要素が、その要素自身（か子孫）か
+_HIT_SELF_JS = "(element) => { const r = element.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return hit !== null && element.contains(hit); }"
+
+
+def test_side_toc_long_body(open_story: OpenStory) -> None:
+    """長い本文を中ほどまでスクロールしても、右側の目次は本文の列の中にあり、入れ物の下端のボタンを塞がない（正常系）。"""
+    # 準備
+    page = _open(open_story, "side-toc-long-body")
+    expect(page.locator(".md aside.mdmark-side-toc")).to_have_count(1)
+    # 実行
+    page.locator(".md aside.mdmark-side-toc").get_by_role("button", name="目次を表示").click()
+    # 検証
+    scroll = page.locator("[data-part='scroll']").bounding_box()
+    toc = page.get_by_role("navigation", name="右側の目次").bounding_box()
+    assert scroll is not None
+    assert toc is not None
+    assert toc["x"] + toc["width"] <= scroll["x"] + scroll["width"] + TOLERANCE_PX
+    assert page.locator("[data-part='bottom-button']").evaluate(_HIT_SELF_JS) is True

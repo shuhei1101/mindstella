@@ -1,4 +1,5 @@
 // 本文のセクション。mdmark が描いた本文に見出しのリンク・本文のマーカー・図を適用し、差分の表示の間は mdmark の差分と図の差分で描く（React の外部の DOM を `useEffect` の中で組む）
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 
 import { getLibrary, useLibrary } from "@/shared/adapters/libraries";
@@ -12,9 +13,11 @@ import { h } from "@/shared/core/dom-parts";
 import { htmlBodyDiff } from "@/shared/core/html-body-diff";
 import { isEmbedded } from "@/shared/core/embedded";
 import { htmlFrameElement } from "@/shared/core/html-frame";
+import { bodyDocPath, fetchWorkspaceText } from "@/shared/core/includes";
 import { decorateMarkdown, type BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
 import { bodyFormatOf, type Item, type RecordIndex } from "@/shared/core/records";
 import { attachTermTips, scrollToHeading } from "@/shared/core/term-tips";
+import { includesQuery } from "@/shared/hooks/preview-queries";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
 import { blockVoicePlayback, useVoiceMediaBlocked } from "@/shared/stores/voice-store";
 
@@ -54,8 +57,13 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
   /** 選んだ時点の本文（今の本文と違うときだけ。同じなら色を付けずに描く） */
   const base = comparing && before !== null && before !== source ? before : null;
   const changed = base !== null;
+  // 資料の本文の取り込み先（Markdown の本文だけ。配る書き出しは取得しない）。取得の間と失敗したときは取り込み先を指定せずに描く
+  const docPath = html || isEmbedded() ? null : bodyDocPath(item.body ?? "");
+  const loaded = useQuery({ ...includesQuery({ markdown: source, docPath: docPath ?? "", load: fetchWorkspaceText }), enabled: docPath !== null });
+  // 取り込みのマーカーが無い本文（取得の結果が空）は、取得の前と同じく描き直さない
+  const included = docPath === null || loaded.data === undefined || Object.keys(loaded.data).length === 0 ? undefined : loaded.data;
   // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-  const create = useCallback(() => {
+  const create = useCallback((host: HTMLElement) => {
     // Markdown の本文は mdmark を読み込み終えてから描く（読み込めなかったときは原文と通知を出す）
     if (!html && mdmark === "loading") return { node: null };
     const wrapper = h({ tag: "div" });
@@ -82,7 +90,8 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     if (tooLarge) notes.push(noteBox(NOTE_BODY_TOO_LARGE));
     const options = base === null || tooLarge ? {} : view === "source" ? { diffSource: { docId: item.id, before: base, after: source } } : { base };
     // 資料の本文の見出しは mdmark の右側の目次で並べる
-    const root = renderMarkdown(source, { ...options, sideToc: true });
+    // 本文の区画（文書に入った入れ物）に配置してから描き、mdmark の右側の目次が区画のスクロールに合わせて位置を決めるようにする
+    const root = renderMarkdown(source, { ...options, sideToc: true, host, ...(included === undefined ? {} : { includes: included }) });
     lowerHeadings({ root, shift: headingShift({ roots: [root] }) });
     if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") replaceChangedRanges({ root, before: base, after: source });
     if (source !== current) withoutLineMarks(root);
@@ -100,7 +109,8 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
       drawHtmlBlocks(target);
     };
     link(root, source);
-    decorateMarkdown({ root, display, fold: !changed });
+    // 「原文の差分」だけは畳めない。描いた結果の差分は畳め、セクションは開いた状態で描く
+    decorateMarkdown({ root, display, fold: !(base !== null && !tooLarge && view === "source") });
     attachTermTips({ root, index, onOpen, threads });
     const drawn = renderDiagrams(root);
     if (base !== null && !tooLarge && view === "rendered" && jsdiff === "ready") void drawn.then(() => { decorateDiagrams({ root, before: base }); });
@@ -137,7 +147,7 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     };
     // heading の変更では描き直さない（見出しのリンクが送信する）
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread]);
+  }, [mdmark, jsdiff, mermaid, html, source, current, comparing, before, base, view, viewNonce, display, index, id, item.id, item.body, threads, onOpenThread, included]);
   // 録音中は本文の動画・音声を再生させない（`DomHost` が描き直したら当て直す）
   const mediaBlocked = useVoiceMediaBlocked();
   const section = useRef<HTMLElement>(null);

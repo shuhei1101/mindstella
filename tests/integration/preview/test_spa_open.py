@@ -959,6 +959,78 @@ def test_normal_when_embedded_files(make_workspace: MakeWorkspace, make_item: Ma
     page.wait_for_function("(i) => i.complete && i.naturalWidth > 0", arg=image.element_handle(), timeout=UPDATE_TIMEOUT_MS)
 
 
+# 取り込みのマーカーを 3 つ持つ資料 A-1 の本文
+INCLUDES_BODY = """# 取り込みの見本
+
+<!-- include: {"path": "../files/prompt.txt"} -->
+
+<!-- include: {"path": "parts/overview.mark.md"} -->
+
+<!-- include: {"path": "A-2.mark.md", "heading": "決め方"} -->
+"""
+
+# 入れ子の取り込みと自分自身を指す取り込みを持つ docs/ の部品
+INCLUDES_PART = """## 部品の概要
+
+部品の本文。
+
+<!-- include: {"path": "../../files/prompt.txt"} -->
+
+<!-- include: {"path": "overview.mark.md"} -->
+"""
+
+# 資料 A-2（見出し「決め方」を持つ）
+INCLUDES_A2 = "# ほかの資料\n\n## 決め方\n\nほかの資料の決め方の本文。\n\n## 対象外\n\n取り込まない段落。\n"
+
+
+def _text_requests(page: Page) -> list[str]:
+    """画面がテキストの取得（`/text/`）へ送信した要求のパス（ワークスペースの直下からのパス）を集め始め、集めた先を返却する。"""
+    paths: list[str] = []
+    page.on("request", lambda request: paths.append(urlsplit(request.url).path.split("/text/", 1)[1]) if "/text/" in urlsplit(request.url).path else None)
+    return paths
+
+
+def test_normal_when_includes(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """本文の取り込みのマーカーの取り込み先を /w/{workspace}/text/ で入れ子まで取得し、マーカーの場所に描く（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1", title="取り込む資料"), make_item("A-2", title="ほかの資料"), bodies={"A-1.mark.md": INCLUDES_BODY, "A-2.mark.md": INCLUDES_A2})
+    (root / "docs" / "parts").mkdir(parents=True)
+    (root / "docs" / "parts" / "overview.mark.md").write_text(INCLUDES_PART, encoding="utf-8")
+    (root / "files").mkdir()
+    (root / "files" / "prompt.txt").write_text("プロンプトの 1 行目\n", encoding="utf-8")
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    requests = _text_requests(page)
+    # 実行
+    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 検証
+    expect(panel.get_by_text("ほかの資料の決め方の本文。")).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
+    expect(panel.get_by_text("部品の本文。")).to_be_visible()
+    expect(panel.get_by_text("プロンプトの 1 行目")).to_have_count(2)
+    expect(panel.get_by_text("取り込まない段落。")).to_have_count(0)
+    assert sorted(requests) == ["docs/A-2.mark.md", "docs/parts/overview.mark.md", "files/prompt.txt"]
+
+
+def test_error_when_include_unavailable(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page) -> None:
+    """外部を指すパスは要求せず、取得できない取り込み先の場所には記載の警告を出してほかの本文を描く（異常系）。"""
+    # 準備
+    body = '前の段落。\n\n<!-- include: {"path": "../files/missing.txt"} -->\n\n<!-- include: {"path": "../../outside.txt"} -->\n\n後ろの段落。\n'
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": body})
+    served = call_tool("preview_url", workspace=str(root))
+    assert served.data is not None
+    requests = _text_requests(page)
+    # 実行
+    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 検証
+    expect(panel.get_by_text("記載の警告")).to_have_count(2, timeout=UPDATE_TIMEOUT_MS)
+    expect(panel.get_by_text("前の段落。")).to_be_visible()
+    expect(panel.get_by_text("後ろの段落。")).to_be_visible()
+    expect(page.get_by_role("alert")).to_have_count(0)
+    assert requests == ["files/missing.txt"]
+
+
 def _export_url(call_tool: CallTool, root: Path, out: Path) -> str:
     """ワークスペースを `out` へ書き出し、書き出した HTML の `file://` の URL を返却する。"""
     result = call_tool("export", workspace=str(root), out=str(out))

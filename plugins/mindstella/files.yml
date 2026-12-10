@@ -681,6 +681,17 @@ files:
   related:
   - to: MOD-489-190
     type: implements
+- path: skills/mindmap/scripts/text_serve.py
+  name: ワークスペースのテキストの配信
+  description: ワークスペースの docs/・files/ の下のテキストのファイルのパスの解決・大きさと UTF-8 の確認・本文の読み込み。`/text/` で返却するテキストの範囲や上限を変更するときに読む。
+  tags:
+  - topic:http
+  - topic:プレビュー
+  - topic:配信
+  - action:取り込み
+  related:
+  - to: MOD-817-1
+    type: implements
 - path: skills/mindmap/scripts/files_serve.py
   name: ワークスペースのファイルの配信
   description: ワークスペースのファイルのフォルダのパスの解決・Range の解釈・返却する範囲の決定・分けた書き出し。`/files/` で返却するファイルや範囲の扱いを変更するときに読む。

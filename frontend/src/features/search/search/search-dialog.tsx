@@ -43,6 +43,19 @@ export type SearchDialogProps = {
 
 export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onClose, filterCandidates = [], onApplyFilter }: SearchDialogProps) => {
   const [active, setActive] = useState(0);
+  // 入力欄の文字（変換中の文字を含む）。変換中でないときに query が変わったら入れ直す
+  const [draft, setDraft] = useState(query);
+  const [composing, setComposing] = useState(false);
+  const [seenQuery, setSeenQuery] = useState(query);
+  if (query !== seenQuery && !composing) {
+    setSeenQuery(query);
+    setDraft(query);
+  }
+  /** 確定した検索の言葉を通知する */
+  const changeQuery = (value: string): void => {
+    setActive(0);
+    onQueryChange(value);
+  };
   const input = useRef<HTMLInputElement>(null);
   // 開く前にフォーカスがあった要素を覚え、閉じたら戻す
   const [returnTo] = useState(() => document.activeElement);
@@ -70,6 +83,8 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
     onClose();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    // 変換を確定するキーでは、移動・開く操作をしない
+    if (event.nativeEvent.isComposing) return;
     // 開いている間の Ctrl+K（macOS は Cmd+K）は、言葉を選び直す
     if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
       event.preventDefault();
@@ -108,10 +123,19 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
             aria-controls="search-results"
             aria-activedescendant={selectedFilter !== undefined ? filterOptionId(selectedFilter) : selected === undefined ? undefined : optionId(selected)}
             className="h-8 min-w-0 flex-1 rounded-control border border-input bg-card px-2 text-small"
-            value={query}
+            value={draft}
+            onCompositionStart={() => {
+              setComposing(true);
+            }}
+            onCompositionEnd={(event) => {
+              setComposing(false);
+              changeQuery(event.currentTarget.value);
+            }}
             onChange={(event) => {
-              setActive(0);
-              onQueryChange(event.target.value);
+              setDraft(event.target.value);
+              // 変換中: 確定するまで通知しない
+              if (composing || (event.nativeEvent as InputEvent).isComposing) return;
+              changeQuery(event.target.value);
             }}
             onKeyDown={onKeyDown}
           />

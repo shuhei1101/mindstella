@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { COMMENT_MATCH_IGNORE, SEARCH_SELECTION_ACTION } from "@/shared/adapters/mdmark-elements";
+import { invalidatePreview } from "@/shared/hooks/preview-queries";
 
 import { cancelVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
 import { installFakeMedia, removeFakeMedia } from "@/testing/fake-media";
@@ -17,6 +18,29 @@ import { renderRoute } from "@/testing/render";
 
 vi.mock("@/shared/adapters/libraries", async (original) => ({ ...(await original<object>()), ...(await import("@/testing/libraries")) }));
 
+// 取り込み先のテキストの取得の差し替え（呼ばれたパスと返却する本文）
+const { fetchWorkspaceText } = vi.hoisted(() => ({ fetchWorkspaceText: vi.fn<(path: string) => Promise<string | null>>() }));
+vi.mock("@/shared/core/includes", async (original) => ({ ...(await original<object>()), fetchWorkspaceText }));
+// 本文の見せ方の呼び出しを見張る（本物に引き渡す）
+const { decorateCalls } = vi.hoisted(() => ({ decorateCalls: [] as { fold?: boolean }[] }));
+vi.mock("@/shared/core/markdown-decorate", async (original) => {
+  const actual = await original<typeof import("@/shared/core/markdown-decorate")>();
+  return {
+    ...actual,
+    decorateMarkdown: (args: Parameters<typeof actual.decorateMarkdown>[0]) => {
+      decorateCalls.push({ ...(args.fold === undefined ? {} : { fold: args.fold }) });
+      actual.decorateMarkdown(args);
+    },
+  };
+});
+
+/** 取り込みのマーカーを持つ資料の本文を持つ検討事項 */
+const includeRecord = () =>
+  stubRecords({
+    decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "../docs/D-1.mark.md" }],
+    bodies: { "../docs/D-1.mark.md": '<!-- include: {"path": "../files/prompt.txt"} -->\n' },
+  });
+
 const record = () => stubRecords({ decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "docs/D-1.md" }], bodies: { "docs/D-1.md": "<h2>決め方</h2>" } });
 
 /** 差分の表示で開く検討事項（選んだ時点の本文は「前の行」、今の本文は「今の行」） */
@@ -28,7 +52,7 @@ const diffRecord = () =>
   });
 
 /** mdmark の `mount` に渡った指定 */
-type MountOptions = { markdown: string; baseMarkdown?: string; diffMode?: string; diffSource?: { revisions: (docId: string) => Promise<unknown[]> } };
+type MountOptions = { markdown: string; baseMarkdown?: string; diffMode?: string; diffSource?: { revisions: (docId: string) => Promise<unknown[]> }; includes?: Record<string, string> };
 
 /** mdmark の `mount` を見張る */
 const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (root: HTMLElement, options: MountOptions) => unknown }, "mount");
@@ -161,5 +185,75 @@ describe("BodyView", () => {
     // 検証
     await screen.findByRole("button", { name: "原文の差分" });
     expect(container.querySelector("[data-body-view] mdmark-comments")).toBeNull();
+  });
+
+  // 取り込み先の本文を取得して mount に指定する（正常系）
+  test("body_view_when_includes", async () => {
+    // 準備
+    includeRecord();
+    fetchWorkspaceText.mockReset();
+    fetchWorkspaceText.mockImplementation((path) => Promise.resolve(path === "files/prompt.txt" ? "本文" : null));
+    const mount = spyMount();
+    // 実行
+    renderRoute("/?tab=decisions&id=D-1");
+    // 検証
+    await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).toEqual({ "../files/prompt.txt": "本文" }));
+    expect(fetchWorkspaceText.mock.calls.map(([path]) => path)).toContain("files/prompt.txt");
+    mount.mockRestore();
+  });
+
+  // 取り込み先だけが書き換わると取り直して描き直す（正常系）
+  test("body_view_when_include_target_rewritten", async () => {
+    // 準備
+    includeRecord();
+    fetchWorkspaceText.mockReset();
+    fetchWorkspaceText.mockImplementation(() => Promise.resolve("前の本文"));
+    const mount = spyMount();
+    const { queryClient } = renderRoute("/?tab=decisions&id=D-1");
+    await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).toEqual({ "../files/prompt.txt": "前の本文" }));
+    const fetched = fetchWorkspaceText.mock.calls.length;
+    fetchWorkspaceText.mockImplementation(() => Promise.resolve("新しい本文"));
+    // 実行
+    await act(() => invalidatePreview(queryClient));
+    // 検証
+    await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).toEqual({ "../files/prompt.txt": "新しい本文" }));
+    expect(fetchWorkspaceText.mock.calls.length).toBeGreaterThan(fetched);
+    mount.mockRestore();
+  });
+
+  // 描いた結果の差分でもセクションを畳める（正常系）
+  test("body_view_when_diff_rendered_folded", async () => {
+    // 準備
+    diffRecord();
+    decorateCalls.length = 0;
+    renderRoute("/?tab=decisions&id=D-1&diff=V-2");
+    // 検証（描いた結果）
+    await waitFor(() => expect(decorateCalls.length).toBeGreaterThan(0));
+    expect(decorateCalls.at(-1)?.fold).toBe(true);
+    // 実行
+    decorateCalls.length = 0;
+    await userEvent.click(await screen.findByRole("button", { name: "原文の差分" }));
+    // 検証（原文の差分）
+    await waitFor(() => expect(decorateCalls.length).toBeGreaterThan(0));
+    expect(decorateCalls.at(-1)?.fold).toBe(false);
+  });
+
+  // 本文の区画に入れてから描く（正常系）
+  test("body_view_when_side_toc_host", async () => {
+    // 準備
+    record();
+    const connected: boolean[] = [];
+    const library = getLibrary("mdmark") as { mount: (root: HTMLElement, options: MountOptions) => unknown };
+    const original = library.mount.bind(library);
+    const mount = vi.spyOn(library, "mount").mockImplementation((root, options) => {
+      connected.push(root.isConnected);
+      return original(root, options);
+    });
+    // 実行
+    renderRoute("/?tab=decisions&id=D-1");
+    // 検証
+    await waitFor(() => expect(connected.length).toBeGreaterThan(0));
+    expect(connected.at(-1)).toBe(true);
+    mount.mockRestore();
   });
 });
