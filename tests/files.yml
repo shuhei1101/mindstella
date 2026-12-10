@@ -947,6 +947,17 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/files_serve.py
     type: tests
+- path: unit/scripts/test_text_serve.py
+  name: ワークスペースのテキストの配信の単体テスト
+  description: text_serve.py（テキストのパスの解決・大きさと UTF-8 の確認・本文の読み込み）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:プレビュー
+  - topic:単体テスト
+  - action:取り込み
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+    type: tests
 - path: unit/scripts/test_graph.py
   name: 逆向きの参照・影響・後続の件数・次の候補・再開時の状況の単体テスト
   description: graph.py（逆向きの参照・影響・後続の件数・次の候補・再開時の状況）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

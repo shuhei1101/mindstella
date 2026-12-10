@@ -160,3 +160,5 @@ notes:
     | `TEXT_HEADERS` | ヘッダー・sandbox・nosniff | `FILE_SECURITY_HEADERS`・`FILE_HEADERS` | 既存を広げずに使用する。`FILE_HEADERS` は `Accept-Ranges` を持ち範囲の要求を受けないテキストに合わないため、`FILE_SECURITY_HEADERS` に `Cache-Control` を重ねた定数にする |
 visibility: internal
 id: MOD-817-1
+test_files:
+  - tests/unit/scripts/test_text_serve.py

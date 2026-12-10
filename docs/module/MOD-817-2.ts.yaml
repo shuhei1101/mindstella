@@ -230,5 +230,6 @@ notes:
     | `bodyDocPath`・`toWorkspacePath`（パスの正規化） | normalize・解決・相対パス | body-links.ts の `resolveFileSources`（`../files/` を配信のパスに置き換える）・mdmark の `normalizePath`（公開していない） | 別途新規作成する。前者は描いた要素の `src` を書き換える処理で、外部の判定を持たない。後者は公開されていない |
     | `collectIncludeKeys` | include・取り込み・マーカー | mdmark の `resolveIncludePath`・`writtenOf`（公開していない） | 別途新規作成する。キーの作り方は mdmark と同じ規則にそろえる |
     | `fetchWorkspaceText` | fetch・text・workspacePath | `workspacePath`（配信のパスの頭） | 既存を使用する。URL の頭は `workspacePath` で作る |
+  単体テスト: 同じフォルダの `includes.test.ts` に置く（knowledge の規約『フォルダ構成』）
 visibility: internal
 id: MOD-817-2

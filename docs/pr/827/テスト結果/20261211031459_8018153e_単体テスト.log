@@ -1,0 +1,88 @@
+# 単体テスト（Red）
+テストコードの末尾の commit: 8018153e
+
+## 実装の前から pass したテスト
+- test_decorate_markdown_when_diff_blocks（frontend/src/shared/core/markdown-decorate.test.ts）: 開閉のボタンを開いた状態で配置しセクションの中身を包む振る舞いは frontend/src/shared/core/markdown-decorate.ts の addFoldButtons・setFolded（commit fa0a6328）が既に持つ。#822 の修正は呼び出し側（body-view）が描いた結果の差分で fold を真にすることで、その単体テストは body_view_when_diff_rendered_folded（Red）
+- test_workspace_signature_without_media（tests/unit/scripts/test_serve.py、5 件）: files/ のファイルを書き換えのマーカーに含めない振る舞いは plugins/mindstella/skills/mindmap/scripts/serve.py の workspace_signature（docs/ の直下の *.md・*.html だけを見る。commit fba697b7）が既に持つ。監視を files/ の .md・.markdown・.txt へ広げた後も mp4・wav・png・json を含めないことを確かめるテスト
+
+## $ pytest tests/unit/scripts/test_text_serve.py
+==================================== ERRORS ====================================
+____________ ERROR collecting tests/unit/scripts/test_text_serve.py ____________
+ImportError while importing test module '/home/shuhei2441/repo/mindstella/.claude/worktrees/feat-preview-bundle-826-include-and-render-fixes/tests/unit/scripts/test_text_serve.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/importlib/__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/scripts/test_text_serve.py:9: in <module>
+    import text_serve
+E   ModuleNotFoundError: No module named 'text_serve'
+=========================== short test summary info ============================
+ERROR tests/unit/scripts/test_text_serve.py
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.06s
+
+## $ pytest tests/unit/scripts/test_serve.py -k "send_text or workspace_signature"
+E       AssertionError: assert 'changes.yaml:-|config.yaml:1796926500910517544:68|decisions.yaml:1796926500910517544:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-' != 'changes.yaml:-|config.yaml:1796926500910517544:68|decisions.yaml:1796926500910517544:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-'
+E       AssertionError: assert 'changes.yaml:-|config.yaml:1796926500951315810:68|decisions.yaml:1796926500951315810:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-' != 'changes.yaml:-|config.yaml:1796926500951315810:68|decisions.yaml:1796926500951315810:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-'
+E       AssertionError: assert 'changes.yaml:-|config.yaml:1796926500971714944:68|decisions.yaml:1796926500971714944:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-' != 'changes.yaml:-|config.yaml:1796926500971714944:68|decisions.yaml:1796926500971714944:97|docs.yaml:-|edits.yaml:-|favorites.yaml:-|logs.yaml:-|notes.yaml:-|research.yaml:-|tasks.yaml:-|terms.yaml:-|threads.yaml:-|CLAUDE.md:-'
+E       assert 404 == 200
+E        +  where 404 = <Response [404 Not Found]>.status_code
+E       KeyError: 'Content-Security-Policy'
+E   ModuleNotFoundError: No module named 'text_serve'
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_with_include_targets[rewrite_part]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_with_include_targets[rewrite_files_text]
+FAILED tests/unit/scripts/test_serve.py::test_workspace_signature_with_include_targets[add_part]
+FAILED tests/unit/scripts/test_serve.py::test_send_text - assert 404 == 200
+FAILED tests/unit/scripts/test_serve.py::test_send_text_when_not_found - KeyE...
+FAILED tests/unit/scripts/test_serve.py::test_send_text_when_too_large - Modu...
+6 failed, 20 passed, 191 deselected in 0.37s
+
+## $ npx vitest run --project jsdom {変更した 9 ファイル}
+     × invalidate_preview 6ms
+     × invalidate_preview_when_includes 0ms
+     × includes_query 0ms
+     × dom_host_when_host_passed 10ms
+     × render_markdown_when_includes (includes) 9ms
+     × render_markdown_when_host 4ms
+     × render_diagrams_when_file_tree 93ms
+     × filter_drawer_when_composing 21ms
+     × search_dialog_when_composing 119ms
+     × markdown_body_when_includes 1009ms
+     × body_view_when_includes 1016ms
+     × body_view_when_include_target_rewritten 1011ms
+     × body_view_when_diff_rendered_folded 39ms
+     × body_view_when_side_toc_host 51ms
+ FAIL  |jsdom| frontend/src/shared/core/includes.test.ts [ frontend/src/shared/core/includes.test.ts ]
+Error: Failed to resolve import "@/shared/core/includes" from "frontend/src/shared/core/includes.test.ts". Does the file exist?
+⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  |jsdom| frontend/src/shared/components/dom-host.test.tsx > DomHost > dom_host_when_host_passed
+AssertionError: expected [ undefined ] to deeply equal [ <div></div> ]
+ FAIL  |jsdom| frontend/src/shared/components/filter-drawer.test.tsx > FilterDrawer > filter_drawer_when_composing
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 3 times
+ FAIL  |jsdom| frontend/src/shared/components/markdown-body.test.tsx > MarkdownBody > markdown_body_when_includes
+AssertionError: expected last "vi.fn()" call to have been called with [ …(2) ]
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_includes (includes)
+AssertionError: expected undefined to deeply equal { '../files/prompt.txt': '本文' }
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > renderMarkdown > render_markdown_when_host
+AssertionError: expected { connected: false, parent: null } to deeply equal { connected: true, …(1) }
+ FAIL  |jsdom| frontend/src/shared/core/body-links.test.ts > renderDiagrams > render_diagrams_when_file_tree
+AssertionError: expected [ 'flowchart LR', …(1) ] to deeply equal [ 'flowchart LR' ]
+ FAIL  |jsdom| frontend/src/shared/hooks/preview-queries.test.ts > invalidatePreview > invalidate_preview
+AssertionError: expected [ [ '/api/records' ], …(4) ] to deeply equal [ [ '/api/records' ], …(5) ]
+ FAIL  |jsdom| frontend/src/shared/hooks/preview-queries.test.ts > invalidatePreview > invalidate_preview_when_includes
+TypeError: includesQuery is not a function
+ FAIL  |jsdom| frontend/src/shared/hooks/preview-queries.test.ts > includesQuery > includes_query
+TypeError: includesQuery is not a function
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_composing
+AssertionError: expected "vi.fn()" to not be called at all, but actually been called 2 times
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_includes
+AssertionError: expected undefined to deeply equal { '../files/prompt.txt': '本文' }
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_include_target_rewritten
+AssertionError: expected undefined to deeply equal { '../files/prompt.txt': '前の本文' }
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_diff_rendered_folded
+AssertionError: expected false to be true // Object.is equality
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_side_toc_host
+AssertionError: expected false to be true // Object.is equality
+ Test Files  8 failed | 1 passed (9)
+      Tests  14 failed | 64 passed (78)
