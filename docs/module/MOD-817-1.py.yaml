@@ -1,0 +1,164 @@
+title: サーバー / 配信 / text_serve.py
+lead: ワークスペースの `docs/`・`files/` の下のテキストのファイルのパスを解決し、大きさと UTF-8 を確認して本文を読む。配信（serve.py）の `GET /text/{path}` が呼ぶ。標準ライブラリとファイルの配信（files_serve.py）だけに依存し、ワークスペースには書かない。
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/scripts/
+    text_serve.py   テキストのパスの解決・大きさと UTF-8 の確認・本文の読み込み
+  ```
+data_models:
+  - name: TextResult
+    title: テキストの読み込みの結果
+    container: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+    usecase: 項目の詳細を読む
+    role: 値オブジェクト
+    summary: 読み込んだ本文か、返せない理由（`@dataclass(frozen=True, slots=True, kw_only=True)`）
+    properties:
+      - name: kind
+        type: Literal["ok", "too_large", "not_text"]
+        description: '`ok` は本文を読めた、`too_large` は `TEXT_MAX_BYTES` を超える、`not_text` は UTF-8 として読めない'
+      - name: text
+        type: str
+        description: '`ok` のときの本文。それ以外は空の文字列'
+constants:
+  - name: TEXT_PATH
+    title: テキストの配信のパス
+    container: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+    usecase: 項目の詳細を読む
+    summary: 配信がテキストの本文を返すパスの頭（『ワークスペースのテキストの取得』）
+    value: '"/text/"'
+  - name: TEXT_DIRS
+    title: テキストを返すフォルダ
+    container: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+    usecase: 項目の詳細を読む
+    summary: ワークスペースの直下の、本文を返してよいフォルダの名前。このほか（`.mindstella/` と直下のファイル）は返さない
+    entries:
+      - key: '0'
+        value: '"docs"'
+        description: 資料の本文と部品の Markdown
+      - key: '1'
+        value: FILES_DIR
+        description: ファイルのフォルダ（files_serve.py の定数を使用する）
+  - name: TEXT_MAX_BYTES
+    title: 返すテキストの大きさの上限
+    container: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+    usecase: 項目の詳細を読む
+    summary: これを超えるファイルは読まずに 413 を返す（バイト）
+    value: '1048576'
+    reason: 導出の元は実測。端末の 5 つのワークスペースの `docs/`・`files/` の Markdown・テキストの最大は 94,413 バイト（制作のワークスペースの A-167）。取り込みで分けた部品はこれより小さくなるため、最大の 10 倍を 2 のべきへ切り上げて 1 MiB にする。誤って大きなログなどを取り込んだときに、配信のスレッドが大きな本文を読んで画面へ送るのを止める
+  - name: TEXT_HEADERS
+    title: テキストの応答に付けるヘッダー
+    container: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+    usecase: 項目の詳細を読む
+    summary: 200 に付けるヘッダー（`Cache-Control` と `FILE_SECURITY_HEADERS`）。404・413 には `FILE_SECURITY_HEADERS` だけを付ける
+    entries:
+      - key: Cache-Control
+        value: '"no-cache"'
+      - key: X-Content-Type-Options
+        value: '"nosniff"'
+      - key: Content-Security-Policy
+        value: '"sandbox"'
+functions:
+  - name: resolve_text
+    title: テキストの解決
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: '`/text/` より後ろのパスを、`TEXT_DIRS` のどれかの配下の通常のファイルに解決する。範囲の外・無い・フォルダなら None'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+      - name: sub_path
+        type: str
+        required: true
+        passing: positional
+        description: '`/text/` より後ろのパス（URL エンコードのまま。例 `docs/parts/overview.mark.md`）'
+    returns:
+      type: Path | None
+      description: 解決したファイルの絶対パス。返せないときは None
+    process: |-
+      1. `sub_path` を URL デコードし、最初の `/` でフォルダの名前と残りに分ける
+         - フォルダの名前が `TEXT_DIRS` に無い場合、または `/` を含まない場合、None を返す
+      2. `{root}/{フォルダの名前}` と残りのパス（URL エンコードし直した値）でファイルを解決する（ファイルの解決。空・NUL・フォルダの外部・シンボリックリンクの先の外部・無い・フォルダは None）
+      3. 解決したパスを返す
+    callees:
+      - MOD-587-1#functions[resolve_file]
+    unit_tests:
+      - name: test_resolve_text
+        case: 正常
+        summary: docs/・files/ の配下のファイルを解決する
+        condition: '`docs/parts/overview.mark.md`・`files/prompt.txt`・`docs/%E8%B3%87%E6%96%99.md`（ファイル名 `資料.md`）'
+        mock: なし（一時ディレクトリ）
+        expected: それぞれのファイルの絶対パス
+      - name: test_resolve_text_when_outside
+        case: 正常
+        summary: 範囲の外を指すパスは None
+        condition: '`parametrize`: `.mindstella/decisions.yaml` / `docs/../.mindstella/decisions.yaml` / `docs/%2e%2e/%2e%2e/outside.txt` / `docs/outside.md`（外部のファイルへのシンボリックリンク） / `README.md` / `docs`'
+        mock: なし（一時ディレクトリ）
+        expected: どれも None
+      - name: test_resolve_text_when_not_file
+        case: 正常
+        summary: 無い・フォルダは None
+        condition: '`parametrize`: `docs/missing.md` / `docs/parts` / `docs/`'
+        mock: なし（一時ディレクトリ）
+        expected: どれも None
+  - name: read_text
+    title: テキストの読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/text_serve.py
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 解決したファイルの大きさを確認し、UTF-8 で本文を読む
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: '`resolve_text` が返したファイル'
+    returns:
+      type: TextResult
+      description: 読み込みの結果
+    process: |-
+      1. ファイルの大きさを読む
+         - `TEXT_MAX_BYTES` を超える場合、中身を読まずに `kind: too_large` を返す
+      2. 中身をバイトで読み、UTF-8（`strict`）で文字列にする
+         - `UnicodeDecodeError` の場合、`kind: not_text` を返す
+      3. `kind: ok` と本文を返す（改行・取り込みのマーカーは加工しない）
+    exceptions:
+      - name: OSError
+        condition: 大きさ・中身を読めない（解決の後に削除された等）
+        message: 標準のメッセージ
+        notes: 捕まえずに伝播し、配信が 404 にする
+    unit_tests:
+      - name: test_read_text
+        case: 正常
+        summary: 本文を加工せずに読む
+        condition: '日本語・改行・`<!-- include: {"path": "x.md"} -->` を持つ UTF-8 のファイル'
+        mock: なし（一時ディレクトリ）
+        expected: '`kind: ok` で、本文がファイルの中身と同じ'
+      - name: test_read_text_when_too_large
+        case: 正常
+        summary: 上限を超えるファイルは読まない
+        condition: '`TEXT_MAX_BYTES` を 8 にし、`parametrize`: 8 バイト / 9 バイトのファイル'
+        mock: '`TEXT_MAX_BYTES`（monkeypatch）'
+        expected: '8 バイトは `kind: ok`、9 バイトは `kind: too_large`'
+      - name: test_read_text_when_not_text
+        case: 正常
+        summary: UTF-8 として読めないファイル
+        condition: png の先頭のバイト列を持つファイル
+        mock: なし（一時ディレクトリ）
+        expected: '`kind: not_text`'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `resolve_text`（テキストのパスの解決） | 解決・resolve・フォルダの配下 | `files_serve.py` の `resolve_file`（フォルダ 1 つの配下への解決） | 既存を使用する。フォルダの名前で `TEXT_DIRS` を選んだ後の解決は `resolve_file` を呼ぶ |
+    | `read_text`（上限と UTF-8 の確認） | 読み込み・read_text・UTF-8・上限 | `local_rule_response`（CLAUDE.md を読む）・`files_serve.py` の `plan_file` | 別途新規作成する。前者はファイル 1 つに固定で上限を持たず、後者はバイト列の範囲の計画で文字列を読まない |
+    | `TEXT_HEADERS` | ヘッダー・sandbox・nosniff | `FILE_SECURITY_HEADERS`・`FILE_HEADERS` | 既存を広げずに使用する。`FILE_HEADERS` は `Accept-Ranges` を持ち範囲の要求を受けないテキストに合わないため、`FILE_SECURITY_HEADERS` に `Cache-Control` を重ねた定数にする |
+visibility: internal
+id: MOD-817-1
+test_files:
+  - tests/unit/scripts/test_text_serve.py

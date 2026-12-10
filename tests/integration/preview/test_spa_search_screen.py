@@ -81,6 +81,43 @@ def test_query(page: Page, spa_preview: str) -> None:
     expect(group.get_by_role("option").nth(1)).to_contain_text("T-1")
 
 
+# 入力欄の値を変えて InputEvent を送信する（日本語の変換中の入力を起こす。isComposing は変換中か）
+COMPOSE_INPUT_SCRIPT = """([selector, value, composing]) => {
+    const input = document.querySelector(selector);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: composing, data: value }));
+}"""
+
+# 変換の開始・終了の CompositionEvent を送信する
+COMPOSITION_SCRIPT = """([selector, type, data]) => {
+    document.querySelector(selector).dispatchEvent(new CompositionEvent(type, { bubbles: true, data }));
+}"""
+
+# 検索の言葉の入力欄
+QUERY_INPUT = 'input[aria-label="検索キーワード"]'
+
+
+def test_query_when_composing(page: Page, spa_preview: str) -> None:
+    """日本語の変換中は URL の `q` を置き換えず、入力欄の文字も保ち、確定した文字で `q` を置き換える（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=tasks&search=1")
+    page.get_by_role("textbox", name="検索キーワード").wait_for()
+    # 実行（変換中の入力）
+    page.evaluate(COMPOSITION_SCRIPT, [QUERY_INPUT, "compositionstart", ""])
+    page.evaluate(COMPOSE_INPUT_SCRIPT, [QUERY_INPUT, "が", True])
+    page.evaluate(COMPOSE_INPUT_SCRIPT, [QUERY_INPUT, "がめ", True])
+    # 検証
+    expect(page.get_by_role("textbox", name="検索キーワード")).to_have_value("がめ")
+    assert _search(page) == "?tab=tasks&search=1"
+    # 実行（確定）
+    page.evaluate(COMPOSE_INPUT_SCRIPT, [QUERY_INPUT, "画面", True])
+    page.evaluate(COMPOSITION_SCRIPT, [QUERY_INPUT, "compositionend", "画面"])
+    # 検証
+    page.wait_for_url("**q=*")
+    assert _search(page) == "?tab=tasks&search=1&q=画面"
+    expect(page.get_by_role("textbox", name="検索キーワード")).to_have_value("画面")
+
+
 def test_query_when_in_url(page: Page, spa_preview: str) -> None:
     """URL の `q` を検索の言葉の初期値にする（正常系）。"""
     # 準備・実行

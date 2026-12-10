@@ -26,6 +26,7 @@ STATES = (
     "shared-filterdrawer--changed-condition",
     "shared-filterdrawer--changed-only",
     "shared-filterdrawer--changed-none",
+    "shared-filterdrawer--text-composing",
 )
 
 # ドロワーの幅（px）。コメントの一覧と同じ
@@ -245,3 +246,30 @@ def test_changed_none(open_story: OpenStory) -> None:
     # 検証
     expect(row.get_by_label("0 件")).to_have_text("0")
     expect(dialog.get_by_role("checkbox", name="未読の変更あり")).to_be_enabled()
+
+
+# 入力欄の値を変えて InputEvent を送信する（isComposing は変換中か）
+_COMPOSE_INPUT_JS = """(input, [value, composing]) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: composing, data: value }));
+}"""
+
+
+def test_text_composing(open_story: OpenStory, page_errors: list[str]) -> None:
+    """「文字を含む」の欄で日本語を変換している途中の文字は欄に残り、確定した文字が欄に残る（正常系）。"""
+    # 準備
+    page = open_story("shared-filterdrawer--text-composing")
+    box = page.get_by_role("searchbox", name="タイトル")
+    expect(box).to_have_value("保存先")
+    box.fill("")
+    # 実行（変換中）
+    box.dispatch_event("compositionstart")
+    box.evaluate(_COMPOSE_INPUT_JS, ["ほぞ", True])
+    # 検証
+    expect(box).to_have_value("ほぞ")
+    # 実行（確定）
+    box.evaluate(_COMPOSE_INPUT_JS, ["保存先", True])
+    box.dispatch_event("compositionend", {"data": "保存先"})
+    # 検証
+    expect(box).to_have_value("保存先")
+    assert page_errors == []

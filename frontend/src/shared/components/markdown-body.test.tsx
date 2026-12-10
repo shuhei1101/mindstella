@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -119,5 +120,34 @@ describe("MarkdownBody", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "録音中のため再生できません" })).toBeNull());
     expect(screen.queryByRole("slider", { name: "再生位置" })).toBeNull();
     expect(video.hasAttribute("controls")).toBe(true);
+  });
+
+  // 取り込み先の本文を取得して描き直す（正常系）
+  test("markdown_body_when_includes", async () => {
+    // 準備
+    useLibrary.mockReturnValue({ status: "ready", library: {} });
+    renderMarkdown.mockImplementation(() => document.createElement("div"));
+    const source = '<!-- include: {"path": "../files/prompt.txt"} -->\n';
+    const calls: string[] = [];
+    const load = (path: string): Promise<string | null> => {
+      calls.push(path);
+      return Promise.resolve(path === "files/prompt.txt" ? "本文" : null);
+    };
+    // 実行
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MarkdownBody source={source} includes={{ docPath: "docs/A-1.mark.md", load }} />
+      </QueryClientProvider>,
+    );
+    // 検証
+    await waitFor(() => expect(renderMarkdown).toHaveBeenLastCalledWith(source, { table: true, sideToc: false, includes: { "../files/prompt.txt": "本文" } }));
+    expect(calls).toEqual(["files/prompt.txt"]);
+    // 実行（includes を指定しない）
+    renderMarkdown.mockClear();
+    render(<MarkdownBody source={source} />);
+    // 検証
+    await waitFor(() => expect(renderMarkdown).toHaveBeenCalled());
+    expect(renderMarkdown.mock.calls.every(([, options]) => !("includes" in (options as object)))).toBe(true);
+    expect(calls).toEqual(["files/prompt.txt"]);
   });
 });

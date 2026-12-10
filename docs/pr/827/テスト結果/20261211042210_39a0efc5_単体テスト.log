@@ -1,0 +1,7 @@
+# 単体テスト（右側の目次をオンにした本文の折りたたみの修正の後）
+回したコードの commit: 39a0efc5（変えたのは markdown-decorate.ts とその単体テストで、Python は変えていない）
+
+## $ npx vitest run
+ Test Files  141 passed (141)
+      Tests  1029 passed (1029)
+exit=0

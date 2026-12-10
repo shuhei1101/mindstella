@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markExternalLinks, renderMarkdown, resolveFileSources, selectionLocation, watchEmbedFailures } from "@/shared/core/body-links";
+import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, watchEmbedFailures } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 
 // mdmark の代わりに、決定した HTML を描く（mdmark と同じ属性のフェンスのコードブロック 2 つ（1 つはバーを持つ）・属性の無い字下げのコードブロック・mermaid のコードブロック・範囲の中の pre）
@@ -13,15 +13,23 @@ const CODE_BLOCK_HTML = [
   '<div class="mdmark-map"><pre><code class="language-mermaid">flowchart TB</code></pre></div>',
 ].join("");
 // mdmark の `mount` が投げる例外（null なら投げずに描く）
-const mount = vi.hoisted(() => ({ error: null as Error | null, options: [] as Record<string, unknown>[] }));
+const mount = vi.hoisted(() => ({ error: null as Error | null, options: [] as Record<string, unknown>[], connected: [] as { connected: boolean; parent: Element | null }[] }));
+// mermaid の代わりに、呼ばれた記法を記録して SVG を返却する
+const mermaidCalls = vi.hoisted(() => [] as string[]);
 vi.mock("@/shared/adapters/libraries", () => ({
   libraryState: () => "ready",
   mdmarkMapConfig: () => undefined,
   getLibrary: () => ({
     mount: (root: HTMLElement, options: Record<string, unknown>) => {
       mount.options.push(options);
+      mount.connected.push({ connected: root.isConnected, parent: root.parentElement });
       if (mount.error !== null) throw mount.error;
       root.innerHTML = CODE_BLOCK_HTML;
+    },
+    initialize: () => undefined,
+    render: (id: string, source: string) => {
+      mermaidCalls.push(source);
+      return Promise.resolve({ svg: `<svg id="${id}"></svg>` });
     },
   }),
 }));
@@ -172,6 +180,35 @@ describe("renderMarkdown", () => {
     // 検証
     const { features } = (mount.options.at(-1) as { config: { features: Record<string, boolean> } }).config;
     expect(features["side-toc"]).toBe(expected);
+  });
+
+  // 取り込み先の本文を渡す（正常系）
+  test.each([
+    { name: "includes", options: { includes: { "../files/prompt.txt": "本文" } }, expected: { "../files/prompt.txt": "本文" } },
+    { name: "default", options: {}, expected: undefined },
+  ])("render_markdown_when_includes ($name)", ({ options, expected }) => {
+    // 準備
+    mount.options.length = 0;
+    // 実行
+    renderMarkdown("<!-- include: {\"path\": \"../files/prompt.txt\"} -->", options);
+    // 検証
+    expect((mount.options.at(-1) as { includes?: Record<string, string> }).includes).toEqual(expected);
+  });
+
+  // mount の前に描く要素を host に配置する（正常系）
+  test("render_markdown_when_host", () => {
+    // 準備
+    mount.connected.length = 0;
+    const host = document.createElement("div");
+    const previous = document.createElement("p");
+    host.append(previous);
+    document.body.append(host);
+    // 実行
+    renderMarkdown("# 目的\n\n本文", { host });
+    // 検証
+    expect(mount.connected.at(-1)).toEqual({ connected: true, parent: host });
+    expect(previous.parentElement).toBe(host);
+    host.remove();
   });
 
   // 取り出し元を引き渡す（正常系）
@@ -512,5 +549,25 @@ describe("blockMedia", () => {
     host.remove();
     // 検証
     expect([before, blocked, after]).toEqual([true, false, true]);
+  });
+});
+
+describe("renderDiagrams", () => {
+  // ファイルツリーを図として描かない（正常系）
+  test("render_diagrams_when_file_tree", async () => {
+    // 準備
+    mermaidCalls.length = 0;
+    const root = document.createElement("div");
+    root.innerHTML = [
+      '<figure class="diagram"><div class="mermaid" data-source="flowchart LR"></div></figure>',
+      '<div class="mdmark-tree" data-source="docs/\n└── A-1.mark.md"><ul class="mdmark-tree-list"><li>A-1.mark.md</li></ul></div>',
+    ].join("");
+    const tree = root.querySelector(".mdmark-tree")?.outerHTML;
+    // 実行
+    await renderDiagrams(root);
+    // 検証
+    expect(mermaidCalls).toEqual(["flowchart LR"]);
+    expect(root.querySelector(".mdmark-tree")?.outerHTML).toBe(tree);
+    expect(root.textContent).not.toContain("この図は表示できませんでした");
   });
 });

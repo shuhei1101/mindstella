@@ -1180,6 +1180,61 @@ def test_workspace_signature_with_html_body(
     assert after != before
 
 
+@pytest.mark.parametrize(
+    ("file_name", "content"),
+    [
+        pytest.param("docs/parts/overview.mark.md", b"# overview rewritten\n", id="rewrite_part"),
+        pytest.param("files/prompt.txt", b"prompt rewritten\n", id="rewrite_files_text"),
+        pytest.param("docs/parts/new.mark.md", b"# new\n", id="add_part"),
+    ],
+)
+def test_workspace_signature_with_include_targets(
+    make_workspace: MakeWorkspace, make_item: MakeItem, file_name: str, content: bytes
+) -> None:
+    """取り込み先の書き換えでもマーカーが変わる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "docs" / "parts").mkdir(parents=True)
+    (root / "docs" / "parts" / "overview.mark.md").write_bytes(b"# overview\n")
+    (root / "files").mkdir()
+    (root / "files" / "prompt.txt").write_bytes(b"prompt\n")
+    before = serve.workspace_signature(root)
+    # 実行
+    (root / file_name).write_bytes(content)
+    after = serve.workspace_signature(root)
+    # 検証
+    assert after != before
+
+
+@pytest.mark.parametrize(
+    ("file_name", "content"),
+    [
+        pytest.param("files/jobs/out.mp4", b"\x00" * 64, id="rewrite_mp4"),
+        pytest.param("files/voice.wav", b"\x00" * 64, id="rewrite_wav"),
+        pytest.param("files/shot.png", b"\x00" * 64, id="rewrite_png"),
+        pytest.param("files/meta.json", b'{"step": 2, "done": false}', id="rewrite_json"),
+        pytest.param("files/jobs/new.mp4", b"\x00" * 8, id="add_mp4"),
+    ],
+)
+def test_workspace_signature_without_media(
+    make_workspace: MakeWorkspace, make_item: MakeItem, file_name: str, content: bytes
+) -> None:
+    """files/ の動画・音声・画像の書き換えではマーカーが変わらない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    (root / "files" / "jobs").mkdir(parents=True)
+    (root / "files" / "jobs" / "out.mp4").write_bytes(b"\x00" * 8)
+    (root / "files" / "voice.wav").write_bytes(b"\x00" * 8)
+    (root / "files" / "shot.png").write_bytes(b"\x00" * 8)
+    (root / "files" / "meta.json").write_bytes(b'{"step": 1}')
+    before = serve.workspace_signature(root)
+    # 実行
+    (root / file_name).write_bytes(content)
+    after = serve.workspace_signature(root)
+    # 検証
+    assert after == before
+
+
 def test_workspace_signature_with_edits(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """保存待ちの編集の書き換えでもマーカーが変わる（正常系）。"""
     # 準備
@@ -2509,6 +2564,89 @@ def test_send_file_when_missing(
     assert outside.status_code == 404
     assert outside.headers["Content-Type"] == serve.PROBLEM_TYPE
     assert config not in outside.content
+
+
+def test_send_text(
+    registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """docs/・files/ のテキストの本文を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    overview = '# 概要\n\n<!-- include: {"path": "../../files/prompt.txt"} -->\n'
+    prompt = "1 行目\n2 行目\n"
+    (root / "docs" / "parts").mkdir(parents=True)
+    (root / "docs" / "parts" / "overview.mark.md").write_text(overview, encoding="utf-8")
+    (root / "files").mkdir()
+    (root / "files" / "prompt.txt").write_text(prompt, encoding="utf-8")
+    url, _started = registry.start(root)
+    # 実行
+    with _client(registry) as client:
+        doc = client.get(f"{_base_of(url)}/text/docs/parts/overview.mark.md")
+        text = client.get(f"{_base_of(url)}/text/files/prompt.txt")
+    # 検証
+    assert doc.status_code == 200
+    assert doc.headers["Content-Type"] == "text/plain; charset=utf-8"
+    assert doc.headers["Cache-Control"] == "no-cache"
+    assert doc.headers["Content-Security-Policy"] == "sandbox"
+    assert doc.text == overview
+    assert text.status_code == 200
+    assert text.headers["Content-Type"] == "text/plain; charset=utf-8"
+    assert text.headers["Cache-Control"] == "no-cache"
+    assert text.headers["Content-Security-Policy"] == "sandbox"
+    assert text.text == prompt
+
+
+def test_send_text_when_not_found(
+    registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """範囲の外・無い・テキストでないファイルは 404（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+    (root / "files").mkdir()
+    (root / "files" / "shot.png").write_bytes(png)
+    config = (root / RECORD_DIR / "config.yaml").read_bytes()
+    url, _started = registry.start(root)
+    # 実行
+    with _client(registry) as client:
+        outside = client.get(f"{_base_of(url)}/text/.mindstella/config.yaml")
+        missing = client.get(f"{_base_of(url)}/text/docs/missing.md")
+        not_text = client.get(f"{_base_of(url)}/text/files/shot.png")
+    # 検証
+    assert outside.status_code == 404
+    assert outside.headers["Content-Type"] == serve.PROBLEM_TYPE
+    assert outside.headers["Content-Security-Policy"] == "sandbox"
+    assert config not in outside.content
+    assert missing.status_code == 404
+    assert missing.headers["Content-Type"] == serve.PROBLEM_TYPE
+    assert missing.headers["Content-Security-Policy"] == "sandbox"
+    assert not_text.status_code == 404
+    assert not_text.headers["Content-Type"] == serve.PROBLEM_TYPE
+    assert not_text.headers["Content-Security-Policy"] == "sandbox"
+    assert png not in not_text.content
+    assert not_text.json()["type"] != missing.json()["type"]
+
+
+def test_send_text_when_too_large(
+    registry: serve.PreviewRegistry,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """大きすぎるファイルは 413（正常系）。"""
+    # 準備
+    monkeypatch.setattr("text_serve.TEXT_MAX_BYTES", 8)
+    root = make_workspace(make_item("D-1"))
+    (root / "files").mkdir()
+    (root / "files" / "large.txt").write_bytes(b"secret!!!")
+    url, _started = registry.start(root)
+    # 実行
+    with _client(registry) as client:
+        response = client.get(f"{_base_of(url)}/text/files/large.txt")
+    # 検証
+    assert response.status_code == 413
+    assert response.headers["Content-Type"] == serve.PROBLEM_TYPE
+    assert b"secret!!!" not in response.content
 
 
 def test_endpoint(

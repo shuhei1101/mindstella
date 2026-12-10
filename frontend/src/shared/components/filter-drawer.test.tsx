@@ -92,6 +92,26 @@ describe("FilterDrawer", () => {
     // 検証
     expect(onTextCommit).toHaveBeenCalledTimes(1);
   });
+  // 変換中は文字の変更を通知せず、確定した文字で 1 回通知する（正常系）
+  test("filter_drawer_when_composing", () => {
+    // 準備
+    const onTextChange = vi.fn();
+    render(<FilterDrawer groups={[]} selected={{}} total={2} shown={2} texts={[{ key: "title", label: "タイトル", value: "" }]} onToggleValue={vi.fn()} onClearGroup={vi.fn()} onClearAll={vi.fn()} onClose={vi.fn()} onTextChange={onTextChange} />);
+    const input = screen.getByRole("searchbox", { name: "タイトル" });
+    // 実行（変換中の入力）
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: "ほ" }, isComposing: true });
+    fireEvent.input(input, { target: { value: "ほぞ" }, isComposing: true });
+    fireEvent.input(input, { target: { value: "保存先" }, isComposing: true });
+    // 検証
+    expect(onTextChange).not.toHaveBeenCalled();
+    // 実行（確定）
+    fireEvent.compositionEnd(input, { data: "保存先" });
+    // 検証
+    expect(onTextChange.mock.calls).toEqual([["title", "保存先"]]);
+    expect(input).toHaveValue("保存先");
+  });
+
   // タグの条件の有無で保存を押せるかが変わる（正常系）
   test.each<{ selected: Filters; tagExpr: PresetFilter | null; disabled: boolean }>([
     { selected: {}, tagExpr: null, disabled: true },

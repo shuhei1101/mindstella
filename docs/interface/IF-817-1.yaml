@@ -1,0 +1,185 @@
+title: ワークスペースのテキストの取得
+lead: '`preview_url` が立てた配信が、ワークスペースの `docs/`・`files/` の下のテキストのファイルの本文を `/w/{workspace}/text/{path}` で返す。画面は資料の本文の取り込みのマーカーが指すファイルをこのパスで取得し、mdmark の `includes` に指定する。'
+entry:
+  kind: endpoint
+  value: GET /w/{workspace}/text/{path}
+test_file: tests/integration/server/test_text_serve.py
+idempotent: true
+side_effects: なし（読むだけ）
+callers:
+  - IF-489-70#
+request:
+  - name: path
+    type: str
+    required: true
+    location: path
+    description: '`/w/{workspace}/text/` より後ろのパス。ワークスペースの直下からの相対パスで、パーセントエンコードを戻してから解決する'
+    constraints: 解決した先が `docs/` か `files/` の配下の通常のファイルでないときは 404
+    example: docs/parts/overview.mark.md
+  - name: Host
+    type: str
+    required: true
+    location: header
+    description: ブラウザが付ける接続先
+    constraints: 『プレビューの配信』の制約「接続先の確認」と同じ
+response:
+  - name: 本文
+    type: str
+    description: ファイルの中身を UTF-8 で読んだ文字列。加工せずに返却する
+  - name: Content-Type
+    type: str
+    description: '`text/plain; charset=utf-8`（拡張子によらず同じ。画面は本文を文字列として mdmark へ指定する）'
+  - name: Cache-Control
+    type: str
+    description: '`no-cache`（書き換えたファイルを更新前のまま見せない）'
+  - name: X-Content-Type-Options
+    type: str
+    description: '`nosniff`'
+  - name: Content-Security-Policy
+    type: str
+    description: '`sandbox`（全ての応答に付ける）'
+status_codes:
+  - code: '200'
+    condition: ファイルの本文を返せた
+  - code: '403'
+    condition: '`Host` が『プレビューの配信』の制約「接続先の確認」に合わない'
+    notes: 本文は返さない
+  - code: '404'
+    condition: ファイルが無い、フォルダを指す、`docs/`・`files/` の配下の外部（`.mindstella/` とワークスペースの外部を含む）を指す、中身が UTF-8 として読めない（画像・動画など）
+    notes: 理由は `problem+json` の `type` で分ける（無い・範囲の外・テキストでない）。画面は 200 以外を区別せず記載の警告にする
+  - code: '413'
+    condition: ファイルの大きさが制約「大きさの上限」を超える
+error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語で、ワークスペースの絶対パスを含めない
+constraints:
+  - item: 待ち受け
+    constraint: 『プレビューのURL』が立てた配信と同じ待ち受けで、新規のポートを開かない
+    decided_by: NFR-489-1#requirements[待ち受けの範囲]
+  - item: 接続先の確認
+    constraint: 『プレビューの配信』の制約「接続先の確認」と同じ確認を、`/w/{workspace}/text/` の下の全てのパスに適用する
+  - item: 返す範囲
+    constraint: ワークスペースの `docs/` と `files/` の配下だけ。シンボリックリンクをたどって解決した後に、どちらかのフォルダの配下にあることを確認する。記録のフォルダ `.mindstella/` とフォルダの中の一覧は返さない
+  - item: 大きさの上限
+    constraint: 上限を超えるファイルは読まずに 413 を返却する。値はモジュール構成で規約『資源の値の決め方』に沿って導く
+  - item: Git 管理外のワークスペース
+    constraint: ワークスペースが Git のリポジトリかどうかによらず同じに返却する
+  - item: 通信
+    constraint: 配信は外へ通信しない
+  - item: 取り込みの入れ子
+    constraint: 本文の中の取り込みのマーカーは解かずにそのまま返却する。入れ子の取り込み先は画面がこのインターフェースを呼び直して取得する
+flows:
+  - name: 正常系
+    summary: docs/・files/ の下のテキストのファイルの本文を返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: '`docs/parts/overview.mark.md`（日本語と取り込みのマーカーを持つ）と `files/prompt.txt`（日本語の 5 行）'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/text/{path}
+
+        クライアント->>IF: GET /w/{workspace}/text/docs/parts/overview.mark.md
+        IF-->>クライアント: 200、本文
+        クライアント->>IF: GET /w/{workspace}/text/files/prompt.txt
+        IF-->>クライアント: 200、本文
+      ```
+    expected:
+      - どちらもステータスが 200 で、`Content-Type` が `text/plain; charset=utf-8`、`Content-Security-Policy` が `sandbox`、`Cache-Control` が `no-cache`
+      - 本文がファイルの中身と同じ文字列で、取り込みのマーカーがそのまま残っている
+    test: test_normal
+  - name: 異常系（ファイルが無い・範囲の外・404）
+    summary: 無いファイルと、docs/・files/ の配下の外部を指すパスは 404 を返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 範囲の外を指すパス
+        description: '`docs/outside.md` をワークスペースの外部のファイルへのシンボリックリンクにする'
+        notes: '`/w/{workspace}/text/docs/missing.md`・`/w/{workspace}/text/.mindstella/decisions.yaml`・`/w/{workspace}/text/docs/../.mindstella/decisions.yaml`（`..` を正規化せずに送信する）・`/w/{workspace}/text/docs/%2e%2e/%2e%2e/outside.txt`・`/w/{workspace}/text/docs/outside.md`・`/w/{workspace}/text/README.md`・`/w/{workspace}/text/docs/`（フォルダそのもの）を GET する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/text/{path}
+
+        クライアント->>IF: GET /w/{workspace}/text/docs/../.mindstella/decisions.yaml
+        IF-->>クライアント: 404、problem+json
+      ```
+    expected:
+      - どの要求もステータスが 404 で、`Content-Type` が `application/problem+json`
+      - 本文に `decisions.yaml`・`README.md`・ワークスペースの外部のファイルの中身が無く、フォルダの中の一覧も無い
+    test: test_error_when_not_found_or_outside
+  - name: 異常系（テキストでない・404）
+    summary: UTF-8 として読めないファイルは 404 を返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: '`files/shot.png`（png の中身）'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/text/{path}
+
+        クライアント->>IF: GET /w/{workspace}/text/files/shot.png
+        IF-->>クライアント: 404、problem+json
+      ```
+    expected:
+      - ステータスが 404 で、`Content-Type` が `application/problem+json`、`type` がファイルが無いときと別の値で、本文に png の中身が無い
+    test: test_error_when_not_text
+  - name: 異常系（大きすぎる・413）
+    summary: 大きさの上限を超えるファイルは読まずに 413 を返却する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 大きさの上限より 1 バイト大きい `files/large.txt`
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/text/{path}
+
+        クライアント->>IF: GET /w/{workspace}/text/files/large.txt
+        IF-->>クライアント: 413、problem+json
+      ```
+    expected:
+      - ステータスが 413 で、`Content-Type` が `application/problem+json`、本文にファイルの中身が無い
+    test: test_error_when_too_large
+  - name: 異常系（接続先が違う・403）
+    summary: Host が端末の中の名前でなければ本文を返さない
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL のオリジンへ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: '`files/prompt.txt`'
+        notes: '`Host: attacker.example:{ポート}` を付けて GET する'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/text/{path}
+
+        クライアント->>IF: GET /w/{workspace}/text/files/prompt.txt（Host: attacker.example）
+        IF-->>クライアント: 403
+      ```
+    expected:
+      - ステータスが 403 で、本文にファイルの中身が無い
+    test: test_error_when_host_mismatch
+refs:
+  - IF-489-18#
+  - IF-587-1#
+visibility: internal
+id: IF-817-1

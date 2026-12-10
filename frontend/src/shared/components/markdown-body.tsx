@@ -1,10 +1,12 @@
 // Markdown の本文（部品設計『Markdownの本文.tsx』）。mdmark で描いた本文（`tables` なら mdmark の表の機能で描く表・図の入れ物つき、`sideToc` なら右側の目次つき）を `useEffect` の中で配置し、見せ方を適用する。`base` を指定すると、選んだ時点の本文と比べた mdmark の差分で描く
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
 import { useLibrary } from "@/shared/adapters/libraries";
 import { blockMedia, renderMarkdown } from "@/shared/core/body-links";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { decorateMarkdown, BODY_VIEW_DEFAULT, type BodyView } from "@/shared/core/markdown-decorate";
+import { includesQuery } from "@/shared/hooks/preview-queries";
 
 /** 原文の差分の取り出し元に引き渡す文書の ID */
 const DIFF_DOC_ID = "body";
@@ -21,9 +23,26 @@ export type MarkdownBodyProps = {
   mediaBlocked?: boolean;
   /** `mediaBlocked` の間に再生を押したとき */
   onBlockedPlay?: () => void;
+  /** 取り込みのマーカーが指す取り込み先を取得するときの、本文のファイルのパスと取得の関数。省くと取り込み先を取得しない */
+  includes?: MarkdownIncludes;
 };
 
-export const MarkdownBody = ({
+/** 取り込み先の取得に要るもの */
+export type MarkdownIncludes = { docPath: string; load: (path: string) => Promise<string | null> };
+
+/** 取り込み先を取得してから Markdown の本文を描く（取得の間と失敗したときは取り込み先を指定せずに描く） */
+const IncludedMarkdownBody = ({ includes, ...props }: Omit<MarkdownBodyProps, "includes"> & { includes: MarkdownIncludes }) => {
+  const loaded = useQuery(includesQuery({ markdown: props.source, docPath: includes.docPath, load: includes.load }));
+  // 取り込みのマーカーが無い本文（取得の結果が空）は、取得の前と同じく描き直さない
+  const included = loaded.data === undefined || Object.keys(loaded.data).length === 0 ? undefined : loaded.data;
+  return <RenderedMarkdownBody {...props} {...(included === undefined ? {} : { included })} />;
+};
+
+export const MarkdownBody = ({ includes, ...props }: MarkdownBodyProps) => {
+  return includes === undefined ? <RenderedMarkdownBody {...props} /> : <IncludedMarkdownBody {...props} includes={includes} />;
+};
+
+const RenderedMarkdownBody = ({
   source,
   display = BODY_VIEW_DEFAULT,
   fold = true,
@@ -33,7 +52,8 @@ export const MarkdownBody = ({
   sideToc = false,
   mediaBlocked = false,
   onBlockedPlay,
-}: MarkdownBodyProps) => {
+  included,
+}: Omit<MarkdownBodyProps, "includes"> & { included?: Record<string, string> }) => {
   const { status } = useLibrary("mdmark");
   const host = useRef<HTMLDivElement>(null);
   const blockedPlay = useRef(onBlockedPlay);
@@ -46,19 +66,19 @@ export const MarkdownBody = ({
     // 描いた本文（mdmark が根に付けた確認した目の属性ごと）を部品の要素へ配置し、見せ方を適用する
     // 選んだ時点と同じ本文は色を付けずに描く
     const diff = base === undefined || base === source ? {} : diffView === "source" ? { diffSource: { docId: DIFF_DOC_ID, before: base, after: source } } : { base };
-    const rendered = renderMarkdown(source, { table: tables, sideToc, ...diff });
+    const rendered = renderMarkdown(source, { table: tables, sideToc, ...diff, ...(included === undefined ? {} : { includes: included }) });
     root.replaceChildren(rendered);
     decorateMarkdown({ root: rendered, display, fold });
     return () => {
       root.replaceChildren();
     };
-  }, [status, source, display, fold, tables, base, diffView, sideToc]);
+  }, [status, source, display, fold, tables, base, diffView, sideToc, included]);
   // 録音中は描いた本文の動画・音声を再生させない（描き直したら当て直す）
   useEffect(() => {
     const root = host.current;
     if (root === null || status !== "ready" || !mediaBlocked) return undefined;
     return blockMedia({ root, onBlockedPlay: () => blockedPlay.current?.() });
-  }, [status, source, display, fold, tables, base, diffView, sideToc, mediaBlocked]);
+  }, [status, source, display, fold, tables, base, diffView, sideToc, included, mediaBlocked]);
   if (status === "failed") {
     return (
       <div>

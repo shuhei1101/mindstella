@@ -73,6 +73,11 @@ catalogs:
             required: false
             description: 再生のボタンで再生のダイアログを開くたびに呼ぶ関数。`false` を返却するか例外を投げると、`autoplay` を付けず `play()` も呼ばずに開く。省くと開いたら再生を始める。プレビューは、録音中・一時停止中に `blockMedia` を適用した本文で `false` を返却する関数を指定する
             notes: shuhei1101/mdmark#916。mdmark#921 で develop（`2419a4a2`、配布物は `79b7eb69`）に入った。それより前の ref はこの指定を受けず、開いたら再生を始める
+          - name: opts.includes
+            type: Record<string, string>
+            required: false
+            description: '取り込みのマーカー（`<!-- include: {"path": ...} -->`）が指す取り込み先の本文。キーは描く文書のフォルダからの正規化したパス（`#` 以降を含めない。入れ子の取り込み先も同じ表に並べる）。プレビューは、資料の本文のマーカーが指す `docs/`・`files/` のテキストをインターフェース定義『ワークスペースのテキストの取得』で取得して指定する'
+            notes: キーに無い取り込み先と循環した取り込みは、マーカーの場所に記載の警告を出して本文のほかの部分を描く（mdmark の `src/render/includes.ts`）
         returns:
           - name: update
             type: '(markdown: string) => void'
@@ -122,8 +127,8 @@ used_in:
 upstream: shuhei1101/mdmark
 verification:
   state: 済
-  date: '2026-10-27'
-  detail: 'PR #550 の PoC（PoC PR #551）で、jsDelivr の `@develop`（develop 95238122。`dist/` は 2026-11-14 の 73ca2603）を `integrity` なしで読み、`mount`・`collectMatches`・`version` が残ること、map の図、`config.map` の有無で種類の札とアイコンが変わること、`upgrade` の v0.11.0・v0.13.0 の変換を確かめた。配る書き出しの部品（`map.js`）の読み込みは shuhei1101/mdmark#624 を待つ。以前の確認: PR #348 の PoC（PoC PR #349）で、v0.8.0 のタグの commit `580fae8a` と `src` が同じ `a8c3d80` を読み、Chromium で埋め込んだ HTML の範囲・チャートの拡大と移動・操作できる部品と今の値のコピー・`collectMatches` の一致と正規化・`mount` の `index` の用語のツールチップを確かめた。JavaScript を `text/plain` で持たせ Blob の URL から `import()` した 1 枚の HTML が、通信を止めた `file://` で動くこと（`syntax` を止めたとき）も確かめた'
+  date: '2026-12-11'
+  detail: 'PR #827 で、develop `307b7049` の `dist/index.js` を Chromium（Playwright）で `import` し、`mount` の `includes` に取り込み先を指定して、文書の全体・入れ子（部品の中の `../../files/prompt.txt` を同じ表の `../files/prompt.txt` で解く）・テキストの行の範囲（拡張子を言語にしたコードブロック）が描かれ、表に無い取り込み先は「記載の警告」と「…の取り込み先 ../files/missing.txt が見つかりません。パスを修正してください。」が出て本文のほかの部分は描かれることを確認した。PR #550 の PoC（PoC PR #551）で、jsDelivr の `@develop`（develop 95238122。`dist/` は 2026-11-14 の 73ca2603）を `integrity` なしで読み、`mount`・`collectMatches`・`version` が残ること、map の図、`config.map` の有無で種類の札とアイコンが変わること、`upgrade` の v0.11.0・v0.13.0 の変換を確かめた。配る書き出しの部品（`map.js`）の読み込みは shuhei1101/mdmark#624 を待つ。以前の確認: PR #348 の PoC（PoC PR #349）で、v0.8.0 のタグの commit `580fae8a` と `src` が同じ `a8c3d80` を読み、Chromium で埋め込んだ HTML の範囲・チャートの拡大と移動・操作できる部品と今の値のコピー・`collectMatches` の一致と正規化・`mount` の `index` の用語のツールチップを確かめた。JavaScript を `text/plain` で持たせ Blob の URL から `import()` した 1 枚の HTML が、通信を止めた `file://` で動くこと（`syntax` を止めたとき）も確かめた'
 license: MIT（develop のリポジトリの直下に LICENSE がある。v0.8.0 のリポジトリには LICENSE と `package.json` の `license` が無く、[shuhei1101/mdmark#140](https://github.com/shuhei1101/mdmark/issues/140) で追加する。追加されるまでは、MIT の本文を `plugins/mindstella/skills/mindmap/preview/licenses/mdmark-LICENSE.txt` に置き、バージョンを上げたら見直す）。同梱する依存（markdown-it・sanitize-html ほか）のライセンスは `dist/THIRD_PARTY_LICENSES.txt` に並ぶ。配る書き出しに入れるときは、名前・バージョン・著作権の表示・ライセンスの本文と、`THIRD_PARTY_LICENSES.txt` の本文を残す
 official_url: https://github.com/shuhei1101/mdmark
 selection:
@@ -137,7 +142,7 @@ install: |-
   配信が `latest` を解決した commit の SHA（例は 2026-11-19 の develop）を URL に入れる。プレビューの画面が `import()` で `dist/index.js` を読む。グローバルには入らない
 limitations:
   - item: 図
-    content: 埋め込んだ HTML の範囲の外の mermaid のコードブロックは描かないため、mermaid で描く
+    content: 埋め込んだ HTML の範囲の外の mermaid のコードブロックは描かないため、mermaid で描く。mermaid で描くのは mermaid のコードブロックから作った図の入れ物（`div.mermaid[data-source]`）だけで、mdmark が描いたファイルツリーなど `data-source` を持つほかの要素には触れない
   - item: 行の範囲
     content: '`data-source-line` はブロックの開始行だけを持ち、0 始まり。フェンスのコードは開始行がフェンスの行になる'
   - item: 埋め込んだ HTML の行
