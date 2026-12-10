@@ -74,3 +74,6 @@ scope_out:
   - item: 配る書き出し・資料の書き出し（サーバーを持たない 1 枚の HTML）での取り込み先の描画
     reason: '#817 の要望はサーバーが配るプレビューでの描画。書き出しは取り込み先の本文を HTML に埋める仕組みが別に要り、この作業 PR の取り込み先の取得（インターフェース定義『ワークスペースのテキストの取得』）を前提にする'
     plan: to_file
+  - item: 全体の検索の画面の既存の検出（結果が空の `listbox` の axe `aria-required-children` と、ダイアログの sr-only の見出しの `clipped-text-without-full-text`）
+    reason: 実装した画面の撮影で `detect_screen_issues` が返した検出で、今回変えた変換中の入力と関係なく前からある。#816 の終了の条件（変換中の入力）に含まれない
+    plan: to_file

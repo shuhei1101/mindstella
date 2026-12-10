@@ -1,13 +1,13 @@
 本物のclaude-balancerで取り込みの確認:
-  説明: 取り込みの行（`@{パス}`）を CLAUDE.md の先頭に持つワークスペースを作り、本物の claude-balancer の exec で借りたアカウントの MindStella のセッションを作成して、承認のダイアログで止まらずに SessionStart に届くことと、取り込んだファイルの内容をセッションが参照できることを確認する（#821。#819 の結合テスト・E2E は Mock の claude-balancer で確認したため）
+  説明: 取り込みの行（`@{パス}`）を CLAUDE.md の先頭に持つワークスペースを作り、本物の claude-balancer の exec で借りたアカウントの MindStella のセッションを作成して、承認のダイアログで止まらずに SessionStart に届くことと、取り込んだファイルの内容をセッションが参照できることを確認する（#821。#819 の結合テスト・E2E は Mock の claude-balancer で確認したため）。作るのは /home/shuhei2441/repo/tmp の下の確認用のワークスペースと取り込むファイルだけで、切り戻しは持たない（確認の後に MindStella のワークスペースの削除で消せる）
   タグ: [確認, claude-balancer]
   実行者: planner
   時期: マージの前
   回数: 1 回限り
   可逆: true
-  疎通確認: null
-  実行: null
-  確認: null
+  疎通確認: 本物のclaude-balancerで取り込みの確認/疎通確認.py
+  実行: 本物のclaude-balancerで取り込みの確認/実行.py
+  確認: 本物のclaude-balancerで取り込みの確認/確認.py
   切り戻し: null
   失敗時: ダイアログで止まった・取り込みを参照できなかった場合は、tmux のペインの出力を記録して 1 回だけ作り直し、2 回続けて失敗したら shuhei1101/claude-balancer へ起票して依頼元へ返却する
   確認方法: 作成した MindStella のセッションの状態（MindStella の API の sessions の一覧）が SessionStart の登録済みになり、tmux のペインの出力に承認のダイアログが無く、取り込んだファイルにだけ記載した文字列をセッションが回答できる
