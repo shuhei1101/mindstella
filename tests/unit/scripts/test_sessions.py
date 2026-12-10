@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import os
 import re
 import signal
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
@@ -190,6 +193,8 @@ def ctx(
         project_index, "get_settings", lambda _port: {"version": "v1", "sources": [row]}
     )
     monkeypatch.setattr(sessions.shutil, "which", lambda _name: None)
+    # 作業フォルダの信頼の記録は、確認するテストだけが差し替える
+    monkeypatch.setattr(sessions, "update_folder_trust", lambda _account, _folder: None, raising=False)
     monkeypatch.setattr(
         commands, "run_pending", lambda _root: {"added": [], "changed": [], "removed": []}
     )
@@ -2383,3 +2388,346 @@ def test_commit_pending_when_response_end_fails(
         sessions._commit_pending(ctx, WORKSPACE_ID, "response_end")
     # 検証
     assert _warning_count(caplog) == 1
+
+
+def _trust_keys(path: Path, folder: Path) -> dict[str, Any]:
+    """.claude.json のワークスペースの行を返却する。"""
+    return json.loads(path.read_text(encoding="utf-8"))["projects"][str(folder.resolve())]
+
+
+# 作業フォルダの信頼と取り込みの承認の 3 つのキーが true の行
+TRUSTED = {
+    "hasTrustDialogAccepted": True,
+    "hasClaudeMdExternalIncludesApproved": True,
+    "hasClaudeMdExternalIncludesWarningShown": True,
+}
+
+
+def test_create_session_trusts_without_balancer(
+    ctx: SimpleNamespace, clock: FakeClock, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """claude-balancer が無ければペインを作る前に信頼を記録する（正常系）。"""
+    # 準備
+    monkeypatch.setattr(
+        sessions,
+        "update_folder_trust",
+        lambda account, target: ctx.tmux.log.append(("trust", account, target)),
+        raising=False,
+    )
+    _register_on_sleep(ctx, clock)
+    # 実行
+    status, _body = sessions.create_session(WORKSPACE_ID, "/c", ctx)
+    # 検証
+    assert status == 201
+    trusts = [entry for entry in ctx.tmux.log if entry[0] == "trust"]
+    assert trusts == [("trust", "/c", folder)]
+    names = [entry[0] if entry[0] == "trust" else entry[1][0] for entry in ctx.tmux.log if entry[0] != "sleep"]
+    assert names.index("trust") < names.index("new-session")
+
+
+def test_create_session_skips_trust_with_balancer(
+    ctx: SimpleNamespace, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """claude-balancer があれば信頼を記録しない（正常系）。"""
+    # 準備
+    trusts: list[tuple[str | None, Path]] = []
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(
+        sessions,
+        "update_folder_trust",
+        lambda account, target: trusts.append((account, target)),
+        raising=False,
+    )
+    _register_on_sleep(ctx, clock)
+    # 実行
+    status, _body = sessions.create_session(WORKSPACE_ID, "/c", ctx)
+    # 検証
+    assert status == 201
+    assert trusts == []
+
+
+def test_create_session_trust_failed(ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
+    """信頼を記録できなければペインを作らずに 502（異常系）。"""
+    # 準備
+
+    def fail(_account: str | None, _target: Path) -> None:
+        """記録できない。"""
+        raise ApiError(502, "trust", ".claude.json を参照できません")
+
+    monkeypatch.setattr(sessions, "update_folder_trust", fail, raising=False)
+    # 実行
+    with pytest.raises(ApiError) as caught:
+        sessions.create_session(WORKSPACE_ID, "/c", ctx)
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (502, "trust")
+    names = [call[0] for call in ctx.tmux.calls]
+    assert "new-session" not in names
+    assert "respawn-pane" not in names
+    assert state.read_session(ctx.state_root, WORKSPACE_ID) is None
+
+
+def test_restart_session_trusts_without_balancer(
+    restart_ctx: SimpleNamespace, clock: FakeClock, folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """claude-balancer が無ければ、ペインの前に信頼を記録して再起動する（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(
+        sessions,
+        "update_folder_trust",
+        lambda account, target: ctx.tmux.log.append(("trust", account, target)),
+    )
+    _write_session(ctx)
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    # 検証
+    trusts = [entry for entry in ctx.tmux.log if entry[0] == "trust"]
+    assert trusts == [("trust", None, folder)]
+    names = [
+        entry[0] if entry[0] == "trust" else entry[1][0]
+        for entry in ctx.tmux.log
+        if entry[0] != "sleep"
+    ]
+    assert names.index("trust") < names.index("new-session")
+    assert _session(ctx).status == "running"
+
+
+def test_restart_session_skips_trust_with_balancer(
+    restart_ctx: SimpleNamespace, clock: FakeClock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """claude-balancer があれば信頼を記録しない（正常系）。"""
+    # 準備
+    ctx = restart_ctx
+    trusts: list[tuple[str | None, Path]] = []
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(
+        sessions, "update_folder_trust", lambda account, target: trusts.append((account, target))
+    )
+    _write_session(ctx)
+    ctx.proc.exit_on_paste = False
+    _register_new_on_sleep(ctx, clock, "c2")
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    # 検証
+    assert trusts == []
+    assert _session(ctx).status == "running"
+
+
+def test_restart_session_trust_failed(
+    restart_ctx: SimpleNamespace,
+    clock: FakeClock,
+    monkeypatch: pytest.MonkeyPatch,
+    stopped_notices: list[tuple[str, str]],
+) -> None:
+    """信頼を記録できなければ起動せずに crashed（異常系）。"""
+    # 準備
+    ctx = restart_ctx
+
+    def fail(_account: str | None, _target: Path) -> None:
+        """記録できない。"""
+        raise ApiError(502, "trust", ".claude.json を参照できません")
+
+    monkeypatch.setattr(sessions.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(sessions, "update_folder_trust", fail)
+    _write_session(ctx, status="crashed")
+    ctx.tmux.session_exists = False
+    # 実行
+    sessions.restart_session(WORKSPACE_ID, SESSION_ID, "api", False, ctx)
+    # 検証
+    names = [call[0] for call in ctx.tmux.calls]
+    assert "new-session" not in names
+    assert "respawn-pane" not in names
+    current = _session(ctx)
+    assert current.status == "crashed"
+    assert current.last_error is not None
+    assert current.last_error.startswith("trust:")
+    assert stopped_notices == [(WORKSPACE_ID, "restart_failed")]
+
+
+@pytest.fixture
+def account(tmp_path: Path) -> Path:
+    """起動するアカウントの設定のフォルダ。"""
+    path = tmp_path / "account"
+    path.mkdir()
+    return path
+
+
+@pytest.fixture
+def trust_folder(tmp_path: Path) -> Path:
+    """信頼を記録するワークスペースのフォルダ。"""
+    path = tmp_path / "w"
+    path.mkdir()
+    return path
+
+
+def test_update_folder_trust(account: Path, trust_folder: Path) -> None:
+    """3 つのキーを true にし、ほかのキーと行を残す（正常系）。"""
+    # 準備
+    path = account / ".claude.json"
+    path.write_text(
+        json.dumps(
+            {
+                "numStartups": 3,
+                "projects": {
+                    "/other": {"hasTrustDialogAccepted": False},
+                    str(trust_folder.resolve()): {"allowedTools": ["Bash"], "memo": "家計簿"},
+                },
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    # 実行
+    sessions.update_folder_trust(str(account), trust_folder)
+    # 検証
+    data = json.loads(path.read_text(encoding="utf-8"))
+    assert data["numStartups"] == 3
+    assert data["projects"]["/other"] == {"hasTrustDialogAccepted": False}
+    assert data["projects"][str(trust_folder.resolve())] == {
+        "allowedTools": ["Bash"],
+        "memo": "家計簿",
+        **TRUSTED,
+    }
+    assert "家計簿" in path.read_text(encoding="utf-8")
+    assert not (account / ".claude.json.lock").exists()
+
+
+def test_update_folder_trust_default_account(
+    tmp_path: Path, trust_folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """アカウントが無ければ ~/.claude.json に記録する（正常系）。"""
+    # 準備
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    (home / ".claude.json").write_text('{"projects": {}}', encoding="utf-8")
+    # 実行
+    sessions.update_folder_trust(None, trust_folder)
+    # 検証
+    assert _trust_keys(home / ".claude.json", trust_folder) == TRUSTED
+
+
+def test_update_folder_trust_symlink(tmp_path: Path, account: Path, trust_folder: Path) -> None:
+    """シンボリックリンクはリンク先を差し替え、リンクを残す（正常系）。"""
+    # 準備
+    real_dir = tmp_path / "real"
+    real_dir.mkdir()
+    real = real_dir / "claude.json"
+    real.write_text('{"projects": {}}', encoding="utf-8")
+    (account / ".claude.json").symlink_to(real)
+    # 実行
+    sessions.update_folder_trust(str(account), trust_folder)
+    # 検証
+    assert (account / ".claude.json").is_symlink()
+    assert _trust_keys(real, trust_folder) == TRUSTED
+
+
+def test_update_folder_trust_stale_lock(account: Path, trust_folder: Path) -> None:
+    """取り残しのロックは削除して記録する（正常系）。"""
+    # 準備
+    (account / ".claude.json").write_text('{"projects": {}}', encoding="utf-8")
+    lock = account / ".claude.json.lock"
+    lock.mkdir()
+    stale = time.time() - 11
+    os.utime(lock, (stale, stale))
+    # 実行
+    sessions.update_folder_trust(str(account), trust_folder)
+    # 検証
+    assert _trust_keys(account / ".claude.json", trust_folder) == TRUSTED
+    assert not lock.exists()
+
+
+def _no_claude_json(account: Path) -> None:
+    """.claude.json を作らない。"""
+
+
+def _dangling_claude_json(account: Path) -> None:
+    """リンク先の無いシンボリックリンクを作る。"""
+    (account / ".claude.json").symlink_to(account / "無い.json")
+
+
+@pytest.mark.parametrize(
+    "prepare",
+    [
+        pytest.param(_no_claude_json, id="missing"),
+        pytest.param(_dangling_claude_json, id="dangling_symlink"),
+    ],
+)
+def test_update_folder_trust_missing(
+    account: Path, trust_folder: Path, prepare: Callable[[Path], None]
+) -> None:
+    """.claude.json が無ければ作らずに 502（異常系）。"""
+    # 準備
+    prepare(account)
+    # 実行
+    with pytest.raises(ApiError) as caught:
+        sessions.update_folder_trust(str(account), trust_folder)
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (502, "trust")
+    assert str(account / ".claude.json") in caught.value.detail
+    assert f"CLAUDE_CONFIG_DIR={account} claude" in caught.value.detail
+    assert not (account / ".claude.json").exists()
+    assert not (account / ".claude.json.lock").exists()
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param("{broken", id="broken_json"),
+        pytest.param("[]", id="top_level_list"),
+        pytest.param('{"projects": "x"}', id="projects_string"),
+    ],
+)
+def test_update_folder_trust_unreadable(account: Path, trust_folder: Path, content: str) -> None:
+    """JSON として参照できなければ 502 で書き換えない（異常系）。"""
+    # 準備
+    path = account / ".claude.json"
+    path.write_text(content, encoding="utf-8")
+    # 実行
+    with pytest.raises(ApiError) as caught:
+        sessions.update_folder_trust(str(account), trust_folder)
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (502, "trust")
+    assert path.read_text(encoding="utf-8") == content
+    assert not (account / ".claude.json.lock").exists()
+
+
+def test_update_folder_trust_lock_busy(
+    account: Path, trust_folder: Path, log: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """取り残しでないロックが消えなければ待ちの上限で 502（異常系）。"""
+    # 準備
+    path = account / ".claude.json"
+    path.write_text('{"projects": {}}', encoding="utf-8")
+    lock = account / ".claude.json.lock"
+    lock.mkdir()
+    fake = FakeClock(log)
+    monkeypatch.setattr(
+        sessions, "time", SimpleNamespace(monotonic=fake.monotonic, sleep=fake.sleep, time=time.time)
+    )
+    # 実行
+    with pytest.raises(ApiError) as caught:
+        sessions.update_folder_trust(str(account), trust_folder)
+    # 検証
+    assert (caught.value.status, caught.value.stage) == (502, "trust")
+    assert "ロックを取れません" in caught.value.detail
+    assert path.read_text(encoding="utf-8") == '{"projects": {}}'
+    assert lock.is_dir()
+
+
+def test_update_folder_trust_symlinked_folder(tmp_path: Path, account: Path) -> None:
+    """シンボリックリンクを含むフォルダは解決したパスをキーにする（正常系）。"""
+    # 準備
+    real = tmp_path / "real"
+    (real / "w").mkdir(parents=True)
+    (tmp_path / "link").symlink_to(real)
+    linked = tmp_path / "link" / "w"
+    (account / ".claude.json").write_text('{"projects": {}}', encoding="utf-8")
+    # 実行
+    sessions.update_folder_trust(str(account), linked)
+    # 検証
+    projects = json.loads((account / ".claude.json").read_text(encoding="utf-8"))["projects"]
+    assert projects == {str(real / "w"): TRUSTED}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -10,6 +11,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections.abc import Callable
@@ -78,6 +80,22 @@ MCP_CONFIG_FILE = "mcp-config.json"
 
 # 貼り付けに使用する tmux のバッファの名前
 PASTE_BUFFER = "mindstella-session"
+
+# .claude.json.lock フォルダの更新時刻がこの秒数より前なら取り残しとみなして削除する（claude-balancer と同じ値）
+TRUST_LOCK_STALE_SEC = 10.0
+
+# 取り残しでない .claude.json.lock フォルダが消えるのを待つ秒数（claude-balancer と同じ値）
+TRUST_LOCK_WAIT_SEC = 2.0
+
+# .claude.json.lock フォルダを作り直す間隔（claude-balancer と同じ値）
+TRUST_LOCK_POLL_SEC = 0.05
+
+# claude-balancer が無い端末で、起動の前に .claude.json のワークスペースの行で true にするキー
+TRUST_KEYS = (
+    "hasTrustDialogAccepted",
+    "hasClaudeMdExternalIncludesApproved",
+    "hasClaudeMdExternalIncludesWarningShown",
+)
 
 # tmux へ引き渡さない常駐サーバーの環境変数の名前の頭
 SERVER_ENV_PREFIX = "MINDSTELLA_"
@@ -306,6 +324,78 @@ def notify_stopped(
     )
 
 
+def update_folder_trust(account: str | None, folder: Path) -> None:
+    """起動するアカウントの .claude.json の projects.{フォルダ} で、信頼と取り込みの承認の 3 つのキーを true にする。"""
+    path = (Path(account) if account else Path.home()) / ".claude.json"
+    # ファイルが無い（リンク先の無いシンボリックリンクを含む）: 作らずに初期設定を案内する
+    if not path.exists():
+        launch = f"CLAUDE_CONFIG_DIR={account} claude" if account else "claude"
+        raise ApiError(
+            502,
+            "trust",
+            f"{path} がありません。`{launch}` を起動して初期設定を済ませてから、もう一度起動してください",
+        )
+    lock = path.with_name(".claude.json.lock")
+    _acquire_trust_lock(lock, path)
+    try:
+        _write_trust_keys(path.resolve(), str(folder.resolve()))
+    finally:
+        # 抜けるときにロックを解く（既に無ければ解けたものとして扱う）
+        with contextlib.suppress(FileNotFoundError):
+            lock.rmdir()
+
+
+def _acquire_trust_lock(lock: Path, path: Path) -> None:
+    """.claude.json.lock フォルダを作ってロックを取る。取り残しは削除し、取れなければ待ちの上限で 502。"""
+    deadline = time.monotonic() + TRUST_LOCK_WAIT_SEC
+    while True:
+        try:
+            lock.mkdir()
+            return
+        except FileExistsError:
+            pass
+        try:
+            stale = time.time() - lock.stat().st_mtime > TRUST_LOCK_STALE_SEC
+        except FileNotFoundError:
+            # 確認の間に消えた: すぐ取り直す
+            continue
+        # 取り残しのロック: 削除して取り直す
+        if stale:
+            with contextlib.suppress(FileNotFoundError):
+                lock.rmdir()
+            continue
+        if time.monotonic() >= deadline:
+            raise ApiError(502, "trust", f"{path} のロックを取れません（{lock} が残っています）")
+        time.sleep(TRUST_LOCK_POLL_SEC)
+
+
+def _write_trust_keys(target: Path, key: str) -> None:
+    """実体の .claude.json の projects.{key} の 3 つのキーを true にし、ほかのキーを残して差し替える。"""
+    try:
+        data = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ApiError(502, "trust", f"{target} を参照できません（{error}）") from error
+    if not isinstance(data, dict) or not isinstance(data.setdefault("projects", {}), dict):
+        raise ApiError(502, "trust", f"{target} の最上位か projects がオブジェクトではありません")
+    row = data["projects"].setdefault(key, {})
+    if not isinstance(row, dict):
+        raise ApiError(502, "trust", f"{target} の projects.{key} がオブジェクトではありません")
+    # 3 つとも既に true: 書き換えない
+    if all(row.get(name) is True for name in TRUST_KEYS):
+        return
+    for name in TRUST_KEYS:
+        row[name] = True
+    # 同じフォルダの一時ファイルへ記載してから差し替え、途中で止まっても .claude.json を壊さない
+    fd, temp_name = tempfile.mkstemp(dir=target.parent, prefix=f".{target.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as file:
+            json.dump(data, file, ensure_ascii=False, indent=2)
+        os.replace(temp_name, target)
+    except OSError as error:
+        Path(temp_name).unlink(missing_ok=True)
+        raise ApiError(502, "trust", f"{target} に書き込めません（{error}）") from error
+
+
 def create_session(
     workspace_id: str, claude_config_dir: str | None, ctx: Any
 ) -> tuple[int, dict[str, Any]]:
@@ -347,6 +437,9 @@ def create_session(
             state.set_specified_account(ctx.state_root, workspace_id, specified)
         else:
             specified = state.read_specified_account(ctx.state_root, workspace_id)
+        # claude-balancer が無い: 起動するアカウントの .claude.json に信頼と取り込みの承認をペインの前に記録する
+        if balancer is None:
+            update_folder_trust(specified, folder)
         command = build_command(
             options,
             _write_mcp_config(ctx.state_root, workspace_id, options),
@@ -925,15 +1018,20 @@ def _launch_again(
         current.specified_account if current else None,
         resume_id=resume_id,
     )
+    # claude-balancer が無いときに Claude Code へ入れる設定のフォルダ（入れないので既定のアカウント）
+    launch_account = None
     env = build_env(
         session_id,
         workspace_id,
         ctx.port,
         _read_flow(folder),
-        None,
+        launch_account,
         balancer is not None,
         balancer_url=ctx.home.balancer_url,
     )
+    # claude-balancer が無い: 起動するアカウントの .claude.json に信頼と取り込みの承認をペインの前に記録する
+    if balancer is None:
+        update_folder_trust(launch_account, folder)
     # 準備の判定に使用するため、登録を空けて起動する（失敗したら戻す）
     state.update_session(
         ctx.state_root,

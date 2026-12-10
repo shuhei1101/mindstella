@@ -103,6 +103,9 @@ constraints:
   - item: 切り替え先のアカウント
     constraint: '要求の `account` があれば、`~` を展開した絶対パスのフォルダが端末にあるかを確認し、無ければ再起動せずに 422（`stage: account`）を返却する。claude-balancer に登録があるかは確認しない。切り替えた `exec --account` が `account` の段階で終わったときは、`account.release_on_limit` によらず指定を解除せず、`account.json` と `session.json` の `specified_account` を切り替えの前の値に戻してペインを閉じ、前の指定（無ければ `--account` なし）で 1 回だけ再起動する。その再起動の準備ができても `last_error` を `null` に戻さず、`account_switch: {切り替え先の絶対パス}を借りられなかったため、前の指定で起動した: {exec の標準エラー}` を記録する（次の再起動・作成で戻す）。前の指定でも失敗したときは「失敗」のとおり `crashed` にする'
     notes: claude-balancer の `GET /accounts` はアカウント名だけを返却し、設定のフォルダを返却しないため、フォルダと照らせない（claude-balancer の IF-275-12）
+  - item: 作業フォルダの信頼と取り込みの承認
+    constraint: '`PATH` に `claude-balancer` が無いときだけ、ペインを作る前に、起動するアカウント（Claude Code に `CLAUDE_CONFIG_DIR` を入れない再起動では `~`）の `.claude.json` へ、『MindStella のセッションの作成』の「作業フォルダの信頼と取り込みの承認」と同じ 3 つのキーを同じ書き方で `true` にする。書き込めないときは起動せず、`last_error` を `trust: {detail}` にして `crashed` にする（契機が `api` なら『停止の通知』を `restart_failed` で呼ぶ）。claude-balancer がある端末は書き込まない'
+    notes: claude-balancer がある端末は、再起動も `exec` を通るので貸与が書き込む（shuhei1101/claude-balancer#401）
 flows:
   - name: 正常系
     summary: 起動中の MindStella のセッションを止め、前の会話を引き継いで同じ ID のまま再起動する
@@ -467,6 +470,68 @@ flows:
       - '`account.json` と `session.json` の `specified_account` が A の設定のフォルダ、`status` が `running`'
       - 一覧の `last_error` が `account_switch:` で始まり、B の設定のフォルダと Mock の標準エラーを含む
     test: test_error_when_switch_account_unavailable
+  - name: 正常系（claude-balancer が無い）
+    summary: claude-balancer が無い端末では、起動の前に `~/.claude.json` へ信頼と取り込みの承認を書き込んでから再起動する
+    setup:
+      - name: Mock
+        description: 正常系の Claude Code だけ（`PATH` に claude-balancer が無い）
+      - name: 常駐サーバー
+        description: 正常系と同じ。`HOME` はテストごとの一時フォルダ
+      - name: tmux
+        description: 正常系と同じ
+      - name: 設定のフォルダ
+        description: '`HOME` の一時フォルダに、ほかのフォルダの `projects` の行と最上位のキーを持ち、ワークスペースの行を持たない `.claude.json` を配置する'
+      - name: ワークスペース
+        description: 正常系と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions/{session}/restart
+        participant CC as Claude Code（Mock）
+
+        クライアント->>API: POST
+        API-->>クライアント: 202 status: restarting
+        API->>API: ~/.claude.json に信頼と取り込みの承認を書き込む
+        API->>CC: 起動する
+        CC->>API: SessionStart
+      ```
+    expected:
+      - 応答が 202
+      - 再起動した後の `session.json` の `status` が `running`
+      - '`{HOME}/.claude.json` の `projects.{フォルダ}` の 3 つのキーが `true` で、ほかのフォルダの行と最上位のキーが呼ぶ前と同じ'
+    test: test_normal_when_no_balancer
+  - name: 異常系（claude-balancer が無い端末で .claude.json が無い）
+    summary: 起動するアカウントに `.claude.json` が無ければ、起動せずに crashed にする
+    setup:
+      - name: Mock
+        description: 正常系の Claude Code だけ（`PATH` に claude-balancer が無い）
+      - name: 常駐サーバー
+        description: 正常系と同じ。`HOME` はテストごとの一時フォルダ
+      - name: tmux
+        description: 正常系と同じ
+      - name: 設定のフォルダ
+        description: '`HOME` の一時フォルダに `.claude.json` を配置しない'
+      - name: 状態
+        description: '`status: crashed` の `session.json`'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions/{session}/restart
+        participant LS as GET /workspaces/{id}/sessions
+
+        クライアント->>API: POST
+        API-->>クライアント: 202
+        API->>API: .claude.json が無い
+        クライアント->>LS: GET
+        LS-->>クライアント: crashed・last_error: trust: ...
+      ```
+    expected:
+      - Mock の Claude Code が起動していない
+      - 一覧の `status` が `crashed` で、`last_error` が `trust:` で始まり、`.claude.json` のパスと初期設定を済ませる案内を含む
+      - '`HOME` の一時フォルダに `.claude.json` が作られていない'
+    test: test_error_when_claude_json_missing
 refs:
   - IF-531-2#
   - IF-531-3#

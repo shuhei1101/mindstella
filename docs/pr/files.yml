@@ -4667,3 +4667,21 @@ files:
   tags:
   - topic:pr
   - pr:811
+- path: 819/README.md
+  name: 'PR #819 目次と概要'
+  description: 'PR #819「ワークスペースの作成で、CLAUDE.md の先頭に `@` で取り込むファイルを指定できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:819
+- path: 819/要件.mark.md
+  name: 'PR #819 要件'
+  description: 'PR #819「ワークスペースの作成で、CLAUDE.md の先頭に `@` で取り込むファイルを指定できるようにする」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:819
+- path: 819/サーバー.mark.md
+  name: 'PR #819 サーバーの計画書'
+  description: 'PR #819「ワークスペースの作成で、CLAUDE.md の先頭に `@` で取り込むファイルを指定できるようにする」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:819
