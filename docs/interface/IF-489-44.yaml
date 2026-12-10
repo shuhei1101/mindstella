@@ -140,7 +140,7 @@ flows:
       - name: Mock
         description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
       - name: make_workspace
-        description: '`docs/parts/overview.mark.md` と `files/prompt.txt` を取り込む資料 A-1 を持つワークスペース'
+        description: '`docs/parts/overview.mark.md` と `files/prompt.txt` を取り込む資料 A-1 と、`files/clip.mp4` を持つワークスペース'
         notes: つないだ後に `docs/parts/overview.mark.md`、知らせを受けた後に `files/prompt.txt` の中身を直接書き換える（`docs.yaml` と `docs/A-1.mark.md` は書き換えない）
     flow: |-
       ```mermaid
