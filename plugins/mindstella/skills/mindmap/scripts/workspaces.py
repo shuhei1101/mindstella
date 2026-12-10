@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import shutil
 import threading
 from pathlib import Path
@@ -15,6 +16,7 @@ import yaml
 import change_detection
 import commands
 import history
+import local_rule
 import migrator
 import project_index
 import read_point
@@ -24,6 +26,7 @@ import state
 import threads
 from errors import (
     ApiError,
+    LocalRuleUnreadableError,
     MindmapError,
     RootFolderExistsError,
     SchemaMismatchError,
@@ -173,7 +176,7 @@ def check_flow(pi_port: int, flow: dict[str, str], folder: Path) -> None:
 
 def create_workspace(request: dict[str, Any], ctx: Any) -> tuple[int, dict[str, Any]]:
     """記録を作るか開き、配信元の行と ID の一覧を統一して、ワークスペースの ID と画面の URL を返却する。"""
-    folder, flow, mcp_config, plugin_dirs = _parse_request(request)
+    folder, flow, mcp_config, plugin_dirs, claude_md_imports = _parse_request(request)
     # 許可するフォルダの下か（何も書き込む前に確認する）
     settings = _settings(ctx.pi_port)
     allowed = project_index.read_allowed_dirs(Path(str(settings.get("settingsPath"))))
@@ -185,6 +188,7 @@ def create_workspace(request: dict[str, Any], ctx: Any) -> tuple[int, dict[str, 
         )
     records = records_root(folder)
     options = validate_options(mcp_config, plugin_dirs)
+    check_claude_md_imports(folder, claude_md_imports)
     migration: dict[str, Any] | None = None
     source_files: list[str] = []
 
@@ -241,6 +245,9 @@ def create_workspace(request: dict[str, Any], ctx: Any) -> tuple[int, dict[str, 
                 )
                 raise ApiError(502, "source", detail) from error
             state.add_id(ctx.state_root, workspace_id)
+            # 取り込むファイルの指定がある: result によらず CLAUDE.md の先頭へ無い行だけを追加する
+            if claude_md_imports:
+                _add_claude_md_imports(folder, claude_md_imports)
             ensure_agent_flows_source(ctx, allowed)
     url = commands.run_preview_url(folder, ctx.previews)["url"]
     if result != "already_open":
@@ -260,6 +267,32 @@ def create_workspace(request: dict[str, Any], ctx: Any) -> tuple[int, dict[str, 
         "migration": migration,
     }
     return (201 if result == "created" else 200), body
+
+
+def check_claude_md_imports(folder: Path, imports: list[str]) -> None:
+    """取り込むファイルがあるかと、指定があるときに直下の CLAUDE.md を参照できるかを確認する。"""
+    if not imports:
+        return
+    for path in imports:
+        if not Path(os.path.expanduser(path)).is_file():
+            raise ApiError(422, "claude_md_imports", f"{path}: ファイルがありません")
+    try:
+        local_rule.read_local_rule(folder)
+    except LocalRuleUnreadableError as error:
+        raise ApiError(422, "claude_md_imports", str(error)) from error
+
+
+def _add_claude_md_imports(folder: Path, imports: list[str]) -> None:
+    """CLAUDE.md へ取り込みの行を追加する。書き込めなければ記録を残したまま 500。"""
+    try:
+        local_rule.update_local_rule_imports(folder, imports)
+    except (OSError, LocalRuleUnreadableError) as error:
+        raise ApiError(
+            500,
+            "claude_md_imports",
+            f"{local_rule.local_rule_path(folder)} に取り込みの行を書き込めません（{error}）。"
+            "同じ指定でもう一度作成を呼ぶと、取り込みの行を追加します",
+        ) from error
 
 
 def ensure_agent_flows_source(ctx: Any, allowed_dirs: list[Path]) -> None:
@@ -726,8 +759,8 @@ def is_closed(row: dict[str, Any]) -> bool:
 
 def _parse_request(
     request: Any,
-) -> tuple[Path, dict[str, str] | None, dict[str, Any] | None, list[str]]:
-    """本文から folder・flow・mcp_config・plugin_dirs を取り出す。構造が違えば 400。"""
+) -> tuple[Path, dict[str, str] | None, dict[str, Any] | None, list[str], list[str]]:
+    """本文から folder・flow・mcp_config・plugin_dirs・claude_md_imports を取り出す。構造が違えば 400。"""
     if not isinstance(request, dict):
         raise ApiError(400, "body", "本文は JSON のオブジェクトにしてください")
     raw_folder = request.get("folder")
@@ -746,7 +779,24 @@ def _parse_request(
         flow,
         request.get("mcp_config"),
         [] if plugin_dirs is None else plugin_dirs,
+        _parse_claude_md_imports(request.get("claude_md_imports")),
     )
+
+
+def _parse_claude_md_imports(raw: Any) -> list[str]:
+    """claude_md_imports を取り出す。省略は空の並び。文字列の並びでないか / でも ~/ でも始まらない要素があれば 400。"""
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise ApiError(400, "claude_md_imports", f"{raw}: claude_md_imports はパスの並びにしてください")
+    for path in raw:
+        if not isinstance(path, str) or not path.startswith(("/", "~/")):
+            raise ApiError(
+                400,
+                "claude_md_imports",
+                f"{path}: / で始まる絶対パスか ~/ で始まるパスにしてください",
+            )
+    return raw
 
 
 def _default_settings(
