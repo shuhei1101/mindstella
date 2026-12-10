@@ -664,7 +664,7 @@ files:
     type: implements
 - path: skills/mindmap/scripts/ensure_server.py
   name: 常駐サーバーの起動の確認
-  description: mindstella の常駐サーバーが待ち受けているかを確かめ、落ちていれば仮想環境の Python で起動する。常駐サーバーが落ちていたときの起動の仕方を変更するときに読む。
+  description: mindstella の常駐サーバーが待ち受けているかを確かめ、落ちていれば仮想環境の Python で起動し、`--check` では前提の commit を含むコードで動いているかを判定する。常駐サーバーの起動の仕方や動いているコードの判定を変更するときに読む。
   tags:
   - topic:サーバー
   - topic:常駐
