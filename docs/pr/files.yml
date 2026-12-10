@@ -4709,3 +4709,9 @@ files:
   tags:
   - topic:pr
   - pr:827
+- path: 832/README.md
+  name: 'PR #832 目次と概要'
+  description: 'PR #832「反映作業の疎通確認で、常駐サーバーが前提の commit を含むコードで動いているかを確認する」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:832
