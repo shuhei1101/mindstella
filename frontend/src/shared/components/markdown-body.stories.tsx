@@ -5,6 +5,7 @@ import { expect, fn, userEvent, waitFor } from "storybook/test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { MarkdownBody, type MarkdownBodyProps } from "@/shared/components/markdown-body";
+import { loadLibrary } from "@/shared/adapters/libraries";
 import { renderDiagrams } from "@/shared/core/body-links";
 import { BODY_VIEW_DEFAULT } from "@/shared/core/markdown-decorate";
 
@@ -404,7 +405,7 @@ export const MediaBlockedNarrow: Story = {
 /** 取り込み先のパス → 本文（`includes.load` が返却する） */
 const INCLUDE_TEXTS: Record<string, string> = {
   "files/prompt.txt": "あなたは話し合いの記録係です。\n決めたことを短く書き留めます。\n迷ったら利用者に確かめます。\n",
-  "docs/parts/overview.mark.md": ["### 部品の概要", "", "部品の Markdown の本文です。", "", '<!-- include: {"path": "../../files/prompt.txt", "lines": {"from": 2, "to": 2}} -->', ""].join("\n"),
+  "docs/parts/overview.mark.md": ["## 部品の概要", "", "部品の Markdown の本文です。", "", '<!-- include: {"path": "../../files/prompt.txt", "lines": {"from": 2, "to": 2}} -->', ""].join("\n"),
   "docs/A-2.mark.md": ["# ほかの資料", "", "## 決め方", "", "ほかの資料の見出し「決め方」の中身です。", "", "## 対象外", "", "取り込まない段落です。", ""].join("\n"),
 };
 
@@ -452,7 +453,8 @@ export const IncludeUnavailable: Story = {
 export const FileTree: Story = {
   args: { source: ["```tree", "docs/", "├── A-1.mark.md", "└── parts/", "    └── overview.mark.md", "```", "", "```mermaid", "flowchart LR", "  A --> B", "```", ""].join("\n") },
   play: async ({ canvasElement }) => {
-    // 詳細パネルと同じく、描いた後に図を描く
+    // 詳細パネルと同じく、mermaid を読み込んでから、描いた後に図を描く
+    await loadLibrary("mermaid");
     await waitFor(() => expect(canvasElement.querySelector(".mdmark-tree")).not.toBeNull());
     await renderDiagrams(canvasElement);
   },
@@ -474,7 +476,7 @@ const LONG_SOURCE = Array.from({ length: 12 }, (_, index) => `## 見出し ${Str
 export const SideTocLongBody: Story = {
   args: { source: LONG_SOURCE, sideToc: true },
   render: (props: Args) => (
-    <div style={{ display: "flex", flexDirection: "column", height: "480px", width: "720px" }} className="border border-border">
+    <div style={{ display: "flex", flexDirection: "column", height: "480px", maxWidth: "720px" }} className="border border-border">
       <div data-part="scroll" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>
         <MarkdownBody {...props} />
       </div>

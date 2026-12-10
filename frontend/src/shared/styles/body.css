@@ -55,7 +55,8 @@
 .md-value-raw { white-space: pre-wrap; }
 /* Tailwind の preflight が消す箇条書きの番号と黒丸を、mdmark が描いた本文と値の中で戻す（mdmark 自身の規則が勝つよう詳細度を低くする） */
 :where(.md, .md-value) ol { list-style: decimal; padding-left: 1.4em; }
-:where(.md, .md-value) ul { list-style: disc; padding-left: 1.4em; }
+/* mdmark のファイルツリー（`.mdmark-tree`）の `ul` には当てない（レイヤーの外の規則は mdmark のツリーの規則に勝つため） */
+:where(.md, .md-value) ul:not(.mdmark-tree ul) { list-style: disc; padding-left: 1.4em; }
 .d-lead .md-value { color: var(--muted-foreground); }
 .md [data-md-level] { font-weight: 700; }
 .md [data-md-level="1"] { font-size: 2em; margin: .67em 0; }
