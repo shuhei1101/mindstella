@@ -454,11 +454,13 @@ flows:
     setup:
       - name: Mock
         description: 正常系と同じ偽の `claude`（`installPath` にテストのプラグインのフォルダ）と偽の `systemctl`
+      - name: 仮想環境
+        description: 正常系と同じ
       - name: 常駐サーバー
         description: 正常系と同じ。先に起動しておく（`plugin_root` が `installPath`）
-      - name: 仮想環境
-        description: 依存を入れていない仮想環境を `MINDSTELLA_VENV` で渡す
-        notes: '`server check` が依存の確認をしないことを確かめる'
+      - name: PATH
+        description: 偽の `claude` と `python3` だけを置いたフォルダを `PATH` にする（`tmux` を含まない）
+        notes: '`server check` が `tmux` を確かめないことを確かめる'
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -480,7 +482,7 @@ flows:
     expected:
       - 終了コードが 0 で、標準出力に合格した旨の行がある
       - 偽の `systemctl` が `start`・`restart` を受けていない
-      - 依存を入れていない仮想環境でも、依存が足りない旨を出さずに判定する
+      - '`PATH` に `tmux` が無くても、`tmux` が無い旨を出さずに判定する'
     test: test_normal_when_server_check
   - name: 異常系（常駐サーバーが古いコードで動いている・ServerCheckFailedError）
     summary: '`server check` は、`--check` が不合格ならその出力をそのまま出して終了コード 1 で終わる'
@@ -631,8 +633,8 @@ exceptions:
     condition: 『MindStella のセッションの作成』が 409（`closed`）・503・504 を返した
     notes: 終了コード 1。応答の `detail` と画面の URL を標準エラーに出す
   - name: ServerCheckFailedError
-    condition: '`server check` で、『常駐サーバーの起動の確認』の `--check` が終了コード 1 を返した（待ち受けていない・ポートが使われている・古いコード・前提の commit を含まない・判定できない）'
-    notes: 終了コード 1。『常駐サーバーの起動の確認』の標準出力をそのまま標準出力に出す
+    condition: '`server check` で、『常駐サーバーの起動の確認』の `--check` が 0 以外を返した（1: 待ち受けていない・ポートが使われている・古いコード・前提の commit を含まない・判定できない、2: `--repo` だけを渡したなどの引数の誤り）'
+    notes: '`--check` の終了コード（1 か 2）をそのまま返却し、『常駐サーバーの起動の確認』の標準出力・標準エラーをそのまま出す'
 error_format: '標準エラーに `[mindstella] エラー: {内容}` の行を出し、そろえるコマンドがあれば次の行に出す。'
 constraints:
   - item: 確認する順
@@ -657,7 +659,7 @@ constraints:
     constraint: 仮想環境の Python の標準ライブラリ（`urllib.request`）で `http://127.0.0.1:{MINDSTELLA_PORT}` へ JSON を送信する。`Host` は `127.0.0.1:{ポート}`。準備を待つ上限（『MindStella のセッションの作成』）より長く待つため、打ち切りは準備を待つ上限に 10 秒を追加する
     decided_by: NFR-489-1#requirements[MindStella のセッションの準備を待つ上限]
   - item: server のサブコマンド
-    constraint: '`status` は `GET /_admin/status` を読んで出す（待ち受けていなければ終了コード 1）。`stop` は `systemctl --user stop mindstella.service`。`restart` は、`installPath` の `ensure_server.py` を `--restart` で呼ぶ（ユニットを `installPath` のフォルダで書き直してから再起動する。『常駐サーバーの起動の確認』の「再起動」）。`check` は、依存・`tmux` を確かめずに、システムの `python3` で `installPath` の `ensure_server.py` を `--check`（と受けた `--contains`・`--repo`）で呼び、その標準出力と終了コードをそのまま返却する'
+    constraint: '`status` は `GET /_admin/status` を読んで出す（待ち受けていなければ終了コード 1）。`stop` は `systemctl --user stop mindstella.service`。`restart` は、`installPath` の `ensure_server.py` を `--restart` で呼ぶ（ユニットを `installPath` のフォルダで書き直してから再起動する。『常駐サーバーの起動の確認』の「再起動」）。`check` は、`restart` と同じく依存と `claude` を確かめて `installPath` を引いてから（`tmux` は確かめない）、システムの `python3` で `installPath` の `ensure_server.py` を `--check`（と受けた `--contains`・`--repo`）で呼び、その標準出力と終了コードをそのまま返却する'
     notes: '`check` は反映作業の疎通確認が呼ぶ。インストールした今のプラグイン（`installPath`）と比べるため、叩いたスクリプトのバージョンによらず同じ結果になる'
   - item: register のサブコマンド
     constraint: システムの `python3` でプラグインの登録のスクリプトを呼ぶ。依存の確認・常駐サーバーの起動・MindStella の API は呼ばない（『起動スクリプトの登録』の制約「動く Python」）。スクリプトの置き場所はモジュール構成設計で決める

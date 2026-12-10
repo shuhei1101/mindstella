@@ -414,7 +414,7 @@ exceptions:
     notes: 終了コード 0
   - name: PortInUseError
     condition: ポートで別のプロセスが待ち受けている（つながるが `name` が `mindstella` の応答が無い）。起動しない
-    notes: '`--hook` では終了コード 0、無ければ 1'
+    notes: '`--hook` では終了コード 0、無ければ 1（`--check` も 1 で、標準出力に出す）'
   - name: DependencyMissingError
     condition: 『依存の確認』で仮想環境・Python・ライブラリのどれかが足りない
     notes: '`--hook` では終了コード 0、無ければ 1'
@@ -437,8 +437,8 @@ exceptions:
     condition: '`--check --contains` で、待ち受けている常駐サーバーのプラグインのフォルダの末尾の名前の commit が、指定した commit を含まない'
     notes: 終了コード 1。標準出力に指定した commit・動いているコードの commit と、プラグインを更新してから `mindstella server restart` を実行する手順を出す
   - name: CommitCheckError
-    condition: '`--check --contains` で、`--repo` が Git のリポジトリでない、または指定した commit か動いているコードの commit を解決できない（プラグインのフォルダの末尾の名前が commit でない）'
-    notes: 終了コード 1。標準出力に解決できなかった値と `git` の出力を出す
+    condition: '`--check --contains` で、`git` を起動できない、`--repo` が Git のリポジトリでない、または指定した commit か動いているコードの commit を解決できない（`--repo` のクローンがその commit をまだ取り込んでいない、プラグインのフォルダの末尾の名前が commit でない）'
+    notes: 終了コード 1。標準出力に判定できなかった commit・`git` の出力と、`--repo` のクローンで `git fetch` してから実行し直す案内を出す
 error_format: '`[mindstella] エラー: {内容}` の行を出し、そろえるコマンド・案内があれば次の行に出す。`--hook`・`--check` では標準出力、無ければ標準エラーに出す'
 constraints:
   - item: 契機

@@ -21,6 +21,17 @@ classes:
     summary: 起動した常駐サーバーが、終わらないまま `START_TIMEOUT_SEC` 秒以内に `GET /_admin/status` へ応答しない。`main` が `server.log` を見る案内を出す（プロセスは止めない）
     kind: クラス
     inherits: Exception
+  - name: CommitCheckError
+    title: commit を含むかを判定できない
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`git merge-base --is-ancestor` が 0・1 以外で終わった、または `git` を起動できない。`git` の標準エラーの行（`output`）を持ち、`check_running` が出す'
+    kind: クラス
+    inherits: Exception
+    properties:
+      - name: output
+        type: list[str]
+        description: '`git` の標準エラーの行（`git` を起動できないときは空）'
 constants:
   - name: DEFAULT_PORT
     title: 既定の待ち受けのポート
@@ -106,6 +117,18 @@ constants:
     usecase: 常駐サーバーの起動と停止
     summary: '`fetch_status` が、つながるが mindstella の応答でないときに返すマーカー'
     value: '"port_in_use"'
+  - name: FETCH_GUIDE
+    title: 取り込みの案内
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: commit を含むかを判定できないときに出す、`--repo` のクローンで `git fetch` してから実行し直す案内
+    value: '"--repo のクローンで git fetch してから実行し直してください（プラグインのフォルダ名が commit でないインストールは判定できません）"'
+  - name: UPDATE_GUIDE
+    title: 更新の案内
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    summary: 動いているコードが前提の commit を含まないときに出す、プラグインを更新してから再起動する案内
+    value: '"プラグインを前提の commit を含むバージョンへ更新してから mindstella server restart を実行してください"'
 functions:
   - name: main
     title: 常駐サーバーの起動の確認の入口
@@ -114,7 +137,7 @@ functions:
     usecase: 常駐サーバーの起動と停止
     scope: public
     summary: 常駐サーバーが同じバージョンと同じプラグインのフォルダで待ち受けていれば何もせず、違えば違いと再起動の手順を示し、ポートが別のプロセスに使われていれば起動せずに示し、落ちていれば systemd --user のユニットを書いて起動し、待ち受けるまで待つ。`--restart` では待ち受けていてもユニットを書き直して再起動する。ポートを別のプロセスが使っているとき（`fetch_status` が `PORT_IN_USE`）と systemd --user が使えないとき（`show-environment` が 0 でない）は、例外を作らずに案内を出して止まる
-    description: 末尾で `sys.exit(main())`。SessionStart のフックは `--hook` を付け、起動のコマンドは付けずに呼ぶ。`mindstella server restart` は `--restart` を付ける
+    description: 末尾で `sys.exit(main())`。SessionStart のフックは `--hook` を付け、起動のコマンドは付けずに呼ぶ。`mindstella server restart` は `--restart` を、`mindstella server check` は `--check` を付ける
     side_effects: ユニットのファイルを書き、`systemctl --user` を呼ぶ。案内を標準出力か標準エラーに書く
     args:
       - name: argv
@@ -122,7 +145,7 @@ functions:
         required: false
         default: None
         passing: positional
-        description: 引数（`None` なら `sys.argv[1:]`。`--hook`・`--restart` を受ける）
+        description: 引数（`None` なら `sys.argv[1:]`。`--hook`・`--restart`・`--check`・`--contains`・`--repo` を受ける）
       - name: environ
         type: Mapping[str, str]
         required: false
@@ -165,13 +188,20 @@ functions:
         default: Path.home() / ".mindmap" / "server.log"
         passing: keyword
         description: 常駐サーバーの標準出力と標準エラーを追記するファイル
+      - name: git
+        type: Callable[[list[str], Path], subprocess.CompletedProcess[str]]
+        required: false
+        default: run_git
+        passing: injected
+        description: '`--check --contains` で `git` を呼ぶ関数'
     returns:
       type: int
-      description: 終了コード（`--hook` はどの結末も 0。無いときは 0 待ち受けている / 1 起動できない / 2 引数の誤りは argparse が終える）
+      description: 終了コード（`--hook` はどの結末も 0。`--check` は 0 合格 / 1 不合格。どちらも無いときは 0 待ち受けている / 1 起動できない / 2 引数の誤りは argparse が終える）
     process: |-
-      1. `--hook` を解釈する。`--hook` なら標準入力を最後まで読み捨て、案内の出力先を `stdout`、無ければ `stderr` にする。失敗の終了コードを `--hook` なら 0、無ければ 1 にする
+      1. `--hook` を解釈する。`--hook` なら標準入力を最後まで読み捨て、案内の出力先を `stdout`、無ければ `stderr` にする。失敗の終了コードを `--hook` なら 0、無ければ 1 にする。`--hook`・`--restart`・`--check` は相互排他にし、`--contains` を `--check` なしで、`--repo` を `--contains` なしで受けたら `parser.error` で終了コード 2 にする。`--check` なら出力先を `stdout` にする
       2. 確かめるポートを読む（`environ` の `MINDSTELLA_PORT`。無いか空なら `DEFAULT_PORT`）
          - 1〜65535 の整数でなければ、`[mindstella] エラー: MINDSTELLA_PORT の値 {値} は誤りです。1〜65535 の整数を渡してください` を出して失敗の終了コードを返す
+         - `--check` なら、`check_running(port, plugin_root=PLUGIN_ROOT, contains=--contains, repo=--repo の Path（無ければ今の作業フォルダ）, fetch=fetch, git=git)` の行を `stdout` に出して、返った終了コードを返す（3 以降は実行しない）
       3. `fetch(port)` で状態を読む
          - 状態が返った場合、`version` とプラグインのバージョン（`read_installed_version(PLUGIN_ROOT)`）を比べる。同じなら何も出さずに 0 を返す。違えば、`[mindstella] 常駐サーバーのバージョン {待ち受けている版} と、インストールしたプラグインのバージョン {今の版} が違います` と、`server_stop` で止めてから Claude Code を再起動する手順の行を出して 0 を返す（再起動しない）
       4. 依存を確かめる（`run_check_env`。仮想環境は `environ` の `MINDSTELLA_VENV`、無いか空なら `default_venv_dir()`）
@@ -256,6 +286,18 @@ functions:
         condition: '`wait_until_ready` が `ServerExitedError`'
         mock: '`wait_until_ready`'
         expected: 1 を返し（`--hook` 無し）、`stderr` に記録の末尾
+      - name: test_main_when_check
+        case: 正常
+        summary: --check は判定の行を標準出力に出して、その終了コードを返す
+        condition: '`parametrize`: `["--check"]` で `fetch` が同じコードの状態 / `["--check", "--contains", "abc", "--repo", {tmp_path}]` で `git` が終了コード 1。`systemctl` は呼ばれたら記録する'
+        mock: '`fetch`・`git`・`systemctl`'
+        expected: 0 で `stdout` に合格の行 / 1 で `stdout` に `abc` と `UPDATE_GUIDE`。どちらも `systemctl` が呼ばれず、`git` は `cwd` が `tmp_path` で呼ばれる
+      - name: test_main_when_check_args_invalid
+        case: 異常
+        summary: --check と組み合わせられない引数は引数の誤り
+        condition: '`parametrize`: `["--check", "--hook"]` / `["--check", "--restart"]` / `["--contains", "abc"]` / `["--check", "--repo", "d"]`'
+        mock: '`fetch`'
+        expected: '`SystemExit` の `code` が 2 で、`fetch` が呼ばれない'
   - name: fetch_status
     title: 常駐サーバーの状態を読む
     kind: 関数
@@ -525,5 +567,189 @@ functions:
         mock: '`fetch`・`unit_state`・`clock`・`sleep`'
         expected: '`ServerStartTimeoutError`。`sleep` に渡した秒の合計が `START_TIMEOUT_SEC` を超えない'
         exception: 上限までに応答しない
+  - name: check_running
+    title: 常駐サーバーのコードの判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: 起動も再起動もせず、常駐サーバーが待ち受けているか・このスクリプトのプラグインと同じコードか・指定した commit を含むかを判定し、終了コードと出す行を返却する
+    side_effects: なし（`git` の読み取りだけ）
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: 確かめるポート
+      - name: plugin_root
+        type: Path
+        required: true
+        passing: keyword
+        description: このスクリプトのプラグインのフォルダ（`PLUGIN_ROOT`）
+      - name: contains
+        type: str | None
+        required: true
+        passing: keyword
+        description: 動いているコードが含まなければならない commit（`--contains`。無ければ `None`）
+      - name: repo
+        type: Path
+        required: true
+        passing: keyword
+        description: commit を含むかを判定するリポジトリのフォルダ（`--repo`。無ければ今の作業フォルダ）
+      - name: fetch
+        type: Callable[[int], Any]
+        required: true
+        passing: injected
+        description: 常駐サーバーの状態を読む関数（`fetch_status`）
+      - name: git
+        type: Callable[[list[str], Path], subprocess.CompletedProcess[str]]
+        required: true
+        passing: injected
+        description: '`git` を呼ぶ関数（`run_git`）'
+    returns:
+      type: tuple[int, list[str]]
+      description: 終了コード（0 合格 / 1 不合格）と、出す行
+    process: |-
+      1. `fetch(port)` で状態を読む
+         - `None`（つながらない）なら、`[mindstella] エラー: ポート {port} で常駐サーバーが待ち受けていません` と `RESTART_GUIDE` を返却する（終了コード 1）
+         - `PORT_IN_USE` なら、`[mindstella] エラー: ポート {port} は mindstella でないプロセスが使っています` と `PORT_GUIDE` を返却する（終了コード 1）
+      2. `is_outdated(status, plugin_root)` が違う組を返したら、`[mindstella] 常駐サーバーは古いコードで動いています`・組ごとの `  {名前}: 動いている {値} / インストールした {値}`・`RESTART_GUIDE` を返却する（終了コード 1）
+      3. `contains` があれば、動いているコードの commit（`status` の `plugin_root` の末尾のフォルダ名）で `is_contained(contains, running, repo, git=git)` を呼ぶ
+         - `False` なら、`[mindstella] エラー: 常駐サーバーのコード {running} は {contains} を含みません` と `UPDATE_GUIDE` を返却する（終了コード 1）
+         - `CommitCheckError` を捕まえたら、`[mindstella] エラー: {contains} を含むかを判定できません（動いているコード {running}）`・`output` の行・`FETCH_GUIDE` を返却する（終了コード 1）
+      4. `[mindstella] 常駐サーバーはインストールしたプラグインと同じコード（{plugin_root の末尾のフォルダ名}）で動いています` を返却する（終了コード 0）
+    unit_tests:
+      - name: test_check_running
+        case: 正常
+        summary: 同じコードで、指定した commit を含めば合格
+        condition: '`parametrize`: `contains` が `None` / `git` が終了コード 0 を返す commit。`fetch` は `{name: mindstella, version: 今の版, plugin_root: このフォルダ}`'
+        mock: '`fetch`・`git`'
+        expected: '`(0, [合格の行])`。`contains` が `None` のとき `git` が呼ばれない'
+      - name: test_check_running_when_not_running
+        case: 異常
+        summary: 待ち受けていなければ起動の手順を返す
+        condition: '`fetch` が `None`'
+        mock: '`fetch`'
+        expected: 終了コード 1 で、行にポートと `mindstella server restart` がある
+      - name: test_check_running_when_port_in_use
+        case: 異常
+        summary: 別のプロセスがポートを使っていればポートの案内を返す
+        condition: '`fetch` が `PORT_IN_USE`'
+        mock: '`fetch`'
+        expected: 終了コード 1 で、行にポートと `MINDSTELLA_PORT` がある
+      - name: test_check_running_when_outdated
+        case: 異常
+        summary: 古いコードなら違う組と再起動の手順を返す
+        condition: '`fetch` の `plugin_root` の末尾のフォルダ名が違う。`contains` を指定する'
+        mock: '`fetch`・`git`'
+        expected: 終了コード 1 で、行に 2 つのフォルダ名と `mindstella server restart` があり、`git` が呼ばれない
+      - name: test_check_running_when_commit_not_contained
+        case: 異常
+        summary: 指定した commit を含まなければ更新の案内を返す
+        condition: '`git` が終了コード 1'
+        mock: '`fetch`・`git`'
+        expected: 終了コード 1 で、行に `contains` と動いているフォルダ名と `UPDATE_GUIDE` がある
+      - name: test_check_running_when_commit_unresolved
+        case: 異常
+        summary: 判定できなければ git の出力と取り込みの案内を返す
+        condition: '`git` が終了コード 128 で標準エラー `fatal: Not a valid commit name 0.12.1`'
+        mock: '`fetch`・`git`'
+        expected: '終了コード 1 で、行に `fatal: Not a valid commit name 0.12.1` と `FETCH_GUIDE` がある'
+  - name: is_contained
+    title: commit を含むか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: '`git merge-base --is-ancestor {commit} {running}` で、`running` の commit が `commit` を含むかを返却する'
+    args:
+      - name: commit
+        type: str
+        required: true
+        passing: positional
+        description: 含まなければならない commit
+      - name: running
+        type: str
+        required: true
+        passing: positional
+        description: 動いているコードの commit（プラグインのフォルダの末尾の名前）
+      - name: repo
+        type: Path
+        required: true
+        passing: positional
+        description: 判定するリポジトリのフォルダ
+      - name: git
+        type: Callable[[list[str], Path], subprocess.CompletedProcess[str]]
+        required: false
+        default: run_git
+        passing: injected
+        description: '`git` を呼ぶ関数'
+    returns:
+      type: bool
+      description: 終了コード 0 なら `True`、1 なら `False`
+    process: |-
+      1. `git(["merge-base", "--is-ancestor", commit, running], repo)` を呼ぶ
+         - `OSError`（`git` が無い）を捕まえたら、`git を起動できません` の `CommitCheckError` を送出する（`output` は空）
+      2. 終了コードが 0 なら `True`、1 なら `False` を返却し、それ以外は標準エラーの行を `output` に持つ `CommitCheckError` を送出する
+    exceptions:
+      - name: CommitCheckError
+        condition: '`git` を起動できない、または終了コードが 0・1 以外'
+    unit_tests:
+      - name: test_is_contained
+        case: 正常
+        summary: 終了コード 0 で含む、1 で含まない
+        condition: '`parametrize`: `git` が終了コード 0 / 1'
+        mock: '`git`'
+        expected: '`True` / `False`。`git` が `["merge-base", "--is-ancestor", commit, running]` と `repo` で呼ばれる'
+      - name: test_is_contained_when_git_failed
+        case: 異常
+        summary: 0・1 以外なら標準エラーを持つ例外
+        condition: '`git` が終了コード 128、標準エラー `fatal: bad object`'
+        mock: '`git`'
+        expected: '`CommitCheckError` の `output` が `["fatal: bad object"]`'
+      - name: test_is_contained_when_git_missing
+        case: 異常
+        summary: git が無ければ例外
+        condition: '`git` が `FileNotFoundError` を送出する'
+        mock: '`git`'
+        expected: '`CommitCheckError` の `output` が空'
+  - name: run_git
+    title: git の呼び出し
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    usecase: 常駐サーバーの起動と停止
+    scope: public
+    summary: '`git -C {cwd} {引数}` を子プロセスで呼び、終了コードと出力を返却する'
+    args:
+      - name: args
+        type: list[str]
+        required: true
+        passing: positional
+        description: '`git` に渡す引数'
+      - name: cwd
+        type: Path
+        required: true
+        passing: positional
+        description: '`git -C` に渡すフォルダ'
+    returns:
+      type: subprocess.CompletedProcess[str]
+      description: 終了コードと標準出力・標準エラー（文字列）
+    process: 1. `subprocess.run(["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False)` を返却する（`git` が無ければ `OSError` をそのまま送出する）
+    unit_tests:
+      - name: test_run_git
+        case: 正常
+        summary: 一時のリポジトリで git を呼べる
+        condition: '`tmp_path` に `git init` と commit を 1 つ作ったリポジトリで `["rev-parse", "HEAD"]`'
+        mock: なし
+        expected: 終了コード 0 で、標準出力がその commit の SHA
 visibility: internal
 lead: 常駐サーバーが起動して応答するかと、古いコードで動いていないかを確かめる。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `check_running`（判定だけをする） | check・判定・is_outdated・server status | `is_outdated`（同じファイル）・`launch.py --server-status` | `is_outdated` を使用する。`--server-status` は状態を出すだけで判定と終了コードを持たないため別に新規作成する |
+    | `is_contained`（commit を含むか） | is-ancestor・merge-base・contains | なし | 別に新規作成する |
+    | `run_git`（git の呼び出し） | git・_git・subprocess | `backup.py` の `_git`・`change_detection.py` の `_git_output` | 別に新規作成する。`ensure_server.py` は標準ライブラリと `check_env` だけを読む（『サーバー / 起動』の補足『構文』）ため、ほかのスクリプトを import できない |
+    | `CommitCheckError` | Error・git | `ServerExitedError`・`ServerStartTimeoutError` | 役割が違うため別に新規作成する |
+    | `FETCH_GUIDE`・`UPDATE_GUIDE` | GUIDE | `RESTART_GUIDE`・`PORT_GUIDE` | 案内の中身が違うため別に新規作成する。`RESTART_GUIDE`・`PORT_GUIDE` は `check_running` で使用する |
