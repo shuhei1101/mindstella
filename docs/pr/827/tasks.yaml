@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T17:15:06.110683+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T17:39:02.443289+00:00'
+    note: MOD-817-1（text_serve.py）・MOD-817-2（includes.ts）を追加し、MOD-489-102（renderMarkdown の includes・host、renderDiagrams を mermaid の入れ物に限る）・MOD-489-21・MOD-489-77・MOD-489-117（openChanged）・MOD-489-68（create に入れ物）・MOD-489-70・MOD-489-251（変換中の入力）・MOD-489-169（_send_text）を修正
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
