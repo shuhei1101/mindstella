@@ -149,7 +149,7 @@ describe("fetchWorkspaceText", () => {
   test("fetch_workspace_text", async () => {
     // 準備
     window.history.replaceState(null, "", "/w/ws1/");
-    const fetchMock = vi.fn(() => Promise.resolve(new Response("本文", { status: 200 })));
+    const fetchMock = vi.fn((_url: string) => Promise.resolve(new Response("本文", { status: 200 })));
     vi.stubGlobal("fetch", fetchMock);
     // 実行
     const result = await fetchWorkspaceText("docs/資料.md");
