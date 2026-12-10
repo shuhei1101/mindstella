@@ -1,5 +1,5 @@
 # 単体テスト（Red）
-テストコードの末尾の commit: 8018153e
+テストコードの末尾の commit: d0663eda
 
 ## 実装の前から pass したテスト
 - test_decorate_markdown_when_diff_blocks（frontend/src/shared/core/markdown-decorate.test.ts）: 開閉のボタンを開いた状態で配置しセクションの中身を包む振る舞いは frontend/src/shared/core/markdown-decorate.ts の addFoldButtons・setFolded（commit fa0a6328）が既に持つ。#822 の修正は呼び出し側（body-view）が描いた結果の差分で fold を真にすることで、その単体テストは body_view_when_diff_rendered_folded（Red）
@@ -39,20 +39,20 @@ FAILED tests/unit/scripts/test_serve.py::test_send_text_when_too_large - Modu...
 6 failed, 20 passed, 191 deselected in 0.37s
 
 ## $ npx vitest run --project jsdom {変更した 9 ファイル}
-     × invalidate_preview 6ms
+     × invalidate_preview 12ms
      × invalidate_preview_when_includes 0ms
      × includes_query 0ms
-     × dom_host_when_host_passed 10ms
+     × dom_host_when_host_passed 12ms
      × render_markdown_when_includes (includes) 9ms
      × render_markdown_when_host 4ms
-     × render_diagrams_when_file_tree 93ms
-     × filter_drawer_when_composing 21ms
-     × search_dialog_when_composing 119ms
-     × markdown_body_when_includes 1009ms
-     × body_view_when_includes 1016ms
-     × body_view_when_include_target_rewritten 1011ms
-     × body_view_when_diff_rendered_folded 39ms
-     × body_view_when_side_toc_host 51ms
+     × render_diagrams_when_file_tree 127ms
+     × filter_drawer_when_composing 15ms
+     × search_dialog_when_composing 107ms
+     × markdown_body_when_includes 1007ms
+     × body_view_when_includes 1014ms
+     × body_view_when_include_target_rewritten 1012ms
+     × body_view_when_diff_rendered_folded 41ms
+     × body_view_when_side_toc_host 42ms
  FAIL  |jsdom| frontend/src/shared/core/includes.test.ts [ frontend/src/shared/core/includes.test.ts ]
 Error: Failed to resolve import "@/shared/core/includes" from "frontend/src/shared/core/includes.test.ts". Does the file exist?
 ⎯⎯⎯⎯⎯⎯ Failed Tests 14 ⎯⎯⎯⎯⎯⎯⎯
