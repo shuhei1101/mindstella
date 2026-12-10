@@ -45,9 +45,30 @@ components:
         condition: '`video`（`controls` つき）を持つ本文を開き、録音を始めて覆いを押す。続けて録音を取り消す'
         mock: '`vi.stubGlobal` のマイク・画面の消灯の抑止'
         expected: '`video` が `controls` を持たず、音声入力の `notice` が `playback-blocked`。取り消すと覆いが無く `controls` が戻る'
+      - name: test_body_view_when_includes
+        case: 正常
+        summary: 取り込み先の本文を取得して mount に指定する
+        condition: '`body` が `../docs/A-1.mark.md` で、本文に `../files/prompt.txt` の取り込みのマーカーを持つ'
+        mock: mdmark の `mount`、`fetchWorkspaceText`（`files/prompt.txt` に本文を返却する）
+        expected: '`fetchWorkspaceText` が `files/prompt.txt` で呼ばれ、取得した後の `mount` の `includes` が `{"../files/prompt.txt": 本文}`'
+      - name: test_body_view_when_diff_rendered_folded
+        case: 正常
+        summary: 描いた結果の差分でもセクションを畳める
+        condition: 差分の表示の「描いた結果」で、差分のブロックを持つセクションと持たないセクションを持つ本文
+        mock: mdmark の `mount`
+        expected: '`decorateMarkdown` が `fold: true`・`openChanged: true` で呼ばれる。「原文の差分」では `fold: false`'
+      - name: test_body_view_when_side_toc_host
+        case: 正常
+        summary: 本文の区画に入れてから描く
+        condition: Markdown の本文を開く
+        mock: mdmark の `mount`（描く要素の `isConnected` を記録する）
+        expected: '`mount` の時点で描く要素が文書に入っている'
 notes:
   単体テスト: 同じフォルダの `body-view.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   右側の目次: 'Markdown の本文は `renderMarkdown` に `sideToc: true` を指定して描き、mdmark の右側の目次を付ける（見出しの目次のボタンの代わり。要件 9）。HTML の本文には付けない'
   録音中の再生: Markdown の本文は、`useVoiceMediaBlocked()` が真の間、`DomHost` が描いた要素へ `blockMedia`（モジュール構成『body-links』）を適用し、`onBlockedPlay` に `blockVoicePlayback`（モジュール構成『voice-store』）を指定する。描き直したら適用し直す（インターフェース定義『プレビューを開く』の制約「録音中の再生」）。HTML の本文の枠の中は対象にしない
   選んだ箇所へのコメント: '差分の表示でない Markdown の本文は、サーバーの配信で開いたときだけ `<mdmark-comments>`（モジュール構成『mdmark-elements』）の中に描き、`externalForm` を真、`matchIgnore` を `COMMENT_MATCH_IGNORE`（モジュール構成『mdmark-elements』）、`comments` を開いている項目の本文への `mdmarkCommentsOf`（モジュール構成『comments』）、`selectionActions` を `[SEARCH_SELECTION_ACTION]`（モジュール構成『mdmark-elements』）にする。`useLibrary("mdmark")` が読み込み済みでないときと配る書き出しでは包まない。HTML の本文は包まない。単体テストに `test_body_view_when_comments`（開いている項目の本文へのレビュー中のコメントが `comments` に指定され、`externalForm` が真、`matchIgnore` が `COMMENT_MATCH_IGNORE`、`selectionActions` が `[SEARCH_SELECTION_ACTION]`）と `test_body_view_when_migrated_comment`（mdmark の配布物を読み込み、本文の 1〜3 行目が `同じ文`・`間の文`・`同じ文` の本文へ、移し替えた `{quote: 同じ文, prefix: 同じ文間の文, suffix: ""}` のコメントを指定すると、3 行目の `同じ文` にだけマーカーが付く）と `test_body_view_when_diff_without_comments`（差分の表示では `<mdmark-comments>` が無い）を追加する'
+  取り込み: 'Markdown の本文は、`bodyDocPath(item.body)`（モジュール構成『includes』）を `docPath` に、`loadIncludes({markdown: source, docPath, load: fetchWorkspaceText})` を TanStack Query の `useQuery`（キーは `["includes", docPath, source]`）で取得し、結果を `renderMarkdown` の `includes` に指定する。取得の間と失敗したとき（`docPath` が null を含む）は `includes` を指定せずに描き、取得を終えたら描き直す。差分の表示でも同じ。HTML の本文は対象にしない'
+  差分の折りたたみ: '`decorateMarkdown` の `fold` は「原文の差分」のときだけ偽にし、「描いた結果」の差分は `fold: true`・`openChanged: true` にする（部品設計『Markdownの本文』の状態 `DiffRenderedFolded`）'
+  右側の目次の位置: '`DomHost`（モジュール構成『dom-host』）の `create` が受け取る入れ物を `renderMarkdown` の `host` に指定し、mdmark の右側の目次が本文の区画のスクロールの入れ物に合わせて位置を決めるようにする（部品設計『Markdownの本文』の状態 `SideTocLongBody`）。実装の前に詳細パネルで再現し、原因が mdmark の側にあるときはスコープ外の行の Issue へ回す'
 visibility: internal

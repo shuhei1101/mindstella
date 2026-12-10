@@ -541,6 +541,7 @@ classes:
              - `GET {PAGE_PATH}` と `GET {ASSETS_PATH}/...` の場合、`spa_response` へ渡す（`{プレビューのフォルダ}/{SPA_DIR}` と受けたパス）
              - `GET` のパスが `OLD_PAGE_PATHS` のどれかか `/spa/` で始まる場合、`302`・`Location: {PREVIEW_PREFIX}/{workspace}{PAGE_PATH}` で再送信する。要求に search があれば `?{search}` を付ける（パスは受けたままのパーセントエンコードで組み立てる）
              - `GET /files/...` の場合、`_send_file` へ渡す
+             - `GET {TEXT_PATH}...`（`/text/`）の場合、`_send_text` へ渡す
              - `GET /api/events` の場合、`_stream` へ渡す
              - `GET {SESSION_PATH}` の場合、`session_response` へ渡す
              - `GET {LOCAL_RULE_PATH}` の場合、`local_rule_response` へ渡す
@@ -708,6 +709,57 @@ classes:
             condition: '`Content-Length` を付けずに `MAX_AUDIO_BYTES` + 1 バイトを `/w/{ID}/api/transcriptions` へ送信する'
             mock: 文字起こしのインターフェース（呼ばれたかを記録する）
             expected: 413 で、文字起こしが呼ばれていない
+      - name: _send_text
+        title: テキストの応答
+        kind: メソッド
+        container: plugins/mindstella/skills/mindmap/scripts/serve.py
+        usecase: 項目の詳細を読む
+        scope: internal
+        summary: ワークスペースの `docs/`・`files/` のテキストを解決して本文を `text/plain; charset=utf-8` で返却する。解決できない・テキストでないときは 404、大きすぎるときは 413（インターフェース定義『ワークスペースのテキストの取得』）
+        args:
+          - name: context
+            type: ServeContext
+            required: true
+            passing: positional
+            description: 配信の文脈（ワークスペースの直下 `root` を使用する）
+          - name: sub_path
+            type: str
+            required: true
+            passing: positional
+            description: '`/text/` より後ろのパス（URL エンコードのまま。`request.url.path` から切り出す）'
+        returns:
+          type: starlette.responses.Response
+          description: テキストの応答か 404・413
+        process: |-
+          1. 直下 `root` と `sub_path` でテキストを解決する（テキストの解決）
+             - None の場合、404 を返却する（`problem_response`。`type` はファイルが無いことを示す値、`detail` は「ファイルがありません」で、パスを含めない。`FILE_SECURITY_HEADERS` を付ける）
+          2. スレッドで本文を取得する（テキストの読み込み。`run_in_threadpool`）
+             - `OSError` の場合、手順 1 と同じ 404 を返却する
+             - `kind: not_text` の場合、404 を返却する（`type` はテキストでないことを示す値、`detail` は「テキストとして読めないファイルです」。`FILE_SECURITY_HEADERS` を付ける）
+             - `kind: too_large` の場合、413 を返却する（`problem_response`。`detail` は「ファイルが大きすぎます」。`FILE_SECURITY_HEADERS` を付ける）
+          3. 200・`text/plain; charset=utf-8`・本文に `TEXT_HEADERS` を付けて返却する（`Cache-Control: no-store` は付けない）
+        callees:
+          - MOD-817-1#functions[resolve_text]
+          - MOD-817-1#functions[read_text]
+        unit_tests:
+          - name: test_send_text
+            case: 正常
+            summary: docs/・files/ のテキストの本文を返却する
+            condition: 一時ワークスペースに `docs/parts/overview.mark.md` と `files/prompt.txt` を配置し、`start` して `/w/{ID}/text/docs/parts/overview.mark.md`・`/w/{ID}/text/files/prompt.txt` を GET する
+            mock: なし（`TestClient`）
+            expected: 'どちらも 200 で、`Content-Type` が `text/plain; charset=utf-8`、`Cache-Control: no-cache`、`Content-Security-Policy: sandbox`、本文がファイルの中身と同じ'
+          - name: test_send_text_when_not_found
+            case: 正常
+            summary: 範囲の外・無い・テキストでないファイルは 404
+            condition: 同じワークスペースで `/w/{ID}/text/.mindstella/config.yaml`・`/w/{ID}/text/docs/missing.md`・`/w/{ID}/text/files/shot.png`（png の中身）
+            mock: なし（`TestClient`）
+            expected: 'どれも 404 の問題の応答で、本文に `config.yaml` と png の中身が無い。テキストでないファイルの `type` は無いファイルと別の値。`Content-Security-Policy: sandbox` を持つ'
+          - name: test_send_text_when_too_large
+            case: 正常
+            summary: 大きすぎるファイルは 413
+            condition: '`TEXT_MAX_BYTES` を 8 にし、同じワークスペースの 9 バイトの `files/large.txt` を GET する'
+            mock: '`TEXT_MAX_BYTES`（monkeypatch）'
+            expected: 413 の問題の応答で、本文にファイルの中身が無い
   - name: RecordsCache
     title: 記録の応答の保持
     kind: クラス

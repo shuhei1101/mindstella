@@ -1,0 +1,234 @@
+title: プレビュー / includes
+lead: 資料の本文の取り込みのマーカーのパスを集め、ワークスペースの直下からのパスに解決して、入れ子まで取り込み先の本文を取得する。mdmark の `mount` に指定する `includes` を組み立てる。
+directory: |-
+  ```
+  frontend/src/shared/core/
+    includes.ts   取り込みのマーカーのパスの収集・解決・取り込み先の本文の取得
+  ```
+constants:
+  - name: TEXT_BASE_PATH
+    title: テキストの取得のパス
+    container: frontend/src/shared/core/includes.ts
+    usecase: 項目の詳細を読む
+    summary: ワークスペースの配信のパスに続ける、テキストの取得のパスの頭（インターフェース定義『ワークスペースのテキストの取得』）
+    value: '"/text/"'
+  - name: RECORDS_DIR_PREFIX
+    title: 記録のフォルダからのパスの頭
+    container: frontend/src/shared/core/includes.ts
+    usecase: 項目の詳細を読む
+    summary: 項目の `body`（`.mindstella/` からのパス）をワークスペースの直下からのパスにするときに取り除く頭（公開ドキュメント『ワークスペースの書式』の `body`）
+    value: '"../"'
+functions:
+  - name: bodyDocPath
+    title: 本文のファイルのパス
+    kind: 関数
+    container: frontend/src/shared/core/includes.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 項目の `body`（`.mindstella/` からのパス）を `.mindstella/` を基準に解決したワークスペースの直下からのパスにする
+    args:
+      - name: body
+        type: string
+        required: true
+        description: 項目の `body`（例 `../docs/A-1.mark.md`）
+    returns:
+      type: string | null
+      description: ワークスペースの直下からのパス（例 `docs/A-1.mark.md`）。ワークスペースの外部を指すときは null
+    process: |-
+      1. `.mindstella/{body}` を `/` で区切って `.`・`..` を解く（パスの正規化）
+         - 解いた結果が `..` で始まる（ワークスペースの外部）場合、null を返す
+      2. 解いたパスを返す
+    unit_tests:
+      - name: test_body_doc_path
+        case: 正常
+        summary: body を直下からのパスにする
+        condition: '`../docs/A-1.mark.md`・`../docs/sub/A-2.mark.md`'
+        mock: なし
+        expected: '`docs/A-1.mark.md`・`docs/sub/A-2.mark.md`'
+      - name: test_body_doc_path_when_outside
+        case: 正常
+        summary: 外部を指す body は null
+        condition: '`../../x.md`'
+        mock: なし
+        expected: 'null'
+  - name: collectIncludeKeys
+    title: 取り込み先のキーの収集
+    kind: 関数
+    container: frontend/src/shared/core/includes.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: Markdown の取り込みのマーカーのパスを、描く文書のフォルダからのパス（mdmark の `includes` のキー）にして集める
+    args:
+      - name: markdown
+        type: string
+        required: true
+        description: 描く文書の本文か、取得した取り込み先の本文
+      - name: fromKey
+        type: string
+        required: true
+        description: '`markdown` を持つファイルのキー（描く文書の本文は空の文字列）'
+    returns:
+      type: string[]
+      description: 重なりを除いたキーの並び（本文の順）。`#` 以降（見出し・行の範囲）は含めない
+    process: |-
+      1. フェンスのコードブロックと行内のコードを除いた行から、`<!-- include: {JSON} -->` を探す（mdmark と同じくコードの中はマーカーにしない）
+      2. JSON の `path` が文字列のマーカーだけを取り、`#` 以降を除く
+         - JSON として読めないマーカーは飛ばす（mdmark が記載の警告を出す）
+      3. `fromKey` のフォルダとマーカーのパスをつなぎ、`.`・`..` を解いたキーにする（先頭から上へ出る `..` は残す。mdmark の `resolveIncludePath` と同じ）
+      4. 重なりを除いて返す
+    unit_tests:
+      - name: test_collect_include_keys
+        case: 正常
+        summary: 全体・見出し・行の範囲のマーカーのキーを集める
+        condition: '`fromKey` 空で、`../files/prompt.txt`・`parts/overview.mark.md`・`{"path": "A-2.mark.md", "heading": "決め方"}`・`{"path": "../files/prompt.txt", "lines": {"from": 3, "to": 3}}` を持つ本文'
+        mock: なし
+        expected: '`../files/prompt.txt`・`parts/overview.mark.md`・`A-2.mark.md` の 3 件（重なりを除く）'
+      - name: test_collect_include_keys_when_nested
+        case: 正常
+        summary: 取り込んだファイルの中のマーカーはそのファイルのフォルダを基準にする
+        condition: '`fromKey` が `parts/overview.mark.md` で、本文に `../../files/prompt.txt`'
+        mock: なし
+        expected: '`../files/prompt.txt`'
+      - name: test_collect_include_keys_when_code
+        case: 正常
+        summary: コードの中のマーカーと読めない JSON は集めない
+        condition: 'フェンスのコードブロック・行内のコードの中のマーカーと `<!-- include: {path} -->`'
+        mock: なし
+        expected: 空の並び
+  - name: toWorkspacePath
+    title: ワークスペースの直下からのパス
+    kind: 関数
+    container: frontend/src/shared/core/includes.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    summary: 取り込み先のキーを、本文のファイルのパスを基準にワークスペースの直下からのパスにする
+    args:
+      - name: docPath
+        type: string
+        required: true
+        description: 本文のファイルのワークスペースの直下からのパス（例 `docs/A-1.mark.md`）
+      - name: key
+        type: string
+        required: true
+        description: 取り込み先のキー（例 `../files/prompt.txt`）
+    returns:
+      type: string | null
+      description: ワークスペースの直下からのパス（例 `files/prompt.txt`）。外部を指す・空のときは null
+    process: |-
+      1. `docPath` のフォルダと `key` をつなぎ、`.`・`..` を解く
+         - 結果が `..` で始まるか空の場合、null を返す
+      2. 解いたパスを返す
+    unit_tests:
+      - name: test_to_workspace_path
+        case: 正常
+        summary: キーを直下からのパスにする
+        condition: '`docPath` `docs/A-1.mark.md` で `parametrize`: `../files/prompt.txt` / `parts/overview.mark.md` / `A-2.mark.md`'
+        mock: なし
+        expected: '`files/prompt.txt` / `docs/parts/overview.mark.md` / `docs/A-2.mark.md`'
+      - name: test_to_workspace_path_when_outside
+        case: 正常
+        summary: 外部を指すキーは null
+        condition: '`docPath` `docs/A-1.mark.md` で `../../outside.txt`'
+        mock: なし
+        expected: 'null'
+  - name: loadIncludes
+    title: 取り込み先の本文の取得
+    kind: 関数
+    container: frontend/src/shared/core/includes.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    is_async: true
+    summary: 本文と取得した本文の取り込み先をたどり、取得できたものだけをキー → 本文にする
+    args:
+      - name: markdown
+        type: string
+        required: true
+        passing: keyword
+        description: 描く文書の本文
+      - name: docPath
+        type: string
+        required: true
+        passing: keyword
+        description: 本文のファイルのワークスペースの直下からのパス
+      - name: load
+        type: '(path: string) => Promise<string | null>'
+        required: true
+        passing: keyword
+        description: ワークスペースの直下からのパスの本文を返す関数（取得できないとき null）
+    returns:
+      type: Promise<Record<string, string>>
+      description: mdmark の `includes`（キーは描く文書のフォルダからのパス）。取り込みのマーカーが無ければ空
+    process: |-
+      1. 本文のキーを集め、待ちの並びに入れる（取り込み先のキーの収集。`fromKey` は空）
+      2. 待ちの並びが空になるまで、取り出したキーごとに次を繰り返す（同じ段のキーは並行で取得する）
+         - すでにたどったキーの場合、飛ばす（循環と重なりで同じパスを再取得しない）
+         - ワークスペースの直下からのパスが null の場合、`load` を呼ばずに飛ばす（ワークスペースの直下からのパス）
+         - `load` が null を返した場合、結果に入れずに飛ばす（mdmark が記載の警告を出す）
+         - 取得できた場合、結果に入れ、キーが Markdown（`.md`・`.markdown`）ならその本文のキーを集めて待ちの並びに足す（`fromKey` はそのキー）
+      3. 結果を返す
+    callees:
+      - MOD-817-2#functions[collectIncludeKeys]
+      - MOD-817-2#functions[toWorkspacePath]
+    unit_tests:
+      - name: test_load_includes
+        case: 正常
+        summary: 入れ子まで取得し、同じパスを 1 回だけ取得する
+        condition: '`docPath` `docs/A-1.mark.md` で、本文が `../files/prompt.txt`・`parts/overview.mark.md` を取り込み、`docs/parts/overview.mark.md` が `../../files/prompt.txt` と自分自身 `overview.mark.md` を取り込む'
+        mock: '`load`（パスごとの本文を返し、呼ばれたパスを記録する関数）'
+        expected: 結果が `../files/prompt.txt`・`parts/overview.mark.md` の 2 件で、`load` は `files/prompt.txt`・`docs/parts/overview.mark.md` をそれぞれ 1 回だけ呼ばれる
+      - name: test_load_includes_when_unavailable
+        case: 正常
+        summary: 外部のパスは要求せず、取得できないパスは結果に入れない
+        condition: 本文が `../files/missing.txt`（`load` は null）と `../../outside.txt` を取り込む
+        mock: '`load`（常に null を返し、呼ばれたパスを記録する関数）'
+        expected: 結果が空で、`load` は `files/missing.txt` だけで呼ばれる
+      - name: test_load_includes_when_no_marker
+        case: 正常
+        summary: マーカーが無ければ取得しない
+        condition: 取り込みのマーカーを持たない本文
+        mock: '`load`'
+        expected: 結果が空で、`load` は呼ばれない
+  - name: fetchWorkspaceText
+    title: ワークスペースのテキストの取得
+    kind: 関数
+    container: frontend/src/shared/core/includes.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    is_async: true
+    summary: インターフェース定義『ワークスペースのテキストの取得』を呼び、200 なら本文、それ以外は null を返す（`loadIncludes` の `load`）
+    args:
+      - name: path
+        type: string
+        required: true
+        description: ワークスペースの直下からのパス
+    returns:
+      type: Promise<string | null>
+      description: 本文か null
+    process: |-
+      1. `{workspacePath()}{TEXT_BASE_PATH}{path のセグメントごとに encodeURIComponent して / でつないだもの}` を GET する（`workspacePath` は既存の『workspace-path』）
+         - ネットワークの失敗の場合、null を返す
+      2. 200 なら本文の文字列、それ以外（404・413・403）は null を返す
+    callees:
+      - MOD-642-1#
+    unit_tests:
+      - name: test_fetch_workspace_text
+        case: 正常
+        summary: 200 の本文を返し、パスをセグメントごとにエンコードする
+        condition: '`location.pathname` が `/w/ws1/` で `docs/資料.md`'
+        mock: '`fetch`（200、本文 `本文`）'
+        expected: '`本文` を返し、`fetch` の URL が `/w/ws1/text/docs/%E8%B3%87%E6%96%99.md`'
+      - name: test_fetch_workspace_text_when_not_ok
+        case: 正常
+        summary: 200 以外とネットワークの失敗は null
+        condition: '`parametrize`: 404 / 413 / `fetch` が例外を投げる'
+        mock: '`fetch`'
+        expected: どれも null
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `bodyDocPath`・`toWorkspacePath`（パスの正規化） | normalize・解決・相対パス | body-links.ts の `resolveFileSources`（`../files/` を配信のパスに置き換える）・mdmark の `normalizePath`（公開していない） | 別途新規作成する。前者は描いた要素の `src` を書き換える処理で、外部の判定を持たない。後者は公開されていない |
+    | `collectIncludeKeys` | include・取り込み・マーカー | mdmark の `resolveIncludePath`・`writtenOf`（公開していない） | 別途新規作成する。キーの作り方は mdmark と同じ規則にそろえる |
+    | `fetchWorkspaceText` | fetch・text・workspacePath | `workspacePath`（配信のパスの頭） | 既存を使用する。URL の頭は `workspacePath` で作る |
+visibility: internal
+id: MOD-817-2

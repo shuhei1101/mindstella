@@ -88,10 +88,10 @@ functions:
         required: true
         description: 本文の Markdown
       - name: options
-        type: '{table?: boolean; base?: string; diffSource?: {docId: string; before: string; after: string}}'
+        type: '{table?: boolean; sideToc?: boolean; base?: string; diffSource?: {docId: string; before: string; after: string}; includes?: Record<string, string>; host?: HTMLElement}'
         required: false
         default: '{}'
-        description: '`table` は mdmark の表の機能をオンで指定するか（省くと真。スレッドの書き込みでは偽）。`base` は比較元の Markdown（描いた結果）、`diffSource` は行の差分で比べる項目の ID と前後の本文（原文の差分）'
+        description: '`table` は mdmark の表の機能をオンで指定するか（省くと真。スレッドの書き込みでは偽）。`base` は比較元の Markdown（描いた結果）、`diffSource` は行の差分で比べる項目の ID と前後の本文（原文の差分）。`includes` は mdmark の `mount` の `includes` へ指定する取り込み先の本文（モジュール構成『includes』の `loadIncludes` の結果）。`host` は `mount` の前に描く要素を一時的に配置する、文書に入った要素（mdmark の右側の目次がスクロールの入れ物を本文の区画から探すため）'
     returns:
       type: HTMLElement
       description: 描いた本文（class `mdmark`）。mdmark が読めないときと、mdmark の `mount` が例外を投げたとき（部品の読み込みを差し替えられないタグの mdmark を中に持つ配る書き出しで map の範囲を描いたときなど）は、例外を投げずに `libraryNotice`（mdmark）と原文の `pre` を持つ要素
@@ -120,6 +120,18 @@ functions:
         condition: '`options.diffSource` に `D-1` と前後の本文を指定する'
         mock: 描画のライブラリ（`@/shared/adapters/libraries`）
         expected: '`mount` の `docId` が `D-1`、`diffMode` が `open` で、`diffSource.revisions` が 2 つのリビジョン、`content` がそれぞれ前後の本文を返す'
+      - name: test_render_markdown_when_includes
+        case: 正常
+        summary: 取り込み先の本文を渡す
+        condition: '`options.includes` に `{"../files/prompt.txt": "本文"}` を指定する'
+        mock: 描画のライブラリ（`@/shared/adapters/libraries`）
+        expected: '`mount` の `includes` が `options.includes` と同じ。指定しなければ `includes` を持たない'
+      - name: test_render_markdown_when_host
+        case: 正常
+        summary: mount の前に描く要素を host に配置する
+        condition: 文書に入れた `host`（子に前の要素を持つ）を指定する
+        mock: 描画のライブラリ（`@/shared/adapters/libraries`。`mount` の中で描く要素の `isConnected` と親を記録する）
+        expected: '`mount` の時点で描く要素が `isConnected` で親が `host`。`host` の前の要素は残る'
     container: frontend/src/shared/core/body-links.ts
   - name: resolveFileSources
     title: 本文のファイルのパスの解決
@@ -319,6 +331,35 @@ functions:
         condition: '`<p>設定は <code>timeout</code> の値で決まる。</p><p>後も値で決まる。</p>` へ `{quote: 値で決まる, prefix: "設定は  の", suffix: ""}`'
         mock: なし
         expected: 1 つ目の段落の「値で決まる」の範囲
+  - name: renderDiagrams
+    title: 図を描く
+    kind: 関数
+    container: frontend/src/shared/core/body-links.ts
+    usecase: 項目の詳細を読む
+    scope: public
+    is_async: true
+    summary: 要素の中の mermaid の図の入れ物（`div.mermaid[data-source]`）を mermaid で SVG に描く。描けない図は原文を残し、ほかの図は続ける。mdmark が描いたファイルツリーなど、`data-source` を持つほかの要素は対象にしない
+    args:
+      - name: root
+        type: HTMLElement
+        required: true
+        description: 描いた本文
+    returns:
+      type: Promise<void>
+      description: 全ての図を描き終えたら解決する
+    process: |-
+      1. `root` の中の `div.mermaid[data-source]`（`renderMarkdown` が mermaid のコードブロックから作った入れ物）を集める
+      2. mermaid が読み込めていない場合、入れ物ごとに知らせと原文を入れて終える
+      3. 入れ物ごとに SVG に描く
+         - 直前の呼び出しで描いた同じ記法の図は、新規の ID に置き換えてコピーする
+         - 描けない場合、その入れ物に「この図は表示できませんでした」と原文を入れて続ける
+    unit_tests:
+      - name: test_render_diagrams_when_file_tree
+        case: 正常
+        summary: ファイルツリーを図として描かない
+        condition: mermaid のコードブロックと、mdmark が描いたファイルツリー（`data-source` を持つ要素）を持つ本文
+        mock: 描画のライブラリ（`@/shared/adapters/libraries`。mermaid の `render` は呼ばれた記法を記録する）
+        expected: '`render` は mermaid の記法だけで 1 回呼ばれ、ファイルツリーは描いたまま残り「この図は表示できませんでした」を持たない'
 notes:
   単体テスト: 同じフォルダの `body-links.test.ts` に置く（knowledge の規約『フォルダ構成』）
   原文の差分の指定: '`renderMarkdown` が取り出し元（`diffSource`）を渡して描くとき（「原文の差分」）は、`mount` の引数に `diffMode: "open"` に加えて `diffControls: false` を渡し、mdmark の「変更表示」のボタンとリビジョンを選ぶ欄を配置させない（『プレビューを開く』の制約「描画のライブラリ」）。`RenderOptions` の型に `diffControls?: false` を加える。単体テストは `renderMarkdown` に `test_render_markdown_when_diff_source`（取り出し元を渡すと `mount` の引数に `diffMode: open` と `diffControls: false` がある）を追加する'
