@@ -43,6 +43,14 @@ docs:
     new: false
     change: 取り込みのマーカーを持つ本文・ファイルツリーを持つ本文・変更のマーカーつきで折りたためる本文のストーリーを追加する
     status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 配信の経路の一覧と節に、取り込み先の本文を返却する `GET /text/{path}`（インターフェース定義『ワークスペースのテキストの取得』）を追加する
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 資料の本文から docs/・files/ の下のファイルを mdmark の取り込みのマーカーで取り込めることと、パスの書き方を追記する
+    status: todo
 scope_out:
   - item: ワークスペースの外部を指す取り込みのマーカーのパスの本文の取得
     reason: '#817 の要望はワークスペースの中のファイルの本文の描画で、外部のファイルを画面へ配信しない。外部を指すパスは取り込み先が無いときと同じく mdmark の記載の警告にする'
@@ -52,4 +60,7 @@ scope_out:
     plan: shuhei1101/mdmark#917
   - item: 原因が mdmark にあった場合の右側の目次の位置の mdmark 側の修正
     reason: '#818 の終了の条件どおり、原因が mdmark にあると分かった時点で mdmark へ起票し、この作業 PR は MindStella の配置の修正までを持つ。原因が MindStella の配置・入れ物の CSS にあれば、この作業 PR で修正する'
+    plan: to_file
+  - item: 配る書き出し・資料の書き出し（サーバーを持たない 1 枚の HTML）での取り込み先の描画
+    reason: '#817 の要望はサーバーが配るプレビューでの描画。書き出しは取り込み先の本文を HTML に埋める仕組みが別に要り、この作業 PR の取り込み先の取得（インターフェース定義『ワークスペースのテキストの取得』）を前提にする'
     plan: to_file
