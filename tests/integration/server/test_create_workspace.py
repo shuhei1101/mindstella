@@ -113,6 +113,8 @@ def test_normal(session_world: SessionWorld) -> None:
             "outside_read": True,
         },
     ]
+    # 取り込むファイルを指定していないので CLAUDE.md を作らない
+    assert not (folder / "CLAUDE.md").exists()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with opener.open(body["url"], timeout=10) as response:
         assert response.status == 200

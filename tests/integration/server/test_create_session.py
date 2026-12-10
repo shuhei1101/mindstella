@@ -84,7 +84,13 @@ def test_normal(session_world: SessionWorld) -> None:
     """claude-balancer exec で起動し、フックの登録の後に ID・ペイン・URL を返却する（正常系）。"""
     # 準備
     world = session_world
-    world.start()
+    # Mock の Claude Code の設定のフォルダと HOME に .claude.json を配置し、書き換えられないことを確かめる
+    config_dir = world.root / "account"
+    home = world.root / "home"
+    _write_claude_json(config_dir)
+    _write_claude_json(home)
+    claude_jsons = {path: path.read_bytes() for path in (config_dir / ".claude.json", home / ".claude.json")}
+    world.start({"CLAUDE_CONFIG_DIR": str(config_dir), "HOME": str(home)})
     workspace_id = _with_options(world)
     # 実行
     status, body = world.create_session(workspace_id)
@@ -113,6 +119,7 @@ def test_normal(session_world: SessionWorld) -> None:
     )
     assert body["account"] == session["claude_config_dir"] == expected_account
     wait_until(lambda: FIRST_INPUT in world.inputs())
+    assert {path: path.read_bytes() for path in claude_jsons} == claude_jsons
 
 
 def test_normal_when_no_balancer(session_world: SessionWorld) -> None:
