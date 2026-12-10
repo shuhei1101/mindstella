@@ -16,6 +16,7 @@ flows:
         notes: 利用者の tmux のセッションに触れない。`TMUX` があると tmux は `TMUX_TMPDIR` よりそのソケットを使い、ソケットのパスが長いとつながらない（tmux 3.4 で確かめた）
       - name: 設定のフォルダ
         description: 一時フォルダを `CLAUDE_CONFIG_DIR` で渡す
+        notes: 初期設定を済ませたアカウントと同じく、フォルダの直下に `.claude.json` を配置する
       - name: ワークスペースのフォルダ
         description: 許可するフォルダの下の、まだ無いフォルダ `家計簿アプリ`
       - name: 待ち受けのポート
@@ -386,6 +387,7 @@ flows:
         description: 正常系と同じ。ただし `PATH` に `claude-balancer` を置かない
       - name: 設定のフォルダ
         description: '`CLAUDE_CONFIG_DIR` に別のアカウントの設定のフォルダを渡す'
+        notes: 初期設定を済ませたアカウントと同じく、フォルダの直下に `.claude.json` を配置する
     flow: |-
       ```mermaid
       sequenceDiagram
