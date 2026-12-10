@@ -160,7 +160,11 @@ scenarios:
     description: PATH に claude-balancer が無い
   - name: ワークスペース
     description: 作成済みで、MindStella のセッションが無い
+  - name: 既定のアカウント
+    description: 環境変数 `HOME` はテストごとの一時フォルダを指し、その直下の `.claude.json` はほかのフォルダの `projects` の行だけを持つ
   flow: |-
+    <!-- map -->
+
     ```mermaid
     sequenceDiagram
       participant APP as 外部のアプリ
@@ -170,13 +174,19 @@ scenarios:
 
       APP->>API: MindStella のセッションの作成を依頼する（POST /workspaces/{id}/sessions）
       API->>MGR: MindStella のセッションの作成を依頼する
+      MGR->>MGR: 既定のアカウントの .claude.json に、ワークスペースの信頼と外部のファイルの取り込みの承認を書き込む
       MGR->>CC: tmux のペインの中で利用者の既定のアカウントで起動する
       CC->>MGR: 状態に登録した（SessionStart のフック）
       API-->>APP: MindStella のセッションの ID・画面の URL・起動したアカウント
     ```
+
+    <!-- /map -->
   expected:
   - Mock のセッションが claude-balancer を通さずに起動し、外部のアプリが MindStella のセッションの ID と画面の URL を受け取っている
   - 外部のアプリが受け取った起動したアカウントが、既定の設定のフォルダ `~/.claude` を絶対パスにした値である
+  - '`HOME` の直下の `.claude.json` の `projects` のワークスペースの絶対パスの行で、`hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` が `true` であり、ほかのフォルダの行は呼ぶ前と同じである'
+  notes:
+    書き込み先: 起動するアカウントの `.claude.json`。`CLAUDE_CONFIG_DIR` を付けて起動するときは `{CLAUDE_CONFIG_DIR}/.claude.json`、付けないときは `~/.claude.json`。claude-balancer の貸与と同じロック（`.claude.json.lock`）を取ってから書き込む
 - name: 異常シナリオ（MindStella のセッションが既にある）
   setup:
   - name: Mock
@@ -624,7 +634,7 @@ scenarios:
 - name: 正常シナリオ（CLAUDE.md へ取り込むファイルを指定する）
   setup:
   - name: Mock
-    description: 正常シナリオと同じ。Mock の claude-balancer は `exec` で貸すアカウントに、cwd の外部のファイルの取り込みを承認済みにしたことを記録する
+    description: 正常シナリオと同じ
     notes: 承認は claude-balancer の貸与が行う（要求は shuhei1101/claude-balancer への依頼の Issue）。本物の claude-balancer で確認するのは、本物につなぐ Issue
   - name: 常駐サーバー
     description: 正常シナリオと同じ

@@ -196,6 +196,36 @@ scenarios:
       - 作成のツールがエラーを返却し、エラーの本文に受けられないパスと理由（絶対パスか `~` で始まるパスでない / ファイルが無い）がある
       - フォルダに `.mindstella/`・`docs/`・`README.md`・`CLAUDE.md` が作られておらず、配信元の登録の依頼と状態のフォルダのワークスペースの ID の一覧が無い
     test: test_error_when_claude_md_import_invalid
+  - name: 正常シナリオ（CLAUDE.md へ取り込むファイルを指定しない）
+    setup:
+      - name: Mock
+        description: 正常シナリオと同じ
+      - name: ワークスペースの場所
+        description: 許可するフォルダの下の、まだ無いフォルダと、利用者が記載した `CLAUDE.md` だけを直下に持ち `.mindstella/` を持たないフォルダ
+      - name: 依頼
+        description: 取り込むファイルのパスの並びを省略する・空の並びにする
+        notes: '`parametrize` で 2 つを分ける'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CL as MindStella の API を呼ぶ側
+        participant WSM as ワークスペースの管理
+        participant WS as ワークスペース
+
+        CL->>WSM: フォルダを指定し、取り込むファイルのパスの並びを省略するか空にしてワークスペースを作る
+        WSM->>WS: 正常シナリオと同じ記録・設定・docs/・README.md を作る
+        WSM->>WS: CLAUDE.md を作らず、書き換えない
+        WSM-->>CL: ワークスペースの ID と画面の URL
+      ```
+
+      <!-- /map -->
+    expected:
+      - 作成のツールがエラーを返却しない
+      - まだ無いフォルダに作ったワークスペースの直下に `CLAUDE.md` が無い
+      - '`CLAUDE.md` を持つフォルダの `CLAUDE.md` の中身が、作成を呼ぶ前と同じである'
+    test: test_normal_when_claude_md_imports_omitted
 lead: MindStella の API のワークスペースの作成が、許可するフォルダの下に、1 つの話し合いのフォルダ（ワークスペース）の記録を既定の設定で新しく作る単一ユースケース。題名・プレイブックなどの設定は、作った後に設定の更新で書く。
 issue: 3
 primary_actor: MindStella の API を呼ぶ側（外部のアプリ・起動のコマンド・`create_workspace` を呼ぶセッション）
