@@ -24,4 +24,19 @@ describe("decorateMarkdown", () => {
     buttons[0]?.click();
     expect(purposeBody?.hasAttribute("hidden")).toBe(true);
   });
+
+  // 右側の目次をオンにして mdmark が本文を `.mdmark-content` に入れても、その中の見出しに開閉を配置する（正常系）
+  test("decorate_markdown_when_side_toc", () => {
+    // 準備
+    const root = document.createElement("div");
+    root.innerHTML = [
+      '<div class="mdmark-content"><h2>目的</h2><p>目的の段落</p><h2>保存先</h2><p>保存先の段落</p></div>',
+      '<aside class="mdmark-side-toc"><nav><h2>目次</h2></nav></aside>',
+    ].join("");
+    // 実行
+    decorateMarkdown({ root, fold: true });
+    // 検証
+    expect(root.querySelectorAll(".mdmark-content > h2 > button.md-fold")).toHaveLength(2);
+    expect(root.querySelector(".mdmark-side-toc button.md-fold")).toBeNull();
+  });
 });
