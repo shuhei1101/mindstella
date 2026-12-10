@@ -190,6 +190,41 @@ scenarios:
       - ファイルはダウンロードされず、メニューに組み立てられなかったことと本文のパス `../files/missing.mp4` が出る
       - ワークスペースの YAML と本文の中身が、書き出す前と同じ
     test: test_error_when_embedded_file_missing
+  - name: 正常シナリオ（取り込みのマーカーを持つ資料を HTML で書き出す）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から参照する）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 段落を持つ `spec.md`
+        notes: '`files/spec.md` に配置する'
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: 本文に `files/spec.md` を指す取り込みのマーカーを持つ
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant F as 書き出した HTML（通信を止めたブラウザ）
+
+        U->>P: A-1 の詳細パネルで書き出しの入口を押し、「HTML でエクスポート」を押す
+        P-->>U: 1 枚の HTML のダウンロード
+        U->>F: ダウンロードした HTML を開く
+        F-->>U: 取り込み先を描いた A-1 の本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 書き出した HTML を通信を止めて `file://` で開くと、取り込みのマーカーの場所に `spec.md` の段落が描かれ、記載の警告が出ない
+      - 開いてから操作を終えるまでに、ブラウザが外部へ出した要求が 0 件
+      - ワークスペースの YAML・本文・`files/` の中身が、書き出す前と同じ
+    test: test_normal_when_include_embedded
 lead: 利用者が、プレビューで開いた資料 1 件を、Markdown か、mindstella が無くても開ける 1 枚の HTML で書き出す単一ユースケース。
 issue: 212
 primary_actor: 利用者

@@ -40,6 +40,12 @@ use_cases:
     impact: changed
     detail: 資料を 1 枚の HTML で書き出すときに、取り込みのマーカーの取り込み先を描画する（#830）
     depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: following
+    detail: ローカルルールのペインの見出しにファイルのパスのコピーが加わることに追随する（#825）
+    depends_on:
+      - docs/scenario/SC-825-1.yaml
 docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
