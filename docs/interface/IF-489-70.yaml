@@ -1063,6 +1063,7 @@ flows:
       - マーカーのパスは、マーカーを記載したファイルのフォルダからの相対パスとして、ワークスペースの直下からのパス（`/w/{workspace}/text/` の後ろ）に解決して要求する（A-1 の `../files/prompt.txt` は `files/prompt.txt`、`parts/overview.mark.md` は `docs/parts/overview.mark.md`、`A-2.mark.md` は `docs/A-2.mark.md`、docs/parts/overview.mark.md の `../../files/prompt.txt` は `files/prompt.txt`）
       - 同じパスは 1 回だけ要求し、自分自身を指す取り込みでも要求を繰り返さない（`files/prompt.txt` と `docs/parts/overview.mark.md` への要求はそれぞれ 1 回）
       - 本文のマーカーの場所に files/prompt.txt・docs/parts/overview.mark.md・A-2 の「決め方」の本文が描かれ、入れ子の files/prompt.txt も描かれる
+      - 本文のファイルのパスは、項目の `body`（`.mindstella/` からのパス `../docs/A-1.mark.md`）を `.mindstella/` を基準に解決したワークスペースの直下からのパス `docs/A-1.mark.md` にして、マーカーの相対パスの基準にする
     test: test_normal_when_includes
   - name: 異常系（取り込み先を取得できない）
     summary: ワークスペースの外部を指すパスは要求せず、200 以外を受けたパスは includes に入れずに mdmark の記載の警告に任せる
