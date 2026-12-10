@@ -3,6 +3,7 @@
 # 使い方:
 #   {プラグインのフォルダ}/bin/mindstella {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]...
 #   {プラグインのフォルダ}/bin/mindstella server {status|stop|restart}
+#   {プラグインのフォルダ}/bin/mindstella server check [--contains {commit}] [--repo {フォルダ}]
 #   {プラグインのフォルダ}/bin/mindstella register {show|set|add-account|remove-account|remove} [オプション]
 # 環境変数:
 #   MINDSTELLA_VENV    常駐サーバーを動かす仮想環境のフォルダ（既定は ~/.mindmap/venv）
@@ -27,6 +28,7 @@ UNIT_NAME="mindstella.service"
 usage() {
   echo "使い方: $0 {ワークスペースのフォルダ} [--flow {配信元の ID}#{文書の ID}] [--mcp-config {ファイル}] [--plugin-dir {フォルダ}]..." >&2
   echo "        $0 server {status|stop|restart}" >&2
+  echo "        $0 server check [--contains {commit}] [--repo {フォルダ}]" >&2
   echo "        $0 register {show|set|add-account|remove-account|remove} [オプション]" >&2
   exit 2
 }
@@ -76,10 +78,19 @@ if [ "$1" = "register" ]; then
   exec python3 "$SCRIPTS_DIR/register.py" "$@"
 fi
 SERVER_COMMAND=""
+CHECK_ARGS=()
 if [ "$1" = "server" ]; then
-  [ "$#" -eq 2 ] || usage
+  [ "$#" -ge 2 ] || usage
   case "$2" in
-    status | stop | restart) SERVER_COMMAND="$2" ;;
+    status | stop | restart)
+      [ "$#" -eq 2 ] || usage
+      SERVER_COMMAND="$2"
+      ;;
+    check)
+      # 判定の引数（--contains・--repo）は、そのまま ensure_server.py --check に渡す
+      SERVER_COMMAND="check"
+      CHECK_ARGS=("${@:3}")
+      ;;
     *) usage ;;
   esac
 fi
@@ -121,8 +132,10 @@ if [ "$SERVER_COMMAND" = "status" ]; then
   exec "$PYTHON_PATH" "$SCRIPTS_DIR/launch.py" --server-status
 fi
 
-# 3. tmux と Claude Code
-command -v tmux >/dev/null 2>&1 || fail "tmux が見つかりません。tmux を入れてください"
+# 3. tmux と Claude Code（判定だけのときは tmux を確かめない）
+if [ "$SERVER_COMMAND" != "check" ]; then
+  command -v tmux >/dev/null 2>&1 || fail "tmux が見つかりません。tmux を入れてください"
+fi
 command -v claude >/dev/null 2>&1 || fail "claude が見つかりません。Claude Code を入れてください"
 
 # 4. プラグインのフォルダ: インストールした今の版のフォルダを引く
@@ -133,6 +146,11 @@ echo "[mindstella] プラグイン: $PLUGIN_DIR" >&2
 # 起動し直し: インストールした今の版のフォルダでユニットを書き直して起動し直す
 if [ "$SERVER_COMMAND" = "restart" ]; then
   exec python3 "$PLUGIN_DIR/skills/mindmap/scripts/ensure_server.py" --restart
+fi
+
+# 判定: インストールした今の版のコードで常駐サーバーが動いているかを判定し、終了コードをそのまま返す
+if [ "$SERVER_COMMAND" = "check" ]; then
+  exec python3 "$PLUGIN_DIR/skills/mindmap/scripts/ensure_server.py" --check ${CHECK_ARGS[@]+"${CHECK_ARGS[@]}"}
 fi
 
 # 5. 常駐サーバー: インストールした今の版の起動の確認で、落ちていれば起動する（案内は標準エラーに出る）
