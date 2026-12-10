@@ -228,6 +228,41 @@ scenarios:
       - 全体の検索の入力欄が「保存先の 決め方」で、改行と前後の空白を含まない
       - URL の search params の `q` が「保存先の 決め方」である
     test: test_normal_when_searched_from_multiline_selection
+  - name: 正常シナリオ（日本語を変換して入力する）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: タイトルに「保存先」を含む検討事項 D-2
+      - name: 配信
+        description: 記録を配っているサーバー
+      - name: 変換の入力
+        description: ブラウザの IME の変換を、変換中の文字「ほぞんさき」の入力と「保存先」への確定で発生させる
+        notes: 変換中の文字は 1 文字ずつ増やして入れる
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: Ctrl+K を押す
+        P-->>U: 全体の検索
+        U->>P: 「ほぞんさき」を変換中のまま 1 文字ずつ入れる
+        P-->>U: 変換中の文字が確定されずに残った入力欄
+        U->>P: 「保存先」に変換して確定する
+        P-->>U: 「保存先」の入力欄と D-2 の結果
+      ```
+
+      <!-- /map -->
+    expected:
+      - 変換中の間、入力欄の変換中の文字が確定されず、URL の search params の `q` が変わらない
+      - 確定した後、入力欄が「保存先」で、URL の search params の `q` が「保存先」になり、結果に D-2 がある
+      - 変換を使用せずに入れた文字は、今までどおり入れるたびに結果と URL に出る
+    test: test_normal_when_ime_composition
 lead: 利用者が、トップバーの全体の検索で全ての種類の項目を ID・タイトル・本文で探し、結果からその項目のタブと詳細を開き、検索の文字と一致した絞り込みの値の候補から、その画面の絞り込みをオンにする単一ユースケース。
 issue: 5
 primary_actor: 利用者

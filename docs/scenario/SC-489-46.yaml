@@ -1417,6 +1417,140 @@ scenarios:
       - 同じタブでページを再読み込みした後、D-1 は本文のタブを選んだ状態で、本文が送信した位置で出る
       - 再読み込みした後に関連のタブへ切り替えると、関連のタブが送信した位置で出る
     test: test_normal_when_tab_scroll_restored
+  - name: 正常シナリオ（取り込みのマーカーでつないだ資料を読む）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: ワークスペースの `files/` に、テキスト `files/prompt.txt`（5 行。3 行目に「三行目の指示」）と Markdown `files/section.md`（見出し `## 演出` の下に段落「演出の本文」、見出し `## 素材` の下に段落「素材の本文」）
+      - name: 記録
+        description: '資料 A-1。本文の Markdown は見出し `## プロンプト` の下に `<!-- include: {"path": "../files/prompt.txt"} -->`、見出し `## 演出` の下に `<!-- include: {"path": "../files/section.md", "heading": "演出"} -->`、見出し `## 指示` の下に `<!-- include: {"path": "../files/prompt.txt", "lines": {"from": 3, "to": 3}} -->` を持つ'
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 資料の画面で A-1 を押す
+        P->>SV: 取り込みのマーカーが指す files/prompt.txt・files/section.md を取得する
+        SV-->>P: ファイルの本文
+        P-->>U: マーカーの場所に取り込み先の本文を描いた A-1 の詳細パネル
+      ```
+
+      <!-- /map -->
+    expected:
+      - 見出し「プロンプト」の下に files/prompt.txt の 5 行がテキストとして出る
+      - 見出し「演出」の下に files/section.md の「演出」の見出しの中の段落「演出の本文」が出て、「素材の本文」は出ない
+      - 見出し「指示」の下に files/prompt.txt の 3 行目「三行目の指示」だけが出る
+      - 本文に記載の警告（「取り込み先が見つかりません」）が出ない
+      - 全画面表示でも同じ本文が出る
+    test: test_normal_when_includes_rendered
+    notes:
+      取り込み先の範囲: 取り込み先は、資料のファイルのフォルダからの相対パスで指すワークスペースの中のファイルだけ。本文はサーバーが配るワークスペースのファイルから取得する
+  - name: 異常シナリオ（取り込み先を取得できない）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 外部のファイル
+        description: ワークスペースのフォルダの 1 つ上のフォルダに `outside.txt`（本文「外部の本文」）
+      - name: 記録
+        description: '資料 A-1。本文の Markdown は `<!-- include: {"path": "../files/missing.txt"} -->`（無いファイル）と `<!-- include: {"path": "../../outside.txt"} -->`（ワークスペースの外部）を持つ'
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 資料の画面で A-1 を押す
+        P->>SV: files/missing.txt を取得する
+        SV-->>P: 404
+        P-->>U: 2 つのマーカーの場所に記載の警告を出した A-1 の詳細パネル
+      ```
+
+      <!-- /map -->
+    expected:
+      - 2 つのマーカーの場所に、mdmark の記載の警告（「取り込み先が見つかりません」）が出る
+      - 「外部の本文」は本文に出ない
+      - ワークスペースの外部を指すパスへの要求をブラウザが送信していない
+      - 本文のほかの部分と、ほかの項目の詳細パネルは今までどおり描かれる
+    test: test_error_when_include_target_unavailable
+  - name: 正常シナリオ（ファイルツリーを持つ資料を読む）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: '資料 A-1。本文の Markdown は言語 `tree` のコードブロック（`docs/` の下に `A-1.mark.md # 資料` と `files/` の 2 項目）と、言語 `mermaid` のコードブロック（`flowchart LR` の 2 ノード）を持つ'
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 資料の画面で A-1 を押す
+        P-->>U: mdmark のファイルツリーと Mermaid の図を描いた A-1 の詳細パネル
+        U->>P: ツリーのフォルダ docs/ を押す
+        P-->>U: docs/ の子を畳んだツリー
+      ```
+
+      <!-- /map -->
+    expected:
+      - ツリーの場所に mdmark のファイルツリー（`.mdmark-tree`）が出て、「この図は表示できませんでした。原文を表示します。」が出ない
+      - ツリーの項目「A-1.mark.md」の右に注釈「資料」が出る
+      - Mermaid のコードブロックは今までどおり図（SVG）で描かれる
+      - フォルダ docs/ を押すと子の項目が隠れ、もう一度押すと出る
+    test: test_normal_when_file_tree
+  - name: 正常シナリオ（右側の目次と重なる位置のボタンを押す）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立て、サーバーが配るプレビューを実際のブラウザで開く。描画のライブラリは CDN から読む）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 資料 A-1。本文の Markdown は見出し `##` を 10 個持ち、本文のスクロール領域の高さを超える長さにする
+      - name: 配信
+        description: 記録を配っているサーバー。表示の幅は 1280px
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 資料の画面で A-1 を押す
+        P-->>U: 本文の右側に目次を持つ A-1 の詳細パネル
+        U->>P: 本文を中ほどまでスクロールする
+        U->>P: 詳細パネルの下端のコメントの入力に文を入れ、「レビューに追加」を押す
+        P-->>U: レビュー中に追加したコメント
+      ```
+
+      <!-- /map -->
+    expected:
+      - スクロールの前後とも、右側の目次は詳細パネルの本文の列の中に出て、本文の列の外部に出ない
+      - 右側の目次は詳細パネルの下端のコメントの入力と「レビューに追加」のボタンに重ならない
+      - 「レビューに追加」を押すと、コメントがレビュー中に 1 件追加される
+      - 目次の項目を押すと、今までどおりその見出しまでスクロールされる
+    test: test_normal_when_side_toc_not_covering_buttons
 lead: 利用者が、詳細パネルで 1 件の項目の案・関係・本文を読み、関係する項目や本文の見出し・用語・項目の ID のリンクへ移り、全画面と図の拡大で読む単一ユースケース。
 issue: 5
 primary_actor: 利用者
