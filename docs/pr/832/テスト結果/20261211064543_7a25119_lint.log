@@ -1,0 +1,13 @@
+# lint（結合テスト作成の後）
+回したコードの commit: 7a25119
+
+$ ruff check plugins tests; ruff_status=$?; npm run typecheck && npm run lint && [ "$ruff_status" -eq 0 ]
+All checks passed!
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+

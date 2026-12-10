@@ -32,3 +32,6 @@ scope_out:
   - item: AI Monitor のテンプレート『PRドキュメント/反映作業スクリプト』へ、疎通確認で常駐サーバーが前提の commit を含むコードで動いているかを確認する決まりを追加すること
     reason: 別のリポジトリ（shuhei1101/ai-monitor）の変更で、中身はこの作業 PR で決定する確認の方法（引数・終了コード）を前提にする
     plan: to_file
+  - item: 起動のコマンドの結合テスト test_normal_when_another_account の fail の修正
+    reason: '#819 で入った .claude.json の確認にテストの準備が合っていない既存の不具合（develop でも fail する）で、今回の要望に含まれない'
+    plan: '#833'
