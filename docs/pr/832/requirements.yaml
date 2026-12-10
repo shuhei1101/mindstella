@@ -13,11 +13,15 @@ docs:
   - page: docs/guide/セットアップ手順-常駐サーバーを起動する.md
     new: false
     change: 常駐サーバーがインストールしたプラグインと同じコードで動いているかを、終了コードで確認する手順を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T21:20:31.660125+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 常駐サーバーのコードのバージョンを確認する引数・終了コードを、起動スクリプトの server のサブコマンドのセクションへ追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-10T21:20:31.660125+00:00'
 scope_out:
   - item: server restart の後に、待ち受けているサーバーが今のバージョンかを確認して成功・失敗を判定すること
     reason: 起動し直しの成功の判定は別の事象で、同じ内容の open の Issue がある

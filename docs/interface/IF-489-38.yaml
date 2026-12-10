@@ -466,7 +466,7 @@ constraints:
     notes: 起動のコマンドは `installPath` の `ensure_server.py` を `--restart` で呼ぶので、古いコードの常駐サーバーは、比べる値（`installPath` の末尾のフォルダ名）と同じフォルダのコードに替わる
   - item: 判定だけをする（--check）
     constraint: 待ち受けているかの判定と更新前のコードの判別方法は既定の呼び出しと同じ。起動も再起動もユニットのファイルの書き込みもしない。判定の順は、待ち受け（落ちている → ServerNotRunningError、別のプロセス → PortInUseError）→ 更新前のコード（OutdatedServerError）→ `--contains` の commit（CommitNotContainedError・CommitCheckError）。結果は標準出力へ出し、合格は終了コード 0、どの不合格も 1
-    notes: 反映作業の疎通確認が終了コードで止め、出力をそのまま `failed` の理由にする。依存の確認をしないので、仮想環境が無くても判定できる
+    notes: 反映作業の疎通確認が終了コードで止め、出力をそのまま `failed` の理由にする。依存の確認をしないので、仮想環境が無くても判定できる（`mindstella server check` 経由では、`installPath` を引くために依存の確認を通る。『起動のコマンド』）
   - item: commit を含むかの判定
     constraint: 動いているコードの commit は、`GET /_admin/status` の `plugin_root` の末尾のフォルダ名とする。`git -C {--repo} merge-base --is-ancestor {--contains} {動いているコードの commit}` の終了コードが 0 なら含む、1 なら含まない、それ以外は CommitCheckError にする
     notes: マーケットプレースから入れたプラグインのフォルダは commit の SHA の名前になる。ローカルのフォルダから入れたプラグインはバージョンの名前になり、CommitCheckError で判定できないことを示す
