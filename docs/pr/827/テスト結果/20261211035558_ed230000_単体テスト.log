@@ -1,0 +1,7 @@
+# 単体テスト（レビューの指摘の修正の後）
+回したコードの commit: ed230000（変えたのは body.css とストーリーで、Python は変えていない）
+
+## $ npx vitest run
+ Test Files  141 passed (141)
+      Tests  1028 passed (1028)
+exit=0
