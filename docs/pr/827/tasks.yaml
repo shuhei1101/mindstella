@@ -1,0 +1,82 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更が及ぶ設計書（SC-489-46・CMP-489-6・MOD-489-102 など）が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 取り込みは mdmark の mount の includes で描け（mdmark の src/render/includes.ts）、ほかの子も既存の仕組みの修正で、未検証の技術機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 単一ユースケースの連鎖（複合ユースケース『プレビューで記録を読み返す』）は変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 判定フローチャート『モック要否』で、既存の詳細パネル・本文の見え方の修正で画面の追加・削除と画面遷移の変更が無く、見た目の結果を Issue が定めている（取り込み先の本文をマーカーの場所に描く・目次を本文の列の外に浮かせない・ツリーを mdmark の描いたとおりに出す・変更を含むセクションは開く）ため、デザインスタイルの選定・画面一覧と画面遷移・モックを作らない
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 判定フローチャート『モック要否』で、画面の追加・削除と画面遷移の変更が無いため作らない
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+  - process: モック作成
+    status: skipped
+    reason: 判定フローチャート『モック要否』で、見た目の結果を Issue が定めていて作る人が決める余地が無いため作らない
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: データ設計
+    status: skipped
+    reason: ワークスペースの記録・ファイルの構造を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: 取り込み先の本文は既存のワークスペースのファイルの配信（files/ の配信）から取得し、サーバーの API・MCP のツール・URL の search params を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: 判定フローチャート『機能を呼ぶインターフェースの選び方』で、エージェントに指定する手順も新しい機能のインターフェースも増えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 判定フローチャート『精度評価をするか』で、LLM・意思決定モデルを使用するノードを変えないため精度評価をしない
+    updated_by: planner
+    updated_at: '2026-12-10T16:26:42.722439+00:00'
+  - process: 部品設計
+    status: todo
+  - process: 画面設計
+    status: todo
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo

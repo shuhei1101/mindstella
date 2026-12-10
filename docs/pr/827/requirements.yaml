@@ -1,0 +1,55 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 資料の取り込みのマーカーが指すワークスペースのファイルの本文をマーカーの場所に描画し（取り込み先が無いときは記載の警告）、ファイルツリーを mdmark の描いたとおりに出し、右側の目次を本文の列の外の縦の中ほどに浮かせず、変更のマーカーつきの表示でもセクションを折りたためるようにする（#817・#824・#818・#822）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-18.yaml
+    impact: changed
+    detail: 差分の表示で変更のマーカーつきで描いた資料でも、変更を含むセクションは開いた状態、含まないセクションは既定の開閉で折りたためる（#822）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: changed
+    detail: 全体の検索の欄で日本語を変換して入力でき、変換中は検索の文字を URL に残さない（#816。起きる欄は再現で特定する）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: changed
+    detail: 絞り込みのドロワーの「文字を含む」の欄で日本語を変換して入力でき、変換中は絞り込みの文字を URL に残さない（#816。起きる欄は再現で特定する）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-587-1.yaml
+    impact: following
+    detail: 資料に埋め込むワークスペースの files/ のファイルを、取り込みのマーカーでも本文として描画できることに追随する（#817）
+    depends_on:
+      - docs/scenario/SC-489-46.yaml
+  - kind: single
+    scenario: docs/scenario/SC-531-1.yaml
+    impact: run_only
+    detail: 取り込みの行を持つワークスペースで、本物の claude-balancer で借りたアカウントの MindStella のセッションが承認のダイアログで止まらずに起動し、取り込んだファイルの内容を参照できる（#821。シナリオの記述は変えず、反映作業で確認する）
+    depends_on: []
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 資料の取り込みのマーカーが指すワークスペースのファイルの本文がマーカーの場所に描画されることと、変更のマーカーつきの表示でもセクションを折りたためることを追記する
+    status: todo
+  - page: docs/library/LIB-489-13.yaml
+    new: false
+    change: プレビューが mdmark の mount に取り込み先の本文（includes）を指定することと、Mermaid で描く要素をプレビューが作る図の入れ物に絞り mdmark のファイルツリーには触れないことを、使用する範囲に追記する
+    status: todo
+  - page: frontend/src/shared/components/markdown-body.stories.tsx
+    new: false
+    change: 取り込みのマーカーを持つ本文・ファイルツリーを持つ本文・変更のマーカーつきで折りたためる本文のストーリーを追加する
+    status: todo
+scope_out:
+  - item: ワークスペースの外部を指す取り込みのマーカーのパスの本文の取得
+    reason: '#817 の要望はワークスペースの中のファイルの本文の描画で、外部のファイルを画面へ配信しない。外部を指すパスは取り込み先が無いときと同じく mdmark の記載の警告にする'
+    plan: none
+  - item: 見出しに別の名前を付けて取り込みで指す mdmark の機能（shuhei1101/mdmark#917）
+    reason: mdmark 側の機能で、この作業 PR はプレビューが includes を指定するところまでを持つ。#817 の反映作業（動画の資料 A-37 の置き換え）だけが mdmark#917 のマージを待つ
+    plan: shuhei1101/mdmark#917
+  - item: 原因が mdmark にあった場合の右側の目次の位置の mdmark 側の修正
+    reason: '#818 の終了の条件どおり、原因が mdmark にあると分かった時点で mdmark へ起票し、この作業 PR は MindStella の配置の修正までを持つ。原因が MindStella の配置・入れ物の CSS にあれば、この作業 PR で修正する'
+    plan: to_file
