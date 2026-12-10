@@ -70,9 +70,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T16:26:42.722439+00:00'
   - process: 部品設計
-    status: todo
+    status: done
+    note: CMP-489-6（includes の引数、fold を描いた結果の差分でも置く、右側の目次を本文の列の中に、状態 Includes・IncludeUnavailable・FileTree・DiffRenderedFolded・SideTocLongBody）・CMP-489-46（変換中は通知しない、状態 TextComposing）
+    updated_by: planner
+    updated_at: '2026-12-10T17:15:06.110683+00:00'
   - process: 画面設計
-    status: todo
+    status: done
+    note: SCR-489-32（本文の includes・fold・説明、本文の差分の開閉）・SCR-489-36（検索の言葉の変換中の扱い）
+    updated_by: planner
+    updated_at: '2026-12-10T17:15:06.110683+00:00'
   - process: モジュール構成設計
     status: todo
   - process: ドキュメント修正
