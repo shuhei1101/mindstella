@@ -81,8 +81,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T14:56:33.497357+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: docs/guide/コマンド.mark.md・docs/guide/ワークスペースの書式.mark.md・docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    updated_by: planner
+    updated_at: '2026-12-10T15:04:13.622261+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
