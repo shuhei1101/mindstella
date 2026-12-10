@@ -1265,7 +1265,7 @@ functions:
       1. `account` があれば `Path(account) / ".claude.json"`、無ければ `Path.home() / ".claude.json"` を場所にする
       2. 場所にファイルが無ければ（リンク先の無いシンボリックリンクを含む）、`ApiError`（502、`stage: trust`、`detail` に「{場所} がありません。」と、`account` があれば「`CLAUDE_CONFIG_DIR={account} claude` を起動して初期設定を済ませてから、もう一度起動してください」、無ければ「`claude` を起動して…」）
       3. 場所の隣の `.claude.json.lock` フォルダを `mkdir` で作ってロックを取る。既にあれば、更新時刻が `TRUST_LOCK_STALE_SEC` より前なら削除して再作成し、`TRUST_LOCK_STALE_SEC` 以内なら `TRUST_LOCK_POLL_SEC` おきに再作成する。`TRUST_LOCK_WAIT_SEC` を過ぎたら `ApiError`（502、`stage: trust`、`detail` に場所と「ロックを取れません」）
-      4. 場所の実体（`resolve()`）を JSON として参照し、`projects.{str(folder)}` の `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` を `true` にする（行が無ければ作る）。`OSError`・`json.JSONDecodeError`・最上位か `projects` がオブジェクトでないときは `ApiError`（502、`stage: trust`、`detail` に場所と理由）。3 つとも既に `true` なら書き換えない
+      4. 場所の実体（`resolve()`）を JSON として参照し、`projects.{str(folder.resolve())}`（Claude Code がキーにする、シンボリックリンクを解決した作業ディレクトリ） の `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` を `true` にする（行が無ければ作る）。`OSError`・`json.JSONDecodeError`・最上位か `projects` がオブジェクトでないときは `ApiError`（502、`stage: trust`、`detail` に場所と理由）。3 つとも既に `true` なら書き換えない
       5. ほかのキーと非 ASCII の文字をそのまま残して、実体と同じフォルダの一時ファイルへ記載し、`os.replace` で実体へ差し替える。`OSError` のときは一時ファイルを削除して `ApiError`（502、`stage: trust`）
       6. 抜けるときにロックのフォルダを削除する（既に無ければ削除できたものとして扱う）
     exceptions:
@@ -1317,6 +1317,12 @@ functions:
         mock: '`time.monotonic`・`time.sleep`'
         expected: '`ApiError`（502、`stage: trust`、`detail` に「ロックを取れません」）。`.claude.json` が呼ぶ前と同じで、`.claude.json.lock` が残っている'
         exception: ロックを取れない
+      - name: test_update_folder_trust_symlinked_folder
+        case: 正常
+        summary: シンボリックリンクを含むフォルダは解決したパスをキーにする
+        condition: '`folder` が別のフォルダへのシンボリックリンクを途中に含むパス'
+        mock: なし
+        expected: '`projects` に `folder.resolve()` の文字列の行があり 3 つのキーが `true` で、リンクを含むパスの行が無い'
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの

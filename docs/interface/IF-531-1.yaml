@@ -88,6 +88,9 @@ status_codes:
   - code: '502'
     condition: project-index へつながらない、または配信元の行の追加・変更がエラーを返した
     notes: この依頼で作った記録と状態のフォルダの記録を削除する（記録が既にあって開いたときは記録を削除しない）。`stage` は `source`
+  - code: '500'
+    condition: CLAUDE.md への取り込みの行の書き込み（一時ファイルへの記載・差し替え）が失敗した
+    notes: 作った記録・配信元の行・ID の一覧は残す。`stage` は `claude_md_imports`。`detail` に CLAUDE.md のパスと理由と、同じ指定でもう一度作成を呼べば取り込みの行を追加できる案内
 error_format: 本文は `application/problem+json`（RFC 9457 の `type`・`title`・`status`・`detail`）。`detail` は日本語。失敗した段階は拡張のメンバー `stage` に入れる
 constraints:
   - item: 受ける Host
