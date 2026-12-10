@@ -83,7 +83,7 @@ status_codes:
     condition: 記録のバージョンがプラグインのバージョンより新しい、配信元の行が指す別のフォルダに同じ ID の記録がある、または記録が無いフォルダの直下に `docs/` か `files/` が既にある
     notes: 何も書かない。記録のバージョンが新しいときは `stage` が `version` で、`detail` にワークスペースとプラグインのバージョンと、プラグインを更新する案内。同じ ID の記録が別のフォルダにあるときは `stage` が `duplicate` で、`detail` にそのフォルダのパス。直下に `docs/` か `files/` があるときは `stage` が `root_folder` で、`detail` に既にあるフォルダの名前と、改名してから再作成する案内
   - code: '422'
-    condition: '`mcp_config`・`plugin_dirs` が読めない、`claude_md_imports` の要素が指すファイルが無い、`flow` の文書を参照できない（文書が無い・配信元の `scope.read` にフォルダが含まれない）、または『記録の形式の移行』が手順の途中で失敗した'
+    condition: '`mcp_config`・`plugin_dirs` が読めない、`claude_md_imports` の要素が指すファイルが無いか、`claude_md_imports` を指定したのに直下の `CLAUDE.md` が UTF-8 のファイルとして参照できない、`flow` の文書を参照できない（文書が無い・配信元の `scope.read` にフォルダが含まれない）、または『記録の形式の移行』が手順の途中で失敗した'
     notes: 何も書かない。`stage` は `mcp_config`・`plugin_dirs`・`claude_md_imports`・`flow`・`migration` のどれか。`detail` に読めない値と理由（`migration` は失敗したバージョン・手順・理由。記録はコピーから戻し、配信しない）
   - code: '502'
     condition: project-index へつながらない、または配信元の行の追加・変更がエラーを返した
@@ -94,7 +94,7 @@ constraints:
     constraint: '`Host` が `127.0.0.1:{ポート}`・`localhost:{ポート}` でない要求（`MINDSTELLA_ALLOWED_HOSTS` のホスト名を含む）は 403。`Origin` があるときは同じ 2 つのどちらかでなければ 403（D-304・D-340）'
     decided_by: NFR-489-1#requirements[待ち受けの範囲]
   - item: 確認する順
-    constraint: '`Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → `claude_md_imports` の指すファイル → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）→ 書き込み → 配信元の行 → ID の一覧 → CLAUDE.md への取り込みの行。どこかで止まったら、それより後は何もしない'
+    constraint: '`Host`・`Origin` → 本文 → 許可するフォルダ → `mcp_config` → `plugin_dirs` → `claude_md_imports` の指すファイルと直下の `CLAUDE.md` → 既に開いているか → 記録の形式の移行（記録があるときだけ）→ `flow` の参照（記録が無いときだけ）→ 直下の `docs/`・`files/`（記録が無いときだけ）→ 書き込み → 配信元の行 → ID の一覧 → CLAUDE.md への取り込みの行。どこかで止まったら、それより後は何もしない'
   - item: 既定の設定
     constraint: '記録が無いフォルダの `config.yaml` は、`id`（ワークスペースの ID）・`flow`（渡したときだけ）・`summary`（フォルダ名）にする。題名・概要は、作った後に『設定の更新』で書く（ER 図『ワークスペース』の `config.yaml`）'
     notes: 設定のスキーマが `summary` に 1 文字以上を求めるため、空にできない
@@ -170,6 +170,7 @@ flows:
       - '`url` を開くと、そのワークスペースの画面が返る'
       - project-index に配信元 `mindstella-agent-flows` の行（`config` がプラグインの `agent-flows/project-index.yaml`、`scope.read` が許可するフォルダとその下、`scope.write` なし）を、ワークスペースの行の後に追加する
       - project-index の Mock が受けた行の追加の本文の `expectedVersion` が、`GET /settings/sources` が返した `version` である
+      - 直下に `CLAUDE.md` が無い
     test: test_normal
   - name: 正常系（記録が既にある）
     summary: 残っている記録を開き、状態のフォルダに記録が無いので今回の指定を記録する

@@ -175,14 +175,14 @@ functions:
     usecase: 外部のアプリから起動する
     scope: public
     summary: IF-531-1 の確かめる順で、記録を作るか開き、配信元の行と ID の一覧を揃える
-    description: '記録は既存の `commands.run_init` に既定の設定（`id`・`flow`・`summary` にフォルダ名）を渡して書く。記録があるフォルダは、開く前に『記録の形式の移行』の `migrator.migrate` を `workspace_lock`（`require=require_migratable`）の中で呼ぶ。移し替えたら、報告の `provisional`・`not_carried` を『前回参照した時点』の `save_migration_report` で状態のフォルダに残し、応答の `migration` にも入れ、同じ鍵の中で『変更の検知』の `rebase_snapshot` を呼び、前回の中身を再作成する（移し替えの書き換えを変更として記録しない）。フォルダごとの鍵とワークスペースごとの鍵を取ってから書き、ID の一覧は `state.add_id` が全体の鍵で書く。配信元の登録の失敗で巻き戻すときは、作成の前に直下の `README.md` が無かったら書いた `README.md` も削除する。巻き戻しで、記録・`launch.json` の削除自体が失敗したら `logger.exception` で `mindstella.workspace.rollback_failed` を書き、502 は返す（`detail` に残ったものを追加する）。配信元の行は、`GET /settings/sources` に行が無いときだけ追加し、行があれば追加の依頼を送信しない。配信元の行を追加した後に、配信元 `mindstella-agent-flows` の行が無ければ追加する（`ensure_agent_flows_source`）。行があり、`workspace_folder` が今回のフォルダでないときは、そのフォルダに `.mindstella/config.yaml` があり、その `id` が同じ ID（記録が残っている）なら（記録が無いときにフォルダから振る `workspace_id_of` は使わない） `ApiError`（409、`stage: duplicate`、`detail` にそのフォルダ）、無ければ `project_index.patch_source` で `config`・`scope`（クローズ済みなら `outside_read: true` も）を今回のフォルダの値へ変更する。変更が `ProjectIndexError` のときは 502（`stage: source`）で、記録は削除しない（記録はこの依頼で作っていない）。記録の設定は書き換えない。移し替えの結果の `source_files` が 1 件以上で、配信元の行の追加・変更（`add_source`・`patch_source`）を送信しなかったときは、`project_index.reload_sources` で全ての配信元を読み直させる（`ProjectIndexError` は 502、`stage: source`。記録は削除しない）。そのために、配信元の行を揃える内部の処理は、結果に加えて行を送信したかを返す。移し替えを呼ぶ内部の処理は、応答の `migration`（手順が無ければ `null`）とは別に、移し替えの結果の `source_files` を返す'
-    side_effects: '`.mindstella/` と `README.md`・`launch.json`・`workspaces.yaml` を書き、project-index へ行を送信する'
+    description: '記録は既存の `commands.run_init` に既定の設定（`id`・`flow`・`summary` にフォルダ名）を渡して書く。記録があるフォルダは、開く前に『記録の形式の移行』の `migrator.migrate` を `workspace_lock`（`require=require_migratable`）の中で呼ぶ。移し替えたら、報告の `provisional`・`not_carried` を『前回参照した時点』の `save_migration_report` で状態のフォルダに残し、応答の `migration` にも入れ、同じ鍵の中で『変更の検知』の `rebase_snapshot` を呼び、前回の中身を再作成する（移し替えの書き換えを変更として記録しない）。フォルダごとの鍵とワークスペースごとの鍵を取ってから書き、ID の一覧は `state.add_id` が全体の鍵で書く。配信元の登録の失敗で巻き戻すときは、作成の前に直下の `README.md` が無かったら書いた `README.md` も削除する。巻き戻しで、記録・`launch.json` の削除自体が失敗したら `logger.exception` で `mindstella.workspace.rollback_failed` を書き、502 は返す（`detail` に残ったものを追加する）。配信元の行は、`GET /settings/sources` に行が無いときだけ追加し、行があれば追加の依頼を送信しない。配信元の行を追加した後に、配信元 `mindstella-agent-flows` の行が無ければ追加する（`ensure_agent_flows_source`）。行があり、`workspace_folder` が今回のフォルダでないときは、そのフォルダに `.mindstella/config.yaml` があり、その `id` が同じ ID（記録が残っている）なら（記録が無いときにフォルダから振る `workspace_id_of` は使わない） `ApiError`（409、`stage: duplicate`、`detail` にそのフォルダ）、無ければ `project_index.patch_source` で `config`・`scope`（クローズ済みなら `outside_read: true` も）を今回のフォルダの値へ変更する。変更が `ProjectIndexError` のときは 502（`stage: source`）で、記録は削除しない（記録はこの依頼で作っていない）。記録の設定は書き換えない。移し替えの結果の `source_files` が 1 件以上で、配信元の行の追加・変更（`add_source`・`patch_source`）を送信しなかったときは、`project_index.reload_sources` で全ての配信元を読み直させる（`ProjectIndexError` は 502、`stage: source`。記録は削除しない）。そのために、配信元の行を揃える内部の処理は、結果に加えて行を送信したかを返す。移し替えを呼ぶ内部の処理は、応答の `migration`（手順が無ければ `null`）とは別に、移し替えの結果の `source_files` を返す。本文を取り出す内部の処理は `claude_md_imports`（省略は `[]`）も取り出し、文字列の並びでないか `/` でも `~/` でも始まらない要素を持てば `ApiError`（400、`stage: claude_md_imports`、`detail` に受けたパスと理由）を送出する。`validate_options` の後に `check_claude_md_imports` を呼ぶ。`claude_md_imports` が 1 件以上なら、`state.add_id` の後（`already_open` は既に開いていると分かった後）に、ワークスペースごとの鍵の中で `local_rule.update_local_rule_imports` を呼ぶ（`result` によらない）'
+    side_effects: '`.mindstella/` と `README.md`・`launch.json`・`workspaces.yaml`・直下の `CLAUDE.md` を書き、project-index へ行を送信する'
     args:
       - name: request
         type: dict
         required: true
         passing: positional
-        description: 本文（`folder`・`flow`・`mcp_config`・`plugin_dirs`）
+        description: 本文（`folder`・`flow`・`mcp_config`・`plugin_dirs`・`claude_md_imports`）
       - name: ctx
         type: ServerContext
         required: true
@@ -193,7 +193,7 @@ functions:
       description: ステータス（201 か 200）と応答（`id`・`url`・`result`・`launch_options_recorded`・`migration`）
     exceptions:
       - name: ApiError
-        condition: '400・403・409（`stage: version`。`WorkspaceNewerError`。`stage: root_folder`。`run_init` の `RootFolderExistsError`）・422（`stage: migration` は `StepFailedError`・`SchemaMismatchError`）・502'
+        condition: '400（`stage: claude_md_imports` を含む）・403・409（`stage: version`。`WorkspaceNewerError`。`stage: root_folder`。`run_init` の `RootFolderExistsError`）・422（`stage: claude_md_imports` は `check_claude_md_imports`。`stage: migration` は `StepFailedError`・`SchemaMismatchError`）・502'
     unit_tests:
       - name: test_create_workspace
         case: 正常
@@ -311,6 +311,31 @@ functions:
         condition: '`parametrize`: 許可するフォルダの下で `docs/memo.md` だけを持つフォルダ / `files/memo.png` だけを持つフォルダ'
         mock: '`project_index.add_source`・`check_flow`'
         expected: 'どちらも `ApiError`（409、`stage: root_folder`、`detail` にあるフォルダの名前）。`.mindstella/`・直下の `README.md`・`launch.json` が無く、`add_source` が呼ばれず、`ids` に無い'
+      - name: test_create_workspace_claude_md_imports
+        case: 正常
+        summary: 作成の後に CLAUDE.md へ取り込みの行を記載する
+        condition: 記録の無いフォルダで、`claude_md_imports` に 2 つのファイルのパスを渡す
+        mock: '`project_index.add_source`・`check_flow`・配信の URL'
+        expected: '`(201, {result: created})`。直下の CLAUDE.md が指定の順の 2 行の `@{パス}` だけを持つ'
+      - name: test_create_workspace_claude_md_imports_already_open
+        case: 正常
+        summary: 既に開いていても無い行だけを先頭へ追加する
+        condition: test_create_workspace_already_open と同じで、直下の CLAUDE.md が 1 つ目のパスの行と本文を持つ
+        mock: 同上
+        expected: '`(200, {result: already_open})`。CLAUDE.md の先頭が 2 つ目のパスの行で、後ろが呼ぶ前と同じ。`launch.json` は変わらない'
+      - name: test_create_workspace_without_claude_md_imports
+        case: 正常
+        summary: 省略と空の並びでは CLAUDE.md に触れない
+        condition: '`parametrize`: `claude_md_imports` を省く / `[]`。記録の無いフォルダ / 直下に CLAUDE.md を持つ既に開いたフォルダ'
+        mock: 同上
+        expected: 記録の無いフォルダには CLAUDE.md が無く、既にある CLAUDE.md は呼ぶ前と同じ
+      - name: test_create_workspace_claude_md_imports_invalid
+        case: 異常
+        summary: 受けられない指定は 400、無いファイルは 422 で何も書かない
+        condition: '`parametrize`: `"/a.md"`（並びでない）/ `["a.md"]`（相対パス）/ `[1]` は 400、`["/無いファイル.md"]` は 422'
+        mock: '`project_index.add_source`'
+        expected: '`ApiError`（400 か 422、`stage: claude_md_imports`、`detail` に受けたパス）。`.mindstella/`・CLAUDE.md・`launch.json` が無く、`add_source` が呼ばれず、`ids` に無い'
+        exception: 受けられない指定
   - name: close_workspace
     title: ワークスペースをクローズにする
     kind: 関数
@@ -819,6 +844,47 @@ functions:
         condition: '`state.write_launch` が `OSError` で、戻しの `save_settings` も `OSError`'
         mock: '`project_index.get_settings`・`state.write_launch`・`settings_update.save_settings`・`caplog`'
         expected: '`ApiError`（500・`stage: write`）、`caplog` の `mindstella.workspace.update_failed` の戻したかが偽'
+  - name: check_claude_md_imports
+    title: 取り込むファイルの確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: '`claude_md_imports` の各パスが指すファイルがあるかと、指定があるときに直下の CLAUDE.md を参照できるかを確認する'
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: imports
+        type: list[str]
+        required: true
+        passing: positional
+        description: 本文の `claude_md_imports`（形式は確認済み）
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `imports` が空なら何もしない
+      2. 各パスを `os.path.expanduser` で展開し、ファイルでなければ `ApiError`（422、`stage: claude_md_imports`、`detail` に受けたパスと「ファイルがありません」）
+      3. `local_rule.read_local_rule(folder)` を呼び、`LocalRuleUnreadableError` なら `ApiError`（422、`stage: claude_md_imports`、`detail` に例外のメッセージ）
+    exceptions:
+      - name: ApiError
+        condition: '422（`stage: claude_md_imports`）'
+    unit_tests:
+      - name: test_check_claude_md_imports
+        case: 正常
+        summary: ファイルがあれば何もしない
+        condition: '`HOME` の下のファイルを `~/` で、別のファイルを絶対パスで渡す。直下に CLAUDE.md が無い / 参照できる CLAUDE.md がある'
+        mock: なし
+        expected: 例外が出ない
+      - name: test_check_claude_md_imports_error
+        case: 異常
+        summary: 無いファイルと参照できない CLAUDE.md は 422
+        condition: '`parametrize`: 無いファイルのパス / フォルダのパス / 参照できるファイルと、UTF-8 でない CLAUDE.md'
+        mock: なし
+        expected: '`ApiError`（422、`stage: claude_md_imports`）'
 notes:
   ServerContext: 状態のフォルダ・project-index のポート・`WorkspaceLocks`・配信（`serve.PreviewRegistry`）・プラグインのフォルダを持つ、入口（`server.py`）が作って渡す値。モジュール構成『エントリーポイント』の `ServerContext`
   ログ: |

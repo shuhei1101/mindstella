@@ -93,6 +93,24 @@ constants:
     usecase: ワークスペースとMindStella のセッションの状態を取得する
     summary: インターフェース定義『画面の MindStella のセッションの状態』の `warnings` の値。project-index へつながらず、クローズしたかを判定できなかった
     value: '"source_unreachable"'
+  - name: TRUST_LOCK_STALE_SEC
+    title: ロックを取り残しとみなす秒数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    summary: '`.claude.json.lock` フォルダの更新時刻がこの秒数より前なら取り残しとみなして削除する'
+    value: 10（claude-balancer の `CLAUDE_JSON_LOCK_STALE_SEC` と同じ）
+  - name: TRUST_LOCK_WAIT_SEC
+    title: ロックを待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    summary: 取り残しでない `.claude.json.lock` フォルダが消えるのを待つ秒数
+    value: 2（claude-balancer の `CLAUDE_JSON_LOCK_WAIT_SEC` と同じ）
+  - name: TRUST_LOCK_POLL_SEC
+    title: ロックを取り直す間隔
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    summary: '`.claude.json.lock` フォルダを再作成する間隔'
+    value: 0.05（claude-balancer の `CLAUDE_JSON_LOCK_RETRY_INTERVAL_SEC` と同じ）
 functions:
   - name: new_session_id
     title: MindStella のセッションの ID を振る
@@ -279,7 +297,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/sessions.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。既存の `session.json` から `resume_id_for` で引き継ぐ会話を決め、依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
+    summary: IF-531-2 の順で、残ったセッションを閉じてペインを作り、`remain-on-exit` を立ててからコマンドを動かし、SessionStart の登録かペインの終わりを待つ（ペインが終わったと分かった直後は終了コード `#{pane_dead_status}` もシグナル `#{pane_dead_signal}` もまだ入っていないことがあるため、両方が空の間は待ちの上限まで確認し直す。片方が空になるため、`display-message` の書式は `#{pane_dead}:#{pane_dead_status}:#{pane_dead_signal}` で `:` で区切る。シグナルが入っていれば待たずに本文にシグナルの番号を入れた `launch`、終了コードなら終了コードで `account`・`launch` を分ける）。既存の `session.json` から `resume_id_for` で引き継ぐ会話を決め、依頼の `claude_config_dir` があれば `_expand_account` した値を `state.set_specified_account` で `account.json` に記録し、無ければ `state.read_specified_account` の値を使用して、その値を `session.json` の `specified_account` に記録する（`build_command` の `--account` もこの値）、`build_env` に `ctx.home.balancer_url` を渡し、`launch.json` が無ければ指定なしで起動して応答の `warnings` に `LAUNCH_RECORD_MISSING` を入れる。`PATH` に `claude-balancer` が無ければ（`shutil.which`）、残ったセッションを閉じてペインを作る前に、`specified_account` とワークスペースのフォルダで `update_folder_trust` を呼ぶ（`ApiError` はそのまま送出し、`session.json` を作らない）。既存の MindStella のセッションの生死の判定は `is_alive` に `on_crashed`（`notify_stopped` を `crashed` で呼ぶ）を渡す
     description: ワークスペースごとの鍵を、クローズ済みかの確かめから状態を書くまで持つ（準備を待つ間も）。`session.json` の読み書きは `state.update_session` の鍵を使う。ウィンドウ・ペインを指す tmux の `-t` は `={ワークスペースの ID}:`（末尾の `:` が無いとペインに当たらない）。最初の入力は SessionStart のフックが登録したペインへ貼る。409 の `pane` は 201 と同じ `{ワークスペースの ID}:0.0`
     side_effects: tmux のセッションを作り、`session.json` を書く。失敗のときはペインを閉じて `session.json` を削除する
     args:
@@ -303,7 +321,7 @@ functions:
       description: '`(201, {session, pane, url, account})`。`account` は SessionStart のフックが `session.json` に入れた `claude_config_dir`'
     exceptions:
       - name: ApiError
-        condition: 404・409・502・503・504
+        condition: '404・409・502（`stage: trust` は `update_folder_trust`）・503・504'
     unit_tests:
       - name: test_create_session
         case: 正常
@@ -377,6 +395,25 @@ functions:
         condition: ペインの状態が `1::9`
         mock: tmux・時計
         expected: 502 `launch` で、本文に `シグナル 9`、時計が進まない
+      - name: test_create_session_trusts_without_balancer
+        case: 正常
+        summary: claude-balancer が無ければペインを作る前に信頼を記録する
+        condition: '`shutil.which` が `claude-balancer` に `None`、`claude_config_dir` が `/c`。`TmuxRunner` の偽で SessionStart を登録する'
+        mock: '`shutil.which`・`update_folder_trust`・`TmuxRunner`・`time.monotonic`・`time.sleep`'
+        expected: '`(201, ...)`。`update_folder_trust` が `("/c", ワークスペースのフォルダ)` で `new-session` より前に 1 回呼ばれる'
+      - name: test_create_session_skips_trust_with_balancer
+        case: 正常
+        summary: claude-balancer があれば信頼を記録しない
+        condition: '`shutil.which` が `claude-balancer` のパスを返却する'
+        mock: '`shutil.which`・`update_folder_trust`・`TmuxRunner`・`time.monotonic`・`time.sleep`'
+        expected: '`(201, ...)`。`update_folder_trust` が呼ばれない'
+      - name: test_create_session_trust_failed
+        case: 異常
+        summary: 信頼を記録できなければペインを作らずに 502
+        condition: '`shutil.which` が `None`、`update_folder_trust` が `ApiError`（502、`stage: trust`）'
+        mock: '`shutil.which`・`update_folder_trust`・`TmuxRunner`'
+        expected: '`ApiError`（502、`stage: trust`）。`TmuxRunner` が `new-session`・`respawn-pane` を受けておらず、`session.json` が無い'
+        exception: 信頼を記録できない
   - name: list_sessions
     title: MindStella のセッションの一覧
     kind: 関数
@@ -1201,6 +1238,85 @@ functions:
         condition: '`pending` が `changed: [D-1]`。`run_commit` が `WriteFailedError` を送出する。`reason="response_end"`'
         mock: '`workspaces.find_workspace_row`・`commands.run_commit`'
         expected: 例外を送出せず、`WARNING` のログが 1 件
+  - name: update_folder_trust
+    title: 作業フォルダの信頼と取り込みの承認を記録する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: claude-balancer が無い端末で、起動するアカウントの `.claude.json` の `projects.{フォルダ}` の 3 つのキーを `true` にする
+    description: ロックの取り方と、シンボリックリンクの扱いは claude-balancer の [作業フォルダの信頼設定](id:MOD-275-37#functions[mark_project_trusted]) と同じにする。claude-balancer と違い、`.claude.json` が無いときもロックを取る前に 502 にする
+    side_effects: '`.claude.json` の実体を差し替える。`.claude.json.lock` フォルダを作って削除する'
+    args:
+      - name: account
+        type: str | None
+        required: true
+        passing: positional
+        description: 起動するアカウントの設定のフォルダ（`session.json` の `specified_account`）。`None` は利用者の既定
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダの絶対パス
+    returns:
+      type: None
+      description: なし
+    process: |-
+      1. `account` があれば `Path(account) / ".claude.json"`、無ければ `Path.home() / ".claude.json"` を場所にする
+      2. 場所にファイルが無ければ（リンク先の無いシンボリックリンクを含む）、`ApiError`（502、`stage: trust`、`detail` に「{場所} がありません。」と、`account` があれば「`CLAUDE_CONFIG_DIR={account} claude` を起動して初期設定を済ませてから、もう一度起動してください」、無ければ「`claude` を起動して…」）
+      3. 場所の隣の `.claude.json.lock` フォルダを `mkdir` で作ってロックを取る。既にあれば、更新時刻が `TRUST_LOCK_STALE_SEC` より前なら削除して再作成し、`TRUST_LOCK_STALE_SEC` 以内なら `TRUST_LOCK_POLL_SEC` おきに再作成する。`TRUST_LOCK_WAIT_SEC` を過ぎたら `ApiError`（502、`stage: trust`、`detail` に場所と「ロックを取れません」）
+      4. 場所の実体（`resolve()`）を JSON として参照し、`projects.{str(folder)}` の `hasTrustDialogAccepted`・`hasClaudeMdExternalIncludesApproved`・`hasClaudeMdExternalIncludesWarningShown` を `true` にする（行が無ければ作る）。`OSError`・`json.JSONDecodeError`・最上位か `projects` がオブジェクトでないときは `ApiError`（502、`stage: trust`、`detail` に場所と理由）。3 つとも既に `true` なら書き換えない
+      5. ほかのキーと非 ASCII の文字をそのまま残して、実体と同じフォルダの一時ファイルへ記載し、`os.replace` で実体へ差し替える。`OSError` のときは一時ファイルを削除して `ApiError`（502、`stage: trust`）
+      6. 抜けるときにロックのフォルダを削除する（既に無ければ削除できたものとして扱う）
+    exceptions:
+      - name: ApiError
+        condition: '502（`stage: trust`）'
+    unit_tests:
+      - name: test_update_folder_trust
+        case: 正常
+        summary: 3 つのキーを true にし、ほかのキーと行を残す
+        condition: '`{account}/.claude.json` が最上位の `numStartups`、ほかのフォルダの行、ワークスペースの行（`allowedTools` と日本語の値）を持つ'
+        mock: なし
+        expected: ワークスペースの行の 3 つのキーが `true` で、`allowedTools`・ほかの行・`numStartups`・日本語の値が呼ぶ前と同じ。`.claude.json.lock` が無い
+      - name: test_update_folder_trust_default_account
+        case: 正常
+        summary: アカウントが無ければ ~/.claude.json に記録する
+        condition: '`HOME` を一時フォルダにし、そこに `.claude.json` を配置して `account` を `None` にする'
+        mock: なし
+        expected: '`{HOME}/.claude.json` のワークスペースの行の 3 つのキーが `true`'
+      - name: test_update_folder_trust_symlink
+        case: 正常
+        summary: シンボリックリンクはリンク先を差し替え、リンクを残す
+        condition: '`{account}/.claude.json` が別のフォルダのファイルへのシンボリックリンク'
+        mock: なし
+        expected: '`{account}/.claude.json` がシンボリックリンクのままで、リンク先のファイルの 3 つのキーが `true`'
+      - name: test_update_folder_trust_stale_lock
+        case: 正常
+        summary: 取り残しのロックは削除して記録する
+        condition: 更新時刻が 11 秒前の `.claude.json.lock` フォルダがある
+        mock: なし
+        expected: 3 つのキーが `true` で、`.claude.json.lock` が無い
+      - name: test_update_folder_trust_missing
+        case: 異常
+        summary: .claude.json が無ければ作らずに 502
+        condition: '`parametrize`: `.claude.json` が無い / リンク先の無いシンボリックリンク'
+        mock: なし
+        expected: '`ApiError`（502、`stage: trust`、`detail` に場所と `CLAUDE_CONFIG_DIR={account} claude`）。`.claude.json` と `.claude.json.lock` が作られていない'
+        exception: ファイルが無い
+      - name: test_update_folder_trust_unreadable
+        case: 異常
+        summary: JSON として参照できなければ 502 で書き換えない
+        condition: '`parametrize`: 壊れた JSON / 最上位が並び / `projects` が文字列'
+        mock: なし
+        expected: '`ApiError`（502、`stage: trust`）。`.claude.json` が呼ぶ前と同じで、`.claude.json.lock` が無い'
+        exception: 参照できない
+      - name: test_update_folder_trust_lock_busy
+        case: 異常
+        summary: 取り残しでないロックが消えなければ待ちの上限で 502
+        condition: 更新時刻が今の `.claude.json.lock` フォルダがある
+        mock: '`time.monotonic`・`time.sleep`'
+        expected: '`ApiError`（502、`stage: trust`、`detail` に「ロックを取れません」）。`.claude.json` が呼ぶ前と同じで、`.claude.json.lock` が残っている'
+        exception: ロックを取れない
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの
