@@ -29,4 +29,23 @@ describe("DomHost", () => {
     expect([...host.childNodes]).toEqual([after]);
     expect(destroy).toHaveBeenCalledTimes(1);
   });
+
+  // create に入れ物を指定する（正常系）
+  test("dom_host_when_host_passed", () => {
+    // 準備
+    const received: unknown[] = [];
+    // 実行
+    const { container } = render(
+      <DomHost
+        create={(host: HTMLElement) => {
+          received.push(host);
+          return { node: null };
+        }}
+      />,
+    );
+    // 検証
+    const host = container.firstElementChild;
+    expect(received).toEqual([host]);
+    expect((received[0] as HTMLElement).isConnected).toBe(true);
+  });
 });

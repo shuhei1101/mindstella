@@ -28,6 +28,27 @@ describe("SearchDialog", () => {
     expect(screen.getByText("ID・タイトル・本文で、すべての項目を検索します。")).toBeInTheDocument();
   });
 
+  // 変換中は検索の言葉を通知せず、入力欄の文字を query で上書きしない（正常系）
+  test("search_dialog_when_composing", () => {
+    // 準備
+    const onQueryChange = vi.fn();
+    const { rerender } = render(<SearchDialog {...props({ onQueryChange })} />);
+    const input = screen.getByRole("textbox", { name: "検索キーワード" });
+    // 実行（変換中の入力と、変換中の親の再描画）
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: "ほ" }, isComposing: true });
+    fireEvent.input(input, { target: { value: "ほぞ" }, isComposing: true });
+    rerender(<SearchDialog {...props({ onQueryChange, query: "" })} />);
+    // 検証
+    expect(onQueryChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue("ほぞ");
+    // 実行（確定）
+    fireEvent.input(input, { target: { value: "保存先" }, isComposing: true });
+    fireEvent.compositionEnd(input, { data: "保存先" });
+    // 検証
+    expect(onQueryChange.mock.calls).toEqual([["保存先"]]);
+  });
+
   // 段階ごとの見出しで並べる（正常系）
   test("search_dialog_when_tiers", () => {
     // 実行
