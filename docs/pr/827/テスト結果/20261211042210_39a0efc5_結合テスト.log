@@ -1,0 +1,21 @@
+# 結合テスト（TL-3・TL-4）
+回したコードの commit: 39a0efc5。実行する結合テストは `プレビュー.mark.md` の結合テストの実行範囲の表のとおり
+
+## $ TL-3 python -m pytest tests/integration/server/test_text_serve.py tests/integration/server/test_events.py -p no:cacheprovider
+..................                                                       [100%]
+18 passed in 147.63s (0:02:27)
+exit=0
+## $ TL-4 python -m pytest tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_search_screen.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_filter_drawer_stories.py -m 'not serial_integration' -n 6 --dist loadfile -p no:cacheprovider
+bringing up nodes...
+bringing up nodes...
+........................................................................ [ 21%]
+........................................................................ [ 43%]
+........................................................................ [ 65%]
+........................................................................ [ 87%]
+..........................................                               [100%]
+330 passed in 295.13s (0:04:55)
+exit=0
+## $ TL-4 python -m pytest tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_search_screen.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_filter_drawer_stories.py -m serial_integration -p no:cacheprovider
+.                                                                        [100%]
+1 passed, 330 deselected in 15.57s
+exit=0

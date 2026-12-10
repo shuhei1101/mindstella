@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T18:38:04.681822+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: test_text_serve.py を新設し、test_events.py・test_spa_open.py・test_spa_detail_panel_screen.py・test_spa_search_screen.py・test_markdown_body_stories.py・test_filter_drawer_stories.py に追加。作成中に見つけた右側の目次つきの本文で折りたたみが出ない不具合を markdown-decorate で修正。全 pass（20261211042210_39a0efc5_結合テスト.log）
+    updated_by: planner
+    updated_at: '2026-12-10T19:24:08.134426+00:00'
