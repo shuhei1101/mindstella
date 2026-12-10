@@ -230,6 +230,15 @@ describe("SendForm", () => {
     expect(onVoiceCancel).toHaveBeenCalledTimes(choice === "録音を破棄" ? 1 : 0);
     expect(onVoiceDone).toHaveBeenCalledTimes(choice === null ? 1 : 0);
   });
+
+  // ローカルルールへの入力の見出しは CLAUDE.md へのコメントにする（正常系）
+  test("send_form_when_local_rule", () => {
+    // 準備と実行
+    render(<SendForm target="local-rule" loc={null} body="" status="idle" onSubmit={vi.fn()} onInput={vi.fn()} />);
+    // 検証
+    expect(document.body).toHaveTextContent("CLAUDE.md へのコメント");
+    expect(document.body).not.toHaveTextContent("local-rule");
+  });
 });
 
 describe("VoiceWave", () => {

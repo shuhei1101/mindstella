@@ -10,16 +10,22 @@ elements:
   - name: ペイン
     kind: pane
     position: 本文の右（詳細パネルと同じ場所）
-    description: 読み上げの名前「ローカルルール」の `aside`。幅は詳細パネルと共用し、左端の幅の区切りで変える。幅 1023px 以下は画面いっぱいに重ねる。開いているかは URL の search params の `rule=1` に持ち、項目の ID（`id`）を開くと `rule` を消して詳細パネルに替える。開いたときに見出しへフォーカスを移し、閉じたときにトップバーのローカルルールのボタンへフォーカスを戻す。適用していない本文の入力があるまま閉じる・別の項目を開くときは入力を破棄してよいかを確認し、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す
+    description: 読み上げの名前「ローカルルール」の `aside`。幅は詳細パネルと共用し、左端の幅の区切りで変える。幅 1023px 以下は画面いっぱいに重ねる。開いているかは URL の search params の `rule=1` に持ち、項目の ID（`id`）を開くと `rule` を消して詳細パネルに替える。開いた回は詳細パネルの「← →」の履歴に項目と同じく積み、項目との間を「← →」とブラウザの戻る・進むで行き来する（『プレビューを開く』の制約「履歴」）。開いたときに見出しへフォーカスを移し、閉じたときにトップバーのローカルルールのボタンへフォーカスを戻す。適用していない本文の入力があるまま閉じる・別の項目を開くときは入力を破棄してよいかを確認し、再読み込み・タブを閉じるときはブラウザの離脱の確認を出す
     retained_state:
       - what: 開いているか
         store: url_query
         key: rule
-        save_on: トップバーのローカルルールのボタン・閉じるボタンで開閉したとき（履歴に積まない）
-        restore_on: 再読み込み・戻る・URL の共有で開いたとき
+        save_on: トップバーのローカルルールのボタンで開いたとき（履歴に積む）・閉じるボタンで閉じたとき（履歴に積まない）
+        restore_on: 再読み込み・戻る・進む・「← →」・URL の共有で開いたとき
       - what: ペインの幅
+        store: local_storage
+        key: mindmap-panel-width:{ワークスペース}
+        save_on: ドラッグを終えたとき・キーで変えたとき（詳細パネルの幅と共用する）
+        restore_on: ペインを開いたとき・再読み込みしたとき・別のタブで開き直したとき
+        reset_when: 残した幅が上限を超えるときは上限に収めて出し、残した値は書き換えない
+      - what: 選んだタブ・全画面
         store: memory
-        reason: 詳細パネルの幅と共用し、詳細パネルと同じく再読み込みで既定の幅に戻る
+        reset_when: ペインを閉じたとき（「本文」・ペインに戻す）
   - name: 幅の区切り
     kind: splitter
     component: CMP-713-1#
@@ -32,37 +38,39 @@ elements:
         value: ローカルルールのペインの幅
   - name: 見出し
     kind: heading
-    position: ペイン > 見出しの帯
-    description: 本のアイコンと「CLAUDE.md」。開いたときにフォーカスを移す（スクロールさせない）
+    position: ペイン > 見出しのバー > 左
+    description: ルールのアイコンと「CLAUDE.md」。詳細パネルの見出しのタイトルと同じ位置・大きさで、収まらないときは末尾を省く。開いたときにフォーカスを移す（スクロールさせない）
     label: CLAUDE.md
   - name: 保存待ちのマーカー
     kind: label
-    position: ペイン > 見出しの帯 > 見出しの右
+    position: ペイン > 見出しのバー > 見出しの右
     description: 部品『保存待ちのマーカー』。書き込めない理由があれば警告の見た目にする
     visible_when: ローカルルールの保存待ちの編集がある
   - name: 閉じる
     kind: button
-    position: ペイン > 見出しの帯 > 右端
+    position: ペイン > 見出しのバー > 右端
     description: ペインを閉じ、URL の search params の `rule` を消す（履歴に積まない）。保存待ちの編集は残る
     confirm: none
     tooltip: 閉じる
     accessible_name: ローカルルールを閉じる
     icon: x
     label_display: icon_only
+    visible_when: 全画面でないとき（全画面では「元の大きさに戻す」と幕・Esc で戻る）
   - name: 説明
     kind: label
-    position: ペイン > 本文 > 先頭
+    position: ペイン > 本文のタブ > 先頭
     description: ペインが扱うファイルと、AI も書き換えることを示す
     label: ワークスペースの直下の CLAUDE.md です。AI が覚えておく決まりを記載し、AI も毎ターン追記・修正します。
+    visible_when: 「本文」のタブを選んだとき
   - name: 読み込めない知らせ
     kind: alert
-    position: ペイン > 本文 > 先頭
+    position: ペイン > 本文のタブ > 先頭
     description: '`role="alert"`。警告のアイコンと文言を出す'
     label: CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。
     visible_when: 『ローカルルールの読み取り』が 500 を返却したか、サーバーに届かなかった
   - name: 書き込めない理由
     kind: alert
-    position: ペイン > 本文 > 説明の下
+    position: ペイン > 本文のタブ > 説明の下
     description: '`role="alert"` の赤い枠に、警告のアイコンと書き込めない理由を出す'
     io: output
     visible_when: 直前の保存で、ローカルルールの編集が `blocked` に入った
@@ -80,40 +88,44 @@ elements:
     label_display: icon_and_text
     label: 編集を取り消す
     action_ref: IF-489-28#
-  - name: 編集
-    kind: button
-    position: ペイン > 本文 > 本文の表示の上
-    description: 本文の入力に切り替える。入力の初期値は溜めた本文があればそれ、無ければ今の CLAUDE.md の本文（無ければ空）
-    visible_when: 本文の入力を開いていない
-    confirm: none
+  - name: 編集する
+    kind: toggle
+    position: ペイン > 見出しのバー > 本文とコメントの切り替えの右
+    description: 鉛筆のアイコンだけのトグルで、本文の表示と本文の入力を切り替える（`aria-pressed`。詳細パネルの「編集する」と同じ位置と見た目）。押すと「本文」のタブを選ぶ。入力の初期値は溜めた本文があればそれ、無ければ今の CLAUDE.md の本文（無ければ空）。入力中の本文はペインと全画面で共有し、行き来しても残す。読み上げの名前は「編集する」、`title` は「編集する」（入力の間は「編集を終える」）。押す領域は縦横 24px 以上
+    retained_state:
+      - what: 本文の入力を開いているか
+        store: memory
+        reset_when: ペインを閉じたとき・適用し終えたとき・キャンセルしたとき（本文の表示に戻す）
+    toggle_state: pressed
+    tooltip: 編集する（入力の間は「編集を終える」）
+    accessible_name: 編集する
     icon: edit
-    label_display: icon_and_text
-    label: 編集
+    label_display: icon_only
   - name: 本文の表示
     kind: label
-    position: ペイン > 本文
+    position: ペイン > 本文のタブ
     description: 溜めた本文があればそれ、無ければ今の CLAUDE.md の本文を Markdown で描く（セクションを畳まない）。ペインの中で縦にスクロールし、横にはみ出す表は表の中で横にスクロールする
     io: output
-    visible_when: 本文の入力を開いておらず、本文がある
+    visible_when: 「本文」のタブを選び、本文の入力を開いておらず、本文がある
     source: ローカルルールの読み取り.content、または保存待ちの編集の読み取り.items[].value（target が local-rule）
     overflow:
       type: wrap
       unbounded: true
   - name: 空の表示
     kind: label
-    position: ペイン > 本文
+    position: ペイン > 本文のタブ
     description: 点線の枠で CLAUDE.md が無いことを示す
-    label: CLAUDE.md はありません。
-    visible_when: 本文の入力を開いておらず、CLAUDE.md が無く、溜めた本文も無い
+    label: CLAUDE.md はありません。見出しの「編集する」から記載できます。
+    visible_when: 「本文」のタブを選び、本文の入力を開いておらず、CLAUDE.md が無く、溜めた本文も無い
   - name: 本文の入力
     kind: textarea
-    position: ペイン > 本文
+    position: ペイン > 本文のタブ
     description: Markdown のまま本文全体を編集する、等幅の文字の入力。ペインの高さいっぱいに広げ（最低 12 行分）、スペルチェックをしない。読み上げの名前は「ローカルルールの本文」
     retained_state:
       - what: 入力した値
         store: memory
-        reason: 適用で保存待ちに溜めるまでの下書きで、破棄の確認の後に閉じると捨てる
-    visible_when: 編集を押した
+        reason: 適用で保存待ちに溜めるまでの下書きで、ペインと全画面で共有し、破棄の確認の後に閉じると捨てる
+    visible_when: 「編集する」を押した
     io: input
     required: false
     target: 保存待ちの編集の追加.value（target が local-rule、key が body）
@@ -163,7 +175,87 @@ elements:
     confirm: none
     label_display: text_only
     label: キャンセル
-lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める右のペイン。トップバーのローカルルールのボタンで開き、詳細パネルと同じ場所・幅に出す。詳細パネル・項目の追加のパネルとは片方だけを開く。配る書き出しには無い。
+  - name: 戻る・進む
+    kind: button
+    position: ペイン > 見出しのバー > 編集するの右
+    description: 詳細パネルの「戻る・進む」と同じ。詳細の履歴（ローカルルールを開いた回を含む）の 1 つ前・後へ戻り・進み、項目なら詳細パネル、ローカルルールならこのペインを開く
+    disabled_reason: 履歴の端の向きのボタンは、`disabled` ではなく `aria-disabled` にしてフォーカスを受け、押せない見た目にして `title` を「前の項目はありません」「次の項目はありません」にする
+    confirm: none
+    tooltip: 前の項目へ戻る / 次の項目へ進む
+    accessible_name: 前の項目へ戻る / 次の項目へ進む
+    icon: back / chev
+    label_display: icon_only
+    enabled_when: 詳細の履歴のその向きに項目かローカルルールがある
+  - name: 本文とコメントの切り替え
+    kind: button
+    position: ペイン > 見出しのバー > 見出しの右
+    description: 詳細パネルの「見出しの切り替えのボタン」から「関連」を除いた、本文・コメントのアイコンだけのボタン。押すとそのタブを選び、「本文」は本文のタブ、「コメント」はレビュー中のコメントを出す。今のタブのボタンは押した状態（`aria-pressed`）。コメントのボタンはローカルルールへのレビュー中のコメントの件数のバッジを重ねる。タブの切り替えは URL を変えず、履歴に積まない。読み上げの名前は「本文」「コメント（{件数} 件）」
+    toggle_state: pressed
+    confirm: none
+    tooltip: 本文 / コメント
+    accessible_name: 本文 / コメント
+    icon: doc / comment
+    label_display: icon_only
+    io: input
+    initial_value: 本文
+    visible_when: 本文の入力を開いていないとき
+  - name: 全画面表示
+    kind: button
+    position: ペイン > 見出しのバー > 戻る・進むの右
+    description: ローカルルールの全画面を開く（履歴に積まない）。全画面の中では「元の大きさに戻す」（縮小のアイコン）に替わり、押す・幕を押す・Esc でペインに戻して、ペインの「全画面表示」へフォーカスを戻す
+    confirm: none
+    tooltip: 全画面表示 / 元の大きさに戻す（Esc）
+    accessible_name: 全画面表示 / 元の大きさに戻す
+    icon: expand / shrink
+    label_display: icon_only
+    visible_when: 画面の幅が 768px 以上のとき
+  - name: 全画面
+    kind: dialog
+    position: 画面の中央（幕の上）
+    description: 画面設計『詳細の全画面』と同じ大きさ・幕のモーダルに、ペインと同じ見出し（閉じるを除く）・本文のタブ・コメントのタブ・コメントの入力を出す。選んだタブ・本文の入力はペインと共有する
+    visible_when: 「全画面表示」を押した
+    close:
+      outside_click: true
+      escape: close
+    modal: true
+    initial_focus: 中身の最初のフォーカスできる要素
+    return_focus: ペインの全画面表示のボタン
+  - name: レビュー中のコメント
+    kind: list
+    position: ペイン > 本文（「コメント」のタブを選んだとき）
+    description: 詳細パネルの「レビュー中のコメント」と同じ。ローカルルールへのレビュー中のコメントを並べ、行ごとに箇所（本文と選んだ文）と本文、「修正」「削除」を出す。0 件のときは「レビュー中のコメントはありません。」
+    retained_state:
+      - what: 並び（古い順）
+        store: local_storage
+        key: mindmap-preview:{ワークスペース}
+        save_on: 並びを切り替えたとき（詳細パネルのレビュー中のコメントと共用する）
+    io: output
+    source: レビュー中のコメントの読み取り.items（target が local-rule のもの）
+    overflow:
+      type: wrap
+      unbounded: true
+    visible_when: 「コメント」のタブを選んだとき
+  - name: コメントの入力
+    kind: textarea
+    component: CMP-489-8#
+    position: ペイン > 下端
+    description: ローカルルールへのコメントをレビュー中に溜める。本文のスクロール領域の外の下端に留め、本文と線で区切る。ラベルは「CLAUDE.md へのコメント」。本文の表示で選んだ箇所の入口を押すと、選んだ文を本文の箇所として添える。溜めた後の振る舞い・下書き・開閉は詳細パネルの「コメントの入力」と同じ
+    args:
+      - name: target
+        value: local-rule
+    retained_state:
+      - what: コメントの下書き
+        store: server
+        save_on: 入力が止まったときとペインを閉じたとき
+        restore_on: ローカルルールを開き直したとき
+      - what: 入力の開閉
+        store: local_storage
+        key: mindmap-preview:{ワークスペース}
+        save_on: 開閉したとき
+    io: input
+    target: レビュー中のコメントの追加（target が local-rule）
+    visible_when: 本文の入力を開いていないとき
+lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文とコメントを、詳細パネルと同じ見出し（← →・タイトル・本文とコメントの切り替え・編集する・全画面表示・閉じる）で出す右のペイン。本文は描いて表示し、Markdown のまま編集して保存待ちに溜め、本文の選んだ箇所とローカルルール全体へのコメントをレビュー中に溜める。トップバーのローカルルールのボタンで開き、詳細パネルと同じ場所・幅に出す。詳細パネル・項目の追加のパネルとは片方だけを開く。お気に入り・エクスポート・関連は出さない。配る書き出しには無い。
 test_file: tests/integration/preview/test_spa_local_rule_screen.py
 refs:
   - to: IF-489-70

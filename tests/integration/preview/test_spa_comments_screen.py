@@ -456,18 +456,18 @@ def test_resizer_initial_value(page: Page, spa_comments_preview: tuple[str, Path
     _open(page, spa_comments_preview)
     expect(_resizer(page)).to_have_attribute("aria-valuenow", "384")
     # 実行（残した幅で開き直す）
-    page.evaluate(f"sessionStorage.setItem({_LEFT_WIDTH_KEY_JS}, '500')")
+    page.evaluate(f"localStorage.setItem({_LEFT_WIDTH_KEY_JS}, '500')")
     page.reload()
     # 検証
     expect(_resizer(page)).to_have_attribute("aria-valuenow", "500")
     assert _panel(page).evaluate("(e) => e.getBoundingClientRect().width") == 500
     # 実行（上限を超える幅で開き直す）
-    page.evaluate(f"sessionStorage.setItem({_LEFT_WIDTH_KEY_JS}, '1200')")
+    page.evaluate(f"localStorage.setItem({_LEFT_WIDTH_KEY_JS}, '1200')")
     page.reload()
     # 検証（上限は表示の幅 × 4/5）
     expect(_resizer(page)).to_have_attribute("aria-valuemax", "1152")
     expect(_resizer(page)).to_have_attribute("aria-valuenow", "1152")
-    assert page.evaluate(f"sessionStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "1200"
+    assert page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "1200"
 
 
 def test_resizer_action(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -482,13 +482,13 @@ def test_resizer_action(page: Page, spa_comments_preview: tuple[str, Path]) -> N
     page.keyboard.press("ArrowRight")
     page.keyboard.press("ArrowLeft")
     expect(resizer).to_have_attribute("aria-valuenow", "400")
-    assert page.evaluate(f"sessionStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "400"
+    assert page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "400"
     # 実行・検証（Home・End）
     page.keyboard.press("Home")
     expect(resizer).to_have_attribute("aria-valuenow", "320")
     page.keyboard.press("End")
     expect(resizer).to_have_attribute("aria-valuenow", "1152")
-    assert page.evaluate(f"sessionStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "1152"
+    assert page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "1152"
     # 実行・検証（ドラッグ）
     page.keyboard.press("Home")
     box = resizer.bounding_box()
@@ -500,7 +500,7 @@ def test_resizer_action(page: Page, spa_comments_preview: tuple[str, Path]) -> N
     page.mouse.move(x + 80, y)
     page.mouse.up()
     expect(resizer).to_have_attribute("aria-valuenow", "400")
-    assert page.evaluate(f"sessionStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "400"
+    assert page.evaluate(f"localStorage.getItem({_LEFT_WIDTH_KEY_JS})") == "400"
 
 
 def test_resizer_max_when_detail_open(page: Page, spa_comments_preview: tuple[str, Path]) -> None:

@@ -440,3 +440,5 @@ functions:
         mock: なし
         expected: '`kind: glossary_table` の問題が 2 件。A-2 は `key: glossary[1]`・`detail` が `眠気 は A-1 の表の行と重なります`、A-3 は `detail` が `列がありません: 説明`'
 visibility: internal
+notes:
+  ローカルルールへ向けたスレッド: '`_check_thread_targets` は `target` が `LOCAL_RULE_TARGET`（モジュール構成『local_rule.py』）のスレッドを確認せず、`broken_ref` にしない（インターフェース定義『ワークスペースの点検』）。単体テスト `test_check_workspace_when_local_rule_thread`（取り込み待ちの `target: local-rule` のスレッドを持つ。問題が空）を追加する'

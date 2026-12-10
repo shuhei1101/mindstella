@@ -1,4 +1,4 @@
-// 検討事項の案のカード（左上の記号のアイコン、採用 / 不採用と推奨のバッジ、右上の「選択」のトグル。選んだ案は枠線で示す。採用した案が無いときは推奨の案の理由を「推奨理由」の欄に出す）。差分の表示の間は前の値と今の値を並べる
+// 検討事項の案のカード（左上の記号のアイコン、採用 / 不採用と推奨のバッジ、右上の「選択」のトグル。選んだ案は枠線で示す。採用した案が無いときは推奨の案の理由を「推奨理由」の欄に出す）。差分の表示の間は前の値と今の値を並べ、「選択」のトグルも出す
 import type { ReactNode } from "react";
 
 import { KeyDiff } from "@/features/detail/detail-panel/components/key-diff";
@@ -47,6 +47,8 @@ export type OptionListProps = {
   onChoose?: (choice: OptionChoice) => void;
   /** 選んだ案を取り消したとき */
   onCancelChoice?: () => void;
+  /** 選べる案の記号。差分の表示の間に、今の案に無い記号のカードへ「選択」を出さないために渡す。省くと全てのカードで選べる */
+  choosableKeys?: ReadonlySet<string>;
 };
 
 /** 案を選ぶトグルのボタン。押すと選び、選んでいる案をもう一度押すと取り消す（送信済みの選択は取り消せない） */
@@ -120,12 +122,12 @@ const ResultBadge = ({ before, option, compare }: { before: Option | undefined; 
   return <span className={cn(BADGE_CLASS, option.adopted === true ? "border-mark-line bg-mark-weak text-mark" : "border-border text-muted-foreground")}>{result}</span>;
 };
 
-export const OptionList = ({ options, previous, marks = {}, choice = null, onChoose, onCancelChoice }: OptionListProps) => {
+export const OptionList = ({ options, previous, marks = {}, choice = null, onChoose, onCancelChoice, choosableKeys }: OptionListProps) => {
   const compare = previous !== null;
   const removed = (previous ?? []).filter((entry) => !options.some((option) => option.key === entry.key));
   const decided = options.some((option) => option.adopted === true);
-  // 選ぶ操作は onChoose を受けたときだけ出す（選べる状態かは使用する側が決める）。差分の表示の間は出さない
-  const choosable = onChoose !== undefined && !compare;
+  // 選ぶ操作は onChoose を受けたときだけ出す（選べる状態かは使用する側が今の状態で決め、差分の表示の間も今の案にある記号のカードに出す）
+  const choosable = (key: string): boolean => choosableKeys === undefined || choosableKeys.has(key);
   return (
     <div className="flex flex-col gap-2">
       {options.map((option) => (
@@ -136,7 +138,7 @@ export const OptionList = ({ options, previous, marks = {}, choice = null, onCho
           compare={compare}
           decided={decided}
           mark={marks[option.key]}
-          {...(choosable ? { choose: { chosen: choice?.key === option.key, sent: choice?.key === option.key && choice.sent === true, onChoose, onCancel: onCancelChoice } } : {})}
+          {...(onChoose !== undefined && choosable(option.key) ? { choose: { chosen: choice?.key === option.key, sent: choice?.key === option.key && choice.sent === true, onChoose, onCancel: onCancelChoice } } : {})}
         />
       ))}
       {removed.map((option) => (

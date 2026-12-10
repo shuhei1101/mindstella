@@ -374,6 +374,13 @@ states:
         value: disabled
       - name: voiceReason
         value: 残っている録音があるため、新しく録音できません。先に文字起こしするか破棄してください。
+  - name: LocalRule
+    description: ローカルルールへのコメントで、本文の箇所を添えた。ラベルは「CLAUDE.md へのコメント」で、添えた箇所の出し方は項目の本文と同じ
+    args:
+      - name: target
+        value: local-rule
+      - name: loc
+        value: '{"kind": "body", "quote": "ID は等幅で出す", "prefix": "", "suffix": "。"}'
 lead: 詳細パネル・詳細の全画面の下端と、コメントの一覧の新規スレッドの入力に置く、コメントをレビュー中に溜める入力欄と「レビューに追加」のボタン。選んだ箇所を添えられ、溜めた結果を入力の近くに出す。
 test_file: tests/integration/storybook_react/test_send_form_stories.py
 args:
@@ -381,7 +388,7 @@ args:
     type: string
     required: false
     default: なし（項目を指さないコメント）
-    description: コメントを向ける項目の ID。ラベル「{ID} へのコメント」に等幅で出す。無いときはラベルを見せず、読み上げの名前「項目を指さないコメント」だけを持つ
+    description: コメントを向ける項目の ID か、ローカルルールを指す `local-rule`。ラベル「{ID} へのコメント」に等幅で出し、`local-rule` は「CLAUDE.md へのコメント」にする。無いときはラベルを見せず、読み上げの名前「項目を指さないコメント」だけを持つ
   - name: loc
     type: object
     required: false

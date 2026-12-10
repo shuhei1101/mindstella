@@ -42,9 +42,9 @@ components:
       - name: test_body_view_when_media_blocked
         case: 正常
         summary: 録音中は本文の動画を再生させず、録音を終えたら戻す
-        condition: '`video`（`controls` つき）を持つ本文を開き、録音を始めて覆いを押す。続けて録音を取り消す'
+        condition: '`video`（`controls` つき）を持つ本文を開き、録音を始めて録音中のマーカーを押す。続けて録音を取り消す'
         mock: '`vi.stubGlobal` のマイク・画面の消灯の抑止'
-        expected: '`video` が `controls` を持たず、音声入力の `notice` が `playback-blocked`。取り消すと覆いが無く `controls` が戻る'
+        expected: '`video` が `controls` を持たず、音声入力の `notice` が `playback-blocked`。取り消すとバーが無く `controls` が戻る'
       - name: test_body_view_when_includes
         case: 正常
         summary: 取り込み先の本文を取得して mount に指定する

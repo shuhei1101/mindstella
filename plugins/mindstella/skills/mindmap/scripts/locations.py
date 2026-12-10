@@ -5,10 +5,12 @@ from __future__ import annotations
 import html
 import re
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 from errors import CommentInvalidError
 from html_body import text_of_lines
+from local_rule import LOCAL_RULE_FILE, read_local_rule
 from store import Workspace, body_format, read_body
 from threads import MAX_BODY_CHARS
 
@@ -117,14 +119,30 @@ def check_location(workspace: Workspace, item: dict[str, Any], location: Locatio
         joined = "\n".join(str(entry) for entry in value) if isinstance(value, list) else str(value)
         source = normalize_selected(strip_code(joined))
         where = str(location.key)
+    if _match_quote(source, location):
+        return None
+    return f"選んだ文が {item_id} の {where} にありません"
+
+
+def check_local_rule_location(root: Path, location: Location) -> str | None:
+    """ローカルルールへ向けた本文の箇所が今の CLAUDE.md に合うかを確認し、合わなければ理由を返却する。"""
+    text = read_local_rule(root)
+    # CLAUDE.md が無い
+    if text is None:
+        return f"{LOCAL_RULE_FILE} がありません"
+    if _match_quote(normalize_source(text), location):
+        return None
+    return f"選んだ文が {LOCAL_RULE_FILE} の本文にありません"
+
+
+def _match_quote(source: str, location: Location) -> bool:
+    """選んだ文が元の文に合うか（前後の文と合わせて含まれるか、選んだ文がちょうど 1 か所だけあるか）を返却する。"""
     quote = normalize_selected(location.quote)
     # 前後の文と合わせて元の文に含まれる
     if normalize_selected(location.prefix) + quote + normalize_selected(location.suffix) in source:
-        return None
+        return True
     # 前後の文が合わなくても、選んだ文が元の文にちょうど 1 か所だけある
-    if source.count(quote) == 1:
-        return None
-    return f"選んだ文が {item_id} の {where} にありません"
+    return source.count(quote) == 1
 
 
 def value_at(item: dict[str, Any], key: str) -> Any | None:

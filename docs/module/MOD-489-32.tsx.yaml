@@ -49,7 +49,7 @@ components:
       - name: test_detail_panel_when_width_saved
         case: 正常
         summary: ワークスペースごとのキーに残した幅で開く
-        condition: '`history.replaceState` で `location` のパスを `/w/mindstella-x-1/` にし、`sessionStorage` の `mindmap-panel-width:mindstella-x-1` に 880、`mindmap-panel-width` に 1000 を置いて `id=D-1` を開く'
+        condition: '`history.replaceState` で `location` のパスを `/w/mindstella-x-1/` にし、`localStorage` の `mindmap-panel-width:mindstella-x-1` に 880、`mindmap-panel-width` に 1000 を置いて `id=D-1` を開く'
         mock: MSW
         expected: 詳細パネルの幅が 880px（読み書きのキーは `workspaceKey(PANEL_WIDTH_KEY)`）
       - name: test_detail_panel_when_tabs
@@ -78,10 +78,10 @@ components:
         expected: '`POST /api/comments` が `{target: D-1, choice: {key: A}}`、`PATCH /api/comments/C-1` が `{choice: {key: B}, body: null}`、`DELETE /api/comments/C-1` の順に 1 回ずつ呼ばれる'
       - name: test_detail_panel_when_user_choice
         case: 正常
-        summary: 記録の利用者の選択を送信済みで出し、決定済みと差分の表示ではトグルを出さない
-        condition: '`parametrize`: `user_choice` が案 B の未決定の D-1 / 決定済みの D-2 / `diff=V-1` で開いた D-1'
+        summary: 記録の利用者の選択を送信済みで出し、決定済みではトグルを出さない
+        condition: '`parametrize`: `user_choice` が案 B の未決定の D-1 / 決定済みの D-2 / `diff=V-1` で開いた D-1（V-1 の時点は案 A・B・C、今は未決定で案 A・B）'
         mock: MSW
-        expected: 案 B のカードが実線の枠線で、トグルの読み上げ名が「案 B を選んでいます（送信済み）」 / 「選択」のトグルが無い / 「選択」のトグルが無い
+        expected: 案 B のカードが実線の枠線で、トグルの読み上げ名が「案 B を選んでいます（送信済み）」 / 「選択」のトグルが無い / 案 A・B のカードに「選択」のトグルがあり、削除した案 C のカードには無い
       - name: test_detail_panel_front_when_operated
         case: 正常
         summary: 左のパネルと重なる間は、最後に操作した側を前に出す
@@ -92,7 +92,7 @@ components:
 notes:
   単体テスト: 同じフォルダの `detail-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   グレーアウトの上: 'props に `raised?: boolean`（既定は偽）と `overlapsLeft?: boolean`（既定は偽）を加える。`raised` が真のときは `aside` に `data-raised` を付ける。`overlapsLeft` が真のときは、『panel-front-store』の `front` が `detail` なら `lg:z-35`、`left` なら `lg:z-30` を付け、コメントの一覧のグレーアウト（`fixed`・`z-20`）の上で左のパネル（前のとき `lg:z-35`、後ろのとき `z-30`）と重なり順を競う。`overlapsLeft` が偽のときは重なり順を付けない（グレーアウトの下になる）。`aside` は `relative` のままで、重なりの順だけを上げる。単体テスト `test_detail_panel_when_raised`（`raised` を真で描くと `aside` が `data-raised` を持つ。偽では持たない）を追加する'
-  案の選択: '状態が `未決定`・`要見直し` の検討事項の案の一覧（`OptionList`）に `choice`・`onChoose`・`onCancelChoice` を指定する。`choice` は、レビュー中の書き込みのうちその検討事項への案の選択（『コメント』の `choiceOf`）があれば `{key, sent: false}`、無ければ記録の `user_choice` の `{key, sent: true}`、どちらも無ければ `null`。`onChoose` は、レビュー中の案の選択があれば `useUpdateComment` で `choice` を、無ければ `useAddComment` で `target`・`choice` を送信する（どちらも `body` を送信しない）。`onCancelChoice` は `useRemoveComment` でレビュー中の案の選択を削除する。差分の表示の間・配る書き出し・そのほかの状態では `onChoose` を指定しない。送信が届かない・エラーのときは選ぶ前の表示のまま、コメントの入力の送信の失敗と同じ出し方で理由を出す'
+  案の選択: '状態が `未決定`・`要見直し` の検討事項の案の一覧（`OptionList`）に `choice`・`onChoose`・`onCancelChoice` を指定する。`choice` は、レビュー中の書き込みのうちその検討事項への案の選択（『コメント』の `choiceOf`）があれば `{key, sent: false}`、無ければ記録の `user_choice` の `{key, sent: true}`、どちらも無ければ `null`。`onChoose` は、レビュー中の案の選択があれば `useUpdateComment` で `choice` を、無ければ `useAddComment` で `target`・`choice` を送信する（どちらも `body` を送信しない）。`onCancelChoice` は `useRemoveComment` でレビュー中の案の選択を削除する。配る書き出し・そのほかの状態では `onChoose` を指定しない。送信が届かない・エラーのときは選ぶ前の表示のまま、コメントの入力の送信の失敗と同じ出し方で理由を出す'
   パネルの幅の上限: "`DetailPanel` の幅の上限は『panel-width-store』の `detailPanelMax(表示の幅)` にし、左のパネルの幅と開いているかを参照しない。`setOpen('detail', …)` の呼び出しを削除する（#725）"
   コメントの件数: '`DetailContent` が『comments』の `pendingCommentCounts` で開いている項目の件数（無ければ 0）を求め、`DetailHeader` の `tabSwitch.commentCount` に指定する。スレッドは `threadsQuery()` の結果、まだ送信していない新規スレッドと返信は `commentsQuery()` の `items` を使用する。配る書き出しでは求めず 0 にする（#724）'
   一覧で場所を表示する: '`DetailContent` は、開いている項目の種類（`kindOfId(id)`）を画面にして `DetailHeader` の `locate` を求める。種類を `useVisibleKinds()` が持たないときは `{disabled: "hidden"}`、種類の画面が今の画面（`search.tab`）と同じで `useListOrderStore` の `orders` のどの並びにも ID が無いとき（絞り込みで一覧から除外されている）は `{disabled: "filtered"}`、それ以外は `{disabled: null}` にし、`onLocate` で `usePreviewSearch` の `locateItem(種類)` と `useListOrderStore` の `requestLocate(id, 種類)` を呼ぶ。詳細の全画面（`full` が真）・編集の表示・差分の表示で削除した項目を開いているときは `locate` を `null` にする（画面設計『詳細パネル』の要素「一覧で場所を表示する」）。モックで加えた `DetailContent`・`DetailPanel` の props の `onLocate` は削除する（#759）。単体テスト `test_detail_panel_when_locate`（`parametrize`: `tab=decisions` で A-3 を開いて「一覧で場所を表示する」を押す / 表示の設定で資料を表示しない / `tab=docs` で `orders` に A-3 が無い / 全画面で開く。URL の `tab` が `docs` で履歴の数が変わらず、ストアの `requestLocate` が `A-3`・`docs` で呼ばれる（移った先の一覧がすぐに `finishLocate` を呼ぶため `locating` では確認しない） / ボタンが `aria-disabled` で `title` が「表示しない種類のため、一覧で場所を表示できません。」、押しても URL が変わらない / `title` が「絞り込みで一覧から除外されているため、一覧で場所を表示できません。」 / ボタンが無い）を追加する'
@@ -100,4 +100,5 @@ notes:
   タブの選択: '`DetailPanel` と `DetailContent` の props に `selection: {id: string; tab: DetailTab} | null` と `onSelectTab: (selection: {id: string; tab: DetailTab}) => void` を加える（持ち主はモジュール構成『preview-shell』。`DetailTab` は『prefs-store』）。`DetailContent` は `selection` の `id` が開いている項目と同じならその `tab`、違えば `main` を今のタブにし、見出しの切り替えのボタンでタブを選ぶときは `onSelectTab({id, tab})` を呼ぶ。`DetailContent` の中のタブの `useState` は削除する'
   タブごとのスクロール位置: '部品『差分のミニマップ』（`DiffMinimap`）に `key={今のタブ}` を付け、タブを切り替えるたびに本文のスクロール領域を描画し直して `initialScrollTop` を有効にする。`initialScrollTop` は `readBodyScroll({id, tab: 今のタブ})`（search の `h` があり今のタブが `main` のときは見出しへの移動を優先して `undefined`）、`onBodyScroll` は `writeBodyScroll({id, tab: 今のタブ, top})` にする。単体テスト `test_detail_panel_when_tab_scroll_restored`（`selection`・`onSelectTab` を `useState` で持つ包みで、保存領域の D-1 の `main` に 300、`related` に 120 を配置して開き、見出しの「関連」を押し、本文のスクロール領域を 200 までスクロールし、「本文」を押す。`parametrize`: `h` なし / `h` を指定して開く。本文のスクロール領域が 300 → 120 → 300 になり、保存領域の D-1 の `related` が 200 / 開いたときと「本文」を押したときは 300 に戻さず、「関連」では 120）を追加する'
   再利用と新規作成の判定: 新規作成するものは無い。タブの選択はこのファイルの `DetailContent` の `{id, tab}` の状態を『preview-shell』へ引き上げ、タブごとの位置は『prefs-store』の `readBodyScroll`・`writeBodyScroll` と『差分のミニマップ』の `initialScrollTop`・`onBodyScroll` を使用する
+  差分の表示の間の案の選択: '`ChoosableOptions` に比べる時点の案（`previous`）と今の案（`entry.item.options`）を指定し、選べるかは差分の表示に関わらず今の検討事項（`entry.item`）の状態で決める。差分の表示の間は比べる時点の値を並べたまま、`OptionList` の `choosableKeys` に今の案の記号を指定して、削除した案のカードには「選択」を出さない（画面設計『詳細パネル』）'
 visibility: internal

@@ -1452,3 +1452,4 @@ notes:
     | `_drop_unpublished_events` | 状態の記録・events・戻す | `set_thread_status`（状態の記録を追加する） | 別に新規作成する。記録を削除して状態を戻す処理で、`set_thread_status`（利用者）と `append_user_posts` の 2 か所が使う |
     | `PublishedValues` | 要約・タグ・summary・tags | `Thread`（要約とタグを持つ） | 別に新規作成する。書き換える前の値だけを持つ型で、`Thread` の全てのキーは要らない |
     | `NEXT_DIFF_FRAGMENT` | diff=next・差分のリンク | なし（`frontend/` と `scripts/` に無い） | 別に新規作成する |
+  ローカルルールへ向けたスレッド: '`target` が `LOCAL_RULE_TARGET`（モジュール構成『local_rule.py』）のスレッドは、`_title_of`・`_title_in` が `LOCAL_RULE_FILE`（`CLAUDE.md`）を返却し、`new_thread` は項目の有無を確認しない（`find_item` を呼ばない）。単体テストを追加する。`test_new_thread_when_local_rule`（`target` が `local-rule`。スレッドの `target` が `local-rule`）、`test_list_threads_when_local_rule`・`test_view_thread_when_local_rule`・`test_threads_for_preview_when_local_rule`（`target` が `local-rule` の TH-7。`target_title` が `CLAUDE.md`）'

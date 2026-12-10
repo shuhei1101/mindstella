@@ -216,7 +216,11 @@ export const insertAtCursor = (value: string, start: number, end: number, text: 
 };
 
 /** 秒数を `m:ss` にする */
-export const formatElapsed = (seconds: number): string => `${String(Math.floor(seconds / 60))}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+export const formatElapsed = (seconds: number): string => {
+  // 読み込む前の動画の長さ（NaN・Infinity）は 0 秒として出す
+  const whole = Number.isFinite(seconds) ? Math.floor(seconds) : 0;
+  return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, "0")}`;
+};
 
 /** 画面の消灯の抑止（ブラウザの Screen Wake Lock）。持たない環境では undefined */
 type WakeLockApi = { request: (type: "screen") => Promise<{ release: () => Promise<void> }> };

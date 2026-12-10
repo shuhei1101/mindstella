@@ -445,4 +445,18 @@ describe("DetailComments の修正の音声入力", () => {
     expect(sent).toEqual([]);
     removeFakeMedia();
   });
+
+  // ローカルルールへの入力の読み上げの名前は CLAUDE.md へのコメントにする（正常系）
+  test("detail_comments_when_local_rule", async () => {
+    // 準備
+    server.use(
+      http.get("/api/local-rule", () => HttpResponse.json({ content: "| 対象 | 決まり |\n| --- | --- |\n| 資料 | 表は 2 列にする |\n" })),
+      http.get("/api/comments", () => HttpResponse.json({ items: [], drafts: [] })),
+    );
+    // 実行
+    renderRoute("/?rule=1");
+    // 検証
+    const pane = await screen.findByRole("complementary", { name: "ローカルルール" });
+    expect(await within(pane).findByRole("textbox", { name: "CLAUDE.md へのコメント" })).toBeInTheDocument();
+  });
 });

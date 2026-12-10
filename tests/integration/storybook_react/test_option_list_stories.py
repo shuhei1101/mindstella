@@ -16,6 +16,8 @@ STATES = (
     "features-detail-optionlist--sent",
     "features-detail-optionlist--long-text",
     "features-detail-optionlist--many",
+    "features-detail-optionlist--in-diff",
+    "features-detail-optionlist--in-diff-removed-later",
     "features-detail-optionlist--decided",
     "features-detail-optionlist--narrow",
 )
@@ -167,3 +169,26 @@ def test_narrow(open_story: OpenStory) -> None:
         box = page.get_by_role("button", name=name).bounding_box()
         assert box is not None
         assert min(box["width"], box["height"]) >= TARGET_MIN_PX
+
+
+def test_in_diff(open_story: OpenStory) -> None:
+    """差分の表示の間で、今も未決定。前の値と今の値を並べたまま、案のカードの右上に「選択」のトグルを出し、選べる（正常系）。"""
+    # 準備
+    page = open_story("features-detail-optionlist--in-diff")
+    # 検証（前の値を並べたまま、どのカードにもトグルがある）
+    expect(_card(page, "B").get_by_text("列の見出しで指す")).to_be_visible()
+    for key in ("A", "B"):
+        expect(page.get_by_role("button", name=f"案 {key} を選ぶ")).to_be_visible()
+    # 実行
+    page.get_by_role("button", name="案 B を選ぶ").click()
+    # 検証
+    expect(page.get_by_role("button", name=re.compile(r"^案 B を選んでいます"))).to_have_attribute("aria-pressed", "true")
+
+
+def test_in_diff_removed_later(open_story: OpenStory) -> None:
+    """差分の表示の間で、比べている時点の後に案 B を削除した。今の案にある A にだけ「選択」のトグルを出す（正常系）。"""
+    # 準備・実行
+    page = open_story("features-detail-optionlist--in-diff-removed-later")
+    # 検証
+    expect(page.get_by_role("button", name="案 A を選ぶ")).to_be_visible()
+    expect(page.get_by_role("button", name=re.compile(r"^案 B を選"))).to_have_count(0)

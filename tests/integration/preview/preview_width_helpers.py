@@ -19,7 +19,7 @@ LONG_POST_BODY = f"{'長い書き込みの文です。' * 320}\nhttps://example.
 # 改行の無い長いタイトル（長い URL を含む）
 LONG_TITLE = f"{'改行の無い長いタイトル' * 8}https://example.com/{'segment' * 20}"
 
-# 左のパネルの幅を残す sessionStorage のキー（ワークスペースの配信ではワークスペースの ID を付ける）
+# 左のパネルの幅を残す localStorage のキー（ワークスペースの配信ではワークスペースの ID を付ける）
 _LEFT_WIDTH_KEY_JS = "'mindmap-left-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')"
 
 # 要素が自分の幅の中に収まっているか（横にスクロールしない）
@@ -27,8 +27,8 @@ _FITS_JS = "(e) => e.scrollWidth <= e.clientWidth + 1"
 
 
 def narrow_left_panel(page: Page) -> None:
-    """そのタブに残す左のパネルの幅を下限にして、開き直す。"""
-    page.evaluate(f"sessionStorage.setItem({_LEFT_WIDTH_KEY_JS}, '{LEFT_PANEL_MIN_PX}')")
+    """端末に残す左のパネルの幅を下限にして、開き直す。"""
+    page.evaluate(f"localStorage.setItem({_LEFT_WIDTH_KEY_JS}, '{LEFT_PANEL_MIN_PX}')")
     page.reload()
 
 

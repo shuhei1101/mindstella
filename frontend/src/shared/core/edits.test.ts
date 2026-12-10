@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { applyEdits, pendingMarkOf, type PendingEdit } from "@/shared/core/edits";
+import { applyEdits, pendingMarkOf, type PendingEdit, targetLabel } from "@/shared/core/edits";
 import type { MindmapData } from "@/shared/core/records";
 
 const data = { settings: {}, bodies: {}, decisions: [{ id: "D-1", title: "題", status: "未決定" }], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [] } as unknown as MindmapData;
@@ -30,5 +30,16 @@ describe("pendingMarkOf", () => {
   // 書き込めない（正常系）
   test("pending_mark_of_when_blocked", () => {
     expect(pendingMarkOf({ edits: [edit({})], blocked: new Set(["E-1"]), target: "D-1", key: "answer" })).toBe("blocked");
+  });
+});
+
+describe("targetLabel", () => {
+  // ローカルルールは CLAUDE.md にする（正常系）
+  test.each([
+    ["local-rule", "CLAUDE.md"],
+    ["D-1", "D-1"],
+  ])("target_label(%s)", (target, expected) => {
+    // 実行・検証
+    expect(targetLabel(target)).toBe(expected);
   });
 });

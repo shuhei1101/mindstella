@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, test } from "vitest";
 
-import { currentLeftWidth, detailPanelMax, leftPanelMax, readStoredWidth, usePanelWidthStore } from "@/shared/stores/panel-width-store";
+import { currentDetailWidth, currentLeftWidth, detailPanelMax, leftPanelMax, readStoredWidth, usePanelWidthStore } from "@/shared/stores/panel-width-store";
 
 afterEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   history.replaceState(null, "", "/");
   usePanelWidthStore.setState({ leftWidth: null, detailWidth: null });
 });
@@ -18,7 +19,7 @@ describe("readStoredWidth", () => {
   ])("read_stored_width: $name", ({ stored, expected }) => {
     // 準備
     history.replaceState(null, "", "/w/mindstella-x-1/");
-    if (stored !== null) sessionStorage.setItem("mindmap-left-panel-width:mindstella-x-1", stored);
+    if (stored !== null) localStorage.setItem("mindmap-left-panel-width:mindstella-x-1", stored);
     // 実行・検証
     expect(readStoredWidth("mindmap-left-panel-width", 384)).toBe(expected);
   });
@@ -57,12 +58,28 @@ describe("usePanelWidthStore", () => {
     const { setLeftWidth, commitLeftWidth } = usePanelWidthStore.getState();
     // 実行
     setLeftWidth(500);
-    const beforeCommit = sessionStorage.getItem("mindmap-left-panel-width");
+    const beforeCommit = localStorage.getItem("mindmap-left-panel-width");
     commitLeftWidth(520);
     // 検証
     expect(beforeCommit).toBeNull();
-    expect(sessionStorage.getItem("mindmap-left-panel-width")).toBe("520");
+    expect(localStorage.getItem("mindmap-left-panel-width")).toBe("520");
     expect(usePanelWidthStore.getState().leftWidth).toBe(520);
+  });
+});
+
+describe("usePanelWidthStore（別のタブ）", () => {
+  // 確定した幅は、新しいタブ（タブごとの保存領域が空・ストアが未適用）で開いても読み込む（正常系・#807）
+  test.each([
+    { name: "左のパネル", commit: (width: number) => usePanelWidthStore.getState().commitLeftWidth(width), current: () => currentLeftWidth({ leftWidth: null }) },
+    { name: "詳細パネル", commit: (width: number) => usePanelWidthStore.getState().commitDetailWidth(width), current: () => currentDetailWidth({ detailWidth: null }) },
+  ])("panel_width_when_new_tab: $name", ({ commit, current }) => {
+    // 準備
+    history.replaceState(null, "", "/w/mindstella-x-1/");
+    commit(520);
+    // 実行（新しいタブで開く）
+    sessionStorage.clear();
+    // 検証
+    expect(current()).toBe(520);
   });
 });
 
@@ -73,7 +90,7 @@ describe("currentLeftWidth", () => {
     { name: "適用した", leftWidth: 500, expected: 500 },
   ])("current_left_width: $name", ({ leftWidth, expected }) => {
     // 準備
-    sessionStorage.setItem("mindmap-left-panel-width", "520");
+    localStorage.setItem("mindmap-left-panel-width", "520");
     usePanelWidthStore.setState({ leftWidth });
     // 実行・検証
     expect(currentLeftWidth(usePanelWidthStore.getState())).toBe(expected);

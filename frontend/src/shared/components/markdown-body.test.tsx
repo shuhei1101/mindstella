@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -59,38 +59,67 @@ describe("MarkdownBody", () => {
     expect(screen.getByText(/mdmark/)).toBeInTheDocument();
   });
 
-  // 録音中は動画・音声と表のセルの再生のボタンで再生させない（正常系）
+  // 録音中は動画・音声と表のセルの再生のボタンで再生させず、再生位置だけを動かせる（正常系）
   test("markdown_body_when_media_blocked", async () => {
-    // 準備: 動画と表のセルの再生のボタン（押すと再生のダイアログを開く）を持つ本文
-    const opened: string[] = [];
+    // 準備: 動画と表のセルの再生のボタン（押すと本文の中に再生のダイアログを追加する）を持つ本文
     const play = vi.fn();
     useLibrary.mockReturnValue({ status: "ready", library: {} });
     renderMarkdown.mockImplementation(() => {
       const root = document.createElement("div");
       root.innerHTML = '<video src="a.mp4" controls></video><table><tbody><tr><td><button class="mdmark-media-open" data-media-src="b.mp4">再生</button></td></tr></tbody></table>';
       const video = root.querySelector("video");
-      if (video !== null) video.play = () => (play(), Promise.resolve());
-      root.querySelector("button")?.addEventListener("click", () => opened.push("b.mp4"));
+      if (video !== null) {
+        video.play = () => (play(), Promise.resolve());
+        // jsdom の動画は長さと再生位置を持たないため、10 秒の動画として値を持たせる
+        let position = 0;
+        Object.defineProperty(video, "duration", { configurable: true, value: 10 });
+        Object.defineProperty(video, "currentTime", { configurable: true, get: () => position, set: (value: number) => { position = value; } });
+      }
+      root.querySelector("button")?.addEventListener("click", () => {
+        const dialog = document.createElement("dialog");
+        dialog.className = "mdmark-media-modal";
+        dialog.innerHTML = '<video src="b.mp4" controls></video>';
+        dialog.open = true;
+        root.append(dialog);
+      });
       return root;
     });
     const onBlockedPlay = vi.fn();
     const user = userEvent.setup();
     const { container, rerender } = render(<MarkdownBody source="本文" mediaBlocked onBlockedPlay={onBlockedPlay} />);
     await waitFor(() => expect(container.querySelector("video")).not.toBeNull());
-    // 実行
-    await user.click(await screen.findByRole("button", { name: "録音中のため再生できません" }));
+    const video = container.querySelector<HTMLVideoElement>('video[src="a.mp4"]');
+    if (video === null) throw new Error("動画がありません");
+    // 実行: マーカー・動画・Space
+    await user.click((await screen.findAllByRole("button", { name: "録音中のため再生できません" }))[0] as HTMLElement);
+    await user.click(video);
+    video.tabIndex = 0;
+    video.focus();
+    await user.keyboard(" ");
+    // 検証
+    expect(video.hasAttribute("controls")).toBe(false);
+    expect(onBlockedPlay).toHaveBeenCalledTimes(3);
+    expect(play).not.toHaveBeenCalled();
+    // 実行: 表のセルの再生のボタン
     await user.click(screen.getByRole("button", { name: "再生" }));
     // 検証
-    expect(container.querySelector("video")?.hasAttribute("controls")).toBe(false);
-    expect(onBlockedPlay).toHaveBeenCalledTimes(2);
-    expect(opened).toEqual([]);
-    expect(container.querySelector("dialog")).toBeNull();
-    expect(play).not.toHaveBeenCalled();
+    const dialog = container.querySelector("dialog.mdmark-media-modal");
+    expect(dialog).not.toBeNull();
+    await waitFor(() => expect(within(dialog as HTMLElement).getByRole("slider", { name: "再生位置" })).toBeInTheDocument());
+    expect(dialog?.querySelector("video")?.hasAttribute("controls")).toBe(false);
+    expect(within(dialog as HTMLElement).getByRole("button", { name: "録音中のため再生できません" })).toBeInTheDocument();
+    // 実行: 再生位置のスライダーを 3 秒へ動かす
+    const seek = screen.getAllByRole("slider", { name: "再生位置" })[0] as HTMLInputElement;
+    fireEvent.input(seek, { target: { value: "3" } });
+    // 検証
+    expect(video.currentTime).toBe(3);
+    expect(video.paused).toBe(true);
     // 実行: 録音を終えた
     rerender(<MarkdownBody source="本文" mediaBlocked={false} onBlockedPlay={onBlockedPlay} />);
     // 検証
     await waitFor(() => expect(screen.queryByRole("button", { name: "録音中のため再生できません" })).toBeNull());
-    expect(container.querySelector("video")?.hasAttribute("controls")).toBe(true);
+    expect(screen.queryByRole("slider", { name: "再生位置" })).toBeNull();
+    expect(video.hasAttribute("controls")).toBe(true);
   });
 
   // 取り込み先の本文を取得して描き直す（正常系）

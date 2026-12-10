@@ -288,4 +288,39 @@ functions:
       1. 行ごとに、`FENCE_PATTERN` に当たる行でコードブロックの出入りを切り替えてその行を外す
       2. コードブロックの中の行を外す
       3. 残りの行から `INLINE_CODE_PATTERN` に当たる部分を外す
+  - name: check_local_rule_location
+    title: ローカルルールの箇所の確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/locations.py
+    usecase: 選んだ箇所へコメントする
+    scope: public
+    summary: '`target` が `LOCAL_RULE_TARGET` の本文の箇所が今の CLAUDE.md に合うかを確認し、合わなければ理由を返却する'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+      - name: location
+        type: Location
+        required: true
+        passing: positional
+        description: 箇所（`kind` は `body`）
+    returns:
+      type: str | None
+      description: 合わない理由。合えば None
+    process: |-
+      1. CLAUDE.md の本文を参照する（`read_local_rule`）
+         - 無い場合、`CLAUDE.md がありません` を返却する
+      2. Markdown の本文として元の文にし（`normalize_source`）、`check_location` と同じ照合で合うかを確認する（`_match_quote`）
+         - 合わない場合、`選んだ文が CLAUDE.md の本文にありません` を返却する
+    unit_tests:
+      - name: test_check_local_rule_location
+        case: 正常
+        summary: 今の CLAUDE.md に合うかを確認する
+        condition: '`parametrize`: CLAUDE.md の表の行 R1 の文を選んだ箇所 / CLAUDE.md に無い文を選んだ箇所 / CLAUDE.md が無い'
+        mock: なし（一時ディレクトリ）
+        expected: '`None` / `選んだ文が CLAUDE.md の本文にありません` / `CLAUDE.md がありません`'
 visibility: internal
+notes:
+  再利用と新規作成の判定: 新規作成するのは `check_local_rule_location`。`check_location` は項目（`item`）の本文・値を元の文にする役割で、CLAUDE.md は項目でないため別に新規作成し、元の文と選んだ文の照合（前後の文と合わせて含まれるか、選んだ文がちょうど 1 か所あるか）をファイルの中の `_match_quote(source, location)` に切り出して `check_location` と共用する。探した単語は `check_location`・`read_local_rule`・`normalize_source`

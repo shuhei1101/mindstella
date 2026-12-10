@@ -150,8 +150,8 @@ const CHOOSABLE_STATUSES = new Set(["未決定", "要見直し"]);
 /** 送信が届かないときの理由（コメントの入力の送信の失敗と同じ出し方） */
 const CHOICE_UNREACHABLE = "サーバーが止まっています。再起動してから選んでください。";
 
-/** 検討事項の案の一覧に、レビュー中の案の選択か記録の利用者の選択を出し、選ぶ・選び直す・取り消すを溜める */
-const ChoosableOptions = ({ id, item }: { id: string; item: Item }) => {
+/** 検討事項の案の一覧に、レビュー中の案の選択か記録の利用者の選択を出し、選ぶ・選び直す・取り消すを溜める。差分の表示の間は比べている時点の値を並べたまま、今の案（`current`）にある記号のカードでだけ選ばせる */
+const ChoosableOptions = ({ id, item, previous, current }: { id: string; item: Item; previous: Item["options"] | null; current: Item["options"] }) => {
   const comments = useQuery(commentsQuery());
   const add = useAddComment();
   const update = useUpdateComment();
@@ -176,7 +176,7 @@ const ChoosableOptions = ({ id, item }: { id: string; item: Item }) => {
   };
   return (
     <>
-      <OptionList options={item.options ?? []} previous={null} choice={choice} onChoose={choose} onCancelChoice={cancel} />
+      <OptionList options={item.options ?? []} previous={previous ?? null} choice={choice} onChoose={choose} onCancelChoice={cancel} choosableKeys={new Set((current ?? []).map((option) => option.key))} />
       {error === null ? null : (
         <p role="alert" className="m-0 mt-1 text-small text-destructive">
           {error}
@@ -305,7 +305,8 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
         <KeyLead name="lead" value={item.lead} keys={keys} />
         {(item.options ?? []).length > 0 || previous !== null ? (
           <Section label="案">
-            {point === null && !isEmbedded() && CHOOSABLE_STATUSES.has(String(item.status)) ? <ChoosableOptions id={id} item={item} /> : <OptionList options={item.options ?? []} previous={previous} />}
+            {/* 選べるかは差分の表示に関わらず、今の検討事項の状態と今の案で決める */}
+            {!isEmbedded() && CHOOSABLE_STATUSES.has(String(entry.item.status)) ? <ChoosableOptions id={id} item={item} previous={previous} current={entry.item.options} /> : <OptionList options={item.options ?? []} previous={previous} />}
           </Section>
         ) : null}
         {item.answer !== undefined || item.reason !== undefined || keys?.has("answer") === true || keys?.has("reason") === true ? (

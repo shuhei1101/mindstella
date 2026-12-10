@@ -1106,3 +1106,17 @@ functions:
         mock: '`save_turn_point`'
         expected: 例外を送出せず、標準エラーに `今回の差分の始まりを記録できません` の 1 行
 visibility: internal
+notes:
+  ローカルルールへのコメント: |-
+    `target` が `LOCAL_RULE_TARGET`（モジュール構成『local_rule.py』）のコメント・下書きは、`find_item` を呼ばずに次のように扱う。箇所の確認は `check_local_rule_location`（モジュール構成『locations.py』）を使用する。
+
+    | 関数 | 扱い |
+    | --- | --- |
+    | `_parse_destination` | `loc.kind` が `value` なら `CommentInvalidError`（`loc: local-rule には本文の箇所だけを指定できます`） |
+    | `_parse_comment_input` | `choice` を指定したら `CommentInvalidError`（`choice: local-rule には案を選べません`） |
+    | `add_comment` | 項目の有無を確認せず、`loc` があれば `check_local_rule_location` で確認し、合わなければ `CommentConflictError` |
+    | `save_draft` | 空でない本文でも項目の有無を確認しない |
+    | `_destination_reason`（`send_comments`・`send_now`） | 項目の有無を確認せず、`loc` があれば `check_local_rule_location` の理由を返却する。新規スレッドの `target` は `local-rule` のままコピーする |
+    | `_title_of`（`list_review`） | `LOCAL_RULE_FILE`（`CLAUDE.md`）を返却する |
+
+    単体テストを追加する。`test_add_comment_when_local_rule`（`parametrize`: CLAUDE.md の R1 の文を選んだ `loc` / `loc` なし。`comments.yaml` に `target: local-rule` の 1 件）、`test_add_comment_when_local_rule_invalid`（`parametrize`: `loc.kind` が `value` / `choice` を指定。`CommentInvalidError`）、`test_add_comment_when_local_rule_stale`（CLAUDE.md に無い文を選んだ `loc`。`CommentConflictError`）、`test_save_draft_when_local_rule`（`target: local-rule` の空でない本文。`drafts.yaml` に 1 件）、`test_send_comments_when_local_rule`（`target: local-rule` の C-1 を送信。新規スレッドの `target` が `local-rule`）、`test_list_review_when_local_rule`（C-1 の `target_title` が `CLAUDE.md`）

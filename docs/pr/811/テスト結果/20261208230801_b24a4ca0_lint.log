@@ -1,0 +1,12 @@
+commit: b24a4ca0e12fc3fe8ee50ff4e1f2426eda871f1e
+### ruff check plugins tests; npm run typecheck; npm run lint
+All checks passed!
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+exit=0

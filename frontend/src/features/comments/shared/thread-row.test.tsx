@@ -52,4 +52,14 @@ describe("ThreadRow", () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
     expect(screen.getByRole("button", { name: /案の選び方/ })).toHaveAccessibleDescription(/保存先の決め方/);
   });
+
+  // ローカルルールへ向けたスレッドの向けた先は CLAUDE.md にする（正常系）
+  test("thread_row_when_local_rule", () => {
+    // 準備と実行
+    render(<ThreadRow thread={{ ...thread(false), target: "local-rule" }} lookup={sampleRecordLookup} onOpen={vi.fn()} onTag={vi.fn()} />);
+    // 検証
+    expect(screen.getByText("CLAUDE.md")).toBeInTheDocument();
+    expect(screen.queryByText("local-rule")).toBeNull();
+    expect(screen.getByRole("button", { name: /CLAUDE\.md/ })).toBeInTheDocument();
+  });
 });

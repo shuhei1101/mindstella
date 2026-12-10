@@ -1,0 +1,31 @@
+confirmations:
+  - topic: 画面一覧・画面遷移のまま進めるか
+    decision: 案 A。計画書の画面一覧・画面遷移のまま進める（ローカルルールの「編集」の配置はモック作成で決める）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: ebdaabf8
+    thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4816441424
+  - topic: ローカルルールのペインと全画面の「編集」の配置
+    decision: 案 A。ペインと全画面の見出しの、詳細パネルの「編集する」と同じ位置に出し、全画面でも編集できる
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 22db4d8d
+    thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4838768894
+  - topic: 録音中の動画・音声の扱い（#809）
+    decision: 案 A。再生バーを残して再生の開始だけを止め、録音中のマーカーを動画の左上・音声の再生バーの左に出す
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 22db4d8d
+    thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4838770329
+  - topic: 録音中の動画・音声の扱い（#809）の出し直し
+    decision: 案 A。録音中は再生バーを除外し、再生を始めずに再生位置だけを動かすスライダーと録音中のマーカーを配置する（前回の「再生バーを残す」案を置き換える。iPad の Safari での測定の記録は未受領）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 7c5613b6
+    thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4839133413
+  - topic: 録音中の再生位置の測定（#809）
+    decision: 案 A。iPad の Safari で測定し、録音中に `currentTime` を動かしても録音の断片が約 1000ms 間隔で届き続けたため、確認ログ「録音中の動画・音声の扱い（#809）の出し直し」の案 A のまま進める
+    decided_by: reply
+    approver: shuhei1101
+    commit: d545a905
+    thread: https://github.com/shuhei1101/mindstella/pull/811#discussion_r4840452089

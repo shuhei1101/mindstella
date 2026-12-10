@@ -6,6 +6,7 @@ import { h, markupIcon } from "@/shared/core/dom-parts";
 import { RECORD_ID_PATTERN } from "@/shared/core/record-ids";
 import type { Location, RecordIndex } from "@/shared/core/records";
 import { type LookupThread, type OpenThread, resolveThreadId } from "@/shared/core/thread-ids";
+import { formatElapsed } from "@/shared/core/voice";
 import { workspacePath } from "@/shared/core/workspace-path";
 
 /** 差分の取り出し元が返却するリビジョン */
@@ -25,6 +26,7 @@ type MountOptions = {
   docId?: string;
   diffMode?: "open";
   diffSource?: DiffSource;
+  mediaAutoplay?: () => boolean;
   /** 取り込みのマーカーが指す取り込み先の本文（キーは描く文書のフォルダからのパス） */
   includes?: Record<string, string>;
 };
@@ -154,53 +156,115 @@ export const MEDIA_OPENER_SELECTOR = "button.mdmark-media-open[data-media-src]";
 /** mdmark の再生のダイアログ（描いた本文の要素の中へ追加される） */
 export const MEDIA_MODAL_SELECTOR = "dialog.mdmark-media-modal";
 
-/** 録音中の覆いの読み上げの名前 */
+/** 録音中の印の読み上げの名前 */
 const BLOCKED_LABEL = "録音中のため再生できません";
 
-/** 録音中の覆いに出すマイクのマーカー（Lucide の mic） */
+/** 録音中の印に出すマイクのマーカー（Lucide の mic） */
 const MIC_ICON =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
+  '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg>';
 
-/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声から再生バーを除外して覆いを重ねる。表のセルの再生のボタンは再生のダイアログを開かせず、覆いと同じく `onBlockedPlay` を呼ぶ。戻す関数を返却する */
+/** 再生位置のスライダーの読み上げの名前 */
+const SEEK_LABEL = "再生位置";
+
+/** 要素へ届かせない再生のキー */
+const PLAY_KEYS: ReadonlySet<string> = new Set([" ", "k"]);
+
+/** 1 つの動画・音声の再生バーを除外し、録音中のマーカーと再生位置のスライダーのバーを配置する。戻す関数を返却する */
+const blockOneMedia = ({ media, onBlockedPlay }: { media: HTMLMediaElement; onBlockedPlay: () => void }): (() => void) => {
+  const audio = media instanceof HTMLAudioElement;
+  // 音声は再生バーを除外すると幅を失うため、除外する前の幅をバーに持たせる
+  const width = media.getBoundingClientRect().width;
+  const hadControls = media.hasAttribute("controls");
+  media.removeAttribute("controls");
+  const wrap = document.createElement("span");
+  wrap.className = audio ? "inline-block max-w-full align-middle" : "relative inline-block max-w-full align-top";
+  const bar = document.createElement("span");
+  bar.className = `${audio ? "max-w-full " : "absolute inset-x-0 bottom-0 "}flex items-center gap-2 rounded-control bg-muted/90 px-1 text-muted-foreground`;
+  if (audio) bar.style.width = `${String(width)}px`;
+  const mark = document.createElement("button");
+  mark.type = "button";
+  mark.setAttribute("aria-label", BLOCKED_LABEL);
+  mark.title = BLOCKED_LABEL;
+  mark.className = "flex min-h-(--target-min) min-w-(--target-min) flex-none items-center justify-center";
+  mark.innerHTML = MIC_ICON;
+  mark.addEventListener("click", onBlockedPlay);
+  const seek = document.createElement("input");
+  seek.type = "range";
+  seek.min = "0";
+  seek.step = "any";
+  seek.setAttribute("aria-label", SEEK_LABEL);
+  seek.className = "min-w-0 flex-1 accent-primary";
+  // スライダーの値と読み上げを要素の今の位置と長さに合わせる
+  const sync = (): void => {
+    seek.max = String(Number.isFinite(media.duration) ? media.duration : 0);
+    seek.value = String(media.currentTime);
+    seek.setAttribute("aria-valuetext", `${formatElapsed(media.currentTime)} / ${formatElapsed(media.duration)}`);
+  };
+  // `play()` を呼ばずに再生位置だけを書き換える
+  const onSeek = (): void => {
+    media.currentTime = Number(seek.value);
+    sync();
+  };
+  seek.addEventListener("input", onSeek);
+  const mediaEvents = ["loadedmetadata", "durationchange", "timeupdate", "seeked"] as const;
+  for (const name of mediaEvents) media.addEventListener(name, sync);
+  sync();
+  bar.append(mark, seek);
+  media.replaceWith(wrap);
+  wrap.append(media, bar);
+  return () => {
+    for (const name of mediaEvents) media.removeEventListener(name, sync);
+    if (hadControls) media.setAttribute("controls", "");
+    if (wrap.isConnected) wrap.replaceWith(media);
+  };
+};
+
+/** `blockMedia` で再生させない間の要素 */
+const blockedRoots = new Set<HTMLElement>();
+
+/** 描いた本文の要素が `blockMedia` で再生させない要素の中にあるか */
+const isMediaBlocked = (el: HTMLElement): boolean => [...blockedRoots].some((root) => root.contains(el));
+
+/** 録音中は、描いた本文（中に追加された再生のダイアログを含む）の動画・音声の再生バーを除外し、録音中のマーカーと、`play()` を呼ばずに再生位置だけを動かすスライダーを配置する。再生のダイアログは再生を始めずに開かせる。要素へのクリックと再生のキーは要素へ届かせず `onBlockedPlay` を呼ぶ。戻す関数を返却する */
 export const blockMedia = ({ root, onBlockedPlay }: { root: HTMLElement; onBlockedPlay: () => void }): (() => void) => {
-  const restores: (() => void)[] = [];
-  for (const media of root.querySelectorAll<HTMLMediaElement>("video, audio")) {
-    const controls = media.hasAttribute("controls");
-    const box = media.getBoundingClientRect();
-    media.removeAttribute("controls");
-    // 要素の大きさのまま覆いを重ねるため、要素を入れ物で包む
-    const wrap = document.createElement("span");
-    wrap.className = "relative inline-block max-w-full align-top";
-    // 再生バーを除外した音声の要素は大きさを持たないため、入れ物に再生バーの大きさを持たせる
-    if (media instanceof HTMLAudioElement) {
-      wrap.style.width = `${String(box.width)}px`;
-      wrap.style.height = `${String(box.height)}px`;
+  blockedRoots.add(root);
+  const restores = new Map<HTMLMediaElement, () => void>();
+  const block = (media: HTMLMediaElement): void => {
+    if (restores.has(media)) return;
+    restores.set(media, blockOneMedia({ media, onBlockedPlay }));
+  };
+  for (const media of root.querySelectorAll<HTMLMediaElement>("video, audio")) block(media);
+  // 後から追加された再生のダイアログの動画・音声も同じく扱う
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof HTMLMediaElement) block(node);
+        else if (node instanceof Element) for (const media of node.querySelectorAll<HTMLMediaElement>("video, audio")) block(media);
+      }
     }
-    const cover = document.createElement("button");
-    cover.type = "button";
-    cover.setAttribute("aria-label", BLOCKED_LABEL);
-    cover.title = BLOCKED_LABEL;
-    cover.className = "absolute inset-0 flex min-h-(--target-min) min-w-(--target-min) items-center justify-center bg-muted/80 text-muted-foreground";
-    cover.innerHTML = MIC_ICON;
-    cover.addEventListener("click", onBlockedPlay);
-    media.replaceWith(wrap);
-    wrap.append(media, cover);
-    restores.push(() => {
-      if (wrap.isConnected) wrap.replaceWith(media);
-      if (controls) media.setAttribute("controls", "");
-    });
-  }
-  // 表のセルの再生のボタンは、捕捉の段階で止めて再生のダイアログを開かせない
+  });
+  observer.observe(root, { childList: true, subtree: true });
+  // 要素へのクリックと再生のキーは捕捉の段階で止める
   const onClick = (event: MouseEvent): void => {
-    if (!(event.target instanceof Element) || event.target.closest(MEDIA_OPENER_SELECTOR) === null) return;
+    if (!(event.target instanceof HTMLMediaElement)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onBlockedPlay();
+  };
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (!(event.target instanceof HTMLMediaElement) || !PLAY_KEYS.has(event.key)) return;
     event.preventDefault();
     event.stopPropagation();
     onBlockedPlay();
   };
   root.addEventListener("click", onClick, true);
+  root.addEventListener("keydown", onKeyDown, true);
   return () => {
+    blockedRoots.delete(root);
+    observer.disconnect();
     root.removeEventListener("click", onClick, true);
-    for (const restore of restores) restore();
+    root.removeEventListener("keydown", onKeyDown, true);
+    for (const restore of restores.values()) restore();
   };
 };
 
@@ -342,7 +406,7 @@ const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, d
   const map = mdmarkMapConfig();
   const features = { ...MDMARK_FEATURES, ...(table ? { table: true } : {}), ...(sideToc ? { "side-toc": true } : {}) };
   const diff = diffSource === undefined ? (base === undefined ? {} : { baseMarkdown: base }) : { docId: diffSource.docId, diffMode: "open" as const, diffControls: false, diffSource: diffSourceOf(diffSource) };
-  mdmarkOf().mount(root, { markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }) });
+  mdmarkOf().mount(root, { markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }), mediaAutoplay: () => !isMediaBlocked(root) });
   markExternalLinks(root);
   watchEmbedFailures(root);
   resolveFileSources(root);

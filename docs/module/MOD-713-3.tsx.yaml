@@ -31,11 +31,11 @@ components:
         summary: 右端の区切りで幅を変えて残す
         condition: 表示の幅 1440。区切りにフォーカスして → を 2 回押す
         mock: '`window.innerWidth`・`matchMedia`'
-        expected: パネルの幅が 416px で、`sessionStorage` の `mindmap-left-panel-width` が `416`
+        expected: パネルの幅が 416px で、`localStorage` の `mindmap-left-panel-width` が `416`
       - name: test_left_panel_when_width_saved
         case: 正常
         summary: 残した幅で開く
-        condition: '`sessionStorage` の `mindmap-left-panel-width` に 520 を入れて描く'
+        condition: '`localStorage` の `mindmap-left-panel-width` に 520 を入れて描く'
         mock: '`window.innerWidth`・`matchMedia`'
         expected: パネルの幅が 520px で、区切りの `aria-valuenow` が 520
       - name: test_left_panel_when_over_max
@@ -43,7 +43,7 @@ components:
         summary: 上限は表示の幅の 4/5 で、詳細パネルの幅によらない
         condition: 表示の幅 1440。ストアの `detailWidth` が 960 で、残した幅が 1200
         mock: '`window.innerWidth`・`matchMedia`'
-        expected: パネルの幅が 1152px で、区切りの `aria-valuemax` が 1152。`sessionStorage` の値は 1200 のまま
+        expected: パネルの幅が 1152px で、区切りの `aria-valuemax` が 1152。`localStorage` の値は 1200 のまま
       - name: test_left_panel_when_narrow
         case: 正常
         summary: 900px 以下は区切りを描かない

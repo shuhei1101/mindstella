@@ -13,7 +13,7 @@ args:
     type: array
     required: false
     default: なし（差分を出さない）
-    description: 差分の表示の間の、選んだ時点の案の並び。指定すると前の値と今の値を並べ、削除した案を取り消し線で出す。指定している間は案を選ぶ操作を出さない
+    description: 差分の表示の間の、選んだ時点の案の並び。指定すると前の値と今の値を並べ、削除した案を取り消し線で出す。指定している間も、`onChoose` を指定したときは今の案のカードに「選択」のトグルを重ねる
   - name: choice
     type: object
     required: false
@@ -25,11 +25,17 @@ args:
     required: false
     default: 偽（送信前）
     description: 真なら送信済みの選択。選んだ案のカードの枠線を実線にし、その「選択」のトグルを押せなくする（取り消せない）。ほかの案のカードの「選択」を押すと選び直し、レビュー中の案の選択になる
+  - name: choosableKeys
+    type: array
+    required: false
+    default: なし（全てのカードで選べる）
+    enabled_when: '`onChoose` を指定したとき'
+    description: 選べる案の記号の集合。差分の表示の間に、使用する側が今の案の記号を指定し、比べている時点の後に削除した案のカードには「選択」のトグルを出さない
 events:
   - name: 案を選ぶ
     when: 選んでいない案のカードの「選択」のトグルを押したとき
     value: '`onChoose({key})`'
-    description: 使用する側が、レビュー中の案の選択を追加するか（同じ検討事項にまだ無いとき）書き換える（『レビュー中のコメントの追加』・『レビュー中のコメントの書き換え』）。`onChoose` を指定しないとき（配る書き出し・決定済み・差分の表示の間）はトグルを出さない
+    description: 使用する側が、レビュー中の案の選択を追加するか（同じ検討事項にまだ無いとき）書き換える（『レビュー中のコメントの追加』・『レビュー中のコメントの書き換え』）。`onChoose` を指定しないとき（配る書き出し・今決定済み）はトグルを出さない。使用する側は、差分の表示の間も今の検討事項の状態で `onChoose` を指定するかを決める
   - name: 選択を取り消す
     when: 送信前の選んだ案の「選択」のトグルをもう一度押したとき
     value: '`onCancelChoice()`'
@@ -64,6 +70,13 @@ states:
         value: '{"key": "B"}'
     notes:
       見せ方: Storybook（React）の画面幅を 390px にして見せる
+  - name: InDiff
+    description: 差分の表示の間で、今も未決定。前の値と今の値を並べたまま、案のカードの右上に「選択」のトグルを出し、選べる
+  - name: InDiffRemovedLater
+    description: 差分の表示の間で、比べている時点の後に案 B を削除した。今の案にある A にだけ「選択」のトグルを出し、今は無い B は選べない
+    args:
+      - name: choosableKeys
+        value: '["A"]'
 accessibility:
   rules:
     - 「選択」のトグルはボタンにし、`aria-pressed` で選んでいるかを伝える。読み上げ名に案の記号を含め、選んでいないときは「案 B を選ぶ」、選んだときは「案 B を選んでいます（未送信）」「…（送信済み）」にする

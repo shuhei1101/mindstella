@@ -42,6 +42,9 @@ export const SETTINGS_TARGET = "settings";
 /** ローカルルール（ワークスペースの直下の CLAUDE.md）の編集の向け先 */
 export const LOCAL_RULE_TARGET = "local-rule";
 
+/** コメント・スレッドの向けた先に出す文字（ローカルルールは CLAUDE.md、項目は ID） */
+export const targetLabel = (target: string): string => (target === LOCAL_RULE_TARGET ? "CLAUDE.md" : target);
+
 /** 値の入った案（記号と中身）を作る */
 const optionOf = (key: string, value: unknown): Option => {
   return { key, content: "", ...(value as Partial<Option>) };

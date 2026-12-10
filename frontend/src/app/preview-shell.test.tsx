@@ -635,4 +635,23 @@ describe("PreviewShell", () => {
     // 検証
     expect(await screen.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
   });
+
+  // ローカルルールへ向けたスレッドの向けた先を押すと、ローカルルールのペインを開く（正常系）
+  test("preview_shell_when_local_rule_target", async () => {
+    // 準備
+    const threads = {
+      threads: [
+        { id: "TH-7", status: "open", summary: "表の列", tags: [], target: "local-rule", target_title: "CLAUDE.md", loc: null, events: [], posts: [{ id: "TH-7-1", author: "ai", body: "表を 3 列にしました", created: "2026-11-01T00:00:00+00:00", seen: true }] },
+      ],
+    };
+    server.use(http.get("/api/threads", () => HttpResponse.json(threads)), http.get("/api/local-rule", () => HttpResponse.json({ content: "| 対象 |\n" })));
+    renderRoute("/?tab=decisions&id=D-1&panel=comments&thread=TH-7");
+    await screen.findByText("表を 3 列にしました");
+    // 実行
+    await userEvent.click(await screen.findByRole("button", { name: /^CLAUDE\.md/ }));
+    // 検証
+    expect(await screen.findByRole("complementary", { name: "ローカルルール" })).toBeInTheDocument();
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"); });
+    expect(new URLSearchParams(window.location.search).get("id")).toBeNull();
+  });
 });

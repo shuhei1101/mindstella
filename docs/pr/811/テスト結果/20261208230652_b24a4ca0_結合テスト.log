@@ -1,0 +1,31 @@
+commit: b24a4ca0e12fc3fe8ee50ff4e1f2426eda871f1e
+### TL-3 並列: pytest tests/integration/plugin/test_agent_flows.py tests/integration/server/test_check.py tests/integration/server/test_comment_add.py tests/integration/server/test_comments_read.py tests/integration/server/test_comments_send.py tests/integration/server/test_comments_send_now.py tests/integration/server/test_draft_save.py tests/integration/server/test_new_thread.py tests/integration/server/test_thread.py tests/integration/server/test_threads.py tests/integration/server/test_threads_read.py -m "not serial_integration" -n 4 --dist loadfile
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 79%]
+...................                                                      [100%]
+91 passed in 64.44s (0:01:04)
+exit=0
+### TL-3 直列: pytest tests/integration/plugin/test_agent_flows.py tests/integration/server/test_check.py tests/integration/server/test_comment_add.py tests/integration/server/test_comments_read.py tests/integration/server/test_comments_send.py tests/integration/server/test_comments_send_now.py tests/integration/server/test_draft_save.py tests/integration/server/test_new_thread.py tests/integration/server/test_thread.py tests/integration/server/test_threads.py tests/integration/server/test_threads_read.py -m serial_integration
+
+91 deselected in 0.13s
+exit=5
+### TL-4 並列: pytest tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_local_rule_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_pending_edits_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_option_list_stories.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_thread_row_stories.py -m "not serial_integration" -n 4 --dist loadfile
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 13%]
+........................................................................ [ 27%]
+........................................................................ [ 41%]
+........................................................................ [ 55%]
+........................................................................ [ 69%]
+........................................................................ [ 83%]
+........................................................................ [ 97%]
+.............                                                            [100%]
+517 passed in 304.76s (0:05:04)
+exit=0
+### TL-4 直列: pytest tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_local_rule_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_pending_edits_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_option_list_stories.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_thread_row_stories.py -m serial_integration
+.                                                                        [100%]
+1 passed, 517 deselected in 15.36s
+exit=0

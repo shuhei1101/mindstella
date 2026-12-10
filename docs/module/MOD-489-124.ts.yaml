@@ -265,7 +265,7 @@ functions:
     title: 経過の時間の文字
     kind: 関数
     usecase: 音声でコメントする
-    summary: 秒数を `m:ss` にする
+    summary: 秒数を `m:ss` にする。有限の数でない（読み込む前の動画の長さの `NaN`・`Infinity`）ときは `0:00`
     returns:
       type: string
       description: '`m:ss`'
@@ -273,9 +273,9 @@ functions:
       - name: test_format_elapsed
         case: 正常
         summary: 分と秒
-        condition: 0 / 72
+        condition: '`parametrize`: 0 / 72 / `NaN` / `Infinity`'
         mock: なし
-        expected: '`0:00` / `1:12`'
+        expected: '`0:00` / `1:12` / `0:00` / `0:00`'
     container: frontend/src/shared/core/voice.ts
   - name: voiceDestinationExists
     title: 録音の行き先の有無

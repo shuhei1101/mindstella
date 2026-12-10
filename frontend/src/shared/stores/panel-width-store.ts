@@ -1,4 +1,4 @@
-// 左のパネルと詳細パネルの幅。確定した幅だけをそのタブの sessionStorage に残す
+// 左のパネルと詳細パネルの幅。確定した幅だけを端末の localStorage に残し、別のタブで開き直しても読み込む
 import { create } from "zustand";
 
 import { workspaceKey } from "@/shared/core/workspace-path";
@@ -12,22 +12,22 @@ export const DETAIL_PANEL_WIDTH = { default: 640, min: 480, step: 16, resizableF
 /** 左のパネルと詳細パネルの上限の、表示の幅に対する比 */
 export const PANEL_MAX_RATIO = 4 / 5;
 
-/** 左のパネルの幅を残す sessionStorage のキー（workspaceKey で末尾にワークスペースの ID を付ける） */
+/** 左のパネルの幅を残す localStorage のキー（workspaceKey で末尾にワークスペースの ID を付ける） */
 export const LEFT_PANEL_WIDTH_KEY = "mindmap-left-panel-width";
 
-/** 詳細パネルの幅を残す sessionStorage のキー（workspaceKey で末尾にワークスペースの ID を付ける） */
+/** 詳細パネルの幅を残す localStorage のキー（workspaceKey で末尾にワークスペースの ID を付ける） */
 export const PANEL_WIDTH_KEY = "mindmap-panel-width";
 
-/** sessionStorage の値が正の整数ならその数、無いか正の整数でなければ fallback */
+/** localStorage の値が正の整数ならその数、無いか正の整数でなければ fallback */
 export const readStoredWidth = (key: string, fallback: number): number => {
-  const saved = sessionStorage.getItem(workspaceKey(key));
+  const saved = localStorage.getItem(workspaceKey(key));
   return saved !== null && /^[1-9]\d*$/.test(saved) ? Number(saved) : fallback;
 };
 
 /** 確定した幅を残す。保存できない（容量・権限）ときは画面に適用した幅だけで続ける */
 const storeWidth = (key: string, width: number): void => {
   try {
-    sessionStorage.setItem(workspaceKey(key), String(width));
+    localStorage.setItem(workspaceKey(key), String(width));
   } catch (error) {
     console.warn("パネルの幅を保存できませんでした", error);
   }

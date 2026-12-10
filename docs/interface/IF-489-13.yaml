@@ -196,8 +196,8 @@ request:
     required: false
     default: なし（項目に紐づかないスレッド）
     location: argument
-    description: 向ける項目の ID
-    constraints: ワークスペースにある項目
+    description: 向ける項目の ID か、ローカルルール（`local-rule`）
+    constraints: ワークスペースにある項目か `local-rule`
   - name: session.claude_session_id
     type: str
     required: true
@@ -230,7 +230,7 @@ exceptions:
     condition: '`body`・`summary` が空か上限を超える、`tags` に重なりか空の文字列がある'
     notes: 'ツールのエラー（`エラー: 引数の誤り: {引数の名前}: {理由}`）。何も書き込まない'
   - name: ItemNotFoundError
-    condition: '`target` の項目が無い'
+    condition: '`target` の項目が無い（`local-rule` を除く）'
     notes: ツールのエラー。何も書き込まない
   - name: WorkspaceNotFoundError
     condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'

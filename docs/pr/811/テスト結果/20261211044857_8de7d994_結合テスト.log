@@ -1,0 +1,33 @@
+commit: 8de7d994d64b8dc5c0fe60550e307e679adbab68
+### TL-3 並列: pytest tests/integration/plugin/test_agent_flows.py tests/integration/server/test_check.py tests/integration/server/test_comment_add.py tests/integration/server/test_comments_read.py tests/integration/server/test_comments_send.py tests/integration/server/test_comments_send_now.py tests/integration/server/test_draft_save.py tests/integration/server/test_new_thread.py tests/integration/server/test_thread.py tests/integration/server/test_threads.py tests/integration/server/test_threads_read.py -m "not serial_integration" -n 4 --dist loadfile
+tests/project_index_fixtures.py:77: AssertionError
+=========================== short test summary info ============================
+ERROR tests/integration/plugin/test_agent_flows.py::test_normal - AssertionEr...
+ERROR tests/integration/plugin/test_agent_flows.py::test_normal_when_calls_exist
+89 passed, 2 errors in 65.58s (0:01:05)
+### TL-3 直列: pytest tests/integration/plugin/test_agent_flows.py tests/integration/server/test_check.py tests/integration/server/test_comment_add.py tests/integration/server/test_comments_read.py tests/integration/server/test_comments_send.py tests/integration/server/test_comments_send_now.py tests/integration/server/test_draft_save.py tests/integration/server/test_new_thread.py tests/integration/server/test_thread.py tests/integration/server/test_threads.py tests/integration/server/test_threads_read.py -m serial_integration
+
+91 deselected in 0.12s
+### TL-4 並列: pytest tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_local_rule_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_pending_edits_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_option_list_stories.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_thread_row_stories.py -m "not serial_integration" -n 4 --dist loadfile
+../../../../ai-monitor/.claude/worktrees/develop/.venv/lib/python3.12/site-packages/playwright/_impl/_connection.py:632: TimeoutError
+=========================== short test summary info ============================
+FAILED tests/integration/storybook_react/test_markdown_body_stories.py::test_mdmark_table[chromium]
+FAILED tests/integration/storybook_react/test_markdown_body_stories.py::test_pinned_columns[chromium]
+FAILED tests/integration/storybook_react/test_markdown_body_stories.py::test_opaque_background[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_comment_input_when_toggle_open[chromium]
+FAILED tests/integration/storybook_react/test_markdown_body_stories.py::test_sections[chromium]
+FAILED tests/integration/preview/test_spa_open.py::test_normal_when_comment_sent[chromium]
+FAILED tests/integration/storybook_react/test_markdown_body_stories.py::test_folded[chromium]
+FAILED tests/integration/storybook_react/test_markdown_body_stories.py::test_code_indent_guides[chromium]
+FAILED tests/integration/storybook_react/test_markdown_body_stories.py::test_section_spacing[chromium]
+FAILED tests/integration/storybook_react/test_markdown_body_stories.py::test_callouts[chromium]
+FAILED tests/integration/storybook_react/test_markdown_body_stories.py::test_narrow[chromium]
+FAILED tests/integration/preview/test_spa_detail_panel_screen.py::test_selection_comment[chromium]
+12 failed, 505 passed in 351.94s (0:05:51)
+### TL-4 直列: pytest tests/integration/preview/test_spa_comments_screen.py tests/integration/preview/test_spa_detail_panel_screen.py tests/integration/preview/test_spa_local_rule_screen.py tests/integration/preview/test_spa_open.py tests/integration/preview/test_spa_pending_edits_screen.py tests/integration/preview/test_spa_review_screen.py tests/integration/preview/test_spa_thread_screen.py tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/storybook_react/test_option_list_stories.py tests/integration/storybook_react/test_send_form_stories.py tests/integration/storybook_react/test_thread_row_stories.py -m serial_integration
+.                                                                        [100%]
+1 passed, 517 deselected in 15.43s
+### 並列の実行で fail した 12 件と TL-3 の error 2 件の再実行（直列）: pytest tests/integration/storybook_react/test_markdown_body_stories.py tests/integration/preview/test_spa_detail_panel_screen.py::test_comment_input_when_toggle_open tests/integration/preview/test_spa_detail_panel_screen.py::test_selection_comment tests/integration/preview/test_spa_open.py::test_normal_when_comment_sent tests/integration/plugin/test_agent_flows.py
+59 passed, 2 errors in 79.08s (0:01:19)
+並列の 12 件の fail は Playwright の TimeoutError（4 並列の負荷）で、直列では全て pass。
+test_agent_flows.py の 2 件の error は、テストが起動する手元の project-index のクローン（develop 159f526d、#347）の venv に pydantic_settings が無く `project-index serve` が ModuleNotFoundError で終わるため（この PR の変更と無関係。b24a4ca0 では pass）。

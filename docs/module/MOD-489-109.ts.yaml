@@ -73,7 +73,29 @@ functions:
         mock: なし
         expected: '`blocked`'
     container: frontend/src/shared/core/edits.ts
+  - name: targetLabel
+    title: 向けた先の表示名
+    kind: 関数
+    container: frontend/src/shared/core/edits.ts
+    usecase: 共通
+    summary: コメント・スレッドの向けた先（項目の ID か `LOCAL_RULE_TARGET`）の表示名を返却する。`LOCAL_RULE_TARGET` は「CLAUDE.md」、それ以外は ID のまま
+    args:
+      - name: target
+        type: string
+        required: true
+        description: 向けた先
+    returns:
+      type: string
+      description: 表示名
+    unit_tests:
+      - name: test_target_label
+        case: 正常
+        summary: ローカルルールは CLAUDE.md にする
+        condition: '`parametrize`: `local-rule` / `D-1`'
+        mock: なし
+        expected: '`CLAUDE.md` / `D-1`'
 notes:
   単体テスト: 同じフォルダの `edits.test.ts` に置く（knowledge の規約『フォルダ構成』）
   ローカルルールの向け先: '定数 `LOCAL_RULE_TARGET = "local-rule"`（ワークスペースの直下の CLAUDE.md の編集の向け先。インターフェース定義『保存待ちの編集の追加』の `target`）を足す'
+  再利用と新規作成の判定: '新規作成するのは `targetLabel`。探した単語は `CLAUDE.md`・`LOCAL_RULE_TARGET`・`targetLabel`・`label`。保存待ちのパネル（『pending-edits-panel』）の行の組み立てが `LOCAL_RULE_TARGET` を `{kind: "ローカルルール", title: "CLAUDE.md"}` にするが、保存待ちの行の種類・ ID・タイトルを返却する役割で出力が違うため、別途新規作成すると判定した'
 visibility: internal

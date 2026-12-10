@@ -159,6 +159,17 @@ def test_with_body_location(open_story: OpenStory) -> None:
     assert loc_box["y"] + loc_box["height"] <= field_box["y"]
 
 
+
+def test_local_rule(open_story: OpenStory) -> None:
+    """ローカルルールへのコメントで、本文の箇所を添えた。ラベルは「CLAUDE.md へのコメント」で、箇所は項目の本文と同じく出す（正常系）。"""
+    # 準備・実行
+    page = open_story("shared-sendform--local-rule")
+    # 検証
+    assert page.inner_text("form label") == "CLAUDE.md へのコメント"
+    assert page.inner_text("[id$='-loc'] span") == "本文"
+    assert page.inner_text("[id$='-loc'] blockquote") == "ID は等幅で出す"
+    expect(page.get_by_role("textbox", name="CLAUDE.md へのコメント")).to_be_visible()
+
 def test_with_value_location(open_story: OpenStory) -> None:
     """値の箇所を添えた。箇所の名前にキーの名前を出し、選んだ文は 3 行までにして末尾を省く（正常系）。"""
     # 準備・実行

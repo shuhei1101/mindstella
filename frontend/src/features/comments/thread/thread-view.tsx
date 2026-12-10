@@ -12,6 +12,7 @@ import { focusAfterAdded } from "@/shared/components/send-form";
 import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
 import { commentNumber, hasUnseen, reviewLabel, threadTimeline, threadTitle, type ReviewItem } from "@/shared/core/comments";
+import { LOCAL_RULE_TARGET, targetLabel } from "@/shared/core/edits";
 import { useAddComment, useRemoveComment, useSaveDraft, useUpdateComment } from "@/shared/hooks/use-comments";
 import { useVoiceInput } from "@/shared/hooks/use-voice-input";
 import { showLocation } from "@/shared/stores/location-highlight-store";
@@ -303,8 +304,8 @@ export const ThreadView = ({ id, data, onBack, onClosed, onOpenItem, onOpenChang
           <ThreadTitle title={title} lookup={record.lookup} onOpen={record.onOpen} />
         </h2>
         {thread?.target === null || thread?.target === undefined ? null : (
-          <button type="button" className="flex max-w-full min-w-0 cursor-pointer items-center gap-1 text-left text-small" disabled={titles(thread.target) === null} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
-            <span className="shrink-0 font-mono whitespace-nowrap">{thread.target}</span>
+          <button type="button" className="flex max-w-full min-w-0 cursor-pointer items-center gap-1 text-left text-small" disabled={titles(thread.target) === null && thread.target !== LOCAL_RULE_TARGET} onClick={() => { showLocation({ target: thread.target ?? "", loc: thread.loc }); onOpenItem(thread.target ?? ""); }}>
+            <span className="shrink-0 font-mono whitespace-nowrap">{targetLabel(thread.target)}</span>
             <span className="min-w-0 truncate">{titles(thread.target) ?? ""}</span>
           </button>
         )}

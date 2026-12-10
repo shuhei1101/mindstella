@@ -91,4 +91,5 @@ notes:
   見出しのタイトルの幅と開いた直後の位置: 見出しの `h2` は grid の子のため `min-w-0` を付ける（付けないと、`truncate` のタイトルが全文の 1 行の幅を最小の幅にして列が広がり、末尾を「…」にせず右端を超える）。状態の札はタイトルの 1 行目と同じ高さに配置する（`items-start`。全文を開いて複数行になったときと、下の行に「続きを表示」を出したときも、札を 1 行目にそろえる）。開いた直後に最新の書き込みへ移すとき、最新の書き込みが最初の書き込みなら `scrollTop` を 0 にし、並びの一番上のままにする
   カードを重ねない: 削除した後の行（「コメントを削除しました。」と「元に戻す」）も、`rounded-card` と全周の枠線と背景色の組を持たせず、レビュー中の書き込みと同じ破線の左の線で示す（画面設計『スレッド』）
   向けた項目の行: 見出しの向けた項目のボタンに `min-w-0 max-w-full` を付けてパネルの幅を超えないようにし、ID の `span` は `shrink-0 whitespace-nowrap`、タイトルの `span` は `min-w-0 truncate` にする（画面設計『スレッド』の要素「向けた項目」。#764）。単体テスト `test_thread_view_when_long_target`（長いタイトルの D-9 を向けた TH-1 を開くと、ボタンが `min-w-0`・`max-w-full`、ID の `span` が `shrink-0`・`whitespace-nowrap`、タイトルの `span` が `truncate` を持つ）を追加する
+  ローカルルールの向け先: 向けた項目の行の ID の文字は `targetLabel(thread.target)`（モジュール構成『edits』）で出し、`local-rule` は「CLAUDE.md」にする。タイトルを参照できなくても `local-rule` のときは押せるようにし、押したら `onOpenItem("local-rule")` を呼ぶ（外枠がローカルルールのペインを開く）。単体テスト `test_thread_view_when_local_rule`（`target` が `local-rule` の TH-7 で向けた先を押す。「CLAUDE.md」が出て押せ、`onOpenItem` が `local-rule` で呼ばれる）を追加する
 visibility: internal

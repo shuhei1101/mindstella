@@ -313,7 +313,7 @@ def test_left_width_shared(page: Page, write_edit_preview: WriteReviewPreview, m
     expect(panel).to_be_visible()
     assert panel.evaluate("(e) => e.getBoundingClientRect().width") == 384
     # 実行
-    page.evaluate("sessionStorage.setItem('mindmap-left-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''), '500')")
+    page.evaluate("localStorage.setItem('mindmap-left-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : ''), '500')")
     page.reload()
     # 検証
     expect(panel).to_be_visible()

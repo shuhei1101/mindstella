@@ -1,0 +1,94 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-06T09:13:37.795463+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書があり、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-12-06T09:13:37.795463+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-06T09:13:37.795463+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 未検証の技術機構に依存しない（sessionStorage の読み書き・トグルの表示条件・動画の一時停止のままの再生位置の移動・既存のコメントの仕組みの対象の追加は、既存の仕組みの範囲）
+    updated_by: planner
+    updated_at: '2026-12-06T09:13:37.795463+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: ユースケースの連鎖は変わらない（ローカルルールへのコメントは、選んだ箇所へのコメント・コメントの送信・コメントの取り込みの既存の単一ユースケースの中の対象の追加）
+    updated_by: planner
+    updated_at: '2026-12-06T09:13:37.795463+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針（docs/design-policy.mark.md）があり、見た目の方向を変えない（判定フローチャート『モック要否』）
+    updated_by: planner
+    updated_at: '2026-12-06T09:13:37.795463+00:00'
+  - process: 画面一覧・画面遷移
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-06T14:27:49.865801+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-06T14:38:01.234737+00:00'
+  - process: モック作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:48:46.906209+00:00'
+  - process: データ設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T09:50:51.812173+00:00'
+  - process: インターフェース定義設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T10:03:05.347331+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MindStella のセッションは取り込み待ちのスレッドを既存の MCP のツールで読み、作業場所の直下の CLAUDE.md を Claude Code のファイルの編集で書き換える。エージェントの定義・MCP のツール・起動の構成は変わらない
+    updated_by: planner
+    updated_at: '2026-12-06T09:13:37.795463+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:34:37.927555+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: 新しいノードは無く、MindStella のセッション（Claude Code のエージェント）は E2E・結合テストで Mock にする（判定フローチャート『精度評価をするか』）
+    updated_by: planner
+    updated_at: '2026-12-06T09:13:37.795463+00:00'
+  - process: 部品設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:41:54.126814+00:00'
+  - process: 画面設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T11:47:42.369914+00:00'
+  - process: モジュール構成設計
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:22:18.843290+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: プレビューを見る.mark.md の幅の保持（#807）は、原因を特定する実装で内容が定まるため、更新ドキュメントの行を todo のまま実装の工程で修正する
+    updated_by: planner
+    updated_at: '2026-12-08T12:30:48.819863+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T12:43:23.129704+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T13:12:22.486745+00:00'
+  - process: 結合テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-08T14:09:02.503842+00:00'

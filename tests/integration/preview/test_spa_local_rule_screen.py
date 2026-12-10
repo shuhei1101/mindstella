@@ -183,14 +183,15 @@ def test_discard(
 
 
 def test_edit_initial_value(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
-    """編集を押すと、今の CLAUDE.md の本文を初期値にした本文の入力に切り替える（正常系）。"""
+    """「編集する」を押すと、今の CLAUDE.md の本文を初期値にした本文の入力に切り替える（正常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     # 実行
-    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("button", name="編集する").click()
     # 検証
     expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1)
-    expect(_pane(page).get_by_role("button", name="編集", exact=True)).to_have_count(0)
+    expect(_pane(page).get_by_role("button", name="編集する")).to_have_attribute("aria-pressed", "true")
+    expect(_pane(page).get_by_role("button", name="編集する")).to_have_attribute("title", "編集を終える")
 
 
 def test_edit_initial_value_when_staged(
@@ -201,7 +202,7 @@ def test_edit_initial_value_when_staged(
     _open_staged(page, write_edit_preview, make_item, make_edit, LOCAL_RULE_R1)
     page.get_by_role("button", name="ローカルルール（CLAUDE.md・保存待ちの編集あり）").click()
     # 実行
-    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("button", name="編集する").click()
     # 検証
     expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1_R2)
 
@@ -231,7 +232,7 @@ def test_empty_label(page: Page, write_edit_preview: WriteReviewPreview, make_it
     # 準備・実行
     _open(page, write_edit_preview, make_item, None)
     # 検証
-    expect(_pane(page).get_by_text("CLAUDE.md はありません。")).to_be_visible()
+    expect(_pane(page).get_by_text("CLAUDE.md はありません。見出しの「編集する」から記載できます。")).to_be_visible()
 
 
 def test_input_spellcheck(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -239,7 +240,7 @@ def test_input_spellcheck(page: Page, write_edit_preview: WriteReviewPreview, ma
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
     # 実行
-    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("button", name="編集する").click()
     # 検証
     textarea = _pane(page).get_by_role("textbox", name="ローカルルールの本文")
     expect(textarea).to_have_attribute("spellcheck", "false")
@@ -250,13 +251,13 @@ def test_apply(page: Page, write_edit_preview: WriteReviewPreview, make_item: Ma
     """適用で入力した本文を保存待ちに溜め、本文の表示に戻す。CLAUDE.md は書き換えない（正常系）。"""
     # 準備
     root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
-    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("button", name="編集する").click()
     _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
     # 実行
     _pane(page).get_by_role("button", name="適用").click()
     # 検証
     wait_saved_edit(page, "body", LOCAL_RULE_R1_R2, op="set")
-    expect(_pane(page).get_by_role("textbox")).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_count(0)
     expect(_pane(page).get_by_role("cell", name="図は左から右へ描く")).to_be_visible()
     expect(_pane(page).get_by_text("保存待ち", exact=True)).to_be_visible()
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == LOCAL_RULE_R1
@@ -266,11 +267,11 @@ def test_apply_without_change(page: Page, write_edit_preview: WriteReviewPreview
     """入力を変えていなければ、溜めずに本文の表示に戻す（正常系）。"""
     # 準備
     root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
-    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("button", name="編集する").click()
     # 実行
     _pane(page).get_by_role("button", name="適用").click()
     # 検証
-    expect(_pane(page).get_by_role("textbox")).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_count(0)
     expect(_pane(page).get_by_text("保存待ち", exact=True)).to_have_count(0)
     assert not (root / ".mindstella" / "edits.yaml").exists()
 
@@ -279,12 +280,12 @@ def test_cancel(page: Page, write_edit_preview: WriteReviewPreview, make_item: M
     """キャンセルで入力を捨てて本文の表示に戻す（正常系）。"""
     # 準備
     root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
-    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("button", name="編集する").click()
     _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
     # 実行
     _pane(page).get_by_role("button", name="キャンセル").click()
     # 検証
-    expect(_pane(page).get_by_role("textbox")).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_count(0)
     expect(_pane(page).get_by_role("cell", name="図は左から右へ描く")).to_have_count(0)
     assert not (root / ".mindstella" / "edits.yaml").exists()
 
@@ -295,7 +296,7 @@ def test_close_with_unapplied_input_dismissed(
     """適用していない入力があるまま閉じると破棄してよいかを確認し、断ればペインと入力を残す（正常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
-    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("button", name="編集する").click()
     _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
     _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
     dialog = page.get_by_role("alertdialog", name="適用していない入力を破棄しますか")
@@ -313,7 +314,7 @@ def test_close_with_unapplied_input_accepted(
     """適用していない入力があるまま閉じて破棄すると、入力を捨ててペインを閉じる（正常系）。"""
     # 準備
     root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
-    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("button", name="編集する").click()
     _pane(page).get_by_role("textbox", name="ローカルルールの本文").fill(LOCAL_RULE_R1_R2)
     _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
     dialog = page.get_by_role("alertdialog", name="適用していない入力を破棄しますか")
@@ -329,7 +330,7 @@ def test_reload_with_unapplied_input(page: Page, write_edit_preview: WriteReview
     """適用していない入力があるままタブを閉じると、ブラウザの離脱の確認を出す（正常系）。"""
     # 準備
     _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
-    _pane(page).get_by_role("button", name="編集", exact=True).click()
+    _pane(page).get_by_role("button", name="編集する").click()
     _pane(page).get_by_role("textbox", name="ローカルルールの本文").press_sequentially("| 図 |")
     # 実行
     with page.expect_event("dialog") as dialog_info:
@@ -337,3 +338,108 @@ def test_reload_with_unapplied_input(page: Page, write_edit_preview: WriteReview
     # 検証
     assert dialog_info.value.type == "beforeunload"
     dialog_info.value.dismiss()
+
+
+def _full(page: Page) -> Locator:
+    """ローカルルールの全画面を返却する。"""
+    return page.get_by_role("dialog", name="CLAUDE.md")
+
+
+def test_tab_switch(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """本文とコメントの切り替えは「本文」を選んで始め、「コメント」でレビュー中のコメントを出し、URL を変えない（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    main = _pane(page).get_by_role("button", name="本文", exact=True)
+    comments = _pane(page).get_by_role("button", name="コメント", exact=True)
+    expect(main).to_have_attribute("aria-pressed", "true")
+    url = page.url
+    # 実行
+    comments.click()
+    # 検証
+    expect(comments).to_have_attribute("aria-pressed", "true")
+    expect(_pane(page).get_by_text("レビュー中のコメントはありません。")).to_be_visible()
+    expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_have_count(0)
+    assert page.url == url
+    # 実行
+    main.click()
+    # 検証
+    expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_be_visible()
+
+
+def test_edit_selects_main(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """「コメント」を選んでいるときに「編集する」を押すと「本文」の入力に切り替え、入力の間は切り替えとコメントの入力を出さない（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="コメント", exact=True).click()
+    # 実行
+    _pane(page).get_by_role("button", name="編集する").click()
+    # 検証
+    expect(_pane(page).get_by_role("textbox", name="ローカルルールの本文")).to_have_value(LOCAL_RULE_R1)
+    expect(_pane(page).get_by_role("button", name="本文", exact=True)).to_have_count(0)
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.md へのコメント")).to_have_count(0)
+
+
+def test_comment_form_label(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """ペインの下端に、ラベル「CLAUDE.md へのコメント」のコメントの入力を出す（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 検証
+    expect(_pane(page).get_by_role("textbox", name="CLAUDE.md へのコメント")).to_be_visible()
+
+
+def test_history_buttons(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """URL を直接開いたときは、戻る・進むを押せない見た目（aria-disabled）にして title で理由を出す（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    back = _pane(page).get_by_role("button", name="前の項目へ戻る")
+    forward = _pane(page).get_by_role("button", name="次の項目へ進む")
+    # 検証
+    expect(back).to_have_attribute("aria-disabled", "true")
+    expect(back).to_have_attribute("title", "前の項目はありません")
+    expect(forward).to_have_attribute("aria-disabled", "true")
+    expect(forward).to_have_attribute("title", "次の項目はありません")
+
+
+def test_full_screen(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """全画面表示で全画面を開き、閉じるを出さずに「元の大きさに戻す」を出し、Esc でペインに戻して「全画面表示」へフォーカスを戻す。選んだタブは共有する（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 800})
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="コメント", exact=True).click()
+    # 実行
+    _pane(page).get_by_role("button", name="全画面表示").click()
+    # 検証
+    full = _full(page)
+    expect(full).to_be_visible()
+    expect(full.get_by_role("button", name="元の大きさに戻す")).to_be_visible()
+    expect(full.get_by_role("button", name="ローカルルールを閉じる")).to_have_count(0)
+    expect(full.get_by_role("button", name="コメント", exact=True)).to_have_attribute("aria-pressed", "true")
+    # 実行
+    page.keyboard.press("Escape")
+    # 検証
+    expect(full).to_have_count(0)
+    expect(_pane(page).get_by_role("button", name="全画面表示")).to_be_focused()
+    expect(page).to_have_url(re.compile(r"rule=1"))
+
+
+def test_full_screen_hidden_when_narrow(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """幅 767px 以下では全画面表示を出さない（正常系）。"""
+    # 準備・実行
+    page.set_viewport_size({"width": 700, "height": 800})
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    # 検証
+    expect(_pane(page).get_by_role("button", name="ローカルルールを閉じる")).to_be_visible()
+    expect(_pane(page).get_by_role("button", name="全画面表示")).to_have_count(0)
+
+
+def test_tab_reset_on_close(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """ペインを閉じると、選んだタブを「本文」に戻す（正常系）。"""
+    # 準備
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    _pane(page).get_by_role("button", name="コメント", exact=True).click()
+    _pane(page).get_by_role("button", name="ローカルルールを閉じる").click()
+    # 実行
+    page.get_by_role("button", name="ローカルルール（CLAUDE.md）").click()
+    # 検証
+    expect(_pane(page).get_by_role("button", name="本文", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(_pane(page).get_by_role("cell", name="案は 3 つまで")).to_be_visible()

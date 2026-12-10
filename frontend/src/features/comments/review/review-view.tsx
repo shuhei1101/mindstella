@@ -11,6 +11,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { AppError } from "@/shared/core/app-error";
 import { commentNumber, isBlockedReply, isChoice, reviewLabel, threadTitle, type ReviewItem } from "@/shared/core/comments";
+import { LOCAL_RULE_TARGET, targetLabel } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
 import { locationLabel } from "@/shared/core/records";
 import { useAddComment, useRemoveComment, useSendComments, useUpdateComment } from "@/shared/hooks/use-comments";
@@ -249,7 +250,7 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
               return (
                 <li key={item.id} data-comment={item.id} data-highlight={highlight !== null && (item.thread === highlight || item.id === highlight) ? "" : undefined} className={cn("grid min-w-0 grid-cols-1 gap-1 rounded-card border p-2", staleReason === undefined ? "border-border" : "border-st-review", highlight !== null && (item.thread === highlight || item.id === highlight) && "bg-accent")}>
                   <div className="flex items-center gap-2 text-small">
-                    <Checkbox aria-label={choice ? `${label}を送信する` : item.thread === null ? `${item.target ?? "項目を指さない"}${item.target === null ? "コメントを送信する" : " へのコメントを送信する"}` : `${item.thread} への返信を送信する`} checked={!blocked && !unchecked.has(item.id)} disabled={blocked} onChange={() => { toggle(item.id); }} />
+                    <Checkbox aria-label={choice ? `${label}を送信する` : item.thread === null ? `${item.target === null ? "項目を指さない" : targetLabel(item.target)}${item.target === null ? "コメントを送信する" : " へのコメントを送信する"}` : `${item.thread} への返信を送信する`} checked={!blocked && !unchecked.has(item.id)} disabled={blocked} onChange={() => { toggle(item.id); }} />
                     <span data-part="kind" className="shrink-0 rounded-control border border-border px-1.5 whitespace-nowrap">{choice ? "案の選択" : item.thread === null ? "新規スレッド" : "返信"}</span>
                     {replyTo === null ? null : (
                       <button type="button" className="flex min-w-0 cursor-pointer items-center gap-1" onClick={() => { onOpenThread(replyTo.id); }}>
@@ -258,8 +259,8 @@ export const ReviewView = ({ data, highlight, onBack, onOpenThread, onOpenItem, 
                       </button>
                     )}
                     {item.thread === null && item.target !== null ? (
-                      <button type="button" className="flex min-w-0 cursor-pointer items-center gap-1" disabled={titles(item.target) === null} onClick={() => { showLocation({ target: item.target ?? "", loc: item.loc }); onOpenItem(item.target ?? ""); }}>
-                        <span className="shrink-0 font-mono whitespace-nowrap">{item.target}</span>
+                      <button type="button" className="flex min-w-0 cursor-pointer items-center gap-1" disabled={titles(item.target) === null && item.target !== LOCAL_RULE_TARGET} onClick={() => { showLocation({ target: item.target ?? "", loc: item.loc }); onOpenItem(item.target ?? ""); }}>
+                        <span className="shrink-0 font-mono whitespace-nowrap">{targetLabel(item.target)}</span>
                         <span title={titles(item.target) ?? ""} className="min-w-0 truncate">{titles(item.target) ?? ""}</span>
                       </button>
                     ) : null}

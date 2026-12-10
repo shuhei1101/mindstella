@@ -122,4 +122,5 @@ notes:
     | `drawWave`（音量の並びをキャンバスに棒で描く） | 波形・wave・キャンバス・canvas・getContext・fillRect | `shared/core/minimap.ts` の `attachMinimap`（差分の位置をキャンバスに描く） | 役割が似た既存はあるが、扱うデータ（差分の位置と音量）も描き方も違い、同じ見た目のコードは 2 か所目のため別に新規作成する |
     | `WAVE_BAR_WIDTH`・`WAVE_BAR_GAP`・`WAVE_BAR_MIN_HEIGHT`・`WAVE_BAR_RADIUS` | 棒・bar・wave-bar | `shared/styles/index.css` の `wave-bar`（幅 3px・すき間 2px・最小 2px・角丸 1px） | 同じ知識をキャンバスで描くため定数へ移し、`wave-bar` のユーティリティは削除する |
     | `VoiceWave` のキャンバスの大きさの追従 | ResizeObserver・大きさ | `shared/hooks/use-overflows.ts`（はみ出しの検出） | 入力・出力と意味が違うため、部品の中で `ResizeObserver` を購読する |
+  ローカルルールの向け先: 入力の見出しの向けた先は `targetLabel(target)`（モジュール構成『edits』）で出し、`local-rule` は「CLAUDE.md へのコメント」にする。単体テスト `test_send_form_when_local_rule`（`target` が `local-rule`。見出しが「CLAUDE.md へのコメント」）を追加する
 visibility: internal

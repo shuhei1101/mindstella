@@ -170,4 +170,5 @@ notes:
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `detailTab` の状態 | `DetailTab`・`tab`・`selection`・`detailFromComments` | モジュール構成『detail-panel』の `DetailContent` の `{id, tab}` の `useState`、このファイルの `detailFromComments`（描画中に戻す状態） | 既存を広げる（`DetailContent` の状態を詳細パネルと詳細の全画面の共通の親のここへ引き上げる。戻し方は `detailFromComments` と同じ描画中の比較にする） |
+  ローカルルールへ向けたコメントの向けた先: 'コメントの一覧・スレッド・レビュー中の書き込みの向けた先を押したときの `openItemFromComments` は、ID が `LOCAL_RULE_TARGET` なら `openRule(true)` でローカルルールのペインを開く（履歴に追加する）。単体テスト `test_preview_shell_when_local_rule_target`（`target: local-rule` のスレッド TH-7 を開き、向けた先の「CLAUDE.md」を押す。ペインが開き、URL に `rule=1` があり `id` が無い）を追加する'
 visibility: internal

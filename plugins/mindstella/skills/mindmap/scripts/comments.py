@@ -31,7 +31,14 @@ from history import (
     load_item_history,
 )
 from kinds import HISTORY_FILE as HISTORY_FILE_NAME, KINDS, records_root
-from locations import Location, check_location, location_to_dict, parse_location
+from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
+from locations import (
+    Location,
+    check_local_rule_location,
+    check_location,
+    location_to_dict,
+    parse_location,
+)
 from read_point import save_turn_point
 from store import (
     CHANGES_FILE as CHANGES_FILE_NAME,
@@ -262,13 +269,19 @@ def add_comment(
     target, loc, thread, body = parsed.target, parsed.loc, parsed.thread, parsed.body
     comment_id, created, choice = parsed.id, parsed.created, parsed.choice
     workspace = load_workspace(root)
-    # 向けた項目が無ければ ItemNotFoundError が上がる
-    item = None if target is None else find_item(workspace, target).item
-    if loc is not None and item is not None:
-        reason = check_location(workspace, item, loc)
-        # 箇所が今の項目に合わない
+    if target == LOCAL_RULE_TARGET:
+        # ローカルルール: 項目を検索せず、箇所は今の CLAUDE.md で確認する
+        reason = None if loc is None else check_local_rule_location(root, loc)
         if reason is not None:
             raise CommentConflictError(reason)
+    else:
+        # 向けた項目が無ければ ItemNotFoundError が上がる
+        item = None if target is None else find_item(workspace, target).item
+        if loc is not None and item is not None:
+            reason = check_location(workspace, item, loc)
+            # 箇所が今の項目に合わない
+            if reason is not None:
+                raise CommentConflictError(reason)
     # 案の選択: 選べる検討事項の案か
     if choice is not None and target is not None:
         reason = _check_choice(workspace, target, choice)
@@ -402,7 +415,8 @@ def save_draft(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> None:
     target, loc, thread = _parse_destination(data)
     # 空でない本文は、向けた項目・スレッドがあるかを確認する（無ければ ItemNotFoundError・ThreadNotFoundError）
     if body != "":
-        if target is not None:
+        # ローカルルールは項目でないため検索しない
+        if target is not None and target != LOCAL_RULE_TARGET:
             find_item(load_workspace(root), target)
         # 返信先のスレッドはクローズでも保つ
         if thread is not None and _find_thread(load_threads(root), thread) is None:
@@ -580,6 +594,9 @@ def _parse_comment_input(data: dict[str, Any]) -> CommentInput:
             raise CommentInvalidError("choice: choice を渡すときは target も渡してください")
         if loc is not None or thread is not None:
             raise CommentInvalidError("choice: loc・thread と一緒には渡せません")
+        # ローカルルールは案を持たない
+        if target == LOCAL_RULE_TARGET:
+            raise CommentInvalidError(f"choice: {LOCAL_RULE_TARGET} には案を選べません")
     comment_id, created = data.get("id"), data.get("created")
     if comment_id is not None:
         # `C-{数字}` の構造でない
@@ -622,6 +639,9 @@ def _parse_destination(data: dict[str, Any]) -> tuple[str | None, Location | Non
         if target is None:
             raise CommentInvalidError("target: loc を渡すときは target も渡してください")
         loc = parse_location(data["loc"])
+        # ローカルルールは値のキーを持たない
+        if target == LOCAL_RULE_TARGET and loc.kind != "body":
+            raise CommentInvalidError(f"loc: {LOCAL_RULE_TARGET} には本文の箇所だけを指定できます")
     thread = data.get("thread")
     if thread is not None:
         # 返信先が文字列でない
@@ -787,6 +807,9 @@ def _destination_reason(
     # 項目に紐づかないコメントは確認するものが無い
     if target is None:
         return None
+    # ローカルルール: 項目を検索せず、箇所は今の CLAUDE.md で確認する
+    if target == LOCAL_RULE_TARGET:
+        return None if loc is None else check_local_rule_location(workspace.root, loc)
     try:
         item = find_item(workspace, target).item
     except ItemNotFoundError:
@@ -810,9 +833,11 @@ def _closed_reason(thread: Thread) -> str | None:
 
 
 def _title_of(workspace: Workspace, item_id: str | None) -> str | None:
-    """項目のタイトルを返却する（項目に紐づかないか、消えていれば None）。"""
+    """項目のタイトルを返却する（項目に紐づかないか、消えていれば None。ローカルルールは CLAUDE.md）。"""
     if item_id is None:
         return None
+    if item_id == LOCAL_RULE_TARGET:
+        return LOCAL_RULE_FILE
     try:
         return find_item(workspace, item_id).item["title"]
     except ItemNotFoundError:

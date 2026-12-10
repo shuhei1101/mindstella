@@ -153,4 +153,19 @@ describe("ReviewView の修正の音声入力", () => {
     const [after] = screen.getAllByRole("button", { name: "D-1 へのコメントを修正" });
     await waitFor(() => expect(after).toHaveFocus());
   });
+
+  // ローカルルールへのコメントの向けた先は CLAUDE.md にして押せる（正常系）
+  test("review_view_when_local_rule", async () => {
+    // 準備
+    const local = [{ id: "C-1", target: "local-rule", target_title: "CLAUDE.md", loc: null, thread: null, body: "表の列を見直したい", created: "2026-11-01T00:00:00+00:00" }];
+    server.use(http.get("/api/comments", () => HttpResponse.json({ items: local, drafts: [] })));
+    renderRoute("/?panel=comments&review=1");
+    // 実行
+    expect(await screen.findByRole("checkbox", { name: "CLAUDE.md へのコメントを送信する" })).toBeInTheDocument();
+    const button = screen.getByRole("button", { name: /^CLAUDE\.md/ });
+    expect(button).toBeEnabled();
+    await userEvent.click(button);
+    // 検証
+    await waitFor(() => { expect(new URLSearchParams(window.location.search).get("rule")).toBe("1"); });
+  });
 });

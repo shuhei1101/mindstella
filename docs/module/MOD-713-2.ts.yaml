@@ -1,6 +1,6 @@
 id: MOD-713-2
 title: プレビュー / panel-width-store
-lead: 左のパネルと詳細パネルの幅を持ち、表示の幅の 4/5 の上限を求め、確定した幅をそのタブの `sessionStorage` に残す。
+lead: 左のパネルと詳細パネルの幅を持ち、表示の幅の 4/5 の上限を求め、確定した幅を端末の `localStorage` に残す。
 stores:
   - name: usePanelWidthStore
     title: パネルの幅
@@ -30,13 +30,13 @@ stores:
       - name: commitLeftWidth
         title: 左のパネルの幅を確定する
         kind: 関数
-        summary: 幅の区切りの `onCommit` で呼ぶ。適用した後に `sessionStorage` の `workspaceKey(LEFT_PANEL_WIDTH_KEY)` に残す（保存できないときは適用するだけ）
+        summary: 幅の区切りの `onCommit` で呼ぶ。適用した後に `localStorage` の `workspaceKey(LEFT_PANEL_WIDTH_KEY)` に残す（保存できないときは適用するだけ）
         unit_tests:
           - name: test_commit_left_width
             case: 正常
             summary: 確定したときだけ保存領域に書く
             condition: '`setLeftWidth(500)` の後に `commitLeftWidth(520)`'
-            mock: なし（jsdom の `sessionStorage`）
+            mock: なし（jsdom の `localStorage`）
             expected: '`setLeftWidth` の後は保存領域にキーが無く、`commitLeftWidth` の後は `mindmap-left-panel-width` が `520`、`leftWidth` が 520'
       - name: setDetailWidth
         title: 詳細パネルの幅を適用する
@@ -45,7 +45,14 @@ stores:
       - name: commitDetailWidth
         title: 詳細パネルの幅を確定する
         kind: 関数
-        summary: 幅の区切りの `onCommit` で呼ぶ。適用した後に `sessionStorage` の `workspaceKey(PANEL_WIDTH_KEY)` に残す
+        summary: 幅の区切りの `onCommit` で呼ぶ。適用した後に `localStorage` の `workspaceKey(PANEL_WIDTH_KEY)` に残す
+        unit_tests:
+          - name: test_panel_width_when_new_tab
+            case: 正常
+            summary: 確定した幅を、別のタブで開いても読み込む（#807）
+            condition: '`parametrize`: 左のパネル（`commitLeftWidth(520)`）/ 詳細パネル（`commitDetailWidth(520)`）。パスは `/w/mindstella-x-1/`。確定した後に `sessionStorage` を空にし、未適用（`null`）の状態で今の幅を参照する'
+            mock: '`history.replaceState`'
+            expected: 520 / 520
 constants:
   - name: LEFT_PANEL_WIDTH
     title: 左のパネルの幅の決まり
@@ -76,7 +83,7 @@ functions:
   - name: readStoredWidth
     title: 残した幅を参照する
     kind: 関数
-    summary: '`sessionStorage` の `workspaceKey(key)` の値が正の整数ならその数、無いか正の整数でなければ `fallback` を返却する'
+    summary: '`localStorage` の `workspaceKey(key)` の値が正の整数ならその数、無いか正の整数でなければ `fallback` を返却する'
     container: frontend/src/shared/stores/panel-width-store.ts
     unit_tests:
       - name: test_read_stored_width
@@ -119,7 +126,7 @@ functions:
         case: 正常
         summary: 適用した幅か、まだなら保存領域の幅を返却する
         condition: '`parametrize`: `leftWidth` が `null` で保存領域が `520` / `leftWidth` が 500 で保存領域が `520`'
-        mock: なし（jsdom の `sessionStorage`）
+        mock: なし（jsdom の `localStorage`）
         expected: 520 / 500
   - name: currentDetailWidth
     title: 詳細パネルの今の幅
@@ -130,4 +137,5 @@ notes:
   単体テスト: 同じフォルダの `panel-width-store.test.ts` に置く（knowledge の規約『フォルダ構成』）
   両方の上限: 2 つのパネルの上限は表示の幅だけで決め、互いの幅を引かない。重なることを許可し、重なり順は『panel-front-store』が持つ。上限のために開いているかを持つ必要が無くなったため、`leftOpen`・`detailOpen`・`setOpen` を削除した
   幅の初期値: ストアは import したときに作られ、その時点では開いたワークスペースのパスが決まっていないことがあるため、保存領域は使用するときに `workspaceKey` で参照する
+  幅が戻る不具合（#807）: 幅をタブごとの `sessionStorage` に残していたため、プレビューを別のタブで開き直すと保存領域が空で既定の幅に戻っていた（同じタブの再読み込みでは保たれる）。表示の設定と同じく端末の `localStorage` に残し、別のタブでも同じ幅で開く
 visibility: internal

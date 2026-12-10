@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, watchEmbedFailures } from "@/shared/core/body-links";
+import { blockMedia, embedWarning, findQuoteRange, htmlSelectionLocation, linkBody, linkHeadings, markExternalLinks, renderDiagrams, renderMarkdown, resolveFileSources, selectionLocation, watchEmbedFailures } from "@/shared/core/body-links";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 
 // mdmark の代わりに、決定した HTML を描く（mdmark と同じ属性のフェンスのコードブロック 2 つ（1 つはバーを持つ）・属性の無い字下げのコードブロック・mermaid のコードブロック・範囲の中の pre）
@@ -528,6 +528,27 @@ describe("findQuoteRange", () => {
     const range = findQuoteRange({ root, loc: { kind: "body", quote, prefix, suffix: "" } });
     // 検証
     expect(range).toBeNull();
+  });
+});
+
+describe("blockMedia", () => {
+  // 再生させない間だけ、再生のダイアログを再生を始めずに開かせる（正常系）
+  test("block_media_when_media_autoplay", () => {
+    // 準備
+    mount.options.length = 0;
+    const host = document.createElement("div");
+    host.append(renderMarkdown("本文"));
+    document.body.append(host);
+    const mediaAutoplay = mount.options[0]?.["mediaAutoplay"] as () => boolean;
+    // 実行
+    const before = mediaAutoplay();
+    const restore = blockMedia({ root: host, onBlockedPlay: vi.fn() });
+    const blocked = mediaAutoplay();
+    restore();
+    const after = mediaAutoplay();
+    host.remove();
+    // 検証
+    expect([before, blocked, after]).toEqual([true, false, true]);
   });
 });
 

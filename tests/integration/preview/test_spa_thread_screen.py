@@ -401,7 +401,7 @@ def test_wide_table_scrolls_inside(
         # 実行
         open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
         post = _panel(page).locator("article").filter(has_text="column_heading_01").first
-        expect(post).to_be_visible()
+        expect(post.locator(".post-table-scroll")).to_be_visible()
         # 検証
         sizes = post.evaluate(
             """(article) => {
@@ -686,3 +686,18 @@ def test_target_row_fits_panel(
     assert identifier.evaluate("(element) => element.getBoundingClientRect().height") <= target.locator("span").nth(1).evaluate("(element) => element.getBoundingClientRect().height") + 1
     assert target.locator("span").nth(1).evaluate("(element) => element.scrollWidth > element.clientWidth")
     assert_no_horizontal_scroll(page, _panel(page))
+
+
+def test_target_when_local_rule(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem, make_post: MakePost, make_thread: MakeThread) -> None:
+    """ローカルルールへ向けたスレッドは、向けた先に「CLAUDE.md」を出し、押すとパネルを開いたまま右にローカルルールのペインを開く（正常系）。"""
+    # 準備
+    url, root = write_review_preview(make_item("D-1"), threads=(make_thread("TH-1", make_post("TH-1-1"), summary="出典の書き方の相談", target="local-rule"),))
+    (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
+    open_spa(page, url, "?tab=decisions&panel=comments&thread=TH-1")
+    target = _panel(page).get_by_role("button", name="CLAUDE.md")
+    # 実行
+    target.click()
+    # 検証
+    page.wait_for_url("**rule=1**")
+    expect(page.get_by_role("complementary", name="ローカルルール")).to_be_visible()
+    expect(_panel(page)).to_be_visible()

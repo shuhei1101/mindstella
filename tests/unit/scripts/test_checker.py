@@ -582,3 +582,21 @@ def test_check_glossary_tables(make_workspace: MakeWorkspace, make_item: MakeIte
         ("A-2", "docs/A-2.mark.md", "glossary[1]", "眠気 は A-1 の表の行と重なります"),
         ("A-3", "docs/A-3.mark.md", "glossary[1]", "列がありません: 説明"),
     ]
+
+
+def test_check_workspace_when_local_rule_thread(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """取り込み待ちのローカルルールへ向けたスレッドは壊れた参照にしない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=False), target="local-rule"))
+    workspace = store.load_workspace(root)
+    # 実行
+    problems = checker.check_workspace(workspace)
+    # 検証
+    assert problems == []

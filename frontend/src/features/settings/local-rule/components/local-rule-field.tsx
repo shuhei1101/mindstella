@@ -1,10 +1,12 @@
-// ローカルルールのペインの中身。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、Markdown のまま編集して保存待ちに溜める
+// ローカルルールのペインの本文のタブ。ワークスペースの直下の CLAUDE.md の本文を描いて表示し、見出しの「編集する」で Markdown のまま編集して保存待ちに溜める
 import { useId, useState } from "react";
 
+import { CommentScope } from "@/features/detail/detail-panel/components/comment-scope";
 import { Icon } from "@/shared/components/icon";
 import { MarkdownBody } from "@/shared/components/markdown-body";
 import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
 
 export type LocalRuleFieldProps = {
   /** CLAUDE.md の本文。ファイルが無ければ null */
@@ -21,11 +23,18 @@ export type LocalRuleFieldProps = {
   onDiscard: () => void;
   /** 適用していない本文の入力があるかが変わった */
   onDirtyChange?: (dirty: boolean) => void;
+  /** 本文の入力を出しているか（見出しの「編集する」で切り替える） */
+  editing: boolean;
+  /** 本文の表示へ戻すとき（適用し終えた・キャンセルした） */
+  onLeave: () => void;
+  /** 入力中の本文。入力していなければ null。省くとこの部品の中で持つ */
+  draft?: string | null;
+  /** 入力中の本文が変わった（本文の表示へ戻ったら null） */
+  onDraftChange?: (draft: string | null) => void;
 };
 
-/** 本文を Markdown のまま編集する入力欄。ペインの高さいっぱいに広げる */
-const Editor = ({ initial, staging, onStage, onCancel, onDirtyChange }: { initial: string; staging: boolean; onStage: (text: string) => void; onCancel: () => void; onDirtyChange: (dirty: boolean) => void }) => {
-  const [text, setText] = useState(initial);
+/** 本文を Markdown のまま編集する入力欄。ペインの高さいっぱいに広げる。入力中の本文は使用する側が持つ（ペインと全画面を行き来しても残す） */
+const Editor = ({ initial, text, staging, onText, onStage, onCancel, onDirtyChange }: { initial: string; text: string; staging: boolean; onText: (text: string) => void; onStage: (text: string) => void; onCancel: () => void; onDirtyChange: (dirty: boolean) => void }) => {
   const inputId = useId();
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -33,7 +42,7 @@ const Editor = ({ initial, staging, onStage, onCancel, onDirtyChange }: { initia
         ローカルルールの本文
       </label>
       <Textarea id={inputId} value={text} rows={12} spellCheck={false} className="flex-1 resize-none font-mono" onChange={(event) => {
-          setText(event.target.value);
+          onText(event.target.value);
           onDirtyChange(event.target.value !== initial);
         }} />
       <div className="flex gap-2">
@@ -56,12 +65,15 @@ const Editor = ({ initial, staging, onStage, onCancel, onDirtyChange }: { initia
   );
 };
 
-export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {} }: LocalRuleFieldProps) => {
-  const [editing, setEditing] = useState(false);
+export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onDiscard, onDirtyChange = () => {}, editing, onLeave, draft: draftProp, onDraftChange }: LocalRuleFieldProps) => {
+  const [ownDraft, setOwnDraft] = useState<string | null>(null);
+  const draft = draftProp === undefined ? ownDraft : draftProp;
+  const setDraft = onDraftChange ?? setOwnDraft;
   const shown = staged ?? content;
   // 本文の表示に戻ったら、適用していない入力は無くなる
   const leave = (): void => {
-    setEditing(false);
+    setDraft(null);
+    onLeave();
     onDirtyChange(false);
   };
   return (
@@ -82,19 +94,20 @@ export const LocalRuleField = ({ content, staged, blocked, staging, onStage, onD
       {editing ? (
         <Editor
           initial={shown ?? ""}
+          text={draft ?? shown ?? ""}
           staging={staging}
+          onText={setDraft}
           onStage={(text) => { onStage(text, leave); }}
           onCancel={leave}
           onDirtyChange={onDirtyChange}
         />
+      ) : shown === null ? (
+        <p className="m-0 rounded-control border border-dashed border-border p-3 text-small text-muted-foreground">CLAUDE.md はありません。見出しの「編集する」から記載できます。</p>
       ) : (
-        <>
-          <Button variant="outline" className="self-start" onClick={() => { setEditing(true); }}>
-            <Icon name="edit" />
-            編集
-          </Button>
-          {shown === null ? <p className="m-0 rounded-control border border-dashed border-border p-3 text-small text-muted-foreground">CLAUDE.md はありません。</p> : <MarkdownBody source={shown} fold={false} />}
-        </>
+        // 本文の選んだ箇所へのコメントのマーカーと入口を、項目の本文と同じく出す
+        <CommentScope id={LOCAL_RULE_TARGET} valueKey={null}>
+          <MarkdownBody source={shown} fold={false} />
+        </CommentScope>
       )}
     </div>
   );

@@ -93,7 +93,7 @@ response:
     example: A-1
   - name: items[].target_title
     type: str | None
-    description: 向けた項目のタイトル。項目に紐づかないか、項目が消えていれば `null`
+    description: 向けた項目のタイトル。`target` が `local-rule` なら `CLAUDE.md`。項目に紐づかないか、項目が消えていれば `null`
   - name: items[].loc
     type: dict | None
     description: 選んだ箇所（`kind`・`key`・`quote`・`prefix`・`suffix`）。箇所を持たなければ `null`。形式は ER 図『ワークスペース』の `comments.yaml`

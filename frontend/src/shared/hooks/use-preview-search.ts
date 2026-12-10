@@ -1,11 +1,12 @@
 // search の読み書き。履歴に追加するかをインターフェース定義『SPAを開く』の制約「履歴」のとおりに分ける
 import { getRouteApi, useRouter, useRouterState, type HistoryState } from "@tanstack/react-router";
 
+import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
 import type { PreviewSearch, PreviewTab } from "@/shared/core/preview-search";
 
 const route = getRouteApi("/");
 
-/** 詳細パネルと全画面の中で確認してきた項目と、今の位置。その履歴の項目の `history.state` に持つ。`seqs` は各位置の項目を開いた履歴の行の連番 */
+/** 詳細パネルと全画面の中で確認してきた項目（ローカルルールのペインは `LOCAL_RULE_TARGET`）と、今の位置。その履歴の項目の `history.state` に持つ。`seqs` は各位置の項目を開いた履歴の行の連番 */
 export type DetailTrail = { items: string[]; position: number; seqs?: number[] };
 
 const EMPTY_TRAIL: DetailTrail = { items: [], position: -1, seqs: [] };
@@ -95,7 +96,9 @@ export const usePreviewSearch = (): PreviewSearchApi => {
   const router = useRouter();
   const location = useRouterState({ select: (state) => state.location.state });
   const seq = location.seq ?? 0;
-  const trail: DetailTrail = location.trail ?? (search.id === undefined ? EMPTY_TRAIL : { items: [search.id], position: 0, seqs: [seq] });
+  // 詳細の履歴を持たない行（URL を直接開いた）は、開いている項目かローカルルールだけの履歴にする
+  const opened = search.id ?? (search.rule === undefined ? undefined : LOCAL_RULE_TARGET);
+  const trail: DetailTrail = location.trail ?? (opened === undefined ? EMPTY_TRAIL : { items: [opened], position: 0, seqs: [seq] });
   // 項目を変えない移動では、確認してきた項目の履歴と一覧から開いたマーカーを引き継ぎ、追加するときは連番を 1 増やす
   const keepTrail =
     (replace: boolean) =>
@@ -120,14 +123,20 @@ export const usePreviewSearch = (): PreviewSearchApi => {
     });
     router.history.go(delta);
   };
-  const openItem = (id: string, options?: { fromList: boolean }): void => {
+  // 詳細の履歴の今の位置の後ろに `entry` を追加し、`patch` で search を書き換えて履歴に追加する
+  const pushTrail = (entry: string, patch: Patch, fromList: boolean): void => {
     const nextSeq = seq + 1;
-    const items = [...trail.items.slice(0, trail.position + 1), id];
+    const items = [...trail.items.slice(0, trail.position + 1), entry];
     const seqs = [...(trail.seqs ?? []).slice(0, trail.position + 1), nextSeq];
     const next: DetailTrail = { items, position: trail.position + 1, seqs };
-    // 戻った先で「進む」を押せるよう、今の履歴の項目にも次の項目を残す
-    window.history.replaceState({ ...(window.history.state as object), trail: { items, position: trail.position, seqs } }, "");
-    void navigate({ search: (previous) => ({ ...previous, id, full: search.full, h: undefined }), state: (previous) => ({ ...previous, trail: next, fromList: options?.fromList === true, seq: nextSeq }) });
+    // 戻った先で「進む」を押せるよう、今の履歴の項目にも次の項目を残す。続く追加とまとめられて消えないよう、先に書き出す
+    const current = router.history.location;
+    router.history.replace(current.href, { ...current.state, trail: { items, position: trail.position, seqs } }, { ignoreBlocker: true });
+    router.history.flush();
+    void navigate({ search: (previous) => ({ ...previous, ...patch }), state: (previous) => ({ ...previous, trail: next, fromList, seq: nextSeq }) });
+  };
+  const openItem = (id: string, options?: { fromList: boolean }): void => {
+    pushTrail(id, { id, full: search.full, h: undefined, rule: undefined }, options?.fromList === true);
   };
   return {
     search,
@@ -199,7 +208,7 @@ export const usePreviewSearch = (): PreviewSearchApi => {
         return;
       }
       const panel: Patch = options?.closePanel === true ? { panel: undefined, thread: undefined, review: undefined, tstatus: undefined, ttag: undefined } : {};
-      void navigate({ search: (previous) => ({ ...previous, ...panel, rule: "1", id: undefined, full: undefined, h: undefined }), replace: true, state: (previous) => ({ ...previous, trail: EMPTY_TRAIL }) });
+      pushTrail(LOCAL_RULE_TARGET, { ...panel, rule: "1", id: undefined, full: undefined, h: undefined }, false);
     },
     setComments: (patch) => {
       apply(patch, true);

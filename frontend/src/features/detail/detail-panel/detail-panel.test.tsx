@@ -77,14 +77,14 @@ describe("DetailPanel", () => {
     stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
     // 880px が上限（表示の幅 − 400）に収まる表示の幅
     window.innerWidth = 1440;
-    sessionStorage.setItem("mindmap-panel-width:mindstella-x-1", "880");
-    sessionStorage.setItem("mindmap-panel-width", "1000");
+    localStorage.setItem("mindmap-panel-width:mindstella-x-1", "880");
+    localStorage.setItem("mindmap-panel-width", "1000");
     // 実行
     renderRoute("/w/mindstella-x-1/?tab=decisions&id=D-1");
     const panel = await screen.findByRole("complementary", { name: /詳細/ });
     // 検証
     expect(panel.style.width).toBe("880px");
-    sessionStorage.clear();
+    localStorage.clear();
     window.history.replaceState(null, "", "/");
   });
 
@@ -352,17 +352,18 @@ describe("DetailPanel", () => {
     );
   });
 
-  // 記録の利用者の選択を送信済みで出し、決定済みと差分の表示ではトグルを出さない（正常系）
+  // 記録の利用者の選択を送信済みで出し、決定済みではトグルを出さない。差分の表示の間は今の案にだけトグルを出す（正常系）
   test.each([
-    { name: "user_choice", url: "/?tab=decisions&id=D-1", sent: 1 },
-    { name: "decided", url: "/?tab=decisions&id=D-2", sent: 0 },
-    { name: "diff", url: "/?tab=decisions&id=D-1&diff=V-2", sent: 0 },
-  ])("detail_panel_when_user_choice ($name)", async ({ url, sent }) => {
-    // 準備
+    { name: "user_choice", url: "/?tab=decisions&id=D-1", sent: 1, choosable: ["A"] },
+    { name: "decided", url: "/?tab=decisions&id=D-2", sent: 0, choosable: [] as string[] },
+    { name: "diff", url: "/?tab=decisions&id=D-1&diff=V-1", sent: 1, choosable: ["A"] },
+  ])("detail_panel_when_user_choice ($name)", async ({ url, sent, choosable }) => {
+    // 準備（V-1 の時点は案 A・B・C、今は案 A・B）
     const options = [{ key: "A", content: "案 A" }, { key: "B", content: "案 B" }];
+    const history = [{ seq: 2, at: "2026-11-02T00:00:00+00:00", before: { options: [...options, { key: "C", content: "案 C" }] }, body_diff: [] }];
     stubRecords({
       decisions: [
-        { ...decision, options, user_choice: { key: "B", at: "2026-11-03T00:00:00+00:00" } },
+        { ...decision, options, history, user_choice: { key: "B", at: "2026-11-03T00:00:00+00:00" } },
         { id: "D-2", title: "D-2の題", status: "決定済み", options: [{ key: "A", content: "案 A", adopted: true }, { key: "B", content: "案 B" }] },
       ],
       bodies: { "docs/D-1.md": "今の行\n" },
@@ -376,7 +377,7 @@ describe("DetailPanel", () => {
     const sentToggles = within(panel).queryAllByRole("button", { name: "案 B を選んでいます（送信済み）" });
     expect(sentToggles).toHaveLength(sent);
     expect(sentToggles.every((toggle) => toggle.closest("[data-chosen]")?.classList.contains("outline-dashed") === false)).toBe(true);
-    expect(within(panel).queryAllByRole("button", { name: /^案 [AB] を選ぶ$/ })).toHaveLength(sent);
+    expect(within(panel).queryAllByRole("button", { name: /^案 [A-C] を選ぶ$/ }).map((toggle) => toggle.getAttribute("aria-label"))).toEqual(choosable.map((key) => `案 ${key} を選ぶ`));
   });
 
   // 一覧で場所を表示するボタンで種類の画面へ移り、押せないときは理由を出す（正常系）
