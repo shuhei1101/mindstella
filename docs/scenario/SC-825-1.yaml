@@ -1,0 +1,143 @@
+id: SC-825-1
+title: ファイルのパスをコピーする
+lead: 利用者が、プレビューの詳細パネル・詳細の全画面・ローカルルールのペインの見出しのコピーのボタンを押し、開いている項目のファイルか CLAUDE.md の絶対パスをクリップボードへコピーする単一ユースケース。
+issue: 825
+test_file: tests/e2e/単一ユースケース/test_file_path_copy.py
+primary_actor: 利用者
+stakeholders:
+  - name: 利用者
+    interest: Issue や Claude Code へ貼り付けるファイルの絶対パスを、手で組み立てずに 1 回の操作で取得できる。コピーできたか・できなかったかが分かる
+trigger: 利用者が、詳細パネル・詳細の全画面・ローカルルールのペインの見出しのコピーのボタンを押す
+preconditions:
+  - ワークスペースに記録があり、サーバーがプレビューを配っている
+success_guarantee: クリップボードに、開いている項目の本文のファイル（本文のファイルを持たない項目はその項目を持つ YAML のファイル）か、ワークスペースの直下の CLAUDE.md の絶対パスが入り、ボタンの近くにコピーできたことが短く出る。
+minimal_guarantee: コピーできなかったときは、クリップボードを変えず、コピーできなかったことをボタンの近くに出す。
+frequency: 利用者がファイルを Issue や Claude Code へ貼り付けるたびに
+priority: 中
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを、クリップボードの読み取りと書き込みを許可した実際のブラウザで開く。描画のライブラリは CDN から参照する）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文のファイルを持つ資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 資料の表で A-1 を押す
+        P->>SV: 記録を取得する
+        SV-->>P: A-1 の本文のファイルの絶対パスを含む記録
+        P-->>U: A-1 の詳細パネル
+        U->>P: 見出しのコピーのボタンを押す
+        P->>P: 絶対パスをクリップボードへ書き込む
+        P-->>U: コピーできたことの表示
+        U->>P: 詳細の全画面を開き、見出しのコピーのボタンを押す
+        P-->>U: コピーできたことの表示
+      ```
+
+      <!-- /map -->
+    expected:
+      - 詳細パネルの見出しで、コピーのボタンが「エクスポート」の隣にある
+      - 詳細パネルのボタンを押した後、クリップボードの文字列が A-1 の本文のファイルの絶対パスである
+      - ボタンの近くにコピーできたことが出て、しばらくすると消える
+      - 詳細の全画面の見出しにも同じボタンがあり、押した後のクリップボードの文字列が同じ絶対パスである
+    test: test_normal
+  - name: 正常シナリオ（本文のファイルを持たない項目）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを、クリップボードの読み取りと書き込みを許可した実際のブラウザで開く。描画のライブラリは CDN から参照する）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 検討事項 D-1
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 検討事項の表で D-1 を押す
+        P-->>U: D-1 の詳細パネル
+        U->>P: 見出しのコピーのボタンを押す
+        P-->>U: コピーできたことの表示
+      ```
+
+      <!-- /map -->
+    expected:
+      - クリップボードの文字列が、D-1 を持つ YAML のファイルの絶対パスである
+    test: test_normal_when_item_without_body_file
+  - name: 正常シナリオ（ローカルルールのペイン）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを、クリップボードの読み取りと書き込みを許可した実際のブラウザで開く。描画のライブラリは CDN から参照する）
+      - name: make_workspace
+        description: 直下に CLAUDE.md を持つ、作成を済ませたワークスペース
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: ローカルルールのペインを開く
+        P->>SV: ローカルルールを読み取る
+        SV-->>P: CLAUDE.md の本文と絶対パス
+        U->>P: 見出しのコピーのボタンを押す
+        P-->>U: コピーできたことの表示
+      ```
+
+      <!-- /map -->
+    expected:
+      - ローカルルールのペインの見出しに、詳細パネルと同じコピーのボタンがある
+      - クリップボードの文字列が、ワークスペースの直下の CLAUDE.md の絶対パスである
+    test: test_normal_when_local_rule
+  - name: 異常シナリオ（クリップボードに書き込めない）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、サーバーが配るプレビューを、クリップボードの書き込みを拒否した実際のブラウザで開く。描画のライブラリは CDN から参照する）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: 本文のファイルを持つ資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: A-1 の詳細パネルで、見出しのコピーのボタンを押す
+        P->>P: クリップボードへの書き込みが拒否される
+        P-->>U: コピーできなかったことの表示
+      ```
+
+      <!-- /map -->
+    expected:
+      - ボタンの近くにコピーできなかったことが出る
+      - 詳細パネルは開いたままで、ほかの操作ができる
+    test: test_error_when_clipboard_denied
+notes:
+  配る書き出し: 配る書き出しの画面ではボタンを出さない。受け取った人の端末に、書き出した人の端末のパスは無い
+  コピーするパス: パスはサーバーが記録の取得とローカルルールの読み取りで返却する絶対パスを使用する。画面でパスを組み立てない
+visibility: internal
