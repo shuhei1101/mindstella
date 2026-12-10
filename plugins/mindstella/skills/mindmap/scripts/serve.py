@@ -73,6 +73,7 @@ from errors import (
 from favorites import FAVORITES_FILE, set_favorite_from_preview
 from local_rule import LOCAL_RULE_FILE, local_rule_path, read_local_rule
 from presets import create_preset_from_preview
+from text_serve import TEXT_HEADERS, TEXT_PATH, read_text, resolve_text
 from files_serve import (
     FILE_SECURITY_HEADERS,
     FILE_WRITE_CHUNK,
@@ -82,7 +83,7 @@ from files_serve import (
     plan_file,
     resolve_file,
 )
-from kinds import BODY_REF_PREFIX, KINDS, SETTINGS_FILE, body_root, records_root
+from kinds import KINDS, SETTINGS_FILE, body_root, records_root
 from locations import location_to_dict
 from project_index import DEFAULT_PORT
 from settings_update import update_display
@@ -136,6 +137,14 @@ POLL_INTERVAL_SEC = 0.25
 
 # 通知が無いままこの秒数が過ぎたら保つための行を送信する
 KEEPALIVE_SEC = 15
+
+# 書き換えのマーカーに含める `files/` のファイルの拡張子（小文字で比べる）。
+# 取り込み先になるテキストだけを持ち、書き出しの間に大きさが変わり続ける動画・音声・画像を含めない
+WATCHED_FILE_SUFFIXES: tuple[str, ...] = (".md", ".markdown", ".txt")
+
+# テキストの配信の 404 の `type`（ファイルが無い・範囲の外 / テキストとして読めない）
+_TEXT_NOT_FOUND_TYPE = "urn:mindstella:problem:file-not-found"
+_TEXT_NOT_TEXT_TYPE = "urn:mindstella:problem:not-text"
 
 # 書き込む要求の本文を読み込む上限（バイト）。`Content-Length` がこれを超えたら読み込まずに 400 にする
 MAX_REQUEST_BYTES = 131072
@@ -712,6 +721,8 @@ class PreviewEndpoint:
             return _to_starlette(redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
         if path.startswith(FILES_PATH):
             return await self._send_file(context, path.removeprefix(FILES_PATH), request.headers.get("range"))
+        if path.startswith(TEXT_PATH):
+            return await self._send_text(context, path.removeprefix(TEXT_PATH))
         if path == EVENTS_PATH:
             return self._stream(request, context)
         if path == SESSION_PATH:
@@ -870,6 +881,34 @@ class PreviewEndpoint:
         headers = {"Content-Type": plan.content_type, "Content-Length": str(plan.length)}
         headers.update(dict(plan.headers))
         return StreamingResponse(iterate_in_threadpool(_file_chunks(plan)), status_code=plan.status, headers=headers)
+
+    async def _send_text(self, context: ServeContext, sub_path: str) -> StarletteResponse:
+        """ワークスペースの `docs/`・`files/` のテキストを解決して本文を返却する。解決できない・テキストでないときは 404、大きすぎるときは 413。"""
+        not_found = _to_starlette(
+            _typed_problem(HTTPStatus.NOT_FOUND, "ファイルがありません", _TEXT_NOT_FOUND_TYPE), FILE_SECURITY_HEADERS
+        )
+        path = resolve_text(context.root, sub_path)
+        # 範囲の外・無い・フォルダは、パスを含めずに 404 にする
+        if path is None:
+            return not_found
+        try:
+            result = await run_in_threadpool(read_text, path)
+        except OSError:
+            # 解決した後に削除された
+            return not_found
+        # UTF-8 として読めない（画像・動画など）: 無いファイルと別の type の 404
+        if result.kind == "not_text":
+            return _to_starlette(
+                _typed_problem(HTTPStatus.NOT_FOUND, "テキストとして読めないファイルです", _TEXT_NOT_TEXT_TYPE),
+                FILE_SECURITY_HEADERS,
+            )
+        # 大きさの上限を超える: 中身を読まずに 413
+        if result.kind == "too_large":
+            return _to_starlette(
+                problem_response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "ファイルが大きすぎます"), FILE_SECURITY_HEADERS
+            )
+        headers = {"Content-Type": "text/plain; charset=utf-8", **dict(TEXT_HEADERS)}
+        return StarletteResponse(content=result.text.encode("utf-8"), status_code=HTTPStatus.OK, headers=headers)
 
     def _stream(self, request: Request, context: ServeContext) -> StreamingResponse:
         """`text/event-stream` で、画面が閉じるまで書き換えを通知し続ける。通知の見張りは別のスレッドで動かす。"""
@@ -1208,6 +1247,17 @@ def problem_response(status: int, detail: str) -> Response:
         "status": int(status),
         "detail": detail,
     }
+    return Response(
+        status=int(status),
+        content_type=PROBLEM_TYPE,
+        body=json.dumps(problem, ensure_ascii=False).encode("utf-8"),
+    )
+
+
+def _typed_problem(status: int, detail: str, problem_type: str) -> Response:
+    """`type` に problem_type を持つ `application/problem+json` の応答を作る（ほかのキーは problem_response と同じ）。"""
+    problem = json.loads(problem_response(status, detail).body)
+    problem["type"] = problem_type
     return Response(
         status=int(status),
         content_type=PROBLEM_TYPE,
@@ -1629,14 +1679,19 @@ def workspace_signature(root: Path) -> str:
         EDITS_FILE,
         FAVORITES_FILE,
     ]
-    # 本文の Markdown と HTML（直下の `docs/` の直下）も、記録のフォルダからの名前で確認する
+    # 本文と取り込み先（直下の `docs/` の下の全てのファイルと、`files/` の下のテキスト）も、記録のフォルダからの名前で確認する
     records = records_root(root)
     body_dir = body_root(root)
     if body_dir.is_dir():
         names.extend(
-            f"{BODY_REF_PREFIX}{path.name}"
-            for pattern in ("*.md", "*.html")
-            for path in body_dir.glob(pattern)
+            f"../{path.relative_to(root).as_posix()}" for path in body_dir.rglob("*") if path.is_file()
+        )
+    files_dir = root / FILES_DIR
+    if files_dir.is_dir():
+        names.extend(
+            f"../{path.relative_to(root).as_posix()}"
+            for path in files_dir.rglob("*")
+            if path.suffix.lower() in WATCHED_FILE_SUFFIXES and path.is_file()
         )
     parts: list[str] = []
     for name in sorted(names):

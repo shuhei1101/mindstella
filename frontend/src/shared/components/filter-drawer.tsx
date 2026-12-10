@@ -77,6 +77,15 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
   const timer = useRef(0);
   // 打ち終えるのを待っている間か（待ちの無いときに Enter・フォーカスが離れても呼ばない）
   const waiting = useRef(false);
+  // 日本語の変換中か（変換中の文字は通知せず、確定した文字を通知する）
+  const composing = useRef(false);
+  /** 文字の変更を通知し、打ち終えるのを待ち始める */
+  const changeText = (key: string, value: string): void => {
+    onTextChange(key, value);
+    window.clearTimeout(timer.current);
+    waiting.current = true;
+    timer.current = window.setTimeout(commitText, TEXT_COMMIT_MS);
+  };
   const commitText = (): void => {
     window.clearTimeout(timer.current);
     if (!waiting.current) return;
@@ -171,14 +180,21 @@ export const FilterDrawer = ({ groups, selected, total, shown, narrow = false, t
                   defaultValue={text.value}
                   autoComplete="off"
                   data-text-key={text.key}
+                  onCompositionStart={() => {
+                    composing.current = true;
+                  }}
+                  onCompositionEnd={(event) => {
+                    composing.current = false;
+                    changeText(text.key, event.currentTarget.value);
+                  }}
                   onChange={(event) => {
-                    onTextChange(text.key, event.target.value);
-                    window.clearTimeout(timer.current);
-                    waiting.current = true;
-                    timer.current = window.setTimeout(commitText, TEXT_COMMIT_MS);
+                    // 変換中: 確定するまで通知しない
+                    if (composing.current || (event.nativeEvent as InputEvent).isComposing) return;
+                    changeText(text.key, event.target.value);
                   }}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter") commitText();
+                    // 変換を確定する Enter では区切らない
+                    if (event.key === "Enter" && !event.nativeEvent.isComposing) commitText();
                   }}
                   onBlur={commitText}
                 />

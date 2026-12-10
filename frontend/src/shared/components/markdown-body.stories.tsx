@@ -2,7 +2,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
 import { MarkdownBody, type MarkdownBodyProps } from "@/shared/components/markdown-body";
+import { renderDiagrams } from "@/shared/core/body-links";
 import { BODY_VIEW_DEFAULT } from "@/shared/core/markdown-decorate";
 
 /** ストーリーの引数 */
@@ -396,4 +399,95 @@ export const MediaBlockedNarrow: Story = {
     },
   },
   globals: { viewport: { value: "narrow390", isRotated: false } },
+};
+
+/** 取り込み先のパス → 本文（`includes.load` が返却する） */
+const INCLUDE_TEXTS: Record<string, string> = {
+  "files/prompt.txt": "あなたは話し合いの記録係です。\n決めたことを短く書き留めます。\n迷ったら利用者に確かめます。\n",
+  "docs/parts/overview.mark.md": ["### 部品の概要", "", "部品の Markdown の本文です。", "", '<!-- include: {"path": "../../files/prompt.txt", "lines": {"from": 2, "to": 2}} -->', ""].join("\n"),
+  "docs/A-2.mark.md": ["# ほかの資料", "", "## 決め方", "", "ほかの資料の見出し「決め方」の中身です。", "", "## 対象外", "", "取り込まない段落です。", ""].join("\n"),
+};
+
+/** 取り込みのマーカーを 3 つ持つ本文 */
+const INCLUDES_SOURCE = [
+  "# 取り込みの見本",
+  "",
+  "テキストのファイルの全体:",
+  "",
+  '<!-- include: {"path": "../files/prompt.txt"} -->',
+  "",
+  "項目でない Markdown:",
+  "",
+  '<!-- include: {"path": "parts/overview.mark.md"} -->',
+  "",
+  "ほかの資料の見出しの中:",
+  "",
+  '<!-- include: {"path": "A-2.mark.md", "heading": "決め方"} -->',
+  "",
+].join("\n");
+
+/** 取り込み先の取得に使用する QueryClient の入れ物 */
+const withQueryClient = (props: Args) => (
+  <QueryClientProvider client={new QueryClient()}>
+    <MarkdownBody {...props} />
+  </QueryClientProvider>
+);
+
+/** 取り込みのマーカーの場所に取り込み先の本文を描く。取り込んだ Markdown の中のマーカーも描き、記載の警告を出さない */
+export const Includes: Story = {
+  args: { source: INCLUDES_SOURCE, includes: { docPath: "docs/A-1.mark.md", load: (path: string) => Promise.resolve(INCLUDE_TEXTS[path] ?? null) } },
+  render: withQueryClient,
+};
+
+/** 取得できない取り込み先とワークスペースの外部を指す取り込み先。どちらの場所にも記載の警告を出し、ほかの段落は描く */
+export const IncludeUnavailable: Story = {
+  args: {
+    source: ["前の段落。", "", '<!-- include: {"path": "../files/missing.txt"} -->', "", '<!-- include: {"path": "../../outside.txt"} -->', "", "後ろの段落。", ""].join("\n"),
+    includes: { docPath: "docs/A-1.mark.md", load: fn(() => Promise.resolve(null)) },
+  },
+  render: withQueryClient,
+};
+
+/** ファイルツリーと mermaid の図。ツリーは mdmark のファイルツリーのまま描き、図は SVG で描く */
+export const FileTree: Story = {
+  args: { source: ["```tree", "docs/", "├── A-1.mark.md", "└── parts/", "    └── overview.mark.md", "```", "", "```mermaid", "flowchart LR", "  A --> B", "```", ""].join("\n") },
+  play: async ({ canvasElement }) => {
+    // 詳細パネルと同じく、描いた後に図を描く
+    await waitFor(() => expect(canvasElement.querySelector(".mdmark-tree")).not.toBeNull());
+    await renderDiagrams(canvasElement);
+  },
+};
+
+/** 差分の表示の「描いた結果」で、見出しを畳める。変更を含む「目的」も開いた状態で描く */
+export const DiffRenderedFolded: Story = {
+  args: {
+    source: ["## 目的", "", "話し合いの記録を短くまとめる。", "", "## 保存先", "", "ワークスペースのフォルダ。", "", "## 決め方", "", "利用者が選ぶ。", ""].join("\n"),
+    base: ["## 目的", "", "話し合いの記録を残す。", "", "## 保存先", "", "ワークスペースのフォルダ。", "", "## 決め方", "", "利用者が選ぶ。", ""].join("\n"),
+    fold: true,
+  },
+};
+
+/** 本文のスクロール領域より長い本文（見出し 12 個） */
+const LONG_SOURCE = Array.from({ length: 12 }, (_, index) => `## 見出し ${String(index + 1)}\n\n${"本文の段落です。".repeat(30)}\n`).join("\n");
+
+/** 右側の目次をオンにした長い本文を、下端にボタンを持つ入れ物の中で中ほどまでスクロールした。目次は本文の列の中にあり、下端のボタンと重ならない */
+export const SideTocLongBody: Story = {
+  args: { source: LONG_SOURCE, sideToc: true },
+  render: (props: Args) => (
+    <div style={{ display: "flex", flexDirection: "column", height: "480px", width: "720px" }} className="border border-border">
+      <div data-part="scroll" style={{ flex: "1 1 auto", minHeight: 0, overflowY: "auto" }}>
+        <MarkdownBody {...props} />
+      </div>
+      <button type="button" data-part="bottom-button" style={{ flex: "none", height: "40px" }}>
+        下端のボタン
+      </button>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const scroll = canvasElement.querySelector<HTMLElement>("[data-part='scroll']");
+    await waitFor(() => expect(canvasElement.querySelector("h2")).not.toBeNull());
+    scroll?.scrollTo({ top: (scroll.scrollHeight - scroll.clientHeight) / 2 });
+    const button = canvasElement.querySelector<HTMLElement>("[data-part='bottom-button']");
+    if (button !== null) await userEvent.click(button);
+  },
 };
