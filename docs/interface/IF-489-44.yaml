@@ -134,6 +134,30 @@ flows:
     expected:
       - '`session.json` を書き換えてから 1 秒以内に `event: session` が届く'
     test: test_normal_when_session_changed
+  - name: 正常系（取り込み先だけが変わる）
+    summary: 資料の本文を書き換えずに docs/ の部品や files/ のファイルだけが変わっても知らせる
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを立てて `preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+      - name: make_workspace
+        description: '`docs/parts/overview.mark.md` と `files/prompt.txt` を取り込む資料 A-1 を持つワークスペース'
+        notes: つないだ後に `docs/parts/overview.mark.md`、知らせを受けた後に `files/prompt.txt` の中身を直接書き換える（`docs.yaml` と `docs/A-1.mark.md` は書き換えない）
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/events
+        participant WS as ワークスペース
+
+        クライアント->>IF: GET /w/{workspace}/api/events
+        クライアント->>WS: docs/parts/overview.mark.md を書き換える
+        IF-->>クライアント: event: changed
+        クライアント->>WS: files/prompt.txt を書き換える
+        IF-->>クライアント: event: changed
+      ```
+    expected:
+      - 'それぞれ書き換えてから 1 秒以内に `event: changed` が届く'
+    test: test_normal_when_include_target_rewritten
 lead: 配信しているワークスペースのファイルが書き換わったら、開いている画面へ Server-Sent Events で知らせる。画面は知らせを受けて『記録の取得』を再読み込みする。
 idempotent: true
 side_effects: なし（読むだけ。接続ごとにワークスペースのファイルの更新日時を見続ける）
@@ -167,7 +191,7 @@ response_notes: |-
   > つながりが切れたら、ブラウザの EventSource が自分で再接続する。サーバーが止まっている間は画面に「サーバーにつながりません」と出し、前に読んだ記録で描き続ける（『プレビューを開く』）。
 constraints:
   - item: 監視するファイル
-    constraint: '`config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`favorites.yaml`・`docs/` の直下の `*.md`・`*.html`・ワークスペースの直下の `CLAUDE.md`（ローカルルール。AI の保守と利用者の保存を開いているローカルルールのペインへ届けるために監視する。変更の検知は比べない）。`comments.yaml`・`drafts.yaml` は見ない（書くのは画面だけで、画面が応答から再描画する）。`threads.yaml` は AI の返信・スレッドの作成・クローズとオープンへの戻しを開いている画面へ届けるために見る（AI の既読だけの書き換えも知らせる）。`favorites.yaml` は、別のプロセスからの『お気に入りの登録・解除』を開いている画面へ届けるために監視する（変更の検知は比べない）'
+    constraint: '`config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`favorites.yaml`・`docs/`・`files/` の下（入れ子を含む）の全てのファイル（本文と、取り込みのマーカーが指す取り込み先を書き換えたときに描き直すために監視する）・ワークスペースの直下の `CLAUDE.md`（ローカルルール。AI の保守と利用者の保存を開いているローカルルールのペインへ届けるために監視する。変更の検知は比べない）。`comments.yaml`・`drafts.yaml` は見ない（書くのは画面だけで、画面が応答から再描画する）。`threads.yaml` は AI の返信・スレッドの作成・クローズとオープンへの戻しを開いている画面へ届けるために見る（AI の既読だけの書き換えも知らせる）。`favorites.yaml` は、別のプロセスからの『お気に入りの登録・解除』を開いている画面へ届けるために監視する（変更の検知は比べない）'
   - item: 監視する間隔
     constraint: 250ms ごとに書き換えのマーカーを再作成し、前と違えば知らせる
     decided_by: NFR-489-1#requirements[画面への反映の時間]

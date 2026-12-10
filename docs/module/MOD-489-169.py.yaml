@@ -1221,7 +1221,7 @@ functions:
       type: str
       description: 書き換えのマーカー。どれかのファイルが変わる・追加される・削除されると変わる
     process: |-
-      1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）の直下の `*.md`・`*.html` を名前の順に並べる（本文は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
+      1. `records_root(root)` の下の `config.yaml`・種類ごとの 7 つの YAML・`threads.yaml`・`changes.yaml`・`history.yaml`・`edits.yaml`・`favorites.yaml` と、直下の `docs/`（`body_root(root)`）と `files/` の下（入れ子を含む）の全てのファイルを名前の順に並べる（本文と取り込み先は直下からのパスで更新日時と大きさを読む）（`.mindstella-opened`・`comments.yaml`・`drafts.yaml` は見ない）
       2. ファイルごとに `{名前}:{st_mtime_ns}:{st_size}` を作り（無いファイルは `{名前}:-`）、`|` でつなぐ
       3. 末尾にワークスペースの直下の CLAUDE.md（『ローカルルール』の `local_rule_path`）の `{LOCAL_RULE_FILE}:{st_mtime_ns}:{st_size}`（無ければ `{LOCAL_RULE_FILE}:-`）を `|` でつなぐ
     unit_tests:
@@ -1261,6 +1261,12 @@ functions:
         condition: '`.mindstella/favorites.yaml` を追加する'
         mock: なし
         expected: 追加する前と後でマーカーが違う
+      - name: test_workspace_signature_with_include_targets
+        case: 正常
+        summary: 取り込み先の書き換えでもマーカーが変わる
+        condition: '`docs/parts/overview.mark.md` と `files/prompt.txt` を持つワークスペース。`parametrize`: `docs/parts/overview.mark.md` を書き換える / `files/prompt.txt` を書き換える / `docs/parts/new.mark.md` を追加する'
+        mock: なし
+        expected: どれも書き換えの前と後でマーカーが違う
   - name: stream_events
     title: 書き換えの通知
     kind: 関数

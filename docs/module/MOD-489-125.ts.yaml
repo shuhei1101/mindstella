@@ -38,8 +38,49 @@ functions:
         condition: なし
         mock: '`invalidateQueries`'
         expected: 4 つの queryKey で呼ばれる
+      - name: test_invalidate_preview_when_includes
+        case: 正常
+        summary: 取り込み先の query も再読み込みする
+        condition: '`includesQuery` で取得済みの QueryClient'
+        mock: なし（`QueryClient` の実体）
+        expected: 取り込み先の query が無効（`isInvalidated`）になる
+    container: frontend/src/shared/hooks/preview-queries.ts
+  - name: includesQuery
+    title: 取り込み先の query
+    kind: 関数
+    usecase: 項目の詳細を読む
+    summary: 資料の本文の取り込み先の本文（`loadIncludes` の結果）を取得する queryOptions を返却する。queryKey は `["includes", docPath, markdown]`
+    args:
+      - name: markdown
+        type: string
+        required: true
+        passing: keyword
+        description: 描く文書の本文
+      - name: docPath
+        type: string
+        required: true
+        passing: keyword
+        description: 本文のファイルのワークスペースの直下からのパス
+      - name: load
+        type: '(path: string) => Promise<string | null>'
+        required: true
+        passing: keyword
+        description: '`loadIncludes` の `load`（詳細パネルは `fetchWorkspaceText`）'
+    returns:
+      type: UseQueryOptions<Record<string, string>>
+      description: queryKey と `loadIncludes` を呼ぶ queryFn
+    callees:
+      - MOD-817-2#functions[loadIncludes]
+    unit_tests:
+      - name: test_includes_query
+        case: 正常
+        summary: queryKey と取得の結果
+        condition: '`docPath` `docs/A-1.mark.md` と `../files/prompt.txt` の取り込みのマーカーを持つ本文'
+        mock: '`load`（`files/prompt.txt` に本文を返却する）'
+        expected: 'queryKey が `["includes", "docs/A-1.mark.md", 本文]` で、queryFn が `{"../files/prompt.txt": 本文}` を返却する'
     container: frontend/src/shared/hooks/preview-queries.ts
 notes:
   単体テスト: 同じフォルダの `preview-queries.test.ts` に置く（knowledge の規約『フォルダ構成』）
   ローカルルール: '`localRuleQuery`（orval で生成した `getGetLocalRuleQueryOptions`）を足す。ローカルルールのペインを開いたときだけ取得するため、`previewQueries` の先読みには入れず、`invalidatePreview` は 4 つと一緒に `localRuleQuery` の queryKey も再読み込みする（書き換えの通知と保存の後に CLAUDE.md の本文を取り直す）。単体テスト `test_invalidate_preview` の期待を 5 つの queryKey にする'
+  取り込み先: '`invalidatePreview` は 5 つの queryKey に加え、取り込み先の query を頭 `["includes"]` でまとめて再読み込みする（本文が変わらず取り込み先のファイルだけが書き換わったときも、書き換えの通知で取り直すため）。通知が取り込み先の書き換えで届く範囲はインターフェース定義『書き換えの通知』の制約「監視するファイル」'
 visibility: internal
