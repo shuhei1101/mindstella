@@ -93,7 +93,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T12:43:58.283570+00:00'
   - process: 実装
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T12:48:35.305329+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 検査は単体テストで、結合テストで確認する振る舞いの変更が無い

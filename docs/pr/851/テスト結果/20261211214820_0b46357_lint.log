@@ -1,0 +1,14 @@
+# lint（全 pass）
+# commit: 0b46357
+# 実行日時: 2026-12-11 21:48:20 JST
+$ ruff check plugins tests; ruff_status=$?; npm run typecheck && npm run lint && [ "$ruff_status" -eq 0 ]
+All checks passed!
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+exit=0
