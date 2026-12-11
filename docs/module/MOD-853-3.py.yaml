@@ -34,7 +34,7 @@ functions:
         description: ワークスペースの直下
     returns:
       type: list[str]
-      description: 変えたファイル（ワークスペースからの相対パス。`tasks.yaml`・`docs.yaml`・`history.yaml`・`edits.yaml` のうち記載したものをこの順に。何も変えなければ空）
+      description: 変えたファイル（ワークスペースの直下からの相対パス。`.mindstella/tasks.yaml`・`.mindstella/docs.yaml`・`.mindstella/history.yaml`・`.mindstella/edits.yaml` のうち記載したものをこの順に。何も変えなければ空）
     process: |-
       1. 4 つのファイルのうちあるものを全て参照し終えてから書き換えを始める
       2. `tasks.yaml`・`docs.yaml` の `items` の項目のうち `kind` を持つものは、同じ位置で `kind` を `task_type`・`doc_type` へ改名する（ほかのキーの並びは保つ）
