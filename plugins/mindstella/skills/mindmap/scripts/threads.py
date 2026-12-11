@@ -32,13 +32,17 @@ from store import (
     dump_yaml,
     find_item,
     format_path,
+    is_dict,
+    is_list,
     load_yaml_text,
     now_utc,
     read_kind_items,
     remove_files,
+    schema_errors,
     write_failed,
     write_temp,
 )
+from record_types import LocationRecord
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +125,7 @@ class Thread:
     # 向けた項目の ID（項目に紐づかないスレッドは None で、キーを書き込まない）
     target: str | None = None
     # 最初の書き込みに添えた箇所（持たなければ None で、キーを書き込まない）
-    loc: dict[str, Any] | None = None
+    loc: LocationRecord | None = None
     # 利用者の画面に公開したか（AI が立てたスレッドは偽で追加し、commit で真にする。真はキーを書き込まない）
     published: bool = True
     # 公開済みのスレッドの要約・タグを AI が書き換えたときの、書き換える前の値（利用者の画面はこれを出す）
@@ -139,7 +143,7 @@ class UserPostInput:
     # 新規スレッドの向けた項目の ID
     target: str | None
     # 新規スレッドの最初の書き込みに添えた箇所
-    loc: dict[str, Any] | None
+    loc: LocationRecord | None
     body: str
 
 
@@ -170,7 +174,7 @@ def load_threads(root: Path) -> list[Thread]:
 
     schema = json.loads((SCHEMA_DIR / THREADS_SCHEMA).read_text(encoding="utf-8"))
     errors = sorted(
-        Draft202012Validator(schema).iter_errors(value),
+        schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
     # スキーマに合わない: 合わない箇所ごとの行を持って送信する
@@ -181,7 +185,9 @@ def load_threads(root: Path) -> list[Thread]:
                 for error in errors
             ]
         )
-    return [_thread_of(item) for item in value["items"]]
+    # スキーマの検証を通った値は items にスレッドの辞書の並びを持つ
+    items = value.get("items") if is_dict(value) else None
+    return [_thread_of(item) for item in items if is_dict(item)] if is_list(items) else []
 
 
 def raw_thread_targets(root: Path) -> list[tuple[str, str, bool]]:
@@ -192,26 +198,26 @@ def raw_thread_targets(root: Path) -> list[tuple[str, str, bool]]:
     except (OSError, yaml.YAMLError):
         # 読み込めない: 取得できるものが無い
         return []
-    items = value.get("items") if isinstance(value, dict) else None
+    items = value.get("items") if is_dict(value) else None
     # スレッドの並びでない: 取得できるものが無い
-    if not isinstance(items, list):
+    if not is_list(items):
         return []
     targets: list[tuple[str, str, bool]] = []
     for item in items:
+        if not is_dict(item):
+            continue
+        thread_id = item.get("id")
+        target = item.get("target")
         # ID と向けた項目が文字列のスレッドだけを取得する
-        if not (
-            isinstance(item, dict)
-            and isinstance(item.get("id"), str)
-            and isinstance(item.get("target"), str)
-        ):
+        if not (isinstance(thread_id, str) and isinstance(target, str)):
             continue
         posts = item.get("posts")
         # 取り込んでいない利用者の書き込みを 1 件でも持つ
-        waiting = isinstance(posts, list) and any(
-            isinstance(post, dict) and post.get("author") == "user" and post.get("taken") is None
+        waiting = is_list(posts) and any(
+            is_dict(post) and post.get("author") == "user" and post.get("taken") is None
             for post in posts
         )
-        targets.append((item["id"], item["target"], waiting))
+        targets.append((thread_id, target, waiting))
     return targets
 
 
@@ -239,7 +245,7 @@ def list_threads(
     tag: str | None = None,
     unread: bool = False,
     awaiting: bool = False,
-) -> list[dict[str, Any]]:
+) -> list[dict[str, object]]:
     """スレッドを状態・タグ・未読・取り込み待ちで絞り、本文を含めないキーだけの行にする。"""
     # 状態を引き渡さない: 取り込み待ちを探すときはクローズも含め、そうでなければオープンだけ
     if status is None:
@@ -280,11 +286,11 @@ def list_threads(
 
 def view_thread(
     root: Path, thread_id: str, *, unread_only: bool = True
-) -> tuple[dict[str, Any], list[str]]:
+) -> tuple[dict[str, object], list[str]]:
     """スレッド 1 件を読み込む構造にし、返却した書き込みのうち未読の ID を添える。ワークスペース全体は読み込まない。"""
     thread = _find_thread(load_threads(root), thread_id)
     shown = [post for post in thread.posts if not (unread_only and post.read)]
-    view = {
+    view: dict[str, object] = {
         "id": thread.id,
         "status": thread.status,
         "tags": thread.tags,
@@ -568,7 +574,8 @@ def append_user_posts(
             thread_id = thread.id
             post = _user_post(f"{thread_id}-{len(thread.posts) + 1}", item, sent)
             by_id[thread_id] = replace(thread, posts=[*thread.posts, post])
-        sent_already[item.comment] = (thread_id, post.id)
+        if item.comment is not None:
+            sent_already[item.comment] = (thread_id, post.id)
         result.append(SentPost(comment=item.comment, thread=thread_id, post=post.id))
     # 追加したものがある: 1 回で置き換える
     if added:
@@ -576,7 +583,7 @@ def append_user_posts(
     return sent, result
 
 
-def threads_for_preview(workspace: Workspace) -> dict[str, Any]:
+def threads_for_preview(workspace: Workspace) -> dict[str, object]:
     """全てのスレッドを画面へ返却する構造にする。AI の既読と取り込み済みは含めず、利用者の既読は含める。"""
     public = [view for view in map(public_view, load_threads(workspace.root)) if view is not None]
     threads = sorted(public, key=_recency_key, reverse=True)
@@ -740,7 +747,7 @@ def _check_ai_close(thread: Thread) -> None:
     raise ThreadCloseRejectedError(f"スレッド {thread.id} はクローズにできません", lines)
 
 
-def _check_text(argument: str, value: Any, max_chars: int) -> str:
+def _check_text(argument: str, value: object, max_chars: int) -> str:
     """本文・要約が文字列で、前後の空白を除いて 1 文字以上・上限以下かを確認し、空白を除いた文を返却する。"""
     if not isinstance(value, str):
         raise ArgumentError(argument, "文字列を渡してください")
@@ -754,17 +761,20 @@ def _check_text(argument: str, value: Any, max_chars: int) -> str:
     return text
 
 
-def _check_tags(tags: Any) -> list[str]:
+def _check_tags(tags: object) -> list[str]:
     """タグが文字列の並びで、重なりと空の文字列を持たないかを確認する。"""
-    if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+    if not is_list(tags):
+        raise ArgumentError("tags", "文字列の並びを渡してください")
+    names = [tag for tag in tags if isinstance(tag, str)]
+    if len(names) != len(tags):
         raise ArgumentError("tags", "文字列の並びを渡してください")
     # 空の文字列
-    if any(not tag.strip() for tag in tags):
+    if any(not name.strip() for name in names):
         raise ArgumentError("tags", "空のタグがあります")
     # 重なり
-    if len(set(tags)) != len(tags):
+    if len(set(names)) != len(names):
         raise ArgumentError("tags", "同じタグが重なっています")
-    return list(tags)
+    return names
 
 
 def _check_reason(reason: Any) -> str | None:
@@ -838,8 +848,7 @@ def _title_in(root: Path, item_id: str | None) -> str | None:
         return None
     for item in read_kind_items(root, kind):
         if item.get("id") == item_id:
-            title = item.get("title")
-            return title if isinstance(title, str) else None
+            return item.get("title")
     # 向けた項目が消えている: タイトルは持たない
     return None
 

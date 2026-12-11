@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 import yaml
-from store import dump_yaml, remove_files, write_temp
+from store import dump_yaml, is_dict, remove_files, write_temp
 
 # 設定のファイル名
 _SETTINGS_FILE = "mindmap.yaml"
@@ -20,7 +20,7 @@ def migrate(root: Path) -> list[str]:
         return []
     settings = yaml.safe_load(path.read_text(encoding="utf-8"))
     # 設定が辞書でない: field を探せないので、理由の分かる失敗にする
-    if not isinstance(settings, dict):
+    if not is_dict(settings):
         raise ValueError(f"{_SETTINGS_FILE} の中身が辞書ではありません")
     # field が無い: 移すものが無いので何も書き込まない
     if "field" not in settings:

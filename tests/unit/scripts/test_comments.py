@@ -14,6 +14,8 @@ import change_detection
 import comments
 import errors
 import locations
+import payload_helpers
+from record_types import Item
 import store
 from errors import (
     CommentConflictError,
@@ -265,7 +267,7 @@ def test_list_review(
     # 実行
     result = comments.list_review(workspace)
     # 検証
-    assert [(item["id"], item["target_title"]) for item in result["items"]] == [
+    assert [(item["id"], item["target_title"]) for item in payload_helpers.rows(result["items"])] == [
         ("C-1", "問い"),
         ("C-2", None),
         ("C-3", None),
@@ -290,10 +292,10 @@ def test_list_review_when_thread(
     # 実行
     result = comments.list_review(workspace)
     # 検証
-    reply = result["items"][0]
+    reply = payload_helpers.rows(result["items"])[0]
     assert reply["thread"] == "TH-1"
     assert (reply["target"], reply["target_title"], reply["loc"]) == (None, None, None)
-    assert [draft["thread"] for draft in result["drafts"]] == ["TH-1"]
+    assert [draft["thread"] for draft in payload_helpers.rows(result["drafts"])] == ["TH-1"]
 
 
 def test_add_comment(
@@ -1753,7 +1755,7 @@ def test_list_review_when_local_rule(
     # 実行
     result = comments.list_review(workspace)
     # 検証
-    assert [(item["id"], item["target_title"]) for item in result["items"]] == [
+    assert [(item["id"], item["target_title"]) for item in payload_helpers.rows(result["items"])] == [
         ("C-1", "CLAUDE.md")
     ]
 
@@ -1772,7 +1774,7 @@ def test_add_comment_to_external(make_workspace: MakeWorkspace, make_item: MakeI
     docs_before = (root / RECORD_DIR / "docs.yaml").read_bytes()
     bodies: list[str] = []
 
-    def _external_body(item: dict[str, Any]) -> str | None:
+    def _external_body(item: Item) -> str | None:
         """配信元から取得した本文の代わりに、決めた本文を返却する。"""
         bodies.append(item["id"])
         return A_BODY

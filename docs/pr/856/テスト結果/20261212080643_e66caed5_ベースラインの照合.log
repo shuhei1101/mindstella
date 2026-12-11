@@ -1,0 +1,35 @@
+$ 実装の前（5949c369 の plugins・tests を同じ仮想環境と pyproject.toml で basedpyright --outputjson）と、実装の後の .basedpyright/baseline.json の規則ごとの件数
+
+規則                                                 前      後      差
+reportExplicitAny                               1707   1460   -247
+reportUnknownArgumentType                        539    492    -47
+reportUnknownVariableType                        513    435    -78
+reportUnknownMemberType                          401    340    -61
+reportUnknownLambdaType                          310    310     +0
+reportArgumentType                               204    147    -57
+reportMissingParameterType                        81     81     +0
+reportUnknownParameterType                        81     81     +0
+reportPrivateUsage                                68     68     +0
+reportOptionalSubscript                           33     33     +0
+reportUnusedImport                                32     32     +0
+reportCallIssue                                   20     20     +0
+reportTypedDictNotRequiredAccess                  19      0    -19
+reportGeneralTypeIssues                           16     16     +0
+reportIndexIssue                                  14     14     +0
+reportAttributeAccessIssue                        10     10     +0
+reportIncompatibleMethodOverride                   9      9     +0
+reportDeprecated                                   8      8     +0
+reportOptionalMemberAccess                         6      5     -1
+reportUnnecessaryIsInstance                        5      4     -1
+reportOperatorIssue                                4      4     +0
+reportUnusedFunction                               4      4     +0
+reportConstantRedefinition                         2      2     +0
+reportPossiblyUnboundVariable                      2      2     +0
+reportUnnecessaryCast                              2      0     -2
+reportUnnecessaryComparison                        2      2     +0
+reportOptionalIterable                             1      0     -1
+reportRedeclaration                                1      1     +0
+reportReturnType                                   1      0     -1
+合計（reportExplicitAny を除く）                  2388   2120   -268
+
+前の件数を超えた規則（reportExplicitAny を除く）: なし

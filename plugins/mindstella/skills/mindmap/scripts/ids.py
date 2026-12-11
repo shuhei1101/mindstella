@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any
 
 from kinds import KINDS, Kind, kind_of_id
+from record_types import Item
 
 
 class IdReservations:
@@ -23,7 +23,7 @@ class IdReservations:
         self,
         root: Path,
         kind: Kind,
-        items: list[dict[str, Any]],
+        items: Sequence[Item],
         taken: Iterable[str],
         *,
         count: int = 1,
@@ -31,9 +31,11 @@ class IdReservations:
         """その種類の連番の最大（項目・削除した ID・予約）+ 1 から `count` 個の ID を振り、予約を進める。"""
         key = (root, kind)
         with self._guard:
+            # 読み込んだ項目の ID は検証の前の値なので、文字列でないものを数えない
+            ids: list[object] = [item.get("id") for item in items]
             numbers = [
                 _number_of(item_id)
-                for item_id in (*(item.get("id") for item in items), *taken)
+                for item_id in (*ids, *taken)
                 if isinstance(item_id, str) and kind_of_id(item_id) == kind
             ]
             start = max([*numbers, self._reserved.get(key, 0)]) + 1
@@ -55,7 +57,7 @@ RESERVATIONS = IdReservations()
 def reserve_ids(
     root: Path,
     kind: Kind,
-    items: list[dict[str, Any]],
+    items: Sequence[Item],
     taken: Iterable[str],
     *,
     count: int = 1,

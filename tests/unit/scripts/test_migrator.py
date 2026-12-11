@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 import migrator
+import payload_helpers
 import store
 from errors import (
     SchemaMismatchError,
@@ -705,7 +706,7 @@ def test_migrate_when_same_without_write_dates(
     root = make_workspace(raw_files={VERSION_FILE: V0140_APPLIED_ALL})
     _place_schema_copies(root, None)
     config = store.build_source_config("mindstella-a-123456", "a")
-    for row in config["documents"]:
+    for row in payload_helpers.rows(config["documents"]):
         row.pop("write_dates")
     write_yaml(root / RECORD_DIR / "project-index.yaml", config)
     patch_plugin_version(V0140)

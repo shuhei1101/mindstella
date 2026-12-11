@@ -307,7 +307,7 @@ def test_value_at(make_item: MakeItem, key: str, expected: str | None) -> None:
     # 準備
     item = make_item("D-1", options=OPTIONS)
     # 実行
-    result = locations.value_at(item, key)
+    result = locations.value_at(store.as_item(item), key)
     # 検証
     assert result == expected
 

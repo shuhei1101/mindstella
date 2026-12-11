@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 import store
+import payload_helpers
 import threads
 from errors import (
     ArgumentError,
@@ -363,8 +364,8 @@ def test_list_threads_when_awaiting(
     # 実行
     result = threads.list_threads(workspace, **kwargs)
     # 検証
-    assert sorted(row["id"] for row in result) == expected_ids
-    assert all(row["awaiting"] >= 1 for row in result)
+    assert sorted(str(row["id"]) for row in result) == expected_ids
+    assert all(isinstance(row["awaiting"], int) and row["awaiting"] >= 1 for row in result)
 
 
 def test_list_threads_when_tag_and_unread(
@@ -473,10 +474,11 @@ def test_view_thread(
     # 実行
     view, unread_ids = threads.view_thread(root, "TH-1", **kwargs)
     # 検証
-    assert [post["id"] for post in view["posts"]] == expected_post_ids
+    posts = payload_helpers.rows(view["posts"])
+    assert [post["id"] for post in posts] == expected_post_ids
     assert unread_ids == ["TH-1-3"]
-    assert len(view["events"]) == 1
-    assert next(post for post in view["posts"] if post["id"] == "TH-1-3")["read"] is False
+    assert len(payload_helpers.entries(view["events"])) == 1
+    assert next(post for post in posts if post["id"] == "TH-1-3")["read"] is False
 
 
 def test_view_thread_when_not_found(
@@ -1297,13 +1299,15 @@ def test_threads_for_preview(
     # 実行
     result = threads.threads_for_preview(workspace)
     # 検証
-    assert [thread["id"] for thread in result["threads"]] == ["TH-2", "TH-1"]
-    second, first = result["threads"]
+    thread_rows = payload_helpers.rows(result["threads"])
+    assert [thread["id"] for thread in thread_rows] == ["TH-2", "TH-1"]
+    second, first = thread_rows
     assert (first["target_title"], second["target_title"]) == ("写しの取り方", None)
-    assert len(second["events"]) == 1
-    for post in first["posts"] + second["posts"]:
+    assert len(payload_helpers.entries(second["events"])) == 1
+    posts = payload_helpers.rows(first["posts"]) + payload_helpers.rows(second["posts"])
+    for post in posts:
         assert {"read", "taken", "comment"}.isdisjoint(post)
-    assert [post["seen"] for post in first["posts"] + second["posts"]] == [True, False]
+    assert [post["seen"] for post in posts] == [True, False]
 
 
 def test_threads_for_preview_when_missing(
@@ -1493,7 +1497,7 @@ def test_list_threads_when_unpublished(
     # 実行
     result = threads.list_threads(workspace, status="all")
     # 検証
-    by_id = {row["id"]: row for row in result}
+    by_id = {str(row["id"]): row for row in result}
     assert sorted(by_id) == ["TH-1", "TH-2", "TH-3", "TH-4"]
     assert [by_id[key]["published"] for key in ["TH-1", "TH-2", "TH-3", "TH-4"]] == [
         False,
@@ -1528,11 +1532,11 @@ def test_view_thread_when_unpublished(
     view, _ = threads.view_thread(root, "TH-1", unread_only=False)
     # 検証
     assert view["published"] is True
-    assert [(post["id"], post["published"]) for post in view["posts"]] == [
+    assert [(post["id"], post["published"]) for post in payload_helpers.rows(view["posts"])] == [
         ("TH-1-1", True),
         ("TH-1-2", False),
     ]
-    assert view["events"][0]["published"] is False
+    assert payload_helpers.rows(view["events"])[0]["published"] is False
     assert view["status"] == "closed"
 
 
@@ -1792,10 +1796,11 @@ def test_threads_for_preview_when_unpublished(
     # 実行
     result = threads.threads_for_preview(workspace)
     # 検証
-    assert [thread["id"] for thread in result["threads"]] == ["TH-3", "TH-1"]
-    first = result["threads"][1]
+    thread_rows = payload_helpers.rows(result["threads"])
+    assert [thread["id"] for thread in thread_rows] == ["TH-3", "TH-1"]
+    first = thread_rows[1]
     assert (first["status"], first["summary"]) == ("open", "案の相談")
-    assert [post["id"] for post in first["posts"]] == ["TH-1-1"]
+    assert [post["id"] for post in payload_helpers.rows(first["posts"])] == ["TH-1-1"]
     assert first["events"] == []
 
 
@@ -2131,6 +2136,6 @@ def test_threads_for_preview_when_local_rule(
     # 実行
     result = threads.threads_for_preview(workspace)
     # 検証
-    assert [(thread["id"], thread["target_title"]) for thread in result["threads"]] == [
+    assert [(thread["id"], thread["target_title"]) for thread in payload_helpers.rows(result["threads"])] == [
         ("TH-7", "CLAUDE.md")
     ]

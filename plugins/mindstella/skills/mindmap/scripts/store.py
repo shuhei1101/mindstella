@@ -11,11 +11,11 @@ import re
 import shutil
 import tempfile
 import threading
-from collections.abc import Callable, Collection, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO, Any, Literal
+from typing import IO, Any, Literal, TypeGuard, cast, overload
 
 import yaml
 from errors import (
@@ -27,7 +27,7 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, ValidationError
 from local_rule import local_rule_path
 from kinds import (
     BODY_DIR,
@@ -44,6 +44,16 @@ from kinds import (
 )
 from files_serve import FILES_DIR
 from readme import README_FILE, write_readme
+from record_types import (
+    DecisionItem,
+    DecisionOption,
+    DocItem,
+    EditsFileRecord,
+    Item,
+    Settings,
+    TermItem,
+    ThreadRecord,
+)
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012
 from tag_text import duplicate_tag_indexes
@@ -116,10 +126,10 @@ _SOURCE_DOCUMENTS: dict[Kind, tuple[str, str, bool, bool]] = {
 }
 
 # YAML の読み込みに使用するローダー（libyaml の C 実装があればそれ、無ければ Python の実装）
-YAML_LOADER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+YAML_LOADER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # pyright: ignore[reportExplicitAny] libyaml の C 実装の有無で型が変わり、PyYAML の型定義が CSafeLoader と SafeLoader を共通の型で持たない
 
 # YAML の書き出しに使用するダンパー（libyaml の C 実装があればそれ、無ければ Python の実装）
-YAML_DUMPER: Any = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
+YAML_DUMPER: Any = getattr(yaml, "CSafeDumper", yaml.SafeDumper)  # pyright: ignore[reportExplicitAny] libyaml の C 実装の有無で型が変わり、PyYAML の型定義が CSafeDumper と SafeDumper を共通の型で持たない
 
 # 無い種類のファイルの要約（中身は常に `{"items": []}` なので、要約を 1 つに決める）
 MISSING_DIGEST = "(無い)"
@@ -157,6 +167,7 @@ class Problem:
         "decision_state",
         "glossary_table",
         "missing_external",
+        "missing_file",
     ]
     # ワークスペースからの相対パス
     file: str
@@ -175,11 +186,11 @@ class Workspace:
     # ワークスペースのフォルダ（絶対パス）
     root: Path
     # ファイル名 → 読み込んだ値そのまま。YAML として読み込めないファイルは含めない
-    raw: dict[str, Any]
+    raw: dict[str, object]
     # `config.yaml` の値。辞書でない・読み込めないときは空
-    settings: dict[str, Any]
+    settings: Settings
     # 種類ごとの `items`（ファイルの並びのまま）。構造が合わないときは空
-    items: dict[Kind, list[dict[str, Any]]]
+    items: dict[Kind, list[Item]]
     # YAML として読み込めなかったファイル
     load_problems: list[Problem]
     # ファイル名 → 読み込んだバイト列の要約。読み込んで raw に入れたファイルだけを持つ
@@ -193,7 +204,7 @@ class ItemRef:
     kind: Kind
     # `items` の中の位置
     index: int
-    item: dict[str, Any]
+    item: Item
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -212,7 +223,7 @@ class Change:
 
     kind: Kind
     # 書き換えた後の `items` の並び全体
-    items: list[dict[str, Any]]
+    items: list[Item]
     body: BodyWrite | None = None
     # 一緒に書き込む `history.yaml` の `items`（項目の ID → 行）。変えないときは None
     history: dict[str, Any] | None = None
@@ -225,7 +236,7 @@ class BatchChange:
     """複数の種類の項目の並びと複数の本文とまとまりを、一緒に書き込む変更。"""
 
     # 書き換える種類 → 書き換えた後の `items` の並び全体（書き換えない種類は持たない）
-    items: dict[Kind, list[dict[str, Any]]]
+    items: dict[Kind, list[Item]]
     # 一緒に書き込む本文（同じ名前は 1 つだけ。後のものを残す）
     bodies: list[BodyWrite] = field(default_factory=list)
     # 一緒に書き込む `history.yaml` の `items`（項目の ID → 行）。変えないときは None
@@ -235,11 +246,11 @@ class BatchChange:
     # 書き換えた後に削除する本文のパス（`body` の値）
     removed_bodies: list[str] = field(default_factory=list)
     # 一緒に書き込む `config.yaml` の新規の中身。変えないときは None（まとめて保存が使用する）
-    settings: dict[str, Any] | None = None
+    settings: Settings | None = None
     # 一緒に書き込む `threads.yaml` の `items`。変えないときは None（タグを付け替えたとき）
-    threads: list[dict[str, Any]] | None = None
+    threads: list[ThreadRecord] | None = None
     # 最後に書き込む `edits.yaml` の新規の中身。変えないときは None（まとめて保存が編集を空にする）
-    edits: dict[str, Any] | None = None
+    edits: EditsFileRecord | None = None
     # 一緒に書き込むワークスペースの直下の CLAUDE.md の本文。変えないときは None（まとめて保存がローカルルールの編集を当てる）
     local_rule: str | None = None
 
@@ -251,7 +262,7 @@ def load_workspace(root: Path) -> Workspace:
     require_workspace(root)
 
     records = records_root(root)
-    raw: dict[str, Any] = {}
+    raw: dict[str, object] = {}
     digests: dict[str, str] = {}
     load_problems: list[Problem] = []
     for file_name in [SETTINGS_FILE, *(spec.file for spec in KINDS.values())]:
@@ -279,7 +290,7 @@ def load_workspace(root: Path) -> Workspace:
     return Workspace(
         root=root,
         raw=raw,
-        settings=settings if isinstance(settings, dict) else {},
+        settings=as_settings(settings),
         items={kind: _extract_items(raw.get(spec.file)) for kind, spec in KINDS.items()},
         load_problems=load_problems,
         digests=digests,
@@ -301,7 +312,7 @@ def require_workspace(root: Path) -> None:
     raise WorkspaceNotFoundError(f"ワークスペースがありません: {root}")
 
 
-def check_settings(root: Path) -> tuple[dict[str, Any], list[Problem]]:
+def check_settings(root: Path) -> tuple[Settings, list[Problem]]:
     """`config.yaml` だけを読み込んで設定のスキーマと突き合わせ、読み込んだ設定と問題を返却する。"""
     root = root.resolve()
     require_workspace(root)
@@ -320,7 +331,7 @@ def check_settings(root: Path) -> tuple[dict[str, Any], list[Problem]]:
     # スキーマと突き合わせ、キーのパスの順に問題を並べる
     validator = load_validators()[SETTINGS_SCHEMA]
     found = sorted(
-        validator.iter_errors(value), key=lambda error: _path_order(list(error.absolute_path))
+        schema_errors(validator, value), key=lambda error: _path_order(list(error.absolute_path))
     )
     problems = [
         Problem(
@@ -332,7 +343,7 @@ def check_settings(root: Path) -> tuple[dict[str, Any], list[Problem]]:
         )
         for error in found
     ]
-    return (value if isinstance(value, dict) else {}), problems
+    return as_settings(value), problems
 
 
 def _open_lock_file(lock_dir: Path) -> IO[str]:
@@ -419,13 +430,13 @@ def _cached_file_problems(workspace: Workspace, file_name: str, *, reuse: bool) 
     return problems
 
 
-def _file_problems(file_name: str, value: Any) -> list[Problem]:
+def _file_problems(file_name: str, value: object) -> list[Problem]:
     """1 つのファイルの値を、スキーマと、タグの重なりと、検討事項の案と状態の決定と突き合わせる。"""
     schema_by_file = {SETTINGS_FILE: SETTINGS_SCHEMA}
     schema_by_file.update({spec.file: spec.schema for spec in KINDS.values()})
     # キーのパスの順に並べるための (パスの順, 問題)
     entries: list[tuple[tuple[tuple[int, Any], ...], Problem]] = []
-    for error in load_validators()[schema_by_file[file_name]].iter_errors(value):
+    for error in schema_errors(load_validators()[schema_by_file[file_name]], value):
         path = list(error.absolute_path)
         problem = Problem(
             kind="schema",
@@ -437,16 +448,17 @@ def _file_problems(file_name: str, value: Any) -> list[Problem]:
         entries.append((_path_order(path), problem))
     # 同じ名前のタグの重なりは、スキーマでは見られないのでここで追加する（種類の YAML だけ）
     if file_name != SETTINGS_FILE:
-        for index, item in enumerate(_extract_items(value)):
+        for index, item in enumerate(_raw_items(value)):
             tags = item.get("tags")
-            if not isinstance(tags, list):
+            if not is_list(tags):
                 continue
             for tag_index in duplicate_tag_indexes(tags):
                 tag_path: list[str | int] = ["items", index, "tags", tag_index]
+                raw_id = item.get("id")
                 problem = Problem(
                     kind="schema",
                     file=file_name,
-                    id=item.get("id") if isinstance(item.get("id"), str) else None,
+                    id=raw_id if isinstance(raw_id, str) else None,
                     key=_format_path(tag_path),
                     detail=_DUPLICATE_TAG_DETAIL,
                 )
@@ -463,16 +475,17 @@ def _file_problems(file_name: str, value: Any) -> list[Problem]:
     return [problem for _, problem in entries]
 
 
-def _duplicate_external_hits(value: Any) -> list[tuple[int, Problem]]:
+def _duplicate_external_hits(value: object) -> list[tuple[int, Problem]]:
     """`external` の配信元・ブランチ・パスの組が前の資料と同じ 2 件目以降の、位置と問題を返却する。"""
-    first: dict[tuple[Any, Any, Any], str] = {}
+    first: dict[tuple[object, object, object], str] = {}
     hits: list[tuple[int, Problem]] = []
-    for index, item in enumerate(_extract_items(value)):
+    for index, item in enumerate(_raw_items(value)):
         external = item.get("external")
-        if not isinstance(external, dict):
+        if not is_dict(external):
             continue
         key = (external.get("source"), external.get("ref"), external.get("path"))
-        item_id = item.get("id") if isinstance(item.get("id"), str) else None
+        raw_id = item.get("id")
+        item_id = raw_id if isinstance(raw_id, str) else None
         # 前の資料と同じ外部の文書: 2 件目以降を問題にする
         if key in first:
             hits.append(
@@ -492,7 +505,7 @@ def _duplicate_external_hits(value: Any) -> list[tuple[int, Problem]]:
     return hits
 
 
-def check_decision_rules(decisions: Any) -> list[Problem]:
+def check_decision_rules(decisions: object) -> list[Problem]:
     """検討事項の並びを案と状態の決定と突き合わせ、合わない決定しごとに問題にする。"""
     return [problem for _, _, problem in _decision_rule_hits(decisions)]
 
@@ -661,9 +674,11 @@ def find_item(workspace: Workspace, item_id: str) -> ItemRef:
 
 def next_id(workspace: Workspace, kind: Kind, *, taken: Iterable[str] = ()) -> str:
     """その種類の連番の最大 + 1 の ID を返却する（`taken` の ID も最大に数え、削除した ID を振り直さない）。"""
+    # 読み込んだ項目の ID は検証の前の値なので、文字列でないものを数えない
+    ids: list[object] = [item.get("id") for item in workspace.items[kind]]
     numbers = [
         int(item_id.split("-", 1)[1])
-        for item_id in (*(item.get("id") for item in workspace.items[kind]), *taken)
+        for item_id in (*ids, *taken)
         if isinstance(item_id, str) and kind_of_id(item_id) == kind
     ]
     return f"{KINDS[kind].prefix}-{max(numbers, default=0) + 1}"
@@ -749,7 +764,7 @@ _LEGACY_ITEM_KEYS = frozenset(
 )
 
 
-def _has_legacy_item_form(item: dict[str, Any]) -> bool:
+def _has_legacy_item_form(item: Mapping[str, object]) -> bool:
     """項目が v0.13.0 より前の構造（履歴のキー・参照のキー・文字列の関連・docs/ の無い本文）を持つか。"""
     related = item.get("related")
     body = item.get("body")
@@ -868,7 +883,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
 
     書き込んだ種類の YAML と本文（記録のフォルダからのパス）→ 書き込んだ中身（削除した本文は None）を返却する（変更の検知に引き渡す）。
     """
-    kinds = [kind for kind in KINDS if kind in change.items]
+    kinds: list[Kind] = [kind for kind in KINDS if kind in change.items]
     # 書き戻すと中身を失う構造のファイルには書き込まない（変更を適用する前の、そのファイルの問題を返却する）
     for kind in kinds:
         if _loses_content_on_rewrite(workspace, kind):
@@ -1012,7 +1027,7 @@ def _require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
             raise ConcurrentWriteError(file_name)
 
 
-def build_source_config(workspace_id: str, summary: str) -> dict[str, Any]:
+def build_source_config(workspace_id: str, summary: str) -> dict[str, object]:
     """ワークスペースの ID と題名から、記録の配信の設定（`project-index.yaml`）の中身を組み立てる。"""
     documents: list[dict[str, Any]] = []
     for kind, spec in KINDS.items():
@@ -1097,15 +1112,15 @@ def add_write_dates(root: Path) -> list[str]:
     except (OSError, UnicodeDecodeError, yaml.YAMLError):
         # 読み込めない設定: 利用者が書き換えたものに手を加えず、project-index の検証に任せる
         return []
-    rows = config.get("documents") if isinstance(config, dict) else None
+    rows = config.get("documents") if is_dict(config) else None
     # documents が並びでない: 書き込まない
-    if not isinstance(rows, list):
+    if not is_list(rows):
         return []
     kind_ids = {document_id for document_id, *_rest in _SOURCE_DOCUMENTS.values()}
     changed = False
     for row in rows:
         # 種類の行で write_dates を持たない: false を追加する（持つ行は利用者の値として残す）
-        if isinstance(row, dict) and row.get("id") in kind_ids and "write_dates" not in row:
+        if is_dict(row) and row.get("id") in kind_ids and "write_dates" not in row:
             row["write_dates"] = False
             changed = True
     # 追加する行が無い: 書き込まない
@@ -1130,7 +1145,7 @@ def _remember_valid(root: Path, written: list[tuple[Path, str]]) -> None:
 
 
 def create_workspace(
-    root: Path, settings: dict[str, Any], *, version: str, applied: int
+    root: Path, settings: Settings, *, version: str, applied: int
 ) -> list[str]:
     """設定を検証してから、`.mindstella/` に設定・空の 7 種類の YAML・バージョンのファイルを作り、直下に `docs/` を作って README を書き込む。"""
     root = root.resolve()
@@ -1151,7 +1166,7 @@ def create_workspace(
             )
 
     # 設定と空の 7 種類で検証する（問題があればフォルダも作らない）
-    raw: dict[str, Any] = {SETTINGS_FILE: settings}
+    raw: dict[str, object] = {SETTINGS_FILE: settings}
     raw.update({spec.file: {"items": []} for spec in KINDS.values()})
     candidate = Workspace(
         root=root,
@@ -1182,7 +1197,7 @@ def create_workspace(
         created.append(records / VERSION_FILE)
         files.append(f"{RECORD_DIR}/{VERSION_FILE}")
         # 記録を project-index で配信する設定と、設定が指すスキーマの複製
-        source_config = build_source_config(_workspace_id(root, settings), str(settings["summary"]))
+        source_config = build_source_config(_workspace_id(root, settings), str(settings.get("summary")))
         (records / SOURCE_CONFIG_FILE).write_text(dump_yaml(source_config), encoding="utf-8")
         created.append(records / SOURCE_CONFIG_FILE)
         files.append(f"{RECORD_DIR}/{SOURCE_CONFIG_FILE}")
@@ -1211,7 +1226,7 @@ def create_workspace(
     return files
 
 
-def _workspace_id(root: Path, settings: dict[str, Any]) -> str:
+def _workspace_id(root: Path, settings: Settings) -> str:
     """設定の `id` を返却する。無ければフォルダから振る。"""
     # ワークスペースの管理が記録を書き込むときに読み込むため、関数の中で読み込む
     from workspaces import workspace_id_for
@@ -1257,30 +1272,82 @@ def as_ids(value: Any) -> list[str]:
     return []
 
 
-def related_ids(item: dict[str, Any], related_type: str) -> list[str]:
+def related_ids(item: Mapping[str, object], related_type: str) -> list[str]:
     """項目の `related` のうち、種類が同じ要素の `to` を並べて返却する（`related` が無ければ空）。"""
     related = item.get("related")
-    if not isinstance(related, list):
+    if not is_list(related):
         return []
-    return [
-        entry["to"]
-        for entry in related
-        if isinstance(entry, dict) and entry.get("type") == related_type and isinstance(entry.get("to"), str)
-    ]
+    targets = [entry.get("to") for entry in related if is_dict(entry) and entry.get("type") == related_type]
+    return [target for target in targets if isinstance(target, str)]
 
 
-def dump_yaml(data: Any) -> str:
+@overload
+def as_item(value: object) -> Item: ...
+@overload
+def as_item(value: object, kind: Literal["decision"]) -> DecisionItem: ...
+@overload
+def as_item(value: object, kind: Literal["doc"]) -> DocItem: ...
+@overload
+def as_item(value: object, kind: Literal["term"]) -> TermItem: ...
+def as_item(value: object, kind: Kind | None = None) -> Item:
+    """読み込んだ記録・入力を当てはめた辞書を項目（`kind` を指定すればその種類の項目）にする。種類は呼び出し元が ID か読み込んだファイルで確認し、キーと値は書き込む前のスキーマの検証が確認する。"""
+    if not isinstance(value, dict):
+        raise TypeError(f"項目が辞書ではありません（種類: {kind}）: {type(value).__name__}")
+    return cast(Item, value)
+
+
+def as_option(value: object) -> DecisionOption:
+    """入力を当てはめた辞書を検討事項の案にする。キーと値は書き込む前のスキーマの検証が確認する。"""
+    if not isinstance(value, dict):
+        raise TypeError(f"案が辞書ではありません: {type(value).__name__}")
+    return cast(DecisionOption, value)
+
+
+def as_settings(value: object) -> Settings:
+    """読み込んだ config.yaml・入力を当てはめた辞書を設定にする（辞書でなければ空の設定）。キーと値は設定のスキーマの検証が確認する。"""
+    if not isinstance(value, dict):
+        return {}
+    return cast(Settings, value)
+
+
+def unchecked_items(items: Sequence[Mapping[str, object]]) -> list[Mapping[str, object]]:
+    """項目の並びを、キーと値を確認する前の値として参照する（読み込んだ記録の崩れを点検するときに使用する）。"""
+    return list(items)
+
+
+def is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。読み込んだ値の値を検証の前の `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を検証の前の `object` のまま絞り込む。"""
+    return isinstance(value, dict)
+
+
+def is_list(value: object) -> TypeGuard[list[object]]:
+    """値が配列か。読み込んだ値の要素を検証の前の `object` のまま絞り込む。"""
+    return isinstance(value, list)
+
+
+def schema_errors(validator: Draft202012Validator, value: object) -> Iterator[ValidationError]:
+    """検証の前の値をスキーマと突き合わせ、違反を返却する。"""
+    instance: Any = value  # pyright: ignore[reportExplicitAny] jsonschema の iter_errors は JSON の値の型を受け、YAML・JSON から読み込んだ任意の値を指定する
+    return validator.iter_errors(instance)
+
+
+def dump_yaml(data: object) -> str:
     """日本語をそのままにし、キーの並びを保って YAML の文字列にする。"""
     return yaml.dump(data, Dumper=YAML_DUMPER, allow_unicode=True, sort_keys=False)
 
 
-def load_yaml_text(text: str) -> Any:
+def load_yaml_text(text: str) -> object:
     """ワークスペースの YAML の文字列を `YAML_LOADER` で読み込む（空の文字列は None）。"""
     # YAML_LOADER は CSafeLoader か SafeLoader（コードを動かすタグを読み込まない）
     return yaml.load(text, Loader=YAML_LOADER)  # noqa: S506
 
 
-def read_kind_items(root: Path, kind: Kind) -> list[dict[str, Any]]:
+def read_kind_items(root: Path, kind: Kind) -> list[Item]:
     """1 種類の YAML だけを読み込み、`items` を返却する（無いか読み込めなければ空）。"""
     path = records_root(root) / KINDS[kind].file
     # ファイルが無い: 項目 0 件
@@ -1299,27 +1366,37 @@ def _digest(data: bytes) -> str:
     return hashlib.blake2b(data, digest_size=16).hexdigest()
 
 
-def _read_yaml(path: Path) -> tuple[Any, str]:
+def _read_yaml(path: Path) -> tuple[object, str]:
     """1 ファイルを読み込み、値（空のファイルは None）とバイト列の要約を返却する。"""
     data = path.read_bytes()
     return load_yaml_text(data.decode("utf-8")), _digest(data)
 
 
-def _extract_items(value: Any) -> list[dict[str, Any]]:
-    """一番上が辞書で `items` が配列のときだけ、その要素のうち辞書のものを取り出す。"""
-    if not isinstance(value, dict) or not isinstance(value.get("items"), list):
+def _extract_items(value: object) -> list[Item]:
+    """一番上が辞書で `items` が配列のときだけ、その要素のうち辞書のものを取り出して項目にする。"""
+    return [as_item(item) for item in _raw_items(value)]
+
+
+def _raw_items(value: object) -> list[dict[str, object]]:
+    """一番上が辞書で `items` が配列のときだけ、その要素のうち辞書のものを検証の前の値のまま取り出す。"""
+    if not is_dict(value):
         return []
-    return [item for item in value["items"] if isinstance(item, dict)]
+    items = value.get("items")
+    if not is_list(items):
+        return []
+    return [item for item in items if is_dict(item)]
 
 
-def _written_ids(before: list[dict[str, Any]], after: list[dict[str, Any]]) -> frozenset[str]:
+def _written_ids(before: list[Item], after: list[Item]) -> frozenset[str]:
     """読み込んだ時点の並びと変更後の並びを比べ、追加した項目と中身が違う項目の ID を返却する。"""
     before_by_id = {item.get("id"): item for item in before}
+    # 変更後の項目は検証で問題が見つかった値なので、文字列でない ID を数えない
+    after_ids: list[object] = [item.get("id") for item in after]
     return frozenset(
-        item["id"]
-        for item in after
-        if isinstance(item.get("id"), str)
-        and (item["id"] not in before_by_id or before_by_id[item["id"]] != item)
+        item_id
+        for item_id, item in zip(after_ids, after, strict=True)
+        if isinstance(item_id, str)
+        and (item_id not in before_by_id or before_by_id[item_id] != item)
     )
 
 

@@ -55,7 +55,7 @@ from serve import (
     SessionAccess,
     load_external_access,
 )
-from store import LEGACY_HINT, read_kind_items, require_workspace, workspace_lock
+from store import LEGACY_HINT, as_item, read_kind_items, require_workspace, workspace_lock
 from transcriber_registry import InvalidTranscriberError, load_transcriber
 from versions import PLUGIN_VERSION_FILE, read_plugin_version
 
@@ -401,7 +401,7 @@ def bind_socket(port: int) -> socket.socket:
 
 def build_status(
     previews: PreviewRegistry, *, port: int, started_at: str, plugin_root: Path, version: str
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """`server_status` と `GET /_admin/status` が返却する常駐サーバーの状態を作る。"""
     return {
         "name": SERVER_NAME,
@@ -416,7 +416,7 @@ def build_status(
 
 def run_server_stop(
     previews: PreviewRegistry, *, request_stop: Callable[[], None]
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """止める配信を結果にし、HTTP のサーバーに終わり始めるよう頼む（このレスポンスは返却し終えてから閉じる）。"""
     stopping = previews.listing()
     request_stop()
@@ -428,7 +428,7 @@ def build_server(
     *,
     previews: PreviewRegistry,
     write_lock: threading.Lock,
-    status: Callable[[], dict[str, Any]],
+    status: Callable[[], dict[str, object]],
     request_stop: Callable[[], None],
     context: Any,
 ) -> MCPServer:
@@ -633,7 +633,7 @@ def build_server(
         def run() -> dict[str, Any]:
             # 削除する前に外部の文書の指定を控え、削除した後にその取得の結果を捨てる
             item = next((row for row in read_kind_items(root, "doc") if row.get("id") == id), None)
-            ref = None if item is None else external_docs.ExternalRef.of(item)
+            ref = None if item is None else external_docs.ExternalRef.of(as_item(item, "doc"))
             payload = external_docs.unregister_external_doc(root, item_id=id)
             if ref is not None:
                 _discard_external(root, ref)
@@ -1128,7 +1128,7 @@ def build_server(
             "mcp_config": mcp_config,
             "plugin_dirs": plugin_dirs,
         }
-        request = {key: value for key, value in given.items() if value is not None}
+        request: dict[str, object] = {key: value for key, value in given.items() if value is not None}
 
         def run() -> dict[str, Any]:
             if remove_flow:
@@ -1174,13 +1174,13 @@ def build_server(
 
 
 def call_tool(
-    handler: Callable[[], dict[str, Any]],
+    handler: Callable[[], dict[str, object]],
     *,
     write_lock: threading.Lock,
     lock_root: Path | None = None,
     lock_create: bool = False,
     lock_require: Callable[[Path], None] = require_workspace,
-    render: Callable[[dict[str, Any]], str] | None = None,
+    render: Callable[[dict[str, object]], str] | None = None,
 ) -> CallToolResult:
     """ツールの処理を呼び、結果を構造化の結果（render を引き渡したときは本文だけ）に、エラーをツールのエラーにする。"""
     try:
@@ -1207,7 +1207,7 @@ def text_result(text: str) -> CallToolResult:
     return CallToolResult(content=[TextContent(type="text", text=text)])
 
 
-def ok_result(payload: dict[str, Any]) -> CallToolResult:
+def ok_result(payload: dict[str, object]) -> CallToolResult:
     """辞書を、構造化の結果と同じ JSON の本文を持つ結果にする。"""
     text = json.dumps(payload, ensure_ascii=False)
     return CallToolResult(content=[TextContent(type="text", text=text)], structured_content=payload)

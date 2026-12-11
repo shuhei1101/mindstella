@@ -43,7 +43,7 @@ classes:
             passing: positional
             description: 種類
           - name: items
-            type: list[dict[str, Any]]
+            type: Sequence[Item]
             required: true
             passing: positional
             description: その種類の今の項目
@@ -110,7 +110,7 @@ functions:
         passing: positional
         description: 種類
       - name: items
-        type: list[dict[str, Any]]
+        type: Sequence[Item]
         required: true
         passing: positional
         description: その種類の今の項目

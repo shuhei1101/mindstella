@@ -1,0 +1,706 @@
+title: サーバー / 記録の型 / record_types.py
+lead: 記録の項目（種類ごとの YAML の `items` の 1 件）・設定（`config.yaml`）・スレッド（`threads.yaml`）・保存待ちの編集（`edits.yaml`）を、スキーマ（`schemas/*.schema.json`）と同じキーの `TypedDict` で表す。ファイルを読み書きせず、型だけを持つ。
+visibility: internal
+test_files:
+  - tests/unit/test_record_schemas.py
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/
+    scripts/
+      record_types.py  記録の項目と設定の TypedDict
+  ```
+data_models:
+  - name: Tag
+    title: タグ
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 項目の `tags[]` の 1 件（`common.schema.json` の `tags`）
+    description: '`TypedDict`。'
+    properties:
+      - name: name
+        type: str
+        description: タグの名前
+      - name: main
+        type: NotRequired[bool]
+        description: 主なタグか
+  - name: Related
+    title: 関連
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 項目の `related[]` の 1 件（`common.schema.json` の `related`）
+    description: '`TypedDict`。'
+    properties:
+      - name: to
+        type: str
+        description: 相手の項目の ID
+      - name: type
+        type: Literal["depends_on", "parent", "for", "see_also"]
+        description: 関連の種類
+  - name: Link
+    title: リンク
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 項目と設定の `links[]` の 1 件（`common.schema.json` の `$defs.link`）
+    description: '`TypedDict`。'
+    properties:
+      - name: title
+        type: str
+        description: 表示する名前
+      - name: url
+        type: str
+        description: URL
+  - name: ItemBase
+    title: 項目の共通部分
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 7 種類の項目が共通に持つキー（`common.schema.json` の `$defs.item`）
+    description: '`TypedDict`。種類ごとの項目の型が継承する。'
+    properties:
+      - name: id
+        type: str
+        description: 項目の ID（`D-1` の形式）
+      - name: title
+        type: str
+        description: タイトル
+      - name: tags
+        type: NotRequired[list[Tag]]
+        description: タグ
+      - name: related
+        type: NotRequired[list[Related]]
+        description: 関連
+      - name: links
+        type: NotRequired[list[Link]]
+        description: リンク
+  - name: DecisionOption
+    title: 検討事項の案
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 検討事項の `options[]` の 1 件
+    description: '`TypedDict`。'
+    properties:
+      - name: key
+        type: str
+        description: 案の記号
+      - name: content
+        type: str
+        description: 案の中身
+      - name: pros
+        type: NotRequired[str | list[str]]
+        description: 長所
+      - name: cons
+        type: NotRequired[str | list[str]]
+        description: 短所
+      - name: note
+        type: NotRequired[str]
+        description: 補足
+      - name: adopted
+        type: NotRequired[bool]
+        description: 採用した案か
+      - name: recommended
+        type: NotRequired[bool]
+        description: 推奨の案か
+      - name: reason
+        type: NotRequired[str]
+        description: 採用・推奨の理由
+  - name: UserChoice
+    title: 利用者が選んだ案
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 検討事項の `user_choice`
+    description: '`TypedDict`。'
+    properties:
+      - name: key
+        type: str
+        description: 選んだ案の記号
+      - name: at
+        type: str
+        description: 選んだ日時（ISO 8601）
+  - name: DecisionItem
+    title: 検討事項
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`decisions.yaml` の項目'
+    description: '`TypedDict`。'
+    inherits: ItemBase
+    properties:
+      - name: status
+        type: Literal["未決定", "決定済み", "要見直し", "保留", "未整理", "対象外", "取り下げ"]
+        description: 状態
+      - name: lead
+        type: NotRequired[str]
+        description: 質問
+      - name: answer
+        type: NotRequired[str]
+        description: 結論
+      - name: options
+        type: NotRequired[list[DecisionOption]]
+        description: 案
+      - name: reason
+        type: NotRequired[str]
+        description: 結論の理由
+      - name: body
+        type: NotRequired[str]
+        description: 本文のパス
+      - name: sources
+        type: NotRequired[list[str]]
+        description: 出典
+      - name: user_choice
+        type: NotRequired[UserChoice]
+        description: 利用者が選んだ案
+  - name: TaskItem
+    title: タスク
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`tasks.yaml` の項目'
+    description: '`TypedDict`。'
+    inherits: ItemBase
+    properties:
+      - name: kind
+        type: Literal["作業", "調査", "検証"]
+        description: タスクの種類
+      - name: status
+        type: Literal["未着手", "進行中", "保留", "完了", "中止"]
+        description: 状態
+      - name: reason
+        type: NotRequired[str]
+        description: 保留・中止の理由
+      - name: result
+        type: NotRequired[str]
+        description: 結果
+      - name: body
+        type: NotRequired[str]
+        description: 本文のパス
+  - name: ResearchItem
+    title: 調査
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`research.yaml` の項目'
+    description: '`TypedDict`。'
+    inherits: ItemBase
+    properties:
+      - name: question
+        type: str
+        description: 調べる質問
+      - name: conclusion
+        type: NotRequired[str]
+        description: 結論
+      - name: aliases
+        type: NotRequired[list[str]]
+        description: 別名
+      - name: description
+        type: NotRequired[str]
+        description: 概要
+      - name: body
+        type: NotRequired[str]
+        description: 本文のパス
+      - name: withdrawn
+        type: NotRequired[bool]
+        description: 取り下げたか
+      - name: reason
+        type: NotRequired[str]
+        description: 取り下げの理由
+  - name: ExternalSource
+    title: 外部の文書の場所
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 資料の `external`（YAML に記載する配信元・ブランチ・パス）
+    description: '`TypedDict`。'
+    properties:
+      - name: source
+        type: str
+        description: 配信元の ID
+      - name: ref
+        type: str
+        description: ブランチ
+      - name: path
+        type: str
+        description: 配信元の直下からのパス
+  - name: DocItem
+    title: 資料
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`docs.yaml` の項目'
+    description: '`TypedDict`。`body` か `external` のどちらかを持つ（スキーマの `oneOf`）ことは型で表さず、スキーマの検証に任せる。'
+    inherits: ItemBase
+    properties:
+      - name: kind
+        type: str
+        description: 資料の種類
+      - name: status
+        type: Literal["下書き", "確認中", "完成"]
+        description: 状態
+      - name: aliases
+        type: NotRequired[list[str]]
+        description: 別名
+      - name: description
+        type: NotRequired[str]
+        description: 概要
+      - name: body
+        type: NotRequired[str]
+        description: 本文のパス
+      - name: external
+        type: NotRequired[ExternalSource]
+        description: 外部の文書の場所
+      - name: withdrawn
+        type: NotRequired[bool]
+        description: 取り下げたか
+      - name: reason
+        type: NotRequired[str]
+        description: 取り下げの理由
+  - name: TermItem
+    title: 用語
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`terms.yaml` の項目'
+    description: '`TypedDict`。'
+    inherits: ItemBase
+    properties:
+      - name: meaning
+        type: str
+        description: 意味
+      - name: aliases
+        type: NotRequired[list[str]]
+        description: 別名
+      - name: avoid
+        type: NotRequired[list[str]]
+        description: 使用しない言い方
+      - name: body
+        type: NotRequired[str]
+        description: 本文のパス
+      - name: withdrawn
+        type: NotRequired[bool]
+        description: 取り下げたか
+      - name: reason
+        type: NotRequired[str]
+        description: 取り下げの理由
+      - name: source_doc
+        type: NotRequired[str]
+        description: 用語を定めた資料の ID
+      - name: renamed_from
+        type: NotRequired[list[str]]
+        description: 改名する前の名前
+  - name: NoteItem
+    title: メモ
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`notes.yaml` の項目'
+    description: '`TypedDict`。'
+    inherits: ItemBase
+    properties:
+      - name: content
+        type: str
+        description: 内容
+      - name: body
+        type: NotRequired[str]
+        description: 本文のパス
+      - name: withdrawn
+        type: NotRequired[bool]
+        description: 取り下げたか
+      - name: reason
+        type: NotRequired[str]
+        description: 取り下げの理由
+  - name: LogItem
+    title: 記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`logs.yaml` の項目'
+    description: '`TypedDict`。'
+    inherits: ItemBase
+    properties:
+      - name: date
+        type: str
+        description: 日付
+      - name: body
+        type: NotRequired[str]
+        description: 本文のパス
+      - name: withdrawn
+        type: NotRequired[bool]
+        description: 取り下げたか
+      - name: reason
+        type: NotRequired[str]
+        description: 取り下げの理由
+  - name: Item
+    title: 項目
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: 7 種類の項目のどれか
+    description: '`type Item = DecisionItem | TaskItem | ResearchItem | DocItem | TermItem | NoteItem | LogItem`。種類を問わない処理（ID・タイトル・タグ・関連・本文のパスを参照する）は `Item` のまま扱い、種類ごとのキーを参照する処理は種類ごとの型で受ける。'
+  - name: FlowSource
+    title: 進め方ガイドの場所
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 設定の `flow`
+    description: '`TypedDict`。'
+    properties:
+      - name: source
+        type: str
+        description: 配信元の ID
+      - name: doc
+        type: str
+        description: 進め方ガイドの文書の ID
+  - name: DisplaySettings
+    title: 表示の設定
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 設定の `display`
+    description: '`TypedDict`。'
+    properties:
+      - name: visible_kinds
+        type: NotRequired[list[Literal["decisions", "tasks", "research", "docs", "terms", "notes", "logs"]]]
+        description: 画面に表示する種類
+  - name: TranscriptionSettings
+    title: 文字起こしの設定
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 設定の `transcription`
+    description: '`TypedDict`。'
+    properties:
+      - name: action
+        type: NotRequired[Literal["review", "send", "insert"]]
+        description: 文字に起こした後の動作
+      - name: preset
+        type: NotRequired[str | None]
+        description: 使用するプリセットの名前
+  - name: MdmarkSettings
+    title: mdmark の設定
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 設定の `mdmark`
+    description: '`TypedDict`。'
+    properties:
+      - name: version
+        type: NotRequired[str]
+        description: 読み込む mdmark のバージョン（`latest` か `v{数字}.{数字}.{数字}`）
+      - name: map
+        type: NotRequired[dict[str, object]]
+        description: map の図の設定。サーバーは中身を参照せずに画面へ返却するため、キーごとの型を持たない（中身はスキーマが検証する）
+  - name: PresetCondition
+    title: プリセットの条件
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: タグの式の条件 1 件（`settings.schema.json` の `$defs.preset_condition`）
+    description: '`TypedDict`。'
+    properties:
+      - name: field
+        type: Literal["tags"]
+        description: 比べる項目
+      - name: op
+        type: Literal["eq", "ne"]
+        description: 比べ方
+      - name: values
+        type: list[str]
+        description: 選んだタグ
+      - name: match
+        type: NotRequired[Literal["any", "all"]]
+        description: どれかか全てか
+  - name: PresetAnd
+    title: プリセットの AND の束
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: タグの式の `and` の束
+    description: 'キーが予約語のため、関数の構文 `TypedDict("PresetAnd", {"and": list[PresetFilter]})` で作る。'
+    properties:
+      - name: and
+        type: list[PresetFilter]
+        description: 全てを満たす式
+  - name: PresetOr
+    title: プリセットの OR の束
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: タグの式の `or` の束
+    description: 'キーが予約語のため、関数の構文 `TypedDict("PresetOr", {"or": list[PresetFilter]})` で作る。'
+    properties:
+      - name: or
+        type: list[PresetFilter]
+        description: どれかを満たす式
+  - name: PresetNot
+    title: プリセットの NOT
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: タグの式の `not`
+    description: 'キーが予約語のため、関数の構文 `TypedDict("PresetNot", {"not": PresetFilter})` で作る。'
+    properties:
+      - name: not
+        type: PresetFilter
+        description: 満たさない式
+  - name: PresetFilter
+    title: プリセットのタグの式
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: タグの式（`settings.schema.json` の `$defs.preset_filter`）
+    description: '`type PresetFilter = PresetCondition | PresetAnd | PresetOr | PresetNot`。'
+  - name: Preset
+    title: プリセット
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: 設定の `presets[]` の 1 件
+    description: '`TypedDict`。'
+    properties:
+      - name: name
+        type: str
+        description: 名前
+      - name: description
+        type: NotRequired[str]
+        description: 説明
+      - name: filter
+        type: PresetFilter
+        description: タグの式
+  - name: Settings
+    title: 設定
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`config.yaml` の値'
+    description: '`TypedDict`。YAML として取得できない・辞書でない `config.yaml` は空の辞書として扱うため、`summary` も `NotRequired` にする（必須かはスキーマの検証が確認する）。'
+    properties:
+      - name: id
+        type: NotRequired[str]
+        description: ワークスペースの ID
+      - name: flow
+        type: NotRequired[FlowSource]
+        description: 進め方ガイドの場所
+      - name: links
+        type: NotRequired[list[Link]]
+        description: リンク
+      - name: summary
+        type: NotRequired[str]
+        description: 題名
+      - name: description
+        type: NotRequired[str]
+        description: 説明
+      - name: history_limit
+        type: NotRequired[int]
+        description: 変更履歴に残す件数
+      - name: display
+        type: NotRequired[DisplaySettings]
+        description: 表示の設定
+      - name: transcription
+        type: NotRequired[TranscriptionSettings]
+        description: 文字起こしの設定
+      - name: mdmark
+        type: NotRequired[MdmarkSettings]
+        description: mdmark の設定
+      - name: presets
+        type: NotRequired[list[Preset]]
+        description: プリセット
+  - name: LocationRecord
+    title: 指した箇所の記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの `loc`（本文か値の中の選んだ文字）
+    description: '`TypedDict`。'
+    properties:
+      - name: kind
+        type: Literal["body", "value"]
+        description: 本文か値か
+      - name: key
+        type: NotRequired[str]
+        description: 値のキーのパス（`kind` が `value` のとき）
+      - name: quote
+        type: str
+        description: 選んだ文字
+      - name: prefix
+        type: str
+        description: 選んだ文字の前の文字
+      - name: suffix
+        type: str
+        description: 選んだ文字の後ろの文字
+  - name: PublishedValuesRecord
+    title: 公開した値の記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの `published_values`（公開した時点の要約・タグ）
+    description: '`TypedDict`。'
+    properties:
+      - name: summary
+        type: str | None
+        description: 要約
+      - name: tags
+        type: list[str]
+        description: タグ
+  - name: ThreadPostRecord
+    title: スレッドの書き込みの記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの `posts[]` の 1 件
+    description: '`TypedDict`。'
+    properties:
+      - name: id
+        type: str
+        description: 書き込みの ID
+      - name: author
+        type: Literal["user", "ai"]
+        description: 書き込んだ人
+      - name: body
+        type: str
+        description: 本文
+      - name: created
+        type: str
+        description: 書き込んだ日時
+      - name: read
+        type: bool
+        description: AI が既読か
+      - name: seen
+        type: bool
+        description: 利用者が既読か
+      - name: taken
+        type: NotRequired[str | None]
+        description: 取り込んだ日時
+      - name: comment
+        type: NotRequired[str]
+        description: 元のコメントの ID
+      - name: published
+        type: NotRequired[bool]
+        description: 公開したか
+  - name: ThreadEventRecord
+    title: スレッドの出来事の記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの `events[]` の 1 件（閉じた・開き直した）
+    description: '`TypedDict`。'
+    properties:
+      - name: kind
+        type: Literal["closed", "reopened"]
+        description: 出来事の種類
+      - name: author
+        type: Literal["user", "ai"]
+        description: 操作した人
+      - name: reason
+        type: str | None
+        description: 理由
+      - name: created
+        type: str
+        description: 日時
+      - name: published
+        type: NotRequired[bool]
+        description: 公開したか
+  - name: ThreadRecord
+    title: スレッドの記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`threads.yaml` の `items[]` の 1 件'
+    description: '`TypedDict`。'
+    properties:
+      - name: id
+        type: str
+        description: スレッドの ID
+      - name: status
+        type: Literal["open", "closed"]
+        description: 状態
+      - name: tags
+        type: list[str]
+        description: タグ
+      - name: summary
+        type: str | None
+        description: 要約
+      - name: target
+        type: NotRequired[str]
+        description: 対象の項目の ID
+      - name: loc
+        type: NotRequired[LocationRecord]
+        description: 指した箇所
+      - name: published
+        type: NotRequired[bool]
+        description: 公開したか
+      - name: published_values
+        type: NotRequired[PublishedValuesRecord]
+        description: 公開した値
+      - name: posts
+        type: list[ThreadPostRecord]
+        description: 書き込み
+      - name: events
+        type: list[ThreadEventRecord]
+        description: 出来事
+  - name: EditRecord
+    title: 保存待ちの編集の記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`edits.yaml` の `items[]` の 1 件'
+    description: '`TypedDict`。`value`・`before` は編集の種類ごとに値の型が異なり、スキーマも型を定めないため `object` にする。'
+    properties:
+      - name: id
+        type: str
+        description: 編集の ID
+      - name: target
+        type: str
+        description: 対象の項目の ID
+      - name: op
+        type: Literal["set", "option-add", "option-edit", "option-remove", "adopt", "item-add", "item-remove", "setting"]
+        description: 編集の種類
+      - name: key
+        type: NotRequired[str | None]
+        description: 書き換えるキー
+      - name: value
+        type: NotRequired[object]
+        description: 書き換えた後の値
+      - name: before
+        type: NotRequired[object]
+        description: 書き換える前の値
+      - name: base
+        type: NotRequired[str | None]
+        description: 編集を始めたときの値の要約
+      - name: created
+        type: str
+        description: 作った日時
+  - name: EditsFileRecord
+    title: 保存待ちの編集のファイルの記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`edits.yaml` の値'
+    description: '`TypedDict`。'
+    properties:
+      - name: seq
+        type: int
+        description: 最後に振った編集の連番
+      - name: new_seq
+        type: int
+        description: 最後に振った新規の項目の連番
+      - name: items
+        type: list[EditRecord]
+        description: 保存待ちの編集
+notes:
+  スキーマとのずれの確認: |-
+    各 `TypedDict` のキーと、`NotRequired` でないキーの組は、スキーマの `properties` と `required` に一致させる。
+    一致は構造のテスト `tests/unit/test_record_schemas.py`（テスト実行方法の単体テスト（バック）（TL-1））が、型の `__required_keys__`・`__optional_keys__` とスキーマを突き合わせて確認する。
+    `Settings` の `summary` だけは説明の理由で `NotRequired` にし、テストの例外として扱う。
+  再利用と新規作成の判定: |-
+    | 候補 | 探した既存 | 判定 | 理由 |
+    | --- | --- | --- | --- |
+    | 項目・設定の `TypedDict` | `store.py` の `Workspace`・`ItemRef`、`history.py` の `TypedDict` | 別に新規作成する | 既存は読み込んだ結果・変更履歴の型で、項目と設定のキーを表す型は無い |
+    | `ExternalSource` | `external_docs.py` の `ExternalRef` | 別に新規作成する | `ExternalRef` は値を確認した後の内部の DTO（dataclass）で、YAML のままの辞書を表す `ExternalSource` と入力・出力が違う |
+    | `PresetFilter` | `presets.py` の `validate_preset_filter` | 別に新規作成する | `validate_preset_filter` は式を確認する処理で、型を持たない。確認した後の式の型として使用する |
+    | `ThreadRecord`・`EditRecord`・`LocationRecord` などスレッドと保存待ちの編集の記録 | `threads.py` の `Thread`・`Post`・`ThreadEvent`・`PublishedValues`、`edits.py` の `PendingEdit`・`EditFile`、`locations.py` の `Location` | 別に新規作成する | 既存は値を確認した後の dataclass で、YAML の辞書のまま扱う型と入力・出力が異なる。名前が重ならないよう末尾に `Record` を付ける |
+    | 配置先 | `kinds.py`（種類の定義）・`store.py` | 別に新規作成する | `kinds.py` は種類とファイル名の対応だけを持ち、`store.py` は読み書きを持つ。型だけのモジュールにすると、どのモジュールからも循環せずに import できる |
+id: MOD-848-1

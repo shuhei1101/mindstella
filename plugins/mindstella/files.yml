@@ -830,6 +830,15 @@ files:
   related:
   - to: MOD-489-153
     type: implements
+- path: skills/mindmap/scripts/record_types.py
+  name: 記録の型
+  description: 記録の項目・設定・スレッド・保存待ちの編集を、スキーマと同じキーの TypedDict で表す型。記録の型のキーや必須を変更するとき、スキーマを変えたときに参照する。
+  tags:
+  - topic:スキーマ
+  - topic:ワークスペース
+  related:
+  - to: MOD-848-1
+    type: implements
 - path: skills/mindmap/scripts/register.py
   name: 起動スクリプトの登録
   description: 起動のコマンドの register のサブコマンドが呼び、起動スクリプトを呼ぶ alias と環境変数を、ログインシェルの設定に登録・読み返し・外す。alias と環境変数の登録・読み返し・外し方を変更するときに読む。

@@ -9,6 +9,7 @@ import jinja2
 import pytest
 import yaml
 
+import payload_helpers
 import read_point
 import resume
 import rules
@@ -72,7 +73,7 @@ def test_summarize_resume(
     result = resume.summarize_resume(root, "compact", state_root=state_root)
     # 検証
     assert result["trigger"] == "resume"
-    assert [item["id"] for item in result["changed"]] == ["T-1", "D-1"]
+    assert [item["id"] for item in payload_helpers.rows(result["changed"])] == ["T-1", "D-1"]
     assert result["needs_review"] == [{"id": "D-1", "title": "D-1の題"}]
     assert result["in_progress"] == [{"id": "T-1", "title": "T-1の題"}]
     assert result["awaiting_threads"] == 1
@@ -103,9 +104,10 @@ def test_summarize_resume_when_user_choices(
     result = resume.summarize_resume(root, "compact", state_root=tmp_path / "state")
     # 検証
     assert (result["user_choices"], result["awaiting_threads"]) == (2, 0)
-    assert "2" in result["context"]
-    assert "D-1" not in result["context"]
-    assert "D-2" not in result["context"]
+    context = str(result["context"])
+    assert "2" in context
+    assert "D-1" not in context
+    assert "D-2" not in context
     assert (root / ".mindstella" / "decisions.yaml").read_bytes() == decisions_before
 
 
@@ -128,10 +130,11 @@ def test_summarize_resume_with_rules(
         {"content": "共通の決まり", "note": None},
         {"content": "ワークスペースの決まり", "note": "ワークスペースの補足"},
     ]
-    assert "必ず守ること" in result["context"]
-    assert "共通の決まり" in result["context"]
-    assert "ワークスペースの決まり" in result["context"]
-    assert "ワークスペースの補足" in result["context"]
+    context = str(result["context"])
+    assert "必ず守ること" in context
+    assert "共通の決まり" in context
+    assert "ワークスペースの決まり" in context
+    assert "ワークスペースの補足" in context
 
 
 def test_summarize_resume_without_rules(
@@ -146,7 +149,7 @@ def test_summarize_resume_without_rules(
     result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
     # 検証
     assert result["rules"] == []
-    assert "必ず守ること" not in result["context"]
+    assert "必ず守ること" not in str(result["context"])
 
 
 def test_summarize_resume_when_no_read_point(
@@ -177,7 +180,7 @@ def test_summarize_resume_when_over_limit(
     # 実行
     result = resume.summarize_resume(root, "resume", state_root=state_root)
     # 検証
-    assert len(result["changed"]) == 20
+    assert len(payload_helpers.entries(result["changed"])) == 20
     assert result["changed_more"] == 5
 
 
@@ -196,8 +199,12 @@ def test_summarize_resume_when_migrated(make_workspace: MakeWorkspace, tmp_path:
     first = resume.summarize_resume(root, "resume", state_root=state_root)
     second = resume.summarize_resume(root, "resume", state_root=state_root)
     # 検証
-    assert first["migration"]["not_carried"] == [{"item": "D-1", "key": "attrs", "value": "x"}]
-    assert second["migration"]["not_carried"] == [{"item": "D-1", "key": "attrs", "value": "x"}]
+    assert payload_helpers.row(first["migration"])["not_carried"] == [
+        {"item": "D-1", "key": "attrs", "value": "x"}
+    ]
+    assert payload_helpers.row(second["migration"])["not_carried"] == [
+        {"item": "D-1", "key": "attrs", "value": "x"}
+    ]
 
 
 def test_render_context() -> None:

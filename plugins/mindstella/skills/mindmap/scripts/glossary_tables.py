@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
+from record_types import DocItem, TermItem
 
 # フェンスを開く行の記号（3 つ以上のバッククォートかチルダ）
 FENCE_OPEN = re.compile(r"^(`{3,}|~{3,})")
@@ -83,7 +84,7 @@ class GlossarySources:
 class TermRecord:
     """project-index から参照した用語 1 件と、その用語のバージョン。"""
 
-    item: dict[str, Any]
+    item: TermItem
     version: str
 
 
@@ -135,7 +136,7 @@ def parse_glossary_tables(doc_id: str, file: str, markdown: str) -> tuple[list[G
     return tables, issues
 
 
-def collect_glossary_tables(docs: list[dict[str, Any]], bodies: dict[str, str]) -> GlossarySources:
+def collect_glossary_tables(docs: Sequence[DocItem], bodies: dict[str, str]) -> GlossarySources:
     """取り下げていない資料の Markdown の本文から用語集の表を集め、先の表と同じ名前の行を除く。"""
     tables: dict[str, tuple[GlossaryTable, ...]] = {}
     blocked: set[str] = set()
@@ -179,7 +180,7 @@ def collect_glossary_tables(docs: list[dict[str, Any]], bodies: dict[str, str]) 
 
 def plan_glossary(
     sources: GlossarySources, terms: list[TermRecord], new_ids: Callable[[int], list[str]]
-) -> list[dict[str, Any]]:
+) -> list[dict[str, object]]:
     """用語集の表と用語集を照合し、変わる用語だけの write_docs の操作を返却する。"""
     operations: list[dict[str, Any]] = []
     pending_rows: list[tuple[str, GlossaryRow, tuple[str, ...]]] = []
@@ -323,13 +324,13 @@ def _tags(spec: dict[str, Any]) -> tuple[str, ...]:
     return tuple(value for value in values if isinstance(value, str) and value)
 
 
-def _id_number(doc: dict[str, Any]) -> int:
+def _id_number(doc: Mapping[str, object]) -> int:
     """`A-12` の構造の ID の番号を返却する（読めなければ 0）。"""
     match = re.match(r"^[A-Z]+-(\d+)$", str(doc.get("id")))
     return int(match.group(1)) if match else 0
 
 
-def _title(item: dict[str, Any]) -> str:
+def _title(item: Mapping[str, object]) -> str:
     """用語の名前を前後の空白を除いて返却する。"""
     return str(item.get("title", "")).strip()
 

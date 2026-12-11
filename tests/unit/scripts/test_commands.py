@@ -7,7 +7,7 @@ import os
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 import yaml
@@ -15,9 +15,12 @@ import yaml
 import builder
 import commands
 import migrator
+import payload_helpers
 from versions import parse_release_version
 import errors
 import history
+from history import Pending, RemovedItem
+from kinds import Kind
 import read_point
 import readme
 import store
@@ -92,7 +95,7 @@ def _read_threads(root: Path) -> list[dict[str, Any]]:
 
 
 def _make_staged(
-    root: Path, last_seq: int, pending: dict[str, Any] | None = None
+    root: Path, last_seq: int, pending: Pending | None = None
 ) -> commands.Staged:
     """ワークスペースを読み込み、last_seq の記録を持つ、まだ何も適用していない Staged を作る。"""
     workspace = store.load_workspace(root)
@@ -173,7 +176,7 @@ class _UrlRegistry:
         pytest.param("doc", {"title": "t", "body_html": "<p>a</p>"}, id="doc_html_body"),
     ],
 )
-def test_validate_input_keys(kind: str, data: dict[str, Any]) -> None:
+def test_validate_input_keys(kind: Kind, data: dict[str, object]) -> None:
     """引き渡せるキーだけなら何もしない（正常系）。"""
     # 実行
     result = commands.validate_input_keys(kind, data, index=0)
@@ -212,7 +215,7 @@ def test_validate_input_keys_when_reserved(key: str) -> None:
     ],
 )
 def test_validate_input_keys_when_html_body(
-    kind: str, data: dict[str, Any], index: int, expected_line: str
+    kind: Kind, data: dict[str, object], index: int, expected_line: str
 ) -> None:
     """資料以外の body_html と、本文の両方の指定を弾く（異常系）。"""
     # 実行・検証
@@ -227,7 +230,7 @@ def test_merge_changes() -> None:
     item = {"id": "D-1", "status": "未決定", "reason": "r", "lead": "l"}
     changes = {"status": "決定済み", "reason": None, "lead": "l", "answer": "a"}
     # 実行
-    merged, changed = commands.merge_changes(item, changes)
+    merged, changed = commands.merge_changes(store.as_item(item), changes)
     # 検証
     assert merged == {"id": "D-1", "status": "決定済み", "lead": "l", "answer": "a"}
     assert changed == ["status", "reason", "answer"]
@@ -244,9 +247,9 @@ def test_switch_adopted() -> None:
         ]
     }
     # 実行
-    switched, previous = commands.switch_adopted(item, "B")
+    switched, previous = commands.switch_adopted(store.as_item(item, "decision"), "B")
     # 検証
-    assert switched["options"] == [
+    assert switched.get("options") == [
         {"key": "A", "content": "案 A", "adopted": False},
         {"key": "B", "content": "案 B", "adopted": True},
     ]
@@ -264,9 +267,9 @@ def test_switch_adopted_when_none_adopted() -> None:
         ]
     }
     # 実行
-    switched, previous = commands.switch_adopted(item, "A")
+    switched, previous = commands.switch_adopted(store.as_item(item, "decision"), "A")
     # 検証
-    assert switched["options"] == [
+    assert switched.get("options") == [
         {"key": "A", "content": "案 A", "adopted": True},
         {"key": "B", "content": "案 B", "adopted": False},
     ]
@@ -284,7 +287,7 @@ def test_switch_adopted_when_option_missing() -> None:
     }
     # 実行・検証
     with pytest.raises(OptionNotFoundError) as exc_info:
-        commands.switch_adopted(item, "Z")
+        commands.switch_adopted(store.as_item(item, "decision"), "Z")
     message = str(exc_info.value)
     assert "Z" in message
     assert "A" in message
@@ -304,10 +307,10 @@ def test_switch_adopted_when_undecided(status: str) -> None:
         ],
     }
     # 実行
-    switched, previous = commands.switch_adopted(item, "B")
+    switched, previous = commands.switch_adopted(store.as_item(item, "decision"), "B")
     # 検証
     assert switched["status"] == "決定済み"
-    assert switched["options"] == [
+    assert switched.get("options") == [
         {"key": "A", "content": "案 A", "adopted": False},
         {"key": "B", "content": "案 B", "recommended": True, "adopted": True},
     ]
@@ -325,8 +328,9 @@ def test_run_init(tmp_path: Path, valid_settings: dict[str, Any], scripts_dir: P
     payload = commands.run_init(root, valid_settings)
     # 検証
     assert payload["workspace"] == str(root)
-    assert len(payload["files"]) == 13
-    assert "README.md" in payload["files"]
+    files = payload_helpers.entries(payload["files"])
+    assert len(files) == 13
+    assert "README.md" in files
     version = plugin_version.splitlines()[0]
     steps = len(list((scripts_dir.parent / "migrations" / version).glob("steps.yaml")))
     applied = len(migrator.load_steps(parse_release_version(version))) if steps else 0
@@ -345,9 +349,9 @@ def test_stage_add(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     # 検証
     assert result["id"] == "D-2"
     added = new_staged.items["decision"][1]
-    assert new_staged.history["D-2"]["seq"] == 4
-    assert new_staged.history["D-2"]["added_seq"] == 4
-    assert new_staged.history["D-2"]["updated_by"] == "ai"
+    assert new_staged.history["D-2"].get("seq") == 4
+    assert new_staged.history["D-2"].get("added_seq") == 4
+    assert new_staged.history["D-2"].get("updated_by") == "ai"
     assert "seq" not in added
     assert "updated_by" not in added
     assert new_staged.changes["last_seq"] == 4
@@ -367,7 +371,7 @@ def test_stage_add_when_note_has_body(make_workspace: MakeWorkspace) -> None:
     new_staged, _ = commands.stage_add(staged, "note", item, now=_fixed_now)
     # 検証
     assert new_staged.items["note"][0]["id"] == "N-1"
-    assert new_staged.items["note"][0]["body"] == "../docs/N-1.mark.md"
+    assert new_staged.items["note"][0].get("body") == "../docs/N-1.mark.md"
     assert new_staged.bodies["../docs/N-1.mark.md"].text == "b"
 
 
@@ -381,7 +385,7 @@ def test_stage_add_when_doc_has_html_body(make_workspace: MakeWorkspace) -> None
     # 検証
     added = new_staged.items["doc"][0]
     assert added["id"] == "A-1"
-    assert added["body"] == "../docs/A-1.html"
+    assert added.get("body") == "../docs/A-1.html"
     assert "body_html" not in added
     assert new_staged.bodies["../docs/A-1.html"].text == "<p>a</p>"
     assert result["body"] == "docs/A-1.html"
@@ -390,8 +394,8 @@ def test_stage_add_when_doc_has_html_body(make_workspace: MakeWorkspace) -> None
 def test_stage_add_skips_removed_id(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """削除した ID を振らない（正常系）。"""
     # 準備
-    removed = {"id": "N-2", "kind": "note", "title": "消したメモ", "seq": 2, "added_seq": 1}
-    pending = {"added": [], "changed": [], "removed": [removed]}
+    removed: RemovedItem = {"id": "N-2", "kind": "note", "title": "消したメモ", "seq": 2, "added_seq": 1}
+    pending: Pending = {"added": [], "changed": [], "removed": [removed]}
     staged = _make_staged(make_workspace(make_item("N-1")), 2, pending)
     item = {"title": "t", "content": "c"}
     # 実行
@@ -409,7 +413,7 @@ def test_stage_add_when_user_editor(make_workspace: MakeWorkspace) -> None:
     new_staged, _ = commands.stage_add(staged, "task", item, now=_fixed_now, editor="user")
     # 検証
     assert new_staged.items["task"][0]["id"] == "T-1"
-    assert new_staged.history["T-1"]["updated_by"] == "user"
+    assert new_staged.history["T-1"].get("updated_by") == "user"
 
 
 def test_stage_add_when_main_false(make_workspace: MakeWorkspace) -> None:
@@ -426,7 +430,7 @@ def test_stage_add_when_main_false(make_workspace: MakeWorkspace) -> None:
     # 検証
     added = new_staged.items["decision"][0]
     assert added["id"] == "D-1"
-    assert added["tags"] == [{"name": "通知", "main": True}, {"name": "画面"}]
+    assert added.get("tags") == [{"name": "通知", "main": True}, {"name": "画面"}]
 
 
 def test_stage_update_when_limit_zero(
@@ -440,7 +444,7 @@ def test_stage_update_when_limit_zero(
     new_staged, _ = commands.stage_update(staged, "D-1", {"answer": "a"}, now=_fixed_now)
     # 検証
     row = new_staged.history["D-1"]
-    assert row["seq"] == 4
+    assert row.get("seq") == 4
     assert "history" not in row
     assert new_staged.changes["last_seq"] == 4
     assert new_staged.changes["pending"]["changed"] == []
@@ -455,9 +459,9 @@ def test_stage_update_sets_editor(make_workspace: MakeWorkspace, make_item: Make
     new_staged, _ = commands.stage_update(staged, "D-1", {"answer": "a"}, now=_fixed_now)
     # 検証
     row = new_staged.history["D-1"]
-    assert row["updated_by"] == "ai"
-    assert row["history"][0]["by"] == "ai"
-    assert "updated_by" not in row["history"][0]["before"]
+    assert row.get("updated_by") == "ai"
+    assert row.get("history", [])[0].get("by") == "ai"
+    assert "updated_by" not in row.get("history", [])[0]["before"]
 
 
 def test_stage_update_when_user_editor(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -471,8 +475,8 @@ def test_stage_update_when_user_editor(make_workspace: MakeWorkspace, make_item:
     )
     # 検証
     row = new_staged.history["D-1"]
-    assert row["updated_by"] == "user"
-    assert row["history"][0]["by"] == "user"
+    assert row.get("updated_by") == "user"
+    assert row.get("history", [])[0].get("by") == "user"
 
 
 def test_stage_update_when_main_false(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -485,8 +489,8 @@ def test_stage_update_when_main_false(make_workspace: MakeWorkspace, make_item: 
         staged, "D-1", {"tags": [{"name": "通知", "main": False}]}, now=_fixed_now
     )
     # 検証
-    assert new_staged.items["decision"][0]["tags"] == [{"name": "通知"}]
-    assert "tags" in result["changed"]
+    assert new_staged.items["decision"][0].get("tags") == [{"name": "通知"}]
+    assert "tags" in payload_helpers.entries(result["changed"])
 
 
 def test_stage_update_when_nothing_changed(
@@ -501,7 +505,7 @@ def test_stage_update_when_nothing_changed(
     # 検証
     assert result["changed"] == []
     assert new_staged.changes["last_seq"] == 3
-    assert new_staged.history["D-1"]["seq"] == 2
+    assert new_staged.history["D-1"].get("seq") == 2
 
 
 def test_stage_update_when_body_format_changed(
@@ -517,17 +521,17 @@ def test_stage_update_when_body_format_changed(
     )
     # 検証
     html_item = to_html.items["doc"][0]
-    assert html_item["body"] == "../docs/A-1.html"
+    assert html_item.get("body") == "../docs/A-1.html"
     assert "../docs/A-1.html" in to_html.bodies
     assert to_html.removed_bodies == ["../docs/A-1.mark.md"]
     assert to_html_result["changed"] == ["body", "body_html"]
-    entry = to_html.history["A-1"]["history"][0]
+    entry = to_html.history["A-1"].get("history", [])[0]
     assert entry["before"]["body"] == "../docs/A-1.mark.md"
-    assert history.apply_body_diff("<p>a</p>\n", entry["body_diff"]) == "a\nb\n"
+    assert history.apply_body_diff("<p>a</p>\n", entry.get("body_diff", [])) == "a\nb\n"
     # 実行（続けて HTML から Markdown へ）
     to_markdown, _ = commands.stage_update(to_html, "A-1", {"body_markdown": "a\n"}, now=_fixed_now)
     # 検証
-    assert to_markdown.items["doc"][0]["body"] == "../docs/A-1.mark.md"
+    assert to_markdown.items["doc"][0].get("body") == "../docs/A-1.mark.md"
     assert to_markdown.removed_bodies == ["../docs/A-1.html"]
     assert "../docs/A-1.html" not in to_markdown.bodies
 
@@ -554,7 +558,7 @@ def test_stage_update_when_body_format_changed(
 )
 def test_apply_option_edit(
     make_item: MakeItem,
-    action: str,
+    action: Literal["add", "update", "remove"],
     key: str,
     option: dict[str, Any] | None,
     expected: list[dict[str, Any]],
@@ -563,7 +567,7 @@ def test_apply_option_edit(
     # 準備
     item = make_item("D-1", options=[OPTION_A, OPTION_B])
     # 実行
-    options = commands.apply_option_edit(item, action, key, option)
+    options = commands.apply_option_edit(store.as_item(item, "decision"), action, key, option)
     # 検証
     assert options == expected
 
@@ -579,7 +583,7 @@ def test_apply_option_edit(
 )
 def test_apply_option_edit_when_rejected(
     make_item: MakeItem,
-    action: str,
+    action: Literal["add", "update", "remove"],
     key: str,
     option: dict[str, Any] | None,
     expected_error_name: str,
@@ -593,7 +597,7 @@ def test_apply_option_edit_when_rejected(
     expected_error = getattr(errors, expected_error_name)
     # 実行・検証
     with pytest.raises(expected_error):
-        commands.apply_option_edit(item, action, key, option)
+        commands.apply_option_edit(store.as_item(item, "decision"), action, key, option)
 
 
 @pytest.mark.parametrize(
@@ -631,7 +635,7 @@ def test_apply_option_edit_when_rejected(
 )
 def test_apply_option_edit_when_recommended(
     make_item: MakeItem,
-    action: str,
+    action: Literal["add", "update", "remove"],
     key: str,
     option: dict[str, Any],
     expected: list[dict[str, Any]],
@@ -646,7 +650,7 @@ def test_apply_option_edit_when_recommended(
         ],
     )
     # 実行
-    options = commands.apply_option_edit(item, action, key, option)
+    options = commands.apply_option_edit(store.as_item(item, "decision"), action, key, option)
     # 検証
     assert options == expected
 
@@ -662,11 +666,11 @@ def test_apply_option_edit_when_last_option(make_item: MakeItem, status: str) ->
     # 実行・検証
     if status == "未決定":
         with pytest.raises(errors.LastOptionError, match="D-1") as exc_info:
-            commands.apply_option_edit(item, "remove", "A", None)
+            commands.apply_option_edit(store.as_item(item, "decision"), "remove", "A", None)
         assert "A" in str(exc_info.value)
         assert "未決定" in str(exc_info.value)
     else:
-        assert commands.apply_option_edit(item, "remove", "A", None) == []
+        assert commands.apply_option_edit(store.as_item(item, "decision"), "remove", "A", None) == []
 
 
 def test_run_edit_option(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -858,7 +862,7 @@ def test_run_check_when_problems(make_workspace: MakeWorkspace, make_item: MakeI
     payload = commands.run_check(root)
     # 検証
     assert payload["ok"] is False
-    assert len(payload["problems"]) == 1
+    assert len(payload_helpers.entries(payload["problems"])) == 1
 
 
 def test_run_check_when_legacy_format(make_legacy_workspace: MakeLegacyWorkspace) -> None:
@@ -869,7 +873,11 @@ def test_run_check_when_legacy_format(make_legacy_workspace: MakeLegacyWorkspace
     payload = commands.run_check(root)
     # 検証
     assert payload["ok"] is False
-    details = [problem["detail"] for problem in payload["problems"] if problem["id"] == "A-1"]
+    details = [
+        str(problem["detail"])
+        for problem in payload_helpers.rows(payload["problems"])
+        if problem["id"] == "A-1"
+    ]
     assert details != []
     assert all(
         detail.endswith("（起動スクリプトでワークスペースを開き直すと今の形式に移せます）") for detail in details
@@ -884,10 +892,12 @@ def test_run_check_when_decision_state(make_workspace: MakeWorkspace, make_item:
     payload = commands.run_check(root)
     # 検証
     assert payload["ok"] is False
-    problem = next(row for row in payload["problems"] if row["kind"] == "decision_state")
+    problem = next(
+        row for row in payload_helpers.rows(payload["problems"]) if row["kind"] == "decision_state"
+    )
     assert problem["file"] == ".mindstella/decisions.yaml"
     assert problem["key"] == "items[0].options"
-    assert "開き直す" in problem["detail"]
+    assert "開き直す" in str(problem["detail"])
 
 
 def _patch_export_offline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -904,7 +914,8 @@ def _patch_export_offline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> No
 
     def _export_offline(workspace: Any, **kwargs: Any) -> Path:
         """プレビューのフォルダと取る関数だけを差し替えて、本物の書き出しを呼ぶ。"""
-        return real_export(workspace, **{**kwargs, "preview_dir": preview_dir, "fetch": fetch})
+        options = {key: value for key, value in kwargs.items() if key not in ("preview_dir", "fetch")}
+        return real_export(workspace, **options, preview_dir=preview_dir, fetch=fetch)
 
     # 書き出しのモジュールの関数と、ツールの処理が名前で取り込んだ関数の両方を差し替える
     monkeypatch.setattr(builder, "export_preview", _export_offline)
@@ -1129,10 +1140,11 @@ def test_run_threads(
     # 実行
     payload = commands.run_threads(root, None, None, False, True)
     # 検証
-    assert [(row["id"], row["target"], row["target_title"], row["awaiting"]) for row in payload["items"]] == [
+    rows = payload_helpers.rows(payload["items"])
+    assert [(row["id"], row["target"], row["target_title"], row["awaiting"]) for row in rows] == [
         ("TH-1", "D-1", "最初の問い", 1)
     ]
-    assert "body" not in payload["items"][0]
+    assert "body" not in rows[0]
 
 
 def test_run_threads_when_invalid_status(
@@ -1165,7 +1177,9 @@ def test_run_thread(
     # 実行
     payload = commands.run_thread(root, "TH-1", True, lock=_counting_lock(calls))
     # 検証
-    assert [(post["id"], post["read"]) for post in payload["posts"]] == [("TH-1-2", False)]
+    assert [(post["id"], post["read"]) for post in payload_helpers.rows(payload["posts"])] == [
+        ("TH-1-2", False)
+    ]
     assert len(calls) == 1
     second = _read_threads(root)[0]["posts"][1]
     assert (second["read"], second["taken"]) == (True, None)
@@ -1198,7 +1212,7 @@ def test_run_thread_when_nothing_unread(
     # 実行
     payload = commands.run_thread(root, "TH-1", unread_only, lock=_counting_lock(calls))
     # 検証
-    assert [post["id"] for post in payload["posts"]] == expected_post_ids
+    assert [post["id"] for post in payload_helpers.rows(payload["posts"])] == expected_post_ids
     assert calls == []
     assert path.stat().st_mtime_ns == mtime_before
 
@@ -1481,10 +1495,10 @@ def test_switch_adopted_when_user_choice(chosen: str) -> None:
         "user_choice": {"key": chosen, "at": DEFAULT_TIMESTAMP},
     }
     # 実行
-    switched, _previous = commands.switch_adopted(item, "B")
+    switched, _previous = commands.switch_adopted(store.as_item(item, "decision"), "B")
     # 検証
     assert "user_choice" not in switched
-    assert [option["key"] for option in switched["options"] if option.get("adopted")] == ["B"]
+    assert [option["key"] for option in switched.get("options", []) if option.get("adopted")] == ["B"]
     assert item["user_choice"] == {"key": chosen, "at": DEFAULT_TIMESTAMP}
 
 
@@ -1578,7 +1592,7 @@ def test_run_user_choices(
     # 実行
     payload = commands.run_user_choices(root)
     # 検証
-    items = payload["items"]
+    items = payload_helpers.rows(payload["items"])
     assert [item["id"] for item in items] == ["D-2", "D-1"]
     assert (items[0]["key"], items[0]["content"], "note" in items[0]) == ("A", "案 A", False)
     assert (items[1]["key"], items[1]["content"], "note" in items[1]) == ("B", "案 B", False)
@@ -1752,8 +1766,9 @@ def test_run_check_with_external(
     payload = commands.run_check(root)
     # 検証
     assert payload["ok"] is False
-    assert {"kind": "missing_external", "key": "items[0].external"}.items() <= payload["problems"][0].items()
-    assert warning in payload["warnings"]
+    problems = payload_helpers.rows(payload["problems"])
+    assert {"kind": "missing_external", "key": "items[0].external"}.items() <= problems[0].items()
+    assert warning in payload_helpers.entries(payload["warnings"])
     assert called == [["A-1"]]
 
 

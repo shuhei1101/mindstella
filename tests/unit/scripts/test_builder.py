@@ -17,6 +17,7 @@ import yaml
 
 import builder
 import errors
+import payload_helpers
 import read_point
 import store
 from errors import SchemaMismatchError, WriteFailedError
@@ -59,8 +60,8 @@ def test_read_records(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
     )
     second = builder.read_records(root, now=lambda: BUILT_AT)
     # 検証
-    assert [item["id"] for item in first["decisions"]] == ["D-1"]
-    assert [item["id"] for item in second["decisions"]] == ["D-1", "D-2"]
+    assert [item["id"] for item in payload_helpers.rows(first["decisions"])] == ["D-1"]
+    assert [item["id"] for item in payload_helpers.rows(second["decisions"])] == ["D-1", "D-2"]
     assert second["built_at"] == BUILT_AT
 
 
@@ -86,7 +87,11 @@ def _settings_with_kinds(base: dict[str, Any], kinds: list[str] | None) -> dict[
 def _read_records_or_lines(root: Path, last_settings: dict[str, Any] | None) -> dict[str, Any]:
     """記録を読み込んで返却する。SchemaMismatchError のときは lines だけを持つ辞書で返却する。"""
     try:
-        return builder.read_records(root, last_settings=last_settings, now=lambda: BUILT_AT)
+        return builder.read_records(
+            root,
+            last_settings=None if last_settings is None else store.as_settings(last_settings),
+            now=lambda: BUILT_AT,
+        )
     except SchemaMismatchError as error:
         return {"error_lines": error.lines}
 
@@ -200,7 +205,7 @@ def test_collect_preview_data_with_changes(
     data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
     # 検証
     assert data["changes"] == {**changes, "turn_seq": 0, "turn_at": None}
-    assert data["decisions"][0]["history"] == [entry]
+    assert payload_helpers.rows(data["decisions"])[0]["history"] == [entry]
 
 
 
@@ -229,7 +234,8 @@ def test_collect_preview_data_turn_point(
     # 実行
     data = builder.collect_preview_data(workspace, built_at=BUILT_AT, mdmark_ref="develop")
     # 検証
-    assert (data["changes"]["turn_seq"], data["changes"]["turn_at"]) == expected
+    changes_data = payload_helpers.row(data["changes"])
+    assert (changes_data["turn_seq"], changes_data["turn_at"]) == expected
 
 
 @pytest.mark.parametrize(

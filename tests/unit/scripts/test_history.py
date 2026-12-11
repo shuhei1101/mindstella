@@ -10,6 +10,8 @@ import pytest
 import yaml
 
 import history
+import payload_helpers
+from history import HistoryEntry, ItemHistory
 import read_point
 import store
 from errors import SchemaMismatchError
@@ -139,7 +141,7 @@ def test_load_changes_reads_read_point(
 def test_history_limit(settings: dict[str, Any], expected: int) -> None:
     """設定が無ければ既定の 5 を返却し、あればその回数を返却する（正常系）。"""
     # 実行
-    limit = history.history_limit(settings)
+    limit = history.history_limit(store.as_settings(settings))
     # 検証
     assert limit == expected
 
@@ -200,7 +202,13 @@ def test_make_entry() -> None:
     }
     # 実行
     entry = history.make_entry(
-        before_item, after_item, before_body="本文\n", after_body="本文\n", seq=1, at=NOW, by="ai"
+        store.as_item(before_item),
+        store.as_item(after_item),
+        before_body="本文\n",
+        after_body="本文\n",
+        seq=1,
+        at=NOW,
+        by="ai",
     )
     # 検証
     assert entry is not None
@@ -217,7 +225,13 @@ def test_make_entry_when_nothing_changed() -> None:
     after_item = {"id": "D-1", "title": "問い", "updated": NOW}
     # 実行
     entry = history.make_entry(
-        before_item, after_item, before_body="本文\n", after_body="本文\n", seq=1, at=NOW, by="ai"
+        store.as_item(before_item),
+        store.as_item(after_item),
+        before_body="本文\n",
+        after_body="本文\n",
+        seq=1,
+        at=NOW,
+        by="ai",
     )
     # 検証
     assert entry is None
@@ -246,7 +260,13 @@ def test_make_entry_records_editor(
     """書き換えた人を持ち、updated_by の違いだけでは作らない（正常系）。"""
     # 実行
     entry = history.make_entry(
-        before_item, after_item, before_body="本文\n", after_body="本文\n", seq=1, at=NOW, by="ai"
+        store.as_item(before_item),
+        store.as_item(after_item),
+        before_body="本文\n",
+        after_body="本文\n",
+        seq=1,
+        at=NOW,
+        by="ai",
     )
     # 検証
     assert entry == expected
@@ -259,8 +279,8 @@ def test_make_entry_when_body_format_changed() -> None:
     after_item = {"id": "A-1", "title": "モック", "body": "A-1.html"}
     # 実行
     entry = history.make_entry(
-        before_item,
-        after_item,
+        store.as_item(before_item),
+        store.as_item(after_item),
         before_body="a\n",
         after_body="<p>a</p>\n",
         seq=1,
@@ -270,42 +290,42 @@ def test_make_entry_when_body_format_changed() -> None:
     # 検証
     assert entry is not None
     assert entry["before"] == {"body": "A-1.mark.md"}
-    assert history.apply_body_diff("<p>a</p>\n", entry["body_diff"]) == "a\n"
+    assert history.apply_body_diff("<p>a</p>\n", entry.get("body_diff", [])) == "a\n"
 
 
 def test_stack_history() -> None:
     """保持する回数を超えた古いものを削除し、削除した回の seq を残す（正常系）。"""
     # 準備
-    old_entry = {"seq": 5, "at": "2026-10-01T00:00:00+00:00", "before": {"answer": None}}
-    new_entry = {"seq": 9, "at": NOW, "before": {"status": "未決定"}}
-    item = {"id": "D-1", "title": "問い", "history": [old_entry], "history_dropped_seq": 3}
+    old_entry: HistoryEntry = {"seq": 5, "at": "2026-10-01T00:00:00+00:00", "before": {"answer": None}}
+    new_entry: HistoryEntry = {"seq": 9, "at": NOW, "before": {"status": "未決定"}}
+    item: ItemHistory = {"seq": 5, "history": [old_entry], "history_dropped_seq": 3}
     # 実行
     stacked = history.stack_history(item, new_entry, 1, read_seq=None)
     # 検証
-    assert stacked["history"] == [new_entry]
-    assert stacked["history_dropped_seq"] == 5
-    assert item["history"] == [old_entry]
-    assert item["history_dropped_seq"] == 3
+    assert stacked.get("history") == [new_entry]
+    assert stacked.get("history_dropped_seq") == 5
+    assert item.get("history") == [old_entry]
+    assert item.get("history_dropped_seq") == 3
 
 
 def test_stack_history_when_not_dropped() -> None:
     """削除しなければ削除した回の seq を付けない（正常系）。"""
     # 準備
-    new_entry = {"seq": 1, "at": NOW, "before": {"status": "未決定"}}
-    item = {"id": "D-1", "title": "問い"}
+    new_entry: HistoryEntry = {"seq": 1, "at": NOW, "before": {"status": "未決定"}}
+    item: ItemHistory = {"seq": 0}
     # 実行
     stacked = history.stack_history(item, new_entry, 1, read_seq=None)
     # 検証
-    assert stacked["history"] == [new_entry]
+    assert stacked.get("history") == [new_entry]
     assert "history_dropped_seq" not in stacked
 
 
 def test_stack_history_when_limit_zero() -> None:
     """回数が 0 なら変更履歴と削除した回の seq を削除する（正常系）。"""
     # 準備
-    old_entry = {"seq": 1, "at": "2026-10-01T00:00:00+00:00", "before": {"answer": None}}
-    new_entry = {"seq": 2, "at": NOW, "before": {"status": "未決定"}}
-    item = {"id": "D-1", "title": "問い", "history": [old_entry], "history_dropped_seq": 1}
+    old_entry: HistoryEntry = {"seq": 1, "at": "2026-10-01T00:00:00+00:00", "before": {"answer": None}}
+    new_entry: HistoryEntry = {"seq": 2, "at": NOW, "before": {"status": "未決定"}}
+    item: ItemHistory = {"seq": 1, "history": [old_entry], "history_dropped_seq": 1}
     # 実行
     stacked = history.stack_history(item, new_entry, 0, read_seq=None)
     # 検証
@@ -316,15 +336,15 @@ def test_stack_history_when_limit_zero() -> None:
 def test_stack_history_keeps_unread() -> None:
     """読み込んでいない回は保持する回数を超えても残す（正常系）。"""
     # 準備
-    entry_4 = {"seq": 4, "at": "2026-10-01T00:00:00+00:00", "before": {"answer": None}}
-    entry_2 = {"seq": 2, "at": "2026-10-01T00:00:00+00:00", "before": {"weight": "大"}}
-    new_entry = {"seq": 6, "at": NOW, "before": {"status": "未決定"}}
-    item = {"id": "D-1", "title": "問い", "history": [entry_4, entry_2]}
+    entry_4: HistoryEntry = {"seq": 4, "at": "2026-10-01T00:00:00+00:00", "before": {"answer": None}}
+    entry_2: HistoryEntry = {"seq": 2, "at": "2026-10-01T00:00:00+00:00", "before": {"weight": "大"}}
+    new_entry: HistoryEntry = {"seq": 6, "at": NOW, "before": {"status": "未決定"}}
+    item: ItemHistory = {"seq": 4, "history": [entry_4, entry_2]}
     # 実行
     stacked = history.stack_history(item, new_entry, 1, read_seq=3)
     # 検証
-    assert stacked["history"] == [new_entry, entry_4]
-    assert stacked["history_dropped_seq"] == 2
+    assert stacked.get("history") == [new_entry, entry_4]
+    assert stacked.get("history_dropped_seq") == 2
 
 
 def test_note_pending() -> None:
@@ -396,7 +416,7 @@ def test_commit_pending_when_only_removed() -> None:
     committed, change_set = history.commit_pending(changes, "重複した N-2 を消す", NOW)
     # 検証
     assert change_set is not None
-    assert change_set["removed"] == [removed]
+    assert change_set.get("removed") == [removed]
     assert committed["sets"][0] == change_set
     assert committed["pending"]["added"] == []
     assert committed["pending"]["changed"] == []
@@ -434,11 +454,12 @@ def test_pending_view(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
     # 実行
     view = history.pending_view(workspace, changes)
     # 検証
+    changed = payload_helpers.rows(view["changed"])
     assert view["added"] == [{"id": "T-1", "title": "T-1の題"}]
-    assert len(view["changed"]) == 1
-    assert view["changed"][0]["id"] == "D-1"
-    assert view["changed"][0]["title"] == "D-1の題"
-    assert sorted(view["changed"][0]["keys"]) == ["answer", "body_markdown", "status"]
+    assert len(changed) == 1
+    assert changed[0]["id"] == "D-1"
+    assert changed[0]["title"] == "D-1の題"
+    assert sorted(map(str, payload_helpers.entries(changed[0]["keys"]))) == ["answer", "body_markdown", "status"]
 
 
 def test_pending_view_when_removed(make_workspace: MakeWorkspace) -> None:
@@ -473,7 +494,7 @@ def test_advance_seq() -> None:
 def test_values_at_read(make_item: MakeItem) -> None:
     """読み込んだ時点の値と本文の差分を組み立てる（正常系）。"""
     # 準備
-    entries = [
+    entries: list[HistoryEntry] = [
         {
             "seq": 5,
             "at": NOW,
@@ -482,10 +503,10 @@ def test_values_at_read(make_item: MakeItem) -> None:
         },
         {"seq": 4, "at": NOW, "before": {"title": "問い A"}},
     ]
-    item = make_item("D-1", title="問い C", history=entries)
+    item = make_item("D-1", title="問い C")
     body = "# 見出し\n書き換えた段落\n末尾の段落\n"
     # 実行
-    before, hunks = history.values_at_read(item, body, 3)
+    before, hunks = history.values_at_read(item, entries, body, 3)
     # 検証
     assert before == {"title": "問い A"}
     assert hunks == [{"line": 2, "now": ["書き換えた段落"], "before": ["元の段落"]}]
@@ -495,13 +516,13 @@ def test_values_at_read(make_item: MakeItem) -> None:
 def test_values_at_read_when_changed_back(make_item: MakeItem) -> None:
     """元の値に戻したキーは返却しない（正常系）。"""
     # 準備
-    entries = [
+    entries: list[HistoryEntry] = [
         {"seq": 5, "at": NOW, "before": {"answer": "b"}},
         {"seq": 4, "at": NOW, "before": {"answer": "a"}},
     ]
-    item = make_item("D-1", answer="a", history=entries)
+    item = make_item("D-1", answer="a")
     # 実行
-    before, hunks = history.values_at_read(item, None, 3)
+    before, hunks = history.values_at_read(item, entries, None, 3)
     # 検証
     assert before == {}
     assert hunks is None
@@ -606,11 +627,12 @@ def test_changes_since_reports_editors(make_workspace: MakeWorkspace, make_item:
     # 実行
     result = history.changes_since(workspace, changes)
     # 検証
-    assert len(result["changed"]) == 1
-    assert result["changed"][0]["id"] == "D-1"
-    assert result["changed"][0]["updated_by"] == "ai"
+    changed = payload_helpers.rows(result["changed"])
+    assert len(changed) == 1
+    assert changed[0]["id"] == "D-1"
+    assert changed[0]["updated_by"] == "ai"
     # seq 2 の回は読み込んだ時点より前なので数えない
-    assert result["changed"][0]["by"] == ["user", "ai"]
+    assert changed[0]["by"] == ["user", "ai"]
 
 
 def test_changes_since_when_removed(make_workspace: MakeWorkspace) -> None:
@@ -657,7 +679,7 @@ def test_note_removed() -> None:
     noted = history.note_removed(changes, removed)
     # 検証
     assert noted["pending"]["changed"] == ["D-2"]
-    assert noted["pending"]["removed"] == [removed]
+    assert noted["pending"].get("removed") == [removed]
     # 引き渡した記録は書き換えない
     assert changes["pending"] == {"added": [], "changed": ["D-1", "D-2"]}
 
@@ -671,7 +693,7 @@ def test_note_removed_when_added_since_commit() -> None:
     noted = history.note_removed(changes, removed)
     # 検証
     assert noted["pending"]["added"] == []
-    assert noted["pending"]["removed"] == [removed]
+    assert noted["pending"].get("removed") == [removed]
 
 
 def test_removed_items() -> None:
@@ -718,10 +740,10 @@ def test_merge_item_history(make_item: MakeItem) -> None:
     """行のキーを追加する（正常系）。"""
     # 準備
     item = make_item("D-1")
-    entry = {"seq": 1, "at": NOW, "by": "ai", "before": {"answer": None}}
-    rows = {"D-1": {"updated": NOW, "history": [entry]}}
+    entry: HistoryEntry = {"seq": 1, "at": NOW, "by": "ai", "before": {"answer": None}}
+    rows: dict[str, ItemHistory] = {"D-1": {"updated": NOW, "history": [entry]}}
     # 実行
-    merged = history.merge_item_history(item, rows)
+    merged = history.merge_item_history(store.as_item(item), rows)
     # 検証
     assert merged == {**item, "updated": NOW, "history": [entry]}
     assert list(merged) == [*item, "updated", "history"]
@@ -806,3 +828,53 @@ def _drop_row(root: Path, item_id: str) -> None:
     data["items"].pop(item_id)
     path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
 
+
+
+def test_as_changes() -> None:
+    """辞書を同じ辞書の変更の記録として返却する（正常系）。"""
+    # 準備
+    value: dict[str, object] = {"last_seq": 0, "sets": [], "pending": {"added": [], "changed": []}}
+    # 実行
+    result = history.as_changes(value)
+    # 検証
+    assert result is value
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        pytest.param(None, "変更の記録が辞書ではありません: NoneType", id="None"),
+        pytest.param([], "変更の記録が辞書ではありません: list", id="並び"),
+    ],
+)
+def test_as_changes_when_not_dict(value: object, message: str) -> None:
+    """辞書でない値は TypeError を送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError) as excinfo:
+        history.as_changes(value)
+    assert str(excinfo.value) == message
+
+
+def test_as_item_history() -> None:
+    """辞書を同じ辞書の項目の ID → 行の辞書として返却する（正常系）。"""
+    # 準備
+    value = {"D-1": {"updated": NOW}}
+    # 実行
+    result = history.as_item_history(value)
+    # 検証
+    assert result is value
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        pytest.param("D-1", "項目の履歴が辞書ではありません: str", id="文字列"),
+        pytest.param(["D-1"], "項目の履歴が辞書ではありません: list", id="並び"),
+    ],
+)
+def test_as_item_history_when_not_dict(value: object, message: str) -> None:
+    """辞書でない値は TypeError を送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError) as excinfo:
+        history.as_item_history(value)
+    assert str(excinfo.value) == message

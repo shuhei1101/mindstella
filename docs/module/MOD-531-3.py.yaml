@@ -740,7 +740,7 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: request
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文（`settings`・`flow`・`mcp_config`・`plugin_dirs` のうち指定したキー）
@@ -750,7 +750,7 @@ functions:
         passing: positional
         description: 状態のフォルダ・project-index のポート・鍵・プロセスの中の書き込みの鍵
     returns:
-      type: dict
+      type: dict[str, object]
       description: '`{id, changed}`。`changed` は値が変わった設定のキーと `flow`・`mcp_config`・`plugin_dirs`'
     exceptions:
       - name: ApiError
