@@ -175,6 +175,43 @@ scenarios:
     notes:
       日時の表示の形式: 画面設計で決める
       日時の出どころ: 項目の作成日時・更新日時は、記録の変更履歴の行から取る（記録のスキーマは変えない）
+  - name: 正常シナリオ（外部の資料）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に Markdown の文書 `content/scripts/s1.mark.md`（名前「台本 1」）を持つ
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: ワークスペースの資料 A-1 と、単一ユースケース『外部の資料を登録する』で ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+
+        U->>P: 資料のタブを開く
+        P-->>U: A-1 と、配信元とブランチを添えた A-2 のカード
+        U->>P: 表示形式を表に切り替える
+        P-->>U: 配信元とブランチを添えた A-2 の行
+        U->>P: A-2 のカードを押す
+        P-->>U: A-2 の詳細パネル（ext の develop の本文）
+      ```
+
+      <!-- /map -->
+    expected:
+      - A-2 のカードと表の行に、タイトル「台本 1」と、配信元 ext・ブランチ develop が出て、A-1 には配信元とブランチが出ない
+      - A-2 のカードと表の行に、外部の資料であることを示すマーカーが、色だけでなく文言か読み上げ名で出る
+      - A-2 の詳細パネルに、ext の develop の `content/scripts/s1.mark.md` の本文が出る
+      - ワークスペースの YAML と配信元 ext の文書が、開く前と同じ
+    test: test_normal_when_external_doc
+    notes:
+      マーカーの文言と位置: モック作成で決め、画面設計に記載する
 lead: 利用者が、資料を更新の新しい順のカードで見て、状態の列のボードに切り替え、絞り込み、カードから本文を開く単一ユースケース。
 issue: 5
 primary_actor: 利用者

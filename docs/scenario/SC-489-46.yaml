@@ -1554,6 +1554,116 @@ scenarios:
       - 「レビューに追加」を押すと、コメントがレビュー中に 1 件追加される
       - 目次の項目を押すと、今までどおりその見出しまでスクロールされる
     test: test_normal_when_side_toc_not_covering_buttons
+  - name: 正常シナリオ（外部の資料を読む）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop と feature に、本文の違う `content/scripts/s1.mark.md` を持つ
+        notes: develop の本文は見出し「develop の台本」と表、feature の本文は見出し「feature の台本」
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant PI as project-index
+
+        U->>P: 資料のカードで A-1 を押す
+        P->>SV: A-1 の本文を取得する
+        SV->>PI: ext の develop の文書を取得する
+        PI-->>SV: 本文
+        SV-->>P: 本文
+        P-->>U: A-1 の詳細パネル（配信元とブランチ・本文）
+      ```
+
+      <!-- /map -->
+    expected:
+      - A-1 の詳細パネルの見出しに、配信元 ext・ブランチ develop・パス `content/scripts/s1.mark.md` が出る
+      - 本文に、develop の見出し「develop の台本」と表が描かれ、feature の本文は出ない
+      - 詳細パネルに編集のボタンが出ない
+      - ワークスペースに A-1 の本文のファイルが無く、配信元 ext の文書が開く前と同じ
+    test: test_normal_when_external_doc
+  - name: 異常シナリオ（外部の文書が見つからない）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く）
+      - name: 外部の配信元
+        description: 正常シナリオ（外部の資料を読む）と同じ ext
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1 と、ワークスペースの資料 A-2
+        notes: 登録した後に、ext の develop から `content/scripts/s1.mark.md` を削除して commit する
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant PI as project-index
+
+        U->>P: 資料のカードで A-1 を押す
+        P->>SV: A-1 の本文を取得する
+        SV->>PI: ext の develop の文書を取得する
+        PI-->>SV: 文書が無い
+        SV-->>P: 文書が見つからない
+        P-->>U: 本文の代わりに、見つからない配信元・ブランチ・パスの表示
+      ```
+
+      <!-- /map -->
+    expected:
+      - A-1 の詳細パネルの本文の位置に、配信元 ext のブランチ develop に `content/scripts/s1.mark.md` が見つからない旨が出る
+      - A-1 のタイトルと配信元・ブランチは出たままで、画面がエラーで止まらない
+      - 続けて A-2 を押すと、A-2 の本文が出る
+    test: test_error_when_external_doc_missing
+  - name: 異常シナリオ（外部の資料の配信元につながらない）
+    setup:
+      - name: Mock
+        description: project-index の読み取り API への接続を拒否する差し替え。MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1 と、ワークスペースの資料 A-2
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant PI as project-index
+
+        U->>P: 資料のカードで A-1 を押す
+        P->>SV: A-1 の本文を取得する
+        SV-xPI: ext の develop の文書を取得する
+        SV-->>P: 配信元につながらない
+        P-->>U: 本文の代わりに、配信元につながらない旨と再試行のボタン
+      ```
+
+      <!-- /map -->
+    expected:
+      - A-1 の詳細パネルの本文の位置に、配信元 ext につながらない旨と再試行のボタンが出て、文書が見つからない旨とは別の文言である
+      - A-1 のタイトルと配信元・ブランチは出たままで、画面がエラーで止まらない
+      - 続けて A-2 を押すと、A-2 の本文が出る
+    test: test_error_when_external_source_unreachable
+    notes:
+      文言と再試行の振る舞い: モック作成で決め、画面設計に記載する
 lead: 利用者が、詳細パネルで 1 件の項目の案・関係・本文を読み、関係する項目や本文の見出し・用語・項目の ID のリンクへ移り、全画面と図の拡大で読む単一ユースケース。
 issue: 5
 primary_actor: 利用者

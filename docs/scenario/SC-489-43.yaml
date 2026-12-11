@@ -561,6 +561,77 @@ scenarios:
       - 最後の呼び出しが手番を返す直前の commit である
       - 報告のスレッドが作成されていない
     test: test_normal_when_local_rule_comment
+  - name: 正常シナリオ（外部の資料へのコメントを取り込む）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し、コメントの取り込みの工程が連ねる取り込み待ちのスレッドの一覧・スレッドの取得・project-index の `write_docs`（`commit` を指定した直コミット）・`reply`・`commit` を、決めた引数で順に再生する。サーバーが配るプレビューを実際のブラウザで開く
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に、段落「冒頭のあいさつは長い」を持つ `content/scripts/s1.mark.md` を持ち、配信元の設定の `direct_commit.branch` が develop で、develop のワークツリーがある
+      - name: 作成済みのワークスペース
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1 と、A-1 の段落を箇所に持つ利用者の書き込み「あいさつを 1 文にする」だけを持つオープンのスレッド TH-1
+        notes: 再生する `write_docs` は、段落を「冒頭のあいさつは 1 文にする」に書き換える
+      - name: 開いている画面
+        description: A-1 の詳細パネルを開いたプレビュー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as MindStella の MCP
+        participant CC as MindStella のセッション
+        participant PI as project-index の MCP
+        participant EXT as 配信元 ext
+        participant P as プレビュー（ブラウザ）
+        actor U as 利用者
+
+        SV->>CC: 「ユーザーからのコメントが 1 件届きました」を入力する
+        CC->>SV: スレッドの取得
+        SV-->>CC: A-1 の箇所への書き込み
+        CC->>PI: write_docs（ext・develop の文書・commit）
+        PI->>EXT: 書き込んでコミットし、プッシュする
+        CC->>SV: 返信する（直コミットの commit）
+        CC->>SV: commit
+        SV->>PI: ext の develop の先頭の commit を確認する
+        SV-->>P: A-1 の書き換えの通知
+        P-->>U: 書き換えた後の A-1 の本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - 配信元 ext の develop の `content/scripts/s1.mark.md` の段落が「冒頭のあいさつは 1 文にする」で、develop の先頭が AI の直コミットの commit である
+      - TH-1 の最後の書き込みが、直コミットの commit を持つ AI の返信で、TH-1 が取り込み済みである
+      - ワークスペースに A-1 の本文のファイルが無い
+      - 再読み込みしないまま、プレビューの A-1 の詳細パネルの本文が、書き換えた後の段落になる
+    test: test_normal_when_external_doc_comment
+  - name: 正常シナリオ（直コミットできない外部の資料へのコメント）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。MindStella の MCP サーバーと project-index を起動し、コメントの取り込みの工程が連ねるスレッドの取得・`reply`・`commit` を、決めた引数で順に再生する
+      - name: 外部の配信元
+        description: 正常シナリオ（外部の資料へのコメントを取り込む）と同じ ext に、`direct_commit` のどのブランチにも該当しないブランチ feature を追加し、feature にも `content/scripts/s1.mark.md` を持つ
+      - name: 作成済みのワークスペース
+        description: ext・feature・`content/scripts/s1.mark.md` を登録した資料 A-1 と、A-1 への利用者の書き込み「あいさつを 1 文にする」だけを持つオープンのスレッド TH-1
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant SV as MindStella の MCP
+        participant CC as MindStella のセッション
+
+        SV->>CC: 「ユーザーからのコメントが 1 件届きました」を入力する
+        CC->>SV: スレッドの取得
+        SV-->>CC: A-1 への書き込みと、A-1 が直コミットできない理由
+        CC->>SV: 返信する（直コミットできない理由）
+        CC->>SV: commit
+      ```
+
+      <!-- /map -->
+    expected:
+      - スレッドの取得が、A-1 が直コミットできない理由（feature が配信元の設定の直コミットのブランチに無いこと）を返却する
+      - TH-1 の最後の書き込みが、A-1 を修正できない理由を持つ AI の返信である
+      - 配信元 ext の feature の先頭の commit と `content/scripts/s1.mark.md` の本文が、取り込む前と同じ
+    test: test_normal_when_external_doc_not_committable
 lead: 'MindStella のセッションが、コメントの取り込みのエージェントフロー（`mindstella/on-comment`）に従い、取り込み待ちのスレッド（AI が取り込んでいない利用者の書き込みを持つスレッド。オープンでもクローズでも）を 1 件ずつ読んで記録に反映し、返信するか取り込み済みにし、話が済んだスレッドをクローズにしてから commit し、最後にその回の報告を新規の報告のスレッド 1 件にまとめ、利用者が AI の書き込みを全て既読にした前の回の報告のスレッドをクローズにする単一ユースケース。'
 issue: 67
 primary_actor: MindStella のセッション

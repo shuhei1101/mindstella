@@ -348,6 +348,39 @@ scenarios:
       - 押した直後から記録に反映されるまで、まとめて保存するボタンが押せず、ボタンの幅が押す前と同じである
       - 押してから 1 秒未満はボタンの上に読み込み中のアイコンが出ず、1 秒を過ぎるとボタンの上に回る読み込み中のアイコンが出る
     test: test_normal_when_pressed_again_while_saving
+  - name: 正常シナリオ（外部の資料は編集できない）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+
+        U->>P: 資料のカードで A-1 を押す
+        P-->>U: 編集のボタンの無い A-1 の詳細パネル
+        P->>SV: A-1 の本文の編集を保存待ちに溜める（画面を経ずに API を呼ぶ）
+        SV-->>P: 外部の資料は編集できないエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - A-1 の詳細パネルに編集のボタンが出ず、本文と値を編集の表示にできない
+      - 画面を経ずに A-1 の編集を保存待ちへ溜める API を呼ぶと、外部の資料は画面から編集できない旨のエラーが返り、保存待ちの編集が 0 件のまま
+      - 配信元 ext の develop の先頭の commit と `content/scripts/s1.mark.md` の本文が、開く前と同じ
+    test: test_normal_when_external_doc_not_editable
 lead: 利用者が、サーバーが配るプレビューの詳細パネルと設定の画面で、項目のキー・本文・案・状態と設定を書き換えて保存待ちに溜め、変えた箇所のバッジを見ながら 1 件ずつ取り消し、保存待ちのパネルからまとめて保存する単一ユースケース。保存で書いた項目は、編集した人が利用者として残る。項目を追加する・削除する操作は単一ユースケース『画面で項目を追加する』『画面で項目を削除する』が持つ。
 issue: 48
 primary_actor: 利用者
