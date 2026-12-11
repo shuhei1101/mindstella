@@ -6,7 +6,7 @@ import { ExternalDocBadge, externalSourceText } from "@/shared/components/extern
 import { commonColumns } from "@/shared/components/list-columns";
 import { ListScreen } from "@/shared/components/list-screen";
 import type { TableColumn } from "@/shared/components/table";
-import { bodyFormatOf, DOC_STATUSES, type ExternalDoc } from "@/shared/core/records";
+import { docFormatOf, DOC_STATUSES, type ExternalDoc, type Item } from "@/shared/core/records";
 
 const VIEWS = [
   { key: "cards", label: "カード" },
@@ -18,7 +18,6 @@ const NO_VALUE_MARK = "—";
 
 const docColumns = (): TableColumn[] => {
   const common = commonColumns();
-  const formatOf = (body: unknown) => bodyFormatOf(typeof body === "string" ? body : undefined);
   return [
     common.id,
     common.title(),
@@ -30,11 +29,11 @@ const docColumns = (): TableColumn[] => {
       filterable: true,
       order: ["MD", "HTML"],
       get: (row) => {
-        const format = formatOf(row["body"]);
+        const format = docFormatOf(row as Item);
         return format === null ? "" : format.toUpperCase();
       },
       cell: (row) => {
-        const format = formatOf(row["body"]);
+        const format = docFormatOf(row as Item);
         return format === null ? <span className="text-muted-foreground">{NO_VALUE_MARK}</span> : <BodyFormatBadge format={format} />;
       },
     },

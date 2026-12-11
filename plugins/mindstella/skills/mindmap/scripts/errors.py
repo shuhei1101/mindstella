@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 if TYPE_CHECKING:
     from edits import BlockedEdit
+
+
+# 外部の資料で見つからないもの → メッセージの呼び名
+EXTERNAL_MISSING_LABELS = {"source": "配信元", "ref": "ブランチ", "doc": "文書"}
 
 
 class MindmapError(Exception):
@@ -199,6 +203,42 @@ class EditsBlockedError(MindmapError):
         """メッセージと、書き込めない編集の並びを持つ。"""
         super().__init__(message)
         self.blocked: list[BlockedEdit] = blocked
+
+
+class ExternalDocNotFoundError(MindmapError):
+    """外部の資料の登録で、配信元・ブランチ・文書のどれかが無い。配信は 404 にする。"""
+
+    def __init__(self, missing: Literal["source", "ref", "doc"], value: str) -> None:
+        """無いものと値を持ち、メッセージを `{配信元・ブランチ・文書}がありません: {値}` にする。"""
+        super().__init__(f"{EXTERNAL_MISSING_LABELS[missing]}がありません: {value}")
+        self.missing = missing
+
+
+class ExternalDocWithoutBodyError(MindmapError):
+    """登録しようとした外部の文書が本文を持たない。配信は 400 にする。"""
+
+    def __init__(self, path: str) -> None:
+        """メッセージを `本文を持たない文書です: {パス}` にする。"""
+        super().__init__(f"本文を持たない文書です: {path}")
+
+
+class ProjectIndexUnavailableError(MindmapError):
+    """外部の資料の登録で project-index につながらない・想定しないステータスを返却した。配信は 502 にする。"""
+
+    def __init__(self, reason: str) -> None:
+        """メッセージを `project-index につながりません: {理由}` にする。"""
+        super().__init__(f"project-index につながりません: {reason}")
+
+
+class NotExternalDocError(MindmapError):
+    """登録の解除で指定した資料が `external` を持たない。配信は 400 にする。"""
+
+    def __init__(self, item_id: str) -> None:
+        """メッセージを `外部の資料ではありません: {ID}` にし、本文の資料の削除の手段を添える。"""
+        super().__init__(
+            f"外部の資料ではありません: {item_id}",
+            ["本文の資料は project-index の delete_docs で削除してください"],
+        )
 
 
 class ApiError(MindmapError):

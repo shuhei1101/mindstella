@@ -33,6 +33,7 @@ from history import (
 from kinds import HISTORY_FILE as HISTORY_FILE_NAME, KINDS, records_root
 from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
 from locations import (
+    ExternalBodyFn,
     Location,
     check_local_rule_location,
     check_location,
@@ -262,7 +263,11 @@ def list_review(workspace: Workspace) -> dict[str, Any]:
 
 
 def add_comment(
-    root: Path, data: dict[str, Any], now: NowFn = now_utc
+    root: Path,
+    data: dict[str, Any],
+    now: NowFn = now_utc,
+    *,
+    external_body: ExternalBodyFn | None = None,
 ) -> tuple[ReviewComment, int]:
     """向けた先（項目と箇所か、返信先のスレッド）と本文・案の選択を確認し、レビュー中のコメントを 1 件足す。`id` を引き渡されたら削除したコメントを同じ ID で戻す。"""
     parsed = _parse_comment_input(data)
@@ -278,7 +283,7 @@ def add_comment(
         # 向けた項目が無ければ ItemNotFoundError が上がる
         item = None if target is None else find_item(workspace, target).item
         if loc is not None and item is not None:
-            reason = check_location(workspace, item, loc)
+            reason = check_location(workspace, item, loc, external_body=external_body)
             # 箇所が今の項目に合わない
             if reason is not None:
                 raise CommentConflictError(reason)
@@ -433,7 +438,11 @@ def save_draft(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> None:
 
 
 def send_comments(
-    root: Path, data: dict[str, Any], now: NowFn = now_utc
+    root: Path,
+    data: dict[str, Any],
+    now: NowFn = now_utc,
+    *,
+    external_body: ExternalBodyFn | None = None,
 ) -> tuple[str, list[SentItem]]:
     """引き渡した ID のコメントを全て確認してから、案の選択は検討事項の `user_choice` へ、ほかはスレッドへ追加し、レビュー中から除外する。1 件でも合わなければ何も書き換えない。"""
     ids = data.get("ids")
@@ -459,7 +468,7 @@ def send_comments(
         (comment.id, reason)
         for comment in chosen
         if comment.id not in sent_already
-        and (reason := _stale_reason(workspace, threads, comment)) is not None
+        and (reason := _stale_reason(workspace, threads, comment, external_body)) is not None
     ]
     # 向けた項目が消えた・箇所が合わない・返信先が無いかクローズのコメントがある
     if stale:
@@ -538,7 +547,13 @@ def send_comments(
     return sent, items
 
 
-def send_now(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[str, SentPost]:
+def send_now(
+    root: Path,
+    data: dict[str, Any],
+    now: NowFn = now_utc,
+    *,
+    external_body: ExternalBodyFn | None = None,
+) -> tuple[str, SentPost]:
     """書き込み 1 件の向けた先と本文を確認し、レビュー中に溜めずにスレッドへ追加する（鍵は呼ぶ側が取る）。"""
     # 本文と向けた先の構造（溜めるときと同じ確認し）
     body = _validate_body(data.get("body"))
@@ -546,7 +561,7 @@ def send_now(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[st
     # 今送れる向けた先か（まとめて送信するときと同じ理由）
     workspace = load_workspace(root)
     threads = load_threads(root)
-    reason = _destination_reason(workspace, threads, target, loc, thread)
+    reason = _destination_reason(workspace, threads, target, loc, thread, external_body)
     if reason is not None:
         raise CommentConflictError(reason)
     # まだまとめていない変更を、スレッドより先に 1 つのまとまりにする（書き戻せるよう前の中身を記録する）
@@ -665,11 +680,18 @@ def _validate_body(value: Any) -> str:
     return body
 
 
-def _stale_reason(workspace: Workspace, threads: list[Thread], comment: ReviewComment) -> str | None:
+def _stale_reason(
+    workspace: Workspace,
+    threads: list[Thread],
+    comment: ReviewComment,
+    external_body: ExternalBodyFn | None = None,
+) -> str | None:
     """向けた項目が消えた・箇所が今の項目に合わない・返信先が無いかクローズ・案を選べないときの理由を返却する（送信できれば None）。"""
     if comment.choice is not None and comment.target is not None:
         return _check_choice(workspace, comment.target, comment.choice)
-    return _destination_reason(workspace, threads, comment.target, comment.loc, comment.thread)
+    return _destination_reason(
+        workspace, threads, comment.target, comment.loc, comment.thread, external_body
+    )
 
 
 def _check_choice(workspace: Workspace, target: str, key: str) -> str | None:
@@ -796,6 +818,7 @@ def _destination_reason(
     target: str | None,
     loc: Location | None,
     thread: str | None,
+    external_body: ExternalBodyFn | None = None,
 ) -> str | None:
     """向けた先（項目と箇所か、返信先のスレッド）へ今送れないときの理由を返却する（送信できれば None）。"""
     # 返信: 返信先のスレッドが無いかクローズ
@@ -816,7 +839,7 @@ def _destination_reason(
         return f"{target} がありません"
     if loc is None:
         return None
-    return check_location(workspace, item, loc)
+    return check_location(workspace, item, loc, external_body=external_body)
 
 
 def _find_thread(threads: list[Thread], thread_id: str) -> Thread | None:

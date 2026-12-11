@@ -6,7 +6,7 @@ import { waitFor } from "storybook/test";
 
 import { DetailFullscreen } from "@/features/detail/detail-fullscreen/detail-fullscreen";
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
-import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { buildIndex, type ExternalDocState, type MindmapData } from "@/shared/core/records";
 import { RECORDS } from "@/testing/msw/handlers";
 import { worker } from "@/testing/msw/browser";
 import { InStoryRouter } from "@/testing/story-router";
@@ -66,20 +66,18 @@ const DOCS = [
   },
   { id: "A-10", title: "セリフの音声", status: "完成", body: "docs/A-10.mark.md" },
   { id: "A-11", title: "話し合いの進め方の手引き", status: "完成", body: "docs/A-11.mark.md" },
-  { id: "A-12", title: "台本 1", status: "下書き", body: "ext/develop/content/scripts/s1.mark.md", external: { source: "ext", ref: "develop", path: "content/scripts/s1.mark.md" } },
-  { id: "A-13", title: "台本 2", status: "下書き", body: "ext/feature/content/scripts/s2.mark.md", external: { source: "ext", ref: "feature", path: "content/scripts/s2.mark.md", uncommittable: "ブランチ feature は、配信元の設定で直コミットを許可していません。" } },
-  { id: "A-14", title: "台本 3", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s3.mark.md", error: "missing" } },
-  { id: "A-15", title: "台本 4", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s4.mark.md", error: "unreachable" } },
+  { id: "A-12", title: "台本 1", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s1.mark.md" } },
+  { id: "A-13", title: "台本 2", status: "下書き", external: { source: "ext", ref: "feature", path: "content/scripts/s2.mark.md" } },
+  { id: "A-14", title: "台本 3", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s3.mark.md" } },
+  { id: "A-15", title: "台本 4", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s4.mark.md" } },
   {
     id: "A-16",
     title: "配信の冒頭のあいさつと、視聴者からのコメントを拾って話題を広げる流れを決めた台本の長いタイトルの資料",
     status: "下書き",
-    body: "ext/develop/content/scripts/s1.mark.md",
     external: {
       source: "aituber-characters-and-scripts",
       ref: "feature/script-writing-rules-for-long-stream",
       path: "content/scripts/2026/12/opening-greeting-and-comment-pickup-for-the-long-stream-on-weekend.mark.md",
-      uncommittable: "ブランチ feature/script-writing-rules-for-long-stream は、配信元 aituber-characters-and-scripts の設定で直コミットを許可していないうえ、作業フォルダもありません。",
     },
   },
 ];
@@ -92,6 +90,16 @@ const BODY_A9 = ["# 目的", "", "記録の保存先を決める。", "", "## �
 const BODY_EXTERNAL_DEVELOP = ["# develop の台本", "", "冒頭のあいさつは長い。", "", "| 場面 | 話す人 |", "| --- | --- |", "| 冒頭 | 司会 |", "| 本題 | ゲスト |"].join("\n");
 const BODY_EXTERNAL_FEATURE = ["# feature の台本", "", "締めのあいさつを決める。"].join("\n");
 
+/** 記録の取得が返却する外部の資料の状態（資料の ID → 状態） */
+const externalOk = (body: string, uncommittable: string | null = null): ExternalDocState => ({ status: "ok", missing: null, body, marked_body: null, uncommittable });
+const EXTERNAL_DOCS: Record<string, ExternalDocState> = {
+  "A-12": externalOk(BODY_EXTERNAL_DEVELOP),
+  "A-13": externalOk(BODY_EXTERNAL_FEATURE, "ブランチ feature は、配信元の設定で直コミットを許可していません。"),
+  "A-14": { status: "missing", missing: "doc", body: null, marked_body: null, uncommittable: null },
+  "A-15": { status: "unreachable", missing: null, body: null, marked_body: null, uncommittable: null },
+  "A-16": externalOk(BODY_EXTERNAL_DEVELOP, "ブランチ feature/script-writing-rules-for-long-stream は、配信元 aituber-characters-and-scripts の設定で直コミットを許可していないうえ、作業フォルダもありません。"),
+};
+
 /** 音声を埋め込んだ本文（`files/sample.wav` は Storybook の静的なファイル） */
 const BODY_A10 = ["セリフの音声を確かめる。", "", "![セリフの音声](../files/sample.wav)", "", "音声の後ろの段落。"].join("\n");
 
@@ -102,7 +110,7 @@ const BODY_A11 = Array.from({ length: 12 }, (_, step) => [`## 手順 ${String(st
 const WORKSPACE_ROOT = "/home/user/projects/mindstella-workspace";
 const withFilePath = <T extends object,>(items: T[], file: string): T[] => items.map((item) => ({ ...item, file_path: `${WORKSPACE_ROOT}/.mindstella/${"body" in item && typeof item.body === "string" ? item.body : file}` }));
 
-const DATA = { ...RECORDS, decisions: withFilePath([...DECISIONS, ...VOLUME_DECISIONS], "decisions.yaml"), docs: withFilePath(DOCS, ""), notes: withFilePath(NOTES, "notes.yaml"), bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11, "ext/develop/content/scripts/s1.mark.md": BODY_EXTERNAL_DEVELOP, "ext/feature/content/scripts/s2.mark.md": BODY_EXTERNAL_FEATURE } } as unknown as MindmapData;
+const DATA = { ...RECORDS, decisions: withFilePath([...DECISIONS, ...VOLUME_DECISIONS], "decisions.yaml"), docs: withFilePath(DOCS, "docs.yaml"), notes: withFilePath(NOTES, "notes.yaml"), bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 }, external_docs: EXTERNAL_DOCS } as unknown as MindmapData;
 
 /** 見出しの切り替えのボタンで選んだタブを持つ詳細パネル（アプリでは外枠が持つ） */
 const TabbedPanel = (props: Omit<ComponentProps<typeof DetailPanel>, "selection" | "onSelectTab">) => {

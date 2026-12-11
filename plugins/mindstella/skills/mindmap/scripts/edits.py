@@ -95,7 +95,7 @@ EDIT_OPS = (
     "setting",
 )
 
-# `set`・`item-add` の `value` に引き渡せないキー（案は `option-*`・`adopt` で編集する。`item-add` の `options` だけは除く）
+# `set`・`item-add` の `value` に引き渡せないキー（案は `option-*`・`adopt` で編集する。`item-add` の `options` だけは除く。`external` は外部の資料の登録だけが記載する）
 UNEDITABLE_KEYS = frozenset(
     {
         "id",
@@ -107,6 +107,7 @@ UNEDITABLE_KEYS = frozenset(
         "seq",
         "added_seq",
         "options",
+        "external",
     }
 )
 
@@ -485,6 +486,9 @@ def _check_target(
         ref = find_item(workspace, target)
     except ItemNotFoundError as error:
         raise EditNotFoundError(str(error)) from error
+    # 外部の資料: 本文は配信元の文書なので、画面からは編集を溜めない
+    if "external" in ref.item:
+        raise EditInvalidError("target: 外部の資料は画面から編集できません")
     # 削除を溜めた項目へは、削除以外の編集を溜めない
     if op != "item-remove" and any(
         edit.op == "item-remove" and edit.target == target for edit in pending

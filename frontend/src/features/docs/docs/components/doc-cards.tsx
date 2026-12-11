@@ -15,7 +15,7 @@ import { WithdrawnBadge } from "@/shared/components/withdrawn-badge";
 import type { ScreenEdit } from "@/shared/core/edits";
 import { cardSortToRowSort, INITIAL_CARD_SORT, sortItems } from "@/shared/components/card-sort";
 import { favoritesFirst } from "@/shared/core/favorites";
-import { bodyFormatOf, type Item } from "@/shared/core/records";
+import { docFormatOf, type Item } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
 
@@ -55,7 +55,7 @@ const DocCardTitle = ({ doc, lookup, inBoard, selected, onOpen }: { doc: Item; l
 };
 
 export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit, onOpen, onSelectTag, favorite }: DocCardProps) => {
-  const format = bodyFormatOf(doc.body);
+  const format = docFormatOf(doc);
   const mark = marks?.[doc.id];
   const pending = edit?.marks[doc.id];
   const count = comments[doc.id] ?? 0;

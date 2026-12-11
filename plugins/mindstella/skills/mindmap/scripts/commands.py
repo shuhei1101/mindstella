@@ -27,6 +27,7 @@ from errors import (
     SchemaMismatchError,
     WriteFailedError,
 )
+from external_docs import ExternalRef, check_external, external_target
 from history import (
     SUMMARY_MAX_LENGTH,
     Changes,
@@ -58,6 +59,7 @@ from kinds import (
 )
 from migrator import count_steps
 from presets import PRESETS_KEY, preset_counts
+from project_index import DEFAULT_PORT
 from read_point import save_read_seq
 from readme import README_FILE, write_readme
 from settings_update import update_settings
@@ -720,10 +722,16 @@ def run_pending(root: Path) -> dict[str, Any]:
     return pending_view(workspace, load_changes(root))
 
 
-def run_check(root: Path) -> dict[str, Any]:
-    """点検して、問題の有無・問題の並び・警告の並びを返却する。前のバージョンの形式の問題には開き直しを案内する。"""
+def run_check(root: Path, *, port: int = DEFAULT_PORT) -> dict[str, Any]:
+    """点検して（外部の資料を含む）、問題の有無・問題の並び・警告の並びを返却する。前のバージョンの形式の問題には開き直しを案内する。"""
     workspace = load_workspace(root)
     problems = check_workspace(workspace)
+    external_warnings: list[dict[str, str]] = []
+    docs = workspace.items["doc"]
+    # 外部の資料がある: 配信元の文書を確認した問題と警告を追加する
+    if any(ExternalRef.of(item) is not None for item in docs):
+        external_problems, external_warnings = check_external(docs, port=port, cwd=root)
+        problems = [*problems, *external_problems]
     rows = []
     for problem in problems:
         row = asdict(problem)
@@ -733,7 +741,11 @@ def run_check(root: Path) -> dict[str, Any]:
         if is_legacy_problem(relative, workspace):
             row["detail"] += MIGRATE_HINT
         rows.append(row)
-    return {"ok": not problems, "problems": rows, "warnings": _empty_preset_warnings(workspace)}
+    return {
+        "ok": not problems,
+        "problems": rows,
+        "warnings": [*_empty_preset_warnings(workspace), *external_warnings],
+    }
 
 
 def _empty_preset_warnings(workspace: Workspace) -> list[dict[str, str]]:
@@ -813,14 +825,20 @@ def run_thread(
     unread_only: bool,
     *,
     lock: Callable[[], AbstractContextManager[None]],
+    port: int = DEFAULT_PORT,
 ) -> dict[str, Any]:
-    """スレッド 1 件を返却し、返却した未読の書き込みを既読にする。未読が無ければ鍵を取らない。"""
+    """スレッド 1 件を返却し（向けた資料が外部の資料なら `target_external` を付ける）、返却した未読の書き込みを既読にする。未読が無ければ鍵を取らない。"""
     require_workspace(root)
     view, unread_ids = view_thread(root, thread_id, unread_only=unread_only)
     # 未読を返却した: 鍵の中で既読にする
     if unread_ids:
         with lock():
             mark_thread_read(root, thread_id, unread_ids)
+    # 向けた資料が外部の資料: 直コミットに使用する今の値を鍵の外で取得する
+    target = view.get("target")
+    item = next((row for row in read_kind_items(root, "doc") if row.get("id") == target), None)
+    ref = None if item is None else ExternalRef.of(item)
+    view["target_external"] = None if ref is None else external_target(ref, port=port, cwd=root)
     return view
 
 

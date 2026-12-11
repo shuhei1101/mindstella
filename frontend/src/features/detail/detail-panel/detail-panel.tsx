@@ -25,7 +25,7 @@ import { HTML_BODY_ATTR } from "@/shared/core/body-render";
 import { buildVersions, type DiffPoint, type VersionPair } from "@/shared/core/diff";
 import { pendingMarkOf, type BlockedEdit, type PendingMarkKind } from "@/shared/core/edits";
 import type { BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
-import { kindOfId, tagNames, type Item, type Kind, type RecordIndex, refsOf, relatedItems, type Tag } from "@/shared/core/records";
+import { bodyTextOf, kindOfId, tagNames, type Item, type Kind, type RecordIndex, refsOf, relatedItems, type Tag } from "@/shared/core/records";
 import { applyHighlight } from "@/shared/core/term-tips";
 import { AppError } from "@/shared/core/app-error";
 import { choiceOf, pendingCommentCounts, type ReviewItem, type Thread } from "@/shared/core/comments";
@@ -61,7 +61,7 @@ const resolveDiff = (id: string, index: RecordIndex, diff: DiffPoint | null): De
   const entry = index.byId.get(id);
   if (diff === null || entry === undefined) return null;
   const { item } = entry;
-  const body = index.data.bodies[item.body ?? ""];
+  const body = bodyTextOf(index.data, item);
   if (diff.added.has(id)) return { point: diff, kind: "new", versions: null, keys: null, shown: item, body };
   if (!diff.changed.has(id)) return null;
   const versions = buildVersions(item, body ?? "", diff);
@@ -236,8 +236,8 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const cancel = useCancelEdit();
   const flight = useSingleFlight();
   const queryClient = useQueryClient();
-  // 外部の資料の本文を配信元から再取得する
-  const retryExternal = (): void => { void queryClient.invalidateQueries({ queryKey: recordsQuery().queryKey }); };
+  // 記録を取得し直し、配信元につながらなかった外部の資料の本文を取り直す
+  const retryExternal = (): void => { void queryClient.refetchQueries({ queryKey: recordsQuery().queryKey }); };
   const [editing, setEditing] = useState(false);
   // 選んでいるタブ。項目を移ったら本文に戻す
   const currentTab = selection?.id === id ? selection.tab : "main";
@@ -293,7 +293,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const item = diff?.shown ?? entry.item;
   const keys = diff?.keys ?? null;
   const related = relatedItems({ id, index });
-  const source = diff?.body ?? index.data.bodies[item.body ?? ""];
+  const source = diff?.body ?? bodyTextOf(index.data, item);
   const body = (label: string) =>
     source === undefined ? null : (
       <BodyView label={label} item={entry.item} id={id} index={index} source={source} versions={diff?.versions ?? null} view={view} viewNonce={diffView.nonce} display={display} heading={search.h} onOpen={openItem} onHeading={setHeading} onChangeSet={setDiff} onView={(next) => { setDiffView((previous) => ({ id, view: next, nonce: previous.nonce + 1 })); }} onDiagram={({ svg, ...figure }) => { setDiagram({ ...figure, svg: svg.outerHTML }); }} />
@@ -413,7 +413,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
       {/* タブを切り替えるたびに本文のスクロール領域を描き直し、そのタブの位置へ戻す。見出しを示して開いた本文は見出しへの移動を優先する */}
       <DiffMinimap key={currentTab} shown={diff !== null && prefs.minimap !== false && view !== "source"} initialScrollTop={search.h !== undefined && currentTab === "main" ? undefined : readBodyScroll({ id, tab: currentTab })} onBodyScroll={(top) => { writeBodyScroll({ id, tab: currentTab, top }); }}>
         {editing ? (
-          <DetailEditor index={index} kind={kind} item={entry.item} marks={marks} blocked={blockedByKey} removing={removal !== undefined} removePending={flight.running} removedOptions={edits.filter((edit) => edit.target === id && edit.op === "option-remove").map((edit) => edit.key ?? "")} referrers={referrers} usedTags={[...new Set([...index.byId.values()].flatMap(({ item: other }) => tagNames(other.tags)))]} body={index.data.bodies[entry.item.body ?? ""]} onChange={change} onRemove={() => { flight.run(() => add.mutateAsync({ op: "item-remove", target: id })); }} onCancelRemove={() => { if (removal !== undefined) flight.run(() => cancel.mutateAsync(removal.id)); }} />
+          <DetailEditor index={index} kind={kind} item={entry.item} marks={marks} blocked={blockedByKey} removing={removal !== undefined} removePending={flight.running} removedOptions={edits.filter((edit) => edit.target === id && edit.op === "option-remove").map((edit) => edit.key ?? "")} referrers={referrers} usedTags={[...new Set([...index.byId.values()].flatMap(({ item: other }) => tagNames(other.tags)))]} body={bodyTextOf(index.data, entry.item)} onChange={change} onRemove={() => { flight.run(() => add.mutateAsync({ op: "item-remove", target: id })); }} onCancelRemove={() => { if (removal !== undefined) flight.run(() => cancel.mutateAsync(removal.id)); }} />
         ) : (
           <div className="flex flex-col gap-3 p-3">
             {diff === null ? null : (
@@ -441,7 +441,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
               {item.withdrawn === true ? <WithdrawnBadge large /> : null}
             </h2>
             <Meta item={item} keys={keys} onSelectTag={point === null && !full ? selectTag : undefined} />
-            {entry.item.external === undefined ? null : <ExternalDocInfo external={entry.item.external} onRetry={retryExternal} />}
+            {entry.item.external === undefined ? null : <ExternalDocInfo external={entry.item.external} state={index.data.external_docs?.[id]} onRetry={retryExternal} />}
             {kind === "decisions" || kind === "tasks" ? null : <Labelled label="取り下げた理由" name="reason" value={item.reason} keys={keys} />}
             {byKind[kind]}
                 </>

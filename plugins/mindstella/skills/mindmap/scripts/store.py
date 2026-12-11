@@ -133,6 +133,9 @@ OPTIONS_OPTIONAL_STATUSES = frozenset({"未整理", "対象外", "取り下げ"}
 # 同じ名前のタグの重なりの問題の理由
 DUPLICATE_TAG_DETAIL = "同じタグが既にある"
 
+# 同じ外部の文書を指す資料の問題の理由（後ろに先の資料の ID を添える）
+DUPLICATE_EXTERNAL_DETAIL = "同じ外部の文書を指す資料が既にある"
+
 # 項目のタグの要素を指すキーのパス
 TAG_KEY_PATTERN = re.compile(r"items\[(\d+)\]\.tags\[(\d+)\]")
 
@@ -153,6 +156,7 @@ class Problem:
         "stale_history",
         "decision_state",
         "glossary_table",
+        "missing_external",
     ]
     # ワークスペースからの相対パス
     file: str
@@ -447,12 +451,45 @@ def _file_problems(file_name: str, value: Any) -> list[Problem]:
                     detail=DUPLICATE_TAG_DETAIL,
                 )
                 entries.append((_path_order(tag_path), problem))
+    # 同じ外部の文書を指す資料の重なりは、スキーマでは見られないのでここで追加する
+    if file_name == KINDS["doc"].file:
+        for index, problem in _duplicate_external_hits(value):
+            entries.append((_path_order(["items", index, "external"]), problem))
     # 検討事項の案と状態の決定は、スキーマでは見られないのでここで追加する
     if file_name == KINDS["decision"].file:
         for index, name, problem in _decision_rule_hits(value):
             entries.append((_path_order(["items", index, name]), problem))
     entries.sort(key=lambda entry: entry[0])
     return [problem for _, problem in entries]
+
+
+def _duplicate_external_hits(value: Any) -> list[tuple[int, Problem]]:
+    """`external` の配信元・ブランチ・パスの組が前の資料と同じ 2 件目以降の、位置と問題を返却する。"""
+    first: dict[tuple[Any, Any, Any], str] = {}
+    hits: list[tuple[int, Problem]] = []
+    for index, item in enumerate(_extract_items(value)):
+        external = item.get("external")
+        if not isinstance(external, dict):
+            continue
+        key = (external.get("source"), external.get("ref"), external.get("path"))
+        item_id = item.get("id") if isinstance(item.get("id"), str) else None
+        # 前の資料と同じ外部の文書: 2 件目以降を問題にする
+        if key in first:
+            hits.append(
+                (
+                    index,
+                    Problem(
+                        kind="schema",
+                        file=KINDS["doc"].file,
+                        id=item_id,
+                        key=_format_path(["items", index, "external"]),
+                        detail=f"{DUPLICATE_EXTERNAL_DETAIL}（{first[key]}）",
+                    ),
+                )
+            )
+        else:
+            first[key] = item_id or ""
+    return hits
 
 
 def check_decision_rules(decisions: Any) -> list[Problem]:

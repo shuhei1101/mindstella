@@ -23,8 +23,7 @@
         "id",
         "title",
         "kind",
-        "status",
-        "body"
+        "status"
       ],
       "additionalProperties": false,
       "properties": {
@@ -75,6 +74,33 @@
           "description": "本文のパス（記録のフォルダからの相対）。Markdown は `../docs/{ID}.mark.md`、HTML は `../docs/{ID}.html`",
           "pattern": "^\\.\\./docs/[^/\\\\]+\\.(mark\\.md|html)$"
         },
+        "external": {
+          "type": "object",
+          "description": "ほかの project-index の配信元の文書を、本文のファイルの代わりに指す。持つ行を外部の資料と呼ぶ。登録・登録の解除のツールが記載する",
+          "required": [
+            "source",
+            "ref",
+            "path"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "type": "string",
+              "description": "外部の文書を持つ配信元の ID",
+              "minLength": 1
+            },
+            "ref": {
+              "type": "string",
+              "description": "外部の文書を取得するブランチ",
+              "minLength": 1
+            },
+            "path": {
+              "type": "string",
+              "description": "配信元の直下からの文書のパス。`/` で始まらず `..` のセグメントを含まず、`.md` か `.html` で終わる",
+              "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$)).+\\.(md|html)$"
+            }
+          }
+        },
         "withdrawn": {
           "type": "boolean",
           "description": "やめた項目を記録に残したまま取り下げた印。取り下げていなければキーを持たない"
@@ -83,7 +109,19 @@
           "type": "string",
           "description": "取り下げた理由"
         }
-      }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "body"
+          ]
+        },
+        {
+          "required": [
+            "external"
+          ]
+        }
+      ]
     }
   }
 }

@@ -35,7 +35,6 @@ const externalDoc = ({ n, title, source, ref, path }: { n: number; title: string
   tags: [],
   created: "2026-12-10T00:00:00+00:00",
   updated: "2026-12-10T00:00:00+00:00",
-  body: path,
   external: { source, ref, path },
 });
 
