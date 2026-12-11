@@ -54,17 +54,18 @@ CLAUDE_COMMAND_TIMEOUT_SEC = 180
 # このファイルから確認したリポジトリの直下（tests/conftest.py の 1 つ上）
 REPO_ROOT_PARENT_DEPTH = 1
 
-# 手元のシェルの値をテストへ持ち込まないよう削除する、配信のフックと許可するホスト名の環境変数
+# 手元のシェルの値をテストへ持ち込まないよう削除する、配信のフック・許可するホスト名・隔てた起動の環境変数
 ISOLATED_ENV_NAMES = (
     "MINDSTELLA_PREVIEW_START_HOOK",
     "MINDSTELLA_PREVIEW_STOP_HOOK",
     "MINDSTELLA_ALLOWED_HOSTS",
+    "MINDSTELLA_ISOLATED",
 )
 
 
 @pytest.fixture(scope="session", autouse=True)
 def isolate_preview_env() -> Iterator[None]:
-    """テスト全体の始まる前に手元のフックと許可するホスト名の環境変数を削除し、終わったら戻す。"""
+    """テスト全体の始まる前に手元のフック・許可するホスト名・隔てた起動の環境変数を削除し、終わったら戻す。"""
     with pytest.MonkeyPatch.context() as patch:
         for name in ISOLATED_ENV_NAMES:
             patch.delenv(name, raising=False)
