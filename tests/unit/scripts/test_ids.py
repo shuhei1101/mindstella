@@ -21,7 +21,7 @@ def test_reserve() -> None:
     reservations = IdReservations()
     items = [{"id": "D-1"}, {"id": "D-2"}]
     # 実行
-    ids = reservations.reserve(WORKSPACE_A, "decision", items, ["D-3"], count=2)
+    ids = reservations.reserve(WORKSPACE_A, "decisions", items, ["D-3"], count=2)
     # 検証
     assert ids == ["D-4", "D-5"]
 
@@ -32,8 +32,8 @@ def test_reserve_when_reserved() -> None:
     reservations = IdReservations()
     items = [{"id": "D-1"}]
     # 実行
-    first = reservations.reserve(WORKSPACE_A, "decision", items, [])
-    second = reservations.reserve(WORKSPACE_A, "decision", items, [])
+    first = reservations.reserve(WORKSPACE_A, "decisions", items, [])
+    second = reservations.reserve(WORKSPACE_A, "decisions", items, [])
     # 検証
     assert first == ["D-2"]
     assert second == ["D-3"]
@@ -48,7 +48,7 @@ def test_reserve_when_concurrent() -> None:
     with ThreadPoolExecutor(max_workers=THREAD_COUNT) as pool:
         results = list(
             pool.map(
-                lambda _: reservations.reserve(WORKSPACE_A, "decision", items, [])[0],
+                lambda _: reservations.reserve(WORKSPACE_A, "decisions", items, [])[0],
                 range(THREAD_COUNT),
             )
         )
@@ -60,10 +60,10 @@ def test_reserve_when_other_workspace() -> None:
     """ワークスペースと種類ごとに予約を分ける（正常系）。"""
     # 準備
     reservations = IdReservations()
-    reservations.reserve(WORKSPACE_A, "decision", [], [])
+    reservations.reserve(WORKSPACE_A, "decisions", [], [])
     # 実行
-    other_workspace = reservations.reserve(WORKSPACE_B, "decision", [], [])
-    other_kind = reservations.reserve(WORKSPACE_A, "task", [], [])
+    other_workspace = reservations.reserve(WORKSPACE_B, "decisions", [], [])
+    other_kind = reservations.reserve(WORKSPACE_A, "tasks", [], [])
     # 検証
     assert other_workspace == ["D-1"]
     assert other_kind == ["T-1"]

@@ -75,10 +75,10 @@ def test_trace_impact_when_cycle(make_workspace: MakeWorkspace, make_item: MakeI
 @pytest.mark.parametrize(
     ("kind", "item", "expected"),
     [
-        pytest.param("decision", {"status": "決定済み"}, True, id="decision_settled"),
-        pytest.param("decision", {"status": "保留"}, False, id="decision_on_hold"),
-        pytest.param("task", {"status": "中止"}, True, id="task_cancelled"),
-        pytest.param("task", {"status": "進行中"}, False, id="task_in_progress"),
+        pytest.param("decisions", {"status": "決定済み"}, True, id="decision_settled"),
+        pytest.param("decisions", {"status": "保留"}, False, id="decision_on_hold"),
+        pytest.param("tasks", {"status": "中止"}, True, id="task_cancelled"),
+        pytest.param("tasks", {"status": "進行中"}, False, id="task_in_progress"),
     ],
 )
 def test_is_settled(kind: str, item: dict[str, Any], expected: bool) -> None:
@@ -92,7 +92,7 @@ def test_is_settled(kind: str, item: dict[str, Any], expected: bool) -> None:
 def test_is_settled_when_missing() -> None:
     """無い項目は未完了として扱う（正常系）。"""
     # 実行
-    settled = graph.is_settled("decision", None)
+    settled = graph.is_settled("decisions", None)
     # 検証
     assert settled is False
 

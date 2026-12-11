@@ -653,7 +653,7 @@ def test_register_external_doc(make_workspace: MakeWorkspace, make_item: MakeIte
     assert _read_docs(root)[1] == {
         "id": "A-2",
         "title": "台本 1",
-        "kind": "文書",
+        "doc_type": "文書",
         "status": "下書き",
         "external": {"source": "ext", "ref": "develop", "path": "docs/a.md"},
     }

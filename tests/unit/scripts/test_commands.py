@@ -167,10 +167,10 @@ class _UrlRegistry:
 @pytest.mark.parametrize(
     ("kind", "data"),
     [
-        pytest.param("decision", {"title": "t", "body_markdown": "b"}, id="decision"),
-        pytest.param("task", {"title": "t", "body_markdown": "b"}, id="task"),
-        pytest.param("note", {"content": "c", "body_markdown": "b"}, id="note"),
-        pytest.param("doc", {"title": "t", "body_html": "<p>a</p>"}, id="doc_html_body"),
+        pytest.param("decisions", {"title": "t", "body_markdown": "b"}, id="decisions"),
+        pytest.param("tasks", {"title": "t", "body_markdown": "b"}, id="tasks"),
+        pytest.param("notes", {"content": "c", "body_markdown": "b"}, id="notes"),
+        pytest.param("docs", {"title": "t", "body_html": "<p>a</p>"}, id="doc_html_body"),
     ],
 )
 def test_validate_input_keys(kind: str, data: dict[str, Any]) -> None:
@@ -188,7 +188,7 @@ def test_validate_input_keys_when_reserved(key: str) -> None:
     """ツールが付けるキーを弾く（異常系）。"""
     # 実行・検証
     with pytest.raises(SchemaMismatchError) as exc_info:
-        commands.validate_input_keys("decision", {key: "x"}, index=0)
+        commands.validate_input_keys("decisions", {key: "x"}, index=0)
     assert key in exc_info.value.lines[0]
 
 
@@ -196,14 +196,14 @@ def test_validate_input_keys_when_reserved(key: str) -> None:
     ("kind", "data", "index", "expected_line"),
     [
         pytest.param(
-            "task",
+            "tasks",
             {"title": "t", "body_html": "<p>a</p>"},
             0,
             "tasks.yaml: items[0].body_html: 資料だけが HTML の本文を持てる",
             id="not_doc",
         ),
         pytest.param(
-            "doc",
+            "docs",
             {"title": "t", "body_markdown": "a", "body_html": "<p>a</p>"},
             2,
             "docs.yaml: items[2].body_html: body_markdown と body_html は一緒に渡せない",
@@ -341,10 +341,10 @@ def test_stage_add(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     staged = _make_staged(make_workspace(make_item("D-1")), 3)
     item = {"title": "問い", "status": "未決定"}
     # 実行
-    new_staged, result = commands.stage_add(staged, "decision", item, now=_fixed_now)
+    new_staged, result = commands.stage_add(staged, "decisions", item, now=_fixed_now)
     # 検証
     assert result["id"] == "D-2"
-    added = new_staged.items["decision"][1]
+    added = new_staged.items["decisions"][1]
     assert new_staged.history["D-2"]["seq"] == 4
     assert new_staged.history["D-2"]["added_seq"] == 4
     assert new_staged.history["D-2"]["updated_by"] == "ai"
@@ -353,7 +353,7 @@ def test_stage_add(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     assert new_staged.changes["last_seq"] == 4
     assert new_staged.changes["pending"]["added"] == ["D-2"]
     # 引き渡した Staged はそのまま
-    assert len(staged.items["decision"]) == 1
+    assert len(staged.items["decisions"]) == 1
     assert staged.changes["last_seq"] == 3
     assert staged.touched == frozenset()
 
@@ -364,10 +364,10 @@ def test_stage_add_when_note_has_body(make_workspace: MakeWorkspace) -> None:
     staged = _make_staged(make_workspace(), 0)
     item = {"title": "t", "content": "c", "body_markdown": "b"}
     # 実行
-    new_staged, _ = commands.stage_add(staged, "note", item, now=_fixed_now)
+    new_staged, _ = commands.stage_add(staged, "notes", item, now=_fixed_now)
     # 検証
-    assert new_staged.items["note"][0]["id"] == "N-1"
-    assert new_staged.items["note"][0]["body"] == "../docs/N-1.mark.md"
+    assert new_staged.items["notes"][0]["id"] == "N-1"
+    assert new_staged.items["notes"][0]["body"] == "../docs/N-1.mark.md"
     assert new_staged.bodies["../docs/N-1.mark.md"].text == "b"
 
 
@@ -375,11 +375,11 @@ def test_stage_add_when_doc_has_html_body(make_workspace: MakeWorkspace) -> None
     """資料の HTML の本文を `../docs/{ID}.html` の書き込みにする（正常系）。"""
     # 準備
     staged = _make_staged(make_workspace(), 0)
-    item = {"title": "t", "kind": "モック", "status": "下書き", "body_html": "<p>a</p>"}
+    item = {"title": "t", "doc_type": "モック", "status": "下書き", "body_html": "<p>a</p>"}
     # 実行
-    new_staged, result = commands.stage_add(staged, "doc", item, now=_fixed_now)
+    new_staged, result = commands.stage_add(staged, "docs", item, now=_fixed_now)
     # 検証
-    added = new_staged.items["doc"][0]
+    added = new_staged.items["docs"][0]
     assert added["id"] == "A-1"
     assert added["body"] == "../docs/A-1.html"
     assert "body_html" not in added
@@ -390,12 +390,12 @@ def test_stage_add_when_doc_has_html_body(make_workspace: MakeWorkspace) -> None
 def test_stage_add_skips_removed_id(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """削除した ID を振らない（正常系）。"""
     # 準備
-    removed = {"id": "N-2", "kind": "note", "title": "消したメモ", "seq": 2, "added_seq": 1}
+    removed = {"id": "N-2", "kind": "notes", "title": "消したメモ", "seq": 2, "added_seq": 1}
     pending = {"added": [], "changed": [], "removed": [removed]}
     staged = _make_staged(make_workspace(make_item("N-1")), 2, pending)
     item = {"title": "t", "content": "c"}
     # 実行
-    _, result = commands.stage_add(staged, "note", item, now=_fixed_now)
+    _, result = commands.stage_add(staged, "notes", item, now=_fixed_now)
     # 検証
     assert result["id"] == "N-3"
 
@@ -406,9 +406,9 @@ def test_stage_add_when_user_editor(make_workspace: MakeWorkspace) -> None:
     staged = _make_staged(make_workspace(), 0)
     item = {"title": "画面を作る", "status": "未着手"}
     # 実行
-    new_staged, _ = commands.stage_add(staged, "task", item, now=_fixed_now, editor="user")
+    new_staged, _ = commands.stage_add(staged, "tasks", item, now=_fixed_now, editor="user")
     # 検証
-    assert new_staged.items["task"][0]["id"] == "T-1"
+    assert new_staged.items["tasks"][0]["id"] == "T-1"
     assert new_staged.history["T-1"]["updated_by"] == "user"
 
 
@@ -422,9 +422,9 @@ def test_stage_add_when_main_false(make_workspace: MakeWorkspace) -> None:
         "tags": [{"name": "通知", "main": True}, {"name": "画面", "main": False}],
     }
     # 実行
-    new_staged, _ = commands.stage_add(staged, "decision", item, now=_fixed_now)
+    new_staged, _ = commands.stage_add(staged, "decisions", item, now=_fixed_now)
     # 検証
-    added = new_staged.items["decision"][0]
+    added = new_staged.items["decisions"][0]
     assert added["id"] == "D-1"
     assert added["tags"] == [{"name": "通知", "main": True}, {"name": "画面"}]
 
@@ -485,7 +485,7 @@ def test_stage_update_when_main_false(make_workspace: MakeWorkspace, make_item: 
         staged, "D-1", {"tags": [{"name": "通知", "main": False}]}, now=_fixed_now
     )
     # 検証
-    assert new_staged.items["decision"][0]["tags"] == [{"name": "通知"}]
+    assert new_staged.items["decisions"][0]["tags"] == [{"name": "通知"}]
     assert "tags" in result["changed"]
 
 
@@ -516,7 +516,7 @@ def test_stage_update_when_body_format_changed(
         staged, "A-1", {"body_html": "<p>a</p>\n"}, now=_fixed_now
     )
     # 検証
-    html_item = to_html.items["doc"][0]
+    html_item = to_html.items["docs"][0]
     assert html_item["body"] == "../docs/A-1.html"
     assert "../docs/A-1.html" in to_html.bodies
     assert to_html.removed_bodies == ["../docs/A-1.mark.md"]
@@ -527,7 +527,7 @@ def test_stage_update_when_body_format_changed(
     # 実行（続けて HTML から Markdown へ）
     to_markdown, _ = commands.stage_update(to_html, "A-1", {"body_markdown": "a\n"}, now=_fixed_now)
     # 検証
-    assert to_markdown.items["doc"][0]["body"] == "../docs/A-1.mark.md"
+    assert to_markdown.items["docs"][0]["body"] == "../docs/A-1.mark.md"
     assert to_markdown.removed_bodies == ["../docs/A-1.html"]
     assert "../docs/A-1.html" not in to_markdown.bodies
 
@@ -702,7 +702,7 @@ def test_run_changes_since_read(make_workspace: MakeWorkspace, make_item: MakeIt
     payload = commands.run_changes_since_read(root)
     # 検証
     assert payload["added"] == [
-        {"id": "T-1", "kind": "task", "title": "T-1の題", "updated_by": None}
+        {"id": "T-1", "kind": "tasks", "title": "T-1の題", "updated_by": None}
     ]
     assert payload["until_seq"] == 4
     assert read_point.load_read_seq(root) == 4
@@ -1345,7 +1345,7 @@ def test_run_next_id(make_workspace: MakeWorkspace, make_item: MakeItem) -> None
     # 準備
     root = make_workspace(make_item("D-1"), make_item("D-2"))
     # 実行
-    payload = commands.run_next_id(root, "decision", count=2)
+    payload = commands.run_next_id(root, "decisions", count=2)
     # 検証
     assert payload == {"ids": ["D-3", "D-4"]}
 

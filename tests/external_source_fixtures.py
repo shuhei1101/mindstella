@@ -290,7 +290,7 @@ def external_item(item_id: str, path: str = EXT_DOC_PATH, *, ref: str = DEVELOP)
     return {
         "id": item_id,
         "title": EXT_DOC_NAME,
-        "kind": "文書",
+        "doc_type": "文書",
         "status": "下書き",
         "external": {"source": EXT_SOURCE, "ref": ref, "path": path},
     }

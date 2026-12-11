@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 import socket
 import threading
 from collections.abc import Callable, Coroutine, Iterator
@@ -498,6 +499,29 @@ def test_read_port_when_invalid(value: str) -> None:
     with pytest.raises(server.InvalidPortError) as raised:
         server.read_port({"MINDSTELLA_PORT": value})
     assert raised.value.value == value
+
+
+# プラグインのフォルダ（.mcp.json・bin/・skills/ を持つ）
+PLUGIN_DIR = Path(server.__file__).resolve().parents[3]
+
+
+@pytest.mark.parametrize(
+    ("relative", "pattern"),
+    [
+        pytest.param(".mcp.json", r"\$\{MINDSTELLA_PORT:-(\d+)\}", id="mcp_json"),
+        pytest.param("bin/mindstella", r"MINDSTELLA_PORT\s.*既定は (\d+)", id="launcher"),
+        pytest.param("skills/mindmap/README.md", r"127\.0\.0\.1:(\d+)", id="readme"),
+    ],
+)
+def test_read_port_default_matches_plugin_files(relative: str, pattern: str) -> None:
+    """定数を参照できないプラグインのファイルの既定のポートが、既定のポートと同じ（正常系）。"""
+    # 準備
+    text = (PLUGIN_DIR / relative).read_text(encoding="utf-8")
+    # 実行
+    ports = [int(port) for port in re.findall(pattern, text)]
+    # 検証
+    assert ports
+    assert all(port == server.read_port({}) for port in ports)
 
 
 def test_bind_socket(free_port: int) -> None:
