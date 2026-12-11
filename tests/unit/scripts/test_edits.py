@@ -1102,3 +1102,24 @@ def test_save_edits_when_local_rule_changed(
     assert [(entry.id, entry.reason) for entry in raised.value.blocked] == [("E-1", "changed")]
     assert snapshot_tree(root) == before
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == LOCAL_RULE_R1_R2
+
+
+def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
+    """`body` を持たず、ext の develop の path を指す外部の資料の行を作る。"""
+    item = make_item(item_id, external={"source": "ext", "ref": "develop", "path": path})
+    del item["body"]
+    return item
+
+
+def test_add_edit_when_external(
+    make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
+) -> None:
+    """外部の資料への編集を断る（異常系）。"""
+    # 準備
+    root = make_workspace(_external_doc(make_item, "A-1"))
+    before = snapshot_tree(root)
+    data = {"op": "set", "target": "A-1", "key": "title", "value": "書き換えた題"}
+    # 実行・検証
+    with pytest.raises(EditInvalidError, match="外部の資料は画面から編集できません"):
+        edits.add_edit(root, data, now=_fixed_now)
+    assert snapshot_tree(root) == before

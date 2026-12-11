@@ -1100,6 +1100,14 @@ files:
   description: 詳細パネルに外部の資料の配信元・ブランチ・パスと、AI が修正できない理由・文書が見つからない・配信元につながらないときの文言と再試行を出す。外部の資料の詳細の表示を変更するときに参照する。
   tags:
   - tool:react
+- path: src/features/detail/detail-panel/components/external-doc-info.test.tsx
+  name: 外部の資料の詳細の欄の単体テスト
+  description: 外部の資料の詳細の欄が、取得の状態ごとに AI が修正できない理由・文書が無い文言・配信元につながらない文言と再試行を出すことを確かめる単体テスト。テストを追加・修正するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-813-3
+    type: tests
 - path: src/shared/components/preset-save.test.tsx
   name: プリセットの保存の単体テスト
   description: 部品『プリセットの保存』の保存・押せない理由・空の名前・失敗の理由・保存中の再送の防止を確かめる単体テスト。テストを追加・修正するときに参照する。
@@ -1478,6 +1486,14 @@ files:
   description: 外部の資料の札の大きさ・長い配信元とブランチ・ほかの札と並べた状態の Storybook のストーリー。外部の資料の札の状態やストーリーを追加・変更するときに参照する。
   tags:
   - tool:react
+- path: src/shared/components/external-doc-badge.test.tsx
+  name: 外部の資料の札の単体テスト
+  description: 外部の資料の札が「外部」の文字と配信元・ブランチを出し、折り返すかどうかで省略と折り返しを切り替えることを確かめる単体テスト。テストを追加・修正するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-813-2
+    type: tests
 - path: src/shared/components/external-doc-badge.tsx
   name: 外部の資料の札
   description: 外部の資料であることを「外部」の文字と配信元・ブランチで示す札。一覧のカード・表と詳細パネルの外部の資料の表示を変更するときに参照する。

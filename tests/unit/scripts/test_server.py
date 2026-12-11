@@ -20,6 +20,7 @@ from starlette.testclient import TestClient
 
 import claude_input
 import commands
+import external_docs
 import migrator
 import notify
 import serve
@@ -230,15 +231,25 @@ def _build(
     *,
     status: Callable[[], dict[str, Any]] | None = None,
     state_root: Path | None = None,
+    external_watch: Any = None,
 ) -> Any:
-    """status と request_stop を何もしない関数にしてサーバーを組み立てる。"""
+    """status と request_stop を何もしない関数にしてサーバーを組み立てる。外部の資料の見回りは、引き渡さなければ何もしない。"""
     return server.build_server(
         previews=previews,
         write_lock=threading.Lock(),
         status=(lambda: {}) if status is None else status,
         request_stop=lambda: None,
-        context=SimpleNamespace(port=8784, state_root=state_root),
+        context=SimpleNamespace(
+            port=8784,
+            pi_port=PI_PORT,
+            state_root=state_root,
+            external_watch=SimpleNamespace(run_now=lambda root: None) if external_watch is None else external_watch,
+        ),
     )
+
+
+# 外部の資料の登録に引き渡す project-index のポート（偽に差し替えるので、どこにもつながない）
+PI_PORT = 18786
 
 
 def _write_mindstella_session(state_root: Path, root: Path, claude_session_id: str) -> None:
@@ -1195,3 +1206,85 @@ def test_build_server_when_not_hand_back_open_tasks(
     assert result.is_error is False
     assert result.structured_content is not None
     assert result.structured_content["added"] == ["T-1"]
+
+
+def test_build_server_registers_external_doc(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """外部の資料の登録で結果と記録の応答を捨てる（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"))
+    previews = serve.PreviewRegistry(threading.Lock(), port=8784)
+    registered: list[dict[str, Any]] = []
+
+    def _register(target: Path, **kwargs: Any) -> dict[str, Any]:
+        """引数を記録して、登録したことにする。"""
+        registered.append({"root": target, **kwargs})
+        return {"id": "A-2", "registered": True, "doc_id": "D1", "committable": True, "uncommittable": None}
+
+    monkeypatch.setattr(external_docs, "register_external_doc", _register)
+    discarded_external: list[tuple[Path, Any]] = []
+    discarded_records: list[Path] = []
+    monkeypatch.setattr(previews, "discard_external", lambda target, ref: discarded_external.append((target, ref)))
+    monkeypatch.setattr(previews, "discard_records", discarded_records.append)
+    mcp_server = _build(previews)
+    # 実行
+    result = _run_async(
+        mcp_server.call_tool(
+            "register_external_doc",
+            {"workspace": str(root), "source": "ext", "ref": "develop", "path": "docs/a.md"},
+        )
+    )
+    # 検証
+    assert isinstance(result, CallToolResult)
+    assert result.is_error is False
+    assert len(registered) == 1
+    assert (registered[0]["source"], registered[0]["ref"], registered[0]["path"]) == ("ext", "develop", "docs/a.md")
+    assert registered[0]["port"] == PI_PORT
+    assert callable(registered[0]["lock"])
+    assert len(discarded_external) == 1
+    assert discarded_records == [root]
+
+
+def _raise_schema_mismatch(*args: Any, **kwargs: Any) -> Any:
+    """スキーマに合わないエラーを送出する commit の処理の代わり。"""
+    raise SchemaMismatchError(lines=["decisions.yaml: items[0].status: 理由"])
+
+
+@pytest.mark.parametrize(
+    ("patch_commit", "expected_runs"),
+    [
+        pytest.param(lambda monkeypatch: None, 1, id="committed"),
+        pytest.param(
+            lambda monkeypatch: monkeypatch.setattr(commands, "run_commit", _raise_schema_mismatch),
+            0,
+            id="schema_mismatch",
+        ),
+    ],
+)
+def test_build_server_commit_runs_external_watch(
+    tmp_path: Path,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    patch_commit: Callable[[pytest.MonkeyPatch], None],
+    expected_runs: int,
+) -> None:
+    """commit の後に外部の資料を見回る（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), name="ws")
+    state_root = tmp_path / "state"
+    _write_mindstella_session(state_root, root, "abc")
+    runs: list[Path] = []
+    # 失敗させる場合は、commit の処理をスキーマに合わないエラーにする
+    patch_commit(monkeypatch)
+    mcp_server = _build(
+        serve.PreviewRegistry(threading.Lock(), port=8784),
+        state_root=state_root,
+        external_watch=SimpleNamespace(run_now=runs.append),
+    )
+    session = {**_session_of(tmp_path), "claude_session_id": "abc"}
+    # 実行
+    _run_async(mcp_server.call_tool("commit", {"workspace": str(root), "summary": "まとめる", "session": session}))
+    # 検証
+    assert len(runs) == expected_runs
