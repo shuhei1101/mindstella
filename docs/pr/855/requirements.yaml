@@ -1,0 +1,44 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: changed
+    detail: プレビューの本文が今の mdmark で描け、読み込む mdmark が利用者の画面が壊れる前に確認したものになる（要望 4 の決定で、読み込む mdmark の決め方の記述を修正する）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: changed
+    detail: 配る書き出しの HTML が今の mdmark で描け、埋め込む mdmark の決め方が要望 4 の決定に合う
+    depends_on:
+      - docs/scenario/SC-489-12.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 資料の 1 枚の HTML の書き出しは手順が変わらないが、埋め込むスクリプトの mdmark の呼び出しを修正するため確認の対象にする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: following
+    detail: 画面が読み込む mdmark のバージョンの設定で受け付ける値が、要望 4 の決定（案 B なら commit の SHA を追加）に追随する
+    depends_on:
+      - docs/scenario/SC-489-12.yaml
+  - kind: composite
+    scenario: docs/scenario/SC-489-50.yaml
+    impact: run_only
+    detail: 記録を読み返す流れは変わらないが、本文の描画が全ての画面の前提になるため確認の対象にする
+    depends_on: []
+docs:
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: config.yaml の mdmark.version の受け付ける値と既定を、要望 4 の決定に合わせて修正する（案 A なら変更なし）
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: update_settings の mdmark.version の受け付ける値と既定を、要望 4 の決定に合わせて修正する（案 A なら変更なし）
+    status: todo
+scope_out:
+  - item: mdmark 側で、公開関数の引数の構造を変えたときに前の構造の呼び出しを受け付ける互換の層を持たせること
+    reason: 要望は MindStella の呼び出しの修正と、契約の変更に MindStella の側で気付くこと。mdmark の公開関数の互換は mdmark のリポジトリの判断になる
+    plan: none
+  - item: v0.13.0 の移し替えの手順 mdmark_documents.py が呼ぶ mdmark の CLI の upgrade
+    reason: '#580 でタグに固定済みで、公開関数の引数の変更（mdmark#938）の影響を受けない'
+    plan: none
