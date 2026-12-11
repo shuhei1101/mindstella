@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T11:55:24.109205+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: '設計書・コード・lint の設定を点検し、所見を PR ドキュメントの 点検結果.mark.md に記載して、同じ原因ごとに改善の Issue を起票する（要件.mark.md の ## 要望）'
+    updated_by: planner
+    updated_at: '2026-12-11T12:00:07.086926+00:00'
   - process: 単体テスト作成
     status: skipped
     reason: コードを修正しないため対象外
