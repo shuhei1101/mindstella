@@ -15,8 +15,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T23:24:54.000650+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
     note: __init__.py を持たない scripts のトップレベルのモジュールの import を import-linter（grimp）が解析できるかと、root_packages の指定方法
+    updated_by: planner
+    updated_at: '2026-12-11T23:36:09.549890+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: 利用者の業務フローを変えない開発の検査の追加
