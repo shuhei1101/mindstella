@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Literal
 
 import project_index
+from change_detection import workspace_id_of
 from checker import find_referrers
 from errors import (
     ArgumentError,
@@ -38,7 +39,6 @@ from store import (
     require_workspace,
     save_change,
 )
-from workspaces import workspace_id_of
 
 logger = logging.getLogger("mindstella.external_docs")
 
@@ -283,7 +283,8 @@ def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
         return ExternalResult(status="missing", missing=error.missing, error=str(error))
     except ProjectIndexError as error:
         return ExternalResult(status="unreachable", error=error.detail)
-    row = next((row for row in rows if row.get("path") == ref.path), None)
+    # 管理用の YAML で配信する文書は path が YAML を指すため、本文のパス（bodyPath）で照らす
+    row = next((row for row in rows if (row.get("bodyPath") or row.get("path")) == ref.path), None)
     # 本文は取得できたのに一覧に無い: 文書が無いものとして扱う
     if row is None:
         return ExternalResult(status="missing", missing="doc", error=f"文書の一覧にありません: {ref.path}")

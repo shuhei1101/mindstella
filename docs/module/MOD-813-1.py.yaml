@@ -385,7 +385,7 @@ functions:
          - `DocMissingError` の場合、`missing` とその値の結果を返却する
          - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
          - 本文が文字列でない場合、`ok` で `body: None` の結果を返却する
-      2. 文書の一覧からパスの行を探し、`id`・`version`・名前を得る（『project_index.py』の `list_docs`）
+      2. 文書の一覧から、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行を探し、`id`・`version`・名前を得る（『project_index.py』の `list_docs`）。管理用の YAML で配信する文書は `path` が管理用の YAML を指す
          - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
       3. 直コミットの可否を確認する（『project_index.py』の `check_direct_commit`）
          - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
@@ -394,9 +394,9 @@ functions:
       - name: test_fetch_external
         case: 正常
         summary: 本文と ID・バージョン・直コミットの可否を返却する
-        condition: '`parametrize`: `get_doc` が本文 x、`list_docs` が `[{path: a.md, id: D1, version: v1}]`、`check_direct_commit` が `None` / 同じで `check_direct_commit` が `BranchNotAllowedError: ...` / パスが `a.html` で本文が `<p>x</p>`'
+        condition: '`parametrize`: `get_doc` が本文 x、`list_docs` が `[{path: a.md, id: D1, version: v1}]`、`check_direct_commit` が `None` / 同じで `check_direct_commit` が `BranchNotAllowedError: ...` / パスが `a.html` で本文が `<p>x</p>` / `list_docs` が `[{path: files.yml, bodyPath: a.md, id: D1, version: v1}]`（管理用の YAML で配信する文書）'
         mock: '`get_doc`・`list_docs`・`check_direct_commit`'
-        expected: '`ok`・本文 x・`doc_id: D1`・`version: v1`・`uncommittable: None`・`marked_body: None` / `uncommittable` にエラーの本文 / `marked_body` が行のマーカーを持つ HTML。`check_direct_commit` に `doc_id: D1`・`version: v1`・本文 x が渡る'
+        expected: '`ok`・本文 x・`doc_id: D1`・`version: v1`・`uncommittable: None`・`marked_body: None` / `uncommittable` にエラーの本文 / `marked_body` が行のマーカーを持つ HTML / 1 つ目と同じ。`check_direct_commit` に `doc_id: D1`・`version: v1`・本文 x が渡る'
       - name: test_fetch_external_when_missing
         case: 正常
         summary: 404 は missing にする

@@ -82,7 +82,7 @@ constraints:
   - item: 結果とエラーの返却方法
     constraint: 『お気に入りの登録・解除』と同じ
   - item: 文書の確認
-    constraint: project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）で文書と本文を確認し、文書の一覧（`GET /sources/{source}/docs?ref={ref}`）でパスの行の `id`・`version`・名前を取得する。どちらも project-index の要求の待ち時間の上限（`project_index.py` の `REQUEST_TIMEOUT_SEC`）で待つ
+    constraint: project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）で文書と本文を確認し、文書の一覧（`GET /sources/{source}/docs?ref={ref}`）で、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行の `id`・`version`・名前を取得する（管理用の YAML で配信する文書は `path` が管理用の YAML を指す）。どちらも project-index の要求の待ち時間の上限（`project_index.py` の `REQUEST_TIMEOUT_SEC`）で待つ
   - item: 書き込む行
     constraint: 'ID は『ID の採番』と同じ予約で資料の次の ID を取り、`id`・`title`（配信元の文書の名前。名前が空ならパスのファイル名）・`kind: 文書`・`status: 下書き`・`external`（`source`・`ref`・`path`）を記載する。`body` は記載しない。ほかの行は今の並びと値を保つ'
   - item: 登録済みの文書

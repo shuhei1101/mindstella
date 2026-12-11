@@ -356,19 +356,36 @@ def test_external_watcher_watch_once_when_unreachable(
 
 
 @pytest.mark.parametrize(
-    ("path", "body", "checked", "expected_uncommittable", "expected_marked_in"),
+    ("path", "listed", "body", "checked", "expected_uncommittable", "expected_marked_in"),
     [
-        pytest.param("docs/a.md", "x", None, None, None, id="committable"),
+        pytest.param("docs/a.md", {"path": "docs/a.md"}, "x", None, None, None, id="committable"),
         pytest.param(
-            "docs/a.md", "x", BRANCH_NOT_ALLOWED, BRANCH_NOT_ALLOWED, None, id="uncommittable"
+            "docs/a.md",
+            {"path": "docs/a.md"},
+            "x",
+            BRANCH_NOT_ALLOWED,
+            BRANCH_NOT_ALLOWED,
+            None,
+            id="uncommittable",
         ),
-        pytest.param("docs/a.html", "<p>x</p>", None, None, 'data-line="1"', id="html"),
+        pytest.param("docs/a.html", {"path": "docs/a.html"}, "<p>x</p>", None, None, 'data-line="1"', id="html"),
+        # 管理用の YAML で配信する文書: 一覧の path は YAML を指し、本文のパスは bodyPath にある
+        pytest.param(
+            "docs/a.md",
+            {"path": "docs/files.yml", "bodyPath": "docs/a.md"},
+            "x",
+            None,
+            None,
+            None,
+            id="body_path",
+        ),
     ],
 )
 def test_fetch_external(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     path: str,
+    listed: dict[str, str],
     body: str,
     checked: str | None,
     expected_uncommittable: str | None,
@@ -383,7 +400,7 @@ def test_fetch_external(
     monkeypatch.setattr(
         project_index,
         "list_docs",
-        lambda port, source, *, ref=None: [{"path": path, "id": "D1", "version": "v1", "name": "台本 1"}],
+        lambda port, source, *, ref=None: [{**listed, "id": "D1", "version": "v1", "name": "台本 1"}],
     )
 
     def _check(port: int, source: str, cwd: Path, **kwargs: Any) -> str | None:
