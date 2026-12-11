@@ -86,7 +86,9 @@ docs:
   - page: docs/interface/IF-489-51.yaml
     new: false
     change: 記録の応答の種類のキーと項目のキー kind の改名を反映する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:18.690992+00:00'
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: MINDSTELLA_PORT と PROJECT_INDEX_PORT の既定値を持つ定数の名前を合わせる
@@ -108,6 +110,31 @@ docs:
   - page: plugins/mindstella/agent-flows/record.yaml
     change: タスク・資料の項目のキー kind を task_type・doc_type に改名する
     status: todo
+  - page: docs/interface/IF-540-1.yaml
+    change: next_id の引数 kind の値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/interface/IF-489-1.yaml
+    change: フローの next_id の kind の値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/interface/IF-489-4.yaml
+    change: 削除した項目の kind の期待する値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/interface/IF-489-33.yaml
+    change: 変えた・削除した項目の kind の値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/guide/コマンド.mark.md
+    change: next_id と前回参照した時点からの変更の種類の値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
 scope_out:
   - item: Python の型検査の導入と記録を TypedDict で扱う修正
     reason: 要望に含まれない（同じ点検で起票した別の事象）
