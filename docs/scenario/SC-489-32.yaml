@@ -33,7 +33,7 @@ scenarios:
       - '`delete_docs` が N-2 を削除した結果を返す'
       - '`.mindstella/notes.yaml` に N-2 が無く、N-1 は削除する前のまま残る'
       - '`docs/` に N-2 の本文の Markdown が無い'
-      - '`pending` が、削除した項目として N-2 の ID・種類 `note`・削除したときのタイトルを返す'
+      - '`pending` が、削除した項目として N-2 の ID・種類 `notes`・削除したときのタイトルを返す'
       - '`commit` の後、増えたまとまりが削除した項目に N-2 を持ち、`pending` が空を返す'
       - 削除した後に `next_id` が返すメモの ID が N-3 である
       - '`check` が問題を 0 件で返す'

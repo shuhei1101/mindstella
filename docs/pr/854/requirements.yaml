@@ -124,10 +124,14 @@ docs:
   - page: plugins/mindstella/skills/mindmap/README.md
     new: false
     change: 既定のポートの記載を定数との一致の検知の対象にするか削除する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
   - page: plugins/mindstella/agent-flows/record.yaml
     change: タスク・資料の項目のキー kind を task_type・doc_type に改名する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
   - page: docs/interface/IF-540-1.yaml
     change: next_id の引数 kind の値を複数形にする
     status: done
@@ -160,10 +164,14 @@ docs:
     updated_at: '2026-12-11T15:51:37.133276+00:00'
   - page: docs/scenario/SC-489-30.yaml
     change: 資料の項目のキー kind を doc_type にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
   - page: docs/component/CMP-489-46.tsx.yaml
     change: 絞り込みの値のキー kind を task_type にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
   - page: docs/module/MOD-813-1.py.yaml
     change: 登録する資料の項目のキー kind を doc_type にする
     status: done
@@ -218,13 +226,19 @@ docs:
     updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/scenario/SC-489-32.yaml
     change: メモの種類の名前を複数形にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
   - page: docs/scenario/SC-489-18.yaml
     change: メモの種類の名前を複数形にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
   - page: docs/scenario/SC-489-19.yaml
     change: メモの種類の名前を複数形にする
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
   - page: docs/module/MOD-695-3.tsx.yaml
     change: カードの既定の並びを全ての種類を持つ表にし、一覧の画面が種類の名前で分けずに参照できるようにする
     status: done

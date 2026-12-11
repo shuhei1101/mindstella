@@ -301,7 +301,7 @@ scenarios:
         description: メモ N-1・N-2（N-2 は N-1 と同じ中身を重ねて追加した重複）と調査 R-1・R-2
       - name: 書き換え
         description: 'N-2 を project-index の `delete_docs` で削除し、R-1 を `write_docs` で `withdrawn: true` と `reason`「別の調査で足りた」にして `commit`（説明「重複と不要な調査を片付ける」）する'
-        notes: まとまりは `changed` に R-1、`removed` に N-2（種類 `note`・削除したときのタイトル）を持つ。N-1・R-2 は書き換えない
+        notes: まとまりは `changed` に R-1、`removed` に N-2（種類 `notes`・削除したときのタイトル）を持つ。N-1・R-2 は書き換えない
       - name: 配信
         description: 記録を配っているサーバー。差分の表示は出していない（既定）
     flow: |-

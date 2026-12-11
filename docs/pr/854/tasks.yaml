@@ -82,7 +82,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T16:31:47.193689+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:39.468351+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
