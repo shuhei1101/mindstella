@@ -291,4 +291,17 @@ describe("BodyView", () => {
     expect(connected.at(-1)).toBe(true);
     mount.mockRestore();
   });
+
+  // 外部の資料の HTML の本文は、記録の取得の external_docs のマーカー付きの本文で描く（正常系）
+  test("body_view_when_external", async () => {
+    // 準備
+    stubRecords({
+      docs: [{ id: "A-1", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/s.html" } }],
+      external_docs: { "A-1": { status: "ok", missing: null, body: "<p>配信元の本文</p>", marked_body: '<p data-line="1" data-line-end="1">配信元の本文</p>', uncommittable: null } },
+    });
+    // 実行
+    const { container } = renderRoute("/?tab=docs&id=A-1");
+    // 検証
+    await waitFor(() => expect(container.querySelector<HTMLIFrameElement>("[data-body-view] iframe")?.srcdoc).toContain('data-line="1"'));
+  });
 });

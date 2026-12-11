@@ -233,4 +233,13 @@ describe("DetailHeader", () => {
     // 検証
     expect(screen.queryByRole("button", { name: "一覧で場所を表示する" })).not.toBeInTheDocument();
   });
+
+  // 編集できない指定では「編集する」のボタンを描かない（正常系）
+  test("detail_header_when_not_editable", async () => {
+    // 実行
+    await renderInPreviewRouter("/?tab=decisions&id=D-2", <DetailHeader {...props({ editable: false })} />);
+    await screen.findByRole("button", { name: "前の項目へ戻る" });
+    // 検証
+    expect(screen.queryByRole("button", { name: "編集する" })).not.toBeInTheDocument();
+  });
 });
