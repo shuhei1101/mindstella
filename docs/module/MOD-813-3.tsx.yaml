@@ -1,0 +1,36 @@
+title: プレビュー / external-doc-info
+lead: 外部の資料の札・パス・AI が修正できない理由・本文を取得できないときの文言を並べる。
+components:
+  - name: ExternalDocInfo
+    title: 外部の資料の欄
+    kind: コンポーネント
+    usecase: 外部の資料を開く
+    summary: 画面設計『詳細パネル』の外部の資料の 5 つの要素を並べる。部品『外部の資料の札』（`large`・`wrap`）、`external.path`、`state.uncommittable` があれば `role="note"` の「AI はこの資料を修正できません。{理由}」、`state.status` が `missing`・`unreachable` なら `role="alert"` のそれぞれの文言と、`unreachable` だけ「再試行」のボタン（`onRetry`）。`state` が無ければ札とパスだけを出す
+    refs:
+      - SCR-489-32#
+    container: frontend/src/features/detail/detail-panel/components/external-doc-info.tsx
+    props:
+      - name: external
+        type: ExternalDoc
+        required: true
+        description: 外部の文書の指定（『records』）
+      - name: state
+        type: ExternalDocState | undefined
+        required: false
+        description: 記録の取得の `external_docs` のその資料の状態（『records』）。モックで `external` に持たせた `uncommittable`・`error` はここから参照する
+      - name: onRetry
+        type: () => void
+        required: true
+        description: 記録を取得し直す（使用する側が記録のクエリを `refetch` する。サーバーは `unreachable` を含む応答を保持しないため、配信元から取得し直す）
+    unit_tests:
+      - name: test_external_doc_info
+        case: 正常
+        summary: 状態ごとに理由と文言を出す
+        condition: '`parametrize`: `state` が `ok`（`uncommittable: null`） / `ok`（`uncommittable` が理由 r） / `missing` / `unreachable` で「再試行」を押す'
+        mock: なし（`onRetry` は vi.fn）
+        expected: 札とパスだけ / `note` に r / `alert` に文書が無い文言で「再試行」が無い / `alert` につながらない文言で `onRetry` が 1 回呼ばれる
+notes:
+  単体テスト: 同じフォルダの `external-doc-info.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  文言: 文書が無いときと配信元につながらないときの文言は、モックで確定したもの（画面設計『詳細パネル』）を定数で持つ
+visibility: internal
+id: MOD-813-3

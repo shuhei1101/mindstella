@@ -59,7 +59,7 @@ exceptions:
   - name: WorkspaceNotFoundError
     condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
     notes: ツールのエラー。何も書き込まない
-  - name: InvalidArgumentError
+  - name: ArgumentError
     condition: '`path` が制限に合わないか、`source` がワークスペース自身の配信元の ID'
     notes: ツールのエラー。本文に合わない引数と理由。何も書き込まない
   - name: ExternalDocNotFoundError
@@ -230,7 +230,7 @@ flows:
       - ツールのエラーで、本文に呼んだ API と届かない理由がある
       - '`docs.yaml` が呼ぶ前と同じ'
     test: test_error_when_project_index_unavailable
-  - name: 異常系（引数が合わない・InvalidArgumentError）
+  - name: 異常系（引数が合わない・ArgumentError）
     summary: ワークスペース自身の配信元と、`..` を持つパスと、`.md`・`.html` 以外で終わるパスを断る
     setup:
       - name: Mock
@@ -246,11 +246,11 @@ flows:
         participant IF as register_external_doc（MCP のツール）
 
         クライアント->>IF: register_external_doc（W1 の配信元）
-        IF-->>クライアント: ツールのエラー（InvalidArgumentError）
+        IF-->>クライアント: ツールのエラー（ArgumentError）
         クライアント->>IF: register_external_doc（path ../secret.md）
-        IF-->>クライアント: ツールのエラー（InvalidArgumentError）
+        IF-->>クライアント: ツールのエラー（ArgumentError）
         クライアント->>IF: register_external_doc（path src/a.py）
-        IF-->>クライアント: ツールのエラー（InvalidArgumentError）
+        IF-->>クライアント: ツールのエラー（ArgumentError）
       ```
     expected:
       - 3 回ともツールのエラーで、本文に合わない引数（`source`・`path`）と理由がある

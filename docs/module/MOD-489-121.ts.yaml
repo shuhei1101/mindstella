@@ -115,6 +115,77 @@ functions:
         condition: '`parametrize`: `{kind: body, quote: 文, prefix: "", suffix: ""}` / `{kind: value, key: title, …}` / `{kind: value, key: options[B].cons, …}`'
         mock: なし
         expected: '`本文` / `タイトル` / `案 B のデメリット`'
+  - name: docFormatOf
+    title: 資料の形式
+    kind: 関数
+    container: frontend/src/shared/core/records.ts
+    usecase: 資料を読む
+    summary: 資料の形式を返却する。外部の資料は `external.path`、それ以外は `body` を `bodyFormatOf` に指定する（画面設計『資料』の形式の札・列・絞り込み）
+    args:
+      - name: item
+        type: Item
+        required: true
+        description: 資料
+    returns:
+      type: "'md' | 'html' | null"
+      description: 形式
+    unit_tests:
+      - name: test_doc_format_of
+        case: 正常
+        summary: 外部の資料は配信元のパスで形式を決める
+        condition: '`parametrize`: `body: docs/A-1.html` / `external.path: docs/s.html` / `external.path: docs/s.mark.md`'
+        mock: なし
+        expected: '`html` / `html` / `md`'
+  - name: bodyTextOf
+    title: 資料の本文
+    kind: 関数
+    container: frontend/src/shared/core/records.ts
+    usecase: 資料を読む
+    summary: 資料の本文の原文を返却する。外部の資料は `external_docs` の `body`、それ以外は `bodies[body]`
+    args:
+      - name: data
+        type: MindmapData
+        required: true
+        description: 記録
+      - name: item
+        type: Item
+        required: true
+        description: 資料
+    returns:
+      type: string | undefined
+      description: 本文。無い・取得できないときは `undefined`
+    unit_tests:
+      - name: test_body_text_of
+        case: 正常
+        summary: 外部の資料は取得した本文を返却する
+        condition: '`parametrize`: `body` の資料 / `external_docs` が `ok` の外部の資料 / `unreachable` の外部の資料 / `external_docs` を持たない記録の外部の資料'
+        mock: なし
+        expected: '`bodies` の本文 / `external_docs` の `body` / `undefined` / `undefined`'
+  - name: markedBodyOf
+    title: 資料の行のマーカー付きの本文
+    kind: 関数
+    container: frontend/src/shared/core/records.ts
+    usecase: 資料を読む
+    summary: HTML の本文の行のマーカー付きの本文を返却する。外部の資料は `external_docs` の `marked_body`、それ以外は `marked_bodies[body]`
+    args:
+      - name: data
+        type: MindmapData
+        required: true
+        description: 記録
+      - name: item
+        type: Item
+        required: true
+        description: 資料
+    returns:
+      type: string | undefined
+      description: 本文。無ければ `undefined`
+    unit_tests:
+      - name: test_marked_body_of
+        case: 正常
+        summary: 外部の資料は取得したマーカー付きの本文を返却する
+        condition: '`parametrize`: `body: A-1.html` の資料 / `external.path` が `.html` で `ok` の外部の資料'
+        mock: なし
+        expected: '`marked_bodies` の本文 / `external_docs` の `marked_body`'
 notes:
   単体テスト: 同じフォルダの `records.test.ts` に置く（knowledge の規約『フォルダ構成』）
   項目のファイルのパス: '`Item` に `file_path?: string`（項目を記録したファイルの絶対パス。記録の取得だけが持ち、配る書き出しの記録には無い）を加える（インターフェース定義『記録の取得』。#825）'
@@ -142,3 +213,41 @@ data_models:
       - name: suffix
         type: string
         description: 選んだ文字の直後の描いた文字（32 文字まで）
+  - name: ExternalDoc
+    title: 外部の文書の指定
+    container: frontend/src/shared/core/records.ts
+    usecase: 外部の資料を開く
+    role: DTO
+    summary: '資料の `external`（データ『ワークスペースの記録の形式』）。`Item.external?: ExternalDoc` として持つ。モックで持たせた `uncommittable`・`error` は除き、`ExternalDocState` へ移す'
+    properties:
+      - name: source
+        type: string
+        description: 配信元の ID
+      - name: ref
+        type: string
+        description: ブランチ
+      - name: path
+        type: string
+        description: 配信元の直下からの文書のパス
+  - name: ExternalDocState
+    title: 外部の資料の状態
+    container: frontend/src/shared/core/records.ts
+    usecase: 外部の資料を開く
+    role: DTO
+    summary: '記録の取得の応答の `external_docs` の 1 件（インターフェース定義『記録の取得』）。`MindmapData.external_docs?: Record<string, ExternalDocState>`（資料の ID → 状態。前のバージョンの配信と配る書き出しは持たない）として持つ'
+    properties:
+      - name: status
+        type: "'ok' | 'missing' | 'unreachable'"
+        description: 取得できた / 文書が無い / 配信元につながらない（モックの `ExternalDocError` はこれに置き換えて削除する）
+      - name: missing
+        type: "'source' | 'ref' | 'doc' | null"
+        description: '`missing` のときに無いもの'
+      - name: body
+        type: string | null
+        description: 本文の原文（`ok` のときだけ）
+      - name: marked_body
+        type: string | null
+        description: HTML の本文に原文の行のマーカーを追加したもの（`.html` の `ok` のときだけ）
+      - name: uncommittable
+        type: string | null
+        description: AI が直コミットで修正できない理由。修正できれば `null`

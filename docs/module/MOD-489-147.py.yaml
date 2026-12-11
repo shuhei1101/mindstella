@@ -349,13 +349,19 @@ functions:
         default: now_utc
         passing: injected
         description: 今の日時を返す関数
+      - name: external_body
+        type: Callable[[dict[str, Any]], str | None] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 外部の資料の本文を返却する関数（`check_location` に指定する）
     returns:
       type: tuple[ReviewComment, int]
       description: 溜めたコメントと、溜めた後の件数
     process: |-
       1. 入力を確かめる（`_parse_comment_input`）
       2. ワークスペースを読み（`load_workspace`）、`target` があれば項目を引く（`find_item`）
-      3. `loc` があれば今の項目に合うかを確かめる（`check_location`）
+      3. `loc` があれば今の項目に合うかを確かめる（`check_location`。`external_body` を指定する）
          - 合わなければ、その理由の `CommentConflictError` を送出する
       4. `choice` があれば案の選択を確かめる（`_check_choice`）
          - 理由が返れば、その理由の `CommentConflictError` を送出する
@@ -456,6 +462,12 @@ functions:
         condition: '`parametrize`: `published: false` の TH-2 に `{thread: TH-2, body: x}` / 公開済みの TH-1 を AI がクローズしその記録が `published: false` で `{thread: TH-1, body: x}`'
         mock: '`now`'
         expected: '`ThreadNotFoundError`、`comments.yaml` が無い / 溜めたコメントの `thread` が TH-1'
+      - name: test_add_comment_to_external
+        case: 正常
+        summary: 外部の資料へのコメントを配信元の本文で確認して溜める
+        condition: 外部の資料 A-1 へ、`external_body` が返却する本文にある `quote` の `loc` で溜める
+        mock: 本文を返却する `external_body`
+        expected: コメントが 1 件溜まり、ワークスペースの `docs.yaml` は変わらない
   - name: update_comment
     title: コメントを修正する
     kind: 関数
@@ -677,6 +689,12 @@ functions:
         default: now_utc
         passing: injected
         description: 今の日時を返す関数
+      - name: external_body
+        type: Callable[[dict[str, Any]], str | None] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 外部の資料の本文を返却する関数（`check_location` に指定する）
     returns:
       type: tuple[str, list[SentItem]]
       description: 送信した日時と、溜めた順の送信したコメント・スレッド・書き込み・検討事項の ID（`SentItem`）
@@ -684,7 +702,7 @@ functions:
       1. `ids` が 1 件以上の文字列の配列で重なりが無いかを確かめる（合わなければ `ids: {理由}` の `CommentInvalidError`）
       2. コメントを読み、無い ID があればその全てを持った `CommentNotFoundError` を送出する
       3. ワークスペースとスレッドを読み（`load_workspace`、`load_threads`）、渡したコメントを溜めた順に確かめる。同じ `comment` を持つ書き込みが既にあるコメントは確かめない（二重に送信しないため、追加せずに外すだけ）
-         - 新規スレッドの分は、向けた項目が無ければ `{target} がありません`、箇所が合わなければ `check_location` の理由を控える
+         - 新規スレッドの分は、向けた項目が無ければ `{target} がありません`、箇所が合わなければ `check_location`（`external_body` を指定する）の理由を控える
          - 返信の分は、返信先のスレッドを公開した範囲（`public_view`）で判定し、無いか `None` なら `スレッド {ID} がありません`、クローズなら `スレッド {ID} はクローズです` を控える（公開していない AI のクローズだけがあるスレッドはオープンとして扱う）
          - 案の選択の分は、向けた検討事項が無ければ `{target} がありません`、`_check_choice` に合わなければその理由を控える
          - 控えが 1 件でもあれば、全てを `stale` に持った `CommentConflictError` を送出する
@@ -822,6 +840,12 @@ functions:
         default: now_utc
         passing: injected
         description: 今の日時を返す関数
+      - name: external_body
+        type: Callable[[dict[str, Any]], str | None] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 外部の資料の本文を返却する関数（`check_location` に指定する）
     returns:
       type: tuple[str, SentPost]
       description: 送信した日時と、スレッド・書き込みの ID（`SentPost` の `comment` は `None`）

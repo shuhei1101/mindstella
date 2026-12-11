@@ -530,3 +530,9 @@ items:
     summary: プレビュー / mdmark-elements
   - page: MOD-737-2.py.yaml
     summary: サーバー / 移行 / loc_to_quote.py
+  - page: MOD-813-1.py.yaml
+    summary: サーバー / 外部の資料 / external_docs.py
+  - page: MOD-813-2.tsx.yaml
+    summary: "部品設計『外部の資料の札.tsx』の props・イベント・状態を持つ"
+  - page: MOD-813-3.tsx.yaml
+    summary: プレビュー / external-doc-info

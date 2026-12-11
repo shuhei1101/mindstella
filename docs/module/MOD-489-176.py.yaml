@@ -347,18 +347,24 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: ワークスペースの点検
     scope: public
-    summary: 点検して、問題の有無と問題の並びと警告の並びを返す（問題があってもツールのエラーにしない）。警告は `presets.preset_counts` が 0 のプリセットごとの `empty_preset`（インターフェース定義『ワークスペースの点検』）で、`ok` を変えない
+    summary: 点検し（外部の資料の点検を含む）、問題の有無と問題の並びと警告の並びを返す（問題があってもツールのエラーにしない）。警告は `presets.preset_counts` が 0 のプリセットごとの `empty_preset`（インターフェース定義『ワークスペースの点検』）で、`ok` を変えない
     args:
       - name: root
         type: Path
         required: true
         passing: positional
         description: '`workspace`（絶対パス）'
+      - name: port
+        type: int
+        required: false
+        default: DEFAULT_PORT
+        passing: keyword
+        description: project-index のポート（外部の資料の点検に使用する）
     returns:
       type: dict[str, Any]
       description: '`{ok, problems}`'
     process: |-
-      1. ワークスペースを読み、点検する（`load_workspace`、`check_workspace`）
+      1. ワークスペースを読み、点検する（`load_workspace`、`check_workspace`）。続けて、資料の `external` を持つ行を点検し、問題と警告をそれぞれの並びに追加する（『外部の資料』の `check_external(items, port=port, cwd=root)`。外部の資料が無ければ呼ばない）
       2. 前のバージョンの形式の問題（`is_legacy_problem`。`written_ids` は渡さないので、`decision_state` の問題は全て当たる）は、`detail` に続けて `（起動スクリプトでワークスペースを開き直すと今の形式に移せます）` を追加する
       3. 問題が無ければ `ok: true`、あれば `ok: false` を返す
     unit_tests:
@@ -386,6 +392,12 @@ functions:
         condition: 案を持たない未決定の D-1 を直接書いたワークスペース
         mock: なし
         expected: '`ok` が偽で、`kind: decision_state`・`file: .mindstella/decisions.yaml`・`key: items[0].options` の問題の `detail` が再オープンの案内を含む'
+      - name: test_run_check_with_external
+        case: 正常
+        summary: 外部の資料の問題と警告を含める
+        condition: 外部の資料を持つワークスペース。`check_external` が問題 1 件と警告 1 件を返却する
+        mock: '`check_external`'
+        expected: '`ok: false`。`problems` と `warnings` にそれぞれ含まれる'
   - name: run_export
     title: export の処理
     kind: 関数
@@ -1178,7 +1190,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/commands.py
     usecase: スレッドで話す
     scope: public
-    summary: スレッド 1 件を返し、返した未読の書き込みを既読にする。未読が無ければ鍵を取らない
+    summary: スレッド 1 件を返し（`target` が外部の資料なら `target_external` を付ける）、返した未読の書き込みを既読にする。未読が無ければ鍵を取らない
     side_effects: 未読を返したときだけ `threads.yaml` を置き換える
     args:
       - name: root
@@ -1201,13 +1213,20 @@ functions:
         required: true
         passing: keyword
         description: 書き換えの鍵とワークスペースのロックを取る文脈を返す関数
+      - name: port
+        type: int
+        required: false
+        default: DEFAULT_PORT
+        passing: keyword
+        description: project-index のポート（`target_external` の取得に使用する）
     returns:
       type: dict[str, Any]
-      description: '`{id, status, tags, summary, target, target_title, loc, posts, events}`'
+      description: '`{id, status, tags, summary, target, target_title, target_external, loc, posts, events}`'
     process: |-
       1. ワークスペースを確かめ、読む構造と未読の ID を作る（`require_workspace`、`view_thread`）。ワークスペース全体は読み込まない
       2. 未読の ID があれば、`lock()` の中で既読にする（`mark_read`）
-      3. 1 の読む構造を返す（`posts[].read` は読む前の値のまま）
+      3. `target` の資料が `external` を持てば、鍵の外で `target_external` を追加する（『外部の資料』の `external_target(ExternalRef.of(item), port=port, cwd=root)`）。それ以外は `target_external: None`
+      4. 1 の読む構造を返す（`posts[].read` は読む前の値のまま）
     exceptions:
       - name: WorkspaceNotFoundError
         condition: '`config.yaml` が無い'
@@ -1230,6 +1249,12 @@ functions:
         condition: '既読だけの TH-1。`parametrize`: `unread_only=True` / `False`'
         mock: '`lock`'
         expected: '`posts` が空 / 全件。どちらも `lock` が呼ばれず、`threads.yaml` の更新日時が呼ぶ前と同じ'
+      - name: test_run_thread_with_external_target
+        case: 正常
+        summary: 外部の資料へのスレッドに target_external を付ける
+        condition: '`parametrize`: 外部の資料 A-1 へのスレッド / ワークスペースの資料 A-2 へのスレッド'
+        mock: '`external_target`（外部の資料の値を返却する偽）'
+        expected: 順に `target_external` が偽の値 / `None`。A-2 では偽を呼ばない
   - name: run_new_thread
     title: new_thread の処理
     kind: 関数

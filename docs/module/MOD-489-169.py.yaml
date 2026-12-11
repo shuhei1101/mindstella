@@ -86,9 +86,21 @@ data_models:
         default: None
         description: '画面からの MindStella のセッションの状態と再起動の操作。`None` なら `GET /api/session` は `status: none`、`POST /api/session/restart` は 404'
       - name: session_revision
-        type: SessionRevision
-        default: SessionRevision()
-        description: '画面からの開き直しの回数（`field(default_factory=SessionRevision)`）。`event: session` のマーカーに混ぜ、`session.json` が変わらない開き直しでも通知する'
+        type: Revision
+        default: Revision()
+        description: '画面からの開き直しの回数（`field(default_factory=Revision)`）。`event: session` のマーカーに混ぜ、`session.json` が変わらない開き直しでも通知する'
+      - name: project_index_port
+        type: int
+        default: DEFAULT_PORT
+        description: project-index のポート（外部の資料の取得に使用する。『project_index.py』の `DEFAULT_PORT`）
+      - name: external_cache
+        type: ExternalResultCache
+        default: ExternalResultCache()
+        description: 外部の資料の取得の結果の保持（配信の台帳が持つ 1 つを全ての配信の文脈で共有する）
+      - name: external_revision
+        type: Revision
+        default: Revision()
+        description: 外部の資料のブランチが変わった回数（`field(default_factory=Revision)`）。書き換えの通知のマーカーに混ぜ、ワークスペースが変わらない外部の資料の変更でも通知する
   - name: Response
     title: 応答
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -171,7 +183,7 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを開く
     role: 長期保持のランタイム状態
-    summary: このプロセスが配っているワークスペースを絶対パスごとに 1 つ（配信の文脈）持ち、ワークスペースの ID でも引けるようにする。待ち受けは持たず、要求は常駐サーバーの経路（`PreviewEndpoint`）が受ける。作るときにツールと共有する書き換えの鍵を位置引数で、常駐サーバーのポートと外から見る設定をキーワード引数で受け取る（`PreviewRegistry(write_lock, port=port, external=ExternalAccess())`）。ワークスペースごとの Claude Code への入力の宛先も持つ。文字起こしのインターフェースもキーワード引数 `transcriber` で受け取る（既定は `None`）。入力の宛先の台帳は、入口が状態のフォルダとワークスペースの ID の引き方（`workspaces.workspace_id_of`）を渡して作った `InputTargets` を `input_targets` で受ける（無ければ空の台帳）。配っているワークスペースの保持した記録の応答を捨てる `discard_records(root)` を持ち、ツールが書き込んだ後に呼ばれる。変更の検知は `on_changed` に配信の文脈の `RecordsCache.discard` を、`project_index_port` に、入口が `PROJECT_INDEX_PORT`（無ければ『project_index.py』の `DEFAULT_PORT`）から求めてキーワード引数 `project_index_port` で渡したポートを指定して作る
+    summary: このプロセスが配っているワークスペースを絶対パスごとに 1 つ（配信の文脈）持ち、ワークスペースの ID でも引けるようにする。待ち受けは持たず、要求は常駐サーバーの経路（`PreviewEndpoint`）が受ける。作るときにツールと共有する書き換えの鍵を位置引数で、常駐サーバーのポートと外から見る設定をキーワード引数で受け取る（`PreviewRegistry(write_lock, port=port, external=ExternalAccess())`）。ワークスペースごとの Claude Code への入力の宛先も持つ。文字起こしのインターフェースもキーワード引数 `transcriber` で受け取る（既定は `None`）。入力の宛先の台帳は、入口が状態のフォルダとワークスペースの ID の引き方（`workspaces.workspace_id_of`）を渡して作った `InputTargets` を `input_targets` で受ける（無ければ空の台帳）。配っているワークスペースの保持した記録の応答を捨てる `discard_records(root)` を持ち、ツールが書き込んだ後に呼ばれる。変更の検知は `on_changed` に配信の文脈の `RecordsCache.discard` を、`project_index_port` に、入口が `PROJECT_INDEX_PORT`（無ければ『project_index.py』の `DEFAULT_PORT`）から求めてキーワード引数 `project_index_port` で渡したポートを指定して作る。外部の資料の取得の結果の保持（『外部の資料』の `ExternalResultCache`）を 1 つ持ち、立てる配信の文脈へ渡す
     kind: クラス
     properties:
       - name: _servers
@@ -218,6 +230,14 @@ classes:
         type: SessionAccess | None
         access: 内部 (_)
         description: 画面からのセッションの操作（キーワード引数 `sessions` で受け、立てる配信の文脈へ渡す。配信の文脈の `state_root` には `_state_root` を渡す）
+      - name: _external_cache
+        type: ExternalResultCache
+        access: 内部 (_)
+        description: 外部の資料の取得の結果の保持（立てる配信の文脈へ渡す）
+      - name: _project_index_port
+        type: int
+        access: 内部 (_)
+        description: project-index のポート（変更の検知と立てる配信の文脈へ渡す）
     methods:
       - name: remember_session
         title: 宛先を書き換える
@@ -434,6 +454,65 @@ classes:
             condition: '`external=ExternalAccess(stop_hook=(sys.executable, "-c", "raise SystemExit(2)"))` で作り 2 つ配ってから `stop_all`'
             mock: '`notify.notify_hook_failed`（受け取った引数を記録し、終了済みのスレッドを返す）'
             expected: '`stop_all` が戻った時点で `notify_hook_failed` が 2 回、`kind="stop"`・`reason="exit_code"`・`detail="2"` で呼ばれている'
+      - name: external_targets
+        title: 見回る外部の資料
+        kind: メソッド
+        summary: 配っているワークスペースの `docs.yaml` の外部の資料を、配信元・ブランチごとにまとめて返す（『外部の資料』の `ExternalWatcher` の見回る対象）
+        returns:
+          type: dict[tuple[str, str], list[Path]]
+          description: 配信元・ブランチ → それを指す外部の資料を持つワークスペース
+        process: |-
+          1. `_guard` の中で `_servers` のワークスペースを写す
+          2. ワークスペースごとに `docs.yaml` の `external` を持つ行を読み（『読み込みと書き込みと検証』の `read_kind_items`。読めなければ飛ばす）、配信元・ブランチごとにまとめる
+        unit_tests:
+          - name: test_external_targets
+            case: 正常
+            summary: 配っているワークスペースの外部の資料をブランチごとにまとめる
+            condition: W1 が ext/develop の資料 2 件、W2 が ext/develop と ext/main の資料を持ち、両方を配っている
+            mock: なし
+            expected: '`{(ext, develop): [W1, W2], (ext, main): [W2]}`'
+      - name: external_changed
+        title: 外部の資料の変更を反映する
+        kind: メソッド
+        summary: 外部の資料のブランチの先頭の commit が変わったときに `ExternalWatcher` から呼ばれ、そのブランチの取得の結果を捨て、そのブランチを指す資料を持つ配信の記録の応答を捨てて書き換えの通知を送信させる
+        args:
+          - name: source
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の ID
+          - name: ref
+            type: str
+            required: true
+            passing: positional
+            description: ブランチ
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. `_external_cache.discard_branch(source, ref)` を呼ぶ
+          2. `external_targets()` でそのブランチを指す資料を持つワークスペースを引き、その配信の文脈ごとに `records_cache.discard()` と `external_revision.bump()` を呼ぶ
+        unit_tests:
+          - name: test_external_changed
+            case: 正常
+            summary: そのブランチを指す配信だけを作り直させる
+            condition: W1 が ext/develop、W2 が ext/main の資料を持つ。`external_changed("ext", "develop")` を呼ぶ
+            mock: なし
+            expected: W1 の `external_revision.current()` が 1、W2 が 0。ext/develop の取得の結果が捨てられ、ext/main は残る
+      - name: discard_external
+        title: 外部の資料の結果を捨てる
+        kind: メソッド
+        summary: 外部の資料の登録・登録の解除の後にツールから呼ばれ、その文書の取得の結果を捨てる（記録の応答はツールの書き込みの後の `discard_records` が捨てる）
+        args:
+          - name: ref
+            type: ExternalRef
+            required: true
+            passing: positional
+            description: 外部の文書の指定
+        returns:
+          type: None
+          description: '-'
+        process: 1. `_external_cache.discard(ref)` を呼ぶ
   - name: SettingsHolder
     title: 最後に検査に通った設定
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -551,6 +630,7 @@ classes:
              - `POST {RELOAD_LOG_PATH}` の場合、`Content-Length` が `RELOAD_LOG_REQUEST_LIMIT` を超えれば本文を受信せずに 413 を返却し（`problem_response`）、それ以外は本文と `Content-Type`・`Origin` を `reload_log_response` へ指定する（`Content-Length` が無いときは本文を受信するほかの要求と同じく 400）
              - `POST /api/comments/send` の場合、`send_comments` が返した送信した日時と `SentItem` の並びを `{sent, items}`（`items` は `SentItem` の `asdict`）にし、鍵を外した後に `thread` を持つ件数と `decision` を持つ件数を Claude Code への入力（『ClaudeCodeへの入力』の `enter_or_restart(root, count, choices)`）に渡す
              - `PATCH /api/comments/{id}` の応答は書き換えたコメントの `{id, body, loc, choice}`、`DELETE /api/comments/{id}` は `delete_response` の応答にする（`choice` は `{key}` か `None`）
+             - コメントを溜める・送信する・すぐ送信する要求（`add_comment`・`send_comments`・`send_now`）には、`external_body=lambda item: external_body(ExternalRef.of(item), port=context.project_index_port, cwd=root, cache=context.external_cache)`（『外部の資料』）を指定する
              - 本文を読む処理は、`Content-Length` が無いか `MAX_REQUEST_BYTES` を超えれば読まずに 400 を返し、`await request.body()` で読む
              - それ以外のパスは 404 を返す
           4. 処理の関数を `run_in_threadpool` で呼び、返った `Response` を `starlette.responses.Response(content=body, status_code=status, media_type=content_type)` にして `Cache-Control: no-store` を付け、`Response.headers` を重ねて返却する。GET 以外の要求の後は `context.records_cache.discard()` を呼ぶ（`POST {RELOAD_LOG_PATH}` の後はワークスペースを書き換えないため呼ばない）
@@ -669,7 +749,7 @@ classes:
           type: starlette.responses.StreamingResponse
           description: 書き換えの通知
         process: |-
-          1. 別のスレッドで `stream_events` を動かし、書き出す片を `asyncio.Queue` へ渡す（`loop.call_soon_threadsafe`。書き換えのマーカーは `workspace_signature` の後ろに `|settings:{SettingsHolder.revision}` をつないだもの。`context.state_root` があれば、`session_signature` に状態のフォルダの `workspaces/{ID}/session.json` の更新日時（ナノ秒）と大きさ（無ければ `-`）の後ろに `|reopen:{context.session_revision.current()}` をつないだマーカーを返却する関数を指定する）
+          1. 別のスレッドで `stream_events` を動かし、書き出す片を `asyncio.Queue` へ渡す（`loop.call_soon_threadsafe`。書き換えのマーカーは `workspace_signature` の後ろに `|settings:{SettingsHolder.revision}|external:{context.external_revision.current()}` をつないだもの。`context.state_root` があれば、`session_signature` に状態のフォルダの `workspaces/{ID}/session.json` の更新日時（ナノ秒）と大きさ（無ければ `-`）の後ろに `|reopen:{context.session_revision.current()}` をつないだマーカーを返却する関数を指定する）
           2. 応答のイテレーターはキューの片を順に返す
           3. 画面が閉じた（`await request.is_disconnected()` が真、またはイテレーターが閉じられた）ら、切断の印を立てて終える。スレッドの書き出しは印を見て `BrokenPipeError` を送出し、`stream_events` を終える
         unit_tests:
@@ -772,12 +852,12 @@ classes:
         kind: メソッド
         container: plugins/mindstella/skills/mindmap/scripts/serve.py
         usecase: プレビューを開く
-        summary: 保持した応答があれば返し、無ければ `build` で記録を読んで本文・圧縮した本文・`ETag` を作り、保持して返す
+        summary: 保持した応答があれば返し、無ければ `build` で記録を読んで本文・圧縮した本文・`ETag` を作り、保持して返す。`build` が保持しないと返した応答は保持しない
         args:
           - name: build
-            type: Callable[[], dict[str, Any]]
+            type: Callable[[], tuple[dict[str, Any], bool]]
             required: true
-            description: 記録を読んで辞書にする関数
+            description: 記録を読んで辞書と、保持してよいかを返す関数
         returns:
           type: CachedRecords
           description: 本文・圧縮した本文・`ETag`
@@ -788,6 +868,12 @@ classes:
             condition: 2 回呼び、`discard()` の後にもう 1 回呼ぶ
             mock: 呼ばれた回数を数える `build`
             expected: '`build` が 1 回目と 3 回目の 2 回だけ呼ばれ、中身が同じなら `ETag` も同じ'
+          - name: test_records_cache_when_not_cacheable
+            case: 正常
+            summary: 保持しないと返した応答は保持しない
+            condition: '`build` が 1 回目 `(data, False)`、2 回目 `(data, True)` を返す。3 回呼ぶ'
+            mock: 呼ばれた回数を数える `build`
+            expected: '`build` が 1 回目と 2 回目の 2 回だけ呼ばれる'
       - name: discard
         title: 保持した応答を捨てる
         kind: メソッド
@@ -798,18 +884,18 @@ classes:
         returns:
           type: None
           description: なし
-  - name: SessionRevision
-    title: 画面からの開き直しの回数
+  - name: Revision
+    title: 変更の回数
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
-    usecase: ワークスペースを再度開いて削除する
+    usecase: 共通
     role: 長期保持のランタイム状態
-    summary: 1 つの配信が持つ、画面から開き直した回数。要求のスレッドが進め、書き換えの通知のスレッドが参照するため、触る間だけ鍵を取る
+    summary: 1 つの配信が持つ、変更の回数（画面から開き直した回数・外部の資料のブランチが変わった回数）。要求のスレッドが進め、書き換えの通知のスレッドが参照するため、触る間だけ鍵を取る
     kind: クラス
     properties:
       - name: _count
         type: int
         access: 内部 (_)
-        description: 開き直した回数（0 から）
+        description: 進めた回数（0 から）
       - name: _guard
         type: threading.Lock
         access: 内部 (_)
@@ -824,7 +910,7 @@ classes:
           description: '-'
         process: 1. `_guard` を取り、`_count` を 1 進める
         unit_tests:
-          - name: test_session_revision
+          - name: test_revision
             case: 正常
             summary: bump のたびに回数が進む
             condition: 作った直後と、`bump()` を 2 回呼んだ後に `current()` を呼ぶ
@@ -1149,7 +1235,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを開く
     scope: public
-    summary: 'ワークスペースの記録の JSON を返す。配信の文脈の `RecordsCache` に応答があればワークスペースを読まずにそれを使い、無ければ読んで作り直して保持する。要求の `If-None-Match` が `ETag` と弱い比較で一致すれば本文の無い 304、`Accept-Encoding` が `gzip` を含めば圧縮した本文を `Content-Encoding: gzip` で返し、`ETag`・`Cache-Control: no-cache`・`Vary: Accept-Encoding` を付ける。`config.yaml` が検査に通れば最後に通った設定を差し替え、通らなければ最後に通った設定で返す'
+    summary: 'ワークスペースの記録の JSON を返す。配信の文脈の `RecordsCache` に応答があればワークスペースを読まずにそれを使い、無ければ読んで作り直して保持する。要求の `If-None-Match` が `ETag` と弱い比較で一致すれば本文の無い 304、`Accept-Encoding` が `gzip` を含めば圧縮した本文を `Content-Encoding: gzip` で返し、`ETag`・`Cache-Control: no-cache`・`Vary: Accept-Encoding` を付ける。外部の資料の本文と状態を `external_docs` に持ち、`unreachable` を含む応答は保持しない（インターフェース定義『記録の取得』の制約「外部の資料の取得の結果の保持」）。`config.yaml` が検査に通れば最後に通った設定を差し替え、通らなければ最後に通った設定で返す'
     args:
       - name: context
         type: ServeContext
@@ -1183,8 +1269,9 @@ functions:
          - `WorkspaceNotFoundError` の場合、そのメッセージの 422 を返す
       2. `settings_problem` が `None` なら、読んだ `settings` を最後に検査に通った設定にする（`SettingsHolder.accept`）
       3. 種類ごとの項目に `history.yaml` の行のキーを追加する（『変更履歴』の `load_item_history`・`merge_item_history`。`bodies` のキーは項目の `body` の値）
-      4. `ensure_ascii=False` の JSON を本文にし、gzip で圧縮した本文と弱い `ETag` と一緒に保持する
-      5. `if_none_match` のどれかが `ETag` と弱い比較で一致すれば（`*` を含む）本文の無い 304、`accept_encoding` が `q=0` でない `gzip` を含めば圧縮した本文を `Content-Encoding: gzip` で、それ以外は圧縮しない本文を返却する
+      4. 外部の資料の本文と状態を `external_docs` に追加する（『外部の資料』の `resolve_external_docs`。`port` は `context.project_index_port`、`cache` は `context.external_cache`）。返った保持してよいかを `get_or_build` へ返す
+      5. `ensure_ascii=False` の JSON を本文にし、gzip で圧縮した本文と弱い `ETag` と一緒に保持する
+      6. `if_none_match` のどれかが `ETag` と弱い比較で一致すれば（`*` を含む）本文の無い 304、`accept_encoding` が `q=0` でない `gzip` を含めば圧縮した本文を `Content-Encoding: gzip` で、それ以外は圧縮しない本文を返却する
     unit_tests:
       - name: test_records_response
         case: 正常
@@ -1210,6 +1297,18 @@ functions:
         condition: '`display.visible_kinds: [decisions]` の設定で作った文脈。`config.yaml` を `[tasks]` にして 1 回、`[rainbow]` にして `records_cache.discard()` の後に 1 回呼ぶ'
         mock: なし
         expected: '1 回目は 200 で `settings.display.visible_kinds` が `[tasks]`、`settings_problem` が `null`。控えが `[tasks]` になる。2 回目は 200 で `[tasks]` のまま、`settings_problem` に `config.yaml: display.visible_kinds` で始まる行'
+      - name: test_records_response_with_external
+        case: 正常
+        summary: 外部の資料の結果を保持して使い回す
+        condition: 外部の資料 A-1 を持つワークスペース。1 回目の後に `records_cache.discard()` を呼び、`fetch_external` を `unreachable` を返す偽に替えて 2 回目を呼ぶ
+        mock: '`fetch_external`'
+        expected: どちらも 200 で `external_docs.A-1.status` が `ok`・同じ本文。`fetch_external` は 1 回目だけ呼ばれる
+      - name: test_records_response_when_external_unreachable
+        case: 正常
+        summary: unreachable を含む応答は保持しない
+        condition: 外部の資料 A-1 を持つワークスペース。`fetch_external` が 1 回目 `unreachable`、2 回目 `ok` を返す。ワークスペースを書き換えずに 2 回呼ぶ
+        mock: '`fetch_external`'
+        expected: 1 回目は `external_docs.A-1.status` が `unreachable`、2 回目は `ok`。`ETag` が違う
   - name: workspace_signature
     title: 書き換えのマーカー
     kind: 関数
@@ -1577,7 +1676,7 @@ functions:
       2. `config.yaml` を検査する（`check_settings`。書き換えの鍵は取らない）
          - `WorkspaceNotFoundError` の場合、422 を返す（`error_response`）
          - 問題がある場合、問題ごとの `config.yaml: {キーのパス}: {理由}` を改行でつないだ `detail` の 422 を返す（最後に通った設定はそのまま）
-      3. 読んだ設定に差し替えて回数を進め（`SettingsHolder.reload`。書き換えのマーカーが変わり、書き換えの通知が届く）、200 で `{settings}` を返す
+      3. 読んだ設定に差し替えて回数を進め（`SettingsHolder.reload`。書き換えのマーカーが変わり、書き換えの通知が届く）、外部の資料の取得の結果を全て捨て（`context.external_cache.clear()`）、200 で `{settings}` を返す
     unit_tests:
       - name: test_reload_response
         case: 正常
@@ -1585,6 +1684,12 @@ functions:
         condition: '`display.visible_kinds: [decisions]` の設定で作った文脈。`parametrize`: `config.yaml` を `[tasks]` にして `Origin` 無し / `[rainbow]` にして `Origin` 無し / `[tasks]` にして `Origin: https://attacker.example`'
         mock: なし
         expected: '200 で `settings.display.visible_kinds` が `[tasks]`、控えが `[tasks]` で `revision` が 1 / 422 で `detail` に `config.yaml: display.visible_kinds`、控えが `[decisions]` で `revision` が 0 / 403 で控えが `[decisions]`。どれも `config.yaml` を書き換えていない'
+      - name: test_reload_response_clears_external
+        case: 正常
+        summary: 設定の再読み込みで外部の資料の結果を捨てる
+        condition: '`external_cache` に結果を 1 つ持つ文脈で、通る `config.yaml` のまま呼ぶ'
+        mock: なし
+        expected: 200 で `external_cache` が空
   - name: host_part
     title: ホスト名の部分
     kind: 関数

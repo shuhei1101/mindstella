@@ -151,12 +151,19 @@ functions:
         required: true
         passing: positional
         description: 箇所
+      - name: external_body
+        type: Callable[[dict[str, Any]], str | None] | None
+        required: false
+        default: None
+        passing: keyword
+        description: 外部の資料の本文を返却する関数（配信が『外部の資料』の `external_body` にポート・ワークスペース・結果の保持を指定して作る）
     returns:
       type: str | None
       description: 合えば `None`、合わなければ日本語の理由
     process: |-
       1. `body` の場合
          - 項目の `body` の本文を読む（`read_body`。無ければ `{ID} は本文を持ちません` を返す）
+         - 項目が `external` を持つ場合、`read_body` の代わりに `external_body(item)` の本文を使用し、形式は `external.path` の拡張子（`.html` なら `html`、それ以外は `markdown`）で決める。`external_body` が `None` か、返却した本文が `None` なら `{ID} の本文を配信元から取得できません` を返却する（インターフェース定義『コメントの追加』の制約「外部の資料」）
          - 形式（`body_format`）が `markdown` なら本文の全体を元の文にする（`normalize_source`）。`html` なら本文の全体の、コードの中を除いた描いた文（`text_of_lines` の 1 行目から最後の行まで、`exclude_code=True`）を元の文にする（`normalize_selected`）
       2. `value` の場合
          - キーのパスで値を引く（`value_at`。無ければ `{ID} にキー {key} がありません` を返す）
@@ -184,6 +191,12 @@ functions:
         condition: '`body: A-1.html` で 1・2 行目が `<style>p { color: red }</style>` とコメント、4 行目が `<p>言い<b>換え</b>たい文</p>`、5 行目が `<p>値は <code>timeout</code> で決まる</p>` の資料。`parametrize`: `quote` が「言い換えたい文」 / `quote` が「color」 / `quote` が「timeout」 / `quote` が「で決まる」で `prefix` がコードを数えない `値は  `（ほかの `prefix`・`suffix` はどれも空） / `quote` が「書き直した文」'
         expected: 順に `None` / 空でない文字列 / 空でない文字列（`本文` を含む） / `None` / 空でない文字列（`本文` を含む）
         mock: なし
+      - name: test_check_location_when_external
+        case: 正常
+        summary: 外部の資料は配信元の本文と照らす
+        condition: '`external.path` が `docs/a.md` の資料。`parametrize`: `external_body` が「言い換えたい文」を含む本文を返却し `quote` が「言い換えたい文」 / 同じ本文で `quote` が「書き直した文」 / `external_body` が `None` を返却する / `external_body` を指定しない'
+        mock: 本文を返却する関数
+        expected: 順に `None` / 空でない文字列（`本文` を含む） / 空でない文字列（`配信元から取得できません` を含む） / 同じく `配信元から取得できません` を含む
   - name: value_at
     title: キーのパスの値
     kind: 関数

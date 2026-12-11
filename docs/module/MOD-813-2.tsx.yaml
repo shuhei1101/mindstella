@@ -1,0 +1,23 @@
+title: プレビュー / external-doc-badge
+lead: 部品設計『外部の資料の札.tsx』の props・イベント・状態を持つ。
+components:
+  - name: ExternalDocBadge
+    title: 外部の資料の札
+    kind: コンポーネント
+    usecase: 外部の資料を開く
+    summary: 部品設計『外部の資料の札.tsx』の props・イベント・状態を持つ。「外部」の文字と `{配信元} / {ブランチ}` を並べ、`wrap` が偽なら省略記号で切って `title` に全文を出し、真なら折り返して全文を出す。配信元・ブランチの文字は `externalSourceText` で作る
+    refs:
+      - CMP-813-1#
+    container: frontend/src/shared/components/external-doc-badge.tsx
+    unit_tests:
+      - name: test_external_doc_badge
+        case: 正常
+        summary: 外部の文字と配信元・ブランチを出す
+        condition: '`external` が `{source: ext, ref: develop, path: docs/a.md}`。`parametrize`: `wrap` を指定しない / `wrap`'
+        mock: なし
+        expected: '「外部」と「ext / develop」があり、`title` が「外部の資料: ext / develop / docs/a.md」。配信元・ブランチの要素が順に `truncate` / `wrap-anywhere` を持つ'
+notes:
+  単体テスト: 同じフォルダの `external-doc-badge.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  再利用と新規作成の判定: 部品『本文の形式の札』・『取り下げの札』を広げずに新規作成する（部品設計『外部の資料の札』の判断。意味が違い、種類を切り替える引数が増えるため）
+visibility: internal
+id: MOD-813-2
