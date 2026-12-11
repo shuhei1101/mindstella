@@ -27,7 +27,7 @@ from typing import Any
 
 import pytest
 import yaml
-from workspace_fixtures import LISTEN_HOST, PORT_ENV, REPO_ROOT, McpServer, free_port
+from workspace_fixtures import LISTEN_HOST, PORT_ENV, REPO_ROOT, McpServer, free_port, unreachable_port
 
 # 常駐サーバーのスクリプトのフォルダ
 SCRIPTS_DIR = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts"
@@ -735,7 +735,7 @@ def start():
         elif key == "StandardOutput":
             log = value.split(":", 1)[1]
     env.setdefault("PATH", "/usr/bin:/bin")
-    env.setdefault("PROJECT_INDEX_PORT", "1")
+    env.setdefault("PROJECT_INDEX_PORT", {project_index_port!r})
     env["HOME"] = os.environ["HOME"]
     os.makedirs(os.path.dirname(log), exist_ok=True)
     process = subprocess.Popen(command, env=env, stdin=subprocess.DEVNULL, stdout=open(log, "ab"), stderr=subprocess.STDOUT, start_new_session=True, cwd=os.environ["HOME"])
@@ -799,9 +799,17 @@ def fake_systemctl(tmp_path: Path) -> Iterator[FakeSystemctl]:
     record_dir = tmp_path / "systemctl-records"
     record_dir.mkdir()
     python = shutil.which("python3", path=SYSTEM_PATH) or sys.executable
-    _write_script(
-        bin_dir / "systemctl", FAKE_SYSTEMCTL.format(python=python, record=str(record_dir), watchdog=str(WATCHDOG_SCRIPT), pytest_pid=os.getpid())
-    )
-    fake = FakeSystemctl(bin_dir=bin_dir, record_dir=record_dir)
-    yield fake
-    fake.stop()
+    with unreachable_port() as project_index_port:
+        _write_script(
+            bin_dir / "systemctl",
+            FAKE_SYSTEMCTL.format(
+                python=python,
+                record=str(record_dir),
+                watchdog=str(WATCHDOG_SCRIPT),
+                pytest_pid=os.getpid(),
+                project_index_port=project_index_port,
+            ),
+        )
+        fake = FakeSystemctl(bin_dir=bin_dir, record_dir=record_dir)
+        yield fake
+        fake.stop()

@@ -6,6 +6,7 @@ fixture は `tests/conftest.py` が読み込み、`tests/` の下の全てのテ
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import itertools
 import copy
@@ -45,10 +46,8 @@ SERVER_SCRIPT = (
 # 子プロセス 1 回を待つ上限秒数
 COMMAND_TIMEOUT_SEC = 120
 
-# 常駐サーバーが project-index を呼ぶポートを読み込む環境変数と、待ち受けるプロセスの無いポート
-# （起動時の照合が利用者の端末の project-index を呼んで、配信元の行を書き換えないようにする）
+# 常駐サーバーが project-index を呼ぶポートを読み込む環境変数
 PROJECT_INDEX_PORT_ENV = "PROJECT_INDEX_PORT"
-UNREACHABLE_PROJECT_INDEX_PORT = "1"
 
 # 常駐サーバーが待ち受けるホストと、待ち受けのポートを読み込む環境変数の名前
 LISTEN_HOST = "127.0.0.1"
@@ -192,6 +191,18 @@ def free_port() -> int:
                 continue
         return port
     raise AssertionError(f"{start} からの {TEST_PORTS_PER_WORKER} 個のポートに空きが無い")
+
+
+@contextlib.contextmanager
+def unreachable_port() -> Iterator[str]:
+    """待ち受けるプロセスの無い `127.0.0.1` のポートを返却し、抜けるまでその番号を押さえる。
+
+    bind だけして listen しないソケットを持ち続けるため、接続は即座に拒否され、ほかのテストがその番号で待ち受けることも無い。
+    `1` は端末によって拒否されずに待たされる。
+    """
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as holder:
+        holder.bind((LISTEN_HOST, 0))
+        yield str(holder.getsockname()[1])
 
 
 def is_listening(port: int) -> bool:
@@ -474,57 +485,59 @@ class McpServer:
 @pytest.fixture
 def start_server(tmp_path: Path) -> Iterator[StartServer]:
     """常駐サーバーを空きポートで子プロセスとして起動する関数を返却し、テストの後で全て止める。"""
-    # 子プロセスの入出力を UTF-8 に統一する（既定の文字コードに左右されないため）
-    base_env = {
-        **os.environ,
-        "PYTHONUTF8": "1",
-        MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
-        PROJECT_INDEX_PORT_ENV: UNREACHABLE_PROJECT_INDEX_PORT,
-    }
-    started: list[McpServer] = []
-
-    def _start(
-        *,
-        python: str = sys.executable,
-        extra_env: dict[str, str] | None = None,
-        cwd: Path | None = None,
-        script: Path = SERVER_SCRIPT,
-    ) -> McpServer:
-        """常駐サーバーを起動してクライアントをつなぐ。cwd は常駐サーバーの作業フォルダ。"""
-        # 状態のフォルダはテストごとの一時フォルダにし、利用者の状態に触れない
-        # 状態のフォルダと MindStella の設定のフォルダはテストごとの一時フォルダにし、利用者の状態と設定に触れない
-        env = {
-            **base_env,
-            STATE_HOME_ENV: str(tmp_path / "state"),
-            CONFIG_HOME_ENV: str(tmp_path / "config-home"),
-            **(extra_env or {}),
+    with unreachable_port() as project_index_port:
+        # 子プロセスの入出力を UTF-8 に統一する（既定の文字コードに左右されないため）
+        base_env = {
+            **os.environ,
+            "PYTHONUTF8": "1",
+            MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
+            PROJECT_INDEX_PORT_ENV: project_index_port,
         }
-        server = McpServer(python=python, env=env, cwd=cwd or tmp_path, script=script)
-        started.append(server)
-        return server
+        started: list[McpServer] = []
 
-    yield _start
-    for server in started:
-        server.stop()
+        def _start(
+            *,
+            python: str = sys.executable,
+            extra_env: dict[str, str] | None = None,
+            cwd: Path | None = None,
+            script: Path = SERVER_SCRIPT,
+        ) -> McpServer:
+            """常駐サーバーを起動してクライアントをつなぐ。cwd は常駐サーバーの作業フォルダ。"""
+            # 状態のフォルダはテストごとの一時フォルダにし、利用者の状態に触れない
+            # 状態のフォルダと MindStella の設定のフォルダはテストごとの一時フォルダにし、利用者の状態と設定に触れない
+            env = {
+                **base_env,
+                STATE_HOME_ENV: str(tmp_path / "state"),
+                CONFIG_HOME_ENV: str(tmp_path / "config-home"),
+                **(extra_env or {}),
+            }
+            server = McpServer(python=python, env=env, cwd=cwd or tmp_path, script=script)
+            started.append(server)
+            return server
+
+        yield _start
+        for server in started:
+            server.stop()
 
 
 @pytest.fixture(scope="module")
 def mcp_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[McpServer]:
     """テストのファイルごとに常駐サーバーを 1 つ起動して返却する（配信ごとの変更の検知が積み上がらないようにする）。"""
-    server = McpServer(
-        python=sys.executable,
-        env={
-            **os.environ,
-            "PYTHONUTF8": "1",
-            STATE_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-state")),
-            CONFIG_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-config-home")),
-            MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
-            PROJECT_INDEX_PORT_ENV: UNREACHABLE_PROJECT_INDEX_PORT,
-        },
-        cwd=tmp_path_factory.mktemp("mcp-server-cwd"),
-    )
-    yield server
-    server.stop()
+    with unreachable_port() as project_index_port:
+        server = McpServer(
+            python=sys.executable,
+            env={
+                **os.environ,
+                "PYTHONUTF8": "1",
+                STATE_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-state")),
+                CONFIG_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-config-home")),
+                MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
+                PROJECT_INDEX_PORT_ENV: project_index_port,
+            },
+            cwd=tmp_path_factory.mktemp("mcp-server-cwd"),
+        )
+        yield server
+        server.stop()
 
 
 @pytest.fixture

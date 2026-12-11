@@ -4799,3 +4799,21 @@ files:
   tags:
   - topic:pr
   - pr:843
+- path: 845/README.md
+  name: 'PR #845 目次と概要'
+  description: 'PR #845「結合テストのつながらない project-index のポートを、待ち受けないまま押さえた空きポートにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:845
+- path: 845/サーバー.mark.md
+  name: 'PR #845 サーバーの計画書'
+  description: 'PR #845「結合テストのつながらない project-index のポートを、待ち受けないまま押さえた空きポートにする」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:845
+- path: 845/要件.mark.md
+  name: 'PR #845 要件と変更箇所の由来'
+  description: 'PR #845「結合テストのつながらない project-index のポートを、待ち受けないまま押さえた空きポートにする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:845

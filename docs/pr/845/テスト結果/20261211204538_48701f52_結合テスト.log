@@ -1,0 +1,68 @@
+# 結合テスト（TL-3。実行範囲の表の範囲）
+# commit: 48701f52
+# Python: requirements-dev.txt と同じ版を入れた仮想環境（~/.venvs/mindstella-dev）を PATH の先頭に置いて実行した（WSL2 の端末。127.0.0.1:1 への接続が待たされる端末）
+$ PATH=$HOME/.venvs/mindstella-dev/bin:$PATH pytest -v tests/integration/server/test_mcp_server.py tests/integration/server/test_startup_reconcile.py tests/integration/server/test_ensure_server.py tests/integration/server/test_launch.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/.venvs/mindstella-dev/bin/python3.12
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/test-server-unreachable-project-index-port
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 53 items
+
+tests/integration/server/test_mcp_server.py::test_normal PASSED          [  1%]
+tests/integration/server/test_mcp_server.py::test_normal_when_tool_fails PASSED [  3%]
+tests/integration/server/test_mcp_server.py::test_normal_when_argument_missing PASSED [  5%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_with_session PASSED [  7%]
+tests/integration/server/test_mcp_server.py::test_normal_when_relative_path_without_session PASSED [  9%]
+tests/integration/server/test_mcp_server.py::test_normal_when_two_processes_write PASSED [ 11%]
+tests/integration/server/test_mcp_server.py::test_normal_when_sigterm PASSED [ 13%]
+tests/integration/server/test_mcp_server.py::test_normal_when_client_disconnects PASSED [ 15%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_in_use PASSED [ 16%]
+tests/integration/server/test_mcp_server.py::test_error_when_port_invalid PASSED [ 18%]
+tests/integration/server/test_startup_reconcile.py::test_normal PASSED   [ 20%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_ids_missing PASSED [ 22%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_plugin_updated PASSED [ 24%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_agent_flows_missing PASSED [ 26%]
+tests/integration/server/test_startup_reconcile.py::test_error_when_project_index_down PASSED [ 28%]
+tests/integration/server/test_startup_reconcile.py::test_error_when_ids_unreadable PASSED [ 30%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_session_rules_missing PASSED [ 32%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_session_rules_exist PASSED [ 33%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_isolated PASSED [ 35%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_isolated_with_ids PASSED [ 37%]
+tests/integration/server/test_ensure_server.py::test_normal PASSED       [ 39%]
+tests/integration/server/test_ensure_server.py::test_normal_when_running PASSED [ 41%]
+tests/integration/server/test_ensure_server.py::test_normal_when_outdated PASSED [ 43%]
+tests/integration/server/test_ensure_server.py::test_normal_when_called_by_launcher PASSED [ 45%]
+tests/integration/server/test_ensure_server.py::test_normal_when_restarted PASSED [ 47%]
+tests/integration/server/test_ensure_server.py::test_error_when_port_in_use PASSED [ 49%]
+tests/integration/server/test_ensure_server.py::test_error_when_dependency_missing PASSED [ 50%]
+tests/integration/server/test_ensure_server.py::test_error_when_systemd_unavailable PASSED [ 52%]
+tests/integration/server/test_ensure_server.py::test_normal_when_checked PASSED [ 54%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_not_running PASSED [ 56%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_port_in_use PASSED [ 58%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_outdated PASSED [ 60%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_not_contained PASSED [ 62%]
+tests/integration/server/test_ensure_server.py::test_error_when_checked_commit_unresolved PASSED [ 64%]
+tests/integration/server/test_launch.py::test_normal PASSED              [ 66%]
+tests/integration/server/test_launch.py::test_normal_when_plugin_upgraded PASSED [ 67%]
+tests/integration/server/test_launch.py::test_normal_when_session_exists PASSED [ 69%]
+tests/integration/server/test_launch.py::test_normal_when_options_given PASSED [ 71%]
+tests/integration/server/test_launch.py::test_normal_when_server_status PASSED [ 73%]
+tests/integration/server/test_launch.py::test_normal_when_server_restart PASSED [ 75%]
+tests/integration/server/test_launch.py::test_error_when_dependency_missing PASSED [ 77%]
+tests/integration/server/test_launch.py::test_error_when_tmux_missing PASSED [ 79%]
+tests/integration/server/test_launch.py::test_error_when_claude_missing PASSED [ 81%]
+tests/integration/server/test_launch.py::test_error_when_plugin_not_installed PASSED [ 83%]
+tests/integration/server/test_launch.py::test_error_when_folder_missing PASSED [ 84%]
+tests/integration/server/test_launch.py::test_normal_when_external_settings PASSED [ 86%]
+tests/integration/server/test_launch.py::test_normal_when_server_outdated PASSED [ 88%]
+tests/integration/server/test_launch.py::test_error_when_server_start_fails PASSED [ 90%]
+tests/integration/server/test_launch.py::test_normal_when_another_account PASSED [ 92%]
+tests/integration/server/test_launch.py::test_error_when_workspace_rejected PASSED [ 94%]
+tests/integration/server/test_launch.py::test_error_when_session_not_created PASSED [ 96%]
+tests/integration/server/test_launch.py::test_normal_when_server_check PASSED [ 98%]
+tests/integration/server/test_launch.py::test_error_when_server_check_failed PASSED [100%]
+
+======================== 53 passed in 72.66s (0:01:12) =========================
+exit=0
