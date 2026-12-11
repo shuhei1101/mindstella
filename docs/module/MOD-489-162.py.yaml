@@ -442,3 +442,9 @@ functions:
 visibility: internal
 notes:
   ローカルルールへ向けたスレッド: '`_check_thread_targets` は `target` が `LOCAL_RULE_TARGET`（モジュール構成『local_rule.py』）のスレッドを確認せず、`broken_ref` にしない（インターフェース定義『ワークスペースの点検』）。単体テスト `test_check_workspace_when_local_rule_thread`（取り込み待ちの `target: local-rule` のスレッドを持つ。問題が空）を追加する'
+  取り込みのマーカーのパス: '関数 `include_marker_paths(markdown: str) -> list[str]`（公開）を加える。コードの外部の行から `<!-- include: {JSON} -->` を探し、JSON の `path` が文字列のマーカーだけを、`#` 以降を除いて記載した順に重なりを除いて返却する（JSON として読めないマーカーは飛ばす。『includes』の `collectIncludeKeys` と同じ規則）。コードの外部の行を取り出すループは `embedded_paths` から内部関数 `_lines_outside_code(markdown: str) -> Iterator[str]`（フェンス・字下げのコードの行・空行を飛ばし、行内のコードを除いた行を返却する）へ切り出し、`embedded_paths` と `include_marker_paths` が使用する（#830）。単体テスト `test_include_marker_paths`（全体・見出し・行の範囲のマーカーと、同じパスを 2 回。`../files/prompt.txt`・`parts/a.mark.md` の 2 件）と `test_include_marker_paths_when_code`（フェンス・字下げ・行内のコードの中のマーカーと `<!-- include: {path} -->`。空）を追加する'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `include_marker_paths` | include・取り込み・マーカー | なし（取り込みのマーカーを読み込むのは『includes』の `collectIncludeKeys` だけで、TypeScript） | 別途新規作成する。規則は `collectIncludeKeys` とそろえる |
+    | `_lines_outside_code` | fence・コードブロック・字下げ | このファイルの `embedded_paths` のループ・locations.py・glossary_tables.py の同じ型のループ | 既存を広げる。`embedded_paths` のループを切り出して 2 つの関数で共有する。ほかの 2 ファイルは行の位置も使用するため、今回は変えない |

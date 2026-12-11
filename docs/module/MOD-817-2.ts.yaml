@@ -232,5 +232,6 @@ notes:
     | 内部の `normalizePath`・`folderOf`・`insideWorkspace`（パスの正規化・フォルダ・外部の判定）と `markerPath`・`linesOutsideCode`（マーカーの JSON の `path`・コードの外部の行） | normalize・dirname・fence・コードブロック | body-links.ts の `withHardBreaks`（フェンスの中を飛ばして行を書き換える）・mdmark の `normalizePath`（公開していない） | 別途新規作成する。`withHardBreaks` は行を書き換えて返却する処理で、コードの外部の行だけを取り出せない。外して共通化すると分岐用の引数が増える |
     | `fetchWorkspaceText` | fetch・text・workspacePath | `workspacePath`（配信のパスの頭） | 既存を使用する。URL の頭は `workspacePath` で作る |
   単体テスト: 同じフォルダの `includes.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  配る書き出しの取り込み先: '`fetchWorkspaceText` は、`isEmbedded()`（『embedded』）が真のときは要求せずに `embeddedIncludeText(path)` を返却する（#830）。単体テスト `test_fetch_workspace_text_when_embedded`（埋め込みの記録に `include_texts` の `docs/資料.md` を持つ。本文を返却し、`fetch` を呼ばない）を追加する'
 visibility: internal
 id: MOD-817-2
