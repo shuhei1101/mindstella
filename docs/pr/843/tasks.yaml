@@ -35,7 +35,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T10:12:13.379878+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T10:21:34.978380+00:00'
   - process: モック作成
     status: skipped
     reason: 画面を変えない
