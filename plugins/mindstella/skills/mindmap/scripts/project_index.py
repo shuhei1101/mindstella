@@ -33,12 +33,10 @@ COMMIT_CHECK_MESSAGE = "mindstella: check"
 # 文書の取得・一覧の 404 の `missing` のうち、DocMissingError にするもの
 MISSING_KINDS = frozenset({"source", "ref", "doc"})
 
-# project-index への 1 回の HTTP を打ち切る秒数（配信元を再読み込みしてから返却するので、再読み込みの時間を見込む）
-REQUEST_TIMEOUT_SEC = 10.0
-
-# project-index の write_docs 1 回を打ち切る秒数。配信元の行の追加・削除の直後の初回の write_docs は project-index が
-# 配信元を再読み込みし終えるまで返らない（実測 5.0〜32.1 秒・8 回、以降は 0.3〜1.5 秒）。最大の 32.1 秒に余裕 50% を足して切り上げた
-WRITE_TIMEOUT_SEC = 60.0
+# project-index への 1 回の呼び出し（HTTP・MCP）を打ち切る秒数。project-index は配信元のワークツリーを再度読み込む間
+# （配信元の行の追加・削除の後・直コミットの後）、読み取りも書き込みも読み込み終えるまで応答を返却しない（実測は読み取り 23.9 秒・
+# 書き込み 32.1 秒）。project-index の文書の MCP の応答の上限 48 秒に余裕 25% を追加し、project-index より先に打ち切らない
+REQUEST_TIMEOUT_SEC = 60.0
 
 # 端末の設定の配信元の行の API
 SOURCES_PATH = "/settings/sources"
@@ -471,9 +469,7 @@ def _call_tool(port: int, name: str, arguments: dict[str, Any]) -> CallToolResul
             return await session.call_tool(name, arguments)
 
     try:
-        # 書き込み: 配信元の再読み込みを待つため長く打ち切る
-        timeout = WRITE_TIMEOUT_SEC if name == "write_docs" else REQUEST_TIMEOUT_SEC
-        return asyncio.run(asyncio.wait_for(call(), timeout=timeout))
+        return asyncio.run(asyncio.wait_for(call(), timeout=REQUEST_TIMEOUT_SEC))
     except (OSError, TimeoutError, ExceptionGroup) as error:
         # つながらない・打ち切った
         logger.warning(

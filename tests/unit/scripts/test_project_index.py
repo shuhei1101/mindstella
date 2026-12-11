@@ -562,31 +562,6 @@ def test_call_tool_when_unreachable() -> None:
     assert raised.value.status is None
 
 
-@pytest.mark.parametrize(
-    ("name", "expected"),
-    [
-        pytest.param("write_docs", project_index.WRITE_TIMEOUT_SEC, id="write_docs"),
-        pytest.param("search_docs", project_index.REQUEST_TIMEOUT_SEC, id="search_docs"),
-    ],
-)
-def test_call_tool_timeout(name: str, expected: float, monkeypatch: pytest.MonkeyPatch) -> None:
-    """write_docs だけ配信元の再読み込みを待つ WRITE_TIMEOUT_SEC で打ち切り、ほかは REQUEST_TIMEOUT_SEC で打ち切る（正常系）。"""
-    # 準備
-    timeouts: list[float] = []
-
-    def wait_for(awaitable: Any, timeout: float) -> Any:
-        timeouts.append(timeout)
-        awaitable.close()
-        raise TimeoutError
-
-    monkeypatch.setattr(project_index.asyncio, "wait_for", wait_for)
-    # 実行
-    with pytest.raises(ProjectIndexError):
-        project_index._call_tool(_unused_port(), name, {})
-    # 検証
-    assert timeouts == [expected]
-
-
 def test_get_doc(fake_pi: Callable[..., FakeProjectIndex]) -> None:
     """ブランチを付けて文書を取得する（正常系）。"""
     # 準備
