@@ -1,0 +1,27 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 検証のために一時の状態のフォルダで起動した常駐サーバーは、ID の一覧を配信元の行から作り直さず、本物のワークスペースを配り始めない
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 普段の起動・停止と、反映作業の疎通確認の流れは変わらないが、起動の処理を変えるため回帰を確認する
+    depends_on: []
+docs:
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: 一覧の作り直しと配り始めを止める指定（環境変数）を追加する
+    status: todo
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 常駐サーバーの起動の説明に、止める指定で起動したときの動きを追記する
+    status: todo
+scope_out:
+  - item: '#841 常駐サーバーの project-index への打ち切りの修正'
+    reason: '作業 PR #837（squash commit 7fafef0e）で develop の project_index.py の REQUEST_TIMEOUT_SEC が 60 秒になり、導出の元（project-index の文書の MCP の応答の上限 48 秒 + 余裕 25%、実測の読み取り 23.9 秒・書き込み 32.1 秒）を値と並べ、IF-605-1・IF-540-2・IF-813-1 も 60 秒に合わせ、単体テスト test_get_settings_when_timeout_given が打ち切りを確認している。#841 の終了の条件を満たしているため、束から除外する'
+    plan: none
+  - item: project-index の配信元の再読み込みそのものの遅さ
+    reason: '#841 の対応の案の 2 つ目。mindstella 側は 60 秒の打ち切りで失敗しなくなり、project-index 側の再読み込みの時間を短くする要望は束の子の終了の条件に無い'
+    plan: none

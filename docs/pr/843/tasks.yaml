@@ -1,0 +1,86 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する起動時の照合には設計書（IF-605-1・MOD-605-1・SC-605-1）があり、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: 環境変数の分岐の追加だけで、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 複数の UC をまたぐ流れは変わらない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変えない（判定フローチャート『モック要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+  - process: モック作成
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 状態のフォルダの形式（ER-531-1）は変えない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: MCP のツール・エージェントは変えない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しは変えない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変えない（判定フローチャート『画面設計要否』で作らない）
+    updated_by: planner
+    updated_at: '2026-12-11T10:12:13.379878+00:00'
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+    note: '#839: AI Monitor へテンプレート『PRドキュメント/反映作業スクリプト』の `## 疎通確認` の決まりを起票する（#840 の隔てる指定の名前を設計で決定した後）。設定『サーバー』（CFG-489-1）・公開ドキュメントのコマンド・設定のページへ隔てる指定を追記する'
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo
