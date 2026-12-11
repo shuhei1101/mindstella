@@ -9,7 +9,7 @@ from collections.abc import Mapping
 import difflib
 import json
 from pathlib import Path
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict, cast
 
 import yaml
 from errors import ItemNotFoundError, SchemaMismatchError
@@ -25,6 +25,7 @@ from store import (
     is_dict,
     load_yaml_text,
     read_body,
+    schema_errors,
 )
 from record_types import Item, Settings
 
@@ -212,7 +213,7 @@ def load_changes(root: Path) -> Changes:
 def _read_changes_file(path: Path) -> Changes:
     """`changes.yaml` を読み込んでスキーマと突き合わせる。"""
     try:
-        value: Any = load_yaml_text(path.read_text(encoding="utf-8"))  # pyright: ignore[reportExplicitAny] 読み込んだ値を、下のスキーマの検証を通してから記録の型で返却する
+        value: object = load_yaml_text(path.read_text(encoding="utf-8"))
     except yaml.YAMLError as error:
         # YAML として読み込めない: 全体の問題として送信する
         reason = " ".join(str(error).split())
@@ -221,7 +222,7 @@ def _read_changes_file(path: Path) -> Changes:
         ) from error
     schema = json.loads((SCHEMA_DIR / CHANGES_SCHEMA).read_text(encoding="utf-8"))
     errors = sorted(
-        Draft202012Validator(schema).iter_errors(value),
+        schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
     # スキーマに合わない: 合わない箇所ごとの行を持って送信する
@@ -232,7 +233,7 @@ def _read_changes_file(path: Path) -> Changes:
                 for error in errors
             ]
         )
-    return value
+    return as_changes(value)
 
 
 def load_item_history(root: Path) -> dict[str, ItemHistory]:
@@ -249,8 +250,21 @@ def load_item_history(root: Path) -> dict[str, ItemHistory]:
     # 一番上が辞書でないか、items が辞書でない
     if not is_dict(rows):
         raise SchemaMismatchError([f"{HISTORY_FILE}: items"])
-    loaded: Any = rows  # pyright: ignore[reportExplicitAny] 読み込んだ行を記録の型で返却する（行の値は書き込む前に記録のスキーマで検証する）
-    return loaded
+    return as_item_history(rows)
+
+
+def as_changes(value: object) -> Changes:
+    """`changes.yaml` のスキーマの検証に合格した値を変更の記録にする。"""
+    if not isinstance(value, dict):
+        raise TypeError(f"変更の記録が辞書ではありません: {type(value).__name__}")
+    return cast(Changes, value)
+
+
+def as_item_history(value: object) -> dict[str, ItemHistory]:
+    """`history.yaml` の `items` の辞書を項目の ID → 行の辞書にする。行の値は書き込む前に記録のスキーマの検証が確認する。"""
+    if not isinstance(value, dict):
+        raise TypeError(f"項目の履歴が辞書ではありません: {type(value).__name__}")
+    return cast(dict[str, ItemHistory], value)
 
 
 def last_updated(root: Path) -> str | None:

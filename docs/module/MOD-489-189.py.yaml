@@ -1913,5 +1913,5 @@ lead: ワークスペースの記録の読み込みと、スキーマと参照�
 notes:
   記録の型: |-
     項目・設定・スレッド・保存待ちの編集はモジュール構成『[記録の型](id:MOD-848-1)』の `Item`・`Settings`・`ThreadRecord`・`EditsFileRecord` で受け、YAML として取得したままの値は `object` で受ける。
-    辞書から記録の型への絞り込みは `as_item`・`as_option`・`as_settings` だけが `typing.cast` で行い（キーと値はスキーマの検証が確認する）、ほかのモジュール・関数は `cast` せずにこの 3 つを呼ぶ。
+    辞書から記録の型への絞り込みは `as_item`・`as_option`・`as_settings` と、モジュール構成『[変更履歴](id:MOD-489-157)』の `as_changes`・`as_item_history` だけが `typing.cast` で行い（キーと値はスキーマの検証が確認する）、ほかのモジュール・関数は `cast` も `Any` の変数への代入もせずにこの 5 つを呼ぶ。
     検証の前の値は `is_dict`・`is_list` で `dict[str, object]`・`list[object]` に絞り込む。

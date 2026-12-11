@@ -828,3 +828,53 @@ def _drop_row(root: Path, item_id: str) -> None:
     data["items"].pop(item_id)
     path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
 
+
+
+def test_as_changes() -> None:
+    """辞書を同じ辞書の変更の記録として返却する（正常系）。"""
+    # 準備
+    value: dict[str, object] = {"last_seq": 0, "sets": [], "pending": {"added": [], "changed": []}}
+    # 実行
+    result = history.as_changes(value)
+    # 検証
+    assert result is value
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        pytest.param(None, "変更の記録が辞書ではありません: NoneType", id="None"),
+        pytest.param([], "変更の記録が辞書ではありません: list", id="並び"),
+    ],
+)
+def test_as_changes_when_not_dict(value: object, message: str) -> None:
+    """辞書でない値は TypeError を送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError) as excinfo:
+        history.as_changes(value)
+    assert str(excinfo.value) == message
+
+
+def test_as_item_history() -> None:
+    """辞書を同じ辞書の項目の ID → 行の辞書として返却する（正常系）。"""
+    # 準備
+    value = {"D-1": {"updated": NOW}}
+    # 実行
+    result = history.as_item_history(value)
+    # 検証
+    assert result is value
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        pytest.param("D-1", "項目の履歴が辞書ではありません: str", id="文字列"),
+        pytest.param(["D-1"], "項目の履歴が辞書ではありません: list", id="並び"),
+    ],
+)
+def test_as_item_history_when_not_dict(value: object, message: str) -> None:
+    """辞書でない値は TypeError を送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError) as excinfo:
+        history.as_item_history(value)
+    assert str(excinfo.value) == message
