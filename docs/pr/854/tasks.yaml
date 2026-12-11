@@ -36,7 +36,7 @@ tasks:
     updated_at: '2026-12-11T15:29:21.983790+00:00'
   - process: 単一ユースケース設計
     status: skipped
-    reason: 利用者・MindStella のセッションの操作を変えない
+    reason: 利用者・MindStella のセッションの操作を変えない。SC-489-30 の資料の項目のキー名（kind → doc_type）はドキュメント修正の工程で修正する
     updated_by: planner
     updated_at: '2026-12-11T15:29:21.983790+00:00'
   - process: モック作成
@@ -69,7 +69,7 @@ tasks:
     updated_at: '2026-12-11T15:29:21.983790+00:00'
   - process: 部品設計
     status: skipped
-    reason: 部品の props・イベント・状態と表示を変えない（種類ごとの対応の持ち方だけを変える）
+    reason: 部品の props・イベント・状態と表示を変えない（種類ごとの対応の持ち方だけを変える）。CMP-489-46 の絞り込みの値のキー名（kind → task_type）はドキュメント修正の工程で修正する
     updated_by: planner
     updated_at: '2026-12-11T15:29:21.983790+00:00'
   - process: 画面設計

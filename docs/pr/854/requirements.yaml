@@ -135,6 +135,20 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/interface/IF-813-1.yaml
+    change: 登録する資料の項目のキー kind を doc_type にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:51:37.133276+00:00'
+  - page: docs/scenario/SC-489-30.yaml
+    change: 資料の項目のキー kind を doc_type にする
+    status: todo
+  - page: docs/component/CMP-489-46.tsx.yaml
+    change: 絞り込みの値のキー kind を task_type にする
+    status: todo
+  - page: docs/module/MOD-813-1.py.yaml
+    change: 登録する資料の項目のキー kind を doc_type にする
+    status: todo
 scope_out:
   - item: Python の型検査の導入と記録を TypedDict で扱う修正
     reason: 要望に含まれない（同じ点検で起票した別の事象）
