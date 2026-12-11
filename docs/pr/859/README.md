@@ -1,0 +1,1 @@
+# Python のモジュールの依存の向きを import-linter で検査し、lint に組み込む
