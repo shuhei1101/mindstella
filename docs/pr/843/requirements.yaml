@@ -31,4 +31,4 @@ scope_out:
     plan: none
   - item: 結合テスト test_error_when_project_index_down がこの端末で fail する
     reason: テストがつながらない project-index のポートとして `127.0.0.1:1` を使うが、この端末では接続が拒否されずに待たされ（10 秒で TimeoutError）、待ち受けの後の GET が打ち切りの 60 秒まで終わらず、テストの待ちの上限を超える。develop の startup.py でも同じく fail し、この作業 PR の変更によるものではない
-    plan: none
+    plan: '#844'
