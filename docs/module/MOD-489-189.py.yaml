@@ -1695,17 +1695,25 @@ functions:
     usecase: 共通
     scope: public
     summary: 辞書を項目の型として扱う
-    description: 読み込んだ記録・入力を当てはめた辞書を `Item` にする。キーと値は確認せず、書き込む前のスキーマの検証が確認する。
+    description: 読み込んだ記録・入力を当てはめた辞書を `Item`（`kind` を指定すればその種類の項目の型）にする。種類は呼び出し元が ID か読み込んだファイルで確認し、キーと値は確認せず、書き込む前のスキーマの検証が確認する。
     args:
       - name: value
-        type: Mapping[str, object]
+        type: object
         required: true
         passing: positional
-        description: 項目にする辞書
+        description: 項目にする値（読み込んだ・入力を当てはめた検証の前の値）
+      - name: kind
+        type: Literal["decision", "doc", "term"] | None
+        required: false
+        default: None
+        passing: positional
+        description: 項目の種類。指定すると戻り値がその種類の項目の型（`DecisionItem`・`DocItem`・`TermItem`）になる（`typing.overload`）
     returns:
       type: Item
-      description: 同じ辞書
-    process: 1. `typing.cast(Item, value)` を返却する
+      description: 同じ辞書（`kind` を指定すればその種類の項目の型）
+    process: |-
+      1. `value` が辞書でない場合、`TypeError` を送出する
+      2. `typing.cast(Item, value)` を返却する
     unit_tests:
       - name: test_as_item
         case: 正常
@@ -1713,6 +1721,17 @@ functions:
         condition: '`{"id": "D-1", "title": "質問", "status": "未決定"}`'
         mock: なし
         expected: 指定した辞書と同じオブジェクト（`is`）
+      - name: test_as_item_when_not_dict
+        case: 異常
+        summary: 辞書でない値は送出する
+        condition: '`parametrize`: `"D-1"` / `["D-1"]`。`kind` は `decision`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `項目が辞書ではありません（種類: decision）: str` / `…: list`'
+        exception: '`value` が辞書でない'
+    exceptions:
+      - name: TypeError
+        condition: '`value` が辞書でない'
+        message: '項目が辞書ではありません（種類: {kind}）: {型の名前}'
   - name: as_option
     title: 辞書の案への絞り込み
     kind: 関数
@@ -1723,14 +1742,16 @@ functions:
     description: 入力を当てはめた辞書を `DecisionOption` にする。キーと値は確認せず、書き込む前のスキーマの検証が確認する。
     args:
       - name: value
-        type: Mapping[str, object]
+        type: object
         required: true
         passing: positional
-        description: 案にする辞書
+        description: 案にする値（入力を当てはめた検証の前の値）
     returns:
       type: DecisionOption
       description: 同じ辞書
-    process: 1. `typing.cast(DecisionOption, value)` を返却する
+    process: |-
+      1. `value` が辞書でない場合、`TypeError` を送出する
+      2. `typing.cast(DecisionOption, value)` を返却する
     unit_tests:
       - name: test_as_option
         case: 正常
@@ -1738,6 +1759,17 @@ functions:
         condition: '`{"key": "A", "content": "案"}`'
         mock: なし
         expected: 指定した辞書と同じオブジェクト（`is`）
+      - name: test_as_option_when_not_dict
+        case: 異常
+        summary: 辞書でない値は送出する
+        condition: '`"A"`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `案が辞書ではありません: str`'
+        exception: '`value` が辞書でない'
+    exceptions:
+      - name: TypeError
+        condition: '`value` が辞書でない'
+        message: '案が辞書ではありません: {型の名前}'
   - name: as_settings
     title: 辞書の設定への絞り込み
     kind: 関数
@@ -1745,17 +1777,19 @@ functions:
     usecase: 共通
     scope: public
     summary: 辞書を設定の型として扱う
-    description: 読み込んだ `config.yaml`・入力を当てはめた辞書を `Settings` にする。キーと値は確認せず、設定のスキーマの検証が確認する。
+    description: 読み込んだ `config.yaml`・入力を当てはめた辞書を `Settings` にする（辞書でなければ空の設定）。キーと値は確認せず、設定のスキーマの検証が確認する。
     args:
       - name: value
-        type: Mapping[str, object]
+        type: object
         required: true
         passing: positional
-        description: 設定にする辞書
+        description: 設定にする値（読み込んだ・入力を当てはめた検証の前の値）
     returns:
       type: Settings
-      description: 同じ辞書
-    process: 1. `typing.cast(Settings, value)` を返却する
+      description: 同じ辞書（辞書でなければ空の設定）
+    process: |-
+      1. `value` が辞書でない場合、空の辞書を返却する
+      2. `typing.cast(Settings, value)` を返却する
     unit_tests:
       - name: test_as_settings
         case: 正常
@@ -1763,9 +1797,121 @@ functions:
         condition: '`{"summary": "題名"}`'
         mock: なし
         expected: 指定した辞書と同じオブジェクト（`is`）
+      - name: test_as_settings_when_not_dict
+        case: 正常
+        summary: 辞書でない値は空の設定を返却する
+        condition: '`parametrize`: `None` / `["summary"]`'
+        mock: なし
+        expected: '`{}`'
+  - name: unchecked_items
+    title: 検証の前の項目の並び
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 項目の並びを検証の前の値として参照する
+    description: 読み込んだ記録の崩れ（スキーマに合わないキー・値）を点検するときに、項目の型の並びを `Mapping[str, object]` の並びとして参照する。
+    args:
+      - name: items
+        type: Sequence[Mapping[str, object]]
+        required: true
+        passing: positional
+        description: 項目の並び
+    returns:
+      type: list[Mapping[str, object]]
+      description: 同じ項目を同じ順で持つ新規の並び
+    process: 1. `items` を新規の並びにして返却する
+    unit_tests:
+      - name: test_unchecked_items
+        case: 正常
+        summary: 同じ項目を同じ並びで返却する
+        condition: '`as_item` で作った `D-1`・`D-2` の 2 件'
+        mock: なし
+        expected: 2 件を同じ順で返却し、1 件目が指定した項目と同じオブジェクト（`is`）
+  - name: is_dict
+    title: 辞書の判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証の前の値がキーを全て文字列で持つ辞書かを判定する
+    description: YAML・JSON から読み込んだ検証の前の値を、値を `object` のまま `dict[str, object]` に絞り込む（`TypeGuard`）。
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 判定する値
+    returns:
+      type: TypeGuard[dict[str, object]]
+      description: 辞書でキーが全て文字列なら真
+    process: 1. `value` が辞書で、キーが全て文字列なら真を返却する
+    unit_tests:
+      - name: test_is_dict
+        case: 正常
+        summary: キーを全て文字列で持つ辞書だけを辞書とする
+        condition: '`parametrize`: `{"id": "D-1"}` / `{}` / `{1: "D-1"}` / `["D-1"]` / `None`'
+        mock: なし
+        expected: 順に 真 / 真 / 偽 / 偽 / 偽
+  - name: is_list
+    title: 配列の判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証の前の値が配列かを判定する
+    description: YAML・JSON から読み込んだ検証の前の値を、要素を `object` のまま `list[object]` に絞り込む（`TypeGuard`）。
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 判定する値
+    returns:
+      type: TypeGuard[list[object]]
+      description: 配列なら真
+    process: 1. `value` が `list` なら真を返却する
+    unit_tests:
+      - name: test_is_list
+        case: 正常
+        summary: 配列だけを配列とする
+        condition: '`parametrize`: `["D-1"]` / `[]` / `("D-1",)` / `{"id": "D-1"}`'
+        mock: なし
+        expected: 順に 真 / 真 / 偽 / 偽
+  - name: schema_errors
+    title: スキーマの違反の取得
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証の前の値をスキーマと突き合わせて違反を返却する
+    description: jsonschema の `iter_errors` は JSON の値の型を受けるため、検証の前の `object` の値を受けてここで引き渡す。`Any` を残すのはこの関数の中だけにする。
+    args:
+      - name: validator
+        type: Draft202012Validator
+        required: true
+        passing: positional
+        description: スキーマの検証器
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 検証する値
+    returns:
+      type: Iterator[ValidationError]
+      description: 違反
+    process: 1. `validator.iter_errors(value)` を返却する
+    unit_tests:
+      - name: test_schema_errors
+        case: 正常
+        summary: スキーマに合わない値の違反を返却する
+        condition: '`required: [id]` のスキーマと `{"title": "質問"}`'
+        mock: なし
+        expected: メッセージが `'id' is a required property` の違反 1 件
 visibility: internal
 lead: ワークスペースの記録の読み込みと、スキーマと参照の検証。
 notes:
   記録の型: |-
     項目・設定・スレッド・保存待ちの編集はモジュール構成『[記録の型](id:MOD-848-1)』の `Item`・`Settings`・`ThreadRecord`・`EditsFileRecord` で受け、YAML として取得したままの値は `object` で受ける。
     辞書から記録の型への絞り込みは `as_item`・`as_option`・`as_settings` だけが `typing.cast` で行い（キーと値はスキーマの検証が確認する）、ほかのモジュール・関数は `cast` せずにこの 3 つを呼ぶ。
+    検証の前の値は `is_dict`・`is_list` で `dict[str, object]`・`list[object]` に絞り込む。

@@ -339,7 +339,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: data
-        type: dict[str, object]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト（`target`・`loc`・`thread`・`body`・`id`・`created`・`choice`）
@@ -679,7 +679,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: data
-        type: dict[str, object]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト（`ids`）
@@ -830,7 +830,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: data
-        type: dict[str, object]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト（`body`・`target`・`loc`・`thread`）
@@ -906,7 +906,7 @@ functions:
     summary: 溜める要求の `target`・`loc`・`thread`・`body`・`id`・`created`・`choice` の形式を確かめる
     args:
       - name: data
-        type: dict[str, object]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト

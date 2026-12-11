@@ -465,7 +465,7 @@ functions:
     summary: '`session.json` の `pane` が tmux で引け、`pid` のプロセスの起動時刻が `pid_started_at` と同じかを返す'
     args:
       - name: session
-        type: dict[str, object]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: '`session.json` の中身'

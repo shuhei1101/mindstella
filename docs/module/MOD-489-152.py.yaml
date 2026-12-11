@@ -605,7 +605,7 @@ functions:
         name: data
         passing: positional
         required: true
-        type: dict[str, object]
+        type: Mapping[str, object]
       - default: PREVIEW_DIR
         description: プレビューのフォルダ
         name: preview_dir

@@ -51,7 +51,7 @@ functions:
     summary: '`settings` のキーを、書き換える前に確かめる'
     args:
       - name: settings
-        type: dict[str, object]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: '`settings`'
@@ -277,7 +277,7 @@ functions:
         passing: positional
         description: 配っているワークスペース
       - name: body
-        type: dict[str, object]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 要求の本文（JSON のオブジェクト）

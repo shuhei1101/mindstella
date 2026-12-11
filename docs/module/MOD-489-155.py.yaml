@@ -240,7 +240,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: data
-        type: dict[str, object]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 要求の本文（`op`・`target`・`key`・`value`）
@@ -567,7 +567,7 @@ functions:
     summary: 本文から `op`・`target`・`key`・`value` を取り出し、`op` ごとに要るキーを確かめる
     args:
       - name: data
-        type: dict[str, object]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 要求の本文
