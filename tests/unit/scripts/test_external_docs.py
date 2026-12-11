@@ -758,7 +758,7 @@ def test_register_external_doc_when_without_body(
     root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
     fetch = _recording_fetch([], lambda ref: ExternalResult(status="ok", body=None, doc_id="D1", version="v1"))
     # 実行・検証
-    with pytest.raises(ExternalDocWithoutBodyError, match="docs/a.md"):
+    with pytest.raises(ExternalDocWithoutBodyError, match=r"docs/a\.md"):
         external_docs.register_external_doc(
             root,
             source="ext",
