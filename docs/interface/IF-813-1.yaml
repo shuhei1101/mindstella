@@ -91,7 +91,7 @@ constraints:
     constraint: 'project-index の MCP の `write_docs` を、`source`・`cwd`（ワークスペースのフォルダ）・`dry_run: true`・`commit`（`branch` に `ref`）と、文書の一覧の `id`・`version` を `expected_version` にして本文を取得した本文のまま `set: {"@body": 本文}` で書き換える `update` の操作 1 件で呼ぶ。`isError` でなければ直コミットできる。`isError` なら直コミットできず、エラーの本文を `uncommittable` にする。AI が直コミットする呼び出しと同じ権限・ブランチ・ワークツリー・種類の検査を、配信元を書き換えずに確認する'
     notes: 『記録の取得』・『スレッドの取得』・『ワークスペースの点検』も同じ確認方法を使用する
   - item: 書き換えの通知
-    constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答を捨てる
+    constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、その `external` の外部の資料の取得の結果を捨てる
   - item: 変更履歴
     constraint: 『変更の検知』が `docs.yaml` の追加として記録する（このツールは `history.yaml`・`changes.yaml` を書き換えない）
 refs:

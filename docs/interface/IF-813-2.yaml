@@ -57,7 +57,7 @@ constraints:
   - item: 書き換える行
     constraint: '`docs.yaml` からその ID の行を、`favorites.yaml` からその ID の行を削除する。ほかの行は今の並びと値を保つ。レビュー中のコメント・下書き・スレッドの `target` は書き換えない（削除した項目への参照として『ワークスペースの点検』が扱う）'
   - item: 書き換えの通知
-    constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答を捨てる
+    constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、その `external` の外部の資料の取得の結果を捨てる
   - item: 変更履歴
     constraint: 『変更の検知』が `docs.yaml` の削除として記録する（このツールは `history.yaml`・`changes.yaml` を書き換えない）
 refs:

@@ -440,6 +440,34 @@ flows:
       - ステータスが 200
       - '`external_docs` の A-1・A-2 が `status: unreachable`・`body: null`'
     test: test_normal_when_project_index_unreachable
+  - name: 正常系（外部の資料の取得の結果の使い回し）
+    summary: ワークスペースのファイルだけを書き換えたときは、外部の資料を project-index へ問い合わせ直さずに保持した結果を返す
+    setup:
+      - name: Mock
+        description: なし（project-index と MCP サーバーを起動し、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ。外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、本文のファイルを持つ資料 A-2 を持つワークスペース
+        notes: 1 回目の取得の後に project-index を止め、`docs.yaml` の A-2 の `title` を書き換えてから 2 回目を呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant PI as project-index
+
+        クライアント->>IF: 1 回目
+        IF->>PI: 文書の取得・write_docs（dry_run・commit）
+        IF-->>クライアント: 200、external_docs
+        Note over PI: 停止する
+        クライアント->>IF: 2 回目（A-2 の title を書き換えた後）
+        IF-->>クライアント: 200、external_docs
+      ```
+    expected:
+      - 2 回目のステータスが 200 で、`docs` の A-2 の `title` が書き換えた後の値
+      - '2 回目の `external_docs` の A-1 が `status: ok` のままで、`body` が 1 回目と同じ'
+    test: test_normal_when_external_doc_reused
 lead: 配信しているワークスペースの全ての YAML と本文を、その場で読んで 1 つの JSON にまとめて返す。プレビューの画面が開いたときと、書き換えの通知を受けたときに読む。
 idempotent: true
 side_effects: なし（読むだけ）
@@ -565,6 +593,9 @@ constraints:
   - item: プリセットの件数
     constraint: '`preset_counts` は、設定の `presets` ごとに、タグの式に該当する全ての種類の項目の数。数え方は ER 図『ワークスペース』の `presets` の列の `eq`・`ne` の意味と、プリセットのツール・『ワークスペースの点検』と同じ'
   - item: 外部の資料の本文
-    constraint: 作り直すときに、外部の資料ごとに project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）を呼び、取得できたら『外部の資料の登録』の制約「直コミットの可否」と同じ方法で直コミットの可否を確認する。待ち時間の上限は『外部の資料の登録』の制約「文書の確認」と同じ。1 回の作り直しで配信元が `unreachable` になったら、同じ配信元の残りの外部の資料は呼ばずに `unreachable` にする。外部の資料を取得できなくても応答は 200 で返す
+    constraint: 作り直すときに、外部の資料の取得の結果を保持していない外部の資料ごとに project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）を呼び、取得できたら『外部の資料の登録』の制約「直コミットの可否」と同じ方法で直コミットの可否を確認する。待ち時間の上限は『外部の資料の登録』の制約「文書の確認」と同じ。1 回の作り直しで配信元が `unreachable` になったら、同じ配信元の残りの外部の資料は呼ばずに `unreachable` にする。外部の資料を取得できなくても応答は 200 で返す
+  - item: 外部の資料の取得の結果の保持
+    constraint: 外部の資料の取得の結果（`status`・`missing`・`body`・`marked_body`・`uncommittable`）は、ワークスペースの保持した応答とは別に、資料の `external`（`source`・`ref`・`path`）ごとに常駐サーバーのメモリに保持し、ワークスペースのファイルの書き換えで応答を作り直すときは使い回す。`unreachable` の結果は保持せず、次の作り直しで取得し直す（画面の「再試行」は記録を取得し直すだけで、つながらなかった資料を取り直す）。保持した結果は、次のどれかが起きたときだけ捨てる。『外部の資料の見回り』がその配信元・ブランチの先頭の commit の変化を見つけたとき（その配信元・ブランチの結果）。『外部の資料の登録』『外部の資料の登録の解除』が成功したとき（その `external` の結果）。『設定の再読み込み』を呼んだとき（全ての結果）。常駐サーバーを起動し直したとき（メモリが空になる）
+    notes: 外部の資料の本文と直コミットの可否は、配信元・ブランチの先頭の commit が変わらない間は同じ値で、AI がワークスペースを書き換えるたびに project-index へ問い合わせ直すと、画面の再描画が問い合わせの分だけ遅れるため
 test_file: tests/integration/server/test_records.py
 visibility: internal
