@@ -129,7 +129,7 @@ def _fit_content(name: str, head_tail: str, url: str | None) -> str:
         tail = f"{tail}\n{url}"
     if len(name) + len(tail) <= CONTENT_LIMIT:
         return f"{name}{tail}"
-    # 上限を超える: 名前の末尾を切り詰めて ELLIPSIS を付ける
+    # 上限を超える: 名前の末尾を切り詰めて _ELLIPSIS を付ける
     keep = max(CONTENT_LIMIT - len(tail) - len(_ELLIPSIS), 0)
     return f"{name[:keep]}{_ELLIPSIS}{tail}"
 

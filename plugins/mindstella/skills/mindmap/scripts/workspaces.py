@@ -69,7 +69,7 @@ PLUGIN_MANIFEST = Path(".claude-plugin") / "plugin.json"
 # project-index の配信元の行の、外から参照できるかのキー（GET の応答）
 _OUTSIDE_READ_KEY = "outsideRead"
 
-# グローバルの設定のファイルの行の作業範囲の外部のキー（API の応答の OUTSIDE_READ_KEY は camelCase）
+# グローバルの設定のファイルの行の作業範囲の外部のキー（API の応答の _OUTSIDE_READ_KEY は camelCase）
 FILE_OUTSIDE_READ_KEY = "outside_read"
 
 

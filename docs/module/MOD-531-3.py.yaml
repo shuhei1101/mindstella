@@ -35,7 +35,7 @@ constants:
     title: ファイルの配信元の行の作業範囲の外のキー
     container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
     usecase: ワークスペースとMindStella のセッションの状態を取得する
-    summary: グローバルの設定のファイルの行のキー（API の応答の `OUTSIDE_READ_KEY` は camelCase）
+    summary: グローバルの設定のファイルの行のキー（API の応答の `_OUTSIDE_READ_KEY` は camelCase）
     value: '"outside_read"'
   - name: AGENT_FLOWS_CONFIG
     title: エージェントフローの配信元の設定

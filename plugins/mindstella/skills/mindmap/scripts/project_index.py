@@ -60,7 +60,7 @@ _RECURSIVE_SUFFIX = "/**"
 # 文書の MCP（search_docs・write_docs）の Streamable HTTP の接続先のパス
 MCP_PATH = "/mcp"
 
-# write_docs が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（ID_VIOLATION_ERRORS は create の id の違反だけのとき）
+# write_docs が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（_ID_VIOLATION_ERRORS は create の id の違反だけのとき）
 CONFLICT_ERRORS = frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError", "InvalidArgumentError"})
 
 # 違反の一覧を持ち、違反が全て create の id のときだけ重なりとみなすエラーの名前（ID が既にある create は InvalidArgumentError で断られる）

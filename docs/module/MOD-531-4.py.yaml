@@ -1223,14 +1223,14 @@ functions:
         type: Literal['before_stop', 'crashed', 'forced', 'response_end']
         required: true
         passing: positional
-        description: '`COMMIT_SUMMARIES` のキー。`response_end` の説明は「commit を呼ばずに終えた応答の書き換え」'
+        description: '`_COMMIT_SUMMARIES` のキー。`response_end` の説明は「commit を呼ばずに終えた応答の書き換え」'
     returns:
       type: None
       description: '-'
     process: |-
       1. 配信元の行を引く（`workspaces.find_workspace_row`）。無ければ何もしない
       2. まとめていない変更（`commands.run_pending` の `added`・`changed`・`removed`）が空で、公開していないものも無ければ（『スレッド』の `has_unpublished`）何もしない
-      3. ワークスペースのロックの中で、説明を `COMMIT_SUMMARIES[reason]`・`hand_back` を偽にしてまとめる（`commands.run_commit`。まとめる変更が無ければ公開だけをする）
+      3. ワークスペースのロックの中で、説明を `_COMMIT_SUMMARIES[reason]`・`hand_back` を偽にしてまとめる（`commands.run_commit`。まとめる変更が無ければ公開だけをする）
          - `reason` が `response_end` で例外が出た場合、送出せずに `[WARNING]` 応答の後のまとめに失敗した（`workspace_id`・理由）を出す
     unit_tests:
       - name: test_commit_pending_when_unpublished_only

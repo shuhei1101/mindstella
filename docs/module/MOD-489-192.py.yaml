@@ -611,9 +611,9 @@ functions:
       description: 終了コード（0 合格 / 1 不合格）と、出す行
     process: |-
       1. `fetch(port)` で状態を読む
-         - `None`（つながらない）なら、`[mindstella] エラー: ポート {port} で常駐サーバーが待ち受けていません` と `RESTART_GUIDE` を返却する（終了コード 1）
-         - `PORT_IN_USE` なら、`[mindstella] エラー: ポート {port} は mindstella でないプロセスが使っています` と `PORT_GUIDE` を返却する（終了コード 1）
-      2. `is_outdated(status, plugin_root)` が違う組を返したら、`[mindstella] 常駐サーバーは古いコードで動いています`・組ごとの `  {名前}: 動いている {値} / インストールした {値}`・`RESTART_GUIDE` を返却する（終了コード 1）
+         - `None`（つながらない）なら、`[mindstella] エラー: ポート {port} で常駐サーバーが待ち受けていません` と `_RESTART_GUIDE` を返却する（終了コード 1）
+         - `PORT_IN_USE` なら、`[mindstella] エラー: ポート {port} は mindstella でないプロセスが使っています` と `_PORT_GUIDE` を返却する（終了コード 1）
+      2. `is_outdated(status, plugin_root)` が違う組を返したら、`[mindstella] 常駐サーバーは古いコードで動いています`・組ごとの `  {名前}: 動いている {値} / インストールした {値}`・`_RESTART_GUIDE` を返却する（終了コード 1）
       3. `contains` があれば、動いているコードの commit（`status` の `plugin_root` の末尾のフォルダ名）で `is_contained(contains, running, repo, git=git)` を呼ぶ
          - `False` なら、`[mindstella] エラー: 常駐サーバーのコード {running} は {contains} を含みません` と `UPDATE_GUIDE` を返却する（終了コード 1）
          - `CommitCheckError` を捕まえたら、`[mindstella] エラー: {contains} を含むかを判定できません（動いているコード {running}）`・`output` の行・`FETCH_GUIDE` を返却する（終了コード 1）
@@ -752,4 +752,4 @@ notes:
     | `is_contained`（commit を含むか） | is-ancestor・merge-base・contains | なし | 別に新規作成する |
     | `run_git`（git の呼び出し） | git・_git・subprocess | `backup.py` の `_git`・`change_detection.py` の `_git_output` | 別に新規作成する。`ensure_server.py` は標準ライブラリと `check_env` だけを読む（『サーバー / 起動』の補足『構文』）ため、ほかのスクリプトを import できない |
     | `CommitCheckError` | Error・git | `ServerExitedError`・`ServerStartTimeoutError` | 役割が違うため別に新規作成する |
-    | `FETCH_GUIDE`・`UPDATE_GUIDE` | GUIDE | `RESTART_GUIDE`・`PORT_GUIDE` | 案内の中身が違うため別に新規作成する。`RESTART_GUIDE`・`PORT_GUIDE` は `check_running` で使用する |
+    | `FETCH_GUIDE`・`UPDATE_GUIDE` | GUIDE | `_RESTART_GUIDE`・`_PORT_GUIDE` | 案内の中身が違うため別に新規作成する。`_RESTART_GUIDE`・`_PORT_GUIDE` は `check_running` で使用する |

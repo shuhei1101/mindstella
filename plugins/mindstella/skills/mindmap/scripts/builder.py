@@ -111,7 +111,7 @@ _MDMARK_OPEN = '<script type="text/plain" id="mindmap-mdmark">'
 # 配る書き出しに配置する、mdmark の CSS を中身に持つ要素の開きタグ（閉じタグは `</style>`）。画面の JavaScript が資料の HTML のエクスポートでこの中身を使用する
 _MDMARK_CSS_OPEN = '<style id="mindmap-mdmark-css">'
 
-# `CDN_REPO_URL` の `package` に入れる mdmark のリポジトリ
+# `_CDN_REPO_URL` の `package` に入れる mdmark のリポジトリ
 MDMARK_PACKAGE = MDMARK_REPO
 
 # `dist/index.js` が隣から `import()` する部品の配布ファイル

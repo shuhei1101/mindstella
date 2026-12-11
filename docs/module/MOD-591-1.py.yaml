@@ -82,7 +82,7 @@ data_models:
           3. `fetch()` を呼ぶ
              - 返った SHA が保持している SHA と違う場合、`check(SHA)` で jsDelivr が配るかを確認する（`RefLookupError` は問い合わせられないときと同じく扱う）
              - 確認できた（か同じ SHA）の場合、SHA を保持し、期限を今 + `REF_HOLD_SEC` にして返す
-             - `RefLookupError` の場合、標準エラーに理由を 1 行（`logger.warning`）記録し、期限を今 + `REF_HOLD_SEC` と、`retry_at` があれば今 + (`retry_at` − `wall()`) の遅い方にする。保持している SHA（無ければ `MDMARK_LATEST_BRANCH`）を返す
+             - `RefLookupError` の場合、標準エラーに理由を 1 行（`_logger.warning`）記録し、期限を今 + `REF_HOLD_SEC` と、`retry_at` があれば今 + (`retry_at` − `wall()`) の遅い方にする。保持している SHA（無ければ `MDMARK_LATEST_BRANCH`）を返す
         unit_tests:
           - name: test_resolve_tag
             case: 正常

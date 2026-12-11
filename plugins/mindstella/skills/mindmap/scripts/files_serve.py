@@ -16,7 +16,7 @@ FILES_DIR = "files"
 # 配信がファイルを返却するパスの頭
 FILES_PATH = "/files/"
 
-# 小文字の拡張子から検索する Content-Type（表に無い拡張子は FILE_DEFAULT_TYPE）
+# 小文字の拡張子から検索する Content-Type（表に無い拡張子は _FILE_DEFAULT_TYPE）
 FILE_TYPES: dict[str, str] = {
     ".mp4": "video/mp4",
     ".webm": "video/webm",
