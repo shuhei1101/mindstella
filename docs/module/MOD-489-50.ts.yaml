@@ -7,5 +7,5 @@ data_models:
     container: frontend/src/features/settings/workspace-settings/form.ts
     usecase: 画面で項目を編集して保存する
     role: Zod スキーマ
-    summary: 保持する回数の入力を数に変え、 1 以上の整数かを検証する
+    summary: 保持する回数の入力を数に変え、1 以上の整数かを検証する
 visibility: internal

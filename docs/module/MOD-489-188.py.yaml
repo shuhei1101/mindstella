@@ -126,7 +126,7 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
     usecase: 記録の追加と更新
     summary: 記録のフォルダの中の、項目の履歴のファイル名
-    value: history.yaml
+    value: '"history.yaml"'
 functions:
   - name: kind_of_id
     title: ID の種類
