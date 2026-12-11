@@ -21,6 +21,15 @@ constants:
     usecase: 常駐サーバーの起動
     summary: 記録の形式の移行の v0.14.0 の `rename_source_config` を当てる前のワークスペースの行の `config` の末尾。この行もワークスペースの行として見分ける（インターフェース定義『常駐サーバーの起動時の照合』）
     value: '"/.mindstella/dev-docs.yaml"'
+  - name: ISOLATED_ENV
+    title: 隔てた起動の環境変数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    summary: 値が `1` のとき隔てた起動にする環境変数の名前
+    value: '"MINDSTELLA_ISOLATED"'
+    refs:
+      - IF-605-1#constraints[隔てた起動]
+      - CFG-489-1#settings[MINDSTELLA_ISOLATED]
 functions:
   - name: reconcile_before_listen
     title: 待ち受けの前の照合
@@ -29,7 +38,7 @@ functions:
     usecase: 常駐サーバーの起動
     scope: public
     summary: 共通の決まりのファイルが無ければ作り、ID の一覧が無ければ再作成し、状態の照合を 1 回して戻る。どれに失敗しても例外を送出しない
-    side_effects: '共通の決まりのファイル（`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml`）と `workspaces.yaml` を作ることがある。`running` の `session.json` を `crashed` にし、『停止の通知』を呼ぶことがある'
+    side_effects: '共通の決まりのファイル（`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml`）と `workspaces.yaml` を作ることがある（隔てた起動では作らない）。`running` の `session.json` を `crashed` にし、『停止の通知』を呼ぶことがある'
     args:
       - name: ctx
         type: ServerContext
@@ -42,6 +51,8 @@ functions:
     process: |-
       1. 共通の決まりのファイルが無ければ、プラグインが持つ最初の決まりで作る（『rules.py』の `ensure_common_rules(os.environ)`。作れないときは関数が記録して偽を返し、例外を送出しない）
       2. 状態のフォルダに ID の一覧が無ければ再作成する（`rebuild_ids_if_missing`）
+         - 隔てた起動（`is_isolated(os.environ)`）の場合、再作成を飛ばして 3 へ進む
+           - `[INFO]` 隔てた起動のため処理を飛ばした（処理 `rebuild_ids`）
          - `Exception`（`workspaces.yaml` を書けない `OSError` など）を捕まえた場合、再作成を飛ばして 3 へ進む
            - `[ERROR]` ID の一覧の再作成に失敗した（例外の種類・理由）
       3. 状態の照合を 1 回する（`sessions.watch_crashes_once`）
@@ -77,6 +88,12 @@ functions:
         condition: '`sessions.watch_crashes_once` が `PermissionError` を送出する'
         mock: '`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
         expected: 例外を送出せずに戻り、`ERROR` の記録が 1 件ある
+      - name: test_reconcile_before_listen_when_isolated
+        case: 正常
+        summary: 隔てた起動では再作成を飛ばして照合する
+        condition: 環境変数 `MINDSTELLA_ISOLATED` が `1`。`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える
+        mock: '`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
+        expected: 決まりのファイル → 照合の順に 1 回ずつ呼ばれ、`rebuild_ids_if_missing` は呼ばれない。処理 `rebuild_ids` の `INFO` の記録が 1 件ある
   - name: rebuild_ids_if_missing
     title: ID の一覧の再作成
     kind: 関数
@@ -229,7 +246,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/startup.py
     usecase: 常駐サーバーの起動
     scope: public
-    summary: '`check_agent_flows_source` を 1 回だけ呼ぶ `daemon` のスレッドを始めて返す'
+    summary: '`check_agent_flows_source` を 1 回だけ呼ぶ `daemon` のスレッドを始めて返す。隔てた起動ではスレッドを始めずに `None` を返す'
     args:
       - name: ctx
         type: ServerContext
@@ -237,8 +254,8 @@ functions:
         passing: positional
         description: 常駐サーバーの文脈
     returns:
-      type: threading.Thread
-      description: 始めたスレッド（名前 `mindstella-agent-flows-check`）
+      type: threading.Thread | None
+      description: 始めたスレッド（名前 `mindstella-agent-flows-check`）。隔てた起動では `None`
     callees:
       - MOD-605-1#functions[check_agent_flows_source]
     unit_tests:
@@ -248,6 +265,16 @@ functions:
         condition: '`check_agent_flows_source` を呼ばれた回数を数える関数に差し替え、返ったスレッドを `join` する'
         mock: '`check_agent_flows_source`（monkeypatch）'
         expected: スレッドが `daemon` で、1 回呼ばれている
+      - name: test_start_agent_flows_check_when_isolated
+        case: 正常
+        summary: 隔てた起動ではスレッドを始めない
+        condition: 環境変数 `MINDSTELLA_ISOLATED` が `1`。`check_agent_flows_source` を呼ばれた回数を数える関数に差し替える
+        mock: '`check_agent_flows_source`（monkeypatch）'
+        expected: '`None` を返し、`check_agent_flows_source` が呼ばれない。処理 `agent_flows_check` の `INFO` の記録が 1 件ある'
+    process: |-
+      1. 隔てた起動（`is_isolated(os.environ)`）の場合、スレッドを始めずに `None` を返す
+         - `[INFO]` 隔てた起動のため処理を飛ばした（処理 `agent_flows_check`）
+      2. `check_agent_flows_source` を 1 回だけ呼ぶ `daemon` のスレッドを始めて返す
   - name: serve_registered
     title: ID の一覧のワークスペースを配り始める
     kind: 関数
@@ -297,7 +324,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/startup.py
     usecase: 常駐サーバーの起動
     scope: public
-    summary: '`serve_registered` を 1 回だけ呼ぶ `daemon` のスレッドを始めて返す（待ち受けを始めるのを待たせない）'
+    summary: '`serve_registered` を 1 回だけ呼ぶ `daemon` のスレッドを始めて返す（待ち受けを始めるのを待たせない）。隔てた起動ではスレッドを始めずに `None` を返す'
     args:
       - name: ctx
         type: ServerContext
@@ -305,8 +332,8 @@ functions:
         passing: positional
         description: 常駐サーバーの文脈
     returns:
-      type: threading.Thread
-      description: 始めたスレッド（名前 `mindstella-serve-registered`）
+      type: threading.Thread | None
+      description: 始めたスレッド（名前 `mindstella-serve-registered`）。隔てた起動では `None`
     callees:
       - MOD-605-1#functions[serve_registered]
     unit_tests:
@@ -316,6 +343,42 @@ functions:
         condition: '`serve_registered` を呼ばれた回数を数える関数に差し替え、返ったスレッドを `join` する'
         mock: '`serve_registered`（monkeypatch）'
         expected: スレッドが `daemon` で、1 回呼ばれている
+      - name: test_start_serve_registered_when_isolated
+        case: 正常
+        summary: 隔てた起動ではスレッドを始めない
+        condition: 環境変数 `MINDSTELLA_ISOLATED` が `1`。`serve_registered` を呼ばれた回数を数える関数に差し替える
+        mock: '`serve_registered`（monkeypatch）'
+        expected: '`None` を返し、`serve_registered` が呼ばれない。処理 `serve_registered` の `INFO` の記録が 1 件ある'
+    process: |-
+      1. 隔てた起動（`is_isolated(os.environ)`）の場合、スレッドを始めずに `None` を返す
+         - `[INFO]` 隔てた起動のため処理を飛ばした（処理 `serve_registered`）
+      2. `serve_registered` を 1 回だけ呼ぶ `daemon` のスレッドを始めて返す
+  - name: is_isolated
+    title: 隔てた起動の判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: public
+    summary: 環境変数 `ISOLATED_ENV` の値が `1` なら真を返す
+    args:
+      - name: environ
+        type: Mapping[str, str]
+        required: true
+        passing: positional
+        description: 環境変数（`os.environ`）
+    returns:
+      type: bool
+      description: 隔てた起動なら真
+    process: 1. `environ.get(ISOLATED_ENV) == "1"` を返す（未指定・`1` 以外の値は偽）
+    refs:
+      - IF-605-1#constraints[隔てた起動]
+    unit_tests:
+      - name: test_is_isolated
+        case: 正常
+        summary: '`1` のときだけ真を返す'
+        condition: '`parametrize`: `MINDSTELLA_ISOLATED` が `1` / 未指定 / 空文字 / `0` / `true`'
+        mock: なし
+        expected: '`1` のときだけ真、ほかは偽'
 refs:
   - IF-605-1#
   - SC-605-1#
@@ -325,3 +388,5 @@ id: MOD-605-1
 test_files:
   - tests/unit/scripts/test_startup.py
 visibility: internal
+notes:
+  隔てた起動の分岐の配置先: 判定と飛ばす分岐は、飛ばす 3 つの処理を呼ぶこのファイルの関数（`reconcile_before_listen`・`start_agent_flows_check`・`start_serve_registered`）の中に持ち、呼ぶ側の `server.py` と `ServerContext` は変えない。判定の `is_isolated` は新規に作り、ほかの関数は既存のものを修正して再利用する

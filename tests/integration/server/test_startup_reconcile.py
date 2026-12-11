@@ -32,6 +32,16 @@ INITIAL_RULES_FILE = REPO_ROOT / "plugins" / "mindstella" / "content" / "initial
 # 待ち受けの後のスレッドが要求を出し終えるまで、追加の要求が来ないことを確認して待つ秒数
 SETTLE_SEC = 1.0
 
+# 隔てた起動にする環境変数
+ISOLATED_ENV = {"MINDSTELLA_ISOLATED": "1"}
+
+# 隔てた起動で処理を飛ばしたときのログのイベント名と、飛ばす処理の数（ID の一覧の再作成・エージェントフローの配信元の確認・配り始め）
+ISOLATED_SKIPPED_EVENT = "mindstella.startup.isolated_skipped"
+ISOLATED_SKIPPED_COUNT = 3
+
+# 別のフォルダのプラグインの配信の設定
+OTHER_AGENT_FLOWS_CONFIG = "/other/plugin/agent-flows/project-index.yaml"
+
 
 @pytest.fixture
 def webhook() -> Iterator[FakeWebhook]:
@@ -251,3 +261,46 @@ def test_normal_when_session_rules_exist(session_world: SessionWorld) -> None:
     assert status == 200
     assert path.read_text(encoding="utf-8") == ""
     assert path.stat().st_mtime_ns == before_mtime
+
+
+def test_normal_when_isolated(session_world: SessionWorld) -> None:
+    """ID の一覧が無くても再作成せず、project-index を呼ばずに待ち受ける（正常系）。"""
+    # 準備
+    world = session_world
+    _prepare_workspaces(world, "a")
+    world.pi.rows[AGENT_FLOWS_SOURCE]["config"] = [OTHER_AGENT_FLOWS_CONFIG]
+    world.pi.save()
+    _ids_file(world).unlink()
+    # 実行
+    server = world.start(ISOLATED_ENV)
+    # 検証
+    wait_until(lambda: server.stderr_text().count(ISOLATED_SKIPPED_EVENT) >= ISOLATED_SKIPPED_COUNT)
+    time.sleep(SETTLE_SEC)
+    assert not _ids_file(world).exists()
+    status, body = world.api("GET", "/workspaces")
+    assert status == 200
+    assert body["workspaces"] == []
+    assert world.pi.requests == []
+    assert server.stderr_text().count(ISOLATED_SKIPPED_EVENT) == ISOLATED_SKIPPED_COUNT
+    assert world.pi.rows[AGENT_FLOWS_SOURCE]["config"] == [OTHER_AGENT_FLOWS_CONFIG]
+
+
+def test_normal_when_isolated_with_ids(session_world: SessionWorld) -> None:
+    """ID の一覧のワークスペースを配り始めず、README を書き換えない（正常系）。"""
+    # 準備
+    world = session_world
+    _prepare_workspaces(world, "a", "b")
+    ids_before = _ids_file(world).read_text(encoding="utf-8")
+    readmes = [world.folder(name) / "README.md" for name in ("a", "b")]
+    before = [(path.read_bytes(), path.stat().st_mtime_ns) for path in readmes]
+    # 実行
+    server = world.start(ISOLATED_ENV)
+    # 検証
+    wait_until(lambda: server.stderr_text().count(ISOLATED_SKIPPED_EVENT) >= ISOLATED_SKIPPED_COUNT)
+    time.sleep(SETTLE_SEC)
+    status, admin = world.api("GET", "/_admin/status")
+    assert status == 200
+    assert admin["previews"] == []
+    assert [(path.read_bytes(), path.stat().st_mtime_ns) for path in readmes] == before
+    assert world.pi.requests == []
+    assert _ids_file(world).read_text(encoding="utf-8") == ids_before

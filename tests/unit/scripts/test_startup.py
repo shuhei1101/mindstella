@@ -49,6 +49,11 @@ def _errors(caplog: pytest.LogCaptureFixture, level: int) -> list[logging.LogRec
     return [r for r in caplog.records if r.name == LOGGER_NAME and r.levelno == level]
 
 
+def _skipped(caplog: pytest.LogCaptureFixture, step: str) -> list[logging.LogRecord]:
+    """隔てた起動で指定の処理を飛ばした `INFO` の記録を返却する。"""
+    return [r for r in _errors(caplog, logging.INFO) if getattr(r, "step", None) == step]
+
+
 def test_reconcile_before_listen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """決まりのファイルの用意・作り直しの後に照合する（正常系）。"""
     # 準備
@@ -60,6 +65,36 @@ def test_reconcile_before_listen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     startup.reconcile_before_listen(_context(tmp_path))
     # 検証
     assert called == ["rules", "rebuild", "watch"]
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("1", True), (None, False), ("", False), ("0", False), ("true", False)],
+)
+def test_is_isolated(value: str | None, expected: bool) -> None:
+    """`1` のときだけ真を返す（正常系）。"""
+    # 準備
+    environ = {} if value is None else {startup.ISOLATED_ENV: value}
+    # 実行・検証
+    assert startup.is_isolated(environ) is expected
+
+
+def test_reconcile_before_listen_when_isolated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """隔てた起動では再作成を飛ばして照合する（正常系）。"""
+    # 準備
+    monkeypatch.setenv("MINDSTELLA_ISOLATED", "1")
+    called: list[str] = []
+    monkeypatch.setattr(startup.rules, "ensure_common_rules", lambda environ: called.append("rules") or False)
+    monkeypatch.setattr(startup, "rebuild_ids_if_missing", lambda ctx: called.append("rebuild"))
+    monkeypatch.setattr(startup.sessions, "watch_crashes_once", lambda ctx: called.append("watch") or 0)
+    caplog.set_level(logging.INFO)
+    # 実行
+    startup.reconcile_before_listen(_context(tmp_path))
+    # 検証
+    assert called == ["rules", "watch"]
+    assert len(_skipped(caplog, "rebuild_ids")) == 1
 
 
 def test_reconcile_before_listen_when_ids_unreadable(
@@ -357,6 +392,23 @@ def test_start_agent_flows_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert called == [ctx]
 
 
+def test_start_agent_flows_check_when_isolated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """隔てた起動ではスレッドを始めない（正常系）。"""
+    # 準備
+    monkeypatch.setenv("MINDSTELLA_ISOLATED", "1")
+    called: list[object] = []
+    monkeypatch.setattr(startup, "check_agent_flows_source", lambda ctx: called.append(ctx) or False)
+    caplog.set_level(logging.INFO)
+    # 実行
+    thread = startup.start_agent_flows_check(_context(tmp_path))
+    # 検証
+    assert thread is None
+    assert called == []
+    assert len(_skipped(caplog, "agent_flows_check")) == 1
+
+
 def _served_registry() -> serve.PreviewRegistry:
     """常駐サーバーのポートを 8784 にした配信の台帳を作る。"""
     return serve.PreviewRegistry(threading.Lock(), port=8784)
@@ -451,3 +503,20 @@ def test_start_serve_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     # 検証
     assert thread.daemon is True
     assert called == [ctx]
+
+
+def test_start_serve_registered_when_isolated(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """隔てた起動ではスレッドを始めない（正常系）。"""
+    # 準備
+    monkeypatch.setenv("MINDSTELLA_ISOLATED", "1")
+    called: list[object] = []
+    monkeypatch.setattr(startup, "serve_registered", lambda ctx: called.append(ctx) or 0)
+    caplog.set_level(logging.INFO)
+    # 実行
+    thread = startup.start_serve_registered(_context(tmp_path))
+    # 検証
+    assert thread is None
+    assert called == []
+    assert len(_skipped(caplog, "serve_registered")) == 1

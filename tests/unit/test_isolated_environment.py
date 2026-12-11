@@ -1,4 +1,4 @@
-"""tests/conftest.py が手元のフックと許可するホスト名の環境変数を削除して走らせることの単体テスト。"""
+"""tests/conftest.py が手元の配信のフック・許可するホスト名・隔てた起動の環境変数を削除して走らせることの単体テスト。"""
 
 from __future__ import annotations
 
@@ -6,11 +6,12 @@ import os
 
 import pytest
 
-# テストのプロセスから消えているはずの、配信のフックと許可するホスト名の環境変数
+# テストのプロセスから消えているはずの、配信のフック・許可するホスト名・隔てた起動の環境変数
 ISOLATED_ENV_NAMES = [
     "MINDSTELLA_PREVIEW_START_HOOK",
     "MINDSTELLA_PREVIEW_STOP_HOOK",
     "MINDSTELLA_ALLOWED_HOSTS",
+    "MINDSTELLA_ISOLATED",
 ]
 
 

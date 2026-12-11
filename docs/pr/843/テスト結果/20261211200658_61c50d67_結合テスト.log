@@ -1,0 +1,66 @@
+# 結合テスト（TL-3。実行範囲の表の範囲）
+# commit: 61c50d67
+# Python: requirements-dev.txt を入れた一時の仮想環境（/tmp/ms837-venv）を PATH の先頭に置いて実行した
+# test_error_when_project_index_down の fail は、この端末で 127.0.0.1:1 への接続が拒否されずに待たされる（10 秒で TimeoutError）ことによるもの。develop の startup.py に戻しても同じく fail する（下の追記）
+#
+$ PATH=/tmp/ms837-venv/bin:$PATH pytest -v tests/integration/server/test_startup_reconcile.py
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.1.0, pluggy-1.7.0 -- /tmp/ms837-venv/bin/python
+cachedir: .pytest_cache
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-server-bundle-842-temp-server-isolation
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 10 items
+
+tests/integration/server/test_startup_reconcile.py::test_normal PASSED   [ 10%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_ids_missing PASSED [ 20%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_plugin_updated PASSED [ 30%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_agent_flows_missing PASSED [ 40%]
+tests/integration/server/test_startup_reconcile.py::test_error_when_project_index_down FAILED [ 50%]
+tests/integration/server/test_startup_reconcile.py::test_error_when_ids_unreadable PASSED [ 60%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_session_rules_missing PASSED [ 70%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_session_rules_exist PASSED [ 80%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_isolated PASSED [ 90%]
+tests/integration/server/test_startup_reconcile.py::test_normal_when_isolated_with_ids PASSED [100%]
+
+=================================== FAILURES ===================================
+______________________ test_error_when_project_index_down ______________________
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-1524/test_error_when_project_index_0'), allowed=PosixPat...eProjectIndex object at 0x732868fe6180>, servers=[<workspace_fixtures.McpServer object at 0x732868fe5e80>], port=20008)
+
+    def test_error_when_project_index_down(session_world: SessionWorld) -> None:
+        """ID の一覧の作り直しとエージェントフローの配信元の確認を飛ばし、照合だけをして待ち受ける（異常系）。"""
+        # 準備
+        world = session_world
+        # 実行
+        server = world.start({"PROJECT_INDEX_PORT": UNREACHABLE_PROJECT_INDEX_PORT})
+        # 検証
+        assert world.api("GET", "/_admin/status")[0] == 200
+        assert not _ids_file(world).exists()
+>       wait_until(lambda: "mindstella.startup.agent_flows_skipped" in server.stderr_text())
+
+tests/integration/server/test_startup_reconcile.py:207: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+condition = <function test_error_when_project_index_down.<locals>.<lambda> at 0x732868fb7420>
+timeout = 30.0
+
+    def wait_until(condition: Callable[[], Any], timeout: float = WAIT_SEC) -> Any:
+        """condition が真の値を返却するまで待ち、その値を返却する。上限を過ぎたらテストを止める。"""
+        deadline = time.monotonic() + timeout
+        while True:
+            value = condition()
+            if value:
+                return value
+>           assert time.monotonic() < deadline, "待っている状態になりません"
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 待っている状態になりません
+
+tests/session_fixtures.py:647: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_startup_reconcile.py::test_error_when_project_index_down
+========================= 1 failed, 9 passed in 56.62s =========================
+exit=1
+
+# 追記: develop の startup.py に戻して -k project_index_down を流した結果: 1 failed, 9 deselected in 36.06s
+# 追記: python で 127.0.0.1:1 へ接続した結果: TimeoutError 10.01 秒

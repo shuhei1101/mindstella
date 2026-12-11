@@ -400,6 +400,23 @@ settings:
     visibility: user
     refs:
       - SC-489-26#
+  - key: MINDSTELLA_ISOLATED
+    title: 隔てた起動
+    file: 環境変数
+    type: str
+    required: false
+    default: なし（普段の起動）
+    description: '`1` のとき、常駐サーバーは起動時に ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。反映作業・検証のスクリプトが、一時の `XDG_STATE_HOME` で常駐サーバーを起動するときに指定する。常駐サーバーが起動時に読む'
+    missing: 普段の起動（再作成・確認・配り始めを行う）
+    env_var: MINDSTELLA_ISOLATED
+    reload: restart
+    allowed: '`1` だけが隔てた起動。ほかの値は普段の起動'
+    reason: 一時の常駐サーバーが、本物の project-index の `mindstella-agent-flows` の行を一時のプラグインのパスへ書き換え、本物のワークスペースを配って README を書き換えるのを防ぐため。状態のフォルダと同じく環境変数で指定する
+    visibility: user
+    refs:
+      - IF-605-1#
+    introduced:
+      pr: 843
 files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除と、画面の公開 URL の基底

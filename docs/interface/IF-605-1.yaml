@@ -5,7 +5,7 @@ entry:
 lead: 常駐サーバーが待ち受けを始める前に、状態のフォルダの ID の一覧が無ければ project-index の配信元の行から再作成し、起動中の MindStella のセッションを照合して落ちたものを記録・通知する。待ち受けを始めた後に、エージェントフローの配信元の行を今のプラグインへ再設定する。
 test_file: tests/integration/server/test_startup_reconcile.py
 idempotent: true
-side_effects: 状態のフォルダに `workspaces.yaml` が無いときだけ、ワークスペースの行の ID で `workspaces.yaml` を作る。`running` の `session.json` のうち落ちているものを `crashed` にし、『停止の通知』を止まった理由 `crashed` で呼ぶ。配信元 `mindstella-agent-flows` の行の `config` が今のプラグインと違うときだけ、project-index の `PATCH /settings/sources/{id}` で `config` を書き換える。ほかは書き込まない
+side_effects: 状態のフォルダに `workspaces.yaml` が無いときだけ、ワークスペースの行の ID で `workspaces.yaml` を作る。`running` の `session.json` のうち落ちているものを `crashed` にし、『停止の通知』を止まった理由 `crashed` で呼ぶ。配信元 `mindstella-agent-flows` の行の `config` が今のプラグインと違うときだけ、project-index の `PATCH /settings/sources/{id}` で `config` を書き換える。ほかは書き込まない。隔てた起動（制約「隔てた起動」）では `workspaces.yaml` の作成と `PATCH` をしない
 exclusivity: ID の一覧の再作成と状態の照合は、待ち受けを始める前に起動の処理の中で順に行う（MindStella の API・MCP の依頼はまだ受けない）。`workspaces.yaml` は全体で 1 つの鍵、`session.json` はファイルごとの鍵を取って書き込む（『落ちたことの見回り』と同じ鍵）。エージェントフローの配信元の確認は、待ち受けを始めた後に 1 本の `daemon` のスレッドで 1 回行い、同じ間に『ワークスペースの作成』が行を追加しても、`expectedVersion` の照合でどちらかが 409 を受けて再取得する
 exceptions:
   - name: なし（正常終了）
@@ -39,6 +39,9 @@ constraints:
     constraint: 処理ごとの失敗と、再作成した ID の数・`crashed` にした MindStella のセッションの数・書き換えた配信元の行を、常駐サーバーのログに 1 行ずつ記録する
   - item: 共通の決まりのファイル
     constraint: ID の一覧の再作成の前に、設定『サーバー』の `${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml` が無ければ、プラグインが持つ最初の決まり（置き場所はモジュール構成で決める）を同じフォルダの一時ファイルから `os.replace` で置き換えて作る（フォルダが無ければ作る）。あるときは中身（空や読めない中身を含む）を問わず書き換えない。作れないときはログに記録して続ける。ワークスペースだけの決まりは作らない
+  - item: 隔てた起動
+    constraint: 環境変数 `MINDSTELLA_ISOLATED` が `1` のときは、ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。飛ばした処理を常駐サーバーのログに 1 行ずつ記録する。共通の決まりのファイルの作成と状態の照合は普段の起動と同じに行う。未指定・`1` 以外の値は普段の起動
+    notes: 反映作業・検証のスクリプトが一時の状態のフォルダで起動した常駐サーバーが、本物の project-index の配信元の行（`mindstella-agent-flows` の `config`）を一時のプラグインのパスへ書き換え、本物のワークスペースを配って README を書き換えるのを防ぐ（#840）
 flows:
   - name: 正常系
     summary: ID の一覧がある状態で、ペインが無い running の MindStella のセッションを crashed にし、通知を 1 件送信する
@@ -257,6 +260,61 @@ flows:
     expected:
       - '`mindstella/rules.yaml` の中身と更新日時が起動の前と同じ'
     test: test_normal_when_session_rules_exist
+  - name: 正常系（隔てた起動）
+    summary: ID の一覧が無くても再作成せず、project-index を呼ばずに待ち受ける
+    setup:
+      - name: Mock
+        description: project-index（正常系と同じ。ただし `mindstella-agent-flows` の行の `config` は別のフォルダの `agent-flows/project-index.yaml` を指す）
+      - name: 常駐サーバー
+        description: 正常系と同じ。ただし `MINDSTELLA_DISCORD_WEBHOOK_FILE` を指定せず、`MINDSTELLA_ISOLATED` を `1` にする
+      - name: 状態
+        description: '`workspaces.yaml` が無い'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバーの起動時の照合
+        participant ST as 状態のフォルダ
+
+        クライアント->>IF: MINDSTELLA_ISOLATED=1 で常駐サーバーを起動する
+        IF-->>ST: workspaces.yaml が無い
+        IF->>IF: ID の一覧の再作成を飛ばしてログに記録する
+        IF-->>クライアント: 待ち受けを始める
+        IF->>IF: エージェントフローの配信元の確認と配り始めを飛ばしてログに記録する
+      ```
+    expected:
+      - '`workspaces.yaml` が作られていない'
+      - '`GET /workspaces` が空を返却する'
+      - project-index の Mock が要求を 1 件も受けていない
+      - 常駐サーバーのログに、ID の一覧の再作成・エージェントフローの配信元の確認・配り始めを飛ばした行がある
+    test: test_normal_when_isolated
+  - name: 正常系（隔てた起動・ID の一覧がある）
+    summary: ID の一覧のワークスペースを配り始めず、README を書き換えない
+    setup:
+      - name: Mock
+        description: project-index（正常系と同じ）
+      - name: 常駐サーバー
+        description: 正常系（隔てた起動）と同じ
+      - name: 状態
+        description: '`workspaces.yaml` の `ids` が A・B。A・B のフォルダに `README.md` がある。`session.json` は無い'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as 常駐サーバーの起動時の照合
+        participant ST as 状態のフォルダ
+
+        クライアント->>IF: MINDSTELLA_ISOLATED=1 で常駐サーバーを起動する
+        IF-->>ST: workspaces.yaml が A・B
+        IF-->>クライアント: 待ち受けを始める
+        IF->>IF: エージェントフローの配信元の確認と配り始めを飛ばしてログに記録する
+      ```
+    expected:
+      - A・B を配っていない（常駐サーバーのポートで A・B のプレビューが返却されない）
+      - A・B の `README.md` の中身と更新日時が起動の前と同じ
+      - project-index の Mock が要求を 1 件も受けていない
+      - '`workspaces.yaml` が起動の前と同じ'
+    test: test_normal_when_isolated_with_ids
 callers:
   - SC-605-1#
 refs:
