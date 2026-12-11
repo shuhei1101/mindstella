@@ -95,6 +95,10 @@ data_models:
         type: str | None
         default: None
         description: 取得できなかった理由（404 の `missing` と値か、届かない理由）
+      - name: name
+        type: str | None
+        default: None
+        description: 文書の一覧の `name`（登録する資料の `title` にする）
     methods:
       - name: to_record
         title: 記録の取得の値にする
@@ -225,7 +229,7 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     usecase: 外部の資料へのコメントを取り込む
     role: 長期保持のランタイム状態
-    summary: インターフェース定義『外部の資料の見回り』の 1 本の `daemon` のスレッド。配信元・ブランチごとに最後に確認した先頭の commit を持ち、間隔ごとの見回りと、`commit` のツールが依頼した 1 回分を同じスレッドで順に実行する。見回る対象と変わったときの処理は、作るときに関数で受け取る（配信を import しない）
+    summary: インターフェース定義『外部の資料の見回り』の 1 本の `daemon` のスレッド。配信元・ブランチごとに最後に確認した先頭の commit を持ち、間隔ごとの見回りと、`commit` のツールが依頼した 1 回分を同じスレッドで順に実行する。見回る対象と変わったときの処理は、作るときに関数で受け取る（配信を import しない）。作るときの引数は、キーワード引数の `targets`（見回る対象）・`on_changed`（変わったときの処理）・`heads`（先頭の commit の取得）・`interval`（間隔の秒）
     properties:
       - name: _targets
         type: Callable[[], dict[tuple[str, str], list[Path]]]
@@ -375,7 +379,7 @@ functions:
         description: 直コミットの可否を確認する作業場所（ワークスペースのフォルダ）
     returns:
       type: ExternalResult
-      description: 取得の結果（`doc_id`・`version` と、`ok` でなければ `error` を持つ）
+      description: 取得の結果（`doc_id`・`version`・`name` と、`ok` でなければ `error` を持つ）
     process: |-
       1. 文書を取得する（『project_index.py』の `get_doc`）
          - `DocMissingError` の場合、`missing` とその値の結果を返却する
@@ -749,7 +753,7 @@ functions:
       - name: test_unregister_external_doc_when_referenced
         case: 異常
         summary: 指されている資料は断る
-        condition: 'D-1 が `related: [{to: A-1, type: refers}]` を持つ'
+        condition: 'D-1 が `related: [{to: A-1, type: see_also}]` を持つ'
         mock: なし
         expected: '`ItemReferencedError` で本文に D-1。どのファイルも呼ぶ前と同じ'
         exception: ほかの項目がその資料を指している
