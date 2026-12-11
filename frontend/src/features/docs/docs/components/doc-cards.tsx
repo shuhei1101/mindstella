@@ -1,10 +1,11 @@
-// 資料のカード。種類・形式・状態・タグを並べる
+// 資料のカード。種類・形式・外部の資料の配信元・状態・タグを並べる
 
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { CommentMark } from "@/shared/components/comment-mark";
 import { BodyFormatBadge } from "@/shared/components/body-format-badge";
 import { DiffMark, type DiffMarks } from "@/shared/components/diff-mark";
+import { ExternalDocBadge } from "@/shared/components/external-doc-badge";
 import { FavoriteToggle } from "@/shared/components/favorite-toggle";
 import { Icon, StatusMark } from "@/shared/components/icon";
 import { ItemDates } from "@/shared/components/item-dates";
@@ -74,6 +75,7 @@ export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit,
       <h2 className="m-0 min-w-0 text-small font-medium wrap-anywhere">
         <DocCardTitle doc={doc} lookup={lookup} inBoard={inBoard} selected={selected} onOpen={onOpen} />
       </h2>
+      {doc.external === undefined ? null : <ExternalDocBadge external={doc.external} />}
       {doc.withdrawn === true ? <WithdrawnBadge /> : null}
       <span className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
         {mark === undefined ? null : <DiffMark kind={mark} />}

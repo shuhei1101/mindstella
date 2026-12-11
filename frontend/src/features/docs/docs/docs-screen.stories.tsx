@@ -1,4 +1,4 @@
-// 資料の画面のストーリー。お気に入りの星・先頭への並び・お気に入りだけの表示と、データの量の場面を並べる
+// 資料の画面のストーリー。お気に入りの星・先頭への並び・お気に入りだけの表示・外部の資料と、データの量の場面を並べる
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
@@ -26,6 +26,25 @@ const LONG_DOCS = [
 ];
 
 const MANY_DOCS = Array.from({ length: 40 }, (_, index) => doc(index + 1, `資料 ${String(index + 1)} の比較`, index % 3 === 0 ? "完成" : "確認中"));
+
+/** ほかの配信元のブランチの文書を登録した外部の資料 */
+const externalDoc = ({ n, title, source, ref, path }: { n: number; title: string; source: string; ref: string; path: string }) => ({
+  id: `A-${String(n)}`,
+  title,
+  status: "下書き",
+  tags: [],
+  created: "2026-12-10T00:00:00+00:00",
+  updated: "2026-12-10T00:00:00+00:00",
+  body: path,
+  external: { source, ref, path },
+});
+
+const EXTERNAL_DOCS = [...DOCS, externalDoc({ n: 4, title: "台本 1", source: "ext", ref: "develop", path: "content/scripts/s1.mark.md" })];
+
+const LONG_EXTERNAL_DOCS = [
+  ...DOCS,
+  externalDoc({ n: 4, title: "配信の冒頭のあいさつと、視聴者からのコメントを拾って話題を広げる流れを決めた台本の長いタイトルの資料", source: "aituber-characters-and-scripts", ref: "feature/script-writing-rules-for-long-stream", path: "content/scripts/2026/12/opening-greeting-and-comment-pickup.mark.md" }),
+];
 
 /** 記録の資料と、端末の保存領域の表示の上書きを用意する */
 const prepare = (docs: unknown[], prefs: Record<string, unknown>) => () => {
@@ -99,3 +118,15 @@ export const SelectedInTable: Story = { args: { path: "/?tab=docs&view=table&id=
 
 /** 詳細パネルで A-2 を開いている間のボード */
 export const SelectedInBoard: Story = { args: { path: "/?tab=docs&view=board&sort=id&id=A-2" } };
+
+/** 外部の資料 A-4 のカード。タイトルの下に「外部」の札と配信元 ext・ブランチ develop を出し、ほかの資料には出さない */
+export const ExternalDoc: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }) };
+
+/** 外部の資料のボード。A-4 は登録の時点の状態の下書きの列に、「外部」の札と配信元・ブランチを持つカードで出る */
+export const ExternalDocBoard: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=docs&view=board&sort=id" } };
+
+/** 外部の資料の表。「配信元」の列に A-4 の札と配信元・ブランチを出し、ワークスペースの資料は「—」 */
+export const ExternalDocTable: Story = { beforeEach: prepare(EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=docs&view=table" } };
+
+/** 外部の資料の長いタイトル・配信元・ブランチ。配信元とブランチの文字はカードの幅で省略記号を付けて切り、全文はツールチップに出す */
+export const ExternalDocLongText: Story = { beforeEach: prepare(LONG_EXTERNAL_DOCS, { favorites: ["A-1"] }) };

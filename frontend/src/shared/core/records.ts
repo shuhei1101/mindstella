@@ -143,6 +143,23 @@ export type RelationType = "depends_on" | "parent" | "for" | "see_also";
 /** 項目の関連の 1 件 */
 export type Relation = { to: string; type: RelationType };
 
+/** 外部の資料の本文を取得できなかった理由（文書・ブランチが無い / 配信元につながらない） */
+export type ExternalDocError = "missing" | "unreachable";
+
+/** 外部の資料が指す、ほかの配信元のブランチの文書 */
+export type ExternalDoc = {
+  /** 配信元の ID */
+  source: string;
+  /** ブランチ */
+  ref: string;
+  /** 配信元の直下からの文書のパス */
+  path: string;
+  /** AI が直コミットで修正できない理由。修正できる資料は持たない */
+  uncommittable?: string;
+  /** 本文を取得できなかった理由。取得できた資料は持たない */
+  error?: ExternalDocError;
+};
+
 /** 7 種類の項目が持つキーをまとめた型（種類ごとに持つキーだけが入る。作成日時・更新日時・変更履歴は `history.yaml` の行を合わせたもの） */
 export type Item = {
   id: string;
@@ -181,6 +198,8 @@ export type Item = {
   history?: HistoryEntry[];
   /** 保持する回数を超えて `history` から削除した要素のうち、最も大きい `seq`。一度も削除していなければ持たない */
   history_dropped_seq?: number;
+  /** 外部の資料の配信元・ブランチ・パス。ワークスペースの資料は持たない */
+  external?: ExternalDoc;
 };
 
 /** 設定（`config.yaml`） */

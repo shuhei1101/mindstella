@@ -2,10 +2,11 @@
 import { DocCard, DocCards } from "@/features/docs/docs/components/doc-cards";
 import { AddedCard, addedCards, Board, boardColumns } from "@/shared/components/board";
 import { BodyFormatBadge } from "@/shared/components/body-format-badge";
+import { ExternalDocBadge, externalSourceText } from "@/shared/components/external-doc-badge";
 import { commonColumns } from "@/shared/components/list-columns";
 import { ListScreen } from "@/shared/components/list-screen";
 import type { TableColumn } from "@/shared/components/table";
-import { bodyFormatOf, DOC_STATUSES } from "@/shared/core/records";
+import { bodyFormatOf, DOC_STATUSES, type ExternalDoc } from "@/shared/core/records";
 
 const VIEWS = [
   { key: "cards", label: "カード" },
@@ -35,6 +36,19 @@ const docColumns = (): TableColumn[] => {
       cell: (row) => {
         const format = formatOf(row["body"]);
         return format === null ? <span className="text-muted-foreground">{NO_VALUE_MARK}</span> : <BodyFormatBadge format={format} />;
+      },
+    },
+    {
+      key: "external",
+      label: "配信元",
+      filterable: true,
+      get: (row) => {
+        const external = row["external"] as ExternalDoc | undefined;
+        return external === undefined ? "" : externalSourceText(external);
+      },
+      cell: (row) => {
+        const external = row["external"] as ExternalDoc | undefined;
+        return external === undefined ? <span className="text-muted-foreground">{NO_VALUE_MARK}</span> : <ExternalDocBadge external={external} />;
       },
     },
     common.tags,

@@ -1,11 +1,12 @@
 // 詳細パネル（画面設計『詳細パネル.tsx』）。項目 1 件の中身を本文の右に出し、差分の表示の間は前後の差分を出す
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { DetailEditor, type EditChange } from "@/features/detail/detail-panel/components/detail-editor";
 import { DetailHeader, type HeaderLocate } from "@/features/detail/detail-panel/components/detail-header";
 import { BodyView } from "@/features/detail/detail-panel/components/body-view";
 import { DetailSupplements } from "@/features/detail/detail-panel/components/detail-supplements";
+import { ExternalDocInfo } from "@/features/detail/detail-panel/components/external-doc-info";
 import type { BodyDiffView } from "@/shared/components/body-diff-view-switch";
 import { DetailComments, DetailReviewComments } from "@/features/detail/detail-panel/components/detail-comments";
 import { DiffDeadlineContext, KeyDiff, keyDiffs, nextDiffDeadline, valueText, type KeyDiffs } from "@/features/detail/detail-panel/components/key-diff";
@@ -28,7 +29,7 @@ import { kindOfId, tagNames, type Item, type Kind, type RecordIndex, refsOf, rel
 import { applyHighlight } from "@/shared/core/term-tips";
 import { AppError } from "@/shared/core/app-error";
 import { choiceOf, pendingCommentCounts, type ReviewItem, type Thread } from "@/shared/core/comments";
-import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
+import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 import { useAddComment, useRemoveComment, useUpdateComment } from "@/shared/hooks/use-comments";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useAddEdit, useCancelEdit } from "@/shared/hooks/use-edits";
@@ -234,6 +235,9 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
   const add = useAddEdit();
   const cancel = useCancelEdit();
   const flight = useSingleFlight();
+  const queryClient = useQueryClient();
+  // 外部の資料の本文を配信元から再取得する
+  const retryExternal = (): void => { void queryClient.invalidateQueries({ queryKey: recordsQuery().queryKey }); };
   const [editing, setEditing] = useState(false);
   // 選んでいるタブ。項目を移ったら本文に戻す
   const currentTab = selection?.id === id ? selection.tab : "main";
@@ -372,10 +376,11 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
       </>
     ),
   };
-  // 差分の表示の間と配る書き出しは編集・確認済みを出さない
+  // 差分の表示の間と配る書き出しは編集・確認済みを出さない。外部の資料は画面から編集しない
   const embedded = isEmbedded();
-  const canEdit = point === null && !embedded;
-  const valueLinks: ValueLinks = { index, selfId: id, onOpen: openItem, threads: embedded ? null : threadLinks.threads, onOpenThread: threadLinks.onOpenThread, comments: canEdit };
+  const canComment = point === null && !embedded;
+  const canEdit = canComment && entry.item.external === undefined;
+  const valueLinks: ValueLinks = { index, selfId: id, onOpen: openItem, threads: embedded ? null : threadLinks.threads, onOpenThread: threadLinks.onOpenThread, comments: canComment };
   const marks: Record<string, PendingMarkKind> = {};
   const blockedIds = new Set(blockedEdits.map((entry) => entry.id));
   const blockedByKey: Record<string, BlockedEdit> = {};
@@ -436,6 +441,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
               {item.withdrawn === true ? <WithdrawnBadge large /> : null}
             </h2>
             <Meta item={item} keys={keys} onSelectTag={point === null && !full ? selectTag : undefined} />
+            {entry.item.external === undefined ? null : <ExternalDocInfo external={entry.item.external} onRetry={retryExternal} />}
             {kind === "decisions" || kind === "tasks" ? null : <Labelled label="取り下げた理由" name="reason" value={item.reason} keys={keys} />}
             {byKind[kind]}
                 </>
