@@ -144,7 +144,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
           </button>
         </div>
         {/* 結果の案内は開いている間ずっと配置し、文だけを入れ替えて読み上げさせる（一覧を描く間は空） */}
-        <p role="status" aria-live="polite" className="text-small text-muted-foreground empty:hidden">
+        <p role="status" aria-live="polite" className="px-2 text-small text-muted-foreground empty:hidden">
           {query.trim() === "" ? "ID・タイトル・本文で、すべての項目を検索します。" : total === 0 ? "該当する項目はありません。別の条件を試してください。" : ""}
         </p>
         {total === 0 ? null : (
