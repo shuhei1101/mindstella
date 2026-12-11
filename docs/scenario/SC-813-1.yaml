@@ -49,7 +49,7 @@ scenarios:
       <!-- /map -->
     expected:
       - W1 の登録の呼び出しが、資料の ID A-2 と、直コミットできることを返却する
-      - W1 の資料 A-2 が、配信元 ext・ブランチ develop・パス `content/scripts/s1.mark.md` を指し、タイトルが配信元の文書の名前「台本 1」で、ワークスペースに本文のファイルを持たない
+      - W1 の資料 A-2 が、配信元 ext・ブランチ develop・パス `content/scripts/s1.mark.md` を指し、タイトルが配信元の文書の名前「台本 1」で、状態が下書きで、ワークスペースに本文のファイルを持たない
       - W2 の登録の呼び出しが W2 の資料の ID A-1 を返却し、W2 の A-1 が W1 の A-2 と同じ配信元・ブランチ・パスを指す
       - 配信元 ext のブランチ develop の先頭の commit と文書の本文が、呼ぶ前と同じ
     test: test_normal

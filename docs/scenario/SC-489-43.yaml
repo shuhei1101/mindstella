@@ -586,7 +586,7 @@ scenarios:
 
         SV->>CC: 「ユーザーからのコメントが 1 件届きました」を入力する
         CC->>SV: スレッドの取得
-        SV-->>CC: A-1 の箇所への書き込み
+        SV-->>CC: A-1 の箇所への書き込みと、A-1 の配信元・ブランチ・パス
         CC->>PI: write_docs（ext・develop の文書・commit）
         PI->>EXT: 書き込んでコミットし、プッシュする
         CC->>SV: 返信する（直コミットの commit）
@@ -602,7 +602,10 @@ scenarios:
       - TH-1 の最後の書き込みが、直コミットの commit を持つ AI の返信で、TH-1 が取り込み済みである
       - ワークスペースに A-1 の本文のファイルが無い
       - 再読み込みしないまま、プレビューの A-1 の詳細パネルの本文が、書き換えた後の段落になる
+      - スレッドの取得が、A-1 の配信元 ext・ブランチ develop・パス `content/scripts/s1.mark.md` を返却する
     test: test_normal_when_external_doc_comment
+    notes:
+      直コミットの対象の取得: 配信元・ブランチ・パスを返却するツールの名前と、`expected_version` を返却するかは、インターフェース定義設計で決める
   - name: 正常シナリオ（直コミットできない外部の資料へのコメント）
     setup:
       - name: Mock
