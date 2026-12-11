@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+from collections.abc import Mapping
 from typing import Any
 
 import yaml
@@ -36,19 +37,30 @@ AGENT_FLOWS_THREAD_NAME = "mindstella-agent-flows-check"
 # ID の一覧のワークスペースを配り始めるスレッドの名前
 SERVE_REGISTERED_THREAD_NAME = "mindstella-serve-registered"
 
+# 値が 1 のとき隔てた起動にする環境変数の名前
+ISOLATED_ENV = "MINDSTELLA_ISOLATED"
+
+
+def is_isolated(environ: Mapping[str, str]) -> bool:
+    """環境変数 ISOLATED_ENV の値が 1 なら真を返却する（未指定・1 以外の値は偽）。"""
+    return environ.get(ISOLATED_ENV) == "1"
+
 
 def reconcile_before_listen(ctx: Any) -> None:
     """共通の決まりのファイルが無ければ作り、ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送信しない。"""
     # 1. 共通の決まりのファイルの用意（作れないときは関数が記録して続ける）
     rules.ensure_common_rules(os.environ)
-    # 2. ID の一覧の作り直し（失敗しても照合へ進む）
-    try:
-        rebuild_ids_if_missing(ctx)
-    except Exception as error:
-        logger.exception(
-            "mindstella.startup.rebuild_failed",
-            extra={"error_type": type(error).__name__, "reason": str(error)},
-        )
+    # 2. ID の一覧の作り直し（失敗しても照合へ進む。隔てた起動では project-index を呼ばないよう飛ばす）
+    if is_isolated(os.environ):
+        logger.info("mindstella.startup.isolated_skipped", extra={"step": "rebuild_ids"})
+    else:
+        try:
+            rebuild_ids_if_missing(ctx)
+        except Exception as error:
+            logger.exception(
+                "mindstella.startup.rebuild_failed",
+                extra={"error_type": type(error).__name__, "reason": str(error)},
+            )
     # 3. 状態の照合（落ちた MindStella のセッションを crashed にして通知する）
     try:
         count = sessions.watch_crashes_once(ctx)
@@ -139,8 +151,11 @@ def check_agent_flows_source(ctx: Any) -> bool:
     return True
 
 
-def start_agent_flows_check(ctx: Any) -> threading.Thread:
-    """check_agent_flows_source を 1 回だけ呼ぶ daemon のスレッドを始めて返却する。"""
+def start_agent_flows_check(ctx: Any) -> threading.Thread | None:
+    """check_agent_flows_source を 1 回だけ呼ぶ daemon のスレッドを始めて返却する。隔てた起動では始めずに None を返却する。"""
+    if is_isolated(os.environ):
+        logger.info("mindstella.startup.isolated_skipped", extra={"step": "agent_flows_check"})
+        return None
     thread = threading.Thread(
         target=check_agent_flows_source, args=(ctx,), name=AGENT_FLOWS_THREAD_NAME, daemon=True
     )
@@ -188,8 +203,14 @@ def serve_registered(ctx: Any) -> int | None:
     return started_count
 
 
-def start_serve_registered(ctx: Any) -> threading.Thread:
-    """serve_registered を 1 回だけ呼ぶ daemon のスレッドを始めて返却する（待ち受けを始めるのを待たせない）。"""
+def start_serve_registered(ctx: Any) -> threading.Thread | None:
+    """serve_registered を 1 回だけ呼ぶ daemon のスレッドを始めて返却する（待ち受けを始めるのを待たせない）。
+
+    隔てた起動では始めずに None を返却する。
+    """
+    if is_isolated(os.environ):
+        logger.info("mindstella.startup.isolated_skipped", extra={"step": "serve_registered"})
+        return None
     thread = threading.Thread(
         target=serve_registered, args=(ctx,), name=SERVE_REGISTERED_THREAD_NAME, daemon=True
     )
