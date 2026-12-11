@@ -1129,7 +1129,6 @@ elements:
     icon: copy
     label_display: icon_only
     visible_when: 記録の取得の項目が `file_path` を持つとき。配る書き出しの記録は `file_path` を持たないため出さない
-    status: planned
 lead: 項目 1 件の中身を本文の右に出すパネル。幅 1100px 以上は本文を寄せて並べ、それより狭いと本文に重ねる。本文の寄せは開閉と同時に切り替え、パネルだけがすべり込む。
 notes:
   取り下げのモック: 取り下げの札と取り下げた理由の見本は `docs/mock/pages/detail-panel/179/standard/index.html`
