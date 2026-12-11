@@ -16,10 +16,10 @@ def test_normal(make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tre
     """追加した項目と、変えた項目・変えたキーを返却し、何も書き換えない（正常系）。"""
     # 準備
     root = make_workspace()
-    decision_id = add_item(call_tool, root, "decision", DECISION_ITEM)
+    decision_id = add_item(call_tool, root, "decisions", DECISION_ITEM)
     commit(call_tool, root, "足す")
     update_item(call_tool, root, decision_id, {"answer": "種類ごとに分ける", "reason": "探しやすい"})
-    task_id = add_item(call_tool, root, "task", {"title": "決める", "kind": "作業", "status": "未着手"})
+    task_id = add_item(call_tool, root, "tasks", {"title": "決める", "task_type": "作業", "status": "未着手"})
     before = snapshot_tree(root)
     # 実行
     result = call_tool("pending", workspace=str(root))
@@ -76,8 +76,8 @@ def test_normal_when_item_removed(make_workspace: MakeWorkspace, call_tool: Call
     """まとめた後に削除した項目を、ID・種類・削除したときのタイトルで返却する（正常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "note", {"title": "メモ", "content": "中身"})
-    add_item(call_tool, root, "note", {"title": "重複したメモ", "content": "中身"})
+    add_item(call_tool, root, "notes", {"title": "メモ", "content": "中身"})
+    add_item(call_tool, root, "notes", {"title": "重複したメモ", "content": "中身"})
     commit(call_tool, root, "足す")
     remove_item(call_tool, root, "N-2")
     # 実行
@@ -85,6 +85,6 @@ def test_normal_when_item_removed(make_workspace: MakeWorkspace, call_tool: Call
     # 検証
     assert result.is_error is False
     assert result.data is not None
-    assert result.data["removed"] == [{"id": "N-2", "kind": "note", "title": "重複したメモ"}]
+    assert result.data["removed"] == [{"id": "N-2", "kind": "notes", "title": "重複したメモ"}]
     assert result.data["added"] == []
     assert result.data["changed"] == []

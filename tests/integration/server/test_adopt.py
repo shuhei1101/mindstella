@@ -33,7 +33,7 @@ def test_normal(
     add_item(
         call_tool,
         root,
-        "decision",
+        "decisions",
         {
             "title": "D-1の題",
             "status": "決定済み",

@@ -48,10 +48,10 @@ def build_body_layout_workspace(make_workspace: MakeWorkspace, call_tool: CallTo
             {"key": "B", "content": "来週に決める"},
         ],
     }
-    doc = {"title": "工程の資料", "kind": "図", "status": "下書き"}
-    _call(call_tool, "add", workspace=workspace, kind="doc", item={**doc, "body_markdown": MARKDOWN_A1_BEFORE})
+    doc = {"title": "工程の資料", "doc_type": "図", "status": "下書き"}
+    _call(call_tool, "add", workspace=workspace, kind="docs", item={**doc, "body_markdown": MARKDOWN_A1_BEFORE})
     _call(
-        call_tool, "add", workspace=workspace, kind="decision", item={**decision, "body_markdown": MARKDOWN_D1_BEFORE}
+        call_tool, "add", workspace=workspace, kind="decisions", item={**decision, "body_markdown": MARKDOWN_D1_BEFORE}
     )
     _call(call_tool, "commit", workspace=workspace, summary="足す")
     _call(call_tool, "update", workspace=workspace, id="A-1", item={"body_markdown": MARKDOWN_A1_AFTER})
@@ -65,7 +65,7 @@ def build_html_body_layout_workspace(make_workspace: MakeWorkspace, call_tool: C
     root = make_workspace()
     workspace = str(root)
     doc = {"title": "画面のモック", "kind": "モック", "status": "下書き"}
-    _call(call_tool, "add", workspace=workspace, kind="doc", item={**doc, "body_html": HTML_BODY_BEFORE})
+    _call(call_tool, "add", workspace=workspace, kind="docs", item={**doc, "body_html": HTML_BODY_BEFORE})
     _call(call_tool, "commit", workspace=workspace, summary="足す")
     _call(call_tool, "update", workspace=workspace, id="A-1", item={"body_html": HTML_BODY_AFTER})
     _call(call_tool, "commit", workspace=workspace, summary="直す")

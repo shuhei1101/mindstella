@@ -229,7 +229,7 @@ def test_added_items_visible(page: Page, write_edit_preview: WriteReviewPreview,
     # 準備
     url, _ = write_edit_preview(
         make_item("T-1", title="今ある項目", status="進行中"),
-        edits=(make_edit("E-1", target="new-1", op="item-add", key="tasks", value={"title": "足す項目", "kind": "作業", "status": "進行中"}, before=None, base=None),),
+        edits=(make_edit("E-1", target="new-1", op="item-add", key="tasks", value={"title": "足す項目", "task_type": "作業", "status": "進行中"}, before=None, base=None),),
     )
     # 実行
     open_spa(page, url, "?tab=tasks&view=board")

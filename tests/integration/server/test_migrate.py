@@ -650,7 +650,11 @@ def test_normal_when_submissions_to_threads(
     # 利用者が送信したものは利用者の既読
     assert [thread["posts"][0]["seen"] for thread in threads] == [True, True]
     assert not (root / RECORD_DIR / "submissions.yaml").exists()
-    assert call_tool("check", workspace=str(root)).data == {"ok": True, "problems": [], "warnings": []}
+    assert call_tool("check", workspace=str(root)).data == {
+        "ok": True,
+        "problems": [],
+        "warnings": [],
+    }
     awaiting = call_tool("threads", workspace=str(root), awaiting=True)
     assert awaiting.data is not None
     assert [item["id"] for item in awaiting.data["items"]] == ["TH-2"]
@@ -881,7 +885,11 @@ def test_normal_when_mdmark_documents(
     assert [line for line in result.data["reports"] if line.startswith(prefix)] != []
     assert not (record / "mdmark.config.yaml").exists()
     assert not (record / ".mdmark").exists()
-    assert call_tool("check", workspace=str(root)).data == {"ok": True, "problems": [], "warnings": []}
+    assert call_tool("check", workspace=str(root)).data == {
+        "ok": True,
+        "problems": [],
+        "warnings": [],
+    }
 
 
 def test_error_when_mdmark_documents_fail(
@@ -1100,6 +1108,8 @@ def test_normal_when_markdown_bodies_renamed(
         ("v0.14.0", 7, "call", True),
         ("v0.14.0", 8, "call", True),
         ("v0.14.0", 9, "call", True),
+        ("v0.14.0", 10, "call", True),
+        ("v0.14.0", 11, "call", True),
     ]
     decision = _read_decisions(root)[0]
     assert decision["body"] == "../docs/D-1.mark.md"
@@ -1151,12 +1161,16 @@ def test_normal_when_loc_to_quote(
     write_comments(
         root,
         make_comment("C-1", target="A-1", loc=body_loc),
-        make_comment("C-2", target="D-1", loc={"kind": "value", "key": "options[B].cons", "text": "多いと"}),
+        make_comment(
+            "C-2", target="D-1", loc={"kind": "value", "key": "options[B].cons", "text": "多いと"}
+        ),
     )
     write_drafts(root, make_draft(target="A-1", loc=body_loc))
     write_threads(
         root,
-        make_thread("TH-1", target="A-1", loc={"kind": "body", "start": 9, "end": 9, "text": "消えた文"}),
+        make_thread(
+            "TH-1", target="A-1", loc={"kind": "body", "start": 9, "end": 9, "text": "消えた文"}
+        ),
     )
     (root / RECORD_DIR / VERSION_FILE).write_text("v0.13.0\n", encoding="utf-8")
     # 実行
@@ -1169,7 +1183,12 @@ def test_normal_when_loc_to_quote(
         for step in result.data["steps"]
         if (step["version"], step["index"]) == ("v0.14.0", 9)
     ] == [("call", True)]
-    quoted = {"kind": "body", "quote": "言い換えたい文", "prefix": "前の文。", "suffix": "後ろの文。"}
+    quoted = {
+        "kind": "body",
+        "quote": "言い換えたい文",
+        "prefix": "前の文。",
+        "suffix": "後ろの文。",
+    }
     comments = _read_items(root, "comments.yaml")
     assert comments[0]["loc"] == quoted
     assert comments[1]["loc"] == {
@@ -1436,7 +1455,10 @@ def test_normal_when_confirmed_removed(
     rows = yaml.safe_load(history_path.read_text(encoding="utf-8"))["items"]
     d1 = {key: rows["D-1"][key] for key in ("created", "updated", "history") if key in rows["D-1"]}
     rows = {key: value for key, value in rows.items() if key != "D-2"}
-    write_yaml(history_path, {"items": {**rows, "D-1": {**rows["D-1"], "confirmed": True}, "D-2": {"confirmed": True}}})
+    write_yaml(
+        history_path,
+        {"items": {**rows, "D-1": {**rows["D-1"], "confirmed": True}, "D-2": {"confirmed": True}}},
+    )
     # 実行
     result = _migrate(root)
     # 検証
@@ -1449,7 +1471,11 @@ def test_normal_when_confirmed_removed(
     settings = yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))
     assert settings == valid_settings
     v0_14_steps = [step for step in result.data["steps"] if step["version"] == "v0.14.0"]
-    assert (v0_14_steps[5]["index"], v0_14_steps[5]["op"], v0_14_steps[5]["destructive"]) == (6, "call", True)
+    assert (v0_14_steps[5]["index"], v0_14_steps[5]["op"], v0_14_steps[5]["destructive"]) == (
+        6,
+        "call",
+        True,
+    )
     # もう一度当てても、ワークスペースが変わらない
     after = snapshot_tree(root)
     again = _migrate(root)
@@ -1465,6 +1491,12 @@ CHOICE_NOTES_TO_THREADS_INDEX = 8
 
 # v0.14.0 の steps.yaml の loc_to_quote の番号（1 始まり）
 LOC_TO_QUOTE_INDEX = 9
+
+# v0.14.0 の steps.yaml の rename_type_keys の番号（1 始まり）
+RENAME_TYPE_KEYS_INDEX = 10
+
+# v0.14.0 の steps.yaml の removed_kinds_to_plural の番号（1 始まり）
+REMOVED_KINDS_TO_PLURAL_INDEX = 11
 
 
 def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Path:
@@ -1491,11 +1523,13 @@ def test_normal_when_source_config_renamed(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8・9 つ目の手順を当てる
+    # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜11 つ目の手順を当てる
     assert [(step["version"], step["index"], step["op"]) for step in result.data["steps"]] == [
         (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call"),
         (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
         (PLUGIN_VERSION, LOC_TO_QUOTE_INDEX, "call"),
+        (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call"),
+        (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call"),
     ]
     assert (records / "project-index.yaml").read_bytes() == before_config
     assert not (records / "dev-docs.yaml").exists()
@@ -1539,7 +1573,11 @@ def test_normal_when_choice_notes_moved_to_threads(
     chosen_at = "2026-11-27T10:00:00+00:00"
     pending_at = "2026-11-28T09:00:00+00:00"
     root = make_workspace(
-        make_item("D-1", options=options, user_choice={"key": "B", "note": "費用を優先する", "at": noted_at}),
+        make_item(
+            "D-1",
+            options=options,
+            user_choice={"key": "B", "note": "費用を優先する", "at": noted_at},
+        ),
         make_item("D-2", options=options, user_choice={"key": "A", "at": chosen_at}),
         make_item("D-3", options=options),
     )
@@ -1547,10 +1585,23 @@ def test_normal_when_choice_notes_moved_to_threads(
     records = root / RECORD_DIR
     write_yaml(
         records / "comments.yaml",
-        {"seq": 1, "items": [{"id": "C-1", "target": "D-3", "choice": {"key": "A"}, "body": "後で決める", "created": pending_at}]},
+        {
+            "seq": 1,
+            "items": [
+                {
+                    "id": "C-1",
+                    "target": "D-3",
+                    "choice": {"key": "A"},
+                    "body": "後で決める",
+                    "created": pending_at,
+                }
+            ],
+        },
     )
     # v0.14.0 の手順を 7 つ当て終えた状態にする
-    (records / VERSION_FILE).write_text(f"{PLUGIN_VERSION}\n{CHOICE_NOTES_TO_THREADS_INDEX - 1}\n", encoding="utf-8")
+    (records / VERSION_FILE).write_text(
+        f"{PLUGIN_VERSION}\n{CHOICE_NOTES_TO_THREADS_INDEX - 1}\n", encoding="utf-8"
+    )
     before = {item["id"]: item for item in _read_decisions(root)}
     history_before = (records / "history.yaml").read_bytes()
     # 実行
@@ -1561,6 +1612,8 @@ def test_normal_when_choice_notes_moved_to_threads(
     assert [(step["version"], step["index"], step["op"]) for step in result.data["steps"]] == [
         (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
         (PLUGIN_VERSION, LOC_TO_QUOTE_INDEX, "call"),
+        (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call"),
+        (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call"),
     ]
     decisions = {item["id"]: item for item in _read_decisions(root)}
     assert decisions["D-1"]["user_choice"] == {"key": "B", "at": noted_at}
@@ -1588,4 +1641,158 @@ def test_normal_when_choice_notes_moved_to_threads(
         {"id": "C-1", "target": "D-3", "choice": {"key": "A"}, "created": pending_at},
         {"id": "C-2", "target": "D-3", "body": "後で決める", "created": pending_at},
     ]
-    assert call_tool("check", workspace=str(root)).data == {"ok": True, "problems": [], "warnings": []}
+    assert call_tool("check", workspace=str(root)).data == {
+        "ok": True,
+        "problems": [],
+        "warnings": [],
+    }
+
+
+def _renamed_key(item: dict[str, Any], old: str, new: str) -> dict[str, Any]:
+    """キー old を同じ位置で new にした項目を返却する。"""
+    return {(old if key == new else key): value for key, value in item.items()}
+
+
+def test_normal_when_type_keys_renamed(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
+) -> None:
+    """v0.14.0 の手順 rename_type_keys で、タスク・資料の項目と変更履歴・保存待ちの編集のキー kind を改名する（正常系）。"""
+    # 準備
+    changed_at = "2026-11-01T00:00:00+00:00"
+    task = make_item(
+        "T-1",
+        task_type="作業",
+        history=[{"seq": 1, "at": changed_at, "by": "ai", "before": {"task_type": "調査"}}],
+    )
+    root = make_workspace(
+        _renamed_key(task, "kind", "task_type"),
+        _renamed_key(make_item("A-1", doc_type="図"), "kind", "doc_type"),
+        bodies={"A-1.mark.md": "# A-1\n"},
+    )
+    records = root / RECORD_DIR
+    history_path = records / "history.yaml"
+    history = yaml.safe_load(history_path.read_text(encoding="utf-8"))
+    history["items"]["T-1"]["history"][0]["before"] = {"kind": "調査"}
+    write_yaml(history_path, history)
+    write_yaml(
+        records / "edits.yaml",
+        {
+            "seq": 1,
+            "new_seq": 0,
+            "items": [
+                {
+                    "id": "E-1",
+                    "target": "T-1",
+                    "op": "set",
+                    "key": "kind",
+                    "value": "検証",
+                    "created": changed_at,
+                }
+            ],
+        },
+    )
+    # v0.14.0 の手順を 9 つ当て終えた状態にする
+    (records / VERSION_FILE).write_text(
+        f"{PLUGIN_VERSION}\n{RENAME_TYPE_KEYS_INDEX - 1}\n", encoding="utf-8"
+    )
+    updated_before = {item_id: row["updated"] for item_id, row in history["items"].items()}
+    # 実行
+    result = _migrate(root)
+    # 検証
+    assert result.error is None, result.text
+    assert result.data is not None
+    assert [
+        (step["version"], step["index"], step["op"], step["destructive"])
+        for step in result.data["steps"]
+    ] == [
+        (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call", True),
+        (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True),
+    ]
+    [saved_task] = _read_items(root, "tasks.yaml")
+    [saved_doc] = _read_docs(root)
+    assert (saved_task["task_type"], "kind" in saved_task) == ("作業", False)
+    assert (saved_doc["doc_type"], "kind" in saved_doc) == ("図", False)
+    saved_history = yaml.safe_load(history_path.read_text(encoding="utf-8"))["items"]
+    assert saved_history["T-1"]["history"][0]["before"] == {"task_type": "調査"}
+    edits = yaml.safe_load((records / "edits.yaml").read_text(encoding="utf-8"))["items"]
+    assert [(edit["target"], edit["key"]) for edit in edits] == [("T-1", "task_type")]
+    assert {item_id: row["updated"] for item_id, row in saved_history.items()} == updated_before
+    assert call_tool("check", workspace=str(root)).data == {
+        "ok": True,
+        "problems": [],
+        "warnings": [],
+    }
+
+
+def test_normal_when_removed_kinds_plural(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool
+) -> None:
+    """v0.14.0 の手順 removed_kinds_to_plural で、changes.yaml の削除した項目の種類を複数形にする（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"))
+    records = root / RECORD_DIR
+    removed_at = "2026-11-01T00:00:00+00:00"
+    write_yaml(
+        records / "changes.yaml",
+        {
+            "last_seq": 3,
+            "sets": [
+                {
+                    "id": "V-1",
+                    "at": removed_at,
+                    "summary": "重複を消す",
+                    "until_seq": 2,
+                    "added": [],
+                    "changed": [],
+                    "removed": [
+                        {
+                            "id": "D-3",
+                            "kind": "decision",
+                            "title": "D-3の題",
+                            "seq": 1,
+                            "added_seq": 0,
+                        },
+                        {
+                            "id": "R-1",
+                            "kind": "research",
+                            "title": "R-1の題",
+                            "seq": 2,
+                            "added_seq": 0,
+                        },
+                    ],
+                }
+            ],
+            "pending": {
+                "added": [],
+                "changed": [],
+                "removed": [
+                    {"id": "N-2", "kind": "note", "title": "N-2の題", "seq": 3, "added_seq": 0}
+                ],
+            },
+        },
+    )
+    # v0.14.0 の手順を 10 個当て終えた状態にする
+    (records / VERSION_FILE).write_text(
+        f"{PLUGIN_VERSION}\n{REMOVED_KINDS_TO_PLURAL_INDEX - 1}\n", encoding="utf-8"
+    )
+    # 実行
+    result = _migrate(root)
+    # 検証
+    assert result.error is None, result.text
+    assert result.data is not None
+    assert [
+        (step["version"], step["index"], step["op"], step["destructive"])
+        for step in result.data["steps"]
+    ] == [(PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True)]
+    changes = yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))
+    removed = [*changes["pending"]["removed"], *changes["sets"][0]["removed"]]
+    assert [(row["id"], row["kind"]) for row in removed] == [
+        ("N-2", "notes"),
+        ("D-3", "decisions"),
+        ("R-1", "research"),
+    ]
+    assert call_tool("check", workspace=str(root)).data == {
+        "ok": True,
+        "problems": [],
+        "warnings": [],
+    }

@@ -735,8 +735,8 @@ def test_id_link_when_diff_visible(page: Page, make_workspace: MakeWorkspace, ca
     # 準備（D-1 の本文の 2 段落目を、まとまり V-2 で書き換える）
     root = make_workspace()
     workspace = str(root)
-    call_or_write(call_tool, "add", workspace=workspace, kind="decision", item={"title": "参照先", "status": "未決定", "options": [{"key": "A", "content": "案 A"}]})
-    call_or_write(call_tool, "add", workspace=workspace, kind="decision", item={"title": "本文の問い", "status": "未決定", "options": [{"key": "A", "content": "案 A"}], "body_markdown": "残す段落は D-1 を見る。\n\n消す段落も D-1 を見る。\n"})
+    call_or_write(call_tool, "add", workspace=workspace, kind="decisions", item={"title": "参照先", "status": "未決定", "options": [{"key": "A", "content": "案 A"}]})
+    call_or_write(call_tool, "add", workspace=workspace, kind="decisions", item={"title": "本文の問い", "status": "未決定", "options": [{"key": "A", "content": "案 A"}], "body_markdown": "残す段落は D-1 を見る。\n\n消す段落も D-1 を見る。\n"})
     call_or_write(call_tool, "commit", workspace=workspace, summary="最初の書き込み")
     call_or_write(call_tool, "update", workspace=workspace, id="D-2", item={"body_markdown": "残す段落は D-1 を見る。\n\n## 足した見出し\n\n足した段落でも D-1 を見る。\n"})
     call_or_write(call_tool, "commit", workspace=workspace, summary="本文を直す")
@@ -2344,7 +2344,7 @@ def test_body_diff_rendered_fold(make_workspace: MakeWorkspace, call_tool: CallT
     workspace = str(root)
     before = "## 目的\n\n話し合いの記録を残す。\n\n## 保存先\n\nワークスペースのフォルダ。\n"
     after = "## 目的\n\n話し合いの記録を短くまとめる。\n\n## 保存先\n\nワークスペースのフォルダ。\n"
-    call_or_write(call_tool, "add", workspace=workspace, kind="doc", item={"title": "折りたたむ資料", "kind": "図", "status": "下書き", "body_markdown": before})
+    call_or_write(call_tool, "add", workspace=workspace, kind="docs", item={"title": "折りたたむ資料", "doc_type": "図", "status": "下書き", "body_markdown": before})
     call_or_write(call_tool, "commit", workspace=workspace, summary="足す")
     call_or_write(call_tool, "update", workspace=workspace, id="A-1", item={"body_markdown": after})
     call_or_write(call_tool, "commit", workspace=workspace, summary="書き換える")

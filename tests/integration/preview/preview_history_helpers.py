@@ -134,22 +134,22 @@ def build_history_workspace(
             {"key": "B", "content": "1 つにまとめる"},
         ],
     }
-    _call(call_tool, "add", workspace=workspace, kind="decision", item={**decision, "body_markdown": BODY_D1_BEFORE})
+    _call(call_tool, "add", workspace=workspace, kind="decisions", item={**decision, "body_markdown": BODY_D1_BEFORE})
     _call(
         call_tool,
         "add",
         workspace=workspace,
-        kind="decision",
+        kind="decisions",
         item={**decision, "title": "本文を後で直す問い", "answer": "答え", "body_markdown": BODY_D2_V1},
     )
     _call(
         call_tool,
         "add",
         workspace=workspace,
-        kind="doc",
-        item={"title": "工程の資料", "kind": "図", "status": "下書き", "body_markdown": BODY_A1_BEFORE},
+        kind="docs",
+        item={"title": "工程の資料", "doc_type": "図", "status": "下書き", "body_markdown": BODY_A1_BEFORE},
     )
-    _call(call_tool, "add", workspace=workspace, kind="task", item={"title": "決める", "kind": "作業", "status": "未着手"})
+    _call(call_tool, "add", workspace=workspace, kind="tasks", item={"title": "決める", "task_type": "作業", "status": "未着手"})
     _call(call_tool, "commit", workspace=workspace, summary="最初の書き込み")
     _call(
         call_tool,
@@ -172,7 +172,7 @@ def build_history_workspace(
     if pending:
         _call(call_tool, "update", workspace=workspace, id="D-2", item={"body_markdown": BODY_D2_NOW})
         _call(call_tool, "update", workspace=workspace, id="T-1", item={"status": "進行中"})
-        _call(call_tool, "add", workspace=workspace, kind="note", item={"title": "新しいメモ", "content": "メモ"})
+        _call(call_tool, "add", workspace=workspace, kind="notes", item={"title": "新しいメモ", "content": "メモ"})
     # まとまりの日時を固定する
     changes = read_yaml(root / RECORD_DIR / "changes.yaml")
     changes["sets"][1]["at"] = FIRST_SET_AT
@@ -226,7 +226,7 @@ def build_long_line_diff_workspace(make_workspace: Any, call_tool: Any, long_lin
     }
     before = "# 概要\n\n```mermaid\nflowchart LR\n  A --> B\n```\n"
     after = f"# 概要\n\n```mermaid\nflowchart LR\n  A --> B\n  B --> C[{long_line}]\n```\n"
-    _call(call_tool, "add", workspace=workspace, kind="decision", item={**decision, "body_markdown": before})
+    _call(call_tool, "add", workspace=workspace, kind="decisions", item={**decision, "body_markdown": before})
     _call(call_tool, "commit", workspace=workspace, summary="最初の書き込み")
     _call(call_tool, "update", workspace=workspace, id="D-1", item={"body_markdown": after})
     _call(call_tool, "commit", workspace=workspace, summary="長い行を足す")

@@ -32,7 +32,7 @@ NEW_DECISION = {
 
 def _add_decision(server: McpServer, root: Path) -> None:
     """検討事項を 1 件足す。エラーならテストを止める。"""
-    result = write_tool(server.call, "add", workspace=str(root), kind="decision", item=NEW_DECISION)
+    result = write_tool(server.call, "add", workspace=str(root), kind="decisions", item=NEW_DECISION)
     assert result.is_error is False, result.text
 
 

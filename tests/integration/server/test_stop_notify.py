@@ -89,7 +89,7 @@ def _add_pending(
     """
     item = make_item("D-1")
     item.pop("id")
-    write_items(server.call, str(world.folder()), add=[("decision", item)])
+    write_items(server.call, str(world.folder()), add=[("decisions", item)])
     world.write_session(workspace_id, status="stopped")
 
 
