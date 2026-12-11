@@ -85,8 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T21:33:36.698847+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 外部ライブラリ『basedpyright』の新設・『ruff』と目次の修正・テスト実行方法 TL-7
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:10.594359+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装

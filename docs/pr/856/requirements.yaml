@@ -8,19 +8,27 @@ docs:
   - page: docs/library/LIB-848-1.yaml
     new: true
     change: 外部ライブラリ『basedpyright』を新設し、採用するバージョン・設定（strict・reportExplicitAny）・ベースラインの記録と更新の手順・検証を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:09.702943+00:00'
   - page: docs/library/LIB-489-19.yaml
     new: false
     change: 設定の配置先と規則（ANN の追加・per-file-ignores の既存の違反）を、決めた設定の原本に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:09.702943+00:00'
   - page: docs/library/index.yaml
     new: false
-    change: basedpyright の行を追加する
-    status: todo
+    change: basedpyright の行を追加し、ruff の行の設定の配置先を pyproject.toml にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:09.702943+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: lint（TL-7）の説明・前提・全件実行に basedpyright の型検査とベースラインの扱いを追加し、単体テスト（バック）（TL-1）に記録の型とスキーマの構造のテストを追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:09.702943+00:00'
   - page: docs/module/MOD-848-1.py.yaml
     new: true
     change: モジュール構成『記録の型』を新設し、記録の項目・設定・スレッド・保存待ちの編集の TypedDict を data_models に記載する
