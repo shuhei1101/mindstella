@@ -2,7 +2,9 @@ docs:
   - page: tests/files.yml
     new: false
     change: 追加する突き合わせの単体テストのファイルと許可リストの行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T12:43:59.246365+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: 突き合わせの単体テストの実行方法と、ずれを修正したときに許可リストから行を除く手順を追加する
