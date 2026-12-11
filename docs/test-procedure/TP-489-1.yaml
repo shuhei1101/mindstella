@@ -107,6 +107,7 @@ layers:
       - Node 20.19 以上で `npm ci` を済ませてある（postinstall が lefthook のフックを共有の `.git/hooks/` に入れる）
       - 実行はリポジトリの直下で行う。`/mnt/c` の上の worktree では ESLint に約 60 秒かかる
       - 型検査の既存の違反は `.basedpyright/baseline.json` と、ruff の `ANN` の `per-file-ignores` だけが持つ。新規に出た違反はどちらにも追加せず、コードを修正する。違反を修正したら `basedpyright --writebaseline` でベースラインを更新し、`ANN` を修正したファイルの行を `per-file-ignores` から削除する
+      - basedpyright は、ベースラインを記録したのと同じ Python のマイナーバージョン（3.14）の仮想環境で回す（外部ライブラリ『basedpyright』の制約「検査する環境」）
     run_all: |-
       ```bash
       (rc=0; ruff check plugins tests || rc=1; basedpyright || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; exit $rc)

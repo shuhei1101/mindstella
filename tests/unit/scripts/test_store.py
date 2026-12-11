@@ -2042,3 +2042,33 @@ def test_validate_workspace_with_external(
     docs_problems = [problem for problem in problems if problem.file == "docs.yaml"]
     assert [(problem.kind, problem.key) for problem in docs_problems] == expected
     assert expected_detail is None or expected_detail in docs_problems[-1].detail
+
+
+def test_as_item() -> None:
+    """同じ辞書を返却する（正常系）。"""
+    # 準備
+    value: dict[str, object] = {"id": "D-1", "title": "質問", "status": "未決定"}
+    # 実行
+    item = store.as_item(value)
+    # 検証
+    assert item is value
+
+
+def test_as_option() -> None:
+    """同じ辞書を返却する（正常系）。"""
+    # 準備
+    value: dict[str, object] = {"key": "A", "content": "案"}
+    # 実行
+    option = store.as_option(value)
+    # 検証
+    assert option is value
+
+
+def test_as_settings() -> None:
+    """同じ辞書を返却する（正常系）。"""
+    # 準備
+    value: dict[str, object] = {"summary": "題名"}
+    # 実行
+    settings = store.as_settings(value)
+    # 検証
+    assert settings is value

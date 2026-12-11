@@ -1,7 +1,8 @@
 title: サーバー / 記録の型 / record_types.py
 lead: 記録の項目（種類ごとの YAML の `items` の 1 件）・設定（`config.yaml`）・スレッド（`threads.yaml`）・保存待ちの編集（`edits.yaml`）を、スキーマ（`schemas/*.schema.json`）と同じキーの `TypedDict` で表す。ファイルを読み書きせず、型だけを持つ。
 visibility: internal
-test_files: []
+test_files:
+  - tests/unit/test_record_schemas.py
 directory: |-
   ```
   plugins/mindstella/skills/mindmap/

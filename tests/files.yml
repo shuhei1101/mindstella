@@ -1289,6 +1289,17 @@ files:
   - tool:pytest
   - topic:単体テスト
   - topic:点検
+- path: unit/test_record_schemas.py
+  name: 記録の型とスキーマの突き合わせの単体テスト
+  description: 記録の型（record_types.py）の TypedDict のキーと必須のキーを、記録のスキーマの properties・required と突き合わせ、ずれと突き合わせの対象から漏れた TypedDict で fail する単体テスト。突き合わせる型とスキーマの位置を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:点検
+  - topic:スキーマ
+  related:
+  - to: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    type: tests
 - path: unit/module_names_ts.mjs
   name: TS の export した名前の取得
   description: TypeScript のコンパイラ API で、TS のファイルごとにトップレベルで定義した名前と export した名前を JSON で出力する Node のスクリプト。名前の突き合わせの単体テストが呼ぶ。TS の名前の取り方を確認・修正するときに参照する。

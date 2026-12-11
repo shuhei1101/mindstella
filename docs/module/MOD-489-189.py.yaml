@@ -1760,7 +1760,7 @@ functions:
       - name: test_as_settings
         case: 正常
         summary: 同じ辞書を返却する
-        condition: '`{"title": "題名"}`'
+        condition: '`{"summary": "題名"}`'
         mock: なし
         expected: 指定した辞書と同じオブジェクト（`is`）
 visibility: internal

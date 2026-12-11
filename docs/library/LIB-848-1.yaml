@@ -75,7 +75,7 @@ limitations:
   - item: ベースラインの照合
     content: ファイル・ルール・列で照合するため、ファイルを改名・移動するとベースラインに入れた違反が新規として出る。改名・移動した作業 PR で `--writebaseline` でベースラインを更新する
   - item: 検査する環境
-    content: import するライブラリの有無とバージョンで出る違反が変わる。ベースラインは `requirements-dev.txt` を入れた仮想環境で記録し、同じ環境で検査する
+    content: import するライブラリの有無とバージョンで出る違反が変わる。`requirements-dev.txt` は直接の依存だけを固定し、推移的な依存（`mcp` が引き込む pydantic・starlette ほか）と Python のマイナーバージョンでも推論する型が変わる。ベースラインは `requirements-dev.txt` を入れた仮想環境で記録し、同じ Python のマイナーバージョンの環境で検査する。推移的な依存が変わってベースラインに無い違反が出たときは、その違反を修正するか `--writebaseline` でベースラインを更新する
 selection:
   candidates: basedpyright・mypy（`disallow_any_explicit` + mypy-baseline）・pyrefly（`explicit-any` + 試験段階のベースライン）・pyright（明示の `Any` を検知するルールが無い）を比べた
   decision: 明示の `Any` の検知とベースラインを本体が持ち、規約『スタイル』の型検査器と一致する
