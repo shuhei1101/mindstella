@@ -24,9 +24,11 @@ from preview_fixture_types import (
     StartVoicePreview,
     WritePreview,
     WriteReviewPreview,
+    WriteExternalPreview,
     WriteSamplePreview,
 )
 from preview_removed_helpers import build_removed_workspace
+from external_source_fixtures import ExternalWorld, MakeExternalWorld
 from integration.server.transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port
 from workspace_fixtures import (
     CallTool,
@@ -64,6 +66,19 @@ def write_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WritePr
         assert result.is_error is False, result.text
         assert result.data is not None
         return str(result.data["url"])
+
+    return _write
+
+
+@pytest.fixture
+def write_external_preview(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> WriteExternalPreview:
+    """配信元 ext を登録した project-index と常駐サーバーで、項目を持つワークスペースを配る関数を返却する。"""
+
+    def _write(*items: dict[str, Any], bodies: dict[str, str] | None = None, start_pi: bool = True) -> tuple[str, ExternalWorld]:
+        """ワークスペースを作って配信を起動する。start_pi が偽なら project-index を起動せずに配る。"""
+        world = make_external_world(start_pi=start_pi)
+        root = make_workspace(*items, bodies=bodies)
+        return world.preview_url(root), world
 
     return _write
 

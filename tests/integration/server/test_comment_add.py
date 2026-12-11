@@ -22,6 +22,7 @@ from .fixture_types import (
 )
 from .http_helpers import http_request, post_json
 from .thread_helpers import threads_path
+from external_source_fixtures import MakeExternalWorld, external_item
 from workspace_fixtures import RECORD_DIR
 
 # コメントの受け付けのパス
@@ -472,3 +473,21 @@ def test_normal_when_local_rule(
     assert stale.status == 409
     assert by_value.status == 400
     assert len(_read_comments(root)["items"]) == 2
+
+
+def test_normal_when_external_doc(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
+    """外部の資料の本文の箇所へのコメントを、配信元から取得した本文で確認して溜める（正常系）。"""
+    # 準備
+    world = make_external_world()
+    root = make_workspace(external_item("A-1"))
+    url = world.preview_url(root)
+    loc = {"kind": "body", "quote": "最初の台詞", "prefix": "", "suffix": ""}
+    # 実行
+    first = post_json(url, COMMENTS_PATH, {"target": "A-1", "loc": loc, "body": "言い換える"})
+    after_first = (root / RECORD_DIR / "comments.yaml").read_bytes()
+    second = post_json(url, COMMENTS_PATH, {"target": "A-1", "loc": {**loc, "quote": "無い台詞"}, "body": "言い換える"})
+    # 検証
+    assert first.status == 201, first.text
+    assert [(item["target"], item["loc"]) for item in _read_comments(root)["items"]] == [("A-1", loc)]
+    assert second.status == 409, second.text
+    assert (root / RECORD_DIR / "comments.yaml").read_bytes() == after_first

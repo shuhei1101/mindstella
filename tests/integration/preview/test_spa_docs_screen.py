@@ -7,7 +7,8 @@ import re
 import pytest
 from playwright.sync_api import Page, expect
 from preview_edit_helpers import edit_edits, edit_items
-from preview_fixture_types import WritePreview, WriteReviewPreview
+from preview_fixture_types import WriteExternalPreview, WritePreview, WriteReviewPreview
+from external_source_fixtures import EXT_HTML_NAME, EXT_HTML_PATH, external_item
 from preview_spa_helpers import open_spa
 from preview_favorites_helpers import assert_card_star_toggles, assert_favorites_only_chip, assert_star_column, seed_favorites, seed_prefs
 from workspace_fixtures import MakeEdit, MakeItem
@@ -462,3 +463,45 @@ def test_selected_item_when_board(page: Page, write_preview: WritePreview, make_
     page.get_by_role("complementary", name="詳細").get_by_role("button", name="詳細を閉じる").click()
     # 検証
     expect(selected).not_to_have_attribute("aria-current", "true")
+
+
+# ─── 外部の資料 ───
+
+
+@pytest.mark.parametrize("view", ["cards", "board"])
+def test_external_badge_visible(page: Page, write_external_preview: WriteExternalPreview, make_item: MakeItem, view: str) -> None:
+    """外部の資料のカード・ボードのカードにだけ、タイトルの下に外部の資料の札を出し、全文を `title` に持たせる（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1"), make_item("A-2"), bodies={"A-2.mark.md": "資料の本文\n"})
+    # 実行
+    open_spa(page, url, f"?tab=docs&view={view}")
+    badge = page.locator("[data-card='A-1'] span[title^='外部の資料']").first
+    # 検証
+    expect(badge).to_contain_text("外部")
+    expect(badge).to_contain_text("ext / develop")
+    expect(badge).to_have_attribute("title", "外部の資料: ext / develop / content/scripts/s1.mark.md")
+    expect(page.locator("[data-card='A-2'] span[title^='外部の資料']")).to_have_count(0)
+
+
+def test_source_column_visible(page: Page, write_external_preview: WriteExternalPreview, make_item: MakeItem) -> None:
+    """表の「配信元」の列に、外部の資料は配信元 / ブランチを出す（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1"), make_item("A-2"), bodies={"A-2.mark.md": "資料の本文\n"})
+    # 実行
+    open_spa(page, url, "?tab=docs&view=table")
+    # 検証
+    expect(page.get_by_role("columnheader", name="配信元")).to_be_visible()
+    expect(page.get_by_role("row").filter(has_text="A-1")).to_contain_text("ext / develop")
+    expect(page.get_by_role("row").filter(has_text="A-2")).not_to_contain_text("ext / develop")
+
+
+@pytest.mark.parametrize("view", ["cards", "table"])
+def test_external_format_visible(page: Page, write_external_preview: WriteExternalPreview, view: str) -> None:
+    """外部の資料の形式は `external.path` の拡張子から決め、HTML の外部の資料に `HTML` を出す（正常系）。"""
+    # 準備
+    url, _world = write_external_preview({**external_item("A-1", EXT_HTML_PATH), "title": EXT_HTML_NAME})
+    # 実行
+    open_spa(page, url, f"?tab=docs&view={view}")
+    # 検証
+    expect(page.get_by_text("HTML", exact=True).first).to_be_visible()
+    expect(page.get_by_text("MD", exact=True)).to_have_count(0)

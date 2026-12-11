@@ -116,7 +116,7 @@ flows:
       - name: Mock
         description: 正常系と同じ
       - name: make_workspace
-        description: '正常系のワークスペースに、`related: [{to: A-1, type: refers}]` を持つ検討事項 D-1 を追加したもの'
+        description: '正常系のワークスペースに、`related: [{to: A-1, type: see_also}]` を持つ検討事項 D-1 を追加したもの'
     flow: |-
       ```mermaid
       sequenceDiagram

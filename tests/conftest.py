@@ -12,6 +12,9 @@ import pytest
 # 偽の Claude Code を動かす tmux のペインを起動する fixture
 from claude_pane_fixtures import start_claude_pane  # noqa: F401
 
+# 外部の資料の配信元 ext と、ext を登録した project-index・常駐サーバーを起動する fixture
+from external_source_fixtures import make_external_world  # noqa: F401
+
 # 起動スクリプトを隔離して動かす fixture
 from launch_fixtures import ready_venv, resident_port, sandbox, serve_fake_status  # noqa: F401
 

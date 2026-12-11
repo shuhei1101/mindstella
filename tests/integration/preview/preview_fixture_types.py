@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from external_source_fixtures import ExternalWorld
 from playwright.sync_api import Page
 
 __all__ = [
@@ -14,6 +15,7 @@ __all__ = [
     "MAIN_SELECTOR",
     "OpenPreview",
     "StartVoicePreview",
+    "WriteExternalPreview",
     "WritePreview",
     "WriteReviewPreview",
     "WriteSamplePreview",
@@ -22,6 +24,9 @@ __all__ = [
 type WritePreview = Callable[..., str]
 type WriteReviewPreview = Callable[..., tuple[str, Path]]
 type WriteSamplePreview = Callable[[], str]
+
+# 外部の資料を持つワークスペースを作り、配信の URL と外部の配信元のワールドを返却する関数
+type WriteExternalPreview = Callable[..., tuple[str, ExternalWorld]]
 type OpenPreview = Callable[..., Page]
 # 文字起こしのサービスの URL を引き渡して常駐サーバーを起動し、ワークスペースの配信の URL とフォルダを返却する
 type StartVoicePreview = Callable[..., tuple[str, Path]]

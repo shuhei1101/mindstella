@@ -8,6 +8,8 @@ from typing import Any
 
 import yaml
 
+from external_source_fixtures import external_item
+
 from .fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, WriteEdits
 from .http_helpers import http_request, post_json
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
@@ -523,3 +525,20 @@ def test_normal_when_local_rule(
     assert edit["before"] == local_rule
     assert edit["base"] is None
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == local_rule
+
+
+def test_error_when_external_doc(make_workspace: MakeWorkspace, serve_preview: Callable[[Path], str]) -> None:
+    """外部の資料への編集を断る（異常系）。"""
+    # 準備
+    root = make_workspace(external_item("A-1"))
+    url = serve_preview(root)
+    # 実行
+    body = post_json(url, EDITS_PATH, {"target": "A-1", "op": "set", "key": "body", "value": "書き換えた本文"})
+    title = post_json(url, EDITS_PATH, {"target": "A-1", "op": "set", "key": "title", "value": "別のタイトル"})
+    # 検証
+    assert body.status == 400
+    assert "A-1" in body.json()["detail"]
+    assert "外部の資料" in body.json()["detail"]
+    assert title.status == 400
+    assert "外部の資料" in title.json()["detail"]
+    assert not _edits_path(root).exists()
