@@ -25,7 +25,11 @@ describe("SearchDialog", () => {
     // 実行
     render(<SearchDialog {...props()} />);
     // 検証
-    expect(screen.getByText("ID・タイトル・本文で、すべての項目を検索します。")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("ID・タイトル・本文で、すべての項目を検索します。");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    const input = screen.getByRole("textbox", { name: "検索キーワード" });
+    expect(input).not.toHaveAttribute("aria-controls");
+    expect(input).not.toHaveAttribute("aria-activedescendant");
   });
 
   // 変換中は検索の言葉を通知せず、入力欄の文字を query で上書きしない（正常系）
@@ -58,6 +62,7 @@ describe("SearchDialog", () => {
     expect(within(section("完全に一致")).getByText("D-1")).toBeInTheDocument();
     expect(within(section("タイトルに一致")).getByText("D-2")).toBeInTheDocument();
     expect(within(section("ほかの所に一致")).getByText("T-1")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   // 矢印と Enter で開く（正常系）
@@ -76,7 +81,8 @@ describe("SearchDialog", () => {
     // 実行
     render(<SearchDialog {...props({ query: "無い言葉" })} />);
     // 検証
-    expect(screen.getByText("該当する項目はありません。別の条件を試してください。")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("該当する項目はありません。別の条件を試してください。");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
   // 開いている間の Ctrl+K で言葉を選び直す（正常系）

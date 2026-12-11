@@ -306,6 +306,22 @@ describe("DetailPanel", () => {
     else expect(panel).not.toHaveAttribute("data-raised");
   });
 
+  // 幅 900px 以下でコメントの一覧から開いた詳細を前に出す（正常系）
+  test.each([
+    { raised: true, expected: true },
+    { raised: false, expected: false },
+  ])("detail_panel_when_raised_narrow（$raised）", async ({ raised, expected }) => {
+    // 準備
+    const data = { ...RECORDS, decisions: [decision], bodies: { "docs/D-1.md": "本文" } } as unknown as MindmapData;
+    stubRecords({ decisions: [decision], bodies: { "docs/D-1.md": "本文" } });
+    server.use(http.get("*/api/transcription", () => HttpResponse.json({ available: false, reason: null, detail: null, presets: [], action: "send", preset: null })));
+    // 実行
+    await renderInPreviewRouter("/?tab=decisions&id=D-1", <DetailPanel id="D-1" index={buildIndex(data)} raised={raised} selection={null} onSelectTab={() => undefined} />);
+    // 検証
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    expect(panel.classList.contains("max-lg:z-40")).toBe(expected);
+  });
+
   // 案を選ぶと案の選択を溜め、選び直すと書き換え、取り消すと削除する（正常系）
   test("detail_panel_when_choose_option", async () => {
     // 準備

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
 import { bodyDocPath, collectIncludeKeys, fetchWorkspaceText, loadIncludes, toWorkspacePath } from "@/shared/core/includes";
 
 /** パスごとの本文を返却し、呼ばれたパスを記録する `load` を作る */
@@ -15,6 +16,8 @@ const recordingLoad = (texts: Record<string, string>) => {
 afterEach(() => {
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/");
+  document.body.replaceChildren();
+  resetEmbeddedDataForTest();
 });
 
 describe("bodyDocPath", () => {
@@ -171,5 +174,22 @@ describe("fetchWorkspaceText", () => {
     const result = await fetchWorkspaceText("files/prompt.txt");
     // 検証
     expect(result).toBeNull();
+  });
+
+  // 配る書き出しでは埋め込みの記録の本文を返却し、要求しない（正常系）
+  test("fetch_workspace_text_when_embedded", async () => {
+    // 準備
+    const element = document.createElement("script");
+    element.type = "application/json";
+    element.id = "mindmap-data";
+    element.textContent = '{"settings":{},"include_texts":{"docs/資料.md":"本文"}}';
+    document.body.append(element);
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>();
+    vi.stubGlobal("fetch", fetchMock);
+    // 実行
+    const result = await fetchWorkspaceText("docs/資料.md");
+    // 検証
+    expect(result).toBe("本文");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

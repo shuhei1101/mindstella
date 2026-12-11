@@ -1004,6 +1004,30 @@ def test_records_response(make_workspace: MakeWorkspace, make_item: MakeItem) ->
     assert json.loads(response.body)["decisions"][0]["id"] == "D-1"
 
 
+def test_records_response_when_file_path(
+    make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path
+) -> None:
+    """項目の file_path は受け取ったフォルダのパスで始まり、シンボリックリンクを解決しない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("D-1"), make_item("A-1", body="../docs/A-1.mark.md"))
+    (root / "docs" / "A-1.mark.md").write_text("本文\n", encoding="utf-8")
+    link = tmp_path / "link"
+    link.symlink_to(root, target_is_directory=True)
+    context = serve.ServeContext(
+        root=root.resolve(),
+        port=PORT,
+        write_lock=threading.Lock(),
+        settings=serve.SettingsHolder({}),
+        given_root=link,
+    )
+    # 実行
+    response = serve.records_response(context)
+    # 検証
+    data = json.loads(response.body)
+    assert data["decisions"][0]["file_path"] == str(tmp_path / "link" / ".mindstella" / "decisions.yaml")
+    assert data["docs"][0]["file_path"] == str(tmp_path / "link" / "docs" / "A-1.mark.md")
+
+
 def test_records_cache() -> None:
     """保持した応答を返却し、捨てると作り直す（正常系）。"""
     # 準備
@@ -1342,8 +1366,21 @@ def test_local_rule_response(
     response = serve.local_rule_response(root)
     # 検証
     assert response.status == 200
-    assert json.loads(response.body) == expected
+    assert json.loads(response.body) == {**expected, "path": str(root / "CLAUDE.md")}
     assert (root / "CLAUDE.md").exists() is exists
+
+
+def test_local_rule_response_when_path(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
+    """path に受け取ったフォルダの直下の CLAUDE.md の絶対パスを返却する（正常系）。"""
+    # 準備
+    root = make_workspace()
+    link = tmp_path / "link"
+    link.symlink_to(root, target_is_directory=True)
+    # 実行
+    response = serve.local_rule_response(root, given_root=link)
+    # 検証
+    assert response.status == 200
+    assert json.loads(response.body)["path"] == str(tmp_path / "link" / "CLAUDE.md")
 
 
 def test_local_rule_response_when_unreadable(make_workspace: MakeWorkspace) -> None:

@@ -516,6 +516,69 @@ def test_copy_embedded_files_when_empty(tmp_path: Path) -> None:
     assert not (tmp_path / "配る_files").exists()
 
 
+def test_add_file_paths(tmp_path: Path) -> None:
+    """項目に記録したファイルの絶対パスを入れる。本文を持つ項目は本文のファイル（正常系）。"""
+    # 準備
+    root = tmp_path / "w"
+    data: dict[str, Any] = {
+        "docs": [{"id": "A-1", "body": "../docs/A-1.mark.md"}],
+        "decisions": [{"id": "D-1"}],
+    }
+    # 実行
+    builder.add_file_paths(data, root)
+    # 検証
+    assert data["docs"][0]["file_path"] == str(tmp_path / "w" / "docs" / "A-1.mark.md")
+    assert data["decisions"][0]["file_path"] == str(tmp_path / "w" / ".mindstella" / "decisions.yaml")
+
+
+def test_collect_include_texts(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """Markdown の本文が取り込む先を、取り込み先の Markdown のマーカーもたどって集める（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1", body="../docs/A-1.mark.md"))
+    (root / "files").mkdir()
+    (root / "files" / "prompt.txt").write_text("プロンプト\n", encoding="utf-8")
+    (root / "docs" / "parts").mkdir()
+    (root / "docs" / "parts" / "a.mark.md").write_text(
+        '<!-- include: {"path": "../../files/prompt.txt"} -->\n\n'
+        '<!-- include: {"path": "a.mark.md"} -->\n',
+        encoding="utf-8",
+    )
+    bodies = {
+        "../docs/A-1.mark.md": (
+            '<!-- include: {"path": "../files/prompt.txt"} -->\n\n'
+            '<!-- include: {"path": "parts/a.mark.md"} -->\n'
+        )
+    }
+    # 実行
+    texts = builder.collect_include_texts(root, bodies)
+    # 検証
+    assert texts == {
+        "files/prompt.txt": "プロンプト\n",
+        "docs/parts/a.mark.md": (
+            '<!-- include: {"path": "../../files/prompt.txt"} -->\n\n'
+            '<!-- include: {"path": "a.mark.md"} -->\n'
+        ),
+    }
+
+
+def test_collect_include_texts_when_unavailable(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """無い取り込み先・ワークスペースの外部・返却してよいフォルダの外部は入れない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1", body="../docs/A-1.mark.md"))
+    (root.parent / "outside.txt").write_text("外部\n", encoding="utf-8")
+    bodies = {
+        "../docs/A-1.mark.md": (
+            '<!-- include: {"path": "../files/none.txt"} -->\n\n'
+            '<!-- include: {"path": "../../outside.txt"} -->\n\n'
+            '<!-- include: {"path": "../.mindstella/decisions.yaml"} -->\n'
+        )
+    }
+    # 実行
+    texts = builder.collect_include_texts(root, bodies)
+    # 検証
+    assert texts == {}
+
+
 def test_export_preview(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
@@ -546,6 +609,7 @@ def test_export_preview(
         {**make_item("D-1"), "created": DEFAULT_TIMESTAMP, "updated": DEFAULT_TIMESTAMP}
     ]
     assert data["bodies"] == {"../docs/A-1.mark.md": "本文 </script>\n"}
+    assert data["include_texts"] == {}
     assert "src=" not in html
     assert "href=" not in html
     assert builder.LICENSES_OPEN in html

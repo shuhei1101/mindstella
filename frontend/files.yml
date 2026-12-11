@@ -3188,6 +3188,16 @@ files:
   related:
   - to: frontend/src/shared/components/favorite-toggle.tsx
     type: tests
+- path: src/shared/components/copy-path-button.test.tsx
+  name: パスのコピーのボタンの単体テスト
+  description: パスのコピーのボタンの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:react
+  - tool:vitest
+  - topic:単体テスト
+  related:
+  - to: frontend/src/shared/components/copy-path-button.tsx
+    type: tests
 - path: src/shared/components/filter-chips.test.tsx
   name: 絞り込みの条件のチップの単体テスト
   description: 絞り込みの条件のチップの振る舞いを確かめる単体テスト。テストの期待値や準備を確認・修正するときに読む。

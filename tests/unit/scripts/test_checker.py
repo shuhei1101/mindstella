@@ -562,6 +562,35 @@ def test_embedded_paths(markdown: str, expected: list[str]) -> None:
     assert paths == expected
 
 
+def test_include_marker_paths() -> None:
+    """全体・見出し・行の範囲のマーカーのパスを、`#` 以降を除いて記載した順に重なりを除いて取得する（正常系）。"""
+    # 準備
+    markdown = (
+        '<!-- include: {"path": "../files/prompt.txt"} -->\n\n'
+        '<!-- include: {"path": "parts/a.mark.md#決め方"} -->\n\n'
+        '<!-- include: {"path": "../files/prompt.txt", "lines": "2-4"} -->\n'
+    )
+    # 実行
+    paths = checker.include_marker_paths(markdown)
+    # 検証
+    assert paths == ["../files/prompt.txt", "parts/a.mark.md"]
+
+
+def test_include_marker_paths_when_code() -> None:
+    """コードの中のマーカーと JSON として読めないマーカーは取得しない（正常系）。"""
+    # 準備
+    markdown = (
+        '```\n<!-- include: {"path": "../files/fence.txt"} -->\n```\n\n'
+        '前の段落\n\n    <!-- include: {"path": "../files/indented.txt"} -->\n\n'
+        '`<!-- include: {"path": "../files/inline.txt"} -->`\n\n'
+        "<!-- include: {path} -->\n"
+    )
+    # 実行
+    paths = checker.include_marker_paths(markdown)
+    # 検証
+    assert paths == []
+
+
 def test_check_glossary_tables(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """写さない表・行を問題にする（正常系）。"""
     # 準備
