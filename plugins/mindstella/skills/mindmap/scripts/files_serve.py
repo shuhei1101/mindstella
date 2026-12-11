@@ -16,7 +16,7 @@ FILES_DIR = "files"
 # 配信がファイルを返却するパスの頭
 FILES_PATH = "/files/"
 
-# 小文字の拡張子から検索する Content-Type（表に無い拡張子は FILE_DEFAULT_TYPE）
+# 小文字の拡張子から検索する Content-Type（表に無い拡張子は _FILE_DEFAULT_TYPE）
 FILE_TYPES: dict[str, str] = {
     ".mp4": "video/mp4",
     ".webm": "video/webm",
@@ -32,7 +32,7 @@ FILE_TYPES: dict[str, str] = {
     ".webp": "image/webp",
     ".svg": "image/svg+xml",
 }
-FILE_DEFAULT_TYPE = "application/octet-stream"
+_FILE_DEFAULT_TYPE = "application/octet-stream"
 
 # ファイルから参照して応答へ書き出す 1 回のバイト数（配信が音声の本文を読み込む単位と同じ）
 FILE_WRITE_CHUNK = 65536
@@ -122,7 +122,7 @@ def parse_range(header: str | None, size: int) -> tuple[int, int] | Literal["who
 def plan_file(path: Path, range_header: str | None) -> FilePlan:
     """解決したファイルと `Range` から、200・206・416 のどれで何を書き出すかを決める。"""
     size = path.stat().st_size
-    content_type = FILE_TYPES.get(path.suffix.lower(), FILE_DEFAULT_TYPE)
+    content_type = FILE_TYPES.get(path.suffix.lower(), _FILE_DEFAULT_TYPE)
     resolved = parse_range(range_header, size)
     if resolved == "whole":
         # 全体

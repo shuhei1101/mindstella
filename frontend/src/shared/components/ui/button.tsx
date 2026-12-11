@@ -9,7 +9,7 @@ import { cn } from "@/shared/lib/cn";
 /** 待つ間に回るマーカーを出すまでのミリ秒（1 秒未満の待ちでは出さない） */
 const PENDING_SPINNER_DELAY_MS = 1000;
 
-export const buttonVariants = cva(
+const buttonVariants = cva(
   "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50",
   {
     variants: {

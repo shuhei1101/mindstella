@@ -1282,6 +1282,25 @@ files:
   - tool:pytest
   - topic:フック
   - topic:単体テスト
+- path: unit/test_module_names.py
+  name: モジュール構成とコードの名前の突き合わせの単体テスト
+  description: モジュール構成の要素の名前と container を、サーバーと画面のコードで定義した公開する名前と突き合わせ、許可リストに無いずれと、ずれが無くなった許可リストの行で fail する単体テスト。突き合わせの範囲や規則を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - topic:点検
+- path: unit/module_names_ts.mjs
+  name: TS の export した名前の取得
+  description: TypeScript のコンパイラ API で、TS のファイルごとにトップレベルで定義した名前と export した名前を JSON で出力する Node のスクリプト。名前の突き合わせの単体テストが呼ぶ。TS の名前の取り方を確認・修正するときに参照する。
+  tags:
+  - topic:単体テスト
+  - topic:点検
+- path: unit/module_names_allowlist.yaml
+  name: 名前の突き合わせの許可リスト
+  description: モジュール構成とコードの名前の突き合わせで許可する既存のずれの一覧。ずれを修正したときと、ずれが残る理由を確認するときに参照する。
+  tags:
+  - topic:単体テスト
+  - topic:点検
 - path: workspace_fixtures.py
   name: ワークスペースと MCP サーバーの起動の fixture
   description: 単体・結合のテストが共有する、ワークスペースと MCP サーバーの起動の fixture。テストの準備や共有の操作を追加・変更するときに読む。

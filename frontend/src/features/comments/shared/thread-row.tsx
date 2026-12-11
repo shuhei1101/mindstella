@@ -8,7 +8,7 @@ import { formatJst } from "@/shared/core/format";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { cn } from "@/shared/lib/cn";
 
-export type ThreadRowProps = {
+type ThreadRowProps = {
   /** 送信したスレッド。`pending` とどちらか片方 */
   thread?: Thread | null;
   /** まだ送信していない新規スレッドの最初の書き込み */

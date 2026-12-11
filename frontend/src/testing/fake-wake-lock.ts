@@ -1,6 +1,6 @@
 // テスト用の画面の消灯の抑止: navigator.wakeLock を差し替え、求めた回数と解いた回数を数える
 
-export type FakeWakeLock = {
+type FakeWakeLock = {
   /** request に渡った種類の並び */
   readonly requested: () => string[];
   /** release を呼んだ回数 */

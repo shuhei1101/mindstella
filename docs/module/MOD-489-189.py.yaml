@@ -259,6 +259,24 @@ constants:
     usecase: ワークスペースの作成
     summary: 記録の配信の設定の `paths_base`。設定のファイルのフォルダ（`.mindstella/`）からワークスペースの直下を指し、直下の `docs/` の本文を配信元の基準の中に入れる（ER 図『ワークスペース』の `project-index.yaml`）
     value: '".."'
+  - name: CHANGES_FILE
+    title: まとまりのファイル名
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    summary: 書き換えのまとまりを持つファイルの名前（`records_root(root)` の下）
+    value: '"changes.yaml"'
+  - name: THREADS_FILE
+    title: スレッドのファイル名
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    summary: '`records_root(root)` の下。無ければスレッド 0 件'
+    value: '"threads.yaml"'
+  - name: EDITS_FILE
+    title: 保存待ちの編集のファイル名
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    summary: '`records_root(root)` の下。無ければ 0 件'
+    value: '"edits.yaml"'
 functions:
   - name: load_workspace
     title: ワークスペースの読み込み
@@ -1048,7 +1066,7 @@ functions:
       2. `kind` が `schema` でない場合、偽を返す
       3. `file` が `config.yaml` の場合、`raw` の設定が辞書で `summary` を持たないか、`field`・`tags` か削除したキー（`goal`・`phases`・`playbooks`・`targets`・`target_label`・`categories`）のどれかを持てば真
       4. `key` が `items[{i}].tags[{j}]` の形式で、`id` が `written_ids` に無い場合、その要素が文字列なら真、それ以外は偽
-      5. `id` があり `written_ids` に無く、その ID の項目が v0.13.0 より前の構造（履歴のキー・参照のキー（`LEGACY_ITEM_KEYS`）を持つ、`related` に文字列の要素がある、`body` が `/` を含まない文字列）なら真
+      5. `id` があり `written_ids` に無く、その ID の項目が v0.13.0 より前の構造（履歴のキー・参照のキー（`_LEGACY_ITEM_KEYS`）を持つ、`related` に文字列の要素がある、`body` が `/` を含まない文字列）なら真
       6. `file` が `docs.yaml` で `id` がある場合、その ID の資料が `done` を持ち `status` を持たなければ真
       7. それ以外は偽
     unit_tests:
@@ -1634,7 +1652,7 @@ functions:
     process: |-
       1. `.mindstella/project-index.yaml`（`SOURCE_CONFIG_FILE`）が無ければ空を返す
          - YAML として読めない、または `documents` が並びでない場合、書かずに空を返す（利用者が書き換えた設定に手を加えず、project-index の検証に任せる）
-      2. YAML を読み、`documents` の行のうち `id` が `SOURCE_DOCUMENTS` の種類の行の ID で `write_dates` を持たない行に `write_dates: false` を追加する（既に持つ行とほかの行・キーは変えない）
+      2. YAML を読み、`documents` の行のうち `id` が `_SOURCE_DOCUMENTS` の種類の行の ID で `write_dates` を持たない行に `write_dates: false` を追加する（既に持つ行とほかの行・キーは変えない）
          - 追加する行が無い場合、空を返す
       3. 一時ファイルに書いてから置き換える（`dump_yaml`・`_write_temp`・`os.replace`）
          - `OSError` の場合、一時ファイルを削除して `WriteFailedError` を送出する

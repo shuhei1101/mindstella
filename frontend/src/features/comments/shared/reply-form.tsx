@@ -13,7 +13,7 @@ export type ReplyStatus = "idle" | "saving" | "saved" | "failed" | "sent" | "ins
 /** 本文の最大の文字数（『レビュー中のコメントの追加』の body） */
 const COMMENT_BODY_MAX_LENGTH = 10000;
 
-export type ReplyFormProps = VoiceProps & {
+type ReplyFormProps = VoiceProps & {
   thread: string;
   body: string;
   status: ReplyStatus;

@@ -7,10 +7,10 @@ import { workspaceKey } from "@/shared/core/workspace-path";
 import { PREFS_KEY } from "@/shared/stores/theme-store";
 
 /** 絞り込みの条件・タグの組み合わせ方・選んだ時点を持つ sessionStorage のキー */
-export const SCREEN_STATE_KEY = "mindmap-filters";
+const SCREEN_STATE_KEY = "mindmap-filters";
 
 /** 一覧のスクロール位置を持つ sessionStorage のキー */
-export const LIST_SCROLL_KEY = "mindmap-list-scroll";
+const LIST_SCROLL_KEY = "mindmap-list-scroll";
 
 /** 端末の保存領域から削除する、前のバージョンが持っていた項目 */
 const LEGACY_KEYS = ["filters", "diffSel"] as const;
@@ -25,7 +25,7 @@ export type ScreenState = {
 };
 
 /** 一覧のスクロール位置 */
-export type ListScroll = { top: number; left: number };
+type ListScroll = { top: number; left: number };
 
 /** 保存領域を使用できない環境・配る書き出しで、開いている間だけ持つ値 */
 let memory: ScreenState = {};

@@ -1,0 +1,23 @@
+docs:
+  - page: tests/files.yml
+    new: false
+    change: 追加する突き合わせの単体テストのファイルと許可リストの行を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T12:43:59.246365+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: 突き合わせの単体テストの実行方法と、ずれを修正したときに許可リストから行を除く手順を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T12:34:09.154807+00:00'
+scope_out:
+  - item: 記録の型を TypedDict にして data_models に記載する作業
+    reason: 型検査の導入の Issue の要望で、この Issue の要望に無い。記載する位置はこの作業 PR の範囲の決定に合わせる
+    plan: '#848'
+  - item: 既定のポートの定数（DEFAULT_PORT）を 1 か所に集約する作業
+    reason: 既定のポートの Issue の要望で、この Issue の要望に無い。集約した定数はこの作業 PR の検査の対象になる
+    plan: '#849'
+  - item: モジュール構成以外の設計書（インターフェース定義・部品設計）と実装の名前の突き合わせ
+    reason: 要望はモジュール構成の functions・constants・data_models・enums の name と container の突き合わせに限る
+    plan: none

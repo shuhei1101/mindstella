@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 /** `create` は入れ物の要素（文書に入っている）を受け取る */
-export type DomHostProps = { create: (host: HTMLElement) => { node: Node | null; destroy?: () => void }; className?: string };
+type DomHostProps = { create: (host: HTMLElement) => { node: Node | null; destroy?: () => void }; className?: string };
 
 export const DomHost = ({ create, className }: DomHostProps) => {
   const host = useRef<HTMLDivElement>(null);

@@ -14,18 +14,12 @@ items:
     summary: "画面設計『概要.tsx』のトップバーとタイルを描く。記録が読めないときは detail の行を出す"
   - page: MOD-489-18.tsx.yaml
     summary: "画面設計『検討事項.tsx』の要素と操作を描く"
-  - page: MOD-489-15.tsx.yaml
-    summary: "状態ごとの列に検討事項のカードを並べる"
   - page: MOD-489-53.tsx.yaml
     summary: "画面設計『タスク.tsx』の要素と操作を描く"
-  - page: MOD-489-52.tsx.yaml
-    summary: "状態ごとの列にタスクのカードを並べる"
   - page: MOD-489-36.tsx.yaml
     summary: "画面設計『資料.tsx』の要素と操作を描く"
   - page: MOD-489-35.tsx.yaml
     summary: "資料を連番の順にカードで並べる"
-  - page: MOD-489-34.tsx.yaml
-    summary: "状態ごとの列に資料のカードを並べる"
   - page: MOD-489-44.tsx.yaml
     summary: "画面設計『記録の表.tsx』の要素と操作を描く"
   - page: MOD-489-32.tsx.yaml
@@ -44,8 +38,6 @@ items:
     summary: "差分の表示の間、キーの前後の値を並べる"
   - page: MOD-489-23.tsx.yaml
     summary: "編集の表示の入力欄を描き、入力欄を離れたらキーの編集を溜める"
-  - page: MOD-489-26.tsx.yaml
-    summary: "本文の図に拡大表示・Raw・コピーを置き、図の差分を描く"
   - page: MOD-489-25.tsx.yaml
     summary: "詳細パネルの幅をドラッグとキーで変える"
   - page: MOD-489-27.tsx.yaml
@@ -132,8 +124,6 @@ items:
     summary: "shadcn/ui の Dialog（Base UI バージョン）"
   - page: MOD-766-1.tsx.yaml
     summary: "録音の取り消しを確認するモーダル"
-  - page: MOD-489-95.tsx.yaml
-    summary: "shadcn/ui の Sheet（Base UI バージョン）"
   - page: MOD-489-93.tsx.yaml
     summary: "shadcn/ui の Popover（Base UI バージョン）"
   - page: MOD-489-90.tsx.yaml
@@ -144,8 +134,6 @@ items:
     summary: "shadcn/ui の Textarea"
   - page: MOD-489-94.tsx.yaml
     summary: "shadcn/ui の Select（Base UI バージョン）"
-  - page: MOD-489-98.tsx.yaml
-    summary: "shadcn/ui の Tooltip（Base UI バージョン）"
   - page: MOD-489-85.tsx.yaml
     summary: "部品設計『表.tsx』の props・イベント・状態を持つ"
   - page: MOD-489-70.tsx.yaml

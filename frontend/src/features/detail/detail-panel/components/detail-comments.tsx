@@ -23,14 +23,14 @@ import { useFocusAfterAddTarget, usePrefs, writePrefs } from "@/shared/stores/pr
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { targetLabel } from "@/shared/core/edits";
 
-export type DetailCommentsProps = {
+type DetailCommentsProps = {
   /** 開いている項目の ID */
   id: string;
   /** 選択を確認する本文のスクロール領域の要素 */
   scroller: () => Element | null;
 };
 
-export type DetailReviewCommentsProps = {
+type DetailReviewCommentsProps = {
   /** 開いている項目の ID */
   id: string;
   /** 本文の中の項目の ID・まとまりの説明 */

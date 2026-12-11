@@ -4,7 +4,7 @@ import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { titleOf, type RecordIndex } from "@/shared/core/records";
 
-export type RelatedListProps = {
+type RelatedListProps = {
   label: string;
   ids: readonly string[];
   index: RecordIndex;

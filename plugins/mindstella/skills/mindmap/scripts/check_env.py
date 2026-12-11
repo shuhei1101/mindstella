@@ -24,7 +24,7 @@ MIN_PYTHON = (3, 12)
 REQUIREMENTS = {"PyYAML": "5.1", "jsonschema": "4.18.0", "mcp": "2.3.0", "Jinja2": "3.1"}
 
 # 仮想環境の Python にバージョンを尋ねるときに待つ秒数の上限
-PROBE_TIMEOUT_SEC = 30
+_PROBE_TIMEOUT_SEC = 30
 
 # 仮想環境の Python に `-c` で引き渡すコード。バージョンと配布名ごとのバージョン（無ければ null）を JSON で出す
 PROBE_SCRIPT = "\n".join(
@@ -129,7 +129,7 @@ def probe_venv(
             capture_output=True,
             text=True,
             encoding="utf-8",
-            timeout=PROBE_TIMEOUT_SEC,
+            timeout=_PROBE_TIMEOUT_SEC,
             check=False,
         )
     except (OSError, subprocess.SubprocessError):

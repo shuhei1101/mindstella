@@ -16,7 +16,7 @@ const ADOPTED_DECISION_STATUS = "決定済み";
 const todayJst = (): string => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
 
 /** 追加する項目の最初の値（スキーマで必須のキーを、保存で弾かれない値で埋める） */
-export const addDefaults = (kind: Kind, today: string): Record<string, unknown> => {
+const addDefaults = (kind: Kind, today: string): Record<string, unknown> => {
   const defaults: Record<Kind, Record<string, unknown>> = {
     decisions: { status: "未整理" },
     tasks: { status: "未着手", kind: "作業" },
@@ -50,7 +50,7 @@ const applyOption = (value: Record<string, unknown>, { op, key, value: input }: 
 /** 送信の並び。前の送信が終わってから次を送信する */
 type AddSend = { target: string | null; value: Record<string, unknown>; tail: Promise<void> };
 
-export type ItemAddPanelProps = { kind: Kind; target: string | null; index: RecordIndex; edits: readonly PendingEdit[] };
+type ItemAddPanelProps = { kind: Kind; target: string | null; index: RecordIndex; edits: readonly PendingEdit[] };
 
 export const ItemAddPanel = ({ kind, target, index, edits }: ItemAddPanelProps) => {
   const add = useAddEdit();

@@ -13,7 +13,7 @@ from store import RECORD_DIR, dump_yaml, remove_files, write_temp
 DECISIONS_PATH = f"{RECORD_DIR}/decisions.yaml"
 
 # 回答しから作る案の記号
-ADOPTED_KEY = "A"
+_ADOPTED_KEY = "A"
 
 
 def migrate(root: Path) -> list[str]:
@@ -31,7 +31,7 @@ def migrate(root: Path) -> list[str]:
         # 辞書でない要素と、案を作る対象でない検討事項は変えない
         if not _needs_option(item):
             continue
-        option: dict[str, Any] = {"key": ADOPTED_KEY, "content": item["answer"]}
+        option: dict[str, Any] = {"key": _ADOPTED_KEY, "content": item["answer"]}
         # 理由を持つ検討事項は、案にも理由を入れる
         if isinstance(item.get("reason"), str) and item["reason"] != "":
             option["reason"] = item["reason"]

@@ -1,7 +1,7 @@
 // テスト用のマイクと録音: getUserMedia・MediaRecorder・AudioContext を差し替え、止めたトラックと閉じた音声の処理の数を数える
 import { vi } from "vitest";
 
-export type FakeMedia = {
+type FakeMedia = {
   /** 止めたトラックの数 */
   readonly stoppedTracks: () => number;
   /** close した AudioContext の数 */

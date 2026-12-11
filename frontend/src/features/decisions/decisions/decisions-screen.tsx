@@ -25,7 +25,7 @@ const decisionColumns = (index: RecordIndex, onOpen: (id: string) => void): Tabl
   ];
 };
 
-export type DecisionsScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void };
+type DecisionsScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void };
 
 export const DecisionsScreen = ({ drawerOpen, onCloseDrawer }: DecisionsScreenProps) => {
   return (

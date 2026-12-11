@@ -47,14 +47,14 @@ MARK_END = "# <<< mindstella <<<"
 PLUGIN_ID = "mindstella@mindstella"
 
 # 登録の中身を書き込むファイルと、alias と環境変数を書き込むファイルの名前
-REGISTRATION_FILE = "registration.json"
-SHELL_FILE = "shell.sh"
+_REGISTRATION_FILE = "registration.json"
+_SHELL_FILE = "shell.sh"
 
 # 新規に作るファイルの権限
-NEW_FILE_MODE = 0o644
+_NEW_FILE_MODE = 0o644
 
 # alias が `claude plugin list --json` の出力から `installPath` を引く Python のコード
-FIND_INSTALL_PATH = (
+_FIND_INSTALL_PATH = (
     "import json, sys\n"
     "try:\n"
     "    items = json.load(sys.stdin)\n"
@@ -128,7 +128,7 @@ def rc_file_path(environ: Mapping[str, str], *, system: str) -> Path:
 
 def read_registration(directory: Path) -> Registration | None:
     """登録の配置先の `registration.json` を読み込む。無ければ `None`（読み込めない JSON はそのまま送信する）。"""
-    path = directory / REGISTRATION_FILE
+    path = directory / _REGISTRATION_FILE
     if not path.exists():
         return None
     return json.loads(path.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
@@ -185,10 +185,10 @@ def render_shell(registration: Registration) -> str:
             "  shift",
             '  if [ -n "$_ms_dir" ]; then',
             '    _ms_path=$(CLAUDE_CONFIG_DIR="$_ms_dir" command claude plugin list --json'
-            f" 2>/dev/null | python3 -c {_shell_quote(FIND_INSTALL_PATH)})",
+            f" 2>/dev/null | python3 -c {_shell_quote(_FIND_INSTALL_PATH)})",
             "  else",
             "    _ms_path=$(command claude plugin list --json"
-            f" 2>/dev/null | python3 -c {_shell_quote(FIND_INSTALL_PATH)})",
+            f" 2>/dev/null | python3 -c {_shell_quote(_FIND_INSTALL_PATH)})",
             "  fi",
             '  if [ -z "$_ms_path" ]; then',
             f'    echo "[mindstella] エラー: プラグイン {PLUGIN_ID} の場所を引けません" >&2',
@@ -280,7 +280,7 @@ def write_files(contents: dict[Path, str | None]) -> None:
             if path.exists():
                 shutil.copymode(str(path), temp_name)
             else:
-                os.chmod(temp_name, NEW_FILE_MODE)
+                os.chmod(temp_name, _NEW_FILE_MODE)
             os.replace(temp_name, str(path))
         except OSError as error:
             # 下書きの一時ファイルを残さない
@@ -392,8 +392,8 @@ def main(
         return _usage_error(problem)
 
     directory = registration_dir(environ)
-    shell_file = directory / SHELL_FILE
-    registration_file = directory / REGISTRATION_FILE
+    shell_file = directory / _SHELL_FILE
+    registration_file = directory / _REGISTRATION_FILE
     try:
         current = read_registration(directory)
     except ValueError:

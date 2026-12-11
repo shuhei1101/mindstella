@@ -22,7 +22,7 @@ import { showLocation } from "@/shared/stores/location-highlight-store";
 import { voiceEditingOf } from "@/shared/stores/voice-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 
-export type ReviewViewProps = {
+type ReviewViewProps = {
   data: CommentData;
   /** 開く前に確認していたスレッド（その書き込みの行を示す） */
   highlight: string | null;

@@ -11,7 +11,7 @@ import { attachTermTips } from "@/shared/core/term-tips";
 import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
 import { cn } from "@/shared/lib/cn";
 
-export type PostBodyProps = {
+type PostBodyProps = {
   body: string;
   titles?: LookupTitle;
   changeSets?: LookupTitle;

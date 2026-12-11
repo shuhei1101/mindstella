@@ -52,20 +52,20 @@ EXTERNAL_WATCH_INTERVAL_ENV = "MINDSTELLA_EXTERNAL_WATCH_INTERVAL"
 EXTERNAL_DOC_SUFFIXES = (".md", ".html")
 
 # 見回りのスレッドが、依頼を待ちながら停止のマーカーを確認する間隔の秒数
-STOP_POLL_SEC = 0.5
+_STOP_POLL_SEC = 0.5
 
 # 登録する資料の種類と、登録した時点の状態
-REGISTERED_KIND = "文書"
-REGISTERED_STATUS = "下書き"
+_REGISTERED_KIND = "文書"
+_REGISTERED_STATUS = "下書き"
 
 # 取得の結果の状態
-type ExternalStatus = Literal["ok", "missing", "unreachable"]
+type _ExternalStatus = Literal["ok", "missing", "unreachable"]
 
 # 見つからないもの（配信元・ブランチ・文書）
-type MissingKind = Literal["source", "ref", "doc"]
+type _MissingKind = Literal["source", "ref", "doc"]
 
 # 外部の資料を取得する関数（`fetch_external` と同じ呼び方）
-type FetchFn = Callable[..., ExternalResult]
+type _FetchFn = Callable[..., ExternalResult]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -89,9 +89,9 @@ class ExternalRef:
 class ExternalResult:
     """1 つの外部の文書を取得した結果。"""
 
-    status: ExternalStatus
+    status: _ExternalStatus
     # `missing` のとき見つからないもの
-    missing: MissingKind | None = None
+    missing: _MissingKind | None = None
     # 取得した本文の原文
     body: str | None = None
     # `.html` の文書のとき、行のマーカーを追加した HTML
@@ -232,7 +232,7 @@ class ExternalWatcher:
         """依頼か間隔の経過を待って見回ることを、`stop` が立つまで繰り返す。"""
         next_at = time.monotonic()
         while not stop.is_set():
-            wait = min(max(next_at - time.monotonic(), 0.0), STOP_POLL_SEC)
+            wait = min(max(next_at - time.monotonic(), 0.0), _STOP_POLL_SEC)
             try:
                 branches, done = self._requests.get(timeout=wait)
             except queue.Empty:
@@ -312,7 +312,7 @@ def resolve_external_docs(
     port: int,
     cwd: Path,
     cache: ExternalResultCache,
-    fetch: FetchFn = fetch_external,
+    fetch: _FetchFn = fetch_external,
 ) -> tuple[dict[str, dict[str, Any]], bool]:
     """外部の資料ごとの記録の取得の値と、応答を保持してよいか（unreachable を含まないか）を返却する。"""
     records: dict[str, dict[str, Any]] = {}
@@ -364,7 +364,7 @@ def external_target(ref: ExternalRef, *, port: int, cwd: Path) -> dict[str, Any]
 
 
 def check_external(
-    items: list[dict[str, Any]], *, port: int, cwd: Path, fetch: FetchFn = fetch_external
+    items: list[dict[str, Any]], *, port: int, cwd: Path, fetch: _FetchFn = fetch_external
 ) -> tuple[list[Problem], list[dict[str, str]]]:
     """外部の資料ごとに取得し、見つからないものを問題、直コミットできない・確認できないものを警告にする。"""
     problems: list[Problem] = []
@@ -419,7 +419,7 @@ def register_external_doc(
     path: str,
     port: int,
     lock: Callable[[], AbstractContextManager[None]],
-    fetch: FetchFn = fetch_external,
+    fetch: _FetchFn = fetch_external,
 ) -> dict[str, Any]:
     """外部の文書を確認してから、鍵の中で資料の行を末尾に追加し、ID と直コミットの可否を返却する。"""
     # 1. ワークスペースと引数を確認する
@@ -451,8 +451,8 @@ def register_external_doc(
             row = {
                 "id": item_id,
                 "title": result.name or PurePosixPath(path).name,
-                "kind": REGISTERED_KIND,
-                "status": REGISTERED_STATUS,
+                "kind": _REGISTERED_KIND,
+                "status": _REGISTERED_STATUS,
                 "external": {"source": source, "ref": ref, "path": path},
             }
             save_change(workspace, Change(kind="doc", items=[*items, row]))

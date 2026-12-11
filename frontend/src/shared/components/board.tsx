@@ -21,7 +21,7 @@ import { compareIds, titleOf, type Item, type RecordIndex } from "@/shared/core/
 import { cn } from "@/shared/lib/cn";
 
 /** ボードの 1 列 */
-export type BoardColumn = { status: string; items: Item[]; excluded: boolean };
+type BoardColumn = { status: string; items: Item[]; excluded: boolean };
 
 /** 状態の並びの順に、状態ごとの項目を返却する（0 件の列も返却する） */
 export const boardColumns = ({ items, statuses, statusFilter = [] }: { items: readonly Item[]; statuses: readonly string[]; statusFilter?: readonly string[] }): BoardColumn[] =>
@@ -31,9 +31,9 @@ export const boardColumns = ({ items, statuses, statusFilter = [] }: { items: re
     excluded: statusFilter.length > 0 && !statusFilter.includes(status),
   }));
 /** ボードの列の先頭に配置する保存待ちの追加の項目と、そのマーカー */
-export type AddedRow = { item: Item; mark: PendingMarkKind };
+type AddedRow = { item: Item; mark: PendingMarkKind };
 
-export type BoardProps = {
+type BoardProps = {
   columns: BoardColumn[];
   /** カードの中身を描く。`order` はそのカードの列の描いた並びの ID */
   card: (item: Item, order: string[]) => ReactNode;
@@ -164,7 +164,7 @@ export const Board = ({ columns, card, sort, emptyText, added, selectedId, onOpe
   );
 };
 
-export type AddedCardProps = { item: Item; mark: PendingMarkKind; onOpen?: (id: string) => void };
+type AddedCardProps = { item: Item; mark: PendingMarkKind; onOpen?: (id: string) => void };
 
 /** 追加する項目のカード。ID の場所に「ID は保存時に決定」を配置する。`onOpen` を引き渡すと破線のブロックのボタン、無ければ（ボードの中）中身だけ */
 export const AddedCard = ({ item, mark, onOpen }: AddedCardProps) => {
@@ -191,7 +191,7 @@ export const addedCards = (edit: ScreenEdit | null, statuses: readonly string[])
     .filter((item) => (statuses.includes(item.status ?? "") ? item.status : statuses[0]) === status)
     .map((item) => ({ item, mark: edit?.marks[item.id] ?? "pending" }));
 
-export type ItemCardProps = {
+type ItemCardProps = {
   index: RecordIndex;
   /** タイトルと関係する項目のタイトルの中の ID から記録の項目・スレッドを検索する */
   lookup: LookupRecordId;

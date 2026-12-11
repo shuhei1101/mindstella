@@ -9,12 +9,12 @@ import type { RecordIndex } from "@/shared/core/records";
 import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
 
 /** 畳んだときに出す、折り返した後の確認した目の行の数 */
-export const REVIEW_FOLD_LINES = 5;
+const REVIEW_FOLD_LINES = 5;
 
 /** 全文の高さが、行の高さ × 行数を超えたとみなす余裕（小数の丸め） */
 const FOLD_TOLERANCE_PX = 1;
 
-export type ReviewBodyFoldProps = {
+type ReviewBodyFoldProps = {
   id: string;
   label: string;
   body: string;

@@ -16,25 +16,25 @@ from tag_text import normalize_tag, tag_name
 PRESETS_KEY = "presets"
 
 # 束のキー
-BUNDLE_KEYS = ("and", "or", "not")
+_BUNDLE_KEYS = ("and", "or", "not")
 
 # 条件が持てるキー
-CONDITION_KEYS = ("field", "op", "values", "match")
+_CONDITION_KEYS = ("field", "op", "values", "match")
 
 # 条件の比べ方
-CONDITION_OPS = ("eq", "ne")
+_CONDITION_OPS = ("eq", "ne")
 
 # 条件の `match` の値
-MATCH_VALUES = ("any", "all")
+_MATCH_VALUES = ("any", "all")
 
 # 束の入れ子の深さの上限（最上位の束を 1 レイヤーとする）
-MAX_LAYERS = 3
+_MAX_LAYERS = 3
 
 # プリセットの名前の字数の上限
-MAX_NAME_LENGTH = 40
+_MAX_NAME_LENGTH = 40
 
 # 画面からの作成の要求の本文が持てるキー
-PREVIEW_BODY_KEYS = ("name", "filter")
+_PREVIEW_BODY_KEYS = ("name", "filter")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -64,7 +64,7 @@ def _validate_node(node: object, path: str, layers: int, lines: list[str]) -> No
     if not isinstance(node, dict):
         lines.append(f"{path}: 条件か束のオブジェクトにしてください")
         return
-    bundle_keys = [key for key in node if key in BUNDLE_KEYS]
+    bundle_keys = [key for key in node if key in _BUNDLE_KEYS]
     # 束のキーを持たない: 条件として確認する
     if not bundle_keys:
         _validate_condition(node, path, lines)
@@ -76,8 +76,8 @@ def _validate_node(node: object, path: str, layers: int, lines: list[str]) -> No
     key = bundle_keys[0]
     child_path = f"{path}.{key}"
     # 束の入れ子が上限を超える
-    if layers + 1 > MAX_LAYERS:
-        lines.append(f"{child_path}: 入れ子が {MAX_LAYERS} レイヤーを超えます")
+    if layers + 1 > _MAX_LAYERS:
+        lines.append(f"{child_path}: 入れ子が {_MAX_LAYERS} レイヤーを超えます")
         return
     value = node[key]
     # not: 1 つの要素を持つ
@@ -100,12 +100,12 @@ def _validate_condition(node: dict[str, Any], path: str, lines: list[str]) -> No
     """条件を確認し、合わない箇所の行を追加する。"""
     for key in node:
         # 決めたキーのほか（case_sensitive など）は受け付けない
-        if key not in CONDITION_KEYS:
+        if key not in _CONDITION_KEYS:
             lines.append(f"{path}.{key}: 受け付けないキーです")
     if node.get("field") != "tags":
         lines.append(f"{path}.field: tags にしてください")
     op = node.get("op")
-    if op not in CONDITION_OPS:
+    if op not in _CONDITION_OPS:
         lines.append(f"{path}.op: 受け付けない比べ方です: {op}")
     values = node.get("values")
     if not isinstance(values, list) or not values or not all(
@@ -118,7 +118,7 @@ def _validate_condition(node: dict[str, Any], path: str, lines: list[str]) -> No
         if op == "ne":
             lines.append(f"{path}.match: ne は match を持ちません")
         # eq: any か all に限る
-        elif node["match"] not in MATCH_VALUES:
+        elif node["match"] not in _MATCH_VALUES:
             lines.append(f"{path}.match: any か all にしてください")
 
 
@@ -181,14 +181,14 @@ def create_preset(
 def create_preset_from_preview(root: Path, body: dict[str, Any]) -> dict[str, Any]:
     """画面からの要求の本文を確認して `create_preset` を呼び、保存したプリセットと件数を返却する。"""
     # 名前と式のほかのキーは受け付けない
-    unknown = [key for key in body if key not in PREVIEW_BODY_KEYS]
+    unknown = [key for key in body if key not in _PREVIEW_BODY_KEYS]
     if unknown:
         raise SettingsInvalidError("、".join(f"{key}: 知らないキーです" for key in unknown))
     raw_name = body.get("name")
     name = raw_name.strip() if isinstance(raw_name, str) else ""
     # 名前が無い・空白だけ・長すぎる
-    if not 1 <= len(name) <= MAX_NAME_LENGTH:
-        raise SettingsInvalidError(f"name: 1 字以上 {MAX_NAME_LENGTH} 字以内にしてください")
+    if not 1 <= len(name) <= _MAX_NAME_LENGTH:
+        raise SettingsInvalidError(f"name: 1 字以上 {_MAX_NAME_LENGTH} 字以内にしてください")
     expr = body.get("filter")
     # 式がオブジェクトでない
     if not isinstance(expr, dict):
@@ -300,8 +300,8 @@ def _require_index(presets: list[dict[str, Any]], name: str) -> int:
 def _require_valid(*, name: str, expr: dict[str, Any]) -> None:
     """名前の字数と式を確認し、合わなければ送出する。"""
     lines: list[str] = []
-    if not 1 <= len(name) <= MAX_NAME_LENGTH:
-        lines.append(f"name: 1 字以上 {MAX_NAME_LENGTH} 字以内にしてください")
+    if not 1 <= len(name) <= _MAX_NAME_LENGTH:
+        lines.append(f"name: 1 字以上 {_MAX_NAME_LENGTH} 字以内にしてください")
     lines.extend(validate_preset_filter(expr))
     if lines:
         raise SchemaMismatchError(lines)

@@ -5,7 +5,7 @@ import type { TagMatch } from "@/shared/core/filters";
 export type PresetCondition = { field: "tags"; op: "eq" | "ne"; values: string[]; match?: "any" | "all" };
 
 /** タグの式の束 */
-export type PresetBundle = { and: PresetFilter[] } | { or: PresetFilter[] } | { not: PresetFilter };
+type PresetBundle = { and: PresetFilter[] } | { or: PresetFilter[] } | { not: PresetFilter };
 
 /** タグの式。条件か `and`・`or`・`not` の束 */
 export type PresetFilter = PresetCondition | PresetBundle;

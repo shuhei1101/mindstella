@@ -32,10 +32,10 @@ WORKSPACE_CONFIG_SUFFIX = "/.mindstella/project-index.yaml"
 LEGACY_WORKSPACE_CONFIG_SUFFIX = "/.mindstella/dev-docs.yaml"
 
 # エージェントフローの配信元の行を確認するスレッドの名前
-AGENT_FLOWS_THREAD_NAME = "mindstella-agent-flows-check"
+_AGENT_FLOWS_THREAD_NAME = "mindstella-agent-flows-check"
 
 # ID の一覧のワークスペースを配り始めるスレッドの名前
-SERVE_REGISTERED_THREAD_NAME = "mindstella-serve-registered"
+_SERVE_REGISTERED_THREAD_NAME = "mindstella-serve-registered"
 
 # 値が 1 のとき隔てた起動にする環境変数の名前
 ISOLATED_ENV = "MINDSTELLA_ISOLATED"
@@ -157,7 +157,7 @@ def start_agent_flows_check(ctx: Any) -> threading.Thread | None:
         logger.info("mindstella.startup.isolated_skipped", extra={"step": "agent_flows_check"})
         return None
     thread = threading.Thread(
-        target=check_agent_flows_source, args=(ctx,), name=AGENT_FLOWS_THREAD_NAME, daemon=True
+        target=check_agent_flows_source, args=(ctx,), name=_AGENT_FLOWS_THREAD_NAME, daemon=True
     )
     thread.start()
     return thread
@@ -212,7 +212,7 @@ def start_serve_registered(ctx: Any) -> threading.Thread | None:
         logger.info("mindstella.startup.isolated_skipped", extra={"step": "serve_registered"})
         return None
     thread = threading.Thread(
-        target=serve_registered, args=(ctx,), name=SERVE_REGISTERED_THREAD_NAME, daemon=True
+        target=serve_registered, args=(ctx,), name=_SERVE_REGISTERED_THREAD_NAME, daemon=True
     )
     thread.start()
     return thread

@@ -13,7 +13,7 @@ const REVIEW_ORDER_LABEL = "コメントの並び";
 
 /** 区画「コメントの入力」の「レビューに追加」の後のフォーカスの名前 */
 export const FOCUS_AFTER_ADD_LABEL = "レビューに追加した後のフォーカス";
-export const SINGLE_KEY_SHORTCUTS_LABEL = "1 文字のショートカット";
+const SINGLE_KEY_SHORTCUTS_LABEL = "1 文字のショートカット";
 
 /** 区画「お気に入り」の項目の名前 */
 export const FAVORITES_FIRST_LABEL = "お気に入りを一番上にする";

@@ -2,7 +2,7 @@
 import { Icon } from "@/shared/components/icon";
 import { cn } from "@/shared/lib/cn";
 
-export type FavoriteToggleProps = {
+type FavoriteToggleProps = {
   /** 押した項目のタイトル（読み上げの名前に入れる） */
   title: string;
   /** お気に入りに登録しているか */

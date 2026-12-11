@@ -19,7 +19,7 @@ export type ListTileRow = {
   note?: string | undefined;
 };
 
-export type ListTileProps = {
+type ListTileProps = {
   /** タイルの項目 ID（画面設計） */
   tileId: string;
   /** 見出しの要素の id */
@@ -73,7 +73,7 @@ export const ListTile = ({ tileId, headingId, icon, title, rows, lookup, emptyTe
 );
 
 /** タイルの見出し（アイコンと名前）と、右端の「すべて表示（N 件）」 */
-export const TileHead = ({
+const TileHead = ({
   id,
   icon,
   title,

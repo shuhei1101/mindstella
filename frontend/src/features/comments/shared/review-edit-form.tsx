@@ -7,7 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 import type { VoiceStatus } from "@/shared/hooks/use-voice-input";
 
-export type ReviewEditFormProps = VoiceProps & {
+type ReviewEditFormProps = VoiceProps & {
   id: string;
   label: string;
   /** 入力欄の中身（使用する側が持つ） */

@@ -36,7 +36,7 @@ export type VoiceProps = {
   onVoiceBlocked?: () => void;
 };
 
-export type SendFormProps = VoiceProps & {
+type SendFormProps = VoiceProps & {
   /** コメントを向ける項目の ID。null は項目を指さないコメント */
   target: string | null;
   /** 添えた箇所 */
@@ -228,7 +228,7 @@ export const focusAfterAdded = (form: HTMLFormElement | null, target: "input" | 
 };
 
 /** 音声入力のボタンの大きさ。`send` はコメント・返信の入力（1 行の入力欄と同じ高さ）、`compact` は修正の入力（並ぶ「キャンセル」「修正」と同じ高さ。タッチの端末ではどちらも 44px） */
-export type VoiceButtonSize = "send" | "compact";
+type VoiceButtonSize = "send" | "compact";
 
 const VOICE_BUTTON_SIZE = {
   send: "size-send pointer-coarse:size-11",

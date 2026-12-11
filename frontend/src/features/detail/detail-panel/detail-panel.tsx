@@ -492,7 +492,7 @@ const KeyLead = ({ name, value, keys }: { name: string; value: string | undefine
   );
 };
 
-export type DetailPanelProps = {
+type DetailPanelProps = {
   id: string;
   index: RecordIndex;
   sibling?: SiblingNavProps | null;

@@ -35,7 +35,7 @@ const editedIndexOf = (data: MindmapData, edits: readonly PendingEdit[]): Record
 };
 
 /** 読み込んだ記録の状態 */
-export type RecordsState = {
+type RecordsState = {
   /** 編集を重ねた索引。読み込めていなければ null */
   index: RecordIndex | null;
   /** 編集を重ねる前の索引 */

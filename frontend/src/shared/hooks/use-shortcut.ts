@@ -4,7 +4,7 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { SHORTCUTS, type ShortcutId } from "@/shared/core/shortcuts";
 import { usePrefs } from "@/shared/stores/prefs-store";
 
-export type ShortcutState = {
+type ShortcutState = {
   /** 今キーを受けているか */
   active: boolean;
   /** `aria-keyshortcuts` の値 */

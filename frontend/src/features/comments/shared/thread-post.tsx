@@ -16,7 +16,7 @@ import type { LookupThread, OpenThread } from "@/shared/core/thread-ids";
 import type { VoiceStatus } from "@/shared/hooks/use-voice-input";
 import { cn } from "@/shared/lib/cn";
 
-export type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "levels"> & {
+type ThreadPostProps = Pick<VoiceProps, "voice" | "voiceReason" | "elapsed" | "levels"> & {
   post?: ThreadPostData | null;
   event?: ThreadEvent | null;
   pending?: ReviewItem | null;

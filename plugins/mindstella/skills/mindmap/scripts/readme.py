@@ -16,10 +16,10 @@ README_FILE = "README.md"
 README_MARK = "<!-- mindstella:readme -->"
 
 # `readme.py` から確認したプラグインのフォルダまでの階層（scripts → mindmap → skills → プラグイン）
-PLUGIN_DIR_DEPTH = 3
+_PLUGIN_DIR_DEPTH = 3
 
 # 動いているサーバーのプラグインのフォルダ（起動のコマンドに使用する）
-PLUGIN_DIR = Path(__file__).resolve().parents[PLUGIN_DIR_DEPTH]
+PLUGIN_DIR = Path(__file__).resolve().parents[_PLUGIN_DIR_DEPTH]
 
 # プラグインのフォルダからの起動スクリプトのパス
 LAUNCH_SCRIPT = "bin/mindstella"

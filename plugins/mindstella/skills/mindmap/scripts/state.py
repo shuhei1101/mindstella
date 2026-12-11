@@ -39,7 +39,7 @@ ACCOUNT_FILE = "account.json"
 WORKSPACES_DIR = "workspaces"
 
 # 鍵のファイルの名前の後ろに付ける文字列
-LOCK_SUFFIX = ".lock"
+_LOCK_SUFFIX = ".lock"
 
 # `workspaces/{ID}/` の下の読み込み直しの記録（1 行 1 件の JSON）
 RELOAD_LOG_FILE = "reload-log.jsonl"
@@ -395,7 +395,7 @@ def _file_lock(target: Path) -> Iterator[None]:
     開くたびに別の鍵になるため、同じプロセスのスレッドの間でも待つ。
     """
     target.parent.mkdir(parents=True, exist_ok=True)
-    with target.with_name(target.name + LOCK_SUFFIX).open("a") as stream:
+    with target.with_name(target.name + _LOCK_SUFFIX).open("a") as stream:
         fcntl.flock(stream, fcntl.LOCK_EX)
         try:
             yield

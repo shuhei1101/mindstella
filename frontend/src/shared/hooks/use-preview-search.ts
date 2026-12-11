@@ -7,7 +7,7 @@ import type { PreviewSearch, PreviewTab } from "@/shared/core/preview-search";
 const route = getRouteApi("/");
 
 /** 詳細パネルと全画面の中で確認してきた項目（ローカルルールのペインは `LOCAL_RULE_TARGET`）と、今の位置。その履歴の項目の `history.state` に持つ。`seqs` は各位置の項目を開いた履歴の行の連番 */
-export type DetailTrail = { items: string[]; position: number; seqs?: number[] };
+type DetailTrail = { items: string[]; position: number; seqs?: number[] };
 
 const EMPTY_TRAIL: DetailTrail = { items: [], position: -1, seqs: [] };
 
@@ -30,7 +30,7 @@ type Patch = Partial<PreviewSearch>;
 export type VoiceTarget = { item: string; full: boolean } | { thread: string | null } | { review: true };
 
 /** search と操作 */
-export type PreviewSearchApi = {
+type PreviewSearchApi = {
   search: PreviewSearch;
   /** 確認してきた項目の向きに項目があるか（`history.state` の `trail` から決める） */
   canBack: boolean;

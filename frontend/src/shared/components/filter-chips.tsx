@@ -3,7 +3,7 @@ import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 import { TEXT_FILTER_PREFIX, withoutKey, type Filters } from "@/shared/core/filters";
 
-export type FilterChipsProps = {
+type FilterChipsProps = {
   filters: Filters;
   labels: Record<string, string>;
   tagMatch?: "all" | "any";
@@ -16,7 +16,7 @@ export type FilterChipsProps = {
 };
 
 /** 「お気に入りだけを表示する」のチップの文言 */
-export const FAVORITES_ONLY_CHIP = "お気に入りのみ";
+const FAVORITES_ONLY_CHIP = "お気に入りのみ";
 
 const Chip = ({ text, onClear }: { text: string; onClear: () => void }) => (
   <span className="inline-flex items-center gap-1 rounded-full bg-mark-weak px-2 text-xs">

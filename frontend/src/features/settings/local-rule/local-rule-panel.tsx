@@ -24,7 +24,7 @@ import { useViewportWidth } from "@/shared/hooks/use-viewport-width";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentDetailWidth, DETAIL_PANEL_WIDTH, detailPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
 
-export type LocalRulePanelProps = { onClose: () => void };
+type LocalRulePanelProps = { onClose: () => void };
 
 /** ローカルルールのペインのタブ（関連は持たない） */
 type LocalRuleTab = "main" | "comments";

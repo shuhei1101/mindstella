@@ -48,7 +48,7 @@ const Words = ({ parts }: { parts: InlinePart[] }) => (
   </>
 );
 
-export type KeyDiffProps = { was: ReactNode; now: ReactNode; plain?: boolean };
+type KeyDiffProps = { was: ReactNode; now: ReactNode; plain?: boolean };
 
 export const KeyDiff = ({ was, now, plain = false }: KeyDiffProps) => {
   const { library } = useLibrary("jsdiff");

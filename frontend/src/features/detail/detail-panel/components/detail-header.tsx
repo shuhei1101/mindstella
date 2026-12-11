@@ -19,7 +19,7 @@ import { useShortcut } from "@/shared/hooks/use-shortcut";
 import { bodyTextOf, docFormatOf, type Item, type Kind, type RecordIndex } from "@/shared/core/records";
 
 /** 見出しに出すタブの切り替え（本文の中のタブがスクロールで見えなくなった間だけ引き渡す） */
-export type HeaderTabSwitch = {
+type HeaderTabSwitch = {
   tab: DetailTab;
   onTab: (tab: DetailTab) => void;
   /** コメントのタブを出すか（配る書き出しでは出さない） */
@@ -74,7 +74,7 @@ export const HistoryButton = ({ label, disabledTitle, enabled, onMove, children 
 export type HeaderLocate = { disabled: LocateDisabled | null; onLocate: () => void };
 
 /** 一覧で場所を表示できない理由（`hidden` は表示しない種類、`filtered` は同じ画面の絞り込みで除外されている） */
-export type LocateDisabled = "hidden" | "filtered";
+type LocateDisabled = "hidden" | "filtered";
 
 const LOCATE_LABEL = "一覧で場所を表示する";
 

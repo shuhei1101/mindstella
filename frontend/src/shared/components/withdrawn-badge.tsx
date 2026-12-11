@@ -2,7 +2,7 @@
 import { Icon } from "@/shared/components/icon";
 import { cn } from "@/shared/lib/cn";
 
-export type WithdrawnBadgeProps = { large?: boolean };
+type WithdrawnBadgeProps = { large?: boolean };
 
 export const WithdrawnBadge = ({ large = false }: WithdrawnBadgeProps) => (
   <span className={cn("inline-flex items-center gap-0.5 rounded-control border border-border px-1 text-muted-foreground", large ? "text-small" : "text-xs")}>

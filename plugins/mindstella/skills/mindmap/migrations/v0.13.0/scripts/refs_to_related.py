@@ -11,10 +11,10 @@ from kinds import KINDS
 from store import RECORD_DIR, dump_yaml, remove_files, write_temp
 
 # related へ移す参照のキー（並びは related に並べる順）
-REF_KEYS = ("depends_on", "parent", "for")
+_REF_KEYS = ("depends_on", "parent", "for")
 
 # 元の related の ID の文字列に付ける種類
-SEE_ALSO = "see_also"
+_SEE_ALSO = "see_also"
 
 
 def migrate(root: Path) -> list[str]:
@@ -52,23 +52,23 @@ def _convert(item: Any) -> Any:
     if not isinstance(item, dict):
         return item
     old_related = item.get("related")
-    if not any(key in item for key in REF_KEYS) and not (
+    if not any(key in item for key in _REF_KEYS) and not (
         isinstance(old_related, list) and any(isinstance(entry, str) for entry in old_related)
     ):
         return item
     entries: list[Any] = []
-    for key in REF_KEYS:
+    for key in _REF_KEYS:
         value = item.get(key)
         targets = [value] if isinstance(value, str) else value if isinstance(value, list) else []
         entries.extend({"to": target, "type": key} for target in targets if isinstance(target, str))
     for entry in old_related if isinstance(old_related, list) else []:
-        entries.append({"to": entry, "type": SEE_ALSO} if isinstance(entry, str) else entry)
+        entries.append({"to": entry, "type": _SEE_ALSO} if isinstance(entry, str) else entry)
     # 同じ to・type の組は最初の 1 件だけ残す
     unique: list[Any] = []
     for entry in entries:
         if entry not in unique:
             unique.append(entry)
-    converted = {key: value for key, value in item.items() if key not in REF_KEYS}
+    converted = {key: value for key, value in item.items() if key not in _REF_KEYS}
     if unique:
         converted["related"] = unique
     else:

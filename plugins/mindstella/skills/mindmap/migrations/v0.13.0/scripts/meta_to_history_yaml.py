@@ -11,7 +11,7 @@ from kinds import HISTORY_FILE, KINDS
 from store import RECORD_DIR, dump_yaml, remove_files, write_temp
 
 # history.yaml へ移すキー
-META_KEYS = ("created", "updated", "updated_by", "seq", "added_seq", "history", "history_dropped_seq")
+_META_KEYS = ("created", "updated", "updated_by", "seq", "added_seq", "history", "history_dropped_seq")
 
 
 def migrate(root: Path) -> list[str]:
@@ -38,13 +38,13 @@ def migrate(root: Path) -> list[str]:
             if not isinstance(item, dict) or not isinstance(item.get("id"), str):
                 items.append(item)
                 continue
-            meta = {key: item[key] for key in META_KEYS if key in item}
+            meta = {key: item[key] for key in _META_KEYS if key in item}
             if not meta:
                 items.append(item)
                 continue
             # 行が既にキーを持てば上書きしない
             rows[item["id"]] = {**meta, **rows.get(item["id"], {})}
-            items.append({key: value for key, value in item.items() if key not in META_KEYS})
+            items.append({key: value for key, value in item.items() if key not in _META_KEYS})
             moved = True
         if moved:
             targets.append((relative, dump_yaml({**data, "items": items})))

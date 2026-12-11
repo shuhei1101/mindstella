@@ -51,9 +51,9 @@ const Message = ({ text, paths, alert }: { text: string; paths: readonly string[
 );
 
 /** メニューの中身 */
-export type DocExportView = View;
+type DocExportView = View;
 
-export type DocExportMenuProps = {
+type DocExportMenuProps = {
   view?: DocExportView;
   /** 中身を出した時点でフォーカスを配置する行 */
   focus?: "html" | "md";
@@ -95,7 +95,7 @@ export const DocExportMenu = ({ view = "choose", focus = "html", onFormat, onCon
   );
 };
 
-export type DocExportControlProps = { item: Item; source: string; index: RecordIndex };
+type DocExportControlProps = { item: Item; source: string; index: RecordIndex };
 
 /** 詳細の見出しの「エクスポート」。メニューの開閉とエクスポートの処理を持つ */
 export const DocExportControl = ({ item, source, index }: DocExportControlProps) => {

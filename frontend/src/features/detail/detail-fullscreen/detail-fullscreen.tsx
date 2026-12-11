@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialo
 import type { RecordIndex } from "@/shared/core/records";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 
-export type DetailFullscreenProps = { id: string; index: RecordIndex } & Pick<DetailContentProps, "selection" | "onSelectTab">;
+type DetailFullscreenProps = { id: string; index: RecordIndex } & Pick<DetailContentProps, "selection" | "onSelectTab">;
 
 export const DetailFullscreen = ({ id, index, selection, onSelectTab }: DetailFullscreenProps) => {
   const { setFull } = usePreviewSearch();

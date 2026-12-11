@@ -5,7 +5,7 @@ import { formatJst } from "@/shared/core/format";
 import type { Changes } from "@/shared/core/records";
 
 /** 並べる時点（最新・今回の差分・まだまとめていない変更・まとまりの新しい順）。`unread` を引き渡したときだけ、まとまりの行に未読を付ける */
-export const historyPoints = (changes: Changes, unread?: readonly string[]): HistoryPoint[] => {
+const historyPoints = (changes: Changes, unread?: readonly string[]): HistoryPoint[] => {
   const countOf = (sel: string): number => {
     const point = resolveDiffPoint(changes, sel);
     return point === null ? 0 : point.added.size + point.changed.size + point.removed.size;
@@ -22,7 +22,7 @@ export const historyPoints = (changes: Changes, unread?: readonly string[]): His
   ];
 };
 
-export type HistoryScreenProps = {
+type HistoryScreenProps = {
   changes: Changes;
   point: DiffPoint | null;
   /** 未読のまとまりの ID（配る書き出しでは引き渡さない） */

@@ -25,7 +25,7 @@ export type ValueLinks = {
 /** 詳細パネルが値の欄のリンクの値を引き渡す */
 export const ValueLinksContext = createContext<ValueLinks | null>(null);
 
-export type ValueTextProps = {
+type ValueTextProps = {
   value: string | undefined;
   /** 値のキーのパス（選んだ箇所へのコメントの範囲が、このキーへのコメントを描く） */
   commentKey?: string;

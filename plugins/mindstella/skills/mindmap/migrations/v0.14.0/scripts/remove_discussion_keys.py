@@ -14,10 +14,10 @@ import yaml
 RECORD_DIR = ".mindstella"
 
 # 設定のファイル（記録のフォルダからの相対パス）
-CONFIG_FILE = "config.yaml"
+_CONFIG_FILE = "config.yaml"
 
 # 本文を配置するフォルダ（記録のフォルダからの相対パス）
-BODY_DIR = "docs"
+_BODY_DIR = "docs"
 
 # `.mindstella/config.yaml` から削除するキー
 REMOVED_SETTING_KEYS = ("goal", "phases", "playbooks", "targets", "target_label", "categories")
@@ -26,10 +26,10 @@ REMOVED_SETTING_KEYS = ("goal", "phases", "playbooks", "targets", "target_label"
 DROPPED_ITEM_KEYS = ("phase", "weight", "deliverable")
 
 # タグへ移す項目のキー
-TAG_KEYS = ("target", "category")
+_TAG_KEYS = ("target", "category")
 
 # 本文の表へ移す項目のキー
-BODY_KEYS = ("attrs", "angles", "confidence")
+_BODY_KEYS = ("attrs", "angles", "confidence")
 
 # 書き換える種類ごとの YAML（記録のフォルダからの相対パス）
 KIND_FILES = (
@@ -47,7 +47,7 @@ def migrate(root: Path) -> list[str]:
     """設定と項目から削除するキーを削除し、残す値をタグと本文へ移して、変えたファイルを返却する。"""
     records = root / RECORD_DIR
     writes: dict[Path, str] = {}
-    config_path = records / CONFIG_FILE
+    config_path = records / _CONFIG_FILE
     config = _load(config_path)
     # 設定が削除するキーを持つ: 並びを保って削除する
     if isinstance(config, dict) and any(key in config for key in REMOVED_SETTING_KEYS):
@@ -76,7 +76,7 @@ def migrate(root: Path) -> list[str]:
 
 def _has_removed_key(item: dict[str, Any]) -> bool:
     """項目が削除するキーを 1 つでも持つか。"""
-    return any(key in item for key in (*TAG_KEYS, *BODY_KEYS, *DROPPED_ITEM_KEYS))
+    return any(key in item for key in (*_TAG_KEYS, *_BODY_KEYS, *DROPPED_ITEM_KEYS))
 
 
 def _convert_item(item: dict[str, Any], records: Path, writes: dict[Path, str]) -> dict[str, Any]:
@@ -84,7 +84,7 @@ def _convert_item(item: dict[str, Any], records: Path, writes: dict[Path, str]) 
     converted = dict(item)
     tags = list(converted.get("tags") or [])
     names = {tag.get("name") for tag in tags if isinstance(tag, dict)}
-    for key in TAG_KEYS:
+    for key in _TAG_KEYS:
         value = converted.get(key)
         name = f"topic:{value}"
         # 値があり、同じ名前のタグが無い: 末尾に追加する
@@ -98,14 +98,14 @@ def _convert_item(item: dict[str, Any], records: Path, writes: dict[Path, str]) 
         body_name = converted.get("body")
         # 本文が無い: docs/{ID}.md を作って指す
         if not isinstance(body_name, str):
-            body_name = f"{BODY_DIR}/{converted['id']}.md"
+            body_name = f"{_BODY_DIR}/{converted['id']}.md"
             converted["body"] = body_name
         body_path = records / body_name
         current = writes.get(body_path)
         if current is None:
             current = body_path.read_text(encoding="utf-8") if body_path.is_file() else ""
         writes[body_path] = _append_sections(current, sections, html=body_name.endswith(".html"))
-    for key in (*TAG_KEYS, *BODY_KEYS, *DROPPED_ITEM_KEYS):
+    for key in (*_TAG_KEYS, *_BODY_KEYS, *DROPPED_ITEM_KEYS):
         converted.pop(key, None)
     return converted
 

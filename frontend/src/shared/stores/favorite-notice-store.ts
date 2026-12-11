@@ -2,7 +2,7 @@
 import { create } from "zustand";
 
 /** 画面の下の通知し */
-export type FavoriteNotice = { text: string; at: number };
+type FavoriteNotice = { text: string; at: number };
 
 const useFavoriteNoticeStore = create<{ notice: FavoriteNotice | null }>()(() => ({ notice: null }));
 

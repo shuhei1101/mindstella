@@ -14,7 +14,7 @@ const FAILED_TEXT = "パスをコピーできませんでした。下のパス�
 
 type CopyStatus = "idle" | "copied" | "failed";
 
-export type CopyPathButtonProps = {
+type CopyPathButtonProps = {
   /** コピーする絶対パス */
   path: string;
   /** 読み上げの名前と待機の間の title */

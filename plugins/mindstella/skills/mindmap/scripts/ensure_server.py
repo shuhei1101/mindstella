@@ -53,7 +53,7 @@ LOG_TAIL_LINES = 20
 PLUGIN_ROOT = Path(__file__).resolve().parents[3]
 
 # プラグインのフォルダから常駐サーバーの起点へのパス
-SERVER_ENTRY = Path("skills") / "mindmap" / "scripts" / "server.py"
+_SERVER_ENTRY = Path("skills") / "mindmap" / "scripts" / "server.py"
 
 # systemd --user のユニットの名前
 UNIT_NAME = "mindstella.service"
@@ -71,35 +71,35 @@ PASS_ENV_PREFIXES = ("MINDSTELLA_",)
 PASS_ENV_NAMES = ("PATH", "TMUX_TMPDIR", "PROJECT_INDEX_PORT", "XDG_STATE_HOME")
 
 # 呼んだコマンドが見つからないときの終了コード（シェルと同じ）
-COMMAND_NOT_FOUND = 127
+_COMMAND_NOT_FOUND = 127
 
 # ポートはつながるが mindstella の応答でないときの fetch_status の値
 PORT_IN_USE = "port_in_use"
 
 # 起動した常駐サーバーが待ち受ける前に落ちたとみなすユニットの状態
-EXITED_UNIT_STATES = ("failed", "activating")
+_EXITED_UNIT_STATES = ("failed", "activating")
 
 # 状態の GET が成り立ったときの HTTP の終了コード
-HTTP_OK = 200
+_HTTP_OK = 200
 
 # ポートの値の範囲
 PORT_MIN = 1
 PORT_MAX = 65535
 
 # 案内の行の頭
-MESSAGE_PREFIX = "[mindstella] "
-ERROR_PREFIX = "[mindstella] エラー: "
+_MESSAGE_PREFIX = "[mindstella] "
+_ERROR_PREFIX = "[mindstella] エラー: "
 
 # 起動したときに、会話の始まりにつなげなかったツールをつなぎ修正する案内
-RECONNECT_GUIDE = "mindstella のツールが無ければ、/mcp で mindstella につなぎ直してください"
+_RECONNECT_GUIDE = "mindstella のツールが無ければ、/mcp で mindstella につなぎ直してください"
 
 # 旧コードの常駐サーバーが待ち受けているときの、再起動する手順の案内
-RESTART_GUIDE = (
+_RESTART_GUIDE = (
     "{プラグインのフォルダ}/bin/mindstella server restart で常駐サーバーを起動し直してください"
 )
 
 # 待ち受けのポートが使用されているときの案内
-PORT_GUIDE = "環境変数 MINDSTELLA_PORT で別のポートを渡してください"
+_PORT_GUIDE = "環境変数 MINDSTELLA_PORT で別のポートを渡してください"
 
 # commit を含むかを判定できないときの、取り込んでから実行し直す案内
 FETCH_GUIDE = "--repo のクローンで git fetch してから実行し直してください（プラグインのフォルダ名が commit でないインストールは判定できません）"
@@ -108,14 +108,14 @@ FETCH_GUIDE = "--repo のクローンで git fetch してから実行し直し�
 UPDATE_GUIDE = "プラグインを前提の commit を含むバージョンへ更新してから mindstella server restart を実行してください"
 
 # `git merge-base --is-ancestor` の、含む・含まないの終了コード
-GIT_CONTAINED = 0
-GIT_NOT_CONTAINED = 1
+_GIT_CONTAINED = 0
+_GIT_NOT_CONTAINED = 1
 
 # systemd --user が使用できないときの案内
-SYSTEMD_GUIDE = "常駐サーバーは systemd --user のユニットで動かします。systemd --user が動く端末で使ってください"
+_SYSTEMD_GUIDE = "常駐サーバーは systemd --user のユニットで動かします。systemd --user が動く端末で使ってください"
 
 # 依存をそろえるコマンドを作れないとき（仮想環境を作る Python が古い）の案内
-PYTHON_GUIDE = "Python 3.12 以上を入れてから、スキル専用の仮想環境を作ってください"
+_PYTHON_GUIDE = "Python 3.12 以上を入れてから、スキル専用の仮想環境を作ってください"
 
 
 class ServerExitedError(Exception):
@@ -203,7 +203,7 @@ def main(
     port = _parse_port(raw_port)
     if port is None:
         say(
-            f"{ERROR_PREFIX}MINDSTELLA_PORT の値 {raw_port} は誤りです。1〜65535 の整数を渡してください"
+            f"{_ERROR_PREFIX}MINDSTELLA_PORT の値 {raw_port} は誤りです。1〜65535 の整数を渡してください"
         )
         return failure
 
@@ -223,7 +223,7 @@ def main(
     status = read_status(port)
     # ポートを別のプロセスが使用している: 起動しても待ち受けられないので起動しない
     if status == PORT_IN_USE:
-        say(f"{ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", PORT_GUIDE)
+        say(f"{_ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", _PORT_GUIDE)
         return failure
     # 待ち受けている（再起動しでない）: バージョンとプラグインのフォルダを比べる
     if isinstance(status, dict) and not args.restart:
@@ -233,12 +233,12 @@ def main(
             return 0
         # 旧コード: 並行する別のセッションが使用しているため再起動せず、違いと手順を示す
         say(
-            f"{MESSAGE_PREFIX}常駐サーバーは古いコードで動いています",
+            f"{_MESSAGE_PREFIX}常駐サーバーは古いコードで動いています",
             *[
                 f"  {name}: 動いている {running} / インストールした {installed}"
                 for name, running, installed in differences
             ],
-            RESTART_GUIDE,
+            _RESTART_GUIDE,
         )
         return 0
 
@@ -257,7 +257,7 @@ def main(
 
     # systemd --user が使用できない: ユニットを書き込まずに止める
     if run(["show-environment"]) != 0:
-        say(f"{ERROR_PREFIX}systemd --user を使えません", SYSTEMD_GUIDE)
+        say(f"{_ERROR_PREFIX}systemd --user を使えません", _SYSTEMD_GUIDE)
         return failure
     log_path.parent.mkdir(parents=True, exist_ok=True)
     offset = log_path.stat().st_size if log_path.exists() else 0
@@ -267,23 +267,23 @@ def main(
         code = run(command)
         if code != 0:
             say(
-                f"{ERROR_PREFIX}systemctl --user {' '.join(command)} が終了コード {code} で終わりました",
+                f"{_ERROR_PREFIX}systemctl --user {' '.join(command)} が終了コード {code} で終わりました",
                 f"記録: {log_path}",
             )
             return failure
     try:
         wait_until_ready(port, log_file=log_path, log_offset=offset, fetch=read_status)
     except ServerExitedError as error:
-        say(f"{ERROR_PREFIX}{error}", *error.log_tail, f"記録: {log_path}")
+        say(f"{_ERROR_PREFIX}{error}", *error.log_tail, f"記録: {log_path}")
         return failure
     except ServerStartTimeoutError as error:
-        say(f"{ERROR_PREFIX}{error}", f"記録を確かめてください: {log_path}")
+        say(f"{_ERROR_PREFIX}{error}", f"記録を確かめてください: {log_path}")
         return failure
 
-    started = f"{MESSAGE_PREFIX}常駐サーバーを{'起動し直しました' if args.restart else '起動しました'}（ポート {port}）"
+    started = f"{_MESSAGE_PREFIX}常駐サーバーを{'起動し直しました' if args.restart else '起動しました'}（ポート {port}）"
     # フックからの呼び出しだけ、つなぎ修正する案内を添える
     if args.hook:
-        say(started, RECONNECT_GUIDE)
+        say(started, _RECONNECT_GUIDE)
     else:
         say(started)
     return 0
@@ -310,8 +310,8 @@ def _dependency_lines(report: dict[str, Any]) -> list[str]:
         missing.insert(0, "Python")
     command = report.get("install")
     return [
-        f"{ERROR_PREFIX}仮想環境の依存がそろっていません（{'・'.join(missing)}）",
-        command if command else PYTHON_GUIDE,
+        f"{_ERROR_PREFIX}仮想環境の依存がそろっていません（{'・'.join(missing)}）",
+        command if command else _PYTHON_GUIDE,
     ]
 
 
@@ -337,7 +337,7 @@ def fetch_status(
     except (OSError, urllib.error.URLError):
         # つながらない・時間切れ: 落ちているとみなす
         return None
-    if status_code != HTTP_OK:
+    if status_code != _HTTP_OK:
         return PORT_IN_USE
     try:
         payload = json.loads(body.decode("utf-8"))
@@ -379,18 +379,18 @@ def check_running(
     """起動も再起動もせず、待ち受けているか・同じコードか・指定した commit を含むかを判定し、終了コードと出す行を返却する。"""
     status = fetch(port)
     if status is None:
-        return 1, [f"{ERROR_PREFIX}ポート {port} で常駐サーバーが待ち受けていません", RESTART_GUIDE]
+        return 1, [f"{_ERROR_PREFIX}ポート {port} で常駐サーバーが待ち受けていません", _RESTART_GUIDE]
     if status == PORT_IN_USE:
-        return 1, [f"{ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", PORT_GUIDE]
+        return 1, [f"{_ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", _PORT_GUIDE]
     differences = is_outdated(status, plugin_root)
     if differences is not None:
         return 1, [
-            f"{MESSAGE_PREFIX}常駐サーバーは古いコードで動いています",
+            f"{_MESSAGE_PREFIX}常駐サーバーは古いコードで動いています",
             *[
                 f"  {name}: 動いている {running} / インストールした {installed}"
                 for name, running, installed in differences
             ],
-            RESTART_GUIDE,
+            _RESTART_GUIDE,
         ]
     if contains is not None:
         # 動いているコードの commit は、読み込んだプラグインのフォルダの末尾の名前
@@ -399,17 +399,17 @@ def check_running(
             contained = is_contained(contains, running, repo, git=git)
         except CommitCheckError as error:
             return 1, [
-                f"{ERROR_PREFIX}{contains} を含むかを判定できません（動いているコード {running}）: {error}",
+                f"{_ERROR_PREFIX}{contains} を含むかを判定できません（動いているコード {running}）: {error}",
                 *error.output,
                 FETCH_GUIDE,
             ]
         if not contained:
             return 1, [
-                f"{ERROR_PREFIX}常駐サーバーのコード {running} は {contains} を含みません",
+                f"{_ERROR_PREFIX}常駐サーバーのコード {running} は {contains} を含みません",
                 UPDATE_GUIDE,
             ]
     return 0, [
-        f"{MESSAGE_PREFIX}常駐サーバーはインストールしたプラグインと同じコード（{plugin_root.name}）で動いています"
+        f"{_MESSAGE_PREFIX}常駐サーバーはインストールしたプラグインと同じコード（{plugin_root.name}）で動いています"
     ]
 
 
@@ -426,9 +426,9 @@ def is_contained(
         completed = call(["merge-base", "--is-ancestor", commit, running], repo)
     except OSError as error:
         raise CommitCheckError(f"git を起動できません（{error}）", []) from error
-    if completed.returncode == GIT_CONTAINED:
+    if completed.returncode == _GIT_CONTAINED:
         return True
-    if completed.returncode == GIT_NOT_CONTAINED:
+    if completed.returncode == _GIT_NOT_CONTAINED:
         return False
     output = [line for line in (completed.stderr or "").splitlines() if line.strip()]
     raise CommitCheckError(f"git が終了コード {completed.returncode} で終わりました", output)
@@ -459,7 +459,7 @@ def unit_text(
         "",
         "[Service]",
         "Type=exec",
-        f"ExecStart={_unit_quote(python_path)} {_unit_quote(str(plugin_root / SERVER_ENTRY))}",
+        f"ExecStart={_unit_quote(python_path)} {_unit_quote(str(plugin_root / _SERVER_ENTRY))}",
         *[f"Environment={_unit_quote(f'{name}={value}')}" for name, value in passed],
         f"StandardOutput=append:{log_file}",
         f"StandardError=append:{log_file}",
@@ -493,7 +493,7 @@ def run_systemctl(args: list[str]) -> int:
     try:
         completed = subprocess.run(["systemctl", "--user", *args], capture_output=True, check=False)
     except OSError:
-        return COMMAND_NOT_FOUND
+        return _COMMAND_NOT_FOUND
     return completed.returncode
 
 
@@ -535,7 +535,7 @@ def wait_until_ready(
             return status
         state = read_state()
         # 待ち受ける前に落ちた: 追記された記録の末尾を添える
-        if state in EXITED_UNIT_STATES:
+        if state in _EXITED_UNIT_STATES:
             raise ServerExitedError(state, _read_log_tail(log_file, log_offset))
         # 上限に届いた: これ以上待たない
         if waits_left <= 0 or now() >= deadline:

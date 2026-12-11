@@ -136,20 +136,20 @@ STATUS_PATH = "/_admin/status"
 SHUTDOWN_GRACE_SEC = 2
 
 # project-index のポートを引き渡す環境変数
-PI_PORT_ENV = "PROJECT_INDEX_PORT"
+_PI_PORT_ENV = "PROJECT_INDEX_PORT"
 
 # `MindmapError` でない例外をツールのエラーにするときの文言
 UNEXPECTED_ERROR = "予期しないエラー（{type}）: {message}"
 
 # ツールの引数の型（入力のスキーマに説明が載る）
-type WorkspaceArg = Annotated[str, Field(description="ワークスペースのフォルダのパス")]
-type ItemIdArg = Annotated[str, Field(description="項目の ID（例 D-1）")]
-type SessionArg = Annotated[
+type _WorkspaceArg = Annotated[str, Field(description="ワークスペースのフォルダのパス")]
+type _ItemIdArg = Annotated[str, Field(description="項目の ID（例 D-1）")]
+type _SessionArg = Annotated[
     dict[str, Any] | None,
     Field(description="ツールを呼んだセッションの値（PreToolUse のフックが入れる）"),
 ]
 
-type WorkspaceIdArg = Annotated[
+type _WorkspaceIdArg = Annotated[
     str, Field(description="ワークスペースの ID（create_workspace が返す id）")
 ]
 
@@ -257,7 +257,7 @@ def main(
         ),
         state_root=state_root,
         public_url=home.public_url,
-        project_index_port=int(source.get(PI_PORT_ENV) or project_index.DEFAULT_PORT),
+        project_index_port=int(source.get(_PI_PORT_ENV) or project_index.DEFAULT_PORT),
         # 画面の状態のバーからの状態の取得・再起動・開き直し（公開 URL で開いた画面からも呼ぶ）
         sessions=SessionAccess(
             status=lambda workspace_id: sessions.screen_session_status(workspace_id, context),
@@ -270,7 +270,7 @@ def main(
     started_at = datetime.now(UTC).isoformat(timespec="seconds")
     plugin_root = PLUGIN_VERSION_FILE.parent
     version = str(read_plugin_version())
-    pi_port = int(source.get(PI_PORT_ENV) or project_index.DEFAULT_PORT)
+    pi_port = int(source.get(_PI_PORT_ENV) or project_index.DEFAULT_PORT)
     context = ServerContext(
         port=port,
         pi_port=pi_port,
@@ -496,13 +496,13 @@ def build_server(
         description="項目を project-index の write_docs で書き込む前に、種類ごとの次の ID を返す。返した ID は予約として常駐サーバーが持ち、並行して取った ID と重ならない",
     )
     def next_id(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         kind: Annotated[
             str,
             Field(description="足す項目の種類（decision・task・research・doc・term・note・log）"),
         ],
         count: Annotated[int, Field(description="続けて取る ID の数（1〜50）")] = 1,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return read(workspace, session, lambda root: commands.run_next_id(root, kind, count=count))
 
@@ -511,14 +511,14 @@ def build_server(
         description="設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こし・mdmark の版）を書き換える",
     )
     def update_settings(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         settings: Annotated[
             dict[str, Any],
             Field(
                 description="置き換える設定のキーと値。description・links・history_limit・display・transcription は null で消す"
             ),
         ],
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(workspace, session, lambda root: commands.run_update_settings(root, settings))
 
@@ -527,7 +527,7 @@ def build_server(
         description="タグの式に名前を付けた絞り込みのプリセットを設定の末尾に追加し、該当する項目の件数を返す",
     )
     def create_preset(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         name: Annotated[str, Field(description="プリセットの名前（1〜40 字。ほかのプリセットと重ならない）")],
         filter: Annotated[
             dict[str, Any],
@@ -536,7 +536,7 @@ def build_server(
             ),
         ],
         description: Annotated[str | None, Field(description="何を開くプリセットかを 1 文で")] = None,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace,
@@ -549,22 +549,22 @@ def build_server(
         description="名前で指したプリセットの名前・説明・タグの式・並び順のうち指定したものを置き換え、該当する項目の件数を返す",
     )
     def update_preset(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         name: Annotated[str, Field(description="書き換えるプリセットの今の名前")],
         new_name: Annotated[str | None, Field(description="変更後の名前")] = None,
         description: Annotated[str | None, Field(description="変更後の説明。空の文字列で説明を消す")] = None,
         filter: Annotated[dict[str, Any] | None, Field(description="変更後のタグの式")] = None,
         position: Annotated[int | None, Field(description="移す先の並び順（1 始まり）")] = None,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         changes = presets.PresetChanges(new_name=new_name, description=description, expr=filter, position=position)
         return write(workspace, session, lambda root: presets.update_preset(root, name=name, changes=changes))
 
     @server.tool(name="delete_preset", description="名前で指したプリセットを設定から消す")
     def delete_preset(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         name: Annotated[str, Field(description="消すプリセットの名前")],
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(workspace, session, lambda root: presets.delete_preset(root, name=name))
 
@@ -573,13 +573,13 @@ def build_server(
         description="AI が、ID で指した項目をワークスペースのお気に入り（favorites.yaml）に登録・解除する。書き込んだら開いている画面へ知らせる。",
     )
     def set_favorite(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         id: Annotated[
             str,
             Field(description="登録・解除する項目の ID。登録は記録にある ID に限り、解除は記録に無い ID も受け付ける"),
         ],
         favorite: Annotated[bool, Field(description="true で登録、false で解除")],
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace, session, lambda root: favorites.set_favorite(root, item_id=id, favorite=favorite)
@@ -590,11 +590,11 @@ def build_server(
         description="ほかの project-index の配信元のブランチの文書を、本文のファイルを持たない外部の資料としてワークスペースに登録する。登録済みの文書は書き込まずにその ID を返す。AI が直コミットできない文書も登録し、その理由を返す",
     )
     def register_external_doc(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         source: Annotated[str, Field(description="登録する文書の配信元の ID（project-index の端末の設定の sources[].id）")],
         ref: Annotated[str, Field(description="文書を取得するブランチ。本文の取得・見回り・直コミットの先をこのブランチに限る")],
         path: Annotated[str, Field(description="配信元の直下からの文書のパス（.md か .html で終わる）")],
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         try:
             root = locate(workspace, session)
@@ -621,9 +621,9 @@ def build_server(
         description="外部の資料の登録を解除し、docs.yaml とお気に入りからその資料の行を削除する。配信元の文書は変えない。本文の資料は削除しない",
     )
     def unregister_external_doc(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         id: Annotated[str, Field(description="登録を解除する外部の資料の ID")],
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         try:
             root = locate(workspace, session)
@@ -650,10 +650,10 @@ def build_server(
         name="adopt", description="検討事項の採用する案を 1 つに切り替え、状態を決定済みにする"
     )
     def adopt(
-        workspace: WorkspaceArg,
-        id: ItemIdArg,
+        workspace: _WorkspaceArg,
+        id: _ItemIdArg,
         key: Annotated[str, Field(description="採用する案の記号")],
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(workspace, session, lambda root: commands.run_adopt(root, id, key))
 
@@ -662,8 +662,8 @@ def build_server(
         description="検討事項の案を記号で指して、1 つ足す・中身と推奨の印を直す・消す。指さない案はそのまま残る",
     )
     def edit_option(
-        workspace: WorkspaceArg,
-        id: ItemIdArg,
+        workspace: _WorkspaceArg,
+        id: _ItemIdArg,
         action: Annotated[
             Literal["add", "update", "remove"],
             Field(description="add は末尾に足す、update は指した案を直す、remove は指した案を消す"),
@@ -677,7 +677,7 @@ def build_server(
                 description="add・update の案の中身（content・pros・cons・note・reason・recommended）。recommended は true で推奨の印を立て（ほかの案の印は外れる）、false か null で外す。update は null のキーを消す。remove では渡さない"
             ),
         ] = None,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace, session, lambda root: commands.run_edit_option(root, id, action, key, option)
@@ -687,14 +687,14 @@ def build_server(
         name="changes_since_read",
         description="AI が最後に読んだ時点より後に足した・変えた項目を、変わったキーと読んだ時点の値つきで返し、読んだ時点を今に進める",
     )
-    def changes_since_read(workspace: WorkspaceArg, session: SessionArg = None) -> CallToolResult:
+    def changes_since_read(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
         return write(workspace, session, commands.run_changes_since_read)
 
     @server.tool(
         name="user_choices",
         description="利用者がプレビューで案を選んで送信した検討事項（選んだ案・送信した日時）を、送信した日時の古い順に返す",
     )
-    def user_choices(workspace: WorkspaceArg, session: SessionArg = None) -> CallToolResult:
+    def user_choices(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
         return read(workspace, session, commands.run_user_choices)
 
     @server.tool(
@@ -702,11 +702,11 @@ def build_server(
         description="まだまとめていない書き換えを、日時と一言の説明を付けた 1 つのまとまりにする",
     )
     def commit(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         summary: Annotated[
             str, Field(description="このまとまりで何をしたかの一言の説明（1〜200 文字）")
         ],
-        session: SessionArg = None,
+        session: _SessionArg = None,
         hand_back: Annotated[
             bool,
             Field(
@@ -735,18 +735,18 @@ def build_server(
         name="pending",
         description="まだまとめていない変更（足した項目・変えた項目とキー・削除した項目）を返す",
     )
-    def pending(workspace: WorkspaceArg, session: SessionArg = None) -> CallToolResult:
+    def pending(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
         return read(workspace, session, commands.run_pending)
 
     @server.tool(name="check", description="スキーマ違反・参照切れ・本文のずれを洗い出す")
-    def check(workspace: WorkspaceArg, session: SessionArg = None) -> CallToolResult:
+    def check(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
         return read(workspace, session, lambda root: commands.run_check(root, port=context.pi_port))
 
     @server.tool(name="export", description="見るだけの 1 枚の HTML（配る書き出し）を書き出す")
     def export(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         out: Annotated[str, Field(description="書き出す HTML のパス（.html で終わる）")],
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         try:
             out_path = resolve_workspace(out, parse_session(session), argument="out")
@@ -758,11 +758,11 @@ def build_server(
         name="preview_url", description="プレビューを配る URL を返す（無ければ配信を立てる）"
     )
     def preview_url(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         diff: Annotated[
             str | None, Field(description="差分を開くまとまりの ID（`commit` の `id`。例 V-3）")
         ] = None,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return read(
             workspace,
@@ -774,7 +774,7 @@ def build_server(
         name="readme",
         description="直下の README.md を、起動・接続のコマンドと配っているプレビューの URL で書き直す",
     )
-    def readme(workspace: WorkspaceArg, session: SessionArg = None) -> CallToolResult:
+    def readme(workspace: _WorkspaceArg, session: _SessionArg = None) -> CallToolResult:
         return read(workspace, session, lambda root: commands.run_readme(root, previews=previews))
 
     @server.tool(
@@ -782,7 +782,7 @@ def build_server(
         description="スレッドを状態・タグ・未読・取り込み待ちで絞り、本文を含めないキーだけを返す（読むだけ）",
     )
     def threads(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         status: Annotated[
             Literal["open", "closed", "all"] | None,
             Field(
@@ -797,7 +797,7 @@ def build_server(
             bool,
             Field(description="真なら AI が取り込んでいない利用者の書き込みを持つスレッドだけ"),
         ] = False,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return read(
             workspace,
@@ -810,12 +810,12 @@ def build_server(
         description="スレッド 1 件の書き込みと状態の記録を返し、返した書き込みを AI の既読にする（取り込み済みにはしない）",
     )
     def thread(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         id: Annotated[str, Field(description="スレッドの ID（例 TH-1）")],
         unread_only: Annotated[
             bool, Field(description="真なら AI の未読の書き込みだけ、偽なら全ての書き込み")
         ] = True,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         try:
             root = locate(workspace, session)
@@ -837,12 +837,12 @@ def build_server(
         description="AI から利用者へ返事を求めるスレッドを立てる（最初の書き込みは AI の本文）",
     )
     def new_thread(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         body: Annotated[str, Field(description="最初の書き込みの本文（1〜10000 文字）")],
         summary: Annotated[str, Field(description="スレッドの要約（1〜400 文字）")],
         tags: Annotated[list[str] | None, Field(description="付けるタグ")] = None,
         target: Annotated[str | None, Field(description="向ける項目の ID")] = None,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace,
@@ -856,7 +856,7 @@ def build_server(
         description="オープンのスレッドに AI の返信を足し、要約を書き直し、既読にした利用者の書き込みを取り込み済みにする",
     )
     def reply(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         id: Annotated[str, Field(description="スレッドの ID")],
         body: Annotated[str, Field(description="返信の本文（1〜10000 文字）")],
         summary: Annotated[str, Field(description="書き直した要約（1〜400 文字）")],
@@ -866,7 +866,7 @@ def build_server(
                 description="真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする"
             ),
         ] = True,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace,
@@ -880,11 +880,11 @@ def build_server(
         description="AI がスレッドをクローズにするかオープンに戻し、理由を残す",
     )
     def set_thread_status(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         id: Annotated[str, Field(description="スレッドの ID")],
         status: Annotated[Literal["open", "closed"], Field(description="変えた後の状態")],
         reason: Annotated[str | None, Field(description="状態を変える理由（400 文字まで）")] = None,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace,
@@ -898,7 +898,7 @@ def build_server(
         description="スレッドの要約とタグを書き換え、既読にした利用者の書き込みを取り込み済みにする（クローズのスレッドも書き換える）",
     )
     def update_thread(
-        workspace: WorkspaceArg,
+        workspace: _WorkspaceArg,
         id: Annotated[str, Field(description="スレッドの ID")],
         summary: Annotated[str | None, Field(description="書き直した要約（1〜400 文字）")] = None,
         tags: Annotated[
@@ -910,7 +910,7 @@ def build_server(
                 description="真なら既読にした取り込んでいない利用者の書き込みを取り込み済みにする"
             ),
         ] = False,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return write(
             workspace,
@@ -927,7 +927,7 @@ def build_server(
         include_closed: Annotated[
             bool, Field(description="真ならクローズしたワークスペースも含める")
         ] = False,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
             lambda: workspaces.list_workspaces(include_closed, context), write_lock=write_lock
@@ -938,7 +938,7 @@ def build_server(
         description="ワークスペースと MindStella のセッションの状態を、何も書き換えずに返す",
     )
     def workspace_status(
-        workspace_id: WorkspaceIdArg, session: SessionArg = None
+        workspace_id: _WorkspaceIdArg, session: _SessionArg = None
     ) -> CallToolResult:
         return call_tool(
             lambda: workspaces.workspace_status(workspace_id, context), write_lock=write_lock
@@ -978,7 +978,7 @@ def build_server(
                 )
             ),
         ] = None,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         request = {
             "folder": folder,
@@ -999,12 +999,12 @@ def build_server(
         ),
     )
     def create_session(
-        workspace_id: WorkspaceIdArg,
+        workspace_id: _WorkspaceIdArg,
         claude_config_dir: Annotated[
             str | None,
             Field(description="claude-balancer が無い端末で使う Claude Code の設定のフォルダ"),
         ] = None,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
             lambda: sessions.create_session(workspace_id, claude_config_dir, context)[1],
@@ -1015,7 +1015,7 @@ def build_server(
         name="sessions",
         description="ワークスペースの最後の MindStella のセッション 1 つの状態を返す。停止の完了はこれで確かめる",
     )
-    def list_sessions(workspace_id: WorkspaceIdArg, session: SessionArg = None) -> CallToolResult:
+    def list_sessions(workspace_id: _WorkspaceIdArg, session: _SessionArg = None) -> CallToolResult:
         return call_tool(
             lambda: sessions.list_sessions(workspace_id, context), write_lock=write_lock
         )
@@ -1028,12 +1028,12 @@ def build_server(
         ),
     )
     def stop_session(
-        workspace_id: WorkspaceIdArg,
+        workspace_id: _WorkspaceIdArg,
         session_id: Annotated[
             str, Field(description="MindStella のセッションの ID（S- で始まる）")
         ],
         force: Annotated[bool, Field(description="真なら応答の終わりを待たずに止める")] = False,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
             lambda: sessions.stop_session(workspace_id, session_id, force, context)[1],
@@ -1048,12 +1048,12 @@ def build_server(
         ),
     )
     def restart_session(
-        workspace_id: WorkspaceIdArg,
+        workspace_id: _WorkspaceIdArg,
         session_id: Annotated[
             str, Field(description="MindStella のセッションの ID（S- で始まる）")
         ],
         force: Annotated[bool, Field(description="真なら応答の終わりを待たずに止める")] = False,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
             lambda: sessions.restart_session(workspace_id, session_id, "api", force, context)[1],
@@ -1064,7 +1064,7 @@ def build_server(
         name="close_workspace",
         description="MindStella のセッションが無いワークスペースの配信元の行を outside_read: false にしてクローズにする",
     )
-    def close_workspace(workspace_id: WorkspaceIdArg, session: SessionArg = None) -> CallToolResult:
+    def close_workspace(workspace_id: _WorkspaceIdArg, session: _SessionArg = None) -> CallToolResult:
         return call_tool(
             lambda: workspaces.close_workspace(workspace_id, context), write_lock=write_lock
         )
@@ -1074,7 +1074,7 @@ def build_server(
         description="クローズしたワークスペースの配信元の行を outside_read: true に戻し、クローズ待ちを解く。クローズしていなければクローズ待ちだけを解く",
     )
     def reopen_workspace(
-        workspace_id: WorkspaceIdArg, session: SessionArg = None
+        workspace_id: _WorkspaceIdArg, session: _SessionArg = None
     ) -> CallToolResult:
         return call_tool(
             lambda: workspaces.reopen_workspace(workspace_id, context), write_lock=write_lock
@@ -1085,7 +1085,7 @@ def build_server(
         description="クローズしたワークスペースの配信元の行と状態のフォルダの記録を削除する。記録のフォルダは残す",
     )
     def delete_workspace(
-        workspace_id: WorkspaceIdArg, session: SessionArg = None
+        workspace_id: _WorkspaceIdArg, session: _SessionArg = None
     ) -> CallToolResult:
         return call_tool(
             lambda: workspaces.delete_workspace(workspace_id, context), write_lock=write_lock
@@ -1099,7 +1099,7 @@ def build_server(
         ),
     )
     def update_workspace(
-        workspace_id: WorkspaceIdArg,
+        workspace_id: _WorkspaceIdArg,
         settings: Annotated[
             dict[str, Any] | None,
             Field(description="置き換える設定のキー（update_settings と同じキー）"),
@@ -1119,7 +1119,7 @@ def build_server(
         remove_flow: Annotated[
             bool, Field(description="真のとき進め方の文書を外す（flow と同時には指定できない）")
         ] = False,
-        session: SessionArg = None,
+        session: _SessionArg = None,
     ) -> CallToolResult:
         # SDK は省いた引数に既定値を入れて引き渡すので、null でない引数だけを本文にする
         given = {
@@ -1143,14 +1143,14 @@ def build_server(
         name="server_status",
         description="常駐サーバーの待ち受けのポート・バージョン・プロセスと、配信しているワークスペースごとのポートを返す",
     )
-    def server_status(session: SessionArg = None) -> CallToolResult:
+    def server_status(session: _SessionArg = None) -> CallToolResult:
         return call_tool(server_state, write_lock=write_lock)
 
     @server.tool(
         name="server_stop",
         description="常駐サーバーを止める。配っているワークスペースごとに終了時のフックを呼び、プロセスを終える",
     )
-    def server_stop(session: SessionArg = None) -> CallToolResult:
+    def server_stop(session: _SessionArg = None) -> CallToolResult:
         return call_tool(
             lambda: run_server_stop(previews, request_stop=request_stop), write_lock=write_lock
         )

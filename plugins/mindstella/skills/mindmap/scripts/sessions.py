@@ -40,7 +40,7 @@ logger = logging.getLogger("mindstella.sessions")
 READY_TIMEOUT_SEC = 30.0
 
 # 準備を待つ秒数を上書きする環境変数
-READY_TIMEOUT_ENV = "MINDSTELLA_SESSION_READY_TIMEOUT"
+_READY_TIMEOUT_ENV = "MINDSTELLA_SESSION_READY_TIMEOUT"
 
 # session.json とペインの終わり方を読み込む間隔
 READY_POLL_SEC = 0.5
@@ -49,7 +49,7 @@ READY_POLL_SEC = 0.5
 STOP_WAIT_SEC = 5400.0
 
 # 停止で待つ秒数を上書きする環境変数
-STOP_WAIT_ENV = "MINDSTELLA_STOP_WAIT_TIMEOUT"
+_STOP_WAIT_ENV = "MINDSTELLA_STOP_WAIT_TIMEOUT"
 
 # 停止を待つ間に session.json を読み込む間隔
 STOP_POLL_SEC = 1.0
@@ -70,16 +70,16 @@ NO_ACCOUNT_EXIT = 125
 FIRST_INPUT = "[mindstella] MindStella のセッションを起動しました"
 
 # /exit の入力
-EXIT_INPUT = "/exit"
+_EXIT_INPUT = "/exit"
 
 # あるとみなす状態
-ALIVE_STATUSES = ("running", "stopping")
+_ALIVE_STATUSES = ("running", "stopping")
 
 # 追加の MCP を書き込む一時ファイルの名前（状態のフォルダのワークスペースのフォルダの下）
-MCP_CONFIG_FILE = "mcp-config.json"
+_MCP_CONFIG_FILE = "mcp-config.json"
 
 # 貼り付けに使用する tmux のバッファの名前
-PASTE_BUFFER = "mindstella-session"
+_PASTE_BUFFER = "mindstella-session"
 
 # .claude.json.lock フォルダの更新時刻がこの秒数より前なら取り残しとみなして削除する（claude-balancer と同じ値）
 TRUST_LOCK_STALE_SEC = 10.0
@@ -98,16 +98,16 @@ TRUST_KEYS = (
 )
 
 # tmux へ引き渡さない常駐サーバーの環境変数の名前の頭
-SERVER_ENV_PREFIX = "MINDSTELLA_"
+_SERVER_ENV_PREFIX = "MINDSTELLA_"
 
 # 1 回の tmux のコマンドを打ち切る秒数
 TMUX_TIMEOUT_SEC = 5.0
 
 # SessionEnd の reason のうち、MindStella のセッションを続けるもの
-CONTINUING_END_REASONS = ("clear", "resume")
+_CONTINUING_END_REASONS = ("clear", "resume")
 
 # 受ける出来事
-EVENT_NAMES = (
+_EVENT_NAMES = (
     "session_start",
     "session_end",
     "prompt_submit",
@@ -137,22 +137,22 @@ RESTART_REASONS = ("api", "rate_limit", "comment", "usage_threshold")
 ACCOUNT_SWITCH_STAGE = "account_switch"
 
 # 指定したアカウントを解除する契機（ホームの設定の account.release_on_limit が真のとき）
-LIMIT_REASONS = ("rate_limit", "usage_threshold")
+_LIMIT_REASONS = ("rate_limit", "usage_threshold")
 
 # release_on_limit が偽で、指定したアカウントが利用上限に達したときの last_error の理由
-SPECIFIED_ACCOUNT_LIMITED = "指定したアカウントが利用上限に達した"
+_SPECIFIED_ACCOUNT_LIMITED = "指定したアカウントが利用上限に達した"
 
 # 最後の書き込みを待たずに止める契機
-NO_WAIT_REASONS = ("rate_limit",)
+_NO_WAIT_REASONS = ("rate_limit",)
 
 # 起動に失敗したときに restart_failed を通知する契機（rate_limit・comment は止まったことを通知済み）
-FAILURE_NOTIFIED_REASONS = ("api",)
+_FAILURE_NOTIFIED_REASONS = ("api",)
 
 # stop_failure の error のうち、利用上限
-RATE_LIMIT_ERROR = "rate_limit"
+_RATE_LIMIT_ERROR = "rate_limit"
 
 # まとめていない変更をまとめるときの説明
-COMMIT_SUMMARIES = {
+_COMMIT_SUMMARIES = {
     "before_stop": "MindStella のセッションを止める前の、まとめていない変更",
     "crashed": "MindStella のセッションが落ちていたため、まとめていない変更を記録する",
     "forced": "MindStella のセッションを強制で止めたため、まとめていない変更を記録する",
@@ -170,7 +170,9 @@ class TmuxRunner:
         MindStella のセッションに引き渡す値は `respawn-pane -e` で引き渡す。
         """
         env = {
-            key: value for key, value in os.environ.items() if not key.startswith(SERVER_ENV_PREFIX)
+            key: value
+            for key, value in os.environ.items()
+            if not key.startswith(_SERVER_ENV_PREFIX)
         }
         completed = subprocess.run(
             ["tmux", *args],
@@ -288,7 +290,7 @@ def is_alive(
     running から crashed に書き換えたときだけ on_crashed を呼ぶ（stopping の間は止めるスレッドが通知する）。
     """
     current = state.read_session(root, workspace_id)
-    if current is None or current.status not in ALIVE_STATUSES:
+    if current is None or current.status not in _ALIVE_STATUSES:
         return False
     reason = _dead_reason(current, tmux, proc)
     if reason is None:
@@ -299,7 +301,7 @@ def is_alive(
 
     def mark(latest: SessionState | None) -> SessionState | None:
         """同じ MindStella のセッションがまだあるとみなされているときだけ crashed にする。"""
-        if latest is None or latest.session != session_id or latest.status not in ALIVE_STATUSES:
+        if latest is None or latest.session != session_id or latest.status not in _ALIVE_STATUSES:
             return latest
         previous.append(latest.status)
         return latest.replace(status="crashed", responding=False)
@@ -516,7 +518,7 @@ def list_sessions(workspace_id: str, ctx: Any) -> dict[str, Any]:
     if current is None:
         return {"sessions": [], "close_pending": False, "specified_account": specified}
     status = current.status
-    pane = current.pane if current.status in ALIVE_STATUSES else None
+    pane = current.pane if current.status in _ALIVE_STATUSES else None
     # 起動中と記録されているのにペインかプロセスが無い: 落ちたとして返却する（記録と通知は見回りが行う）
     if current.status == "running" and _dead_reason(current, ctx.tmux, ctx.proc) is not None:
         status = "crashed"
@@ -635,8 +637,8 @@ def stop_session(
 def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
     """フックが送信した出来事を session.json に記録する。状態に無い MindStella のセッションなら False。"""
     kind = event.get("event")
-    if kind not in EVENT_NAMES:
-        raise ApiError(400, "event", f"event は {', '.join(EVENT_NAMES)} のどれかにしてください")
+    if kind not in _EVENT_NAMES:
+        raise ApiError(400, "event", f"event は {', '.join(_EVENT_NAMES)} のどれかにしてください")
     workspace_id = _find_workspace_of(ctx.state_root, session_id)
     if workspace_id is None:
         logger.warning(
@@ -669,7 +671,7 @@ def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
             )
         # 終了: clear・resume のほかは停止済み
         if kind == "session_end":
-            if event.get("reason") in CONTINUING_END_REASONS:
+            if event.get("reason") in _CONTINUING_END_REASONS:
                 return current
             return current.replace(status="stopped", responding=False)
         # 応答の始まりと終わり
@@ -680,7 +682,7 @@ def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
     # （stopping からは止めるスレッドが通知する）
     if (
         kind == "session_end"
-        and event.get("reason") not in CONTINUING_END_REASONS
+        and event.get("reason") not in _CONTINUING_END_REASONS
         and previous == ["running"]
     ):
         notify_stopped(ctx, workspace_id, "session_ended")
@@ -696,7 +698,7 @@ def record_event(session_id: str, event: dict[str, Any], ctx: Any) -> bool:
 
 def _restart_reason_of(kind: str, event: dict[str, Any]) -> str | None:
     """出来事から再起動しの契機を返却する。再起動しないなら None。"""
-    if kind == "stop_failure" and event.get("error") == RATE_LIMIT_ERROR:
+    if kind == "stop_failure" and event.get("error") == _RATE_LIMIT_ERROR:
         return "rate_limit"
     return None
 
@@ -796,9 +798,9 @@ def request_restart(workspace_id: str, reason: str, ctx: Any) -> bool:
 def wait_until_running(workspace_id: str, ctx: Any) -> bool:
     """session.json が restarting でなくなるまで待ち、running なら True を返却する。"""
     limit = (
-        float(os.environ.get(STOP_WAIT_ENV) or STOP_WAIT_SEC)
+        float(os.environ.get(_STOP_WAIT_ENV) or STOP_WAIT_SEC)
         + EXEC_EXIT_WAIT_SEC
-        + float(os.environ.get(READY_TIMEOUT_ENV) or READY_TIMEOUT_SEC)
+        + float(os.environ.get(_READY_TIMEOUT_ENV) or READY_TIMEOUT_SEC)
     )
     started = time.monotonic()
     while True:
@@ -872,7 +874,7 @@ def _restart_in_background(
         alive = before.status == "running" and _dead_reason(before, ctx.tmux, ctx.proc) is None
         if alive:
             # 応答の途中なら終了を待つ（上限を過ぎたら再起動しない）
-            waits = not force and reason not in NO_WAIT_REASONS
+            waits = not force and reason not in _NO_WAIT_REASONS
             if waits and not _wait_last_write(ctx, workspace_id, session_id):
                 _clear_restart_reason(ctx, workspace_id, session_id)
                 return
@@ -886,7 +888,7 @@ def _restart_in_background(
         elif reason == "usage_threshold":
             notify_stopped(ctx, workspace_id, "usage_threshold")
         stage = "account"
-        if reason in LIMIT_REASONS:
+        if reason in _LIMIT_REASONS:
             _release_specified_account(ctx, workspace_id, session_id, reason)
         # 記録したアカウントの指定で起動するため、session.json へ写す
         _set_specified_account(
@@ -1076,7 +1078,7 @@ def _release_specified_account(ctx: Any, workspace_id: str, session_id: str, rea
         return
     # 解除しない設定で利用上限に達した: 指定したアカウントでは続けられないため止めたままにする
     if reason == "rate_limit":
-        raise ApiError(503, "account", SPECIFIED_ACCOUNT_LIMITED)
+        raise ApiError(503, "account", _SPECIFIED_ACCOUNT_LIMITED)
 
 
 def _set_specified_account(
@@ -1128,20 +1130,20 @@ def _fail_restart(
         "mindstella.session.restart_failed",
         extra={"workspace_id": workspace_id, "session_id": session_id, "detail": last_error},
     )
-    if reason in FAILURE_NOTIFIED_REASONS:
+    if reason in _FAILURE_NOTIFIED_REASONS:
         notify_stopped(ctx, workspace_id, "restart_failed")
 
 
 # 再開の状況の本文の `source` に受ける値
-RESUME_SOURCES = ("startup", "resume", "clear", "compact")
+_RESUME_SOURCES = ("startup", "resume", "clear", "compact")
 
 
 def resume_status(session_id: str, body: dict[str, Any], ctx: Any) -> dict[str, Any]:
     """`session` のワークスペースの再開の状況を、ワークスペースごとの鍵の中でまとめる（何も書き込まない）。"""
     source = body.get("source")
-    if source not in RESUME_SOURCES:
+    if source not in _RESUME_SOURCES:
         raise ApiError(
-            400, "source", f"source は {', '.join(RESUME_SOURCES)} のどれかにしてください"
+            400, "source", f"source は {', '.join(_RESUME_SOURCES)} のどれかにしてください"
         )
     workspace_id, folder = _session_workspace(ctx, session_id)
     with ctx.locks.for_workspace(workspace_id):
@@ -1225,7 +1227,7 @@ def _write_mcp_config(root: Path, workspace_id: str, options: LaunchOptions | No
     """追加の MCP があれば一時ファイルに書き込んでそのパスを返却する。"""
     if options is None or not options.mcp_config:
         return None
-    path = state.workspace_dir(root, workspace_id) / MCP_CONFIG_FILE
+    path = state.workspace_dir(root, workspace_id) / _MCP_CONFIG_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(options.mcp_config, ensure_ascii=False), encoding="utf-8")
     return path
@@ -1266,7 +1268,7 @@ def _window(workspace_id: str) -> str:
 
 def _wait_ready(ctx: Any, workspace_id: str) -> None:
     """SessionStart の登録か、ペインのコマンドの終了を上限まで待つ。"""
-    timeout = float(os.environ.get(READY_TIMEOUT_ENV) or READY_TIMEOUT_SEC)
+    timeout = float(os.environ.get(_READY_TIMEOUT_ENV) or READY_TIMEOUT_SEC)
     deadline = time.monotonic() + timeout
     while True:
         current = state.read_session(ctx.state_root, workspace_id)
@@ -1320,8 +1322,8 @@ def _wait_ready(ctx: Any, workspace_id: str) -> None:
 def _paste(tmux: TmuxRunner, pane: str, text: str) -> None:
     """文字列をブラケットペーストでペインへ貼り、Enter で確定する。"""
     steps: list[tuple[list[str], bytes | None]] = [
-        (["load-buffer", "-b", PASTE_BUFFER, "-"], text.encode("utf-8")),
-        (["paste-buffer", "-p", "-d", "-b", PASTE_BUFFER, "-t", pane], None),
+        (["load-buffer", "-b", _PASTE_BUFFER, "-"], text.encode("utf-8")),
+        (["paste-buffer", "-p", "-d", "-b", _PASTE_BUFFER, "-t", pane], None),
         (["send-keys", "-t", pane, "Enter"], None),
     ]
     for args, stdin in steps:
@@ -1380,7 +1382,7 @@ def _stop_in_background(ctx: Any, workspace_id: str, session_id: str, force: boo
 
 def _wait_last_write(ctx: Any, workspace_id: str, session_id: str) -> bool:
     """応答の終了を上限まで待つ。上限を過ぎたら pending_write を真にして running に戻し、False を返却する。"""
-    limit = float(os.environ.get(STOP_WAIT_ENV) or STOP_WAIT_SEC)
+    limit = float(os.environ.get(_STOP_WAIT_ENV) or STOP_WAIT_SEC)
     started = time.monotonic()
     while True:
         current = state.read_session(ctx.state_root, workspace_id)
@@ -1410,7 +1412,7 @@ def _exit_claude(ctx: Any, workspace_id: str) -> None:
     current = state.read_session(ctx.state_root, workspace_id)
     if current is None or current.pane is None:
         return
-    _paste(ctx.tmux, current.pane, EXIT_INPUT)
+    _paste(ctx.tmux, current.pane, _EXIT_INPUT)
     if current.pid is None:
         return
     deadline = time.monotonic() + EXIT_WAIT_SEC
@@ -1444,7 +1446,7 @@ def _commit_pending(ctx: Any, workspace_id: str, reason: str) -> None:
         return
     try:
         with workspace_lock(folder, ctx.write_lock):
-            commands.run_commit(folder, COMMIT_SUMMARIES[reason])
+            commands.run_commit(folder, _COMMIT_SUMMARIES[reason])
     except Exception as error:
         # 応答の後のまとめは、失敗しても応答の終わりの記録を止めない
         if reason != "response_end":

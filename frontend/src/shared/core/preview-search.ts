@@ -72,7 +72,7 @@ export const parsePreviewSearch = (search: Record<string, unknown>): PreviewSear
 };
 
 /** search を URL の引数の構造にする（`f` を `f.{列}` に展開する） */
-export const flattenSearch = ({ f, ...rest }: PreviewSearch): Record<string, string | undefined> => ({
+const flattenSearch = ({ f, ...rest }: PreviewSearch): Record<string, string | undefined> => ({
   ...rest,
   ...Object.fromEntries(Object.entries(f).map(([key, value]) => [`${F_PREFIX}${key}`, value])),
 });

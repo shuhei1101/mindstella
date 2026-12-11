@@ -3,7 +3,7 @@ import { Icon } from "@/shared/components/icon";
 import type { BlockedEdit } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
 
-export type BlockedNoteProps = { blocked: BlockedEdit; updated: string | null; onOpen?: (id: string) => void };
+type BlockedNoteProps = { blocked: BlockedEdit; updated: string | null; onOpen?: (id: string) => void };
 
 export const BlockedNote = ({ blocked, updated, onOpen }: BlockedNoteProps) => {
   const body = () => {

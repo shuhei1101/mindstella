@@ -13,7 +13,7 @@ export type ListColumn<R> = {
 };
 
 /** ドロワーの条件 */
-export type ListGroup = { key: string; label: string; values: { value: string; count: number; hit?: number }[]; mark?: "status" | "kind" | "change" };
+type ListGroup = { key: string; label: string; values: { value: string; count: number; hit?: number }[]; mark?: "status" | "kind" | "change" };
 
 /** 絞り込みの「変更」の条件のキー（search の `f` のキー） */
 export const CHANGED_FILTER_KEY = "changed";

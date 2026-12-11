@@ -227,7 +227,7 @@ export type Settings = {
 };
 
 /** ワークスペースの表示の既定（`config.yaml` の `display`） */
-export type DisplayDefaults = {
+type DisplayDefaults = {
   /** 表示する種類。無ければ全ての種類 */
   visible_kinds?: Kind[];
 };
@@ -316,7 +316,7 @@ export const buildIndex = (data: MindmapData): RecordIndex => {
 };
 
 /** 詳細パネルに出す関係する項目（それぞれ ID の並び） */
-export type RelatedItems = {
+type RelatedItems = {
   prerequisites: string[];
   successors: string[];
   parents: string[];
@@ -404,7 +404,7 @@ export const markedBodyOf = (data: MindmapData, item: Item): string | undefined 
 const HIDDEN_TEXT_SELECTOR = "style, script, template, title";
 
 /** HTML をスクリプトを動かさずに解析し、`style`・`script`・`template`・`title` の中身とコメントを除いた描いた文を返却する */
-export const htmlText = (source: string): string => {
+const htmlText = (source: string): string => {
   const doc = new DOMParser().parseFromString(source, "text/html");
   for (const hidden of doc.querySelectorAll(HIDDEN_TEXT_SELECTOR)) hidden.remove();
   return doc.documentElement.textContent ?? "";

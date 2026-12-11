@@ -56,7 +56,7 @@ const docColumns = (): TableColumn[] => {
   ];
 };
 
-export type DocsScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void };
+type DocsScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void };
 
 export const DocsScreen = ({ drawerOpen, onCloseDrawer }: DocsScreenProps) => (
   <ListScreen

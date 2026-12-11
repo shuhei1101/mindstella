@@ -48,7 +48,7 @@ export type PersistHandle = {
 };
 
 /** beginPersist の meta */
-export type PersistMeta = Pick<PersistedRecording, "workspace" | "key" | "destination" | "view" | "label" | "selection" | "mimeType">;
+type PersistMeta = Pick<PersistedRecording, "workspace" | "key" | "destination" | "view" | "label" | "selection" | "mimeType">;
 
 type DatabaseOption = { database?: string };
 

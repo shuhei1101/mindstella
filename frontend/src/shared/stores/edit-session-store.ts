@@ -5,7 +5,7 @@ import type { BlockedEdit } from "@/shared/core/edits";
 import type { Kind } from "@/shared/core/records";
 
 /** 開いている追加の入力。`target` はタイトルを溜めるまで null */
-export type AddSession = { kind: Kind; target: string | null };
+type AddSession = { kind: Kind; target: string | null };
 
 type EditSessionState = {
   adding: AddSession | null;

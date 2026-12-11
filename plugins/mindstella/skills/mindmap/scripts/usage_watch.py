@@ -21,7 +21,7 @@ logger = logging.getLogger("mindstella.usage_watch")
 USAGE_WATCH_INTERVAL_SEC = 60.0
 
 # 見回る間隔を上書きする環境変数
-USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
+_USAGE_WATCH_INTERVAL_ENV = "MINDSTELLA_USAGE_WATCH_INTERVAL"
 
 # claude-balancer へ 1 回問い合わせる上限の秒数
 USAGE_QUERY_TIMEOUT_SEC = 5.0
@@ -30,7 +30,7 @@ USAGE_QUERY_TIMEOUT_SEC = 5.0
 OVER_THRESHOLD_REASONS = ("five_hour_over_threshold", "seven_day_over_threshold")
 
 # 再起動しの契機
-RESTART_REASON = "usage_threshold"
+_RESTART_REASON = "usage_threshold"
 
 
 class BalancerUnavailableError(Exception):
@@ -103,7 +103,7 @@ def watch_usage_once(
     except BalancerUnavailableError:
         return None
     request = restart or (
-        lambda workspace_id: sessions.request_restart(workspace_id, RESTART_REASON, ctx)
+        lambda workspace_id: sessions.request_restart(workspace_id, _RESTART_REASON, ctx)
     )
     reasons = {row.get("account"): row.get("unavailableReason") for row in accounts}
     count = 0
@@ -126,7 +126,7 @@ def start_usage_watch(ctx: Any, stop: threading.Event) -> threading.Thread | Non
     """間隔ごとに watch_usage_once を呼ぶ daemon のスレッドを始める。claude-balancer が無ければ始めない。"""
     if shutil.which("claude-balancer") is None:
         return None
-    interval = float(os.environ.get(USAGE_WATCH_INTERVAL_ENV) or USAGE_WATCH_INTERVAL_SEC)
+    interval = float(os.environ.get(_USAGE_WATCH_INTERVAL_ENV) or USAGE_WATCH_INTERVAL_SEC)
 
     def loop() -> None:
         """stop が立つまで見回り、問い合わせの失敗は失敗し始めた回だけ記録する。"""

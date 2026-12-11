@@ -15,12 +15,9 @@
 | [プレビュー / list-tile](./MOD-489-40.tsx.yaml) | 未読の AI の書き込み・未決定・要見直し・確認中の資料に共通の、件数と行と「すべて表示」 |
 | [プレビュー / overview-screen](./MOD-489-43.tsx.yaml) | 画面設計『概要.tsx』のトップバーとタイルを描く。記録が読めないときは detail の行を出す |
 | [プレビュー / decisions-screen](./MOD-489-18.tsx.yaml) | 画面設計『検討事項.tsx』の要素と操作を描く |
-| [プレビュー / decision-board](./MOD-489-15.tsx.yaml) | 状態ごとの列に検討事項のカードを並べる |
 | [プレビュー / tasks-screen](./MOD-489-53.tsx.yaml) | 画面設計『タスク.tsx』の要素と操作を描く |
-| [プレビュー / task-board](./MOD-489-52.tsx.yaml) | 状態ごとの列にタスクのカードを並べる |
 | [プレビュー / docs-screen](./MOD-489-36.tsx.yaml) | 画面設計『資料.tsx』の要素と操作を描く |
 | [プレビュー / doc-cards](./MOD-489-35.tsx.yaml) | 資料を連番の順にカードで並べる |
-| [プレビュー / doc-board](./MOD-489-34.tsx.yaml) | 状態ごとの列に資料のカードを並べる |
 | [プレビュー / records-screen](./MOD-489-44.tsx.yaml) | 画面設計『記録の表.tsx』の要素と操作を描く |
 | [プレビュー / detail-panel](./MOD-489-32.tsx.yaml) | 画面設計『詳細パネル.tsx』の要素と操作を描く |
 | [プレビュー / detail-header](./MOD-489-24.tsx.yaml) | 戻る・進む・全画面・エクスポート・編集・閉じるを並べる |
@@ -30,7 +27,6 @@
 | [プレビュー / body-view](./MOD-489-21.tsx.yaml) | 本文の形式と差分の表示に応じて描く部品を選ぶ |
 | [プレビュー / key-diff](./MOD-489-28.tsx.yaml) | 差分の表示の間、キーの前後の値を並べる |
 | [プレビュー / detail-editor](./MOD-489-23.tsx.yaml) | 編集の表示の入力欄を描き、入力欄を離れたらキーの編集を溜める |
-| [プレビュー / diagram-block](./MOD-489-26.tsx.yaml) | 本文の図に拡大表示・Raw・コピーを置き、図の差分を描く |
 | [プレビュー / detail-resizer](./MOD-489-25.tsx.yaml) | 詳細パネルの幅をドラッグとキーで変える |
 | [プレビュー / item-add-panel](./MOD-489-27.tsx.yaml) | 項目の追加の入力。タイトルを離れたときに `item-add` を溜め、残りのキーは返った仮の ID で書き換える |
 | [プレビュー / detail-comments](./MOD-489-22.tsx.yaml) | 詳細パネル・詳細の全画面の下端のコメントの入力と、レビュー中のコメントの一覧（並びの切り替え・修正・削除・元に戻す・続きを表示）、本文の選択から出す選んだ箇所のコメントの入口を描く |
@@ -69,13 +65,11 @@
 | [プレビュー / button](./MOD-489-89.tsx.yaml) | shadcn/ui の Button（Base UI バージョン）。見た目の違いは variants（default・secondary・ghost・outline・destructive）で持つ |
 | [プレビュー / table](./MOD-489-96.tsx.yaml) | shadcn/ui の Table |
 | [プレビュー / dialog](./MOD-489-91.tsx.yaml) | shadcn/ui の Dialog（Base UI バージョン） |
-| [プレビュー / sheet](./MOD-489-95.tsx.yaml) | shadcn/ui の Sheet（Base UI バージョン） |
 | [プレビュー / popover](./MOD-489-93.tsx.yaml) | shadcn/ui の Popover（Base UI バージョン） |
 | [プレビュー / checkbox](./MOD-489-90.tsx.yaml) | shadcn/ui の Checkbox（Base UI バージョン） |
 | [プレビュー / input](./MOD-489-92.tsx.yaml) | shadcn/ui の Input |
 | [プレビュー / textarea](./MOD-489-97.tsx.yaml) | shadcn/ui の Textarea |
 | [プレビュー / select](./MOD-489-94.tsx.yaml) | shadcn/ui の Select（Base UI バージョン） |
-| [プレビュー / tooltip](./MOD-489-98.tsx.yaml) | shadcn/ui の Tooltip（Base UI バージョン） |
 | [プレビュー / table](./MOD-489-85.tsx.yaml) | 部品設計『表.tsx』の props・イベント・状態を持つ |
 | [プレビュー / filter-drawer](./MOD-489-70.tsx.yaml) | 部品設計『絞り込み.tsx』の props・イベント・状態を持つ |
 | [プレビュー / view-switch](./MOD-489-99.tsx.yaml) | 部品設計『表示形式の切り替え.tsx』の props・イベント・状態を持つ |

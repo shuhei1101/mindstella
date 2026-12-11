@@ -137,7 +137,7 @@ export const WAVE_BAR_MIN_HEIGHT = 2;
 export const WAVE_BAR_RADIUS = 1;
 
 /** キャンバスの CSS の大きさと、CSS ピクセル 1 つあたりの画素の数 */
-export type WaveSize = { width: number; height: number; scale: number };
+type WaveSize = { width: number; height: number; scale: number };
 
 /** 音量の並びを、右端を最新の音量にした縦の棒の並びとしてキャンバスに描く。左端からはみ出す棒は描かない */
 export const drawWave = (context: CanvasRenderingContext2D, levels: readonly number[], size: WaveSize, color: string): void => {

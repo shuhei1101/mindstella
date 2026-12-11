@@ -6,7 +6,7 @@ export type BodyDiffView = "rendered" | "source";
 
 const BODY_DIFF_VIEW_BUTTON = { rendered: "描いた結果", source: "原文の差分" } as const satisfies Record<BodyDiffView, string>;
 
-export type BodyDiffViewSwitchProps = { view: BodyDiffView; onChange: (view: BodyDiffView) => void };
+type BodyDiffViewSwitchProps = { view: BodyDiffView; onChange: (view: BodyDiffView) => void };
 
 /** 押している方を押したときも通知する（mdmark の「変更表示」で閉じた行の差分を開き直す） */
 export const BodyDiffViewSwitch = ({ view, onChange }: BodyDiffViewSwitchProps) => (

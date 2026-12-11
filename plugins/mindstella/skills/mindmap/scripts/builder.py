@@ -38,7 +38,7 @@ from text_serve import read_text, resolve_text
 from urllib.parse import quote, unquote
 
 # 本文の画像の記法がワークスペースの files/ を指すときの頭
-EMBEDDED_FILE_PREFIX = "../files/"
+_EMBEDDED_FILE_PREFIX = "../files/"
 
 # 取り込み先の本文のマーカーもたどる Markdown の拡張子
 _MARKDOWN_SUFFIX = re.compile(r"\.(?:md|markdown)$", re.IGNORECASE)
@@ -75,8 +75,8 @@ FONT_LINK = re.compile(r"<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*")
 BODY_CLOSE = "</body>"
 
 # 差し込む要素を閉じるタグ
-CLOSE_TAG = "</script>"
-STYLE_CLOSE_TAG = "</style>"
+_CLOSE_TAG = "</script>"
+_STYLE_CLOSE_TAG = "</style>"
 
 # jsDelivr への 1 回の要求で、接続と 1 回の読み取りをそれぞれ待つ秒数
 FETCH_TIMEOUT_SEC = 30
@@ -91,34 +91,34 @@ FETCH_BACKOFF_BASE_SEC = 1.0
 FETCH_RETRY_AFTER_MAX_SEC = 10.0
 
 # 取り直す HTTP の状態コード（ほかに 5xx も取り直す）
-FETCH_RETRY_STATUSES = frozenset({HTTPStatus.FORBIDDEN, HTTPStatus.REQUEST_TIMEOUT, HTTPStatus.TOO_MANY_REQUESTS})
+_FETCH_RETRY_STATUSES = frozenset({HTTPStatus.FORBIDDEN, HTTPStatus.REQUEST_TIMEOUT, HTTPStatus.TOO_MANY_REQUESTS})
 
 # サーバーのエラー（5xx）の範囲の上端（この値は含まない）
-SERVER_ERROR_STATUS_END = 600
+_SERVER_ERROR_STATUS_END = 600
 
 # jsDelivr の、バージョンを固定したパッケージの中のファイルの URL の構造（ライセンスの本文を取るのに使用する）
 CDN_PACKAGE_URL = "https://cdn.jsdelivr.net/npm/{package}@{version}/{path}"
 
 # jsDelivr の、タグを固定した GitHub のリポジトリの中のファイルの URL の構造（mdmark の配布物と同梱物のライセンスを取るのに使用する）
-CDN_REPO_URL = "https://cdn.jsdelivr.net/gh/{package}@{version}/{path}"
+_CDN_REPO_URL = "https://cdn.jsdelivr.net/gh/{package}@{version}/{path}"
 
 # 配る書き出しに配置する、ライセンスの表示を中身に持つ要素の開きタグ（画面には出ない）
 LICENSES_OPEN = '<script type="text/plain" id="mindmap-licenses">'
 
 # 配る書き出しに配置する、mdmark の JavaScript を中身に持つ要素の開きタグ（閉じタグは `</script>`）。画面の JavaScript が中身から Blob の URL を作って `import()` する
-MDMARK_OPEN = '<script type="text/plain" id="mindmap-mdmark">'
+_MDMARK_OPEN = '<script type="text/plain" id="mindmap-mdmark">'
 
 # 配る書き出しに配置する、mdmark の CSS を中身に持つ要素の開きタグ（閉じタグは `</style>`）。画面の JavaScript が資料の HTML のエクスポートでこの中身を使用する
-MDMARK_CSS_OPEN = '<style id="mindmap-mdmark-css">'
+_MDMARK_CSS_OPEN = '<style id="mindmap-mdmark-css">'
 
-# `CDN_REPO_URL` の `package` に入れる mdmark のリポジトリ
+# `_CDN_REPO_URL` の `package` に入れる mdmark のリポジトリ
 MDMARK_PACKAGE = MDMARK_REPO
 
 # `dist/index.js` が隣から `import()` する部品の配布ファイル
 MDMARK_PART_FILES = ("map.js", "view.js", "comments.js")
 
 # 配る書き出しに配置する、mdmark の部品を中身に持つ要素の開きタグ（`{name}` に部品の名前）
-MDMARK_PART_OPEN = '<script type="text/plain" id="mindmap-mdmark-{name}">'
+_MDMARK_PART_OPEN = '<script type="text/plain" id="mindmap-mdmark-{name}">'
 
 # 差し込む中身が、script 要素を閉じる・開くタグを含むかを確認する文字列（小文字で比べる）
 _SCRIPT_TAGS = ("</script", "<script")
@@ -390,7 +390,7 @@ def escape_for_script(json_text: str) -> str:
 
 def mdmark_dist_url(ref: str, path: str) -> str:
     """解決した mdmark の ref の、jsDelivr の `dist/{path}` の URL を返却する。"""
-    return CDN_REPO_URL.format(package=MDMARK_PACKAGE, version=ref, path=f"dist/{path}")
+    return _CDN_REPO_URL.format(package=MDMARK_PACKAGE, version=ref, path=f"dist/{path}")
 
 
 def derive_preview_values(workspace: Workspace) -> dict[str, Any]:
@@ -416,7 +416,7 @@ def _retry_after(error: urllib.error.HTTPError) -> float | None:
 
 def _is_retryable_status(status: int) -> bool:
     """一時的な失敗として取り直す状態コードか（403・408・429・5xx）。"""
-    return status in FETCH_RETRY_STATUSES or HTTPStatus.INTERNAL_SERVER_ERROR <= status < SERVER_ERROR_STATUS_END
+    return status in _FETCH_RETRY_STATUSES or HTTPStatus.INTERNAL_SERVER_ERROR <= status < _SERVER_ERROR_STATUS_END
 
 
 def fetch_url(url: str, timeout: float = FETCH_TIMEOUT_SEC) -> bytes:
@@ -577,13 +577,13 @@ def assemble_export_html(
         # 取った中身が script 要素を閉じる・開くタグ（CSS は style 要素を閉じるタグ）を含むと、埋め込んだ要素が壊れる
         _reject_tags(source=url, text=text, tags=_STYLE_TAGS if name.endswith(".css") else _SCRIPT_TAGS)
         mdmark_files[name] = text
-    blocks = [_license_block(by_package[MDMARK_PACKAGE], CDN_REPO_URL, mdmark_ref, preview_dir, fetch)]
+    blocks = [_license_block(by_package[MDMARK_PACKAGE], _CDN_REPO_URL, mdmark_ref, preview_dir, fetch)]
 
     script_elements: list[str] = []
     for script in scripts:
         dist_text = _fetch_checked(fetch=fetch, url=script.url, integrity=script.integrity).decode("utf-8")
         _reject_tags(source=script.url, text=dist_text, tags=_SCRIPT_TAGS)
-        script_elements.append(f"<script>{dist_text}{CLOSE_TAG}")
+        script_elements.append(f"<script>{dist_text}{_CLOSE_TAG}")
         blocks.append(_license_block(by_package[script.package], CDN_PACKAGE_URL, script.version, preview_dir, fetch))
 
     frontend_licenses = (preview_dir / FRONTEND_LICENSES_FILE).read_text(encoding="utf-8")
@@ -592,17 +592,17 @@ def assemble_export_html(
         f"{format_licenses(blocks)}\n\nReact の画面が中に持つライブラリ\n\n{frontend_licenses.rstrip()}\n"
     )
     parts = "".join(
-        f"{MDMARK_PART_OPEN.format(name=Path(name).stem)}{mdmark_files[name]}{CLOSE_TAG}"
+        f"{_MDMARK_PART_OPEN.format(name=Path(name).stem)}{mdmark_files[name]}{_CLOSE_TAG}"
         for name in MDMARK_PART_FILES
     )
     json_text = escape_for_script(json.dumps(data, ensure_ascii=False))
     inserted = (
-        f"{MDMARK_CSS_OPEN}{mdmark_files['index.css']}{STYLE_CLOSE_TAG}"
-        f"{MDMARK_OPEN}{mdmark_files['index.js']}{CLOSE_TAG}"
+        f"{_MDMARK_CSS_OPEN}{mdmark_files['index.css']}{_STYLE_CLOSE_TAG}"
+        f"{_MDMARK_OPEN}{mdmark_files['index.js']}{_CLOSE_TAG}"
         f"{parts}"
         + "".join(script_elements)
-        + f"{DATA_OPEN}{json_text}{CLOSE_TAG}"
-        f"{LICENSES_OPEN}{licenses}{CLOSE_TAG}"
+        + f"{DATA_OPEN}{json_text}{_CLOSE_TAG}"
+        f"{LICENSES_OPEN}{licenses}{_CLOSE_TAG}"
     )
     return html[:position] + inserted + html[position:]
 
@@ -654,7 +654,7 @@ def export_preview(
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class EmbeddedPlan:
+class _EmbeddedPlan:
     """配る書き出しで、資料の本文が埋め込んだファイルの振り分け。"""
 
     # 本文のパス → 置き換える値（画像は data: URL、動画・音声は ./{out.stem}_files/{名前}）
@@ -665,7 +665,7 @@ class EmbeddedPlan:
     missing: list[tuple[str, str]]
 
 
-def plan_embedded_files(workspace: Workspace, *, out: Path) -> EmbeddedPlan:
+def plan_embedded_files(workspace: Workspace, *, out: Path) -> _EmbeddedPlan:
     """資料の Markdown の本文が画像の記法で指す `../files/{名前}` を、画像の data: URL と動画・音声のコピーに振り分ける。"""
     files_dir = workspace.root / FILES_DIR
     media_dir = f"{out.stem}_files"
@@ -681,10 +681,10 @@ def plan_embedded_files(workspace: Workspace, *, out: Path) -> EmbeddedPlan:
         if text is None:
             continue
         for written in embedded_paths(text):
-            if not written.startswith(EMBEDDED_FILE_PREFIX) or written in replacements:
+            if not written.startswith(_EMBEDDED_FILE_PREFIX) or written in replacements:
                 continue
             # `#`・`?` より後ろは再生位置などで、ファイルの名前に含めない
-            name_part, suffix = _split_suffix(written.removeprefix(EMBEDDED_FILE_PREFIX))
+            name_part, suffix = _split_suffix(written.removeprefix(_EMBEDDED_FILE_PREFIX))
             name = unquote(name_part)
             source = resolve_file(files_dir, name_part)
             # 無い・フォルダの外部を指す: 書き出さずに知らせる
@@ -700,7 +700,7 @@ def plan_embedded_files(workspace: Workspace, *, out: Path) -> EmbeddedPlan:
                 # 動画・音声: 隣のフォルダへコピーし、本文はそのフォルダを指す
                 copies.setdefault(name, source)
                 replacements[written] = f"./{media_dir}/{name_part}{suffix}"
-    return EmbeddedPlan(
+    return _EmbeddedPlan(
         replacements=replacements,
         copies=[(source, name) for name, source in copies.items()],
         missing=missing,

@@ -15,10 +15,10 @@ IMPACT_KEYS: dict[Kind, tuple[str, ...]] = {
 }
 
 # ID → 項目の種類と中身
-type ItemIndex = dict[str, tuple[Kind, dict[str, Any]]]
+type _ItemIndex = dict[str, tuple[Kind, dict[str, Any]]]
 
 # 影響をたどるキー
-type ImpactKey = Literal["depends_on", "parent", "for"]
+type _ImpactKey = Literal["depends_on", "parent", "for"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -31,7 +31,7 @@ class Affected:
     # 起点とこの項目の間にある項目の ID
     via: list[str]
     # 直前の項目とつなぐキー
-    key: ImpactKey
+    key: _ImpactKey
 
 
 def build_reverse_edges(workspace: Workspace) -> dict[str, list[tuple[str, str]]]:
@@ -81,7 +81,7 @@ def trace_impact(workspace: Workspace, start_id: str) -> list[Affected]:
                     title=str(item.get("title", "")),
                     status=str(item.get("status", "")),
                     via=via_of[node],
-                    key=cast(ImpactKey, key),
+                    key=cast(_ImpactKey, key),
                 )
             )
         visited.update(found)
@@ -108,7 +108,7 @@ def list_ready(workspace: Workspace) -> list[str]:
     return sorted(ready, key=id_number)
 
 
-def _index_items(workspace: Workspace) -> ItemIndex:
+def _index_items(workspace: Workspace) -> _ItemIndex:
     """ID → 項目の種類と中身の引き当て表を作る。"""
     return {
         item["id"]: (kind, item)
@@ -118,7 +118,7 @@ def _index_items(workspace: Workspace) -> ItemIndex:
     }
 
 
-def _is_id_settled(index: ItemIndex, item_id: str) -> bool:
+def _is_id_settled(index: _ItemIndex, item_id: str) -> bool:
     """ID の項目が決着しているか。ワークスペースに無い ID は未完了として扱う。"""
     entry = index.get(item_id)
     return entry is not None and is_settled(entry[0], entry[1])

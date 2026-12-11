@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import type { DetailTab } from "@/shared/stores/prefs-store";
 
-export type DetailSupplementsProps = {
+type DetailSupplementsProps = {
   /** 見出しの切り替えのボタンで選んでいるタブ */
   tab: DetailTab;
   /** 本文（状態・タイトルから本文まで） */

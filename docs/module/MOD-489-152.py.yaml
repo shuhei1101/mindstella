@@ -45,7 +45,7 @@ data_models:
         example: MIT
       - name: license_path
         type: str | None
-        description: パッケージの中のライセンスの本文のファイル（`CDN_PACKAGE_URL` か `CDN_REPO_URL` の `path`）。取らずに `license_file` から読むライブラリは `None`
+        description: パッケージの中のライセンスの本文のファイル（`CDN_PACKAGE_URL` か `_CDN_REPO_URL` の `path`）。取らずに `license_file` から読むライブラリは `None`
         example: LICENSE
       - name: bundled_license_file
         type: str | None
@@ -65,7 +65,7 @@ data_models:
         example: licenses/mdmark-LICENSE.txt
       - name: bundled_license_path
         type: str | None
-        description: 配布物が中に束ねた依存の、名前・バージョンとライセンスの本文を並べたパッケージの中のファイル（取る。`CDN_REPO_URL` の `path`）。`bundled_license_file` と両方は持たない。無ければ `None`
+        description: 配布物が中に束ねた依存の、名前・バージョンとライセンスの本文を並べたパッケージの中のファイル（取る。`_CDN_REPO_URL` の `path`）。`bundled_license_file` と両方は持たない。無ければ `None`
         example: dist/THIRD_PARTY_LICENSES.txt
   - name: ExternalScript
     title: 外の読み込み
@@ -139,25 +139,23 @@ constants:
     usecase: 配る書き出し
     summary: 配る書き出しに置く、ライセンスの表示を中身に持つ要素の開きタグ（閉じタグは `</script>`）。画面には出ない
     value: "'<script type=\"text/plain\" id=\"mindmap-licenses\">'"
-  - name: CDN_REPO_URL
+  - name: _CDN_REPO_URL
     title: GitHub のリポジトリのファイルの URL
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: 配る書き出し
     summary: jsDelivr の、タグを固定した GitHub のリポジトリの中のファイルの URL の形式。mdmark の配布物と同梱物のライセンスを取るのに使う
     value: '"https://cdn.jsdelivr.net/gh/{package}@{version}/{path}"'
-    status: planned
-  - name: MDMARK_OPEN
+  - name: _MDMARK_OPEN
     title: mdmark の JavaScript の要素
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: 配る書き出し
     summary: 配る書き出しに置く、mdmark の JavaScript を中身に持つ要素の開きタグ（閉じタグは `</script>`）。画面が中身から Blob の URL を作って `import()` する（インターフェース定義『プレビューを開く』の制約「配る書き出しで開く」）
     value: "'<script type=\"text/plain\" id=\"mindmap-mdmark\">'"
-    status: planned
   - name: MDMARK_PACKAGE
     title: mdmark のリポジトリ
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: 共通
-    summary: '`CDN_REPO_URL` の `package` に入れる mdmark のリポジトリ（mdmark_ref.py の `MDMARK_REPO`）'
+    summary: '`_CDN_REPO_URL` の `package` に入れる mdmark のリポジトリ（mdmark_ref.py の `MDMARK_REPO`）'
     value: 'mdmark_ref.MDMARK_REPO'
   - name: MDMARK_PART_FILES
     title: mdmark の部品のファイル
@@ -165,13 +163,12 @@ constants:
     usecase: 配る書き出し
     summary: '`dist/index.js` が隣から `import()` する部品の配布ファイル。配る書き出しは中身を持ち、mdmark の部品の読み込みの差し替え（shuhei1101/mdmark#624）で渡す'
     value: ("map.js", "view.js", "comments.js")
-  - name: MDMARK_CSS_OPEN
+  - name: _MDMARK_CSS_OPEN
     title: mdmark の CSS の要素の開きタグ
     container: plugins/mindstella/skills/mindmap/scripts/builder.py
     usecase: 配る書き出し
     summary: 配る書き出しに置く、mdmark の CSS を中身に持つ `<style>` の開きタグ（閉じタグは `</style>`）。画面の JavaScript が資料の HTML のエクスポートでこの中身を使う
     value: "'<style id=\"mindmap-mdmark-css\">'"
-    status: planned
     introduced:
       pr: 348
   - container: plugins/mindstella/skills/mindmap/scripts/builder.py
@@ -350,9 +347,9 @@ functions:
         description: '`dist/` の中のファイル名（`index.js` ほか）'
     returns:
       type: str
-      description: '`CDN_REPO_URL` に `MDMARK_PACKAGE` と ref を入れた URL'
+      description: '`_CDN_REPO_URL` に `MDMARK_PACKAGE` と ref を入れた URL'
     process: |-
-      1. `dist/{path}` にして、ref と一緒に `CDN_REPO_URL` に入れる
+      1. `dist/{path}` にして、ref と一緒に `_CDN_REPO_URL` に入れる
     unit_tests:
       - name: test_mdmark_dist_url
         case: 正常
@@ -652,7 +649,7 @@ functions:
       4. ライブラリごとのライセンスの本文と束ねた依存のライセンスを、`license_path`・`bundled_license_path` があれば取り、無ければ `license_file`・`bundled_license_file` をプレビューのフォルダから読む。`FRONTEND_LICENSES_FILE` を読む
       5. 取った・読んだ中身が `</script`・`<script`（CSS は `</style`）を含まないことを確かめる（大文字・小文字を区別しない）
          - 含む場合、`ValueError` を送出する
-      6. 最後の `BODY_CLOSE` の前に、`MDMARK_CSS_OPEN` + CSS + `</style>`、`MDMARK_OPEN` + JavaScript + `</script>`、部品ごとの `<script type="text/plain" id="mindmap-mdmark-{部品の名前}">` + 中身 + `</script>`、ライブラリごとの `<script>{配布ファイルの中身}</script>`、`DATA_OPEN` + `escape_for_script` した記録の JSON + `</script>`、`LICENSES_OPEN` + ライセンスの表示（mdmark・ライブラリの順の `format_licenses` の後に、空行と見出しの行 `React の画面が中に持つライブラリ` と `FRONTEND_LICENSES_FILE` の中身）+ `</script>` を差し込む
+      6. 最後の `BODY_CLOSE` の前に、`_MDMARK_CSS_OPEN` + CSS + `</style>`、`_MDMARK_OPEN` + JavaScript + `</script>`、部品ごとの `<script type="text/plain" id="mindmap-mdmark-{部品の名前}">` + 中身 + `</script>`、ライブラリごとの `<script>{配布ファイルの中身}</script>`、`DATA_OPEN` + `escape_for_script` した記録の JSON + `</script>`、`LICENSES_OPEN` + ライセンスの表示（mdmark・ライブラリの順の `format_licenses` の後に、空行と見出しの行 `React の画面が中に持つライブラリ` と `FRONTEND_LICENSES_FILE` の中身）+ `</script>` を差し込む
     returns:
       description: 外部のファイルも URL も指さない HTML
       type: str
@@ -846,7 +843,7 @@ functions:
         passing: keyword
         description: 書き出す先。動画・音声のコピー先のフォルダ名 `{out.stem}_files` を決める
     returns:
-      type: EmbeddedPlan
+      type: _EmbeddedPlan
       description: '`replacements`（本文のパス → 置き換える値。画像は `data:{MIME};base64,...`、動画・音声は `./{out.stem}_files/{名前}` に `#`・`?` より後ろを続けた値）・`copies`（コピー元の絶対パスと `{out.stem}_files/` からの名前の組の並び）・`missing`（資料の ID と本文のパスの組の並び）を持つ `@dataclass(frozen=True, slots=True, kw_only=True)`'
     process: |-
       1. 資料の項目のうち `body` が Markdown（`.md` で終わる）の本文を読み、『点検』の `embedded_paths` で画像の記法のパスを本文に出た順に取り、`../files/` で始まるものだけを残す（本文を HTML で持つ資料は対象にしない）

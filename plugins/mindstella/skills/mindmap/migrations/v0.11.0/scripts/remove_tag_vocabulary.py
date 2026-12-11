@@ -12,7 +12,7 @@ from store import RECORD_DIR, dump_yaml, remove_files, write_temp
 CONFIG_PATH = f"{RECORD_DIR}/config.yaml"
 
 # 削除するキー
-VOCABULARY_KEY = "tags"
+_VOCABULARY_KEY = "tags"
 
 
 def migrate(root: Path) -> list[str]:
@@ -26,10 +26,10 @@ def migrate(root: Path) -> list[str]:
     if not isinstance(config, dict):
         raise ValueError(f"{CONFIG_PATH} の形が崩れています")
     # tags が無い: 何も書き込まない
-    if VOCABULARY_KEY not in config:
+    if _VOCABULARY_KEY not in config:
         return []
     # 他のキーの並びを保って tags を削除する
-    updated = {key: value for key, value in config.items() if key != VOCABULARY_KEY}
+    updated = {key: value for key, value in config.items() if key != _VOCABULARY_KEY}
     temp = write_temp(config_path, dump_yaml(updated))
     try:
         os.replace(temp, config_path)

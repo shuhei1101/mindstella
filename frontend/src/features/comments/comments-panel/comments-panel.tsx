@@ -29,7 +29,7 @@ const FILTERS = [
   { key: "all", label: "すべて" },
 ] as const satisfies readonly { key: ThreadFilter; label: string }[];
 
-export type CommentsPanelProps = {
+type CommentsPanelProps = {
   onOpenItem: (id: string) => void;
   onOpenChangeSet: (id: string) => void;
   /** この一覧から開いた詳細パネルをグレーアウトの上に出しているか。真の間はモーダルにしない */

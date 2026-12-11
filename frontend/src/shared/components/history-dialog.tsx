@@ -12,7 +12,7 @@ export type HistoryPoint = { sel: string; name: string; sub: string; count?: num
 /** 外部の変更のまとまりに付ける札の文言 */
 const EXTERNAL_TAG = "外部の変更";
 
-export type HistoryDialogProps = {
+type HistoryDialogProps = {
   points: HistoryPoint[];
   current: string;
   onSelect: (sel: string) => void;

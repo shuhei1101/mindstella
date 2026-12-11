@@ -6,7 +6,7 @@ import type { ExternalDoc, ExternalDocState } from "@/shared/core/records";
 const MISSING_TEXT = "配信元のブランチにこの文書がありません。本文を表示できません。";
 const UNREACHABLE_TEXT = "配信元につながらないため、本文を表示できません。配信元のサーバーが動いているか確認して、再試行してください。";
 
-export type ExternalDocInfoProps = {
+type ExternalDocInfoProps = {
   external: ExternalDoc;
   /** 記録の取得の external_docs のこの資料の状態（無ければ札とパスだけを出す） */
   state?: ExternalDocState;

@@ -1,0 +1,1155 @@
+# モジュール構成とコードの名前の突き合わせ（tests/unit/test_module_names.py）で許可する既存のずれ。
+# 新規に出たずれは記録せず、設計書かコードを修正する。ずれを修正したら行を削除する。
+mismatches:
+  - file: frontend/src/features/comments/shared/reply-form.tsx
+    name: ReplyStatus
+    kind: missing_in_doc
+  - file: frontend/src/features/comments/shared/thread-state.tsx
+    name: ThreadStateKind
+    kind: missing_in_doc
+  - file: frontend/src/features/comments/shared/use-comment-data.ts
+    name: CommentData
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/comment-scope.tsx
+    name: CommentScope
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/detail-editor.tsx
+    name: EditChange
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/detail-header.tsx
+    name: DetailHeaderProps
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/detail-header.tsx
+    name: HeaderLocate
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/detail-header.tsx
+    name: HistoryButton
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/detail-header.tsx
+    name: TabSwitch
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/key-diff.tsx
+    name: DiffDeadlineContext
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/key-diff.tsx
+    name: KeyDiffs
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/key-diff.tsx
+    name: keyDiffs
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/key-diff.tsx
+    name: nextDiffDeadline
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/key-diff.tsx
+    name: valueText
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/option-list.tsx
+    name: OptionChoice
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/value-text.tsx
+    name: ValueLinks
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/components/value-text.tsx
+    name: ValueLinksContext
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/detail-panel.tsx
+    name: DetailContent
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/detail-panel/detail-panel.tsx
+    name: DetailContentProps
+    kind: missing_in_doc
+  - file: frontend/src/features/detail/diagram-viewer/diagram-viewer.tsx
+    name: DiagramViewerProps
+    kind: missing_in_doc
+  - file: frontend/src/features/docs/docs/components/doc-cards.tsx
+    name: DocCard
+    kind: missing_in_doc
+  - file: frontend/src/features/docs/docs/components/doc-cards.tsx
+    name: DocCardsProps
+    kind: missing_in_doc
+  - file: frontend/src/features/overview/overview/components/list-tile.tsx
+    name: ListTileRow
+    kind: missing_in_doc
+  - file: frontend/src/features/records/records/records-screen.tsx
+    name: RecordKind
+    kind: missing_in_doc
+  - file: frontend/src/features/search/search/search-dialog.tsx
+    name: FilterCandidate
+    kind: missing_in_doc
+  - file: frontend/src/features/settings/display-settings/components/settings-confirm.tsx
+    name: DisplayValue
+    kind: missing_in_doc
+  - file: frontend/src/features/settings/workspace-settings/components/session-account-field.tsx
+    name: AccountRestartRequest
+    kind: missing_in_doc
+  - file: frontend/src/shared/adapters/libraries.ts
+    name: LibraryName
+    kind: missing_in_doc
+  - file: frontend/src/shared/adapters/libraries.ts
+    name: LibraryState
+    kind: missing_in_doc
+  - file: frontend/src/shared/adapters/libraries.ts
+    name: MdmarkSettings
+    kind: missing_in_doc
+  - file: frontend/src/shared/adapters/libraries.ts
+    name: getLibrary
+    kind: missing_in_doc
+  - file: frontend/src/shared/adapters/libraries.ts
+    name: libraryState
+    kind: missing_in_doc
+  - file: frontend/src/shared/adapters/libraries.ts
+    name: resetLibrariesForTest
+    kind: missing_in_doc
+  - file: frontend/src/shared/adapters/libraries.ts
+    name: setMdmarkImportForTest
+    kind: missing_in_doc
+  - file: frontend/src/shared/adapters/voice-persist.ts
+    name: PersistProgress
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/board.tsx
+    name: AddedCard
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/board.tsx
+    name: addedCards
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/board.tsx
+    name: boardColumns
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/body-diff-view-switch.tsx
+    name: BodyDiffView
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/card-sort.tsx
+    name: CardSortKey
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/card-sort.tsx
+    name: CardSortProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/card-sort.tsx
+    name: CardSortValue
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/card-sort.tsx
+    name: cardSortFromParam
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/card-sort.tsx
+    name: cardSortToRowSort
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/card-sort.tsx
+    name: isCardSortParam
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/card-sort.tsx
+    name: sortItems
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/diff-mark.tsx
+    name: DiffMarks
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/external-doc-badge.tsx
+    name: externalSourceText
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/filter-drawer.tsx
+    name: FilterGroup
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/filter-drawer.tsx
+    name: TagMatch
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/history-dialog.tsx
+    name: HistoryPoint
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/icon.tsx
+    name: IconName
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/list-columns.tsx
+    name: IdLinks
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/list-columns.tsx
+    name: favoriteColumn
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/list-columns.tsx
+    name: rowTexts
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/markdown-body.tsx
+    name: MarkdownBodyProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/preset-save.tsx
+    name: PresetSaveProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/preset-save.tsx
+    name: PresetSaveResult
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/record-text.tsx
+    name: RecordTextProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: SendStatus
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: VoiceButtons
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: VoicePhase
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: VoiceProgress
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: VoiceProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: VoiceResult
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: fieldHidden
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: fieldLocked
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: focusAfterAdded
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/send-form.tsx
+    name: useVoiceFocus
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/session-status-banner.tsx
+    name: SessionStatus
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/sibling-nav.tsx
+    name: SiblingNavProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/table.tsx
+    name: Row
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/table.tsx
+    name: TableColumn
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/table.tsx
+    name: TableProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/table.tsx
+    name: addedTitle
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/tag-expr-editor.tsx
+    name: TagChoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/topbar.tsx
+    name: TabKey
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/topbar.tsx
+    name: TopbarProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/topbar.tsx
+    name: TopbarTab
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/ui/dialog.tsx
+    name: DialogClose
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/ui/dialog.tsx
+    name: DialogContent
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/ui/dialog.tsx
+    name: DialogDescription
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/ui/dialog.tsx
+    name: DialogTitle
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/ui/popover.tsx
+    name: PopoverContent
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/ui/popover.tsx
+    name: PopoverTitle
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/ui/popover.tsx
+    name: PopoverTrigger
+    kind: missing_in_doc
+  - file: frontend/src/shared/components/view-switch.tsx
+    name: View
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: CODE_BLOCK_ATTRS
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: DIAGRAM_SOURCE_ATTR
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: EMBEDDED_HTML_CLASS
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: HTML_BLOCK_CLASS
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: HTML_LINE_ATTR
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: LINE_ATTR
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: MARK_KINDS
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: MDMARK_PARAM_COPY_LABEL
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: TERM_TIP_ID
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: VALUE_KEY_ATTR
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: embeddedHtmlRanges
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: hashWith
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: highlightBlockOf
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: htmlLinkAction
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: libraryNotice
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: markExternalLinks
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: renderDiagramSvg
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-links.ts
+    name: withHardBreaks
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-render.ts
+    name: BEFORE_SOURCE_ATTR
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-render.ts
+    name: HTML_BODY_ATTR
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-render.ts
+    name: drawHtmlBlocks
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-render.ts
+    name: headingShift
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-render.ts
+    name: lowerHeadings
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-render.ts
+    name: noteBox
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-render.ts
+    name: replaceChangedRanges
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/body-render.ts
+    name: withoutLineMarks
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/comments.ts
+    name: Draft
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/comments.ts
+    name: ReviewItem
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/comments.ts
+    name: Thread
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/comments.ts
+    name: ThreadEvent
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/comments.ts
+    name: ThreadFilter
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/comments.ts
+    name: ThreadPostData
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/comments.ts
+    name: anyOpenUnseen
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/comments.ts
+    name: isChoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: COLORED_DIAGRAM_TYPES
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: DiagramDiff
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: DiffPoint
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: InlineDiff
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: InlinePart
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: JsDiff
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: LINE_DIFF_TIMEOUT_MS
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: LinePart
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: VersionPair
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: childMarks
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: diffDiagram
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: diffDiagramFromSource
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: diffInline
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: pairEmbeddedHtml
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/diff.ts
+    name: pairedParts
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/display.ts
+    name: BODY_VIEW_LABELS
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/display.ts
+    name: FAVORITES_FIRST_LABEL
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/display.ts
+    name: FAVORITES_ONLY_LABEL
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/display.ts
+    name: FOCUS_AFTER_ADD_LABEL
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/display.ts
+    name: MINIMAP_LABEL
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/doc-export.ts
+    name: downloadText
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/doc-export.ts
+    name: mdmarkAssets
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/dom-parts.ts
+    name: MarkupIconName
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/dom-parts.ts
+    name: markupIcon
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/edits.ts
+    name: BlockedEdit
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/edits.ts
+    name: LOCAL_RULE_TARGET
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/edits.ts
+    name: NEW_ID_PREFIX
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/edits.ts
+    name: PendingEdit
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/edits.ts
+    name: PendingMarkKind
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/edits.ts
+    name: SETTINGS_TARGET
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/edits.ts
+    name: ScreenEdit
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/embedded.ts
+    name: embeddedIncludeText
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/embedded.ts
+    name: resetEmbeddedDataForTest
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/filters.ts
+    name: Filters
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/filters.ts
+    name: TAG_FILTER_KEY
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/filters.ts
+    name: TEXT_FILTER_PREFIX
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/filters.ts
+    name: TagMatch
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/filters.ts
+    name: withoutKey
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/format.ts
+    name: NO_VALUE
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/format.ts
+    name: PRESS_SLOP_PX
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/format.ts
+    name: toText
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/html-body-diff.ts
+    name: HtmlBodyDiffProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/html-frame.ts
+    name: HtmlBodyFrameProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/html-frame.ts
+    name: highlightFrameQuote
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/list-rows.ts
+    name: ListColumn
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/list-rows.ts
+    name: nextSort
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/list-rows.ts
+    name: sortRows
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/markdown-decorate.ts
+    name: BODY_VIEW_DEFAULT
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/markdown-decorate.ts
+    name: BODY_VIEW_KEYS
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/markdown-decorate.ts
+    name: BODY_VIEW_LABELS
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/markdown-decorate.ts
+    name: BodyView
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/markdown-decorate.ts
+    name: revealHeading
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/minimap.ts
+    name: isRendered
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/post-links.ts
+    name: LookupTitle
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/presets.ts
+    name: Preset
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/presets.ts
+    name: PresetChoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/presets.ts
+    name: PresetCondition
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/preview-search.ts
+    name: PreviewSearch
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/preview-search.ts
+    name: PreviewTab
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/preview-search.ts
+    name: SearchContext
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/preview-search.ts
+    name: stringifySearchString
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: BodyDiffHunk
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: ChangeSet
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: Changes
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: DECISION_STATUSES
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: DOC_STATUSES
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: Derived
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: HistoryEntry
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: Item
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: KIND_KEYS
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: KIND_LABEL
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: Kind
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: MindmapData
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: Option
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: RecordIndex
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: Relation
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: RelationType
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: RemovedItem
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: SearchHit
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: SearchTier
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: Settings
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: TASK_STATUSES
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: Tag
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: kindOfId
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: refsOf
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: relationValidator
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: searchItems
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: tagNames
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/records.ts
+    name: titleOf
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/shortcuts.ts
+    name: ShortcutId
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/status-marks.ts
+    name: statusMarkElement
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/status-marks.ts
+    name: statusMarkMarkup
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/term-tips.ts
+    name: TermTipEntry
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/term-tips.ts
+    name: TermTipProps
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/term-tips.ts
+    name: hideTermTip
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/term-tips.ts
+    name: scrollToHeading
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/term-tips.ts
+    name: termTip
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/thread-ids.ts
+    name: LookupThread
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/thread-ids.ts
+    name: OpenThread
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/thread-ids.ts
+    name: requestPost
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/thread-ids.ts
+    name: resolveThreadId
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/thread-ids.ts
+    name: revealPost
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/thread-ids.ts
+    name: takeRequestedPost
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/thread-ids.ts
+    name: threadLookupOf
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/voice.ts
+    name: Recording
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/voice.ts
+    name: RecordingFailure
+    kind: missing_in_doc
+  - file: frontend/src/shared/core/workspace-path.ts
+    name: workspaceIdOf
+    kind: missing_in_doc
+  - file: frontend/src/shared/hooks/preview-queries.ts
+    name: commentsQuery
+    kind: missing_in_doc
+  - file: frontend/src/shared/hooks/preview-queries.ts
+    name: editsQuery
+    kind: missing_in_doc
+  - file: frontend/src/shared/hooks/preview-queries.ts
+    name: localRuleQuery
+    kind: missing_in_doc
+  - file: frontend/src/shared/hooks/preview-queries.ts
+    name: recordsQuery
+    kind: missing_in_doc
+  - file: frontend/src/shared/hooks/preview-queries.ts
+    name: threadsQuery
+    kind: missing_in_doc
+  - file: frontend/src/shared/hooks/use-overflows.ts
+    name: OverflowAxis
+    kind: missing_in_doc
+  - file: frontend/src/shared/hooks/use-preview-search.ts
+    name: VoiceTarget
+    kind: missing_in_doc
+  - file: frontend/src/shared/hooks/use-thread-links.ts
+    name: useThreadLinks
+    kind: missing_in_doc
+  - file: frontend/src/shared/hooks/use-voice-input.ts
+    name: VoiceStatus
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/connection-store.ts
+    name: Connection
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/duplicate-ids-store.ts
+    name: useShownDuplicateIds
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/prefs-store.ts
+    name: Prefs
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/prefs-store.ts
+    name: usePointerCoarse
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/read-changes-store.ts
+    name: READ_CHANGES_KEY
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/read-changes-store.ts
+    name: markRead
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/read-changes-store.ts
+    name: prune
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/theme-store.ts
+    name: Theme
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: VoiceAction
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: VoiceDestination
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: VoiceResult
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: VoiceView
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: blockVoicePlayback
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: cancelVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: discardReviewVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: discardVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: dismissVoiceNotice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: finishVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: openRestoredVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: pauseVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: readVoiceState
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: resetVoiceStore
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: restoreVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: resumeVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: startVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: subscribeVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: takeVoiceResult
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: transcribeOrphanVoice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: useVoiceNotice
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: useVoiceSession
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: useVoiceSessionFor
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: voiceEditingOf
+    kind: missing_in_doc
+  - file: frontend/src/shared/stores/voice-store.ts
+    name: voiceTargetOf
+    kind: missing_in_doc
+  - file: frontend/src/testing/fake-canvas.ts
+    name: CanvasCall
+    kind: missing_in_doc
+  - file: frontend/src/testing/fake-canvas.ts
+    name: createRecordingContext
+    kind: missing_in_doc
+  - file: frontend/src/testing/fake-event-source.ts
+    name: FakeEventSource
+    kind: missing_in_doc
+  - file: frontend/src/testing/fake-media.ts
+    name: installFakeMedia
+    kind: missing_in_doc
+  - file: frontend/src/testing/fake-media.ts
+    name: removeFakeMedia
+    kind: missing_in_doc
+  - file: frontend/src/testing/fake-voice-persist.ts
+    name: fakePersistHandle
+    kind: missing_in_doc
+  - file: frontend/src/testing/fake-voice-persist.ts
+    name: persistedRecording
+    kind: missing_in_doc
+  - file: frontend/src/testing/fake-wake-lock.ts
+    name: installFakeWakeLock
+    kind: missing_in_doc
+  - file: frontend/src/testing/fake-wake-lock.ts
+    name: removeFakeWakeLock
+    kind: missing_in_doc
+  - file: frontend/src/testing/gated-get.ts
+    name: gateRefetch
+    kind: missing_in_doc
+  - file: frontend/src/testing/libraries.ts
+    name: getLibrary
+    kind: missing_in_doc
+  - file: frontend/src/testing/libraries.ts
+    name: libraryState
+    kind: missing_in_doc
+  - file: frontend/src/testing/libraries.ts
+    name: useLibrary
+    kind: missing_in_doc
+  - file: frontend/src/testing/mdmark-elements.ts
+    name: defineFakeMdmarkElements
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/browser.ts
+    name: worker
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/fixtures.ts
+    name: stubEdits
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/fixtures.ts
+    name: stubRecords
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/handlers.ts
+    name: LOCAL_RULE
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/handlers.ts
+    name: RECORDS
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/handlers.ts
+    name: handlers
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/server.ts
+    name: server
+    kind: missing_in_doc
+  - file: frontend/src/testing/msw/story-records.ts
+    name: STORY_RECORDS
+    kind: missing_in_doc
+  - file: frontend/src/testing/record-lookup.ts
+    name: sampleRecordLookup
+    kind: missing_in_doc
+  - file: frontend/src/testing/render.tsx
+    name: renderInPreviewRouter
+    kind: missing_in_doc
+  - file: frontend/src/testing/render.tsx
+    name: renderPreviewHook
+    kind: missing_in_doc
+  - file: frontend/src/testing/render.tsx
+    name: renderRoute
+    kind: missing_in_doc
+  - file: frontend/src/testing/story-router.tsx
+    name: InStoryRouter
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/migrations/v0.10.0/scripts/tags_to_vocabulary.py
+    name: CONFIG_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/migrations/v0.11.0/scripts/remove_tag_vocabulary.py
+    name: CONFIG_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py
+    name: RECORD_DIR
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_discussion_keys.py
+    name: RECORD_DIR
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/migrations/v0.7.0/scripts/answer_to_adopted_option.py
+    name: DECISIONS_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/migrations/v0.8.0/scripts/submissions_to_threads.py
+    name: THREADS_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/api.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/builder.py
+    name: add_file_paths
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/builder.py
+    name: collect_include_texts
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/change_detection.py
+    name: accept_written
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/change_detection.py
+    name: detector_of
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/change_detection.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/change_detection.py
+    name: workspace_id_of
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/checker.py
+    name: IMAGE_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/checker.py
+    name: include_marker_paths
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    name: BLOCKED
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/claude_input.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/commands.py
+    name: DECIDED_STATUS
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/commands.py
+    name: USER_CHOICE_KEY
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/commands.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/comments.py
+    name: AI_PENDING_SUMMARY
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/comments.py
+    name: DECISION_KIND
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/comments.py
+    name: USER_CHOICE_KEY
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/comments.py
+    name: USER_EDITOR
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/comments.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/comments.py
+    name: read_validated
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    name: PORT_MAX
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
+    name: PORT_MIN
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/errors.py
+    name: ConcurrentWriteError
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/errors.py
+    name: NotMindStellaSessionError
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    name: watch_interval
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    name: FENCE_OPEN
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
+    name: TERMS_KIND
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/history.py
+    name: BODY_KEY
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/history.py
+    name: Writer
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/inject_session.py
+    name: INIT_PID
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    name: ID_PATTERN
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    name: id_number
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/launch.py
+    name: DEFAULT_PORT
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/launch.py
+    name: READY_TIMEOUT_SEC
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/launch.py
+    name: Request
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/locations.py
+    name: ExternalBodyFn
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/locations.py
+    name: INDEXED_STEP
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/migrator.py
+    name: STEPS_FILE
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/notify.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/presets.py
+    name: PRESETS_KEY
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/presets.py
+    name: PresetChanges
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    name: CONFLICT
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/readme.py
+    name: TEMP_SUFFIX
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/rules.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/serve.py
+    name: COMMENTS_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/serve.py
+    name: DRAFTS_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/serve.py
+    name: FAVORITES_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/serve.py
+    name: PRESETS_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/serve.py
+    name: PROBLEM_TYPE
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/serve.py
+    name: SEND_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/serve.py
+    name: THREADS_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/serve.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/server.py
+    name: PORT_MAX
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/server.py
+    name: PORT_MIN
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/server.py
+    name: PREVIEW_METHODS
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/server.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    name: CRASH_WATCH_INTERVAL_ENV
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    name: TMUX_TIMEOUT_SEC
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    name: TRUST_KEYS
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    name: describe_workspace
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/startup.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/state.py
+    name: WORKSPACES_DIR
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/state.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: NowFn
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: WHOLE_PATH
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: as_ids
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: kind_required_keys
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: load_key_validator
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: related_ids
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: remove_files
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: source_schema_files
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: write_failed
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/store.py
+    name: write_temp
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/threads.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/transcriber.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/usage_watch.py
+    name: logger
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/workspaces.py
+    name: PLUGIN_MANIFEST
+    kind: missing_in_doc
+  - file: plugins/mindstella/skills/mindmap/scripts/workspaces.py
+    name: logger
+    kind: missing_in_doc

@@ -9,12 +9,12 @@ import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/previe
 import { cancelVoice, finishVoice, pauseVoice, resumeVoice, startVoice, takeVoiceResult, useVoiceSessionFor, type VoiceAction, type VoiceDestination, type VoiceResult, type VoiceView } from "@/shared/stores/voice-store";
 
 /** 音声入力の状態（部品設計の `voice`） */
-export type VoicePhase = "idle" | "disabled" | "recording" | "paused" | "transcribing" | "restored";
+type VoicePhase = "idle" | "disabled" | "recording" | "paused" | "transcribing" | "restored";
 
 /** 音声入力の結果（部品の `status` に重ねる） */
 export type VoiceStatus = "idle" | "sent" | "inserted" | "reviewed" | "voice-failed";
 
-export type VoiceInputOptions = {
+type VoiceInputOptions = {
   /** 入力欄の識別（`{target}#{loc}` か `thread:{id}` か `new-thread`） */
   key: string;
   destination: VoiceDestination;

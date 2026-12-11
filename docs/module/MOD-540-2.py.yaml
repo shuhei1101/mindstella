@@ -138,8 +138,8 @@ classes:
           type: None
           description: 何も返さない
         process: |-
-          1. 状態のフォルダの `snapshot/` を読む（`load_snapshot`）
-             - 無い場合、今の中身で前回の中身を作り（`take_snapshot`）、書いて（`save_snapshot`）、比べない
+          1. 状態のフォルダの `snapshot/` を読む（`_load_snapshot`）
+             - 無い場合、今の中身で前回の中身を作り（`take_snapshot`）、書いて（`_save_snapshot`）、比べない
              - ある場合、前回の中身にして `poll` を 1 回呼ぶ（書いた元は `external` として扱う。止まっていた間はどのセッションの応答の途中か分からないため）
           2. デーモンのスレッドで、`_stop` が立つまで `POLL_INTERVAL_SEC` ごとに `poll` を呼ぶ
         unit_tests:
@@ -163,13 +163,13 @@ classes:
           type: None
           description: 何も返さない
         process: |-
-          1. 書き換えのマーカーを再作成する（`signature_of`）。前と同じなら 4. へ
+          1. 書き換えのマーカーを再作成する（`_signature_of`）。前と同じなら 4. へ
           2. 書き換えの鍵と `.mindstella.lock` を取り（『読み書きと検証』の `workspace_lock`）、今の中身を読む（`take_snapshot`）
              - 種類の YAML が読めない・`items` が配列でない場合、そのファイルは前回の中身のままにして比べない。初めてのときだけログに残す
                - `[WARNING]` `[change-detection] {ワークスペースの ID} unreadable: {ファイル}`
           3. 書いた元を見分け（`classify_writer`）、違いを求める（`diff_snapshots`）。前回と今の中身で用語集の照合に使用するファイルが違えば、書いた元によらず `_glossary_generation` を 1 進めてから `_glossary_pending` を真にする（`touches_glossary`。照合のスレッドが 2 つの間で番号を比べても、`_glossary_pending` を真に戻して取りこぼさないため）
              - 違いが無い、または書いた元が `git` の場合、前回の中身を置き換えるだけにする
-             - それ以外の場合、記録して（`record_diff`）、前回の中身を置き換え、`snapshot/` に書く（`save_snapshot`）。書いた元が `external` なら `_external_since` を今にする
+             - それ以外の場合、記録して（`record_diff`）、前回の中身を置き換え、`snapshot/` に書く（`_save_snapshot`）。書いた元が `external` なら `_external_since` を今にする
              - 記録で `WriteFailedError` が起きた場合、前回の中身を置き換えずにログに残す（次の回で再記録する）
                - `[ERROR]` `[change-detection] {ワークスペースの ID} write_failed: {パス}`
              - 重なった ID を求め（`find_duplicate_ids`）、前に知らせたものと違えば `_duplicates` を置き換え、ペインへ貼り付ける（`paste_duplicates`）
@@ -266,7 +266,7 @@ classes:
         returns:
           type: None
           description: 何も返さない
-        process: 1. 前回の中身を `snapshot` にし、書き換えのマーカーを再作成して（`signature_of`）、`snapshot/` に記載する（`save_snapshot`）
+        process: 1. 前回の中身を `snapshot` にし、書き換えのマーカーを再作成して（`_signature_of`）、`snapshot/` に記載する（`_save_snapshot`）
       - name: sync_glossary
         title: 用語集を照合する
         kind: メソッド
@@ -361,7 +361,7 @@ functions:
       description: 今の中身と、読めなかったファイル
     process: |-
       1. 種類ごとの YAML を UTF-8 で読み、YAML として読めて `items` が配列なら `files` に入れる。読めなければ読めなかったファイルに追加し、`previous` があればその中身を入れる
-      2. 直下の `docs/`（`body_root`）の直下の `*.md`・`*.html` を読んで、`f"{BODY_DIR}/{ファイル名}"` の名前で `files` に入れる。書き換えのマーカー（`signature_of`）も同じフォルダの本文を見る
+      2. 直下の `docs/`（`body_root`）の直下の `*.md`・`*.html` を読んで、`f"{BODY_DIR}/{ファイル名}"` の名前で `files` に入れる。書き換えのマーカー（`_signature_of`）も同じフォルダの本文を見る
       3. ワークスペースが Git の作業ツリーなら `git rev-parse HEAD` と `git symbolic-ref -q HEAD` を読む（失敗したら `None`）
     unit_tests:
       - name: test_take_snapshot
@@ -635,7 +635,7 @@ functions:
     process: |-
       1. 今の中身を読む（`take_snapshot`）
       2. そのワークスペースの変更の検知が動いている場合（`detector_of`）、その `rebase` を呼ぶ
-      3. 動いていない場合、状態のフォルダの `workspaces/{ID}/snapshot/` に記載する（`save_snapshot`）。後で配信を立てたときの `start` は、`snapshot/` と今の中身が同じため記録しない
+      3. 動いていない場合、状態のフォルダの `workspaces/{ID}/snapshot/` に記載する（`_save_snapshot`）。後で配信を立てたときの `start` は、`snapshot/` と今の中身が同じため記録しない
     unit_tests:
       - name: test_rebase_snapshot
         case: 正常

@@ -3,7 +3,7 @@ import { Icon, type IconName } from "@/shared/components/icon";
 import { cn } from "@/shared/lib/cn";
 
 /** 差分のマーカーの種類 */
-export type DiffKind = "new" | "changed" | "removed";
+type DiffKind = "new" | "changed" | "removed";
 
 /** 項目の ID → 差分のマーカー（削除した項目は中身が残らないので、マーカーは新規と変更だけ） */
 export type DiffMarks = Record<string, Exclude<DiffKind, "removed">>;
@@ -12,7 +12,7 @@ const DIFF_LABEL: Record<DiffKind, string> = { new: "新規", changed: "変更",
 const DIFF_GLYPH: Record<DiffKind, IconName> = { new: "plus", changed: "changed", removed: "minus" };
 const DIFF_TONE: Record<DiffKind, string> = { new: "text-st-done", changed: "text-diff-changed", removed: "text-destructive" };
 
-export type DiffMarkProps = { kind: DiffKind; labeled?: boolean };
+type DiffMarkProps = { kind: DiffKind; labeled?: boolean };
 
 export const DiffMark = ({ kind, labeled = false }: DiffMarkProps) =>
   labeled ? (

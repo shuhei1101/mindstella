@@ -8,7 +8,7 @@ export type View = "board" | "cards" | "table";
 
 const VIEW_ICON: Record<View, IconName> = { board: "board", cards: "cards", table: "table" };
 
-export type ViewSwitchProps = {
+type ViewSwitchProps = {
   views: { key: View; label: string }[];
   current: View;
   onChange: (key: View) => void;

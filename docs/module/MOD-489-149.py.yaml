@@ -163,12 +163,6 @@ data_models:
         type: list[str]
         description: 書き換える前のタグ
 constants:
-  - name: THREADS_FILE
-    title: スレッドのファイル名
-    container: plugins/mindstella/skills/mindmap/scripts/threads.py
-    usecase: 共通
-    summary: '`records_root(root)` の下。無ければスレッド 0 件'
-    value: '"threads.yaml"'
   - name: THREADS_SCHEMA
     title: スレッドのスキーマ
     container: plugins/mindstella/skills/mindmap/scripts/threads.py

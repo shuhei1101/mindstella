@@ -24,7 +24,7 @@ const taskColumns = (index: RecordIndex, onOpen: (id: string) => void): TableCol
   ];
 };
 
-export type TasksScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void };
+type TasksScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void };
 
 export const TasksScreen = ({ drawerOpen, onCloseDrawer }: TasksScreenProps) => (
   <ListScreen

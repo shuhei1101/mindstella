@@ -13,7 +13,7 @@ export type SessionStatus =
   | { kind: "launch_record_missing" }
   | { kind: "closed"; reopening: boolean; error: string | null };
 
-export type SessionStatusBannerProps = {
+type SessionStatusBannerProps = {
   status: SessionStatus;
   onRestart?: () => void;
   onReopen?: () => void;

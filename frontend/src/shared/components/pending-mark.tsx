@@ -16,7 +16,7 @@ const PENDING_TONE: Record<PendingMarkKind, string> = {
   blocked: "border-destructive text-destructive",
 };
 
-export type PendingMarkProps = { kind: PendingMarkKind; compact?: boolean };
+type PendingMarkProps = { kind: PendingMarkKind; compact?: boolean };
 
 export const PendingMark = ({ kind, compact = false }: PendingMarkProps) => {
   const { label, icon } = PENDING_MARKS[kind];

@@ -8,7 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
 
-export type LocalRuleFieldProps = {
+type LocalRuleFieldProps = {
   /** CLAUDE.md の本文。ファイルが無ければ null */
   content: string | null;
   /** 保存待ちに溜めた本文。溜めていなければ null */

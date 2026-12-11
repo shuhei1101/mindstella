@@ -157,7 +157,7 @@ MAX_REQUEST_BYTES = 131072
 MAX_AUDIO_BYTES = 80_000_000
 
 # 受ける音声の Content-Type の頭
-AUDIO_TYPE_PREFIX = "audio/"
+_AUDIO_TYPE_PREFIX = "audio/"
 
 # GET で文字起こしの可否を返却するパス
 TRANSCRIPTION_PATH = "/api/transcription"
@@ -175,22 +175,22 @@ RELOAD_LOG_REQUEST_LIMIT = 52428
 RELOAD_LOG_ENTRY_LIMIT = 1024
 
 # 読み込み直しの記録で受けるメディアタイプ（`sendBeacon` は `text/plain` で送信する）
-RELOAD_LOG_MEDIA_TYPES = frozenset({"application/json", "text/plain"})
+_RELOAD_LOG_MEDIA_TYPES = frozenset({"application/json", "text/plain"})
 
 # 読み込み直しの記録 1 件が持つキー
-RELOAD_LOG_KEYS = frozenset({"page_id", "seq", "at", "event", "phase", "recording_id", "detail"})
+_RELOAD_LOG_KEYS = frozenset({"page_id", "seq", "at", "event", "phase", "recording_id", "detail"})
 
 # 読み込み直しの記録の `event` の形
-RELOAD_LOG_EVENT_PATTERN = re.compile(r"^[a-z_]{1,64}$")
+_RELOAD_LOG_EVENT_PATTERN = re.compile(r"^[a-z_]{1,64}$")
 
 # 読み込み直しの記録の `phase` の値
-RELOAD_LOG_PHASES = frozenset({"recording", "paused", "transcribing", None})
+_RELOAD_LOG_PHASES = frozenset({"recording", "paused", "transcribing", None})
 
 # POST で書き込み 1 件をすぐスレッドへ送信するパス
 SEND_NOW_PATH = "/api/comments/send-now"
 
 # config.yaml に transcription.action が無いときの文字起こし後の挙動
-DEFAULT_TRANSCRIPTION_ACTION = "review"
+_DEFAULT_TRANSCRIPTION_ACTION = "review"
 
 # レビュー中のコメント・まとめて送信する・下書きのパス
 COMMENTS_PATH = "/api/comments"
@@ -201,7 +201,7 @@ DRAFTS_PATH = "/api/drafts"
 THREADS_PATH = "/api/threads"
 
 # スレッド 1 件の利用者の既読にするインターフェース（`/api/threads/{id}/seen`）の、`{id}` の後ろ
-SEEN_SUFFIX = "/seen"
+_SEEN_SUFFIX = "/seen"
 
 # 保存待ちの編集の読み取り・追加と、1 件の取り消し（`/api/edits/{id}`）のパス
 EDITS_PATH = "/api/edits"
@@ -210,8 +210,8 @@ EDITS_PATH = "/api/edits"
 EDITS_SAVE_PATH = "/api/edits/save"
 
 # 記録の取得と書き換えの通知のパス
-RECORDS_PATH = "/api/records"
-EVENTS_PATH = "/api/events"
+_RECORDS_PATH = "/api/records"
+_EVENTS_PATH = "/api/events"
 # 画面の MindStella のセッションの状態と、画面からの再起動
 SESSION_PATH = "/api/session"
 # ワークスペースの直下の CLAUDE.md（ローカルルール）の読み取り
@@ -236,41 +236,41 @@ PREVIEW_PREFIX = "/w"
 SPA_DIR = "spa"
 
 # 設定の既定の書き換えと、設定の再読み込みのパス
-CONFIG_DISPLAY_PATH = "/api/config/display"
+_CONFIG_DISPLAY_PATH = "/api/config/display"
 PRESETS_PATH = "/api/presets"
 
 # 画面からのお気に入りの登録・解除の受け付け
 FAVORITES_PATH = "/api/favorites"
-CONFIG_RELOAD_PATH = "/api/config/reload"
+_CONFIG_RELOAD_PATH = "/api/config/reload"
 
 # JSON・HTML・問題の応答の `Content-Type`
-JSON_TYPE = "application/json; charset=utf-8"
-HTML_TYPE = "text/html; charset=utf-8"
+_JSON_TYPE = "application/json; charset=utf-8"
+_HTML_TYPE = "text/html; charset=utf-8"
 PROBLEM_TYPE = "application/problem+json; charset=utf-8"
 
 # SPA の出力のファイルの拡張子ごとの `Content-Type`（表に無い拡張子は `application/octet-stream`）
 SPA_TYPES = {
-    ".html": HTML_TYPE,
+    ".html": _HTML_TYPE,
     ".js": "text/javascript; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".svg": "image/svg+xml",
 }
 
 # 書き込む要求が持つべきメディアタイプ
-REQUEST_JSON_TYPE = "application/json"
+_REQUEST_JSON_TYPE = "application/json"
 
 # 書き換えの通知の応答の `Content-Type`
-EVENT_STREAM_TYPE = "text/event-stream"
+_EVENT_STREAM_TYPE = "text/event-stream"
 
 # 記録の応答の `ETag` に使用する、本文の SHA-256 の先頭の文字数
-ETAG_DIGEST_LENGTH = 32
+_ETAG_DIGEST_LENGTH = 32
 
 # 弱い `ETag` の頭
-WEAK_ETAG_PREFIX = "W/"
+_WEAK_ETAG_PREFIX = "W/"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class CachedRecords:
+class _CachedRecords:
     """保持した記録の応答。"""
 
     # 圧縮する前の本文
@@ -286,13 +286,13 @@ class RecordsCache:
 
     def __init__(self) -> None:
         """空の保持で始める。"""
-        self._cached: CachedRecords | None = None
+        self._cached: _CachedRecords | None = None
         # 捨てた回数。組み立てている間に捨てられた応答を保持しないために比べる
         self._generation = 0
         # 要求ごとのスレッドから触るため、触る間だけ取る鍵
         self._guard = threading.Lock()
 
-    def get_or_build(self, build: Callable[[], tuple[dict[str, Any], bool]]) -> CachedRecords:
+    def get_or_build(self, build: Callable[[], tuple[dict[str, Any], bool]]) -> _CachedRecords:
         """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持してよければ保持して返却する。"""
         with self._guard:
             cached = self._cached
@@ -302,8 +302,8 @@ class RecordsCache:
             return cached
         data, cacheable = build()
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        digest = hashlib.sha256(body).hexdigest()[:ETAG_DIGEST_LENGTH]
-        built = CachedRecords(body=body, gzip_body=gzip.compress(body), etag=f'{WEAK_ETAG_PREFIX}"{digest}"')
+        digest = hashlib.sha256(body).hexdigest()[:_ETAG_DIGEST_LENGTH]
+        built = _CachedRecords(body=body, gzip_body=gzip.compress(body), etag=f'{_WEAK_ETAG_PREFIX}"{digest}"')
         # 保持しないと返した応答（配信元につながらなかった外部の資料を含む）: 次の要求で作り直させる
         if not cacheable:
             return built
@@ -744,7 +744,7 @@ class PreviewEndpoint:
         rest = request.path_params.get("rest")
         # `/w/{workspace}`: 末尾に `/` を付けて再送信する
         if rest is None:
-            return _to_starlette(redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
+            return _to_starlette(_redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
         path = f"/{rest}"
         handlers = {
             "GET": self._get,
@@ -769,19 +769,19 @@ class PreviewEndpoint:
             return await _call(lambda: spa_response(context.preview_dir / SPA_DIR, path))
         # 前の画面の URL: search を残して画面へ再送信する
         if path in OLD_PAGE_PATHS or path.startswith(f"{OLD_PAGE_PATHS[1]}/"):
-            return _to_starlette(redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
+            return _to_starlette(_redirect_response(_with_search(f"{base}{PAGE_PATH}", request)))
         if path.startswith(FILES_PATH):
             return await self._send_file(context, path.removeprefix(FILES_PATH), request.headers.get("range"))
         if path.startswith(TEXT_PATH):
             return await self._send_text(context, path.removeprefix(TEXT_PATH))
-        if path == EVENTS_PATH:
+        if path == _EVENTS_PATH:
             return self._stream(request, context)
         if path == SESSION_PATH:
             return await _call(lambda: session_response(context))
         if path == LOCAL_RULE_PATH:
             return await _call(lambda: local_rule_response(context.root, given_root=context.given_root))
         simple = {
-            RECORDS_PATH: lambda: records_response(
+            _RECORDS_PATH: lambda: records_response(
                 context,
                 if_none_match=request.headers.get("if-none-match"),
                 accept_encoding=request.headers.get("accept-encoding"),
@@ -800,7 +800,7 @@ class PreviewEndpoint:
         """設定の再読み込み・保存待ちの編集・既読・コメント・まとめて送信する・すぐ送信する・文字起こしへ振り分ける。"""
         origin = request.headers.get("origin")
         seen_thread_id = _seen_thread_id_of(path)
-        if path == CONFIG_RELOAD_PATH:
+        if path == _CONFIG_RELOAD_PATH:
             return await _call(lambda: reload_response(context, origin=origin))
         if path == SESSION_RESTART_PATH:
             length = _content_length(request)
@@ -891,7 +891,7 @@ class PreviewEndpoint:
         """下書き・設定の既定へ振り分ける。"""
         if path == DRAFTS_PATH:
             return await _write(request, context, _saved_draft, HTTPStatus.NO_CONTENT)
-        if path == CONFIG_DISPLAY_PATH:
+        if path == _CONFIG_DISPLAY_PATH:
             return await _write(request, context, update_display, HTTPStatus.OK)
         return _to_starlette(problem_response(HTTPStatus.NOT_FOUND, f"パスがありません: {path}"))
 
@@ -1024,7 +1024,7 @@ class PreviewEndpoint:
 
         # media_type で引き渡すと charset が付くため、ヘッダーで引き渡す
         return StreamingResponse(
-            _chunks(), headers={"Content-Type": EVENT_STREAM_TYPE, "Cache-Control": "no-store"}
+            _chunks(), headers={"Content-Type": _EVENT_STREAM_TYPE, "Cache-Control": "no-store"}
         )
 
     async def _transcribe(self, request: Request, context: ServeContext) -> StarletteResponse:
@@ -1346,7 +1346,7 @@ def session_response(context: ServeContext) -> Response:
             return problem_response(error.status, error.detail)
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(body, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -1359,7 +1359,7 @@ def local_rule_response(root: Path, *, given_root: Path | None = None) -> Respon
         return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, str(error))
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(
             {"content": content, "path": str(local_rule_path(given_root or root))}, ensure_ascii=False
         ).encode("utf-8"),
@@ -1391,7 +1391,7 @@ def session_restart_response(context: ServeContext, *, origin: str | None, body:
         return _stage_problem(error)
     return Response(
         status=status,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(
             {"status": reply.get("status"), "warnings": reply.get("warnings", [])},
             ensure_ascii=False,
@@ -1418,7 +1418,7 @@ def reopen_response(context: ServeContext, *, origin: str | None) -> Response:
         context.session_revision.bump()
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         headers={"Cache-Control": "no-store"},
         body=json.dumps(reply, ensure_ascii=False).encode("utf-8"),
     )
@@ -1478,9 +1478,9 @@ def _with_search(location: str, request: Request) -> str:
     return f"{location}?{query}" if query else location
 
 
-def redirect_response(location: str) -> Response:
+def _redirect_response(location: str) -> Response:
     """本文を持たない 302 で、location へ再送信する応答を作る。"""
-    return Response(status=HTTPStatus.FOUND, content_type=HTML_TYPE, body=b"", location=location)
+    return Response(status=HTTPStatus.FOUND, content_type=_HTML_TYPE, body=b"", location=location)
 
 
 def spa_response(spa_dir: Path, sub_path: str) -> Response:
@@ -1550,23 +1550,23 @@ def records_response(
     headers = {"ETag": cached.etag, "Cache-Control": "no-cache", "Vary": "Accept-Encoding"}
     # 画面が持つ応答と同じ: 本文の無い 304
     if if_none_match is not None and _etag_matches(if_none_match, cached.etag):
-        return Response(status=HTTPStatus.NOT_MODIFIED, content_type=JSON_TYPE, body=b"", headers=headers)
+        return Response(status=HTTPStatus.NOT_MODIFIED, content_type=_JSON_TYPE, body=b"", headers=headers)
     # gzip を受ける: 圧縮した本文を返却する
     if _accepts_gzip(accept_encoding):
         return Response(
             status=HTTPStatus.OK,
-            content_type=JSON_TYPE,
+            content_type=_JSON_TYPE,
             body=cached.gzip_body,
             headers={**headers, "Content-Encoding": "gzip"},
         )
-    return Response(status=HTTPStatus.OK, content_type=JSON_TYPE, body=cached.body, headers=headers)
+    return Response(status=HTTPStatus.OK, content_type=_JSON_TYPE, body=cached.body, headers=headers)
 
 
 def _etag_matches(if_none_match: str, etag: str) -> bool:
     """`If-None-Match` のどれかが `ETag` と弱い比較（両方の `W/` を除いて比べる）で一致するかを返却する。"""
-    current = etag.removeprefix(WEAK_ETAG_PREFIX)
+    current = etag.removeprefix(_WEAK_ETAG_PREFIX)
     candidates = [value.strip() for value in if_none_match.split(",")]
-    return any(value == "*" or value.removeprefix(WEAK_ETAG_PREFIX) == current for value in candidates)
+    return any(value == "*" or value.removeprefix(_WEAK_ETAG_PREFIX) == current for value in candidates)
 
 
 def _accepts_gzip(accept_encoding: str | None) -> bool:
@@ -1603,7 +1603,7 @@ def seen_response(context: ServeContext, thread_id: str, *, origin: str | None) 
         return error_response(error)
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps({"id": thread_id, "seen": seen}, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -1627,7 +1627,7 @@ def reload_response(context: ServeContext, *, origin: str | None) -> Response:
     context.external_cache.clear()
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps({"settings": settings}, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -1703,7 +1703,7 @@ def reload_log_response(
         duplicates = result.duplicates
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(
             {"appended": appended, "duplicates": duplicates, "truncated": truncated, "rejected": rejected}
         ).encode("utf-8"),
@@ -1713,7 +1713,7 @@ def reload_log_response(
 def _reload_log_type_ok(content_type: str | None) -> bool:
     """`Content-Type` が `application/json` か `text/plain` で、`charset` が無いか UTF-8 かを返却する。"""
     media_type, *params = (content_type or "").split(";")
-    if media_type.strip().lower() not in RELOAD_LOG_MEDIA_TYPES:
+    if media_type.strip().lower() not in _RELOAD_LOG_MEDIA_TYPES:
         return False
     for param in params:
         name, _, value = param.partition("=")
@@ -1726,7 +1726,7 @@ def _reload_log_entry_problem(raw: object) -> str | None:
     """読み込み直しの記録 1 件の値が合わない理由を返却する。合えば None。"""
     if not isinstance(raw, dict):
         return "オブジェクトでない"
-    if set(raw) != RELOAD_LOG_KEYS:
+    if set(raw) != _RELOAD_LOG_KEYS:
         return "キーが合わない"
     page_id = raw["page_id"]
     try:
@@ -1744,9 +1744,9 @@ def _reload_log_entry_problem(raw: object) -> str | None:
     except ValueError:
         return "at が日時でない"
     event = raw["event"]
-    if not isinstance(event, str) or RELOAD_LOG_EVENT_PATTERN.fullmatch(event) is None:
+    if not isinstance(event, str) or _RELOAD_LOG_EVENT_PATTERN.fullmatch(event) is None:
         return "event の形が合わない"
-    if raw["phase"] not in RELOAD_LOG_PHASES:
+    if raw["phase"] not in _RELOAD_LOG_PHASES:
         return "phase の値が合わない"
     recording_id = raw["recording_id"]
     if recording_id is not None and not isinstance(recording_id, str):
@@ -1860,7 +1860,7 @@ def comments_response(root: Path) -> Response:
         return error_response(error)
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(data, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -1873,7 +1873,7 @@ def threads_response(root: Path) -> Response:
         return error_response(error)
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(data, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -1886,7 +1886,7 @@ def edits_response(root: Path) -> Response:
         return error_response(error)
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(data, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -1903,7 +1903,7 @@ def edit_delete_response(context: ServeContext, *, origin: str | None, edit_id: 
         return error_response(error)
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(body, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -1920,7 +1920,7 @@ def edits_save_response(context: ServeContext, *, origin: str | None) -> Respons
         return error_response(error)
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(body, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -1948,9 +1948,9 @@ def write_response(
     """本文の構造と送信元を確認し、書き換えの鍵を取って引き渡した処理を呼び、結果の応答を返却する。after があれば、鍵を除外した後に結果を引き渡して呼び、返った値を応答の本文にする。"""
     media_type = (content_type or "").split(";")[0].strip().lower()
     # JSON でない
-    if media_type != REQUEST_JSON_TYPE:
+    if media_type != _REQUEST_JSON_TYPE:
         return problem_response(
-            HTTPStatus.UNSUPPORTED_MEDIA_TYPE, f"{REQUEST_JSON_TYPE} で送ってください"
+            HTTPStatus.UNSUPPORTED_MEDIA_TYPE, f"{_REQUEST_JSON_TYPE} で送ってください"
         )
     # 別のサイトからの書き込み
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
@@ -1977,7 +1977,7 @@ def write_response(
         result = after(result)
     return Response(
         status=status,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=b""
         if status == HTTPStatus.NO_CONTENT
         else json.dumps(result, ensure_ascii=False).encode("utf-8"),
@@ -2006,7 +2006,7 @@ def delete_response(context: ServeContext, *, origin: str | None, comment_id: st
     }
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(body, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -2138,9 +2138,9 @@ def _seen_thread_id_of(path: str | None) -> str | None:
     """`/api/threads/{id}/seen` のパスからスレッドの ID を取り出す（`id` は `/` を含まない）。"""
     prefix = f"{THREADS_PATH}/"
     # 別のパス
-    if path is None or not path.startswith(prefix) or not path.endswith(SEEN_SUFFIX):
+    if path is None or not path.startswith(prefix) or not path.endswith(_SEEN_SUFFIX):
         return None
-    thread_id = unquote(path.removeprefix(prefix).removesuffix(SEEN_SUFFIX))
+    thread_id = unquote(path.removeprefix(prefix).removesuffix(_SEEN_SUFFIX))
     return thread_id if thread_id and "/" not in thread_id else None
 
 
@@ -2158,12 +2158,12 @@ def transcription_response(context: ServeContext, *, origin: str | None) -> Resp
         "reason": availability.reason,
         "detail": availability.detail,
         "presets": availability.presets,
-        "action": settings_or_error.get("action", DEFAULT_TRANSCRIPTION_ACTION),
+        "action": settings_or_error.get("action", _DEFAULT_TRANSCRIPTION_ACTION),
         "preset": settings_or_error.get("preset"),
     }
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
     )
 
@@ -2174,7 +2174,7 @@ def transcribe_response(
     """受けた音声を文字起こしのインターフェースへ引き渡し、作成した文字を返却する（ワークスペースを書き換えないので鍵を取らない）。"""
     media_type = (content_type or "").split(";")[0].strip().lower()
     # 音声でない（別のサイトのフォームから送信できる構造を受けない）
-    if not media_type.startswith(AUDIO_TYPE_PREFIX):
+    if not media_type.startswith(_AUDIO_TYPE_PREFIX):
         return problem_response(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "録音した音声で送ってください")
     # 別のサイトからの送信
     if not check_origin(origin, context.port, allowed_hosts=context.allowed_hosts):
@@ -2205,7 +2205,7 @@ def transcribe_response(
         return problem_response(HTTPStatus.GATEWAY_TIMEOUT, FAILED_DETAIL)
     return Response(
         status=HTTPStatus.OK,
-        content_type=JSON_TYPE,
+        content_type=_JSON_TYPE,
         body=json.dumps({"text": text}, ensure_ascii=False).encode("utf-8"),
     )
 

@@ -2,11 +2,41 @@ id: MOD-489-96
 title: プレビュー / table
 lead: shadcn/ui の Table。
 components:
-  - name: Table
-    title: shadcn/ui の Table
+  - name: TableRoot
+    title: 表
     kind: コンポーネント
     usecase: 共通
-    summary: shadcn/ui の Table
+    summary: shadcn/ui の Table の `table`
+    container: frontend/src/shared/components/ui/table.tsx
+  - name: TableHeader
+    title: 表の見出しの行グループ
+    kind: コンポーネント
+    usecase: 共通
+    summary: スクロールしても上端に留まる `thead`
+    container: frontend/src/shared/components/ui/table.tsx
+  - name: TableBody
+    title: 表の本体
+    kind: コンポーネント
+    usecase: 共通
+    summary: '`tbody`'
+    container: frontend/src/shared/components/ui/table.tsx
+  - name: TableRow
+    title: 表の行
+    kind: コンポーネント
+    usecase: 共通
+    summary: 下線とホバーの背景を持つ `tr`
+    container: frontend/src/shared/components/ui/table.tsx
+  - name: TableHead
+    title: 表の見出しのセル
+    kind: コンポーネント
+    usecase: 共通
+    summary: 折り返さない `th`
+    container: frontend/src/shared/components/ui/table.tsx
+  - name: TableCell
+    title: 表のセル
+    kind: コンポーネント
+    usecase: 共通
+    summary: 上揃えの `td`
     container: frontend/src/shared/components/ui/table.tsx
 notes:
   単体テスト: 同じフォルダの `table.test.tsx` に置く（knowledge の規約『フォルダ構成』）

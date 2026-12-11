@@ -52,13 +52,13 @@ AGENT_FLOWS_CONFIG = Path("agent-flows") / "project-index.yaml"
 RESERVED_MCP_NAMES = {"mindstella", "project-index"}
 
 # ワークスペースの ID の頭
-ID_PREFIX = "mindstella"
+_ID_PREFIX = "mindstella"
 
 # ワークスペースの ID に入れる、パスのハッシュの桁数
-HASH_DIGITS = 6
+_HASH_DIGITS = 6
 
 # フォルダ名のうち、tmux のセッションの名前に使用できないため `-` に置き換える文字
-UNSAFE_NAME_CHARS = ".:"
+_UNSAFE_NAME_CHARS = ".:"
 
 # 配信元の行の config（記録を配信元として配る設定）のファイル名
 SOURCE_CONFIG_FILE = "project-index.yaml"
@@ -67,17 +67,17 @@ SOURCE_CONFIG_FILE = "project-index.yaml"
 PLUGIN_MANIFEST = Path(".claude-plugin") / "plugin.json"
 
 # project-index の配信元の行の、外から参照できるかのキー（GET の応答）
-OUTSIDE_READ_KEY = "outsideRead"
+_OUTSIDE_READ_KEY = "outsideRead"
 
-# グローバルの設定のファイルの行の作業範囲の外部のキー（API の応答の OUTSIDE_READ_KEY は camelCase）
+# グローバルの設定のファイルの行の作業範囲の外部のキー（API の応答の _OUTSIDE_READ_KEY は camelCase）
 FILE_OUTSIDE_READ_KEY = "outside_read"
 
 
 # 設定の書き換え（PATCH /workspaces/{id}）の本文が持てるキー
-UPDATE_KEYS = ("settings", "flow", "mcp_config", "plugin_dirs")
+_UPDATE_KEYS = ("settings", "flow", "mcp_config", "plugin_dirs")
 
 # 追加の MCP の記録が無いときに、指定しなかった追加の MCP の値
-EMPTY_MCP_CONFIG: dict[str, Any] = {"mcpServers": {}}
+_EMPTY_MCP_CONFIG: dict[str, Any] = {"mcpServers": {}}
 
 class WorkspaceLocks:
     """ワークスペースごと・フォルダごとの依頼の順番の鍵。ワークスペースの管理とセッションの管理が 1 つを共有する。"""
@@ -103,10 +103,10 @@ def workspace_id_for(folder: Path) -> str:
     """`mindstella-{フォルダ名}-{ハッシュ}` を返却する。"""
     resolved = folder.resolve()
     name = resolved.name
-    for char in UNSAFE_NAME_CHARS:
+    for char in _UNSAFE_NAME_CHARS:
         name = name.replace(char, "-")
-    digest = hashlib.sha256(str(resolved).encode("utf-8")).hexdigest()[:HASH_DIGITS]
-    return f"{ID_PREFIX}-{name}-{digest}"
+    digest = hashlib.sha256(str(resolved).encode("utf-8")).hexdigest()[:_HASH_DIGITS]
+    return f"{_ID_PREFIX}-{name}-{digest}"
 
 
 def validate_options(mcp_config: dict[str, Any] | None, plugin_dirs: list[str]) -> LaunchOptions:
@@ -474,11 +474,11 @@ def update_workspace(workspace_id: str, request: dict[str, Any], ctx: Any) -> di
 
 def _check_update_request(request: dict[str, Any]) -> None:
     """書き換えの本文のキーと値の構造を確認する。"""
-    if not any(key in request for key in UPDATE_KEYS):
+    if not any(key in request for key in _UPDATE_KEYS):
         raise ApiError(
-            400, "body", f"{'・'.join(UPDATE_KEYS)} のどれか 1 つ以上を指定してください"
+            400, "body", f"{'・'.join(_UPDATE_KEYS)} のどれか 1 つ以上を指定してください"
         )
-    unknown = sorted(set(request) - set(UPDATE_KEYS))
+    unknown = sorted(set(request) - set(_UPDATE_KEYS))
     if unknown:
         raise ApiError(400, "body", f"知らないキーがあります: {', '.join(unknown)}")
     if "settings" in request:
@@ -512,7 +512,7 @@ def _stage_launch(
     if "mcp_config" not in request and "plugin_dirs" not in request:
         return [], None
     current = state.read_launch(ctx.state_root, workspace_id)
-    base = current or LaunchOptions(mcp_config=dict(EMPTY_MCP_CONFIG), plugin_dirs=[])
+    base = current or LaunchOptions(mcp_config=dict(_EMPTY_MCP_CONFIG), plugin_dirs=[])
     mcp_config = request.get("mcp_config", base.mcp_config)
     plugin_dirs = request.get("plugin_dirs", base.plugin_dirs)
     options = validate_options(mcp_config, plugin_dirs)
@@ -754,7 +754,7 @@ def workspace_folder(row: dict[str, Any]) -> Path:
 
 def is_closed(row: dict[str, Any]) -> bool:
     """配信元の行がクローズ済み（outside_read が偽）かを返却する。"""
-    return row.get(OUTSIDE_READ_KEY) is False
+    return row.get(_OUTSIDE_READ_KEY) is False
 
 
 def _parse_request(

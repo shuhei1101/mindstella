@@ -21,16 +21,16 @@ from errors import ApiError
 logger = logging.getLogger("mindstella.api")
 
 # problem+json の media type
-PROBLEM_MEDIA_TYPE = "application/problem+json"
+_PROBLEM_MEDIA_TYPE = "application/problem+json"
 
 # 端末の中とみなすホスト名
-LOCAL_HOSTS = ("127.0.0.1", "localhost")
+_LOCAL_HOSTS = ("127.0.0.1", "localhost")
 
 # DELETE の force を真とみなす値
-TRUE_VALUES = ("1", "true", "yes")
+_TRUE_VALUES = ("1", "true", "yes")
 
 # GET /workspaces の include_closed が受ける値と、その真偽
-INCLUDE_CLOSED_VALUES = {"true": True, "false": False}
+_INCLUDE_CLOSED_VALUES = {"true": True, "false": False}
 
 
 def build_routes(ctx: Any) -> list[Route]:
@@ -46,10 +46,10 @@ def build_routes(ctx: Any) -> list[Route]:
         """ワークスペースの一覧を返却する。"""
         raw = request.query_params.get("include_closed", "false")
         # true・false のどちらでもない: 要求の誤り
-        if raw not in INCLUDE_CLOSED_VALUES:
+        if raw not in _INCLUDE_CLOSED_VALUES:
             raise ApiError(400, "request", "include_closed は true か false にしてください")
         result = await run_in_threadpool(
-            workspaces.list_workspaces, INCLUDE_CLOSED_VALUES[raw], ctx
+            workspaces.list_workspaces, _INCLUDE_CLOSED_VALUES[raw], ctx
         )
         return JSONResponse(result)
 
@@ -78,7 +78,7 @@ def build_routes(ctx: Any) -> list[Route]:
 
     async def stop_session(request: Request) -> Response:
         """MindStella のセッションを止める。"""
-        force = request.query_params.get("force", "").lower() in TRUE_VALUES
+        force = request.query_params.get("force", "").lower() in _TRUE_VALUES
         status, result = await run_in_threadpool(
             sessions.stop_session,
             request.path_params["id"],
@@ -90,7 +90,7 @@ def build_routes(ctx: Any) -> list[Route]:
 
     async def restart_session(request: Request) -> Response:
         """MindStella のセッションを再起動する。"""
-        force = request.query_params.get("force", "").lower() in TRUE_VALUES
+        force = request.query_params.get("force", "").lower() in _TRUE_VALUES
         body = await _json_body(request, required=False)
         account = body.get("account")
         resume = body.get("resume")
@@ -212,7 +212,7 @@ def build_routes(ctx: Any) -> list[Route]:
 
 def check_host(request: Request, port: int) -> None:
     """Host が端末の中の値で、Origin があるときも同じ値かを確認する。"""
-    hosts = {f"{name}:{port}" for name in LOCAL_HOSTS}
+    hosts = {f"{name}:{port}" for name in _LOCAL_HOSTS}
     origins = {f"http://{host}" for host in hosts}
     host = request.headers.get("host")
     origin = request.headers.get("origin")
@@ -231,7 +231,7 @@ def problem_response(error: ApiError) -> JSONResponse:
         "stage": error.stage,
         **error.extra,
     }
-    return JSONResponse(content, status_code=error.status, media_type=PROBLEM_MEDIA_TYPE)
+    return JSONResponse(content, status_code=error.status, media_type=_PROBLEM_MEDIA_TYPE)
 
 
 async def _json_body(request: Request, *, required: bool) -> dict[str, Any]:

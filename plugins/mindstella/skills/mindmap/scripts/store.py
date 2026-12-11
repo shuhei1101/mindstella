@@ -61,7 +61,7 @@ SETTINGS_SCHEMA = "settings.schema.json"
 TEMP_SUFFIX = ".tmp"
 
 # 置き換え先が無いときの一時ファイルの権限（umask で削る前の値）
-DEFAULT_FILE_MODE = 0o666
+_DEFAULT_FILE_MODE = 0o666
 
 # 一番上など、キーのパスが空のときの表記
 WHOLE_PATH = "(全体)"
@@ -75,7 +75,7 @@ UPGRADE_HINT = (
 )
 
 # 前のバージョンの設定だけが持つキー（`field`・タグの語彙と、v0.14.0 で削除したキー）
-LEGACY_SETTING_KEYS = ("field", "tags", "goal", "phases", "playbooks", "targets", "target_label", "categories")
+_LEGACY_SETTING_KEYS = ("field", "tags", "goal", "phases", "playbooks", "targets", "target_label", "categories")
 
 # ワークスペースを最後に整えたときのプラグインのバージョンを持つファイルの名前（`records_root` の下。v0.6.0 より前は直下）
 VERSION_FILE = "mindstella-version.ini"
@@ -105,7 +105,7 @@ SOURCE_PATHS_BASE = ".."
 RELATED_TYPES = ("depends_on", "parent", "for", "see_also")
 
 # 種類 → 配信の設定の `documents` の行の `id`・`title` と、`lead`・`status` を持つか
-SOURCE_DOCUMENTS: dict[Kind, tuple[str, str, bool, bool]] = {
+_SOURCE_DOCUMENTS: dict[Kind, tuple[str, str, bool, bool]] = {
     "decision": ("decisions", "検討事項", True, True),
     "task": ("tasks", "タスク", False, True),
     "research": ("research", "調査", False, False),
@@ -131,13 +131,13 @@ _VALIDATION_CACHE: dict[tuple[str, str], tuple[str, tuple[Problem, ...]]] = {}
 OPTIONS_OPTIONAL_STATUSES = frozenset({"未整理", "対象外", "取り下げ"})
 
 # 同じ名前のタグの重なりの問題の理由
-DUPLICATE_TAG_DETAIL = "同じタグが既にある"
+_DUPLICATE_TAG_DETAIL = "同じタグが既にある"
 
 # 同じ外部の文書を指す資料の問題の理由（後ろに先の資料の ID を添える）
-DUPLICATE_EXTERNAL_DETAIL = "同じ外部の文書を指す資料が既にある"
+_DUPLICATE_EXTERNAL_DETAIL = "同じ外部の文書を指す資料が既にある"
 
 # 項目のタグの要素を指すキーのパス
-TAG_KEY_PATTERN = re.compile(r"items\[(\d+)\]\.tags\[(\d+)\]")
+_TAG_KEY_PATTERN = re.compile(r"items\[(\d+)\]\.tags\[(\d+)\]")
 
 # 今の日時（UTC のタイムゾーン付き ISO 8601）を返却する関数。テストで決めた日時を注入する
 type NowFn = Callable[[], str]
@@ -448,7 +448,7 @@ def _file_problems(file_name: str, value: Any) -> list[Problem]:
                     file=file_name,
                     id=item.get("id") if isinstance(item.get("id"), str) else None,
                     key=_format_path(tag_path),
-                    detail=DUPLICATE_TAG_DETAIL,
+                    detail=_DUPLICATE_TAG_DETAIL,
                 )
                 entries.append((_path_order(tag_path), problem))
     # 同じ外部の文書を指す資料の重なりは、スキーマでは見られないのでここで追加する
@@ -483,7 +483,7 @@ def _duplicate_external_hits(value: Any) -> list[tuple[int, Problem]]:
                         file=KINDS["doc"].file,
                         id=item_id,
                         key=_format_path(["items", index, "external"]),
-                        detail=f"{DUPLICATE_EXTERNAL_DETAIL}（{first[key]}）",
+                        detail=f"{_DUPLICATE_EXTERNAL_DETAIL}（{first[key]}）",
                     ),
                 )
             )
@@ -705,10 +705,10 @@ def is_legacy_problem(
         raw_settings = workspace.raw.get(SETTINGS_FILE)
         return isinstance(raw_settings, dict) and (
             "summary" not in raw_settings
-            or any(key in raw_settings for key in LEGACY_SETTING_KEYS)
+            or any(key in raw_settings for key in _LEGACY_SETTING_KEYS)
         )
     # 項目のタグ: 書き込む項目以外の文字列のタグ
-    tag_match = TAG_KEY_PATTERN.fullmatch(problem.key or "")
+    tag_match = _TAG_KEY_PATTERN.fullmatch(problem.key or "")
     if tag_match is not None and problem.id not in written_ids:
         items = _extract_items(workspace.raw.get(problem.file))
         item_index, tag_index = int(tag_match.group(1)), int(tag_match.group(2))
@@ -733,7 +733,7 @@ def is_legacy_problem(
 
 
 # v0.13.0 より前のバージョンで項目が持っていたキー（履歴のキーと参照のキー）
-LEGACY_ITEM_KEYS = frozenset(
+_LEGACY_ITEM_KEYS = frozenset(
     {
         "created",
         "updated",
@@ -754,7 +754,7 @@ def _has_legacy_item_form(item: dict[str, Any]) -> bool:
     related = item.get("related")
     body = item.get("body")
     return (
-        any(key in item for key in LEGACY_ITEM_KEYS)
+        any(key in item for key in _LEGACY_ITEM_KEYS)
         or (isinstance(related, list) and any(isinstance(entry, str) for entry in related))
         or (isinstance(body, str) and "/" not in body)
     )
@@ -782,7 +782,7 @@ def save_change(workspace: Workspace, change: Change) -> dict[str, str | None]:
     yaml_path = records / spec.file
     history_path = records / HISTORY_FILE
     changes_path = records / CHANGES_FILE
-    body_path = body_path_of(records, change.body.name) if change.body else None
+    body_path = _body_path_of(records, change.body.name) if change.body else None
     # 置き換える前の中身を記録する（無ければ None）
     previous_body = body_path.read_bytes() if body_path and body_path.is_file() else None
     previous_yaml = yaml_path.read_bytes() if yaml_path.is_file() else None
@@ -812,7 +812,7 @@ def save_change(workspace: Workspace, change: Change) -> dict[str, str | None]:
         raise write_failed(yaml_path, error) from error
     # 読み込んだ後にほかが種類の YAML を書き込んでいれば、何も置き換えない
     try:
-        require_unchanged(workspace, [spec.file])
+        _require_unchanged(workspace, [spec.file])
     except ConcurrentWriteError:
         _remove_files(temps)
         raise
@@ -900,7 +900,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
     records = records_root(workspace.root)
     bodies = {body.name: body for body in change.bodies}
     targets: list[tuple[Path, str]] = [
-        (body_path_of(records, body.name), body.text) for body in bodies.values()
+        (_body_path_of(records, body.name), body.text) for body in bodies.values()
     ]
     targets.extend(
         (records / KINDS[kind].file, dump_yaml({"items": change.items[kind]})) for kind in kinds
@@ -921,7 +921,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
     # 置き換える前の中身を記録する（無ければ None）
     previous = {path: path.read_bytes() if path.is_file() else None for path, _ in targets}
     # 削除する本文の中身も記録する（無ければ削除せずに飛ばす）
-    removed_paths = [body_path_of(records, name) for name in change.removed_bodies]
+    removed_paths = [_body_path_of(records, name) for name in change.removed_bodies]
     removed_previous = {path: path.read_bytes() for path in removed_paths if path.is_file()}
 
     # 一時ファイルを先に全て書き込む
@@ -936,7 +936,7 @@ def save_batch(workspace: Workspace, change: BatchChange) -> dict[str, str | Non
             raise write_failed(path, error) from error
     # 読み込んだ後にほかが種類の YAML を書き込んでいれば、何も置き換えない
     try:
-        require_unchanged(workspace, [KINDS[kind].file for kind in kinds])
+        _require_unchanged(workspace, [KINDS[kind].file for kind in kinds])
     except ConcurrentWriteError:
         _remove_files(temps)
         raise
@@ -993,12 +993,12 @@ def _written_name(records: Path, path: Path) -> str:
     return path.relative_to(records).as_posix()
 
 
-def body_path_of(records: Path, name: str) -> Path:
+def _body_path_of(records: Path, name: str) -> Path:
     """記録のフォルダと本文のパス（`body` の値）を結んだパスを返却する。"""
     return records / name
 
 
-def require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
+def _require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
     """種類の YAML の今の中身が読み込んだときと同じかを確認し、違えば ConcurrentWriteError を送信する。"""
     records = records_root(workspace.root)
     for file_name in file_names:
@@ -1016,7 +1016,7 @@ def build_source_config(workspace_id: str, summary: str) -> dict[str, Any]:
     """ワークスペースの ID と題名から、記録の配信の設定（`project-index.yaml`）の中身を組み立てる。"""
     documents: list[dict[str, Any]] = []
     for kind, spec in KINDS.items():
-        document_id, title, has_lead, has_status = SOURCE_DOCUMENTS[kind]
+        document_id, title, has_lead, has_status = _SOURCE_DOCUMENTS[kind]
         metadata: dict[str, str] = {"id": "id", "name": "title"}
         if has_lead:
             metadata["description"] = "lead"
@@ -1101,7 +1101,7 @@ def add_write_dates(root: Path) -> list[str]:
     # documents が並びでない: 書き込まない
     if not isinstance(rows, list):
         return []
-    kind_ids = {document_id for document_id, *_rest in SOURCE_DOCUMENTS.values()}
+    kind_ids = {document_id for document_id, *_rest in _SOURCE_DOCUMENTS.values()}
     changed = False
     for row in rows:
         # 種類の行で write_dates を持たない: false を追加する（持つ行は利用者の値として残す）
@@ -1220,14 +1220,14 @@ def _workspace_id(root: Path, settings: dict[str, Any]) -> str:
     return str(value) if value else workspace_id_for(root)
 
 
-RELEASE_SUFFIXES = (".md", ".html")
+_RELEASE_SUFFIXES = (".md", ".html")
 
 
 def read_body(workspace: Workspace, name: str) -> str | None:
     """項目の `body` が指す本文を読み込む。ファイルが無いか、パスが直下の `docs/` の外を指すときは None を返却する。"""
     records = records_root(workspace.root)
     body_dir = body_root(workspace.root).resolve()
-    path = body_path_of(records, name).resolve()
+    path = _body_path_of(records, name).resolve()
     # 直下の docs/ の外を指す名前は読み込まない
     if not path.is_relative_to(body_dir):
         return None
@@ -1368,11 +1368,6 @@ def write_temp(target: Path, text: str) -> Path:
     return _write_temp(target, text)
 
 
-def loses_content_on_rewrite(workspace: Workspace, kind: Kind) -> bool:
-    """その種類のファイルが、項目の並びで書き戻すと中身を失う構造かを返却する。"""
-    return _loses_content_on_rewrite(workspace, kind)
-
-
 def _write_temp(target: Path, text: str) -> Path:
     """置き換え先と同じフォルダに一時ファイルを書き込み、置き換え先の権限に統一してそのパスを返却する。"""
     fd, name = tempfile.mkstemp(dir=target.parent, suffix=TEMP_SUFFIX)
@@ -1386,7 +1381,7 @@ def _write_temp(target: Path, text: str) -> Path:
             shutil.copymode(target, temp)
         else:
             # 置き換え先が無い: 通常のファイルと同じ権限（0o666 から umask を引いたもの）にする
-            temp.chmod(DEFAULT_FILE_MODE & ~_current_umask())
+            temp.chmod(_DEFAULT_FILE_MODE & ~_current_umask())
     except OSError:
         # 書き込めなかった一時ファイルは残さない
         _remove_files([temp])

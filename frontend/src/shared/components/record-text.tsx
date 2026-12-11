@@ -9,7 +9,7 @@ import type { TermTipEntry } from "@/shared/core/term-tips";
 import { isTouchInput } from "@/shared/lib/pointer-input";
 
 /** `link` は押せない場所、`marker` は押す要素の中（カード・行・検索の結果） */
-export type RecordTextMode = "link" | "marker";
+type RecordTextMode = "link" | "marker";
 
 export type RecordTextProps = {
   text: string;
