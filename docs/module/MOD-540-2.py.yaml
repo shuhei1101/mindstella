@@ -36,13 +36,13 @@ data_models:
     description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
     properties:
       - name: added
-        type: list[tuple[Kind, dict[str, Any]]]
+        type: list[tuple[Kind, Item]]
         description: 追加した項目（種類の順・項目の並びの順）
       - name: changed
-        type: 'list[tuple[Kind, dict[str, Any], dict[str, Any], str | None, str | None]]'
+        type: 'list[tuple[Kind, Item, Item, str | None, str | None]]'
         description: 変えた項目（種類・前の項目・今の項目・前の本文・今の本文）
       - name: removed
-        type: list[tuple[Kind, dict[str, Any]]]
+        type: list[tuple[Kind, Item]]
         description: 削除した項目（種類・前の項目）
 enums:
   - name: Writer
@@ -437,7 +437,7 @@ functions:
         passing: positional
         description: 状態のフォルダ
       - name: alive
-        type: Callable[[dict[str, Any]], bool]
+        type: Callable[[dict[str, object]], bool]
         required: false
         default: session_alive
         passing: injected
@@ -465,7 +465,7 @@ functions:
     summary: '`session.json` の `pane` が tmux で引け、`pid` のプロセスの起動時刻が `pid_started_at` と同じかを返す'
     args:
       - name: session
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`session.json` の中身'

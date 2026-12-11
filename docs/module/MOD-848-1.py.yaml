@@ -1,5 +1,5 @@
 title: サーバー / 記録の型 / record_types.py
-lead: 記録の項目（種類ごとの YAML の `items` の 1 件）と設定（`config.yaml`）を、スキーマ（`schemas/*.schema.json`）と同じキーの `TypedDict` で表す。ファイルを読み書きせず、型だけを持つ。
+lead: 記録の項目（種類ごとの YAML の `items` の 1 件）・設定（`config.yaml`）・スレッド（`threads.yaml`）・保存待ちの編集（`edits.yaml`）を、スキーマ（`schemas/*.schema.json`）と同じキーの `TypedDict` で表す。ファイルを読み書きせず、型だけを持つ。
 visibility: internal
 test_files: []
 directory: |-
@@ -507,6 +507,188 @@ data_models:
       - name: presets
         type: NotRequired[list[Preset]]
         description: プリセット
+  - name: LocationRecord
+    title: 指した箇所の記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの `loc`（本文か値の中の選んだ文字）
+    description: '`TypedDict`。'
+    properties:
+      - name: kind
+        type: Literal["body", "value"]
+        description: 本文か値か
+      - name: key
+        type: NotRequired[str]
+        description: 値のキーのパス（`kind` が `value` のとき）
+      - name: quote
+        type: str
+        description: 選んだ文字
+      - name: prefix
+        type: str
+        description: 選んだ文字の前の文字
+      - name: suffix
+        type: str
+        description: 選んだ文字の後ろの文字
+  - name: PublishedValuesRecord
+    title: 公開した値の記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの `published_values`（公開した時点の要約・タグ）
+    description: '`TypedDict`。'
+    properties:
+      - name: summary
+        type: str | None
+        description: 要約
+      - name: tags
+        type: list[str]
+        description: タグ
+  - name: ThreadPostRecord
+    title: スレッドの書き込みの記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの `posts[]` の 1 件
+    description: '`TypedDict`。'
+    properties:
+      - name: id
+        type: str
+        description: 書き込みの ID
+      - name: author
+        type: Literal["user", "ai"]
+        description: 書き込んだ人
+      - name: body
+        type: str
+        description: 本文
+      - name: created
+        type: str
+        description: 書き込んだ日時
+      - name: read
+        type: bool
+        description: AI が既読か
+      - name: seen
+        type: bool
+        description: 利用者が既読か
+      - name: taken
+        type: NotRequired[str | None]
+        description: 取り込んだ日時
+      - name: comment
+        type: NotRequired[str]
+        description: 元のコメントの ID
+      - name: published
+        type: NotRequired[bool]
+        description: 公開したか
+  - name: ThreadEventRecord
+    title: スレッドの出来事の記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: スレッドの `events[]` の 1 件（閉じた・開き直した）
+    description: '`TypedDict`。'
+    properties:
+      - name: kind
+        type: Literal["closed", "reopened"]
+        description: 出来事の種類
+      - name: author
+        type: Literal["user", "ai"]
+        description: 操作した人
+      - name: reason
+        type: str | None
+        description: 理由
+      - name: created
+        type: str
+        description: 日時
+      - name: published
+        type: NotRequired[bool]
+        description: 公開したか
+  - name: ThreadRecord
+    title: スレッドの記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`threads.yaml` の `items[]` の 1 件'
+    description: '`TypedDict`。'
+    properties:
+      - name: id
+        type: str
+        description: スレッドの ID
+      - name: status
+        type: Literal["open", "closed"]
+        description: 状態
+      - name: tags
+        type: list[str]
+        description: タグ
+      - name: summary
+        type: str | None
+        description: 要約
+      - name: target
+        type: NotRequired[str]
+        description: 対象の項目の ID
+      - name: loc
+        type: NotRequired[LocationRecord]
+        description: 指した箇所
+      - name: published
+        type: NotRequired[bool]
+        description: 公開したか
+      - name: published_values
+        type: NotRequired[PublishedValuesRecord]
+        description: 公開した値
+      - name: posts
+        type: list[ThreadPostRecord]
+        description: 書き込み
+      - name: events
+        type: list[ThreadEventRecord]
+        description: 出来事
+  - name: EditRecord
+    title: 保存待ちの編集の記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`edits.yaml` の `items[]` の 1 件'
+    description: '`TypedDict`。`value`・`before` は編集の種類ごとに値の型が異なり、スキーマも型を定めないため `object` にする。'
+    properties:
+      - name: id
+        type: str
+        description: 編集の ID
+      - name: target
+        type: str
+        description: 対象の項目の ID
+      - name: op
+        type: Literal["set", "option-add", "option-edit", "option-remove", "adopt", "item-add", "item-remove", "setting"]
+        description: 編集の種類
+      - name: key
+        type: NotRequired[str | None]
+        description: 書き換えるキー
+      - name: value
+        type: NotRequired[object]
+        description: 書き換えた後の値
+      - name: before
+        type: NotRequired[object]
+        description: 書き換える前の値
+      - name: base
+        type: NotRequired[str | None]
+        description: 編集を始めたときの値の要約
+      - name: created
+        type: str
+        description: 作った日時
+  - name: EditsFileRecord
+    title: 保存待ちの編集のファイルの記録
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: DTO
+    summary: '`edits.yaml` の値'
+    description: '`TypedDict`。'
+    properties:
+      - name: seq
+        type: int
+        description: 最後に振った編集の連番
+      - name: new_seq
+        type: int
+        description: 最後に振った新規の項目の連番
+      - name: items
+        type: list[EditRecord]
+        description: 保存待ちの編集
 notes:
   スキーマとのずれの確認: |-
     各 `TypedDict` のキーと、`NotRequired` でないキーの組は、スキーマの `properties` と `required` に一致させる。
@@ -518,5 +700,6 @@ notes:
     | 項目・設定の `TypedDict` | `store.py` の `Workspace`・`ItemRef`、`history.py` の `TypedDict` | 別に新規作成する | 既存は読み込んだ結果・変更履歴の型で、項目と設定のキーを表す型は無い |
     | `ExternalSource` | `external_docs.py` の `ExternalRef` | 別に新規作成する | `ExternalRef` は値を確認した後の内部の DTO（dataclass）で、YAML のままの辞書を表す `ExternalSource` と入力・出力が違う |
     | `PresetFilter` | `presets.py` の `validate_preset_filter` | 別に新規作成する | `validate_preset_filter` は式を確認する処理で、型を持たない。確認した後の式の型として使用する |
+    | `ThreadRecord`・`EditRecord`・`LocationRecord` などスレッドと保存待ちの編集の記録 | `threads.py` の `Thread`・`Post`・`ThreadEvent`・`PublishedValues`、`edits.py` の `PendingEdit`・`EditFile`、`locations.py` の `Location` | 別に新規作成する | 既存は値を確認した後の dataclass で、YAML の辞書のまま扱う型と入力・出力が異なる。名前が重ならないよう末尾に `Record` を付ける |
     | 配置先 | `kinds.py`（種類の定義）・`store.py` | 別に新規作成する | `kinds.py` は種類とファイル名の対応だけを持ち、`store.py` は読み書きを持つ。型だけのモジュールにすると、どのモジュールからも循環せずに import できる |
 id: MOD-848-1

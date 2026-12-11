@@ -142,11 +142,11 @@ data_models:
         default: None
         description: 一緒に書く `config.yaml` の新しい中身。変えないときは `None`（まとめて保存が使う）
       - name: threads
-        type: list[dict[str, object]] | None
+        type: list[ThreadRecord] | None
         default: None
         description: 一緒に書く `threads.yaml` の `items`。変えないときは `None`（タグを付け替えたとき）
       - name: edits
-        type: dict[str, object] | None
+        type: EditsFileRecord | None
         default: None
         description: 最後に書く `edits.yaml` の新しい中身。変えないときは `None`（まとめて保存が編集を空にする）
       - name: local_rule
@@ -299,8 +299,8 @@ functions:
       2. `records_root(root)` の下の設定と `KINDS` の順の種類ごとの YAML を読み、読んだ値をそのまま `raw` に、バイト列の要約を `digests` に入れる（読む。`_read_yaml`）
          - 種類のファイルが無い場合、`{"items": []}` を入れ、`digests` に `MISSING_DIGEST` を入れる
          - YAML として読めない場合（設定も含む）、`kind: schema`・`key: (全体)` の問題を `load_problems` に追加し、`raw` にも `digests` にも入れない
-      3. `settings` は設定の値が辞書のときだけその値、それ以外は空にする
-      4. `items` は、値が辞書で `items` が配列のときだけその要素のうち辞書のものを取り出し、それ以外は空にする（構造の誤りは検証が `raw` から拾う）
+      3. `settings` は設定の値が辞書のときだけその値（`as_settings`）、それ以外は空にする
+      4. `items` は、値が辞書で `items` が配列のときだけその要素のうち辞書のものを取り出して項目にし（`as_item`）、それ以外は空にする（構造の誤りは検証が `raw` から拾う）
       5. `Workspace` を返す（`root` は直下のフォルダのまま）
     exceptions:
       - name: WorkspaceNotFoundError
@@ -1688,10 +1688,84 @@ functions:
         expected: 空の並びを返し、`project-index.yaml` の中身が呼ぶ前と同じ
     callers:
       - MOD-489-179#functions[migrate]
+  - name: as_item
+    title: 辞書の項目への絞り込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 辞書を項目の型として扱う
+    description: 読み込んだ記録・入力を当てはめた辞書を `Item` にする。キーと値は確認せず、書き込む前のスキーマの検証が確認する。
+    args:
+      - name: value
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: 項目にする辞書
+    returns:
+      type: Item
+      description: 同じ辞書
+    process: 1. `typing.cast(Item, value)` を返却する
+    unit_tests:
+      - name: test_as_item
+        case: 正常
+        summary: 同じ辞書を返却する
+        condition: '`{"id": "D-1", "title": "質問", "status": "未決定"}`'
+        mock: なし
+        expected: 指定した辞書と同じオブジェクト（`is`）
+  - name: as_option
+    title: 辞書の案への絞り込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 辞書を検討事項の案の型として扱う
+    description: 入力を当てはめた辞書を `DecisionOption` にする。キーと値は確認せず、書き込む前のスキーマの検証が確認する。
+    args:
+      - name: value
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: 案にする辞書
+    returns:
+      type: DecisionOption
+      description: 同じ辞書
+    process: 1. `typing.cast(DecisionOption, value)` を返却する
+    unit_tests:
+      - name: test_as_option
+        case: 正常
+        summary: 同じ辞書を返却する
+        condition: '`{"key": "A", "content": "案"}`'
+        mock: なし
+        expected: 指定した辞書と同じオブジェクト（`is`）
+  - name: as_settings
+    title: 辞書の設定への絞り込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 辞書を設定の型として扱う
+    description: 読み込んだ `config.yaml`・入力を当てはめた辞書を `Settings` にする。キーと値は確認せず、設定のスキーマの検証が確認する。
+    args:
+      - name: value
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: 設定にする辞書
+    returns:
+      type: Settings
+      description: 同じ辞書
+    process: 1. `typing.cast(Settings, value)` を返却する
+    unit_tests:
+      - name: test_as_settings
+        case: 正常
+        summary: 同じ辞書を返却する
+        condition: '`{"title": "題名"}`'
+        mock: なし
+        expected: 指定した辞書と同じオブジェクト（`is`）
 visibility: internal
 lead: ワークスペースの記録の読み込みと、スキーマと参照の検証。
 notes:
   記録の型: |-
-    項目と設定はモジュール構成『[記録の型](id:MOD-848-1)』の `Item`・`Settings` で受け、YAML として取得したままの値は `object` で受ける。
-    `object` から `Item`・`Settings` への絞り込みは、`load_workspace`・`read_kind_items`・`check_settings` が辞書かを確認した後に `typing.cast` で行う（キーと値はスキーマの検証が確認する）。ほかの関数は `cast` しない。
-    スレッド・保存待ちの編集は、記録の型を持たないため `dict[str, object]` で受ける。
+    項目・設定・スレッド・保存待ちの編集はモジュール構成『[記録の型](id:MOD-848-1)』の `Item`・`Settings`・`ThreadRecord`・`EditsFileRecord` で受け、YAML として取得したままの値は `object` で受ける。
+    辞書から記録の型への絞り込みは `as_item`・`as_option`・`as_settings` だけが `typing.cast` で行い（キーと値はスキーマの検証が確認する）、ほかのモジュール・関数は `cast` せずにこの 3 つを呼ぶ。

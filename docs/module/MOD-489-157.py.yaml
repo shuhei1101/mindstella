@@ -27,7 +27,7 @@ data_models:
         type: str
         description: 書き換えた日時（その書き換えの `updated` と同じ）
       - name: before
-        type: dict[str, Any]
+        type: dict[str, object]
         description: 変わったキー → 書き換える前の値。前に無かったキーは `None`
       - name: body_diff
         type: list[BodyDiffHunk]
@@ -271,7 +271,7 @@ functions:
     summary: 設定の `history_limit` を返す。無ければ `DEFAULT_HISTORY_LIMIT`
     args:
       - name: settings
-        type: dict[str, Any]
+        type: Settings
         required: true
         passing: positional
         description: '`config.yaml` の中身'
@@ -359,12 +359,12 @@ functions:
     summary: 書き換える前と後の項目と本文を比べ、変わったものがあれば 1 回分を作る
     args:
       - name: before_item
-        type: dict[str, Any]
+        type: Item
         required: true
         passing: positional
         description: 書き換える前の項目
       - name: after_item
-        type: dict[str, Any]
+        type: Item
         required: true
         passing: positional
         description: 書き換えた後の項目
@@ -435,7 +435,7 @@ functions:
     summary: 項目の `history` の先頭に 1 回分を追加し、保持する回数を超えた古いものを削除して、削除した回の最大の `seq` を `history_dropped_seq` に残した新しい項目を返す
     args:
       - name: item
-        type: dict[str, Any]
+        type: ItemHistory
         required: true
         passing: positional
         description: 書き換えた後の項目の履歴の行（`ItemHistory`）
@@ -455,7 +455,7 @@ functions:
         passing: keyword
         description: '前回参照した時点（`load_changes` が入れた `read_seq`。『前回参照した時点』の値で、無ければ `changes.yaml` の前のバージョンの値。どちらも無ければ `None`）'
     returns:
-      type: dict[str, Any]
+      type: ItemHistory
       description: 新しい履歴の行。`limit` が 0 なら `history` のキーを持たない
     process: |-
       1. `limit` が 0 の場合、`history`・`history_dropped_seq` を除いた行を返す
@@ -603,7 +603,7 @@ functions:
         passing: positional
         description: 今の記録
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{added: [{id, title}], changed: [{id, title, keys}], removed: [{id, kind, title}]}`'
     process: |-
       1. `added`・`changed` の ID ごとに項目を引く（`find_item`）
@@ -655,7 +655,7 @@ functions:
     summary: 項目の `history` から、読んだ時点より後に変わったキーの読んだ時点の値と、今の本文を読んだ時点の本文へ戻す差分を組み立てる
     args:
       - name: item
-        type: dict[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 今の項目の履歴の行（`ItemHistory`）。読んだ時点の値は項目と比べるため、呼ぶ側は項目と行を合わせた辞書を渡す
@@ -670,7 +670,7 @@ functions:
         passing: positional
         description: AI が最後に読んだ時点
     returns:
-      type: tuple[dict[str, Any], list[BodyDiffHunk] | None]
+      type: tuple[dict[str, object], list[BodyDiffHunk] | None]
       description: 変わったキー → 読んだ時点の値（今と同じ値のキーは除く）と、本文の差分（本文が変わっていなければ `None`）
     process: |-
       1. `history` のうち `seq` が `read_seq` より大きい回を取り出す（新しい順）
@@ -708,7 +708,7 @@ functions:
         passing: positional
         description: 今の記録
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{had_read_point, read_seq, until_seq, added, changed, removed}`（インターフェース定義『前回読んだ時点からの変更』のレスポンス）'
     process: |-
       1. `read_seq` が無ければ `{had_read_point: False, read_seq: None, until_seq: last_seq, added: [], changed: [], removed: []}` を返す
@@ -849,7 +849,7 @@ functions:
     summary: 項目に `history.yaml` のその ID の行のキーを追加した新しい項目を返す（『記録の取得』と、項目の履歴を読む処理が使う）
     args:
       - name: item
-        type: dict[str, Any]
+        type: Item
         required: true
         passing: positional
         description: 種類の YAML の項目
@@ -859,7 +859,7 @@ functions:
         passing: positional
         description: '`load_item_history` の戻り値'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: 行のキーを追加した項目。行が無ければ項目のまま
     process: 1. その ID の行があれば、項目のキーの後ろに行のキーを追加した新しい辞書を返す
     unit_tests:

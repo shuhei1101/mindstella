@@ -43,7 +43,7 @@ data_models:
         summary: 資料の行の `external` から作る（`@classmethod`）。`external` を持たない行は `None`
         args:
           - name: item
-            type: dict[str, Any]
+            type: DocItem
             required: true
             passing: positional
             description: '`docs.yaml` の行'
@@ -105,7 +105,7 @@ data_models:
         kind: メソッド
         summary: '`status`・`missing`・`body`・`marked_body`・`uncommittable` の辞書を返却する（`external_docs.{ID}` の値）'
         returns:
-          type: dict[str, Any]
+          type: dict[str, object]
           description: 記録の取得の `external_docs.{ID}`
         unit_tests:
           - name: test_external_result_to_record
@@ -417,7 +417,7 @@ functions:
     summary: 資料の並びの外部の資料ごとに、保持した結果か `fetch_external` の結果を集め、記録の取得の `external_docs` と、応答を保持してよいか（`unreachable` を含まないか）を返却する（インターフェース定義『記録の取得』の制約「外部の資料の本文」「外部の資料の取得の結果の保持」）
     args:
       - name: items
-        type: list[dict[str, Any]]
+        type: Sequence[DocItem]
         required: true
         passing: positional
         description: '`docs.yaml` の行'
@@ -443,7 +443,7 @@ functions:
         passing: injected
         description: 外部の資料を取得する関数
     returns:
-      type: tuple[dict[str, dict[str, Any]], bool]
+      type: tuple[dict[str, dict[str, object]], bool]
       description: 資料の ID → `ExternalResult.to_record()` と、`unreachable` を 1 件も含まないか
     process: |-
       1. `external` を持つ行ごとに順に
@@ -526,7 +526,7 @@ functions:
         passing: keyword
         description: ワークスペースのフォルダ
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`source`・`ref`・`path`・`doc_id`・`version`・`body`・`uncommittable`・`error`'
     unit_tests:
       - name: test_external_target
@@ -544,7 +544,7 @@ functions:
     summary: インターフェース定義『ワークスペースの点検』の制約「外部の資料」の問題と警告を返却する。保持した結果は使用しない
     args:
       - name: items
-        type: list[dict[str, Any]]
+        type: Sequence[DocItem]
         required: true
         passing: positional
         description: '`docs.yaml` の行'
@@ -624,7 +624,7 @@ functions:
         passing: injected
         description: 外部の資料を取得する関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`id`・`registered`・`doc_id`・`committable`・`uncommittable`'
     process: |-
       1. ワークスペースを確認する（『読み込みと書き込みと検証』の `require_workspace`）
@@ -713,7 +713,7 @@ functions:
         passing: keyword
         description: 資料の ID
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`id`・`unfavorited`'
     process: |-
       1. 記録を読み込み、資料を探す（『読み込みと書き込みと検証』の `load_workspace`・`find_item`）

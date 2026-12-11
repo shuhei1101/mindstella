@@ -262,7 +262,7 @@ functions:
         passing: keyword
         description: 画面が読み込む mdmark の ref（『記録の取得』の `mdmark_ref`）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`settings`・`decisions` など種類ごと（ファイル名から `.yaml` を落としたキー）・`bodies`・`marked_bodies`・`changes`・`derived`・`built_at`・`settings_problem`・`mdmark_ref`・`favorites`'
     process: |-
       1. 種類ごとの `items` をファイル名から `.yaml` を落としたキーで入れる（項目の `history` もそのまま入る）
@@ -371,7 +371,7 @@ functions:
         passing: positional
         description: 検証済みのワークスペース
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{ready}`（前提が全て決着した未決定の検討事項の ID）'
     process: |-
       1. 着手できる検討事項を並べて `ready` にする（`list_ready`）
@@ -605,7 +605,7 @@ functions:
         name: data
         passing: positional
         required: true
-        type: dict[str, Any]
+        type: dict[str, object]
       - default: PREVIEW_DIR
         description: プレビューのフォルダ
         name: preview_dir
@@ -772,7 +772,7 @@ functions:
         passing: positional
         description: 配信しているワークスペースのフォルダ
       - name: last_settings
-        type: dict[str, Any] | None
+        type: Settings | None
         required: false
         default: None
         passing: keyword
@@ -790,7 +790,7 @@ functions:
         passing: injected
         description: 設定の mdmark のバージョンを ref にする関数（mdmark_ref.py）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`collect_preview_data` の辞書。`config.yaml` が合わないときは `settings` が `last_settings` で、`settings_problem` に合わない箇所の行'
     process: |-
       1. ワークスペースを読み、検証する（`load_workspace`、`validate_workspace`）
@@ -920,5 +920,5 @@ function_types:
       description: 本文
 visibility: internal
 notes:
-  項目のファイルのパス: '関数 `add_file_paths(data: dict[str, Any], root: Path) -> None`（公開）を加える。`collect_preview_data` の結果の種類ごとの項目に `file_path` を入れる（引数の `data` を書き換える）。本文を持つ項目は `os.path.normpath(root / ".mindstella" / body)`、持たない項目は `root / ".mindstella" / {種類のファイル}`（`KINDS` の `file`）。`root` は resolve しない（インターフェース定義『記録の取得』の `file_path`。#825）。`collect_preview_data` からは呼ばないため、配る書き出しの記録は `file_path` を持たない。単体テスト `test_add_file_paths`（本文 `../docs/A-1.mark.md` の資料と本文の無い検討事項。`/w/docs/A-1.mark.md` / `/w/.mindstella/decisions.yaml`）を追加する'
+  項目のファイルのパス: '関数 `add_file_paths(data: dict[str, object], root: Path) -> None`（公開）を加える。`collect_preview_data` の結果の種類ごとの項目に `file_path` を入れる（引数の `data` を書き換える）。本文を持つ項目は `os.path.normpath(root / ".mindstella" / body)`、持たない項目は `root / ".mindstella" / {種類のファイル}`（`KINDS` の `file`）。`root` は resolve しない（インターフェース定義『記録の取得』の `file_path`。#825）。`collect_preview_data` からは呼ばないため、配る書き出しの記録は `file_path` を持たない。単体テスト `test_add_file_paths`（本文 `../docs/A-1.mark.md` の資料と本文の無い検討事項。`/w/docs/A-1.mark.md` / `/w/.mindstella/decisions.yaml`）を追加する'
   取り込み先の本文: '関数 `collect_include_texts(root: Path, bodies: dict[str, str]) -> dict[str, str]`（公開）を加え、`export_preview` が `data["include_texts"]` に入れる。`bodies` のうち Markdown の本文ごとに、本文のファイルのワークスペースの直下からのパス（`.mindstella/{body}` を正規化。外部なら飛ばす）を起点に、`include_marker_paths`（『checker.py』）のパスをその文書のフォルダから直下からのパスへ解決し、`text_serve` の `resolve_text`・`read_text` で `ok` のものだけを入れる。取り込み先が Markdown（`.md`・`.markdown`）ならその本文のマーカーも同じくたどり、たどったパスは 2 回参照しない。ワークスペースの外部と `TEXT_DIRS` の外部は入れない（『includes』の `loadIncludes` と同じ規則。#830）。単体テスト `test_collect_include_texts`（資料が `../files/prompt.txt`・`parts/a.mark.md` を取り込み、`docs/parts/a.mark.md` が `../../files/prompt.txt` と自分自身を取り込む。`files/prompt.txt`・`docs/parts/a.mark.md` の 2 件）と `test_collect_include_texts_when_unavailable`（取り込み先が無い・`../../outside.txt`・`.mindstella/decisions.yaml`。空）を追加し、`test_export_preview` の期待値に記録の `include_texts` を加える'

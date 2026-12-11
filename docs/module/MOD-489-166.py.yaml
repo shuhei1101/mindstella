@@ -17,7 +17,7 @@ data_models:
     summary: 書き込む前にメモリの上で当てた設定。`@dataclass(frozen=True, slots=True, kw_only=True)`。`update_settings` とまとめて保存（モジュール構成『保存待ちの編集』）が使う
     properties:
       - name: settings
-        type: dict[str, Any]
+        type: Settings
         description: 当てた後の設定
       - name: changed
         type: list[str]
@@ -51,7 +51,7 @@ functions:
     summary: '`settings` のキーを、書き換える前に確かめる'
     args:
       - name: settings
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`settings`'
@@ -105,22 +105,23 @@ functions:
     summary: 今の設定に渡したキーを当て、置き換えた設定と変わったキーを返す
     args:
       - name: current
-        type: dict[str, Any]
+        type: Settings
         required: true
         passing: positional
         description: 今の `config.yaml` の中身
       - name: settings
-        type: dict[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 確かめた `settings`
     returns:
-      type: tuple[dict[str, Any], list[str]]
+      type: tuple[Settings, list[str]]
       description: 置き換えた設定（新しい辞書）と、値が変わった・消えたキーの名前（`settings` の並び）
     process: |-
       1. `current` をコピー、キーの並びを保つ
       2. `settings` のキーごとに、値が `None` ならキーを削除し、それ以外は値ごと置き換える（無いキーは末尾に追加する）。`mdmark` だけは今の `mdmark` に渡した `version`・`map` を当て（`map` は丸ごと置き換える）、渡さなかった方を残す
       3. 前と値が違うキーだけを変わったキーに入れる
+      4. 当てはめた辞書を設定にして返却する（『読み込みと書き込みと検証』の `as_settings`）
     unit_tests:
       - name: test_merge_settings
         case: 正常
@@ -154,7 +155,7 @@ functions:
         passing: positional
         description: 書き込む前のワークスペース
       - name: settings
-        type: dict[str, Any]
+        type: Settings
         required: true
         passing: positional
         description: 書き換えた後の `config.yaml` の中身
@@ -215,12 +216,12 @@ functions:
         passing: positional
         description: ワークスペースのフォルダ（絶対パス）
       - name: settings
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`settings`'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{changed, files}`'
     process: |-
       1. ワークスペースを読む（`load_workspace`）
@@ -276,12 +277,12 @@ functions:
         passing: positional
         description: 配っているワークスペース
       - name: body
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文（JSON のオブジェクト）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{display}`（書いた後の `config.yaml` の `display`）'
     process: |-
       1. 本文を確かめる
@@ -339,7 +340,7 @@ functions:
         passing: positional
         description: 当てる前のワークスペース
       - name: settings
-        type: dict[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 置き換える設定のキーと値

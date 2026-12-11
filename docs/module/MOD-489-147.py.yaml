@@ -112,7 +112,7 @@ data_models:
         type: str | None
         description: 向けた項目のタイトル。紐づかないか消えていれば `None`
       - name: loc
-        type: dict[str, Any] | None
+        type: LocationRecord | None
         description: 箇所（`location_to_dict`）
       - name: body
         type: str | None
@@ -306,7 +306,7 @@ functions:
         passing: positional
         description: ワークスペース（項目のタイトルを引く）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{items: [ReviewCommentView の asdict], drafts: [{target, loc, thread, body}]}`'
     process: |-
       1. コメントと下書きを読む（`load_comments`、`load_drafts`）
@@ -339,7 +339,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: data
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト（`target`・`loc`・`thread`・`body`・`id`・`created`・`choice`）
@@ -350,7 +350,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
       - name: external_body
-        type: Callable[[dict[str, Any]], str | None] | None
+        type: Callable[[Item], str | None] | None
         required: false
         default: None
         passing: keyword
@@ -488,7 +488,7 @@ functions:
         passing: positional
         description: コメントの ID
       - name: data
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト（`body`・`loc`・`choice`）
@@ -605,7 +605,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: data
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト（`target`・`loc`・`thread`・`body`）
@@ -679,7 +679,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: data
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト（`ids`）
@@ -690,7 +690,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
       - name: external_body
-        type: Callable[[dict[str, Any]], str | None] | None
+        type: Callable[[Item], str | None] | None
         required: false
         default: None
         passing: keyword
@@ -830,7 +830,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: data
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト（`body`・`target`・`loc`・`thread`）
@@ -841,7 +841,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
       - name: external_body
-        type: Callable[[dict[str, Any]], str | None] | None
+        type: Callable[[Item], str | None] | None
         required: false
         default: None
         passing: keyword
@@ -906,7 +906,7 @@ functions:
     summary: 溜める要求の `target`・`loc`・`thread`・`body`・`id`・`created`・`choice` の形式を確かめる
     args:
       - name: data
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト
@@ -954,7 +954,7 @@ functions:
         passing: positional
         description: 書くファイル
       - name: data
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 書く中身（`None` のキーは呼ぶ側が落とす）
