@@ -225,6 +225,11 @@ docs:
   - page: docs/scenario/SC-489-19.yaml
     change: メモの種類の名前を複数形にする
     status: todo
+  - page: docs/module/MOD-695-3.tsx.yaml
+    change: カードの既定の並びを全ての種類を持つ表にし、一覧の画面が種類の名前で分けずに参照できるようにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:01:16.421939+00:00'
 scope_out:
   - item: Python の型検査の導入と記録を TypedDict で扱う修正
     reason: 要望に含まれない（同じ点検で起票した別の事象）

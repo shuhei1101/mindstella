@@ -38,6 +38,12 @@ data_models:
       - name: text_key
         type: '"meaning" | "description"'
         description: ツールチップに出す説明のキー
+      - name: include_withdrawn
+        type: boolean
+        description: 取り下げた項目も照合するか（用語だけが真）
+      - name: direct_link
+        type: boolean
+        description: 一致した項目がこの種類の 1 件だけのとき、ツールチップを経ずにマーカーから項目へ移るか（用語だけが真）。ほかの種類にも一致したマーカーは、ツールチップの中のリンクで移る先を選ぶ
       - name: priority
         type: number
         description: 同じ単語に複数の種類が該当したときの順（小さいほど先。ツールチップのまとまりの並びも同じ）
@@ -165,7 +171,7 @@ constants:
     title: 種類ごとの入力
     container: frontend/src/shared/core/kinds.ts
     usecase: 項目を編集する
-    summary: '`Record<Kind, {edit: {key, input}[]; add: string[]}>`（`satisfies` で確認する）。詳細の編集で並べるキーと入力の型、追加で並べるキー。今の『detail-editor』の `EDITABLE_KEYS`・`ADD_KEYS` を移し、`kind` のキーは `task_type`・`doc_type` にする'
+    summary: '`Record<Kind, {edit: {key, input, label?}[]; add: string[]}>`（`satisfies` で確認する）。詳細の編集で並べるキーと入力の型と、キーの呼び名と違う見出し（用語の `title` の「用語」）、追加で並べるキー。今の『detail-editor』の `EDITABLE_KEYS`・`ADD_KEYS` を移し、`kind` のキーは `task_type`・`doc_type` にする'
   - name: TASK_TYPES
     title: タスクの種類の選択肢
     container: frontend/src/shared/core/kinds.ts
@@ -367,6 +373,13 @@ notes:
     | 『detail-header』の資料の Markdown の書き出し | `docs` の名前 | `view.exportable` |
     | 『records-screen』の会話ログの関係の列名 | `logs` の名前 | `view.provenance` |
     | 『doc-cards』の図の判定 | `doc.kind === "図"` | `doc.doc_type === "図"` |
+    | 『detail-panel』の取り下げた理由の見出し（`kind === "decisions" \|\| kind === "tasks"` のとき出さない） | 種類の名前 | `withdrawable` |
+    | 『detail-panel』の会話ログの関係の見出し（`kind === "logs"` のとき「更新した項目」） | `logs` の名前 | `view.provenance` |
+    | 『detail-editor』の `labelOf`（`terms` の title を「用語」、`decisions`・`tasks` 以外の reason を「取り下げた理由」） | 種類の名前 | title は `KIND_FORMS` の `edit[].label`、reason は `withdrawable` |
+    | 『detail-editor』の `selectOptions`（種類ごとに `DECISION_STATUSES`・`TASK_STATUSES`・`DOC_STATUSES` を選ぶ） | 種類の名前 | `statusesOf(kind)` |
+    | 『body-links』の照合（`terms` 以外は取り下げた項目を除く・`terms` 以外にも一致したら移る先を選ばせる） | `terms` の名前 | `view.mark.include_withdrawn`・`view.mark.direct_link` |
+    | 『list-screen』のカードの既定の並び（`kind === "docs"` で `INITIAL_CARD_SORT.docs`） | `docs` の名前 | 性質で表せないため、『card-sort』の `INITIAL_CARD_SORT` を `satisfies Record<Kind, CardSortValue>` の表にして `INITIAL_CARD_SORT[kind]` を参照する |
+    | 『filters』の `defaultFilters`（`tab === "decisions"` のときだけ既定の絞り込み） | `decisions` の名前 | `statusesWith({kind, role: "default_filter"})` が空でない種類に絞り込みを付ける |
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |

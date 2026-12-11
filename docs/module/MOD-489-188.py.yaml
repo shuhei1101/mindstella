@@ -359,7 +359,7 @@ functions:
       - name: test_kinds_file_matches_schemas
         case: 正常
         summary: 状態の並びがスキーマの enum と同じ
-        condition: '`KINDS` の各種類と、`schemas/` の `KindSpec.schema` の `items.properties.status.enum`'
+        condition: '`KINDS` の各種類と、`schemas/` の `KindSpec.schema` の `$defs.item.properties`（`status.enum`・`withdrawn`）。スキーマの `status.enum` は `kinds.json` の状態の並びに並べ替えておく'
         mock: なし
         expected: 状態を持つ種類は状態の名前の並びが enum と同じ。状態を持たない種類のスキーマは `status` を持たない。`withdrawable` が真の種類のスキーマだけが `withdrawn` を持つ
       - name: test_kinds_file_matches_kind_enums
