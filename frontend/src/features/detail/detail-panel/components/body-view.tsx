@@ -58,7 +58,7 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
   const base = comparing && before !== null && before !== source ? before : null;
   const changed = base !== null;
   // 資料の本文の取り込み先（Markdown の本文だけ。配る書き出しは取得しない）。取得の間と失敗したときは取り込み先を指定せずに描く
-  const docPath = html || isEmbedded() ? null : bodyDocPath(item.body ?? "");
+  const docPath = html ? null : bodyDocPath(item.body ?? "");
   const loaded = useQuery({ ...includesQuery({ markdown: source, docPath: docPath ?? "", load: fetchWorkspaceText }), enabled: docPath !== null });
   // 取り込みのマーカーが無い本文（取得の結果が空）は、取得の前と同じく描き直さない
   const included = docPath === null || loaded.data === undefined || Object.keys(loaded.data).length === 0 ? undefined : loaded.data;

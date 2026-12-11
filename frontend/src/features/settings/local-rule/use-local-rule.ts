@@ -1,4 +1,4 @@
-// 設定の画面の「ローカルルール」の区画へ指定する、CLAUDE.md の本文・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼
+// 設定の画面の「ローカルルール」の区画へ指定する、CLAUDE.md の本文・絶対パス・保存待ちの本文・書き込めない理由と、溜める・取り消す依頼
 import { useQuery } from "@tanstack/react-query";
 
 import { LOCAL_RULE_TARGET } from "@/shared/core/edits";
@@ -20,6 +20,7 @@ export const useLocalRule = () => {
     loaded: query.data !== undefined,
     failed: query.isError,
     content: query.data?.status === 200 ? query.data.data.content : null,
+    path: query.data?.status === 200 ? query.data.data.path : null,
     staged: typeof staged?.value === "string" ? staged.value : null,
     blocked: refused?.detail ?? null,
     staging: add.isPending,

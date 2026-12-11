@@ -2140,6 +2140,19 @@ files:
   description: お気に入りの星の状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
   tags:
   - tool:react
+- path: src/shared/components/copy-path-button.tsx
+  name: パスのコピーのボタン
+  description: 絶対パスをクリップボードへコピーし、結果をボタンの上で示すボタン。詳細とローカルルールの見出しのパスのコピーを変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-825-1
+    type: implements
+- path: src/shared/components/copy-path-button.stories.tsx
+  name: パスのコピーのボタンのストーリー
+  description: パスのコピーのボタンの状態ごとのストーリー。ストーリーを追加・修正するときに参照する。
+  tags:
+  - tool:react
 - path: src/shared/core/favorites.ts
   name: お気に入りの計算
   description: お気に入りを先頭に並べる・お気に入りだけに絞る・登録と解除の計算。お気に入りの並びと絞り込みを変更するときに参照する。

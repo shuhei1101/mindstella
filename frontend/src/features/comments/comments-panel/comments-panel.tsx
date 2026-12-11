@@ -280,7 +280,7 @@ export const CommentsPanel = ({ onOpenItem, onOpenChangeSet, detailRaised = fals
         aria-modal={!pinned && !detailRaised}
         aria-label="コメント"
         resizerLabel="コメントの一覧の幅"
-        className="fixed top-below-topbar bottom-0 left-0 z-30 flex w-96 max-w-full flex-col border-r border-border bg-card max-lg:w-full"
+        className="fixed top-below-topbar bottom-0 left-0 z-30 flex w-96 max-w-full flex-col border-r border-border bg-card max-lg:top-0 max-lg:z-35 max-lg:w-full"
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           event.stopPropagation();

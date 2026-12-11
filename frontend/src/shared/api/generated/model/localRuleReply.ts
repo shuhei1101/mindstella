@@ -8,4 +8,5 @@
 export interface LocalRuleReply {
   /** @nullable */
   content: string | null;
+  path: string;
 }

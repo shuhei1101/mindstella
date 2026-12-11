@@ -24,37 +24,44 @@ export const GetRecordsResponse = zod.looseObject({
   "decisions": zod.array(zod.looseObject({
   "id": zod.string(),
   "title": zod.string(),
-  "status": zod.string().optional()
+  "status": zod.string().optional(),
+  "file_path": zod.string().optional()
 })),
   "tasks": zod.array(zod.looseObject({
   "id": zod.string(),
   "title": zod.string(),
-  "status": zod.string().optional()
+  "status": zod.string().optional(),
+  "file_path": zod.string().optional()
 })),
   "research": zod.array(zod.looseObject({
   "id": zod.string(),
   "title": zod.string(),
-  "status": zod.string().optional()
+  "status": zod.string().optional(),
+  "file_path": zod.string().optional()
 })),
   "docs": zod.array(zod.looseObject({
   "id": zod.string(),
   "title": zod.string(),
-  "status": zod.string().optional()
+  "status": zod.string().optional(),
+  "file_path": zod.string().optional()
 })),
   "terms": zod.array(zod.looseObject({
   "id": zod.string(),
   "title": zod.string(),
-  "status": zod.string().optional()
+  "status": zod.string().optional(),
+  "file_path": zod.string().optional()
 })),
   "notes": zod.array(zod.looseObject({
   "id": zod.string(),
   "title": zod.string(),
-  "status": zod.string().optional()
+  "status": zod.string().optional(),
+  "file_path": zod.string().optional()
 })),
   "logs": zod.array(zod.looseObject({
   "id": zod.string(),
   "title": zod.string(),
-  "status": zod.string().optional()
+  "status": zod.string().optional(),
+  "file_path": zod.string().optional()
 })),
   "derived": zod.object({
   "ready": zod.array(zod.string()).describe('前提が全て決着した未決定の検討事項の ID（連番の順）')
@@ -416,7 +423,8 @@ export const GetSessionResponse = zod.object({
  * @summary ワークスペースの直下の CLAUDE.md（ローカルルール）の本文
  */
 export const GetLocalRuleResponse = zod.object({
-  "content": zod.string().nullable()
+  "content": zod.string().nullable(),
+  "path": zod.string()
 })
 
 

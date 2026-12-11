@@ -9,5 +9,6 @@ export interface Item {
   id: string;
   title: string;
   status?: string;
+  file_path?: string;
   [key: string]: unknown;
  }

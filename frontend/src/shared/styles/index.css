@@ -109,6 +109,11 @@
 }
 
 /* 左のパネル・絞り込みのドロワー・それらのグレーアウトの上端（トップバーの下端。外枠が測った高さ） */
+/* 画面の幅から左右 8px を引いた幅（ポップオーバーの最大の幅） */
+@utility max-w-viewport-inset {
+  max-width: calc(100vw - 16px);
+}
+
 @utility top-below-topbar {
   top: var(--topbar-height, 0px);
 }
