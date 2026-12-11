@@ -1,0 +1,1 @@
+# PoC: __init__.py を持たない scripts の依存の向きを import-linter で検査する
