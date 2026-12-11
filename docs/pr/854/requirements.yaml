@@ -244,6 +244,31 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-11T19:01:16.421939+00:00'
+  - page: docs/module/MOD-853-3.py.yaml
+    change: タスク・資料の項目のキー kind を task_type・doc_type へ改名する v0.14.0 の手順 rename_type_keys.py を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/module/MOD-853-4.py.yaml
+    change: changes.yaml の削除した項目の種類を複数形にする v0.14.0 の手順 removed_kinds_to_plural.py を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/interface/IF-489-52.yaml
+    change: v0.14.0 の手順に rename_type_keys・removed_kinds_to_plural を追加し、フローを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/module/MOD-489-164.yaml
+    change: v0.14.0 の 10・11 手順目のスクリプトと手順の決まりを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    change: v0.14.0 の手順の説明にタスク・資料のキーの改名と削除した項目の種類の複数形を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
 scope_out:
   - item: Python の型検査の導入と記録を TypedDict で扱う修正
     reason: 要望に含まれない（同じ点検で起票した別の事象）

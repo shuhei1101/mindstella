@@ -1,0 +1,76 @@
+id: MOD-853-3
+title: サーバー / 移行 / rename_type_keys.py
+lead: v0.14.0 の 10 手順目の変換。タスク・資料の項目のキー `kind` を `task_type`・`doc_type` へ改名し、変更履歴の `before` と保存待ちの編集の同じキーも改名する。PyYAML と標準ライブラリだけを使用する。
+visibility: internal
+test_files:
+  - tests/unit/scripts/test_rename_type_keys.py
+constants:
+  - name: RECORD_DIR
+    title: 記録のフォルダ
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_type_keys.py
+    usecase: 記録の形式の移行
+    summary: ワークスペースの直下の記録のフォルダ
+    value: '".mindstella"'
+  - name: RENAMED_KEYS
+    title: 改名するキー
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_type_keys.py
+    usecase: 記録の形式の移行
+    summary: ID の頭の文字 → 種類ごとの YAML のファイル名と改名した後のキー
+    value: '{"T": ("tasks.yaml", "task_type"), "A": ("docs.yaml", "doc_type")}'
+functions:
+  - name: rename_type_keys.migrate
+    title: タスク・資料の種類のキーを改名する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/rename_type_keys.py
+    usecase: 記録の形式の移行
+    scope: public
+    summary: '`tasks.yaml`・`docs.yaml` の項目と、`history.yaml` の変更履歴の `before`・`edits.yaml` の保存待ちの編集のキー `kind` を、`task_type`・`doc_type` へ改名する'
+    side_effects: '`.mindstella/tasks.yaml`・`.mindstella/docs.yaml`・`.mindstella/history.yaml`・`.mindstella/edits.yaml` を書き換える（無いファイルは作らない）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+    returns:
+      type: list[str]
+      description: 変えたファイル（ワークスペースからの相対パス。`tasks.yaml`・`docs.yaml`・`history.yaml`・`edits.yaml` のうち記載したものをこの順に。何も変えなければ空）
+    process: |-
+      1. 4 つのファイルのうちあるものを全て参照し終えてから書き換えを始める
+      2. `tasks.yaml`・`docs.yaml` の `items` の項目のうち `kind` を持つものは、同じ位置で `kind` を `task_type`・`doc_type` へ改名する（ほかのキーの並びは保つ）
+      3. `history.yaml` の `items` の行のうち、ID の頭の文字が `RENAMED_KEYS` にある行は、`history[].before` の `kind` を同じく改名する
+      4. `edits.yaml` の `items` の編集を次のとおり改名する（ほかの編集は変えない）
+         - `op` が `set` で `key` が `kind` の編集: `target` の頭の文字（`new-{連番}` は同じ `target` の `item-add` の `key` が `tasks` なら `T`、`docs` なら `A`）が `RENAMED_KEYS` にあれば、`key` を改名後のキーにする
+         - `op` が `item-add` で `key` が `tasks`・`docs` の編集: `value` の `kind` を改名する
+      5. 書き換えたファイルだけを、キーの並びを保って記載し、変えたファイルを返却する
+    exceptions:
+      - name: RuntimeError
+        condition: 4 つのファイルのどれかが YAML として解析できない。手順の `StepError` にしてコピーから戻すのは移行が担う
+    unit_tests:
+      - name: test_migrate
+        case: 正常
+        summary: 項目・変更履歴・保存待ちの編集の種類のキーを改名する
+        condition: '`kind: 作業` の T-1（`title` の後ろに `kind`）・`kind: 図` の A-1 の項目、`history.yaml` の T-1 の `history[0].before` が `{kind: 調査, title: 旧}`・D-1 の `history[0].before` が `{kind: x}`、`edits.yaml` に `T-1` への `set`（`key: kind`）・`A-1` への `set`（`key: kind`）・`D-1` への `set`（`key: kind`）・`new-1` への `item-add`（`key: tasks`・`value: {title: t, kind: 検証}`）・`new-1` への `set`（`key: kind`）'
+        mock: なし（`tmp_path`）
+        expected: 'T-1 が `task_type: 作業` を `kind` と同じ位置に持ち、A-1 が `doc_type: 図` を持つ。T-1 の `before` が `{task_type: 調査, title: 旧}`、D-1 の `before` が呼ぶ前と同じ。`edits.yaml` の `T-1`・`new-1` への `set` の `key` が `task_type`、`A-1` への `set` の `key` が `doc_type`、`D-1` への `set` が呼ぶ前と同じ、`item-add` の `value` が `{title: t, task_type: 検証}`。戻り値が 4 つのファイル'
+      - name: test_migrate_when_no_kind_keys
+        case: 正常
+        summary: 改名するキーが無ければ何も記載せず、もう一度当てても変わらない
+        condition: '`parametrize`: `task_type` だけを持つ項目と `kind` を持たない変更履歴・編集だけ / 記録のファイルが無い / `test_migrate` の後にもう一度当てる'
+        mock: なし
+        expected: 戻り値が空で、ファイルが呼ぶ前と同じ（無いファイルを作らない）
+      - name: test_migrate_when_invalid_yaml
+        case: 異常
+        summary: 解析できない YAML では何も記載せずに失敗する
+        condition: '`tasks.yaml` に改名するキー、`edits.yaml` が YAML として解析できない'
+        mock: なし
+        expected: '`RuntimeError`（メッセージに `edits.yaml`）。全てのファイルが呼ぶ前と同じ'
+        exception: 読めない
+refs:
+  - IF-489-52#
+  - MOD-489-164#
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `rename_type_keys.migrate`（種類のキーを改名する変換） | migrate・rename・kind・改名・移し替え | v0.3.0 の `rename_key` の操作・v0.14.0 の `markdown_bodies_to_mark_md.migrate` | 別途新規作成する。`rename_key` はキーを末尾へ移し、変更履歴と保存待ちの編集を書き換えない。移行の変換はそのバージョンの形式を自分で組み立て、プラグインのモジュールを import しない（『移行』の決まり） |
