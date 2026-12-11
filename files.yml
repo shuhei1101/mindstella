@@ -290,6 +290,14 @@ files:
   - topic:設定
   - tool:project-index
   visibility: internal
+- path: pyproject.toml
+  name: Python の検査の設定
+  description: Python のコードに当てる ruff の lint と整形の規則と basedpyright の型検査の設定を受け持ち、Python の lint・整形の規則や型検査の設定を変えるときに参照する。
+  tags:
+  - topic:設定
+  - tool:ruff
+  - tool:basedpyright
+  visibility: internal
 - path: pytest.ini
   name: pytest の設定
   description: Python のテストの探し方とマーカーを受け持ち、テストの探し方やマーカーを追加・変更するときに参照する。
@@ -303,13 +311,6 @@ files:
   tags:
   - topic:依存
   - tool:python
-  visibility: internal
-- path: ruff.toml
-  name: ruff の設定
-  description: Python のコードに当てる ruff の lint と整形の規則を受け持ち、Python の lint や整形の規則を変えるときに参照する。
-  tags:
-  - topic:設定
-  - tool:ruff
   visibility: internal
 - path: rules.yaml
   name: リポジトリのルール索引
