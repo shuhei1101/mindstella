@@ -1147,7 +1147,6 @@ elements:
       type: wrap
       unbounded: true
     visible_when: 開いた資料が `external` を持つとき（差分の表示によらない）
-    status: planned
   - name: 外部の資料のパス
     kind: label
     position: 外部の資料の札の下
@@ -1158,7 +1157,6 @@ elements:
       type: wrap
       unbounded: true
     visible_when: 開いた資料が `external` を持つとき
-    status: planned
   - name: AI が修正できない理由
     kind: label
     position: 外部の資料のパスの下
@@ -1169,7 +1167,6 @@ elements:
       type: wrap
       unbounded: true
     visible_when: 開いた資料の `external_docs.{ID}.uncommittable` が `null` でないとき
-    status: planned
   - name: 外部の資料の本文を取得できない旨
     kind: alert
     position: AI が修正できない理由の下（本文の代わり）
@@ -1180,7 +1177,6 @@ elements:
       type: wrap
       unbounded: true
     visible_when: 開いた資料の `external_docs.{ID}.status` が `missing` か `unreachable` のとき
-    status: planned
   - name: 再試行
     kind: button
     position: 外部の資料の本文を取得できない旨の文言の右（幅が足りないときは下へ折り返す）
@@ -1190,7 +1186,6 @@ elements:
     confirm: none
     target: 記録の取得
     visible_when: 開いた資料の `external_docs.{ID}.status` が `unreachable` のとき
-    status: planned
 lead: 項目 1 件の中身を本文の右に出すパネル。幅 1100px 以上は本文を寄せて並べ、それより狭いと本文に重ねる。本文の寄せは開閉と同時に切り替え、パネルだけがすべり込む。
 notes:
   取り下げのモック: 取り下げの札と取り下げた理由の見本は `docs/mock/pages/detail-panel/179/standard/index.html`

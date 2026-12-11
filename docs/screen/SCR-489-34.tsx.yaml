@@ -469,7 +469,6 @@ elements:
       type: truncate
       unbounded: true
     visible_when: その資料が `external` を持つとき（差分の表示によらない）
-    status: planned
 lead: 資料をカード（既定）・ボード・表で見る画面。
 notes:
   コメントのマーカーのモック: コメントのマーカーの見本は `docs/mock/pages/docs/121/standard/index.html`
