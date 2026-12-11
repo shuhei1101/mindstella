@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import difflib
 import json
 from pathlib import Path
@@ -24,6 +25,7 @@ from store import (
     load_yaml_text,
     read_body,
 )
+from record_types import Item, Settings
 
 __all__ = [
     "CHANGES_FILE",
@@ -112,7 +114,7 @@ class HistoryEntry(TypedDict):
     # その回を書き換えた人。このキーを入れる前に追加した回は持たない
     by: NotRequired[Writer]
     # 変わったキー → 書き換える前の値。前に無かったキーは `None`
-    before: dict[str, Any]
+    before: dict[str, object]
     # 今の本文を前の本文へ戻す行の置き換えの並び（本文が変わったときだけ）
     body_diff: NotRequired[list[BodyDiffHunk]]
 
@@ -256,7 +258,7 @@ def last_updated(root: Path) -> str | None:
     return max(stamps, default=None)
 
 
-def merge_item_history(item: dict[str, Any], rows: dict[str, ItemHistory]) -> dict[str, Any]:
+def merge_item_history(item: Item, rows: dict[str, ItemHistory]) -> dict[str, object]:
     """項目に `history.yaml` のその ID の行のキーを追加した新規の項目を返却する。行が無ければ項目のまま。"""
     row = rows.get(item.get("id", ""))
     if row is None:
@@ -278,7 +280,7 @@ def flush_pending(changes: Changes, by: Literal["ai", "external"], at: str) -> C
     return committed
 
 
-def history_limit(settings: dict[str, Any]) -> int:
+def history_limit(settings: Settings) -> int:
     """設定の `history_limit` を返却する。無ければ `DEFAULT_HISTORY_LIMIT`。"""
     return int(settings.get("history_limit", DEFAULT_HISTORY_LIMIT))
 
@@ -310,8 +312,8 @@ def apply_body_diff(text: str, hunks: list[BodyDiffHunk]) -> str | None:
 
 
 def make_entry(
-    before_item: dict[str, Any],
-    after_item: dict[str, Any],
+    before_item: Item,
+    after_item: Item,
     *,
     before_body: str | None,
     after_body: str | None,
@@ -350,8 +352,8 @@ def make_entry(
 
 
 def stack_history(
-    item: dict[str, Any], entry: HistoryEntry | None, limit: int, *, read_seq: int | None
-) -> dict[str, Any]:
+    item: ItemHistory, entry: HistoryEntry | None, limit: int, *, read_seq: int | None
+) -> ItemHistory:
     """項目の `history` の先頭に 1 回分を追加し、保持する回数を超えた古いものを削除して、削除した回の最大の `seq` を `history_dropped_seq` に残した新規の項目を返却する。"""
     # 保持する回数が 0: 変更履歴を持たない
     if limit == 0:
@@ -461,7 +463,7 @@ def commit_pending(
     return committed, change_set
 
 
-def pending_view(workspace: Workspace, changes: Changes) -> dict[str, Any]:
+def pending_view(workspace: Workspace, changes: Changes) -> dict[str, object]:
     """まだまとめていない項目を、タイトルと変えたキーつきで返却し、削除した項目も並べる（`pending` のツールの結果の構造）。"""
     sets = changes["sets"]
     rows = load_item_history(workspace.root)
@@ -490,8 +492,8 @@ def pending_view(workspace: Workspace, changes: Changes) -> dict[str, Any]:
 
 
 def values_at_read(
-    item: dict[str, Any], body: str | None, read_seq: int
-) -> tuple[dict[str, Any], list[BodyDiffHunk] | None]:
+    item: Mapping[str, object], body: str | None, read_seq: int
+) -> tuple[dict[str, object], list[BodyDiffHunk] | None]:
     """読み込んだ時点より後に変わったキーの読み込んだ時点の値と、今の本文を読み込んだ時点の本文へ戻す差分を組み立てる。"""
     # 読み込んだ時点より後の回（新しい順）
     entries = [entry for entry in item.get("history", []) if entry["seq"] > read_seq]
@@ -514,7 +516,7 @@ def values_at_read(
     return before, body_diff
 
 
-def changes_since(workspace: Workspace, changes: Changes) -> dict[str, Any]:
+def changes_since(workspace: Workspace, changes: Changes) -> dict[str, object]:
     """AI が最後に読み込んだ時点より後に追加した・変えた・削除した項目を、`changes_since_read` の結果の構造に並べる。"""
     read_seq = changes.get("read_seq")
     # 読み込んだ時点の記録が無い: 差分を返却しない

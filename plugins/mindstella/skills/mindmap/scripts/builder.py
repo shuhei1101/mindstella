@@ -36,6 +36,7 @@ from presets import preset_counts
 from store import NowFn, Workspace, now_utc
 from text_serve import read_text, resolve_text
 from urllib.parse import quote, unquote
+from record_types import Settings
 
 # 本文の画像の記法がワークスペースの files/ を指すときの頭
 _EMBEDDED_FILE_PREFIX = "../files/"
@@ -252,7 +253,7 @@ def collect_preview_data(
     built_at: str,
     mdmark_ref: str,
     settings_problem: list[str] | None = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """設定・7 種類・本文・まとまり・画面に出す値・プリセットの件数・読み込んだ日時・設定の問題・mdmark の ref を 1 つの辞書にまとめる（送信は含めない）。"""
     data: dict[str, Any] = {"settings": workspace.settings}
     rows = load_item_history(workspace.root)
@@ -341,10 +342,10 @@ def collect_include_texts(root: Path, bodies: dict[str, str]) -> dict[str, str]:
 def read_records(
     root: Path,
     *,
-    last_settings: dict[str, Any] | None = None,
+    last_settings: Settings | None = None,
     now: NowFn = now_utc,
     resolve: Callable[[str | None], str] = resolve_ref,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """ワークスペースをその場で読み込んで検証し、記録の取得の辞書にして返却する。config.yaml だけが合わないときは last_settings で返却する。"""
     workspace = store.load_workspace(root)
     problems = store.validate_workspace(workspace)
@@ -393,7 +394,7 @@ def mdmark_dist_url(ref: str, path: str) -> str:
     return _CDN_REPO_URL.format(package=MDMARK_PACKAGE, version=ref, path=f"dist/{path}")
 
 
-def derive_preview_values(workspace: Workspace) -> dict[str, Any]:
+def derive_preview_values(workspace: Workspace) -> dict[str, object]:
     """表に出す着手できる検討事項を、記録の取得の `derived` にして返却する。"""
     return {"ready": list_ready(workspace)}
 
@@ -549,7 +550,7 @@ def load_libraries(*, preview_dir: Path = PREVIEW_DIR) -> list[ExternalScript]:
 
 
 def assemble_export_html(
-    data: dict[str, Any],
+    data: dict[str, object],
     *,
     preview_dir: Path = PREVIEW_DIR,
     libraries: tuple[VendorLibrary, ...] = VENDOR_LIBRARIES,

@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from pathlib import Path
-from typing import Any
 
 from kinds import KINDS, Kind, kind_of_id
+from record_types import Item
 
 
 class IdReservations:
@@ -23,7 +23,7 @@ class IdReservations:
         self,
         root: Path,
         kind: Kind,
-        items: list[dict[str, Any]],
+        items: Sequence[Item],
         taken: Iterable[str],
         *,
         count: int = 1,
@@ -55,7 +55,7 @@ RESERVATIONS = IdReservations()
 def reserve_ids(
     root: Path,
     kind: Kind,
-    items: list[dict[str, Any]],
+    items: Sequence[Item],
     taken: Iterable[str],
     *,
     count: int = 1,

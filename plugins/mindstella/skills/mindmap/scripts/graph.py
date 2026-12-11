@@ -7,6 +7,7 @@ from typing import Any, Literal, cast
 
 from kinds import KINDS, Kind, id_number, kind_of_id
 from store import Workspace, find_item, related_ids
+from record_types import Item
 
 # 種類 → 参照先から参照元へ逆向きにたどる関連の種類
 IMPACT_KEYS: dict[Kind, tuple[str, ...]] = {
@@ -88,7 +89,7 @@ def trace_impact(workspace: Workspace, start_id: str) -> list[Affected]:
     return affected
 
 
-def is_settled(kind: Kind, item: dict[str, Any] | None) -> bool:
+def is_settled(kind: Kind, item: Item | None) -> bool:
     """項目の状態がその種類の決着に該当するか。無い項目（None）は未完了として偽を返却する。"""
     if item is None:
         return False

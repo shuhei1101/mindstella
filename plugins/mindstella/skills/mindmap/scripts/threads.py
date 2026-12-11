@@ -39,6 +39,7 @@ from store import (
     write_failed,
     write_temp,
 )
+from record_types import LocationRecord
 
 logger = logging.getLogger(__name__)
 
@@ -121,7 +122,7 @@ class Thread:
     # 向けた項目の ID（項目に紐づかないスレッドは None で、キーを書き込まない）
     target: str | None = None
     # 最初の書き込みに添えた箇所（持たなければ None で、キーを書き込まない）
-    loc: dict[str, Any] | None = None
+    loc: LocationRecord | None = None
     # 利用者の画面に公開したか（AI が立てたスレッドは偽で追加し、commit で真にする。真はキーを書き込まない）
     published: bool = True
     # 公開済みのスレッドの要約・タグを AI が書き換えたときの、書き換える前の値（利用者の画面はこれを出す）
@@ -139,7 +140,7 @@ class UserPostInput:
     # 新規スレッドの向けた項目の ID
     target: str | None
     # 新規スレッドの最初の書き込みに添えた箇所
-    loc: dict[str, Any] | None
+    loc: LocationRecord | None
     body: str
 
 
@@ -239,7 +240,7 @@ def list_threads(
     tag: str | None = None,
     unread: bool = False,
     awaiting: bool = False,
-) -> list[dict[str, Any]]:
+) -> list[dict[str, object]]:
     """スレッドを状態・タグ・未読・取り込み待ちで絞り、本文を含めないキーだけの行にする。"""
     # 状態を引き渡さない: 取り込み待ちを探すときはクローズも含め、そうでなければオープンだけ
     if status is None:
@@ -280,7 +281,7 @@ def list_threads(
 
 def view_thread(
     root: Path, thread_id: str, *, unread_only: bool = True
-) -> tuple[dict[str, Any], list[str]]:
+) -> tuple[dict[str, object], list[str]]:
     """スレッド 1 件を読み込む構造にし、返却した書き込みのうち未読の ID を添える。ワークスペース全体は読み込まない。"""
     thread = _find_thread(load_threads(root), thread_id)
     shown = [post for post in thread.posts if not (unread_only and post.read)]
@@ -576,7 +577,7 @@ def append_user_posts(
     return sent, result
 
 
-def threads_for_preview(workspace: Workspace) -> dict[str, Any]:
+def threads_for_preview(workspace: Workspace) -> dict[str, object]:
     """全てのスレッドを画面へ返却する構造にする。AI の既読と取り込み済みは含めず、利用者の既読は含める。"""
     public = [view for view in map(public_view, load_threads(workspace.root)) if view is not None]
     threads = sorted(public, key=_recency_key, reverse=True)
@@ -740,7 +741,7 @@ def _check_ai_close(thread: Thread) -> None:
     raise ThreadCloseRejectedError(f"スレッド {thread.id} はクローズにできません", lines)
 
 
-def _check_text(argument: str, value: Any, max_chars: int) -> str:
+def _check_text(argument: str, value: object, max_chars: int) -> str:
     """本文・要約が文字列で、前後の空白を除いて 1 文字以上・上限以下かを確認し、空白を除いた文を返却する。"""
     if not isinstance(value, str):
         raise ArgumentError(argument, "文字列を渡してください")
@@ -754,7 +755,7 @@ def _check_text(argument: str, value: Any, max_chars: int) -> str:
     return text
 
 
-def _check_tags(tags: Any) -> list[str]:
+def _check_tags(tags: object) -> list[str]:
     """タグが文字列の並びで、重なりと空の文字列を持たないかを確認する。"""
     if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
         raise ArgumentError("tags", "文字列の並びを渡してください")

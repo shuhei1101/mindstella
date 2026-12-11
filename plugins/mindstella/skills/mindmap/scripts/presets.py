@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,7 @@ from kinds import KINDS
 from settings_update import save_settings
 from store import Workspace, build_mismatch_error, check_settings, load_workspace
 from tag_text import normalize_tag, tag_name
+from record_types import PresetFilter
 
 # 設定のプリセットの並びのキー
 PRESETS_KEY = "presets"
@@ -51,7 +53,7 @@ class PresetChanges:
     position: int | None = None
 
 
-def validate_preset_filter(expr: dict[str, Any]) -> list[str]:
+def validate_preset_filter(expr: Mapping[str, object]) -> list[str]:
     """タグの式を確認し、合わない箇所の `{キーのパス}: {理由}` を返却する。"""
     lines: list[str] = []
     _validate_node(expr, "filter", 0, lines)
@@ -122,7 +124,7 @@ def _validate_condition(node: dict[str, Any], path: str, lines: list[str]) -> No
             lines.append(f"{path}.match: any か all にしてください")
 
 
-def matches_preset(tags: list[str], expr: dict[str, Any]) -> bool:
+def matches_preset(tags: list[str], expr: PresetFilter) -> bool:
     """項目のタグの名前が、検証を通ったタグの式に合うかを返却する。"""
     names = {normalize_tag(tag) for tag in tags}
     return _matches(names, expr)
@@ -162,8 +164,8 @@ def preset_counts(workspace: Workspace) -> dict[str, int]:
 
 
 def create_preset(
-    root: Path, *, name: str, description: str | None = None, expr: dict[str, Any]
-) -> dict[str, Any]:
+    root: Path, *, name: str, description: str | None = None, expr: dict[str, object]
+) -> dict[str, object]:
     """名前と式を確認し、`presets` の末尾に追加して書き込み、該当する件数を返却する。"""
     workspace = load_workspace(root)
     _require_valid(name=name, expr=expr)
@@ -178,7 +180,7 @@ def create_preset(
     return {"preset": _public(entry), "count": count, "warnings": _warnings(name, count), "files": files}
 
 
-def create_preset_from_preview(root: Path, body: dict[str, Any]) -> dict[str, Any]:
+def create_preset_from_preview(root: Path, body: dict[str, object]) -> dict[str, object]:
     """画面からの要求の本文を確認して `create_preset` を呼び、保存したプリセットと件数を返却する。"""
     # 名前と式のほかのキーは受け付けない
     unknown = [key for key in body if key not in _PREVIEW_BODY_KEYS]
@@ -205,7 +207,7 @@ def create_preset_from_preview(root: Path, body: dict[str, Any]) -> dict[str, An
     return {"preset": {"name": created["preset"]["name"], "filter": created["preset"]["filter"]}, "count": created["count"]}
 
 
-def update_preset(root: Path, *, name: str, changes: PresetChanges) -> dict[str, Any]:
+def update_preset(root: Path, *, name: str, changes: PresetChanges) -> dict[str, object]:
     """指定したキーだけを置き換え、`position` で並びを移して書き込み、該当する件数を返却する。"""
     # 置き換える値が 1 つも無い: 引数の誤り
     if (
@@ -246,7 +248,7 @@ def update_preset(root: Path, *, name: str, changes: PresetChanges) -> dict[str,
     }
 
 
-def delete_preset(root: Path, *, name: str) -> dict[str, Any]:
+def delete_preset(root: Path, *, name: str) -> dict[str, object]:
     """該当したプリセットを除いて書き込む。最後の 1 件なら `presets` のキーごと除く。"""
     workspace = load_workspace(root)
     presets = _presets_of(workspace.settings)

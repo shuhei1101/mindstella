@@ -164,9 +164,9 @@ class PendingEdit:
     # 項目のキー・案の記号・種類・設定のキー。`item-remove` は None
     key: str | None
     # 編集した後の値
-    value: Any
+    value: object
     # 最初に溜めたときの元の値。`option-add`・`item-add` は None。ローカルルールは溜めたときの CLAUDE.md の本文
-    before: Any
+    before: object
     # 項目への編集で、最初に溜めた時点のその項目の `updated`。`item-add`・`setting`・ローカルルールは None
     base: str | None
     # 最初に溜めた日時
@@ -223,7 +223,7 @@ def load_edits(root: Path) -> EditFile:
     )
 
 
-def list_edits(root: Path) -> dict[str, Any]:
+def list_edits(root: Path) -> dict[str, object]:
     """保存待ちの編集を、記録し（`base`）を除いて溜めた順に並べ、件数を添えた読み取りの構造にする。"""
     require_workspace(root)
     edits = load_edits(root).items
@@ -244,7 +244,7 @@ def list_edits(root: Path) -> dict[str, Any]:
     }
 
 
-def add_edit(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[dict[str, Any], bool]:
+def add_edit(root: Path, data: dict[str, object], now: NowFn = now_utc) -> tuple[dict[str, object], bool]:
     """1 件の編集を確認し、新規に溜めるか同じ編集を書き換えるか除外して、`edits.yaml` を書き込む。"""
     op, target, key, value = _parse_edit_input(data)
     workspace = load_workspace(root)
@@ -300,7 +300,7 @@ def add_edit(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> tuple[di
     return {"id": edit.id, "target": target, "count": len(items)}, True
 
 
-def delete_edit(root: Path, edit_id: str) -> dict[str, Any]:
+def delete_edit(root: Path, edit_id: str) -> dict[str, object]:
     """1 件の編集を除外する。追加した案を除外するときはその案の採用の編集も、追加した項目を除外するときはその項目への編集も一緒に除外する。"""
     edit_file = load_edits(root)
     found = next((edit for edit in edit_file.items if edit.id == edit_id), None)
@@ -325,7 +325,7 @@ def delete_edit(root: Path, edit_id: str) -> dict[str, Any]:
     return {"removed": [edit.id for edit in removed], "count": len(kept)}
 
 
-def save_edits(root: Path, now: NowFn = now_utc) -> dict[str, Any]:
+def save_edits(root: Path, now: NowFn = now_utc) -> dict[str, object]:
     """保存待ちの編集を全て確認してメモリの上で適用し、まとまりにして 1 回で書き込む。1 件でも書き込めなければ何も書き込まない。
 
     ほかが間に種類の YAML を書き込んでいたら、再読み込みして 1 回だけ当て直す（2 回目も同じなら ConcurrentWriteError）。
@@ -423,8 +423,8 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, Any]:
 
 
 def _parse_edit_input(
-    data: dict[str, Any],
-) -> tuple[_EditOp, str | None, str | None, Any]:
+    data: dict[str, object],
+) -> tuple[_EditOp, str | None, str | None, object]:
     """本文から `op`・`target`・`key`・`value` を取り出し、`op` ごとに要るキーを確認する。"""
     op = data.get("op")
     if op not in EDIT_OPS:
@@ -608,7 +608,7 @@ def _is_current(op: str, value: Any, current: Any) -> bool:
     return bool(value == current)
 
 
-def _current_value(workspace: Workspace, edit: PendingEdit) -> Any:
+def _current_value(workspace: Workspace, edit: PendingEdit) -> object:
     """編集の向け先の今のワークスペースの値を返却する（元の値の記録と、元に戻したかの判定に使用する）。"""
     if edit.target == LOCAL_RULE_TARGET:
         return read_local_rule(workspace.root)

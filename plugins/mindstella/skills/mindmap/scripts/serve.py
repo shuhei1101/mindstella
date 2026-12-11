@@ -119,6 +119,7 @@ from threads import (
     set_thread_status,
     threads_for_preview,
 )
+from record_types import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -292,7 +293,7 @@ class RecordsCache:
         # 要求ごとのスレッドから触るため、触る間だけ取る鍵
         self._guard = threading.Lock()
 
-    def get_or_build(self, build: Callable[[], tuple[dict[str, Any], bool]]) -> _CachedRecords:
+    def get_or_build(self, build: Callable[[], tuple[dict[str, object], bool]]) -> _CachedRecords:
         """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持してよければ保持して返却する。"""
         with self._guard:
             cached = self._cached
@@ -323,25 +324,25 @@ class RecordsCache:
 class SettingsHolder:
     """1 つの配信が持つ、最後に検査に通った `config.yaml` の中身と、再読み込みの回数。"""
 
-    def __init__(self, settings: dict[str, Any]) -> None:
+    def __init__(self, settings: Settings) -> None:
         """初めの設定を受け取り、回数を 0 にする。"""
-        self._settings = settings
+        self._settings: Settings = settings
         # 再読み込みで差し替えた回数。書き換えのマーカーに混ぜ、ファイルが変わらない再読み込みでも通知する
         self._revision = 0
         # 要求ごとのスレッドから触るため、触る間だけ取る鍵
         self._guard = threading.Lock()
 
-    def current(self) -> dict[str, Any]:
+    def current(self) -> Settings:
         """最後に検査に通った設定を返却する。"""
         with self._guard:
             return self._settings
 
-    def accept(self, settings: dict[str, Any]) -> None:
+    def accept(self, settings: Settings) -> None:
         """記録の取得が検査に通した設定に差し替える（回数は進めない）。"""
         with self._guard:
             self._settings = settings
 
-    def reload(self, settings: dict[str, Any]) -> None:
+    def reload(self, settings: Settings) -> None:
         """再読み込みで設定を差し替え、回数を 1 進める。"""
         with self._guard:
             self._settings = settings
@@ -378,11 +379,11 @@ class SessionAccess:
     """画面からの MindStella のセッションの操作。配信は『セッションの管理』を import せず、この 3 つだけを呼ぶ。"""
 
     # ワークスペースの ID から、画面の MindStella のセッションの状態の応答を返却する
-    status: Callable[[str], dict[str, Any]]
+    status: Callable[[str], dict[str, object]]
     # ワークスペースの ID・切り替え先のアカウント・会話を引き継ぐかから、契機 api で再起動を依頼してステータスコードと応答を返却する（ApiError を送信する）
-    restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, Any]]]
+    restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, object]]]
     # ワークスペースの ID から、開き直して `{id, reopened, closed}` を返却する（ApiError を送信する）
-    reopen: Callable[[str], dict[str, Any]]
+    reopen: Callable[[str], dict[str, object]]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -606,7 +607,7 @@ class PreviewRegistry:
             context = self._servers.get(root.resolve())
         return None if context is None else self._url(context.workspace_id)
 
-    def listing(self) -> list[dict[str, Any]]:
+    def listing(self) -> list[dict[str, object]]:
         """配っているワークスペースと画面の URL を、ワークスペースの絶対パスの昇順で返却する。"""
         with self._guard:
             servers = sorted(self._servers.items())
@@ -1515,7 +1516,7 @@ def _external_body_of(context: ServeContext) -> Callable[[dict[str, Any]], str |
 
 def records_response(
     context: ServeContext,
-    read: Callable[..., dict[str, Any]] = read_records,
+    read: Callable[..., dict[str, object]] = read_records,
     *,
     if_none_match: str | None = None,
     accept_encoding: str | None = None,
@@ -1925,7 +1926,7 @@ def edits_save_response(context: ServeContext, *, origin: str | None) -> Respons
     )
 
 
-def patch_thread_status(root: Path, thread_id: str, data: dict[str, Any]) -> dict[str, Any]:
+def patch_thread_status(root: Path, thread_id: str, data: dict[str, object]) -> dict[str, object]:
     """画面からのクローズ・オープンへの戻しを、作成者を利用者にして書き込む。"""
     require_workspace(root)
     status = data.get("status")
@@ -1941,9 +1942,9 @@ def write_response(
     content_type: str | None,
     origin: str | None,
     body: bytes,
-    handle: Callable[[Path, dict[str, Any]], Any],
+    handle: Callable[[Path, dict[str, object]], dict[str, object] | tuple[dict[str, object], int] | None],
     status: int,
-    after: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    after: Callable[[dict[str, object]], dict[str, object]] | None = None,
 ) -> Response:
     """本文の構造と送信元を確認し、書き換えの鍵を取って引き渡した処理を呼び、結果の応答を返却する。after があれば、鍵を除外した後に結果を引き渡して呼び、返った値を応答の本文にする。"""
     media_type = (content_type or "").split(";")[0].strip().lower()

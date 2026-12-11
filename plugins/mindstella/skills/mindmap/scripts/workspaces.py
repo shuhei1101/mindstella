@@ -443,7 +443,7 @@ def delete_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
     return {"id": workspace_id, "deleted": True}
 
 
-def update_workspace(workspace_id: str, request: dict[str, Any], ctx: Any) -> dict[str, Any]:
+def update_workspace(workspace_id: str, request: dict[str, object], ctx: Any) -> dict[str, Any]:
     """指定した設定のキー・進め方の文書を config.yaml に、追加の MCP・プラグインを launch.json に書き換える。"""
     _check_update_request(request)
     with ctx.locks.for_workspace(workspace_id):

@@ -66,6 +66,7 @@ from store import (
     write_failed,
     write_temp,
 )
+from record_types import Item
 
 logger = logging.getLogger(__name__)
 
@@ -136,11 +137,11 @@ class ItemDiff:
     """前回と今の中身を比べた、項目ごとの追加・変更・削除。"""
 
     # 追加した項目（種類の順・項目の並びの順）
-    added: list[tuple[Kind, dict[str, Any]]]
+    added: list[tuple[Kind, Item]]
     # 変えた項目（種類・前の項目・今の項目・前の本文・今の本文）
-    changed: list[tuple[Kind, dict[str, Any], dict[str, Any], str | None, str | None]]
+    changed: list[tuple[Kind, Item, Item, str | None, str | None]]
     # 削除した項目（種類・前の項目）
-    removed: list[tuple[Kind, dict[str, Any]]]
+    removed: list[tuple[Kind, Item]]
 
     def is_empty(self) -> bool:
         """追加・変更・削除がどれも無いか。"""
@@ -543,7 +544,7 @@ def classify_writer(
     after: Snapshot,
     root: Path,
     state_dir: Path,
-    alive: Callable[[dict[str, Any]], bool] | None = None,
+    alive: Callable[[dict[str, object]], bool] | None = None,
 ) -> Writer:
     """Git の位置の変化と MindStella のセッションの状態から、書き換えの書き込んだ元を決める。"""
     git_dir = root / ".git"
@@ -564,7 +565,7 @@ def classify_writer(
 
 
 def session_alive(
-    session: dict[str, Any],
+    session: dict[str, object],
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> bool:
     """`session.json` のペインが tmux で引け、プロセスの起動時刻が記録と同じかを返却する。"""

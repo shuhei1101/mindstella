@@ -11,11 +11,11 @@ import re
 import shutil
 import tempfile
 import threading
-from collections.abc import Callable, Collection, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO, Any, Literal
+from typing import IO, Any, Literal, cast
 
 import yaml
 from errors import (
@@ -44,6 +44,7 @@ from kinds import (
 )
 from files_serve import FILES_DIR
 from readme import README_FILE, write_readme
+from record_types import DecisionOption, EditsFileRecord, Item, Settings, ThreadRecord
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012
 from tag_text import duplicate_tag_indexes
@@ -175,11 +176,11 @@ class Workspace:
     # ワークスペースのフォルダ（絶対パス）
     root: Path
     # ファイル名 → 読み込んだ値そのまま。YAML として読み込めないファイルは含めない
-    raw: dict[str, Any]
+    raw: dict[str, object]
     # `config.yaml` の値。辞書でない・読み込めないときは空
-    settings: dict[str, Any]
+    settings: Settings
     # 種類ごとの `items`（ファイルの並びのまま）。構造が合わないときは空
-    items: dict[Kind, list[dict[str, Any]]]
+    items: dict[Kind, list[Item]]
     # YAML として読み込めなかったファイル
     load_problems: list[Problem]
     # ファイル名 → 読み込んだバイト列の要約。読み込んで raw に入れたファイルだけを持つ
@@ -193,7 +194,7 @@ class ItemRef:
     kind: Kind
     # `items` の中の位置
     index: int
-    item: dict[str, Any]
+    item: Item
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -212,7 +213,7 @@ class Change:
 
     kind: Kind
     # 書き換えた後の `items` の並び全体
-    items: list[dict[str, Any]]
+    items: list[Item]
     body: BodyWrite | None = None
     # 一緒に書き込む `history.yaml` の `items`（項目の ID → 行）。変えないときは None
     history: dict[str, Any] | None = None
@@ -225,7 +226,7 @@ class BatchChange:
     """複数の種類の項目の並びと複数の本文とまとまりを、一緒に書き込む変更。"""
 
     # 書き換える種類 → 書き換えた後の `items` の並び全体（書き換えない種類は持たない）
-    items: dict[Kind, list[dict[str, Any]]]
+    items: dict[Kind, list[Item]]
     # 一緒に書き込む本文（同じ名前は 1 つだけ。後のものを残す）
     bodies: list[BodyWrite] = field(default_factory=list)
     # 一緒に書き込む `history.yaml` の `items`（項目の ID → 行）。変えないときは None
@@ -235,11 +236,11 @@ class BatchChange:
     # 書き換えた後に削除する本文のパス（`body` の値）
     removed_bodies: list[str] = field(default_factory=list)
     # 一緒に書き込む `config.yaml` の新規の中身。変えないときは None（まとめて保存が使用する）
-    settings: dict[str, Any] | None = None
+    settings: Settings | None = None
     # 一緒に書き込む `threads.yaml` の `items`。変えないときは None（タグを付け替えたとき）
-    threads: list[dict[str, Any]] | None = None
+    threads: list[ThreadRecord] | None = None
     # 最後に書き込む `edits.yaml` の新規の中身。変えないときは None（まとめて保存が編集を空にする）
-    edits: dict[str, Any] | None = None
+    edits: EditsFileRecord | None = None
     # 一緒に書き込むワークスペースの直下の CLAUDE.md の本文。変えないときは None（まとめて保存がローカルルールの編集を当てる）
     local_rule: str | None = None
 
@@ -251,7 +252,7 @@ def load_workspace(root: Path) -> Workspace:
     require_workspace(root)
 
     records = records_root(root)
-    raw: dict[str, Any] = {}
+    raw: dict[str, object] = {}
     digests: dict[str, str] = {}
     load_problems: list[Problem] = []
     for file_name in [SETTINGS_FILE, *(spec.file for spec in KINDS.values())]:
@@ -279,7 +280,7 @@ def load_workspace(root: Path) -> Workspace:
     return Workspace(
         root=root,
         raw=raw,
-        settings=settings if isinstance(settings, dict) else {},
+        settings=as_settings(cast(dict[str, object], settings)) if isinstance(settings, dict) else {},
         items={kind: _extract_items(raw.get(spec.file)) for kind, spec in KINDS.items()},
         load_problems=load_problems,
         digests=digests,
@@ -301,7 +302,7 @@ def require_workspace(root: Path) -> None:
     raise WorkspaceNotFoundError(f"ワークスペースがありません: {root}")
 
 
-def check_settings(root: Path) -> tuple[dict[str, Any], list[Problem]]:
+def check_settings(root: Path) -> tuple[Settings, list[Problem]]:
     """`config.yaml` だけを読み込んで設定のスキーマと突き合わせ、読み込んだ設定と問題を返却する。"""
     root = root.resolve()
     require_workspace(root)
@@ -332,7 +333,7 @@ def check_settings(root: Path) -> tuple[dict[str, Any], list[Problem]]:
         )
         for error in found
     ]
-    return (value if isinstance(value, dict) else {}), problems
+    return (as_settings(cast(dict[str, object], value)) if isinstance(value, dict) else {}), problems
 
 
 def _open_lock_file(lock_dir: Path) -> IO[str]:
@@ -419,7 +420,7 @@ def _cached_file_problems(workspace: Workspace, file_name: str, *, reuse: bool) 
     return problems
 
 
-def _file_problems(file_name: str, value: Any) -> list[Problem]:
+def _file_problems(file_name: str, value: object) -> list[Problem]:
     """1 つのファイルの値を、スキーマと、タグの重なりと、検討事項の案と状態の決定と突き合わせる。"""
     schema_by_file = {SETTINGS_FILE: SETTINGS_SCHEMA}
     schema_by_file.update({spec.file: spec.schema for spec in KINDS.values()})
@@ -492,7 +493,7 @@ def _duplicate_external_hits(value: Any) -> list[tuple[int, Problem]]:
     return hits
 
 
-def check_decision_rules(decisions: Any) -> list[Problem]:
+def check_decision_rules(decisions: object) -> list[Problem]:
     """検討事項の並びを案と状態の決定と突き合わせ、合わない決定しごとに問題にする。"""
     return [problem for _, _, problem in _decision_rule_hits(decisions)]
 
@@ -1012,7 +1013,7 @@ def _require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
             raise ConcurrentWriteError(file_name)
 
 
-def build_source_config(workspace_id: str, summary: str) -> dict[str, Any]:
+def build_source_config(workspace_id: str, summary: str) -> dict[str, object]:
     """ワークスペースの ID と題名から、記録の配信の設定（`project-index.yaml`）の中身を組み立てる。"""
     documents: list[dict[str, Any]] = []
     for kind, spec in KINDS.items():
@@ -1130,7 +1131,7 @@ def _remember_valid(root: Path, written: list[tuple[Path, str]]) -> None:
 
 
 def create_workspace(
-    root: Path, settings: dict[str, Any], *, version: str, applied: int
+    root: Path, settings: Settings, *, version: str, applied: int
 ) -> list[str]:
     """設定を検証してから、`.mindstella/` に設定・空の 7 種類の YAML・バージョンのファイルを作り、直下に `docs/` を作って README を書き込む。"""
     root = root.resolve()
@@ -1151,7 +1152,7 @@ def create_workspace(
             )
 
     # 設定と空の 7 種類で検証する（問題があればフォルダも作らない）
-    raw: dict[str, Any] = {SETTINGS_FILE: settings}
+    raw: dict[str, object] = {SETTINGS_FILE: settings}
     raw.update({spec.file: {"items": []} for spec in KINDS.values()})
     candidate = Workspace(
         root=root,
@@ -1182,7 +1183,7 @@ def create_workspace(
         created.append(records / VERSION_FILE)
         files.append(f"{RECORD_DIR}/{VERSION_FILE}")
         # 記録を project-index で配信する設定と、設定が指すスキーマの複製
-        source_config = build_source_config(_workspace_id(root, settings), str(settings["summary"]))
+        source_config = build_source_config(_workspace_id(root, settings), str(settings.get("summary")))
         (records / SOURCE_CONFIG_FILE).write_text(dump_yaml(source_config), encoding="utf-8")
         created.append(records / SOURCE_CONFIG_FILE)
         files.append(f"{RECORD_DIR}/{SOURCE_CONFIG_FILE}")
@@ -1211,7 +1212,7 @@ def create_workspace(
     return files
 
 
-def _workspace_id(root: Path, settings: dict[str, Any]) -> str:
+def _workspace_id(root: Path, settings: Settings) -> str:
     """設定の `id` を返却する。無ければフォルダから振る。"""
     # ワークスペースの管理が記録を書き込むときに読み込むため、関数の中で読み込む
     from workspaces import workspace_id_for
@@ -1269,18 +1270,33 @@ def related_ids(item: dict[str, Any], related_type: str) -> list[str]:
     ]
 
 
-def dump_yaml(data: Any) -> str:
+def as_item(value: Mapping[str, object]) -> Item:
+    """読み込んだ記録・入力を当てはめた辞書を項目にする。キーと値は書き込む前のスキーマの検証が確認する。"""
+    return cast(Item, value)
+
+
+def as_option(value: Mapping[str, object]) -> DecisionOption:
+    """入力を当てはめた辞書を検討事項の案にする。キーと値は書き込む前のスキーマの検証が確認する。"""
+    return cast(DecisionOption, value)
+
+
+def as_settings(value: Mapping[str, object]) -> Settings:
+    """読み込んだ config.yaml・入力を当てはめた辞書を設定にする。キーと値は設定のスキーマの検証が確認する。"""
+    return cast(Settings, value)
+
+
+def dump_yaml(data: object) -> str:
     """日本語をそのままにし、キーの並びを保って YAML の文字列にする。"""
     return yaml.dump(data, Dumper=YAML_DUMPER, allow_unicode=True, sort_keys=False)
 
 
-def load_yaml_text(text: str) -> Any:
+def load_yaml_text(text: str) -> object:
     """ワークスペースの YAML の文字列を `YAML_LOADER` で読み込む（空の文字列は None）。"""
     # YAML_LOADER は CSafeLoader か SafeLoader（コードを動かすタグを読み込まない）
     return yaml.load(text, Loader=YAML_LOADER)  # noqa: S506
 
 
-def read_kind_items(root: Path, kind: Kind) -> list[dict[str, Any]]:
+def read_kind_items(root: Path, kind: Kind) -> list[Item]:
     """1 種類の YAML だけを読み込み、`items` を返却する（無いか読み込めなければ空）。"""
     path = records_root(root) / KINDS[kind].file
     # ファイルが無い: 項目 0 件
@@ -1299,20 +1315,27 @@ def _digest(data: bytes) -> str:
     return hashlib.blake2b(data, digest_size=16).hexdigest()
 
 
-def _read_yaml(path: Path) -> tuple[Any, str]:
+def _read_yaml(path: Path) -> tuple[object, str]:
     """1 ファイルを読み込み、値（空のファイルは None）とバイト列の要約を返却する。"""
     data = path.read_bytes()
     return load_yaml_text(data.decode("utf-8")), _digest(data)
 
 
-def _extract_items(value: Any) -> list[dict[str, Any]]:
-    """一番上が辞書で `items` が配列のときだけ、その要素のうち辞書のものを取り出す。"""
-    if not isinstance(value, dict) or not isinstance(value.get("items"), list):
+def _extract_items(value: object) -> list[Item]:
+    """一番上が辞書で `items` が配列のときだけ、その要素のうち辞書のものを取り出して項目にする。"""
+    if not isinstance(value, dict):
         return []
-    return [item for item in value["items"] if isinstance(item, dict)]
+    items = cast(dict[str, object], value).get("items")
+    if not isinstance(items, list):
+        return []
+    return [
+        as_item(cast(dict[str, object], item))
+        for item in cast(list[object], items)
+        if isinstance(item, dict)
+    ]
 
 
-def _written_ids(before: list[dict[str, Any]], after: list[dict[str, Any]]) -> frozenset[str]:
+def _written_ids(before: list[Item], after: list[Item]) -> frozenset[str]:
     """読み込んだ時点の並びと変更後の並びを比べ、追加した項目と中身が違う項目の ID を返却する。"""
     before_by_id = {item.get("id"): item for item in before}
     return frozenset(

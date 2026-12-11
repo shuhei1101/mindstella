@@ -72,6 +72,8 @@ from store import (
     Change,
     NowFn,
     Workspace,
+    as_item,
+    as_option,
     build_mismatch_error,
     create_workspace,
     dump_yaml,
@@ -104,6 +106,7 @@ from threads import (
     view_thread,
 )
 from versions import read_plugin_version
+from record_types import DecisionItem, DecisionOption, Item
 
 if TYPE_CHECKING:
     # serve が編集の保存で commands を読み込むため、循環を回避して型の注釈にだけ使用する
@@ -177,7 +180,7 @@ class Staged:
     # 読み込んだワークスペース（書き込みの前の中身。`save_batch` に引き渡す）
     workspace: Workspace
     # 適用した後の種類ごとの項目の並び（書き換えた種類だけでなく全て）
-    items: dict[Kind, list[dict[str, Any]]]
+    items: dict[Kind, list[Item]]
     # 書き換えた種類
     touched: frozenset[Kind]
     # 書き込む本文（本文のパス → 本文。同じ項目を二度直すと後の本文で置き換える）
@@ -192,7 +195,7 @@ class Staged:
     original: Changes | None = None
 
 
-def validate_input_keys(kind: Kind, data: dict[str, Any], *, index: int) -> None:
+def validate_input_keys(kind: Kind, data: dict[str, object], *, index: int) -> None:
     """ツールが付けるキーと、資料以外の `body_html`・両方の本文を弾く（`body_markdown` はどの種類も引き渡せる）。"""
     lines = [f"{_ITEM_NAME}: {key}: ツールが付けるキーです" for key in RESERVED_KEYS if key in data]
     if lines:
@@ -211,8 +214,8 @@ def validate_input_keys(kind: Kind, data: dict[str, Any], *, index: int) -> None
 
 
 def merge_changes(
-    item: dict[str, Any], changes: dict[str, Any]
-) -> tuple[dict[str, Any], list[str]]:
+    item: Item, changes: dict[str, object]
+) -> tuple[Item, list[str]]:
     """引き渡したキーを値ごと置き換え、`None` のキーを削除した新規の項目と、変わったキーを返却する。"""
     merged = dict(item)
     changed: list[str] = []
@@ -226,10 +229,10 @@ def merge_changes(
         elif key not in merged or merged[key] != value:
             merged[key] = value
             changed.append(key)
-    return merged, changed
+    return as_item(merged), changed
 
 
-def switch_adopted(item: dict[str, Any], key: str) -> tuple[dict[str, Any], str | None]:
+def switch_adopted(item: DecisionItem, key: str) -> tuple[DecisionItem, str | None]:
     """指定した記号の案だけを採用にし、状態を決定済みにして利用者の選択を除外した新規の項目と、それまで採用していた案の記号を返却する。"""
     options = [option for option in item.get("options") or [] if isinstance(option, dict)]
     keys = [str(option.get("key")) for option in options]
@@ -246,7 +249,7 @@ def switch_adopted(item: dict[str, Any], key: str) -> tuple[dict[str, Any], str 
     return {**rest, "options": switched, "status": DECIDED_STATUS}, previous
 
 
-def run_init(root: Path, settings: dict[str, Any]) -> dict[str, Any]:
+def run_init(root: Path, settings: dict[str, object]) -> dict[str, object]:
     """`settings` でワークスペースを作る。"""
     version = read_plugin_version()
     files = create_workspace(root, settings, version=str(version), applied=count_steps(version))
@@ -254,11 +257,11 @@ def run_init(root: Path, settings: dict[str, Any]) -> dict[str, Any]:
 
 
 def apply_option_edit(
-    item: dict[str, Any],
+    item: DecisionItem,
     action: Literal["add", "update", "remove"],
     key: str,
-    option: dict[str, Any] | None,
-) -> list[dict[str, Any]]:
+    option: dict[str, object] | None,
+) -> list[DecisionOption]:
     """検討事項の案の並びに、記号で指した 1 つの追加する・修正する・削除するを適用した新規の並びを返却する。"""
     # option の渡し方が合わない: 追加する・修正するは必須、削除するは引き渡さない、引き渡せるキーは決定している
     if action in ("add", "update") and option is None:
@@ -278,7 +281,7 @@ def apply_option_edit(
         if position is not None:
             raise OptionExistsError(f"{prefix}: 同じ記号の案が既にあります")
         added = [*options, {"key": key, **(option or {})}]
-        return _apply_recommended(added, key, option or {})
+        return [as_option(entry) for entry in _apply_recommended(added, key, option or {})]
     # 修正する・削除するは、その記号の案が要る
     if position is None:
         raise OptionNotFoundError(f"{prefix}: その記号の案がありません")
@@ -290,7 +293,7 @@ def apply_option_edit(
                 edited.pop(name, None)
             else:
                 edited[name] = value
-        return _apply_recommended(options, key, option or {})
+        return [as_option(entry) for entry in _apply_recommended(options, key, option or {})]
     # 採用している案は削除できない
     if options[position].get("adopted") is True:
         raise AdoptedOptionError(
@@ -303,7 +306,7 @@ def apply_option_edit(
             f"{prefix}: 状態 {status} の検討事項は案を 1 つ以上持ちます。先に add で別の案を追加してください"
         )
     del options[position]
-    return options
+    return [as_option(entry) for entry in options]
 
 
 def _apply_recommended(
@@ -324,12 +327,12 @@ def _apply_recommended(
 def stage_add(
     staged: Staged,
     kind: Kind,
-    item: dict[str, Any],
+    item: dict[str, object],
     now: NowFn = now_utc,
     *,
-    editor: str = EDITOR,
+    editor: Literal["ai", "user", "external"] = EDITOR,
     item_id: str | None = None,
-) -> tuple[Staged, dict[str, Any]]:
+) -> tuple[Staged, dict[str, object]]:
     """ID・日時・通し番号・本文を付けた 1 項目を、メモリの上の並びに追加する。editor は追加した項目の編集した人、item_id は先に予約から振った ID。"""
     validate_input_keys(kind, item, index=len(staged.items[kind]))
     # 主題でないタグは main を持たない
@@ -357,7 +360,7 @@ def stage_add(
     row: ItemHistory = {
         "created": timestamp,
         "updated": timestamp,
-        "updated_by": cast(Any, editor),
+        "updated_by": editor,
         "seq": seq,
         "added_seq": seq,
     }
@@ -365,7 +368,7 @@ def stage_add(
     record = note_pending(record, item_id, "added")
     new_staged = replace(
         staged,
-        items={**staged.items, kind: [*staged.items[kind], added]},
+        items={**staged.items, kind: [*staged.items[kind], as_item(added)]},
         touched=staged.touched | {kind},
         bodies=bodies,
         history={**staged.history, item_id: row},
@@ -382,11 +385,11 @@ def stage_add(
 def stage_update(
     staged: Staged,
     item_id: str,
-    item: dict[str, Any],
+    item: dict[str, object],
     now: NowFn = now_utc,
     *,
-    editor: str = EDITOR,
-) -> tuple[Staged, dict[str, Any]]:
+    editor: Literal["ai", "user", "external"] = EDITOR,
+) -> tuple[Staged, dict[str, object]]:
     """1 項目のキーを置き換え、変更履歴と通し番号を付けて、メモリの上の並びを差し替える。editor は項目と変更履歴の回の編集した人。"""
     workspace = replace(staged.workspace, items=staged.items)
     ref = find_item(workspace, item_id)
@@ -400,7 +403,7 @@ def stage_update(
     row: ItemHistory = {
         **staged.history.get(item_id, {}),
         "updated": timestamp,
-        "updated_by": cast(Any, editor),
+        "updated_by": editor,
     }
     body = _body_write(item_id, item)
     previous_name = ref.item.get("body")
@@ -455,12 +458,12 @@ def stage_update(
     }
 
 
-def run_update_settings(root: Path, settings: dict[str, Any]) -> dict[str, Any]:
+def run_update_settings(root: Path, settings: dict[str, object]) -> dict[str, object]:
     """設定のキーを置き換えて書き込む。"""
     return update_settings(root, settings)
 
 
-def run_adopt(root: Path, item_id: str, key: str, now: NowFn = now_utc) -> dict[str, Any]:
+def run_adopt(root: Path, item_id: str, key: str, now: NowFn = now_utc) -> dict[str, object]:
     """検討事項の採用する案を切り替えて書き込む。ほかが間に書き込んだら 1 回だけ再読み込みして当て直す。"""
     try:
         previous, previous_status, user_choice = _adopt_once(root, item_id, key, now)
@@ -525,9 +528,9 @@ def run_edit_option(
     item_id: str,
     action: Literal["add", "update", "remove"],
     key: str,
-    option: dict[str, Any] | None,
+    option: dict[str, object] | None,
     now: NowFn = now_utc,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """検討事項の案を 1 つ追加する・修正する・削除する。"""
     # 検討事項の ID でない
     if not item_id.startswith(_DECISION_PREFIX):
@@ -567,7 +570,7 @@ def _edit_option_once(
     return options, result
 
 
-def run_user_choices(root: Path) -> dict[str, Any]:
+def run_user_choices(root: Path) -> dict[str, object]:
     """利用者がプレビューで案を選んで送信した検討事項を、送信した日時の古い順に返却する（何も書き込まない）。"""
     workspace = load_workspace(root)
     # decisions.yaml がスキーマか案と状態の決定しに合わなければ返却しない
@@ -621,7 +624,7 @@ def run_next_id(root: Path, kind: str, *, count: int = 1) -> dict[str, list[str]
     return {"ids": reserve_ids(root.resolve(), typed_kind, items, taken, count=count)}
 
 
-def run_changes_since_read(root: Path) -> dict[str, Any]:
+def run_changes_since_read(root: Path) -> dict[str, object]:
     """読み込んだ時点からの変更を並べ、前回参照した時点を進めて書き込む。"""
     workspace = load_workspace(root)
     record = load_changes(root)
@@ -669,7 +672,7 @@ def check_hand_back(root: Path) -> None:
 
 def run_commit(
     root: Path, summary: str, now: NowFn = now_utc, *, hand_back: bool = False
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """まだまとめていない変更を説明つきの 1 つのまとまりにして書き込み、公開していない AI のスレッドの書き込みを公開する。"""
     text = summary.strip()
     # 説明が空白だけか、長すぎる
@@ -716,13 +719,13 @@ def run_commit(
     }
 
 
-def run_pending(root: Path) -> dict[str, Any]:
+def run_pending(root: Path) -> dict[str, object]:
     """まだまとめていない変更を、出力の構造にする。"""
     workspace = load_workspace(root)
     return pending_view(workspace, load_changes(root))
 
 
-def run_check(root: Path, *, port: int = DEFAULT_PORT) -> dict[str, Any]:
+def run_check(root: Path, *, port: int = DEFAULT_PORT) -> dict[str, object]:
     """点検して（外部の資料を含む）、問題の有無・問題の並び・警告の並びを返却する。前のバージョンの形式の問題には開き直しを案内する。"""
     workspace = load_workspace(root)
     problems = check_workspace(workspace)
@@ -768,7 +771,7 @@ def _empty_preset_warnings(workspace: Workspace) -> list[dict[str, str]]:
     return warnings
 
 
-def run_export(root: Path, out: Path, now: NowFn = now_utc) -> dict[str, Any]:
+def run_export(root: Path, out: Path, now: NowFn = now_utc) -> dict[str, object]:
     """書き出す先を確認して配る書き出しを書き込み、そのパスを返却する。"""
     # ワークスペースを読み込む前に確認する（誤った out では何も読み込まず、書き込まない）
     resolved = validate_export_out(out)
@@ -776,7 +779,7 @@ def run_export(root: Path, out: Path, now: NowFn = now_utc) -> dict[str, Any]:
     return {"path": str(path)}
 
 
-def run_preview_url(root: Path, previews: PreviewRegistry, *, diff: str | None = None) -> dict[str, Any]:
+def run_preview_url(root: Path, previews: PreviewRegistry, *, diff: str | None = None) -> dict[str, object]:
     """ワークスペースを確認して配信を起動し（立っていればそのまま）、URL を返却する。起動したときは直下の README にも URL を書き込む。`diff` を引き渡したときは、そのまとまりの差分を開く URL にする。"""
     require_workspace(root)
     # まとまりを指すときは、配信を起動する前に記録にあるかを確認する
@@ -794,7 +797,7 @@ def run_preview_url(root: Path, previews: PreviewRegistry, *, diff: str | None =
     return {"url": url if diff is None else f"{url}?diff={diff}", "workspace": str(root), "started": started}
 
 
-def run_readme(root: Path, previews: PreviewRegistry) -> dict[str, Any]:
+def run_readme(root: Path, previews: PreviewRegistry) -> dict[str, object]:
     """ワークスペースを確認し、直下の README を今の値と配っている URL で書き直す。"""
     require_workspace(root)
     url = previews.url_of(root)
@@ -804,7 +807,7 @@ def run_readme(root: Path, previews: PreviewRegistry) -> dict[str, Any]:
 
 def run_threads(
     root: Path, status: str | None, tag: str | None, unread: bool, awaiting: bool
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """スレッドを絞ったキーだけの一覧を出力の構造にする。"""
     # 決定した値でない状態
     if status not in (None, "open", "closed", "all"):
@@ -826,7 +829,7 @@ def run_thread(
     *,
     lock: Callable[[], AbstractContextManager[None]],
     port: int = DEFAULT_PORT,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """スレッド 1 件を返却し（向けた資料が外部の資料なら `target_external` を付ける）、返却した未読の書き込みを既読にする。未読が無ければ鍵を取らない。"""
     require_workspace(root)
     view, unread_ids = view_thread(root, thread_id, unread_only=unread_only)
@@ -849,7 +852,7 @@ def run_new_thread(
     tags: list[str] | None,
     target: str | None,
     now: NowFn = now_utc,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """AI の書き込みを最初の 1 件にしたスレッドを起動し、出力の構造にする。"""
     thread_id, post_id, created = create_thread(
         load_workspace(root), body=body, summary=summary, tags=tags, target=target, now=now
@@ -864,7 +867,7 @@ def run_reply(
     summary: str,
     take: bool,
     now: NowFn = now_utc,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """スレッドへ返信し、出力の構造にする。"""
     require_workspace(root)
     post_id, created, taken = reply_thread(
@@ -881,7 +884,7 @@ def run_reply(
 
 def run_set_thread_status(
     root: Path, thread_id: str, status: str, reason: str | None, now: NowFn = now_utc
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """作成者を AI にしてスレッドの状態を変え、出力の構造にする。"""
     require_workspace(root)
     changed = set_thread_status(root, thread_id, status=status, reason=reason, author="ai", now=now)
@@ -895,7 +898,7 @@ def run_update_thread(
     tags: list[str] | None,
     take: bool,
     now: NowFn = now_utc,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """スレッドの要約とタグを書き換え、出力の構造にする。"""
     require_workspace(root)
     taken = update_thread(root, thread_id, summary=summary, tags=tags, take=take, now=now)

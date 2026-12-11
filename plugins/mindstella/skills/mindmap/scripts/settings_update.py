@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 import os
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -12,6 +13,7 @@ from kinds import RECORD_DIR, SETTINGS_FILE, records_root
 from store import (
     WHOLE_PATH,
     Workspace,
+    as_settings,
     build_mismatch_error,
     check_settings,
     dump_yaml,
@@ -23,6 +25,7 @@ from store import (
     write_failed,
     write_temp,
 )
+from record_types import Settings
 
 # `update_settings` の `settings` に引き渡せるキー
 EDITABLE_KEYS = (
@@ -54,12 +57,12 @@ class SettingsStage:
     """書き込む前にメモリの上で適用した設定。"""
 
     # 適用した後の設定
-    settings: dict[str, Any]
+    settings: Settings
     # 変わった設定のキー
     changed: list[str]
 
 
-def validate_settings_input(settings: dict[str, Any]) -> None:
+def validate_settings_input(settings: dict[str, object]) -> None:
     """`settings` のキーを、書き換える前に確認する。"""
     removed = [key for key in settings if key in REMOVED_KEYS]
     # 削除したキーを引き渡した
@@ -72,8 +75,8 @@ def validate_settings_input(settings: dict[str, Any]) -> None:
 
 
 def merge_settings(
-    current: dict[str, Any], settings: dict[str, Any]
-) -> tuple[dict[str, Any], list[str]]:
+    current: Settings, settings: Mapping[str, object]
+) -> tuple[Settings, list[str]]:
     """今の設定に引き渡したキーを適用し、置き換えた設定と、値が変わった・消えたキーの名前を返却する。"""
     # キーの並びを保つため、今の設定のコピーしに適用する
     merged = dict(current)
@@ -92,10 +95,10 @@ def merge_settings(
         if key not in merged or merged[key] != value:
             changed.append(key)
         merged[key] = value
-    return merged, changed
+    return as_settings(merged), changed
 
 
-def save_settings(workspace: Workspace, settings: dict[str, Any]) -> list[str]:
+def save_settings(workspace: Workspace, settings: Settings) -> list[str]:
     """設定を検証してから `config.yaml` を置き換える。変わらなければ書き込まずに空を返却する。"""
     # 設定が変わらない: 書き込まない
     if settings == workspace.settings:
@@ -119,14 +122,14 @@ def save_settings(workspace: Workspace, settings: dict[str, Any]) -> list[str]:
     return [f"{RECORD_DIR}/{SETTINGS_FILE}"]
 
 
-def stage_settings(workspace: Workspace, settings: dict[str, Any]) -> SettingsStage:
+def stage_settings(workspace: Workspace, settings: Mapping[str, object]) -> SettingsStage:
     """引数を確認し、設定を置き換え、書き込まずに結果を返却する。"""
     validate_settings_input(settings)
     merged, changed = merge_settings(workspace.settings, settings)
     return SettingsStage(settings=merged, changed=changed)
 
 
-def update_settings(root: Path, settings: dict[str, Any]) -> dict[str, Any]:
+def update_settings(root: Path, settings: dict[str, object]) -> dict[str, object]:
     """引数を確認し、設定を置き換えて書き込む。"""
     workspace = load_workspace(root)
     staged = stage_settings(workspace, settings)
@@ -134,7 +137,7 @@ def update_settings(root: Path, settings: dict[str, Any]) -> dict[str, Any]:
     return {"changed": staged.changed, "files": files}
 
 
-def update_display(root: Path, body: dict[str, Any]) -> dict[str, Any]:
+def update_display(root: Path, body: dict[str, object]) -> dict[str, object]:
     """要求の本文の `visible_kinds` で `config.yaml` の `display` だけを丸ごと置き換える。"""
     # 本文に必須のキーがあるか
     for key in _DISPLAY_KEYS:

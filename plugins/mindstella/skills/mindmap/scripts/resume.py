@@ -22,7 +22,7 @@ SUMMARY_LIMIT = 20
 PROMPT_FILE = Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-start.yaml"
 
 
-def summarize_resume(root: Path, source: str, *, state_root: Path | None = None) -> dict[str, Any]:
+def summarize_resume(root: Path, source: str, *, state_root: Path | None = None) -> dict[str, object]:
     """再開の状況の応答の辞書を組み立てる（前回参照した時点も移し替えの報告も書き換えない）。"""
     workspace = load_workspace(root)
     record = load_changes(root)
@@ -56,7 +56,7 @@ def summarize_resume(root: Path, source: str, *, state_root: Path | None = None)
     return status
 
 
-def render_context(status: dict[str, Any], *, prompt_file: Path = PROMPT_FILE) -> str:
+def render_context(status: dict[str, object], *, prompt_file: Path = PROMPT_FILE) -> str:
     """プロンプトファイルの `lang` の本文のうち `when` が真の部品を、並び順に描いて空行でつなぐ。"""
     prompt = yaml.safe_load(prompt_file.read_text(encoding="utf-8"))
     env = jinja2.Environment(
