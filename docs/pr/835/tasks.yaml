@@ -76,7 +76,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-10T23:56:12.830992+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T00:31:08.171885+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
