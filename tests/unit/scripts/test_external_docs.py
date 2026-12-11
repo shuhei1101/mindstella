@@ -715,7 +715,7 @@ def test_register_external_doc_when_not_found(
     before = (root / RECORD_DIR / "docs.yaml").read_bytes()
     fetch = _recording_fetch([], lambda ref: _missing("ref"))
     # 実行・検証
-    with pytest.raises(ExternalDocNotFoundError, match="ref"):
+    with pytest.raises(ExternalDocNotFoundError, match="ブランチがありません: feature"):
         external_docs.register_external_doc(
             root,
             source="ext",
