@@ -25,7 +25,7 @@ from workspace_fixtures import (
     free_port,
     is_listening,
     read_server_status,
-    unreachable_project_index_port,
+    unreachable_port,
 )
 
 from .fixture_types import MakeItem, MakeWorkspace, StartServer
@@ -96,20 +96,21 @@ NEW_OPTION: dict[str, Any] = {"content": "案 B"}
 
 def _run_server(port: str) -> subprocess.CompletedProcess[str]:
     """`MINDSTELLA_PORT` に port を引き渡して常駐サーバーを起動し、終わるまで待つ。"""
-    return subprocess.run(
-        [sys.executable, str(SERVER_SCRIPT)],
-        env={
-            **os.environ,
-            "PYTHONUTF8": "1",
-            PORT_ENV: port,
-            PROJECT_INDEX_PORT_ENV: unreachable_project_index_port(),
-        },
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        timeout=EXIT_WAIT_SEC,
-        check=False,
-    )
+    with unreachable_port() as project_index_port:
+        return subprocess.run(
+            [sys.executable, str(SERVER_SCRIPT)],
+            env={
+                **os.environ,
+                "PYTHONUTF8": "1",
+                PORT_ENV: port,
+                PROJECT_INDEX_PORT_ENV: project_index_port,
+            },
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=EXIT_WAIT_SEC,
+            check=False,
+        )
 
 
 def _edit_many(server: McpServer, root: Path, first: int, errors: list[str]) -> None:

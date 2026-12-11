@@ -12,7 +12,7 @@ import yaml
 
 from claude_pane_fixtures import started_at
 from session_fixtures import SessionWorld, wait_until
-from workspace_fixtures import REPO_ROOT, unreachable_project_index_port
+from workspace_fixtures import REPO_ROOT, unreachable_port
 
 from .test_work_done_notify import FakeWebhook
 
@@ -199,15 +199,16 @@ def test_error_when_project_index_down(session_world: SessionWorld) -> None:
     """ID の一覧の作り直しとエージェントフローの配信元の確認を飛ばし、照合だけをして待ち受ける（異常系）。"""
     # 準備
     world = session_world
-    # 実行
-    server = world.start({"PROJECT_INDEX_PORT": unreachable_project_index_port()})
-    # 検証
-    assert world.api("GET", "/_admin/status")[0] == 200
-    assert not _ids_file(world).exists()
-    wait_until(lambda: "mindstella.startup.agent_flows_skipped" in server.stderr_text())
-    log = server.stderr_text()
-    assert log.count("mindstella.startup.rebuild_skipped") == 1
-    assert log.count("mindstella.startup.agent_flows_skipped") == 1
+    with unreachable_port() as project_index_port:
+        # 実行
+        server = world.start({"PROJECT_INDEX_PORT": project_index_port})
+        # 検証
+        assert world.api("GET", "/_admin/status")[0] == 200
+        assert not _ids_file(world).exists()
+        wait_until(lambda: "mindstella.startup.agent_flows_skipped" in server.stderr_text())
+        log = server.stderr_text()
+        assert log.count("mindstella.startup.rebuild_skipped") == 1
+        assert log.count("mindstella.startup.agent_flows_skipped") == 1
 
 
 def test_error_when_ids_unreadable(session_world: SessionWorld) -> None:
