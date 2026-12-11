@@ -166,9 +166,9 @@ def call_tool(port: int, name: str, arguments: dict[str, Any]) -> dict[str, Any]
     result = asyncio.run(_run())
     text = "".join(part.text for part in result.content if part.type == "text")
     # ツールがエラーを返却した
-    if result.isError:
+    if result.is_error:
         raise RuntimeError(f"{name}: {text}")
-    return result.structuredContent or json.loads(text or "{}")
+    return result.structured_content or json.loads(text or "{}")
 
 
 def http_json(url: str, *, body: dict[str, Any] | None = None) -> dict[str, Any]:

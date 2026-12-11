@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import shutil
 import sys
 
 sys.dont_write_bytecode = True
@@ -51,6 +52,24 @@ def main() -> int:
         print("直コミットの検査: failed")
         print(refused)
         failed = True
+    # 一時の常駐サーバーの MCP のツールの呼び出し（読み取りだけの server_status）
+    try:
+        port = common.free_port()
+        server = common.start_server(port)
+    except RuntimeError as error:
+        print("一時の常駐サーバーのツールの呼び出し: failed")
+        print(error)
+        return 1
+    try:
+        common.call_tool(port, "server_status", {})
+        print("一時の常駐サーバーのツールの呼び出し: ok")
+    except Exception as error:  # noqa: BLE001 - 呼び出しの失敗を全て failed として出す
+        print("一時の常駐サーバーのツールの呼び出し: failed")
+        print(f"server_status: {type(error).__name__}: {error}")
+        failed = True
+    finally:
+        common.stop_server(server)
+        shutil.rmtree(common.STATE_DIR, ignore_errors=True)
     return 1 if failed else 0
 
 
