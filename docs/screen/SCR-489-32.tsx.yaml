@@ -61,7 +61,7 @@ elements:
     component: CMP-489-6#
     args:
       - name: source
-        value: 記録の取得.bodies[{項目の body}]
+        value: 記録の取得.bodies[{項目の body}]。外部の資料は記録の取得.external_docs.{ID}.body
       - name: display
         value: プレビューを開く.個人の上書き の section_fold（無ければ折りたたみはオン）
       - name: fold
@@ -84,7 +84,7 @@ elements:
         save_on: スクロールが止まったとき（項目と選んでいるタブの組ごと）
         restore_on: 同じ項目を開き直したとき（本文のタブの位置）・見出しの切り替えのボタンでタブを切り替えたとき（そのタブの位置）・詳細の全画面と行き来したとき（選んでいるタブの位置）
     io: output
-    visible_when: 項目が `body` を持ち、本文が Markdown（`body` が `.md` で終わる）
+    visible_when: 項目が `body` を持ち、本文が Markdown（`body` が `.md` で終わる）。外部の資料は `external_docs.{ID}.status` が `ok` で、`external.path` が `.md` で終わるとき
     source: 記録の取得.bodies[{項目の body}]
     overflow:
       type: wrap
@@ -470,7 +470,7 @@ elements:
     component: CMP-489-4#
     args:
       - name: source
-        value: 記録の取得.marked_bodies[{項目の body}]
+        value: 記録の取得.marked_bodies[{項目の body}]。外部の資料は記録の取得.external_docs.{ID}.marked_body
       - name: selectable
         value: サーバーの配信では true、配る書き出しでは false
       - name: label
@@ -486,7 +486,7 @@ elements:
     overflow:
       type: wrap
       unbounded: true
-    visible_when: 資料の `body` が `.html` で終わる（差分の表示の間で本文が変わったときは「HTML の本文の差分」が代わる）
+    visible_when: 資料の `body` が `.html` で終わるか、外部の資料の `external_docs.{ID}.status` が `ok` で `external.path` が `.html` で終わる（差分の表示の間で本文が変わったときは「HTML の本文の差分」が代わる）
     status: implemented
     action: 本文の中の `http:`・`https:`・`mailto:` のリンクを押すと、枠の中では移らず、リンク先を新しいタブで開く（`mailto:` はメールのアプリへ渡る）。`#` で始まるリンクは、本文のスクロール領域をその `id` の要素までスクロールする（URL の search paramsは変えず、履歴に積まない）。ほかのリンクは押しても移らない（『プレビューを開く』の制約「HTML の本文の中のリンク」）
   - name: html のコードブロック
@@ -638,7 +638,7 @@ elements:
     accessible_name: 編集する
     icon: edit
     label_display: icon_only
-    visible_when: サーバーの配信で、差分の表示をしていないとき（配る書き出しでは出さない）
+    visible_when: サーバーの配信で、差分の表示をしていないとき。外部の資料（`external` を持つ資料）では出さない（配る書き出しでは出さない）
     status: planned
   - name: 見出しの保存待ちのマーカー
     kind: label
@@ -1129,6 +1129,68 @@ elements:
     icon: copy
     label_display: icon_only
     visible_when: 記録の取得の項目が `file_path` を持つとき。配る書き出しの記録は `file_path` を持たないため出さない
+  - name: 外部の資料の札
+    kind: label
+    component: CMP-813-1#
+    args:
+      - name: external
+        value: 記録の取得.docs[].external
+      - name: large
+        value: 'true'
+      - name: wrap
+        value: 'true'
+    position: タイトルの下のキーの一覧の後、取り下げた理由の前
+    description: 外部の資料であることと配信元 / ブランチを示す。配信元 / ブランチは切らずに折り返し、全文を出す
+    io: output
+    source: 記録の取得.docs[].external
+    overflow:
+      type: wrap
+      unbounded: true
+    visible_when: 開いた資料が `external` を持つとき（差分の表示によらない）
+    status: planned
+  - name: 外部の資料のパス
+    kind: label
+    position: 外部の資料の札の下
+    description: 配信元の直下からの文書のパスを等幅の小さい文字で出す。区切りに関わらず幅で折り返し、全文を出す
+    io: output
+    source: 記録の取得.docs[].external.path
+    overflow:
+      type: wrap
+      unbounded: true
+    visible_when: 開いた資料が `external` を持つとき
+    status: planned
+  - name: AI が修正できない理由
+    kind: label
+    position: 外部の資料のパスの下
+    description: 「AI はこの資料を修正できません。」に続けて、直コミットできない理由を出す（`role="note"`）。コメント・お気に入りはこのときも使用できる
+    io: output
+    source: 記録の取得.external_docs.{ID}.uncommittable
+    overflow:
+      type: wrap
+      unbounded: true
+    visible_when: 開いた資料の `external_docs.{ID}.uncommittable` が `null` でないとき
+    status: planned
+  - name: 外部の資料の本文を取得できない旨
+    kind: alert
+    position: AI が修正できない理由の下（本文の代わり）
+    description: '`status` が `missing` のときは「配信元のブランチにこの文書がありません。本文を表示できません。」、`unreachable` のときは「配信元につながらないため、本文を表示できません。配信元のサーバーが動いているか確認して、再試行してください。」を出す（`role="alert"`）。本文・HTML の本文は出さない'
+    io: output
+    source: 記録の取得.external_docs.{ID}.status
+    overflow:
+      type: wrap
+      unbounded: true
+    visible_when: 開いた資料の `external_docs.{ID}.status` が `missing` か `unreachable` のとき
+    status: planned
+  - name: 再試行
+    kind: button
+    position: 外部の資料の本文を取得できない旨の文言の右（幅が足りないときは下へ折り返す）
+    description: 記録の取得をもう一度呼ぶ（画面の記録のキャッシュを無効にする）。`unreachable` を含む応答はサーバーが保持しないため、配信元が戻っていれば本文が出る（インターフェース定義『記録の取得』の制約「外部の資料の取得の結果の保持」）。履歴に積まない
+    label: 再試行
+    label_display: text_only
+    confirm: none
+    target: 記録の取得
+    visible_when: 開いた資料の `external_docs.{ID}.status` が `unreachable` のとき
+    status: planned
 lead: 項目 1 件の中身を本文の右に出すパネル。幅 1100px 以上は本文を寄せて並べ、それより狭いと本文に重ねる。本文の寄せは開閉と同時に切り替え、パネルだけがすべり込む。
 notes:
   取り下げのモック: 取り下げの札と取り下げた理由の見本は `docs/mock/pages/detail-panel/179/standard/index.html`

@@ -127,7 +127,7 @@ elements:
       - name: kind
         value: docs
       - name: columns
-        value: ID・タイトル（外せない）・状態（絞れる）・種類（絞れる）・形式（`body` の拡張子から `MD` / `HTML`、絞れる）・タグ（絞れる）
+        value: ID・タイトル（外せない）・状態（絞れる）・種類（絞れる）・形式（`body` の拡張子から `MD` / `HTML`、絞れる）・配信元（外部の資料は `external` の `{source} / {ref}` を部品『外部の資料の札』で出し、ワークスペースの資料は値が無いことを示すマーカー。絞れる）・タグ（絞れる）
       - name: rows
         value: 記録の取得.docs
       - name: filters
@@ -455,6 +455,21 @@ elements:
     label_display: text_only
     io: input
     visible_when: 端末の保存領域の `favorites_only` が真のとき
+  - name: カード・ボードの外部の資料の札
+    kind: label
+    component: CMP-813-1#
+    args:
+      - name: external
+        value: 記録の取得.docs[].external
+    position: 資料のカード・ボードのカード > タイトルの下
+    description: 外部の資料であることと配信元 / ブランチを示す。幅に収まらない配信元 / ブランチは省略記号で切り、全文を `title` に出す（表の配信元の列も同じ）。カードのホバー・フォーカスで札の見た目を変えない。押すと詳細を開くのはほかのカードと同じ
+    io: output
+    source: 記録の取得.docs[].external
+    overflow:
+      type: truncate
+      unbounded: true
+    visible_when: その資料が `external` を持つとき（差分の表示によらない）
+    status: planned
 lead: 資料をカード（既定）・ボード・表で見る画面。
 notes:
   コメントのマーカーのモック: コメントのマーカーの見本は `docs/mock/pages/docs/121/standard/index.html`
