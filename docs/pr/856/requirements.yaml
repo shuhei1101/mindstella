@@ -1,0 +1,30 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: none
+    detail: 直下に新設する設定のファイルは開発の検査の設定だけを持ち、プラグインの入れ方と起動で使用するファイルは変えない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-848-1.yaml
+    new: true
+    change: 外部ライブラリ『basedpyright』を新設し、採用するバージョン・設定（strict・reportExplicitAny）・ベースラインの記録と更新の手順・検証を記載する
+    status: todo
+  - page: docs/library/LIB-489-19.yaml
+    new: false
+    change: 設定の配置先と規則（ANN の追加・per-file-ignores の既存の違反）を、決めた設定の原本に合わせる
+    status: todo
+  - page: docs/library/index.yaml
+    new: false
+    change: basedpyright の行を追加する
+    status: todo
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: lint（TL-7）の説明・前提・全件実行に basedpyright の型検査とベースラインの扱いを追加する
+    status: todo
+scope_out:
+  - item: 画面（frontend/src）の any の解消
+    reason: typescript-eslint の recommendedTypeChecked で明示の any を止めており、残りは 1 か所で、Issue の対象は Python に限る
+    plan: none
+  - item: import-linter による依存の向きの検査
+    reason: 規約『スタイル』のツール構成にあるが、要望に含まれない
+    plan: to_file

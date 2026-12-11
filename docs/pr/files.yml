@@ -4865,3 +4865,15 @@ files:
   tags:
   - topic:pr
   - pr:856
+- path: 856/要件.mark.md
+  name: 'PR #856 要件'
+  description: 'PR #856「Python の型検査（basedpyright）と Any の検知を導入し、記録を TypedDict で扱う」の要件を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:856
+- path: 856/サーバー.mark.md
+  name: 'PR #856 サーバーの計画書'
+  description: 'PR #856「Python の型検査（basedpyright）と Any の検知を導入し、記録を TypedDict で扱う」のサーバーの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:856
