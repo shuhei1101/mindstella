@@ -259,6 +259,24 @@ constants:
     usecase: ワークスペースの作成
     summary: 記録の配信の設定の `paths_base`。設定のファイルのフォルダ（`.mindstella/`）からワークスペースの直下を指し、直下の `docs/` の本文を配信元の基準の中に入れる（ER 図『ワークスペース』の `project-index.yaml`）
     value: '".."'
+  - name: CHANGES_FILE
+    title: まとまりのファイル名
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    summary: 書き換えのまとまりを持つファイルの名前（`records_root(root)` の下）
+    value: '"changes.yaml"'
+  - name: THREADS_FILE
+    title: スレッドのファイル名
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    summary: '`records_root(root)` の下。無ければスレッド 0 件'
+    value: '"threads.yaml"'
+  - name: EDITS_FILE
+    title: 保存待ちの編集のファイル名
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    summary: '`records_root(root)` の下。無ければ 0 件'
+    value: '"edits.yaml"'
 functions:
   - name: load_workspace
     title: ワークスペースの読み込み

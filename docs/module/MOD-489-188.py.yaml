@@ -121,6 +121,12 @@ constants:
     usecase: 共通
     summary: 項目の `body` の値の頭。記録のフォルダから直下の `BODY_DIR` を指す（project-index の `body_file` は YAML のファイルのフォルダから解かれる。ER 図『ワークスペース』）
     value: f"../{BODY_DIR}/"
+  - name: HISTORY_FILE
+    title: 項目の履歴のファイル
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 記録の追加と更新
+    summary: 記録のフォルダの中の、項目の履歴のファイル名
+    value: history.yaml
 functions:
   - name: kind_of_id
     title: ID の種類

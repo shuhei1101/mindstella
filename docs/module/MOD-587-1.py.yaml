@@ -86,7 +86,7 @@ constants:
     usecase: 動画などのファイルを配置して資料に埋め込む
     summary: ファイルを読んで応答へ書く 1 回のバイト数
     value: '65536'
-    reason: 導出の元は、同じ配信が音声の本文を読む単位 `AUDIO_READ_CHUNK`（65536）。要求ごとのスレッドが同時に持つメモリはこの大きさにとどまり（動画を丸ごと読まない）、書き込みの回数は数十 MB の動画でも数百回に収まる。音声と同じ値にし、実測で詰まりが見つかれば見直す
+    reason: 要求ごとのスレッドが同時に持つメモリはこの大きさにとどまり（動画を丸ごと読まない）、書き込みの回数は数十 MB の動画でも数百回に収まる。実測で詰まりが見つかれば見直す
   - name: FILE_HEADERS
     title: ファイルの応答に常に付けるヘッダー
     container: plugins/mindstella/skills/mindmap/scripts/files_serve.py

@@ -960,12 +960,6 @@ constants:
     usecase: 音声でコメントする
     summary: '`POST /api/transcriptions` の本文を読む上限（非機能要件「録音の大きさの上限」）。超えたら 413'
     value: '80000000'
-  - name: AUDIO_READ_CHUNK
-    title: 音声を読む単位
-    container: plugins/mindstella/skills/mindmap/scripts/serve.py
-    usecase: 音声でコメントする
-    summary: '`Content-Length` を持たない音声の本文を、上限まで数えながら読む 1 回のバイト数'
-    value: '65536'
   - name: TRANSCRIPTION_PATH
     title: 文字起こしの可否のパス
     container: plugins/mindstella/skills/mindmap/scripts/serve.py

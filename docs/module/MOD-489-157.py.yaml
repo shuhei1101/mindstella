@@ -177,12 +177,6 @@ data_models:
         type: int
         description: 削除した変更履歴の連番の最大
 constants:
-  - name: CHANGES_FILE
-    title: まとまりのファイル名
-    container: plugins/mindstella/skills/mindmap/scripts/history.py
-    usecase: 共通
-    summary: 書き換えのまとまりを持つファイルの名前（`records_root(root)` の下）
-    value: '"changes.yaml"'
   - name: CHANGES_SCHEMA
     title: まとまりのスキーマ
     container: plugins/mindstella/skills/mindmap/scripts/history.py
@@ -207,12 +201,6 @@ constants:
     usecase: 記録の追加と更新
     summary: '`commit` の `summary` の前後の空白を除いた文字数の上限（インターフェース定義『書き換えのまとまり』）'
     value: '200'
-  - name: HISTORY_FILE
-    title: 項目の履歴のファイル
-    container: plugins/mindstella/skills/mindmap/scripts/history.py
-    usecase: 記録の追加と更新
-    summary: 記録のフォルダの中の、項目の履歴のファイル名
-    value: history.yaml
   - name: EXTERNAL_SUMMARY
     title: 外部の変更のまとまりの説明
     container: plugins/mindstella/skills/mindmap/scripts/history.py

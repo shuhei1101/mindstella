@@ -2,7 +2,7 @@ id: MOD-489-54
 title: プレビュー / __root
 lead: 子のルートを描く外枠。描画中のエラーは ErrorBoundary で受ける。
 components:
-  - name: RootLayout
+  - name: Route
     title: ルートの外枠
     kind: コンポーネント
     container: frontend/src/routes/__root.tsx
