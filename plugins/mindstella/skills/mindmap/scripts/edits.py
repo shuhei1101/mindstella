@@ -488,7 +488,7 @@ def _check_target(
         raise EditNotFoundError(str(error)) from error
     # 外部の資料: 本文は配信元の文書なので、画面からは編集を溜めない
     if "external" in ref.item:
-        raise EditInvalidError("target: 外部の資料は画面から編集できません")
+        raise EditInvalidError(f"target: {target} は外部の資料のため画面から編集できません")
     # 削除を溜めた項目へは、削除以外の編集を溜めない
     if op != "item-remove" and any(
         edit.op == "item-remove" and edit.target == target for edit in pending

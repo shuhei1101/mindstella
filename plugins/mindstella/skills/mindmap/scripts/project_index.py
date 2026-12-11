@@ -361,7 +361,7 @@ def _request(
             extra={"method": method, "path": path, "status": None, "reason": reason},
         )
         raise ProjectIndexError(
-            None, f"project-index へつながりません（ポート {port}）: {reason}"
+            None, f"project-index へつながりません（ポート {port}・{method} {path}）: {reason}"
         ) from error
 
 
@@ -474,4 +474,4 @@ def _call_tool(port: int, name: str, arguments: dict[str, Any]) -> CallToolResul
             "mindstella.project_index.request_failed",
             extra={"method": "MCP", "path": name, "status": None, "reason": str(error)},
         )
-        raise ProjectIndexError(None, f"project-index へつながりません（ポート {port}）: {error}") from error
+        raise ProjectIndexError(None, f"project-index へつながりません（ポート {port}・MCP {name}）: {error}") from error

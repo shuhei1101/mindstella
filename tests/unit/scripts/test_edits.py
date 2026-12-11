@@ -1120,6 +1120,6 @@ def test_add_edit_when_external(
     before = snapshot_tree(root)
     data = {"op": "set", "target": "A-1", "key": "title", "value": "書き換えた題"}
     # 実行・検証
-    with pytest.raises(EditInvalidError, match="外部の資料は画面から編集できません"):
+    with pytest.raises(EditInvalidError, match="A-1 は外部の資料のため画面から編集できません"):
         edits.add_edit(root, data, now=_fixed_now)
     assert snapshot_tree(root) == before

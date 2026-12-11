@@ -265,7 +265,7 @@ functions:
       3. 向け先を確かめる
          - `item-add` とローカルルール以外で項目か仮の ID が無い場合、`option-edit`・`option-remove`・`adopt` の案がその項目の案にも溜めた `option-add` にも無い場合、`EditNotFoundError` を送出する
          - `option-add` の記号が既にある場合、削除を溜めた項目へ `item-remove` 以外を溜める場合、`EditConflictError` を送出する
-         - `target` の項目が `external` を持つ場合、`target: 外部の資料は画面から編集できません` の `EditInvalidError` を送出する（インターフェース定義『画面からの編集』の制約「外部の資料」）
+         - `target` の項目が `external` を持つ場合、`target: {target} は外部の資料のため画面から編集できません` の `EditInvalidError` を送出する（インターフェース定義『画面からの編集』の制約「外部の資料」）
       4. `target` がローカルルール（`LOCAL_RULE_TARGET`）の場合、`op` が `set`・`key` が `LOCAL_RULE_KEY`・`value` が文字列（空の文字列も可）かを確かめ、合わなければ `EditInvalidError` を送出する。項目のスキーマとの突き合わせはしない
       5. それ以外の `set`・`item-add` の `value` のキーを確かめる（`UNEDITABLE_KEYS` を持たず（`item-add` の `options` は除く。その種類のスキーマに `options` が無ければ「この種類にないキー」。スキーマの型に加えて案の記号が重ならないかも確かめる。`tags` はスキーマの型に加えて、`duplicate_tag_indexes` で同じ名前のタグが無いかも確かめ、あれば `tags: 同じタグが既にあります（{名前}）`）、その種類のスキーマのそのキーの型に合い、`title` は前後の空白を除いて 1 文字以上）。`setting` の `key` は『設定の更新』の `EDITABLE_KEYS` にあるか
          - 合わない場合、`EditInvalidError` を送出する
