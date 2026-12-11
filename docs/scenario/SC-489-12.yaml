@@ -296,12 +296,13 @@ scenarios:
         participant CDN as jsDelivr
 
         U->>P: プレビューの URL を開く
-        P->>CDN: mdmark の develop の最新を読む
+        P->>CDN: プラグインが固定した commit の mdmark を読む
         P-->>U: 概要
       ```
     expected:
-      - 画面が mdmark を、jsDelivr の `gh/shuhei1101/mdmark@develop` の URL から参照する
+      - 画面が mdmark を、プラグインが固定した commit の SHA の jsDelivr の URL（`gh/shuhei1101/mdmark@{SHA}`）から参照する
       - 開いた画面に D-1 がある
+      - どの画面にも、読めなかったライブラリの知らせが出ない
     test: test_normal_when_mdmark_version_unset
   - name: 正常シナリオ（入力中に記録を書き換える）
     setup:
@@ -509,6 +510,35 @@ scenarios:
       - ページを再読み込みせずに、検討事項の表に D-2 が出る
       - 書き換えの通知への接続が 1 本だけ開いている
     test: test_normal_when_refreshed_while_connected
+  - name: 正常シナリオ（mdmark のバージョンに latest を設定する）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。起動のコマンドの代わりに MCP サーバーを起動し、プレビューの URL を取得して実際のブラウザで開く。サーバーが GitHub へ出す mdmark の develop の先頭の commit の問い合わせは、決めた SHA を返却する偽のサーバーへ差し替える
+      - name: 作成済みのワークスペース
+        description: '`config.yaml` の mdmark のバージョンが `latest` で、検討事項 D-1 を持つ'
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant SV as サーバー
+        participant GH as GitHub
+        participant P as プレビュー（ブラウザ）
+        participant CDN as jsDelivr
+
+        U->>P: プレビューの URL を開く
+        P->>SV: 記録と設定を読む
+        SV->>GH: mdmark の develop の先頭の commit を問い合わせる
+        P->>CDN: develop の先頭の commit の mdmark を読む
+        P-->>U: 概要
+      ```
+
+      <!-- /map -->
+    expected:
+      - 画面が mdmark を、偽のサーバーが返却した SHA の jsDelivr の URL（`gh/shuhei1101/mdmark@{SHA}`）から参照する
+      - 開いた画面に D-1 がある
+    test: test_normal_when_mdmark_version_latest
 lead: 'MindStella のセッションが、サーバーが配るプレビューの URL を示し、利用者がブラウザで開いて、記録を書き換えるたびに画面が再描画される単一ユースケース。記録を修正したときは、そのまとまりの差分を開くリンクを示す。'
 issue: 4
 primary_actor: 利用者
