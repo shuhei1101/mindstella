@@ -105,6 +105,9 @@ docs:
     new: false
     change: 既定のポートの記載を定数との一致の検知の対象にするか削除する
     status: todo
+  - page: plugins/mindstella/agent-flows/record.yaml
+    change: タスク・資料の項目のキー kind を task_type・doc_type に改名する
+    status: todo
 scope_out:
   - item: Python の型検査の導入と記録を TypedDict で扱う修正
     reason: 要望に含まれない（同じ点検で起票した別の事象）

@@ -57,7 +57,7 @@ tasks:
     updated_at: '2026-12-11T15:29:21.983790+00:00'
   - process: エージェントフロー・LLM 呼び出し設計
     status: skipped
-    reason: エージェントフロー・LLM の呼び出しを変えない
+    reason: 工程の並び・呼ぶもの・LLM の呼び出しを変えない。record.yaml の項目のキー名（kind → task_type・doc_type）はドキュメント修正の工程で修正する
     updated_by: planner
     updated_at: '2026-12-11T15:29:21.983790+00:00'
   - process: 精度評価設計
