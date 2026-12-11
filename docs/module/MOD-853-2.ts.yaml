@@ -378,6 +378,7 @@ notes:
     | 『detail-editor』の `labelOf`（`terms` の title を「用語」、`decisions`・`tasks` 以外の reason を「取り下げた理由」） | 種類の名前 | title は `KIND_FORMS` の `edit[].label`、reason は `withdrawable` |
     | 『detail-editor』の `selectOptions`（種類ごとに `DECISION_STATUSES`・`TASK_STATUSES`・`DOC_STATUSES` を選ぶ） | 種類の名前 | `statusesOf(kind)` |
     | 『body-links』の照合（`terms` 以外は取り下げた項目を除く・`terms` 以外にも一致したら移る先を選ばせる） | `terms` の名前 | `view.mark.include_withdrawn`・`view.mark.direct_link` |
+    | 『term-tips』のツールチップの `multi` の判定（`entry.kind !== "terms"` が 1 件でもあれば移る先を選ばせる。2 箇所） | `terms` の名前 | `view.mark.direct_link` が偽の種類の項目が 1 件でもあるか |
     | 『list-screen』のカードの既定の並び（`kind === "docs"` で `INITIAL_CARD_SORT.docs`） | `docs` の名前 | 性質で表せないため、『card-sort』の `INITIAL_CARD_SORT` を `satisfies Record<Kind, CardSortValue>` の表にして `INITIAL_CARD_SORT[kind]` を参照する |
     | 『filters』の `defaultFilters`（`tab === "decisions"` のときだけ既定の絞り込み） | `decisions` の名前 | `statusesWith({kind, role: "default_filter"})` が空でない種類に絞り込みを付ける |
   再利用と新規作成の判定: |-
