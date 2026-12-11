@@ -82,8 +82,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T10:37:46.343448+00:00'
   - process: ドキュメント修正
-    status: todo
-    note: '#839: AI Monitor へテンプレート『PRドキュメント/反映作業スクリプト』の `## 疎通確認` の決まりを起票する（#840 の隔てる指定の名前を設計で決定した後）。設定『サーバー』（CFG-489-1）・公開ドキュメントのコマンド・設定のページへ隔てる指定を追記する'
+    status: done
+    note: '#839: AI Monitor へ ai-monitor#3978 を起票した。設定『サーバー』（CFG-489-1）はインターフェース定義設計で、公開ドキュメント『コマンド』はこの工程で `MINDSTELLA_ISOLATED` を追記した'
+    updated_by: planner
+    updated_at: '2026-12-11T10:41:48.209773+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
