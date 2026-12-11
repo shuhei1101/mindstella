@@ -214,8 +214,8 @@ constants:
     title: 案を選べる状態
     container: plugins/mindstella/skills/mindmap/scripts/comments.py
     usecase: 項目へコメントする
-    summary: 案の選択を溜められる・送信できる検討事項の状態
-    value: frozenset({"未決定", "要見直し"})
+    summary: 案の選択を溜められる・送信できる検討事項の状態（モジュール構成『kinds.py』の役割 `choosable`）
+    value: statuses_with("decisions", "choosable")
 functions:
   - name: load_comments
     title: レビュー中のコメントの読み込み

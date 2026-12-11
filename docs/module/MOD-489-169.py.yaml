@@ -91,8 +91,8 @@ data_models:
         description: '画面からの開き直しの回数（`field(default_factory=Revision)`）。`event: session` のマーカーに混ぜ、`session.json` が変わらない開き直しでも通知する'
       - name: project_index_port
         type: int
-        default: DEFAULT_PORT
-        description: project-index のポート（外部の資料の取得に使用する。『project_index.py』の `DEFAULT_PORT`）
+        default: PROJECT_INDEX_DEFAULT_PORT
+        description: project-index のポート（外部の資料の取得に使用する。『ports.py』の `PROJECT_INDEX_DEFAULT_PORT`）
       - name: external_cache
         type: ExternalResultCache
         default: ExternalResultCache()
@@ -183,7 +183,7 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを開く
     role: 長期保持のランタイム状態
-    summary: このプロセスが配っているワークスペースを絶対パスごとに 1 つ（配信の文脈）持ち、ワークスペースの ID でも引けるようにする。待ち受けは持たず、要求は常駐サーバーの経路（`PreviewEndpoint`）が受ける。作るときにツールと共有する書き換えの鍵を位置引数で、常駐サーバーのポートと外から見る設定をキーワード引数で受け取る（`PreviewRegistry(write_lock, port=port, external=ExternalAccess())`）。ワークスペースごとの Claude Code への入力の宛先も持つ。文字起こしのインターフェースもキーワード引数 `transcriber` で受け取る（既定は `None`）。入力の宛先の台帳は、入口が状態のフォルダとワークスペースの ID の引き方（`workspaces.workspace_id_of`）を渡して作った `InputTargets` を `input_targets` で受ける（無ければ空の台帳）。配っているワークスペースの保持した記録の応答を捨てる `discard_records(root)` を持ち、ツールが書き込んだ後に呼ばれる。変更の検知は `on_changed` に配信の文脈の `RecordsCache.discard` を、`project_index_port` に、入口が `PROJECT_INDEX_PORT`（無ければ『project_index.py』の `DEFAULT_PORT`）から求めてキーワード引数 `project_index_port` で渡したポートを指定して作る。外部の資料の取得の結果の保持（『外部の資料』の `ExternalResultCache`）を 1 つ持ち、立てる配信の文脈へ渡す
+    summary: このプロセスが配っているワークスペースを絶対パスごとに 1 つ（配信の文脈）持ち、ワークスペースの ID でも引けるようにする。待ち受けは持たず、要求は常駐サーバーの経路（`PreviewEndpoint`）が受ける。作るときにツールと共有する書き換えの鍵を位置引数で、常駐サーバーのポートと外から見る設定をキーワード引数で受け取る（`PreviewRegistry(write_lock, port=port, external=ExternalAccess())`）。ワークスペースごとの Claude Code への入力の宛先も持つ。文字起こしのインターフェースもキーワード引数 `transcriber` で受け取る（既定は `None`）。入力の宛先の台帳は、入口が状態のフォルダとワークスペースの ID の引き方（`workspaces.workspace_id_of`）を渡して作った `InputTargets` を `input_targets` で受ける（無ければ空の台帳）。配っているワークスペースの保持した記録の応答を捨てる `discard_records(root)` を持ち、ツールが書き込んだ後に呼ばれる。変更の検知は `on_changed` に配信の文脈の `RecordsCache.discard` を、`project_index_port` に、入口が `PROJECT_INDEX_PORT`（無ければ『ports.py』の `PROJECT_INDEX_DEFAULT_PORT`）から求めてキーワード引数 `project_index_port` で渡したポートを指定して作る。外部の資料の取得の結果の保持（『外部の資料』の `ExternalResultCache`）を 1 つ持ち、立てる配信の文脈へ渡す
     kind: クラス
     properties:
       - name: _servers

@@ -54,35 +54,51 @@ docs:
   - page: docs/module/MOD-489-188.py.yaml
     new: false
     change: 種類の定義の原本の持ち方と、種類の性質（画面の名前・状態の一覧など）を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/module/MOD-489-189.py.yaml
     new: false
     change: 配信の設定の行と状態の比較を種類の定義から参照する構造に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/module/MOD-489-177.py.yaml
     new: false
     change: 常駐サーバーの既定のポートを共通の定数の参照に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/module/MOD-489-192.py.yaml
     new: false
     change: 常駐サーバーの既定のポートを共通の定数の参照に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/module/MOD-531-2.py.yaml
     new: false
     change: 常駐サーバーの既定のポートを共通の定数の参照に合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/module/MOD-489-169.py.yaml
     new: false
     change: project-index の既定のポートの定数を改名後の名前で参照する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/module/MOD-489-176.py.yaml
     new: false
     change: project-index の既定のポートの定数を改名後の名前で参照する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/module/MOD-489-121.ts.yaml
     new: false
     change: 種類の定義の取り込みと、種類をキーにした対応の表を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/interface/IF-489-51.yaml
     new: false
     change: 記録の応答の種類のキーと項目のキー kind の改名を反映する
@@ -92,7 +108,9 @@ docs:
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: MINDSTELLA_PORT と PROJECT_INDEX_PORT の既定値を持つ定数の名前を合わせる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: タスク・資料の項目のキー kind の改名を反映する
@@ -148,6 +166,64 @@ docs:
     status: todo
   - page: docs/module/MOD-813-1.py.yaml
     change: 登録する資料の項目のキー kind を doc_type にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-853-1.py.yaml
+    new: true
+    change: 常駐サーバーと project-index の既定のポートの定数を持つ ports.py を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-853-2.ts.yaml
+    new: true
+    change: 画面の種類と状態の定義（kinds.json の取り込み・役割からの状態・種類ごとの入力）と、種類で分ける箇所の置き換えを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-147.py.yaml
+    change: 案を選べる状態を種類の定義の役割から求める
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-157.py.yaml
+    change: メモの種類の名前を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-162.py.yaml
+    change: 関連の種類と指せる種類の表を種類の定義から求め、種類の名前を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-175.py.yaml
+    change: 種類の名前を複数形にし、決着・未決定の状態を種類の定義の役割から求める
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-193.py.yaml
+    change: 既定のポートの説明を ports.py の定数の参照にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-531-6.py.yaml
+    change: 既定のポートの説明を ports.py の定数の参照にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-565-2.py.yaml
+    change: 再開の案内の要見直し・進行中の状態を種類の定義の役割から求める
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/scenario/SC-489-32.yaml
+    change: メモの種類の名前を複数形にする
+    status: todo
+  - page: docs/scenario/SC-489-18.yaml
+    change: メモの種類の名前を複数形にする
+    status: todo
+  - page: docs/scenario/SC-489-19.yaml
+    change: メモの種類の名前を複数形にする
     status: todo
 scope_out:
   - item: Python の型検査の導入と記録を TypedDict で扱う修正
