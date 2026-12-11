@@ -195,6 +195,8 @@ def apply(project_index: Any, body: str) -> dict[str, Any]:
             print(f"{type(error).__name__}: {error}（切り戻し.py で削除する）")
         if workspace_id is not None:
             try:
+                # 削除はクローズしたワークスペースだけを受け付ける
+                common.call_tool(port, "close_workspace", {"workspace_id": workspace_id})
                 common.call_tool(port, "delete_workspace", {"workspace_id": workspace_id})
                 print("確認用のワークスペースの削除: changed")
             except Exception as error:  # noqa: BLE001 - 片付けを続けるため全ての失敗を出して進む

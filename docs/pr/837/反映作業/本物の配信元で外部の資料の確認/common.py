@@ -40,7 +40,7 @@ SERVER_START_TIMEOUT_SEC = 30
 SERVER_STOP_TIMEOUT_SEC = 10
 POLL_SEC = 0.5
 
-# 直コミットの後、画面へ反映するまで待つ上限秒数（見回りの間隔 10 秒 + 5 秒）
+# 直コミットの後、画面へ反映するまで待つ上限秒数（見回りの間隔 10 秒の 3 回分。マージ前の確認の 3 回目の実行の実測は 25.8 秒）
 REFLECT_TIMEOUT_SEC = 30
 
 # HTTP の要求・MCP のツールの呼び出し 1 回の上限秒数
