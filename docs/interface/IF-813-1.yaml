@@ -1,0 +1,257 @@
+title: 外部の資料の登録
+entry:
+  kind: mcp_tool
+  value: '`register_external_doc`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__register_external_doc`）。結果とエラーの返却方法は『MCP サーバーの起動』'
+lead: ほかの project-index の配信元の指定したブランチの文書を、ワークスペースの資料（`docs.yaml` の `external` を持つ行）として登録し、資料の ID と、AI がその文書へ直コミットできるかを返却する。
+test_file: tests/integration/server/test_register_external_doc.py
+idempotent: true
+side_effects: '`.mindstella/docs.yaml` の末尾に資料の行を 1 行追加する（登録済みの文書は書き込まない）。一時ファイルを書き終えてから `os.replace` で置き換える。配信元の文書・ブランチと、ほかのファイルは書き換えない'
+exclusivity: 『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取る）。project-index への問い合わせはロックを取る前に済ませる
+request:
+  - name: workspace
+    type: str
+    required: true
+    location: argument
+    description: ワークスペースのフォルダのパス
+    constraints: '`.mindstella/config.yaml` があるフォルダ'
+  - name: source
+    type: str
+    required: true
+    location: argument
+    description: 登録する文書の配信元の ID（project-index の端末の設定の `sources[].id`）
+    constraints: ワークスペース自身の配信元の ID でない
+    example: aituber-scripts
+  - name: ref
+    type: str
+    required: true
+    location: argument
+    description: 文書を取得するブランチ。本文の取得・見回り・直コミットの先をこのブランチに限る
+    example: develop
+  - name: path
+    type: str
+    required: true
+    location: argument
+    description: 配信元の直下からの文書のパス
+    constraints: 1 文字以上。`/` で始まらず、`..` の区切りを持たない（ER 図『ワークスペース』の `docs.yaml` の `external.path`）
+    example: content/scripts/s1.mark.md
+response:
+  - name: id
+    type: str
+    description: 登録した資料の ID。登録済みの文書は、その資料の ID
+    example: A-2
+  - name: registered
+    type: bool
+    description: 資料の行を追加したか。登録済みの文書は偽
+  - name: doc_id
+    type: str
+    description: 配信元の文書の ID（project-index の文書の一覧の `id`）。AI が `write_docs` で直コミットするときの `id`
+  - name: committable
+    type: bool
+    description: AI が `ref` のブランチへ直コミットできるか（制約「直コミットの可否」）
+  - name: uncommittable
+    type: str | None
+    description: 直コミットできない理由。project-index の `write_docs` が返却したエラーの本文。直コミットできるときは `null`
+    example: 'BranchNotAllowedError: feature は direct_commit.branch・direct_commit.branches に該当しません'
+exceptions:
+  - name: なし（正常終了）
+    condition: 登録した。登録済みの文書と、直コミットできない文書も含む
+    notes: 結果を返却する
+  - name: WorkspaceNotFoundError
+    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
+    notes: ツールのエラー。何も書き込まない
+  - name: InvalidArgumentError
+    condition: '`path` が制限に合わないか、`source` がワークスペース自身の配信元の ID'
+    notes: ツールのエラー。本文に合わない引数と理由。何も書き込まない
+  - name: ExternalDocNotFoundError
+    condition: project-index の文書の取得が 404 を返却した（配信元・ブランチ・文書のどれかが無い）
+    notes: ツールのエラー。本文に見つからないもの（`source`・`ref`・`doc` のどれか）とその値。何も書き込まない
+  - name: ExternalDocWithoutBodyError
+    condition: 文書の取得の応答の `body` が文字列でない（本文を持たない文書）
+    notes: ツールのエラー。本文にパス。何も書き込まない
+  - name: ProjectIndexUnavailableError
+    condition: project-index に届かないか、待ち時間の上限を超えたか、404 以外のエラーを返却した
+    notes: ツールのエラー。本文に呼んだ API と理由。何も書き込まない
+  - name: SchemaMismatchError
+    condition: '`docs.yaml` がスキーマに合わないか、YAML として読めない'
+    notes: ツールのエラー。本文に合わない箇所。何も書き込まない
+  - name: WriteFailedError
+    condition: 一時ファイルの書き込みか置き換えに失敗した
+    notes: ツールのエラー。`docs.yaml` は前の中身のまま
+error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
+constraints:
+  - item: 結果とエラーの返却方法
+    constraint: 『お気に入りの登録・解除』と同じ
+  - item: 文書の確認
+    constraint: project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）で文書と本文を確認し、文書の一覧（`GET /sources/{source}/docs?ref={ref}`）でパスの行の `id`・`version`・名前を取得する。どちらも project-index の要求の待ち時間の上限（`project_index.py` の `REQUEST_TIMEOUT_SEC`）で待つ
+  - item: 書き込む行
+    constraint: 'ID は『ID の採番』と同じ予約で資料の次の ID を取り、`id`・`title`（配信元の文書の名前。名前が空ならパスのファイル名）・`status: 下書き`・`external`（`source`・`ref`・`path`）を記載する。`body` は記載しない。ほかの行は今の並びと値を保つ'
+  - item: 登録済みの文書
+    constraint: '`docs.yaml` に `external` の `source`・`ref`・`path` が同じ行があれば、書き込まずにその行の ID を返却する（ER 図『ワークスペース』の `docs.yaml` の一意の決まり）。`committable`・`uncommittable` は今の値で返却する'
+  - item: 直コミットの可否
+    constraint: 'project-index の MCP の `write_docs` を、`source`・`cwd`（ワークスペースのフォルダ）・`dry_run: true`・`commit`（`branch` に `ref`）と、文書の一覧の `id`・`version` を `expected_version` にして本文を取得した本文のまま `set: {"@body": 本文}` で書き換える `update` の操作 1 件で呼ぶ。`isError` でなければ直コミットできる。`isError` なら直コミットできず、エラーの本文を `uncommittable` にする。AI が直コミットする呼び出しと同じ権限・ブランチ・ワークツリー・種類の検査を、配信元を書き換えずに確認する'
+    notes: 『記録の取得』・『スレッドの取得』・『ワークスペースの点検』も同じ確認方法を使用する
+  - item: 書き換えの通知
+    constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答を捨てる
+  - item: 変更履歴
+    constraint: 『変更の検知』が `docs.yaml` の追加として記録する（このツールは `history.yaml`・`changes.yaml` を書き換えない）
+refs:
+  - ER-489-1#tables[docs.yaml]
+  - SC-813-1#
+  - API-531-1#
+  - IF-489-44#
+callers:
+  - SC-813-1#scenarios[正常シナリオ]
+flows:
+  - name: 正常系
+    summary: 同じ文書を 2 つのワークスペースへ登録する
+    setup:
+      - name: Mock
+        description: なし（project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に名前「台本 1」の `content/scripts/s1.mark.md` を持ち、配信元の設定の `direct_commit.branch` が develop で、develop のワークツリーがあり、端末の設定の `sources[].direct_commit.scope` がテストのワークスペースのフォルダを含む
+      - name: make_workspace
+        description: 資料 A-1 を持つワークスペース W1 と、資料を持たないワークスペース W2
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as register_external_doc（MCP のツール）
+        participant PI as project-index
+        participant WS as ワークスペース W1・W2
+
+        クライアント->>IF: register_external_doc（W1, ext, develop, content/scripts/s1.mark.md）
+        IF->>PI: 文書の取得・文書の一覧
+        IF->>PI: write_docs（dry_run・commit）
+        PI-->>IF: 直コミットできる
+        IF->>WS: W1 の docs.yaml に A-2 を追加する
+        IF-->>クライアント: id A-2・registered true・committable true
+        クライアント->>IF: register_external_doc（W2, 同じ文書）
+        IF->>WS: W2 の docs.yaml に A-1 を追加する
+        IF-->>クライアント: id A-1・registered true
+      ```
+    expected:
+      - 'W1 の結果が `id: A-2`・`registered: true`・`committable: true`・`uncommittable: null` で、`doc_id` が文書の一覧の ID'
+      - 'W1 の `docs.yaml` の A-2 が `title: 台本 1`・`status: 下書き`・`external: {source: ext, ref: develop, path: content/scripts/s1.mark.md}` を持ち、`body` を持たない'
+      - 'W2 の結果が `id: A-1` で、W2 の A-1 が W1 の A-2 と同じ `external` を持つ'
+      - 配信元 ext の develop の先頭の commit と文書の本文が、呼ぶ前と同じ
+    test: test_normal
+  - name: 正常系（直コミットできない）
+    summary: 直コミットの前提が足りないブランチの文書も登録し、理由を返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 外部の配信元
+        description: 正常系の ext に、`direct_commit` のどのブランチにも該当しないブランチ feature を追加し、feature にも `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: 資料を持たないワークスペース W1
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as register_external_doc（MCP のツール）
+        participant PI as project-index
+
+        クライアント->>IF: register_external_doc（W1, ext, feature, content/scripts/s1.mark.md）
+        IF->>PI: write_docs（dry_run・commit branch feature）
+        PI-->>IF: isError（feature は直コミットのブランチに無い）
+        IF-->>クライアント: id A-1・committable false・uncommittable
+      ```
+    expected:
+      - '結果が `id: A-1`・`registered: true`・`committable: false` で、`uncommittable` に feature が直コミットのブランチに無いことがある'
+      - 'W1 の A-1 が `external.ref: feature` を持つ'
+      - 配信元 ext の feature の先頭の commit が呼ぶ前と同じ
+    test: test_normal_when_direct_commit_unavailable
+  - name: 正常系（登録済み）
+    summary: 同じ文書をもう一度登録しても行を増やさない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 外部の配信元
+        description: 正常系と同じ ext
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース W1
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as register_external_doc（MCP のツール）
+
+        クライアント->>IF: register_external_doc（W1, ext, develop, content/scripts/s1.mark.md）
+        IF-->>クライアント: id A-1・registered false
+      ```
+    expected:
+      - 'ツールのエラーにならず、結果が `id: A-1`・`registered: false`'
+      - '`docs.yaml` が呼ぶ前と同じ'
+    test: test_normal_when_already_registered
+  - name: 異常系（文書が見つからない・ExternalDocNotFoundError）
+    summary: 配信元・ブランチ・文書のどれかが無ければ、見つからないものを返却する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 外部の配信元
+        description: 正常系と同じ ext
+      - name: make_workspace
+        description: 資料 A-1 だけを持つワークスペース W1
+      - name: 入力
+        description: 3 回の登録で、配信元 `no-such-source`・ブランチ `no-such-branch`・パス `content/scripts/none.mark.md` のどれか 1 つだけを存在しない値にする
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as register_external_doc（MCP のツール）
+        participant PI as project-index
+
+        クライアント->>IF: register_external_doc（W1, ext, develop, content/scripts/none.mark.md）
+        IF->>PI: 文書の取得
+        PI-->>IF: 404（missing: doc）
+        IF-->>クライアント: ツールのエラー（ExternalDocNotFoundError）
+      ```
+    expected:
+      - 3 回ともツールのエラーで、本文に見つからないもの（`source` と `no-such-source`・`ref` と `no-such-branch`・`doc` と `content/scripts/none.mark.md`）がある
+      - 3 回とも `docs.yaml` が呼ぶ前と同じ
+    test: test_error_when_not_found
+  - name: 異常系（project-index に届かない・ProjectIndexUnavailableError）
+    summary: project-index に届かなければ、何も書き込まずに終わる
+    setup:
+      - name: Mock
+        description: project-index を起動せず、MCP サーバーの project-index のポートを誰も待ち受けない空きポートにする
+      - name: make_workspace
+        description: 資料 A-1 だけを持つワークスペース W1
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as register_external_doc（MCP のツール）
+
+        クライアント->>IF: register_external_doc（W1, ext, develop, content/scripts/s1.mark.md）
+        IF-->>クライアント: ツールのエラー（ProjectIndexUnavailableError）
+      ```
+    expected:
+      - ツールのエラーで、本文に呼んだ API と届かない理由がある
+      - '`docs.yaml` が呼ぶ前と同じ'
+    test: test_error_when_project_index_unavailable
+  - name: 異常系（引数が合わない・InvalidArgumentError）
+    summary: ワークスペース自身の配信元と、`..` を持つパスを断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: make_workspace
+        description: 資料 A-1 だけを持つワークスペース W1
+      - name: 入力
+        description: 1 回目は `source` に W1 の配信元の ID、2 回目は `path` に `../secret.md`
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as register_external_doc（MCP のツール）
+
+        クライアント->>IF: register_external_doc（W1 の配信元）
+        IF-->>クライアント: ツールのエラー（InvalidArgumentError）
+        クライアント->>IF: register_external_doc（path ../secret.md）
+        IF-->>クライアント: ツールのエラー（InvalidArgumentError）
+      ```
+    expected:
+      - 2 回ともツールのエラーで、本文に合わない引数（`source`・`path`）と理由がある
+      - '`docs.yaml` が呼ぶ前と同じ'
+    test: test_error_when_invalid_argument
+id: IF-813-1

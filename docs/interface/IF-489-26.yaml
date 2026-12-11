@@ -325,6 +325,50 @@ flows:
       - '`ok` が偽'
       - '`problems` に `kind: glossary_table`・`file` が A-1 の本文のファイル・`id: A-1`・`key: glossary[1]` の問題が 1 件あり、`detail` に列名 `説明` が入っている'
     test: test_normal_when_glossary_table_column_missing
+  - name: 正常系（外部の資料の参照切れ）
+    summary: 外部の資料が指す文書が無ければ `missing_external` を返す
+    setup:
+      - name: Mock
+        description: なし（project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、ext・develop・`content/scripts/none.mark.md` を指す資料 A-2 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as check（MCP のツール）
+        participant PI as project-index
+
+        クライアント->>IF: check
+        IF->>PI: A-1・A-2 の文書の取得
+        PI-->>IF: A-2 は 404（missing: doc）
+        IF-->>クライアント: ok false・problems
+      ```
+    expected:
+      - '`ok` が偽で、`problems` に `kind: missing_external`・`file: .mindstella/docs.yaml`・`id: A-2`・`key: items[1].external` が 1 件だけある'
+      - A-1 の問題と警告が無い
+    test: test_normal_when_external_doc_missing
+  - name: 正常系（外部の資料を確認できない）
+    summary: project-index に届かなければ、外部の資料を `external_unchecked` の警告にする
+    setup:
+      - name: Mock
+        description: project-index を起動せず、MCP サーバーの project-index のポートを誰も待ち受けない空きポートにする
+      - name: make_workspace
+        description: 配信元 ext の develop を指す資料 A-1 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as check（MCP のツール）
+
+        クライアント->>IF: check
+        IF-->>クライアント: ok true・warnings
+      ```
+    expected:
+      - '`ok` が真で、`warnings` に `kind: external_unchecked`・`file: .mindstella/docs.yaml`・`key: items[0].external` が 1 件ある'
+    test: test_normal_when_external_unchecked
 lead: ワークスペースのスキーマに合わない箇所・参照切れ・YAML と `docs/` の本文（Markdown と HTML）のずれ・案と状態の合わない検討事項を全て洗い出す。
 idempotent: true
 side_effects: なし（読むだけ。見つけた問題は修正しない）
@@ -340,8 +384,8 @@ response:
     type: bool
     description: 問題が 1 つも無いか
   - name: problems[].kind
-    type: '"schema" | "duplicate_id" | "broken_ref" | "missing_body" | "orphan_body" | "stale_history" | "decision_state" | "missing_file" | "glossary_table"'
-    description: 問題の種類（スキーマに合わない・ID の重複・参照切れ・指す本文が無い・どの項目からも指されない本文・変更履歴から前の本文を組み立てられない・検討事項の案と状態が合わない・埋め込んだファイルが無い・用語集の表から用語を登録できない）
+    type: '"schema" | "duplicate_id" | "broken_ref" | "missing_body" | "orphan_body" | "stale_history" | "decision_state" | "missing_file" | "glossary_table" | "missing_external"'
+    description: 問題の種類（スキーマに合わない・ID の重複・参照切れ・指す本文が無い・どの項目からも指されない本文・変更履歴から前の本文を組み立てられない・検討事項の案と状態が合わない・埋め込んだファイルが無い・用語集の表から用語を登録できない・外部の資料が指す文書が無い）
   - name: problems[].file
     type: str
     description: 問題のあるファイル（ワークスペースからの相対パス。例 `.mindstella/decisions.yaml`）
@@ -355,17 +399,17 @@ response:
     type: str
     description: 中身（参照先の ID・スキーマの理由など）。前のバージョンの形式（資料の `done`・`config.yaml` の `summary` が無い・`config.yaml` の `field`・`config.yaml` の `tags`・文字列のタグ・削除したキー）で合わない `schema` は、理由に続けて、ワークスペースを再度開くと『記録の形式の移行』が今の形式に移すことを書く
   - name: warnings[].kind
-    type: '"empty_preset"'
-    description: 警告の種類（どの項目にも該当しないプリセット）。警告は `ok` を偽にしない
+    type: '"empty_preset" | "uncommittable_external" | "external_unchecked"'
+    description: 警告の種類（どの項目にも該当しないプリセット・AI が直コミットできない外部の資料・project-index に届かず確認できなかった外部の資料）。警告は `ok` を偽にしない
   - name: warnings[].file
     type: str
-    description: 警告のあるファイル（`.mindstella/config.yaml`）
+    description: 警告のあるファイル（`empty_preset` は `.mindstella/config.yaml`、外部の資料の警告は `.mindstella/docs.yaml`）
   - name: warnings[].key
     type: str
-    description: 警告のあるキーのパス（`presets[{位置}]`）
+    description: 警告のあるキーのパス（`empty_preset` は `presets[{位置}]`、外部の資料の警告は `items[{位置}].external`）
   - name: warnings[].detail
     type: str
-    description: 'プリセットの名前と、タグの式を 1 行にした文字列（例 `古い分類: tags eq [廃止したタグ]`）'
+    description: '外部の資料の警告は資料の ID と理由（`uncommittable_external` は『外部の資料の登録』の `uncommittable`、`external_unchecked` は届かない理由）。`empty_preset` はプリセットの名前と、タグの式を 1 行にした文字列（例 `古い分類: tags eq [廃止したタグ]`）'
 response_notes: |-
   > [!NOTE]
   > 問題があるときも点検そのものは正常に終えているので、ツールのエラーにせず、同じ構造の結果（`ok: false`）を返す。
@@ -400,6 +444,8 @@ constraints:
     constraint: 設定の `presets` ごとに、タグの式に該当する全ての種類の項目を数え、0 件のものを `warnings` に `empty_preset` で返す。数え方は『記録の取得』の制約「プリセットの件数」と同じ。並びは `presets` の順。プリセットが無ければ `warnings` は空
   - item: 用語集の表
     constraint: 資料の Markdown の本文（`docs/*.md`）の用語集の表のマーカー（`alias_row` を持たないもの）のうち、『変更の検知』が用語を登録しないものを `glossary_table` にする。対象は、マーカーの JSON が読めない・マーカーが指定した列が表に無い・範囲に表が無い表と、先の表と同じ名前の行（『変更の検知』の制約「同じ名前の行と用語」）。問題は `file` が本文のファイル、`id` が本文を持つ資料の ID、`key` が `glossary[{表の順番}]`、`detail` が理由（無い列名・読めない理由・重なった名前と先の表の資料の ID）
+  - item: 外部の資料
+    constraint: '`docs.yaml` の `external` を持つ資料ごとに project-index の文書の取得を呼び、404 を `missing_external`（`file` は `.mindstella/docs.yaml`、`key` は `items[{位置}].external`、`detail` は見つからないもの（`source`・`ref`・`doc`）とその値）にする。取得できた資料は『外部の資料の登録』の制約「直コミットの可否」と同じ方法で確認し、直コミットできなければ `warnings` に `uncommittable_external` で返す。project-index に届かない配信元の資料は確認せず、`warnings` に `external_unchecked` で返す'
 refs:
   - ER-489-1#
 test_file: tests/integration/server/test_check.py

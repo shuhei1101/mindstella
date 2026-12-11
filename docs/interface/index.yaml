@@ -176,3 +176,9 @@ items:
     summary: 'POST /w/{workspace}/api/reload-log: プレビューが溜めた読み込み直しの記録を、重複を除いて状態のフォルダの記録のファイルに追記する'
   - page: IF-817-1.yaml
     summary: ワークスペースの docs/・files/ の下のテキストのファイルの本文を `/text/` の下で返却する（取り込みのマーカーの取り込み先）
+  - page: IF-813-1.yaml
+    summary: 'register_external_doc: 別のリポジトリの配信元・ブランチ・パスの文書を外部の資料として登録し、AI が直コミットできない理由を返却する'
+  - page: IF-813-2.yaml
+    summary: 'unregister_external_doc: 外部の資料の登録を解除し、その資料のお気に入りも解除する'
+  - page: IF-813-3.yaml
+    summary: 外部の資料が指す配信元・ブランチの先頭の commit を一定の間隔で見回り、変わったら開いている画面へ書き換えの通知を送信する

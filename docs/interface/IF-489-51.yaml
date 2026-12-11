@@ -366,6 +366,80 @@ flows:
       - '`tasks` の T-1 の `file_path` が `{作成したワークスペースのパス}/.mindstella/tasks.yaml`'
       - どちらの `file_path` もシンボリックリンクを解決していない（作成したワークスペースのパスで始まる）
     test: test_normal_when_file_path
+  - name: 正常系（外部の資料）
+    summary: 外部の資料は配信元から取得した本文を `external_docs` に返す
+    setup:
+      - name: Mock
+        description: なし（project-index と MCP サーバーを起動し、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ。外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant PI as project-index
+
+        クライアント->>IF: GET /w/{workspace}/api/records
+        IF->>PI: GET /sources/ext/docs/content/scripts/s1.mark.md?ref=develop
+        PI-->>IF: 本文
+        IF->>PI: write_docs（dry_run・commit）
+        IF-->>クライアント: 200、external_docs
+      ```
+    expected:
+      - ステータスが 200
+      - '`external_docs` の A-1 が `status: ok`・`missing: null`・`uncommittable: null` で、`body` が ext の develop の `content/scripts/s1.mark.md` と同じ'
+      - '`docs` の A-1 が `external` を持ち `body` を持たず、`bodies` に A-1 の本文が無い'
+    test: test_normal_when_external_doc
+  - name: 正常系（外部の文書が無い）
+    summary: 外部の資料が指す文書が無ければ `missing` を返す
+    setup:
+      - name: Mock
+        description: 正常系（外部の資料）と同じ
+      - name: 外部の配信元
+        description: 正常系（外部の資料）と同じ ext
+      - name: make_workspace
+        description: ext・develop・`content/scripts/none.mark.md`（ext に無い文書）を指す資料 A-1 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant PI as project-index
+
+        クライアント->>IF: GET /w/{workspace}/api/records
+        IF->>PI: GET /sources/ext/docs/content/scripts/none.mark.md?ref=develop
+        PI-->>IF: 404（missing: doc）
+        IF-->>クライアント: 200、external_docs
+      ```
+    expected:
+      - ステータスが 200
+      - '`external_docs` の A-1 が `status: missing`・`missing: doc`・`body: null`'
+    test: test_normal_when_external_doc_missing
+  - name: 正常系（project-index に届かない）
+    summary: project-index に届かなければ、同じ配信元の外部の資料を全て `unreachable` にして返す
+    setup:
+      - name: Mock
+        description: project-index を起動せず、MCP サーバーの project-index のポートを誰も待ち受けない空きポートにする。`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ
+      - name: make_workspace
+        description: 配信元 ext の develop を指す資料 A-1・A-2 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant PI as project-index
+
+        クライアント->>IF: GET /w/{workspace}/api/records
+        IF->>PI: GET /sources/ext/docs/...（届かない）
+        IF-->>クライアント: 200、external_docs
+      ```
+    expected:
+      - ステータスが 200
+      - '`external_docs` の A-1・A-2 が `status: unreachable`・`body: null`'
+    test: test_normal_when_project_index_unreachable
 lead: 配信しているワークスペースの全ての YAML と本文を、その場で読んで 1 つの JSON にまとめて返す。プレビューの画面が開いたときと、書き換えの通知を受けたときに読む。
 idempotent: true
 side_effects: なし（読むだけ）
@@ -437,6 +511,24 @@ response:
     constraints: ワークスペースのフォルダの絶対パス（シンボリックリンクを解決しない）に、ワークスペースの直下からのパスを `/` でつなぐ
     example: /home/user/家計簿アプリ/docs/D-1.mark.md
     notes: 画面のパスのコピーのボタンがコピーする。配る書き出しの埋め込みの記録には含めない（『配る書き出し』の制約「端末のパス」）
+  - name: external_docs
+    type: dict[str, dict]
+    description: 外部の資料（`docs` の `external` を持つ項目）の ID → 配信元から取得した本文と状態（制約「外部の資料の本文」）。外部の資料が無ければ `{}`。外部の資料の本文は `bodies`・`marked_bodies` に入れない
+  - name: external_docs.{ID}.status
+    type: Literal['ok', 'missing', 'unreachable']
+    description: '`ok` は取得できた、`missing` は配信元・ブランチ・文書のどれかが無い（404）、`unreachable` は project-index に届かないか待ち時間の上限を超えたか 404 以外のエラー。画面は `missing` と `unreachable` で文言を分け、`unreachable` だけに再試行を出す'
+  - name: external_docs.{ID}.missing
+    type: Literal['source', 'ref', 'doc'] | None
+    description: '`status` が `missing` のとき、見つからないもの（project-index の 404 の `missing`）。ほかは `null`'
+  - name: external_docs.{ID}.body
+    type: str | None
+    description: 取得した本文の原文。`status` が `ok` でなければ `null`。画面は `external.path` の拡張子で形式を決める
+  - name: external_docs.{ID}.marked_body
+    type: str | None
+    description: '`external.path` が `.html` で終わり `status` が `ok` のとき、制約「行のマーカー」で行のマーカーを追加した HTML。ほかは `null`'
+  - name: external_docs.{ID}.uncommittable
+    type: str | None
+    description: AI が直コミットできない理由（『外部の資料の登録』の制約「直コミットの可否」の `uncommittable`）。直コミットできるときと、`status` が `ok` でないときは `null`。画面は詳細に理由を出す
 response_notes: |-
   配る書き出し（`export`）は、同じ形式の JSON を `<script type="application/json" id="mindmap-data">` の中身に埋め込む。画面は埋め込みのデータがあればそれを読み、無ければこの API を読む。スレッド（`threads.yaml`）は返さない（『スレッドの読み取り』）。
 status_codes:
@@ -464,7 +556,7 @@ constraints:
     constraint: Python の標準ライブラリ `html.parser.HTMLParser` で原文を読み、開きタグ（空要素を含む）のタグ名の直後に ` data-line="{始まりの行}" data-line-end="{終わりの行}"` を追加する。始まりの行はその開きタグが閉じた原文の行（中身が始まる行、1 始まり）。終わりの行はその要素の閉じタグが始まる原文の行で、空要素は始まりの行と同じ。閉じタグを省いた要素は、その要素を含む要素のうち閉じタグを持つ最も内側のものの閉じタグが始まる行（無ければ原文の最後の行）。文書の外枠と描いた文を持たない要素（`html`・`head`・`body`・`meta`・`link`・`base`・`style`・`script`・`template`・`title`）には追加しない。マーカーの他は原文を変えず、行の並びも保つ
     notes: PoC（#215）で、コメントの中のタグ・`<style>` / `<script>` の中の `<` `>`・属性値の `>`・複数行の開きタグ・閉じタグを省いた `<p>` / `<li>` を含む 12 ケースで確かめた
   - item: 作り直す契機
-    constraint: どれかが起きたら、そのワークスペースの保持した応答を捨てる。『変更の検知』がワークスペースのファイルの書き換えを見つけたとき（『書き換えの通知』を送る前）。常駐サーバーのツール・画面の保存がワークスペースのファイルを書いたとき。『設定の再読み込み』を呼んだとき。『書き換えの通知』が `favorites.yaml` の書き換えを見つけたとき（別のプロセスからの『お気に入りの登録・解除』）。常駐サーバーを起動し直したとき（メモリが空になる）
+    constraint: どれかが起きたら、そのワークスペースの保持した応答を捨てる。『変更の検知』がワークスペースのファイルの書き換えを見つけたとき（『書き換えの通知』を送る前）。常駐サーバーのツール・画面の保存がワークスペースのファイルを書いたとき。『設定の再読み込み』を呼んだとき。『書き換えの通知』が `favorites.yaml` の書き換えを見つけたとき（別のプロセスからの『お気に入りの登録・解除』）。『外部の資料の見回り』が外部の資料の配信元・ブランチの先頭の commit の変化を見つけたとき。常駐サーバーを起動し直したとき（メモリが空になる）
     notes: 要求のたびにファイルの更新時刻を確かめる方式は、`/mnt/c` でファイルの数だけ `stat` が走り数秒かかるため採らない（#547）
   - item: 再検証
     constraint: '要求の `If-None-Match` が今の `ETag` と弱い比較（両方の `W/` を除いて比べる）で一致すれば、本文の無い 304 を `ETag` と `Cache-Control: no-cache` 付きで返す。保持した応答が無いときは先に作り直してから比べる'
@@ -472,5 +564,7 @@ constraints:
     constraint: '`docs/` のフォルダの実体のパスは 1 回の読み込みで 1 回だけ解決し、項目ごとの本文はその配下のファイル名だけで開く。`body` が `docs/` の外を指すものは読まない（今の検査を残す）'
   - item: プリセットの件数
     constraint: '`preset_counts` は、設定の `presets` ごとに、タグの式に該当する全ての種類の項目の数。数え方は ER 図『ワークスペース』の `presets` の列の `eq`・`ne` の意味と、プリセットのツール・『ワークスペースの点検』と同じ'
+  - item: 外部の資料の本文
+    constraint: 作り直すときに、外部の資料ごとに project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）を呼び、取得できたら『外部の資料の登録』の制約「直コミットの可否」と同じ方法で直コミットの可否を確認する。待ち時間の上限は『外部の資料の登録』の制約「文書の確認」と同じ。1 回の作り直しで配信元が `unreachable` になったら、同じ配信元の残りの外部の資料は呼ばずに `unreachable` にする。外部の資料を取得できなくても応答は 200 で返す
 test_file: tests/integration/server/test_records.py
 visibility: internal

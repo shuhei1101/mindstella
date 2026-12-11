@@ -1,0 +1,114 @@
+title: 外部の資料の見回り
+entry:
+  kind: trigger
+  value: 常駐サーバーの起動から非機能要件『外部の資料を見回る間隔』ごと、と『書き換えのまとまり』を呼んだ直後
+lead: 配信しているワークスペースの外部の資料が指す配信元・ブランチの先頭の commit を見回り、変わったら『記録の取得』の保持した応答を捨てて、開いている画面へ書き換えの通知を送信する。
+test_file: tests/integration/server/test_external_doc_watch.py
+idempotent: true
+side_effects: ワークスペースのファイルと配信元は書き換えない。常駐サーバーのメモリの、配信元・ブランチごとの最後に確認した先頭の commit と、『記録の取得』の保持した応答だけを書き換える
+exclusivity: 常駐サーバーの中の 1 本の `daemon` のスレッドで順に見回る。『書き換えのまとまり』の直後の 1 回分は、同じスレッドへ依頼して順に実行する（同時に 2 回分を動かさない）
+constraints:
+  - item: 見回る間隔
+    constraint: 非機能要件『外部の資料を見回る間隔』の秒数。環境変数 `MINDSTELLA_EXTERNAL_WATCH_INTERVAL` で上書きできる
+    decided_by: NFR-489-1#requirements[外部の資料を見回る間隔]
+  - item: 見回る対象
+    constraint: 配信しているワークスペース（『プレビューの配信』の制約「配るワークスペース」）の `docs.yaml` の `external` を持つ行の、配信元・ブランチの組。配信元ごとに project-index のリビジョンの一覧（`GET /sources/{source}/refs?commits=0`）を 1 回だけ呼び、`branches[]` の `commit` を比べる。外部の資料が無いときは呼ばない
+  - item: 変わったかの判定
+    constraint: 配信元・ブランチごとに、最後に確認した先頭の commit と今の値（ブランチが無ければ `null`）が違えば変わったとする。常駐サーバーを起動して最初に確認した値は記録するだけで、変わったとしない
+  - item: 変わったとき
+    constraint: 'その配信元・ブランチを指す外部の資料を持つワークスペースごとに、『記録の取得』の保持した応答を捨て、『書き換えの通知』の `event: changed` を送信する'
+  - item: project-index に届かないとき
+    constraint: その配信元の見回りを飛ばし、最後に確認した値を変えない。届かなくなったときと届くようになったときだけ、常駐サーバーの標準エラーに 1 行記録する。見回りのスレッドは止めない
+  - item: 書き換えのまとまりの直後
+    constraint: 『書き換えのまとまり』が呼んだ 1 回分は、そのワークスペースの外部の資料の配信元・ブランチだけを、間隔を待たずに見回る
+    notes: AI の直コミットを、見回りの間隔を待たずに画面へ反映するため
+refs:
+  - NFR-489-1#requirements[外部の資料を見回る間隔]
+  - IF-489-44#
+  - IF-489-51#
+  - API-531-1#
+  - IF-582-2#
+callers:
+  - SC-489-43#scenarios[正常シナリオ（外部の資料へのコメントを取り込む）]
+flows:
+  - name: 正常系
+    summary: 配信元のブランチの先頭が変わると、画面へ changed を送り、次の記録の取得が新しい本文を返却する
+    setup:
+      - name: Mock
+        description: なし（project-index と MCP サーバーを起動し、`MINDSTELLA_EXTERNAL_WATCH_INTERVAL` を 1 にする。`preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
+        notes: つないだ後に、ext の develop のワークツリーで `content/scripts/s1.mark.md` を書き換えて commit する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant WT as 見回りのスレッド
+        participant PI as project-index
+        participant IF as GET /w/{workspace}/api/events
+
+        WT->>PI: GET /sources/ext/refs?commits=0
+        PI-->>WT: develop の先頭の commit
+        クライアント->>PI: ext の develop へ commit する
+        WT->>PI: GET /sources/ext/refs?commits=0
+        PI-->>WT: 変わった先頭の commit
+        WT->>WT: 記録の保持した応答を捨てる
+        IF-->>クライアント: event: changed
+      ```
+    expected:
+      - 'commit してから 3 秒以内に `event: changed` が届く'
+      - 続けて呼んだ『記録の取得』の `external_docs` の A-1 の `body` が書き換えた後の本文
+    test: test_normal
+  - name: 正常系（変わらない）
+    summary: 先頭が変わらなければ changed を送らない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 外部の配信元
+        description: 正常系と同じ ext
+      - name: make_workspace
+        description: 正常系と同じワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant PI as project-index
+        participant IF as GET /w/{workspace}/api/events
+
+        WT->>PI: GET /sources/ext/refs?commits=0
+        WT->>WT: 先頭が変わらない
+      ```
+    expected:
+      - 'つないでから 3 秒の間に `event: changed` が届かない'
+    test: test_normal_when_unchanged
+  - name: 正常系（project-index に届かない）
+    summary: 届かない間は見回りを飛ばし、届くようになったら見回りを続ける
+    setup:
+      - name: Mock
+        description: 正常系と同じ。つないだ後に project-index を止め、2 秒後に起動し直す
+      - name: 外部の配信元
+        description: 正常系と同じ ext
+      - name: make_workspace
+        description: 正常系と同じワークスペース
+        notes: project-index を起動し直した後に、ext の develop へ commit する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant WT as 見回りのスレッド
+        participant PI as project-index
+        participant IF as GET /w/{workspace}/api/events
+        participant クライアント
+
+        WT->>PI: GET /sources/ext/refs（届かない）
+        WT->>WT: 飛ばす
+        WT->>PI: GET /sources/ext/refs（届く・変わった先頭）
+        IF-->>クライアント: event: changed
+      ```
+    expected:
+      - 'project-index が止まっている間に `event: changed` が届かない'
+      - 常駐サーバーの標準エラーに、届かなくなった行と届くようになった行が 1 行ずつある
+      - '起動し直した後の commit から 3 秒以内に `event: changed` が届く'
+    test: test_normal_when_project_index_unavailable
+id: IF-813-3
