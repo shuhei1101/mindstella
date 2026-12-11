@@ -19,8 +19,44 @@ docs:
     status: todo
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
-    change: lint（TL-7）の説明・前提・全件実行に basedpyright の型検査とベースラインの扱いを追加する
+    change: lint（TL-7）の説明・前提・全件実行に basedpyright の型検査とベースラインの扱いを追加し、単体テスト（バック）（TL-1）に記録の型とスキーマの構造のテストを追加する
     status: todo
+  - page: docs/module/MOD-848-1.py.yaml
+    new: true
+    change: モジュール構成『記録の型』を新設し、記録の項目と設定の TypedDict を data_models に記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-489-189.py.yaml
+    new: false
+    change: 記録の項目・設定の型を Item・Settings、YAML として取得したままの値を object にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-489-176.py.yaml
+    new: false
+    change: 項目の引数・戻り値を Item・DecisionItem・DecisionOption、検証の前の入力とツールの結果を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-489-169.py.yaml
+    new: false
+    change: 設定を Settings、画面へ返却する JSON を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-489-177.py.yaml
+    new: false
+    change: ツールの結果と session の型を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-531-3.py.yaml
+    new: false
+    change: update_workspace の要求の型を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
 scope_out:
   - item: 画面（frontend/src）の any の解消
     reason: typescript-eslint の recommendedTypeChecked で明示の any を止めており、残りは 1 か所で、Issue の対象は Python に限る
