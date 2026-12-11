@@ -15,7 +15,7 @@ pending:
   changed: []
   removed:
   - id: D-3
-    kind: decision
+    kind: decisions
     title: 消した問い
     seq: 3
     added_seq: 1
