@@ -5,3 +5,21 @@ confirmations:
     approver: shuhei1101
     commit: 37a482da
     thread: https://github.com/shuhei1101/mindstella/pull/837#discussion_r4882400285
+  - topic: 外部の資料を示す札の文字
+    decision: 'A: 「外部」+ 配信元 / ブランチ'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 46a7b0a4
+    thread: https://github.com/shuhei1101/mindstella/pull/837#discussion_r4882586695
+  - topic: 資料の画面の表に追加する外部の資料の列名
+    decision: 'A: 「配信元」（ブランチも同じ列に並べる）'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 46a7b0a4
+    thread: https://github.com/shuhei1101/mindstella/pull/837#discussion_r4882587090
+  - topic: 外部の資料の本文を取得できないときの文言
+    decision: 'A: 文書が無いときと配信元につながらないときで文言を分け、つながらないときだけ「再試行」を出す'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 46a7b0a4
+    thread: https://github.com/shuhei1101/mindstella/pull/837#discussion_r4882587799
