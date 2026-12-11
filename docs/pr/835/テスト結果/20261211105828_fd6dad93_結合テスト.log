@@ -1,0 +1,131 @@
+# 結合テスト（TL-3・TL-4）
+
+テストコードは fd6dad93 と同じ内容（実行したのは commit の直前の作業ツリー）。
+
+## TL-3 結合テスト（バック）
+
+$ pytest tests/integration/server tests/integration/plugin -n 4
+        """Host が端末の中の値でなければ 403（異常系）。"""
+        # 準備
+        world = session_world
+        world.start({"MINDSTELLA_ALLOWED_HOSTS": "example.test"})
+        world.pi.requests.clear()
+        # 実行
+>       status, body = world.api(
+            "POST", "/workspaces", {"folder": str(world.folder())}, host="example.test"
+        )
+
+tests/integration/server/test_create_workspace.py:330: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/session_fixtures.py:417: in api
+    return error.code, json.loads(error.read() or b"{}")
+                                  ^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/tempfile.py:499: in func_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/http/client.py:500: in read
+    s = self._safe_read(self.length)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/http/client.py:648: in _safe_read
+    data = self.fp.read(cursize)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <socket.SocketIO object at 0x7a839d2e2020>
+b = <memory at 0x7a839d215900>
+
+    def readinto(self, b):
+        """Read up to len(b) bytes into the writable buffer *b* and return
+        the number of bytes read.  If the socket is non-blocking and no bytes
+        are available, None is returned.
+    
+        If *b* is non-empty, a 0 return value indicates that the connection
+        was shutdown at the other end.
+        """
+        self._checkClosed()
+        self._checkReadable()
+        if self._timeout_occurred:
+            raise OSError("cannot read from timed out object")
+        while True:
+            try:
+>               return self._sock.recv_into(b)
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+E               ConnectionResetError: [Errno 104] Connection reset by peer
+
+../../../../../.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/lib/python3.12/socket.py:720: ConnectionResetError
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_create_workspace.py::test_error_when_host_not_local
+ERROR tests/integration/server/test_create_workspace.py::test_normal_when_real_project_index
+ERROR tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_registered
+ERROR tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_removed
+ERROR tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_row_renamed
+ERROR tests/integration/server/test_change_detection.py::test_normal_when_glossary_write_conflicts
+ERROR tests/integration/server/test_change_detection.py::test_normal_when_glossary_table_column_missing
+ERROR tests/integration/server/test_change_detection.py::test_normal_when_glossary_create_id_conflicts
+ERROR tests/integration/plugin/test_agent_flows.py::test_normal - AssertionEr...
+ERROR tests/integration/plugin/test_agent_flows.py::test_normal_when_calls_exist
+1 failed, 672 passed, 2 skipped, 9 errors in 345.87s (0:05:45)
+
+上の 9 件の ERROR は、端末の設定の clone（project-index）の .venv に pydantic_settings が無く、project-index が起動直後に終わったため（ModuleNotFoundError: No module named 'pydantic_settings'）。
+test_create_workspace.py::test_error_when_host_not_local の FAILED は、単独の実行で pass した（並列の負荷による時間の超過）。
+clone を /tmp/835-pi-clone へ git clone --local して uv sync し、MINDSTELLA_TEST_PROJECT_INDEX_CLONE で指して、該当の 3 ファイルを回し直した。
+
+$ MINDSTELLA_TEST_PROJECT_INDEX_CLONE=/tmp/835-pi-clone pytest tests/integration/server/test_create_workspace.py tests/integration/server/test_change_detection.py tests/integration/plugin/test_agent_flows.py -n 3
+bringing up nodes...
+bringing up nodes...
+
+.....................................                                    [100%]
+37 passed in 79.38s (0:01:19)
+
+## TL-4 結合テスト（フロント）
+
+$ (rc=0; pytest tests/integration/preview tests/integration/storybook_react -m "not serial_integration" -n 3 --dist loadfile; ...; pytest tests/integration/preview tests/integration/storybook_react -m serial_integration; ...)
+E             - text: 表示に使用する部品（
+E             - code: map
+E             - text: ）を読み込めませんでした。ネットワークにつながっているかを確認して、ページを再読み込みしてください。
+
+tests/integration/preview/test_spa_diagram_viewer_screen.py:228: AssertionError
+_____________________ test_background_drag_moves[chromium] _____________________
+[gw1] linux -- Python 3.12.13 /tmp/mindstella-venv/bin/python
+
+page = <Page url='http://127.0.0.1:20531/w/mindstella-workspace-22bdd0/?tab=decisions&id=D-1'>
+write_preview = <function write_preview.<locals>._write at 0x7d28ecdae700>
+make_item = <function make_item.<locals>._make at 0x7d28ecdaede0>
+
+    def test_background_drag_moves(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+        """拡大して窓からはみ出した図は、背景をドラッグすると動く（正常系）。"""
+        # 準備（全体が窓に収まる間は動かさないため、縦に長い図をホイールで拡大してから動かす）
+        url = write_preview(make_item("D-1", title="図", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": TALL_DIAGRAM})
+        open_spa(page, url, "?tab=decisions&id=D-1")
+        page.locator(".mermaid svg").wait_for(timeout=DIAGRAM_TIMEOUT_MS)
+        page.get_by_role("button", name="図を拡大表示").click()
+        viewer = page.get_by_role("dialog", name="図の拡大")
+>       expect(viewer.locator("mdmark-map .mdmark-diagram-node")).to_have_count(20)
+E       AssertionError: Locator expected to have count '20'
+E       Actual value: 0 
+E       Call log:
+E         - Expect "to_have_count" get_by_role("dialog", name="図の拡大").locator("mdmark-map .mdmark-diagram-node") with timeout 5000ms
+E         - waiting for get_by_role("dialog", name="図の拡大").locator("mdmark-map .mdmark-diagram-node")
+E           14 × locator resolved to 0 elements
+E              - unexpected value "0"
+
+tests/integration/preview/test_spa_diagram_viewer_screen.py:252: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/preview/test_spa_thread_screen.py::test_open_latest[chromium]
+FAILED tests/integration/preview/test_spa_diagram_viewer_screen.py::test_fits_on_open[chromium]
+FAILED tests/integration/preview/test_spa_diagram_viewer_screen.py::test_fits_on_open_when_tall[chromium]
+FAILED tests/integration/preview/test_spa_diagram_viewer_screen.py::test_diff_visible[chromium]
+FAILED tests/integration/preview/test_spa_diagram_viewer_screen.py::test_diff_hidden[chromium]
+FAILED tests/integration/preview/test_spa_diagram_viewer_screen.py::test_source_visible[chromium]
+FAILED tests/integration/preview/test_spa_diagram_viewer_screen.py::test_wheel_zooms[chromium]
+FAILED tests/integration/preview/test_spa_diagram_viewer_screen.py::test_background_drag_moves[chromium]
+8 failed, 1702 passed in 560.31s (0:09:20)
+---
+...                                                                      [100%]
+3 passed, 1710 deselected in 17.10s
+
+上の 8 件の FAILED（図のビューア・スレッドの画面。今回の変更の外）は、並列の負荷による時間の超過で、単独の実行で全て pass した。
+
+$ pytest tests/integration/preview/test_spa_diagram_viewer_screen.py tests/integration/preview/test_spa_thread_screen.py::test_open_latest
+................                                                         [100%]
+16 passed in 28.79s
