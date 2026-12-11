@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T12:18:25.410970+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
     note: 設計書に記載する名前の範囲を knowledge のテンプレート『モジュール構成』に照らして決め、設計書にあってコードに無い 2 件・container の違う 4 件と、既存のずれを設計書へ記載するか公開しない名前にするかを決めてモジュール構成へ反映する
+    updated_by: planner
+    updated_at: '2026-12-11T12:25:43.206518+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
