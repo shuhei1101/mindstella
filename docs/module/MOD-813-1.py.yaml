@@ -308,7 +308,7 @@ classes:
           - name: test_external_watcher_run_now
             case: 正常
             summary: 依頼したワークスペースの対象だけを見回る
-            condition: 見回りを始めた後、ext/develop を指す資料を持つワークスペースで `run_now` を呼ぶ。`_heads` は 1 回目と違う commit を返却する
+            condition: '`watch_once` で最初の値を確認し、その通知を数えから除外してから見回りを始めた後、ext/develop を指す資料を持つワークスペースで `run_now` を呼ぶ。`_heads` は 1 回目と違う commit を返却する'
             mock: '`_heads`・`_on_changed`'
             expected: '`run_now` が返る前に `_on_changed("ext", "develop")` が 1 回呼ばれる'
           - name: test_external_watcher_run_now_when_no_external
@@ -320,7 +320,7 @@ classes:
       - name: watch_once
         title: 1 回見回る
         kind: メソッド
-        summary: 対象の配信元ごとに先頭の commit を 1 回取得し、最後に確認した値と違うブランチごとに `_on_changed` を呼ぶ。最初に確認した値は記録するだけにする
+        summary: 対象の配信元ごとに先頭の commit を 1 回取得し、最後に確認した値と違うブランチごとに `_on_changed` を呼ぶ。最初に確認したブランチも通知する
         args:
           - name: branches
             type: Iterable[tuple[str, str]]
@@ -338,21 +338,20 @@ classes:
              - 届いた場合、前の回で届いていなければ記録する
                - `[INFO]` 配信元に届くようになった（配信元の ID）
           3. ブランチごとに今の値（無ければ `None`）を `_last` と比べる
-             - `_last` に無い場合、記録するだけにする
-             - 違う場合、`_last` を書き換えて `_on_changed(source, ref)` を呼ぶ
+             - `_last` に無い場合（最初に確認した）か違う場合、`_last` を書き換えて `_on_changed(source, ref)` を呼ぶ。最初に確認したブランチも呼ぶのは、取得の結果を保持してから最初の見回りまでにブランチが進んだときに、保持した本文を取り直すため
         unit_tests:
           - name: test_external_watcher_watch_once
             case: 正常
-            summary: 変わったブランチだけを通知し、最初の値では通知しない
+            summary: 最初に確認したブランチと、変わったブランチだけを通知する
             condition: 'ext/develop・ext/main の 2 つ。`_heads` は 1 回目 `{develop: a, main: m}`、2 回目 `{develop: b, main: m}`、3 回目 `{main: m}`。3 回呼ぶ'
             mock: '`_heads`・`_on_changed`'
-            expected: 1 回目は `[]`、2 回目は `[(ext, develop)]`、3 回目は `[(ext, develop)]`（ブランチが無くなった）。`_heads` は毎回 1 回
+            expected: 1 回目は `[(ext, develop), (ext, main)]`（最初の確認）、2 回目は `[(ext, develop)]`、3 回目は `[(ext, develop)]`（ブランチが無くなった）。`_heads` は毎回 1 回
           - name: test_external_watcher_watch_once_when_unreachable
             case: 正常
             summary: 届かない間は飛ばし、変わり目だけ記録する
             condition: '`_heads` が 1 回目 `{develop: a}`、2・3 回目 `ProjectIndexError`、4 回目 `{develop: b}`'
             mock: '`_heads`・`_on_changed`・ログ'
-            expected: 2・3 回目は `[]` で `_last` が a のまま。4 回目は `[(ext, develop)]`。届かなくなった WARN と届くようになった INFO が 1 件ずつ
+            expected: 1 回目は `[(ext, develop)]`（最初の確認）。2・3 回目は `[]` で `_last` が a のまま。4 回目は `[(ext, develop)]`。届かなくなった WARN と届くようになった INFO が 1 件ずつ
 functions:
   - name: fetch_external
     title: 外部の資料を取得する

@@ -14,7 +14,7 @@ constraints:
   - item: 見回る対象
     constraint: 配信しているワークスペース（『プレビューの配信』の制約「配るワークスペース」）の `docs.yaml` の `external` を持つ行の、配信元・ブランチの組。配信元ごとに project-index のリビジョンの一覧（`GET /sources/{source}/refs?commits=0`）を 1 回だけ呼び、`branches[]` の `commit` を比べる。外部の資料が無いときは呼ばない
   - item: 変わったかの判定
-    constraint: 配信元・ブランチごとに、最後に確認した先頭の commit と今の値（ブランチが無ければ `null`）が違えば変わったとする。常駐サーバーを起動して最初に確認した値は記録するだけで、変わったとしない
+    constraint: 配信元・ブランチごとに、最後に確認した先頭の commit と今の値（ブランチが無ければ `null`）が違えば変わったとする。最初に確認した配信元・ブランチも変わったとする（取得の結果を保持してから最初の見回りまでにブランチが進んでも、保持した本文を取り直すため）
   - item: 変わったとき
     constraint: 'その配信元・ブランチを指す外部の資料を持つワークスペースごとに、『記録の取得』の保持した応答と、その配信元・ブランチの外部の資料の取得の結果（『記録の取得』の制約「外部の資料の取得の結果の保持」）を捨て、『書き換えの通知』の `event: changed` を送信する'
   - item: project-index に届かないとき
@@ -81,7 +81,7 @@ flows:
         WT->>WT: 先頭が変わらない
       ```
     expected:
-      - 'つないでから 3 秒の間に `event: changed` が届かない'
+      - '最初の見回りの `event: changed`（最初に確認した ext・develop の分）を受けた後、3 秒の間に次の `event: changed` が届かない'
     test: test_normal_when_unchanged
   - name: 正常系（project-index に届かない）
     summary: 届かない間は見回りを飛ばし、届くようになったら見回りを続ける

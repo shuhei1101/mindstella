@@ -251,8 +251,9 @@ def test_external_watcher_run_now(
         heads=lambda source: requested.append(source) or next(heads),
         interval=LONG_INTERVAL_SEC,
     )
-    # 最初に確認した値（a）を記録しておく
+    # 最初に確認した値（a）を記録し、その通知を数えから除外する
     watcher.watch_once([("ext", "develop")])
+    changed.clear()
     watcher.start(stop)
     # 実行
     watcher.run_now(root)
@@ -285,7 +286,7 @@ def test_external_watcher_run_now_when_no_external(
 def test_external_watcher_watch_once(
     make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]],
 ) -> None:
-    """変わったブランチだけを通知し、最初の値では通知しない（正常系）。"""
+    """最初に確認したブランチと、変わったブランチだけを通知する（正常系）。"""
     # 準備
     heads = iter([{"develop": "a", "main": "m"}, {"develop": "b", "main": "m"}, {"main": "m"}])
     requested: list[str] = []
@@ -302,10 +303,10 @@ def test_external_watcher_watch_once(
     second = watcher.watch_once(branches)
     third = watcher.watch_once(branches)
     # 検証
-    assert first == []
+    assert first == [("ext", "develop"), ("ext", "main")]
     assert second == [("ext", "develop")]
     assert third == [("ext", "develop")]
-    assert changed == [("ext", "develop"), ("ext", "develop")]
+    assert changed == [("ext", "develop"), ("ext", "main"), ("ext", "develop"), ("ext", "develop")]
     assert requested == ["ext", "ext", "ext"]
 
 
@@ -345,9 +346,9 @@ def test_external_watcher_watch_once_when_unreachable(
     last_while_unreachable = watcher._last[("ext", "develop")]
     fourth = watcher.watch_once(branches)
     # 検証
-    assert (first, second, third, fourth) == ([], [], [], [("ext", "develop")])
+    assert (first, second, third, fourth) == ([("ext", "develop")], [], [], [("ext", "develop")])
     assert last_while_unreachable == "a"
-    assert changed == [("ext", "develop")]
+    assert changed == [("ext", "develop"), ("ext", "develop")]
     events = [(record.levelno, record.getMessage()) for record in caplog.records if record.name == LOGGER_NAME]
     assert events == [
         (logging.WARNING, "mindstella.external.unreachable"),

@@ -197,7 +197,7 @@ class ExternalWatcher:
         done.wait()
 
     def watch_once(self, branches: Iterable[tuple[str, str]]) -> list[tuple[str, str]]:
-        """配信元ごとに先頭の commit を 1 回取得し、最後に確認した値と違うブランチごとに通知する。"""
+        """配信元ごとに先頭の commit を 1 回取得し、最初に確認したブランチと、最後に確認した値と違うブランチごとに通知する。"""
         by_source: dict[str, list[str]] = {}
         for source, ref in branches:
             by_source.setdefault(source, []).append(ref)
@@ -220,11 +220,9 @@ class ExternalWatcher:
             for ref in refs:
                 key = (source, ref)
                 current = heads.get(ref)
-                # 最初に確認した値: 記録するだけにする
-                if key not in self._last:
-                    self._last[key] = current
-                # 先頭の commit が変わった（ブランチが無くなったときを含む）: 通知する
-                elif self._last[key] != current:
+                # 最初に確認したか、先頭の commit が変わった（ブランチが無くなったときを含む）: 通知する
+                # 最初に確認したブランチも通知するのは、保持してから最初の見回りまでに進んだ分を取り直すため
+                if key not in self._last or self._last[key] != current:
                     self._last[key] = current
                     changed.append(key)
                     self._on_changed(source, ref)
