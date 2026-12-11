@@ -1,0 +1,86 @@
+id: LIB-848-1
+title: basedpyright
+kind: CLI
+lead: pyright を基にした Python の型検査器。明示の `Any` を検知するルールと、既存の違反を記録して新規の違反だけで失敗させるベースラインを持つ。
+purl: pkg:pypi/basedpyright
+supplier: DetachHead
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - pyproject.toml
+  - requirements-dev.txt
+  - .basedpyright/baseline.json
+  - docs/test-procedure/TP-489-1.yaml
+upstream: detachhead/basedpyright
+license: MIT（商用利用可。開発用だけで配る物に入らない）
+official_url: https://github.com/detachhead/basedpyright
+docs_url: https://docs.basedpyright.com/
+version:
+  current: 1.40.2
+  latest: 1.40.2
+  checked_on: '2026-12-12'
+  source: requirements-dev.txt
+  pinning: '`requirements-dev.txt` に `basedpyright==1.40.2` とバージョンを固定する。上げるとベースラインに無い違反が出るため、上げる作業 PR で `--writebaseline` でベースラインを更新する'
+install: |-
+  ```bash
+  pip install -r requirements-dev.txt
+  ```
+
+  依存の `nodejs-wheel-binaries` が Node を同梱するため、システムに Node は要らない。
+  検査するコードが import するライブラリ（PyYAML・jsonschema・mcp・pytest ほか）も同じ仮想環境に入れておく。入っていないと `reportMissingImports` と型が分からない違反が出て、ベースラインと食い違う。
+catalogs:
+  - name: コマンド
+    version: 1.40.2
+    entries:
+      - name: basedpyright
+        kind: コマンド
+        purpose: リポジトリの直下の `pyproject.toml` の `[tool.basedpyright]` の設定で型検査を実行する
+        description: ベースラインに無い違反が無ければ終了コード 0、あれば 1、設定の誤りは 3 を返却する。検査に使用する Python は、実行したシェルの `python` が指す仮想環境のもの。
+        params:
+          - name: --writebaseline
+            type: フラグ
+            required: false
+            description: 今の違反を `.basedpyright/baseline.json` に書き込む。違反を修正したファイルの分は、書き込み直すとベースラインから消える
+          - name: --pythonpath
+            type: パス
+            required: false
+            description: 検査に使用する Python のパス。省略すると、実行したシェルの `python` を使用する
+  - name: 設定
+    version: 1.40.2
+    entries:
+      - name: include
+        kind: 設定のキー
+        purpose: 検査するフォルダ（`plugins`・`tests`）
+      - name: pythonVersion
+        kind: 設定のキー
+        purpose: 検査の基準にする Python のバージョン。配布先の実行の最低ライン（`check_env.py` の `MIN_PYTHON`）に合わせて `"3.12"` にする
+      - name: typeCheckingMode
+        kind: 設定のキー
+        purpose: '`"strict"` で厳格な検査の規則をまとめて有効にする'
+        description: '`strict` にしただけでは `reportExplicitAny` は有効にならない。'
+      - name: reportExplicitAny
+        kind: 設定のキー
+        purpose: 明示の `Any`（型引数・`cast` の型・TypedDict のフィールドの中を含む）を検知する
+        description: '`"error"` を明示して有効にする。'
+      - name: extraPaths
+        kind: 設定のキー
+        purpose: import を解決するフォルダを追加する。サーバーのモジュールを `import store` のように同じ名前で参照するため、`plugins/mindstella/skills/mindmap/scripts` を指定する
+      - name: .basedpyright/baseline.json
+        kind: ファイル
+        purpose: '`--writebaseline` で記録した既存の違反。リポジトリの直下に配置して Git で管理する'
+      - name: '# pyright: ignore[reportExplicitAny] {理由}'
+        kind: コメント
+        purpose: 1 行の明示の `Any` を、ルール名と理由を添えて許可する
+limitations:
+  - item: ベースラインの照合
+    content: ファイル・ルール・列で照合するため、ファイルを改名・移動するとベースラインに入れた違反が新規として出る。改名・移動した作業 PR で `--writebaseline` でベースラインを更新する
+  - item: 検査する環境
+    content: import するライブラリの有無とバージョンで出る違反が変わる。ベースラインは `requirements-dev.txt` を入れた仮想環境で記録し、同じ環境で検査する
+selection:
+  candidates: basedpyright・mypy（`disallow_any_explicit` + mypy-baseline）・pyrefly（`explicit-any` + 試験段階のベースライン）・pyright（明示の `Any` を検知するルールが無い）を比べた
+  decision: 明示の `Any` の検知とベースラインを本体が持ち、規約『スタイル』の型検査器と一致する
+  consequences: pyright と mypy を併用しない
+verification:
+  state: 済
+  date: '2026-12-12'
+  detail: Python 3.14.3 の仮想環境に basedpyright 1.40.2 と `requirements-dev.txt` の依存を入れ、`include = ["plugins", "tests"]`・`pythonVersion = "3.12"`・`typeCheckingMode = "strict"`・`reportExplicitAny = "error"`・`extraPaths = ["plugins/mindstella/skills/mindmap/scripts"]` で `5949c369` の `plugins`・`tests` を検査した。違反 4095 件（うち `reportExplicitAny` 1707 件。`reportMissingImports` は 0 件）で終了コード 1、`--writebaseline` の後は 0 件で終了コード 0、`Any` を引数に持つファイルを追加すると、そのファイルの `reportExplicitAny` だけが出て終了コード 1 になることを確認した
