@@ -50,11 +50,15 @@ docs:
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: スマホの幅のコメントの一覧の開き方とリンクで開いた資料の出方（#823）、詳細の見出しのパスのコピー（#825）、書き出しで取り込み先を描画すること（#830）を追記・修正する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T00:35:58.855285+00:00'
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: ローカルルールのペインの見出しから CLAUDE.md の絶対パスをコピーできることを追記する（#825）
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T00:35:58.855285+00:00'
 scope_out:
   - item: PC の幅のコメントの一覧の配置（メインエリアだけを覆う）の変更
     reason: '#823 の要望はスマホの幅に限る。PC の幅は #653 で決めた配置のまま残す（リンクで開いた資料が前面に出ない症状が PC の幅でも起きれば、その修正はスコープに含める）'
