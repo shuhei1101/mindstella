@@ -1,0 +1,13 @@
+confirmations:
+  - topic: タスク・資料の項目のキー kind の新規の名前
+    decision: タスクは task_type、資料は doc_type に改名し、v0.14.0 の移し替えで既存のワークスペースを書き換える（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: acacab04313cd2d2671357958f35f632498f61a3
+    thread: https://github.com/shuhei1101/mindstella/pull/854#discussion_r4890035738
+  - topic: 記録の種類の名前を単数形・複数形のどちらにそろえるか
+    decision: 複数形（decisions）にそろえ、v0.14.0 の移し替えで changes.yaml の削除した項目の kind を書き換える（推奨案 A）
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: acacab04313cd2d2671357958f35f632498f61a3
+    thread: https://github.com/shuhei1101/mindstella/pull/854#discussion_r4890037039
