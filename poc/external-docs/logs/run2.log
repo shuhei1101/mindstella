@@ -1,0 +1,70 @@
+{
+  "本文の取得": {
+    "ok": true,
+    "observed": {
+      "main": [
+        200,
+        "# 確認用のガイド\n\nmain の本文。\n",
+        "main"
+      ],
+      "poc-external": [
+        200,
+        "# 確認用のガイド\n\npoc-external の本文。\n",
+        "poc-external"
+      ]
+    }
+  },
+  "存在しない文書・ブランチ": {
+    "ok": true,
+    "observed": {
+      "doc": [
+        404,
+        "doc"
+      ],
+      "ref": [
+        404,
+        "ref"
+      ]
+    }
+  },
+  "前提が足りないブランチ": {
+    "ok": true,
+    "observed": {
+      "other-branch": {
+        "is_error": true,
+        "text": "BranchNotAllowedError: other-branch は poc-external-docs の直コミットで上書きできないブランチです（上書きできるブランチ: main, poc-*）\nallowed:\n- main\n- poc-*\nbranch: other-branch\n- commit.branch を省くか、direct_commit.branches のブランチを指定してください",
+        "unchanged": true
+      },
+      "poc-noworktree": {
+        "is_error": true,
+        "text": "CommitWorktreeNotFoundError: poc-noworktree を指すワークツリーがありません\nbranch: poc-noworktree\n- 配信元の worktrees に当たる場所へ poc-noworktree のワークツリーを作ってください",
+        "unchanged": true
+      }
+    }
+  },
+  "直コミット": {
+    "ok": true,
+    "observed": "{\n  \"applied\": true,\n  \"results\": [\n    {\n      \"index\": 0,\n      \"id\": \"docs/guide.md\",\n      \"status\": \"updated\",\n      \"version\": \"906756\",\n      \"diff\": \"@@ docs/guide.md\\n- poc-external の本文。\\n+ 直コミットした本文 1796956012201762462。\"\n    }\n  ],\n  \"commit\": {\n    \"sha\": \"2668895983b3b0a35b940e0d765a4d90f568fbc2\",\n    \"branch\": \"poc-external\",\n    \"retried\": false\n  }\n}"
+  },
+  "変更の検知": {
+    "ok": true,
+    "observed": {
+      "before": "b652f45",
+      "after": "2668895"
+    }
+  },
+  "反映までの時間": {
+    "ok": true,
+    "observed": {
+      "elapsed_sec": 2.7757033269735985,
+      "limit_sec": 10.0
+    }
+  },
+  "複数のワークスペース": {
+    "ok": true,
+    "observed": [
+      "# 確認用のガイド\n\n直コミットした本文 1796956012201762462。\n",
+      "# 確認用のガイド\n\n直コミットした本文 1796956012201762462。\n"
+    ]
+  }
+}
