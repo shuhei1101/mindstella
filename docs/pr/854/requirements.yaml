@@ -48,7 +48,9 @@ docs:
   - page: docs/er/ER-489-1.yaml
     new: false
     change: 種類の名前の統一と、タスク・資料の項目のキー kind の改名を反映する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:35:37.421011+00:00'
   - page: docs/module/MOD-489-188.py.yaml
     new: false
     change: 種類の定義の原本の持ち方と、種類の性質（画面の名前・状態の一覧など）を記載する
@@ -92,7 +94,9 @@ docs:
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: タスク・資料の項目のキー kind の改名を反映する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:35:37.421011+00:00'
   - page: docs/guide/変更履歴.mark.md
     new: false
     change: 項目のキーの改名と移し替えを記載する
