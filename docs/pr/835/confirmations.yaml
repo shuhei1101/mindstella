@@ -1,0 +1,7 @@
+confirmations:
+  - topic: パスのコピーのボタン（#825）の画面の文言
+    decision: 案 A（ツールチップ「パスをコピー」、成功はアイコンをチェックに替えてツールチップ「コピーしました」、失敗は「パスをコピーできませんでした。下のパスを選んでコピーしてください。」と選んだ状態のパス）
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 400b064d
+    thread: https://github.com/shuhei1101/mindstella/pull/835#discussion_r4881147144
