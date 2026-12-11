@@ -15,7 +15,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T02:13:13.818799+00:00'
   - process: PoC 検証
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T02:27:50.829208+00:00'
   - process: 複合ユースケース設計
     status: skipped
     reason: 既存の複合ユースケース『話し合いを記録しながら進める』の連鎖は変わらず、単一ユースケースの追加・変更で収まる
