@@ -127,3 +127,76 @@ typeCheckingMode = "strict"
 reportExplicitAny = "error"
 # サーバーのスクリプトは互いを scripts のフォルダからの名前で import する
 extraPaths = ["plugins/mindstella/skills/mindmap/scripts"]
+
+# PoC #860: scripts の依存の向きの検査（仮の契約）
+[tool.importlinter]
+root_packages = [
+    "api",
+    "backup",
+    "builder",
+    "change_detection",
+    "check_env",
+    "checker",
+    "claude_input",
+    "commands",
+    "comments",
+    "edits",
+    "ensure_server",
+    "errors",
+    "external_docs",
+    "favorites",
+    "files_serve",
+    "glossary_tables",
+    "graph",
+    "history",
+    "home_settings",
+    "html_body",
+    "ids",
+    "inject_session",
+    "kinds",
+    "launch",
+    "local_rule",
+    "locations",
+    "mdmark_ref",
+    "migration_ops",
+    "migrator",
+    "notify",
+    "presets",
+    "project_index",
+    "read_point",
+    "readme",
+    "record_types",
+    "register",
+    "reset_unread",
+    "resume",
+    "rules",
+    "serve",
+    "server",
+    "session_hook",
+    "sessions",
+    "settings_update",
+    "startup",
+    "state",
+    "store",
+    "tag_text",
+    "text_serve",
+    "threads",
+    "transcriber",
+    "transcriber_registry",
+    "usage_watch",
+    "versions",
+    "voice_paste",
+    "workspaces",
+]
+
+[[tool.importlinter.contracts]]
+name = "errors は server を import しない"
+type = "forbidden"
+source_modules = ["errors"]
+forbidden_modules = ["server"]
+
+[[tool.importlinter.contracts]]
+name = "store は server を import しない"
+type = "forbidden"
+source_modules = ["store"]
+forbidden_modules = ["server"]
