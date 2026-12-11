@@ -11,6 +11,7 @@ import gzip
 import hashlib
 import json
 import logging
+import os
 import re
 import shlex
 import subprocess
@@ -33,7 +34,7 @@ from starlette.responses import StreamingResponse
 
 import notify
 import state
-from builder import PREVIEW_DIR, read_records
+from builder import PREVIEW_DIR, add_file_paths, read_records
 from change_detection import ChangeDetector, detector_of, workspace_id_of
 from claude_input import InputTargets, Session
 from comments import (
@@ -404,6 +405,8 @@ class ServeContext:
     state_root: Path | None = None
     # 画面からの MindStella のセッションの操作（None なら状態は none、再起動は 404）
     sessions: SessionAccess | None = None
+    # 受け取ったフォルダの絶対パス（シンボリックリンクを解決しない。None なら root）
+    given_root: Path | None = None
     # 画面からの開き直しの回数（`event: session` のマーカーに混ぜる）
     session_revision: SessionRevision = field(default_factory=SessionRevision)
 
@@ -528,6 +531,7 @@ class PreviewRegistry:
                 workspace_id=workspace_id,
                 state_root=self._state_root,
                 sessions=self._sessions,
+                given_root=Path(os.path.abspath(root)),
             )
             self._servers[key] = context
             self._by_id[workspace_id] = key
@@ -728,7 +732,7 @@ class PreviewEndpoint:
         if path == SESSION_PATH:
             return await _call(lambda: session_response(context))
         if path == LOCAL_RULE_PATH:
-            return await _call(lambda: local_rule_response(context.root))
+            return await _call(lambda: local_rule_response(context.root, given_root=context.given_root))
         simple = {
             RECORDS_PATH: lambda: records_response(
                 context,
@@ -1290,8 +1294,8 @@ def session_response(context: ServeContext) -> Response:
     )
 
 
-def local_rule_response(root: Path) -> Response:
-    """ワークスペースの直下の CLAUDE.md の本文（無ければ null）を返却する。書き換えの鍵は取らない。"""
+def local_rule_response(root: Path, *, given_root: Path | None = None) -> Response:
+    """ワークスペースの直下の CLAUDE.md の本文（無ければ null）と、受け取ったフォルダからの絶対パスを返却する。書き換えの鍵は取らない。"""
     try:
         content = read_local_rule(root)
     except LocalRuleUnreadableError as error:
@@ -1299,7 +1303,9 @@ def local_rule_response(root: Path) -> Response:
     return Response(
         status=HTTPStatus.OK,
         content_type=JSON_TYPE,
-        body=json.dumps({"content": content}, ensure_ascii=False).encode("utf-8"),
+        body=json.dumps(
+            {"content": content, "path": str(local_rule_path(given_root or root))}, ensure_ascii=False
+        ).encode("utf-8"),
     )
 
 
@@ -1451,6 +1457,7 @@ def records_response(
         # config.yaml が検査に通った: 最後に通った設定として記録する
         if data.get("settings_problem") is None:
             context.settings.accept(data["settings"])
+        add_file_paths(data, context.given_root or context.root)
         return data
 
     try:
