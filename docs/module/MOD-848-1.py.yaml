@@ -510,7 +510,7 @@ data_models:
 notes:
   スキーマとのずれの確認: |-
     各 `TypedDict` のキーと、`NotRequired` でないキーの組は、スキーマの `properties` と `required` に一致させる。
-    一致は構造のテスト `tests/unit/test_record_schemas.py`（テスト手順書『単体テスト』（TL-7））が、型の `__required_keys__`・`__optional_keys__` とスキーマを突き合わせて確認する。
+    一致は構造のテスト `tests/unit/test_record_schemas.py`（テスト実行方法の単体テスト（バック）（TL-1））が、型の `__required_keys__`・`__optional_keys__` とスキーマを突き合わせて確認する。
     `Settings` の `summary` だけは説明の理由で `NotRequired` にし、テストの例外として扱う。
   再利用と新規作成の判定: |-
     | 候補 | 探した既存 | 判定 | 理由 |
