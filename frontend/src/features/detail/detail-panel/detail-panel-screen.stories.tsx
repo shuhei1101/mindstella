@@ -260,5 +260,8 @@ export const ExternalDocUnreachable: Story = { args: { path: "/?tab=docs&id=A-15
 /** 外部の資料の詳細の全画面。全画面にも配信元・ブランチ・パスと develop の本文を出し、編集のボタンは出さない */
 export const ExternalDocFullscreen: Story = { args: { path: "/?tab=docs&id=A-12&full=1", screen: fullscreenOf("A-12") } };
 
-/** 外部の資料の長いタイトル・配信元・ブランチ・パスと、長い修正できない理由。配信元とブランチは幅で省略記号を付けて切り、パスと理由は折り返す */
+/** 外部の資料の長いタイトル・配信元・ブランチ・パスと、長い修正できない理由。配信元・ブランチ・パスと理由は切らずに折り返す */
 export const ExternalDocLongText: Story = { args: { path: "/?tab=docs&id=A-16", screen: panelOf("A-16") } };
+
+/** 外部の資料の長い値の全画面。配信元・ブランチ・パスと理由を切らずに折り返す */
+export const ExternalDocLongTextFullscreen: Story = { args: { path: "/?tab=docs&id=A-16&full=1", screen: fullscreenOf("A-16") } };

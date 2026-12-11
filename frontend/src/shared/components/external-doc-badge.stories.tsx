@@ -30,6 +30,16 @@ export const LongText: Story = {
   ),
 };
 
+/** 詳細の欄の折り返し。長い配信元・ブランチを切らずに折り返して全文を出す */
+export const Wrapped: Story = {
+  args: { ...LongText.args, large: true, wrap: true },
+  render: (args) => (
+    <div className="w-60">
+      <ExternalDocBadge {...args} />
+    </div>
+  ),
+};
+
 /** 取り下げの札と並べ、「外部」の文字と枠で見分けられることを見せる */
 export const BesideOtherBadges: Story = {
   render: (args) => (

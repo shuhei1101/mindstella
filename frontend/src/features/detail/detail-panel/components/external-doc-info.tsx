@@ -14,7 +14,7 @@ export type ExternalDocInfoProps = {
 
 export const ExternalDocInfo = ({ external, onRetry }: ExternalDocInfoProps) => (
   <div data-key="external" className="flex flex-col gap-1">
-    <ExternalDocBadge external={external} large />
+    <ExternalDocBadge external={external} large wrap />
     <span className="font-mono text-xs break-all text-muted-foreground">{external.path}</span>
     {external.uncommittable === undefined ? null : (
       <p role="note" className="m-0 text-small text-muted-foreground">
