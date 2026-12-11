@@ -78,7 +78,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T10:12:13.379878+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T10:37:46.343448+00:00'
   - process: ドキュメント修正
     status: todo
     note: '#839: AI Monitor へテンプレート『PRドキュメント/反映作業スクリプト』の `## 疎通確認` の決まりを起票する（#840 の隔てる指定の名前を設計で決定した後）。設定『サーバー』（CFG-489-1）・公開ドキュメントのコマンド・設定のページへ隔てる指定を追記する'
