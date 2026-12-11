@@ -100,5 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T11:30:47.086852+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
     note: tests/workspace_fixtures.py の UNREACHABLE_PROJECT_INDEX_PORT と tests/session_fixtures.py の FAKE_SYSTEMCTL の "1" を、bind だけして listen しないソケットで押さえたポート（unreachable_port()）に置き換え、使用する fixture・test_startup_reconcile.py・test_mcp_server.py を合わせる
+    updated_by: planner
+    updated_at: '2026-12-11T11:46:34.906281+00:00'
