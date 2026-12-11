@@ -77,4 +77,5 @@ notes:
   取り込み: 'Markdown の本文は、`bodyDocPath(item.body)`（モジュール構成『includes』）を `docPath` に、`includesQuery({markdown: source, docPath, load: fetchWorkspaceText})`（モジュール構成『preview-queries』）を `useQuery` で取得し（書き換えの通知の `invalidatePreview` で取り直す）、結果を `renderMarkdown` の `includes` に指定する。取得の間と失敗したとき（`docPath` が null を含む）は `includes` を指定せずに描き、取得を終えたら描き直す。取得の結果が空（取り込みのマーカーが無い）なら描き直さない（描いた要素を作り直すと、選んだ箇所へのコメントが参照する要素が外れる）。配る書き出しでは取得しない。差分の表示でも同じ。HTML の本文は対象にしない'
   差分の折りたたみ: '`decorateMarkdown` の `fold` は「原文の差分」のときだけ偽にし、「描いた結果」の差分は真にする（部品設計『Markdownの本文』の状態 `DiffRenderedFolded`）。セクションは開いた状態で描かれるため、変更を含むセクションも開いたままになる'
   右側の目次の位置: '`DomHost`（モジュール構成『dom-host』）の `create` が受け取る入れ物を `renderMarkdown` の `host` に指定し、mdmark の右側の目次が本文の区画のスクロールの入れ物に合わせて位置を決めるようにする（部品設計『Markdownの本文』の状態 `SideTocLongBody`）。実装の前に詳細パネルで再現し、原因が mdmark の側にあるときはスコープ外の行の Issue へ回す'
+  配る書き出しの取り込み: '`docPath` を求める条件から `|| isEmbedded()` を除き、配る書き出しでも `includesQuery` で取り込み先を集める（取得は『includes』の `fetchWorkspaceText` が埋め込みの記録から返す。#830）。単体テスト `test_body_view_when_embedded_include`（配る書き出しで、`include_texts` に取り込み先の本文を持つ資料を描く。取り込み先の本文が描かれ、`fetch` を呼ばない）を追加する'
 visibility: internal

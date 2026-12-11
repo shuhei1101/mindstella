@@ -21,7 +21,7 @@ elements:
     status: planned
   - name: 検索の結果
     kind: list
-    description: 画面設計『全体の検索』の検索の結果と同じ。当たった項目の種類・ID・タイトルを、1 の段「完全に一致」・2 の段「タイトルに一致」・3 の段「ほかの所に一致」に分け、段は 1 → 2 → 3 の順、段の中は種類の順 → 連番の順に並べ、項目を 2 つの段に重ねて出さない。当たった項目の無い段の見出しは出さない。結果ごとに種類の札を添え、段の見出しは画面の見出し（`h1`）の 1 段階下の見出し（`h2`）にし、ID は折り返さない。HTML の本文と、Markdown の本文の中の言語指定 `html` のコードブロックは、タグとコメントを外し `style`・`script`・`template`・`title` の中身を除いた描いた文で当てる（タグ・属性の名前や値では当てない）
+    description: 画面設計『全体の検索』の検索の結果と同じ。当たった項目の種類・ID・タイトルを、1 の段「完全に一致」・2 の段「タイトルに一致」・3 の段「ほかの所に一致」に分け、段は 1 → 2 → 3 の順、段の中は種類の順 → 連番の順に並べ、項目を 2 つの段に重ねて出さない。当たった項目の無い段の見出しは出さない。結果ごとに種類の札を添え、段の見出しは画面の見出し（`h1`）の 1 段階下の見出し（`h2`）にし、ID は折り返さない。HTML の本文と、Markdown の本文の中の言語指定 `html` のコードブロックは、タグとコメントを外し `style`・`script`・`template`・`title` の中身を除いた描いた文で当てる（タグ・属性の名前や値では当てない）。当たった項目と絞り込みの候補を 1 つの `role="listbox"`（読み上げの名前は「検索の結果」）に並べ、`option` を 1 件以上持つときだけ listbox を描く。listbox が無い間は、検索の言葉の `aria-controls`・`aria-activedescendant` を付けない
     retained_state:
       - what: なし
         store: none
@@ -31,7 +31,7 @@ elements:
     overflow:
       type: wrap
       unbounded: true
-    visible_when: 検索の言葉が空でない（当たらないときは「該当する項目はありません。別の条件を試してください。」）
+    visible_when: 検索の言葉が空でなく、当たった項目か絞り込みの候補が 1 件以上ある（無いときは要素「検索の結果の案内」）
     action: 押すか、上下の矢印で選んで Enter で、その項目の種類の画面と詳細パネルを開き、検索を閉じる（search params と履歴は『プレビューを開く』の制約「画面の移動と項目」「履歴」のとおり）
     status: planned
   - name: 閉じる
@@ -82,12 +82,18 @@ elements:
         value: marker
       - name: lookup
         value: 記録の項目・スレッドから ID を検索する関数（記録に無い ID と、配る書き出しのスレッドの ID は `null`）
+  - name: 検索の結果の案内
+    kind: label
+    position: 検索の言葉の下（検索の結果と同じ場所）
+    description: 検索の言葉が空のときは「ID・タイトル・本文で、すべての項目を検索します。」、当たった項目も絞り込みの候補も無いときは「該当する項目はありません。別の条件を試してください。」を、listbox の外側の文として出す。`role="status"`（`aria-live="polite"`）の領域にして検索を開いている間は常に DOM に配置し、文だけを入れ替えて、文が変わるたびに入力欄にフォーカスがあるまま読み上げる。listbox を描く間は文を空にする
+    visible_when: 文を出すのは、検索の結果の listbox を描かないとき（領域は常に DOM に配置する）
 lead: 全体の検索のモーダル。全種類の項目を ID・タイトル・本文で検索し、開いているかと検索の言葉を URL の search params の `search`・`q` に持つ（インターフェース定義『プレビューを開く』）。
 mock: docs/mock/pages/search/216/a-by-tier/index.html
 test_file: tests/integration/preview/test_spa_search_screen.py
 notes:
   HTML の本文のモック: HTML の本文を描いた文で当てる見本は `docs/mock/pages/search/214/standard/index.html`
   幅 320px のモック: 幅 389px 以下で入力欄を縮める見本は `docs/mock/pages/search/289/a-shrink-input/index.html`
+  画面の検出: 画面の検出の `clipped-text-without-full-text` が指す、モーダルの読み上げの名前にするスクリーンリーダー向けの見出し「すべての項目を検索」（`sr-only`）は、この画面の作りのため修正の対象にしない（詳細パネルの案のカードの `sr-only` と同じ扱い）。画面に出す文字ではなく、省略した文字は無い
 refs:
   - to: IF-489-70
     type: references

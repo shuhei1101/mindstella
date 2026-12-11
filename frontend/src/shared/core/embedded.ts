@@ -33,6 +33,16 @@ export const embeddedResponse = ({ url, method }: { url: string; method: string 
   return null;
 };
 
+/** 埋め込みの記録の取り込み先（ワークスペースの直下からのパス → 本文）から本文を返却する。無ければ null */
+export const embeddedIncludeText = (path: string): string | null => {
+  const data = readEmbeddedData();
+  if (typeof data !== "object" || data === null) return null;
+  const texts = (data as { include_texts?: unknown }).include_texts;
+  if (typeof texts !== "object" || texts === null) return null;
+  const text = (texts as Record<string, unknown>)[path];
+  return typeof text === "string" ? text : null;
+};
+
 /** テストの間で記録した埋め込みの記録を削除する */
 export const resetEmbeddedDataForTest = (): void => {
   cached = undefined;

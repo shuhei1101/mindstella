@@ -57,13 +57,13 @@ components:
         summary: 空のときの案内
         condition: '`query` が空'
         mock: なし
-        expected: 「ID・タイトル・本文で、すべての項目を検索します。」が出る
+        expected: '`role="status"` の領域に「ID・タイトル・本文で、すべての項目を検索します。」が出て、`role="listbox"` が無く、入力欄が `aria-controls`・`aria-activedescendant` を持たない'
       - name: test_search_dialog_when_tiers
         case: 正常
         summary: 段ごとの見出しで並べる
         condition: '`query` が「画面」で、タイトルが「画面」の D-1・タイトルに「画面の分け方」の D-2・本文にだけ「画面」の T-1'
         mock: なし
-        expected: 「完全に一致」に D-1、「タイトルに一致」に D-2、「ほかの所に一致」に T-1
+        expected: 「完全に一致」に D-1、「タイトルに一致」に D-2、「ほかの所に一致」に T-1。`role="status"` の領域は空
       - name: test_search_dialog_when_enter
         case: 正常
         summary: 矢印と Enter で開く
@@ -75,7 +75,7 @@ components:
         summary: 当たらない
         condition: '`query` が「無い言葉」'
         mock: なし
-        expected: 「該当する項目はありません。別の条件を試してください。」が出る
+        expected: '`role="status"` の領域に「該当する項目はありません。別の条件を試してください。」が出て、`role="listbox"` が無い'
       - name: test_search_dialog_when_shortcut
         case: 正常
         summary: 開いている間の Ctrl+K で言葉を再選択する
@@ -96,6 +96,7 @@ components:
         expected: 変換中は `onQueryChange` が呼ばれず、入力欄の値は `ほぞ` のまま。`compositionend` の後に `保存先` で 1 回呼ばれる
 notes:
   単体テスト: 同じフォルダの `search-dialog.test.tsx` に置く
+  結果の一覧と案内の分け方: 結果の一覧（`#search-results` の `role="listbox"`）は、絞り込みの候補か結果が 1 件以上あるときだけ描く。空の案内と 0 件の文は一覧の外部の `role="status"`（`aria-live="polite"`）の領域に出し、この領域は開いている間は常に描いて文だけを入れ替える（一覧を描く間は空）。一覧を描かない間は、入力欄に `aria-controls`・`aria-activedescendant` を付けない（画面設計『全体の検索』の要素「検索の結果の案内」。#829）
 functions:
   - name: matchFilterCandidates
     title: 絞り込みの候補の照合

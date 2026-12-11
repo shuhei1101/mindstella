@@ -1,0 +1,29 @@
+# lint（単体テスト作成）
+型検査・ESLint の違反は全て、実装の無いこと（copy-path-button・embeddedIncludeText・buildDocHtml の includes）によるもの
+
+$ ruff check plugins tests; npm run typecheck; npm run lint
+All checks passed!
+ruff=0
+
+> typecheck
+> tsc -p frontend
+
+frontend/src/shared/components/copy-path-button.test.tsx(4,49): error TS2307: Cannot find module '@/shared/components/copy-path-button' or its corresponding type declarations.
+frontend/src/shared/core/doc-export.test.ts(50,190): error TS2353: Object literal may only specify known properties, and 'includes' does not exist in type '{ item: Item; source: string; index: RecordIndex; assets: MdmarkAssets; }'.
+frontend/src/shared/core/embedded.test.ts(3,10): error TS2305: Module '"@/shared/core/embedded"' has no exported member 'embeddedIncludeText'.
+tsc=2
+
+> lint
+> eslint frontend/src
+
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-bundle-834-sprint-fixes/frontend/src/shared/components/copy-path-button.test.tsx
+  49:30  error  Unsafe argument of type error typed assigned to a parameter of type `number`  @typescript-eslint/no-unsafe-argument
+
+/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-bundle-834-sprint-fixes/frontend/src/shared/core/embedded.test.ts
+  96:11  error  Unsafe assignment of an error typed value         @typescript-eslint/no-unsafe-assignment
+  96:20  error  Unsafe call of a type that could not be resolved  @typescript-eslint/no-unsafe-call
+
+✖ 3 problems (3 errors, 0 warnings)
+
+eslint=1

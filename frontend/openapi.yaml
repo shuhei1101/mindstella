@@ -942,9 +942,10 @@ components:
               items: { $ref: "#/components/schemas/BlockedEdit" }
     LocalRuleReply:
       type: object
-      required: [content]
+      required: [content, path]
       properties:
         content: { type: [string, "null"] }
+        path: { type: string }
     SaveReply:
       type: object
       required: [set, at, added, changed, removed, settings, local_rule]
@@ -1029,6 +1030,7 @@ components:
         id: { type: string }
         title: { type: string }
         status: { type: string }
+        file_path: { type: string }
       additionalProperties: true
     Settings:
       type: object

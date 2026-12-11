@@ -8,6 +8,7 @@ import { HistoryButton, TabSwitch } from "@/features/detail/detail-panel/compone
 import { LocalRuleField } from "@/features/settings/local-rule/components/local-rule-field";
 import { useLocalRule } from "@/features/settings/local-rule/use-local-rule";
 import { useConfirmDialog } from "@/shared/components/confirm-dialog";
+import { CopyPathButton } from "@/shared/components/copy-path-button";
 import { Icon } from "@/shared/components/icon";
 import { clampWidth, PanelResizer } from "@/shared/components/panel-resizer";
 import { PendingMark } from "@/shared/components/pending-mark";
@@ -57,10 +58,10 @@ type ContentProps = {
   headingRef?: Ref<HTMLHeadingElement>;
 };
 
-type HeaderProps = Pick<ContentProps, "full" | "tab" | "onTab" | "editing" | "onEditingChange" | "onToggleFull" | "onClose" | "headingRef"> & { pending: PendingMarkKind | null; commentCount: number };
+type HeaderProps = Pick<ContentProps, "full" | "tab" | "onTab" | "editing" | "onEditingChange" | "onToggleFull" | "onClose" | "headingRef"> & { pending: PendingMarkKind | null; commentCount: number; /** CLAUDE.md の絶対パス（読み込む前は null） */ path: string | null };
 
-/** 見出し。詳細パネルの見出しと同じ並び（タイトル・本文とコメントの切り替え・編集する・← →・全画面表示・閉じる） */
-const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleFull, onClose, headingRef, pending, commentCount }: HeaderProps) => {
+/** 見出し。詳細パネルの見出しと同じ並び（タイトル・本文とコメントの切り替え・編集する・パスのコピー・← →・全画面表示・閉じる） */
+const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleFull, onClose, headingRef, pending, commentCount, path }: HeaderProps) => {
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
   const fullLabel = full ? "元の大きさに戻す" : "全画面表示";
   return (
@@ -88,6 +89,7 @@ const LocalRuleHeader = ({ full, tab, onTab, editing, onEditingChange, onToggleF
           >
             <Icon name="edit" />
           </Button>
+          {path === null ? null : <CopyPathButton path={path} label="パスをコピー" />}
           <HistoryButton label="前の項目へ戻る" disabledTitle="前の項目はありません" enabled={canBack} onMove={backItem}>
             ←
           </HistoryButton>
@@ -119,7 +121,7 @@ const LocalRuleContent = ({ onDirtyChange, draft, onDraftChange, ...header }: Co
   const scroller = useRef<HTMLDivElement>(null);
   return (
     <>
-      <LocalRuleHeader {...header} pending={localRule.staged === null ? null : localRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === LOCAL_RULE_TARGET).length} />
+      <LocalRuleHeader {...header} pending={localRule.staged === null ? null : localRule.blocked === null ? "pending" : "blocked"} commentCount={items.filter((item) => item.target === LOCAL_RULE_TARGET).length} path={localRule.path} />
       <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto p-3">
         {localRule.failed ? (
           <p role="alert" className="m-0 flex items-start gap-1 text-small text-destructive">

@@ -1,0 +1,71 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: 既存のシナリオの、返信したスレッドをすぐクローズにする流れと期待値を、返信したスレッドをオープンのまま取り込み済みにし、利用者が未読の AI の書き込みがあるスレッドはクローズにしない流れへ修正する（#812）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 別のアカウントの設定のフォルダを指定して起動する流れの記述は変えず、結合テストの準備（設定のフォルダの初期設定の有無）を合わせる（#833）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: changed
+    detail: 検索の文字が空のときと該当が無いときの結果の欄を、支援技術が正しく扱える構造にする（#829）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-5.yaml
+    impact: changed
+    detail: スマホの幅ではコメントの一覧をヘッダーも含めて画面全体を覆うパネルで開き、スレッドのリンクで開いた資料をコメントの一覧より前面に出す（#823）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: following
+    detail: 詳細パネル・詳細の全画面の見出しにファイルのパスのコピーが加わることに追随する（#825）
+    depends_on:
+      - docs/scenario/SC-825-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-825-1.yaml
+    impact: new
+    detail: 利用者が、詳細パネル・詳細の全画面・ローカルルールのペインの見出しのボタンで、開いているファイルの絶対パスを 1 回の操作でクリップボードへコピーする（#825）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: changed
+    detail: 配る書き出しで、資料の本文の取り込みのマーカーの取り込み先を描画する（ワークスペースの外を指す取り込み先は描画しない）（#830）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: changed
+    detail: 資料を 1 枚の HTML で書き出すときに、取り込みのマーカーの取り込み先を描画する（#830）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-797-1.yaml
+    impact: following
+    detail: ローカルルールのペインの見出しにファイルのパスのコピーが加わることに追随する（#825）
+    depends_on:
+      - docs/scenario/SC-825-1.yaml
+docs:
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: スマホの幅のコメントの一覧の開き方とリンクで開いた資料の出方（#823）、詳細の見出しのパスのコピー（#825）、書き出しで取り込み先を描画すること（#830）を追記・修正する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T00:35:58.855285+00:00'
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: ローカルルールのペインの見出しから CLAUDE.md の絶対パスをコピーできることを追記する（#825）
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T00:35:58.855285+00:00'
+scope_out:
+  - item: PC の幅のコメントの一覧の配置（メインエリアだけを覆う）の変更
+    reason: '#823 の要望はスマホの幅に限る。PC の幅は #653 で決めた配置のまま残す（リンクで開いた資料が前面に出ない症状が PC の幅でも起きれば、その修正はスコープに含める）'
+    plan: none
+  - item: 配る書き出しの 1 枚の HTML でのファイルの絶対パスのコピー
+    reason: 配る書き出しはワークスペースを持たない人へ配るもので、受け取った端末にそのパスのファイルが無い。#825 の要望はサーバーが配るプレビューでの操作で、書き出しではコピーのボタンを出さない（扱いは画面設計のレビューで確定する）
+    plan: none
+  - item: 全体の検索のダイアログのほかの画面の axe の検出
+    reason: '#829 の要望は全体の検索のダイアログの 2 件に限る。作業中にほかの画面の検出に気づいたら、規約『対象外の逸脱の報告』で扱う'
+    plan: none

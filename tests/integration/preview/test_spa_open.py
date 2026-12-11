@@ -1096,9 +1096,44 @@ def test_normal_when_exported_read_only(
     expect(panel.get_by_role("button", name="T-1 のコメントの一覧を開く")).to_have_count(0)
     expect(panel.get_by_role("textbox")).to_have_count(0)
     expect(settings.get_by_role("button", name="ワークスペースの既定にする")).to_have_count(0)
+    expect(panel.get_by_role("button", name="パスをコピー")).to_have_count(0)
     for star in (panel.get_by_role("button", name=re.compile("をお気に入りに登録$")), page.locator("[data-card='T-1']").get_by_role("button", name=re.compile("をお気に入りに登録$"))):
         expect(star).to_have_attribute("aria-pressed", "true")
         expect(star).to_be_disabled()
+
+
+def test_normal_when_exported_includes(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page, tmp_path: Path
+) -> None:
+    """配る書き出しは、取り込みのマーカーの取り込み先を記録の `include_texts` から描き、外部へ要求しない（正常系）。"""
+    # 準備
+    body = '前の段落。\n\n<!-- include: {"path": "../files/prompt.txt"} -->\n\n<!-- include: {"path": "../files/missing.txt"} -->\n\n後ろの段落。\n'
+    root = make_workspace(make_item("A-1", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": body})
+    (root / "files").mkdir()
+    (root / "files" / "prompt.txt").write_text("プロンプトの 1 行目\n", encoding="utf-8")
+    url = _export_url(call_tool, root, tmp_path / "配る.html")
+    blocked: list[str] = []
+
+    def _block(route: Route) -> None:
+        """`file:` 以外への要求を数えて失敗させる。"""
+        blocked.append(route.request.url)
+        route.abort()
+
+    page.route(lambda request_url: not request_url.startswith("file:"), _block)
+    console = watch_console(page)
+    # 実行
+    page.goto(url)
+    page.wait_for_selector("#tile-open", timeout=SPA_RENDER_TIMEOUT_MS)
+    page.goto(f"{url}#/?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    # 検証
+    expect(panel.get_by_text("プロンプトの 1 行目")).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
+    expect(panel.get_by_text("記載の警告")).to_have_count(1)
+    expect(panel.get_by_text("前の段落。")).to_be_visible()
+    expect(panel.get_by_text("後ろの段落。")).to_be_visible()
+    assert blocked == []
+    assert console.messages == []
+    assert console.exceptions == []
 
 
 # ─── 横幅（モジュール構成『React』の補足「横幅」） ───

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "vitest";
 
-import { embeddedResponse, isEmbedded, readEmbeddedData, resetEmbeddedDataForTest } from "@/shared/core/embedded";
+import { embeddedIncludeText, embeddedResponse, isEmbedded, readEmbeddedData, resetEmbeddedDataForTest } from "@/shared/core/embedded";
 
 /** 記録の mindmap-data の要素を body に配置する */
 const placeData = (text: string) => {
@@ -81,5 +81,20 @@ describe("embeddedResponse", () => {
     const result = embeddedResponse({ url, method });
     // 検証
     expect(result).toBeNull();
+  });
+});
+
+describe("embeddedIncludeText", () => {
+  // 埋め込みの記録の取り込み先の本文か null を返却する（正常系）
+  test.each([
+    ["files/prompt.txt", "プロンプト\n"],
+    ["files/none.txt", null],
+  ])("embedded_include_text %s", (path, expected) => {
+    // 準備
+    placeData('{"settings":{},"include_texts":{"files/prompt.txt":"プロンプト\\n"}}');
+    // 実行
+    const result = embeddedIncludeText(path);
+    // 検証
+    expect(result).toBe(expected);
   });
 });

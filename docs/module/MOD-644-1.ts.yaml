@@ -90,4 +90,5 @@ functions:
 notes:
   使用する側: '`isEmbedded` で分かれるのは、モジュール構成『プレビュー / router』の `createAppRouter`（ハッシュの履歴）・『プレビュー / api-client』の `apiClient`（埋め込みの応答）・『プレビュー / app』の `App`（書き換えの通知に接続しない）・『プレビュー / libraries』の `loadLibrary`（中身を持つ配布ファイルを読む）'
   単体テスト: 同じフォルダの `embedded.test.ts` に置く（knowledge の規約『フォルダ構成』）。記録した結果を削除する関数をテストのために持つ
+  取り込み先の本文: '関数 `embeddedIncludeText(path: string): string | null` を加える。埋め込みの記録の `include_texts`（ワークスペースの直下からのパス → 本文）からその本文を返却し、無ければ null（『builder.py』の `collect_include_texts`。#830）。単体テスト `test_embedded_include_text`（`include_texts` に `files/prompt.txt` を持つ記録で `parametrize`: `files/prompt.txt` / `files/none.txt`。本文 / null）を追加する'
 visibility: internal

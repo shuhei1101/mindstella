@@ -490,7 +490,7 @@ export type DetailPanelProps = {
   id: string;
   index: RecordIndex;
   sibling?: SiblingNavProps | null;
-  /** コメントの一覧から開いたか。真のときは data-raised を付ける */
+  /** コメントの一覧から開いたか。真のときは data-raised を付け、幅 900px 以下ではコメントの一覧とトップバーより前に出す */
   raised?: boolean;
   /** グレーアウトの下にならず、左のパネルと重なり順を競うか */
   overlapsLeft?: boolean;
@@ -519,7 +519,7 @@ export const DetailPanel = ({ id, index, sibling, raised = false, overlapsLeft =
       aria-label="詳細"
       data-raised={raised ? "" : undefined}
       style={{ width }}
-      className={cn("relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!", overlapsLeft && (front ? "lg:z-35" : "lg:z-30"))}
+      className={cn("relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!", raised && "max-lg:z-40", overlapsLeft && (front ? "lg:z-35" : "lg:z-30"))}
       onPointerDownCapture={() => bringToFront("detail")}
       onFocusCapture={() => bringToFront("detail")}
     >

@@ -7,6 +7,7 @@ import hashlib
 import http.client
 import json
 import os
+import posixpath
 import random
 import re
 import shutil
@@ -21,22 +22,26 @@ from pathlib import Path
 from typing import Any, cast
 
 import store
-from checker import IMAGE_PATH, embedded_paths
+from checker import IMAGE_PATH, embedded_paths, include_marker_paths
 from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
 from files_serve import FILES_DIR, resolve_file
 from graph import list_ready
 from history import load_changes, load_item_history, merge_item_history
 from read_point import load_turn_point
 from html_body import mark_lines
-from kinds import KINDS, SETTINGS_FILE
+from kinds import KINDS, RECORD_DIR, SETTINGS_FILE, workspace_path
 from mdmark_ref import MDMARK_REPO, resolve_ref
 from favorites import load_favorites
 from presets import preset_counts
 from store import NowFn, Workspace, now_utc
-from urllib.parse import unquote
+from text_serve import read_text, resolve_text
+from urllib.parse import quote, unquote
 
 # 本文の画像の記法がワークスペースの files/ を指すときの頭
 EMBEDDED_FILE_PREFIX = "../files/"
+
+# 取り込み先の本文のマーカーもたどる Markdown の拡張子
+_MARKDOWN_SUFFIX = re.compile(r"\.(?:md|markdown)$", re.IGNORECASE)
 
 # 配る書き出しで HTML に埋める画像の拡張子と data: URL の MIME（ここに無い拡張子は動画・音声としてコピーする）
 EMBED_IMAGE_TYPES = {
@@ -289,6 +294,48 @@ def collect_preview_data(
     # お気に入り（無ければ空。配る書き出しも書き出した時点の並びを持つ）
     data["favorites"] = load_favorites(workspace.root)
     return data
+
+
+def add_file_paths(data: dict[str, Any], root: Path) -> None:
+    """記録の種類ごとの項目に、項目を記録したファイルの絶対パス `file_path` を入れる（root は resolve しない）。"""
+    for spec in KINDS.values():
+        for item in data.get(spec.file.removesuffix(".yaml"), []):
+            body = item.get("body")
+            # 本文を持つ項目は本文のファイル、持たない項目は種類ごとの YAML
+            if isinstance(body, str):
+                item["file_path"] = os.path.normpath(root / RECORD_DIR / body)
+            else:
+                item["file_path"] = str(root / RECORD_DIR / spec.file)
+
+
+def collect_include_texts(root: Path, bodies: dict[str, str]) -> dict[str, str]:
+    """Markdown の本文が取り込む先の本文を、ワークスペースの直下からのパスをキーに集める（取り込み先の Markdown もたどる）。"""
+    texts: dict[str, str] = {}
+    visited: set[str] = set()
+    # 起点の文書のワークスペースの直下からのパスと本文
+    pending: list[tuple[str, str]] = [
+        (workspace_path(body), text) for body, text in bodies.items() if store.body_format(body) == "markdown"
+    ]
+    while pending:
+        doc_path, markdown = pending.pop(0)
+        # ワークスペースの外部の本文は起点にしない
+        if doc_path.startswith("../"):
+            continue
+        for marker_path in include_marker_paths(markdown):
+            path = posixpath.normpath(posixpath.join(posixpath.dirname(doc_path), marker_path))
+            if path in visited:
+                continue
+            visited.add(path)
+            resolved = None if path.startswith("../") else resolve_text(root, quote(path))
+            if resolved is None:
+                continue
+            result = read_text(resolved)
+            if result.kind != "ok":
+                continue
+            texts[path] = result.text
+            if _MARKDOWN_SUFFIX.search(path):
+                pending.append((path, result.text))
+    return texts
 
 
 def read_records(
@@ -598,6 +645,7 @@ def export_preview(
     data = collect_preview_data(workspace, built_at=built_at, mdmark_ref=ref)
     # 埋め込みの記録の本文だけを置き換える（ワークスペースの本文のファイルは書き換えない）
     data["bodies"] = {name: _replace_embedded(text, plan.replacements) for name, text in data["bodies"].items()}
+    data["include_texts"] = collect_include_texts(workspace.root, data["bodies"])
     html = assemble_export_html(data, preview_dir=preview_dir, fetch=fetch, mdmark_ref=ref)
     # 動画・音声を先にコピーし、失敗したら out を書き換えない
     copy_embedded_files(plan.copies, out=out)

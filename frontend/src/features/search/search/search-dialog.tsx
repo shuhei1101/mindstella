@@ -120,7 +120,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
             aria-label="検索キーワード"
             placeholder="ID・タイトル・本文で検索"
             autoComplete="off"
-            aria-controls="search-results"
+            aria-controls={total === 0 ? undefined : "search-results"}
             aria-activedescendant={selectedFilter !== undefined ? filterOptionId(selectedFilter) : selected === undefined ? undefined : optionId(selected)}
             className="h-8 min-w-0 flex-1 rounded-control border border-input bg-card px-2 text-small"
             value={draft}
@@ -143,79 +143,83 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
             <Icon name="x" />
           </button>
         </div>
-        <div id="search-results" role="listbox" aria-label="検索の結果" className="min-h-0 overflow-y-auto">
-          {query.trim() === "" ? <p className="p-2 text-small text-muted-foreground">ID・タイトル・本文で、すべての項目を検索します。</p> : null}
-          {filters.length === 0 ? null : (
-            <div role="group" aria-label="絞り込みをオンにする">
-              <div role="presentation" aria-hidden="true" className="px-2 pt-2 text-xs font-medium text-muted-foreground">
-                絞り込みをオンにする
-              </div>
-              {filters.map((candidate) => (
-                <div
-                  key={`${candidate.key}:${candidate.value}`}
-                  id={filterOptionId(candidate)}
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={candidate === selectedFilter}
-                  className={cn("flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-small", candidate === selectedFilter ? "bg-row-selected" : "hover:bg-row-hover")}
-                  onClick={() => {
-                    applyFilter(candidate);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") applyFilter(candidate);
-                  }}
-                >
-                  <Icon name="filter" className="flex-none text-mark" />
-                  <span className="min-w-0 flex-1">
-                    {candidate.label} = <span className="font-medium">{candidate.value}</span>
-                  </span>
-                  <span className="flex-none text-xs text-muted-foreground">
-                    <span className="font-mono">{candidate.count}</span> 件
-                  </span>
+        {/* 結果の案内は開いている間ずっと配置し、文だけを入れ替えて読み上げさせる（一覧を描く間は空） */}
+        <p role="status" aria-live="polite" className="px-2 text-small text-muted-foreground empty:hidden">
+          {query.trim() === "" ? "ID・タイトル・本文で、すべての項目を検索します。" : total === 0 ? "該当する項目はありません。別の条件を試してください。" : ""}
+        </p>
+        {total === 0 ? null : (
+          <div id="search-results" role="listbox" aria-label="検索の結果" className="min-h-0 overflow-y-auto">
+            {filters.length === 0 ? null : (
+              <div role="group" aria-label="絞り込みをオンにする">
+                <div role="presentation" aria-hidden="true" className="px-2 pt-2 text-xs font-medium text-muted-foreground">
+                  絞り込みをオンにする
                 </div>
-              ))}
-            </div>
-          )}
-          {query.trim() !== "" && total === 0 ? <p className="p-2 text-small text-muted-foreground">該当する項目はありません。別の条件を試してください。</p> : null}
-          {tiers.map((group) => (
-            <div key={group.tier} role="group" aria-label={TIER_LABEL[group.tier]}>
-              <div role="presentation" aria-hidden="true" className="px-2 pt-2 text-xs font-medium text-muted-foreground">
-                {TIER_LABEL[group.tier]}
-              </div>
-              {group.hits.map((hit) => {
-                const item = index.byId.get(hit.id)?.item;
-                return (
+                {filters.map((candidate) => (
                   <div
-                    key={hit.id}
-                    id={optionId(hit)}
+                    key={`${candidate.key}:${candidate.value}`}
+                    id={filterOptionId(candidate)}
                     role="option"
                     tabIndex={-1}
-                    aria-selected={hit === selected}
-                    aria-describedby={`${optionId(hit)}-ids`}
-                    className={cn("flex cursor-pointer gap-3 rounded-control px-2 py-1.5", hit === selected ? "bg-row-selected" : "hover:bg-row-hover")}
+                    aria-selected={candidate === selectedFilter}
+                    className={cn("flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5 text-small", candidate === selectedFilter ? "bg-row-selected" : "hover:bg-row-hover")}
                     onClick={() => {
-                      onOpen(hit.id);
+                      applyFilter(candidate);
                     }}
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") onOpen(hit.id);
+                      if (event.key === "Enter") applyFilter(candidate);
                     }}
                   >
-                    <span className="flex-none font-mono text-small whitespace-nowrap">{hit.id}</span>
-                    <span className="min-w-0 text-small">
-                      <span className="inline-flex items-center gap-1">
-                        <StatusMark status={item?.status} />
-                        <RecordText text={hit.title} mode="marker" lookup={lookup} descriptionId={`${optionId(hit)}-ids`} />
-                        <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground">{KIND_LABEL[hit.kind]}</span>
-                      </span>
-                      <br />
-                      <span className="text-xs text-muted-foreground">{summaryOf(item)}</span>
+                    <Icon name="filter" className="flex-none text-mark" />
+                    <span className="min-w-0 flex-1">
+                      {candidate.label} = <span className="font-medium">{candidate.value}</span>
+                    </span>
+                    <span className="flex-none text-xs text-muted-foreground">
+                      <span className="font-mono">{candidate.count}</span> 件
                     </span>
                   </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+                ))}
+              </div>
+            )}
+            {tiers.map((group) => (
+              <div key={group.tier} role="group" aria-label={TIER_LABEL[group.tier]}>
+                <div role="presentation" aria-hidden="true" className="px-2 pt-2 text-xs font-medium text-muted-foreground">
+                  {TIER_LABEL[group.tier]}
+                </div>
+                {group.hits.map((hit) => {
+                  const item = index.byId.get(hit.id)?.item;
+                  return (
+                    <div
+                      key={hit.id}
+                      id={optionId(hit)}
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={hit === selected}
+                      aria-describedby={`${optionId(hit)}-ids`}
+                      className={cn("flex cursor-pointer gap-3 rounded-control px-2 py-1.5", hit === selected ? "bg-row-selected" : "hover:bg-row-hover")}
+                      onClick={() => {
+                        onOpen(hit.id);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") onOpen(hit.id);
+                      }}
+                    >
+                      <span className="flex-none font-mono text-small whitespace-nowrap">{hit.id}</span>
+                      <span className="min-w-0 text-small">
+                        <span className="inline-flex items-center gap-1">
+                          <StatusMark status={item?.status} />
+                          <RecordText text={hit.title} mode="marker" lookup={lookup} descriptionId={`${optionId(hit)}-ids`} />
+                          <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground">{KIND_LABEL[hit.kind]}</span>
+                        </span>
+                        <br />
+                        <span className="text-xs text-muted-foreground">{summaryOf(item)}</span>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

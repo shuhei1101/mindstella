@@ -1,4 +1,5 @@
 // 資料のエクスポートのメニュー（部品設計『資料のエクスポートのメニュー.tsx』）。形式の選択・Markdown の警告・処理中・エラーを中身を替えて出す
+import { useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 
 import { Icon, type IconName } from "@/shared/components/icon";
@@ -6,7 +7,9 @@ import { Button } from "@/shared/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { buildDocExport, downloadBlob, downloadText, fetchWorkspaceFile, mdmarkAssets, stripEmbeddedHtml } from "@/shared/core/doc-export";
 import { isEmbedded } from "@/shared/core/embedded";
+import { bodyDocPath, fetchWorkspaceText } from "@/shared/core/includes";
 import type { Item, RecordIndex } from "@/shared/core/records";
+import { includesQuery } from "@/shared/hooks/preview-queries";
 import { cn } from "@/shared/lib/cn";
 
 type View = "choose" | "warn" | "busy" | "error";
@@ -96,6 +99,7 @@ export type DocExportControlProps = { item: Item; source: string; index: RecordI
 
 /** 詳細の見出しの「エクスポート」。メニューの開閉とエクスポートの処理を持つ */
 export const DocExportControl = ({ item, source, index }: DocExportControlProps) => {
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View>("choose");
   const [focus, setFocus] = useState<"html" | "md">("html");
@@ -114,8 +118,12 @@ export const DocExportControl = ({ item, source, index }: DocExportControlProps)
       return;
     }
     try {
+      // 取り込み先の本文（本文のファイルがワークスペースの外部なら無し）
+      const docPath = bodyDocPath(item.body ?? "");
+      const includes = docPath === null ? {} : await queryClient.query(includesQuery({ markdown: source, docPath, load: fetchWorkspaceText }));
+      if (mine !== generation.current) return;
       // 配る書き出しの中ではワークスペースのファイルを取れないため、本文の参照をそのまま入れる
-      const result = await buildDocExport({ item, source, index, assets, fetchFile: isEmbedded() ? null : fetchWorkspaceFile, now: new Date() });
+      const result = await buildDocExport({ item, source, index, assets, includes, fetchFile: isEmbedded() ? null : fetchWorkspaceFile, now: new Date() });
       if (mine !== generation.current) return;
       if (!result.ok) {
         setMissingFiles(result.missing);

@@ -1,0 +1,78 @@
+id: MOD-825-1
+title: プレビュー / copy-path-button
+lead: 部品設計『パスのコピーのボタン』の props・状態を持ち、絶対パスをクリップボードへ書き込んで結果をボタンの上で示す。
+visibility: internal
+components:
+  - name: CopyPathButton
+    title: パスのコピーのボタン
+    kind: コンポーネント
+    container: frontend/src/shared/components/copy-path-button.tsx
+    usecase: ファイルのパスをコピーする
+    summary: アイコンだけの `button` で、押すと `navigator.clipboard.writeText(path)` を呼び、書き込めたらチェックのアイコンと画面に出さない `role="status"` の「コピーしました」、書き込めなければ shadcn/ui の `Popover`（`shared/components/ui/popover.tsx`）で選んだ状態のパスを出す
+    description: |-
+      - アイコンは lucide の `Copy`（Idle・Failed）と `Check`（Copied）で、`aria-hidden` にする
+      - `navigator.clipboard` が無いか `writeText` が拒否されたら `failed` にする
+      - `copied` にしたら `COPIED_RESET_MS` 後に `idle` へ戻すタイマーを掛け、もう一度押したときとアンマウントのときは前のタイマーを解除する（タイマーは `useRef` で持ち、アンマウントの解除だけを `useEffect` の cleanup で行う）
+      - `failed` のポップオーバーは `role="alert"` で、警告のアイコンと「パスをコピーできませんでした。下のパスを選んでコピーしてください。」と読み取り専用の入力欄を出し、開いたら入力欄の全文を選ぶ。外側のクリックと Esc で閉じて `idle` に戻し、ボタンへフォーカスを戻す。`failed` の間にボタンを押すとポップオーバーを閉じて書き込み直す
+      - 読み上げの名前は状態によらず `label`。`title` は `copied` の間だけ「コピーしました」、それ以外は `label`
+    props:
+      - name: path
+        type: string
+        required: true
+        description: コピーする絶対パス
+      - name: label
+        type: string
+        required: true
+        description: 読み上げの名前と Idle の `title`
+      - name: className
+        type: string
+        required: false
+        description: 使用する側が配置する位置と大きさ
+    state:
+      - name: status
+        type: '"idle" | "copied" | "failed"'
+        initial: '"idle"'
+        description: 書き込みの結果
+        notes: useState
+    refs:
+      - CMP-825-1#
+    unit_tests:
+      - name: test_copy_path_button
+        case: 正常
+        summary: 書き込めたらチェックに替えて読み上げる
+        condition: '`path` が `/home/u/ws/docs/A-1.mark.md` で押す'
+        mock: '`navigator.clipboard.writeText`（解決する）'
+        expected: '`writeText` が `path` で呼ばれ、ボタンの `title` が「コピーしました」、`role="status"` の文が「コピーしました」、ポップオーバーが無い'
+      - name: test_copy_path_button_when_reset
+        case: 正常
+        summary: 2 秒後に待機へ戻る
+        condition: 押して書き込めた後、`COPIED_RESET_MS` 進める
+        mock: '`navigator.clipboard.writeText`（解決する）・`vi.useFakeTimers`'
+        expected: ボタンの `title` が `label`、`role="status"` の文が空
+      - name: test_copy_path_button_when_failed
+        case: 異常
+        summary: 書き込めないときは選んだ状態のパスを出す
+        condition: '`parametrize`: `writeText` が拒否する / `navigator.clipboard` が無い。押す'
+        mock: '`navigator.clipboard`'
+        expected: '`role="alert"` のポップオーバーに文言と、値が `path` で全文が選ばれた読み取り専用の入力欄がある'
+      - name: test_copy_path_button_when_escape
+        case: 正常
+        summary: Esc でポップオーバーを閉じてボタンへ戻る
+        condition: 書き込みを拒否させて押した後、Esc を押す
+        mock: '`navigator.clipboard.writeText`（拒否する）'
+        expected: ポップオーバーが無く、ボタンにフォーカスがある
+constants:
+  - name: COPIED_RESET_MS
+    title: コピーしたと示す時間
+    container: frontend/src/shared/components/copy-path-button.tsx
+    usecase: ファイルのパスをコピーする
+    summary: Copied から Idle へ戻すまでのミリ秒（部品設計『パスのコピーのボタン』の Copied の 2 秒）
+    value: '2000'
+notes:
+  単体テスト: 同じフォルダの `copy-path-button.test.tsx` に配置する（knowledge の規約『フォルダ構成』）
+  ストーリー: '`Shared/CopyPathButton` の `copy-path-button.stories.tsx` を同じフォルダに配置し、部品設計の状態ごとのストーリー（Idle・Copied・Failed・Focused）を持つ。Copied・Failed は `play` でクリップボードの書き込みを差し替えてから押す。長いパスのストーリーも持つ（knowledge の規約『Storybook』）'
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `CopyPathButton` | clipboard・writeText・コピー | preview-shell.tsx の通知の文のコピー・detail-comments.tsx の `onCopyBody`・body-view.tsx の図の原文のコピー | 別途新規作成する。どれも書き込むだけで、結果をボタンの上で示す・書き込めないときにパスを出す処理を持たない。3 つの画面の見出しで同じ振る舞いを使用するため、共有の部品（`shared/components/`）にする |
+    | 書き込めないときのポップオーバー | popover・Popover | shadcn/ui の `Popover`（`shared/components/ui/popover.tsx`） | 既存を使用する |

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import re
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -43,6 +45,9 @@ _INLINE_CODE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)")
 
 # 画像の記法 `![…](パス)`・`![…](パス "title")`・`![…](<パス>)` のパス
 IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+\"[^\"]*\")?\s*\)")
+
+# 取り込みのマーカー `<!-- include: {JSON} -->` の JSON
+INCLUDE_MARKER = re.compile(r"<!--\s*include:\s*(\{.*?\})\s*-->")
 
 # スキームを持つパス（`https:`・`data:` など）
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
@@ -315,9 +320,8 @@ def _check_embedded_files(workspace: Workspace) -> list[Problem]:
     return problems
 
 
-def embedded_paths(markdown: str) -> list[str]:
-    """Markdown から、コードの外部の画像の記法 `![…](パス)` の相対パスを、記載した順に取得する。"""
-    paths: list[str] = []
+def _lines_outside_code(markdown: str) -> Iterator[str]:
+    """Markdown のフェンス・字下げのコードの行と空行を飛ばし、行内のコードを除いた行を返却する。"""
     # 開いているフェンスの記号と、閉じるのに要る数
     fence: tuple[str, int] | None = None
     # 直前の行が空行か字下げのコードの行（字下げのコードを始められる）
@@ -340,7 +344,14 @@ def embedded_paths(markdown: str) -> list[str]:
         # 字下げのコードの行と空行は飛ばす
         if indented or line.strip() == "":
             continue
-        for matched in IMAGE_PATH.finditer(_INLINE_CODE.sub("", line)):
+        yield _INLINE_CODE.sub("", line)
+
+
+def embedded_paths(markdown: str) -> list[str]:
+    """Markdown から、コードの外部の画像の記法 `![…](パス)` の相対パスを、記載した順に取得する。"""
+    paths: list[str] = []
+    for line in _lines_outside_code(markdown):
+        for matched in IMAGE_PATH.finditer(line):
             path = matched[1]
             # `<…>` で囲んだパスは囲みを除外する
             if path.startswith("<") and path.endswith(">"):
@@ -349,6 +360,24 @@ def embedded_paths(markdown: str) -> list[str]:
             if _SCHEME.match(path) or path.startswith(("/", "#")):
                 continue
             paths.append(path)
+    return paths
+
+
+def include_marker_paths(markdown: str) -> list[str]:
+    """Markdown のコードの外部の取り込みのマーカーの `path` を、`#` 以降を除いて記載した順に重なりを除いて取得する。"""
+    paths: list[str] = []
+    for line in _lines_outside_code(markdown):
+        for matched in INCLUDE_MARKER.finditer(line):
+            try:
+                parsed = json.loads(matched[1])
+            except json.JSONDecodeError:
+                # 読めないマーカーは mdmark が記載の警告を出す
+                continue
+            if not isinstance(parsed, dict) or not isinstance(parsed.get("path"), str):
+                continue
+            path = parsed["path"].split("#")[0]
+            if path != "" and path not in paths:
+                paths.append(path)
     return paths
 
 

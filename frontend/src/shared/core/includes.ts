@@ -1,4 +1,5 @@
 // 資料の本文の取り込みのマーカーのパスを集め、ワークスペースの直下からのパスに解決して、入れ子まで取り込み先の本文を取得する
+import { embeddedIncludeText, isEmbedded } from "@/shared/core/embedded";
 import { workspacePath } from "@/shared/core/workspace-path";
 
 /** ワークスペースの配信のパスに続ける、テキストの取得のパスの頭 */
@@ -143,8 +144,10 @@ export const loadIncludes = async ({
   return result;
 };
 
-/** ワークスペースのテキストを取得し、200 なら本文、それ以外とネットワークの失敗は null を返却する */
+/** ワークスペースのテキストを取得し、200 なら本文、それ以外とネットワークの失敗は null を返却する（配る書き出しは埋め込みの記録から返却する） */
 export const fetchWorkspaceText = async (path: string): Promise<string | null> => {
+  // 配る書き出し: 書き出した時点の取り込み先を埋め込みの記録から返却する
+  if (isEmbedded()) return embeddedIncludeText(path);
   const encoded = path.split("/").map(encodeURIComponent).join("/");
   try {
     const response = await fetch(`${workspacePath()}${TEXT_BASE_PATH}${encoded}`);

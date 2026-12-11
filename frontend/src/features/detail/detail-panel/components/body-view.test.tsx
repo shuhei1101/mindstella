@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { COMMENT_MATCH_IGNORE, SEARCH_SELECTION_ACTION } from "@/shared/adapters/mdmark-elements";
+import { resetEmbeddedDataForTest } from "@/shared/core/embedded";
 import { invalidatePreview } from "@/shared/hooks/preview-queries";
 
 import { cancelVoice, readVoiceState, resetVoiceStore, startVoice } from "@/shared/stores/voice-store";
@@ -13,6 +14,7 @@ import { installFakeWakeLock, removeFakeWakeLock } from "@/testing/fake-wake-loc
 import { getLibrary } from "@/testing/libraries";
 
 import { stubRecords } from "@/testing/msw/fixtures";
+import { RECORDS } from "@/testing/msw/handlers";
 import { server } from "@/testing/msw/server";
 import { renderRoute } from "@/testing/render";
 
@@ -58,6 +60,9 @@ type MountOptions = { markdown: string; baseMarkdown?: string; diffMode?: string
 const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (root: HTMLElement, options: MountOptions) => unknown }, "mount");
 
 afterEach(() => {
+  document.body.querySelector("#mindmap-data")?.remove();
+  resetEmbeddedDataForTest();
+  vi.unstubAllGlobals();
   resetVoiceStore();
   removeFakeMedia();
   removeFakeWakeLock();
@@ -200,6 +205,35 @@ describe("BodyView", () => {
     // 検証
     await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).toEqual({ "../files/prompt.txt": "本文" }));
     expect(fetchWorkspaceText.mock.calls.map(([path]) => path)).toContain("files/prompt.txt");
+    mount.mockRestore();
+  });
+
+  // 配る書き出しでは埋め込みの記録の取り込み先を描き、要求しない（正常系）
+  test("body_view_when_embedded_include", async () => {
+    // 準備
+    const data = document.createElement("script");
+    data.type = "application/json";
+    data.id = "mindmap-data";
+    data.textContent = JSON.stringify({
+      ...RECORDS,
+      decisions: [{ id: "D-1", title: "D-1の題", status: "未決定", body: "../docs/D-1.mark.md" }],
+      bodies: { "../docs/D-1.mark.md": '<!-- include: {"path": "../files/prompt.txt"} -->\n' },
+      include_texts: { "files/prompt.txt": "取り込み先の本文" },
+    });
+    document.body.append(data);
+    resetEmbeddedDataForTest();
+    const actual = await vi.importActual<typeof import("@/shared/core/includes")>("@/shared/core/includes");
+    fetchWorkspaceText.mockReset();
+    fetchWorkspaceText.mockImplementation(actual.fetchWorkspaceText);
+    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(new Response("", { status: 404 })));
+    vi.stubGlobal("fetch", fetchMock);
+    const mount = spyMount();
+    // 実行
+    renderRoute("/?tab=decisions&id=D-1");
+    // 検証
+    await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).toEqual({ "../files/prompt.txt": "取り込み先の本文" }));
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/text/"), expect.anything());
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/text/"));
     mount.mockRestore();
   });
 

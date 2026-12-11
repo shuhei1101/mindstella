@@ -26,7 +26,7 @@ def test_normal(
     serve_preview: Callable[[Path], str],
     snapshot_tree: SnapshotTree,
 ) -> None:
-    """CLAUDE.md の本文をそのまま返却する（正常系）。"""
+    """CLAUDE.md の本文をそのまま返却し、CLAUDE.md の絶対パスを返却する（正常系）。"""
     # 準備
     root = make_workspace()
     (root / "CLAUDE.md").write_text(LOCAL_RULE_R1_R2, encoding="utf-8")
@@ -36,7 +36,7 @@ def test_normal(
     result = http_request(url, LOCAL_RULE_PATH)
     # 検証
     assert result.status == 200
-    assert result.json() == {"content": LOCAL_RULE_R1_R2}
+    assert result.json() == {"content": LOCAL_RULE_R1_R2, "path": f"{root}/CLAUDE.md"}
     assert snapshot_tree(root) == before
 
 
@@ -44,7 +44,7 @@ def test_normal_when_missing(
     make_workspace: MakeWorkspace,
     serve_preview: Callable[[Path], str],
 ) -> None:
-    """CLAUDE.md が無ければ null を返却し、ファイルは作らない（正常系）。"""
+    """CLAUDE.md が無ければ null と作る場所の絶対パスを返却し、ファイルは作らない（正常系）。"""
     # 準備
     root = make_workspace()
     url = serve_preview(root)
@@ -52,7 +52,7 @@ def test_normal_when_missing(
     result = http_request(url, LOCAL_RULE_PATH)
     # 検証
     assert result.status == 200
-    assert result.json() == {"content": None}
+    assert result.json() == {"content": None, "path": f"{root}/CLAUDE.md"}
     assert not (root / "CLAUDE.md").exists()
 
 

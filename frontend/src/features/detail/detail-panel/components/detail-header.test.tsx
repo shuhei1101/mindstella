@@ -76,6 +76,23 @@ describe("DetailHeader", () => {
     expect(screen.queryByRole("button", { name: /コメントの一覧を開く/ })).not.toBeInTheDocument();
   });
 
+  // 項目のファイルのパスがあるときだけ、エクスポートの右にパスのコピーのボタンを描く（正常系）
+  test.each([
+    { name: "with_file_path", filePath: "/home/u/ws/docs/A-1.mark.md", expected: true },
+    { name: "without_file_path", filePath: undefined, expected: false },
+  ])("detail_header_when_copy_path ($name)", async ({ filePath, expected }) => {
+    // 準備
+    const doc = { id: "A-1", title: "資料の題", status: "確認中", body: "docs/A-1.mark.md", ...(filePath === undefined ? {} : { file_path: filePath }) };
+    const data = { ...DATA, decisions: [], docs: [doc], bodies: { "docs/A-1.mark.md": "本文" } } as unknown as MindmapData;
+    // 実行
+    await renderInPreviewRouter("/?tab=docs&id=A-1", <DetailHeader {...props({ item: doc as DetailHeaderProps["item"], kind: "docs", index: buildIndex(data) })} />);
+    const exportButton = await screen.findByRole("button", { name: "エクスポート" });
+    // 検証
+    const copy = screen.queryByRole("button", { name: "パスをコピー" });
+    expect(copy !== null).toBe(expected);
+    expect(copy === null || exportButton.compareDocumentPosition(copy) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(true);
+  });
+
   // 編集はアイコンだけのトグル（正常系）
   test.each([
     { name: "reading", editing: false, pressed: "false" },

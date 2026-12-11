@@ -2547,6 +2547,7 @@ notes:
     | --- | --- | --- | --- |
     | `_typed_problem`（`type` を持つ問題の応答） | problem・type・about:blank | `problem_response`（`type` は常に `about:blank`）・api.py の問題の応答 | 別途新規作成する。`problem_response` の本文を作り、`type` だけを置き換える。`problem_response` に引数を足すと、呼ぶ側の全てに関わらない引数が増える |
     | `_TEXT_NOT_FOUND_TYPE`・`_TEXT_NOT_TEXT_TYPE`（404 の `type` の値） | type・urn・problem | 無し | 別途新規作成する。テキストの配信の 404 の理由を分ける値（`urn:mindstella:problem:file-not-found`・`urn:mindstella:problem:not-text`） |
+  受け取ったフォルダのパス: '`ServeContext` に `given_root: Path | None = None`（`start` が受け取ったフォルダを `os.path.abspath` にしたパス。シンボリックリンクを解決しない）を加え、`start` が指定する。`records_response` の `_build` は読み込んだ後に `add_file_paths(data, context.given_root or context.root)`（『builder.py』）を呼ぶ。`local_rule_response` は `content` に加えて `path`（`str(local_rule_path(given_root))`、『local_rule.py』）を返却する（インターフェース定義『記録の取得』『ローカルルールの読み取り』。#825）。単体テスト `test_records_response_when_file_path`（シンボリックリンクのフォルダで配る。項目の `file_path` がリンクのパスで始まる）と `test_local_rule_response_when_path`（`path` が `{given_root}/CLAUDE.md`）を追加する'
 refs:
   - IF-652-1#
 visibility: internal

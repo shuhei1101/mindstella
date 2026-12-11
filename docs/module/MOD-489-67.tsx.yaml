@@ -21,4 +21,5 @@ components:
     container: frontend/src/shared/components/doc-export-menu.tsx
 notes:
   単体テスト: 同じフォルダの `doc-export-menu.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  取り込み先の本文: '`DocExportControl` は組み立ての前に `queryClient.fetchQuery(includesQuery({markdown: source, docPath: bodyDocPath(item.body), load: fetchWorkspaceText}))` で取り込み先を取得し（`bodyDocPath` が null なら空）、`buildDocExport` の `includes` に指定する（#830）'
 visibility: internal

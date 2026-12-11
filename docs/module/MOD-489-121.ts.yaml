@@ -117,6 +117,7 @@ functions:
         expected: '`本文` / `タイトル` / `案 B のデメリット`'
 notes:
   単体テスト: 同じフォルダの `records.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  項目のファイルのパス: '`Item` に `file_path?: string`（項目を記録したファイルの絶対パス。記録の取得だけが持ち、配る書き出しの記録には無い）を加える（インターフェース定義『記録の取得』。#825）'
 visibility: internal
 data_models:
   - name: Location

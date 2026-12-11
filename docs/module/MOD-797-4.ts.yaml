@@ -32,4 +32,5 @@ functions:
     container: frontend/src/features/settings/local-rule/use-local-rule.ts
 notes:
   単体テスト: 同じフォルダの `use-local-rule.test.tsx` に置く（knowledge の規約『フォルダ構成』）
+  ローカルルールのパス: 戻り値に `path`（`localRuleQuery()` の応答が 200 ならその `path`、それ以外は null）を加える（インターフェース定義『ローカルルールの読み取り』の `path`。#825）
 visibility: internal

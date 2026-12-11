@@ -76,7 +76,7 @@ const DOC_BOOT_SCRIPT = [
   "    URL.revokeObjectURL(url);",
   "  }",
   '  const root = document.getElementById("doc");',
-  "  library.mount(root, { markdown: data.source, config: { features: data.features, labels: { paramCopy: data.copyLabel } }, index: data.index });",
+  "  library.mount(root, { markdown: data.source, includes: data.includes, config: { features: data.features, labels: { paramCopy: data.copyLabel } }, index: data.index });",
   // 別のオリジンの http(s) のリンクを新規タブで開く（file: で開くと origin が null になり、http(s) のリンクは全て別のオリジン）
   '  for (const anchor of root.querySelectorAll("a[href]")) {',
   '    const href = anchor.getAttribute("href");',
@@ -103,11 +103,14 @@ export const buildDocHtml = ({
   source,
   index,
   assets,
+  includes = {},
 }: {
   item: Item;
   source: string;
   index: RecordIndex;
   assets: MdmarkAssets;
+  /** 取り込み先の本文（mdmark の `includes`。キーは本文のフォルダからのパス） */
+  includes?: Record<string, string>;
 }): string => {
   if (/<\/script/i.test(assets.js)) throw new Error("mdmark の JavaScript が script 要素を閉じるタグを含むため、1 枚の HTML に入れられません");
   if (/<\/style/i.test(assets.css)) throw new Error("mdmark の CSS が </style を含むため、1 枚の HTML に入れられません");
@@ -130,6 +133,7 @@ export const buildDocHtml = ({
   // 本文・索引・文言を 1 つの JSON にする。`<` は HTML を壊さないよう、エスケープした構造で入れる
   const data = JSON.stringify({
     source,
+    includes,
     index: { docs: documents, terms },
     features: MDMARK_EXPORT_FEATURES,
     copyLabel: MDMARK_PARAM_COPY_LABEL,
@@ -278,6 +282,7 @@ export const buildDocExport = async ({
   source,
   index,
   assets,
+  includes = {},
   fetchFile,
   now,
 }: {
@@ -285,13 +290,14 @@ export const buildDocExport = async ({
   source: string;
   index: RecordIndex;
   assets: MdmarkAssets;
+  includes?: Record<string, string>;
   fetchFile: FetchFile | null;
   now: Date;
 }): Promise<DocExportResult> => {
   const htmlName = `${item.id}.html`;
   const htmlBlob = (text: string): Blob => new Blob([text], { type: "text/html;charset=utf-8" });
   // 配る書き出し: 本文の参照をそのまま入れる
-  if (fetchFile === null) return { ok: true, name: htmlName, blob: htmlBlob(buildDocHtml({ item, source, index, assets })) };
+  if (fetchFile === null) return { ok: true, name: htmlName, blob: htmlBlob(buildDocHtml({ item, source, index, assets, includes })) };
   const refs = embeddedFileRefs(source).map((written) => ({ written, name: fileName(written) }));
   // 名前ごとに 1 回だけ取る
   const fetched = new Map<string, Blob | null>();
@@ -314,7 +320,7 @@ export const buildDocExport = async ({
     const entryName = `${item.id}_files/${name as string}`;
     if (!media.some((entry) => entry.name === entryName)) media.push({ name: entryName, data: blob });
   }
-  const html = buildDocHtml({ item, source: replaceRefs(source, replacements), index, assets });
+  const html = buildDocHtml({ item, source: replaceRefs(source, replacements), index, assets, includes });
   // 動画・音声が無い: 1 枚の HTML
   if (media.length === 0) return { ok: true, name: htmlName, blob: htmlBlob(html) };
   const zip = await buildStoredZip([{ name: htmlName, data: htmlBlob(html) }, ...media], now);

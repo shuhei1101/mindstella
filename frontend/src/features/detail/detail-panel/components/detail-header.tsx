@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { DetailTab } from "@/shared/stores/prefs-store";
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
+import { CopyPathButton } from "@/shared/components/copy-path-button";
 import { DocExportControl } from "@/shared/components/doc-export-menu";
 import { FavoriteToggle } from "@/shared/components/favorite-toggle";
 import { Icon, type IconName } from "@/shared/components/icon";
@@ -128,6 +129,9 @@ const LocateButton = ({ disabled, onLocate }: HeaderLocate) => (
   </Button>
 );
 
+/** 項目のファイルのパスのコピー。配る書き出しの記録は file_path を持たないため出さない */
+const ItemCopyPath = ({ path }: { path: string | undefined }) => (path === undefined ? null : <CopyPathButton path={path} label="パスをコピー" />);
+
 /** 一覧の並びの前後へ移る `k`・`j` を受け、受けている間だけボタンに添えるキーを返却する */
 const useSiblingKeys = (sibling: SiblingNavProps | null): SiblingNavProps["keys"] => {
   const prevKey = useShortcut("item.prev", () => sibling?.onPrev(), sibling !== null && sibling.position > 1);
@@ -162,6 +166,7 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
             </Button>
           ) : null}
           {source === undefined ? null : <DocExportControl item={item} source={source} index={index} />}
+          <ItemCopyPath path={item.file_path} />
           {sibling === null ? null : <SiblingNav {...sibling} keys={siblingKeys} />}
           <HistoryButton label="前の項目へ戻る" disabledTitle="前の項目はありません" enabled={canBack} onMove={backItem}>
             ←

@@ -277,6 +277,46 @@ scenarios:
       - 配る書き出しのツールがエラーを返し、本文に A-1 と `../files/missing.mp4` がある
       - 書き出す先の `share.html` の中身が呼ぶ前と同じで、`share_files/` が作られていない
     test: test_error_when_embedded_file_missing
+  - name: 正常シナリオ（取り込みのマーカーを持つ資料を配る）
+    setup:
+      - name: Mock
+        description: モデルを呼ばない。起動スクリプトの代わりに MCP サーバーを起動し、配る書き出しのツールを MCP のクライアントで呼ぶ（描画のライブラリは jsDelivr から取る）。ブラウザは外部への通信を全て止めて、書き出した HTML を開く
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: ファイル
+        description: 取り込みのマーカーで `part.md` を取り込む `spec.md` と、段落を持つ `part.md`
+        notes: '`files/spec.md`・`files/part.md` に配置する'
+      - name: 記録
+        description: 本文を Markdown で持つ資料 A-1
+        notes: 本文に `files/spec.md` を指す取り込みのマーカーと、ワークスペースの外部のファイルを指す取り込みのマーカーを持つ
+      - name: 書き出す先
+        description: ワークスペースの外部の一時フォルダの中のパス
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant CC as MindStella のセッション
+        participant SV as サーバー
+        participant WS as ワークスペース
+        participant P as 配る書き出し（通信を止めたブラウザ）
+
+        CC->>SV: 配る書き出し
+        SV->>WS: 全ての YAML・docs/・取り込みのマーカーが指す files/ のファイルを入れ子まで参照する
+        SV->>SV: 取り込み先の本文を埋め込みの記録に入れる（ワークスペースの外部を指すパスは入れない）
+        SV-->>CC: 書き出したファイルのパス
+        U->>P: 書き出したファイルを開き、A-1 の詳細パネルを開く
+        P-->>U: 取り込み先を描いた本文
+      ```
+
+      <!-- /map -->
+    expected:
+      - A-1 の詳細パネルの本文に、`spec.md` の本文と、`spec.md` が取り込む `part.md` の段落が描かれる
+      - ワークスペースの外部を指す取り込みのマーカーの場所に記載の警告が出る
+      - 書き出した HTML の埋め込みの記録に、ワークスペースの外部のファイルの本文とパスが無い
+      - 開いてから操作を終えるまでに、ブラウザが外部へ出した要求が 0 件
+    test: test_normal_when_include_exported
 lead: 利用者が、記録を見るだけの 1 枚の HTML（配る書き出し）に書き出してもらい、ネットにつながらない端末のブラウザで開いて読む単一ユースケース。
 issue: 19
 test_file: tests/e2e/単一ユースケース/test_preview_export.py

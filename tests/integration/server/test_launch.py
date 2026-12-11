@@ -171,6 +171,8 @@ def test_normal(world: LaunchWorld) -> None:
     # 準備
     config_dir = world.sandbox.root / ".claude-sub2"
     config_dir.mkdir()
+    # 初期設定を済ませたアカウントと同じく、設定のフォルダの直下に .claude.json を配置する
+    (config_dir / ".claude.json").write_text("{}", encoding="utf-8")
     # 実行
     result = world.launch(FOLDER, extra_env={"CLAUDE_CONFIG_DIR": str(config_dir)})
     # 検証
@@ -473,6 +475,8 @@ def test_normal_when_another_account(world: LaunchWorld) -> None:
     world.sandbox.remove_tool("claude-balancer")
     config_dir = world.sandbox.root / ".claude-sub1"
     config_dir.mkdir()
+    # 初期設定を済ませたアカウントと同じく、設定のフォルダの直下に .claude.json を配置する
+    (config_dir / ".claude.json").write_text("{}", encoding="utf-8")
     # 実行
     result = world.launch(FOLDER, extra_env={"CLAUDE_CONFIG_DIR": str(config_dir)})
     # 検証

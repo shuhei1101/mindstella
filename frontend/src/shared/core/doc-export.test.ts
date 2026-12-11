@@ -42,6 +42,32 @@ describe("buildDocHtml", () => {
     expect(html).toContain("var a;");
   });
 
+  // 取り込み先の本文を記録に入れて mount に指定する（正常系）
+  test("build_doc_html_when_includes", async () => {
+    // 準備
+    const empty = { decisions: [], tasks: [], research: [], docs: [], terms: [], notes: [], logs: [], derived: { ready: [] } } as unknown as MindmapData;
+    const includes = { "../files/prompt.txt": "取り込み先の本文" };
+    const html = buildDocHtml({ item: { id: "A-1", title: "題" } as Item, source: '<!-- include: {"path": "../files/prompt.txt"} -->', index: buildIndex(empty), assets: { css: "", js: "" }, includes });
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    document.body.replaceChildren(...[...parsed.body.children].filter((element) => !element.matches("script:not([type])")).map((element) => document.importNode(element, true)));
+    // jsdom は Blob の URL の import() を持たないため、起動のスクリプトの読み込みを、mount の引数を記録する代わりに置き換えて実行する
+    const boot = [...parsed.querySelectorAll("script:not([type])")].map((script) => script.textContent).join("\n");
+    const mounted: unknown[] = [];
+    (globalThis as unknown as { recordMount: (options: unknown) => void }).recordMount = (options) => mounted.push(options);
+    const stub = "({ mount: (_root, options) => { globalThis.recordMount(options); } })";
+    const created = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:doc-mdmark");
+    const revoked = vi.spyOn(URL, "revokeObjectURL").mockReturnValue(undefined);
+    // 実行
+    await ((0, eval)(boot.replace("await import(url)", stub)) as Promise<void>);
+    // 検証
+    const data = JSON.parse(parsed.getElementById("doc-data")?.textContent ?? "null") as { includes: Record<string, string> };
+    expect(data.includes).toEqual({ "../files/prompt.txt": "取り込み先の本文" });
+    expect(mounted).toEqual([expect.objectContaining({ includes: { "../files/prompt.txt": "取り込み先の本文" } })]);
+    created.mockRestore();
+    revoked.mockRestore();
+    document.body.replaceChildren();
+  });
+
   // 書き出した HTML は外部のリンクを新規タブで開く（正常系）
   test("build_doc_html_external_links", async () => {
     // 準備

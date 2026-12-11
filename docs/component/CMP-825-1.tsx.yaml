@@ -1,0 +1,63 @@
+id: CMP-825-1
+title: パスのコピーのボタン
+lead: 開いている項目のファイルか CLAUDE.md の絶対パスをクリップボードへコピーする、アイコンだけのボタン。詳細パネル・詳細の全画面・ローカルルールのペインの見出しに配置する。
+implementation: frontend/src/shared/components/copy-path-button.tsx#CopyPathButton
+story: Shared/CopyPathButton
+test_file: tests/integration/storybook_react/test_copy_path_button_stories.py
+args:
+  - name: path
+    type: string
+    required: true
+    description: コピーする絶対パス。項目は記録の取得の `file_path`、ローカルルールはローカルルールの読み取りの `path` を使用する側が指定する。部品の中でパスを組み立てない
+  - name: label
+    type: string
+    required: true
+    description: 読み上げの名前と、Idle の `title`・ツールチップ。3 つの画面とも「パスをコピー」を指定する
+  - name: className
+    type: string
+    required: false
+    default: なし
+    description: 使用する側が配置する位置と大きさ（見出しの並びの `size-8 flex-none` など）
+events:
+  - name: コピー
+    when: ボタンを押したとき（Enter・Space を含む）
+    value: なし
+    description: 部品の中で `navigator.clipboard.writeText(path)` を呼ぶ。書き込めたら Copied、`navigator.clipboard` が無いか書き込みが拒否されたら Failed の状態にする。使用する側へは通知しない
+states:
+  - name: Idle
+    description: 待機。コピーのアイコンを薄い文字色で出し、`title` とツールチップは `label`
+  - name: Copied
+    description: コピーできた。アイコンをチェックに替え、`title` を「コピーしました」にし、画面に出さない `role="status"` の領域で「コピーしました」を読み上げる。文字の通知は出さない。2 秒後に Idle へ戻る。戻る前にもう一度押すと書き込み直して 2 秒を数え直す
+    notes:
+      見せ方: '`play` でクリップボードの書き込みを成功させるモックを適用してボタンを押す'
+  - name: Failed
+    description: コピーできなかった。ボタンの下に右端を合わせたポップオーバーを出し、警告のアイコンと「パスをコピーできませんでした。下のパスを選んでコピーしてください。」と、全文を選んだ状態の読み取り専用の入力欄に `path` を出す。ポップオーバーは `role="alert"` で読み上げ、自動で閉じない。外側のクリックと Esc で閉じてボタンへフォーカスを戻す。ボタンをもう一度押すとポップオーバーを閉じて書き込み直す。入力欄は 1 行で、長いパスは入力欄の中で横にスクロールする（ポップオーバーの幅は画面の幅から左右 8px を引いた幅を超えない）
+    notes:
+      見せ方: '`play` でクリップボードの書き込みを拒否するモックを適用してボタンを押す'
+  - name: Focused
+    description: キーボードで移った。フォーカスの輪を出し、Enter で書き込む
+    notes:
+      見せ方: '`play` で Tab で移る'
+accessibility:
+  label_display:
+    - icon_only
+  accessible_name_arg: label
+  keyboard: Enter と Space で押す。Failed のポップオーバーの間は、Tab で入力欄へ移り、Esc で閉じてボタンへ戻る
+  rules:
+    - '`button` 要素にし、読み上げの名前は状態によらず `label`'
+    - アイコンは読み上げから除外する（`aria-hidden`）
+    - 押せる的は 24px 四方以上。見出しの並びのほかのアイコンだけのボタンと同じ大きさにする
+    - コピーできたかを色だけで伝えず、アイコンの形状（コピー・チェック）と読み上げで伝える
+notes:
+  再利用と新規作成の判定: 既存の部品に、クリップボードへ書き込んで結果をボタンの上で示すボタンは無い（コメントの入力の本文のコピー・音声入力の通知のコピーは、書き込むだけで結果を示さない）。3 つの画面の見出しで同じ振る舞いを使用するため、新規の共有の部品にする
+  失敗の表示: Clipboard API は、安全なコンテキスト（HTTPS か localhost）でないとき `navigator.clipboard` を持たず、ブラウザが許可しないときは書き込みを拒否する。トンネル・リバースプロキシを通して HTTP で開いたときも利用者がパスを取得できるよう、Failed のポップオーバーに選んだ状態のパスを出す
+refs:
+  - to: SC-825-1
+    type: references
+    when: 『ファイルのパスをコピーする』の期待値を確認するとき
+  - to: IF-489-51
+    type: references
+    when: 項目の `file_path` を確認するとき
+  - to: IF-797-1
+    type: references
+    when: ローカルルールの `path` を確認するとき

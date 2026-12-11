@@ -20,11 +20,12 @@ flows:
 
         クライアント->>IF: GET
         IF-->>WS: 直下の CLAUDE.md を参照する
-        IF-->>クライアント: 200、JSON（content）
+        IF-->>クライアント: 200、JSON（content・path）
       ```
     expected:
       - ステータスが 200 で、`content` が CLAUDE.md の中身と一字一句同じ
       - CLAUDE.md と `.mindstella/` の中身が参照する前と同じ
+      - '`path` が `{作成したワークスペースのパス}/CLAUDE.md`'
     test: test_normal
   - name: 正常系（CLAUDE.md が無い）
     summary: CLAUDE.md が無ければ `null` を返却し、ファイルは作らない
@@ -40,11 +41,12 @@ flows:
         participant IF as GET /w/{workspace}/api/local-rule
 
         クライアント->>IF: GET
-        IF-->>クライアント: 200、JSON（content: null）
+        IF-->>クライアント: 200、JSON（content: null・path）
       ```
     expected:
       - ステータスが 200 で、`content` が `null`
       - 直下に CLAUDE.md が作られていない
+      - '`path` が `{作成したワークスペースのパス}/CLAUDE.md`'
     test: test_normal_when_missing
   - name: 異常系（参照できない・500）
     summary: UTF-8 として解釈できない CLAUDE.md は返却せず、参照できない理由を返却する
@@ -83,6 +85,11 @@ response:
     type: str | None
     description: ワークスペースの直下の CLAUDE.md の本文（UTF-8 で解釈し、改行も含めて変えない）。ファイルが無ければ `null`
     example: '# ローカルルール'
+  - name: path
+    type: str
+    description: ワークスペースの直下の CLAUDE.md の絶対パス（ワークスペースのフォルダの絶対パスに `/CLAUDE.md` をつなぎ、シンボリックリンクを解決しない）。ファイルが無くても返却する
+    example: /home/user/家計簿アプリ/CLAUDE.md
+    notes: 画面のパスのコピーのボタンがコピーする
 status_codes:
   - code: '200'
     condition: 参照した（CLAUDE.md が無ければ `content` は `null`）

@@ -25,6 +25,18 @@ describe("LocalRulePanel", () => {
     expect(screen.getByRole("heading", { name: "CLAUDE.md" })).toHaveFocus();
   });
 
+  // 見出しの「編集する」の右にパスのコピーのボタンを描く（正常系）
+  test("local_rule_panel_when_copy_path", async () => {
+    // 準備
+    server.use(http.get("*/api/local-rule", () => HttpResponse.json({ content: R1, path: "/home/u/ws/CLAUDE.md" })));
+    // 実行
+    await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()} />);
+    // 検証
+    const copy = await screen.findByRole("button", { name: "パスをコピー" });
+    const edit = screen.getByRole("button", { name: "編集する" });
+    expect(edit.compareDocumentPosition(copy)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   // 読み込めなければ知らせを出す（異常系）
   test("local_rule_panel_when_failed", async () => {
     // 準備

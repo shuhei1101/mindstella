@@ -92,4 +92,5 @@ components:
 notes:
   単体テスト: 同じフォルダの `local-rule-panel.test.tsx` に置く（knowledge の規約『フォルダ構成』）
   再利用と新規作成の判定: 新規作成するのはファイルの中の `LocalRuleHeader`・`LocalRuleContent`。見出しの戻る・進むと切り替えは『detail-header』の `HistoryButton`・`TabSwitch` を export して使用し（`TabSwitch` は出すタブの `keys` を広げる）、コメントは『detail-comments』の `DetailComments`・`DetailReviewComments` を `id` に `LOCAL_RULE_TARGET` を指定して使用する。`DetailHeader` そのものは項目（`Item`）を前提にした ID・お気に入り・エクスポート・一覧の並びの前後を持ち、ローカルルールに当てはまらないため使用しない。探した単語は `DetailHeader`・`HistoryButton`・`TabSwitch`・`DetailComments`・`Dialog`
+  パスのコピー: '`LocalRuleHeader` の props に `path: string | null` を加え、`LocalRulePanel` から『use-local-rule』の `path` を指定する。`path` が null でないときだけ、「編集する」の右に部品『パスのコピーのボタン』（`CopyPathButton`。`label` は「パスをコピー」）を描く（部品設計『パスのコピーのボタン』。#825）。単体テスト `test_local_rule_panel_when_copy_path`（`GET /api/local-rule` の `path` が `/home/u/ws/CLAUDE.md`。見出しの「編集する」の右に「パスをコピー」のボタンがある）を追加する'
 visibility: internal

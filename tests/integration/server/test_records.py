@@ -63,16 +63,41 @@ def test_normal(
     assert result.status == 200
     records = result.json()
     assert records["settings"] == valid_settings
-    assert records["decisions"] == [_stamped(make_item("D-1", body="../docs/D-1.mark.md"))]
-    assert records["tasks"] == [_stamped(make_item("T-1"))]
-    assert records["research"] == [_stamped(make_item("R-1"))]
-    assert records["docs"] == [_stamped(make_item("A-1"))]
-    assert records["terms"] == [_stamped(make_item("G-1"))]
-    assert records["notes"] == [_stamped(make_item("N-1"))]
-    assert records["logs"] == [_stamped(make_item("L-1"))]
+    assert records["decisions"] == [{**_stamped(make_item("D-1", body="../docs/D-1.mark.md")), "file_path": f"{root}/docs/D-1.mark.md"}]
+    assert records["tasks"] == [{**_stamped(make_item("T-1")), "file_path": f"{root}/{RECORD_DIR}/tasks.yaml"}]
+    assert records["research"] == [{**_stamped(make_item("R-1")), "file_path": f"{root}/{RECORD_DIR}/research.yaml"}]
+    assert records["docs"] == [{**_stamped(make_item("A-1")), "file_path": f"{root}/docs/A-1.mark.md"}]
+    assert records["terms"] == [{**_stamped(make_item("G-1")), "file_path": f"{root}/{RECORD_DIR}/terms.yaml"}]
+    assert records["notes"] == [{**_stamped(make_item("N-1")), "file_path": f"{root}/{RECORD_DIR}/notes.yaml"}]
+    assert records["logs"] == [{**_stamped(make_item("L-1")), "file_path": f"{root}/{RECORD_DIR}/logs.yaml"}]
     assert records["bodies"]["../docs/D-1.mark.md"] == DECISION_BODY
     # 前提を持たない未決定の D-1 は着手できる。次の候補・ゴール・進捗は返却しない
     assert records["derived"] == {"ready": ["D-1"]}
+
+
+def test_normal_when_file_path(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    serve_preview: Callable[[Path], str],
+    tmp_path: Path,
+) -> None:
+    """項目ごとに、本文のファイルか項目を持つ種類の YAML のファイルの絶対パスを返却し、シンボリックリンクを解決しない（正常系）。"""
+    # 準備（ワークスペースはシンボリックリンクを経由したパスで指定する）
+    real = make_workspace(
+        make_item("D-1", body="../docs/D-1.mark.md"),
+        make_item("T-1"),
+        bodies={"D-1.mark.md": DECISION_BODY},
+    )
+    root = tmp_path / "link"
+    root.symlink_to(real, target_is_directory=True)
+    url = serve_preview(root)
+    # 実行
+    result = http_request(url, "/api/records")
+    # 検証
+    assert result.status == 200
+    records = result.json()
+    assert records["decisions"][0]["file_path"] == f"{root}/docs/D-1.mark.md"
+    assert records["tasks"][0]["file_path"] == f"{root}/{RECORD_DIR}/tasks.yaml"
 
 
 def test_normal_when_history(
@@ -94,7 +119,9 @@ def test_normal_when_history(
     records = result.json()
     # 項目は history.yaml の行を合わせた構造で返る
     rows = read_history(root)
-    assert records["decisions"] == [{**item, **rows[item["id"]]} for item in read_items(root, "decisions.yaml")]
+    assert records["decisions"] == [
+        {**item, **rows[item["id"]], "file_path": f"{root}/{RECORD_DIR}/decisions.yaml"} for item in read_items(root, "decisions.yaml")
+    ]
     assert len(records["decisions"][0]["history"]) == 1
     assert [entry["summary"] for entry in records["changes"]["sets"]] == ["足す"]
     assert records["changes"]["sets"][0]["added"] == ["D-1"]

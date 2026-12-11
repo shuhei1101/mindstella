@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from playwright.sync_api import Locator, Page, ViewportSize, expect
+from preview_a11y_checks import axe_rule_results
 from preview_fixture_types import WritePreview
 from preview_spa_helpers import open_spa
 from workspace_fixtures import MakeItem
@@ -133,6 +134,48 @@ def test_query_when_no_hit(page: Page, spa_preview: str) -> None:
     open_spa(page, spa_preview, "?tab=tasks&search=1&q=%E7%84%A1%E3%81%84%E8%A8%80%E8%91%89")
     # 検証
     expect(_dialog(page)).to_contain_text(NO_HIT_TEXT)
+
+
+def _hint(page: Page) -> Locator:
+    """検索の結果の案内（状態の通知の領域）を返却する。"""
+    # 文が空の間は表示しないため、表示の有無によらず要素で引く
+    return _dialog(page).locator('[role="status"]')
+
+
+def test_result_hint_when_empty(page: Page, spa_preview: str) -> None:
+    """検索の言葉が空のときは、案内を listbox の外の状態の通知の領域に出し、listbox を描かない（正常系）。"""
+    # 準備・実行
+    open_spa(page, spa_preview, "?tab=tasks&search=1")
+    # 検証
+    expect(_hint(page)).to_have_text(EMPTY_HINT)
+    expect(_dialog(page).get_by_role("listbox")).to_have_count(0)
+    expect(page.get_by_role("textbox", name="検索キーワード")).not_to_have_attribute("aria-controls", "search-results")
+    assert axe_rule_results(page, '[role="dialog"]', "aria-required-children")["violations"] == []
+
+
+def test_result_hint_when_no_hit(page: Page, spa_preview: str) -> None:
+    """入力欄にフォーカスを置いたまま当たらなくなると、同じ状態の通知の領域の文を該当しない旨に入れ替える（正常系）。"""
+    # 準備
+    open_spa(page, spa_preview, "?tab=tasks&search=1")
+    field = page.get_by_role("textbox", name="検索キーワード")
+    # 実行
+    field.fill("無い言葉")
+    # 検証
+    expect(_hint(page)).to_have_text(NO_HIT_TEXT)
+    expect(_hint(page)).to_have_attribute("aria-live", "polite")
+    expect(_dialog(page).get_by_role("listbox")).to_have_count(0)
+    expect(field).to_be_focused()
+    assert axe_rule_results(page, '[role="dialog"]', "aria-required-children")["violations"] == []
+
+
+def test_result_hint_when_hits(page: Page, spa_preview: str) -> None:
+    """当たった項目があるときは、結果を listbox に並べ、状態の通知の領域の文を空にする（正常系）。"""
+    # 準備・実行
+    open_spa(page, spa_preview, "?tab=tasks&search=1&q=D-1")
+    # 検証
+    expect(_dialog(page).get_by_role("listbox")).to_be_visible()
+    expect(_hint(page)).to_have_count(1)
+    expect(_hint(page)).to_have_text("")
 
 
 def test_query_when_html_body(write_preview: WritePreview, make_item: MakeItem, page: Page) -> None:

@@ -30,7 +30,7 @@ from preview_a11y_checks import axe_rule_results
 from preview_body_link_helpers import build_body_link_workspace
 from preview_body_scroll_helpers import LONG_LINES_BODY, SCROLLABLE_REGION_RULE
 from preview_edit_helpers import edit_edits, edit_items
-from preview_embed_helpers import EMBEDDED_BODY, build_embedded_diff_workspace
+from preview_embed_helpers import CLIPBOARD_PERMISSIONS, EMBEDDED_BODY, build_embedded_diff_workspace
 from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
 from preview_history_helpers import mismatch_body_diff
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice
@@ -224,6 +224,92 @@ def test_back_forward_enabled(page: Page, spa_preview: str) -> None:
     expect(back).to_have_attribute("title", "前の項目へ戻る")
     expect(forward).to_have_attribute("aria-disabled", "true")
     expect(forward).to_have_attribute("title", "次の項目はありません")
+
+
+# パスのコピーのテストの本文
+COPY_BODY = "## 決め方\n\n本文の段落\n"
+
+# クリップボードへの書き込みを拒否する差し替え（読み込みの前に適用する）
+REJECT_CLIPBOARD_SCRIPT = (
+    "Object.defineProperty(navigator, 'clipboard', {configurable: true, value: "
+    "{writeText: () => Promise.reject(new DOMException('denied', 'NotAllowedError'))}});"
+)
+
+
+def _copy_preview(write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> tuple[str, Path]:
+    """本文を持つ検討事項 D-1・資料 A-1 と、本文を持たないタスク T-1 のワークスペースの配信の URL とフォルダを返却する。"""
+    return write_edit_preview(
+        make_item("D-1", body="../docs/D-1.mark.md"),
+        make_item("A-1", body="../docs/A-1.mark.md"),
+        make_item("T-1"),
+        bodies={"D-1.mark.md": COPY_BODY, "A-1.mark.md": COPY_BODY},
+    )
+
+
+@pytest.mark.parametrize(
+    ("search", "left_name"),
+    [
+        pytest.param("?tab=docs&id=A-1", "エクスポート", id="export"),
+        pytest.param("?tab=decisions&id=D-1", "編集する", id="edit"),
+    ],
+)
+def test_copy_path_label(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, search: str, left_name: str
+) -> None:
+    """見出しのエクスポートの右（エクスポートを出さないときは編集するの右）に、読み上げの名前とツールチップが「パスをコピー」のボタンを出す（正常系）。"""
+    # 準備
+    url, _ = _copy_preview(write_edit_preview, make_item)
+    # 実行
+    open_spa(page, url, search)
+    panel = _panel(page)
+    copy = panel.get_by_role("button", name="パスをコピー")
+    # 検証
+    expect(copy).to_be_visible()
+    expect(copy).to_have_attribute("title", "パスをコピー")
+    left_box = panel.get_by_role("button", name=left_name).bounding_box()
+    copy_box = copy.bounding_box()
+    assert left_box is not None
+    assert copy_box is not None
+    assert copy_box["x"] > left_box["x"]
+
+
+@pytest.mark.parametrize(
+    ("search", "relative"),
+    [
+        pytest.param("?tab=decisions&id=D-1", "docs/D-1.mark.md", id="body"),
+        pytest.param("?tab=tasks&id=T-1", f"{RECORD_DIR}/tasks.yaml", id="yaml"),
+    ],
+)
+def test_copy_path_action(
+    page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, search: str, relative: str
+) -> None:
+    """パスのコピーを押すと、本文のファイル（本文を持たない項目は項目を持つ YAML のファイル）の絶対パスをクリップボードへ書き込む（正常系）。"""
+    # 準備
+    page.context.grant_permissions(CLIPBOARD_PERMISSIONS)
+    url, root = _copy_preview(write_edit_preview, make_item)
+    open_spa(page, url, search)
+    copy = _panel(page).get_by_role("button", name="パスをコピー")
+    # 実行
+    copy.click()
+    # 検証
+    expect(copy).to_have_attribute("title", "コピーしました")
+    expect(page.get_by_role("alert")).to_have_count(0)
+    assert page.evaluate("navigator.clipboard.readText()") == f"{root}/{relative}"
+
+
+def test_copy_path_action_when_failed(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """クリップボードへ書き込めないときは、警告の文と全文を選んだ状態のパスをポップオーバーに出す（異常系）。"""
+    # 準備
+    page.add_init_script(REJECT_CLIPBOARD_SCRIPT)
+    url, root = _copy_preview(write_edit_preview, make_item)
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    # 実行
+    _panel(page).get_by_role("button", name="パスをコピー").click()
+    # 検証
+    expect(page.get_by_role("alert")).to_have_text("パスをコピーできませんでした。下のパスを選んでコピーしてください。")
+    field = page.get_by_role("dialog").get_by_role("textbox", name="パスをコピー")
+    expect(field).to_have_value(f"{root}/docs/D-1.mark.md")
+    expect(field).to_be_focused()
 
 
 def test_full_label(page: Page, spa_preview: str) -> None:

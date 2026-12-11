@@ -160,3 +160,13 @@ def test_favorite_star_in_fullscreen(page: Page, write_preview: WritePreview, ma
     # 検証
     expect(star).to_have_attribute("aria-pressed", "true")
     expect(page).to_have_url(re.compile(r"full=1"))
+
+
+def test_copy_path_visible(page: Page, spa_preview: str) -> None:
+    """全画面の見出しにも、詳細パネルと同じパスのコピーのボタンを出す（正常系）。"""
+    # 準備・実行
+    open_spa(page, spa_preview, "?tab=decisions&id=D-1&full=1")
+    dialog = page.get_by_role("dialog", name="記録の形")
+    # 検証
+    expect(dialog.get_by_role("button", name="パスをコピー")).to_be_visible()
+    expect(dialog.get_by_role("button", name="パスをコピー")).to_have_attribute("title", "パスをコピー")

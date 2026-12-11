@@ -160,6 +160,8 @@ export type Item = {
   options?: Option[];
   reason?: string;
   body?: string;
+  /** 項目を記録したファイルの絶対パス。サーバーの記録の取得だけが持ち、配る書き出しの記録には無い */
+  file_path?: string;
   sources?: string[];
   kind?: string;
   result?: string;

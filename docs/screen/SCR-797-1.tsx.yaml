@@ -177,7 +177,7 @@ elements:
     label: キャンセル
   - name: 戻る・進む
     kind: button
-    position: ペイン > 見出しのバー > 編集するの右
+    position: ペイン > 見出しのバー > パスのコピーの右
     description: 詳細パネルの「戻る・進む」と同じ。詳細の履歴（ローカルルールを開いた回を含む）の 1 つ前・後へ戻り・進み、項目なら詳細パネル、ローカルルールならこのペインを開く
     disabled_reason: 履歴の端の向きのボタンは、`disabled` ではなく `aria-disabled` にしてフォーカスを受け、押せない見た目にして `title` を「前の項目はありません」「次の項目はありません」にする
     confirm: none
@@ -255,6 +255,22 @@ elements:
     io: input
     target: レビュー中のコメントの追加（target が local-rule）
     visible_when: 本文の入力を開いていないとき
+  - name: パスのコピー
+    kind: button
+    component: CMP-825-1#
+    args:
+      - name: path
+        value: ローカルルールの読み取りの `path`
+      - name: label
+        value: パスをコピー
+    position: ペイン > 見出しのバー > 編集するの右
+    description: ワークスペースの直下の CLAUDE.md の絶対パスをクリップボードへコピーする。詳細パネルの「パスのコピー」と同じ部品・見た目。CLAUDE.md が無いときも、作る場所のパスをコピーする。全画面の見出しにも出す
+    confirm: none
+    tooltip: パスをコピー
+    accessible_name: パスをコピー
+    icon: copy
+    label_display: icon_only
+    visible_when: 『ローカルルールの読み取り』が `path` を返却したとき（読み込めない知らせを出している間は出さない）
 lead: ワークスペースの直下の CLAUDE.md（ローカルルール）の本文とコメントを、詳細パネルと同じ見出し（← →・タイトル・本文とコメントの切り替え・編集する・全画面表示・閉じる）で出す右のペイン。本文は描いて表示し、Markdown のまま編集して保存待ちに溜め、本文の選んだ箇所とローカルルール全体へのコメントをレビュー中に溜める。トップバーのローカルルールのボタンで開き、詳細パネルと同じ場所・幅に出す。詳細パネル・項目の追加のパネルとは片方だけを開く。お気に入り・エクスポート・関連は出さない。配る書き出しには無い。
 test_file: tests/integration/preview/test_spa_local_rule_screen.py
 refs:
