@@ -4829,3 +4829,9 @@ files:
   tags:
   - topic:pr
   - pr:846
+- path: 846/点検結果.mark.md
+  name: 'PR #846 点検結果'
+  description: 'PR #846「拡張しにくい構造・設計書と実装のずれ・規約の違反を点検し、改善の Issue を起票する」の点検結果と起票した Issue を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:846
