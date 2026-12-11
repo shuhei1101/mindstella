@@ -1,0 +1,4 @@
+scope_out:
+  - item: 単体テストの URL の文字列 `http://127.0.0.1:1/w/mindstella-x-1/`（tests/unit/scripts/test_commands.py・test_notify.py・test_readme.py）と tests/integration/server/test_launch.py の同じ URL
+    reason: 表示する URL の文字列として使用するだけで接続しないため、待たされる事象が起きない
+    plan: none
