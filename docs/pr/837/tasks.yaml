@@ -1,0 +1,70 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T02:13:13.818799+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書があり、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-12-11T02:13:13.818799+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-11T02:13:13.818799+00:00'
+  - process: PoC 検証
+    status: todo
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 既存の複合ユースケース『話し合いを記録しながら進める』の連鎖は変わらず、単一ユースケースの追加・変更で収まる
+    updated_by: planner
+    updated_at: '2026-12-11T02:13:13.818799+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: デザイン方針 docs/design-policy.mark.md があり、変更は見た目の方向を変えない（判定フローチャート『モック要否』の q4 YES）
+    updated_by: planner
+    updated_at: '2026-12-11T02:13:13.818799+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 既存の資料の画面・詳細パネルに外部の資料を並べるだけで、画面の追加・削除と画面遷移の変更が無い（判定フローチャート『モック要否』の q2 NO → q3 YES で変わる画面だけモックを作る）
+    updated_by: planner
+    updated_at: '2026-12-11T02:13:13.818799+00:00'
+  - process: 単一ユースケース設計
+    status: todo
+  - process: モック作成
+    status: todo
+  - process: データ設計
+    status: todo
+  - process: インターフェース定義設計
+    status: todo
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: mindstella はエージェント・MCP サーバーの設計書の種類を持たず、MCP のツールはインターフェース定義、エージェントの手順は plugins/mindstella/agent-flows のエージェントフローで扱う（更新ドキュメントに記載）
+    updated_by: planner
+    updated_at: '2026-12-11T02:13:13.818799+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM 呼び出しは無く、エージェントフローは plugins/mindstella/agent-flows の手順ファイルを更新ドキュメントで修正する
+    updated_by: planner
+    updated_at: '2026-12-11T02:13:13.818799+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: MindStella のセッションは Claude Code のエージェントで、判定フローチャート『精度評価をするか』の q2 YES（精度評価をせず E2E・結合テストでは Mock）
+    updated_by: planner
+    updated_at: '2026-12-11T02:13:13.818799+00:00'
+  - process: 部品設計
+    status: todo
+  - process: 画面設計
+    status: todo
+  - process: モジュール構成設計
+    status: todo
+  - process: ドキュメント修正
+    status: todo
+  - process: 単体テスト作成
+    status: todo
+  - process: 実装
+    status: todo
+  - process: 結合テスト作成
+    status: todo
