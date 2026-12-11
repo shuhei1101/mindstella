@@ -13,7 +13,7 @@ export type ExternalDocBadgeProps = {
 export const externalSourceText = (external: ExternalDoc): string => `${external.source} / ${external.ref}`;
 
 export const ExternalDocBadge = ({ external, large = false }: ExternalDocBadgeProps) => (
-  <span title={`外部の資料: ${externalSourceText(external)} / ${external.path}`} className={cn("inline-flex min-w-0 items-center gap-1 text-muted-foreground", large ? "text-small" : "text-xs")}>
+  <span title={`外部の資料: ${externalSourceText(external)} / ${external.path}`} className={cn("inline-flex max-w-full min-w-0 items-center gap-1 text-muted-foreground", large ? "text-small" : "text-xs")}>
     <span className="inline-flex flex-none items-center gap-0.5 rounded-control border border-border px-1 text-foreground">
       <Icon name="link" className="size-3" />
       外部

@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { useState, type ComponentProps } from "react";
 import { waitFor } from "storybook/test";
 
+import { DetailFullscreen } from "@/features/detail/detail-fullscreen/detail-fullscreen";
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
 import { buildIndex, type MindmapData } from "@/shared/core/records";
 import { RECORDS } from "@/testing/msw/handlers";
@@ -69,6 +70,18 @@ const DOCS = [
   { id: "A-13", title: "台本 2", status: "下書き", body: "ext/feature/content/scripts/s2.mark.md", external: { source: "ext", ref: "feature", path: "content/scripts/s2.mark.md", uncommittable: "ブランチ feature は、配信元の設定で直コミットを許可していません。" } },
   { id: "A-14", title: "台本 3", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s3.mark.md", error: "missing" } },
   { id: "A-15", title: "台本 4", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s4.mark.md", error: "unreachable" } },
+  {
+    id: "A-16",
+    title: "配信の冒頭のあいさつと、視聴者からのコメントを拾って話題を広げる流れを決めた台本の長いタイトルの資料",
+    status: "下書き",
+    body: "ext/develop/content/scripts/s1.mark.md",
+    external: {
+      source: "aituber-characters-and-scripts",
+      ref: "feature/script-writing-rules-for-long-stream",
+      path: "content/scripts/2026/12/opening-greeting-and-comment-pickup-for-the-long-stream-on-weekend.mark.md",
+      uncommittable: "ブランチ feature/script-writing-rules-for-long-stream は、配信元 aituber-characters-and-scripts の設定で直コミットを許可していないうえ、作業フォルダもありません。",
+    },
+  },
 ];
 
 const NOTES = [{ id: "N-1", title: "保存先のメモ", status: "未整理", content: "A-9 を読み返す", related: [{ to: "A-9", type: "see_also" }] }];
@@ -111,6 +124,15 @@ const fullHeightOf = (id: string) => {
       <TabbedPanel id={id} index={buildIndex(DATA)} />
     </div>
   );
+  return Panel;
+};
+
+/** 詳細の全画面（中央のモーダル） */
+const fullscreenOf = (id: string) => {
+  const Panel = () => {
+    const [selection, setSelection] = useState<ComponentProps<typeof DetailFullscreen>["selection"]>(null);
+    return <DetailFullscreen id={id} index={buildIndex(DATA)} selection={selection} onSelectTab={setSelection} />;
+  };
   return Panel;
 };
 
@@ -234,3 +256,9 @@ export const ExternalDocMissing: Story = { args: { path: "/?tab=docs&id=A-14", s
 
 /** 外部の資料の配信元につながらない。見つからないときと違う文言と、再試行のボタンを出す */
 export const ExternalDocUnreachable: Story = { args: { path: "/?tab=docs&id=A-15", screen: panelOf("A-15") } };
+
+/** 外部の資料の詳細の全画面。全画面にも配信元・ブランチ・パスと develop の本文を出し、編集のボタンは出さない */
+export const ExternalDocFullscreen: Story = { args: { path: "/?tab=docs&id=A-12&full=1", screen: fullscreenOf("A-12") } };
+
+/** 外部の資料の長いタイトル・配信元・ブランチ・パスと、長い修正できない理由。配信元とブランチは幅で省略記号を付けて切り、パスと理由は折り返す */
+export const ExternalDocLongText: Story = { args: { path: "/?tab=docs&id=A-16", screen: panelOf("A-16") } };
