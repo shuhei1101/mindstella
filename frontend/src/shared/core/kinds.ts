@@ -101,6 +101,11 @@ export const KIND_FORMS = {
 /** タスクの種類（`task_type`）の選択肢 */
 export const TASK_TYPES: readonly string[] = ["作業", "調査", "検証"];
 
+/** 項目のキー → 画面に出す見出し（詳細の編集と保存待ちの編集が参照する） */
+export const ITEM_KEY_LABELS: Readonly<Record<string, string>> = {
+  status: "状態", title: "タイトル", tags: "タグ", answer: "決定内容", reason: "理由", body: "本文", result: "結果", task_type: "種類", doc_type: "種類", question: "問い", conclusion: "結論", related: "関係", withdrawn: "取り下げ", meaning: "意味", aliases: "別名", content: "内容", date: "日付", description: "説明",
+};
+
 /** ID の頭の文字から種類を返却する（該当しなければ null） */
 export const kindOfId = (id: string): Kind | null => KIND_VALUES.find((kind) => KIND_SPECS[kind].prefix === id.slice(0, 1)) ?? null;
 

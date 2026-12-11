@@ -215,6 +215,11 @@ constants:
     container: frontend/src/shared/core/kinds.ts
     usecase: 共通
     summary: 種類の値の `as const` の並び。`Kind` を導き、Zod のスキーマの `kind`・`relations` の値と `loadKinds` の並びの確認に使用する
+  - name: ITEM_KEY_LABELS
+    title: 項目のキーの見出し
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 項目を編集する
+    summary: 項目のキー → 画面に出す見出し（`task_type`・`doc_type` は「種類」）。『detail-editor』の編集の見出しと『pending-edits-panel』の保存待ちの編集の見出しの両方が参照する。今の両方の `KEY_LABELS` を移す
 functions:
   - name: loadKinds
     title: 種類の定義の確認

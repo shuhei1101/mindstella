@@ -12,15 +12,11 @@ import { Select } from "@/shared/components/ui/select";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { NEW_ID_PREFIX, type BlockedEdit, type PendingEdit, type PendingMarkKind } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
-import { KIND_FORMS, KIND_SPECS, relationTypesOf, statusesOf, TASK_TYPES, type FormInput, type Kind } from "@/shared/core/kinds";
+import { ITEM_KEY_LABELS, KIND_FORMS, KIND_SPECS, relationTypesOf, statusesOf, TASK_TYPES, type FormInput, type Kind } from "@/shared/core/kinds";
 import { refsOf, relationValidator, type Item, type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
 /** キーの呼び名 */
-const KEY_LABELS: Record<string, string> = {
-  status: "状態", title: "タイトル", tags: "タグ", answer: "決定内容", reason: "理由", body: "本文", result: "結果", task_type: "種類", doc_type: "種類", question: "問い", conclusion: "結論", related: "関係", withdrawn: "取り下げ", meaning: "意味", aliases: "別名", content: "内容", date: "日付", description: "説明",
-};
-
 const CHIP_HINTS: Record<string, string> = { tags: "タグを入れる", aliases: "別名を入れる" };
 
 /** 関連の種類の表示名 */
@@ -30,7 +26,7 @@ const labelOf = (kind: Kind, name: string): string => {
   const own = KIND_FORMS[kind].edit.find((entry) => entry.key === name)?.label;
   if (own !== undefined) return own;
   if (name === "reason" && KIND_SPECS[kind].withdrawable) return "取り下げた理由";
-  return KEY_LABELS[name] ?? name;
+  return ITEM_KEY_LABELS[name] ?? name;
 };
 
 const selectOptions = (kind: Kind, name: string): readonly string[] => {
