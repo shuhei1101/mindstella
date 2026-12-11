@@ -77,7 +77,11 @@ const BODY_A10 = ["セリフの音声を確かめる。", "", "![セリフの音
 /** 詳細パネルの高さの数倍の長さの本文（下までスクロールすると本文の中のタブが隠れる） */
 const BODY_A11 = Array.from({ length: 12 }, (_, step) => [`## 手順 ${String(step + 1)}`, "", "話し合いの記録を読み返し、決めたことと残る論点を分けて書き出す。決めたことは検討事項の採用した案と理由に、残る論点は未決定の検討事項に記録する。", ""].join("\n")).join("\n");
 
-const DATA = { ...RECORDS, decisions: [...DECISIONS, ...VOLUME_DECISIONS], docs: DOCS, notes: NOTES, bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 } } as unknown as MindmapData;
+/** サーバーの記録の取得が項目に入れるファイルの絶対パス（見出しのパスのコピーに使用する） */
+const WORKSPACE_ROOT = "/home/user/projects/mindstella-workspace";
+const withFilePath = <T extends object,>(items: T[], file: string): T[] => items.map((item) => ({ ...item, file_path: `${WORKSPACE_ROOT}/.mindstella/${"body" in item && typeof item.body === "string" ? item.body : file}` }));
+
+const DATA = { ...RECORDS, decisions: withFilePath([...DECISIONS, ...VOLUME_DECISIONS], "decisions.yaml"), docs: withFilePath(DOCS, ""), notes: withFilePath(NOTES, "notes.yaml"), bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 } } as unknown as MindmapData;
 
 /** 見出しの切り替えのボタンで選んだタブを持つ詳細パネル（アプリでは外枠が持つ） */
 const TabbedPanel = (props: Omit<ComponentProps<typeof DetailPanel>, "selection" | "onSelectTab">) => {
