@@ -127,7 +127,7 @@ elements:
       - name: kind
         value: docs
       - name: columns
-        value: ID・タイトル（外せない）・状態（絞れる）・種類（絞れる）・形式（`body` の拡張子から `MD` / `HTML`、絞れる）・配信元（外部の資料は `external` の `{source} / {ref}` を部品『外部の資料の札』で出し、ワークスペースの資料は値が無いことを示すマーカー。絞れる）・タグ（絞れる）
+        value: ID・タイトル（外せない）・状態（絞れる）・種類（絞れる）・形式（`body` の拡張子から `MD` / `HTML`。外部の資料は `external.path` の拡張子から。絞れる）・配信元（外部の資料は `external` の `{source} / {ref}` を部品『外部の資料の札』で出し、ワークスペースの資料は値が無いことを示すマーカー。絞れる）・タグ（絞れる）
       - name: rows
         value: 記録の取得.docs
       - name: filters
@@ -299,15 +299,15 @@ elements:
     component: CMP-489-40#
     args:
       - name: format
-        value: 資料の `body` が `.html` で終われば `html`、それ以外は `md`
+        value: 資料の `body` が `.html` で終われば `html`、それ以外は `md`。外部の資料は `external.path` で同じように決める
     position: 資料のカード・ボードのカード > 種類の右
     description: 資料のカードとボードのカードで、種類の右に本文の形式を示す。幅 390px でカードが 1 列になっても種類の右に収める。カードのホバー・フォーカスで札の見た目を変えない
     io: output
-    source: 記録の取得.docs[].body
+    source: 記録の取得.docs[].body・記録の取得.docs[].external.path
     overflow:
       type: wrap
       unbounded: true
-    visible_when: 資料が `body` を持つ
+    visible_when: 資料が `body` か `external` を持つ
     status: implemented
   - name: 項目を追加
     kind: button

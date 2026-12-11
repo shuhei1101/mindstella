@@ -32,7 +32,7 @@ request:
     required: true
     location: argument
     description: 配信元の直下からの文書のパス
-    constraints: 1 文字以上。`/` で始まらず、`..` の区切りを持たない（ER 図『ワークスペース』の `docs.yaml` の `external.path`）
+    constraints: 1 文字以上。`/` で始まらず、`..` の区切りを持たず、`.md` か `.html` で終わる（ER 図『ワークスペース』の `docs.yaml` の `external.path`）
     example: content/scripts/s1.mark.md
 response:
   - name: id
@@ -231,14 +231,14 @@ flows:
       - '`docs.yaml` が呼ぶ前と同じ'
     test: test_error_when_project_index_unavailable
   - name: 異常系（引数が合わない・InvalidArgumentError）
-    summary: ワークスペース自身の配信元と、`..` を持つパスを断る
+    summary: ワークスペース自身の配信元と、`..` を持つパスと、`.md`・`.html` 以外で終わるパスを断る
     setup:
       - name: Mock
         description: 正常系と同じ
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
       - name: 入力
-        description: 1 回目は `source` に W1 の配信元の ID、2 回目は `path` に `../secret.md`
+        description: 1 回目は `source` に W1 の配信元の ID、2 回目は `path` に `../secret.md`、3 回目は `path` に `src/a.py`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -249,9 +249,11 @@ flows:
         IF-->>クライアント: ツールのエラー（InvalidArgumentError）
         クライアント->>IF: register_external_doc（path ../secret.md）
         IF-->>クライアント: ツールのエラー（InvalidArgumentError）
+        クライアント->>IF: register_external_doc（path src/a.py）
+        IF-->>クライアント: ツールのエラー（InvalidArgumentError）
       ```
     expected:
-      - 2 回ともツールのエラーで、本文に合わない引数（`source`・`path`）と理由がある
+      - 3 回ともツールのエラーで、本文に合わない引数（`source`・`path`）と理由がある
       - '`docs.yaml` が呼ぶ前と同じ'
     test: test_error_when_invalid_argument
 id: IF-813-1

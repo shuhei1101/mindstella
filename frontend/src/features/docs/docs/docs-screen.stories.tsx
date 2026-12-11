@@ -41,6 +41,8 @@ const externalDoc = ({ n, title, source, ref, path }: { n: number; title: string
 
 const EXTERNAL_DOCS = [...DOCS, externalDoc({ n: 4, title: "台本 1", source: "ext", ref: "develop", path: "content/scripts/s1.mark.md" })];
 
+const HTML_EXTERNAL_DOCS = [...DOCS, externalDoc({ n: 4, title: "配信の画面の見本", source: "ext", ref: "develop", path: "content/pages/stream-layout.html" })];
+
 const LONG_EXTERNAL_DOCS = [
   ...DOCS,
   externalDoc({ n: 4, title: "配信の冒頭のあいさつと、視聴者からのコメントを拾って話題を広げる流れを決めた台本の長いタイトルの資料", source: "aituber-characters-and-scripts", ref: "feature/script-writing-rules-for-long-stream", path: "content/scripts/2026/12/opening-greeting-and-comment-pickup.mark.md" }),
@@ -130,3 +132,9 @@ export const ExternalDocTable: Story = { beforeEach: prepare(EXTERNAL_DOCS, { fa
 
 /** 外部の資料の長いタイトル・配信元・ブランチ。配信元とブランチの文字はカードの幅で省略記号を付けて切り、全文はツールチップに出す */
 export const ExternalDocLongText: Story = { beforeEach: prepare(LONG_EXTERNAL_DOCS, { favorites: ["A-1"] }) };
+
+/** HTML の外部の資料 A-4 のカード。形式の札は `external.path` の拡張子から `HTML` にする */
+export const ExternalDocHtml: Story = { beforeEach: prepare(HTML_EXTERNAL_DOCS, { favorites: ["A-1"] }) };
+
+/** HTML の外部の資料の表。形式の列は A-4 を `HTML` にし、形式の絞り込みで `HTML` を選ぶと A-4 が残る */
+export const ExternalDocHtmlTable: Story = { beforeEach: prepare(HTML_EXTERNAL_DOCS, { favorites: ["A-1"] }), args: { path: "/?tab=docs&view=table" } };

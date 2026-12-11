@@ -576,7 +576,7 @@ tables:
         type: object
         not_null: false
         description: 任意。ほかの project-index の配信元の文書を、本文のファイルの代わりに指す。持つ行を外部の資料と呼ぶ。登録・登録の解除のツールが記載し、利用者の画面の編集は書き換えない
-        example: "'{source: aituber, ref: develop, path: docs/rule/script-writing.yaml}'"
+        example: "'{source: aituber, ref: develop, path: content/scripts/s1.mark.md}'"
       - name: external.source
         title: 配信元の ID
         type: string
@@ -596,8 +596,8 @@ tables:
         type: string
         not_null: true
         description: 配信元の直下からの外部の文書のパス（project-index の文書の取得の `{path}`）
-        check: 1 文字以上で、`/` で始まらず `..` のセグメントを含まない
-        example: docs/rule/script-writing.yaml
+        check: 1 文字以上で、`/` で始まらず `..` のセグメントを含まず、`.md` か `.html` で終わる（拡張子で本文の形式を表し、`body` と同じ Markdown と HTML に限る）
+        example: content/scripts/s1.mark.md
     description: |-
       本文の持ち方の決まり（書き込むツールと読み込みの検証、点検が確認する）:
 
