@@ -49,6 +49,10 @@ er:
         - type: string
           name: id
           key: PK
+        - type: object
+          name: external
+          key: FK
+          comment: '参照: 外部の文書.source・ref・path'
     - name: 用語集
       columns:
         - type: string
@@ -117,6 +121,11 @@ er:
       columns:
         - type: string
           name: (本文)
+    - name: 外部の文書
+      columns:
+        - type: string
+          name: source・ref・path
+          key: PK
   relations:
     - from: 検討事項
       to: 検討事項
@@ -272,6 +281,13 @@ er:
       from_cardinality: 0..n
       to_cardinality: 0..1
       label: target が local-rule
+    - from: 外部の文書
+      to: 資料
+      from_column: source・ref・path
+      to_column: external
+      from_cardinality: 0..1
+      to_cardinality: 0..n
+      label: ほかの配信元のブランチの文書。複数のワークスペースの資料が指せる
 tables:
   - name: config.yaml
     title: 設定
@@ -533,8 +549,8 @@ tables:
       - name: body
         title: 本文
         type: string
-        not_null: true
-        description: '`.mindstella/` からの本文のパス。拡張子で本文の形式を表し、Markdown は `../docs/{ID}.mark.md`、HTML は `../docs/{ID}.html`。どちらか 1 つだけを指す。project-index の配信の設定の `body_file` が指す列'
+        not_null: false
+        description: '`.mindstella/` からの本文のパス。拡張子で本文の形式を表し、Markdown は `../docs/{ID}.mark.md`、HTML は `../docs/{ID}.html`。どちらか 1 つだけを指す。project-index の配信の設定の `body_file` が指す列。外部の資料（`external` を持つ行）は持たない'
         check: '`../docs/` で始まり、その後に `/`・`\` を含まず `.mark.md` か `.html` で終わる（ほかの種類の `body` は `.mark.md` だけ）'
         example: ../docs/A-3.html
       - name: withdrawn
@@ -555,6 +571,42 @@ tables:
         type: string
         description: 任意。タイトルだけでは中身が分からないときに、中身を表す短い文。プレビューのツールチップと詳細に出す
         example: 特殊効果の設定ファイルのキーと型
+      - name: external
+        title: 外部の文書
+        type: object
+        not_null: false
+        description: 任意。ほかの project-index の配信元の文書を、本文のファイルの代わりに指す。持つ行を外部の資料と呼ぶ。登録・登録の解除のツールが記載し、利用者の画面の編集は書き換えない
+        example: "'{source: aituber, ref: develop, path: docs/rule/script-writing.yaml}'"
+      - name: external.source
+        title: 配信元の ID
+        type: string
+        not_null: true
+        description: 外部の文書を持つ配信元の ID（project-index の端末の設定の `sources[].id`）。ワークスペース自身の配信元の ID は指さない
+        check: 1 文字以上
+        example: aituber
+      - name: external.ref
+        title: ブランチ
+        type: string
+        not_null: true
+        description: 外部の文書を取得するブランチの名前。本文の取得・変更の見回り・直コミットの先は、このブランチに限る
+        check: 1 文字以上
+        example: develop
+      - name: external.path
+        title: 文書のパス
+        type: string
+        not_null: true
+        description: 配信元の直下からの外部の文書のパス（project-index の文書の取得の `{path}`）
+        check: 1 文字以上で、`/` で始まらず `..` のセグメントを含まない
+        example: docs/rule/script-writing.yaml
+    description: |-
+      本文の持ち方の決まり（書き込むツールと読み込みの検証、点検が確認する）:
+
+      | 決まり | 合わないときの理由の行 |
+      | --- | --- |
+      | `body` と `external` のどちらか 1 つだけを持つ | `{ID} は body と external の両方を持つか、どちらも持たない（どちらか 1 つにする）` |
+      | `external` の `source`・`ref`・`path` の組は、`docs.yaml` の中で 1 件だけ | `{ID} は {ほかの ID} と同じ外部の文書を指す（登録を 1 件にする）` |
+
+      外部の資料は本文のファイルを持たないため、project-index はその行を本文の無い文書として配信する。本文は常駐サーバーが `external` の配信元・ブランチから取得する。同じ外部の文書を、複数のワークスペースの `docs.yaml` がそれぞれの行で指せる
   - name: terms.yaml
     title: 用語集
     datastore: YAML
