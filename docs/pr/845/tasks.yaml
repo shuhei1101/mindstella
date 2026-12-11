@@ -16,7 +16,7 @@ tasks:
     updated_at: '2026-12-11T11:30:47.086852+00:00'
   - process: PoC 検証
     status: skipped
-    reason: 閉じた空きポートへの接続が即座に拒否されることは OS の TCP の振る舞いで、未検証の技術機構に依存しない
+    reason: listen していないポートへの接続が即座に拒否されることは OS の TCP の振る舞いで、未検証の技術機構に依存しない
     updated_by: planner
     updated_at: '2026-12-11T11:30:47.086852+00:00'
   - process: 複合ユースケース設計
@@ -101,4 +101,4 @@ tasks:
     updated_at: '2026-12-11T11:30:47.086852+00:00'
   - process: 結合テスト作成
     status: todo
-    note: tests/workspace_fixtures.py の UNREACHABLE_PROJECT_INDEX_PORT を閉じた空きポートに置き換え、使用する fixture・test_startup_reconcile.py・test_mcp_server.py を合わせる
+    note: tests/workspace_fixtures.py の UNREACHABLE_PROJECT_INDEX_PORT と tests/session_fixtures.py の FAKE_SYSTEMCTL の "1" を、bind だけして listen しないソケットで押さえたポート（unreachable_port()）に置き換え、使用する fixture・test_startup_reconcile.py・test_mcp_server.py を合わせる
