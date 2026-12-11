@@ -1,0 +1,1 @@
+# Python の型検査（basedpyright）と Any の検知を導入し、記録を TypedDict で扱う
