@@ -27,9 +27,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 import check_env
-
-# `MINDSTELLA_PORT` が無いか空のときに確認するポート（`server.py` の同じ名前の定数と合わせる）
-DEFAULT_PORT = 8784
+from ports import MINDSTELLA_DEFAULT_PORT
 
 # 待ち受けているのが mindstella かを見分ける、状態の `name`（`server.py` の同じ名前の定数と合わせる）
 SERVER_NAME = "mindstella"
@@ -292,7 +290,7 @@ def main(
 def _parse_port(value: str) -> int | None:
     """`MINDSTELLA_PORT` の値をポートにする。空なら既定のポート、1〜65535 の整数でなければ None。"""
     if not value:
-        return DEFAULT_PORT
+        return MINDSTELLA_DEFAULT_PORT
     try:
         port = int(value)
     except ValueError:

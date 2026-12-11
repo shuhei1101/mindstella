@@ -2,7 +2,7 @@
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 import { kindsText } from "@/shared/core/display";
-import type { Kind } from "@/shared/core/records";
+import type { Kind } from "@/shared/core/kinds";
 
 /** 並べる値（表示する種類） */
 export type DisplayValue = { visibleKinds: readonly Kind[] };

@@ -32,13 +32,13 @@
             "type": "string",
             "description": "消した項目の種類",
             "enum": [
-              "decision",
-              "task",
+              "decisions",
+              "tasks",
               "research",
-              "doc",
-              "term",
-              "note",
-              "log"
+              "docs",
+              "terms",
+              "notes",
+              "logs"
             ]
           },
           "title": {

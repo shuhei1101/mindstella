@@ -15,9 +15,9 @@ export const STORY_RECORDS = {
     ],
   },
   tasks: [
-    { id: "T-1", title: "一覧の画面を作る", status: "未着手", kind: "作業", tags: [{ name: "画面" }], created: at, updated: at },
-    { id: "T-2", title: "廃止した設定の画面を削除する", status: "未着手", kind: "作業", tags: [{ name: "画面" }, { name: "廃止" }], created: at, updated: at },
-    { id: "T-3", title: "詳細パネルを作る", status: "完了", kind: "作業", tags: [{ name: "画面" }], created: at, updated: at },
-    { id: "T-4", title: "保存の形式を調べる", status: "未着手", kind: "調査", tags: [{ name: "保存" }], created: at, updated: at },
+    { id: "T-1", title: "一覧の画面を作る", status: "未着手", task_type: "作業", tags: [{ name: "画面" }], created: at, updated: at },
+    { id: "T-2", title: "廃止した設定の画面を削除する", status: "未着手", task_type: "作業", tags: [{ name: "画面" }, { name: "廃止" }], created: at, updated: at },
+    { id: "T-3", title: "詳細パネルを作る", status: "完了", task_type: "作業", tags: [{ name: "画面" }], created: at, updated: at },
+    { id: "T-4", title: "保存の形式を調べる", status: "未着手", task_type: "調査", tags: [{ name: "保存" }], created: at, updated: at },
   ],
 };

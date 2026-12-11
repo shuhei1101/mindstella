@@ -690,7 +690,7 @@ def _check(
 ) -> tuple[int, list[str]]:
     """check_running をこのテストの既定の引数で呼ぶ。"""
     return ensure_server.check_running(
-        ensure_server.DEFAULT_PORT,
+        ensure_server.MINDSTELLA_DEFAULT_PORT,
         plugin_root=ensure_server.PLUGIN_ROOT,
         contains=contains,
         repo=repo,
@@ -731,7 +731,7 @@ def test_check_running_when_not_running(tmp_path: Path, installed_version: str) 
     # 検証
     assert code == 1
     text = "\n".join(lines)
-    assert str(ensure_server.DEFAULT_PORT) in text
+    assert str(ensure_server.MINDSTELLA_DEFAULT_PORT) in text
     assert "mindstella server restart" in text
 
 
@@ -744,7 +744,7 @@ def test_check_running_when_port_in_use(tmp_path: Path, installed_version: str) 
     # 検証
     assert code == 1
     text = "\n".join(lines)
-    assert str(ensure_server.DEFAULT_PORT) in text
+    assert str(ensure_server.MINDSTELLA_DEFAULT_PORT) in text
     assert "MINDSTELLA_PORT" in text
 
 

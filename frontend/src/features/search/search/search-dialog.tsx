@@ -5,7 +5,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { Icon, StatusMark } from "@/shared/components/icon";
 import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialog";
-import { KIND_LABEL, searchItems, type Item, type RecordIndex, type SearchHit, type SearchTier } from "@/shared/core/records";
+import { KIND_SPECS } from "@/shared/core/kinds";
+import { searchItems, type Item, type RecordIndex, type SearchHit, type SearchTier } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
 /** 段階ごとの見出し */
@@ -208,7 +209,7 @@ export const SearchDialog = ({ index, lookup, query, onQueryChange, onOpen, onCl
                         <span className="inline-flex items-center gap-1">
                           <StatusMark status={item?.status} />
                           <RecordText text={hit.title} mode="marker" lookup={lookup} descriptionId={`${optionId(hit)}-ids`} />
-                          <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground">{KIND_LABEL[hit.kind]}</span>
+                          <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground">{KIND_SPECS[hit.kind].label}</span>
                         </span>
                         <br />
                         <span className="text-xs text-muted-foreground">{summaryOf(item)}</span>

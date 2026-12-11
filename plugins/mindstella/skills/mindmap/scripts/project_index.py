@@ -24,9 +24,6 @@ from glossary_tables import TERMS_KIND, TermRecord
 
 logger = logging.getLogger("mindstella.project_index")
 
-# `PROJECT_INDEX_PORT` が無いときのポート
-DEFAULT_PORT = 8786
-
 # 直コミットの可否を確かめる dry_run の write_docs に指定するコミットのメッセージ（書き込まないので残らない）
 _COMMIT_CHECK_MESSAGE = "mindstella: check"
 

@@ -2,7 +2,8 @@
 import { useMemo } from "react";
 
 import { NEW_ID_PREFIX, pendingMarkOf, type PendingMarkKind, type ScreenEdit } from "@/shared/core/edits";
-import type { Item, Kind } from "@/shared/core/records";
+import type { Kind } from "@/shared/core/kinds";
+import type { Item } from "@/shared/core/records";
 import { useRecords } from "@/shared/hooks/use-records";
 
 const NO_BLOCKED: ReadonlySet<string> = new Set();

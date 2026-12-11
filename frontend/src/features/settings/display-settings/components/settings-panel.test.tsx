@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
 import { SettingsPanel } from "@/features/settings/display-settings/components/settings-panel";
-import { KIND_KEYS } from "@/shared/core/records";
+import { KIND_KEYS } from "@/shared/core/kinds";
 
 const base = {
   visibleKinds: [...KIND_KEYS],

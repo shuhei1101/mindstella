@@ -3,6 +3,7 @@
 import { getLibrary, libraryState, mdmarkMapConfig } from "@/shared/adapters/libraries";
 import { COMMENT_MATCH_IGNORE } from "@/shared/adapters/mdmark-elements";
 import { h, markupIcon } from "@/shared/core/dom-parts";
+import { KIND_KEYS, KIND_SPECS, type Kind, type KindMark } from "@/shared/core/kinds";
 import { RECORD_ID_PATTERN } from "@/shared/core/record-ids";
 import type { Location, RecordIndex } from "@/shared/core/records";
 import { type LookupThread, type OpenThread, resolveThreadId } from "@/shared/core/thread-ids";
@@ -819,8 +820,14 @@ export const linkHeadings = ({
 /** 英数字だけの単語か（前後が英数字のときと、後ろが `-` と数字のとき（`API-2` の `API`）はマーカーにしない） */
 const ALPHANUMERIC_WORD = /^[A-Za-z0-9]+$/;
 
-/** 本文のマーカーに適用する項目の種類（一致した項目とツールチップの並びもこの順） */
-export const MARK_KINDS = ["terms", "docs", "research"] as const;
+/** 本文のマーカーに適用する項目の種類と照合の性質（一致した項目とツールチップの並びもこの順） */
+export const MARK_KINDS: readonly { kind: Kind; mark: KindMark }[] = KIND_KEYS.flatMap((kind) => {
+  const { mark } = KIND_SPECS[kind].view;
+  return mark === null ? [] : [{ kind, mark }];
+}).sort((a, b) => a.mark.priority - b.mark.priority);
+
+/** マーカーから項目へ直接移る種類か（ほかの種類にも一致したマーカーはツールチップで移る先を選ぶ） */
+const isDirectLink = (kind: Kind | undefined): boolean => kind !== undefined && KIND_SPECS[kind].view.mark?.direct_link === true;
 
 /** 差分を描いた本文の、削除したブロック（中の単語と ID にはマーカーとリンクを付けない） */
 const REMOVED_DIFF_BLOCK = '.mdmark-diff-block[data-kind="del"]';
@@ -866,10 +873,10 @@ export const linkBody = ({
 }): void => {
   // 単語 → 一致した項目の ID（用語 → 資料 → 調査の順）。項目自身・取り下げた資料と調査・空の単語は適用しない
   const byWord = new Map<string, string[]>();
-  for (const kind of MARK_KINDS) {
+  for (const { kind, mark } of MARK_KINDS) {
     for (const item of index.data[kind]) {
-      if (item.id === selfId || (kind !== "terms" && item.withdrawn === true)) continue;
-      const words = kind === "terms" ? [item.title, ...(item.aliases ?? [])] : (item.aliases ?? []);
+      if (item.id === selfId || (!mark.include_withdrawn && item.withdrawn === true)) continue;
+      const words = mark.words === "title_and_aliases" ? [item.title, ...(item.aliases ?? [])] : (item.aliases ?? []);
       // 同じ項目の同じ単語（用語のタイトルと同じ別名を含む）は 1 つにまとめる
       for (const word of new Set(words.map((value) => value.trim()).filter((value) => value !== ""))) {
         byWord.set(word, [...(byWord.get(word) ?? []), item.id]);
@@ -878,7 +885,7 @@ export const linkBody = ({
   }
   // 項目のマーカーと、押したときの動き。用語 2 件以上か、資料・調査にも一致したマーカーは、ツールチップの中のリンクで移る先を選ぶ
   const termMark = ({ text, ids }: { text: string; ids: string[] }): HTMLElement => {
-    const multi = ids.length > 1 || ids.some((id) => index.byId.get(id)?.kind !== "terms");
+    const multi = ids.length > 1 || ids.some((id) => !isDirectLink(index.byId.get(id)?.kind));
     return h({
       tag: "a",
       attrs: {
@@ -941,7 +948,7 @@ export const linkBody = ({
     });
     for (const [id, ids] of merged) {
       const unique = [...new Set(ids)];
-      const rank = (itemId: string): number => MARK_KINDS.indexOf((index.byId.get(itemId)?.kind ?? "terms") as (typeof MARK_KINDS)[number]);
+      const rank = (itemId: string): number => MARK_KINDS.findIndex((entry) => entry.kind === index.byId.get(itemId)?.kind);
       merged.set(id, unique.sort((a, b) => rank(a) - rank(b)));
     }
     // 一致が属するブロック（埋め込んだ HTML の範囲の中の行は範囲、それ以外は行を含む最も後の `data-line-start` の要素）

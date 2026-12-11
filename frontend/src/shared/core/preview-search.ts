@@ -1,7 +1,8 @@
 // SPA の search params（インターフェース定義『SPAを開く』の request）の Zod スキーマと、記録に合わない値を除外する処理
 import { z } from "zod";
 
-import { docFormatOf, type Kind, type RecordIndex } from "@/shared/core/records";
+import { type Kind } from "@/shared/core/kinds";
+import { docFormatOf, type RecordIndex } from "@/shared/core/records";
 import { parseTagExpr } from "@/shared/core/presets";
 
 /** 画面が持つ表示形式 */

@@ -21,7 +21,7 @@ export const CHANGED_FILTER_KEY = "changed";
 /** 「変更」の条件のただ 1 つの値 */
 export const CHANGED_VALUE = "未読の変更あり";
 
-const LEADING_CONDITION_KEYS = [CHANGED_FILTER_KEY, "kind", "type", "status", "tags"];
+const LEADING_CONDITION_KEYS = [CHANGED_FILTER_KEY, "task_type", "doc_type", "type", "status", "tags"];
 
 /** 未読の変更がある項目だけが値を持つ「変更」の列（表には出さず、絞り込みとドロワーの条件にだけ使用する） */
 export const changedColumn = <R extends { id: string }>(ids: ReadonlySet<string>): ListColumn<R> => ({

@@ -22,7 +22,7 @@
       "required": [
         "id",
         "title",
-        "kind",
+        "doc_type",
         "status"
       ],
       "additionalProperties": false,
@@ -43,7 +43,7 @@
         "links": {
           "$ref": "common.schema.json#/$defs/item/properties/links"
         },
-        "kind": {
+        "doc_type": {
           "type": "string",
           "description": "図 / 文書 など（自由な文字列）",
           "minLength": 1

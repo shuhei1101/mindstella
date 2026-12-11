@@ -11,7 +11,8 @@ import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
 import { toText } from "@/shared/core/format";
-import { KIND_LABEL, type Kind, type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
+import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
+import { type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
 import { useCancelEdit, useSaveEdits } from "@/shared/hooks/use-edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
@@ -84,9 +85,9 @@ const describeTarget = (target: string, edits: readonly PendingEdit[], index: Re
   if (target === SETTINGS_TARGET) return { kind: "設定", id: null, title: index.data.settings.summary };
   if (target === LOCAL_RULE_TARGET) return { kind: "ローカルルール", id: null, title: "CLAUDE.md" };
   const added = edits.find((edit) => edit.op === "item-add");
-  if (added !== undefined) return { kind: `${KIND_LABEL[(added.key ?? "") as Kind]}を追加`, id: null, title: (added.value as { title?: string }).title ?? "" };
+  if (added !== undefined) return { kind: `${KIND_SPECS[(added.key ?? "") as Kind].label}を追加`, id: null, title: (added.value as { title?: string }).title ?? "" };
   const entry = index.byId.get(target);
-  return entry === undefined ? { kind: "項目", id: target, title: "" } : { kind: KIND_LABEL[entry.kind], id: target, title: entry.item.title };
+  return entry === undefined ? { kind: "項目", id: target, title: "" } : { kind: KIND_SPECS[entry.kind].label, id: target, title: entry.item.title };
 };
 
 const valueView = (value: string | Tag[]): ReactNode => {

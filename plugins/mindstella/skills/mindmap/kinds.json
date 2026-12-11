@@ -1,0 +1,258 @@
+{
+  "kinds": [
+    {
+      "kind": "decisions",
+      "file": "decisions.yaml",
+      "prefix": "D",
+      "schema": "decisions.schema.json",
+      "label": "検討事項",
+      "has_lead": true,
+      "withdrawable": false,
+      "relations": {
+        "depends_on": [
+          "decisions"
+        ],
+        "parent": [
+          "decisions"
+        ]
+      },
+      "statuses": [
+        {
+          "name": "要見直し",
+          "roles": [
+            "needs_review",
+            "choosable",
+            "default_filter"
+          ]
+        },
+        {
+          "name": "未決定",
+          "roles": [
+            "undecided",
+            "choosable",
+            "default_filter"
+          ]
+        },
+        {
+          "name": "保留",
+          "roles": [
+            "default_filter"
+          ]
+        },
+        {
+          "name": "未整理",
+          "roles": [
+            "initial",
+            "options_optional",
+            "default_filter"
+          ]
+        },
+        {
+          "name": "決定済み",
+          "roles": [
+            "settled",
+            "adopted"
+          ]
+        },
+        {
+          "name": "対象外",
+          "roles": [
+            "settled",
+            "options_optional"
+          ]
+        },
+        {
+          "name": "取り下げ",
+          "roles": [
+            "settled",
+            "options_optional"
+          ]
+        }
+      ],
+      "view": {
+        "icon": "decision",
+        "mark": null,
+        "exportable": false,
+        "provenance": false
+      }
+    },
+    {
+      "kind": "tasks",
+      "file": "tasks.yaml",
+      "prefix": "T",
+      "schema": "tasks.schema.json",
+      "label": "タスク",
+      "has_lead": false,
+      "withdrawable": false,
+      "relations": {
+        "for": [
+          "decisions"
+        ],
+        "depends_on": [
+          "tasks"
+        ]
+      },
+      "statuses": [
+        {
+          "name": "未着手",
+          "roles": [
+            "initial",
+            "open"
+          ]
+        },
+        {
+          "name": "進行中",
+          "roles": [
+            "open",
+            "in_progress"
+          ]
+        },
+        {
+          "name": "保留",
+          "roles": []
+        },
+        {
+          "name": "完了",
+          "roles": [
+            "settled"
+          ]
+        },
+        {
+          "name": "中止",
+          "roles": [
+            "settled"
+          ]
+        }
+      ],
+      "view": {
+        "icon": "task",
+        "mark": null,
+        "exportable": false,
+        "provenance": false
+      }
+    },
+    {
+      "kind": "research",
+      "file": "research.yaml",
+      "prefix": "R",
+      "schema": "research.schema.json",
+      "label": "調査",
+      "has_lead": false,
+      "withdrawable": true,
+      "relations": {},
+      "statuses": [],
+      "view": {
+        "icon": "research",
+        "mark": {
+          "label": "調査",
+          "words": "aliases",
+          "text_key": "description",
+          "include_withdrawn": false,
+          "direct_link": false,
+          "priority": 3
+        },
+        "exportable": false,
+        "provenance": false
+      }
+    },
+    {
+      "kind": "docs",
+      "file": "docs.yaml",
+      "prefix": "A",
+      "schema": "docs.schema.json",
+      "label": "資料",
+      "has_lead": false,
+      "withdrawable": true,
+      "relations": {},
+      "statuses": [
+        {
+          "name": "下書き",
+          "roles": [
+            "initial"
+          ]
+        },
+        {
+          "name": "確認中",
+          "roles": [
+            "in_review"
+          ]
+        },
+        {
+          "name": "完成",
+          "roles": []
+        }
+      ],
+      "view": {
+        "icon": "doc",
+        "mark": {
+          "label": "資料",
+          "words": "aliases",
+          "text_key": "description",
+          "include_withdrawn": false,
+          "direct_link": false,
+          "priority": 2
+        },
+        "exportable": true,
+        "provenance": false
+      }
+    },
+    {
+      "kind": "terms",
+      "file": "terms.yaml",
+      "prefix": "G",
+      "schema": "terms.schema.json",
+      "label": "用語集",
+      "has_lead": false,
+      "withdrawable": true,
+      "relations": {},
+      "statuses": [],
+      "view": {
+        "icon": "term",
+        "mark": {
+          "label": "用語",
+          "words": "title_and_aliases",
+          "text_key": "meaning",
+          "include_withdrawn": true,
+          "direct_link": true,
+          "priority": 1
+        },
+        "exportable": false,
+        "provenance": false
+      }
+    },
+    {
+      "kind": "notes",
+      "file": "notes.yaml",
+      "prefix": "N",
+      "schema": "notes.schema.json",
+      "label": "メモ",
+      "has_lead": false,
+      "withdrawable": true,
+      "relations": {},
+      "statuses": [],
+      "view": {
+        "icon": "note",
+        "mark": null,
+        "exportable": false,
+        "provenance": false
+      }
+    },
+    {
+      "kind": "logs",
+      "file": "logs.yaml",
+      "prefix": "L",
+      "schema": "logs.schema.json",
+      "label": "会話ログ",
+      "has_lead": false,
+      "withdrawable": true,
+      "relations": {},
+      "statuses": [],
+      "view": {
+        "icon": "log",
+        "mark": null,
+        "exportable": false,
+        "provenance": true
+      }
+    }
+  ]
+}

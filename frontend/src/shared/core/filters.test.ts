@@ -31,7 +31,7 @@ describe("matchesFilters", () => {
 describe("defaultFilters", () => {
   // 検討事項の既定（正常系）
   test("default_filters", () => {
-    expect(defaultFilters("decisions")).toEqual({ status: ["要見直し", "未決定", "未整理", "保留"] });
+    expect(defaultFilters("decisions")).toEqual({ status: ["要見直し", "未決定", "保留", "未整理"] });
   });
 });
 

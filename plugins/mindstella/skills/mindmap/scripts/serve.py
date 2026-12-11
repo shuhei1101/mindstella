@@ -88,7 +88,7 @@ from files_serve import (
 )
 from kinds import KINDS, SETTINGS_FILE, body_root, records_root
 from locations import location_to_dict
-from project_index import DEFAULT_PORT
+from ports import PROJECT_INDEX_DEFAULT_PORT
 from settings_update import update_display
 from store import (
     CHANGES_FILE,
@@ -417,7 +417,7 @@ class ServeContext:
     # 画面からの開き直しの回数（`event: session` のマーカーに混ぜる）
     session_revision: Revision = field(default_factory=Revision)
     # project-index のポート（外部の資料の取得に使用する）
-    project_index_port: int = DEFAULT_PORT
+    project_index_port: int = PROJECT_INDEX_DEFAULT_PORT
     # 外部の資料の取得の結果の保持（配信の台帳が持つ 1 つを全ての配信の文脈で共有する）
     external_cache: ExternalResultCache = field(default_factory=ExternalResultCache)
     # 外部の資料のブランチが変わった回数（書き換えの通知のマーカーに混ぜる）
@@ -479,7 +479,7 @@ class PreviewRegistry:
         state_root: Path | None = None,
         public_url: str | None = None,
         sessions: SessionAccess | None = None,
-        project_index_port: int = DEFAULT_PORT,
+        project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
     ) -> None:
         """ツールと共有する書き換えの鍵と、常駐サーバーのポートと、外から確認する設定（無ければ空）と文字起こしと入力の宛先の台帳と状態のフォルダを受け取り、空の台帳を作る。
 
@@ -625,7 +625,7 @@ class PreviewRegistry:
             roots = list(self._servers)
         targets: dict[tuple[str, str], list[Path]] = {}
         for root in roots:
-            for item in read_kind_items(root, "doc"):
+            for item in read_kind_items(root, "docs"):
                 ref = ExternalRef.of(item)
                 if ref is None:
                     continue
@@ -1531,7 +1531,7 @@ def records_response(
         add_file_paths(data, context.given_root or context.root)
         # 外部の資料: 保持した結果か取得した結果を追加し、つながらなかった資料を含む応答は保持させない
         data["external_docs"], cacheable = resolve_external_docs(
-            data.get(KINDS["doc"].file.removesuffix(".yaml")) or [],
+            data.get(KINDS["docs"].file.removesuffix(".yaml")) or [],
             port=context.project_index_port,
             cwd=context.root,
             cache=context.external_cache,

@@ -117,10 +117,6 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-11T15:35:37.421011+00:00'
-  - page: docs/guide/変更履歴.mark.md
-    new: false
-    change: 項目のキーの改名と移し替えを記載する
-    status: todo
   - page: plugins/mindstella/skills/mindmap/README.md
     new: false
     change: 既定のポートの記載を定数との一致の検知の対象にするか削除する
@@ -269,6 +265,16 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/module/MOD-489-110.ts.yaml
+    change: 既定の絞り込みの状態を種類の定義の役割 default_filter から求め、並びを状態の並びにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:48:52.932695+00:00'
+  - page: docs/module/MOD-489-74.tsx.yaml
+    change: 部品『kinds』の単体テストが参照するアイコンの表 ICONS を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:48:52.932695+00:00'
 scope_out:
   - item: Python の型検査の導入と記録を TypedDict で扱う修正
     reason: 要望に含まれない（同じ点検で起票した別の事象）

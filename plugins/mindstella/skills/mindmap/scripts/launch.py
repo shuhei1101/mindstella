@@ -23,6 +23,8 @@ from http import HTTPStatus
 from pathlib import Path
 from typing import Any, TextIO
 
+from ports import MINDSTELLA_DEFAULT_PORT
+
 # `claude plugin list --json` の要素の `id` で引く値
 PLUGIN_ID = "mindstella@mindstella"
 
@@ -35,9 +37,6 @@ _INSTALL_GUIDE = (
     "インストールするには: claude plugin marketplace add shuhei1101/mindstella"
     " && claude plugin install mindstella@mindstella"
 )
-
-# MINDSTELLA_PORT が無いときのポート
-DEFAULT_PORT = 8784
 
 # MindStella のセッションの準備を待つ上限（常駐サーバーの既定）に追加する秒数
 _REQUEST_MARGIN_SEC = 10.0
@@ -111,7 +110,7 @@ def run_start(
         "--plugin-dir", action="append", default=[], help="追加のプラグインのフォルダ（何度でも）"
     )
     args = parser.parse_args(argv)
-    port = int(environ.get("MINDSTELLA_PORT") or DEFAULT_PORT)
+    port = int(environ.get("MINDSTELLA_PORT") or MINDSTELLA_DEFAULT_PORT)
     timeout = READY_TIMEOUT_SEC + _REQUEST_MARGIN_SEC
 
     try:
@@ -160,7 +159,7 @@ def run_server_status(
     environ: Mapping[str, str], stdout: TextIO, *, request: Request = api_request
 ) -> int:
     """常駐サーバーの状態（ポート・バージョン・プラグインのフォルダ・配信）を出す。待ち受けていなければ 1。"""
-    port = int(environ.get("MINDSTELLA_PORT") or DEFAULT_PORT)
+    port = int(environ.get("MINDSTELLA_PORT") or MINDSTELLA_DEFAULT_PORT)
     try:
         status, body = request(port, "GET", _STATUS_PATH, None, _STATUS_TIMEOUT_SEC)
     except OSError as error:

@@ -4,7 +4,8 @@ import type * as JsDiffModule from "diff";
 import { embeddedHtmlRanges } from "@/shared/core/body-links";
 import { formatJst } from "@/shared/core/format";
 import { getLibrary } from "@/shared/adapters/libraries";
-import { compareIds, kindOfId, type BodyDiffHunk, type Changes, type HistoryEntry, type Item, type Kind, type RemovedItem } from "@/shared/core/records";
+import { kindOfId, type Kind } from "@/shared/core/kinds";
+import { compareIds, type BodyDiffHunk, type Changes, type HistoryEntry, type Item, type RemovedItem } from "@/shared/core/records";
 
 /** 読み込んだ jsdiff */
 export type JsDiff = Pick<typeof JsDiffModule, "diffLines" | "diffWords" | "diffArrays">;
@@ -96,17 +97,6 @@ export const COLORED_DIAGRAM_TYPES: readonly string[] = [
   "stateDiagram-v2",
 ];
 
-/** 削除した項目の種類（`RemovedItem.kind`）から、その項目を出す画面の種類を引く */
-const REMOVED_KIND_TAB: Record<RemovedItem["kind"], Kind> = {
-  decision: "decisions",
-  task: "tasks",
-  research: "research",
-  doc: "docs",
-  term: "terms",
-  note: "notes",
-  log: "logs",
-};
-
 /** 「今回の差分」の名前 */
 const TURN_NAME = "今回の差分";
 
@@ -151,7 +141,7 @@ const buildPoint = ({
 export const removedOf = ({ point, kind }: { point: DiffPoint | null; kind: Kind }): RemovedItem[] => {
   if (point === null) return [];
   return [...point.removed.values()]
-    .filter((item) => REMOVED_KIND_TAB[item.kind] === kind)
+    .filter((item) => item.kind === kind)
     .sort((a, b) => compareIds(a.id, b.id));
 };
 

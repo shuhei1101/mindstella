@@ -23,7 +23,7 @@ const meta = {
   title: "Shared/CardSort",
   component: CardSort,
   render: (args) => <SortStage {...args} />,
-  args: { value: INITIAL_CARD_SORT.other, onChange: fn() },
+  args: { value: INITIAL_CARD_SORT.decisions, onChange: fn() },
 } satisfies Meta<typeof CardSort>;
 
 export default meta;

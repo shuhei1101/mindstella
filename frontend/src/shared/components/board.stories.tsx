@@ -16,7 +16,7 @@ const task: Item = {
   id: "T-1",
   title: "絞り込みの条件をタブの保存領域に残す",
   status: "未着手",
-  kind: "作業",
+  task_type: "作業",
   tags: [{ name: "画面", main: true }, { name: "保存" }, { name: "絞り込み" }],
   created: "2026-11-21T00:00:00+00:00",
   updated: "2026-11-21T00:00:00+00:00",

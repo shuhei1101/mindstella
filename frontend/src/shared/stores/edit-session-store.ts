@@ -2,7 +2,7 @@
 import { create } from "zustand";
 
 import type { BlockedEdit } from "@/shared/core/edits";
-import type { Kind } from "@/shared/core/records";
+import type { Kind } from "@/shared/core/kinds";
 
 /** 開いている追加の入力。`target` はタイトルを溜めるまで null */
 type AddSession = { kind: Kind; target: string | null };

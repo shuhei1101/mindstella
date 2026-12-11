@@ -3,7 +3,8 @@ import { addedCards, Board, boardColumns, ItemCard } from "@/shared/components/b
 import { commonColumns, IdLinks } from "@/shared/components/list-columns";
 import { ListScreen } from "@/shared/components/list-screen";
 import type { TableColumn } from "@/shared/components/table";
-import { DECISION_STATUSES, type Item, type RecordIndex, refsOf, titleOf } from "@/shared/core/records";
+import { statusesOf } from "@/shared/core/kinds";
+import { type Item, type RecordIndex, refsOf, titleOf } from "@/shared/core/records";
 
 const VIEWS = [
   { key: "board", label: "ボード" },
@@ -15,7 +16,7 @@ const decisionColumns = (index: RecordIndex, onOpen: (id: string) => void): Tabl
   return [
     common.id,
     common.title(),
-    common.status(DECISION_STATUSES),
+    common.status(statusesOf("decisions")),
     common.text("weight", "影響度", { filterable: true, order: ["大", "中", "小"] }),
     { key: "ready", label: "着手可否", filterable: true, order: ["着手可能", "前提待ち", "なし"], get: (row) => (row["status"] !== "未決定" ? "なし" : index.readyIds.has(row.id) ? "着手可能" : "前提待ち") },
     { key: "depends_on", label: "前提", get: (row) => refsOf(row as unknown as Item, "depends_on"), cell: (row) => <IdLinks ids={refsOf(row as unknown as Item, "depends_on")} titleOf={(id) => titleOf(index, id)} onOpen={onOpen} /> },
@@ -38,10 +39,10 @@ export const DecisionsScreen = ({ drawerOpen, onCloseDrawer }: DecisionsScreenPr
       content={({ index, lookup, shown, filters, marks, comments, chosen, edit, onOpen, onOpenAdded, selectedId, onSelectTag, scrollRef, sort, favorites, onToggleFavorite, favoritesDisabled }) => (
         <Board
         scrollRef={scrollRef}
-          columns={boardColumns({ items: shown, statuses: DECISION_STATUSES, statusFilter: filters["status"] ?? [] })}
+          columns={boardColumns({ items: shown, statuses: statusesOf("decisions"), statusFilter: filters["status"] ?? [] })}
           sort={sort}
           emptyText="検討事項はありません。"
-          added={addedCards(edit, DECISION_STATUSES)}
+          added={addedCards(edit, statusesOf("decisions"))}
           selectedId={selectedId}
           onOpen={onOpen}
           onOpenAdded={onOpenAdded}

@@ -1,7 +1,7 @@
 // 表示する種類（端末の上書き、無ければワークスペースの既定、それも無ければ全ての種類）
 import { useQuery } from "@tanstack/react-query";
 
-import { KIND_KEYS, type Kind } from "@/shared/core/records";
+import { KIND_KEYS, type Kind } from "@/shared/core/kinds";
 import { recordsQuery } from "@/shared/hooks/preview-queries";
 import { usePrefs } from "@/shared/stores/prefs-store";
 

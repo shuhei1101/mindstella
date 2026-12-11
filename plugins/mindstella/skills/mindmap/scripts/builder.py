@@ -672,7 +672,7 @@ def plan_embedded_files(workspace: Workspace, *, out: Path) -> _EmbeddedPlan:
     replacements: dict[str, str] = {}
     copies: dict[str, Path] = {}
     missing: list[tuple[str, str]] = []
-    for item in workspace.items["doc"]:
+    for item in workspace.items["docs"]:
         body = item.get("body")
         # Markdown の本文だけを対象にする（HTML の本文は置き換えない）
         if not isinstance(body, str) or not body.endswith(".md"):

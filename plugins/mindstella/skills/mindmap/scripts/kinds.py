@@ -2,13 +2,33 @@
 
 from __future__ import annotations
 
+import json
 import posixpath
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from types import MappingProxyType
+from typing import Literal, get_args
 
-type Kind = Literal["decision", "task", "research", "doc", "term", "note", "log"]
+type Kind = Literal["decisions", "tasks", "research", "docs", "terms", "notes", "logs"]
+
+type StatusRole = Literal[
+    "initial",
+    "settled",
+    "adopted",
+    "undecided",
+    "needs_review",
+    "choosable",
+    "options_optional",
+    "default_filter",
+    "open",
+    "in_progress",
+    "in_review",
+]
+
+# 種類の性質の原本の JSON（画面も同じファイルを import する）
+KINDS_FILE = Path(__file__).resolve().parent.parent / "kinds.json"
 
 # ワークスペースの直下に配置する、設定・YAML・バージョン・ロックなど、本文と埋め込むファイルのほかの記録をまとめるフォルダ名
 RECORD_DIR = ".mindstella"
@@ -36,8 +56,18 @@ ID_PATTERN = re.compile(r"^([A-Z])-([1-9][0-9]*)$")
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class StatusSpec:
+    """種類が持つ状態 1 つの名前と役割。"""
+
+    # 状態の名前（ワークスペースの YAML の `status` の値）
+    name: str
+    # その状態が受け持つ役割。役割を持たない状態は空
+    roles: frozenset[StatusRole]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class KindSpec:
-    """1 種類のファイル・ID の頭の文字・スキーマ・状態の有無（本文はどの種類も持てる）。"""
+    """1 種類のファイル・ID の頭の文字・スキーマ・名前・状態の一覧などの性質（本文はどの種類も持てる）。"""
 
     kind: Kind
     # ワークスペースの中の YAML のファイル名
@@ -46,62 +76,72 @@ class KindSpec:
     prefix: str
     # `schemas/` のスキーマのファイル名
     schema: str
-    # 決着とみなす状態。状態を持たない種類は空
-    settled_statuses: frozenset[str]
+    # 画面と配信の設定の `documents[].title` に出す種類の名前
+    label: str
+    # 配信の設定の `documents[]` の行が `lead` を持つか
+    has_lead: bool
+    # 項目が `withdrawn`（取り下げ）と取り下げた理由の `reason` を持つか
+    withdrawable: bool
+    # `related` の種類（`see_also` を除く）→ 指してよい種類。並びは画面の関係の入力に並べる順
+    relations: Mapping[str, tuple[Kind, ...]]
+    # 状態の並び（画面で状態を並べる順）。状態を持たない種類は空
+    statuses: tuple[StatusSpec, ...]
 
 
-# 種類 → 種類の定義。並びは D・T・R・A・G・N・L の順で、一覧を出す並びにも使用する
-KINDS: dict[Kind, KindSpec] = {
-    "decision": KindSpec(
-        kind="decision",
-        file="decisions.yaml",
-        prefix="D",
-        schema="decisions.schema.json",
-        settled_statuses=frozenset({"決定済み", "対象外", "取り下げ"}),
-    ),
-    "task": KindSpec(
-        kind="task",
-        file="tasks.yaml",
-        prefix="T",
-        schema="tasks.schema.json",
-        settled_statuses=frozenset({"完了", "中止"}),
-    ),
-    "research": KindSpec(
-        kind="research",
-        file="research.yaml",
-        prefix="R",
-        schema="research.schema.json",
-        settled_statuses=frozenset(),
-    ),
-    "doc": KindSpec(
-        kind="doc",
-        file="docs.yaml",
-        prefix="A",
-        schema="docs.schema.json",
-        settled_statuses=frozenset(),
-    ),
-    "term": KindSpec(
-        kind="term",
-        file="terms.yaml",
-        prefix="G",
-        schema="terms.schema.json",
-        settled_statuses=frozenset(),
-    ),
-    "note": KindSpec(
-        kind="note",
-        file="notes.yaml",
-        prefix="N",
-        schema="notes.schema.json",
-        settled_statuses=frozenset(),
-    ),
-    "log": KindSpec(
-        kind="log",
-        file="logs.yaml",
-        prefix="L",
-        schema="logs.schema.json",
-        settled_statuses=frozenset(),
-    ),
-}
+def _load_kinds(path: Path) -> dict[Kind, KindSpec]:
+    """種類の定義の JSON から `KINDS` を作る。型と一致しなければ ValueError を送出する。"""
+    rows = json.loads(path.read_text(encoding="utf-8"))["kinds"]
+    kinds = get_args(Kind.__value__)
+    roles = frozenset(get_args(StatusRole.__value__))
+    # 種類の並びが型と同じか
+    order = tuple(row["kind"] for row in rows)
+    if order != kinds:
+        raise ValueError(f"種類の定義が型と一致しません: {path}: {list(order)}")
+    specs: dict[Kind, KindSpec] = {}
+    for row in rows:
+        # 状態の役割と関連の指す種類が型にあるか
+        unknown_roles = {role for status in row["statuses"] for role in status["roles"]} - roles
+        unknown_kinds = {kind for targets in row["relations"].values() for kind in targets} - set(
+            kinds
+        )
+        if unknown_roles or unknown_kinds:
+            raise ValueError(
+                f"種類の定義が型と一致しません: {path}: {sorted(unknown_roles | unknown_kinds)}"
+            )
+        specs[row["kind"]] = KindSpec(
+            kind=row["kind"],
+            file=row["file"],
+            prefix=row["prefix"],
+            schema=row["schema"],
+            label=row["label"],
+            has_lead=row["has_lead"],
+            withdrawable=row["withdrawable"],
+            relations=MappingProxyType(
+                {key: tuple(value) for key, value in row["relations"].items()}
+            ),
+            statuses=tuple(
+                StatusSpec(name=status["name"], roles=frozenset(status["roles"]))
+                for status in row["statuses"]
+            ),
+        )
+    return specs
+
+
+# 種類 → 種類の定義。並びは `KINDS_FILE` の並び（D・T・R・A・G・N・L）で、一覧を出す並びにも使用する
+KINDS: dict[Kind, KindSpec] = _load_kinds(KINDS_FILE)
+
+
+def statuses_with(kind: Kind, role: StatusRole) -> frozenset[str]:
+    """種類の状態のうち、役割を持つ状態の名前を返却する。"""
+    return frozenset(status.name for status in KINDS[kind].statuses if role in status.roles)
+
+
+def status_with(kind: Kind, role: StatusRole) -> str:
+    """種類の状態のうち、役割を持つただ 1 つの状態の名前を返却する。1 つでなければ ValueError を送出する。"""
+    statuses = statuses_with(kind, role)
+    if len(statuses) != 1:
+        raise ValueError(f"{kind} で {role} を持つ状態が 1 つではありません")
+    return next(iter(statuses))
 
 
 def kind_of_id(item_id: str) -> Kind | None:

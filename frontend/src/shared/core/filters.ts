@@ -1,5 +1,6 @@
 // 画面ごとの絞り込みの条件の計算
 import { toText } from "@/shared/core/format";
+import { KIND_KEYS, statusesWith } from "@/shared/core/kinds";
 import type { PreviewTab } from "@/shared/core/preview-search";
 
 /** 列の `key` → 選んだ値の配列。`~{列}` は文字の条件 */
@@ -16,9 +17,6 @@ export const TEXT_FILTER_PREFIX = "~";
 
 /** 条件から 1 つのキーを除く */
 export const withoutKey = (filters: Filters, key: string): Filters => Object.fromEntries(Object.entries(filters).filter(([name]) => name !== key));
-
-/** 検討事項の既定の状態の条件 */
-const DECISION_DEFAULT_STATUSES = ["要見直し", "未決定", "未整理", "保留"];
 
 const toStrings = (value: unknown): string[] => {
   if (Array.isArray(value)) return value.map(String);
@@ -40,7 +38,11 @@ export const matchesFilters = (row: Record<string, unknown>, filters: Filters, t
   });
 
 /** 画面の既定の条件を返却する */
-export const defaultFilters = (tab: PreviewTab): Filters => (tab === "decisions" ? { status: DECISION_DEFAULT_STATUSES } : {});
+export const defaultFilters = (tab: PreviewTab): Filters => {
+  const kind = KIND_KEYS.find((each) => each === tab);
+  const statuses = kind === undefined ? [] : statusesWith({ kind, role: "default_filter" });
+  return statuses.length === 0 ? {} : { status: [...statuses] };
+};
 
 /** search の `f` の値を条件にする */
 export const filtersFromSearch = (f: Record<string, string>): Filters =>

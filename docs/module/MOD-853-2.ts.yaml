@@ -156,6 +156,39 @@ enums:
       - value: in_review
         title: 確認中
         description: 概要の確認中の一覧の状態
+  - name: FormInput
+    title: 詳細の編集の入力
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 項目を編集する
+    summary: '`KIND_FORMS` の `edit[].input`。『detail-editor』が入力の部品を選ぶ'
+    values:
+      - value: text
+        title: 1 行の文字
+        description: 1 行の入力
+      - value: textarea
+        title: 複数行の文字
+        description: 複数行の入力
+      - value: select
+        title: 選択
+        description: 状態・タスクの種類の選択肢
+      - value: tags
+        title: タグ
+        description: タグのチップの入力
+      - value: refs
+        title: 単語の並び
+        description: 別名のチップの入力
+      - value: relations
+        title: 関係
+        description: 関連の種類ごとのチップの入力
+      - value: check
+        title: チェック
+        description: 取り下げのチェックボックス
+      - value: body
+        title: 本文
+        description: 本文の複数行の入力
+      - value: options
+        title: 案
+        description: 検討事項の案の入力
 constants:
   - name: KIND_SPECS
     title: 種類の定義
@@ -177,6 +210,11 @@ constants:
     container: frontend/src/shared/core/kinds.ts
     usecase: 項目を編集する
     summary: '`task_type` の選択肢（`作業`・`調査`・`検証`）。今の『detail-editor』の `TASK_KINDS` を移す。値は `schemas/tasks.schema.json` の `task_type` の enum と同じで、単体テストで一致を確認する'
+  - name: KIND_VALUES
+    title: 種類の値
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: 種類の値の `as const` の並び。`Kind` を導き、Zod のスキーマの `kind`・`relations` の値と `loadKinds` の並びの確認に使用する
 functions:
   - name: loadKinds
     title: 種類の定義の確認

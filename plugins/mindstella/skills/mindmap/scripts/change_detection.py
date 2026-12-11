@@ -54,7 +54,8 @@ from kinds import (
     records_root,
     workspace_path,
 )
-from project_index import DEFAULT_PORT, ProjectIndexError, list_terms, write_docs
+from ports import PROJECT_INDEX_DEFAULT_PORT
+from project_index import ProjectIndexError, list_terms, write_docs
 from state import read_session, workspace_dir
 from store import (
     CHANGES_FILE,
@@ -163,7 +164,7 @@ class ChangeDetector:
         targets: InputTargets,
         *,
         on_changed: Callable[[], None] | None = None,
-        project_index_port: int = DEFAULT_PORT,
+        project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
     ) -> None:
         """ワークスペース・状態のフォルダ・ツールと共有する書き換えの鍵・入力の宛先と、書き換えを見つけたときに呼ぶ関数を受け取る。"""
         self._root = root.resolve()
@@ -292,7 +293,7 @@ class ChangeDetector:
         """next_id と同じ採番で、用語集の ID を count 個振る。"""
         changes = load_changes(self._root)
         taken = [removed["id"] for removed in removed_items(changes)]
-        return reserve_ids(self._root, "term", [record.item for record in terms], taken, count=count)
+        return reserve_ids(self._root, "terms", [record.item for record in terms], taken, count=count)
 
     def accept_own_write(self, written: dict[str, str | None]) -> None:
         """常駐サーバーが書き込んだファイルの分だけ、前回の中身を書き込んだ中身で置き換える（None は削除したファイル）。"""

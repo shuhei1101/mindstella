@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 
 import { SettingsConfirm } from "@/features/settings/display-settings/components/settings-confirm";
-import { KIND_KEYS } from "@/shared/core/records";
+import { KIND_KEYS } from "@/shared/core/kinds";
 
 const from = { visibleKinds: [...KIND_KEYS] };
 const to = { visibleKinds: KIND_KEYS.filter((kind) => kind !== "notes") };

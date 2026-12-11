@@ -5,12 +5,13 @@ import { DetailEditor, type EditChange } from "@/features/detail/detail-panel/co
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 import { NEW_ID_PREFIX, type PendingEdit } from "@/shared/core/edits";
-import { KIND_LABEL, tagNames, type Item, type Kind, type Option, type RecordIndex } from "@/shared/core/records";
+import { KIND_SPECS, statusWith, TASK_TYPES, type Kind } from "@/shared/core/kinds";
+import { tagNames, type Item, type Option, type RecordIndex } from "@/shared/core/records";
 import { useAddEdit } from "@/shared/hooks/use-edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 
 /** 案を採用したときの検討事項の状態 */
-const ADOPTED_DECISION_STATUS = "決定済み";
+const ADOPTED_DECISION_STATUS = statusWith({ kind: "decisions", role: "adopted" });
 
 /** 今日の日付（JST の YYYY-MM-DD） */
 const todayJst = (): string => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" }).format(new Date());
@@ -18,10 +19,10 @@ const todayJst = (): string => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asi
 /** 追加する項目の最初の値（スキーマで必須のキーを、保存で弾かれない値で埋める） */
 const addDefaults = (kind: Kind, today: string): Record<string, unknown> => {
   const defaults: Record<Kind, Record<string, unknown>> = {
-    decisions: { status: "未整理" },
-    tasks: { status: "未着手", kind: "作業" },
+    decisions: { status: statusWith({ kind: "decisions", role: "initial" }) },
+    tasks: { status: statusWith({ kind: "tasks", role: "initial" }), task_type: TASK_TYPES[0] },
     research: { question: "" },
-    docs: { status: "下書き", kind: "文書", body: "" },
+    docs: { status: statusWith({ kind: "docs", role: "initial" }), doc_type: "文書", body: "" },
     terms: { meaning: "" },
     notes: { content: "" },
     logs: { date: today },
@@ -88,9 +89,9 @@ export const ItemAddPanel = ({ kind, target, index, edits }: ItemAddPanelProps) 
   };
   const item = { id: target ?? NEW_ID_PREFIX, title: "", ...value } as Item;
   return (
-    <aside aria-label={`${KIND_LABEL[kind]}を追加`} className="relative flex min-h-0 w-160 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full">
+    <aside aria-label={`${KIND_SPECS[kind].label}を追加`} className="relative flex min-h-0 w-160 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full">
       <div className="flex items-center gap-1 border-b border-border-soft p-2">
-        <h2 className="m-0 flex-1 text-h2 font-semibold">{`${KIND_LABEL[kind]}を追加`}</h2>
+        <h2 className="m-0 flex-1 text-h2 font-semibold">{`${KIND_SPECS[kind].label}を追加`}</h2>
         <Button variant="ghost" size="icon" aria-label="追加の入力を閉じる" onClick={closeAdd}>
           <Icon name="x" />
         </Button>

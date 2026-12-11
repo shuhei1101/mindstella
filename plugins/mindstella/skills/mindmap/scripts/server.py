@@ -55,6 +55,8 @@ from serve import (
     SessionAccess,
     load_external_access,
 )
+from kinds import KINDS
+from ports import MINDSTELLA_DEFAULT_PORT, PROJECT_INDEX_DEFAULT_PORT
 from store import LEGACY_HINT, read_kind_items, require_workspace, workspace_lock
 from transcriber_registry import InvalidTranscriberError, load_transcriber
 from versions import PLUGIN_VERSION_FILE, read_plugin_version
@@ -115,9 +117,6 @@ INSTRUCTIONS = (
     "そのワークスペースの MindStella のセッションだけが呼べる。"
     "記録の進め方は、project-index の配信元 mindstella-agent-flows のエージェントフローに従う。"
 )
-
-# `MINDSTELLA_PORT` が無いか空のときに待ち受けるポート（`ensure_server.py` の同じ名前の定数と合わせる）
-DEFAULT_PORT = 8784
 
 # 待ち受けのポートを読み込む環境変数の名前
 PORT_ENV = "MINDSTELLA_PORT"
@@ -257,7 +256,7 @@ def main(
         ),
         state_root=state_root,
         public_url=home.public_url,
-        project_index_port=int(source.get(_PI_PORT_ENV) or project_index.DEFAULT_PORT),
+        project_index_port=int(source.get(_PI_PORT_ENV) or PROJECT_INDEX_DEFAULT_PORT),
         # 画面の状態のバーからの状態の取得・再起動・開き直し（公開 URL で開いた画面からも呼ぶ）
         sessions=SessionAccess(
             status=lambda workspace_id: sessions.screen_session_status(workspace_id, context),
@@ -270,7 +269,7 @@ def main(
     started_at = datetime.now(UTC).isoformat(timespec="seconds")
     plugin_root = PLUGIN_VERSION_FILE.parent
     version = str(read_plugin_version())
-    pi_port = int(source.get(_PI_PORT_ENV) or project_index.DEFAULT_PORT)
+    pi_port = int(source.get(_PI_PORT_ENV) or PROJECT_INDEX_DEFAULT_PORT)
     context = ServerContext(
         port=port,
         pi_port=pi_port,
@@ -377,7 +376,7 @@ def read_port(environ: Mapping[str, str]) -> int:
     """`MINDSTELLA_PORT` を読み込み、待ち受けのポートにする（無いか空なら既定のポート）。"""
     value = environ.get(PORT_ENV) or ""
     if not value:
-        return DEFAULT_PORT
+        return MINDSTELLA_DEFAULT_PORT
     try:
         port = int(value)
     except ValueError:
@@ -499,7 +498,7 @@ def build_server(
         workspace: _WorkspaceArg,
         kind: Annotated[
             str,
-            Field(description="足す項目の種類（decision・task・research・doc・term・note・log）"),
+            Field(description=f"足す項目の種類（{'・'.join(KINDS)}）"),
         ],
         count: Annotated[int, Field(description="続けて取る ID の数（1〜50）")] = 1,
         session: _SessionArg = None,
@@ -632,7 +631,7 @@ def build_server(
 
         def run() -> dict[str, Any]:
             # 削除する前に外部の文書の指定を控え、削除した後にその取得の結果を捨てる
-            item = next((row for row in read_kind_items(root, "doc") if row.get("id") == id), None)
+            item = next((row for row in read_kind_items(root, "docs") if row.get("id") == id), None)
             ref = None if item is None else external_docs.ExternalRef.of(item)
             payload = external_docs.unregister_external_doc(root, item_id=id)
             if ref is not None:

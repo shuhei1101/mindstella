@@ -17,6 +17,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, TextIO
 
 from inject_session import find_claude_process
+from ports import MINDSTELLA_DEFAULT_PORT
 
 # 常駐サーバーへ 1 回送る上限の秒数
 POST_TIMEOUT_SEC = 2.0
@@ -35,9 +36,6 @@ EVENTS = {
     "stop": "stop",
     "stop-failure": "stop_failure",
 }
-
-# MINDSTELLA_PORT が無いときのポート
-_DEFAULT_PORT = 8784
 
 # フックの入力から本文へコピーするキー
 _FORWARDED_KEYS = ("source", "reason", "error")
@@ -241,7 +239,7 @@ def balancer_account_from(environ: Mapping[str, str]) -> str | None:
 def _read_port(environ: Mapping[str, str]) -> int:
     """送信先のポートを返却する。"""
     value = environ.get("MINDSTELLA_PORT")
-    return int(value) if value else _DEFAULT_PORT
+    return int(value) if value else MINDSTELLA_DEFAULT_PORT
 
 
 if __name__ == "__main__":
