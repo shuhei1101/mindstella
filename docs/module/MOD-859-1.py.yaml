@@ -1,0 +1,556 @@
+title: サーバー / 項目の書き換えの組み立て / staging.py
+lead: 項目の追加・更新と検討事項の案の書き換えを、書き込む前にメモリの上の並びへ適用し、変更履歴と連番とまとまりを更新する。ツールの処理・保存待ちの編集・コメントが共有し、ファイルへは書き込まない。
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/scripts/
+    staging.py  書き込む前の項目の追加・更新・案の書き換えと、変更履歴の積み上げ
+  ```
+data_models:
+  - name: Staged
+    title: 当てた書き換え
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    role: DTO
+    summary: 書き込む前にメモリの上で当てた、種類ごとの項目・本文・まとまり
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。`stage_add`・`stage_update` が新しいものを返し、`run_edit_option` と『保存待ちの編集』の `save_edits` が最後に `BatchChange` にして書く。'
+    properties:
+      - name: workspace
+        type: Workspace
+        description: 読んだワークスペース（書き込みの前の中身。`save_batch` に渡す）
+      - name: items
+        type: dict[Kind, list[Item]]
+        description: 当てた後の種類ごとの項目の並び（書き換えた種類だけでなく全て）
+      - name: touched
+        type: frozenset[Kind]
+        description: 書き換えた種類
+      - name: bodies
+        type: dict[str, BodyWrite]
+        description: 書く本文（ファイル名 → 本文。同じ項目を二度修正すると後の本文で置き換える）
+      - name: history
+        type: dict[str, ItemHistory]
+        description: 当てた後の `history.yaml` の行（項目の ID → 行。『変更履歴』の `ItemHistory`）
+      - name: changes
+        type: Changes
+        description: 当てた後のまとまりの記録
+      - name: removed_bodies
+        type: list[str]
+        description: 書き込んだ後に削除する `docs/` の本文のファイル名（形式を替えた資料の前の形式の本文）。`save_batch` の `BatchChange.removed_bodies` に渡す
+        default: '[]'
+constants:
+  - name: RESERVED_KEYS
+    title: スクリプトが付けるキー
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    summary: '`item` で渡させないキー（`body` 以外は `history.yaml` に持つキー）'
+    value: ("id", "created", "updated", "updated_by", "body", "history", "history_dropped_seq", "seq", "added_seq")
+  - name: BODY_INPUT_KEY
+    title: 本文を渡すキー
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    summary: '`item` で本文の Markdown を渡すキー（YAML には残さない）'
+    value: '"body_markdown"'
+  - name: OPTION_KEYS
+    title: 案で渡せるキー
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 検討事項の案の編集
+    summary: '`edit_option` の `option` に渡せるキー'
+    value: ("content", "pros", "cons", "note", "reason", "recommended")
+  - name: REF_KEYS
+    title: 参照のキー
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    summary: 保存待ちの編集の仮の ID（`new-{連番}`）を、振った ID に置き換える参照の場所（`related` は各要素の `to`）
+    value: ("related", "sources")
+  - name: HTML_BODY_INPUT_KEY
+    title: HTML の本文を渡すキー
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    summary: '`item` で資料の HTML の本文を渡すキー（YAML には残さない）'
+    value: '"body_html"'
+    status: implemented
+    introduced:
+      pr: 214
+  - name: USER_CHOICE_KEY
+    title: 利用者の選択のキー
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 採用する案の切り替え
+    summary: 検討事項の利用者の選択を持つキー
+    value: '"user_choice"'
+functions:
+  - name: validate_input_keys
+    title: 渡せないキーの確認
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: ツールが付けるキーを弾く
+    args:
+      - name: kind
+        type: Kind
+        required: true
+        passing: positional
+        description: 種類
+      - name: data
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: ツールの `item`
+      - name: index
+        type: int
+        required: true
+        passing: keyword
+        description: エラーの行の `items[{番号}]` に使う、その種類の並びの中の位置（追加するときは末尾の位置、修正するときはその項目の位置）
+    process: |-
+      1. `RESERVED_KEYS` のキーがあれば `SchemaMismatchError`（`item: {キー}: ツールが付けるキーです`）を送出する（`body_markdown` はどの種類も渡せる）
+      2. `HTML_BODY_INPUT_KEY` がある場合
+         - `kind` が `doc` でなければ `SchemaMismatchError`（`{種類のファイル名}: items[{番号}].body_html: 資料だけが HTML の本文を持てる`）を送出する
+         - `BODY_INPUT_KEY` もあれば `SchemaMismatchError`（`{種類のファイル名}: items[{番号}].body_html: body_markdown と body_html は一緒に渡せない`）を送出する
+    exceptions:
+      - name: SchemaMismatchError
+        condition: '`RESERVED_KEYS`（`id`・`created`・`updated`・`updated_by`・`body` など）のどれかを持つ'
+    unit_tests:
+      - name: test_validate_input_keys
+        case: 正常
+        summary: 渡せるキーだけなら何もしない
+        condition: '`parametrize`: `decision` に `{"title": "t", "body_markdown": "b"}` / `task` に `{"title": "t", "body_markdown": "b"}` / `note` に `{"content": "c", "body_markdown": "b"}`'
+        mock: なし
+        expected: 例外を送出しない
+      - name: test_validate_input_keys_when_reserved
+        case: 異常
+        summary: スクリプトが付けるキーを弾く
+        condition: '`parametrize`: `id` / `created` / `updated` / `updated_by` / `body` / `history` / `history_dropped_seq`'
+        mock: なし
+        expected: '`SchemaMismatchError`（`lines` にそのキー）'
+        exception: スクリプトが付けるキーを持つ
+      - name: test_validate_input_keys_when_html_body
+        case: 異常
+        summary: 資料以外の `body_html` と、本文の両方の指定を弾く
+        condition: '`parametrize`: `task` に `{"title": "t", "body_html": "<p>a</p>"}`（`index` 0） / `doc` に `{"title": "t", "body_markdown": "a", "body_html": "<p>a</p>"}`（`index` 2）'
+        expected: 'どちらも `SchemaMismatchError`。行が順に `tasks.yaml: items[0].body_html: 資料だけが HTML の本文を持てる` / `docs.yaml: items[2].body_html: body_markdown と body_html は一緒に渡せない`。`doc` に `body_html` だけを渡すと何も送信しない'
+        mock: なし
+  - name: merge_changes
+    title: 変更の当てはめ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 渡したキーを値ごと置き換え、`null` のキーを削除した新しい項目を返す
+    args:
+      - name: item
+        type: Item
+        required: true
+        passing: positional
+        description: 元の項目（書き換えない）
+      - name: changes
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: 置き換えるキーと値（`body_markdown` を除いたもの）
+    returns:
+      type: tuple[Item, list[str]]
+      description: 新しい項目と、値が変わった・消えたキー（渡した順）
+    process: |-
+      1. 元の項目をコピー、渡したキーごとに当てはめる
+         - 値が `None` の場合、キーがあれば削除して変わったキーに加える
+         - それ以外で元の値と違う場合、置き換えて変わったキーに加える（新しいキーは末尾に追加する）
+      2. 当てはめた辞書を項目にして返却する（『読み込みと書き込みと検証』の `as_item`）
+    unit_tests:
+      - name: test_merge_changes
+        case: 正常
+        summary: 置き換え・削除する・同じ値を見分ける
+        condition: '元 `{"id": "D-1", "status": "未決定", "reason": "r", "lead": "l"}` に `{"status": "決定済み", "reason": null, "lead": "l", "answer": "a"}`'
+        mock: なし
+        expected: '`{"id": "D-1", "status": "決定済み", "lead": "l", "answer": "a"}` と `[status, reason, answer]`。元の項目は変わらない'
+  - name: stack_changes
+    title: 変更履歴を積む
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 1 項目の前後から変更履歴の 1 回分を作って履歴の行に積み、連番を振った行とまとまりの記録を返す
+    args:
+      - name: workspace
+        type: Workspace
+        required: true
+        passing: positional
+        description: 読んだワークスペース（保持する回数を設定から読む）
+      - name: record
+        type: Changes
+        required: true
+        passing: positional
+        description: 今のまとまりの記録
+      - name: row
+        type: ItemHistory
+        required: true
+        passing: keyword
+        description: その項目の `history.yaml` の行
+      - name: before_item
+        type: Item
+        required: true
+        passing: keyword
+        description: 書き換える前の項目
+      - name: after_item
+        type: Item
+        required: true
+        passing: keyword
+        description: 書き換えた後の項目
+      - name: before_body
+        type: str | None
+        required: true
+        passing: keyword
+        description: 書き換える前の本文
+      - name: after_body
+        type: str | None
+        required: true
+        passing: keyword
+        description: 書き換えた後の本文
+      - name: at
+        type: str
+        required: true
+        passing: keyword
+        description: 変更した日時
+      - name: editor
+        type: Writer
+        required: false
+        default: EDITOR
+        passing: keyword
+        description: 編集した人
+    returns:
+      type: tuple[ItemHistory, Changes]
+      description: 変更履歴を積んだ行と、新しいまとまりの記録
+    process: |-
+      1. 前後の項目と本文から変更履歴の 1 回分を作る（『変更履歴』の `make_entry`。`seq` は `last_seq` + 1、`by` は `editor`）
+      2. 変わったものが無い場合、連番を進めずに行のコピーに `stack_history` を当てた行と、渡した記録を返す
+      3. 変わったものがある場合、連番を振り（`advance_seq`）、行の `seq` をその番号にして変更履歴を積む（`history_limit`、`stack_history`。`read_seq` は記録の前回参照した時点）
+         - 保持する回数が 0 より大きい場合、まだまとめていない変更の `changed` に ID を追加する（`note_pending`）
+      4. 積んだ行と新しい記録を返す
+    unit_tests:
+      - name: test_stack_changes
+        case: 正常
+        summary: 変わったキーがあれば連番を振って変更履歴を積む
+        condition: '`last_seq` 3 の記録、保持する回数は既定。前 `{"id": "D-1", "answer": "a"}`・後 `{"id": "D-1", "answer": "b"}` を `editor="user"` で積む'
+        mock: なし
+        expected: 行の `seq` が 4 で `history[0].by` が `user`、記録の `last_seq` が 4 で `pending.changed` に D-1
+      - name: test_stack_changes_when_nothing_changed
+        case: 正常
+        summary: 変わったものが無ければ連番を進めない
+        condition: '`last_seq` 3 の記録に、前後が同じ項目と本文'
+        mock: なし
+        expected: 返した記録が渡した記録と同じで、行の `seq` が渡した行と同じ
+  - name: switch_adopted
+    title: 採用する案の切り替え
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 採用する案の切り替え
+    scope: public
+    summary: 指定した記号の案だけを採用にし、状態を `決定済み` にして利用者の選択（`user_choice`）を削除した新しい項目を返す
+    args:
+      - name: item
+        type: DecisionItem
+        required: true
+        passing: positional
+        description: 検討事項（書き換えない）
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: 採用する案の記号
+    returns:
+      type: tuple[DecisionItem, str | None]
+      description: 新しい項目と、それまで採用していた案の記号（無ければ `None`）
+    process: |-
+      1. `options` にその記号の案が無ければ `OptionNotFoundError`（持っている記号の一覧つき）を送出する
+      2. それまで `adopted` が真だった最初の案の記号を控える
+      3. 指定した案の `adopted` を真、ほかを偽にし、`status` を `決定済み` にして `user_choice` のキーを削除した新しい項目を返す（`answer`・案の `recommended` は変えない。選んだ案と採用した案が違っても削除する）
+    exceptions:
+      - name: OptionNotFoundError
+        condition: 検討事項がその記号の案を持たない（`options` が無いときも含む）
+        message: '案がありません: {key}（持っている案: {記号の一覧}）'
+    unit_tests:
+      - name: test_switch_adopted
+        case: 正常
+        summary: 採用を切り替え、前の記号を返す
+        condition: 案 A（採用）・案 B を持つ項目と `B`
+        mock: なし
+        expected: '案 A `adopted: false`・案 B `adopted: true` の項目と `A`'
+      - name: test_switch_adopted_when_none_adopted
+        case: 正常
+        summary: 採用が無ければ前の記号は None
+        condition: どの案も採用していない項目と `A`
+        mock: なし
+        expected: '案 A だけ `adopted: true` の項目と `None`'
+      - name: test_switch_adopted_when_option_missing
+        case: 異常
+        summary: 無い記号は切り替えない
+        condition: 案 A・B を持つ項目と `Z`
+        mock: なし
+        expected: '`OptionNotFoundError`（メッセージに `Z`・`A`・`B`）'
+        exception: その記号の案を持たない
+      - name: test_switch_adopted_when_undecided
+        case: 正常
+        summary: どの状態からも決定済みにし、推奨のマーカーは残す
+        condition: '`parametrize`: 状態が `未決定` / `要見直し` / `保留` で、案 A・B を持ち B に `recommended: true` を持つ検討事項に `key: B`'
+        mock: なし
+        expected: '`status` が `決定済み`、案 B だけが `adopted` が真で `recommended` が真のまま。渡した項目は変わらない'
+      - name: test_switch_adopted_when_user_choice
+        case: 正常
+        summary: 利用者の選択を持つ検討事項は、選んだ案と採用した案が違っても選択を削除する
+        condition: '`parametrize`: `user_choice` が案 B の検討事項に `B` / `user_choice` が案 A の検討事項に `B`'
+        mock: なし
+        expected: どちらも返した項目が `user_choice` を持たず、案 B だけが採用。渡した項目は `user_choice` を持ったまま
+  - name: stage_add
+    title: 追加を当てる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: ID・日時・連番・本文を付けた 1 項目を、メモリの上の並びに追加する
+    args:
+      - name: staged
+        type: Staged
+        required: true
+        passing: positional
+        description: 今までに当てた書き換え
+      - name: kind
+        type: Kind
+        required: true
+        passing: positional
+        description: '`kind`'
+      - name: item
+        type: Mapping[str, object]
+        required: true
+        passing: positional
+        description: '`item`'
+      - name: now
+        type: Callable[[], str]
+        required: false
+        default: now_utc
+        passing: injected
+        description: 今の日時を返す関数
+      - name: editor
+        type: Literal["ai", "user", "external"]
+        required: false
+        default: EDITOR
+        passing: keyword
+        description: 編集した人（MCP のツールは既定の `ai`、まとめて保存は `user`）
+    returns:
+      type: tuple[Staged, dict[str, object]]
+      description: 新しい `Staged` と、`add` の結果 `{id, file, body}`（`file`・`body` はワークスペースの直下からの相対パス。`workspace_path`）
+    process: |-
+      1. 渡せないキーを確かめる（`validate_input_keys`。`index` はその種類の並びの長さ）。`tags` があれば `compact_tags` で主題でないタグの `main` を除く
+      2. その種類の ID を 1 つ予約から振る（『ID の採番』の `reserve_ids`。`staged.items` と削除した項目の記録（`removed_items`）を渡す）
+      3. 連番を振り（`advance_seq`）、`id` を先頭に置いた項目を作り（`as_item`）、`staged.history` にその ID の行（`created`・`updated`・`updated_by`（`editor`）・`seq`・`added_seq`）を追加する
+         - `body_markdown` がある場合、項目の `body` を `../docs/{ID}.mark.md`（`BODY_REF_PREFIX`）にし、本文の書き込みを追加する（どの種類も）
+         - `body_html` がある場合、項目の `body` を `../docs/{ID}.html` にし、本文の書き込みを追加する（資料だけ）
+      4. まだまとめていない変更の `added` に ID を追加する（`note_pending`）
+      5. 末尾に追加した並びと、`touched` にその種類を追加した `Staged` を返す
+    unit_tests:
+      - name: test_stage_add
+        case: 正常
+        summary: 連番と編集した人を付けて追加する
+        condition: '`last_seq` 3 の記録と D-1 を持つ `Staged` に検討事項を追加する'
+        mock: '`now`'
+        expected: 結果の `id` が D-2。`history` の D-2 の行の `seq`・`added_seq` が 4、`updated_by` が `ai`、項目は `seq`・`updated_by` を持たず、新しい記録の `last_seq` が 4 で `pending.added` に D-2。渡した `Staged` はそのまま
+      - name: test_stage_add_when_note_has_body
+        case: 正常
+        summary: メモにも本文を付ける
+        condition: '空の `Staged` に `note` の `{"title": "t", "content": "c", "body_markdown": "b"}`'
+        mock: '`now`'
+        expected: N-1 の `body` が `../docs/N-1.mark.md` で、`Staged` の本文の書き込みに `../docs/N-1.mark.md` → `b` がある
+      - name: test_stage_add_skips_removed_id
+        case: 正常
+        summary: 削除した ID を振らない
+        condition: N-1 を持ち、記録の `pending.removed` に N-2 を持つ `Staged` にメモを追加する
+        mock: '`now`'
+        expected: 結果の `id` が N-3
+      - name: test_stage_add_when_doc_has_html_body
+        case: 正常
+        summary: 資料の HTML の本文を `{ID}.html` の書き込みにする
+        condition: '空の `Staged` に `doc` の `{"title": "t", "kind": "モック", "status": "下書き", "body_html": "<p>a</p>"}`'
+        expected: 項目の `body` が `../docs/A-1.html` で `body_html` のキーを持たず、`bodies` に `../docs/A-1.html` → `<p>a</p>`、結果の `file` が `.mindstella/docs.yaml`、`body` が `docs/A-1.html`
+        mock: なし
+      - name: test_stage_add_when_user_editor
+        case: 正常
+        summary: 編集した人を渡すと、追加した項目の `updated_by` にその人を書く
+        condition: 'タスク `{"title": "画面を作る", "status": "未着手"}` を `editor="user"` で追加する'
+        mock: '`now`'
+        expected: '`history` の T-1 の行の `updated_by` が `user`'
+      - name: test_stage_add_when_main_false
+        case: 正常
+        summary: main が偽のタグは main を除いて書く
+        condition: '空の `Staged` に検討事項 `{"title": "t", "status": "未決定", "tags": [{"name": "通知", "main": true}, {"name": "画面", "main": false}]}`'
+        mock: '`now`'
+        expected: 'D-1 の `tags` が `[{name: 通知, main: true}, {name: 画面}]`'
+  - name: stage_update
+    title: 更新を当てる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 記録の追加と更新
+    scope: public
+    summary: 1 項目のキーを置き換え、変更履歴と連番を付けて、メモリの上の並びを差し替える
+    args:
+      - name: staged
+        type: Staged
+        required: true
+        passing: positional
+        description: 今までに当てた書き換え
+      - name: item_id
+        type: str
+        required: true
+        passing: positional
+        description: '`id`'
+      - name: item
+        type: dict[str, object]
+        required: true
+        passing: positional
+        description: '`item`'
+      - name: now
+        type: Callable[[], str]
+        required: false
+        default: now_utc
+        passing: injected
+        description: 今の日時を返す関数
+      - name: editor
+        type: Literal["ai", "user", "external"]
+        required: false
+        default: EDITOR
+        passing: keyword
+        description: 編集した人（MCP のツールは既定の `ai`、まとめて保存は `user`）
+    returns:
+      type: tuple[Staged, dict[str, object]]
+      description: 新しい `Staged` と、`update` の結果 `{id, file, changed}`
+    process: |-
+      1. `staged.items` から項目を引き、渡せないキーを確かめる（`validate_input_keys`。`index` はその項目の位置）。渡した `tags` があれば `compact_tags` で主題でないタグの `main` を除く
+      2. 変更を当てはめ（`merge_changes`）、`staged.history` のその ID の行の `updated` を今の日時、`updated_by` を `editor` にする
+         - `body_markdown` がある場合、`body` を `../docs/{ID}.mark.md`（`BODY_REF_PREFIX`）にし、本文の書き込みを作る（どの種類も）
+         - `body_html` がある場合、`body` を `../docs/{ID}.html` にし、本文の書き込みを作る（資料だけ）
+         - 前の `body` があり新しい `body` と名前が違う（形式を替えた）場合、前の名前を `removed_bodies` に追加する（同じ名前が `bodies` にあればそこから外す）。新しい名前が `removed_bodies` にあれば外す
+         - `changed` には、`body` の名前が変わったとき `body` を、本文の中身が変わったとき渡したキー（`body_markdown` か `body_html`）を入れる
+      3. 書き換える前の本文（`staged.bodies` にあればそれ、無ければ `read_body`）と比べて変更履歴の 1 回分を作る（`make_entry`。`seq` は `last_seq` + 1、`by` は `editor`）
+         - 変わったものがある場合、連番を振り（`advance_seq`）、`staged.history` の行の `seq` をその番号にして、行に変更履歴を積む（`history_limit`、`stack_history`。`read_seq` は `load_changes` が入れた前回参照した時点）。保持する回数が 0 より大きければ、まだまとめていない変更の `changed` に ID を追加する（`note_pending`）
+      4. その位置を差し替えた並びと、`touched` にその種類を追加した `Staged` を返す
+    exceptions:
+      - name: ItemNotFoundError
+        condition: '`staged.items` に ID が無い'
+        message: '項目がありません: {item_id}'
+    unit_tests:
+      - name: test_stage_update_when_limit_zero
+        case: 正常
+        summary: 保持する回数が 0 でも連番を進める
+        condition: '`history_limit` 0、`last_seq` 3、D-1 に `{"answer": "a"}`'
+        mock: '`now`'
+        expected: D-1 の `seq` が 4 で `history` を持たず、新しい記録の `last_seq` が 4 で `pending.changed` が空
+      - name: test_stage_update_when_nothing_changed
+        case: 正常
+        summary: 変わったものが無ければ連番を進めない
+        condition: '`answer: a` の D-1 に `{"answer": "a"}`'
+        mock: '`now`'
+        expected: '`changed` が空で、記録の `last_seq` と D-1 の `seq` が呼ぶ前と同じ'
+      - name: test_stage_update_sets_editor
+        case: 正常
+        summary: 編集した人を ai にし、変更履歴の回にも書く
+        condition: '`updated_by: user` の D-1 に `{"answer": "a"}`。保持する回数は既定'
+        mock: '`now`'
+        expected: D-1 の `updated_by` が `ai`、`history[0].by` が `ai` で、`history[0].before` に `updated_by` が無い
+      - name: test_stage_update_when_body_format_changed
+        case: 正常
+        summary: 形式を替えると前の形式の本文を削除する書き込みにし、前の `body` を変更履歴に積む
+        condition: '`body: A-1.mark.md`（本文 `a\nb\n`）の資料 A-1 に `{"body_html": "<p>a</p>\n"}`。保持する回数は既定。続けて同じ `Staged` で `{"body_markdown": "a\n"}`'
+        expected: '1 回目: A-1 の `body` が `A-1.html`、`bodies` に `A-1.html`、`removed_bodies` が `["A-1.mark.md"]`、`changed` が `body`・`body_html`、`history` の先頭の `before.body` が `A-1.mark.md` で `body_diff` を今の本文に当てると `a\nb\n`。2 回目: `body` が `A-1.mark.md`、`removed_bodies` が `["A-1.html"]` で `bodies` に `A-1.html` が無い'
+        mock: なし
+      - name: test_stage_update_when_user_editor
+        case: 正常
+        summary: 編集した人を渡すと、項目と変更履歴の回にその人を書く
+        condition: '`updated_by: ai` の D-1 に `{"answer": "a"}` を `editor="user"` で当てる。保持する回数は既定'
+        mock: '`now`'
+        expected: D-1 の `updated_by` が `user`、`history[0].by` が `user`
+      - name: test_stage_update_when_main_false
+        case: 正常
+        summary: main が偽のタグは main を除いて置き換える
+        condition: '`tags: [{name: 通知, main: true}]` の D-1 に `{"tags": [{"name": "通知", "main": false}]}`'
+        mock: '`now`'
+        expected: 'D-1 の `tags` が `[{name: 通知}]` で、`changed` に `tags`'
+  - name: apply_option_edit
+    title: 案の書き換えを当てる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 検討事項の案の編集
+    scope: public
+    summary: 検討事項の案の並びに、記号で指した 1 つの追加する・修正する・削除するを当てた新しい並びを返す（利用者の選択の片付けは `run_edit_option` が行う）
+    args:
+      - name: item
+        type: DecisionItem
+        required: true
+        passing: positional
+        description: 検討事項
+      - name: action
+        type: Literal['add', 'update', 'remove']
+        required: true
+        passing: positional
+        description: '`action`'
+      - name: key
+        type: str
+        required: true
+        passing: positional
+        description: '`key`'
+      - name: option
+        type: dict[str, object] | None
+        required: true
+        passing: positional
+        description: '`option`'
+    returns:
+      type: list[DecisionOption]
+      description: 書き換えた後の `options`（新しい並び）
+    process: |-
+      1. `add`・`update` で `option` が無いか、`remove` で `option` があるか、`option` が `OPTION_KEYS` に無いキーを持つなら `ArgumentError`（`option`）
+      2. `add` の場合、同じ記号の案があれば `OptionExistsError`。無ければ `{key, **option}` を末尾に追加する
+      3. `update`・`remove` の場合、その記号の案が無ければ `OptionNotFoundError`
+         - `update` はその案に `option` を当てる（値が `None` のキーは削除する）
+         - `remove` はその案が `adopted` なら `AdoptedOptionError`、その案が最後の案で検討事項の状態が `OPTIONS_OPTIONAL_STATUSES` に無ければ `LastOptionError`、そうでなければ抜く
+      4. `add`・`update` で `option` の `recommended` が真の場合、ほかの案の `recommended` のキーを削除する。偽の場合、その案の `recommended` のキーを削除する（マーカーを外した案はキーを持たない）
+      5. 並びの各案を案にして返却する（『読み込みと書き込みと検証』の `as_option`）
+    exceptions:
+      - name: ArgumentError
+        condition: '`option` の渡し方が合わない'
+        message: '引数の誤り: option: {理由}'
+      - name: OptionExistsError
+        condition: '`add` で同じ記号の案がある'
+        message: '{ID} の案 {記号}: 同じ記号の案が既にあります'
+      - name: OptionNotFoundError
+        condition: '`update`・`remove` でその記号の案が無い'
+        message: '{ID} の案 {記号}: その記号の案がありません'
+      - name: AdoptedOptionError
+        condition: '`remove` で採用している案を指した'
+        message: '{ID} の案 {記号}: 採用している案は削除できません。先に adopt で採用をほかの案へ移してください'
+      - name: LastOptionError
+        condition: '`remove` で、案を必須にする状態の検討事項の最後の案を指した'
+        message: '{ID} の案 {記号}: 状態 {状態} の検討事項は案を 1 つ以上持ちます。先に add で別の案を追加してください'
+    unit_tests:
+      - name: test_apply_option_edit
+        case: 正常
+        summary: 追加する・修正する・削除するで指した案だけが変わる
+        condition: '案 A（`pros`・`cons`）・B を持つ検討事項。`parametrize`: `add` C / `update` A に `{"pros": "x", "cons": null}` / `remove` B'
+        mock: なし
+        expected: A・B・C / A の `pros` が x で `cons` が無く B はそのまま / A だけ
+      - name: test_apply_option_edit_when_rejected
+        case: 異常
+        summary: 記号と採用と引数の誤りを拒む
+        condition: '案 A（採用）・B。`parametrize`: `add` B / `update` Z / `remove` A / `update` B に `{"adopted": true}`'
+        mock: なし
+        expected: '`OptionExistsError` / `OptionNotFoundError` / `AdoptedOptionError` / `ArgumentError`'
+      - name: test_apply_option_edit_when_recommended
+        case: 正常
+        summary: 推奨のマーカーを 1 つに付け替え、外した案はキーを持たない
+        condition: '案 A（`recommended: true`）・B を持つ未決定の検討事項。`parametrize`: `update` で B に `recommended: true` / `update` で A に `recommended: false` / `add` で C に `recommended: true`'
+        mock: なし
+        expected: B だけが `recommended` を持つ / どの案も `recommended` を持たない / C だけが `recommended` を持つ。どれも `content` と並びは変わらない
+      - name: test_apply_option_edit_when_last_option
+        case: 異常
+        summary: 案を必須にする状態の最後の案は削除せず、必須でない状態では削除できる
+        condition: '案 A だけを持つ検討事項に `remove`。`parametrize`: 状態が `未決定` / `未整理`'
+        mock: なし
+        expected: '`LastOptionError`（メッセージに ID・`A`・`未決定`） / 空の並び'
+notes:
+  依存の向き: 読み込みと書き込みと検証・変更履歴・ID の採番・タグの表記・記録の型だけに依存する。ツールの処理（`commands.py`）・保存待ちの編集（`edits.py`）・コメント（`comments.py`）がこのモジュールに依存し、このモジュールはそれらを import しない（モジュール構成『[エントリーポイント](id:MOD-489-156)』の補足の「依存の向き」）
+visibility: internal
+id: MOD-859-1

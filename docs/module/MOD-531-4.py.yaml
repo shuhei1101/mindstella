@@ -111,6 +111,12 @@ constants:
     usecase: 外部のアプリから起動する
     summary: '`.claude.json.lock` フォルダを再作成する間隔'
     value: 0.05（claude-balancer の `CLAUDE_JSON_LOCK_RETRY_INTERVAL_SEC` と同じ）
+  - name: RESERVED_MCP_NAMES
+    title: 使えない MCP の名前
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    summary: ユーザー配下のプラグインの MCP と重なる名前
+    value: '{"mindstella", "project-index"}'
 functions:
   - name: new_session_id
     title: MindStella のセッションの ID を振る
@@ -685,7 +691,7 @@ functions:
     process: |-
       1. `source` が `startup`・`resume`・`clear`・`compact` でなければ `ApiError`（400）
       2. `record_event` と同じ引き方で `session` を持つワークスペースの ID を引く。無ければ `ApiError`（404）
-      3. フォルダを引き（`workspaces.find_workspace_row`・`workspace_folder`）、ワークスペースごとの鍵の中でまとめる（『再開の状況』の `summarize_resume`）
+      3. フォルダを引き（`project_index.find_workspace_row`・`workspace_folder`）、ワークスペースごとの鍵の中でまとめる（『再開の状況』の `summarize_resume`）
     exceptions:
       - name: ApiError
         condition: 400（`source` が違う）・404（`session` が状態に無い）
@@ -694,7 +700,7 @@ functions:
         case: 正常
         summary: セッションのワークスペースの状況を返す
         condition: 'S-1 を持つワークスペースで `source: compact`'
-        mock: '`resume.summarize_resume`・`workspaces.find_workspace_row`'
+        mock: '`resume.summarize_resume`・`project_index.find_workspace_row`'
         expected: '`summarize_resume` がそのフォルダと `compact` で呼ばれ、その戻り値を返す'
       - name: test_resume_status_when_unknown
         case: 異常
@@ -742,7 +748,7 @@ functions:
         case: 正常
         summary: 前回参照した時点を進める
         condition: 'S-1 を持つワークスペース（`read_seq` 3、`last_seq` 5）で `until_seq: 5`'
-        mock: '`workspaces.find_workspace_row`'
+        mock: '`project_index.find_workspace_row`'
         expected: '`{read_seq: 5}` を返す'
       - name: test_advance_read_point_when_invalid
         case: 異常
@@ -1094,7 +1100,7 @@ functions:
       description: '`{status, last_error, waiting, warnings, account, specified_account, closed}`'
     process: |-
       1. `list_sessions(workspace_id, ctx)` と同じ判定で最後の MindStella のセッションの `status`・`last_error` を取る（無ければ `status` は `none`、`last_error` は `None`）
-      2. 配信元の行を引き（`workspaces.find_workspace_row`）、`closed` を行がクローズ済みか（`workspaces.is_closed`。行が無ければ偽）にする
+      2. 配信元の行を引き（`project_index.find_workspace_row`）、`closed` を行がクローズ済みか（`project_index.is_closed`。行が無ければ偽）にする
          - `stage` が `source` の `ApiError`（project-index へつながらない）の場合、行は無いものとして `closed` を偽にし、`warnings` に `SOURCE_UNREACHABLE` を加える
       3. `waiting` を、手順 2 の行のフォルダ（`workspace_folder`）の取り込み待ちの利用者の書き込みの数（『スレッド』の `status_counts` の 2 つ目）にする
          - 行が無いか、スレッドが読めない（`SchemaMismatchError`）場合、0 にする
@@ -1109,19 +1115,19 @@ functions:
         case: 正常
         summary: 状態・失敗の理由・待ちの数・記録が無い警告を組み立てる
         condition: '`parametrize`: `session.json` 無し / `running` で生きていて `launch.json` あり / `crashed` で `last_error` あり・取り込み待ち 2 件 / `running` で `launch.json` 無し'
-        mock: '`TmuxRunner`・`ProcessInspector`・`workspaces.find_workspace_row`'
+        mock: '`TmuxRunner`・`ProcessInspector`・`project_index.find_workspace_row`'
         expected: '`{none, None, 0, []}` / `{running, None, 0, []}` / `{crashed, last_error, 2, []}` / `{running, None, 0, [launch_record_missing]}`（どれも `closed` が偽）。どれも `session.json` が呼ぶ前と同じ'
       - name: test_screen_session_status_when_closed
         case: 正常
         summary: クローズしたワークスペースは closed を真にする
-        condition: '`workspaces.find_workspace_row` が `outsideRead: false` の行を返し、`session.json` が `stopped`'
-        mock: '`TmuxRunner`・`ProcessInspector`・`workspaces.find_workspace_row`'
+        condition: '`project_index.find_workspace_row` が `outsideRead: false` の行を返し、`session.json` が `stopped`'
+        mock: '`TmuxRunner`・`ProcessInspector`・`project_index.find_workspace_row`'
         expected: '`closed` が真、`warnings` が空'
       - name: test_screen_session_status_when_source_unreachable
         case: 正常
         summary: project-index へつながらなければ closed を偽にして警告を添える
-        condition: '`workspaces.find_workspace_row` が `stage` が `source` の `ApiError` を送出する。`running` で `launch.json` が無い'
-        mock: '`TmuxRunner`・`ProcessInspector`・`workspaces.find_workspace_row`'
+        condition: '`project_index.find_workspace_row` が `stage` が `source` の `ApiError` を送出する。`running` で `launch.json` が無い'
+        mock: '`TmuxRunner`・`ProcessInspector`・`project_index.find_workspace_row`'
         expected: '`closed` が偽、`waiting` が 0、`warnings` が `[launch_record_missing, source_unreachable]`'
   - name: _expand_account
     title: アカウントのパスを展開する
@@ -1228,7 +1234,7 @@ functions:
       type: None
       description: '-'
     process: |-
-      1. 配信元の行を引く（`workspaces.find_workspace_row`）。無ければ何もしない
+      1. 配信元の行を引く（`project_index.find_workspace_row`）。無ければ何もしない
       2. まとめていない変更（`commands.run_pending` の `added`・`changed`・`removed`）が空で、公開していないものも無ければ（『スレッド』の `has_unpublished`）何もしない
       3. ワークスペースのロックの中で、説明を `_COMMIT_SUMMARIES[reason]`・`hand_back` を偽にしてまとめる（`commands.run_commit`。まとめる変更が無ければ公開だけをする）
          - `reason` が `response_end` で例外が出た場合、送出せずに `[WARNING]` 応答の後のまとめに失敗した（`workspace_id`・理由）を出す
@@ -1237,25 +1243,25 @@ functions:
         case: 正常
         summary: まとめる変更が無くても公開していないものがあれば公開する
         condition: '`pending` が空で、TH-1 が `published: false` の AI の書き込みを持つワークスペース。`reason="response_end"`'
-        mock: '`workspaces.find_workspace_row`'
+        mock: '`project_index.find_workspace_row`'
         expected: TH-1 の書き込みが `published` のキーを持たず、`changes.yaml` が呼ぶ前と同じ
       - name: test_commit_pending_when_response_end
         case: 正常
         summary: まとめていない変更を応答の終わりの説明でまとめ、一緒に公開する
         condition: '`pending` が `changed: [D-1]` で、TH-1 が `published: false` の AI の書き込みを持つ。`reason="response_end"`'
-        mock: '`workspaces.find_workspace_row`'
+        mock: '`project_index.find_workspace_row`'
         expected: '`changes.yaml` の `sets` の先頭が説明「commit を呼ばずに終えた応答の書き換え」・`by: ai`・`changed: [D-1]`。TH-1 の書き込みが `published` のキーを持たない。作業の完了を通知しない'
       - name: test_commit_pending_when_nothing
         case: 正常
         summary: まとめる変更も公開するものも無ければ何もしない
         condition: '`parametrize`: `pending` が空で全て公開済み / 配信元の行が無い'
-        mock: '`workspaces.find_workspace_row`・`commands.run_commit`'
+        mock: '`project_index.find_workspace_row`・`commands.run_commit`'
         expected: '`run_commit` を呼ばない'
       - name: test_commit_pending_when_response_end_fails
         case: 異常
         summary: 応答の後のまとめの失敗は警告だけにする
         condition: '`pending` が `changed: [D-1]`。`run_commit` が `WriteFailedError` を送出する。`reason="response_end"`'
-        mock: '`workspaces.find_workspace_row`・`commands.run_commit`'
+        mock: '`project_index.find_workspace_row`・`commands.run_commit`'
         expected: 例外を送出せず、`WARNING` のログが 1 件
   - name: update_folder_trust
     title: 作業フォルダの信頼と取り込みの承認を記録する
@@ -1342,6 +1348,43 @@ functions:
         condition: '`folder` が別のフォルダへのシンボリックリンクを途中に含むパス'
         mock: なし
         expected: '`projects` に `folder.resolve()` の文字列の行があり 3 つのキーが `true` で、リンクを含むパスの行が無い'
+  - name: validate_options
+    title: 起動の指定を確かめる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: '`mcp_config` の形式（`mcpServers` のオブジェクト）と予約の名前、`plugin_dirs` の各フォルダの `.claude-plugin/plugin.json` を確かめる'
+    args:
+      - name: mcp_config
+        type: dict | None
+        required: true
+        passing: positional
+        description: 追加の MCP の定義
+      - name: plugin_dirs
+        type: list[str]
+        required: true
+        passing: positional
+        description: プラグインのフォルダ
+    returns:
+      type: LaunchOptions
+      description: 確かめた指定
+    exceptions:
+      - name: ApiError
+        condition: '422'
+    unit_tests:
+      - name: test_validate_options
+        case: 正常
+        summary: 構造が合えば LaunchOptions
+        condition: '`{mcpServers: {aituber: {...}}}` と `plugin.json` を持つフォルダ'
+        mock: なし
+        expected: 同じ値の `LaunchOptions`
+      - name: test_validate_options_error
+        case: 異常
+        summary: 読めない指定は ApiError 422
+        condition: '`mcpServers` に `mindstella` / `mcpServers` が無い / `plugin.json` が無い / 壊れた `plugin.json`'
+        mock: なし
+        expected: '`ApiError`（422、`stage` が `mcp_config` か `plugin_dirs`）'
 classes:
   - name: TmuxRunner
     title: tmux のコマンドを呼ぶもの

@@ -1,6 +1,6 @@
 id: MOD-489-155
 title: サーバー / 保存待ちの編集 / edits.py
-lead: プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。読み書きと検証・入口（項目の追加と更新）・設定の更新・変更履歴に依存し、鍵は呼ぶ側（配信）が取る。例外はモジュール構成『読み書きと検証』の `EditInvalidError`・`EditNotFoundError`・`EditConflictError`・`EditsBlockedError`。単体テストは `tests/unit/scripts/test_edits.py` に置く。
+lead: プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。読み書きと検証・項目の書き換えの組み立て・設定の更新・変更履歴に依存し、鍵は呼ぶ側（配信）が取る。例外はモジュール構成『読み書きと検証』の `EditInvalidError`・`EditNotFoundError`・`EditConflictError`・`EditsBlockedError`。単体テストは `tests/unit/scripts/test_edits.py` に置く。
 test_files:
   - tests/unit/scripts/test_edits.py
 directory: |-
@@ -17,12 +17,12 @@ diagrams:
         direction LR
         class 保存待ちの編集
         class 読み書きと検証
-        class 入口
+        class 項目の書き換えの組み立て
         class 設定の更新
         class 変更履歴
         class ローカルルール
         保存待ちの編集 --> 読み書きと検証 : 読む・まとめて書く
-        保存待ちの編集 --> 入口 : 追加・更新・案をメモリの上で当てる
+        保存待ちの編集 --> 項目の書き換えの組み立て : 追加・更新・案をメモリの上で当てる
         保存待ちの編集 --> 設定の更新 : 設定を置き換えて付け替える
         保存待ちの編集 --> 変更履歴 : 削除の記録・まとまりにする
         保存待ちの編集 --> ローカルルール : CLAUDE.md の今の本文を参照する
@@ -75,26 +75,6 @@ data_models:
       - name: items
         type: list[PendingEdit]
         description: 連番の小さい順の編集
-  - name: BlockedEdit
-    title: 書き込めない編集
-    container: plugins/mindstella/skills/mindmap/scripts/edits.py
-    usecase: 画面で項目を編集して保存する
-    role: DTO
-    summary: 保存の 409 の `blocked[]` の 1 件。`@dataclass(frozen=True, slots=True, kw_only=True)`
-    properties:
-      - name: id
-        type: str
-        description: 編集の ID
-      - name: reason
-        type: Literal['changed', 'missing', 'referenced', 'invalid']
-        description: 書き込めない理由
-      - name: detail
-        type: str
-        description: 利用者に出す日本語の理由
-      - name: refs
-        type: list[str]
-        default: '[]'
-        description: '`referenced` のとき、削除する項目を指している項目の ID'
 constants:
   - name: EDITS_SCHEMA
     title: 保存待ちの編集のスキーマ

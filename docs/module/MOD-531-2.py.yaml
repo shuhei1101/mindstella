@@ -767,6 +767,59 @@ functions:
         condition: '`parametrize`: `write_docs` が成功を返却する / `直コミットを許可していないブランチです` のエラーを返却する'
         mock: '`_call_tool`'
         expected: '順に `None` / エラーの本文。呼んだ引数が `dry_run: true`・`commit.branch: develop`'
+  - name: find_workspace_row
+    title: 配信元の行を引く
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: project-index の `GET /settings/sources` の行のうち、ワークスペースの ID の行を返す（セッションの管理がクローズ済みかとフォルダを読む）
+    args:
+      - name: pi_port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+    returns:
+      type: dict | None
+      description: 行。無ければ `None`
+  - name: workspace_folder
+    title: 配信元の行のフォルダ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: 行の `config`（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `{フォルダ}/.mindstella/dev-docs.yaml` も同じ扱い）からワークスペースのフォルダを返す
+    args:
+      - name: row
+        type: dict
+        required: true
+        passing: positional
+        description: 配信元の行
+    returns:
+      type: Path
+      description: ワークスペースのフォルダ
+  - name: is_closed
+    title: クローズ済みか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: 行の `outsideRead` が偽かを返す
+    args:
+      - name: row
+        type: dict
+        required: true
+        passing: positional
+        description: 配信元の行
+    returns:
+      type: bool
+      description: クローズ済みか
 notes:
   HTTP: 標準ライブラリの `urllib.request` で送信する。`Origin` を付けない（project-index はサーバーの側からの呼び出しとして受ける）
   ログ: |

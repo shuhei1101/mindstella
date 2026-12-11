@@ -630,7 +630,7 @@ functions:
       1. ワークスペースを確認する（『読み込みと書き込みと検証』の `require_workspace`）
       2. 引数を確認する
          - `path` が空・`/` で始まる・`..` の区切りを持つ・`EXTERNAL_DOC_SUFFIXES` のどれでも終わらない場合、`ArgumentError("path")` を送出する
-         - `source` がワークスペースの ID（『ワークスペースの管理』の `workspace_id_of`）の場合、`ArgumentError("source")` を送出する
+         - `source` がワークスペースの ID（『ワークスペースの ID』の `workspace_id_of`）の場合、`ArgumentError("source")` を送出する
       3. `fetch` を呼ぶ（鍵の外）
          - `missing` の場合、`ExternalDocNotFoundError` を送出する
          - `unreachable` の場合、`ProjectIndexUnavailableError` を送出する
