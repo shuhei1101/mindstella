@@ -190,7 +190,7 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 書き換える設定
-        description: 画面が読み込む mdmark のバージョンを、`latest` でもタグ（`v{数字}.{数字}.{数字}`）でも 40 桁の commit の SHA でもない値にして渡す
+        description: 画面が読み込む mdmark のバージョンを、`latest` でもタグ（`v{数字}.{数字}.{数字}`）でも 40 桁の小文字の 16 進の commit の SHA でもない値（7 桁に短縮した SHA・大文字を含む SHA など）にして渡す
         notes: '`develop`'
     flow: |-
       ```mermaid

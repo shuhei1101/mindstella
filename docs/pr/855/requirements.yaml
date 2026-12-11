@@ -18,7 +18,7 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-489-36.yaml
     impact: following
-    detail: 画面が読み込む mdmark のバージョンの設定で受け付ける値が、要望 4 の決定（案 B なら commit の SHA を追加）に追随する
+    detail: 画面が読み込む mdmark のバージョンの設定で受け付ける値が、要望 4 の決定に追随し、40 桁の commit の SHA を受け付ける
     depends_on:
       - docs/scenario/SC-489-12.yaml
   - kind: composite
@@ -29,11 +29,11 @@ use_cases:
 docs:
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
-    change: config.yaml の mdmark.version の受け付ける値と既定を、要望 4 の決定に合わせて修正する（案 A なら変更なし）
+    change: config.yaml の mdmark.version の受け付ける値に 40 桁の commit の SHA を追加し、既定をプラグインが固定した commit に修正する
     status: todo
   - page: docs/guide/コマンド.mark.md
     new: false
-    change: update_settings の mdmark.version の受け付ける値と既定を、要望 4 の決定に合わせて修正する（案 A なら変更なし）
+    change: update_settings の mdmark.version の受け付ける値に 40 桁の commit の SHA を追加し、既定をプラグインが固定した commit に修正する
     status: todo
 scope_out:
   - item: mdmark 側で、公開関数の引数の構造を変えたときに前の構造の呼び出しを受け付ける互換の層を持たせること
