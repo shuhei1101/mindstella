@@ -1,0 +1,7 @@
+confirmations:
+  - topic: '束 #836 の #227（メモの一時的な置き場・資料とメモのクローズ）をこの作業 PR の対象外にして close するか'
+    decision: 'A: #227 はこの作業 PR で扱わず、close する'
+    decided_by: 👍
+    approver: shuhei1101
+    commit: 37a482da
+    thread: https://github.com/shuhei1101/mindstella/pull/837#discussion_r4882400285
