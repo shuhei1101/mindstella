@@ -1,0 +1,15 @@
+use_cases: []
+docs:
+  - page: docs/pr/846/点検結果.mark.md
+    new: true
+    change: 構造・設計書と実装のずれ・規約の違反の観点ごとの所見と、起票した改善の Issue・重なる open の Issue の対応を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T12:00:03.294109+00:00'
+scope_out:
+  - item: 型のルール（python-core-type-hint・python-architecture-typescript-style）が rule-inject の索引に無く案内されないことの修正
+    reason: knowledge 側の索引の修正で、mindstella の点検の範囲に含まれない
+    plan: shuhei1101/knowledge#634
+  - item: 点検で見つけた箇所のコード・設計書の修正
+    reason: 'Issue #815 がこの Issue ではコードを修正しないと定めている。修正は起票した改善の Issue で行う'
+    plan: none
