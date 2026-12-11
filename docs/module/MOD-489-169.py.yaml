@@ -502,8 +502,13 @@ classes:
       - name: discard_external
         title: 外部の資料の結果を捨てる
         kind: メソッド
-        summary: 外部の資料の登録・登録の解除の後にツールから呼ばれ、その文書の取得の結果を捨てる（記録の応答はツールの書き込みの後の `discard_records` が捨てる）
+        summary: 外部の資料の登録・登録の解除の後にツールから呼ばれ、そのワークスペースのその文書の取得の結果を捨てる（記録の応答はツールの書き込みの後の `discard_records` が捨てる）
         args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
           - name: ref
             type: ExternalRef
             required: true
@@ -512,7 +517,7 @@ classes:
         returns:
           type: None
           description: '-'
-        process: 1. `_external_cache.discard(ref)` を呼ぶ
+        process: 1. `_external_cache.discard(root, ref)` を呼ぶ
   - name: SettingsHolder
     title: 最後に検査に通った設定
     container: plugins/mindstella/skills/mindmap/scripts/serve.py

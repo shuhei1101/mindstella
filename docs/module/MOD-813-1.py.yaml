@@ -117,10 +117,10 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     usecase: 資料を読む
     role: 長期保持のランタイム状態
-    summary: '`ExternalRef` ごとの取得の結果を常駐サーバーのメモリに持つ（インターフェース定義『記録の取得』の制約「外部の資料の取得の結果の保持」）。配信の台帳が 1 つ作って全ての配信の文脈と共有する。要求・見回り・ツールのスレッドから触るため、触る間だけ鍵を取る'
+    summary: 'ワークスペースのフォルダと `ExternalRef` の組ごとの取得の結果を常駐サーバーのメモリに持つ（インターフェース定義『記録の取得』の制約「外部の資料の取得の結果の保持」）。配信の台帳が 1 つ作って全ての配信の文脈と共有する。要求・見回り・ツールのスレッドから触るため、触る間だけ鍵を取る'
     properties:
       - name: _results
-        type: dict[ExternalRef, ExternalResult]
+        type: dict[tuple[Path, ExternalRef], ExternalResult]
         access: 内部 (_)
         description: 保持した結果
       - name: _guard
@@ -133,6 +133,11 @@ classes:
         kind: メソッド
         summary: 保持した結果を返却する。無ければ `None`
         args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
           - name: ref
             type: ExternalRef
             required: true
@@ -146,6 +151,11 @@ classes:
         kind: メソッド
         summary: 結果を保持する。`unreachable` の結果は保持しない
         args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
           - name: ref
             type: ExternalRef
             required: true
@@ -163,14 +173,19 @@ classes:
           - name: test_external_result_cache
             case: 正常
             summary: unreachable を保持せず、捨てる単位ごとに捨てる
-            condition: ext/develop/a.md と ext/develop/b.md と ext/main/a.md を `ok` で、other/develop/a.md を `unreachable` で `put` する。`discard(ext/develop/a.md)`・`discard_branch("ext", "develop")`・`clear()` の順に呼び、そのたびに 4 つを `get` する
+            condition: W1 に ext/develop/a.md と ext/develop/b.md と ext/main/a.md を `ok` で、other/develop/a.md を `unreachable` で `put` し、W2 に ext/develop/a.md を W1 と違う `uncommittable` の `ok` で `put` する。W1 と W2 の ext/develop/a.md を `get` した後、`discard(W1, ext/develop/a.md)`・`discard_branch("ext", "develop")`・`clear()` の順に呼び、そのたびに 5 つを `get` する
             mock: なし
-            expected: put の直後は other だけ `None` / ext/develop/a.md も `None` になる / ext の develop の 2 つが `None` / 全て `None`
+            expected: W1 と W2 の ext/develop/a.md はそれぞれ put した `uncommittable` を持つ。put の直後は other だけ `None` / W1 の ext/develop/a.md も `None` になり、W2 の ext/develop/a.md は残る / W1 と W2 の ext の develop の 3 つが `None` / 全て `None`
       - name: discard
         title: 1 つの結果を捨てる
         kind: メソッド
-        summary: その `ExternalRef` の結果を捨てる（外部の資料の登録・登録の解除の後）
+        summary: そのワークスペースのその `ExternalRef` の結果を捨てる（外部の資料の登録・登録の解除の後）
         args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
           - name: ref
             type: ExternalRef
             required: true
@@ -182,7 +197,7 @@ classes:
       - name: discard_branch
         title: ブランチの結果を捨てる
         kind: メソッド
-        summary: 配信元・ブランチが同じ全ての結果を捨てる（見回りがブランチの先頭の commit の変化を見つけたとき）
+        summary: 全てのワークスペースの、配信元・ブランチが同じ全ての結果を捨てる（見回りがブランチの先頭の commit の変化を見つけたとき）
         args:
           - name: source
             type: str
@@ -429,9 +444,9 @@ functions:
       description: 資料の ID → `ExternalResult.to_record()` と、`unreachable` を 1 件も含まないか
     process: |-
       1. `external` を持つ行ごとに順に
-         - 保持した結果がある場合、その結果にする
+         - `cwd` と `ExternalRef` の組で保持した結果がある場合、その結果にする
          - その配信元がこの呼び出しで `unreachable` になっていた場合、呼ばずに `unreachable` にする
-         - それ以外の場合、`fetch` を呼び、`cache.put` する（`unreachable` は保持されない）
+         - それ以外の場合、`fetch` を呼び、`cwd` と `ExternalRef` の組で `cache.put` する（`unreachable` は保持されない）
       2. ID → `to_record()` の辞書と、`unreachable` を含まないかを返却する
     unit_tests:
       - name: test_resolve_external_docs
@@ -452,7 +467,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     usecase: 選んだ箇所へコメントする
     scope: public
-    summary: コメントの箇所の確認に使用する本文を返却する。保持した結果があればその本文を、無ければ `fetch_external` を呼んで保持した本文を返却する。`ok` でなければ `None`
+    summary: コメントの箇所の確認に使用する本文を返却する。`cwd` と `ref` の組で保持した結果があればその本文を、無ければ `fetch_external` を呼んで保持した本文を返却する。`ok` でなければ `None`
     args:
       - name: ref
         type: ExternalRef
