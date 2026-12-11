@@ -412,7 +412,6 @@ settings:
     reload: restart
     allowed: '`1` だけが隔てた起動。ほかの値は普段の起動'
     reason: 一時の常駐サーバーが、本物の project-index の `mindstella-agent-flows` の行を一時のプラグインのパスへ書き換え、本物のワークスペースを配って README を書き換えるのを防ぐため。状態のフォルダと同じく環境変数で指定する
-    status: planned
     visibility: user
     refs:
       - IF-605-1#
