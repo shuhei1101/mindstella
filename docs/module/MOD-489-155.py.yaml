@@ -572,7 +572,7 @@ functions:
         passing: positional
         description: 要求の本文
     returns:
-      type: tuple[str, str | None, str | None, object, dict[str, str] | None]
+      type: tuple[_EditOp, str | None, str | None, object]
       description: '`(op, target, key, value)`'
     exceptions:
       - name: EditInvalidError

@@ -152,7 +152,7 @@ functions:
         passing: positional
         description: 箇所
       - name: external_body
-        type: Callable[[Item], str | None] | None
+        type: ExternalBodyFn | None
         required: false
         default: None
         passing: keyword

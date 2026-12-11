@@ -437,7 +437,7 @@ functions:
         passing: positional
         description: 状態のフォルダ
       - name: alive
-        type: Callable[[dict[str, object]], bool]
+        type: Callable[[dict[str, object]], bool] | None
         required: false
         default: session_alive
         passing: injected
