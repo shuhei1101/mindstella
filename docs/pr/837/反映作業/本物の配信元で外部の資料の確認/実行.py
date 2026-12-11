@@ -108,7 +108,8 @@ class EventReader:
             for raw in self._response:
                 if raw.decode().strip() == "event: changed":
                     self.changed_at.append(time.monotonic())
-        except (OSError, ValueError):
+        except (OSError, ValueError, AttributeError):
+            # 閉じた後の読み取り（close と競合すると AttributeError になる）: 終える
             return
 
     def close(self) -> None:
@@ -179,20 +180,26 @@ def apply(project_index: Any, body: str) -> dict[str, Any]:
             print(f"画面への反映: {'ok' if observed['reflected'] and observed['notified'] else 'failed'}（{observed['reflect_sec']} 秒）")
         finally:
             events.close()
-        # 登録の解除
-        common.call_tool(port, "unregister_external_doc", {**args, "id": item_id})
-        print("外部の資料の登録の解除: changed")
     finally:
-        # 確認の行を削除し、ワークスペースと一時の常駐サーバーを片付ける
-        current = common.read_body(project_index)
-        if common.MARK_LINE in current:
-            refused = common.write_body(project_index, common.without_mark(current), REMOVE_MESSAGE, dry_run=False)
-            print(f"確認の行の削除: {'changed' if refused is None else 'failed'}")
-            if refused is not None:
-                print(refused)
+        # 確認の行を削除し、ワークスペースと一時の常駐サーバーを片付ける（登録の解除はワークスペースの削除で済ませる）
+        # 1 つが失敗しても残りの片付けを続ける
+        try:
+            current = common.read_body(project_index)
+            if common.MARK_LINE in current:
+                refused = common.write_body(project_index, common.without_mark(current), REMOVE_MESSAGE, dry_run=False)
+                print(f"確認の行の削除: {'changed' if refused is None else 'failed'}")
+                if refused is not None:
+                    print(refused)
+        except Exception as error:  # noqa: BLE001 - 片付けを続けるため全ての失敗を出して進む
+            print("確認の行の削除: failed")
+            print(f"{type(error).__name__}: {error}（切り戻し.py で削除する）")
         if workspace_id is not None:
-            common.call_tool(port, "delete_workspace", {"workspace_id": workspace_id})
-            print("確認用のワークスペースの削除: changed")
+            try:
+                common.call_tool(port, "delete_workspace", {"workspace_id": workspace_id})
+                print("確認用のワークスペースの削除: changed")
+            except Exception as error:  # noqa: BLE001 - 片付けを続けるため全ての失敗を出して進む
+                print("確認用のワークスペースの削除: failed")
+                print(f"{type(error).__name__}: {error}（切り戻し.py で削除する）")
         common.stop_server(server)
         shutil.rmtree(common.STATE_DIR, ignore_errors=True)
         shutil.rmtree(common.WORKSPACE, ignore_errors=True)

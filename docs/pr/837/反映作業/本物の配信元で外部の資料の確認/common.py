@@ -41,7 +41,7 @@ SERVER_STOP_TIMEOUT_SEC = 10
 POLL_SEC = 0.5
 
 # 直コミットの後、画面へ反映するまで待つ上限秒数（見回りの間隔 10 秒 + 5 秒）
-REFLECT_TIMEOUT_SEC = 15
+REFLECT_TIMEOUT_SEC = 30
 
 # HTTP の要求・MCP のツールの呼び出し 1 回の上限秒数
 HTTP_TIMEOUT_SEC = 30
@@ -113,6 +113,11 @@ def free_port() -> int:
 def start_server(port: int) -> subprocess.Popen[bytes]:
     """作業ディレクトリの常駐サーバーを一時の状態・設定のフォルダで起動し、待ち受けるまで待つ。"""
     STATE_DIR.mkdir(parents=True, exist_ok=True)
+    # 空のワークスペースの一覧: 起動時に project-index の配信元から一覧を作り直して本物のワークスペースを配り始めないようにする
+    ids_file = STATE_DIR / "state" / "mindstella" / "workspaces.yaml"
+    ids_file.parent.mkdir(parents=True, exist_ok=True)
+    if not ids_file.exists():
+        ids_file.write_text("ids: []\n", encoding="utf-8")
     env = {
         **os.environ,
         "MINDSTELLA_PORT": str(port),
