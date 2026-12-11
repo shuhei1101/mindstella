@@ -15,6 +15,8 @@ from preview_voice_helpers import (
     wait_transcription_status,
 )
 from integration.voice_wave_helpers import WAVE_SELECTOR
+from external_source_fixtures import EXT_DOC_PATH, EXT_HTML_PATH, FEATURE, external_item
+from preview_fixture_types import WriteExternalPreview
 from workspace_fixtures import MakeItem as _MakeItem
 from collections.abc import Callable
 from typing import Any
@@ -2771,3 +2773,133 @@ def test_locate_button_hidden_when_full_or_editing(page: Page, write_preview: Wr
     open_spa(page, url, "?tab=decisions&id=D-1&full=1")
     # 検証
     expect(page.get_by_role("button", name=LOCATE_NAME)).to_have_count(0)
+
+
+# ─── 外部の資料 ───
+
+# 外部の資料の本文を取得できないときの文言
+EXTERNAL_MISSING_TEXT = "配信元のブランチにこの文書がありません。本文を表示できません。"
+EXTERNAL_UNREACHABLE_TEXT = "配信元につながらないため、本文を表示できません。配信元のサーバーが動いているか確認して、再試行してください。"
+
+
+def test_external_badge_visible(page: Page, write_external_preview: WriteExternalPreview, make_item: _MakeItem) -> None:
+    """外部の資料であることと配信元 / ブランチを示す札を、開いた資料が `external` を持つときだけ出す（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1"), make_item("A-2"), bodies={"A-2.mark.md": "資料の本文\n"})
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    external = _panel(page).locator("[data-key=external]")
+    # 検証
+    expect(external).to_contain_text("外部")
+    expect(external).to_contain_text("ext / develop")
+    open_spa(page, url, "?tab=docs&id=A-2")
+    expect(_panel(page).locator("[data-key=external]")).to_have_count(0)
+
+
+def test_external_path_visible(page: Page, write_external_preview: WriteExternalPreview) -> None:
+    """外部の資料の札の下に、配信元の直下からの文書のパスを出す（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1"))
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    # 検証
+    expect(_panel(page).locator("[data-key=external]").get_by_text(EXT_DOC_PATH, exact=True)).to_be_visible()
+
+
+def test_uncommittable_reason_visible(page: Page, write_external_preview: WriteExternalPreview) -> None:
+    """直コミットできない外部の資料にだけ、AI が修正できない理由を出す（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1", ref=FEATURE), external_item("A-2", EXT_HTML_PATH))
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    note = _panel(page).get_by_role("note")
+    # 検証
+    expect(note).to_contain_text("AI はこの資料を修正できません。")
+    expect(note).to_contain_text(FEATURE)
+    open_spa(page, url, "?tab=docs&id=A-2")
+    expect(_panel(page).get_by_role("note")).to_have_count(0)
+
+
+@pytest.mark.parametrize(
+    ("path", "start_pi", "text"),
+    [
+        pytest.param("content/scripts/none.mark.md", True, EXTERNAL_MISSING_TEXT, id="missing"),
+        pytest.param(EXT_DOC_PATH, False, EXTERNAL_UNREACHABLE_TEXT, id="unreachable"),
+    ],
+)
+def test_external_unavailable_visible(
+    page: Page, write_external_preview: WriteExternalPreview, path: str, start_pi: bool, text: str
+) -> None:
+    """外部の資料の本文を取得できないときは、文書が無いときと配信元につながらないときで分けた文言を出し、本文を出さない（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1", path), start_pi=start_pi)
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    # 検証
+    expect(_panel(page).get_by_role("alert")).to_have_text(re.compile(re.escape(text)))
+    expect(_panel(page).get_by_role("region", name="詳細の本文")).not_to_contain_text("最初の台詞")
+
+
+@pytest.mark.parametrize(
+    ("path", "start_pi", "count"),
+    [
+        pytest.param("content/scripts/none.mark.md", True, 0, id="missing"),
+        pytest.param(EXT_DOC_PATH, False, 1, id="unreachable"),
+    ],
+)
+def test_retry_visible(
+    page: Page, write_external_preview: WriteExternalPreview, path: str, start_pi: bool, count: int
+) -> None:
+    """「再試行」は配信元につながらないときだけ出す（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1", path), start_pi=start_pi)
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    # 検証
+    expect(_panel(page).get_by_role("alert")).to_be_visible()
+    expect(_panel(page).get_by_role("button", name="再試行")).to_have_count(count)
+
+
+def test_retry_action(page: Page, write_external_preview: WriteExternalPreview) -> None:
+    """「再試行」は記録の取得をもう一度呼び、配信元が戻っていれば本文を出す（正常系）。"""
+    # 準備
+    url, world = write_external_preview(external_item("A-1"), start_pi=False)
+    open_spa(page, url, "?tab=docs&id=A-1")
+    expect(_panel(page).get_by_role("button", name="再試行")).to_be_visible()
+    world.start_project_index()
+    # 実行
+    _panel(page).get_by_role("button", name="再試行").click()
+    # 検証
+    expect(_panel(page).get_by_role("region", name="詳細の本文")).to_contain_text("最初の台詞")
+    expect(_panel(page).get_by_role("alert")).to_have_count(0)
+
+
+def test_external_html_body_visible(page: Page, write_external_preview: WriteExternalPreview) -> None:
+    """`external.path` が `.html` で終わる外部の資料は、配信元から取得した本文を HTML の本文の枠で描く（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1", EXT_HTML_PATH))
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    # 検証
+    expect(_panel(page).frame_locator("iframe.html-frame").get_by_text("HTML の台詞")).to_be_visible()
+
+
+def test_external_markdown_body_text(page: Page, write_external_preview: WriteExternalPreview) -> None:
+    """Markdown の外部の資料は、配信元の develop の本文を描く（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1"))
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    # 検証
+    expect(_panel(page).get_by_role("region", name="詳細の本文")).to_contain_text("最初の台詞")
+
+
+def test_edit_button_hidden_when_external(page: Page, write_external_preview: WriteExternalPreview) -> None:
+    """外部の資料には「編集する」を出さない（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1"))
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1")
+    # 検証
+    expect(_panel(page).locator("[data-key=external]")).to_be_visible()
+    expect(page.get_by_role("button", name="編集する")).to_have_count(0)

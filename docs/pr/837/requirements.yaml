@@ -1,0 +1,128 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-813-1.yaml
+    impact: new
+    detail: MindStella のセッションが、ほかの project-index の配信元の指定したブランチの文書を、ワークスペースの資料として登録・登録の解除をする。同じ文書を複数のワークスペースから登録できる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: changed
+    detail: 資料の一覧（カード・ボード・表）に、ワークスペースの資料と並べて登録した外部の資料を出し、外部の資料と配信元・ブランチを見分けられるようにする
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: changed
+    detail: 詳細パネル・詳細の全画面で、外部の資料の本文を配信元から取得して描く
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: changed
+    detail: 外部の資料は、画面から利用者が本文とキーを編集できない
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-721-1.yaml
+    impact: changed
+    detail: 外部の資料も、星のボタンでお気に入りに登録・解除できる
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-727-1.yaml
+    impact: changed
+    detail: AI が外部の資料もお気に入りに登録・解除できる
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-47.yaml
+    impact: changed
+    detail: 外部の資料へもコメントをレビュー中に溜められる
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-44.yaml
+    impact: changed
+    detail: 外部の資料の本文の選んだ箇所へもコメントできる
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: 外部の資料へのコメントを受けた MindStella のセッションが、その配信元へ project-index の直コミットで修正し、修正が画面へ反映される
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-16.yaml
+    impact: changed
+    detail: 登録した外部の資料の配信元・ブランチ・パスが見つからない参照切れを洗い出す
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 資料の書き出しは外部の資料を開いたときも壊れないことを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 全体の検索の対象に外部の資料が加わっても、ワークスペースの項目の検索が壊れないことを確認する
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: none
+    detail: 話し合いの連鎖は変わらない
+    depends_on: []
+docs:
+  - page: plugins/mindstella/agent-flows/on-comment.yaml
+    new: false
+    change: 外部の資料へのコメントは、その配信元・ブランチへ project-index の write_docs の直コミットで修正する手順を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:06:41.321243+00:00'
+  - page: plugins/mindstella/agent-flows/record.yaml
+    new: false
+    change: ほかの配信元の文書を資料として登録・登録の解除をするときの記録の記載方法を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:06:41.321243+00:00'
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 外部の資料の表示と、画面から本文を編集できずお気に入り・コメントだけできることを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:06:41.321243+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: 外部の資料を指す資料のキー（配信元・ブランチ・パス）を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:06:41.321243+00:00'
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 外部の資料の登録で増える・変わる MCP のツールを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:06:41.321243+00:00'
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: ワークスペースの外部の文書を資料として登録する仕組みを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:06:41.321243+00:00'
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: コメントの取り込みで外部の資料を直コミットで修正する流れを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T05:06:41.321243+00:00'
+scope_out:
+  - item: '#227 の要望（メモの一時的な置き場・資料とメモを理由つきで閉じる・閉じたものを一覧で非表示にする）'
+    reason: '束にまとめる前（2026-12-10）に、ユーザーが #227 へ「これクローズでおけ」とコメントしている（https://github.com/shuhei1101/mindstella/issues/227#issuecomment-7589687626）。ユーザーの確認（https://github.com/shuhei1101/mindstella/pull/837#discussion_r4882400285）で、この作業 PR では対応せず #227 を close すると決定した'
+    plan: '#227'
+  - item: aituber の台本を Markdown で持つことと、aituber の配信元の直コミットを許可する設定
+    reason: aituber のリポジトリの変更で、shuhei1101/aituber#479 が対応する。mindstella では対応しない
+    plan: none
+  - item: 制作のワークスペースで台本作成ルール・動画作成ルールを資料として登録しお気に入りに入れる
+    reason: aituber 側の後続の作業で、shuhei1101/aituber#485 がこの作業 PR の機能を前提に対応する。mindstella では対応しない
+    plan: none

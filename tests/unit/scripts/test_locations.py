@@ -378,3 +378,44 @@ def test_check_local_rule_location(
     result = locations.check_local_rule_location(tmp_path, location)
     # 検証
     assert result == expected
+
+
+def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
+    """`body` を持たず、ext の develop の path を指す外部の資料の行を作る。"""
+    item = make_item(item_id, external={"source": "ext", "ref": "develop", "path": path})
+    del item["body"]
+    return item
+
+
+# 外部の資料の配信元から取得した本文
+EXTERNAL_BODY = "1 行目\n言い換えたい文\n3 行目\n"
+
+
+@pytest.mark.parametrize(
+    ("external_body", "quote", "expected_in_reason"),
+    [
+        pytest.param(lambda item: EXTERNAL_BODY, "言い換えたい文", None, id="matches"),
+        pytest.param(lambda item: EXTERNAL_BODY, "書き直した文", "本文", id="stale"),
+        pytest.param(lambda item: None, "言い換えたい文", "配信元から取得できません", id="unavailable"),
+        pytest.param(None, "言い換えたい文", "配信元から取得できません", id="no_external_body"),
+    ],
+)
+def test_check_location_when_external(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    external_body: Any,
+    quote: str,
+    expected_in_reason: str | None,
+) -> None:
+    """外部の資料は配信元の本文と照らす（正常系）。"""
+    # 準備
+    root = make_workspace(_external_doc(make_item, "A-1"))
+    workspace = store.load_workspace(root)
+    item = store.find_item(workspace, "A-1").item
+    # 実行
+    result = locations.check_location(
+        workspace, item, locations.Location(**_body_location(quote)), external_body=external_body
+    )
+    # 検証
+    assert (result is None) == (expected_in_reason is None)
+    assert expected_in_reason is None or expected_in_reason in (result or "")

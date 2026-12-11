@@ -28,6 +28,7 @@ from starlette.responses import JSONResponse
 
 import api
 import commands
+import external_docs
 import favorites
 import presets
 import notify
@@ -54,7 +55,7 @@ from serve import (
     SessionAccess,
     load_external_access,
 )
-from store import LEGACY_HINT, require_workspace, workspace_lock
+from store import LEGACY_HINT, read_kind_items, require_workspace, workspace_lock
 from transcriber_registry import InvalidTranscriberError, load_transcriber
 from versions import PLUGIN_VERSION_FILE, read_plugin_version
 
@@ -69,6 +70,8 @@ TOOL_NAMES = (
     "update_preset",
     "delete_preset",
     "set_favorite",
+    "register_external_doc",
+    "unregister_external_doc",
     "adopt",
     "edit_option",
     "changes_since_read",
@@ -174,6 +177,8 @@ class ServerContext:
     write_lock: threading.Lock
     # mindstella のホームの設定（起動時に 1 回読む）
     home: HomeSettings
+    # 外部の資料の見回り（`main` が作って始め、`commit` のツールが 1 回分を依頼する）
+    external_watch: external_docs.ExternalWatcher
 
 
 class InvalidPortError(Exception):
@@ -265,9 +270,10 @@ def main(
     started_at = datetime.now(UTC).isoformat(timespec="seconds")
     plugin_root = PLUGIN_VERSION_FILE.parent
     version = str(read_plugin_version())
+    pi_port = int(source.get(PI_PORT_ENV) or project_index.DEFAULT_PORT)
     context = ServerContext(
         port=port,
-        pi_port=int(source.get(PI_PORT_ENV) or project_index.DEFAULT_PORT),
+        pi_port=pi_port,
         state_root=state_root,
         settings_file=project_index.settings_file(source),
         locks=workspaces.WorkspaceLocks(),
@@ -277,6 +283,12 @@ def main(
         proc=sessions.ProcessInspector(),
         write_lock=write_lock,
         home=home,
+        external_watch=external_docs.ExternalWatcher(
+            targets=previews.external_targets,
+            on_changed=previews.external_changed,
+            heads=lambda source_id: project_index.branch_heads(pi_port, source_id),
+            interval=external_docs.watch_interval(),
+        ),
     )
 
     def status() -> dict[str, Any]:
@@ -309,6 +321,8 @@ def main(
     startup.start_agent_flows_check(context)
     # 待ち受けと並行して、ID の一覧のワークスペースを配り始める
     startup.start_serve_registered(context)
+    # 外部の資料のブランチの先頭の commit を見回る（終えるときに止める）
+    context.external_watch.start(stop_watch)
     logger.info(
         "常駐サーバーが待ち受けを始めた（ポート %s、バージョン %s、PID %s）",
         port,
@@ -572,6 +586,67 @@ def build_server(
         )
 
     @server.tool(
+        name="register_external_doc",
+        description="ほかの project-index の配信元のブランチの文書を、本文のファイルを持たない外部の資料としてワークスペースに登録する。登録済みの文書は書き込まずにその ID を返す。AI が直コミットできない文書も登録し、その理由を返す",
+    )
+    def register_external_doc(
+        workspace: WorkspaceArg,
+        source: Annotated[str, Field(description="登録する文書の配信元の ID（project-index の端末の設定の sources[].id）")],
+        ref: Annotated[str, Field(description="文書を取得するブランチ。本文の取得・見回り・直コミットの先をこのブランチに限る")],
+        path: Annotated[str, Field(description="配信元の直下からの文書のパス（.md か .html で終わる）")],
+        session: SessionArg = None,
+    ) -> CallToolResult:
+        try:
+            root = locate(workspace, session)
+        except ArgumentError as error:
+            return error_result(error)
+
+        def run() -> dict[str, Any]:
+            # project-index への問い合わせは鍵の外で済ませ、docs.yaml の書き込みだけ鍵を取る
+            payload = external_docs.register_external_doc(
+                root,
+                source=source,
+                ref=ref,
+                path=path,
+                port=context.pi_port,
+                lock=lambda: workspace_lock(root, write_lock),
+            )
+            _discard_external(root, external_docs.ExternalRef(source=source, ref=ref, path=path))
+            return payload
+
+        return call_tool(run, write_lock=write_lock)
+
+    @server.tool(
+        name="unregister_external_doc",
+        description="外部の資料の登録を解除し、docs.yaml とお気に入りからその資料の行を削除する。配信元の文書は変えない。本文の資料は削除しない",
+    )
+    def unregister_external_doc(
+        workspace: WorkspaceArg,
+        id: Annotated[str, Field(description="登録を解除する外部の資料の ID")],
+        session: SessionArg = None,
+    ) -> CallToolResult:
+        try:
+            root = locate(workspace, session)
+        except ArgumentError as error:
+            return error_result(error)
+
+        def run() -> dict[str, Any]:
+            # 削除する前に外部の文書の指定を控え、削除した後にその取得の結果を捨てる
+            item = next((row for row in read_kind_items(root, "doc") if row.get("id") == id), None)
+            ref = None if item is None else external_docs.ExternalRef.of(item)
+            payload = external_docs.unregister_external_doc(root, item_id=id)
+            if ref is not None:
+                _discard_external(root, ref)
+            return payload
+
+        return call_tool(run, write_lock=write_lock, lock_root=root)
+
+    def _discard_external(root: Path, ref: external_docs.ExternalRef) -> None:
+        """外部の資料の取得の結果と、開いている画面の記録の応答を捨てる。"""
+        previews.discard_external(root, ref)
+        previews.discard_records(root)
+
+    @server.tool(
         name="adopt", description="検討事項の採用する案を 1 つに切り替え、状態を決定済みにする"
     )
     def adopt(
@@ -645,6 +720,9 @@ def build_server(
             lambda root: commands.run_commit(root, summary, hand_back=hand_back),
             tool="commit",
         )
+        # まとまりにできた: 鍵を放した後に外部の資料を見回り、AI の直コミットを間隔を待たずに画面へ反映する
+        if not result.is_error:
+            context.external_watch.run_now(locate(workspace, session))
         # 手番を返却する commit が成功した: 鍵を放した後に作業の完了を通知する
         if hand_back and not result.is_error:
             workspace_id = workspaces.workspace_id_of(locate(workspace, session))
@@ -662,7 +740,7 @@ def build_server(
 
     @server.tool(name="check", description="スキーマ違反・参照切れ・本文のずれを洗い出す")
     def check(workspace: WorkspaceArg, session: SessionArg = None) -> CallToolResult:
-        return read(workspace, session, commands.run_check)
+        return read(workspace, session, lambda root: commands.run_check(root, port=context.pi_port))
 
     @server.tool(name="export", description="見るだけの 1 枚の HTML（配る書き出し）を書き出す")
     def export(
@@ -745,7 +823,11 @@ def build_server(
             return error_result(error)
         return call_tool(
             lambda: commands.run_thread(
-                root, id, unread_only, lock=lambda: workspace_lock(root, write_lock)
+                root,
+                id,
+                unread_only,
+                lock=lambda: workspace_lock(root, write_lock),
+                port=context.pi_port,
             ),
             write_lock=write_lock,
         )

@@ -1,0 +1,11 @@
+### lint 2026-12-11T15:42:48+09:00 2be4b5a8
+All checks passed!
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+lint exit=0

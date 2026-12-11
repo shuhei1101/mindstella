@@ -1,7 +1,7 @@
 // SPA の search params（インターフェース定義『SPAを開く』の request）の Zod スキーマと、記録に合わない値を除外する処理
 import { z } from "zod";
 
-import { bodyFormatOf, type Kind, type RecordIndex } from "@/shared/core/records";
+import { docFormatOf, type Kind, type RecordIndex } from "@/shared/core/records";
 import { parseTagExpr } from "@/shared/core/presets";
 
 /** 画面が持つ表示形式 */
@@ -114,7 +114,7 @@ export const normalizeSearch = (search: PreviewSearch, context: SearchContext): 
   if (next.id === undefined) {
     delete next.full;
     delete next.h;
-  } else if (next.h !== undefined && bodyFormatOf(entry?.item.body) === "html") {
+  } else if (next.h !== undefined && entry !== undefined && docFormatOf(entry.item) === "html") {
     delete next.h;
   }
   if (next.diff !== undefined && !diffExists(next.diff, index)) delete next.diff;

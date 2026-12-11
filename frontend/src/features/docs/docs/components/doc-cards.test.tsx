@@ -71,4 +71,16 @@ describe("DocCards favorites", () => {
     expect(container.querySelector('button[data-id="A-2"]')).toHaveAttribute("aria-current", "true");
     expect(container.querySelector('button[data-id="A-1"]')).not.toHaveAttribute("aria-current");
   });
+
+  // 外部の資料のカードは外部の資料の札と、配信元の文書のパスの形式を出す（正常系）
+  test("doc_cards_when_external", () => {
+    // 準備
+    const external: Item = { id: "A-4", title: "外部の資料", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00", external: { source: "ext", ref: "develop", path: "docs/s.html" } };
+    // 実行
+    const { container } = render(<DocCards {...props({ docs: [external] })} />);
+    // 検証
+    const card = container.querySelector<HTMLElement>("[data-card='A-4']");
+    expect(card).toHaveTextContent("外部");
+    expect(card).toHaveTextContent("HTML");
+  });
 });

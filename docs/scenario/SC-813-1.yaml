@@ -1,0 +1,182 @@
+id: SC-813-1
+title: 外部の資料を登録する
+lead: MindStella のセッションが、ほかの project-index の配信元の指定したブランチの文書を、ワークスペースの資料として登録・登録の解除をする単一ユースケース。同じ文書を複数のワークスペースから登録できる。
+issue: 813
+primary_actor: MindStella のセッション
+stakeholders:
+  - name: 利用者
+    interest: ほかのリポジトリの文書（台本など）を、ワークスペースへ写さずに資料として参照・コメントでき、AI の修正がその文書へ直接入る
+  - name: MindStella のセッション
+    interest: 配信元の ID・ブランチ・パスを指定して登録でき、存在しない文書や AI が直コミットできない文書を登録の時点で理由つきで分かる
+trigger: 利用者が MindStella のセッションに、ほかのリポジトリの文書を資料として登録するよう指示する（登録の解除の指示も含む）
+preconditions:
+  - サーバーがワークスペースを配っている
+  - 登録する文書の配信元が project-index の端末の設定にあり、配信している
+success_guarantee: 指定した配信元・ブランチ・パスの文書を指す資料がワークスペースに 1 件でき、資料の ID と、AI が直コミットできるかが登録の結果で返る。配信元の文書とブランチは変わらない。登録の解除では、その資料とそのお気に入りがワークスペースから無くなり、配信元の文書は変わらない。
+minimal_guarantee: 配信元・ブランチ・文書のどれかが見つからないときは、資料を作らずに、見つからないものと理由を返却する。ほかの資料と配信元の文書は変わらない。
+frequency: ほかのリポジトリの文書を話し合いで参照・修正したくなったとき
+priority: 高
+scenarios:
+  - name: 正常シナリオ
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に Markdown の文書 `content/scripts/s1.mark.md`（名前「台本 1」）を持ち、配信元の設定の `direct_commit.branch` が develop で、develop のワークツリーがある
+      - name: make_workspace
+        description: 作成を済ませたワークスペース W1・W2
+        notes: W1 は資料 A-1 だけを持ち、W2 は資料を持たない
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant PI as project-index
+        participant WS as ワークスペース W1・W2
+
+        CC->>SV: W1 に ext・develop・content/scripts/s1.mark.md を資料として登録する
+        SV->>PI: 文書と、直コミットの前提を確認する
+        PI-->>SV: 文書がある・直コミットできる
+        SV->>WS: W1 に資料 A-2 を残す
+        SV-->>CC: A-2・直コミットできる
+        CC->>SV: W2 に同じ文書を資料として登録する
+        SV->>WS: W2 に資料 A-1 を残す
+        SV-->>CC: A-1・直コミットできる
+      ```
+
+      <!-- /map -->
+    expected:
+      - W1 の登録の呼び出しが、資料の ID A-2 と、直コミットできることを返却する
+      - W1 の資料 A-2 が、配信元 ext・ブランチ develop・パス `content/scripts/s1.mark.md` を指し、タイトルが配信元の文書の名前「台本 1」で、種類が文書で、状態が下書きで、ワークスペースに本文のファイルを持たない
+      - W2 の登録の呼び出しが W2 の資料の ID A-1 を返却し、W2 の A-1 が W1 の A-2 と同じ配信元・ブランチ・パスを指す
+      - 配信元 ext のブランチ develop の先頭の commit と文書の本文が、呼ぶ前と同じ
+    test: test_normal
+  - name: 正常シナリオ（直コミットの前提が足りない）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
+      - name: 外部の配信元
+        description: 正常シナリオと同じ ext に、ブランチ feature（`direct_commit.branch`・`direct_commit.branches[]` のどれにも該当しない）を追加し、feature にも `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: 資料を持たないワークスペース W1
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant PI as project-index
+        participant WS as ワークスペース W1
+
+        CC->>SV: ext・feature・content/scripts/s1.mark.md を資料として登録する
+        SV->>PI: 文書と、直コミットの前提を確認する
+        PI-->>SV: 文書はある・feature は直コミットできない
+        SV->>WS: 資料 A-1 を残す
+        SV-->>CC: A-1・直コミットできない理由
+      ```
+
+      <!-- /map -->
+    expected:
+      - 登録の呼び出しが、資料の ID A-1 と、直コミットできない理由（feature が配信元の設定の直コミットのブランチに無いこと）を返却する
+      - W1 の資料 A-1 が、配信元 ext・ブランチ feature・パス `content/scripts/s1.mark.md` を指す
+    test: test_normal_when_direct_commit_unavailable
+  - name: 正常シナリオ（登録済みの文書）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
+      - name: 外部の配信元
+        description: 正常シナリオと同じ ext
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース W1
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+
+        CC->>SV: W1 に ext・develop・content/scripts/s1.mark.md を資料として登録する
+        SV-->>CC: 登録済みの A-1
+      ```
+
+      <!-- /map -->
+    expected:
+      - 登録の呼び出しがエラーにならず、登録済みの資料の ID A-1 を返却する
+      - W1 の資料が A-1 の 1 件のままで、同じ文書を指す資料が増えていない
+    test: test_normal_when_already_registered
+  - name: 正常シナリオ（登録を解除する）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
+      - name: 外部の配信元
+        description: 正常シナリオと同じ ext
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、ワークスペースの資料 A-2 を持つワークスペース W1
+        notes: W1 のお気に入りに A-1 を残しておく
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant WS as ワークスペース W1
+
+        CC->>SV: W1 の A-1 の登録を解除する
+        SV->>WS: 資料 A-1 とお気に入りの A-1 を削除する
+        SV-->>CC: 解除した A-1
+      ```
+
+      <!-- /map -->
+    expected:
+      - 解除の呼び出しが、解除した資料の ID A-1 を返却する
+      - W1 の資料が A-2 だけで、W1 のお気に入りに A-1 が無い
+      - 配信元 ext のブランチ develop の先頭の commit と `content/scripts/s1.mark.md` の本文が、呼ぶ前と同じ
+    test: test_normal_when_unregistered
+  - name: 異常シナリオ（文書が見つからない）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
+      - name: 外部の配信元
+        description: 正常シナリオと同じ ext
+      - name: make_workspace
+        description: 資料 A-1 だけを持つワークスペース W1
+      - name: 入力
+        description: 3 回の登録で、配信元・ブランチ・パスのどれか 1 つだけを存在しない値にする
+        notes: 配信元 `no-such-source`・ブランチ `no-such-branch`・パス `content/scripts/none.mark.md`
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant PI as project-index
+
+        CC->>SV: ext・develop・content/scripts/none.mark.md を資料として登録する
+        SV->>PI: 文書を確認する
+        PI-->>SV: 文書が無い
+        SV-->>CC: 文書が見つからないエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 配信元が無い登録は、見つからないものが配信元 `no-such-source` であることを挙げたエラーを返却する
+      - ブランチが無い登録は、見つからないものがブランチ `no-such-branch` であることを挙げたエラーを返却する
+      - 文書が無い登録は、見つからないものがパス `content/scripts/none.mark.md` であることを挙げたエラーを返却する
+      - 3 回とも W1 の資料が A-1 だけのまま変わらない
+    test: test_error_when_not_found
+notes:
+  ユースケース要件の観点: 新規（必須の入力は配信元・ブランチ・パス、一意性は同じワークスペースの同じ文書を 1 件にする、関連する記録は作らない）と削除（解除で配信元の文書を変えない、お気に入りを一緒に削除する）を適用した
+  E2E の範囲: MCP のツールの呼び出しから、ワークスペースの資料・お気に入りと配信元の文書までを確認する。登録した資料の画面の表示は単一ユースケース『資料を読む』『項目の詳細を読む』が持つ
+  登録の手段: 登録・登録の解除のツールの名前と引数・資料の行のキーは、データ設計・インターフェース定義設計で決める
+  対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
+refs:
+  - SC-489-40#
+  - SC-489-46#
+  - SC-489-43#
+visibility: internal

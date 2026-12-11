@@ -32,6 +32,7 @@ from starlette.requests import Request
 from starlette.responses import Response as StarletteResponse
 from starlette.responses import StreamingResponse
 
+import external_docs
 import notify
 import state
 from builder import PREVIEW_DIR, add_file_paths, read_records
@@ -71,6 +72,7 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
+from external_docs import ExternalRef, ExternalResultCache, resolve_external_docs
 from favorites import FAVORITES_FILE, set_favorite_from_preview
 from local_rule import LOCAL_RULE_FILE, local_rule_path, read_local_rule
 from presets import create_preset_from_preview
@@ -94,6 +96,7 @@ from store import (
     build_mismatch_error,
     check_settings,
     load_workspace,
+    read_kind_items,
     require_workspace,
     workspace_lock,
 )
@@ -289,17 +292,21 @@ class RecordsCache:
         # 要求ごとのスレッドから触るため、触る間だけ取る鍵
         self._guard = threading.Lock()
 
-    def get_or_build(self, build: Callable[[], dict[str, Any]]) -> CachedRecords:
-        """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持して返却する。"""
+    def get_or_build(self, build: Callable[[], tuple[dict[str, Any], bool]]) -> CachedRecords:
+        """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持してよければ保持して返却する。"""
         with self._guard:
             cached = self._cached
             generation = self._generation
         # 保持した応答がある: 読み込まずに返却する
         if cached is not None:
             return cached
-        body = json.dumps(build(), ensure_ascii=False).encode("utf-8")
+        data, cacheable = build()
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
         digest = hashlib.sha256(body).hexdigest()[:ETAG_DIGEST_LENGTH]
         built = CachedRecords(body=body, gzip_body=gzip.compress(body), etag=f'{WEAK_ETAG_PREFIX}"{digest}"')
+        # 保持しないと返した応答（配信元につながらなかった外部の資料を含む）: 次の要求で作り直させる
+        if not cacheable:
+            return built
         with self._guard:
             # 組み立てている間に捨てられていない: 保持する（捨てられていれば旧中身のため保持しない）
             if self._generation == generation:
@@ -346,8 +353,8 @@ class SettingsHolder:
             return self._revision
 
 
-class SessionRevision:
-    """画面からの開き直しの回数。`event: session` のマーカーに混ぜ、`session.json` が変わらない開き直しでも通知する。"""
+class Revision:
+    """1 つの配信が持つ変更の回数（画面から開き直した回数・外部の資料のブランチが変わった回数）。書き換えの通知のマーカーに混ぜる。"""
 
     def __init__(self) -> None:
         """回数を 0 にする。"""
@@ -408,7 +415,13 @@ class ServeContext:
     # 受け取ったフォルダの絶対パス（シンボリックリンクを解決しない。None なら root）
     given_root: Path | None = None
     # 画面からの開き直しの回数（`event: session` のマーカーに混ぜる）
-    session_revision: SessionRevision = field(default_factory=SessionRevision)
+    session_revision: Revision = field(default_factory=Revision)
+    # project-index のポート（外部の資料の取得に使用する）
+    project_index_port: int = DEFAULT_PORT
+    # 外部の資料の取得の結果の保持（配信の台帳が持つ 1 つを全ての配信の文脈で共有する）
+    external_cache: ExternalResultCache = field(default_factory=ExternalResultCache)
+    # 外部の資料のブランチが変わった回数（書き換えの通知のマーカーに混ぜる）
+    external_revision: Revision = field(default_factory=Revision)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -478,8 +491,10 @@ class PreviewRegistry:
         self._state_root = state_root
         self._write_lock = write_lock
         self._port = port
-        # 変更の検知が用語集を書き込む project-index のポート
+        # 変更の検知が用語集を書き込み、外部の資料を取得する project-index のポート
         self._project_index_port = project_index_port
+        # 外部の資料の取得の結果の保持（配り始める配信の文脈へ引き渡す）
+        self._external_cache = ExternalResultCache()
         self._external = ExternalAccess() if external is None else external
         # ワークスペースごとの Claude Code への入力の宛先（配信の文脈へ引き渡す。配る前に受けたセッションも持つ）
         self._input_targets = InputTargets() if input_targets is None else input_targets
@@ -532,6 +547,8 @@ class PreviewRegistry:
                 state_root=self._state_root,
                 sessions=self._sessions,
                 given_root=Path(os.path.abspath(root)),
+                project_index_port=self._project_index_port,
+                external_cache=self._external_cache,
             )
             self._servers[key] = context
             self._by_id[workspace_id] = key
@@ -601,6 +618,36 @@ class PreviewRegistry:
             context = self._servers.get(root.resolve())
         if context is not None:
             context.records_cache.discard()
+
+    def external_targets(self) -> dict[tuple[str, str], list[Path]]:
+        """配っているワークスペースの外部の資料を、配信元・ブランチ → それを指す資料を持つワークスペースにまとめて返却する。"""
+        with self._guard:
+            roots = list(self._servers)
+        targets: dict[tuple[str, str], list[Path]] = {}
+        for root in roots:
+            for item in read_kind_items(root, "doc"):
+                ref = ExternalRef.of(item)
+                if ref is None:
+                    continue
+                listed = targets.setdefault((ref.source, ref.ref), [])
+                # 同じワークスペースの同じブランチの資料は 1 回だけ並べる
+                if root not in listed:
+                    listed.append(root)
+        return targets
+
+    def external_changed(self, source: str, ref: str) -> None:
+        """外部の資料のブランチが変わったとき、その取得の結果と、そのブランチを指す配信の記録の応答を捨てて通知させる。"""
+        self._external_cache.discard_branch(source, ref)
+        roots = self.external_targets().get((source, ref), [])
+        with self._guard:
+            contexts = [self._servers[root] for root in roots if root in self._servers]
+        for context in contexts:
+            context.records_cache.discard()
+            context.external_revision.bump()
+
+    def discard_external(self, root: Path, ref: ExternalRef) -> None:
+        """外部の資料の登録・登録の解除の後に、そのワークスペースのその文書の取得の結果を捨てる。"""
+        self._external_cache.discard(root.resolve(), ref)
 
     def remember_session(self, root: Path, session: Session) -> None:
         """そのワークスペースの Claude Code への入力の宛先を、ツールを呼んだセッションにする。"""
@@ -778,14 +825,21 @@ class PreviewEndpoint:
             return await _call(lambda: seen_response(context, seen_thread_id, origin=origin))
         if path == COMMENTS_PATH:
             return await _write(
-                request, context, lambda root, data: _added_body(*add_comment(root, data)), HTTPStatus.CREATED
+                request,
+                context,
+                lambda root, data: _added_body(
+                    *add_comment(root, data, external_body=_external_body_of(context))
+                ),
+                HTTPStatus.CREATED,
             )
         if path == SEND_PATH:
             # 書き換えの鍵を除外した後に、追加した書き込みを Claude Code へ入力する
             return await _write(
                 request,
                 context,
-                lambda root, data: _sent_body(*send_comments(root, data)),
+                lambda root, data: _sent_body(
+                    *send_comments(root, data, external_body=_external_body_of(context))
+                ),
                 HTTPStatus.CREATED,
                 after=lambda body: _entered_body(context, body),
             )
@@ -794,7 +848,9 @@ class PreviewEndpoint:
             return await _write(
                 request,
                 context,
-                lambda root, data: _sent_now_body(*send_now(root, data)),
+                lambda root, data: _sent_now_body(
+                    *send_now(root, data, external_body=_external_body_of(context))
+                ),
                 HTTPStatus.CREATED,
                 after=lambda body: _entered_body(context, body),
             )
@@ -941,6 +997,7 @@ class PreviewEndpoint:
                     # 再読み込みはファイルが変わらなくても通知するため、回数をマーカーに混ぜる
                     signature=lambda root: (
                         f"{workspace_signature(root)}|settings:{context.settings.revision()}"
+                        f"|external:{context.external_revision.current()}"
                     ),
                     on_changed=context.records_cache.discard,
                     session_signature=_session_signature(context),
@@ -1442,6 +1499,20 @@ def spa_response(spa_dir: Path, sub_path: str) -> Response:
     return Response(status=HTTPStatus.OK, content_type=content_type, body=target.read_bytes())
 
 
+def _external_body_of(context: ServeContext) -> Callable[[dict[str, Any]], str | None]:
+    """コメントの箇所の確認に指定する、外部の資料の行から配信元の本文を返却する関数を作る。"""
+
+    def _body(item: dict[str, Any]) -> str | None:
+        ref = ExternalRef.of(item)
+        if ref is None:
+            return None
+        return external_docs.external_body(
+            ref, port=context.project_index_port, cwd=context.root, cache=context.external_cache
+        )
+
+    return _body
+
+
 def records_response(
     context: ServeContext,
     read: Callable[..., dict[str, Any]] = read_records,
@@ -1451,14 +1522,22 @@ def records_response(
 ) -> Response:
     """記録の JSON を返却する。保持した応答があれば読み込まずに使用し、`If-None-Match` が合えば 304、`gzip` を受けるなら圧縮して返却する。"""
 
-    def _build() -> dict[str, Any]:
-        """ワークスペースを読み込み、config.yaml が検査に通れば最後に通った設定を差し替える。"""
+    def _build() -> tuple[dict[str, Any], bool]:
+        """ワークスペースを読み込み、config.yaml が検査に通れば最後に通った設定を差し替え、外部の資料の本文と状態を追加する。"""
         data = read(context.root, last_settings=context.settings.current())
         # config.yaml が検査に通った: 最後に通った設定として記録する
         if data.get("settings_problem") is None:
             context.settings.accept(data["settings"])
         add_file_paths(data, context.given_root or context.root)
-        return data
+        # 外部の資料: 保持した結果か取得した結果を追加し、つながらなかった資料を含む応答は保持させない
+        data["external_docs"], cacheable = resolve_external_docs(
+            data.get(KINDS["doc"].file.removesuffix(".yaml")) or [],
+            port=context.project_index_port,
+            cwd=context.root,
+            cache=context.external_cache,
+            fetch=external_docs.fetch_external,
+        )
+        return data, cacheable
 
     try:
         cached = context.records_cache.get_or_build(_build)
@@ -1545,6 +1624,7 @@ def reload_response(context: ServeContext, *, origin: str | None) -> Response:
     # 通った: 差し替えて回数を進める（書き換えのマーカーが変わり、開いている画面へ通知が届く）
     context.settings.reload(settings)
     context.records_cache.discard()
+    context.external_cache.clear()
     return Response(
         status=HTTPStatus.OK,
         content_type=JSON_TYPE,

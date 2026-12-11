@@ -1992,3 +1992,53 @@ def test_add_write_dates_when_unreadable(tmp_path: Path, valid_settings: dict[st
     # 検証
     assert written == []
     assert path.read_text(encoding="utf-8") == text
+
+
+def _external_row(item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
+    """ext の develop の path を指す、本文のパスを持たない外部の資料の行を作る。"""
+    return {
+        "id": item_id,
+        "title": f"{item_id}の題",
+        "kind": "文書",
+        "status": "下書き",
+        "external": {"source": "ext", "ref": "develop", "path": path},
+    }
+
+
+@pytest.mark.parametrize(
+    ("items", "expected", "expected_detail"),
+    [
+        pytest.param([_external_row("A-1")], [], None, id="external"),
+        pytest.param(
+            [{**_external_row("A-1"), "body": "../docs/A-1.mark.md"}],
+            [("schema", "items[0]")],
+            None,
+            id="body_and_external",
+        ),
+        pytest.param(
+            [{key: value for key, value in _external_row("A-1").items() if key != "external"}],
+            [("schema", "items[0]")],
+            None,
+            id="neither",
+        ),
+        pytest.param([_external_row("A-1", path="src/a.py")], [("schema", "items[0].external.path")], None, id="suffix"),
+        pytest.param([_external_row("A-1"), _external_row("A-2")], [("schema", "items[1].external")], "A-1", id="duplicate"),
+    ],
+)
+def test_validate_workspace_with_external(
+    make_workspace,
+    items: list[dict[str, Any]],
+    expected: list[tuple[str, str]],
+    expected_detail: str | None,
+) -> None:
+    """外部の資料の形式と重なりを問題にする（正常系）。"""
+    # 準備
+    root = make_workspace()
+    write_yaml(root / RECORD_DIR / "docs.yaml", {"items": items})
+    workspace = store.load_workspace(root)
+    # 実行
+    problems = store.validate_workspace(workspace)
+    # 検証
+    docs_problems = [problem for problem in problems if problem.file == "docs.yaml"]
+    assert [(problem.kind, problem.key) for problem in docs_problems] == expected
+    assert expected_detail is None or expected_detail in docs_problems[-1].detail

@@ -1756,3 +1756,36 @@ def test_list_review_when_local_rule(
     assert [(item["id"], item["target_title"]) for item in result["items"]] == [
         ("C-1", "CLAUDE.md")
     ]
+
+
+def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
+    """`body` を持たず、ext の develop の path を指す外部の資料の行を作る。"""
+    item = make_item(item_id, external={"source": "ext", "ref": "develop", "path": path})
+    del item["body"]
+    return item
+
+
+def test_add_comment_to_external(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """外部の資料へのコメントを配信元の本文で確認して溜める（正常系）。"""
+    # 準備
+    root = make_workspace(_external_doc(make_item, "A-1"))
+    docs_before = (root / RECORD_DIR / "docs.yaml").read_bytes()
+    bodies: list[str] = []
+
+    def _external_body(item: dict[str, Any]) -> str | None:
+        """配信元から取得した本文の代わりに、決めた本文を返却する。"""
+        bodies.append(item["id"])
+        return A_BODY
+
+    # 実行
+    comment, count = comments.add_comment(
+        root,
+        {"target": "A-1", "loc": LINE2_LOC, "body": "ここは言い換える"},
+        now=_fixed_now,
+        external_body=_external_body,
+    )
+    # 検証
+    assert (comment.id, comment.target, count) == ("C-1", "A-1", 1)
+    assert bodies == ["A-1"]
+    assert len(_read_comments(root)["items"]) == 1
+    assert (root / RECORD_DIR / "docs.yaml").read_bytes() == docs_before

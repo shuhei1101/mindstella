@@ -249,6 +249,42 @@ scenarios:
       - お気に入りに登録できなかったことが画面に出る
       - ワークスペースのお気に入りに A-2 が無い
     test: test_error_when_write_failed
+  - name: 正常シナリオ（外部の資料）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: 作成を済ませたワークスペース W1・W2
+      - name: 記録
+        description: W1 にワークスペースの資料 A-1 と、ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-2。W2 にも同じ文書を登録した資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバーと、W1 の資料の画面（カード）の URL。どちらのワークスペースもお気に入りは空
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant S as サーバー
+        participant WS as ワークスペース W1
+
+        U->>P: W1 の資料の画面を開く
+        P-->>U: A-1・A-2 のカード（どれも星は空）
+        U->>P: A-2 のカードの星を押す
+        P->>S: A-2 をお気に入りに登録する
+        S->>WS: お気に入りに A-2 を残す
+        P-->>U: A-2 のカードの星を塗り、A-2・A-1 の順に並べる
+      ```
+
+      <!-- /map -->
+    expected:
+      - A-2 のカードの星が塗られ、カードが A-2・A-1 の順に並ぶ
+      - W1 のお気に入りに A-2 が残り、W2 のお気に入りは空のまま
+      - 配信元 ext の develop の先頭の commit と `content/scripts/s1.mark.md` の本文が、開く前と同じ
+    test: test_normal_when_external_doc
 notes:
   E2E の範囲: サーバーが配るプレビューを実際のブラウザで開き、星の操作と画面・ワークスペースのお気に入りの状態を確認する。「お気に入りを一番上にする」「お気に入りだけを表示する」の切り替えは単一ユースケース『表示の設定を変える』で、AI からの登録・解除は単一ユースケース『AI が項目をお気に入りにする』で確認する
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する

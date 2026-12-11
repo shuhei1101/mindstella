@@ -428,4 +428,30 @@ describe("DetailPanel", () => {
     if (title !== null && !moved) expect(button).toHaveAttribute("aria-disabled", "true");
     expect(window.history.length).toBe(before);
   });
+
+  // 外部の資料を開く・配信元につながらない外部の資料で再試行する（正常系）
+  test.each([
+    { name: "ok", status: "ok" as const, retry: false },
+    { name: "unreachable", status: "unreachable" as const, retry: true },
+  ])("detail_panel_when_external ($name)", async ({ status, retry }) => {
+    // 準備
+    let calls = 0;
+    const state = { status, missing: null, body: status === "ok" ? "配信元の本文" : null, marked_body: null, uncommittable: null };
+    server.use(
+      http.get("*/api/records", () => {
+        calls += 1;
+        return HttpResponse.json({ ...RECORDS, docs: [{ id: "A-1", title: "外部の資料", status: "下書き", external: { source: "ext", ref: "develop", path: "docs/a.md" } }], external_docs: { "A-1": state } });
+      }),
+    );
+    renderRoute("/?tab=docs&id=A-1");
+    const panel = await screen.findByRole("complementary", { name: /詳細/ });
+    await waitFor(() => expect(within(panel).getByText("外部")).toBeInTheDocument());
+    const before = calls;
+    // 実行（つながらない資料は再試行を押す）
+    await (retry ? userEvent.click(within(panel).getByRole("button", { name: "再試行" })) : Promise.resolve());
+    // 検証
+    expect(within(panel).queryByRole("button", { name: "編集する" })).toBeNull();
+    expect(panel.textContent.includes("配信元の本文")).toBe(!retry);
+    await waitFor(() => expect(calls - before).toBe(retry ? 1 : 0));
+  });
 });

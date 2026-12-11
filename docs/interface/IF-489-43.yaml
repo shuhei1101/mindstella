@@ -441,6 +441,33 @@ flows:
       - TH-2 の書き込みの本文のリンクが `#diff=next` のまま
       - '`changes.yaml` の中身が呼ぶ前と同じ'
     test: test_normal_when_only_publishing
+  - name: 正常系（外部の資料へ直コミットした後）
+    summary: 外部の資料へ直コミットした後の commit で、見回りの間隔を待たずに画面へ changed を送信する
+    setup:
+      - name: Mock
+        description: なし（project-index と MCP サーバーを起動し、`MINDSTELLA_EXTERNAL_WATCH_INTERVAL` を 600 にする。`preview_url` を呼び、返った URL の `/w/{workspace}/api/events` へ HTTP のクライアントでつなぐ）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持ち、状態に MindStella のセッションを登録したワークスペース
+        notes: つないだ後に、project-index の `write_docs` で ext の develop の `content/scripts/s1.mark.md` へ直コミットしてから `commit` を呼ぶ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as commit（MCP のツール）
+        participant WT as 外部の資料の見回り
+        participant EV as GET /w/{workspace}/api/events
+
+        クライアント->>IF: commit
+        IF->>WT: 1 回分を依頼する
+        WT-->>EV: event: changed
+        IF-->>クライアント: 結果
+      ```
+    expected:
+      - '`commit` の結果が返る前に `event: changed` が届く'
+      - 続けて呼んだ『記録の取得』の `external_docs` の A-1 の `body` が直コミットした後の本文
+    test: test_normal_when_external_doc_committed
 lead: まだまとめていない書き換え（最後のまとまりより後に `pending` に入った書き換え）を、日時と一言の説明を付けた 1 つのまとまりにする。プレビューの変更履歴は、このまとまりを並べる。
 idempotent: false
 side_effects: '`changes.yaml` の `sets` の先頭にまとまりを 1 つ追加し、`pending` を空にする。`threads.yaml` の公開していない AI の書き込み・スレッド・状態の記録と `published_values` を公開する（`published`・`published_values` のキーを削除する）。項目の YAML と本文は書き換えない'
@@ -555,6 +582,9 @@ constraints:
     constraint: 同じ書き換えの鍵とワークスペースのロックの中で、`changes.yaml` を書いてから `threads.yaml` を書く。`threads.yaml` を書けなかったときは WriteFailedError にし、公開していないものは次の `commit` で公開する
   - item: 差分のリンク
     constraint: '公開する AI の書き込みの本文の `#diff=next` を、この呼び出しで追加した `by: ai` のまとまりの ID（`#diff=V-2`）に書き換える。まとまりを追加しなかったときは書き換えない（画面は知らない ID のリンクを文字のまま出す）'
+  - item: 外部の資料の見回り
+    constraint: 成功したら、結果を返却する前に、そのワークスペースの外部の資料の配信元・ブランチを『外部の資料の見回り』へ 1 回分依頼し、終わるのを待つ（『外部の資料の見回り』の制約「書き換えのまとまりの直後」）。見回りの失敗は結果に含めず、エラーにもしない。外部の資料が無ければ依頼しない
+    notes: AI が外部の資料へ直コミットした後の `commit` で、見回りの間隔を待たずに画面へ反映するため
 exclusivity: ワークスペースを書き換えるツールと同じ鍵とロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く
 refs:
   - ER-489-1#

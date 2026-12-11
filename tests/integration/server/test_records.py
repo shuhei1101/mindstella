@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 import yaml
 
+from external_source_fixtures import EXT_BODY, MakeExternalWorld, external_item
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, STATE_SESSION_PATH, McpServer, workspace_id_of, write_yaml
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, StartMdmarkRefServer
@@ -481,3 +482,108 @@ def test_normal_when_turn_point(
     # 検証
     assert (first["turn_seq"], first["turn_at"]) == (0, None)
     assert (second["turn_seq"], second["turn_at"]) == (TURN_SEQ, TURN_AT)
+
+
+def _rename_doc(root: Path, item_id: str, title: str) -> None:
+    """docs.yaml の資料のタイトルを書き換える。"""
+    path = root / RECORD_DIR / "docs.yaml"
+    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+    loaded["items"] = [{**item, "title": title} if item["id"] == item_id else item for item in loaded["items"]]
+    write_yaml(path, loaded)
+
+
+def test_normal_when_external_doc(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
+    """外部の資料は配信元から取得した本文を `external_docs` に返却する（正常系）。"""
+    # 準備
+    world = make_external_world()
+    root = make_workspace(external_item("A-1"))
+    url = world.preview_url(root)
+    # 実行
+    result = http_request(url, "/api/records")
+    # 検証
+    assert result.status == 200
+    records = result.json()
+    external = records["external_docs"]["A-1"]
+    assert (external["status"], external["missing"], external["uncommittable"], external["body"]) == ("ok", None, None, EXT_BODY)
+    doc = next(item for item in records["docs"] if item["id"] == "A-1")
+    assert "external" in doc
+    assert "body" not in doc
+    assert "A-1" not in records["bodies"]
+
+
+def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
+    """外部の資料が指す文書が無ければ `missing` を返却する（正常系）。"""
+    # 準備
+    world = make_external_world()
+    root = make_workspace(external_item("A-1", "content/scripts/none.mark.md"))
+    url = world.preview_url(root)
+    # 実行
+    result = http_request(url, "/api/records")
+    # 検証
+    assert result.status == 200
+    external = result.json()["external_docs"]["A-1"]
+    assert (external["status"], external["missing"], external["body"]) == ("missing", "doc", None)
+
+
+def test_normal_when_project_index_unreachable(
+    make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace
+) -> None:
+    """project-index に届かなければ、同じ配信元の外部の資料を全て `unreachable` にして返却する（正常系）。"""
+    # 準備
+    world = make_external_world(start_pi=False)
+    root = make_workspace(external_item("A-1"), external_item("A-2", "content/scripts/s2.mark.md"))
+    url = world.preview_url(root)
+    # 実行
+    result = http_request(url, "/api/records")
+    # 検証
+    assert result.status == 200
+    externals = result.json()["external_docs"]
+    assert [(externals[item_id]["status"], externals[item_id]["body"]) for item_id in ("A-1", "A-2")] == [
+        ("unreachable", None),
+        ("unreachable", None),
+    ]
+
+
+def test_normal_when_external_doc_reused(
+    make_external_world: MakeExternalWorld,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    open_events: Callable[[str], EventStream],
+) -> None:
+    """ワークスペースのファイルだけを書き換えたときは、外部の資料を project-index へ問い合わせ直さずに保持した結果を返却する（正常系）。"""
+    # 準備
+    world = make_external_world()
+    root = make_workspace(external_item("A-1"), make_item("A-2"), bodies={"A-2.mark.md": "資料の本文\n"})
+    url = world.preview_url(root)
+    first = http_request(url, "/api/records").json()
+    events = open_events(url)
+    world.stop_project_index()
+    _rename_doc(root, "A-2", "書き換えたタイトル")
+    assert events.wait_for_changed(CHANGED_WITHIN_SEC) is True
+    # 実行
+    second = http_request(url, "/api/records")
+    # 検証
+    assert second.status == 200
+    records = second.json()
+    assert next(item["title"] for item in records["docs"] if item["id"] == "A-2") == "書き換えたタイトル"
+    assert records["external_docs"]["A-1"]["status"] == "ok"
+    assert records["external_docs"]["A-1"]["body"] == first["external_docs"]["A-1"]["body"]
+
+
+def test_normal_when_unreachable_external_doc_retried(
+    make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace
+) -> None:
+    """`unreachable` を含む応答は保持せず、ワークスペースを書き換えなくても次の取得で外部の資料を取り直す（正常系）。"""
+    # 準備
+    world = make_external_world(start_pi=False)
+    root = make_workspace(external_item("A-1"))
+    url = world.preview_url(root)
+    first = http_request(url, "/api/records")
+    world.start_project_index()
+    # 実行
+    second = http_request(url, "/api/records", headers={"If-None-Match": first.headers["etag"]})
+    # 検証
+    assert first.json()["external_docs"]["A-1"]["status"] == "unreachable"
+    assert second.status == 200
+    assert second.json()["external_docs"]["A-1"]["status"] == "ok"
+    assert second.headers["etag"] != first.headers["etag"]

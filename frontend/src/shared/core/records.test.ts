@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { bodyFormatOf, buildIndex, compareIds, locationLabel, relatedItems, type Location, type MindmapData } from "@/shared/core/records";
+import { bodyFormatOf, bodyTextOf, buildIndex, compareIds, docFormatOf, locationLabel, markedBodyOf, relatedItems, type Item, type Location, type MindmapData } from "@/shared/core/records";
 
 const data = {
   decisions: [
@@ -61,5 +61,58 @@ describe("locationLabel", () => {
   ])("location_label: $name", ({ loc, label }) => {
     // 実行・検証
     expect(locationLabel(loc)).toBe(label);
+  });
+});
+
+/** 本文の資料 A-1 と、ext の develop を指す外部の資料 A-2 を持つ記録 */
+const EXTERNAL_DATA = {
+  ...data,
+  bodies: { "../docs/A-1.html": "<p>ワークスペースの本文</p>" },
+  marked_bodies: { "../docs/A-1.html": '<p data-line="1" data-line-end="1">ワークスペースの本文</p>' },
+  external_docs: {
+    "A-2": { status: "ok", missing: null, body: "<p>配信元の本文</p>", marked_body: '<p data-line="1" data-line-end="1">配信元の本文</p>', uncommittable: null },
+    "A-3": { status: "unreachable", missing: null, body: null, marked_body: null, uncommittable: null },
+  },
+} as unknown as MindmapData;
+
+/** ワークスペースの資料 A-1 */
+const BODY_DOC = { id: "A-1", title: "資料", body: "../docs/A-1.html" } as Item;
+
+/** 外部の資料を作る */
+const externalDoc = (id: string, path: string): Item => ({ id, title: "外部の資料", external: { source: "ext", ref: "develop", path } }) as Item;
+
+describe("docFormatOf", () => {
+  // 外部の資料は配信元のパスで形式を決める（正常系）
+  test.each([
+    { name: "body", item: BODY_DOC, expected: "html" },
+    { name: "external_html", item: externalDoc("A-2", "docs/s.html"), expected: "html" },
+    { name: "external_md", item: externalDoc("A-2", "docs/s.mark.md"), expected: "md" },
+  ])("doc_format_of ($name)", ({ item, expected }) => {
+    // 実行・検証
+    expect(docFormatOf(item)).toBe(expected);
+  });
+});
+
+describe("bodyTextOf", () => {
+  // 外部の資料は取得した本文を返却する（正常系）
+  test.each([
+    { name: "body", data: EXTERNAL_DATA, item: BODY_DOC, expected: "<p>ワークスペースの本文</p>" },
+    { name: "external_ok", data: EXTERNAL_DATA, item: externalDoc("A-2", "docs/s.html"), expected: "<p>配信元の本文</p>" },
+    { name: "external_unreachable", data: EXTERNAL_DATA, item: externalDoc("A-3", "docs/s.html"), expected: undefined },
+    { name: "without_external_docs", data: data, item: externalDoc("A-2", "docs/s.html"), expected: undefined },
+  ])("body_text_of ($name)", ({ data: records, item, expected }) => {
+    // 実行・検証
+    expect(bodyTextOf(records, item)).toBe(expected);
+  });
+});
+
+describe("markedBodyOf", () => {
+  // 外部の資料は取得したマーカー付きの本文を返却する（正常系）
+  test.each([
+    { name: "body", item: BODY_DOC, expected: '<p data-line="1" data-line-end="1">ワークスペースの本文</p>' },
+    { name: "external", item: externalDoc("A-2", "docs/s.html"), expected: '<p data-line="1" data-line-end="1">配信元の本文</p>' },
+  ])("marked_body_of ($name)", ({ item, expected }) => {
+    // 実行・検証
+    expect(markedBodyOf(EXTERNAL_DATA, item)).toBe(expected);
   });
 });

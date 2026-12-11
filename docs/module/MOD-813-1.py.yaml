@@ -1,0 +1,790 @@
+title: サーバー / 外部の資料 / external_docs.py
+lead: ほかの project-index の配信元のブランチの文書を指す外部の資料の、登録・登録の解除・本文と直コミットの可否の取得・取得の結果の保持・ブランチの先頭の commit の見回りを持つ。project-index は『project_index.py』を通して呼ぶ。
+constants:
+  - name: EXTERNAL_WATCH_INTERVAL_SEC
+    title: 外部の資料を見回る間隔
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 外部の資料へのコメントを取り込む
+    summary: 非機能要件『外部の資料を見回る間隔』。環境変数 `MINDSTELLA_EXTERNAL_WATCH_INTERVAL` で上書きする
+    value: '10.0'
+  - name: EXTERNAL_WATCH_INTERVAL_ENV
+    title: 見回る間隔を上書きする環境変数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 外部の資料へのコメントを取り込む
+    summary: 見回る間隔の秒数を上書きする環境変数の名前
+    value: '"MINDSTELLA_EXTERNAL_WATCH_INTERVAL"'
+  - name: EXTERNAL_DOC_SUFFIXES
+    title: 登録できる文書の拡張子
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 外部の資料を登録する
+    summary: ER 図『ワークスペース』の `docs.yaml` の `external.path` が終わる拡張子
+    value: (".md", ".html")
+data_models:
+  - name: ExternalRef
+    title: 外部の文書の指定
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 共通
+    role: 値オブジェクト
+    summary: 資料の `external` の配信元・ブランチ・パスの組。取得の結果の保持のキーにする。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: source
+        type: str
+        description: 配信元の ID
+      - name: ref
+        type: str
+        description: ブランチ
+      - name: path
+        type: str
+        description: 配信元の直下からの文書のパス
+    methods:
+      - name: of
+        title: 資料の行から作る
+        kind: メソッド
+        summary: 資料の行の `external` から作る（`@classmethod`）。`external` を持たない行は `None`
+        args:
+          - name: item
+            type: dict[str, Any]
+            required: true
+            passing: positional
+            description: '`docs.yaml` の行'
+        returns:
+          type: ExternalRef | None
+          description: 外部の文書の指定。ワークスペースの資料は `None`
+        unit_tests:
+          - name: test_external_ref_of
+            case: 正常
+            summary: external を持つ行だけ作る
+            condition: '`parametrize`: `external: {source: ext, ref: develop, path: a.md}` の行 / `body` だけの行'
+            mock: なし
+            expected: '`ExternalRef(source="ext", ref="develop", path="a.md")` / `None`'
+  - name: ExternalResult
+    title: 外部の資料の取得の結果
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 共通
+    role: DTO
+    summary: 1 つの外部の文書を取得した結果。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: status
+        type: Literal['ok', 'missing', 'unreachable']
+        description: インターフェース定義『記録の取得』の `external_docs.{ID}.status`
+      - name: missing
+        type: Literal['source', 'ref', 'doc'] | None
+        default: None
+        description: '`missing` のとき見つからないもの'
+      - name: body
+        type: str | None
+        default: None
+        description: 取得した本文の原文
+      - name: marked_body
+        type: str | None
+        default: None
+        description: '`.html` の文書のとき、行のマーカーを追加した HTML（『HTMLの本文』の `mark_lines`）'
+      - name: uncommittable
+        type: str | None
+        default: None
+        description: 直コミットできない理由（project-index の `write_docs` のエラーの本文）
+      - name: doc_id
+        type: str | None
+        default: None
+        description: 文書の一覧の `id`
+      - name: version
+        type: str | None
+        default: None
+        description: 文書の一覧の `version`
+      - name: error
+        type: str | None
+        default: None
+        description: 取得できなかった理由（404 の `missing` と値か、届かない理由）
+      - name: name
+        type: str | None
+        default: None
+        description: 文書の一覧の `name`（登録する資料の `title` にする）
+    methods:
+      - name: to_record
+        title: 記録の取得の値にする
+        kind: メソッド
+        summary: '`status`・`missing`・`body`・`marked_body`・`uncommittable` の辞書を返却する（`external_docs.{ID}` の値）'
+        returns:
+          type: dict[str, Any]
+          description: 記録の取得の `external_docs.{ID}`
+        unit_tests:
+          - name: test_external_result_to_record
+            case: 正常
+            summary: 画面に返すキーだけを持つ
+            condition: '`doc_id`・`version`・`error` も持つ `ok` の結果'
+            mock: なし
+            expected: キーが `status`・`missing`・`body`・`marked_body`・`uncommittable` の 5 つ
+classes:
+  - name: ExternalResultCache
+    title: 外部の資料の取得の結果の保持
+    kind: クラス
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 資料を読む
+    role: 長期保持のランタイム状態
+    summary: 'ワークスペースのフォルダと `ExternalRef` の組ごとの取得の結果を常駐サーバーのメモリに持つ（インターフェース定義『記録の取得』の制約「外部の資料の取得の結果の保持」）。配信の台帳が 1 つ作って全ての配信の文脈と共有する。要求・見回り・ツールのスレッドから触るため、触る間だけ鍵を取る'
+    properties:
+      - name: _results
+        type: dict[tuple[Path, ExternalRef], ExternalResult]
+        access: 内部 (_)
+        description: 保持した結果
+      - name: _guard
+        type: threading.Lock
+        access: 内部 (_)
+        description: 触る間だけ取る鍵
+    methods:
+      - name: get
+        title: 保持した結果
+        kind: メソッド
+        summary: 保持した結果を返却する。無ければ `None`
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+          - name: ref
+            type: ExternalRef
+            required: true
+            passing: positional
+            description: 外部の文書の指定
+        returns:
+          type: ExternalResult | None
+          description: 保持した結果
+      - name: put
+        title: 結果を保持する
+        kind: メソッド
+        summary: 結果を保持する。`unreachable` の結果は保持しない
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+          - name: ref
+            type: ExternalRef
+            required: true
+            passing: positional
+            description: 外部の文書の指定
+          - name: result
+            type: ExternalResult
+            required: true
+            passing: positional
+            description: 取得の結果
+        returns:
+          type: None
+          description: '-'
+        unit_tests:
+          - name: test_external_result_cache
+            case: 正常
+            summary: unreachable を保持せず、捨てる単位ごとに捨てる
+            condition: W1 に ext/develop/a.md と ext/develop/b.md と ext/main/a.md を `ok` で、other/develop/a.md を `unreachable` で `put` し、W2 に ext/develop/a.md を W1 と違う `uncommittable` の `ok` で `put` する。W1 と W2 の ext/develop/a.md を `get` した後、`discard(W1, ext/develop/a.md)`・`discard_branch("ext", "develop")`・`clear()` の順に呼び、そのたびに 5 つを `get` する
+            mock: なし
+            expected: W1 と W2 の ext/develop/a.md はそれぞれ put した `uncommittable` を持つ。put の直後は other だけ `None` / W1 の ext/develop/a.md も `None` になり、W2 の ext/develop/a.md は残る / W1 と W2 の ext の develop の 3 つが `None` / 全て `None`
+      - name: discard
+        title: 1 つの結果を捨てる
+        kind: メソッド
+        summary: そのワークスペースのその `ExternalRef` の結果を捨てる（外部の資料の登録・登録の解除の後）
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+          - name: ref
+            type: ExternalRef
+            required: true
+            passing: positional
+            description: 外部の文書の指定
+        returns:
+          type: None
+          description: '-'
+      - name: discard_branch
+        title: ブランチの結果を捨てる
+        kind: メソッド
+        summary: 全てのワークスペースの、配信元・ブランチが同じ全ての結果を捨てる（見回りがブランチの先頭の commit の変化を見つけたとき）
+        args:
+          - name: source
+            type: str
+            required: true
+            passing: positional
+            description: 配信元の ID
+          - name: ref
+            type: str
+            required: true
+            passing: positional
+            description: ブランチ
+        returns:
+          type: None
+          description: '-'
+      - name: clear
+        title: 全ての結果を捨てる
+        kind: メソッド
+        summary: 全ての結果を捨てる（設定の再読み込み）
+        returns:
+          type: None
+          description: '-'
+  - name: ExternalWatcher
+    title: 外部の資料の見回り
+    kind: クラス
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 外部の資料へのコメントを取り込む
+    role: 長期保持のランタイム状態
+    summary: インターフェース定義『外部の資料の見回り』の 1 本の `daemon` のスレッド。配信元・ブランチごとに最後に確認した先頭の commit を持ち、間隔ごとの見回りと、`commit` のツールが依頼した 1 回分を同じスレッドで順に実行する。見回る対象と変わったときの処理は、作るときに関数で受け取る（配信を import しない）。作るときの引数は、キーワード引数の `targets`（見回る対象）・`on_changed`（変わったときの処理）・`heads`（先頭の commit の取得）・`interval`（間隔の秒）
+    properties:
+      - name: _targets
+        type: Callable[[], dict[tuple[str, str], list[Path]]]
+        access: 内部 (_)
+        description: 見回る対象（配信の台帳の `external_targets`）。配信元・ブランチ → それを指す外部の資料を持つワークスペース
+      - name: _on_changed
+        type: Callable[[str, str], None]
+        access: 内部 (_)
+        description: 先頭の commit が変わったときに呼ぶ関数（配信の台帳の `external_changed`）
+      - name: _heads
+        type: Callable[[str], dict[str, str]]
+        access: 内部 (_)
+        description: 配信元のブランチ → 先頭の commit を返却する関数（既定は `project_index.branch_heads` にポートを指定したもの）
+      - name: _interval
+        type: float
+        access: 内部 (_)
+        description: 見回る間隔の秒数
+      - name: _last
+        type: dict[tuple[str, str], str | None]
+        access: 内部 (_)
+        description: 配信元・ブランチ → 最後に確認した先頭の commit（ブランチが無ければ `None`）
+      - name: _unreachable
+        type: set[str]
+        access: 内部 (_)
+        description: 前の回で届かなかった配信元（届かなくなった・届くようになったときだけ記録するため）
+      - name: _requests
+        type: queue.Queue[tuple[set[tuple[str, str]], threading.Event]]
+        access: 内部 (_)
+        description: 依頼された 1 回分の見回る対象と、終わったら立てるマーカー
+    methods:
+      - name: start
+        title: 見回りを始める
+        kind: メソッド
+        summary: '`daemon` のスレッドを始め、`stop` が立つまで、`_requests` の依頼を待ちながら `_interval` ごとに全ての対象を見回る'
+        args:
+          - name: stop
+            type: threading.Event
+            required: true
+            passing: positional
+            description: 常駐サーバーの停止で立つマーカー
+        returns:
+          type: threading.Thread
+          description: 始めたスレッド
+        process: |-
+          1. `daemon` のスレッドを始める
+          2. `stop` が立つまで繰り返す
+             - 間隔の間に依頼が届いた場合、依頼の対象だけを `watch_once` で見回り、依頼のマーカーを立てる
+             - 間隔が過ぎた場合、`_targets()` の全ての対象を `watch_once` で見回る
+             - `watch_once` が想定外の例外を送出した場合、記録して次の回へ進む（依頼のマーカーも立てる）
+               - `[ERROR]` 見回りに失敗した（`logger.exception`）
+        unit_tests:
+          - name: test_external_watcher_start
+            case: 正常
+            summary: 間隔ごとに見回り、stop で終わる
+            condition: 間隔 0.01 秒。`_targets` は ext/develop を返し、`_heads` は呼んだ回数を数える偽。少し待って `stop` を立てる
+            mock: '`_heads`'
+            expected: '`_heads` が 2 回以上呼ばれ、スレッドが終わっている'
+      - name: run_now
+        title: 1 回分の見回りを依頼して待つ
+        kind: メソッド
+        summary: ワークスペースの外部の資料の配信元・ブランチを、間隔を待たずに見回るよう依頼し、終わるまで待つ（インターフェース定義『外部の資料の見回り』の制約「書き換えのまとまりの直後」）。外部の資料が無ければ依頼しない。見回りの失敗は送出しない
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: '`commit` を呼んだワークスペース'
+        returns:
+          type: None
+          description: '-'
+        process: |-
+          1. `root` の `docs.yaml` の `external` を持つ行の配信元・ブランチの組を集める（『読み込みと書き込みと検証』の `read_kind_items`）
+             - 組が無い場合、何もせずに返る
+          2. 組と新規のマーカーを `_requests` へ入れ、マーカーが立つまで待つ
+        unit_tests:
+          - name: test_external_watcher_run_now
+            case: 正常
+            summary: 依頼したワークスペースの対象だけを見回る
+            condition: '`watch_once` で最初の値を確認し、その通知を数えから除外してから見回りを始めた後、ext/develop を指す資料を持つワークスペースで `run_now` を呼ぶ。`_heads` は 1 回目と違う commit を返却する'
+            mock: '`_heads`・`_on_changed`'
+            expected: '`run_now` が返る前に `_on_changed("ext", "develop")` が 1 回呼ばれる'
+          - name: test_external_watcher_run_now_when_no_external
+            case: 正常
+            summary: 外部の資料が無ければ依頼しない
+            condition: 外部の資料を持たないワークスペース
+            mock: '`_heads`'
+            expected: すぐに返り、`_heads` を呼ばない
+      - name: watch_once
+        title: 1 回見回る
+        kind: メソッド
+        summary: 対象の配信元ごとに先頭の commit を 1 回取得し、最後に確認した値と違うブランチごとに `_on_changed` を呼ぶ。最初に確認したブランチも通知する
+        args:
+          - name: branches
+            type: Iterable[tuple[str, str]]
+            required: true
+            passing: positional
+            description: 見回る配信元・ブランチの組
+        returns:
+          type: list[tuple[str, str]]
+          description: 変わった配信元・ブランチの組
+        process: |-
+          1. 組を配信元ごとにまとめる
+          2. 配信元ごとに `_heads(source)` を呼ぶ（『project_index.py』の `branch_heads`）
+             - `ProjectIndexError` の場合、その配信元を飛ばし、`_last` を変えない。前の回で届いていれば記録する
+               - `[WARN]` 配信元に届かなくなった（配信元の ID・理由）
+             - 届いた場合、前の回で届いていなければ記録する
+               - `[INFO]` 配信元に届くようになった（配信元の ID）
+          3. ブランチごとに今の値（無ければ `None`）を `_last` と比べる
+             - `_last` に無い場合（最初に確認した）か違う場合、`_last` を書き換えて `_on_changed(source, ref)` を呼ぶ。最初に確認したブランチも呼ぶのは、取得の結果を保持してから最初の見回りまでにブランチが進んだときに、保持した本文を取り直すため
+        unit_tests:
+          - name: test_external_watcher_watch_once
+            case: 正常
+            summary: 最初に確認したブランチと、変わったブランチだけを通知する
+            condition: 'ext/develop・ext/main の 2 つ。`_heads` は 1 回目 `{develop: a, main: m}`、2 回目 `{develop: b, main: m}`、3 回目 `{main: m}`。3 回呼ぶ'
+            mock: '`_heads`・`_on_changed`'
+            expected: 1 回目は `[(ext, develop), (ext, main)]`（最初の確認）、2 回目は `[(ext, develop)]`、3 回目は `[(ext, develop)]`（ブランチが無くなった）。`_heads` は毎回 1 回
+          - name: test_external_watcher_watch_once_when_unreachable
+            case: 正常
+            summary: 届かない間は飛ばし、変わり目だけ記録する
+            condition: '`_heads` が 1 回目 `{develop: a}`、2・3 回目 `ProjectIndexError`、4 回目 `{develop: b}`'
+            mock: '`_heads`・`_on_changed`・ログ'
+            expected: 1 回目は `[(ext, develop)]`（最初の確認）。2・3 回目は `[]` で `_last` が a のまま。4 回目は `[(ext, develop)]`。届かなくなった WARN と届くようになった INFO が 1 件ずつ
+functions:
+  - name: fetch_external
+    title: 外部の資料を取得する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 資料を読む
+    scope: public
+    summary: 文書の取得で本文を、文書の一覧で `id`・`version`・名前を取得し、直コミットの可否を確認した結果を返却する（インターフェース定義『外部の資料の登録』の制約「文書の確認」「直コミットの可否」）。取得できなくても送出しない
+    args:
+      - name: ref
+        type: ExternalRef
+        required: true
+        passing: positional
+        description: 外部の文書の指定
+      - name: port
+        type: int
+        required: true
+        passing: keyword
+        description: project-index のポート
+      - name: cwd
+        type: Path
+        required: true
+        passing: keyword
+        description: 直コミットの可否を確認する作業場所（ワークスペースのフォルダ）
+    returns:
+      type: ExternalResult
+      description: 取得の結果（`doc_id`・`version`・`name` と、`ok` でなければ `error` を持つ）
+    process: |-
+      1. 文書を取得する（『project_index.py』の `get_doc`）
+         - `DocMissingError` の場合、`missing` とその値の結果を返却する
+         - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
+         - 本文が文字列でない場合、`ok` で `body: None` の結果を返却する
+      2. 文書の一覧から、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行を探し、`id`・`version`・名前を得る（『project_index.py』の `list_docs`）。管理用の YAML で配信する文書は `path` が管理用の YAML を指す
+         - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
+      3. 直コミットの可否を確認する（『project_index.py』の `check_direct_commit`）
+         - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
+      4. `.html` の文書なら行のマーカーを追加し（『HTMLの本文』の `mark_lines`）、`ok` の結果を返却する
+    unit_tests:
+      - name: test_fetch_external
+        case: 正常
+        summary: 本文と ID・バージョン・直コミットの可否を返却する
+        condition: '`parametrize`: `get_doc` が本文 x、`list_docs` が `[{path: a.md, id: D1, version: v1}]`、`check_direct_commit` が `None` / 同じで `check_direct_commit` が `BranchNotAllowedError: ...` / パスが `a.html` で本文が `<p>x</p>` / `list_docs` が `[{path: files.yml, bodyPath: a.md, id: D1, version: v1}]`（管理用の YAML で配信する文書）'
+        mock: '`get_doc`・`list_docs`・`check_direct_commit`'
+        expected: '`ok`・本文 x・`doc_id: D1`・`version: v1`・`uncommittable: None`・`marked_body: None` / `uncommittable` にエラーの本文 / `marked_body` が行のマーカーを持つ HTML / 1 つ目と同じ。`check_direct_commit` に `doc_id: D1`・`version: v1`・本文 x が渡る'
+      - name: test_fetch_external_when_missing
+        case: 正常
+        summary: 404 は missing にする
+        condition: '`get_doc` が `DocMissingError(missing="ref", value="feature")` を送出する'
+        mock: '`get_doc`'
+        expected: '`missing`・`missing: ref`・`body: None`。`list_docs` を呼ばない'
+      - name: test_fetch_external_when_unreachable
+        case: 正常
+        summary: 届かなければ unreachable にする
+        condition: '`parametrize`: `get_doc` / `list_docs` / `check_direct_commit` が `ProjectIndexError(None, "つながりません")` を送出する'
+        mock: '`get_doc`・`list_docs`・`check_direct_commit`'
+        expected: 全て `unreachable` で、`error` に理由
+  - name: resolve_external_docs
+    title: 記録の外部の資料を組み立てる
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 資料を読む
+    scope: public
+    summary: 資料の並びの外部の資料ごとに、保持した結果か `fetch_external` の結果を集め、記録の取得の `external_docs` と、応答を保持してよいか（`unreachable` を含まないか）を返却する（インターフェース定義『記録の取得』の制約「外部の資料の本文」「外部の資料の取得の結果の保持」）
+    args:
+      - name: items
+        type: list[dict[str, Any]]
+        required: true
+        passing: positional
+        description: '`docs.yaml` の行'
+      - name: port
+        type: int
+        required: true
+        passing: keyword
+        description: project-index のポート
+      - name: cwd
+        type: Path
+        required: true
+        passing: keyword
+        description: ワークスペースのフォルダ
+      - name: cache
+        type: ExternalResultCache
+        required: true
+        passing: keyword
+        description: 取得の結果の保持
+      - name: fetch
+        type: Callable[..., ExternalResult]
+        required: false
+        default: fetch_external
+        passing: injected
+        description: 外部の資料を取得する関数
+    returns:
+      type: tuple[dict[str, dict[str, Any]], bool]
+      description: 資料の ID → `ExternalResult.to_record()` と、`unreachable` を 1 件も含まないか
+    process: |-
+      1. `external` を持つ行ごとに順に
+         - `cwd` と `ExternalRef` の組で保持した結果がある場合、その結果にする
+         - その配信元がこの呼び出しで `unreachable` になっていた場合、呼ばずに `unreachable` にする
+         - それ以外の場合、`fetch` を呼び、`cwd` と `ExternalRef` の組で `cache.put` する（`unreachable` は保持されない）
+      2. ID → `to_record()` の辞書と、`unreachable` を含まないかを返却する
+    unit_tests:
+      - name: test_resolve_external_docs
+        case: 正常
+        summary: 保持した結果を使い回し、無いものだけ取得する
+        condition: A-1（ext/develop/a.md、保持済み）・A-2（ext/develop/b.md、未保持）・A-3（本文の資料）
+        mock: '`fetch`'
+        expected: A-1・A-2 だけを持ち、`fetch` は A-2 の 1 回。真を返し、A-2 が保持される
+      - name: test_resolve_external_docs_when_unreachable
+        case: 正常
+        summary: 届かない配信元の残りは呼ばずに unreachable にする
+        condition: A-1・A-2 が ext、A-3 が other を指す。`fetch` は ext を `unreachable`、other を `ok` で返す
+        mock: '`fetch`'
+        expected: A-1・A-2 が `unreachable`、A-3 が `ok`。`fetch` は A-1 と A-3 の 2 回。偽を返し、A-1 は保持されない
+  - name: external_body
+    title: 外部の資料の本文
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 選んだ箇所へコメントする
+    scope: public
+    summary: コメントの箇所の確認に使用する本文を返却する。`cwd` と `ref` の組で保持した結果があればその本文を、無ければ `fetch_external` を呼んで保持した本文を返却する。`ok` でなければ `None`
+    args:
+      - name: ref
+        type: ExternalRef
+        required: true
+        passing: positional
+        description: 外部の文書の指定
+      - name: port
+        type: int
+        required: true
+        passing: keyword
+        description: project-index のポート
+      - name: cwd
+        type: Path
+        required: true
+        passing: keyword
+        description: ワークスペースのフォルダ
+      - name: cache
+        type: ExternalResultCache
+        required: true
+        passing: keyword
+        description: 取得の結果の保持
+    returns:
+      type: str | None
+      description: 本文の原文。取得できなければ `None`
+    unit_tests:
+      - name: test_external_body
+        case: 正常
+        summary: 保持した本文を返し、無ければ取得する
+        condition: '`parametrize`: 保持済み / 未保持で `fetch_external` が `ok` / 未保持で `missing`'
+        mock: '`fetch_external`'
+        expected: 保持した本文で取得しない / 取得した本文で保持される / `None`
+  - name: external_target
+    title: スレッドの外部の資料の値
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 外部の資料へのコメントを取り込む
+    scope: public
+    summary: インターフェース定義『スレッドの取得』の `target_external` を返却する。直コミットの `expected_version` を今の値にするため、保持した結果を使用せずに `fetch_external` で取得する
+    args:
+      - name: ref
+        type: ExternalRef
+        required: true
+        passing: positional
+        description: スレッドの `target` の資料の外部の文書の指定
+      - name: port
+        type: int
+        required: true
+        passing: keyword
+        description: project-index のポート
+      - name: cwd
+        type: Path
+        required: true
+        passing: keyword
+        description: ワークスペースのフォルダ
+    returns:
+      type: dict[str, Any]
+      description: '`source`・`ref`・`path`・`doc_id`・`version`・`body`・`uncommittable`・`error`'
+    unit_tests:
+      - name: test_external_target
+        case: 正常
+        summary: 取得できた値と、取得できなかった理由を返却する
+        condition: '`parametrize`: `fetch_external` が `ok`（D1・v1・本文 x） / `unreachable`（理由 r）'
+        mock: '`fetch_external`'
+        expected: '`doc_id: D1`・`version: v1`・`body: x`・`error: None` / `doc_id`・`version`・`body` が `None` で `error: r`。どちらも `source`・`ref`・`path` を持つ'
+  - name: check_external
+    title: 外部の資料を点検する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: ワークスペースを点検する
+    scope: public
+    summary: インターフェース定義『ワークスペースの点検』の制約「外部の資料」の問題と警告を返却する。保持した結果は使用しない
+    args:
+      - name: items
+        type: list[dict[str, Any]]
+        required: true
+        passing: positional
+        description: '`docs.yaml` の行'
+      - name: port
+        type: int
+        required: true
+        passing: keyword
+        description: project-index のポート
+      - name: cwd
+        type: Path
+        required: true
+        passing: keyword
+        description: ワークスペースのフォルダ
+      - name: fetch
+        type: Callable[..., ExternalResult]
+        required: false
+        default: fetch_external
+        passing: injected
+        description: 外部の資料を取得する関数
+    returns:
+      type: tuple[list[Problem], list[dict[str, str]]]
+      description: '`missing_external` の問題と、`uncommittable_external`・`external_unchecked` の警告'
+    process: |-
+      1. `external` を持つ行ごとに `fetch` を呼ぶ（この呼び出しで届かなかった配信元は呼ばずに届かないものとする）
+         - `missing` の場合、`missing_external`（`file` は `.mindstella/docs.yaml`、`key` は `items[{位置}].external`、`detail` は見つからないものと値）の問題にする
+         - `unreachable` の場合、`external_unchecked` の警告にする
+         - `ok` で `uncommittable` がある場合、`uncommittable_external` の警告にする
+    unit_tests:
+      - name: test_check_external
+        case: 正常
+        summary: 結果ごとに問題と警告に分ける
+        condition: 'A-1 が `ok`、A-2 が `missing: doc`、A-3 が `ok` で `uncommittable` あり、A-4 が `unreachable`'
+        mock: '`fetch`'
+        expected: '問題は A-2 の `missing_external`（`key: items[1].external`）だけ。警告は A-3 の `uncommittable_external` と A-4 の `external_unchecked`'
+  - name: register_external_doc
+    title: 外部の資料を登録する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 外部の資料を登録する
+    scope: public
+    summary: インターフェース定義『外部の資料の登録』。project-index への問い合わせを鍵の外で済ませてから、鍵の中で `docs.yaml` に行を追加する
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: source
+        type: str
+        required: true
+        passing: keyword
+        description: 配信元の ID
+      - name: ref
+        type: str
+        required: true
+        passing: keyword
+        description: ブランチ
+      - name: path
+        type: str
+        required: true
+        passing: keyword
+        description: 文書のパス
+      - name: port
+        type: int
+        required: true
+        passing: keyword
+        description: project-index のポート
+      - name: lock
+        type: Callable[[], AbstractContextManager[None]]
+        required: true
+        passing: keyword
+        description: 書き換えの鍵と `.mindstella.lock` を取る関数（『読み込みと書き込みと検証』の `workspace_lock`）
+      - name: fetch
+        type: Callable[..., ExternalResult]
+        required: false
+        default: fetch_external
+        passing: injected
+        description: 外部の資料を取得する関数
+    returns:
+      type: dict[str, Any]
+      description: '`id`・`registered`・`doc_id`・`committable`・`uncommittable`'
+    process: |-
+      1. ワークスペースを確認する（『読み込みと書き込みと検証』の `require_workspace`）
+      2. 引数を確認する
+         - `path` が空・`/` で始まる・`..` の区切りを持つ・`EXTERNAL_DOC_SUFFIXES` のどれでも終わらない場合、`ArgumentError("path")` を送出する
+         - `source` がワークスペースの ID（『ワークスペースの管理』の `workspace_id_of`）の場合、`ArgumentError("source")` を送出する
+      3. `fetch` を呼ぶ（鍵の外）
+         - `missing` の場合、`ExternalDocNotFoundError` を送出する
+         - `unreachable` の場合、`ProjectIndexUnavailableError` を送出する
+         - 本文が文字列でない場合、`ExternalDocWithoutBodyError` を送出する
+      4. `lock()` の中で記録を読み込む（『読み込みと書き込みと検証』の `load_workspace`）
+         - 同じ `ExternalRef` の行がある場合、書き込まずにその ID と `registered: false` を返却する
+         - 無い場合、次の資料の ID を予約し（『ID の採番』の `reserve_ids`）、`id`・`title`（文書の名前。空ならパスのファイル名）・`kind: 文書`・`status: 下書き`・`external` の行を末尾に追加して書き込む（『読み込みと書き込みと検証』の `save_change`。`history`・`changes` は渡さない）
+      5. `doc_id`・`committable`（`uncommittable` が `None`）・`uncommittable` を付けて返す
+    exceptions:
+      - name: WorkspaceNotFoundError
+        condition: '`.mindstella/config.yaml` が無い'
+      - name: ArgumentError
+        condition: '`path` が制限に合わないか、`source` がワークスペース自身の配信元の ID'
+      - name: ExternalDocNotFoundError
+        condition: 取得の結果が `missing`
+        message: 見つからないもの（`source`・`ref`・`doc`）とその値
+      - name: ExternalDocWithoutBodyError
+        condition: 文書が本文を持たない
+        message: パス
+      - name: ProjectIndexUnavailableError
+        condition: 取得の結果が `unreachable`
+        message: 呼んだ API と理由
+    unit_tests:
+      - name: test_register_external_doc
+        case: 正常
+        summary: 行を追加して ID と可否を返却する
+        condition: '資料 A-1 を持つワークスペース。`fetch` が名前「台本 1」・D1・`uncommittable: None` の `ok`'
+        mock: '`fetch`'
+        expected: '`{id: A-2, registered: true, doc_id: D1, committable: true, uncommittable: null}`。A-2 が `title: 台本 1`・`kind: 文書`・`status: 下書き`・`external` を持ち `body` を持たない。`history.yaml`・`changes.yaml` が呼ぶ前と同じ'
+      - name: test_register_external_doc_when_registered
+        case: 正常
+        summary: 登録済みなら書き込まない
+        condition: 同じ `external` の A-1 を持つワークスペース
+        mock: '`fetch`'
+        expected: '`id: A-1`・`registered: false`。`docs.yaml` が呼ぶ前と同じ'
+      - name: test_register_external_doc_when_invalid_argument
+        case: 異常
+        summary: 合わない引数は断る
+        condition: '`parametrize`: `path` が `../a.md` / `/a.md` / `src/a.py` / `source` がワークスペースの ID'
+        mock: '`fetch`'
+        expected: 全て `ArgumentError`。`fetch` を呼ばない
+        exception: '`path` が制限に合わない・`source` がワークスペース自身'
+      - name: test_register_external_doc_when_not_found
+        case: 異常
+        summary: missing は ExternalDocNotFoundError
+        condition: '`fetch` が `missing: ref` の結果'
+        mock: '`fetch`'
+        expected: '`ExternalDocNotFoundError`。`docs.yaml` が呼ぶ前と同じ'
+        exception: 取得の結果が `missing`
+      - name: test_register_external_doc_when_unreachable
+        case: 異常
+        summary: unreachable は ProjectIndexUnavailableError
+        condition: '`fetch` が `unreachable` の結果'
+        mock: '`fetch`'
+        expected: '`ProjectIndexUnavailableError`。`lock` を呼ばない'
+        exception: 取得の結果が `unreachable`
+      - name: test_register_external_doc_when_without_body
+        case: 異常
+        summary: 本文を持たない文書は断る
+        condition: '`fetch` が `ok` で `body: None`'
+        mock: '`fetch`'
+        expected: '`ExternalDocWithoutBodyError`'
+        exception: 文書が本文を持たない
+  - name: unregister_external_doc
+    title: 外部の資料の登録を解除する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
+    usecase: 外部の資料を登録する
+    scope: public
+    summary: インターフェース定義『外部の資料の登録の解除』。`docs.yaml` と `favorites.yaml` からその ID の行を削除し、片方だけを書き込めなかったときは書けた方を前の中身に戻す。project-index を呼ばない
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+      - name: item_id
+        type: str
+        required: true
+        passing: keyword
+        description: 資料の ID
+    returns:
+      type: dict[str, Any]
+      description: '`id`・`unfavorited`'
+    process: |-
+      1. 記録を読み込み、資料を探す（『読み込みと書き込みと検証』の `load_workspace`・`find_item`）
+         - 資料が `external` を持たない場合、`NotExternalDocError` を送出する
+      2. 指している項目を探す（『点検』の `find_referrers`）
+         - ある場合、`ItemReferencedError` を送出する
+      3. `docs.yaml` からその行を除いて書き込む（『読み込みと書き込みと検証』の `save_change`）
+      4. `favorites.yaml` にその ID があれば除いて書き込む（『お気に入り』の `set_favorite`）
+         - `WriteFailedError` の場合、`docs.yaml` を前の中身に書き戻してから送出する
+      5. `{id, unfavorited}` を返却する
+    exceptions:
+      - name: ItemNotFoundError
+        condition: '`item_id` が記録に無い（`find_item` が送出する）'
+      - name: NotExternalDocError
+        condition: 資料が `external` を持たない
+        message: ID と、`delete_docs` で削除すること
+      - name: ItemReferencedError
+        condition: ほかの項目がその資料を指している
+        message: 指している項目の ID
+      - name: WriteFailedError
+        condition: '`favorites.yaml` を書き込めなかった（`docs.yaml` は前の中身に戻す）'
+    unit_tests:
+      - name: test_unregister_external_doc
+        case: 正常
+        summary: 資料とお気に入りの行を削除する
+        condition: 外部の資料 A-1 と本文の資料 A-2、`favorites.yaml` に A-1
+        mock: なし
+        expected: '`{id: A-1, unfavorited: true}`。`docs.yaml` が A-2 だけ、`favorites.yaml` に A-1 が無い'
+      - name: test_unregister_external_doc_when_not_external
+        case: 異常
+        summary: 本文の資料は断る
+        condition: A-2 を指す
+        mock: なし
+        expected: '`NotExternalDocError`。どのファイルも呼ぶ前と同じ'
+        exception: 資料が `external` を持たない
+      - name: test_unregister_external_doc_when_referenced
+        case: 異常
+        summary: 指されている資料は断る
+        condition: 'D-1 が `related: [{to: A-1, type: see_also}]` を持つ'
+        mock: なし
+        expected: '`ItemReferencedError` で本文に D-1。どのファイルも呼ぶ前と同じ'
+        exception: ほかの項目がその資料を指している
+      - name: test_unregister_external_doc_when_favorites_write_failed
+        case: 異常
+        summary: お気に入りを書き込めなければ資料の行も戻す
+        condition: '`favorites.yaml` の置き換えで `OSError` にする'
+        mock: '`os.replace`（`favorites.yaml` のときだけ失敗する）'
+        expected: '`WriteFailedError`。`docs.yaml` が呼ぶ前と同じ'
+        exception: '`favorites.yaml` を書き込めなかった'
+notes:
+  ログ: |-
+    `logging.getLogger("mindstella.external_docs")` で標準エラーへ記録する。
+
+    | イベント名 | 水準 | いつ | 属性 |
+    | --- | --- | --- | --- |
+    | `mindstella.external.unreachable` | WARN | 見回りで配信元に届かなくなった（起動直後を含む） | 配信元の ID・理由 |
+    | `mindstella.external.reachable` | INFO | 見回りで配信元に届くようになった | 配信元の ID |
+    | `mindstella.external.watch_failed` | ERROR | 1 回の見回りで想定外の例外を捕まえた（`logger.exception`） | なし |
+  再利用と新規作成の判定: |-
+    | 候補 | 判定 | 理由 |
+    | --- | --- | --- |
+    | `ExternalWatcher` | 別に新規作成する | 『利用枠の見回り』の `start_usage_watch` と見回る役割は似るが、相手（claude-balancer と project-index）と、変わったかの判定・依頼された 1 回分の実行が違い、同じ知識ではない |
+    | `ExternalResultCache` | 別に新規作成する | 『配信』の `RecordsCache` はワークスペースごとの応答 1 つを持ち、こちらは外部の文書ごとの結果を全てのワークスペースで共有する。保持の単位と捨てる単位が違う |
+    | `fetch_external` | 別に新規作成する | 『project_index.py』の `doc_exists` は文書の有無だけを返し、本文・バージョン・直コミットの可否を持たない |
+    | `unregister_external_doc` のお気に入りの削除 | 既存を使用する | 『お気に入り』の `set_favorite` の解除（`favorite: false`）と同じ |
+    | `unregister_external_doc` の参照の確認 | 既存を使用する | 『点検』の `find_referrers` と同じ |
+    | `register_external_doc` の ID の予約 | 既存を使用する | 『ID の採番』の `reserve_ids` と同じ |
+refs:
+  - IF-813-1#
+  - IF-813-2#
+  - IF-813-3#
+id: MOD-813-1
+test_files:
+  - tests/unit/scripts/test_external_docs.py

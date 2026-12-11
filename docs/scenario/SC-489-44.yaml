@@ -184,6 +184,43 @@ scenarios:
     test: test_normal_when_local_rule_text
     notes:
       向けた先の値: ローカルルールを表すキーと値は、データ設計で決める
+  - name: 正常シナリオ（外部の資料の本文の文を選ぶ）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、サーバーが配るプレビューを実際のブラウザで開く。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に、2 行目が「言い換えたい台詞」の段落を持つ `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1
+      - name: 配信
+        description: 記録を配っているサーバー
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        actor U as 利用者
+        participant P as プレビュー（ブラウザ）
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        U->>P: A-1 の詳細パネルで、本文の「言い換えたい台詞」を選ぶ
+        P-->>U: 選んだ範囲の始まりの上にコメントの入口
+        U->>P: 入口を押し、「もっと砕けた言い方にする」を入れて溜める
+        P->>SV: レビュー中のコメントを追加する（A-1・箇所・本文）
+        SV->>WS: 書く
+        SV-->>P: 受け付けた
+        P-->>U: 溜めたことと件数を出す
+      ```
+
+      <!-- /map -->
+    expected:
+      - ワークスペースに、A-1 を指し、箇所が選んだ文「言い換えたい台詞」とその前後の文字で、本文が「もっと砕けた言い方にする」のレビュー中のコメントが 1 件ある
+      - 溜めた後に、本文の「言い換えたい台詞」にコメントのマーカーが付く
+      - 配信元 ext の develop の先頭の commit と `content/scripts/s1.mark.md` の本文が、溜める前と同じ
+    test: test_normal_when_external_doc_text
 lead: 利用者が、詳細パネルで本文の文章か項目の値を選び、その箇所を指すコメントをレビュー中に溜める単一ユースケース。
 issue: 13
 primary_actor: 利用者

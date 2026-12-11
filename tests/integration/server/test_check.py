@@ -15,6 +15,8 @@ from .fixture_types import (
     StartServer,
     WriteThreads,
 )
+from external_source_fixtures import EXT_DOC_PATH, MakeExternalWorld, external_item
+
 from .preset_helpers import eq, tags, with_presets
 from .history_helpers import DECISION_ITEM, add_item, commit, remove_item, update_item
 
@@ -391,3 +393,34 @@ def test_normal_when_glossary_table_column_missing(
     found = [row for row in result.data["problems"] if row["kind"] == "glossary_table"]
     assert [(row["file"], row["id"], row["key"]) for row in found] == [("docs/A-1.mark.md", "A-1", "glossary[1]")]
     assert "説明" in found[0]["detail"]
+
+
+def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
+    """外部の資料が指す文書が無ければ `missing_external` を返却する（正常系）。"""
+    # 準備
+    world = make_external_world()
+    root = make_workspace(external_item("A-1", EXT_DOC_PATH), external_item("A-2", "content/scripts/none.mark.md"))
+    # 実行
+    result = world.server.call("check", workspace=str(root))
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert result.data["ok"] is False
+    assert _problem_keys(result.data["problems"]) == {("missing_external", ".mindstella/docs.yaml", "A-2", "items[1].external")}
+    assert [warning for warning in result.data["warnings"] if warning["key"] == "items[0].external"] == []
+
+
+def test_normal_when_external_unchecked(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
+    """project-index に届かなければ、外部の資料を `external_unchecked` の警告にする（正常系）。"""
+    # 準備
+    world = make_external_world(start_pi=False)
+    root = make_workspace(external_item("A-1"))
+    # 実行
+    result = world.server.call("check", workspace=str(root))
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert (result.data["ok"], result.data["problems"]) == (True, [])
+    assert [(warning["kind"], warning["file"], warning["key"]) for warning in result.data["warnings"]] == [
+        ("external_unchecked", ".mindstella/docs.yaml", "items[0].external")
+    ]

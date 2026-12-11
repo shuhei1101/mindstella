@@ -1,0 +1,153 @@
+title: 外部の資料の登録の解除
+entry:
+  kind: mcp_tool
+  value: '`unregister_external_doc`（MCP サーバー `mindstella` のツール。Claude Code からは `mcp__plugin_mindstella_mindstella__unregister_external_doc`）。結果とエラーの返却方法は『MCP サーバーの起動』'
+lead: ID で指した外部の資料（`external` を持つ資料）の登録を解除し、ワークスペースの資料とお気に入りから削除する。配信元の文書は変えない。
+test_file: tests/integration/server/test_unregister_external_doc.py
+idempotent: false
+side_effects: '`.mindstella/docs.yaml` からその資料の行を、`.mindstella/favorites.yaml` からその ID の行を削除する。一時ファイルを書き終えてから `os.replace` で置き換える。配信元の文書・ブランチと、ほかのファイルは書き換えない'
+exclusivity: 『MCP サーバーの起動』の制約「同時の呼び出し」のとおり（プロセスの中の鍵の後に `.mindstella.lock` の排他ロックを取る）
+request:
+  - name: workspace
+    type: str
+    required: true
+    location: argument
+    description: ワークスペースのフォルダのパス
+    constraints: '`.mindstella/config.yaml` があるフォルダ'
+  - name: id
+    type: str
+    required: true
+    location: argument
+    description: 登録を解除する資料の ID
+    constraints: '`docs.yaml` にあり、`external` を持つ資料の ID'
+    example: A-1
+response:
+  - name: id
+    type: str
+    description: 登録を解除した資料の ID
+  - name: unfavorited
+    type: bool
+    description: お気に入りから削除したか。お気に入りに無かったときは偽
+exceptions:
+  - name: なし（正常終了）
+    condition: 登録を解除した
+    notes: 結果を返却する
+  - name: WorkspaceNotFoundError
+    condition: '`workspace` のフォルダに `.mindstella/config.yaml` が無い'
+    notes: ツールのエラー。何も書き込まない
+  - name: ItemNotFoundError
+    condition: '`id` が `docs.yaml` に無い'
+    notes: ツールのエラー。本文に ID。何も書き込まない
+  - name: NotExternalDocError
+    condition: '`id` の資料が `external` を持たない（ワークスペースに本文を持つ資料）'
+    notes: ツールのエラー。本文に ID と、ワークスペースの資料は project-index の `delete_docs` で削除すること。何も書き込まない
+  - name: ItemReferencedError
+    condition: ほかの項目の `related[].to` か `sources` がその資料を指している
+    notes: ツールのエラー。本文に指している項目の ID。何も書き込まない（project-index の `delete_docs` が参照されている文書の削除を断るのと同じ）
+  - name: SchemaMismatchError
+    condition: 種類ごとの YAML か `favorites.yaml` がスキーマに合わないか、YAML として読めない
+    notes: ツールのエラー。本文に合わない箇所。何も書き込まない
+  - name: WriteFailedError
+    condition: 一時ファイルの書き込みか置き換えに失敗した
+    notes: ツールのエラー。`docs.yaml` か `favorites.yaml` の片方だけを書けなかったときは書けた方を前の中身に書き戻し、どちらも前のままにする
+error_format: 'ツールのエラーの本文に `エラー: {内容}` の行を出す。'
+constraints:
+  - item: 結果とエラーの返却方法
+    constraint: 『お気に入りの登録・解除』と同じ
+  - item: 書き換える行
+    constraint: '`docs.yaml` からその ID の行を、`favorites.yaml` からその ID の行を削除する。ほかの行は今の並びと値を保つ。レビュー中のコメント・下書き・スレッドの `target` は書き換えない（削除した項目への参照として『ワークスペースの点検』が扱う）'
+  - item: 書き換えの通知
+    constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、そのワークスペースのその `external` の外部の資料の取得の結果を捨てる
+  - item: 変更履歴
+    constraint: 『変更の検知』が `docs.yaml` の削除として記録する（このツールは `history.yaml`・`changes.yaml` を書き換えない）
+refs:
+  - ER-489-1#tables[docs.yaml]
+  - SC-813-1#
+  - IF-727-1#
+callers:
+  - SC-813-1#scenarios[正常シナリオ（登録を解除する）]
+flows:
+  - name: 正常系
+    summary: 外部の資料とお気に入りの行を削除する
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、ワークスペースの資料 A-2 を持ち、`favorites.yaml` に A-1 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as unregister_external_doc（MCP のツール）
+        participant WS as ワークスペース
+
+        クライアント->>IF: unregister_external_doc（A-1）
+        IF->>WS: docs.yaml と favorites.yaml から A-1 を削除する
+        IF-->>クライアント: id A-1・unfavorited true
+      ```
+    expected:
+      - '結果が `id: A-1`・`unfavorited: true`'
+      - '`docs.yaml` の行が A-2 だけで、`favorites.yaml` に A-1 が無い'
+      - project-index を呼ばない（project-index のポートを誰も待ち受けない空きポートにしても通る）
+    test: test_normal
+  - name: 異常系（ワークスペースの資料・NotExternalDocError）
+    summary: 本文を持つ資料の解除を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: make_workspace
+        description: 正常系と同じワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as unregister_external_doc（MCP のツール）
+
+        クライアント->>IF: unregister_external_doc（A-2）
+        IF-->>クライアント: ツールのエラー（NotExternalDocError）
+      ```
+    expected:
+      - ツールのエラーで、本文に A-2 と `delete_docs` がある
+      - '`docs.yaml` と `favorites.yaml` が呼ぶ前と同じ'
+    test: test_error_when_not_external
+  - name: 異常系（参照されている・ItemReferencedError）
+    summary: ほかの項目が指している外部の資料の解除を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: make_workspace
+        description: '正常系のワークスペースに、`related: [{to: A-1, type: see_also}]` を持つ検討事項 D-1 を追加したもの'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as unregister_external_doc（MCP のツール）
+
+        クライアント->>IF: unregister_external_doc（A-1）
+        IF-->>クライアント: ツールのエラー（ItemReferencedError）
+      ```
+    expected:
+      - ツールのエラーで、本文に D-1 がある
+      - '`docs.yaml` と `favorites.yaml` が呼ぶ前と同じ'
+    test: test_error_when_referenced
+  - name: 異常系（記録に無い ID・ItemNotFoundError）
+    summary: 無い ID を断る
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: make_workspace
+        description: 正常系と同じワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as unregister_external_doc（MCP のツール）
+
+        クライアント->>IF: unregister_external_doc（A-9）
+        IF-->>クライアント: ツールのエラー（ItemNotFoundError）
+      ```
+    expected:
+      - ツールのエラーで、本文に A-9 がある
+      - '`docs.yaml` と `favorites.yaml` が呼ぶ前と同じ'
+    test: test_error_when_item_not_found
+id: IF-813-2

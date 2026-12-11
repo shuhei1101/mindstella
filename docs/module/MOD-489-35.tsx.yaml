@@ -27,4 +27,5 @@ notes:
   お気に入り: '`DocCard` は `favorite` を受け、指定されたときだけ部品『お気に入りの星』を右上に配置する（タイトルの `h2` は `wrap-anywhere`）。`DocCards` は `favorites`・`favoritesFirst`・`onToggleFavorite`・`favoritesDisabled`（各カードの `favorite.disabled`）を受け、`favoritesFirst` が真なら `sortItems` で並べた後に `favoritesFirst` で先頭に並べる。単体テスト `test_doc_cards_when_favorites`（お気に入りが先頭で、それぞれの中は更新日時の新しい順）を追加する'
   開いている項目: '`DocCards` は `selectedId`（省略可）を受け、ID が同じカードの `DocCard` に `selected` を指定する。`DocCard` は `selected` のとき、ボードの中かによらず外枠に `border-mark bg-row-selected` を付け、タイトルの `button` に `aria-current="true"` を付ける（画面設計『資料』の要素「資料のカード」。#759）。単体テスト `test_doc_cards_when_selected`（`selectedId` が A-2 の 3 枚のカードで、A-2 のカードだけが `bg-row-selected` を持ち、タイトルのボタンが `aria-current="true"`）を追加する'
   ボードのカード: '`DocCard` の `inBoard` が真のときは枠とタイトルのボタンを持たず、押下は『board』の `<mdmark-view>` に任せる'
+  外部の資料: '`DocCard` は資料が `external` を持てば、タイトルの下に部品『外部の資料の札』（`wrap` なし。幅に収まらない分は省略記号で切り `title` に全文）を出し、形式の札は `docFormatOf(item)`（『records』）で決める。単体テスト `test_doc_cards_when_external`（`external.path` が `docs/s.html` の外部の資料のカードに「外部」と「HTML」がある）を追加する'
 visibility: internal

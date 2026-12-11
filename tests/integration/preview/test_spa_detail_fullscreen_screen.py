@@ -11,7 +11,8 @@ from workspace_fixtures import MakeItem as _MakeItem
 import re
 
 from playwright.sync_api import Page, expect
-from preview_fixture_types import WritePreview
+from preview_fixture_types import WriteExternalPreview, WritePreview
+from external_source_fixtures import EXT_DOC_NAME, EXT_DOC_PATH, FEATURE, external_item
 from preview_spa_helpers import assert_bottom_aligned, open_spa
 
 import pytest
@@ -170,3 +171,32 @@ def test_copy_path_visible(page: Page, spa_preview: str) -> None:
     # 検証
     expect(dialog.get_by_role("button", name="パスをコピー")).to_be_visible()
     expect(dialog.get_by_role("button", name="パスをコピー")).to_have_attribute("title", "パスをコピー")
+
+
+def test_external_doc_visible(page: Page, write_external_preview: WriteExternalPreview) -> None:
+    """外部の資料は、全画面にも詳細パネルと同じ札・パス・AI が修正できない理由と、配信元から取得した本文を出し、「編集する」を出さない（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1", ref=FEATURE))
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1&full=1")
+    dialog = page.get_by_role("dialog", name=EXT_DOC_NAME)
+    # 検証
+    external = dialog.locator("[data-key=external]")
+    expect(external).to_contain_text("外部")
+    expect(external).to_contain_text(f"ext / {FEATURE}")
+    expect(external.get_by_text(EXT_DOC_PATH, exact=True)).to_be_visible()
+    expect(dialog.get_by_role("note")).to_contain_text("AI はこの資料を修正できません。")
+    expect(dialog).to_contain_text("最初の台詞")
+    expect(dialog.get_by_role("button", name="編集する")).to_have_count(0)
+
+
+def test_external_unavailable_visible(page: Page, write_external_preview: WriteExternalPreview) -> None:
+    """配信元につながらない外部の資料は、全画面にも文言と「再試行」を出す（正常系）。"""
+    # 準備
+    url, _world = write_external_preview(external_item("A-1"), start_pi=False)
+    # 実行
+    open_spa(page, url, "?tab=docs&id=A-1&full=1")
+    dialog = page.get_by_role("dialog", name=EXT_DOC_NAME)
+    # 検証
+    expect(dialog.get_by_role("alert")).to_contain_text("配信元につながらないため、本文を表示できません。")
+    expect(dialog.get_by_role("button", name="再試行")).to_be_visible()

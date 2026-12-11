@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -13,6 +14,9 @@ from html_body import text_of_lines
 from local_rule import LOCAL_RULE_FILE, read_local_rule
 from store import Workspace, body_format, read_body
 from threads import MAX_BODY_CHARS
+
+# 外部の資料の行から、配信元から取得した本文を返却する関数（取得できなければ None）
+type ExternalBodyFn = Callable[[dict[str, Any]], str | None]
 
 # 比べる前に、選んだ文と元の文の両方から除外する Markdown の書式の記号
 MARK_CHARS = "*_~`\\|#>"
@@ -95,12 +99,26 @@ def location_to_dict(location: Location) -> dict[str, Any]:
     return {name: item for name, item in asdict(location).items() if item is not None}
 
 
-def check_location(workspace: Workspace, item: dict[str, Any], location: Location) -> str | None:
-    """箇所が今の項目に合うかを確認し、合わなければ理由を返却する。"""
+def check_location(
+    workspace: Workspace,
+    item: dict[str, Any],
+    location: Location,
+    *,
+    external_body: ExternalBodyFn | None = None,
+) -> str | None:
+    """箇所が今の項目に合うかを確認し、合わなければ理由を返却する。外部の資料は `external_body` の本文と照らす。"""
     item_id = item["id"]
     if location.kind == "body":
-        name = item.get("body")
-        text = read_body(workspace, name) if isinstance(name, str) else None
+        external = item.get("external")
+        # 外部の資料: 配信元から取得した本文と、外部の文書のパスの形式で照らす
+        if isinstance(external, dict):
+            text = external_body(item) if external_body is not None else None
+            if text is None:
+                return f"{item_id} の本文を配信元から取得できません"
+            name = str(external.get("path") or "")
+        else:
+            name = item.get("body")
+            text = read_body(workspace, name) if isinstance(name, str) else None
         # 本文を持たない
         if text is None:
             return f"{item_id} は本文を持ちません"

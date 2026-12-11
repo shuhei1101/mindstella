@@ -42,6 +42,8 @@ TOOL_NAMES = [
     "update_preset",
     "delete_preset",
     "set_favorite",
+    "register_external_doc",
+    "unregister_external_doc",
     "adopt",
     "edit_option",
     "changes_since_read",

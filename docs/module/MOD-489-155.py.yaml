@@ -136,8 +136,8 @@ constants:
     title: 編集できないキー
     container: plugins/mindstella/skills/mindmap/scripts/edits.py
     usecase: 画面で項目を編集して保存する
-    summary: '`set`・`item-add` の `value` に渡せないキー（案は `option-*`・`adopt` で編集する。`item-add` の `options` だけは除く）'
-    value: frozenset({"id", "created", "updated", "updated_by", "history", "history_dropped_seq", "seq", "added_seq", "options"})
+    summary: '`set`・`item-add` の `value` に渡せないキー（案は `option-*`・`adopt` で編集する。`item-add` の `options` だけは除く。`external` は外部の資料の登録だけが記載する）'
+    value: frozenset({"id", "created", "updated", "updated_by", "history", "history_dropped_seq", "seq", "added_seq", "options", "external"})
   - name: USER_EDITOR
     title: 利用者の編集した人
     container: plugins/mindstella/skills/mindmap/scripts/edits.py
@@ -265,6 +265,7 @@ functions:
       3. 向け先を確かめる
          - `item-add` とローカルルール以外で項目か仮の ID が無い場合、`option-edit`・`option-remove`・`adopt` の案がその項目の案にも溜めた `option-add` にも無い場合、`EditNotFoundError` を送出する
          - `option-add` の記号が既にある場合、削除を溜めた項目へ `item-remove` 以外を溜める場合、`EditConflictError` を送出する
+         - `target` の項目が `external` を持つ場合、`target: {target} は外部の資料のため画面から編集できません` の `EditInvalidError` を送出する（インターフェース定義『画面からの編集』の制約「外部の資料」）
       4. `target` がローカルルール（`LOCAL_RULE_TARGET`）の場合、`op` が `set`・`key` が `LOCAL_RULE_KEY`・`value` が文字列（空の文字列も可）かを確かめ、合わなければ `EditInvalidError` を送出する。項目のスキーマとの突き合わせはしない
       5. それ以外の `set`・`item-add` の `value` のキーを確かめる（`UNEDITABLE_KEYS` を持たず（`item-add` の `options` は除く。その種類のスキーマに `options` が無ければ「この種類にないキー」。スキーマの型に加えて案の記号が重ならないかも確かめる。`tags` はスキーマの型に加えて、`duplicate_tag_indexes` で同じ名前のタグが無いかも確かめ、あれば `tags: 同じタグが既にあります（{名前}）`）、その種類のスキーマのそのキーの型に合い、`title` は前後の空白を除いて 1 文字以上）。`setting` の `key` は『設定の更新』の `EDITABLE_KEYS` にあるか
          - 合わない場合、`EditInvalidError` を送出する
@@ -377,6 +378,13 @@ functions:
         mock: なし
         expected: どれも `EditInvalidError` で、`edits.yaml` が呼ぶ前と同じ
         exception: 構造が合わない
+      - name: test_add_edit_when_external
+        case: 異常
+        summary: 外部の資料への編集を断る
+        condition: '外部の資料 A-1 へ `set`（`key: title`）を溜める'
+        mock: なし
+        exception: '`EditInvalidError`（`外部の資料` を含む）'
+        expected: '`edits.yaml` が呼ぶ前と同じ'
   - name: delete_edit
     title: 保存待ちの編集の取り消し
     kind: 関数

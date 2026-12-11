@@ -248,6 +248,39 @@ scenarios:
       - 出力に、プリセット「画面の設計」が無い
       - ワークスペースの全てのファイルの中身が、点検を呼ぶ前と同じである
     test: test_normal_when_preset_matches_nothing
+  - name: 正常シナリオ（外部の資料の参照切れ）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 外部の資料
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1 と、ext・develop・`content/scripts/s2.mark.md` を登録した資料 A-2
+        notes: 登録した後に、ext の develop から `content/scripts/s2.mark.md` を削除して commit する
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as サーバー
+        participant PI as project-index
+
+        CC->>SV: ワークスペースを点検する
+        SV->>PI: 外部の資料が指す文書を確認する
+        PI-->>SV: A-2 の文書が無い
+        SV-->>CC: 外部の資料の参照切れ
+      ```
+
+      <!-- /map -->
+    expected:
+      - 点検のツールがツールのエラーにせず、`ok` が偽の結果を返す
+      - 出力に、A-2 が指す配信元 ext のブランチ develop の `content/scripts/s2.mark.md` が見つからない旨がある
+      - 出力に A-1 が出ない
+      - ワークスペースの全てのファイルと配信元 ext の文書が、点検を呼ぶ前と同じである
+    test: test_normal_when_external_doc_missing
 lead: MindStella のセッションが、ワークスペースの参照切れと、YAML と本文の Markdown のずれと、案と状態の合わない検討事項を洗い出す単一ユースケース。
 issue: 3
 primary_actor: MindStella のセッション

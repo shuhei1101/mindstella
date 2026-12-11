@@ -275,5 +275,37 @@ classes:
     summary: '配る書き出しで、資料の本文（Markdown）が `../files/{名前}` で指すファイルが無いか、ファイルのフォルダの外部を指す。メッセージに読み込めないファイルごとの `{資料の ID}: {本文のパス}` の行（インターフェース定義『配る書き出し』の EmbeddedFileMissingError）'
     kind: クラス
     inherits: MindmapError
+  - name: ExternalDocNotFoundError
+    title: 外部の文書が無い
+    container: plugins/mindstella/skills/mindmap/scripts/errors.py
+    usecase: 外部の資料を登録する
+    summary: '外部の資料の登録で、配信元・ブランチ・文書のどれかが無い。配信は 404 にする。メッセージは `配信元がありません: {source}`・`ブランチがありません: {ref}`・`文書がありません: {path}` のどれか'
+    kind: クラス
+    inherits: MindmapError
+    properties:
+      - name: missing
+        type: Literal["source", "ref", "doc"]
+        description: 無いもの
+  - name: ExternalDocWithoutBodyError
+    title: 外部の文書が本文を持たない
+    container: plugins/mindstella/skills/mindmap/scripts/errors.py
+    usecase: 外部の資料を登録する
+    summary: '登録しようとした文書が本文を持たない。配信は 400 にする。メッセージは `本文を持たない文書です: {path}`'
+    kind: クラス
+    inherits: MindmapError
+  - name: ProjectIndexUnavailableError
+    title: project-index につながらない
+    container: plugins/mindstella/skills/mindmap/scripts/errors.py
+    usecase: 外部の資料を登録する
+    summary: '外部の資料の登録で project-index につながらない・想定しないステータスを返却した。配信は 502 にする。メッセージは `project-index につながりません: {理由}`'
+    kind: クラス
+    inherits: MindmapError
+  - name: NotExternalDocError
+    title: 外部の資料でない
+    container: plugins/mindstella/skills/mindmap/scripts/errors.py
+    usecase: 外部の資料の登録を解除する
+    summary: '登録の解除で指定した資料が `external` を持たない。配信は 400 にする。メッセージは `外部の資料ではありません: {ID}`'
+    kind: クラス
+    inherits: MindmapError
 visibility: internal
 lead: MCP のツールが返すエラーの種類（ワークスペースが無い・スキーマに合わない・ID が無いなど）。

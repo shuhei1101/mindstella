@@ -40,7 +40,7 @@ endpoints:
   - name: GET /sources/{source}/docs
     method: GET
     path: /sources/{source}/docs
-    summary: 配信元の文書の ID・パス・種類の一覧。『ワークスペースの作成』が、進め方の文書の ID からパスを引く
+    summary: 配信元の文書の ID・パス・種類の一覧。『ワークスペースの作成』が、進め方の文書の ID からパスを引く。`?ref=` でブランチを指し、『外部の資料の登録』と外部の資料の直コミットの可否の確認が、文書の `id`・`version`・名前を引く（`version` は `write_docs` の `expected_version`）
     status_codes:
       - code: '200'
         condition: 返した
@@ -48,8 +48,8 @@ endpoints:
         condition: '配信元が無い（`missing: source`）'
   - name: GET /sources/{source}/docs/{path}
     method: GET
-    path: /sources/{source}/docs/{path}?id=
-    summary: 文書 1 件の値とメタデータ。『ワークスペースの作成』が、進め方の文書を参照できるかを確かめる
+    path: /sources/{source}/docs/{path}?id=&ref=
+    summary: 文書 1 件の値とメタデータ。『ワークスペースの作成』が、進め方の文書を参照できるかを確かめる。`?ref=` でブランチを指し、外部の資料の本文（`body`）を『外部の資料の登録』『記録の取得』『スレッドの取得』『ワークスペースの点検』が取得する。404 の `missing` は `source`・`ref`・`doc` のどれか
     status_codes:
       - code: '200'
         condition: 返した
@@ -79,12 +79,28 @@ endpoints:
         condition: '`expectedVersion` が古い'
       - code: '400'
         condition: '`expectedVersion` が無い'
+  - name: GET /sources/{source}/refs
+    method: GET
+    path: /sources/{source}/refs?commits=0
+    summary: 配信元のリビジョンの一覧。`branches[]` の `name`・`commit`（先頭の commit）を返す。『外部の資料の見回り』が、配信元ごとに 1 回呼んで外部の資料のブランチの先頭の変化を見つける
+    status_codes:
+      - code: '200'
+        condition: 返した
+      - code: '404'
+        condition: '配信元が無い（`missing: source`）'
+  - name: MCP の write_docs
+    method: POST
+    path: /mcp（MCP のツール `write_docs`）
+    summary: '文書の書き込み。`commit`（`branch` にブランチ）を指定すると、検査に合格した後にそのブランチのワークツリーでコミットしてプッシュする。`dry_run: true` では書き込まずに、直コミットの許可・ブランチ・ワークツリー・種類の検査だけをする。『外部の資料の登録』と外部の資料の本文を取得する操作が `dry_run` で直コミットの可否を確認し、AI が外部の資料へ直コミットする'
+    status_codes:
+      - code: '200'
+        condition: 結果を返した。直コミットできないときは `isError` が真で、本文に `BranchNotAllowedError`・`CommitWorktreeNotFoundError`・`DirectCommitNotConfiguredError` などの理由
 lead: 端末の設定（project-index と dev-docs が共有するグローバルの設定のファイル）の配信元の行を、1 行ずつバージョンを照合して追加・変更・削除する project-index の HTTP の API。MindStella のワークスペースの管理が、ワークスペースを配信元として登録・クローズするときに呼ぶ（D-300）。
 used_in:
   - plugins/mindstella/skills/mindmap/scripts/server.py
 verification:
   state: 未確認
-  detail: 'この端末の project-index（develop）を `project_index.py` から呼んで確かめた（2026-11-15）。`GET /settings/sources` は `settingsPath`・`sources[]`（行は `outsideRead` を持つ）・`version`・`warnings` を返す。`GET /sources/{source}/docs` は `documents[]`（`id`・`path`）を返し、配信元が無ければ 404。`GET /sources/{source}/docs/{path}?id=` は文書があれば 200、ID が違えば 404（`missing: doc`）。`POST /settings/sources` は、一時フォルダの端末の設定で立てた project-index（develop）で確かめ、`expectedVersion` が無いと 400 を返した（2026-11-18。#565 の結合テスト）。`DELETE /settings/sources/{id}?expectedVersion=` は、一時フォルダの端末の設定で立てた project-index（develop の 368b731）に `project_index.delete_source` で送信し、行があれば 200 で行が消えて真を、同じ行をもう一度送信すると 404 で偽を返した（2026-11-19。#601）。`PATCH /settings/sources` は利用者の端末の設定のファイルを書き換えるため流していない（結合テストの project-index の Mock と、マージの後の起動で確かめる）'
+  detail: 'この端末の project-index（develop）を `project_index.py` から呼んで確かめた（2026-11-15）。`GET /settings/sources` は `settingsPath`・`sources[]`（行は `outsideRead` を持つ）・`version`・`warnings` を返す。`GET /sources/{source}/docs` は `documents[]`（`id`・`path`）を返し、配信元が無ければ 404。`GET /sources/{source}/docs/{path}?id=` は文書があれば 200、ID が違えば 404（`missing: doc`）。`POST /settings/sources` は、一時フォルダの端末の設定で立てた project-index（develop）で確かめ、`expectedVersion` が無いと 400 を返した（2026-11-18。#565 の結合テスト）。`DELETE /settings/sources/{id}?expectedVersion=` は、一時フォルダの端末の設定で立てた project-index（develop の 368b731）に `project_index.delete_source` で送信し、行があれば 200 で行が消えて真を、同じ行をもう一度送信すると 404 で偽を返した（2026-11-19。#601）。`PATCH /settings/sources` は利用者の端末の設定のファイルを書き換えるため流していない（結合テストの project-index の Mock と、マージの後の起動で確かめる）。`GET /sources/{source}/refs?commits=0`・`?ref=` を付けた文書の取得と文書の一覧・MCP の `write_docs`（`dry_run`・`commit`）は、一時の配信元で起動した project-index で確認した（2026-12-11。#838 の PoC）'
 base_urls:
   - env: 全て
     url: http://127.0.0.1:${PROJECT_INDEX_PORT:-8786}

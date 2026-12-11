@@ -27,8 +27,16 @@ logger = logging.getLogger("mindstella.project_index")
 # `PROJECT_INDEX_PORT` が無いときのポート
 DEFAULT_PORT = 8786
 
-# project-index への 1 回の HTTP を打ち切る秒数（配信元を再読み込みしてから返却するので、再読み込みの時間を見込む）
-REQUEST_TIMEOUT_SEC = 10.0
+# 直コミットの可否を確かめる dry_run の write_docs に指定するコミットのメッセージ（書き込まないので残らない）
+COMMIT_CHECK_MESSAGE = "mindstella: check"
+
+# 文書の取得・一覧の 404 の `missing` のうち、DocMissingError にするもの
+MISSING_KINDS = frozenset({"source", "ref", "doc"})
+
+# project-index への 1 回の呼び出し（HTTP・MCP）を打ち切る秒数。project-index は配信元のワークツリーを再度読み込む間
+# （配信元の行の追加・削除の後・直コミットの後）、読み取りも書き込みも読み込み終えるまで応答を返却しない（実測は読み取り 23.9 秒・
+# 書き込み 32.1 秒）。project-index の文書の MCP の応答の上限 48 秒に余裕 25% を追加し、project-index より先に打ち切らない
+REQUEST_TIMEOUT_SEC = 60.0
 
 # 端末の設定の配信元の行の API
 SOURCES_PATH = "/settings/sources"
@@ -73,6 +81,16 @@ class ProjectIndexError(Exception):
         super().__init__(detail)
         self.status = status
         self.detail = detail
+
+
+class DocMissingError(ProjectIndexError):
+    """project-index の文書の取得・一覧が 404 を返却し、配信元・ブランチ・文書のどれかが無い。"""
+
+    def __init__(self, *, missing: Literal["source", "ref", "doc"], value: str) -> None:
+        """無いもの（404 の本文の `missing`）と、無かった値を持つ。"""
+        super().__init__(HTTPStatus.NOT_FOUND, f"{missing} がありません: {value}")
+        self.missing = missing
+        self.value = value
 
 
 def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str, Any]:
@@ -206,14 +224,65 @@ def read_source_rows(settings_path: Path) -> list[Any]:
 
 def find_doc_path(port: int, source: str, doc_id: str) -> str | None:
     """配信元の文書の一覧から、`doc_id` の文書のパスを返却する。無ければ `None`。"""
-    path = f"/sources/{urllib.parse.quote(source, safe='')}/docs"
-    status, body = _request(port, "GET", path)
-    if status != HTTPStatus.OK:
-        raise _failed("GET", path, status, body)
-    for doc in body.get("documents") or []:
-        if isinstance(doc, dict) and doc.get("id") == doc_id:
+    for doc in list_docs(port, source):
+        if doc.get("id") == doc_id:
             return str(doc.get("path"))
     return None
+
+
+def get_doc(port: int, source: str, path: str, *, ref: str) -> dict[str, Any]:
+    """指定のブランチの文書 1 件（`id`・`body` を含む応答）を返却する。"""
+    route = (
+        f"/sources/{urllib.parse.quote(source, safe='')}/docs/{urllib.parse.quote(path)}"
+        f"?{urllib.parse.urlencode({'ref': ref})}"
+    )
+    status, body = _request(port, "GET", route)
+    if status == HTTPStatus.OK:
+        return body
+    raise _missing_or_failed("GET", route, status, body)
+
+
+def list_docs(port: int, source: str, *, ref: str | None = None) -> list[dict[str, Any]]:
+    """配信元の文書の一覧の行（`id`・`path`・`version`・`name`）を返却する。`ref` が None なら既定のブランチ。"""
+    route = f"/sources/{urllib.parse.quote(source, safe='')}/docs"
+    # ブランチの指定: クエリに付ける
+    if ref is not None:
+        route += f"?{urllib.parse.urlencode({'ref': ref})}"
+    status, body = _request(port, "GET", route)
+    if status != HTTPStatus.OK:
+        raise _missing_or_failed("GET", route, status, body)
+    return [doc for doc in body.get("documents") or [] if isinstance(doc, dict)]
+
+
+def branch_heads(port: int, source: str) -> dict[str, str]:
+    """配信元のブランチの名前から、先頭の commit の SHA への辞書を返却する。"""
+    route = f"/sources/{urllib.parse.quote(source, safe='')}/refs?{urllib.parse.urlencode({'commits': 0})}"
+    status, body = _request(port, "GET", route)
+    if status != HTTPStatus.OK:
+        raise _failed("GET", route, status, body)
+    return {
+        str(branch["name"]): str(branch["commit"])
+        for branch in body.get("branches") or []
+        if isinstance(branch, dict) and branch.get("name") and branch.get("commit")
+    }
+
+
+def check_direct_commit(
+    port: int, source: str, cwd: Path, *, ref: str, doc_id: str, version: str, body: str
+) -> str | None:
+    """同じ本文を記載する write_docs を dry_run で呼び、直コミットできれば None、できなければ断った理由を返却する。"""
+    result = _call_tool(
+        port,
+        "write_docs",
+        {
+            "source": source,
+            "cwd": str(cwd),
+            "dry_run": True,
+            "commit": {"branch": ref, "message": COMMIT_CHECK_MESSAGE},
+            "operations": [{"op": "update", "id": doc_id, "expected_version": version, "set": {"@body": body}}],
+        },
+    )
+    return _result_text(result) if result.is_error else None
 
 
 def doc_exists(port: int, source: str, path: str, doc_id: str) -> bool:
@@ -294,8 +363,17 @@ def _request(
             extra={"method": method, "path": path, "status": None, "reason": reason},
         )
         raise ProjectIndexError(
-            None, f"project-index へつながりません（ポート {port}）: {reason}"
+            None, f"project-index へつながりません（ポート {port}・{method} {path}）: {reason}"
         ) from error
+
+
+def _missing_or_failed(method: str, path: str, status: int, body: dict[str, Any]) -> ProjectIndexError:
+    """404 で `missing` が配信元・ブランチ・文書なら DocMissingError、それ以外は想定していないステータスの ProjectIndexError を作る。"""
+    missing = body.get("missing")
+    # 配信元・ブランチ・文書が無い
+    if status == HTTPStatus.NOT_FOUND and missing in MISSING_KINDS:
+        return DocMissingError(missing=missing, value=str(body.get("value") or ""))
+    return _failed(method, path, status, body)
 
 
 def _parse(raw: bytes) -> dict[str, Any]:
@@ -398,4 +476,4 @@ def _call_tool(port: int, name: str, arguments: dict[str, Any]) -> CallToolResul
             "mindstella.project_index.request_failed",
             extra={"method": "MCP", "path": name, "status": None, "reason": str(error)},
         )
-        raise ProjectIndexError(None, f"project-index へつながりません（ポート {port}）: {error}") from error
+        raise ProjectIndexError(None, f"project-index へつながりません（ポート {port}・MCP {name}）: {error}") from error

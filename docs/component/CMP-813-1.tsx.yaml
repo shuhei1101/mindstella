@@ -1,0 +1,80 @@
+id: CMP-813-1
+title: 外部の資料の札
+lead: ほかの配信元のブランチの文書を登録した外部の資料に付ける札。リンクのアイコンと「外部」の文字に枠を付け、その右に配信元 / ブランチを等幅の文字で出す。
+implementation: frontend/src/shared/components/external-doc-badge.tsx#ExternalDocBadge
+story: Shared/ExternalDocBadge
+test_file: tests/integration/storybook_react/test_external_doc_badge_stories.py
+args:
+  - name: external
+    type: object
+    required: true
+    description: 外部の資料が指す文書。記録の取得の資料の `external` を使用する側が指定する
+  - name: external.source
+    type: string
+    required: true
+    description: 配信元の ID
+  - name: external.ref
+    type: string
+    required: true
+    description: ブランチ
+  - name: external.path
+    type: string
+    required: true
+    description: 配信元の直下からの文書のパス。札には出さず、`title` の全文にだけ含める
+  - name: large
+    type: boolean
+    required: false
+    default: 'false'
+    description: 真のとき、詳細パネル・詳細の全画面の大きさに合わせて文字を一回り大きくする
+  - name: wrap
+    type: boolean
+    required: false
+    default: 'false'
+    description: 真のとき、配信元 / ブランチを切らずに折り返して全文を出す（詳細パネル・詳細の全画面）。偽のときは幅に収まらない分を省略記号で切る（一覧のカード・表の行）
+states:
+  - name: Default
+    description: 一覧のカード・表の行の大きさ。枠付きの「外部」と、`ext / develop` の等幅の文字
+  - name: Large
+    description: 詳細パネルの大きさ
+    args:
+      - name: large
+        value: 'true'
+  - name: LongText
+    description: 幅 240px に、長い配信元・ブランチ・パス。配信元 / ブランチを省略記号で切り、全文を `title` に持たせる。「外部」の札は縮めない
+    args:
+      - name: external
+        value: '{"source": "aituber-characters-and-scripts", "ref": "feature/script-writing-rules-for-long-stream", "path": "content/scripts/2026/12/opening-greeting-and-comment-pickup.mark.md"}'
+  - name: Wrapped
+    description: 幅 240px に、LongText と同じ長い値を詳細の大きさで折り返す。配信元 / ブランチの全文が切れずに出る
+    args:
+      - name: external
+        value: '{"source": "aituber-characters-and-scripts", "ref": "feature/script-writing-rules-for-long-stream", "path": "content/scripts/2026/12/opening-greeting-and-comment-pickup.mark.md"}'
+      - name: large
+        value: 'true'
+      - name: wrap
+        value: 'true'
+  - name: BesideOtherBadges
+    description: 取り下げの札と並べ、「外部」の文字とリンクのアイコンで見分けられることを見せる
+accessibility:
+  label_display:
+    - icon_and_text
+  rules:
+    - リンクのアイコンは `aria-hidden` にし、「外部」の文字で伝える
+    - 色だけに頼らず、「外部」の文字と枠で状態の札・取り下げの札から見分ける
+    - '`title` に `外部の資料: {配信元} / {ブランチ} / {パス}` の全文を持たせる'
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | 外部の資料の札 `ExternalDocBadge` | 札・バッジ・badge・外部・配信元・ブランチ・external | 取り下げの札（CMP-489-24）・本文の形式の札（CMP-489-40） | 別に新規作成する。どちらも枠付きの札で見た目は似るが、取り下げ・本文の形式と外部の資料は意味が違う知識で、広げると種類を切り替える引数が増える（判定フローチャート『再利用と新規作成の選び方』の q3 が NO、q5 が YES） |
+refs:
+  - to: SC-489-40
+    type: references
+    when: 一覧のカード・ボード・表に出す札の期待値を確認するとき
+  - to: SC-489-46
+    type: references
+    when: 詳細パネル・詳細の全画面に出す札の期待値を確認するとき
+  - to: ER-489-1
+    type: references
+    when: 資料の `external` のキーを確認するとき
+visibility: internal

@@ -1712,3 +1712,84 @@ def test_run_commit_when_publish_fails(
         commands.run_commit(root, "足す", now=_fixed_now)
     assert _read_changes(root)["sets"][0]["added"] == ["D-1"]
     assert _read_threads(root)[0]["posts"][1]["published"] is False
+
+
+def _external_doc(make_item: MakeItem, item_id: str) -> dict[str, Any]:
+    """`body` を持たず、ext の develop の docs/a.md を指す外部の資料の行を作る。"""
+    item = make_item(item_id, external={"source": "ext", "ref": "develop", "path": "docs/a.md"})
+    del item["body"]
+    return item
+
+
+def test_run_check_with_external(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """外部の資料の問題と警告を含める（正常系）。"""
+    # 準備
+    root = make_workspace(_external_doc(make_item, "A-1"))
+    problem = store.Problem(
+        kind="missing_external",
+        file=".mindstella/docs.yaml",
+        id="A-1",
+        key="items[0].external",
+        detail="doc: docs/a.md",
+    )
+    warning = {
+        "kind": "uncommittable_external",
+        "file": ".mindstella/docs.yaml",
+        "key": "items[0].external",
+        "detail": "BranchNotAllowedError: 直コミットを許可していないブランチです",
+    }
+    called: list[list[str]] = []
+
+    def _check_external(items: list[dict[str, Any]], *, port: int, cwd: Path) -> tuple[list[store.Problem], list[dict[str, str]]]:
+        """点検した資料の ID を記録して、問題 1 件と警告 1 件を返却する。"""
+        called.append([item["id"] for item in items])
+        return [problem], [warning]
+
+    monkeypatch.setattr(commands, "check_external", _check_external)
+    # 実行
+    payload = commands.run_check(root)
+    # 検証
+    assert payload["ok"] is False
+    assert {"kind": "missing_external", "key": "items[0].external"}.items() <= payload["problems"][0].items()
+    assert warning in payload["warnings"]
+    assert called == [["A-1"]]
+
+
+@pytest.mark.parametrize(
+    ("thread_target", "expected_target_external", "expected_calls"),
+    [
+        pytest.param("A-1", {"source": "ext", "ref": "develop", "path": "docs/a.md", "doc_id": "D1"}, 1, id="external"),
+        pytest.param("A-2", None, 0, id="workspace_doc"),
+    ],
+)
+def test_run_thread_with_external_target(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+    monkeypatch: pytest.MonkeyPatch,
+    thread_target: str,
+    expected_target_external: dict[str, Any] | None,
+    expected_calls: int,
+) -> None:
+    """外部の資料へのスレッドに target_external を付ける（正常系）。"""
+    # 準備
+    root = make_workspace(_external_doc(make_item, "A-1"), make_item("A-2"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True), target=thread_target))
+    calls: list[Any] = []
+
+    def _external_target(ref: Any, *, port: int, cwd: Path) -> dict[str, Any]:
+        """呼ばれた外部の文書の指定を記録して、決めた値を返却する。"""
+        calls.append(ref)
+        return {"source": ref.source, "ref": ref.ref, "path": ref.path, "doc_id": "D1"}
+
+    monkeypatch.setattr(commands, "external_target", _external_target)
+    # 実行
+    payload = commands.run_thread(root, "TH-1", False, lock=_counting_lock([]))
+    # 検証
+    assert payload["target_external"] == expected_target_external
+    assert len(calls) == expected_calls
+

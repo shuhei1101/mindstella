@@ -1,0 +1,864 @@
+"""external_docs.py（外部の資料の登録・取得・取得の結果の保持・見回り）の単体テスト。"""
+
+from __future__ import annotations
+
+import contextlib
+import logging
+import threading
+import time
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+import external_docs
+import project_index
+from errors import (
+    ArgumentError,
+    ExternalDocNotFoundError,
+    ExternalDocWithoutBodyError,
+    ItemReferencedError,
+    NotExternalDocError,
+    ProjectIndexUnavailableError,
+    WriteFailedError,
+)
+from external_docs import ExternalRef, ExternalResult, ExternalResultCache, ExternalWatcher
+from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
+from project_index import DocMissingError, ProjectIndexError
+from workspace_fixtures import RECORD_DIR, write_yaml
+from workspaces import workspace_id_of
+
+# 外部の資料の見回りを記録するロガーの名前
+LOGGER_NAME = "mindstella.external_docs"
+
+# 見回りのスレッドを待つ上限秒数と、確認する間隔
+WAIT_TIMEOUT_SEC = 5.0
+WAIT_POLL_SEC = 0.01
+
+# 依頼がなければ見回らないよう、テストの間に過ぎない見回りの間隔
+LONG_INTERVAL_SEC = 60.0
+
+# project-index のポート（偽に差し替えるので、どこにもつながない）
+PI_PORT = 18786
+
+# 直コミットの前提が足りないときの write_docs のエラーの本文
+BRANCH_NOT_ALLOWED = "BranchNotAllowedError: 直コミットを許可していないブランチです"
+
+# ext/develop/docs/a.md を指す外部の文書の指定
+EXT_A = ExternalRef(source="ext", ref="develop", path="docs/a.md")
+
+
+def _external(source: str = "ext", ref: str = "develop", path: str = "docs/a.md") -> dict[str, str]:
+    """資料の行の `external` を作る。"""
+    return {"source": source, "ref": ref, "path": path}
+
+
+def _external_item(make_item: MakeItem, item_id: str, **external: str) -> dict[str, Any]:
+    """`body` を持たず `external` を持つ外部の資料の行を作る。"""
+    item = make_item(item_id, external=_external(**external))
+    del item["body"]
+    return item
+
+
+def _ok(body: str = "x", **overrides: Any) -> ExternalResult:
+    """取得できた結果を作る。"""
+    values: dict[str, Any] = {"status": "ok", "body": body, "doc_id": "D1", "version": "v1"}
+    values.update(overrides)
+    return ExternalResult(**values)
+
+
+def _unreachable(error: str = "つながりません") -> ExternalResult:
+    """配信元につながらなかった結果を作る。"""
+    return ExternalResult(status="unreachable", error=error)
+
+
+def _missing(missing: str = "doc") -> ExternalResult:
+    """文書・ブランチ・配信元が見つからなかった結果を作る。"""
+    return ExternalResult(status="missing", missing=missing, error=f"{missing} がありません")
+
+
+def _recording_fetch(
+    calls: list[ExternalRef], results: Callable[[ExternalRef], ExternalResult]
+) -> Callable[..., ExternalResult]:
+    """呼ばれた外部の文書の指定を記録し、results の結果を返却する fetch を作る。"""
+
+    def _fetch(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
+        calls.append(ref)
+        return results(ref)
+
+    return _fetch
+
+
+def _counting_lock(calls: list[int]) -> Callable[[], contextlib.AbstractContextManager[None]]:
+    """取った回数を数える、何もしない鍵を返却する関数を作る。"""
+
+    def _lock() -> contextlib.AbstractContextManager[None]:
+        calls.append(1)
+        return contextlib.nullcontext()
+
+    return _lock
+
+
+def _read_docs(root: Path) -> list[dict[str, Any]]:
+    """ワークスペースの docs.yaml の items を読み込む。"""
+    return yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))["items"]
+
+
+def _read_bytes(path: Path) -> bytes | None:
+    """ファイルの中身を返却する（無ければ None）。"""
+    return path.read_bytes() if path.is_file() else None
+
+
+def _wait_until(condition: Callable[[], bool]) -> bool:
+    """条件が真になるまで待ち、上限秒数までに真になったかを返却する。"""
+    deadline = time.monotonic() + WAIT_TIMEOUT_SEC
+    while time.monotonic() < deadline:
+        if condition():
+            return True
+        time.sleep(WAIT_POLL_SEC)
+    return condition()
+
+
+@pytest.fixture
+def make_watcher() -> Iterator[Callable[..., tuple[ExternalWatcher, threading.Event]]]:
+    """見回りと停止のマーカーを作る関数を返却し、テストの後に停止のマーカーを立てる。"""
+    stops: list[threading.Event] = []
+
+    def _make(**kwargs: Any) -> tuple[ExternalWatcher, threading.Event]:
+        """引き渡した関数と間隔で見回りを作る。"""
+        stop = threading.Event()
+        stops.append(stop)
+        return ExternalWatcher(**kwargs), stop
+
+    yield _make
+    for stop in stops:
+        stop.set()
+
+
+@pytest.mark.parametrize(
+    ("item", "expected"),
+    [
+        pytest.param(
+            {"id": "A-1", "external": {"source": "ext", "ref": "develop", "path": "a.md"}},
+            ExternalRef(source="ext", ref="develop", path="a.md"),
+            id="external",
+        ),
+        pytest.param({"id": "A-1", "body": "../docs/A-1.mark.md"}, None, id="body"),
+    ],
+)
+def test_external_ref_of(item: dict[str, Any], expected: ExternalRef | None) -> None:
+    """external を持つ行だけ作る（正常系）。"""
+    # 実行
+    result = ExternalRef.of(item)
+    # 検証
+    assert result == expected
+
+
+def test_external_result_to_record() -> None:
+    """画面に返すキーだけを持つ（正常系）。"""
+    # 準備
+    result = ExternalResult(
+        status="ok", body="x", doc_id="D1", version="v1", error="記録しない", uncommittable=None
+    )
+    # 実行
+    record = result.to_record()
+    # 検証
+    assert record == {
+        "status": "ok",
+        "missing": None,
+        "body": "x",
+        "marked_body": None,
+        "uncommittable": None,
+    }
+
+
+def test_external_result_cache(tmp_path: Path) -> None:
+    """unreachable を保持せず、捨てる単位ごとに捨てる（正常系）。"""
+    # 準備
+    w1 = tmp_path / "w1"
+    w2 = tmp_path / "w2"
+    ext_a = ExternalRef(source="ext", ref="develop", path="a.md")
+    ext_b = ExternalRef(source="ext", ref="develop", path="b.md")
+    ext_main = ExternalRef(source="ext", ref="main", path="a.md")
+    other = ExternalRef(source="other", ref="develop", path="a.md")
+    cache = ExternalResultCache()
+    cache.put(w1, ext_a, _ok(uncommittable=None))
+    cache.put(w1, ext_b, _ok())
+    cache.put(w1, ext_main, _ok())
+    cache.put(w1, other, _unreachable())
+    cache.put(w2, ext_a, _ok(uncommittable="BranchNotAllowedError: w2"))
+    keys = [(w1, ext_a), (w1, ext_b), (w1, ext_main), (w1, other), (w2, ext_a)]
+    # 実行
+    w1_ext_a = cache.get(w1, ext_a)
+    w2_ext_a = cache.get(w2, ext_a)
+    after_put = [cache.get(root, ref) is not None for root, ref in keys]
+    cache.discard(w1, ext_a)
+    after_discard = [cache.get(root, ref) is not None for root, ref in keys]
+    cache.discard_branch("ext", "develop")
+    after_branch = [cache.get(root, ref) is not None for root, ref in keys]
+    cache.clear()
+    after_clear = [cache.get(root, ref) is not None for root, ref in keys]
+    # 検証
+    assert w1_ext_a is not None
+    assert w1_ext_a.uncommittable is None
+    assert w2_ext_a is not None
+    assert w2_ext_a.uncommittable == "BranchNotAllowedError: w2"
+    assert after_put == [True, True, True, False, True]
+    assert after_discard == [False, True, True, False, True]
+    assert after_branch == [False, False, True, False, False]
+    assert after_clear == [False, False, False, False, False]
+
+
+def test_external_watcher_start(
+    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]], tmp_path: Path
+) -> None:
+    """間隔ごとに見回り、stop で終わる（正常系）。"""
+    # 準備
+    calls: list[str] = []
+    watcher, stop = make_watcher(
+        targets=lambda: {("ext", "develop"): [tmp_path]},
+        on_changed=lambda source, ref: None,
+        heads=lambda source: calls.append(source) or {"develop": "a"},
+        interval=0.01,
+    )
+    # 実行
+    thread = watcher.start(stop)
+    watched_twice = _wait_until(lambda: len(calls) >= 2)
+    stop.set()
+    thread.join(WAIT_TIMEOUT_SEC)
+    # 検証
+    assert watched_twice is True
+    assert thread.daemon is True
+    assert thread.is_alive() is False
+
+
+def test_external_watcher_run_now(
+    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]],
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+) -> None:
+    """依頼したワークスペースの対象だけを見回る（正常系）。"""
+    # 準備
+    root = make_workspace(_external_item(make_item, "A-1"))
+    heads = iter([{"develop": "a"}, {"develop": "b"}])
+    requested: list[str] = []
+    changed: list[tuple[str, str]] = []
+    watcher, stop = make_watcher(
+        targets=lambda: {},
+        on_changed=lambda source, ref: changed.append((source, ref)),
+        heads=lambda source: requested.append(source) or next(heads),
+        interval=LONG_INTERVAL_SEC,
+    )
+    # 最初に確認した値（a）を記録し、その通知を数えから除外する
+    watcher.watch_once([("ext", "develop")])
+    changed.clear()
+    watcher.start(stop)
+    # 実行
+    watcher.run_now(root)
+    # 検証
+    assert changed == [("ext", "develop")]
+    assert requested == ["ext", "ext"]
+
+
+def test_external_watcher_run_now_when_no_external(
+    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]],
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+) -> None:
+    """外部の資料が無ければ依頼しない（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"))
+    requested: list[str] = []
+    watcher, _stop = make_watcher(
+        targets=lambda: {},
+        on_changed=lambda source, ref: None,
+        heads=lambda source: requested.append(source) or {},
+        interval=LONG_INTERVAL_SEC,
+    )
+    # 実行（見回りを始めていないので、依頼すれば返らない）
+    watcher.run_now(root)
+    # 検証
+    assert requested == []
+
+
+def test_external_watcher_watch_once(
+    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]],
+) -> None:
+    """最初に確認したブランチと、変わったブランチだけを通知する（正常系）。"""
+    # 準備
+    heads = iter([{"develop": "a", "main": "m"}, {"develop": "b", "main": "m"}, {"main": "m"}])
+    requested: list[str] = []
+    changed: list[tuple[str, str]] = []
+    watcher, _stop = make_watcher(
+        targets=lambda: {},
+        on_changed=lambda source, ref: changed.append((source, ref)),
+        heads=lambda source: requested.append(source) or next(heads),
+        interval=LONG_INTERVAL_SEC,
+    )
+    branches = [("ext", "develop"), ("ext", "main")]
+    # 実行
+    first = watcher.watch_once(branches)
+    second = watcher.watch_once(branches)
+    third = watcher.watch_once(branches)
+    # 検証
+    assert first == [("ext", "develop"), ("ext", "main")]
+    assert second == [("ext", "develop")]
+    assert third == [("ext", "develop")]
+    assert changed == [("ext", "develop"), ("ext", "main"), ("ext", "develop"), ("ext", "develop")]
+    assert requested == ["ext", "ext", "ext"]
+
+
+def test_external_watcher_watch_once_when_unreachable(
+    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """届かない間は飛ばし、変わり目だけ記録する（正常系）。"""
+    # 準備
+    caplog.set_level(logging.INFO, logger=LOGGER_NAME)
+    replies: list[dict[str, str] | ProjectIndexError] = [
+        {"develop": "a"},
+        ProjectIndexError(None, "つながりません"),
+        ProjectIndexError(None, "つながりません"),
+        {"develop": "b"},
+    ]
+
+    def _heads(source: str) -> dict[str, str]:
+        """並びの順に、先頭の commit を返却するか ProjectIndexError を送出する。"""
+        reply = replies.pop(0)
+        if isinstance(reply, ProjectIndexError):
+            raise reply
+        return reply
+
+    changed: list[tuple[str, str]] = []
+    watcher, _stop = make_watcher(
+        targets=lambda: {},
+        on_changed=lambda source, ref: changed.append((source, ref)),
+        heads=_heads,
+        interval=LONG_INTERVAL_SEC,
+    )
+    branches = [("ext", "develop")]
+    # 実行
+    first = watcher.watch_once(branches)
+    second = watcher.watch_once(branches)
+    third = watcher.watch_once(branches)
+    last_while_unreachable = watcher._last[("ext", "develop")]
+    fourth = watcher.watch_once(branches)
+    # 検証
+    assert (first, second, third, fourth) == ([("ext", "develop")], [], [], [("ext", "develop")])
+    assert last_while_unreachable == "a"
+    assert changed == [("ext", "develop"), ("ext", "develop")]
+    events = [(record.levelno, record.getMessage()) for record in caplog.records if record.name == LOGGER_NAME]
+    assert events == [
+        (logging.WARNING, "mindstella.external.unreachable"),
+        (logging.INFO, "mindstella.external.reachable"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "listed", "body", "checked", "expected_uncommittable", "expected_marked_in"),
+    [
+        pytest.param("docs/a.md", {"path": "docs/a.md"}, "x", None, None, None, id="committable"),
+        pytest.param(
+            "docs/a.md",
+            {"path": "docs/a.md"},
+            "x",
+            BRANCH_NOT_ALLOWED,
+            BRANCH_NOT_ALLOWED,
+            None,
+            id="uncommittable",
+        ),
+        pytest.param("docs/a.html", {"path": "docs/a.html"}, "<p>x</p>", None, None, 'data-line="1"', id="html"),
+        # 管理用の YAML で配信する文書: 一覧の path は YAML を指し、本文のパスは bodyPath にある
+        pytest.param(
+            "docs/a.md",
+            {"path": "docs/files.yml", "bodyPath": "docs/a.md"},
+            "x",
+            None,
+            None,
+            None,
+            id="body_path",
+        ),
+    ],
+)
+def test_fetch_external(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    path: str,
+    listed: dict[str, str],
+    body: str,
+    checked: str | None,
+    expected_uncommittable: str | None,
+    expected_marked_in: str | None,
+) -> None:
+    """本文と ID・バージョン・直コミットの可否を返却する（正常系）。"""
+    # 準備
+    checks: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        project_index, "get_doc", lambda port, source, doc_path, *, ref: {"id": "D1", "body": body}
+    )
+    monkeypatch.setattr(
+        project_index,
+        "list_docs",
+        lambda port, source, *, ref=None: [{**listed, "id": "D1", "version": "v1", "name": "台本 1"}],
+    )
+
+    def _check(port: int, source: str, cwd: Path, **kwargs: Any) -> str | None:
+        checks.append(kwargs)
+        return checked
+
+    monkeypatch.setattr(project_index, "check_direct_commit", _check)
+    # 実行
+    result = external_docs.fetch_external(
+        ExternalRef(source="ext", ref="develop", path=path), port=PI_PORT, cwd=tmp_path
+    )
+    # 検証
+    assert (result.status, result.body, result.doc_id, result.version) == ("ok", body, "D1", "v1")
+    assert result.name == "台本 1"
+    assert result.uncommittable == expected_uncommittable
+    assert (result.marked_body is None) == (expected_marked_in is None)
+    assert expected_marked_in is None or expected_marked_in in (result.marked_body or "")
+    assert checks == [{"ref": "develop", "doc_id": "D1", "version": "v1", "body": body}]
+
+
+def test_fetch_external_when_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """404 は missing にする（正常系）。"""
+    # 準備
+    listed: list[str] = []
+
+    def _get_doc(port: int, source: str, path: str, *, ref: str) -> dict[str, Any]:
+        raise DocMissingError(missing="ref", value="feature")
+
+    monkeypatch.setattr(project_index, "get_doc", _get_doc)
+    monkeypatch.setattr(project_index, "list_docs", lambda port, source, *, ref=None: listed.append(source) or [])
+    # 実行
+    result = external_docs.fetch_external(EXT_A, port=PI_PORT, cwd=tmp_path)
+    # 検証
+    assert (result.status, result.missing, result.body) == ("missing", "ref", None)
+    assert listed == []
+
+
+def _raise_unreachable(*args: Any, **kwargs: Any) -> Any:
+    """project-index へつながらない ProjectIndexError を送出する。"""
+    raise ProjectIndexError(None, "つながりません")
+
+
+@pytest.mark.parametrize(
+    "failing",
+    [
+        pytest.param("get_doc", id="get_doc"),
+        pytest.param("list_docs", id="list_docs"),
+        pytest.param("check_direct_commit", id="check_direct_commit"),
+    ],
+)
+def test_fetch_external_when_unreachable(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, failing: str
+) -> None:
+    """届かなければ unreachable にする（正常系）。"""
+    # 準備
+    monkeypatch.setattr(project_index, "get_doc", lambda port, source, path, *, ref: {"id": "D1", "body": "x"})
+    monkeypatch.setattr(
+        project_index,
+        "list_docs",
+        lambda port, source, *, ref=None: [{"path": "docs/a.md", "id": "D1", "version": "v1", "name": "台本 1"}],
+    )
+    monkeypatch.setattr(project_index, "check_direct_commit", lambda *args, **kwargs: None)
+    monkeypatch.setattr(project_index, failing, _raise_unreachable)
+    # 実行
+    result = external_docs.fetch_external(EXT_A, port=PI_PORT, cwd=tmp_path)
+    # 検証
+    assert result.status == "unreachable"
+    assert "つながりません" in (result.error or "")
+
+
+def test_resolve_external_docs(make_item: MakeItem, tmp_path: Path) -> None:
+    """保持した結果を使い回し、無いものだけ取得する（正常系）。"""
+    # 準備
+    items = [
+        _external_item(make_item, "A-1", path="docs/a.md"),
+        _external_item(make_item, "A-2", path="docs/b.md"),
+        make_item("A-3"),
+    ]
+    ext_b = ExternalRef(source="ext", ref="develop", path="docs/b.md")
+    cache = ExternalResultCache()
+    cache.put(tmp_path, EXT_A, _ok(body="保持した本文"))
+    calls: list[ExternalRef] = []
+    fetch = _recording_fetch(calls, lambda ref: _ok(body="取得した本文"))
+    # 実行
+    records, cacheable = external_docs.resolve_external_docs(
+        items, port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
+    )
+    # 検証
+    assert sorted(records) == ["A-1", "A-2"]
+    assert records["A-1"]["body"] == "保持した本文"
+    assert records["A-2"]["body"] == "取得した本文"
+    assert calls == [ext_b]
+    assert cacheable is True
+    held = cache.get(tmp_path, ext_b)
+    assert held is not None
+    assert held.body == "取得した本文"
+
+
+def test_resolve_external_docs_when_unreachable(make_item: MakeItem, tmp_path: Path) -> None:
+    """届かない配信元の残りは呼ばずに unreachable にする（正常系）。"""
+    # 準備
+    items = [
+        _external_item(make_item, "A-1", path="docs/a.md"),
+        _external_item(make_item, "A-2", path="docs/b.md"),
+        _external_item(make_item, "A-3", source="other", path="docs/c.md"),
+    ]
+    cache = ExternalResultCache()
+    calls: list[ExternalRef] = []
+    fetch = _recording_fetch(calls, lambda ref: _unreachable() if ref.source == "ext" else _ok())
+    # 実行
+    records, cacheable = external_docs.resolve_external_docs(
+        items, port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
+    )
+    # 検証
+    assert [records[item_id]["status"] for item_id in ("A-1", "A-2", "A-3")] == [
+        "unreachable",
+        "unreachable",
+        "ok",
+    ]
+    assert calls == [EXT_A, ExternalRef(source="other", ref="develop", path="docs/c.md")]
+    assert cacheable is False
+    assert cache.get(tmp_path, EXT_A) is None
+
+
+@pytest.mark.parametrize(
+    ("prepare", "fetched", "expected_body", "expected_calls", "expected_held_body"),
+    [
+        pytest.param(
+            lambda cache, root: cache.put(root, EXT_A, _ok(body="保持した本文")),
+            _ok(body="取得した本文"),
+            "保持した本文",
+            0,
+            "保持した本文",
+            id="held",
+        ),
+        pytest.param(lambda cache, root: None, _ok(body="取得した本文"), "取得した本文", 1, "取得した本文", id="fetched"),
+        pytest.param(lambda cache, root: None, _missing(), None, 1, None, id="missing"),
+    ],
+)
+def test_external_body(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    prepare: Callable[[ExternalResultCache, Path], None],
+    fetched: ExternalResult,
+    expected_body: str | None,
+    expected_calls: int,
+    expected_held_body: str | None,
+) -> None:
+    """保持した本文を返し、無ければ取得する（正常系）。"""
+    # 準備
+    cache = ExternalResultCache()
+    # 保持済みの場合は結果を入れておく
+    prepare(cache, tmp_path)
+    calls: list[ExternalRef] = []
+    monkeypatch.setattr(external_docs, "fetch_external", _recording_fetch(calls, lambda ref: fetched))
+    # 実行
+    body = external_docs.external_body(EXT_A, port=PI_PORT, cwd=tmp_path, cache=cache)
+    # 検証
+    assert body == expected_body
+    assert len(calls) == expected_calls
+    assert getattr(cache.get(tmp_path, EXT_A), "body", None) == expected_held_body
+
+
+@pytest.mark.parametrize(
+    ("fetched", "expected"),
+    [
+        pytest.param(
+            _ok(body="x", uncommittable=None),
+            {"doc_id": "D1", "version": "v1", "body": "x", "uncommittable": None, "error": None},
+            id="ok",
+        ),
+        pytest.param(
+            _unreachable("r"),
+            {"doc_id": None, "version": None, "body": None, "uncommittable": None, "error": "r"},
+            id="unreachable",
+        ),
+    ],
+)
+def test_external_target(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fetched: ExternalResult, expected: dict[str, Any]
+) -> None:
+    """取得できた値と、取得できなかった理由を返却する（正常系）。"""
+    # 準備
+    calls: list[ExternalRef] = []
+    monkeypatch.setattr(external_docs, "fetch_external", _recording_fetch(calls, lambda ref: fetched))
+    # 実行
+    target = external_docs.external_target(EXT_A, port=PI_PORT, cwd=tmp_path)
+    # 検証
+    assert target == {"source": "ext", "ref": "develop", "path": "docs/a.md", **expected}
+    assert calls == [EXT_A]
+
+
+def test_check_external(make_item: MakeItem, tmp_path: Path) -> None:
+    """結果ごとに問題と警告に分ける（正常系）。"""
+    # 準備
+    items = [
+        _external_item(make_item, "A-1", path="docs/a.md"),
+        _external_item(make_item, "A-2", path="docs/b.md"),
+        _external_item(make_item, "A-3", path="docs/c.md"),
+        _external_item(make_item, "A-4", source="other", path="docs/d.md"),
+    ]
+    results = {
+        "docs/a.md": _ok(),
+        "docs/b.md": _missing("doc"),
+        "docs/c.md": _ok(uncommittable=BRANCH_NOT_ALLOWED),
+        "docs/d.md": _unreachable(),
+    }
+    calls: list[ExternalRef] = []
+    fetch = _recording_fetch(calls, lambda ref: results[ref.path])
+    # 実行
+    problems, warnings = external_docs.check_external(items, port=PI_PORT, cwd=tmp_path, fetch=fetch)
+    # 検証
+    assert [(problem.kind, problem.file, problem.id, problem.key) for problem in problems] == [
+        ("missing_external", ".mindstella/docs.yaml", "A-2", "items[1].external")
+    ]
+    assert [(warning["kind"], warning["key"]) for warning in warnings] == [
+        ("uncommittable_external", "items[2].external"),
+        ("external_unchecked", "items[3].external"),
+    ]
+
+
+def test_register_external_doc(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """行を追加して ID と可否を返却する（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    history_before = _read_bytes(root / RECORD_DIR / "history.yaml")
+    changes_before = _read_bytes(root / RECORD_DIR / "changes.yaml")
+    calls: list[ExternalRef] = []
+    fetch = _recording_fetch(calls, lambda ref: _ok(name="台本 1", uncommittable=None))
+    locks: list[int] = []
+    # 実行
+    result = external_docs.register_external_doc(
+        root,
+        source="ext",
+        ref="develop",
+        path="docs/a.md",
+        port=PI_PORT,
+        lock=_counting_lock(locks),
+        fetch=fetch,
+    )
+    # 検証
+    assert result == {
+        "id": "A-2",
+        "registered": True,
+        "doc_id": "D1",
+        "committable": True,
+        "uncommittable": None,
+    }
+    assert _read_docs(root)[1] == {
+        "id": "A-2",
+        "title": "台本 1",
+        "kind": "文書",
+        "status": "下書き",
+        "external": {"source": "ext", "ref": "develop", "path": "docs/a.md"},
+    }
+    assert calls == [EXT_A]
+    assert locks == [1]
+    assert _read_bytes(root / RECORD_DIR / "history.yaml") == history_before
+    assert _read_bytes(root / RECORD_DIR / "changes.yaml") == changes_before
+
+
+def test_register_external_doc_when_registered(
+    make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """登録済みなら書き込まない（正常系）。"""
+    # 準備
+    root = make_workspace(_external_item(make_item, "A-1"))
+    before = (root / RECORD_DIR / "docs.yaml").read_bytes()
+    fetch = _recording_fetch([], lambda ref: _ok(name="台本 1"))
+    # 実行
+    result = external_docs.register_external_doc(
+        root,
+        source="ext",
+        ref="develop",
+        path="docs/a.md",
+        port=PI_PORT,
+        lock=_counting_lock([]),
+        fetch=fetch,
+    )
+    # 検証
+    assert (result["id"], result["registered"]) == ("A-1", False)
+    assert (root / RECORD_DIR / "docs.yaml").read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("source", "path", "expected_argument"),
+    [
+        pytest.param("ext", "../a.md", "path", id="parent"),
+        pytest.param("ext", "/a.md", "path", id="absolute"),
+        pytest.param("ext", "src/a.py", "path", id="suffix"),
+        pytest.param(None, "docs/a.md", "source", id="own_workspace"),
+    ],
+)
+def test_register_external_doc_when_invalid_argument(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    source: str | None,
+    path: str,
+    expected_argument: str,
+) -> None:
+    """合わない引数は断る（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    # None はワークスペース自身の配信元の ID
+    given_source = source or workspace_id_of(root)
+    calls: list[ExternalRef] = []
+    fetch = _recording_fetch(calls, lambda ref: _ok(name="台本 1"))
+    # 実行・検証
+    with pytest.raises(ArgumentError) as raised:
+        external_docs.register_external_doc(
+            root,
+            source=given_source,
+            ref="develop",
+            path=path,
+            port=PI_PORT,
+            lock=_counting_lock([]),
+            fetch=fetch,
+        )
+    assert raised.value.argument == expected_argument
+    assert calls == []
+
+
+def test_register_external_doc_when_not_found(
+    make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """missing は ExternalDocNotFoundError（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    before = (root / RECORD_DIR / "docs.yaml").read_bytes()
+    fetch = _recording_fetch([], lambda ref: _missing("ref"))
+    # 実行・検証
+    with pytest.raises(ExternalDocNotFoundError, match="ブランチがありません: feature"):
+        external_docs.register_external_doc(
+            root,
+            source="ext",
+            ref="feature",
+            path="docs/a.md",
+            port=PI_PORT,
+            lock=_counting_lock([]),
+            fetch=fetch,
+        )
+    assert (root / RECORD_DIR / "docs.yaml").read_bytes() == before
+
+
+def test_register_external_doc_when_unreachable(
+    make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """unreachable は ProjectIndexUnavailableError（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    fetch = _recording_fetch([], lambda ref: _unreachable())
+    locks: list[int] = []
+    # 実行・検証
+    with pytest.raises(ProjectIndexUnavailableError, match="つながりません"):
+        external_docs.register_external_doc(
+            root,
+            source="ext",
+            ref="develop",
+            path="docs/a.md",
+            port=PI_PORT,
+            lock=_counting_lock(locks),
+            fetch=fetch,
+        )
+    assert locks == []
+
+
+def test_register_external_doc_when_without_body(
+    make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """本文を持たない文書は断る（異常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1"), bodies={"A-1.mark.md": "本文\n"})
+    fetch = _recording_fetch([], lambda ref: ExternalResult(status="ok", body=None, doc_id="D1", version="v1"))
+    # 実行・検証
+    with pytest.raises(ExternalDocWithoutBodyError, match=r"docs/a\.md"):
+        external_docs.register_external_doc(
+            root,
+            source="ext",
+            ref="develop",
+            path="docs/a.md",
+            port=PI_PORT,
+            lock=_counting_lock([]),
+            fetch=fetch,
+        )
+
+
+def _write_favorites(root: Path, *item_ids: str) -> None:
+    """favorites.yaml に ID の行を書き込む。"""
+    write_yaml(
+        root / RECORD_DIR / "favorites.yaml",
+        {"items": [{"id": item_id, "added": "2026-12-01T00:00:00+00:00"} for item_id in item_ids]},
+    )
+
+
+def test_unregister_external_doc(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+    """資料とお気に入りの行を削除する（正常系）。"""
+    # 準備
+    root = make_workspace(
+        _external_item(make_item, "A-1"), make_item("A-2"), bodies={"A-2.mark.md": "本文\n"}
+    )
+    _write_favorites(root, "A-1")
+    # 実行
+    result = external_docs.unregister_external_doc(root, item_id="A-1")
+    # 検証
+    assert result == {"id": "A-1", "unfavorited": True}
+    assert [item["id"] for item in _read_docs(root)] == ["A-2"]
+    favorites = yaml.safe_load((root / RECORD_DIR / "favorites.yaml").read_text(encoding="utf-8"))
+    assert favorites["items"] == []
+
+
+def test_unregister_external_doc_when_not_external(
+    make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
+) -> None:
+    """本文の資料は断る（異常系）。"""
+    # 準備
+    root = make_workspace(
+        _external_item(make_item, "A-1"), make_item("A-2"), bodies={"A-2.mark.md": "本文\n"}
+    )
+    _write_favorites(root, "A-1")
+    before = snapshot_tree(root)
+    # 実行・検証
+    with pytest.raises(NotExternalDocError, match="A-2"):
+        external_docs.unregister_external_doc(root, item_id="A-2")
+    assert snapshot_tree(root) == before
+
+
+def test_unregister_external_doc_when_referenced(
+    make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree
+) -> None:
+    """指されている資料は断る（異常系）。"""
+    # 準備
+    root = make_workspace(
+        _external_item(make_item, "A-1"), make_item("D-1", related=[{"to": "A-1", "type": "see_also"}])
+    )
+    before = snapshot_tree(root)
+    # 実行・検証
+    with pytest.raises(ItemReferencedError) as raised:
+        external_docs.unregister_external_doc(root, item_id="A-1")
+    assert "D-1" in "\n".join([str(raised.value), *raised.value.lines])
+    assert snapshot_tree(root) == before
+
+
+def test_unregister_external_doc_when_favorites_write_failed(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    failing_replace: FailingReplace,
+) -> None:
+    """お気に入りを書き込めなければ資料の行も戻す（異常系）。"""
+    # 準備
+    root = make_workspace(
+        _external_item(make_item, "A-1"), make_item("A-2"), bodies={"A-2.mark.md": "本文\n"}
+    )
+    _write_favorites(root, "A-1")
+    before = (root / RECORD_DIR / "docs.yaml").read_bytes()
+    monkeypatch.setattr("os.replace", failing_replace("favorites.yaml"))
+    # 実行・検証
+    with pytest.raises(WriteFailedError):
+        external_docs.unregister_external_doc(root, item_id="A-1")
+    assert (root / RECORD_DIR / "docs.yaml").read_bytes() == before

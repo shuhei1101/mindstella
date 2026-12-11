@@ -15,7 +15,7 @@ import { isEmbedded } from "@/shared/core/embedded";
 import { htmlFrameElement } from "@/shared/core/html-frame";
 import { bodyDocPath, fetchWorkspaceText } from "@/shared/core/includes";
 import { decorateMarkdown, type BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
-import { bodyFormatOf, type Item, type RecordIndex } from "@/shared/core/records";
+import { bodyFormatOf, bodyTextOf, docFormatOf, markedBodyOf, type Item, type RecordIndex } from "@/shared/core/records";
 import { attachTermTips, scrollToHeading } from "@/shared/core/term-tips";
 import { includesQuery } from "@/shared/hooks/preview-queries";
 import { useThreadLinks } from "@/shared/hooks/use-thread-links";
@@ -50,15 +50,15 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
   const jsdiff = useLibrary("jsdiff").status;
   const mermaid = useLibrary("mermaid").status;
   const { threads, onOpenThread } = useThreadLinks();
-  const html = bodyFormatOf(item.body) === "html";
-  const current = index.data.bodies[item.body ?? ""];
+  const html = docFormatOf(item) === "html";
+  const current = bodyTextOf(index.data, item);
   const comparing = versions !== null && versions.before !== null && !versions.trimmed;
   const before = comparing ? versions.beforeBody : null;
   /** 選んだ時点の本文（今の本文と違うときだけ。同じなら色を付けずに描く） */
   const base = comparing && before !== null && before !== source ? before : null;
   const changed = base !== null;
-  // 資料の本文の取り込み先（Markdown の本文だけ。配る書き出しは取得しない）。取得の間と失敗したときは取り込み先を指定せずに描く
-  const docPath = html ? null : bodyDocPath(item.body ?? "");
+  // 資料の本文の取り込み先（ワークスペースの Markdown の本文だけ。配る書き出しは取得しない）。取得の間と失敗したときは取り込み先を指定せずに描く
+  const docPath = html || item.body === undefined ? null : bodyDocPath(item.body);
   const loaded = useQuery({ ...includesQuery({ markdown: source, docPath: docPath ?? "", load: fetchWorkspaceText }), enabled: docPath !== null });
   // 取り込みのマーカーが無い本文（取得の結果が空）は、取得の前と同じく描き直さない
   const included = docPath === null || loaded.data === undefined || Object.keys(loaded.data).length === 0 ? undefined : loaded.data;
@@ -71,7 +71,7 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
     if (comparing && jsdiff !== "ready") notes.push(libraryNotice({ names: ["jsdiff"], what: "本文と図の差分" }));
     else if (comparing && before === null) notes.push(noteBox(NOTE_BODY_UNAVAILABLE));
     if (html) {
-      const marks = index.data.marked_bodies?.[item.body ?? ""];
+      const marks = markedBodyOf(index.data, item);
       const lined = source === current && marks !== undefined;
       const drawn = lined ? marks : source;
       let content: HTMLElement | null = null;

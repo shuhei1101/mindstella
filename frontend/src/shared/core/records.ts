@@ -143,6 +143,30 @@ export type RelationType = "depends_on" | "parent" | "for" | "see_also";
 /** 項目の関連の 1 件 */
 export type Relation = { to: string; type: RelationType };
 
+/** 外部の資料が指す、ほかの配信元のブランチの文書 */
+export type ExternalDoc = {
+  /** 配信元の ID */
+  source: string;
+  /** ブランチ */
+  ref: string;
+  /** 配信元の直下からの文書のパス */
+  path: string;
+};
+
+/** 記録の取得の応答の、外部の資料 1 件の状態 */
+export type ExternalDocState = {
+  /** 取得できた / 文書・ブランチ・配信元が無い / 配信元につながらない */
+  status: "ok" | "missing" | "unreachable";
+  /** `missing` のときに無いもの */
+  missing: "source" | "ref" | "doc" | null;
+  /** 本文の原文（`ok` のときだけ） */
+  body: string | null;
+  /** HTML の本文に原文の行のマーカーを追加したもの（`.html` の `ok` のときだけ） */
+  marked_body: string | null;
+  /** AI が直コミットで修正できない理由。修正できれば null */
+  uncommittable: string | null;
+};
+
 /** 7 種類の項目が持つキーをまとめた型（種類ごとに持つキーだけが入る。作成日時・更新日時・変更履歴は `history.yaml` の行を合わせたもの） */
 export type Item = {
   id: string;
@@ -181,6 +205,8 @@ export type Item = {
   history?: HistoryEntry[];
   /** 保持する回数を超えて `history` から削除した要素のうち、最も大きい `seq`。一度も削除していなければ持たない */
   history_dropped_seq?: number;
+  /** 外部の資料の配信元・ブランチ・パス。ワークスペースの資料は持たない */
+  external?: ExternalDoc;
 };
 
 /** 設定（`config.yaml`） */
@@ -228,6 +254,8 @@ export type MindmapData = Record<Kind, Item[]> & {
   mdmark_ref?: string;
   /** お気に入りの項目の ID（登録した順。記録に無い ID も含む）。前のバージョンの配信は持たない */
   favorites?: string[];
+  /** 外部の資料の ID → 状態。前のバージョンの配信と配る書き出しは持たない */
+  external_docs?: Record<string, ExternalDocState>;
 };
 
 /** 記録の索引 */
@@ -355,6 +383,21 @@ export const bodyFormatOf = (body: string | undefined): "md" | "html" | null => 
   if (body.endsWith(".html")) return "html";
   if (body.endsWith(".md")) return "md";
   return null;
+};
+
+/** 資料の形式（外部の資料は配信元の文書のパス、それ以外は本文のパスの拡張子で決める） */
+export const docFormatOf = (item: Item): "md" | "html" | null => bodyFormatOf(item.external?.path ?? item.body);
+
+/** 資料の本文の原文（外部の資料は取得した本文）。無い・取得できないときは undefined */
+export const bodyTextOf = (data: MindmapData, item: Item): string | undefined => {
+  if (item.external !== undefined) return data.external_docs?.[item.id]?.body ?? undefined;
+  return item.body === undefined ? undefined : data.bodies[item.body];
+};
+
+/** HTML の本文の行のマーカー付きの本文（外部の資料は取得したもの）。無ければ undefined */
+export const markedBodyOf = (data: MindmapData, item: Item): string | undefined => {
+  if (item.external !== undefined) return data.external_docs?.[item.id]?.marked_body ?? undefined;
+  return item.body === undefined ? undefined : data.marked_bodies?.[item.body];
 };
 
 /** 描いた文に出ない中身を持つ要素 */

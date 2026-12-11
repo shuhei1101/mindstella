@@ -39,7 +39,7 @@ data_models:
     description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。点検の出力の `problems[]` と同じキーを持ち、`dataclasses.asdict` で JSON にする。'
     properties:
       - name: kind
-        type: Literal["schema", "duplicate_id", "broken_ref", "missing_body", "orphan_body", "stale_history", "decision_state", "glossary_table"]
+        type: Literal["schema", "duplicate_id", "broken_ref", "missing_body", "orphan_body", "stale_history", "decision_state", "glossary_table", "missing_external"]
         description: 問題の種類
       - name: file
         type: str
@@ -406,13 +406,19 @@ functions:
         condition: '`status: 完了` の D-1 を持つワークスペースを読み込んで `unchanged` に全てのファイルを渡して 1 回検証した後、`_file_problems` を呼ばれた回数を数える関数に差し替える。`parametrize`: `unchanged=["decisions.yaml"]` / `unchanged` を渡さない / `unchanged=["decisions.yaml"]` で、1 回目の後に `decisions.yaml` を書き換えて再読み込みする'
         mock: '`_file_problems`（`store` モジュールの参照を monkeypatch）'
         expected: 'どれも `decisions.yaml: items[0].status` の問題を含む。`decisions.yaml` で `_file_problems` を呼んだ回数が 0 / 1 / 1'
+      - name: test_validate_workspace_with_external
+        case: 正常
+        summary: 外部の資料の形式と重なりを問題にする
+        condition: '`parametrize`: `external` だけを持つ資料 / `body` と `external` の両方を持つ資料 / どちらも持たない資料 / `external.path` が `src/a.py` の資料 / 同じ配信元・ブランチ・パスの資料 A-1・A-2'
+        mock: なし
+        expected: 順に問題 0 件 / `items[0]` の問題 / `items[0]` の問題 / `items[0].external.path` の問題 / `items[1].external` の問題 1 件（`detail` に `A-1` を含む）
   - name: _file_problems
     title: ファイルの検証
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/store.py
     usecase: 共通
     scope: internal
-    summary: 1 つのファイルの値を、スキーマと、タグの重なりと、検討事項の案と状態の決まりと突き合わせる
+    summary: 1 つのファイルの値を、スキーマと、タグの重なりと、外部の資料の重なりと、検討事項の案と状態の決まりと突き合わせる
     args:
       - name: file_name
         type: str
@@ -432,8 +438,9 @@ functions:
          - キーのパスは `absolute_path` を `items[0].status` の形式にする（`_format_path`。一番上は `(全体)`）
          - パスが `items[{n}]` を含み、その要素が `id` を持つ場合、その `id` を問題の `id` に入れる
       2. 種類の YAML なら、`items` の各要素の `tags` が並びのとき、`duplicate_tag_indexes` が返す位置ごとに `kind: schema`・キーのパス `items[{i}].tags[{j}]`・`detail` `同じタグが既にある` の問題を追加する（`id` はその要素の `id`）
-      3. `decisions.yaml` なら、`check_decision_rules` の問題を追加する
-      4. キーのパスの順に並べて返す
+      3. `docs.yaml` なら、`items` のうち `external` を持つ要素を並びの順に見て、配信元・ブランチ・パスの組が前の要素と同じ 2 件目以降に `kind: schema`・キーのパス `items[{i}].external`・`detail` `同じ外部の文書を指す資料が既にある（{先の ID}）` の問題を追加する（データ『ワークスペースの記録の形式』の決まり「外部の資料の重なり」）
+      4. `decisions.yaml` なら、`check_decision_rules` の問題を追加する
+      5. キーのパスの順に並べて返す
   - name: _digest
     title: バイト列の要約
     kind: 関数

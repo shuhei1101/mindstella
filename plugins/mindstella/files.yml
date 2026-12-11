@@ -1005,6 +1005,15 @@ files:
   related:
   - to: MOD-568-1
     type: implements
+- path: skills/mindmap/scripts/external_docs.py
+  name: 外部の資料
+  description: ほかの配信元のブランチの文書を指す外部の資料の登録・登録の解除・取得・取得の結果の保持・ブランチの見回りを持つ。外部の資料の扱いを変更するときに読む。
+  tags:
+  - tool:project-index
+  - topic:資料
+  related:
+  - to: MOD-813-1
+    type: implements
 - path: skills/mindmap/scripts/project_index.py
   name: project-index の API の呼び出し
   description: project-index の端末の設定の API と読み取り API を呼ぶ。配信元の行の登録や取得を変更するときに読む。

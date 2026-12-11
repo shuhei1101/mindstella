@@ -139,6 +139,32 @@ flows:
       - 'エラーの本文に `threads.yaml: items[0]` で始まる行がある'
       - '`threads.yaml` の中身が呼ぶ前と同じ'
     test: test_error_when_schema_mismatch
+  - name: 正常系（外部の資料へのスレッド）
+    summary: 外部の資料に向けたスレッドは、直コミットに使う配信元・ブランチ・パス・文書の ID・バージョン・本文を返す
+    setup:
+      - name: Mock
+        description: なし（project-index と MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持ち、develop への直コミットを許可する
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 と、A-1 に向けた利用者の書き込みを持つスレッド TH-1 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as thread（MCP のツール）
+        participant PI as project-index
+
+        クライアント->>IF: thread（TH-1）
+        IF->>PI: 文書の取得・文書の一覧
+        IF->>PI: write_docs（dry_run・commit）
+        IF-->>クライアント: target_external
+      ```
+    expected:
+      - '`target_external` が `source: ext`・`ref: develop`・`path: content/scripts/s1.mark.md` を持つ'
+      - '`target_external.doc_id`・`version` が文書の一覧の `id`・`version` と同じで、`body` が ext の develop の本文と同じ'
+      - '`target_external.uncommittable`・`error` が `null`'
+    test: test_normal_when_external_target
 lead: スレッド 1 件の書き込みと状態の記録を返し、返した書き込みを AI の既読にする。取り込み済みにはしない。
 idempotent: false
 side_effects: '`threads.yaml` の返した書き込みの `read` を `true` にする（未読を返したときだけ書く）。一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
@@ -225,6 +251,27 @@ response:
   - name: events[].published
     type: bool
     description: 状態の記録を利用者の画面に公開したか
+  - name: target_external
+    type: dict | None
+    description: '`target` が外部の資料（`external` を持つ資料）のとき、AI が project-index の `write_docs` で直コミットするための値。ほかは `null`'
+  - name: target_external.source / ref / path
+    type: str
+    description: 資料の `external` の `source`・`ref`・`path`。`write_docs` の `source` と `commit.branch` に指定する
+  - name: target_external.doc_id
+    type: str | None
+    description: 配信元の文書の ID（文書の一覧の `id`）。`write_docs` の `id`。取得できなければ `null`
+  - name: target_external.version
+    type: str | None
+    description: 文書の一覧の `version`。`write_docs` の `expected_version`。取得できなければ `null`
+  - name: target_external.body
+    type: str | None
+    description: '`ref` のブランチの今の本文。取得できなければ `null`'
+  - name: target_external.uncommittable
+    type: str | None
+    description: 直コミットできない理由（『外部の資料の登録』の制約「直コミットの可否」）。直コミットできるときと、取得できなかったときは `null`
+  - name: target_external.error
+    type: str | None
+    description: 取得できなかった理由（404 の `missing` と値か、届かない理由）。取得できたときは `null`
 exceptions:
   - name: なし（正常終了）
     condition: 返した（返す書き込みが 0 件のときも含む）
@@ -255,6 +302,8 @@ constraints:
     constraint: 既読を書くときは、書き換えの鍵とワークスペースのロック（『MCP サーバーの起動』の同時の呼び出し）を取ってから読み・書く。未読が無いときはロックを取らない
   - item: 公開していないもの
     constraint: 公開していないスレッド・書き込み・状態の記録も返し、`status`・`summary`・`tags` は公開していないものを含めた値を返す（ER 図『ワークスペース』の `threads.yaml`）
+  - item: 外部の資料
+    constraint: '`target` が外部の資料のときだけ、『外部の資料の登録』の制約「文書の確認」「直コミットの可否」と同じ方法で `target_external` を組み立てる。取得できなくてもツールのエラーにせず、`target_external.error` に理由を入れて返す'
 refs:
   - ER-489-1#tables[threads.yaml]
   - SC-489-43#

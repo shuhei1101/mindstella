@@ -28,7 +28,7 @@ from .history_helpers import (
     remove_item,
     update_item,
 )
-from .http_helpers import http_request
+from .http_helpers import EventStream, http_request
 from .thread_helpers import find_thread
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
@@ -38,6 +38,8 @@ from workspace_fixtures import (
     TEST_SESSION_ID,
     mindstella_session,
 )
+
+from external_source_fixtures import EXT_BODY, MakeExternalWorld, external_item
 
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
 
@@ -460,3 +462,45 @@ def test_normal_when_only_publishing(
     assert "published" not in second
     assert second["posts"][0]["body"] == "質問です [変更](#diff=next)"
     assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
+
+
+# 外部の資料の見回りの間隔を、テストの間に間隔で見回らない長さにする環境変数
+SLOW_WATCH_ENV = {"MINDSTELLA_EXTERNAL_WATCH_INTERVAL": "600"}
+
+# commit の結果が返った後に、届いている通知を読み込む上限秒数
+QUEUED_EVENT_TIMEOUT_SEC = 1
+
+# 初回の見回りの通知を待つ上限秒数
+FIRST_WATCH_TIMEOUT_SEC = 10
+
+# 直コミットで書き換えた後の外部の資料の本文
+COMMITTED_BODY = "# 台本 1\n\n直コミットで書き換えた台詞\n"
+
+
+def test_normal_when_external_doc_committed(
+    make_external_world: MakeExternalWorld,
+    make_workspace: MakeWorkspace,
+    open_events: Callable[[str], EventStream],
+) -> None:
+    """外部の資料へ直コミットした後の commit で、見回りの間隔を待たずに画面へ changed を送信する（正常系）。"""
+    # 準備
+    world = make_external_world(extra_env=SLOW_WATCH_ENV)
+    root = make_workspace(external_item("A-1"))
+    url = world.preview_url(root)
+    events = open_events(url)
+    # 書き換えの無い commit で (ext, develop) の初回の見回りを済ませ、その changed を読み捨てる
+    first = world.server.call("commit", workspace=str(root), summary="初回の見回り")
+    assert first.is_error is False, first.text
+    assert events.wait_for_changed(FIRST_WATCH_TIMEOUT_SEC) is True
+    # 直コミットの前の本文を保持させる
+    before = http_request(url, "/api/records").json()
+    world.direct_commit(root, COMMITTED_BODY)
+    # 実行
+    result = world.server.call("commit", workspace=str(root), summary="外部の資料を修正する")
+    changed = events.wait_for_changed(QUEUED_EVENT_TIMEOUT_SEC)
+    records = http_request(url, "/api/records").json()
+    # 検証
+    assert before["external_docs"]["A-1"]["body"] == EXT_BODY
+    assert result.is_error is False, result.text
+    assert changed is True
+    assert records["external_docs"]["A-1"]["body"] == COMMITTED_BODY

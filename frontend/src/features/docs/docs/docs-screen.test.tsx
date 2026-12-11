@@ -54,4 +54,16 @@ describe("DocsScreen", () => {
     expect(useListOrderStore.getState().orders).toEqual([["A-10", "A-2"]]);
     expect((window.history.state as { fromList?: boolean }).fromList).toBe(true);
   });
+
+  // 表の形式を HTML で絞り込んでも、HTML の文書を指す外部の資料が残る（正常系）
+  test("docs_screen_when_external", async () => {
+    // 準備
+    stubRecords({ docs: [...DOCS, { id: "A-4", title: "外部の資料", status: "下書き", created: "2026-11-01T00:00:00+00:00", updated: "2026-11-01T00:00:00+00:00", external: { source: "ext", ref: "develop", path: "docs/s.html" } }] });
+    // 実行
+    renderRoute("/?tab=docs&view=table&f.body_format=HTML");
+    // 検証
+    const row = (await screen.findByRole("cell", { name: "外部の資料" })).closest("tr");
+    expect(row).toHaveTextContent("外部");
+    expect(screen.queryByRole("cell", { name: "後の資料" })).not.toBeInTheDocument();
+  });
 });

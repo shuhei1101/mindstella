@@ -1,11 +1,12 @@
-// 詳細パネルの画面のストーリー。検討事項の案のカード（記号のアイコン・推奨と採用のバッジ・一覧の下の推奨の理由）と、本文と補足の欄の見分け方・本文の目次を描く
+// 詳細パネルの画面のストーリー。検討事項の案のカード（記号のアイコン・推奨と採用のバッジ・一覧の下の推奨の理由）と、本文と補足の欄の見分け方・本文の目次・外部の資料を描く
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
 import { useState, type ComponentProps } from "react";
 import { waitFor } from "storybook/test";
 
+import { DetailFullscreen } from "@/features/detail/detail-fullscreen/detail-fullscreen";
 import { DetailPanel } from "@/features/detail/detail-panel/detail-panel";
-import { buildIndex, type MindmapData } from "@/shared/core/records";
+import { buildIndex, type ExternalDocState, type MindmapData } from "@/shared/core/records";
 import { RECORDS } from "@/testing/msw/handlers";
 import { worker } from "@/testing/msw/browser";
 import { InStoryRouter } from "@/testing/story-router";
@@ -65,11 +66,39 @@ const DOCS = [
   },
   { id: "A-10", title: "セリフの音声", status: "完成", body: "docs/A-10.mark.md" },
   { id: "A-11", title: "話し合いの進め方の手引き", status: "完成", body: "docs/A-11.mark.md" },
+  { id: "A-12", title: "台本 1", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s1.mark.md" } },
+  { id: "A-13", title: "台本 2", status: "下書き", external: { source: "ext", ref: "feature", path: "content/scripts/s2.mark.md" } },
+  { id: "A-14", title: "台本 3", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s3.mark.md" } },
+  { id: "A-15", title: "台本 4", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s4.mark.md" } },
+  {
+    id: "A-16",
+    title: "配信の冒頭のあいさつと、視聴者からのコメントを拾って話題を広げる流れを決めた台本の長いタイトルの資料",
+    status: "下書き",
+    external: {
+      source: "aituber-characters-and-scripts",
+      ref: "feature/script-writing-rules-for-long-stream",
+      path: "content/scripts/2026/12/opening-greeting-and-comment-pickup-for-the-long-stream-on-weekend.mark.md",
+    },
+  },
 ];
 
 const NOTES = [{ id: "N-1", title: "保存先のメモ", status: "未整理", content: "A-9 を読み返す", related: [{ to: "A-9", type: "see_also" }] }];
 
 const BODY_A9 = ["# 目的", "", "記録の保存先を決める。", "", "## 保存先", "", "ワークスペースの直下とホームの設定フォルダを比べる。", "", "### 決め方", "", "記録とコードを同じリポジトリで扱えるかで決める。", "", "## 残る論点", "", "端末を移ったときの持ち出し。"].join("\n");
+
+/** 外部の資料の本文（配信元 ext のブランチ develop・feature の文書） */
+const BODY_EXTERNAL_DEVELOP = ["# develop の台本", "", "冒頭のあいさつは長い。", "", "| 場面 | 話す人 |", "| --- | --- |", "| 冒頭 | 司会 |", "| 本題 | ゲスト |"].join("\n");
+const BODY_EXTERNAL_FEATURE = ["# feature の台本", "", "締めのあいさつを決める。"].join("\n");
+
+/** 記録の取得が返却する外部の資料の状態（資料の ID → 状態） */
+const externalOk = (body: string, uncommittable: string | null = null): ExternalDocState => ({ status: "ok", missing: null, body, marked_body: null, uncommittable });
+const EXTERNAL_DOCS: Record<string, ExternalDocState> = {
+  "A-12": externalOk(BODY_EXTERNAL_DEVELOP),
+  "A-13": externalOk(BODY_EXTERNAL_FEATURE, "ブランチ feature は、配信元の設定で直コミットを許可していません。"),
+  "A-14": { status: "missing", missing: "doc", body: null, marked_body: null, uncommittable: null },
+  "A-15": { status: "unreachable", missing: null, body: null, marked_body: null, uncommittable: null },
+  "A-16": externalOk(BODY_EXTERNAL_DEVELOP, "ブランチ feature/script-writing-rules-for-long-stream は、配信元 aituber-characters-and-scripts の設定で直コミットを許可していないうえ、作業フォルダもありません。"),
+};
 
 /** 音声を埋め込んだ本文（`files/sample.wav` は Storybook の静的なファイル） */
 const BODY_A10 = ["セリフの音声を確かめる。", "", "![セリフの音声](../files/sample.wav)", "", "音声の後ろの段落。"].join("\n");
@@ -81,7 +110,7 @@ const BODY_A11 = Array.from({ length: 12 }, (_, step) => [`## 手順 ${String(st
 const WORKSPACE_ROOT = "/home/user/projects/mindstella-workspace";
 const withFilePath = <T extends object,>(items: T[], file: string): T[] => items.map((item) => ({ ...item, file_path: `${WORKSPACE_ROOT}/.mindstella/${"body" in item && typeof item.body === "string" ? item.body : file}` }));
 
-const DATA = { ...RECORDS, decisions: withFilePath([...DECISIONS, ...VOLUME_DECISIONS], "decisions.yaml"), docs: withFilePath(DOCS, ""), notes: withFilePath(NOTES, "notes.yaml"), bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 } } as unknown as MindmapData;
+const DATA = { ...RECORDS, decisions: withFilePath([...DECISIONS, ...VOLUME_DECISIONS], "decisions.yaml"), docs: withFilePath(DOCS, "docs.yaml"), notes: withFilePath(NOTES, "notes.yaml"), bodies: { "docs/A-9.mark.md": BODY_A9, "docs/A-10.mark.md": BODY_A10, "docs/A-11.mark.md": BODY_A11 }, external_docs: EXTERNAL_DOCS } as unknown as MindmapData;
 
 /** 見出しの切り替えのボタンで選んだタブを持つ詳細パネル（アプリでは外枠が持つ） */
 const TabbedPanel = (props: Omit<ComponentProps<typeof DetailPanel>, "selection" | "onSelectTab">) => {
@@ -103,6 +132,15 @@ const fullHeightOf = (id: string) => {
       <TabbedPanel id={id} index={buildIndex(DATA)} />
     </div>
   );
+  return Panel;
+};
+
+/** 詳細の全画面（中央のモーダル） */
+const fullscreenOf = (id: string) => {
+  const Panel = () => {
+    const [selection, setSelection] = useState<ComponentProps<typeof DetailFullscreen>["selection"]>(null);
+    return <DetailFullscreen id={id} index={buildIndex(DATA)} selection={selection} onSelectTab={setSelection} />;
+  };
   return Panel;
 };
 
@@ -214,3 +252,24 @@ export const LocateNarrow: Story = {
   parameters: { viewport: { options: { narrow: { name: "幅 390px", styles: { width: "390px", height: "844px" } } } } },
   globals: { viewport: { value: "narrow", isRotated: false } },
 };
+
+/** 外部の資料。タイトルの下に「外部」の札・配信元 ext・ブランチ develop・パスを出し、develop の本文を描く。編集のボタンは出さず、お気に入りの星は出す */
+export const ExternalDoc: Story = { args: { path: "/?tab=docs&id=A-12", screen: fullHeightOf("A-12") } };
+
+/** AI が直コミットできない外部の資料。配信元の下に、AI が修正できない理由を出す */
+export const ExternalDocNotCommittable: Story = { args: { path: "/?tab=docs&id=A-13", screen: panelOf("A-13") } };
+
+/** 外部の文書が見つからない。本文の代わりに、配信元のブランチに文書が無いことを出す */
+export const ExternalDocMissing: Story = { args: { path: "/?tab=docs&id=A-14", screen: panelOf("A-14") } };
+
+/** 外部の資料の配信元につながらない。見つからないときと違う文言と、再試行のボタンを出す */
+export const ExternalDocUnreachable: Story = { args: { path: "/?tab=docs&id=A-15", screen: panelOf("A-15") } };
+
+/** 外部の資料の詳細の全画面。全画面にも配信元・ブランチ・パスと develop の本文を出し、編集のボタンは出さない */
+export const ExternalDocFullscreen: Story = { args: { path: "/?tab=docs&id=A-12&full=1", screen: fullscreenOf("A-12") } };
+
+/** 外部の資料の長いタイトル・配信元・ブランチ・パスと、長い修正できない理由。配信元・ブランチ・パスと理由は切らずに折り返す */
+export const ExternalDocLongText: Story = { args: { path: "/?tab=docs&id=A-16", screen: panelOf("A-16") } };
+
+/** 外部の資料の長い値の全画面。配信元・ブランチ・パスと理由を切らずに折り返す */
+export const ExternalDocLongTextFullscreen: Story = { args: { path: "/?tab=docs&id=A-16&full=1", screen: fullscreenOf("A-16") } };

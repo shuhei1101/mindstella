@@ -14,6 +14,7 @@ from .fixture_types import (
     WriteThreads,
 )
 from .thread_helpers import drop_post_key, find_thread, threads_path
+from external_source_fixtures import DEVELOP, EXT_BODY, EXT_DOC_PATH, EXT_SOURCE, MakeExternalWorld, external_item
 from workspace_fixtures import RECORD_DIR
 
 # 取り込んだ日時
@@ -171,3 +172,33 @@ def test_error_when_schema_mismatch(
     assert result.is_error is True
     assert any(line.startswith("threads.yaml: items[0]") for line in result.text.splitlines())
     assert threads_path(root).read_bytes() == before
+
+
+def test_normal_when_external_target(
+    make_external_world: MakeExternalWorld,
+    make_workspace: MakeWorkspace,
+    make_post: MakePost,
+    make_thread: MakeThread,
+    write_threads: WriteThreads,
+) -> None:
+    """外部の資料に向けたスレッドは、直コミットに使用する配信元・ブランチ・パス・文書の ID・バージョン・本文を返却する（正常系）。"""
+    # 準備
+    world = make_external_world()
+    root = make_workspace(external_item("A-1"))
+    write_threads(root, make_thread("TH-1", make_post("TH-1-1", body="台詞を直して"), target="A-1"))
+    row = world.doc_row()
+    # 実行
+    result = world.server.call("thread", workspace=str(root), id="TH-1")
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert result.data["target_external"] == {
+        "source": EXT_SOURCE,
+        "ref": DEVELOP,
+        "path": EXT_DOC_PATH,
+        "doc_id": row["id"],
+        "version": row["version"],
+        "body": EXT_BODY,
+        "uncommittable": None,
+        "error": None,
+    }

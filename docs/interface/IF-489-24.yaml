@@ -423,6 +423,34 @@ flows:
       - '`comments.yaml` に `target: local-rule` の 2 件があり、1 件目が渡した `loc` を持ち、2 件目が `loc` を持たない'
       - '`loc.quote` を `CLAUDE.md に無い文` にすると 409、`loc.kind` を `value` にすると 400 で、`comments.yaml` は 2 件のまま'
     test: test_normal_when_local_rule
+  - name: 正常系（外部の資料の本文の箇所）
+    summary: 外部の資料の本文の箇所へのコメントを、配信元から取得した本文で確認して溜める
+    setup:
+      - name: Mock
+        description: なし（project-index と MCP サーバーを起動し、`preview_url` を呼び、返った URL へ HTTP のクライアントでつなぐ。外部の配信元は一時のフォルダに作った Git の配信元を、一時のフォルダの端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に本文「最初の台詞」を含む `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: ext・develop・`content/scripts/s1.mark.md` を指す資料 A-1 を持つワークスペース
+      - name: 入力
+        description: 1 回目は `loc.quote` が「最初の台詞」、2 回目は ext の本文に無い「無い台詞」
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as POST /w/{workspace}/api/comments
+        participant PI as project-index
+
+        クライアント->>IF: target A-1・loc（最初の台詞）
+        IF->>PI: 文書の取得
+        IF-->>クライアント: 201
+        クライアント->>IF: target A-1・loc（無い台詞）
+        IF-->>クライアント: 409
+      ```
+    expected:
+      - 1 回目が 201 で、`comments.yaml` に A-1 へのコメントがある
+      - 2 回目が 409 で、`comments.yaml` が 1 回目の後と同じ
+    test: test_normal_when_external_doc
 lead: 詳細パネル・詳細の全画面・コメントの一覧の入力から、項目・選んだ箇所へのコメントか項目に紐づかないコメントを受け、送信せずにレビュー中のコメントとして `comments.yaml` に溜める。削除したコメントを元に戻すときもこれを呼ぶ。
 idempotent: false
 side_effects: '`comments.yaml` に 1 件追加（無ければ作る）、同じ向けた先（`target` と `loc`）の下書きを `drafts.yaml` から削除する。どちらも一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
@@ -581,7 +609,7 @@ constraints:
   - item: 書き込む中身
     constraint: '`id`（`C-{seq + 1}`。元に戻すときは渡した ID）・`target`（あれば）・`loc`（あれば）・`thread`（あれば）・`choice`（あれば）・`body`（あれば。前後の空白を除く）・`created`。新しく振ったときは `seq` を 1 上げる。スレッドは作らない（作るのは『コメントをまとめて送信する』）。ER 図『ワークスペース』の `comments.yaml`'
   - item: 箇所の確認
-    constraint: 本文の箇所は項目の本文の全体の文、値の箇所はキーがその項目にあることを確かめてからその値の文を元の文にし、`prefix`・`quote`・`suffix` をつないだ文が元の文に含まれるか、含まれなければ `quote` が元の文にちょうど 1 か所だけ含まれるかを確かめる（mdmark の `<mdmark-comments>` がマーカーを付ける箇所の探し方と同じ）。比べる前に、`prefix`・`quote`・`suffix` と元の文の全てから記号 `*`・`_`・`~`・`` ` ``・`\`・`|`・`#`・`>` と空白・改行を外す。Markdown の本文の元の文は先に、各行の行頭のリストの記号（`-`・`+`・`数字.`・`数字)`）・表の区切りの行・コードブロックのフェンスの行・画像（`![代わりの文](URL)` を丸ごと）を外し、リンク `[文](URL)` を `文` にし、文字参照を文字に戻す。HTML の本文の元の文は、`html.parser.HTMLParser` で原文を読んだときの文の断片を全てつなぐ（タグとコメントを外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）。『コメントをまとめて送信する』も同じ確かめ方を使う。`target` が `local-rule` の本文の箇所は、ワークスペースの直下の CLAUDE.md を Markdown の本文として元の文にする（CLAUDE.md が無ければ箇所が合わない）
+    constraint: 本文の箇所は項目の本文の全体の文、値の箇所はキーがその項目にあることを確かめてからその値の文を元の文にし、`prefix`・`quote`・`suffix` をつないだ文が元の文に含まれるか、含まれなければ `quote` が元の文にちょうど 1 か所だけ含まれるかを確かめる（mdmark の `<mdmark-comments>` がマーカーを付ける箇所の探し方と同じ）。比べる前に、`prefix`・`quote`・`suffix` と元の文の全てから記号 `*`・`_`・`~`・`` ` ``・`\`・`|`・`#`・`>` と空白・改行を外す。Markdown の本文の元の文は先に、各行の行頭のリストの記号（`-`・`+`・`数字.`・`数字)`）・表の区切りの行・コードブロックのフェンスの行・画像（`![代わりの文](URL)` を丸ごと）を外し、リンク `[文](URL)` を `文` にし、文字参照を文字に戻す。HTML の本文の元の文は、`html.parser.HTMLParser` で原文を読んだときの文の断片を全てつなぐ（タグとコメントを外し、`style`・`script`・`template`・`title` の中身を除き、文字参照を文字に戻す）。『コメントをまとめて送信する』も同じ確かめ方を使う。`target` が `local-rule` の本文の箇所は、ワークスペースの直下の CLAUDE.md を Markdown の本文として元の文にする（CLAUDE.md が無ければ箇所が合わない）。`target` が外部の資料（`external` を持つ資料）の本文の箇所は、project-index の文書の取得（『記録の取得』の制約「外部の資料の本文」と同じ取得）で得た本文を、`external.path` の拡張子で Markdown か HTML の本文として元の文にする（取得できなければ箇所が合わない）
   - item: 下書き
     constraint: 溜めたら、同じ向けた先（`target` と `loc` の組か、`thread`）の下書きを `drafts.yaml` から削除する（元に戻すときは削除しない）
   - item: 本文の上限

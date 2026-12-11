@@ -417,6 +417,12 @@ files:
   tags:
   - tool:pytest
   - topic:結合テスト
+- path: integration/server/test_external_doc_watch.py
+  name: 外部の資料の見回りの結合テスト
+  description: 外部の資料の見回り（配信元のブランチの先頭の commit の変化を画面へ通知する）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
 - path: integration/server/test_export.py
   name: 配る書き出しの結合テスト
   description: export（配る書き出し）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -557,6 +563,12 @@ files:
 - path: integration/server/test_register.py
   name: 起動スクリプトの登録の結合テスト
   description: '`bin/mindstella register`（起動スクリプトの alias と環境変数の登録）の結合テスト。テストの期待値や準備を確認・修正するときに読む。'
+  tags:
+  - tool:pytest
+  - topic:結合テスト
+- path: integration/server/test_register_external_doc.py
+  name: 外部の資料の登録の結合テスト
+  description: register_external_doc（外部の資料の登録）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
   tags:
   - tool:pytest
   - topic:結合テスト
@@ -712,6 +724,14 @@ files:
   related:
   - to: CMP-540-2
     type: tests
+- path: integration/storybook_react/test_external_doc_badge_stories.py
+  name: 部品設計『外部の資料の札.tsx』の状態（React の Storybook のストーリー）の結合テスト
+  description: 部品設計『外部の資料の札.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - tool:storybook
+  - topic:ストーリー
+  - topic:結合テスト
 - path: integration/storybook_react/test_session_status_banner_stories.py
   name: 部品設計『MindStellaのセッションの状態のバー.tsx』の状態の結合テスト
   description: 部品設計『MindStellaのセッションの状態のバー.tsx』の状態（React の Storybook のストーリー）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -1501,6 +1521,17 @@ files:
   related:
   - to: MOD-727-1
     type: tests
+- path: unit/scripts/test_external_docs.py
+  name: 外部の資料の単体テスト
+  description: external_docs.py（外部の資料の登録・登録の解除・取得・取得の結果の保持・見回り）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:外部
+  - topic:資料
+  - topic:単体テスト
+  related:
+  - to: MOD-813-1
+    type: tests
 - path: unit/scripts/test_presets.py
   name: 絞り込みのプリセットの単体テスト
   description: presets.py（タグの式の検証・当てはめ・件数と、プリセットの作成・更新・削除）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -1899,6 +1930,12 @@ files:
   related:
   - to: IF-489-58
     type: see_also
+- path: integration/server/test_unregister_external_doc.py
+  name: 外部の資料の登録の解除の結合テスト
+  description: unregister_external_doc（外部の資料の登録の解除）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:結合テスト
 - path: integration/server/test_update_workspace.py
   name: ワークスペースの設定の書き換えの結合テスト
   description: ワークスペースの設定の書き換え（PATCH /workspaces/{id}）の結合テスト。テストの期待値や準備を確認・修正するときに読む。
@@ -2137,6 +2174,14 @@ files:
 - path: project_index_fixtures.py
   name: 実際の project-index を起動する結合テストの補助
   description: 手元のクローンの project-index をテストごとの端末の設定で起動する関数と、文書の MCP の write_docs の要求の前に割り込む HTTP の中継。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:pytest
+  - tool:project-index
+  - topic:ヘルパー
+  - topic:結合テスト
+- path: external_source_fixtures.py
+  name: 外部の資料の結合テストの補助
+  description: 一時のフォルダに作る Git の配信元 ext と、ext を登録した project-index（同じポートで止めて起動し直せる）・常駐サーバーを用意する fixture。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
   - tool:pytest
   - tool:project-index

@@ -16,7 +16,7 @@ import yaml
 
 import project_index
 from mcp.types import CallToolResult, TextContent
-from project_index import ProjectIndexError
+from project_index import DocMissingError, ProjectIndexError
 
 # 1 つの要求への応答（ステータスと JSON の本文）
 Reply = tuple[int, dict[str, Any]]
@@ -560,3 +560,108 @@ def test_call_tool_when_unreachable() -> None:
     with pytest.raises(ProjectIndexError, match="つながりません") as raised:
         project_index._call_tool(port, "write_docs", {"source": "x", "operations": []})
     assert raised.value.status is None
+
+
+def test_get_doc(fake_pi: Callable[..., FakeProjectIndex]) -> None:
+    """ブランチを付けて文書を取得する（正常系）。"""
+    # 準備
+    server = fake_pi({("GET", "/sources/ext/docs/docs/a.md"): [(200, {"id": "a", "body": "本文"})]})
+    # 実行
+    doc = project_index.get_doc(server.port, "ext", "docs/a.md", ref="develop")
+    # 検証
+    assert doc == {"id": "a", "body": "本文"}
+    assert [(method, path) for method, path, _body in server.requests] == [
+        ("GET", "/sources/ext/docs/docs/a.md?ref=develop")
+    ]
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected_type", "expected_missing", "expected_value"),
+    [
+        pytest.param((404, {"missing": "source", "value": "ext"}), DocMissingError, "source", "ext", id="source"),
+        pytest.param((404, {"missing": "ref", "value": "feature"}), DocMissingError, "ref", "feature", id="ref"),
+        pytest.param((404, {"missing": "doc", "value": "docs/a.md"}), DocMissingError, "doc", "docs/a.md", id="doc"),
+        pytest.param(None, ProjectIndexError, None, None, id="unreachable"),
+    ],
+)
+def test_get_doc_when_missing(
+    fake_pi: Callable[..., FakeProjectIndex],
+    reply: Reply | None,
+    expected_type: type[ProjectIndexError],
+    expected_missing: str | None,
+    expected_value: str | None,
+) -> None:
+    """404 の `missing` を例外に持つ（異常系）。"""
+    # 準備（None は待ち受けていないポート）
+    port = _unused_port() if reply is None else fake_pi({("GET", "/sources/ext/docs/docs/a.md"): [reply]}).port
+    # 実行・検証
+    with pytest.raises(expected_type) as raised:
+        project_index.get_doc(port, "ext", "docs/a.md", ref="feature")
+    assert getattr(raised.value, "missing", None) == expected_missing
+    assert getattr(raised.value, "value", None) == expected_value
+
+
+@pytest.mark.parametrize(
+    ("ref", "expected_path"),
+    [
+        pytest.param("develop", "/sources/ext/docs?ref=develop", id="ref"),
+        pytest.param(None, "/sources/ext/docs", id="default_ref"),
+    ],
+)
+def test_list_docs(
+    fake_pi: Callable[..., FakeProjectIndex], ref: str | None, expected_path: str
+) -> None:
+    """ブランチを付けて一覧を取得する（正常系）。"""
+    # 準備
+    documents = [{"id": "D1", "path": "docs/a.md", "version": "v1", "name": "台本 1"}]
+    server = fake_pi({("GET", "/sources/ext/docs"): [(200, {"documents": documents})]})
+    # 実行
+    listed = project_index.list_docs(server.port, "ext", ref=ref)
+    # 検証
+    assert listed == documents
+    assert [path for _method, path, _body in server.requests] == [expected_path]
+
+
+def test_branch_heads(fake_pi: Callable[..., FakeProjectIndex]) -> None:
+    """ブランチごとの先頭の commit を返却する（正常系）。"""
+    # 準備
+    branches = [{"name": "develop", "commit": "aaa"}, {"name": "main", "commit": "bbb"}]
+    server = fake_pi({("GET", "/sources/ext/refs"): [(200, {"branches": branches})]})
+    # 実行
+    heads = project_index.branch_heads(server.port, "ext")
+    # 検証
+    assert heads == {"develop": "aaa", "main": "bbb"}
+    assert [path for _method, path, _body in server.requests] == ["/sources/ext/refs?commits=0"]
+
+
+# 直コミットを許可していないブランチへの write_docs のエラーの本文
+BRANCH_NOT_ALLOWED = "BranchNotAllowedError: 直コミットを許可していないブランチです"
+
+
+@pytest.mark.parametrize(
+    ("result", "expected"),
+    [
+        pytest.param(_tool_result("{}", is_error=False), None, id="committable"),
+        pytest.param(_tool_result(BRANCH_NOT_ALLOWED, is_error=True), BRANCH_NOT_ALLOWED, id="uncommittable"),
+    ],
+)
+def test_check_direct_commit(
+    result: CallToolResult, expected: str | None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """直コミットできるかを判定する（正常系）。"""
+    # 準備
+    calls: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
+    # 実行
+    reason = project_index.check_direct_commit(
+        18786, "ext", tmp_path, ref="develop", doc_id="D1", version="v1", body="x"
+    )
+    # 検証
+    assert reason == expected
+    assert [name for name, _arguments in calls] == ["write_docs"]
+    arguments = calls[0][1]
+    assert (arguments["source"], arguments["cwd"], arguments["dry_run"]) == ("ext", str(tmp_path), True)
+    assert arguments["commit"]["branch"] == "develop"
+    assert arguments["operations"] == [
+        {"op": "update", "id": "D1", "expected_version": "v1", "set": {"@body": "x"}}
+    ]

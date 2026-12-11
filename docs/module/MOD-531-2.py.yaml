@@ -17,6 +17,20 @@ classes:
       - name: detail
         type: str
         description: 理由
+  - name: DocMissingError
+    title: 外部の文書が無い
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部の資料を登録する
+    summary: project-index の文書の取得が 404 を返却し、`missing` が `source`・`ref`・`doc` のどれか（配信元・ブランチ・文書のどれが無いか）。呼ぶ側が `ExternalDocNotFoundError` か `missing` の状態にする
+    kind: クラス
+    inherits: ProjectIndexError
+    properties:
+      - name: missing
+        type: Literal["source", "ref", "doc"]
+        description: 無いもの（project-index の 404 の本文の `missing`）
+      - name: value
+        type: str
+        description: 無かった値（配信元の ID・ブランチ・パス）
 constants:
   - name: DEFAULT_PORT
     title: project-index の既定のポート
@@ -28,8 +42,8 @@ constants:
     title: 1 回の呼び出しの上限
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py
     usecase: 外部のアプリから起動する
-    summary: project-index への 1 回の HTTP を打ち切る秒数。project-index は配信元を再読み込みしてから返すので、再読み込みの時間を見込む
-    value: '10.0'
+    summary: project-index への 1 回の呼び出し（HTTP・MCP）を打ち切る秒数。project-index は配信元のワークツリーを再度読み込む間（配信元の行の追加・削除の後・直コミットの後）、読み取りも書き込みも読み込み終えるまで応答を返却しない（実測は読み取り 23.9 秒・書き込み 32.1 秒）。project-index の文書の MCP の応答の上限 48 秒に余裕 25% を追加し、project-index より先に打ち切らない
+    value: '60.0'
   - name: MCP_PATH
     title: 文書の MCP のパス
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py
@@ -178,7 +192,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`GET /sources/{source}/docs` の一覧から `id` の文書のパスを返す。無ければ `None`'
+    summary: '`GET /sources/{source}/docs` の一覧（`list_docs`）から `id` の文書のパスを返す。無ければ `None`'
     args:
       - name: port
         type: int
@@ -574,6 +588,185 @@ functions:
         condition: 待ち受けていないポートで `write_docs` を呼ぶ
         mock: なし
         expected: '`ProjectIndexError`（`status` が `None`）'
+  - name: get_doc
+    title: ブランチの文書の取得
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部の資料を開く
+    scope: public
+    summary: '`GET /sources/{source}/docs/{path}?ref={ref}` で、指定のブランチの文書の本文と ID を取得する（外部 API『project-index』）'
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の ID
+      - name: path
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の直下からの文書のパス（`/` はパーセントエンコードしない）
+      - name: ref
+        type: str
+        required: true
+        passing: keyword
+        description: ブランチ
+    returns:
+      type: dict[str, Any]
+      description: 文書の応答（`id`・`body` を含む）
+    exceptions:
+      - name: DocMissingError
+        condition: 404 で本文の `missing` が `source`・`ref`・`doc` のどれか
+      - name: ProjectIndexError
+        condition: つながらない・ほかのステータス（`status` が `None` か返却したステータス）
+    unit_tests:
+      - name: test_get_doc
+        case: 正常
+        summary: ブランチを付けて文書を取得する
+        condition: 'テストの HTTP のサーバーが `/sources/ext/docs/docs/a.md?ref=develop` に `{id: a, body: 本文}` を返却する'
+        mock: テストの HTTP のサーバー
+        expected: '`{id: a, body: 本文}`。要求のパスとクエリが上のとおり'
+      - name: test_get_doc_when_missing
+        case: 異常
+        summary: 404 の `missing` を例外に持つ
+        condition: '`parametrize`: 404 で `{missing: source}` / `{missing: ref}` / `{missing: doc}` / 接続先が無い'
+        mock: テストの HTTP のサーバー
+        exception: 順に `DocMissingError`（`missing` が `source`・`ref`・`doc`）/ `ProjectIndexError`（`status` が `None`）
+        expected: 例外の値が条件のとおり
+  - name: list_docs
+    title: 文書の一覧の取得
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部の資料を開く
+    scope: public
+    summary: '`GET /sources/{source}/docs`（`ref` があれば `?ref={ref}`）の `documents[]` を返却する。`find_doc_path` もこれを使用する'
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の ID
+      - name: ref
+        type: str | None
+        required: false
+        default: None
+        passing: keyword
+        description: ブランチ（`None` は配信元の既定のブランチ）
+    returns:
+      type: list[dict[str, Any]]
+      description: 文書の行（`id`・`path`・`version`・`name`）
+    exceptions:
+      - name: DocMissingError
+        condition: 404 で本文の `missing` が `source`・`ref`
+      - name: ProjectIndexError
+        condition: つながらない・ほかのステータス
+    unit_tests:
+      - name: test_list_docs
+        case: 正常
+        summary: ブランチを付けて一覧を取得する
+        condition: '`parametrize`: `ref="develop"` / `ref=None`'
+        mock: テストの HTTP のサーバー
+        expected: '`documents[]` が返却され、要求のクエリが順に `ref=develop` / 無し'
+  - name: branch_heads
+    title: ブランチの先頭の commit
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部の資料の変更を画面へ反映する
+    scope: public
+    summary: '`GET /sources/{source}/refs?commits=0` の `branches[]` を、ブランチの名前から先頭の commit への辞書にして返却する'
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の ID
+    returns:
+      type: dict[str, str]
+      description: ブランチ → 先頭の commit の SHA
+    exceptions:
+      - name: ProjectIndexError
+        condition: つながらない・404・ほかのステータス
+    unit_tests:
+      - name: test_branch_heads
+        case: 正常
+        summary: ブランチごとの先頭の commit を返却する
+        condition: '`branches: [{name: develop, commit: aaa}, {name: main, commit: bbb}]` を返却するサーバー'
+        mock: テストの HTTP のサーバー
+        expected: '`{develop: aaa, main: bbb}`。要求のクエリが `commits=0`'
+  - name: check_direct_commit
+    title: 直コミットの可否の判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部の資料を登録する
+    scope: public
+    summary: '文書の MCP の `write_docs` を `dry_run: true`・`commit.branch` にブランチを指定して呼び、指定のブランチへ直コミットできるかを判定する。書き込まない'
+    args:
+      - name: port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+      - name: source
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の ID
+      - name: cwd
+        type: Path
+        required: true
+        passing: positional
+        description: '`write_docs` に指定する作業場所（ワークスペース）'
+      - name: ref
+        type: str
+        required: true
+        passing: keyword
+        description: ブランチ
+      - name: doc_id
+        type: str
+        required: true
+        passing: keyword
+        description: 文書の ID
+      - name: version
+        type: str
+        required: true
+        passing: keyword
+        description: 文書の一覧の `version`（文書の取得の応答は文書全体のバージョンを持たない）
+      - name: body
+        type: str
+        required: true
+        passing: keyword
+        description: '今の本文（`set: {"@body": body}` で同じ本文を記載する操作にする）'
+    returns:
+      type: str | None
+      description: 直コミットできれば `None`、できなければ `write_docs` が断った理由
+    process: |-
+      1. `_call_tool(port, "write_docs", {source, cwd, dry_run: true, commit: {branch: ref, message: "mindstella: check"}, operations: [{op: update, id: doc_id, expected_version: version, set: {"@body": body}}]})` を呼ぶ
+      2. 応答が `applied` か `dry_run` の成功なら `None`、ツールのエラーならエラーの本文を返却する
+    exceptions:
+      - name: ProjectIndexError
+        condition: つながらない
+    unit_tests:
+      - name: test_check_direct_commit
+        case: 正常
+        summary: 直コミットできるかを判定する
+        condition: '`parametrize`: `write_docs` が成功を返却する / `直コミットを許可していないブランチです` のエラーを返却する'
+        mock: '`_call_tool`'
+        expected: '順に `None` / エラーの本文。呼んだ引数が `dry_run: true`・`commit.branch: develop`'
 notes:
   HTTP: 標準ライブラリの `urllib.request` で送信する。`Origin` を付けない（project-index はサーバーの側からの呼び出しとして受ける）
   ログ: |

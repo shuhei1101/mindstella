@@ -103,6 +103,36 @@ scenarios:
       - 呼び出しが、記録に無い ID として A-9 を挙げたエラーを返却する
       - ワークスペースのお気に入りが A-1 のまま変わらない
     test: test_error_when_missing_item
+  - name: 正常シナリオ（外部の資料）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ。外部の配信元は一時のフォルダに作った Git の配信元を端末の設定へ登録する）
+      - name: 外部の配信元
+        description: Git の配信元 ext。ブランチ develop に `content/scripts/s1.mark.md` を持つ
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 記録
+        description: ext・develop・`content/scripts/s1.mark.md` を登録した資料 A-1。ワークスペースのお気に入りは空
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant AI as AI（MCP のクライアント）
+        participant S as サーバー
+        participant WS as ワークスペース
+
+        AI->>S: A-1 をお気に入りに登録する
+        S->>WS: お気に入りに A-1 を残す
+        S-->>AI: 登録した後のお気に入り（A-1）
+      ```
+
+      <!-- /map -->
+    expected:
+      - 登録の呼び出しが、登録した後のお気に入りとして A-1 を返却する
+      - ワークスペースのお気に入りに A-1 が残っている
+      - 配信元 ext の develop の先頭の commit と `content/scripts/s1.mark.md` の本文が、呼ぶ前と同じ
+    test: test_normal_when_external_doc
 notes:
   E2E の範囲: MCP のツールの呼び出しから、ワークスペースのお気に入りとプレビューの星までを確認する。AI がどの指示でお気に入りにするかの判断は確認しない（記録のエージェントフローの手順）
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する

@@ -25,9 +25,11 @@ from starlette.testclient import TestClient
 
 import change_detection
 import errors
+import external_docs
 import serve
 import state
 from claude_input import InputTargets
+from external_docs import ExternalRef, ExternalResult
 from transcriber import (
     TranscriberStoppedError,
     TranscriberUnsupportedError,
@@ -1033,10 +1035,10 @@ def test_records_cache() -> None:
     # 準備
     calls: list[int] = []
 
-    def _build() -> dict[str, Any]:
-        """呼ばれた回数を数えて同じ記録を返却する。"""
+    def _build() -> tuple[dict[str, Any], bool]:
+        """呼ばれた回数を数えて、保持してよい同じ記録を返却する。"""
         calls.append(1)
-        return {"decisions": [{"id": "D-1"}]}
+        return {"decisions": [{"id": "D-1"}]}, True
 
     cache = serve.RecordsCache()
     # 実行
@@ -1048,6 +1050,26 @@ def test_records_cache() -> None:
     assert len(calls) == 2
     assert first.etag == second.etag == third.etag
     assert first.etag.startswith('W/"')
+
+
+def test_records_cache_when_not_cacheable() -> None:
+    """保持しないと返した応答は保持しない（正常系）。"""
+    # 準備
+    replies = [({"decisions": []}, False), ({"decisions": []}, True)]
+    calls: list[int] = []
+
+    def _build() -> tuple[dict[str, Any], bool]:
+        """呼ばれた回数を数えて、1 回目は保持しない、2 回目は保持してよい記録を返却する。"""
+        calls.append(1)
+        return replies[len(calls) - 1]
+
+    cache = serve.RecordsCache()
+    # 実行
+    cache.get_or_build(_build)
+    cache.get_or_build(_build)
+    cache.get_or_build(_build)
+    # 検証
+    assert len(calls) == 2
 
 
 def test_records_response_when_not_modified(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -3156,10 +3178,10 @@ def test_session_restart_response_when_body_invalid(tmp_path: Path, body: bytes)
     assert calls == []
 
 
-def test_session_revision() -> None:
+def test_revision() -> None:
     """bump のたびに回数が進む（正常系）。"""
     # 準備
-    revision = serve.SessionRevision()
+    revision = serve.Revision()
     before = revision.current()
     # 実行
     revision.bump()
@@ -3523,3 +3545,135 @@ def test_endpoint_when_reload_log(
     assert refused.status_code == 413
     assert refused.headers["Content-Type"] == serve.PROBLEM_TYPE
     assert len(_reload_log_lines(context)) == 1
+
+
+def _external_doc(make_item: MakeItem, item_id: str, ref: str = "develop", path: str = "docs/a.md") -> dict[str, Any]:
+    """`body` を持たず、ext の ref のブランチの path を指す外部の資料の行を作る。"""
+    item = make_item(item_id, external={"source": "ext", "ref": ref, "path": path})
+    del item["body"]
+    return item
+
+
+def _fetched(status: str, body: str | None = None) -> ExternalResult:
+    """外部の資料を取得した結果を作る。"""
+    return ExternalResult(status=status, body=body, error=None if status == "ok" else "つながりません")
+
+
+def _counting_fetch(calls: list[ExternalRef], results: list[ExternalResult]) -> Callable[..., ExternalResult]:
+    """呼ばれた外部の文書の指定を記録し、並びの順に結果を返却する fetch_external の代わりを作る。"""
+
+    def _fetch(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
+        calls.append(ref)
+        return results[len(calls) - 1]
+
+    return _fetch
+
+
+def test_external_targets(
+    registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """配っているワークスペースの外部の資料をブランチごとにまとめる（正常系）。"""
+    # 準備
+    w1 = make_workspace(
+        _external_doc(make_item, "A-1", path="docs/a.md"),
+        _external_doc(make_item, "A-2", path="docs/b.md"),
+        name="w1",
+    )
+    w2 = make_workspace(
+        _external_doc(make_item, "A-1", path="docs/a.md"),
+        _external_doc(make_item, "A-2", ref="main", path="docs/a.md"),
+        name="w2",
+    )
+    registry.start(w1)
+    registry.start(w2)
+    # 実行
+    targets = registry.external_targets()
+    # 検証
+    assert {key: sorted(roots) for key, roots in targets.items()} == {
+        ("ext", "develop"): [w1.resolve(), w2.resolve()],
+        ("ext", "main"): [w2.resolve()],
+    }
+
+
+def test_external_changed(
+    registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, make_item: MakeItem
+) -> None:
+    """そのブランチを指す配信だけを作り直させる（正常系）。"""
+    # 準備
+    w1 = make_workspace(_external_doc(make_item, "A-1"), name="w1")
+    w2 = make_workspace(_external_doc(make_item, "A-1", ref="main"), name="w2")
+    registry.start(w1)
+    registry.start(w2)
+    develop = ExternalRef(source="ext", ref="develop", path="docs/a.md")
+    main = ExternalRef(source="ext", ref="main", path="docs/a.md")
+    registry._external_cache.put(w1.resolve(), develop, _fetched("ok", "本文"))
+    registry._external_cache.put(w2.resolve(), main, _fetched("ok", "本文"))
+    context1 = registry.context_of(change_detection.workspace_id_of(w1))
+    context2 = registry.context_of(change_detection.workspace_id_of(w2))
+    assert context1 is not None
+    assert context2 is not None
+    # 実行
+    registry.external_changed("ext", "develop")
+    # 検証
+    assert (context1.external_revision.current(), context2.external_revision.current()) == (1, 0)
+    assert registry._external_cache.get(w1.resolve(), develop) is None
+    assert registry._external_cache.get(w2.resolve(), main) is not None
+
+
+def test_records_response_with_external(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """外部の資料の結果を保持して使い回す（正常系）。"""
+    # 準備
+    context = _context(make_workspace(_external_doc(make_item, "A-1")))
+    first_calls: list[ExternalRef] = []
+    monkeypatch.setattr(external_docs, "fetch_external", _counting_fetch(first_calls, [_fetched("ok", "本文")]))
+    first = serve.records_response(context)
+    context.records_cache.discard()
+    second_calls: list[ExternalRef] = []
+    monkeypatch.setattr(external_docs, "fetch_external", _counting_fetch(second_calls, [_fetched("unreachable")]))
+    # 実行
+    second = serve.records_response(context)
+    # 検証
+    assert (first.status, second.status) == (200, 200)
+    first_doc = json.loads(first.body)["external_docs"]["A-1"]
+    second_doc = json.loads(second.body)["external_docs"]["A-1"]
+    assert (first_doc["status"], first_doc["body"]) == ("ok", "本文")
+    assert (second_doc["status"], second_doc["body"]) == ("ok", "本文")
+    assert (len(first_calls), len(second_calls)) == (1, 0)
+
+
+def test_records_response_when_external_unreachable(
+    make_workspace: MakeWorkspace, make_item: MakeItem, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """unreachable を含む応答は保持しない（正常系）。"""
+    # 準備
+    context = _context(make_workspace(_external_doc(make_item, "A-1")))
+    calls: list[ExternalRef] = []
+    monkeypatch.setattr(
+        external_docs, "fetch_external", _counting_fetch(calls, [_fetched("unreachable"), _fetched("ok", "本文")])
+    )
+    # 実行
+    first = serve.records_response(context)
+    second = serve.records_response(context)
+    # 検証
+    assert json.loads(first.body)["external_docs"]["A-1"]["status"] == "unreachable"
+    assert json.loads(second.body)["external_docs"]["A-1"]["status"] == "ok"
+    assert first.headers["ETag"] != second.headers["ETag"]
+    assert len(calls) == 2
+
+
+def test_reload_response_clears_external(
+    make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
+) -> None:
+    """設定の再読み込みで外部の資料の結果を捨てる（正常系）。"""
+    # 準備
+    root = make_workspace()
+    context = _context(root, valid_settings)
+    held = ExternalRef(source="ext", ref="develop", path="docs/a.md")
+    context.external_cache.put(root, held, _fetched("ok", "本文"))
+    # 実行
+    response = serve.reload_response(context, origin=None)
+    # 検証
+    assert response.status == 200
+    assert context.external_cache.get(root, held) is None
