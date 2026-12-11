@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from errors import ArgumentError, PresetNameTakenError, PresetNotFoundError, SchemaMismatchError, SettingsInvalidError
 from kinds import KINDS
 from settings_update import save_settings
-from store import Workspace, build_mismatch_error, check_settings, load_workspace
+from store import Workspace, as_settings, build_mismatch_error, check_settings, is_dict, is_list, load_workspace
 from tag_text import normalize_tag, tag_name
 from record_types import PresetFilter
 
@@ -130,7 +130,7 @@ def matches_preset(tags: list[str], expr: PresetFilter) -> bool:
     return _matches(names, expr)
 
 
-def _matches(names: set[str], node: dict[str, Any]) -> bool:
+def _matches(names: set[str], node: PresetFilter) -> bool:
     """正規化したタグの名前の集合が、式の要素に合うかを返却する。"""
     if "and" in node:
         return all(_matches(names, child) for child in node["and"])
@@ -157,7 +157,7 @@ def preset_counts(workspace: Workspace) -> dict[str, int]:
         name = entry.get("name")
         expr = entry.get("filter")
         # 手で修正して構造の崩れたプリセット: 数えない（点検がスキーマの問題として返却する）
-        if not isinstance(name, str) or not isinstance(expr, dict) or validate_preset_filter(expr):
+        if not isinstance(name, str) or not _is_valid_filter(expr):
             continue
         counts[name] = sum(1 for tags in item_tags if matches_preset(tags, expr))
     return counts
@@ -173,9 +173,9 @@ def create_preset(
     taken = _find_index(presets, name)
     # 名前が重なる: 書き込まずに送出する
     if taken is not None:
-        raise PresetNameTakenError(presets[taken]["name"])
+        raise PresetNameTakenError(str(presets[taken]["name"]))
     entry = _build_entry(name, description, expr)
-    files = save_settings(workspace, {**workspace.settings, PRESETS_KEY: [*presets, entry]})
+    files = save_settings(workspace, as_settings({**workspace.settings, PRESETS_KEY: [*presets, entry]}))
     count = _count_after_write(root, name)
     return {"preset": _public(entry), "count": count, "warnings": _warnings(name, count), "files": files}
 
@@ -204,7 +204,7 @@ def create_preset_from_preview(root: Path, body: dict[str, object]) -> dict[str,
     if problems:
         raise build_mismatch_error(problems)
     created = create_preset(root, name=name, expr=expr)
-    return {"preset": {"name": created["preset"]["name"], "filter": created["preset"]["filter"]}, "count": created["count"]}
+    return {"preset": {"name": name, "filter": expr}, "count": created["count"]}
 
 
 def update_preset(root: Path, *, name: str, changes: PresetChanges) -> dict[str, object]:
@@ -221,23 +221,30 @@ def update_preset(root: Path, *, name: str, changes: PresetChanges) -> dict[str,
     presets = _presets_of(workspace.settings)
     index = _require_index(presets, name)
     current = presets[index]
-    new_name = changes.new_name if changes.new_name is not None else current["name"]
-    expr = changes.expr if changes.expr is not None else current["filter"]
-    _require_valid(name=new_name, expr=expr)
+    # 今の名前は _require_index が文字列で該当させた値
+    new_name = changes.new_name if changes.new_name is not None else str(current["name"])
+    expr = _require_valid(
+        name=new_name, expr=changes.expr if changes.expr is not None else current.get("filter")
+    )
     if changes.position is not None and changes.position < 1:
         raise SchemaMismatchError(["position: 1 以上にしてください"])
     # 名前を変える: ほかのプリセットと重ならない
     if changes.new_name is not None:
         taken = _find_index(presets, new_name)
         if taken is not None and taken != index:
-            raise PresetNameTakenError(presets[taken]["name"])
-    description = current.get("description") if changes.description is None else changes.description
+            raise PresetNameTakenError(str(presets[taken]["name"]))
+    current_description = current.get("description")
+    description = (
+        (current_description if isinstance(current_description, str) else None)
+        if changes.description is None
+        else changes.description
+    )
     entry = _build_entry(new_name, description or None, expr)
     rest = [preset for position, preset in enumerate(presets) if position != index]
     # 並び: 指定が無ければ今の位置、数を超える値は末尾
     target = index if changes.position is None else min(changes.position - 1, len(rest))
     updated = [*rest[:target], entry, *rest[target:]]
-    files = save_settings(workspace, {**workspace.settings, PRESETS_KEY: updated})
+    files = save_settings(workspace, as_settings({**workspace.settings, PRESETS_KEY: updated}))
     count = _count_after_write(root, new_name)
     return {
         "preset": _public(entry),
@@ -260,19 +267,19 @@ def delete_preset(root: Path, *, name: str) -> dict[str, object]:
         settings = {**workspace.settings, PRESETS_KEY: remaining}
     else:
         settings = {key: value for key, value in workspace.settings.items() if key != PRESETS_KEY}
-    files = save_settings(workspace, settings)
+    files = save_settings(workspace, as_settings(settings))
     return {"deleted": _public(deleted), "remaining": len(remaining), "files": files}
 
 
-def _presets_of(settings: dict[str, Any]) -> list[dict[str, Any]]:
+def _presets_of(settings: Mapping[str, object]) -> list[dict[str, object]]:
     """設定のプリセットの並びを返却する。無いか並びでなければ空。"""
     presets = settings.get(PRESETS_KEY)
-    if not isinstance(presets, list):
+    if not is_list(presets):
         return []
-    return [entry for entry in presets if isinstance(entry, dict)]
+    return [entry for entry in presets if is_dict(entry)]
 
 
-def _item_tags(item: dict[str, Any]) -> list[str]:
+def _item_tags(item: Mapping[str, object]) -> list[str]:
     """項目のタグの名前を返却する。"""
     tags = item.get("tags")
     if not isinstance(tags, list):
@@ -280,7 +287,7 @@ def _item_tags(item: dict[str, Any]) -> list[str]:
     return [name for name in (tag_name(entry) for entry in tags) if name is not None]
 
 
-def _find_index(presets: list[dict[str, Any]], name: str) -> int | None:
+def _find_index(presets: list[dict[str, object]], name: str) -> int | None:
     """NFKC と大文字小文字をそろえて名前が重なるプリセットの位置を返却する。"""
     normalized = normalize_tag(name)
     for index, entry in enumerate(presets):
@@ -290,23 +297,32 @@ def _find_index(presets: list[dict[str, Any]], name: str) -> int | None:
     return None
 
 
-def _require_index(presets: list[dict[str, Any]], name: str) -> int:
+def _require_index(presets: list[dict[str, object]], name: str) -> int:
     """名前に該当するプリセットの位置を返却する。無ければ送出する。"""
     index = _find_index(presets, name)
     if index is None:
-        names = [entry["name"] for entry in presets if isinstance(entry.get("name"), str)]
+        names = [current for entry in presets if isinstance(current := entry.get("name"), str)]
         raise PresetNotFoundError(name, names)
     return index
 
 
-def _require_valid(*, name: str, expr: dict[str, Any]) -> None:
-    """名前の字数と式を確認し、合わなければ送出する。"""
+def _is_valid_filter(expr: object) -> TypeGuard[PresetFilter]:
+    """値が検証を通るタグの式か。"""
+    return is_dict(expr) and not validate_preset_filter(expr)
+
+
+def _require_valid(*, name: str, expr: object) -> dict[str, object]:
+    """名前の字数と式を確認し、合わなければ送出する。合えば式を返却する。"""
     lines: list[str] = []
     if not 1 <= len(name) <= _MAX_NAME_LENGTH:
         lines.append(f"name: 1 字以上 {_MAX_NAME_LENGTH} 字以内にしてください")
+    # 式がオブジェクトでない: 条件にも束にもならない
+    if not is_dict(expr):
+        raise SchemaMismatchError([*lines, "filter: 条件か束のオブジェクトにしてください"])
     lines.extend(validate_preset_filter(expr))
     if lines:
         raise SchemaMismatchError(lines)
+    return expr
 
 
 def _build_entry(name: str, description: str | None, expr: dict[str, Any]) -> dict[str, Any]:

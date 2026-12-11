@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Literal, cast
+from typing import Literal, cast
 
 from kinds import KINDS, Kind, id_number, kind_of_id
-from store import Workspace, find_item, related_ids
+from store import Workspace, find_item, is_dict, is_list, related_ids, unchecked_items
 from record_types import Item
 
 # 種類 → 参照先から参照元へ逆向きにたどる関連の種類
@@ -16,7 +16,7 @@ IMPACT_KEYS: dict[Kind, tuple[str, ...]] = {
 }
 
 # ID → 項目の種類と中身
-type _ItemIndex = dict[str, tuple[Kind, dict[str, Any]]]
+type _ItemIndex = dict[str, tuple[Kind, Item]]
 
 # 影響をたどるキー
 type _ImpactKey = Literal["depends_on", "parent", "for"]
@@ -39,14 +39,22 @@ def build_reverse_edges(workspace: Workspace) -> dict[str, list[tuple[str, str]]
     """参照先の ID → それを参照する項目とキーの並びを作る。"""
     edges: dict[str, list[tuple[str, str]]] = {}
     for kind, keys in IMPACT_KEYS.items():
-        for item in workspace.items[kind]:
+        for item in unchecked_items(workspace.items[kind]):
+            item_id = item.get("id")
             related = item.get("related")
             # 参照元の並びはファイルの並び、同じ項目の中は related の並び
-            for entry in related if isinstance(related, list) else []:
-                if not isinstance(entry, dict) or entry.get("type") not in keys:
+            for entry in related if is_list(related) else []:
+                if not is_dict(entry):
                     continue
-                if isinstance(entry.get("to"), str):
-                    edges.setdefault(entry["to"], []).append((item["id"], entry["type"]))
+                to = entry.get("to")
+                related_type = entry.get("type")
+                if (
+                    isinstance(to, str)
+                    and isinstance(item_id, str)
+                    and isinstance(related_type, str)
+                    and related_type in keys
+                ):
+                    edges.setdefault(to, []).append((item_id, related_type))
     return edges
 
 
@@ -111,12 +119,15 @@ def list_ready(workspace: Workspace) -> list[str]:
 
 def _index_items(workspace: Workspace) -> _ItemIndex:
     """ID → 項目の種類と中身の引き当て表を作る。"""
-    return {
-        item["id"]: (kind, item)
-        for kind in KINDS
-        for item in workspace.items[kind]
-        if isinstance(item.get("id"), str)
-    }
+    index: _ItemIndex = {}
+    for kind in KINDS:
+        items = workspace.items[kind]
+        # 読み込んだ項目の ID は検証の前の値なので、文字列でない ID の項目を入れない
+        for record, item in zip(unchecked_items(items), items, strict=True):
+            item_id = record.get("id")
+            if isinstance(item_id, str):
+                index[item_id] = (kind, item)
+    return index
 
 
 def _is_id_settled(index: _ItemIndex, item_id: str) -> bool:

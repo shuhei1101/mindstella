@@ -39,6 +39,7 @@ from project_index import ProjectIndexError
 from readme import PLUGIN_DIR, README_FILE
 from state import LaunchOptions
 from store import load_workspace, workspace_lock
+from record_types import Settings
 
 logger = logging.getLogger("mindstella.workspaces")
 
@@ -443,7 +444,7 @@ def delete_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
     return {"id": workspace_id, "deleted": True}
 
 
-def update_workspace(workspace_id: str, request: dict[str, object], ctx: Any) -> dict[str, Any]:
+def update_workspace(workspace_id: str, request: dict[str, object], ctx: Any) -> dict[str, object]:
     """指定した設定のキー・進め方の文書を config.yaml に、追加の MCP・プラグインを launch.json に書き換える。"""
     _check_update_request(request)
     with ctx.locks.for_workspace(workspace_id):
@@ -546,7 +547,7 @@ def _write_settings(
             staged = settings_update.stage_settings(workspace, request["settings"])
             merged, changed = staged.settings, list(staged.changed)
         else:
-            merged, changed = dict(original), []
+            merged, changed = original.copy(), []
         if "flow" in request:
             flow = request["flow"]
             if flow is None:
@@ -591,7 +592,7 @@ def _error_detail(error: MindmapError) -> str:
     return "\n".join([str(error), *error.lines])
 
 
-def _restore_settings(folder: Path, original: dict[str, Any]) -> bool:
+def _restore_settings(folder: Path, original: Settings) -> bool:
     """launch.json を書き込めなかったとき、config.yaml を書き換える前の設定に戻す。戻せたら真。"""
     try:
         settings_update.save_settings(load_workspace(folder), original)

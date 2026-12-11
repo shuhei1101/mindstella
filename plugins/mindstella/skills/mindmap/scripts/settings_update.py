@@ -6,7 +6,6 @@ from collections.abc import Mapping
 import os
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any
 
 from errors import ArgumentError, SchemaMismatchError, SettingsInvalidError
 from kinds import RECORD_DIR, SETTINGS_FILE, records_root
@@ -18,9 +17,11 @@ from store import (
     check_settings,
     dump_yaml,
     format_path,
+    is_dict,
     load_display_validator,
     load_workspace,
     remove_files,
+    schema_errors,
     validate_workspace,
     write_failed,
     write_temp,
@@ -62,7 +63,7 @@ class SettingsStage:
     changed: list[str]
 
 
-def validate_settings_input(settings: dict[str, object]) -> None:
+def validate_settings_input(settings: Mapping[str, object]) -> None:
     """`settings` のキーを、書き換える前に確認する。"""
     removed = [key for key in settings if key in REMOVED_KEYS]
     # 削除したキーを引き渡した
@@ -74,9 +75,7 @@ def validate_settings_input(settings: dict[str, object]) -> None:
         raise SchemaMismatchError(lines)
 
 
-def merge_settings(
-    current: Settings, settings: Mapping[str, object]
-) -> tuple[Settings, list[str]]:
+def merge_settings(current: Settings, settings: Mapping[str, object]) -> tuple[Settings, list[str]]:
     """今の設定に引き渡したキーを適用し、置き換えた設定と、値が変わった・消えたキーの名前を返却する。"""
     # キーの並びを保つため、今の設定のコピーしに適用する
     merged = dict(current)
@@ -89,8 +88,9 @@ def merge_settings(
                 changed.append(key)
             continue
         # mdmark: 引き渡した version・map を適用し（map は丸ごと置き換える）、引き渡さなかった方を残す
-        if key == _MDMARK_KEY and isinstance(merged.get(key), dict):
-            value = {**merged[key], **value}
+        current_value = merged.get(key)
+        if key == _MDMARK_KEY and is_dict(current_value) and is_dict(value):
+            value = {**current_value, **value}
         # 前と値が違う（無かったキーを含む）ものだけを変わったキーにする
         if key not in merged or merged[key] != value:
             changed.append(key)
@@ -137,7 +137,7 @@ def update_settings(root: Path, settings: dict[str, object]) -> dict[str, object
     return {"changed": staged.changed, "files": files}
 
 
-def update_display(root: Path, body: dict[str, object]) -> dict[str, object]:
+def update_display(root: Path, body: Mapping[str, object]) -> dict[str, object]:
     """要求の本文の `visible_kinds` で `config.yaml` の `display` だけを丸ごと置き換える。"""
     # 本文に必須のキーがあるか
     for key in _DISPLAY_KEYS:
@@ -150,7 +150,8 @@ def update_display(root: Path, body: dict[str, object]) -> dict[str, object]:
     # 本文の値を、設定のスキーマの display と突き合わせる
     display = {key: body[key] for key in _DISPLAY_KEYS}
     found = sorted(
-        load_display_validator().iter_errors(display), key=lambda error: list(error.absolute_path)
+        schema_errors(load_display_validator(), display),
+        key=lambda error: list(error.absolute_path),
     )
     if found:
         raise SettingsInvalidError(
@@ -162,13 +163,13 @@ def update_display(root: Path, body: dict[str, object]) -> dict[str, object]:
         raise build_mismatch_error(problems)
     # 読み込んだ設定の display を置き換える（キーの並びは保ち、無ければ末尾に追加する）
     workspace = load_workspace(root)
-    settings = {**workspace.settings, "display": display}
+    settings = as_settings({**workspace.settings, "display": display})
     # 変更履歴にも書き換えのまとまりにも入れず、設定だけを書き込む
     save_settings(workspace, settings)
     return {"display": display}
 
 
-def _settings_key_lines(settings: dict[str, Any]) -> list[str]:
+def _settings_key_lines(settings: Mapping[str, object]) -> list[str]:
     """`settings` が空か、書き換えられないキー・削除できないキーの null を持つときの、問題ごとの行を返却する。"""
     # 何も引き渡していない
     if not settings:
@@ -182,7 +183,7 @@ def _settings_key_lines(settings: dict[str, Any]) -> list[str]:
         elif value is None and key not in REMOVABLE_KEYS:
             lines.append(f"{SETTINGS_FILE}: {key}: null で消せません")
         # mdmark は version・map だけを書き換えられる（map の中身は設定のスキーマとの突き合わせで弾く）
-        elif key == _MDMARK_KEY and isinstance(value, dict):
+        elif key == _MDMARK_KEY and is_dict(value):
             lines.extend(
                 f"{SETTINGS_FILE}: {_MDMARK_KEY}.{name}: 書き換えられないキー"
                 for name in value

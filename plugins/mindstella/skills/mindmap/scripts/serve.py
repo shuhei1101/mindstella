@@ -87,14 +87,18 @@ from files_serve import (
     resolve_file,
 )
 from kinds import KINDS, SETTINGS_FILE, body_root, records_root
-from locations import location_to_dict
+from locations import ExternalBodyFn, location_to_dict
 from project_index import DEFAULT_PORT
 from settings_update import update_display
 from store import (
     CHANGES_FILE,
     EDITS_FILE,
+    as_item,
+    as_settings,
     build_mismatch_error,
     check_settings,
+    is_dict,
+    is_list,
     load_workspace,
     read_kind_items,
     require_workspace,
@@ -119,7 +123,7 @@ from threads import (
     set_thread_status,
     threads_for_preview,
 )
-from record_types import Settings
+from record_types import Item, Settings, TranscriptionSettings
 
 logger = logging.getLogger(__name__)
 
@@ -627,7 +631,7 @@ class PreviewRegistry:
         targets: dict[tuple[str, str], list[Path]] = {}
         for root in roots:
             for item in read_kind_items(root, "doc"):
-                ref = ExternalRef.of(item)
+                ref = ExternalRef.of(as_item(item, "doc"))
                 if ref is None:
                     continue
                 listed = targets.setdefault((ref.source, ref.ref), [])
@@ -1500,10 +1504,13 @@ def spa_response(spa_dir: Path, sub_path: str) -> Response:
     return Response(status=HTTPStatus.OK, content_type=content_type, body=target.read_bytes())
 
 
-def _external_body_of(context: ServeContext) -> Callable[[dict[str, Any]], str | None]:
+def _external_body_of(context: ServeContext) -> ExternalBodyFn:
     """コメントの箇所の確認に指定する、外部の資料の行から配信元の本文を返却する関数を作る。"""
 
-    def _body(item: dict[str, Any]) -> str | None:
+    def _body(item: Item) -> str | None:
+        # 外部の資料の行だけが external を持つ
+        if "external" not in item:
+            return None
         ref = ExternalRef.of(item)
         if ref is None:
             return None
@@ -1528,11 +1535,12 @@ def records_response(
         data = read(context.root, last_settings=context.settings.current())
         # config.yaml が検査に通った: 最後に通った設定として記録する
         if data.get("settings_problem") is None:
-            context.settings.accept(data["settings"])
+            context.settings.accept(as_settings(data["settings"]))
         add_file_paths(data, context.given_root or context.root)
         # 外部の資料: 保持した結果か取得した結果を追加し、つながらなかった資料を含む応答は保持させない
+        docs = data.get(KINDS["doc"].file.removesuffix(".yaml"))
         data["external_docs"], cacheable = resolve_external_docs(
-            data.get(KINDS["doc"].file.removesuffix(".yaml")) or [],
+            [as_item(doc, "doc") for doc in docs if is_dict(doc)] if is_list(docs) else [],
             port=context.project_index_port,
             cwd=context.root,
             cache=context.external_cache,
@@ -1930,8 +1938,11 @@ def patch_thread_status(root: Path, thread_id: str, data: dict[str, object]) -> 
     """画面からのクローズ・オープンへの戻しを、作成者を利用者にして書き込む。"""
     require_workspace(root)
     status = data.get("status")
+    reason = data.get("reason")
+    if reason is not None and not isinstance(reason, str):
+        raise ArgumentError("reason", "文字列を渡してください")
     changed = set_thread_status(
-        root, thread_id, status=cast("str", status), reason=data.get("reason"), author="user"
+        root, thread_id, status=cast("str", status), reason=reason, author="user"
     )
     return {"id": thread_id, "status": status, "changed": changed}
 
@@ -2211,7 +2222,7 @@ def transcribe_response(
     )
 
 
-def _transcription_settings(root: Path) -> dict[str, Any] | Response:
+def _transcription_settings(root: Path) -> TranscriptionSettings | Response:
     """config.yaml を検査して transcription を返却する。読み込めない・スキーマに合わなければ 422 の応答を返却する。"""
     try:
         settings, problems = check_settings(root)
@@ -2219,8 +2230,7 @@ def _transcription_settings(root: Path) -> dict[str, Any] | Response:
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, str(error))
     if problems:
         return error_response(build_mismatch_error(problems))
-    transcription = settings.get("transcription")
-    return transcription if isinstance(transcription, dict) else {}
+    return settings.get("transcription") or {}
 
 
 def _unavailable_response(reason: UnavailableReason) -> Response:

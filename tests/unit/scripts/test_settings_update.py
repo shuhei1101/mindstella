@@ -68,10 +68,10 @@ def test_validate_settings_input_when_mdmark_map() -> None:
 def test_merge_settings() -> None:
     """引き渡したキーだけを置き換え、null で削除し、並びを保つ（正常系）。"""
     # 準備
-    current = {"summary": "前の題名", "links": [], "history_limit": 3}
-    settings = {"summary": "新しい題名", "links": None, "description": "概要", "history_limit": 3}
+    current: dict[str, object] = {"summary": "前の題名", "links": [], "history_limit": 3}
+    settings: dict[str, object] = {"summary": "新しい題名", "links": None, "description": "概要", "history_limit": 3}
     # 実行
-    merged, changed = settings_update.merge_settings(current, settings)
+    merged, changed = settings_update.merge_settings(store.as_settings(current), settings)
     # 検証
     assert merged == {"summary": "新しい題名", "history_limit": 3, "description": "概要"}
     assert list(merged) == ["summary", "history_limit", "description"]
@@ -83,23 +83,25 @@ def test_merge_settings() -> None:
 def test_merge_settings_when_mdmark() -> None:
     """mdmark は version だけを置き換え、移し替えが書き込んだ map を残す（正常系）。"""
     # 準備
-    current = {"summary": "題名", "mdmark": {"version": "latest", "map": {"kinds": {"llm": {}}}}}
+    current: dict[str, object] = {"summary": "題名", "mdmark": {"version": "latest", "map": {"kinds": {"llm": {}}}}}
     # 実行
-    merged, changed = settings_update.merge_settings(current, {"mdmark": {"version": "v0.13.0"}})
+    merged, changed = settings_update.merge_settings(
+        store.as_settings(current), {"mdmark": {"version": "v0.13.0"}}
+    )
     # 検証
-    assert merged["mdmark"] == {"version": "v0.13.0", "map": {"kinds": {"llm": {}}}}
+    assert merged.get("mdmark") == {"version": "v0.13.0", "map": {"kinds": {"llm": {}}}}
     assert changed == ["mdmark"]
 
 
 def test_merge_settings_when_mdmark_map() -> None:
     """mdmark.map を丸ごと置き換え、version を残す（正常系）。"""
     # 準備
-    current = {"summary": "題名", "mdmark": {"version": "v0.13.0", "map": {"kinds": {"llm": {}}}}}
+    current: dict[str, object] = {"summary": "題名", "mdmark": {"version": "v0.13.0", "map": {"kinds": {"llm": {}}}}}
     new_map = {"kinds": {"question": {"shape": "rect"}}}
     # 実行
-    merged, changed = settings_update.merge_settings(current, {"mdmark": {"map": new_map}})
+    merged, changed = settings_update.merge_settings(store.as_settings(current), {"mdmark": {"map": new_map}})
     # 検証
-    assert merged["mdmark"] == {"version": "v0.13.0", "map": new_map}
+    assert merged.get("mdmark") == {"version": "v0.13.0", "map": new_map}
     assert changed == ["mdmark"]
 
 
@@ -108,9 +110,9 @@ def test_save_settings(make_workspace: MakeWorkspace) -> None:
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
-    settings = {"summary": "新しい題名", "links": []}
+    settings: dict[str, object] = {"summary": "新しい題名", "links": []}
     # 実行
-    files = settings_update.save_settings(workspace, settings)
+    files = settings_update.save_settings(workspace, store.as_settings(settings))
     # 検証
     assert files == [".mindstella/config.yaml"]
     assert yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8")) == settings
@@ -139,10 +141,10 @@ def test_save_settings_when_schema_mismatch(
     root = make_workspace()
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
-    settings = {"summary": "題名", "links": [], "history_limit": -1}
+    settings: dict[str, object] = {"summary": "題名", "links": [], "history_limit": -1}
     # 実行・検証
     with pytest.raises(SchemaMismatchError) as raised:
-        settings_update.save_settings(workspace, settings)
+        settings_update.save_settings(workspace, store.as_settings(settings))
     assert any(line.startswith("config.yaml: history_limit") for line in raised.value.lines)
     assert snapshot_tree(root) == before
 
@@ -215,7 +217,7 @@ def test_stage_settings(make_workspace: MakeWorkspace, snapshot_tree: SnapshotTr
     staged = settings_update.stage_settings(workspace, {"summary": "新しい題名"})
     # 検証
     assert staged.changed == ["summary"]
-    assert staged.settings["summary"] == "新しい題名"
+    assert staged.settings.get("summary") == "新しい題名"
     assert snapshot_tree(root) == before
 
 

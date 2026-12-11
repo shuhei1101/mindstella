@@ -15,11 +15,11 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import store
 from checker import IMAGE_PATH, embedded_paths, include_marker_paths
@@ -364,7 +364,7 @@ def read_records(
             f"{problem.file}: {problem.key or store.WHOLE_PATH}: {problem.detail}"
             for problem in settings_problems
         ]
-        settings = cast("dict[str, Any]", last_settings)
+        settings = store.as_settings(last_settings)
         return collect_preview_data(
             replace(workspace, settings=settings),
             built_at=now(),
@@ -376,11 +376,10 @@ def read_records(
     )
 
 
-def _mdmark_version(settings: dict[str, Any]) -> str | None:
+def _mdmark_version(settings: Settings) -> str | None:
     """設定の `mdmark.version` を返却する（無ければ None）。"""
     mdmark_settings = settings.get("mdmark") or {}
-    version = mdmark_settings.get("version")
-    return version if isinstance(version, str) else None
+    return mdmark_settings.get("version")
 
 
 def escape_for_script(json_text: str) -> str:
@@ -532,25 +531,38 @@ def load_libraries(*, preview_dir: Path = PREVIEW_DIR) -> list[ExternalScript]:
     except (OSError, ValueError) as error:
         raise ValueError(f"描画のライブラリの一覧が読めません: {error}") from error
     # 同梱の一覧の誤り: 配列でない
-    if not isinstance(rows, list):
+    if not store.is_list(rows):
         raise ValueError("描画のライブラリの一覧が読めません: 配列ではありません")
     scripts: list[ExternalScript] = []
-    for row in cast("list[Any]", rows):
-        values = {key: row.get(key) if isinstance(row, dict) else None for key in ("package", "version", "url", "integrity")}
-        missing = [key for key, value in values.items() if not isinstance(value, str)]
+    for row in rows:
+        record: dict[str, object] = row if store.is_dict(row) else {}
+        package = record.get("package")
+        version = record.get("version")
+        url = record.get("url")
+        integrity = record.get("integrity")
         # 同梱の一覧の誤り: 必要なキーが無い
-        if missing:
+        if not (
+            isinstance(package, str)
+            and isinstance(version, str)
+            and isinstance(url, str)
+            and isinstance(integrity, str)
+        ):
+            missing = [
+                key
+                for key in ("package", "version", "url", "integrity")
+                if not isinstance(record.get(key), str)
+            ]
             raise ValueError(f"描画のライブラリの一覧が読めません: {', '.join(missing)} がありません（{row}）")
-        prefix = CDN_PACKAGE_URL.format(package=values["package"], version=values["version"], path="")
+        prefix = CDN_PACKAGE_URL.format(package=package, version=version, path="")
         # 同梱の一覧の誤り: バージョンを固定した jsDelivr の URL でない
-        if not values["url"].startswith(prefix):
-            raise ValueError(f"描画のライブラリの一覧が読めません: バージョンを固定した URL ではありません（{values['url']}）")
-        scripts.append(ExternalScript(**values))
+        if not url.startswith(prefix):
+            raise ValueError(f"描画のライブラリの一覧が読めません: バージョンを固定した URL ではありません（{url}）")
+        scripts.append(ExternalScript(package=package, version=version, url=url, integrity=integrity))
     return scripts
 
 
 def assemble_export_html(
-    data: dict[str, object],
+    data: Mapping[str, object],
     *,
     preview_dir: Path = PREVIEW_DIR,
     libraries: tuple[VendorLibrary, ...] = VENDOR_LIBRARIES,
@@ -645,7 +657,13 @@ def export_preview(
     ref = resolve(_mdmark_version(workspace.settings))
     data = collect_preview_data(workspace, built_at=built_at, mdmark_ref=ref)
     # 埋め込みの記録の本文だけを置き換える（ワークスペースの本文のファイルは書き換えない）
-    data["bodies"] = {name: _replace_embedded(text, plan.replacements) for name, text in data["bodies"].items()}
+    bodies = data["bodies"]
+    texts: dict[str, object] = bodies if store.is_dict(bodies) else {}
+    data["bodies"] = {
+        name: _replace_embedded(text, plan.replacements)
+        for name, text in texts.items()
+        if isinstance(text, str)
+    }
     data["include_texts"] = collect_include_texts(workspace.root, data["bodies"])
     html = assemble_export_html(data, preview_dir=preview_dir, fetch=fetch, mdmark_ref=ref)
     # 動画・音声を先にコピーし、失敗したら out を書き換えない

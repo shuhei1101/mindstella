@@ -21,6 +21,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.types import CallToolResult
 
 from glossary_tables import TERMS_KIND, TermRecord
+from store import as_item, is_dict, is_list
 
 logger = logging.getLogger("mindstella.project_index")
 
@@ -89,7 +90,7 @@ class DocMissingError(ProjectIndexError):
     def __init__(self, *, missing: Literal["source", "ref", "doc"], value: str) -> None:
         """無いもの（404 の本文の `missing`）と、無かった値を持つ。"""
         super().__init__(HTTPStatus.NOT_FOUND, f"{missing} がありません: {value}")
-        self.missing = missing
+        self.missing: Literal["source", "ref", "doc"] = missing
         self.value = value
 
 
@@ -418,11 +419,20 @@ def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
         if result.is_error:
             raise ProjectIndexError(_TOOL_ERROR, text)
         page = json.loads(text)
-        for doc in page.get("items") or []:
-            values = doc.get("values") if isinstance(doc.get("values"), dict) else doc
-            item = yaml.safe_load(values.get("body") or doc.get("body") or "")
-            if isinstance(item, dict):
-                records.append(TermRecord(item=item, version=str(values.get("version") or doc.get("version"))))
+        docs = page.get("items")
+        for doc in docs if is_list(docs) else []:
+            if not is_dict(doc):
+                continue
+            raw_values = doc.get("values")
+            values = raw_values if is_dict(raw_values) else doc
+            item: object = yaml.safe_load(str(values.get("body") or doc.get("body") or ""))
+            if is_dict(item):
+                records.append(
+                    TermRecord(
+                        item=as_item(item, "term"),
+                        version=str(values.get("version") or doc.get("version")),
+                    )
+                )
         cursor = page.get("next_cursor")
         # 続きが無い: 全ての用語を集め終えた
         if not cursor:

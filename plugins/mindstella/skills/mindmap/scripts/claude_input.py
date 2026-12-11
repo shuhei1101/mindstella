@@ -328,7 +328,7 @@ def is_session_alive(
         except OSError as error:
             return f"{' '.join(command[:2])}: {error}"
 
-    def bounded_run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def bounded_run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:  # pyright: ignore[reportExplicitAny] subprocess.run のキーワード引数をそのまま引き渡し、その型は subprocess.run の多重定義ごとに異なる
         """残り時間を上限に、run へそのまま引き渡す（起動時刻を ps で求めるときに使用する）。"""
         return run(command, **{**kwargs, "timeout": deadline - clock()})
 

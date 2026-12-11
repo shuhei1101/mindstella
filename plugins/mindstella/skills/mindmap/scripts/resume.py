@@ -9,10 +9,11 @@ import jinja2
 import yaml
 
 import rules
-from history import Changes, load_changes, load_item_history, merge_item_history, removed_items
+from history import Changes, load_changes, load_item_history, removed_items
 from kinds import KINDS, id_number
 from read_point import load_migration_report, load_read_seq
 from store import Workspace, load_workspace
+from record_types import Item
 from threads import awaiting_posts, load_threads
 
 # `changed`・`removed`・`needs_review`・`in_progress` のそれぞれの上限
@@ -22,7 +23,9 @@ SUMMARY_LIMIT = 20
 PROMPT_FILE = Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-start.yaml"
 
 
-def summarize_resume(root: Path, source: str, *, state_root: Path | None = None) -> dict[str, object]:
+def summarize_resume(
+    root: Path, source: str, *, state_root: Path | None = None
+) -> dict[str, object]:
     """再開の状況の応答の辞書を組み立てる（前回参照した時点も移し替えの報告も書き換えない）。"""
     workspace = load_workspace(root)
     record = load_changes(root)
@@ -89,23 +92,23 @@ def _changes_after(
     if read_seq is None:
         return [], []
     rows = load_item_history(workspace.root)
-    merged = [
-        (kind, merge_item_history(item, rows)) for kind in KINDS for item in workspace.items[kind]
+    listed = [
+        (kind, item, rows.get(item["id"], {})) for kind in KINDS for item in workspace.items[kind]
     ]
-    added = [(kind, item) for kind, item in merged if item.get("added_seq", 0) > read_seq]
+    added = [entry for entry in listed if entry[2].get("added_seq", 0) > read_seq]
     updated = [
-        (kind, item)
-        for kind, item in merged
-        if item.get("added_seq", 0) <= read_seq and item.get("seq", 0) > read_seq
+        entry
+        for entry in listed
+        if entry[2].get("added_seq", 0) <= read_seq and entry[2].get("seq", 0) > read_seq
     ]
-    changed = [
+    changed: list[dict[str, object]] = [
         {
             "id": item["id"],
             "kind": kind,
             "title": item["title"],
-            "updated_by": item.get("updated_by"),
+            "updated_by": row.get("updated_by"),
         }
-        for kind, item in [*added, *updated]
+        for kind, item, row in [*added, *updated]
     ]
     removed = [
         {"id": entry["id"], "kind": entry["kind"], "title": entry["title"]}
@@ -115,7 +118,7 @@ def _changes_after(
     return changed, removed
 
 
-def _rows(items: list[dict[str, Any]], status: str) -> list[dict[str, str]]:
+def _rows(items: list[Item], status: str) -> list[dict[str, str]]:
     """その状態の項目を、連番の順に `{id, title}` で返却する。"""
     return [
         {"id": item["id"], "title": str(item.get("title", ""))}

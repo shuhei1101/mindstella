@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import re
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
@@ -97,7 +97,20 @@ def parse_location(value: object) -> Location:
 
 def location_to_dict(location: Location) -> LocationRecord:
     """`Location` を YAML・JSON に書き込む辞書にする（`None` のキーは書き込まない）。"""
-    return {name: item for name, item in asdict(location).items() if item is not None}
+    if location.key is None:
+        return {
+            "kind": location.kind,
+            "quote": location.quote,
+            "prefix": location.prefix,
+            "suffix": location.suffix,
+        }
+    return {
+        "kind": location.kind,
+        "key": location.key,
+        "quote": location.quote,
+        "prefix": location.prefix,
+        "suffix": location.suffix,
+    }
 
 
 def check_location(

@@ -55,7 +55,7 @@ from serve import (
     SessionAccess,
     load_external_access,
 )
-from store import LEGACY_HINT, read_kind_items, require_workspace, workspace_lock
+from store import LEGACY_HINT, as_item, read_kind_items, require_workspace, workspace_lock
 from transcriber_registry import InvalidTranscriberError, load_transcriber
 from versions import PLUGIN_VERSION_FILE, read_plugin_version
 
@@ -633,7 +633,7 @@ def build_server(
         def run() -> dict[str, Any]:
             # 削除する前に外部の文書の指定を控え、削除した後にその取得の結果を捨てる
             item = next((row for row in read_kind_items(root, "doc") if row.get("id") == id), None)
-            ref = None if item is None else external_docs.ExternalRef.of(item)
+            ref = None if item is None else external_docs.ExternalRef.of(as_item(item, "doc"))
             payload = external_docs.unregister_external_doc(root, item_id=id)
             if ref is not None:
                 _discard_external(root, ref)
@@ -1128,7 +1128,7 @@ def build_server(
             "mcp_config": mcp_config,
             "plugin_dirs": plugin_dirs,
         }
-        request = {key: value for key, value in given.items() if value is not None}
+        request: dict[str, object] = {key: value for key, value in given.items() if value is not None}
 
         def run() -> dict[str, Any]:
             if remove_flow:

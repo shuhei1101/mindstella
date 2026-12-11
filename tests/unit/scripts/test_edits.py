@@ -10,6 +10,7 @@ import pytest
 import yaml
 
 import edits
+import payload_helpers
 from errors import (
     EditConflictError,
     EditInvalidError,
@@ -141,8 +142,9 @@ def test_list_edits(
     # 実行
     listed = edits.list_edits(root)
     # 検証
-    assert [item["id"] for item in listed["items"]] == ["E-1", "E-2"]
-    assert all("base" not in item for item in listed["items"])
+    items = payload_helpers.rows(listed["items"])
+    assert [item["id"] for item in items] == ["E-1", "E-2"]
+    assert all("base" not in item for item in items)
     assert listed["count"] == 2
 
 

@@ -32,10 +32,13 @@ from store import (
     dump_yaml,
     find_item,
     format_path,
+    is_dict,
+    is_list,
     load_yaml_text,
     now_utc,
     read_kind_items,
     remove_files,
+    schema_errors,
     write_failed,
     write_temp,
 )
@@ -171,7 +174,7 @@ def load_threads(root: Path) -> list[Thread]:
 
     schema = json.loads((SCHEMA_DIR / THREADS_SCHEMA).read_text(encoding="utf-8"))
     errors = sorted(
-        Draft202012Validator(schema).iter_errors(value),
+        schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
     # スキーマに合わない: 合わない箇所ごとの行を持って送信する
@@ -182,7 +185,9 @@ def load_threads(root: Path) -> list[Thread]:
                 for error in errors
             ]
         )
-    return [_thread_of(item) for item in value["items"]]
+    # スキーマの検証を通った値は items にスレッドの辞書の並びを持つ
+    items = value.get("items") if is_dict(value) else None
+    return [_thread_of(item) for item in items if is_dict(item)] if is_list(items) else []
 
 
 def raw_thread_targets(root: Path) -> list[tuple[str, str, bool]]:
@@ -193,26 +198,26 @@ def raw_thread_targets(root: Path) -> list[tuple[str, str, bool]]:
     except (OSError, yaml.YAMLError):
         # 読み込めない: 取得できるものが無い
         return []
-    items = value.get("items") if isinstance(value, dict) else None
+    items = value.get("items") if is_dict(value) else None
     # スレッドの並びでない: 取得できるものが無い
-    if not isinstance(items, list):
+    if not is_list(items):
         return []
     targets: list[tuple[str, str, bool]] = []
     for item in items:
+        if not is_dict(item):
+            continue
+        thread_id = item.get("id")
+        target = item.get("target")
         # ID と向けた項目が文字列のスレッドだけを取得する
-        if not (
-            isinstance(item, dict)
-            and isinstance(item.get("id"), str)
-            and isinstance(item.get("target"), str)
-        ):
+        if not (isinstance(thread_id, str) and isinstance(target, str)):
             continue
         posts = item.get("posts")
         # 取り込んでいない利用者の書き込みを 1 件でも持つ
-        waiting = isinstance(posts, list) and any(
-            isinstance(post, dict) and post.get("author") == "user" and post.get("taken") is None
+        waiting = is_list(posts) and any(
+            is_dict(post) and post.get("author") == "user" and post.get("taken") is None
             for post in posts
         )
-        targets.append((item["id"], item["target"], waiting))
+        targets.append((thread_id, target, waiting))
     return targets
 
 
@@ -285,7 +290,7 @@ def view_thread(
     """スレッド 1 件を読み込む構造にし、返却した書き込みのうち未読の ID を添える。ワークスペース全体は読み込まない。"""
     thread = _find_thread(load_threads(root), thread_id)
     shown = [post for post in thread.posts if not (unread_only and post.read)]
-    view = {
+    view: dict[str, object] = {
         "id": thread.id,
         "status": thread.status,
         "tags": thread.tags,
@@ -569,7 +574,8 @@ def append_user_posts(
             thread_id = thread.id
             post = _user_post(f"{thread_id}-{len(thread.posts) + 1}", item, sent)
             by_id[thread_id] = replace(thread, posts=[*thread.posts, post])
-        sent_already[item.comment] = (thread_id, post.id)
+        if item.comment is not None:
+            sent_already[item.comment] = (thread_id, post.id)
         result.append(SentPost(comment=item.comment, thread=thread_id, post=post.id))
     # 追加したものがある: 1 回で置き換える
     if added:
@@ -757,15 +763,18 @@ def _check_text(argument: str, value: object, max_chars: int) -> str:
 
 def _check_tags(tags: object) -> list[str]:
     """タグが文字列の並びで、重なりと空の文字列を持たないかを確認する。"""
-    if not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+    if not is_list(tags):
+        raise ArgumentError("tags", "文字列の並びを渡してください")
+    names = [tag for tag in tags if isinstance(tag, str)]
+    if len(names) != len(tags):
         raise ArgumentError("tags", "文字列の並びを渡してください")
     # 空の文字列
-    if any(not tag.strip() for tag in tags):
+    if any(not name.strip() for name in names):
         raise ArgumentError("tags", "空のタグがあります")
     # 重なり
-    if len(set(tags)) != len(tags):
+    if len(set(names)) != len(names):
         raise ArgumentError("tags", "同じタグが重なっています")
-    return list(tags)
+    return names
 
 
 def _check_reason(reason: Any) -> str | None:
@@ -839,8 +848,7 @@ def _title_in(root: Path, item_id: str | None) -> str | None:
         return None
     for item in read_kind_items(root, kind):
         if item.get("id") == item_id:
-            title = item.get("title")
-            return title if isinstance(title, str) else None
+            return item.get("title")
     # 向けた項目が消えている: タイトルは持たない
     return None
 

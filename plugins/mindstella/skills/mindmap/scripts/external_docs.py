@@ -33,6 +33,7 @@ from project_index import DocMissingError, ProjectIndexError
 from store import (
     Change,
     Problem,
+    as_item,
     find_item,
     load_workspace,
     read_kind_items,
@@ -188,7 +189,7 @@ class ExternalWatcher:
         branches = {
             (ref.source, ref.ref)
             for item in read_kind_items(root, "doc")
-            if (ref := ExternalRef.of(item)) is not None
+            if (ref := ExternalRef.of(as_item(item, "doc"))) is not None
         }
         # 外部の資料が無い: 依頼しない
         if not branches:
@@ -442,7 +443,9 @@ def register_external_doc(
     with lock():
         workspace = load_workspace(root)
         items = workspace.items["doc"]
-        registered = next((item for item in items if ExternalRef.of(item) == external), None)
+        registered = next(
+            (item for item in items if ExternalRef.of(as_item(item, "doc")) == external), None
+        )
         if registered is not None:
             # 登録済み: 書き込まない
             item_id = str(registered["id"])
@@ -456,7 +459,7 @@ def register_external_doc(
                 "status": _REGISTERED_STATUS,
                 "external": {"source": source, "ref": ref, "path": path},
             }
-            save_change(workspace, Change(kind="doc", items=[*items, row]))
+            save_change(workspace, Change(kind="doc", items=[*items, as_item(row)]))
             created = True
     return {
         "id": item_id,

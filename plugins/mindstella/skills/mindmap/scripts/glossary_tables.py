@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 from record_types import DocItem, TermItem
@@ -324,13 +324,13 @@ def _tags(spec: dict[str, Any]) -> tuple[str, ...]:
     return tuple(value for value in values if isinstance(value, str) and value)
 
 
-def _id_number(doc: dict[str, Any]) -> int:
+def _id_number(doc: Mapping[str, object]) -> int:
     """`A-12` の構造の ID の番号を返却する（読めなければ 0）。"""
     match = re.match(r"^[A-Z]+-(\d+)$", str(doc.get("id")))
     return int(match.group(1)) if match else 0
 
 
-def _title(item: dict[str, Any]) -> str:
+def _title(item: Mapping[str, object]) -> str:
     """用語の名前を前後の空白を除いて返却する。"""
     return str(item.get("title", "")).strip()
 

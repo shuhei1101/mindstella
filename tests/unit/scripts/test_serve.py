@@ -27,6 +27,7 @@ import change_detection
 import errors
 import external_docs
 import serve
+import store
 import state
 from claude_input import InputTargets
 from external_docs import ExternalRef, ExternalResult
@@ -169,7 +170,7 @@ def _context(root: Path, settings: dict[str, Any] | None = None) -> serve.ServeC
         root=root,
         port=PORT,
         write_lock=threading.Lock(),
-        settings=serve.SettingsHolder({} if settings is None else settings),
+        settings=serve.SettingsHolder(store.as_settings({} if settings is None else settings)),
     )
 
 
@@ -1125,7 +1126,7 @@ def test_records_response_when_settings_changed(
         {**valid_settings, "display": {"visible_kinds": ["tasks"]}},
     )
     first = serve.records_response(context)
-    held_after_first = context.settings.current()["display"]["visible_kinds"]
+    held_after_first = context.settings.current().get("display", {}).get("visible_kinds")
     write_yaml(
         root / RECORD_DIR / "config.yaml",
         {**valid_settings, "display": {"visible_kinds": ["rainbow"]}},
@@ -2318,7 +2319,7 @@ def test_reload_response(
     assert response.status == expected_status
     assert payload.get("settings", {}).get("display", {}).get("visible_kinds") == expected_kinds
     assert expected_detail in payload.get("detail", "")
-    assert context.settings.current()["display"]["visible_kinds"] == expected_held
+    assert context.settings.current().get("display", {}).get("visible_kinds") == expected_held
     assert context.settings.revision() == expected_revision
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
 

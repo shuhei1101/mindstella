@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -27,9 +27,13 @@ from store import (
     Problem,
     Workspace,
     as_ids,
+    as_item,
     find_item,
+    is_dict,
+    is_list,
     read_body,
     related_ids,
+    unchecked_items,
     validate_workspace,
 )
 from threads import THREADS_FILE, awaiting_posts, load_threads, raw_thread_targets
@@ -126,7 +130,7 @@ def _check_duplicate_ids(workspace: Workspace) -> list[Problem]:
     problems: list[Problem] = []
     seen: set[str] = set()
     for kind, spec in KINDS.items():
-        for index, item in enumerate(workspace.items[kind]):
+        for index, item in enumerate(unchecked_items(workspace.items[kind])):
             item_id = item.get("id")
             if not isinstance(item_id, str):
                 continue
@@ -150,24 +154,29 @@ def _check_refs(workspace: Workspace) -> list[Problem]:
     existing = {kind: {item.get("id") for item in workspace.items[kind]} for kind in KINDS}
     problems: list[Problem] = []
     for kind, spec in KINDS.items():
-        for item in workspace.items[kind]:
+        for item in unchecked_items(workspace.items[kind]):
+            raw_id = item.get("id")
+            item_id = raw_id if isinstance(raw_id, str) else None
             related = item.get("related")
             # 関連は要素ごとに、種類の組で指してよい種類を引く
-            for index, entry in enumerate(related if isinstance(related, list) else []):
-                if not isinstance(entry, dict) or not isinstance(entry.get("to"), str):
+            for index, entry in enumerate(related if is_list(related) else []):
+                if not is_dict(entry):
+                    continue
+                to = entry.get("to")
+                if not isinstance(to, str):
                     continue
                 allowed = REF_RULES.get((kind, f"{_RELATED_PREFIX}{entry.get('type')}"))
                 # その種類が持てない関連の種類
                 if allowed is None:
                     detail: str | None = f"使えない関連の種類: {entry.get('type')}"
                 else:
-                    detail = _ref_error(entry["to"], allowed, existing)
+                    detail = _ref_error(to, allowed, existing)
                 if detail is not None:
                     problems.append(
                         Problem(
                             kind="broken_ref",
                             file=spec.file,
-                            id=item.get("id"),
+                            id=item_id,
                             key=f"related[{index}].to",
                             detail=detail,
                         )
@@ -183,7 +192,7 @@ def _check_refs(workspace: Workspace) -> list[Problem]:
                         Problem(
                             kind="broken_ref",
                             file=spec.file,
-                            id=item.get("id"),
+                            id=item_id,
                             key="sources",
                             detail=detail,
                         )
@@ -235,7 +244,7 @@ def _check_bodies(workspace: Workspace) -> list[Problem]:
 
 def _check_glossary_tables(workspace: Workspace) -> list[Problem]:
     """資料の用語集の表のうち、変更の検知が用語を登録しない表・行を取得する。"""
-    docs = workspace.items["doc"]
+    docs = [as_item(item, "doc") for item in workspace.items["doc"]]
     bodies: dict[str, str] = {}
     for item in docs:
         body = item.get("body")
@@ -249,7 +258,7 @@ def _check_glossary_tables(workspace: Workspace) -> list[Problem]:
     ]
 
 
-def _refs_of(item: dict[str, Any], key: str) -> list[str]:
+def _refs_of(item: Mapping[str, object], key: str) -> list[str]:
     """`related.{種類}` はその種類の関連の相手、それ以外はそのキーの ID の並びを返却する。"""
     if key.startswith(_RELATED_PREFIX):
         return related_ids(item, key.removeprefix(_RELATED_PREFIX))
@@ -501,7 +510,7 @@ def _stale_histories(workspace: Workspace) -> list[Problem]:
                 continue
             for position, entry in enumerate(history):
                 # 本文を変えていない回は、本文を戻さない
-                if not isinstance(entry, dict) or "body_diff" not in entry:
+                if "body_diff" not in entry:
                     continue
                 restored = apply_body_diff(text, entry["body_diff"])
                 # 差分が本文に該当しない: この回より前の本文を出せない
@@ -510,7 +519,7 @@ def _stale_histories(workspace: Workspace) -> list[Problem]:
                         Problem(
                             kind="stale_history",
                             file=spec.file,
-                            id=item.get("id") if isinstance(item.get("id"), str) else None,
+                            id=item.get("id"),
                             key=f"history[{position}].body_diff",
                             detail=f"本文に当たりません。この回より前の本文の差分を出せません: {name}",
                         )

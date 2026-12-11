@@ -13,7 +13,7 @@ import subprocess
 import threading
 import time
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -58,7 +58,11 @@ from project_index import DEFAULT_PORT, ProjectIndexError, list_terms, write_doc
 from state import read_session, workspace_dir
 from store import (
     CHANGES_FILE,
+    as_item,
+    as_settings,
     dump_yaml,
+    is_dict,
+    is_list,
     load_yaml_text,
     now_utc,
     remove_files,
@@ -66,7 +70,7 @@ from store import (
     write_failed,
     write_temp,
 )
-from record_types import Item
+from record_types import Item, Settings
 
 logger = logging.getLogger(__name__)
 
@@ -245,14 +249,15 @@ class ChangeDetector:
         """資料の本文の用語集の表と用語集を照合し、変わる用語を project-index の write_docs で 1 回にまとめて書き込む。"""
         generation = self._glossary_generation
         files = self._snapshot.files
-        loaded = yaml.safe_load(files.get("docs.yaml") or "") or {}
-        docs = loaded.get("items") or [] if isinstance(loaded, dict) else []
+        loaded: object = yaml.safe_load(files.get("docs.yaml") or "")
+        rows = loaded.get("items") if is_dict(loaded) else None
+        docs = [as_item(doc, "doc") for doc in rows if is_dict(doc)] if is_list(rows) else []
         bodies = {
             body: files[workspace_path(body)]
-            for body in (doc.get("body") for doc in docs if isinstance(doc, dict))
+            for body in (doc.get("body") for doc in docs)
             if isinstance(body, str) and workspace_path(body) in files
         }
-        sources = collect_glossary_tables([doc for doc in docs if isinstance(doc, dict)], bodies)
+        sources = collect_glossary_tables(docs, bodies)
         # 用語集の表も表から登録した用語も無い: 照合で変わるものが無いので project-index を呼ばない
         if not sources.tables and not sources.blocked and not _has_bound_terms(files.get("terms.yaml")):
             self._finish_glossary(generation)
@@ -516,9 +521,9 @@ def take_snapshot(
 
 def diff_snapshots(before: Snapshot, after: Snapshot) -> ItemDiff:
     """前回と今の中身の種類ごとの items を id で突き合わせ、追加・変更・削除を返却する。"""
-    added: list[tuple[Kind, dict[str, Any]]] = []
-    changed: list[tuple[Kind, dict[str, Any], dict[str, Any], str | None, str | None]] = []
-    removed: list[tuple[Kind, dict[str, Any]]] = []
+    added: list[tuple[Kind, Item]] = []
+    changed: list[tuple[Kind, Item, Item, str | None, str | None]] = []
+    removed: list[tuple[Kind, Item]] = []
     for kind, spec in KINDS.items():
         before_items = _first_by_id(before.files.get(spec.file))
         after_items = _first_by_id(after.files.get(spec.file))
@@ -565,7 +570,7 @@ def classify_writer(
 
 
 def session_alive(
-    session: dict[str, object],
+    session: Mapping[str, object],
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> bool:
     """`session.json` のペインが tmux で引け、プロセスの起動時刻が記録と同じかを返却する。"""
@@ -740,16 +745,19 @@ def _items_of(text: str | None) -> list[Any] | None:
     return items if isinstance(items, list) else None
 
 
-def _first_by_id(text: str | None) -> dict[str, dict[str, Any]]:
+def _first_by_id(text: str | None) -> dict[str, Item]:
     """種類の YAML の項目を、同じ ID は最初の 1 件だけで ID → 項目にする。"""
-    found: dict[str, dict[str, Any]] = {}
+    found: dict[str, Item] = {}
     for item in _items_of(text) or []:
-        if isinstance(item, dict) and isinstance(item.get("id"), str):
-            found.setdefault(item["id"], item)
+        if not is_dict(item):
+            continue
+        item_id = item.get("id")
+        if isinstance(item_id, str):
+            found.setdefault(item_id, as_item(item))
     return found
 
 
-def _body_text(snapshot: Snapshot, item: dict[str, Any]) -> str | None:
+def _body_text(snapshot: Snapshot, item: Item) -> str | None:
     """項目の body が指す本文の中身を返却する（body を持たないか本文が無ければ None）。"""
     name = item.get("body")
     # 前回の中身は本文を直下からのパスの名前で持つ
@@ -775,14 +783,14 @@ def _git_output(
     return result.stdout.strip() or None
 
 
-def _read_settings(root: Path) -> dict[str, Any]:
+def _read_settings(root: Path) -> Settings:
     """`config.yaml` を読み込む（読み込めなければ空）。"""
     path = records_root(root) / SETTINGS_FILE
     try:
         value = load_yaml_text(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError):
         return {}
-    return value if isinstance(value, dict) else {}
+    return as_settings(value)
 
 
 def _with_writer(changes: Changes, writer: Literal["ai", "external"]) -> Changes:

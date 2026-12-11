@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import sys
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -55,6 +56,7 @@ from store import (
     now_utc,
     remove_files,
     save_batch,
+    schema_errors,
     BatchChange,
     write_failed,
     write_temp,
@@ -265,7 +267,7 @@ def list_review(workspace: Workspace) -> dict[str, object]:
 
 def add_comment(
     root: Path,
-    data: dict[str, object],
+    data: Mapping[str, object],
     now: NowFn = now_utc,
     *,
     external_body: ExternalBodyFn | None = None,
@@ -440,7 +442,7 @@ def save_draft(root: Path, data: dict[str, object], now: NowFn = now_utc) -> Non
 
 def send_comments(
     root: Path,
-    data: dict[str, object],
+    data: Mapping[str, object],
     now: NowFn = now_utc,
     *,
     external_body: ExternalBodyFn | None = None,
@@ -550,7 +552,7 @@ def send_comments(
 
 def send_now(
     root: Path,
-    data: dict[str, object],
+    data: Mapping[str, object],
     now: NowFn = now_utc,
     *,
     external_body: ExternalBodyFn | None = None,
@@ -594,7 +596,7 @@ def send_now(
     return sent, posts[0]
 
 
-def _parse_comment_input(data: dict[str, object]) -> CommentInput:
+def _parse_comment_input(data: Mapping[str, object]) -> CommentInput:
     """溜める要求の `target`・`loc`・`thread`・`body`・`id`・`created`・`choice` の構造を確認する。"""
     has_choice = data.get("choice") is not None
     # 案の選択は本文を受けない
@@ -643,7 +645,7 @@ def _parse_choice(value: Any) -> str:
     return key
 
 
-def _parse_destination(data: dict[str, Any]) -> tuple[str | None, Location | None, str | None]:
+def _parse_destination(data: Mapping[str, object]) -> tuple[str | None, Location | None, str | None]:
     """要求の向けた先（`target` と `loc` の組か、`thread`）の構造を確認する。"""
     target = data.get("target")
     # 向ける項目が文字列でない
@@ -893,7 +895,7 @@ def read_validated(path: Path, schema_name: str) -> Any | None:
         ) from error
     schema = json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))
     errors = sorted(
-        Draft202012Validator(schema).iter_errors(value),
+        schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
     # スキーマに合わない: 合わない箇所ごとの行を持って送信する

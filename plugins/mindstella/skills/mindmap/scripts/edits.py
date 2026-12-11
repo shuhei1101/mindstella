@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -55,8 +56,11 @@ from store import (
     BatchChange,
     NowFn,
     Workspace,
+    as_item,
     dump_yaml,
     find_item,
+    is_dict,
+    is_list,
     kind_required_keys,
     load_key_validator,
     load_workspace,
@@ -65,10 +69,12 @@ from store import (
     remove_files,
     require_workspace,
     save_batch,
+    schema_errors,
     validate_workspace,
     write_failed,
     write_temp,
 )
+from record_types import EditRecord, EditsFileRecord
 from tag_text import duplicate_tag_indexes
 
 # `SCHEMA_DIR` の下の保存待ちの編集のスキーマのファイル名
@@ -244,7 +250,7 @@ def list_edits(root: Path) -> dict[str, object]:
     }
 
 
-def add_edit(root: Path, data: dict[str, object], now: NowFn = now_utc) -> tuple[dict[str, object], bool]:
+def add_edit(root: Path, data: Mapping[str, object], now: NowFn = now_utc) -> tuple[dict[str, object], bool]:
     """1 件の編集を確認し、新規に溜めるか同じ編集を書き換えるか除外して、`edits.yaml` を書き込む。"""
     op, target, key, value = _parse_edit_input(data)
     workspace = load_workspace(root)
@@ -269,6 +275,9 @@ def add_edit(root: Path, data: dict[str, object], now: NowFn = now_utc) -> tuple
         target = f"{NEW_ID_PREFIX}-{new_seq}"
     if op == "setting":
         target = SETTINGS_TARGET
+    # 項目の追加・設定のほかは、引数の確認が項目の ID を必須にしている
+    if target is None:
+        raise EditInvalidError(f"target: {op} には項目の ID を渡してください")
     draft = PendingEdit(
         id="", target=target, op=op, key=key, value=value, before=None, base=None, created=""
     )
@@ -350,7 +359,12 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, Any]:
     blocked = _find_blocked(workspace, live)
     # ローカルルールの編集は項目へ適用せず、CLAUDE.md に書き込む本文として記録する
     local_rule = next(
-        (edit.value for edit in live if edit.target == LOCAL_RULE_TARGET), None
+        (
+            edit.value
+            for edit in live
+            if edit.target == LOCAL_RULE_TARGET and isinstance(edit.value, str)
+        ),
+        None,
     )
     live = [edit for edit in live if edit.target != LOCAL_RULE_TARGET]
     # まだまとめていない AI か外部の変更は、先にその書き込んだ元のまとまりにする（ローカルルールだけならまとめない）
@@ -423,7 +437,7 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, Any]:
 
 
 def _parse_edit_input(
-    data: dict[str, object],
+    data: Mapping[str, object],
 ) -> tuple[_EditOp, str | None, str | None, object]:
     """本文から `op`・`target`・`key`・`value` を取り出し、`op` ごとに要るキーを確認する。"""
     op = data.get("op")
@@ -445,11 +459,11 @@ def _parse_edit_input(
     ):
         raise EditInvalidError(f"value: {op} には value を渡してください")
     value = data.get("value")
-    if op in ("option-add", "option-edit", "item-add") and not isinstance(value, dict):
-        raise EditInvalidError("value: オブジェクトを渡してください")
-    if op in ("option-add", "option-edit"):
+    if op in ("option-add", "option-edit", "item-add"):
+        if not is_dict(value):
+            raise EditInvalidError("value: オブジェクトを渡してください")
         unknown = [name for name in value if name not in OPTION_KEYS]
-        if unknown:
+        if op != "item-add" and unknown:
             raise EditInvalidError(f"value: 渡せないキーです: {'、'.join(unknown)}")
     if op == "adopt" and value is not None and not isinstance(value, str):
         raise EditInvalidError("value: 採用する案の記号か null を渡してください")
@@ -505,9 +519,10 @@ def _check_target(
     return ref.kind
 
 
-def _option_symbols(item: dict[str, Any], pending: list[PendingEdit], target: str) -> set[str]:
+def _option_symbols(item: Mapping[str, object], pending: list[PendingEdit], target: str) -> set[str]:
     """項目の案の記号と、溜めた案の追加の記号を集める。"""
-    symbols = {str(option.get("key")) for option in item.get("options") or []}
+    options = item.get("options")
+    symbols = {str(option.get("key")) for option in (options if is_list(options) else []) if is_dict(option)}
     symbols.update(
         str(edit.key) for edit in pending if edit.op == "option-add" and edit.target == target
     )
@@ -518,9 +533,12 @@ def _check_values(kind: Kind | None, op: _EditOp, key: str | None, value: Any) -
     """`set`・`item-add` の値を、その種類のスキーマのキーの型で確認する。"""
     if kind is None or (key is None and op == "set"):
         raise EditInvalidError("key: 項目の種類とキーを渡してください")
-    if op == "set":
-        values = {key: value}
+    if op == "set" and key is not None:
+        values: dict[str, object] = {key: value}
     else:
+        # 項目の追加の値は、引数の確認がオブジェクトであることを確かめている
+        if not is_dict(value):
+            raise EditInvalidError("value: オブジェクトを渡してください")
         values = value
         title = values.get("title")
         if not isinstance(title, str) or not title.strip():
@@ -542,10 +560,10 @@ def _check_values(kind: Kind | None, op: _EditOp, key: str | None, value: Any) -
             if name in kind_required_keys(kind):
                 raise EditInvalidError(f"{name}: 消せないキーです")
             continue
-        found = sorted(validator.iter_errors(entry), key=lambda error: error.message)
+        found = sorted(schema_errors(validator, entry), key=lambda error: error.message)
         if found:
             raise EditInvalidError(f"{name}: {found[0].message}")
-        if name == "title" and not entry.strip():
+        if name == "title" and isinstance(entry, str) and not entry.strip():
             raise EditInvalidError("title: タイトルを書いてください")
         if name == _OPTIONS_KEY:
             _check_option_symbols(entry)
@@ -553,22 +571,25 @@ def _check_values(kind: Kind | None, op: _EditOp, key: str | None, value: Any) -
             _check_tag_names(entry)
 
 
-def _check_option_symbols(options: list[dict[str, Any]]) -> None:
-    """追加する項目の案の記号が重ならないかを確認する。"""
+def _check_option_symbols(options: object) -> None:
+    """追加する項目の案の記号が重ならないかを確認する（案の並びはスキーマの検証を通った値）。"""
     seen: set[str] = set()
-    for option in options:
-        symbol = str(option.get("key"))
+    for option in options if is_list(options) else []:
+        symbol = str(option.get("key")) if is_dict(option) else ""
         # 前の案と同じ記号なら、保存で案が区別できないため断る
         if symbol in seen:
             raise EditInvalidError(f"options: 案の記号 {symbol} が重なっています")
         seen.add(symbol)
 
 
-def _check_tag_names(tags: list[dict[str, Any]]) -> None:
-    """タグの並びに、表記をそろえて同じ名前のタグが重ならないかを確認する。"""
-    duplicated = duplicate_tag_indexes(tags)
+def _check_tag_names(tags: object) -> None:
+    """タグの並びに、表記をそろえて同じ名前のタグが重ならないかを確認する（タグの並びはスキーマの検証を通った値）。"""
+    entries = tags if is_list(tags) else []
+    duplicated = duplicate_tag_indexes(entries)
     if duplicated:
-        raise EditInvalidError(f"tags: 同じタグが既にあります（{tags[duplicated[0]]['name']}）")
+        tag = entries[duplicated[0]]
+        name = tag.get("name") if is_dict(tag) else tag
+        raise EditInvalidError(f"tags: 同じタグが既にあります（{name}）")
 
 
 def _check_local_rule(op: _EditOp, key: str | None, value: Any) -> None:
@@ -713,7 +734,7 @@ def _apply_edits(
     )
     mapping = _predict_ids(staged, adds)
     for edit in adds:
-        item = _resolve_temp_refs(_body_input(dict(edit.value)), mapping)
+        item = _resolve_temp_refs(_body_input(dict(edit.value) if is_dict(edit.value) else {}), mapping)
         try:
             staged, _ = stage_add(
                 staged,
@@ -782,13 +803,14 @@ def _apply_item_edits(
         try:
             if edit.op == "set":
                 if edit.key == _BODY_KEY:
-                    body = edit.value
+                    # 本文の値は、溜めるときの確認が文字列であることを確かめている
+                    body = edit.value if isinstance(edit.value, str) else body
                 elif edit.value is None:
                     working.pop(str(edit.key), None)
                 else:
                     working[str(edit.key)] = edit.value
             elif edit.op == "adopt":
-                working = _adopt(working, edit.value)
+                working = _adopt(working, edit.value if isinstance(edit.value, str) else None)
             else:
                 action = {"option-add": "add", "option-edit": "update", "option-remove": "remove"}[
                     edit.op
@@ -796,7 +818,8 @@ def _apply_item_edits(
                 option = None if edit.op == "option-remove" else edit.value
                 working["options"] = apply_option_edit(working, action, str(edit.key), option)  # type: ignore[arg-type]
                 # 利用者が選んだ案を削除した: 利用者の選択も削除する
-                chosen = (working.get(USER_CHOICE_KEY) or {}).get("key")
+                user_choice = working.get(USER_CHOICE_KEY)
+                chosen = user_choice.get("key") if is_dict(user_choice) else None
                 if edit.op == "option-remove" and chosen == edit.key:
                     working.pop(USER_CHOICE_KEY)
         except MindmapError as error:
@@ -822,8 +845,8 @@ def _apply_item_edits(
 def _adopt(item: dict[str, Any], key: str | None) -> dict[str, Any]:
     """採用する案を切り替える。`None` は採用を除外し、決定済みなら未決定に戻す。"""
     if key is not None:
-        switched, _ = switch_adopted(item, key)
-        return switched
+        switched, _ = switch_adopted(as_item(item, "decision"), key)
+        return dict(switched)
     options = [
         {name: entry for name, entry in option.items() if name != "adopted"}
         for option in item.get("options") or []
@@ -888,7 +911,7 @@ def _missing_refs(
         if edit.op == "set" and edit.key in REF_KEYS:
             values = {str(edit.key): edit.value}
         elif edit.op == "item-add":
-            values = _resolve_temp_refs(dict(edit.value), mapping)
+            values = _resolve_temp_refs(dict(edit.value) if is_dict(edit.value) else {}, mapping)
         else:
             continue
         for name, entry in values.items():
@@ -1024,11 +1047,11 @@ def _number_of(identifier: str) -> int:
     return int(identifier.rsplit("-", 1)[1])
 
 
-def _edit_dict(edit_file: EditFile) -> dict[str, Any]:
+def _edit_dict(edit_file: EditFile) -> EditsFileRecord:
     """保存待ちの編集のファイルを YAML に書き込む辞書にする。"""
-    items: list[dict[str, Any]] = []
+    items: list[EditRecord] = []
     for edit in edit_file.items:
-        entry = {
+        entry: EditRecord = {
             "id": edit.id,
             "target": edit.target,
             "op": edit.op,

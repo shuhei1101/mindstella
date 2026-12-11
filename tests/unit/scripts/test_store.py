@@ -19,6 +19,8 @@ import yaml
 from jsonschema import Draft202012Validator
 
 import migrator
+import payload_helpers
+from record_types import EditsFileRecord, ThreadRecord
 import store
 import errors
 from errors import (
@@ -39,7 +41,7 @@ from fixture_types import (
     WriteEdits,
     WriteThreads,
 )
-from workspace_fixtures import RECORD_DIR, write_yaml
+from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
 
 # 壊れた YAML（閉じていないフローの配列）
 BROKEN_YAML = "items: [unclosed"
@@ -654,7 +656,7 @@ def test_save_batch_when_other_kind_unchanged(
         return real_file_problems(file_name, value)
 
     monkeypatch.setattr(store, "_file_problems", _recording)
-    change = store.BatchChange(items={"task": [make_item("T-1")]})
+    change = store.BatchChange(items={"task": [store.as_item(make_item("T-1"))]})
     # 実行
     store.save_batch(workspace, change)
     reloaded = store.load_workspace(root)
@@ -672,10 +674,10 @@ def test_save_batch_when_previous_batch_rejected(
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
     store.validate_workspace(workspace, unchanged=list(workspace.raw))
-    rejected = store.BatchChange(items={"decision": [make_item("D-1", status="完了")]})
+    rejected = store.BatchChange(items={"decision": [store.as_item(make_item("D-1", status="完了"))]})
     with pytest.raises(SchemaMismatchError, match="スキーマに合いません"):
         store.save_batch(workspace, rejected)
-    change = store.BatchChange(items={"task": [make_item("T-1")]})
+    change = store.BatchChange(items={"task": [store.as_item(make_item("T-1"))]})
     # 実行
     store.save_batch(store.load_workspace(root), change)
     # 検証
@@ -874,10 +876,29 @@ def test_save_batch_with_settings_and_edits(
     write_edits(root, make_edit("E-1"))
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
-    new_settings = {**valid_settings, "summary": "画面の編集"}
-    new_threads = [make_thread("TH-1", tags=["お知らせ"])]
-    new_edits = {"seq": 1, "new_seq": 0, "items": []}
-    task = make_item("T-1")
+    new_settings = store.as_settings({**valid_settings, "summary": "画面の編集"})
+    new_threads: list[ThreadRecord] = [
+        {
+            "id": "TH-1",
+            "status": "open",
+            "tags": ["お知らせ"],
+            "summary": None,
+            "posts": [
+                {
+                    "id": "TH-1-1",
+                    "author": "user",
+                    "body": "TH-1-1の本文",
+                    "created": DEFAULT_TIMESTAMP,
+                    "read": False,
+                    "seen": True,
+                    "taken": None,
+                }
+            ],
+            "events": [],
+        }
+    ]
+    new_edits: EditsFileRecord = {"seq": 1, "new_seq": 0, "items": []}
+    task = store.as_item(make_item("T-1"))
     change = store.BatchChange(
         items={"task": [task]}, settings=new_settings, threads=new_threads, edits=new_edits
     )
@@ -901,7 +922,7 @@ def test_create_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Non
     # 準備
     root = tmp_path / "ws"
     # 実行
-    files = store.create_workspace(root, valid_settings, version="v0.3.0", applied=2)
+    files = store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=2)
     # 検証
     assert len(files) == 13
     assert set(files) == {
@@ -963,7 +984,7 @@ def test_create_workspace_when_exists(
     entries_before = sorted(path.name for path in root.iterdir())
     # 実行・検証
     with pytest.raises(WorkspaceExistsError, match=re.escape(str(root))) as exc_info:
-        store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+        store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     assert snapshot_tree(root) == before
     assert sorted(path.name for path in root.iterdir()) == entries_before
     # 直下の前のバージョンの設定ファイルには、移し替えの案内を続ける
@@ -992,7 +1013,7 @@ def test_create_workspace_when_root_folder_exists(
     before = snapshot_tree(root)
     # 実行・検証
     with pytest.raises(errors.RootFolderExistsError, match=rf"{folder}/"):
-        store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+        store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     assert snapshot_tree(root) == before
     assert not (root / RECORD_DIR).exists()
     assert not (root / "README.md").exists()
@@ -1007,7 +1028,7 @@ def test_create_workspace_when_settings_invalid(
     del valid_settings["summary"]
     # 実行・検証
     with pytest.raises(SchemaMismatchError) as exc_info:
-        store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+        store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     assert "config.yaml" in str(exc_info.value.lines)
     assert "summary" in str(exc_info.value.lines)
     assert not root.exists()
@@ -1023,7 +1044,7 @@ def test_create_workspace_when_write_fails(
     failing_write_text("logs.yaml")
     # 実行・検証
     with pytest.raises(WriteFailedError):
-        store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+        store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     assert not root.exists()
 
 
@@ -1035,7 +1056,7 @@ def test_create_workspace_when_user_readme_exists(
     (tmp_path / "README.md").write_text("# 家計簿アプリの話し合い\n", encoding="utf-8")
     before = (tmp_path / "README.md").read_bytes()
     # 実行
-    files = store.create_workspace(tmp_path, valid_settings, version="v0.3.0", applied=0)
+    files = store.create_workspace(tmp_path, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     # 検証
     assert "README.md" not in files
     assert (tmp_path / RECORD_DIR / "config.yaml").is_file()
@@ -1050,7 +1071,7 @@ def test_create_workspace_when_readme_write_fails(
     (tmp_path / "README.md").mkdir()
     # 実行・検証
     with pytest.raises(WriteFailedError):
-        store.create_workspace(tmp_path, valid_settings, version="v0.3.0", applied=0)
+        store.create_workspace(tmp_path, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     assert not (tmp_path / RECORD_DIR).exists()
     assert (tmp_path / "README.md").is_dir()
 
@@ -1143,7 +1164,7 @@ def test_save_change_when_file_shape_broken(
     )
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
-    change = store.Change(kind="decision", items=[make_item("D-1")])
+    change = store.Change(kind="decision", items=[store.as_item(make_item("D-1"))])
     # 実行・検証
     with pytest.raises(SchemaMismatchError) as exc_info:
         store.save_change(workspace, change)
@@ -1159,7 +1180,7 @@ def test_save_change_when_item_value_fixed(
     # 準備
     root = make_workspace(make_item("D-1", status="完了"))
     workspace = store.load_workspace(root)
-    change = store.Change(kind="decision", items=[make_item("D-1", status="未決定")])
+    change = store.Change(kind="decision", items=[store.as_item(make_item("D-1", status="未決定"))])
     # 実行
     store.save_change(workspace, change)
     # 検証
@@ -1343,7 +1364,7 @@ def test_check_settings(make_workspace: MakeWorkspace, valid_settings: dict[str,
     # 実行
     settings, problems = store.check_settings(root)
     # 検証
-    assert settings["display"]["visible_kinds"] == ["decisions"]
+    assert settings.get("display", {}).get("visible_kinds") == ["decisions"]
     assert problems == []
 
 
@@ -1439,7 +1460,7 @@ def test_check_decision_rules(items: list[dict[str, Any]]) -> None:
 def test_check_decision_rules_when_mismatch() -> None:
     """合わない決定を 1 件ずつ取得する（正常系）。"""
     # 準備
-    decisions = {
+    decisions: dict[str, object] = {
         "items": [
             {"id": "D-1", "status": "未決定", "options": []},
             {
@@ -1546,8 +1567,12 @@ def test_build_mismatch_error_when_decision_state(
 def test_written_ids(make_item: MakeItem) -> None:
     """追加した項目と修正した項目だけを返却する（正常系）。"""
     # 準備
-    before = [make_item("D-1"), make_item("D-2")]
-    after = [make_item("D-1"), make_item("D-2", status="保留"), make_item("D-3")]
+    before = [store.as_item(make_item("D-1")), store.as_item(make_item("D-2"))]
+    after = [
+        store.as_item(make_item("D-1")),
+        store.as_item(make_item("D-2", status="保留")),
+        store.as_item(make_item("D-3")),
+    ]
     # 実行
     written = store._written_ids(before, after)
     # 検証
@@ -1648,7 +1673,8 @@ def test_save_change_when_decision_state(
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.Change(
-        kind="decision", items=[make_item("D-1", **changed_d1), make_item("D-2", **kept_d2)]
+        kind="decision",
+        items=[store.as_item(make_item("D-1", **changed_d1)), store.as_item(make_item("D-2", **kept_d2))],
     )
     # 実行・検証
     with pytest.raises(SchemaMismatchError) as exc_info:
@@ -1682,11 +1708,11 @@ def test_save_batch_when_decision_state(
     change = store.BatchChange(
         items={
             "decision": [
-                make_item("D-1"),
-                make_item("D-2", **kept_d2),
-                make_item("D-3", **added_d3),
+                store.as_item(make_item("D-1")),
+                store.as_item(make_item("D-2", **kept_d2)),
+                store.as_item(make_item("D-3", **added_d3)),
             ],
-            "task": [make_item("T-1")],
+            "task": [store.as_item(make_item("T-1"))],
         }
     )
     # 実行・検証
@@ -1816,22 +1842,23 @@ def test_build_source_config() -> None:
     # 実行
     config = store.build_source_config("mindstella-a-123456", "a")
     # 検証
-    assert len(config["documents"]) == 7
-    decisions = next(row for row in config["documents"] if row["id"] == "decisions")
+    documents = payload_helpers.rows(config["documents"])
+    assert len(documents) == 7
+    decisions = next(row for row in documents if row["id"] == "decisions")
     assert config["paths_base"] == ".."
     assert decisions["paths"] == [".mindstella/decisions.yaml"]
     assert decisions["records"] == "items"
     assert decisions["body_file"] == "body"
     assert decisions["write_dates"] is False
     assert decisions["schema"] == "schemas/decisions.schema.json"
-    assert config["related"]["types"] == ["depends_on", "parent", "for", "see_also"]
+    assert payload_helpers.row(config["related"])["types"] == ["depends_on", "parent", "for", "see_also"]
 
 
 def test_sync_source_schemas(tmp_path: Path, valid_settings: dict[str, Any]) -> None:
     """違うファイルと無いファイルだけを書き直し、複製の側にだけあるファイルを残す（正常系）。"""
     # 準備
     root = tmp_path / "ws"
-    store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+    store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     copies = root / ".mindstella" / "schemas"
     (copies / "docs.schema.json").write_text("{}\n", encoding="utf-8")
     (copies / "terms.schema.json").unlink()
@@ -1862,7 +1889,7 @@ def test_sync_source_schemas_when_same(
     """全て同じなら何も書き込まない（正常系）。"""
     # 準備
     root = tmp_path / "ws"
-    store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+    store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     before = snapshot_tree(root)
     # 実行
     written = store.sync_source_schemas(root)
@@ -1877,7 +1904,7 @@ def test_sync_source_schemas_when_write_fails(
     """置き換えられなければ送信する（異常系）。"""
     # 準備
     root = tmp_path / "ws"
-    store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+    store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     copies = root / ".mindstella" / "schemas"
     (copies / "docs.schema.json").write_text("{}\n", encoding="utf-8")
 
@@ -1910,7 +1937,7 @@ def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, Any]) -> None
     """write_dates を持たない種類の行だけに false を追加し、利用者が書き込んだ値を残す（正常系）。"""
     # 準備
     root = tmp_path / "ws"
-    store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+    store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     path = _strip_write_dates(root, {"terms": True})
     before = yaml.safe_load(path.read_text(encoding="utf-8"))
     # 実行
@@ -1942,7 +1969,7 @@ def test_add_write_dates_when_present(
     """全ての行が持つか設定が無ければ書き込まない（正常系）。"""
     # 準備
     root = tmp_path / "ws"
-    store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+    store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     if remove_config:
         (root / ".mindstella" / "project-index.yaml").unlink()
     before = snapshot_tree(root)
@@ -1959,7 +1986,7 @@ def test_add_write_dates_when_write_fails(
     """置き換えられなければ送信する（異常系）。"""
     # 準備
     root = tmp_path / "ws"
-    store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+    store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     path = _strip_write_dates(root)
     before = path.read_bytes()
 
@@ -1984,7 +2011,7 @@ def test_add_write_dates_when_unreadable(tmp_path: Path, valid_settings: dict[st
     """読み込めない設定・documents が並びでない設定には書き込まない（正常系）。"""
     # 準備
     root = tmp_path / "ws"
-    store.create_workspace(root, valid_settings, version="v0.3.0", applied=0)
+    store.create_workspace(root, store.as_settings(valid_settings), version="v0.3.0", applied=0)
     path = root / ".mindstella" / "project-index.yaml"
     path.write_text(text, encoding="utf-8")
     # 実行
@@ -2072,3 +2099,100 @@ def test_as_settings() -> None:
     settings = store.as_settings(value)
     # 検証
     assert settings is value
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param("D-1", "項目が辞書ではありません（種類: decision）: str", id="string"),
+        pytest.param(["D-1"], "項目が辞書ではありません（種類: decision）: list", id="list"),
+    ],
+)
+def test_as_item_when_not_dict(value: object, expected: str) -> None:
+    """辞書でない値は TypeError を送出する（異常系）。"""
+    # 実行
+    with pytest.raises(TypeError) as raised:
+        store.as_item(value, "decision")
+    # 検証
+    assert str(raised.value) == expected
+
+
+def test_as_option_when_not_dict() -> None:
+    """辞書でない値は TypeError を送出する（異常系）。"""
+    # 実行
+    with pytest.raises(TypeError) as raised:
+        store.as_option("A")
+    # 検証
+    assert str(raised.value) == "案が辞書ではありません: str"
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param(None, id="none"),
+        pytest.param(["summary"], id="list"),
+    ],
+)
+def test_as_settings_when_not_dict(value: object) -> None:
+    """辞書でない値は空の設定を返却する（正常系）。"""
+    # 実行
+    settings = store.as_settings(value)
+    # 検証
+    assert settings == {}
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param({"id": "D-1"}, True, id="str_keys"),
+        pytest.param({}, True, id="empty"),
+        pytest.param({1: "D-1"}, False, id="int_key"),
+        pytest.param(["D-1"], False, id="list"),
+        pytest.param(None, False, id="none"),
+    ],
+)
+def test_is_dict(value: object, expected: bool) -> None:
+    """キーを全て文字列で持つ辞書だけを辞書とする（正常系）。"""
+    # 実行
+    result = store.is_dict(value)
+    # 検証
+    assert result is expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param(["D-1"], True, id="list"),
+        pytest.param([], True, id="empty"),
+        pytest.param(("D-1",), False, id="tuple"),
+        pytest.param({"id": "D-1"}, False, id="dict"),
+    ],
+)
+def test_is_list(value: object, expected: bool) -> None:
+    """配列だけを配列とする（正常系）。"""
+    # 実行
+    result = store.is_list(value)
+    # 検証
+    assert result is expected
+
+
+def test_schema_errors() -> None:
+    """スキーマに合わない値の違反を返却する（正常系）。"""
+    # 準備
+    validator = Draft202012Validator({"type": "object", "required": ["id"]})
+    # 実行
+    errors = [error.message for error in store.schema_errors(validator, {"title": "質問"})]
+    # 検証
+    assert errors == ["'id' is a required property"]
+
+
+def test_unchecked_items() -> None:
+    """同じ項目を同じ並びで返却する（正常系）。"""
+    # 準備
+    first = store.as_item({"id": "D-1"})
+    second = store.as_item({"id": "D-2"})
+    # 実行
+    result = store.unchecked_items([first, second])
+    # 検証
+    assert result == [first, second]
+    assert result[0] is first

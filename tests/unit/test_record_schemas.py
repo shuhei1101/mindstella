@@ -41,7 +41,10 @@ SCHEMA_LOCATIONS: dict[str, tuple[str, str]] = {
     "Preset": ("settings.schema.json", "/properties/presets/items"),
     "Settings": ("settings.schema.json", ""),
     "LocationRecord": ("threads.schema.json", "/properties/items/items/properties/loc"),
-    "PublishedValuesRecord": ("threads.schema.json", "/properties/items/items/properties/published_values"),
+    "PublishedValuesRecord": (
+        "threads.schema.json",
+        "/properties/items/items/properties/published_values",
+    ),
     "ThreadPostRecord": ("threads.schema.json", "/properties/items/items/properties/posts/items"),
     "ThreadEventRecord": ("threads.schema.json", "/properties/items/items/properties/events/items"),
     "ThreadRecord": ("threads.schema.json", "/properties/items/items"),
@@ -99,7 +102,9 @@ def typed_dict_names(module: ModuleType) -> set[str]:
         if name != SETTINGS_TYPE_NAME
     ],
 )
-def test_typed_dict_keys_when_schema_has_same_object(name: str, file_name: str, pointer: str) -> None:
+def test_typed_dict_keys_when_schema_has_same_object(
+    name: str, file_name: str, pointer: str
+) -> None:
     """TypedDict のキーと必須のキーがスキーマの properties と required に一致する（正常系）。"""
     # 準備
     expected = schema_keys(file_name, pointer)
