@@ -14,6 +14,8 @@ layers:
       - 実行はリポジトリの直下で行う
       - 開発側の点検（`tests/unit/scripts/test_migration_coverage.py`）は `v*` のタグを読む。タグを取っていない clone では `git fetch --tags` を先に流す（タグが 1 つも無ければ skip する）。タグから中身が変わったスキーマが全て「手順の要らない変更の一覧」（`plugins/mindstella/skills/mindmap/migrations/no-steps.yaml`）に今の中身のハッシュで載っていれば、手順を求めない。消えたスキーマは一覧で通さない
       - git のコピーのテスト（`tests/unit/scripts/test_backup.py`）は git を使う。テストの中で一時フォルダに `git init` し、作者の名前とメールはそのリポジトリの設定に置く
+      - モジュール構成とコードの名前の突き合わせ（`tests/unit/test_module_names.py`）は、TypeScript のコンパイラ API で `frontend/src/` の `export` を参照するため、Node 20.19 以上で `npm ci` を済ませてある
+      - 突き合わせの許可リスト（`tests/unit/module_names_allowlist.yaml`）は既存のずれだけを持つ。新規に出たずれは許可リストに追加せず、設計書かコードを修正する。ずれを修正したら、その行を許可リストから削除する（残った行も fail になる）
     run_one:
       label: ファイル
       command: |-
