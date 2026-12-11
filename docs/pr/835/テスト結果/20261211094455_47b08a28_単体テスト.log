@@ -1,0 +1,2001 @@
+# 単体テスト作成（Red）
+
+## 実装の前から pass したテスト
+- detail_panel_when_raised_narrow（false）: raised が偽のときに max-lg:z-40 を持たない振る舞いは、作業ブランチの frontend/src/features/detail/detail-panel/detail-panel.tsx（base の develop から変えていない）に既にある
+- detail_header_when_copy_path (without_file_path): file_path が無いときにパスのコピーのボタンが無いのは、ボタンが未実装のため（実装の後も file_path が無ければ描かない振る舞いを確かめる）
+
+$ pytest tests/unit
+.....................................FFFF............................... [  3%]
+........................................................................ [  6%]
+....................FF.................................................. [  9%]
+........................................................................ [ 13%]
+........................................................................ [ 16%]
+........................................................................ [ 19%]
+........................................................................ [ 23%]
+........................................................................ [ 26%]
+........................................................................ [ 29%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 43%]
+........................................................................ [ 46%]
+........................................................................ [ 49%]
+.......................s................................................ [ 53%]
+........................................................................ [ 56%]
+...............F............................FFF......................... [ 59%]
+........................................................................ [ 63%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+........................................................................ [ 76%]
+........................................................................ [ 79%]
+........................................................................ [ 82%]
+........................................................................ [ 86%]
+........................................................................ [ 89%]
+........................................................................ [ 92%]
+........................................................................ [ 96%]
+........................................................................ [ 99%]
+..........                                                               [100%]
+=================================== FAILURES ===================================
+_____________________________ test_add_file_paths ______________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1071/test_add_file_paths0')
+
+    def test_add_file_paths(tmp_path: Path) -> None:
+        """項目に記録したファイルの絶対パスを入れる。本文を持つ項目は本文のファイル（正常系）。"""
+        # 準備
+        root = tmp_path / "w"
+        data: dict[str, Any] = {
+            "docs": [{"id": "A-1", "body": "../docs/A-1.mark.md"}],
+            "decisions": [{"id": "D-1"}],
+        }
+        # 実行
+>       builder.add_file_paths(data, root)
+        ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'builder' has no attribute 'add_file_paths'
+
+tests/unit/scripts/test_builder.py:528: AttributeError
+__________________________ test_collect_include_texts __________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7e0ce34f1760>
+make_item = <function make_item.<locals>._make at 0x7e0ce34f0540>
+
+    def test_collect_include_texts(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+        """Markdown の本文が取り込む先を、取り込み先の Markdown のマーカーもたどって集める（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("A-1", body="../docs/A-1.mark.md"))
+        (root / "files").mkdir()
+        (root / "files" / "prompt.txt").write_text("プロンプト\n", encoding="utf-8")
+        (root / "docs" / "parts").mkdir()
+        (root / "docs" / "parts" / "a.mark.md").write_text(
+            '<!-- include: {"path": "../../files/prompt.txt"} -->\n\n'
+            '<!-- include: {"path": "a.mark.md"} -->\n',
+            encoding="utf-8",
+        )
+        bodies = {
+            "../docs/A-1.mark.md": (
+                '<!-- include: {"path": "../files/prompt.txt"} -->\n\n'
+                '<!-- include: {"path": "parts/a.mark.md"} -->\n'
+            )
+        }
+        # 実行
+>       texts = builder.collect_include_texts(root, bodies)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'builder' has no attribute 'collect_include_texts'
+
+tests/unit/scripts/test_builder.py:553: AttributeError
+_________________ test_collect_include_texts_when_unavailable __________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7e0ce34f1440>
+make_item = <function make_item.<locals>._make at 0x7e0ce34f1120>
+
+    def test_collect_include_texts_when_unavailable(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
+        """無い取り込み先・ワークスペースの外部・返却してよいフォルダの外部は入れない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("A-1", body="../docs/A-1.mark.md"))
+        (root.parent / "outside.txt").write_text("外部\n", encoding="utf-8")
+        bodies = {
+            "../docs/A-1.mark.md": (
+                '<!-- include: {"path": "../files/none.txt"} -->\n\n'
+                '<!-- include: {"path": "../../outside.txt"} -->\n\n'
+                '<!-- include: {"path": "../.mindstella/decisions.yaml"} -->\n'
+            )
+        }
+        # 実行
+>       texts = builder.collect_include_texts(root, bodies)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'builder' has no attribute 'collect_include_texts'
+
+tests/unit/scripts/test_builder.py:577: AttributeError
+_____________________________ test_export_preview ______________________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7e0ce34f11c0>
+make_item = <function make_item.<locals>._make at 0x7e0ce34f1620>
+snapshot_tree = <function snapshot_tree.<locals>._snapshot at 0x7e0ce34f1940>
+export_preview_dir = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1071/test_export_preview0/preview')
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1071/test_export_preview0')
+
+    def test_export_preview(
+        make_workspace: MakeWorkspace,
+        make_item: MakeItem,
+        snapshot_tree: SnapshotTree,
+        export_preview_dir: Path,
+        tmp_path: Path,
+    ) -> None:
+        """記録と取ったライブラリとライセンスの表示を持つ HTML を out に書き込み、ワークスペースは触らない（正常系）。"""
+        # 準備
+        root = make_workspace(
+            make_item("D-1"),
+            make_item("A-1", body="../docs/A-1.mark.md"),
+            bodies={"A-1.mark.md": "本文 </script>\n"},
+        )
+        workspace = store.load_workspace(root)
+        before = snapshot_tree(root)
+        out = tmp_path / "配る.html"
+        fetch, _calls = make_fetch(_export_responses())
+        # 実行
+        path = builder.export_preview(
+            workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch
+        )
+        # 検証
+        assert path == out
+        html = out.read_text(encoding="utf-8")
+        data = _read_embedded(html)
+        assert data["decisions"] == [
+            {**make_item("D-1"), "created": DEFAULT_TIMESTAMP, "updated": DEFAULT_TIMESTAMP}
+        ]
+        assert data["bodies"] == {"../docs/A-1.mark.md": "本文 </script>\n"}
+>       assert data["include_texts"] == {}
+               ^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'include_texts'
+
+tests/unit/scripts/test_builder.py:612: KeyError
+------------------------------ Captured log call -------------------------------
+WARNING  mdmark_ref:mdmark_ref.py:115 mdmark の ref を問い合わせられないため develop を使います: 単体テストでは問い合わせない
+__________________________ test_include_marker_paths ___________________________
+
+    def test_include_marker_paths() -> None:
+        """全体・見出し・行の範囲のマーカーのパスを、`#` 以降を除いて記載した順に重なりを除いて取得する（正常系）。"""
+        # 準備
+        markdown = (
+            '<!-- include: {"path": "../files/prompt.txt"} -->\n\n'
+            '<!-- include: {"path": "parts/a.mark.md#決め方"} -->\n\n'
+            '<!-- include: {"path": "../files/prompt.txt", "lines": "2-4"} -->\n'
+        )
+        # 実行
+>       paths = checker.include_marker_paths(markdown)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'checker' has no attribute 'include_marker_paths'
+
+tests/unit/scripts/test_checker.py:574: AttributeError
+_____________________ test_include_marker_paths_when_code ______________________
+
+    def test_include_marker_paths_when_code() -> None:
+        """コードの中のマーカーと JSON として読めないマーカーは取得しない（正常系）。"""
+        # 準備
+        markdown = (
+            '```\n<!-- include: {"path": "../files/fence.txt"} -->\n```\n\n'
+            '前の段落\n\n    <!-- include: {"path": "../files/indented.txt"} -->\n\n'
+            '`<!-- include: {"path": "../files/inline.txt"} -->`\n\n'
+            "<!-- include: {path} -->\n"
+        )
+        # 実行
+>       paths = checker.include_marker_paths(markdown)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'checker' has no attribute 'include_marker_paths'
+
+tests/unit/scripts/test_checker.py:589: AttributeError
+_____________________ test_records_response_when_file_path _____________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7e0ce324d940>
+make_item = <function make_item.<locals>._make at 0x7e0ce324dd00>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1071/test_records_response_when_fil0')
+
+    def test_records_response_when_file_path(
+        make_workspace: MakeWorkspace, make_item: MakeItem, tmp_path: Path
+    ) -> None:
+        """項目の file_path は受け取ったフォルダのパスで始まり、シンボリックリンクを解決しない（正常系）。"""
+        # 準備
+        root = make_workspace(make_item("D-1"), make_item("A-1", body="../docs/A-1.mark.md"))
+        (root / "docs" / "A-1.mark.md").write_text("本文\n", encoding="utf-8")
+        link = tmp_path / "link"
+        link.symlink_to(root, target_is_directory=True)
+>       context = serve.ServeContext(
+            root=root.resolve(),
+            port=PORT,
+            write_lock=threading.Lock(),
+            settings=serve.SettingsHolder({}),
+            given_root=link,
+        )
+E       TypeError: ServeContext.__init__() got an unexpected keyword argument 'given_root'
+
+tests/unit/scripts/test_serve.py:1016: TypeError
+_______________________ test_local_rule_response[exists] _______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7e0ce3816f20>
+prepare = <function _write_local_rule_r1 at 0x7e0ce300b1a0>
+expected = {'content': '| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n'}
+exists = True
+
+    @pytest.mark.parametrize(
+        ("prepare", "expected", "exists"),
+        [
+            pytest.param(
+                _write_local_rule_r1,
+                {"content": "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"},
+                True,
+                id="exists",
+            ),
+            pytest.param(_no_local_rule, {"content": None}, False, id="missing"),
+        ],
+    )
+    def test_local_rule_response(
+        make_workspace: MakeWorkspace,
+        prepare: Callable[[Path], None],
+        expected: dict[str, Any],
+        exists: bool,
+    ) -> None:
+        """CLAUDE.md の本文か null を返却する（正常系）。"""
+        # 準備
+        root = make_workspace()
+        prepare(root)
+        # 実行
+        response = serve.local_rule_response(root)
+        # 検証
+        assert response.status == 200
+>       assert json.loads(response.body) == {**expected, "path": str(root / "CLAUDE.md")}
+E       AssertionError: assert {'content': '...まで | D-1 |\n'} == {'content': '...ce/CLAUDE.md'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {'path': '/tmp/pytest-of-shuhei2441/pytest-1071/test_local_rule_response_exist0/workspace/CLAUDE.md'}
+E         Use -v to get more diff
+
+tests/unit/scripts/test_serve.py:1369: AssertionError
+______________________ test_local_rule_response[missing] _______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7e0ce3814f40>
+prepare = <function _no_local_rule at 0x7e0ce300ae80>
+expected = {'content': None}, exists = False
+
+    @pytest.mark.parametrize(
+        ("prepare", "expected", "exists"),
+        [
+            pytest.param(
+                _write_local_rule_r1,
+                {"content": "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n"},
+                True,
+                id="exists",
+            ),
+            pytest.param(_no_local_rule, {"content": None}, False, id="missing"),
+        ],
+    )
+    def test_local_rule_response(
+        make_workspace: MakeWorkspace,
+        prepare: Callable[[Path], None],
+        expected: dict[str, Any],
+        exists: bool,
+    ) -> None:
+        """CLAUDE.md の本文か null を返却する（正常系）。"""
+        # 準備
+        root = make_workspace()
+        prepare(root)
+        # 実行
+        response = serve.local_rule_response(root)
+        # 検証
+        assert response.status == 200
+>       assert json.loads(response.body) == {**expected, "path": str(root / "CLAUDE.md")}
+E       AssertionError: assert {'content': None} == {'content': N...ce/CLAUDE.md'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Right contains 1 more item:
+E         {'path': '/tmp/pytest-of-shuhei2441/pytest-1071/test_local_rule_response_missi0/workspace/CLAUDE.md'}
+E         Use -v to get more diff
+
+tests/unit/scripts/test_serve.py:1369: AssertionError
+______________________ test_local_rule_response_when_path ______________________
+
+make_workspace = <function make_workspace.<locals>._make at 0x7e0ce38151c0>
+tmp_path = PosixPath('/tmp/pytest-of-shuhei2441/pytest-1071/test_local_rule_response_when_0')
+
+    def test_local_rule_response_when_path(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
+        """path に受け取ったフォルダの直下の CLAUDE.md の絶対パスを返却する（正常系）。"""
+        # 準備
+        root = make_workspace()
+        link = tmp_path / "link"
+        link.symlink_to(root, target_is_directory=True)
+        # 実行
+>       response = serve.local_rule_response(root, given_root=link)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       TypeError: local_rule_response() got an unexpected keyword argument 'given_root'
+
+tests/unit/scripts/test_serve.py:1380: TypeError
+=============================== warnings summary ===============================
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-refused]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[post-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[no-job-id]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[job-404]
+tests/unit/scripts/test_voice_paste.py::test_transcribe_when_rejected[poll-refused]
+  /tmp/mindstella-venv/lib/python3.12/site-packages/_pytest/raises.py:613: PytestWarning: matching against an empty string will *always* pass. If you want to check for an empty message you need to pass '^$'. If you don't want to match you should pass `None` or leave out the parameter.
+    super().__init__(match=match, check=check)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/scripts/test_builder.py::test_add_file_paths - AttributeErr...
+FAILED tests/unit/scripts/test_builder.py::test_collect_include_texts - Attri...
+FAILED tests/unit/scripts/test_builder.py::test_collect_include_texts_when_unavailable
+FAILED tests/unit/scripts/test_builder.py::test_export_preview - KeyError: 'i...
+FAILED tests/unit/scripts/test_checker.py::test_include_marker_paths - Attrib...
+FAILED tests/unit/scripts/test_checker.py::test_include_marker_paths_when_code
+FAILED tests/unit/scripts/test_serve.py::test_records_response_when_file_path
+FAILED tests/unit/scripts/test_serve.py::test_local_rule_response[exists] - A...
+FAILED tests/unit/scripts/test_serve.py::test_local_rule_response[missing] - ...
+FAILED tests/unit/scripts/test_serve.py::test_local_rule_response_when_path
+10 failed, 2159 passed, 1 skipped, 5 warnings in 41.27s
+exit=1
+
+$ npx vitest run
+
+ RUN  v5.1.0 /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-bundle-834-sprint-fixes
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/detail-panel.test.tsx (30 tests | 1 failed) 4679ms
+   ❯ DetailPanel (30)
+     × detail_panel_when_raised_narrow（true） 41ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/core/doc-export.test.ts (16 tests | 1 failed) 57ms
+   ❯ buildDocHtml (3)
+     × build_doc_html_when_includes 26ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx (23 tests | 1 failed) 2138ms
+   ❯ DetailHeader (23)
+     × detail_header_when_copy_path (with_file_path) 94ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx (13 tests | 1 failed) 3238ms
+   ❯ BodyView (13)
+     × body_view_when_embedded_include 1040ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/core/includes.test.ts (18 tests | 1 failed) 38ms
+   ❯ fetchWorkspaceText (5)
+     × fetch_workspace_text_when_embedded 16ms
+stderr | frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_copy_path
+[MSW] Error: intercepted a request without a matching request handler:
+
+  • GET /api/transcription
+
+If you still wish to intercept this unhandled request, please create a request handler for it.
+Read more: https://mswjs.io/docs/http/intercepting-requests
+
+ ❯ |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx (8 tests | 1 failed) 2384ms
+   ❯ LocalRulePanel (8)
+     × local_rule_panel_when_copy_path 1059ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/features/search/search/search-dialog.test.tsx (10 tests | 3 failed) 540ms
+   ❯ SearchDialog (7)
+     × search_dialog 210ms
+     × search_dialog_when_tiers 93ms
+     × search_dialog_when_no_hit 32ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ ❯ |jsdom| frontend/src/shared/components/copy-path-button.test.tsx (0 test)
+ ❯ |jsdom| frontend/src/shared/core/embedded.test.ts (10 tests | 2 failed) 27ms
+   ❯ embeddedIncludeText (2)
+     × embedded_include_text files/prompt.txt 5ms
+     × embedded_include_text files/none.txt 1ms
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/components/copy-path-button.test.tsx [ frontend/src/shared/components/copy-path-button.test.tsx ]
+Error: Failed to resolve import "@/shared/components/copy-path-button" from "frontend/src/shared/components/copy-path-button.test.tsx". Does the file exist?
+  Plugin: vite:import-analysis
+  File: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-bundle-834-sprint-fixes/frontend/src/shared/components/copy-path-button.test.tsx:4:48
+  1  |  import { act, fireEvent, render, screen } from "@testing-library/react";
+  2  |  import { afterEach, describe, expect, test, vi } from "vitest";
+  3  |  import { COPIED_RESET_MS, CopyPathButton } from "@/shared/components/copy-path-button";
+     |                                                   ^
+  4  |  var _jsxFileName = "/home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-bundle-834-sprint-fixes/frontend/s...
+  5  |  import { jsxDEV as _jsxDEV } from "react/jsx-dev-runtime";
+ ❯ TransformPluginContext._formatLog node_modules/vite/dist/node/chunks/node.js:8766:39
+ ❯ TransformPluginContext.error node_modules/vite/dist/node/chunks/node.js:8763:14
+ ❯ normalizeUrl node_modules/vite/dist/node/chunks/node.js:26423:18
+ ❯ node_modules/vite/dist/node/chunks/node.js:26493:30
+ ❯ TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:26459:4
+ ❯ EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:8545:14
+ ❯ loadAndTransform node_modules/vite/dist/node/chunks/node.js:19988:26
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/12]⎯
+
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 11 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/doc-export.test.ts > buildDocHtml > build_doc_html_when_includes
+AssertionError: expected undefined to deeply equal { '../files/prompt.txt': '取り込み先の本文' }
+
+- Expected:
+{
+  "../files/prompt.txt": "取り込み先の本文",
+}
+
++ Received:
+undefined
+
+ ❯ frontend/src/shared/core/doc-export.test.ts:64:27
+     62|     // 検証
+     63|     const data = JSON.parse(parsed.getElementById("doc-data")?.textCon…
+     64|     expect(data.includes).toEqual({ "../files/prompt.txt": "取り込み先の本文" …
+       |                           ^
+     65|     expect(mounted).toEqual([expect.objectContaining({ includes: { "..…
+     66|     created.mockRestore();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/embedded.test.ts > embeddedIncludeText > embedded_include_text files/prompt.txt
+ FAIL  |jsdom| frontend/src/shared/core/embedded.test.ts > embeddedIncludeText > embedded_include_text files/none.txt
+TypeError: embeddedIncludeText is not a function
+ ❯ frontend/src/shared/core/embedded.test.ts:96:20
+     94|     placeData('{"settings":{},"include_texts":{"files/prompt.txt":"プロン…
+     95|     // 実行
+     96|     const result = embeddedIncludeText(path);
+       |                    ^
+     97|     // 検証
+     98|     expect(result).toBe(expected);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/12]⎯
+
+ FAIL  |jsdom| frontend/src/shared/core/includes.test.ts > fetchWorkspaceText > fetch_workspace_text_when_embedded
+AssertionError: expected null to be '本文' // Object.is equality
+
+- Expected:
+"本文"
+
++ Received:
+null
+
+ ❯ frontend/src/shared/core/includes.test.ts:192:20
+    190|     const result = await fetchWorkspaceText("docs/資料.md");
+    191|     // 検証
+    192|     expect(result).toBe("本文");
+       |                    ^
+    193|     expect(fetchMock).not.toHaveBeenCalled();
+    194|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/12]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/detail-panel.test.tsx > DetailPanel > detail_panel_when_raised_narrow（true）
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/features/detail/detail-panel/detail-panel.test.tsx:322:53
+    320|     // 検証
+    321|     const panel = await screen.findByRole("complementary", { name: /詳細…
+    322|     expect(panel.classList.contains("max-lg:z-40")).toBe(expected);
+       |                                                     ^
+    323|   });
+    324|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/12]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog
+TestingLibraryElementError: Unable to find an accessible element with the role "status"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  [36m<div[39m
+    [33maria-labelledby[39m=[32m"base-ui-_r_2_"[39m
+    [33mclass[39m=[32m"fixed left-1/2 z-50 max-h-full w-full max-w-lg -translate-1/2 overflow-auto rounded-card border border-border bg-popover text-popover-foreground shadow-lg top-16 flex translate-y-0 flex-col gap-3 p-3"[39m
+    [33mdata-base-ui-focusable[39m=[32m""[39m
+    [33mdata-open[39m=[32m""[39m
+    [33mid[39m=[32m"_r_0_"[39m
+    [33mrole[39m=[32m"dialog"[39m
+    [33mstyle[39m=[32m"--nested-dialogs: 0;"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  [36m<h2[39m
+    [33mclass[39m=[32m"sr-only"[39m
+    [33mid[39m=[32m"base-ui-_r_2_"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  [36m<input[39m
+    [33maria-controls[39m=[32m"search-results"[39m
+    [33maria-label[39m=[32m"検索キーワード"[39m
+    [33mautocomplete[39m=[32m"off"[39m
+    [33mclass[39m=[32m"h-8 min-w-0 flex-1 rounded-control border border-input bg-card px-2 text-small"[39m
+    [33mplaceholder[39m=[32m"ID・タイトル・本文で検索"[39m
+    [33mtype[39m=[32m"text"[39m
+    [33mvalue[39m=[32m""[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  [36m<button[39m
+    [33maria-label[39m=[32m"検索を閉じる"[39m
+    [33mclass[39m=[32m"flex-none cursor-pointer rounded-control p-1 hover:bg-muted"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listbox:
+
+  Name "検索の結果":
+  [36m<div[39m
+    [33maria-label[39m=[32m"検索の結果"[39m
+    [33mclass[39m=[32m"min-h-0 overflow-y-auto"[39m
+    [33mid[39m=[32m"search-results"[39m
+    [33mrole[39m=[32m"listbox"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"p-2 text-small text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mdata-base-ui-inert[39m=[32m""[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33mdata-base-ui-portal[39m=[32m""[39m
+    [33mid[39m=[32m"_r_1_"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mrole[39m=[32m"presentation"[39m
+      [33mstyle[39m=[32m"position: fixed; inset: 0px; user-select: none; -webkit-user-select: none;"[39m
+    [36m/>[39m
+    [36m<div[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mclass[39m=[32m"fixed inset-0 z-40 bg-foreground/40"[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mdata-open[39m=[32m""[39m
+      [33mrole[39m=[32m"presentation"[39m
+      [33mstyle[39m=[32m"user-select: none; -webkit-user-select: none;"[39m
+    [36m/>[39m
+    [36m<span[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mdata-base-ui-focus-guard[39m=[32m""[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mdata-type[39m=[32m"inside"[39m
+      [33mstyle[39m=[32m"clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"[39m
+      [33mtabindex[39m=[32m"0"[39m
+    [36m/>[39m
+    [36m<div[39m
+      [33maria-labelledby[39m=[32m"base-ui-_r_2_"[39m
+      [33mclass[39m=[32m"fixed left-1/2 z-50 max-h-full w-full max-w-lg -translate-1/2 overflow-auto rounded-card border border-border bg-popover text-popover-foreground shadow-lg top-16 flex translate-y-0 flex-col gap-3 p-3"[39m
+      [33mdata-base-ui-focusable[39m=[32m""[39m
+      [33mdata-open[39m=[32m""[39m
+      [33mid[39m=[32m"_r_0_"[39m
+      [33mrole[39m=[32m"dialog"[39m
+      [33mstyle[39m=[32m"--nested-dialogs: 0;"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"sr-only"[39m
+        [33mid[39m=[32m"base-ui-_r_2_"[39m
+      [36m>[39m
+        [0mすべての項目を検索[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex items-center gap-2"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current text-muted-foreground"[39m
+          [33mheight[39m=[32m"16"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"1.75"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"16"[39m
+        [36m>[39m
+          [36m<circle[39m
+            [33mcx[39m=[32m"11"[39m
+            [33mcy[39m=[32m"11"[39m
+            [33mr[39m=[32m"7"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"m20 20-3.5-3.5"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+        [36m<input[39m
+          [33maria-controls[39m=[32m"search-results"[39m
+          [33maria-label[39m=[32m"検索キーワード"[39m
+          [33mautocomplete[39m=[32m"off"[39m
+          [33mclass[39m=[32m"h-8 min-w-0 flex-1 rounded-control border border-input bg-card px-2 text-small"[39m
+          [33mplaceholder[39m=[32m"ID・タイトル・本文で検索"[39m
+          [33mtype[39m=[32m"text"[39m
+          [33mvalue[39m=[32m""[39m
+        [36m/>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"検索を閉じる"[39m
+          [33mclass[39m=[32m"flex-none cursor-pointer rounded-control p-1 hover:bg-muted"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+            [33mheight[39m=[32m"16"[39m
+            [33mstroke-linecap[39m=[32m"round"[39m
+            [33mstroke-linejoin[39m=[32m"round"[39m
+            [33mstroke-width[39m=[32m"1.75"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"16"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M18 6 6 18M6 6l12 12"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"検索の結果"[39m
+        [33mclass[39m=[32m"min-h-0 overflow-y-auto"[39m
+        [33mid[39m=[32m"search-results"[39m
+        [33mrole[39m=[32m"listbox"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"p-2 text-small text-muted-foreground"[39m
+        [36m>[39m
+          [0mID・タイトル・本文で、すべての項目を検索します。[0m
+        [36m</p>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+    [36m<span[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mdata-base-ui-focus-guard[39m=[32m""[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mdata-type[39m=[32m"inside"[39m
+      [33mstyle[39m=[32m"clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"[39m
+      [33mtabindex[39m=[32m"0"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:28:19
+     26|     render(<SearchDialog {...props()} />);
+     27|     // 検証
+     28|     expect(screen.getByRole("status")).toHaveTextContent("ID・タイトル・本文で、…
+       |                   ^
+     29|     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+     30|     const input = screen.getByRole("textbox", { name: "検索キーワード" });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/12]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_tiers
+TestingLibraryElementError: Unable to find an accessible element with the role "status"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  [36m<div[39m
+    [33maria-labelledby[39m=[32m"base-ui-_r_8_"[39m
+    [33mclass[39m=[32m"fixed left-1/2 z-50 max-h-full w-full max-w-lg -translate-1/2 overflow-auto rounded-card border border-border bg-popover text-popover-foreground shadow-lg top-16 flex translate-y-0 flex-col gap-3 p-3"[39m
+    [33mdata-base-ui-focusable[39m=[32m""[39m
+    [33mdata-open[39m=[32m""[39m
+    [33mid[39m=[32m"_r_6_"[39m
+    [33mrole[39m=[32m"dialog"[39m
+    [33mstyle[39m=[32m"--nested-dialogs: 0;"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  [36m<h2[39m
+    [33mclass[39m=[32m"sr-only"[39m
+    [33mid[39m=[32m"base-ui-_r_8_"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  [36m<input[39m
+    [33maria-activedescendant[39m=[32m"search-hit-D-1"[39m
+    [33maria-controls[39m=[32m"search-results"[39m
+    [33maria-label[39m=[32m"検索キーワード"[39m
+    [33mautocomplete[39m=[32m"off"[39m
+    [33mclass[39m=[32m"h-8 min-w-0 flex-1 rounded-control border border-input bg-card px-2 text-small"[39m
+    [33mplaceholder[39m=[32m"ID・タイトル・本文で検索"[39m
+    [33mtype[39m=[32m"text"[39m
+    [33mvalue[39m=[32m"画面"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  [36m<button[39m
+    [33maria-label[39m=[32m"検索を閉じる"[39m
+    [33mclass[39m=[32m"flex-none cursor-pointer rounded-control p-1 hover:bg-muted"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listbox:
+
+  Name "検索の結果":
+  [36m<div[39m
+    [33maria-label[39m=[32m"検索の結果"[39m
+    [33mclass[39m=[32m"min-h-0 overflow-y-auto"[39m
+    [33mid[39m=[32m"search-results"[39m
+    [33mrole[39m=[32m"listbox"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "完全に一致":
+  [36m<div[39m
+    [33maria-label[39m=[32m"完全に一致"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  Name "タイトルに一致":
+  [36m<div[39m
+    [33maria-label[39m=[32m"タイトルに一致"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  Name "ほかの所に一致":
+  [36m<div[39m
+    [33maria-label[39m=[32m"ほかの所に一致"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  option:
+
+  Name "D-1画面 検討事項":
+  [36m<div[39m
+    [33maria-describedby[39m=[32m"search-hit-D-1-ids"[39m
+    [33maria-selected[39m=[32m"true"[39m
+    [33mclass[39m=[32m"flex cursor-pointer gap-3 rounded-control px-2 py-1.5 bg-row-selected"[39m
+    [33mid[39m=[32m"search-hit-D-1"[39m
+    [33mrole[39m=[32m"option"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  Name "D-2画面の分け方 検討事項":
+  [36m<div[39m
+    [33maria-describedby[39m=[32m"search-hit-D-2-ids"[39m
+    [33maria-selected[39m=[32m"false"[39m
+    [33mclass[39m=[32m"flex cursor-pointer gap-3 rounded-control px-2 py-1.5 hover:bg-row-hover"[39m
+    [33mid[39m=[32m"search-hit-D-2"[39m
+    [33mrole[39m=[32m"option"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  Name "T-1作業 タスク":
+  [36m<div[39m
+    [33maria-describedby[39m=[32m"search-hit-T-1-ids"[39m
+    [33maria-selected[39m=[32m"false"[39m
+    [33mclass[39m=[32m"flex cursor-pointer gap-3 rounded-control px-2 py-1.5 hover:bg-row-hover"[39m
+    [33mid[39m=[32m"search-hit-T-1"[39m
+    [33mrole[39m=[32m"option"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mdata-base-ui-inert[39m=[32m""[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33mdata-base-ui-portal[39m=[32m""[39m
+    [33mid[39m=[32m"_r_7_"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mrole[39m=[32m"presentation"[39m
+      [33mstyle[39m=[32m"position: fixed; inset: 0px; user-select: none; -webkit-user-select: none;"[39m
+    [36m/>[39m
+    [36m<div[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mclass[39m=[32m"fixed inset-0 z-40 bg-foreground/40"[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mdata-open[39m=[32m""[39m
+      [33mrole[39m=[32m"presentation"[39m
+      [33mstyle[39m=[32m"user-select: none; -webkit-user-select: none;"[39m
+    [36m/>[39m
+    [36m<span[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mdata-base-ui-focus-guard[39m=[32m""[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mdata-type[39m=[32m"inside"[39m
+      [33mstyle[39m=[32m"clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"[39m
+      [33mtabindex[39m=[32m"0"[39m
+    [36m/>[39m
+    [36m<div[39m
+      [33maria-labelledby[39m=[32m"base-ui-_r_8_"[39m
+      [33mclass[39m=[32m"fixed left-1/2 z-50 max-h-full w-full max-w-lg -translate-1/2 overflow-auto rounded-card border border-border bg-popover text-popover-foreground shadow-lg top-16 flex translate-y-0 flex-col gap-3 p-3"[39m
+      [33mdata-base-ui-focusable[39m=[32m""[39m
+      [33mdata-open[39m=[32m""[39m
+      [33mid[39m=[32m"_r_6_"[39m
+      [33mrole[39m=[32m"dialog"[39m
+      [33mstyle[39m=[32m"--nested-dialogs: 0;"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"sr-only"[39m
+        [33mid[39m=[32m"base-ui-_r_8_"[39m
+      [36m>[39m
+        [0mすべての項目を検索[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex items-center gap-2"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current text-muted-foreground"[39m
+          [33mheight[39m=[32m"16"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"1.75"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"16"[39m
+        [36m>[39m
+          [36m<circle[39m
+            [33mcx[39m=[32m"11"[39m
+            [33mcy[39m=[32m"11"[39m
+            [33mr[39m=[32m"7"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"m20 20-3.5-3.5"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+        [36m<input[39m
+          [33maria-activedescendant[39m=[32m"search-hit-D-1"[39m
+          [33maria-controls[39m=[32m"search-results"[39m
+          [33maria-label[39m=[32m"検索キーワード"[39m
+          [33mautocomplete[39m=[32m"off"[39m
+          [33mclass[39m=[32m"h-8 min-w-0 flex-1 rounded-control border border-input bg-card px-2 text-small"[39m
+          [33mplaceholder[39m=[32m"ID・タイトル・本文で検索"[39m
+          [33mtype[39m=[32m"text"[39m
+          [33mvalue[39m=[32m"画面"[39m
+        [36m/>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"検索を閉じる"[39m
+          [33mclass[39m=[32m"flex-none cursor-pointer rounded-control p-1 hover:bg-muted"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+            [33mheight[39m=[32m"16"[39m
+            [33mstroke-linecap[39m=[32m"round"[39m
+            [33mstroke-linejoin[39m=[32m"round"[39m
+            [33mstroke-width[39m=[32m"1.75"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"16"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M18 6 6 18M6 6l12 12"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"検索の結果"[39m
+        [33mclass[39m=[32m"min-h-0 overflow-y-auto"[39m
+        [33mid[39m=[32m"search-results"[39m
+        [33mrole[39m=[32m"listbox"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"完全に一致"[39m
+          [33mrole[39m=[32m"group"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"px-2 pt-2 text-xs font-medium text-muted-foreground"[39m
+            [33mrole[39m=[32m"presentation"[39m
+          [36m>[39m
+            [0m完全に一致[0m
+          [36m</div>[39m
+          [36m<div[39m
+            [33maria-describedby[39m=[32m"search-hit-D-1-ids"[39m
+            [33maria-selected[39m=[32m"true"[39m
+            [33mclass[39m=[32m"flex cursor-pointer gap-3 rounded-control px-2 py-1.5 bg-row-selected"[39m
+            [33mid[39m=[32m"search-hit-D-1"[39m
+            [33mrole[39m=[32m"option"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"flex-none font-mono text-small whitespace-nowrap"[39m
+            [36m>[39m
+              [0mD-1[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"min-w-0 text-small"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"inline-flex items-center gap-1"[39m
+              [36m>[39m
+                [0m画面[0m
+                [36m<span[39m
+                  [33mhidden[39m=[32m""[39m
+                  [33mid[39m=[32m"search-hit-D-1-ids"[39m
+                [36m/>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full bg-muted px-1.5 text-xs text-muted-foreground"[39m
+                [36m>[39m
+                  [0m検討事項[0m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<br />[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"text-xs text-muted-foreground"[39m
+              [36m/>[39m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"タイトルに一致"[39m
+          [33mrole[39m=[32m"group"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"px-2 pt-2 text-xs font-medium text-muted-foreground"[39m
+            [33mrole[39m=[32m"presentation"[39m
+          [36m>[39m
+            [0mタイトルに一致[0m
+          [36m</div>[39m
+          [36m<div[39m
+            [33maria-describedby[39m=[32m"search-hit-D-2-ids"[39m
+            [33maria-selected[39m=[32m"false"[39m
+            [33mclass[39m=[32m"flex cursor-pointer gap-3 rounded-control px-2 py-1.5 hover:bg-row-hover"[39m
+            [33mid[39m=[32m"search-hit-D-2"[39m
+            [33mrole[39m=[32m"option"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"flex-none font-mono text-small whitespace-nowrap"[39m
+            [36m>[39m
+              [0mD-2[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"min-w-0 text-small"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"inline-flex items-center gap-1"[39m
+              [36m>[39m
+                [0m画面の分け方[0m
+                [36m<span[39m
+                  [33mhidden[39m=[32m""[39m
+                  [33mid[39m=[32m"search-hit-D-2-ids"[39m
+                [36m/>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full bg-muted px-1.5 text-xs text-muted-foreground"[39m
+                [36m>[39m
+                  [0m検討事項[0m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<br />[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"text-xs text-muted-foreground"[39m
+              [36m/>[39m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"ほかの所に一致"[39m
+          [33mrole[39m=[32m"group"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"px-2 pt-2 text-xs font-medium text-muted-foreground"[39m
+            [33mrole[39m=[32m"presentation"[39m
+          [36m>[39m
+            [0mほかの所に一致[0m
+          [36m</div>[39m
+          [36m<div[39m
+            [33maria-describedby[39m=[32m"search-hit-T-1-ids"[39m
+            [33maria-selected[39m=[32m"false"[39m
+            [33mclass[39m=[32m"flex cursor-pointer gap-3 rounded-control px-2 py-1.5 hover:bg-row-hover"[39m
+            [33mid[39m=[32m"search-hit-T-1"[39m
+            [33mrole[39m=[32m"option"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"flex-none font-mono text-small whitespace-nowrap"[39m
+            [36m>[39m
+              [0mT-1[0m
+            [36m</span>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"min-w-0 text-small"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"inline-flex items-center gap-1"[39m
+              [36m>[39m
+                [0m作業[0m
+                [36m<span[39m
+                  [33mhidden[39m=[32m""[39m
+                  [33mid[39m=[32m"search-hit-T-1-ids"[39m
+                [36m/>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"rounded-full bg-muted px-1.5 text-xs text-muted-foreground"[39m
+                [36m>[39m
+                  [0mタスク[0m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<br />[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"text-xs text-muted-foreground"[39m
+              [36m/>[39m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+    [36m<span[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mdata-base-ui-focus-guard[39m=[32m""[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mdata-type[39m=[32m"inside"[39m
+      [33mstyle[39m=[32m"clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"[39m
+      [33mtabindex[39m=[32m"0"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:65:19
+     63|     expect(within(section("タイトルに一致")).getByText("D-2")).toBeInTheDocum…
+     64|     expect(within(section("ほかの所に一致")).getByText("T-1")).toBeInTheDocum…
+     65|     expect(screen.getByRole("status")).toBeEmptyDOMElement();
+       |                   ^
+     66|   });
+     67|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/12]⎯
+
+ FAIL  |jsdom| frontend/src/features/search/search/search-dialog.test.tsx > SearchDialog > search_dialog_when_no_hit
+TestingLibraryElementError: Unable to find an accessible element with the role "status"
+
+Here are the accessible roles:
+
+  dialog:
+
+  Name "すべての項目を検索":
+  [36m<div[39m
+    [33maria-labelledby[39m=[32m"base-ui-_r_e_"[39m
+    [33mclass[39m=[32m"fixed left-1/2 z-50 max-h-full w-full max-w-lg -translate-1/2 overflow-auto rounded-card border border-border bg-popover text-popover-foreground shadow-lg top-16 flex translate-y-0 flex-col gap-3 p-3"[39m
+    [33mdata-base-ui-focusable[39m=[32m""[39m
+    [33mdata-open[39m=[32m""[39m
+    [33mid[39m=[32m"_r_c_"[39m
+    [33mrole[39m=[32m"dialog"[39m
+    [33mstyle[39m=[32m"--nested-dialogs: 0;"[39m
+    [33mtabindex[39m=[32m"-1"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "すべての項目を検索":
+  [36m<h2[39m
+    [33mclass[39m=[32m"sr-only"[39m
+    [33mid[39m=[32m"base-ui-_r_e_"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  textbox:
+
+  Name "検索キーワード":
+  [36m<input[39m
+    [33maria-controls[39m=[32m"search-results"[39m
+    [33maria-label[39m=[32m"検索キーワード"[39m
+    [33mautocomplete[39m=[32m"off"[39m
+    [33mclass[39m=[32m"h-8 min-w-0 flex-1 rounded-control border border-input bg-card px-2 text-small"[39m
+    [33mplaceholder[39m=[32m"ID・タイトル・本文で検索"[39m
+    [33mtype[39m=[32m"text"[39m
+    [33mvalue[39m=[32m"無い言葉"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "検索を閉じる":
+  [36m<button[39m
+    [33maria-label[39m=[32m"検索を閉じる"[39m
+    [33mclass[39m=[32m"flex-none cursor-pointer rounded-control p-1 hover:bg-muted"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listbox:
+
+  Name "検索の結果":
+  [36m<div[39m
+    [33maria-label[39m=[32m"検索の結果"[39m
+    [33mclass[39m=[32m"min-h-0 overflow-y-auto"[39m
+    [33mid[39m=[32m"search-results"[39m
+    [33mrole[39m=[32m"listbox"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"p-2 text-small text-muted-foreground"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body[39m
+  [33mstyle[39m=[32m"position: relative; height: calc(100dvh - 768px); width: calc(100vw - 1024px); box-sizing: border-box; overflow-y: hidden; overflow-x: hidden; scroll-behavior: unset;"[39m
+[36m>[39m
+  [36m<div[39m
+    [33maria-hidden[39m=[32m"true"[39m
+    [33mdata-base-ui-inert[39m=[32m""[39m
+  [36m/>[39m
+  [36m<div[39m
+    [33mdata-base-ui-portal[39m=[32m""[39m
+    [33mid[39m=[32m"_r_d_"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mrole[39m=[32m"presentation"[39m
+      [33mstyle[39m=[32m"position: fixed; inset: 0px; user-select: none; -webkit-user-select: none;"[39m
+    [36m/>[39m
+    [36m<div[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mclass[39m=[32m"fixed inset-0 z-40 bg-foreground/40"[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mdata-open[39m=[32m""[39m
+      [33mrole[39m=[32m"presentation"[39m
+      [33mstyle[39m=[32m"user-select: none; -webkit-user-select: none;"[39m
+    [36m/>[39m
+    [36m<span[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mdata-base-ui-focus-guard[39m=[32m""[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mdata-type[39m=[32m"inside"[39m
+      [33mstyle[39m=[32m"clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"[39m
+      [33mtabindex[39m=[32m"0"[39m
+    [36m/>[39m
+    [36m<div[39m
+      [33maria-labelledby[39m=[32m"base-ui-_r_e_"[39m
+      [33mclass[39m=[32m"fixed left-1/2 z-50 max-h-full w-full max-w-lg -translate-1/2 overflow-auto rounded-card border border-border bg-popover text-popover-foreground shadow-lg top-16 flex translate-y-0 flex-col gap-3 p-3"[39m
+      [33mdata-base-ui-focusable[39m=[32m""[39m
+      [33mdata-open[39m=[32m""[39m
+      [33mid[39m=[32m"_r_c_"[39m
+      [33mrole[39m=[32m"dialog"[39m
+      [33mstyle[39m=[32m"--nested-dialogs: 0;"[39m
+      [33mtabindex[39m=[32m"-1"[39m
+    [36m>[39m
+      [36m<h2[39m
+        [33mclass[39m=[32m"sr-only"[39m
+        [33mid[39m=[32m"base-ui-_r_e_"[39m
+      [36m>[39m
+        [0mすべての項目を検索[0m
+      [36m</h2>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex items-center gap-2"[39m
+      [36m>[39m
+        [36m<svg[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current text-muted-foreground"[39m
+          [33mheight[39m=[32m"16"[39m
+          [33mstroke-linecap[39m=[32m"round"[39m
+          [33mstroke-linejoin[39m=[32m"round"[39m
+          [33mstroke-width[39m=[32m"1.75"[39m
+          [33mviewBox[39m=[32m"0 0 24 24"[39m
+          [33mwidth[39m=[32m"16"[39m
+        [36m>[39m
+          [36m<circle[39m
+            [33mcx[39m=[32m"11"[39m
+            [33mcy[39m=[32m"11"[39m
+            [33mr[39m=[32m"7"[39m
+          [36m/>[39m
+          [36m<path[39m
+            [33md[39m=[32m"m20 20-3.5-3.5"[39m
+          [36m/>[39m
+        [36m</svg>[39m
+        [36m<input[39m
+          [33maria-controls[39m=[32m"search-results"[39m
+          [33maria-label[39m=[32m"検索キーワード"[39m
+          [33mautocomplete[39m=[32m"off"[39m
+          [33mclass[39m=[32m"h-8 min-w-0 flex-1 rounded-control border border-input bg-card px-2 text-small"[39m
+          [33mplaceholder[39m=[32m"ID・タイトル・本文で検索"[39m
+          [33mtype[39m=[32m"text"[39m
+          [33mvalue[39m=[32m"無い言葉"[39m
+        [36m/>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"検索を閉じる"[39m
+          [33mclass[39m=[32m"flex-none cursor-pointer rounded-control p-1 hover:bg-muted"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+            [33mheight[39m=[32m"16"[39m
+            [33mstroke-linecap[39m=[32m"round"[39m
+            [33mstroke-linejoin[39m=[32m"round"[39m
+            [33mstroke-width[39m=[32m"1.75"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"16"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M18 6 6 18M6 6l12 12"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"検索の結果"[39m
+        [33mclass[39m=[32m"min-h-0 overflow-y-auto"[39m
+        [33mid[39m=[32m"search-results"[39m
+        [33mrole[39m=[32m"listbox"[39m
+      [36m>[39m
+        [36m<p[39m
+          [33mclass[39m=[32m"p-2 text-small text-muted-foreground"[39m
+        [36m>[39m
+          [0m該当する項目はありません。別の条件を試してください。[0m
+        [36m</p>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+    [36m<span[39m
+      [33maria-hidden[39m=[32m"true"[39m
+      [33mdata-base-ui-focus-guard[39m=[32m""[39m
+      [33mdata-base-ui-inert[39m=[32m""[39m
+      [33mdata-type[39m=[32m"inside"[39m
+      [33mstyle[39m=[32m"clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0px; padding: 0px; width: 1px; height: 1px; margin: 0px; position: fixed; top: 0px; left: 0px;"[39m
+      [33mtabindex[39m=[32m"0"[39m
+    [36m/>[39m
+  [36m</div>[39m
+[36m</body>[39m
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ frontend/src/features/search/search/search-dialog.test.tsx:84:19
+     82|     render(<SearchDialog {...props({ query: "無い言葉" })} />);
+     83|     // 検証
+     84|     expect(screen.getByRole("status")).toHaveTextContent("該当する項目はありません…
+       |                   ^
+     85|     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+     86|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/12]⎯
+
+ FAIL  |jsdom| frontend/src/features/settings/local-rule/local-rule-panel.test.tsx > LocalRulePanel > local_rule_panel_when_copy_path
+TestingLibraryElementError: Unable to find role="button" and name "パスをコピー"
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<aside[39m
+      [33maria-label[39m=[32m"ローカルルール"[39m
+      [33mclass[39m=[32m"relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!"[39m
+      [33mstyle[39m=[32m"width: 640px;"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"ローカルルールのペインの幅"[39m
+        [33maria-orientation[39m=[32m"vertical"[39m
+        [33maria-valuemax[39m=[32m"819"[39m
+        [33maria-valuemin[39m=[32m"480"[39m
+        [33maria-valuenow[39m=[32m"640"[39m
+        [33mclass[39m=[32m"group absolute inset-y-0 z-10 w-6 touch-none outline-none select-none max-lg:hidden pointer-coarse:w-11 left-0 pointer-coarse:-left-5.5 cursor-col-resize"[39m
+        [33mdata-side[39m=[32m"left"[39m
+        [33mrole[39m=[32m"separator"[39m
+        [33mtabindex[39m=[32m"0"[39m
+      [36m>[39m
+        [36m<span[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"pointer-events-none absolute inset-y-0 w-px left-0 pointer-coarse:left-5.5 bg-transparent group-hover:bg-mark-line"[39m
+        [36m/>[39m
+        [36m<span[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"pointer-events-none absolute top-1/2 h-8 w-1 -translate-y-1/2 rounded-full group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring left-1 pointer-coarse:left-5 bg-border group-hover:bg-mark-line group-focus-visible:bg-mark"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"@container border-b border-border-soft"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex items-center gap-1 p-2"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"fill-none stroke-current size-4 flex-none"[39m
+            [33mheight[39m=[32m"16"[39m
+            [33mstroke-linecap[39m=[32m"round"[39m
+            [33mstroke-linejoin[39m=[32m"round"[39m
+            [33mstroke-width[39m=[32m"1.75"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"16"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M12 7v14"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"m-0 min-w-0 flex-1 truncate text-small font-medium focus-visible:outline-none"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m>[39m
+            [0mCLAUDE.md[0m
+          [36m</h2>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex min-w-0 shrink items-center gap-1 overflow-x-auto"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33maria-label[39m=[32m"詳細の表示"[39m
+              [33mclass[39m=[32m"flex flex-none items-center rounded-control border border-border-soft"[39m
+              [33mrole[39m=[32m"group"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"本文"[39m
+                [33maria-pressed[39m=[32m"true"[39m
+                [33mclass[39m=[32m"inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 hover:bg-accent hover:text-accent-foreground size-8 relative bg-tab-selected"[39m
+                [33mtabindex[39m=[32m"0"[39m
+                [33mtitle[39m=[32m"本文"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M6 3h8l4 4v14H6Z"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M14 3v4h4"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"コメント"[39m
+                [33maria-pressed[39m=[32m"false"[39m
+                [33mclass[39m=[32m"inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 relative"[39m
+                [33mtabindex[39m=[32m"0"[39m
+                [33mtitle[39m=[32m"コメント"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M4 5h16v11H10l-5 4v-4H4Z"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M8 9h8M8 12.5h5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"編集する"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none"[39m
+              [33mtabindex[39m=[32m"0"[39m
+              [33mtitle[39m=[32m"編集する"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"size-4...
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<aside[39m
+      [33maria-label[39m=[32m"ローカルルール"[39m
+      [33mclass[39m=[32m"relative flex min-h-0 flex-none flex-col border-l border-border bg-card max-lg:fixed max-lg:inset-0 max-lg:z-30 max-lg:w-full!"[39m
+      [33mstyle[39m=[32m"width: 640px;"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"ローカルルールのペインの幅"[39m
+        [33maria-orientation[39m=[32m"vertical"[39m
+        [33maria-valuemax[39m=[32m"819"[39m
+        [33maria-valuemin[39m=[32m"480"[39m
+        [33maria-valuenow[39m=[32m"640"[39m
+        [33mclass[39m=[32m"group absolute inset-y-0 z-10 w-6 touch-none outline-none select-none max-lg:hidden pointer-coarse:w-11 left-0 pointer-coarse:-left-5.5 cursor-col-resize"[39m
+        [33mdata-side[39m=[32m"left"[39m
+        [33mrole[39m=[32m"separator"[39m
+        [33mtabindex[39m=[32m"0"[39m
+      [36m>[39m
+        [36m<span[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"pointer-events-none absolute inset-y-0 w-px left-0 pointer-coarse:left-5.5 bg-transparent group-hover:bg-mark-line"[39m
+        [36m/>[39m
+        [36m<span[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"pointer-events-none absolute top-1/2 h-8 w-1 -translate-y-1/2 rounded-full group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-ring left-1 pointer-coarse:left-5 bg-border group-hover:bg-mark-line group-focus-visible:bg-mark"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"@container border-b border-border-soft"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"flex items-center gap-1 p-2"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"fill-none stroke-current size-4 flex-none"[39m
+            [33mheight[39m=[32m"16"[39m
+            [33mstroke-linecap[39m=[32m"round"[39m
+            [33mstroke-linejoin[39m=[32m"round"[39m
+            [33mstroke-width[39m=[32m"1.75"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"16"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M12 7v14"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+          [36m<h2[39m
+            [33mclass[39m=[32m"m-0 min-w-0 flex-1 truncate text-small font-medium focus-visible:outline-none"[39m
+            [33mtabindex[39m=[32m"-1"[39m
+          [36m>[39m
+            [0mCLAUDE.md[0m
+          [36m</h2>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"flex min-w-0 shrink items-center gap-1 overflow-x-auto"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33maria-label[39m=[32m"詳細の表示"[39m
+              [33mclass[39m=[32m"flex flex-none items-center rounded-control border border-border-soft"[39m
+              [33mrole[39m=[32m"group"[39m
+            [36m>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"本文"[39m
+                [33maria-pressed[39m=[32m"true"[39m
+                [33mclass[39m=[32m"inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 hover:bg-accent hover:text-accent-foreground size-8 relative bg-tab-selected"[39m
+                [33mtabindex[39m=[32m"0"[39m
+                [33mtitle[39m=[32m"本文"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M6 3h8l4 4v14H6Z"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M14 3v4h4"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+              [36m<button[39m
+                [33maria-label[39m=[32m"コメント"[39m
+                [33maria-pressed[39m=[32m"false"[39m
+                [33mclass[39m=[32m"inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 relative"[39m
+                [33mtabindex[39m=[32m"0"[39m
+                [33mtitle[39m=[32m"コメント"[39m
+                [33mtype[39m=[32m"button"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                  [33mheight[39m=[32m"16"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"1.75"[39m
+                  [33mviewBox[39m=[32m"0 0 24 24"[39m
+                  [33mwidth[39m=[32m"16"[39m
+                [36m>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M4 5h16v11H10l-5 4v-4H4Z"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M8 9h8M8 12.5h5"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+              [36m</button>[39m
+            [36m</div>[39m
+            [36m<button[39m
+              [33maria-label[39m=[32m"編集する"[39m
+              [33maria-pressed[39m=[32m"false"[39m
+              [33mclass[39m=[32m"inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control text-small font-medium whitespace-nowrap disabled:cursor-default disabled:opacity-50 bg-transparent hover:bg-accent hover:text-accent-foreground size-8 flex-none"[39m
+              [33mtabindex[39m=[32m"0"[39m
+              [33mtitle[39m=[32m"編集する"[39m
+              [33mtype[39m=[32m"button"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33maria-hidden[39m=[32m"true"[39m
+                [33mclass[39m=[32m"size-4...
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ frontend/src/features/settings/local-rule/local-rule-panel.test.tsx:35:31
+     33|     await renderInPreviewRouter("/", <LocalRulePanel onClose={vi.fn()}…
+     34|     // 検証
+     35|     const copy = await screen.findByRole("button", { name: "パスをコピー" });
+       |                               ^
+     36|     const edit = screen.getByRole("button", { name: "編集する" });
+     37|     expect(edit.compareDocumentPosition(copy)).toBe(Node.DOCUMENT_POSI…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/12]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/body-view.test.tsx > BodyView > body_view_when_embedded_include
+AssertionError: expected undefined to deeply equal { '../files/prompt.txt': '取り込み先の本文' }
+
+Ignored nodes: comments, script, style
+[36m<html[39m
+  [33mdata-theme[39m=[32m"light"[39m
+  [33mstyle[39m=[32m"--topbar-height: 0px;"[39m
+[36m>[39m
+  [36m<head />[39m
+  [36m<body>[39m
+    [36m<div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"flex h-dvh flex-col overflow-hidden"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<div>[39m
+            [36m<header[39m
+              [33mclass[39m=[32m"relative z-30 flex h-13 items-center gap-4 bg-topbar-bg px-5 text-topbar-fg sm:max-lg:gap-2 max-sm:gap-0.75 max-sm:px-2.5 max-xs:gap-px max-xs:px-2"[39m
+            [36m>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"flex min-w-0 flex-none items-center gap-2.5"[39m
+              [36m>[39m
+                [36m<svg[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"size-5.5 flex-none text-mark"[39m
+                  [33mfill[39m=[32m"none"[39m
+                  [33mstroke[39m=[32m"currentColor"[39m
+                  [33mstroke-linecap[39m=[32m"round"[39m
+                  [33mstroke-linejoin[39m=[32m"round"[39m
+                  [33mstroke-width[39m=[32m"2.2"[39m
+                  [33mviewBox[39m=[32m"0 0 32 32"[39m
+                [36m>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"8"[39m
+                    [33mcy[39m=[32m"16"[39m
+                    [33mr[39m=[32m"4"[39m
+                  [36m/>[39m
+                  [36m<path[39m
+                    [33md[39m=[32m"M12 16h5M17 16V7h5M17 16v9h5"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"7"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                  [36m<circle[39m
+                    [33mcx[39m=[32m"25"[39m
+                    [33mcy[39m=[32m"25"[39m
+                    [33mr[39m=[32m"2.6"[39m
+                  [36m/>[39m
+                [36m</svg>[39m
+                [36m<span[39m
+                  [33mclass[39m=[32m"font-bold tracking-tight max-xs:hidden"[39m
+                [36m>[39m
+                  [0mmindstella[0m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"min-w-0 shrink grow-0 basis-auto truncate text-small text-topbar-fg-2 max-lg:hidden"[39m
+                [33mtitle[39m=[32m"要件出しのスキル mindmap を設計する"[39m
+              [36m>[39m
+                [0m要件出しのスキル mindmap を設計する[0m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"flex-1"[39m
+              [36m/>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"group/tip relative inline-flex flex-none"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-keyshortcuts[39m=[32m"Control+K Meta+K"[39m
+                  [33maria-label[39m=[32m"すべての項目を検索"[39m
+                  [33mclass[39m=[32m"relative flex h-8 flex-none cursor-pointer items-center gap-1.5 rounded-control border border-topbar-line bg-transparent pr-1.5 pl-2 text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg max-lg:w-8 max-lg:justify-center max-lg:p-0 max-xs:w-7 max-xs:flex-none"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                  [36m>[39m
+                    [36m<circle[39m
+                      [33mcx[39m=[32m"11"[39m
+                      [33mcy[39m=[32m"11"[39m
+                      [33mr[39m=[32m"7"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"m20 20-3.5-3.5"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                  [36m<kbd[39m
+                    [33mclass[39m=[32m"rounded-kbd border border-topbar-line px-1.25 font-mono text-count whitespace-nowrap max-lg:hidden"[39m
+                  [36m>[39m
+                    [0mCtrl+K[0m
+                  [36m</kbd>[39m
+                [36m</button>[39m
+                [36m<span[39m
+                  [33maria-hidden[39m=[32m"true"[39m
+                  [33mclass[39m=[32m"absolute top-full z-40 hidden pt-1.5 group-hover/tip:block group-has-focus-visible/tip:block in-data-tipsoff:hidden! left-0"[39m
+                [36m>[39m
+                  [36m<span[39m
+                    [33mclass[39m=[32m"block w-max max-w-64 rounded-control bg-foreground px-2 py-1 text-small font-normal text-background"[39m
+                  [36m>[39m
+                    [0mすべての項目を検索[0m
+                  [36m</span>[39m
+                [36m</span>[39m
+              [36m</span>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"group/tip relative inline-flex flex-none"[39m
+              [36m>[39m
+                [36m<button[39m
+                  [33maria-haspopup[39m=[32m"dialog"[39m
+                  [33maria-label[39m=[32m"変更履歴"[39m
+                  [33mclass[39m=[32m"relative inline-grid size-8 flex-none cursor-pointer place-items-center rounded-control border border-topbar-line bg-transparent text-topbar-fg-2 hover:bg-topbar-hover hover:text-topbar-fg max-xs:w-7 max-xs:flex-none"[39m
+                  [33mtype[39m=[32m"button"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mclass[39m=[32m"size-4 flex-none fill-none stroke-current"[39m
+                    [33mheight[39m=[32m"16"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.75"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"16"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M3 12a9 9 0 1 0 3-6.7L3 8"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M3 3v5h5"[39m
+                    [36m/>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"M12 7v5l3 2"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                [...
+
+- Expected:
+{
+  "../files/prompt.txt": "取り込み先の本文",
+}
+
++ Received:
+undefined
+
+ ❯ frontend/src/features/detail/detail-panel/components/body-view.test.tsx:234:71
+    232|     renderRoute("/?tab=decisions&id=D-1");
+    233|     // 検証
+    234|     await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).…
+       |                                                                       ^
+    235|     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining…
+    236|     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining…
+ ❯ runWithExpensiveErrorDiagnosticsDisabled node_modules/@testing-library/dom/dist/config.js:47:12
+ ❯ checkCallback node_modules/@testing-library/dom/dist/wait-for.js:124:77
+ ❯ Timeout.checkRealTimersCallback node_modules/@testing-library/dom/dist/wait-for.js:118:16
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/12]⎯
+
+ FAIL  |jsdom| frontend/src/features/detail/detail-panel/components/detail-header.test.tsx > DetailHeader > detail_header_when_copy_path (with_file_path)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ frontend/src/features/detail/detail-panel/components/detail-header.test.tsx:92:27
+     90|     // 検証
+     91|     const copy = screen.queryByRole("button", { name: "パスをコピー" });
+     92|     expect(copy !== null).toBe(expected);
+       |                           ^
+     93|     expect(copy === null || exportButton.compareDocumentPosition(copy)…
+     94|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/12]⎯
+
+
+ Test Files  9 failed | 133 passed (142)
+      Tests  11 failed | 1048 passed (1059)
+   Start at  09:43:59
+   Duration  41.16s (environment 37%, tests 32%, import 14%, setup 9%, transform 8%, worker 1%)
+
+exit=1
