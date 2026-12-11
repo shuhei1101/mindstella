@@ -85,6 +85,17 @@ steps:
     calls:
       - {server: project-index, tool: search_docs}
       - {server: mindstella, tool: set_favorite}
+  - name: ほかの配信元の文書を資料として登録・登録の解除をする
+    when: 利用者がほかの project-index の配信元の文書を資料にする・資料から外すよう頼んだ
+    body: |-
+      登録は `register_external_doc` に配信元の ID（`source`）・ブランチ（`ref`）・配信元の直下からの文書のパス（`path`。`.md` か `.html` で終わる）を指定する。本文はワークスペースに置かず、`write_docs` で資料を追加しない。
+      同じ文書を登録し直しても資料は増えず、登録済みの資料の ID を返却する。
+      返却の `committable` が偽の資料は、コメントを受けても AI が修正できない。`uncommittable` の理由を会話ログに残す。
+      登録した資料の `title`・`status`・`tags`・`related` は、ほかの資料と同じく `write_docs` で修正する。`external` は書き換えない。
+      登録の解除は `unregister_external_doc` に資料の ID を指定し、`delete_docs` で削除しない。お気に入りも解除される。ほかの項目が `related` か `sources` でその資料を指していると断られるので、指している側を先に付け替える。
+    calls:
+      - {server: mindstella, tool: register_external_doc}
+      - {server: mindstella, tool: unregister_external_doc}
   - name: 呼び名と概要を記載する
     body: |-
       資料・調査に、タイトル以外の呼び名・略称・英語名を `aliases` に、タイトルだけで中身が分からないときは「何について書いてあるか」と「どんなときに読むか」を 1 文で `description` に書く。

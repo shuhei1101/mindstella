@@ -47,6 +47,23 @@ steps:
       利用者の回答が要ることは、mindstella/record の工程「利用者に聞くことを方針と細部に分ける」で分ける。
     refs:
       - mindstella/record
+  - name: 外部の資料を直コミットで修正する
+    when: '`thread` の結果が `target_external` を持つ（スレッドの資料が外部の資料）'
+    body: |-
+      外部の資料の本文はワークスペースに無いため、記録ではなく配信元の文書を修正する。
+      `target_external` の `uncommittable` と `error` が `null` なら、`target_external.body` を修正した本文で project-index の `write_docs` を呼ぶ。
+
+      | 引数 | 値 |
+      | --- | --- |
+      | `source` | `target_external.source` |
+      | `operations` | `op: update`・`id` に `target_external.doc_id`・`expected_version` に `target_external.version`・`set` に `{"@body": 修正した本文}` の 1 件 |
+      | `commit` | `branch` に `target_external.ref`、`message` に修正の要約 |
+
+      バージョンが合わずに断られたら、`thread` を呼び直して今の本文とバージョンを取得し、修正し直す。
+      `uncommittable` か `error` を持つときは修正せず、「返信する」でその理由を返信する。
+      書き込んだ修正は、常駐サーバーの見回りが画面へ反映する。
+    calls:
+      - {server: project-index, tool: write_docs}
   - name: 進め方の続きを進める
     when: コメントで進め方の工程が進んだ
     body: |-
