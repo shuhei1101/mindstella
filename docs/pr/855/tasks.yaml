@@ -35,7 +35,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T16:00:08.136270+00:00'
   - process: 単一ユースケース設計
-    status: todo
+    status: done
+    note: SC-489-12（設定しないときはプラグインが固定した commit、latest の正常シナリオを追加）・SC-489-36（commit の SHA を受け付ける）
+    updated_by: planner
+    updated_at: '2026-12-11T16:03:52.572878+00:00'
   - process: モック作成
     status: skipped
     reason: 画面の見た目を変えないため対象外
