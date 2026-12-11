@@ -12,7 +12,7 @@ import yaml
 
 from claude_pane_fixtures import started_at
 from session_fixtures import SessionWorld, wait_until
-from workspace_fixtures import REPO_ROOT, UNREACHABLE_PROJECT_INDEX_PORT
+from workspace_fixtures import REPO_ROOT, unreachable_project_index_port
 
 from .test_work_done_notify import FakeWebhook
 
@@ -200,7 +200,7 @@ def test_error_when_project_index_down(session_world: SessionWorld) -> None:
     # 準備
     world = session_world
     # 実行
-    server = world.start({"PROJECT_INDEX_PORT": UNREACHABLE_PROJECT_INDEX_PORT})
+    server = world.start({"PROJECT_INDEX_PORT": unreachable_project_index_port()})
     # 検証
     assert world.api("GET", "/_admin/status")[0] == 200
     assert not _ids_file(world).exists()

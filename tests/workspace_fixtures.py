@@ -45,10 +45,8 @@ SERVER_SCRIPT = (
 # 子プロセス 1 回を待つ上限秒数
 COMMAND_TIMEOUT_SEC = 120
 
-# 常駐サーバーが project-index を呼ぶポートを読み込む環境変数と、待ち受けるプロセスの無いポート
-# （起動時の照合が利用者の端末の project-index を呼んで、配信元の行を書き換えないようにする）
+# 常駐サーバーが project-index を呼ぶポートを読み込む環境変数
 PROJECT_INDEX_PORT_ENV = "PROJECT_INDEX_PORT"
-UNREACHABLE_PROJECT_INDEX_PORT = "1"
 
 # 常駐サーバーが待ち受けるホストと、待ち受けのポートを読み込む環境変数の名前
 LISTEN_HOST = "127.0.0.1"
@@ -192,6 +190,14 @@ def free_port() -> int:
                 continue
         return port
     raise AssertionError(f"{start} からの {TEST_PORTS_PER_WORKER} 個のポートに空きが無い")
+
+
+def unreachable_project_index_port() -> str:
+    """待ち受けるプロセスの無い project-index のポートを返却する（起動時の照合が利用者の端末の project-index を呼んで、配信元の行を書き換えないようにする）。
+
+    閉じた空きポートへの接続は即座に拒否される。`1` は端末によって拒否されずに待たされる。
+    """
+    return str(free_port())
 
 
 def is_listening(port: int) -> bool:
@@ -479,7 +485,7 @@ def start_server(tmp_path: Path) -> Iterator[StartServer]:
         **os.environ,
         "PYTHONUTF8": "1",
         MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
-        PROJECT_INDEX_PORT_ENV: UNREACHABLE_PROJECT_INDEX_PORT,
+        PROJECT_INDEX_PORT_ENV: unreachable_project_index_port(),
     }
     started: list[McpServer] = []
 
@@ -519,7 +525,7 @@ def mcp_server(tmp_path_factory: pytest.TempPathFactory) -> Iterator[McpServer]:
             STATE_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-state")),
             CONFIG_HOME_ENV: str(tmp_path_factory.mktemp("mcp-server-config-home")),
             MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
-            PROJECT_INDEX_PORT_ENV: UNREACHABLE_PROJECT_INDEX_PORT,
+            PROJECT_INDEX_PORT_ENV: unreachable_project_index_port(),
         },
         cwd=tmp_path_factory.mktemp("mcp-server-cwd"),
     )

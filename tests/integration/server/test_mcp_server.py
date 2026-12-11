@@ -21,11 +21,11 @@ from workspace_fixtures import (
     PROJECT_INDEX_PORT_ENV,
     RECORD_DIR,
     SERVER_SCRIPT,
-    UNREACHABLE_PROJECT_INDEX_PORT,
     McpServer,
     free_port,
     is_listening,
     read_server_status,
+    unreachable_project_index_port,
 )
 
 from .fixture_types import MakeItem, MakeWorkspace, StartServer
@@ -102,7 +102,7 @@ def _run_server(port: str) -> subprocess.CompletedProcess[str]:
             **os.environ,
             "PYTHONUTF8": "1",
             PORT_ENV: port,
-            PROJECT_INDEX_PORT_ENV: UNREACHABLE_PROJECT_INDEX_PORT,
+            PROJECT_INDEX_PORT_ENV: unreachable_project_index_port(),
         },
         capture_output=True,
         text=True,
