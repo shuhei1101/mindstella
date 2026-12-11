@@ -349,18 +349,31 @@ def test_target_filter_removed(page: Page, spa_comments_preview: tuple[str, Path
 # ─── パネルの上端（トップバーの下） ───
 
 
+def test_panel_below_topbar(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """幅 901px 以上のパネルはトップバーとタブを覆わず、その下端から画面の下端まで出す（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 1280, "height": 800})
+    # 実行
+    _open(page, spa_comments_preview)
+    # 検証
+    assert_below_topbar(page, _panel(page))
+
+
 @pytest.mark.parametrize(
     "size",
-    [pytest.param({"width": 1280, "height": 800}, id="wide"), pytest.param({"width": 390, "height": 844}, id="phone")],
+    [pytest.param({"width": 900, "height": 800}, id="boundary"), pytest.param({"width": 390, "height": 844}, id="phone")],
 )
-def test_panel_below_topbar(page: Page, spa_comments_preview: tuple[str, Path], size: dict[str, int]) -> None:
-    """パネルはトップバーとタブを覆わず、その下端から画面の下端まで出す（正常系）。"""
+def test_panel_covers_screen_when_narrow(page: Page, spa_comments_preview: tuple[str, Path], size: dict[str, int]) -> None:
+    """幅 900px 以下のパネルはトップバーまで覆い、画面全体に出す（正常系）。"""
     # 準備
     page.set_viewport_size(size)
     # 実行
     _open(page, spa_comments_preview)
     # 検証
-    assert_below_topbar(page, _panel(page))
+    box = _panel(page).bounding_box()
+    assert box == {"x": 0, "y": 0, "width": size["width"], "height": size["height"]}
+    top_label = page.evaluate("() => document.elementFromPoint(10, 10)?.closest('[role=dialog]')?.getAttribute('aria-label')")
+    assert top_label == "コメント"
 
 
 def test_scrim_below_topbar(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -373,14 +386,10 @@ def test_scrim_below_topbar(page: Page, spa_comments_preview: tuple[str, Path]) 
     assert_below_topbar(page, page.locator("[data-scrim]"))
 
 
-@pytest.mark.parametrize(
-    "size",
-    [pytest.param({"width": 1280, "height": 800}, id="wide"), pytest.param({"width": 390, "height": 844}, id="phone")],
-)
-def test_topbar_usable_while_open(page: Page, spa_comments_preview: tuple[str, Path], size: dict[str, int]) -> None:
-    """パネルを開いている間もトップバーのコメントのボタンを押せ、押すとパネルを閉じる（正常系）。"""
+def test_topbar_usable_while_open(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """幅 901px 以上は、パネルを開いている間もトップバーのコメントのボタンを押せ、押すとパネルを閉じる（正常系）。"""
     # 準備
-    page.set_viewport_size(size)
+    page.set_viewport_size({"width": 1280, "height": 800})
     _open(page, spa_comments_preview)
     # 実行
     page.get_by_role("banner").get_by_role("button", name=re.compile("^コメント（")).click()
@@ -658,6 +667,25 @@ def test_detail_from_thread_operable(page: Page, spa_comments_preview: tuple[str
     # 検証
     expect(_panel(page)).to_have_count(0)
     expect(page).not_to_have_url(re.compile(r"panel=comments"))
+
+
+def test_detail_from_thread_front_when_narrow(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
+    """幅 900px 以下でも、スレッドのリンクで開いた詳細パネルはコメントの一覧の前面に出て、閉じると一覧が前面に戻る（正常系）。"""
+    # 準備
+    page.set_viewport_size({"width": 390, "height": 844})
+    _open(page, spa_comments_preview, "&thread=TH-1")
+    # 実行
+    _panel(page).get_by_role("button", name=re.compile("最初の問い")).click()
+    detail = page.get_by_role("complementary", name="詳細")
+    # 検証
+    expect(detail).to_have_attribute("data-raised", "")
+    assert _front_label(page, _panel(page), detail) == "詳細"
+    # 実行（詳細を閉じる）
+    detail.get_by_role("button", name="詳細を閉じる").click()
+    # 検証
+    expect(detail).to_have_count(0)
+    expect(_panel(page)).to_be_visible()
+    assert page.evaluate("() => document.elementFromPoint(195, 420)?.closest('[role=dialog]')?.getAttribute('aria-label')") == "コメント"
 
 
 def test_detail_before_panel_under_scrim(page: Page, spa_comments_preview: tuple[str, Path]) -> None:

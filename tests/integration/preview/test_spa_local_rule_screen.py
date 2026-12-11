@@ -7,6 +7,7 @@ from pathlib import Path
 
 from playwright.sync_api import Locator, Page, expect
 from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_saved_edit
+from preview_embed_helpers import CLIPBOARD_PERMISSIONS
 from preview_fixture_types import WriteReviewPreview
 from preview_spa_helpers import open_spa
 
@@ -148,6 +149,60 @@ def test_unreadable_notice_visible(page: Page, write_edit_preview: WriteReviewPr
     expect(_pane(page).get_by_role("alert")).to_have_text(
         "CLAUDE.md を読み込めませんでした。ペインを閉じて、もう一度開いてください。"
     )
+
+
+def test_copy_path_label(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """見出しのバーの編集するの右に、読み上げの名前とツールチップが「パスをコピー」のボタンを出す（正常系）。"""
+    # 準備・実行
+    _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    pane = _pane(page)
+    copy = pane.get_by_role("button", name="パスをコピー")
+    # 検証
+    expect(copy).to_be_visible()
+    expect(copy).to_have_attribute("title", "パスをコピー")
+    edit_box = pane.get_by_role("button", name="編集する").bounding_box()
+    copy_box = copy.bounding_box()
+    assert edit_box is not None
+    assert copy_box is not None
+    assert copy_box["x"] > edit_box["x"]
+
+
+def test_copy_path_action(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """パスのコピーを押すと、CLAUDE.md の絶対パスをクリップボードへ書き込み、ツールチップを「コピーしました」にする（正常系）。"""
+    # 準備
+    page.context.grant_permissions(CLIPBOARD_PERMISSIONS)
+    root = _open(page, write_edit_preview, make_item, LOCAL_RULE_R1)
+    copy = _pane(page).get_by_role("button", name="パスをコピー")
+    # 実行
+    copy.click()
+    # 検証
+    expect(copy).to_have_attribute("title", "コピーしました")
+    assert page.evaluate("navigator.clipboard.readText()") == f"{root}/CLAUDE.md"
+
+
+def test_copy_path_action_when_missing(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """CLAUDE.md が無くても、作る場所の絶対パスをクリップボードへ書き込む（正常系）。"""
+    # 準備
+    page.context.grant_permissions(CLIPBOARD_PERMISSIONS)
+    root = _open(page, write_edit_preview, make_item, None)
+    copy = _pane(page).get_by_role("button", name="パスをコピー")
+    # 実行
+    copy.click()
+    # 検証
+    expect(copy).to_have_attribute("title", "コピーしました")
+    assert page.evaluate("navigator.clipboard.readText()") == f"{root}/CLAUDE.md"
+
+
+def test_copy_path_hidden_when_unreadable(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem) -> None:
+    """CLAUDE.md を読み込めない知らせを出している間は、パスのコピーを出さない（異常系）。"""
+    # 準備
+    url, root = write_edit_preview(make_item("D-1"))
+    (root / "CLAUDE.md").write_bytes(b"\xff\xfe\x00broken")
+    # 実行
+    open_spa(page, url, RULE_SEARCH)
+    # 検証
+    expect(_pane(page).get_by_role("alert")).to_be_visible()
+    expect(_pane(page).get_by_role("button", name="パスをコピー")).to_have_count(0)
 
 
 def test_blocked_reason_visible(

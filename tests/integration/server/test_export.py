@@ -233,6 +233,51 @@ def test_normal_when_html_body(
     assert html.count("</script>") == _build_closes() + EXPORT_ADDED_ELEMENTS
 
 
+def test_normal_when_includes_embedded(
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    call_tool: CallTool,
+    tmp_path: Path,
+) -> None:
+    """本文の取り込みのマーカーが指すファイルを入れ子まで `include_texts` に入れ、ワークスペースの外部と取得できないファイルは入れない（正常系）。"""
+    # 準備
+    doc_body = (
+        "# 資料\n\n"
+        '<!-- include: {"path": "../files/prompt.txt"} -->\n\n'
+        '<!-- include: {"path": "parts/overview.mark.md"} -->\n\n'
+        '<!-- include: {"path": "../../outside.txt"} -->\n\n'
+        '<!-- include: {"path": "../files/missing.txt"} -->\n'
+    )
+    overview = '## 概要\n\n<!-- include: {"path": "../../files/note.txt"} -->\n'
+    root = make_workspace(
+        make_item("A-1", body="../docs/A-1.mark.md"),
+        make_item("D-1", body="../docs/D-1.mark.md"),
+        bodies={
+            "A-1.mark.md": doc_body,
+            "D-1.mark.md": '<!-- include: {"path": "../files/note.txt"} -->\n',
+        },
+    )
+    (root / "files").mkdir()
+    (root / "files" / "prompt.txt").write_text("プロンプトの本文\n", encoding="utf-8")
+    (root / "files" / "note.txt").write_text("メモの本文\n", encoding="utf-8")
+    (root / "docs" / "parts").mkdir()
+    (root / "docs" / "parts" / "overview.mark.md").write_text(overview, encoding="utf-8")
+    (tmp_path / "outside.txt").write_text("外部の本文\n", encoding="utf-8")
+    out = tmp_path / "配る.html"
+    # 実行
+    result = call_tool("export", workspace=str(root), out=str(out))
+    # 検証
+    assert result.is_error is False, result.text
+    data = json.loads(_read_element(out.read_text(encoding="utf-8"), DATA_ELEMENT_OPEN))
+    assert data["include_texts"] == {
+        "files/prompt.txt": "プロンプトの本文\n",
+        "files/note.txt": "メモの本文\n",
+        "docs/parts/overview.mark.md": overview,
+    }
+    for kind in ("decisions", "tasks", "research", "docs", "terms", "notes", "logs"):
+        assert all("file_path" not in item for item in data.get(kind, []))
+
+
 def test_normal_when_media_embedded(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
