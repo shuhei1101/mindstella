@@ -416,6 +416,8 @@ items:
     summary: "`update_settings` の引数を確かめ、設定のキーを置き換えて `config.yaml` を書く。削除したキー（ゴール・フェーズ・プレイブック・対象・カテゴリー）を渡すと、何も書かずに引数の誤りにする。読み書きと検証だけに依存する。"
   - page: MOD-489-189.py.yaml
     summary: "サーバー / 読み書きと検証 / store.py"
+  - page: MOD-848-1.py.yaml
+    summary: "サーバー / 記録の型 / record_types.py"
   - page: MOD-489-151.py.yaml
     summary: "タグを NFKC と小文字にそろえた表記にし、使われているタグのうち字面の近いものを並べる。検索から使う。"
   - page: MOD-489-149.py.yaml

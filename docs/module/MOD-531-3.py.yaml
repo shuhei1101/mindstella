@@ -740,7 +740,7 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: request
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文（`settings`・`flow`・`mcp_config`・`plugin_dirs` のうち指定したキー）

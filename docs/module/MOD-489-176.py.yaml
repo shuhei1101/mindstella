@@ -15,7 +15,7 @@ data_models:
         type: Workspace
         description: 読んだワークスペース（書き込みの前の中身。`save_batch` に渡す）
       - name: items
-        type: dict[Kind, list[dict[str, Any]]]
+        type: dict[Kind, list[Item]]
         description: 当てた後の種類ごとの項目の並び（書き換えた種類だけでなく全て）
       - name: touched
         type: frozenset[Kind]
@@ -88,7 +88,7 @@ functions:
         passing: positional
         description: 種類
       - name: data
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: ツールの `item`
@@ -134,17 +134,17 @@ functions:
     summary: 渡したキーを値ごと置き換え、`null` のキーを削除した新しい項目を返す
     args:
       - name: item
-        type: dict[str, Any]
+        type: Item
         required: true
         passing: positional
         description: 元の項目（書き換えない）
       - name: changes
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 置き換えるキーと値（`body_markdown` を除いたもの）
     returns:
-      type: tuple[dict[str, Any], list[str]]
+      type: tuple[Item, list[str]]
       description: 新しい項目と、値が変わった・消えたキー（渡した順）
     process: |-
       1. 元の項目をコピー、渡したキーごとに当てはめる
@@ -166,7 +166,7 @@ functions:
     summary: 指定した記号の案だけを採用にし、状態を `決定済み` にして利用者の選択（`user_choice`）を削除した新しい項目を返す
     args:
       - name: item
-        type: dict[str, Any]
+        type: DecisionItem
         required: true
         passing: positional
         description: 検討事項（書き換えない）
@@ -176,7 +176,7 @@ functions:
         passing: positional
         description: 採用する案の記号
     returns:
-      type: tuple[dict[str, Any], str | None]
+      type: tuple[DecisionItem, str | None]
       description: 新しい項目と、それまで採用していた案の記号（無ければ `None`）
     process: |-
       1. `options` にその記号の案が無ければ `OptionNotFoundError`（持っている記号の一覧つき）を送出する
@@ -232,12 +232,12 @@ functions:
         passing: positional
         description: '`workspace`（絶対パス）'
       - name: settings
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`settings`'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{workspace, files}`'
     process: |-
       1. プラグインのバージョンを読み（`read_plugin_version`）、ワークスペースを作る（ワークスペースの作成。`create_workspace(version=str(版), applied=count_steps(版))`）
@@ -278,7 +278,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{id, adopted, previous, status, previous_status, user_choice}`（`status` は `決定済み`、`previous_status` は切り替える前の状態、`user_choice` は片付けた利用者の選択。持たなかったときは `None`）'
     process: |-
       1. ワークスペース・まとまり・項目の履歴を読み、項目を引く（`load_workspace`、`load_changes`、`load_item_history`、`find_item`）
@@ -361,7 +361,7 @@ functions:
         passing: keyword
         description: project-index のポート（外部の資料の点検に使用する）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{ok, problems}`'
     process: |-
       1. ワークスペースを読み、点検する（`load_workspace`、`check_workspace`）。続けて、資料の `external` を持つ行を点検し、問題と警告をそれぞれの並びに追加する（『外部の資料』の `check_external(items, port=port, cwd=root)`。外部の資料が無ければ呼ばない）
@@ -423,7 +423,7 @@ functions:
         passing: positional
         description: 書き出した日時を返す関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{path}`'
     process: |-
       1. 書き出す先を確かめる（書き出す先の確かめ。`validate_export_out`）。ワークスペースを読む前に行い、`ArgumentError` では何も書かない
@@ -470,7 +470,7 @@ functions:
         passing: keyword
         description: '`diff`（差分を開くまとまりの ID）'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{url, workspace, started}`（`diff` を渡したときは `url` の末尾に search の `?diff={diff}`）'
     process: |-
       1. ワークスペースを確かめる（`require_workspace`）
@@ -549,12 +549,12 @@ functions:
         passing: positional
         description: '`workspace`（絶対パス）'
       - name: settings
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`settings`'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{changed, files}`'
     process: 1. `update_settings` を呼び、その結果を返す（単体テストは `update_settings` が持つ）
   - name: run_commit
@@ -588,7 +588,7 @@ functions:
         passing: keyword
         description: 手番を利用者へ返す直前の `commit` か（真ならまとめる前にタスクの状態を検証する）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{id, at, summary, added, changed, removed, published}`（`published` は公開したものを持っていたスレッドの ID。まとめなかったときは `id`・`at`・`summary` が `None`、`added`・`changed`・`removed` が空。`removed` はまとまりの `removed` を `{id, kind, title}` にしたもの）'
     process: |-
       1. 前後の空白を除いた `summary` が空か `SUMMARY_MAX_LENGTH` を超えれば `ArgumentError`（`summary`）を送出する
@@ -686,7 +686,7 @@ functions:
         passing: positional
         description: '`workspace`（絶対パス）'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{added: [{id, title}], changed: [{id, title, keys}]}`'
     process: |-
       1. ワークスペースとまとまりを読む（`load_workspace`、`load_changes`）
@@ -717,7 +717,7 @@ functions:
         passing: positional
         description: '`kind`'
       - name: item
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`item`'
@@ -734,7 +734,7 @@ functions:
         passing: keyword
         description: 編集した人（MCP のツールは既定の `ai`、まとめて保存は `user`）
     returns:
-      type: tuple[Staged, dict[str, Any]]
+      type: tuple[Staged, dict[str, object]]
       description: 新しい `Staged` と、`add` の結果 `{id, file, body}`（`file`・`body` はワークスペースの直下からの相対パス。`workspace_path`）
     process: |-
       1. 渡せないキーを確かめる（`validate_input_keys`。`index` はその種類の並びの長さ）。`tags` があれば `compact_tags` で主題でないタグの `main` を除く
@@ -800,7 +800,7 @@ functions:
         passing: positional
         description: '`id`'
       - name: item
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`item`'
@@ -817,7 +817,7 @@ functions:
         passing: keyword
         description: 編集した人（MCP のツールは既定の `ai`、まとめて保存は `user`）
     returns:
-      type: tuple[Staged, dict[str, Any]]
+      type: tuple[Staged, dict[str, object]]
       description: 新しい `Staged` と、`update` の結果 `{id, file, changed}`
     process: |-
       1. `staged.items` から項目を引き、渡せないキーを確かめる（`validate_input_keys`。`index` はその項目の位置）。渡した `tags` があれば `compact_tags` で主題でないタグの `main` を除く
@@ -879,7 +879,7 @@ functions:
     summary: 検討事項の案の並びに、記号で指した 1 つの追加する・修正する・削除するを当てた新しい並びを返す（利用者の選択の片付けは `run_edit_option` が行う）
     args:
       - name: item
-        type: dict[str, Any]
+        type: DecisionItem
         required: true
         passing: positional
         description: 検討事項
@@ -894,12 +894,12 @@ functions:
         passing: positional
         description: '`key`'
       - name: option
-        type: dict[str, Any] | None
+        type: dict[str, object] | None
         required: true
         passing: positional
         description: '`option`'
     returns:
-      type: list[dict[str, Any]]
+      type: list[DecisionOption]
       description: 書き換えた後の `options`（新しい並び）
     process: |-
       1. `add`・`update` で `option` が無いか、`remove` で `option` があるか、`option` が `OPTION_KEYS` に無いキーを持つなら `ArgumentError`（`option`）
@@ -978,7 +978,7 @@ functions:
         passing: positional
         description: '`key`'
       - name: option
-        type: dict[str, Any] | None
+        type: dict[str, object] | None
         required: true
         passing: positional
         description: '`option`'
@@ -989,7 +989,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{id, file, options, changed}`'
     process: |-
       1. `item_id` が `D-` で始まらなければ `ArgumentError`（`id`）
@@ -1046,7 +1046,7 @@ functions:
         passing: positional
         description: '`workspace`（絶対パス）'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{had_read_point, read_seq, until_seq, added, changed}`'
     process: |-
       1. ワークスペースとまとまりを読む（`load_workspace`、`load_changes`。`read_seq` は『前回参照した時点』の値）
@@ -1085,7 +1085,7 @@ functions:
         passing: injected
         description: 配信の台帳
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{path, written, preview_url}`'
     process: |-
       1. ワークスペースを確かめる（`require_workspace`）
@@ -1157,7 +1157,7 @@ functions:
         passing: positional
         description: '`awaiting`'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{items}`'
     process: |-
       1. `status` が `None`・`open`・`closed`・`all` のどれかでなければ `ArgumentError`（`argument` は `status`）
@@ -1220,7 +1220,7 @@ functions:
         passing: keyword
         description: project-index のポート（`target_external` の取得に使用する）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{id, status, tags, summary, target, target_title, target_external, loc, posts, events}`'
     process: |-
       1. ワークスペースを確かめ、読む構造と未読の ID を作る（`require_workspace`、`view_thread`）。ワークスペース全体は読み込まない
@@ -1295,7 +1295,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{id, post, created, published}`（`published` は常に偽）'
     process: |-
       1. ワークスペースを読み、スレッドの作成（`load_workspace`、`create_thread`）
@@ -1340,7 +1340,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{id, post, created, taken, published}`（`published` は常に偽）'
     process: 1. ワークスペースを確かめ（`require_workspace`）、返信する（`reply_thread`。単体テストは `reply_thread` が持つ）
   - name: run_set_thread_status
@@ -1378,7 +1378,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{id, status, changed, published}`（`published` は `changed` の否定。状態を変えたときは公開していない記録を追加する）'
     process: 1. ワークスペースを確かめ（`require_workspace`）、書き手を `ai` にして状態を変える（`set_thread_status`）
     unit_tests:
@@ -1428,7 +1428,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{id, taken}`'
     process: |-
       1. ワークスペースを確かめ（`require_workspace`）、書き換える（`update_thread`）
@@ -1548,7 +1548,7 @@ functions:
         passing: positional
         description: '`workspace`（絶対パス）'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{items: [{id, title, status, key, content, at}]}`（インターフェース定義『利用者が案を選んだ検討事項の一覧』の応答）。該当が無ければ `items` は空'
     process: |-
       1. ワークスペースを参照し（`load_workspace`）、`validate_workspace` の問題のうち `decisions.yaml` のもの（スキーマと案と状態の決まり）があれば `build_mismatch_error` で `SchemaMismatchError` を送出する
@@ -1587,3 +1587,8 @@ functions:
         expected: '`lines` に `decisions.yaml: items[0].user_choice:` で始まる行がある'
 visibility: internal
 lead: MCP のツールと起動スクリプトの各コマンド（init・adopt・check など）の処理を、読み書きと検証の関数で組み立てる。
+notes:
+  記録の型: |-
+    書き込んだ項目はモジュール構成『[記録の型](id:MOD-848-1)』の `Item`（検討事項だけを扱う関数は `DecisionItem`）で受ける。
+    MCP のツール・起動スクリプトから受けた検証の前の辞書は `dict[str, object]` で受け、スキーマの検証に合格してから項目にする。
+    ツールの結果は、呼ぶ側がキーを参照せずに JSON にするため `dict[str, object]` で返却する（結果のキーはインターフェース定義のレスポンスが定める）。
