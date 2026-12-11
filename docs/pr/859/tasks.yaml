@@ -80,8 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T23:24:54.000650+00:00'
   - process: モジュール構成設計
-    status: todo
-    note: scripts の層と禁止の向きを決めてモジュール構成に記載する
+    status: done
+    note: scripts の層を決めてモジュール構成に記載し、層に反する要素を下の層へ移す
+    updated_by: planner
+    updated_at: '2026-12-11T23:57:44.012869+00:00'
   - process: ドキュメント修正
     status: todo
     note: 外部ライブラリ『import-linter』の新設・外部ライブラリの目次・テスト実行方法 TL-7
