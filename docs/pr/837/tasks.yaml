@@ -46,7 +46,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T03:39:35.236459+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T04:07:41.470784+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: mindstella はエージェント・MCP サーバーの設計書の種類を持たず、MCP のツールはインターフェース定義、エージェントの手順は plugins/mindstella/agent-flows のエージェントフローで扱う（更新ドキュメントに記載）
