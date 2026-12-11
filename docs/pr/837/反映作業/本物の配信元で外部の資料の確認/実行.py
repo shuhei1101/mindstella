@@ -134,9 +134,6 @@ def apply(project_index: Any, body: str) -> dict[str, Any]:
         created = common.call_tool(port, "create_workspace", {"folder": str(common.WORKSPACE)})
         workspace_id = created.get("id") or created.get("workspace_id")
         print("確認用のワークスペースの作成: changed")
-        # 配信元の行を足した直後は project-index が配信元を再読み込みしており、登録の write_docs が常駐サーバーの打ち切りを超えるため、先に待ち切る
-        common.wait_source_reload(project_index, body)
-        print("配信元の再読み込みの待ち: ok")
         session = {"cwd": str(common.WORKSPACE)}
         args = {"workspace": str(common.WORKSPACE), "session": session}
         # 外部の資料の登録

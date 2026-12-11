@@ -56,6 +56,12 @@ constants:
     usecase: 記録の追加と更新
     summary: '`write_docs` が断ったとき、ほかの書き込みと重なったとみなすエラーの名前（`ValidationFailedError`・`InvalidArgumentError` は `create` の `id` の違反だけのとき。ID が既にある `create` は `InvalidArgumentError` で断られる）'
     value: '`frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError", "InvalidArgumentError"})`'
+  - name: WRITE_TIMEOUT_SEC
+    title: 書き込みの呼び出しの上限
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 記録の追加と更新
+    summary: project-index の `write_docs` 1 回を打ち切る秒数。配信元の行の追加・削除の直後の初回の `write_docs` は、project-index が配信元を再読み込みし終えるまで返らない（実測 5.0〜32.1 秒・8 回。以降は 0.3〜1.5 秒）。最大の 32.1 秒に余裕 50% を追加して切り上げた
+    value: '60.0'
 functions:
   - name: get_settings
     title: 端末の設定を読む
@@ -576,7 +582,7 @@ functions:
       type: CallToolResult
       description: ツールの結果
     process: |-
-      1. 接続・初期化・呼び出しの全体を `REQUEST_TIMEOUT_SEC` で打ち切る
+      1. 接続・初期化・呼び出しの全体を、ツールが `write_docs` なら `WRITE_TIMEOUT_SEC`、ほかは `REQUEST_TIMEOUT_SEC` で打ち切る
       2. つながらない・打ち切った場合、ログ `mindstella.project_index.request_failed`（`method: MCP`・`path: {ツールの名前}`）を残して `ProjectIndexError`（`status` は `None`）
     exceptions:
       - name: ProjectIndexError
@@ -588,6 +594,12 @@ functions:
         condition: 待ち受けていないポートで `write_docs` を呼ぶ
         mock: なし
         expected: '`ProjectIndexError`（`status` が `None`）'
+      - name: test_call_tool_timeout
+        case: 正常
+        summary: ツールごとの打ち切りの秒数
+        condition: '`asyncio.wait_for` を、指定された上限を記録して `TimeoutError` を送出するように差し替え、`write_docs`・`search_docs` を呼ぶ'
+        mock: '`asyncio.wait_for`'
+        expected: '`write_docs` は `WRITE_TIMEOUT_SEC`、`search_docs` は `REQUEST_TIMEOUT_SEC` で打ち切り、どちらも `ProjectIndexError`'
   - name: get_doc
     title: ブランチの文書の取得
     kind: 関数

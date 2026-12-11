@@ -43,9 +43,6 @@ POLL_SEC = 0.5
 # 直コミットの後、画面へ反映するまで待つ上限秒数（見回りの間隔 10 秒の 3 回分。マージ前の確認の 3 回目の実行の実測は 25.8 秒）
 REFLECT_TIMEOUT_SEC = 30
 
-# 配信元の行を足した直後の、project-index の再読み込みを待つ上限秒数（再読み込みの直後の初回の write_docs の実測 17.2 秒の 10 倍）
-SOURCE_RELOAD_TIMEOUT_SEC = 180.0
-
 # HTTP の要求・MCP のツールの呼び出し 1 回の上限秒数
 HTTP_TIMEOUT_SEC = 30
 
@@ -80,8 +77,6 @@ def write_body(project_index: Any, body: str, message: str, *, dry_run: bool) ->
     # 一覧に無い: 書き換えられない
     if row is None:
         return f"文書の一覧にありません: {DOC_PATH}"
-    # 常駐サーバーの project-index への 1 回の打ち切り（10 秒）は、配信元の再読み込みの直後の初回の write_docs（実測 9.5〜17.2 秒）に足りないため延ばす
-    project_index.REQUEST_TIMEOUT_SEC = SOURCE_RELOAD_TIMEOUT_SEC
     result = project_index._call_tool(
         pi_port(),
         "write_docs",
@@ -96,11 +91,6 @@ def write_body(project_index: Any, body: str, message: str, *, dry_run: bool) ->
         },
     )
     return project_index._result_text(result) if result.is_error else None
-
-
-def wait_source_reload(project_index: Any, body: str) -> None:
-    """配信元の行を足した・消した後の project-index の配信元の再読み込みを、書き換えない write_docs で待ち切る。"""
-    write_body(project_index, body, "check", dry_run=True)
 
 
 def with_mark(body: str) -> str:

@@ -88,7 +88,7 @@ constraints:
   - item: 登録済みの文書
     constraint: '`docs.yaml` に `external` の `source`・`ref`・`path` が同じ行があれば、書き込まずにその行の ID を返却する（ER 図『ワークスペース』の `docs.yaml` の一意の決まり）。`committable`・`uncommittable` は今の値で返却する'
   - item: 直コミットの可否
-    constraint: 'project-index の MCP の `write_docs` を、`source`・`cwd`（ワークスペースのフォルダ）・`dry_run: true`・`commit`（`branch` に `ref`）と、文書の一覧の `id`・`version` を `expected_version` にして本文を取得した本文のまま `set: {"@body": 本文}` で書き換える `update` の操作 1 件で呼ぶ。`isError` でなければ直コミットできる。`isError` なら直コミットできず、エラーの本文を `uncommittable` にする。AI が直コミットする呼び出しと同じ権限・ブランチ・ワークツリー・種類の検査を、配信元を書き換えずに確認する'
+    constraint: 'project-index の MCP の `write_docs` を、`source`・`cwd`（ワークスペースのフォルダ）・`dry_run: true`・`commit`（`branch` に `ref`）と、文書の一覧の `id`・`version` を `expected_version` にして本文を取得した本文のまま `set: {"@body": 本文}` で書き換える `update` の操作 1 件で呼ぶ。`isError` でなければ直コミットできる。`isError` なら直コミットできず、エラーの本文を `uncommittable` にする。AI が直コミットする呼び出しと同じ権限・ブランチ・ワークツリー・種類の検査を、配信元を書き換えずに確認する。配信元の行の追加・削除の直後（ワークスペースを作成した直後）は project-index が配信元を再読み込みするまで返らないので、書き込みの呼び出しの上限（`project_index.py` の `WRITE_TIMEOUT_SEC`）で待つ'
     notes: 『記録の取得』・『スレッドの取得』・『ワークスペースの点検』も同じ確認方法を使用する
   - item: 書き換えの通知
     constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、そのワークスペースのその `external` の外部の資料の取得の結果を捨てる

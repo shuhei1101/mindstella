@@ -36,6 +36,10 @@ MISSING_KINDS = frozenset({"source", "ref", "doc"})
 # project-index への 1 回の HTTP を打ち切る秒数（配信元を再読み込みしてから返却するので、再読み込みの時間を見込む）
 REQUEST_TIMEOUT_SEC = 10.0
 
+# project-index の write_docs 1 回を打ち切る秒数。配信元の行の追加・削除の直後の初回の write_docs は project-index が
+# 配信元を再読み込みし終えるまで返らない（実測 5.0〜32.1 秒・8 回、以降は 0.3〜1.5 秒）。最大の 32.1 秒に余裕 50% を足して切り上げた
+WRITE_TIMEOUT_SEC = 60.0
+
 # 端末の設定の配信元の行の API
 SOURCES_PATH = "/settings/sources"
 
@@ -467,7 +471,9 @@ def _call_tool(port: int, name: str, arguments: dict[str, Any]) -> CallToolResul
             return await session.call_tool(name, arguments)
 
     try:
-        return asyncio.run(asyncio.wait_for(call(), timeout=REQUEST_TIMEOUT_SEC))
+        # 書き込み: 配信元の再読み込みを待つため長く打ち切る
+        timeout = WRITE_TIMEOUT_SEC if name == "write_docs" else REQUEST_TIMEOUT_SEC
+        return asyncio.run(asyncio.wait_for(call(), timeout=timeout))
     except (OSError, TimeoutError, ExceptionGroup) as error:
         # つながらない・打ち切った
         logger.warning(
