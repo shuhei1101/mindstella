@@ -86,7 +86,7 @@ DRAFTS_SCHEMA = "drafts.schema.json"
 COMMENT_ID_PREFIX = "C"
 
 # コメントの ID の構造（`C-{連番}`）
-COMMENT_ID_PATTERN = re.compile(rf"^{COMMENT_ID_PREFIX}-(\d+)$")
+_COMMENT_ID_PATTERN = re.compile(rf"^{COMMENT_ID_PREFIX}-(\d+)$")
 
 # まとめて送信した案の選択を 1 つにしたまとまりの説明
 CHOICE_SUMMARY = "画面からの案の選択"
@@ -615,7 +615,7 @@ def _parse_comment_input(data: dict[str, Any]) -> CommentInput:
     comment_id, created = data.get("id"), data.get("created")
     if comment_id is not None:
         # `C-{数字}` の構造でない
-        if not isinstance(comment_id, str) or COMMENT_ID_PATTERN.match(comment_id) is None:
+        if not isinstance(comment_id, str) or _COMMENT_ID_PATTERN.match(comment_id) is None:
             raise CommentInvalidError(f"id: {COMMENT_ID_PREFIX}-{{連番}} の形で渡してください")
         # 元に戻す日時が無い
         if not isinstance(created, str):

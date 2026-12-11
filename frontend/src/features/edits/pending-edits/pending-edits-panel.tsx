@@ -94,7 +94,7 @@ const valueView = (value: string | Tag[]): ReactNode => {
   return value.length === 0 ? flat(value) : <TagList values={value} />;
 };
 
-export type PendingEditsPanelProps = {
+type PendingEditsPanelProps = {
   edits: readonly PendingEdit[];
   index: RecordIndex;
   /** まとまりの見出しのタイトルの中の ID から記録の項目・スレッドを検索する */

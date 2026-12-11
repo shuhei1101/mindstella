@@ -4,7 +4,7 @@ import type { Location } from "@/shared/core/records";
 import { h } from "@/shared/core/dom-parts";
 
 /** 枠の中で選んだ範囲 */
-export type HtmlFrameSelection = {
+type HtmlFrameSelection = {
   /** 選んだ箇所 */
   loc: Location;
   /** 選択の最初と最後の矩形に枠の位置を追加した、親の画面の座標 */

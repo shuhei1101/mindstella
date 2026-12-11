@@ -35,7 +35,7 @@ from store import (
 from threads import THREADS_FILE, awaiting_posts, load_threads, raw_thread_targets
 
 # 関連の種類を表すキーの頭（`related.depends_on` など）
-RELATED_PREFIX = "related."
+_RELATED_PREFIX = "related."
 
 # リストの記号・引用の `>` を除いた行の頭（フェンスの行を見分けるため）
 _LINE_PREFIX = re.compile(r"^(?:[ \t]*(?:>|[-*+]|\d+[.)])[ \t]?)*[ \t]*")
@@ -47,7 +47,7 @@ _INLINE_CODE = re.compile(r"(`+)(?!`).*?(?<!`)\1(?!`)")
 IMAGE_PATH = re.compile(r"!\[[^\]]*\]\(\s*(<[^>]*>|[^\s)]+)(?:\s+\"[^\"]*\")?\s*\)")
 
 # 取り込みのマーカー `<!-- include: {JSON} -->` の JSON
-INCLUDE_MARKER = re.compile(r"<!--\s*include:\s*(\{.*?\})\s*-->")
+_INCLUDE_MARKER = re.compile(r"<!--\s*include:\s*(\{.*?\})\s*-->")
 
 # スキームを持つパス（`https:`・`data:` など）
 _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
@@ -156,7 +156,7 @@ def _check_refs(workspace: Workspace) -> list[Problem]:
             for index, entry in enumerate(related if isinstance(related, list) else []):
                 if not isinstance(entry, dict) or not isinstance(entry.get("to"), str):
                     continue
-                allowed = REF_RULES.get((kind, f"{RELATED_PREFIX}{entry.get('type')}"))
+                allowed = REF_RULES.get((kind, f"{_RELATED_PREFIX}{entry.get('type')}"))
                 # その種類が持てない関連の種類
                 if allowed is None:
                     detail: str | None = f"使えない関連の種類: {entry.get('type')}"
@@ -251,8 +251,8 @@ def _check_glossary_tables(workspace: Workspace) -> list[Problem]:
 
 def _refs_of(item: dict[str, Any], key: str) -> list[str]:
     """`related.{種類}` はその種類の関連の相手、それ以外はそのキーの ID の並びを返却する。"""
-    if key.startswith(RELATED_PREFIX):
-        return related_ids(item, key.removeprefix(RELATED_PREFIX))
+    if key.startswith(_RELATED_PREFIX):
+        return related_ids(item, key.removeprefix(_RELATED_PREFIX))
     return as_ids(item.get(key))
 
 
@@ -367,7 +367,7 @@ def include_marker_paths(markdown: str) -> list[str]:
     """Markdown のコードの外部の取り込みのマーカーの `path` を、`#` 以降を除いて記載した順に重なりを除いて取得する。"""
     paths: list[str] = []
     for line in _lines_outside_code(markdown):
-        for matched in INCLUDE_MARKER.finditer(line):
+        for matched in _INCLUDE_MARKER.finditer(line):
             try:
                 parsed = json.loads(matched[1])
             except json.JSONDecodeError:

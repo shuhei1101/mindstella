@@ -82,7 +82,7 @@ PENDING_AI_SUMMARY = "まとめる前の AI の書き換え"
 type Writer = Literal["ai", "user", "external"]
 
 # 変更履歴の `before` に入れない、ツールが付けるキー（本文は `body_diff` で持つ）
-NON_HISTORY_KEYS = frozenset(
+_NON_HISTORY_KEYS = frozenset(
     {"updated", "updated_by", "history", "history_dropped_seq", "seq", "added_seq", "body"}
 )
 
@@ -90,7 +90,7 @@ NON_HISTORY_KEYS = frozenset(
 BODY_KEY = "body"
 
 # `pending_view` が、本文を変えたことを表すキーの名前
-BODY_MARKDOWN_KEY = "body_markdown"
+_BODY_MARKDOWN_KEY = "body_markdown"
 
 
 class BodyDiffHunk(TypedDict):
@@ -321,7 +321,7 @@ def make_entry(
 ) -> HistoryEntry | None:
     """書き換える前と後の項目と本文を比べ、変わったものがあれば 1 回分を作る。"""
     keys = [
-        key for key in dict.fromkeys([*before_item, *after_item]) if key not in NON_HISTORY_KEYS
+        key for key in dict.fromkeys([*before_item, *after_item]) if key not in _NON_HISTORY_KEYS
     ]
     # 値が違う・消えた・追加したキーを、書き換える前の値（前に無ければ None）で持つ
     before = {
@@ -480,7 +480,7 @@ def pending_view(workspace: Workspace, changes: Changes) -> dict[str, Any]:
             keys.extend(entry["before"])
             # 本文を変えた回は、本文のキーも並べる
             if "body_diff" in entry:
-                keys.append(BODY_MARKDOWN_KEY)
+                keys.append(_BODY_MARKDOWN_KEY)
         changed.append({"id": item_id, "title": item["title"], "keys": list(dict.fromkeys(keys))})
     removed = [
         {"id": entry["id"], "kind": entry["kind"], "title": entry["title"]}

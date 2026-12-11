@@ -41,7 +41,7 @@ import { readPrefs, writePrefs } from "@/shared/stores/prefs-store";
 import { useUnreadSetIds } from "@/shared/stores/read-changes-store";
 
 /** 画面のブロックが中身に引き渡す値 */
-export type ListContext = {
+type ListContext = {
   index: RecordIndex;
   /** タイトルの中の ID から記録の項目・スレッドを検索する（部品『記録の文字』の `lookup`） */
   lookup: LookupRecordId;
@@ -76,7 +76,7 @@ export type ListContext = {
   favoritesDisabled: boolean;
 };
 
-export type ListScreenProps = {
+type ListScreenProps = {
   kind: Kind;
   views: { key: View; label: string }[] | null;
   columnsOf: (index: RecordIndex, onOpen: (id: string) => void) => TableColumn[];

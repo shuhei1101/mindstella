@@ -6,7 +6,7 @@ import { Input } from "@/shared/components/ui/input";
 import type { Tag } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
-export type ChipsInputProps = {
+type ChipsInputProps = {
   controlId: string;
   name: string;
   hint?: string;

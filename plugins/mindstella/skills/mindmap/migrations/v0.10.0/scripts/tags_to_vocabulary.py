@@ -14,11 +14,11 @@ from store import RECORD_DIR, dump_yaml, remove_files, write_temp
 CONFIG_PATH = f"{RECORD_DIR}/config.yaml"
 
 # スレッドのファイルの、ワークスペースからの相対パス
-THREADS_PATH = f"{RECORD_DIR}/threads.yaml"
+_THREADS_PATH = f"{RECORD_DIR}/threads.yaml"
 
 # 語彙を配置するキーと、無いときにその後ろへ配置するキー
-VOCABULARY_KEY = "tags"
-VOCABULARY_AFTER_KEY = "categories"
+_VOCABULARY_KEY = "tags"
+_VOCABULARY_AFTER_KEY = "categories"
 
 
 def migrate(root: Path) -> list[str]:
@@ -28,7 +28,7 @@ def migrate(root: Path) -> list[str]:
     # 一番上が辞書でない
     if not isinstance(config, dict):
         raise ValueError(f"{CONFIG_PATH} の形が崩れています")
-    current = _vocabulary_entries(config.get(VOCABULARY_KEY))
+    current = _vocabulary_entries(config.get(_VOCABULARY_KEY))
     known = {entry["name"] for entry in current}
     # 今の語彙に無い名前だけを追加し、全体を名前の順に並べる（今の要素の説明は残す）
     added = [{"name": name} for name in sorted(_used_tags(root) - known)]
@@ -61,7 +61,7 @@ def _vocabulary_entries(tags: Any) -> list[dict[str, Any]]:
 def _used_tags(root: Path) -> set[str]:
     """種類ごとの YAML の項目とスレッドが持つ `tags` の、空でない文字列を集める（読み込めないファイルと構造の合わない要素は飛ばす）。"""
     names: set[str] = set()
-    files = [f"{RECORD_DIR}/{spec.file}" for spec in KINDS.values()] + [THREADS_PATH]
+    files = [f"{RECORD_DIR}/{spec.file}" for spec in KINDS.values()] + [_THREADS_PATH]
     for relative in files:
         path = root / relative
         # 無いファイルは飛ばす
@@ -81,14 +81,16 @@ def _used_tags(root: Path) -> set[str]:
 def _with_vocabulary(config: dict[str, Any], entries: list[dict[str, Any]]) -> dict[str, Any]:
     """設定のキーの並びを保って `tags` を置き換える（無ければ `categories` の後ろ、それも無ければ末尾に配置する）。"""
     # 語彙のキーが既にある: その位置で置き換える
-    if VOCABULARY_KEY in config:
-        return {key: (entries if key == VOCABULARY_KEY else value) for key, value in config.items()}
+    if _VOCABULARY_KEY in config:
+        return {
+            key: (entries if key == _VOCABULARY_KEY else value) for key, value in config.items()
+        }
     updated: dict[str, Any] = {}
     for key, value in config.items():
         updated[key] = value
         # categories の後ろに配置する
-        if key == VOCABULARY_AFTER_KEY:
-            updated[VOCABULARY_KEY] = entries
+        if key == _VOCABULARY_AFTER_KEY:
+            updated[_VOCABULARY_KEY] = entries
     # categories が無かった: 末尾に配置する
-    updated.setdefault(VOCABULARY_KEY, entries)
+    updated.setdefault(_VOCABULARY_KEY, entries)
     return updated

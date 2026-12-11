@@ -14,34 +14,34 @@ import yaml
 RECORD_DIR = ".mindstella"
 
 # 記録のフォルダの中の書き換えるファイル（この並びで変えたファイルを返却する）
-DECISIONS_FILE = "decisions.yaml"
-THREADS_FILE = "threads.yaml"
-COMMENTS_FILE = "comments.yaml"
+_DECISIONS_FILE = "decisions.yaml"
+_THREADS_FILE = "threads.yaml"
+_COMMENTS_FILE = "comments.yaml"
 
 # スレッドの ID の連番を取り出す構造（このバージョンの形式を自分で持つため threads.py を読まない）
-THREAD_ID_PATTERN = re.compile(r"^TH-([0-9]+)$")
+_THREAD_ID_PATTERN = re.compile(r"^TH-([0-9]+)$")
 
 
 def migrate(root: Path) -> list[str]:
     """一言を持つ利用者の選択とレビュー中の案の選択の本文をスレッドの書き込みへ移し、変えたファイルを返却する。"""
     records = root / RECORD_DIR
-    paths = {name: records / name for name in (DECISIONS_FILE, THREADS_FILE, COMMENTS_FILE)}
+    paths = {name: records / name for name in (_DECISIONS_FILE, _THREADS_FILE, _COMMENTS_FILE)}
     # 全てのファイルを読み込み終えてから書き込む（どれかが読み込めなければ、どれも書き換えない）
     loaded = {name: _load(path) if path.is_file() else None for name, path in paths.items()}
     writes: dict[str, Any] = {}
-    noted = _noted_decisions(loaded[DECISIONS_FILE])
+    noted = _noted_decisions(loaded[_DECISIONS_FILE])
     # 一言を持つ利用者の選択がある: スレッドを追加し、利用者の選択から一言を削除する
     if noted:
-        threads = loaded[THREADS_FILE] if isinstance(loaded[THREADS_FILE], dict) else {"items": []}
-        writes[DECISIONS_FILE] = _without_notes(loaded[DECISIONS_FILE])
-        writes[THREADS_FILE] = _with_note_threads(threads, noted)
-    comments = _with_split_choices(loaded[COMMENTS_FILE])
+        threads = loaded[_THREADS_FILE] if isinstance(loaded[_THREADS_FILE], dict) else {"items": []}
+        writes[_DECISIONS_FILE] = _without_notes(loaded[_DECISIONS_FILE])
+        writes[_THREADS_FILE] = _with_note_threads(threads, noted)
+    comments = _with_split_choices(loaded[_COMMENTS_FILE])
     # 本文を持つレビュー中の案の選択がある: 新規スレッドの書き込みに分ける
     if comments is not None:
-        writes[COMMENTS_FILE] = comments
+        writes[_COMMENTS_FILE] = comments
     for name, data in writes.items():
         _replace(paths[name], yaml.safe_dump(data, allow_unicode=True, sort_keys=False))
-    return [f"{RECORD_DIR}/{name}" for name in (DECISIONS_FILE, THREADS_FILE, COMMENTS_FILE) if name in writes]
+    return [f"{RECORD_DIR}/{name}" for name in (_DECISIONS_FILE, _THREADS_FILE, _COMMENTS_FILE) if name in writes]
 
 
 def _noted_decisions(decisions: Any) -> list[dict[str, Any]]:
@@ -71,7 +71,7 @@ def _without_notes(decisions: dict[str, Any]) -> dict[str, Any]:
 def _with_note_threads(threads: dict[str, Any], noted: list[dict[str, Any]]) -> dict[str, Any]:
     """一言を、その検討事項へのオープンのスレッドの最初の書き込みにして `items` の末尾に追加する。"""
     items = list(threads.get("items") or [])
-    numbers = [int(match.group(1)) for thread in items if isinstance(thread, dict) and (match := THREAD_ID_PATTERN.match(str(thread.get("id", "")))) is not None]
+    numbers = [int(match.group(1)) for thread in items if isinstance(thread, dict) and (match := _THREAD_ID_PATTERN.match(str(thread.get("id", "")))) is not None]
     next_number = max(numbers, default=0) + 1
     for offset, item in enumerate(noted):
         thread_id = f"TH-{next_number + offset}"

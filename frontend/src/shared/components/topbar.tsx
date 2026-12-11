@@ -16,7 +16,7 @@ import type { Theme } from "@/shared/stores/theme-store";
 export type TabKey = "overview" | "decisions" | "tasks" | "research" | "docs" | "terms" | "notes" | "logs";
 
 /** 開いている画面（ワークスペースの設定を含む） */
-export type TopbarCurrent = TabKey | "settings";
+type TopbarCurrent = TabKey | "settings";
 
 /** タブのバーに並べる 1 つの画面 */
 export type TopbarTab = {
@@ -30,14 +30,14 @@ export type TopbarTab = {
 };
 
 /** 音声入力中の入力欄 */
-export type TopbarVoice = { state: "recording" | "paused" | "transcribing"; label: string; elapsed: number };
+type TopbarVoice = { state: "recording" | "paused" | "transcribing"; label: string; elapsed: number };
 
 /** トップバーの下の音声入力の通知し */
 /** `restorable` は読み込み直した後に残っている録音、`orphan` は行き先が無くなった残っている録音（`orphan-transcribing` はその文字起こし中、`orphan-failed` はその文字起こしの失敗）、`orphan-result` はその文字起こしの結果（`result` を持つ）、`not-saved` は録音を端末に残せない、`playback-blocked` は録音中に動画・音声の再生を押した、`stalled` は録音中に音声が届かなくなった */
-export type TopbarVoiceNotice = { kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-transcribing" | "orphan-failed" | "orphan-result" | "not-saved" | "playback-blocked" | "stalled"; text: string; result?: string };
+type TopbarVoiceNotice = { kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-transcribing" | "orphan-failed" | "orphan-result" | "not-saved" | "playback-blocked" | "stalled"; text: string; result?: string };
 
 /** 変更履歴で選んだ時点 */
-export type DiffPoint = { name: string; sub: string };
+type DiffPoint = { name: string; sub: string };
 
 export type TopbarProps = {
   title: string;

@@ -24,7 +24,7 @@ import { blockVoicePlayback, useVoiceMediaBlocked } from "@/shared/stores/voice-
 const NOTE_BODY_UNAVAILABLE = "本文の差分を出せません。書き換えの後に、本文のファイルが直接書き換えられています。今の本文を出しています。";
 const NOTE_BODY_TOO_LARGE = "本文の差分を出せません。書き換えが大きく、差分を計算しきれませんでした。今の本文を出しています。";
 
-export type BodyViewProps = {
+type BodyViewProps = {
   label: string;
   item: Item;
   /** 開いている項目（本文のマーカーから自分を除く） */

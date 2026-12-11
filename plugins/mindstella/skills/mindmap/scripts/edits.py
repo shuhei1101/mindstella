@@ -121,25 +121,25 @@ AI_PENDING_SUMMARY = "まとめる前の AI の書き換え"
 USER_EDIT_SUMMARY = "画面からの編集"
 
 # 項目の本文を編集するキー
-BODY_KEY = "body"
+_BODY_KEY = "body"
 
 # 案の並びのキー（`item-add` の `value` だけが持てる）
-OPTIONS_KEY = "options"
+_OPTIONS_KEY = "options"
 
 # 項目のタグの並びのキー（同じ名前のタグの重なりも確認する）
-TAGS_KEY = "tags"
+_TAGS_KEY = "tags"
 
 # 検討事項の種類
-DECISION_KIND: Kind = "decision"
+_DECISION_KIND: Kind = "decision"
 
 # 採用を除外したときに決定済みから戻す状態
-UNDECIDED_STATUS = "未決定"
-DECIDED_STATUS = "決定済み"
+_UNDECIDED_STATUS = "未決定"
+_DECIDED_STATUS = "決定済み"
 
 # `item-add` の `key`（YAML のファイル名の頭）→ 種類
-KIND_BY_STEM: dict[str, Kind] = {Path(spec.file).stem: kind for kind, spec in KINDS.items()}
+_KIND_BY_STEM: dict[str, Kind] = {Path(spec.file).stem: kind for kind, spec in KINDS.items()}
 
-type EditOp = Literal[
+type _EditOp = Literal[
     "set",
     "option-add",
     "option-edit",
@@ -150,7 +150,7 @@ type EditOp = Literal[
     "setting",
 ]
 
-type BlockedReason = Literal["changed", "missing", "referenced", "invalid"]
+type _BlockedReason = Literal["changed", "missing", "referenced", "invalid"]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -160,7 +160,7 @@ class PendingEdit:
     id: str
     # 項目の ID・追加する項目の仮の ID（`new-{連番}`）・`settings`・ローカルルール（`LOCAL_RULE_TARGET`）
     target: str
-    op: EditOp
+    op: _EditOp
     # 項目のキー・案の記号・種類・設定のキー。`item-remove` は None
     key: str | None
     # 編集した後の値
@@ -190,7 +190,7 @@ class BlockedEdit:
     """保存の 409 の `blocked[]` の 1 件。"""
 
     id: str
-    reason: BlockedReason
+    reason: _BlockedReason
     # 利用者に出す日本語の理由
     detail: str
     # `referenced` のとき、削除する項目を指している項目の ID
@@ -424,7 +424,7 @@ def _save_edits_once(root: Path, now: NowFn) -> dict[str, Any]:
 
 def _parse_edit_input(
     data: dict[str, Any],
-) -> tuple[EditOp, str | None, str | None, Any]:
+) -> tuple[_EditOp, str | None, str | None, Any]:
     """本文から `op`・`target`・`key`・`value` を取り出し、`op` ごとに要るキーを確認する。"""
     op = data.get("op")
     if op not in EDIT_OPS:
@@ -459,7 +459,7 @@ def _parse_edit_input(
 def _check_target(
     workspace: Workspace,
     pending: list[PendingEdit],
-    op: EditOp,
+    op: _EditOp,
     target: str | None,
     key: str | None,
     value: Any,
@@ -469,13 +469,13 @@ def _check_target(
         return None
     if op == "item-add":
         # 種類（YAML のファイル名の頭）
-        if key not in KIND_BY_STEM:
-            raise EditInvalidError(f"key: {'・'.join(KIND_BY_STEM)} のどれかを渡してください")
+        if key not in _KIND_BY_STEM:
+            raise EditInvalidError(f"key: {'・'.join(_KIND_BY_STEM)} のどれかを渡してください")
         if target is not None and not any(
             edit.op == "item-add" and edit.target == target for edit in pending
         ):
             raise EditNotFoundError(f"追加する項目がありません: {target}")
-        return KIND_BY_STEM[key]
+        return _KIND_BY_STEM[key]
     if target is None:
         raise EditInvalidError("target: 項目の ID を渡してください")
     if target.startswith(f"{NEW_ID_PREFIX}-"):
@@ -514,7 +514,7 @@ def _option_symbols(item: dict[str, Any], pending: list[PendingEdit], target: st
     return symbols
 
 
-def _check_values(kind: Kind | None, op: EditOp, key: str | None, value: Any) -> None:
+def _check_values(kind: Kind | None, op: _EditOp, key: str | None, value: Any) -> None:
     """`set`・`item-add` の値を、その種類のスキーマのキーの型で確認する。"""
     if kind is None or (key is None and op == "set"):
         raise EditInvalidError("key: 項目の種類とキーを渡してください")
@@ -527,10 +527,10 @@ def _check_values(kind: Kind | None, op: EditOp, key: str | None, value: Any) ->
             raise EditInvalidError("title: タイトルを書いてください")
     for name, entry in values.items():
         # 追加する項目の案の並びだけは、スキーマの型で確認する（案の無い種類は「この種類にないキー」）
-        if name in UNEDITABLE_KEYS and not (op == "item-add" and name == OPTIONS_KEY):
+        if name in UNEDITABLE_KEYS and not (op == "item-add" and name == _OPTIONS_KEY):
             raise EditInvalidError(f"{name}: 編集できないキーです")
         # 本文は文字列で引き渡す（ファイル名は保存のときに決定する）
-        if name == BODY_KEY:
+        if name == _BODY_KEY:
             if not isinstance(entry, str):
                 raise EditInvalidError("body: 文字列を渡してください")
             continue
@@ -547,9 +547,9 @@ def _check_values(kind: Kind | None, op: EditOp, key: str | None, value: Any) ->
             raise EditInvalidError(f"{name}: {found[0].message}")
         if name == "title" and not entry.strip():
             raise EditInvalidError("title: タイトルを書いてください")
-        if name == OPTIONS_KEY:
+        if name == _OPTIONS_KEY:
             _check_option_symbols(entry)
-        if name == TAGS_KEY:
+        if name == _TAGS_KEY:
             _check_tag_names(entry)
 
 
@@ -571,7 +571,7 @@ def _check_tag_names(tags: list[dict[str, Any]]) -> None:
         raise EditInvalidError(f"tags: 同じタグが既にあります（{tags[duplicated[0]]['name']}）")
 
 
-def _check_local_rule(op: EditOp, key: str | None, value: Any) -> None:
+def _check_local_rule(op: _EditOp, key: str | None, value: Any) -> None:
     """ローカルルールの編集が、CLAUDE.md の本文全体を文字列で書き換える `set` かを確認する。"""
     if op != "set":
         raise EditInvalidError(f"op: {LOCAL_RULE_TARGET} には set を渡してください")
@@ -621,7 +621,7 @@ def _current_value(workspace: Workspace, edit: PendingEdit) -> Any:
     except ItemNotFoundError:
         return None
     if edit.op == "set":
-        if edit.key == BODY_KEY:
+        if edit.key == _BODY_KEY:
             name = item.get("body")
             return read_body(workspace, name) if isinstance(name, str) else None
         return item.get(str(edit.key))
@@ -717,7 +717,7 @@ def _apply_edits(
         try:
             staged, _ = stage_add(
                 staged,
-                KIND_BY_STEM[str(edit.key)],
+                _KIND_BY_STEM[str(edit.key)],
                 item,
                 now,
                 editor=USER_EDITOR,
@@ -781,7 +781,7 @@ def _apply_item_edits(
     for edit in group:
         try:
             if edit.op == "set":
-                if edit.key == BODY_KEY:
+                if edit.key == _BODY_KEY:
                     body = edit.value
                 elif edit.value is None:
                     working.pop(str(edit.key), None)
@@ -828,7 +828,7 @@ def _adopt(item: dict[str, Any], key: str | None) -> dict[str, Any]:
         {name: entry for name, entry in option.items() if name != "adopted"}
         for option in item.get("options") or []
     ]
-    status = UNDECIDED_STATUS if item.get("status") == DECIDED_STATUS else item.get("status")
+    status = _UNDECIDED_STATUS if item.get("status") == _DECIDED_STATUS else item.get("status")
     return {**item, "options": options, "status": status}
 
 
@@ -837,7 +837,7 @@ def _predict_ids(staged: Staged, adds: list[PendingEdit]) -> dict[str, str]:
     taken = [entry["id"] for entry in removed_items(staged.changes)]
     by_kind: dict[Kind, list[PendingEdit]] = {}
     for edit in adds:
-        by_kind.setdefault(KIND_BY_STEM[str(edit.key)], []).append(edit)
+        by_kind.setdefault(_KIND_BY_STEM[str(edit.key)], []).append(edit)
     mapping: dict[str, str] = {}
     for kind, group in by_kind.items():
         ids = reserve_ids(
@@ -868,11 +868,11 @@ def _resolve_entry(entry: Any, mapping: dict[str, str]) -> Any:
 
 def _body_input(item: dict[str, Any]) -> dict[str, Any]:
     """追加する項目の `body`（本文の文字列）を、`body_markdown` の入力にする。"""
-    if BODY_KEY not in item:
+    if _BODY_KEY not in item:
         return item
     return {
-        **{name: entry for name, entry in item.items() if name != BODY_KEY},
-        BODY_INPUT_KEY: item[BODY_KEY],
+        **{name: entry for name, entry in item.items() if name != _BODY_KEY},
+        BODY_INPUT_KEY: item[_BODY_KEY],
     }
 
 

@@ -7,7 +7,7 @@ import { COMMENT_MATCH_IGNORE, SEARCH_SELECTION_ACTION } from "@/shared/adapters
 import { mdmarkCommentsOf, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 
-export type CommentScopeProps = {
+type CommentScopeProps = {
   /** 開いている項目の ID */
   id: string;
   /** 値のキーのパス。本文は null */

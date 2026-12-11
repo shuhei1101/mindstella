@@ -10,7 +10,7 @@ import { markRead } from "@/shared/stores/read-changes-store";
 import { useScreenState } from "@/shared/stores/screen-state-store";
 
 /** 差分の表示 */
-export type DiffView = {
+type DiffView = {
   point: DiffPoint | null;
 };
 

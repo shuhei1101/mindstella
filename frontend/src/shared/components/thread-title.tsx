@@ -8,7 +8,7 @@ import type { LookupRecordId } from "@/shared/core/record-ids";
 import { useOverflows } from "@/shared/hooks/use-overflows";
 import { cn } from "@/shared/lib/cn";
 
-export type ThreadTitleProps = {
+type ThreadTitleProps = {
   title: string;
   /** タイトルの中の ID から記録の項目・スレッドを検索する */
   lookup: LookupRecordId;

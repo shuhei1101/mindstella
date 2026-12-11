@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/shared/components/ui/dialo
 import { AppError } from "@/shared/core/app-error";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 
-export type SettingsConfirmDialogProps = {
+type SettingsConfirmDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   from: DisplayValue;

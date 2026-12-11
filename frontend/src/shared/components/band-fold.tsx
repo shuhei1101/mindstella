@@ -6,7 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { useOverflows } from "@/shared/hooks/use-overflows";
 import { cn } from "@/shared/lib/cn";
 
-export type BandFoldProps = {
+type BandFoldProps = {
   children: ReactNode;
   /** 本文を読み上げる役割。バーの外側が役割を持つときは省く */
   role?: "status";

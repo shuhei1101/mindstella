@@ -19,7 +19,7 @@ RECORD_DIR = ".mindstella"
 KIND_FILES = ("decisions.yaml", "tasks.yaml", "research.yaml", "docs.yaml", "terms.yaml", "notes.yaml", "logs.yaml")
 
 # 記録のフォルダの中の書き換えるファイル（この並びで変えたファイルを返却する）
-LOC_FILES = ("comments.yaml", "drafts.yaml", "threads.yaml")
+_LOC_FILES = ("comments.yaml", "drafts.yaml", "threads.yaml")
 
 # `prefix`・`suffix` に取る文字数の上限
 CONTEXT_CHARS = 32
@@ -42,22 +42,22 @@ LINE_MARKUP_PATTERNS = (
 )
 
 # コードブロックのフェンスの行
-FENCE_PATTERN = re.compile(r"^\s*(?:`{3,}|~{3,})")
+_FENCE_PATTERN = re.compile(r"^\s*(?:`{3,}|~{3,})")
 
 # 行内のコード
-INLINE_CODE_PATTERN = re.compile(r"`[^`]*`")
+_INLINE_CODE_PATTERN = re.compile(r"`[^`]*`")
 
 # キーのパスの 1 段階が `name[{key}]` の構造のとき、名前と案の key に分ける
-INDEXED_STEP = re.compile(r"^([^\[\]]+)\[([^\]]*)\]$")
+_INDEXED_STEP = re.compile(r"^([^\[\]]+)\[([^\]]*)\]$")
 
 # 描いた文に出ない中身を持つ HTML の要素と、mdmark の `<mdmark-comments>` が文字を数えないコードの要素
-HIDDEN_TAGS = frozenset({"style", "script", "template", "title", "pre", "code"})
+_HIDDEN_TAGS = frozenset({"style", "script", "template", "title", "pre", "code"})
 
 
 def migrate(root: Path) -> list[str]:
     """`text` を持つ `loc` を `quote`・`prefix`・`suffix` の形式へ書き換え、変えたファイルを返却する。"""
     records = root / RECORD_DIR
-    paths = {name: records / name for name in LOC_FILES}
+    paths = {name: records / name for name in _LOC_FILES}
     # 全てのファイルを読み込み終えてから書き込む（どれかが読み込めなければ、どれも書き換えない）
     loaded = {name: _load(path) if path.is_file() else None for name, path in paths.items()}
     items = _items_by_id(records)
@@ -69,7 +69,7 @@ def migrate(root: Path) -> list[str]:
             writes[name] = converted
     for name, data in writes.items():
         _replace(paths[name], yaml.safe_dump(data, allow_unicode=True, sort_keys=False))
-    return [f"{RECORD_DIR}/{name}" for name in LOC_FILES if name in writes]
+    return [f"{RECORD_DIR}/{name}" for name in _LOC_FILES if name in writes]
 
 
 def _items_by_id(records: Path) -> dict[str, dict[str, Any]]:
@@ -172,7 +172,7 @@ def _markdown_lines(source: str) -> list[str]:
     in_fence = False
     for line in source.split("\n"):
         # フェンスの行: コードブロックの出入りを切り替えて空にする
-        if FENCE_PATTERN.match(line):
+        if _FENCE_PATTERN.match(line):
             in_fence = not in_fence
             lines.append("")
             continue
@@ -180,7 +180,7 @@ def _markdown_lines(source: str) -> list[str]:
         if in_fence:
             lines.append("")
             continue
-        line = INLINE_CODE_PATTERN.sub("", line)
+        line = _INLINE_CODE_PATTERN.sub("", line)
         for pattern, replacement in LINE_MARKUP_PATTERNS:
             line = pattern.sub(replacement, line)
         lines.append(html.unescape(line))
@@ -197,12 +197,12 @@ class _TextCollector(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """描いた文に出ない要素の中に入る。"""
-        if tag in HIDDEN_TAGS:
+        if tag in _HIDDEN_TAGS:
             self._hidden += 1
 
     def handle_endtag(self, tag: str) -> None:
         """描いた文に出ない要素の外へ出る。"""
-        if tag in HIDDEN_TAGS and self._hidden > 0:
+        if tag in _HIDDEN_TAGS and self._hidden > 0:
             self._hidden -= 1
 
     def handle_data(self, data: str) -> None:
@@ -236,7 +236,7 @@ def _value_lines(item: dict[str, Any], key: Any) -> list[str] | None:
         # 辞書でない: たどれない
         if not isinstance(current, dict):
             return None
-        indexed = INDEXED_STEP.match(step)
+        indexed = _INDEXED_STEP.match(step)
         if indexed is None:
             current = current.get(step)
         else:
@@ -261,12 +261,12 @@ def _strip_code_lines(source: str) -> list[str]:
     in_fence = False
     for line in source.split("\n"):
         # フェンスの行: コードブロックの出入りを切り替えて空にする
-        if FENCE_PATTERN.match(line):
+        if _FENCE_PATTERN.match(line):
             in_fence = not in_fence
             lines.append("")
             continue
         # コードブロックの中の行: 空にする
-        lines.append("" if in_fence else INLINE_CODE_PATTERN.sub("", line))
+        lines.append("" if in_fence else _INLINE_CODE_PATTERN.sub("", line))
     return lines
 
 

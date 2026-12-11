@@ -7,7 +7,7 @@ const OVERFLOW_TOLERANCE_PX = 1;
 /** 測る向き。`inline` は横（1 行の省略）、`block` は縦（行数の折りたたみ） */
 export type OverflowAxis = "inline" | "block";
 
-export type UseOverflowsArgs = {
+type UseOverflowsArgs = {
   box: RefObject<HTMLElement | null>;
   axis: OverflowAxis;
   /** 全文を開いている間は測らずに前の値を保つ */

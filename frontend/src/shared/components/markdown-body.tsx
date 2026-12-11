@@ -28,7 +28,7 @@ export type MarkdownBodyProps = {
 };
 
 /** 取り込み先の取得に要るもの */
-export type MarkdownIncludes = { docPath: string; load: (path: string) => Promise<string | null> };
+type MarkdownIncludes = { docPath: string; load: (path: string) => Promise<string | null> };
 
 /** 取り込み先を取得してから Markdown の本文を描く（取得の間と失敗したときは取り込み先を指定せずに描く） */
 const IncludedMarkdownBody = ({ includes, ...props }: Omit<MarkdownBodyProps, "includes"> & { includes: MarkdownIncludes }) => {

@@ -46,10 +46,10 @@ from versions import (
 )
 
 # 手順の報告の行の頭（手順のバージョンと番号）
-REPORT_PREFIX = re.compile(r"^v\d+\.\d+\.\d+ #\d+: ")
+_REPORT_PREFIX = re.compile(r"^v\d+\.\d+\.\d+ #\d+: ")
 
 # 移せなかった値の報告の行を分けた数（項目の ID・キー・値）
-REPORT_FIELDS = 3
+_REPORT_FIELDS = 3
 
 # バージョンごとの手順を配置する場所（このファイルから確認した `skills/mindmap/migrations/`）
 MIGRATIONS_DIR = Path(__file__).resolve().parents[1] / "migrations"
@@ -61,10 +61,10 @@ STEPS_FILE = "steps.yaml"
 STEPS_SCHEMA = SCHEMA_DIR / "migration-steps.schema.json"
 
 # コピーしから戻せなかったときに、`StepFailedError` の `lines` へ追加する 1 行
-RESTORE_FAILED_LINE = "写しから戻せませんでした。写しは {ref} にあります"
+_RESTORE_FAILED_LINE = "写しから戻せませんでした。写しは {ref} にあります"
 
 # `values` のキーのパスの区切り
-KEY_PATH_SEPARATOR = "."
+_KEY_PATH_SEPARATOR = "."
 
 # バージョンのファイルが 2 行目を持たないとき、この版以上ならそのバージョンの手順を全て当て直し、より前なら当て直さない（2 行目を書き込む前に同じバージョンへ後から手順を追加したのは v0.14.0 だけ。`migrations/v0.14.0/` のバージョンの番号を変えるときは一緒に修正する）
 UNTRACKED_STEPS_FROM = Version(0, 14, 0)
@@ -287,10 +287,10 @@ def _sync_source_files(root: Path) -> list[str]:
 def _not_carried_of(line: str) -> dict[str, str]:
     """手順の報告の 1 行を `{item, key, value}` にする（`{ID}: {キー}: {値}` でない行は値だけにする）。"""
     # 手順のバージョンと番号の頭（`v0.14.0 #1: `）を除外する
-    body = REPORT_PREFIX.sub("", line, count=1)
-    parts = body.split(": ", REPORT_FIELDS - 1)
+    body = _REPORT_PREFIX.sub("", line, count=1)
+    parts = body.split(": ", _REPORT_FIELDS - 1)
     # 項目の ID・キー・値の 3 つに分かれる
-    if len(parts) == REPORT_FIELDS and ID_PATTERN.match(parts[0]):
+    if len(parts) == _REPORT_FIELDS and ID_PATTERN.match(parts[0]):
         return {"item": parts[0], "key": parts[1], "value": parts[2]}
     return {"item": "", "key": "", "value": body}
 
@@ -370,7 +370,7 @@ def _step_failed(
         restore_backup(root, backup)
     except OSError:
         # 戻せなかった: 利用者が戻せるよう、コピーの場所を通知する
-        lines.append(RESTORE_FAILED_LINE.format(ref=backup.ref))
+        lines.append(_RESTORE_FAILED_LINE.format(ref=backup.ref))
     return StepFailedError(f"{step.version} の手順 {step.index}（{step.op}）: {error}", lines)
 
 
@@ -418,7 +418,7 @@ def _load_mapping(path: Path, file_name: str) -> dict[str, Any]:
 
 def _put(data: dict[str, Any], key_path: str, value: str, file_name: str) -> None:
     """キーのパスを辿って値を配置する。途中の辞書が無ければ作る。"""
-    *parents, last = key_path.split(KEY_PATH_SEPARATOR)
+    *parents, last = key_path.split(_KEY_PATH_SEPARATOR)
     current = data
     for part in parents:
         child = current.setdefault(part, {})

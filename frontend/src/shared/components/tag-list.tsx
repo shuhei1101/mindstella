@@ -3,7 +3,7 @@ import { Icon } from "@/shared/components/icon";
 import type { Tag } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
-export type TagListProps = { values?: readonly (Tag | string)[]; onSelect?: (name: string) => void };
+type TagListProps = { values?: readonly (Tag | string)[]; onSelect?: (name: string) => void };
 
 export const TagList = ({ values = [], onSelect }: TagListProps) => (
   <>

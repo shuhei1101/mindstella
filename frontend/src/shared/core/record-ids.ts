@@ -22,7 +22,7 @@ export type RecordIdTarget = {
 export type LookupRecordId = (id: string) => RecordIdTarget | null;
 
 /** 記録にある ID と、文字の中の開始・終了の位置 */
-export type FoundRecordId = { start: number; end: number; target: RecordIdTarget };
+type FoundRecordId = { start: number; end: number; target: RecordIdTarget };
 
 /** 文字の中の ID のうち、記録にあるものを位置とともに並びの順で返却する */
 export const findRecordIds = ({ text, lookup }: { text: string; lookup: LookupRecordId }): FoundRecordId[] =>

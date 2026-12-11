@@ -19,7 +19,7 @@ import { docFormatOf, type Item } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
 
-export type DocCardProps = {
+type DocCardProps = {
   doc: Item;
   /** タイトルの中の ID から記録の項目・スレッドを検索する */
   lookup: LookupRecordId;

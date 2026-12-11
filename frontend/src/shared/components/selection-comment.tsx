@@ -4,7 +4,7 @@ import type { KeyboardEvent } from "react";
 import { Icon, type IconName } from "@/shared/components/icon";
 import { cn } from "@/shared/lib/cn";
 
-export type SelectionCommentProps = {
+type SelectionCommentProps = {
   /** 選んだ範囲の最初と最後の矩形（`Range.getClientRects()`） */
   anchor: { first: DOMRect; last: DOMRect };
   /** 画面の大きさと、本文のスクロール領域の矩形 */

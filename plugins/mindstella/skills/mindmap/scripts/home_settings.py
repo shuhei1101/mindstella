@@ -15,18 +15,18 @@ import yaml
 DEFAULT_BALANCER_URL = "http://127.0.0.1:8770"
 
 # 設定のファイルのフォルダとファイル名
-SETTINGS_DIR = "mindstella"
-SETTINGS_FILE = "settings.yaml"
+_SETTINGS_DIR = "mindstella"
+_SETTINGS_FILE = "settings.yaml"
 
 # 知っているキー（最上位のキーごとに、その下に持つキー）
-KNOWN_KEYS: dict[str, tuple[str, ...]] = {
+_KNOWN_KEYS: dict[str, tuple[str, ...]] = {
     "claude_balancer": ("url",),
     "account": ("release_on_limit",),
     "preview": ("public_url",),
 }
 
 # claude_balancer.url に受けるスキーム
-URL_SCHEMES = ("http://", "https://")
+_URL_SCHEMES = ("http://", "https://")
 
 
 class InvalidSettingsError(ValueError):
@@ -61,7 +61,7 @@ def home_settings_path(environ: Mapping[str, str]) -> Path:
     base = environ.get("XDG_CONFIG_HOME")
     # XDG_CONFIG_HOME があればその下、無ければホームの .config の下
     folder = Path(base) if base else Path(environ.get("HOME") or Path.home()) / ".config"
-    return folder / SETTINGS_DIR / SETTINGS_FILE
+    return folder / _SETTINGS_DIR / _SETTINGS_FILE
 
 
 def load_home_settings(path: Path) -> HomeSettings:
@@ -103,7 +103,7 @@ def _balancer_url(path: Path, value: object) -> str | None:
     """claude_balancer.url を検証して返却する。"""
     if value is None:
         return None
-    if not isinstance(value, str) or not value.startswith(URL_SCHEMES):
+    if not isinstance(value, str) or not value.startswith(_URL_SCHEMES):
         raise InvalidSettingsError(
             f"{path}: claude_balancer.url は http:// か https:// で始まる URL にしてください"
         )
@@ -116,7 +116,7 @@ def _public_url(path: Path, value: object) -> str | None:
         return None
     message = f"{path}: preview.public_url は http:// か https:// で始まり、パスを持たない URL にしてください"
     # 文字列でないか、スキームが違う
-    if not isinstance(value, str) or not value.startswith(URL_SCHEMES):
+    if not isinstance(value, str) or not value.startswith(_URL_SCHEMES):
         raise InvalidSettingsError(message)
     base = value.rstrip("/")
     parts = urlsplit(base)
@@ -139,13 +139,13 @@ def _report_unknown(path: Path, data: dict[str, Any]) -> None:
     """知らないキーを標準エラーへ 1 行ずつ記録する。"""
     for key, value in data.items():
         # 最上位の知らないキー（ドットを含む 1 つのキーを含む）
-        if key not in KNOWN_KEYS:
+        if key not in _KNOWN_KEYS:
             print(f"[mindstella] {path}: 知らないキーを読み飛ばします: {key}", file=sys.stderr)
             continue
         # 知っている最上位のキーの下の知らないキー
         if isinstance(value, dict):
             for child in value:
-                if child not in KNOWN_KEYS[key]:
+                if child not in _KNOWN_KEYS[key]:
                     print(
                         f"[mindstella] {path}: 知らないキーを読み飛ばします: {key}.{child}",
                         file=sys.stderr,

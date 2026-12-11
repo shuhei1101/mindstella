@@ -22,10 +22,10 @@ from inject_session import find_claude_process
 POST_TIMEOUT_SEC = 2.0
 
 # claude-balancer の exec が子プロセスに引き渡す OpenTelemetry の属性の環境変数
-OTEL_ATTRIBUTES_ENV = "OTEL_RESOURCE_ATTRIBUTES"
+_OTEL_ATTRIBUTES_ENV = "OTEL_RESOURCE_ATTRIBUTES"
 
 # 属性のうち、claude-balancer が貸したアカウント名のキー
-BALANCER_ACCOUNT_KEY = "claude_balancer.account"
+_BALANCER_ACCOUNT_KEY = "claude_balancer.account"
 
 # コマンドの引数から本文の `event` への対応
 EVENTS = {
@@ -37,13 +37,13 @@ EVENTS = {
 }
 
 # MINDSTELLA_PORT が無いときのポート
-DEFAULT_PORT = 8784
+_DEFAULT_PORT = 8784
 
 # フックの入力から本文へコピーするキー
-FORWARDED_KEYS = ("source", "reason", "error")
+_FORWARDED_KEYS = ("source", "reason", "error")
 
 # SessionStart の出力のフックの名前
-SESSION_START_HOOK = "SessionStart"
+_SESSION_START_HOOK = "SessionStart"
 
 # 再開の状況を取れないときだけ注入する行（`{flow}` の行は進め方の文書があるときだけ入れる）
 FALLBACK_LINES = (
@@ -53,7 +53,7 @@ FALLBACK_LINES = (
 )
 
 # 進め方の文書の行（FALLBACK_LINES の 2 行目）
-FLOW_LINE_INDEX = 1
+_FLOW_LINE_INDEX = 1
 
 # 代理を通さずに 127.0.0.1 へつなぐ開き方
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -135,7 +135,7 @@ def _inject(
         json.dumps(
             {
                 "hookSpecificOutput": {
-                    "hookEventName": SESSION_START_HOOK,
+                    "hookEventName": _SESSION_START_HOOK,
                     "additionalContext": context,
                 }
             },
@@ -176,7 +176,7 @@ def fallback_context(source: str, flow: str | None) -> str:
     lines = [
         line
         for index, line in enumerate(FALLBACK_LINES)
-        if flow is not None or index != FLOW_LINE_INDEX
+        if flow is not None or index != _FLOW_LINE_INDEX
     ]
     return "\n".join(line.format(trigger=trigger, flow=flow) for line in lines)
 
@@ -202,7 +202,7 @@ def _build_body(
         "event": event,
         "claude_session_id": str(hook_input.get("session_id") or ""),
     }
-    for key in FORWARDED_KEYS:
+    for key in _FORWARDED_KEYS:
         if isinstance(hook_input.get(key), str):
             body[key] = hook_input[key]
     pane = environ.get("TMUX_PANE")
@@ -230,10 +230,10 @@ def _build_body(
 def balancer_account_from(environ: Mapping[str, str]) -> str | None:
     """`OTEL_RESOURCE_ATTRIBUTES` から claude-balancer が貸したアカウント名を取り出す。"""
     # `{キー}={値}` を `,` で並べた値（claude-balancer の exec が子プロセスに追加する）
-    for item in (environ.get(OTEL_ATTRIBUTES_ENV) or "").split(","):
+    for item in (environ.get(_OTEL_ATTRIBUTES_ENV) or "").split(","):
         key, _, value = item.partition("=")
         # 貸したアカウント名の項目: 空でなければ返却する
-        if key.strip() == BALANCER_ACCOUNT_KEY:
+        if key.strip() == _BALANCER_ACCOUNT_KEY:
             return value.strip() or None
     return None
 
@@ -241,7 +241,7 @@ def balancer_account_from(environ: Mapping[str, str]) -> str | None:
 def _read_port(environ: Mapping[str, str]) -> int:
     """送信先のポートを返却する。"""
     value = environ.get("MINDSTELLA_PORT")
-    return int(value) if value else DEFAULT_PORT
+    return int(value) if value else _DEFAULT_PORT
 
 
 if __name__ == "__main__":

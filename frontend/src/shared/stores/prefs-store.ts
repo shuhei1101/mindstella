@@ -9,7 +9,7 @@ import { workspaceKey } from "@/shared/core/workspace-path";
 import { PREFS_KEY } from "@/shared/stores/theme-store";
 
 /** 種類ごとの表示する列とピン留め */
-export type TablePrefs = { hidden: string[]; pinTo: string | null };
+type TablePrefs = { hidden: string[]; pinTo: string | null };
 
 /** 画面が読み書きする `mindmap-preview` の値の項目 */
 export type Prefs = {
@@ -38,7 +38,7 @@ export type Prefs = {
 export type DetailTab = "main" | "related" | "comments";
 
 /** 詳細の本文をスクロールした位置を残す sessionStorage のキー */
-export const BODY_SCROLL_KEY = "mindmap-body-scroll";
+const BODY_SCROLL_KEY = "mindmap-body-scroll";
 
 /** 保存領域の位置の一覧（項目の ID → タブごとの位置。前のバージョンの項目の ID ごとの数も残す） */
 type BodyScrolls = Record<string, unknown>;

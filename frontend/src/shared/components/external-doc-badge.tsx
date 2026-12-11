@@ -3,7 +3,7 @@ import { Icon } from "@/shared/components/icon";
 import type { ExternalDoc } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
-export type ExternalDocBadgeProps = {
+type ExternalDocBadgeProps = {
   external: ExternalDoc;
   /** 詳細パネルの大きさ（一覧のカード・表の行は小さい文字） */
   large?: boolean;

@@ -23,21 +23,21 @@ MDMARK_BASE_VERSION = "v0.10.0"
 MDMARK_COMMAND_ENV = "MINDSTELLA_MDMARK_COMMAND"
 
 # 一時の mdmark の設定のファイル名と、mdmark がコピーを配置するフォルダ名（どちらも `.mindstella/` の下）
-TEMP_CONFIG = "mdmark.config.yaml"
-MDMARK_WORK_DIR = ".mdmark"
+_TEMP_CONFIG = "mdmark.config.yaml"
+_MDMARK_WORK_DIR = ".mdmark"
 
 # 設定の mdmark のバージョンの既定
-LATEST = "latest"
+_LATEST = "latest"
 
 # 設定の mdmark のバージョンが無いか `latest` のときに呼ぶ mdmark のタグ。この移し替えが前提にした `v0.11.0`（マーカーの JSON）と `v0.13.0`（map）の手順までを適用する
 MDMARK_MIGRATION_REF = "v0.13.0"
 
 # 一時の設定が対象にする資料の Markdown と、mdmark の点検が求める書き出し先（どちらも `.mindstella/` からの相対。書き出し先は終わりに削除する `.mdmark/` の下）
-DOCS_GLOB = "docs/**/*.md"
-BUILD_OUT = f"{MDMARK_WORK_DIR}/site.html"
+_DOCS_GLOB = "docs/**/*.md"
+_BUILD_OUT = f"{_MDMARK_WORK_DIR}/site.html"
 
 # 標準出力のうち、移行の報告の行の頭
-REPORT_PREFIX = "  docs/"
+_REPORT_PREFIX = "  docs/"
 
 
 def migrate(root: Path) -> tuple[list[str], list[str]]:
@@ -46,9 +46,9 @@ def migrate(root: Path) -> tuple[list[str], list[str]]:
     config_path = record / SETTINGS_FILE
     settings = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
     before = _snapshot(record)
-    temp_config = record / TEMP_CONFIG
+    temp_config = record / _TEMP_CONFIG
     temp_config.write_text(
-        dump_yaml({"version": MDMARK_BASE_VERSION, "build": {"include": [DOCS_GLOB], "out": BUILD_OUT}}),
+        dump_yaml({"version": MDMARK_BASE_VERSION, "build": {"include": [_DOCS_GLOB], "out": _BUILD_OUT}}),
         encoding="utf-8",
     )
     try:
@@ -62,7 +62,7 @@ def migrate(root: Path) -> tuple[list[str], list[str]]:
     if mdmark_map:
         _write_map(config_path, settings, mdmark_map)
         changed.append(f"{RECORD_DIR}/{SETTINGS_FILE}")
-    report = [line for line in result.stdout.splitlines() if line.startswith(REPORT_PREFIX)]
+    report = [line for line in result.stdout.splitlines() if line.startswith(_REPORT_PREFIX)]
     return changed, report
 
 
@@ -71,7 +71,7 @@ def _mdmark_ref(settings: dict[str, Any]) -> str:
     mdmark = settings.get("mdmark")
     version = mdmark.get("version") if isinstance(mdmark, dict) else None
     # 設定にタグが無いか `latest`: この移し替えの手順を作った時点のタグを呼ぶ。タグがあればそのタグを呼ぶ
-    return MDMARK_MIGRATION_REF if version in (None, LATEST) else str(version)
+    return MDMARK_MIGRATION_REF if version in (None, _LATEST) else str(version)
 
 
 def _run_upgrade(record: Path, temp_config: Path, ref: str) -> subprocess.CompletedProcess[str]:
@@ -101,8 +101,8 @@ def _snapshot(record: Path) -> dict[str, bytes]:
 
 def _remove_temp(record: Path) -> None:
     """一時の mdmark の設定と mdmark のコピーを削除する。"""
-    (record / TEMP_CONFIG).unlink(missing_ok=True)
-    shutil.rmtree(record / MDMARK_WORK_DIR, ignore_errors=True)
+    (record / _TEMP_CONFIG).unlink(missing_ok=True)
+    shutil.rmtree(record / _MDMARK_WORK_DIR, ignore_errors=True)
 
 
 def _write_map(config_path: Path, settings: dict[str, Any], mdmark_map: Any) -> None:

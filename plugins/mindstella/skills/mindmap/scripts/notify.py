@@ -80,7 +80,7 @@ CONTENT_LIMIT = 2000
 DONE_TEXT = "作業が完了しました"
 
 # 名前を切り詰めたときに末尾へ付ける文字
-ELLIPSIS = "…"
+_ELLIPSIS = "…"
 
 
 def read_webhook_url(environ: Mapping[str, str]) -> str | None:
@@ -130,8 +130,8 @@ def _fit_content(name: str, head_tail: str, url: str | None) -> str:
     if len(name) + len(tail) <= CONTENT_LIMIT:
         return f"{name}{tail}"
     # 上限を超える: 名前の末尾を切り詰めて ELLIPSIS を付ける
-    keep = max(CONTENT_LIMIT - len(tail) - len(ELLIPSIS), 0)
-    return f"{name[:keep]}{ELLIPSIS}{tail}"
+    keep = max(CONTENT_LIMIT - len(tail) - len(_ELLIPSIS), 0)
+    return f"{name[:keep]}{_ELLIPSIS}{tail}"
 
 
 def send_webhook(

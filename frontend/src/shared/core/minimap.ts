@@ -3,10 +3,10 @@ import { NO_VALUE, PRESS_SLOP_PX } from "@/shared/core/format";
 import { h } from "@/shared/core/dom-parts";
 
 /** マーカーの種類（追加した・削除した・変わった） */
-export type MinimapKind = "add" | "del" | "chg";
+type MinimapKind = "add" | "del" | "chg";
 
 /** バーに並べる 1 つのマーカーが指す箇所。`first`・`last` はマーカーが指す範囲の先頭と末尾の要素 */
-export type MinimapTarget = {
+type MinimapTarget = {
   kind: MinimapKind;
   first: Element;
   last: Element;
@@ -15,13 +15,13 @@ export type MinimapTarget = {
 };
 
 /** マーカーが指す箇所の、本文の中身の上端からの位置と高さ（px） */
-export type MinimapExtent = { top: number; size: number };
+type MinimapExtent = { top: number; size: number };
 
 /** バーの中のマーカーの始まりと長さ（px） */
-export type MinimapMark = { start: number; size: number };
+type MinimapMark = { start: number; size: number };
 
 /** 差分のミニマップの引数 */
-export type DiffMinimapFrameProps = {
+type DiffMinimapFrameProps = {
   /** 本文のスクロール領域を包む枠 */
   frame: HTMLElement;
   /** 本文のスクロール領域 */
@@ -91,7 +91,7 @@ const minimapKindOf = (element: Element): MinimapKind => {
 
 /** 本文のスクロール領域の中の差分のマーカーを、文書の順にミニマップのマーカーにまとめて返却する */
 // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-export const minimapTargets = (body: HTMLElement): MinimapTarget[] => {
+const minimapTargets = (body: HTMLElement): MinimapTarget[] => {
   const found: MinimapTarget[] = [];
   for (const element of body.querySelectorAll(MINIMAP_TARGET_SELECTOR)) {
     // 見えていないマーカーと、Raw を出している図のブロック（Raw の行を並べる）は飛ばす。Raw を畳んだ図は枠をマーカーにする
@@ -134,7 +134,7 @@ const minimapExtent = ({ body, target }: { body: HTMLElement; target: MinimapTar
 };
 
 /** マーカーの本文の中の位置と高さから、バーの中のマーカーの始まりと長さを決める。位置と長さは本文の全体の高さに対する割合で配置し、最小の長さと重なりを修正する */
-export const minimapLayout = ({ extents, total, length }: { extents: MinimapExtent[]; total: number; length: number }): MinimapMark[] => {
+const minimapLayout = ({ extents, total, length }: { extents: MinimapExtent[]; total: number; length: number }): MinimapMark[] => {
   // マーカーが多いときは最小の長さを詰める
   const min = Math.max(MINIMAP_MARK_FLOOR_PX, Math.min(MINIMAP_MARK_MIN_PX, Math.floor(length / Math.max(extents.length, 1)) - MINIMAP_MARK_GAP_PX));
   const placed: MinimapMark[] = [];

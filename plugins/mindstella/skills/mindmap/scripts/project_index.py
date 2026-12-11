@@ -28,10 +28,10 @@ logger = logging.getLogger("mindstella.project_index")
 DEFAULT_PORT = 8786
 
 # 直コミットの可否を確かめる dry_run の write_docs に指定するコミットのメッセージ（書き込まないので残らない）
-COMMIT_CHECK_MESSAGE = "mindstella: check"
+_COMMIT_CHECK_MESSAGE = "mindstella: check"
 
 # 文書の取得・一覧の 404 の `missing` のうち、DocMissingError にするもの
-MISSING_KINDS = frozenset({"source", "ref", "doc"})
+_MISSING_KINDS = frozenset({"source", "ref", "doc"})
 
 # project-index への 1 回の呼び出し（HTTP・MCP）を打ち切る秒数。project-index は配信元のワークツリーを再度読み込む間
 # （配信元の行の追加・削除の後・直コミットの後）、読み取りも書き込みも読み込み終えるまで応答を返却しない（実測は読み取り 23.9 秒・
@@ -39,23 +39,23 @@ MISSING_KINDS = frozenset({"source", "ref", "doc"})
 REQUEST_TIMEOUT_SEC = 60.0
 
 # 端末の設定の配信元の行の API
-SOURCES_PATH = "/settings/sources"
+_SOURCES_PATH = "/settings/sources"
 
 # バージョンが古いときのステータス
 CONFLICT = HTTPStatus.CONFLICT
 
 # 文書の MCP のツールがエラーを返却したときのステータス（つながらないときの None と分ける）
-TOOL_ERROR = HTTPStatus.UNPROCESSABLE_ENTITY
+_TOOL_ERROR = HTTPStatus.UNPROCESSABLE_ENTITY
 
 # 同じ ID の行があるときの `result`
-EXISTS_RESULT = "exists"
+_EXISTS_RESULT = "exists"
 
 # 端末の設定のファイルで、許可するフォルダを持つキー
-SETTINGS_KEY = "mindstella"
-ALLOWED_DIRS_KEY = "allowed_dirs"
+_SETTINGS_KEY = "mindstella"
+_ALLOWED_DIRS_KEY = "allowed_dirs"
 
 # scope のパスの後ろに付く、その下の全てに該当する glob
-RECURSIVE_SUFFIX = "/**"
+_RECURSIVE_SUFFIX = "/**"
 
 # 文書の MCP（search_docs・write_docs）の Streamable HTTP の接続先のパス
 MCP_PATH = "/mcp"
@@ -64,7 +64,7 @@ MCP_PATH = "/mcp"
 CONFLICT_ERRORS = frozenset({"VersionMismatchError", "DocumentNotFoundError", "ValidationFailedError", "InvalidArgumentError"})
 
 # 違反の一覧を持ち、違反が全て create の id のときだけ重なりとみなすエラーの名前（ID が既にある create は InvalidArgumentError で断られる）
-ID_VIOLATION_ERRORS = frozenset({"ValidationFailedError", "InvalidArgumentError"})
+_ID_VIOLATION_ERRORS = frozenset({"ValidationFailedError", "InvalidArgumentError"})
 
 # write_docs の違反のパス（`operations[0].id`）
 _VIOLATION_PATH = re.compile(r"^\s*path:\s*operations\[(\d+)\]\.(\S+)\s*$", re.MULTILINE)
@@ -95,10 +95,10 @@ class DocMissingError(ProjectIndexError):
 
 def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str, Any]:
     """`GET /settings/sources` の応答（`settingsPath`・`sources[]`・`version`）を返却する。"""
-    status, body = _request(port, "GET", SOURCES_PATH, timeout=timeout)
+    status, body = _request(port, "GET", _SOURCES_PATH, timeout=timeout)
     # 200 でない: 読み込めない
     if status != HTTPStatus.OK:
-        raise _failed("GET", SOURCES_PATH, status, body)
+        raise _failed("GET", _SOURCES_PATH, status, body)
     return body
 
 
@@ -108,27 +108,27 @@ def add_source(
     """今のバージョンを引いて配信元の行を 1 行追加する。同じ ID の行があれば、内容が同じかを返却する。バージョンが古ければ 1 回だけ引き直して再送信する。"""
     status, body = _post_source(port, row)
     # バージョンが古い（同じ ID の行があるのではない 409）: 引き直して再送信する
-    if status == CONFLICT and body.get("result") != EXISTS_RESULT:
+    if status == CONFLICT and body.get("result") != _EXISTS_RESULT:
         logger.warning("mindstella.project_index.version_conflict", extra={"source_id": row.get("id")})
         status, body = _post_source(port, row)
     # 追加した
     if status == HTTPStatus.CREATED:
         return "added"
     # 同じ ID の行がある: 内容が同じかで分ける
-    if status == CONFLICT and body.get("result") == EXISTS_RESULT:
+    if status == CONFLICT and body.get("result") == _EXISTS_RESULT:
         return "exists_same" if body.get("same") else "exists_different"
-    raise _failed("POST", SOURCES_PATH, status, body)
+    raise _failed("POST", _SOURCES_PATH, status, body)
 
 
 def _post_source(port: int, row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     """今のバージョンを引き、`expectedVersion` を添えて行の追加を送信する。"""
     version = get_settings(port).get("version")
-    return _request(port, "POST", SOURCES_PATH, {"source": row, "expectedVersion": version})
+    return _request(port, "POST", _SOURCES_PATH, {"source": row, "expectedVersion": version})
 
 
 def patch_source(port: int, source_id: str, changes: dict[str, Any]) -> None:
     """今のバージョンを引いて行を変える。バージョンが古ければ 1 回だけ引き直して再送信する。"""
-    path = f"{SOURCES_PATH}/{urllib.parse.quote(source_id, safe='')}"
+    path = f"{_SOURCES_PATH}/{urllib.parse.quote(source_id, safe='')}"
     for attempt in range(2):
         version = get_settings(port).get("version")
         status, body = _request(
@@ -148,7 +148,7 @@ def patch_source(port: int, source_id: str, changes: dict[str, Any]) -> None:
 
 def delete_source(port: int, source_id: str) -> bool:
     """今のバージョンを引いて行を削除する。バージョンが要更新なら 1 回だけ引き直して再送信する。行が無ければ偽を返却する。"""
-    path = f"{SOURCES_PATH}/{urllib.parse.quote(source_id, safe='')}"
+    path = f"{_SOURCES_PATH}/{urllib.parse.quote(source_id, safe='')}"
     for attempt in range(2):
         version = get_settings(port).get("version")
         query = urllib.parse.urlencode({"expectedVersion": version})
@@ -181,7 +181,7 @@ def reload_sources(port: int) -> None:
         status, body = _request(
             port,
             "PUT",
-            SOURCES_PATH,
+            _SOURCES_PATH,
             {"expectedVersion": settings.get("version"), "sources": rows},
         )
         # 再読み込みさせた
@@ -191,7 +191,7 @@ def reload_sources(port: int) -> None:
         if status == CONFLICT and attempt == 0:
             logger.warning("mindstella.project_index.version_conflict", extra={"source_id": None})
             continue
-        raise _failed("PUT", SOURCES_PATH, status, body)
+        raise _failed("PUT", _SOURCES_PATH, status, body)
 
 
 def settings_file(environ: Mapping[str, str]) -> Path:
@@ -278,7 +278,7 @@ def check_direct_commit(
             "source": source,
             "cwd": str(cwd),
             "dry_run": True,
-            "commit": {"branch": ref, "message": COMMIT_CHECK_MESSAGE},
+            "commit": {"branch": ref, "message": _COMMIT_CHECK_MESSAGE},
             "operations": [{"op": "update", "id": doc_id, "expected_version": version, "set": {"@body": body}}],
         },
     )
@@ -304,8 +304,8 @@ def scope_includes(patterns: list[str], folder: Path) -> bool:
     target = str(folder)
     for pattern in patterns:
         # その下の全て: パターンの頭のフォルダかその下
-        if pattern.endswith(RECURSIVE_SUFFIX):
-            base = pattern[: -len(RECURSIVE_SUFFIX)]
+        if pattern.endswith(_RECURSIVE_SUFFIX):
+            base = pattern[: -len(_RECURSIVE_SUFFIX)]
             if target == base or target.startswith(base + "/"):
                 return True
         # glob の記号を持つ: そのまま照らす
@@ -325,8 +325,8 @@ def read_allowed_dirs(settings_path: Path) -> list[Path]:
     except FileNotFoundError:
         return []
     data = yaml.safe_load(text)
-    section = data.get(SETTINGS_KEY) if isinstance(data, dict) else None
-    values = section.get(ALLOWED_DIRS_KEY) if isinstance(section, dict) else None
+    section = data.get(_SETTINGS_KEY) if isinstance(data, dict) else None
+    values = section.get(_ALLOWED_DIRS_KEY) if isinstance(section, dict) else None
     # キーが無いか並びでない: どのフォルダも許可しない
     if not isinstance(values, list):
         return []
@@ -371,7 +371,7 @@ def _missing_or_failed(method: str, path: str, status: int, body: dict[str, Any]
     """404 で `missing` が配信元・ブランチ・文書なら DocMissingError、それ以外は想定していないステータスの ProjectIndexError を作る。"""
     missing = body.get("missing")
     # 配信元・ブランチ・文書が無い
-    if status == HTTPStatus.NOT_FOUND and missing in MISSING_KINDS:
+    if status == HTTPStatus.NOT_FOUND and missing in _MISSING_KINDS:
         return DocMissingError(missing=missing, value=str(body.get("value") or ""))
     return _failed(method, path, status, body)
 
@@ -416,7 +416,7 @@ def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
         text = _result_text(result)
         # ツールがエラーを返却した: 照合できない
         if result.is_error:
-            raise ProjectIndexError(TOOL_ERROR, text)
+            raise ProjectIndexError(_TOOL_ERROR, text)
         page = json.loads(text)
         for doc in page.get("items") or []:
             values = doc.get("values") if isinstance(doc.get("values"), dict) else doc
@@ -438,9 +438,9 @@ def write_docs(port: int, source: str, cwd: Path, operations: list[dict[str, Any
     text = _result_text(result)
     name = text.split(":", 1)[0].strip()
     # 重なりのエラー: 次の回に照合し直す
-    if name in CONFLICT_ERRORS and (name not in ID_VIOLATION_ERRORS or _only_create_id_violations(text, operations)):
+    if name in CONFLICT_ERRORS and (name not in _ID_VIOLATION_ERRORS or _only_create_id_violations(text, operations)):
         return "conflict"
-    raise ProjectIndexError(TOOL_ERROR, text)
+    raise ProjectIndexError(_TOOL_ERROR, text)
 
 
 def _only_create_id_violations(text: str, operations: list[dict[str, Any]]) -> bool:

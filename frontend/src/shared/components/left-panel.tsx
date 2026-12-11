@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/cn";
 import { usePanelFrontStore } from "@/shared/stores/panel-front-store";
 import { currentLeftWidth, LEFT_PANEL_WIDTH, leftPanelMax, usePanelWidthStore } from "@/shared/stores/panel-width-store";
 
-export type LeftPanelProps = Omit<ComponentPropsWithoutRef<"aside">, "children"> & {
+type LeftPanelProps = Omit<ComponentPropsWithoutRef<"aside">, "children"> & {
   /** 描く要素。role="dialog" を持つパネルは section（aside は dialog の role を持てない） */
   as?: "aside" | "section";
   /** 幅の区切りの読み上げの名前。省くと区切りを描かず、幅だけを適用する */

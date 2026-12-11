@@ -40,7 +40,7 @@ const ADD_KEYS: Record<Kind, string[]> = {
 };
 
 /** キーの呼び名 */
-export const KEY_LABELS: Record<string, string> = {
+const KEY_LABELS: Record<string, string> = {
   status: "状態", title: "タイトル", tags: "タグ", answer: "決定内容", reason: "理由", body: "本文", result: "結果", kind: "種類", question: "問い", conclusion: "結論", related: "関係", withdrawn: "取り下げ", meaning: "意味", aliases: "別名", content: "内容", date: "日付", description: "説明",
 };
 
@@ -75,7 +75,7 @@ const selectOptions = (kind: Kind, name: string): readonly string[] => {
 /** 編集の表示から通知する、溜める編集 1 件 */
 export type EditChange = { op: PendingEdit["op"]; key: string; value: unknown };
 
-export type DetailEditorProps = {
+type DetailEditorProps = {
   kind: Kind;
   item: Item;
   marks: Record<string, PendingMarkKind>;

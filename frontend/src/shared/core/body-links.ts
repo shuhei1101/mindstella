@@ -32,7 +32,7 @@ type MountOptions = {
 };
 
 /** 原文の差分で比べる項目の ID と、選んだ時点と今の本文 */
-export type BodyDiffSource = { docId: string; before: string; after: string };
+type BodyDiffSource = { docId: string; before: string; after: string };
 
 /** 原文の差分の取り出し元が返却する、選んだ時点のリビジョンの ID */
 const BEFORE_REVISION_ID = "selected";
@@ -79,14 +79,14 @@ const mdmarkOf = (): Mdmark => getLibrary("mdmark") as Mdmark;
 const mermaidOf = (): Mermaid => getLibrary("mermaid") as Mermaid;
 
 /** 引き渡したライブラリのうち、読み込めていないものの名前を返却する */
-export const missingLibraries = (names: ("mdmark" | "mermaid")[]): ("mdmark" | "mermaid")[] => names.filter((name) => libraryState(name) !== "ready");
+const missingLibraries = (names: ("mdmark" | "mermaid")[]): ("mdmark" | "mermaid")[] => names.filter((name) => libraryState(name) !== "ready");
 
 
 /** 図の入れ物が原文を持つ属性の名前 */
 export const DIAGRAM_SOURCE_ATTR = "data-source";
 
 /** `mdmark.mount` の `config.features` に引き渡す、プレビューの画面と重なる機能のオフ（機能ごとの重なる画面の機能は外部ライブラリ『mdmark』）。ほかの機能（コードの色付け・コードブロックのバーと行の部品・印刷など）は既定のオンのまま。表の機能（`table`）はここではオフで持ち、`renderMarkdown` が `table` を偽で受けないときだけオンで指定する */
-export const MDMARK_FEATURES: Record<string, boolean> = {
+const MDMARK_FEATURES: Record<string, boolean> = {
   glossary: false,
   backlinks: false,
   comments: false,
@@ -106,9 +106,6 @@ export const MDMARK_FEATURES: Record<string, boolean> = {
 /** mdmark の操作できる部品の今の値をコピーするボタン（`.mdmark-param-copy`）に出す文言 */
 export const MDMARK_PARAM_COPY_LABEL = "今の値をコピー";
 
-/** 配る書き出しが mdmark の JavaScript を中身に持つ要素の id */
-export const MDMARK_EMBEDDED_ID = "mindmap-mdmark";
-
 // ─── 本文の行のマーカー ───
 
 /** 本文のブロックの要素が持つ、元の Markdown の先頭の行（1 始まり）の属性 */
@@ -116,9 +113,6 @@ export const LINE_ATTR = "data-line-start";
 
 /** Markdown の中の `html` のコードブロックを置き換えた、HTML の本文のブロックの入れ物の class */
 export const HTML_BLOCK_CLASS = "html-block";
-
-/** mdmark の表の機能が表を包む入れ物の class */
-export const MDMARK_TABLE_CLASS = "mdmark-table";
 
 /** mdmark が属性を付けないコードブロックの `pre` を、キーボードのフォーカスで止まり横に送信できる要素にする属性（mdmark がフェンスのコードブロックに付ける値と同じ） */
 export const CODE_BLOCK_ATTRS: Readonly<Record<string, string>> = { tabindex: "0", "aria-label": "コード" };
@@ -136,7 +130,7 @@ const SOURCE_LINE_ATTR = "data-source-line";
 export const EMBEDDED_HTML_CLASS = "mdmark-html";
 
 /** 本文のファイルのパスを解決する基準（資料のフォルダを表す配信のパスのうち、ワークスペースのパスの頭より後ろ。`../files/{名前}` は `/w/{workspace}/files/{名前}` になる） */
-export const FILE_BASE_PATH = "/docs/";
+const FILE_BASE_PATH = "/docs/";
 
 /** 本文の中でファイルを指す要素と属性 */
 const FILE_SOURCE_SELECTORS: readonly { selector: string; attr: string }[] = [
@@ -151,10 +145,10 @@ const FILE_SOURCE_SELECTORS: readonly { selector: string; attr: string }[] = [
 ];
 
 /** mdmark の再生のボタン（表のセルの中の動画・音声） */
-export const MEDIA_OPENER_SELECTOR = "button.mdmark-media-open[data-media-src]";
+const MEDIA_OPENER_SELECTOR = "button.mdmark-media-open[data-media-src]";
 
 /** mdmark の再生のダイアログ（描いた本文の要素の中へ追加される） */
-export const MEDIA_MODAL_SELECTOR = "dialog.mdmark-media-modal";
+const MEDIA_MODAL_SELECTOR = "dialog.mdmark-media-modal";
 
 /** 録音中の印の読み上げの名前 */
 const BLOCKED_LABEL = "録音中のため再生できません";
@@ -275,10 +269,10 @@ const URL_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const MAP_CLASS = "mdmark-map";
 
 /** 埋め込んだ HTML の範囲の要素が持つ、範囲の始まりのマーカー `<!-- html -->` の行（1 始まり）の属性 */
-export const HTML_OPEN_ATTR = "data-html-open";
+const HTML_OPEN_ATTR = "data-html-open";
 
 /** 埋め込んだ HTML の範囲の要素が持つ、範囲の終了のマーカー `<!-- /html -->` の行（1 始まり）の属性 */
-export const HTML_CLOSE_ATTR = "data-html-close";
+const HTML_CLOSE_ATTR = "data-html-close";
 
 /** 行全体が `<!-- html -->` の範囲の始まりのマーカー（間の空白を許可する） */
 const EMBEDDED_HTML_OPEN_LINE = /^\s*<!--\s*html\s*-->\s*$/;
@@ -321,7 +315,7 @@ export const resolveFileSources = (root: HTMLElement): void => {
 };
 
 /** 埋め込んだファイルを読み込めなかった理由（`missing` は配信が 404 を返した、`unsupported` はファイルはあるが再生・表示できない） */
-export type EmbedFailure = "missing" | "unsupported";
+type EmbedFailure = "missing" | "unsupported";
 
 /** 読み込めなかった理由ごとの警告の文 */
 const EMBED_WARNING_TEXT: Record<EmbedFailure, string> = {
@@ -622,10 +616,10 @@ export const highlightBlockOf = (range: Range): Element | null => {
 };
 
 /** HTML の本文の枠の中のリンクのうち、新しいタブで開く URL のスキーム（`URL` の `protocol` の形） */
-export const HTML_LINK_OPEN_SCHEMES: readonly string[] = ["http:", "https:", "mailto:"];
+const HTML_LINK_OPEN_SCHEMES: readonly string[] = ["http:", "https:", "mailto:"];
 
 /** HTML の本文のリンクの扱い。新しいタブで開く URL・送る先の要素の `id`・何もしない */
-export type HtmlLinkAction = { kind: "open"; url: string } | { kind: "anchor"; id: string } | { kind: "none" };
+type HtmlLinkAction = { kind: "open"; url: string } | { kind: "anchor"; id: string } | { kind: "none" };
 
 /** HTML の本文の枠の中のリンクの `href`（書かれたままの値）から、新しいタブで開く・本文の中の場所まで送る・何もしないのどれかを決める */
 export const htmlLinkAction = (href: string): HtmlLinkAction => {
@@ -653,18 +647,6 @@ export const htmlLinkAction = (href: string): HtmlLinkAction => {
 const keyElement = (node: Node): Element | null => {
   const element = node instanceof Element ? node : node.parentElement;
   return element?.closest(`[${VALUE_KEY_ATTR}]`) ?? null;
-};
-
-/** 項目の文字列の値の Markdown を、段落の中の改行も改行にして mdmark で描いた要素にする。mdmark が読めないときは、改行を残した文字のままの要素にする（知らせは本文の描画が出す） */
-export const renderValue = (source: string): HTMLElement => {
-  if (missingLibraries(["mdmark"]).length > 0) {
-    return h({ tag: "span", attrs: { class: "md-value-raw" }, children: [source] });
-  }
-  const root = h({ tag: "div", attrs: { class: "md md-value" } });
-  // mdmark は描くときに無害化する（記録は利用者のもの）。行の印は付けず、mermaid のコードブロックも図にしない
-  mountMarkdown({ root, markdown: withHardBreaks(source) });
-  for (const element of root.querySelectorAll(`[${SOURCE_LINE_ATTR}]`)) element.removeAttribute(SOURCE_LINE_ATTR);
-  return root;
 };
 
 /** 埋め込んだ HTML の範囲の外のコードブロックの `pre`（子に `code` を持つもの）のうち、mdmark が `tabindex` を付けていない字下げのコードブロックを、キーボードのフォーカスで止まり横に送れる要素にする（mdmark が付けた「コード: {言語}」は残す。範囲の中の `pre` は書いた HTML のまま） */
@@ -763,7 +745,7 @@ export const renderMarkdown = (source: string, options: { table?: boolean; sideT
 };
 
 /** 見出しの文言から、見出しを指す名前を作る（前後の空白を除き、間の空白の並びを `-` 1 つにする。同じ名前の 2 つ目から `-1`・`-2` を続ける）。`seen` は同じ本文でこれまでに作った名前 → 出た回数で、呼ぶたびに書き換える */
-export const headingSlug = ({ text, seen }: { text: string; seen: Map<string, number> }): string => {
+const headingSlug = ({ text, seen }: { text: string; seen: Map<string, number> }): string => {
   const base = text.trim().replace(/\s+/g, "-");
   const count = seen.get(base) ?? 0;
   seen.set(base, count + 1);

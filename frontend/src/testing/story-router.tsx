@@ -4,7 +4,7 @@ import { createMemoryHistory, createRootRoute, createRoute, createRouter, Router
 
 import { parsePreviewSearch, parseSearchString, stringifySearchString } from "@/shared/core/preview-search";
 
-export type InStoryRouterProps = {
+type InStoryRouterProps = {
   /** 開く URL（`/?tab=decisions` など） */
   path: string;
   /** ルートの中に描く画面 */

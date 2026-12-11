@@ -12,7 +12,7 @@ import { simpleTagsOf, type PresetChoice, type PresetFilter } from "@/shared/cor
 import { cn } from "@/shared/lib/cn";
 
 /** 条件の値 */
-export type FilterValue = { value: string; count: number };
+type FilterValue = { value: string; count: number };
 
 /** 条件 1 つ（`mark` が `change` の値には、変更履歴の未読のマーカーと同じ色の丸を付ける） */
 export type FilterGroup = { key: string; label: string; values: FilterValue[]; mark?: "status" | "kind" | "change" };
@@ -45,7 +45,7 @@ const inertBehind = (drawer: HTMLElement | null): (() => void) => {
   };
 };
 
-export type FilterDrawerProps = {
+type FilterDrawerProps = {
   groups: FilterGroup[];
   selected: Filters;
   total: number;

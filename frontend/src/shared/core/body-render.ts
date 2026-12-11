@@ -32,7 +32,7 @@ const srOnly = (text: string): HTMLElement => {
 };
 
 /** 差分の記号（見えるのは記号だけで、名前は読み上げに残す） */
-export const signMarks = (op: keyof typeof SIGNS): Node[] => {
+const signMarks = (op: keyof typeof SIGNS): Node[] => {
   const { glyph, name } = SIGNS[op];
   return [h({ tag: "span", attrs: { class: "df-sign", "aria-hidden": "true" }, children: [glyph] }), ...(name === "" ? [] : [srOnly(name)])];
 };
@@ -54,9 +54,6 @@ export const withoutLineMarks = (root: HTMLElement): HTMLElement => {
   for (const element of root.querySelectorAll(`[${LINE_ATTR}]`)) element.removeAttribute(LINE_ATTR);
   return root;
 };
-
-/** 単語の面を付ける、削除したブロックと追加したブロックの対 */
-export type WordPair = { removed: HTMLElement; added: HTMLElement };
 
 /** 変わった単語の面の要素 */
 const wordMark = ({ mark, text }: { mark: "add" | "del"; text: string }): HTMLElement => {
@@ -224,7 +221,7 @@ const diffByRenderedBefore = async ({ type, beforeSource, afterSvg }: { type: st
 };
 
 /** 変わった図に、色・凡例と削除したもの・Raw の行ごとの差分を付ける。前のバージョンの図を描けない・色を付けない種類・突き合わせを打ち切ったときは、図のブロックに色を付ける */
-export const decorateDiagram = async ({ figure, beforeSource }: { figure: HTMLElement; beforeSource: string }): Promise<void> => {
+const decorateDiagram = async ({ figure, beforeSource }: { figure: HTMLElement; beforeSource: string }): Promise<void> => {
   const holder = figure.querySelector<HTMLElement>(".mermaid");
   const afterSource = holder?.getAttribute(DIAGRAM_SOURCE_ATTR) ?? "";
   figure.classList.add("df-changed", "df-frame");

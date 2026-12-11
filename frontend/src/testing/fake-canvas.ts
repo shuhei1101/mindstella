@@ -4,7 +4,7 @@
 export type CanvasCall = { name: string; args: unknown[] };
 
 /** 呼び出しを記録する 2D の文脈と、その記録 */
-export type RecordingContext = { context: CanvasRenderingContext2D; calls: CanvasCall[] };
+type RecordingContext = { context: CanvasRenderingContext2D; calls: CanvasCall[] };
 
 /** グラデーション・パターンの代わり（色の追加も記録する） */
 const fakeGradient = (calls: CanvasCall[]) => ({

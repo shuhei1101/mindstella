@@ -11,7 +11,7 @@ import { recordsQuery } from "@/shared/hooks/preview-queries";
 import { showFavoriteFailure } from "@/shared/stores/favorite-notice-store";
 import { readPrefs, usePrefs, writePrefs } from "@/shared/stores/prefs-store";
 
-export type Favorites = {
+type Favorites = {
   /** お気に入りに登録した項目の ID */
   ids: ReadonlySet<string>;
   /** カードの一覧でお気に入りを先頭に並べるか */

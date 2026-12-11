@@ -1,6 +1,6 @@
 // ショートカットの定義（ID・キー・説明・スコープ）。部品にキーを書き込まず、`useShortcut` が ID から引く
 
-export type ShortcutDefinition = {
+type ShortcutDefinition = {
   /** `@tanstack/react-hotkeys` の表記のキー */
   key: "Mod+K" | "K" | "J";
   description: string;

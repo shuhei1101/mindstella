@@ -73,7 +73,7 @@ logger = logging.getLogger(__name__)
 GLOSSARY_RETRY_SEC = 5.0
 
 # 用語集の照合を待つ秒数を変える環境変数（結合テストで縮める）
-GLOSSARY_RETRY_ENV = "MINDSTELLA_GLOSSARY_RETRY_SEC"
+_GLOSSARY_RETRY_ENV = "MINDSTELLA_GLOSSARY_RETRY_SEC"
 
 # 前回の中身のうち、用語集の照合に使用する種類の YAML（このほかに直下の docs/ の *.md）
 GLOSSARY_FILES = frozenset({"docs.yaml", "terms.yaml"})
@@ -85,7 +85,7 @@ POLL_INTERVAL_SEC = 0.25
 EXTERNAL_COMMIT_DELAY_SEC = 60
 
 # 外部の変更をまとめるまでの秒数を置き換える環境変数（結合テストで縮める）
-EXTERNAL_COMMIT_DELAY_ENV = "MINDSTELLA_EXTERNAL_COMMIT_DELAY_SEC"
+_EXTERNAL_COMMIT_DELAY_ENV = "MINDSTELLA_EXTERNAL_COMMIT_DELAY_SEC"
 
 # 状態のフォルダの `workspaces/{ID}/` の下の、前回の中身のフォルダ名
 SNAPSHOT_DIR = "snapshot"
@@ -96,16 +96,16 @@ DUPLICATE_MESSAGE = (
 )
 
 # 重なった ID の文で、ID を並べる区切り
-DUPLICATE_SEPARATOR = "、"
+_DUPLICATE_SEPARATOR = "、"
 
 # ログの行の頭
-LOG_PREFIX = "[change-detection]"
+_LOG_PREFIX = "[change-detection]"
 
 # 確認する本文の拡張子
-BODY_PATTERNS = ("*.md", "*.html")
+_BODY_PATTERNS = ("*.md", "*.html")
 
 # 確認する種類の YAML（記録のフォルダからのパス）
-WATCHED_FILES = tuple(spec.file for spec in KINDS.values())
+_WATCHED_FILES = tuple(spec.file for spec in KINDS.values())
 
 
 class Writer(StrEnum):
@@ -178,7 +178,7 @@ class ChangeDetector:
         self._unreadable: set[str] = set()
         self._stop = threading.Event()
         self._thread: Any = None
-        self._delay = float(os.environ.get(EXTERNAL_COMMIT_DELAY_ENV, EXTERNAL_COMMIT_DELAY_SEC))
+        self._delay = float(os.environ.get(_EXTERNAL_COMMIT_DELAY_ENV, EXTERNAL_COMMIT_DELAY_SEC))
         self._project_index_port = project_index_port
         # 起動したときは止まっていた間の書き換えに合わせて 1 回照合する
         self._glossary_pending = True
@@ -187,19 +187,19 @@ class ChangeDetector:
         # 照合のスレッド（project-index の待ちで変更の検知を止めないよう、検知のスレッドと分ける）
         self._glossary_thread: threading.Thread | None = None
         self._glossary_retry_at: float | None = None
-        self._glossary_retry_sec = float(os.environ.get(GLOSSARY_RETRY_ENV, GLOSSARY_RETRY_SEC))
+        self._glossary_retry_sec = float(os.environ.get(_GLOSSARY_RETRY_ENV, GLOSSARY_RETRY_SEC))
         self._glossary_unreachable_logged = False
         self._glossary_rejected_logged: str | None = None
 
     def start(self) -> None:
         """前回の中身と今の中身を比べて止まっていた間の変更を記録し、一定の間隔で確認するスレッドを始める。"""
-        previous = load_snapshot(self._snapshot_dir())
+        previous = _load_snapshot(self._snapshot_dir())
         with workspace_lock(self._root, self._write_lock):
             # 前回の中身が無い: 今の中身で作り、比べない
             if previous is None:
                 self._snapshot, _ = take_snapshot(self._root)
-                self._signature = signature_of(self._root)
-                save_snapshot(self._snapshot_dir(), self._snapshot)
+                self._signature = _signature_of(self._root)
+                _save_snapshot(self._snapshot_dir(), self._snapshot)
                 self._notice_duplicates(self._snapshot)
             else:
                 # 止まっていた間の変更は、どのセッションの応答の途中か分からないため外部の変更にする
@@ -212,7 +212,7 @@ class ChangeDetector:
 
     def poll(self) -> None:
         """書き換えのマーカーが変わったときだけ中身を読み込んで違いを記録し、外部の変更をまとめる時刻も確認する。"""
-        if signature_of(self._root) != self._signature:
+        if _signature_of(self._root) != self._signature:
             with workspace_lock(self._root, self._write_lock):
                 self._check(writer=None)
             # 書き換えを見つけた: 配信の保持した記録の応答を捨てさせる
@@ -238,7 +238,7 @@ class ChangeDetector:
         try:
             self.sync_glossary()
         except Exception:
-            logger.exception("%s %s glossary_failed", LOG_PREFIX, self._workspace_id())
+            logger.exception("%s %s glossary_failed", _LOG_PREFIX, self._workspace_id())
 
     def sync_glossary(self) -> None:
         """資料の本文の用語集の表と用語集を照合し、変わる用語を project-index の write_docs で 1 回にまとめて書き込む。"""
@@ -266,17 +266,17 @@ class ChangeDetector:
             # 届かない: 届くまで 1 回だけログに残す
             if error.status is None:
                 if not self._glossary_unreachable_logged:
-                    logger.warning("%s %s glossary_unreachable: terms.yaml", LOG_PREFIX, self._workspace_id())
+                    logger.warning("%s %s glossary_unreachable: terms.yaml", _LOG_PREFIX, self._workspace_id())
                     self._glossary_unreachable_logged = True
             # 重なりでない理由で断られた: 同じ本文は書き込めるまで 1 回だけログに残す
             elif error.detail != self._glossary_rejected_logged:
-                logger.exception("%s %s glossary_rejected: %s", LOG_PREFIX, self._workspace_id(), error.detail)
+                logger.exception("%s %s glossary_rejected: %s", _LOG_PREFIX, self._workspace_id(), error.detail)
                 self._glossary_rejected_logged = error.detail
             return
         # ほかの書き込みと重なった: 次の回に照合し直す
         if outcome == "conflict":
             self._glossary_retry_at = time.monotonic() + self._glossary_retry_sec
-            logger.warning("%s %s glossary_conflict: terms.yaml", LOG_PREFIX, self._workspace_id())
+            logger.warning("%s %s glossary_conflict: terms.yaml", _LOG_PREFIX, self._workspace_id())
             return
         self._finish_glossary(generation)
         self._glossary_unreachable_logged = False
@@ -303,13 +303,13 @@ class ChangeDetector:
             else:
                 files[name] = text
         self._snapshot = dataclasses.replace(self._snapshot, files=files)
-        save_snapshot(self._snapshot_dir(), self._snapshot)
+        _save_snapshot(self._snapshot_dir(), self._snapshot)
 
     def rebase(self, snapshot: Snapshot) -> None:
         """前回の中身と書き換えのマーカーを引き渡した中身で置き換え、比べずに状態のフォルダにも書き込む。"""
         self._snapshot = snapshot
-        self._signature = signature_of(self._root)
-        save_snapshot(self._snapshot_dir(), snapshot)
+        self._signature = _signature_of(self._root)
+        _save_snapshot(self._snapshot_dir(), snapshot)
 
     def duplicate_ids(self) -> tuple[str, ...]:
         """最後に求めた重なった ID を返却する。"""
@@ -332,11 +332,11 @@ class ChangeDetector:
                 self.poll()
             except Exception:
                 # 1 回の失敗で確認するのをやめない（次の回で再読み込みする）
-                logger.exception("%s %s poll_failed", LOG_PREFIX, self._workspace_id())
+                logger.exception("%s %s poll_failed", _LOG_PREFIX, self._workspace_id())
 
     def _check(self, *, writer: Writer | None) -> None:
         """今の中身を読み込み、書き込んだ元を見分けて違いを記録する（鍵は呼ぶ側が取る）。writer を引き渡すと見分けない。"""
-        self._signature = signature_of(self._root)
+        self._signature = _signature_of(self._root)
         current, unreadable = take_snapshot(self._root, previous=self._snapshot)
         self._log_unreadable(unreadable)
         diff = diff_snapshots(self._snapshot, current)
@@ -355,7 +355,7 @@ class ChangeDetector:
             except WriteFailedError as error:
                 # 次の回で再記録するため、前回の中身も書き換えのマーカーも置き換えない
                 self._signature = ""
-                logger.exception("%s %s write_failed: %s", LOG_PREFIX, self._workspace_id(), error)
+                logger.exception("%s %s write_failed: %s", _LOG_PREFIX, self._workspace_id(), error)
                 return
             self._replace_snapshot(current)
             if found == Writer.EXTERNAL:
@@ -372,12 +372,12 @@ class ChangeDetector:
         try:
             _replace_texts({records_root(self._root) / CHANGES_FILE: dump_yaml(committed)})
         except WriteFailedError as error:
-            logger.exception("%s %s write_failed: %s", LOG_PREFIX, self._workspace_id(), error)
+            logger.exception("%s %s write_failed: %s", _LOG_PREFIX, self._workspace_id(), error)
 
     def _replace_snapshot(self, snapshot: Snapshot) -> None:
         """前回の中身を置き換え、状態のフォルダにも書き込む。"""
         self._snapshot = snapshot
-        save_snapshot(self._snapshot_dir(), snapshot)
+        _save_snapshot(self._snapshot_dir(), snapshot)
 
     def _notice_duplicates(self, snapshot: Snapshot) -> None:
         """重なった ID の集まりが前に通知したものと違えば置き換え、ペインへ貼り付ける。"""
@@ -391,7 +391,7 @@ class ChangeDetector:
         """読み込めないファイルを、読み込めるようになるまで 1 回だけログに残す。"""
         for name in unreadable:
             if name not in self._unreadable:
-                logger.warning("%s %s unreadable: %s", LOG_PREFIX, self._workspace_id(), name)
+                logger.warning("%s %s unreadable: %s", _LOG_PREFIX, self._workspace_id(), name)
         self._unreadable = set(unreadable)
 
     def _snapshot_dir(self) -> Path:
@@ -457,10 +457,10 @@ def rebase_snapshot(root: Path, state_root: Path) -> None:
         detector.rebase(snapshot)
         return
     # 動いていない: 次に検知を始めたときに比べる前回の中身を書き込む
-    save_snapshot(workspace_dir(state_root, workspace_id_of(root)) / SNAPSHOT_DIR, snapshot)
+    _save_snapshot(workspace_dir(state_root, workspace_id_of(root)) / SNAPSHOT_DIR, snapshot)
 
 
-def signature_of(root: Path) -> str:
+def _signature_of(root: Path) -> str:
     """確認するファイルの名前・更新日時（ナノ秒）・大きさをつないだ、書き換えのマーカーを返却する。"""
     records = records_root(root)
     parts: list[str] = []
@@ -485,7 +485,7 @@ def take_snapshot(
     records = records_root(root)
     files: dict[str, str] = {}
     unreadable: list[str] = []
-    for name in WATCHED_FILES:
+    for name in _WATCHED_FILES:
         path = records / name
         if not path.is_file():
             continue
@@ -500,7 +500,7 @@ def take_snapshot(
     # 本文は直下の docs/ から読み込み、直下からのパス（`docs/{ファイル名}`）の名前で入れる
     body_dir = body_root(root)
     if body_dir.is_dir():
-        for pattern in BODY_PATTERNS:
+        for pattern in _BODY_PATTERNS:
             for path in sorted(body_dir.glob(pattern)):
                 files[f"{BODY_DIR}/{path.name}"] = path.read_text(encoding="utf-8")
     return (
@@ -659,7 +659,7 @@ def record_diff(
 def find_duplicate_ids(snapshot: Snapshot) -> tuple[str, ...]:
     """全ての種類の YAML で同じ id を持つ項目が 2 件以上ある ID を、ID の順に返却する。"""
     counts: Counter[str] = Counter()
-    for name in WATCHED_FILES:
+    for name in _WATCHED_FILES:
         items = _items_of(snapshot.files.get(name))
         for item in items or []:
             if isinstance(item, dict) and isinstance(item.get("id"), str):
@@ -676,7 +676,7 @@ def paste_duplicates(root: Path, duplicates: tuple[str, ...], targets: InputTarg
     # 宛先が無いか、貼れない状態のセッション
     if not isinstance(target, InputTarget):
         return
-    entries = DUPLICATE_SEPARATOR.join(f"{item_id}（{_file_of(item_id)}）" for item_id in duplicates)
+    entries = _DUPLICATE_SEPARATOR.join(f"{item_id}（{_file_of(item_id)}）" for item_id in duplicates)
     reason = paste_to_pane(
         target,
         DUPLICATE_MESSAGE.format(entries=entries),
@@ -684,11 +684,11 @@ def paste_duplicates(root: Path, duplicates: tuple[str, ...], targets: InputTarg
     )
     if reason is not None:
         logger.warning(
-            "%s %s paste_failed: %s（%s）", LOG_PREFIX, workspace_id_of(root), target.pane, reason
+            "%s %s paste_failed: %s（%s）", _LOG_PREFIX, workspace_id_of(root), target.pane, reason
         )
 
 
-def load_snapshot(folder: Path) -> Snapshot | None:
+def _load_snapshot(folder: Path) -> Snapshot | None:
     """状態のフォルダの前回の中身を読み込む（無ければ None。Git の位置は持たない）。"""
     if not folder.is_dir():
         return None
@@ -700,7 +700,7 @@ def load_snapshot(folder: Path) -> Snapshot | None:
     return Snapshot(files=files, git_head=None, git_ref=None)
 
 
-def save_snapshot(folder: Path, snapshot: Snapshot) -> None:
+def _save_snapshot(folder: Path, snapshot: Snapshot) -> None:
     """前回の中身を、確認するファイルと同じ名前で状態のフォルダに書き込み、無くなったファイルを削除する。"""
     (folder / BODY_DIR).mkdir(parents=True, exist_ok=True)
     for path in folder.rglob("*"):
@@ -716,12 +716,12 @@ def save_snapshot(folder: Path, snapshot: Snapshot) -> None:
 
 def _watched_names(root: Path) -> list[str]:
     """確認するファイルの記録のフォルダからの名前（種類の YAML と、直下の `docs/` の直下の本文）を返却する。"""
-    names = list(WATCHED_FILES)
+    names = list(_WATCHED_FILES)
     body_dir = body_root(root)
     if body_dir.is_dir():
         names.extend(
             f"{BODY_REF_PREFIX}{path.name}"
-            for pattern in BODY_PATTERNS
+            for pattern in _BODY_PATTERNS
             for path in sorted(body_dir.glob(pattern))
         )
     return names

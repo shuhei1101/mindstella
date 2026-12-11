@@ -9,7 +9,7 @@ if TYPE_CHECKING:
 
 
 # 外部の資料で見つからないもの → メッセージの呼び名
-EXTERNAL_MISSING_LABELS = {"source": "配信元", "ref": "ブランチ", "doc": "文書"}
+_EXTERNAL_MISSING_LABELS = {"source": "配信元", "ref": "ブランチ", "doc": "文書"}
 
 
 class MindmapError(Exception):
@@ -210,7 +210,7 @@ class ExternalDocNotFoundError(MindmapError):
 
     def __init__(self, missing: Literal["source", "ref", "doc"], value: str) -> None:
         """無いものと値を持ち、メッセージを `{配信元・ブランチ・文書}がありません: {値}` にする。"""
-        super().__init__(f"{EXTERNAL_MISSING_LABELS[missing]}がありません: {value}")
+        super().__init__(f"{_EXTERNAL_MISSING_LABELS[missing]}がありません: {value}")
         self.missing = missing
 
 

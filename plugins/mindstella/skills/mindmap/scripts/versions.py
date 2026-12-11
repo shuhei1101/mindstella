@@ -19,7 +19,7 @@ PLUGIN_VERSION_FILE = Path(__file__).resolve().parents[3] / "version.ini"
 VERSION_PATTERN = re.compile(r"v(\d+)\.(\d+)\.(\d+)")
 
 # バージョンのファイルで、適用し終えた手順の数を持つ行の番号
-APPLIED_LINE_NUMBER = 2
+_APPLIED_LINE_NUMBER = 2
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -87,9 +87,9 @@ def read_applied_steps(root: Path) -> int | None:
         return None
     lines = path.read_text(encoding="utf-8").splitlines()
     # 2 行目が無い（2 行目を書き込む前の構造）
-    if len(lines) < APPLIED_LINE_NUMBER:
+    if len(lines) < _APPLIED_LINE_NUMBER:
         return None
-    text = lines[APPLIED_LINE_NUMBER - 1].strip()
+    text = lines[_APPLIED_LINE_NUMBER - 1].strip()
     # 0 以上の整数でない
     if not text.isdecimal():
         return None

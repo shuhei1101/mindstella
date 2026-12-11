@@ -16,7 +16,7 @@ from versions import Version
 BACKUP_COMMIT_MESSAGE = "mindstella: {version} へ移し替える前の写し"
 
 # 同じ名前のコピーがあるときに、複製のフォルダ名の末尾へ追加する日時の構造
-COPY_SUFFIX_FORMAT = "%Y%m%d%H%M%S"
+_COPY_SUFFIX_FORMAT = "%Y%m%d%H%M%S"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -83,7 +83,7 @@ def _copy_workspace(root: Path, version: Version) -> Backup:
     destination = root.parent / f"{root.name}.before-{version}"
     # 同じ名前のコピーがある
     if destination.exists():
-        stamp = datetime.now(UTC).strftime(COPY_SUFFIX_FORMAT)
+        stamp = datetime.now(UTC).strftime(_COPY_SUFFIX_FORMAT)
         destination = root.parent / f"{root.name}.before-{version}-{stamp}"
     try:
         shutil.copytree(root, destination)

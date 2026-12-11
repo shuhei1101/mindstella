@@ -56,7 +56,7 @@ PASTE_BUFFER = "mindstella-input"
 PARENT_DEPTH_MAX = 32
 
 # これ以下の PID に着いたら、親をたどるのをやめる（init）
-INIT_PID = 1
+_INIT_PID = 1
 
 # `session.claude_config_dir` が無いか空のときの Claude Code の設定のフォルダ
 DEFAULT_CONFIG_DIR = Path.home() / ".claude"
@@ -65,13 +65,13 @@ DEFAULT_CONFIG_DIR = Path.home() / ".claude"
 BLOCKED = "blocked"
 
 # ペインへ貼る MindStella のセッションの状態
-DELIVERABLE_STATUS = "running"
+_DELIVERABLE_STATUS = "running"
 
 # Claude Code が会話の記録のフォルダ名をそのまま使用する上限の文字数（超えると先頭この文字数に `-{パスのハッシュ}` を追加する）
 TRANSCRIPT_NAME_MAX = 200
 
 # UTF-16 で 1 単位に収まる最大のコードポイント（これを超える文字は 2 単位になる）
-UTF16_SINGLE_UNIT_MAX = 0xFFFF
+_UTF16_SINGLE_UNIT_MAX = 0xFFFF
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -203,7 +203,7 @@ class InputTargets:
         if current.close_pending or self._restarter is None:
             return False, False
         # 貼れる状態: 入力できればそのまま（落ちていて貼れなければ再起動する）
-        if current.status == DELIVERABLE_STATUS:
+        if current.status == _DELIVERABLE_STATUS:
             entered = self.enter(root, count, choices=choices)
             if entered:
                 return True, False
@@ -224,7 +224,7 @@ def mindstella_session_target(
         return None
     # 貼れる状態でない・宛先の値がそろわない: 貼らない
     if (
-        current.status != DELIVERABLE_STATUS
+        current.status != _DELIVERABLE_STATUS
         or current.close_pending
         or current.pane is None
         or current.pid is None
@@ -366,7 +366,7 @@ def is_session_alive(
             return parent
         text = parent.stdout.strip()
         # 親を引けないか init に着いた: ペインの外で動いている
-        if parent.returncode != 0 or not text.isdigit() or int(text) <= INIT_PID:
+        if parent.returncode != 0 or not text.isdigit() or int(text) <= _INIT_PID:
             break
         current = int(text)
     return f"Claude Code がペイン {pane} の中に無い"
@@ -376,7 +376,7 @@ def transcript_dirs(target: InputTarget) -> list[Path]:
     """作業フォルダに該当する会話の記録のフォルダを、Claude Code と同じ名前の作り方で引く。"""
     # Claude Code は UTF-16 の単位ごとに英数字以外を `-` にする。2 単位になる文字は `--` にそろえてから置き換える
     two_units = "".join(
-        "--" if ord(char) > UTF16_SINGLE_UNIT_MAX else char for char in str(target.cwd)
+        "--" if ord(char) > _UTF16_SINGLE_UNIT_MAX else char for char in str(target.cwd)
     )
     name = re.sub(r"[^A-Za-z0-9]", "-", two_units)
     projects = target.config_dir / "projects"

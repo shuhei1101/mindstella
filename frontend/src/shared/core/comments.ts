@@ -42,7 +42,7 @@ export type Draft = { target: string | null; loc: Location | null; thread: strin
 export type ThreadFilter = "open" | "closed" | "all";
 
 /** 書き込みと状態の記録を 1 本にした並びの 1 件 */
-export type TimelineEntry = { post: ThreadPostData } | { event: ThreadEvent };
+type TimelineEntry = { post: ThreadPostData } | { event: ThreadEvent };
 
 /** ID の連番（`C-12` は 12。読み込めなければ 0） */
 const idNumber = (id: string): number => {

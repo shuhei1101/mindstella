@@ -11,28 +11,28 @@ import yaml
 from store import RECORD_DIR, dump_yaml, remove_files, write_temp
 
 # 送信のファイルの、ワークスペースからの相対パス
-SUBMISSIONS_PATH = f"{RECORD_DIR}/submissions.yaml"
+_SUBMISSIONS_PATH = f"{RECORD_DIR}/submissions.yaml"
 
 # スレッドのファイルの、ワークスペースからの相対パス
 THREADS_PATH = f"{RECORD_DIR}/threads.yaml"
 
 # 送信の ID（連番を取り出す）
-SUBMISSION_ID = re.compile(r"^S-([0-9]+)$")
+_SUBMISSION_ID = re.compile(r"^S-([0-9]+)$")
 
 # 送信が必ず持つキー
-REQUIRED_KEYS = ("id", "body", "sent", "taken")
+_REQUIRED_KEYS = ("id", "body", "sent", "taken")
 
 
 def migrate(root: Path) -> list[str]:
     """送信をスレッドにして書き込み、変えたファイルの名前を返却する（送信のファイルが無ければ空）。"""
-    source = root / SUBMISSIONS_PATH
+    source = root / _SUBMISSIONS_PATH
     # submissions.yaml が無い: 移すものが無いので何も書き込まない
     if not source.exists():
         return []
     destination = root / THREADS_PATH
     # threads.yaml が既にある: 二重に移さない
     if destination.exists():
-        raise ValueError(f"{THREADS_PATH} が既にあるため、{SUBMISSIONS_PATH} を移せません")
+        raise ValueError(f"{THREADS_PATH} が既にあるため、{_SUBMISSIONS_PATH} を移せません")
     submissions = _load_submissions(source)
     threads = [_thread_of(number, submission) for number, submission in submissions]
     temp = write_temp(destination, dump_yaml({"items": threads}))
@@ -50,15 +50,15 @@ def _load_submissions(path: Path) -> list[tuple[int, dict[str, Any]]]:
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     # 一番上が辞書でない・items が配列でない
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):
-        raise ValueError(f"{SUBMISSIONS_PATH}: items の配列がありません")
+        raise ValueError(f"{_SUBMISSIONS_PATH}: items の配列がありません")
     submissions: list[tuple[int, dict[str, Any]]] = []
     for index, item in enumerate(data["items"]):
         # 辞書でない・必要なキーが無い・ID が S-{連番} でない
-        if not isinstance(item, dict) or any(key not in item for key in REQUIRED_KEYS):
-            raise ValueError(f"{SUBMISSIONS_PATH}: items[{index}] の形が崩れています")
-        matched = SUBMISSION_ID.match(str(item["id"]))
+        if not isinstance(item, dict) or any(key not in item for key in _REQUIRED_KEYS):
+            raise ValueError(f"{_SUBMISSIONS_PATH}: items[{index}] の形が崩れています")
+        matched = _SUBMISSION_ID.match(str(item["id"]))
         if matched is None:
-            raise ValueError(f"{SUBMISSIONS_PATH}: items[{index}] の id が S-{{連番}} ではありません")
+            raise ValueError(f"{_SUBMISSIONS_PATH}: items[{index}] の id が S-{{連番}} ではありません")
         submissions.append((int(matched.group(1)), item))
     return sorted(submissions, key=lambda entry: entry[0])
 

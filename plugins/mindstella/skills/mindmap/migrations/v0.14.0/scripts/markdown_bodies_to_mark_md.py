@@ -13,7 +13,7 @@ import yaml
 RECORD_DIR = ".mindstella"
 
 # 本文を配置するフォルダ（記録のフォルダからの相対パス）
-BODY_DIR = "docs"
+_BODY_DIR = "docs"
 
 # body を書き換える種類ごとの YAML（記録のフォルダからの相対パス）
 KIND_FILES = (
@@ -30,7 +30,7 @@ KIND_FILES = (
 HISTORY_FILE = "history.yaml"
 
 # 改名する前の Markdown の本文の拡張子
-MARKDOWN_SUFFIX = ".md"
+_MARKDOWN_SUFFIX = ".md"
 
 # mdmark の文書の拡張子
 MARK_SUFFIX = ".mark.md"
@@ -39,7 +39,7 @@ MARK_SUFFIX = ".mark.md"
 def migrate(root: Path) -> list[str]:
     """`docs/` の直下の .mark.md でない *.md を改名し、それを指す body と before.body を書き換えて、変えたファイルを返却する。"""
     records = root / RECORD_DIR
-    renames = _collect_renames(records / BODY_DIR)
+    renames = _collect_renames(records / _BODY_DIR)
     writes: dict[Path, str] = {}
     # 種類ごとの YAML の項目の body を書き換える
     for file_name in KIND_FILES:
@@ -71,28 +71,28 @@ def _collect_renames(body_dir: Path) -> list[tuple[Path, Path]]:
         return []
     renames = [
         (path, path.with_name(_mark_name(path.name)))
-        for path in sorted(body_dir.glob(f"*{MARKDOWN_SUFFIX}"))
+        for path in sorted(body_dir.glob(f"*{_MARKDOWN_SUFFIX}"))
         if path.is_file() and not path.name.endswith(MARK_SUFFIX)
     ]
     existing = [target for _, target in renames if target.exists()]
     # 改名先が既にある: 上書きしないよう、どのファイルも書き換えずに止める
     if existing:
-        names = "、".join(f"{BODY_DIR}/{target.name}" for target in existing)
+        names = "、".join(f"{_BODY_DIR}/{target.name}" for target in existing)
         raise RuntimeError(f"改名先の本文が既にあります: {names}")
     return renames
 
 
 def _mark_name(name: str) -> str:
     """`{名前}.md` を `{名前}.mark.md` にする。"""
-    return f"{name.removesuffix(MARKDOWN_SUFFIX)}{MARK_SUFFIX}"
+    return f"{name.removesuffix(_MARKDOWN_SUFFIX)}{MARK_SUFFIX}"
 
 
 def _renamed_body(body: Any) -> Any:
     """`docs/{名前}.md` の body を `docs/{名前}.mark.md` にする（ほかの値はそのまま）。"""
     if (
         isinstance(body, str)
-        and body.startswith(f"{BODY_DIR}/")
-        and body.endswith(MARKDOWN_SUFFIX)
+        and body.startswith(f"{_BODY_DIR}/")
+        and body.endswith(_MARKDOWN_SUFFIX)
         and not body.endswith(MARK_SUFFIX)
     ):
         return _mark_name(body)

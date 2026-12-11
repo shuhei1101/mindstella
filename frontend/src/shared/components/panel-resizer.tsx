@@ -5,9 +5,9 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { cn } from "@/shared/lib/cn";
 
 /** 区切りを配置するパネルの端 */
-export type PanelResizerSide = "left" | "right";
+type PanelResizerSide = "left" | "right";
 
-export type PanelResizerProps = {
+type PanelResizerProps = {
   side: PanelResizerSide;
   width: number;
   min: number;

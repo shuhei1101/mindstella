@@ -37,7 +37,7 @@ const BADGE_CLASS = "inline-flex h-6 flex-none items-center gap-0.5 rounded-cont
 /** 利用者が選んだ案（送信前のレビュー中。AI の採用とは別） */
 export type OptionChoice = { key: string; sent?: boolean };
 
-export type OptionListProps = {
+type OptionListProps = {
   options: readonly Option[];
   previous: readonly Option[] | null;
   marks?: Record<string, ReactNode>;

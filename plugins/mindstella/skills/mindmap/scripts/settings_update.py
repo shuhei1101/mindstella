@@ -42,11 +42,11 @@ REMOVABLE_KEYS = ("description", "links", "history_limit", "display", "transcrip
 REMOVED_KEYS = ("goal", "phases", "playbooks", "targets", "target_label", "categories")
 
 # mdmark の設定のキーと、そのうち `update_settings` で書き換えられるキー
-MDMARK_KEY = "mdmark"
-MDMARK_EDITABLE_KEYS = ("version", "map")
+_MDMARK_KEY = "mdmark"
+_MDMARK_EDITABLE_KEYS = ("version", "map")
 
 # 表示の既定の書き換えの本文に必須のキー（これ以外のキーは受け付けない）
-DISPLAY_KEYS = ("visible_kinds",)
+_DISPLAY_KEYS = ("visible_kinds",)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -86,7 +86,7 @@ def merge_settings(
                 changed.append(key)
             continue
         # mdmark: 引き渡した version・map を適用し（map は丸ごと置き換える）、引き渡さなかった方を残す
-        if key == MDMARK_KEY and isinstance(merged.get(key), dict):
+        if key == _MDMARK_KEY and isinstance(merged.get(key), dict):
             value = {**merged[key], **value}
         # 前と値が違う（無かったキーを含む）ものだけを変わったキーにする
         if key not in merged or merged[key] != value:
@@ -137,15 +137,15 @@ def update_settings(root: Path, settings: dict[str, Any]) -> dict[str, Any]:
 def update_display(root: Path, body: dict[str, Any]) -> dict[str, Any]:
     """要求の本文の `visible_kinds` で `config.yaml` の `display` だけを丸ごと置き換える。"""
     # 本文に必須のキーがあるか
-    for key in DISPLAY_KEYS:
+    for key in _DISPLAY_KEYS:
         if key not in body:
             raise SettingsInvalidError(f"{key}: 渡してください")
     # 決めたキーのほか（削除した network_look を含む）は受け付けない
-    unknown = [key for key in body if key not in DISPLAY_KEYS]
+    unknown = [key for key in body if key not in _DISPLAY_KEYS]
     if unknown:
         raise SettingsInvalidError("、".join(f"{key}: 知らないキーです" for key in unknown))
     # 本文の値を、設定のスキーマの display と突き合わせる
-    display = {key: body[key] for key in DISPLAY_KEYS}
+    display = {key: body[key] for key in _DISPLAY_KEYS}
     found = sorted(
         load_display_validator().iter_errors(display), key=lambda error: list(error.absolute_path)
     )
@@ -179,10 +179,10 @@ def _settings_key_lines(settings: dict[str, Any]) -> list[str]:
         elif value is None and key not in REMOVABLE_KEYS:
             lines.append(f"{SETTINGS_FILE}: {key}: null で消せません")
         # mdmark は version・map だけを書き換えられる（map の中身は設定のスキーマとの突き合わせで弾く）
-        elif key == MDMARK_KEY and isinstance(value, dict):
+        elif key == _MDMARK_KEY and isinstance(value, dict):
             lines.extend(
-                f"{SETTINGS_FILE}: {MDMARK_KEY}.{name}: 書き換えられないキー"
+                f"{SETTINGS_FILE}: {_MDMARK_KEY}.{name}: 書き換えられないキー"
                 for name in value
-                if name not in MDMARK_EDITABLE_KEYS
+                if name not in _MDMARK_EDITABLE_KEYS
             )
     return lines

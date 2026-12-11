@@ -32,8 +32,8 @@ TRANSCRIBER_FACTORIES: dict[str, Callable[[str], Transcriber]] = {
 URL_PATTERN = re.compile(r"\Ahttp://(?:127\.0\.0\.1|localhost):(\d{1,5})/?\Z")
 
 # ポートの範囲
-MIN_PORT = 1
-MAX_PORT = 65535
+_MIN_PORT = 1
+_MAX_PORT = 65535
 
 
 class InvalidTranscriberError(ValueError):
@@ -57,6 +57,6 @@ def load_transcriber(environ: Mapping[str, str]) -> Transcriber:
     # 待ち受けの URL（無いか空なら既定）
     url = environ.get(TRANSCRIBER_URL_ENV, "").strip() or DEFAULT_TRANSCRIBER_URL
     matched = URL_PATTERN.match(url)
-    if matched is None or not MIN_PORT <= int(matched.group(1)) <= MAX_PORT:
+    if matched is None or not _MIN_PORT <= int(matched.group(1)) <= _MAX_PORT:
         raise InvalidTranscriberError(TRANSCRIBER_URL_ENV, url)
     return factory(url.rstrip("/"))

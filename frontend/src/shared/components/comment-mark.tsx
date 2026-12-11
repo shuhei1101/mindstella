@@ -3,7 +3,7 @@ import { Icon } from "@/shared/components/icon";
 
 const COMMENT_MARK_SHOWN_MAX = 99;
 
-export type CommentMarkProps = { count: number };
+type CommentMarkProps = { count: number };
 
 export const CommentMark = ({ count }: CommentMarkProps) => {
   const spoken = `コメント ${String(count)} 件`;

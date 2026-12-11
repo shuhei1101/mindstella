@@ -27,7 +27,7 @@ export const useCancelEdit = () => {
 };
 
 /** まとめて保存した結果。書き込めない編集があれば `blocked` を返却する */
-export type SaveOutcome = { blocked: BlockedEdit[] };
+type SaveOutcome = { blocked: BlockedEdit[] };
 
 /** まとめて保存する。409 の `blocked` は結果として返却する。保存でパネルが除外されても通知を出すため、結果は mutation の側で store へ書き込む（引数は保存する編集の件数） */
 export const useSaveEdits = () => {

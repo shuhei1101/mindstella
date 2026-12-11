@@ -11,7 +11,7 @@ import { readScreenState, useScreenState, writeScreenState } from "@/shared/stor
 const FILTERLESS_TABS: readonly PreviewTab[] = ["overview", "settings"];
 
 /** 画面の絞り込みの条件・タグの組み合わせ方と操作 */
-export type ScreenFilters = {
+type ScreenFilters = {
   filters: Filters;
   tagMatch: TagMatch;
   /** 絞り込みの条件を書き換える。`push` を引き渡すと履歴に追加し、引き渡さなければ置き換える（条件のチップ・画面へ入ったときの復元） */

@@ -112,7 +112,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # 前のバージョンの形式の問題の詳細に続ける案内
-MIGRATE_HINT = "（起動スクリプトでワークスペースを開き直すと今の形式に移せます）"
+_MIGRATE_HINT = "（起動スクリプトでワークスペースを開き直すと今の形式に移せます）"
 
 # `item` で引き渡させないキー（`body` 以外は `history.yaml` に持つキー）
 RESERVED_KEYS = (
@@ -134,16 +134,16 @@ BODY_INPUT_KEY = "body_markdown"
 HTML_BODY_INPUT_KEY = "body_html"
 
 # HTML の本文を持てる種類
-HTML_BODY_KIND: Kind = "doc"
+_HTML_BODY_KIND: Kind = "doc"
 
 # `item` で引き渡す本文のキー（どちらも YAML には残さない）
-BODY_INPUT_KEYS = (BODY_INPUT_KEY, HTML_BODY_INPUT_KEY)
+_BODY_INPUT_KEYS = (BODY_INPUT_KEY, HTML_BODY_INPUT_KEY)
 
 # 項目の中身のエラーの行に付けるファイル名の代わり
-ITEM_NAME = "item"
+_ITEM_NAME = "item"
 
 # `values` の 1 要素が持つ、文字列で引き渡させるキー
-VALUE_KEYS = ("file", "key", "value")
+_VALUE_KEYS = ("file", "key", "value")
 
 # `edit_option` の `option` に引き渡せるキー
 OPTION_KEYS = ("content", "pros", "cons", "note", "reason", "recommended")
@@ -152,7 +152,7 @@ OPTION_KEYS = ("content", "pros", "cons", "note", "reason", "recommended")
 DECIDED_STATUS = "決定済み"
 
 # 手番を返却する commit で残っていると拒むタスクの状態
-OPEN_TASK_STATUSES = ("未着手", "進行中")
+_OPEN_TASK_STATUSES = ("未着手", "進行中")
 
 # 保存待ちの編集の仮の ID（`new-{連番}`）を、振った ID に置き換える参照の場所（`related` は各要素の `to`）
 REF_KEYS = ("related", "sources")
@@ -161,13 +161,13 @@ REF_KEYS = ("related", "sources")
 NEXT_ID_MAX_COUNT = 50
 
 # 検討事項の ID の頭（`edit_option` が受ける ID）
-DECISION_PREFIX = "D-"
+_DECISION_PREFIX = "D-"
 
 # 検討事項の利用者の選択のキー（採用と、利用者が選んだ案の削除で片付ける）
 USER_CHOICE_KEY = "user_choice"
 
 # 案の書き換えの `option` を引き渡す引数の名前（引数の誤りに添える）
-OPTION_NAME = "option"
+_OPTION_NAME = "option"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -194,14 +194,14 @@ class Staged:
 
 def validate_input_keys(kind: Kind, data: dict[str, Any], *, index: int) -> None:
     """ツールが付けるキーと、資料以外の `body_html`・両方の本文を弾く（`body_markdown` はどの種類も引き渡せる）。"""
-    lines = [f"{ITEM_NAME}: {key}: ツールが付けるキーです" for key in RESERVED_KEYS if key in data]
+    lines = [f"{_ITEM_NAME}: {key}: ツールが付けるキーです" for key in RESERVED_KEYS if key in data]
     if lines:
         raise SchemaMismatchError(lines)
     if HTML_BODY_INPUT_KEY not in data:
         return
     where = f"{KINDS[kind].file}: items[{index}].{HTML_BODY_INPUT_KEY}"
     # 資料以外は HTML の本文を持てない
-    if kind != HTML_BODY_KIND:
+    if kind != _HTML_BODY_KIND:
         raise SchemaMismatchError([f"{where}: 資料だけが HTML の本文を持てる"])
     # 本文は Markdown か HTML のどちらか 1 つ
     if BODY_INPUT_KEY in data:
@@ -262,13 +262,13 @@ def apply_option_edit(
     """検討事項の案の並びに、記号で指した 1 つの追加する・修正する・削除するを適用した新規の並びを返却する。"""
     # option の渡し方が合わない: 追加する・修正するは必須、削除するは引き渡さない、引き渡せるキーは決定している
     if action in ("add", "update") and option is None:
-        raise ArgumentError(OPTION_NAME, f"{action} では option を渡してください")
+        raise ArgumentError(_OPTION_NAME, f"{action} では option を渡してください")
     if action == "remove" and option is not None:
-        raise ArgumentError(OPTION_NAME, "remove では option を渡せません")
+        raise ArgumentError(_OPTION_NAME, "remove では option を渡せません")
     unknown = [name for name in (option or {}) if name not in OPTION_KEYS]
     if unknown:
         raise ArgumentError(
-            OPTION_NAME, f"渡せないキーです: {', '.join(unknown)}（渡せるのは {', '.join(OPTION_KEYS)}）"
+            _OPTION_NAME, f"渡せないキーです: {', '.join(unknown)}（渡せるのは {', '.join(OPTION_KEYS)}）"
         )
     options = [dict(entry) for entry in item.get("options") or []]
     position = next((index for index, entry in enumerate(options) if entry.get("key") == key), None)
@@ -347,7 +347,7 @@ def stage_add(
     record, seq = advance_seq(staged.changes)
     # id を先頭に配置する（作成日時・通し番号は history.yaml の行に持つ）
     added: dict[str, Any] = {"id": item_id}
-    added.update({key: value for key, value in item.items() if key not in BODY_INPUT_KEYS})
+    added.update({key: value for key, value in item.items() if key not in _BODY_INPUT_KEYS})
     body = _body_write(item_id, item)
     bodies = dict(staged.bodies)
     # 本文を引き渡したときだけ、項目の body を `docs/{ID}.mark.md`（資料の HTML は `docs/{ID}.html`）にして本文の書き込みを追加する
@@ -394,7 +394,7 @@ def stage_update(
     # 主題でないタグは main を持たない
     if "tags" in item:
         item = {**item, "tags": compact_tags(item["tags"])}
-    changes = {key: value for key, value in item.items() if key not in BODY_INPUT_KEYS}
+    changes = {key: value for key, value in item.items() if key not in _BODY_INPUT_KEYS}
     merged, changed = merge_changes(ref.item, changes)
     timestamp = now()
     row: ItemHistory = {
@@ -530,7 +530,7 @@ def run_edit_option(
 ) -> dict[str, Any]:
     """検討事項の案を 1 つ追加する・修正する・削除する。"""
     # 検討事項の ID でない
-    if not item_id.startswith(DECISION_PREFIX):
+    if not item_id.startswith(_DECISION_PREFIX):
         raise ArgumentError("id", "検討事項の ID（D-）を渡してください")
     try:
         options, result = _edit_option_once(root, item_id, action, key, option, now)
@@ -657,7 +657,7 @@ def check_hand_back(root: Path) -> None:
         )
     items = value.get("items") or [] if isinstance(value, dict) else []
     open_tasks = sorted(
-        (item for item in items if item.get("status") in OPEN_TASK_STATUSES),
+        (item for item in items if item.get("status") in _OPEN_TASK_STATUSES),
         key=lambda item: id_number(item["id"]),
     )
     # 未着手・進行中のタスクが残っている: ID の番号の順に並べて拒む
@@ -739,7 +739,7 @@ def run_check(root: Path, *, port: int = DEFAULT_PORT) -> dict[str, Any]:
         # （問題の file は `.mindstella/` から始まるので、記録のフォルダからのパスに戻して見分ける）
         relative = replace(problem, file=problem.file.removeprefix(f"{RECORD_DIR}/"))
         if is_legacy_problem(relative, workspace):
-            row["detail"] += MIGRATE_HINT
+            row["detail"] += _MIGRATE_HINT
         rows.append(row)
     return {
         "ok": not problems,

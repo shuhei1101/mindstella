@@ -21,6 +21,6 @@ const recordColumns = (kind: RecordKind) => (index: RecordIndex, onOpen: (id: st
   return columnsOf[kind];
 };
 
-export type RecordsScreenProps = { kind: RecordKind; drawerOpen: boolean; onCloseDrawer: () => void };
+type RecordsScreenProps = { kind: RecordKind; drawerOpen: boolean; onCloseDrawer: () => void };
 
 export const RecordsScreen = ({ kind, drawerOpen, onCloseDrawer }: RecordsScreenProps) => <ListScreen kind={kind} views={null} columnsOf={recordColumns(kind)} drawerOpen={drawerOpen} onCloseDrawer={onCloseDrawer} />;

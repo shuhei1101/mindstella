@@ -3,7 +3,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 
 import { attachMinimap } from "@/shared/core/minimap";
 
-export type DiffMinimapProps = {
+type DiffMinimapProps = {
   shown: boolean;
   children: ReactNode;
   /** 開いたときに戻す本文のスクロール位置 */

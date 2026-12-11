@@ -3,7 +3,7 @@ import { DiffMark } from "@/shared/components/diff-mark";
 import { RecordText } from "@/shared/components/record-text";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 
-export type RemovedBandProps = {
+type RemovedBandProps = {
   items: { id: string; title: string }[];
   /** 削除したときのタイトルの中の ID から記録の項目・スレッドを検索する */
   lookup: LookupRecordId;

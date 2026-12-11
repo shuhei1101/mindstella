@@ -27,11 +27,11 @@ from typing import Any, TextIO
 PLUGIN_ID = "mindstella@mindstella"
 
 # 標準エラーに出す行の頭
-MESSAGE_PREFIX = "[mindstella] "
-ERROR_PREFIX = "[mindstella] エラー: "
+_MESSAGE_PREFIX = "[mindstella] "
+_ERROR_PREFIX = "[mindstella] エラー: "
 
 # プラグインがインストールされていないときに案内するコマンド
-INSTALL_GUIDE = (
+_INSTALL_GUIDE = (
     "インストールするには: claude plugin marketplace add shuhei1101/mindstella"
     " && claude plugin install mindstella@mindstella"
 )
@@ -40,16 +40,16 @@ INSTALL_GUIDE = (
 DEFAULT_PORT = 8784
 
 # MindStella のセッションの準備を待つ上限（常駐サーバーの既定）に追加する秒数
-REQUEST_MARGIN_SEC = 10.0
+_REQUEST_MARGIN_SEC = 10.0
 
 # MindStella のセッションの準備を待つ上限の既定の秒数
 READY_TIMEOUT_SEC = 30.0
 
 # 常駐サーバーの状態の経路
-STATUS_PATH = "/_admin/status"
+_STATUS_PATH = "/_admin/status"
 
 # 状態の GET を打ち切る秒数
-STATUS_TIMEOUT_SEC = 2.0
+_STATUS_TIMEOUT_SEC = 2.0
 
 # 代理を通さずに 127.0.0.1 へつなぐ開き方
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -75,7 +75,7 @@ def api_request(
     method: str,
     path: str,
     body: dict[str, Any] | None = None,
-    timeout: float = STATUS_TIMEOUT_SEC,
+    timeout: float = _STATUS_TIMEOUT_SEC,
 ) -> tuple[int, dict[str, Any]]:
     """`http://127.0.0.1:{port}{path}` へ JSON を送信し、ステータスと JSON の本文を返却する（パスの ASCII でない文字は百分率で符号化する）。"""
     request = urllib.request.Request(
@@ -112,22 +112,22 @@ def run_start(
     )
     args = parser.parse_args(argv)
     port = int(environ.get("MINDSTELLA_PORT") or DEFAULT_PORT)
-    timeout = READY_TIMEOUT_SEC + REQUEST_MARGIN_SEC
+    timeout = READY_TIMEOUT_SEC + _REQUEST_MARGIN_SEC
 
     try:
         body = _workspace_body(args)
     except (OSError, ValueError) as error:
-        print(f"{ERROR_PREFIX}{error}", file=stderr)
+        print(f"{_ERROR_PREFIX}{error}", file=stderr)
         return 1
     try:
         status, created = request(port, "POST", "/workspaces", body, timeout)
         # ワークスペースを作れない: 理由を出す
         if status not in (HTTPStatus.OK, HTTPStatus.CREATED):
-            print(f"{ERROR_PREFIX}{created.get('detail') or created}", file=stderr)
+            print(f"{_ERROR_PREFIX}{created.get('detail') or created}", file=stderr)
             return 1
         workspace_id = str(created["id"])
         url = str(created.get("url") or "")
-        print(f"{MESSAGE_PREFIX}ワークスペース: {workspace_id}", file=stderr)
+        print(f"{_MESSAGE_PREFIX}ワークスペース: {workspace_id}", file=stderr)
         config_dir = environ.get("CLAUDE_CONFIG_DIR") or None
         session_body = {
             "claude_config_dir": str(Path(config_dir).absolute()) if config_dir else None
@@ -135,22 +135,22 @@ def run_start(
         path = f"/workspaces/{workspace_id}/sessions"
         status, session = request(port, "POST", path, session_body, timeout)
     except OSError as error:
-        print(f"{ERROR_PREFIX}常駐サーバーへつながりません（ポート {port}）: {error}", file=stderr)
+        print(f"{_ERROR_PREFIX}常駐サーバーへつながりません（ポート {port}）: {error}", file=stderr)
         return 1
     # 既にある: そのペインへつなぐ
     if status == HTTPStatus.CONFLICT and session.get("stage") == "exists":
         print(
-            f"{MESSAGE_PREFIX}既にある MindStella のセッションへつなぎます: {session.get('session')}",
+            f"{_MESSAGE_PREFIX}既にある MindStella のセッションへつなぎます: {session.get('session')}",
             file=stderr,
         )
     # 作れない: 理由と画面の URL を出す
     elif status != HTTPStatus.CREATED:
-        print(f"{ERROR_PREFIX}{session.get('detail') or session}", file=stderr)
+        print(f"{_ERROR_PREFIX}{session.get('detail') or session}", file=stderr)
         print(f"画面: {url}", file=stderr)
         return 1
     else:
-        print(f"{MESSAGE_PREFIX}MindStella のセッション: {session.get('session')}", file=stderr)
-        print(f"{MESSAGE_PREFIX}起動したアカウント: {session.get('account')}", file=stderr)
+        print(f"{_MESSAGE_PREFIX}MindStella のセッション: {session.get('session')}", file=stderr)
+        print(f"{_MESSAGE_PREFIX}起動したアカウント: {session.get('account')}", file=stderr)
     print(url, file=stdout)
     print(session.get("pane"), file=stdout)
     return 0
@@ -162,16 +162,16 @@ def run_server_status(
     """常駐サーバーの状態（ポート・バージョン・プラグインのフォルダ・配信）を出す。待ち受けていなければ 1。"""
     port = int(environ.get("MINDSTELLA_PORT") or DEFAULT_PORT)
     try:
-        status, body = request(port, "GET", STATUS_PATH, None, STATUS_TIMEOUT_SEC)
+        status, body = request(port, "GET", _STATUS_PATH, None, _STATUS_TIMEOUT_SEC)
     except OSError as error:
         print(
-            f"{ERROR_PREFIX}常駐サーバーが待ち受けていません（ポート {port}）: {error}",
+            f"{_ERROR_PREFIX}常駐サーバーが待ち受けていません（ポート {port}）: {error}",
             file=sys.stderr,
         )
         return 1
     if status != HTTPStatus.OK:
         print(
-            f"{ERROR_PREFIX}常駐サーバーの状態を読めません（ポート {port}・ステータス {status}）",
+            f"{_ERROR_PREFIX}常駐サーバーの状態を読めません（ポート {port}・ステータス {status}）",
             file=sys.stderr,
         )
         return 1
@@ -216,14 +216,14 @@ def run_launch(
         listing = None
     # 読み込めないか、配列でない
     if not isinstance(listing, list):
-        print(f"{ERROR_PREFIX}claude plugin list --json の出力を読めません", file=sys.stderr)
+        print(f"{_ERROR_PREFIX}claude plugin list --json の出力を読めません", file=sys.stderr)
         return 1
     try:
         plugin_dir = find_plugin_dir(listing)
     except PluginNotInstalledError as error:
         # プラグインが無い: 案内を出して、何も書き込まない
-        print(f"{ERROR_PREFIX}{error}", file=sys.stderr)
-        print(INSTALL_GUIDE, file=sys.stderr)
+        print(f"{_ERROR_PREFIX}{error}", file=sys.stderr)
+        print(_INSTALL_GUIDE, file=sys.stderr)
         return 1
     print(plugin_dir)
     return 0

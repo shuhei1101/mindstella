@@ -9,10 +9,10 @@ import { KIND_KEYS, KIND_LABEL, type Kind } from "@/shared/core/records";
 import type { BodyView } from "@/shared/core/markdown-decorate";
 
 /** パネルの下端に残す通知し（`ok` は既定にした、`info` は既定が変わった） */
-export type SettingsMessage = { kind: "ok" | "info"; text: string };
+type SettingsMessage = { kind: "ok" | "info"; text: string };
 
 /** 「レビューに追加」の後のフォーカスの選び（`auto` は端末の主な入力で決める） */
-export type FocusAfterAdd = "auto" | "input" | "none";
+type FocusAfterAdd = "auto" | "input" | "none";
 
 /** 「レビューに追加」の後のフォーカスの選択肢（値・名前） */
 const FOCUS_AFTER_ADD_OPTIONS = [
@@ -21,7 +21,7 @@ const FOCUS_AFTER_ADD_OPTIONS = [
   { key: "none", label: "戻さない" },
 ] as const satisfies readonly { key: FocusAfterAdd; label: string }[];
 
-export type SettingsPanelProps = {
+type SettingsPanelProps = {
   visibleKinds: readonly Kind[];
   defaultKinds: readonly Kind[];
   counts: Partial<Record<Kind, number>>;

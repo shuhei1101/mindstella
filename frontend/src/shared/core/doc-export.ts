@@ -23,20 +23,20 @@ export const EMBED_IMAGE_TYPES: Readonly<Record<string, string>> = {
 export type DocExportResult = { ok: true; name: string; blob: Blob } | { ok: false; missing: string[] };
 
 /** `files/` の中の名前から中身を取る関数（取れなければ `null`） */
-export type FetchFile = (name: string) => Promise<Blob | null>;
+type FetchFile = (name: string) => Promise<Blob | null>;
 
 /** エクスポートした 1 枚の HTML の `mdmark.mount` に引き渡す機能のオフ。用語と資料・調査のエイリアスのツールチップ（`glossary`・`backlinks`）は mdmark が描き、ファイルの外を指す機能を止める */
-export const MDMARK_EXPORT_FEATURES: Record<string, boolean> = {
+const MDMARK_EXPORT_FEATURES: Record<string, boolean> = {
   comments: false,
   print: false,
   views: false,
 };
 
 /** 1 枚の HTML に入れる mdmark の CSS と JavaScript の中身 */
-export type MdmarkAssets = { css: string; js: string };
+type MdmarkAssets = { css: string; js: string };
 
 /** `mdmarkAssets` の結果。取れたら CSS と JavaScript の中身、取れなければ理由 */
-export type MdmarkAssetsResult = ({ ok: true } & MdmarkAssets) | { ok: false; reason: string };
+type MdmarkAssetsResult = ({ ok: true } & MdmarkAssets) | { ok: false; reason: string };
 
 /** URL を読み込み、本文を返却する。200 台でないときは投げる */
 const fetchText = async (url: string): Promise<string> => {

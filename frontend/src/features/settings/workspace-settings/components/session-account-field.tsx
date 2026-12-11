@@ -9,7 +9,7 @@ import { Input } from "@/shared/components/ui/input";
 /** 再起動の依頼の中身 */
 export type AccountRestartRequest = { account: string; resume: boolean };
 
-export type SessionAccountFieldProps = {
+type SessionAccountFieldProps = {
   /** 使用中のアカウント（Claude Code の設定のフォルダ）。MindStella のセッションが無ければ null */
   account: string | null;
   /** 使用中のアカウントを指定して起動したか（偽なら claude-balancer が選んだアカウント） */

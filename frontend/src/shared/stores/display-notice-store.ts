@@ -5,7 +5,7 @@ import type { SettingsDisplay } from "@/shared/api/generated/model";
 import { formatJst } from "@/shared/core/format";
 
 /** 表示の設定のパネルの `message` */
-export type DisplayMessage = { kind: "ok" | "info"; text: string };
+type DisplayMessage = { kind: "ok" | "info"; text: string };
 
 type DisplayNoticeState = {
   /** 自分が既定にしようとしている値（再読み込みした記録で同じ値が届いたら、通知せずに除外する） */

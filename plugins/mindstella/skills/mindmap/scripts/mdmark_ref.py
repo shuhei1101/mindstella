@@ -15,7 +15,7 @@ from collections.abc import Callable
 from http import HTTPStatus
 from urllib.parse import urlsplit
 
-logger = logging.getLogger(__name__)
+_logger = logging.getLogger(__name__)
 
 # 問い合わせる GitHub の API の基点（問い合わせるたびに読み込む。結合テストは偽のサーバーに差し替える）
 GITHUB_API_BASE_URL = "https://api.github.com"
@@ -112,7 +112,7 @@ class MdmarkRefResolver:
                     self._check(sha)
             except RefLookupError as error:
                 # 問い合わせられない: 失敗も保持し、上限を超えた応答が示した時刻が遅ければその時刻まで問い合わせない
-                logger.warning(
+                _logger.warning(
                     "mdmark の ref を問い合わせられないため %s を使います: %s",
                     self._held_ref or MDMARK_LATEST_BRANCH,
                     error.reason,

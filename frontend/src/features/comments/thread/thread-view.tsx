@@ -24,7 +24,7 @@ import { takeRequestedPost } from "@/shared/core/thread-ids";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 import { ThreadTitle } from "@/shared/components/thread-title";
 
-export type ThreadViewProps = {
+type ThreadViewProps = {
   /** 開くスレッドの ID（まだ送信していない新規スレッドはコメントの ID） */
   id: string;
   data: CommentData;

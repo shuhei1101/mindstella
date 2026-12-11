@@ -10,7 +10,7 @@ export const MDMARK_CDN_BASE = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@{r
 const MDMARK_FALLBACK_REF = "develop";
 
 /** mdmark の `mount` の `config.map`（mdmark の設定の `map` と同じ構造） */
-export type MdmarkMapConfig = Record<string, unknown>;
+type MdmarkMapConfig = Record<string, unknown>;
 
 /** 『記録の取得』の `settings.mdmark` */
 export type MdmarkSettings = { version?: string; map?: MdmarkMapConfig };
@@ -57,7 +57,7 @@ export const LIBRARIES = Object.fromEntries(
 export type LibraryName = ScriptLibraryName | "mdmark";
 
 /** 読み込みの状態 */
-export type LibraryStatus = "loading" | "ready" | "failed";
+type LibraryStatus = "loading" | "ready" | "failed";
 
 /** hook が返却する状態 */
 export type LibraryState = { status: LibraryStatus; library: unknown };

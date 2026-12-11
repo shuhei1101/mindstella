@@ -11,7 +11,7 @@ import { cn } from "@/shared/lib/cn";
 /** 選択できるタグ 1 つ */
 export type TagChoice = { value: string; count: number };
 
-export type TagExprEditorProps = {
+type TagExprEditorProps = {
   expr: PresetFilter;
   tags: TagChoice[];
   onChange: (expr: PresetFilter) => void;

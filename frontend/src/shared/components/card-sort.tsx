@@ -6,7 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 
 export type CardSortKey = "default" | "created" | "updated";
 
-export type CardSortDir = "asc" | "desc";
+type CardSortDir = "asc" | "desc";
 
 export type CardSortValue = { key: CardSortKey; dir: CardSortDir };
 

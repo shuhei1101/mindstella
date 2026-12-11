@@ -61,7 +61,7 @@ HEAD_CHARS = 80
 NEXT_DIFF_FRAGMENT = "#diff=next"
 
 # 状態の記録の種類（変えた後の状態ごと）
-EVENT_KINDS: dict[str, Literal["closed", "reopened"]] = {"closed": "closed", "open": "reopened"}
+_EVENT_KINDS: dict[str, Literal["closed", "reopened"]] = {"closed": "closed", "open": "reopened"}
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -438,7 +438,7 @@ def set_thread_status(
     AI がクローズにするときは、取り込み待ちの書き込みと利用者が未読の AI の書き込みが無いことを確認する。
     """
     # 状態は open・closed のどちらか
-    if status not in EVENT_KINDS:
+    if status not in _EVENT_KINDS:
         raise ArgumentError("status", "open か closed を渡してください")
     note = _check_reason(reason)
     current = load_threads(root)
@@ -462,7 +462,7 @@ def set_thread_status(
         _check_ai_close(thread)
 
     event = ThreadEvent(
-        kind=EVENT_KINDS[status],
+        kind=_EVENT_KINDS[status],
         author=author,
         reason=note,
         created=now(),

@@ -7,7 +7,7 @@ import type { Kind } from "@/shared/core/records";
 /** 並べる値（表示する種類） */
 export type DisplayValue = { visibleKinds: readonly Kind[] };
 
-export type SettingsConfirmProps = {
+type SettingsConfirmProps = {
   from: DisplayValue;
   to: DisplayValue;
   busy: boolean;

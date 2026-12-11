@@ -22,10 +22,10 @@ if TYPE_CHECKING:
 DESTRUCTIVE_OPS = frozenset({"rename_file", "move_dir", "delete"})
 
 # 項目ごとに適用する操作が、各項目の位置を示すときの接頭辞
-ITEMS_PREFIX = "items[]."
+_ITEMS_PREFIX = "items[]."
 
 # `call` が呼ぶ変換の関数の名前
-CALL_FUNCTION = "migrate"
+_CALL_FUNCTION = "migrate"
 
 
 class StepError(Exception):
@@ -47,7 +47,7 @@ def apply_step(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
 def describe_step(step: MigrationStep) -> str:
     """出力の `steps[].summary` にする、手順の中身の 1 行を作る。"""
     args = step.args
-    prefix = ITEMS_PREFIX if args.get("each_item") else ""
+    prefix = _ITEMS_PREFIX if args.get("each_item") else ""
     if step.op == "rename_file":
         return f"{args['from']} を {args['to']} に名前を変える"
     if step.op == "move_dir":
@@ -135,7 +135,7 @@ def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
     # 変換のスクリプトが送信するどの例外も、手順の失敗として扱う
     try:
         spec.loader.exec_module(module)
-        result = getattr(module, CALL_FUNCTION)(root)
+        result = getattr(module, _CALL_FUNCTION)(root)
     except Exception as error:
         raise StepError(f"{script} の変換が失敗しました: {error}") from error
     # (変えたもの, 報告の行) の組を返却する変換と、変えたものだけを返却する変換がある

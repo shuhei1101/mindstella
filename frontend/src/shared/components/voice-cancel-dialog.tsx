@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { Button } from "@/shared/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/shared/components/ui/dialog";
 
-export type VoiceCancelDialogProps = {
+type VoiceCancelDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** 「録音を取り消す」を押したとき */

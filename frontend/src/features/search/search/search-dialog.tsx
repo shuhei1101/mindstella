@@ -27,7 +27,7 @@ export const matchFilterCandidates = ({ query, candidates }: { query: string; ca
   return candidates.filter((candidate) => normalize(candidate.value).startsWith(word));
 };
 
-export type SearchDialogProps = {
+type SearchDialogProps = {
   index: RecordIndex;
   /** 結果のタイトルの中の ID から記録の項目・スレッドを検索する */
   lookup: LookupRecordId;

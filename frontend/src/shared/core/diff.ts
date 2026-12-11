@@ -52,15 +52,6 @@ export type LinePart = {
   lines: string[];
 };
 
-/** 削除した行のかたまりと、差し込む場所 */
-export type RemovedBlock = {
-  lines: string[];
-  /** 直後に来る今の本文の 1 始まりの行。本文の最後なら null */
-  beforeLine: number | null;
-  /** かたまりが表の本体の行だけのとき、前のバージョンのその表の見出しの行と区切りの行 */
-  tableHeader: string[] | null;
-};
-
 /** 単語の差分の 1 つ（変えた行の対の片方の文字の、同じ・追加した・削除した部分）。前の側は `same`・`removed`、今の側は `same`・`added` だけを持つ */
 export type InlinePart = {
   kind: "same" | "added" | "removed";
@@ -90,10 +81,10 @@ export type DiagramDiff = {
 export const LINE_DIFF_TIMEOUT_MS = 40;
 
 /** 変えた行の対で、同じ部分の文字数を 2 つのうち短い方の文字数で割った値がこれに満たないとき、単語の面を付けない（ほとんど書き換えた行は、単語の面が行のほぼ全体に付いて行の面と見分けられない） */
-export const WORD_PAIR_MIN_SAME_RATIO = 0.5;
+const WORD_PAIR_MIN_SAME_RATIO = 0.5;
 
 /** `Diff.diffArrays`（sequenceDiagram のメッセージの並び）に引き渡す `timeout`（ミリ秒） */
-export const ARRAY_DIFF_TIMEOUT_MS = 20;
+const ARRAY_DIFF_TIMEOUT_MS = 20;
 
 /** ノード・辺に色を付ける mermaid の図の種類（記法の 1 行目の単語）。それ以外は図のブロックに色を付ける */
 export const COLORED_DIAGRAM_TYPES: readonly string[] = [
@@ -106,7 +97,7 @@ export const COLORED_DIAGRAM_TYPES: readonly string[] = [
 ];
 
 /** 削除した項目の種類（`RemovedItem.kind`）から、その項目を出す画面の種類を引く */
-export const REMOVED_KIND_TAB: Record<RemovedItem["kind"], Kind> = {
+const REMOVED_KIND_TAB: Record<RemovedItem["kind"], Kind> = {
   decision: "decisions",
   task: "tasks",
   research: "research",
@@ -289,7 +280,7 @@ export const diffLineParts = (before: string, after: string, jsdiff: JsDiff): Li
 };
 
 /** HTML の本文の差分: 今の本文で追加した行と変えた行（今の本文の 1 始まりの行）と、削除しただけの箇所があるか */
-export type HtmlChangedLines = { added: number[]; changed: number[]; removedOnly: boolean };
+type HtmlChangedLines = { added: number[]; changed: number[]; removedOnly: boolean };
 
 /** 前後の HTML の原文を行ごとに比べ、追加した行・変えた行（削除した行と入れ替えた行）と、追加した行と隣り合わない削除した行があるかを返却する。差分を打ち切ったら null */
 export const htmlChangedLines = (before: string, after: string, jsdiff: JsDiff): HtmlChangedLines | null => {
@@ -658,7 +649,7 @@ export const diffDiagramFromSource = async (type: string, beforeSource: string, 
 };
 
 /** 本文の中の並びの順で対にした、選んだ時点と今の埋め込んだ HTML の範囲の中身 */
-export type EmbeddedHtmlPair = {
+type EmbeddedHtmlPair = {
   /** 今の本文の中で何番目の範囲か（0 始まり。描いた本文の n 番目の `.mdmark-html` に該当する） */
   order: number;
   /** 選んだ時点の範囲の中身（`<!-- html -->` と `<!-- /html -->` の行を除いた行） */

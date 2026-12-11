@@ -46,7 +46,7 @@ export type ReloadLogEvent =
   | "send_beacon";
 
 /** 記録に付ける録音の段階 */
-export type ReloadLogPhase = "recording" | "paused" | "transcribing" | null;
+type ReloadLogPhase = "recording" | "paused" | "transcribing" | null;
 
 /** localStorage に溜め、そのまま送信する記録 1 件 */
 export type ReloadLogEntry = {
@@ -75,10 +75,10 @@ export type ReloadLogContext = {
 };
 
 /** 記録した時点の音声入力の状態を返却する関数 */
-export type ReloadLogContextSource = () => ReloadLogContext;
+type ReloadLogContextSource = () => ReloadLogContext;
 
 /** `logReload` の指定 */
-export type LogReloadOptions = {
+type LogReloadOptions = {
   /** 真なら、音声入力の間でなければ記録しない */
   onlyDuringVoice?: boolean;
 };

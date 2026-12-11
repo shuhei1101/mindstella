@@ -5,7 +5,7 @@ import { BandFold } from "@/shared/components/band-fold";
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 
-export type DuplicateIdNoticeProps = {
+type DuplicateIdNoticeProps = {
   /** 重なった ID と、その項目の種類の名前。空なら何も出さない */
   ids: { id: string; kind: string }[];
   onOpen?: (id: string) => void;

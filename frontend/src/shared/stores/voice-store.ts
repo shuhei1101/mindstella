@@ -19,7 +19,7 @@ export type VoiceView = "panel" | "full" | "comments" | "thread" | "review";
 const isReview = (destination: VoiceDestination): destination is Extract<VoiceDestination, { review: string }> => "review" in destination;
 
 /** 録音を始めた入力欄 */
-export type VoiceInput = {
+type VoiceInput = {
   /** 入力欄の識別 */
   key: string;
   destination: VoiceDestination;
@@ -31,10 +31,10 @@ export type VoiceInput = {
 };
 
 /** 読み込み直した後に戻した録音（`orphan` は行き先が無いか） */
-export type RestoredVoice = { recording: PersistedRecording; release: () => void; orphan: boolean };
+type RestoredVoice = { recording: PersistedRecording; release: () => void; orphan: boolean };
 
 /** いま録音・文字起こししている入力欄（`restored` は読み込み直した後に残っている録音、`stalled` は録音が途切れた） */
-export type VoiceSession = VoiceInput & {
+type VoiceSession = VoiceInput & {
   phase: "recording" | "paused" | "transcribing" | "restored" | "stalled";
   /** 経過の秒数 */
   elapsed: number;
@@ -62,7 +62,7 @@ export type VoiceResult = {
 const resultOf = (kind: VoiceResult["kind"], body: string, patch: Partial<VoiceResult> = {}): VoiceResult => ({ kind, body, caret: null, count: null, entered: false, detail: null, reason: null, ...patch });
 
 /** トップバーの下の音声入力の通知（`orphan-result` は文字起こしの結果を `result` に持つ） */
-export type VoiceNotice = {
+type VoiceNotice = {
   kind: "discarded" | "failed" | "restorable" | "orphan" | "orphan-transcribing" | "orphan-failed" | "orphan-result" | "not-saved" | "playback-blocked" | "stalled";
   text: string;
   key: string | null;
@@ -73,7 +73,7 @@ export type VoiceNotice = {
 export type VoiceAction = "review" | "send" | "insert";
 
 /** ✓ を押したときの入力欄 */
-export type VoiceFinishInput = {
+type VoiceFinishInput = {
   body: string;
   start: number;
   end: number;
@@ -286,9 +286,6 @@ export const blockVoicePlayback = (): void => {
 
 /** トップバーの下の通知し */
 export const useVoiceNotice = (): VoiceNotice | null => useVoiceStore((state) => state.notice);
-
-/** 入力欄が画面に無い間に終わった結果 */
-export const useVoiceResult = (key: string): VoiceResult | null => useVoiceStore((state) => state.results[key] ?? null);
 
 /** session が無いときだけ録音を始め、画面の消灯の抑止を求める。始められなかった理由を返却する */
 export const startVoice = async (input: VoiceInput): Promise<RecordingFailure | null> => {
