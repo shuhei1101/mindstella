@@ -13,7 +13,9 @@ docs:
   - page: docs/config/CFG-489-1.yaml
     new: false
     change: 一覧の作り直しと配り始めを止める指定（環境変数）を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T10:32:23.495928+00:00'
   - page: docs/guide/コマンド.mark.md
     new: false
     change: 常駐サーバーの起動の説明に、止める指定で起動したときの動きを追記する
