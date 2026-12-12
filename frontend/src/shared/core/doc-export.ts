@@ -76,7 +76,7 @@ const DOC_BOOT_SCRIPT = [
   "    URL.revokeObjectURL(url);",
   "  }",
   '  const root = document.getElementById("doc");',
-  "  library.mount(root, { markdown: data.source, includes: data.includes, config: { features: data.features, labels: { paramCopy: data.copyLabel } }, index: data.index });",
+  "  library.mount({ el: root, markdown: data.source, includes: data.includes, config: { features: data.features, labels: { paramCopy: data.copyLabel } }, index: data.index });",
   // 別のオリジンの http(s) のリンクを新規タブで開く（file: で開くと origin が null になり、http(s) のリンクは全て別のオリジン）
   '  for (const anchor of root.querySelectorAll("a[href]")) {',
   '    const href = anchor.getAttribute("href");',

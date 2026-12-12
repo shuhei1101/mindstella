@@ -54,10 +54,10 @@ const diffRecord = () =>
   });
 
 /** mdmark の `mount` に渡った指定 */
-type MountOptions = { markdown: string; baseMarkdown?: string; diffMode?: string; diffSource?: { revisions: (docId: string) => Promise<unknown[]> }; includes?: Record<string, string> };
+type MountOptions = { el: HTMLElement; markdown: string; baseMarkdown?: string; diffMode?: string; diffSource?: { revisions: (docId: string) => Promise<unknown[]> }; includes?: Record<string, string> };
 
 /** mdmark の `mount` を見張る */
-const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (root: HTMLElement, options: MountOptions) => unknown }, "mount");
+const spyMount = () => vi.spyOn(getLibrary("mdmark") as { mount: (options: MountOptions) => unknown }, "mount");
 
 afterEach(() => {
   document.body.querySelector("#mindmap-data")?.remove();
@@ -123,7 +123,7 @@ describe("BodyView", () => {
     // 実行
     renderRoute("/?tab=decisions&id=D-1&diff=V-2");
     // 検証
-    await waitFor(() => expect(mount.mock.calls.some(([, options]) => options.markdown === "今の行\n" && options.baseMarkdown?.includes("前の行") === true)).toBe(true));
+    await waitFor(() => expect(mount.mock.calls.some(([options]) => options.markdown === "今の行\n" && options.baseMarkdown?.includes("前の行") === true)).toBe(true));
     mount.mockRestore();
   });
 
@@ -136,8 +136,8 @@ describe("BodyView", () => {
     // 実行
     await userEvent.click(await screen.findByRole("button", { name: "原文の差分" }));
     // 検証
-    await waitFor(() => expect(mount.mock.calls.some(([, options]) => options.diffMode === "open")).toBe(true));
-    const options = mount.mock.calls.filter(([, call]) => call.diffMode === "open").at(-1)?.[1];
+    await waitFor(() => expect(mount.mock.calls.some(([options]) => options.diffMode === "open")).toBe(true));
+    const options = mount.mock.calls.filter(([call]) => call.diffMode === "open").at(-1)?.[0];
     expect(await options?.diffSource?.revisions("D-1")).toHaveLength(2);
     expect(screen.queryByRole("toolbar", { name: "変わった箇所" })).not.toBeInTheDocument();
     mount.mockRestore();
@@ -154,7 +154,7 @@ describe("BodyView", () => {
     await userEvent.click(button);
     await userEvent.click(button);
     // 検証
-    await waitFor(() => expect(mount.mock.calls.filter(([, options]) => options.diffMode === "open")).toHaveLength(2));
+    await waitFor(() => expect(mount.mock.calls.filter(([options]) => options.diffMode === "open")).toHaveLength(2));
     mount.mockRestore();
   });
   // 本文を、その本文へのレビュー中のコメントを持つ `<mdmark-comments>` の中に描く（正常系）
@@ -203,7 +203,7 @@ describe("BodyView", () => {
     // 実行
     renderRoute("/?tab=decisions&id=D-1");
     // 検証
-    await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).toEqual({ "../files/prompt.txt": "本文" }));
+    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "本文" }));
     expect(fetchWorkspaceText.mock.calls.map(([path]) => path)).toContain("files/prompt.txt");
     mount.mockRestore();
   });
@@ -231,7 +231,7 @@ describe("BodyView", () => {
     // 実行
     renderRoute("/?tab=decisions&id=D-1");
     // 検証
-    await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).toEqual({ "../files/prompt.txt": "取り込み先の本文" }));
+    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "取り込み先の本文" }));
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/text/"), expect.anything());
     expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/text/"));
     mount.mockRestore();
@@ -245,13 +245,13 @@ describe("BodyView", () => {
     fetchWorkspaceText.mockImplementation(() => Promise.resolve("前の本文"));
     const mount = spyMount();
     const { queryClient } = renderRoute("/?tab=decisions&id=D-1");
-    await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).toEqual({ "../files/prompt.txt": "前の本文" }));
+    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "前の本文" }));
     const fetched = fetchWorkspaceText.mock.calls.length;
     fetchWorkspaceText.mockImplementation(() => Promise.resolve("新しい本文"));
     // 実行
     await act(() => invalidatePreview(queryClient));
     // 検証
-    await waitFor(() => expect(mount.mock.calls.at(-1)?.[1].includes).toEqual({ "../files/prompt.txt": "新しい本文" }));
+    await waitFor(() => expect(mount.mock.calls.at(-1)?.[0].includes).toEqual({ "../files/prompt.txt": "新しい本文" }));
     expect(fetchWorkspaceText.mock.calls.length).toBeGreaterThan(fetched);
     mount.mockRestore();
   });
@@ -278,11 +278,11 @@ describe("BodyView", () => {
     // 準備
     record();
     const connected: boolean[] = [];
-    const library = getLibrary("mdmark") as { mount: (root: HTMLElement, options: MountOptions) => unknown };
+    const library = getLibrary("mdmark") as { mount: (options: MountOptions) => unknown };
     const original = library.mount.bind(library);
-    const mount = vi.spyOn(library, "mount").mockImplementation((root, options) => {
-      connected.push(root.isConnected);
-      return original(root, options);
+    const mount = vi.spyOn(library, "mount").mockImplementation((options) => {
+      connected.push(options.el.isConnected);
+      return original(options);
     });
     // 実行
     renderRoute("/?tab=decisions&id=D-1");

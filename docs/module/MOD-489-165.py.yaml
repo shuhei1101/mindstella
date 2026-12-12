@@ -73,7 +73,7 @@ functions:
     summary: 要求の `loc` の形式を確かめ、`Location` にする
     args:
       - name: value
-        type: Any
+        type: object
         required: true
         passing: positional
         description: 要求の `loc` の値
@@ -118,7 +118,7 @@ functions:
         passing: positional
         description: 箇所
     returns:
-      type: dict[str, Any]
+      type: LocationRecord
       description: '`kind`・`key`・`quote`・`prefix`・`suffix` のうち値を持つもの（空の `prefix`・`suffix` も書く）'
     process: 1. `asdict` し、値が `None` のキーを落として返す
     unit_tests:
@@ -142,7 +142,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: item
-        type: dict[str, Any]
+        type: Item
         required: true
         passing: positional
         description: 向けた項目
@@ -152,7 +152,7 @@ functions:
         passing: positional
         description: 箇所
       - name: external_body
-        type: Callable[[dict[str, Any]], str | None] | None
+        type: ExternalBodyFn | None
         required: false
         default: None
         passing: keyword
@@ -206,7 +206,7 @@ functions:
     summary: '`.` で区切ったキーのパスをたどり、`name[{key}]` は配列のうち `key` が等しい要素を引く'
     args:
       - name: item
-        type: dict[str, Any]
+        type: Item
         required: true
         passing: positional
         description: 項目
@@ -216,7 +216,7 @@ functions:
         passing: positional
         description: キーのパス（例 `options[B].cons`）
     returns:
-      type: Any | None
+      type: object
       description: 値。たどれなければ `None`
     process: |-
       1. `.` で段に分け、段ごとに辞書のキーを引く

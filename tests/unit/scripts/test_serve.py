@@ -23,10 +23,10 @@ from starlette.applications import Starlette
 from starlette.routing import Route
 from starlette.testclient import TestClient
 
-import change_detection
 import errors
 import external_docs
 import serve
+import store
 import state
 from claude_input import InputTargets
 from external_docs import ExternalRef, ExternalResult
@@ -59,6 +59,7 @@ from fixture_types import (
 )
 from workspace_fixtures import RECORD_DIR, write_yaml
 from record_helpers import ai_update
+from workspace_id import workspace_id_of
 
 # 配信のテストで使用する待ち受けのポート（check_host・check_origin の比較用。実際には待ち受けない）
 PORT = 5000
@@ -160,7 +161,7 @@ def _record_hook_calls(monkeypatch: pytest.MonkeyPatch) -> list[tuple[tuple[str,
 
 def _page_path_of(root: Path) -> str:
     """ワークスペースの画面のパス（/w/{ID}/）を返却する。"""
-    return serve.page_path(change_detection.workspace_id_of(root))
+    return serve.page_path(workspace_id_of(root))
 
 
 def _context(root: Path, settings: dict[str, Any] | None = None) -> serve.ServeContext:
@@ -169,7 +170,7 @@ def _context(root: Path, settings: dict[str, Any] | None = None) -> serve.ServeC
         root=root,
         port=PORT,
         write_lock=threading.Lock(),
-        settings=serve.SettingsHolder({} if settings is None else settings),
+        settings=serve.SettingsHolder(store.as_settings({} if settings is None else settings)),
     )
 
 
@@ -314,7 +315,7 @@ def test_start_when_id_conflicts(
     registry.start(first)
     copied = tmp_path / "copied"
     shutil.copytree(first, copied)
-    workspace_id = change_detection.workspace_id_of(first)
+    workspace_id = workspace_id_of(first)
     # 実行・検証
     with pytest.raises(errors.WorkspaceIdConflictError) as raised:
         registry.start(copied)
@@ -332,7 +333,7 @@ def test_context_of(
     root = make_workspace(make_item("D-1"))
     registry.start(root)
     # 実行
-    found = registry.context_of(change_detection.workspace_id_of(root))
+    found = registry.context_of(workspace_id_of(root))
     missing = registry.context_of("mindstella-x-000000")
     # 検証
     assert found is not None
@@ -354,7 +355,7 @@ def test_stop_all(
     # 検証
     assert registry.url_of(first) is None
     assert registry.url_of(second) is None
-    assert registry.context_of(change_detection.workspace_id_of(first)) is None
+    assert registry.context_of(workspace_id_of(first)) is None
     assert registry.listing() == []
 
 
@@ -395,7 +396,7 @@ def test_stop_workspace(
     detected_registry.start(first)
     detected_registry.start(second)
     detector = detected_registry._detectors[first.resolve()]
-    first_id = change_detection.workspace_id_of(first)
+    first_id = workspace_id_of(first)
     # 実行
     detected_registry.stop_workspace(first_id)
     # 検証
@@ -468,7 +469,7 @@ def test_stop_workspace_then_start(
     # 準備
     root = make_workspace(make_item("D-1"))
     detected_registry.start(root)
-    detected_registry.stop_workspace(change_detection.workspace_id_of(root))
+    detected_registry.stop_workspace(workspace_id_of(root))
     # 実行
     _url, started = detected_registry.start(root)
     # 検証
@@ -489,7 +490,7 @@ def test_stop_workspace_when_stop_hook_set(
     root = make_workspace(make_item("D-1"), name="家計簿")
     registry.start(root)
     # 実行
-    registry.stop_workspace(change_detection.workspace_id_of(root))
+    registry.stop_workspace(workspace_id_of(root))
     # 検証
     assert calls == [(("hook",), PORT, "家計簿", _page_path_of(root))]
 
@@ -1125,7 +1126,7 @@ def test_records_response_when_settings_changed(
         {**valid_settings, "display": {"visible_kinds": ["tasks"]}},
     )
     first = serve.records_response(context)
-    held_after_first = context.settings.current()["display"]["visible_kinds"]
+    held_after_first = context.settings.current().get("display", {}).get("visible_kinds")
     write_yaml(
         root / RECORD_DIR / "config.yaml",
         {**valid_settings, "display": {"visible_kinds": ["rainbow"]}},
@@ -2195,11 +2196,9 @@ def test_error_response(
     assert payload.get("stale") == expected_stale
 
 
-def _blocked_edit() -> Any:
-    """書き込めない編集（edits モジュールは、まだ無くても他のテストの収集を止めないよう、使用するときに読み込む）。"""
-    import edits
-
-    return edits.BlockedEdit(id="E-1", reason="referenced", detail="理由", refs=["D-2"])
+def _blocked_edit() -> errors.BlockedEdit:
+    """書き込めない編集。"""
+    return errors.BlockedEdit(id="E-1", reason="referenced", detail="理由", refs=["D-2"])
 
 
 @pytest.mark.parametrize(
@@ -2318,7 +2317,7 @@ def test_reload_response(
     assert response.status == expected_status
     assert payload.get("settings", {}).get("display", {}).get("visible_kinds") == expected_kinds
     assert expected_detail in payload.get("detail", "")
-    assert context.settings.current()["display"]["visible_kinds"] == expected_held
+    assert context.settings.current().get("display", {}).get("visible_kinds") == expected_held
     assert context.settings.revision() == expected_revision
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
 
@@ -3354,7 +3353,7 @@ def _reload_context(root: Path, state_root: Path) -> serve.ServeContext:
         port=PORT,
         write_lock=threading.Lock(),
         settings=serve.SettingsHolder({}),
-        workspace_id=change_detection.workspace_id_of(root),
+        workspace_id=workspace_id_of(root),
         state_root=state_root,
     )
 
@@ -3518,7 +3517,7 @@ def test_endpoint_when_reload_log(
     registry = serve.PreviewRegistry(threading.Lock(), port=PORT, state_root=tmp_path / "state")
     root = make_workspace(make_item("D-1"))
     url, _started = registry.start(root)
-    context = registry.context_of(change_detection.workspace_id_of(root))
+    context = registry.context_of(workspace_id_of(root))
     assert context is not None
     discards: list[None] = []
     monkeypatch.setattr(context.records_cache, "discard", lambda: discards.append(None))
@@ -3608,8 +3607,8 @@ def test_external_changed(
     main = ExternalRef(source="ext", ref="main", path="docs/a.md")
     registry._external_cache.put(w1.resolve(), develop, _fetched("ok", "本文"))
     registry._external_cache.put(w2.resolve(), main, _fetched("ok", "本文"))
-    context1 = registry.context_of(change_detection.workspace_id_of(w1))
-    context2 = registry.context_of(change_detection.workspace_id_of(w2))
+    context1 = registry.context_of(workspace_id_of(w1))
+    context2 = registry.context_of(workspace_id_of(w2))
     assert context1 is not None
     assert context2 is not None
     # 実行

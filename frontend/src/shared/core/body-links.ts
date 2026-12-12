@@ -21,6 +21,8 @@ type DiffSource = {
 
 /** mdmark の `mount` に指定する値 */
 type MountOptions = {
+  /** 描く先の要素 */
+  el: HTMLElement;
   markdown: string;
   config: { features: Record<string, boolean>; labels?: { paramCopy?: string }; map?: Record<string, unknown> };
   baseMarkdown?: string;
@@ -55,7 +57,7 @@ const diffSourceOf = ({ before, after }: BodyDiffSource): DiffSource => {
 
 /** 読み込んだ mdmark の、ここで使用するインターフェース */
 type Mdmark = {
-  mount: (root: HTMLElement, options: MountOptions) => { update?: unknown; destroy?: () => void } | undefined;
+  mount: (options: MountOptions) => { update?: unknown; destroy?: () => void } | undefined;
   collectMatches: (input: { index: { docs: { id: string; path: string; title: string }[]; terms: { id: string; term: string; meaning: string }[] }; documents: Record<string, string> }) => { byDocument: Record<string, { id: string; line: number; start: number; end: number }[] | undefined> };
 };
 
@@ -401,7 +403,7 @@ const mountMarkdown = ({ root, markdown, table = false, sideToc = false, base, d
   const map = mdmarkMapConfig();
   const features = { ...MDMARK_FEATURES, ...(table ? { table: true } : {}), ...(sideToc ? { "side-toc": true } : {}) };
   const diff = diffSource === undefined ? (base === undefined ? {} : { baseMarkdown: base }) : { docId: diffSource.docId, diffMode: "open" as const, diffControls: false, diffSource: diffSourceOf(diffSource) };
-  mdmarkOf().mount(root, { markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }), mediaAutoplay: () => !isMediaBlocked(root) });
+  mdmarkOf().mount({ el: root, markdown, config: { features, labels: { paramCopy: MDMARK_PARAM_COPY_LABEL }, ...(map === undefined ? {} : { map }) }, ...diff, ...(includes === undefined ? {} : { includes }), mediaAutoplay: () => !isMediaBlocked(root) });
   markExternalLinks(root);
   watchEmbedFailures(root);
   resolveFileSources(root);

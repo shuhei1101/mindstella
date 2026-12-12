@@ -63,7 +63,7 @@ enums:
     title: 種類
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
     usecase: 共通
-    summary: ワークスペースの項目の種類（`Literal` の型エイリアス）。値と並びは `KINDS_FILE` の `kinds[].kind` と同じで、`_load_kinds` が一致を確認する
+    summary: ワークスペースの項目の種類（`Literal` の型エイリアス）。値と並びは `KINDS_FILE` の `kinds[].kind` と同じで、`load_kinds` が一致を確認する
     values:
       - value: decisions
         title: 検討事項
@@ -137,7 +137,7 @@ constants:
     title: 種類の一覧
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
     usecase: 共通
-    summary: 種類 → 種類の定義。import のときに `_load_kinds(KINDS_FILE)` で 1 回作る。並びは `KINDS_FILE` の並び
+    summary: 種類 → 種類の定義。import のときに `load_kinds(KINDS_FILE)` で 1 回作る。並びは `KINDS_FILE` の並び
     entries:
       - key: decisions
         value: decisions.yaml / D / decisions.schema.json / 検討事項
@@ -188,7 +188,7 @@ constants:
     title: 編集した人
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
     usecase: 共通
-    summary: MCP のツールが項目の `updated_by` と変更履歴の `by` に書く値（ツールを呼ぶのは AI）。モジュール構成『エントリーポイント』の `stage_add`・`stage_update`・`run_adopt` が引く
+    summary: MCP のツールが項目の `updated_by` と変更履歴の `by` に書く値（ツールを呼ぶのは AI）。モジュール構成『項目の書き換えの組み立て』の `stage_add`・`stage_update` と『エントリーポイント』の `run_adopt` が引く
     value: '"ai"'
   - name: BODY_REF_PREFIX
     title: 本文の参照の頭
@@ -310,12 +310,12 @@ functions:
         condition: '`decisions.yaml`・`../docs/D-1.mark.md`'
         mock: なし
         expected: '`.mindstella/decisions.yaml`・`docs/D-1.mark.md`'
-  - name: _load_kinds
+  - name: load_kinds
     title: 種類の定義の読み込み
     kind: 関数
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
     usecase: 共通
-    scope: internal
+    scope: public
     summary: 種類の定義の JSON から `KINDS` を作る
     args:
       - name: path
@@ -368,6 +368,12 @@ functions:
         condition: '`schemas/settings.schema.json` と `schemas/changes.schema.json` の種類の enum と、`frontend/openapi.yaml` の `components.schemas.Kind.enum`・`components.schemas.Records.required` のうち種類の名前'
         mock: なし
         expected: どれも `list(KINDS)` と同じ並び
+      - name: test_kinds_file_matches_record_types
+        case: 正常
+        summary: 項目の型の状態の並びが種類の定義と同じ
+        condition: '`parametrize`: `decisions` と `DecisionItem` / `tasks` と `TaskItem` / `docs` と `DocItem`（『record_types.py』）'
+        mock: なし
+        expected: '`get_type_hints` で取った `status` の `Literal` の値（型エイリアスはその値）の並びが、`KINDS[kind].statuses` の名前の並びと同じ'
   - name: statuses_with
     title: 役割を持つ状態
     kind: 関数

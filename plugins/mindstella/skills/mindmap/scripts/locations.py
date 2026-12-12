@@ -5,7 +5,7 @@ from __future__ import annotations
 import html
 import re
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
@@ -14,9 +14,10 @@ from html_body import text_of_lines
 from local_rule import LOCAL_RULE_FILE, read_local_rule
 from store import Workspace, body_format, read_body
 from threads import MAX_BODY_CHARS
+from record_types import Item, LocationRecord
 
 # 外部の資料の行から、配信元から取得した本文を返却する関数（取得できなければ None）
-type ExternalBodyFn = Callable[[dict[str, Any]], str | None]
+type ExternalBodyFn = Callable[[Item], str | None]
 
 # 比べる前に、選んだ文と元の文の両方から除外する Markdown の書式の記号
 MARK_CHARS = "*_~`\\|#>"
@@ -62,7 +63,7 @@ class Location:
     suffix: str
 
 
-def parse_location(value: Any) -> Location:
+def parse_location(value: object) -> Location:
     """要求の `loc` の構造を確認し、`Location` にする。"""
     # オブジェクトでない
     if not isinstance(value, dict):
@@ -94,14 +95,27 @@ def parse_location(value: Any) -> Location:
     return Location(kind=kind, key=key, quote=quote, prefix=context["prefix"], suffix=context["suffix"])
 
 
-def location_to_dict(location: Location) -> dict[str, Any]:
+def location_to_dict(location: Location) -> LocationRecord:
     """`Location` を YAML・JSON に書き込む辞書にする（`None` のキーは書き込まない）。"""
-    return {name: item for name, item in asdict(location).items() if item is not None}
+    if location.key is None:
+        return {
+            "kind": location.kind,
+            "quote": location.quote,
+            "prefix": location.prefix,
+            "suffix": location.suffix,
+        }
+    return {
+        "kind": location.kind,
+        "key": location.key,
+        "quote": location.quote,
+        "prefix": location.prefix,
+        "suffix": location.suffix,
+    }
 
 
 def check_location(
     workspace: Workspace,
-    item: dict[str, Any],
+    item: Item,
     location: Location,
     *,
     external_body: ExternalBodyFn | None = None,
@@ -163,7 +177,7 @@ def _match_quote(source: str, location: Location) -> bool:
     return source.count(quote) == 1
 
 
-def value_at(item: dict[str, Any], key: str) -> Any | None:
+def value_at(item: Item, key: str) -> object:
     """`.` で区切ったキーのパスをたどる。`name[{key}]` は配列のうち `key` が等しい要素を引く。"""
     current: Any = item
     for step in key.split("."):

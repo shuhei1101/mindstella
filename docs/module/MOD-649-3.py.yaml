@@ -10,7 +10,7 @@ functions:
     summary: 'タグの式が規約『フィルター・照合条件の構造』のとおりか（`and`・`or`・`not` の束と、キーが `field`・`op`・`values`・`match` の条件。`field` は `tags`、`op` は `eq`・`ne`。入れ子は 3 レイヤーまで。空の束を持たない）を確かめ、合わない箇所の `{キーのパス}: {理由}` を返す'
     args:
       - name: expr
-        type: dict[str, Any]
+        type: Mapping[str, object]
         required: true
         description: タグの式
     returns:
@@ -41,7 +41,7 @@ functions:
         required: true
         description: 項目のタグの名前
       - name: expr
-        type: dict[str, Any]
+        type: PresetFilter
         required: true
         description: 検証を通ったタグの式
     returns:
@@ -96,11 +96,11 @@ functions:
         default: None
         description: 説明
       - name: expr
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         description: タグの式
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`preset`・`count`・`warnings`・`files`'
     unit_tests:
       - name: test_create_preset_when_name_taken
@@ -129,7 +129,7 @@ functions:
         required: true
         description: '`new_name`・`description`・`expr`・`position` のうち指定したもの'
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`preset`・`position`・`count`・`warnings`・`files`'
     unit_tests:
       - name: test_update_preset_when_move
@@ -154,7 +154,7 @@ functions:
         required: true
         description: 削除する名前
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`deleted`・`remaining`・`files`'
     unit_tests:
       - name: test_delete_preset_when_last
@@ -177,12 +177,12 @@ functions:
         passing: positional
         description: ワークスペースのフォルダ
       - name: body
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文（JSON のオブジェクト）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`preset`（`name`・`filter`）と `count`'
     process: |-
       1. 本文に `name`・`filter` のほかのキーがあれば、キーごとに `{キー}: 知らないキーです` を並べた `SettingsInvalidError` を送出する

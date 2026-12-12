@@ -5,9 +5,8 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
-from typing import Any
-
 import yaml
+from store import is_dict, is_list
 
 # 書き換えるファイル（ワークスペースの直下からの相対パス）
 CHANGES_FILE = ".mindstella/changes.yaml"
@@ -31,37 +30,37 @@ def migrate(root: Path) -> list[str]:
         return []
     changes = _load(path)
     # オブジェクトでない: 変えない
-    if not isinstance(changes, dict):
+    if not is_dict(changes):
         return []
-    containers: list[Any] = [changes.get("pending")]
+    containers: list[object] = [changes.get("pending")]
     sets = changes.get("sets")
     # まとめた変更ごとの削除した項目も書き換える
-    if isinstance(sets, list):
+    if is_list(sets):
         containers.extend(sets)
-    changed = [_to_plural(container) for container in containers if isinstance(container, dict)]
+    changed = [_to_plural(container) for container in containers if is_dict(container)]
     if not any(changed):
         return []
     _replace(path, yaml.safe_dump(changes, allow_unicode=True, sort_keys=False))
     return [CHANGES_FILE]
 
 
-def _to_plural(container: dict[str, Any]) -> bool:
+def _to_plural(container: dict[str, object]) -> bool:
     """`removed` の要素の単数形の `kind` をその場で複数形にする。書き換えたら True を返却する。"""
     removed = container.get("removed")
     # 削除した項目を持たない: 変えない
-    if not isinstance(removed, list):
+    if not is_list(removed):
         return False
     changed = False
     for row in removed:
-        kind = row.get("kind") if isinstance(row, dict) else None
+        kind = row.get("kind") if is_dict(row) else None
         # 単数形の種類: 複数形にする（複数形と `research` はそのまま）
-        if isinstance(kind, str) and kind in PLURAL_KINDS:
+        if is_dict(row) and isinstance(kind, str) and kind in PLURAL_KINDS:
             row["kind"] = PLURAL_KINDS[kind]
             changed = True
     return changed
 
 
-def _load(path: Path) -> Any:
+def _load(path: Path) -> object:
     """YAML を読み込む。解析できなければ RuntimeError を送出する。"""
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))

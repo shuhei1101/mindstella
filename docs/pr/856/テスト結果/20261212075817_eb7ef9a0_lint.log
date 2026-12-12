@@ -1,0 +1,12 @@
+$ (rc=0; ruff check plugins tests || rc=1; basedpyright || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; exit $rc)
+All checks passed!
+0 errors, 0 warnings, 0 notes
+
+> typecheck
+> tsc -p frontend
+
+
+> lint
+> eslint frontend/src
+
+exit=0

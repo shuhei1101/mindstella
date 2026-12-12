@@ -1136,6 +1136,66 @@ def test_normal_when_exported_includes(
     assert console.exceptions == []
 
 
+# ─── mdmark の develop の先頭の配布物（インターフェース定義『プレビューを開く』の制約「描画のライブラリ」） ───
+
+# mdmark の develop の先頭の配布物で描く検討事項の本文（見出し・表・Mermaid の図）
+LATEST_MDMARK_BODY = BODY_WITH_DIAGRAM + """
+| 列 | 値 |
+| --- | --- |
+| 行の名前 | 行の値 |
+"""
+
+# 読み込めなかったライブラリの通知の文言
+LIBRARY_NOTICE = "読み込めなかったライブラリ"
+
+# mdmark の配布物の JavaScript の URL（jsDelivr の GitHub の URL の ref を取り出す）
+MDMARK_JS_URL = re.compile(r"^https://cdn\.jsdelivr\.net/gh/shuhei1101/mdmark@([^/]+)/dist/index\.js$")
+
+
+def test_normal_when_mdmark_latest(page: Page, write_preview: WritePreview, make_item: MakeItem) -> None:
+    """mdmark のバージョンを設定しないワークスペースを開くと、develop の先頭の配布物で詳細パネルの本文を描く（正常系）。"""
+    # 準備
+    url = write_preview(make_item("D-1", title="本文あり", status="未決定", body="../docs/D-1.mark.md"), bodies={"D-1.mark.md": LATEST_MDMARK_BODY})
+    requested: list[str] = []
+    page.on("request", lambda request: requested.append(request.url))
+    console = watch_console(page)
+    # 実行
+    open_spa(page, url, "?tab=decisions&id=D-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    expect(panel.get_by_role("heading", name="流れ")).to_be_visible(timeout=SPA_RENDER_TIMEOUT_MS)
+    # 検証
+    mdmark_ref: str = page.evaluate("async () => (await (await fetch('api/records')).json()).mdmark_ref")
+    assert re.fullmatch(r"[0-9a-f]{40}", mdmark_ref), mdmark_ref
+    refs = [match.group(1) for match in map(MDMARK_JS_URL.match, requested) if match is not None]
+    assert refs == [mdmark_ref]
+    expect(panel.get_by_role("cell", name="行の値")).to_be_visible()
+    expect(page.get_by_text(LIBRARY_NOTICE)).to_have_count(0)
+    assert [message for message in console.messages if "TypeError" in message] == []
+    assert console.exceptions == []
+
+
+def test_normal_when_exported_with_mdmark_latest(
+    make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool, page: Page, tmp_path: Path
+) -> None:
+    """mdmark のバージョンを設定しないワークスペースの配る書き出しを開くと、中に持つ develop の先頭の配布物で本文と map の図を描く（正常系）。"""
+    # 準備
+    root = make_workspace(make_item("A-1", status="下書き", body="../docs/A-1.mark.md"), bodies={"A-1.mark.md": EXPORT_BODY})
+    url = _export_url(call_tool, root, tmp_path / "配る.html")
+    console = watch_console(page)
+    # 実行
+    page.goto(url)
+    page.wait_for_selector("#tile-open", timeout=SPA_RENDER_TIMEOUT_MS)
+    page.goto(f"{url}#/?tab=docs&id=A-1")
+    panel = page.get_by_role("complementary", name="詳細")
+    panel.locator(MAP_NODE_NAMES).first.wait_for(timeout=DIAGRAM_TIMEOUT_MS)
+    # 検証
+    expect(panel.get_by_role("heading", name="流れ")).to_be_visible()
+    expect(panel.locator(MAP_NODE_NAMES, has_text="構成の左")).to_have_count(1)
+    expect(page.get_by_text(LIBRARY_NOTICE)).to_have_count(0)
+    assert [message for message in console.messages if "TypeError" in message] == []
+    assert console.exceptions == []
+
+
 # ─── 横幅（モジュール構成『React』の補足「横幅」） ───
 
 # 動作環境の最も狭い画面の幅

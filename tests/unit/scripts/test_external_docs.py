@@ -15,6 +15,7 @@ import yaml
 
 import external_docs
 import project_index
+import store
 from errors import (
     ArgumentError,
     ExternalDocNotFoundError,
@@ -28,7 +29,7 @@ from external_docs import ExternalRef, ExternalResult, ExternalResultCache, Exte
 from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
 from project_index import DocMissingError, ProjectIndexError
 from workspace_fixtures import RECORD_DIR, write_yaml
-from workspaces import workspace_id_of
+from workspace_id import workspace_id_of
 
 # 外部の資料の見回りを記録するロガーの名前
 LOGGER_NAME = "mindstella.external_docs"
@@ -151,7 +152,7 @@ def make_watcher() -> Iterator[Callable[..., tuple[ExternalWatcher, threading.Ev
 def test_external_ref_of(item: dict[str, Any], expected: ExternalRef | None) -> None:
     """external を持つ行だけ作る（正常系）。"""
     # 実行
-    result = ExternalRef.of(item)
+    result = ExternalRef.of(store.as_item(item, "docs"))
     # 検証
     assert result == expected
 
@@ -487,7 +488,7 @@ def test_resolve_external_docs(make_item: MakeItem, tmp_path: Path) -> None:
     fetch = _recording_fetch(calls, lambda ref: _ok(body="取得した本文"))
     # 実行
     records, cacheable = external_docs.resolve_external_docs(
-        items, port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
+        [store.as_item(item, "docs") for item in items], port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
     )
     # 検証
     assert sorted(records) == ["A-1", "A-2"]
@@ -513,7 +514,7 @@ def test_resolve_external_docs_when_unreachable(make_item: MakeItem, tmp_path: P
     fetch = _recording_fetch(calls, lambda ref: _unreachable() if ref.source == "ext" else _ok())
     # 実行
     records, cacheable = external_docs.resolve_external_docs(
-        items, port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
+        [store.as_item(item, "docs") for item in items], port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
     )
     # 検証
     assert [records[item_id]["status"] for item_id in ("A-1", "A-2", "A-3")] == [
@@ -612,7 +613,9 @@ def test_check_external(make_item: MakeItem, tmp_path: Path) -> None:
     calls: list[ExternalRef] = []
     fetch = _recording_fetch(calls, lambda ref: results[ref.path])
     # 実行
-    problems, warnings = external_docs.check_external(items, port=PI_PORT, cwd=tmp_path, fetch=fetch)
+    problems, warnings = external_docs.check_external(
+        [store.as_item(item, "docs") for item in items], port=PI_PORT, cwd=tmp_path, fetch=fetch
+    )
     # 検証
     assert [(problem.kind, problem.file, problem.id, problem.key) for problem in problems] == [
         ("missing_external", ".mindstella/docs.yaml", "A-2", "items[1].external")

@@ -7,14 +7,14 @@ import os
 import queue
 import threading
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, Literal
 
 import project_index
-from change_detection import workspace_id_of
+from workspace_id import workspace_id_of
 from checker import find_referrers
 from errors import (
     ArgumentError,
@@ -33,12 +33,14 @@ from project_index import DocMissingError, ProjectIndexError
 from store import (
     Change,
     Problem,
+    as_item,
     find_item,
     load_workspace,
     read_kind_items,
     require_workspace,
     save_change,
 )
+from record_types import DocItem
 
 logger = logging.getLogger("mindstella.external_docs")
 
@@ -77,7 +79,7 @@ class ExternalRef:
     path: str
 
     @classmethod
-    def of(cls, item: dict[str, Any]) -> ExternalRef | None:
+    def of(cls, item: DocItem) -> ExternalRef | None:
         """資料の行の `external` から作る。`external` を持たない行は None。"""
         external = item.get("external")
         if not isinstance(external, dict):
@@ -105,7 +107,7 @@ class ExternalResult:
     # 取得できなかった理由
     error: str | None = None
 
-    def to_record(self) -> dict[str, Any]:
+    def to_record(self) -> dict[str, object]:
         """記録の取得の `external_docs.{ID}` の値にする。"""
         return {
             "status": self.status,
@@ -187,7 +189,7 @@ class ExternalWatcher:
         branches = {
             (ref.source, ref.ref)
             for item in read_kind_items(root, "docs")
-            if (ref := ExternalRef.of(item)) is not None
+            if (ref := ExternalRef.of(as_item(item, "docs"))) is not None
         }
         # 外部の資料が無い: 依頼しない
         if not branches:
@@ -307,13 +309,13 @@ def fetch_external(ref: ExternalRef, *, port: int, cwd: Path) -> ExternalResult:
 
 
 def resolve_external_docs(
-    items: list[dict[str, Any]],
+    items: Sequence[DocItem],
     *,
     port: int,
     cwd: Path,
     cache: ExternalResultCache,
     fetch: _FetchFn = fetch_external,
-) -> tuple[dict[str, dict[str, Any]], bool]:
+) -> tuple[dict[str, dict[str, object]], bool]:
     """外部の資料ごとの記録の取得の値と、応答を保持してよいか（unreachable を含まないか）を返却する。"""
     records: dict[str, dict[str, Any]] = {}
     unreachable: dict[str, ExternalResult] = {}
@@ -348,7 +350,7 @@ def external_body(ref: ExternalRef, *, port: int, cwd: Path, cache: ExternalResu
     return result.body if result.status == "ok" else None
 
 
-def external_target(ref: ExternalRef, *, port: int, cwd: Path) -> dict[str, Any]:
+def external_target(ref: ExternalRef, *, port: int, cwd: Path) -> dict[str, object]:
     """スレッドの取得の `target_external` を、保持した結果を使用せずに今の値で返却する。"""
     result = fetch_external(ref, port=port, cwd=cwd)
     return {
@@ -364,7 +366,7 @@ def external_target(ref: ExternalRef, *, port: int, cwd: Path) -> dict[str, Any]
 
 
 def check_external(
-    items: list[dict[str, Any]], *, port: int, cwd: Path, fetch: _FetchFn = fetch_external
+    items: Sequence[DocItem], *, port: int, cwd: Path, fetch: _FetchFn = fetch_external
 ) -> tuple[list[Problem], list[dict[str, str]]]:
     """外部の資料ごとに取得し、見つからないものを問題、直コミットできない・確認できないものを警告にする。"""
     problems: list[Problem] = []
@@ -420,7 +422,7 @@ def register_external_doc(
     port: int,
     lock: Callable[[], AbstractContextManager[None]],
     fetch: _FetchFn = fetch_external,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """外部の文書を確認してから、鍵の中で資料の行を末尾に追加し、ID と直コミットの可否を返却する。"""
     # 1. ワークスペースと引数を確認する
     require_workspace(root)
@@ -441,7 +443,9 @@ def register_external_doc(
     with lock():
         workspace = load_workspace(root)
         items = workspace.items["docs"]
-        registered = next((item for item in items if ExternalRef.of(item) == external), None)
+        registered = next(
+            (item for item in items if ExternalRef.of(as_item(item, "docs")) == external), None
+        )
         if registered is not None:
             # 登録済み: 書き込まない
             item_id = str(registered["id"])
@@ -455,7 +459,7 @@ def register_external_doc(
                 "status": _REGISTERED_STATUS,
                 "external": {"source": source, "ref": ref, "path": path},
             }
-            save_change(workspace, Change(kind="docs", items=[*items, row]))
+            save_change(workspace, Change(kind="docs", items=[*items, as_item(row)]))
             created = True
     return {
         "id": item_id,
@@ -466,7 +470,7 @@ def register_external_doc(
     }
 
 
-def unregister_external_doc(root: Path, *, item_id: str) -> dict[str, Any]:
+def unregister_external_doc(root: Path, *, item_id: str) -> dict[str, object]:
     """外部の資料の行と、そのお気に入りの行を削除する。お気に入りを書き込めなければ資料の行も前の中身に戻す。"""
     workspace = load_workspace(root)
     ref = find_item(workspace, item_id)

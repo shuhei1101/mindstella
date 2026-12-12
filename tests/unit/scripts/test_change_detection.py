@@ -13,13 +13,14 @@ import yaml
 
 import change_detection
 import read_point
+import store
 from change_detection import ChangeDetector, ItemDiff, Snapshot, Writer
 from claude_input import InputTarget, InputTargets
 from fixture_types import MakeItem, MakeWorkspace
 from project_index import ProjectIndexError
 from state import SessionState, update_session
 from workspace_fixtures import RECORD_DIR, write_yaml
-from workspaces import workspace_id_for
+from workspace_id import workspace_id_for
 
 # 記録した日時
 NOW = "2026-11-15T08:00:00+00:00"
@@ -436,12 +437,12 @@ def test_diff_snapshots(make_item: MakeItem) -> None:
     diff = change_detection.diff_snapshots(before, after)
     # 検証
     assert diff == ItemDiff(
-        added=[("decisions", d4)],
+        added=[("decisions", store.as_item(d4))],
         changed=[
-            ("decisions", d1_before, d1_after, None, None),
-            ("decisions", d2, d2, "前の本文\n", "今の本文\n"),
+            ("decisions", store.as_item(d1_before), store.as_item(d1_after), None, None),
+            ("decisions", store.as_item(d2), store.as_item(d2), "前の本文\n", "今の本文\n"),
         ],
-        removed=[("decisions", d3)],
+        removed=[("decisions", store.as_item(d3))],
     )
 
 
@@ -541,9 +542,17 @@ def test_record_diff(make_workspace: MakeWorkspace, make_item: MakeItem) -> None
         raw_files={"changes.yaml": "last_seq: 3\nsets: []\npending: {added: [], changed: []}\n"},
     )
     diff = ItemDiff(
-        added=[("decisions", make_item("D-4"))],
-        changed=[("decisions", d1_before, make_item("D-1", answer="今の答え"), None, None)],
-        removed=[("decisions", make_item("D-2", title="消した検討事項"))],
+        added=[("decisions", store.as_item(make_item("D-4")))],
+        changed=[
+            (
+                "decisions",
+                store.as_item(d1_before),
+                store.as_item(make_item("D-1", answer="今の答え")),
+                None,
+                None,
+            )
+        ],
+        removed=[("decisions", store.as_item(make_item("D-2", title="消した検討事項")))],
     )
     # 実行
     change_detection.record_diff(root, diff, "external", now=lambda: NOW)
@@ -576,7 +585,15 @@ def test_record_diff_when_writer_differs(make_workspace: MakeWorkspace, make_ite
     )
     diff = ItemDiff(
         added=[],
-        changed=[("decisions", d1_before, make_item("D-1", answer="今の答え"), None, None)],
+        changed=[
+            (
+                "decisions",
+                store.as_item(d1_before),
+                store.as_item(make_item("D-1", answer="今の答え")),
+                None,
+                None,
+            )
+        ],
         removed=[],
     )
     # 実行
@@ -606,7 +623,15 @@ def test_record_diff_keeps_unread_after_read_point(
     read_point.save_read_seq(root, 4)
     diff = ItemDiff(
         added=[],
-        changed=[("decisions", d1_before, make_item("D-1", answer="今の答え"), None, None)],
+        changed=[
+            (
+                "decisions",
+                store.as_item(d1_before),
+                store.as_item(make_item("D-1", answer="今の答え")),
+                None,
+                None,
+            )
+        ],
         removed=[],
     )
     # 実行

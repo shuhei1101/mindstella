@@ -367,7 +367,7 @@ items:
   - page: MOD-797-1.py.yaml
     summary: "ワークスペースの直下の CLAUDE.md（ローカルルール）の場所を決め、本文を参照する"
   - page: MOD-489-155.py.yaml
-    summary: "プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。読み書きと検証・入口（項目の追加と更新）・設定の更新・変更履歴に依存し、鍵は呼ぶ側（配信）が取る。例外はモジュール構成『読み書きと検証』の `EditInvalidError`・`EditNotFoundError`・`EditConflictError`・`EditsBlockedError`。単体テストは `tests/unit/scripts/test_edits.py` に置く。"
+    summary: "プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。読み書きと検証・項目の書き換えの組み立て・設定の更新・変更履歴に依存し、鍵は呼ぶ側（配信）が取る。例外はモジュール構成『読み書きと検証』の `EditInvalidError`・`EditNotFoundError`・`EditConflictError`・`EditsBlockedError`。単体テストは `tests/unit/scripts/test_edits.py` に置く。"
   - page: MOD-489-192.py.yaml
     summary: "サーバー / 起動 / ensure_server.py"
   - page: MOD-531-1.py.yaml
@@ -382,6 +382,12 @@ items:
     summary: "サーバー / 入口 / api.py"
   - page: MOD-531-6.py.yaml
     summary: "サーバー / 起動 / session_hook.py"
+  - page: MOD-859-1.py.yaml
+    summary: "サーバー / 項目の書き換えの組み立て / staging.py"
+  - page: MOD-859-2.py.yaml
+    summary: "サーバー / ワークスペースの ID / workspace_id.py"
+  - page: MOD-859-3.py.yaml
+    summary: "開発の検査 / 依存の向きの検査 / lint_imports.py"
   - page: MOD-565-1.py.yaml
     summary: "サーバー / 前回参照した時点 / read_point.py"
   - page: MOD-565-2.py.yaml
@@ -420,6 +426,8 @@ items:
     summary: "`update_settings` の引数を確かめ、設定のキーを置き換えて `config.yaml` を書く。削除したキー（ゴール・フェーズ・プレイブック・対象・カテゴリー）を渡すと、何も書かずに引数の誤りにする。読み書きと検証だけに依存する。"
   - page: MOD-489-189.py.yaml
     summary: "サーバー / 読み書きと検証 / store.py"
+  - page: MOD-848-1.py.yaml
+    summary: "サーバー / 記録の型 / record_types.py"
   - page: MOD-489-151.py.yaml
     summary: "タグを NFKC と小文字にそろえた表記にし、使われているタグのうち字面の近いものを並べる。検索から使う。"
   - page: MOD-489-149.py.yaml

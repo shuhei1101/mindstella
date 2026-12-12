@@ -81,7 +81,7 @@ functions:
     title: 本文を描く
     kind: 関数
     usecase: 項目の詳細を読む
-    summary: '本文の Markdown を mdmark で描いた要素にする（コピーのボタンの文言は `mount` の設定 `labels.paramCopy` に指定し、描いた後に書き換えない）。（処理 6 のコードブロックの `pre` のフォーカスの属性と、`options.table` による表の機能の指定を含む）。`config.features` は `MDMARK_FEATURES` の値（`options.table` が偽でなければ `table` だけオン）、`config.map` は『libraries』の `mdmarkMapConfig()`。`MDMARK_FEATURES` は `print` をオンにする。`options.base` を指定すると mdmark の `baseMarkdown` に渡し、`options.diffSource` を指定すると、選んだ時点と今の 2 つのリビジョンを返す取り出し元と `diffMode: "open"`・`docId`（項目の ID）を渡す。`opts.mediaAutoplay` には、描いた本文が `blockMedia` の要素の中にある間（録音中・一時停止中）は `false`、それ以外は `true` を返却する関数を指定する'
+    summary: '本文の Markdown を mdmark で描いた要素にする（`mount` は 1 つのオブジェクトの引数で呼び、描く要素を `el` に指定する。コピーのボタンの文言は `mount` の設定 `labels.paramCopy` に指定し、描いた後に書き換えない）。（処理 6 のコードブロックの `pre` のフォーカスの属性と、`options.table` による表の機能の指定を含む）。`config.features` は `MDMARK_FEATURES` の値（`options.table` が偽でなければ `table` だけオン）、`config.map` は『libraries』の `mdmarkMapConfig()`。`MDMARK_FEATURES` は `print` をオンにする。`options.base` を指定すると mdmark の `baseMarkdown` に渡し、`options.diffSource` を指定すると、選んだ時点と今の 2 つのリビジョンを返す取り出し元と `diffMode: "open"`・`docId`（項目の ID）を渡す。`mediaAutoplay` には、描いた本文が `blockMedia` の要素の中にある間（録音中・一時停止中）は `false`、それ以外は `true` を返却する関数を指定する'
     args:
       - name: source
         type: string
@@ -113,7 +113,7 @@ functions:
         summary: 比較元の Markdown を渡す
         condition: '`options.base` を指定する'
         mock: 描画のライブラリ（`@/shared/adapters/libraries`）
-        expected: '`mount` の `baseMarkdown` が `options.base` で、`config.features.print` が真'
+        expected: '`mount` が 1 つのオブジェクトの引数で呼ばれ、`el` が描いた要素で、`baseMarkdown` が `options.base` で、`config.features.print` が真'
       - name: test_render_markdown_when_diff_source
         case: 正常
         summary: 取り出し元を渡す
@@ -215,7 +215,7 @@ functions:
     kind: 関数
     container: frontend/src/shared/core/body-links.ts
     usecase: 音声でコメントする
-    summary: 描いた本文の `video`・`audio` と、後から追加された要素（再生のダイアログ `MEDIA_MODAL_SELECTOR` の中を含む。`MutationObserver` で見張る）から `controls` を除外し、要素を入れ物で包んで、要素の下端に録音中のマーカー（`button`、読み上げの名前「録音中のため再生できません」、マイクのアイコン）と再生位置のスライダー（`input type=range`、読み上げの名前「再生位置」、`aria-valuetext` は今の位置と長さを `formatElapsed`（モジュール構成『voice』）で `m:ss / m:ss` にした値）のバーを配置する。スライダーの入力は `play()` を呼ばずに `currentTime` だけを書き換え、要素の `loadedmetadata`・`durationchange`・`timeupdate`・`seeked` でスライダーを今の位置と長さに合わせる。要素への `click` と再生のキー（Space・`k`）は捕捉の段階で止める。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`）の `click` は止めず、開いた再生のダイアログの中の要素も見張りで同じバーにする。再生のダイアログは `play()` を呼ばず `autoplay` を付けずに開かせる（`root` を再生させない要素の集まりへ追加し、`renderMarkdown` が mdmark の `mount` に指定する `opts.mediaAutoplay` が、描いた本文がその中にある間は `false` を返却する。開いた後に `pause()` で止めると iPad の Safari で録音が途切れるため、再生を始めてから止めない）。マーカー・要素の `click`・再生のキーで `onBlockedPlay` を呼ぶ。戻す関数は `root` を再生させない要素の集まりから除外し、見張りと捕捉を解除し、バーと入れ物を除外して `controls` を戻す。単体テストはモジュール構成『markdown-body』の `test_markdown_body_when_media_blocked` で確認する
+    summary: 描いた本文の `video`・`audio` と、後から追加された要素（再生のダイアログ `MEDIA_MODAL_SELECTOR` の中を含む。`MutationObserver` で見張る）から `controls` を除外し、要素を入れ物で包んで、要素の下端に録音中のマーカー（`button`、読み上げの名前「録音中のため再生できません」、マイクのアイコン）と再生位置のスライダー（`input type=range`、読み上げの名前「再生位置」、`aria-valuetext` は今の位置と長さを `formatElapsed`（モジュール構成『voice』）で `m:ss / m:ss` にした値）のバーを配置する。スライダーの入力は `play()` を呼ばずに `currentTime` だけを書き換え、要素の `loadedmetadata`・`durationchange`・`timeupdate`・`seeked` でスライダーを今の位置と長さに合わせる。要素への `click` と再生のキー（Space・`k`）は捕捉の段階で止める。表のセルの再生のボタン（`MEDIA_OPENER_SELECTOR`）の `click` は止めず、開いた再生のダイアログの中の要素も見張りで同じバーにする。再生のダイアログは `play()` を呼ばず `autoplay` を付けずに開かせる（`root` を再生させない要素の集まりへ追加し、`renderMarkdown` が mdmark の `mount` に指定する `mediaAutoplay` が、描いた本文がその中にある間は `false` を返却する。開いた後に `pause()` で止めると iPad の Safari で録音が途切れるため、再生を始めてから止めない）。マーカー・要素の `click`・再生のキーで `onBlockedPlay` を呼ぶ。戻す関数は `root` を再生させない要素の集まりから除外し、見張りと捕捉を解除し、バーと入れ物を除外して `controls` を戻す。単体テストはモジュール構成『markdown-body』の `test_markdown_body_when_media_blocked` で確認する
     args:
       - name: root
         type: HTMLElement

@@ -57,9 +57,10 @@ from serve import (
 )
 from kinds import KINDS
 from ports import MINDSTELLA_DEFAULT_PORT, PROJECT_INDEX_DEFAULT_PORT
-from store import LEGACY_HINT, read_kind_items, require_workspace, workspace_lock
+from store import LEGACY_HINT, as_item, read_kind_items, require_workspace, workspace_lock
 from transcriber_registry import InvalidTranscriberError, load_transcriber
 from versions import PLUGIN_VERSION_FILE, read_plugin_version
+from workspace_id import workspace_id_of
 
 # MCP サーバーの名前（`server_status` の `name`）。Claude Code の中のツールの名前は `mcp__plugin_mindstella_mindstella__{ツール}` になる
 SERVER_NAME = "mindstella"
@@ -249,10 +250,10 @@ def main(
         transcriber=transcriber,
         input_targets=InputTargets(
             state_root=state_root,
-            workspace_id=workspaces.workspace_id_of,
+            workspace_id=workspace_id_of,
             restarter=lambda root: _restart_for_comment(root, context),
             # 再起動の途中に届いたコメントは、準備ができるのを待ってから入力する
-            waiter=lambda root: sessions.wait_until_running(workspaces.workspace_id_of(root), context),
+            waiter=lambda root: sessions.wait_until_running(workspace_id_of(root), context),
         ),
         state_root=state_root,
         public_url=home.public_url,
@@ -345,7 +346,7 @@ def main(
 
 def _restart_for_comment(root: Path, context: ServerContext) -> bool:
     """落ちていればコメントの契機で MindStella のセッションを再起動し、準備ができたかを返却する。"""
-    workspace_id = workspaces.workspace_id_of(root)
+    workspace_id = workspace_id_of(root)
     # running で生きている（貼れなかったのは別の理由）: 再起動しない
     if sessions.is_alive(
         context.state_root,
@@ -400,7 +401,7 @@ def bind_socket(port: int) -> socket.socket:
 
 def build_status(
     previews: PreviewRegistry, *, port: int, started_at: str, plugin_root: Path, version: str
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """`server_status` と `GET /_admin/status` が返却する常駐サーバーの状態を作る。"""
     return {
         "name": SERVER_NAME,
@@ -415,7 +416,7 @@ def build_status(
 
 def run_server_stop(
     previews: PreviewRegistry, *, request_stop: Callable[[], None]
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """止める配信を結果にし、HTTP のサーバーに終わり始めるよう頼む（このレスポンスは返却し終えてから閉じる）。"""
     stopping = previews.listing()
     request_stop()
@@ -427,7 +428,7 @@ def build_server(
     *,
     previews: PreviewRegistry,
     write_lock: threading.Lock,
-    status: Callable[[], dict[str, Any]],
+    status: Callable[[], dict[str, object]],
     request_stop: Callable[[], None],
     context: Any,
 ) -> MCPServer:
@@ -632,7 +633,7 @@ def build_server(
         def run() -> dict[str, Any]:
             # 削除する前に外部の文書の指定を控え、削除した後にその取得の結果を捨てる
             item = next((row for row in read_kind_items(root, "docs") if row.get("id") == id), None)
-            ref = None if item is None else external_docs.ExternalRef.of(item)
+            ref = None if item is None else external_docs.ExternalRef.of(as_item(item, "docs"))
             payload = external_docs.unregister_external_doc(root, item_id=id)
             if ref is not None:
                 _discard_external(root, ref)
@@ -724,7 +725,7 @@ def build_server(
             context.external_watch.run_now(locate(workspace, session))
         # 手番を返却する commit が成功した: 鍵を放した後に作業の完了を通知する
         if hand_back and not result.is_error:
-            workspace_id = workspaces.workspace_id_of(locate(workspace, session))
+            workspace_id = workspace_id_of(locate(workspace, session))
             notify.notify_work_done(
                 workspace_id, lambda: sessions.describe_workspace(context, workspace_id)
             )
@@ -1127,7 +1128,7 @@ def build_server(
             "mcp_config": mcp_config,
             "plugin_dirs": plugin_dirs,
         }
-        request = {key: value for key, value in given.items() if value is not None}
+        request: dict[str, object] = {key: value for key, value in given.items() if value is not None}
 
         def run() -> dict[str, Any]:
             if remove_flow:
@@ -1173,13 +1174,13 @@ def build_server(
 
 
 def call_tool(
-    handler: Callable[[], dict[str, Any]],
+    handler: Callable[[], dict[str, object]],
     *,
     write_lock: threading.Lock,
     lock_root: Path | None = None,
     lock_create: bool = False,
     lock_require: Callable[[Path], None] = require_workspace,
-    render: Callable[[dict[str, Any]], str] | None = None,
+    render: Callable[[dict[str, object]], str] | None = None,
 ) -> CallToolResult:
     """ツールの処理を呼び、結果を構造化の結果（render を引き渡したときは本文だけ）に、エラーをツールのエラーにする。"""
     try:
@@ -1206,7 +1207,7 @@ def text_result(text: str) -> CallToolResult:
     return CallToolResult(content=[TextContent(type="text", text=text)])
 
 
-def ok_result(payload: dict[str, Any]) -> CallToolResult:
+def ok_result(payload: dict[str, object]) -> CallToolResult:
     """辞書を、構造化の結果と同じ JSON の本文を持つ結果にする。"""
     text = json.dumps(payload, ensure_ascii=False)
     return CallToolResult(content=[TextContent(type="text", text=text)], structured_content=payload)
@@ -1225,7 +1226,7 @@ def require_mindstella_session(
     context: Any, root: Path, session: Session | None, tool: str
 ) -> None:
     """呼んだセッションが、そのワークスペースの MindStella のセッションかを確認し、違えば送信する。"""
-    recorded = state.read_session(context.state_root, workspaces.workspace_id_of(root))
+    recorded = state.read_session(context.state_root, workspace_id_of(root))
     # MindStella のセッションが無い・ID を持たない・呼んだセッションが無い・ID が違う
     if (
         recorded is None

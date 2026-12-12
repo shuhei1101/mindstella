@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import sys
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -41,6 +42,7 @@ from locations import (
     parse_location,
 )
 from read_point import save_turn_point
+from staging import Staged, stage_update
 from store import (
     CHANGES_FILE as CHANGES_FILE_NAME,
     SCHEMA_DIR,
@@ -55,6 +57,7 @@ from store import (
     now_utc,
     remove_files,
     save_batch,
+    schema_errors,
     BatchChange,
     write_failed,
     write_temp,
@@ -69,6 +72,7 @@ from threads import (
     load_threads,
     public_view,
 )
+from record_types import LocationRecord
 
 logger = logging.getLogger(__name__)
 
@@ -157,7 +161,7 @@ class ReviewCommentView:
     target: str | None
     # 向けた項目のタイトル（項目に紐づかないか、消えていれば None）
     target_title: str | None
-    loc: dict[str, Any] | None
+    loc: LocationRecord | None
     # 本文（案の選択は None）
     body: str | None
     created: str
@@ -235,7 +239,7 @@ def load_drafts(root: Path) -> list[Draft]:
     ]
 
 
-def list_review(workspace: Workspace) -> dict[str, Any]:
+def list_review(workspace: Workspace) -> dict[str, object]:
     """レビュー中のコメントに向けた項目のタイトルを付け、下書きと合わせて読み取りの構造にする。"""
     views = [
         ReviewCommentView(
@@ -264,7 +268,7 @@ def list_review(workspace: Workspace) -> dict[str, Any]:
 
 def add_comment(
     root: Path,
-    data: dict[str, Any],
+    data: Mapping[str, object],
     now: NowFn = now_utc,
     *,
     external_body: ExternalBodyFn | None = None,
@@ -353,7 +357,7 @@ def add_comment(
     return comment, len(items)
 
 
-def update_comment(root: Path, comment_id: str, data: dict[str, Any]) -> ReviewComment:
+def update_comment(root: Path, comment_id: str, data: dict[str, object]) -> ReviewComment:
     """レビュー中のコメント 1 件の本文か案の選択の記号を書き換えるか、箇所を解除する。"""
     has_body, has_loc, has_choice = "body" in data, "loc" in data, "choice" in data
     # 書き換えるものが無い
@@ -411,7 +415,7 @@ def delete_comment(root: Path, comment_id: str) -> tuple[ReviewComment, int]:
     return found, len(items)
 
 
-def save_draft(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> None:
+def save_draft(root: Path, data: dict[str, object], now: NowFn = now_utc) -> None:
     """向けた先（`target` と `loc` の組か、`thread`）の下書きを上書きする。空の本文なら削除する。"""
     body = data.get("body")
     # 本文が無いか、文字列でないか、上限を超える
@@ -439,7 +443,7 @@ def save_draft(root: Path, data: dict[str, Any], now: NowFn = now_utc) -> None:
 
 def send_comments(
     root: Path,
-    data: dict[str, Any],
+    data: Mapping[str, object],
     now: NowFn = now_utc,
     *,
     external_body: ExternalBodyFn | None = None,
@@ -549,7 +553,7 @@ def send_comments(
 
 def send_now(
     root: Path,
-    data: dict[str, Any],
+    data: Mapping[str, object],
     now: NowFn = now_utc,
     *,
     external_body: ExternalBodyFn | None = None,
@@ -593,7 +597,7 @@ def send_now(
     return sent, posts[0]
 
 
-def _parse_comment_input(data: dict[str, Any]) -> CommentInput:
+def _parse_comment_input(data: Mapping[str, object]) -> CommentInput:
     """溜める要求の `target`・`loc`・`thread`・`body`・`id`・`created`・`choice` の構造を確認する。"""
     has_choice = data.get("choice") is not None
     # 案の選択は本文を受けない
@@ -642,7 +646,7 @@ def _parse_choice(value: Any) -> str:
     return key
 
 
-def _parse_destination(data: dict[str, Any]) -> tuple[str | None, Location | None, str | None]:
+def _parse_destination(data: Mapping[str, object]) -> tuple[str | None, Location | None, str | None]:
     """要求の向けた先（`target` と `loc` の組か、`thread`）の構造を確認する。"""
     target = data.get("target")
     # 向ける項目が文字列でない
@@ -720,9 +724,6 @@ def _check_choice(workspace: Workspace, target: str, key: str) -> str | None:
 
 def _write_user_choices(workspace: Workspace, choices: list[ReviewComment], *, at: str) -> bool:
     """送信する案の選択を検討事項の `user_choice` に適用し、変更履歴とまとまりを追加して 1 回で書き込む。書き込んだかを返却する。"""
-    # ツールの処理が点検を読み込み、点検がこのモジュールを読み込むため、関数の中で読み込む
-    from commands import Staged, stage_update
-
     updates: list[tuple[str, dict[str, Any]]] = []
     for comment in choices:
         target = str(comment.target)
@@ -892,7 +893,7 @@ def read_validated(path: Path, schema_name: str) -> Any | None:
         ) from error
     schema = json.loads((SCHEMA_DIR / schema_name).read_text(encoding="utf-8"))
     errors = sorted(
-        Draft202012Validator(schema).iter_errors(value),
+        schema_errors(Draft202012Validator(schema), value),
         key=lambda error: [str(part) for part in error.absolute_path],
     )
     # スキーマに合わない: 合わない箇所ごとの行を持って送信する
@@ -978,7 +979,7 @@ def _restore_file(path: Path, previous: bytes | None) -> None:
     _write_yaml(path, previous.decode("utf-8"))
 
 
-def _write_yaml(path: Path, data: dict[str, Any] | str) -> None:
+def _write_yaml(path: Path, data: dict[str, object] | str) -> None:
     """ワークスペースの 1 ファイルを一時ファイルから置き換える（文字列はそのまま書き込む）。"""
     text = data if isinstance(data, str) else dump_yaml(data)
     try:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import store
 from ids import IdReservations
 
 # 同時に振るスレッドの数
@@ -19,7 +20,7 @@ def test_reserve() -> None:
     """項目と削除した ID の最大の次から振る（正常系）。"""
     # 準備
     reservations = IdReservations()
-    items = [{"id": "D-1"}, {"id": "D-2"}]
+    items = [store.as_item({"id": "D-1"}), store.as_item({"id": "D-2"})]
     # 実行
     ids = reservations.reserve(WORKSPACE_A, "decisions", items, ["D-3"], count=2)
     # 検証
@@ -30,7 +31,7 @@ def test_reserve_when_reserved() -> None:
     """書き込まれていない予約の次から振る（正常系）。"""
     # 準備
     reservations = IdReservations()
-    items = [{"id": "D-1"}]
+    items = [store.as_item({"id": "D-1"})]
     # 実行
     first = reservations.reserve(WORKSPACE_A, "decisions", items, [])
     second = reservations.reserve(WORKSPACE_A, "decisions", items, [])
@@ -43,15 +44,13 @@ def test_reserve_when_concurrent() -> None:
     """並行して振っても重ならない（正常系）。"""
     # 準備
     reservations = IdReservations()
-    items = [{"id": "D-1"}]
+    items = [store.as_item({"id": "D-1"})]
     # 実行
+    def reserve(_: int) -> str:
+        return reservations.reserve(WORKSPACE_A, "decisions", items, [])[0]
+
     with ThreadPoolExecutor(max_workers=THREAD_COUNT) as pool:
-        results = list(
-            pool.map(
-                lambda _: reservations.reserve(WORKSPACE_A, "decisions", items, [])[0],
-                range(THREAD_COUNT),
-            )
-        )
+        results = list(pool.map(reserve, range(THREAD_COUNT)))
     # 検証
     assert sorted(results) == ["D-2", "D-3", "D-4", "D-5", "D-6", "D-7", "D-8", "D-9"]
 

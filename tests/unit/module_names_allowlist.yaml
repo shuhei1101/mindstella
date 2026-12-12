@@ -907,9 +907,6 @@ mismatches:
   - file: plugins/mindstella/skills/mindmap/scripts/change_detection.py
     name: logger
     kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/change_detection.py
-    name: workspace_id_of
-    kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/checker.py
     name: IMAGE_PATH
     kind: missing_in_doc
@@ -921,12 +918,6 @@ mismatches:
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/claude_input.py
     name: logger
-    kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/commands.py
-    name: DECIDED_STATUS
-    kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/commands.py
-    name: USER_CHOICE_KEY
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/commands.py
     name: logger
@@ -1122,9 +1113,6 @@ mismatches:
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/usage_watch.py
     name: logger
-    kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/workspaces.py
-    name: PLUGIN_MANIFEST
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/workspaces.py
     name: logger

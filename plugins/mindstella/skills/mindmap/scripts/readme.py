@@ -8,6 +8,7 @@ import uuid
 from pathlib import Path
 
 from errors import WriteFailedError
+from workspace_id import workspace_id_of
 
 # ワークスペースの直下に書き込むファイルの名前
 README_FILE = "README.md"
@@ -56,9 +57,6 @@ TEMP_SUFFIX = ".tmp"
 
 def render_readme(root: Path, *, plugin_dir: Path, preview_url: str | None) -> str:
     """1 行目が `README_MARK` で、プレビュー・コマンド・ドキュメントのセクションを持つ README の Markdown を作る。"""
-    # ワークスペースの管理が記録を書き込むときに読み込むため、関数の中で読み込む
-    from workspaces import workspace_id_of
-
     resolved = root.resolve()
     # コマンドに埋めるパスは、空白などを含んでもそのまま叩けるよう引用する
     folder = shlex.quote(str(resolved))

@@ -43,7 +43,7 @@ classes:
             passing: positional
             description: 種類
           - name: items
-            type: list[dict[str, Any]]
+            type: Sequence[Item]
             required: true
             passing: positional
             description: その種類の今の項目
@@ -97,7 +97,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/ids.py
     usecase: 記録の追加と更新
     scope: public
-    summary: プロセスに 1 つの `IdReservations` の `reserve` を呼ぶ（『コマンド』の `stage_add`・`run_next_id` が使う）
+    summary: プロセスに 1 つの `IdReservations` の `reserve` を呼ぶ（『項目の書き換えの組み立て』の `stage_add`・『コマンド』の `run_next_id` が使う）
     args:
       - name: root
         type: Path
@@ -110,7 +110,7 @@ functions:
         passing: positional
         description: 種類
       - name: items
-        type: list[dict[str, Any]]
+        type: Sequence[Item]
         required: true
         passing: positional
         description: その種類の今の項目

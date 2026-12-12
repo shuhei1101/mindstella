@@ -23,18 +23,25 @@ import yaml
 import claude_input
 import commands
 import notify
+import project_index
 import read_point
 import resume
 import state
 import threads
-import workspaces
 from errors import ApiError, ArgumentError, SchemaMismatchError
 from inject_session import process_started_at
 from kinds import SETTINGS_FILE, records_root
+from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
 from store import now_utc, workspace_lock
 
 logger = logging.getLogger("mindstella.sessions")
+
+# ユーザー配下のプラグインの MCP と重なるため、追加の MCP に使用できない名前
+RESERVED_MCP_NAMES = {"mindstella", "project-index"}
+
+# プラグインのフォルダが持つ定義のファイル
+PLUGIN_MANIFEST = Path(".claude-plugin") / "plugin.json"
 
 # SessionStart のフックの登録を待つ秒数
 READY_TIMEOUT_SEC = 30.0
@@ -271,7 +278,7 @@ def resume_id_for(current: SessionState | None, folder: Path) -> str | None:
 def check_launch_options(options: LaunchOptions) -> str | None:
     """追加の MCP とプラグインを読み込めるかを確認し、読み込めなければ理由を返却する。"""
     try:
-        workspaces.validate_options(options.mcp_config, options.plugin_dirs)
+        validate_options(options.mcp_config, options.plugin_dirs)
     except ApiError as error:
         return f"{error.stage}: {error.detail}"
     return None
@@ -398,16 +405,50 @@ def _write_trust_keys(target: Path, key: str) -> None:
         raise ApiError(502, "trust", f"{target} に書き込めません（{error}）") from error
 
 
+def validate_options(mcp_config: dict[str, Any] | None, plugin_dirs: list[str]) -> LaunchOptions:
+    """追加の MCP の構造と予約の名前、プラグインのフォルダの定義を確認する。"""
+    # 追加の MCP がある: mcpServers のオブジェクトで、予約の名前を持たない
+    if mcp_config is not None:
+        servers = mcp_config.get("mcpServers") if isinstance(mcp_config, dict) else None
+        if not isinstance(servers, dict):
+            raise ApiError(
+                422,
+                "mcp_config",
+                "mcp_config は mcpServers のオブジェクトを持つ JSON にしてください",
+            )
+        reserved = sorted(RESERVED_MCP_NAMES & set(servers))
+        if reserved:
+            raise ApiError(
+                422,
+                "mcp_config",
+                f"mcp_config に使えない MCP の名前があります: {', '.join(reserved)}",
+            )
+    if not isinstance(plugin_dirs, list) or not all(
+        isinstance(value, str) for value in plugin_dirs
+    ):
+        raise ApiError(422, "plugin_dirs", "plugin_dirs は文字列の並びにしてください")
+    # 各プラグインのフォルダ: 定義のファイルを JSON のオブジェクトとして読み込める
+    for value in plugin_dirs:
+        manifest = Path(value) / PLUGIN_MANIFEST
+        try:
+            loaded = json.loads(manifest.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise ApiError(422, "plugin_dirs", f"{manifest} を読めません: {error}") from error
+        if not isinstance(loaded, dict):
+            raise ApiError(422, "plugin_dirs", f"{manifest} が JSON のオブジェクトではありません")
+    return LaunchOptions(mcp_config=mcp_config, plugin_dirs=list(plugin_dirs))
+
+
 def create_session(
     workspace_id: str, claude_config_dir: str | None, ctx: Any
 ) -> tuple[int, dict[str, Any]]:
     """MindStella のセッションを tmux のペインで起動し、SessionStart の登録を待って返却する。"""
     _require_known(ctx, workspace_id)
     with ctx.locks.for_workspace(workspace_id):
-        row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
+        row = _find_workspace_row(ctx, workspace_id)
         if row is None:
             raise ApiError(404, "workspace", f"配信元の行がありません: {workspace_id}")
-        if workspaces.is_closed(row):
+        if project_index.is_closed(row):
             raise ApiError(
                 409, "closed", "ワークスペースはクローズ済みです。作成し直してから起動してください"
             )
@@ -427,7 +468,7 @@ def create_session(
                 session=current.session,
                 pane=f"{workspace_id}:0.0",
             )
-        folder = workspaces.workspace_folder(row)
+        folder = project_index.workspace_folder(row)
         session_id = new_session_id()
         pane = f"{workspace_id}:0.0"
         balancer = shutil.which("claude-balancer")
@@ -557,11 +598,8 @@ def screen_session_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
     entry = sessions[0] if sessions else None
     warnings: list[str] = []
     try:
-        row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
-    except ApiError as error:
-        # project-index へつながらない以外の失敗
-        if error.stage != "source":
-            raise
+        row = project_index.find_workspace_row(ctx.pi_port, workspace_id)
+    except ProjectIndexError:
         # project-index へつながらない: クローズしたかを判定できない
         row = None
         warnings.append(SOURCE_UNREACHABLE)
@@ -569,7 +607,7 @@ def screen_session_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
     # 配信元の行がある: 取り込み待ちの利用者の書き込みを数える（読み込めなければ 0）
     if row is not None:
         try:
-            waiting = threads.status_counts(workspaces.workspace_folder(row))[1]
+            waiting = threads.status_counts(project_index.workspace_folder(row))[1]
         except SchemaMismatchError:
             waiting = 0
     # MindStella のセッションがあり、追加の MCP とプラグインの記録が無い
@@ -582,7 +620,7 @@ def screen_session_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
         "warnings": warnings,
         "account": None if entry is None else entry["account"],
         "specified_account": listed["specified_account"],
-        "closed": row is not None and workspaces.is_closed(row),
+        "closed": row is not None and project_index.is_closed(row),
     }
 
 
@@ -725,10 +763,10 @@ def restart_session(
             raise ApiError(
                 404, "session", f"MindStella のセッションがありません: {session_id or workspace_id}"
             )
-        row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
+        row = _find_workspace_row(ctx, workspace_id)
         if row is None:
             raise ApiError(404, "workspace", f"配信元の行がありません: {workspace_id}")
-        if workspaces.is_closed(row):
+        if project_index.is_closed(row):
             raise ApiError(409, "closed", "ワークスペースはクローズ済みです")
         if current.status in ("stopping", "restarting"):
             raise ApiError(
@@ -746,7 +784,7 @@ def restart_session(
                 )
             switch = (state.read_specified_account(ctx.state_root, workspace_id), switched)
             state.set_specified_account(ctx.state_root, workspace_id, switched)
-        folder = workspaces.workspace_folder(row)
+        folder = project_index.workspace_folder(row)
         options = state.read_launch(ctx.state_root, workspace_id)
         warnings = [] if options is not None else [LAUNCH_RECORD_MISSING]
         target = current.session
@@ -1169,26 +1207,34 @@ def _session_workspace(ctx: Any, session_id: str) -> tuple[str, Path]:
     """MindStella のセッションを持つワークスペースの ID とフォルダを返却する。無ければ 404。"""
     workspace_id = _find_workspace_of(ctx.state_root, session_id)
     row = (
-        workspaces.find_workspace_row(ctx.pi_port, workspace_id)
+        _find_workspace_row(ctx, workspace_id)
         if workspace_id is not None
         else None
     )
     if workspace_id is None or row is None:
         raise ApiError(404, "session", f"MindStella のセッションがありません: {session_id}")
-    return workspace_id, workspaces.workspace_folder(row)
+    return workspace_id, project_index.workspace_folder(row)
 
 
 def describe_workspace(ctx: Any, workspace_id: str) -> tuple[str, str | None] | None:
     """通知に記載するワークスペースの名前（設定の summary、空ならフォルダの名前）と画面の URL を返却する。"""
-    row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
+    row = _find_workspace_row(ctx, workspace_id)
     # 配信元の行が無い: 通知しない
     if row is None:
         return None
-    folder = workspaces.workspace_folder(row)
+    folder = project_index.workspace_folder(row)
     loaded = yaml.safe_load((records_root(folder) / SETTINGS_FILE).read_text(encoding="utf-8"))
     summary = loaded.get("summary") if isinstance(loaded, dict) else None
     name = str(summary).strip() if summary else ""
     return (name or folder.name, ctx.previews.url_of(folder))
+
+
+def _find_workspace_row(ctx: Any, workspace_id: str) -> dict[str, Any] | None:
+    """配信元の行のうち、ワークスペースの ID の行を返却する。project-index へつながらなければ 502。"""
+    try:
+        return project_index.find_workspace_row(ctx.pi_port, workspace_id)
+    except ProjectIndexError as error:
+        raise ApiError(502, "source", error.detail) from error
 
 
 def _require_known(ctx: Any, workspace_id: str) -> None:
@@ -1435,10 +1481,10 @@ def _terminate(ctx: Any, workspace_id: str) -> None:
 
 def _commit_pending(ctx: Any, workspace_id: str, reason: str) -> None:
     """まとめていない変更か公開していないスレッドの書き込みがあれば、理由を説明に入れてまとめて公開する。"""
-    row = workspaces.find_workspace_row(ctx.pi_port, workspace_id)
+    row = _find_workspace_row(ctx, workspace_id)
     if row is None:
         return
-    folder = workspaces.workspace_folder(row)
+    folder = project_index.workspace_folder(row)
     pending = commands.run_pending(folder)
     changed = any(pending.get(key) for key in ("added", "changed", "removed"))
     # まとめる変更も公開するものも無い

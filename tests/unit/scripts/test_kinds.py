@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, get_args
+from typing import TypeAliasType, TypedDict, cast, get_args, get_type_hints
 
 import pytest
 import yaml
 
 import kinds
+import record_types
 
 # プラグインのスキル（schemas/・kinds.json を持つ）
 SKILL_DIR = Path(kinds.__file__).resolve().parent.parent
@@ -88,22 +89,41 @@ def test_workspace_path(name: str, expected: str) -> None:
     assert path == expected
 
 
-def _write_kinds_file(tmp_path: Path, data: dict[str, Any]) -> Path:
+class _StatusRow(TypedDict):
+    """種類の定義の JSON の状態 1 つ（テストが書き換えるキーだけ）。"""
+
+    roles: list[str]
+
+
+class _KindRow(TypedDict):
+    """種類の定義の JSON の種類 1 つ（テストが書き換えるキーだけ）。"""
+
+    kind: str
+    statuses: list[_StatusRow]
+
+
+class _KindsFile(TypedDict):
+    """種類の定義の JSON（テストが書き換えるキーだけ）。"""
+
+    kinds: list[_KindRow]
+
+
+def _write_kinds_file(tmp_path: Path, data: _KindsFile) -> Path:
     """種類の定義の JSON を一時ファイルに記載して、そのパスを返却する。"""
     path = tmp_path / "kinds.json"
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     return path
 
 
-def _read_kinds_file() -> dict[str, Any]:
+def _read_kinds_file() -> _KindsFile:
     """同梱の種類の定義の JSON を参照する。"""
-    return json.loads(kinds.KINDS_FILE.read_text(encoding="utf-8"))
+    return cast(_KindsFile, json.loads(kinds.KINDS_FILE.read_text(encoding="utf-8")))
 
 
 def test_load_kinds_when_kinds_file() -> None:
     """同梱の JSON を種類の並びどおりに読み込む（正常系）。"""
     # 実行
-    loaded = kinds._load_kinds(kinds.KINDS_FILE)
+    loaded = kinds.load_kinds(kinds.KINDS_FILE)
     # 検証
     assert list(loaded) == list(get_args(kinds.Kind.__value__))
     assert loaded["decisions"].prefix == "D"
@@ -121,7 +141,7 @@ def test_load_kinds_when_unknown_kind(tmp_path: Path) -> None:
     path = _write_kinds_file(tmp_path, data)
     # 実行・検証
     with pytest.raises(ValueError, match="種類の定義が型と一致しません"):
-        kinds._load_kinds(path)
+        kinds.load_kinds(path)
 
 
 def test_load_kinds_when_unknown_role(tmp_path: Path) -> None:
@@ -132,7 +152,7 @@ def test_load_kinds_when_unknown_role(tmp_path: Path) -> None:
     path = _write_kinds_file(tmp_path, data)
     # 実行・検証
     with pytest.raises(ValueError, match="種類の定義が型と一致しません"):
-        kinds._load_kinds(path)
+        kinds.load_kinds(path)
 
 
 @pytest.mark.parametrize("kind", list(get_args(kinds.Kind.__value__)))
@@ -175,7 +195,7 @@ def test_kinds_file_matches_kind_enums() -> None:
             "decisions", "settled", {"決定済み", "対象外", "取り下げ"}, id="decisions_settled"
         ),
         pytest.param("tasks", "open", {"未着手", "進行中"}, id="tasks_open"),
-        pytest.param("research", "settled", set(), id="research_settled"),
+        pytest.param("research", "settled", set[str](), id="research_settled"),
     ],
 )
 def test_statuses_with(kind: kinds.Kind, role: kinds.StatusRole, expected: set[str]) -> None:
@@ -215,3 +235,20 @@ def test_status_with_when_not_unique(kind: kinds.Kind, role: kinds.StatusRole) -
     # 実行・検証
     with pytest.raises(ValueError, match="を持つ状態が 1 つではありません"):
         kinds.status_with(kind, role)
+
+
+@pytest.mark.parametrize(
+    ("kind", "item_type"),
+    [
+        pytest.param("decisions", record_types.DecisionItem, id="decisions"),
+        pytest.param("tasks", record_types.TaskItem, id="tasks"),
+        pytest.param("docs", record_types.DocItem, id="docs"),
+    ],
+)
+def test_kinds_file_matches_record_types(kind: kinds.Kind, item_type: type) -> None:
+    """項目の型の状態の並びが種類の定義と同じ（正常系）。"""
+    # 準備
+    status = get_type_hints(item_type)["status"]
+    names = get_args(status.__value__) if isinstance(status, TypeAliasType) else get_args(status)
+    # 検証
+    assert list(names) == [spec.name for spec in kinds.KINDS[kind].statuses]

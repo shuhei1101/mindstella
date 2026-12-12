@@ -36,7 +36,7 @@ import external_docs
 import notify
 import state
 from builder import PREVIEW_DIR, add_file_paths, read_records
-from change_detection import ChangeDetector, detector_of, workspace_id_of
+from change_detection import ChangeDetector, detector_of
 from claude_input import InputTargets, Session
 from comments import (
     ReviewComment,
@@ -87,14 +87,18 @@ from files_serve import (
     resolve_file,
 )
 from kinds import KINDS, SETTINGS_FILE, body_root, records_root
-from locations import location_to_dict
+from locations import ExternalBodyFn, location_to_dict
 from ports import PROJECT_INDEX_DEFAULT_PORT
 from settings_update import update_display
 from store import (
     CHANGES_FILE,
     EDITS_FILE,
+    as_item,
+    as_settings,
     build_mismatch_error,
     check_settings,
+    is_dict,
+    is_list,
     load_workspace,
     read_kind_items,
     require_workspace,
@@ -119,6 +123,8 @@ from threads import (
     set_thread_status,
     threads_for_preview,
 )
+from record_types import Item, Settings, TranscriptionSettings
+from workspace_id import workspace_id_of
 
 logger = logging.getLogger(__name__)
 
@@ -292,7 +298,7 @@ class RecordsCache:
         # 要求ごとのスレッドから触るため、触る間だけ取る鍵
         self._guard = threading.Lock()
 
-    def get_or_build(self, build: Callable[[], tuple[dict[str, Any], bool]]) -> _CachedRecords:
+    def get_or_build(self, build: Callable[[], tuple[dict[str, object], bool]]) -> _CachedRecords:
         """保持した応答があれば返却し、無ければ `build` で記録を読み込んで作り、保持してよければ保持して返却する。"""
         with self._guard:
             cached = self._cached
@@ -323,25 +329,25 @@ class RecordsCache:
 class SettingsHolder:
     """1 つの配信が持つ、最後に検査に通った `config.yaml` の中身と、再読み込みの回数。"""
 
-    def __init__(self, settings: dict[str, Any]) -> None:
+    def __init__(self, settings: Settings) -> None:
         """初めの設定を受け取り、回数を 0 にする。"""
-        self._settings = settings
+        self._settings: Settings = settings
         # 再読み込みで差し替えた回数。書き換えのマーカーに混ぜ、ファイルが変わらない再読み込みでも通知する
         self._revision = 0
         # 要求ごとのスレッドから触るため、触る間だけ取る鍵
         self._guard = threading.Lock()
 
-    def current(self) -> dict[str, Any]:
+    def current(self) -> Settings:
         """最後に検査に通った設定を返却する。"""
         with self._guard:
             return self._settings
 
-    def accept(self, settings: dict[str, Any]) -> None:
+    def accept(self, settings: Settings) -> None:
         """記録の取得が検査に通した設定に差し替える（回数は進めない）。"""
         with self._guard:
             self._settings = settings
 
-    def reload(self, settings: dict[str, Any]) -> None:
+    def reload(self, settings: Settings) -> None:
         """再読み込みで設定を差し替え、回数を 1 進める。"""
         with self._guard:
             self._settings = settings
@@ -378,11 +384,11 @@ class SessionAccess:
     """画面からの MindStella のセッションの操作。配信は『セッションの管理』を import せず、この 3 つだけを呼ぶ。"""
 
     # ワークスペースの ID から、画面の MindStella のセッションの状態の応答を返却する
-    status: Callable[[str], dict[str, Any]]
+    status: Callable[[str], dict[str, object]]
     # ワークスペースの ID・切り替え先のアカウント・会話を引き継ぐかから、契機 api で再起動を依頼してステータスコードと応答を返却する（ApiError を送信する）
-    restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, Any]]]
+    restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, object]]]
     # ワークスペースの ID から、開き直して `{id, reopened, closed}` を返却する（ApiError を送信する）
-    reopen: Callable[[str], dict[str, Any]]
+    reopen: Callable[[str], dict[str, object]]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -606,7 +612,7 @@ class PreviewRegistry:
             context = self._servers.get(root.resolve())
         return None if context is None else self._url(context.workspace_id)
 
-    def listing(self) -> list[dict[str, Any]]:
+    def listing(self) -> list[dict[str, object]]:
         """配っているワークスペースと画面の URL を、ワークスペースの絶対パスの昇順で返却する。"""
         with self._guard:
             servers = sorted(self._servers.items())
@@ -626,7 +632,7 @@ class PreviewRegistry:
         targets: dict[tuple[str, str], list[Path]] = {}
         for root in roots:
             for item in read_kind_items(root, "docs"):
-                ref = ExternalRef.of(item)
+                ref = ExternalRef.of(as_item(item, "docs"))
                 if ref is None:
                     continue
                 listed = targets.setdefault((ref.source, ref.ref), [])
@@ -1499,10 +1505,13 @@ def spa_response(spa_dir: Path, sub_path: str) -> Response:
     return Response(status=HTTPStatus.OK, content_type=content_type, body=target.read_bytes())
 
 
-def _external_body_of(context: ServeContext) -> Callable[[dict[str, Any]], str | None]:
+def _external_body_of(context: ServeContext) -> ExternalBodyFn:
     """コメントの箇所の確認に指定する、外部の資料の行から配信元の本文を返却する関数を作る。"""
 
-    def _body(item: dict[str, Any]) -> str | None:
+    def _body(item: Item) -> str | None:
+        # 外部の資料の行だけが external を持つ
+        if "external" not in item:
+            return None
         ref = ExternalRef.of(item)
         if ref is None:
             return None
@@ -1515,7 +1524,7 @@ def _external_body_of(context: ServeContext) -> Callable[[dict[str, Any]], str |
 
 def records_response(
     context: ServeContext,
-    read: Callable[..., dict[str, Any]] = read_records,
+    read: Callable[..., dict[str, object]] = read_records,
     *,
     if_none_match: str | None = None,
     accept_encoding: str | None = None,
@@ -1527,11 +1536,12 @@ def records_response(
         data = read(context.root, last_settings=context.settings.current())
         # config.yaml が検査に通った: 最後に通った設定として記録する
         if data.get("settings_problem") is None:
-            context.settings.accept(data["settings"])
+            context.settings.accept(as_settings(data["settings"]))
         add_file_paths(data, context.given_root or context.root)
         # 外部の資料: 保持した結果か取得した結果を追加し、つながらなかった資料を含む応答は保持させない
+        docs = data.get(KINDS["docs"].file.removesuffix(".yaml"))
         data["external_docs"], cacheable = resolve_external_docs(
-            data.get(KINDS["docs"].file.removesuffix(".yaml")) or [],
+            [as_item(doc, "docs") for doc in docs if is_dict(doc)] if is_list(docs) else [],
             port=context.project_index_port,
             cwd=context.root,
             cache=context.external_cache,
@@ -1925,12 +1935,15 @@ def edits_save_response(context: ServeContext, *, origin: str | None) -> Respons
     )
 
 
-def patch_thread_status(root: Path, thread_id: str, data: dict[str, Any]) -> dict[str, Any]:
+def patch_thread_status(root: Path, thread_id: str, data: dict[str, object]) -> dict[str, object]:
     """画面からのクローズ・オープンへの戻しを、作成者を利用者にして書き込む。"""
     require_workspace(root)
     status = data.get("status")
+    reason = data.get("reason")
+    if reason is not None and not isinstance(reason, str):
+        raise ArgumentError("reason", "文字列を渡してください")
     changed = set_thread_status(
-        root, thread_id, status=cast("str", status), reason=data.get("reason"), author="user"
+        root, thread_id, status=cast("str", status), reason=reason, author="user"
     )
     return {"id": thread_id, "status": status, "changed": changed}
 
@@ -1941,9 +1954,9 @@ def write_response(
     content_type: str | None,
     origin: str | None,
     body: bytes,
-    handle: Callable[[Path, dict[str, Any]], Any],
+    handle: Callable[[Path, dict[str, object]], dict[str, object] | tuple[dict[str, object], int] | None],
     status: int,
-    after: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    after: Callable[[dict[str, object]], dict[str, object]] | None = None,
 ) -> Response:
     """本文の構造と送信元を確認し、書き換えの鍵を取って引き渡した処理を呼び、結果の応答を返却する。after があれば、鍵を除外した後に結果を引き渡して呼び、返った値を応答の本文にする。"""
     media_type = (content_type or "").split(";")[0].strip().lower()
@@ -2210,7 +2223,7 @@ def transcribe_response(
     )
 
 
-def _transcription_settings(root: Path) -> dict[str, Any] | Response:
+def _transcription_settings(root: Path) -> TranscriptionSettings | Response:
     """config.yaml を検査して transcription を返却する。読み込めない・スキーマに合わなければ 422 の応答を返却する。"""
     try:
         settings, problems = check_settings(root)
@@ -2218,8 +2231,7 @@ def _transcription_settings(root: Path) -> dict[str, Any] | Response:
         return problem_response(HTTPStatus.UNPROCESSABLE_ENTITY, str(error))
     if problems:
         return error_response(build_mismatch_error(problems))
-    transcription = settings.get("transcription")
-    return transcription if isinstance(transcription, dict) else {}
+    return settings.get("transcription") or {}
 
 
 def _unavailable_response(reason: UnavailableReason) -> Response:

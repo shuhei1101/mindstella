@@ -2,14 +2,27 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal
-
-if TYPE_CHECKING:
-    from edits import BlockedEdit
-
+from dataclasses import dataclass, field
+from typing import Literal
 
 # 外部の資料で見つからないもの → メッセージの呼び名
 _EXTERNAL_MISSING_LABELS = {"source": "配信元", "ref": "ブランチ", "doc": "文書"}
+
+
+# 保存で書き込めない編集の理由
+type _BlockedReason = Literal["changed", "missing", "referenced", "invalid"]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BlockedEdit:
+    """保存の 409 の `blocked[]` の 1 件。"""
+
+    id: str
+    reason: _BlockedReason
+    # 利用者に出す日本語の理由
+    detail: str
+    # `referenced` のとき、削除する項目を指している項目の ID
+    refs: list[str] = field(default_factory=list)
 
 
 class MindmapError(Exception):

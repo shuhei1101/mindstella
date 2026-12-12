@@ -119,7 +119,7 @@ functions:
         passing: positional
         description: 種類
       - name: item
-        type: dict[str, Any] | None
+        type: Item | None
         required: true
         passing: positional
         description: 項目。無い ID を指すときは `None`

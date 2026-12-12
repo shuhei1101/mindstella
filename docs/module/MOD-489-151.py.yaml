@@ -93,7 +93,7 @@ functions:
     summary: 項目のタグ（`{name, main?}`）かスレッドのタグ（文字列）から名前を取る
     args:
       - name: entry
-        type: Any
+        type: object
         required: true
         passing: positional
         description: '`tags` の 1 件'
@@ -116,12 +116,12 @@ functions:
     summary: 項目の `tags` のうち、`main` が `true` でない辞書から `main` を除いた新しい並びを返す
     args:
       - name: tags
-        type: Any
+        type: object
         required: true
         passing: positional
         description: 書き込む項目の `tags`
     returns:
-      type: Any
+      type: object
       description: 並びなら、`main` が `true` でない辞書から `main` を除いた新しい並び（並び・名前・ほかのキーは変えない）。並びでない値と、辞書でない要素はそのまま（構造の誤りはスキーマの検証が拾う）
     unit_tests:
       - name: test_compact_tags
@@ -139,7 +139,7 @@ functions:
     summary: '`tags` のうち、前の要素と `normalize_tag` でそろえた名前が同じ要素の位置を返す'
     args:
       - name: tags
-        type: Sequence[Any]
+        type: Sequence[object]
         required: true
         passing: positional
         description: 項目の `tags`

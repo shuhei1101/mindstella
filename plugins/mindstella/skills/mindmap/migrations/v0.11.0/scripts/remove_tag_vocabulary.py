@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 import yaml
-from store import RECORD_DIR, dump_yaml, remove_files, write_temp
+from store import RECORD_DIR, dump_yaml, is_dict, remove_files, write_temp
 
 # 設定のファイルの、ワークスペースからの相対パス
 CONFIG_PATH = f"{RECORD_DIR}/config.yaml"
@@ -23,7 +23,7 @@ def migrate(root: Path) -> list[str]:
         return []
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     # 一番上が辞書でない
-    if not isinstance(config, dict):
+    if not is_dict(config):
         raise ValueError(f"{CONFIG_PATH} の形が崩れています")
     # tags が無い: 何も書き込まない
     if _VOCABULARY_KEY not in config:

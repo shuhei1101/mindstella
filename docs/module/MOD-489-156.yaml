@@ -67,6 +67,8 @@ diagrams:
         ワークスペースの管理 --> 常駐サーバーの状態 : ID の一覧・起動の指定
         ワークスペースの管理 --> セッションの管理 : 有無・クローズ待ち
         セッションの管理 --> 常駐サーバーの状態 : session.json
+        セッションの管理 --> ツールの処理 : run_preview_url・run_pending・run_commit
+        セッションの管理 --> project-indexの呼び出し : 配信元の行
         セッションの管理 --> Claude Codeへの入力 : 最初の入力・/exit を貼る
         Claude Codeへの入力 --> 常駐サーバーの状態 : MindStella のセッションの宛先
       ```
@@ -74,4 +76,25 @@ notes:
   モジュールの読み込み: サーバーはパッケージとして入れず、『常駐サーバーの起動の確認』（`ensure_server.py`）が `{仮想環境の Python} {プラグインのフォルダ}/skills/mindmap/scripts/server.py` を起動する。起動したファイルのフォルダが `sys.path` の先頭に入るので、各モジュールは `import store` のように同じフォルダの名前で読む。単体テストは `tests/unit/scripts/conftest.py` で `plugins/mindstella/skills/mindmap/scripts` を `sys.path` に追加して同じ名前で読む
   標準出力: サーバーのどのモジュールも `print` を使わず、記録は `logging` で標準エラーへ書く（『常駐サーバーの起動の確認』が標準出力と標準エラーを `~/.mindmap/server.log` へつなぐ）
   ツールを動かすスレッド: 'MCP の SDK は同期の関数のツールを作業スレッドで呼ぶ。複数のセッションのツールの呼び出しが並ぶため、書き換えは今までどおりプロセスの中の 1 本の鍵とワークスペースのロックで順にする'
+  依存の向き: |-
+    `plugins/mindstella/skills/mindmap/scripts/` のモジュールを次の層に分ける。上の層は下の層を import し、下の層は上の層を import しない（関数の中の import と `TYPE_CHECKING` の中の import も含む）。同じ層のモジュールは、層の列が「互いに import しない」の層だけ互いに import しない。新規のモジュールはどれかの層に追加する
+
+    <!-- table: {"kind": "data"} -->
+
+    | 層 | モジュール | 同じ層どうし |
+    | --- | --- | --- |
+    | 1 | `server`・`launch` | 互いに import しない |
+    | 2 | `api`・`startup`・`usage_watch` | import してよい |
+    | 3 | `workspaces` | - |
+    | 4 | `sessions` | - |
+    | 5 | `commands` | - |
+    | 6 | `backup`・`builder`・`change_detection`・`checker`・`claude_input`・`comments`・`edits`・`external_docs`・`favorites`・`glossary_tables`・`graph`・`history`・`home_settings`・`ids`・`locations`・`migration_ops`・`migrator`・`presets`・`project_index`・`read_point`・`reset_unread`・`resume`・`rules`・`serve`・`settings_update`・`staging`・`state`・`threads`・`transcriber_registry`・`versions`・`voice_paste` | import してよい |
+    | 7 | `store` | - |
+    | 8 | `kinds`・`errors`・`record_types`・`tag_text`・`local_rule`・`readme`・`workspace_id` | import してよい |
+    | 9 | `register`・`ensure_server`・`session_hook`・`text_serve`・`notify`・`mdmark_ref`・`transcriber`・`html_body` | 互いに import しない |
+    | 10 | `check_env`・`inject_session`・`files_serve` | 互いに import しない |
+    | 11 | `ports` | - |
+
+    <!-- /table -->
+  依存の向きの検査: '`pyproject.toml` の `[tool.importlinter]` に「依存の向き」の層を layers の契約で記載し、[lint_imports.py](id:MOD-859-3) が `scripts/` の各モジュールを一時フォルダのパッケージとして見せて import-linter で検査する。契約の `root_packages` と `scripts/*.py` の食い違いも検査し、どちらかが合わなければ 0 以外で終了する（テスト手順の TL-7 の lint）'
 visibility: internal

@@ -9,8 +9,8 @@ import { defineFakeMdmarkElements } from "@/testing/mdmark-elements";
 if (typeof window !== "undefined") defineFakeMdmarkElements();
 
 const mdmark = {
-  mount: (root: HTMLElement, { markdown }: { markdown: string }) => {
-    root.innerHTML = markdown;
+  mount: ({ el, markdown }: { el: HTMLElement; markdown: string }) => {
+    el.innerHTML = markdown;
     return { destroy: () => undefined };
   },
 };

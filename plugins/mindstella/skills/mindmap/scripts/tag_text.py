@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from difflib import SequenceMatcher
 
 # どの項目も使用していないタグ 1 つに添える近いタグの数の上限
@@ -53,7 +53,7 @@ def compact_tags(tags: object) -> object:
     return compacted
 
 
-def duplicate_tag_indexes(tags: list[object]) -> list[int]:
+def duplicate_tag_indexes(tags: Sequence[object]) -> list[int]:
     """前の要素と正規化した名前が同じ要素の位置を返却する。名前の無い要素は飛ばす。"""
     seen: set[str] = set()
     indexes: list[int] = []

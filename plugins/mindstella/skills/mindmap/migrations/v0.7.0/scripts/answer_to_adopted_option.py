@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 import yaml
-from store import RECORD_DIR, dump_yaml, remove_files, write_temp
+from store import RECORD_DIR, dump_yaml, is_dict, is_list, remove_files, write_temp
 
 # 検討事項のファイルの、ワークスペースからの相対パス
 DECISIONS_PATH = f"{RECORD_DIR}/decisions.yaml"
@@ -24,14 +24,15 @@ def migrate(root: Path) -> list[str]:
         return []
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     # 一番上が辞書でない・items が配列でない: 構造の崩れは点検の schema が取得するので何も書き込まない
-    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+    items = data.get("items") if is_dict(data) else None
+    if not is_list(items):
         return []
     changed = False
-    for item in data["items"]:
+    for item in items:
         # 辞書でない要素と、案を作る対象でない検討事項は変えない
         if not _needs_option(item):
             continue
-        option: dict[str, Any] = {"key": _ADOPTED_KEY, "content": item["answer"]}
+        option: dict[str, object] = {"key": _ADOPTED_KEY, "content": item["answer"]}
         # 理由を持つ検討事項は、案にも理由を入れる
         if isinstance(item.get("reason"), str) and item["reason"] != "":
             option["reason"] = item["reason"]
@@ -51,10 +52,10 @@ def migrate(root: Path) -> list[str]:
     return [DECISIONS_PATH]
 
 
-def _needs_option(item: Any) -> bool:
+def _needs_option(item: object) -> TypeGuard[dict[str, object]]:
     """決定済みで回答を持ち、案を持たない検討事項か。"""
     return (
-        isinstance(item, dict)
+        is_dict(item)
         and item.get("status") == "決定済み"
         and isinstance(item.get("answer"), str)
         and item["answer"] != ""

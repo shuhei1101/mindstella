@@ -6,6 +6,8 @@ from typing import Any
 
 import pytest
 
+import payload_helpers
+import store
 from glossary_tables import (
     GlossaryRow,
     GlossarySources,
@@ -48,7 +50,7 @@ def _row(name: str, meaning: str) -> GlossaryRow:
 
 def _term(item: dict[str, Any], version: str = "v1") -> TermRecord:
     """用語とバージョンを作る。"""
-    return TermRecord(item=item, version=version)
+    return TermRecord(item=store.as_item(item, "terms"), version=version)
 
 
 def _no_ids(count: int) -> list[str]:
@@ -166,7 +168,7 @@ def test_collect_glossary_tables() -> None:
         "../docs/A-6.mark.md": "マーカーの無い本文\n",
     }
     # 実行
-    sources = collect_glossary_tables(docs, bodies)
+    sources = collect_glossary_tables([store.as_item(doc, "docs") for doc in docs], bodies)
     # 検証
     assert {doc_id: [row.name for table in tables for row in table.rows] for doc_id, tables in sources.tables.items()} == {
         "A-1": ["眠気", "割り込み"],
@@ -221,7 +223,7 @@ def test_plan_glossary_when_changed() -> None:
     assert operations[0]["id"] == "G-1"
     assert operations[0]["expected_version"] == "v1"
     assert operations[0]["set"] == {"meaning": "強く眠くする", "avoid": ["まどろみ"], "tags": ["手で付けた", "スキル"]}
-    assert sorted(operations[0]["unset"]) == ["reason", "withdrawn"]
+    assert sorted(map(str, payload_helpers.entries(operations[0]["unset"]))) == ["reason", "withdrawn"]
 
 
 def test_plan_glossary_when_same() -> None:

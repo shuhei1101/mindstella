@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-import commands
 import history
+import staging
 import store
 
 
@@ -15,7 +15,7 @@ def ai_update(
 ) -> None:
     """1 項目のキーを置き換え、変更履歴と通し番号をつけて記録へ書き込む（編集した人は ai）。"""
     workspace = store.load_workspace(root)
-    staged = commands.Staged(
+    staged = staging.Staged(
         workspace=workspace,
         items=workspace.items,
         touched=frozenset(),
@@ -23,7 +23,7 @@ def ai_update(
         history=history.load_item_history(root),
         changes=history.load_changes(root),
     )
-    updated, _ = commands.stage_update(staged, item_id, values, now)
+    updated, _ = staging.stage_update(staged, item_id, values, now)
     store.save_batch(
         workspace,
         store.BatchChange(

@@ -17,6 +17,7 @@ import serve
 import startup
 import state
 import workspaces
+from workspace_id import workspace_id_of
 from fixture_types import MakeItem, MakeWorkspace
 from project_index import ProjectIndexError
 
@@ -429,8 +430,8 @@ def test_serve_registered(
         settings={**valid_settings, "display": {"visible_kinds": ["rainbow"]}}, name="broken"
     )
     readme.write_readme(first, preview_url="http://127.0.0.1:47800/w/mindstella-x-1/")
-    first_id = workspaces.workspace_id_of(first)
-    broken_id = workspaces.workspace_id_of(broken)
+    first_id = workspace_id_of(first)
+    broken_id = workspace_id_of(broken)
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [first_id, WORKSPACE_B, broken_id])
 

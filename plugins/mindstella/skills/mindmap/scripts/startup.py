@@ -15,9 +15,9 @@ import rules
 import sessions
 import state
 from errors import MindmapError, WriteFailedError
-from project_index import ProjectIndexError
+from project_index import ProjectIndexError, find_source_row, workspace_folder
 from readme import write_readme
-from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR, workspace_folder
+from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR
 
 logger = logging.getLogger("mindstella.startup")
 
@@ -129,7 +129,7 @@ def check_agent_flows_source(ctx: Any) -> bool:
     current = str(PLUGIN_DIR / AGENT_FLOWS_CONFIG)
     try:
         settings = project_index.get_settings(ctx.pi_port)
-        row = _find_row(settings, AGENT_FLOWS_SOURCE)
+        row = find_source_row(settings, AGENT_FLOWS_SOURCE)
         # 行が無い: 追加するのは『ワークスペースの作成』なので何もしない
         if row is None:
             return False
@@ -179,7 +179,7 @@ def serve_registered(ctx: Any) -> int | None:
         return None
     started_count = 0
     for workspace_id in ids:
-        row = _find_row(settings, workspace_id)
+        row = find_source_row(settings, workspace_id)
         # 配信元の行が無い ID は飛ばす
         if row is None:
             continue
@@ -216,14 +216,6 @@ def start_serve_registered(ctx: Any) -> threading.Thread | None:
     )
     thread.start()
     return thread
-
-
-def _find_row(settings: dict[str, Any], source_id: str) -> dict[str, Any] | None:
-    """応答の行のうち、ID の行を返却する。"""
-    for row in settings.get("sources") or []:
-        if isinstance(row, dict) and row.get("id") == source_id:
-            return row
-    return None
 
 
 def _row_config(row: dict[str, Any]) -> str | None:

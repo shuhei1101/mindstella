@@ -310,7 +310,7 @@ functions:
         passing: keyword
         description: プラグインのバージョン
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{name, version, port, pid, started_at, plugin_root, previews}`（インターフェース定義『常駐サーバーの状態』のレスポンス）'
     process: 1. `name` に `SERVER_NAME`、`pid` に `os.getpid()`、`plugin_root` に文字列にしたパス、`previews` に `previews.listing()` を入れて返す
     unit_tests:
@@ -340,7 +340,7 @@ functions:
         passing: keyword
         description: HTTP のサーバーの `should_exit` を真にする関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{stopping: true, previews}`（`previews` は `previews.listing()`）'
     process: |-
       1. `previews.listing()` を控える
@@ -373,7 +373,7 @@ functions:
         passing: keyword
         description: プロセスの中の書き換えの鍵（配信の送信の受け付けと同じもの）
       - name: status
-        type: Callable[[], dict[str, Any]]
+        type: Callable[[], dict[str, object]]
         required: true
         passing: keyword
         description: 常駐サーバーの状態を作る関数（`server_status` と `GET /_admin/status` が使う）
@@ -392,8 +392,8 @@ functions:
       description: 名前が `SERVER_NAME` で、ツールを `TOOL_NAMES` の順に持つサーバー
     process: |-
       1. `MCPServer(SERVER_NAME)` を作る
-      2. ツールごとに、インターフェース定義のリクエストと同じ名前・型の引数と、全てのツールに共通の `session: dict[str, Any] | None = None` を持つ関数を `@server.tool(name=...)` で登録する（ツールの説明はインターフェース定義の冒頭リード）。`MCPServer` の `instructions` に `INSTRUCTIONS` を渡す
-         - `MINDSTELLA_SESSION_TOOLS` のツールは、ツールの処理を呼ぶ前に MindStella のセッションかを確かめ（`require_mindstella_session`）、違えば `error_result` を返す。`commit` の関数は引数 `hand_back: bool = False` を受け、`run_commit` に `hand_back` を指定する（`OpenTasksRemainError`・`SchemaMismatchError` は `error_result` を返却し、通知しない）。`hand_back` が真で `commit` が成功したら（まとめる書き換えが無く `id` が None のときも）、鍵を放した後に作業の完了を通知する（『作業の完了の通知』の `notify_work_done`。ワークスペースの ID は `workspaces.workspace_id_of`、名前と画面の URL は `workspaces.find_workspace_row` のフォルダの `config.yaml` の `summary`（空ならフォルダの名前）と `previews.url_of` をスレッドの中で参照する）。`hand_back` が偽の `commit` と、ほかのツールは通知しない
+      2. ツールごとに、インターフェース定義のリクエストと同じ名前・型の引数と、全てのツールに共通の `session: dict[str, object] | None = None` を持つ関数を `@server.tool(name=...)` で登録する（ツールの説明はインターフェース定義の冒頭リード）。`MCPServer` の `instructions` に `INSTRUCTIONS` を渡す
+         - `MINDSTELLA_SESSION_TOOLS` のツールは、ツールの処理を呼ぶ前に MindStella のセッションかを確かめ（`require_mindstella_session`）、違えば `error_result` を返す。`commit` の関数は引数 `hand_back: bool = False` を受け、`run_commit` に `hand_back` を指定する（`OpenTasksRemainError`・`SchemaMismatchError` は `error_result` を返却し、通知しない）。`hand_back` が真で `commit` が成功したら（まとめる書き換えが無く `id` が None のときも）、鍵を放した後に作業の完了を通知する（『作業の完了の通知』の `notify_work_done`。ワークスペースの ID は `workspace_id.workspace_id_of`、名前と画面の URL は `project_index.find_workspace_row` のフォルダの `config.yaml` の `summary`（空ならフォルダの名前）と `previews.url_of` をスレッドの中で参照する）。`hand_back` が偽の `commit` と、ほかのツールは通知しない
          - `workspace` を受ける関数は、`session` を読み（`parse_session`）、`workspace` を絶対パスにし（`resolve_workspace`）、セッションがあればそのワークスペースの宛先を書き換えてから（`previews.remember_session`）、ツールの処理を呼ぶ。`resolve_workspace` が `ArgumentError` を送出した場合、ツールの処理を呼ばずにエラーの結果を返す（`error_result`）。`out` も同じセッションで絶対パスにする（`argument="out"`）
          - `server_status` は `call_tool(status)`、`server_stop` は `call_tool(lambda: run_server_stop(previews, request_stop=request_stop))` にする（`session` は受けても使わない）
          - 各関数は `workspace` を絶対パスにし（`resolve_workspace`）、ツールの処理を呼んで結果にする（`call_tool`、`run_{ツール}`）
@@ -539,7 +539,7 @@ functions:
     description: 例外を送出して SDK に任せると本文の頭に `Error executing tool` が付くため、ここで全ての例外を `CallToolResult` にする（インターフェース定義『MCP サーバーの起動』の結果の組み立て）。
     args:
       - name: handler
-        type: Callable[[], dict[str, Any]]
+        type: Callable[[], dict[str, object]]
         required: true
         passing: positional
         description: 引数を渡し終えたツールの処理
@@ -567,7 +567,7 @@ functions:
         passing: keyword
         description: 鍵を取る前にワークスペースを確かめる関数（`workspace_lock` の `require`）
       - name: render
-        type: Callable[[dict[str, Any]], str] | None
+        type: Callable[[dict[str, object]], str] | None
         required: false
         default: None
         passing: keyword
@@ -628,7 +628,7 @@ functions:
     summary: 辞書を、構造化の結果と同じ JSON の本文を持つ `CallToolResult` にする
     args:
       - name: payload
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: ツールの処理が返した辞書

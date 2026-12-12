@@ -302,6 +302,7 @@ scenarios:
     expected:
       - 画面が mdmark を、jsDelivr の `gh/shuhei1101/mdmark@develop` の URL から参照する
       - 開いた画面に D-1 がある
+      - どの画面にも、読めなかったライブラリの知らせが出ない
     test: test_normal_when_mdmark_version_unset
   - name: 正常シナリオ（入力中に記録を書き換える）
     setup:

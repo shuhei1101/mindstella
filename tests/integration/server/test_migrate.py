@@ -1648,7 +1648,7 @@ def test_normal_when_choice_notes_moved_to_threads(
     }
 
 
-def _renamed_key(item: dict[str, Any], old: str, new: str) -> dict[str, Any]:
+def _renamed_key(item: dict[str, object], old: str, new: str) -> dict[str, object]:
     """キー old を同じ位置で new にした項目を返却する。"""
     return {(old if key == new else key): value for key, value in item.items()}
 

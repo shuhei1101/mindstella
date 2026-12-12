@@ -29,6 +29,7 @@ from errors import ApiError, WriteFailedError
 from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
 from workspace_fixtures import RECORD_DIR
 from home_settings import HomeSettings
+from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
 from workspaces import WorkspaceLocks
 
@@ -37,6 +38,9 @@ WORKSPACE_ID = "mindstella-家計簿-3f2a9c"
 
 # fixture ctx が差し替える前の、まとめていない変更を読む本物の関数
 REAL_RUN_PENDING = commands.run_pending
+
+# 追加の MCP の定義
+MCP_CONFIG = {"mcpServers": {"aituber": {"command": "aituber-mcp"}}}
 
 # テストの MindStella のセッションの ID
 SESSION_ID = "S-0123456789ab"
@@ -390,6 +394,48 @@ def test_is_alive(
     ctx.tmux.pane_blank = pane_blank
     assert sessions.is_alive(ctx.state_root, WORKSPACE_ID, ctx.tmux, ctx.proc) is expected
     assert _session(ctx).status == final_status
+
+
+def test_validate_options(tmp_path: Path) -> None:
+    """構造が合えば LaunchOptions を返却する（正常系）。"""
+    # 準備
+    plugin = tmp_path / "plugin"
+    (plugin / ".claude-plugin").mkdir(parents=True)
+    (plugin / ".claude-plugin" / "plugin.json").write_text('{"name": "aituber"}', encoding="utf-8")
+    # 実行
+    options = sessions.validate_options(MCP_CONFIG, [str(plugin)])
+    # 検証
+    assert options == LaunchOptions(mcp_config=MCP_CONFIG, plugin_dirs=[str(plugin)])
+
+
+@pytest.mark.parametrize(
+    ("mcp_config", "plugin_json", "stage"),
+    [
+        pytest.param(
+            {"mcpServers": {"mindstella": {"command": "x"}}},
+            '{"name": "p"}',
+            "mcp_config",
+            id="reserved",
+        ),
+        pytest.param({"servers": {}}, '{"name": "p"}', "mcp_config", id="no-mcp-servers"),
+        pytest.param(None, None, "plugin_dirs", id="no-plugin-json"),
+        pytest.param(None, "{broken", "plugin_dirs", id="broken-plugin-json"),
+    ],
+)
+def test_validate_options_error(
+    mcp_config: dict[str, Any] | None, plugin_json: str | None, stage: str, tmp_path: Path
+) -> None:
+    """読み込めない指定は ApiError 422（異常系）。"""
+    # 準備
+    plugin = tmp_path / "plugin"
+    (plugin / ".claude-plugin").mkdir(parents=True)
+    if plugin_json is not None:
+        (plugin / ".claude-plugin" / "plugin.json").write_text(plugin_json, encoding="utf-8")
+    # 実行・検証
+    with pytest.raises(ApiError) as caught:
+        sessions.validate_options(mcp_config, [str(plugin)])
+    assert caught.value.status == 422
+    assert caught.value.stage == stage
 
 
 def test_create_session(ctx: SimpleNamespace, clock: FakeClock) -> None:
@@ -1034,7 +1080,7 @@ def test_resume_status(ctx: SimpleNamespace, folder: Path, monkeypatch: pytest.M
     # 準備
     _write_session(ctx)
     monkeypatch.setattr(
-        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
     )
     called: list[tuple[Path, str]] = []
     status = {"trigger": "resume", "until_seq": 7}
@@ -1057,7 +1103,7 @@ def test_resume_status_when_unknown(ctx: SimpleNamespace, monkeypatch: pytest.Mo
     # 準備
     _write_session(ctx)
     monkeypatch.setattr(
-        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
     )
     called: list[str] = []
     monkeypatch.setattr(
@@ -1084,7 +1130,7 @@ def test_advance_read_point(
     # 準備
     _write_session(ctx)
     monkeypatch.setattr(
-        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
     )
     _write_changes(folder, 5)
     read_point.save_read_seq(folder, 3, state_root=ctx.state_root)
@@ -1108,7 +1154,7 @@ def test_advance_read_point_when_invalid(
     # 準備
     _write_session(ctx)
     monkeypatch.setattr(
-        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
     )
     _write_changes(folder, 5)
     read_point.save_read_seq(folder, 3, state_root=ctx.state_root)
@@ -2131,7 +2177,7 @@ def test_screen_session_status(
     arrange(ctx)
     monkeypatch.setattr(threads, "status_counts", lambda _root: (0, awaiting, None))
     monkeypatch.setattr(
-        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
     )
     before = state.read_session(ctx.state_root, WORKSPACE_ID)
     # 実行
@@ -2184,7 +2230,7 @@ def test_screen_session_status_when_closed(
     ctx.row["outsideRead"] = False
     monkeypatch.setattr(threads, "status_counts", lambda _root: (0, 0, None))
     monkeypatch.setattr(
-        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
     )
     # 実行
     body = sessions.screen_session_status(WORKSPACE_ID, ctx)
@@ -2193,8 +2239,8 @@ def test_screen_session_status_when_closed(
 
 
 def _unreachable_row(*_args: Any, **_kwargs: Any) -> dict[str, Any] | None:
-    """project-index へつながらないとして、stage が source の ApiError を送出する。"""
-    raise ApiError(502, "source", "project-index へつながりません")
+    """project-index へつながらないとして、ProjectIndexError を送出する。"""
+    raise ProjectIndexError(None, "project-index へつながりません")
 
 
 def test_screen_session_status_when_source_unreachable(
@@ -2204,7 +2250,7 @@ def test_screen_session_status_when_source_unreachable(
     # 準備
     _running_without_launch(ctx)
     monkeypatch.setattr(threads, "status_counts", lambda _root: (0, 2, None))
-    monkeypatch.setattr(sessions.workspaces, "find_workspace_row", _unreachable_row)
+    monkeypatch.setattr(sessions.project_index, "find_workspace_row", _unreachable_row)
     # 実行
     body = sessions.screen_session_status(WORKSPACE_ID, ctx)
     # 検証
@@ -2241,7 +2287,7 @@ def _point_row(ctx: SimpleNamespace, root: Path, monkeypatch: pytest.MonkeyPatch
     """配信元の行を root のワークスペースに向け、まとめていない変更を本物の関数で読む。"""
     ctx.row["config"] = [f"{root}/{RECORD_DIR}/project-index.yaml"]
     monkeypatch.setattr(
-        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
     )
     monkeypatch.setattr(commands, "run_pending", REAL_RUN_PENDING)
 
@@ -2347,7 +2393,7 @@ def test_commit_pending_when_nothing(
     """まとめる変更も公開するものも無ければ何もしない（正常系）。"""
     # 準備
     row = arrange(ctx, make_workspace, make_item, make_thread, write_threads)
-    monkeypatch.setattr(sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: row)
+    monkeypatch.setattr(sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: row)
     monkeypatch.setattr(commands, "run_pending", REAL_RUN_PENDING)
     committed: list[str] = []
     monkeypatch.setattr(
@@ -2377,7 +2423,7 @@ def test_commit_pending_when_response_end_fails(
     """応答の後のまとめの失敗は警告だけにする（異常系）。"""
     # 準備
     monkeypatch.setattr(
-        sessions.workspaces, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
+        sessions.project_index, "find_workspace_row", lambda *_args, **_kwargs: ctx.row
     )
     monkeypatch.setattr(
         commands, "run_pending", lambda _root: {"added": [], "changed": ["D-1"], "removed": []}

@@ -1,6 +1,6 @@
 id: MOD-489-155
 title: サーバー / 保存待ちの編集 / edits.py
-lead: プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。読み書きと検証・入口（項目の追加と更新）・設定の更新・変更履歴に依存し、鍵は呼ぶ側（配信）が取る。例外はモジュール構成『読み書きと検証』の `EditInvalidError`・`EditNotFoundError`・`EditConflictError`・`EditsBlockedError`。単体テストは `tests/unit/scripts/test_edits.py` に置く。
+lead: プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。読み書きと検証・項目の書き換えの組み立て・設定の更新・変更履歴に依存し、鍵は呼ぶ側（配信）が取る。例外はモジュール構成『読み書きと検証』の `EditInvalidError`・`EditNotFoundError`・`EditConflictError`・`EditsBlockedError`。単体テストは `tests/unit/scripts/test_edits.py` に置く。
 test_files:
   - tests/unit/scripts/test_edits.py
 directory: |-
@@ -17,12 +17,12 @@ diagrams:
         direction LR
         class 保存待ちの編集
         class 読み書きと検証
-        class 入口
+        class 項目の書き換えの組み立て
         class 設定の更新
         class 変更履歴
         class ローカルルール
         保存待ちの編集 --> 読み書きと検証 : 読む・まとめて書く
-        保存待ちの編集 --> 入口 : 追加・更新・案をメモリの上で当てる
+        保存待ちの編集 --> 項目の書き換えの組み立て : 追加・更新・案をメモリの上で当てる
         保存待ちの編集 --> 設定の更新 : 設定を置き換えて付け替える
         保存待ちの編集 --> 変更履歴 : 削除の記録・まとまりにする
         保存待ちの編集 --> ローカルルール : CLAUDE.md の今の本文を参照する
@@ -48,10 +48,10 @@ data_models:
         type: str | None
         description: 項目のキー・案の記号・種類・設定のキー。`item-remove` は `None`
       - name: value
-        type: Any
+        type: object
         description: 編集した後の値
       - name: before
-        type: Any
+        type: object
         description: 最初に溜めたときの元の値。`option-add`・`item-add` は `None`。ローカルルールは溜めたときの CLAUDE.md の本文（無ければ `None`）
       - name: base
         type: str | None
@@ -75,26 +75,6 @@ data_models:
       - name: items
         type: list[PendingEdit]
         description: 連番の小さい順の編集
-  - name: BlockedEdit
-    title: 書き込めない編集
-    container: plugins/mindstella/skills/mindmap/scripts/edits.py
-    usecase: 画面で項目を編集して保存する
-    role: DTO
-    summary: 保存の 409 の `blocked[]` の 1 件。`@dataclass(frozen=True, slots=True, kw_only=True)`
-    properties:
-      - name: id
-        type: str
-        description: 編集の ID
-      - name: reason
-        type: Literal['changed', 'missing', 'referenced', 'invalid']
-        description: 書き込めない理由
-      - name: detail
-        type: str
-        description: 利用者に出す日本語の理由
-      - name: refs
-        type: list[str]
-        default: '[]'
-        description: '`referenced` のとき、削除する項目を指している項目の ID'
 constants:
   - name: EDITS_SCHEMA
     title: 保存待ちの編集のスキーマ
@@ -209,7 +189,7 @@ functions:
         passing: positional
         description: ワークスペース
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{items: [{id, target, op, key, value, before, created}], count}`'
     process: |-
       1. ワークスペースがあるかを確かめる（`require_workspace`）
@@ -240,7 +220,7 @@ functions:
         passing: positional
         description: ワークスペース
       - name: data
-        type: dict[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 要求の本文（`op`・`target`・`key`・`value`）
@@ -250,7 +230,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
     returns:
-      type: tuple[dict[str, Any], bool]
+      type: tuple[dict[str, object], bool]
       description: 応答の本文 `{id, target, count}` と、新しく溜めたか（真なら配信は 201、偽なら 200）
     process: |-
       1. ワークスペースと `load_edits` を読む
@@ -398,7 +378,7 @@ functions:
         passing: positional
         description: 取り消す編集の ID
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{removed: [ID], count}`'
     process: |-
       1. `load_edits` で読み、`edit_id` の編集を探す
@@ -451,7 +431,7 @@ functions:
         passing: injected
         description: 今の日時を返す関数
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{set, at, added: [{temp, id}], changed, removed, settings, local_rule}`。`set` は保存した編集がローカルルールだけのとき `None`'
     process: |-
       1. ワークスペース・`changes.yaml`・`load_edits` を読む
@@ -567,12 +547,12 @@ functions:
     summary: 本文から `op`・`target`・`key`・`value` を取り出し、`op` ごとに要るキーを確かめる
     args:
       - name: data
-        type: dict[str, Any]
+        type: Mapping[str, object]
         required: true
         passing: positional
         description: 要求の本文
     returns:
-      type: tuple[str, str | None, str | None, Any, dict[str, str] | None]
+      type: tuple[_EditOp, str | None, str | None, object]
       description: '`(op, target, key, value)`'
     exceptions:
       - name: EditInvalidError
@@ -596,7 +576,7 @@ functions:
         passing: positional
         description: 向け先を持つ編集
     returns:
-      type: Any
+      type: object
       description: 今の値（`option-add`・`item-add`・`item-remove`・`option-remove` は `None`）
   - name: _find_blocked
     title: 書き込めない編集の洗い出し

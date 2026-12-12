@@ -88,7 +88,7 @@ class KindSpec:
     statuses: tuple[StatusSpec, ...]
 
 
-def _load_kinds(path: Path) -> dict[Kind, KindSpec]:
+def load_kinds(path: Path) -> dict[Kind, KindSpec]:
     """種類の定義の JSON から `KINDS` を作る。型と一致しなければ ValueError を送出する。"""
     rows = json.loads(path.read_text(encoding="utf-8"))["kinds"]
     kinds = get_args(Kind.__value__)
@@ -128,7 +128,7 @@ def _load_kinds(path: Path) -> dict[Kind, KindSpec]:
 
 
 # 種類 → 種類の定義。並びは `KINDS_FILE` の並び（D・T・R・A・G・N・L）で、一覧を出す並びにも使用する
-KINDS: dict[Kind, KindSpec] = _load_kinds(KINDS_FILE)
+KINDS: dict[Kind, KindSpec] = load_kinds(KINDS_FILE)
 
 
 def statuses_with(kind: Kind, role: StatusRole) -> frozenset[str]:
