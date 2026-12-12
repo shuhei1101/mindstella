@@ -12,7 +12,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/workspace_id.py
     usecase: 外部のアプリから起動する
     scope: public
-    summary: '`mindstella-{フォルダ名}-{ハッシュ}` を返す（フォルダ名の `.`・`:` は `-`。ハッシュはシンボリックリンクを解いた絶対パスの SHA-256 の先頭 6 桁）'
+    summary: '`mindstella-{フォルダ名}-{ハッシュ}` を返す（フォルダ名は小文字にし、英小文字・数字以外の文字の並びを 1 つの `-` に置き換えて前後の `-` を除く。フォルダ名が空になれば `mindstella-{ハッシュ}`。ID は project-index の配信元の ID の検査 `^[a-z0-9-]+$` と tmux のセッションの名前に使用できる。ハッシュはシンボリックリンクを解いた絶対パスの SHA-256 の先頭 6 桁）'
     args:
       - name: folder
         type: Path
@@ -25,10 +25,10 @@ functions:
     unit_tests:
       - name: test_workspace_id_for
         case: 正常
-        summary: 同じフォルダは同じ ID、別の場所の同じ名前は別の ID
-        condition: '`/a/家計簿.app` / 同じパスへのシンボリックリンク / `/b/家計簿.app`'
+        summary: 同じフォルダは同じ ID、別の場所の同じ名前は別の ID。英小文字・数字以外の文字は `-` にまとめ、英小文字・数字が無いフォルダ名はハッシュだけにする
+        condition: '`/a/家計簿.app` / 同じパスへのシンボリックリンク / `/b/家計簿.app` / `video_creation-20261212` / `何でも会話` / `My..App:1`'
         mock: なし
-        expected: '`mindstella-家計簿-app-{6 桁}` / 同じ値 / 違う値'
+        expected: '`mindstella-app-{6 桁}` / 同じ値 / 違う値 / `mindstella-video-creation-20261212-{6 桁}` / `mindstella-{6 桁}` / `mindstella-my-app-1-{6 桁}`。どれも `^[a-z0-9-]+$` に該当する'
   - name: workspace_id_of
     title: 記録のワークスペースの ID
     kind: 関数
