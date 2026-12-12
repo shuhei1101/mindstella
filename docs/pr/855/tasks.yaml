@@ -85,7 +85,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-12T04:53:00.055291+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
+    note: LIB-489-13（mount・update を 1 つのオブジェクトの引数に修正し、setPartModuleLoader を追加。動作確認に develop 2ba33daa と v0.15.0 の結果を記載）。MOD-489-102 の opts.mediaAutoplay を mediaAutoplay に修正
+    updated_by: planner
+    updated_at: '2026-12-12T04:58:21.378063+00:00'
   - process: 単体テスト作成
     status: todo
   - process: 実装
