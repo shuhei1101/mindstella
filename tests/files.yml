@@ -2457,6 +2457,22 @@ files:
   related:
   - to: plugins/mindstella/skills/mindmap/scripts/glossary_tables.py
     type: tests
+- path: unit/tools/conftest.py
+  name: 開発の検査のスクリプトの単体テストの共通の設定
+  description: tools の単体テストが `tools` のスクリプトを名前で読み込めるようにする共通の設定。テストの準備を追加・変更するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+- path: unit/tools/test_lint_imports.py
+  name: 依存の向きの検査の単体テスト
+  description: lint_imports.py（import-linter で scripts の依存の向きを検査する）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  - tool:import-linter
+  related:
+  - to: tools/lint_imports.py
+    type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

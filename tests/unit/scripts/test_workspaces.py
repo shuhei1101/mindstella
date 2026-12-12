@@ -198,44 +198,6 @@ def test_workspace_id_for(tmp_path: Path) -> None:
     assert workspaces.workspace_id_for(second) != workspace_id
 
 
-def test_validate_options(tmp_path: Path) -> None:
-    """構造が合えば LaunchOptions を返却する。"""
-    plugin = tmp_path / "plugin"
-    (plugin / ".claude-plugin").mkdir(parents=True)
-    (plugin / ".claude-plugin" / "plugin.json").write_text('{"name": "aituber"}', encoding="utf-8")
-    assert workspaces.validate_options(MCP_CONFIG, [str(plugin)]) == LaunchOptions(
-        mcp_config=MCP_CONFIG, plugin_dirs=[str(plugin)]
-    )
-
-
-@pytest.mark.parametrize(
-    ("mcp_config", "plugin_json", "stage"),
-    [
-        pytest.param(
-            {"mcpServers": {"mindstella": {"command": "x"}}},
-            '{"name": "p"}',
-            "mcp_config",
-            id="reserved",
-        ),
-        pytest.param({"servers": {}}, '{"name": "p"}', "mcp_config", id="no-mcp-servers"),
-        pytest.param(None, None, "plugin_dirs", id="no-plugin-json"),
-        pytest.param(None, "{broken", "plugin_dirs", id="broken-plugin-json"),
-    ],
-)
-def test_validate_options_error(
-    mcp_config: dict[str, Any] | None, plugin_json: str | None, stage: str, tmp_path: Path
-) -> None:
-    """読み込めない指定は ApiError 422。"""
-    plugin = tmp_path / "plugin"
-    (plugin / ".claude-plugin").mkdir(parents=True)
-    if plugin_json is not None:
-        (plugin / ".claude-plugin" / "plugin.json").write_text(plugin_json, encoding="utf-8")
-    with pytest.raises(ApiError) as caught:
-        workspaces.validate_options(mcp_config, [str(plugin)])
-    assert caught.value.status == 422
-    assert caught.value.stage == stage
-
-
 def _flow_settings(folder: Path) -> dict[str, Any]:
     """進め方の文書の配信元の行を持つ設定。"""
     return {

@@ -665,3 +665,57 @@ def test_check_direct_commit(
     assert arguments["operations"] == [
         {"op": "update", "id": "D1", "expected_version": "v1", "set": {"@body": "x"}}
     ]
+
+
+# ワークスペースの ID の配信元の行
+WORKSPACE_ROW = {"id": "mindstella-a-123456", "config": "/w/a/.mindstella/project-index.yaml"}
+
+
+@pytest.mark.parametrize(
+    ("settings", "expected"),
+    [
+        pytest.param({"sources": [{"id": "a"}, {"id": "b", "outsideRead": True}]}, {"id": "b", "outsideRead": True}, id="found"),
+        pytest.param({"version": "v1"}, None, id="no-sources"),
+        pytest.param({"sources": ["b", None]}, None, id="no-dict-rows"),
+    ],
+)
+def test_find_source_row(settings: dict[str, Any], expected: dict[str, Any] | None) -> None:
+    """ID の行を返却し、無ければ None（正常系）。"""
+    # 実行
+    row = project_index.find_source_row(settings, "b")
+    # 検証
+    assert row == expected
+
+
+@pytest.mark.parametrize(
+    ("sources", "expected"),
+    [
+        pytest.param([{"id": "other"}, WORKSPACE_ROW], WORKSPACE_ROW, id="found"),
+        pytest.param([{"id": "other"}], None, id="missing"),
+    ],
+)
+def test_find_workspace_row(
+    sources: list[dict[str, Any]], expected: dict[str, Any] | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ワークスペースの ID の行を返却し、無ければ None（正常系）。"""
+    # 準備
+    monkeypatch.setattr(project_index, "get_settings", lambda _port: {"version": "v1", "sources": sources})
+    # 実行
+    row = project_index.find_workspace_row(18786, "mindstella-a-123456")
+    # 検証
+    assert row == expected
+
+
+def test_find_workspace_row_when_unreachable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """つながらなければ ProjectIndexError をそのまま送出する（異常系）。"""
+
+    # 準備
+    def unreachable(_port: int) -> dict[str, Any]:
+        """project-index へつながらない。"""
+        raise ProjectIndexError(None, "つながりません")
+
+    monkeypatch.setattr(project_index, "get_settings", unreachable)
+    # 実行・検証
+    with pytest.raises(ProjectIndexError, match="つながりません") as caught:
+        project_index.find_workspace_row(18786, "mindstella-a-123456")
+    assert caught.value.status is None
