@@ -18,10 +18,10 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-12T12:50:00+00:00'
-    status: done
-    updated_by: planner
-    updated_at: '2026-12-12T12:30:00+00:00'
 scope_out:
   - item: テストの固定値として書いた日本語を含む ID（test_state.py・test_sessions.py などの mindstella-家計簿-3f2a9c）
     reason: workspace_id_for で作らない固定の値で、テストの振る舞いに関係しない
     plan: none
+  - item: 結合テスト test_error_when_host_not_local の間欠的な失敗（403 の本文を読む途中の ConnectionResetError）
+    reason: Host の検査はワークスペースの ID を作る前の処理で、この PR の変更と関係しない
+    plan: '#575'
