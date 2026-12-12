@@ -173,7 +173,7 @@ def test_normal_when_plugin_updated(session_world: SessionWorld) -> None:
     assert len(patches) == 2
     assert as_dict(patches[0][2])["source"] == {"config": CURRENT_AGENT_FLOWS_CONFIG}
     assert as_dict(patches[1][2])["source"] == {"config": CURRENT_AGENT_FLOWS_CONFIG}
-    assert set(patches[1][2]) == {"expectedVersion", "source"}
+    assert set(as_dict(patches[1][2])) == {"expectedVersion", "source"}
     assert as_dict(patches[1][2])["expectedVersion"] == str(world.pi.version - 1)
     assert world.pi.rows[AGENT_FLOWS_SOURCE]["config"] == [CURRENT_AGENT_FLOWS_CONFIG]
 

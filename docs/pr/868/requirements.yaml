@@ -1,0 +1,28 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: none
+    detail: 開発の型検査の設定と記録だけを変え、プラグインの入れ方と起動で使用するファイルは変えない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-848-1.yaml
+    new: false
+    change: ベースラインの記載（used_in・version.pinning・catalogs の --writebaseline と .basedpyright/baseline.json・limitations）を、違反を記録しない運用に合わせ、catalogs の設定に tests の環境だけ reportPrivateUsage を無効にする executionEnvironments を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T10:29:59.516548+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: lint の層の説明と補足の、型検査の既存の違反を .basedpyright/baseline.json が持つ記載を、違反を記録しない運用に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T10:29:59.516548+00:00'
+  - page: docs/module/MOD-531-3.py.yaml
+    change: check_flow の flow の型を、実装に合わせて Mapping[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T11:30:28.207351+00:00'
+scope_out:
+  - item: 画面（frontend/src）の TypeScript の型検査
+    reason: Issue の対象は basedpyright で検査する Python に限る
+    plan: none

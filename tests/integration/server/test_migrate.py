@@ -79,7 +79,7 @@ BEFORE_MDMARK_VERSION = "v0.12.1"
 FIXED_PREVIEW_PORT = 47800
 
 # mdmark の今のバージョンで廃止した flow の範囲の定義（種類 llm・script のノード）
-RETIRED_FLOW = {
+RETIRED_FLOW: dict[str, object] = {
     "title": "問い合わせへの自動返信",
     "scope": "メールを受け取ってから下書きを作るまで",
     "width": 600,
@@ -109,7 +109,7 @@ RETIRED_FLOW = {
 }
 
 # mdmark の今のバージョンで廃止した sequence の範囲の定義
-RETIRED_SEQUENCE = {
+RETIRED_SEQUENCE: dict[str, object] = {
     "title": "問い合わせ 1 通の流れ",
     "participants": [
         {"id": "recv", "kind": "script", "name": "受け取り"},
@@ -915,7 +915,7 @@ def test_error_when_mdmark_documents_fail(
 
 
 # v0.14.0 の手順で削除する設定のキーを持つ設定
-DISCUSSION_SETTINGS = {
+DISCUSSION_SETTINGS: dict[str, object] = {
     "playbooks": ["壁打ち"],
     "goal": {"phase": "結論", "summary": "まとめる", "deliverables": []},
     "phases": ["問い", "結論"],
@@ -1206,7 +1206,7 @@ def test_normal_when_loc_to_quote(
         "suffix": "",
     }
     # ワークスペースの全ての YAML がスキーマに合う
-    assert call_tool("check", workspace=str(root)).data["problems"] == []
+    assert as_dict(call_tool("check", workspace=str(root)).data)["problems"] == []
     # もう一度当てても、ワークスペースが変わらない
     after = snapshot_tree(root)
     again = _migrate(root)

@@ -1127,7 +1127,7 @@ functions:
         passing: keyword
         description: '`create` が偽のときにワークスペースを確かめる関数。モジュール構成『ワークスペースの管理』の移し替えだけが、前のバージョンの `mindmap.yaml` だけのフォルダも通す `require_migratable`（モジュール構成『移行』）を渡す'
     returns:
-      type: Iterator[None]
+      type: Generator[None]
       description: 鍵とロックを持っている間だけ返す
     process: |-
       1. `process_lock` を取る

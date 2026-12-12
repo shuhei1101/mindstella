@@ -99,7 +99,7 @@ def test_normal_when_not_take(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["taken"] == []
-    posts = find_thread(root, "TH-1")["posts"]
+    posts = as_dicts(find_thread(root, "TH-1")["posts"])
     assert [post["taken"] for post in posts[:2]] == [None, None]
     assert as_dicts(posts)[2]["author"] == "ai"
 
@@ -243,6 +243,7 @@ def test_error_when_not_mindstella_session(
     # 準備
     root = make_workspace(make_item("D-1"))
     write_threads(root, make_thread("TH-1"))
+    assert mcp_server.state_home is not None
     mindstella_session(mcp_server.state_home, root)
     before = threads_path(root).read_bytes()
     other = {"cwd": str(root), "claude_session_id": "c-other"}

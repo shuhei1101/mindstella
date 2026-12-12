@@ -8,7 +8,7 @@ from pathlib import Path
 
 import state
 from errors import ArgumentError, SchemaMismatchError
-from store import as_list, remove_files, write_failed, write_temp
+from store import as_list, is_dict, remove_files, write_failed, write_temp
 from workspace_id import workspace_id_of
 
 # `workspaces/{ID}/` の下の前回参照した時点（`{"read_seq": 整数}`）
@@ -34,7 +34,7 @@ def load_read_seq(root: Path, *, state_root: Path | None = None) -> int | None:
         raise SchemaMismatchError(
             [f"{READ_POINT_FILE}: read_seq: JSON として読めません"]
         ) from error
-    read_seq = data.get("read_seq") if isinstance(data, dict) else None
+    read_seq = data.get("read_seq") if is_dict(data) else None
     # 0 以上の整数でない（真偽値も整数として扱わない）
     if isinstance(read_seq, bool) or not isinstance(read_seq, int) or read_seq < 0:
         raise SchemaMismatchError([f"{READ_POINT_FILE}: read_seq: 0 以上の整数ではありません"])
@@ -60,8 +60,8 @@ def load_turn_point(root: Path, *, state_root: Path | None = None) -> tuple[int,
         raise SchemaMismatchError(
             [f"{TURN_POINT_FILE}: turn_seq: JSON として読めません"]
         ) from error
-    turn_seq = data.get("turn_seq") if isinstance(data, dict) else None
-    at = data.get("at") if isinstance(data, dict) else None
+    turn_seq = data.get("turn_seq") if is_dict(data) else None
+    at = data.get("at") if is_dict(data) else None
     # 0 以上の整数でない（真偽値も整数として扱わない）
     if isinstance(turn_seq, bool) or not isinstance(turn_seq, int) or turn_seq < 0:
         raise SchemaMismatchError([f"{TURN_POINT_FILE}: turn_seq: 0 以上の整数ではありません"])

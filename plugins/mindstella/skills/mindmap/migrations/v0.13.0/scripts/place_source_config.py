@@ -14,6 +14,7 @@ from store import (
     SOURCE_SCHEMA_DIR,
     build_source_config,
     dump_yaml,
+    is_dict,
     remove_files,
     source_schema_files,
     write_temp,
@@ -70,4 +71,4 @@ def _read_settings(path: Path) -> dict[str, object]:
     if not path.is_file():
         return {}
     value = yaml.safe_load(path.read_text(encoding="utf-8"))
-    return value if isinstance(value, dict) else {}
+    return value if is_dict(value) else {}

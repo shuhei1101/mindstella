@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 from integration.voice_wave_helpers import WAVE_SELECTOR, read_wave_bars
@@ -28,7 +28,7 @@ SETTLE_ANIMATIONS_JS = """async (element) => {
 
 
 @contextmanager
-def wait_transcription_status(page: Page) -> Iterator[None]:
+def wait_transcription_status(page: Page) -> Generator[None]:
     """ブロックの中で開いた画面が、文字起こしの可否を取得し終えるまで待つ。"""
     with page.expect_response(
         lambda response: response.url.split("?")[0].endswith(TRANSCRIPTION_PATH), timeout=STATUS_TIMEOUT_MS

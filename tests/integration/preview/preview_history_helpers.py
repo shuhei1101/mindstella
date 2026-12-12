@@ -187,8 +187,8 @@ def mismatch_body_diff(root: Path, item_id: str) -> None:
     """`history.yaml` の項目の変更履歴の本文の差分の `now` を、今の本文に該当しない行にする。"""
     path = root / RECORD_DIR / "history.yaml"
     history = read_yaml(path)
-    for entry in as_dict(history)["items"][item_id]["history"]:
-        for hunk in entry.get("body_diff", []):
+    for entry in as_dicts(as_dict(as_dict(as_dict(history)["items"])[item_id])["history"]):
+        for hunk in as_dicts(entry.get("body_diff", [])):
             hunk["now"] = ["今の本文に無い行"]
     path.write_text(yaml.safe_dump(history, allow_unicode=True, sort_keys=False), encoding="utf-8")
 

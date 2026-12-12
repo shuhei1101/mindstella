@@ -53,7 +53,7 @@ def _assert_trusted(config_dir: Path, folder: Path, before: dict[str, object]) -
 
 def _workspace(world: SessionWorld, **body: object) -> str:
     """ワークスペースを作り、ID を返却する。"""
-    return str(world.create_workspace(**body)["id"])
+    return str(world.create_workspace(name="家計簿", **body)["id"])
 
 
 def _with_options(world: SessionWorld) -> str:
@@ -116,7 +116,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert session["pid"] == record["pid"]
     # 起動したアカウントは、Mock の Claude Code が使用する設定のフォルダ（CLAUDE_CONFIG_DIR か ~/.claude）の絶対パス
     expected_account = os.path.abspath(
-        os.path.expanduser(as_dict(record["env"]).get("CLAUDE_CONFIG_DIR", "~/.claude"))
+        os.path.expanduser(as_str(as_dict(record["env"]).get("CLAUDE_CONFIG_DIR", "~/.claude")))
     )
     assert body["account"] == session["claude_config_dir"] == expected_account
     wait_until(lambda: FIRST_INPUT in world.inputs())

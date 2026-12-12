@@ -10,7 +10,7 @@ import store
 
 
 def ai_update(
-    root: Path, item_id: str, values: dict[str, object], *, now: object = store.now_utc
+    root: Path, item_id: str, values: dict[str, object], *, now: store.NowFn = store.now_utc
 ) -> None:
     """1 項目のキーを置き換え、変更履歴と通し番号をつけて記録へ書き込む（編集した人は ai）。"""
     workspace = store.load_workspace(root)

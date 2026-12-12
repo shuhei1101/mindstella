@@ -10,7 +10,6 @@ import pytest
 from context_fixtures import FakeContext
 from errors import ApiError
 from starlette.requests import Request
-from starlette.routing import Route
 
 # 常駐サーバーのポート
 PORT = 8784
@@ -36,7 +35,6 @@ def test_build_routes() -> None:
     pairs = {
         (route.path, method)
         for route in routes
-        if isinstance(route, Route)
         for method in route.methods or []
     }
     assert {

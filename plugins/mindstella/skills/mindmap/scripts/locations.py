@@ -13,7 +13,7 @@ from errors import CommentInvalidError
 from html_body import text_of_lines
 from local_rule import LOCAL_RULE_FILE, read_local_rule
 from record_types import Item, LocationRecord
-from store import Workspace, body_format, read_body
+from store import Workspace, body_format, is_dict, is_list, read_body
 from threads import MAX_BODY_CHARS
 
 # 外部の資料の行から、配信元から取得した本文を返却する関数（取得できなければ None）
@@ -66,7 +66,7 @@ class Location:
 def parse_location(value: object) -> Location:
     """要求の `loc` の構造を確認し、`Location` にする。"""
     # オブジェクトでない
-    if not isinstance(value, dict):
+    if not is_dict(value):
         raise CommentInvalidError("loc: オブジェクトで渡してください")
     kind = value.get("kind")
     key = None
@@ -77,6 +77,7 @@ def parse_location(value: object) -> Location:
             raise CommentInvalidError("loc.key: 空でない文字列で渡してください")
     elif kind != "body":
         raise CommentInvalidError("loc.kind: body か value で渡してください")
+    location_kind: Literal["body", "value"] = "value" if kind == "value" else "body"
     quote = value.get("quote")
     # 選んだ文が文字列でない
     if not isinstance(quote, str):
@@ -85,14 +86,14 @@ def parse_location(value: object) -> Location:
     # 空白だけか、上限を超える
     if not quote or len(quote) > MAX_BODY_CHARS:
         raise CommentInvalidError(f"loc.quote: 1〜{MAX_BODY_CHARS} 文字で渡してください")
-    context = {}
+    context: dict[str, str] = {}
     for name in ("prefix", "suffix"):
         text = value.get(name)
         # 前後の文が文字列でないか、上限を超える
         if not isinstance(text, str) or len(text) > CONTEXT_CHARS:
             raise CommentInvalidError(f"loc.{name}: {CONTEXT_CHARS} 文字以下の文字列で渡してください")
         context[name] = text
-    return Location(kind=kind, key=key, quote=quote, prefix=context["prefix"], suffix=context["suffix"])
+    return Location(kind=location_kind, key=key, quote=quote, prefix=context["prefix"], suffix=context["suffix"])
 
 
 def location_to_dict(location: Location) -> LocationRecord:
@@ -125,7 +126,7 @@ def check_location(
     if location.kind == "body":
         external = item.get("external")
         # 外部の資料: 配信元から取得した本文と、外部の文書のパスの形式で照らす
-        if isinstance(external, dict):
+        if is_dict(external):
             text = external_body(item) if external_body is not None else None
             if text is None:
                 return f"{item_id} の本文を配信元から取得できません"
@@ -148,7 +149,7 @@ def check_location(
         if value is None:
             return f"{item_id} にキー {location.key} がありません"
         # 配列は要素を改行でつなぎ、それ以外は文字列にする
-        joined = "\n".join(str(entry) for entry in value) if isinstance(value, list) else str(value)
+        joined = "\n".join(str(entry) for entry in value) if is_list(value) else str(value)
         source = normalize_selected(strip_code(joined))
         where = str(location.key)
     if _match_quote(source, location):
@@ -183,20 +184,20 @@ def value_at(item: Item, key: str) -> object:
     for step in key.split("."):
         indexed = INDEXED_STEP.match(step)
         # 辞書でない: たどれない
-        if not isinstance(current, dict):
+        if not is_dict(current):
             return None
         if indexed is None:
             current = current.get(step)
         else:
             entries = current.get(indexed.group(1))
             # 配列でない: たどれない
-            if not isinstance(entries, list):
+            if not is_list(entries):
                 return None
             current = next(
                 (
                     entry
                     for entry in entries
-                    if isinstance(entry, dict) and entry.get("key") == indexed.group(2)
+                    if is_dict(entry) and entry.get("key") == indexed.group(2)
                 ),
                 None,
             )
@@ -213,7 +214,7 @@ def normalize_selected(text: str) -> str:
 
 def strip_code(markdown: str) -> str:
     """Markdown のコードブロック（フェンスの行を含む）と行内のコードを除外する（mdmark の `<mdmark-comments>` はコードの中の文字を数えない）。"""
-    lines = []
+    lines: list[str] = []
     in_fence = False
     for line in markdown.split("\n"):
         # フェンスの行: コードブロックの出入りを切り替えて除外する
@@ -229,7 +230,7 @@ def strip_code(markdown: str) -> str:
 
 def normalize_source(markdown: str) -> str:
     """本文の Markdown からコードを除外し、行から描いた文に現れない書式を除外してから記号と空白を除外する。"""
-    lines = []
+    lines: list[str] = []
     for line in strip_code(markdown).split("\n"):
         # 行ごとに並びの順で書式を除外する
         for pattern, replacement in LINE_MARKUP_PATTERNS:

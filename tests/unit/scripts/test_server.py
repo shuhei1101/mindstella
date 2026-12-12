@@ -31,6 +31,7 @@ from errors import (
     SchemaMismatchError,
     WorkspaceNotFoundError,
 )
+from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from json_values import as_dict, as_list
 from mcp.server.mcpserver import MCPServer
@@ -263,9 +264,9 @@ def _spy_stop_all(monkeypatch: pytest.MonkeyPatch) -> list[serve.PreviewRegistry
 @pytest.fixture(autouse=True)
 def _skip_startup_reconcile(monkeypatch: pytest.MonkeyPatch) -> None:
     """main が端末の project-index へつながらないよう、起動時の照合を何もしない関数に差し替える。"""
-    monkeypatch.setattr(startup, "reconcile_before_listen", lambda ctx: None)
-    monkeypatch.setattr(startup, "start_agent_flows_check", lambda ctx: threading.Thread())
-    monkeypatch.setattr(startup, "start_serve_registered", lambda ctx: threading.Thread(), raising=False)
+    monkeypatch.setattr(startup, "reconcile_before_listen", ignoring_args(lambda: None))
+    monkeypatch.setattr(startup, "start_agent_flows_check", ignoring_args(lambda: threading.Thread()))
+    monkeypatch.setattr(startup, "start_serve_registered", ignoring_args(threading.Thread))
 
 
 @pytest.fixture
@@ -369,12 +370,12 @@ def test_main_when_reconciled(monkeypatch: pytest.MonkeyPatch, free_port: int) -
     _spy_stop_all(monkeypatch)
     order: list[tuple[str, object]] = []
     monkeypatch.setattr(
-        startup, "reconcile_before_listen", lambda ctx: order.append(("reconcile", ctx))
+        startup, "reconcile_before_listen", fake_like(startup.reconcile_before_listen)(lambda ctx: order.append(("reconcile", ctx)))
     )
     monkeypatch.setattr(
         startup,
         "start_agent_flows_check",
-        lambda ctx: order.append(("agent_flows", ctx)) or threading.Thread(),
+        fake_like(startup.start_agent_flows_check)(lambda ctx: order.append(("agent_flows", ctx)) or threading.Thread()),
     )
     spy = _MainSpy(_FakeHttpServer(on_run=lambda: order.append(("run", None))))
     # 実行
@@ -1084,7 +1085,7 @@ def test_error_result_when_legacy_format() -> None:
 def test_resolve_workspace(monkeypatch: pytest.MonkeyPatch, path: str, expected: str) -> None:
     """相対パスと ~ を絶対パスにする（正常系）。"""
     # 準備
-    monkeypatch.setattr(Path, "home", classmethod(lambda cls: Path("/h")))
+    monkeypatch.setattr(Path, "home", ignoring_args(lambda: Path("/h")))
     monkeypatch.setenv("HOME", "/h")
     monkeypatch.setenv("USERPROFILE", "/h")
     session = claude_input.Session(cwd=Path("/c"), claude_config_dir=Path("/cfg"))
@@ -1328,7 +1329,7 @@ def test_build_server_registers_external_doc(
     monkeypatch.setattr(external_docs, "register_external_doc", _register)
     discarded_external: list[tuple[Path, object]] = []
     discarded_records: list[Path] = []
-    monkeypatch.setattr(previews, "discard_external", lambda target, ref: discarded_external.append((target, ref)))
+    monkeypatch.setattr(previews, "discard_external", fake_like(previews.discard_external)(lambda root, ref: discarded_external.append((root, ref))))
     monkeypatch.setattr(previews, "discard_records", discarded_records.append)
     mcp_server = _build(previews)
     # 実行
@@ -1354,12 +1355,21 @@ def _raise_schema_mismatch(*args: object, **kwargs: object) -> object:
     raise SchemaMismatchError(lines=["decisions.yaml: items[0].status: 理由"])
 
 
+def _keep_commit(monkeypatch: pytest.MonkeyPatch) -> None:
+    """記録を差し替えない。"""
+
+
+def _patch_schema_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """記録がスキーマに合わないとして断る関数に差し替える。"""
+    monkeypatch.setattr(commands, "run_commit", _raise_schema_mismatch)
+
+
 @pytest.mark.parametrize(
     ("patch_commit", "expected_runs"),
     [
-        pytest.param(lambda monkeypatch: None, 1, id="committed"),
+        pytest.param(_keep_commit, 1, id="committed"),
         pytest.param(
-            lambda monkeypatch: monkeypatch.setattr(commands, "run_commit", _raise_schema_mismatch),
+            _patch_schema_mismatch,
             0,
             id="schema_mismatch",
         ),

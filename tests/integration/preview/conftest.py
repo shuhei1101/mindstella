@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from external_source_fixtures import ExternalWorld, MakeExternalWorld
-from integration.browser_tab_helpers import link_target  # noqa: F401
+from integration.browser_tab_helpers import link_target
 from integration.server.transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port
 from preview_body_layout_helpers import (
     build_body_layout_workspace,
@@ -42,6 +42,9 @@ from workspace_fixtures import (
     WriteEdits,
     WriteThreads,
 )
+
+# ほかのファイルから読み込んだ fixture（読み込んだ名前を pytest が fixture として登録する）
+__all__ = ["link_target"]
 
 # 画面が描き終わるまで待つ上限ミリ秒
 RENDER_TIMEOUT_MS = 15_000

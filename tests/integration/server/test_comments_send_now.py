@@ -161,7 +161,7 @@ def test_error_when_target_stale(
     make_thread: MakeThread,
     write_threads: WriteThreads,
     serve_preview: Callable[[Path], str],
-    payload: dict[str, str],
+    payload: dict[str, object],
 ) -> None:
     """無い項目への書き込みと、クローズか無いスレッドへの返信は送信しない（異常系）。"""
     # 準備

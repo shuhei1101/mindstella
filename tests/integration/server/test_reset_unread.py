@@ -91,7 +91,7 @@ def test_normal(
     assert [post["read"] for post in posts] == [False, False, False]
     # 利用者の既読は戻さない
     assert [post["seen"] for post in posts] == [True, False, True]
-    assert [post["taken"] for post in first["posts"][:1] + second["posts"]] == [TAKEN_AT, TAKEN_AT]
+    assert [post["taken"] for post in as_dicts(first["posts"])[:1] + as_dicts(second["posts"])] == [TAKEN_AT, TAKEN_AT]
     assert (first["summary"], first["tags"], first["status"]) == ("相談", ["画面"], "open")
     assert (second["status"], second["events"]) == ("closed", [AI_CLOSED])
     awaiting = call_tool("threads", workspace=str(root), awaiting=True)

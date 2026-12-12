@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from playwright.sync_api import Locator, Page, Route, expect
+from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_edit_helpers import edit_edits, edit_items, read_items_file
 from preview_fixture_types import WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice
@@ -264,7 +264,7 @@ def test_close_by_escape(page: Page, write_edit_preview: WriteReviewPreview, mak
     "size",
     [pytest.param({"width": 1280, "height": 800}, id="wide"), pytest.param({"width": 390, "height": 844}, id="phone")],
 )
-def test_panel_below_topbar(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit, size: dict[str, int]) -> None:
+def test_panel_below_topbar(page: Page, write_edit_preview: WriteReviewPreview, make_item: MakeItem, make_edit: MakeEdit, size: ViewportSize) -> None:
     """パネルはトップバーとタブを覆わず、その下端から画面の下端まで出す（正常系）。"""
     # 準備
     page.set_viewport_size(size)

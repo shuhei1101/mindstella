@@ -82,7 +82,7 @@ class _Recorder:
                 self.end_headers()
                 self.wfile.write(body)
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 
         self.server = ThreadingHTTPServer((LISTEN_HOST, 0), Handler)

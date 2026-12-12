@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 import yaml
+from store import is_dict
 
 # claude_balancer.url が無いときに利用枠の見回りがつなぐ claude-balancer の常駐の待ち受け先
 DEFAULT_BALANCER_URL = "http://127.0.0.1:8770"
@@ -75,7 +76,7 @@ def load_home_settings(path: Path) -> HomeSettings:
     # 空のファイル: 既定値で扱う
     if data is None:
         return HomeSettings()
-    if not isinstance(data, dict):
+    if not is_dict(data):
         raise InvalidSettingsError(f"{path}: 最上位はキーと値のマッピングにしてください")
     _report_unknown(path, data)
     balancer = _section(path, data, "claude_balancer")
@@ -93,7 +94,7 @@ def _section(path: Path, data: dict[str, object], key: str) -> dict[str, object]
     value = data.get(key)
     if value is None:
         return {}
-    if not isinstance(value, dict):
+    if not is_dict(value):
         raise InvalidSettingsError(f"{path}: {key} はキーと値のマッピングにしてください")
     return value
 
@@ -142,7 +143,7 @@ def _report_unknown(path: Path, data: dict[str, object]) -> None:
             print(f"[mindstella] {path}: 知らないキーを読み飛ばします: {key}", file=sys.stderr)
             continue
         # 知っている最上位のキーの下の知らないキー
-        if isinstance(value, dict):
+        if is_dict(value):
             for child in value:
                 if child not in _KNOWN_KEYS[key]:
                     print(

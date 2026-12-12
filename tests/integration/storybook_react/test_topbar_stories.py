@@ -120,7 +120,9 @@ def test_offline(open_story: OpenStory) -> None:
     assert status.locator("svg").count() == 1
     assert page.evaluate("document.querySelector('header [role=status]').tagName") != "BUTTON"
     status_box = status.bounding_box()
+    assert status_box is not None
     search_box = page.locator("header button[aria-label=すべての項目を検索]").bounding_box()
+    assert search_box is not None
     assert status_box is not None
     assert search_box is not None
     assert status_box["x"] + status_box["width"] <= search_box["x"]
@@ -287,7 +289,9 @@ def test_comments_unread_narrow(open_story: OpenStory) -> None:
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     # 点まで含めて、ボタンが画面の中に収まる
     box = page.locator("header button[aria-label^=コメント]").bounding_box()
+    assert box is not None
     dot = page.locator("header button[aria-label^=コメント] span[aria-hidden]").bounding_box()
+    assert dot is not None
     assert box is not None
     assert dot is not None
     assert box["x"] >= 0
@@ -348,10 +352,13 @@ def test_filter(open_story: OpenStory) -> None:
     assert page.locator(f"{FILTER_BUTTON} > span[aria-hidden]").count() == 0
     # 絞り込みのボタンはコメントのボタンの左隣で、重ならない
     filter_box = page.locator(FILTER_BUTTON).bounding_box()
+    assert filter_box is not None
     comments_box = page.locator("header button[aria-label^=コメント]").bounding_box()
+    assert comments_box is not None
     assert filter_box["x"] + filter_box["width"] <= comments_box["x"]
     # ライト / ダークの切り替えは右端で、コメントのボタンの右にある
     theme_box = page.locator("header button[data-theme]").bounding_box()
+    assert theme_box is not None
     assert comments_box["x"] + comments_box["width"] <= theme_box["x"]
 
 
@@ -366,7 +373,9 @@ def test_filter_on(open_story: OpenStory) -> None:
     assert page.get_attribute(f"{FILTER_BUTTON} > span[aria-hidden]", "aria-hidden") == "true"
     assert page.eval_on_selector(f"{FILTER_BUTTON} > span[aria-hidden]", BACKGROUND_SCRIPT) != TRANSPARENT
     icon_box = page.locator(f"{FILTER_BUTTON} > svg").bounding_box()
+    assert icon_box is not None
     badge_box = page.locator(f"{FILTER_BUTTON} > span[aria-hidden]").bounding_box()
+    assert badge_box is not None
     assert icon_box["x"] + icon_box["width"] <= badge_box["x"]
 
 
@@ -501,7 +510,9 @@ def test_settings_open(open_story: OpenStory) -> None:
     assert boxes["s"] <= boxes["c"]
     # ライト / ダークの切り替えは右端で、コメントのボタンの右にある
     theme = page.locator("header button[data-theme]").bounding_box()
+    assert theme is not None
     comments_box = page.locator("header button[aria-label^=コメント]").bounding_box()
+    assert comments_box is not None
     assert comments_box["x"] + comments_box["width"] <= theme["x"]
     # 文書に無い要素を指す `aria-controls` を付けない
     assert button.get_attribute("aria-controls") is None
@@ -526,7 +537,9 @@ def test_export(open_story: OpenStory) -> None:
     assert page.get_attribute("header button[aria-label=表示の設定]", "aria-expanded") == "false"
     # ライト / ダークの切り替えは表示の設定の右で、右端にある
     settings_box = page.locator("header button[aria-label=表示の設定]").bounding_box()
+    assert settings_box is not None
     theme_box = page.locator("header button[data-theme]").bounding_box()
+    assert theme_box is not None
     assert settings_box["x"] + settings_box["width"] <= theme_box["x"]
     # ツールチップを包む要素ごとに数え、最後の要素がライト / ダークの切り替えを持つ
     last = page.eval_on_selector_all(
@@ -957,12 +970,12 @@ NARROWEST_CONTENT_CASES = [
 ]
 
 # 全てのボタンが収まっているときの BUTTONS_FIT_SCRIPT の結果
-BUTTONS_ALL_FIT = {"pageFits": True, "barFits": True, "outside": []}
+BUTTONS_ALL_FIT: dict[str, object] = {"pageFits": True, "barFits": True, "outside": []}
 
 
 def _overflowing_widths(page: Page, widths: range) -> list[int]:
     """表示幅を 1px ずつ変えながらトップバーを測り、横にはみ出した幅（ボタンが幅の外に出た幅を含む）を返却する。"""
-    overflowing = []
+    overflowing: list[int] = []
     for width in widths:
         # 幅を変え、画面がその幅になってから測る
         page.set_viewport_size({"width": width, "height": NARROWEST_HEIGHT})
@@ -1032,7 +1045,7 @@ FIT_WIDE_UNPACKED_CASES = [
 
 def _short_history_button_widths(page: Page, widths: range) -> list[int]:
     """表示幅を 1px ずつ変えながら変更履歴のボタンを測り、表示幅の中で 24px の的を持たなかった幅を返却する。"""
-    short = []
+    short: list[int] = []
     for width in widths:
         # 幅を変え、画面がその幅になってから測る
         page.set_viewport_size({"width": width, "height": NARROWEST_HEIGHT})
@@ -1123,9 +1136,6 @@ def test_fit_wide_mark_when_count(
     assert page.locator("header button[aria-label^=絞り込み] > span[aria-hidden]").get_attribute("data-wide") == filter_mark
     assert page.locator("header button[aria-label^=コメント] > span:last-child").get_attribute("data-wide") == comments_mark
 
-
-# 押せる的の縦横の下限（ピクセル。WCAG 2.2 の 2.5.8 と `--target-min`）
-TARGET_MIN_PX = 24
 
 # 押せる的を測る範囲（トップバー）と axe の規則
 TOPBAR_SELECTOR = "header"
@@ -1301,6 +1311,7 @@ def test_pending_fit_narrowest_when_width(open_story: OpenStory, width: int) -> 
     measured = page.evaluate(BUTTONS_FIT_SCRIPT)
     padding = page.evaluate(PENDING_PADDING_SCRIPT)
     button_width = page.locator(PENDING_BUTTON).bounding_box()
+    assert button_width is not None
     # 検証
     assert measured == {"pageFits": True, "barFits": True, "outside": []}
     assert padding == ["2px", "2px", "2px"]
@@ -1415,7 +1426,9 @@ def test_duplicate_ids(open_story: OpenStory) -> None:
     notice = page.get_by_role("alert")
     assert "同じ ID の項目が 2 件あります" in notice.inner_text()
     tabs_box = page.get_by_role("navigation", name="項目の種類").bounding_box()
+    assert tabs_box is not None
     notice_box = notice.bounding_box()
+    assert notice_box is not None
     assert tabs_box is not None
     assert notice_box is not None
     assert tabs_box["y"] + tabs_box["height"] <= notice_box["y"]
@@ -1467,8 +1480,11 @@ def test_refresh_offline(open_story: OpenStory) -> None:
     page = open_story("shared-topbar--refresh-offline")
     # 検証
     status = page.locator("header [role=status]").bounding_box()
+    assert status is not None
     button = page.locator(REFRESH_BUTTON).bounding_box()
+    assert button is not None
     search = page.get_by_role("button", name="すべての項目を検索").bounding_box()
+    assert search is not None
     assert status is not None
     assert button is not None
     assert search is not None
@@ -1512,7 +1528,9 @@ def test_session_failed(open_story: OpenStory) -> None:
     page = open_story("shared-topbar--session-failed")
     alert = page.get_by_role("alert")
     tabs = page.locator("nav[aria-label=項目の種類]").bounding_box()
+    assert tabs is not None
     bar = alert.bounding_box()
+    assert bar is not None
     # 検証
     assert alert.inner_text().startswith("MindStella のセッションを再起動できませんでした")
     assert "空いたアカウントがありません。" in alert.inner_text()
@@ -1532,16 +1550,14 @@ def test_session_closed(open_story: OpenStory) -> None:
     page = open_story("shared-topbar--session-closed")
     status = page.get_by_role("status").filter(has_text="クローズしています")
     tabs = page.locator("nav[aria-label=項目の種類]").bounding_box()
+    assert tabs is not None
     bar = status.bounding_box()
+    assert bar is not None
     # 検証
     assert status.get_by_role("button", name="開き直す").is_enabled()
     assert tabs is not None
     assert bar is not None
     assert bar["y"] >= tabs["y"] + tabs["height"]
-
-
-# 残っている録音の帯（トップバーの下の音声入力の帯）の行
-VOICE_BAND = "header + div:has([role=status])"
 
 
 def _band_buttons(page: Page) -> list[str]:
@@ -1603,8 +1619,11 @@ def test_voice_orphan_narrow(open_story: OpenStory) -> None:
     page.wait_for_function("innerWidth === 390")
     # 検証
     text = page.get_by_role("status").filter(has_text="入れる入力欄がありません").bounding_box()
+    assert text is not None
     discard = page.get_by_role("button", name="破棄").bounding_box()
+    assert discard is not None
     transcribe = page.get_by_role("button", name="文字起こし").bounding_box()
+    assert transcribe is not None
     assert text is not None and discard is not None and transcribe is not None
     assert discard["y"] >= text["y"] + text["height"] - 1
     assert transcribe["x"] + transcribe["width"] <= NARROW_SIZE["width"]
@@ -1692,7 +1711,9 @@ def _band_folded(page: Page) -> bool:
 def _right_of_text(page: Page, name: str) -> bool:
     """名前のボタンが帯の本文と同じ行の右にあるかを返却する。"""
     text = page.locator(BAND_TEXT).bounding_box()
+    assert text is not None
     button = page.locator(VOICE_BAND).get_by_role("button", name=name, exact=True).bounding_box()
+    assert button is not None
     assert text is not None and button is not None
     return button["x"] >= text["x"] + text["width"] - 1 and button["y"] < text["y"] + text["height"] and button["x"] + button["width"] <= NARROW_SIZE["width"]
 

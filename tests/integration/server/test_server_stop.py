@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from external_access_helpers import read_settled_hook_lines, recording_hook
+from json_values import as_dict, as_str
 from workspace_fixtures import is_listening
 
 from .fixture_types import MakeWorkspace, StartServer
@@ -21,8 +22,8 @@ def test_normal(tmp_path: Path, make_workspace: MakeWorkspace, start_server: Sta
     second = make_workspace(name="b")
     record = tmp_path / "stop-hook.txt"
     server = start_server(extra_env={STOP_HOOK_ENV: recording_hook(record)})
-    first_url = server.call("preview_url", workspace=str(first)).data["url"]
-    second_url = server.call("preview_url", workspace=str(second)).data["url"]
+    first_url = as_str(as_dict(server.call("preview_url", workspace=str(first)).data)["url"])
+    second_url = as_str(as_dict(server.call("preview_url", workspace=str(second)).data)["url"])
     # 実行
     result = server.call("server_stop")
     exit_code = server.wait_exit()

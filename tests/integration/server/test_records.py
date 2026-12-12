@@ -228,7 +228,7 @@ def test_normal_when_html_body(
     records = result.json()
     assert as_dict(records["bodies"])["../docs/A-1.mark.md"] == markdown_body
     assert as_dict(records["bodies"])["../docs/A-2.html"] == html_body
-    assert list(records["marked_bodies"]) == ["../docs/A-2.html"]
+    assert list(as_dict(records["marked_bodies"])) == ["../docs/A-2.html"]
     marked = as_dict(records["marked_bodies"])["../docs/A-2.html"]
     # 複数行にまたがる開きタグのマーカーは、中身が始まる行（開きタグが閉じる行）と、閉じタグが始まる行
     assert '<p data-line="4" data-line-end="4"' in as_str(marked)
@@ -357,6 +357,7 @@ def test_normal_when_dist_not_served(
 def _raw_get(url: str, headers: dict[str, str]) -> tuple[int, dict[str, str], bytes]:
     """記録の取得を圧縮したまま 1 回読み、ステータス・ヘッダー（小文字）・本文の bytes を返却する。"""
     parts = urlsplit(url)
+    assert parts.hostname is not None
     connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=HTTP_TIMEOUT_SEC)
     try:
         connection.request("GET", workspace_path(url, "/api/records"), headers=headers)
@@ -433,7 +434,7 @@ def test_normal_when_presets(
 ) -> None:
     """設定のプリセットと、種類をまたいだプリセットごとの件数を返却する（正常系）。"""
     # 準備
-    presets = [
+    presets: list[dict[str, object]] = [
         {"name": "画面の設計", "filter": {"and": [eq("画面"), ne("廃止")]}},
         {"name": "古い分類", "filter": eq("廃止したタグ")},
     ]
@@ -543,8 +544,8 @@ def test_normal_when_project_index_unreachable(
     result = http_request(url, "/api/records")
     # 検証
     assert result.status == 200
-    externals = result.json()["external_docs"]
-    assert [(externals[item_id]["status"], externals[item_id]["body"]) for item_id in ("A-1", "A-2")] == [
+    externals = as_dict(result.json()["external_docs"])
+    assert [(as_dict(externals[item_id])["status"], as_dict(externals[item_id])["body"]) for item_id in ("A-1", "A-2")] == [
         ("unreachable", None),
         ("unreachable", None),
     ]

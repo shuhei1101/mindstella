@@ -531,12 +531,6 @@ def _served_with_commit(make_workspace: MakeWorkspace, call_tool: CallTool, *ite
     return str(served.data["url"])
 
 
-def _history_length(page: Page) -> int:
-    """ブラウザの履歴の数を返却する。"""
-    length: int = page.evaluate("history.length")
-    return length
-
-
 def test_normal_when_search(make_workspace: MakeWorkspace, call_tool: CallTool, page: Page) -> None:
     """`Ctrl+K` で全体の検索を開き、検索の言葉にヒットした項目を選んで、その項目のタブと詳細パネルを開く（正常系）。"""
     # 準備
@@ -675,8 +669,8 @@ def test_error_when_save_blocked(page: Page, spa_preview: str) -> None:
 
     def _refuse(route: Route) -> None:
         """まとめて保存を 409 で断る。"""
-        blocked = [{"id": edit_id, "reason": "invalid", "detail": "書き込めない理由", "refs": []}]
-        body = {"type": "about:blank", "title": "Conflict", "status": 409, "detail": "x", "blocked": blocked}
+        blocked: list[dict[str, object]] = [{"id": edit_id, "reason": "invalid", "detail": "書き込めない理由", "refs": []}]
+        body: dict[str, object] = {"type": "about:blank", "title": "Conflict", "status": 409, "detail": "x", "blocked": blocked}
         route.fulfill(status=409, content_type="application/problem+json", body=json.dumps(body))
 
     page.route("**/api/edits/save", _refuse)
@@ -1425,7 +1419,7 @@ def outside_page() -> Iterator[str]:
             self.end_headers()
             self.wfile.write(body)
 
-        def log_message(self, *_: object) -> None:
+        def log_message(self, format: str, *args: object) -> None:
             return
 
     server = ThreadingHTTPServer(("127.0.0.1", free_port()), _Handler)

@@ -12,6 +12,7 @@ from typing import ClassVar
 
 import launch
 import pytest
+from fakes import ignoring_args
 
 # claude plugin list --json の、mindstella 以外のプラグインの要素
 OTHER_PLUGIN: dict[str, object] = {"id": "other@market", "installPath": "/o/1.0.0"}
@@ -244,7 +245,7 @@ def test_run_start_error(responses: list[tuple[int, dict[str, object]]], texts: 
 def test_run_server_status() -> None:
     """常駐サーバーの状態を出し、つながらなければ 1（正常系）。"""
     # 準備
-    status = {
+    status: dict[str, object] = {
         "name": "mindstella",
         "version": "v0.12.0",
         "port": 8784,
@@ -258,7 +259,7 @@ def test_run_server_status() -> None:
 
     # 実行
     stdout = io.StringIO()
-    code = launch.run_server_status({}, stdout, request=lambda *_args, **_kwargs: (200, status))
+    code = launch.run_server_status({}, stdout, request=ignoring_args(lambda: (200, status)))
     failed = launch.run_server_status({}, io.StringIO(), request=unreachable)
     # 検証
     assert code == 0

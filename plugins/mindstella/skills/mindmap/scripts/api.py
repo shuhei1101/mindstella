@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
+from store import is_dict
 
 logger = logging.getLogger("mindstella.api")
 
@@ -242,6 +243,6 @@ async def _json_body(request: Request, *, required: bool) -> dict[str, object]:
         value = json.loads(raw)
     except ValueError as error:
         raise ApiError(400, "body", f"本文を JSON として読めません: {error}") from error
-    if not isinstance(value, dict):
+    if not is_dict(value):
         raise ApiError(400, "body", "本文は JSON のオブジェクトにしてください")
     return value

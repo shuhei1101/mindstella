@@ -17,7 +17,7 @@ from fixture_types import MakeWorkspace
 def _write_last_seq(root: Path, last_seq: int) -> None:
     """ワークスペースの changes.yaml を、まとまり 0 件・まだまとめていない変更なしの last_seq で書き込む。"""
     path = root / ".mindstella" / "changes.yaml"
-    data = {"last_seq": last_seq, "sets": [], "pending": {"added": [], "changed": []}}
+    data: dict[str, object] = {"last_seq": last_seq, "sets": [], "pending": {"added": [], "changed": []}}
     path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
 
 
@@ -153,8 +153,8 @@ def test_save_migration_report_appends(make_workspace: MakeWorkspace, tmp_path: 
     # 準備
     root = make_workspace()
     state_root = tmp_path / "state"
-    first = {"not_carried": [{"item": "D-1", "key": "attrs", "value": "a"}], "provisional": []}
-    second = {
+    first: dict[str, object] = {"not_carried": [{"item": "D-1", "key": "attrs", "value": "a"}], "provisional": []}
+    second: dict[str, object] = {
         "not_carried": [{"item": "R-1", "key": "angles", "value": "b"}],
         "provisional": [{"file": ".mindstella/config.yaml", "key": "summary", "value": "workspace"}],
     }

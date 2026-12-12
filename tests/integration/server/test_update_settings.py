@@ -285,7 +285,7 @@ def test_normal_when_mdmark_map(
     after = _read_yaml(root, "config.yaml")
     assert as_dict(after)["mdmark"] == {"version": "v0.13.0", "map": new_map}
     for key in ("summary", "display", "transcription"):
-        assert after[key] == before[key]
+        assert as_dict(after)[key] == as_dict(before)[key]
 
 
 def test_error_when_mdmark_map_invalid(

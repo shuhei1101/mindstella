@@ -383,7 +383,7 @@ def test_read_registration(
 def test_apply_set(register: ModuleType) -> None:
     """引き渡したキーだけを書き換える（正常系）。"""
     # 準備
-    registration = {
+    registration: dict[str, object] = {
         "env": {"MINDSTELLA_ALLOWED_HOSTS": "a", "MINDSTELLA_VENV": "/v"},
         "accounts": [],
     }
@@ -439,7 +439,7 @@ def test_apply_add_account(
 def test_apply_remove_account(register: ModuleType) -> None:
     """そのアカウントだけを除外する（正常系）。"""
     # 準備
-    registration = {
+    registration: dict[str, object] = {
         "env": {},
         "accounts": [
             {"name": "sub1", "config_dir": "/c1"},

@@ -16,7 +16,7 @@ from typing import Literal
 FAKE_HOST = "127.0.0.1"
 
 # 用語集のプリセットの一覧の応答
-PRESETS_BODY = {"presets": ["一般", "開発"], "active": "一般"}
+PRESETS_BODY: dict[str, object] = {"presets": ["一般", "開発"], "active": "一般"}
 
 # 偽のサーバーが払い出すジョブの ID
 JOB_ID = "job-1"
@@ -171,6 +171,8 @@ def _parse_job(content_type: str, body: bytes) -> ReceivedJob:
     for part in message.iter_parts():
         name = part.get_param("name", header="content-disposition")
         payload = part.get_payload(decode=True)
+        if not isinstance(payload, bytes):
+            continue
         if name == "audio":
             audio = payload
             audio_type = part.get_content_type()

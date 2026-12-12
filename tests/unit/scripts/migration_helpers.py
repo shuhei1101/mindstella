@@ -6,9 +6,13 @@ import importlib.util
 import subprocess
 from pathlib import Path
 from types import ModuleType
+from typing import Literal
 
 from migrator import MigrationStep
 from versions import Version
+
+# 手順の操作名（MigrationStep.op と同じ値）
+type StepOp = Literal["rename_file", "move_dir", "delete", "rename_key", "set_default", "map_values", "call"]
 
 # 手順に付けるバージョン（v0.3.0 の手順を試すので統一する）
 STEP_VERSION = Version(0, 3, 0)
@@ -17,8 +21,8 @@ STEP_VERSION = Version(0, 3, 0)
 STEPS_FILE = "steps.yaml"
 
 
-def make_step(op: object, args: dict[str, object], *, folder: Path | None = None) -> MigrationStep:
-    """操作名と引数から、v0.3.0 の 1 番目の手順を作る（op は Literal の操作名を str で受けるため object）。"""
+def make_step(op: StepOp, args: dict[str, object], *, folder: Path | None = None) -> MigrationStep:
+    """操作名と引数から、v0.3.0 の 1 番目の手順を作る。"""
     return MigrationStep(
         version=STEP_VERSION,
         index=1,

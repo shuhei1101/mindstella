@@ -9,7 +9,6 @@ adoption: 採用
 used_in:
   - pyproject.toml
   - requirements-dev.txt
-  - .basedpyright/baseline.json
   - docs/test-procedure/TP-489-1.yaml
 upstream: detachhead/basedpyright
 license: MIT（商用利用可。開発用だけで配る物に入らない）
@@ -20,14 +19,14 @@ version:
   latest: 1.40.2
   checked_on: '2026-12-12'
   source: requirements-dev.txt
-  pinning: '`requirements-dev.txt` に `basedpyright==1.40.2` とバージョンを固定する。上げるとベースラインに無い違反が出るため、上げる作業 PR で `--writebaseline` でベースラインを更新する'
+  pinning: '`requirements-dev.txt` に `basedpyright==1.40.2` とバージョンを固定する。上げて違反が出たときは、上げる作業 PR で違反を修正する'
 install: |-
   ```bash
   pip install -r requirements-dev.txt
   ```
 
   依存の `nodejs-wheel-binaries` が Node を同梱するため、システムに Node は要らない。
-  検査するコードが import するライブラリ（PyYAML・jsonschema・mcp・pytest ほか）も同じ仮想環境に入れておく。入っていないと `reportMissingImports` と型が分からない違反が出て、ベースラインと食い違う。
+  検査するコードが import するライブラリ（PyYAML・jsonschema・mcp・pytest ほか）も同じ仮想環境に入れておく。入っていないと `reportMissingImports` と型が分からない違反が出て、検査に失敗する。
 catalogs:
   - name: コマンド
     version: 1.40.2
@@ -35,12 +34,8 @@ catalogs:
       - name: basedpyright
         kind: コマンド
         purpose: リポジトリの直下の `pyproject.toml` の `[tool.basedpyright]` の設定で型検査を実行する
-        description: ベースラインに無い違反が無ければ終了コード 0、あれば 1、設定の誤りは 3 を返却する。検査に使用する Python は、実行したシェルの `python` が指す仮想環境のもの。
+        description: 違反が無ければ終了コード 0、あれば 1、設定の誤りは 3 を返却する。検査に使用する Python は、実行したシェルの `python` が指す仮想環境のもの。
         params:
-          - name: --writebaseline
-            type: フラグ
-            required: false
-            description: 今の違反を `.basedpyright/baseline.json` に書き込む。違反を修正したファイルの分は、書き込み直すとベースラインから消える
           - name: --pythonpath
             type: パス
             required: false
@@ -65,17 +60,16 @@ catalogs:
       - name: extraPaths
         kind: 設定のキー
         purpose: import を解決するフォルダを追加する。サーバーのモジュールを `import store` のように同じ名前で参照するため、`plugins/mindstella/skills/mindmap/scripts` を指定する
-      - name: .basedpyright/baseline.json
-        kind: ファイル
-        purpose: '`--writebaseline` で記録した既存の違反。リポジトリの直下に配置して Git で管理する。`reportExplicitAny` の違反は記録しない（0 件にする）'
+      - name: executionEnvironments
+        kind: 設定のキー
+        purpose: フォルダごとに規則を上書きする。`root = "tests"` の環境で `reportPrivateUsage = false` にし、単体テストが `_` で始まる内部の名前を参照する違反だけを無効にする
+        description: 環境を指定したフォルダは上の階層の `extraPaths` を引き継がないため、`tests` の環境にも同じ `extraPaths` を指定する。
       - name: '# pyright: ignore[reportExplicitAny] {理由}'
         kind: コメント
         purpose: 1 行の明示の `Any` を、ルール名と理由を添えて許可する。外部ライブラリの型（PyYAML の Loader・Dumper、jsonschema、`subprocess.run`、`urlopen`）のために残す行だけに付け、明示の `Any` はこのコメントの行でだけ許可する
 limitations:
-  - item: ベースラインの照合
-    content: ファイル・ルール・列で照合するため、ファイルを改名・移動するとベースラインに入れた違反が新規として出る。改名・移動した作業 PR で `--writebaseline` でベースラインを更新する
   - item: 検査する環境
-    content: import するライブラリの有無とバージョンで出る違反が変わる。`requirements-dev.txt` は直接の依存だけを固定し、推移的な依存（`mcp` が引き込む pydantic・starlette ほか）と Python のマイナーバージョンでも推論する型が変わる。ベースラインは `requirements-dev.txt` を入れた仮想環境で記録し、同じ Python のマイナーバージョンの環境で検査する。推移的な依存が変わってベースラインに無い違反が出たときは、その違反を修正するか `--writebaseline` でベースラインを更新する
+    content: import するライブラリの有無とバージョンで出る違反が変わる。`requirements-dev.txt` は直接の依存だけを固定し、推移的な依存（`mcp` が引き込む pydantic・starlette ほか）と Python のマイナーバージョンでも推論する型が変わる。`requirements-dev.txt` を入れた Python 3.14 の仮想環境で検査し、推移的な依存が変わって違反が出たときは、その違反を修正する
 selection:
   candidates: basedpyright・mypy（`disallow_any_explicit` + mypy-baseline）・pyrefly（`explicit-any` + 試験段階のベースライン）・pyright（明示の `Any` を検知するルールが無い）を比べた
   decision: 明示の `Any` の検知とベースラインを本体が持ち、規約『スタイル』の型検査器と一致する

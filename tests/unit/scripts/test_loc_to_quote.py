@@ -89,7 +89,7 @@ def test_migrate(loc_to_quote: ModuleType, tmp_path: Path) -> None:
             ]
         },
     )
-    body_loc = {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"}
+    body_loc: dict[str, object] = {"kind": "body", "start": 2, "end": 2, "text": "言い換えたい文"}
     _write(
         tmp_path,
         COMMENTS,
@@ -254,7 +254,7 @@ def test_migrate_when_code(loc_to_quote: ModuleType, tmp_path: Path) -> None:
 def test_migrate_when_converted(loc_to_quote: ModuleType, tmp_path: Path) -> None:
     """書き換え済みの箇所は書かない（正常系）。"""
     # 準備
-    converted = {"kind": "body", "quote": "文", "prefix": "前", "suffix": "後"}
+    converted: dict[str, object] = {"kind": "body", "quote": "文", "prefix": "前", "suffix": "後"}
     _write(tmp_path, COMMENTS, {"seq": 1, "items": [_comment("C-1", "A-1", converted)]})
     before = (tmp_path / COMMENTS).read_bytes()
     # 実行

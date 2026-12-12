@@ -213,7 +213,7 @@ class FakeProjectIndex:
                 status, payload = fake.put(body)
                 self._send(status, payload)
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 
         self.server = ThreadingHTTPServer((LISTEN_HOST, 0), Handler)
@@ -622,7 +622,7 @@ class FakeBalancerApi:
                 self.end_headers()
                 self.wfile.write(payload)
 
-            def log_message(self, *args: object) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 """要求ごとの記録を出さない。"""
 
         self.server = ThreadingHTTPServer((LISTEN_HOST, 0), Handler)
