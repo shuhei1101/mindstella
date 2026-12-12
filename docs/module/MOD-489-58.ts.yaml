@@ -61,7 +61,7 @@ functions:
     title: ライブラリの読み込み
     kind: 関数
     usecase: プレビューを開く
-    summary: 1 つのライブラリを 1 度だけ読み、結果を返す。読めなかったら代わりを読まない。配る書き出しは、mermaid・marked・jsdiff はグローバルが既にあればそれを使い、mdmark は `mindmap-mdmark` の中身を Blob の URL で `import()` した後に部品（`map`・`view`・`comments`）の読み込みを `mindmap-mdmark-{部品}` の中身へ差し替える
+    summary: 1 つのライブラリを 1 度だけ読み、結果を返す。読めなかったら代わりを読まない。配る書き出しは、mermaid・marked・jsdiff はグローバルが既にあればそれを使い、mdmark は `mindmap-mdmark` の中身を Blob の URL で `import()` した後に部品（`map`・`view`・`comments`）の読み込みを `mindmap-mdmark-{部品}` の中身へ差し替える（`setPartModuleLoader({ name, loader })` を 1 つのオブジェクトの引数で呼ぶ）
     args:
       - name: name
         type: LibraryName
@@ -94,7 +94,7 @@ functions:
         summary: 配る書き出しは中に持つ配布ファイルを使う
         condition: '`window.marked` を置き、`mindmap-mdmark` と `mindmap-mdmark-map` の要素を配置して `loadLibrary("marked")` と `loadLibrary("mdmark")` を呼ぶ'
         mock: '`import()`（Blob の URL を受けて `setPartModuleLoader` を持つモジュールを返す）'
-        expected: marked は script 要素を作らずに `window.marked` を返す。mdmark は Blob の URL で `import()` され、`setPartModuleLoader` が `map` で呼ばれる
+        expected: marked は script 要素を作らずに `window.marked` を返す。mdmark は Blob の URL で `import()` され、`setPartModuleLoader` が `name` が `map` で `loader` が関数の 1 つのオブジェクトで呼ばれる
     container: frontend/src/shared/adapters/libraries.ts
     callees:
       - MOD-644-1#functions[isEmbedded]
