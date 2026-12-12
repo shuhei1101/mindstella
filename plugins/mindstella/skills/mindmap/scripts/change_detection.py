@@ -71,6 +71,7 @@ from store import (
     write_temp,
 )
 from record_types import Item, Settings
+from workspace_id import workspace_id_of
 
 logger = logging.getLogger(__name__)
 
@@ -430,14 +431,6 @@ def _git_busy(root: Path) -> bool:
     """マージや index の書き換えなど Git の操作の途中かを返却する。"""
     git_dir = root / ".git"
     return (git_dir / "MERGE_HEAD").exists() or (git_dir / "index.lock").exists()
-
-
-def workspace_id_of(root: Path) -> str:
-    """ワークスペースの ID を返却する。"""
-    # ワークスペースの管理がツールの処理を読み込み、ツールの処理がこのモジュールを読み込むため、関数の中で読み込む
-    from workspaces import workspace_id_of as read_id
-
-    return read_id(root)
 
 
 def accept_written(root: Path, written: dict[str, str | None]) -> None:

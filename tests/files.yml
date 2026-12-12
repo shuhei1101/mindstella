@@ -2454,8 +2454,8 @@ files:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: MOD-859-1
-    type: see_also
+  - to: plugins/mindstella/skills/mindmap/scripts/staging.py
+    type: tests
 - path: unit/scripts/test_workspace_id.py
   name: ワークスペースの ID の単体テスト
   description: workspace_id.py（ワークスペースの ID の作成と記録の設定の ID の参照）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -2463,8 +2463,8 @@ files:
   - tool:pytest
   - topic:単体テスト
   related:
-  - to: MOD-859-2
-    type: see_also
+  - to: plugins/mindstella/skills/mindmap/scripts/workspace_id.py
+    type: tests
 - path: unit/scripts/test_glossary_tables.py
   name: 用語集の表の単体テスト
   description: glossary_tables.py（資料の用語集の表の取り出しと用語集との照合）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -2489,8 +2489,8 @@ files:
   - topic:単体テスト
   - tool:import-linter
   related:
-  - to: MOD-859-3
-    type: see_also
+  - to: tools/lint_imports.py
+    type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

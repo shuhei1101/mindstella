@@ -36,7 +36,7 @@ import external_docs
 import notify
 import state
 from builder import PREVIEW_DIR, add_file_paths, read_records
-from change_detection import ChangeDetector, detector_of, workspace_id_of
+from change_detection import ChangeDetector, detector_of
 from claude_input import InputTargets, Session
 from comments import (
     ReviewComment,
@@ -124,6 +124,7 @@ from threads import (
     threads_for_preview,
 )
 from record_types import Item, Settings, TranscriptionSettings
+from workspace_id import workspace_id_of
 
 logger = logging.getLogger(__name__)
 

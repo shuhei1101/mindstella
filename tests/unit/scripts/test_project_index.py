@@ -679,7 +679,7 @@ WORKSPACE_ROW = {"id": "mindstella-a-123456", "config": "/w/a/.mindstella/projec
         pytest.param({"sources": ["b", None]}, None, id="no-dict-rows"),
     ],
 )
-def test_find_source_row(settings: dict[str, Any], expected: dict[str, Any] | None) -> None:
+def test_find_source_row(settings: dict[str, object], expected: dict[str, object] | None) -> None:
     """ID の行を返却し、無ければ None（正常系）。"""
     # 実行
     row = project_index.find_source_row(settings, "b")
@@ -695,11 +695,15 @@ def test_find_source_row(settings: dict[str, Any], expected: dict[str, Any] | No
     ],
 )
 def test_find_workspace_row(
-    sources: list[dict[str, Any]], expected: dict[str, Any] | None, monkeypatch: pytest.MonkeyPatch
+    sources: list[dict[str, object]], expected: dict[str, object] | None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """ワークスペースの ID の行を返却し、無ければ None（正常系）。"""
     # 準備
-    monkeypatch.setattr(project_index, "get_settings", lambda _port: {"version": "v1", "sources": sources})
+    def fake_settings(_port: int) -> dict[str, object]:
+        """sources を持つ端末の設定を返却する。"""
+        return {"version": "v1", "sources": sources}
+
+    monkeypatch.setattr(project_index, "get_settings", fake_settings)
     # 実行
     row = project_index.find_workspace_row(18786, "mindstella-a-123456")
     # 検証
@@ -710,7 +714,7 @@ def test_find_workspace_row_when_unreachable(monkeypatch: pytest.MonkeyPatch) ->
     """つながらなければ ProjectIndexError をそのまま送出する（異常系）。"""
 
     # 準備
-    def unreachable(_port: int) -> dict[str, Any]:
+    def unreachable(_port: int) -> dict[str, object]:
         """project-index へつながらない。"""
         raise ProjectIndexError(None, "つながりません")
 

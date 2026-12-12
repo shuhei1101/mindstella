@@ -10,7 +10,7 @@ import yaml
 
 import read_point
 import state
-import workspaces
+import workspace_id
 from errors import ArgumentError, SchemaMismatchError, WriteFailedError
 from fixture_types import MakeWorkspace
 
@@ -24,7 +24,7 @@ def _write_last_seq(root: Path, last_seq: int) -> None:
 
 def _read_point_path(root: Path, state_root: Path) -> Path:
     """ワークスペースの read_point.json の場所を返却する。"""
-    return state.workspace_dir(state_root, workspaces.workspace_id_of(root)) / read_point.READ_POINT_FILE
+    return state.workspace_dir(state_root, workspace_id.workspace_id_of(root)) / read_point.READ_POINT_FILE
 
 
 def test_load_read_seq(make_workspace: MakeWorkspace, tmp_path: Path) -> None:
@@ -174,7 +174,7 @@ def test_save_migration_report_appends(make_workspace: MakeWorkspace, tmp_path: 
 
 def _turn_point_path(root: Path, state_root: Path) -> Path:
     """ワークスペースの turn_point.json の場所を返却する。"""
-    return state.workspace_dir(state_root, workspaces.workspace_id_of(root)) / "turn_point.json"
+    return state.workspace_dir(state_root, workspace_id.workspace_id_of(root)) / "turn_point.json"
 
 
 def test_load_turn_point(make_workspace: MakeWorkspace, tmp_path: Path) -> None:

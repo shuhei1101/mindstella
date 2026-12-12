@@ -1069,7 +1069,7 @@ def test_delete_workspace_concurrent(
 def _plugin_dir(base: Path, name: str) -> str:
     """プラグインの定義を持つフォルダを作り、絶対パスを返却する。"""
     folder = base / name
-    manifest = folder / workspaces.PLUGIN_MANIFEST
+    manifest = folder / sessions.PLUGIN_MANIFEST
     manifest.parent.mkdir(parents=True)
     manifest.write_text(json.dumps({"name": name}), encoding="utf-8")
     return str(folder)

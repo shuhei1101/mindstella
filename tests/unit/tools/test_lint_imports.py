@@ -6,7 +6,6 @@ import re
 import subprocess
 from pathlib import Path
 from collections.abc import Callable
-from typing import Any
 
 import pytest
 
@@ -15,6 +14,9 @@ from lint_imports import MISMATCH_EXIT_CODE, SCRIPTS_DIR, RootPackagesError
 
 # root_packages を a・b にした pyproject.toml
 PYPROJECT_AB = '[tool.importlinter]\nroot_packages = ["a", "b"]\n'
+
+# 食い違いが無い側の名前の並び
+NO_NAMES: list[str] = []
 
 
 def _make_repo(root: Path, pyproject: str | None, modules: list[str]) -> Path:
@@ -62,9 +64,9 @@ def test_read_root_packages_error(text: str | None, tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("modules", "roots", "expected"),
     [
-        pytest.param(["a", "b"], ["b", "a"], ([], []), id="same"),
-        pytest.param(["a", "new"], ["a"], (["new"], []), id="module-only"),
-        pytest.param(["a"], ["a", "old"], ([], ["old"]), id="root-only"),
+        pytest.param(["a", "b"], ["b", "a"], (NO_NAMES, NO_NAMES), id="same"),
+        pytest.param(["a", "new"], ["a"], (["new"], NO_NAMES), id="module-only"),
+        pytest.param(["a"], ["a", "old"], (NO_NAMES, ["old"]), id="root-only"),
         pytest.param(["a", "new"], ["a", "old"], (["new"], ["old"]), id="both"),
     ],
 )
@@ -83,7 +85,7 @@ def test_run_lint_imports(returncode: int, tmp_path: Path, monkeypatch: pytest.M
     """シンボリックリンクのパッケージを PYTHONPATH に入れて実行し、終了コードをそのまま返却する（正常系）。"""
     # 準備
     scripts = _make_repo(tmp_path, PYPROJECT_AB, ["a", "b"])
-    calls: list[dict[str, Any]] = []
+    calls: list[dict[str, object]] = []
 
     def fake_run(
         command: list[str], *, cwd: Path, env: dict[str, str], check: bool
@@ -112,7 +114,7 @@ def test_run_lint_imports(returncode: int, tmp_path: Path, monkeypatch: pytest.M
     assert call["cwd"] == tmp_path
     assert call["a_target"] == (scripts / "a.py").resolve()
     assert call["b_target"] == (scripts / "b.py").resolve()
-    assert not call["package_root"].exists()
+    assert not Path(str(call["package_root"])).exists()
 
 
 @pytest.mark.parametrize("returncode", [pytest.param(0, id="pass"), pytest.param(1, id="violation")])
@@ -168,6 +170,11 @@ def test_main_when_mismatch(
     assert calls == []
 
 
+def _exit_zero(*_args: object, **_kwargs: object) -> int:
+    """違反の無い lint-imports の終了コードを返却する。"""
+    return 0
+
+
 def _missing_lint_imports(*_args: object, **_kwargs: object) -> int:
     """lint-imports が PATH に無い。"""
     raise FileNotFoundError("lint-imports")
@@ -176,7 +183,7 @@ def _missing_lint_imports(*_args: object, **_kwargs: object) -> int:
 @pytest.mark.parametrize(
     ("pyproject", "run", "message"),
     [
-        pytest.param(None, lambda *_args, **_kwargs: 0, "pyproject.toml", id="no-pyproject"),
+        pytest.param(None, _exit_zero, "pyproject.toml", id="no-pyproject"),
         pytest.param(PYPROJECT_AB, _missing_lint_imports, "lint-imports がありません", id="no-lint-imports"),
     ],
 )

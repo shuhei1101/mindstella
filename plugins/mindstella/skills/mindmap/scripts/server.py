@@ -58,6 +58,7 @@ from serve import (
 from store import LEGACY_HINT, as_item, read_kind_items, require_workspace, workspace_lock
 from transcriber_registry import InvalidTranscriberError, load_transcriber
 from versions import PLUGIN_VERSION_FILE, read_plugin_version
+from workspace_id import workspace_id_of
 
 # MCP サーバーの名前（`server_status` の `name`）。Claude Code の中のツールの名前は `mcp__plugin_mindstella_mindstella__{ツール}` になる
 SERVER_NAME = "mindstella"
@@ -250,10 +251,10 @@ def main(
         transcriber=transcriber,
         input_targets=InputTargets(
             state_root=state_root,
-            workspace_id=workspaces.workspace_id_of,
+            workspace_id=workspace_id_of,
             restarter=lambda root: _restart_for_comment(root, context),
             # 再起動の途中に届いたコメントは、準備ができるのを待ってから入力する
-            waiter=lambda root: sessions.wait_until_running(workspaces.workspace_id_of(root), context),
+            waiter=lambda root: sessions.wait_until_running(workspace_id_of(root), context),
         ),
         state_root=state_root,
         public_url=home.public_url,
@@ -346,7 +347,7 @@ def main(
 
 def _restart_for_comment(root: Path, context: ServerContext) -> bool:
     """落ちていればコメントの契機で MindStella のセッションを再起動し、準備ができたかを返却する。"""
-    workspace_id = workspaces.workspace_id_of(root)
+    workspace_id = workspace_id_of(root)
     # running で生きている（貼れなかったのは別の理由）: 再起動しない
     if sessions.is_alive(
         context.state_root,
@@ -725,7 +726,7 @@ def build_server(
             context.external_watch.run_now(locate(workspace, session))
         # 手番を返却する commit が成功した: 鍵を放した後に作業の完了を通知する
         if hand_back and not result.is_error:
-            workspace_id = workspaces.workspace_id_of(locate(workspace, session))
+            workspace_id = workspace_id_of(locate(workspace, session))
             notify.notify_work_done(
                 workspace_id, lambda: sessions.describe_workspace(context, workspace_id)
             )
@@ -1226,7 +1227,7 @@ def require_mindstella_session(
     context: Any, root: Path, session: Session | None, tool: str
 ) -> None:
     """呼んだセッションが、そのワークスペースの MindStella のセッションかを確認し、違えば送信する。"""
-    recorded = state.read_session(context.state_root, workspaces.workspace_id_of(root))
+    recorded = state.read_session(context.state_root, workspace_id_of(root))
     # MindStella のセッションが無い・ID を持たない・呼んだセッションが無い・ID が違う
     if (
         recorded is None

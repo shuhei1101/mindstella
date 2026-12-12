@@ -42,6 +42,7 @@ from locations import (
     parse_location,
 )
 from read_point import save_turn_point
+from staging import Staged, stage_update
 from store import (
     CHANGES_FILE as CHANGES_FILE_NAME,
     SCHEMA_DIR,
@@ -723,9 +724,6 @@ def _check_choice(workspace: Workspace, target: str, key: str) -> str | None:
 
 def _write_user_choices(workspace: Workspace, choices: list[ReviewComment], *, at: str) -> bool:
     """送信する案の選択を検討事項の `user_choice` に適用し、変更履歴とまとまりを追加して 1 回で書き込む。書き込んだかを返却する。"""
-    # ツールの処理が点検を読み込み、点検がこのモジュールを読み込むため、関数の中で読み込む
-    from commands import Staged, stage_update
-
     updates: list[tuple[str, dict[str, Any]]] = []
     for comment in choices:
         target = str(comment.target)

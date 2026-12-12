@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Literal
 
 import project_index
-from change_detection import workspace_id_of
+from workspace_id import workspace_id_of
 from checker import find_referrers
 from errors import (
     ArgumentError,

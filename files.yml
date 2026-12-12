@@ -292,11 +292,12 @@ files:
   visibility: internal
 - path: pyproject.toml
   name: Python の検査の設定
-  description: Python のコードに当てる ruff の lint と整形の規則と basedpyright の型検査の設定を受け持ち、Python の lint・整形の規則や型検査の設定を変えるときに参照する。
+  description: Python のコードに当てる ruff の lint と整形の規則と basedpyright の型検査の設定と、import-linter の依存の向きの契約を受け持ち、Python の lint・整形の規則や型検査の設定、scripts の層を変えるときに参照する。
   tags:
   - topic:設定
   - tool:ruff
   - tool:basedpyright
+  - tool:import-linter
   visibility: internal
 - path: pytest.ini
   name: pytest の設定
@@ -467,6 +468,16 @@ files:
   tags:
   - topic:スキーマ
   - topic:移行
+  visibility: internal
+- path: tools/lint_imports.py
+  name: 依存の向きの検査
+  description: scripts の各モジュールを一時フォルダのパッケージとして見せ、import-linter で依存の向きを検査するスクリプトを受け持ち、依存の向きの検査の実行方法を変えるときに参照する。
+  tags:
+  - topic:lint
+  - tool:import-linter
+  related:
+  - to: MOD-859-3
+    type: implements
   visibility: internal
 - path: version.ini
   name: リポジトリの版
