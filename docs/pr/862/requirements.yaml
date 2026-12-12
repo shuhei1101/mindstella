@@ -1,0 +1,4 @@
+scope_out:
+  - item: 結合テストの他の、要素の位置・大きさを 1 回だけ評価する確認（test_spa_thread_screen.py の見出しの高さの比較・test_spa_decisions_screen.py の scrollTop の比較 等）
+    reason: スクロールの動き（scrollIntoView の smooth 等）の完了を待たずに評価する箇所ではなく、評価した時点で値が確定している測定のため、同じ型の不具合ではない
+    plan: none
