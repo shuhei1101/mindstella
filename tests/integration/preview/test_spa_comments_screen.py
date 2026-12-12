@@ -367,7 +367,7 @@ def test_panel_below_topbar(page: Page, spa_comments_preview: tuple[str, Path]) 
     "size",
     [pytest.param({"width": 900, "height": 800}, id="boundary"), pytest.param({"width": 390, "height": 844}, id="phone")],
 )
-def test_panel_covers_screen_when_narrow(page: Page, spa_comments_preview: tuple[str, Path], size: dict[str, int]) -> None:
+def test_panel_covers_screen_when_narrow(page: Page, spa_comments_preview: tuple[str, Path], size: ViewportSize) -> None:
     """幅 900px 以下のパネルはトップバーまで覆い、画面全体に出す（正常系）。"""
     # 準備
     page.set_viewport_size(size)

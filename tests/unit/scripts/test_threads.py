@@ -629,7 +629,7 @@ def test_mark_seen(
     first = _find(raw, "TH-1")
     assert [post["seen"] for post in as_dicts(first["posts"])] == [True, True, True]
     # 利用者の既読以外は呼ぶ前と同じ
-    assert _without_seen(first["posts"]) == _without_seen(_find(before, "TH-1")["posts"])
+    assert _without_seen(as_dicts(first["posts"])) == _without_seen(as_dicts(_find(before, "TH-1")["posts"]))
     assert (first["status"], first["summary"], first["tags"], first["events"]) == (
         "closed",
         "要約",
@@ -1908,12 +1908,12 @@ def _thread(**overrides: object) -> threads.Thread:
     return replace(thread, **overrides)
 
 
-def _event(kind: str, *, published: bool = True) -> threads.ThreadEvent:
+def _event(kind: Literal["closed", "reopened"], *, published: bool = True) -> threads.ThreadEvent:
     """AI の状態の記録を作る。"""
     return threads.ThreadEvent(kind=kind, author="ai", reason=None, created=T_0200, published=published)
 
 
-def _events(specs: list[tuple[str, bool]]) -> list[threads.ThreadEvent]:
+def _events(specs: list[tuple[Literal["closed", "reopened"], bool]]) -> list[threads.ThreadEvent]:
     """(種類, 公開したか) の並びから AI の状態の記録の並びを作る。"""
     return [_event(kind, published=published) for kind, published in specs]
 
@@ -1943,7 +1943,7 @@ def test_public_view() -> None:
     ],
 )
 def test_public_view_when_reopened_before(
-    status: str, event_specs: list[tuple[str, bool]], expected_status: str
+    status: str, event_specs: list[tuple[Literal["closed", "reopened"], bool]], expected_status: str
 ) -> None:
     """公開していない記録の前の記録から状態を決める（正常系）。"""
     # 準備

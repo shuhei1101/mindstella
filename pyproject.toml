@@ -32,6 +32,10 @@ typeCheckingMode = "strict"
 reportExplicitAny = "error"
 # サーバーのスクリプトは互いを scripts のフォルダからの名前で import する（tools の単一ファイルのスクリプトはテストから名前で import する）
 extraPaths = ["plugins/mindstella/skills/mindmap/scripts", "tools"]
+# 単体テストは内部の関数・状態（_ で始まる名前）を直接確認する。環境は上の extraPaths を引き継がないため同じ値を指定する
+executionEnvironments = [
+    { root = "tests", extraPaths = ["plugins/mindstella/skills/mindmap/scripts", "tools"], reportPrivateUsage = false },
+]
 
 # scripts の依存の向き（モジュール構成『エントリーポイント』の補足の「依存の向き」）。tools/lint_imports.py が scripts の各モジュールを一時フォルダのパッケージとして見せて検査する
 [tool.importlinter]

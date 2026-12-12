@@ -10,19 +10,19 @@ from pathlib import Path
 import pytest
 
 # 偽の Claude Code を動かす tmux のペインを起動する fixture
-from claude_pane_fixtures import start_claude_pane  # noqa: F401
+from claude_pane_fixtures import start_claude_pane
 
 # 外部の資料の配信元 ext と、ext を登録した project-index・常駐サーバーを起動する fixture
-from external_source_fixtures import make_external_world  # noqa: F401
+from external_source_fixtures import make_external_world
 
 # 起動スクリプトを隔離して動かす fixture
-from launch_fixtures import ready_venv, resident_port, sandbox, serve_fake_status  # noqa: F401
+from launch_fixtures import ready_venv, resident_port, sandbox, serve_fake_status
 
 # MindStella の API を project-index の Mock・偽の claude・専用の tmux で動かす fixture
-from session_fixtures import balancer_api, fake_systemctl, session_world  # noqa: F401
+from session_fixtures import balancer_api, fake_systemctl, session_world
 
 # 単体・結合が共有する fixture（pytest は conftest の名前空間にある fixture を登録する）
-from workspace_fixtures import (  # noqa: F401
+from workspace_fixtures import (
     call_tool,
     make_comment,
     make_draft,
@@ -45,6 +45,40 @@ from workspace_fixtures import (  # noqa: F401
     write_submissions,
     write_threads,
 )
+
+# ほかのファイルから読み込んだ fixture（読み込んだ名前を pytest が fixture として登録する）
+__all__ = [
+    "balancer_api",
+    "call_tool",
+    "fake_systemctl",
+    "make_comment",
+    "make_draft",
+    "make_edit",
+    "make_external_world",
+    "make_item",
+    "make_legacy_item",
+    "make_legacy_workspace",
+    "make_post",
+    "make_submission",
+    "make_thread",
+    "make_venv",
+    "make_workspace",
+    "mcp_server",
+    "ready_venv",
+    "resident_port",
+    "sandbox",
+    "serve_fake_status",
+    "session_world",
+    "snapshot_tree",
+    "start_claude_pane",
+    "start_server",
+    "valid_settings",
+    "write_comments",
+    "write_drafts",
+    "write_edits",
+    "write_submissions",
+    "write_threads",
+]
 
 type RunClaude = Callable[..., subprocess.CompletedProcess[str]]
 

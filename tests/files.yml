@@ -757,6 +757,13 @@ files:
   - topic:ヘルパー
   - topic:型
   - topic:json
+- path: fakes.py
+  name: 差し替える関数の型の補助
+  description: monkeypatch で差し替える関数の型を、差し替える前の関数の型にそろえる fake_like と、引数を捨てて値を返却する ignoring_args。テストで関数を lambda に差し替えるときに参照する。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:型
 - path: launch_fixtures.py
 
   name: 起動スクリプトを隔離して動かす fixture

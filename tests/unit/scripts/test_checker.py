@@ -264,7 +264,7 @@ def test_check_threads_when_missing(make_workspace: MakeWorkspace, make_item: Ma
 @pytest.mark.parametrize(
     ("taken", "status", "expected_keys"),
     [
-        pytest.param("2026-10-02T08:00:00+00:00", "open", set(), id="taken_only"),
+        pytest.param("2026-10-02T08:00:00+00:00", "open", set[tuple[str, str, str | None, str | None]](), id="taken_only"),
         pytest.param(None, "closed", {("broken_ref", "threads.yaml", "TH-1", "target")}, id="awaiting"),
     ],
 )
@@ -279,7 +279,7 @@ def test_check_threads_when_target_removed(
 ) -> None:
     """取り込み待ちでないスレッドが削除した項目を指しても取得せず、取り込み待ちは取得する（正常系）。"""
     # 準備
-    changes = {
+    changes: dict[str, object] = {
         "last_seq": 2,
         "sets": [],
         "pending": {
@@ -328,7 +328,7 @@ def test_check_history_when_body_rewritten(
 def test_check_history_when_broken_ref(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """まとまりが指す無い ID を取得する（正常系）。"""
     # 準備
-    changes = {
+    changes: dict[str, object] = {
         "last_seq": 1,
         "sets": [
             {
@@ -360,7 +360,7 @@ def test_check_history_when_item_removed(make_workspace: MakeWorkspace) -> None:
     """削除した項目の ID を参照切れにしない（正常系）。"""
     # 準備
     removed = {"id": "N-1", "kind": "notes", "title": "メモ", "seq": 3, "added_seq": 1}
-    changes = {
+    changes: dict[str, object] = {
         "last_seq": 3,
         "sets": [
             {
@@ -461,10 +461,10 @@ def test_find_referrers_with_threads(
                     "    created: '2026-10-01T00:00:00+00:00'\n"
                 )
             },
-            set(),
+            set[str](),
             id="target_removed",
         ),
-        pytest.param({}, set(), id="no_files"),
+        pytest.param(dict[str, str](), set[str](), id="no_files"),
     ],
 )
 def test_check_comments(

@@ -11,13 +11,14 @@ import read_point
 import resume
 import rules
 import yaml
+from fakes import ignoring_args
 from fixture_types import MakeItem, MakeThread, MakeWorkspace, WriteThreads
 
 
 def _write_last_seq(root: Path, last_seq: int) -> None:
     """ワークスペースの changes.yaml を、まとまり 0 件・まだまとめていない変更なしの last_seq で書き込む。"""
     path = root / ".mindstella" / "changes.yaml"
-    data = {"last_seq": last_seq, "sets": [], "pending": {"added": [], "changed": []}}
+    data: dict[str, object] = {"last_seq": last_seq, "sets": [], "pending": {"added": [], "changed": []}}
     path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
 
 
@@ -120,7 +121,7 @@ def test_summarize_resume_with_rules(
         rules.Rule(content="共通の決まり", note=None),
         rules.Rule(content="ワークスペースの決まり", note="ワークスペースの補足"),
     ]
-    monkeypatch.setattr(rules, "load_rules", lambda root, **kwargs: loaded)
+    monkeypatch.setattr(rules, "load_rules", ignoring_args(lambda: loaded))
     # 実行
     result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
     # 検証
@@ -142,7 +143,7 @@ def test_summarize_resume_without_rules(
     # 準備
     root = make_workspace()
     _write_last_seq(root, 0)
-    monkeypatch.setattr(rules, "load_rules", lambda root, **kwargs: [])
+    monkeypatch.setattr(rules, "load_rules", ignoring_args(lambda: []))
     # 実行
     result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
     # 検証
@@ -269,7 +270,7 @@ def test_render_context_when_undefined(tmp_path: Path) -> None:
     """変数が足りなければ描かない（異常系）。"""
     # 準備
     prompt_file = tmp_path / "broken.yaml"
-    prompt = {
+    prompt: dict[str, object] = {
         "id": "broken",
         "name": "壊れた注入文",
         "description": "vars に無い変数を使う",

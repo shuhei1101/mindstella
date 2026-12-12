@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
+from typing import TypeGuard
 
 import yaml
 
@@ -34,7 +35,7 @@ def migrate(root: Path) -> list[str]:
     if new_history is not None:
         writes.append((HISTORY_FILE, history_path, new_history))
     # 設定がオブジェクトで、削除するキーを持つ: 設定を書き換える（ほかのキーの並びは保つ）
-    if isinstance(config, dict) and REMOVED_SETTING_KEY in config:
+    if _is_object_dict(config) and REMOVED_SETTING_KEY in config:
         new_config = {key: value for key, value in config.items() if key != REMOVED_SETTING_KEY}
         writes.append((CONFIG_FILE, config_path, new_config))
     for _, path, data in writes:
@@ -42,16 +43,17 @@ def migrate(root: Path) -> list[str]:
     return [name for name, _, _ in writes]
 
 
-def _without_confirmed(history: object) -> dict[str, object] | None:
+def _without_confirmed(history: object) -> dict[object, object] | None:
     """行から `confirmed` を削除した履歴を返却する。削除する行が無ければ None を返却する。"""
     # 履歴が無い・行の辞書を持たない: 変えない
-    if not isinstance(history, dict) or not isinstance(history.get("items"), dict):
+    rows = history.get("items") if _is_object_dict(history) else None
+    if not _is_object_dict(history) or not _is_object_dict(rows):
         return None
-    items: dict[str, object] = {}
+    items: dict[object, object] = {}
     changed = False
-    for item_id, row in history["items"].items():
+    for item_id, row in rows.items():
         # 確認済みを持たない行はそのまま残す
-        if not isinstance(row, dict) or REMOVED_ROW_KEY not in row:
+        if not _is_object_dict(row) or REMOVED_ROW_KEY not in row:
             items[item_id] = row
             continue
         changed = True
@@ -81,3 +83,8 @@ def _replace(path: Path, text: str) -> None:
         os.replace(temp, path)
     finally:
         Path(temp).unlink(missing_ok=True)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)

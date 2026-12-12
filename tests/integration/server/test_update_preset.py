@@ -14,7 +14,7 @@ def test_normal(
 ) -> None:
     """タグの式を置き換え、名前と説明と並びを保つ（正常系）。"""
     # 準備
-    notice = {"name": "通知", "filter": eq("通知")}
+    notice: dict[str, object] = {"name": "通知", "filter": eq("通知")}
     root = make_workspace(
         make_item("A-1", tags=tags("画面")),
         make_item("A-2", tags=tags("画面", "廃止")),

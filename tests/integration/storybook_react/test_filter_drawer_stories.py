@@ -263,13 +263,13 @@ def test_text_composing(open_story: OpenStory, page_errors: list[str]) -> None:
     expect(box).to_have_value("保存先")
     box.fill("")
     # 実行（変換中）
-    box.dispatch_event("compositionstart")
+    box.dispatch_event("compositionstart")  # pyright: ignore[reportUnknownMemberType] playwright の型スタブが dispatch_event の event_init の型を持たない
     box.evaluate(_COMPOSE_INPUT_JS, ["ほぞ", True])
     # 検証
     expect(box).to_have_value("ほぞ")
     # 実行（確定）
     box.evaluate(_COMPOSE_INPUT_JS, ["保存先", True])
-    box.dispatch_event("compositionend", {"data": "保存先"})
+    box.dispatch_event("compositionend", {"data": "保存先"})  # pyright: ignore[reportUnknownMemberType] playwright の型スタブが dispatch_event の event_init の型を持たない
     # 検証
     expect(box).to_have_value("保存先")
     assert page_errors == []

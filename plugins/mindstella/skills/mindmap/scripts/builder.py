@@ -278,11 +278,10 @@ def collect_preview_data(
     data["bodies"] = bodies
     data["marked_bodies"] = marked_bodies
     # 書き換えのまとまり（項目の `history` は項目に合わせて入っている）
-    data["changes"] = load_changes(workspace.root)
+    changes = load_changes(workspace.root)
     # 今回の差分の始まり（無ければ 0 と None。画面は turn_seq より後のまとまりを今回の差分にする）
     turn_seq, turn_at = load_turn_point(workspace.root)
-    data["changes"]["turn_seq"] = turn_seq
-    data["changes"]["turn_at"] = turn_at
+    data["changes"] = {**changes, "turn_seq": turn_seq, "turn_at": turn_at}
     data["derived"] = derive_preview_values(workspace)
     # プリセットごとの該当する項目の件数（保存せずそのつど数える）
     data["preset_counts"] = preset_counts(workspace)
@@ -299,7 +298,10 @@ def collect_preview_data(
 def add_file_paths(data: dict[str, object], root: Path) -> None:
     """記録の種類ごとの項目に、項目を記録したファイルの絶対パス `file_path` を入れる（root は resolve しない）。"""
     for spec in KINDS.values():
-        for item in data.get(spec.file.removesuffix(".yaml"), []):
+        items = data.get(spec.file.removesuffix(".yaml"))
+        for item in items if store.is_list(items) else []:
+            if not store.is_dict(item):
+                continue
             body = item.get("body")
             # 本文を持つ項目は本文のファイル、持たない項目は種類ごとの YAML
             if isinstance(body, str):
@@ -407,7 +409,7 @@ def validate_export_out(out: Path) -> Path:
 
 def _retry_after(error: urllib.error.HTTPError) -> float | None:
     """応答の Retry-After（秒）を `FETCH_RETRY_AFTER_MAX_SEC` を上限に返却する。無いか秒で読み込めなければ None。"""
-    value = error.headers.get("Retry-After") if error.headers is not None else None
+    value = error.headers.get("Retry-After")
     if value is None or not value.strip().isdigit():
         return None
     return min(float(value.strip()), FETCH_RETRY_AFTER_MAX_SEC)

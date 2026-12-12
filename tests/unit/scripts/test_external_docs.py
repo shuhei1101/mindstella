@@ -9,7 +9,7 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Protocol
 
 import external_docs
 import project_index
@@ -26,6 +26,7 @@ from errors import (
     WriteFailedError,
 )
 from external_docs import ExternalRef, ExternalResult, ExternalResultCache, ExternalWatcher
+from fakes import ignoring_args
 from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
 from project_index import DocMissingError, ProjectIndexError
 from workspace_fixtures import RECORD_DIR, write_yaml
@@ -37,6 +38,21 @@ LOGGER_NAME = "mindstella.external_docs"
 # 見回りのスレッドを待つ上限秒数と、確認する間隔
 WAIT_TIMEOUT_SEC = 5.0
 WAIT_POLL_SEC = 0.01
+
+
+class MakeWatcher(Protocol):
+    """見回りと停止のマーカーを作る関数（fixture `make_watcher`）。"""
+
+    def __call__(
+        self,
+        *,
+        targets: Callable[[], dict[tuple[str, str], list[Path]]],
+        on_changed: Callable[[str, str], None],
+        heads: Callable[[str], dict[str, str]],
+        interval: float,
+    ) -> tuple[ExternalWatcher, threading.Event]:
+        """引き渡した関数と間隔で見回りを作る。"""
+        ...
 
 # 依頼がなければ見回らないよう、テストの間に過ぎない見回りの間隔
 LONG_INTERVAL_SEC = 60.0
@@ -121,7 +137,7 @@ def _wait_until(condition: Callable[[], bool]) -> bool:
 
 
 @pytest.fixture
-def make_watcher() -> Iterator[Callable[..., tuple[ExternalWatcher, threading.Event]]]:
+def make_watcher() -> Iterator[MakeWatcher]:
     """見回りと停止のマーカーを作る関数を返却し、テストの後に停止のマーカーを立てる。"""
     stops: list[threading.Event] = []
 
@@ -218,7 +234,7 @@ def test_external_result_cache(tmp_path: Path) -> None:
 
 
 def test_external_watcher_start(
-    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]], tmp_path: Path
+    make_watcher: MakeWatcher, tmp_path: Path
 ) -> None:
     """間隔ごとに見回り、stop で終わる（正常系）。"""
     # 準備
@@ -241,7 +257,7 @@ def test_external_watcher_start(
 
 
 def test_external_watcher_run_now(
-    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]],
+    make_watcher: MakeWatcher,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
 ) -> None:
@@ -269,7 +285,7 @@ def test_external_watcher_run_now(
 
 
 def test_external_watcher_run_now_when_no_external(
-    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]],
+    make_watcher: MakeWatcher,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
 ) -> None:
@@ -290,7 +306,7 @@ def test_external_watcher_run_now_when_no_external(
 
 
 def test_external_watcher_watch_once(
-    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]],
+    make_watcher: MakeWatcher,
 ) -> None:
     """最初に確認したブランチと、変わったブランチだけを通知する（正常系）。"""
     # 準備
@@ -317,7 +333,7 @@ def test_external_watcher_watch_once(
 
 
 def test_external_watcher_watch_once_when_unreachable(
-    make_watcher: Callable[..., tuple[ExternalWatcher, threading.Event]],
+    make_watcher: MakeWatcher,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """届かない間は飛ばし、変わり目だけ記録する（正常系）。"""
@@ -402,12 +418,12 @@ def test_fetch_external(
     # 準備
     checks: list[dict[str, object]] = []
     monkeypatch.setattr(
-        project_index, "get_doc", lambda port, source, doc_path, *, ref: {"id": "D1", "body": body}
+        project_index, "get_doc", ignoring_args(lambda: {"id": "D1", "body": body})
     )
     monkeypatch.setattr(
         project_index,
         "list_docs",
-        lambda port, source, *, ref=None: [{**listed, "id": "D1", "version": "v1", "name": "台本 1"}],
+        ignoring_args(lambda: [{**listed, "id": "D1", "version": "v1", "name": "台本 1"}]),
     )
 
     def _check(port: int, source: str, cwd: Path, **kwargs: object) -> str | None:
@@ -437,7 +453,12 @@ def test_fetch_external_when_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: 
         raise DocMissingError(missing="ref", value="feature")
 
     monkeypatch.setattr(project_index, "get_doc", _get_doc)
-    monkeypatch.setattr(project_index, "list_docs", lambda port, source, *, ref=None: listed.append(source) or [])
+
+    def _list_docs(port: int, source: str, *, ref: str | None = None) -> list[dict[str, object]]:
+        listed.append(source)
+        return []
+
+    monkeypatch.setattr(project_index, "list_docs", _list_docs)
     # 実行
     result = external_docs.fetch_external(EXT_A, port=PI_PORT, cwd=tmp_path)
     # 検証
@@ -463,13 +484,13 @@ def test_fetch_external_when_unreachable(
 ) -> None:
     """届かなければ unreachable にする（正常系）。"""
     # 準備
-    monkeypatch.setattr(project_index, "get_doc", lambda port, source, path, *, ref: {"id": "D1", "body": "x"})
+    monkeypatch.setattr(project_index, "get_doc", ignoring_args(lambda: {"id": "D1", "body": "x"}))
     monkeypatch.setattr(
         project_index,
         "list_docs",
-        lambda port, source, *, ref=None: [{"path": "docs/a.md", "id": "D1", "version": "v1", "name": "台本 1"}],
+        ignoring_args(lambda: [{"path": "docs/a.md", "id": "D1", "version": "v1", "name": "台本 1"}]),
     )
-    monkeypatch.setattr(project_index, "check_direct_commit", lambda *args, **kwargs: None)
+    monkeypatch.setattr(project_index, "check_direct_commit", ignoring_args(lambda: None))
     monkeypatch.setattr(project_index, failing, _raise_unreachable)
     # 実行
     result = external_docs.fetch_external(EXT_A, port=PI_PORT, cwd=tmp_path)
@@ -532,19 +553,28 @@ def test_resolve_external_docs_when_unreachable(make_item: MakeItem, tmp_path: P
     assert cache.get(tmp_path, EXT_A) is None
 
 
+def _hold_body(cache: ExternalResultCache, root: Path) -> None:
+    """本文を保持しておく。"""
+    cache.put(root, EXT_A, _ok(body="保持した本文"))
+
+
+def _hold_nothing(cache: ExternalResultCache, root: Path) -> None:
+    """何も保持しない。"""
+
+
 @pytest.mark.parametrize(
     ("prepare", "fetched", "expected_body", "expected_calls", "expected_held_body"),
     [
         pytest.param(
-            lambda cache, root: cache.put(root, EXT_A, _ok(body="保持した本文")),
+            _hold_body,
             _ok(body="取得した本文"),
             "保持した本文",
             0,
             "保持した本文",
             id="held",
         ),
-        pytest.param(lambda cache, root: None, _ok(body="取得した本文"), "取得した本文", 1, "取得した本文", id="fetched"),
-        pytest.param(lambda cache, root: None, _missing(), None, 1, None, id="missing"),
+        pytest.param(_hold_nothing, _ok(body="取得した本文"), "取得した本文", 1, "取得した本文", id="fetched"),
+        pytest.param(_hold_nothing, _missing(), None, 1, None, id="missing"),
     ],
 )
 def test_external_body(

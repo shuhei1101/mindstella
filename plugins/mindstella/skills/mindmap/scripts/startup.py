@@ -17,6 +17,7 @@ from project_index import ProjectIndexError, find_source_row, workspace_folder
 from readme import write_readme
 from server_context import ResidentContext
 from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR
+from store import is_dict, is_list
 
 logger = logging.getLogger("mindstella.startup")
 
@@ -91,7 +92,7 @@ def rebuild_ids_if_missing(ctx: ResidentContext) -> int | None:
         )
         return None
     # 応答に配信元の行の並びが無い（本文が JSON でない など）: 空の一覧を作らない
-    if not isinstance(settings.get("sources"), list):
+    if not is_list(settings.get("sources")):
         logger.warning(
             "mindstella.startup.rebuild_skipped",
             extra={"status": None, "reason": "応答に sources の並びがありません"},
@@ -108,9 +109,10 @@ def rebuild_ids_if_missing(ctx: ResidentContext) -> int | None:
 def workspace_ids(settings: dict[str, object]) -> list[str]:
     """応答の行のうち、config の末尾が WORKSPACE_CONFIG_SUFFIX か LEGACY_WORKSPACE_CONFIG_SUFFIX の行の id を応答の並び順で返却する。"""
     ids: list[str] = []
-    for row in settings.get("sources") or []:
+    rows = settings.get("sources")
+    for row in rows if is_list(rows) else []:
         # 辞書でない行・id が文字列でない行・config が文字列でない行: ワークスペースの行でない
-        if not isinstance(row, dict):
+        if not is_dict(row):
             continue
         source_id = row.get("id")
         config = _row_config(row)
@@ -221,5 +223,5 @@ def _row_config(row: dict[str, object]) -> str | None:
     """行の config を返却する。並びなら先頭の要素、文字列でなければ None。"""
     config = row.get("config")
     # 複数の配信の設定を並べた行: 先頭の要素を行の config とする
-    first = (config[0] if config else None) if isinstance(config, list) else config
+    first = (config[0] if config else None) if is_list(config) else config
     return first if isinstance(first, str) else None

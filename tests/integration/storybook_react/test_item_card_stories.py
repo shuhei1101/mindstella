@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import Locator, expect
+from playwright.sync_api import Locator, ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -209,7 +209,7 @@ def test_title_id_markers(open_story: OpenStory) -> None:
 # ホバーで出すツールチップの待ちが、並列で回すと負荷で上限を超えることがあるため直列で実行する
 @pytest.mark.serial_integration
 @pytest.mark.parametrize("viewport", [{"width": 1280, "height": 800}, {"width": 390, "height": 844}])
-def test_title_id_marker_hover(open_story: OpenStory, viewport: dict[str, int]) -> None:
+def test_title_id_marker_hover(open_story: OpenStory, viewport: ViewportSize) -> None:
     """タイトルの D-1 のマーカーに乗せると、D-1 のツールチップを出す（正常系）。"""
     # 準備
     page = open_story("shared-itemcard--title-id-markers")

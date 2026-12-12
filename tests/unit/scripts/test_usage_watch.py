@@ -15,6 +15,7 @@ import pytest
 import state
 import usage_watch
 from context_fixtures import FakeContext
+from fakes import ignoring_args
 from state import SessionState
 from usage_watch import BalancerUnavailableError
 
@@ -85,6 +86,16 @@ def _raise_timeout(_url: str, timeout: float) -> FakeResponse:
     raise TimeoutError("timed out")
 
 
+def _respond_not_json(_url: str, timeout: float) -> FakeResponse:
+    """JSON でない本文を返却する。"""
+    return FakeResponse(b"x")
+
+
+def _respond_not_list(_url: str, timeout: float) -> FakeResponse:
+    """accounts が配列でない本文を返却する。"""
+    return FakeResponse(b'{"accounts": 1}')
+
+
 def _raise_http_error(url: str, timeout: float) -> FakeResponse:
     """500 を返却する。"""
     raise urllib.error.HTTPError(url, 500, "error", {}, None)  # type: ignore[arg-type]
@@ -96,8 +107,8 @@ def _raise_http_error(url: str, timeout: float) -> FakeResponse:
         pytest.param(_raise_url_error, id="url-error"),
         pytest.param(_raise_timeout, id="timeout"),
         pytest.param(_raise_http_error, id="http-500"),
-        pytest.param(lambda _url, timeout: FakeResponse(b"x"), id="not-json"),
-        pytest.param(lambda _url, timeout: FakeResponse(b'{"accounts": 1}'), id="not-list"),
+        pytest.param(_respond_not_json, id="not-json"),
+        pytest.param(_respond_not_list, id="not-list"),
     ],
 )
 def test_fetch_accounts_when_unavailable(urlopen: object, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -259,9 +270,9 @@ def test_start_usage_watch(ctx: FakeContext, monkeypatch: pytest.MonkeyPatch) ->
     """間隔ごとに見回り、stop で終わる（正常系）。"""
     # 準備
     monkeypatch.setenv("MINDSTELLA_USAGE_WATCH_INTERVAL", "0.01")
-    monkeypatch.setattr(usage_watch.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(usage_watch.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     calls: list[int] = []
-    monkeypatch.setattr(usage_watch, "watch_usage_once", lambda _ctx: calls.append(1) or 0)
+    monkeypatch.setattr(usage_watch, "watch_usage_once", ignoring_args(lambda: calls.append(1) or 0))
     stop = threading.Event()
     # 実行
     thread = usage_watch.start_usage_watch(ctx, stop)
@@ -279,7 +290,7 @@ def test_start_usage_watch_without_balancer(
 ) -> None:
     """claude-balancer が無ければスレッドを始めない（正常系）。"""
     # 準備
-    monkeypatch.setattr(usage_watch.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(usage_watch.shutil, "which", ignoring_args(lambda: None))
     # 実行
     result = usage_watch.start_usage_watch(ctx, threading.Event())
     # 検証
@@ -292,7 +303,7 @@ def test_start_usage_watch_when_unavailable(
     """問い合わせの失敗は失敗し始めた回だけ記録する（正常系）。"""
     # 準備
     monkeypatch.setenv("MINDSTELLA_USAGE_WATCH_INTERVAL", "0.01")
-    monkeypatch.setattr(usage_watch.shutil, "which", lambda _name: "/usr/bin/claude-balancer")
+    monkeypatch.setattr(usage_watch.shutil, "which", ignoring_args(lambda: "/usr/bin/claude-balancer"))
     results = [None, None, 0, None]
     done = threading.Event()
 

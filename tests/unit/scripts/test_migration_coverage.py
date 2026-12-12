@@ -16,6 +16,7 @@ import migrator
 import pytest
 import versions
 import yaml
+from json_values import as_list, is_dict, is_list
 from versions import Version
 
 # このファイルから確認したリポジトリの直下（tests/unit/scripts の 3 つ上）
@@ -68,12 +69,12 @@ def _schema_names_at(tag: Version) -> set[str]:
 def _without_added_optional_keys(*, tagged: object, current: object) -> object:
     """今のスキーマから、タグの時点に無かった任意のキー（`properties` に増えて `required` に入っていないもの）を除いて返却する。"""
     # 入れ子のオブジェクト: キーごとに、タグの時点の同じ場所と比べる
-    if isinstance(tagged, dict) and isinstance(current, dict):
-        required = set(current.get("required", []))
+    if is_dict(tagged) and is_dict(current):
+        required = set(as_list(current.get("required", [])))
         result: dict[str, object] = {}
         for key, value in current.items():
             tagged_properties = tagged.get("properties")
-            if key == "properties" and isinstance(value, dict) and isinstance(tagged_properties, dict):
+            if key == "properties" and is_dict(value) and is_dict(tagged_properties):
                 # 増えたキーのうち、任意のものは除く（必須のものは残し、差として見える）
                 result[key] = {
                     name: _without_added_optional_keys(tagged=tagged_properties.get(name), current=sub)
@@ -84,7 +85,7 @@ def _without_added_optional_keys(*, tagged: object, current: object) -> object:
                 result[key] = _without_added_optional_keys(tagged=tagged.get(key), current=value)
         return result
     # 同じ長さの配列: 要素ごとに比べる
-    if isinstance(tagged, list) and isinstance(current, list) and len(tagged) == len(current):
+    if is_list(tagged) and is_list(current) and len(tagged) == len(current):
         return [
             _without_added_optional_keys(tagged=before, current=after)
             for before, after in zip(tagged, current, strict=True)

@@ -38,7 +38,7 @@ def test_normal(
     assert result.json()["body"] == "案 A に決める"
     saved = _read_comments(root)
     assert [item["id"] for item in as_dicts(saved["items"])] == ["C-1", "C-2"]
-    assert as_list(saved["items"])[0] == {**as_list(before["items"])[0], "body": "案 A に決める"}
+    assert as_list(saved["items"])[0] == {**as_dict(as_list(before["items"])[0]), "body": "案 A に決める"}
     assert as_list(saved["items"])[1] == as_list(before["items"])[1]
 
 

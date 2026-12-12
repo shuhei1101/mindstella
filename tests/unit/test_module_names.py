@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import pytest
 import yaml
+from json_values import as_dicts, as_str, is_dict
 
 # このファイルから確認したリポジトリの直下（tests/unit の 2 つ上）
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -79,15 +80,15 @@ def _doc_entries() -> set[tuple[str, str]]:
     for path in sorted(MODULE_DOCS_DIR.glob("*.yaml")):
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
         # index.yaml など要素の配列を持たないファイルは対象にしない
-        if not isinstance(doc, dict):
+        if not is_dict(doc):
             continue
         for key in ELEMENT_KEYS:
-            for element in doc.get(key) or []:
+            for element in as_dicts(doc.get(key) or []):
                 # コードがまだ無い・既に無い要素は突き合わせない
                 if element.get("status") in SKIPPED_STATUSES:
                     continue
-                container = element["container"]
-                entries.add((container, _doc_name(element["name"], container)))
+                container = as_str(element["container"])
+                entries.add((container, _doc_name(as_str(element["name"]), container)))
     return entries
 
 

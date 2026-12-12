@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
+from typing import TypeGuard
 
 import yaml
 
@@ -23,7 +24,7 @@ def migrate(root: Path) -> list[str]:
         return []
     config = _load(path)
     # 削除するキーを持たない（移し替え済み）ときは書き込まない
-    if not isinstance(config, dict) or REMOVED_KEY not in config:
+    if not _is_object_dict(config) or REMOVED_KEY not in config:
         return []
     # ほかのキーの並びは保つ
     new_config = {key: value for key, value in config.items() if key != REMOVED_KEY}
@@ -48,3 +49,8 @@ def _replace(path: Path, text: str) -> None:
         os.replace(temp, path)
     finally:
         Path(temp).unlink(missing_ok=True)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)

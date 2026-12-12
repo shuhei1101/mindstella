@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import yaml
+from json_values import as_str
 from playwright.sync_api import Page
 from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
 
@@ -234,7 +235,7 @@ def assert_topbar_pending(page: Page) -> None:
     assert button.get_attribute("aria-label") == "保存待ち（3 件）"
     assert button.locator(".count").inner_text() == "3"
     assert button.get_attribute("aria-expanded") == "false"
-    assert "blocked" not in button.get_attribute("class")
+    assert "blocked" not in as_str(button.get_attribute("class"))
     # 押すとパネルが開き、もう一度押すと閉じる
     page.click(PENDING_BUTTON)
     page.wait_for_selector(PENDING_PANEL)
@@ -245,4 +246,4 @@ def assert_topbar_pending(page: Page) -> None:
     # 直前の保存で書き込めなかった編集が残ると、件数の横のマーカーを警告にする
     block_by_saving(page)
     assert button.get_attribute("aria-label") == "保存待ち（3 件・書き込めない編集あり）"
-    assert "blocked" in button.get_attribute("class")
+    assert "blocked" in as_str(button.get_attribute("class"))

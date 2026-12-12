@@ -818,7 +818,7 @@ def test_save_batch_when_body_removal_fails(
 ) -> None:
     """本文を削除できなければ、置き換えたファイルを戻す（異常系）。"""
     # 準備
-    changes = {"last_seq": 2, "sets": [], "pending": {"added": [], "changed": []}}
+    changes: dict[str, object] = {"last_seq": 2, "sets": [], "pending": {"added": [], "changed": []}}
     root = make_workspace(
         make_item("N-1"),
         make_item("N-2", body="../docs/N-2.mark.md"),
@@ -1439,7 +1439,7 @@ def test_check_settings_when_invalid(
         pytest.param(
             [
                 {"id": "D-1", "status": "未整理"},
-                {"id": "D-2", "status": "対象外", "options": []},
+                {"id": "D-2", "status": "対象外", "options": list[dict[str, str]]()},
                 {"id": "D-3", "status": "取り下げ"},
             ],
             id="optional_statuses_without_options",

@@ -76,7 +76,7 @@ def test_normal(
     )
     assert "\n" not in as_str(as_dict(unsummarized)["head"])
     assert len(as_str(as_dict(unsummarized)["head"])) == 80
-    assert all({"body", "events"}.isdisjoint(item) for item in as_list(items))
+    assert all({"body", "events"}.isdisjoint(item) for item in as_dicts(items))
     assert snapshot_tree(root) == before
 
 

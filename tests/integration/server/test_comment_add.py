@@ -214,7 +214,7 @@ def test_normal_when_origin_allowed(
     # 準備
     root = make_workspace(make_item("D-1"))
     server = start_server(extra_env={ALLOWED_HOSTS_ENV: ALLOWED_HOST})
-    url = server.call("preview_url", workspace=str(root)).data["url"]
+    url = as_str(as_dict(server.call("preview_url", workspace=str(root)).data)["url"])
     # 実行
     allowed = post_json(
         url,
@@ -344,7 +344,7 @@ def test_normal_when_reply(
     assert [(item["id"], item["thread"], item["body"]) for item in as_dicts(saved)] == [
         ("C-1", "TH-1", "起票してよい")
     ]
-    assert {"target", "loc"}.isdisjoint(as_list(saved)[0])
+    assert {"target", "loc"}.isdisjoint(as_dict(as_list(saved)[0]))
     drafts = yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))["items"]
     assert [draft.get("target") for draft in drafts] == ["D-1"]
     assert threads_path(root).read_bytes() == before

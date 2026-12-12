@@ -311,7 +311,7 @@ def test_board_tag_press(page: Page, write_preview: WritePreview, make_item: Mak
     "size",
     [pytest.param({"width": 1280, "height": 800}, id="wide"), pytest.param({"width": 390, "height": 844}, id="phone")],
 )
-def test_drawer_below_topbar(page: Page, spa_preview: str, size: dict[str, int]) -> None:
+def test_drawer_below_topbar(page: Page, spa_preview: str, size: ViewportSize) -> None:
     """絞り込みのドロワーはトップバーとタブを覆わず、その下端から画面の下端まで出す（正常系）。"""
     # 準備
     page.set_viewport_size(size)

@@ -22,14 +22,14 @@ import threading
 import time
 import urllib.request
 from collections import deque
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import Awaitable, Callable, Generator, Iterator
 from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 import yaml
-from json_values import as_str
+from json_values import as_list, as_str, is_dict
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from server_watchdog import spawn as spawn_watchdog
@@ -194,7 +194,7 @@ def free_port() -> int:
 
 
 @contextlib.contextmanager
-def unreachable_port() -> Iterator[str]:
+def unreachable_port() -> Generator[str]:
     """待ち受けるプロセスの無い `127.0.0.1` のポートを返却し、抜けるまでその番号を押さえる。
 
     bind だけして listen しないソケットを持ち続けるため、接続は即座に拒否され、ほかのテストがその番号で待ち受けることも無い。
@@ -424,7 +424,7 @@ class McpServer:
             arguments["session"] = mindstella_session(self.state_home, Path(as_str(arguments["workspace"])))
         return self.client.call(name, **arguments)
 
-    def write_as_ai(self, root: Path, change: Callable[[Path], None]) -> None:
+    def write_as_ai(self, root: Path, change: Callable[[Path], object]) -> None:
         """MindStella のセッションの応答の途中として root の記録を書き換え、変更の検知が記録し終えるまで待つ。
 
         配信を起動して変更の検知を始め、`session.json` を応答の途中（ペインとプロセスがある）にしてから、
@@ -886,7 +886,7 @@ def make_legacy_workspace(
         if legacy_items:
             docs_path = base / "docs.yaml"
             current = (
-                yaml.safe_load(docs_path.read_text(encoding="utf-8"))["items"]
+                as_list(yaml.safe_load(docs_path.read_text(encoding="utf-8"))["items"])
                 if docs_path.exists()
                 else []
             )
@@ -1014,8 +1014,8 @@ def workspace_id_of(root: Path) -> str:
     """ワークスペースの ID（記録の設定の id。無ければフォルダ名とシンボリックリンクを解いた絶対パスのハッシュ）。"""
     for settings in (root / RECORD_DIR / "config.yaml", root / "config.yaml"):
         if settings.is_file():
-            loaded = yaml.safe_load(settings.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict) and loaded.get("id"):
+            loaded: object = yaml.safe_load(settings.read_text(encoding="utf-8"))
+            if is_dict(loaded) and loaded.get("id"):
                 return str(loaded["id"])
             break
     resolved = root.resolve()

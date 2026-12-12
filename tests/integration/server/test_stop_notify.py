@@ -106,7 +106,7 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     world = session_world
     server = _start(world, webhook)
     workspace_id, session_id = _running(world)
-    page_url = server.call("preview_url", workspace=str(world.folder())).data["url"]
+    page_url = as_str(as_dict(server.call("preview_url", workspace=str(world.folder())).data)["url"])
     # 実行
     status, _body = world.api("DELETE", f"/workspaces/{workspace_id}/sessions/{session_id}")
     wait_until(lambda: _status(world, workspace_id) == "stopped", timeout=STOPPED_WAIT_SEC)

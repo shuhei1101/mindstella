@@ -435,7 +435,7 @@ def test_page_width_when_phone(
     """iPhone の端末の設定で、一覧のタブの上でスレッドを開いても、画面全体の幅が端末の幅を超えない（正常系）。"""
     # 準備
     url, _ = spa_comments_preview
-    context = browser.new_context(**playwright.devices["iPhone 13"])
+    context = browser.new_context(**playwright.devices["iPhone 13"])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType] playwright の型スタブが devices の値の型を持たない
     phone = context.new_page()
     try:
         # 実行

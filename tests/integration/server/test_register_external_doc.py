@@ -147,12 +147,17 @@ def test_error_when_project_index_unavailable(make_external_world: MakeExternalW
     assert _docs_bytes(w1) == before
 
 
+def _external_source(_root: Path) -> str:
+    """外部の配信元の ID を返却する。"""
+    return EXT_SOURCE
+
+
 @pytest.mark.parametrize(
     ("source_of", "path", "argument"),
     [
         pytest.param(workspace_id_of, EXT_DOC_PATH, "source", id="own_source"),
-        pytest.param(lambda _root: EXT_SOURCE, "../secret.md", "path", id="parent_path"),
-        pytest.param(lambda _root: EXT_SOURCE, "src/a.py", "path", id="not_document"),
+        pytest.param(_external_source, "../secret.md", "path", id="parent_path"),
+        pytest.param(_external_source, "src/a.py", "path", id="not_document"),
     ],
 )
 def test_error_when_invalid_argument(

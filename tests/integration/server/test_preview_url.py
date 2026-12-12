@@ -53,7 +53,7 @@ def test_normal(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: C
     assert result.is_error is False
     assert result.data is not None
     assert as_str(result.data["url"]).startswith(URL_PREFIX)
-    assert WORKSPACE_PAGE_PATH.fullmatch(urlsplit(result.data["url"]).path)
+    assert WORKSPACE_PAGE_PATH.fullmatch(urlsplit(as_str(result.data["url"])).path)
     assert result.data["started"] is True
     assert http_request(as_str(result.data["url"]), PAGE_PATH).status == 200
     assert not (root / "preview.html").exists()
@@ -155,7 +155,7 @@ def test_normal_when_start_hook_set(
     assert first.data is not None
     assert second.data is not None
     assert (first.data["started"], second.data["started"]) == (True, False)
-    parts = urlsplit(first.data["url"])
+    parts = urlsplit(as_str(first.data["url"]))
     assert read_hook_lines(record) == [f"{parts.port} 家計簿 {parts.path}"]
     assert read_settled_hook_lines(record) == [f"{parts.port} 家計簿 {parts.path}"]
     # 存在しないコマンドをフックにしても、ツールのエラーにならず url を返却する
@@ -343,7 +343,7 @@ def test_normal_when_folder_moved(
     assert (result.data["url"], result.data["started"]) == (first.data["url"], True)
     records = http_request(as_str(result.data["url"]), "/api/records")
     assert [item["title"] for item in as_dicts(records.json()["decisions"])] == ["移した先の検討事項"]
-    parts = urlsplit(result.data["url"])
+    parts = urlsplit(as_str(result.data["url"]))
     assert read_settled_hook_lines(stop_record) == [f"{parts.port} 話し合いA {parts.path}"]
     assert read_settled_hook_lines(start_record) == [
         f"{parts.port} 話し合いA {parts.path}",

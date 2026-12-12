@@ -24,7 +24,7 @@ from dataclasses import replace as dataclasses_replace
 from datetime import UTC, datetime
 from http import HTTPStatus
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 from urllib.parse import quote, unquote, urlsplit
 
 import external_docs
@@ -92,8 +92,12 @@ from starlette.responses import StreamingResponse
 from store import (
     CHANGES_FILE,
     EDITS_FILE,
+    as_dict,
+    as_int,
     as_item,
     as_settings,
+    as_str,
+    as_str_or_none,
     build_mismatch_error,
     check_settings,
     is_dict,
@@ -1437,7 +1441,7 @@ def _restart_request(body: bytes) -> tuple[str | None, bool | None] | None:
         data = json.loads(body)
     except ValueError:
         return None
-    if not isinstance(data, dict):
+    if not is_dict(data):
         return None
     account = data.get("account")
     resume = data.get("resume")
@@ -1659,10 +1663,10 @@ def reload_log_response(
         data = json.loads(body.decode("utf-8"))
     except ValueError:
         return problem_response(HTTPStatus.BAD_REQUEST, "本文は JSON で送ってください")
-    if not isinstance(data, dict):
+    if not is_dict(data):
         return problem_response(HTTPStatus.BAD_REQUEST, "本文は JSON のオブジェクトで送ってください")
     raw_entries = data.get("entries")
-    if not isinstance(raw_entries, list) or not raw_entries:
+    if not is_list(raw_entries) or not raw_entries:
         return problem_response(HTTPStatus.BAD_REQUEST, "entries は 1 件以上の配列で送ってください")
     entries: list[state.ReloadLogEntry] = []
     rejected = 0
@@ -1672,7 +1676,7 @@ def reload_log_response(
         # 合わない記録: 除いて数える（値は出さない）
         if reason is not None:
             rejected += 1
-            keys = sorted(raw) if isinstance(raw, dict) else []
+            keys = sorted(raw) if is_dict(raw) else []
             logger.warning(
                 "mindstella.serve.reload_log_rejected index=%d keys=%s reason=%s",
                 index,
@@ -1681,7 +1685,16 @@ def reload_log_response(
                 extra={"index": index, "keys": keys, "reason": reason},
             )
             continue
-        entry = state.ReloadLogEntry(**raw)
+        fields = as_dict(raw)
+        entry = state.ReloadLogEntry(
+            page_id=as_str(fields["page_id"]),
+            seq=as_int(fields["seq"]),
+            at=as_str(fields["at"]),
+            event=as_str(fields["event"]),
+            phase=cast('Literal["recording", "paused", "transcribing"] | None', fields["phase"]),
+            recording_id=as_str_or_none(fields["recording_id"]),
+            detail=as_dict(fields["detail"]),
+        )
         size = len(json.dumps(raw, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
         # 1 件の上限を超える: detail を置き換える
         if size > RELOAD_LOG_ENTRY_LIMIT:
@@ -1733,11 +1746,13 @@ def _reload_log_type_ok(content_type: str | None) -> bool:
 
 def _reload_log_entry_problem(raw: object) -> str | None:
     """読み込み直しの記録 1 件の値が合わない理由を返却する。合えば None。"""
-    if not isinstance(raw, dict):
+    if not is_dict(raw):
         return "オブジェクトでない"
-    if set(raw) != _RELOAD_LOG_KEYS:
+    if frozenset(raw) != _RELOAD_LOG_KEYS:
         return "キーが合わない"
     page_id = raw["page_id"]
+    if not isinstance(page_id, str):
+        return "page_id が UUID でない"
     try:
         uuid.UUID(page_id)
     except (TypeError, ValueError, AttributeError):
@@ -1760,7 +1775,7 @@ def _reload_log_entry_problem(raw: object) -> str | None:
     recording_id = raw["recording_id"]
     if recording_id is not None and not isinstance(recording_id, str):
         return "recording_id が文字列でない"
-    if not isinstance(raw["detail"], dict):
+    if not is_dict(raw["detail"]):
         return "detail がオブジェクトでない"
     return None
 
@@ -1972,7 +1987,7 @@ def write_response(
     except ValueError:
         data = None
     # JSON として読み込めないか、オブジェクトでない
-    if not isinstance(data, dict):
+    if not is_dict(data):
         return problem_response(
             HTTPStatus.BAD_REQUEST, "本文は JSON のオブジェクトで送ってください"
         )

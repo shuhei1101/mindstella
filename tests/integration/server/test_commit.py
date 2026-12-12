@@ -221,6 +221,7 @@ def test_error_when_not_mindstella_session(
     # 準備
     root = make_workspace()
     add_item(mcp_server.call, root, "decisions", DECISION_ITEM)
+    assert mcp_server.state_home is not None
     mindstella_session(mcp_server.state_home, root)
     before = (root / RECORD_DIR / "changes.yaml").read_bytes()
     other = {"cwd": str(root), "claude_session_id": "c-other"}

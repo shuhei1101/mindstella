@@ -15,6 +15,7 @@ import startup
 import state
 import workspaces
 from context_fixtures import FakeContext
+from fakes import fake_like, ignoring_args
 from fixture_types import MakeItem, MakeWorkspace
 from project_index import ProjectIndexError
 from workspace_id import workspace_id_of
@@ -57,9 +58,9 @@ def test_reconcile_before_listen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     """決まりのファイルの用意・作り直しの後に照合する（正常系）。"""
     # 準備
     called: list[str] = []
-    monkeypatch.setattr(startup.rules, "ensure_common_rules", lambda environ: called.append("rules") or False)
-    monkeypatch.setattr(startup, "rebuild_ids_if_missing", lambda ctx: called.append("rebuild"))
-    monkeypatch.setattr(startup.sessions, "watch_crashes_once", lambda ctx: called.append("watch") or 0)
+    monkeypatch.setattr(startup.rules, "ensure_common_rules", ignoring_args(lambda: called.append("rules") or False))
+    monkeypatch.setattr(startup, "rebuild_ids_if_missing", ignoring_args(lambda: called.append("rebuild")))
+    monkeypatch.setattr(startup.sessions, "watch_crashes_once", ignoring_args(lambda: called.append("watch") or 0))
     # 実行
     startup.reconcile_before_listen(_context(tmp_path))
     # 検証
@@ -85,9 +86,9 @@ def test_reconcile_before_listen_when_isolated(
     # 準備
     monkeypatch.setenv("MINDSTELLA_ISOLATED", "1")
     called: list[str] = []
-    monkeypatch.setattr(startup.rules, "ensure_common_rules", lambda environ: called.append("rules") or False)
-    monkeypatch.setattr(startup, "rebuild_ids_if_missing", lambda ctx: called.append("rebuild"))
-    monkeypatch.setattr(startup.sessions, "watch_crashes_once", lambda ctx: called.append("watch") or 0)
+    monkeypatch.setattr(startup.rules, "ensure_common_rules", ignoring_args(lambda: called.append("rules") or False))
+    monkeypatch.setattr(startup, "rebuild_ids_if_missing", ignoring_args(lambda: called.append("rebuild")))
+    monkeypatch.setattr(startup.sessions, "watch_crashes_once", ignoring_args(lambda: called.append("watch") or 0))
     caplog.set_level(logging.INFO)
     # 実行
     startup.reconcile_before_listen(_context(tmp_path))
@@ -123,7 +124,7 @@ def test_reconcile_before_listen_when_rebuild_fails(
         raise OSError("書けません")
 
     monkeypatch.setattr(startup, "rebuild_ids_if_missing", fail)
-    monkeypatch.setattr(startup.sessions, "watch_crashes_once", lambda ctx: watched.append(ctx) or 0)
+    monkeypatch.setattr(startup.sessions, "watch_crashes_once", fake_like(startup.sessions.watch_crashes_once)(lambda ctx: watched.append(ctx) or 0))
     caplog.set_level(logging.INFO)
     # 実行
     startup.reconcile_before_listen(_context(tmp_path))
@@ -141,7 +142,7 @@ def test_reconcile_before_listen_when_watch_fails(
         """workspaces.yaml を読み込めなかったことにする。"""
         raise PermissionError("読めません")
 
-    monkeypatch.setattr(startup, "rebuild_ids_if_missing", lambda ctx: None)
+    monkeypatch.setattr(startup, "rebuild_ids_if_missing", ignoring_args(lambda: None))
     monkeypatch.setattr(startup.sessions, "watch_crashes_once", fail)
     caplog.set_level(logging.INFO)
     # 実行
@@ -183,7 +184,12 @@ def test_rebuild_ids_if_missing_when_ids_exist(
     # 準備
     called: list[int] = []
     (tmp_path / state.IDS_FILE).write_text(f"ids:\n  - {WORKSPACE_A}\n", encoding="utf-8")
-    monkeypatch.setattr(project_index, "get_settings", lambda port, **kwargs: called.append(port))
+
+    def _get_settings(port: int, **_kwargs: object) -> dict[str, object]:
+        called.append(port)
+        return {}
+
+    monkeypatch.setattr(project_index, "get_settings", _get_settings)
     # 実行
     result = startup.rebuild_ids_if_missing(_context(tmp_path))
     # 検証
@@ -273,11 +279,11 @@ def test_check_agent_flows_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         "version": "v1",
         "sources": [_row("mindstella-agent-flows", "/old/plugin/agent-flows/dev-docs.yaml")],
     }
-    monkeypatch.setattr(project_index, "get_settings", lambda port, **kwargs: settings)
+    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
     monkeypatch.setattr(
         project_index,
         "patch_source",
-        lambda port, source_id, changes: patched.append((port, source_id, changes)),
+        fake_like(project_index.patch_source)(lambda port, source_id, changes: patched.append((port, source_id, changes))),
     )
     # 実行
     result = startup.check_agent_flows_source(_context(tmp_path))
@@ -289,13 +295,13 @@ def test_check_agent_flows_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
 def test_check_agent_flows_source_when_same(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """今のプラグインを指していれば書き換えない（正常系）。"""
     # 準備
-    patched: list[object] = []
+    patched: list[tuple[int, str, dict[str, object]]] = []
     settings = {
         "version": "v1",
         "sources": [_row("mindstella-agent-flows", _current_agent_flows_config())],
     }
-    monkeypatch.setattr(project_index, "get_settings", lambda port, **kwargs: settings)
-    monkeypatch.setattr(project_index, "patch_source", lambda *args: patched.append(args))
+    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
+    monkeypatch.setattr(project_index, "patch_source", fake_like(project_index.patch_source)(lambda port, source_id, changes: patched.append((port, source_id, changes))))
     # 実行
     result = startup.check_agent_flows_source(_context(tmp_path))
     # 検証
@@ -308,7 +314,7 @@ def test_check_agent_flows_source_when_config_list(
 ) -> None:
     """config が今のパス 1 つの並びなら書き換えない（正常系）。"""
     # 準備
-    patched: list[object] = []
+    patched: list[tuple[int, str, dict[str, object]]] = []
     settings = {
         "version": "v1",
         "sources": [
@@ -319,8 +325,8 @@ def test_check_agent_flows_source_when_config_list(
             }
         ],
     }
-    monkeypatch.setattr(project_index, "get_settings", lambda port, **kwargs: settings)
-    monkeypatch.setattr(project_index, "patch_source", lambda *args: patched.append(args))
+    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
+    monkeypatch.setattr(project_index, "patch_source", fake_like(project_index.patch_source)(lambda port, source_id, changes: patched.append((port, source_id, changes))))
     # 実行
     result = startup.check_agent_flows_source(_context(tmp_path))
     # 検証
@@ -335,9 +341,9 @@ def test_check_agent_flows_source_when_missing(
     # 準備
     called: list[str] = []
     settings = {"version": "v1", "sources": [_row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml")]}
-    monkeypatch.setattr(project_index, "get_settings", lambda port, **kwargs: settings)
-    monkeypatch.setattr(project_index, "patch_source", lambda *args: called.append("patch"))
-    monkeypatch.setattr(project_index, "add_source", lambda *args: called.append("add"))
+    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
+    monkeypatch.setattr(project_index, "patch_source", ignoring_args(lambda: called.append("patch")))
+    monkeypatch.setattr(project_index, "add_source", ignoring_args(lambda: called.append("add")))
     # 実行
     result = startup.check_agent_flows_source(_context(tmp_path))
     # 検証
@@ -366,8 +372,8 @@ def test_check_agent_flows_source_when_project_index_fails(
         """つながらなかったことにする。"""
         raise ProjectIndexError(None, "つながりません")
 
-    monkeypatch.setattr(project_index, "get_settings", lambda port, **kwargs: settings)
-    monkeypatch.setattr(project_index, "patch_source", lambda *args: None)
+    monkeypatch.setattr(project_index, "get_settings", ignoring_args(lambda: settings))
+    monkeypatch.setattr(project_index, "patch_source", ignoring_args(lambda: None))
     monkeypatch.setattr(project_index, failing, fail)
     caplog.set_level(logging.INFO)
     # 実行
@@ -381,10 +387,11 @@ def test_start_agent_flows_check(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     """daemon のスレッドで 1 回呼ぶ（正常系）。"""
     # 準備
     called: list[object] = []
-    monkeypatch.setattr(startup, "check_agent_flows_source", lambda ctx: called.append(ctx) or False)
+    monkeypatch.setattr(startup, "check_agent_flows_source", fake_like(startup.check_agent_flows_source)(lambda ctx: called.append(ctx) or False))
     ctx = _context(tmp_path)
     # 実行
     thread = startup.start_agent_flows_check(ctx)
+    assert thread is not None
     thread.join(timeout=5)
     # 検証
     assert thread.daemon is True
@@ -398,7 +405,7 @@ def test_start_agent_flows_check_when_isolated(
     # 準備
     monkeypatch.setenv("MINDSTELLA_ISOLATED", "1")
     called: list[object] = []
-    monkeypatch.setattr(startup, "check_agent_flows_source", lambda ctx: called.append(ctx) or False)
+    monkeypatch.setattr(startup, "check_agent_flows_source", fake_like(startup.check_agent_flows_source)(lambda ctx: called.append(ctx) or False))
     caplog.set_level(logging.INFO)
     # 実行
     thread = startup.start_agent_flows_check(_context(tmp_path))
@@ -494,10 +501,11 @@ def test_start_serve_registered(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     """daemon のスレッドで 1 回呼ぶ（正常系）。"""
     # 準備
     called: list[object] = []
-    monkeypatch.setattr(startup, "serve_registered", lambda ctx: called.append(ctx) or 0, raising=False)
+    monkeypatch.setattr(startup, "serve_registered", fake_like(startup.serve_registered)(lambda ctx: called.append(ctx) or 0))
     ctx = _context(tmp_path)
     # 実行
     thread = startup.start_serve_registered(ctx)
+    assert thread is not None
     thread.join(timeout=5)
     # 検証
     assert thread.daemon is True
@@ -511,7 +519,7 @@ def test_start_serve_registered_when_isolated(
     # 準備
     monkeypatch.setenv("MINDSTELLA_ISOLATED", "1")
     called: list[object] = []
-    monkeypatch.setattr(startup, "serve_registered", lambda ctx: called.append(ctx) or 0)
+    monkeypatch.setattr(startup, "serve_registered", fake_like(startup.serve_registered)(lambda ctx: called.append(ctx) or 0))
     caplog.set_level(logging.INFO)
     # 実行
     thread = startup.start_serve_registered(_context(tmp_path))

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,10 @@ from json_values import as_dict, as_dicts, as_str
 from launch_fixtures import PLUGIN_DIR
 from session_fixtures import SessionWorld
 
-from ..plugin.test_agent_flows import AgentFlowWorld, agent_flow_world  # noqa: F401
+from ..plugin.test_agent_flows import AgentFlowWorld, agent_flow_world
+
+# ほかのファイルから読み込んだ fixture（読み込んだ名前を pytest が fixture として登録する）
+__all__ = ["agent_flow_world"]
 
 # 進め方の文書
 FLOW = {"source": "aituber", "doc": "flow-script"}
@@ -117,7 +121,7 @@ def test_normal(session_world: SessionWorld) -> None:
     # 取り込むファイルを指定していないので CLAUDE.md を作らない
     assert not (folder / "CLAUDE.md").exists()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(body["url"], timeout=10) as response:
+    with opener.open(as_str(body["url"]), timeout=10) as response:
         assert response.status == 200
 
 
@@ -390,7 +394,7 @@ def _reload_pi(world: AgentFlowWorld) -> None:
         assert response.status == 200
 
 
-def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> None:  # noqa: F811 - 読み込んだ fixture を引数で受ける
+def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> None:
     """作った Git 管理外のワークスペースを実際の project-index で配信し、記録の作成・更新、本文を持たない項目の検索・更新、スキーマの複製を更新前に戻した後の開き直しを通す（正常系）。"""
     # 準備
     world = agent_flow_world
@@ -577,29 +581,39 @@ def test_normal_when_already_open_with_claude_md_imports(session_world: SessionW
     assert world.pi.changes() == []
 
 
+def _relative_import(_root: Path) -> str:
+    """相対のパスを返却する。"""
+    return "rules.md"
+
+
+def _missing_import(root: Path) -> str:
+    """無いファイルの絶対パスを返却する。"""
+    return str(root / "no-such.md")
+
+
 @pytest.mark.parametrize(
     ("make_path", "expected_status"),
     [
-        pytest.param(lambda _root: "rules.md", 400, id="relative"),
-        pytest.param(lambda root: str(root / "no-such.md"), 422, id="missing-file"),
+        pytest.param(_relative_import, 400, id="relative"),
+        pytest.param(_missing_import, 422, id="missing-file"),
     ],
 )
 def test_error_when_claude_md_import_invalid(
-    session_world: SessionWorld, make_path: object, expected_status: int
+    session_world: SessionWorld, make_path: Callable[[Path], str], expected_status: int
 ) -> None:
     """形式が違うパスは 400、ファイルが無いパスは 422 を返却し、何も書き込まない（異常系）。"""
     # 準備
     world = session_world
     world.start()
     folder = world.folder()
-    path = make_path(world.root)  # type: ignore[operator]
+    path = make_path(world.root)
     # 実行
     status, body = world.api(
         "POST", "/workspaces", {"folder": str(folder), "claude_md_imports": [path]}
     )
     # 検証
     assert (status, body["stage"]) == (expected_status, "claude_md_imports"), body
-    assert path in body["detail"]
+    assert path in as_str(body["detail"])
     assert not (folder / ".mindstella").exists()
     assert not (folder / "CLAUDE.md").exists()
     assert not (world.state_root / "workspaces").exists()
