@@ -554,3 +554,5 @@ notes:
   依存の向き: 読み込みと書き込みと検証・変更履歴・ID の採番・タグの表記・記録の型だけに依存する。ツールの処理（`commands.py`）・保存待ちの編集（`edits.py`）・コメント（`comments.py`）がこのモジュールに依存し、このモジュールはそれらを import しない（モジュール構成『[エントリーポイント](id:MOD-489-156)』の補足の「依存の向き」）
 visibility: internal
 id: MOD-859-1
+test_files:
+  - tests/unit/scripts/test_staging.py

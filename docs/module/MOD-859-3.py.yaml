@@ -171,3 +171,5 @@ notes:
   検査の対象: モジュール構成『[エントリーポイント](id:MOD-489-156)』の補足の「依存の向き」の層を `pyproject.toml` の `[tool.importlinter]` の layers 契約で検査する。実行はテスト手順の TL-7 の lint
 visibility: internal
 id: MOD-859-3
+test_files:
+  - tests/unit/tools/test_lint_imports.py

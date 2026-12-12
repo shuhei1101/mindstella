@@ -49,3 +49,5 @@ notes:
   依存の向き: 種類の定義（`kinds.py`）だけに依存する。読み込みと書き込みと検証（`store.py`）・ワークスペースの README（`readme.py`）・前回参照した時点（`read_point.py`）・変更の検知（`change_detection.py`）・ワークスペースの管理（`workspaces.py`）は、モジュールの先頭で import する（モジュール構成『[エントリーポイント](id:MOD-489-156)』の補足の「依存の向き」）
 visibility: internal
 id: MOD-859-2
+test_files:
+  - tests/unit/scripts/test_workspace_id.py
