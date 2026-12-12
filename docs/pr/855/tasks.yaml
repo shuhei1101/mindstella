@@ -100,4 +100,7 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-12T05:08:43.148196+00:00'
   - process: 結合テスト作成
-    status: todo
+    status: done
+    note: test_spa_open.py に test_normal_when_mdmark_latest・test_normal_when_exported_with_mdmark_latest を追加。表の範囲（test_spa_open.py・test_spa_detail_panel_screen.py）で 242 件が全 pass
+    updated_by: planner
+    updated_at: '2026-12-12T05:22:28.421838+00:00'
