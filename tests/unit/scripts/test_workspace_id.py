@@ -28,12 +28,13 @@ def test_workspace_id_for(tmp_path: Path) -> None:
 
 
 def test_workspace_id_for_unsafe_name(tmp_path: Path) -> None:
-    """英小文字・数字以外の文字を `-` にまとめ、配信元の ID の検査に該当する（正常系）。"""
+    """英小文字・数字以外の文字を `-` にまとめ、配信元の ID の検査に該当する。`.`・`:` が続かない小文字の名前は今までと同じ（正常系）。"""
     # 準備
     cases = {
         "video_creation-20261212": r"mindstella-video-creation-20261212-[0-9a-f]{6}",
         "何でも会話": r"mindstella-[0-9a-f]{6}",
         "My..App:1": r"mindstella-my-app-1-[0-9a-f]{6}",
+        "my.app:1": r"mindstella-my-app-1-[0-9a-f]{6}",
     }
     for name in cases:
         (tmp_path / name).mkdir()

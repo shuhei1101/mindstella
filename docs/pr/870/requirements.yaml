@@ -8,7 +8,16 @@ docs:
     updated_at: '2026-12-12T12:30:00+00:00'
   - page: docs/interface/IF-489-2.yaml
     new: false
-    change: セッションの名前の規則と、正常系の期待値のセッションの名前を新しい規則に合わせる
+    change: セッションの名前の規則をモジュール構成『ワークスペースの ID』の参照にし、正常系の期待値のセッションの名前を新しい規則に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T12:30:00+00:00'
+  - page: docs/interface/IF-531-1.yaml
+    new: false
+    change: 応答の id の置き換えの規則をモジュール構成『ワークスペースの ID』の参照にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T12:50:00+00:00'
     status: done
     updated_by: planner
     updated_at: '2026-12-12T12:30:00+00:00'

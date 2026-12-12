@@ -1,0 +1,132 @@
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/ms544/venv/bin/python3
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-workspace-ascii-workspace-id
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 1 item
+
+tests/integration/server/test_create_workspace.py::test_error_when_host_not_local FAILED [100%]
+
+=================================== FAILURES ===================================
+________________________ test_error_when_host_not_local ________________________
+
+self = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-1841/test_error_when_host_not_local0'), allowed=PosixPat...eProjectIndex object at 0x786acd9c8ec0>, servers=[<workspace_fixtures.McpServer object at 0x786acd9cb380>], port=20004)
+method = 'POST', path = '/workspaces'
+body = {'folder': '/tmp/pytest-of-shuhei2441/pytest-1841/test_error_when_host_not_local0/allowed/家計簿'}
+host = 'example.test', origin = None
+
+    def api(
+        self,
+        method: str,
+        path: str,
+        body: object = None,
+        *,
+        host: str | None = None,
+        origin: str | None = None,
+    ) -> tuple[int, dict[str, object]]:
+        """MindStella の API を呼び、ステータスと JSON の本文を返却する。"""
+        headers = {"Content-Type": "application/json", "Host": host or f"127.0.0.1:{self.port}"}
+        if origin is not None:
+            headers["Origin"] = origin
+        request = urllib.request.Request(
+            f"http://{LISTEN_HOST}:{self.port}{urllib.parse.quote(path, safe='/?=&')}",
+            data=None if body is None else json.dumps(body).encode("utf-8"),
+            method=method,
+            headers=headers,
+        )
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        try:
+>           with opener.open(request, timeout=HTTP_TIMEOUT_SEC) as response:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/session_fixtures.py:421: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:493: in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:602: in http_response
+    response = self.parent.error(
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:531: in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:464: in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <urllib.request.HTTPDefaultErrorHandler object at 0x786acc60c7c0>
+req = <urllib.request.Request object at 0x786acc60c380>
+fp = <http.client.HTTPResponse object at 0x786acd993520>, code = 403
+msg = 'Forbidden', hdrs = <http.client.HTTPMessage object at 0x786acc7aec50>
+
+    def http_error_default(self, req, fp, code, msg, hdrs):
+>       raise HTTPError(req.full_url, code, msg, hdrs, fp)
+E       urllib.error.HTTPError: HTTP Error 403: Forbidden
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/urllib/request.py:611: HTTPError
+
+During handling of the above exception, another exception occurred:
+
+session_world = SessionWorld(root=PosixPath('/tmp/pytest-of-shuhei2441/pytest-1841/test_error_when_host_not_local0'), allowed=PosixPat...eProjectIndex object at 0x786acd9c8ec0>, servers=[<workspace_fixtures.McpServer object at 0x786acd9cb380>], port=20004)
+
+    def test_error_when_host_not_local(session_world: SessionWorld) -> None:
+        """Host が端末の中の値でなければ 403（異常系）。"""
+        # 準備
+        world = session_world
+        world.start({"MINDSTELLA_ALLOWED_HOSTS": "example.test"})
+        world.pi.requests.clear()
+        # 実行
+>       status, body = world.api(
+            "POST", "/workspaces", {"folder": str(world.folder())}, host="example.test"
+        )
+
+tests/integration/server/test_create_workspace.py:331: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/session_fixtures.py:424: in api
+    return error.code, json.loads(error.read() or b"{}")
+                                  ^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/tempfile.py:520: in func_wrapper
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/http/client.py:500: in read
+    s = self._safe_read(self.length)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/http/client.py:648: in _safe_read
+    data = self.fp.read(cursize)
+           ^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <socket.SocketIO object at 0x786acc78e200>
+b = <memory at 0x786acd88e2c0>
+
+    def readinto(self, b):
+        """Read up to len(b) bytes into the writable buffer *b* and return
+        the number of bytes read.  If the socket is non-blocking and no bytes
+        are available, None is returned.
+    
+        If *b* is non-empty, a 0 return value indicates that the connection
+        was shutdown at the other end.
+        """
+        self._checkClosed()
+        self._checkReadable()
+        if self._timeout_occurred:
+            raise OSError("cannot read from timed out object")
+        try:
+>           return self._sock.recv_into(b)
+                   ^^^^^^^^^^^^^^^^^^^^^^^
+E           ConnectionResetError: [Errno 104] Connection reset by peer
+
+../../../../../.local/share/uv/python/cpython-3.14.3-linux-x86_64-gnu/lib/python3.14/socket.py:725: ConnectionResetError
+=========================== short test summary info ============================
+FAILED tests/integration/server/test_create_workspace.py::test_error_when_host_not_local
+============================== 1 failed in 2.23s ===============================
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/ms544/venv/bin/python3
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/bug-workspace-ascii-workspace-id
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 1 item
+
+tests/integration/server/test_create_workspace.py::test_error_when_host_not_local PASSED [100%]
+
+============================== 1 passed in 1.00s ===============================
