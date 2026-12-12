@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 本文を表示できない外部の資料の警告の文言
+    decision: 変換の失敗の理由があるとき「配信元で本文を変換できませんでした。配信元の変換のスクリプトを修正すると表示できます。」とその下に理由、理由が無いとき「配信元からこの文書の本文を取得できませんでした。配信元の設定で、この文書の種類の変換を確認してください。」（推奨案 A）
+    decided_by: 👍
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/866#discussion_r4898035528
+    commit: 2232c155
+  - topic: 長い変換の失敗の理由の表示
+    decision: 理由の表示に高さの上限（約 12 行）を付け、超えた分は理由の中でスクロールする（推奨案 A）
+    decided_by: 👍
+    approver: shuhei1101
+    thread: https://github.com/shuhei1101/mindstella/pull/866#discussion_r4898035820
+    commit: 2232c155

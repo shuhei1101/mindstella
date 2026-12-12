@@ -39,9 +39,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-12T07:29:35.870625+00:00'
   - process: モック作成
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-12T07:50:37.784985+00:00'
+    updated_at: '2026-12-12T11:10:48.909344+00:00'
   - process: データ設計
     status: skipped
     reason: ワークスペースに保存する項目（`docs.yaml` の `external` の配信元・ブランチ・パス）と設定は変わらず、データ・状態遷移・設定の設計書も持たない。`external.path` の拡張子の制約は ER 図の check で、モジュール構成設計で修正する
