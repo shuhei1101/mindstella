@@ -175,7 +175,7 @@ scenarios:
       - name: Mock
         description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
       - name: 外部の配信元
-        description: 正常シナリオと同じ ext に、ブランチ develop の YAML の文書 `content/prompts/p1.yaml`（名前「プロンプト 1」）を追加する。この文書の種類は配信元の設定の変換を持ち、project-index の文書の取得は本文（`body`）を持たず、変換の結果の Markdown を返却する
+        description: '正常シナリオと同じ ext に、ブランチ develop の YAML の文書 `content/prompts/p1.yaml`（名前「プロンプト 1」）を追加する。この文書の種類は配信元の設定の変換を持ち、project-index の文書の取得は本文（`body`）を持たず、変換の結果の Markdown を返却する。この種類は配信元の設定の `direct_commit.kinds[]` にあって `body: false` を持たず、端末の設定の `sources[].direct_commit` がテストのワークスペースのフォルダからこの種類を許可している'
         notes: Markdown・HTML でない拡張子の文書
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
