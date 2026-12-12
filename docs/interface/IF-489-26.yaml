@@ -445,7 +445,7 @@ constraints:
   - item: 用語集の表
     constraint: 資料の Markdown の本文（`docs/*.md`）の用語集の表のマーカー（`alias_row` を持たないもの）のうち、『変更の検知』が用語を登録しないものを `glossary_table` にする。対象は、マーカーの JSON が読めない・マーカーが指定した列が表に無い・範囲に表が無い表と、先の表と同じ名前の行（『変更の検知』の制約「同じ名前の行と用語」）。問題は `file` が本文のファイル、`id` が本文を持つ資料の ID、`key` が `glossary[{表の順番}]`、`detail` が理由（無い列名・読めない理由・重なった名前と先の表の資料の ID）
   - item: 外部の資料
-    constraint: '`docs.yaml` の `external` を持つ資料ごとに project-index の文書の取得を呼び、404 を `missing_external`（`file` は `.mindstella/docs.yaml`、`key` は `items[{位置}].external`、`detail` は見つからないもの（`source`・`ref`・`doc`）とその値）にする。取得できた資料は『外部の資料の登録』の制約「直コミットの可否」と同じ方法で確認し、直コミットできなければ `warnings` に `uncommittable_external` で返す。project-index に届かない配信元の資料は確認せず、`warnings` に `external_unchecked` で返す'
+    constraint: '`docs.yaml` の `external` を持つ資料ごとに project-index の文書の取得を呼び、404 を `missing_external`（`file` は `.mindstella/docs.yaml`、`key` は `items[{位置}].external`、`detail` は見つからないもの（`source`・`ref`・`doc`）とその値）にする。取得できた資料は『外部の資料の登録』の制約「本文の形式」で本文の形式を決め、制約「直コミットの可否」と同じ方法で確認し、直コミットできなければ `warnings` に `uncommittable_external` で返す。project-index に届かない配信元の資料は確認せず、`warnings` に `external_unchecked` で返す'
 refs:
   - ER-489-1#
 test_file: tests/integration/server/test_check.py

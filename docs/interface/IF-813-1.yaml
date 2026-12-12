@@ -32,7 +32,7 @@ request:
     required: true
     location: argument
     description: 配信元の直下からの文書のパス
-    constraints: 1 文字以上。`/` で始まらず、`..` の区切りを持たず、`.md` か `.html` で終わる（ER 図『ワークスペース』の `docs.yaml` の `external.path`）
+    constraints: 1 文字以上。`/` で始まらず、`..` の区切りを持たない（ER 図『ワークスペース』の `docs.yaml` の `external.path`）。拡張子は問わない
     example: content/scripts/s1.mark.md
 response:
   - name: id
@@ -66,8 +66,8 @@ exceptions:
     condition: project-index の文書の取得が 404 を返却した（配信元・ブランチ・文書のどれかが無い）
     notes: ツールのエラー。本文に見つからないもの（`source`・`ref`・`doc` のどれか）とその値。何も書き込まない
   - name: ExternalDocWithoutBodyError
-    condition: 文書の取得の応答の `body` が文字列でない（本文を持たない文書）
-    notes: ツールのエラー。本文にパス。何も書き込まない
+    condition: 文書の取得の応答の `body` と `markdown` のどちらも文字列でない（本文も変換の結果も持たない文書。変換に失敗した文書を含む）
+    notes: ツールのエラー。本文にパスと、応答が `conversionError` を持つときはその内容。何も書き込まない
   - name: ProjectIndexUnavailableError
     condition: project-index に届かないか、待ち時間の上限を超えたか、404 以外のエラーを返却した
     notes: ツールのエラー。本文に呼んだ API と理由。何も書き込まない
@@ -82,18 +82,21 @@ constraints:
   - item: 結果とエラーの返却方法
     constraint: 『お気に入りの登録・解除』と同じ
   - item: 文書の確認
-    constraint: project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）で文書と本文を確認し、文書の一覧（`GET /sources/{source}/docs?ref={ref}`）で、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行の `id`・`version`・名前を取得する（管理用の YAML で配信する文書は `path` が管理用の YAML を指す）。どちらも project-index の要求の待ち時間の上限（`project_index.py` の `REQUEST_TIMEOUT_SEC`）で待つ
+    constraint: project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）で文書と本文を確認し（制約「本文の形式」）、文書の一覧（`GET /sources/{source}/docs?ref={ref}`）で、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行の `id`・`version`・名前を取得する（管理用の YAML で配信する文書は `path` が管理用の YAML を指す）。どちらも project-index の要求の待ち時間の上限（`project_index.py` の `REQUEST_TIMEOUT_SEC`）で待つ
   - item: 書き込む行
     constraint: 'ID は『ID の採番』と同じ予約で資料の次の ID を取り、`id`・`title`（配信元の文書の名前。名前が空ならパスのファイル名）・`doc_type: 文書`・`status: 下書き`・`external`（`source`・`ref`・`path`）を記載する。`body` は記載しない。ほかの行は今の並びと値を保つ'
   - item: 登録済みの文書
     constraint: '`docs.yaml` に `external` の `source`・`ref`・`path` が同じ行があれば、書き込まずにその行の ID を返却する（ER 図『ワークスペース』の `docs.yaml` の一意の決まり）。`committable`・`uncommittable` は今の値で返却する'
   - item: 直コミットの可否
-    constraint: 'project-index の MCP の `write_docs` を、`source`・`cwd`（ワークスペースのフォルダ）・`dry_run: true`・`commit`（`branch` に `ref`）と、文書の一覧の `id`・`version` を `expected_version` にして本文を取得した本文のまま `set: {"@body": 本文}` で書き換える `update` の操作 1 件で呼ぶ。`isError` でなければ直コミットできる。`isError` なら直コミットできず、エラーの本文を `uncommittable` にする。AI が直コミットする呼び出しと同じ権限・ブランチ・ワークツリー・種類の検査を、配信元を書き換えずに確認する'
+    constraint: 'project-index の MCP の `write_docs` を、`source`・`cwd`（ワークスペースのフォルダ）・`dry_run: true`・`commit`（`branch` に `ref`）と、文書の一覧の `id`・`version` を `expected_version` にした操作 1 件で呼ぶ。操作は本文の形式で決める。`markdown`・`html` の文書は、取得した本文のまま `set: {"@body": 本文}` で書き換える `update`。`converted` の文書は、文書の取得の `content`（ファイルの本文の文字列）のまま置き換える `replace`（`content` に指定する）で、`content` が文字列でない文書（管理用の YAML の行の文書）は呼ばずに直コミットできないとし、`uncommittable` に `変換で表示する文書のうち、1 ファイル 1 文書の YAML でない文書は直コミットできません` を入れる。`isError` でなければ直コミットできる。`isError` なら直コミットできず、エラーの本文を `uncommittable` にする。AI が直コミットする呼び出しと同じ権限・ブランチ・ワークツリー・種類の検査を、配信元を書き換えずに確認する'
     notes: 『記録の取得』・『スレッドの取得』・『ワークスペースの点検』も同じ確認方法を使用する
   - item: 書き換えの通知
     constraint: 書き終えたら、開いているプレビューへ通知し、『記録の取得』の保持した応答と、そのワークスペースのその `external` の外部の資料の取得の結果を捨てる
   - item: 変更履歴
     constraint: 『変更の検知』が `docs.yaml` の追加として記録する（このツールは `history.yaml`・`changes.yaml` を書き換えない）
+  - item: 本文の形式
+    constraint: 文書の取得の応答の `body` が文字列なら、その文字列を本文にし、本文の形式は `path` が `.html` で終われば `html`、ほかは `markdown` にする。`body` が `null` で `markdown` が文字列なら、`markdown`（配信元の変換の結果）を本文にし、本文の形式を `converted` にする。どちらも文字列でなければ `ExternalDocWithoutBodyError`
+    notes: MindStella は変換を持たず、project-index が配信元の設定の `converters[]` で変換した結果だけを使用する。『記録の取得』・『スレッドの取得』・『ワークスペースの点検』も同じ決め方を使用する
 refs:
   - ER-489-1#tables[docs.yaml]
   - SC-813-1#
@@ -231,14 +234,14 @@ flows:
       - '`docs.yaml` が呼ぶ前と同じ'
     test: test_error_when_project_index_unavailable
   - name: 異常系（引数が合わない・ArgumentError）
-    summary: ワークスペース自身の配信元と、`..` を持つパスと、`.md`・`.html` 以外で終わるパスを断る
+    summary: ワークスペース自身の配信元と、`..` を持つパスと、`/` で始まるパスを断る
     setup:
       - name: Mock
         description: 正常系と同じ
       - name: make_workspace
         description: 資料 A-1 だけを持つワークスペース W1
       - name: 入力
-        description: 1 回目は `source` に W1 の配信元の ID、2 回目は `path` に `../secret.md`、3 回目は `path` に `src/a.py`
+        description: 1 回目は `source` に W1 の配信元の ID、2 回目は `path` に `../secret.md`、3 回目は `path` に `/content/scripts/s1.mark.md`
     flow: |-
       ```mermaid
       sequenceDiagram
@@ -249,11 +252,68 @@ flows:
         IF-->>クライアント: ツールのエラー（ArgumentError）
         クライアント->>IF: register_external_doc（path ../secret.md）
         IF-->>クライアント: ツールのエラー（ArgumentError）
-        クライアント->>IF: register_external_doc（path src/a.py）
+        クライアント->>IF: register_external_doc（path /content/scripts/s1.mark.md）
         IF-->>クライアント: ツールのエラー（ArgumentError）
       ```
     expected:
       - 3 回ともツールのエラーで、本文に合わない引数（`source`・`path`）と理由がある
       - '`docs.yaml` が呼ぶ前と同じ'
     test: test_error_when_invalid_argument
+  - name: 正常系（変換で表示する文書）
+    summary: 本文を持たず変換の結果を持つ YAML の文書も登録し、直コミットの可否を `content` の置き換えで確認する
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 外部の配信元
+        description: '正常系の ext に、ブランチ develop の 1 ファイル 1 文書の YAML の文書 `content/prompts/p1.yaml`（名前「プロンプト 1」）を追加する。この文書の種類は配信元の設定の `converters[]` を指し、`direct_commit.kinds[]` にあって `body: false` を持たず、端末の設定の `sources[].direct_commit` がテストのワークスペースのフォルダからこの種類を許可している'
+        notes: '文書の取得の応答は `body: null`・`markdown` が文字列・`content` がファイルの本文'
+      - name: make_workspace
+        description: 資料 A-1 だけを持つワークスペース W1
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as register_external_doc（MCP のツール）
+        participant PI as project-index
+        participant WS as ワークスペース W1
+
+        クライアント->>IF: register_external_doc（W1, ext, develop, content/prompts/p1.yaml）
+        IF->>PI: 文書の取得・文書の一覧
+        PI-->>IF: body null・markdown・content
+        IF->>PI: write_docs（dry_run・commit・replace content）
+        PI-->>IF: 直コミットできる
+        IF->>WS: W1 の docs.yaml に A-2 を追加する
+        IF-->>クライアント: id A-2・registered true・committable true
+      ```
+    expected:
+      - '結果が `id: A-2`・`registered: true`・`committable: true`・`uncommittable: null`'
+      - 'W1 の `docs.yaml` の A-2 が `title: プロンプト 1`・`doc_type: 文書`・`status: 下書き`・`external: {source: ext, ref: develop, path: content/prompts/p1.yaml}` を持ち、`body` を持たない'
+      - 配信元 ext の develop の先頭の commit と `content/prompts/p1.yaml` が、呼ぶ前と同じ
+    test: test_normal_when_converted_doc
+  - name: 異常系（本文を持たない文書・ExternalDocWithoutBodyError）
+    summary: 本文も変換の結果も持たない文書は登録しない
+    setup:
+      - name: Mock
+        description: 正常系と同じ
+      - name: 外部の配信元
+        description: 正常系の ext に、ブランチ develop の YAML の文書 `content/data/d1.yaml` を追加する。この文書の種類は配信元の設定の `converters[]` を指さない
+        notes: '文書の取得の応答は `body: null`・`markdown: null`'
+      - name: make_workspace
+        description: 資料 A-1 だけを持つワークスペース W1
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as register_external_doc（MCP のツール）
+        participant PI as project-index
+
+        クライアント->>IF: register_external_doc（W1, ext, develop, content/data/d1.yaml）
+        IF->>PI: 文書の取得
+        PI-->>IF: body null・markdown null
+        IF-->>クライアント: ツールのエラー（ExternalDocWithoutBodyError）
+      ```
+    expected:
+      - ツールのエラーで、本文にパス `content/data/d1.yaml` がある
+      - '`docs.yaml` が呼ぶ前と同じ'
+    test: test_error_when_doc_without_body
 id: IF-813-1
