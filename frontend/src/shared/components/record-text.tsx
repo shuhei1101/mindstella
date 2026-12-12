@@ -4,7 +4,8 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "
 import { TermTip } from "@/shared/components/term-tip";
 import { hashWith } from "@/shared/core/body-links";
 import { findRecordIds, type LookupRecordId, type RecordIdTarget } from "@/shared/core/record-ids";
-import { KIND_KEYS, KIND_LABEL, type Item } from "@/shared/core/records";
+import { KIND_KEYS, KIND_SPECS } from "@/shared/core/kinds";
+import { type Item } from "@/shared/core/records";
 import type { TermTipEntry } from "@/shared/core/term-tips";
 import { isTouchInput } from "@/shared/lib/pointer-input";
 
@@ -35,7 +36,7 @@ const THREAD_STATUS_OF: Readonly<Record<string, "open" | "closed">> = { オー�
 /** ID の中身を、部品『本文のマーカーのツールチップ』の種類 `item`・`thread` の 1 件にする（種類の名前が記録の種類に無いときは出さない） */
 const tipEntryOf = (target: RecordIdTarget): TermTipEntry | null => {
   if (target.kind === "thread") return { kind: "thread", id: target.id, title: target.title, status: target.status === undefined ? undefined : THREAD_STATUS_OF[target.status] };
-  const itemKind = KIND_KEYS.find((kind) => KIND_LABEL[kind] === target.kindLabel);
+  const itemKind = KIND_KEYS.find((kind) => KIND_SPECS[kind].label === target.kindLabel);
   if (itemKind === undefined) return null;
   const item: Item = { id: target.id, title: target.title, created: "", updated: "", ...(target.status === undefined ? {} : { status: target.status }) };
   return { kind: "item", itemKind, item };

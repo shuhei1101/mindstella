@@ -18,7 +18,7 @@ states:
     description: 該当なし。見出しの右は「8 件中 0 件」、下端のボタンは「0 件を表示」
     args:
       - name: selected
-        value: '{"kind": ["作業"], "status": ["未着手"]}'
+        value: '{"task_type": ["作業"], "status": ["未着手"]}'
   - name: Narrow
     description: 幅 390px。トップバーの下から画面の幅いっぱいに重ねる
     viewport: mobile

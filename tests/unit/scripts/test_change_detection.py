@@ -437,12 +437,12 @@ def test_diff_snapshots(make_item: MakeItem) -> None:
     diff = change_detection.diff_snapshots(before, after)
     # 検証
     assert diff == ItemDiff(
-        added=[("decision", store.as_item(d4))],
+        added=[("decisions", store.as_item(d4))],
         changed=[
-            ("decision", store.as_item(d1_before), store.as_item(d1_after), None, None),
-            ("decision", store.as_item(d2), store.as_item(d2), "前の本文\n", "今の本文\n"),
+            ("decisions", store.as_item(d1_before), store.as_item(d1_after), None, None),
+            ("decisions", store.as_item(d2), store.as_item(d2), "前の本文\n", "今の本文\n"),
         ],
-        removed=[("decision", store.as_item(d3))],
+        removed=[("decisions", store.as_item(d3))],
     )
 
 
@@ -542,17 +542,17 @@ def test_record_diff(make_workspace: MakeWorkspace, make_item: MakeItem) -> None
         raw_files={"changes.yaml": "last_seq: 3\nsets: []\npending: {added: [], changed: []}\n"},
     )
     diff = ItemDiff(
-        added=[("decision", store.as_item(make_item("D-4")))],
+        added=[("decisions", store.as_item(make_item("D-4")))],
         changed=[
             (
-                "decision",
+                "decisions",
                 store.as_item(d1_before),
                 store.as_item(make_item("D-1", answer="今の答え")),
                 None,
                 None,
             )
         ],
-        removed=[("decision", store.as_item(make_item("D-2", title="消した検討事項")))],
+        removed=[("decisions", store.as_item(make_item("D-2", title="消した検討事項")))],
     )
     # 実行
     change_detection.record_diff(root, diff, "external", now=lambda: NOW)
@@ -566,7 +566,7 @@ def test_record_diff(make_workspace: MakeWorkspace, make_item: MakeItem) -> None
         "added": ["D-4"],
         "changed": ["D-1"],
         "removed": [
-            {"id": "D-2", "kind": "decision", "title": "消した検討事項", "seq": 6, "added_seq": 0}
+            {"id": "D-2", "kind": "decisions", "title": "消した検討事項", "seq": 6, "added_seq": 0}
         ],
         "by": "external",
     }
@@ -587,7 +587,7 @@ def test_record_diff_when_writer_differs(make_workspace: MakeWorkspace, make_ite
         added=[],
         changed=[
             (
-                "decision",
+                "decisions",
                 store.as_item(d1_before),
                 store.as_item(make_item("D-1", answer="今の答え")),
                 None,
@@ -625,7 +625,7 @@ def test_record_diff_keeps_unread_after_read_point(
         added=[],
         changed=[
             (
-                "decision",
+                "decisions",
                 store.as_item(d1_before),
                 store.as_item(make_item("D-1", answer="今の答え")),
                 None,
@@ -688,7 +688,7 @@ def _glossary_detector(
 ) -> tuple[ChangeDetector, Path]:
     """用語集の表を持つ資料 A-1 のワークスペースで始めた変更の検知を返却する。"""
     root = make_workspace()
-    _write_items(root, "docs.yaml", {"id": "A-1", "title": "スキルの一覧", "kind": "文書", "status": "下書き", "body": "../docs/A-1.mark.md"})
+    _write_items(root, "docs.yaml", {"id": "A-1", "title": "スキルの一覧", "doc_type": "文書", "status": "下書き", "body": "../docs/A-1.mark.md"})
     (root / "docs").mkdir(exist_ok=True)
     (root / "docs" / "A-1.mark.md").write_text(GLOSSARY_BODY, encoding="utf-8")
     detector = _started(root, tmp_path / "state", monkeypatch)

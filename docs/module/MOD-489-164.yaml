@@ -50,6 +50,8 @@ directory: |-
               rename_source_config.py    配信の設定 dev-docs.yaml を project-index.yaml へ改名する変換
             choice_notes_to_threads.py 案の選択の一言をスレッドへ移す変換
             loc_to_quote.py            箇所を前後の文字の形式へ書き換える変換
+            rename_type_keys.py        タスク・資料の項目のキー kind を task_type・doc_type へ改名する変換
+            removed_kinds_to_plural.py 削除した項目の種類を複数形へ書き換える変換
       schemas/
         migration-steps.schema.json    steps.yaml の構造
       scripts/
@@ -101,4 +103,6 @@ notes:
   配信の設定を改名する手順: '`migrations/v0.14.0/steps.yaml` の 7 つ目に `call`（`script: rename_source_config`、`destructive: true`）を並べる。`scripts/rename_source_config.py` が `migrate(root)` を持ち（モジュール構成『rename_source_config.py』）、単体テストは `tests/unit/scripts/test_rename_source_config.py` に置く。プラグインのバージョンは v0.14.0 のまま。端末の設定の行の `config` は、移し替えの後に『ワークスペースの作成』が付け替える'
   案の選択の一言をスレッドへ移す手順: '`migrations/v0.14.0/steps.yaml` の 8 つ目に `call`（`script: choice_notes_to_threads`、`destructive: true`）を並べる。`scripts/choice_notes_to_threads.py` が `migrate(root)` を持ち（モジュール構成『choice_notes_to_threads.py』）、単体テストは `tests/unit/scripts/test_choice_notes_to_threads.py` に配置する。`schemas/decisions.schema.json` の `user_choice` から `note` を削除する。プラグインのバージョンは v0.14.0 のまま。変換はプラグインの `comments.py`・`threads.py` を読まず、このバージョンの形式を自分で組み立てる'
   箇所を前後の文字の形式へ書き換える手順: '`migrations/v0.14.0/steps.yaml` の 9 つ目に `call`（`script: loc_to_quote`、`destructive: true`）を並べる。`scripts/loc_to_quote.py` が `migrate(root)` を持ち（モジュール構成『loc_to_quote.py』）、単体テストは `tests/unit/scripts/test_loc_to_quote.py` に配置する。`schemas/comments.schema.json`・`drafts.schema.json`・`threads.schema.json` の `loc` を `kind`・`key`・`quote`・`prefix`・`suffix` にする。プラグインのバージョンは v0.14.0 のまま。変換はプラグインの `locations.py`・`html_body.py` を読まず、記号の除外と HTML の文の集め方を自分で持つ'
+  タスク・資料の種類のキーを改名する手順: '`migrations/v0.14.0/steps.yaml` の 10 つ目に `call`（`script: rename_type_keys`、`destructive: true`）を並べる。`scripts/rename_type_keys.py` が `migrate(root)` を持ち（モジュール構成『rename_type_keys.py』）、単体テストは `tests/unit/scripts/test_rename_type_keys.py` に配置する。`schemas/tasks.schema.json`・`docs.schema.json` の項目の `kind` を `task_type`・`doc_type` にする。プラグインのバージョンは v0.14.0 のまま。変換はプラグインの `store.py`・`kinds.py` を import せず、このバージョンの形式を自分で組み立てる'
+  削除した項目の種類を複数形にする手順: '`migrations/v0.14.0/steps.yaml` の 11 つ目に `call`（`script: removed_kinds_to_plural`、`destructive: true`）を並べる。`scripts/removed_kinds_to_plural.py` が `migrate(root)` を持ち（モジュール構成『removed_kinds_to_plural.py』）、単体テストは `tests/unit/scripts/test_removed_kinds_to_plural.py` に配置する。`schemas/changes.schema.json` の削除した項目の `kind` の `enum` を複数形にする。プラグインのバージョンは v0.14.0 のまま。変換はプラグインの `kinds.py` を import せず、単数形と複数形の対応を自分で持つ'
 visibility: internal

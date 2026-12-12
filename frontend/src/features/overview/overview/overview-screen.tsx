@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ListTile, type ListTileRow } from "@/features/overview/overview/components/list-tile";
 import type { Item, Kind, Records, Thread } from "@/shared/api/generated/model";
 import { formatJst } from "@/shared/core/format";
+import { statusWith } from "@/shared/core/kinds";
 import { compareIds } from "@/shared/core/records";
 import type { PreviewSearch } from "@/shared/core/preview-search";
 import { recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
@@ -79,10 +80,10 @@ const Tiles = ({ records, threads, visible }: { records: Records; threads: reado
           icon="decision"
           title="未決定の検討事項"
           lookup={lookup}
-          rows={rowsOf(records.decisions, "未決定")}
+          rows={rowsOf(records.decisions, statusWith({ kind: "decisions", role: "undecided" }))}
           emptyText="未決定の検討事項はありません。"
           onOpen={openItem("decisions")}
-          onShowAll={listLink(decisionsShown, "decisions", "table", { status: "未決定" })}
+          onShowAll={listLink(decisionsShown, "decisions", "table", { status: statusWith({ kind: "decisions", role: "undecided" }) })}
         />
         <ListTile
           tileId="tile-review"
@@ -90,10 +91,10 @@ const Tiles = ({ records, threads, visible }: { records: Records; threads: reado
           icon="alert"
           title="要見直し"
           lookup={lookup}
-          rows={rowsOf(records.decisions, "要見直し")}
+          rows={rowsOf(records.decisions, statusWith({ kind: "decisions", role: "needs_review" }))}
           emptyText="要見直しの検討事項はありません。"
           onOpen={openItem("decisions")}
-          onShowAll={listLink(decisionsShown, "decisions", "table", { status: "要見直し" })}
+          onShowAll={listLink(decisionsShown, "decisions", "table", { status: statusWith({ kind: "decisions", role: "needs_review" }) })}
         />
         <ListTile
           tileId="tile-docs"
@@ -101,10 +102,10 @@ const Tiles = ({ records, threads, visible }: { records: Records; threads: reado
           icon="doc"
           title="確認中の資料"
           lookup={lookup}
-          rows={rowsOf(records.docs, "確認中")}
+          rows={rowsOf(records.docs, statusWith({ kind: "docs", role: "in_review" }))}
           emptyText="確認中の資料はありません。"
           onOpen={openItem("docs")}
-          onShowAll={listLink(visible.has("docs"), "docs", "cards", { status: "確認中" })}
+          onShowAll={listLink(visible.has("docs"), "docs", "cards", { status: statusWith({ kind: "docs", role: "in_review" }) })}
         />
       </div>
     </>

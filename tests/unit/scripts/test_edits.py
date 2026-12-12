@@ -612,7 +612,7 @@ def test_save_edits_when_add_remove_settings(
         make_item("N-1"),
         settings={**valid_settings, "summary": "話し合い"},
     )
-    task = {"kind": "作業", "status": "未着手"}
+    task = {"task_type": "作業", "status": "未着手"}
     write_edits(
         root,
         make_edit(

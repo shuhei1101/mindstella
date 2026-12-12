@@ -26,3 +26,9 @@ steps:
   - op: call
     script: loc_to_quote
     destructive: true
+  - op: call
+    script: rename_type_keys
+    destructive: true
+  - op: call
+    script: removed_kinds_to_plural
+    destructive: true

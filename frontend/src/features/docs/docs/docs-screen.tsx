@@ -6,7 +6,8 @@ import { ExternalDocBadge, externalSourceText } from "@/shared/components/extern
 import { commonColumns } from "@/shared/components/list-columns";
 import { ListScreen } from "@/shared/components/list-screen";
 import type { TableColumn } from "@/shared/components/table";
-import { docFormatOf, DOC_STATUSES, type ExternalDoc, type Item } from "@/shared/core/records";
+import { statusesOf } from "@/shared/core/kinds";
+import { docFormatOf, type ExternalDoc, type Item } from "@/shared/core/records";
 
 const VIEWS = [
   { key: "cards", label: "カード" },
@@ -21,8 +22,8 @@ const docColumns = (): TableColumn[] => {
   return [
     common.id,
     common.title(),
-    common.status(DOC_STATUSES),
-    common.text("kind", "種類", { filterable: true }),
+    common.status(statusesOf("docs")),
+    common.text("doc_type", "種類", { filterable: true }),
     {
       key: "body_format",
       label: "形式",
@@ -70,10 +71,10 @@ export const DocsScreen = ({ drawerOpen, onCloseDrawer }: DocsScreenProps) => (
         return (
           <Board
             scrollRef={scrollRef}
-            columns={boardColumns({ items: shown, statuses: DOC_STATUSES, statusFilter: filters["status"] ?? [] })}
+            columns={boardColumns({ items: shown, statuses: statusesOf("docs"), statusFilter: filters["status"] ?? [] })}
             sort={sort}
             emptyText="資料はありません。"
-            added={addedCards(edit, DOC_STATUSES)}
+            added={addedCards(edit, statusesOf("docs"))}
             selectedId={selectedId}
             onOpen={onOpen}
             onOpenAdded={onOpenAdded}

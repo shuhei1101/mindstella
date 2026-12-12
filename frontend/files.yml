@@ -3793,6 +3793,22 @@ files:
   related:
   - to: MOD-746-1
     type: implements
+- path: src/shared/core/kinds.ts
+  name: 記録の種類と状態の定義
+  description: プラグインの kinds.json を読み込んだ記録の種類と状態の定義と、画面が種類ごとに切り替える性質。種類や状態で画面を分ける箇所を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: MOD-853-2
+    type: implements
+- path: src/shared/core/kinds.test.ts
+  name: 記録の種類と状態の定義の単体テスト
+  description: 記録の種類と状態の定義の振る舞いを確かめる単体テスト。種類と状態の定義の振る舞いや期待値を変更するときに参照する。
+  tags:
+  - tool:react
+  related:
+  - to: frontend/src/shared/core/kinds.ts
+    type: tests
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

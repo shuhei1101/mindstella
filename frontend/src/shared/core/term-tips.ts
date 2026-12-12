@@ -6,14 +6,15 @@ import { h } from "@/shared/core/dom-parts";
 import { highlightFrameQuote } from "@/shared/core/html-frame";
 import { revealHeading } from "@/shared/core/markdown-decorate";
 import { isRendered } from "@/shared/core/minimap";
-import { KIND_LABEL, type Item, type Kind, type Location, type RecordIndex } from "@/shared/core/records";
+import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
+import { type Item, type Location, type RecordIndex } from "@/shared/core/records";
 import { statusMarkElement } from "@/shared/core/status-marks";
 import type { LookupThread } from "@/shared/core/thread-ids";
 import { isTouchInput } from "@/shared/lib/pointer-input";
 
 /** ツールチップに並べる項目（種類と項目）。`item` は項目の ID のリンク・ボタンの 1 件で、`itemKind` にその項目の種類を持つ */
 export type TermTipEntry =
-  | { kind: (typeof MARK_KINDS)[number]; item: Item }
+  | { kind: Kind; item: Item }
   | { kind: "item"; itemKind: Kind; item: Item }
   | { kind: "thread"; id: string; title: string; status: "open" | "closed" | undefined };
 
@@ -33,8 +34,8 @@ export type TermTipProps = {
   };
 };
 
-/** 種類ごとの見出しの名前 */
-const KIND_LABELS: Record<(typeof MARK_KINDS)[number], string> = { terms: "用語", docs: "資料", research: "調査" };
+/** マーカーから項目へ直接移る種類か（ほかの種類にも一致したマーカーはツールチップで移る先を選ぶ） */
+const isDirectLink = (kind: Kind): boolean => KIND_SPECS[kind].view.mark?.direct_link === true;
 
 /** マーカーとの間の空きと、画面の端から内側に収める幅（px） */
 const TIP_GAP = 6;
@@ -50,7 +51,9 @@ const focusablesIn = (parent: ParentNode): HTMLElement[] => {
 /** 項目 1 件。用語は用語・ID・意味、資料・調査はタイトル・ID・説明（無ければ出さない） */
 const tipItem = ({ entry }: { entry: Exclude<TermTipEntry, { kind: "thread" }> }): HTMLElement => {
   const { item } = entry;
-  const text = entry.kind === "terms" ? item.meaning : item.description;
+  // 本文のマーカーの種類はその照合の説明のキー、項目の ID のリンクは説明
+  const textKey = entry.kind === "item" ? "description" : (KIND_SPECS[entry.kind].view.mark?.text_key ?? "description");
+  const text = item[textKey];
   return h({
     tag: "li",
     attrs: { class: "tt-item" },
@@ -70,7 +73,7 @@ const tipItem = ({ entry }: { entry: Exclude<TermTipEntry, { kind: "thread" }> }
 
 /** 用語と資料・調査を含むツールチップの中身。種類ごとの見出し（種類名と件数）とリストに分ける */
 const groupedContent = (entries: TermTipEntry[]): HTMLElement[] => {
-  return MARK_KINDS.map((kind) => ({ kind, entries: entries.filter((entry): entry is Extract<TermTipEntry, { kind: (typeof MARK_KINDS)[number] }> => entry.kind === kind) }))
+  return MARK_KINDS.map(({ kind }) => ({ kind, entries: entries.filter((entry): entry is Extract<TermTipEntry, { kind: Kind }> => entry.kind === kind) }))
     .filter((group) => group.entries.length > 0)
     .map((group) =>
       h({
@@ -80,7 +83,7 @@ const groupedContent = (entries: TermTipEntry[]): HTMLElement[] => {
           h({
             tag: "p",
             attrs: { class: "tt-kind", id: `tt-kind-${group.kind}` },
-            children: [KIND_LABELS[group.kind], " ", h({ tag: "span", attrs: { class: "tt-n" }, children: [String(group.entries.length)] })],
+            children: [KIND_SPECS[group.kind].view.mark?.label, " ", h({ tag: "span", attrs: { class: "tt-n" }, children: [String(group.entries.length)] })],
           }),
           h({
             tag: "ul",
@@ -99,7 +102,7 @@ const itemContent = ({ item, itemKind }: { item: Item; itemKind: Kind }): HTMLEl
   const withdrawn = item.withdrawn === true ? [separator(), h({ tag: "span", children: ["取り下げ"] })] : [];
   return [
     h({ tag: "span", attrs: { class: "tt-head" }, children: [item.title, h({ tag: "span", attrs: { class: "mono" }, children: [item.id] })] }),
-    h({ tag: "span", attrs: { class: "tt-body" }, children: [h({ tag: "span", attrs: { class: "tt-meta" }, children: [KIND_LABEL[itemKind], ...status, ...withdrawn] })] }),
+    h({ tag: "span", attrs: { class: "tt-body" }, children: [h({ tag: "span", attrs: { class: "tt-meta" }, children: [KIND_SPECS[itemKind].label, ...status, ...withdrawn] })] }),
   ];
 };
 
@@ -119,7 +122,7 @@ const threadContent = ({ id, title, status }: { id: string; title: string; statu
 export const termTip = ({ entries, anchor, pinned = false, on }: TermTipProps): HTMLElement => {
   // 用語 2 件以上か、資料・調査を含むときは、種類ごとの見出しとリンクで並べる（項目の ID の 1 件はリンクを持たない）
   const first = entries[0]!;
-  const multi = first.kind !== "item" && first.kind !== "thread" && (entries.length > 1 || entries.some((entry) => entry.kind !== "terms"));
+  const multi = first.kind !== "item" && first.kind !== "thread" && (entries.length > 1 || entries.some((entry) => entry.kind === "item" || entry.kind === "thread" || !isDirectLink(entry.kind)));
   const tip = h({
     tag: "div",
     attrs: {
@@ -369,9 +372,9 @@ export const attachTermTips = ({ root, index, onOpen, threads = null }: { root: 
     const ids = (mark.getAttribute("data-ids") ?? mark.getAttribute("data-id") ?? "").split(" ");
     const entries = ids.flatMap((id): TermTipEntry[] => {
       const found = index.byId.get(id);
-      return found === undefined ? [] : [{ kind: found.kind as (typeof MARK_KINDS)[number], item: found.item }];
+      return found === undefined ? [] : [{ kind: found.kind, item: found.item }];
     });
-    return entries.length === 0 ? null : { mark, entries, multi: entries.length > 1 || entries.some((entry) => entry.kind !== "terms") };
+    return entries.length === 0 ? null : { mark, entries, multi: entries.length > 1 || entries.some((entry) => entry.kind === "item" || entry.kind === "thread" || !isDirectLink(entry.kind)) };
   };
   root.addEventListener("mouseover", (event) => {
     // 指で押したときの互換のイベントではツールチップを出さない（ID は 1 回の押下で移り、用語は押下で出す）

@@ -28,7 +28,7 @@ describe("ItemAddPanel", () => {
     await userEvent.type(title, "足す");
     await userEvent.tab();
     // 検証
-    await waitFor(() => { expect(posted).toHaveBeenCalledWith({ op: "item-add", key: "tasks", value: { status: "未着手", kind: "作業", title: "足す" } }); });
+    await waitFor(() => { expect(posted).toHaveBeenCalledWith({ op: "item-add", key: "tasks", value: { status: "未着手", task_type: "作業", title: "足す" } }); });
   });
 
   // 空のタイトル（異常系）

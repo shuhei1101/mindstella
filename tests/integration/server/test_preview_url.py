@@ -174,7 +174,7 @@ def _make_workspace_with_set(make_workspace: MakeWorkspace, call_tool: CallTool)
     項目を追加すると call_tool の常駐サーバーがそのワークスペースの配信を起動する（変更の検知を動かすため）。
     """
     root = make_workspace()
-    add_item(call_tool, root, "decision", DECISION_ITEM)
+    add_item(call_tool, root, "decisions", DECISION_ITEM)
     assert commit(call_tool, root, "足す")["id"] == KNOWN_SET_ID
     return root
 

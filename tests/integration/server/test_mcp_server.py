@@ -198,10 +198,10 @@ def test_normal_when_relative_path_with_session(
     second = server.connect()
     # 実行
     first_result = first.call(
-        "next_id", workspace="talk", kind="decision", session={"cwd": str(tmp_path / "a")}
+        "next_id", workspace="talk", kind="decisions", session={"cwd": str(tmp_path / "a")}
     )
     second_result = second.call(
-        "next_id", workspace="talk", kind="decision", session={"cwd": str(tmp_path / "b")}
+        "next_id", workspace="talk", kind="decisions", session={"cwd": str(tmp_path / "b")}
     )
     # 検証
     assert first_result.is_error is False, first_result.text

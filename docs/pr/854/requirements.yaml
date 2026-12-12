@@ -1,0 +1,296 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: run_only
+    detail: 種類ごとの画面とタブの持ち方が変わるため、プレビューを開いて種類ごとの画面へ移れることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: run_only
+    detail: 項目の種類別の分類のキーの名前が変わる場合に移し替えの手順が増えるが、移し替えの流れは変わらないため、更新前のバージョンのワークスペースを読み込んで移し替えられることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: run_only
+    detail: 既定のポートの持ち方が変わるため、常駐サーバーが既定のポートで起動して接続できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 起動のコマンドが既定のポートの常駐サーバーの状態を確認して起動することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-28.yaml
+    impact: run_only
+    detail: 種類ごとの編集するキーと状態の持ち方が変わるため、画面で項目を編集して保存できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-29.yaml
+    impact: run_only
+    detail: 種類ごとの追加の初期値の持ち方が変わるため、画面で項目を追加できることを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-34.yaml
+    impact: run_only
+    detail: 種類の定義と ID の頭の文字の持ち方が変わるため、記録の追加と更新を確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-48.yaml
+    impact: run_only
+    detail: 種類の一覧の持ち方の変更後も、全ての種類を対象にした検索が全ての種類の項目を返却することを確認する
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-49.yaml
+    impact: run_only
+    detail: 種類ごとの列と既定の絞り込みの持ち方が変わるため、表での絞り込みを確認する
+    depends_on: []
+docs:
+  - page: docs/er/ER-489-1.yaml
+    new: false
+    change: 種類の名前の統一と、タスク・資料の項目のキー kind の改名を反映する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:35:37.421011+00:00'
+  - page: docs/module/MOD-489-188.py.yaml
+    new: false
+    change: 種類の定義の原本の持ち方と、種類の性質（画面の名前・状態の一覧など）を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-189.py.yaml
+    new: false
+    change: 配信の設定の行と状態の比較を種類の定義から参照する構造に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-177.py.yaml
+    new: false
+    change: 常駐サーバーの既定のポートを共通の定数の参照に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-192.py.yaml
+    new: false
+    change: 常駐サーバーの既定のポートを共通の定数の参照に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-531-2.py.yaml
+    new: false
+    change: 常駐サーバーの既定のポートを共通の定数の参照に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-169.py.yaml
+    new: false
+    change: project-index の既定のポートの定数を改名後の名前で参照する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-176.py.yaml
+    new: false
+    change: project-index の既定のポートの定数を改名後の名前で参照する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-121.ts.yaml
+    new: false
+    change: 種類の定義の取り込みと、種類をキーにした対応の表を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/interface/IF-489-51.yaml
+    new: false
+    change: 記録の応答の種類のキーと項目のキー kind の改名を反映する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:18.690992+00:00'
+  - page: docs/config/CFG-489-1.yaml
+    new: false
+    change: MINDSTELLA_PORT と PROJECT_INDEX_PORT の既定値を持つ定数の名前を合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: タスク・資料の項目のキー kind の改名を反映する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:35:37.421011+00:00'
+  - page: plugins/mindstella/skills/mindmap/README.md
+    new: false
+    change: 既定のポートの記載を定数との一致の検知の対象にするか削除する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
+  - page: plugins/mindstella/agent-flows/record.yaml
+    change: タスク・資料の項目のキー kind を task_type・doc_type に改名する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
+  - page: docs/interface/IF-540-1.yaml
+    change: next_id の引数 kind の値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/interface/IF-489-1.yaml
+    change: フローの next_id の kind の値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/interface/IF-489-4.yaml
+    change: 削除した項目の kind の期待する値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/interface/IF-489-33.yaml
+    change: 変えた・削除した項目の kind の値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/guide/コマンド.mark.md
+    change: next_id と前回参照した時点からの変更の種類の値を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:47:23.678619+00:00'
+  - page: docs/interface/IF-813-1.yaml
+    change: 登録する資料の項目のキー kind を doc_type にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T15:51:37.133276+00:00'
+  - page: docs/scenario/SC-489-30.yaml
+    change: 資料の項目のキー kind を doc_type にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
+  - page: docs/component/CMP-489-46.tsx.yaml
+    change: 絞り込みの値のキー kind を task_type にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
+  - page: docs/module/MOD-813-1.py.yaml
+    change: 登録する資料の項目のキー kind を doc_type にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-853-1.py.yaml
+    new: true
+    change: 常駐サーバーと project-index の既定のポートの定数を持つ ports.py を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-853-2.ts.yaml
+    new: true
+    change: 画面の種類と状態の定義（kinds.json の取り込み・役割からの状態・種類ごとの入力）と、種類で分ける箇所の置き換えを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-147.py.yaml
+    change: 案を選べる状態を種類の定義の役割から求める
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-157.py.yaml
+    change: メモの種類の名前を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-162.py.yaml
+    change: 関連の種類と指せる種類の表を種類の定義から求め、種類の名前を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-175.py.yaml
+    change: 種類の名前を複数形にし、決着・未決定の状態を種類の定義の役割から求める
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-489-193.py.yaml
+    change: 既定のポートの説明を ports.py の定数の参照にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-531-6.py.yaml
+    change: 既定のポートの説明を ports.py の定数の参照にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/module/MOD-565-2.py.yaml
+    change: 再開の案内の要見直し・進行中の状態を種類の定義の役割から求める
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T16:31:46.268287+00:00'
+  - page: docs/scenario/SC-489-32.yaml
+    change: メモの種類の名前を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
+  - page: docs/scenario/SC-489-18.yaml
+    change: メモの種類の名前を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
+  - page: docs/scenario/SC-489-19.yaml
+    change: メモの種類の名前を複数形にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:09:36.327039+00:00'
+  - page: docs/module/MOD-695-3.tsx.yaml
+    change: カードの既定の並びを全ての種類を持つ表にし、一覧の画面が種類の名前で分けずに参照できるようにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:01:16.421939+00:00'
+  - page: docs/module/MOD-853-3.py.yaml
+    change: タスク・資料の項目のキー kind を task_type・doc_type へ改名する v0.14.0 の手順 rename_type_keys.py を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/module/MOD-853-4.py.yaml
+    change: changes.yaml の削除した項目の種類を複数形にする v0.14.0 の手順 removed_kinds_to_plural.py を新規作成する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/interface/IF-489-52.yaml
+    change: v0.14.0 の手順に rename_type_keys・removed_kinds_to_plural を追加し、フローを記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/module/MOD-489-164.yaml
+    change: v0.14.0 の 10・11 手順目のスクリプトと手順の決まりを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/guide/セットアップ手順-ワークスペースを今のバージョンへ移し替える.mark.md
+    change: v0.14.0 の手順の説明にタスク・資料のキーの改名と削除した項目の種類の複数形を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:20:20.723827+00:00'
+  - page: docs/module/MOD-489-110.ts.yaml
+    change: 既定の絞り込みの状態を種類の定義の役割 default_filter から求め、並びを状態の並びにする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:48:52.932695+00:00'
+  - page: docs/module/MOD-489-74.tsx.yaml
+    change: 部品『kinds』の単体テストが参照するアイコンの表 ICONS を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T19:48:52.932695+00:00'
+scope_out:
+  - item: Python の型検査の導入と記録を TypedDict で扱う修正
+    reason: 要望に含まれない（同じ点検で起票した別の事象）
+    plan: '#848'
+  - item: 記録の読み書きの構成を project-index と同じ構成で再作成すること（再作成後の種類の定義・既定のポートの定数の配置先を含む）
+    reason: 要望に含まれない。今の構成の中で定義を 1 か所にし、再作成ではその定義を移動する
+    plan: '#481'
+  - item: 設計書のスキーマの欄への追従（MOD-489-188 などを更新後のスキーマの欄で再記載する）
+    reason: 要望に含まれない。この作業 PR は種類の一覧と定数の値だけを合わせる
+    plan: '#793'
+  - item: mdmark#938 で mount の引数が 1 つのオブジェクトに変わり、プレビューと書き出しの本文が描けない事象への追従
+    reason: 要望に含まれない（mdmark の develop の変更による既存の不具合。この作業 PR は mount の呼び出しを変えていない）
+    plan: '#852'
+  - item: 結合テスト test_error_when_host_not_local が ConnectionResetError で間欠的に fail する事象
+    reason: 要望に含まれない（develop でも 8 回中 3 回 fail する既存の不具合）
+    plan: '#575'
+  - item: 結合テスト test_open_latest が並列の全件実行でスクロールの位置の確認で間欠的に fail する事象
+    reason: 要望に含まれない（この作業 PR はスレッドの画面のスクロールを変えていない。単独実行では pass する）
+    plan: '#861'

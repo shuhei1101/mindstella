@@ -1,0 +1,25 @@
+id: MOD-853-1
+title: サーバー / 起動 / ports.py
+lead: 常駐サーバーと project-index の既定の待ち受けのポート。
+visibility: internal
+constants:
+  - name: MINDSTELLA_DEFAULT_PORT
+    title: 常駐サーバーの既定のポート
+    container: plugins/mindstella/skills/mindmap/scripts/ports.py
+    usecase: 常駐サーバーの起動と停止
+    summary: '`MINDSTELLA_PORT` が無いか空のときに常駐サーバーが待ち受け、`server.py`・`launch.py`・`ensure_server.py`・`session_hook.py` が接続するポート（設定『サーバー』）'
+    value: '8784'
+  - name: PROJECT_INDEX_DEFAULT_PORT
+    title: project-index の既定のポート
+    container: plugins/mindstella/skills/mindmap/scripts/ports.py
+    usecase: 外部のアプリから起動する
+    summary: '`PROJECT_INDEX_PORT` が無いときに `server.py`・`serve.py`・`commands.py`・`change_detection.py`・`project_index.py` が接続する project-index のポート（API-531-1 の接続先）'
+    value: '8786'
+notes:
+  依存: 標準ライブラリも import しない。`ensure_server.py`・`session_hook.py` が依存を統一する前のシステムの `python3`（Python 3.8）から import するため、Python 3.8 で読み込める構文だけで記載する
+  単体テスト: 関数を持たないため単体テストのファイルを持たない。プラグインのファイルの既定のポートとの一致は、モジュール構成『server.py』の `read_port` の単体テストで確認する
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `MINDSTELLA_DEFAULT_PORT` | DEFAULT_PORT・PORT・8784・ポート | 『server.py』『ensure_server.py』の `DEFAULT_PORT`・`launch.py` の `DEFAULT_PORT`・`session_hook.py` の `_DEFAULT_PORT` | 別途新規作成する。4 つはどれも同じ値の重複で、`ensure_server.py`・`session_hook.py` は仮想環境の外で動くため `server.py` を import できない。依存の無い `ports.py` に 1 つ配置し、4 つを削除して参照に置き換える |
+    | `PROJECT_INDEX_DEFAULT_PORT` | DEFAULT_PORT・8786・project-index | 『project_index.py』の `DEFAULT_PORT` | 既存を移す。常駐サーバーの定数と名前が重ならないように改名し、`ports.py` へ移して `project_index.py` の定数を削除する |

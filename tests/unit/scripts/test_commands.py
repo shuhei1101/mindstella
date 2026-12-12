@@ -197,7 +197,7 @@ def test_run_changes_since_read(make_workspace: MakeWorkspace, make_item: MakeIt
     payload = commands.run_changes_since_read(root)
     # 検証
     assert payload["added"] == [
-        {"id": "T-1", "kind": "task", "title": "T-1の題", "updated_by": None}
+        {"id": "T-1", "kind": "tasks", "title": "T-1の題", "updated_by": None}
     ]
     assert payload["until_seq"] == 4
     assert read_point.load_read_seq(root) == 4
@@ -850,7 +850,7 @@ def test_run_next_id(make_workspace: MakeWorkspace, make_item: MakeItem) -> None
     # 準備
     root = make_workspace(make_item("D-1"), make_item("D-2"))
     # 実行
-    payload = commands.run_next_id(root, "decision", count=2)
+    payload = commands.run_next_id(root, "decisions", count=2)
     # 検証
     assert payload == {"ids": ["D-3", "D-4"]}
 

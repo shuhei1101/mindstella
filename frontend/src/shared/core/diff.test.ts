@@ -7,7 +7,7 @@ import type { Changes, Item } from "@/shared/core/records";
 const changes: Changes = {
   last_seq: 3,
   sets: [
-    { id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 3, added: ["D-2"], changed: ["D-1"], removed: [{ id: "D-3", kind: "decision", title: "削除した" }, { id: "T-1", kind: "task", title: "消したタスク" }] },
+    { id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 3, added: ["D-2"], changed: ["D-1"], removed: [{ id: "D-3", kind: "decisions", title: "削除した" }, { id: "T-1", kind: "tasks", title: "消したタスク" }] },
     { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: ["D-1"], changed: [] },
   ],
   pending: { added: [], changed: [] },
@@ -98,7 +98,7 @@ describe("changedKinds", () => {
     // 準備
     const kindsChanges: Changes = {
       last_seq: 2,
-      sets: [{ id: "V-1", at: "2026-11-02T00:00:00+00:00", summary: "1 回目", until_seq: 2, added: ["T-2"], changed: ["D-1"], removed: [{ id: "N-3", kind: "note", title: "消したメモ" }] }],
+      sets: [{ id: "V-1", at: "2026-11-02T00:00:00+00:00", summary: "1 回目", until_seq: 2, added: ["T-2"], changed: ["D-1"], removed: [{ id: "N-3", kind: "notes", title: "消したメモ" }] }],
       pending: { added: [], changed: [] },
     };
     // 実行
@@ -175,7 +175,7 @@ describe("unreadChangedIds", () => {
       turn_seq: 0,
       turn_at: null,
       sets: [
-        { id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 3, added: ["D-2"], changed: [], removed: [{ id: "D-5", kind: "decision", title: "削除した" }] },
+        { id: "V-2", at: "2026-11-02T00:00:00+00:00", summary: "2 回目", until_seq: 3, added: ["D-2"], changed: [], removed: [{ id: "D-5", kind: "decisions", title: "削除した" }] },
         { id: "V-1", at: "2026-11-01T00:00:00+00:00", summary: "1 回目", until_seq: 1, added: [], changed: ["D-1"] },
       ],
       pending: { added: [], changed: [] },

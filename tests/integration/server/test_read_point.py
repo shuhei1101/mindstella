@@ -17,7 +17,7 @@ from .history_helpers import read_changes
 UNKNOWN_SESSION_ID = "S-ffffffffffff"
 
 # 1 回の書き換えで追加する 5 件の項目（通し番号を 5 まで進める）
-FIVE_NOTES = [("note", {"title": f"メモ {number}", "content": "中身"}) for number in range(1, 6)]
+FIVE_NOTES = [("notes", {"title": f"メモ {number}", "content": "中身"}) for number in range(1, 6)]
 
 # まだ通知していない移し替えの報告
 MIGRATION_REPORT = {

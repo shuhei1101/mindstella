@@ -21,7 +21,7 @@ describe("cardSortToParam", () => {
   test.each<{ value: CardSortValue; initial: CardSortValue; expected: string | undefined }>([
     { value: { key: "updated", dir: "desc" }, initial: INITIAL_CARD_SORT.docs, expected: undefined },
     { value: { key: "default", dir: "asc" }, initial: INITIAL_CARD_SORT.docs, expected: "id" },
-    { value: { key: "created", dir: "asc" }, initial: INITIAL_CARD_SORT.other, expected: "created" },
+    { value: { key: "created", dir: "asc" }, initial: INITIAL_CARD_SORT.decisions, expected: "created" },
   ])("card_sort_to_param", ({ value, initial, expected }) => {
     // 実行・検証
     expect(cardSortToParam(value, initial)).toBe(expected);

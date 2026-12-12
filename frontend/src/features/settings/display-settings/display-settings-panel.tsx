@@ -9,7 +9,7 @@ import { Button } from "@/shared/components/ui/button";
 import { displayDefaults, overrideNames, resetPrefs } from "@/shared/core/display";
 import { isEmbedded } from "@/shared/core/embedded";
 import type { BodyView } from "@/shared/core/markdown-decorate";
-import { KIND_KEYS, type Kind } from "@/shared/core/records";
+import { KIND_KEYS, type Kind } from "@/shared/core/kinds";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useRecords } from "@/shared/hooks/use-records";
 import { useVisibleKinds } from "@/shared/hooks/use-visible-kinds";

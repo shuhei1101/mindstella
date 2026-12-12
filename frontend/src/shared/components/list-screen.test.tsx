@@ -15,7 +15,7 @@ describe("ListScreen", () => {
   // 絞り込みの値と値を加える処理をストアへ引き渡す（正常系）
   test("list_screen_when_candidates", async () => {
     // 準備
-    stubRecords({ tasks: [{ id: "T-1", title: "作業 1", status: "保留", kind: "作業" }] });
+    stubRecords({ tasks: [{ id: "T-1", title: "作業 1", status: "保留", task_type: "作業" }] });
     const { unmount } = renderRoute("/?tab=tasks");
     await screen.findByText("作業 1");
     await waitFor(() => expect(useFilterCandidatesStore.getState().apply).not.toBeNull());
@@ -71,8 +71,8 @@ describe("ListScreen changed", () => {
     // 準備
     stubRecords({
       tasks: [
-        { id: "T-1", title: "作業 1", status: "保留", kind: "作業" },
-        { id: "T-2", title: "作業 2", status: "保留", kind: "作業" },
+        { id: "T-1", title: "作業 1", status: "保留", task_type: "作業" },
+        { id: "T-2", title: "作業 2", status: "保留", task_type: "作業" },
       ],
       changes: {
         last_seq: 2,

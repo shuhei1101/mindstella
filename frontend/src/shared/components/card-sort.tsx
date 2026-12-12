@@ -1,6 +1,7 @@
 // カード・ボードの並べ替え。並べる項目を選ぶボタンの組で、同じ項目をもう一度押すと向きが逆になる
 import { Icon } from "@/shared/components/icon";
 import { sortRows, type ListColumn } from "@/shared/core/list-rows";
+import type { Kind } from "@/shared/core/kinds";
 import type { Item } from "@/shared/core/records";
 import { Button } from "@/shared/components/ui/button";
 
@@ -12,9 +13,14 @@ export type CardSortValue = { key: CardSortKey; dir: CardSortDir };
 
 /** 画面を開いた直後の並べ替え。資料は更新日時の新しい順、ほかの種類は連番 */
 export const INITIAL_CARD_SORT = {
+  decisions: { key: "default", dir: "asc" },
+  tasks: { key: "default", dir: "asc" },
+  research: { key: "default", dir: "asc" },
   docs: { key: "updated", dir: "desc" },
-  other: { key: "default", dir: "asc" },
-} as const satisfies Record<string, CardSortValue>;
+  terms: { key: "default", dir: "asc" },
+  notes: { key: "default", dir: "asc" },
+  logs: { key: "default", dir: "asc" },
+} as const satisfies Record<Kind, CardSortValue>;
 
 const OPTIONS = [
   { key: "default", label: "連番" },

@@ -19086,24 +19086,6 @@
                 }
             }
         ],
-        "./tests/unit/scripts/test_ids.py": [
-            {
-                "code": "reportUnknownArgumentType",
-                "range": {
-                    "startColumn": 16,
-                    "endColumn": 85,
-                    "lineCount": 1
-                }
-            },
-            {
-                "code": "reportUnknownLambdaType",
-                "range": {
-                    "startColumn": 23,
-                    "endColumn": 24,
-                    "lineCount": 1
-                }
-            }
-        ],
         "./tests/unit/scripts/test_inject_session.py": [
             {
                 "code": "reportExplicitAny",

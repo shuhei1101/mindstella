@@ -44,7 +44,7 @@ flows:
 
         クライアント->>IF: GET /w/{workspace}/api/records
         IF-->>クライアント: D-1 だけ
-        クライアント->>T: add workspace kind decision（D-2）
+        クライアント->>T: add workspace kind decisions（D-2）
         クライアント->>IF: GET /w/{workspace}/api/records
         IF-->>クライアント: D-1・D-2
       ```

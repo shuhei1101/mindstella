@@ -23,7 +23,8 @@ import { changedColumn, CHANGED_FILTER_KEY, drawerGroups, filterRows, nextSort, 
 import { describeTagExpr, matchesTagExpr, presetChoicesOf, simpleTagsOf } from "@/shared/core/presets";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
-import { KIND_LABEL, tagNames, type Item, type Kind, type RecordIndex } from "@/shared/core/records";
+import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
+import { tagNames, type Item, type RecordIndex } from "@/shared/core/records";
 import { commentsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
 import { useDiffView } from "@/shared/hooks/use-diff-view";
 import { useFavorites } from "@/shared/hooks/use-favorites";
@@ -179,7 +180,7 @@ const CardSortControl = ({ shown, ...props }: { shown: boolean } & ComponentProp
 
 /** カード・ボードの「並べ替え」の並び（資料は更新日時の新しい順、ほかは連番が既定）と、詳細の一覧の並びの前後に使用する描いた並び */
 const listOrders = ({ kind, view, sort, filtered, sorted, favorites }: { kind: Kind; view: View; sort: string | undefined; filtered: Item[]; sorted: Row[]; favorites: { ids: ReadonlySet<string>; first: boolean } }) => {
-  const initialCardSort = kind === "docs" ? INITIAL_CARD_SORT.docs : INITIAL_CARD_SORT.other;
+  const initialCardSort = INITIAL_CARD_SORT[kind];
   const cardSort = cardSortFromParam(sort, initialCardSort);
   const cardRowSort = cardSortToRowSort(cardSort);
   const sortedCards = view === "table" ? [] : sortItems(filtered, cardRowSort);
@@ -196,7 +197,7 @@ const changedColumns = (index: RecordIndex, unreadSets: readonly string[]): List
 /** 項目追加のボタン（アイコンだけ）。表では列の表示のボタンの左、ほかの見せ方では切り替えの帯の右端に配置する */
 const AddItemButton = ({ kind, edit, shown, className }: { kind: Kind; edit: ScreenEdit | null; shown: boolean; className?: string }) =>
   edit === null || !shown ? null : (
-    <Button variant="outline" size="icon" aria-label={`${KIND_LABEL[kind]}の項目を追加`} title="項目追加" className={className} onClick={edit.onAdd}>
+    <Button variant="outline" size="icon" aria-label={`${KIND_SPECS[kind].label}の項目を追加`} title="項目追加" className={className} onClick={edit.onAdd}>
       <Icon name="plus" />
     </Button>
   );

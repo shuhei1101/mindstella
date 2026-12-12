@@ -40,6 +40,8 @@ from kinds import (
     body_root,
     kind_of_id,
     records_root,
+    status_with,
+    statuses_with,
     workspace_path,
 )
 from files_serve import FILES_DIR
@@ -115,17 +117,6 @@ SOURCE_PATHS_BASE = ".."
 # `related[].type` に使用できる種類
 RELATED_TYPES = ("depends_on", "parent", "for", "see_also")
 
-# 種類 → 配信の設定の `documents` の行の `id`・`title` と、`lead`・`status` を持つか
-_SOURCE_DOCUMENTS: dict[Kind, tuple[str, str, bool, bool]] = {
-    "decision": ("decisions", "検討事項", True, True),
-    "task": ("tasks", "タスク", False, True),
-    "research": ("research", "調査", False, False),
-    "doc": ("docs", "資料", False, True),
-    "term": ("terms", "用語集", False, False),
-    "note": ("notes", "メモ", False, False),
-    "log": ("logs", "会話ログ", False, False),
-}
-
 # YAML の読み込みに使用するローダー（libyaml の C 実装があればそれ、無ければ Python の実装）
 YAML_LOADER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)  # pyright: ignore[reportExplicitAny] libyaml の C 実装の有無で型が変わり、PyYAML の型定義が CSafeLoader と SafeLoader を共通の型で持たない
 
@@ -139,7 +130,7 @@ MISSING_DIGEST = "(無い)"
 _VALIDATION_CACHE: dict[tuple[str, str], tuple[str, tuple[Problem, ...]]] = {}
 
 # 案（`options`）を持たなくてよい検討事項の状態
-OPTIONS_OPTIONAL_STATUSES = frozenset({"未整理", "対象外", "取り下げ"})
+OPTIONS_OPTIONAL_STATUSES = statuses_with("decisions", "options_optional")
 
 # 同じ名前のタグの重なりの問題の理由
 _DUPLICATE_TAG_DETAIL = "同じタグが既にある"
@@ -465,11 +456,11 @@ def _file_problems(file_name: str, value: object) -> list[Problem]:
                 )
                 entries.append((_path_order(tag_path), problem))
     # 同じ外部の文書を指す資料の重なりは、スキーマでは見られないのでここで追加する
-    if file_name == KINDS["doc"].file:
+    if file_name == KINDS["docs"].file:
         for index, problem in _duplicate_external_hits(value):
             entries.append((_path_order(["items", index, "external"]), problem))
     # 検討事項の案と状態の決定は、スキーマでは見られないのでここで追加する
-    if file_name == KINDS["decision"].file:
+    if file_name == KINDS["decisions"].file:
         for index, name, problem in _decision_rule_hits(value):
             entries.append((_path_order(["items", index, name]), problem))
     entries.sort(key=lambda entry: entry[0])
@@ -494,7 +485,7 @@ def _duplicate_external_hits(value: object) -> list[tuple[int, Problem]]:
                     index,
                     Problem(
                         kind="schema",
-                        file=KINDS["doc"].file,
+                        file=KINDS["docs"].file,
                         id=item_id,
                         key=_format_path(["items", index, "external"]),
                         detail=f"{_DUPLICATE_EXTERNAL_DETAIL}（{first[key]}）",
@@ -546,7 +537,7 @@ def _decision_rule_hits(decisions: Any) -> list[tuple[int, str, Problem]]:
                 )
             )
         # 決定済みは、採用した案を持つ
-        if status == "決定済み" and not adopted:
+        if status == status_with("decisions", "adopted") and not adopted:
             problems.append(
                 (
                     index,
@@ -559,7 +550,7 @@ def _decision_rule_hits(decisions: Any) -> list[tuple[int, str, Problem]]:
                 )
             )
         # 採用した案を持つ検討事項は、未決定にしない
-        if status == "未決定" and adopted:
+        if status == status_with("decisions", "undecided") and adopted:
             problems.append(
                 (
                     index,
@@ -605,7 +596,7 @@ def _user_choice_problems(
             )
         )
     # 決定済みは利用者の選択を持たない
-    if status == "決定済み":
+    if status == status_with("decisions", "adopted"):
         problems.append(
             _decision_problem(
                 item_id, where, f"{label} は決定済みなのに利用者の選択を持つ（adopt で採用して片付ける）"
@@ -617,7 +608,7 @@ def _user_choice_problems(
 def _decision_problem(item_id: str | None, key: str, detail: str) -> Problem:
     """案と状態の決定しに合わない問題 1 件を作る。"""
     return Problem(
-        kind="decision_state", file=KINDS["decision"].file, id=item_id, key=key, detail=detail
+        kind="decision_state", file=KINDS["decisions"].file, id=item_id, key=key, detail=detail
     )
 
 
@@ -739,7 +730,7 @@ def is_legacy_problem(
         if any(item.get("id") == problem.id and _has_legacy_item_form(item) for item in items):
             return True
     # 資料: done を持ち、status を持たない
-    if problem.file == KINDS["doc"].file and problem.id is not None:
+    if problem.file == KINDS["docs"].file and problem.id is not None:
         docs = _extract_items(workspace.raw.get(problem.file))
         return any(
             item.get("id") == problem.id and "done" in item and "status" not in item
@@ -1032,19 +1023,20 @@ def build_source_config(workspace_id: str, summary: str) -> dict[str, object]:
     """ワークスペースの ID と題名から、記録の配信の設定（`project-index.yaml`）の中身を組み立てる。"""
     documents: list[dict[str, Any]] = []
     for kind, spec in KINDS.items():
-        document_id, title, has_lead, has_status = _SOURCE_DOCUMENTS[kind]
         metadata: dict[str, str] = {"id": "id", "name": "title"}
-        if has_lead:
+        # 問いを持つ種類: 説明に問いを出す
+        if spec.has_lead:
             metadata["description"] = "lead"
         metadata.update(
             {"tags": "tags[].name", "main_tags": "tags[main].name", "related": "related"}
         )
-        if has_status:
+        # 状態を持つ種類: 状態を出す
+        if spec.statuses:
             metadata["status"] = "status"
         documents.append(
             {
-                "id": document_id,
-                "title": title,
+                "id": kind,
+                "title": spec.label,
                 "paths": [f"{RECORD_DIR}/{spec.file}"],
                 "schema": f"{SOURCE_SCHEMA_DIR}/{spec.schema}",
                 "records": "items",
@@ -1117,7 +1109,7 @@ def add_write_dates(root: Path) -> list[str]:
     # documents が並びでない: 書き込まない
     if not is_list(rows):
         return []
-    kind_ids = {document_id for document_id, *_rest in _SOURCE_DOCUMENTS.values()}
+    kind_ids = set(KINDS)
     changed = False
     for row in rows:
         # 種類の行で write_dates を持たない: false を追加する（持つ行は利用者の値として残す）
@@ -1282,11 +1274,11 @@ def related_ids(item: Mapping[str, object], related_type: str) -> list[str]:
 @overload
 def as_item(value: object) -> Item: ...
 @overload
-def as_item(value: object, kind: Literal["decision"]) -> DecisionItem: ...
+def as_item(value: object, kind: Literal["decisions"]) -> DecisionItem: ...
 @overload
-def as_item(value: object, kind: Literal["doc"]) -> DocItem: ...
+def as_item(value: object, kind: Literal["docs"]) -> DocItem: ...
 @overload
-def as_item(value: object, kind: Literal["term"]) -> TermItem: ...
+def as_item(value: object, kind: Literal["terms"]) -> TermItem: ...
 def as_item(value: object, kind: Kind | None = None) -> Item:
     """読み込んだ記録・入力を当てはめた辞書を項目（`kind` を指定すればその種類の項目）にする。種類は呼び出し元が ID か読み込んだファイルで確認し、キーと値は書き込む前のスキーマの検証が確認する。"""
     if not isinstance(value, dict):

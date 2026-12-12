@@ -25,9 +25,6 @@ from store import as_item, is_dict, is_list
 
 logger = logging.getLogger("mindstella.project_index")
 
-# `PROJECT_INDEX_PORT` が無いときのポート
-DEFAULT_PORT = 8786
-
 # 直コミットの可否を確かめる dry_run の write_docs に指定するコミットのメッセージ（書き込まないので残らない）
 _COMMIT_CHECK_MESSAGE = "mindstella: check"
 
@@ -457,7 +454,7 @@ def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
             if is_dict(item):
                 records.append(
                     TermRecord(
-                        item=as_item(item, "term"),
+                        item=as_item(item, "terms"),
                         version=str(values.get("version") or doc.get("version")),
                     )
                 )

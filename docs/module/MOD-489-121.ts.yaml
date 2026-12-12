@@ -27,7 +27,7 @@ functions:
     title: 関係する項目
     kind: 関数
     usecase: 項目の詳細を読む
-    summary: 前提・後続・派生元・派生した項目・関連タスク・経緯・関連・参照元を、種類つきの `related` から返す
+    summary: 前提・後続・派生元・派生した項目・関連タスク・経緯・関連・参照元を、種類つきの `related` から返す。関連タスクは `for` の関連を持つ種類、経緯は `view.provenance` が真の種類の項目で、モジュール構成『kinds』の `KIND_SPECS` から求める
     args:
       - name: id
         type: string
@@ -188,6 +188,7 @@ functions:
         expected: '`marked_bodies` の本文 / `external_docs` の `marked_body`'
 notes:
   単体テスト: 同じフォルダの `records.test.ts` に置く（knowledge の規約『フォルダ構成』）
+  種類の定義: '`Kind`・`KIND_KEYS`・`KIND_LABEL`・`kindOfId` と状態の並びは、モジュール構成『kinds』へ移す。`relationValidator` は `KIND_SPECS` の `relations[type]` が指せる種類で判定する。`Item` の `kind` のキーは `task_type`（タスク）・`doc_type`（資料）に、`RemovedItem.kind` の値は `Kind` にする（ER 図『ワークスペース』）'
   項目のファイルのパス: '`Item` に `file_path?: string`（項目を記録したファイルの絶対パス。記録の取得だけが持ち、配る書き出しの記録には無い）を加える（インターフェース定義『記録の取得』。#825）'
 visibility: internal
 data_models:

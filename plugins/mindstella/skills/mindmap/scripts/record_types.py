@@ -63,10 +63,14 @@ class UserChoice(TypedDict):
     at: str
 
 
+# 検討事項の状態（kinds.json の decisions の statuses と同じ並び）
+type DecisionStatus = Literal["要見直し", "未決定", "保留", "未整理", "決定済み", "対象外", "取り下げ"]
+
+
 class DecisionItem(ItemBase):
     """decisions.yaml の項目。"""
 
-    status: Literal["未決定", "決定済み", "要見直し", "保留", "未整理", "対象外", "取り下げ"]
+    status: DecisionStatus
     lead: NotRequired[str]
     answer: NotRequired[str]
     options: NotRequired[list[DecisionOption]]
@@ -79,7 +83,7 @@ class DecisionItem(ItemBase):
 class TaskItem(ItemBase):
     """tasks.yaml の項目。"""
 
-    kind: Literal["作業", "調査", "検証"]
+    task_type: Literal["作業", "調査", "検証"]
     status: Literal["未着手", "進行中", "保留", "完了", "中止"]
     reason: NotRequired[str]
     result: NotRequired[str]
@@ -112,7 +116,7 @@ class DocItem(ItemBase):
     body か external のどちらかを持つこと（スキーマの oneOf）は型で表さず、スキーマの検証に任せる。
     """
 
-    kind: str
+    doc_type: str
     status: Literal["下書き", "確認中", "完成"]
     aliases: NotRequired[list[str]]
     description: NotRequired[str]

@@ -28,7 +28,7 @@ from errors import (
 from favorites import set_favorite
 from html_body import mark_lines
 from ids import reserve_ids
-from kinds import KINDS, RECORD_DIR, records_root
+from kinds import KINDS, RECORD_DIR, records_root, status_with
 from project_index import DocMissingError, ProjectIndexError
 from store import (
     Change,
@@ -58,7 +58,7 @@ _STOP_POLL_SEC = 0.5
 
 # 登録する資料の種類と、登録した時点の状態
 _REGISTERED_KIND = "文書"
-_REGISTERED_STATUS = "下書き"
+_REGISTERED_STATUS = status_with("docs", "initial")
 
 # 取得の結果の状態
 type _ExternalStatus = Literal["ok", "missing", "unreachable"]
@@ -188,8 +188,8 @@ class ExternalWatcher:
         """ワークスペースの外部の資料の配信元・ブランチを、間隔を待たずに見回るよう依頼し、終わるまで待つ。"""
         branches = {
             (ref.source, ref.ref)
-            for item in read_kind_items(root, "doc")
-            if (ref := ExternalRef.of(as_item(item, "doc"))) is not None
+            for item in read_kind_items(root, "docs")
+            if (ref := ExternalRef.of(as_item(item, "docs"))) is not None
         }
         # 外部の資料が無い: 依頼しない
         if not branches:
@@ -372,7 +372,7 @@ def check_external(
     problems: list[Problem] = []
     warnings: list[dict[str, str]] = []
     unreachable: set[str] = set()
-    docs_file = f"{RECORD_DIR}/{KINDS['doc'].file}"
+    docs_file = f"{RECORD_DIR}/{KINDS['docs'].file}"
     for index, item in enumerate(items):
         ref = ExternalRef.of(item)
         if ref is None:
@@ -442,24 +442,24 @@ def register_external_doc(
     # 3. 鍵の中で、同じ外部の文書が無ければ行を追加する
     with lock():
         workspace = load_workspace(root)
-        items = workspace.items["doc"]
+        items = workspace.items["docs"]
         registered = next(
-            (item for item in items if ExternalRef.of(as_item(item, "doc")) == external), None
+            (item for item in items if ExternalRef.of(as_item(item, "docs")) == external), None
         )
         if registered is not None:
             # 登録済み: 書き込まない
             item_id = str(registered["id"])
             created = False
         else:
-            item_id = reserve_ids(root, "doc", items, [])[0]
+            item_id = reserve_ids(root, "docs", items, [])[0]
             row = {
                 "id": item_id,
                 "title": result.name or PurePosixPath(path).name,
-                "kind": _REGISTERED_KIND,
+                "doc_type": _REGISTERED_KIND,
                 "status": _REGISTERED_STATUS,
                 "external": {"source": source, "ref": ref, "path": path},
             }
-            save_change(workspace, Change(kind="doc", items=[*items, as_item(row)]))
+            save_change(workspace, Change(kind="docs", items=[*items, as_item(row)]))
             created = True
     return {
         "id": item_id,
@@ -481,10 +481,10 @@ def unregister_external_doc(root: Path, *, item_id: str) -> dict[str, object]:
     # ほかの項目が指している: 削除しない
     if referrers:
         raise ItemReferencedError(f"{item_id} を指している記録があります", referrers)
-    docs_path = records_root(root) / KINDS["doc"].file
+    docs_path = records_root(root) / KINDS["docs"].file
     previous = docs_path.read_bytes()
-    items = [item for item in workspace.items["doc"] if item.get("id") != item_id]
-    save_change(workspace, Change(kind="doc", items=items))
+    items = [item for item in workspace.items["docs"] if item.get("id") != item_id]
+    save_change(workspace, Change(kind="docs", items=items))
     try:
         favorite = set_favorite(root, item_id=item_id, favorite=False)
     except WriteFailedError:

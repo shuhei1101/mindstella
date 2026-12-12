@@ -113,9 +113,9 @@ ADOPTED_OPTIONS: list[dict[str, Any]] = [{"key": "A", "content": "案 A", "adopt
 # ID の頭の文字 → スキーマが必須にしているキーの既定値
 KIND_DEFAULTS: dict[str, dict[str, Any]] = {
     "D": {"status": "未決定", "options": [{"key": "A", "content": "案 A"}]},
-    "T": {"kind": "作業", "status": "未着手"},
+    "T": {"task_type": "作業", "status": "未着手"},
     "R": {"question": "何を調べたか"},
-    "A": {"kind": "図", "status": "下書き"},
+    "A": {"doc_type": "図", "status": "下書き"},
     "G": {"meaning": "用語の意味"},
     "N": {"content": "メモの中身"},
     "L": {"date": "2026-10-01"},
@@ -836,11 +836,12 @@ def make_legacy_item(make_item: MakeItem) -> MakeLegacyItem:
     """前のバージョンの形式（状態の代わりに done を持つ）の資料を作る関数を返却する。"""
 
     def _make(item_id: str, done: bool) -> dict[str, Any]:
-        """status の位置に done を配置した資料を返却する（キーの並びは今の形式のまま）。"""
+        """status の位置に done、doc_type の位置に kind を配置した資料を返却する（キーの並びは今の形式のまま）。"""
         # 前のバージョンの本文は docs/ からのファイル名で持つ
         item = make_item(item_id, body=f"{item_id}.md")
+        legacy_keys = {"status": "done", "doc_type": "kind"}
         return {
-            ("done" if key == "status" else key): (done if key == "status" else value)
+            legacy_keys.get(key, key): (done if key == "status" else value)
             for key, value in item.items()
         }
 

@@ -84,7 +84,7 @@ constraints:
   - item: 文書の確認
     constraint: project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）で文書と本文を確認し、文書の一覧（`GET /sources/{source}/docs?ref={ref}`）で、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行の `id`・`version`・名前を取得する（管理用の YAML で配信する文書は `path` が管理用の YAML を指す）。どちらも project-index の要求の待ち時間の上限（`project_index.py` の `REQUEST_TIMEOUT_SEC`）で待つ
   - item: 書き込む行
-    constraint: 'ID は『ID の採番』と同じ予約で資料の次の ID を取り、`id`・`title`（配信元の文書の名前。名前が空ならパスのファイル名）・`kind: 文書`・`status: 下書き`・`external`（`source`・`ref`・`path`）を記載する。`body` は記載しない。ほかの行は今の並びと値を保つ'
+    constraint: 'ID は『ID の採番』と同じ予約で資料の次の ID を取り、`id`・`title`（配信元の文書の名前。名前が空ならパスのファイル名）・`doc_type: 文書`・`status: 下書き`・`external`（`source`・`ref`・`path`）を記載する。`body` は記載しない。ほかの行は今の並びと値を保つ'
   - item: 登録済みの文書
     constraint: '`docs.yaml` に `external` の `source`・`ref`・`path` が同じ行があれば、書き込まずにその行の ID を返却する（ER 図『ワークスペース』の `docs.yaml` の一意の決まり）。`committable`・`uncommittable` は今の値で返却する'
   - item: 直コミットの可否
@@ -131,7 +131,7 @@ flows:
       ```
     expected:
       - 'W1 の結果が `id: A-2`・`registered: true`・`committable: true`・`uncommittable: null` で、`doc_id` が文書の一覧の ID'
-      - 'W1 の `docs.yaml` の A-2 が `title: 台本 1`・`kind: 文書`・`status: 下書き`・`external: {source: ext, ref: develop, path: content/scripts/s1.mark.md}` を持ち、`body` を持たない'
+      - 'W1 の `docs.yaml` の A-2 が `title: 台本 1`・`doc_type: 文書`・`status: 下書き`・`external: {source: ext, ref: develop, path: content/scripts/s1.mark.md}` を持ち、`body` を持たない'
       - 'W2 の結果が `id: A-1` で、W2 の A-1 が W1 の A-2 と同じ `external` を持つ'
       - 配信元 ext の develop の先頭の commit と文書の本文が、呼ぶ前と同じ
     test: test_normal

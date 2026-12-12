@@ -1,0 +1,72 @@
+id: MOD-853-4
+title: サーバー / 移行 / removed_kinds_to_plural.py
+lead: v0.14.0 の 11 手順目の変換。`changes.yaml` の削除した項目の種類を単数形から複数形へ書き換える。PyYAML と標準ライブラリだけを使用する。
+visibility: internal
+test_files:
+  - tests/unit/scripts/test_removed_kinds_to_plural.py
+constants:
+  - name: CHANGES_FILE
+    title: 書き換えるファイル
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/removed_kinds_to_plural.py
+    usecase: 記録の形式の移行
+    summary: 書き換えのまとまりのファイル（ワークスペースの直下からの相対パス）
+    value: '".mindstella/changes.yaml"'
+  - name: PLURAL_KINDS
+    title: 種類の複数形
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/removed_kinds_to_plural.py
+    usecase: 記録の形式の移行
+    summary: 前のバージョンの単数形の種類 → 複数形の種類（`research` は変わらないため持たない）
+    value: '{"decision": "decisions", "task": "tasks", "doc": "docs", "term": "terms", "note": "notes", "log": "logs"}'
+functions:
+  - name: removed_kinds_to_plural.migrate
+    title: 削除した項目の種類を複数形にする
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/removed_kinds_to_plural.py
+    usecase: 記録の形式の移行
+    scope: public
+    summary: '`changes.yaml` の `pending.removed[].kind` と `sets[].removed[].kind` のうち単数形の値を複数形へ書き換える'
+    side_effects: '`.mindstella/changes.yaml` を書き換える（無ければ作らない）'
+    args:
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースの直下
+    returns:
+      type: list[str]
+      description: 変えたファイル（`changes.yaml` を記載したときだけ `[".mindstella/changes.yaml"]`。何も変えなければ空）
+    process: |-
+      1. `changes.yaml` を参照する（無ければ空を返却する）
+      2. `pending.removed` と各 `sets[].removed` の要素の `kind` が `PLURAL_KINDS` のキーなら値に書き換える（既に複数形の値と `research` は変えない）
+      3. 書き換えた値があれば、キーの並びを保って記載し、`[".mindstella/changes.yaml"]` を返却する
+    exceptions:
+      - name: RuntimeError
+        condition: '`changes.yaml` が YAML として解析できない。手順の `StepError` にしてコピーから戻すのは移行が担う'
+    unit_tests:
+      - name: test_migrate
+        case: 正常
+        summary: まだまとめていない変更とまとまりの削除した項目の種類を複数形にする
+        condition: '`pending.removed` に `{id: N-2, kind: note}`、`sets` の V-2 の `removed` に `{id: D-3, kind: decision}` と `{id: R-1, kind: research}`、V-1 は `removed` を持たない `changes.yaml`'
+        mock: なし（`tmp_path`）
+        expected: N-2 の `kind` が `notes`、D-3 が `decisions`、R-1 が `research`、V-1 が呼ぶ前と同じで、ほかのキーと並びが呼ぶ前と同じ。戻り値が `[".mindstella/changes.yaml"]`
+      - name: test_migrate_when_no_singular_kinds
+        case: 正常
+        summary: 単数形の種類が無ければ何も記載せず、もう一度当てても変わらない
+        condition: '`parametrize`: 削除した項目を持たない `changes.yaml` / `changes.yaml` が無い / `test_migrate` の後にもう一度当てる'
+        mock: なし
+        expected: 戻り値が空で、ファイルが呼ぶ前と同じ（無いファイルを作らない）
+      - name: test_migrate_when_invalid_yaml
+        case: 異常
+        summary: 解析できない YAML では何も記載せずに失敗する
+        condition: '`changes.yaml` が YAML として解析できない'
+        mock: なし
+        expected: '`RuntimeError`（メッセージに `changes.yaml`）。ファイルが呼ぶ前と同じ'
+        exception: 読めない
+refs:
+  - IF-489-52#
+  - MOD-489-164#
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `removed_kinds_to_plural.migrate`（削除した項目の種類を複数形にする変換） | migrate・removed・kind・map_values・移し替え | v0.3.0 の `map_values` の操作・『kinds.py』の `KINDS` | 別途新規作成する。`map_values` は種類ごとの YAML の項目のキーだけを書き換え、`changes.yaml` の入れ子の配列を指せない。移行の変換はそのバージョンの形式を自分で組み立て、プラグインの `kinds.py` を import しない（『移行』の決まり） |

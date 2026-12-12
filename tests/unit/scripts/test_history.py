@@ -45,13 +45,13 @@ def _empty_changes() -> dict[str, Any]:
 def _removed(item_id: str, seq: int, added_seq: int, title: str = "重複したメモ") -> dict[str, Any]:
     """削除した項目の記録（changes.yaml の removed の 1 要素）を作る。種類は ID の頭の文字から決める。"""
     kinds = {
-        "D": "decision",
-        "T": "task",
+        "D": "decisions",
+        "T": "tasks",
         "R": "research",
-        "A": "doc",
-        "G": "term",
-        "N": "note",
-        "L": "log",
+        "A": "docs",
+        "G": "terms",
+        "N": "notes",
+        "L": "logs",
     }
     return {
         "id": item_id,
@@ -474,7 +474,7 @@ def test_pending_view_when_removed(make_workspace: MakeWorkspace) -> None:
     # 実行
     view = history.pending_view(workspace, changes)
     # 検証
-    assert view["removed"] == [{"id": "N-2", "kind": "note", "title": "重複したメモ"}]
+    assert view["removed"] == [{"id": "N-2", "kind": "notes", "title": "重複したメモ"}]
     assert view["added"] == []
     assert view["changed"] == []
 
@@ -546,12 +546,12 @@ def test_changes_since(make_workspace: MakeWorkspace, make_item: MakeItem) -> No
     assert result["read_seq"] == 3
     assert result["until_seq"] == 5
     assert result["added"] == [
-        {"id": "T-1", "kind": "task", "title": "T-1の題", "updated_by": None}
+        {"id": "T-1", "kind": "tasks", "title": "T-1の題", "updated_by": None}
     ]
     assert result["changed"] == [
         {
             "id": "D-1",
-            "kind": "decision",
+            "kind": "decisions",
             "title": "D-1の題",
             "updated_by": None,
             "by": [],
@@ -601,7 +601,7 @@ def test_changes_since_when_limit_zero(
     assert result["changed"] == [
         {
             "id": "D-1",
-            "kind": "decision",
+            "kind": "decisions",
             "title": "D-1の題",
             "updated_by": None,
             "by": [],
@@ -663,7 +663,7 @@ def test_changes_since_when_removed(make_workspace: MakeWorkspace) -> None:
     result = history.changes_since(workspace, changes)
     # 検証
     # N-1 は読み込む前に削除した、N-3 は読み込んだ後に追加して削除したので返却しない
-    assert result["removed"] == [{"id": "N-2", "kind": "note", "title": "重複したメモ"}]
+    assert result["removed"] == [{"id": "N-2", "kind": "notes", "title": "重複したメモ"}]
 
 
 def test_note_removed() -> None:

@@ -20,7 +20,8 @@ import type { PendingMarkKind } from "@/shared/core/edits";
 import type { LookupRecordId } from "@/shared/core/record-ids";
 import { TAG_FILTER_KEY, type Filters, type TagMatch } from "@/shared/core/filters";
 import { filterRows, sortRows, type ListColumn } from "@/shared/core/list-rows";
-import { KIND_LABEL, type Kind, type Tag } from "@/shared/core/records";
+import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
+import { type Tag } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
 /** 表の行 */
@@ -241,7 +242,7 @@ export const Table = ({ kind, lookup, columns, rows, sort, filters = {}, pinTo =
             {table.getRowModel().rows.length === 0 && addedRows.length === 0 ? (
               <tr>
                 <td colSpan={visible.length} className="p-0 text-muted-foreground">
-                  <p data-no-match className="sticky left-0 p-4" style={{ width: wrapWidth }}>{`該当する${KIND_LABEL[kind as Kind]}はありません。別の条件を試してください。`}</p>
+                  <p data-no-match className="sticky left-0 p-4" style={{ width: wrapWidth }}>{`該当する${KIND_SPECS[kind as Kind].label}はありません。別の条件を試してください。`}</p>
                 </td>
               </tr>
             ) : null}

@@ -31,11 +31,11 @@ constants:
     title: 影響をたどる関連の種類
     container: plugins/mindstella/skills/mindmap/scripts/graph.py
     usecase: 共通
-    summary: 項目の種類 → 参照先から参照元へ逆向きにたどる `related` の種類（`see_also` はたどらない）
+    summary: 項目の種類 → 参照先から参照元へ逆向きにたどる `related` の種類（`see_also` はたどらない）。モジュール構成『kinds.py』の `KINDS` の `relations` を持つ種類から作る
     entries:
-      - key: decision
+      - key: decisions
         value: depends_on, parent
-      - key: task
+      - key: tasks
         value: for, depends_on
 functions:
   - name: build_reverse_edges
@@ -128,12 +128,12 @@ functions:
       description: 決着していれば真。`None` は偽（未完了として扱う）
     process: |-
       1. `item` が `None` なら偽を返す
-      2. `status` が `KINDS[kind].settled_statuses` にあるかを返す
+      2. `status` が `statuses_with(kind, "settled")` にあるかを返す
     unit_tests:
       - name: test_is_settled
         case: 正常
         summary: 種類ごとの決着を見分ける
-        condition: decision `決定済み`・decision `保留`・task `中止`・task `進行中`
+        condition: decisions `決定済み`・decisions `保留`・tasks `中止`・tasks `進行中`
         mock: なし
         expected: 真・偽・真・偽
       - name: test_is_settled_when_missing
@@ -159,7 +159,7 @@ functions:
       type: list[str]
       description: 検討事項の ID（並べ替えない。連番の小さい順）
     process: |-
-      1. 状態が `未決定` の検討事項のうち、種類 `depends_on` の `related` の `to` が全て決着しているものを選ぶ（決着の判定。`is_settled`。無い ID は未完了）
+      1. 状態が `status_with("decisions", "undecided")`（未決定）の検討事項のうち、種類 `depends_on` の `related` の `to` が全て決着しているものを選ぶ（決着の判定。`is_settled`。無い ID は未完了）
       2. 連番の小さい順に ID を返す
     unit_tests:
       - name: test_list_ready

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from errors import (
     AdoptedOptionError,
@@ -26,8 +26,8 @@ from history import (
     stack_history,
 )
 from ids import reserve_ids
-from kinds import BODY_REF_PREFIX, EDITOR, KINDS, RECORD_DIR, Kind, workspace_path
-from record_types import DecisionItem, DecisionOption, Item
+from kinds import BODY_REF_PREFIX, EDITOR, KINDS, RECORD_DIR, Kind, status_with, workspace_path
+from record_types import DecisionItem, DecisionOption, DecisionStatus, Item
 from store import (
     OPTIONS_OPTIONAL_STATUSES,
     BodyWrite,
@@ -62,7 +62,7 @@ BODY_INPUT_KEY = "body_markdown"
 HTML_BODY_INPUT_KEY = "body_html"
 
 # HTML の本文を持てる種類
-_HTML_BODY_KIND: Kind = "doc"
+_HTML_BODY_KIND: Kind = "docs"
 
 # `item` で引き渡す本文のキー（どちらも YAML には残さない）
 _BODY_INPUT_KEYS = (BODY_INPUT_KEY, HTML_BODY_INPUT_KEY)
@@ -74,7 +74,7 @@ _ITEM_NAME = "item"
 OPTION_KEYS = ("content", "pros", "cons", "note", "reason", "recommended")
 
 # 検討事項の案を採用したときに入る状態
-DECIDED_STATUS = "決定済み"
+DECIDED_STATUS = cast("DecisionStatus", status_with("decisions", "adopted"))
 
 # 保存待ちの編集の仮の ID（`new-{連番}`）を、振った ID に置き換える参照の場所（`related` は各要素の `to`）
 REF_KEYS = ("related", "sources")

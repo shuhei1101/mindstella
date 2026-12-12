@@ -22,7 +22,7 @@ def test_reserve() -> None:
     reservations = IdReservations()
     items = [store.as_item({"id": "D-1"}), store.as_item({"id": "D-2"})]
     # 実行
-    ids = reservations.reserve(WORKSPACE_A, "decision", items, ["D-3"], count=2)
+    ids = reservations.reserve(WORKSPACE_A, "decisions", items, ["D-3"], count=2)
     # 検証
     assert ids == ["D-4", "D-5"]
 
@@ -33,8 +33,8 @@ def test_reserve_when_reserved() -> None:
     reservations = IdReservations()
     items = [store.as_item({"id": "D-1"})]
     # 実行
-    first = reservations.reserve(WORKSPACE_A, "decision", items, [])
-    second = reservations.reserve(WORKSPACE_A, "decision", items, [])
+    first = reservations.reserve(WORKSPACE_A, "decisions", items, [])
+    second = reservations.reserve(WORKSPACE_A, "decisions", items, [])
     # 検証
     assert first == ["D-2"]
     assert second == ["D-3"]
@@ -46,13 +46,11 @@ def test_reserve_when_concurrent() -> None:
     reservations = IdReservations()
     items = [store.as_item({"id": "D-1"})]
     # 実行
+    def reserve(_: int) -> str:
+        return reservations.reserve(WORKSPACE_A, "decisions", items, [])[0]
+
     with ThreadPoolExecutor(max_workers=THREAD_COUNT) as pool:
-        results = list(
-            pool.map(
-                lambda _: reservations.reserve(WORKSPACE_A, "decision", items, [])[0],
-                range(THREAD_COUNT),
-            )
-        )
+        results = list(pool.map(reserve, range(THREAD_COUNT)))
     # 検証
     assert sorted(results) == ["D-2", "D-3", "D-4", "D-5", "D-6", "D-7", "D-8", "D-9"]
 
@@ -61,10 +59,10 @@ def test_reserve_when_other_workspace() -> None:
     """ワークスペースと種類ごとに予約を分ける（正常系）。"""
     # 準備
     reservations = IdReservations()
-    reservations.reserve(WORKSPACE_A, "decision", [], [])
+    reservations.reserve(WORKSPACE_A, "decisions", [], [])
     # 実行
-    other_workspace = reservations.reserve(WORKSPACE_B, "decision", [], [])
-    other_kind = reservations.reserve(WORKSPACE_A, "task", [], [])
+    other_workspace = reservations.reserve(WORKSPACE_B, "decisions", [], [])
+    other_kind = reservations.reserve(WORKSPACE_A, "tasks", [], [])
     # 検証
     assert other_workspace == ["D-1"]
     assert other_kind == ["T-1"]

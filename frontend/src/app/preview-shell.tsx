@@ -1,6 +1,6 @@
 // SPA の外枠（インターフェース定義『SPAを開く』）。`tab` の画面を描き、`id`・`full`・`panel` の詳細と保存待ちのパネル、`search` の全体の検索を重ねる。features の画面を組むのはここだけ
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { CommentsPanel } from "@/features/comments/comments-panel/comments-panel";
 import { DecisionsScreen } from "@/features/decisions/decisions/decisions-screen";
@@ -11,7 +11,7 @@ import { PendingEditsPanel } from "@/features/edits/pending-edits/pending-edits-
 import { HistoryScreen } from "@/features/history/history/history-dialog";
 import { ItemAddPanel } from "@/features/detail/detail-panel/components/item-add-panel";
 import { OverviewScreen } from "@/features/overview/overview/overview-screen";
-import { RecordsScreen, type RecordKind } from "@/features/records/records/records-screen";
+import { RecordsScreen } from "@/features/records/records/records-screen";
 import { SearchDialog, type FilterCandidate } from "@/features/search/search/search-dialog";
 import { useSearchShortcut } from "@/features/search/search/use-search-shortcut";
 import { DisplaySettingsPanel } from "@/features/settings/display-settings/display-settings-panel";
@@ -20,14 +20,14 @@ import { WorkspaceSettingsScreen } from "@/features/settings/workspace-settings/
 import { TasksScreen } from "@/features/tasks/tasks/tasks-screen";
 import { reconnectEvents } from "@/shared/adapters/events-client";
 import { Icon, type IconName } from "@/shared/components/icon";
-import { Topbar, type TabKey, type TopbarTab } from "@/shared/components/topbar";
+import { Topbar, type TopbarTab } from "@/shared/components/topbar";
 import { AppError } from "@/shared/core/app-error";
 import { anyOpenUnseen, type ReviewItem, type Thread } from "@/shared/core/comments";
 import { changedKinds } from "@/shared/core/diff";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET } from "@/shared/core/edits";
 import { isEmbedded } from "@/shared/core/embedded";
 import { normalizeSearch } from "@/shared/core/preview-search";
-import { KIND_KEYS, KIND_LABEL, kindOfId, type Kind } from "@/shared/core/records";
+import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
 import { voiceDestinationExists } from "@/shared/core/voice";
 import { workspaceIdOf } from "@/shared/core/workspace-path";
 import { commentsQuery, recordsQuery, threadsQuery } from "@/shared/hooks/preview-queries";
@@ -51,11 +51,24 @@ import { dropLegacyScreenState, writeScreenState } from "@/shared/stores/screen-
 import { useThemeStore } from "@/shared/stores/theme-store";
 import { cancelVoice, discardVoice, dismissVoiceNotice, openRestoredVoice, restoreVoice, transcribeOrphanVoice, useVoiceNotice, useVoiceSession, voiceTargetOf, type VoiceDestination } from "@/shared/stores/voice-store";
 
-const TAB_ICON: Record<TabKey, IconName> = { overview: "home", decisions: "decision", tasks: "task", research: "research", docs: "doc", terms: "term", notes: "note", logs: "log" };
+/** 概要のタブのアイコン（種類のタブは種類の定義のアイコン） */
+const OVERVIEW_ICON: IconName = "home";
 
 const isListKind = (tab: string): tab is Kind => (KIND_KEYS as readonly string[]).includes(tab);
 
-const isRecordKind = (tab: string): tab is RecordKind => ["research", "terms", "notes", "logs"].includes(tab);
+/** 一覧の画面の引数 */
+type ListScreenProps = { drawerOpen: boolean; onCloseDrawer: () => void };
+
+/** 種類 → 一覧の画面 */
+const LIST_SCREENS = {
+  decisions: (props: ListScreenProps) => <DecisionsScreen {...props} />,
+  tasks: (props: ListScreenProps) => <TasksScreen {...props} />,
+  research: (props: ListScreenProps) => <RecordsScreen key="research" kind="research" {...props} />,
+  docs: (props: ListScreenProps) => <DocsScreen {...props} />,
+  terms: (props: ListScreenProps) => <RecordsScreen key="terms" kind="terms" {...props} />,
+  notes: (props: ListScreenProps) => <RecordsScreen key="notes" kind="notes" {...props} />,
+  logs: (props: ListScreenProps) => <RecordsScreen key="logs" kind="logs" {...props} />,
+} satisfies Record<Kind, (props: ListScreenProps) => ReactNode>;
 
 /** 保存の通知を出しておくミリ秒 */
 const SAVED_NOTICE_MS = 5000;
@@ -243,7 +256,7 @@ export const PreviewShell = () => {
   // 変更の検知が通知した重なった ID（閉じた集まりと同じ間は空）
   const duplicateIds = useShownDuplicateIds().map((id) => {
     const kind = kindOfId(id);
-    return { id, kind: kind === null ? "" : KIND_LABEL[kind] };
+    return { id, kind: kind === null ? "" : KIND_SPECS[kind].label };
   });
   // MindStella のセッションの状態のバー（配る書き出しでは取得しない）
   const session = useSessionStatus();
@@ -286,8 +299,8 @@ export const PreviewShell = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- search の中身が変わったときだけ確認する
   }, [index, JSON.stringify(search), pendingCount, diffActive, JSON.stringify(threadContext), [...visible].join(",")]);
   const tabs: TopbarTab[] = [
-    { key: "overview", label: "概要", icon: TAB_ICON.overview },
-    ...KIND_KEYS.filter((kind) => visible.has(kind)).map((kind) => ({ key: kind, label: KIND_LABEL[kind], icon: TAB_ICON[kind], ...(data === undefined ? {} : { count: data[kind].length }), marked: markedKinds.has(kind) })),
+    { key: "overview", label: "概要", icon: OVERVIEW_ICON },
+    ...KIND_KEYS.filter((kind) => visible.has(kind)).map((kind) => ({ key: kind, label: KIND_SPECS[kind].label, icon: KIND_SPECS[kind].view.icon, ...(data === undefined ? {} : { count: data[kind].length }), marked: markedKinds.has(kind) })),
   ];
   // 右のペインは詳細・項目追加・ローカルルールのうち 1 つだけ。ローカルルールを開くときは項目追加を閉じる
   const openRule = (open: boolean): void => {
@@ -305,15 +318,10 @@ export const PreviewShell = () => {
     if (data === undefined) return null;
     if (tab === "overview") return <OverviewScreen />;
     if (tab === "settings") return <WorkspaceSettingsScreen />;
-    const list = (() => {
-      if (tab === "decisions") return <DecisionsScreen drawerOpen={drawerOpen} onCloseDrawer={closeDrawer} />;
-      if (tab === "tasks") return <TasksScreen drawerOpen={drawerOpen} onCloseDrawer={closeDrawer} />;
-      if (tab === "docs") return <DocsScreen drawerOpen={drawerOpen} onCloseDrawer={closeDrawer} />;
-      return isRecordKind(tab) ? <RecordsScreen key={tab} kind={tab} drawerOpen={drawerOpen} onCloseDrawer={closeDrawer} /> : null;
-    })();
+    const list = isListKind(tab) ? LIST_SCREENS[tab]({ drawerOpen, onCloseDrawer: closeDrawer }) : null;
     return (
       <main id="main" className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <h1 className="sr-only text-next">{isListKind(tab) ? KIND_LABEL[tab] : ""}</h1>
+        <h1 className="sr-only text-next">{isListKind(tab) ? KIND_SPECS[tab].label : ""}</h1>
         {list}
       </main>
     );

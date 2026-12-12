@@ -619,9 +619,9 @@ functions:
       - name: test_pending_view_when_removed
         case: 正常
         summary: 削除した項目を removed で返す
-        condition: '`pending.removed` に N-2（`kind: note`・`title: 重複したメモ`）、`pending.added`・`pending.changed` が空'
+        condition: '`pending.removed` に N-2（`kind: notes`・`title: 重複したメモ`）、`pending.added`・`pending.changed` が空'
         mock: なし
-        expected: '`removed` が `[{id: N-2, kind: note, title: 重複したメモ}]`、`added`・`changed` が空'
+        expected: '`removed` が `[{id: N-2, kind: notes, title: 重複したメモ}]`、`added`・`changed` が空'
   - name: advance_seq
     title: 連番を振る
     kind: 関数

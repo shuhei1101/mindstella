@@ -56,10 +56,10 @@ def _make_staged(
 @pytest.mark.parametrize(
     ("kind", "data"),
     [
-        pytest.param("decision", {"title": "t", "body_markdown": "b"}, id="decision"),
-        pytest.param("task", {"title": "t", "body_markdown": "b"}, id="task"),
-        pytest.param("note", {"content": "c", "body_markdown": "b"}, id="note"),
-        pytest.param("doc", {"title": "t", "body_html": "<p>a</p>"}, id="doc_html_body"),
+        pytest.param("decisions", {"title": "t", "body_markdown": "b"}, id="decision"),
+        pytest.param("tasks", {"title": "t", "body_markdown": "b"}, id="task"),
+        pytest.param("notes", {"content": "c", "body_markdown": "b"}, id="note"),
+        pytest.param("docs", {"title": "t", "body_html": "<p>a</p>"}, id="doc_html_body"),
     ],
 )
 def test_validate_input_keys(kind: Kind, data: dict[str, object]) -> None:
@@ -77,7 +77,7 @@ def test_validate_input_keys_when_reserved(key: str) -> None:
     """ツールが付けるキーを弾く（異常系）。"""
     # 実行・検証
     with pytest.raises(SchemaMismatchError) as exc_info:
-        staging.validate_input_keys("decision", {key: "x"}, index=0)
+        staging.validate_input_keys("decisions", {key: "x"}, index=0)
     assert key in exc_info.value.lines[0]
 
 
@@ -85,14 +85,14 @@ def test_validate_input_keys_when_reserved(key: str) -> None:
     ("kind", "data", "index", "expected_line"),
     [
         pytest.param(
-            "task",
+            "tasks",
             {"title": "t", "body_html": "<p>a</p>"},
             0,
             "tasks.yaml: items[0].body_html: 資料だけが HTML の本文を持てる",
             id="not_doc",
         ),
         pytest.param(
-            "doc",
+            "docs",
             {"title": "t", "body_markdown": "a", "body_html": "<p>a</p>"},
             2,
             "docs.yaml: items[2].body_html: body_markdown と body_html は一緒に渡せない",
@@ -133,7 +133,7 @@ def test_switch_adopted() -> None:
         ]
     }
     # 実行
-    switched, previous = staging.switch_adopted(store.as_item(item, "decision"), "B")
+    switched, previous = staging.switch_adopted(store.as_item(item, "decisions"), "B")
     # 検証
     assert switched.get("options") == [
         {"key": "A", "content": "案 A", "adopted": False},
@@ -153,7 +153,7 @@ def test_switch_adopted_when_none_adopted() -> None:
         ]
     }
     # 実行
-    switched, previous = staging.switch_adopted(store.as_item(item, "decision"), "A")
+    switched, previous = staging.switch_adopted(store.as_item(item, "decisions"), "A")
     # 検証
     assert switched.get("options") == [
         {"key": "A", "content": "案 A", "adopted": True},
@@ -173,7 +173,7 @@ def test_switch_adopted_when_option_missing() -> None:
     }
     # 実行・検証
     with pytest.raises(OptionNotFoundError) as exc_info:
-        staging.switch_adopted(store.as_item(item, "decision"), "Z")
+        staging.switch_adopted(store.as_item(item, "decisions"), "Z")
     message = str(exc_info.value)
     assert "Z" in message
     assert "A" in message
@@ -193,7 +193,7 @@ def test_switch_adopted_when_undecided(status: str) -> None:
         ],
     }
     # 実行
-    switched, previous = staging.switch_adopted(store.as_item(item, "decision"), "B")
+    switched, previous = staging.switch_adopted(store.as_item(item, "decisions"), "B")
     # 検証
     assert switched["status"] == "決定済み"
     assert switched.get("options") == [
@@ -212,10 +212,10 @@ def test_stage_add(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     staged = _make_staged(make_workspace(make_item("D-1")), 3)
     item = {"title": "問い", "status": "未決定"}
     # 実行
-    new_staged, result = staging.stage_add(staged, "decision", item, now=_fixed_now)
+    new_staged, result = staging.stage_add(staged, "decisions", item, now=_fixed_now)
     # 検証
     assert result["id"] == "D-2"
-    added = new_staged.items["decision"][1]
+    added = new_staged.items["decisions"][1]
     assert new_staged.history["D-2"].get("seq") == 4
     assert new_staged.history["D-2"].get("added_seq") == 4
     assert new_staged.history["D-2"].get("updated_by") == "ai"
@@ -224,7 +224,7 @@ def test_stage_add(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     assert new_staged.changes["last_seq"] == 4
     assert new_staged.changes["pending"]["added"] == ["D-2"]
     # 引き渡した Staged はそのまま
-    assert len(staged.items["decision"]) == 1
+    assert len(staged.items["decisions"]) == 1
     assert staged.changes["last_seq"] == 3
     assert staged.touched == frozenset()
 
@@ -235,10 +235,10 @@ def test_stage_add_when_note_has_body(make_workspace: MakeWorkspace) -> None:
     staged = _make_staged(make_workspace(), 0)
     item = {"title": "t", "content": "c", "body_markdown": "b"}
     # 実行
-    new_staged, _ = staging.stage_add(staged, "note", item, now=_fixed_now)
+    new_staged, _ = staging.stage_add(staged, "notes", item, now=_fixed_now)
     # 検証
-    assert new_staged.items["note"][0]["id"] == "N-1"
-    assert new_staged.items["note"][0].get("body") == "../docs/N-1.mark.md"
+    assert new_staged.items["notes"][0]["id"] == "N-1"
+    assert new_staged.items["notes"][0].get("body") == "../docs/N-1.mark.md"
     assert new_staged.bodies["../docs/N-1.mark.md"].text == "b"
 
 
@@ -248,9 +248,9 @@ def test_stage_add_when_doc_has_html_body(make_workspace: MakeWorkspace) -> None
     staged = _make_staged(make_workspace(), 0)
     item = {"title": "t", "kind": "モック", "status": "下書き", "body_html": "<p>a</p>"}
     # 実行
-    new_staged, result = staging.stage_add(staged, "doc", item, now=_fixed_now)
+    new_staged, result = staging.stage_add(staged, "docs", item, now=_fixed_now)
     # 検証
-    added = new_staged.items["doc"][0]
+    added = new_staged.items["docs"][0]
     assert added["id"] == "A-1"
     assert added.get("body") == "../docs/A-1.html"
     assert "body_html" not in added
@@ -261,12 +261,12 @@ def test_stage_add_when_doc_has_html_body(make_workspace: MakeWorkspace) -> None
 def test_stage_add_skips_removed_id(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """削除した ID を振らない（正常系）。"""
     # 準備
-    removed: RemovedItem = {"id": "N-2", "kind": "note", "title": "消したメモ", "seq": 2, "added_seq": 1}
+    removed: RemovedItem = {"id": "N-2", "kind": "notes", "title": "消したメモ", "seq": 2, "added_seq": 1}
     pending: Pending = {"added": [], "changed": [], "removed": [removed]}
     staged = _make_staged(make_workspace(make_item("N-1")), 2, pending)
     item = {"title": "t", "content": "c"}
     # 実行
-    _, result = staging.stage_add(staged, "note", item, now=_fixed_now)
+    _, result = staging.stage_add(staged, "notes", item, now=_fixed_now)
     # 検証
     assert result["id"] == "N-3"
 
@@ -277,9 +277,9 @@ def test_stage_add_when_user_editor(make_workspace: MakeWorkspace) -> None:
     staged = _make_staged(make_workspace(), 0)
     item = {"title": "画面を作る", "status": "未着手"}
     # 実行
-    new_staged, _ = staging.stage_add(staged, "task", item, now=_fixed_now, editor="user")
+    new_staged, _ = staging.stage_add(staged, "tasks", item, now=_fixed_now, editor="user")
     # 検証
-    assert new_staged.items["task"][0]["id"] == "T-1"
+    assert new_staged.items["tasks"][0]["id"] == "T-1"
     assert new_staged.history["T-1"].get("updated_by") == "user"
 
 
@@ -293,9 +293,9 @@ def test_stage_add_when_main_false(make_workspace: MakeWorkspace) -> None:
         "tags": [{"name": "通知", "main": True}, {"name": "画面", "main": False}],
     }
     # 実行
-    new_staged, _ = staging.stage_add(staged, "decision", item, now=_fixed_now)
+    new_staged, _ = staging.stage_add(staged, "decisions", item, now=_fixed_now)
     # 検証
-    added = new_staged.items["decision"][0]
+    added = new_staged.items["decisions"][0]
     assert added["id"] == "D-1"
     assert added.get("tags") == [{"name": "通知", "main": True}, {"name": "画面"}]
 
@@ -356,7 +356,7 @@ def test_stage_update_when_main_false(make_workspace: MakeWorkspace, make_item: 
         staged, "D-1", {"tags": [{"name": "通知", "main": False}]}, now=_fixed_now
     )
     # 検証
-    assert new_staged.items["decision"][0].get("tags") == [{"name": "通知"}]
+    assert new_staged.items["decisions"][0].get("tags") == [{"name": "通知"}]
     assert "tags" in payload_helpers.entries(result["changed"])
 
 
@@ -387,7 +387,7 @@ def test_stage_update_when_body_format_changed(
         staged, "A-1", {"body_html": "<p>a</p>\n"}, now=_fixed_now
     )
     # 検証
-    html_item = to_html.items["doc"][0]
+    html_item = to_html.items["docs"][0]
     assert html_item.get("body") == "../docs/A-1.html"
     assert "../docs/A-1.html" in to_html.bodies
     assert to_html.removed_bodies == ["../docs/A-1.mark.md"]
@@ -398,7 +398,7 @@ def test_stage_update_when_body_format_changed(
     # 実行（続けて HTML から Markdown へ）
     to_markdown, _ = staging.stage_update(to_html, "A-1", {"body_markdown": "a\n"}, now=_fixed_now)
     # 検証
-    assert to_markdown.items["doc"][0].get("body") == "../docs/A-1.mark.md"
+    assert to_markdown.items["docs"][0].get("body") == "../docs/A-1.mark.md"
     assert to_markdown.removed_bodies == ["../docs/A-1.html"]
     assert "../docs/A-1.html" not in to_markdown.bodies
 
@@ -434,7 +434,7 @@ def test_apply_option_edit(
     # 準備
     item = make_item("D-1", options=[OPTION_A, OPTION_B])
     # 実行
-    options = staging.apply_option_edit(store.as_item(item, "decision"), action, key, option)
+    options = staging.apply_option_edit(store.as_item(item, "decisions"), action, key, option)
     # 検証
     assert options == expected
 
@@ -464,7 +464,7 @@ def test_apply_option_edit_when_rejected(
     expected_error = getattr(errors, expected_error_name)
     # 実行・検証
     with pytest.raises(expected_error):
-        staging.apply_option_edit(store.as_item(item, "decision"), action, key, option)
+        staging.apply_option_edit(store.as_item(item, "decisions"), action, key, option)
 
 
 @pytest.mark.parametrize(
@@ -517,7 +517,7 @@ def test_apply_option_edit_when_recommended(
         ],
     )
     # 実行
-    options = staging.apply_option_edit(store.as_item(item, "decision"), action, key, option)
+    options = staging.apply_option_edit(store.as_item(item, "decisions"), action, key, option)
     # 検証
     assert options == expected
 
@@ -533,11 +533,11 @@ def test_apply_option_edit_when_last_option(make_item: MakeItem, status: str) ->
     # 実行・検証
     if status == "未決定":
         with pytest.raises(errors.LastOptionError, match="D-1") as exc_info:
-            staging.apply_option_edit(store.as_item(item, "decision"), "remove", "A", None)
+            staging.apply_option_edit(store.as_item(item, "decisions"), "remove", "A", None)
         assert "A" in str(exc_info.value)
         assert "未決定" in str(exc_info.value)
     else:
-        assert staging.apply_option_edit(store.as_item(item, "decision"), "remove", "A", None) == []
+        assert staging.apply_option_edit(store.as_item(item, "decisions"), "remove", "A", None) == []
 
 
 
@@ -558,7 +558,7 @@ def test_switch_adopted_when_user_choice(chosen: str) -> None:
         "user_choice": {"key": chosen, "at": DEFAULT_TIMESTAMP},
     }
     # 実行
-    switched, _previous = staging.switch_adopted(store.as_item(item, "decision"), "B")
+    switched, _previous = staging.switch_adopted(store.as_item(item, "decisions"), "B")
     # 検証
     assert "user_choice" not in switched
     assert [option["key"] for option in switched.get("options", []) if option.get("adopted")] == ["B"]
@@ -575,8 +575,8 @@ def test_stack_changes(make_workspace: MakeWorkspace) -> None:
     # 準備
     workspace = store.load_workspace(make_workspace())
     row: ItemHistory = {"seq": 3}
-    before_item = store.as_item({"id": "D-1", "answer": "a"}, "decision")
-    after_item = store.as_item({"id": "D-1", "answer": "b"}, "decision")
+    before_item = store.as_item({"id": "D-1", "answer": "a"}, "decisions")
+    after_item = store.as_item({"id": "D-1", "answer": "b"}, "decisions")
     # 実行
     stacked, record = staging.stack_changes(
         workspace,
@@ -602,7 +602,7 @@ def test_stack_changes_when_nothing_changed(make_workspace: MakeWorkspace) -> No
     workspace = store.load_workspace(make_workspace())
     record = _record(3)
     row: ItemHistory = {"seq": 2}
-    item = store.as_item({"id": "D-1", "answer": "a"}, "decision")
+    item = store.as_item({"id": "D-1", "answer": "a"}, "decisions")
     # 実行
     stacked, new_record = staging.stack_changes(
         workspace,

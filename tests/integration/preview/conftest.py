@@ -277,7 +277,7 @@ def sample_items(make_item: MakeItem) -> list[dict[str, Any]]:
         make_item("T-2", status="未着手"),
         make_item("T-3", status="完了"),
         make_item("R-1", conclusion="結論の文"),
-        make_item("A-1", status="完成", kind="文書"),
+        make_item("A-1", status="完成", doc_type="文書"),
         make_item("A-2", status="下書き", body="../docs/A-2.mark.md"),
         make_item("G-1", meaning="用語の意味"),
         make_item("N-1", content="メモの中身"),

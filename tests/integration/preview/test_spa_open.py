@@ -147,7 +147,7 @@ def test_normal_when_records_changed(
     scroll_top = page.evaluate(SCROLL_TO_MIDDLE_SCRIPT)
     assert scroll_top > 0
     # 実行
-    added = write_tool(call_tool, "add", workspace=str(root), kind="decision", item=NEW_DECISION)
+    added = write_tool(call_tool, "add", workspace=str(root), kind="decisions", item=NEW_DECISION)
     started = time.monotonic()
     page.wait_for_selector(f"{DECISIONS_COUNT}:text-is('2')", timeout=UPDATE_TIMEOUT_MS)
     elapsed = time.monotonic() - started
@@ -190,7 +190,7 @@ def test_normal_when_records_changed_while_typing(
         else None,
     )
     # 実行（入力欄にフォーカスを配置したまま検討事項を追加する）
-    added = write_tool(call_tool, "add", workspace=str(root), kind="decision", item=NEW_DECISION)
+    added = write_tool(call_tool, "add", workspace=str(root), kind="decisions", item=NEW_DECISION)
     page.wait_for_timeout(HOLD_CHECK_MS)
     held = {
         "requests": len(records_requests),
@@ -321,11 +321,11 @@ def test_normal_when_diff(make_workspace: MakeWorkspace, call_tool: CallTool, pa
     root = make_workspace()
     workspace = str(root)
     decision = {"status": "未決定", "options": [{"key": "A", "content": "案 A"}]}
-    call_or_write(call_tool, "add", workspace=workspace, kind="decision", item={**decision, "title": "本文を変える問い", "body_markdown": "1 行目\n\n消す行\n"})
-    call_or_write(call_tool, "add", workspace=workspace, kind="decision", item={**decision, "title": "消す問い"})
+    call_or_write(call_tool, "add", workspace=workspace, kind="decisions", item={**decision, "title": "本文を変える問い", "body_markdown": "1 行目\n\n消す行\n"})
+    call_or_write(call_tool, "add", workspace=workspace, kind="decisions", item={**decision, "title": "消す問い"})
     call_or_write(call_tool, "commit", workspace=workspace, summary="足す")
     call_or_write(call_tool, "update", workspace=workspace, id="D-1", item={"body_markdown": "1 行目\n\n足した行\n"})
-    call_or_write(call_tool, "add", workspace=workspace, kind="decision", item={**decision, "title": "足す問い"})
+    call_or_write(call_tool, "add", workspace=workspace, kind="decisions", item={**decision, "title": "足す問い"})
     call_or_write(call_tool, "remove", workspace=workspace, id="D-2")
     call_or_write(call_tool, "commit", workspace=workspace, summary="直す")
     served = call_tool("preview_url", workspace=workspace)
@@ -371,7 +371,7 @@ def test_normal_when_unread(make_workspace: MakeWorkspace, call_tool: CallTool, 
     # 準備（まとまり V-1・V-2 を作る）
     root = make_workspace()
     workspace = str(root)
-    call_or_write(call_tool, "add", workspace=workspace, kind="decision", item=NEW_DECISION)
+    call_or_write(call_tool, "add", workspace=workspace, kind="decisions", item=NEW_DECISION)
     call_or_write(call_tool, "commit", workspace=workspace, summary="1 つ目")
     call_or_write(call_tool, "update", workspace=workspace, id="D-1", item={"title": "直した問い"})
     call_or_write(call_tool, "commit", workspace=workspace, summary="2 つ目")
@@ -406,7 +406,7 @@ def test_normal_when_unread(make_workspace: MakeWorkspace, call_tool: CallTool, 
     page.reload()
     expect(history_button).to_have_attribute("aria-label", "変更履歴")
     # 実行（まとまり V-3 を作る）
-    call_or_write(call_tool, "add", workspace=workspace, kind="decision", item={**NEW_DECISION, "title": "3 つ目の問い"})
+    call_or_write(call_tool, "add", workspace=workspace, kind="decisions", item={**NEW_DECISION, "title": "3 つ目の問い"})
     call_or_write(call_tool, "commit", workspace=workspace, summary="3 つ目")
     # 検証（再読み込みの操作をせずに未読が増える）
     expect(history_button).to_have_attribute("aria-label", "変更履歴（未読 1 件）", timeout=UPDATE_TIMEOUT_MS)
@@ -520,8 +520,8 @@ def test_normal_when_search(make_workspace: MakeWorkspace, call_tool: CallTool, 
     url = _served_with_commit(
         make_workspace,
         call_tool,
-        ("decision", {"title": "画面の分け方", "status": "未決定", "options": [{"key": "A", "content": "案 A"}]}),
-        ("task", {"title": "決める", "kind": "作業", "status": "未着手"}),
+        ("decisions", {"title": "画面の分け方", "status": "未決定", "options": [{"key": "A", "content": "案 A"}]}),
+        ("tasks", {"title": "決める", "task_type": "作業", "status": "未着手"}),
     )
     open_spa(page, url, "?tab=tasks&diff=V-1")
     before = _history_length(page)

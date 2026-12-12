@@ -1,0 +1,432 @@
+id: MOD-853-2
+title: プレビュー / kinds
+lead: 記録の種類と状態の定義（プラグインの `kinds.json`）と、画面が種類ごとに切り替える性質。
+visibility: internal
+data_models:
+  - name: KindView
+    title: 種類の画面の性質
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: '`kinds.json` の `kinds[].view`。画面だけが使用する種類の性質'
+    properties:
+      - name: icon
+        type: IconName
+        description: タブ・表示の設定に出すアイコン（部品『icon』の名前）
+        example: decision
+      - name: mark
+        type: KindMark | null
+        description: 本文の単語に下線を引き、ツールチップに出す種類だけが持つ。持たない種類は `null`
+      - name: exportable
+        type: boolean
+        description: 詳細の上部に Markdown の書き出しを出すか（資料だけが真）
+      - name: provenance
+        type: boolean
+        description: 項目が経緯として指す側か（会話ログだけが真）。関係する項目の `logs` に集め、一覧の関係の列名を「更新した項目」にする
+  - name: KindMark
+    title: 本文の単語の照合の性質
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: '`kinds.json` の `kinds[].view.mark`'
+    properties:
+      - name: label
+        type: string
+        description: ツールチップの見出しに出す種類の名前
+        example: 用語
+      - name: words
+        type: '"title_and_aliases" | "aliases"'
+        description: 照合する単語。`title_and_aliases` はタイトルと別名、`aliases` は別名だけ
+      - name: text_key
+        type: '"meaning" | "description"'
+        description: ツールチップに出す説明のキー
+      - name: include_withdrawn
+        type: boolean
+        description: 取り下げた項目も照合するか（用語だけが真）
+      - name: direct_link
+        type: boolean
+        description: 一致した項目がこの種類の 1 件だけのとき、ツールチップを経ずにマーカーから項目へ移るか（用語だけが真）。ほかの種類にも一致したマーカーは、ツールチップの中のリンクで移る先を選ぶ
+      - name: priority
+        type: number
+        description: 同じ単語に複数の種類が該当したときの順（小さいほど先。ツールチップのまとまりの並びも同じ）
+  - name: StatusSpec
+    title: 状態の定義
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: '`kinds.json` の `kinds[].statuses[]` の 1 要素'
+    properties:
+      - name: name
+        type: string
+        description: 状態の名前
+        example: 決定済み
+      - name: roles
+        type: readonly StatusRole[]
+        description: 状態が受け持つ役割
+  - name: KindSpec
+    title: 種類の定義
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: '`kinds.json` の `kinds[]` の 1 要素。キーはモジュール構成『kinds.py』の `KindSpec` のうち画面が使用するものと `view`'
+    properties:
+      - name: kind
+        type: Kind
+        description: 種類
+      - name: prefix
+        type: string
+        description: ID の頭の文字
+        example: D
+      - name: label
+        type: string
+        description: 画面に出す名前
+        example: 検討事項
+      - name: withdrawable
+        type: boolean
+        description: 取り下げを持つか
+      - name: relations
+        type: Partial<Record<RelationType, readonly Kind[]>>
+        description: '`see_also` 以外の関連の種類ごとに、指せる種類'
+      - name: statuses
+        type: readonly StatusSpec[]
+        description: 状態の並び。状態を持たない種類は空
+      - name: view
+        type: KindView
+        description: 画面の性質
+enums:
+  - name: Kind
+    title: 種類
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: '`KIND_VALUES`（`as const` の並び）から導く union。値と並びは `kinds.json` の `kinds[].kind` と同じで、`loadKinds` が一致を確認する（今の `records.ts` の `Kind` を移す）'
+    values:
+      - value: decisions
+        title: 検討事項
+        description: decisions.yaml・D
+      - value: tasks
+        title: タスク
+        description: tasks.yaml・T
+      - value: research
+        title: 調査
+        description: research.yaml・R
+      - value: docs
+        title: 資料
+        description: docs.yaml・A
+      - value: terms
+        title: 用語集
+        description: terms.yaml・G
+      - value: notes
+        title: メモ
+        description: notes.yaml・N
+      - value: logs
+        title: 会話ログ
+        description: logs.yaml・L
+  - name: StatusRole
+    title: 状態の役割
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: '`STATUS_ROLE_VALUES` から導く union。値と意味はモジュール構成『kinds.py』の `StatusRole` と同じ'
+    values:
+      - value: initial
+        title: 追加した直後
+        description: 画面で追加した項目の状態
+      - value: settled
+        title: 決着
+        description: 前提の決着とみなす状態
+      - value: adopted
+        title: 採用済み
+        description: 案を採用したときの状態（追加で採用した案を持つ検討事項の状態）
+      - value: undecided
+        title: 未決定
+        description: 概要・検討事項の一覧の未決定の状態
+      - value: needs_review
+        title: 要見直し
+        description: 概要の要見直しの一覧の状態
+      - value: choosable
+        title: 案を選べる
+        description: 詳細で利用者が案を選べる状態
+      - value: options_optional
+        title: 案が無くてよい
+        description: 案を持たなくてよい状態
+      - value: default_filter
+        title: 既定の絞り込み
+        description: 一覧の画面の既定の絞り込みに入れる状態
+      - value: open
+        title: 残っている
+        description: 終わっていないタスクの状態
+      - value: in_progress
+        title: 進行中
+        description: 進めているタスクの状態
+      - value: in_review
+        title: 確認中
+        description: 概要の確認中の一覧の状態
+  - name: FormInput
+    title: 詳細の編集の入力
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 項目を編集する
+    summary: '`KIND_FORMS` の `edit[].input`。『detail-editor』が入力の部品を選ぶ'
+    values:
+      - value: text
+        title: 1 行の文字
+        description: 1 行の入力
+      - value: textarea
+        title: 複数行の文字
+        description: 複数行の入力
+      - value: select
+        title: 選択
+        description: 状態・タスクの種類の選択肢
+      - value: tags
+        title: タグ
+        description: タグのチップの入力
+      - value: refs
+        title: 単語の並び
+        description: 別名のチップの入力
+      - value: relations
+        title: 関係
+        description: 関連の種類ごとのチップの入力
+      - value: check
+        title: チェック
+        description: 取り下げのチェックボックス
+      - value: body
+        title: 本文
+        description: 本文の複数行の入力
+      - value: options
+        title: 案
+        description: 検討事項の案の入力
+constants:
+  - name: KIND_SPECS
+    title: 種類の定義
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: '`plugins/mindstella/skills/mindmap/kinds.json` を import し、`loadKinds` で確認した `Record<Kind, KindSpec>`。import のパスは `preview/libraries.json` と同じく `frontend/` から相対で辿る'
+  - name: KIND_KEYS
+    title: 種類の並び
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: '`KIND_VALUES` の並び（一覧・タブ・記録の取得の並び）。今の `records.ts` の `KIND_KEYS` を移す'
+  - name: KIND_FORMS
+    title: 種類ごとの入力
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 項目を編集する
+    summary: '`Record<Kind, {edit: {key, input, label?}[]; add: string[]}>`（`satisfies` で確認する）。詳細の編集で並べるキーと入力の型と、キーの呼び名と違う見出し（用語の `title` の「用語」）、追加で並べるキー。今の『detail-editor』の `EDITABLE_KEYS`・`ADD_KEYS` を移し、`kind` のキーは `task_type`・`doc_type` にする'
+  - name: TASK_TYPES
+    title: タスクの種類の選択肢
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 項目を編集する
+    summary: '`task_type` の選択肢（`作業`・`調査`・`検証`）。今の『detail-editor』の `TASK_KINDS` を移す。値は `schemas/tasks.schema.json` の `task_type` の enum と同じで、単体テストで一致を確認する'
+  - name: KIND_VALUES
+    title: 種類の値
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    summary: 種類の値の `as const` の並び。`Kind` を導き、Zod のスキーマの `kind`・`relations` の値と `loadKinds` の並びの確認に使用する
+  - name: ITEM_KEY_LABELS
+    title: 項目のキーの見出し
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 項目を編集する
+    summary: 項目のキー → 画面に出す見出し（`task_type`・`doc_type` は「種類」）。『detail-editor』の編集の見出しと『pending-edits-panel』の保存待ちの編集の見出しの両方が参照する。今の両方の `KEY_LABELS` を移す
+functions:
+  - name: loadKinds
+    title: 種類の定義の確認
+    kind: 関数
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    scope: internal
+    summary: import した `kinds.json` を確認して `Record<Kind, KindSpec>` にする
+    args:
+      - name: source
+        type: unknown
+        required: true
+        description: import した `kinds.json`
+    returns:
+      type: Record<Kind, KindSpec>
+      description: 種類ごとの定義
+    process: |-
+      1. Zod のスキーマで `{kinds: KindSpec[]}` の構造を確認する（`kind`・`roles`・`relations` の値は `KIND_VALUES`・`STATUS_ROLE_VALUES`・`RelationType` の値に限る）
+      2. `kinds[].kind` の並びが `KIND_VALUES` と同じかを確認する
+      3. `kind` をキーにした `Record` を返却する
+    exceptions:
+      - name: Error
+        condition: 構造が違う・並びが `KIND_VALUES` と違う
+        message: kinds.json の {違い} が画面の定義と一致しません
+    unit_tests:
+      - name: test_load_kinds
+        case: 正常
+        summary: 同梱の kinds.json を読み込める
+        condition: 同梱の `kinds.json`
+        mock: なし
+        expected: キーの並びが `KIND_VALUES` と同じ。`decisions` の `prefix` が `D`、`docs` の `view.exportable` が真
+      - name: test_load_kinds_when_order_differs
+        case: 異常
+        summary: 並びが違えば止める
+        condition: '`decisions` と `tasks` を入れ替えた定義'
+        mock: なし
+        expected: '`Error`（メッセージに `kinds[].kind`）'
+        exception: 並びが違う
+      - name: test_kind_icons_exist
+        case: 正常
+        summary: アイコンが部品にある
+        condition: 全ての種類の `view.icon`
+        mock: なし
+        expected: どれも部品『icon』の `ICONS` のキー
+      - name: test_status_marks_cover_statuses
+        case: 正常
+        summary: 全ての状態にマーカーがある
+        condition: 全ての種類の `statuses[].name`
+        mock: なし
+        expected: どれも『status-marks』の `STATUS_MARK_MARKUP` のキー
+      - name: test_task_types_match_schema
+        case: 正常
+        summary: タスクの種類の選択肢がスキーマと同じ
+        condition: '`schemas/tasks.schema.json` の `task_type` の enum'
+        mock: なし
+        expected: '`TASK_TYPES` と同じ並び'
+  - name: kindOfId
+    title: ID の種類
+    kind: 関数
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    scope: public
+    summary: ID の頭の文字から種類を返却する。今の `records.ts` の `kindOfId` を移し、`KIND_SPECS` の `prefix` から求める
+    args:
+      - name: id
+        type: string
+        required: true
+        description: 項目の ID
+    returns:
+      type: Kind | null
+      description: 種類。該当しなければ `null`
+    unit_tests:
+      - name: test_kind_of_id
+        case: 正常
+        summary: 頭の文字から求める
+        condition: '`parametrize`: `D-1` / `A-3` / `X-1`'
+        mock: なし
+        expected: '`decisions` / `docs` / `null`'
+  - name: statusesOf
+    title: 種類の状態の並び
+    kind: 関数
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    scope: public
+    summary: 種類の状態の名前を並びのまま返却する（今の `DECISION_STATUSES`・`TASK_STATUSES`・`DOC_STATUSES` の置き換え）
+    args:
+      - name: kind
+        type: Kind
+        required: true
+        description: 種類
+    returns:
+      type: readonly string[]
+      description: 状態の名前。状態を持たない種類は空
+    unit_tests:
+      - name: test_statuses_of
+        case: 正常
+        summary: 並びのまま返却する
+        condition: '`parametrize`: `docs` / `notes`'
+        mock: なし
+        expected: '`[下書き, 確認中, 完成]` / `[]`'
+  - name: statusesWith
+    title: 役割を持つ状態
+    kind: 関数
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    scope: public
+    summary: 種類の状態のうち役割を持つものを並びのまま返却する
+    args:
+      - name: input
+        type: '{kind: Kind; role: StatusRole}'
+        required: true
+        description: 種類と役割
+    returns:
+      type: readonly string[]
+      description: 状態の名前
+    unit_tests:
+      - name: test_statuses_with
+        case: 正常
+        summary: 役割で絞る
+        condition: '`{kind: decisions, role: choosable}`'
+        mock: なし
+        expected: '`[要見直し, 未決定]`'
+  - name: statusWith
+    title: 役割を持つ 1 つの状態
+    kind: 関数
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 共通
+    scope: public
+    summary: 役割を持つ状態がちょうど 1 つのときにその名前を返却する
+    args:
+      - name: input
+        type: '{kind: Kind; role: StatusRole}'
+        required: true
+        description: 種類と役割
+    returns:
+      type: string
+      description: 状態の名前
+    exceptions:
+      - name: Error
+        condition: 役割を持つ状態が 1 つでない
+        message: '{種類} の {役割} の状態が 1 つに決定しません'
+    unit_tests:
+      - name: test_status_with
+        case: 正常
+        summary: 1 つに決定する
+        condition: '`parametrize`: `{decisions, adopted}` / `{docs, initial}`'
+        mock: なし
+        expected: '`決定済み` / `下書き`'
+      - name: test_status_with_when_not_unique
+        case: 異常
+        summary: 1 つに決定しなければ止める
+        condition: '`{kind: notes, role: initial}`'
+        mock: なし
+        expected: '`Error`'
+        exception: 役割を持つ状態が 1 つでない
+  - name: relationTypesOf
+    title: 種類の関連の種類
+    kind: 関数
+    container: frontend/src/shared/core/kinds.ts
+    usecase: 項目を編集する
+    scope: public
+    summary: 関係の入力に並べる関連の種類を、`relations` のキーの並びに `see_also` を追加して返却する（今の『detail-editor』の `RELATION_TYPES` の置き換え）
+    args:
+      - name: kind
+        type: Kind
+        required: true
+        description: 種類
+    returns:
+      type: readonly RelationType[]
+      description: 関連の種類
+    unit_tests:
+      - name: test_relation_types_of
+        case: 正常
+        summary: relations に see_also を追加する
+        condition: '`parametrize`: `decisions` / `tasks` / `notes`'
+        mock: なし
+        expected: '`[depends_on, parent, see_also]` / `[for, depends_on, see_also]` / `[see_also]`'
+notes:
+  単体テスト: 同じフォルダの `kinds.test.ts` に配置する（knowledge の規約『フォルダ構成』）
+  種類で分ける箇所の置き換え: |-
+    種類の名前・状態の名前で分ける箇所は、次のとおり `KIND_SPECS` から求める。表に無い箇所は、種類をキーにした画面の表のまま残す（一覧の列・詳細の項目の描き方は画面の部品が持つ知識のため、`satisfies Record<Kind, …>` で全ての種類を網羅しているかを型で確認する）
+
+    | 箇所 | 今の分け方 | 置き換え |
+    | --- | --- | --- |
+    | 『records』の `KIND_LABEL`・`KIND_OF_PREFIX`・`DECISION_STATUSES`・`TASK_STATUSES`・`DOC_STATUSES` | 種類・状態の名前の表 | `KIND_SPECS` の `label`・`prefix`、`statusesOf` |
+    | 『records』の `relatedItems` | `tasks`・`logs` の名前 | `for` の関連を持つ種類（`relations.for`）、`view.provenance` が真の種類 |
+    | 『records』の `relationValidator` | `for` は `decisions`、ほかは同じ種類 | `relations[type]` が指せる種類 |
+    | 『preview-shell』の `TAB_ICON`・『settings-panel』の `KIND_ICON` | 種類ごとのアイコンの表 | `view.icon`（概要のタブのアイコンだけ画面に残す） |
+    | 『preview-shell』の `isRecordKind` | 種類の名前の並び | 一覧の画面の部品を種類ごとに持つ `satisfies Record<Kind, …>` の表 |
+    | 『detail-panel』の `CHOOSABLE_STATUSES`・『item-add-panel』の `ADOPTED_DECISION_STATUS`・『filters』の `DECISION_DEFAULT_STATUSES` | 状態の名前 | `statusesWith`（`choosable`・`default_filter`）・`statusWith`（`adopted`） |
+    | 『overview-screen』『decisions-screen』の `未決定`・`要見直し`・`確認中` | 状態の名前 | `statusWith`（`undecided`・`needs_review`・`in_review`） |
+    | 『detail-editor』の `EDITABLE_KEYS`・`ADD_KEYS`・`TASK_KINDS`・`RELATION_TYPES` | 種類ごとの表 | `KIND_FORMS`・`TASK_TYPES`・`relationTypesOf` |
+    | 『body-links』の `MARK_KINDS` と照合する単語・『term-tips』の `KIND_LABELS` と説明のキー | `terms`・`docs`・`research` の名前 | `view.mark` を持つ種類を `priority` の順に並べ、`words`・`label`・`text_key` |
+    | 『detail-header』の資料の Markdown の書き出し | `docs` の名前 | `view.exportable` |
+    | 『records-screen』の会話ログの関係の列名 | `logs` の名前 | `view.provenance` |
+    | 『doc-cards』の図の判定 | `doc.kind === "図"` | `doc.doc_type === "図"` |
+    | 『detail-panel』の取り下げた理由の見出し（`kind === "decisions" \|\| kind === "tasks"` のとき出さない） | 種類の名前 | `withdrawable` |
+    | 『detail-panel』の会話ログの関係の見出し（`kind === "logs"` のとき「更新した項目」） | `logs` の名前 | `view.provenance` |
+    | 『detail-editor』の `labelOf`（`terms` の title を「用語」、`decisions`・`tasks` 以外の reason を「取り下げた理由」） | 種類の名前 | title は `KIND_FORMS` の `edit[].label`、reason は `withdrawable` |
+    | 『detail-editor』の `selectOptions`（種類ごとに `DECISION_STATUSES`・`TASK_STATUSES`・`DOC_STATUSES` を選ぶ） | 種類の名前 | `statusesOf(kind)` |
+    | 『body-links』の照合（`terms` 以外は取り下げた項目を除く・`terms` 以外にも一致したら移る先を選ばせる） | `terms` の名前 | `view.mark.include_withdrawn`・`view.mark.direct_link` |
+    | 『term-tips』のツールチップの `multi` の判定（`entry.kind !== "terms"` が 1 件でもあれば移る先を選ばせる。2 箇所） | `terms` の名前 | `view.mark.direct_link` が偽の種類の項目が 1 件でもあるか |
+    | 『list-screen』のカードの既定の並び（`kind === "docs"` で `INITIAL_CARD_SORT.docs`） | `docs` の名前 | 性質で表せないため、『card-sort』の `INITIAL_CARD_SORT` を `satisfies Record<Kind, CardSortValue>` の表にして `INITIAL_CARD_SORT[kind]` を参照する |
+    | 『filters』の `defaultFilters`（`tab === "decisions"` のときだけ既定の絞り込み） | `decisions` の名前 | `statusesWith({kind, role: "default_filter"})` が空でない種類に絞り込みを付ける |
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `KIND_SPECS`・`KindSpec`・`KindView` | KIND・Kind・kind・種類・label | 『records』の `Kind`・`KIND_KEYS`・`KIND_LABEL`・`KIND_OF_PREFIX`、各画面の種類ごとの表 | 既存を広げる。種類の知識をプラグインの `kinds.json` に 1 つ配置し、『records』の種類の定数をこのモジュールへ移して置き換える。『records』は記録の型と索引を受け持つため、種類の定義は分ける |
+    | `StatusRole`・`statusesOf`・`statusesWith`・`statusWith` | STATUS・status・状態・決定済み・未決定 | 『records』の `DECISION_STATUSES` など、各画面の状態の名前の定数 | 既存を広げる。状態の名前の定数を削除し、役割から求める |
+    | `KIND_FORMS`・`TASK_TYPES`・`relationTypesOf` | EDITABLE・ADD・TASK_KINDS・RELATION_TYPES | 『detail-editor』の `EDITABLE_KEYS`・`ADD_KEYS`・`TASK_KINDS`・`RELATION_TYPES` | 既存を移す。種類の追加で漏れないよう種類の定義と同じモジュールに配置し、`relationTypesOf` は `relations` から求める |

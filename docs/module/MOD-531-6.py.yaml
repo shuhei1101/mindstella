@@ -43,7 +43,7 @@ functions:
         required: false
         default: os.environ
         passing: keyword
-        description: 環境変数
+        description: 環境変数（送信先のポートは `MINDSTELLA_PORT`。無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT`）
       - name: stdin
         type: TextIO
         required: false

@@ -5,7 +5,7 @@ import { Icon, type IconName } from "@/shared/components/icon";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { BODY_VIEW_LABELS, FAVORITES_FIRST_LABEL, FAVORITES_ONLY_LABEL, FOCUS_AFTER_ADD_LABEL, MINIMAP_LABEL } from "@/shared/core/display";
-import { KIND_KEYS, KIND_LABEL, type Kind } from "@/shared/core/records";
+import { KIND_KEYS, KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import type { BodyView } from "@/shared/core/markdown-decorate";
 
 /** パネルの下端に残す通知し（`ok` は既定にした、`info` は既定が変わった） */
@@ -58,9 +58,6 @@ type SettingsPanelProps = {
 /** 区画「キーボード」のチェックの文言 */
 const SINGLE_KEY_SHORTCUTS_CHECK_LABEL = "1 文字のショートカットを使用する";
 
-/** 種類 → 種類の行に出すマーカー */
-const KIND_ICON = { decisions: "decision", tasks: "task", research: "research", docs: "doc", terms: "term", notes: "note", logs: "log" } as const satisfies Record<Kind, IconName>;
-
 const BODY_VIEW_KEYS = ["fold"] as const satisfies readonly (keyof BodyView)[];
 
 /** 2 つの並びが同じ要素を持つか */
@@ -112,8 +109,8 @@ export const SettingsPanel = (props: SettingsPanelProps) => {
             <li key={kind} data-part="kind">
               <label className="flex min-h-10 items-center gap-2">
                 <Checkbox value={kind} checked={visibleKinds.includes(kind)} onChange={() => toggleKind(kind)} />
-                <Icon name={KIND_ICON[kind]} />
-                <span data-part="label" className="flex-1">{KIND_LABEL[kind]}</span>
+                <Icon name={KIND_SPECS[kind].view.icon} />
+                <span data-part="label" className="flex-1">{KIND_SPECS[kind].label}</span>
                 <span data-part="count" className="font-mono text-small">{counts[kind] ?? ""}</span>
               </label>
             </li>

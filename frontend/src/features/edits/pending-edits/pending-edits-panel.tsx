@@ -11,14 +11,13 @@ import { Button } from "@/shared/components/ui/button";
 import { AppError } from "@/shared/core/app-error";
 import { LOCAL_RULE_TARGET, SETTINGS_TARGET, type PendingEdit } from "@/shared/core/edits";
 import { toText } from "@/shared/core/format";
-import { KIND_LABEL, type Kind, type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
+import { ITEM_KEY_LABELS, KIND_SPECS, type Kind } from "@/shared/core/kinds";
+import { type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
 import { useCancelEdit, useSaveEdits } from "@/shared/hooks/use-edits";
 import { useEditSessionStore } from "@/shared/stores/edit-session-store";
 import { useSingleFlight } from "@/shared/hooks/use-single-flight";
 
 const SETTING_LABELS: Record<string, string> = { summary: "題名", description: "説明", links: "関連する場所", history_limit: "保持する回数" };
-
-const KEY_LABELS: Record<string, string> = { status: "状態", title: "タイトル", tags: "タグ", answer: "決定内容", reason: "理由", body: "本文", result: "結果", kind: "種類", question: "問い", conclusion: "結論", related: "関係", withdrawn: "取り下げ", meaning: "意味", aliases: "別名", content: "内容", date: "日付", description: "説明" };
 
 /** 値を 1 行の文字にする（空は「（空）」、配列は「、」でつなぐ） */
 /** 関係の種類の表示名 */
@@ -66,7 +65,7 @@ const rowText = (edit: PendingEdit): RowText => {
     default:
       if (key === "body") return { what: "本文", before: null, after: null };
       if (key === "tags") return { what: "タグ", before: Array.isArray(edit.before) ? (edit.before as Tag[]) : flat(edit.before), after: Array.isArray(edit.value) ? (edit.value as Tag[]) : flat(edit.value) };
-      return { what: KEY_LABELS[key] ?? key, before: flat(edit.before), after: flat(edit.value) };
+      return { what: ITEM_KEY_LABELS[key] ?? key, before: flat(edit.before), after: flat(edit.value) };
   }
 };
 
@@ -84,9 +83,9 @@ const describeTarget = (target: string, edits: readonly PendingEdit[], index: Re
   if (target === SETTINGS_TARGET) return { kind: "設定", id: null, title: index.data.settings.summary };
   if (target === LOCAL_RULE_TARGET) return { kind: "ローカルルール", id: null, title: "CLAUDE.md" };
   const added = edits.find((edit) => edit.op === "item-add");
-  if (added !== undefined) return { kind: `${KIND_LABEL[(added.key ?? "") as Kind]}を追加`, id: null, title: (added.value as { title?: string }).title ?? "" };
+  if (added !== undefined) return { kind: `${KIND_SPECS[(added.key ?? "") as Kind].label}を追加`, id: null, title: (added.value as { title?: string }).title ?? "" };
   const entry = index.byId.get(target);
-  return entry === undefined ? { kind: "項目", id: target, title: "" } : { kind: KIND_LABEL[entry.kind], id: target, title: entry.item.title };
+  return entry === undefined ? { kind: "項目", id: target, title: "" } : { kind: KIND_SPECS[entry.kind].label, id: target, title: entry.item.title };
 };
 
 const valueView = (value: string | Tag[]): ReactNode => {

@@ -58,7 +58,7 @@ def test_normal(make_external_world: MakeExternalWorld, make_workspace: MakeWork
     assert row == {
         "id": "A-2",
         "title": EXT_DOC_NAME,
-        "kind": "文書",
+        "doc_type": "文書",
         "status": "下書き",
         "external": {"source": EXT_SOURCE, "ref": DEVELOP, "path": EXT_DOC_PATH},
     }

@@ -89,13 +89,13 @@ def test_load_workspace(make_workspace, make_item) -> None:
     workspace = store.load_workspace(root)
     # 検証
     assert workspace.items == {
-        "decision": [make_item("D-1")],
-        "task": [],
+        "decisions": [make_item("D-1")],
+        "tasks": [],
         "research": [],
-        "doc": [],
-        "term": [],
-        "note": [],
-        "log": [],
+        "docs": [],
+        "terms": [],
+        "notes": [],
+        "logs": [],
     }
     assert workspace.load_problems == []
     assert workspace.digests["decisions.yaml"] != store.MISSING_DIGEST
@@ -110,7 +110,7 @@ def test_load_workspace_when_yaml_broken(make_workspace) -> None:
     # 実行
     workspace = store.load_workspace(root)
     # 検証
-    assert workspace.items["task"] == []
+    assert workspace.items["tasks"] == []
     assert len(workspace.load_problems) == 1
     problem = workspace.load_problems[0]
     assert problem.file == "tasks.yaml"
@@ -132,7 +132,7 @@ def test_load_workspace_when_top_level_list(make_workspace) -> None:
     # 実行
     workspace = store.load_workspace(root)
     # 検証
-    assert workspace.items["decision"] == []
+    assert workspace.items["decisions"] == []
     assert workspace.raw["decisions.yaml"] == [{"id": "D-1"}]
     assert workspace.load_problems == []
 
@@ -279,7 +279,7 @@ def test_read_kind_items(
     items = [make_item("D-1")][: int(with_item)]
     root = make_workspace(*items, raw_files=raw_files)
     # 実行
-    result = store.read_kind_items(root, "decision")
+    result = store.read_kind_items(root, "decisions")
     # 検証
     assert [item["id"] for item in result] == expected_ids
 
@@ -419,7 +419,7 @@ def test_find_item(make_workspace, make_item) -> None:
     # 実行
     ref = store.find_item(workspace, "D-2")
     # 検証
-    assert ref.kind == "decision"
+    assert ref.kind == "decisions"
     assert ref.index == 1
     assert ref.item == make_item("D-2")
 
@@ -447,7 +447,7 @@ def test_next_id(make_workspace, make_item) -> None:
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1"), make_item("D-3")))
     # 実行
-    item_id = store.next_id(workspace, "decision")
+    item_id = store.next_id(workspace, "decisions")
     # 検証
     assert item_id == "D-4"
 
@@ -457,7 +457,7 @@ def test_next_id_when_empty(make_workspace, make_item) -> None:
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
     # 実行
-    item_id = store.next_id(workspace, "task")
+    item_id = store.next_id(workspace, "tasks")
     # 検証
     assert item_id == "T-1"
 
@@ -467,7 +467,7 @@ def test_next_id_skips_taken(make_workspace, make_item) -> None:
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("N-1")))
     # 実行
-    item_id = store.next_id(workspace, "note", taken=["N-2", "D-5"])
+    item_id = store.next_id(workspace, "notes", taken=["N-2", "D-5"])
     # 検証
     # ほかの種類の D-5 は見ない
     assert item_id == "N-3"
@@ -480,7 +480,7 @@ def test_save_change(make_workspace, make_item, snapshot_tree) -> None:
     workspace = store.load_workspace(root)
     item = make_item("D-1", body="../docs/D-1.mark.md")
     change = store.Change(
-        kind="decision",
+        kind="decisions",
         items=[item],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="## 経緯\n"),
     )
@@ -500,7 +500,7 @@ def test_save_change_when_schema_mismatch(make_workspace, make_item, snapshot_tr
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.Change(
-        kind="decision",
+        kind="decisions",
         items=[make_item("D-1", body="../docs/D-1.mark.md", status="完了")],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="本文\n"),
     )
@@ -520,7 +520,7 @@ def test_save_change_when_temp_write_fails(
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.Change(
-        kind="decision",
+        kind="decisions",
         items=[make_item("D-1", body="../docs/D-1.mark.md")],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="本文\n"),
     )
@@ -546,7 +546,7 @@ def test_save_change_when_yaml_replace_fails_with_previous_body(
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.Change(
-        kind="decision",
+        kind="decisions",
         items=[make_item("D-1", body="../docs/D-1.mark.md", answer="a")],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="新しい本文\n"),
     )
@@ -572,7 +572,7 @@ def test_save_change_when_yaml_replace_fails_without_previous_body(
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.Change(
-        kind="decision",
+        kind="decisions",
         items=[make_item("D-1", body="../docs/D-1.mark.md")],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="新しい本文\n"),
     )
@@ -599,7 +599,7 @@ def test_save_change_when_changes_replace_fails(
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.Change(
-        kind="decision",
+        kind="decisions",
         items=[make_item("D-1", body="../docs/D-1.mark.md", answer="a")],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="新しい本文\n"),
         changes={"last_seq": 1, "sets": [], "pending": {"added": [], "changed": ["D-1"]}},
@@ -622,7 +622,7 @@ def test_save_batch(make_workspace, make_item) -> None:
     task = make_item("T-1")
     changes = {"last_seq": 2, "sets": [], "pending": {"added": ["D-1", "T-1"], "changed": []}}
     change = store.BatchChange(
-        items={"decision": [decision], "task": [task]},
+        items={"decisions": [decision], "tasks": [task]},
         bodies=[store.BodyWrite(name="../docs/D-1.mark.md", text="## 経緯\n")],
         changes=changes,
     )
@@ -656,7 +656,7 @@ def test_save_batch_when_other_kind_unchanged(
         return real_file_problems(file_name, value)
 
     monkeypatch.setattr(store, "_file_problems", _recording)
-    change = store.BatchChange(items={"task": [store.as_item(make_item("T-1"))]})
+    change = store.BatchChange(items={"tasks": [store.as_item(make_item("T-1"))]})
     # 実行
     store.save_batch(workspace, change)
     reloaded = store.load_workspace(root)
@@ -674,10 +674,10 @@ def test_save_batch_when_previous_batch_rejected(
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
     store.validate_workspace(workspace, unchanged=list(workspace.raw))
-    rejected = store.BatchChange(items={"decision": [store.as_item(make_item("D-1", status="完了"))]})
+    rejected = store.BatchChange(items={"decisions": [store.as_item(make_item("D-1", status="完了"))]})
     with pytest.raises(SchemaMismatchError, match="スキーマに合いません"):
         store.save_batch(workspace, rejected)
-    change = store.BatchChange(items={"task": [store.as_item(make_item("T-1"))]})
+    change = store.BatchChange(items={"tasks": [store.as_item(make_item("T-1"))]})
     # 実行
     store.save_batch(store.load_workspace(root), change)
     # 検証
@@ -693,8 +693,8 @@ def test_save_batch_when_schema_mismatch(make_workspace, make_item, snapshot_tre
     before = snapshot_tree(root)
     change = store.BatchChange(
         items={
-            "task": [make_item("T-1")],
-            "decision": [make_item("D-1", status="完了")],
+            "tasks": [make_item("T-1")],
+            "decisions": [make_item("D-1", status="完了")],
         }
     )
     # 実行・検証
@@ -721,8 +721,8 @@ def test_save_batch_when_replace_fails(
     before = snapshot_tree(root)
     change = store.BatchChange(
         items={
-            "decision": [make_item("D-1", body="../docs/D-1.mark.md", answer="a")],
-            "task": [make_item("T-1", result="r")],
+            "decisions": [make_item("D-1", body="../docs/D-1.mark.md", answer="a")],
+            "tasks": [make_item("T-1", result="r")],
         },
         bodies=[store.BodyWrite(name="../docs/D-1.mark.md", text="新しい本文\n")],
     )
@@ -774,7 +774,7 @@ def test_save_batch_when_local_rule_write_failed(
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.BatchChange(
-        items={"decision": [make_item("D-1", answer="a")]},
+        items={"decisions": [make_item("D-1", answer="a")]},
         local_rule="| 対象 | 決まり |\n",
     )
     # store モジュールの参照を、CLAUDE.md への置き換えだけ失敗するものに差し替える
@@ -794,7 +794,7 @@ def test_save_batch_removes_bodies(make_workspace, make_item) -> None:
         bodies={"N-2.mark.md": "消す本文\n"},
     )
     workspace = store.load_workspace(root)
-    change = store.BatchChange(items={"note": [make_item("N-1")]}, removed_bodies=["../docs/N-2.mark.md"])
+    change = store.BatchChange(items={"notes": [make_item("N-1")]}, removed_bodies=["../docs/N-2.mark.md"])
     # 実行
     store.save_batch(workspace, change)
     # 検証
@@ -819,9 +819,9 @@ def test_save_batch_when_body_removal_fails(
     )
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
-    removed = {"id": "N-2", "kind": "note", "title": "N-2の題", "seq": 3, "added_seq": 2}
+    removed = {"id": "N-2", "kind": "notes", "title": "N-2の題", "seq": 3, "added_seq": 2}
     change = store.BatchChange(
-        items={"note": [make_item("N-1")]},
+        items={"notes": [make_item("N-1")]},
         changes={
             "last_seq": 3,
             "sets": [],
@@ -900,7 +900,7 @@ def test_save_batch_with_settings_and_edits(
     new_edits: EditsFileRecord = {"seq": 1, "new_seq": 0, "items": []}
     task = store.as_item(make_item("T-1"))
     change = store.BatchChange(
-        items={"task": [task]}, settings=new_settings, threads=new_threads, edits=new_edits
+        items={"tasks": [task]}, settings=new_settings, threads=new_threads, edits=new_edits
     )
     # store モジュールの参照を、置き換え先が replace_target のときだけ失敗するものに差し替える
     monkeypatch.setattr(store.os, "replace", failing_replace(replace_target))
@@ -1164,7 +1164,7 @@ def test_save_change_when_file_shape_broken(
     )
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
-    change = store.Change(kind="decision", items=[store.as_item(make_item("D-1"))])
+    change = store.Change(kind="decisions", items=[store.as_item(make_item("D-1"))])
     # 実行・検証
     with pytest.raises(SchemaMismatchError) as exc_info:
         store.save_change(workspace, change)
@@ -1180,7 +1180,7 @@ def test_save_change_when_item_value_fixed(
     # 準備
     root = make_workspace(make_item("D-1", status="完了"))
     workspace = store.load_workspace(root)
-    change = store.Change(kind="decision", items=[store.as_item(make_item("D-1", status="未決定"))])
+    change = store.Change(kind="decisions", items=[store.as_item(make_item("D-1", status="未決定"))])
     # 実行
     store.save_change(workspace, change)
     # 検証
@@ -1673,7 +1673,7 @@ def test_save_change_when_decision_state(
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.Change(
-        kind="decision",
+        kind="decisions",
         items=[store.as_item(make_item("D-1", **changed_d1)), store.as_item(make_item("D-2", **kept_d2))],
     )
     # 実行・検証
@@ -1707,12 +1707,12 @@ def test_save_batch_when_decision_state(
     before = snapshot_tree(root)
     change = store.BatchChange(
         items={
-            "decision": [
+            "decisions": [
                 store.as_item(make_item("D-1")),
                 store.as_item(make_item("D-2", **kept_d2)),
                 store.as_item(make_item("D-3", **added_d3)),
             ],
-            "task": [store.as_item(make_item("T-1"))],
+            "tasks": [store.as_item(make_item("T-1"))],
         }
     )
     # 実行・検証
@@ -1817,7 +1817,7 @@ def test_save_change_when_changed_by_other(make_workspace, make_item) -> None:
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
     (root / RECORD_DIR / "decisions.yaml").write_text(OTHER_DECISIONS, encoding="utf-8")
-    change = store.Change(kind="decision", items=[make_item("D-1", answer="答え")])
+    change = store.Change(kind="decisions", items=[make_item("D-1", answer="答え")])
     # 実行・検証
     with pytest.raises(ConcurrentWriteError, match=r"decisions\.yaml"):
         store.save_change(workspace, change)
@@ -1830,7 +1830,7 @@ def test_save_batch_when_changed_by_other(make_workspace, make_item) -> None:
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
     (root / RECORD_DIR / "decisions.yaml").write_text(OTHER_DECISIONS, encoding="utf-8")
-    change = store.BatchChange(items={"decision": [make_item("D-1", answer="答え")]})
+    change = store.BatchChange(items={"decisions": [make_item("D-1", answer="答え")]})
     # 実行・検証
     with pytest.raises(ConcurrentWriteError, match=r"decisions\.yaml"):
         store.save_batch(workspace, change)
@@ -2026,7 +2026,7 @@ def _external_row(item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
     return {
         "id": item_id,
         "title": f"{item_id}の題",
-        "kind": "文書",
+        "doc_type": "文書",
         "status": "下書き",
         "external": {"source": "ext", "ref": "develop", "path": path},
     }
@@ -2104,15 +2104,15 @@ def test_as_settings() -> None:
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
-        pytest.param("D-1", "項目が辞書ではありません（種類: decision）: str", id="string"),
-        pytest.param(["D-1"], "項目が辞書ではありません（種類: decision）: list", id="list"),
+        pytest.param("D-1", "項目が辞書ではありません（種類: decisions）: str", id="string"),
+        pytest.param(["D-1"], "項目が辞書ではありません（種類: decisions）: list", id="list"),
     ],
 )
 def test_as_item_when_not_dict(value: object, expected: str) -> None:
     """辞書でない値は TypeError を送出する（異常系）。"""
     # 実行
     with pytest.raises(TypeError) as raised:
-        store.as_item(value, "decision")
+        store.as_item(value, "decisions")
     # 検証
     assert str(raised.value) == expected
 

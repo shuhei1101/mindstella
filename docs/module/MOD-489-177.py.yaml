@@ -38,12 +38,6 @@ constants:
     usecase: 共通
     summary: 登録するツールの名前の並び（インターフェース定義『MCP サーバーの起動』のツール）。`init` を外し、`create_workspace`・`create_session`・`sessions`・`stop_session`・`close_workspace` を追加する。`delete_preset` の後ろに `set_favorite` を追加する。`set_favorite` の後ろに `register_external_doc`・`unregister_external_doc` を追加する
     value: ("next_id", "update_settings", "create_preset", "update_preset", "delete_preset", "set_favorite", "register_external_doc", "unregister_external_doc", "adopt", "edit_option", "changes_since_read", "user_choices", "commit", "pending", "check", "export", "preview_url", "readme", "threads", "thread", "new_thread", "reply", "set_thread_status", "update_thread", "workspaces", "workspace", "create_workspace", "create_session", "sessions", "stop_session", "restart_session", "close_workspace", "reopen_workspace", "delete_workspace", "update_workspace", "server_status", "server_stop")
-  - name: DEFAULT_PORT
-    title: 既定の待ち受けのポート
-    container: plugins/mindstella/skills/mindmap/scripts/server.py
-    usecase: 常駐サーバーの起動と停止
-    summary: '`MINDSTELLA_PORT` が無いか空のときに待ち受けるポート（設定『サーバー』。`ensure_server.py` の同じ名前の定数と合わせる）'
-    value: '8784'
   - name: PORT_ENV
     title: ポートの環境変数
     container: plugins/mindstella/skills/mindmap/scripts/server.py
@@ -215,9 +209,9 @@ functions:
         description: 環境変数
     returns:
       type: int
-      description: 待ち受けのポート（無いか空なら `DEFAULT_PORT`）
+      description: 待ち受けのポート（無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT`）
     process: |-
-      1. `environ` の `PORT_ENV` を読み、無いか空なら `DEFAULT_PORT` を返す
+      1. `environ` の `PORT_ENV` を読み、無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT` を返す
       2. 整数にして 1〜65535 なら返す
          - 整数にできないか範囲の外なら、`InvalidPortError(値)` を送出する
     exceptions:
@@ -238,6 +232,12 @@ functions:
         mock: なし
         expected: '`InvalidPortError`（`value` が渡した値）'
         exception: 1〜65535 の整数でない
+      - name: test_read_port_default_matches_plugin_files
+        case: 正常
+        summary: 定数を参照できないプラグインのファイルの既定のポートが、既定のポートと同じ
+        condition: '`parametrize`: `plugins/mindstella/.mcp.json` の `mcpServers.mindstella.url` の `${MINDSTELLA_PORT:-{ポート}}` / `plugins/mindstella/bin/mindstella` の `MINDSTELLA_PORT` の説明の行の `既定は {ポート}` / `plugins/mindstella/skills/mindmap/README.md` の `127.0.0.1:{ポート}`'
+        mock: なし
+        expected: どの `{ポート}` も `read_port({})` の値と同じ
   - name: bind_socket
     title: 待ち受けのソケット
     kind: 関数

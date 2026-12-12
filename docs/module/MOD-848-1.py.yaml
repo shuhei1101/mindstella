@@ -121,6 +121,13 @@ data_models:
       - name: at
         type: str
         description: 選んだ日時（ISO 8601）
+  - name: DecisionStatus
+    title: 検討事項の状態
+    container: plugins/mindstella/skills/mindmap/scripts/record_types.py
+    usecase: 共通
+    role: 型エイリアス
+    summary: 検討事項の状態
+    description: '`type DecisionStatus = Literal["要見直し", "未決定", "保留", "未整理", "決定済み", "対象外", "取り下げ"]`。並びは `kinds.json` の `decisions` の状態の並びと同じで、『kinds.py』の `test_kinds_file_matches_record_types` が一致を確認する。種類の定義から求めた状態（`status_with`）を項目に入れるときは、この型へ `cast` する'
   - name: DecisionItem
     title: 検討事項
     container: plugins/mindstella/skills/mindmap/scripts/record_types.py
@@ -131,7 +138,7 @@ data_models:
     inherits: ItemBase
     properties:
       - name: status
-        type: Literal["未決定", "決定済み", "要見直し", "保留", "未整理", "対象外", "取り下げ"]
+        type: DecisionStatus
         description: 状態
       - name: lead
         type: NotRequired[str]
@@ -163,7 +170,7 @@ data_models:
     description: '`TypedDict`。'
     inherits: ItemBase
     properties:
-      - name: kind
+      - name: task_type
         type: Literal["作業", "調査", "検証"]
         description: タスクの種類
       - name: status
@@ -234,7 +241,7 @@ data_models:
     description: '`TypedDict`。`body` か `external` のどちらかを持つ（スキーマの `oneOf`）ことは型で表さず、スキーマの検証に任せる。'
     inherits: ItemBase
     properties:
-      - name: kind
+      - name: doc_type
         type: str
         description: 資料の種類
       - name: status

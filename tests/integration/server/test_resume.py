@@ -20,9 +20,9 @@ UNKNOWN_SESSION_ID = "S-ffffffffffff"
 
 # 前回参照した時点より前に追加する項目（要見直しの D-1・進行中の T-1・未決定の D-2）
 ITEMS = [
-    ("decision", {"title": "見直す問い", "status": "要見直し", "options": [{"key": "A", "content": "案 A"}]}),
-    ("task", {"title": "進めている作業", "kind": "作業", "status": "進行中"}),
-    ("decision", {"title": "まだ決めない問い", "status": "未決定", "options": [{"key": "A", "content": "案 A"}]}),
+    ("decisions", {"title": "見直す問い", "status": "要見直し", "options": [{"key": "A", "content": "案 A"}]}),
+    ("tasks", {"title": "進めている作業", "task_type": "作業", "status": "進行中"}),
+    ("decisions", {"title": "まだ決めない問い", "status": "未決定", "options": [{"key": "A", "content": "案 A"}]}),
 ]
 
 
@@ -61,7 +61,7 @@ def test_normal(
     # 検証
     assert status == 200
     assert (body["trigger"], body["awaiting_threads"]) == ("resume", 1)
-    assert body["changed"] == [{"id": "D-1", "kind": "decision", "title": "書き換えた問い", "updated_by": "ai"}]
+    assert body["changed"] == [{"id": "D-1", "kind": "decisions", "title": "書き換えた問い", "updated_by": "ai"}]
     assert body["needs_review"] == [{"id": "D-1", "title": "書き換えた問い"}]
     assert body["in_progress"] == [{"id": "T-1", "title": "進めている作業"}]
     # 次の候補を返却せず、未決定の D-2 を並べない
@@ -122,7 +122,7 @@ def test_normal_when_user_choices(
     write_items(
         world.servers[0].call,
         str(root),
-        add=[("decision", {"title": f"問い {n}", **decision}) for n in (1, 2, 3)],
+        add=[("decisions", {"title": f"問い {n}", **decision}) for n in (1, 2, 3)],
     )
     decisions_path = root / RECORD_DIR / "decisions.yaml"
     record = yaml.safe_load(decisions_path.read_text(encoding="utf-8"))

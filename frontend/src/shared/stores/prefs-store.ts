@@ -4,7 +4,7 @@ import { create } from "zustand";
 
 import { focusAfterAddTarget } from "@/shared/core/display";
 import type { Filters } from "@/shared/core/filters";
-import type { Kind } from "@/shared/core/records";
+import type { Kind } from "@/shared/core/kinds";
 import { workspaceKey } from "@/shared/core/workspace-path";
 import { PREFS_KEY } from "@/shared/stores/theme-store";
 

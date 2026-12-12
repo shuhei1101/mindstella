@@ -161,6 +161,7 @@ root_packages = [
     "migration_ops",
     "migrator",
     "notify",
+    "ports",
     "presets",
     "project_index",
     "read_point",
@@ -206,4 +207,5 @@ layers = [
     "kinds : errors : record_types : tag_text : local_rule : readme : workspace_id",
     "register | ensure_server | session_hook | text_serve | notify | mdmark_ref | transcriber | html_body",
     "check_env | inject_session | files_serve",
+    "ports",
 ]

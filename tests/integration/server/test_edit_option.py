@@ -31,7 +31,7 @@ def decision_workspace(make_workspace: MakeWorkspace, call_tool: CallTool):
         add_item(
             call_tool,
             root,
-            "decision",
+            "decisions",
             {"title": "D-1の題", "status": "未決定", "options": options, **item},
         )
         commit(call_tool, root, "足す")

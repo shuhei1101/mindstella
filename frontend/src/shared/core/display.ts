@@ -2,7 +2,7 @@
 import type { SettingsDisplay } from "@/shared/api/generated/model";
 import { defaultFilters, type Filters } from "@/shared/core/filters";
 import type { PreviewTab } from "@/shared/core/preview-search";
-import { KIND_KEYS, KIND_LABEL, type Kind } from "@/shared/core/records";
+import { KIND_KEYS, KIND_SPECS, type Kind } from "@/shared/core/kinds";
 import type { Prefs } from "@/shared/stores/prefs-store";
 import type { Theme } from "@/shared/stores/theme-store";
 
@@ -21,7 +21,7 @@ export const FAVORITES_ONLY_LABEL = "お気に入りだけを表示する";
 
 /** 表示する種類を、除外した種類の名前で書き込む（全て出すときは「すべて表示」） */
 export const kindsText = (kinds: ReadonlySet<Kind>): string => {
-  const hidden = KIND_KEYS.filter((kind) => !kinds.has(kind)).map((kind) => KIND_LABEL[kind]);
+  const hidden = KIND_KEYS.filter((kind) => !kinds.has(kind)).map((kind) => KIND_SPECS[kind].label);
   return hidden.length > 0 ? `${hidden.join("・")}を表示しない` : "すべて表示";
 };
 
@@ -35,8 +35,8 @@ export const overrideNames = ({ prefs, theme }: { prefs: Prefs; theme: Theme | n
   return [
     ...(prefs.kinds === null || prefs.kinds === undefined ? [] : ["表示する種類"]),
     ...(theme === null ? [] : ["ライト / ダーク"]),
-    ...KIND_KEYS.filter((kind) => columns[kind] !== undefined).map((kind) => `表の列（${KIND_LABEL[kind]}）`),
-    ...KIND_KEYS.filter((kind) => filters[kind] !== undefined && !sameFilters(filters[kind], defaultFilters(kind as PreviewTab))).map((kind) => `絞り込み（${KIND_LABEL[kind]}）`),
+    ...KIND_KEYS.filter((kind) => columns[kind] !== undefined).map((kind) => `表の列（${KIND_SPECS[kind].label}）`),
+    ...KIND_KEYS.filter((kind) => filters[kind] !== undefined && !sameFilters(filters[kind], defaultFilters(kind as PreviewTab))).map((kind) => `絞り込み（${KIND_SPECS[kind].label}）`),
     ...(prefs.minimap === false ? [MINIMAP_LABEL] : []),
     ...(prefs.sectionFold === false ? [BODY_VIEW_LABELS.fold] : []),
     ...(prefs.reviewOrder === "oldest" ? [REVIEW_ORDER_LABEL] : []),

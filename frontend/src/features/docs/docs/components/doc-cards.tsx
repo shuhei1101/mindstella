@@ -68,8 +68,8 @@ export const DocCard = ({ doc, lookup, inBoard, selected, marks, comments, edit,
         </span>
       )}
       <span className="flex items-center gap-1 text-xs text-muted-foreground">
-        <Icon name={doc.kind === "図" ? "graph" : "cards"} className="size-3" />
-        {doc.kind}
+        <Icon name={doc.doc_type === "図" ? "graph" : "cards"} className="size-3" />
+        {doc.doc_type}
         {format === null ? null : <BodyFormatBadge format={format} />}
       </span>
       <h2 className="m-0 min-w-0 text-small font-medium wrap-anywhere">

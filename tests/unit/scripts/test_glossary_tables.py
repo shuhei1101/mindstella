@@ -50,7 +50,7 @@ def _row(name: str, meaning: str) -> GlossaryRow:
 
 def _term(item: dict[str, Any], version: str = "v1") -> TermRecord:
     """用語とバージョンを作る。"""
-    return TermRecord(item=store.as_item(item, "term"), version=version)
+    return TermRecord(item=store.as_item(item, "terms"), version=version)
 
 
 def _no_ids(count: int) -> list[str]:
@@ -168,7 +168,7 @@ def test_collect_glossary_tables() -> None:
         "../docs/A-6.mark.md": "マーカーの無い本文\n",
     }
     # 実行
-    sources = collect_glossary_tables([store.as_item(doc, "doc") for doc in docs], bodies)
+    sources = collect_glossary_tables([store.as_item(doc, "docs") for doc in docs], bodies)
     # 検証
     assert {doc_id: [row.name for table in tables for row in table.rows] for doc_id, tables in sources.tables.items()} == {
         "A-1": ["眠気", "割り込み"],

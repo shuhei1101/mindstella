@@ -462,12 +462,13 @@ tables:
     access: 全件
     deletion: 削除せず、状態を `中止` にする
     columns:
-      - name: kind
+      - name: task_type
         title: 種類
         type: string
         not_null: true
         enum_values: 作業 / 調査 / 検証
         description: タスクの種類
+        notes: '前のバージョンのキー `kind` は、移し替えの手順（v0.14.0 の `rename_type_keys`）が `task_type` へ改名する。`history.yaml` の変更履歴の `before` のキーと、`edits.yaml` の保存待ちの編集（タスクを指す `set` の `key: kind` と、`key` が `tasks` の `item-add` の `value.kind`）も改名する'
       - name: status
         title: 状態
         type: string
@@ -534,11 +535,12 @@ tables:
     scale: ~100
     access: 全件
     columns:
-      - name: kind
+      - name: doc_type
         title: 種類
         type: string
         not_null: true
         description: 図 / 文書 など（自由な文字列）
+        notes: '前のバージョンのキー `kind` は、移し替えの手順（v0.14.0 の `rename_type_keys`）が `doc_type` へ改名する。`history.yaml` の変更履歴の `before` のキーと、`edits.yaml` の保存待ちの編集（資料を指す `set` の `key: kind` と、`key` が `docs` の `item-add` の `value.kind`）も改名する'
       - name: status
         title: 状態
         type: string
@@ -821,7 +823,8 @@ tables:
         title: まだまとめていない変更
         type: object
         not_null: true
-        description: '`added`・`changed`（書き換えた順の ID）と `removed`（削除した順。要素は `id`・`kind`（種類）・`title`（削除したときのタイトル）・`seq`（削除したときに振った連番）・`added_seq`（削除した項目が持っていた `added_seq`。持たなければ 0））。`removed` は任意で、無ければ削除した項目なしとして扱う。保持する回数が 0 の書き換えは `changed` に入れない。最後のまとまりより後に追加して削除した項目は `added` から除き、`removed` に記録する。`by`（任意。`ai` か `external`。無ければ `ai`）は入っている変更の書いた元で、書いた元が違う変更を入れる前に、入っている変更を先にまとまりにする（『変更の検知』）'
+        description: '`added`・`changed`（書き換えた順の ID）と `removed`（削除した順。要素は `id`・`kind`（記録の種類。`decisions`・`tasks`・`research`・`docs`・`terms`・`notes`・`logs` のどれか）・`title`（削除したときのタイトル）・`seq`（削除したときに振った連番）・`added_seq`（削除した項目が持っていた `added_seq`。持たなければ 0））。`removed` は任意で、無ければ削除した項目なしとして扱う。保持する回数が 0 の書き換えは `changed` に入れない。最後のまとまりより後に追加して削除した項目は `added` から除き、`removed` に記録する。`by`（任意。`ai` か `external`。無ければ `ai`）は入っている変更の書いた元で、書いた元が違う変更を入れる前に、入っている変更を先にまとまりにする（『変更の検知』）'
+        notes: 前のバージョンの単数形の `kind`（`decision` など）は、移し替えの手順（v0.14.0 の `removed_kinds_to_plural`）が複数形へ書き換える。`sets[].removed` も書き換える
       - name: read_seq
         title: AI が最後に読んだ時点
         type: number

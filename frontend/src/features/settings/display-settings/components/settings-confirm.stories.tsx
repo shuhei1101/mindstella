@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 
 import { SettingsConfirm } from "@/features/settings/display-settings/components/settings-confirm";
-import { KIND_KEYS } from "@/shared/core/records";
+import { KIND_KEYS } from "@/shared/core/kinds";
 
 const meta = {
   title: "Settings/SettingsConfirm",

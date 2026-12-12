@@ -1,61 +1,9 @@
 // 記録の型・索引・関係する項目
 import type { MdmarkSettings } from "@/shared/adapters/libraries";
+import { KIND_KEYS, KIND_SPECS, kindOfId, type Kind } from "@/shared/core/kinds";
 import type { Preset } from "@/shared/core/presets";
 
 export type Location = { kind: "body" | "value"; key?: string; quote: string; prefix: string; suffix: string };
-
-/** 項目の種類（`mindmap-data` のキー） */
-export type Kind = "decisions" | "tasks" | "research" | "docs" | "terms" | "notes" | "logs";
-
-/** 項目の種類の並び（ID の頭の文字の順と同じ） */
-export const KIND_KEYS: readonly Kind[] = [
-  "decisions",
-  "tasks",
-  "research",
-  "docs",
-  "terms",
-  "notes",
-  "logs",
-];
-
-/** 種類 → 画面に出す名前 */
-export const KIND_LABEL: Record<Kind, string> = {
-  decisions: "検討事項",
-  tasks: "タスク",
-  research: "調査",
-  docs: "資料",
-  terms: "用語集",
-  notes: "メモ",
-  logs: "会話ログ",
-};
-
-/** ID の頭の文字 → 種類 */
-const KIND_OF_PREFIX: Record<string, Kind> = {
-  D: "decisions",
-  T: "tasks",
-  R: "research",
-  A: "docs",
-  G: "terms",
-  N: "notes",
-  L: "logs",
-};
-
-/** 検討事項の状態の並び（画面で状態を並べるときの順） */
-export const DECISION_STATUSES: readonly string[] = [
-  "要見直し",
-  "未決定",
-  "保留",
-  "未整理",
-  "決定済み",
-  "対象外",
-  "取り下げ",
-];
-
-/** タスクの状態の並び */
-export const TASK_STATUSES: readonly string[] = ["未着手", "進行中", "保留", "完了", "中止"];
-
-/** 資料の状態の並び */
-export const DOC_STATUSES: readonly string[] = ["下書き", "確認中", "完成"];
 
 /** 検討事項の案 */
 export type Option = {
@@ -97,8 +45,8 @@ export type HistoryEntry = {
 /** 選んだ時点で削除した項目 1 件 */
 export type RemovedItem = {
   id: string;
-  /** 削除した項目の種類（サーバーの種類の名前） */
-  kind: "decision" | "task" | "research" | "doc" | "term" | "note" | "log";
+  /** 削除した項目の種類 */
+  kind: Kind;
   /** 削除したときのタイトル */
   title: string;
 };
@@ -187,7 +135,10 @@ export type Item = {
   /** 項目を記録したファイルの絶対パス。サーバーの記録の取得だけが持ち、配る書き出しの記録には無い */
   file_path?: string;
   sources?: string[];
-  kind?: string;
+  /** タスクの種類（作業・調査・検証） */
+  task_type?: string;
+  /** 資料の種類（図など） */
+  doc_type?: string;
   result?: string;
   question?: string;
   conclusion?: string;
@@ -283,11 +234,9 @@ export const tagNames = (tags: readonly (Tag | string)[] | undefined): string[] 
 };
 
 /** ID の頭の文字から種類を返却する（該当しなければ null） */
-export const kindOfId = (id: string): Kind | null => KIND_OF_PREFIX[id.slice(0, 1)] ?? null;
-
 /** ID を種類の順 → 連番の順に比べる */
 export const compareIds = (a: string, b: string): number => {
-  const rank = (id: string) => KIND_KEYS.indexOf(KIND_OF_PREFIX[id.slice(0, 1)] ?? "logs");
+  const rank = (id: string) => KIND_KEYS.indexOf(kindOfId(id) ?? "logs");
   return rank(a) - rank(b) || Number(a.slice(2)) - Number(b.slice(2));
 };
 
@@ -338,9 +287,11 @@ export const relatedItems = ({ id, index }: { id: string; index: RecordIndex }):
 
   const successors = referrers.filter((referrer) => points(referrer, "depends_on"));
   const children = referrers.filter((referrer) => points(referrer, "parent"));
-  const tasks = referrers.filter((referrer) => kindOf(referrer) === "tasks" && points(referrer, "for"));
-  // 経緯: この項目を種類 see_also で指す会話ログと、この項目が経緯として指す会話ログ
-  const incomingLogs = referrers.filter((referrer) => kindOf(referrer) === "logs" && points(referrer, "see_also"));
+  /** ID の項目の種類の定義 */
+  const specOf = (referrer: string) => { const kind = kindOf(referrer); return kind === undefined ? undefined : KIND_SPECS[kind]; };
+  const tasks = referrers.filter((referrer) => specOf(referrer)?.relations.for !== undefined && points(referrer, "for"));
+  // 経緯: この項目を種類 see_also で指す経緯の種類の項目と、この項目が経緯として指す項目
+  const incomingLogs = referrers.filter((referrer) => specOf(referrer)?.view.provenance === true && points(referrer, "see_also"));
   const logs = [...new Set([...incomingLogs, ...(item?.sources ?? [])])].sort(compareIds);
   const related = refsOf(item, "see_also");
   const shown = new Set([...successors, ...children, ...tasks, ...logs, ...related]);
@@ -362,8 +313,8 @@ export const relationValidator =
   (value: string): { error: string } | { value: string } => {
     const text = value.trim();
     const found = index.byId.get(text) ?? [...index.byId.values()].find((entry) => entry.item.title === text);
-    // 前提・親は同じ種類、向けた検討事項は検討事項だけを指せる
-    const allowed = found !== undefined && (type === "see_also" || (type === "for" ? found.kind === "decisions" : found.kind === kind));
+    // see_also はどの種類も、ほかは種類の定義の relations が許す種類だけを指せる
+    const allowed = found !== undefined && (type === "see_also" || (KIND_SPECS[kind].relations[type]?.includes(found.kind) ?? false));
     if (found === undefined || !allowed) return { error: `${value} が見つかりません。ID を確認してください。` };
     return { value: found.item.id };
   };
