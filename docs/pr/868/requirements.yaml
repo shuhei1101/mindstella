@@ -7,7 +7,7 @@ use_cases:
 docs:
   - page: docs/library/LIB-848-1.yaml
     new: false
-    change: ベースラインの記載（used_in・version.pinning・catalogs の --writebaseline と .basedpyright/baseline.json・limitations）を、違反を記録しない運用に合わせる
+    change: ベースラインの記載（used_in・version.pinning・catalogs の --writebaseline と .basedpyright/baseline.json・limitations）を、違反を記録しない運用に合わせ、catalogs の設定に tests の環境だけ reportPrivateUsage を無効にする executionEnvironments を追加する
     status: todo
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
