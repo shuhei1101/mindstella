@@ -41,7 +41,7 @@ functions:
     side_effects: '共通の決まりのファイル（`${XDG_CONFIG_HOME:-~/.config}/mindstella/rules.yaml`）と `workspaces.yaml` を作ることがある（隔てた起動では作らない）。`running` の `session.json` を `crashed` にし、『停止の通知』を呼ぶことがある'
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 常駐サーバーの文脈（`state_root`・`pi_port`・`tmux`・`proc`）
@@ -104,7 +104,7 @@ functions:
     side_effects: '`workspaces.yaml` を作る'
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 常駐サーバーの文脈
@@ -153,7 +153,7 @@ functions:
     summary: '`GET /settings/sources` の応答の行のうち、`config` の末尾が `WORKSPACE_CONFIG_SUFFIX` か `LEGACY_WORKSPACE_CONFIG_SUFFIX` の行の `id` を応答の並び順で返す'
     args:
       - name: settings
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`GET /settings/sources` の応答'
@@ -190,7 +190,7 @@ functions:
     side_effects: project-index の `PATCH /settings/sources/mindstella-agent-flows` を送信することがある
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 常駐サーバーの文脈（`pi_port`）
@@ -249,7 +249,7 @@ functions:
     summary: '`check_agent_flows_source` を 1 回だけ呼ぶ `daemon` のスレッドを始めて返す。隔てた起動ではスレッドを始めずに `None` を返す'
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 常駐サーバーの文脈
@@ -284,7 +284,7 @@ functions:
     summary: 状態のワークスペースの ID の一覧のワークスペースのフォルダを project-index の配信元の行から引き、配信の台帳で配り始めて直下の README を書き直す（インターフェース定義『プレビューの配信』の制約「配るワークスペース」）。どれに失敗しても例外を送出しない
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 常駐サーバーの文脈（`state_root`・`pi_port`・`previews` を使用する）
@@ -327,7 +327,7 @@ functions:
     summary: '`serve_registered` を 1 回だけ呼ぶ `daemon` のスレッドを始めて返す（待ち受けを始めるのを待たせない）。隔てた起動ではスレッドを始めずに `None` を返す'
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 常駐サーバーの文脈

@@ -12,7 +12,7 @@ functions:
     summary: 'IF-531-1〜6・IF-597-1（`GET /workspaces/{id}` を `workspaces.workspace_status` で）・IF-597-2（`GET /workspaces` を `workspaces.list_workspaces` で。`include_closed` はクエリで `true`・`false` 以外は 400、`stage: request`）・IF-582-1（`POST /workspaces/{id}/sessions/{session}/restart` を `sessions.restart_session` の契機 `api` で呼ぶ。`force` はクエリ。本文は `_json_body`（`required` 偽）で読み、`account` が空でない文字列か `null`・`resume` が真偽か `null` でなければ 422、`stage: request`。`account`・`resume` をそのまま `sessions.restart_session` へ指定する）・IF-601-1（`POST /workspaces/{id}/reopen` を `workspaces.reopen_workspace` で）・IF-601-2（`DELETE /workspaces/{id}` を `workspaces.delete_workspace` で）・IF-604-1（`PATCH /workspaces/{id}` を `workspaces.update_workspace` で。本文は `_json_body` で必須の JSON のオブジェクトとして読む）・IF-489-32・IF-565-2 の経路を starlette の `Route` で返す。どの経路も `check_host` を通してから、ワークスペースの管理・セッションの管理を呼ぶ'
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 入口が作った値

@@ -797,7 +797,7 @@ data_models:
     title: 入口が渡す値
     container: plugins/mindstella/skills/mindmap/scripts/server.py
     usecase: 外部のアプリから起動する
-    summary: ワークスペースの管理・セッションの管理・MindStella の API に渡す値。`main` が 1 つ作る
+    summary: ワークスペースの管理・セッションの管理・MindStella の API に渡す値。`main` が 1 つ作る。モジュール構成『[server_context.py](id:MOD-863-1)』の `ResidentContext` を構造で満たす
     properties:
       - name: port
         type: int

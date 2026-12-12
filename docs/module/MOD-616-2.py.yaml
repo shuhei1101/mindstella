@@ -96,7 +96,7 @@ functions:
     summary: IF-616-1 の 1 回分。ID の一覧のうち「見回る対象」の `session.json` を集め、無ければ何も呼ばずに 0 を返す。あれば `fetch` を 1 回呼び、`choose_restarts` が選んだワークスペースごとに `restart` を呼ぶ。`fetch` が `BalancerUnavailableError` を投げたら `None` を返す
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・ホームの設定
@@ -143,7 +143,7 @@ functions:
     summary: '`PATH` に `claude-balancer` が無ければ `None` を返す。あれば、`USAGE_WATCH_INTERVAL_SEC`（環境変数で上書き）ごとに `watch_usage_once` を呼ぶ `daemon` のスレッドを始め、`stop` が立つまで繰り返す。問い合わせの失敗は、成功から失敗に変わった回だけ記録する。`watch_usage_once` の他の例外は記録して次の回へ進む'
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・ホームの設定

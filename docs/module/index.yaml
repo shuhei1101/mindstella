@@ -422,6 +422,8 @@ items:
     summary: "ワークスペースの `docs/`・`files/` の下のテキストのファイルのパスを解決し、大きさと UTF-8 を確認して本文を読む。"
   - page: MOD-489-177.py.yaml
     summary: "サーバー / 入口 / server.py"
+  - page: MOD-863-1.py.yaml
+    summary: "サーバー / エントリーポイント / server_context.py"
   - page: MOD-489-166.py.yaml
     summary: "`update_settings` の引数を確かめ、設定のキーを置き換えて `config.yaml` を書く。削除したキー（ゴール・フェーズ・プレイブック・対象・カテゴリー）を渡すと、何も書かずに引数の誤りにする。読み書きと検証だけに依存する。"
   - page: MOD-489-189.py.yaml

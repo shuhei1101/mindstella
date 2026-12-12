@@ -27,7 +27,7 @@ functions:
     summary: '`claude plugin list --json` の一覧から、インストールした mindstella の今のバージョンのフォルダを引く'
     args:
       - name: listing
-        type: list[dict[str, Any]]
+        type: list[object]
         required: true
         passing: positional
         description: '`claude plugin list --json` の出力を読んだ配列'

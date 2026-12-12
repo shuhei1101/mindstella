@@ -109,12 +109,12 @@ functions:
         passing: positional
         description: ワークスペースの直下
       - name: item
-        type: dict[str, Any] | None
+        type: dict[str, object] | None
         required: true
         passing: positional
         description: '`loc` を持つ要素の `target` の項目。無ければ `None`'
       - name: loc
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 書き換える前の `loc`

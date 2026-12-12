@@ -1,0 +1,274 @@
+id: MOD-863-1
+title: サーバー / エントリーポイント / server_context.py
+lead: ワークスペースの管理・セッションの管理・起動時の照合・利用枠の見回り・MindStella の API が受ける常駐サーバーの文脈と、文脈が持つ鍵・tmux・プロセス・配信・ホームの設定の契約（`typing.Protocol`）を持つ。`server.py` の `ServerContext` と各実装がこの契約を満たす。どのモジュールも import しない。
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/scripts/
+    server_context.py   常駐サーバーの文脈と、文脈が持つものの契約
+  ```
+diagrams:
+  - name: 全体
+    diagram: |-
+      ```mermaid
+      classDiagram
+        direction LR
+        class 常駐サーバーの文脈
+        class 依頼の順番の鍵
+        class tmuxを呼ぶもの
+        class 起動時刻を参照するもの
+        class 配信の操作
+        class 配信を始める台帳
+        class 配信のURLを参照する台帳
+        class ホームの設定の参照
+        常駐サーバーの文脈 --> 依頼の順番の鍵 : locks
+        常駐サーバーの文脈 --> tmuxを呼ぶもの : tmux
+        常駐サーバーの文脈 --> 起動時刻を参照するもの : proc
+        常駐サーバーの文脈 --> 配信の操作 : previews
+        常駐サーバーの文脈 --> ホームの設定の参照 : home
+        配信の操作 --|> 配信を始める台帳
+        配信の操作 --|> 配信のURLを参照する台帳
+      ```
+classes:
+  - name: ResidentContext
+    title: 常駐サーバーの文脈
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: 共通
+    role: インターフェース
+    summary: ワークスペースの管理・セッションの管理・起動時の照合・利用枠の見回り・MindStella の API が `ctx` で受ける値の契約。読み取り専用の属性だけを持つ
+    description: '`server.py` より下の層のモジュールが `server.py` を import せずに文脈を受けるための契約（`typing.Protocol`）。受ける側が参照する属性だけを `@property` で持ち、`server.py` だけが使用する属性（`plugin_root`・`external_watch`）は持たない。'
+    properties:
+      - name: port
+        type: int
+        description: 待ち受けのポート
+      - name: pi_port
+        type: int
+        description: project-index のポート
+      - name: state_root
+        type: Path
+        description: 状態のフォルダ
+      - name: settings_file
+        type: Path
+        description: グローバルの設定のファイル
+      - name: locks
+        type: RequestLocks
+        description: 依頼の順番の鍵
+      - name: previews
+        type: PreviewControl
+        description: プレビューの配信
+      - name: tmux
+        type: TmuxCommandRunner
+        description: tmux のコマンドを呼ぶもの
+      - name: proc
+        type: ProcessStartReader
+        description: プロセスの起動時刻を参照するもの
+      - name: write_lock
+        type: threading.Lock
+        description: プロセスの中の書き換えの鍵
+      - name: home
+        type: HomeView
+        description: mindstella のホームの設定
+    implementations:
+      - target: '[ServerContext](id:MOD-489-177#data_models[ServerContext])'
+        notes: 常駐サーバーの `main` が 1 つ作る
+  - name: RequestLocks
+    title: 依頼の順番の鍵
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: 共通
+    role: インターフェース
+    summary: ワークスペースごと・フォルダごとの依頼の順番の鍵を返却する契約
+    methods:
+      - name: for_workspace
+        title: ワークスペースの鍵
+        kind: メソッド
+        summary: ワークスペースの ID の鍵を返却する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: threading.Lock
+          description: 鍵
+      - name: for_folder
+        title: フォルダの鍵
+        kind: メソッド
+        summary: フォルダの鍵を返却する
+        args:
+          - name: folder
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+        returns:
+          type: threading.Lock
+          description: 鍵
+    implementations:
+      - target: '[WorkspaceLocks](id:MOD-531-3)'
+  - name: TmuxCommandRunner
+    title: tmux を呼ぶもの
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: 共通
+    role: インターフェース
+    summary: 引数の並びで tmux を呼び、終了コードと標準出力を返却する契約。テストは偽に置き換える
+    methods:
+      - name: run
+        title: tmux を呼ぶ
+        kind: メソッド
+        summary: 引数の並びで tmux を呼び、`(終了コード, 標準出力)` を返却する
+        args:
+          - name: args
+            type: list[str]
+            required: true
+            passing: positional
+            description: tmux の引数の並び
+          - name: stdin
+            type: bytes | None
+            required: false
+            default: None
+            passing: positional
+            description: 標準入力に指定する値
+        returns:
+          type: tuple[int, str]
+          description: 終了コードと標準出力
+    implementations:
+      - target: '[TmuxRunner](id:MOD-531-4#classes[TmuxRunner])'
+  - name: ProcessStartReader
+    title: 起動時刻を参照するもの
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: 共通
+    role: インターフェース
+    summary: PID の起動時刻を返却する契約。テストは偽に置き換える
+    methods:
+      - name: started_at
+        title: 起動時刻
+        kind: メソッド
+        summary: PID の起動時刻の文字列を返却する
+        args:
+          - name: pid
+            type: int
+            required: true
+            passing: positional
+            description: プロセスの ID
+        returns:
+          type: str | None
+          description: 起動時刻。プロセスが無ければ `None`
+    implementations:
+      - target: '[ProcessInspector](id:MOD-531-4#classes[ProcessInspector])'
+  - name: PreviewStarter
+    title: 配信を始める台帳
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: 共通
+    role: インターフェース
+    summary: '`run_preview_url` が使用する配信の台帳の契約'
+    description: コマンドの処理が配信のモジュールを import せずに、配り始める操作だけを受ける（`typing.Protocol`）。
+    methods:
+      - name: start
+        title: 配り始める
+        kind: メソッド
+        summary: ワークスペースを配り始め、画面の URL と今配り始めたかを返却する
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+        returns:
+          type: tuple[str, bool]
+          description: 画面の URL と、この呼び出しで配り始めたか
+    implementations:
+      - target: '[配信の台帳](id:MOD-489-169#classes[PreviewRegistry])'
+  - name: PreviewUrlSource
+    title: 配信の URL を参照する台帳
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: 共通
+    role: インターフェース
+    summary: '`run_readme` が使用する配信の台帳の契約'
+    description: コマンドの処理が配信のモジュールを import せずに、配っている URL を参照する操作だけを受ける（`typing.Protocol`）。
+    methods:
+      - name: url_of
+        title: URL を参照する
+        kind: メソッド
+        summary: 配っていれば画面の URL を、配っていなければ None を返却する
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+        returns:
+          type: str | None
+          description: 画面の URL。配っていなければ None
+    implementations:
+      - target: '[配信の台帳](id:MOD-489-169#classes[PreviewRegistry])'
+  - name: PreviewControl
+    title: 配信の操作
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: 共通
+    role: インターフェース
+    summary: 常駐サーバーの文脈が持つ配信の台帳の契約。配り始める・URL を参照するに、ワークスペースの配信を止めるを加える
+    inherits: PreviewStarter, PreviewUrlSource
+    methods:
+      - name: stop_workspace
+        title: ワークスペースの配信を止める
+        kind: メソッド
+        summary: ワークスペースの ID の配信を止める
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: None
+          description: なし
+    implementations:
+      - target: '[配信の台帳](id:MOD-489-169#classes[PreviewRegistry])'
+  - name: HomeView
+    title: ホームの設定の参照
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server_context.py
+    usecase: 共通
+    role: インターフェース
+    summary: セッションの管理と利用枠の見回りが参照する mindstella のホームの設定の契約。読み取り専用の属性と、問い合わせの URL を返却するメソッドを持つ
+    properties:
+      - name: balancer_url
+        type: str | None
+        description: claude-balancer の常駐の URL。無ければ `None`
+      - name: release_on_limit
+        type: bool
+        description: 利用上限で止まったときにアカウントを返却するか
+    methods:
+      - name: query_url
+        title: 問い合わせの URL
+        kind: メソッド
+        summary: claude-balancer へ問い合わせる URL を返却する
+        returns:
+          type: str
+          description: 問い合わせの URL
+    implementations:
+      - target: '[ホームの設定](id:MOD-616-1)'
+notes:
+  再利用と新規作成の判定: |-
+    <!-- table: {"kind": "data"} -->
+
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `ResidentContext`（`ctx` で受ける常駐サーバーの文脈の契約） | 文脈・context・ServerContext・Protocol・インタフェース | 『[server.py](id:MOD-489-177)』の `ServerContext`（同じ値の dataclass。`server.py` の層にあり、受ける側の層から import できない） | 別に新規作成する。受ける側（`api`・`startup`・`usage_watch`・`workspaces`・`sessions`）は依存の向きで `server.py` を import できないため、受ける側が参照する属性だけの契約を下の層に作り、`ServerContext` がそれを満たす |
+    | `RequestLocks`（依頼の順番の鍵の契約） | 鍵・lock・for_workspace・for_folder・WorkspaceLocks | 『[workspaces.py](id:MOD-531-3)』の `WorkspaceLocks`（同じ操作の具象） | 別に新規作成する。`WorkspaceLocks` はワークスペースの管理の層にあり、文脈の契約から import できない。具象は今のまま残し、契約を満たす |
+    | `TmuxCommandRunner`（tmux を呼ぶ契約） | tmux・runner・run・TmuxRunner | 『[sessions.py](id:MOD-531-4)』の `TmuxRunner`（同じ操作の具象） | 別に新規作成する。`TmuxRunner` はセッションの管理の層にあり、文脈の契約から import できない。テストの偽も同じ契約で受ける |
+    | `ProcessStartReader`（起動時刻を参照する契約） | 起動時刻・started_at・ProcessInspector・process_started_at | 『[sessions.py](id:MOD-531-4)』の `ProcessInspector`（同じ操作の具象） | 別に新規作成する。理由は `TmuxCommandRunner` と同じ |
+    | `PreviewControl`（配信の操作の契約） | 配信・preview・PreviewStarter・PreviewUrlSource・stop_workspace・PreviewRegistry | 『[commands.py](id:MOD-489-176)』の `PreviewStarter`・`PreviewUrlSource`（配り始める・URL を参照するの契約）、『[serve.py](id:MOD-489-169)』の `PreviewRegistry`（具象） | 既存を広げる（共通の配置先へ移す）。`PreviewStarter`・`PreviewUrlSource` は意味が同じ契約のため、このモジュールへ移して `commands.py` はここから import し、`PreviewControl` は 2 つを継承して `stop_workspace` を加える |
+    | `HomeView`（ホームの設定の参照の契約） | ホームの設定・home・balancer_url・release_on_limit・query_url・HomeSettings | 『[home_settings.py](id:MOD-616-1)』の `HomeSettings`（同じ値の frozen dataclass） | 別に新規作成する。`HomeSettings` は層 6 にあり、層 8 の文脈の契約から import できない。具象は今のまま残し、契約を満たす |
+
+    <!-- /table -->
+  層: モジュール構成『[エントリーポイント](id:MOD-489-156)』の「依存の向き」の層 8 に配置し、どのモジュールも import しない（`threading`・`pathlib`・`typing` だけを import する）。`pyproject.toml` の `[tool.importlinter]` の `root_packages` と layers の層 8 に `server_context` を加える
+  契約の満たし方: 具象（`ServerContext`・`WorkspaceLocks`・`TmuxRunner`・`ProcessInspector`・`PreviewRegistry`・`HomeSettings`）は契約を継承せず、構造で満たす。frozen の dataclass の属性は、契約の読み取り専用の属性（`@property`）を満たす
+visibility: internal

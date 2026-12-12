@@ -102,7 +102,7 @@ functions:
         passing: positional
         description: 本文（`folder`・`flow`・`mcp_config`・`plugin_dirs`・`claude_md_imports`）
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・project-index のポート・鍵・配信
@@ -276,7 +276,7 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・project-index のポート・鍵
@@ -315,7 +315,7 @@ functions:
     side_effects: project-index へ行を送信する
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: project-index のポートを持つ
@@ -373,7 +373,7 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・グローバルの設定のファイル・配信・tmux
@@ -428,7 +428,7 @@ functions:
         passing: positional
         description: クローズしたものも含めるか
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・グローバルの設定のファイル・配信
@@ -463,7 +463,7 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・project-index のポート・鍵
@@ -526,7 +526,7 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・project-index のポート・鍵・配信
@@ -610,7 +610,7 @@ functions:
         passing: positional
         description: 要求の本文（`settings`・`flow`・`mcp_config`・`plugin_dirs` のうち指定したキー）
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・project-index のポート・鍵・プロセスの中の書き込みの鍵
@@ -758,7 +758,7 @@ functions:
         mock: なし
         expected: '`ApiError`（422、`stage: claude_md_imports`）'
 notes:
-  ServerContext: 状態のフォルダ・project-index のポート・`WorkspaceLocks`・配信（`serve.PreviewRegistry`）・プラグインのフォルダを持つ、入口（`server.py`）が作って渡す値。モジュール構成『エントリーポイント』の `ServerContext`
+  ServerContext: 状態のフォルダ・project-index のポート・`WorkspaceLocks`・配信（`serve.PreviewRegistry`）・プラグインのフォルダを持つ、入口（`server.py`）が作って渡す値。モジュール構成『エントリーポイント』の `ServerContext`。このファイルは `ServerContext` を import せず、モジュール構成『[server_context.py](id:MOD-863-1)』の `ResidentContext` で受ける
   ログ: |
     `logging.getLogger("mindstella.{モジュール}")` で標準エラーへ書く（ユニットが `~/.mindmap/server.log` に追記する）。イベント名は固定の文字列にし、ワークスペースの ID・MindStella のセッションの ID・段階・理由は `extra` の属性に分ける。同じ例外は 1 回だけ書き、呼び出し元へ `ApiError` で返すだけの経路は、下の表に挙げたものだけを書く
 
