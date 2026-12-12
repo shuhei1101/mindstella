@@ -152,9 +152,9 @@ PROC_STARTTIME_INDEX = 19
 TEST_SESSION_ID = "S-000000000000"
 TEST_CLAUDE_SESSION_ID = "c-mindstella-test"
 
-# 記録の設定に id の無いワークスペースの ID の頭と、フォルダ名で置き換える文字・パスのハッシュの桁数
+# 記録の設定に id の無いワークスペースの ID の頭と、フォルダ名で `-` にまとめる文字の並び・パスのハッシュの桁数
 WORKSPACE_ID_PREFIX = "mindstella"
-WORKSPACE_ID_UNSAFE_CHARS = ".:"
+WORKSPACE_ID_UNSAFE_PATTERN = re.compile(r"[^a-z0-9]+")
 WORKSPACE_ID_HASH_DIGITS = 6
 
 type StartServer = Callable[..., McpServer]
@@ -1018,12 +1018,15 @@ def workspace_id_of(root: Path) -> str:
             if isinstance(loaded, dict) and loaded.get("id"):
                 return str(loaded["id"])
             break
+    return workspace_id_for(root)
+
+
+def workspace_id_for(root: Path) -> str:
+    """記録の設定に id の無いワークスペースの ID（小文字にして英小文字・数字以外をまとめたフォルダ名と、シンボリックリンクを解いた絶対パスのハッシュ）。"""
     resolved = root.resolve()
-    name = resolved.name
-    for char in WORKSPACE_ID_UNSAFE_CHARS:
-        name = name.replace(char, "-")
+    name = WORKSPACE_ID_UNSAFE_PATTERN.sub("-", resolved.name.lower()).strip("-")
     digest = hashlib.sha256(str(resolved).encode("utf-8")).hexdigest()[:WORKSPACE_ID_HASH_DIGITS]
-    return f"{WORKSPACE_ID_PREFIX}-{name}-{digest}"
+    return "-".join(part for part in (WORKSPACE_ID_PREFIX, name, digest) if part)
 
 
 def mindstella_session(state_home: Path, root: Path) -> dict[str, object]:

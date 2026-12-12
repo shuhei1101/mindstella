@@ -1,0 +1,27 @@
+use_cases: []
+docs:
+  - page: docs/module/MOD-859-2.py.yaml
+    new: false
+    change: workspace_id_for の置き換えの規則を、英小文字・数字以外の文字の並びを - にまとめる規則にし、単体テストの条件と期待値を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T12:30:00+00:00'
+  - page: docs/interface/IF-489-2.yaml
+    new: false
+    change: セッションの名前の規則をモジュール構成『ワークスペースの ID』の参照にし、正常系の期待値のセッションの名前を新しい規則に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T12:30:00+00:00'
+  - page: docs/interface/IF-531-1.yaml
+    new: false
+    change: 応答の id の置き換えの規則をモジュール構成『ワークスペースの ID』の参照にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T12:50:00+00:00'
+scope_out:
+  - item: テストの固定値として書いた日本語を含む ID（test_state.py・test_sessions.py などの mindstella-家計簿-3f2a9c）
+    reason: workspace_id_for で作らない固定の値で、テストの振る舞いに関係しない
+    plan: none
+  - item: 結合テスト test_error_when_host_not_local の間欠的な失敗（403 の本文を読む途中の ConnectionResetError）
+    reason: Host の検査はワークスペースの ID を作る前の処理で、この PR の変更と関係しない
+    plan: '#575'

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from pathlib import Path
 
 import yaml
@@ -14,18 +15,16 @@ _ID_PREFIX = "mindstella"
 # ワークスペースの ID に入れる、パスのハッシュの桁数
 _HASH_DIGITS = 6
 
-# フォルダ名のうち、tmux のセッションの名前に使用できないため `-` に置き換える文字
-_UNSAFE_NAME_CHARS = ".:"
+# フォルダ名のうち、`-` にまとめる文字の並び（project-index の配信元の ID は `^[a-z0-9-]+$` に限る）
+_UNSAFE_NAME_PATTERN = re.compile(r"[^a-z0-9]+")
 
 
 def workspace_id_for(folder: Path) -> str:
     """`mindstella-{フォルダ名}-{ハッシュ}` を返却する。"""
     resolved = folder.resolve()
-    name = resolved.name
-    for char in _UNSAFE_NAME_CHARS:
-        name = name.replace(char, "-")
+    name = _UNSAFE_NAME_PATTERN.sub("-", resolved.name.lower()).strip("-")
     digest = hashlib.sha256(str(resolved).encode("utf-8")).hexdigest()[:_HASH_DIGITS]
-    return f"{_ID_PREFIX}-{name}-{digest}"
+    return "-".join(part for part in (_ID_PREFIX, name, digest) if part)
 
 
 def workspace_id_of(folder: Path) -> str:

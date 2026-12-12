@@ -44,12 +44,12 @@ def test_normal(
     text = (root / "README.md").read_text(encoding="utf-8")
     assert text.splitlines()[0] == README_MARK
     assert text == expected_readme(root)
-    # 接続のコマンドのセッションの名前が、フォルダ名と絶対パスのハッシュからできている
+    # 接続のコマンドのセッションの名前が、英小文字・数字を持たないフォルダ名を除いた絶対パスのハッシュからできている
     attach = ATTACH_PATTERN.search(text)
     assert attach is not None
     session = shlex.split(attach.group(1))[0]
     assert session == session_name_of(root)
-    assert re.fullmatch(r"mindstella-家計簿アプリ-[0-9a-f]{6}", session)
+    assert re.fullmatch(r"mindstella-[0-9a-f]{6}", session)
     assert snapshot_tree(root / RECORD_DIR) == records_before
 
 
