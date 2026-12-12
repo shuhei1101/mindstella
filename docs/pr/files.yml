@@ -4919,3 +4919,9 @@ files:
   tags:
   - topic:pr
   - pr:855
+- path: 862/README.md
+  name: 'PR #862 目次と概要'
+  description: 'PR #862「結合テスト test_open_latest のスクロールの位置の確認を、位置が止まるまで待つ確認にする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:862
