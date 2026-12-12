@@ -103,8 +103,8 @@ export type ExternalDoc = {
 
 /** 記録の取得の応答の、外部の資料 1 件の状態 */
 export type ExternalDocState = {
-  /** 取得できた / 文書・ブランチ・配信元が無い / 配信元につながらない */
-  status: "ok" | "missing" | "unreachable";
+  /** 取得できた / 文書・ブランチ・配信元が無い / 本文も変換の結果も持たない / 配信元につながらない */
+  status: "ok" | "missing" | "no_body" | "unreachable";
   /** `missing` のときに無いもの */
   missing: "source" | "ref" | "doc" | null;
   /** 本文の原文（`ok` のときだけ） */
@@ -113,6 +113,8 @@ export type ExternalDocState = {
   marked_body: string | null;
   /** AI が直コミットで修正できない理由。修正できれば null */
   uncommittable: string | null;
+  /** `no_body` のときの配信元の変換の失敗の理由。ほかは null */
+  conversion_error?: string | null;
 };
 
 /** 7 種類の項目が持つキーをまとめた型（種類ごとに持つキーだけが入る。作成日時・更新日時・変更履歴は `history.yaml` の行を合わせたもの） */

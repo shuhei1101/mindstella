@@ -4,6 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 import type { ExternalDoc, ExternalDocState } from "@/shared/core/records";
 
 const MISSING_TEXT = "配信元のブランチにこの文書がありません。本文を表示できません。";
+const NO_BODY_TEXT = "配信元で本文を変換できませんでした。配信元の変換のスクリプトを修正すると表示できます。";
 const UNREACHABLE_TEXT = "配信元につながらないため、本文を表示できません。配信元のサーバーが動いているか確認して、再試行してください。";
 
 type ExternalDocInfoProps = {
@@ -27,7 +28,10 @@ export const ExternalDocInfo = ({ external, state, onRetry }: ExternalDocInfoPro
       )}
       {failed === null ? null : (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-card border border-border p-2 text-small">
-          <span>{failed === "missing" ? MISSING_TEXT : UNREACHABLE_TEXT}</span>
+          <span>{failed === "missing" ? MISSING_TEXT : failed === "no_body" ? NO_BODY_TEXT : UNREACHABLE_TEXT}</span>
+          {failed === "no_body" && state?.conversion_error != null ? (
+            <pre className="m-0 w-full overflow-x-auto font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground">{state.conversion_error}</pre>
+          ) : null}
           {failed === "unreachable" ? (
             <Button variant="outline" onClick={onRetry}>
               再試行

@@ -70,6 +70,7 @@ const DOCS = [
   { id: "A-13", title: "台本 2", status: "下書き", external: { source: "ext", ref: "feature", path: "content/scripts/s2.mark.md" } },
   { id: "A-14", title: "台本 3", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s3.mark.md" } },
   { id: "A-15", title: "台本 4", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s4.mark.md" } },
+  { id: "A-17", title: "プロンプト 1", status: "下書き", external: { source: "ext", ref: "develop", path: "content/prompts/p1.yaml" } },
   {
     id: "A-16",
     title: "配信の冒頭のあいさつと、視聴者からのコメントを拾って話題を広げる流れを決めた台本の長いタイトルの資料",
@@ -97,6 +98,7 @@ const EXTERNAL_DOCS: Record<string, ExternalDocState> = {
   "A-13": externalOk(BODY_EXTERNAL_FEATURE, "ブランチ feature は、配信元の設定で直コミットを許可していません。"),
   "A-14": { status: "missing", missing: "doc", body: null, marked_body: null, uncommittable: null },
   "A-15": { status: "unreachable", missing: null, body: null, marked_body: null, uncommittable: null },
+  "A-17": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, conversion_error: "scripts/convert_prompt.py が終了コード 1 で終わりました: KeyError: 'parts'" },
   "A-16": externalOk(BODY_EXTERNAL_DEVELOP, "ブランチ feature/script-writing-rules-for-long-stream は、配信元 aituber-characters-and-scripts の設定で直コミットを許可していないうえ、作業フォルダもありません。"),
 };
 
@@ -264,6 +266,9 @@ export const ExternalDocMissing: Story = { args: { path: "/?tab=docs&id=A-14", s
 
 /** 外部の資料の配信元につながらない。見つからないときと違う文言と、再試行のボタンを出す */
 export const ExternalDocUnreachable: Story = { args: { path: "/?tab=docs&id=A-15", screen: panelOf("A-15") } };
+
+/** 外部の資料の本文を配信元で変換できない。見つからないときと違う文言と、変換の失敗の理由を出す。再試行のボタンは出さない */
+export const ExternalDocNoBody: Story = { args: { path: "/?tab=docs&id=A-17", screen: panelOf("A-17") } };
 
 /** 外部の資料の詳細の全画面。全画面にも配信元・ブランチ・パスと develop の本文を出し、編集のボタンは出さない */
 export const ExternalDocFullscreen: Story = { args: { path: "/?tab=docs&id=A-12&full=1", screen: fullscreenOf("A-12") } };
