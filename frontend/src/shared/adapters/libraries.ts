@@ -111,12 +111,12 @@ const importText = async (text: string): Promise<unknown> => {
 
 /** 配る書き出しの、中身を持つ mdmark を読み込み、部品の読み込みを中身へ差し替える */
 const loadEmbeddedMdmark = async (embedded: Element): Promise<unknown> => {
-  const library = (await importText(embedded.textContent ?? "")) as { setPartModuleLoader?: (name: string, load: () => Promise<unknown>) => void };
+  const library = (await importText(embedded.textContent ?? "")) as { setPartModuleLoader?: (options: { name: string; loader: () => Promise<unknown> }) => void };
   for (const name of MDMARK_PART_NAMES) {
     const part = document.getElementById(`${MDMARK_EMBEDDED_ID}-${name}`);
     if (part === null || library.setPartModuleLoader === undefined) continue;
     const text = part.textContent ?? "";
-    library.setPartModuleLoader(name, () => importText(text));
+    library.setPartModuleLoader({ name, loader: () => importText(text) });
   }
   return library;
 };
