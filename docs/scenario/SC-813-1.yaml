@@ -13,7 +13,7 @@ preconditions:
   - サーバーがワークスペースを配っている
   - 登録する文書の配信元が project-index の端末の設定にあり、配信している
 success_guarantee: 指定した配信元・ブランチ・パスの文書を指す資料がワークスペースに 1 件でき、資料の ID と、AI が直コミットできるかが登録の結果で返る。配信元の文書とブランチは変わらない。登録の解除では、その資料とそのお気に入りがワークスペースから無くなり、配信元の文書は変わらない。
-minimal_guarantee: 配信元・ブランチ・文書のどれかが見つからないときは、資料を作らずに、見つからないものと理由を返却する。ほかの資料と配信元の文書は変わらない。
+minimal_guarantee: 配信元・ブランチ・文書のどれかが見つからないときと、文書が本文も変換の結果も持たないときは、資料を作らずに、見つからないもの・本文を持たない理由を返却する。ほかの資料と配信元の文書は変わらない。
 frequency: ほかのリポジトリの文書を話し合いで参照・修正したくなったとき
 priority: 高
 scenarios:
@@ -170,6 +170,66 @@ scenarios:
       - 文書が無い登録は、見つからないものがパス `content/scripts/none.mark.md` であることを挙げたエラーを返却する
       - 3 回とも W1 の資料が A-1 だけのまま変わらない
     test: test_error_when_not_found
+  - name: 正常シナリオ（変換で表示する文書）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
+      - name: 外部の配信元
+        description: '正常シナリオと同じ ext に、ブランチ develop の YAML の文書 `content/prompts/p1.yaml`（名前「プロンプト 1」）を追加する。この文書の種類は配信元の設定の変換を持ち、project-index の文書の取得は本文（`body`）を持たず、変換の結果の Markdown を返却する。この種類は配信元の設定の `direct_commit.kinds[]` にあって `body: false` を持たず、端末の設定の `sources[].direct_commit` がテストのワークスペースのフォルダからこの種類を許可している'
+        notes: Markdown・HTML でない拡張子の文書
+      - name: make_workspace
+        description: 資料 A-1 だけを持つワークスペース W1
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant PI as project-index
+        participant WS as ワークスペース W1
+
+        CC->>SV: ext・develop・content/prompts/p1.yaml を資料として登録する
+        SV->>PI: 文書と、直コミットの前提を確認する
+        PI-->>SV: 文書がある（本文は変換の結果）・直コミットできる
+        SV->>WS: 資料 A-2 を残す
+        SV-->>CC: A-2・直コミットできる
+      ```
+
+      <!-- /map -->
+    expected:
+      - 登録の呼び出しが、資料の ID A-2 と、直コミットできることを返却する
+      - W1 の資料 A-2 が、配信元 ext・ブランチ develop・パス `content/prompts/p1.yaml` を指し、タイトルが配信元の文書の名前「プロンプト 1」で、種類が文書で、状態が下書きで、ワークスペースに本文のファイルを持たない
+      - 配信元 ext のブランチ develop の先頭の commit と `content/prompts/p1.yaml` が、呼ぶ前と同じ
+    test: test_normal_when_converted_doc
+  - name: 異常シナリオ（本文を持たない文書）
+    setup:
+      - name: Mock
+        description: なし（project-index と MindStella の MCP サーバーを起動し、テストが MCP のクライアントとしてツールを呼ぶ）
+      - name: 外部の配信元
+        description: 正常シナリオと同じ ext に、ブランチ develop の YAML の文書 `content/data/d1.yaml` を追加する。この文書の種類は配信元の設定の変換を持たず、project-index の文書の取得は本文も変換の結果も返却しない
+      - name: make_workspace
+        description: 資料 A-1 だけを持つワークスペース W1
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as MindStella の MCP
+        participant PI as project-index
+
+        CC->>SV: ext・develop・content/data/d1.yaml を資料として登録する
+        SV->>PI: 文書を確認する
+        PI-->>SV: 本文も変換の結果も無い
+        SV-->>CC: 本文を持たない文書のエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 登録の呼び出しが、パス `content/data/d1.yaml` の文書が本文を持たないことを挙げたエラーを返却する
+      - W1 の資料が A-1 だけのまま変わらない
+    test: test_error_when_doc_without_body
 notes:
   ユースケース要件の観点: 新規（必須の入力は配信元・ブランチ・パス、一意性は同じワークスペースの同じ文書を 1 件にする、関連する記録は作らない）と削除（解除で配信元の文書を変えない、お気に入りを一緒に削除する）を適用した
   E2E の範囲: MCP のツールの呼び出しから、ワークスペースの資料・お気に入りと配信元の文書までを確認する。登録した資料の画面の表示は単一ユースケース『資料を読む』『項目の詳細を読む』が持つ

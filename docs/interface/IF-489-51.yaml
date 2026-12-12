@@ -497,6 +497,59 @@ flows:
       - '1 回目の `external_docs` の A-1 が `status: unreachable`'
       - '2 回目のステータスが 200（304 でない）で、`external_docs` の A-1 が `status: ok`、`ETag` が 1 回目と違う'
     test: test_normal_when_unreachable_external_doc_retried
+  - name: 正常系（変換で表示する外部の資料）
+    summary: '本文を持たない YAML の文書は、配信元の変換の結果を本文にして `body_format: converted` で返却する'
+    setup:
+      - name: Mock
+        description: 正常系（外部の資料）と同じ
+      - name: 外部の配信元
+        description: 正常系（外部の資料）の ext に、ブランチ develop の 1 ファイル 1 文書の YAML の文書 `content/prompts/p1.yaml` を追加する。この文書の種類は配信元の設定の `converters[]` を指し、develop への直コミットを許可する
+        notes: '文書の取得の応答は `body: null`・`markdown` が文字列'
+      - name: make_workspace
+        description: ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 を持つワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant PI as project-index
+
+        クライアント->>IF: GET /w/{workspace}/api/records
+        IF->>PI: GET /sources/ext/docs/content/prompts/p1.yaml?ref=develop
+        PI-->>IF: body null・markdown
+        IF->>PI: write_docs（dry_run・commit・replace content）
+        IF-->>クライアント: 200、external_docs
+      ```
+    expected:
+      - ステータスが 200
+      - '`external_docs` の A-1 が `status: ok`・`body_format: converted`・`marked_body: null`・`uncommittable: null` で、`body` が文書の取得の `markdown` と同じ'
+    test: test_normal_when_converted_external_doc
+  - name: 正常系（本文を持たない外部の資料）
+    summary: '登録した後に配信元の変換が失敗するようになった文書は、`status: no_body` と変換の失敗の理由を返却する'
+    setup:
+      - name: Mock
+        description: 正常系（外部の資料）と同じ
+      - name: 外部の配信元
+        description: 正常系（変換で表示する外部の資料）の ext で、種類の変換のスクリプトを終了コード 1 で終わるスクリプトに置き換える
+        notes: '文書の取得の応答は `body: null`・`markdown: null`・`conversionError` が文字列'
+      - name: make_workspace
+        description: 正常系（変換で表示する外部の資料）と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as GET /w/{workspace}/api/records
+        participant PI as project-index
+
+        クライアント->>IF: GET /w/{workspace}/api/records
+        IF->>PI: GET /sources/ext/docs/content/prompts/p1.yaml?ref=develop
+        PI-->>IF: body null・markdown null・conversionError
+        IF-->>クライアント: 200、external_docs
+      ```
+    expected:
+      - ステータスが 200
+      - '`external_docs` の A-1 が `status: no_body`・`body: null`・`body_format: null`・`uncommittable: null` で、`conversion_error` が文書の取得の `conversionError` と同じ'
+    test: test_normal_when_external_doc_without_body
 lead: 配信しているワークスペースの全ての YAML と本文を、その場で読んで 1 つの JSON にまとめて返す。プレビューの画面が開いたときと、書き換えの通知を受けたときに読む。
 idempotent: true
 side_effects: なし（読むだけ）
@@ -572,20 +625,26 @@ response:
     type: dict[str, dict]
     description: 外部の資料（`docs` の `external` を持つ項目）の ID → 配信元から取得した本文と状態（制約「外部の資料の本文」）。外部の資料が無ければ `{}`。外部の資料の本文は `bodies`・`marked_bodies` に入れない
   - name: external_docs.{ID}.status
-    type: Literal['ok', 'missing', 'unreachable']
-    description: '`ok` は取得できた、`missing` は配信元・ブランチ・文書のどれかが無い（404）、`unreachable` は project-index に届かないか待ち時間の上限を超えたか 404 以外のエラー。画面は `missing` と `unreachable` で文言を分け、`unreachable` だけに再試行を出す'
+    type: Literal['ok', 'missing', 'no_body', 'unreachable']
+    description: '`ok` は取得できた、`missing` は配信元・ブランチ・文書のどれかが無い（404）、`no_body` は文書を取得できたが本文も変換の結果も持たない（配信元の変換の失敗を含む。『外部の資料の登録』の制約「本文の形式」）、`unreachable` は project-index に届かないか待ち時間の上限を超えたか 404 以外のエラー。画面は `missing`・`no_body`・`unreachable` で文言を分け、`no_body` は `conversion_error` を添え、`unreachable` だけに再試行を出す'
   - name: external_docs.{ID}.missing
     type: Literal['source', 'ref', 'doc'] | None
     description: '`status` が `missing` のとき、見つからないもの（project-index の 404 の `missing`）。ほかは `null`'
   - name: external_docs.{ID}.body
     type: str | None
-    description: 取得した本文の原文。`status` が `ok` でなければ `null`。画面は `external.path` の拡張子で形式を決める
+    description: 取得した本文の原文。`status` が `ok` でなければ `null`。本文の形式が `converted` のときは配信元の変換の結果の Markdown。画面は `body_format` で形式を決める
   - name: external_docs.{ID}.marked_body
     type: str | None
-    description: '`external.path` が `.html` で終わり `status` が `ok` のとき、制約「行のマーカー」で行のマーカーを追加した HTML。ほかは `null`'
+    description: '`body_format` が `html` のとき、制約「行のマーカー」で行のマーカーを追加した HTML。ほかは `null`'
   - name: external_docs.{ID}.uncommittable
     type: str | None
     description: AI が直コミットできない理由（『外部の資料の登録』の制約「直コミットの可否」の `uncommittable`）。直コミットできるときと、`status` が `ok` でないときは `null`。画面は詳細に理由を出す
+  - name: external_docs.{ID}.body_format
+    type: Literal['markdown', 'html', 'converted'] | None
+    description: 本文の形式（『外部の資料の登録』の制約「本文の形式」）。`body` が `null` のときは `null`。画面は `html` を HTML、`markdown`・`converted` を Markdown で描く
+  - name: external_docs.{ID}.conversion_error
+    type: str | None
+    description: '`status` が `no_body` のとき、配信元の変換の失敗の理由（文書の取得の `conversionError`。スクリプトのパス・終了コード・標準エラー）。応答が `conversionError` を持たないときと、ほかの `status` は `null`'
 response_notes: |-
   配る書き出し（`export`）は、同じ形式の JSON を `<script type="application/json" id="mindmap-data">` の中身に埋め込む。画面は埋め込みのデータがあればそれを読み、無ければこの API を読む。スレッド（`threads.yaml`）は返さない（『スレッドの読み取り』）。
 status_codes:
@@ -622,9 +681,9 @@ constraints:
   - item: プリセットの件数
     constraint: '`preset_counts` は、設定の `presets` ごとに、タグの式に該当する全ての種類の項目の数。数え方は ER 図『ワークスペース』の `presets` の列の `eq`・`ne` の意味と、プリセットのツール・『ワークスペースの点検』と同じ'
   - item: 外部の資料の本文
-    constraint: 作り直すときに、外部の資料の取得の結果を保持していない外部の資料ごとに project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）を呼び、取得できたら『外部の資料の登録』の制約「直コミットの可否」と同じ方法で直コミットの可否を確認する。待ち時間の上限は『外部の資料の登録』の制約「文書の確認」と同じ。1 回の作り直しで配信元が `unreachable` になったら、同じ配信元の残りの外部の資料は呼ばずに `unreachable` にする。外部の資料を取得できなくても応答は 200 で返す
+    constraint: '作り直すときに、外部の資料の取得の結果を保持していない外部の資料ごとに project-index の文書の取得（`GET /sources/{source}/docs/{path}?ref={ref}`）を呼び、取得できたら『外部の資料の登録』の制約「本文の形式」で本文と本文の形式を決め、制約「直コミットの可否」と同じ方法で直コミットの可否を確認する。本文も変換の結果も持たない文書は `status: no_body` にし、`conversion_error` に文書の取得の `conversionError` を入れ、直コミットの可否を確認しない。待ち時間の上限は『外部の資料の登録』の制約「文書の確認」と同じ。1 回の作り直しで配信元が `unreachable` になったら、同じ配信元の残りの外部の資料は呼ばずに `unreachable` にする。外部の資料を取得できなくても応答は 200 で返す'
   - item: 外部の資料の取得の結果の保持
-    constraint: 外部の資料の取得の結果（`status`・`missing`・`body`・`marked_body`・`uncommittable`）は、ワークスペースの保持した応答とは別に、ワークスペースと資料の `external`（`source`・`ref`・`path`）の組ごとに常駐サーバーのメモリに保持し、ワークスペースのファイルの書き換えで応答を作り直すときは使い回す。`unreachable` の結果は保持せず、次の作り直しで取得し直す。`external_docs` に `unreachable` を 1 件でも含む応答は、制約「読み込む時」の保持の対象から除外し、次の要求で必ず作り直す（画面の「再試行」は記録を取得し直すだけで、つながらなかった資料を取り直す。結果を保持した `ok` の資料は問い合わせ直さない）。保持した結果は、次のどれかが起きたときだけ捨てる。『外部の資料の見回り』がその配信元・ブランチの先頭の commit の変化を見つけたとき（全てのワークスペースの、その配信元・ブランチの結果）。『外部の資料の登録』『外部の資料の登録の解除』が成功したとき（そのワークスペースのその `external` の結果）。『設定の再読み込み』を呼んだとき（全ての結果）。常駐サーバーを起動し直したとき（メモリが空になる）
+    constraint: 外部の資料の取得の結果（`status`・`missing`・`body`・`body_format`・`marked_body`・`uncommittable`・`conversion_error`）は、ワークスペースの保持した応答とは別に、ワークスペースと資料の `external`（`source`・`ref`・`path`）の組ごとに常駐サーバーのメモリに保持し、ワークスペースのファイルの書き換えで応答を作り直すときは使い回す。`unreachable` の結果は保持せず、次の作り直しで取得し直す。`external_docs` に `unreachable` を 1 件でも含む応答は、制約「読み込む時」の保持の対象から除外し、次の要求で必ず作り直す（画面の「再試行」は記録を取得し直すだけで、つながらなかった資料を取り直す。結果を保持した `ok` の資料は問い合わせ直さない）。保持した結果は、次のどれかが起きたときだけ捨てる。『外部の資料の見回り』がその配信元・ブランチの先頭の commit の変化を見つけたとき（全てのワークスペースの、その配信元・ブランチの結果）。『外部の資料の登録』『外部の資料の登録の解除』が成功したとき（そのワークスペースのその `external` の結果）。『設定の再読み込み』を呼んだとき（全ての結果）。常駐サーバーを起動し直したとき（メモリが空になる）
     notes: 外部の資料の本文と直コミットの可否は、配信元・ブランチの先頭の commit が変わらない間は同じ値で、AI がワークスペースを書き換えるたびに project-index へ問い合わせ直すと、画面の再描画が問い合わせの分だけ遅れるため
 test_file: tests/integration/server/test_records.py
 visibility: internal
