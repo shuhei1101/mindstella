@@ -124,7 +124,7 @@ describe("loadLibrary (mdmark)", () => {
     expect(loadedMarked).toBe(marked);
     expect(append).not.toHaveBeenCalled();
     expect(String(importModule.mock.calls[0]?.[0])).toMatch(/^blob:/);
-    expect(setPartModuleLoader).toHaveBeenCalledWith({ name: "map", loader: expect.any(Function) });
+    expect(setPartModuleLoader).toHaveBeenCalledWith({ name: "map", loader: expect.any(Function) as unknown });
     document.body.replaceChildren();
   });
 });
