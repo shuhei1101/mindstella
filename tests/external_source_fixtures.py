@@ -14,12 +14,12 @@ import urllib.request
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import IO, Any
+from typing import IO
 
 import pytest
 import yaml
 from project_index_fixtures import PI_STOP_TIMEOUT_SEC, project_index_command, wait_project_index
-from workspace_fixtures import McpClient, McpServer, free_port, LISTEN_HOST
+from workspace_fixtures import LISTEN_HOST, McpClient, McpServer, free_port
 
 # 外部の配信元の ID
 EXT_SOURCE = "ext"
@@ -182,12 +182,12 @@ class ExternalWorld:
         assert result.data is not None
         return str(result.data["url"])
 
-    def doc_row(self, ref: str = DEVELOP) -> dict[str, Any]:
+    def doc_row(self, ref: str = DEVELOP) -> dict[str, object]:
         """project-index の文書の一覧から、外部の文書の行（id・version など）を返却する。"""
         query = urllib.parse.urlencode({"ref": ref})
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(f"http://{LISTEN_HOST}:{self.pi_port}/sources/{EXT_SOURCE}/docs?{query}", timeout=PI_STOP_TIMEOUT_SEC) as response:
-            documents: list[dict[str, Any]] = json.loads(response.read())["documents"]
+            documents: list[dict[str, object]] = json.loads(response.read())["documents"]
         return next(row for row in documents if (row.get("bodyPath") or row.get("path")) == EXT_DOC_PATH)
 
     def direct_commit(self, cwd: Path, body: str) -> None:

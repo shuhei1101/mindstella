@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from record_write_helpers import write_tool
 import json
 from pathlib import Path
-from typing import Any
 
 from playwright.sync_api import Download, Locator, Page
+from record_write_helpers import write_tool
 from workspace_fixtures import CallTool, MakeWorkspace
 
 __all__ = [
@@ -51,7 +50,7 @@ CLIPBOARD_PERMISSIONS = ["clipboard-read", "clipboard-write"]
 MDMARK_URL_PATTERN = "https://cdn.jsdelivr.net/gh/shuhei1101/mdmark@*/dist/index.*"
 
 # 埋め込んだ HTML の範囲に配置するチャート（JSON の定義）
-CHART_DEFINITION: dict[str, Any] = {
+CHART_DEFINITION: dict[str, object] = {
     "type": "bar",
     "title": "件数",
     "scope": "10 月",
@@ -62,7 +61,7 @@ CHART_DEFINITION: dict[str, Any] = {
 }
 
 # 埋め込んだ HTML の範囲に配置する、キー rps のスライダーを持つ操作できる部品（JSON の定義）
-PARAM_DEFINITION: dict[str, Any] = {
+PARAM_DEFINITION: dict[str, object] = {
     "title": "リクエスト数の見積もり",
     "knob": {"key": "rps", "label": "リクエスト数", "min": 0, "max": 10, "step": 1, "value": 5},
     "chart": {

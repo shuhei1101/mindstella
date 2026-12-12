@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -33,7 +33,7 @@ STATES = (
 DRAWER_WIDTH_PX = 420
 
 # 幅 900px 以下で開くときの画面の大きさ
-NARROW_SIZE = {"width": 390, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 
 @pytest.mark.parametrize("state", STATES)

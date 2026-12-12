@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import shutil
 from pathlib import Path
-from typing import Any
 
 import yaml
 from store import (
@@ -66,7 +65,7 @@ def _replace(path: Path, text: str) -> None:
         raise
 
 
-def _read_settings(path: Path) -> dict[str, Any]:
+def _read_settings(path: Path) -> dict[str, object]:
     """`config.yaml` を読み込む（読み込めなければ空）。"""
     if not path.is_file():
         return {}

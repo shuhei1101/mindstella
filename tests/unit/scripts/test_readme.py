@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 
 import pytest
-
 import readme
 import workspace_id
 from errors import WriteFailedError

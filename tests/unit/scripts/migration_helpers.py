@@ -6,7 +6,6 @@ import importlib.util
 import subprocess
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 from migrator import MigrationStep
 from versions import Version
@@ -18,8 +17,8 @@ STEP_VERSION = Version(0, 3, 0)
 STEPS_FILE = "steps.yaml"
 
 
-def make_step(op: Any, args: dict[str, Any], *, folder: Path | None = None) -> MigrationStep:
-    """操作名と引数から、v0.3.0 の 1 番目の手順を作る（op は Literal の操作名を str で受けるため Any）。"""
+def make_step(op: object, args: dict[str, object], *, folder: Path | None = None) -> MigrationStep:
+    """操作名と引数から、v0.3.0 の 1 番目の手順を作る（op は Literal の操作名を str で受けるため object）。"""
     return MigrationStep(
         version=STEP_VERSION,
         index=1,

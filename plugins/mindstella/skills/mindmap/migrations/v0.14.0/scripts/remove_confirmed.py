@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
-from typing import Any
 
 import yaml
 
@@ -29,7 +28,7 @@ def migrate(root: Path) -> list[str]:
     # 両方を読み込み終えてから書き込む（片方が読み込めなければ、どちらも書き換えない）
     history = _load(history_path) if history_path.is_file() else None
     config = _load(config_path) if config_path.is_file() else None
-    writes: list[tuple[str, Path, Any]] = []
+    writes: list[tuple[str, Path, object]] = []
     new_history = _without_confirmed(history)
     # 確認済みを持つ行があった: 履歴を書き換える
     if new_history is not None:
@@ -43,12 +42,12 @@ def migrate(root: Path) -> list[str]:
     return [name for name, _, _ in writes]
 
 
-def _without_confirmed(history: Any) -> dict[str, Any] | None:
+def _without_confirmed(history: object) -> dict[str, object] | None:
     """行から `confirmed` を削除した履歴を返却する。削除する行が無ければ None を返却する。"""
     # 履歴が無い・行の辞書を持たない: 変えない
     if not isinstance(history, dict) or not isinstance(history.get("items"), dict):
         return None
-    items: dict[str, Any] = {}
+    items: dict[str, object] = {}
     changed = False
     for item_id, row in history["items"].items():
         # 確認済みを持たない行はそのまま残す
@@ -65,7 +64,7 @@ def _without_confirmed(history: Any) -> dict[str, Any] | None:
     return {**history, "items": items}
 
 
-def _load(path: Path) -> Any:
+def _load(path: Path) -> object:
     """YAML を読み込む。読み込めなければ RuntimeError を送信する。"""
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))

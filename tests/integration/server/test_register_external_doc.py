@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
@@ -18,14 +17,15 @@ from external_source_fixtures import (
     MakeExternalWorld,
     external_item,
 )
+from json_values import as_dict, as_str
 from workspace_fixtures import RECORD_DIR, workspace_id_of
 
 from .fixture_types import MakeItem, MakeWorkspace
 
 
-def _docs(root: Path) -> list[dict[str, Any]]:
+def _docs(root: Path) -> list[dict[str, object]]:
     """ワークスペースの docs.yaml の行の並びを読み込む。"""
-    items: list[dict[str, Any]] = yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))["items"]
+    items: list[dict[str, object]] = yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))["items"]
     return items
 
 
@@ -82,8 +82,8 @@ def test_normal_when_direct_commit_unavailable(make_external_world: MakeExternal
     assert result.is_error is False, result.text
     assert result.data is not None
     assert (result.data["id"], result.data["registered"], result.data["committable"]) == ("A-1", True, False)
-    assert FEATURE in result.data["uncommittable"]
-    assert [item["external"]["ref"] for item in _docs(w1)] == [FEATURE]
+    assert FEATURE in as_str(result.data["uncommittable"])
+    assert [as_dict(item["external"])["ref"] for item in _docs(w1)] == [FEATURE]
     assert world.source.head(FEATURE) == head_before
 
 

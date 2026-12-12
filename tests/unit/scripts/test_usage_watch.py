@@ -10,14 +10,11 @@ import threading
 import time
 import urllib.error
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any
 
 import pytest
-
 import state
 import usage_watch
-from home_settings import HomeSettings
+from context_fixtures import FakeContext
 from state import SessionState
 from usage_watch import BalancerUnavailableError
 
@@ -43,17 +40,16 @@ class FakeResponse(io.BytesIO):
 
 def _session(workspace: str, **changes: object) -> SessionState:
     """running の MindStella のセッションの状態を作る。"""
-    values: dict[str, Any] = {
-        "session": f"S-{workspace}",
-        "status": "running",
-        "started_at": "2026-11-19T00:00:00+00:00",
-        "balancer_account": "A",
-    }
-    values.update(changes)
-    return SessionState(**values)
+    session = SessionState(
+        session=f"S-{workspace}",
+        status="running",
+        started_at="2026-11-19T00:00:00+00:00",
+        balancer_account="A",
+    )
+    return session.replace(**changes)
 
 
-def _accounts(a_reason: str | None, b_reason: str | None) -> list[dict[str, Any]]:
+def _accounts(a_reason: str | None, b_reason: str | None) -> list[dict[str, object]]:
     """アカウント A・B の行を作る。"""
     return [
         {"account": "A", "unavailableReason": a_reason},
@@ -104,7 +100,7 @@ def _raise_http_error(url: str, timeout: float) -> FakeResponse:
         pytest.param(lambda _url, timeout: FakeResponse(b'{"accounts": 1}'), id="not-list"),
     ],
 )
-def test_fetch_accounts_when_unavailable(urlopen: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fetch_accounts_when_unavailable(urlopen: object, monkeypatch: pytest.MonkeyPatch) -> None:
     """つながらない・読み込めないときは BalancerUnavailableError（異常系）。"""
     # 準備
     monkeypatch.setattr(usage_watch.urllib.request, "urlopen", urlopen)
@@ -164,7 +160,7 @@ def test_fetch_accounts_when_unavailable(urlopen: Any, monkeypatch: pytest.Monke
 )
 def test_choose_restarts(
     session: SessionState,
-    accounts: list[dict[str, Any]],
+    accounts: list[dict[str, object]],
     release_on_limit: bool,
     expected: list[str],
 ) -> None:
@@ -178,18 +174,18 @@ def test_choose_restarts(
 
 
 @pytest.fixture
-def ctx(tmp_path: Path) -> SimpleNamespace:
+def ctx(tmp_path: Path) -> FakeContext:
     """状態のフォルダとホームの設定を持つ、起点が引き渡す値。"""
-    return SimpleNamespace(state_root=tmp_path / "state", home=HomeSettings(None, True))
+    return FakeContext(state_root=tmp_path / "state")
 
 
-def _write(ctx: SimpleNamespace, workspace: str, session: SessionState) -> None:
+def _write(ctx: FakeContext, workspace: str, session: SessionState) -> None:
     """ID の一覧へ追加して session.json を書き込む。"""
     state.add_id(ctx.state_root, workspace)
     state.update_session(ctx.state_root, workspace, lambda _current: session)
 
 
-def test_watch_usage_once(ctx: SimpleNamespace, caplog: pytest.LogCaptureFixture) -> None:
+def test_watch_usage_once(ctx: FakeContext, caplog: pytest.LogCaptureFixture) -> None:
     """見回る対象だけを照らし、選んだものを再起動する（正常系）。"""
     # 準備
     caplog.set_level(logging.INFO, logger="mindstella.usage_watch")
@@ -201,7 +197,7 @@ def test_watch_usage_once(ctx: SimpleNamespace, caplog: pytest.LogCaptureFixture
     fetched: list[str] = []
     restarted: list[str] = []
 
-    def _fetch(base_url: str) -> list[dict[str, Any]]:
+    def _fetch(base_url: str) -> list[dict[str, object]]:
         """問い合わせ先を記録して A をしきい値以上で返却する。"""
         fetched.append(base_url)
         return _accounts("five_hour_over_threshold", None)
@@ -224,7 +220,7 @@ def test_watch_usage_once(ctx: SimpleNamespace, caplog: pytest.LogCaptureFixture
     ) == ("w1", "A", "five_hour_over_threshold")
 
 
-def test_watch_usage_once_when_no_target(ctx: SimpleNamespace) -> None:
+def test_watch_usage_once_when_no_target(ctx: FakeContext) -> None:
     """見回る対象が無ければ問い合わせない（正常系）。"""
     # 準備
     _write(ctx, "w1", _session("w1", status="crashed"))
@@ -240,13 +236,13 @@ def test_watch_usage_once_when_no_target(ctx: SimpleNamespace) -> None:
     assert fetched == []
 
 
-def test_watch_usage_once_when_unavailable(ctx: SimpleNamespace) -> None:
+def test_watch_usage_once_when_unavailable(ctx: FakeContext) -> None:
     """問い合わせに失敗したら再起動しない（異常系）。"""
     # 準備
     _write(ctx, "w1", _session("w1"))
     restarted: list[str] = []
 
-    def _fetch(_base_url: str) -> list[dict[str, Any]]:
+    def _fetch(_base_url: str) -> list[dict[str, object]]:
         """つながらない。"""
         raise BalancerUnavailableError("refused")
 
@@ -259,7 +255,7 @@ def test_watch_usage_once_when_unavailable(ctx: SimpleNamespace) -> None:
     assert restarted == []
 
 
-def test_start_usage_watch(ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_start_usage_watch(ctx: FakeContext, monkeypatch: pytest.MonkeyPatch) -> None:
     """間隔ごとに見回り、stop で終わる（正常系）。"""
     # 準備
     monkeypatch.setenv("MINDSTELLA_USAGE_WATCH_INTERVAL", "0.01")
@@ -279,7 +275,7 @@ def test_start_usage_watch(ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 
 
 def test_start_usage_watch_without_balancer(
-    ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    ctx: FakeContext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """claude-balancer が無ければスレッドを始めない（正常系）。"""
     # 準備
@@ -291,7 +287,7 @@ def test_start_usage_watch_without_balancer(
 
 
 def test_start_usage_watch_when_unavailable(
-    ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ctx: FakeContext, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     """問い合わせの失敗は失敗し始めた回だけ記録する（正常系）。"""
     # 準備
@@ -300,7 +296,7 @@ def test_start_usage_watch_when_unavailable(
     results = [None, None, 0, None]
     done = threading.Event()
 
-    def _once(_ctx: Any) -> int | None:
+    def _once(_ctx: object) -> int | None:
         """決めた順に返却し、使い切ったら done を起動して 0 を返却する。"""
         if results:
             return results.pop(0)

@@ -6,14 +6,19 @@ import json
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from json_values import as_int
 from launch_fixtures import PLUGIN_DIR, ServeFakeStatus, copy_plugin
 from session_fixtures import FakeSystemctl
 from workspace_fixtures import PORT_ENV, free_port, is_listening, plugin_version, read_server_status
 
 from .fixture_types import MakeVenv
+
+# システムの python3 で起動の確認を呼ぶ関数（フックの入力・引数・ポートを受け、終了したプロセスを返却する）
+type RunEnsure = Callable[..., subprocess.CompletedProcess[str]]
 
 # 常駐サーバーの起動の確認のスクリプト
 ENSURE_SCRIPT = PLUGIN_DIR / "skills" / "mindmap" / "scripts" / "ensure_server.py"
@@ -50,7 +55,7 @@ def home(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def run_ensure(home: Path, resident_port: int, fake_systemctl: FakeSystemctl) -> object:
+def run_ensure(home: Path, resident_port: int, fake_systemctl: FakeSystemctl) -> RunEnsure:
     """システムの python3 で起動の確認を呼ぶ関数を返却する。`PATH` は systemctl の Mock のフォルダだけにする。"""
     system_python = shutil.which("python3", path="/usr/bin:/bin")
     assert system_python is not None
@@ -100,7 +105,7 @@ def _hook_input(cwd: Path) -> str:
 def _server_pids(port: int) -> list[int]:
     """そのポートで待ち受けている mindstella の常駐サーバーの PID を返却する（無ければ空）。"""
     status = read_server_status(port)
-    return [] if status is None else [int(status["pid"])]
+    return [] if status is None else [int(as_int(status["pid"]))]
 
 
 def _changes(fake_systemctl: FakeSystemctl) -> list[list[str]]:
@@ -163,7 +168,7 @@ def test_normal(
     home: Path,
     ready_venv: Path,
     resident_port: int,
-    run_ensure: object,
+    run_ensure: RunEnsure,
     fake_systemctl: FakeSystemctl,
 ) -> None:
     """常駐サーバーが落ちていればユニットを書き込んで起動し、待ち受けを確認して、つなぎ修正する案内を出す（正常系）。"""
@@ -189,7 +194,7 @@ def test_normal(
 
 
 def test_normal_when_running(
-    tmp_path: Path, ready_venv: Path, resident_port: int, run_ensure: object
+    tmp_path: Path, ready_venv: Path, resident_port: int, run_ensure: RunEnsure
 ) -> None:
     """同じバージョンの常駐サーバーが待ち受けていれば、起動せずに何も出さない（正常系）。"""
     # 準備
@@ -207,7 +212,7 @@ def test_normal_when_outdated(
     tmp_path: Path,
     ready_venv: Path,
     resident_port: int,
-    run_ensure: object,
+    run_ensure: RunEnsure,
     serve_fake_status: ServeFakeStatus,
     fake_systemctl: FakeSystemctl,
 ) -> None:
@@ -238,7 +243,7 @@ def test_normal_when_outdated(
 
 
 def test_normal_when_called_by_launcher(
-    ready_venv: Path, resident_port: int, run_ensure: object
+    ready_venv: Path, resident_port: int, run_ensure: RunEnsure
 ) -> None:
     """`--hook` を付けずに呼ぶと、標準入力を読み込まず、起動したことを標準エラーに出す（正常系）。"""
     # 実行
@@ -253,7 +258,7 @@ def test_normal_when_restarted(
     home: Path,
     ready_venv: Path,
     resident_port: int,
-    run_ensure: object,
+    run_ensure: RunEnsure,
     fake_systemctl: FakeSystemctl,
 ) -> None:
     """--restart では、このスクリプトのプラグインのフォルダでユニットを書き直して再起動する（正常系）。"""
@@ -281,7 +286,7 @@ def test_error_when_port_in_use(
     tmp_path: Path,
     ready_venv: Path,
     resident_port: int,
-    run_ensure: object,
+    run_ensure: RunEnsure,
     serve_fake_status: ServeFakeStatus,
     fake_systemctl: FakeSystemctl,
 ) -> None:
@@ -305,7 +310,7 @@ def test_error_when_port_in_use(
 
 
 def test_error_when_dependency_missing(
-    tmp_path: Path, make_venv: MakeVenv, resident_port: int, run_ensure: object
+    tmp_path: Path, make_venv: MakeVenv, resident_port: int, run_ensure: RunEnsure
 ) -> None:
     """仮想環境に依存がそろっていなければ、起動せずにそろえるコマンドを示す（異常系）。"""
     # 準備
@@ -324,7 +329,7 @@ def test_error_when_dependency_missing(
 
 
 def test_error_when_systemd_unavailable(
-    tmp_path: Path, home: Path, ready_venv: Path, resident_port: int, run_ensure: object
+    tmp_path: Path, home: Path, ready_venv: Path, resident_port: int, run_ensure: RunEnsure
 ) -> None:
     """systemd --user が使用できなければ、ユニットを書き込まずに起動せず、要ることを示す（異常系）。"""
     # 準備
@@ -347,7 +352,7 @@ def test_normal_when_checked(
     home: Path,
     ready_venv: Path,
     resident_port: int,
-    run_ensure: object,
+    run_ensure: RunEnsure,
     serve_fake_status: ServeFakeStatus,
     fake_systemctl: FakeSystemctl,
 ) -> None:
@@ -375,7 +380,7 @@ def test_normal_when_checked(
 
 
 def test_error_when_checked_not_running(
-    ready_venv: Path, resident_port: int, run_ensure: object, fake_systemctl: FakeSystemctl
+    ready_venv: Path, resident_port: int, run_ensure: RunEnsure, fake_systemctl: FakeSystemctl
 ) -> None:
     """--check は、待ち受けているプロセスが無ければ起動せずに終了コード 1 で終わる（異常系）。"""
     # 実行
@@ -391,7 +396,7 @@ def test_error_when_checked_not_running(
 def test_error_when_checked_port_in_use(
     ready_venv: Path,
     resident_port: int,
-    run_ensure: object,
+    run_ensure: RunEnsure,
     serve_fake_status: ServeFakeStatus,
     fake_systemctl: FakeSystemctl,
 ) -> None:
@@ -411,7 +416,7 @@ def test_error_when_checked_port_in_use(
 def test_error_when_checked_outdated(
     ready_venv: Path,
     resident_port: int,
-    run_ensure: object,
+    run_ensure: RunEnsure,
     serve_fake_status: ServeFakeStatus,
     fake_systemctl: FakeSystemctl,
 ) -> None:
@@ -435,7 +440,7 @@ def test_error_when_checked_commit_not_contained(
     tmp_path: Path,
     ready_venv: Path,
     resident_port: int,
-    run_ensure: object,
+    run_ensure: RunEnsure,
     serve_fake_status: ServeFakeStatus,
     fake_systemctl: FakeSystemctl,
 ) -> None:
@@ -464,7 +469,7 @@ def test_error_when_checked_commit_unresolved(
     tmp_path: Path,
     ready_venv: Path,
     resident_port: int,
-    run_ensure: object,
+    run_ensure: RunEnsure,
     serve_fake_status: ServeFakeStatus,
     fake_systemctl: FakeSystemctl,
 ) -> None:

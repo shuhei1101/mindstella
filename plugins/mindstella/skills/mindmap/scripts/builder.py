@@ -19,24 +19,23 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
+from urllib.parse import quote, unquote
 
 import store
 from checker import IMAGE_PATH, embedded_paths, include_marker_paths
 from errors import ArgumentError, DownloadFailedError, EmbeddedFileMissingError, WriteFailedError
+from favorites import load_favorites
 from files_serve import FILES_DIR, resolve_file
 from graph import list_ready
 from history import load_changes, load_item_history, merge_item_history
-from read_point import load_turn_point
 from html_body import mark_lines
 from kinds import KINDS, RECORD_DIR, SETTINGS_FILE, workspace_path
 from mdmark_ref import MDMARK_REPO, resolve_ref
-from favorites import load_favorites
 from presets import preset_counts
+from read_point import load_turn_point
+from record_types import Settings
 from store import NowFn, Workspace, now_utc
 from text_serve import read_text, resolve_text
-from urllib.parse import quote, unquote
-from record_types import Settings
 
 # 本文の画像の記法がワークスペースの files/ を指すときの頭
 _EMBEDDED_FILE_PREFIX = "../files/"
@@ -255,7 +254,7 @@ def collect_preview_data(
     settings_problem: list[str] | None = None,
 ) -> dict[str, object]:
     """設定・7 種類・本文・まとまり・画面に出す値・プリセットの件数・読み込んだ日時・設定の問題・mdmark の ref を 1 つの辞書にまとめる（送信は含めない）。"""
-    data: dict[str, Any] = {"settings": workspace.settings}
+    data: dict[str, object] = {"settings": workspace.settings}
     rows = load_item_history(workspace.root)
     # 種類ごとの items を、ファイル名から `.yaml` を落としたキーで、history.yaml の行を合わせて入れる
     for kind, spec in KINDS.items():
@@ -297,7 +296,7 @@ def collect_preview_data(
     return data
 
 
-def add_file_paths(data: dict[str, Any], root: Path) -> None:
+def add_file_paths(data: dict[str, object], root: Path) -> None:
     """記録の種類ごとの項目に、項目を記録したファイルの絶対パス `file_path` を入れる（root は resolve しない）。"""
     for spec in KINDS.values():
         for item in data.get(spec.file.removesuffix(".yaml"), []):

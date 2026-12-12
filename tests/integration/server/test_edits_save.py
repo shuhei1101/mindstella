@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import yaml
+from json_values import as_dict, as_dicts, as_list, as_str
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import (
     CallTool,
@@ -19,7 +20,6 @@ from .fixture_types import (
 )
 from .history_helpers import read_changes, read_history, read_items, update_item
 from .http_helpers import post_json
-from workspace_fixtures import RECORD_DIR
 
 # 保存のパス
 SAVE_PATH = "/api/edits/save"
@@ -44,12 +44,12 @@ os.replace = _failing_replace
 """
 
 
-def _read_edits(root: Path) -> dict[str, Any]:
+def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
 
 
-def _find(items: list[dict[str, Any]], item_id: str) -> dict[str, Any]:
+def _find(items: list[dict[str, object]], item_id: str) -> dict[str, object]:
     """項目の並びから、ID の項目を返却する。"""
     return next(item for item in items if item["id"] == item_id)
 
@@ -87,13 +87,13 @@ def test_normal(
     decision = _find(read_items(root, "decisions.yaml"), "D-1")
     assert decision["answer"] == "案 C にする"
     assert decision["tags"] == [{"name": "画面"}, {"name": "記録の形", "main": True}]
-    assert [option["key"] for option in decision["options"] if option.get("adopted")] == ["C"]
+    assert [option["key"] for option in as_dicts(decision["options"]) if option.get("adopted")] == ["C"]
     row = read_history(root)["D-1"]
     assert row["updated_by"] == "user"
-    assert [entry["by"] for entry in row["history"]] == ["user"]
+    assert [entry["by"] for entry in as_dicts(row["history"])] == ["user"]
     changes = read_changes(root)
-    first = changes["sets"][0]
-    assert (first["id"], first["summary"], first["changed"]) == ("V-1", "画面からの編集", ["D-1"])
+    first = as_list(changes["sets"])[0]
+    assert (as_dict(first)["id"], as_dict(first)["summary"], as_dict(first)["changed"]) == ("V-1", "画面からの編集", ["D-1"])
     assert changes["pending"] == {"added": [], "changed": []}
     assert _read_edits(root)["items"] == []
 
@@ -103,7 +103,7 @@ def test_normal_when_add_remove_settings(
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     serve_preview: Callable[[Path], str],
 ) -> None:
     """追加する項目に ID を振り、削除する項目を削除し、設定を書き換える（正常系）。"""
@@ -146,7 +146,7 @@ def test_normal_when_add_remove_settings(
     assert added["related"] == [{"to": "T-1", "type": "depends_on"}]
     assert read_history(root)["T-2"]["updated_by"] == "user"
     assert read_items(root, "notes.yaml") == []
-    assert [entry["id"] for entry in read_changes(root)["sets"][0]["removed"]] == ["N-1"]
+    assert [entry["id"] for entry in as_dicts(as_dicts(read_changes(root)["sets"])[0]["removed"])] == ["N-1"]
     config = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
     assert config["summary"] == "画面の編集"
 
@@ -177,7 +177,7 @@ def test_normal_when_ai_pending(
         ("V-1", "まとめる前の AI の書き換え", ["T-1"]),
     ]
     assert changes["pending"] == {"added": [], "changed": []}
-    assert read_history(root)["T-1"]["history"][-1]["by"] == "ai"
+    assert as_dicts(read_history(root)["T-1"]["history"])[-1]["by"] == "ai"
 
 
 def test_error_when_no_edits(
@@ -197,7 +197,7 @@ def test_error_when_no_edits(
     # 検証
     assert result.status == 400
     assert read_changes(root) == changes_before
-    assert changes_before["pending"]["changed"] == ["T-1"]
+    assert as_dict(changes_before["pending"])["changed"] == ["T-1"]
 
 
 def test_error_when_origin_mismatch(
@@ -246,9 +246,9 @@ def test_error_when_item_changed(
     # 検証
     assert result.status == 409
     blocked = result.json()["blocked"]
-    assert [(entry["id"], entry["reason"]) for entry in blocked] == [("E-1", "changed")]
+    assert [(entry["id"], entry["reason"]) for entry in as_dicts(blocked)] == [("E-1", "changed")]
     assert snapshot_tree(root) == before
-    assert [edit["id"] for edit in _read_edits(root)["items"]] == ["E-1", "E-2"]
+    assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1", "E-2"]
     assert _find(read_items(root, "decisions.yaml"), "D-1")["title"] == "AI が書き換えた題"
 
 
@@ -275,7 +275,7 @@ def test_error_when_item_referenced(
     # 検証
     assert result.status == 409
     blocked = result.json()["blocked"]
-    assert [(entry["id"], entry["reason"], entry["refs"]) for entry in blocked] == [
+    assert [(entry["id"], entry["reason"], entry["refs"]) for entry in as_dicts(blocked)] == [
         ("E-1", "referenced", ["D-2"])
     ]
     assert snapshot_tree(root) == before
@@ -303,10 +303,10 @@ def test_error_when_invalid_value(
     result = post_json(url, SAVE_PATH, {})
     # 検証
     assert result.status == 409
-    blocked = {entry["id"]: entry for entry in result.json()["blocked"]}
+    blocked = {entry["id"]: entry for entry in as_dicts(result.json()["blocked"])}
     assert set(blocked) == {"E-2"}
-    assert blocked["E-2"]["reason"] == "invalid"
-    assert "D-99" in blocked["E-2"]["detail"]
+    assert as_dict(blocked["E-2"])["reason"] == "invalid"
+    assert "D-99" in as_str(as_dict(blocked["E-2"])["detail"])
     assert snapshot_tree(root) == before
 
 
@@ -335,8 +335,8 @@ def test_error_when_write_fails(
     # 検証
     assert result.status == 500
     detail = result.json()["detail"]
-    assert str(root / RECORD_DIR / "edits.yaml") in detail
-    assert "Traceback" not in detail
+    assert str(root / RECORD_DIR / "edits.yaml") in as_str(detail)
+    assert "Traceback" not in as_str(detail)
     assert snapshot_tree(root) == before
 
 
@@ -413,10 +413,10 @@ def test_error_when_local_rule_changed(
     # 検証
     assert result.status == 409
     blocked = result.json()["blocked"]
-    assert [(entry["id"], entry["reason"]) for entry in blocked] == [("E-1", "changed")]
+    assert [(entry["id"], entry["reason"]) for entry in as_dicts(blocked)] == [("E-1", "changed")]
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == (
         "| 対象 | 決まり | 出典 |\n| --- | --- | --- |\n| 検討事項 | 案は 3 つまで | D-1 |\n| 図 | 図は左から右へ描く | S-1 |\n"
     )
     assert _find(read_items(root, "decisions.yaml"), "D-1")["answer"] == ""
     assert not (root / RECORD_DIR / "changes.yaml").exists()
-    assert [edit["id"] for edit in _read_edits(root)["items"]] == ["E-1", "E-2"]
+    assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1", "E-2"]

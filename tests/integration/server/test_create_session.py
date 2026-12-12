@@ -7,6 +7,7 @@ import os
 import time
 from pathlib import Path
 
+from json_values import as_dict, as_list, as_str
 from session_fixtures import SessionWorld, wait_until
 
 # 進め方の文書
@@ -96,17 +97,17 @@ def test_normal(session_world: SessionWorld) -> None:
     status, body = world.create_session(workspace_id)
     # 検証
     assert status == 201, body
-    assert body["session"].startswith("S-")
+    assert as_str(body["session"]).startswith("S-")
     assert body["pane"] == f"{workspace_id}:0.0"
     assert world.balancer_calls()[0][:4] == ["exec", "--client", "mindstella", "--"]
     record = world.claude_records()[0]
     for option in ("--mcp-config", "--plugin-dir"):
-        assert option in record["args"]
+        assert option in as_list(record["args"])
     # 起動の指示は SessionStart の注入で引き渡す
-    assert "--append-system-prompt" not in record["args"]
-    assert record["env"]["MINDSTELLA_SESSION"] == body["session"]
-    assert record["env"]["MINDSTELLA_WORKSPACE"] == workspace_id
-    assert record["env"]["MINDSTELLA_FLOW"] == "aituber#flow-script"
+    assert "--append-system-prompt" not in as_list(record["args"])
+    assert as_dict(record["env"])["MINDSTELLA_SESSION"] == body["session"]
+    assert as_dict(record["env"])["MINDSTELLA_WORKSPACE"] == workspace_id
+    assert as_dict(record["env"])["MINDSTELLA_FLOW"] == "aituber#flow-script"
     session = world.read_session(workspace_id)
     assert session is not None
     assert session["status"] == "running"
@@ -115,7 +116,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert session["pid"] == record["pid"]
     # 起動したアカウントは、Mock の Claude Code が使用する設定のフォルダ（CLAUDE_CONFIG_DIR か ~/.claude）の絶対パス
     expected_account = os.path.abspath(
-        os.path.expanduser(record["env"].get("CLAUDE_CONFIG_DIR", "~/.claude"))
+        os.path.expanduser(as_dict(record["env"]).get("CLAUDE_CONFIG_DIR", "~/.claude"))
     )
     assert body["account"] == session["claude_config_dir"] == expected_account
     wait_until(lambda: FIRST_INPUT in world.inputs())
@@ -135,7 +136,7 @@ def test_normal_when_no_balancer(session_world: SessionWorld) -> None:
     status, body = world.create_session(workspace_id, claude_config_dir=config_dir)
     # 検証
     assert status == 201, body
-    assert world.claude_records()[0]["env"]["CLAUDE_CONFIG_DIR"] == config_dir
+    assert as_dict(world.claude_records()[0]["env"])["CLAUDE_CONFIG_DIR"] == config_dir
     assert body["account"] == config_dir
     _assert_trusted(Path(config_dir), world.folder(), before)
 
@@ -203,7 +204,7 @@ def test_error_when_no_account(session_world: SessionWorld) -> None:
     status, body = world.create_session(workspace_id)
     # 検証
     assert (status, body["stage"]) == (503, "account"), body
-    assert "借りられるアカウントがありません" in body["detail"]
+    assert "借りられるアカウントがありません" in as_str(body["detail"])
     assert time.monotonic() - started < 20
     assert _no_session_left(world, workspace_id)
 
@@ -220,7 +221,7 @@ def test_error_when_specified_account_unavailable(session_world: SessionWorld) -
     status, body = world.create_session(workspace_id, claude_config_dir=config_dir)
     # 検証
     assert (status, body["stage"]) == (503, "account"), body
-    assert "借りられるアカウントがありません" in body["detail"]
+    assert "借りられるアカウントがありません" in as_str(body["detail"])
     assert len(world.balancer_calls()) == 1
     assert world.balancer_calls()[0][3:5] == ["--account", config_dir]
     assert _no_session_left(world, workspace_id)
@@ -237,7 +238,7 @@ def test_error_when_launch_exits(session_world: SessionWorld) -> None:
     status, body = world.create_session(workspace_id)
     # 検証
     assert (status, body["stage"]) == (502, "launch"), body
-    assert "終了コード 1" in body["detail"]
+    assert "終了コード 1" in as_str(body["detail"])
     assert _no_session_left(world, workspace_id)
 
 
@@ -289,8 +290,8 @@ def test_error_when_claude_json_missing(session_world: SessionWorld) -> None:
     status, body = world.create_session(workspace_id, claude_config_dir=str(config_dir))
     # 検証
     assert (status, body["stage"]) == (502, "trust"), body
-    assert str(config_dir / ".claude.json") in body["detail"]
-    assert f"CLAUDE_CONFIG_DIR={config_dir} claude" in body["detail"]
+    assert str(config_dir / ".claude.json") in as_str(body["detail"])
+    assert f"CLAUDE_CONFIG_DIR={config_dir} claude" in as_str(body["detail"])
     assert world.claude_records() == []
     assert world.sessions() == []
     assert world.read_session(workspace_id) is None

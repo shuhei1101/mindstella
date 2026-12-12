@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-import pytest
-import yaml
-
 import errors
+import pytest
 import settings_update
 import store
+import yaml
 from errors import ArgumentError, SchemaMismatchError, WriteFailedError
 from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
 from workspace_fixtures import RECORD_DIR
@@ -34,7 +31,7 @@ def test_validate_settings_input() -> None:
         pytest.param({"mdmark": None}, id="mdmark_null"),
     ],
 )
-def test_validate_settings_input_when_bad_key(settings: dict[str, Any]) -> None:
+def test_validate_settings_input_when_bad_key(settings: dict[str, object]) -> None:
     """書き換えられないキー・必須のキーの null を弾く（異常系）。"""
     # 実行・検証
     with pytest.raises(SchemaMismatchError):
@@ -49,7 +46,7 @@ def test_validate_settings_input_when_bad_key(settings: dict[str, Any]) -> None:
         pytest.param({"phases": [], "categories": []}, "phases.*categories|categories.*phases", id="phases_categories"),
     ],
 )
-def test_validate_settings_input_when_removed_key(settings: dict[str, Any], message: str) -> None:
+def test_validate_settings_input_when_removed_key(settings: dict[str, object], message: str) -> None:
     """削除したキーは引数の誤り（異常系）。"""
     # 実行・検証
     with pytest.raises(ArgumentError, match=message) as raised:
@@ -292,7 +289,7 @@ def test_update_display(make_workspace: MakeWorkspace) -> None:
     ],
 )
 def test_update_display_when_body_invalid(
-    make_workspace: MakeWorkspace, body: dict[str, Any], words: list[str]
+    make_workspace: MakeWorkspace, body: dict[str, object], words: list[str]
 ) -> None:
     """合わない本文は書き込まない（異常系）。"""
     # 準備
@@ -306,7 +303,7 @@ def test_update_display_when_body_invalid(
 
 
 def test_update_display_when_settings_broken(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object]
 ) -> None:
     """崩れた config.yaml には追記しない（異常系）。"""
     # 準備

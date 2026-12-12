@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 
 import yaml
+from json_values import as_dict, as_dicts, as_list
+from workspace_fixtures import RECORD_DIR, STATE_SESSION_PATH, McpServer, workspace_id_of
 
 from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree, StartServer
 from .history_helpers import (
@@ -19,7 +21,6 @@ from .history_helpers import (
     update_item,
     write_settings,
 )
-from workspace_fixtures import RECORD_DIR, STATE_SESSION_PATH, McpServer, workspace_id_of
 
 # 3 行の本文（2 行目だけを書き換える）
 BODY = "1 行目\n2 行目\n3 行目\n"
@@ -66,15 +67,15 @@ def test_normal(
     assert result.data["added"] == [
         {"id": "T-1", "kind": "tasks", "title": "調べる", "updated_by": "ai"}
     ]
-    assert len(result.data["changed"]) == 1
-    changed = result.data["changed"][0]
-    assert changed["id"] == "D-1"
-    assert changed["before"] == {"title": "問い A"}
+    assert len(as_list(result.data["changed"])) == 1
+    changed = as_list(result.data["changed"])[0]
+    assert as_dict(changed)["id"] == "D-1"
+    assert as_dict(changed)["before"] == {"title": "問い A"}
     # 読み込んだ後の 2 回の書き換えは AI がした
-    assert changed["updated_by"] == "ai"
-    assert changed["by"] == ["ai"]
+    assert as_dict(changed)["updated_by"] == "ai"
+    assert as_dict(changed)["by"] == ["ai"]
     # 本文は変えた 2 行目だけの差分で、1 行目・3 行目を含まない
-    assert changed["body_diff"] == [{"line": 2, "now": ["書き換えた 2 行目"], "before": ["2 行目"]}]
+    assert as_dict(changed)["body_diff"] == [{"line": 2, "now": ["書き換えた 2 行目"], "before": ["2 行目"]}]
     # 読み込んだ後、状態のフォルダの読み込んだ時点が last_seq と同じ
     assert _read_seq(mcp_server, root) == read_changes(root)["last_seq"] == result.data["until_seq"]
     # 2 回目は空
@@ -122,12 +123,12 @@ def test_normal_when_history_limit_zero(make_workspace: MakeWorkspace, call_tool
     # 検証
     assert result.is_error is False
     assert result.data is not None
-    assert [entry["id"] for entry in result.data["added"]] == ["T-1"]
-    assert len(result.data["changed"]) == 1
-    changed = result.data["changed"][0]
-    assert changed["id"] == "D-1"
-    assert changed["before"] is None
-    assert changed["body_diff"] is None
+    assert [entry["id"] for entry in as_dicts(result.data["added"])] == ["T-1"]
+    assert len(as_list(result.data["changed"])) == 1
+    changed = as_list(result.data["changed"])[0]
+    assert as_dict(changed)["id"] == "D-1"
+    assert as_dict(changed)["before"] is None
+    assert as_dict(changed)["body_diff"] is None
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
@@ -172,7 +173,7 @@ def test_error_when_write_fails(
     retry = call_tool("changes_since_read", workspace=str(root))
     assert retry.is_error is False
     assert retry.data is not None
-    assert [entry["id"] for entry in retry.data["added"]] == ["D-1"]
+    assert [entry["id"] for entry in as_dicts(retry.data["added"])] == ["D-1"]
 
 
 def test_normal_when_item_removed(
@@ -196,9 +197,9 @@ def test_normal_when_item_removed(
     assert result.data["removed"] == [{"id": "N-2", "kind": "notes", "title": "重複したメモ"}]
     # 読み込んだ後に追加して削除した N-3 は、どこにも出ない
     returned = [
-        entry["id"]
+        as_dict(entry)["id"]
         for key in ("added", "changed", "removed")
-        for entry in result.data[key]
+        for entry in as_list(result.data[key])
     ]
     assert "N-3" not in returned
     assert _read_seq(mcp_server, root) == read_changes(root)["last_seq"]
@@ -239,7 +240,7 @@ def test_normal_when_external(
     # 検証
     assert result.is_error is False
     assert result.data is not None
-    assert len(result.data["changed"]) == 1
-    changed = result.data["changed"][0]
-    assert (changed["id"], changed["before"]) == ("D-1", {"answer": "読んだ答え"})
-    assert (changed["updated_by"], changed["by"]) == ("external", ["external"])
+    assert len(as_list(result.data["changed"])) == 1
+    changed = as_list(result.data["changed"])[0]
+    assert (as_dict(changed)["id"], as_dict(changed)["before"]) == ("D-1", {"answer": "読んだ答え"})
+    assert (as_dict(changed)["updated_by"], as_dict(changed)["by"]) == ("external", ["external"])

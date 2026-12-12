@@ -6,7 +6,7 @@ import json
 import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+
 from record_types import DocItem, TermItem
 
 # フェンスを開く行の記号（3 つ以上のバッククォートかチルダ）
@@ -182,7 +182,7 @@ def plan_glossary(
     sources: GlossarySources, terms: list[TermRecord], new_ids: Callable[[int], list[str]]
 ) -> list[dict[str, object]]:
     """用語集の表と用語集を照合し、変わる用語だけの write_docs の操作を返却する。"""
-    operations: list[dict[str, Any]] = []
+    operations: list[dict[str, object]] = []
     pending_rows: list[tuple[str, GlossaryRow, tuple[str, ...]]] = []
     unbound = {_title(record.item): record for record in terms if not record.item.get("source_doc")}
     for doc_id, tables in sources.tables.items():
@@ -281,7 +281,7 @@ def _first_table(lines: list[str]) -> tuple[list[str], list[list[str]]] | None:
     return None
 
 
-def _columns(spec: dict[str, Any]) -> dict[str, str | None]:
+def _columns(spec: dict[str, object]) -> dict[str, str | None]:
     """マーカーの JSON から、名前・意味・別名・やめた言い方の列名を返却する（指定が無い列は None）。"""
 
     def column(key: str) -> str | None:
@@ -316,7 +316,7 @@ def _rows(header: list[str], body: list[list[str]], columns: dict[str, str | Non
     return rows
 
 
-def _tags(spec: dict[str, Any]) -> tuple[str, ...]:
+def _tags(spec: dict[str, object]) -> tuple[str, ...]:
     """マーカーの tags のうち空でない文字列を返却する。"""
     values = spec.get("tags")
     if not isinstance(values, list):
@@ -344,7 +344,7 @@ def _merged(first: list[str], second: list[str]) -> list[str]:
     return result
 
 
-def _tag_names(values: Any) -> list[str]:
+def _tag_names(values: object) -> list[str]:
     """用語のタグ（名前の文字列か、project-index が返却する名前のオブジェクトの並び）を名前の並びにする。"""
     names: list[str] = []
     for value in values or []:
@@ -361,13 +361,13 @@ def _update(
     *,
     doc_id: str,
     renamed_from: str | None = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """用語を表の行の値にする update の操作を返却する（変わらなければ set・unset が空）。"""
     item = record.item
     renamed = list(item.get("renamed_from") or [])
     if renamed_from is not None and renamed_from not in renamed:
         renamed.append(renamed_from)
-    wanted: dict[str, Any] = {
+    wanted: dict[str, object] = {
         "title": row.name,
         "meaning": row.meaning,
         "aliases": list(row.aliases),
@@ -376,7 +376,7 @@ def _update(
         "source_doc": doc_id,
         "renamed_from": renamed,
     }
-    changes: dict[str, Any] = {}
+    changes: dict[str, object] = {}
     unset: list[str] = []
     for key, value in wanted.items():
         # タグは project-index が名前のオブジェクトで返却するので、名前の並びで比べる
@@ -393,7 +393,7 @@ def _update(
     return {"op": "update", "id": item["id"], "expected_version": record.version, "set": changes, "unset": unset}
 
 
-def _withdraw(record: TermRecord, reason: str) -> dict[str, Any] | None:
+def _withdraw(record: TermRecord, reason: str) -> dict[str, object] | None:
     """用語を取り下げにする update の操作を返却する（取り下げ済みなら None）。"""
     if record.item.get("withdrawn") is True:
         return None
@@ -406,15 +406,15 @@ def _withdraw(record: TermRecord, reason: str) -> dict[str, Any] | None:
     }
 
 
-def _append(operations: list[dict[str, Any]], operation: dict[str, Any] | None) -> None:
+def _append(operations: list[dict[str, object]], operation: dict[str, object] | None) -> None:
     """変わるものがある操作だけを追加する。"""
     if operation is not None and (operation["set"] or operation["unset"]):
         operations.append(operation)
 
 
-def _new_term(new_id: str, row: GlossaryRow, tags: tuple[str, ...], doc_id: str) -> dict[str, Any]:
+def _new_term(new_id: str, row: GlossaryRow, tags: tuple[str, ...], doc_id: str) -> dict[str, object]:
     """表の行から追加する用語を作る（空の並びはキーを持たない）。"""
-    data: dict[str, Any] = {"id": new_id, "title": row.name, "meaning": row.meaning}
+    data: dict[str, object] = {"id": new_id, "title": row.name, "meaning": row.meaning}
     if row.aliases:
         data["aliases"] = list(row.aliases)
     if row.avoid:

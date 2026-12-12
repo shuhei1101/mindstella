@@ -147,7 +147,7 @@ functions:
         passing: keyword
         description: フックの入力の `session_id`（Claude Code の `session_id`）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`cwd`・`claude_config_dir` と、tmux の中なら `tmux`・`tmux_pane`、`claude` があれば `claude_pid`・`claude_started_at`（インターフェース定義『MCP サーバーの起動』の `session`）'
     process: |-
       1. `cwd` と、`CLAUDE_CONFIG_DIR` が空でなければそれを `expanduser` して絶対パスにしたもの、空なら `DEFAULT_CONFIG_DIR` を `claude_config_dir` に入れる

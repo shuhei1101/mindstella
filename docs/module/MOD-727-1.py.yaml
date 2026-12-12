@@ -78,7 +78,7 @@ functions:
         passing: keyword
         description: 真で登録、偽で解除
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`favorites`（書いた後の ID の並び）と `changed`'
     process: |-
       1. `load_workspace(root)` で記録を読む（`.mindstella/config.yaml` が無ければ `WorkspaceNotFoundError`）
@@ -145,12 +145,12 @@ functions:
         passing: positional
         description: ワークスペースのフォルダ
       - name: body
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文（JSON のオブジェクト）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`favorites`'
     process: |-
       1. 本文の `id`・`favorite` のほかのキーごとに `{キー}: 知らないキーです` を作る

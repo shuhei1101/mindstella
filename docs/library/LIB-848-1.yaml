@@ -67,10 +67,10 @@ catalogs:
         purpose: import を解決するフォルダを追加する。サーバーのモジュールを `import store` のように同じ名前で参照するため、`plugins/mindstella/skills/mindmap/scripts` を指定する
       - name: .basedpyright/baseline.json
         kind: ファイル
-        purpose: '`--writebaseline` で記録した既存の違反。リポジトリの直下に配置して Git で管理する'
+        purpose: '`--writebaseline` で記録した既存の違反。リポジトリの直下に配置して Git で管理する。`reportExplicitAny` の違反は記録しない（0 件にする）'
       - name: '# pyright: ignore[reportExplicitAny] {理由}'
         kind: コメント
-        purpose: 1 行の明示の `Any` を、ルール名と理由を添えて許可する
+        purpose: 1 行の明示の `Any` を、ルール名と理由を添えて許可する。外部ライブラリの型（PyYAML の Loader・Dumper、jsonschema、`subprocess.run`、`urlopen`）のために残す行だけに付け、明示の `Any` はこのコメントの行でだけ許可する
 limitations:
   - item: ベースラインの照合
     content: ファイル・ルール・列で照合するため、ファイルを改名・移動するとベースラインに入れた違反が新規として出る。改名・移動した作業 PR で `--writebaseline` でベースラインを更新する

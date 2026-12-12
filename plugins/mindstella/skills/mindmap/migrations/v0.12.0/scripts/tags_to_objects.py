@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 import yaml
 from kinds import KINDS
@@ -14,7 +14,7 @@ from tag_text import normalize_tag, tag_name
 
 def migrate(root: Path) -> list[str]:
     """種類ごとの YAML の項目のタグを移し、変えたファイルの名前を種類の順に返却する（変えなければ空）。"""
-    loaded: list[tuple[str, dict[str, Any]]] = []
+    loaded: list[tuple[str, dict[str, object], list[object]]] = []
     # 全てのファイルを先に読み込み、構造の崩れたファイルがあれば何も書き込まない
     for spec in KINDS.values():
         relative = f"{RECORD_DIR}/{spec.file}"
@@ -22,12 +22,13 @@ def migrate(root: Path) -> list[str]:
         if not path.is_file():
             continue
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        items = data.get("items") if _is_dict(data) else None
+        if not _is_dict(data) or not _is_list(items):
             raise ValueError(f"{relative} の形が崩れています")
-        loaded.append((relative, data))
+        loaded.append((relative, data, items))
     changed: list[str] = []
-    for relative, data in loaded:
-        if not _convert_items(data["items"]):
+    for relative, data, items in loaded:
+        if not _convert_items(items):
             continue
         path = root / relative
         temp = write_temp(path, dump_yaml(data))
@@ -41,23 +42,24 @@ def migrate(root: Path) -> list[str]:
     return changed
 
 
-def _convert_items(items: list[Any]) -> bool:
+def _convert_items(items: list[object]) -> bool:
     """項目の `tags` を移し、1 件でも変えたかを返却する（`updated`・`history` は変えない）。"""
     changed = False
     for item in items:
-        if not isinstance(item, dict) or not isinstance(item.get("tags"), list):
+        tags = item.get("tags") if _is_dict(item) else None
+        if not _is_dict(item) or not _is_list(tags):
             continue
-        converted = _convert_tags(item["tags"])
-        if converted != item["tags"]:
+        converted = _convert_tags(tags)
+        if converted != tags:
             item["tags"] = converted
             changed = True
     return changed
 
 
-def _convert_tags(tags: list[Any]) -> list[Any]:
+def _convert_tags(tags: list[object]) -> list[object]:
     """文字列の要素を `{name}` にし、正規化した名前が前の要素と同じ要素を除外する。"""
     seen: set[str] = set()
-    converted: list[Any] = []
+    converted: list[object] = []
     for entry in tags:
         name = tag_name(entry)
         # 名前を取れない要素はそのまま残す
@@ -70,3 +72,18 @@ def _convert_tags(tags: list[Any]) -> list[Any]:
         seen.add(normalized)
         converted.append({"name": entry} if isinstance(entry, str) else entry)
     return converted
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。読み込んだ値の値を `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    """値が配列か。読み込んだ値の要素を `object` のまま絞り込む。"""
+    return isinstance(value, list)

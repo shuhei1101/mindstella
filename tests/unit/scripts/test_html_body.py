@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import re
 
-import pytest
-
 import html_body
+import pytest
 
 # 文書の外枠と描いた文を持たない要素を並べ、段落が 9 行目にある文書
 DOCUMENT_WITH_FRAME = (

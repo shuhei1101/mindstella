@@ -19,9 +19,9 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import pytest
+from json_values import as_int
 
 # tmux の 1 コマンドを待つ上限秒数
 TMUX_TIMEOUT_SEC = 10
@@ -76,7 +76,7 @@ class ClaudePane:
     """偽のコマンドを動かす tmux のペイン。session をツールの引数に引き渡すと、常駐サーバーがそのペインへ入力する。"""
 
     # ツールの引数 `session`（PreToolUse のフックが入れる値と同じキー。偽のコマンドを Claude Code のプロセスとする）
-    session: dict[str, Any]
+    session: dict[str, object]
     # 偽のコマンドが追記する会話の記録
     transcript: Path
     # ペインの画面の中身を返却する
@@ -84,9 +84,9 @@ class ClaudePane:
 
     def end_claude(self) -> None:
         """偽のコマンドのプロセスを終わらせる（ペインではシェルが動き続ける）。"""
-        os.kill(self.session["claude_pid"], signal.SIGTERM)
+        os.kill(as_int(self.session["claude_pid"]), signal.SIGTERM)
         deadline = time.monotonic() + READY_WAIT_SEC
-        while _is_running(self.session["claude_pid"]):
+        while _is_running(as_int(self.session["claude_pid"])):
             assert time.monotonic() < deadline, "偽のコマンドが終わりません"
             time.sleep(POLL_INTERVAL_SEC)
 

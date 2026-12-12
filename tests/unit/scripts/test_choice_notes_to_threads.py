@@ -6,10 +6,10 @@ import importlib.util
 from collections.abc import Callable
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
+from json_values import as_dict, as_dicts, as_list
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "choice_notes_to_threads.py"
@@ -40,9 +40,9 @@ def choice_notes_to_threads(scripts_dir: Path) -> ModuleType:
     return module
 
 
-def _decision(decision_id: str, user_choice: dict[str, Any] | None) -> dict[str, Any]:
+def _decision(decision_id: str, user_choice: dict[str, object] | None) -> dict[str, object]:
     """案 A・B を持つ未決定の検討事項を作る。user_choice が None なら利用者の選択を持たない。"""
-    item: dict[str, Any] = {
+    item: dict[str, object] = {
         "id": decision_id,
         "title": f"{decision_id} のタイトル",
         "status": "未決定",
@@ -56,7 +56,7 @@ def _decision(decision_id: str, user_choice: dict[str, Any] | None) -> dict[str,
     return item
 
 
-def _thread(thread_id: str) -> dict[str, Any]:
+def _thread(thread_id: str) -> dict[str, object]:
     """項目を指さないオープンのスレッドを作る。"""
     return {
         "id": thread_id,
@@ -79,14 +79,14 @@ def _thread(thread_id: str) -> dict[str, Any]:
     }
 
 
-def _write(root: Path, relative: Path, data: dict[str, Any]) -> None:
+def _write(root: Path, relative: Path, data: dict[str, object]) -> None:
     """記録のファイルに YAML を書き込む。"""
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
-def _read(root: Path, relative: Path) -> Any:
+def _read(root: Path, relative: Path) -> object:
     """記録のファイルの YAML を読み込む。"""
     return yaml.safe_load((root / relative).read_text(encoding="utf-8"))
 
@@ -129,13 +129,13 @@ def test_migrate(choice_notes_to_threads: ModuleType, tmp_path: Path) -> None:
     # 実行
     changed = choice_notes_to_threads.migrate(tmp_path)
     # 検証
-    decisions = {item["id"]: item for item in _read(tmp_path, DECISIONS)["items"]}
-    assert decisions["D-1"]["user_choice"] == {"key": "B", "at": T1}
-    assert decisions["D-2"]["user_choice"] == {"key": "A", "at": T2}
-    assert decisions["D-1"]["updated"] == T1
-    threads = _read(tmp_path, THREADS)["items"]
-    assert [thread["id"] for thread in threads] == ["TH-1", "TH-2"]
-    assert threads[1] == {
+    decisions = {item["id"]: item for item in as_dicts(as_dict(_read(tmp_path, DECISIONS))["items"])}
+    assert as_dict(decisions["D-1"])["user_choice"] == {"key": "B", "at": T1}
+    assert as_dict(decisions["D-2"])["user_choice"] == {"key": "A", "at": T2}
+    assert as_dict(decisions["D-1"])["updated"] == T1
+    threads = as_dict(_read(tmp_path, THREADS))["items"]
+    assert [thread["id"] for thread in as_dicts(threads)] == ["TH-1", "TH-2"]
+    assert as_list(threads)[1] == {
         "id": "TH-2",
         "target": "D-1",
         "status": "open",
@@ -155,8 +155,8 @@ def test_migrate(choice_notes_to_threads: ModuleType, tmp_path: Path) -> None:
         ],
     }
     comments = _read(tmp_path, COMMENTS)
-    assert comments["seq"] == 2
-    assert comments["items"] == [
+    assert as_dict(comments)["seq"] == 2
+    assert as_dict(comments)["items"] == [
         {"id": "C-1", "target": "D-3", "choice": {"key": "A"}, "created": T3},
         {"id": "C-2", "target": "D-3", "body": "後で決める", "created": T3},
     ]

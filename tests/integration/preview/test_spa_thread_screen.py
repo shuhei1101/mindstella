@@ -2,7 +2,18 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
+import pytest
+from json_values import as_dict, as_dicts
+from playwright.sync_api import Browser, Locator, Page, Playwright, ViewportSize, expect
+from preview_comment_helpers import free_comment, read_workspace_yaml
+from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_record_id_helpers import assert_tip
+from preview_spa_helpers import open_spa
 from preview_voice_helpers import (
     FAKE_MIC_SCRIPT,
     VOICE_TIMEOUT_MS,
@@ -12,23 +23,17 @@ from preview_voice_helpers import (
     start_recording,
     wait_transcription_status,
 )
-from workspace_fixtures import MakeItem as _MakeItem, MakePost as _MakePost, MakeThread as _MakeThread
-
-from collections.abc import Callable
-from pathlib import Path
-from typing import Any
-import re
-
-import pytest
-
-from playwright.sync_api import Browser, Locator, Page, Playwright, expect
-from preview_comment_helpers import free_comment, read_workspace_yaml
-from preview_fixture_types import WriteReviewPreview
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
-from preview_spa_helpers import open_spa
-from preview_width_helpers import LONG_POST_BODY, NARROWEST_SIZE, WIDE_SIZE, assert_no_horizontal_scroll, narrow_left_panel
+from preview_width_helpers import (
+    LONG_POST_BODY,
+    NARROWEST_SIZE,
+    WIDE_SIZE,
+    assert_no_horizontal_scroll,
+    narrow_left_panel,
+)
 from workspace_fixtures import MakeComment, MakeItem, MakePost, MakeThread, WriteComments
-from preview_record_id_helpers import assert_tip
+from workspace_fixtures import MakeItem as _MakeItem
+from workspace_fixtures import MakePost as _MakePost
+from workspace_fixtures import MakeThread as _MakeThread
 
 # 書き込みを待つ上限ミリ秒
 UPDATE_TIMEOUT_MS = 10_000
@@ -44,7 +49,7 @@ TITLE_EXPANDED_MAX_PX = 288
 TITLE_LINES_JS = "(element) => element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight)"
 
 # 指で操作するスマホの画面幅と高さ
-TOUCH_VIEWPORT = {"width": 390, "height": 844}
+TOUCH_VIEWPORT: ViewportSize = {"width": 390, "height": 844}
 
 # 5 行を超えるレビュー中の返信の本文
 LONG_REPLY = "\n\n".join(f"{index} 行目の返信" for index in range(1, 9))
@@ -131,9 +136,9 @@ def test_change_status(page: Page, spa_comments_preview: tuple[str, Path]) -> No
     expect(_panel(page).locator("[data-focus='thread:TH-1']")).to_be_focused()
     assert "thread=" not in page.url
     assert page.evaluate("history.length") == before
-    threads = {thread["id"]: thread for thread in read_workspace_yaml(root, "threads.yaml")["items"]}
-    assert threads["TH-2"]["status"] == "closed"
-    assert threads["TH-2"]["events"][-1].get("reason") is None
+    threads = {thread["id"]: thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])}
+    assert as_dict(threads["TH-2"])["status"] == "closed"
+    assert as_dicts(as_dict(threads["TH-2"])["events"])[-1].get("reason") is None
 
 
 def test_reopen(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -148,8 +153,8 @@ def test_reopen(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     expect(_panel(page).locator("[data-state=open]")).to_have_text("オープン")
     expect(_panel(page).locator("article[data-event=reopened]")).to_have_count(1)
     assert "thread=TH-5" in page.url
-    threads = {thread["id"]: thread for thread in read_workspace_yaml(root, "threads.yaml")["items"]}
-    assert threads["TH-5"]["status"] == "open"
+    threads = {thread["id"]: thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])}
+    assert as_dict(threads["TH-5"])["status"] == "open"
 
 
 def test_normal_when_pressed_again_while_closing(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -169,8 +174,8 @@ def test_normal_when_pressed_again_while_closing(page: Page, spa_comments_previe
     assert_waiting(page, button, held, box["width"])
     held.release()
     expect(_panel(page).get_by_role("group", name="スレッドの状態で絞る")).to_be_visible()
-    threads = {thread["id"]: thread for thread in read_workspace_yaml(root, "threads.yaml")["items"]}
-    assert [event["kind"] for event in threads["TH-2"]["events"]].count("closed") == 1
+    threads = {thread["id"]: thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"])}
+    assert [event["kind"] for event in as_dicts(as_dict(threads["TH-2"])["events"])].count("closed") == 1
 
 
 def test_status_failed(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -235,8 +240,8 @@ def test_posts(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     assert posts.evaluate_all("items => items.map(e => e.dataset.comment ?? e.dataset.author)") == ["user", "ai", "C-43"]
     expect(posts.nth(2)).to_contain_text("レビュー中")
     expect(page.get_by_role("button", name="コメント（レビュー中 2 件）")).to_be_visible()
-    thread = next(thread for thread in read_workspace_yaml(root, "threads.yaml")["items"] if thread["id"] == "TH-1")
-    assert [post["seen"] for post in thread["posts"]] == [True, True]
+    thread = next(thread for thread in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"]) if thread["id"] == "TH-1")
+    assert [post["seen"] for post in as_dicts(as_dict(thread)["posts"])] == [True, True]
 
 
 def test_removed(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -267,7 +272,7 @@ def test_reply(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     expect(_panel(page).locator("ol > li > article").last).to_contain_text("追記します")
     expect(_panel(page).get_by_role("button", name="レビュー中の書き込みを確かめる（3 件）")).to_be_visible()
     items = read_workspace_yaml(root, "comments.yaml")["items"]
-    assert [item["body"] for item in items if item.get("thread") == "TH-2"] == ["追記します"]
+    assert [item["body"] for item in as_dicts(items) if item.get("thread") == "TH-2"] == ["追記します"]
 
 
 def test_closed_notice(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
@@ -350,9 +355,9 @@ def test_pending_post_edit_voice_input(
     make_post: _MakePost,
     make_comment: MakeComment,
     write_comments: WriteComments,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """スレッドの中のレビュー中の返信の修正の入力で録音し、文字起こし後の挙動が insert なら結果を録音前のカーソルの位置へ挿入するだけで、レビュー中に溜めず書き込みも変えない（正常系）。"""
     # 準備
@@ -380,7 +385,7 @@ def test_pending_post_edit_voice_input(
     expect(form.locator("textarea")).to_have_value("確認: 案 A にするでよい")
     expect(form.locator("textarea")).to_be_focused()
     items = read_workspace_yaml(root, "comments.yaml")["items"]
-    assert [(item["id"], item["body"]) for item in items] == [("C-1", "確認: でよい")]
+    assert [(item["id"], item["body"]) for item in as_dicts(items)] == [("C-1", "確認: でよい")]
 
 
 def test_wide_table_scrolls_inside(
@@ -448,7 +453,7 @@ def test_page_width_when_phone(
 EIGHT_LINES = "\n".join(f"{index} 行目" for index in range(1, 9))
 
 
-def _long_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, Any]:
+def _long_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, object]:
     """旧長い書き込み 6 件と、最新の長い書き込みを持つスレッドを返却する（並びは画面の高さを超える）。"""
     posts = [make_post(f"TH-1-{index}", author="ai" if index % 2 == 0 else "user", body=EIGHT_LINES, read=True, created=f"2026-11-0{index}T00:00:00+00:00") for index in range(1, 8)]
     return make_thread("TH-1", *posts, target="D-1", summary="長いスレッドのタイトル。" * 8)
@@ -520,7 +525,7 @@ def test_title_same_on_scroll(page: Page, write_review_preview: WriteReviewPrevi
     assert heading.evaluate("(element) => element.getBoundingClientRect().height") == top_height
 
 
-def _first_long_post_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, Any]:
+def _first_long_post_thread(make_post: MakePost, make_thread: MakeThread) -> dict[str, object]:
     """3000 文字を超える 1 件の書き込みから作り、要約を持たないスレッド（タイトルは書き込みの 1 行目）を返却する。"""
     return make_thread("TH-1", make_post("TH-1-1", body=LONG_FIRST_LINE, read=True))
 

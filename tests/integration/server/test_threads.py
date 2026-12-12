@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from json_values import as_dict, as_dicts, as_list, as_str
+
 from .fixture_types import (
     CallTool,
     MakeItem,
@@ -57,24 +59,24 @@ def test_normal(
     assert result.is_error is False
     assert result.data is not None
     items = result.data["items"]
-    assert [item["id"] for item in items] == ["TH-3", "TH-1"]
-    first = items[1]
-    assert (first["target"], first["target_title"], first["last_author"], first["last_at"]) == (
+    assert [item["id"] for item in as_dicts(items)] == ["TH-3", "TH-1"]
+    first = as_list(items)[1]
+    assert (as_dict(first)["target"], as_dict(first)["target_title"], as_dict(first)["last_author"], as_dict(first)["last_at"]) == (
         "D-1",
         "写しの取り方",
         "ai",
         T_0100,
     )
-    assert (first["posts"], first["unread"], first["awaiting"]) == (2, 1, 0)
-    unsummarized = items[0]
-    assert (unsummarized["summary"], unsummarized["target"], unsummarized["last_author"]) == (
+    assert (as_dict(first)["posts"], as_dict(first)["unread"], as_dict(first)["awaiting"]) == (2, 1, 0)
+    unsummarized = as_list(items)[0]
+    assert (as_dict(unsummarized)["summary"], as_dict(unsummarized)["target"], as_dict(unsummarized)["last_author"]) == (
         None,
         None,
         "user",
     )
-    assert "\n" not in unsummarized["head"]
-    assert len(unsummarized["head"]) == 80
-    assert all({"body", "events"}.isdisjoint(item) for item in items)
+    assert "\n" not in as_str(as_dict(unsummarized)["head"])
+    assert len(as_str(as_dict(unsummarized)["head"])) == 80
+    assert all({"body", "events"}.isdisjoint(item) for item in as_list(items))
     assert snapshot_tree(root) == before
 
 
@@ -101,7 +103,7 @@ def test_normal_when_awaiting(
     assert result.is_error is False
     assert result.data is not None
     items = result.data["items"]
-    assert {item["id"]: (item["status"], item["awaiting"]) for item in items} == {
+    assert {item["id"]: (item["status"], item["awaiting"]) for item in as_dicts(items)} == {
         "TH-1": ("open", 1),
         "TH-2": ("closed", 1),
     }
@@ -135,8 +137,8 @@ def test_normal_when_filtered(
     # 検証
     assert unread.data is not None
     assert tagged.data is not None
-    assert [item["id"] for item in unread.data["items"]] == ["TH-1"]
-    assert {item["id"] for item in tagged.data["items"]} == {"TH-1", "TH-2", "TH-3"}
+    assert [item["id"] for item in as_dicts(unread.data["items"])] == ["TH-1"]
+    assert {item["id"] for item in as_dicts(tagged.data["items"])} == {"TH-1", "TH-2", "TH-3"}
 
 
 def test_normal_when_empty(

@@ -5,11 +5,9 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import (
     MakeItem,
     MakeSubmission,
@@ -17,6 +15,7 @@ from fixture_types import (
     SnapshotTree,
     WriteSubmissions,
 )
+from json_values import as_dicts
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -47,7 +46,7 @@ def submissions_to_threads(scripts_dir: Path) -> ModuleType:
     return module
 
 
-def _read_threads(root: Path) -> list[dict[str, Any]]:
+def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
     return data["items"]
@@ -80,13 +79,13 @@ def test_submissions_to_threads(
     assert first["events"] == [
         {"kind": "closed", "author": "ai", "reason": None, "created": TAKEN_AT}
     ]
-    assert first["posts"][0]["taken"] == TAKEN_AT
-    assert "comment" not in first["posts"][0]
+    assert as_dicts(first["posts"])[0]["taken"] == TAKEN_AT
+    assert "comment" not in as_dicts(first["posts"])[0]
     assert (second["id"], second["status"], second["loc"]) == ("TH-2", "open", LINE2_LOC)
     assert (third["id"], third["status"]) == ("TH-3", "open")
     assert ("target" in third, "loc" in third) == (False, False)
-    assert [thread["posts"][0]["read"] for thread in (first, second, third)] == [False] * 3
-    assert [thread["posts"][0]["seen"] for thread in (first, second, third)] == [True] * 3
+    assert [as_dicts(thread["posts"])[0]["read"] for thread in (first, second, third)] == [False] * 3
+    assert [as_dicts(thread["posts"])[0]["seen"] for thread in (first, second, third)] == [True] * 3
     assert (root / RECORD_DIR / "submissions.yaml").exists()
     # 変換が書き込んだファイルを、サーバーのスレッドの読み込みで読み込める
     import threads

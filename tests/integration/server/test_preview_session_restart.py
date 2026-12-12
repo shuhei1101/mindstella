@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from json_values import as_dict
 from session_fixtures import SessionWorld, wait_until
 
 # 再起動しが終わるまで待つ秒数
@@ -48,7 +49,7 @@ def test_normal(session_world: SessionWorld) -> None:
     )
     # 検証
     assert (status, body["status"]) == (202, "restarting"), body
-    assert after["last_error"] is None
+    assert as_dict(after)["last_error"] is None
 
 
 def test_error_when_restarting(session_world: SessionWorld) -> None:
@@ -104,7 +105,7 @@ def test_normal_when_account_switched(session_world: SessionWorld) -> None:
     )
     # 検証
     assert (status, body["status"]) == (202, "restarting"), body
-    assert after["specified_account"] == str(account_b)
+    assert as_dict(after)["specified_account"] == str(account_b)
 
 
 def test_error_when_account_missing(session_world: SessionWorld) -> None:

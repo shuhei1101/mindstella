@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from typing import Any, Literal, cast
+from typing import Literal, cast
 
 from errors import (
     AdoptedOptionError,
@@ -223,8 +223,8 @@ def apply_option_edit(
 
 
 def _apply_recommended(
-    options: list[dict[str, Any]], key: str, option: dict[str, Any]
-) -> list[dict[str, Any]]:
+    options: list[dict[str, object]], key: str, option: dict[str, object]
+) -> list[dict[str, object]]:
     """`option` が推奨のマーカーを持つとき、マーカーを起動する（ほかの案のマーカーは除外する）か、除外した案のキーを削除する。"""
     # 推奨のマーカーを引き渡していない
     if "recommended" not in option:
@@ -262,7 +262,7 @@ def stage_add(
     timestamp = now()
     record, seq = advance_seq(staged.changes)
     # id を先頭に配置する（作成日時・通し番号は history.yaml の行に持つ）
-    added: dict[str, Any] = {"id": item_id}
+    added: dict[str, object] = {"id": item_id}
     added.update({key: value for key, value in item.items() if key not in _BODY_INPUT_KEYS})
     body = _body_write(item_id, item)
     bodies = dict(staged.bodies)

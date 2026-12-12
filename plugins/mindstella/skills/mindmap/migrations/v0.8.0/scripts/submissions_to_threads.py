@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Any
 
 import yaml
 from store import RECORD_DIR, dump_yaml, remove_files, write_temp
@@ -45,13 +44,13 @@ def migrate(root: Path) -> list[str]:
     return [THREADS_PATH]
 
 
-def _load_submissions(path: Path) -> list[tuple[int, dict[str, Any]]]:
+def _load_submissions(path: Path) -> list[tuple[int, dict[str, object]]]:
     """送信を読み込み、連番の小さい順に（連番、送信）の並びで返却する。構造が崩れていれば ValueError にする。"""
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     # 一番上が辞書でない・items が配列でない
     if not isinstance(data, dict) or not isinstance(data.get("items"), list):
         raise ValueError(f"{_SUBMISSIONS_PATH}: items の配列がありません")
-    submissions: list[tuple[int, dict[str, Any]]] = []
+    submissions: list[tuple[int, dict[str, object]]] = []
     for index, item in enumerate(data["items"]):
         # 辞書でない・必要なキーが無い・ID が S-{連番} でない
         if not isinstance(item, dict) or any(key not in item for key in _REQUIRED_KEYS):
@@ -63,11 +62,11 @@ def _load_submissions(path: Path) -> list[tuple[int, dict[str, Any]]]:
     return sorted(submissions, key=lambda entry: entry[0])
 
 
-def _thread_of(number: int, submission: dict[str, Any]) -> dict[str, Any]:
+def _thread_of(number: int, submission: dict[str, object]) -> dict[str, object]:
     """送信 1 件を、その本文を最初の書き込みにしたスレッドの辞書にする。"""
     thread_id = f"TH-{number}"
     taken = submission["taken"]
-    thread: dict[str, Any] = {
+    thread: dict[str, object] = {
         "id": thread_id,
         # 取り込み済みの送信はクローズ、取り込んでいないものはオープン
         "status": "closed" if taken is not None else "open",

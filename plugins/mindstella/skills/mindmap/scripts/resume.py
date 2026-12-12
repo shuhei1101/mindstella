@@ -3,17 +3,15 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import jinja2
-import yaml
-
 import rules
+import yaml
 from history import Changes, load_changes, load_item_history, removed_items
 from kinds import KINDS, id_number, status_with
 from read_point import load_migration_report, load_read_seq
-from store import Workspace, load_workspace
 from record_types import Item
+from store import Workspace, load_workspace
 from threads import awaiting_posts, load_threads
 
 # `changed`・`removed`・`needs_review`・`in_progress` のそれぞれの上限
@@ -36,7 +34,7 @@ def summarize_resume(
     awaiting = sum(1 for thread in load_threads(root) if awaiting_posts(thread))
     # 利用者がプレビューで案を選んだ検討事項（件数だけ。中身は user_choices で取得する）
     chosen = sum(1 for item in workspace.items["decisions"] if "user_choice" in item)
-    status: dict[str, Any] = {
+    status: dict[str, object] = {
         # startup だけを起動、それ以外（resume・clear・compact）を再開にする
         "trigger": "startup" if source == "startup" else "resume",
         "awaiting_threads": awaiting,
@@ -87,7 +85,7 @@ def _expression_of(when: str) -> str:
 
 def _changes_after(
     workspace: Workspace, record: Changes, read_seq: int | None
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     """前回参照した時点より後に追加した・変えた項目と、後で削除した項目を返却する（時点が無ければどちらも空）。"""
     if read_seq is None:
         return [], []
@@ -110,7 +108,7 @@ def _changes_after(
         }
         for kind, item, row in [*added, *updated]
     ]
-    removed = [
+    removed: list[dict[str, object]] = [
         {"id": entry["id"], "kind": entry["kind"], "title": entry["title"]}
         for entry in removed_items(record)
         if entry["seq"] > read_seq and entry["added_seq"] <= read_seq

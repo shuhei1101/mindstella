@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -26,7 +26,7 @@ STATES = (
 )
 
 # 幅 390px の画面の大きさ
-NARROW_SIZE = {"width": 390, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 # 再起動に失敗した見出し
 FAILED_TITLE = "MindStella のセッションを再起動できませんでした"

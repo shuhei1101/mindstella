@@ -5,6 +5,7 @@ from __future__ import annotations
 import threading
 import time
 
+from json_values import as_dict
 from session_fixtures import SessionWorld, wait_until
 
 # クローズの変更を Mock で遅らせる秒数（同時に届いた作成が鍵を待つ間）
@@ -33,7 +34,7 @@ def test_normal(session_world: SessionWorld) -> None:
     status, body = world.api("POST", f"/workspaces/{workspace_id}/close")
     # 検証
     assert (status, body) == (200, {"id": workspace_id, "closed": True})
-    assert [request[2]["source"] for request in world.pi.changes()] == [{"outside_read": False}]
+    assert [as_dict(request[2])["source"] for request in world.pi.changes()] == [{"outside_read": False}]
     assert (world.folder() / ".mindstella" / "config.yaml").exists()
     assert (world.state_root / "workspaces" / workspace_id / "launch.json").exists()
 

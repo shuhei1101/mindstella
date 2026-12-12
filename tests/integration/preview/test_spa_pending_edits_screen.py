@@ -4,16 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+import yaml
 from playwright.sync_api import Locator, Page, Route, expect
 from preview_edit_helpers import edit_edits, edit_items, read_items_file
 from preview_fixture_types import WriteReviewPreview
 from preview_pending_helpers import assert_waiting, hold_requests, press_twice
-from preview_spa_helpers import assert_below_topbar, open_spa
-
-import pytest
-import yaml
-from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
+from preview_spa_helpers import assert_below_topbar, open_spa
+from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
 
 # まとめて保存を断る応答の本文
 BLOCKED_BODY = '{"type":"about:blank","title":"Conflict","status":409,"detail":"書き込めません","blocked":[{"id":"%s","reason":"invalid","detail":"書き込めない理由","refs":[]}]}'

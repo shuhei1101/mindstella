@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Iterator, Mapping
+from collections.abc import Set as AbstractSet
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
 from urllib.parse import unquote
 
 from comments import COMMENTS_FILE, DRAFTS_FILE, load_comments, load_drafts
@@ -266,7 +266,7 @@ def _refs_of(item: Mapping[str, object], key: str) -> list[str]:
     return as_ids(item.get(key))
 
 
-def _ref_error(ref: str, allowed: frozenset[str], existing: dict[str, set[Any]]) -> str | None:
+def _ref_error(ref: str, allowed: frozenset[str], existing: Mapping[str, AbstractSet[object]]) -> str | None:
     """参照が指してはいけない種類か、存在しない ID なら理由を返却する（正しければ None）。"""
     ref_kind = kind_of_id(ref)
     # 指してよい種類でない

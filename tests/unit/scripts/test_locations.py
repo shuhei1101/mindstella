@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
-
-import pytest
 
 import locations
+import pytest
 import store
 from errors import CommentInvalidError
 from fixture_types import MakeItem, MakeWorkspace
+from record_types import LocationRecord
 
 # 選んだ文の上限（非機能要件の「送信の本文の長さ」）
 MAX_TEXT_CHARS = 10000
@@ -35,7 +34,7 @@ CONTEXT_CHARS = 32
         ),
     ],
 )
-def test_parse_location(value: dict[str, Any], expected: dict[str, Any]) -> None:
+def test_parse_location(value: dict[str, object], expected: LocationRecord) -> None:
     """本文と値の箇所を読み込む（正常系）。"""
     # 実行
     result = locations.parse_location(value)
@@ -71,7 +70,7 @@ def test_parse_location(value: dict[str, Any], expected: dict[str, Any]) -> None
         pytest.param({"kind": "body", "start": 1, "end": 1, "text": "文"}, id="line_range"),
     ],
 )
-def test_parse_location_when_invalid(value: Any) -> None:
+def test_parse_location_when_invalid(value: object) -> None:
     """崩れた箇所は読み込まない（異常系）。"""
     # 実行・検証
     with pytest.raises(CommentInvalidError) as exc_info:
@@ -92,7 +91,7 @@ def test_parse_location_when_invalid(value: Any) -> None:
         ),
     ],
 )
-def test_location_to_dict(expected: dict[str, Any]) -> None:
+def test_location_to_dict(expected: LocationRecord) -> None:
     """無いキーを書き込まない（正常系）。"""
     # 準備
     location = locations.Location(**expected)
@@ -110,12 +109,12 @@ OPTIONS = [
 ]
 
 
-def _body_location(quote: str, prefix: str = "", suffix: str = "") -> dict[str, Any]:
+def _body_location(quote: str, prefix: str = "", suffix: str = "") -> LocationRecord:
     """本文の箇所の引数を作る。"""
     return {"kind": "body", "quote": quote, "prefix": prefix, "suffix": suffix}
 
 
-def _value_location(key: str, quote: str) -> dict[str, Any]:
+def _value_location(key: str, quote: str) -> LocationRecord:
     """前後の文字を持たない値の箇所の引数を作る。"""
     return {"kind": "value", "key": key, "quote": quote, "prefix": "", "suffix": ""}
 
@@ -190,7 +189,7 @@ def test_check_location(
     make_item: MakeItem,
     item_id: str,
     body: str,
-    location: dict[str, Any],
+    location: LocationRecord,
 ) -> None:
     """書式の記号を除外して合う箇所を通す（正常系）。"""
     # 準備
@@ -243,7 +242,7 @@ def test_check_location_when_stale(
     make_item: MakeItem,
     item_id: str,
     bodies: dict[str, str] | None,
-    location: dict[str, Any],
+    location: LocationRecord,
     expected_in_reason: str,
 ) -> None:
     """合わない箇所は理由を返却する（正常系）。"""
@@ -277,7 +276,7 @@ HTML_BODY = (
 def test_check_location_when_html_body(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    location: dict[str, Any],
+    location: LocationRecord,
     matches: bool,
     expected_in_reason: str,
 ) -> None:
@@ -380,7 +379,7 @@ def test_check_local_rule_location(
     assert result == expected
 
 
-def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
+def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, object]:
     """`body` を持たず、ext の develop の path を指す外部の資料の行を作る。"""
     item = make_item(item_id, external={"source": "ext", "ref": "develop", "path": path})
     del item["body"]
@@ -403,7 +402,7 @@ EXTERNAL_BODY = "1 行目\n言い換えたい文\n3 行目\n"
 def test_check_location_when_external(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    external_body: Any,
+    external_body: locations.ExternalBodyFn | None,
     quote: str,
     expected_in_reason: str | None,
 ) -> None:

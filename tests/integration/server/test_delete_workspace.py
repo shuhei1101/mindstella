@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import yaml
-
 from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR
 

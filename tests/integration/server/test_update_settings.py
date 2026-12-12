@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import yaml
+from json_values import as_dict
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree
@@ -19,7 +19,7 @@ DESCRIPTION = (
 DISPLAY = {"visible_kinds": ["decisions", "tasks"]}
 
 
-def _read_yaml(root: Path, file_name: str) -> Any:
+def _read_yaml(root: Path, file_name: str) -> object:
     """ワークスペースの YAML を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
 
@@ -27,7 +27,7 @@ def _read_yaml(root: Path, file_name: str) -> Any:
 def test_normal(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
@@ -56,10 +56,10 @@ def test_normal(
         "files": [".mindstella/config.yaml"],
     }
     settings = _read_yaml(root, "config.yaml")
-    assert settings["summary"] == "要件出しのスキル mindmap を設計し直す"
-    assert settings["description"] == DESCRIPTION
-    assert settings["links"] == links
-    assert (settings["history_limit"], settings["display"]) == (3, DISPLAY)
+    assert as_dict(settings)["summary"] == "要件出しのスキル mindmap を設計し直す"
+    assert as_dict(settings)["description"] == DESCRIPTION
+    assert as_dict(settings)["links"] == links
+    assert (as_dict(settings)["history_limit"], as_dict(settings)["display"]) == (3, DISPLAY)
     # 設定以外のファイルの中身が、呼ぶ前と同じ
     after = snapshot_tree(root)
     assert {name: text for name, text in after.items() if name != ".mindstella/config.yaml"} == {
@@ -134,7 +134,7 @@ def test_error_when_removed_key_given(
 
 def test_normal_when_links_and_history_limit(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     call_tool: CallTool,
 ) -> None:
     """関連する場所と保持する回数を書き換える（正常系）。"""
@@ -154,15 +154,15 @@ def test_normal_when_links_and_history_limit(
     assert result.data is not None
     assert result.data["changed"] == ["links", "history_limit"]
     settings_after = _read_yaml(root, "config.yaml")
-    assert settings_after["links"] == links
-    assert settings_after["history_limit"] == 3
-    assert {key: value for key, value in settings_after.items() if key not in ("links", "history_limit")} == {
-        key: value for key, value in settings_before.items() if key not in ("links", "history_limit")
+    assert as_dict(settings_after)["links"] == links
+    assert as_dict(settings_after)["history_limit"] == 3
+    assert {key: value for key, value in as_dict(settings_after).items() if key not in ("links", "history_limit")} == {
+        key: value for key, value in as_dict(settings_before).items() if key not in ("links", "history_limit")
     }
 
 
 def test_normal_when_display(
-    make_workspace: MakeWorkspace, call_tool: CallTool, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, call_tool: CallTool, valid_settings: dict[str, object]
 ) -> None:
     """確認した目の既定と表示する種類の既定を書き換え、ほかのキーを変えない（正常系）。"""
     # 準備
@@ -178,8 +178,8 @@ def test_normal_when_display(
     assert result.data is not None
     assert result.data["changed"] == ["display"]
     after = _read_yaml(root, "config.yaml")
-    assert after["display"] == display
-    assert {key: value for key, value in after.items() if key != "display"} == before
+    assert as_dict(after)["display"] == display
+    assert {key: value for key, value in as_dict(after).items() if key != "display"} == before
     assert before == valid_settings
 
 
@@ -198,7 +198,7 @@ def test_normal_when_transcription(make_workspace: MakeWorkspace, call_tool: Cal
     assert result.data is not None
     assert result.data["changed"] == ["transcription"]
     after = _read_yaml(root, "config.yaml")
-    assert (after["transcription"]["action"], after["transcription"]["preset"]) == ("insert", "開発")
+    assert (as_dict(as_dict(after)["transcription"])["action"], as_dict(as_dict(after)["transcription"])["preset"]) == ("insert", "開発")
 
 
 def test_error_when_transcription_action_invalid(
@@ -217,7 +217,7 @@ def test_error_when_transcription_action_invalid(
 
 
 def test_normal_when_mdmark_version(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """画面が読み込む mdmark のバージョンをタグにし、ほかのキーと map の種類を残す（正常系）。"""
     # 準備
@@ -231,9 +231,9 @@ def test_normal_when_mdmark_version(
     assert result.data is not None
     assert result.data["changed"] == ["mdmark"]
     after = _read_yaml(root, "config.yaml")
-    assert after["mdmark"] == {"map": mdmark_map, "version": "v0.13.0"}
-    assert {key: value for key, value in after.items() if key != "mdmark"} == {
-        key: value for key, value in before.items() if key != "mdmark"
+    assert as_dict(after)["mdmark"] == {"map": mdmark_map, "version": "v0.13.0"}
+    assert {key: value for key, value in as_dict(after).items() if key != "mdmark"} == {
+        key: value for key, value in as_dict(before).items() if key != "mdmark"
     }
 
 
@@ -253,7 +253,7 @@ def test_error_when_mdmark_version_invalid(
 
 
 def test_normal_when_mdmark_map(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """図の種類（mdmark.map）を丸ごと置き換え、mdmark のバージョンとほかのキーを残す（正常系）。"""
     # 準備
@@ -283,7 +283,7 @@ def test_normal_when_mdmark_map(
     assert result.data is not None
     assert result.data["changed"] == ["mdmark"]
     after = _read_yaml(root, "config.yaml")
-    assert after["mdmark"] == {"version": "v0.13.0", "map": new_map}
+    assert as_dict(after)["mdmark"] == {"version": "v0.13.0", "map": new_map}
     for key in ("summary", "display", "transcription"):
         assert after[key] == before[key]
 

@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
+from json_values import as_str
 from workspace_fixtures import McpServer
 
 from .fixture_types import LockDirs, MakeItem, MakeWorkspace, SnapshotTree
@@ -37,9 +37,9 @@ NO_CHANGED_WITHIN_SEC = 2
 PAGE_ID = "3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f"
 
 
-def _entry(seq: int, **overrides: Any) -> dict[str, Any]:
+def _entry(seq: int, **overrides: object) -> dict[str, object]:
     """開いた回 P の連番 seq の記録を返却する。"""
-    entry: dict[str, Any] = {
+    entry: dict[str, object] = {
         "page_id": PAGE_ID,
         "seq": seq,
         "at": "2026-12-03T05:50:00.123Z",
@@ -52,7 +52,7 @@ def _entry(seq: int, **overrides: Any) -> dict[str, Any]:
     return entry
 
 
-def _sized_entry(seq: int, size: int) -> dict[str, Any]:
+def _sized_entry(seq: int, size: int) -> dict[str, object]:
     """`JSON.stringify` と同じ詰めた JSON の UTF-8 が size バイトになる記録を返却する。"""
     base = _entry(seq, detail={"pad": ""})
     pad = size - len(json.dumps(base, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
@@ -64,7 +64,7 @@ def _post(url: str, body: str | bytes, content_type: str = "application/json", *
     return http_request(url, RELOAD_LOG_PATH, method="POST", headers={"Content-Type": content_type, **headers}, body=body)
 
 
-def _post_entries(url: str, entries: list[dict[str, Any]], **headers: str) -> HttpResult:
+def _post_entries(url: str, entries: list[dict[str, object]], **headers: str) -> HttpResult:
     """記録の並びを JSON で POST する。"""
     return _post(url, json.dumps({"entries": entries}, ensure_ascii=False), **headers)
 
@@ -76,12 +76,12 @@ def _log_path(server: McpServer, url: str) -> Path:
     return server.state_home / STATE_DIR / WORKSPACES_DIR / workspace_id / RELOAD_LOG_FILE
 
 
-def _read_lines(path: Path) -> list[dict[str, Any]]:
+def _read_lines(path: Path) -> list[dict[str, object]]:
     """記録のファイルの行を読み込む。"""
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
-def _write_lines(path: Path, entries: list[dict[str, Any]]) -> None:
+def _write_lines(path: Path, entries: list[dict[str, object]]) -> None:
     """記録のファイルに行を書き込む。"""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(entry, separators=(",", ":")) + "\n" for entry in entries), encoding="utf-8")
@@ -282,7 +282,7 @@ def test_error_when_write_fails(
     records = http_request(url, "/api/records")
     # 検証
     assert result.status == 500
-    assert str(log) in result.json()["detail"]
+    assert str(log) in as_str(result.json()["detail"])
     assert records.status == 200
 
 

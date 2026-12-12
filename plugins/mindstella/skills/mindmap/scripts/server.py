@@ -16,30 +16,22 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Any, Literal
-
-import uvicorn
-from mcp.server.mcpserver import MCPServer
-from mcp.types import CallToolResult, TextContent
-from pydantic import Field
-from starlette.applications import Starlette
-from starlette.requests import Request
-from starlette.responses import JSONResponse
+from typing import Annotated, Literal, Protocol
 
 import api
 import commands
 import external_docs
 import favorites
-import presets
 import notify
+import presets
 import project_index
 import sessions
 import startup
 import state
 import usage_watch
+import uvicorn
 import workspaces
 from claude_input import InputTargets, Session, parse_session
-from home_settings import HomeSettings, InvalidSettingsError, home_settings_path, load_home_settings
 from errors import (
     ApiError,
     ArgumentError,
@@ -47,6 +39,12 @@ from errors import (
     NotMindStellaSessionError,
     SchemaMismatchError,
 )
+from home_settings import HomeSettings, InvalidSettingsError, home_settings_path, load_home_settings
+from kinds import KINDS
+from mcp.server.mcpserver import MCPServer
+from mcp.types import CallToolResult, TextContent
+from ports import MINDSTELLA_DEFAULT_PORT, PROJECT_INDEX_DEFAULT_PORT
+from pydantic import Field
 from serve import (
     LISTEN_HOST,
     PREVIEW_PREFIX,
@@ -55,8 +53,10 @@ from serve import (
     SessionAccess,
     load_external_access,
 )
-from kinds import KINDS
-from ports import MINDSTELLA_DEFAULT_PORT, PROJECT_INDEX_DEFAULT_PORT
+from server_context import ResidentContext
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import JSONResponse
 from store import LEGACY_HINT, as_item, read_kind_items, require_workspace, workspace_lock
 from transcriber_registry import InvalidTranscriberError, load_transcriber
 from versions import PLUGIN_VERSION_FILE, read_plugin_version
@@ -145,7 +145,7 @@ UNEXPECTED_ERROR = "予期しないエラー（{type}）: {message}"
 type _WorkspaceArg = Annotated[str, Field(description="ワークスペースのフォルダのパス")]
 type _ItemIdArg = Annotated[str, Field(description="項目の ID（例 D-1）")]
 type _SessionArg = Annotated[
-    dict[str, Any] | None,
+    dict[str, object] | None,
     Field(description="ツールを呼んだセッションの値（PreToolUse のフックが入れる）"),
 ]
 
@@ -158,6 +158,57 @@ type _WorkspaceIdArg = Annotated[
 PREVIEW_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"]
 
 logger = logging.getLogger(__name__)
+
+
+class ExternalWatchTrigger(Protocol):
+    """ツールが外部の資料の見回りを 1 回分依頼する相手の契約。"""
+
+    def run_now(self, root: Path) -> None:
+        """ワークスペースの外部の資料を、間隔を待たずに見回る。"""
+        ...
+
+
+class ToolContext(ResidentContext, Protocol):
+    """MCP のツールが受ける常駐サーバーの文脈。常駐サーバーの文脈に、外部の資料の見回りを加える。"""
+
+    @property
+    def external_watch(self) -> ExternalWatchTrigger:
+        """外部の資料の見回り。"""
+        ...
+
+
+class HttpAppSource(Protocol):
+    """`main` が待ち受けるアプリを作る MCP サーバーの契約（`MCPServer` が満たす）。"""
+
+    def streamable_http_app(self, *, streamable_http_path: str, host: str) -> Starlette:
+        """Streamable HTTP で待ち受けるアプリを作る。"""
+        ...
+
+
+class HttpRunner(Protocol):
+    """`main` が動かす HTTP のサーバーの契約（`uvicorn.Server` が満たす）。"""
+
+    should_exit: bool
+
+    def run(self, sockets: list[socket.socket] | None = None) -> None:
+        """渡したソケットで待ち受け、終わるまで戻らない。"""
+        ...
+
+
+class ServerBuilder(Protocol):
+    """`main` が MCP サーバーを組み立てる関数の契約（`build_server` が満たす）。"""
+
+    def __call__(
+        self,
+        *,
+        previews: PreviewRegistry,
+        write_lock: threading.Lock,
+        status: Callable[[], dict[str, object]],
+        request_stop: Callable[[], None],
+        context: ToolContext,
+    ) -> HttpAppSource:
+        """ツールを登録した MCP サーバーを作る。"""
+        ...
 
 
 @dataclass(frozen=True)
@@ -202,9 +253,9 @@ class PortInUseError(Exception):
 
 
 def main(
-    build: Callable[..., MCPServer] | None = None,
+    build: ServerBuilder | None = None,
     *,
-    make_server: Callable[[Starlette], uvicorn.Server] | None = None,
+    make_server: Callable[[Starlette], HttpRunner] | None = None,
     environ: Mapping[str, str] | None = None,
 ) -> int:
     """待ち受けのポートを取り、MCP サーバーを HTTP で動かし、終わり方を受けたら終了時のフックを呼んで配信を止めて終える。"""
@@ -291,7 +342,7 @@ def main(
         ),
     )
 
-    def status() -> dict[str, Any]:
+    def status() -> dict[str, object]:
         """今の常駐サーバーの状態を作る。"""
         return build_status(
             previews, port=port, started_at=started_at, plugin_root=plugin_root, version=version
@@ -430,14 +481,14 @@ def build_server(
     write_lock: threading.Lock,
     status: Callable[[], dict[str, object]],
     request_stop: Callable[[], None],
-    context: Any,
+    context: ToolContext,
 ) -> MCPServer:
     """`TOOL_NAMES` のツールを登録した MCP サーバーを作る。"""
     server = MCPServer(SERVER_NAME, instructions=INSTRUCTIONS)
     # ツールの `status` が同じ名前を覆うので、常駐サーバーの状態を作る関数は別の名前で持つ
     server_state = status
 
-    def locate(workspace: str, session: dict[str, Any] | None) -> Path:
+    def locate(workspace: str, session: dict[str, object] | None) -> Path:
         """workspace をセッションの作業フォルダから絶対パスにし、セッションがあればその宛先を書き換える。"""
         parsed = parse_session(session)
         root = resolve_workspace(workspace, parsed)
@@ -447,22 +498,23 @@ def build_server(
 
     def read(
         workspace: str,
-        session: dict[str, Any] | None,
-        run: Callable[[Path], dict[str, Any]],
+        session: dict[str, object] | None,
+        run: Callable[[Path], Mapping[str, object]],
         *,
-        render: Callable[[dict[str, Any]], str] | None = None,
+        render: Callable[[dict[str, object]], str] | None = None,
     ) -> CallToolResult:
         """ワークスペースを読み込むだけのツールの処理を、鍵を取らずに呼ぶ。render は結果を本文の文字にする関数。"""
         try:
             root = locate(workspace, session)
         except ArgumentError as error:
             return error_result(error)
-        return call_tool(lambda: run(root), write_lock=write_lock, render=render)
+        return call_tool(lambda: dict(run(root)), write_lock=write_lock, render=render)
+
 
     def write(
         workspace: str,
-        session: dict[str, Any] | None,
-        run: Callable[[Path], dict[str, Any]],
+        session: dict[str, object] | None,
+        run: Callable[[Path], dict[str, object]],
         *,
         create: bool = False,
         require: Callable[[Path], None] = require_workspace,
@@ -477,7 +529,7 @@ def build_server(
         except (ArgumentError, NotMindStellaSessionError) as error:
             return error_result(error)
 
-        def run_and_discard(path: Path) -> dict[str, Any]:
+        def run_and_discard(path: Path) -> dict[str, object]:
             """ツールの処理を呼び、書き込んだファイルを開いている画面の次の記録の取得で再読み込みさせる。"""
             payload = run(path)
             previews.discard_records(path)
@@ -513,7 +565,7 @@ def build_server(
     def update_settings(
         workspace: _WorkspaceArg,
         settings: Annotated[
-            dict[str, Any],
+            dict[str, object],
             Field(
                 description="置き換える設定のキーと値。description・links・history_limit・display・transcription は null で消す"
             ),
@@ -530,7 +582,7 @@ def build_server(
         workspace: _WorkspaceArg,
         name: Annotated[str, Field(description="プリセットの名前（1〜40 字。ほかのプリセットと重ならない）")],
         filter: Annotated[
-            dict[str, Any],
+            dict[str, object],
             Field(
                 description="タグの式。条件 {field: tags, op: eq|ne, values: [タグ], match: any|all} か and・or・not の束（3 レイヤーまで）"
             ),
@@ -553,7 +605,7 @@ def build_server(
         name: Annotated[str, Field(description="書き換えるプリセットの今の名前")],
         new_name: Annotated[str | None, Field(description="変更後の名前")] = None,
         description: Annotated[str | None, Field(description="変更後の説明。空の文字列で説明を消す")] = None,
-        filter: Annotated[dict[str, Any] | None, Field(description="変更後のタグの式")] = None,
+        filter: Annotated[dict[str, object] | None, Field(description="変更後のタグの式")] = None,
         position: Annotated[int | None, Field(description="移す先の並び順（1 始まり）")] = None,
         session: _SessionArg = None,
     ) -> CallToolResult:
@@ -601,7 +653,7 @@ def build_server(
         except ArgumentError as error:
             return error_result(error)
 
-        def run() -> dict[str, Any]:
+        def run() -> dict[str, object]:
             # project-index への問い合わせは鍵の外で済ませ、docs.yaml の書き込みだけ鍵を取る
             payload = external_docs.register_external_doc(
                 root,
@@ -630,7 +682,7 @@ def build_server(
         except ArgumentError as error:
             return error_result(error)
 
-        def run() -> dict[str, Any]:
+        def run() -> dict[str, object]:
             # 削除する前に外部の文書の指定を控え、削除した後にその取得の結果を捨てる
             item = next((row for row in read_kind_items(root, "docs") if row.get("id") == id), None)
             ref = None if item is None else external_docs.ExternalRef.of(as_item(item, "docs"))
@@ -672,7 +724,7 @@ def build_server(
             str, Field(description="案の記号。add では足す案、update・remove では指す案")
         ],
         option: Annotated[
-            dict[str, Any] | None,
+            dict[str, object] | None,
             Field(
                 description="add・update の案の中身（content・pros・cons・note・reason・recommended）。recommended は true で推奨の印を立て（ほかの案の印は外れる）、false か null で外す。update は null のキーを消す。remove では渡さない"
             ),
@@ -962,7 +1014,7 @@ def build_server(
             ),
         ] = None,
         mcp_config: Annotated[
-            dict[str, Any] | None,
+            dict[str, object] | None,
             Field(description="Claude Code の --mcp-config に渡す JSON（{mcpServers: {...}}）"),
         ] = None,
         plugin_dirs: Annotated[
@@ -980,10 +1032,11 @@ def build_server(
         ] = None,
         session: _SessionArg = None,
     ) -> CallToolResult:
-        request = {
+        request: dict[str, object] = {
             "folder": folder,
             "flow": flow,
             "mcp_config": mcp_config,
+
             "plugin_dirs": plugin_dirs or [],
             "claude_md_imports": claude_md_imports or [],
         }
@@ -1101,7 +1154,7 @@ def build_server(
     def update_workspace(
         workspace_id: _WorkspaceIdArg,
         settings: Annotated[
-            dict[str, Any] | None,
+            dict[str, object] | None,
             Field(description="置き換える設定のキー（update_settings と同じキー）"),
         ] = None,
         flow: Annotated[
@@ -1109,7 +1162,7 @@ def build_server(
             Field(description="進め方の文書 {source: 配信元の ID, doc: 文書の ID}"),
         ] = None,
         mcp_config: Annotated[
-            dict[str, Any] | None,
+            dict[str, object] | None,
             Field(description="Claude Code の --mcp-config に渡す JSON（{mcpServers: {...}}）"),
         ] = None,
         plugin_dirs: Annotated[
@@ -1130,7 +1183,7 @@ def build_server(
         }
         request: dict[str, object] = {key: value for key, value in given.items() if value is not None}
 
-        def run() -> dict[str, Any]:
+        def run() -> dict[str, object]:
             if remove_flow:
                 if flow is not None:
                     raise ApiError(400, "body", "flow と remove_flow は同時に指定できません")
@@ -1223,7 +1276,8 @@ def error_result(error: MindmapError) -> CallToolResult:
 
 
 def require_mindstella_session(
-    context: Any, root: Path, session: Session | None, tool: str
+    context: ResidentContext, root: Path, session: Session | None, tool: str
+
 ) -> None:
     """呼んだセッションが、そのワークスペースの MindStella のセッションかを確認し、違えば送信する。"""
     recorded = state.read_session(context.state_root, workspace_id_of(root))

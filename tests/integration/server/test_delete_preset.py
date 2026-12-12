@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+
+from json_values import as_dict, as_dicts
 
 from .fixture_types import CallTool, MakeWorkspace
 from .preset_helpers import config_text, eq, read_settings, with_presets
 
 
-def test_normal(make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool) -> None:
+def test_normal(make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool) -> None:
     """プリセットを削除し、ほかのプリセットの並びを保つ（正常系）。"""
     # 準備
     root = make_workspace(
@@ -25,12 +26,12 @@ def test_normal(make_workspace: MakeWorkspace, valid_settings: dict[str, Any], c
     # 検証
     assert result.is_error is False, result.text
     assert result.data is not None
-    assert result.data["deleted"]["name"] == "通知"
+    assert as_dict(result.data["deleted"])["name"] == "通知"
     assert result.data["remaining"] == 2
-    assert [entry["name"] for entry in read_settings(root)["presets"]] == ["画面の設計", "保存"]
+    assert [entry["name"] for entry in as_dicts(read_settings(root)["presets"])] == ["画面の設計", "保存"]
 
 
-def test_normal_when_last(make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool) -> None:
+def test_normal_when_last(make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool) -> None:
     """最後の 1 件を削除すると presets のキーごと除く（正常系）。"""
     # 準備
     root = make_workspace(settings=with_presets(valid_settings, {"name": "画面の設計", "filter": eq("画面")}))
@@ -44,7 +45,7 @@ def test_normal_when_last(make_workspace: MakeWorkspace, valid_settings: dict[st
 
 
 def test_error_when_preset_not_found(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """該当するプリセットが無い名前を拒む（異常系）。"""
     # 準備

@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Mapping
-from urllib.parse import urlsplit
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -89,7 +88,7 @@ def load_home_settings(path: Path) -> HomeSettings:
     )
 
 
-def _section(path: Path, data: dict[str, Any], key: str) -> dict[str, Any]:
+def _section(path: Path, data: dict[str, object], key: str) -> dict[str, object]:
     """最上位のキーの下のマッピングを返却する。無ければ空のマッピング。"""
     value = data.get(key)
     if value is None:
@@ -135,7 +134,7 @@ def _release_on_limit(path: Path, value: object) -> bool:
     return value
 
 
-def _report_unknown(path: Path, data: dict[str, Any]) -> None:
+def _report_unknown(path: Path, data: dict[str, object]) -> None:
     """知らないキーを標準エラーへ 1 行ずつ記録する。"""
     for key, value in data.items():
         # 最上位の知らないキー（ドットを含む 1 つのキーを含む）

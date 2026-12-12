@@ -5,12 +5,11 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+from json_values import as_dict, as_dicts
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -20,7 +19,7 @@ SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "move_bodies_to_root.
 KIND_IDS = ("decisions", "tasks", "research", "docs", "terms", "notes", "logs")
 
 
-def _source_config(paths_prefix: str) -> dict[str, Any]:
+def _source_config(paths_prefix: str) -> dict[str, object]:
     """種類ごとの 7 つの行を持つ配信の設定を組み立てる（terms の行だけ write_dates を真にする）。"""
     return {
         "version": "3",
@@ -41,13 +40,13 @@ def _source_config(paths_prefix: str) -> dict[str, Any]:
 
 
 # 移し替える前の配信の設定（paths_base を持たず、paths は記録のフォルダからの YAML の名前）
-OLD_SOURCE_CONFIG: dict[str, Any] = _source_config("")
+OLD_SOURCE_CONFIG: dict[str, object] = _source_config("")
 
 # 移し替えた後の配信の設定（paths_base を追加し、paths を直下からのパスにする）
-NEW_SOURCE_CONFIG: dict[str, Any] = {**_source_config(".mindstella/"), "paths_base": ".."}
+NEW_SOURCE_CONFIG: dict[str, object] = {**_source_config(".mindstella/"), "paths_base": ".."}
 
 # D-1 の変更履歴（移す前の本文の回）
-D1_HISTORY: list[dict[str, Any]] = [
+D1_HISTORY: list[dict[str, object]] = [
     {"seq": 2, "by": "ai", "at": "2026-11-01T00:00:00+00:00", "before": {"body": "docs/D-1.md"}},
 ]
 
@@ -64,14 +63,14 @@ def move_bodies_to_root(scripts_dir: Path) -> ModuleType:
     return module
 
 
-def _read_yaml(root: Path, name: str) -> Any:
+def _read_yaml(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
 
 
-def _item(root: Path, name: str, item_id: str) -> dict[str, Any]:
+def _item(root: Path, name: str, item_id: str) -> dict[str, object]:
     """種類の YAML から ID の項目を返却する。"""
-    return next(item for item in _read_yaml(root, name)["items"] if item["id"] == item_id)
+    return next(item for item in as_dicts(as_dict(_read_yaml(root, name))["items"]) if item["id"] == item_id)
 
 
 def _old_workspace(make_workspace: MakeWorkspace, make_item: MakeItem, *, with_files: bool = True) -> Path:
@@ -111,10 +110,10 @@ def test_migrate(move_bodies_to_root: ModuleType, make_workspace: MakeWorkspace,
     assert not (root / RECORD_DIR / "release").exists()
     assert _item(root, "decisions.yaml", "D-1")["body"] == "../docs/D-1.mark.md"
     assert _item(root, "docs.yaml", "A-1")["body"] == "../docs/A-1.html"
-    d1_history = _read_yaml(root, "history.yaml")["items"]["D-1"]
-    assert d1_history["updated"] == "2026-11-02T00:00:00+00:00"
-    assert [entry["seq"] for entry in d1_history["history"]] == [2]
-    assert d1_history["history"][0]["before"]["body"] == "../docs/D-1.md"
+    d1_history = as_dict(as_dict(_read_yaml(root, "history.yaml"))["items"])["D-1"]
+    assert as_dict(d1_history)["updated"] == "2026-11-02T00:00:00+00:00"
+    assert [entry["seq"] for entry in as_dicts(as_dict(d1_history)["history"])] == [2]
+    assert as_dict(as_dicts(as_dict(d1_history)["history"])[0]["before"])["body"] == "../docs/D-1.md"
     assert _read_yaml(root, "dev-docs.yaml") == NEW_SOURCE_CONFIG
     assert sorted(changed) == [
         ".mindstella/decisions.yaml",

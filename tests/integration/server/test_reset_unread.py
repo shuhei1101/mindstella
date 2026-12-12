@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from json_values import as_dicts
 from workspace_fixtures import REPO_ROOT
 
 from .fixture_types import (
@@ -86,9 +87,10 @@ def test_normal(
     assert result.returncode == 0
     assert result.stdout == ""
     first, second = find_thread(root, "TH-1"), find_thread(root, "TH-2")
-    assert [post["read"] for post in first["posts"] + second["posts"]] == [False, False, False]
+    posts = as_dicts(first["posts"]) + as_dicts(second["posts"])
+    assert [post["read"] for post in posts] == [False, False, False]
     # 利用者の既読は戻さない
-    assert [post["seen"] for post in first["posts"] + second["posts"]] == [True, False, True]
+    assert [post["seen"] for post in posts] == [True, False, True]
     assert [post["taken"] for post in first["posts"][:1] + second["posts"]] == [TAKEN_AT, TAKEN_AT]
     assert (first["summary"], first["tags"], first["status"]) == ("相談", ["画面"], "open")
     assert (second["status"], second["events"]) == ("closed", [AI_CLOSED])

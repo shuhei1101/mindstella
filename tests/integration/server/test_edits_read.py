@@ -5,9 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from json_values import as_dicts, as_str
+from workspace_fixtures import RECORD_DIR
+
 from .fixture_types import MakeEdit, MakeItem, MakeWorkspace, WriteEdits
 from .http_helpers import http_request
-from workspace_fixtures import RECORD_DIR
 
 # 保存待ちの編集の読み取りのパス
 EDITS_PATH = "/api/edits"
@@ -43,11 +45,11 @@ def test_normal(
     assert result.status == 200
     payload = result.json()
     assert payload["count"] == 2
-    assert [(e["id"], e["target"], e["op"], e["key"]) for e in payload["items"]] == [
+    assert [(e["id"], e["target"], e["op"], e["key"]) for e in as_dicts(payload["items"])] == [
         ("E-1", "D-1", "set", "answer"),
         ("E-2", "new-1", "item-add", "tasks"),
     ]
-    assert all("base" not in edit for edit in payload["items"])
+    assert all("base" not in edit for edit in as_dicts(payload["items"]))
 
 
 def test_normal_when_empty(
@@ -84,5 +86,5 @@ def test_error_when_schema_mismatch(
     # 検証
     assert result.status == 422
     detail = result.json()["detail"]
-    assert "edits.yaml" in detail
-    assert "op" in detail
+    assert "edits.yaml" in as_str(detail)
+    assert "op" in as_str(detail)

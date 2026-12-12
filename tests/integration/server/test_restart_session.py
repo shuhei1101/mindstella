@@ -6,10 +6,9 @@ import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
-
+from json_values import as_dict, as_dicts, as_list, as_str
 from session_fixtures import FakeBalancerApi, SessionWorld, wait_until
 
 from .test_work_done_notify import FakeWebhook
@@ -58,8 +57,8 @@ def _transcript(config_dir: Path, folder: Path, claude_session_id: str) -> Path:
 
 
 def _restart(
-    world: SessionWorld, workspace_id: str, session_id: str, body: dict[str, Any] | None = None
-) -> tuple[int, dict[str, Any]]:
+    world: SessionWorld, workspace_id: str, session_id: str, body: dict[str, object] | None = None
+) -> tuple[int, dict[str, object]]:
     """再起動しの API を呼ぶ。body があれば本文に入れる。"""
     path = f"/workspaces/{workspace_id}/sessions/{session_id}/restart"
     if body is None:
@@ -67,7 +66,7 @@ def _restart(
     return world.api("POST", path, body)
 
 
-def _session(world: SessionWorld, workspace_id: str) -> dict[str, Any]:
+def _session(world: SessionWorld, workspace_id: str) -> dict[str, object]:
     """session.json を読み込む（無ければテストを止める）。"""
     session = world.read_session(workspace_id)
     assert session is not None
@@ -87,7 +86,7 @@ def _running(world: SessionWorld, config_dir: Path | None = None) -> tuple[str, 
     return workspace_id, str(body["session"]), claude_session_id
 
 
-def _crashed(world: SessionWorld, config_dir: Path, **values: Any) -> str:
+def _crashed(world: SessionWorld, config_dir: Path, **values: object) -> str:
     """ワークスペースを作り、落ちた MindStella のセッションの状態を書き込んで、ワークスペースの ID を返却する。"""
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(
@@ -110,7 +109,7 @@ def _webhook_env(world: SessionWorld, webhook: FakeWebhook) -> dict[str, str]:
 
 def _contents(webhook: FakeWebhook) -> list[str]:
     """Webhook が受けた本文の content。"""
-    return [str(request["body"]["content"]) for request in webhook.requests]
+    return [str(as_dict(request["body"])["content"]) for request in webhook.requests]
 
 
 def test_normal(session_world: SessionWorld) -> None:
@@ -139,7 +138,7 @@ def test_normal(session_world: SessionWorld) -> None:
     second = world.balancer_calls()[1]
     assert second[second.index("--") + 1 :][-2:] == ["--resume", first_claude]
     assert "--account" not in second
-    assert session["session"] == session_id
+    assert as_dict(session)["session"] == session_id
 
 
 def test_normal_when_responding(session_world: SessionWorld) -> None:
@@ -156,7 +155,7 @@ def test_normal_when_responding(session_world: SessionWorld) -> None:
     exited = wait_until(lambda: world.noted("exit"), timeout=RESTARTED_WAIT_SEC)
     # 検証
     assert status == 202
-    assert (listed_status, listed["sessions"][0]["status"]) == (200, "restarting"), listed
+    assert (listed_status, as_dicts(listed["sessions"])[0]["status"]) == (200, "restarting"), listed
     stopped = world.noted("stop")
     assert stopped is not None
     assert exited > stopped
@@ -208,9 +207,9 @@ def test_error_when_plugin_dir_missing(session_world: SessionWorld) -> None:
     # 検証
     assert status == 202
     assert world.balancer_calls() == []
-    assert session["last_error"].startswith("launch_options:")
-    assert str(plugin) in session["last_error"]
-    assert (listed_status, listed["sessions"][0]["last_error"]) == (200, session["last_error"])
+    assert as_str(as_dict(session)["last_error"]).startswith("launch_options:")
+    assert str(plugin) in as_str(as_dict(session)["last_error"])
+    assert (listed_status, as_dicts(listed["sessions"])[0]["last_error"]) == (200, as_dict(session)["last_error"])
 
 
 def test_error_when_no_account(session_world: SessionWorld) -> None:
@@ -233,8 +232,8 @@ def test_error_when_no_account(session_world: SessionWorld) -> None:
     )
     # 検証
     assert status == 202
-    assert session["last_error"].startswith("account:")
-    assert "借りられるアカウントがありません" in session["last_error"]
+    assert as_str(as_dict(session)["last_error"]).startswith("account:")
+    assert "借りられるアカウントがありません" in as_str(as_dict(session)["last_error"])
     assert workspace_id not in world.sessions()
 
 
@@ -323,7 +322,7 @@ def test_normal_with_specified_account(session_world: SessionWorld) -> None:
     assert status == 202
     second = world.balancer_calls()[1]
     assert second[second.index("--account") + 1] == str(config_dir)
-    assert session["specified_account"] == str(config_dir)
+    assert as_dict(session)["specified_account"] == str(config_dir)
 
 
 def test_normal_when_specified_account_unavailable(session_world: SessionWorld) -> None:
@@ -351,7 +350,7 @@ def test_normal_when_specified_account_unavailable(session_world: SessionWorld) 
     assert len(calls) == 2, calls
     assert "--account" in calls[0]
     assert "--account" not in calls[1]
-    assert session["specified_account"] is None
+    assert as_dict(session)["specified_account"] is None
 
 
 def test_error_when_rate_limited_with_release_off(
@@ -383,7 +382,7 @@ def test_error_when_rate_limited_with_release_off(
     # 検証
     assert status == 200
     assert len(world.balancer_calls()) == 1
-    assert session["last_error"].startswith("account:")
+    assert as_str(as_dict(session)["last_error"]).startswith("account:")
     contents = _contents(webhook)
     assert len([content for content in contents if RATE_LIMITED_TEXT in content]) == 1, contents
     assert workspace_id not in world.sessions()
@@ -424,7 +423,7 @@ def test_normal_when_account_switched(session_world: SessionWorld) -> None:
     second = world.balancer_calls()[1]
     assert second[second.index("--account") + 1] == str(account_b)
     assert "--resume" not in second
-    assert session["specified_account"] == str(account_b)
+    assert as_dict(session)["specified_account"] == str(account_b)
     assert world.read_account(workspace_id) == str(account_b)
 
 
@@ -509,13 +508,13 @@ def test_error_when_switch_account_unavailable(session_world: SessionWorld) -> N
     calls = world.balancer_calls()
     assert calls[1][calls[1].index("--account") + 1] == str(account_b)
     assert calls[2][calls[2].index("--account") + 1] == str(account_a)
-    assert session["specified_account"] == str(account_a)
+    assert as_dict(session)["specified_account"] == str(account_a)
     assert world.read_account(workspace_id) == str(account_a)
-    last_error = listed["sessions"][0]["last_error"]
+    last_error = as_dicts(listed["sessions"])[0]["last_error"]
     assert listed_status == 200
-    assert last_error.startswith("account_switch:")
-    assert str(account_b) in last_error
-    assert "借りられるアカウントがありません" in last_error
+    assert as_str(last_error).startswith("account_switch:")
+    assert str(account_b) in as_str(last_error)
+    assert "借りられるアカウントがありません" in as_str(last_error)
 
 
 def test_normal_when_no_balancer(session_world: SessionWorld) -> None:
@@ -566,16 +565,16 @@ def test_error_when_claude_json_missing(session_world: SessionWorld) -> None:
     listed = wait_until(
         lambda: (
             (result := world.api("GET", f"/workspaces/{workspace_id}/sessions"))[1]["sessions"]
-            and (result[1]["sessions"][0].get("last_error") or "").startswith("trust:")
+            and as_str(as_dicts(result[1]["sessions"])[0].get("last_error") or "").startswith("trust:")
             and result[1]
         ),
         timeout=RESTARTED_WAIT_SEC,
     )
     # 検証
     assert status == 202
-    entry = listed["sessions"][0]
-    assert entry["status"] == "crashed"
-    assert str(home / ".claude.json") in entry["last_error"]
-    assert "`claude` を起動して" in entry["last_error"]
+    entry = as_list(as_dict(listed)["sessions"])[0]
+    assert as_dict(entry)["status"] == "crashed"
+    assert str(home / ".claude.json") in as_str(as_dict(entry)["last_error"])
+    assert "`claude` を起動して" in as_str(as_dict(entry)["last_error"])
     assert world.claude_records() == []
     assert not (home / ".claude.json").exists()

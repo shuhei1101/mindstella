@@ -6,10 +6,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 import yaml
+from json_values import as_dicts, as_str
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import MakeDraft, MakeItem, MakeThread, MakeWorkspace, WriteDrafts, WriteThreads
 from .http_helpers import http_request, send_json
-from workspace_fixtures import RECORD_DIR
 
 # 書き込みかけの保存のパス
 DRAFTS_PATH = "/api/drafts"
@@ -37,7 +38,7 @@ def test_normal(
     drafts = _read_drafts(root)
     assert [(draft["target"], draft["body"]) for draft in drafts] == [("D-1", "案 B も見たい")]
     read = http_request(url, "/api/comments")
-    assert [draft["body"] for draft in read.json()["drafts"]] == ["案 B も見たい"]
+    assert [draft["body"] for draft in as_dicts(read.json()["drafts"])] == ["案 B も見たい"]
 
 
 def test_normal_when_empty_body(
@@ -94,7 +95,7 @@ def test_error_when_target_not_found(
     result = send_json(url, "PUT", DRAFTS_PATH, {"target": "D-99", "body": "x"})
     # 検証
     assert result.status == 404
-    assert "D-99" in result.json()["detail"]
+    assert "D-99" in as_str(result.json()["detail"])
     assert not (root / RECORD_DIR / "drafts.yaml").exists()
 
 
@@ -122,7 +123,7 @@ def test_normal_when_thread(
     ]
     assert all({"target", "loc"}.isdisjoint(draft) for draft in drafts)
     read = http_request(url, "/api/comments")
-    assert [(draft["thread"], draft["body"]) for draft in read.json()["drafts"]] == [
+    assert [(draft["thread"], draft["body"]) for draft in as_dicts(read.json()["drafts"])] == [
         ("TH-1", "案 B も"),
         ("TH-2", "後で読む"),
     ]

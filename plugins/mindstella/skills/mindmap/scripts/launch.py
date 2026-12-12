@@ -21,7 +21,7 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TextIO, TypeGuard
 
 from ports import MINDSTELLA_DEFAULT_PORT
 
@@ -54,18 +54,18 @@ _STATUS_TIMEOUT_SEC = 2.0
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 # MindStella の API を呼ぶ関数の型（ポート・メソッド・パス・本文・打ち切りの秒数）
-Request = Callable[..., tuple[int, dict[str, Any]]]
+Request = Callable[..., tuple[int, dict[str, object]]]
 
 
 class PluginNotInstalledError(Exception):
     """`claude plugin list --json` に `PLUGIN_ID` が無い。"""
 
 
-def find_plugin_dir(listing: list[dict[str, Any]]) -> Path:
+def find_plugin_dir(listing: list[dict[str, object]]) -> Path:
     """`claude plugin list --json` の一覧から、インストールした mindstella の今のバージョンのフォルダを引く。"""
     for plugin in listing:
         if plugin.get("id") == PLUGIN_ID:
-            return Path(plugin["installPath"])
+            return Path(str(plugin["installPath"]))
     raise PluginNotInstalledError(f"プラグイン {PLUGIN_ID} がインストールされていません")
 
 
@@ -73,9 +73,9 @@ def api_request(
     port: int,
     method: str,
     path: str,
-    body: dict[str, Any] | None = None,
+    body: dict[str, object] | None = None,
     timeout: float = _STATUS_TIMEOUT_SEC,
-) -> tuple[int, dict[str, Any]]:
+) -> tuple[int, dict[str, object]]:
     """`http://127.0.0.1:{port}{path}` へ JSON を送信し、ステータスと JSON の本文を返却する（パスの ASCII でない文字は百分率で符号化する）。"""
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}{urllib.parse.quote(path, safe='/?=&%')}",
@@ -177,10 +177,11 @@ def run_server_status(
     print(f"ポート: {body.get('port', port)}", file=stdout)
     print(f"バージョン: {body.get('version')}", file=stdout)
     print(f"プラグインのフォルダ: {body.get('plugin_root')}", file=stdout)
-    previews = body.get("previews") or []
+    listed = body.get("previews") or []
+    previews = listed if _is_list(listed) else []
     print(f"配信: {len(previews)} 件", file=stdout)
     for preview in previews:
-        if isinstance(preview, dict):
+        if _is_dict(preview):
             print(f"  {preview.get('workspace')} {preview.get('url')}", file=stdout)
     return 0
 
@@ -228,9 +229,9 @@ def run_launch(
     return 0
 
 
-def _workspace_body(args: argparse.Namespace) -> dict[str, Any]:
+def _workspace_body(args: argparse.Namespace) -> dict[str, object]:
     """引数から『ワークスペースの作成』の本文を作る。"""
-    body: dict[str, Any] = {
+    body: dict[str, object] = {
         "folder": str(Path(args.folder).expanduser().absolute()),
         "plugin_dirs": [str(Path(value).expanduser().absolute()) for value in args.plugin_dir],
     }
@@ -246,13 +247,28 @@ def _workspace_body(args: argparse.Namespace) -> dict[str, Any]:
     return body
 
 
-def _parse(raw: bytes) -> dict[str, Any]:
+def _parse(raw: bytes) -> dict[str, object]:
     """本文を JSON のオブジェクトとして読み込む。読み込めなければ空のオブジェクト。"""
     try:
         value = json.loads(raw) if raw else {}
     except ValueError:
         return {}
-    return value if isinstance(value, dict) else {}
+    return value if _is_dict(value) else {}
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。JSON から読み込んだ値を `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    """値が配列か。要素を `object` のまま絞り込む。"""
+    return isinstance(value, list)
 
 
 if __name__ == "__main__":

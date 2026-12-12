@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from json_values import as_dict
 from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR, MakePost, MakeThread, WriteThreads
 
@@ -34,7 +35,7 @@ def test_normal(
     status, body = world.api("POST", f"/workspaces/{workspace_id}/reopen")
     # 検証
     assert (status, body) == (200, {"id": workspace_id, "reopened": True, "closed": False})
-    assert [request[2]["source"] for request in world.pi.changes()] == [{"outside_read": True}]
+    assert [as_dict(request[2])["source"] for request in world.pi.changes()] == [{"outside_read": True}]
     assert (world.read_session(workspace_id) or {})["close_pending"] is False
     assert world.sessions() == []
     assert world.api("GET", f"/workspaces/{workspace_id}")[1]["awaiting_user_posts"] == 1

@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
-from playwright.sync_api import Page
+from playwright.sync_api import Page, ViewportSize
 from preview_body_scroll_helpers import SETTLED_SCROLL_TOP_JS
 from preview_fixture_types import OpenPreview
 from preview_head_title_helpers import ANIMATIONS_FINISHED_JS
-from workspace_fixtures import CallTool, MakeItem, MakeWorkspace
 from record_write_helpers import write_tool
+from workspace_fixtures import CallTool, MakeItem, MakeWorkspace
 
 __all__ = [
     "FULL_SCOPE",
@@ -41,7 +40,7 @@ MINIMAP_HASH = "#tab=docs&id=A-1&diff=V-1"
 MINIMAP_FULL_HASH = f"{MINIMAP_HASH}&full=1"
 
 # 開く画面の幅と高さ
-MINIMAP_VIEWPORT = {"width": 1280, "height": 800}
+MINIMAP_VIEWPORT: ViewportSize = {"width": 1280, "height": 800}
 
 # ミニマップのマーカーが配置されるまで待つ上限ミリ秒
 MINIMAP_TIMEOUT_MS = 15_000
@@ -160,12 +159,12 @@ def open_minimap(page: Page, open_preview: OpenPreview, url: str, hash_text: str
     return page
 
 
-def map_metrics(page: Page, scope: str) -> dict[str, Any]:
+def map_metrics(page: Page, scope: str) -> dict[str, object]:
     """バー・本文・見えている範囲の面の位置と、本文の送信を返却する。"""
     return page.evaluate(_METRICS_JS, scope)
 
 
-def mark_shapes(page: Page, scope: str) -> list[dict[str, Any]]:
+def mark_shapes(page: Page, scope: str) -> list[dict[str, object]]:
     """バーのマーカーを上から、種類・読み上げの名前・構造・位置と高さで返却する。"""
     return page.evaluate(_SHAPES_JS, scope)
 

@@ -9,21 +9,27 @@ import re
 from collections.abc import Callable
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlsplit
 
 import yaml
-
 from external_source_fixtures import EXT_BODY, MakeExternalWorld, external_item
-from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, STATE_SESSION_PATH, McpServer, workspace_id_of, write_yaml
+from json_values import as_dict, as_dicts, as_list, as_str
+from record_write_helpers import write_tool
+from workspace_fixtures import (
+    DEFAULT_TIMESTAMP,
+    RECORD_DIR,
+    STATE_SESSION_PATH,
+    McpServer,
+    workspace_id_of,
+    write_yaml,
+)
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, StartMdmarkRefServer
 from .history_helpers import DECISION_ITEM, add_item, commit, read_history, read_items, update_item
-from .http_helpers import HTTP_TIMEOUT_SEC, EventStream, http_request, workspace_path
-from .preset_helpers import eq, ne, tags, with_presets
+from .http_helpers import HTTP_TIMEOUT_SEC, EventStream, HttpResult, http_request, workspace_path
 from .mdmark_ref_helpers import FAKE_HEAD_SHA, fake_github, fake_jsdelivr
+from .preset_helpers import eq, ne, tags, with_presets
 from .transcriber_helpers import bind_closed_port
-from record_write_helpers import write_tool
 
 # 書き換えの通知を待つ上限秒数
 CHANGED_WITHIN_SEC = 10
@@ -32,7 +38,7 @@ CHANGED_WITHIN_SEC = 10
 DECISION_BODY = "## 経緯\n\n種類ごとに分ける案を考えた。\n"
 
 
-def _stamped(item: dict[str, Any]) -> dict[str, Any]:
+def _stamped(item: dict[str, object]) -> dict[str, object]:
     """項目に、history.yaml の行の作成日時・更新日時（make_workspace の既定の日時）を合わせた構造を返却する。"""
     return {**item, "created": DEFAULT_TIMESTAMP, "updated": DEFAULT_TIMESTAMP}
 
@@ -43,7 +49,7 @@ def test_normal(
     make_item: MakeItem,
     call_tool: CallTool,
     serve_preview: Callable[[Path], str],
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """全ての種類と本文と導いた値を返却する（正常系）。"""
     # 準備
@@ -71,7 +77,7 @@ def test_normal(
     assert records["terms"] == [{**_stamped(make_item("G-1")), "file_path": f"{root}/{RECORD_DIR}/terms.yaml"}]
     assert records["notes"] == [{**_stamped(make_item("N-1")), "file_path": f"{root}/{RECORD_DIR}/notes.yaml"}]
     assert records["logs"] == [{**_stamped(make_item("L-1")), "file_path": f"{root}/{RECORD_DIR}/logs.yaml"}]
-    assert records["bodies"]["../docs/D-1.mark.md"] == DECISION_BODY
+    assert as_dict(records["bodies"])["../docs/D-1.mark.md"] == DECISION_BODY
     # 前提を持たない未決定の D-1 は着手できる。次の候補・ゴール・進捗は返却しない
     assert records["derived"] == {"ready": ["D-1"]}
 
@@ -97,8 +103,8 @@ def test_normal_when_file_path(
     # 検証
     assert result.status == 200
     records = result.json()
-    assert records["decisions"][0]["file_path"] == f"{root}/docs/D-1.mark.md"
-    assert records["tasks"][0]["file_path"] == f"{root}/{RECORD_DIR}/tasks.yaml"
+    assert as_dicts(records["decisions"])[0]["file_path"] == f"{root}/docs/D-1.mark.md"
+    assert as_dicts(records["tasks"])[0]["file_path"] == f"{root}/{RECORD_DIR}/tasks.yaml"
 
 
 def test_normal_when_history(
@@ -121,12 +127,12 @@ def test_normal_when_history(
     # 項目は history.yaml の行を合わせた構造で返る
     rows = read_history(root)
     assert records["decisions"] == [
-        {**item, **rows[item["id"]], "file_path": f"{root}/{RECORD_DIR}/decisions.yaml"} for item in read_items(root, "decisions.yaml")
+        {**item, **rows[as_str(item["id"])], "file_path": f"{root}/{RECORD_DIR}/decisions.yaml"} for item in read_items(root, "decisions.yaml")
     ]
-    assert len(records["decisions"][0]["history"]) == 1
-    assert [entry["summary"] for entry in records["changes"]["sets"]] == ["足す"]
-    assert records["changes"]["sets"][0]["added"] == ["D-1"]
-    assert records["changes"]["pending"]["changed"] == ["D-1"]
+    assert len(as_list(as_dicts(records["decisions"])[0]["history"])) == 1
+    assert [entry["summary"] for entry in as_dicts(as_dict(records["changes"])["sets"])] == ["足す"]
+    assert as_dicts(as_dict(records["changes"])["sets"])[0]["added"] == ["D-1"]
+    assert as_dict(as_dict(records["changes"])["pending"])["changed"] == ["D-1"]
 
 
 def test_normal_when_rewritten(
@@ -150,8 +156,8 @@ def test_normal_when_rewritten(
     second = http_request(url, "/api/records").json()
     # 検証
     assert added.is_error is False
-    assert [item["id"] for item in second["decisions"]] == ["D-1", "D-2"]
-    assert second["built_at"] >= first["built_at"]
+    assert [item["id"] for item in as_dicts(second["decisions"])] == ["D-1", "D-2"]
+    assert as_str(second["built_at"]) >= as_str(first["built_at"])
 
 
 def test_error_when_schema_mismatch(
@@ -166,14 +172,14 @@ def test_error_when_schema_mismatch(
     # 検証
     assert result.status == 422
     assert result.headers["content-type"].startswith("application/problem+json")
-    detail_lines = result.json()["detail"].splitlines()
+    detail_lines = as_str(result.json()["detail"]).splitlines()
     assert any(line.startswith("decisions.yaml: items[0].status:") for line in detail_lines)
 
 
 def test_normal_when_config_invalid(
     make_workspace: MakeWorkspace,
     serve_preview: Callable[[Path], str],
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """配信中に config.yaml を崩しても、最後に検査に通った設定で記録を返却し、合わない箇所を添える（正常系）。"""
     # 準備
@@ -189,10 +195,10 @@ def test_normal_when_config_invalid(
     # 検証
     assert result.status == 200
     records = result.json()
-    assert records["settings"]["display"]["visible_kinds"] == ["decisions"]
+    assert as_dict(as_dict(records["settings"])["display"])["visible_kinds"] == ["decisions"]
     assert any(
-        line.startswith("config.yaml: display.visible_kinds")
-        for line in records["settings_problem"]
+        as_str(line).startswith("config.yaml: display.visible_kinds")
+        for line in as_list(records["settings_problem"])
     )
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
 
@@ -220,21 +226,21 @@ def test_normal_when_html_body(
     # 検証
     assert result.status == 200
     records = result.json()
-    assert records["bodies"]["../docs/A-1.mark.md"] == markdown_body
-    assert records["bodies"]["../docs/A-2.html"] == html_body
+    assert as_dict(records["bodies"])["../docs/A-1.mark.md"] == markdown_body
+    assert as_dict(records["bodies"])["../docs/A-2.html"] == html_body
     assert list(records["marked_bodies"]) == ["../docs/A-2.html"]
-    marked = records["marked_bodies"]["../docs/A-2.html"]
+    marked = as_dict(records["marked_bodies"])["../docs/A-2.html"]
     # 複数行にまたがる開きタグのマーカーは、中身が始まる行（開きタグが閉じる行）と、閉じタグが始まる行
-    assert '<p data-line="4" data-line-end="4"' in marked
+    assert '<p data-line="4" data-line-end="4"' in as_str(marked)
     # `<style>` の中には行のマーカーを追加しない
-    assert "<style>p { color: red; }</style>" in marked
+    assert "<style>p { color: red; }</style>" in as_str(marked)
     # 行のマーカーを取り除くと原文に戻る
-    assert re.sub(r' data-line(?:-end)?="\d+"', "", marked) == html_body
+    assert re.sub(r' data-line(?:-end)?="\d+"', "", as_str(marked)) == html_body
 
 
 def test_normal_when_mdmark_ref(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
     """設定が latest のとき、develop の先頭の commit の SHA を mdmark_ref に返却する（正常系）。"""
@@ -258,14 +264,14 @@ def test_normal_when_mdmark_ref(
     assert result.status == HTTPStatus.OK
     records = result.json()
     assert records["mdmark_ref"] == FAKE_HEAD_SHA
-    assert records["settings"]["mdmark"]["version"] == "latest"
+    assert as_dict(as_dict(records["settings"])["mdmark"])["version"] == "latest"
 
 
 # 設定の mdmark のバージョンに指すタグ
 MDMARK_TAG = "v0.13.0"
 
 
-def _records(server: Any, root: Path) -> Any:
+def _records(server: McpServer, root: Path) -> HttpResult:
     """ワークスペースを配って `/api/records` を GET した結果を返却する。"""
     served = server.call("preview_url", workspace=str(root))
     assert served.is_error is False, served.text
@@ -275,7 +281,7 @@ def _records(server: Any, root: Path) -> Any:
 
 def test_normal_when_github_unreachable(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
     """develop の先頭の commit を問い合わせられないときは、`develop` を mdmark_ref に返却する（正常系）。"""
@@ -300,7 +306,7 @@ def test_normal_when_github_unreachable(
 
 def test_normal_when_mdmark_version_tag(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_mdmark_ref_server: StartMdmarkRefServer,
 ) -> None:
     """設定の mdmark のバージョンがタグのときは、GitHub に問い合わせずにタグを mdmark_ref に返却する（正常系）。"""
@@ -422,7 +428,7 @@ def test_normal_when_cache_invalidated(
 def test_normal_when_presets(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     serve_preview: Callable[[Path], str],
 ) -> None:
     """設定のプリセットと、種類をまたいだプリセットごとの件数を返却する（正常系）。"""
@@ -441,7 +447,7 @@ def test_normal_when_presets(
     # 実行
     records = http_request(url, "/api/records").json()
     # 検証
-    assert records["settings"]["presets"] == presets
+    assert as_dict(records["settings"])["presets"] == presets
     assert records["preset_counts"] == {"画面の設計": 2, "古い分類": 0}
 
 
@@ -480,8 +486,8 @@ def test_normal_when_turn_point(
     first = http_request(serve_preview(without_point), "/api/records").json()["changes"]
     second = http_request(serve_preview(with_point), "/api/records").json()["changes"]
     # 検証
-    assert (first["turn_seq"], first["turn_at"]) == (0, None)
-    assert (second["turn_seq"], second["turn_at"]) == (TURN_SEQ, TURN_AT)
+    assert (as_dict(first)["turn_seq"], as_dict(first)["turn_at"]) == (0, None)
+    assert (as_dict(second)["turn_seq"], as_dict(second)["turn_at"]) == (TURN_SEQ, TURN_AT)
 
 
 def _rename_doc(root: Path, item_id: str, title: str) -> None:
@@ -503,12 +509,12 @@ def test_normal_when_external_doc(make_external_world: MakeExternalWorld, make_w
     # 検証
     assert result.status == 200
     records = result.json()
-    external = records["external_docs"]["A-1"]
-    assert (external["status"], external["missing"], external["uncommittable"], external["body"]) == ("ok", None, None, EXT_BODY)
-    doc = next(item for item in records["docs"] if item["id"] == "A-1")
+    external = as_dict(records["external_docs"])["A-1"]
+    assert (as_dict(external)["status"], as_dict(external)["missing"], as_dict(external)["uncommittable"], as_dict(external)["body"]) == ("ok", None, None, EXT_BODY)
+    doc = next(item for item in as_dicts(records["docs"]) if item["id"] == "A-1")
     assert "external" in doc
     assert "body" not in doc
-    assert "A-1" not in records["bodies"]
+    assert "A-1" not in as_dict(records["bodies"])
 
 
 def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
@@ -521,8 +527,8 @@ def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld
     result = http_request(url, "/api/records")
     # 検証
     assert result.status == 200
-    external = result.json()["external_docs"]["A-1"]
-    assert (external["status"], external["missing"], external["body"]) == ("missing", "doc", None)
+    external = as_dict(result.json()["external_docs"])["A-1"]
+    assert (as_dict(external)["status"], as_dict(external)["missing"], as_dict(external)["body"]) == ("missing", "doc", None)
 
 
 def test_normal_when_project_index_unreachable(
@@ -565,9 +571,9 @@ def test_normal_when_external_doc_reused(
     # 検証
     assert second.status == 200
     records = second.json()
-    assert next(item["title"] for item in records["docs"] if item["id"] == "A-2") == "書き換えたタイトル"
-    assert records["external_docs"]["A-1"]["status"] == "ok"
-    assert records["external_docs"]["A-1"]["body"] == first["external_docs"]["A-1"]["body"]
+    assert next(item["title"] for item in as_dicts(records["docs"]) if item["id"] == "A-2") == "書き換えたタイトル"
+    assert as_dict(as_dict(records["external_docs"])["A-1"])["status"] == "ok"
+    assert as_dict(as_dict(records["external_docs"])["A-1"])["body"] == as_dict(as_dict(first["external_docs"])["A-1"])["body"]
 
 
 def test_normal_when_unreachable_external_doc_retried(
@@ -583,7 +589,7 @@ def test_normal_when_unreachable_external_doc_retried(
     # 実行
     second = http_request(url, "/api/records", headers={"If-None-Match": first.headers["etag"]})
     # 検証
-    assert first.json()["external_docs"]["A-1"]["status"] == "unreachable"
+    assert as_dict(as_dict(first.json()["external_docs"])["A-1"])["status"] == "unreachable"
     assert second.status == 200
-    assert second.json()["external_docs"]["A-1"]["status"] == "ok"
+    assert as_dict(as_dict(second.json()["external_docs"])["A-1"])["status"] == "ok"
     assert second.headers["etag"] != first.headers["etag"]

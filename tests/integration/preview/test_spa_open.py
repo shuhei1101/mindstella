@@ -2,25 +2,48 @@
 
 from __future__ import annotations
 
-from record_write_helpers import call_or_write, write_tool
 import json
 import re
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
 import yaml
-
-from playwright.sync_api import Locator, Page, Route, expect
-from preview_fixture_types import BODY_WITH_DIAGRAM, StartVoicePreview, WritePreview, WriteReviewPreview
-from preview_embedded_files_helpers import CLIP_4S_MP4, CLIP_MP4, EMBEDDED_FILES_BODY, put_embedded_files
-from preview_spa_helpers import SPA_CONTENT_SELECTOR, SPA_RENDER_TIMEOUT_MS, open_spa, press_comment_add, spa_url, watch_console
-from preview_voice_helpers import FAKE_MIC_SCRIPT, VOICE_TIMEOUT_MS, assert_mic_ready, start_recording, wait_transcription_status
+from json_values import as_dict, as_dicts, as_list, as_str
+from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
+from preview_embedded_files_helpers import (
+    CLIP_4S_MP4,
+    CLIP_MP4,
+    EMBEDDED_FILES_BODY,
+    put_embedded_files,
+)
+from preview_fixture_types import (
+    BODY_WITH_DIAGRAM,
+    StartFakeTranscriber,
+    StartVoicePreview,
+    WritePreview,
+    WriteReviewPreview,
+)
+from preview_spa_helpers import (
+    SPA_CONTENT_SELECTOR,
+    SPA_RENDER_TIMEOUT_MS,
+    open_spa,
+    press_comment_add,
+    spa_url,
+    watch_console,
+)
+from preview_voice_helpers import (
+    FAKE_MIC_SCRIPT,
+    VOICE_TIMEOUT_MS,
+    assert_mic_ready,
+    start_recording,
+    wait_transcription_status,
+)
+from record_write_helpers import call_or_write, write_tool
 from workspace_fixtures import (
     PORT_ENV,
     RECORD_DIR,
@@ -139,7 +162,7 @@ def test_normal_when_records_changed(
     root = make_workspace(make_item("D-1"))
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"])
+    open_spa(page, as_str(served.data["url"]))
     page.wait_for_selector(f"{DECISIONS_COUNT}:text-is('1')")
     page.set_viewport_size({"width": 1280, "height": SCROLLABLE_HEIGHT})
     page.wait_for_function(f"innerHeight === {SCROLLABLE_HEIGHT}")
@@ -176,7 +199,7 @@ def test_normal_when_records_changed_while_typing(
     root = make_workspace(make_item("D-1"))
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"], "?tab=decisions&view=table&id=D-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&view=table&id=D-1")
     main = page.locator("main#main")
     expect(main.get_by_role("button", name="D-1の題", exact=True)).to_be_visible()
     entry = page.get_by_role("complementary", name="詳細").get_by_role("textbox", name="D-1 へのコメント")
@@ -194,7 +217,7 @@ def test_normal_when_records_changed_while_typing(
     page.wait_for_timeout(HOLD_CHECK_MS)
     held = {
         "requests": len(records_requests),
-        "added_shown": main.get_by_text(NEW_DECISION["title"]).count(),
+        "added_shown": main.get_by_text(str(NEW_DECISION["title"])).count(),
         "value": entry.input_value(),
         "focused": entry.evaluate("e => document.activeElement === e"),
         # 更新のボタンのツールチップ（読み上げから除外した要素）の文言はバーに数えない
@@ -203,7 +226,7 @@ def test_normal_when_records_changed_while_typing(
     # 実行（入力欄の外を押す）
     page.get_by_role("complementary", name="詳細").get_by_role("heading", name="D-1の題").click()
     started = time.monotonic()
-    expect(main.get_by_text(NEW_DECISION["title"]).first).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
+    expect(main.get_by_text(str(NEW_DECISION["title"])).first).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
     elapsed = time.monotonic() - started
     # 検証
     assert added.is_error is False, added.text
@@ -226,7 +249,7 @@ def test_normal_when_search_invalid(
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
     # 実行
-    open_spa(page, served.data["url"], "?tab=unknown")
+    open_spa(page, as_str(served.data["url"]), "?tab=unknown")
     page.wait_for_selector("#tile-open")
     # 検証
     assert page.get_attribute(CURRENT_TAB, "data-tab") == "overview"
@@ -246,7 +269,7 @@ def test_error_when_records_invalid(
     assert served.data is not None
     console = watch_console(page)
     # 実行
-    open_spa(page, served.data["url"])
+    open_spa(page, as_str(served.data["url"]))
     # 検証
     alert = page.inner_text('main#main section[role="alert"]')
     assert "記録を読めませんでした" in alert
@@ -271,7 +294,7 @@ def test_error_when_server_stopped(
     root = make_workspace(make_item("D-1"))
     served = server.call("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"])
+    open_spa(page, as_str(served.data["url"]))
     page.wait_for_selector("#tile-open")
     # 実行（server_stop で常駐サーバーを止める）
     server.call("server_stop")
@@ -331,7 +354,7 @@ def test_normal_when_diff(make_workspace: MakeWorkspace, call_tool: CallTool, pa
     served = call_tool("preview_url", workspace=workspace)
     assert served.data is not None
     url = served.data["url"]
-    open_spa(page, url, "?tab=decisions&view=table&id=D-1&diff=V-2")
+    open_spa(page, as_str(url), "?tab=decisions&view=table&id=D-1&diff=V-2")
     main = page.locator("main#main")
     detail = page.get_by_role("complementary", name="詳細")
     # 検証（開いた直後）
@@ -381,7 +404,7 @@ def test_normal_when_unread(make_workspace: MakeWorkspace, call_tool: CallTool, 
     history_button = page.locator("header button[aria-label^=変更履歴]")
     dialog = page.get_by_role("dialog", name="変更履歴")
     # 実行（開く）
-    open_spa(page, url, "?tab=decisions")
+    open_spa(page, as_str(url), "?tab=decisions")
     # 検証
     expect(history_button).to_have_attribute("aria-label", "変更履歴（未読 2 件）")
     history_button.click()
@@ -414,7 +437,7 @@ def test_normal_when_unread(make_workspace: MakeWorkspace, call_tool: CallTool, 
     expect(dialog.get_by_text("未読", exact=True)).to_have_count(1)
     expect(dialog.locator("button[data-sel='V-3']").get_by_text("未読", exact=True)).to_have_count(1)
     # 実行（diff=since を付けて開き直す）
-    open_spa(page, url, "?tab=decisions&diff=since")
+    open_spa(page, as_str(url), "?tab=decisions&diff=since")
     # 検証
     page.wait_for_function("!location.search.includes('diff=')")
     expect(history_button).not_to_have_attribute("aria-label", re.compile("過去の差分"))
@@ -429,7 +452,7 @@ def test_normal_when_doc_keeps_page_height(make_workspace: MakeWorkspace, make_i
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
     page.set_viewport_size({"width": width, "height": 800})
-    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
     region = page.get_by_role("region", name="詳細の本文")
     # 本文を最後の段落まで描き終えてからスクロールする
     region.get_by_text("最後の段落", exact=True).wait_for(state="attached")
@@ -449,7 +472,7 @@ def test_normal_when_option_chosen(make_workspace: MakeWorkspace, make_item: Mak
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
     errors = watch_console(page)
-    open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&id=D-1")
     detail = page.get_by_role("complementary", name="詳細")
     comments_button = page.locator("header button[aria-label^=コメント]")
     # 実行（案 A の「選択」を押す）
@@ -471,11 +494,11 @@ def test_normal_when_option_chosen(make_workspace: MakeWorkspace, make_item: Mak
     # 検証
     expect(page.get_by_role("dialog", name="コメント").get_by_role("status").filter(has_text="1 件を送信し")).to_be_visible()
     expect(comments_button).to_have_attribute("aria-label", "コメント（レビュー中 0 件）")
-    [item] = _workspace_yaml(root, "decisions.yaml")["items"]
-    assert (item["user_choice"]["key"], item["status"]) == ("B", "未決定")
-    assert "note" not in item["user_choice"]
+    [item] = as_list(as_dict(_workspace_yaml(root, "decisions.yaml"))["items"])
+    assert (as_dict(as_dict(item)["user_choice"])["key"], as_dict(item)["status"]) == ("B", "未決定")
+    assert "note" not in as_dict(as_dict(item)["user_choice"])
     page.set_viewport_size({"width": 390, "height": 844})
-    open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&id=D-1")
     box = page.get_by_role("complementary", name="詳細").get_by_role("button", name="案 A を選ぶ").bounding_box()
     assert box is not None
     assert (box["width"] >= 24, box["height"] >= 24) == (True, True)
@@ -488,14 +511,14 @@ def test_normal_when_records_changed_with_item(make_workspace: MakeWorkspace, ma
     root = make_workspace(make_item("D-1"))
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     panel.wait_for()
     write_tool(call_tool, "update", workspace=str(root), id="D-1", item={"title": "書き換えた題"})
     expect(panel.get_by_role("heading", name="書き換えた題")).to_be_visible()
 
 
-def _served_with_commit(make_workspace: MakeWorkspace, call_tool: CallTool, *items: tuple[str, dict[str, Any]]) -> str:
+def _served_with_commit(make_workspace: MakeWorkspace, call_tool: CallTool, *items: tuple[str, dict[str, object]]) -> str:
     """実際のツールで項目を追加して `commit`（V-1）したワークスペースの配信の URL を返却する。"""
     root = make_workspace()
     for kind, item in items:
@@ -694,7 +717,7 @@ def _history_length(page: Page) -> int:
     return int(page.evaluate("history.length"))
 
 
-def _workspace_yaml(root: Path, name: str) -> Any:
+def _workspace_yaml(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を返却する（無ければ None）。"""
     path = root / RECORD_DIR / name
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
@@ -734,9 +757,9 @@ def test_normal_when_comment_sent(page: Page, write_review_preview: WriteReviewP
     expect(page.locator(COMMENTS_BUTTON)).to_have_attribute("aria-label", "コメント（レビュー中 0 件）")
     awaiting = call_tool("threads", workspace=str(root), awaiting=True)
     assert awaiting.data is not None
-    assert [(item["target"], item["head"]) for item in awaiting.data["items"]] == [("A-1", "ここを言い換える")]
-    threads = _workspace_yaml(root, "threads.yaml")["items"]
-    assert threads[0]["loc"] == {"kind": "body", "quote": "二行目の文", "prefix": "一行目の文\n", "suffix": "\n三行目の文"}
+    assert [(item["target"], item["head"]) for item in as_dicts(awaiting.data["items"])] == [("A-1", "ここを言い換える")]
+    threads = as_dict(_workspace_yaml(root, "threads.yaml"))["items"]
+    assert as_dicts(threads)[0]["loc"] == {"kind": "body", "quote": "二行目の文", "prefix": "一行目の文\n", "suffix": "\n三行目の文"}
     assert errors.messages == []
     assert errors.exceptions == []
 
@@ -756,14 +779,14 @@ def test_normal_when_thread_replied_and_closed(
     panel = page.get_by_role("dialog", name="コメント")
     # 検証
     expect(page.locator(COMMENTS_BUTTON)).to_have_attribute("aria-label", "コメント（レビュー中 0 件）", timeout=UPDATE_TIMEOUT_MS)
-    assert [post["seen"] for post in _workspace_yaml(root, "threads.yaml")["items"][0]["posts"]] == [True, True]
+    assert [post["seen"] for post in as_dicts(as_dicts(as_dict(_workspace_yaml(root, "threads.yaml"))["items"])[0]["posts"])] == [True, True]
     # 実行（返信を溜める）
     reply = panel.get_by_role("textbox", name="返信")
     reply.fill("了解")
     reply.press("Control+Enter")
     # 検証
     expect(panel.locator("ol > li > article").last).to_contain_text("了解")
-    assert [item["thread"] for item in _workspace_yaml(root, "comments.yaml")["items"]] == ["TH-1"]
+    assert [item["thread"] for item in as_dicts(as_dict(_workspace_yaml(root, "comments.yaml"))["items"])] == ["TH-1"]
     # 実行（クローズにする）
     before = _history_length(page)
     panel.get_by_role("button", name="クローズにする").click()
@@ -771,9 +794,9 @@ def test_normal_when_thread_replied_and_closed(
     expect(panel.get_by_role("group", name="スレッドの状態で絞る")).to_be_visible()
     assert "thread=" not in page.url
     assert _history_length(page) == before
-    thread = _workspace_yaml(root, "threads.yaml")["items"][0]
-    assert thread["status"] == "closed"
-    assert thread["events"][-1].get("reason") is None
+    thread = as_list(as_dict(_workspace_yaml(root, "threads.yaml"))["items"])[0]
+    assert as_dict(thread)["status"] == "closed"
+    assert as_dicts(as_dict(thread)["events"])[-1].get("reason") is None
 
 
 def test_normal_when_comment_draft_restored(page: Page, write_review_preview: WriteReviewPreview, make_item: MakeItem) -> None:
@@ -786,7 +809,7 @@ def test_normal_when_comment_draft_restored(page: Page, write_review_preview: Wr
     with page.expect_response(lambda response: response.url.endswith("/api/drafts") and response.request.method == "PUT"):
         field.fill("下書きの文")
     # 検証
-    assert [(draft["target"], draft["body"]) for draft in _workspace_yaml(root, "drafts.yaml")["items"]] == [("D-1", "下書きの文")]
+    assert [(draft["target"], draft["body"]) for draft in as_dicts(as_dict(_workspace_yaml(root, "drafts.yaml"))["items"])] == [("D-1", "下書きの文")]
     # 実行（読み込み直す）
     page.reload()
     # 検証
@@ -820,7 +843,7 @@ def test_normal_when_display_settings(page: Page, write_review_preview: WriteRev
     dialog.get_by_role("button", name="保存する").click()
     # 検証
     expect(panel.locator("[data-part=message]")).to_contain_text("ワークスペースの既定にしました（")
-    assert "notes" not in _workspace_yaml(root, "config.yaml")["display"]["visible_kinds"]
+    assert "notes" not in as_list(as_dict(as_dict(_workspace_yaml(root, "config.yaml"))["display"])["visible_kinds"])
     # 実行（設定を編集する）
     panel.get_by_role("button", name="設定を編集する").click()
     # 検証
@@ -875,7 +898,7 @@ def test_error_when_comment_server_unreachable(
     served = server.call("preview_url", workspace=str(root))
     assert served.data is not None
     errors = watch_console(page)
-    open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     field = panel.get_by_role("textbox", name="D-1 へのコメント")
     # 実行（server_stop で常駐サーバーを止めてから溜める）
@@ -910,8 +933,8 @@ def test_error_when_comment_send_stale(page: Page, write_review_preview: WriteRe
     row = panel.locator("li[data-comment='C-1']")
     expect(row.get_by_role("alert")).to_be_visible()
     expect(row.get_by_role("button", name="箇所を解除")).to_be_visible()
-    assert [item["id"] for item in _workspace_yaml(root, "comments.yaml")["items"]] == ["C-1"]
-    assert (_workspace_yaml(root, "threads.yaml") or {"items": []})["items"] == []
+    assert [item["id"] for item in as_dicts(as_dict(_workspace_yaml(root, "comments.yaml"))["items"])] == ["C-1"]
+    assert as_dict(_workspace_yaml(root, "threads.yaml") or {"items": []})["items"] == []
     assert errors.exceptions == []
 
 
@@ -923,7 +946,7 @@ def test_normal_when_duplicate_ids(
     root = make_workspace(make_item("D-1"))
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"], "?tab=decisions")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions")
     duplicated = [make_item("D-1"), make_item("D-1", title="もう 1 件")]
     # 実行
     (root / RECORD_DIR / "decisions.yaml").write_text(
@@ -945,9 +968,9 @@ def test_normal_when_embedded_files(make_workspace: MakeWorkspace, make_item: Ma
     put_embedded_files(root)
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    workspace_base = urlsplit(served.data["url"]).path.rsplit("/", 1)[0]
+    workspace_base = urlsplit(as_str(served.data["url"])).path.rsplit("/", 1)[0]
     # 実行
-    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     video = panel.locator("video")
     image = panel.locator("img")
@@ -1002,7 +1025,7 @@ def test_normal_when_includes(make_workspace: MakeWorkspace, make_item: MakeItem
     assert served.data is not None
     requests = _text_requests(page)
     # 実行
-    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     # 検証
     expect(panel.get_by_text("ほかの資料の決め方の本文。")).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
@@ -1021,7 +1044,7 @@ def test_error_when_include_unavailable(make_workspace: MakeWorkspace, make_item
     assert served.data is not None
     requests = _text_requests(page)
     # 実行
-    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     # 検証
     expect(panel.get_by_text("記載の警告")).to_have_count(2, timeout=UPDATE_TIMEOUT_MS)
@@ -1199,7 +1222,7 @@ def test_normal_when_exported_with_mdmark_latest(
 # ─── 横幅（モジュール構成『React』の補足「横幅」） ───
 
 # 動作環境の最も狭い画面の幅
-NARROWEST_SIZE = {"width": 360, "height": 800}
+NARROWEST_SIZE: ViewportSize = {"width": 360, "height": 800}
 
 # 改行の無い長いタイトル（長い URL を含む）
 _LONG_TITLE = f"{'改行の無い長いタイトル' * 8}https://example.com/{'segment' * 20}"
@@ -1284,7 +1307,7 @@ def _favorite_ids(root: Path) -> list[str]:
     return [row["id"] for row in yaml.safe_load(_favorites_file(root).read_text(encoding="utf-8"))["items"]]
 
 
-def _seed_local(page: Page, prefs: dict[str, Any]) -> None:
+def _seed_local(page: Page, prefs: dict[str, object]) -> None:
     """画面を開く前に、端末の保存領域へ値を 1 回だけ入れる（再読み込みでは入れ修正しない）。"""
     page.add_init_script(
         "try { if (!sessionStorage.getItem('favorites-seeded')) {"
@@ -1293,9 +1316,9 @@ def _seed_local(page: Page, prefs: dict[str, Any]) -> None:
     )
 
 
-def _local_prefs(page: Page) -> dict[str, Any]:
+def _local_prefs(page: Page) -> dict[str, object]:
     """端末の保存領域の値を返却する。"""
-    prefs: dict[str, Any] = json.loads(page.evaluate(f"localStorage.getItem({_PREFS_KEY_JS}) ?? '{{}}'"))
+    prefs: dict[str, object] = json.loads(page.evaluate(f"localStorage.getItem({_PREFS_KEY_JS}) ?? '{{}}'"))
     return prefs
 
 
@@ -1319,7 +1342,7 @@ def test_normal_when_favorites(make_workspace: MakeWorkspace, make_item: MakeIte
     before = _snapshot(root)
     _seed_local(page, {"favoritesOnly": True})
     # 実行
-    open_spa(page, served.data["url"], "?tab=docs&sort=id")
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&sort=id")
     cards = page.locator("[data-card]")
     # 検証
     clear = page.get_by_role("button", name="お気に入りのみ の条件を解除")
@@ -1346,11 +1369,11 @@ def test_normal_when_local_favorites_migrated(make_workspace: MakeWorkspace, mak
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
     _seed_local(page, {"favorites": ["A-3", "A-9"]})
-    posts: list[dict[str, Any]] = []
+    posts: list[dict[str, object]] = []
     page.on("request", lambda request: posts.append(json.loads(request.post_data or "{}")) if request.method == "POST" and request.url.endswith("/api/favorites") else None)
     # 実行
     with page.expect_response("**/api/favorites"):
-        open_spa(page, served.data["url"], "?tab=docs&sort=id")
+        open_spa(page, as_str(served.data["url"]), "?tab=docs&sort=id")
     cards = page.locator("[data-card]")
     # 検証
     expect(page.locator("[data-card='A-3'] [data-favorite]")).to_have_attribute("aria-pressed", "true")
@@ -1378,7 +1401,7 @@ def test_normal_when_migration_failed(make_workspace: MakeWorkspace, make_item: 
     page.route("**/api/favorites", _fail)
     # 実行
     with page.expect_request("**/api/favorites"):
-        open_spa(page, served.data["url"], "?tab=docs&sort=id")
+        open_spa(page, as_str(served.data["url"]), "?tab=docs&sort=id")
     cards = page.locator("[data-card]")
     # 検証
     expect(cards).to_have_count(3)
@@ -1435,7 +1458,7 @@ def test_normal_when_external_links(
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", author="ai", body=f"参考: {outside_page}"), summary="参考のページ"))
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     body_link = panel.locator(f'.md a[href="{outside_page}"]')
     expect(body_link).to_have_attribute("target", "_blank", timeout=UPDATE_TIMEOUT_MS)
@@ -1455,7 +1478,7 @@ def test_normal_when_external_links(
     page.wait_for_url(re.compile(r"id=D-1"))
     assert len(page.context.pages) == 1
     # 実行（スレッドの書き込みの外部のページの URL）
-    open_spa(page, served.data["url"], "?tab=docs&panel=comments&thread=TH-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&panel=comments&thread=TH-1")
     post_link = page.locator(f'a[href="{outside_page}"]').first
     expect(post_link).to_have_attribute("target", "_blank", timeout=UPDATE_TIMEOUT_MS)
     with page.context.expect_page() as opened_post:
@@ -1494,7 +1517,7 @@ def test_normal_when_code_blocks(make_workspace: MakeWorkspace, make_item: MakeI
     assert served.data is not None
     errors = watch_console(page)
     # 実行
-    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     blocks = panel.locator(".md .mdmark-code")
     expect(blocks).to_have_count(2, timeout=UPDATE_TIMEOUT_MS)
@@ -1533,10 +1556,10 @@ def test_normal_when_media_in_table_cell(make_workspace: MakeWorkspace, make_ite
     (files / "se-now.m4a").write_bytes(CLIP_MP4)
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    workspace_base = urlsplit(served.data["url"]).path.rsplit("/", 1)[0]
+    workspace_base = urlsplit(as_str(served.data["url"])).path.rsplit("/", 1)[0]
     requested: list[str] = []
     page.on("request", lambda request: requested.append(urlsplit(request.url).path) if "/files/" in request.url else None)
-    open_spa(page, served.data["url"], "?tab=docs&id=A-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=docs&id=A-1")
     panel = page.get_by_role("complementary", name="詳細")
     now = panel.locator("td button.mdmark-media-open").nth(0)
     missing = panel.locator("td button.mdmark-media-open").nth(1)
@@ -1573,7 +1596,7 @@ def test_normal_when_locate_in_list(make_workspace: MakeWorkspace, make_item: Ma
     root = make_workspace(make_item("D-1", body="../docs/D-1.mark.md"), *docs, bodies={"D-1.mark.md": LOCATE_LINK_BODY})
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"], "?tab=decisions&view=board&f.status=%E6%9C%AA%E6%B1%BA%E5%AE%9A&id=D-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&view=board&f.status=%E6%9C%AA%E6%B1%BA%E5%AE%9A&id=D-1")
     panel = page.get_by_role("complementary", name="詳細")
     # 実行
     panel.get_by_role("link", name="A-30").first.click()
@@ -1641,7 +1664,7 @@ def _comment_bodies(root: Path) -> list[tuple[str, str]]:
 def test_normal_when_recording_restored(
     page: Page,
     make_item: MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
 ) -> None:
     """録音中に読み込み直すと、残っている録音の帯を出し、入力欄の ✓ でつないだ音声を文字起こしへ送信する（正常系）。"""
@@ -1686,7 +1709,7 @@ def test_normal_when_recording_restored(
 def test_error_when_recording_not_persisted(
     page: Page,
     make_item: MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
 ) -> None:
     """IndexedDB を開けないときも録音を続け、帯に端末に残せないことを出す（異常系）。"""
@@ -1715,7 +1738,7 @@ def test_error_when_recording_not_persisted(
 def test_normal_when_recording_in_another_tab(
     page: Page,
     make_item: MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
 ) -> None:
     """同じワークスペースを別のタブで開いても、ほかのタブで録音中の録音を残っている録音として出さない（正常系）。"""
@@ -1775,7 +1798,7 @@ ELAPSED = "span.tabular-nums"
 def test_normal_when_media_played_while_recording(
     page: Page,
     make_item: MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
 ) -> None:
     """録音中・一時停止の間も再生位置のスライダーで再生位置を動かせ、再生は始めずに帯で知らせて録音を止めず、✓ の後は再生バーを戻す（正常系）。"""
@@ -1877,7 +1900,7 @@ STALLED_TEXT = "D-1 へのコメントの録音が途切れました。"
 def test_error_when_recording_stalled(
     page: Page,
     make_item: MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
 ) -> None:
     """区切った音声が待ち時間を超えて届かないとき、途切れたことと「入力欄を開く」を帯に出し、✓ で途切れる前の音声を文字起こしする（異常系）。"""
@@ -1922,7 +1945,7 @@ RULE_PANE_NAME = "ローカルルール"
 RULE_BUTTON = 'header button[aria-label^="ローカルルール（CLAUDE.md"]'
 
 # 幅を確かめる画面の大きさ
-WIDTH_VIEWPORT = {"width": 1280, "height": 800}
+WIDTH_VIEWPORT: ViewportSize = {"width": 1280, "height": 800}
 
 
 def _drag(page: Page, separator: Locator, dx: int) -> None:
@@ -1969,13 +1992,13 @@ def test_normal_when_panel_width_reopened(make_workspace: MakeWorkspace, make_it
     assert served.data is not None
     search = "?tab=decisions&id=D-1&panel=comments"
     page.set_viewport_size(WIDTH_VIEWPORT)
-    open_spa(page, served.data["url"], search)
+    open_spa(page, as_str(served.data["url"]), search)
     _assert_widths(page, 384, 640)
     # 実行（左のパネルを広げ、コメントの一覧を閉じてから詳細パネルを狭め、コメントの一覧を開いて再読み込みする）
     _drag(page, page.get_by_role("separator", name="コメントの一覧の幅"), 16)
-    open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&id=D-1")
     _drag(page, page.get_by_role("separator", name="詳細パネルの幅"), 40)
-    open_spa(page, served.data["url"], search)
+    open_spa(page, as_str(served.data["url"]), search)
     left, detail = _widths(page)
     assert left > 384
     assert detail < 640
@@ -1985,7 +2008,7 @@ def test_normal_when_panel_width_reopened(make_workspace: MakeWorkspace, make_it
     # 実行（同じブラウザの別のタブで同じワークスペースを開く）
     other = page.context.new_page()
     other.set_viewport_size(WIDTH_VIEWPORT)
-    open_spa(other, served.data["url"], search)
+    open_spa(other, as_str(served.data["url"]), search)
     # 検証
     _assert_widths(other, left, detail)
     # 実行（ローカルルールを開き、再読み込みする）
@@ -2027,7 +2050,7 @@ def test_normal_when_choice_in_diff(make_workspace: MakeWorkspace, make_item: Ma
     served = call_tool("preview_url", workspace=workspace)
     assert served.data is not None
     # 実行
-    open_spa(page, served.data["url"], "?tab=decisions&id=D-1&diff=V-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&id=D-1&diff=V-1")
     panel = page.get_by_role("complementary", name="詳細")
     # 検証（今の案 A・B だけに「選択」があり、削除した C には無く、差分を出したまま）
     expect(panel.get_by_role("button", name="案 A を選ぶ")).to_be_visible(timeout=UPDATE_TIMEOUT_MS)
@@ -2038,11 +2061,11 @@ def test_normal_when_choice_in_diff(make_workspace: MakeWorkspace, make_item: Ma
     panel.get_by_role("button", name="案 A を選ぶ").click()
     # 検証
     expect(panel.get_by_role("button", name="案 A を選んでいます（未送信）")).to_be_visible()
-    items = _workspace_yaml(root, "comments.yaml")["items"]
-    assert [(item["target"], item["choice"]) for item in items] == [("D-1", {"key": "A"})]
+    items = as_dict(_workspace_yaml(root, "comments.yaml"))["items"]
+    assert [(item["target"], item["choice"]) for item in as_dicts(items)] == [("D-1", {"key": "A"})]
     expect(page).to_have_url(re.compile(r"diff=V-1"))
     # 実行（今決定済みの D-2 を開く）
-    open_spa(page, served.data["url"], "?tab=decisions&id=D-2&diff=V-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&id=D-2&diff=V-1")
     # 検証
     expect(page.get_by_role("complementary", name="詳細").get_by_text("分ける").first).to_be_visible()
     expect(page.get_by_role("complementary", name="詳細").get_by_role("button", name=re.compile(r"^案 . を選"))).to_have_count(0)
@@ -2055,7 +2078,7 @@ def test_normal_when_local_rule_in_trail(make_workspace: MakeWorkspace, make_ite
     (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"], "?tab=decisions&id=D-1")
+    open_spa(page, as_str(served.data["url"]), "?tab=decisions&id=D-1")
     detail = page.get_by_role("complementary", name="詳細")
     expect(detail).to_be_visible()
     before = _history_length(page)
@@ -2104,7 +2127,7 @@ def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item
     (root / "CLAUDE.md").write_text("- 資料には出典を書く\n", encoding="utf-8")
     served = call_tool("preview_url", workspace=str(root))
     assert served.data is not None
-    open_spa(page, served.data["url"], "?rule=1")
+    open_spa(page, as_str(served.data["url"]), "?rule=1")
     pane = page.get_by_role("complementary", name=RULE_PANE_NAME)
     expect(pane.locator(".md")).to_contain_text("出典を書く")
     # 実行（本文の「出典を書く」を選んでコメントし、レビューに追加）
@@ -2114,8 +2137,8 @@ def test_normal_when_local_rule_comment(make_workspace: MakeWorkspace, make_item
     field.press("Control+Enter")
     # 検証
     expect(pane.locator(".md mark.mdmark-comment-mark")).to_have_text("出典を書く")
-    items = _workspace_yaml(root, "comments.yaml")["items"]
-    assert [(item["target"], item["loc"]["quote"]) for item in items] == [("local-rule", "出典を書く")]
+    items = as_dict(_workspace_yaml(root, "comments.yaml"))["items"]
+    assert [(item["target"], as_dict(item["loc"])["quote"]) for item in as_dicts(items)] == [("local-rule", "出典を書く")]
     pane.get_by_role("button", name="コメント（1 件）").click()
     expect(pane.locator("li[data-comment]")).to_have_count(1)
     # 実行（ペインを閉じ、コメントの一覧のレビュー中の行の「CLAUDE.md」を押す）

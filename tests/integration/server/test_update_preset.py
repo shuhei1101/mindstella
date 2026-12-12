@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from .fixture_types import CallTool, MakeItem, MakeWorkspace
 from .preset_helpers import config_text, eq, ne, read_settings, tags, with_presets
 
@@ -12,7 +10,7 @@ DESCRIPTION = "画面の設計の資料だけを開く"
 
 
 def test_normal(
-    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """タグの式を置き換え、名前と説明と並びを保つ（正常系）。"""
     # 準備
@@ -40,7 +38,7 @@ def test_normal(
 
 
 def test_normal_when_rename_and_move(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """名前を変え、並びの先頭へ移す（正常系）。"""
     # 準備
@@ -64,7 +62,7 @@ def test_normal_when_rename_and_move(
 
 
 def test_normal_when_unchanged(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """今と同じ値を指定すると、書き込まずに同じ結果を返却する（正常系）。"""
     # 準備
@@ -81,7 +79,7 @@ def test_normal_when_unchanged(
 
 
 def test_error_when_preset_not_found(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """該当するプリセットが無い名前を拒む（異常系）。"""
     # 準備
@@ -97,7 +95,7 @@ def test_error_when_preset_not_found(
 
 
 def test_error_when_name_taken(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """ほかのプリセットと重なる変更後の名前を拒む（異常系）。"""
     # 準備
@@ -118,7 +116,7 @@ def test_error_when_name_taken(
 
 
 def test_error_when_filter_invalid(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """空の束を持つ式を拒む（異常系）。"""
     # 準備
@@ -133,7 +131,7 @@ def test_error_when_filter_invalid(
 
 
 def test_error_when_nothing_given(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """書き換える値を 1 つも指定しないと拒む（異常系）。"""
     # 準備

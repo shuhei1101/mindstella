@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
-
+from json_values import as_dict, as_str
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import MDMARK_COMMAND_ENV, NOOP_MDMARK_COMMAND, MakeItem, McpServer
@@ -77,7 +77,7 @@ def _status(world: SessionWorld, workspace_id: str) -> str | None:
 
 def _contents(webhook: FakeWebhook) -> list[str]:
     """Webhook が受けた本文の content。"""
-    return [str(request["body"]["content"]) for request in webhook.requests]
+    return [str(as_dict(request["body"])["content"]) for request in webhook.requests]
 
 
 def _add_pending(
@@ -120,8 +120,8 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     log = wait_until(
         lambda: "Webhook への送信が成功した" in server.stderr_text() and server.stderr_text()
     )
-    assert "secret-token" not in log
-    assert webhook.url not in log
+    assert "secret-token" not in as_str(log)
+    assert webhook.url not in as_str(log)
 
 
 def test_normal_when_forced(session_world: SessionWorld, webhook: FakeWebhook) -> None:
@@ -280,7 +280,7 @@ def test_error_when_stop_failed(
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
     assert status == 202
-    assert session["status"] == "crashed"
+    assert as_dict(session)["status"] == "crashed"
     assert len(webhook.requests) == 1
     assert _contents(webhook)[0].split("\n")[0] == "家計簿: 停止しました（停止処理の失敗）"
 
@@ -311,7 +311,7 @@ def test_error_when_stop_failed_but_alive(
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
     assert status == 202
-    assert session["status"] == "running"
+    assert as_dict(session)["status"] == "running"
     assert webhook.requests == []
 
 
@@ -332,5 +332,5 @@ def test_error_when_send_failed(session_world: SessionWorld, webhook: FakeWebhoo
     # 検証
     assert status == 202
     assert len(webhook.requests) == 1
-    assert "secret-token" not in log
-    assert webhook.url not in log
+    assert "secret-token" not in as_str(log)
+    assert webhook.url not in as_str(log)

@@ -24,13 +24,8 @@ from dataclasses import replace as dataclasses_replace
 from datetime import UTC, datetime
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 from urllib.parse import quote, unquote, urlsplit
-
-from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
-from starlette.requests import Request
-from starlette.responses import Response as StarletteResponse
-from starlette.responses import StreamingResponse
 
 import external_docs
 import notify
@@ -52,11 +47,11 @@ from comments import (
 from edits import add_edit, delete_edit, list_edits, save_edits
 from errors import (
     ApiError,
-    ConcurrentWriteError,
     ArgumentError,
     CommentConflictError,
     CommentInvalidError,
     CommentNotFoundError,
+    ConcurrentWriteError,
     EditConflictError,
     EditInvalidError,
     EditNotFoundError,
@@ -66,17 +61,14 @@ from errors import (
     MindmapError,
     PresetNameTakenError,
     SchemaMismatchError,
-    WorkspaceIdConflictError,
     SettingsInvalidError,
     ThreadNotFoundError,
+    WorkspaceIdConflictError,
     WorkspaceNotFoundError,
     WriteFailedError,
 )
 from external_docs import ExternalRef, ExternalResultCache, resolve_external_docs
 from favorites import FAVORITES_FILE, set_favorite_from_preview
-from local_rule import LOCAL_RULE_FILE, local_rule_path, read_local_rule
-from presets import create_preset_from_preview
-from text_serve import TEXT_HEADERS, TEXT_PATH, read_text, resolve_text
 from files_serve import (
     FILE_SECURITY_HEADERS,
     FILE_WRITE_CHUNK,
@@ -87,9 +79,16 @@ from files_serve import (
     resolve_file,
 )
 from kinds import KINDS, SETTINGS_FILE, body_root, records_root
+from local_rule import LOCAL_RULE_FILE, local_rule_path, read_local_rule
 from locations import ExternalBodyFn, location_to_dict
 from ports import PROJECT_INDEX_DEFAULT_PORT
+from presets import create_preset_from_preview
+from record_types import Item, Settings, TranscriptionSettings
 from settings_update import update_display
+from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import Response as StarletteResponse
+from starlette.responses import StreamingResponse
 from store import (
     CHANGES_FILE,
     EDITS_FILE,
@@ -104,6 +103,15 @@ from store import (
     require_workspace,
     workspace_lock,
 )
+from text_serve import TEXT_HEADERS, TEXT_PATH, read_text, resolve_text
+from threads import (
+    THREADS_FILE,
+    SentPost,
+    load_threads,
+    mark_seen,
+    set_thread_status,
+    threads_for_preview,
+)
 from transcriber import (
     FAILED_DETAIL,
     UNAVAILABLE_DETAILS,
@@ -115,15 +123,6 @@ from transcriber import (
     UnavailableReason,
     check_availability,
 )
-from threads import (
-    THREADS_FILE,
-    SentPost,
-    load_threads,
-    mark_seen,
-    set_thread_status,
-    threads_for_preview,
-)
-from record_types import Item, Settings, TranscriptionSettings
 from workspace_id import workspace_id_of
 
 logger = logging.getLogger(__name__)
@@ -1097,10 +1096,10 @@ async def _call(make: Callable[[], Response]) -> StarletteResponse:
 async def _write(
     request: Request,
     context: ServeContext,
-    handle: Callable[[Path, dict[str, Any]], Any],
+    handle: Callable[[Path, dict[str, object]], dict[str, object] | tuple[dict[str, object], int] | None],
     status: int,
     *,
-    after: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+    after: Callable[[dict[str, object]], dict[str, object]] | None = None,
 ) -> StarletteResponse:
     """本文の長さを確認して読み込み、書き込む受け付けの関数へ引き渡して応答にする。after は鍵を除外した後に呼ぶ処理。"""
     length = _content_length(request)
@@ -1336,7 +1335,7 @@ def session_response(context: ServeContext) -> Response:
     """画面の MindStella のセッションの状態を返却する。操作が無ければ none を返却する。"""
     # 画面からのセッションの操作を持たない（MCP のツールだけで配っている）
     if context.sessions is None:
-        body: dict[str, Any] = {
+        body: dict[str, object] = {
             "status": "none",
             "last_error": None,
             "waiting": 0,
@@ -1531,7 +1530,7 @@ def records_response(
 ) -> Response:
     """記録の JSON を返却する。保持した応答があれば読み込まずに使用し、`If-None-Match` が合えば 304、`gzip` を受けるなら圧縮して返却する。"""
 
-    def _build() -> tuple[dict[str, Any], bool]:
+    def _build() -> tuple[dict[str, object], bool]:
         """ワークスペースを読み込み、config.yaml が検査に通れば最後に通った設定を差し替え、外部の資料の本文と状態を追加する。"""
         data = read(context.root, last_settings=context.settings.current())
         # config.yaml が検査に通った: 最後に通った設定として記録する
@@ -2069,28 +2068,29 @@ def error_response(error: MindmapError) -> Response:
     return problem_response(HTTPStatus.INTERNAL_SERVER_ERROR, detail)
 
 
-def _edit_added(body: dict[str, Any], created: bool) -> tuple[dict[str, Any], HTTPStatus]:
+def _edit_added(body: dict[str, object], created: bool) -> tuple[dict[str, object], HTTPStatus]:
     """保存待ちの編集の追加の本文と、新規に溜めたとき 201・同じ編集の書き換えと除外したとき 200 のステータスコードの組を返却する。"""
     return body, HTTPStatus.CREATED if created else HTTPStatus.OK
 
 
-def _added_body(comment: ReviewComment, count: int) -> dict[str, Any]:
+def _added_body(comment: ReviewComment, count: int) -> dict[str, object]:
     """溜めたコメントの応答の本文を作る。"""
     return {"id": comment.id, "created": comment.created, "count": count}
 
 
-def _sent_body(sent: str, items: list[SentItem]) -> dict[str, Any]:
+def _sent_body(sent: str, items: list[SentItem]) -> dict[str, object]:
     """まとめて送信した応答の本文を作る。"""
     return {"sent": sent, "items": [asdict(item) for item in items]}
 
 
-def _entered_body(context: ServeContext, body: dict[str, Any]) -> dict[str, Any]:
+def _entered_body(context: ServeContext, body: dict[str, object]) -> dict[str, object]:
     """まとめて送信した応答の本文に、Claude Code へ入力したか（`entered`）と再起動したか（`restarted`）を追加する。"""
     targets = context.input_targets
     # まとめて送信するはスレッドへ送信した件数と案の選択の件数、すぐ送信するは 1 件
     rows = body.get("items")
-    count = 1 if rows is None else sum(1 for row in rows if row.get("thread") is not None)
-    choices = 0 if rows is None else sum(1 for row in rows if row.get("decision") is not None)
+    sent = [row for row in rows if is_dict(row)] if is_list(rows) else []
+    count = 1 if rows is None else sum(1 for row in sent if row.get("thread") is not None)
+    choices = 0 if rows is None else sum(1 for row in sent if row.get("decision") is not None)
     # 宛先の台帳が無い: 入力しない
     if targets is None:
         return {**body, "entered": False, "restarted": False}
@@ -2098,12 +2098,12 @@ def _entered_body(context: ServeContext, body: dict[str, Any]) -> dict[str, Any]
     return {**body, "entered": entered, "restarted": restarted}
 
 
-def _sent_now_body(sent: str, post: SentPost) -> dict[str, Any]:
+def _sent_now_body(sent: str, post: SentPost) -> dict[str, object]:
     """すぐ送信した応答の本文を作る。"""
     return {"sent": sent, "thread": post.thread, "post": post.post}
 
 
-def _updated_body(comment: ReviewComment) -> dict[str, Any]:
+def _updated_body(comment: ReviewComment) -> dict[str, object]:
     """書き換えたコメントの応答の本文を作る。"""
     return {
         "id": comment.id,
@@ -2113,7 +2113,7 @@ def _updated_body(comment: ReviewComment) -> dict[str, Any]:
     }
 
 
-def _saved_draft(root: Path, data: dict[str, Any]) -> None:
+def _saved_draft(root: Path, data: dict[str, object]) -> None:
     """下書きを保つ（応答の本文は持たない）。"""
     save_draft(root, data)
 

@@ -516,7 +516,7 @@ functions:
         passing: positional
         description: 作業場所
       - name: operations
-        type: list[dict[str, Any]]
+        type: list[dict[str, object]]
         required: true
         passing: positional
         description: '`operations`'
@@ -562,7 +562,7 @@ functions:
         passing: positional
         description: ツールの名前
       - name: arguments
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: ツールの引数
@@ -611,7 +611,7 @@ functions:
         passing: keyword
         description: ブランチ
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: 文書の応答（`id`・`body` を含む）
     exceptions:
       - name: DocMissingError
@@ -657,7 +657,7 @@ functions:
         passing: keyword
         description: ブランチ（`None` は配信元の既定のブランチ）
     returns:
-      type: list[dict[str, Any]]
+      type: list[dict[str, object]]
       description: 文書の行（`id`・`path`・`version`・`name`）
     exceptions:
       - name: DocMissingError
@@ -840,7 +840,7 @@ functions:
     summary: 端末の設定（`get_settings` の戻り値）の `sources` のうち、`id` が `source_id` の行を返却する。ワークスペースの管理・起動時の処理・`find_workspace_row` が共有する
     args:
       - name: settings
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 端末の設定
@@ -850,7 +850,7 @@ functions:
         passing: positional
         description: 配信元の ID
     returns:
-      type: dict[str, Any] | None
+      type: dict[str, object] | None
       description: 行。無ければ `None`
     unit_tests:
       - name: test_find_source_row

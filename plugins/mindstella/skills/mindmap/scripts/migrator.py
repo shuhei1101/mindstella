@@ -7,29 +7,30 @@ import os
 import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 import yaml
-from jsonschema import Draft202012Validator
-from jsonschema.exceptions import best_match
-
 from backup import Backup, restore_backup, take_backup
 from errors import (
     SchemaMismatchError,
-    WriteFailedError,
     StepFailedError,
     StepsInvalidError,
     WorkspaceNewerError,
     WorkspaceNotFoundError,
+    WriteFailedError,
 )
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import best_match
 from kinds import ID_PATTERN, LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
 from migration_ops import StepError, apply_step, list_needed_values
 from store import (
     SCHEMA_DIR,
     add_write_dates,
+    as_str,
     build_mismatch_error,
     dump_yaml,
     load_workspace,
+    schema_errors,
     sync_source_schemas,
     validate_workspace,
     write_failed,
@@ -79,7 +80,7 @@ class MigrationStep:
     op: Literal[
         "rename_file", "move_dir", "delete", "rename_key", "set_default", "map_values", "call"
     ]
-    args: dict[str, Any]
+    args: dict[str, object]
     folder: Path
 
 
@@ -329,12 +330,12 @@ def record_version(root: Path, *, to_version: Version | None = None) -> Version:
     return target
 
 
-def _validate_steps(data: Any) -> list[str]:
+def _validate_steps(data: object) -> list[str]:
     """`steps.yaml` の中身を手順の構造のスキーマと突き合わせ、合わない箇所の行を返却する。"""
     schema = json.loads(STEPS_SCHEMA.read_text(encoding="utf-8"))
     validator = Draft202012Validator(schema)
     lines: list[str] = []
-    for error in validator.iter_errors(data):
+    for error in schema_errors(validator, data):
         # oneOf で除外されたときは、最も近い候補の理由を出す
         chosen = best_match(error.context) if error.context else error
         lines.append(f"{chosen.json_path}: {chosen.message}")
@@ -350,7 +351,7 @@ def _collect_needed_values(
         later_steps = steps[position + 1 :]
         # 手順を適用した後は、後の手順で改めた先のファイルを読み込む。適用する前は、今のファイルを読み込む
         target = (
-            replace(step, args={**step.args, "file": renamed_file(step.args["file"], later_steps)})
+            replace(step, args={**step.args, "file": renamed_file(as_str(step.args["file"]), later_steps)})
             if applied and "file" in step.args
             else step
         )
@@ -391,7 +392,7 @@ def renamed_file(file: str, later_steps: list[MigrationStep]) -> str:
     for step in later_steps:
         # 今の名前を動かす手順: 動かした先の名前にする
         if step.op == "rename_file" and step.args["from"] == current:
-            current = step.args["to"]
+            current = as_str(step.args["to"])
     return current
 
 
@@ -404,7 +405,7 @@ def _inside(root: Path, file_name: str) -> Path:
     return path
 
 
-def _load_mapping(path: Path, file_name: str) -> dict[str, Any]:
+def _load_mapping(path: Path, file_name: str) -> dict[str, object]:
     """YAML を読み込み、一番上が辞書であることを確認する。"""
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -416,7 +417,7 @@ def _load_mapping(path: Path, file_name: str) -> dict[str, Any]:
     return data
 
 
-def _put(data: dict[str, Any], key_path: str, value: str, file_name: str) -> None:
+def _put(data: dict[str, object], key_path: str, value: str, file_name: str) -> None:
     """キーのパスを辿って値を配置する。途中の辞書が無ければ作る。"""
     *parents, last = key_path.split(_KEY_PATH_SEPARATOR)
     current = data

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import yaml
+from json_values import as_str
 from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR
 
@@ -16,7 +17,7 @@ FLOW = {"source": "aituber", "doc": "flow-script"}
 NEW_FLOW = {"source": "aituber", "doc": "flow-talk"}
 
 # 作成のときの追加の MCP の定義
-MCP_CONFIG = {"mcpServers": {"aituber": {"command": "aituber-mcp"}}}
+MCP_CONFIG: dict[str, object] = {"mcpServers": {"aituber": {"command": "aituber-mcp"}}}
 
 # 書き換える追加の MCP の定義
 NEW_MCP_CONFIG = {"mcpServers": {"aituber": {"command": "aituber-mcp", "args": ["--talk"]}}}
@@ -193,7 +194,7 @@ def test_error_when_plugin_dir_unreadable(session_world: SessionWorld) -> None:
     )
     # 検証
     assert (status, body["stage"]) == (422, "plugin_dirs"), body
-    assert str(missing) in body["detail"]
+    assert str(missing) in as_str(body["detail"])
     assert _config_path(world).read_bytes() == config_before
     assert _launch_path(world, workspace_id).read_bytes() == launch_before
 

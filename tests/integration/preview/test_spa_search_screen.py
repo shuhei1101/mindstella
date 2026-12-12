@@ -5,9 +5,9 @@ from __future__ import annotations
 from playwright.sync_api import Locator, Page, ViewportSize, expect
 from preview_a11y_checks import axe_rule_results
 from preview_fixture_types import WritePreview
+from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa
 from workspace_fixtures import MakeItem
-from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 
 # 全体の検索のモーダル
 DIALOG_NAME = "すべての項目を検索"

@@ -8,10 +8,8 @@ import socket
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
-
 from fixture_types import FailingReplace, FailingUnlink, FailingWriteText, PatchPluginVersion
 
 # このファイルから確認したリポジトリの直下（tests/unit/scripts の 3 つ上）
@@ -81,7 +79,7 @@ def patch_plugin_version(monkeypatch: pytest.MonkeyPatch) -> PatchPluginVersion:
 
         version = versions.parse_release_version(text)
 
-        def _read_plugin_version(*args: Any, **kwargs: Any) -> Any:
+        def _read_plugin_version(*args: object, **kwargs: object) -> object:
             """プラグインのバージョンのファイルを読み込まずに、決めたバージョンを返却する。"""
             return version
 
@@ -98,10 +96,10 @@ def failing_replace() -> FailingReplace:
     # monkeypatch で差し替える前の本物を記録する
     real_replace = os.replace
 
-    def _build(target_name: str) -> Callable[[Any, Any], None]:
+    def _build(target_name: str) -> Callable[[str | Path, str | Path], None]:
         """置き換え先が target_name のときだけ失敗する関数を返却する。"""
 
-        def _replace(src: Any, dst: Any) -> None:
+        def _replace(src: str | Path, dst: str | Path) -> None:
             """置き換え先の名前を確認して、失敗させるか本物に任せるかを決める。"""
             # 失敗させる対象のファイルへの置き換え
             if Path(dst).name == target_name:
@@ -123,13 +121,19 @@ def failing_write_text(monkeypatch: pytest.MonkeyPatch) -> FailingWriteText:
     def _install(target_name: str) -> None:
         """Path.write_text を、target_name のときだけ失敗するものに差し替える。"""
 
-        def _write_text(self: Path, data: str, *args: Any, **kwargs: Any) -> int:
+        def _write_text(
+            self: Path,
+            data: str,
+            encoding: str | None = None,
+            errors: str | None = None,
+            newline: str | None = None,
+        ) -> int:
             """書き込む先の名前を確認して、失敗させるか本物に任せるかを決める。"""
             # 失敗させる対象のファイルへの書き込み
             if self.name == target_name:
                 raise OSError("書き込めません")
             # それ以外は本物で書き込む
-            return real_write_text(self, data, *args, **kwargs)
+            return real_write_text(self, data, encoding=encoding, errors=errors, newline=newline)
 
         monkeypatch.setattr(Path, "write_text", _write_text)
 
@@ -145,13 +149,13 @@ def failing_unlink(monkeypatch: pytest.MonkeyPatch) -> FailingUnlink:
     def _install(target_name: str) -> None:
         """Path.unlink を、target_name のときだけ失敗するものに差し替える。"""
 
-        def _unlink(self: Path, *args: Any, **kwargs: Any) -> None:
+        def _unlink(self: Path, missing_ok: bool = False) -> None:
             """削除する先の名前を確認して、失敗させるか本物に任せるかを決める。"""
             # 失敗させる対象のファイルを削除するとき
             if self.name == target_name:
                 raise PermissionError(13, "権限がありません")
             # それ以外は本物で削除する
-            real_unlink(self, *args, **kwargs)
+            real_unlink(self, missing_ok=missing_ok)
 
         monkeypatch.setattr(Path, "unlink", _unlink)
 

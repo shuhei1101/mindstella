@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import presets
+import pytest
+import yaml
 from errors import PresetNameTakenError, SchemaMismatchError, SettingsInvalidError
 from fixture_types import MakeItem, MakeWorkspace
 from record_types import PresetFilter
@@ -21,26 +19,26 @@ def _tags(*names: str) -> list[dict[str, str]]:
     return [{"name": name} for name in names]
 
 
-def _eq(*values: str, match: str | None = None) -> dict[str, Any]:
+def _eq(*values: str, match: str | None = None) -> dict[str, object]:
     """タグが値を持つ条件を作る。"""
-    condition: dict[str, Any] = {"field": "tags", "op": "eq", "values": list(values)}
+    condition: dict[str, object] = {"field": "tags", "op": "eq", "values": list(values)}
     # match を指定したときだけキーを持たせる
     if match is not None:
         condition["match"] = match
     return condition
 
 
-def _ne(*values: str) -> dict[str, Any]:
+def _ne(*values: str) -> dict[str, object]:
     """タグが値を持たない条件を作る。"""
     return {"field": "tags", "op": "ne", "values": list(values)}
 
 
-def _with_presets(valid_settings: dict[str, Any], *entries: dict[str, Any]) -> dict[str, Any]:
+def _with_presets(valid_settings: dict[str, object], *entries: dict[str, object]) -> dict[str, object]:
     """設定に presets を加えた辞書を返却する。"""
     return {**valid_settings, "presets": list(entries)}
 
 
-def _read_presets(root: Path) -> list[dict[str, Any]] | None:
+def _read_presets(root: Path) -> list[dict[str, object]] | None:
     """config.yaml の presets を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
     return data.get("presets")
@@ -63,7 +61,7 @@ def test_validate_preset_filter() -> None:
         pytest.param({"field": "tags", "op": "contains", "values": ["a"]}, "contains", id="unknown_op"),
     ],
 )
-def test_validate_preset_filter_when_invalid(expr: dict[str, Any], reason: str) -> None:
+def test_validate_preset_filter_when_invalid(expr: dict[str, object], reason: str) -> None:
     """空の束・4 レイヤー・受け付けないキー（異常系）。"""
     # 実行
     lines = presets.validate_preset_filter(expr)
@@ -91,7 +89,7 @@ def test_matches_preset(tags: list[str], expr: PresetFilter, expected: bool) -> 
     assert result is expected
 
 
-def test_preset_counts(make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]) -> None:
+def test_preset_counts(make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
     """種類をまたいで数える（正常系）。"""
     # 準備
     settings = _with_presets(
@@ -111,7 +109,7 @@ def test_preset_counts(make_workspace: MakeWorkspace, make_item: MakeItem, valid
     assert counts == {"画面の設計": 2, "古い分類": 0}
 
 
-def test_create_preset_when_name_taken(make_workspace: MakeWorkspace, valid_settings: dict[str, Any]) -> None:
+def test_create_preset_when_name_taken(make_workspace: MakeWorkspace, valid_settings: dict[str, object]) -> None:
     """全角半角・大文字小文字だけ違う名前（異常系）。"""
     # 準備
     root = make_workspace(settings=_with_presets(valid_settings, {"name": "UI の設計", "filter": _eq("画面")}))
@@ -122,7 +120,7 @@ def test_create_preset_when_name_taken(make_workspace: MakeWorkspace, valid_sett
     assert (root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8") == before
 
 
-def test_create_preset_from_preview(make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]) -> None:
+def test_create_preset_from_preview(make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]) -> None:
     """末尾に追加して件数を返却する（正常系）。"""
     # 準備
     root = make_workspace(
@@ -148,7 +146,7 @@ def test_create_preset_from_preview(make_workspace: MakeWorkspace, make_item: Ma
     ],
 )
 def test_create_preset_from_preview_when_body_invalid(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], body: dict[str, Any], key: str
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], body: dict[str, object], key: str
 ) -> None:
     """合わない本文は書き込まない（異常系）。"""
     # 準備
@@ -160,7 +158,7 @@ def test_create_preset_from_preview_when_body_invalid(
     assert (root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8") == before
 
 
-def test_create_preset_from_preview_when_config_invalid(make_workspace: MakeWorkspace, valid_settings: dict[str, Any]) -> None:
+def test_create_preset_from_preview_when_config_invalid(make_workspace: MakeWorkspace, valid_settings: dict[str, object]) -> None:
     """崩れた config.yaml には追記しない（異常系）。"""
     # 準備
     root = make_workspace(settings=valid_settings)
@@ -174,7 +172,7 @@ def test_create_preset_from_preview_when_config_invalid(make_workspace: MakeWork
     assert config.read_text(encoding="utf-8") == before
 
 
-def test_update_preset_when_move(make_workspace: MakeWorkspace, valid_settings: dict[str, Any]) -> None:
+def test_update_preset_when_move(make_workspace: MakeWorkspace, valid_settings: dict[str, object]) -> None:
     """並びを移す（正常系）。"""
     # 準備
     root = make_workspace(
@@ -191,7 +189,7 @@ def test_update_preset_when_move(make_workspace: MakeWorkspace, valid_settings: 
     assert [entry["name"] for entry in _read_presets(root) or []] == ["通知", "画面の設計"]
 
 
-def test_delete_preset_when_last(make_workspace: MakeWorkspace, valid_settings: dict[str, Any]) -> None:
+def test_delete_preset_when_last(make_workspace: MakeWorkspace, valid_settings: dict[str, object]) -> None:
     """最後の 1 件（正常系）。"""
     # 準備
     root = make_workspace(settings=_with_presets(valid_settings, {"name": "画面の設計", "filter": _eq("画面")}))

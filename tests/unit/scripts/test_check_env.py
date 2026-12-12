@@ -9,32 +9,31 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
-
-import pytest
 
 import check_env
+import pytest
+from json_values import as_dict, as_dicts, as_str
 
 # 仮想環境の Python が返却する、統一されているときのバージョンの一覧
-GOOD_PROBE_RESULT: dict[str, Any] = {
+GOOD_PROBE_RESULT: dict[str, object] = {
     "python": "3.12.3",
     "packages": {"PyYAML": "6.0.3", "jsonschema": "4.26.0", "mcp": "2.3.0", "Jinja2": "3.1.6"},
 }
 
 # 仮想環境の Python が古いときのバージョンの一覧
-OLD_PYTHON_PROBE_RESULT: dict[str, Any] = {
+OLD_PYTHON_PROBE_RESULT: dict[str, object] = {
     "python": "3.9.6",
     "packages": {"PyYAML": "6.0.3", "jsonschema": "4.26.0", "mcp": "2.3.0", "Jinja2": "3.1.6"},
 }
 
 
 def _make_probe(
-    result: dict[str, Any] | None,
-) -> tuple[Callable[[Path], dict[str, Any] | None], list[Path]]:
+    result: dict[str, object] | None,
+) -> tuple[Callable[[Path], dict[str, object] | None], list[Path]]:
     """決めた結果を返却し、呼ばれた Python の場所を記録する probe の代わりを作る。"""
     calls: list[Path] = []
 
-    def _probe(python_path: Path) -> dict[str, Any] | None:
+    def _probe(python_path: Path) -> dict[str, object] | None:
         """呼ばれた Python の場所を記録して、決めた結果を返却する。"""
         calls.append(python_path)
         return result
@@ -42,12 +41,12 @@ def _make_probe(
     return _probe, calls
 
 
-def _packages_by_name(report: dict[str, Any]) -> dict[str, dict[str, Any]]:
+def _packages_by_name(report: dict[str, object]) -> dict[str, dict[str, object]]:
     """結果のライブラリの一覧を、名前から引ける辞書にする。"""
-    return {package["name"]: package for package in report["packages"]}
+    return {as_str(package["name"]): package for package in as_dicts(report["packages"])}
 
 
-def _run_raising_os_error(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+def _run_raising_os_error(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
     """子プロセスを起動できないときの subprocess.run の代わり。"""
     raise OSError("起動できません")
 
@@ -55,7 +54,7 @@ def _run_raising_os_error(*args: Any, **kwargs: Any) -> subprocess.CompletedProc
 def _run_returning(returncode: int, stdout: str) -> Callable[..., subprocess.CompletedProcess[str]]:
     """決めた終了コードと標準出力を返却する subprocess.run の代わりを作る。"""
 
-    def _run(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def _run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
         """起動せずに、決めた結果を返却する。"""
         return subprocess.CompletedProcess(args=[], returncode=returncode, stdout=stdout)
 
@@ -107,7 +106,7 @@ def test_run_check_env_when_venv_missing(fake_venv: dict[str, Path]) -> None:
     assert packages["PyYAML"]["installed"] is None
     assert packages["jsonschema"]["installed"] is None
     assert packages["mcp"]["installed"] is None
-    assert "-m venv" in report["install"]
+    assert "-m venv" in as_str(report["install"])
     assert calls == []
 
 
@@ -120,7 +119,7 @@ def test_run_check_env_when_venv_missing(fake_venv: dict[str, Path]) -> None:
 )
 def test_run_check_env_when_python_old(
     fake_venv: dict[str, Path],
-    probe_result: dict[str, Any] | None,
+    probe_result: dict[str, object] | None,
     expected_python: str | None,
 ) -> None:
     """仮想環境の Python が古いかバージョンを引けなければ PythonVersionError を送信する（異常系）。"""
@@ -132,7 +131,7 @@ def test_run_check_env_when_python_old(
     report = exc_info.value.report
     assert report["python_ok"] is False
     assert report["python"] == expected_python
-    assert "--clear" in report["install"]
+    assert "--clear" in as_str(report["install"])
 
 
 def test_run_check_env_when_package_missing(fake_venv: dict[str, Path]) -> None:
@@ -154,11 +153,11 @@ def test_run_check_env_when_package_missing(fake_venv: dict[str, Path]) -> None:
     assert packages["mcp"]["installed"] is None
     assert packages["mcp"]["ok"] is False
     assert packages["jsonschema"]["ok"] is False
-    assert "PyYAML>=5.1" in report["install"]
-    assert "jsonschema>=4.18.0" in report["install"]
-    assert "mcp>=2.3.0" in report["install"]
-    assert "Jinja2>=3.1" not in report["install"]
-    assert "-m venv" not in report["install"]
+    assert "PyYAML>=5.1" in as_str(report["install"])
+    assert "jsonschema>=4.18.0" in as_str(report["install"])
+    assert "mcp>=2.3.0" in as_str(report["install"])
+    assert "Jinja2>=3.1" not in as_str(report["install"])
+    assert "-m venv" not in as_str(report["install"])
 
 
 def test_run_check_env_when_old_syntax(scripts_dir: Path) -> None:
@@ -191,7 +190,7 @@ def test_run_check_env_when_old_syntax(scripts_dir: Path) -> None:
 def test_run_check_env_when_base_python_old(
     fake_venv: dict[str, Path],
     venv_key: str,
-    probe_result: dict[str, Any],
+    probe_result: dict[str, object],
     error: type[Exception],
 ) -> None:
     """仮想環境を作る Python が古ければ、作る・作り直すコマンドを返却しない（異常系）。"""
@@ -307,10 +306,10 @@ def test_probe_venv() -> None:
     # 検証
     assert result is not None
     assert result["python"] == platform.python_version()
-    assert "PyYAML" in result["packages"]
-    assert "jsonschema" in result["packages"]
-    assert "mcp" in result["packages"]
-    assert "Jinja2" in result["packages"]
+    assert "PyYAML" in as_dict(result["packages"])
+    assert "jsonschema" in as_dict(result["packages"])
+    assert "mcp" in as_dict(result["packages"])
+    assert "Jinja2" in as_dict(result["packages"])
 
 
 @pytest.mark.parametrize(
@@ -331,10 +330,10 @@ def test_probe_venv_when_failed(
     assert result is None
 
 
-def _raising_run_check_env(error: Exception) -> Callable[..., dict[str, Any]]:
+def _raising_run_check_env(error: Exception) -> Callable[..., dict[str, object]]:
     """決めた例外を送信する run_check_env の代わりを作る。"""
 
-    def _run(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    def _run(*args: object, **kwargs: object) -> dict[str, object]:
         """依存の確認をせずに、決めた例外を送信する。"""
         raise error
 

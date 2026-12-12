@@ -5,11 +5,10 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-from typing import Any
 
 import state
 from errors import ArgumentError, SchemaMismatchError
-from store import remove_files, write_failed, write_temp
+from store import as_list, remove_files, write_failed, write_temp
 from workspace_id import workspace_id_of
 
 # `workspaces/{ID}/` の下の前回参照した時点（`{"read_seq": 整数}`）
@@ -101,7 +100,7 @@ def advance_read_seq(root: Path, until_seq: int, *, state_root: Path | None = No
     return current
 
 
-def load_migration_report(root: Path, *, state_root: Path | None = None) -> dict[str, Any] | None:
+def load_migration_report(root: Path, *, state_root: Path | None = None) -> dict[str, object] | None:
     """`migration.json` を返却する。無ければ `None`。"""
     path = _workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE
     try:
@@ -111,15 +110,16 @@ def load_migration_report(root: Path, *, state_root: Path | None = None) -> dict
 
 
 def save_migration_report(
-    root: Path, report: dict[str, Any], *, state_root: Path | None = None
+    root: Path, report: dict[str, object], *, state_root: Path | None = None
 ) -> None:
     """移し替えの報告を `migration.json` に書き込む。既にあれば `not_carried`・`provisional` を末尾に追加する。"""
     current = load_migration_report(root, state_root=state_root) or {
         "not_carried": [],
         "provisional": [],
     }
-    merged = {
-        key: [*current.get(key, []), *report.get(key, [])] for key in ("not_carried", "provisional")
+    merged: dict[str, object] = {
+        key: [*as_list(current.get(key, [])), *as_list(report.get(key, []))]
+        for key in ("not_carried", "provisional")
     }
     _replace_json(_workspace_state_dir(root, state_root) / MIGRATION_REPORT_FILE, merged)
 
@@ -135,7 +135,7 @@ def _workspace_state_dir(root: Path, state_root: Path | None) -> Path:
     return state.workspace_dir(base, workspace_id_of(root))
 
 
-def _replace_json(path: Path, value: dict[str, Any]) -> None:
+def _replace_json(path: Path, value: dict[str, object]) -> None:
     """同じフォルダの一時ファイルに書き込んでから置き換える。書き込めなければ一時ファイルを削除して送信する。"""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

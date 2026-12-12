@@ -11,10 +11,9 @@ from collections.abc import Callable, Iterable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any, Literal
+from typing import Literal
 
 import project_index
-from workspace_id import workspace_id_of
 from checker import find_referrers
 from errors import (
     ArgumentError,
@@ -30,6 +29,7 @@ from html_body import mark_lines
 from ids import reserve_ids
 from kinds import KINDS, RECORD_DIR, records_root, status_with
 from project_index import DocMissingError, ProjectIndexError
+from record_types import DocItem
 from store import (
     Change,
     Problem,
@@ -40,7 +40,7 @@ from store import (
     require_workspace,
     save_change,
 )
-from record_types import DocItem
+from workspace_id import workspace_id_of
 
 logger = logging.getLogger("mindstella.external_docs")
 
@@ -317,7 +317,7 @@ def resolve_external_docs(
     fetch: _FetchFn = fetch_external,
 ) -> tuple[dict[str, dict[str, object]], bool]:
     """外部の資料ごとの記録の取得の値と、応答を保持してよいか（unreachable を含まないか）を返却する。"""
-    records: dict[str, dict[str, Any]] = {}
+    records: dict[str, dict[str, object]] = {}
     unreachable: dict[str, ExternalResult] = {}
     for item in items:
         ref = ExternalRef.of(item)
@@ -504,6 +504,6 @@ def _check_external_path(path: str) -> None:
         )
 
 
-def _str_or_none(value: Any) -> str | None:
+def _str_or_none(value: object) -> str | None:
     """文字列ならそのまま、それ以外は None を返却する。"""
     return value if isinstance(value, str) else None

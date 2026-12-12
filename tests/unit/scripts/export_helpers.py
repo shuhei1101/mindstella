@@ -6,8 +6,8 @@ import base64
 import hashlib
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
-from typing import Any
 
 import builder
 
@@ -123,19 +123,18 @@ def make_fetch(responses: dict[str, bytes]) -> FetchSpy:
     return _fetch, calls
 
 
-def make_library(package: str, **overrides: Any) -> builder.VendorLibrary:
+def make_library(package: str, **overrides: object) -> builder.VendorLibrary:
     """ライセンスの表示に使用するライブラリを作る。入手先は https:// を持たない値にする。"""
-    values: dict[str, Any] = {
-        "package": package,
-        "name": package.upper(),
-        "notice": f"(c) {package}",
-        "license": "MIT",
-        "license_path": "LICENSE",
-        "license_file": None,
-        "bundled_license_path": None,
-        "bundled_license_file": None,
-        "repository": f"example.invalid/{package}",
-        "tag": "{version}",
-    }
-    values.update(overrides)
-    return builder.VendorLibrary(**values)
+    library = builder.VendorLibrary(
+        package=package,
+        name=package.upper(),
+        notice=f"(c) {package}",
+        license="MIT",
+        license_path="LICENSE",
+        license_file=None,
+        bundled_license_path=None,
+        bundled_license_file=None,
+        repository=f"example.invalid/{package}",
+        tag="{version}",
+    )
+    return replace(library, **overrides)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -17,10 +17,10 @@ STATES = (
 )
 
 # 幅 390px の画面の大きさ
-NARROW_SIZE = {"width": 390, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 # 幅 1280px の画面の大きさ
-WIDE_SIZE = {"width": 1280, "height": 800}
+WIDE_SIZE: ViewportSize = {"width": 1280, "height": 800}
 
 # 本文の要素
 TEXT = "[data-part=band-text]"

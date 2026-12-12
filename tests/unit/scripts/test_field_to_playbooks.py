@@ -8,7 +8,6 @@ from types import ModuleType
 
 import pytest
 import yaml
-
 from fixture_types import MakeWorkspace, SnapshotTree
 from migration_helpers import snapshot_mtimes
 

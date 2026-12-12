@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from json_values import as_str
+
 from .fixture_types import MakeWorkspace, SnapshotTree
 from .http_helpers import http_request
 
@@ -71,6 +73,6 @@ def test_error_when_not_utf8(
     assert result.status == 500
     assert result.headers["content-type"].startswith("application/problem+json")
     detail = result.json()["detail"]
-    assert str(root / "CLAUDE.md") in detail
-    assert "utf-8" in detail
-    assert "Traceback" not in detail
+    assert str(root / "CLAUDE.md") in as_str(detail)
+    assert "utf-8" in as_str(detail)
+    assert "Traceback" not in as_str(detail)

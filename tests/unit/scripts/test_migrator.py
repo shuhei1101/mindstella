@@ -5,14 +5,12 @@ from __future__ import annotations
 import shutil
 from contextlib import nullcontext
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import migrator
 import payload_helpers
+import pytest
 import store
+import yaml
 from errors import (
     SchemaMismatchError,
     StepFailedError,
@@ -70,18 +68,18 @@ V060_STEPS = [
 BROKEN_DOCS = "items: [\n"
 
 
-def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
+def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
     data = yaml.safe_load((root / file_name).read_text(encoding="utf-8"))
     return data["items"]
 
 
-def _keys_except(settings: dict[str, Any], key: str) -> list[str]:
+def _keys_except(settings: dict[str, object], key: str) -> list[str]:
     """key を除いた設定のキーの名前を、並びのまま返却する。"""
     return [name for name in settings if name != key]
 
 
-def _fail_restore(*args: Any, **kwargs: Any) -> None:
+def _fail_restore(*args: object, **kwargs: object) -> None:
     """コピーしから戻せないときの restore_backup の代わり。"""
     raise OSError("戻せません")
 
@@ -389,7 +387,7 @@ def test_apply_migration_when_config_current(
 
 
 def test_set_values(
-    make_legacy_workspace: MakeLegacyWorkspace, valid_settings: dict[str, Any]
+    make_legacy_workspace: MakeLegacyWorkspace, valid_settings: dict[str, object]
 ) -> None:
     """題名を入れ、ほかのキーと並びを変えない（正常系）。"""
     # 準備
@@ -475,7 +473,7 @@ def test_record_version_when_decision_state(
         pytest.param([], pytest.raises(WorkspaceNotFoundError), id="neither"),
     ],
 )
-def test_require_migratable(tmp_path: Path, files: list[str], expectation: Any) -> None:
+def test_require_migratable(tmp_path: Path, files: list[str], expectation: object) -> None:
     """どれかの設定ファイルがあれば通し、無ければ送信する（正常系）。"""
     # 準備
     for file_name in files:
@@ -494,7 +492,7 @@ def test_require_migratable(tmp_path: Path, files: list[str], expectation: Any) 
         pytest.param("docs.yaml", V060_STEPS, ".mindstella/docs.yaml", id="moved_later"),
     ],
 )
-def test_renamed_file(file_name: str, later_steps: list[Any], expected: str) -> None:
+def test_renamed_file(file_name: str, later_steps: list[object], expected: str) -> None:
     """後の rename_file だけを辿る（正常系）。"""
     # 実行
     result = migrator.renamed_file(file_name, later_steps)
@@ -542,7 +540,7 @@ def _migrations_dir(base: Path, steps: str, scripts: dict[str, str] | None = Non
 
 def test_migrate(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     patch_plugin_version: PatchPluginVersion,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

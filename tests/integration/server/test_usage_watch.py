@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import time
-from typing import Any
 
+from json_values import as_dict
 from session_fixtures import FakeBalancerApi, SessionWorld, wait_until
 from workspace_fixtures import McpServer, free_port
 
@@ -22,7 +22,7 @@ NO_RESTART_ROUNDS = 3
 QUERY_FAILED_EVENT = "mindstella.usage.query_failed"
 
 
-def _accounts(a_reason: str | None, b_reason: str | None) -> list[dict[str, Any]]:
+def _accounts(a_reason: str | None, b_reason: str | None) -> list[dict[str, object]]:
     """アカウント A・B の行を作る。"""
     return [
         {"account": "A", "unavailableReason": a_reason},
@@ -39,13 +39,13 @@ def _start(world: SessionWorld, url: str, *, release_on_limit: bool = True) -> M
     return world.start({USAGE_WATCH_INTERVAL_ENV: str(USAGE_WATCH_INTERVAL_SEC)})
 
 
-def _running(world: SessionWorld, **body: Any) -> str:
+def _running(world: SessionWorld, **body: object) -> str:
     """アカウント A を借りて MindStella のセッションを起動し、ワークスペースの ID を返却する。"""
     workspace_id = str(world.create_workspace()["id"])
     status, created = world.create_session(workspace_id, **body)
     assert status == 201, created
     session = wait_until(lambda: world.read_session(workspace_id))
-    assert session["balancer_account"] == "A", session
+    assert as_dict(session)["balancer_account"] == "A", session
     return workspace_id
 
 
@@ -77,7 +77,7 @@ def test_normal(session_world: SessionWorld, balancer_api: FakeBalancerApi) -> N
     # 検証
     assert "/accounts" in balancer_api.requests
     assert world.noted("exit") is not None
-    assert session["status"] == "running"
+    assert as_dict(session)["status"] == "running"
 
 
 def test_normal_when_no_other_account(

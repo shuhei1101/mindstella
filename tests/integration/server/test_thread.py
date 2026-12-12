@@ -4,6 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from external_source_fixtures import (
+    DEVELOP,
+    EXT_BODY,
+    EXT_DOC_PATH,
+    EXT_SOURCE,
+    MakeExternalWorld,
+    external_item,
+)
+from json_values import as_dicts
+from workspace_fixtures import RECORD_DIR
+
 from .fixture_types import (
     CallTool,
     LockDirs,
@@ -14,8 +25,6 @@ from .fixture_types import (
     WriteThreads,
 )
 from .thread_helpers import drop_post_key, find_thread, threads_path
-from external_source_fixtures import DEVELOP, EXT_BODY, EXT_DOC_PATH, EXT_SOURCE, MakeExternalWorld, external_item
-from workspace_fixtures import RECORD_DIR
 
 # 取り込んだ日時
 TAKEN_AT = "2026-10-12T00:30:00+00:00"
@@ -54,16 +63,16 @@ def test_normal(
     # 検証
     assert first.is_error is False
     assert first.data is not None
-    assert [(post["id"], post["body"], post["read"], post["taken"]) for post in first.data["posts"]] == [
+    assert [(post["id"], post["body"], post["read"], post["taken"]) for post in as_dicts(first.data["posts"])] == [
         ("TH-1-3", "了解", False, None)
     ]
-    assert [(event["kind"], event["author"]) for event in first.data["events"]] == [
+    assert [(event["kind"], event["author"]) for event in as_dicts(first.data["events"])] == [
         ("closed", "user"),
         ("reopened", "user"),
     ]
     saved = find_thread(root, "TH-1")["posts"]
-    assert [post["read"] for post in saved] == [True, True, True]
-    assert saved[2]["taken"] is None
+    assert [post["read"] for post in as_dicts(saved)] == [True, True, True]
+    assert as_dicts(saved)[2]["taken"] is None
     second = call_tool("thread", workspace=str(root), id="TH-1")
     assert second.data is not None
     assert second.data["posts"] == []
@@ -94,8 +103,8 @@ def test_normal_when_all_posts(
     # 検証
     assert result.is_error is False
     assert result.data is not None
-    assert [post["id"] for post in result.data["posts"]] == ["TH-1-1", "TH-1-2", "TH-1-3"]
-    assert [post["read"] for post in find_thread(root, "TH-1")["posts"]] == [True, True, True]
+    assert [post["id"] for post in as_dicts(result.data["posts"])] == ["TH-1-1", "TH-1-2", "TH-1-3"]
+    assert [post["read"] for post in as_dicts(find_thread(root, "TH-1")["posts"])] == [True, True, True]
 
 
 def test_error_when_thread_not_found(

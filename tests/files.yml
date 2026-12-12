@@ -749,7 +749,16 @@ files:
   - topic:ストーリー
   - topic:トップバー
   - topic:結合テスト
+- path: json_values.py
+  name: JSON の値の絞り込み
+  description: テストが受け取った JSON・YAML の値を、辞書・配列・文字列・整数として参照する補助。期待と違う型なら TypeError を送出する。テストで応答や記録の値を参照するときに読む。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:型
+  - topic:json
 - path: launch_fixtures.py
+
   name: 起動スクリプトを隔離して動かす fixture
   description: 起動スクリプト（bin/mindstella）を、隔離した環境で動かす共通の fixture と関数。テストの準備や共有の操作を追加・変更するときに読む。
   tags:
@@ -802,7 +811,16 @@ files:
   - topic:フィクスチャ
   - topic:ワークスペース
   - topic:単体テスト
+- path: unit/scripts/context_fixtures.py
+  name: 常駐サーバーの文脈の偽
+  description: scripts の単体テストが引き渡す常駐サーバーの文脈の偽と、使用しない配信・tmux・プロセスの確認の偽。テストの準備や共有の操作を追加・変更するときに読む。
+  tags:
+  - tool:pytest
+  - topic:ヘルパー
+  - topic:単体テスト
+  - topic:常駐
 - path: unit/scripts/export_helpers.py
+
   name: 配る書き出しの単体テストの補助
   description: 配る書き出しの単体テストが共有する、書き出し用のビルドのフォルダ・取る中身・ライブラリの組み立て。テストの準備や共有の操作を追加・変更するときに読む。
   tags:

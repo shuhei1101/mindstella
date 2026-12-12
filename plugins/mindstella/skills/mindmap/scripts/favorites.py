@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
 
 from comments import read_validated
 from errors import SettingsInvalidError
 from kinds import records_root
-from store import dump_yaml, find_item, load_workspace, now_utc, remove_files, write_failed, write_temp
+from store import (
+    dump_yaml,
+    find_item,
+    load_workspace,
+    now_utc,
+    remove_files,
+    write_failed,
+    write_temp,
+)
 
 # お気に入りを持つファイルの名前（`records_root` の下。無ければお気に入り 0 件）
 FAVORITES_FILE = "favorites.yaml"
@@ -23,10 +30,10 @@ PREVIEW_BODY_KEYS = ("id", "favorite")
 
 def load_favorites(root: Path) -> list[str]:
     """`favorites.yaml` の `items` の `id` を並びの順に返却する（無ければ空。記録に無い ID もそのまま返却する）。"""
-    return [row["id"] for row in _load_rows(root)]
+    return [str(row["id"]) for row in _load_rows(root)]
 
 
-def set_favorite(root: Path, *, item_id: str, favorite: bool) -> dict[str, Any]:
+def set_favorite(root: Path, *, item_id: str, favorite: bool) -> dict[str, object]:
     """項目をお気に入りに登録・解除し、書き込んだ後の並びと書き換えたかを返却する。"""
     # 記録を読み込む（ワークスペースでなければ WorkspaceNotFoundError）
     workspace = load_workspace(root)
@@ -51,7 +58,7 @@ def set_favorite(root: Path, *, item_id: str, favorite: bool) -> dict[str, Any]:
     return {"favorites": [row["id"] for row in rows], "changed": True}
 
 
-def set_favorite_from_preview(root: Path, body: dict[str, Any]) -> dict[str, Any]:
+def set_favorite_from_preview(root: Path, body: dict[str, object]) -> dict[str, object]:
     """画面からの要求の本文を確認して `set_favorite` を呼び、`favorites` だけを返却する。"""
     lines = [f"{key}: 知らないキーです" for key in body if key not in PREVIEW_BODY_KEYS]
     item_id = body.get("id")
@@ -69,7 +76,7 @@ def set_favorite_from_preview(root: Path, body: dict[str, Any]) -> dict[str, Any
     return {"favorites": result["favorites"]}
 
 
-def _load_rows(root: Path) -> list[dict[str, Any]]:
+def _load_rows(root: Path) -> list[dict[str, object]]:
     """`favorites.yaml` をスキーマと突き合わせて行の並びを返却する（無ければ空）。"""
     value = read_validated(records_root(root) / FAVORITES_FILE, FAVORITES_SCHEMA)
     # ファイルが無い: お気に入り 0 件
@@ -78,7 +85,7 @@ def _load_rows(root: Path) -> list[dict[str, Any]]:
     return list(value["items"])
 
 
-def _write_rows(root: Path, rows: list[dict[str, Any]]) -> None:
+def _write_rows(root: Path, rows: list[dict[str, object]]) -> None:
     """`favorites.yaml` を一時ファイルに書き込んでから置き換える。"""
     path = records_root(root) / FAVORITES_FILE
     try:

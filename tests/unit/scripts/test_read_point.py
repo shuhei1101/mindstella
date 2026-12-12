@@ -6,11 +6,10 @@ import os
 from pathlib import Path
 
 import pytest
-import yaml
-
 import read_point
 import state
 import workspace_id
+import yaml
 from errors import ArgumentError, SchemaMismatchError, WriteFailedError
 from fixture_types import MakeWorkspace
 

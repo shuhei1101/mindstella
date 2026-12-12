@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from json_values import as_dict, as_dicts, as_list
+from workspace_fixtures import RECORD_DIR, mindstella_session
+
 from .fixture_types import (
     CallTool,
     LockDirs,
@@ -15,7 +18,6 @@ from .fixture_types import (
     WriteThreads,
 )
 from .thread_helpers import drop_thread_key, find_thread, threads_path
-from workspace_fixtures import RECORD_DIR, mindstella_session
 
 
 def _write_open_thread(
@@ -45,7 +47,7 @@ def test_normal(
     # 準備
     root = make_workspace(make_item("D-1"))
     _write_open_thread(root, make_post, make_thread, write_threads)
-    seen_before = [post["seen"] for post in find_thread(root, "TH-1")["posts"]]
+    seen_before = [post["seen"] for post in as_dicts(find_thread(root, "TH-1")["posts"])]
     # 実行
     result = call_tool(
         "reply",
@@ -63,18 +65,18 @@ def test_normal(
         ["TH-1-1"],
     )
     thread = find_thread(root, "TH-1")
-    first, second, reply = thread["posts"]
-    assert first["taken"] == result.data["created"]
-    assert second["taken"] is None
-    assert (reply["author"], reply["body"], reply["read"]) == (
+    first, second, reply = as_list(thread["posts"])
+    assert as_dict(first)["taken"] == result.data["created"]
+    assert as_dict(second)["taken"] is None
+    assert (as_dict(reply)["author"], as_dict(reply)["body"], as_dict(reply)["read"]) == (
         "ai",
         "D-1 を案 A で決定にしました",
         True,
     )
     assert (thread["status"], thread["summary"]) == ("open", "D-1 の案の相談。案 A で決定")
     # 追加した AI の書き込みは利用者の未読で、利用者の書き込みの既読は呼ぶ前と同じ
-    assert reply["seen"] is False
-    assert [first["seen"], second["seen"]] == seen_before
+    assert as_dict(reply)["seen"] is False
+    assert [as_dict(first)["seen"], as_dict(second)["seen"]] == seen_before
 
 
 def test_normal_when_not_take(
@@ -99,7 +101,7 @@ def test_normal_when_not_take(
     assert result.data["taken"] == []
     posts = find_thread(root, "TH-1")["posts"]
     assert [post["taken"] for post in posts[:2]] == [None, None]
-    assert posts[2]["author"] == "ai"
+    assert as_dicts(posts)[2]["author"] == "ai"
 
 
 def test_error_when_thread_closed(

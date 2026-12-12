@@ -5,7 +5,6 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
@@ -68,8 +67,8 @@ def _read_config(path: Path) -> str | None:
 def test_migrate(
     remove_network_look: ModuleType,
     tmp_path: Path,
-    config: dict[str, Any],
-    expected: dict[str, Any],
+    config: dict[str, object],
+    expected: dict[str, object],
 ) -> None:
     """`network_look` を削除し、空になった `display` も削除する（正常系）。"""
     # 準備

@@ -8,13 +8,12 @@ from collections.abc import Callable, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import asdict, replace
 from pathlib import Path
-from typing import Literal, Protocol
+from typing import Literal
 
 import yaml
-
 from builder import export_preview, validate_export_out
-from checker import check_workspace
 from change_detection import accept_written
+from checker import check_workspace
 from errors import (
     ArgumentError,
     ConcurrentWriteError,
@@ -47,10 +46,12 @@ from kinds import (
     statuses_with,
 )
 from migrator import count_steps
-from presets import PRESETS_KEY, preset_counts
 from ports import PROJECT_INDEX_DEFAULT_PORT
+from presets import PRESETS_KEY, preset_counts
 from read_point import save_read_seq
 from readme import README_FILE, write_readme
+from record_types import DecisionOption, UserChoice
+from server_context import PreviewStarter, PreviewUrlSource
 from settings_update import update_settings
 from staging import (
     DECIDED_STATUS,
@@ -74,19 +75,20 @@ from store import (
     create_workspace,
     dump_yaml,
     find_item,
-    is_dict,
     format_path,
+    is_dict,
     is_legacy_problem,
+    is_list,
     load_validators,
     load_workspace,
     load_yaml_text,
     now_utc,
     read_kind_items,
     remove_files,
-    schema_errors,
     require_workspace,
     save_batch,
     save_change,
+    schema_errors,
     validate_workspace,
     write_failed,
     write_temp,
@@ -94,33 +96,19 @@ from store import (
 from threads import (
     create_thread,
     list_threads,
-    mark_read as mark_thread_read,
     publish_threads,
     reply_thread,
     set_thread_status,
     update_thread,
     view_thread,
 )
+from threads import (
+    mark_read as mark_thread_read,
+)
 from versions import read_plugin_version
-from record_types import DecisionOption, UserChoice
 
 logger = logging.getLogger(__name__)
 
-
-class PreviewStarter(Protocol):
-    """ワークスペースを配り始める配信の台帳（serve の PreviewRegistry が満たす）。"""
-
-    def start(self, root: Path) -> tuple[str, bool]:
-        """そのワークスペースを配り始め、画面の URL と今配り始めたかを返却する。"""
-        ...
-
-
-class PreviewUrlSource(Protocol):
-    """配っているワークスペースの URL を参照する配信の台帳（serve の PreviewRegistry が満たす）。"""
-
-    def url_of(self, root: Path) -> str | None:
-        """そのワークスペースを配っていれば画面の URL を、配っていなければ None を返却する。"""
-        ...
 
 # 前のバージョンの形式の問題の詳細に続ける案内
 _MIGRATE_HINT = "（起動スクリプトでワークスペースを開き直すと今の形式に移せます）"
@@ -269,7 +257,7 @@ def run_user_choices(root: Path) -> dict[str, object]:
     ]
     if problems:
         raise build_mismatch_error(problems, workspace)
-    chosen = []
+    chosen: list[tuple[str, int, dict[str, object]]] = []
     for index, entry in enumerate(workspace.items["decisions"]):
         item = as_item(entry, "decisions")
         user_choice = item.get("user_choice")
@@ -281,7 +269,7 @@ def run_user_choices(root: Path) -> dict[str, object]:
                 for entry in item.get("options") or []
                 if entry.get("key") == user_choice["key"]
             ),
-            {},
+            None,
         )
         chosen.append(
             (
@@ -292,7 +280,7 @@ def run_user_choices(root: Path) -> dict[str, object]:
                     "title": item["title"],
                     "status": item["status"],
                     "key": user_choice["key"],
-                    "content": option.get("content"),
+                    "content": None if option is None else option.get("content"),
                     "at": user_choice["at"],
                 },
             )
@@ -348,10 +336,13 @@ def check_hand_back(root: Path) -> None:
         raise SchemaMismatchError(
             [f"{spec.file}: {format_path(error.absolute_path)}: {error.message}" for error in errors]
         )
-    items = value.get("items") or [] if isinstance(value, dict) else []
+    # スキーマの検証を通った後なので items は配列か無い
+    raw_items = value.get("items") if is_dict(value) else None
+    items = raw_items if is_list(raw_items) else []
+
     open_tasks = sorted(
-        (item for item in items if item.get("status") in _OPEN_TASK_STATUSES),
-        key=lambda item: id_number(item["id"]),
+        (item for item in items if is_dict(item) and item.get("status") in _OPEN_TASK_STATUSES),
+        key=lambda item: id_number(str(item["id"])),
     )
     # 未着手・進行中のタスクが残っている: ID の番号の順に並べて拒む
     if open_tasks:
@@ -425,8 +416,9 @@ def run_check(root: Path, *, port: int = PROJECT_INDEX_DEFAULT_PORT) -> dict[str
     if any(ExternalRef.of(item) is not None for item in docs):
         external_problems, external_warnings = check_external(docs, port=port, cwd=root)
         problems = [*problems, *external_problems]
-    rows = []
+    rows: list[dict[str, object]] = []
     for problem in problems:
+
         row = asdict(problem)
         # 前のバージョンの形式から来た問題: 詳細に開き直しでの移し方を続ける
         # （問題の file は `.mindstella/` から始まるので、記録のフォルダからのパスに戻して見分ける）

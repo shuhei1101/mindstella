@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld
@@ -42,7 +41,7 @@ def _prepare(world: SessionWorld, read_seq: int, *, migration: bool = False) -> 
     return root, state
 
 
-def _post(world: SessionWorld, body: dict[str, Any], session_id: str = TEST_SESSION_ID) -> tuple[int, dict[str, Any]]:
+def _post(world: SessionWorld, body: dict[str, object], session_id: str = TEST_SESSION_ID) -> tuple[int, dict[str, object]]:
     """前回参照した時点の更新を送信する。"""
     return world.api("POST", f"/_admin/sessions/{session_id}/read_point", body)
 

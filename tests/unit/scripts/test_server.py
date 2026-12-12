@@ -10,24 +10,21 @@ import re
 import socket
 import threading
 from collections.abc import Callable, Coroutine, Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any
 from urllib.parse import urlparse
-
-import pytest
-from mcp.types import CallToolResult, TextContent
-from starlette.testclient import TestClient
 
 import claude_input
 import commands
 import external_docs
 import migrator
 import notify
+import pytest
 import serve
 import server
 import startup
 import store
+from context_fixtures import FakeContext
 from errors import (
     ArgumentError,
     NotMindStellaSessionError,
@@ -35,7 +32,14 @@ from errors import (
     WorkspaceNotFoundError,
 )
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+from json_values import as_dict, as_list
+from mcp.server.mcpserver import MCPServer
+from mcp.types import CallToolResult, TextContent, Tool
+from ports import PROJECT_INDEX_DEFAULT_PORT
+from starlette.applications import Starlette
+from starlette.testclient import TestClient
 from state import SessionState, update_session
+from transcriber import Transcriber
 from voice_paste import VoicePasteTranscriber
 from workspace_id import workspace_id_of
 
@@ -120,13 +124,45 @@ class _FakeMcpServer:
 
     def __init__(self) -> None:
         """アプリの代わりの値と、受け取った引数を記録する入れ物を作る。"""
-        self.app = object()
-        self.app_kwargs: list[dict[str, Any]] = []
+        self.app = Starlette()
+        self.app_kwargs: list[dict[str, object]] = []
 
-    def streamable_http_app(self, **kwargs: Any) -> object:
+    def streamable_http_app(self, *, streamable_http_path: str, host: str) -> Starlette:
         """受け取った引数を記録して、アプリの代わりを返却する。"""
-        self.app_kwargs.append(kwargs)
+        self.app_kwargs.append({"streamable_http_path": streamable_http_path, "host": host})
         return self.app
+
+
+class _RecordingRegistry(serve.PreviewRegistry):
+    """main が引き渡した外から確認する設定と文字起こしを記録する台帳。"""
+
+    def __init__(
+        self,
+        write_lock: threading.Lock,
+        *,
+        port: int,
+        external: serve.ExternalAccess | None = None,
+        transcriber: Transcriber | None = None,
+        input_targets: claude_input.InputTargets | None = None,
+        state_root: Path | None = None,
+        public_url: str | None = None,
+        sessions: serve.SessionAccess | None = None,
+        project_index_port: int = PROJECT_INDEX_DEFAULT_PORT,
+    ) -> None:
+        """受け取った値を記録し、台帳を作る。"""
+        super().__init__(
+            write_lock,
+            port=port,
+            external=external,
+            transcriber=transcriber,
+            input_targets=input_targets,
+            state_root=state_root,
+            public_url=public_url,
+            sessions=sessions,
+            project_index_port=project_index_port,
+        )
+        self.received_external = external
+        self.received_transcriber = transcriber
 
 
 class _MainSpy:
@@ -136,17 +172,27 @@ class _MainSpy:
         """make_server が返却する偽の HTTP のサーバーを受け取る。"""
         self.http_server = http_server
         self.mcp_server = _FakeMcpServer()
-        self.build_kwargs: dict[str, Any] = {}
+        self.previews: serve.PreviewRegistry | None = None
+        self.request_stop: Callable[[], None] | None = None
         self.build_calls = 0
         self.make_server_calls = 0
 
-    def build(self, **kwargs: Any) -> _FakeMcpServer:
-        """引き渡された previews・status・request_stop を記録して、偽の MCP サーバーを返却する。"""
+    def build(
+        self,
+        *,
+        previews: serve.PreviewRegistry,
+        write_lock: threading.Lock,
+        status: Callable[[], dict[str, object]],
+        request_stop: Callable[[], None],
+        context: server.ToolContext,
+    ) -> _FakeMcpServer:
+        """引き渡された previews・request_stop を記録して、偽の MCP サーバーを返却する。"""
         self.build_calls += 1
-        self.build_kwargs.update(kwargs)
+        self.previews = previews
+        self.request_stop = request_stop
         return self.mcp_server
 
-    def make_server(self, app: Any) -> _FakeHttpServer:
+    def make_server(self, app: Starlette) -> _FakeHttpServer:
         """受け取ったアプリを確認せずに、偽の HTTP のサーバーを返却する。"""
         self.make_server_calls += 1
         return self.http_server
@@ -161,11 +207,12 @@ class _RaisingHttpServer(_FakeHttpServer):
         raise RuntimeError("サーバーが落ちました")
 
 
-class _SessionRecorder:
-    """remember_session に引き渡された値を記録する偽の配信の台帳。"""
+class _SessionRecorder(serve.PreviewRegistry):
+    """remember_session に引き渡された値を記録する配信の台帳。"""
 
     def __init__(self) -> None:
         """引き渡された値を記録する入れ物を作る。"""
+        super().__init__(threading.Lock(), port=8784)
         self.remembered: list[tuple[Path, claude_input.Session]] = []
 
     def remember_session(self, root: Path, session: claude_input.Session) -> None:
@@ -180,7 +227,7 @@ def _text_of(result: CallToolResult) -> str:
     return content.text
 
 
-def _run_async[T](coroutine: Coroutine[Any, Any, T]) -> T:
+def _run_async[T](coroutine: Coroutine[object, object, T]) -> T:
     """動いているイベントループがあっても呼べるよう、新規スレッドで `asyncio.run` を呼んで結果を返却する。"""
     outcome: list[T] = []
     errors: list[BaseException] = []
@@ -229,24 +276,49 @@ def registry() -> Iterator[serve.PreviewRegistry]:
     created.stop_all()
 
 
+class _RecordingExternalWatch:
+    """見回りを依頼されたワークスペースを記録する外部の資料の見回り。"""
+
+    def __init__(self, runs: list[Path]) -> None:
+        """記録する入れ物を受け取る。"""
+        self.runs = runs
+
+    def run_now(self, root: Path) -> None:
+        """見回らずに、ワークスペースを記録する。"""
+        self.runs.append(root)
+
+
+class _NoExternalWatch:
+    """何もしない外部の資料の見回り。"""
+
+    def run_now(self, root: Path) -> None:
+        """見回らない。"""
+
+
+@dataclass
+class _ToolContext(FakeContext):
+    """ツールが受ける常駐サーバーの文脈の偽。外部の資料の見回りを持つ。"""
+
+    external_watch: server.ExternalWatchTrigger = field(default_factory=_NoExternalWatch)
+
+
 def _build(
-    previews: Any,
+    previews: serve.PreviewRegistry,
     *,
-    status: Callable[[], dict[str, Any]] | None = None,
+    status: Callable[[], dict[str, object]] | None = None,
     state_root: Path | None = None,
-    external_watch: Any = None,
-) -> Any:
+    external_watch: server.ExternalWatchTrigger | None = None,
+) -> MCPServer:
     """status と request_stop を何もしない関数にしてサーバーを組み立てる。外部の資料の見回りは、引き渡さなければ何もしない。"""
     return server.build_server(
         previews=previews,
         write_lock=threading.Lock(),
         status=(lambda: {}) if status is None else status,
         request_stop=lambda: None,
-        context=SimpleNamespace(
-            port=8784,
+        context=_ToolContext(
+            state_root=Path("/nonexistent/state") if state_root is None else state_root,
             pi_port=PI_PORT,
-            state_root=state_root,
-            external_watch=SimpleNamespace(run_now=lambda root: None) if external_watch is None else external_watch,
+            external_watch=_NoExternalWatch() if external_watch is None else external_watch,
         ),
     )
 
@@ -271,7 +343,7 @@ def _session_of(cwd: Path) -> dict[str, str]:
     return {"cwd": str(cwd), "claude_config_dir": str(cwd / "cfg")}
 
 
-def _listing_of(started: list[tuple[Path, str]]) -> list[dict[str, Any]]:
+def _listing_of(started: list[tuple[Path, str]]) -> list[dict[str, object]]:
     """start したワークスペースと URL から、配信の一覧に出るはずの要素を返却する。"""
     return [{"workspace": str(root.resolve()), "url": url} for root, url in started]
 
@@ -288,7 +360,7 @@ def test_main(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
     # 検証
     assert result == 0
     assert spy.http_server.socket_names == [[("127.0.0.1", free_port)]]
-    assert stopped == [spy.build_kwargs["previews"]]
+    assert stopped == [spy.previews]
 
 
 def test_main_when_reconciled(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
@@ -328,13 +400,14 @@ def test_main_when_server_raises(monkeypatch: pytest.MonkeyPatch, free_port: int
             make_server=spy.make_server,
             environ={"MINDSTELLA_PORT": str(free_port)},
         )
-    assert stopped == [spy.build_kwargs["previews"]]
+    assert stopped == [spy.previews]
 
 
 def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
     """環境変数の外から確認する設定を台帳へ引き渡す（正常系）。"""
     # 準備
     _spy_stop_all(monkeypatch)
+    monkeypatch.setattr(server, "PreviewRegistry", _RecordingRegistry)
     spy = _MainSpy(_FakeHttpServer())
     environ = {
         "MINDSTELLA_PORT": str(free_port),
@@ -343,14 +416,17 @@ def test_main_when_external_access_set(monkeypatch: pytest.MonkeyPatch, free_por
     # 実行
     server.main(build=spy.build, make_server=spy.make_server, environ=environ)
     # 検証
-    previews = spy.build_kwargs["previews"]
-    assert previews._external.allowed_hosts == frozenset({"preview.example.test"})
+    previews = spy.previews
+    assert isinstance(previews, _RecordingRegistry)
+    assert previews.received_external is not None
+    assert previews.received_external.allowed_hosts == frozenset({"preview.example.test"})
 
 
 def test_main_when_transcriber_set(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
     """環境変数で選んだ文字起こしを台帳へ引き渡す（正常系）。"""
     # 準備
     _spy_stop_all(monkeypatch)
+    monkeypatch.setattr(server, "PreviewRegistry", _RecordingRegistry)
     spy = _MainSpy(_FakeHttpServer())
     environ = {
         "MINDSTELLA_PORT": str(free_port),
@@ -359,9 +435,10 @@ def test_main_when_transcriber_set(monkeypatch: pytest.MonkeyPatch, free_port: i
     # 実行
     server.main(build=spy.build, make_server=spy.make_server, environ=environ)
     # 検証
-    previews = spy.build_kwargs["previews"]
-    assert isinstance(previews._transcriber, VoicePasteTranscriber)
-    assert previews._transcriber.base_url == "http://127.0.0.1:50000"
+    previews = spy.previews
+    assert isinstance(previews, _RecordingRegistry)
+    assert isinstance(previews.received_transcriber, VoicePasteTranscriber)
+    assert previews.received_transcriber.base_url == "http://127.0.0.1:50000"
 
 
 def test_main_when_transcriber_invalid(caplog: pytest.LogCaptureFixture, free_port: int) -> None:
@@ -405,21 +482,20 @@ def test_main_when_stop_requested(monkeypatch: pytest.MonkeyPatch, free_port: in
     """request_stop で HTTP のサーバーを終わらせる（正常系）。"""
     # 準備（run の中で、build が受け取った request_stop を呼ぶ）
     _spy_stop_all(monkeypatch)
-    received: dict[str, Any] = {}
-    http_server = _FakeHttpServer(on_run=lambda: received["request_stop"]())
-    spy = _MainSpy(http_server)
+    spy = _MainSpy(_FakeHttpServer())
 
-    def _build(**kwargs: Any) -> _FakeMcpServer:
-        """request_stop を記録してから、偽の MCP サーバーを返却する。"""
-        received.update(kwargs)
-        return spy.build(**kwargs)
+    def _request_stop() -> None:
+        """build が受け取った request_stop を呼ぶ。"""
+        assert spy.request_stop is not None
+        spy.request_stop()
 
+    spy.http_server = _FakeHttpServer(on_run=_request_stop)
     # 実行
     result = server.main(
-        build=_build, make_server=spy.make_server, environ={"MINDSTELLA_PORT": str(free_port)}
+        build=spy.build, make_server=spy.make_server, environ={"MINDSTELLA_PORT": str(free_port)}
     )
     # 検証
-    assert http_server.should_exit is True
+    assert spy.http_server.should_exit is True
     assert result == 0
 
 
@@ -579,24 +655,24 @@ def test_run_server_stop(
     assert requests == [True]
 
 
-def _tool_schemas(tools: list[Any]) -> dict[str, dict[str, Any]]:
+def _tool_schemas(tools: list[Tool]) -> dict[str, dict[str, object]]:
     """ツールの名前 → 入力のスキーマを返却する。"""
     return {tool.name: tool.input_schema for tool in tools}
 
 
-def _not_requiring(schemas: dict[str, dict[str, Any]], key: str) -> list[str]:
+def _not_requiring(schemas: dict[str, dict[str, object]], key: str) -> list[str]:
     """入力のスキーマの required に key を持たないツールの名前を返却する。"""
-    return [name for name, schema in schemas.items() if key not in schema.get("required", [])]
+    return [name for name, schema in schemas.items() if key not in as_list(schema.get("required", []))]
 
 
-def _requiring(schemas: dict[str, dict[str, Any]], key: str) -> list[str]:
+def _requiring(schemas: dict[str, dict[str, object]], key: str) -> list[str]:
     """入力のスキーマの required に key を持つツールの名前を返却する。"""
-    return [name for name, schema in schemas.items() if key in schema.get("required", [])]
+    return [name for name, schema in schemas.items() if key in as_list(schema.get("required", []))]
 
 
-def _lacking_property(schemas: dict[str, dict[str, Any]], key: str) -> list[str]:
+def _lacking_property(schemas: dict[str, dict[str, object]], key: str) -> list[str]:
     """入力のスキーマの properties に key を持たないツールの名前を返却する。"""
-    return [name for name, schema in schemas.items() if key not in schema["properties"]]
+    return [name for name, schema in schemas.items() if key not in as_dict(schema["properties"])]
 
 
 def test_build_server() -> None:
@@ -625,11 +701,11 @@ def test_build_server_api_tools() -> None:
     assert "init" not in names
 
 
-def _record_update(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+def _record_update(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, object]]:
     """workspaces.update_workspace を、受けた本文を記録して空の変更を返却する関数に差し替える。"""
-    received: list[dict[str, Any]] = []
+    received: list[dict[str, object]] = []
 
-    def _update(workspace_id: str, request: dict[str, Any], _ctx: object) -> dict[str, Any]:
+    def _update(workspace_id: str, request: dict[str, object], _ctx: object) -> dict[str, object]:
         received.append(request)
         return {"id": workspace_id, "changed": []}
 
@@ -706,13 +782,13 @@ def test_build_server_when_update_workspace_flow_conflict(monkeypatch: pytest.Mo
     ],
 )
 def test_build_server_create_workspace_claude_md_imports(
-    monkeypatch: pytest.MonkeyPatch, arguments: dict[str, Any], expected: list[str]
+    monkeypatch: pytest.MonkeyPatch, arguments: dict[str, object], expected: list[str]
 ) -> None:
     """create_workspace は claude_md_imports を本文に入れて渡し、省略は空の並びにする（正常系）。"""
     # 準備
-    received: list[dict[str, Any]] = []
+    received: list[dict[str, object]] = []
 
-    def _create(request: dict[str, Any], _ctx: object) -> tuple[int, dict[str, Any]]:
+    def _create(request: dict[str, object], _ctx: object) -> tuple[int, dict[str, object]]:
         received.append(request)
         return 201, {"id": "mindstella-家計簿-000000", "url": "http://127.0.0.1:8784/", "result": "created"}
 
@@ -871,7 +947,7 @@ def test_call_tool() -> None:
 def test_call_tool_when_mindmap_error() -> None:
     """MindmapError はツールのエラー（正常系）。"""
 
-    def _handler() -> dict[str, Any]:
+    def _handler() -> dict[str, object]:
         """ワークスペースが無いエラーを送信する。"""
         raise WorkspaceNotFoundError("ワークスペースがありません: /x")
 
@@ -885,7 +961,7 @@ def test_call_tool_when_mindmap_error() -> None:
 def test_call_tool_when_unexpected_error() -> None:
     """予期しない例外もトレースバックを出さずツールのエラー（正常系）。"""
 
-    def _handler() -> dict[str, Any]:
+    def _handler() -> dict[str, object]:
         """想定していない例外を送信する。"""
         raise KeyError("x")
 
@@ -906,7 +982,7 @@ def test_call_tool_when_lock_root(tmp_path: Path) -> None:
     write_lock = threading.Lock()
     locked_in_handler: list[bool] = []
 
-    def _handler() -> dict[str, Any]:
+    def _handler() -> dict[str, object]:
         """呼ばれたときに鍵を持っているかを記録する。"""
         locked_in_handler.append(write_lock.locked())
         return {}
@@ -924,7 +1000,7 @@ def test_call_tool_when_lock_require(tmp_path: Path) -> None:
     # 準備
     (tmp_path / "mindmap.yaml").write_text("", encoding="utf-8")
 
-    def _handler() -> dict[str, Any]:
+    def _handler() -> dict[str, object]:
         """何もせず空の辞書を返却する。"""
         return {}
 
@@ -1069,7 +1145,7 @@ def test_require_mindstella_session(tmp_path: Path, make_workspace: MakeWorkspac
     root = make_workspace(name="ws")
     state_root = tmp_path / "state"
     _write_mindstella_session(state_root, root, "abc")
-    context = SimpleNamespace(state_root=state_root)
+    context = FakeContext(state_root=state_root)
     same = claude_input.parse_session({**_session_of(tmp_path), "claude_session_id": "abc"})
     other = claude_input.parse_session({**_session_of(tmp_path), "claude_session_id": "xyz"})
     # 実行
@@ -1082,7 +1158,7 @@ def test_require_mindstella_session(tmp_path: Path, make_workspace: MakeWorkspac
 def _recording_notify(calls: list[str]) -> Callable[..., None]:
     """作業の完了の通知の代わりに、ワークスペースの ID を記録する関数を作る。"""
 
-    def notify_work_done(workspace_id: str, _describe: Callable[[], Any], **_kwargs: Any) -> None:
+    def notify_work_done(workspace_id: str, _describe: Callable[[], object], **_kwargs: object) -> None:
         calls.append(workspace_id)
 
     return notify_work_done
@@ -1155,11 +1231,12 @@ def test_build_server_when_not_hand_back(
     monkeypatch.setattr(notify, "notify_work_done", _recording_notify(calls))
     mcp_server = _build(serve.PreviewRegistry(threading.Lock(), port=8784), state_root=state_root)
     session = {**_session_of(tmp_path), "claude_session_id": session_id}
-    arguments: dict[str, Any] = {
+    cases: dict[str, dict[str, object]] = {
         "commit": {"workspace": str(root), "summary": "途中"},
         "commit-hand-back": {"workspace": str(root), "summary": "返す", "hand_back": True},
         "reply": {"workspace": str(root), "id": "TH-1", "body": "答えます", "summary": "質問"},
-    }[tool]
+    }
+    arguments = cases[tool]
     # 実行
     _run_async(mcp_server.call_tool(tool.removesuffix("-hand-back"), {**arguments, "session": session}))
     # 検証
@@ -1197,7 +1274,7 @@ def test_build_server_when_hand_back_open_tasks(
     # 検証
     assert isinstance(result, CallToolResult)
     assert result.is_error is True
-    lines = result.content[0].text.splitlines()
+    lines = _text_of(result).splitlines()
     assert lines[0].startswith("エラー: 未着手・進行中のタスクが残っています")
     assert lines[1].startswith("T-1: 未着手: ")
     assert changes.read_text(encoding="utf-8") == before
@@ -1241,15 +1318,15 @@ def test_build_server_registers_external_doc(
     # 準備
     root = make_workspace(make_item("A-1"))
     previews = serve.PreviewRegistry(threading.Lock(), port=8784)
-    registered: list[dict[str, Any]] = []
+    registered: list[dict[str, object]] = []
 
-    def _register(target: Path, **kwargs: Any) -> dict[str, Any]:
+    def _register(target: Path, **kwargs: object) -> dict[str, object]:
         """引数を記録して、登録したことにする。"""
         registered.append({"root": target, **kwargs})
         return {"id": "A-2", "registered": True, "doc_id": "D1", "committable": True, "uncommittable": None}
 
     monkeypatch.setattr(external_docs, "register_external_doc", _register)
-    discarded_external: list[tuple[Path, Any]] = []
+    discarded_external: list[tuple[Path, object]] = []
     discarded_records: list[Path] = []
     monkeypatch.setattr(previews, "discard_external", lambda target, ref: discarded_external.append((target, ref)))
     monkeypatch.setattr(previews, "discard_records", discarded_records.append)
@@ -1272,7 +1349,7 @@ def test_build_server_registers_external_doc(
     assert discarded_records == [root]
 
 
-def _raise_schema_mismatch(*args: Any, **kwargs: Any) -> Any:
+def _raise_schema_mismatch(*args: object, **kwargs: object) -> object:
     """スキーマに合わないエラーを送出する commit の処理の代わり。"""
     raise SchemaMismatchError(lines=["decisions.yaml: items[0].status: 理由"])
 
@@ -1307,7 +1384,7 @@ def test_build_server_commit_runs_external_watch(
     mcp_server = _build(
         serve.PreviewRegistry(threading.Lock(), port=8784),
         state_root=state_root,
-        external_watch=SimpleNamespace(run_now=runs.append),
+        external_watch=_RecordingExternalWatch(runs),
     )
     session = {**_session_of(tmp_path), "claude_session_id": "abc"}
     # 実行

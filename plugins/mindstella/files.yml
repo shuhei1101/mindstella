@@ -900,6 +900,17 @@ files:
   related:
   - to: MOD-489-177
     type: implements
+- path: skills/mindmap/scripts/server_context.py
+  name: 常駐サーバーの文脈の契約
+  description: ワークスペースの管理・セッションの管理・起動時の照合・利用枠の見回り・MindStella の API が受ける常駐サーバーの文脈と、文脈が持つ鍵・tmux・プロセス・配信・ホームの設定の契約（`typing.Protocol`）を持つ。文脈で受ける属性や契約のメソッドを変更するときに読む。
+  tags:
+  - topic:サーバー
+  - topic:常駐
+  - topic:文脈
+  - topic:契約
+  related:
+  - to: MOD-863-1
+    type: implements
 - path: skills/mindmap/scripts/settings_update.py
   name: 設定の更新
   description: 設定の更新（`update_settings`）の引数の確かめ・設定の置き換え・フェーズ・対象・カテゴリーの付け替え・まとめた書き込み。設定の置き換えとフェーズ・対象・カテゴリーの付け替えを変更するときに読む。

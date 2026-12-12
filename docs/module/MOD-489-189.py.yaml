@@ -1908,10 +1908,230 @@ functions:
         condition: '`required: [id]` のスキーマと `{"title": "質問"}`'
         mock: なし
         expected: メッセージが `'id' is a required property` の違反 1 件
+  - name: as_dict
+    title: 辞書としての参照
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証を通った値を、キーを文字列で持つ辞書として参照する
+    description: スキーマの検証を通った値と、テストが読み込んだ応答を `dict[str, object]` として参照する。構造が崩れていれば送出する。
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 参照する値
+    returns:
+      type: dict[str, object]
+      description: 同じ辞書
+    process: |-
+      1. `is_dict(value)` が偽の場合、`TypeError` を送出する
+      2. `value` を返却する
+    exceptions:
+      - name: TypeError
+        condition: '`value` がキーを全て文字列で持つ辞書でない'
+        message: '辞書ではありません: {型の名前}'
+    unit_tests:
+      - name: test_as_dict
+        case: 正常
+        summary: 同じ辞書を返却する
+        condition: '`{"id": "D-1"}`'
+        mock: なし
+        expected: 指定した辞書と同じオブジェクト（`is`）
+      - name: test_as_dict_when_not_dict
+        case: 異常
+        summary: キーを文字列で持つ辞書でない値は送出する
+        condition: '`parametrize`: `["D-1"]` / `{1: "D-1"}`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `辞書ではありません: list` / `辞書ではありません: dict`'
+        exception: '`value` がキーを全て文字列で持つ辞書でない'
+  - name: as_list
+    title: 配列としての参照
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証を通った値を配列として参照する
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 参照する値
+    returns:
+      type: list[object]
+      description: 同じ配列
+    process: |-
+      1. `is_list(value)` が偽の場合、`TypeError` を送出する
+      2. `value` を返却する
+    exceptions:
+      - name: TypeError
+        condition: '`value` が配列でない'
+        message: '配列ではありません: {型の名前}'
+    unit_tests:
+      - name: test_as_list
+        case: 正常
+        summary: 同じ配列を返却する
+        condition: '`["D-1"]`'
+        mock: なし
+        expected: 指定した配列と同じオブジェクト（`is`）
+      - name: test_as_list_when_not_list
+        case: 異常
+        summary: 配列でない値は送出する
+        condition: '`{"id": "D-1"}`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `配列ではありません: dict`'
+        exception: '`value` が配列でない'
+  - name: as_dicts
+    title: 辞書の配列としての参照
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証を通った値を、辞書の配列として参照する
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 参照する値
+    returns:
+      type: list[dict[str, object]]
+      description: 同じ辞書を同じ並びで持つ配列
+    process: 1. 配列として参照し（`as_list`）、要素ごとに辞書として参照した配列を返却する（`as_dict`）
+    exceptions:
+      - name: TypeError
+        condition: '`value` が配列でないか、辞書でない要素がある（`as_list`・`as_dict`）'
+    unit_tests:
+      - name: test_as_dicts
+        case: 正常
+        summary: 同じ辞書を同じ並びで返却する
+        condition: '`[{"id": "D-1"}, {"id": "D-2"}]`'
+        mock: なし
+        expected: 同じ 2 件を同じ並びで返却し、1 件目が指定した辞書と同じオブジェクト（`is`）
+      - name: test_as_dicts_when_element_not_dict
+        case: 異常
+        summary: 辞書でない要素があれば送出する
+        condition: '`[{"id": "D-1"}, "D-2"]`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `辞書ではありません: str`'
+        exception: 辞書でない要素がある
+  - name: as_str
+    title: 文字列としての参照
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証を通った値を文字列として参照する
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 参照する値
+    returns:
+      type: str
+      description: 同じ文字列
+    process: |-
+      1. `value` が文字列でない場合、`TypeError` を送出する
+      2. `value` を返却する
+    exceptions:
+      - name: TypeError
+        condition: '`value` が文字列でない'
+        message: '文字列ではありません: {型の名前}'
+    unit_tests:
+      - name: test_as_str
+        case: 正常
+        summary: 同じ文字列を返却する
+        condition: '`"D-1"`'
+        mock: なし
+        expected: '`"D-1"`'
+      - name: test_as_str_when_not_str
+        case: 異常
+        summary: 文字列でない値は送出する
+        condition: '`1`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `文字列ではありません: int`'
+        exception: '`value` が文字列でない'
+  - name: as_str_or_none
+    title: 文字列か None としての参照
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証を通った値を、文字列か None として参照する
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 参照する値
+    returns:
+      type: str | None
+      description: 同じ文字列か None
+    process: |-
+      1. `value` が None の場合、None を返却する
+      2. 文字列として参照して返却する（`as_str`）
+    exceptions:
+      - name: TypeError
+        condition: '`value` が文字列でも None でもない（`as_str`）'
+    unit_tests:
+      - name: test_as_str_or_none
+        case: 正常
+        summary: 文字列はその文字列を、None は None を返却する
+        condition: '`parametrize`: `"D-1"` / `None`'
+        mock: なし
+        expected: 順に `"D-1"` / `None`
+      - name: test_as_str_or_none_when_not_str
+        case: 異常
+        summary: 文字列でも None でもない値は送出する
+        condition: '`1`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `文字列ではありません: int`'
+        exception: '`value` が文字列でも None でもない'
+  - name: as_int
+    title: 整数としての参照
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証を通った値を整数として参照する
+    description: 真偽値は整数として扱わない。
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 参照する値
+    returns:
+      type: int
+      description: 同じ整数
+    process: |-
+      1. `value` が整数でないか真偽値の場合、`TypeError` を送出する
+      2. `value` を返却する
+    exceptions:
+      - name: TypeError
+        condition: '`value` が整数でないか真偽値'
+        message: '整数ではありません: {型の名前}'
+    unit_tests:
+      - name: test_as_int
+        case: 正常
+        summary: 同じ整数を返却する
+        condition: '`3`'
+        mock: なし
+        expected: '`3`'
+      - name: test_as_int_when_not_int
+        case: 異常
+        summary: 整数でない値と真偽値は送出する
+        condition: '`parametrize`: `"1"` / `True`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `整数ではありません: str` / `整数ではありません: bool`'
+        exception: '`value` が整数でないか真偽値'
 visibility: internal
 lead: ワークスペースの記録の読み込みと、スキーマと参照の検証。
 notes:
   記録の型: |-
     項目・設定・スレッド・保存待ちの編集はモジュール構成『[記録の型](id:MOD-848-1)』の `Item`・`Settings`・`ThreadRecord`・`EditsFileRecord` で受け、YAML として取得したままの値は `object` で受ける。
     辞書から記録の型への絞り込みは `as_item`・`as_option`・`as_settings` と、モジュール構成『[変更履歴](id:MOD-489-157)』の `as_changes`・`as_item_history` だけが `typing.cast` で行い（キーと値はスキーマの検証が確認する）、ほかのモジュール・関数は `cast` も `Any` の変数への代入もせずにこの 5 つを呼ぶ。
-    検証の前の値は `is_dict`・`is_list` で `dict[str, object]`・`list[object]` に絞り込む。
+    検証の前の値は `is_dict`・`is_list` で `dict[str, object]`・`list[object]` に絞り込む。検証を通った値の中の辞書・配列・文字列・整数は `as_dict`・`as_list`・`as_dicts`・`as_str`・`as_str_or_none`・`as_int` で参照する。

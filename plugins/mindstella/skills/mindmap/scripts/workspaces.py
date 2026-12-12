@@ -7,9 +7,6 @@ import os
 import shutil
 import threading
 from pathlib import Path
-from typing import Any
-
-import yaml
 
 import change_detection
 import commands
@@ -22,6 +19,7 @@ import sessions
 import settings_update
 import state
 import threads
+import yaml
 from errors import (
     ApiError,
     LocalRuleUnreadableError,
@@ -35,10 +33,11 @@ from kinds import LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
 from migration_ops import describe_step
 from project_index import ProjectIndexError, find_source_row, is_closed, workspace_folder
 from readme import PLUGIN_DIR, README_FILE
+from record_types import FlowSource, Settings
+from server_context import ResidentContext
 from state import LaunchOptions
+from store import as_dict, as_str, is_dict, is_list, load_workspace, workspace_lock
 from workspace_id import recorded_id, workspace_id_of
-from store import load_workspace, workspace_lock
-from record_types import Settings
 
 logger = logging.getLogger("mindstella.workspaces")
 
@@ -59,7 +58,7 @@ FILE_OUTSIDE_READ_KEY = "outside_read"
 _UPDATE_KEYS = ("settings", "flow", "mcp_config", "plugin_dirs")
 
 # 追加の MCP の記録が無いときに、指定しなかった追加の MCP の値
-_EMPTY_MCP_CONFIG: dict[str, Any] = {"mcpServers": {}}
+_EMPTY_MCP_CONFIG: dict[str, object] = {"mcpServers": {}}
 
 class WorkspaceLocks:
     """ワークスペースごと・フォルダごとの依頼の順番の鍵。ワークスペースの管理とセッションの管理が 1 つを共有する。"""
@@ -86,7 +85,9 @@ def check_flow(pi_port: int, flow: dict[str, str], folder: Path) -> None:
     source_id = flow["source"]
     doc_id = flow["doc"]
     row = find_source_row(_settings(pi_port), source_id)
-    patterns = list(((row or {}).get("scope") or {}).get("read") or [])
+    scope = row.get("scope") if row is not None else None
+    read = scope.get("read") if is_dict(scope) else None
+    patterns = [str(pattern) for pattern in read] if is_list(read) else []
     # 1. 配信元の scope.read にワークスペースのフォルダが含まれない: 参照できない
     if row is None or not project_index.scope_includes(patterns, folder.resolve()):
         raise ApiError(
@@ -112,7 +113,7 @@ def check_flow(pi_port: int, flow: dict[str, str], folder: Path) -> None:
         raise ApiError(502, "source", error.detail) from error
 
 
-def create_workspace(request: dict[str, Any], ctx: Any) -> tuple[int, dict[str, Any]]:
+def create_workspace(request: dict[str, object], ctx: ResidentContext) -> tuple[int, dict[str, object]]:
     """記録を作るか開き、配信元の行と ID の一覧を統一して、ワークスペースの ID と画面の URL を返却する。"""
     folder, flow, mcp_config, plugin_dirs, claude_md_imports = _parse_request(request)
     # 許可するフォルダの下か（何も書き込む前に確認する）
@@ -127,7 +128,7 @@ def create_workspace(request: dict[str, Any], ctx: Any) -> tuple[int, dict[str, 
     records = records_root(folder)
     options = sessions.validate_options(mcp_config, plugin_dirs)
     check_claude_md_imports(folder, claude_md_imports)
-    migration: dict[str, Any] | None = None
+    migration: dict[str, object] | None = None
     source_files: list[str] = []
 
     with ctx.locks.for_folder(folder):
@@ -233,7 +234,7 @@ def _add_claude_md_imports(folder: Path, imports: list[str]) -> None:
         ) from error
 
 
-def ensure_agent_flows_source(ctx: Any, allowed_dirs: list[Path]) -> None:
+def ensure_agent_flows_source(ctx: ResidentContext, allowed_dirs: list[Path]) -> None:
     """project-index に配信元 `mindstella-agent-flows` の行が無ければ追加する（失敗してもワークスペースの作成は止めない）。"""
     try:
         # 行がある: 何もしない
@@ -256,7 +257,7 @@ def ensure_agent_flows_source(ctx: Any, allowed_dirs: list[Path]) -> None:
         )
 
 
-def _migrate(ctx: Any, folder: Path) -> tuple[dict[str, Any] | None, list[str]]:
+def _migrate(ctx: ResidentContext, folder: Path) -> tuple[dict[str, object] | None, list[str]]:
     """記録を今の形式へ移し替え、移し替えたら報告を状態のフォルダに残し、応答の構造と書き直したスキーマの複製・配信の設定を返却する。"""
     try:
         with workspace_lock(folder, threading.Lock(), require=migrator.require_migratable):
@@ -277,7 +278,7 @@ def _migrate(ctx: Any, folder: Path) -> tuple[dict[str, Any] | None, list[str]]:
         {"not_carried": report.not_carried, "provisional": report.provisional},
         state_root=ctx.state_root,
     )
-    response = {
+    response: dict[str, object] = {
         "from_version": None if report.workspace_version is None else str(report.workspace_version),
         "to_version": str(report.recorded or report.plugin_version),
         "steps": [f"{step.version} #{step.index}: {describe_step(step)}" for step in report.steps],
@@ -286,7 +287,7 @@ def _migrate(ctx: Any, folder: Path) -> tuple[dict[str, Any] | None, list[str]]:
     return response, report.source_files
 
 
-def close_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
+def close_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
     """MindStella のセッションが無いワークスペースの配信元の行を outside_read: false にし、クローズ待ちにする。"""
     if workspace_id not in state.read_ids(ctx.state_root):
         raise ApiError(404, "workspace", f"ワークスペースがありません: {workspace_id}")
@@ -323,7 +324,7 @@ def close_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
     return {"id": workspace_id, "closed": True}
 
 
-def reopen_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
+def reopen_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
     """クローズ済みなら配信元の行を outside_read: true に戻し、どちらもクローズ待ちを解く。"""
     with ctx.locks.for_workspace(workspace_id):
         # 鍵を取ってから ID の一覧を確認する（同時の削除の後なら 404）
@@ -348,7 +349,7 @@ def reopen_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
     return {"id": workspace_id, "reopened": reopened, "closed": False}
 
 
-def delete_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
+def delete_workspace(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
     """クローズしたワークスペースの配信元の行・配信・状態の記録・ID の一覧の行をこの順に削除する。記録のフォルダは残す。"""
     with ctx.locks.for_workspace(workspace_id):
         # 鍵を取ってから ID の一覧を確認する（同時の削除の 2 つ目は 404）
@@ -381,7 +382,7 @@ def delete_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
     return {"id": workspace_id, "deleted": True}
 
 
-def update_workspace(workspace_id: str, request: dict[str, object], ctx: Any) -> dict[str, object]:
+def update_workspace(workspace_id: str, request: dict[str, object], ctx: ResidentContext) -> dict[str, object]:
     """指定した設定のキー・進め方の文書を config.yaml に、追加の MCP・プラグインを launch.json に書き換える。"""
     _check_update_request(request)
     with ctx.locks.for_workspace(workspace_id):
@@ -410,7 +411,7 @@ def update_workspace(workspace_id: str, request: dict[str, object], ctx: Any) ->
     return {"id": workspace_id, "changed": changed}
 
 
-def _check_update_request(request: dict[str, Any]) -> None:
+def _check_update_request(request: dict[str, object]) -> None:
     """書き換えの本文のキーと値の構造を確認する。"""
     if not any(key in request for key in _UPDATE_KEYS):
         raise ApiError(
@@ -444,7 +445,7 @@ def _check_update_request(request: dict[str, Any]) -> None:
 
 
 def _stage_launch(
-    ctx: Any, workspace_id: str, request: dict[str, Any]
+    ctx: ResidentContext, workspace_id: str, request: dict[str, object]
 ) -> tuple[list[str], LaunchOptions | None]:
     """指定した追加の MCP・プラグインを今の記録に重ねて確認し、変わったキーと書き込む記録を返却する。"""
     if "mcp_config" not in request and "plugin_dirs" not in request:
@@ -469,10 +470,10 @@ def _stage_launch(
 
 
 def _write_settings(
-    ctx: Any,
+    ctx: ResidentContext,
     workspace_id: str,
     folder: Path,
-    request: dict[str, Any],
+    request: dict[str, object],
     launch_changed: list[str],
     launch: LaunchOptions | None,
 ) -> list[str]:
@@ -481,7 +482,7 @@ def _write_settings(
     original = workspace.settings
     try:
         if "settings" in request:
-            staged = settings_update.stage_settings(workspace, request["settings"])
+            staged = settings_update.stage_settings(workspace, as_dict(request["settings"]))
             merged, changed = staged.settings, list(staged.changed)
         else:
             merged, changed = original.copy(), []
@@ -490,7 +491,8 @@ def _write_settings(
             if flow is None:
                 merged.pop("flow", None)
             else:
-                merged["flow"] = flow
+                source = as_dict(flow)
+                merged["flow"] = FlowSource(source=as_str(source["source"]), doc=as_str(source["doc"]))
             if merged.get("flow") != original.get("flow"):
                 changed.append("flow")
     except MindmapError as error:
@@ -538,7 +540,7 @@ def _restore_settings(folder: Path, original: Settings) -> bool:
     return True
 
 
-def _clear_close_pending(ctx: Any, workspace_id: str) -> None:
+def _clear_close_pending(ctx: ResidentContext, workspace_id: str) -> None:
     """MindStella のセッションの状態があれば、クローズ待ちを解く。"""
     state.update_session(
         ctx.state_root,
@@ -547,13 +549,13 @@ def _clear_close_pending(ctx: Any, workspace_id: str) -> None:
     )
 
 
-def workspace_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
+def workspace_status(workspace_id: str, ctx: ResidentContext) -> dict[str, object]:
     """ワークスペースと MindStella のセッションの状態をまとめて返却する。何も書き込まず、鍵も取らない。"""
     # 1. ID の一覧に無い: 知らないワークスペース
     if workspace_id not in state.read_ids(ctx.state_root):
         raise ApiError(404, "workspace", f"ワークスペースがありません: {workspace_id}")
     warnings: list[dict[str, str]] = []
-    body: dict[str, Any] = {
+    body: dict[str, object] = {
         "id": workspace_id,
         "status": None,
         "title": None,
@@ -588,7 +590,7 @@ def workspace_status(workspace_id: str, ctx: Any) -> dict[str, Any]:
     return body
 
 
-def list_workspaces(include_closed: bool, ctx: Any) -> dict[str, Any]:
+def list_workspaces(include_closed: bool, ctx: ResidentContext) -> dict[str, object]:
     """ID の一覧の順に、配信元の行があるワークスペースの ID・題名・画面の URL・クローズ済みかを返却する。何も書き込まない。"""
     try:
         rows = project_index.read_source_rows(ctx.settings_file)
@@ -596,7 +598,7 @@ def list_workspaces(include_closed: bool, ctx: Any) -> dict[str, Any]:
         # グローバルの設定のファイルを参照できない: 空の並びと警告
         return {"workspaces": [], "warnings": [{"stage": "settings", "detail": error.detail}]}
     by_id = {row.get("id"): row for row in rows if isinstance(row, dict)}
-    listed: list[dict[str, Any]] = []
+    listed: list[dict[str, object]] = []
     for workspace_id in state.read_ids(ctx.state_root):
         row = by_id.get(workspace_id)
         # 配信元の行が無い: 一覧に含めない
@@ -620,7 +622,7 @@ def list_workspaces(include_closed: bool, ctx: Any) -> dict[str, Any]:
 
 def _file_row(
     settings_file: Path, workspace_id: str
-) -> tuple[dict[str, Any] | None, dict[str, str] | None]:
+) -> tuple[dict[str, object] | None, dict[str, str] | None]:
     """グローバルの設定のファイルからワークスペースの行を返却する。参照できなければ行の代わりに settings の警告を返却する。"""
     try:
         rows = project_index.read_source_rows(settings_file)
@@ -635,14 +637,14 @@ def _file_row(
     }
 
 
-def _records_status(folder: Path, warnings: list[dict[str, str]]) -> dict[str, Any]:
+def _records_status(folder: Path, warnings: list[dict[str, str]]) -> dict[str, object]:
     """記録から題名・未読の 2 つの数・最後の更新の日時を集める。参照できない分は None にして warnings に追加する。"""
     # 記録のフォルダが無い: 記録の項目は全て分からない
     if not (records_root(folder) / SETTINGS_FILE).is_file():
         warnings.append({"stage": "records", "detail": f"記録のフォルダがありません: {folder}"})
         return {}
     title, title_error = _load_title(folder)
-    collected: dict[str, Any] = {"title": title}
+    collected: dict[str, object] = {"title": title}
     # 記録の設定が読み込めない: 題名は分からないが、スレッドと変更履歴は続けて数える
     if title_error is not None:
         warnings.append({"stage": "records", "detail": title_error})
@@ -679,8 +681,8 @@ def _load_title(folder: Path) -> tuple[str | None, str | None]:
 
 
 def _parse_request(
-    request: Any,
-) -> tuple[Path, dict[str, str] | None, dict[str, Any] | None, list[str], list[str]]:
+    request: object,
+) -> tuple[Path, dict[str, str] | None, dict[str, object] | None, list[str], list[str]]:
     """本文から folder・flow・mcp_config・plugin_dirs・claude_md_imports を取り出す。構造が違えば 400。"""
     if not isinstance(request, dict):
         raise ApiError(400, "body", "本文は JSON のオブジェクトにしてください")
@@ -704,7 +706,7 @@ def _parse_request(
     )
 
 
-def _parse_claude_md_imports(raw: Any) -> list[str]:
+def _parse_claude_md_imports(raw: object) -> list[str]:
     """claude_md_imports を取り出す。省略は空の並び。文字列の並びでないか / でも ~/ でも始まらない要素があれば 400。"""
     if raw is None:
         return []
@@ -722,9 +724,9 @@ def _parse_claude_md_imports(raw: Any) -> list[str]:
 
 def _default_settings(
     workspace_id: str, folder: Path, flow: dict[str, str] | None
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """記録の無いフォルダに書き込む既定の設定を返却する。"""
-    settings: dict[str, Any] = {"id": workspace_id}
+    settings: dict[str, object] = {"id": workspace_id}
     if flow is not None:
         settings["flow"] = {"source": flow["source"], "doc": flow["doc"]}
     settings.update(
@@ -736,7 +738,7 @@ def _default_settings(
 
 
 def _register_source(
-    ctx: Any, workspace_id: str, folder: Path, *, created: bool, recorded: bool
+    ctx: ResidentContext, workspace_id: str, folder: Path, *, created: bool, recorded: bool
 ) -> tuple[str, bool]:
     """配信元の行を追加するか戻し、作成の結果（created・opened・reopened・already_open）と、行を書き換えて配信元を再読み込みさせたかを返却する。"""
     existing = find_source_row(_settings(ctx.pi_port), workspace_id)
@@ -748,7 +750,7 @@ def _register_source(
             raise ProjectIndexError(409, f"配信元 {workspace_id} の行が別の内容で登録されています")
         # 追加したときだけ、project-index がその配信元を読み込む
         return ("created" if created else "opened"), added == "added"
-    changes: dict[str, Any] = {}
+    changes: dict[str, object] = {}
     row_folder = workspace_folder(existing).resolve()
     # 行が別のフォルダを指す: 移したなら行を今回のフォルダへ変え、コピーしたなら止める
     if row_folder != folder:
@@ -772,7 +774,7 @@ def _register_source(
     return "already_open", False
 
 
-def _source_row(workspace_id: str, folder: Path) -> dict[str, Any]:
+def _source_row(workspace_id: str, folder: Path) -> dict[str, object]:
     """配信元の行を作る。"""
     paths = [str(folder), f"{folder}/**"]
     return {
@@ -784,7 +786,7 @@ def _source_row(workspace_id: str, folder: Path) -> dict[str, Any]:
 
 
 def _rollback(
-    ctx: Any,
+    ctx: ResidentContext,
     workspace_id: str,
     folder: Path,
     *,
@@ -817,7 +819,7 @@ def _rollback(
     return remaining
 
 
-def _settings(pi_port: int) -> dict[str, Any]:
+def _settings(pi_port: int) -> dict[str, object]:
     """project-index の端末の設定を読み込む。つながらなければ 502。"""
     try:
         return project_index.get_settings(pi_port)

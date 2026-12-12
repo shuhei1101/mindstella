@@ -3,29 +3,36 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+from typing import Protocol
 
 import pytest
+from json_values import as_dict, as_dicts, as_list
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 from .history_helpers import add_item, commit, read_changes, read_history, read_items
-from workspace_fixtures import RECORD_DIR
 
 # 案 A（利点・欠点を持つ）と案 B
-OPTION_A: dict[str, Any] = {
+OPTION_A: dict[str, object] = {
     "key": "A",
     "content": "種類ごとに分ける",
     "pros": "探しやすい",
     "cons": "ファイルが増える",
 }
-OPTION_B: dict[str, Any] = {"key": "B", "content": "1 つにまとめる"}
+OPTION_B: dict[str, object] = {"key": "B", "content": "1 つにまとめる"}
+
+
+class DecisionWorkspace(Protocol):
+    """案の並びと D-1 の追加のキーを受け、D-1 を追加して commit したワークスペースを作る関数。"""
+
+    def __call__(self, options: list[dict[str, object]], **item: object) -> Path: ...
 
 
 @pytest.fixture
-def decision_workspace(make_workspace: MakeWorkspace, call_tool: CallTool):
+def decision_workspace(make_workspace: MakeWorkspace, call_tool: CallTool) -> DecisionWorkspace:
     """案の並びを引き渡すと、その案を持つ検討事項 D-1 を追加して commit したワークスペースを作る関数を返却する。"""
 
-    def _make(options: list[dict[str, Any]], **item: Any) -> Path:
+    def _make(options: list[dict[str, object]], **item: object) -> Path:
         """D-1 を追加して commit したワークスペース（保持する回数は既定の 5）を作る。"""
         root = make_workspace()
         add_item(
@@ -40,7 +47,7 @@ def decision_workspace(make_workspace: MakeWorkspace, call_tool: CallTool):
     return _make
 
 
-def test_normal_when_added(decision_workspace, call_tool: CallTool) -> None:
+def test_normal_when_added(decision_workspace: DecisionWorkspace, call_tool: CallTool) -> None:
     """案を並びの末尾に追加し、変更履歴を追加する（正常系）。"""
     # 準備
     root = decision_workspace([OPTION_A])
@@ -61,14 +68,14 @@ def test_normal_when_added(decision_workspace, call_tool: CallTool) -> None:
     item = read_items(root, "decisions.yaml")[0]
     assert item["options"] == [OPTION_A, added]
     history = read_history(root)["D-1"]["history"]
-    assert len(history) == 1
-    assert history[0]["before"] == {"options": [OPTION_A]}
+    assert len(as_list(history)) == 1
+    assert as_dicts(history)[0]["before"] == {"options": [OPTION_A]}
     changes = read_changes(root)
-    assert changes["pending"]["changed"] == ["D-1"]
+    assert as_dict(changes["pending"])["changed"] == ["D-1"]
     assert read_history(root)["D-1"]["seq"] == changes["last_seq"]
 
 
-def test_normal_when_updated(decision_workspace, call_tool: CallTool) -> None:
+def test_normal_when_updated(decision_workspace: DecisionWorkspace, call_tool: CallTool) -> None:
     """指した案の引き渡したキーだけを置き換え、ほかの案はそのまま残す（正常系）。"""
     # 準備
     root = decision_workspace([OPTION_A, OPTION_B])
@@ -90,15 +97,15 @@ def test_normal_when_updated(decision_workspace, call_tool: CallTool) -> None:
     item = read_items(root, "decisions.yaml")[0]
     assert item["options"] == [updated, OPTION_B]
     history = read_history(root)["D-1"]["history"]
-    assert len(history) == 1
-    assert history[0]["before"] == {"options": [OPTION_A, OPTION_B]}
+    assert len(as_list(history)) == 1
+    assert as_dicts(history)[0]["before"] == {"options": [OPTION_A, OPTION_B]}
 
 
-def test_normal_when_removed(decision_workspace, call_tool: CallTool) -> None:
+def test_normal_when_removed(decision_workspace: DecisionWorkspace, call_tool: CallTool) -> None:
     """採用していない案を削除する（正常系）。"""
     # 準備
-    adopted_a = {**OPTION_A, "adopted": True}
-    option_c = {"key": "C", "content": "ファイルを分けない"}
+    adopted_a: dict[str, object] = {**OPTION_A, "adopted": True}
+    option_c: dict[str, object] = {"key": "C", "content": "ファイルを分けない"}
     root = decision_workspace(
         [adopted_a, OPTION_B, option_c], status="決定済み", answer="A に決めた"
     )
@@ -114,7 +121,7 @@ def test_normal_when_removed(decision_workspace, call_tool: CallTool) -> None:
     assert item["answer"] == "A に決めた"
 
 
-def test_normal_when_recommendation_moved(decision_workspace, call_tool: CallTool) -> None:
+def test_normal_when_recommendation_moved(decision_workspace: DecisionWorkspace, call_tool: CallTool) -> None:
     """案 B に推奨のマーカーを起動し、案 A のマーカーを除外する（正常系）。"""
     # 準備
     root = decision_workspace([{**OPTION_A, "recommended": True}, OPTION_B])
@@ -131,12 +138,12 @@ def test_normal_when_recommendation_moved(decision_workspace, call_tool: CallToo
     assert result.is_error is False
     item = read_items(root, "decisions.yaml")[0]
     assert item["options"] == [OPTION_A, {**OPTION_B, "recommended": True}]
-    assert "recommended" not in item["options"][0]
+    assert "recommended" not in as_dicts(item["options"])[0]
     assert item["status"] == "未決定"
-    assert all("adopted" not in option for option in item["options"])
+    assert all("adopted" not in option for option in as_dicts(item["options"]))
     history = read_history(root)["D-1"]["history"]
-    assert len(history) == 1
-    assert history[0]["before"]["options"] == [{**OPTION_A, "recommended": True}, OPTION_B]
+    assert len(as_list(history)) == 1
+    assert as_dict(as_dicts(history)[0]["before"])["options"] == [{**OPTION_A, "recommended": True}, OPTION_B]
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
@@ -350,7 +357,7 @@ def test_normal_when_user_chosen_option_removed(
 ) -> None:
     """利用者が選んだ案を削除すると、利用者の選択も削除する（正常系）。"""
     # 準備
-    option_c = {"key": "C", "content": "ファイルを分けない"}
+    option_c: dict[str, object] = {"key": "C", "content": "ファイルを分けない"}
     root = make_workspace(
         make_item(
             "D-1",
@@ -365,6 +372,6 @@ def test_normal_when_user_chosen_option_removed(
     # 検証
     assert result.is_error is False
     item = read_items(root, "decisions.yaml")[0]
-    assert [option["key"] for option in item["options"]] == ["A", "C"]
+    assert [option["key"] for option in as_dicts(item["options"])] == ["A", "C"]
     assert "user_choice" not in item
     assert item["status"] == "未決定"

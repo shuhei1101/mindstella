@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import edits
 import payload_helpers
+import pytest
+import yaml
 from errors import (
     EditConflictError,
     EditInvalidError,
@@ -19,8 +17,9 @@ from errors import (
     SchemaMismatchError,
 )
 from fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, WriteEdits
-from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
+from json_values import as_dict, as_dicts, as_list
 from record_helpers import ai_update
+from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
 
 # now の代わりに返却する日時
 FIXED_NOW = "2026-10-21T05:02:00+00:00"
@@ -31,29 +30,29 @@ def _fixed_now() -> str:
     return FIXED_NOW
 
 
-def _read_edits(root: Path) -> dict[str, Any]:
+def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
 
 
-def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
+def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
     return data["items"]
 
 
-def _read_history(root: Path) -> dict[str, Any]:
+def _read_history(root: Path) -> dict[str, object]:
     """ワークスペースの項目の履歴（history.yaml）の行を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
 
-def _read_changes(root: Path) -> dict[str, Any]:
+def _read_changes(root: Path) -> dict[str, object]:
     """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))
 
 
-def _find(items: list[dict[str, Any]], item_id: str) -> dict[str, Any]:
+def _find(items: list[dict[str, object]], item_id: str) -> dict[str, object]:
     """項目の並びから、ID の項目を返却する。"""
     return next(item for item in items if item["id"] == item_id)
 
@@ -67,7 +66,7 @@ def _rewrite_title_of_d1(root: Path) -> None:
     ai_update(root, "D-1", {"title": "AI が書き換えた題"}, now=_fixed_now)
 
 
-def _with_settings(settings: dict[str, Any], **overrides: Any) -> dict[str, Any]:
+def _with_settings(settings: dict[str, object], **overrides: object) -> dict[str, object]:
     """設定に、引き渡したキーを重ねた設定を返却する。"""
     return {**settings, **overrides}
 
@@ -159,9 +158,9 @@ def test_add_edit(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     assert (body, created) == ({"id": "E-1", "target": "D-1", "count": 1}, True)
     saved = _read_edits(root)
     assert saved["seq"] == 1
-    assert saved["items"][0]["before"] is None
-    assert saved["items"][0]["base"] == DEFAULT_TIMESTAMP
-    assert saved["items"][0]["created"] == FIXED_NOW
+    assert as_dicts(saved["items"])[0]["before"] is None
+    assert as_dicts(saved["items"])[0]["base"] == DEFAULT_TIMESTAMP
+    assert as_dicts(saved["items"])[0]["created"] == FIXED_NOW
 
 
 def test_add_edit_when_same_key(
@@ -226,7 +225,7 @@ def test_add_edit_when_item_add(make_workspace: MakeWorkspace) -> None:
     assert second_result == ({"id": "E-1", "target": "new-1", "count": 1}, False)
     saved = _read_edits(root)
     assert saved["new_seq"] == 1
-    assert saved["items"][0]["value"]["status"] == "進行中"
+    assert as_dict(as_dicts(saved["items"])[0]["value"])["status"] == "進行中"
 
 
 @pytest.mark.parametrize(
@@ -246,7 +245,7 @@ def test_add_edit_when_invalid(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
-    data: dict[str, Any],
+    data: dict[str, object],
 ) -> None:
     """構造の合わない編集は何も書き込まない（異常系）。"""
     # 準備
@@ -280,7 +279,7 @@ def test_add_edit_when_not_found(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
-    data: dict[str, Any],
+    data: dict[str, object],
     missing: str,
 ) -> None:
     """無い項目・案には溜めない（異常系）。"""
@@ -312,7 +311,7 @@ def test_add_edit_when_conflict(
     make_edit: MakeEdit,
     write_edits: WriteEdits,
     snapshot_tree: SnapshotTree,
-    data: dict[str, Any],
+    data: dict[str, object],
 ) -> None:
     """既にある案の記号・削除を溜めた項目への編集は溜めない（異常系）。"""
     # 準備
@@ -345,14 +344,14 @@ def test_add_edit_when_item_add_with_options(make_workspace: MakeWorkspace) -> N
     body, created = edits.add_edit(root, data, now=_fixed_now)
     # 検証
     assert (body, created) == ({"id": "E-1", "target": "new-1", "count": 1}, True)
-    saved = _read_edits(root)["items"][0]
-    assert saved["id"] == "E-1"
-    assert saved["value"]["options"] == [
+    saved = as_list(_read_edits(root)["items"])[0]
+    assert as_dict(saved)["id"] == "E-1"
+    assert as_dict(as_dict(saved)["value"])["options"] == [
         {"key": "A", "content": "項目ごと"},
         {"key": "B", "content": "まとめて", "adopted": True},
     ]
-    assert "A" not in saved["value"]
-    assert "B" not in saved["value"]
+    assert "A" not in as_dict(as_dict(saved)["value"])
+    assert "B" not in as_dict(as_dict(saved)["value"])
 
 
 @pytest.mark.parametrize(
@@ -408,7 +407,7 @@ def test_add_edit_when_item_add_options_invalid(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
-    data: dict[str, Any],
+    data: dict[str, object],
 ) -> None:
     """追加する項目の案が合わないときは溜めない（異常系）。"""
     # 準備
@@ -431,8 +430,8 @@ def test_add_edit_when_tags(make_workspace: MakeWorkspace, make_item: MakeItem) 
     # 検証
     assert (body, created) == ({"id": "E-1", "target": "D-1", "count": 1}, True)
     saved = _read_edits(root)
-    assert saved["items"][0]["before"] == [{"name": "画面"}]
-    assert saved["items"][0]["value"] == value
+    assert as_dicts(saved["items"])[0]["before"] == [{"name": "画面"}]
+    assert as_dicts(saved["items"])[0]["value"] == value
 
 
 @pytest.mark.parametrize(
@@ -472,7 +471,7 @@ def test_add_edit_when_tags_invalid(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
-    data: dict[str, Any],
+    data: dict[str, object],
     pattern: str,
 ) -> None:
     """重なるタグ・文字列のタグは溜めない（異常系）。"""
@@ -504,7 +503,7 @@ def test_delete_edit(
     # 検証
     assert result == {"removed": ["E-2"], "count": 1}
     saved = _read_edits(root)
-    assert [item["id"] for item in saved["items"]] == ["E-1"]
+    assert [item["id"] for item in as_dicts(saved["items"])] == ["E-1"]
     assert saved["seq"] == 2
 
 
@@ -552,7 +551,7 @@ def test_save_edits(
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """キー・案・採用を適用し、編集した人を利用者にして 1 つのまとまりにする（まだ使用されていないタグも書き込む）（正常系）。"""
     # 準備
@@ -585,16 +584,16 @@ def test_save_edits(
     decision = _find(_read_items(root, "decisions.yaml"), "D-1")
     assert decision["answer"] == "案 C にする"
     assert decision["tags"] == [{"name": "画面"}, {"name": "記録の形"}]
-    assert [option["key"] for option in decision["options"]] == ["A", "B", "C"]
-    assert [option["key"] for option in decision["options"] if option.get("adopted")] == ["C"]
+    assert [option["key"] for option in as_dicts(decision["options"])] == ["A", "B", "C"]
+    assert [option["key"] for option in as_dicts(decision["options"]) if option.get("adopted")] == ["C"]
     row = _read_history(root)["D-1"]
-    assert row["updated_by"] == "user"
-    assert len(row["history"]) == 1
-    assert row["history"][0]["by"] == "user"
+    assert as_dict(row)["updated_by"] == "user"
+    assert len(as_list(as_dict(row)["history"])) == 1
+    assert as_dicts(as_dict(row)["history"])[0]["by"] == "user"
     changes = _read_changes(root)
-    assert changes["sets"][0]["summary"] == "画面からの編集"
-    assert changes["pending"]["added"] == []
-    assert changes["pending"]["changed"] == []
+    assert as_dicts(changes["sets"])[0]["summary"] == "画面からの編集"
+    assert as_dict(changes["pending"])["added"] == []
+    assert as_dict(changes["pending"])["changed"] == []
     assert _read_edits(root)["items"] == []
 
 
@@ -603,7 +602,7 @@ def test_save_edits_when_add_remove_settings(
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """設定 → 追加 → 削除の順に適用し、仮の ID を振った ID に置き換える（正常系）。"""
     # 準備
@@ -654,7 +653,7 @@ def test_save_edits_when_add_remove_settings(
     assert result["settings"] == ["summary"]
     added = _find(_read_items(root, "tasks.yaml"), "T-2")
     assert added["related"] == [{"to": "T-3", "type": "depends_on"}]
-    assert _read_history(root)["T-2"]["updated_by"] == "user"
+    assert as_dict(_read_history(root)["T-2"])["updated_by"] == "user"
 
 
 def test_save_edits_when_item_add_with_options(
@@ -689,10 +688,10 @@ def test_save_edits_when_item_add_with_options(
     # 検証
     assert result["added"] == [{"temp": "new-1", "id": "D-2"}]
     added = _find(_read_items(root, "decisions.yaml"), "D-2")
-    assert [option["key"] for option in added["options"]] == ["A", "B"]
-    assert [option["key"] for option in added["options"] if option.get("adopted")] == ["B"]
+    assert [option["key"] for option in as_dicts(added["options"])] == ["A", "B"]
+    assert [option["key"] for option in as_dicts(added["options"]) if option.get("adopted")] == ["B"]
     assert added["status"] == "決定済み"
-    assert _read_history(root)["D-2"]["updated_by"] == "user"
+    assert as_dict(_read_history(root)["D-2"])["updated_by"] == "user"
     assert _read_edits(root)["items"] == []
 
 
@@ -712,12 +711,12 @@ def test_save_edits_when_ai_pending(
     # 検証
     assert result["set"] == "V-2"
     changes = _read_changes(root)
-    assert [(entry["id"], entry["summary"], entry["changed"]) for entry in changes["sets"]] == [
+    assert [(entry["id"], entry["summary"], entry["changed"]) for entry in as_dicts(changes["sets"])] == [
         ("V-2", "画面からの編集", ["D-1"]),
         ("V-1", "まとめる前の AI の書き換え", ["T-1"]),
     ]
-    assert changes["pending"]["changed"] == []
-    assert _read_history(root)["T-1"]["history"][0]["by"] == "ai"
+    assert as_dict(changes["pending"])["changed"] == []
+    assert as_dicts(as_dict(_read_history(root)["T-1"])["history"])[0]["by"] == "ai"
 
 
 def test_save_edits_drops_edits_of_removed(
@@ -800,11 +799,11 @@ def test_save_edits_when_blocked(
     make_edit: MakeEdit,
     write_edits: WriteEdits,
     snapshot_tree: SnapshotTree,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     rewrite: Callable[[Path], None],
-    items: list[tuple[str, dict[str, Any]]],
-    settings_overrides: dict[str, Any],
-    staged: list[tuple[str, dict[str, Any]]],
+    items: list[tuple[str, dict[str, object]]],
+    settings_overrides: dict[str, object],
+    staged: list[tuple[str, dict[str, object]]],
     expected_blocked: list[tuple[str, str, list[str]]],
     detail_part: str,
 ) -> None:
@@ -868,7 +867,7 @@ def test_save_edits_when_user_choice(
     make_item: MakeItem,
     make_edit: MakeEdit,
     write_edits: WriteEdits,
-    edit: dict[str, Any],
+    edit: dict[str, object],
     expected_choice: str | None,
     expected_status: str,
 ) -> None:
@@ -891,7 +890,7 @@ def test_save_edits_when_user_choice(
     edits.save_edits(root, now=_fixed_now)
     # 検証
     decision = _find(_read_items(root, "decisions.yaml"), "D-1")
-    assert decision.get("user_choice", {}).get("key") == expected_choice
+    assert as_dict(decision.get("user_choice", {})).get("key") == expected_choice
     assert ("user_choice" in decision) == (expected_choice is not None)
     assert decision["status"] == expected_status
 
@@ -913,8 +912,8 @@ def test_add_edit_when_local_rule(make_workspace: MakeWorkspace) -> None:
     # 検証
     assert (body, created) == ({"id": "E-1", "target": "local-rule", "count": 1}, True)
     saved = _read_edits(root)
-    assert saved["items"][0]["before"] == LOCAL_RULE_R1
-    assert saved["items"][0]["base"] is None
+    assert as_dicts(saved["items"])[0]["before"] == LOCAL_RULE_R1
+    assert as_dicts(saved["items"])[0]["base"] is None
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == LOCAL_RULE_R1
 
 
@@ -962,7 +961,7 @@ def test_add_edit_when_local_rule_reverted(
     ],
 )
 def test_add_edit_when_local_rule_invalid(
-    make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, data: dict[str, Any]
+    make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, data: dict[str, object]
 ) -> None:
     """ローカルルールに合わない編集は溜めない（異常系）。"""
     # 準備
@@ -1044,7 +1043,7 @@ def test_save_edits_when_local_rule_with_ai_pending(
     assert result["local_rule"] is True
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == LOCAL_RULE_R1_R2
     assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
-    assert _read_changes(root)["pending"]["changed"] == ["D-1"]
+    assert as_dict(_read_changes(root)["pending"])["changed"] == ["D-1"]
 
 
 def test_save_edits_when_local_rule_with_items(
@@ -1106,7 +1105,7 @@ def test_save_edits_when_local_rule_changed(
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == LOCAL_RULE_R1_R2
 
 
-def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
+def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, object]:
     """`body` を持たず、ext の develop の path を指す外部の資料の行を作る。"""
     item = make_item(item_id, external={"source": "ext", "ref": "develop", "path": path})
     del item["body"]

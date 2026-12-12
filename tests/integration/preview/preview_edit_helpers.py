@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 from uuid import uuid4
 
 import yaml
 from playwright.sync_api import Page
-from workspace_fixtures import RECORD_DIR
+from workspace_fixtures import RECORD_DIR, MakeEdit, MakeItem
 
 __all__ = [
     "ADDED_ITEM",
@@ -93,14 +92,14 @@ SAVED_EDIT_MATCH_JS = """(items, {op, key, value}) => {
 NO_SAVED_EDITS_MATCH_JS = "(items) => items.length === 0"
 
 
-def wait_edits_match(page: Page, match_js: str, arg: Any = None) -> None:
+def wait_edits_match(page: Page, match_js: str, arg: object = None) -> None:
     """保存待ちの編集（/api/edits）の items が、(items, arg) => 真偽 の判定 match_js に合うのを待つ。"""
     page.wait_for_function(
         EDITS_MATCH_JS.format(match=match_js), arg={"token": uuid4().hex, "arg": arg}, timeout=SETTLE_MS
     )
 
 
-def wait_saved_edit(page: Page, key: str, value: Any, op: str | None = None) -> None:
+def wait_saved_edit(page: Page, key: str, value: object, op: str | None = None) -> None:
     """保存待ちの編集（/api/edits）に、キーの編集が値つきで溜まるのを待つ。"""
     wait_edits_match(page, SAVED_EDIT_MATCH_JS, {"op": op, "key": key, "value": value})
 
@@ -110,24 +109,24 @@ def wait_no_saved_edits(page: Page) -> None:
     wait_edits_match(page, NO_SAVED_EDITS_MATCH_JS)
 
 
-def read_edits_file(root: Path) -> dict[str, Any]:
+def read_edits_file(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
 
 
-def read_items_file(root: Path, file_name: str) -> list[dict[str, Any]]:
+def read_items_file(root: Path, file_name: str) -> list[dict[str, object]]:
     """種類ごとの YAML の項目の並びを読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))["items"]
 
 
-def read_history_file(root: Path) -> dict[str, dict[str, Any]]:
+def read_history_file(root: Path) -> dict[str, dict[str, object]]:
     """`history.yaml` の項目の行（ID → 作成日時・更新日時・編集した人・変更履歴）を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))["items"]
 
 
 def added_edit(
-    make_edit: Any, edit_id: str, temp: str, kind: str, **value: Any
-) -> dict[str, Any]:
+    make_edit: MakeEdit, edit_id: str, temp: str, kind: str, **value: object
+) -> dict[str, object]:
     """項目を追加する保存待ちの編集（`item-add`）を作る。`value` は追加する項目のキーと値。"""
     return make_edit(
         edit_id, target=temp, op="item-add", key=kind, value=value, before=None, base=None
@@ -164,7 +163,7 @@ STALE_BASE = "2026-09-01T00:00:00+00:00"
 SETTLE_MS = 10_000
 
 
-def item_marks(page: Page, scope: str) -> dict[str, dict[str, Any]]:
+def item_marks(page: Page, scope: str) -> dict[str, dict[str, object]]:
     """`scope` の項目の要素にある保存待ちのマーカーを、項目の ID → マーカーの種類・文字・マーカーだけか・title にして返却する。
 
     `scope` は項目の要素（`data-id` か `data-node` を持つ）を引くセレクター。マーカーを持たない要素は含めない。
@@ -203,7 +202,7 @@ def start_add(page: Page, title: str) -> None:
     page.wait_for_selector(f"{PENDING_BUTTON} .count", timeout=SETTLE_MS)
 
 
-def edit_items(make_item: Any, prefix: str) -> tuple[dict[str, Any], ...]:
+def edit_items(make_item: MakeItem, prefix: str) -> tuple[dict[str, object], ...]:
     """書き換える `{prefix}-1`・削除する `{prefix}-2`・溜めた後に AI が書き換えて書き込めなくなる `{prefix}-3` を返却する。"""
     return (
         make_item(f"{prefix}-1", title="書き換える項目"),
@@ -212,7 +211,7 @@ def edit_items(make_item: Any, prefix: str) -> tuple[dict[str, Any], ...]:
     )
 
 
-def edit_edits(make_edit: Any, prefix: str) -> tuple[dict[str, Any], ...]:
+def edit_edits(make_edit: MakeEdit, prefix: str) -> tuple[dict[str, object], ...]:
     """`edit_items` の `{prefix}-1` のタイトルの書き換え・`{prefix}-2` の削除・`{prefix}-3` のタイトルの書き換え（溜めた後に書き換わった）を返却する。"""
     return (
         make_edit("E-1", target=f"{prefix}-1", key="title", value="書き換えた題", before="書き換える項目"),

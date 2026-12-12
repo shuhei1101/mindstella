@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import pytest
-
 from playwright.sync_api import Page
-from .storybook_react_fixture_types import OpenStory
+
 from integration.storybook_react.storybook_frame_helpers import frame_of, wait_frame_rendered
+
+from .storybook_react_fixture_types import OpenStory
 
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root > div > *"

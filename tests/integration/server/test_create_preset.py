@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
+from json_values import as_dicts, as_list
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree
 from .preset_helpers import config_text, eq, ne, read_settings, tags, with_presets
@@ -17,7 +17,7 @@ CONFIG = ".mindstella/config.yaml"
 def test_normal(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
@@ -60,8 +60,8 @@ def test_normal_when_no_match(
     assert result.is_error is False, result.text
     assert result.data is not None
     assert result.data["count"] == 0
-    assert len(result.data["warnings"]) == 1
-    assert [entry["name"] for entry in read_settings(root)["presets"]] == ["通知"]
+    assert len(as_list(result.data["warnings"])) == 1
+    assert [entry["name"] for entry in as_dicts(read_settings(root)["presets"])] == ["通知"]
 
 
 @pytest.mark.parametrize(
@@ -73,7 +73,7 @@ def test_normal_when_no_match(
     ],
 )
 def test_error_when_filter_invalid(
-    make_workspace: MakeWorkspace, call_tool: CallTool, expr: dict[str, Any], reason: str
+    make_workspace: MakeWorkspace, call_tool: CallTool, expr: dict[str, object], reason: str
 ) -> None:
     """空の束・4 レイヤーの入れ子・受け付けないキーを拒み、何も書き込まない（異常系）。"""
     # 準備
@@ -88,7 +88,7 @@ def test_error_when_filter_invalid(
 
 
 def test_error_when_name_taken(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """全角半角・大文字小文字だけ違う名前も重なりとして拒む（異常系）。"""
     # 準備

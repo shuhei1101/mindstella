@@ -10,13 +10,14 @@ import logging
 import os
 import shutil
 import tempfile
-from datetime import UTC, datetime
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 import yaml
+from store import as_dict, as_int, as_list, as_str, as_str_or_none
 
 logger = logging.getLogger("mindstella.state")
 
@@ -80,7 +81,7 @@ class SessionState:
     # 作成の依頼で指定したアカウントの設定のフォルダ。再起動しで --account に引き渡し、解除したら None
     specified_account: str | None = None
 
-    def replace(self, **changes: Any) -> SessionState:
+    def replace(self, **changes: object) -> SessionState:
         """引き渡したキーだけを変えた値を返却する。"""
         return dataclasses.replace(self, **changes)
 
@@ -89,7 +90,7 @@ class SessionState:
 class LaunchOptions:
     """`launch.json` の追加の MCP とプラグイン。"""
 
-    mcp_config: dict[str, Any] | None
+    mcp_config: dict[str, object] | None
     plugin_dirs: list[str] = field(default_factory=list)
 
 
@@ -110,7 +111,7 @@ class ReloadLogEntry:
     # 出来事が起きたときの録音の ID
     recording_id: str | None
     # 出来事ごとの値（大きすぎた記録は `{"truncated": True}`）
-    detail: dict[str, Any]
+    detail: dict[str, object]
 
 
 @dataclass(frozen=True)
@@ -157,7 +158,7 @@ def read_ids(root: Path) -> list[str]:
             "mindstella.state.read_failed", extra={"path": str(path), "reason": str(error)}
         )
         raise error
-    return [str(value) for value in ids]
+    return [str(value) for value in as_list(ids)]
 
 
 def ids_exist(root: Path) -> bool:
@@ -200,7 +201,40 @@ def read_session(root: Path, workspace_id: str) -> SessionState | None:
     data = _read_json(workspace_dir(root, workspace_id) / SESSION_FILE)
     if data is None:
         return None
-    return SessionState(**data)
+    return _session_of(data)
+
+
+def _session_of(data: dict[str, object]) -> SessionState:
+    """`session.json` の値から状態を作る。持たないキーか値の型の違うキーがあれば TypeError を送出する。"""
+    unknown = sorted(set(data) - {item.name for item in dataclasses.fields(SessionState)})
+    if unknown:
+        raise TypeError(f"session.json に知らないキーがあります: {unknown}")
+    pid = data.get("pid")
+    return SessionState(
+        session=as_str(data["session"]),
+        status=as_str(data["status"]),
+        started_at=as_str(data["started_at"]),
+        claude_session_id=as_str_or_none(data.get("claude_session_id")),
+        pane=as_str_or_none(data.get("pane")),
+        socket=as_str_or_none(data.get("socket")),
+        pid=None if pid is None else as_int(pid),
+        pid_started_at=as_str_or_none(data.get("pid_started_at")),
+        responding=_as_bool(data.get("responding", False)),
+        pending_write=_as_bool(data.get("pending_write", False)),
+        close_pending=_as_bool(data.get("close_pending", False)),
+        last_error=as_str_or_none(data.get("last_error")),
+        claude_config_dir=as_str_or_none(data.get("claude_config_dir")),
+        restart_reason=as_str_or_none(data.get("restart_reason")),
+        balancer_account=as_str_or_none(data.get("balancer_account")),
+        specified_account=as_str_or_none(data.get("specified_account")),
+    )
+
+
+def _as_bool(value: object) -> bool:
+    """真偽値として参照する。真偽値でなければ TypeError を送出する。"""
+    if not isinstance(value, bool):
+        raise TypeError(f"真偽値ではありません: {type(value).__name__}")
+    return value
 
 
 def update_session(
@@ -226,7 +260,7 @@ def read_specified_account(root: Path, workspace_id: str) -> str | None:
     data = _read_json(workspace_dir(root, workspace_id) / ACCOUNT_FILE)
     if data is None:
         return None
-    return data.get("specified_account")
+    return as_str_or_none(data.get("specified_account"))
 
 
 def set_specified_account(
@@ -260,8 +294,11 @@ def read_launch(root: Path, workspace_id: str) -> LaunchOptions | None:
     data = _read_json(workspace_dir(root, workspace_id) / LAUNCH_FILE)
     if data is None:
         return None
+    mcp_config = data.get("mcp_config")
+    plugin_dirs = data.get("plugin_dirs")
     return LaunchOptions(
-        mcp_config=data.get("mcp_config"), plugin_dirs=list(data.get("plugin_dirs") or [])
+        mcp_config=None if mcp_config is None else as_dict(mcp_config),
+        plugin_dirs=[as_str(entry) for entry in as_list(plugin_dirs or [])],
     )
 
 
@@ -344,7 +381,7 @@ def _reload_log_keys(path: Path) -> set[tuple[str, int]]:
                 extra={"path": str(path), "line": number},
             )
             continue
-        keys.add((record["page_id"], record["seq"]))
+        keys.add((as_str(record["page_id"]), as_int(record["seq"])))
     return keys
 
 
@@ -367,7 +404,7 @@ def _write_ids(root: Path, ids: list[str]) -> None:
     _replace_text(root / IDS_FILE, yaml.safe_dump({"ids": ids}, allow_unicode=True))
 
 
-def _read_json(path: Path) -> dict[str, Any] | None:
+def _read_json(path: Path) -> dict[str, object] | None:
     """JSON のオブジェクトを読み込む。無ければ `None`。"""
     try:
         text = path.read_text(encoding="utf-8")

@@ -22,7 +22,7 @@ data_models:
         type: Literal['rename_file', 'move_dir', 'delete', 'rename_key', 'set_default', 'map_values', 'call']
         description: 操作
       - name: args
-        type: dict[str, Any]
+        type: dict[str, object]
         description: '`op` を除いた操作の引数（`call` は `script` と、任意の `destructive`）'
       - name: folder
         type: Path

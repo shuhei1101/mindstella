@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
+from json_values import as_str
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import LockDirs, MakeItem, MakeWorkspace
-from .http_helpers import EventStream, http_request, send_json
+from .http_helpers import EventStream, HttpResult, http_request, send_json
 from .preset_helpers import eq, read_settings, tags, with_presets
 
 # 画面からのプリセットの作成のパス
@@ -20,7 +20,7 @@ PRESETS_PATH = "/api/presets"
 CHANGED_WITHIN_SEC = 2
 
 
-def _post(url: str, payload: dict[str, Any], **headers: str) -> Any:
+def _post(url: str, payload: dict[str, object], **headers: str) -> HttpResult:
     """プリセットの作成を POST する。"""
     return send_json(url, "POST", PRESETS_PATH, payload, headers=headers)
 
@@ -33,7 +33,7 @@ def _config_bytes(root: Path) -> bytes:
 def test_normal(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
@@ -79,7 +79,7 @@ def test_normal(
 def test_error_when_value_invalid(
     make_workspace: MakeWorkspace,
     serve_preview: Callable[[Path], str],
-    payload: dict[str, Any],
+    payload: dict[str, object],
     key: str,
 ) -> None:
     """空の名前・空の束の式・受け付けないキーは書き込まない（異常系）。"""
@@ -91,7 +91,7 @@ def test_error_when_value_invalid(
     result = _post(url, payload)
     # 検証
     assert result.status == 400
-    assert key in result.json()["detail"]
+    assert key in as_str(result.json()["detail"])
     assert _config_bytes(root) == before
 
 
@@ -114,7 +114,7 @@ def test_error_when_origin_mismatch(
 
 def test_error_when_name_taken(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     serve_preview: Callable[[Path], str],
 ) -> None:
     """全角半角・大文字小文字だけ違う名前も重なりとして拒む（異常系）。"""
@@ -128,7 +128,7 @@ def test_error_when_name_taken(
     result = _post(url, {"name": "ｕｉ の設計", "filter": eq("廃止")})
     # 検証
     assert result.status == 409
-    assert "UI の設計" in result.json()["detail"]
+    assert "UI の設計" in as_str(result.json()["detail"])
     assert _config_bytes(root) == before
 
 
@@ -169,14 +169,14 @@ def test_error_when_write_fails(
     # 検証
     assert result.status == 500
     detail = result.json()["detail"]
-    assert str(root) in detail
-    assert "Traceback" not in detail
+    assert str(root) in as_str(detail)
+    assert "Traceback" not in as_str(detail)
     assert _config_bytes(root) == before
 
 
 def test_error_when_config_invalid(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     serve_preview: Callable[[Path], str],
 ) -> None:
     """今の config.yaml がスキーマに合わないと、合わない箇所を返却して何も書き込まない（異常系）。"""
@@ -192,5 +192,5 @@ def test_error_when_config_invalid(
     result = _post(url, {"name": "廃止する画面", "filter": eq("廃止")})
     # 検証
     assert result.status == 422
-    assert "presets" in result.json()["detail"]
+    assert "presets" in as_str(result.json()["detail"])
     assert _config_bytes(root) == before

@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import json
-from types import SimpleNamespace
-
-import pytest
-from starlette.requests import Request
-from starlette.routing import Route
+from pathlib import Path
 
 import api
+import pytest
+from context_fixtures import FakeContext
 from errors import ApiError
+from starlette.requests import Request
+from starlette.routing import Route
 
 # 常駐サーバーのポート
 PORT = 8784
@@ -32,7 +32,7 @@ def _request(headers: dict[str, str]) -> Request:
 
 def test_build_routes() -> None:
     """経路とメソッドが統一される。"""
-    routes = api.build_routes(SimpleNamespace(port=PORT))
+    routes = api.build_routes(FakeContext(state_root=Path("/nonexistent/state"), port=PORT))
     pairs = {
         (route.path, method)
         for route in routes

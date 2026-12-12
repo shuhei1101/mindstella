@@ -272,12 +272,12 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: tmux
-        type: TmuxRunner
+        type: TmuxCommandRunner
         required: true
         passing: positional
         description: tmux のコマンドを呼ぶもの
       - name: proc
-        type: ProcessInspector
+        type: ProcessStartReader
         required: true
         passing: positional
         description: プロセスの起動時刻を読むもの
@@ -324,7 +324,7 @@ functions:
         passing: positional
         description: 依頼の `claude_config_dir`
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・鍵・ポート・プラグインのフォルダ
@@ -440,7 +440,7 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ
@@ -479,7 +479,7 @@ functions:
         passing: positional
         description: 応答の終わりを待たない
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・鍵
@@ -571,7 +571,7 @@ functions:
         passing: positional
         description: 出来事の本文
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ
@@ -643,7 +643,7 @@ functions:
     side_effects: 通知のスレッドを起動することがある
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: project-index の接続先・画面の配信
@@ -687,7 +687,7 @@ functions:
         passing: positional
         description: 本文（`source`）
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・鍵
@@ -735,7 +735,7 @@ functions:
         passing: positional
         description: 本文（`until_seq`）
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・鍵
@@ -845,7 +845,7 @@ functions:
         passing: positional
         description: 最後の書き込みを待たないか
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・鍵・ポート
@@ -984,7 +984,7 @@ functions:
         passing: positional
         description: '`rate_limit`・`comment`・`usage_threshold`'
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・鍵・ポート
@@ -1018,7 +1018,7 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ
@@ -1041,7 +1041,7 @@ functions:
     summary: IF-582-2 の 1 回分。ID の一覧のワークスペースのうち `running` のものに `is_alive` を `on_crashed`（`notify_stopped` を `crashed`）つきで呼ぶ。ワークスペースごとの例外は記録して次へ進む
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・tmux・プロセス
@@ -1064,7 +1064,7 @@ functions:
     summary: '`CRASH_WATCH_INTERVAL_SEC`（環境変数で上書き）ごとに `watch_crashes_once` を呼ぶ `daemon` のスレッドを始め、`stop` が立つまで繰り返す'
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ
@@ -1097,7 +1097,7 @@ functions:
         passing: positional
         description: ワークスペースの ID
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・配信元のポート・tmux・プロセス
@@ -1160,7 +1160,7 @@ functions:
     summary: 利用上限・しきい値の契機で、`release_on_limit` が真なら `_set_specified_account` で指定を `None` にし、偽なら再起動せずに止める。指定が無ければ何もしない
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ・ホームの設定
@@ -1191,7 +1191,7 @@ functions:
     summary: '`state.set_specified_account` で `account.json` と `session.json` の `specified_account` を同じ鍵の中で書き換える（`state.update_session` で `session.json` だけを書き換えていた処理を置き換える）。解除・借りられないときの解除・切り替えの前への戻しは全てこの関数を呼ぶ'
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダ
@@ -1222,7 +1222,7 @@ functions:
     summary: まとめていない変更か公開していない AI のスレッドの書き換えがあれば、理由を説明に入れてまとめ、公開する（止める前・落ちていたとき・強制で止めたとき・commit を呼ばずに終えた応答の後に呼ぶ）
     args:
       - name: ctx
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 配信元のポート・書き換えの鍵
