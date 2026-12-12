@@ -1,0 +1,36 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-12.yaml
+    impact: changed
+    detail: プレビューの本文が今の mdmark で描け、mdmark の develop の先頭の配布物で読み込めなかったライブラリの通知が出ないことを結合テストで確認する（要望 4 の決定は案 A で、読み込む mdmark の決め方は変えない）
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-11.yaml
+    impact: changed
+    detail: 配る書き出しの HTML が今の mdmark で描け、埋め込む mdmark の決め方が要望 4 の決定に合う
+    depends_on:
+      - docs/scenario/SC-489-12.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-39.yaml
+    impact: run_only
+    detail: 資料の 1 枚の HTML の書き出しは手順が変わらないが、埋め込むスクリプトの mdmark の呼び出しを修正するため確認の対象にする
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-50.yaml
+    impact: run_only
+    detail: 記録を読み返す流れは変わらないが、本文の描画が全ての画面の前提になるため確認の対象にする
+    depends_on: []
+docs: []
+scope_out:
+  - item: mdmark 側で、公開関数の引数の構造を変えたときに前の構造の呼び出しを受け付ける互換の層を持たせること
+    reason: 要望は MindStella の呼び出しの修正と、契約の変更に MindStella の側で気付くこと。mdmark の公開関数の互換は mdmark のリポジトリの判断になる
+    plan: none
+  - item: v0.13.0 の移し替えの手順 mdmark_documents.py が呼ぶ mdmark の CLI の upgrade
+    reason: '#580 でタグに固定済みで、公開関数の引数の変更（mdmark#938）の影響を受けない'
+    plan: none
+  - item: 設定の mdmark.version に commit の SHA を受け付けること・既定の mdmark をプラグインが固定した commit にすること
+    reason: 要望 4 はユーザーの回答で案 A（既定の latest のまま、結合テストを mdmark の develop の先頭の配布物で実行する）に決まった（https://github.com/shuhei1101/mindstella/pull/855#discussion_r4896809997）
+    plan: none
+  - item: mdmark の契約の変更に、作業 PR の差分に依らず気付く契機（常に実行する結合テスト・定期の実行）
+    reason: ユーザーが、作業 PR が来ない間に壊れても気付けなくてよい（今回の対応だけにする）と回答した（https://github.com/shuhei1101/mindstella/pull/855#discussion_r4896903942）
+    plan: none

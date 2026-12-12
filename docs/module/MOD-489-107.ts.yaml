@@ -29,7 +29,7 @@ functions:
         summary: 本文と中身を持つ
         condition: 本文とダミーの CSS・JavaScript
         mock: なし
-        expected: HTML に本文と両方が入る
+        expected: HTML に本文と両方が入る。起動のスクリプトは `library.mount` を 1 つのオブジェクトの引数で呼び、`el` が `#doc` の要素で `markdown` が本文
     container: frontend/src/shared/core/doc-export.ts
   - name: stripEmbeddedHtml
     title: 埋め込んだ HTML を除く

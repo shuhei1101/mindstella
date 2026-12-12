@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリの不具合の修正のため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 変更する設計書（外部ライブラリ『mdmark』・mdmark_ref.py・libraries のモジュール構成）が既にあるため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: mdmark#938 の後の引数は mdmark の API ガイドに記載があり、Issue で今の develop の配布物と前の配布物の描画の結果を確認済みで、未検証の機構に依存しないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 利用者の操作の流れは変わらないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面の見た目・画面の構成を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面の追加・遷移の変更が無いため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: 単一ユースケース設計
+    status: done
+    note: SC-489-12（mdmark のバージョンを設定しないときに、読めなかったライブラリの知らせが出ないことを期待値に追加）
+    updated_by: planner
+    updated_at: '2026-12-11T16:03:52.572878+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面の見た目を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 記録の YAML とワークスペースのデータの構造を変えないため対象外（設定のスキーマの mdmark.version はインターフェース定義設計で扱う）
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: インターフェース定義設計
+    status: done
+    note: IF-489-70（mdmark の develop の先頭の配布物で本文・配る書き出しを描くフローを追加し、制約「描画のライブラリ」に引数の構造と前の mdmark の扱いを追加）
+    updated_by: planner
+    updated_at: '2026-12-12T04:47:08.105428+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP のツールを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: エージェントフロー・LLM の呼び出しを変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の出力を評価する変更でないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品の仕様を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面の構成・状態を変えないため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T16:00:08.136270+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: MOD-489-58・MOD-489-102・MOD-489-107（setPartModuleLoader・mount を 1 つのオブジェクトの引数で呼ぶことと、単体テストの期待値）
+    updated_by: planner
+    updated_at: '2026-12-12T04:53:00.055291+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: LIB-489-13（mount・update を 1 つのオブジェクトの引数に修正し、setPartModuleLoader を追加。動作確認に develop 2ba33daa と v0.15.0 の結果を記載）。MOD-489-102 の opts.mediaAutoplay を mediaAutoplay に修正
+    updated_by: planner
+    updated_at: '2026-12-12T04:58:21.378063+00:00'
+  - process: 単体テスト作成
+    status: done
+    note: body-links・doc-export・libraries の単体テストと、mdmark の偽物（testing/libraries.ts・body-view.test.tsx の spy）を 1 つのオブジェクトの引数に修正
+    updated_by: planner
+    updated_at: '2026-12-12T05:08:43.148196+00:00'
+  - process: 実装
+    status: done
+    note: body-links.ts・doc-export.ts・libraries.ts の mount・setPartModuleLoader の呼び出しを 1 つのオブジェクトの引数に修正し、preview/spa・preview/export を再ビルドした
+    updated_by: planner
+    updated_at: '2026-12-12T05:08:43.148196+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: test_spa_open.py に test_normal_when_mdmark_latest・test_normal_when_exported_with_mdmark_latest を追加。表の範囲（test_spa_open.py・test_spa_detail_panel_screen.py）で 242 件が全 pass
+    updated_by: planner
+    updated_at: '2026-12-12T05:22:28.421838+00:00'
