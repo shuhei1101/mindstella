@@ -71,6 +71,7 @@ const DOCS = [
   { id: "A-14", title: "台本 3", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s3.mark.md" } },
   { id: "A-15", title: "台本 4", status: "下書き", external: { source: "ext", ref: "develop", path: "content/scripts/s4.mark.md" } },
   { id: "A-17", title: "プロンプト 1", status: "下書き", external: { source: "ext", ref: "develop", path: "content/prompts/p1.yaml" } },
+  { id: "A-18", title: "プロンプト 2", status: "下書き", external: { source: "ext", ref: "develop", path: "content/prompts/opening-greeting-and-comment-pickup-for-the-long-stream.yaml" } },
   {
     id: "A-16",
     title: "配信の冒頭のあいさつと、視聴者からのコメントを拾って話題を広げる流れを決めた台本の長いタイトルの資料",
@@ -91,6 +92,17 @@ const BODY_A9 = ["# 目的", "", "記録の保存先を決める。", "", "## �
 const BODY_EXTERNAL_DEVELOP = ["# develop の台本", "", "冒頭のあいさつは長い。", "", "| 場面 | 話す人 |", "| --- | --- |", "| 冒頭 | 司会 |", "| 本題 | ゲスト |"].join("\n");
 const BODY_EXTERNAL_FEATURE = ["# feature の台本", "", "締めのあいさつを決める。"].join("\n");
 
+/** 変換のスクリプトの長い標準エラー（スタックトレースと長いパス） */
+const LONG_CONVERSION_ERROR = [
+  "/home/user/projects/aituber-characters-and-scripts/scripts/converters/convert_prompt_to_markdown_with_parts_and_variables.py が終了コード 1 で終わりました",
+  "Traceback (most recent call last):",
+  '  File "/home/user/projects/aituber-characters-and-scripts/scripts/converters/convert_prompt_to_markdown_with_parts_and_variables.py", line 128, in <module>',
+  "    main()",
+  '  File "/home/user/projects/aituber-characters-and-scripts/scripts/converters/convert_prompt_to_markdown_with_parts_and_variables.py", line 97, in render_parts',
+  "    for part in document['parts']:",
+  "KeyError: 'parts'",
+].join("\n");
+
 /** 記録の取得が返却する外部の資料の状態（資料の ID → 状態） */
 const externalOk = (body: string, uncommittable: string | null = null): ExternalDocState => ({ status: "ok", missing: null, body, marked_body: null, uncommittable });
 const EXTERNAL_DOCS: Record<string, ExternalDocState> = {
@@ -99,6 +111,7 @@ const EXTERNAL_DOCS: Record<string, ExternalDocState> = {
   "A-14": { status: "missing", missing: "doc", body: null, marked_body: null, uncommittable: null },
   "A-15": { status: "unreachable", missing: null, body: null, marked_body: null, uncommittable: null },
   "A-17": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, conversion_error: "scripts/convert_prompt.py が終了コード 1 で終わりました: KeyError: 'parts'" },
+  "A-18": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, conversion_error: LONG_CONVERSION_ERROR },
   "A-16": externalOk(BODY_EXTERNAL_DEVELOP, "ブランチ feature/script-writing-rules-for-long-stream は、配信元 aituber-characters-and-scripts の設定で直コミットを許可していないうえ、作業フォルダもありません。"),
 };
 
@@ -269,6 +282,9 @@ export const ExternalDocUnreachable: Story = { args: { path: "/?tab=docs&id=A-15
 
 /** 外部の資料の本文を配信元で変換できない。見つからないときと違う文言と、変換の失敗の理由を出す。再試行のボタンは出さない */
 export const ExternalDocNoBody: Story = { args: { path: "/?tab=docs&id=A-17", screen: panelOf("A-17") } };
+
+/** 変換の失敗の長い理由（複数行のスタックトレース・長いパス）。切らずに折り返す */
+export const ExternalDocNoBodyLongText: Story = { args: { path: "/?tab=docs&id=A-18", screen: panelOf("A-18") } };
 
 /** 外部の資料の詳細の全画面。全画面にも配信元・ブランチ・パスと develop の本文を出し、編集のボタンは出さない */
 export const ExternalDocFullscreen: Story = { args: { path: "/?tab=docs&id=A-12&full=1", screen: fullscreenOf("A-12") } };
