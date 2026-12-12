@@ -1,0 +1,12 @@
+$ pytest tests/integration/preview/test_spa_open.py::test_normal_when_mdmark_latest -v -p no:cacheprovider
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-python-remove-explicit-any/.venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-python-remove-explicit-any
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 1 item
+
+tests/integration/preview/test_spa_open.py::test_normal_when_mdmark_latest[chromium] PASSED [100%]
+
+============================== 1 passed in 3.60s ===============================
+exit=0
