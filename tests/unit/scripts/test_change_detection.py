@@ -20,7 +20,7 @@ from fixture_types import MakeItem, MakeWorkspace
 from project_index import ProjectIndexError
 from state import SessionState, update_session
 from workspace_fixtures import RECORD_DIR, write_yaml
-from workspaces import workspace_id_for
+from workspace_id import workspace_id_for
 
 # 記録した日時
 NOW = "2026-11-15T08:00:00+00:00"

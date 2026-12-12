@@ -2196,11 +2196,9 @@ def test_error_response(
     assert payload.get("stale") == expected_stale
 
 
-def _blocked_edit() -> Any:
-    """書き込めない編集（edits モジュールは、まだ無くても他のテストの収集を止めないよう、使用するときに読み込む）。"""
-    import edits
-
-    return edits.BlockedEdit(id="E-1", reason="referenced", detail="理由", refs=["D-2"])
+def _blocked_edit() -> errors.BlockedEdit:
+    """書き込めない編集。"""
+    return errors.BlockedEdit(id="E-1", reason="referenced", detail="理由", refs=["D-2"])
 
 
 @pytest.mark.parametrize(

@@ -29,7 +29,7 @@ from external_docs import ExternalRef, ExternalResult, ExternalResultCache, Exte
 from fixture_types import FailingReplace, MakeItem, MakeWorkspace, SnapshotTree
 from project_index import DocMissingError, ProjectIndexError
 from workspace_fixtures import RECORD_DIR, write_yaml
-from workspaces import workspace_id_of
+from workspace_id import workspace_id_of
 
 # 外部の資料の見回りを記録するロガーの名前
 LOGGER_NAME = "mindstella.external_docs"

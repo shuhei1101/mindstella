@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import subprocess
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -84,13 +85,15 @@ def test_run_lint_imports(returncode: int, tmp_path: Path, monkeypatch: pytest.M
     scripts = _make_repo(tmp_path, PYPROJECT_AB, ["a", "b"])
     calls: list[dict[str, Any]] = []
 
-    def fake_run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def fake_run(
+        command: list[str], *, cwd: Path, env: dict[str, str], check: bool
+    ) -> subprocess.CompletedProcess[str]:
         """呼ばれたときの引数と PYTHONPATH のフォルダの中を記録する。"""
-        package_root = Path(kwargs["env"]["PYTHONPATH"])
+        package_root = Path(env["PYTHONPATH"])
         calls.append(
             {
                 "command": command,
-                "cwd": Path(kwargs["cwd"]),
+                "cwd": Path(cwd),
                 "package_root": package_root,
                 "a_target": (package_root / "a" / "__init__.py").resolve(),
                 "b_target": (package_root / "b" / "__init__.py").resolve(),
@@ -151,7 +154,12 @@ def test_main_when_mismatch(
     # 準備
     _make_repo(tmp_path, pyproject, modules)
     calls: list[list[str]] = []
-    monkeypatch.setattr(lint_imports, "run_lint_imports", lambda *_args, **kwargs: calls.append(kwargs["args"]) or 0)
+    def fake_run_lint_imports(scripts_dir: Path, modules: list[str], *, root: Path, args: list[str]) -> int:
+        """呼ばれた引数を記録する。"""
+        calls.append(args)
+        return 0
+
+    monkeypatch.setattr(lint_imports, "run_lint_imports", fake_run_lint_imports)
     # 実行
     result = lint_imports.main(["--root", str(tmp_path)])
     # 検証
@@ -160,7 +168,7 @@ def test_main_when_mismatch(
     assert calls == []
 
 
-def _missing_lint_imports(*_args: Any, **_kwargs: Any) -> int:
+def _missing_lint_imports(*_args: object, **_kwargs: object) -> int:
     """lint-imports が PATH に無い。"""
     raise FileNotFoundError("lint-imports")
 
@@ -174,7 +182,7 @@ def _missing_lint_imports(*_args: Any, **_kwargs: Any) -> int:
 )
 def test_main_error(
     pyproject: str | None,
-    run: Any,
+    run: Callable[..., int],
     message: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

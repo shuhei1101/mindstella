@@ -2447,6 +2447,24 @@ files:
   related:
   - to: MOD-531-3
     type: see_also
+- path: unit/scripts/test_staging.py
+  name: 項目の書き換えの組み立ての単体テスト
+  description: staging.py（書き込む前の項目の追加・更新・案の書き換えと変更履歴の積み上げ）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-859-1
+    type: see_also
+- path: unit/scripts/test_workspace_id.py
+  name: ワークスペースの ID の単体テスト
+  description: workspace_id.py（ワークスペースの ID の作成と記録の設定の ID の参照）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-859-2
+    type: see_also
 - path: unit/scripts/test_glossary_tables.py
   name: 用語集の表の単体テスト
   description: glossary_tables.py（資料の用語集の表の取り出しと用語集との照合）の単体テスト。テストの期待値や準備を確認・修正するときに参照する。
@@ -2471,8 +2489,8 @@ files:
   - topic:単体テスト
   - tool:import-linter
   related:
-  - to: tools/lint_imports.py
-    type: tests
+  - to: MOD-859-3
+    type: see_also
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []
