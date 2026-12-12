@@ -20,11 +20,11 @@ vi.mock("@/shared/adapters/libraries", () => ({
   libraryState: () => "ready",
   mdmarkMapConfig: () => undefined,
   getLibrary: () => ({
-    mount: (root: HTMLElement, options: Record<string, unknown>) => {
+    mount: (options: Record<string, unknown> & { el: HTMLElement }) => {
       mount.options.push(options);
-      mount.connected.push({ connected: root.isConnected, parent: root.parentElement });
+      mount.connected.push({ connected: options.el.isConnected, parent: options.el.parentElement });
       if (mount.error !== null) throw mount.error;
-      root.innerHTML = CODE_BLOCK_HTML;
+      options.el.innerHTML = CODE_BLOCK_HTML;
     },
     initialize: () => undefined,
     render: (id: string, source: string) => {
@@ -147,9 +147,10 @@ describe("renderMarkdown", () => {
     // 準備
     mount.options.length = 0;
     // 実行
-    renderMarkdown("今の段落", { base: "前の段落" });
+    const root = renderMarkdown("今の段落", { base: "前の段落" });
     // 検証
-    const options = mount.options.at(-1) as { baseMarkdown?: string; config: { features: Record<string, boolean> } };
+    const options = mount.options.at(-1) as { el: HTMLElement; baseMarkdown?: string; config: { features: Record<string, boolean> } };
+    expect(options.el).toBe(root);
     expect(options.baseMarkdown).toBe("前の段落");
     expect(options.config.features["print"]).toBe(true);
   });
