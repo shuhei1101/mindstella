@@ -4967,3 +4967,9 @@ files:
   tags:
   - topic:pr
   - pr:862
+- path: 866/README.md
+  name: 'PR #866 目次と概要'
+  description: 'PR #866「外部の資料に、Markdown・HTML でない文書（プロンプトの YAML など）を変換の結果で登録して表示できるようにする」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:866
