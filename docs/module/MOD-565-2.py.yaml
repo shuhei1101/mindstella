@@ -41,7 +41,7 @@ functions:
         passing: keyword
         description: 状態のフォルダ
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{trigger, awaiting_threads, user_choices, changed, changed_more, removed, removed_more, needs_review, needs_review_more, in_progress, in_progress_more, flow, migration, until_seq, rules, context}`'
     process: |-
       1. ワークスペースとまとまりを読む（`load_workspace`、『変更履歴』の `load_changes`。`read_seq` は『前回参照した時点』の値）
@@ -107,7 +107,7 @@ functions:
     summary: '`PROMPT_FILE` を読み、`lang` の本文のうち `when` が真の部品を並び順に Jinja2 で描いてつなぐ'
     args:
       - name: status
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`summarize_resume` の 7. までの辞書（プロンプトファイルの `vars` に当てる）'

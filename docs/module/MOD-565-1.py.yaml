@@ -1,6 +1,6 @@
 id: MOD-565-1
 title: サーバー / 前回参照した時点 / read_point.py
-lead: AI が前回参照した時点（`read_seq`）と、まだ知らせていない移し替えの報告を、常駐サーバーの状態のフォルダの `workspaces/{ワークスペースの ID}/` に読み書きする。『読み書きと検証』と『常駐サーバーの状態』に依存し、ワークスペースの ID は `workspaces.workspace_id_of` を関数の中で import して引く（`store.py`・`readme.py` と同じ読み方）。
+lead: AI が前回参照した時点（`read_seq`）と、まだ知らせていない移し替えの報告を、常駐サーバーの状態のフォルダの `workspaces/{ワークスペースの ID}/` に読み書きする。『読み書きと検証』と『常駐サーバーの状態』に依存し、ワークスペースの ID は『ワークスペースの ID』の `workspace_id_of` で参照する。
 constants:
   - name: READ_POINT_FILE
     title: 前回参照した時点のファイル

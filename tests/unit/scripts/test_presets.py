@@ -11,6 +11,7 @@ import yaml
 import presets
 from errors import PresetNameTakenError, SchemaMismatchError, SettingsInvalidError
 from fixture_types import MakeItem, MakeWorkspace
+from record_types import PresetFilter
 from store import load_workspace
 from workspace_fixtures import RECORD_DIR
 
@@ -82,7 +83,7 @@ def test_validate_preset_filter_when_invalid(expr: dict[str, Any], reason: str) 
         pytest.param(["画面"], _eq("画面", "保存", match="all"), False, id="match_all"),
     ],
 )
-def test_matches_preset(tags: list[str], expr: dict[str, Any], expected: bool) -> None:
+def test_matches_preset(tags: list[str], expr: PresetFilter, expected: bool) -> None:
     """eq と ne の組み合わせ（正常系）。"""
     # 実行
     result = presets.matches_preset(tags, expr)

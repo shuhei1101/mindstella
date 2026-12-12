@@ -13,30 +13,30 @@ catalogs:
     entries:
       - name: ruff check
         kind: コマンド
-        purpose: 渡したパス（`plugins tests`）の Python を `ruff.toml` の規則で検査し、違反があれば終了コード 1 で終わる
+        purpose: 渡したパス（`plugins tests`）の Python を `pyproject.toml` の `[tool.ruff]` の規則で検査し、違反があれば終了コード 1 で終わる
   - name: 設定
     version: 0.17.1
     entries:
-      - name: ruff.toml
+      - name: '[tool.ruff]'
         kind: 設定
-        purpose: リポジトリの直下に置き、`[lint]` の `select` で規則を選び、`ignore` で外す規則を、`per-file-ignores` でテストだけ許す規則を決める。formatter と import の並び（`I`）は選ばない
-lead: Python の linter。ruff.toml に選んだ規則で Python のソースを検査し、違反があれば終了コード 1 で終わる。Rust 製で、flake8・pyupgrade・bugbear ほかの規則を 1 つで回す。
+        purpose: リポジトリの直下の `pyproject.toml` に置き、`[tool.ruff.lint]` の `select` で規則（`ANN` を含む）を選び、`ignore` で外す規則を、`per-file-ignores` でテストだけ許す規則と `ANN` の既存の違反をファイルごとに決める。formatter と import の並び（`I`）は選ばない
+lead: Python の linter。pyproject.toml の [tool.ruff] に選んだ規則で Python のソースを検査し、違反があれば終了コード 1 で終わる。Rust 製で、flake8・pyupgrade・bugbear ほかの規則を 1 つで回す。
 supplier: Astral
 dependency_scope: 開発のみ
 adoption: 採用
 purl: pkg:pypi/ruff
 used_in:
-  - ruff.toml
   - requirements-dev.txt
   - docs/test-procedure/TP-489-1.yaml
+  - pyproject.toml
 upstream: astral-sh/ruff
 license: MIT（商用利用可。開発用だけで配る物に入らない）
 official_url: https://docs.astral.sh/ruff/
 docs_url: https://docs.astral.sh/ruff/linter/
 verification:
   state: 済
-  date: '2026-10-16'
-  detail: Python 3.12.3 の仮想環境に ruff 0.17.1 を入れ、リポジトリの直下で `ruff check plugins tests` を流した。`ruff.toml` の規則で検査し、develop の違反 21 件（RUF100 15・RUF022 4・B905 1・S604 1）を返して終了コード 1 で終わること、違反の無い `plugins/mindstella/skills/mindmap/scripts/store.py` だけを渡すと終了コード 0 で終わることを確かめた
+  date: '2026-12-12'
+  detail: Python 3.12.3 の仮想環境に ruff 0.17.1 を入れ、リポジトリの直下で `ruff check plugins tests` を流した。`ruff.toml` の規則で検査し、develop の違反 21 件（RUF100 15・RUF022 4・B905 1・S604 1）を返して終了コード 1 で終わること、違反の無い `plugins/mindstella/skills/mindmap/scripts/store.py` だけを渡すと終了コード 0 で終わることを確かめた。2026-12-12 に Python 3.14.3 の仮想環境で `5949c369` の `plugins tests` に `--select ANN` を当て、違反 428 件（ANN401 346・ANN001 81・ANN201 1）が 96 ファイルに出て終了コード 1 で終わることを確認した
 install: |-
   ```bash
   pip install -r requirements-dev.txt

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 import logging
 import os
 import shutil
@@ -35,10 +33,12 @@ from errors import (
 )
 from kinds import LEGACY_SETTINGS_FILE, SETTINGS_FILE, records_root
 from migration_ops import describe_step
-from project_index import ProjectIndexError
+from project_index import ProjectIndexError, find_source_row, is_closed, workspace_folder
 from readme import PLUGIN_DIR, README_FILE
 from state import LaunchOptions
+from workspace_id import recorded_id, workspace_id_of
 from store import load_workspace, workspace_lock
+from record_types import Settings
 
 logger = logging.getLogger("mindstella.workspaces")
 
@@ -48,28 +48,10 @@ AGENT_FLOWS_SOURCE = "mindstella-agent-flows"
 # エージェントフローの配信元の設定（プラグインのフォルダから）
 AGENT_FLOWS_CONFIG = Path("agent-flows") / "project-index.yaml"
 
-# ユーザー配下のプラグインの MCP と重なるため、追加の MCP に使用できない名前
-RESERVED_MCP_NAMES = {"mindstella", "project-index"}
-
-# ワークスペースの ID の頭
-_ID_PREFIX = "mindstella"
-
-# ワークスペースの ID に入れる、パスのハッシュの桁数
-_HASH_DIGITS = 6
-
-# フォルダ名のうち、tmux のセッションの名前に使用できないため `-` に置き換える文字
-_UNSAFE_NAME_CHARS = ".:"
-
 # 配信元の行の config（記録を配信元として配る設定）のファイル名
 SOURCE_CONFIG_FILE = "project-index.yaml"
 
-# プラグインのフォルダが持つ定義のファイル
-PLUGIN_MANIFEST = Path(".claude-plugin") / "plugin.json"
-
-# project-index の配信元の行の、外から参照できるかのキー（GET の応答）
-_OUTSIDE_READ_KEY = "outsideRead"
-
-# グローバルの設定のファイルの行の作業範囲の外部のキー（API の応答の _OUTSIDE_READ_KEY は camelCase）
+# グローバルの設定のファイルの行の作業範囲の外部のキー（project-index の API の応答のキーは camelCase）
 FILE_OUTSIDE_READ_KEY = "outside_read"
 
 
@@ -99,55 +81,11 @@ class WorkspaceLocks:
             return self._folders.setdefault(str(folder), threading.Lock())
 
 
-def workspace_id_for(folder: Path) -> str:
-    """`mindstella-{フォルダ名}-{ハッシュ}` を返却する。"""
-    resolved = folder.resolve()
-    name = resolved.name
-    for char in _UNSAFE_NAME_CHARS:
-        name = name.replace(char, "-")
-    digest = hashlib.sha256(str(resolved).encode("utf-8")).hexdigest()[:_HASH_DIGITS]
-    return f"{_ID_PREFIX}-{name}-{digest}"
-
-
-def validate_options(mcp_config: dict[str, Any] | None, plugin_dirs: list[str]) -> LaunchOptions:
-    """追加の MCP の構造と予約の名前、プラグインのフォルダの定義を確認する。"""
-    # 追加の MCP がある: mcpServers のオブジェクトで、予約の名前を持たない
-    if mcp_config is not None:
-        servers = mcp_config.get("mcpServers") if isinstance(mcp_config, dict) else None
-        if not isinstance(servers, dict):
-            raise ApiError(
-                422,
-                "mcp_config",
-                "mcp_config は mcpServers のオブジェクトを持つ JSON にしてください",
-            )
-        reserved = sorted(RESERVED_MCP_NAMES & set(servers))
-        if reserved:
-            raise ApiError(
-                422,
-                "mcp_config",
-                f"mcp_config に使えない MCP の名前があります: {', '.join(reserved)}",
-            )
-    if not isinstance(plugin_dirs, list) or not all(
-        isinstance(value, str) for value in plugin_dirs
-    ):
-        raise ApiError(422, "plugin_dirs", "plugin_dirs は文字列の並びにしてください")
-    # 各プラグインのフォルダ: 定義のファイルを JSON のオブジェクトとして読み込める
-    for value in plugin_dirs:
-        manifest = Path(value) / PLUGIN_MANIFEST
-        try:
-            loaded = json.loads(manifest.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as error:
-            raise ApiError(422, "plugin_dirs", f"{manifest} を読めません: {error}") from error
-        if not isinstance(loaded, dict):
-            raise ApiError(422, "plugin_dirs", f"{manifest} が JSON のオブジェクトではありません")
-    return LaunchOptions(mcp_config=mcp_config, plugin_dirs=list(plugin_dirs))
-
-
 def check_flow(pi_port: int, flow: dict[str, str], folder: Path) -> None:
     """進め方の文書を、配信元の scope・文書の一覧・文書の取得の 3 段階で確認する。"""
     source_id = flow["source"]
     doc_id = flow["doc"]
-    row = _find_row(_settings(pi_port), source_id)
+    row = find_source_row(_settings(pi_port), source_id)
     patterns = list(((row or {}).get("scope") or {}).get("read") or [])
     # 1. 配信元の scope.read にワークスペースのフォルダが含まれない: 参照できない
     if row is None or not project_index.scope_includes(patterns, folder.resolve()):
@@ -187,7 +125,7 @@ def create_workspace(request: dict[str, Any], ctx: Any) -> tuple[int, dict[str, 
             f"許可するフォルダの外です: {folder}（端末の設定の mindstella.allowed_dirs に親のフォルダを書いてください）",
         )
     records = records_root(folder)
-    options = validate_options(mcp_config, plugin_dirs)
+    options = sessions.validate_options(mcp_config, plugin_dirs)
     check_claude_md_imports(folder, claude_md_imports)
     migration: dict[str, Any] | None = None
     source_files: list[str] = []
@@ -299,7 +237,7 @@ def ensure_agent_flows_source(ctx: Any, allowed_dirs: list[Path]) -> None:
     """project-index に配信元 `mindstella-agent-flows` の行が無ければ追加する（失敗してもワークスペースの作成は止めない）。"""
     try:
         # 行がある: 何もしない
-        if _find_row(project_index.get_settings(ctx.pi_port), AGENT_FLOWS_SOURCE) is not None:
+        if find_source_row(project_index.get_settings(ctx.pi_port), AGENT_FLOWS_SOURCE) is not None:
             return
         read = [path for base in allowed_dirs for path in (str(base), f"{base}/**")]
         project_index.add_source(
@@ -392,7 +330,7 @@ def reopen_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
         if workspace_id not in state.read_ids(ctx.state_root):
             raise ApiError(404, "workspace", f"ワークスペースがありません: {workspace_id}")
         try:
-            row = find_workspace_row(ctx.pi_port, workspace_id)
+            row = find_source_row(_settings(ctx.pi_port), workspace_id)
             # 配信元の行が無い: 開き直す先が無い
             if row is None:
                 raise ApiError(404, "workspace", f"配信元の行がありません: {workspace_id}")
@@ -417,7 +355,7 @@ def delete_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
         if workspace_id not in state.read_ids(ctx.state_root):
             raise ApiError(404, "workspace", f"ワークスペースがありません: {workspace_id}")
         try:
-            row = find_workspace_row(ctx.pi_port, workspace_id)
+            row = find_source_row(_settings(ctx.pi_port), workspace_id)
             # 行があるがクローズしていない: 何も変えない
             if row is not None and not is_closed(row):
                 raise ApiError(
@@ -443,7 +381,7 @@ def delete_workspace(workspace_id: str, ctx: Any) -> dict[str, Any]:
     return {"id": workspace_id, "deleted": True}
 
 
-def update_workspace(workspace_id: str, request: dict[str, Any], ctx: Any) -> dict[str, Any]:
+def update_workspace(workspace_id: str, request: dict[str, object], ctx: Any) -> dict[str, object]:
     """指定した設定のキー・進め方の文書を config.yaml に、追加の MCP・プラグインを launch.json に書き換える。"""
     _check_update_request(request)
     with ctx.locks.for_workspace(workspace_id):
@@ -451,7 +389,7 @@ def update_workspace(workspace_id: str, request: dict[str, Any], ctx: Any) -> di
         if workspace_id not in state.read_ids(ctx.state_root):
             raise ApiError(404, "workspace", f"ワークスペースがありません: {workspace_id}")
         try:
-            row = find_workspace_row(ctx.pi_port, workspace_id)
+            row = find_source_row(_settings(ctx.pi_port), workspace_id)
         except ProjectIndexError as error:
             raise ApiError(502, "source", error.detail) from error
         if row is None:
@@ -515,7 +453,7 @@ def _stage_launch(
     base = current or LaunchOptions(mcp_config=dict(_EMPTY_MCP_CONFIG), plugin_dirs=[])
     mcp_config = request.get("mcp_config", base.mcp_config)
     plugin_dirs = request.get("plugin_dirs", base.plugin_dirs)
-    options = validate_options(mcp_config, plugin_dirs)
+    options = sessions.validate_options(mcp_config, plugin_dirs)
     changed = [
         key
         for key, before, after in (
@@ -546,7 +484,7 @@ def _write_settings(
             staged = settings_update.stage_settings(workspace, request["settings"])
             merged, changed = staged.settings, list(staged.changed)
         else:
-            merged, changed = dict(original), []
+            merged, changed = original.copy(), []
         if "flow" in request:
             flow = request["flow"]
             if flow is None:
@@ -591,7 +529,7 @@ def _error_detail(error: MindmapError) -> str:
     return "\n".join([str(error), *error.lines])
 
 
-def _restore_settings(folder: Path, original: dict[str, Any]) -> bool:
+def _restore_settings(folder: Path, original: Settings) -> bool:
     """launch.json を書き込めなかったとき、config.yaml を書き換える前の設定に戻す。戻せたら真。"""
     try:
         settings_update.save_settings(load_workspace(folder), original)
@@ -740,23 +678,6 @@ def _load_title(folder: Path) -> tuple[str | None, str | None]:
     return (title if isinstance(title, str) else None), None
 
 
-def find_workspace_row(pi_port: int, workspace_id: str) -> dict[str, Any] | None:
-    """project-index の配信元の行のうち、ワークスペースの ID の行を返却する。"""
-    return _find_row(_settings(pi_port), workspace_id)
-
-
-def workspace_folder(row: dict[str, Any]) -> Path:
-    """配信元の行の config（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `dev-docs.yaml` も同じ）からワークスペースのフォルダを返却する。"""
-    config = row.get("config")
-    first = config[0] if isinstance(config, list) else config
-    return Path(str(first)).parent.parent
-
-
-def is_closed(row: dict[str, Any]) -> bool:
-    """配信元の行がクローズ済み（outside_read が偽）かを返却する。"""
-    return row.get(_OUTSIDE_READ_KEY) is False
-
-
 def _parse_request(
     request: Any,
 ) -> tuple[Path, dict[str, str] | None, dict[str, Any] | None, list[str], list[str]]:
@@ -814,26 +735,11 @@ def _default_settings(
     return settings
 
 
-def workspace_id_of(folder: Path) -> str:
-    """記録の設定の id を返却する。記録か id が無ければフォルダから振る。"""
-    return _recorded_id(folder) or workspace_id_for(folder)
-
-
-def _recorded_id(folder: Path) -> str | None:
-    """記録の設定の id を返却する。記録か id が無ければ `None`。"""
-    path = records_root(folder) / SETTINGS_FILE
-    if not path.is_file():
-        return None
-    loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
-    value = loaded.get("id") if isinstance(loaded, dict) else None
-    return str(value) if value else None
-
-
 def _register_source(
     ctx: Any, workspace_id: str, folder: Path, *, created: bool, recorded: bool
 ) -> tuple[str, bool]:
     """配信元の行を追加するか戻し、作成の結果（created・opened・reopened・already_open）と、行を書き換えて配信元を再読み込みさせたかを返却する。"""
-    existing = find_workspace_row(ctx.pi_port, workspace_id)
+    existing = find_source_row(_settings(ctx.pi_port), workspace_id)
     # 行が無い: 追加する（同じ内容の行が同時に追加されていれば、追加済みとして続ける）
     if existing is None:
         added = project_index.add_source(ctx.pi_port, _source_row(workspace_id, folder))
@@ -846,7 +752,7 @@ def _register_source(
     row_folder = workspace_folder(existing).resolve()
     # 行が別のフォルダを指す: 移したなら行を今回のフォルダへ変え、コピーしたなら止める
     if row_folder != folder:
-        if _recorded_id(row_folder) == workspace_id:
+        if recorded_id(row_folder) == workspace_id:
             raise ApiError(
                 409, "duplicate", f"同じ ID のワークスペースの記録が別のフォルダにあります: {row_folder}"
             )
@@ -917,11 +823,3 @@ def _settings(pi_port: int) -> dict[str, Any]:
         return project_index.get_settings(pi_port)
     except ProjectIndexError as error:
         raise ApiError(502, "source", error.detail) from error
-
-
-def _find_row(settings: dict[str, Any], source_id: str) -> dict[str, Any] | None:
-    """端末の設定の行のうち、ID の行を返却する。"""
-    for row in settings.get("sources") or []:
-        if isinstance(row, dict) and row.get("id") == source_id:
-            return row
-    return None

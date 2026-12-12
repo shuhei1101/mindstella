@@ -148,13 +148,13 @@ data_models:
     summary: 『エントリーポイント』が『セッションの管理』の関数で作って配信の台帳へ渡す、ワークスペースの ID を受ける 3 つの関数。`@dataclass(frozen=True, slots=True, kw_only=True)`。配信は『セッションの管理』を import せず、この 3 つだけを呼ぶ
     properties:
       - name: status
-        type: Callable[[str], dict[str, Any]]
+        type: Callable[[str], dict[str, object]]
         description: インターフェース定義『画面の MindStella のセッションの状態』の応答（`sessions.screen_session_status`）
       - name: restart
-        type: Callable[[str, str | None, bool | None], tuple[int, dict[str, Any]]]
+        type: Callable[[str, str | None, bool | None], tuple[int, dict[str, object]]]
         description: 契機 `api`・`force` 偽で、ワークスペースの ID・`account`・`resume` を受けて再起動を依頼し、ステータスコードと `{status, warnings}` を返す関数（`sessions.restart_session`。`ApiError` を送出する）
       - name: reopen
-        type: Callable[[str], dict[str, Any]]
+        type: Callable[[str], dict[str, object]]
         description: ワークスペースの ID を受けて開き直し、`{id, reopened, closed}` を返却する関数（`workspaces.reopen_workspace`。`ApiError` を送出する）
   - name: HookTarget
     title: フックの対象
@@ -183,7 +183,7 @@ classes:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを開く
     role: 長期保持のランタイム状態
-    summary: このプロセスが配っているワークスペースを絶対パスごとに 1 つ（配信の文脈）持ち、ワークスペースの ID でも引けるようにする。待ち受けは持たず、要求は常駐サーバーの経路（`PreviewEndpoint`）が受ける。作るときにツールと共有する書き換えの鍵を位置引数で、常駐サーバーのポートと外から見る設定をキーワード引数で受け取る（`PreviewRegistry(write_lock, port=port, external=ExternalAccess())`）。ワークスペースごとの Claude Code への入力の宛先も持つ。文字起こしのインターフェースもキーワード引数 `transcriber` で受け取る（既定は `None`）。入力の宛先の台帳は、入口が状態のフォルダとワークスペースの ID の引き方（`workspaces.workspace_id_of`）を渡して作った `InputTargets` を `input_targets` で受ける（無ければ空の台帳）。配っているワークスペースの保持した記録の応答を捨てる `discard_records(root)` を持ち、ツールが書き込んだ後に呼ばれる。変更の検知は `on_changed` に配信の文脈の `RecordsCache.discard` を、`project_index_port` に、入口が `PROJECT_INDEX_PORT`（無ければ『project_index.py』の `DEFAULT_PORT`）から求めてキーワード引数 `project_index_port` で渡したポートを指定して作る。外部の資料の取得の結果の保持（『外部の資料』の `ExternalResultCache`）を 1 つ持ち、立てる配信の文脈へ渡す
+    summary: このプロセスが配っているワークスペースを絶対パスごとに 1 つ（配信の文脈）持ち、ワークスペースの ID でも引けるようにする。待ち受けは持たず、要求は常駐サーバーの経路（`PreviewEndpoint`）が受ける。作るときにツールと共有する書き換えの鍵を位置引数で、常駐サーバーのポートと外から見る設定をキーワード引数で受け取る（`PreviewRegistry(write_lock, port=port, external=ExternalAccess())`）。ワークスペースごとの Claude Code への入力の宛先も持つ。文字起こしのインターフェースもキーワード引数 `transcriber` で受け取る（既定は `None`）。入力の宛先の台帳は、入口が状態のフォルダとワークスペースの ID の引き方（`workspace_id.workspace_id_of`）を渡して作った `InputTargets` を `input_targets` で受ける（無ければ空の台帳）。配っているワークスペースの保持した記録の応答を捨てる `discard_records(root)` を持ち、ツールが書き込んだ後に呼ばれる。変更の検知は `on_changed` に配信の文脈の `RecordsCache.discard` を、`project_index_port` に、入口が `PROJECT_INDEX_PORT`（無ければ『project_index.py』の `DEFAULT_PORT`）から求めてキーワード引数 `project_index_port` で渡したポートを指定して作る。外部の資料の取得の結果の保持（『外部の資料』の `ExternalResultCache`）を 1 つ持ち、立てる配信の文脈へ渡す
     kind: クラス
     properties:
       - name: _servers
@@ -273,7 +273,7 @@ classes:
           description: 画面の URL（`url_of` と同じ）と、この呼び出しで配り始めたか
         process: |-
           1. `_guard` を取り、`_servers` にあればその URL と `False` を返す（検査しない・フックを呼ばない）
-          2. ワークスペースの ID を引く（『変更の検知』の `workspace_id_of`）
+          2. ワークスペースの ID を引く（『ワークスペースの ID』の `workspace_id_of`）
              - `_by_id` に別のフォルダがあり、そのフォルダに同じ ID の記録（`.mindstella/config.yaml`）が残っている場合、ID と配っているフォルダを持った `WorkspaceIdConflictError` を送出する（配らない・フックを呼ばない）
              - `_by_id` に別のフォルダがあり、そのフォルダに同じ ID の記録が無い（フォルダを移した）場合、前のフォルダの配信の文脈と変更の検知を台帳から除外して手元に取り、続ける。手元の変更の検知の `ChangeDetector.stop` と終了時のフック（`_external.stop_hook` があれば、`_port`・前のフォルダの名前・画面のパス）は、`_guard` を放してから呼ぶ
           3. `config.yaml` を検査する（設定の検査。`check_settings`）
@@ -366,7 +366,7 @@ classes:
         kind: メソッド
         summary: 配っているワークスペースと画面の URL を、ワークスペースの絶対パスの昇順で返す（`server_status`・`server_stop` の `previews`）
         returns:
-          type: list[dict[str, Any]]
+          type: list[dict[str, object]]
           description: '`[{workspace: 絶対パスの文字列, url}]`'
         process: 1. `_guard` を取り、`_servers` をワークスペースの昇順に並べて、それぞれの URL と返す
         unit_tests:
@@ -527,7 +527,7 @@ classes:
     kind: クラス
     properties:
       - name: _settings
-        type: dict[str, Any]
+        type: Settings
         access: 内部 (_)
         description: 最後に検査に通った設定
       - name: _revision
@@ -544,7 +544,7 @@ classes:
         summary: 最後に検査に通った設定を返す
         kind: メソッド
         returns:
-          type: dict[str, Any]
+          type: Settings
           description: 設定
         process: 1. `_guard` を取り、`_settings` を返す
       - name: accept
@@ -553,7 +553,7 @@ classes:
         kind: メソッド
         args:
           - name: settings
-            type: dict[str, Any]
+            type: Settings
             required: true
             passing: positional
             description: 検査に通った設定
@@ -567,7 +567,7 @@ classes:
         kind: メソッド
         args:
           - name: settings
-            type: dict[str, Any]
+            type: Settings
             required: true
             passing: positional
             description: 検査に通った設定
@@ -860,7 +860,7 @@ classes:
         summary: 保持した応答があれば返し、無ければ `build` で記録を読んで本文・圧縮した本文・`ETag` を作り、保持して返す。`build` が保持しないと返した応答は保持しない
         args:
           - name: build
-            type: Callable[[], tuple[dict[str, Any], bool]]
+            type: Callable[[], tuple[dict[str, object], bool]]
             required: true
             description: 記録を読んで辞書と、保持してよいかを返す関数
         returns:
@@ -1242,7 +1242,7 @@ functions:
         passing: positional
         description: 配信の文脈（ワークスペースと最後に検査に通った設定）
       - name: read
-        type: Callable[..., dict[str, Any]]
+        type: Callable[..., dict[str, object]]
         required: false
         default: read_records
         passing: injected
@@ -1513,7 +1513,7 @@ functions:
         passing: keyword
         description: 要求の本文（`MAX_REQUEST_BYTES` 以下）
       - name: handle
-        type: Callable[[Path, dict[str, Any]], dict[str, Any] | tuple[dict[str, Any], int] | None]
+        type: Callable[[Path, dict[str, object]], dict[str, object] | tuple[dict[str, object], int] | None]
         required: true
         passing: keyword
         description: 鍵を取った中で呼ぶ処理。応答の本文（無ければ `None`）を返す。結果で成功のステータスコードが変わる処理（保存待ちの編集の追加）は `(本文, ステータスコード)` を返す
@@ -1523,7 +1523,7 @@ functions:
         passing: keyword
         description: 成功のステータスコード（201・200・204）
       - name: after
-        type: Callable[[dict[str, Any]], dict[str, Any]] | None
+        type: Callable[[dict[str, object]], dict[str, object]] | None
         required: false
         default: None
         passing: keyword
@@ -1826,12 +1826,12 @@ functions:
         passing: positional
         description: パスの `id`
       - name: data
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: 要求の本文のオブジェクト（`status`・`reason`）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{id, status, changed}`'
     process: |-
       1. ワークスペースを確かめ（`require_workspace`）、`data` の `status`（無ければ `None`）と `reason` を `author="user"` で渡す（`set_thread_status`。`status` が無い・決まった値でない・`reason` が長いは `ArgumentError` で 400 になる）

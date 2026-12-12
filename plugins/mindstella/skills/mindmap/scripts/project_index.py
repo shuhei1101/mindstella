@@ -21,6 +21,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.types import CallToolResult
 
 from glossary_tables import TERMS_KIND, TermRecord
+from store import as_item, is_dict, is_list
 
 logger = logging.getLogger("mindstella.project_index")
 
@@ -40,6 +41,9 @@ REQUEST_TIMEOUT_SEC = 60.0
 
 # 端末の設定の配信元の行の API
 _SOURCES_PATH = "/settings/sources"
+
+# 配信元の行の、外から参照できるかのキー（`GET /settings/sources` の応答）
+_OUTSIDE_READ_KEY = "outsideRead"
 
 # バージョンが古いときのステータス
 CONFLICT = HTTPStatus.CONFLICT
@@ -89,7 +93,7 @@ class DocMissingError(ProjectIndexError):
     def __init__(self, *, missing: Literal["source", "ref", "doc"], value: str) -> None:
         """無いもの（404 の本文の `missing`）と、無かった値を持つ。"""
         super().__init__(HTTPStatus.NOT_FOUND, f"{missing} がありません: {value}")
-        self.missing = missing
+        self.missing: Literal["source", "ref", "doc"] = missing
         self.value = value
 
 
@@ -100,6 +104,31 @@ def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str
     if status != HTTPStatus.OK:
         raise _failed("GET", _SOURCES_PATH, status, body)
     return body
+
+
+def find_source_row(settings: dict[str, Any], source_id: str) -> dict[str, Any] | None:
+    """端末の設定（`get_settings` の戻り値）の行のうち、ID の行を返却する。"""
+    for row in settings.get("sources") or []:
+        if isinstance(row, dict) and row.get("id") == source_id:
+            return row
+    return None
+
+
+def find_workspace_row(pi_port: int, workspace_id: str) -> dict[str, Any] | None:
+    """project-index の配信元の行のうち、ワークスペースの ID の行を返却する（つながらなければ ProjectIndexError をそのまま送出する）。"""
+    return find_source_row(get_settings(pi_port), workspace_id)
+
+
+def workspace_folder(row: dict[str, Any]) -> Path:
+    """配信元の行の config（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `dev-docs.yaml` も同じ）からワークスペースのフォルダを返却する。"""
+    config = row.get("config")
+    first = config[0] if isinstance(config, list) else config
+    return Path(str(first)).parent.parent
+
+
+def is_closed(row: dict[str, Any]) -> bool:
+    """配信元の行がクローズ済み（outside_read が偽）かを返却する。"""
+    return row.get(_OUTSIDE_READ_KEY) is False
 
 
 def add_source(
@@ -418,11 +447,20 @@ def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
         if result.is_error:
             raise ProjectIndexError(_TOOL_ERROR, text)
         page = json.loads(text)
-        for doc in page.get("items") or []:
-            values = doc.get("values") if isinstance(doc.get("values"), dict) else doc
-            item = yaml.safe_load(values.get("body") or doc.get("body") or "")
-            if isinstance(item, dict):
-                records.append(TermRecord(item=item, version=str(values.get("version") or doc.get("version"))))
+        docs = page.get("items")
+        for doc in docs if is_list(docs) else []:
+            if not is_dict(doc):
+                continue
+            raw_values = doc.get("values")
+            values = raw_values if is_dict(raw_values) else doc
+            item: object = yaml.safe_load(str(values.get("body") or doc.get("body") or ""))
+            if is_dict(item):
+                records.append(
+                    TermRecord(
+                        item=as_item(item, "term"),
+                        version=str(values.get("version") or doc.get("version")),
+                    )
+                )
         cursor = page.get("next_cursor")
         # 続きが無い: 全ての用語を集め終えた
         if not cursor:

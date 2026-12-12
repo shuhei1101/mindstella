@@ -1,0 +1,104 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存のリポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 既存の設計書がそろっており、棚卸しは要らない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue でない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: basedpyright・ruff の ANN・TypedDict は確立した手段で、未検証の機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 利用者の業務フローを変えない開発の検査の追加
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の操作と振る舞いを変えない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: データ設計
+    status: skipped
+    reason: 記録のスキーマと保存の構造を変えない（型はモジュール構成の data_models に記載する）
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: MCP のツール・API・コマンドの入出力を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーの構成を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを持たない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の呼び出しを持たない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 画面の部品を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面を変えない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'
+  - process: モジュール構成設計
+    status: done
+    note: 記録の TypedDict を data_models に記載し、commands.py・workspaces.py・serve.py・store.py・server.py ほかの引数・戻り値の dict[str, Any] を置き換える
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:36.698847+00:00'
+  - process: ドキュメント修正
+    status: done
+    note: 外部ライブラリ『basedpyright』の新設・『ruff』と目次の修正・テスト実行方法 TL-7
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:10.594359+00:00'
+  - process: 単体テスト作成
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T22:04:33.840425+00:00'
+  - process: 実装
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T22:12:22.094201+00:00'
+  - process: 結合テスト作成
+    status: skipped
+    reason: 型の注釈と開発の検査だけを変え、結合テストで確認する振る舞いを変えない
+    updated_by: planner
+    updated_at: '2026-12-11T21:22:15.513865+00:00'

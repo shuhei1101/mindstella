@@ -1,0 +1,69 @@
+title: サーバー / ワークスペースの ID / workspace_id.py
+lead: ワークスペースのフォルダから ID を作り、記録の設定から ID を参照する。
+directory: |-
+  ```
+  plugins/mindstella/skills/mindmap/scripts/
+    workspace_id.py  ワークスペースの ID の作成と記録の設定の ID の参照
+  ```
+functions:
+  - name: workspace_id_for
+    title: ワークスペースの ID を作る
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_id.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: '`mindstella-{フォルダ名}-{ハッシュ}` を返す（フォルダ名の `.`・`:` は `-`。ハッシュはシンボリックリンクを解いた絶対パスの SHA-256 の先頭 6 桁）'
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: フォルダ
+    returns:
+      type: str
+      description: ワークスペースの ID
+    unit_tests:
+      - name: test_workspace_id_for
+        case: 正常
+        summary: 同じフォルダは同じ ID、別の場所の同じ名前は別の ID
+        condition: '`/a/家計簿.app` / 同じパスへのシンボリックリンク / `/b/家計簿.app`'
+        mock: なし
+        expected: '`mindstella-家計簿-app-{6 桁}` / 同じ値 / 違う値'
+  - name: workspace_id_of
+    title: 記録のワークスペースの ID
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_id.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: 記録の設定の `id` を返す。記録か `id` が無ければ `workspace_id_for` で振る（README の接続のコマンドと、入力の宛先の台帳が使う）
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: フォルダ
+    returns:
+      type: str
+      description: ワークスペースの ID
+  - name: recorded_id
+    title: 記録の設定の ID
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_id.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: 記録の設定の `id` を返却する。記録か `id` が無ければ `None`（`workspace_id_of` と、配信元の行が別のフォルダを指すときにそのフォルダの記録の ID を比べるワークスペースの管理が使用する）
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: フォルダ
+    returns:
+      type: str | None
+      description: 記録の設定の ID
+notes:
+  依存の向き: 種類の定義（`kinds.py`）だけに依存する。読み込みと書き込みと検証（`store.py`）・ワークスペースの README（`readme.py`）・前回参照した時点（`read_point.py`）・変更の検知（`change_detection.py`）・ワークスペースの管理（`workspaces.py`）は、モジュールの先頭で import する（モジュール構成『[エントリーポイント](id:MOD-489-156)』の補足の「依存の向き」）
+visibility: internal
+id: MOD-859-2
+test_files:
+  - tests/unit/scripts/test_workspace_id.py

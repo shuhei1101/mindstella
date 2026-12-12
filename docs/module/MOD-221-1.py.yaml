@@ -130,7 +130,7 @@ data_models:
     description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
     properties:
       - name: item
-        type: dict[str, Any]
+        type: TermItem
         description: '`terms.yaml` の項目 1 件'
       - name: version
         type: str
@@ -222,7 +222,7 @@ functions:
     summary: 取り下げていない資料の Markdown の本文から用語集の表を集め、先の表と同じ名前の行を除く（『変更の検知』と『点検』が使用する）
     args:
       - name: docs
-        type: list[dict[str, Any]]
+        type: Sequence[DocItem]
         required: true
         passing: positional
         description: '`docs.yaml` の `items`'
@@ -269,7 +269,7 @@ functions:
         passing: injected
         description: 追加する用語の数を受けて `G-` の ID をその数だけ返却する関数（追加が無ければ呼ばない）
     returns:
-      type: list[dict[str, Any]]
+      type: list[dict[str, object]]
       description: '`write_docs` の `operations`（更新・取り下げは `{op: update, id, expected_version, set, unset}`、追加は `{op: create, kind: terms, id, data}`。変わる用語が無ければ空）'
     process: |-
       1. `sources.tables` の資料ごとに、全ての表の行と、`source_doc` がその資料の用語を名前（`title`）で照合する。名前は前後の空白を除いてそのまま比べる

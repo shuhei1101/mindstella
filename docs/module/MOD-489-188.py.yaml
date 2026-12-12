@@ -113,7 +113,7 @@ constants:
     title: 編集した人
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
     usecase: 共通
-    summary: MCP のツールが項目の `updated_by` と変更履歴の `by` に書く値（ツールを呼ぶのは AI）。モジュール構成『エントリーポイント』の `stage_add`・`stage_update`・`run_adopt` が引く
+    summary: MCP のツールが項目の `updated_by` と変更履歴の `by` に書く値（ツールを呼ぶのは AI）。モジュール構成『項目の書き換えの組み立て』の `stage_add`・`stage_update` と『エントリーポイント』の `run_adopt` が引く
     value: '"ai"'
   - name: BODY_REF_PREFIX
     title: 本文の参照の頭

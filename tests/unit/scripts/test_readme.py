@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import readme
-import workspaces
+import workspace_id
 from errors import WriteFailedError
 
 # 自動で書き込んだマーカーの README を書き直すときの、旧中身の行
@@ -72,7 +72,7 @@ def test_render_readme(tmp_path: Path) -> None:
     absolute = str(root.resolve())
     assert [shlex.split(command) for _label, _description, command in commands] == [
         ["/p/mindstella/0.7.0/bin/mindstella", absolute],
-        ["tmux", "attach-session", "-t", f"={workspaces.workspace_id_for(root)}"],
+        ["tmux", "attach-session", "-t", f"={workspace_id.workspace_id_for(root)}"],
     ]
     assert "/mindstella:" not in text
     assert all(

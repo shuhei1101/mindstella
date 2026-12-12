@@ -1,0 +1,152 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: none
+    detail: 直下に新設する設定のファイルは開発の検査の設定だけを持ち、プラグインの入れ方と起動で使用するファイルは変えない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-848-1.yaml
+    new: true
+    change: 外部ライブラリ『basedpyright』を新設し、採用するバージョン・設定（strict・reportExplicitAny）・ベースラインの記録と更新の手順・検証を記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:09.702943+00:00'
+  - page: docs/library/LIB-489-19.yaml
+    new: false
+    change: 設定の配置先と規則（ANN の追加・per-file-ignores の既存の違反）を、決めた設定の原本に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:09.702943+00:00'
+  - page: docs/library/index.yaml
+    new: false
+    change: basedpyright の行を追加し、ruff の行の設定の配置先を pyproject.toml にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:09.702943+00:00'
+  - page: docs/test-procedure/TP-489-1.yaml
+    new: false
+    change: lint（TL-7）の説明・前提・全件実行に basedpyright の型検査とベースラインの扱いを追加し、単体テスト（バック）（TL-1）に記録の型とスキーマの構造のテストを追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:56:09.702943+00:00'
+  - page: docs/module/MOD-848-1.py.yaml
+    new: true
+    change: モジュール構成『記録の型』を新設し、記録の項目・設定・スレッド・保存待ちの編集の TypedDict を data_models に記載する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-489-189.py.yaml
+    new: false
+    change: 記録の項目・設定・スレッド・保存待ちの編集の型を記録の型、YAML として取得したままの値を object にし、辞書から記録の型への絞り込みの関数 as_item・as_option・as_settings を追加する
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-489-176.py.yaml
+    new: false
+    change: 項目の引数・戻り値を Item・DecisionItem・DecisionOption、検証の前の入力とツールの結果を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-489-169.py.yaml
+    new: false
+    change: 設定を Settings、画面へ返却する JSON を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-489-177.py.yaml
+    new: false
+    change: ツールの結果と session の型を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-531-3.py.yaml
+    new: false
+    change: update_workspace の要求の型を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:33:54.156055+00:00'
+  - page: docs/module/MOD-489-157.py.yaml
+    change: 項目・設定・変更履歴の行を受ける引数・戻り値を Item・Settings・ItemHistory、それ以外を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-649-3.py.yaml
+    change: プリセットの式を PresetFilter・Mapping[str, object]、ツールの入力と結果を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-565-2.py.yaml
+    change: 再開の状況の型を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-489-175.py.yaml
+    change: is_settled の項目を Item にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-489-166.py.yaml
+    change: 設定を Settings、ツールの入力と結果を dict[str, object] にし、merge_settings が as_settings で設定にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-489-152.py.yaml
+    change: 前の設定を Settings、記録の JSON を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-813-1.py.yaml
+    change: 外部の資料の項目を DocItem、結果を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-540-1.py.yaml
+    change: 採番が受ける項目の並びを Sequence[Item] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-221-1.py.yaml
+    change: 用語と資料の項目を TermItem・DocItem にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-489-165.py.yaml
+    change: 箇所の辞書を LocationRecord、項目を Item にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-540-2.py.yaml
+    change: 検知した差分の項目を Item、セッションの辞書を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-489-149.py.yaml
+    change: スレッドの箇所を LocationRecord、ツールの結果を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-489-147.py.yaml
+    change: コメントの箇所を LocationRecord、外部の本文の取得を Callable[[Item], str | None]、ツールの入力と結果を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-489-155.py.yaml
+    change: 保存待ちの編集の値を object、ツールの入力と結果を dict[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+  - page: docs/module/MOD-489-151.py.yaml
+    change: タグの入力の型を object にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-11T21:47:36.284793+00:00'
+scope_out:
+  - item: 画面（frontend/src）の any の解消
+    reason: typescript-eslint の recommendedTypeChecked で明示の any を止めており、残りは 1 か所で、Issue の対象は Python に限る
+    plan: none
+  - item: import-linter による依存の向きの検査
+    reason: 規約『スタイル』のツール構成にあるが、要望に含まれない
+    plan: '#857'
+  - item: 既存の明示の `Any` の解消
+    reason: 記録の型を受けないモジュール（常駐サーバーの文脈 `ctx`・移し替え・お気に入り・起動・通知など）とテストの `Any` は、`object` への絞り込みと文脈の型の新設で修正でき、要望 3 の置き換えの範囲を超える。ベースラインに残し、外部のライブラリの型のために今後も修正しない `Any` だけに理由のコメントを付けた
+    plan: '#858'

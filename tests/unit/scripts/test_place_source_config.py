@@ -13,7 +13,7 @@ import store
 from fixture_types import MakeWorkspace
 from migration_helpers import load_migration_script
 from workspace_fixtures import RECORD_DIR
-from workspaces import workspace_id_for
+from workspace_id import workspace_id_for
 
 # プラグインの種類ごとの 7 つのスキーマと共通のスキーマ
 SCHEMA_NAMES = [

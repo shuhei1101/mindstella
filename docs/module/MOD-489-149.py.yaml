@@ -94,7 +94,7 @@ data_models:
         default: None
         description: 向けた項目の ID。項目に紐づかないスレッドは `None`（キーを書かない）
       - name: loc
-        type: dict[str, Any] | None
+        type: LocationRecord | None
         default: None
         description: 最初の書き込みに添えた箇所（ER 図『ワークスペース』の `loc`）。持たなければ `None`（キーを書かない）
       - name: posts
@@ -128,7 +128,7 @@ data_models:
         type: str | None
         description: 新規スレッドの向けた項目の ID
       - name: loc
-        type: dict[str, Any] | None
+        type: LocationRecord | None
         description: 新規スレッドの最初の書き込みに添えた箇所
       - name: body
         type: str
@@ -348,7 +348,7 @@ functions:
         passing: keyword
         description: 取り込み待ちのものだけ
     returns:
-      type: list[dict[str, Any]]
+      type: list[dict[str, object]]
       description: '`{id, status, tags, summary, head, target, target_title, last_author, last_at, posts, unread, awaiting, published}` の行'
     process: |-
       1. スレッドの取得（`load_threads`）
@@ -414,7 +414,7 @@ functions:
         passing: keyword
         description: 未読の書き込みだけを返すか
     returns:
-      type: tuple[dict[str, Any], list[str]]
+      type: tuple[dict[str, object], list[str]]
       description: '`{id, status, tags, summary, target, target_title, loc, published, posts, events}` と、返した書き込みのうち未読の ID'
     process: |-
       1. スレッドを読み、ID で引く（無ければ `ThreadNotFoundError`）
@@ -1000,7 +1000,7 @@ functions:
         passing: positional
         description: ワークスペース（項目のタイトルを引く）
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: '`{threads: [{id, status, tags, summary, target, target_title, loc, posts: [{id, author, body, created, seen}], events: [{kind, author, reason, created}]}]}`'
     process: |-
       1. スレッドを読み、公開した範囲にして（`public_view`。`None` のスレッドは除く）、公開した最後の書き込みの日時の新しい順（同じ日時は ID の連番の大きい順）に並べる
@@ -1102,7 +1102,7 @@ functions:
         passing: positional
         description: 引数の名前（`body`・`summary`）
       - name: value
-        type: Any
+        type: object
         required: true
         passing: positional
         description: 渡された値
@@ -1127,7 +1127,7 @@ functions:
     summary: タグが文字列の並びで、重なりと空の文字列を持たないかを確かめる（単体テストは呼ぶ側の `_when_rejected` が持つ）
     args:
       - name: tags
-        type: Any
+        type: object
         required: true
         passing: positional
         description: 渡された値

@@ -9,19 +9,19 @@ data_models:
     usecase: 共通
     role: DTO
     summary: 読み込んだ設定・種類ごとの項目・読めなかったファイル
-    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。項目は YAML のままの `dict` で持ち、型はスキーマが守る。'
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。項目は YAML のままの `dict` を、モジュール構成『[記録の型](id:MOD-848-1)』の `Item` として持ち、値はスキーマが守る。'
     properties:
       - name: root
         type: Path
         description: ワークスペースのフォルダ（絶対パス）
       - name: raw
-        type: dict[str, Any]
+        type: dict[str, object]
         description: 'ファイル名 → 読んだ値そのまま（設定と 7 種類。無い種類のファイルは `{"items": []}`、YAML として読めないファイルは含めない）。検証はこの値をスキーマと突き合わせる'
       - name: settings
-        type: dict[str, Any]
+        type: Settings
         description: '`config.yaml` の値。辞書でない・読めないときは空'
       - name: items
-        type: dict[Kind, list[dict[str, Any]]]
+        type: dict[Kind, list[Item]]
         description: 種類ごとの `items`（ファイルの並びのまま）。一番上が辞書で `items` が配列のときだけ取り出し、それ以外は空（配列の要素のうち辞書でないものも除く）
       - name: load_problems
         type: list[Problem]
@@ -68,7 +68,7 @@ data_models:
         type: int
         description: '`items` の中の位置'
       - name: item
-        type: dict[str, Any]
+        type: Item
         description: 項目
   - name: BodyWrite
     title: 本文の書き込み
@@ -96,7 +96,7 @@ data_models:
         type: Kind
         description: 書き換える種類
       - name: items
-        type: list[dict[str, Any]]
+        type: list[Item]
         description: 書き換えた後の `items` の並び全体
       - name: body
         type: BodyWrite | None
@@ -119,7 +119,7 @@ data_models:
     description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。`edit_option`・まとめて保存・設定の更新が使う。'
     properties:
       - name: items
-        type: dict[Kind, list[dict[str, Any]]]
+        type: dict[Kind, list[Item]]
         description: 書き換える種類 → 書き換えた後の `items` の並び全体（書き換えない種類は持たない）
       - name: bodies
         type: list[BodyWrite]
@@ -138,15 +138,15 @@ data_models:
         default: '[]'
         description: 書き換えた後に削除する本文のパス（`body` の値。形式を替えた資料の前の形式の本文）
       - name: settings
-        type: dict[str, Any] | None
+        type: Settings | None
         default: None
         description: 一緒に書く `config.yaml` の新しい中身。変えないときは `None`（まとめて保存が使う）
       - name: threads
-        type: list[dict[str, Any]] | None
+        type: list[ThreadRecord] | None
         default: None
         description: 一緒に書く `threads.yaml` の `items`。変えないときは `None`（タグを付け替えたとき）
       - name: edits
-        type: dict[str, Any] | None
+        type: EditsFileRecord | None
         default: None
         description: 最後に書く `edits.yaml` の新しい中身。変えないときは `None`（まとめて保存が編集を空にする）
       - name: local_rule
@@ -299,8 +299,8 @@ functions:
       2. `records_root(root)` の下の設定と `KINDS` の順の種類ごとの YAML を読み、読んだ値をそのまま `raw` に、バイト列の要約を `digests` に入れる（読む。`_read_yaml`）
          - 種類のファイルが無い場合、`{"items": []}` を入れ、`digests` に `MISSING_DIGEST` を入れる
          - YAML として読めない場合（設定も含む）、`kind: schema`・`key: (全体)` の問題を `load_problems` に追加し、`raw` にも `digests` にも入れない
-      3. `settings` は設定の値が辞書のときだけその値、それ以外は空にする
-      4. `items` は、値が辞書で `items` が配列のときだけその要素のうち辞書のものを取り出し、それ以外は空にする（構造の誤りは検証が `raw` から拾う）
+      3. `settings` は設定の値が辞書のときだけその値（`as_settings`）、それ以外は空にする
+      4. `items` は、値が辞書で `items` が配列のときだけその要素のうち辞書のものを取り出して項目にし（`as_item`）、それ以外は空にする（構造の誤りは検証が `raw` から拾う）
       5. `Workspace` を返す（`root` は直下のフォルダのまま）
     exceptions:
       - name: WorkspaceNotFoundError
@@ -444,7 +444,7 @@ functions:
         passing: positional
         description: '`raw` のファイル名（設定か 7 種類のどれか）'
       - name: value
-        type: Any
+        type: object
         required: true
         passing: positional
         description: '`raw` のそのファイルの値'
@@ -491,7 +491,7 @@ functions:
         passing: positional
         description: YAML の文字列
     returns:
-      type: Any
+      type: object
       description: 読み込んだ値（空の文字列は `None`）
     process: 1. `yaml.load(text, Loader=YAML_LOADER)` を返す（`yaml.YAMLError` はそのまま伝える）
     unit_tests:
@@ -526,7 +526,7 @@ functions:
         passing: positional
         description: 読み込む種類
     returns:
-      type: list[dict[str, Any]]
+      type: list[Item]
       description: その種類の `items`（`load_workspace` の `items` と同じ取り出し方）。ファイルが無いか YAML として読み込めなければ空
     process: |-
       1. `records_root(root) / KINDS[kind].file` が無ければ空を返す
@@ -806,7 +806,7 @@ functions:
         passing: positional
         description: 作るワークスペースのフォルダ
       - name: settings
-        type: dict[str, Any]
+        type: Settings
         required: true
         passing: positional
         description: 設定の中身
@@ -942,7 +942,7 @@ functions:
     summary: 日本語をそのままにし、キーの並びを保って YAML の文字列にする
     args:
       - name: data
-        type: Any
+        type: object
         required: true
         passing: positional
         description: YAML にする値
@@ -971,7 +971,7 @@ functions:
         passing: positional
         description: 読むファイル
     returns:
-      type: tuple[Any, str]
+      type: tuple[object, str]
       description: 読んだ値（空のファイルは `None`）と、バイト列の要約（`_digest`）
     process: 1. バイト列で読み、要約を求め、UTF-8 で文字列にして読み込んだ値（`load_yaml_text`）と要約を返す（`yaml.YAMLError` はそのまま伝える）
   - name: _format_path
@@ -1344,7 +1344,7 @@ functions:
         passing: positional
         description: ワークスペースのフォルダ（絶対パス）
     returns:
-      type: tuple[dict[str, Any], list[Problem]]
+      type: tuple[Settings, list[Problem]]
       description: '読んだ設定（辞書でない・読めないときは空）と問題（`file: config.yaml`・`kind: schema`。合えば空）'
     process: |-
       1. ワークスペースを確かめる（`require_workspace`）
@@ -1412,7 +1412,7 @@ functions:
     summary: 検討事項の並びを、案と状態の決まり（ER 図『ワークスペース』の decisions.yaml）と突き合わせ、合わない決まりごとに問題にする
     args:
       - name: decisions
-        type: Any
+        type: object
         required: true
         passing: positional
         description: '`raw` の `decisions.yaml` の値（形式が崩れていてもよい）'
@@ -1500,12 +1500,12 @@ functions:
     summary: 読んだ時点の並びと変更後の並びを比べ、追加した項目と中身が違う項目の ID を返す
     args:
       - name: before
-        type: list[dict[str, Any]]
+        type: list[Item]
         required: true
         passing: positional
         description: 読んだ時点のその種類の並び（`workspace.items[kind]`）
       - name: after
-        type: list[dict[str, Any]]
+        type: list[Item]
         required: true
         passing: positional
         description: 変更後の並び
@@ -1570,7 +1570,7 @@ functions:
         passing: positional
         description: 設定の `summary`
     returns:
-      type: dict[str, Any]
+      type: dict[str, object]
       description: インターフェース定義『ワークスペースの作成』の制約「配信の設定」の中身
     process: |-
       1. `version: "3"`・`name`・`description`・`related.types`（`RELATED_TYPES`）・`paths_base`（`SOURCE_PATHS_BASE`）を置く
@@ -1688,5 +1688,230 @@ functions:
         expected: 空の並びを返し、`project-index.yaml` の中身が呼ぶ前と同じ
     callers:
       - MOD-489-179#functions[migrate]
+  - name: as_item
+    title: 辞書の項目への絞り込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 辞書を項目の型として扱う
+    description: 読み込んだ記録・入力を当てはめた辞書を `Item`（`kind` を指定すればその種類の項目の型）にする。種類は呼び出し元が ID か読み込んだファイルで確認し、キーと値は確認せず、書き込む前のスキーマの検証が確認する。
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 項目にする値（読み込んだ・入力を当てはめた検証の前の値）
+      - name: kind
+        type: Literal["decision", "doc", "term"] | None
+        required: false
+        default: None
+        passing: positional
+        description: 項目の種類。指定すると戻り値がその種類の項目の型（`DecisionItem`・`DocItem`・`TermItem`）になる（`typing.overload`）
+    returns:
+      type: Item
+      description: 同じ辞書（`kind` を指定すればその種類の項目の型）
+    process: |-
+      1. `value` が辞書でない場合、`TypeError` を送出する
+      2. `typing.cast(Item, value)` を返却する
+    unit_tests:
+      - name: test_as_item
+        case: 正常
+        summary: 同じ辞書を返却する
+        condition: '`{"id": "D-1", "title": "質問", "status": "未決定"}`'
+        mock: なし
+        expected: 指定した辞書と同じオブジェクト（`is`）
+      - name: test_as_item_when_not_dict
+        case: 異常
+        summary: 辞書でない値は送出する
+        condition: '`parametrize`: `"D-1"` / `["D-1"]`。`kind` は `decision`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `項目が辞書ではありません（種類: decision）: str` / `…: list`'
+        exception: '`value` が辞書でない'
+    exceptions:
+      - name: TypeError
+        condition: '`value` が辞書でない'
+        message: '項目が辞書ではありません（種類: {kind}）: {型の名前}'
+  - name: as_option
+    title: 辞書の案への絞り込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 辞書を検討事項の案の型として扱う
+    description: 入力を当てはめた辞書を `DecisionOption` にする。キーと値は確認せず、書き込む前のスキーマの検証が確認する。
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 案にする値（入力を当てはめた検証の前の値）
+    returns:
+      type: DecisionOption
+      description: 同じ辞書
+    process: |-
+      1. `value` が辞書でない場合、`TypeError` を送出する
+      2. `typing.cast(DecisionOption, value)` を返却する
+    unit_tests:
+      - name: test_as_option
+        case: 正常
+        summary: 同じ辞書を返却する
+        condition: '`{"key": "A", "content": "案"}`'
+        mock: なし
+        expected: 指定した辞書と同じオブジェクト（`is`）
+      - name: test_as_option_when_not_dict
+        case: 異常
+        summary: 辞書でない値は送出する
+        condition: '`"A"`'
+        mock: なし
+        expected: '`TypeError`。メッセージが `案が辞書ではありません: str`'
+        exception: '`value` が辞書でない'
+    exceptions:
+      - name: TypeError
+        condition: '`value` が辞書でない'
+        message: '案が辞書ではありません: {型の名前}'
+  - name: as_settings
+    title: 辞書の設定への絞り込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 辞書を設定の型として扱う
+    description: 読み込んだ `config.yaml`・入力を当てはめた辞書を `Settings` にする（辞書でなければ空の設定）。キーと値は確認せず、設定のスキーマの検証が確認する。
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 設定にする値（読み込んだ・入力を当てはめた検証の前の値）
+    returns:
+      type: Settings
+      description: 同じ辞書（辞書でなければ空の設定）
+    process: |-
+      1. `value` が辞書でない場合、空の辞書を返却する
+      2. `typing.cast(Settings, value)` を返却する
+    unit_tests:
+      - name: test_as_settings
+        case: 正常
+        summary: 同じ辞書を返却する
+        condition: '`{"summary": "題名"}`'
+        mock: なし
+        expected: 指定した辞書と同じオブジェクト（`is`）
+      - name: test_as_settings_when_not_dict
+        case: 正常
+        summary: 辞書でない値は空の設定を返却する
+        condition: '`parametrize`: `None` / `["summary"]`'
+        mock: なし
+        expected: '`{}`'
+  - name: unchecked_items
+    title: 検証の前の項目の並び
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 項目の並びを検証の前の値として参照する
+    description: 読み込んだ記録の崩れ（スキーマに合わないキー・値）を点検するときに、項目の型の並びを `Mapping[str, object]` の並びとして参照する。
+    args:
+      - name: items
+        type: Sequence[Mapping[str, object]]
+        required: true
+        passing: positional
+        description: 項目の並び
+    returns:
+      type: list[Mapping[str, object]]
+      description: 同じ項目を同じ順で持つ新規の並び
+    process: 1. `items` を新規の並びにして返却する
+    unit_tests:
+      - name: test_unchecked_items
+        case: 正常
+        summary: 同じ項目を同じ並びで返却する
+        condition: '`as_item` で作った `D-1`・`D-2` の 2 件'
+        mock: なし
+        expected: 2 件を同じ順で返却し、1 件目が指定した項目と同じオブジェクト（`is`）
+  - name: is_dict
+    title: 辞書の判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証の前の値がキーを全て文字列で持つ辞書かを判定する
+    description: YAML・JSON から読み込んだ検証の前の値を、値を `object` のまま `dict[str, object]` に絞り込む（`TypeGuard`）。
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 判定する値
+    returns:
+      type: TypeGuard[dict[str, object]]
+      description: 辞書でキーが全て文字列なら真
+    process: 1. `value` が辞書で、キーが全て文字列なら真を返却する
+    unit_tests:
+      - name: test_is_dict
+        case: 正常
+        summary: キーを全て文字列で持つ辞書だけを辞書とする
+        condition: '`parametrize`: `{"id": "D-1"}` / `{}` / `{1: "D-1"}` / `["D-1"]` / `None`'
+        mock: なし
+        expected: 順に 真 / 真 / 偽 / 偽 / 偽
+  - name: is_list
+    title: 配列の判定
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証の前の値が配列かを判定する
+    description: YAML・JSON から読み込んだ検証の前の値を、要素を `object` のまま `list[object]` に絞り込む（`TypeGuard`）。
+    args:
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 判定する値
+    returns:
+      type: TypeGuard[list[object]]
+      description: 配列なら真
+    process: 1. `value` が `list` なら真を返却する
+    unit_tests:
+      - name: test_is_list
+        case: 正常
+        summary: 配列だけを配列とする
+        condition: '`parametrize`: `["D-1"]` / `[]` / `("D-1",)` / `{"id": "D-1"}`'
+        mock: なし
+        expected: 順に 真 / 真 / 偽 / 偽
+  - name: schema_errors
+    title: スキーマの違反の取得
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/store.py
+    usecase: 共通
+    scope: public
+    summary: 検証の前の値をスキーマと突き合わせて違反を返却する
+    description: jsonschema の `iter_errors` は JSON の値の型を受けるため、検証の前の `object` の値を受けてここで引き渡す。`Any` を残すのはこの関数の中だけにする。
+    args:
+      - name: validator
+        type: Draft202012Validator
+        required: true
+        passing: positional
+        description: スキーマの検証器
+      - name: value
+        type: object
+        required: true
+        passing: positional
+        description: 検証する値
+    returns:
+      type: Iterator[ValidationError]
+      description: 違反
+    process: 1. `validator.iter_errors(value)` を返却する
+    unit_tests:
+      - name: test_schema_errors
+        case: 正常
+        summary: スキーマに合わない値の違反を返却する
+        condition: '`required: [id]` のスキーマと `{"title": "質問"}`'
+        mock: なし
+        expected: メッセージが `'id' is a required property` の違反 1 件
 visibility: internal
 lead: ワークスペースの記録の読み込みと、スキーマと参照の検証。
+notes:
+  記録の型: |-
+    項目・設定・スレッド・保存待ちの編集はモジュール構成『[記録の型](id:MOD-848-1)』の `Item`・`Settings`・`ThreadRecord`・`EditsFileRecord` で受け、YAML として取得したままの値は `object` で受ける。
+    辞書から記録の型への絞り込みは `as_item`・`as_option`・`as_settings` と、モジュール構成『[変更履歴](id:MOD-489-157)』の `as_changes`・`as_item_history` だけが `typing.cast` で行い（キーと値はスキーマの検証が確認する）、ほかのモジュール・関数は `cast` も `Any` の変数への代入もせずにこの 5 つを呼ぶ。
+    検証の前の値は `is_dict`・`is_list` で `dict[str, object]`・`list[object]` に絞り込む。

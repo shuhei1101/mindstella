@@ -1,0 +1,69 @@
+title: import-linter
+kind: CLI
+lead: Python のパッケージの import の向きを、設定に記載した契約（層・禁止）で検査する CLI。import の解析は依存先の grimp が担う。
+purl: pkg:pypi/import-linter
+supplier: David Seddon
+dependency_scope: 開発のみ
+adoption: 採用
+used_in:
+  - pyproject.toml
+  - requirements-dev.txt
+  - tools/lint_imports.py
+  - docs/test-procedure/TP-489-1.yaml
+upstream: seddonym/import-linter
+license: BSD-2-Clause（商用利用可。開発用だけで配る物に入らない）
+official_url: https://github.com/seddonym/import-linter
+docs_url: https://import-linter.readthedocs.io/
+version:
+  current: '2.17'
+  latest: '2.17'
+  checked_on: '2026-12-12'
+  source: requirements-dev.txt
+  pinning: '`requirements-dev.txt` に `import-linter==2.17` とバージョンを固定する。依存先の grimp は import-linter が指定する範囲で入る'
+install: |-
+  ```bash
+  pip install -r requirements-dev.txt
+  ```
+catalogs:
+  - name: コマンド
+    version: '2.17'
+    entries:
+      - name: lint-imports
+        kind: コマンド
+        purpose: 実行したフォルダの `pyproject.toml` の `[tool.importlinter]` の契約で、`root_packages` の import を検査する
+        description: 全ての契約を守れば終了コード 0、守らなければ 1 を返却し、違反の経路を `{モジュール} -> {モジュール} (l.{行})` で出す。`root_packages` のパッケージは `PYTHONPATH` から import できる必要がある
+        params:
+          - name: --verbose
+            type: フラグ
+            required: false
+            description: 解析したファイルの数・依存の数と所要時間を出す
+          - name: --no-cache
+            type: フラグ
+            required: false
+            description: '`.import_linter_cache` を使用せずに解析する'
+  - name: 設定
+    version: '2.17'
+    entries:
+      - name: root_packages
+        kind: 設定のキー
+        purpose: 検査するトップレベルのパッケージの並び
+        description: '`root_packages` に無いモジュールへの import は外部の import として捨て、そのモジュールを経由する経路の違反を検知しない'
+      - name: '[[tool.importlinter.contracts]] type = "layers"'
+        kind: 設定
+        purpose: '`layers` に並べた層のうち、下の層から上の層への import を違反にする'
+        description: 同じ層を `|` で区切ると互いに import できず、`:` で区切ると互いに import できる。`containers` を省くと、層の名前を `root_packages` のパッケージ名そのものとして扱う
+limitations:
+  - item: パッケージを持たないモジュール
+    content: '`root_packages` に単体の `.py` のモジュールを指定すると、grimp が `NotATopLevelModule` を送出して解析しない（`__init__.py` を持たない名前空間パッケージのフォルダは解析できる）。単体の `.py` のモジュールは、モジュールごとの `{モジュール名}/__init__.py` をそのファイルへのシンボリックリンクで作り、そのフォルダを `PYTHONPATH` に入れて解析させる'
+  - item: 間接の import
+    content: forbidden 契約は既定で間接の経路も違反にする（`allow_indirect_imports` で変える）
+selection:
+  candidates: import-linter・ruff の `flake8-tidy-imports`（`banned-api`）・pytestarch を比べた
+  decision: 層の契約を設定だけで記載でき、関数の中の import も検査し、規約『スタイル』の依存の向きの検査ツールと一致する
+  consequences: 層の並びは `pyproject.toml` に 1 か所だけ記載し、モジュールを追加したら `root_packages` と層に追加する
+verification:
+  state: 済
+  date: '2026-12-11'
+  detail: Python 3.14.3 の仮想環境に import-linter 2.17・grimp 3.21 を入れ、PoC（[#860](https://github.com/shuhei1101/mindstella/pull/860)）で一時フォルダのシンボリックリンクから `scripts` を解析した。解析したファイルが 56・依存が 261 で、契約を守るコードで終了コード 0、契約に反する import を 1 行追加すると終了コード 1 で元のファイルの行番号（`store -> server (l.6)`）を出し、`root_packages` に入れ忘れたモジュールを経由する経路は検知しないことを確認した。所要は 0.12 秒
+visibility: internal
+id: LIB-859-1

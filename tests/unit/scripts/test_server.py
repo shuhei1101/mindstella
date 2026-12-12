@@ -36,7 +36,7 @@ from errors import (
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from state import SessionState, update_session
 from voice_paste import VoicePasteTranscriber
-from workspaces import workspace_id_of
+from workspace_id import workspace_id_of
 
 # build_server が登録するツールの名前（インターフェース定義『MCP サーバーの起動』）
 EXPECTED_TOOL_NAMES = (

@@ -293,7 +293,7 @@ functions:
       description: 配り始めた数。project-index に問い合わせられなければ `None`
     process: |-
       1. 状態の ID の一覧を読む（`state.read_ids`）
-      2. project-index の端末の設定を 1 回問い合わせ、ID ごとに配信元の行を引いてフォルダを求める（`workspaces.workspace_folder`。行が無い ID は飛ばす）
+      2. project-index の端末の設定を 1 回問い合わせ、ID ごとに配信元の行を引いてフォルダを求める（`project_index.workspace_folder`。行が無い ID は飛ばす）
          - 問い合わせられない場合、`None` を返す
            - `[WARNING]` 登録済みのワークスペースを配り始められない（理由。`preview_url` で配れる案内）
       3. 求めたフォルダを ID の一覧の順に配信の台帳で配り始める（`PreviewRegistry.start`）

@@ -309,3 +309,24 @@ classes:
     inherits: MindmapError
 visibility: internal
 lead: MCP のツールが返すエラーの種類（ワークスペースが無い・スキーマに合わない・ID が無いなど）。
+data_models:
+  - name: BlockedEdit
+    title: 書き込めない編集
+    container: plugins/mindstella/skills/mindmap/scripts/errors.py
+    usecase: 画面で項目を編集して保存する
+    role: DTO
+    summary: 保存の 409 の `blocked[]` の 1 件。`@dataclass(frozen=True, slots=True, kw_only=True)`
+    properties:
+      - name: id
+        type: str
+        description: 編集の ID
+      - name: reason
+        type: Literal['changed', 'missing', 'referenced', 'invalid']
+        description: 書き込めない理由
+      - name: detail
+        type: str
+        description: 利用者に出す日本語の理由
+      - name: refs
+        type: list[str]
+        default: '[]'
+        description: '`referenced` のとき、削除する項目を指している項目の ID'

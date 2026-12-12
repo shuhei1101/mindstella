@@ -139,7 +139,7 @@ def send_webhook(
     content: str,
     *,
     timeout: float = SEND_TIMEOUT_SEC,
-    opener: Callable[..., Any] = urllib.request.urlopen,
+    opener: Callable[..., Any] = urllib.request.urlopen,  # pyright: ignore[reportExplicitAny] urllib.request.urlopen を差し替える引数で、urlopen の戻り値の型が標準ライブラリの型定義で固定されていない
 ) -> bool:
     """`POST {url}?wait=true` に `{"content": 本文}` を送信し、結果を URL を含めずに記録する。例外を送出しない。"""
     separator = "&" if "?" in url else "?"

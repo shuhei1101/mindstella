@@ -1,0 +1,41 @@
+$ ruff check plugins tests tools
+All checks passed!
+rc=0
+$ basedpyright --pythonpath /tmp/ms859-venv/bin/python
+0 errors, 0 warnings, 0 notes
+rc=0
+$ python tools/lint_imports.py
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 58 files, 271 dependencies.
+------------------------------------
+
+scripts の層 KEPT
+
+Contracts: 1 kept, 0 broken.
+rc=0
+$ npm run typecheck
+
+> typecheck
+> tsc -p frontend
+
+rc=0
+$ npm run lint
+
+> lint
+> eslint frontend/src
+
+rc=0

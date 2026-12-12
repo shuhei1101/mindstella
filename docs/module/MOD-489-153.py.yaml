@@ -102,7 +102,7 @@ functions:
       1. `root` を `resolve()` し、フォルダ名を見出しに、絶対パスを `shlex.quote` で引用してコマンドに使う。冒頭の説明の行の直後に `FLOW_NOTE` を書く
       2. プレビューのセクションに `preview_url` を書く
          - `None` の場合、`PREVIEW_HINT` を書く
-      3. コマンドのセクションに、起動（`{plugin_dir / LAUNCH_SCRIPT} {絶対パス}`。どちらも `shlex.quote`）・起動の任意の引数（`--flow`・`--mcp-config`・`--plugin-dir`）の一覧・接続（`tmux attach-session -t ={ワークスペースの ID}`。`workspaces.workspace_id_for` を `shlex.quote`）をこの順に、太字の見出し・短い説明・`bash` のコードブロックで書く
+      3. コマンドのセクションに、起動（`{plugin_dir / LAUNCH_SCRIPT} {絶対パス}`。どちらも `shlex.quote`）・起動の任意の引数（`--flow`・`--mcp-config`・`--plugin-dir`）の一覧・接続（`tmux attach-session -t ={ワークスペースの ID}`。`workspace_id.workspace_id_for` を `shlex.quote`）をこの順に、太字の見出し・短い説明・`bash` のコードブロックで書く
       4. ドキュメントのセクションに `DOC_LINKS` を箇条書きのリンクで書く
     unit_tests:
       - name: test_render_readme
@@ -187,5 +187,5 @@ functions:
         expected: '`WriteFailedError`（メッセージに `README.md` のパス）。フォルダに一時ファイルが残っていない'
         exception: README.md を書けない
 notes:
-  依存の向き: '`readme.py` は `workspaces.py`（`workspace_id_for`）と `errors.py` だけを読み、`store.py`・`serve.py` を読まない。配っている URL は呼ぶ側（`commands.py`）が台帳から引いて渡す。'
+  依存の向き: '`readme.py` は `workspace_id.py`（`workspace_id_for`）と `errors.py` だけを読み、`store.py`・`serve.py` を読まない。配っている URL は呼ぶ側（`commands.py`）が台帳から引いて渡す。'
 visibility: internal

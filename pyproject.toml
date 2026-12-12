@@ -1,0 +1,209 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "B", "UP", "SIM", "RUF",
+    "ANN",      # 引数・戻り値の型注釈の欠けと明示の Any を検知する
+    "PLR2004",  # マジックナンバー禁止
+    "BLE001",   # 広い except は最上位だけ
+    "TRY400",   # 例外は logger.exception で出す
+    "DTZ",      # 保存する日時はタイムゾーン付き
+    "ASYNC",    # async の中でブロックする処理を呼ばない
+    "S101",     # assert を実行時の検査に使わない
+    "S602", "S604",  # 外部コマンドはシェルを通さない
+    "S301", "S506",  # 外部から来たデータを pickle / yaml.load で読まない
+    "PT011", "PT012",  # pytest.raises の型の絞り込みとブロックの 1 文
+]
+ignore = [
+    "E501",     # 行長は formatter に任せる
+    "RUF001", "RUF002", "RUF003",   # 日本語の全角記号を紛らわしい Unicode として指すため外す
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]   # テストの assert と期待値の数値は許す
+# 以下は ANN を入れた時点の既存の違反。違反を修正したファイルは行を削除する
+"plugins/mindstella/skills/mindmap/migrations/v0.10.0/scripts/tags_to_vocabulary.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/body_to_docs_path.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/mdmark_documents.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.13.0/scripts/refs_to_related.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/choice_notes_to_threads.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/loc_to_quote.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/markdown_bodies_to_mark_md.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/move_bodies_to_root.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_confirmed.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_discussion_keys.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_network_look.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.14.0/scripts/remove_preview_port.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/migrations/v0.7.0/scripts/answer_to_adopted_option.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/api.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/claude_input.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/comments.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/edits.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/external_docs.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/glossary_tables.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/migration_ops.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/migrator.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/server.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/session_hook.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/sessions.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/startup.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/state.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/store.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/threads.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/usage_watch.py" = ["ANN401"]
+"plugins/mindstella/skills/mindmap/scripts/workspaces.py" = ["ANN401"]
+"tests/integration/plugin/test_agent_flows.py" = ["ANN401"]
+"tests/integration/plugin/test_session_hook.py" = ["ANN401"]
+"tests/integration/preview/preview_body_layout_helpers.py" = ["ANN401"]
+"tests/integration/preview/preview_body_link_helpers.py" = ["ANN401"]
+"tests/integration/preview/preview_edit_helpers.py" = ["ANN401"]
+"tests/integration/preview/preview_history_helpers.py" = ["ANN401"]
+"tests/integration/preview/preview_removed_helpers.py" = ["ANN401"]
+"tests/integration/preview/test_spa_open.py" = ["ANN401"]
+"tests/integration/preview/test_spa_workspace_settings_screen.py" = ["ANN401"]
+"tests/integration/server/history_helpers.py" = ["ANN401"]
+"tests/integration/server/test_change_detection.py" = ["ANN401"]
+"tests/integration/server/test_config_display.py" = ["ANN401"]
+"tests/integration/server/test_edit_option.py" = ["ANN001", "ANN201", "ANN401"]
+"tests/integration/server/test_favorites_endpoint.py" = ["ANN401"]
+"tests/integration/server/test_inject_session.py" = ["ANN401"]
+"tests/integration/server/test_launch.py" = ["ANN401"]
+"tests/integration/server/test_preset_create_endpoint.py" = ["ANN401"]
+"tests/integration/server/test_records.py" = ["ANN401"]
+"tests/integration/server/test_reload_log.py" = ["ANN401"]
+"tests/integration/server/test_restart_session.py" = ["ANN401"]
+"tests/integration/server/test_startup_reconcile.py" = ["ANN401"]
+"tests/integration/server/test_update_settings.py" = ["ANN401"]
+"tests/integration/server/test_usage_watch.py" = ["ANN401"]
+"tests/integration/server/test_work_done_notify.py" = ["ANN401"]
+"tests/launch_fixtures.py" = ["ANN401"]
+"tests/record_write_helpers.py" = ["ANN401"]
+"tests/session_fixtures.py" = ["ANN401"]
+"tests/unit/scripts/conftest.py" = ["ANN401"]
+"tests/unit/scripts/export_helpers.py" = ["ANN401"]
+"tests/unit/scripts/migration_helpers.py" = ["ANN401"]
+"tests/unit/scripts/record_helpers.py" = ["ANN401"]
+"tests/unit/scripts/test_builder.py" = ["ANN401"]
+"tests/unit/scripts/test_change_detection.py" = ["ANN401"]
+"tests/unit/scripts/test_check_env.py" = ["ANN401"]
+"tests/unit/scripts/test_choice_notes_to_threads.py" = ["ANN401"]
+"tests/unit/scripts/test_claude_input.py" = ["ANN401"]
+"tests/unit/scripts/test_commands.py" = ["ANN401"]
+"tests/unit/scripts/test_comments.py" = ["ANN401"]
+"tests/unit/scripts/test_edits.py" = ["ANN401"]
+"tests/unit/scripts/test_ensure_server.py" = ["ANN401"]
+"tests/unit/scripts/test_external_docs.py" = ["ANN401"]
+"tests/unit/scripts/test_inject_session.py" = ["ANN401"]
+"tests/unit/scripts/test_launch.py" = ["ANN401"]
+"tests/unit/scripts/test_loc_to_quote.py" = ["ANN401"]
+"tests/unit/scripts/test_locations.py" = ["ANN401"]
+"tests/unit/scripts/test_markdown_bodies_to_mark_md.py" = ["ANN401"]
+"tests/unit/scripts/test_meta_to_history_yaml.py" = ["ANN401"]
+"tests/unit/scripts/test_migration_coverage.py" = ["ANN401"]
+"tests/unit/scripts/test_migration_ops.py" = ["ANN401"]
+"tests/unit/scripts/test_migrator.py" = ["ANN401"]
+"tests/unit/scripts/test_move_bodies_to_root.py" = ["ANN401"]
+"tests/unit/scripts/test_remove_discussion_keys.py" = ["ANN401"]
+"tests/unit/scripts/test_resume.py" = ["ANN401"]
+"tests/unit/scripts/test_serve.py" = ["ANN401"]
+"tests/unit/scripts/test_server.py" = ["ANN401"]
+"tests/unit/scripts/test_session_hook.py" = ["ANN401"]
+"tests/unit/scripts/test_sessions.py" = ["ANN401"]
+"tests/unit/scripts/test_store.py" = ["ANN001", "ANN401"]
+"tests/unit/scripts/test_tag_text.py" = ["ANN401"]
+"tests/unit/scripts/test_threads.py" = ["ANN401"]
+"tests/unit/scripts/test_usage_watch.py" = ["ANN401"]
+"tests/unit/scripts/test_voice_paste.py" = ["ANN401"]
+"tests/unit/scripts/test_workspaces.py" = ["ANN401"]
+"tests/workspace_fixtures.py" = ["ANN401"]
+
+[tool.basedpyright]
+include = ["plugins", "tests", "tools"]
+# プラグインは利用者の端末の Python 3.12 以上で動く
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+reportExplicitAny = "error"
+# サーバーのスクリプトは互いを scripts のフォルダからの名前で import する（tools の単一ファイルのスクリプトはテストから名前で import する）
+extraPaths = ["plugins/mindstella/skills/mindmap/scripts", "tools"]
+
+# scripts の依存の向き（モジュール構成『エントリーポイント』の補足の「依存の向き」）。tools/lint_imports.py が scripts の各モジュールを一時フォルダのパッケージとして見せて検査する
+[tool.importlinter]
+root_packages = [
+    "api",
+    "backup",
+    "builder",
+    "change_detection",
+    "check_env",
+    "checker",
+    "claude_input",
+    "commands",
+    "comments",
+    "edits",
+    "ensure_server",
+    "errors",
+    "external_docs",
+    "favorites",
+    "files_serve",
+    "glossary_tables",
+    "graph",
+    "history",
+    "home_settings",
+    "html_body",
+    "ids",
+    "inject_session",
+    "kinds",
+    "launch",
+    "local_rule",
+    "locations",
+    "mdmark_ref",
+    "migration_ops",
+    "migrator",
+    "notify",
+    "presets",
+    "project_index",
+    "read_point",
+    "readme",
+    "record_types",
+    "register",
+    "reset_unread",
+    "resume",
+    "rules",
+    "serve",
+    "server",
+    "session_hook",
+    "sessions",
+    "settings_update",
+    "staging",
+    "startup",
+    "state",
+    "store",
+    "tag_text",
+    "text_serve",
+    "threads",
+    "transcriber",
+    "transcriber_registry",
+    "usage_watch",
+    "versions",
+    "voice_paste",
+    "workspace_id",
+    "workspaces",
+]
+
+# 上の層は下の層を import し、下の層は上の層を import しない。`|` は同じ層で互いに import しない、`:` は同じ層で互いに import してよい
+[[tool.importlinter.contracts]]
+name = "scripts の層"
+type = "layers"
+layers = [
+    "server | launch",
+    "api : startup : usage_watch",
+    "workspaces",
+    "sessions",
+    "commands",
+    "backup : builder : change_detection : checker : claude_input : comments : edits : external_docs : favorites : glossary_tables : graph : history : home_settings : ids : locations : migration_ops : migrator : presets : project_index : read_point : reset_unread : resume : rules : serve : settings_update : staging : state : threads : transcriber_registry : versions : voice_paste",
+    "store",
+    "kinds : errors : record_types : tag_text : local_rule : readme : workspace_id",
+    "register | ensure_server | session_hook | text_serve | notify | mdmark_ref | transcriber | html_body",
+    "check_env | inject_session | files_serve",
+]

@@ -115,7 +115,7 @@ def build_session(
 
 
 def find_claude_process(
-    pid: int, run: Callable[..., Any] = subprocess.run, proc_dir: Path = PROC_DIR
+    pid: int, run: Callable[..., Any] = subprocess.run, proc_dir: Path = PROC_DIR  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、subprocess.run の多重定義の型を 1 つの Callable で表せない
 ) -> tuple[int, str] | None:
     """引き渡した PID から親へたどり、最初に名前が `CLAUDE_COMMAND` のプロセスの PID と起動時刻を返却する。"""
     current = pid
@@ -144,7 +144,7 @@ def find_claude_process(
 
 
 def process_started_at(
-    pid: int, run: Callable[..., Any] = subprocess.run, proc_dir: Path = PROC_DIR
+    pid: int, run: Callable[..., Any] = subprocess.run, proc_dir: Path = PROC_DIR  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、subprocess.run の多重定義の型を 1 つの Callable で表せない
 ) -> str | None:
     """同じ PID の再利用を見分ける、時計の補正で変わらない起動時刻の文字列を返却する。プロセスが無ければ None。"""
     # /proc がある: OS の起動からの clock ticks（`ps -o lstart=` は時計の補正で変わる）
