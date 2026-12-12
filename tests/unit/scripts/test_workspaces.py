@@ -7,33 +7,35 @@ import logging
 import re
 import shutil
 import threading
+from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any
-
-import pytest
-import yaml
 
 import local_rule
 import migrator
 import project_index
+import pytest
 import read_point
 import sessions
 import settings_update
 import state
 import workspaces
+import yaml
+from context_fixtures import FakeContext
 from errors import ApiError, StepFailedError
 from fixture_types import PatchPluginVersion, SnapshotTree
+from json_values import as_dict, as_dicts, as_str
 from project_index import ProjectIndexError
+from record_types import Settings
 from state import LaunchOptions, SessionState
+from store import Workspace
 from workspace_id import workspace_id_for, workspace_id_of
-from workspaces import WorkspaceLocks
 
 # 進め方の文書
 FLOW = {"source": "aituber", "doc": "flow-1"}
 
 # 追加の MCP の定義
-MCP_CONFIG = {"mcpServers": {"aituber": {"command": "aituber-mcp"}}}
+MCP_CONFIG: dict[str, object] = {"mcpServers": {"aituber": {"command": "aituber-mcp"}}}
 
 # 配信の URL
 PREVIEW_URL = "http://127.0.0.1:9100/w/mindstella-x-1/"
@@ -65,9 +67,9 @@ class FakeProjectIndex:
     def __init__(self, settings_path: Path) -> None:
         """空の行で始める。"""
         self.settings_path = settings_path
-        self.rows: dict[str, dict[str, Any]] = {}
-        self.added: list[dict[str, Any]] = []
-        self.patched: list[tuple[str, dict[str, Any]]] = []
+        self.rows: dict[str, dict[str, object]] = {}
+        self.added: list[dict[str, object]] = []
+        self.patched: list[tuple[str, dict[str, object]]] = []
         self.add_error: ProjectIndexError | None = None
         self.reloads = 0
         self.reload_error: ProjectIndexError | None = None
@@ -75,7 +77,7 @@ class FakeProjectIndex:
         self.deleted: list[str] = []
         self.delete_error: ProjectIndexError | None = None
 
-    def get_settings(self, port: int) -> dict[str, Any]:
+    def get_settings(self, port: int) -> dict[str, object]:
         """設定のファイルのパスと行を返却する。"""
         return {
             "settingsPath": str(self.settings_path),
@@ -83,14 +85,14 @@ class FakeProjectIndex:
             "sources": list(self.rows.values()),
         }
 
-    def add_source(self, port: int, row: dict[str, Any]) -> str:
+    def add_source(self, port: int, row: dict[str, object]) -> str:
         """行を追加する。同じ ID があれば追加しない。"""
         if self.add_error is not None:
             raise self.add_error
         self.added.append(row)
         if row["id"] in self.rows:
             return "exists_same"
-        self.rows[row["id"]] = {
+        self.rows[as_str(row["id"])] = {
             "id": row["id"],
             "config": [row["config"]],
             "scope": row["scope"],
@@ -98,7 +100,7 @@ class FakeProjectIndex:
         }
         return "added"
 
-    def patch_source(self, port: int, source_id: str, changes: dict[str, Any]) -> None:
+    def patch_source(self, port: int, source_id: str, changes: dict[str, object]) -> None:
         """行のキーを変える。"""
         if self.patch_error is not None:
             raise self.patch_error
@@ -148,23 +150,14 @@ def fake_pi(tmp_path: Path, allowed: Path, monkeypatch: pytest.MonkeyPatch) -> F
 
 
 @pytest.fixture
-def ctx(tmp_path: Path) -> SimpleNamespace:
+def ctx(tmp_path: Path) -> FakeContext:
     """起点が引き渡す値。"""
-    return SimpleNamespace(
-        port=8784,
-        pi_port=8786,
-        state_root=tmp_path / "state",
-        locks=WorkspaceLocks(),
-        previews=FakePreviews(),
-        plugin_root=tmp_path / "plugin",
-        tmux=None,
-        proc=None,
-    )
+    return FakeContext(state_root=tmp_path / "state", previews=FakePreviews())
 
 
-def _request(folder: Path, **changes: object) -> dict[str, Any]:
+def _request(folder: Path, **changes: object) -> dict[str, object]:
     """作成の本文を作る。"""
-    body: dict[str, Any] = {
+    body: dict[str, object] = {
         "folder": str(folder),
         "flow": FLOW,
         "mcp_config": MCP_CONFIG,
@@ -174,18 +167,13 @@ def _request(folder: Path, **changes: object) -> dict[str, Any]:
     return body
 
 
-def _write_session(ctx: SimpleNamespace, workspace_id: str, **changes: object) -> None:
+def _write_session(ctx: FakeContext, workspace_id: str, **changes: object) -> None:
     """MindStella のセッションの状態を書き込む。"""
-    values: dict[str, Any] = {
-        "session": "S-0123456789ab",
-        "status": "stopped",
-        "started_at": "2026-11-15T00:00:00+00:00",
-    }
-    values.update(changes)
-    state.update_session(ctx.state_root, workspace_id, lambda _current: SessionState(**values))
+    session = SessionState(session="S-0123456789ab", status="stopped", started_at="2026-11-15T00:00:00+00:00")
+    state.update_session(ctx.state_root, workspace_id, lambda _current: replace(session, **changes))
 
 
-def _flow_settings(folder: Path) -> dict[str, Any]:
+def _flow_settings(folder: Path) -> dict[str, object]:
     """進め方の文書の配信元の行を持つ設定。"""
     return {
         "version": "v1",
@@ -227,7 +215,7 @@ def test_check_flow_error(
     assert caught.value.stage == "flow"
 
 
-def test_create_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+def test_create_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext) -> None:
     """記録の無いフォルダに作る。"""
     folder = allowed / "家計簿"
     status, body = workspaces.create_workspace(_request(folder), ctx)
@@ -239,22 +227,22 @@ def test_create_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleN
     assert config["id"] == body["id"]
     assert config["flow"] == FLOW
     assert config["summary"] == "家計簿"
-    assert state.read_launch(ctx.state_root, body["id"]) == LaunchOptions(
+    assert state.read_launch(ctx.state_root, as_str(body["id"])) == LaunchOptions(
         mcp_config=MCP_CONFIG, plugin_dirs=[]
     )
     assert state.read_ids(ctx.state_root) == [body["id"]]
     row = fake_pi.added[0]
     assert row["config"] == f"{folder.resolve()}/.mindstella/project-index.yaml"
-    assert row["scope"]["read"] == [str(folder.resolve()), f"{folder.resolve()}/**"]
+    assert as_dict(row["scope"])["read"] == [str(folder.resolve()), f"{folder.resolve()}/**"]
 
 
 def test_create_workspace_opened(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """記録があり launch.json が無ければ、今回の指定を記録して opened。"""
     folder = allowed / "家計簿"
     _status, created = workspaces.create_workspace(_request(folder), ctx)
-    state.delete_launch(ctx.state_root, created["id"])
+    state.delete_launch(ctx.state_root, as_str(created["id"]))
     fake_pi.rows.clear()
     config_before = (folder / ".mindstella" / "config.yaml").read_bytes()
     status, body = workspaces.create_workspace(_request(folder, flow=None), ctx)
@@ -263,44 +251,44 @@ def test_create_workspace_opened(
 
 
 def test_create_workspace_already_open(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """既に開いていれば何も変えない。"""
     folder = allowed / "家計簿"
     _status, created = workspaces.create_workspace(_request(folder), ctx)
     status, body = workspaces.create_workspace(_request(folder, mcp_config=None), ctx)
     assert (status, body["result"], body["launch_options_recorded"]) == (200, "already_open", False)
-    assert state.read_launch(ctx.state_root, created["id"]) == LaunchOptions(
+    assert state.read_launch(ctx.state_root, as_str(created["id"])) == LaunchOptions(
         mcp_config=MCP_CONFIG, plugin_dirs=[]
     )
 
 
 def test_create_workspace_reopened(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """クローズ済みなら outside_read を戻し、クローズ待ちを解く。"""
     folder = allowed / "家計簿"
     _status, created = workspaces.create_workspace(_request(folder), ctx)
-    fake_pi.rows[created["id"]]["outsideRead"] = False
-    _write_session(ctx, created["id"], close_pending=True)
+    fake_pi.rows[as_str(created["id"])]["outsideRead"] = False
+    _write_session(ctx, as_str(created["id"]), close_pending=True)
     status, body = workspaces.create_workspace(_request(folder), ctx)
     assert (status, body["result"]) == (200, "reopened")
     assert fake_pi.patched == [(created["id"], {"outside_read": True})]
-    session = state.read_session(ctx.state_root, created["id"])
+    session = state.read_session(ctx.state_root, as_str(created["id"]))
     assert session is not None
     assert session.close_pending is False
 
 
-def _moved(allowed: Path, ctx: SimpleNamespace) -> tuple[str, Path, Path]:
+def _moved(allowed: Path, ctx: FakeContext) -> tuple[str, Path, Path]:
     """前のフォルダに作ったワークスペースを移した先のフォルダへ移し、ID と 2 つのフォルダを返却する。"""
     before = allowed / "家計簿"
     after = allowed / "家計簿-移動後"
     _status, created = workspaces.create_workspace(_request(before), ctx)
     before.rename(after)
-    return created["id"], before.resolve(), after.resolve()
+    return as_str(created["id"]), before.resolve(), after.resolve()
 
 
-def _moved_changes(folder: Path) -> dict[str, Any]:
+def _moved_changes(folder: Path) -> dict[str, object]:
     """移した先のフォルダへ変える配信元の行のキー。"""
     paths = [str(folder), f"{folder}/**"]
     return {
@@ -310,7 +298,7 @@ def _moved_changes(folder: Path) -> dict[str, Any]:
 
 
 def test_create_workspace_moved(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """配信元の行が記録の無い前のフォルダを指せば、行を移した先へ変える。"""
     # 準備
@@ -325,7 +313,7 @@ def test_create_workspace_moved(
 
 
 def test_create_workspace_moved_closed(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """移した先でクローズ済みの行は同じ依頼で outside_read も戻す。"""
     # 準備
@@ -345,7 +333,7 @@ def test_create_workspace_moved_closed(
 
 
 def test_create_workspace_duplicate(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """行が指す別のフォルダに同じ ID の記録があれば 409。"""
     # 準備
@@ -368,13 +356,13 @@ def test_create_workspace_duplicate(
 
 
 def test_create_workspace_moved_patch_failed(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """行の変更が失敗すれば 502 で記録は削除しない。"""
     # 準備
     workspace_id, _before, after = _moved(allowed, ctx)
 
-    def failing_patch(_port: int, _source_id: str, _changes: dict[str, Any]) -> None:
+    def failing_patch(_port: int, _source_id: str, _changes: dict[str, object]) -> None:
         raise ProjectIndexError(None, "つながりません")
 
     monkeypatch.setattr(project_index, "patch_source", failing_patch)
@@ -388,7 +376,7 @@ def test_create_workspace_moved_patch_failed(
 
 
 def test_create_workspace_rollback(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """配信元の登録に失敗したら、作った記録とこの依頼で書き込んだ README を削除する。"""
     folder = allowed / "家計簿"
@@ -404,7 +392,7 @@ def test_create_workspace_rollback(
 
 
 def test_create_workspace_rollback_keeps_user_readme(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """作成の前からあった利用者の README は、巻き戻しで削除しない。"""
     folder = allowed / "家計簿"
@@ -420,12 +408,12 @@ def test_create_workspace_rollback_keeps_user_readme(
     "has_key", [pytest.param(True, id="other-folder"), pytest.param(False, id="no-key")]
 )
 def test_create_workspace_folder_not_allowed(
-    has_key: bool, tmp_path: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    has_key: bool, tmp_path: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """許可するフォルダの外は 403 で、何も書き込まない。"""
     other = tmp_path / "other"
     other.mkdir()
-    content: dict[str, Any] = {"sources": []}
+    content: dict[str, object] = {"sources": []}
     if has_key:
         content["mindstella"] = {"allowed_dirs": [str(other)]}
     fake_pi.settings_path.write_text(yaml.safe_dump(content), encoding="utf-8")
@@ -446,7 +434,7 @@ def test_create_workspace_root_folder_exists(
     file_name: str,
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
 ) -> None:
     """記録が無く直下に docs/ か files/ があれば 409 で、何も書き込まない（異常系）。"""
     # 準備
@@ -480,7 +468,7 @@ def _legacy_folder(allowed: Path, version: str) -> Path:
 def test_create_workspace_migrated(
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     patch_plugin_version: PatchPluginVersion,
 ) -> None:
     """前のバージョンの記録は移し替えて開き、報告を残す（正常系）。"""
@@ -491,18 +479,18 @@ def test_create_workspace_migrated(
     status, body = workspaces.create_workspace(_request(folder), ctx)
     # 検証
     assert (status, body["result"]) == (200, "opened")
-    assert body["migration"]["from_version"] == "v0.13.0"
+    assert as_dict(body["migration"])["from_version"] == "v0.13.0"
     config = yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
     assert "playbooks" not in config
     assert read_point.load_migration_report(folder, state_root=ctx.state_root) is not None
     # 配信の検知を起動しない台帳でも、移し替えた後に前回の中身（rebase_snapshot の書き出し）がある
-    assert (ctx.state_root / "workspaces" / body["id"] / "snapshot" / "docs").is_dir()
+    assert (ctx.state_root / "workspaces" / as_str(body["id"]) / "snapshot" / "docs").is_dir()
 
 
 def test_create_workspace_newer(
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     patch_plugin_version: PatchPluginVersion,
     snapshot_tree: SnapshotTree,
 ) -> None:
@@ -522,7 +510,7 @@ def test_create_workspace_newer(
 def test_create_workspace_migration_failed(
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     patch_plugin_version: PatchPluginVersion,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -543,7 +531,7 @@ def test_create_workspace_migration_failed(
     assert fake_pi.added == []
 
 
-def test_ensure_agent_flows_source(fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+def test_ensure_agent_flows_source(fake_pi: FakeProjectIndex, ctx: FakeContext) -> None:
     """行が無ければ追加する（正常系）。"""
     # 実行
     workspaces.ensure_agent_flows_source(ctx, [Path("/w")])
@@ -551,12 +539,12 @@ def test_ensure_agent_flows_source(fake_pi: FakeProjectIndex, ctx: SimpleNamespa
     assert len(fake_pi.added) == 1
     row = fake_pi.added[0]
     assert row["id"] == "mindstella-agent-flows"
-    assert row["config"].endswith("/agent-flows/project-index.yaml")
-    assert row["scope"]["read"] == ["/w", "/w/**"]
-    assert "write" not in row["scope"]
+    assert as_str(row["config"]).endswith("/agent-flows/project-index.yaml")
+    assert as_dict(row["scope"])["read"] == ["/w", "/w/**"]
+    assert "write" not in as_dict(row["scope"])
 
 
-def test_ensure_agent_flows_source_when_exists(fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+def test_ensure_agent_flows_source_when_exists(fake_pi: FakeProjectIndex, ctx: FakeContext) -> None:
     """行があれば何も送信しない（正常系）。"""
     # 準備
     fake_pi.rows["mindstella-agent-flows"] = {"id": "mindstella-agent-flows", "config": [], "scope": {}}
@@ -567,7 +555,7 @@ def test_ensure_agent_flows_source_when_exists(fake_pi: FakeProjectIndex, ctx: S
 
 
 def test_ensure_agent_flows_source_when_failed(
-    fake_pi: FakeProjectIndex, ctx: SimpleNamespace, caplog: pytest.LogCaptureFixture
+    fake_pi: FakeProjectIndex, ctx: FakeContext, caplog: pytest.LogCaptureFixture
 ) -> None:
     """追加できなくても止めずに記録する（正常系）。"""
     # 準備
@@ -592,7 +580,7 @@ def _bytes_or_none(path: Path) -> bytes | None:
 
 
 def test_create_workspace_claude_md_imports(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, tmp_path: Path
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, tmp_path: Path
 ) -> None:
     """作成の後に CLAUDE.md へ取り込みの行を記載する（正常系）。"""
     # 準備
@@ -609,7 +597,7 @@ def test_create_workspace_claude_md_imports(
 
 
 def test_create_workspace_claude_md_imports_already_open(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, tmp_path: Path
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, tmp_path: Path
 ) -> None:
     """既に開いていても無い行だけを先頭へ追加する（正常系）。"""
     # 準備
@@ -627,16 +615,16 @@ def test_create_workspace_claude_md_imports_already_open(
     assert (folder / "CLAUDE.md").read_text(encoding="utf-8") == (
         f"@{second}\n@{first}\n# ローカルルール\n"
     )
-    assert state.read_launch(ctx.state_root, created["id"]) == LaunchOptions(
+    assert state.read_launch(ctx.state_root, as_str(created["id"])) == LaunchOptions(
         mcp_config=MCP_CONFIG, plugin_dirs=[]
     )
 
 
-def _prepare_new(folder: Path, ctx: SimpleNamespace) -> None:
+def _prepare_new(folder: Path, ctx: FakeContext) -> None:
     """記録の無いフォルダのままにする。"""
 
 
-def _prepare_open_with_rule(folder: Path, ctx: SimpleNamespace) -> None:
+def _prepare_open_with_rule(folder: Path, ctx: FakeContext) -> None:
     """ワークスペースを作り、直下に CLAUDE.md を書き込む。"""
     workspaces.create_workspace(_request(folder), ctx)
     (folder / "CLAUDE.md").write_bytes("# ローカルルール\r\n".encode())
@@ -659,9 +647,9 @@ def _prepare_open_with_rule(folder: Path, ctx: SimpleNamespace) -> None:
 def test_create_workspace_without_claude_md_imports(
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
-    changes: dict[str, Any],
-    prepare: Any,
+    ctx: FakeContext,
+    changes: dict[str, object],
+    prepare: Callable[[Path, FakeContext], None],
     expected: bytes | None,
 ) -> None:
     """省略と空の並びでは CLAUDE.md に触れない（正常系）。"""
@@ -691,7 +679,7 @@ def test_create_workspace_without_claude_md_imports(
 def test_create_workspace_claude_md_imports_invalid(
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     imports: object,
     status: int,
     received: str,
@@ -715,7 +703,7 @@ def test_create_workspace_claude_md_imports_invalid(
 def test_create_workspace_claude_md_imports_write_failed(
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -760,7 +748,7 @@ def _readable_rule(folder: Path) -> None:
     ],
 )
 def test_check_claude_md_imports(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prepare: Any
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, prepare: Callable[[Path], None]
 ) -> None:
     """ファイルがあれば何も送出しない（正常系）。"""
     # 準備
@@ -803,7 +791,9 @@ def _unreadable_rule(base: Path, folder: Path) -> list[str]:
         pytest.param(_unreadable_rule, id="unreadable_claude_md"),
     ],
 )
-def test_check_claude_md_imports_error(tmp_path: Path, prepare: Any) -> None:
+def test_check_claude_md_imports_error(
+    tmp_path: Path, prepare: Callable[[Path, Path], list[str]]
+) -> None:
     """無いファイルと参照できない CLAUDE.md は 422（異常系）。"""
     # 準備
     folder = tmp_path / "w"
@@ -819,7 +809,7 @@ def test_check_claude_md_imports_error(tmp_path: Path, prepare: Any) -> None:
 def test_create_workspace_rollback_failed(
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -839,47 +829,47 @@ def test_create_workspace_rollback_failed(
     assert "mindstella.workspace.rollback_failed" in caplog.messages
 
 
-def test_close_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+def test_close_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext) -> None:
     """配信元の行を outside_read: false にし、クローズ待ちにする。"""
     _status, created = workspaces.create_workspace(_request(allowed / "家計簿"), ctx)
-    _write_session(ctx, created["id"])
-    assert workspaces.close_workspace(created["id"], ctx) == {"id": created["id"], "closed": True}
+    _write_session(ctx, as_str(created["id"]))
+    assert workspaces.close_workspace(as_str(created["id"]), ctx) == {"id": created["id"], "closed": True}
     assert fake_pi.patched == [(created["id"], {"outside_read": False})]
-    session = state.read_session(ctx.state_root, created["id"])
+    session = state.read_session(ctx.state_root, as_str(created["id"]))
     assert session is not None
     assert session.close_pending is True
-    assert state.read_launch(ctx.state_root, created["id"]) is not None
+    assert state.read_launch(ctx.state_root, as_str(created["id"])) is not None
 
 
 def test_close_workspace_session_running(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """MindStella のセッションが生きていれば 409 で、行を変えない。"""
     _status, created = workspaces.create_workspace(_request(allowed / "家計簿"), ctx)
-    _write_session(ctx, created["id"], status="running", pane=f"{created['id']}:0.0")
+    _write_session(ctx, as_str(created["id"]), status="running", pane=f"{created['id']}:0.0")
     monkeypatch.setattr(sessions, "is_alive", lambda *_args, **_kwargs: True)
     with pytest.raises(ApiError) as caught:
-        workspaces.close_workspace(created["id"], ctx)
+        workspaces.close_workspace(as_str(created["id"]), ctx)
     assert (caught.value.status, caught.value.stage) == (409, "session")
     assert fake_pi.patched == []
 
 
-def test_close_workspace_unknown(ctx: SimpleNamespace) -> None:
+def test_close_workspace_unknown(ctx: FakeContext) -> None:
     """ID の一覧に無いワークスペースは 404。"""
     with pytest.raises(ApiError) as caught:
         workspaces.close_workspace("mindstella-x-000000", ctx)
     assert caught.value.status == 404
 
 
-def _closed(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> str:
+def _closed(allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext) -> str:
     """クローズしたワークスペースを作り、ID を返却する。"""
     _status, created = workspaces.create_workspace(_request(allowed / "家計簿"), ctx)
-    fake_pi.rows[created["id"]]["outsideRead"] = False
-    _write_session(ctx, created["id"], close_pending=True)
-    return created["id"]
+    fake_pi.rows[as_str(created["id"])]["outsideRead"] = False
+    _write_session(ctx, as_str(created["id"]), close_pending=True)
+    return as_str(created["id"])
 
 
-def test_reopen_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+def test_reopen_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext) -> None:
     """クローズ済みなら行を戻してクローズ待ちを解く（正常系）。"""
     # 準備
     workspace_id = _closed(allowed, fake_pi, ctx)
@@ -894,23 +884,23 @@ def test_reopen_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleN
 
 
 def test_reopen_workspace_not_closed(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """クローズしていなければクローズ待ちだけ解く（正常系）。"""
     # 準備
     _status, created = workspaces.create_workspace(_request(allowed / "家計簿"), ctx)
-    _write_session(ctx, created["id"], close_pending=True)
+    _write_session(ctx, as_str(created["id"]), close_pending=True)
     # 実行
-    result = workspaces.reopen_workspace(created["id"], ctx)
+    result = workspaces.reopen_workspace(as_str(created["id"]), ctx)
     # 検証
     assert result == {"id": created["id"], "reopened": False, "closed": False}
     assert fake_pi.patched == []
-    session = state.read_session(ctx.state_root, created["id"])
+    session = state.read_session(ctx.state_root, as_str(created["id"]))
     assert session is not None
     assert session.close_pending is False
 
 
-def test_reopen_workspace_error_when_unknown(fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+def test_reopen_workspace_error_when_unknown(fake_pi: FakeProjectIndex, ctx: FakeContext) -> None:
     """ID の一覧に無いワークスペースは 404（異常系）。"""
     # 実行・検証
     with pytest.raises(ApiError) as caught:
@@ -919,7 +909,7 @@ def test_reopen_workspace_error_when_unknown(fake_pi: FakeProjectIndex, ctx: Sim
 
 
 def test_reopen_workspace_error_when_row_missing(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """配信元の行が無いワークスペースは 404（異常系）。"""
     # 準備
@@ -932,7 +922,7 @@ def test_reopen_workspace_error_when_row_missing(
 
 
 def test_reopen_workspace_error_when_patch_failed(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """project-index の失敗は 502 で、クローズ待ちを解かない（異常系）。"""
     # 準備
@@ -947,7 +937,7 @@ def test_reopen_workspace_error_when_patch_failed(
     assert session.close_pending is True
 
 
-def test_delete_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+def test_delete_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext) -> None:
     """クローズ済みなら行・状態・ID の一覧の行を削除する（正常系）。"""
     # 準備
     workspace_id = _closed(allowed, fake_pi, ctx)
@@ -956,14 +946,16 @@ def test_delete_workspace(allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleN
     # 検証
     assert result == {"id": workspace_id, "deleted": True}
     assert fake_pi.deleted == [workspace_id]
+    assert isinstance(ctx.previews, FakePreviews)
     assert ctx.previews.stopped == [workspace_id]
+
     assert not state.workspace_dir(ctx.state_root, workspace_id).exists()
     assert workspace_id not in state.read_ids(ctx.state_root)
     assert (allowed / "家計簿" / ".mindstella" / "config.yaml").is_file()
 
 
 def test_delete_workspace_source_row_missing(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """行が無ければ残りだけ削除する（正常系）。"""
     # 準備
@@ -978,7 +970,7 @@ def test_delete_workspace_source_row_missing(
     assert workspace_id not in state.read_ids(ctx.state_root)
 
 
-def test_delete_workspace_error_when_unknown(fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+def test_delete_workspace_error_when_unknown(fake_pi: FakeProjectIndex, ctx: FakeContext) -> None:
     """ID の一覧に無いワークスペースは 404（異常系）。"""
     # 実行・検証
     with pytest.raises(ApiError) as caught:
@@ -987,21 +979,21 @@ def test_delete_workspace_error_when_unknown(fake_pi: FakeProjectIndex, ctx: Sim
 
 
 def test_delete_workspace_error_when_not_closed(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """クローズしていなければ 409 で、何も変えない（異常系）。"""
     # 準備
     _status, created = workspaces.create_workspace(_request(allowed / "家計簿"), ctx)
     # 実行・検証
     with pytest.raises(ApiError) as caught:
-        workspaces.delete_workspace(created["id"], ctx)
+        workspaces.delete_workspace(as_str(created["id"]), ctx)
     assert (caught.value.status, caught.value.stage) == (409, "not_closed")
     assert fake_pi.deleted == []
     assert created["id"] in state.read_ids(ctx.state_root)
 
 
 def test_delete_workspace_error_when_source_failed(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """project-index の失敗は 502 で、状態のフォルダを変えない（異常系）。"""
     # 準備
@@ -1018,7 +1010,7 @@ def test_delete_workspace_error_when_source_failed(
 def test_delete_workspace_error_when_state_failed(
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -1040,7 +1032,7 @@ def test_delete_workspace_error_when_state_failed(
 
 
 def test_delete_workspace_concurrent(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """鍵を取った時点で ID の一覧に無ければ 404（異常系）。"""
     # 準備
@@ -1076,35 +1068,35 @@ def _plugin_dir(base: Path, name: str) -> str:
 
 
 def _updatable(
-    allowed: Path, ctx: SimpleNamespace, *, plugin_dirs: list[str] | None = None
+    allowed: Path, ctx: FakeContext, *, plugin_dirs: list[str] | None = None
 ) -> tuple[str, Path]:
     """書き換えられるワークスペースを作り、ID と記録のフォルダを返却する。"""
     ctx.write_lock = threading.Lock()
     body = _request(allowed / "家計簿", plugin_dirs=plugin_dirs or [])
     _status, created = workspaces.create_workspace(body, ctx)
-    return created["id"], allowed / "家計簿"
+    return as_str(created["id"]), allowed / "家計簿"
 
 
-def _config(folder: Path) -> dict[str, Any]:
+def _config(folder: Path) -> dict[str, object]:
     """記録のフォルダの config.yaml を読み込む。"""
     return yaml.safe_load((folder / ".mindstella" / "config.yaml").read_text(encoding="utf-8"))
 
 
-def _launch_text(ctx: SimpleNamespace, workspace_id: str) -> str | None:
+def _launch_text(ctx: FakeContext, workspace_id: str) -> str | None:
     """launch.json の中身を読み込む。無ければ None。"""
     path = state.workspace_dir(ctx.state_root, workspace_id) / state.LAUNCH_FILE
     return path.read_text(encoding="utf-8") if path.exists() else None
 
 
 def test_update_workspace(
-    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """4 つの指定を書き換え、変わったキーを返却する（正常系）。"""
     # 準備
     workspace_id, folder = _updatable(allowed, ctx)
     plugin = _plugin_dir(tmp_path, "aituber")
     new_flow = {"source": "aituber", "doc": "flow-2"}
-    new_mcp = {"mcpServers": {"voice": {"command": "voice-mcp"}}}
+    new_mcp: dict[str, object] = {"mcpServers": {"voice": {"command": "voice-mcp"}}}
     # 実行
     result = workspaces.update_workspace(
         workspace_id,
@@ -1130,7 +1122,7 @@ def test_update_workspace(
 
 
 def test_update_workspace_keeps_other_launch_key(
-    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """プラグインだけを引き渡すと、追加の MCP の記録を残す（正常系）。"""
     # 準備
@@ -1148,7 +1140,7 @@ def test_update_workspace_keeps_other_launch_key(
 
 
 def test_update_workspace_launch_record_missing(
-    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """launch.json が無ければ、指定しなかった方を空にして作る（正常系）。"""
     # 準備
@@ -1165,7 +1157,7 @@ def test_update_workspace_launch_record_missing(
 
 
 def test_update_workspace_flow_removed(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """flow: null は確認せずに flow を除外する（正常系）。"""
     # 準備
@@ -1181,7 +1173,7 @@ def test_update_workspace_flow_removed(
 
 
 def test_update_workspace_unchanged(
-    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """同じ値は書き込まず、changed が空（正常系）。"""
     # 準備
@@ -1212,7 +1204,7 @@ def test_update_workspace_unchanged(
     ],
 )
 def test_update_workspace_error_when_body_invalid(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, body: dict[str, Any]
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, body: dict[str, object]
 ) -> None:
     """指定が無い・知らないキー・空の settings・構造の違う値は 400（異常系）。"""
     # 準備
@@ -1227,7 +1219,7 @@ def test_update_workspace_error_when_body_invalid(
     assert _launch_text(ctx, workspace_id) == launch
 
 
-def test_update_workspace_error_when_unknown(fake_pi: FakeProjectIndex, ctx: SimpleNamespace) -> None:
+def test_update_workspace_error_when_unknown(fake_pi: FakeProjectIndex, ctx: FakeContext) -> None:
     """ID の一覧に無いワークスペースは 404（異常系）。"""
     # 準備
     ctx.write_lock = threading.Lock()
@@ -1238,7 +1230,7 @@ def test_update_workspace_error_when_unknown(fake_pi: FakeProjectIndex, ctx: Sim
 
 
 def test_update_workspace_error_when_records_missing(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """配信元の行のフォルダに記録が無ければ 409（異常系）。"""
     # 準備
@@ -1251,7 +1243,7 @@ def test_update_workspace_error_when_records_missing(
 
 
 def test_update_workspace_error_when_plugin_dir_unreadable(
-    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """読み込めないプラグインのフォルダは 422 で、ほかの指定も書き込まない（異常系）。"""
     # 準備
@@ -1271,7 +1263,7 @@ def test_update_workspace_error_when_plugin_dir_unreadable(
 
 
 def test_update_workspace_error_when_settings_invalid(
-    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    tmp_path: Path, allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """スキーマに合わない設定は 422 で、何も書き込まない（異常系）。"""
     # 準備
@@ -1291,7 +1283,7 @@ def test_update_workspace_error_when_settings_invalid(
 
 
 def test_update_workspace_error_when_flow_unreadable(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """参照できない進め方の文書は 422 で、何も書き込まない（異常系）。"""
     # 準備
@@ -1315,7 +1307,7 @@ def test_update_workspace_error_when_launch_write_failed(
     tmp_path: Path,
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -1343,7 +1335,7 @@ def test_update_workspace_error_when_config_write_failed(
     tmp_path: Path,
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -1371,7 +1363,7 @@ def test_update_workspace_error_when_rollback_failed(
     tmp_path: Path,
     allowed: Path,
     fake_pi: FakeProjectIndex,
-    ctx: SimpleNamespace,
+    ctx: FakeContext,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -1382,11 +1374,11 @@ def test_update_workspace_error_when_rollback_failed(
     real_save = settings_update.save_settings
     calls: list[int] = []
 
-    def _first_only(*args: Any) -> list[str]:
+    def _first_only(workspace: Workspace, settings: Settings) -> list[str]:
         calls.append(1)
         # 1 回目（書き換え）は通し、2 回目（戻し）で失敗する
         if len(calls) == 1:
-            return real_save(*args)
+            return real_save(workspace, settings)
         raise OSError("戻せません")
 
     def _broken(*_args: object) -> None:
@@ -1411,7 +1403,7 @@ def _stale_schema(folder: Path) -> None:
 
 
 def test_create_workspace_schema_reloaded(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """スキーマの複製を書き直し、行を送信しないときは全ての配信元を再読み込みさせる（正常系）。"""
     # 準備
@@ -1428,14 +1420,14 @@ def test_create_workspace_schema_reloaded(
 
 
 def test_create_workspace_schema_rewritten_row_added(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """行を追加するときは再読み込みを重ねて送信しない（正常系）。"""
     # 準備
     folder = allowed / "家計簿"
     _status, created = workspaces.create_workspace(_request(folder), ctx)
     _stale_schema(folder)
-    del fake_pi.rows[created["id"]]
+    del fake_pi.rows[as_str(created["id"])]
     fake_pi.added.clear()
     # 実行
     status, body = workspaces.create_workspace(_request(folder), ctx)
@@ -1446,7 +1438,7 @@ def test_create_workspace_schema_rewritten_row_added(
 
 
 def test_create_workspace_schema_reload_failed(
-    allowed: Path, fake_pi: FakeProjectIndex, ctx: SimpleNamespace
+    allowed: Path, fake_pi: FakeProjectIndex, ctx: FakeContext
 ) -> None:
     """再読み込みしに失敗したら 502（異常系）。"""
     # 準備
@@ -1519,31 +1511,23 @@ def _snapshot(*roots: Path) -> dict[str, bytes]:
 
 
 @pytest.fixture
-def status_ctx(tmp_path: Path) -> SimpleNamespace:
+def status_ctx(tmp_path: Path) -> FakeContext:
     """グローバルの設定のファイルの場所を持つ、起点が引き渡す値。"""
-    return SimpleNamespace(
-        port=8784,
-        pi_port=8786,
-        state_root=tmp_path / "state",
-        settings_file=tmp_path / "settings.yaml",
-        locks=WorkspaceLocks(),
-        previews=FakePreviews(),
-        plugin_root=tmp_path / "plugin",
-        tmux=None,
-        proc=None,
+    return FakeContext(
+        state_root=tmp_path / "state", settings_file=tmp_path / "settings.yaml", previews=FakePreviews()
     )
 
 
 @pytest.fixture
-def listed_sessions(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
+def listed_sessions(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
     """セッションの管理の一覧の代わりに返却する値（テストが close_pending を書き換える）。"""
-    body: dict[str, Any] = {"sessions": [RUNNING_SESSION], "close_pending": False, "specified_account": None}
+    body: dict[str, object] = {"sessions": [RUNNING_SESSION], "close_pending": False, "specified_account": None}
     monkeypatch.setattr(sessions, "list_sessions", lambda _workspace_id, _ctx: dict(body))
     return body
 
 
 @pytest.fixture
-def status_workspace(tmp_path: Path, status_ctx: SimpleNamespace) -> Path:
+def status_workspace(tmp_path: Path, status_ctx: FakeContext) -> Path:
     """ID の一覧・開いている配信元の行・記録・launch.json がそろったワークスペースのフォルダ。"""
     folder = _status_folder(tmp_path, "家計簿", STATUS_ID)
     state.add_id(status_ctx.state_root, STATUS_ID)
@@ -1556,8 +1540,8 @@ def status_workspace(tmp_path: Path, status_ctx: SimpleNamespace) -> Path:
 
 def test_workspace_status(
     status_workspace: Path,
-    status_ctx: SimpleNamespace,
-    listed_sessions: dict[str, Any],
+    status_ctx: FakeContext,
+    listed_sessions: dict[str, object],
     tmp_path: Path,
 ) -> None:
     """ワークスペースとセッションの状態をまとめて書き換えない（正常系）。"""
@@ -1591,8 +1575,8 @@ def test_workspace_status_by_state(
     close_pending: bool,
     expected: str,
     status_workspace: Path,
-    status_ctx: SimpleNamespace,
-    listed_sessions: dict[str, Any],
+    status_ctx: FakeContext,
+    listed_sessions: dict[str, object],
 ) -> None:
     """closed と close_pending からワークスペースの状態を決める（正常系）。"""
     # 準備
@@ -1605,7 +1589,7 @@ def test_workspace_status_by_state(
 
 
 def test_workspace_status_without_launch(
-    status_workspace: Path, status_ctx: SimpleNamespace, listed_sessions: dict[str, Any]
+    status_workspace: Path, status_ctx: FakeContext, listed_sessions: dict[str, object]
 ) -> None:
     """launch.json が無ければ偽で、中身を返却しない（正常系）。"""
     # 準備
@@ -1686,10 +1670,10 @@ def test_workspace_status_warnings(
     case: str,
     stage: str,
     detail_part: str,
-    expected: dict[str, Any],
+    expected: dict[str, object],
     status_workspace: Path,
-    status_ctx: SimpleNamespace,
-    listed_sessions: dict[str, Any],
+    status_ctx: FakeContext,
+    listed_sessions: dict[str, object],
 ) -> None:
     """記録か設定を参照できなければ警告を付ける（異常系）。"""
     # 準備
@@ -1697,13 +1681,13 @@ def test_workspace_status_warnings(
     # 実行
     body = workspaces.workspace_status(STATUS_ID, status_ctx)
     # 検証
-    assert [warning["stage"] for warning in body["warnings"]] == [stage]
-    assert detail_part in body["warnings"][0]["detail"]
+    assert [warning["stage"] for warning in as_dicts(body["warnings"])] == [stage]
+    assert detail_part in as_str(as_dicts(body["warnings"])[0]["detail"])
     assert {key: body[key] for key in expected} == expected
     assert body["sessions"] == [RUNNING_SESSION]
 
 
-def test_workspace_status_unknown(status_ctx: SimpleNamespace) -> None:
+def test_workspace_status_unknown(status_ctx: FakeContext) -> None:
     """ID の一覧に無ければ 404（異常系）。"""
     # 実行・検証
     with pytest.raises(ApiError) as caught:
@@ -1712,7 +1696,7 @@ def test_workspace_status_unknown(status_ctx: SimpleNamespace) -> None:
 
 
 @pytest.fixture
-def listed_workspaces(tmp_path: Path, status_ctx: SimpleNamespace) -> None:
+def listed_workspaces(tmp_path: Path, status_ctx: FakeContext) -> None:
     """ID の一覧に 4 つ（開いている 2 つ・クローズ済み 1 つ・配信元の行が無い 1 つ）を書き込む。"""
     folders = {
         name: _status_folder(tmp_path, name, f"mindstella-{name}-000000")
@@ -1753,19 +1737,19 @@ def test_list_workspaces(
     include_closed: bool,
     expected: list[tuple[str, bool]],
     listed_workspaces: None,
-    status_ctx: SimpleNamespace,
+    status_ctx: FakeContext,
 ) -> None:
     """クローズ済みを除くか含める（正常系）。"""
     # 実行
     body = workspaces.list_workspaces(include_closed, status_ctx)
     # 検証
-    assert [(entry["id"], entry["closed"]) for entry in body["workspaces"]] == expected
-    assert body["workspaces"][0]["title"] == "aの題名"
-    assert body["workspaces"][0]["url"] == PREVIEW_URL
+    assert [(entry["id"], entry["closed"]) for entry in as_dicts(body["workspaces"])] == expected
+    assert as_dicts(body["workspaces"])[0]["title"] == "aの題名"
+    assert as_dicts(body["workspaces"])[0]["url"] == PREVIEW_URL
     assert body["warnings"] == []
 
 
-def test_list_workspaces_settings_unreadable(status_ctx: SimpleNamespace) -> None:
+def test_list_workspaces_settings_unreadable(status_ctx: FakeContext) -> None:
     """設定を参照できなければ空と警告（異常系）。"""
     # 準備
     state.add_id(status_ctx.state_root, STATUS_ID)
@@ -1773,4 +1757,4 @@ def test_list_workspaces_settings_unreadable(status_ctx: SimpleNamespace) -> Non
     body = workspaces.list_workspaces(False, status_ctx)
     # 検証
     assert body["workspaces"] == []
-    assert [warning["stage"] for warning in body["warnings"]] == ["settings"]
+    assert [warning["stage"] for warning in as_dicts(body["warnings"])] == ["settings"]

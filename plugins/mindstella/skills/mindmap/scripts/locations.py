@@ -7,14 +7,14 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from errors import CommentInvalidError
 from html_body import text_of_lines
 from local_rule import LOCAL_RULE_FILE, read_local_rule
+from record_types import Item, LocationRecord
 from store import Workspace, body_format, read_body
 from threads import MAX_BODY_CHARS
-from record_types import Item, LocationRecord
 
 # 外部の資料の行から、配信元から取得した本文を返却する関数（取得できなければ None）
 type ExternalBodyFn = Callable[[Item], str | None]
@@ -179,7 +179,7 @@ def _match_quote(source: str, location: Location) -> bool:
 
 def value_at(item: Item, key: str) -> object:
     """`.` で区切ったキーのパスをたどる。`name[{key}]` は配列のうち `key` が等しい要素を引く。"""
-    current: Any = item
+    current: object = item
     for step in key.split("."):
         indexed = INDEXED_STEP.match(step)
         # 辞書でない: たどれない

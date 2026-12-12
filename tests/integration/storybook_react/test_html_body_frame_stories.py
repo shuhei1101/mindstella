@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, ViewportSize
 
 from integration.browser_tab_helpers import WINDOW_OPEN_RECORDER_JS, new_tab_after, opened_tabs
-from .storybook_react_fixture_types import OpenStory
 from integration.storybook_react.storybook_frame_helpers import (
     EXTERNAL_PAGE_TITLE,
     FRAME_SELECTOR,
@@ -16,6 +15,8 @@ from integration.storybook_react.storybook_frame_helpers import (
     serve_external_pages,
     wait_frame_rendered,
 )
+
+from .storybook_react_fixture_types import OpenStory
 
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
 READY = "#storybook-root iframe"
@@ -38,7 +39,7 @@ LOADING_HEIGHT = "120px"
 LOADING_HEIGHT_PX = 120
 
 # 幅の狭い画面の幅と高さ
-NARROW_VIEWPORT = {"width": 390, "height": 844}
+NARROW_VIEWPORT: ViewportSize = {"width": 390, "height": 844}
 
 # 枠の中の文書が横にはみ出していないかを返却する
 OVERFLOWS_X_SCRIPT = """() => {

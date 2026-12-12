@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import expect
+from playwright.sync_api import ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -25,7 +25,7 @@ STATES = (
 )
 
 # 幅 390px の画面の大きさ
-NARROW_SIZE = {"width": 390, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 # 押す領域の縦横の下限（px）
 TARGET_MIN_PX = 24

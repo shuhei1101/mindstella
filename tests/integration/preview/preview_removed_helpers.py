@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import yaml
+from json_values import as_dict, as_dicts
 from playwright.sync_api import Page
 from preview_history_helpers import FIRST_SET_AT, SECOND_SET_AT, read_yaml
-from workspace_fixtures import RECORD_DIR, CallTool, MakeItem, MakeWorkspace
 from record_write_helpers import call_or_write
+from workspace_fixtures import RECORD_DIR, CallTool, MakeItem, MakeWorkspace
 
 __all__ = [
     "BAND",
@@ -69,14 +69,14 @@ WITHDRAWN_REASONS = {
 }
 
 # 実際のツールで追加する検討事項（追加したまとまりより後で削除する）
-ADDED_DECISION: dict[str, Any] = {
+ADDED_DECISION: dict[str, object] = {
     "title": REMOVED_TITLES["D-4"],
     "status": "未決定",
     "options": [{"key": "A", "content": "案 A"}],
 }
 
 
-def _call(call_tool: Any, name: str, **arguments: Any) -> dict[str, Any]:
+def _call(call_tool: CallTool, name: str, **arguments: object) -> dict[str, object]:
     """ツールを呼ぶか記録を書き換え（add・update・remove）、エラーならテストを止めて結果を返却する。"""
     return call_or_write(call_tool, name, **arguments)
 
@@ -136,8 +136,8 @@ def build_removed_workspace(
     _call(call_tool, "remove", workspace=workspace, id="T-2")
     # まとまりの日時を固定する
     changes = read_yaml(root / RECORD_DIR / "changes.yaml")
-    changes["sets"][1]["at"] = FIRST_SET_AT
-    changes["sets"][0]["at"] = SECOND_SET_AT
+    as_dicts(as_dict(changes)["sets"])[1]["at"] = FIRST_SET_AT
+    as_dicts(as_dict(changes)["sets"])[0]["at"] = SECOND_SET_AT
     (root / RECORD_DIR / "changes.yaml").write_text(
         yaml.safe_dump(changes, allow_unicode=True, sort_keys=False), encoding="utf-8"
     )

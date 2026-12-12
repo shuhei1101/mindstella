@@ -22,6 +22,7 @@ from typing import Any
 import state
 from inject_session import PROC_DIR, process_started_at
 from rules import Rule, load_rules
+from store import is_dict, is_list
 
 logger = logging.getLogger(__name__)
 
@@ -259,7 +260,7 @@ def _process_config_dir(pid: int, proc_dir: Path) -> Path:
     return DEFAULT_CONFIG_DIR
 
 
-def parse_session(raw: Mapping[str, Any] | None) -> Session | None:
+def parse_session(raw: Mapping[str, object] | None) -> Session | None:
     """ツールの引数 `session` を `Session` にする。作業フォルダが読み込めなければ None。"""
     if raw is None:
         return None
@@ -282,7 +283,7 @@ def parse_session(raw: Mapping[str, Any] | None) -> Session | None:
     )
 
 
-def _text_or_none(value: Any) -> str | None:
+def _text_or_none(value: object) -> str | None:
     """空でない文字列ならそのまま、それ以外は None を返却する。"""
     return value if isinstance(value, str) and value else None
 
@@ -328,7 +329,7 @@ def is_session_alive(
         except OSError as error:
             return f"{' '.join(command[:2])}: {error}"
 
-    def bounded_run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:  # pyright: ignore[reportExplicitAny] subprocess.run のキーワード引数をそのまま引き渡し、その型は subprocess.run の多重定義ごとに異なる
+    def bounded_run(command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
         """残り時間を上限に、run へそのまま引き渡す（起動時刻を ps で求めるときに使用する）。"""
         return run(command, **{**kwargs, "timeout": deadline - clock()})
 
@@ -446,9 +447,9 @@ def find_delivery(folders: list[Path], sizes: dict[Path, int], *, cwd: Path, tex
     return False
 
 
-def _is_delivery(record: Any, *, cwd: Path, text: str) -> bool:
+def _is_delivery(record: object, *, cwd: Path, text: str) -> bool:
     """会話の記録の 1 行が、入力が入った user の行か、待ち行列へ入った行かを返却する。"""
-    if not isinstance(record, dict):
+    if not is_dict(record):
         return False
     # 処理中で入力が待ち行列に入った（この行は本文も `cwd` も持たない）
     if record.get("type") == "queue-operation":
@@ -461,16 +462,16 @@ def _is_delivery(record: Any, *, cwd: Path, text: str) -> bool:
     )
 
 
-def _message_text(record: dict[str, Any]) -> str:
+def _message_text(record: dict[str, object]) -> str:
     """user の行の本文（`message.content` の文字列か、`text` の要素の文字列）を 1 つの文字列にして返却する。"""
     message = record.get("message")
-    content = message.get("content") if isinstance(message, dict) else None
+    content = message.get("content") if is_dict(message) else None
     # 本文が文字列
     if isinstance(content, str):
         return content
     # 本文が要素の並び: `text` の要素の文字列をつなぐ
-    if isinstance(content, list):
-        return "".join(str(block.get("text", "")) for block in content if isinstance(block, dict))
+    if is_list(content):
+        return "".join(str(block.get("text", "")) for block in content if is_dict(block))
     return ""
 
 
@@ -519,7 +520,7 @@ def enter_to_claude(
     rules: Sequence[Rule] = (),
     pane_lock: threading.Lock | None,
     paste_lock: threading.Lock,
-    run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,
+    run: Callable[..., subprocess.CompletedProcess[Any]] = subprocess.run,  # pyright: ignore[reportExplicitAny] subprocess.run を差し替える引数で、文字列で受ける確認とバイト列で受ける貼り付けの両方へ同じ run を引き渡す
     clock: Callable[[], float] = time.monotonic,
     sleep: Callable[[float], None] = time.sleep,
     proc_dir: Path = PROC_DIR,

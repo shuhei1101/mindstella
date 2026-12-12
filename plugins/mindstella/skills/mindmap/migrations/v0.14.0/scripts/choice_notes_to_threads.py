@@ -6,7 +6,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 import yaml
 
@@ -28,12 +28,14 @@ def migrate(root: Path) -> list[str]:
     paths = {name: records / name for name in (_DECISIONS_FILE, _THREADS_FILE, _COMMENTS_FILE)}
     # 全てのファイルを読み込み終えてから書き込む（どれかが読み込めなければ、どれも書き換えない）
     loaded = {name: _load(path) if path.is_file() else None for name, path in paths.items()}
-    writes: dict[str, Any] = {}
+    writes: dict[str, object] = {}
     noted = _noted_decisions(loaded[_DECISIONS_FILE])
     # 一言を持つ利用者の選択がある: スレッドを追加し、利用者の選択から一言を削除する
-    if noted:
-        threads = loaded[_THREADS_FILE] if isinstance(loaded[_THREADS_FILE], dict) else {"items": []}
-        writes[_DECISIONS_FILE] = _without_notes(loaded[_DECISIONS_FILE])
+    decisions = loaded[_DECISIONS_FILE]
+    if noted and _is_dict(decisions):
+        loaded_threads = loaded[_THREADS_FILE]
+        threads: dict[str, object] = loaded_threads if _is_dict(loaded_threads) else {"items": []}
+        writes[_DECISIONS_FILE] = _without_notes(decisions)
         writes[_THREADS_FILE] = _with_note_threads(threads, noted)
     comments = _with_split_choices(loaded[_COMMENTS_FILE])
     # 本文を持つレビュー中の案の選択がある: 新規スレッドの書き込みに分ける
@@ -44,38 +46,48 @@ def migrate(root: Path) -> list[str]:
     return [f"{RECORD_DIR}/{name}" for name in (_DECISIONS_FILE, _THREADS_FILE, _COMMENTS_FILE) if name in writes]
 
 
-def _noted_decisions(decisions: Any) -> list[dict[str, Any]]:
-    """`user_choice.note` を持つ検討事項を並びの順に返却する。"""
+# 一言を持つ検討事項と、その利用者の選択
+type _Noted = tuple[dict[str, object], dict[str, object]]
+
+
+def _noted_decisions(decisions: object) -> list[_Noted]:
+    """`user_choice.note` を持つ検討事項と、その利用者の選択を並びの順に返却する。"""
     # 検討事項が無い・並びを持たない: 該当なし
-    if not isinstance(decisions, dict) or not isinstance(decisions.get("items"), list):
+    if not _is_dict(decisions):
         return []
-    return [
-        item
-        for item in decisions["items"]
-        if isinstance(item, dict) and isinstance(item.get("user_choice"), dict) and item["user_choice"].get("note") is not None
-    ]
+    items = decisions.get("items")
+    if not _is_list(items):
+        return []
+    noted: list[_Noted] = []
+    for item in items:
+        choice = item.get("user_choice") if _is_dict(item) else None
+        if _is_dict(item) and _is_dict(choice) and choice.get("note") is not None:
+            noted.append((item, choice))
+    return noted
 
 
-def _without_notes(decisions: dict[str, Any]) -> dict[str, Any]:
+def _without_notes(decisions: dict[str, object]) -> dict[str, object]:
     """利用者の選択から `note` を削除した検討事項の並びを返却する（`updated` と変更履歴は変えない）。"""
-    items = []
-    for item in decisions["items"]:
-        choice = item.get("user_choice") if isinstance(item, dict) else None
+    items: list[object] = []
+    current = decisions["items"]
+    for item in current if _is_list(current) else []:
+        choice = item.get("user_choice") if _is_dict(item) else None
         # 一言を持つ利用者の選択だけを書き換える
-        if isinstance(choice, dict) and "note" in choice:
+        if _is_dict(item) and _is_dict(choice) and "note" in choice:
             item = {**item, "user_choice": {key: value for key, value in choice.items() if key != "note"}}
         items.append(item)
     return {**decisions, "items": items}
 
 
-def _with_note_threads(threads: dict[str, Any], noted: list[dict[str, Any]]) -> dict[str, Any]:
+def _with_note_threads(threads: dict[str, object], noted: list[_Noted]) -> dict[str, object]:
     """一言を、その検討事項へのオープンのスレッドの最初の書き込みにして `items` の末尾に追加する。"""
-    items = list(threads.get("items") or [])
-    numbers = [int(match.group(1)) for thread in items if isinstance(thread, dict) and (match := _THREAD_ID_PATTERN.match(str(thread.get("id", "")))) is not None]
+    current = threads.get("items") or []
+    items: list[object] = list(current) if _is_list(current) else []
+    numbers = [int(match.group(1)) for thread in items if _is_dict(thread) and (match := _THREAD_ID_PATTERN.match(str(thread.get("id", "")))) is not None]
     next_number = max(numbers, default=0) + 1
-    for offset, item in enumerate(noted):
+    for offset, entry in enumerate(noted):
         thread_id = f"TH-{next_number + offset}"
-        choice = item["user_choice"]
+        item, choice = entry
         items.append(
             {
                 "id": thread_id,
@@ -101,17 +113,18 @@ def _with_note_threads(threads: dict[str, Any], noted: list[dict[str, Any]]) -> 
     return {**threads, "items": items}
 
 
-def _with_split_choices(comments: Any) -> dict[str, Any] | None:
+def _with_split_choices(comments: object) -> dict[str, object] | None:
     """本文を持つ案の選択の直後に同じ向けた先への新規スレッドの書き込みを追加し、案の選択から本文を削除する。該当が無ければ None を返却する。"""
     # レビュー中の書き込みが無い・並びを持たない: 変えない
-    if not isinstance(comments, dict) or not isinstance(comments.get("items"), list):
+    current = comments.get("items") if _is_dict(comments) else None
+    if not _is_dict(comments) or not _is_list(current):
         return None
-    seq = int(comments.get("seq") or 0)
-    items: list[Any] = []
+    seq = int(str(comments.get("seq") or 0))
+    items: list[object] = []
     changed = False
-    for comment in comments["items"]:
+    for comment in current:
         # 本文を持たない書き込みと、案の選択でない書き込みはそのまま残す
-        if not isinstance(comment, dict) or comment.get("choice") is None or comment.get("body") is None:
+        if not _is_dict(comment) or comment.get("choice") is None or comment.get("body") is None:
             items.append(comment)
             continue
         changed = True
@@ -123,7 +136,7 @@ def _with_split_choices(comments: Any) -> dict[str, Any] | None:
     return {**comments, "seq": seq, "items": items}
 
 
-def _load(path: Path) -> Any:
+def _load(path: Path) -> object:
     """YAML を読み込む。読み込めなければ RuntimeError を送出する。"""
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -140,3 +153,18 @@ def _replace(path: Path, text: str) -> None:
         os.replace(temp, path)
     finally:
         Path(temp).unlink(missing_ok=True)
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。読み込んだ値の値を `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    """値が配列か。読み込んだ値の要素を `object` のまま絞り込む。"""
+    return isinstance(value, list)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
+from pathlib import Path
 
 from workspace_fixtures import (
     MakeComment,
@@ -48,6 +48,6 @@ __all__ = [
 ]
 
 type PatchPluginVersion = Callable[[str], None]
-type FailingReplace = Callable[[str], Callable[[Any, Any], None]]
+type FailingReplace = Callable[[str], Callable[[str | Path, str | Path], None]]
 type FailingUnlink = Callable[[str], None]
 type FailingWriteText = Callable[[str], None]

@@ -8,12 +8,10 @@ import io
 import itertools
 import json
 from pathlib import Path
-from typing import Any
 
 import pytest
-import yaml
-
 import reset_unread
+import yaml
 from fixture_types import MakeItem, MakePost, MakeThread, MakeWorkspace, WriteThreads
 from workspace_fixtures import LOCK_FILE_NAME, RECORD_DIR
 
@@ -182,7 +180,7 @@ def test_main_when_one_fails(
     )
     healthy = make_workspace(make_item("D-1"), name="cwd/b")
     write_threads(healthy, make_thread("TH-1", make_post("TH-1-1", read=True)))
-    payload: dict[str, Any] = {"cwd": str(tmp_path / "cwd")}
+    payload: dict[str, object] = {"cwd": str(tmp_path / "cwd")}
     stdin = io.StringIO(json.dumps(payload))
     stderr = io.StringIO()
     # 実行

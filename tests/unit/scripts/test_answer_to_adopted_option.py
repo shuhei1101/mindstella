@@ -8,7 +8,6 @@ from types import ModuleType
 
 import pytest
 import yaml
-
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from migration_helpers import snapshot_mtimes
 from workspace_fixtures import RECORD_DIR

@@ -5,9 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-import pytest
-
 import files_serve
+import pytest
 
 # 応答の計画のテストで使用するファイルの大きさ（バイト）
 FILE_SIZE = 1000

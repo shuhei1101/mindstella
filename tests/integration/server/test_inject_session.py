@@ -6,11 +6,15 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
+from json_values import as_dict
 from workspace_fixtures import REPO_ROOT
+
+# `claude` の子としてフックを起動する関数（入力の JSON・環境変数を受け、フックの出力の JSON を返却する）
+type RunHook = Callable[[str, dict[str, str]], dict[str, object]]
 
 # PreToolUse のフックが呼ぶスクリプト
 INJECT_SCRIPT = (
@@ -43,7 +47,7 @@ print(json.dumps({
 
 
 @pytest.fixture
-def run_hook(tmp_path: Path) -> Any:
+def run_hook(tmp_path: Path) -> RunHook:
     """`claude` の名前のプロセスの子としてフックのスクリプトを起動し、結果を返却する関数を返却する。"""
     # 実行ファイルを `claude` という名前のリンクにして、`ps -o comm=` が claude になるプロセスを起動する
     claude = tmp_path / "bin" / "claude"
@@ -55,7 +59,7 @@ def run_hook(tmp_path: Path) -> Any:
         if key not in ("TMUX", "TMUX_PANE", "CLAUDE_CONFIG_DIR")
     }
 
-    def _run(payload: str, env: dict[str, str]) -> dict[str, Any]:
+    def _run(payload: str, env: dict[str, str]) -> dict[str, object]:
         """payload を標準入力に引き渡してフックを起動し、Claude Code の代わりの PID と出力を返却する。"""
         completed = subprocess.run(
             [str(claude), "-c", CLAUDE_CODE, str(INJECT_SCRIPT), payload],
@@ -66,12 +70,12 @@ def run_hook(tmp_path: Path) -> Any:
             timeout=COMMAND_TIMEOUT_SEC,
             check=True,
         )
-        return json.loads(completed.stdout)
+        return as_dict(json.loads(completed.stdout))
 
     return _run
 
 
-def _payload(cwd: Path, tool_input: dict[str, Any]) -> str:
+def _payload(cwd: Path, tool_input: dict[str, object]) -> str:
     """PreToolUse のフックの入力の JSON を返却する。"""
     return json.dumps(
         {"hook_event_name": "PreToolUse", "cwd": str(cwd), "tool_input": tool_input},
@@ -79,7 +83,7 @@ def _payload(cwd: Path, tool_input: dict[str, Any]) -> str:
     )
 
 
-def test_normal(tmp_path: Path, run_hook: Any) -> None:
+def test_normal(tmp_path: Path, run_hook: RunHook) -> None:
     """tmux の中のセッションの値を `session` に入れた入力を返却する（正常系）。"""
     # 準備
     env = {"TMUX": TMUX_VALUE, "TMUX_PANE": TMUX_PANE_VALUE, "CLAUDE_CONFIG_DIR": str(tmp_path)}
@@ -104,7 +108,7 @@ def test_normal(tmp_path: Path, run_hook: Any) -> None:
     }
 
 
-def test_normal_when_outside_tmux(tmp_path: Path, run_hook: Any) -> None:
+def test_normal_when_outside_tmux(tmp_path: Path, run_hook: RunHook) -> None:
     """`TMUX`・`TMUX_PANE` が無ければ、`cwd` と `claude_config_dir` だけを入れる（正常系）。"""
     # 実行
     result = run_hook(_payload(tmp_path, {"workspace": "talk"}), {})
@@ -114,7 +118,7 @@ def test_normal_when_outside_tmux(tmp_path: Path, run_hook: Any) -> None:
     assert session == {"cwd": str(tmp_path), "claude_config_dir": str(Path.home() / ".claude")}
 
 
-def test_normal_when_session_given(tmp_path: Path, run_hook: Any) -> None:
+def test_normal_when_session_given(tmp_path: Path, run_hook: RunHook) -> None:
     """AI が `session` を書き込んで呼んでも、フックの値で置き換える（正常系）。"""
     # 実行
     result = run_hook(_payload(tmp_path, {"workspace": "talk", "session": {"cwd": "/etc"}}), {})
@@ -124,7 +128,7 @@ def test_normal_when_session_given(tmp_path: Path, run_hook: Any) -> None:
     assert session["cwd"] == str(tmp_path)
 
 
-def test_normal_when_input_invalid(run_hook: Any) -> None:
+def test_normal_when_input_invalid(run_hook: RunHook) -> None:
     """JSON でない入力では何も出さずに終わり、ツールの呼び出しを止めない（正常系）。"""
     # 実行
     result = run_hook("not json", {})

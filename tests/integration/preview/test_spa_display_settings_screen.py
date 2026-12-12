@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import json
 
-from playwright.sync_api import Locator, Page, expect
-from preview_spa_helpers import assert_below_topbar, open_spa
-from preview_favorites_helpers import seed_favorites, seed_prefs, workspace_favorites
-
 import pytest
+from playwright.sync_api import Locator, Page, ViewportSize, expect
+from preview_favorites_helpers import seed_favorites, seed_prefs, workspace_favorites
+from preview_spa_helpers import assert_below_topbar, open_spa
 
 # パネルを画面いっぱいに出す幅（これ以下）と、画面の高さ
-NARROW_SIZE = {"width": 800, "height": 700}
+NARROW_SIZE: ViewportSize = {"width": 800, "height": 700}
 
 # 既定が変わった通知を出しておくミリ秒の前後
 NOTICE_SHOWN_MS = 5_000

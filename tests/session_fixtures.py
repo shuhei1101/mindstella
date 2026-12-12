@@ -23,11 +23,18 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
-from workspace_fixtures import LISTEN_HOST, PORT_ENV, REPO_ROOT, McpServer, free_port, unreachable_port
+from json_values import as_dict, as_int, as_str
+from workspace_fixtures import (
+    LISTEN_HOST,
+    PORT_ENV,
+    REPO_ROOT,
+    McpServer,
+    free_port,
+    unreachable_port,
+)
 
 # 常駐サーバーのスクリプトのフォルダ
 SCRIPTS_DIR = REPO_ROOT / "plugins" / "mindstella" / "skills" / "mindmap" / "scripts"
@@ -142,11 +149,11 @@ class FakeProjectIndex:
         """許可するフォルダを書き込んだ端末の設定のファイルを作り、空きポートで待ち受ける。"""
         self.settings_path = root / "pi-settings.yaml"
         self.allowed = allowed
-        self.rows: dict[str, dict[str, Any]] = {}
+        self.rows: dict[str, dict[str, object]] = {}
         self.save()
         self.docs: dict[str, list[dict[str, str]]] = {}
         self.version = 1
-        self.requests: list[tuple[str, str, Any]] = []
+        self.requests: list[tuple[str, str, object]] = []
         self.settings_get_status: int | None = None
         self.post_status: int | None = None
         self.patch_delay_sec = 0.0
@@ -158,13 +165,13 @@ class FakeProjectIndex:
         class Handler(BaseHTTPRequestHandler):
             """要求を記録して回答する。"""
 
-            def _body(self) -> Any:
+            def _body(self) -> object:
                 """JSON の本文を読み込む。"""
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b""
                 return json.loads(raw) if raw else None
 
-            def _send(self, status: int, payload: Any) -> None:
+            def _send(self, status: int, payload: object) -> None:
                 """JSON を返却する。"""
                 data = json.dumps(payload).encode("utf-8")
                 self.send_response(status)
@@ -213,7 +220,7 @@ class FakeProjectIndex:
         self.port = int(self.server.server_address[1])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
-    def get(self, path: str) -> tuple[int, Any]:
+    def get(self, path: str) -> tuple[int, object]:
         """GET の応答を作る。"""
         parsed = urllib.parse.urlsplit(path)
         parts = [urllib.parse.unquote(part) for part in parsed.path.strip("/").split("/")]
@@ -240,32 +247,32 @@ class FakeProjectIndex:
                 return (200, {"id": doc_id}) if found else (404, {"missing": "doc"})
         return 404, {}
 
-    def post(self, body: Any) -> tuple[int, Any]:
+    def post(self, body: object) -> tuple[int, object]:
         """行を追加する。`post_status` があればその応答だけを返却する。`expectedVersion` が無ければ 400、古ければ 409。"""
         if self.post_status is not None:
             return self.post_status, {"detail": "Mock の失敗"}
-        if "expectedVersion" not in body:
+        if "expectedVersion" not in as_dict(body):
             return 400, {"detail": "expectedVersion がありません"}
-        row = body["source"]
+        row = as_dict(body)["source"]
         with self._lock:
-            if body["expectedVersion"] != str(self.version):
+            if as_dict(body)["expectedVersion"] != str(self.version):
                 return 409, {"current": str(self.version)}
-            if row["id"] in self.rows:
-                stored = self.rows[row["id"]]
-                same = stored["config"] == [row["config"]] and stored["scope"] == row["scope"]
+            if as_dict(row)["id"] in self.rows:
+                stored = self.rows[as_str(as_dict(row)["id"])]
+                same = stored["config"] == [as_dict(row)["config"]] and stored["scope"] == as_dict(row)["scope"]
                 return 409, {"result": "exists", "same": same}
-            self.rows[row["id"]] = {
-                "id": row["id"],
-                "config": [row["config"]],
-                "scope": row["scope"],
-                "outsideRead": row.get("outside_read", True),
+            self.rows[as_str(as_dict(row)["id"])] = {
+                "id": as_dict(row)["id"],
+                "config": [as_dict(row)["config"]],
+                "scope": as_dict(row)["scope"],
+                "outsideRead": as_dict(row).get("outside_read", True),
                 "status": "not_served",
             }
             self.version += 1
             self.save()
         return 201, {"result": "added"}
 
-    def patch(self, path: str, body: Any) -> tuple[int, Any]:
+    def patch(self, path: str, body: object) -> tuple[int, object]:
         """行のキーを変える。バージョンが古ければ 409。"""
         if self.patch_delay_sec:
             time.sleep(self.patch_delay_sec)
@@ -273,23 +280,23 @@ class FakeProjectIndex:
             return self.patch_status, {"detail": "Mock の失敗"}
         source_id = urllib.parse.unquote(path.rsplit("/", 1)[1])
         with self._lock:
-            if body.get("expectedVersion") != str(self.version):
+            if as_dict(body).get("expectedVersion") != str(self.version):
                 return 409, {"current": str(self.version)}
             row = self.rows.get(source_id)
             if row is None:
                 return 404, {}
-            changes = body["source"]
-            if "outside_read" in changes:
-                row["outsideRead"] = changes["outside_read"]
-            if "config" in changes:
-                row["config"] = [changes["config"]]
-            if "scope" in changes:
-                row["scope"] = changes["scope"]
+            changes = as_dict(body)["source"]
+            if "outside_read" in as_dict(changes):
+                row["outsideRead"] = as_dict(changes)["outside_read"]
+            if "config" in as_dict(changes):
+                row["config"] = [as_dict(changes)["config"]]
+            if "scope" in as_dict(changes):
+                row["scope"] = as_dict(changes)["scope"]
             self.version += 1
             self.save()
         return 200, {"version": str(self.version)}
 
-    def delete(self, path: str) -> tuple[int, Any]:
+    def delete(self, path: str) -> tuple[int, object]:
         """行を削除する。`delete_status` があればその応答だけを返却する。バージョンが古ければ 409、行が無ければ 404。"""
         if self.delete_status is not None:
             return self.delete_status, {"detail": "Mock の失敗"}
@@ -306,10 +313,10 @@ class FakeProjectIndex:
             self.save()
         return 200, {"version": str(self.version)}
 
-    def put(self, body: Any) -> tuple[int, Any]:
+    def put(self, body: object) -> tuple[int, object]:
         """行を丸ごと受ける（行は変えない）。バージョンが古ければ 409。"""
         with self._lock:
-            if body.get("expectedVersion") != str(self.version):
+            if as_dict(body).get("expectedVersion") != str(self.version):
                 return 409, {"current": str(self.version)}
             self.version += 1
         return 200, {"version": str(self.version)}
@@ -336,7 +343,7 @@ class FakeProjectIndex:
             encoding="utf-8",
         )
 
-    def changes(self) -> list[tuple[str, str, Any]]:
+    def changes(self) -> list[tuple[str, str, object]]:
         """行を変える要求（POST・PATCH・DELETE）だけを返却する。"""
         return [request for request in self.requests if request[0] in ("POST", "PATCH", "DELETE")]
 
@@ -394,11 +401,11 @@ class SessionWorld:
         self,
         method: str,
         path: str,
-        body: Any = None,
+        body: object = None,
         *,
         host: str | None = None,
         origin: str | None = None,
-    ) -> tuple[int, dict[str, Any]]:
+    ) -> tuple[int, dict[str, object]]:
         """MindStella の API を呼び、ステータスと JSON の本文を返却する。"""
         headers = {"Content-Type": "application/json", "Host": host or f"127.0.0.1:{self.port}"}
         if origin is not None:
@@ -420,7 +427,7 @@ class SessionWorld:
         """許可するフォルダの下のフォルダの絶対パス（作らない）。"""
         return self.allowed / name
 
-    def create_workspace(self, name: str = "家計簿", **body: Any) -> dict[str, Any]:
+    def create_workspace(self, name: str = "家計簿", **body: object) -> dict[str, object]:
         """ワークスペースを作り、応答を返却する。"""
         status, payload = self.api(
             "POST", "/workspaces", {"folder": str(self.folder(name)), **body}
@@ -428,7 +435,7 @@ class SessionWorld:
         assert status in (200, 201), payload
         return payload
 
-    def create_session(self, workspace_id: str, **body: Any) -> tuple[int, dict[str, Any]]:
+    def create_session(self, workspace_id: str, **body: object) -> tuple[int, dict[str, object]]:
         """MindStella のセッションを作る。"""
         return self.api("POST", f"/workspaces/{workspace_id}/sessions", body or None)
 
@@ -456,14 +463,14 @@ class SessionWorld:
         """状態のフォルダの session.json のパス。"""
         return self.state_root / "workspaces" / workspace_id / "session.json"
 
-    def read_session(self, workspace_id: str) -> dict[str, Any] | None:
+    def read_session(self, workspace_id: str) -> dict[str, object] | None:
         """session.json を読み込む。"""
         path = self.session_file(workspace_id)
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
-    def write_session(self, workspace_id: str, **values: Any) -> dict[str, Any]:
+    def write_session(self, workspace_id: str, **values: object) -> dict[str, object]:
         """session.json を書き込む。"""
-        data = {
+        data: dict[str, object] = {
             "session": "S-0123456789ab",
             "status": "running",
             "started_at": "2026-11-15T00:00:00+00:00",
@@ -530,7 +537,7 @@ class SessionWorld:
         """`PATH` から claude-balancer を除外する。"""
         (self.tools_dir / "claude-balancer").unlink()
 
-    def claude_records(self) -> list[dict[str, Any]]:
+    def claude_records(self) -> list[dict[str, object]]:
         """偽の Claude Code が記録した起動の引数と環境変数。"""
         return [
             json.loads(path.read_text(encoding="utf-8"))
@@ -560,7 +567,7 @@ class SessionWorld:
 
     def alive_claude_pids(self) -> list[int]:
         """記録した偽の Claude Code のうち、動いているプロセスの PID。"""
-        pids = [int(record["pid"]) for record in self.claude_records()]
+        pids = [int(as_int(record["pid"])) for record in self.claude_records()]
         return [pid for pid in pids if Path(f"/proc/{pid}").exists()]
 
     def cleanup(self) -> None:
@@ -584,7 +591,7 @@ class SessionWorld:
 class FakeBalancerApi:
     """claude-balancer の常駐の `GET /accounts` の Mock。受けた要求のパスを記録し、決めた accounts を返却する。"""
 
-    accounts: list[dict[str, Any]] = field(default_factory=list)
+    accounts: list[dict[str, object]] = field(default_factory=list)
     requests: list[str] = field(default_factory=list)
     server: ThreadingHTTPServer | None = None
 
@@ -637,7 +644,7 @@ def balancer_api() -> Iterator[FakeBalancerApi]:
     fake.close()
 
 
-def wait_until(condition: Callable[[], Any], timeout: float = WAIT_SEC) -> Any:
+def wait_until[T](condition: Callable[[], T | None], timeout: float = WAIT_SEC) -> T:
     """condition が真の値を返却するまで待ち、その値を返却する。上限を過ぎたらテストを止める。"""
     deadline = time.monotonic() + timeout
     while True:

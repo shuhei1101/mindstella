@@ -8,11 +8,9 @@ import os
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 import yaml
-from jsonschema import Draft202012Validator
-
 from errors import (
     ArgumentError,
     ItemNotFoundError,
@@ -21,14 +19,21 @@ from errors import (
     ThreadCloseRejectedError,
     ThreadNotFoundError,
 )
+from jsonschema import Draft202012Validator
 from kinds import kind_of_id, records_root
 from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
+from record_types import LocationRecord
 from store import (
     SCHEMA_DIR,
     THREADS_FILE,
     WHOLE_PATH,
     NowFn,
     Workspace,
+    as_dict,
+    as_dicts,
+    as_list,
+    as_str,
+    as_str_or_none,
     dump_yaml,
     find_item,
     format_path,
@@ -42,7 +47,6 @@ from store import (
     write_failed,
     write_temp,
 )
-from record_types import LocationRecord
 
 logger = logging.getLogger(__name__)
 
@@ -777,7 +781,7 @@ def _check_tags(tags: object) -> list[str]:
     return names
 
 
-def _check_reason(reason: Any) -> str | None:
+def _check_reason(reason: object) -> str | None:
     """状態を変える理由が `None` か上限以下の文字列かを確認し、空白だけは `None` にする。"""
     if reason is None:
         return None
@@ -888,43 +892,80 @@ def _write_threads(root: Path, threads: list[Thread]) -> None:
         raise write_failed(path, error) from error
 
 
-def _thread_of(item: dict[str, Any]) -> Thread:
+def _thread_of(item: dict[str, object]) -> Thread:
     """`threads.yaml` の 1 要素をスレッドにする。"""
+    # スキーマの検証を通った値（キーと値の型はスキーマが確認した）
+    published_values = item.get("published_values")
     return Thread(
-        id=item["id"],
-        status=item["status"],
-        tags=list(item["tags"]),
-        summary=item["summary"],
-        target=item.get("target"),
-        loc=item.get("loc"),
+        id=as_str(item["id"]),
+        status=_as_choice(item["status"], ("open", "closed")),
+        tags=[as_str(tag) for tag in as_list(item["tags"])],
+        summary=as_str_or_none(item["summary"]),
+        target=as_str_or_none(item.get("target")),
+        loc=None if item.get("loc") is None else _location_record(as_dict(item["loc"])),
         posts=[
             Post(
-                id=post["id"],
-                author=post["author"],
-                body=post["body"],
-                created=post["created"],
-                read=post["read"],
-                seen=post["seen"],
-                taken=post.get("taken"),
-                comment=post.get("comment"),
-                published=post.get("published", True),
+                id=as_str(post["id"]),
+                author=_as_choice(post["author"], ("user", "ai")),
+                body=as_str(post["body"]),
+                created=as_str(post["created"]),
+                read=_as_bool(post["read"]),
+                seen=_as_bool(post["seen"]),
+                taken=as_str_or_none(post.get("taken")),
+                comment=as_str_or_none(post.get("comment")),
+                published=_as_bool(post.get("published", True)),
             )
-            for post in item["posts"]
+            for post in as_dicts(item["posts"])
         ],
-        events=[ThreadEvent(**event) for event in item["events"]],
-        published=item.get("published", True),
+        events=[
+            ThreadEvent(
+                kind=_as_choice(event["kind"], ("closed", "reopened")),
+                author=_as_choice(event["author"], ("user", "ai")),
+                reason=as_str_or_none(event["reason"]),
+                created=as_str(event["created"]),
+                published=_as_bool(event.get("published", True)),
+            )
+            for event in as_dicts(item["events"])
+        ],
+        published=_as_bool(item.get("published", True)),
         published_values=None
-        if item.get("published_values") is None
+        if published_values is None
         else PublishedValues(
-            summary=item["published_values"]["summary"],
-            tags=list(item["published_values"]["tags"]),
+            summary=as_str_or_none(as_dict(published_values)["summary"]),
+            tags=[as_str(tag) for tag in as_list(as_dict(published_values)["tags"])],
         ),
     )
 
 
-def _thread_dict(thread: Thread) -> dict[str, Any]:
+def _as_choice[T: str](value: object, choices: tuple[T, ...]) -> T:
+    """検証を通った値を、決まった文字列のどれかとして参照する。どれでもなければ TypeError を送出する。"""
+    for choice in choices:
+        if value == choice:
+            return choice
+    raise TypeError(f"{'・'.join(choices)} のどれでもありません: {value}")
+
+
+def _location_record(value: dict[str, object]) -> LocationRecord:
+    """検証を通った `loc` を、スレッドの箇所として参照する。"""
+    kind: Literal["body", "value"] = _as_choice(value["kind"], ("body", "value"))
+
+    quote, prefix, suffix = as_str(value["quote"]), as_str(value["prefix"]), as_str(value["suffix"])
+    if "key" not in value:
+        return {"kind": kind, "quote": quote, "prefix": prefix, "suffix": suffix}
+    return {"kind": kind, "key": as_str(value["key"]), "quote": quote, "prefix": prefix, "suffix": suffix}
+
+
+def _as_bool(value: object) -> bool:
+    """検証を通った値を真偽値として参照する。真偽値でなければ TypeError を送出する。"""
+    if not isinstance(value, bool):
+        raise TypeError(f"真偽値ではありません: {type(value).__name__}")
+    return value
+
+
+
+def _thread_dict(thread: Thread) -> dict[str, object]:
     """スレッドを YAML に書き込む辞書にする（`target`・`loc` は無ければ書き込まず、`summary` は `null` のまま書き込む）。"""
-    result: dict[str, Any] = {"id": thread.id, "status": thread.status, "tags": thread.tags}
+    result: dict[str, object] = {"id": thread.id, "status": thread.status, "tags": thread.tags}
     result["summary"] = thread.summary
     if thread.target is not None:
         result["target"] = thread.target
@@ -939,7 +980,7 @@ def _thread_dict(thread: Thread) -> dict[str, Any]:
     return result
 
 
-def _post_dict(post: Post) -> dict[str, Any]:
+def _post_dict(post: Post) -> dict[str, object]:
     """書き込みを YAML に書き込む辞書にする（利用者の書き込みの `taken` は `null` のまま書き込み、AI の書き込みと `comment` が無いものは書き込まない）。"""
     return {
         name: value
@@ -950,12 +991,12 @@ def _post_dict(post: Post) -> dict[str, Any]:
     }
 
 
-def _event_dict(event: ThreadEvent) -> dict[str, Any]:
+def _event_dict(event: ThreadEvent) -> dict[str, object]:
     """状態の記録を画面と YAML の辞書にする（`published` は含めない）。"""
     return {name: value for name, value in asdict(event).items() if name != "published"}
 
 
-def _event_yaml(event: ThreadEvent) -> dict[str, Any]:
+def _event_yaml(event: ThreadEvent) -> dict[str, object]:
     """状態の記録を YAML に書き込む辞書にする（公開していないときだけ `published: false` を書き込む）。"""
     result = _event_dict(event)
     if not event.published:

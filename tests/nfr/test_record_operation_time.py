@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
@@ -26,7 +25,7 @@ LIMIT_SEC = 1.0
 HISTORY_AT = "2026-10-01T00:00:00+00:00"
 
 # 測るツールと引数（ID は作ったワークスペースのもの）
-OPERATIONS: dict[str, dict[str, Any]] = {
+OPERATIONS: dict[str, dict[str, object]] = {
     "adopt": {"id": "D-1", "key": "B"},
     "thread": {"id": "TH-1"},
     "update_thread": {"id": "TH-1", "summary": "D-1 の確認"},
@@ -34,7 +33,7 @@ OPERATIONS: dict[str, dict[str, Any]] = {
 }
 
 # 測る前に読み込みと検証を済ませる呼び出し（測る呼び出しと別の項目・スレッドに適用する）
-WARMUPS: dict[str, dict[str, Any]] = {
+WARMUPS: dict[str, dict[str, object]] = {
     "adopt": {"id": "D-2", "key": "B"},
     "thread": {"id": "TH-2"},
     "update_thread": {"id": "TH-2", "summary": "D-2 の確認"},
@@ -45,7 +44,7 @@ WARMUPS: dict[str, dict[str, Any]] = {
 pytestmark = pytest.mark.skipif(not hasattr(yaml, "CSafeLoader"), reason="PyYAML が libyaml を持たない")
 
 
-def _history() -> list[dict[str, Any]]:
+def _history() -> list[dict[str, object]]:
     """変更履歴を HISTORY_DEPTH 回分返す（新しい順）。"""
     return [
         {"seq": seq, "at": HISTORY_AT, "by": "ai", "before": {"title": f"前のタイトル {seq}"}}

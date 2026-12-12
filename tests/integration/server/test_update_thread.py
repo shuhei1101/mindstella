@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from json_values import as_dicts, as_list
+from workspace_fixtures import RECORD_DIR, mindstella_session
+
 from .fixture_types import (
     CallTool,
     LockDirs,
@@ -15,7 +18,6 @@ from .fixture_types import (
     WriteThreads,
 )
 from .thread_helpers import drop_thread_key, find_thread, threads_path
-from workspace_fixtures import RECORD_DIR, mindstella_session
 
 # 利用者がクローズにした記録
 USER_CLOSED = {
@@ -56,8 +58,8 @@ def test_normal(
     assert result.data == {"id": "TH-1", "taken": ["TH-1-1"]}
     thread = find_thread(root, "TH-1")
     assert thread["summary"] == "D-6 の確認を出す操作の質問。了解を受けた"
-    assert thread["posts"][0]["taken"] is not None
-    assert (thread["status"], len(thread["posts"]), thread["events"]) == (
+    assert as_dicts(thread["posts"])[0]["taken"] is not None
+    assert (thread["status"], len(as_list(thread["posts"])), thread["events"]) == (
         "closed",
         1,
         [USER_CLOSED],

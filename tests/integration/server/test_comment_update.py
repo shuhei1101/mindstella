@@ -6,10 +6,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 import yaml
+from json_values import as_dict, as_dicts, as_list, as_str
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import MakeComment, MakeItem, MakeWorkspace, WriteComments
 from .http_helpers import send_json
-from workspace_fixtures import RECORD_DIR
 
 
 def _read_comments(root: Path) -> dict[str, object]:
@@ -36,9 +37,9 @@ def test_normal(
     assert result.status == 200
     assert result.json()["body"] == "案 A に決める"
     saved = _read_comments(root)
-    assert [item["id"] for item in saved["items"]] == ["C-1", "C-2"]
-    assert saved["items"][0] == {**before["items"][0], "body": "案 A に決める"}
-    assert saved["items"][1] == before["items"][1]
+    assert [item["id"] for item in as_dicts(saved["items"])] == ["C-1", "C-2"]
+    assert as_list(saved["items"])[0] == {**as_list(before["items"])[0], "body": "案 A に決める"}
+    assert as_list(saved["items"])[1] == as_list(before["items"])[1]
 
 
 def test_normal_when_remove_location(
@@ -61,9 +62,9 @@ def test_normal_when_remove_location(
     # 検証
     assert result.status == 200
     assert result.json()["loc"] is None
-    item = _read_comments(root)["items"][0]
-    assert "loc" not in item
-    assert item["target"] == "A-1"
+    item = as_list(_read_comments(root)["items"])[0]
+    assert "loc" not in as_dict(item)
+    assert as_dict(item)["target"] == "A-1"
 
 
 def test_error_when_body_empty(
@@ -83,7 +84,7 @@ def test_error_when_body_empty(
     result = send_json(url, "PATCH", "/api/comments/C-1", {"body": "  "})
     # 検証
     assert result.status == 400
-    assert "body" in result.json()["detail"]
+    assert "body" in as_str(result.json()["detail"])
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
 
@@ -130,7 +131,7 @@ def test_error_when_comment_not_found(
     result = send_json(url, "PATCH", "/api/comments/C-9", {"body": "案 A に決める"})
     # 検証
     assert result.status == 404
-    assert "C-9" in result.json()["detail"]
+    assert "C-9" in as_str(result.json()["detail"])
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
 
@@ -154,8 +155,8 @@ def test_normal_when_choice_changed(
     result = send_json(url, "PATCH", "/api/comments/C-1", {"choice": {"key": "B"}})
     # 検証
     assert result.status == 200
-    assert result.json()["choice"]["key"] == "B"
-    [item] = _read_comments(root)["items"]
-    assert (item["target"], item["choice"]) == ("D-1", {"key": "B"})
-    assert "body" not in item
+    assert as_dict(result.json()["choice"])["key"] == "B"
+    [item] = as_list(_read_comments(root)["items"])
+    assert (as_dict(item)["target"], as_dict(item)["choice"]) == ("D-1", {"key": "B"})
+    assert "body" not in as_dict(item)
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == decisions_before

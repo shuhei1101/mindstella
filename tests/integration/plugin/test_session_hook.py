@@ -10,9 +10,9 @@ import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
+from json_values import as_dict
 from session_fixtures import HOOK_SCRIPT, SYSTEM_PATH
 from workspace_fixtures import LISTEN_HOST, free_port
 
@@ -25,10 +25,10 @@ FLOW = "aituber#flow-script"
 
 
 # `/resume` の既定の応答（起動の注入文の見本と、通し番号 0）
-STARTUP_RESUME = {"context": "起動しました。次は mindstella/startup を参照して先に進めます。", "until_seq": 0, "changed_more": 0, "removed_more": 0}
+STARTUP_RESUME: dict[str, object] = {"context": "起動しました。次は mindstella/startup を参照して先に進めます。", "until_seq": 0, "changed_more": 0, "removed_more": 0}
 
 # 再開の `/resume` の応答（取り込み待ち 1 件・変わった D-1・要見直し D-1・進行中 T-1）
-RESUMED_RESUME = {
+RESUMED_RESUME: dict[str, object] = {
     "trigger": "resume",
     "awaiting_threads": 1,
     "changed": [{"id": "D-1", "kind": "decisions", "title": "問い", "updated_by": "user"}],
@@ -42,7 +42,7 @@ RESUMED_RESUME = {
 }
 
 # 注入に収まらない変更を持つ `/resume` の応答
-OVERFLOW_RESUME = {
+OVERFLOW_RESUME: dict[str, object] = {
     "trigger": "resume",
     "changed": [{"id": f"D-{number}", "kind": "decisions", "title": "問い", "updated_by": "ai"} for number in range(1, 21)],
     "changed_more": 5,
@@ -58,9 +58,9 @@ class _Recorder:
 
     def __init__(self) -> None:
         """空きポートで待ち受ける。"""
-        self.received: list[tuple[str, Any]] = []
+        self.received: list[tuple[str, object]] = []
         self.resume_status = 200
-        self.resume_body: dict[str, Any] = STARTUP_RESUME
+        self.resume_body: dict[str, object] = STARTUP_RESUME
         recorder = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -93,7 +93,7 @@ class _Recorder:
         """受けた要求の経路の最後の部分を、受けた順に返却する。"""
         return [path.rsplit("/", 1)[-1] for path, _body in self.received]
 
-    def body_of(self, last: str) -> Any:
+    def body_of(self, last: str) -> object:
         """経路の最後の部分が last の要求の本文を返却する。"""
         return next(body for path, body in self.received if path.endswith(f"/{last}"))
 
@@ -161,13 +161,13 @@ def test_normal(recorder: _Recorder, tmp_path: Path) -> None:
     assert completed.returncode == 0, completed.stderr
     path, body = recorder.received[0]
     assert path == f"/_admin/sessions/{SESSION_ID}/events"
-    assert (body["event"], body["claude_session_id"], body["pane"], body["source"]) == (
+    assert (as_dict(body)["event"], as_dict(body)["claude_session_id"], as_dict(body)["pane"], as_dict(body)["source"]) == (
         "session_start",
         "c-1",
         "%3",
         "startup",
     )
-    assert body["claude_config_dir"] == f"{tmp_path}/claude-sub1"
+    assert as_dict(body)["claude_config_dir"] == f"{tmp_path}/claude-sub1"
     assert _context(completed) == STARTUP_RESUME["context"]
     assert recorder.paths() == ["events", "resume", "read_point"]
     assert recorder.body_of("resume") == {"source": "startup"}
@@ -180,7 +180,7 @@ def test_normal_when_config_dir_not_set(recorder: _Recorder, tmp_path: Path) -> 
     completed = _run("session-start", recorder.port, home=str(tmp_path))
     # 検証
     assert completed.returncode == 0, completed.stderr
-    assert recorder.received[0][1]["claude_config_dir"] == f"{tmp_path}/.claude"
+    assert as_dict(recorder.received[0][1])["claude_config_dir"] == f"{tmp_path}/.claude"
 
 
 def test_normal_when_ordinary_session(recorder: _Recorder) -> None:

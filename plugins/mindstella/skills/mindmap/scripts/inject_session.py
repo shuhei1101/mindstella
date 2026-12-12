@@ -90,10 +90,10 @@ def build_session(
     claude: tuple[int, str] | None,
     *,
     session_id: str | None = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """作業フォルダ・環境変数・Claude Code のプロセス・セッションの ID から、ツールの引数 `session` の辞書を作る。"""
     config_dir = environ.get("CLAUDE_CONFIG_DIR") or ""
-    session: dict[str, Any] = {
+    session: dict[str, object] = {
         "cwd": cwd,
         "claude_config_dir": str(Path(config_dir).expanduser().absolute())
         if config_dir

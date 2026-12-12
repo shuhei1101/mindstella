@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-
 from .fixture_types import MakeItem, MakeWorkspace
 from .http_helpers import HTTP_TIMEOUT_SEC, workspace_path
 

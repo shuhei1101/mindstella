@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import yaml
+from json_values import as_dict
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import McpServer
@@ -142,5 +143,5 @@ def test_error_when_wait_exceeds_limit(session_world: SessionWorld) -> None:
         ),
         timeout=STOP_WAIT_SEC + 10,
     )
-    assert session["status"] == "running"
+    assert as_dict(session)["status"] == "running"
     assert world.alive_claude_pids() != []

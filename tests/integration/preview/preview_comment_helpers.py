@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import yaml
+from json_values import as_dict, as_dicts
 from playwright.sync_api import Page, Route
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from workspace_fixtures import RECORD_DIR
@@ -200,7 +200,7 @@ def wait_until_focused(page: Page, selector: str) -> None:
     )
 
 
-def read_workspace_yaml(root: Path, name: str) -> dict[str, Any]:
+def read_workspace_yaml(root: Path, name: str) -> dict[str, object]:
     """ワークスペースの YAML を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
 
@@ -208,14 +208,14 @@ def read_workspace_yaml(root: Path, name: str) -> dict[str, Any]:
 def wait_thread_seen(page: Page, root: Path, thread_id: str) -> None:
     """threads.yaml のスレッドの全ての書き込みが利用者の既読になるのを待つ。"""
     for _ in range(UPDATE_TIMEOUT_MS // SEEN_POLL_MS):
-        thread = next(item for item in read_workspace_yaml(root, "threads.yaml")["items"] if item["id"] == thread_id)
-        if all(post["seen"] for post in thread["posts"]):
+        thread = next(item for item in as_dicts(read_workspace_yaml(root, "threads.yaml")["items"]) if item["id"] == thread_id)
+        if all(post["seen"] for post in as_dicts(as_dict(thread)["posts"])):
             return
         page.wait_for_timeout(SEEN_POLL_MS)
     raise AssertionError(f"{thread_id} が既読になりません")
 
 
-def free_comment(comment: dict[str, Any]) -> dict[str, Any]:
+def free_comment(comment: dict[str, object]) -> dict[str, object]:
     """向けた項目のキーを持たない（項目を指さない）コメントにする。"""
     return {key: value for key, value in comment.items() if key != "target"}
 

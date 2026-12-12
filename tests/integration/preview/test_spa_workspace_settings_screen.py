@@ -5,15 +5,12 @@ from __future__ import annotations
 import json
 import re
 
+from playwright.sync_api import Locator, Page, Route, expect
 from preview_edit_helpers import wait_edits_match
+from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
-from preview_voice_helpers import wait_transcription_status
-
-from typing import Any
-
-from playwright.sync_api import Page, expect
-from preview_fixture_types import WriteReviewPreview
 from preview_spa_helpers import open_spa
+from preview_voice_helpers import wait_transcription_status
 from workspace_fixtures import MakeEdit, MakeItem
 
 
@@ -116,7 +113,7 @@ PRESET_HINT = "#pe-ws-transcription-preset-hint"
 
 
 def _open_voice_settings(
-    page: Page, start_voice_preview: _StartVoicePreview, transcriber_url: str, settings: dict[str, Any]
+    page: Page, start_voice_preview: _StartVoicePreview, transcriber_url: str, settings: dict[str, object]
 ) -> None:
     """文字起こしのサービスの URL を引き渡して配信し、文字起こしの可否を取得し終えた設定の画面を開く。"""
     url, _ = start_voice_preview(transcriber_url, settings=settings)
@@ -127,8 +124,8 @@ def _open_voice_settings(
 def test_transcription(
     page: Page,
     start_voice_preview: _StartVoicePreview,
-    start_fake_transcriber: Any,
-    valid_settings: dict[str, Any],
+    start_fake_transcriber: StartFakeTranscriber,
+    valid_settings: dict[str, object],
 ) -> None:
     """文字起こし後の挙動と用語集のプリセットを選ぶと、もう一方の値を保った transcription を 1 件溜める。挙動を持たない設定では既定の「レビュー中に追加する」を選び、選択肢は「レビュー中に追加する」「入力欄へ挿入する」「送信する」の順。候補は文字起こしの可否の presets（正常系）。"""
     # 準備
@@ -159,7 +156,7 @@ def test_transcription_when_service_stopped(
     page: Page,
     start_voice_preview: _StartVoicePreview,
     unreachable_transcriber_url: str,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """文字起こしのサービスが使用できないときは、用語集のプリセットを今の値だけにして押せなくし、理由の文を出す。文字起こし後の挙動は書き換えられるまま（正常系）。"""
     # 準備・実行
@@ -188,16 +185,16 @@ SESSION_ACCOUNT = "/home/user/.claude-mindstella"
 SWITCH_ACCOUNT = "~/.claude-account-b"
 
 
-def _route_session(page: Page, reply: dict[str, Any]) -> None:
+def _route_session(page: Page, reply: dict[str, object]) -> None:
     """画面の MindStella のセッションの状態の取得を、reply を返す応答に差し替える。"""
     body = {"status": "running", "last_error": None, "waiting": 0, "warnings": [], "account": SESSION_ACCOUNT, "specified_account": None, **reply}
     page.route("**/api/session", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps(body)))
 
 
-def _route_restart(page: Page, status: int, body: dict[str, Any], requests: list[Any]) -> None:
+def _route_restart(page: Page, status: int, body: dict[str, object], requests: list[object]) -> None:
     """画面からの再起動を、受けた本文を requests に記録して status と body を返す応答に差し替える。"""
 
-    def handle(route: Any) -> None:
+    def handle(route: Route) -> None:
         """本文を記録して応答する。"""
         requests.append(route.request.post_data_json)
         content_type = "application/json" if status < 400 else "application/problem+json"
@@ -206,7 +203,7 @@ def _route_restart(page: Page, status: int, body: dict[str, Any], requests: list
     page.route("**/api/session/restart", handle)
 
 
-def _session_section(page: Page) -> Any:
+def _session_section(page: Page) -> Locator:
     """「MindStella のセッション」の区画。"""
     return page.get_by_role("group", name="MindStella のセッション")
 
@@ -270,7 +267,7 @@ def test_switch_form_opens(page: Page, spa_preview: str) -> None:
 def test_switch_restarts(page: Page, spa_preview: str) -> None:
     """切り替え先と会話を選んで再起動すると、本文の account・resume で依頼してフォームを閉じる（正常系）。"""
     # 準備
-    requests: list[Any] = []
+    requests: list[object] = []
     _route_session(page, {})
     _route_restart(page, 202, {"status": "restarting", "warnings": []}, requests)
     open_spa(page, spa_preview, "?tab=settings")
@@ -288,7 +285,7 @@ def test_switch_restarts(page: Page, spa_preview: str) -> None:
 def test_switch_cancel(page: Page, spa_preview: str) -> None:
     """キャンセルで依頼せずにフォームを閉じる（正常系）。"""
     # 準備
-    requests: list[Any] = []
+    requests: list[object] = []
     _route_session(page, {})
     _route_restart(page, 202, {"status": "restarting", "warnings": []}, requests)
     open_spa(page, spa_preview, "?tab=settings")
@@ -305,7 +302,7 @@ def test_switch_cancel(page: Page, spa_preview: str) -> None:
 def test_switch_when_account_missing(page: Page, spa_preview: str) -> None:
     """切り替え先が無いと返れば、入力欄の下に応答の detail を出してフォームを開いたままにする（異常系）。"""
     # 準備
-    requests: list[Any] = []
+    requests: list[object] = []
     detail = f"アカウントの設定のフォルダがありません: {SWITCH_ACCOUNT}"
     _route_session(page, {})
     _route_restart(page, 422, {"type": "about:blank", "title": "Unprocessable Content", "status": 422, "detail": detail, "stage": "account"}, requests)

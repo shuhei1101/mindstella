@@ -14,7 +14,7 @@ import os
 import sys
 import urllib.request
 from collections.abc import Callable, Mapping
-from typing import Any, TextIO
+from typing import TextIO
 
 from inject_session import find_claude_process
 from ports import MINDSTELLA_DEFAULT_PORT
@@ -63,8 +63,8 @@ def main(
     environ: Mapping[str, str] | None = None,
     stdin: TextIO | None = None,
     stdout: TextIO | None = None,
-    post: Callable[[int, str, dict[str, Any]], None] | None = None,
-    resume: Callable[[int, str, str], dict[str, Any]] | None = None,
+    post: Callable[[int, str, dict[str, object]], None] | None = None,
+    resume: Callable[[int, str, str], dict[str, object]] | None = None,
     advance: Callable[[int, str, int], None] | None = None,
 ) -> int:
     """`MINDSTELLA_SESSION` があれば出来事を送信し、SessionStart では再開の状況を注入して前回参照した時点を進める。どの結末も 0 を返却する。"""
@@ -117,11 +117,11 @@ def _inject(
     session_id: str,
     source: str,
     flow: str | None,
-    fetch: Callable[[int, str, str], dict[str, Any]],
+    fetch: Callable[[int, str, str], dict[str, object]],
     move: Callable[[int, str, int], None],
 ) -> None:
     """再開の状況の注入文を書き込み、収まる状況のときだけ前回参照した時点を進める。"""
-    status: dict[str, Any] | None
+    status: dict[str, object] | None
     try:
         status = fetch(port, session_id, source)
     except (OSError, ValueError) as error:
@@ -144,17 +144,17 @@ def _inject(
     # 収まらない変更が無い: 注入を書き込み終えた後に前回参照した時点を進める
     if status is not None and not status.get("changed_more") and not status.get("removed_more"):
         try:
-            move(port, session_id, int(status["until_seq"]))
+            move(port, session_id, int(str(status["until_seq"])))
         except (OSError, ValueError) as error:
             print(f"[mindstella] 前回参照した時点を進められません: {error}", file=sys.stderr)
 
 
-def post_event(port: int, session_id: str, body: dict[str, Any]) -> None:
+def post_event(port: int, session_id: str, body: dict[str, object]) -> None:
     """`POST /_admin/sessions/{session}/events` に JSON を送信する（`POST_TIMEOUT_SEC` で打ち切る）。"""
     _post_json(port, f"/_admin/sessions/{session_id}/events", body)
 
 
-def request_resume(port: int, session_id: str, source: str) -> dict[str, Any]:
+def request_resume(port: int, session_id: str, source: str) -> dict[str, object]:
     """`POST /_admin/sessions/{session}/resume` に `source` を送信し、応答の JSON を返却する。"""
     result = _post_json(port, f"/_admin/sessions/{session_id}/resume", {"source": source})
     # オブジェクトでない応答は状況として使用できない
@@ -179,7 +179,7 @@ def fallback_context(source: str, flow: str | None) -> str:
     return "\n".join(line.format(trigger=trigger, flow=flow) for line in lines)
 
 
-def _post_json(port: int, path: str, body: dict[str, Any]) -> Any:
+def _post_json(port: int, path: str, body: dict[str, object]) -> object:
     """常駐サーバーへ JSON を POST し、応答の JSON を返却する（`POST_TIMEOUT_SEC` で打ち切る。200 以外は OSError）。"""
     request = urllib.request.Request(
         f"http://127.0.0.1:{port}{path}",
@@ -193,10 +193,10 @@ def _post_json(port: int, path: str, body: dict[str, Any]) -> Any:
 
 
 def _build_body(
-    event: str, hook_input: dict[str, Any], environ: Mapping[str, str]
-) -> dict[str, Any]:
+    event: str, hook_input: dict[str, object], environ: Mapping[str, str]
+) -> dict[str, object]:
     """出来事・Claude Code の session_id・ペイン・PID・設定のフォルダの本文を作る。"""
-    body: dict[str, Any] = {
+    body: dict[str, object] = {
         "event": event,
         "claude_session_id": str(hook_input.get("session_id") or ""),
     }

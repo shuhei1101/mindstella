@@ -7,7 +7,7 @@ from collections.abc import Iterator
 
 import pytest
 import yaml
-
+from json_values import as_dict, as_list
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import RECORD_DIR, MakePost, MakeThread, WriteThreads
 
@@ -149,8 +149,8 @@ def test_normal_when_stopped_without_commit(
     time.sleep(NO_SEND_WAIT_SEC)
     # 検証
     assert status == 200
-    first = sets[0]
-    assert (first["summary"], first["by"], first["changed"]) == (
+    first = as_list(sets)[0]
+    assert (as_dict(first)["summary"], as_dict(first)["by"], as_dict(first)["changed"]) == (
         "commit を呼ばずに終えた応答の書き換え",
         "ai",
         ["D-1"],

@@ -6,7 +6,7 @@ import html as html_lib
 import os
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 import yaml
 
@@ -50,20 +50,22 @@ def migrate(root: Path) -> list[str]:
     config_path = records / _CONFIG_FILE
     config = _load(config_path)
     # 設定が削除するキーを持つ: 並びを保って削除する
-    if isinstance(config, dict) and any(key in config for key in REMOVED_SETTING_KEYS):
+    if _is_dict(config) and any(key in config for key in REMOVED_SETTING_KEYS):
         kept = {key: value for key, value in config.items() if key not in REMOVED_SETTING_KEYS}
         writes[config_path] = _dump(kept)
     for file_name in KIND_FILES:
         path = records / file_name
         data = _load(path)
-        items = data.get("items") if isinstance(data, dict) else None
-        if not isinstance(items, list):
+        if not _is_dict(data):
+            continue
+        items = data.get("items")
+        if not _is_list(items):
             continue
         changed = False
-        new_items: list[Any] = []
+        new_items: list[object] = []
         for item in items:
             # 削除するキーを持たない項目はそのまま
-            if not isinstance(item, dict) or not _has_removed_key(item):
+            if not _is_dict(item) or not _has_removed_key(item):
                 new_items.append(item)
                 continue
             new_items.append(_convert_item(item, records, writes))
@@ -74,16 +76,17 @@ def migrate(root: Path) -> list[str]:
     return [path.relative_to(root).as_posix() for path in writes]
 
 
-def _has_removed_key(item: dict[str, Any]) -> bool:
+def _has_removed_key(item: dict[str, object]) -> bool:
     """項目が削除するキーを 1 つでも持つか。"""
     return any(key in item for key in (*_TAG_KEYS, *_BODY_KEYS, *DROPPED_ITEM_KEYS))
 
 
-def _convert_item(item: dict[str, Any], records: Path, writes: dict[Path, str]) -> dict[str, Any]:
+def _convert_item(item: dict[str, object], records: Path, writes: dict[Path, str]) -> dict[str, object]:
     """1 項目の対象・カテゴリーをタグへ、属性・観点・確かさを本文の表へ移し、削除するキーを除いた項目を返却する。"""
     converted = dict(item)
-    tags = list(converted.get("tags") or [])
-    names = {tag.get("name") for tag in tags if isinstance(tag, dict)}
+    listed = converted.get("tags") or []
+    tags = list(listed) if _is_list(listed) else []
+    names = {tag.get("name") for tag in tags if _is_dict(tag)}
     for key in _TAG_KEYS:
         value = converted.get(key)
         name = f"topic:{value}"
@@ -110,15 +113,15 @@ def _convert_item(item: dict[str, Any], records: Path, writes: dict[Path, str]) 
     return converted
 
 
-def _body_sections(item: dict[str, Any]) -> list[tuple[str, list[tuple[str, str]]]]:
+def _body_sections(item: dict[str, object]) -> list[tuple[str, list[tuple[str, str]]]]:
     """本文の末尾に追加する見出しと表の行（属性・観点と確かさ）を返却する。"""
     sections: list[tuple[str, list[tuple[str, str]]]] = []
     attrs = item.get("attrs")
-    if isinstance(attrs, dict) and attrs:
+    if _is_dict(attrs) and attrs:
         sections.append(("属性", [(str(key), str(value)) for key, value in attrs.items()]))
     rows: list[tuple[str, str]] = []
     angles = item.get("angles")
-    if isinstance(angles, list) and angles:
+    if _is_list(angles) and angles:
         rows.append(("観点", "・".join(str(angle) for angle in angles)))
     confidence = item.get("confidence")
     if confidence is not None:
@@ -154,7 +157,7 @@ def _markdown_cell(text: str) -> str:
     return text.replace("|", "\\|").replace("\r\n", "<br>").replace("\n", "<br>")
 
 
-def _load(path: Path) -> Any:
+def _load(path: Path) -> object:
     """YAML を読み込む。無ければ None。"""
     if not path.is_file():
         return None
@@ -164,7 +167,7 @@ def _load(path: Path) -> Any:
         raise RuntimeError(f"{path.name} を YAML として読めません") from error
 
 
-def _dump(data: Any) -> str:
+def _dump(data: object) -> str:
     """記録の YAML の記載方法（日本語をそのまま・キーの並びを保つ）で文字列にする。"""
     return yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
 
@@ -184,3 +187,18 @@ def _replace_all(writes: dict[Path, str]) -> None:
     finally:
         for temp, _ in temps:
             temp.unlink(missing_ok=True)
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。読み込んだ値の値を `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    """値が配列か。読み込んだ値の要素を `object` のまま絞り込む。"""
+    return isinstance(value, list)

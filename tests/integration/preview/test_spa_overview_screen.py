@@ -2,16 +2,15 @@
 
 from __future__ import annotations
 
-from typing import Any
 from urllib.parse import parse_qsl, urlsplit
 
 import pytest
 from playwright.sync_api import Page, expect
 from preview_edit_helpers import edit_edits, edit_items
 from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
+from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 from preview_spa_helpers import open_spa, wcag_violations
 from workspace_fixtures import ADOPTED_OPTIONS, MakeEdit, MakeItem, MakePost, MakeThread
-from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
 
 # 概要のタイルの項目 ID
 TILE_IDS = ("tile-unread", "tile-open", "tile-review", "tile-docs")
@@ -290,7 +289,7 @@ def test_docs_tile_open(write_preview: WritePreview, make_item: MakeItem, page: 
 def test_description(
     write_preview: WritePreview,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     page: Page,
 ) -> None:
     """設定の話し合いの概要を題名の上に出す（正常系）。"""
@@ -337,8 +336,8 @@ def test_small_tiles_when_empty(write_preview: WritePreview, make_item: MakeItem
 
 def test_hidden_kinds_keep_tiles(
     write_preview: WritePreview,
-    sample_items: list[dict[str, Any]],
-    sample_settings: dict[str, Any],
+    sample_items: list[dict[str, object]],
+    sample_settings: dict[str, object],
     sample_bodies: dict[str, str],
     page: Page,
 ) -> None:
@@ -378,8 +377,8 @@ def test_hidden_kinds_keep_tiles(
 )
 def test_kinds_override(
     write_preview: WritePreview,
-    sample_items: list[dict[str, Any]],
-    sample_settings: dict[str, Any],
+    sample_items: list[dict[str, object]],
+    sample_settings: dict[str, object],
     page: Page,
     visible_kinds: list[str] | None,
     kinds: list[str],

@@ -1,0 +1,26 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-489-9.yaml
+    impact: none
+    detail: pyproject.toml は開発の検査の設定だけを変え、プラグインの入れ方と起動で使用するファイルは変えない
+    depends_on: []
+docs:
+  - page: docs/library/LIB-489-19.yaml
+    new: false
+    change: per-file-ignores に記録した ANN の既存の違反の記載を、残る行（tests の S101・PLR2004）に合わせる
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T06:58:36.138160+00:00'
+  - page: docs/library/LIB-848-1.yaml
+    new: false
+    change: 'ベースラインに reportExplicitAny を残さず、明示の Any は外部ライブラリの型のための行ごとの pyright: ignore だけで許可することを記載する'
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T06:58:36.138160+00:00'
+scope_out:
+  - item: ベースラインに残る reportExplicitAny 以外の既存の型検査の違反（reportUnknown* ほか）の解消
+    reason: 要望は明示の Any と ANN の解消に限る
+    plan: '#864'
+  - item: 画面（frontend/src）の any の解消
+    reason: Issue の対象は Python に限り、画面は typescript-eslint で明示の any を止めている
+    plan: none

@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
-import yaml
-
 import store
+import yaml
 from fixture_types import MakeWorkspace
 from migration_helpers import load_migration_script
 from workspace_fixtures import RECORD_DIR
@@ -86,7 +84,7 @@ def test_place_source_config_records_id(
     raw_files: dict[str, str],
     place_source_config: ModuleType,
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """設定に ID が無ければ記録する（正常系）。"""
     # 準備

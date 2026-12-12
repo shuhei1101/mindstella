@@ -6,12 +6,20 @@ import hashlib
 import json
 import threading
 import time
-from datetime import datetime
 from collections.abc import Callable
+from datetime import datetime
 from pathlib import Path
 
 import yaml
 from claude_pane_fixtures import StartClaudePane
+from json_values import as_dict, as_dicts, as_int, as_list, as_str
+from workspace_fixtures import (
+    RECORD_DIR,
+    STATE_SESSION_PATH,
+    McpServer,
+    StartServer,
+    workspace_id_of,
+)
 
 from .fixture_types import (
     CallTool,
@@ -25,11 +33,9 @@ from .fixture_types import (
     WriteComments,
     WriteThreads,
 )
+from .history_helpers import DECISION_ITEM, add_item, commit, read_changes, update_item
 from .http_helpers import HttpResult, http_request, post_json
 from .thread_helpers import read_threads, threads_path
-from workspace_fixtures import RECORD_DIR, STATE_SESSION_PATH, McpServer, StartServer, workspace_id_of
-
-from .history_helpers import DECISION_ITEM, add_item, commit, read_changes, update_item
 
 # まとめて送信のパス
 SEND_PATH = "/api/comments/send"
@@ -90,12 +96,12 @@ def test_normal(
     ]
     assert "loc" not in threads[0]
     assert threads[1]["loc"] == loc
-    first_post = threads[0]["posts"][0]
+    first_post = as_list(threads[0]["posts"])[0]
     assert (
-        first_post["author"],
-        first_post["read"],
-        first_post["taken"],
-        first_post["comment"],
+        as_dict(first_post)["author"],
+        as_dict(first_post)["read"],
+        as_dict(first_post)["taken"],
+        as_dict(first_post)["comment"],
     ) == (
         "user",
         False,
@@ -103,8 +109,8 @@ def test_normal(
         "C-1",
     )
     # 利用者が書き込んだものは利用者の既読
-    assert [thread["posts"][0]["seen"] for thread in threads] == [True, True]
-    assert [item["id"] for item in _read(root, "comments.yaml")["items"]] == ["C-3"]
+    assert [as_dicts(thread["posts"])[0]["seen"] for thread in threads] == [True, True]
+    assert [item["id"] for item in as_dicts(_read(root, "comments.yaml")["items"])] == ["C-3"]
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == decisions_before
     assert (root / RECORD_DIR / "docs.yaml").read_bytes() == docs_before
 
@@ -142,9 +148,9 @@ def test_normal_when_reply(
     assert result.json()["items"] == [{"comment": "C-1", "thread": "TH-1", "post": "TH-1-2", "decision": None}]
     threads = read_threads(root)
     assert [item["id"] for item in threads] == ["TH-1"]
-    ai_post, user_post = threads[0]["posts"]
-    assert ai_post["author"] == "ai"
-    assert (user_post["author"], user_post["body"], user_post["read"], user_post["taken"]) == (
+    ai_post, user_post = as_list(threads[0]["posts"])
+    assert as_dict(ai_post)["author"] == "ai"
+    assert (as_dict(user_post)["author"], as_dict(user_post)["body"], as_dict(user_post)["read"], as_dict(user_post)["taken"]) == (
         "user",
         "起票してよい",
         False,
@@ -152,7 +158,7 @@ def test_normal_when_reply(
     )
     awaiting = call_tool("threads", workspace=str(root), awaiting=True)
     assert awaiting.data is not None
-    assert [item["id"] for item in awaiting.data["items"]] == ["TH-1"]
+    assert [item["id"] for item in as_dicts(awaiting.data["items"])] == ["TH-1"]
 
 
 def test_error_when_ids_empty(
@@ -171,7 +177,7 @@ def test_error_when_ids_empty(
     result = post_json(url, SEND_PATH, {"ids": []})
     # 検証
     assert result.status == 400
-    assert "ids" in result.json()["detail"]
+    assert "ids" in as_str(result.json()["detail"])
     assert not threads_path(root).exists()
 
 
@@ -215,7 +221,7 @@ def test_error_when_comment_not_found(
     result = post_json(url, SEND_PATH, {"ids": ["C-1", "C-9"]})
     # 検証
     assert result.status == 404
-    assert "C-9" in result.json()["detail"]
+    assert "C-9" in as_str(result.json()["detail"])
     assert not threads_path(root).exists()
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
@@ -241,8 +247,8 @@ def test_error_when_location_stale(
     # 検証
     assert result.status == 409
     stale = result.json()["stale"]
-    assert [item["id"] for item in stale] == ["C-2"]
-    assert stale[0]["reason"] != ""
+    assert [item["id"] for item in as_dicts(stale)] == ["C-2"]
+    assert as_dicts(stale)[0]["reason"] != ""
     assert not threads_path(root).exists()
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
@@ -268,7 +274,7 @@ def test_error_when_html_body_location_stale(
     result = post_json(url, SEND_PATH, {"ids": ["C-1"]})
     # 検証
     assert result.status == 409
-    assert [item["id"] for item in result.json()["stale"]] == ["C-1"]
+    assert [item["id"] for item in as_dicts(result.json()["stale"])] == ["C-1"]
     assert not threads_path(root).exists()
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
@@ -299,8 +305,8 @@ def test_error_when_thread_closed(
     # 検証
     assert result.status == 409
     stale = result.json()["stale"]
-    assert [item["id"] for item in stale] == ["C-1"]
-    assert "クローズ" in stale[0]["reason"]
+    assert [item["id"] for item in as_dicts(stale)] == ["C-1"]
+    assert "クローズ" in as_str(as_dicts(stale)[0]["reason"])
     assert threads_path(root).read_bytes() == threads_before
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == comments_before
 
@@ -354,8 +360,8 @@ def test_error_when_write_fails(
     # 検証
     assert result.status == 500
     detail = result.json()["detail"]
-    assert str(root) in detail
-    assert "Traceback" not in detail
+    assert str(root) in as_str(detail)
+    assert "Traceback" not in as_str(detail)
     assert snapshot_tree(root) == before
 
 
@@ -396,7 +402,7 @@ def test_normal_when_entered_to_claude_code(
         in pane.lines()[0]
     )
     threads = read_threads(root)
-    assert [(item["id"], item["posts"][0]["taken"]) for item in threads] == [
+    assert [(item["id"], as_dicts(item["posts"])[0]["taken"]) for item in threads] == [
         ("TH-1", None),
         ("TH-2", None),
         ("TH-3", None),
@@ -426,7 +432,7 @@ def test_normal_when_queued(
     assert result.status == 201
     assert result.json()["entered"] is True
     threads = read_threads(root)
-    assert [(item["id"], item["posts"][0]["taken"]) for item in threads] == [("TH-1", None)]
+    assert [(item["id"], as_dicts(item["posts"])[0]["taken"]) for item in threads] == [("TH-1", None)]
 
 
 def test_normal_when_not_entered(
@@ -453,7 +459,7 @@ def test_normal_when_not_entered(
     assert result.status == 201
     assert result.json()["entered"] is False
     threads = read_threads(root)
-    assert [(item["id"], item["posts"][0]["taken"]) for item in threads] == [("TH-1", None)]
+    assert [(item["id"], as_dicts(item["posts"])[0]["taken"]) for item in threads] == [("TH-1", None)]
     assert _read(root, "comments.yaml")["items"] == []
     assert elapsed <= NOT_ENTERED_RESPONSE_SEC
     # 標準エラーの読み取りは別のスレッドなので、理由の行が届くまで少し待つ
@@ -613,7 +619,7 @@ def test_normal_when_mindstella_session(
         "started_at": "2026-11-15T00:00:00+00:00",
         "claude_session_id": "c-1",
         "pane": pane.session["tmux_pane"],
-        "socket": pane.session["tmux"].split(",", 1)[0],
+        "socket": as_str(pane.session["tmux"]).split(",", 1)[0],
         "pid": pane.session["claude_pid"],
         "pid_started_at": pane.session["claude_started_at"],
         "close_pending": False,
@@ -659,16 +665,16 @@ def test_normal_when_choices_sent(
     # 検証
     assert result.status == 201
     payload = result.json()
-    assert [(row["comment"], row["decision"], row["thread"], row["post"]) for row in payload["items"]] == [
+    assert [(row["comment"], row["decision"], row["thread"], row["post"]) for row in as_dicts(payload["items"])] == [
         ("C-1", "D-1", None, None),
         ("C-2", "D-2", None, None),
     ]
-    first, second = _read(root, "decisions.yaml")["items"]
+    first, second = as_list(_read(root, "decisions.yaml")["items"])
     for item in (first, second):
-        assert item["user_choice"] == {"key": "B", "at": payload["sent"]}
+        assert as_dict(item)["user_choice"] == {"key": "B", "at": payload["sent"]}
     for item in (first, second):
-        assert item["status"] == "未決定"
-        assert not any(option.get("adopted") for option in item["options"])
+        assert as_dict(item)["status"] == "未決定"
+        assert not any(option.get("adopted") for option in as_dicts(as_dict(item)["options"]))
     assert not threads_path(root).exists()
     assert _read(root, "comments.yaml")["items"] == []
 
@@ -687,7 +693,7 @@ def test_normal_when_turn_point_recorded(
     add_item(call_tool, root, "decisions", DECISION_ITEM)
     commit(call_tool, root, "1 回目")
     update_item(call_tool, root, "D-1", {"title": "書き換えた問い"})
-    last_seq = int(read_changes(root)["last_seq"])
+    last_seq = int(as_int(read_changes(root)["last_seq"]))
     write_comments(root, make_comment("C-1"))
     url = serve_preview(root)
     # 実行
@@ -696,9 +702,9 @@ def test_normal_when_turn_point_recorded(
     # 検証
     assert result.status == 201, result.text
     changes = read_changes(root)
-    assert changes["sets"][0]["until_seq"] == last_seq
+    assert as_dicts(changes["sets"])[0]["until_seq"] == last_seq
     pending = changes["pending"]
-    assert pending["added"] == [] and pending["changed"] == [] and not pending.get("removed")
+    assert as_dict(pending)["added"] == [] and as_dict(pending)["changed"] == [] and not as_dict(pending).get("removed")
     assert mcp_server.state_home is not None
     point_path = mcp_server.state_home.joinpath(
         *STATE_SESSION_PATH, workspace_id_of(root), "turn_point.json"
@@ -747,16 +753,16 @@ def test_normal_when_ai_close_unpublished(
     result = post_json(url, SEND_PATH, {"ids": ["C-1"]})
     # 検証
     assert result.status == 201
-    assert [(item["comment"], item["thread"]) for item in result.json()["items"]] == [
+    assert [(item["comment"], item["thread"]) for item in as_dicts(result.json()["items"])] == [
         ("C-1", "TH-1")
     ]
     thread = read_threads(root)[0]
     assert thread["status"] == "open"
-    assert all(event["author"] != "ai" for event in thread["events"])
-    assert (thread["posts"][-1]["author"], thread["posts"][-1]["body"]) == (
+    assert all(event["author"] != "ai" for event in as_dicts(thread["events"]))
+    assert (as_dicts(thread["posts"])[-1]["author"], as_dicts(thread["posts"])[-1]["body"]) == (
         "user",
         "まだ残っている",
     )
     awaiting = call_tool("threads", workspace=str(root), awaiting=True)
     assert awaiting.data is not None
-    assert [item["id"] for item in awaiting.data["items"]] == ["TH-1"]
+    assert [item["id"] for item in as_dicts(awaiting.data["items"])] == ["TH-1"]

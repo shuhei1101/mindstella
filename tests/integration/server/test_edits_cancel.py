@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import yaml
+from json_values import as_dicts, as_str
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, WriteEdits
 from .http_helpers import http_request
-from workspace_fixtures import RECORD_DIR
 
 # 保存待ちの編集のパス
 EDITS_PATH = "/api/edits"
@@ -19,7 +19,7 @@ EDITS_PATH = "/api/edits"
 FOREIGN_ORIGIN = {"Origin": "https://attacker.example"}
 
 
-def _read_edits(root: Path) -> dict[str, Any]:
+def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
 
@@ -46,7 +46,7 @@ def test_normal(
     # 検証
     assert result.status == 200
     assert result.json() == {"removed": ["E-2"], "count": 1}
-    assert [edit["id"] for edit in _read_edits(root)["items"]] == ["E-1"]
+    assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1"]
     assert (root / RECORD_DIR / "tasks.yaml").read_bytes() == tasks_before
 
 
@@ -90,7 +90,7 @@ def test_error_when_origin_mismatch(
     result = http_request(url, f"{EDITS_PATH}/E-1", method="DELETE", headers=FOREIGN_ORIGIN)
     # 検証
     assert result.status == 403
-    assert [edit["id"] for edit in _read_edits(root)["items"]] == ["E-1"]
+    assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1"]
 
 
 def test_error_when_edit_not_found(
@@ -111,5 +111,5 @@ def test_error_when_edit_not_found(
     result = http_request(url, f"{EDITS_PATH}/E-9", method="DELETE")
     # 検証
     assert result.status == 404
-    assert "E-9" in result.json()["detail"]
+    assert "E-9" in as_str(result.json()["detail"])
     assert snapshot_tree(root) == before

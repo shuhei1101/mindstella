@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
 from record_write_helpers import write_tool
+from workspace_fixtures import CallTool, MakeItem, MakeWorkspace
 
 __all__ = [
     "BODY_LINK_HASH",
@@ -37,7 +37,7 @@ HEADING_IN_VIEW_JS = """([bodySelector, slug]) => {
 }"""
 
 
-def build_body_link_workspace(make_workspace: Any, make_item: Any, call_tool: Any) -> str:
+def build_body_link_workspace(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: CallTool) -> str:
     """D-1 の本文を書き換えて `commit`（V-1）し、リンクを持つ本文を D-2 に書き込んで `commit`（V-2）した配信の URL を返却する。"""
     root = make_workspace(make_item("D-1"), make_item("D-2"))
     workspace = str(root)

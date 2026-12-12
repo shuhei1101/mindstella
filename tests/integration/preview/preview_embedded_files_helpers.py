@@ -5,7 +5,6 @@ from __future__ import annotations
 import base64
 from pathlib import Path
 
-
 # 1 秒の VP9 の動画（mp4 の入れ物。Chromium がプロプライエタリのコーデック無しで再生できる）
 CLIP_MP4 = base64.b64decode(
     "AAAAHGZ0eXBpc29tAAACAGlzb21pc28ybXA0MQAAAAhmcmVlAAAAuG1kYXSCSYNCAAPwA/YAOCQcGEIAADBgAABn"

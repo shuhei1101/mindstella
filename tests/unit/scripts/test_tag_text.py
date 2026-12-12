@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import copy
-from typing import Any
 
 import pytest
-
 import tag_text
 
 # 近いタグの候補の上限（インターフェース定義『項目の検索』の制約「近いタグの候補」）
@@ -69,7 +67,7 @@ def test_similar_tags_limit() -> None:
         pytest.param(3, None, id="number"),
     ],
 )
-def test_tag_name(entry: Any, expected: str | None) -> None:
+def test_tag_name(entry: object, expected: str | None) -> None:
     """辞書と文字列から名前を取り、取れない要素は None（正常系）。"""
     # 実行
     name = tag_text.tag_name(entry)
@@ -93,7 +91,7 @@ def test_tag_name(entry: Any, expected: str | None) -> None:
         pytest.param(None, None, id="not_list"),
     ],
 )
-def test_compact_tags(tags: Any, expected: Any) -> None:
+def test_compact_tags(tags: object, expected: object) -> None:
     """主題でないタグの main を除き、ほかは変えない（正常系）。"""
     # 準備
     original = copy.deepcopy(tags)
@@ -115,7 +113,7 @@ def test_compact_tags(tags: Any, expected: Any) -> None:
         pytest.param([{"name": "API"}, {"name": "画面"}], [], id="unique"),
     ],
 )
-def test_duplicate_tag_indexes(tags: list[Any], expected: list[int]) -> None:
+def test_duplicate_tag_indexes(tags: list[object], expected: list[int]) -> None:
     """表記をそろえて同じ名前の 2 件目以降を取得する（正常系）。"""
     # 実行
     indexes = tag_text.duplicate_tag_indexes(tags)

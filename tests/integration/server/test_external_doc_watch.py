@@ -7,6 +7,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from external_source_fixtures import EXT_BODY, ExternalWorld, MakeExternalWorld, external_item
+from json_values import as_dict
 from workspace_fixtures import McpServer
 
 from .fixture_types import MakeWorkspace
@@ -67,7 +68,7 @@ def test_normal(
     # 準備
     world, url, events = _watching(make_external_world, make_workspace, open_events)
     first_seen = events.wait_for_changed(CHANGED_TIMEOUT_SEC)
-    before = http_request(url, "/api/records").json()["external_docs"]["A-1"]["body"]
+    before = as_dict(as_dict(http_request(url, "/api/records").json()["external_docs"])["A-1"])["body"]
     # 実行
     world.source.commit_body(CHANGED_BODY)
     changed = events.wait_for_changed(CHANGED_TIMEOUT_SEC)
@@ -76,7 +77,7 @@ def test_normal(
     assert first_seen is True
     assert before == EXT_BODY
     assert changed is True
-    assert records["external_docs"]["A-1"]["body"] == CHANGED_BODY
+    assert as_dict(as_dict(records["external_docs"])["A-1"])["body"] == CHANGED_BODY
 
 
 def test_normal_when_unchanged(

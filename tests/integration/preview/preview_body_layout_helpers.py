@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
-from workspace_fixtures import CallTool, MakeWorkspace
 from record_write_helpers import call_or_write
+from workspace_fixtures import CallTool, MakeWorkspace
 
 __all__ = [
     "HTML_BODY_AFTER",
@@ -31,7 +30,7 @@ MARKDOWN_D1_AFTER = "1 つ目の段落です。\n\n2 つ目の段落は、今週
 HTML_BODY_BEFORE = "<p>1 つ目の段落</p>\n<p>2 つ目の段落</p>\n<p>3 つ目の段落</p>\n"
 HTML_BODY_AFTER = "<p>1 つ目の段落</p>\n<p>書き直した 2 つ目の段落</p>\n<p>3 つ目の段落</p>\n"
 
-def _call(call_tool: Any, name: str, **arguments: Any) -> dict[str, Any]:
+def _call(call_tool: CallTool, name: str, **arguments: object) -> dict[str, object]:
     """ツールを呼ぶか記録を書き換え（add・update・remove）、エラーならテストを止めて結果を返却する。"""
     return call_or_write(call_tool, name, **arguments)
 

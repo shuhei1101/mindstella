@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -54,7 +53,7 @@ def _post_audio(url: str, audio: bytes) -> HttpResult:
 def test_normal(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_server: StartVoiceServer,
     snapshot_tree: SnapshotTree,

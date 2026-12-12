@@ -9,14 +9,13 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
-from typing import Any
-
-import pytest
 
 import claude_input
-from rules import Rule
+import pytest
 import state
+from rules import Rule
 from state import SessionState
 
 # 会話の記録の user の行に入る作業フォルダと、そのフォルダに該当する会話の記録のフォルダ名
@@ -141,9 +140,9 @@ def _target_at(config_dir: Path, cwd: Path) -> claude_input.InputTarget:
     )
 
 
-def _session(**values: Any) -> claude_input.Session:
+def _session(**values: object) -> claude_input.Session:
     """作業フォルダが `/work/ws`・設定のフォルダが `/c` で、values を追加したセッションを作る。"""
-    return claude_input.Session(cwd=WORK_DIR, claude_config_dir=Path("/c"), **values)
+    return replace(claude_input.Session(cwd=WORK_DIR, claude_config_dir=Path("/c")), **values)
 
 
 def _tmux_session(pane: str) -> claude_input.Session:
@@ -190,21 +189,37 @@ class _Runner:
     ) -> None:
         """コマンドごとの応答・tmux のサブコマンドごとの結果・呼ばれたときに動かす処理を受け取る。"""
         self.commands: list[list[str]] = []
-        self.kwargs: list[dict[str, Any]] = []
+        self.kwargs: list[dict[str, object]] = []
         self._responses = ALIVE_RESPONSES if responses is None else responses
         self._outcomes = {} if outcomes is None else outcomes
         self._on_call = on_call
 
-    def __call__(self, command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[Any]:
+    def __call__(self, command: list[str], **kwargs: object) -> subprocess.CompletedProcess[object]:
         """呼ばれた引数を記録し、決めた結果（終了コードと標準出力・例外）を返却する。"""
+        returncode, stdout = self._record(command, kwargs)
+        return subprocess.CompletedProcess(
+            args=command, returncode=returncode, stdout=_as_output(stdout, kwargs)
+        )
+
+    def text(self, command: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """標準出力を文字列で受ける呼び出し元へ引き渡す `run`。"""
+        returncode, stdout = self._record(command, kwargs)
+        return subprocess.CompletedProcess(args=command, returncode=returncode, stdout=stdout)
+
+    def binary(self, command: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        """標準出力をバイト列で受ける呼び出し元へ引き渡す `run`。"""
+        returncode, stdout = self._record(command, kwargs)
+        return subprocess.CompletedProcess(
+            args=command, returncode=returncode, stdout=stdout.encode("utf-8")
+        )
+
+    def _record(self, command: list[str], kwargs: dict[str, object]) -> tuple[int, str]:
+        """呼ばれた引数を記録し、決めた終了コードと標準出力を返却する。"""
         self.commands.append(command)
         self.kwargs.append(kwargs)
         if self._on_call is not None:
             self._on_call(command)
-        returncode, stdout = self._result_of(command)
-        return subprocess.CompletedProcess(
-            args=command, returncode=returncode, stdout=_as_output(stdout, kwargs)
-        )
+        return self._result_of(command)
 
     def _result_of(self, command: list[str]) -> tuple[int, str]:
         """コマンドの終了コードと標準出力を決める（tmux の決めた例外は送信する）。"""
@@ -224,7 +239,7 @@ class _Runner:
         """呼ばれた tmux のサブコマンドの名前を順に返却する。"""
         return [command[3] for command in self.commands if command[0] == "tmux"]
 
-    def kwargs_of(self, subcommand: str) -> dict[str, Any]:
+    def kwargs_of(self, subcommand: str) -> dict[str, object]:
         """最初に呼ばれた tmux のサブコマンドのキーワード引数を返却する。"""
         for command, kwargs in zip(self.commands, self.kwargs, strict=True):
             if command[0] == "tmux" and command[3] == subcommand:
@@ -236,7 +251,7 @@ class _Runner:
         return any(word in command for command in self.commands)
 
 
-def _as_output(text: str, kwargs: dict[str, Any]) -> Any:
+def _as_output(text: str, kwargs: dict[str, object]) -> object:
     """text か encoding で呼ばれたら文字列、無ければバイト列で標準出力を返却する。"""
     is_text = bool(kwargs.get("text") or kwargs.get("encoding") or kwargs.get("universal_newlines"))
     return text if is_text else text.encode("utf-8")
@@ -378,7 +393,7 @@ def test_parse_session() -> None:
         pytest.param({"cwd": "/w", "claude_pid": True}, id="bool_pid"),
     ],
 )
-def test_parse_session_when_partial(raw: dict[str, Any]) -> None:
+def test_parse_session_when_partial(raw: dict[str, object]) -> None:
     """足りない値・構造の違う値は None にする（正常系）。"""
     # 実行
     session = claude_input.parse_session(raw)
@@ -401,7 +416,7 @@ def test_parse_session_when_partial(raw: dict[str, Any]) -> None:
         pytest.param({"cwd": 1}, id="cwd_not_string"),
     ],
 )
-def test_parse_session_when_invalid(raw: dict[str, Any] | None) -> None:
+def test_parse_session_when_invalid(raw: dict[str, object] | None) -> None:
     """作業フォルダが読み込めなければ None（正常系）。"""
     # 実行
     session = claude_input.parse_session(raw)
@@ -445,7 +460,7 @@ def test_input_target() -> None:
         ),
     ],
 )
-def test_input_target_when_missing(values: dict[str, Any]) -> None:
+def test_input_target_when_missing(values: dict[str, object]) -> None:
     """値が欠けていれば None（正常系）。"""
     # 実行
     target = claude_input.input_target(_session(**values))
@@ -470,7 +485,7 @@ def test_is_session_alive(
     result = claude_input.is_session_alive(
         _target(tmp_path),
         deadline=DEADLINE,
-        run=run,
+        run=run.text,
         clock=lambda: CLOCK_BEFORE,
         proc_dir=NO_PROC_DIR,
     )
@@ -534,7 +549,7 @@ def test_is_session_alive_when_ended(
     result = claude_input.is_session_alive(
         _target(tmp_path),
         deadline=DEADLINE,
-        run=run,
+        run=run.text,
         clock=lambda: clock_now,
         proc_dir=NO_PROC_DIR,
     )
@@ -726,7 +741,7 @@ def test_paste_to_pane(tmp_path: Path) -> None:
     run = _Runner()
     # 実行
     result = claude_input.paste_to_pane(
-        _target(tmp_path), "x", deadline=DEADLINE, run=run, clock=lambda: CLOCK_BEFORE
+        _target(tmp_path), "x", deadline=DEADLINE, run=run.binary, clock=lambda: CLOCK_BEFORE
     )
     # 検証
     assert result is None
@@ -777,7 +792,7 @@ def test_paste_to_pane_when_failed(
     run = _Runner(outcomes=outcomes)
     # 実行
     result = claude_input.paste_to_pane(
-        _target(tmp_path), "x", deadline=DEADLINE, run=run, clock=lambda: clock_now
+        _target(tmp_path), "x", deadline=DEADLINE, run=run.binary, clock=lambda: clock_now
     )
     # 検証
     assert result is not None
@@ -1036,20 +1051,20 @@ MINDSTELLA_WORKSPACE = "mindstella-家計簿-3f2a9c"
     ],
 )
 def test_mindstella_session_target(
-    tmp_path: Path, values: dict[str, Any] | None, expected: str | None
+    tmp_path: Path, values: dict[str, object] | None, expected: str | None
 ) -> None:
     """状態のフォルダの MindStella のセッションで宛先を決める（正常系）。"""
     # 準備
     if values is not None:
         written = SessionState(
             session="S-0123456789ab",
+            status="running",
             pane=f"{MINDSTELLA_WORKSPACE}:0.0",
             pid=CLAUDE_PID,
             pid_started_at=STARTED_AT,
             socket="/tmp/mst/tmux-1000/default",
             started_at="2026-11-15T00:00:00+00:00",
-            **values,
-        )
+        ).replace(**values)
         state.update_session(tmp_path, MINDSTELLA_WORKSPACE, lambda _current: written)
     # 実行
     target = claude_input.mindstella_session_target(tmp_path, MINDSTELLA_WORKSPACE, cwd=tmp_path)

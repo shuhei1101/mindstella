@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-
+from json_values import as_dicts, as_str
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import RECORD_DIR, MakePost, MakeThread, WriteThreads
 
@@ -104,7 +104,7 @@ def test_normal(
     assert (body["unseen_ai_posts"], body["awaiting_user_posts"]) == (2, 1)
     assert body["updated"] is not None
     assert body["url"] is not None
-    assert (body["sessions"][0]["status"], body["sessions"][0]["responding"]) == (
+    assert (as_dicts(body["sessions"])[0]["status"], as_dicts(body["sessions"])[0]["responding"]) == (
         "running",
         True,
     )
@@ -126,7 +126,7 @@ def test_normal_when_stopped(session_world: SessionWorld) -> None:
     # 検証
     assert status == 200, body
     assert body["status"] == "stopped"
-    assert body["sessions"][0]["status"] == "stopped"
+    assert as_dicts(body["sessions"])[0]["status"] == "stopped"
     assert body["close_pending"] is True
 
 
@@ -166,7 +166,7 @@ def test_normal_when_crashed(session_world: SessionWorld, webhook: FakeWebhook) 
     # 検証
     assert status == 200, body
     assert body["status"] == "active"
-    assert body["sessions"][0]["status"] == "crashed"
+    assert as_dicts(body["sessions"])[0]["status"] == "crashed"
     session = world.read_session(workspace_id)
     assert session is not None
     assert session["status"] == "running"
@@ -213,8 +213,8 @@ def test_error_when_records_missing(session_world: SessionWorld) -> None:
     status, body = world.api("GET", f"/workspaces/{workspace_id}")
     # 検証
     assert status == 200, body
-    assert [warning["stage"] for warning in body["warnings"]] == ["records"]
-    assert str(world.folder()) in body["warnings"][0]["detail"]
+    assert [warning["stage"] for warning in as_dicts(body["warnings"])] == ["records"]
+    assert str(world.folder()) in as_str(as_dicts(body["warnings"])[0]["detail"])
     assert (body["unseen_ai_posts"], body["awaiting_user_posts"], body["updated"]) == (
         None,
         None,
@@ -236,14 +236,14 @@ def test_error_when_settings_unreadable(session_world: SessionWorld) -> None:
     status, body = world.api("GET", f"/workspaces/{workspace_id}")
     # 検証
     assert status == 200, body
-    assert [warning["stage"] for warning in body["warnings"]] == ["settings"]
+    assert [warning["stage"] for warning in as_dicts(body["warnings"])] == ["settings"]
     assert (body["status"], body["closed"]) == (None, None)
     assert (body["unseen_ai_posts"], body["awaiting_user_posts"], body["updated"]) == (
         None,
         None,
         None,
     )
-    assert body["sessions"][0]["status"] == "stopped"
+    assert as_dicts(body["sessions"])[0]["status"] == "stopped"
 
 
 def test_normal_when_unpublished(

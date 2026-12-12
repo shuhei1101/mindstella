@@ -8,9 +8,9 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
 
 import pytest
+from json_values import as_dicts, as_str
 from workspace_fixtures import REPO_ROOT
 
 from .fixture_types import FindOldPython, MakeVenv
@@ -58,9 +58,9 @@ def _run_check_env(*args: str, python: str = sys.executable) -> subprocess.Compl
     )
 
 
-def _packages_by_name(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
+def _packages_by_name(payload: dict[str, object]) -> dict[str, dict[str, object]]:
     """出力のライブラリの一覧を、名前から引ける辞書にする。"""
-    return {package["name"]: package for package in payload["packages"]}
+    return {as_str(package["name"]): package for package in as_dicts(payload["packages"])}
 
 
 def test_normal(make_venv: MakeVenv) -> None:

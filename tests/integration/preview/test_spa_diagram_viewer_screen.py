@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Locator, Page, ViewportSize, expect
 from preview_fixture_types import WritePreview, WriteReviewPreview
 from preview_spa_helpers import open_spa
 from workspace_fixtures import MakeItem
@@ -110,7 +110,7 @@ WINDOW_MARGIN_PX = 24
 OUTSIDE_POINT_PX = 8
 
 # 狭い幅の画面の大きさ
-NARROW_SIZE = {"width": 390, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 
 def _margins(page: Page, dialog: Locator) -> dict[str, float]:

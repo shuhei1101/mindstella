@@ -6,9 +6,8 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-import pytest
-
 import local_rule
+import pytest
 from errors import LocalRuleUnreadableError
 from fixture_types import MakeWorkspace
 

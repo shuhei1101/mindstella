@@ -6,13 +6,19 @@ import re
 
 import pytest
 from playwright.sync_api import Page, ViewportSize, expect
-from preview_edit_helpers import edit_edits, edit_items
-from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
 from preview_a11y_checks import axe_rule_results
-from preview_spa_helpers import AXE_SCRIPT, assert_below_topbar, open_spa
-from preview_favorites_helpers import assert_card_star_toggles, assert_favorites_only_chip, assert_star_column, seed_favorites, seed_prefs
-from workspace_fixtures import MakeComment, MakeEdit, MakeItem
+from preview_edit_helpers import edit_edits, edit_items
+from preview_favorites_helpers import (
+    assert_card_star_toggles,
+    assert_favorites_only_chip,
+    assert_star_column,
+    seed_favorites,
+    seed_prefs,
+)
+from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
 from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_described, assert_tip
+from preview_spa_helpers import AXE_SCRIPT, assert_below_topbar, open_spa
+from workspace_fixtures import MakeComment, MakeEdit, MakeItem
 
 # 押せる範囲と h1 の axe の規則を適用し、違反を返却する
 AXE_RULES_JS = """async () => {
@@ -59,7 +65,7 @@ def test_list_screens_pass_axe_rules(page: Page, spa_preview: str, search: str, 
 
 # ─── 画面設計の要素の確認項目 ───
 
-NARROW = {"width": 900, "height": 800}
+NARROW: ViewportSize = {"width": 900, "height": 800}
 
 
 def test_topbar_visible(page: Page, spa_preview: str) -> None:

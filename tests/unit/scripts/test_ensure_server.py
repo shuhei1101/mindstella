@@ -6,23 +6,21 @@ import ast
 import io
 import json
 import subprocess
-from types import SimpleNamespace
 import threading
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
-
-import pytest
+from types import SimpleNamespace
 
 import check_env
 import ensure_server
+import pytest
 
 # インストールしたプラグインのバージョン（テストの中で配置する version.ini の 1 行目）
 CURRENT_VERSION = "v0.12.0"
 
 # 待ち受けている常駐サーバーが返却する、同じバージョンの状態（plugin_root は fixture が追加する）
-RUNNING_STATUS: dict[str, Any] = {"name": "mindstella", "version": CURRENT_VERSION}
+RUNNING_STATUS: dict[str, object] = {"name": "mindstella", "version": CURRENT_VERSION}
 
 # プラグインのフォルダの末尾のフォルダ名（インストールの単位）
 PLUGIN_TAIL = "c938"
@@ -31,7 +29,7 @@ PLUGIN_TAIL = "c938"
 HOOK_INPUT = json.dumps({"hook_event_name": "SessionStart"})
 
 # 依存がそろっているときの依存の確認の結果
-GOOD_REPORT: dict[str, Any] = {
+GOOD_REPORT: dict[str, object] = {
     "venv_ok": True,
     "python_ok": True,
     "python_path": "/v/bin/python",
@@ -44,7 +42,7 @@ GOOD_REPORT: dict[str, Any] = {
 }
 
 # mcp が足りないときの依存の確認の結果
-MISSING_MCP_REPORT: dict[str, Any] = {
+MISSING_MCP_REPORT: dict[str, object] = {
     "venv_ok": True,
     "python_ok": True,
     "python_path": "/v/bin/python",
@@ -79,15 +77,15 @@ class _FakeTime:
         self.now += seconds
 
 
-class _Recorder:
+class _Recorder[T]:
     """呼ばれた引数を記録し、決めた値を順に返却する偽の関数。最後の値は繰り返す。"""
 
-    def __init__(self, *results: Any) -> None:
+    def __init__(self, *results: T) -> None:
         """返却する値を呼ばれる順に受け取る。"""
-        self.calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+        self.calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
         self._results = list(results)
 
-    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+    def __call__(self, *args: object, **kwargs: object) -> T:
         """引数を記録し、次の値を返却する。"""
         self.calls.append((args, kwargs))
         index = min(len(self.calls), len(self._results)) - 1
@@ -105,21 +103,21 @@ def installed_version(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
 
 
 @pytest.fixture
-def running_status(installed_version: str) -> dict[str, Any]:
+def running_status(installed_version: str) -> dict[str, object]:
     """同じバージョンと同じプラグインのフォルダで待ち受けている常駐サーバーの状態。"""
     return {**RUNNING_STATUS, "plugin_root": str(ensure_server.PLUGIN_ROOT)}
 
 
-def _patch_check_env(monkeypatch: pytest.MonkeyPatch, run: Callable[..., dict[str, Any]]) -> None:
+def _patch_check_env(monkeypatch: pytest.MonkeyPatch, run: Callable[..., dict[str, object]]) -> None:
     """依存の確認を run に差し替える（モジュールの関数と、名前で取り込んだ関数の両方）。"""
     monkeypatch.setattr(check_env, "run_check_env", run)
     monkeypatch.setattr(ensure_server, "run_check_env", run, raising=False)
 
 
-def _raising(error: Exception) -> Callable[..., Any]:
+def _raising(error: Exception) -> Callable[..., dict[str, object]]:
     """呼ばれると error を送信する関数を作る。"""
 
-    def _raise(*args: Any, **kwargs: Any) -> Any:
+    def _raise(*args: object, **kwargs: object) -> dict[str, object]:
         """何もせずに決めた例外を送信する。"""
         raise error
 
@@ -152,7 +150,7 @@ def _unit_path(config_home: Path) -> Path:
 def _run_main(
     argv: list[str],
     *,
-    fetch: Callable[[int], Any],
+    fetch: Callable[[int], dict[str, object] | str | None],
     systemctl: _Systemctl,
     log_file: Path,
     environ: dict[str, str] | None = None,
@@ -176,7 +174,7 @@ def _run_main(
 
 
 def test_main(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, running_status: dict[str, Any]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, running_status: dict[str, object]
 ) -> None:
     """落ちていればユニットを書き込んで起動し、つなぎ修正する案内を出す（正常系）。"""
     # 準備
@@ -200,7 +198,7 @@ def test_main(
     assert "/mcp" in output["stdout"]
 
 
-def test_main_when_running(tmp_path: Path, running_status: dict[str, Any]) -> None:
+def test_main_when_running(tmp_path: Path, running_status: dict[str, object]) -> None:
     """同じバージョンと同じプラグインのフォルダで待ち受けていれば何もしない（正常系）。"""
     # 準備
     systemctl = _Systemctl()
@@ -226,7 +224,7 @@ def test_main_when_running(tmp_path: Path, running_status: dict[str, Any]) -> No
 )
 def test_main_when_outdated(
     tmp_path: Path,
-    running_status: dict[str, Any],
+    running_status: dict[str, object],
     changes: dict[str, str],
     expected_texts: list[str],
 ) -> None:
@@ -301,7 +299,7 @@ def test_main_when_dependency_missing(
     # 検証
     assert code == expected_code
     assert "mcp" in output[stream]
-    assert MISSING_MCP_REPORT["install"] in output[stream]
+    assert str(MISSING_MCP_REPORT["install"]) in output[stream]
     assert not any(call[0] == "start" for call in systemctl.calls)
 
 
@@ -353,7 +351,7 @@ def test_main_when_systemd_unavailable(
 
 
 def test_main_when_restart(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, running_status: dict[str, Any]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, running_status: dict[str, object]
 ) -> None:
     """--restart では待ち受けていてもユニットを書き直して再起動する（正常系）。"""
     # 準備
@@ -428,7 +426,7 @@ class _StatusHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(self.body)
 
-    def log_message(self, format: str, *args: Any) -> None:
+    def log_message(self, format: str, *args: object) -> None:
         """要求の記録を出さない。"""
 
 
@@ -482,7 +480,7 @@ def test_fetch_status(
     status_server: Callable[[int, bytes], int],
     free_port: int,
     response: tuple[int, bytes] | None,
-    expected: dict[str, Any] | str | None,
+    expected: dict[str, object] | str | None,
 ) -> None:
     """mindstella の状態を返却し、つながるのに mindstella でなければ PORT_IN_USE を返却する（正常系）。"""
     # 準備
@@ -519,7 +517,7 @@ def test_read_installed_version(tmp_path: Path) -> None:
     ],
 )
 def test_is_outdated(
-    running_status: dict[str, Any],
+    running_status: dict[str, object],
     status: dict[str, str],
     expected: list[tuple[str, str, str]] | None,
 ) -> None:
@@ -579,7 +577,7 @@ def test_run_systemctl(monkeypatch: pytest.MonkeyPatch) -> None:
     # 準備
     calls: list[list[str]] = []
 
-    def run(args: list[str], **kwargs: Any) -> SimpleNamespace:
+    def run(args: list[str], **kwargs: object) -> SimpleNamespace:
         """引数を記録して 3 を返却する。"""
         calls.append(args)
         return SimpleNamespace(returncode=3)
@@ -686,7 +684,7 @@ class _Git:
 
 
 def _check(
-    fetch: Callable[[int], Any], git: _Git, *, contains: str | None, repo: Path
+    fetch: Callable[[int], dict[str, object] | str | None], git: _Git, *, contains: str | None, repo: Path
 ) -> tuple[int, list[str]]:
     """check_running をこのテストの既定の引数で呼ぶ。"""
     return ensure_server.check_running(
@@ -708,7 +706,7 @@ def _check(
 )
 def test_check_running(
     tmp_path: Path,
-    running_status: dict[str, Any],
+    running_status: dict[str, object],
     contains: str | None,
     expected_git_calls: int,
 ) -> None:
@@ -748,7 +746,7 @@ def test_check_running_when_port_in_use(tmp_path: Path, installed_version: str) 
     assert "MINDSTELLA_PORT" in text
 
 
-def test_check_running_when_outdated(tmp_path: Path, running_status: dict[str, Any]) -> None:
+def test_check_running_when_outdated(tmp_path: Path, running_status: dict[str, object]) -> None:
     """旧コードで待ち受けていれば、違う組と再起動の手順を返却し、git を呼ばない（異常系）。"""
     # 準備
     git = _Git()
@@ -765,7 +763,7 @@ def test_check_running_when_outdated(tmp_path: Path, running_status: dict[str, A
 
 
 def test_check_running_when_commit_not_contained(
-    tmp_path: Path, running_status: dict[str, Any]
+    tmp_path: Path, running_status: dict[str, object]
 ) -> None:
     """動いているコードが指定した commit を含まなければ、更新の案内を返却する（異常系）。"""
     # 実行
@@ -781,7 +779,7 @@ def test_check_running_when_commit_not_contained(
 
 
 def test_check_running_when_commit_unresolved(
-    tmp_path: Path, running_status: dict[str, Any]
+    tmp_path: Path, running_status: dict[str, object]
 ) -> None:
     """commit を判定できなければ、git の出力と取り込みの案内を返却する（異常系）。"""
     # 準備
@@ -863,7 +861,7 @@ def test_run_git(tmp_path: Path) -> None:
 )
 def test_main_when_check(
     tmp_path: Path,
-    running_status: dict[str, Any],
+    running_status: dict[str, object],
     argv_tail: list[str],
     status_changes: dict[str, str],
     git_returncode: int,

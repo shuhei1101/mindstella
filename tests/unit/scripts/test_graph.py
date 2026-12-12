@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-
-import pytest
-
 import graph
-from kinds import Kind
+import pytest
 import store
 from fixture_types import MakeItem, MakeWorkspace
+from kinds import Kind
 from workspace_fixtures import ADOPTED_OPTIONS
 
 

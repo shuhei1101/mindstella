@@ -10,10 +10,10 @@ import threading
 import urllib.error
 import urllib.request
 from collections.abc import Callable
-from typing import Any
 
 import sessions
 import state
+from server_context import ResidentContext
 
 logger = logging.getLogger("mindstella.usage_watch")
 
@@ -37,7 +37,7 @@ class BalancerUnavailableError(Exception):
     """claude-balancer につながらないか、応答が読み込めない。"""
 
 
-def fetch_accounts(base_url: str) -> list[dict[str, Any]]:
+def fetch_accounts(base_url: str) -> list[dict[str, object]]:
     """claude-balancer の `GET /accounts` の `accounts` を返却する。"""
     url = f"{base_url.rstrip('/')}/accounts"
     try:
@@ -52,8 +52,8 @@ def fetch_accounts(base_url: str) -> list[dict[str, Any]]:
 
 
 def choose_restarts(
-    sessions_by_workspace: dict[str, dict[str, Any]],
-    accounts: list[dict[str, Any]],
+    sessions_by_workspace: dict[str, dict[str, object]],
+    accounts: list[dict[str, object]],
     release_on_limit: bool,
 ) -> list[str]:
     """使用中のアカウントがしきい値以上で、切り替え先がある MindStella のセッションのワークスペースの ID を選ぶ。"""
@@ -74,13 +74,13 @@ def choose_restarts(
 
 
 def watch_usage_once(
-    ctx: Any,
+    ctx: ResidentContext,
     *,
-    fetch: Callable[[str], list[dict[str, Any]]] = fetch_accounts,
+    fetch: Callable[[str], list[dict[str, object]]] = fetch_accounts,
     restart: Callable[[str], bool] | None = None,
 ) -> int | None:
     """見回る対象を 1 回照らして再起動し、再起動した数を返却する。問い合わせに失敗したら None。"""
-    targets: dict[str, dict[str, Any]] = {}
+    targets: dict[str, dict[str, object]] = {}
     for workspace_id in state.read_ids(ctx.state_root):
         current = state.read_session(ctx.state_root, workspace_id)
         # 起動中で、止める予定も書き込みの待ちも無く、貸したアカウントが分かるものだけを見回る
@@ -122,7 +122,7 @@ def watch_usage_once(
     return count
 
 
-def start_usage_watch(ctx: Any, stop: threading.Event) -> threading.Thread | None:
+def start_usage_watch(ctx: ResidentContext, stop: threading.Event) -> threading.Thread | None:
     """間隔ごとに watch_usage_once を呼ぶ daemon のスレッドを始める。claude-balancer が無ければ始めない。"""
     if shutil.which("claude-balancer") is None:
         return None

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from json_values import as_dict, as_dicts, as_list
+from workspace_fixtures import RECORD_DIR, mindstella_session
+
 from .fixture_types import (
     CallTool,
     LockDirs,
@@ -15,7 +18,6 @@ from .fixture_types import (
     WriteThreads,
 )
 from .thread_helpers import drop_thread_key, find_thread, threads_path
-from workspace_fixtures import RECORD_DIR, mindstella_session
 
 # 取り込んだ日時
 TAKEN_AT = "2026-10-12T00:30:00+00:00"
@@ -58,10 +60,10 @@ def test_normal(
     assert result.data == {"id": "TH-1", "status": "closed", "changed": True, "published": False}
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "closed"
-    last = thread["events"][-1]
-    assert (last["kind"], last["author"], last["reason"], last["published"]) == ("closed", "ai", "了解を受けた", False)
-    assert last["created"]
-    assert [post["id"] for post in thread["posts"]] == ["TH-1-1", "TH-1-2", "TH-1-3"]
+    last = as_list(thread["events"])[-1]
+    assert (as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"], as_dict(last)["published"]) == ("closed", "ai", "了解を受けた", False)
+    assert as_dict(last)["created"]
+    assert [post["id"] for post in as_dicts(thread["posts"])] == ["TH-1-1", "TH-1-2", "TH-1-3"]
 
 
 def test_normal_when_reopen(
@@ -90,8 +92,8 @@ def test_normal_when_reopen(
     assert result.is_error is False
     thread = find_thread(root, "TH-1")
     assert thread["status"] == "open"
-    last = thread["events"][-1]
-    assert (last["kind"], last["author"], last["reason"]) == ("reopened", "ai", "質問に答える")
+    last = as_list(thread["events"])[-1]
+    assert (as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"]) == ("reopened", "ai", "質問に答える")
     assert reply.is_error is False
 
 

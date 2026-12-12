@@ -8,11 +8,10 @@ import json
 import os
 import shutil
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, TypeGuard
 
 import yaml
-
-from store import dump_yaml, write_temp
+from store import as_str, dump_yaml, is_dict, is_list, write_temp
 
 if TYPE_CHECKING:
     # migrator がこのモジュールを読み込むので、型の注釈のためだけに読み込む
@@ -36,9 +35,9 @@ def apply_step(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
     """操作ごとに手順を適用し、変えたファイル・フォルダ（ワークスペースからの相対パス）と手順の報告の行を返却する。"""
     args = step.args
     if step.op in ("rename_file", "move_dir"):
-        return _move(root, args["from"], args["to"]), []
+        return _move(root, as_str(args["from"]), as_str(args["to"])), []
     if step.op == "delete":
-        return _delete(root, args["path"]), []
+        return _delete(root, as_str(args["path"])), []
     if step.op == "call":
         return _call(root, step)
     return _apply_yaml_step(root, step), []
@@ -59,7 +58,7 @@ def describe_step(step: MigrationStep) -> str:
     if step.op == "rename_key":
         return f"{args['file']} の {prefix}{args['from']} を {args['to']} に名前を変える"
     if step.op == "map_values":
-        pairs = "、".join(f"{_show(old)} → {_show(new)}" for old, new in args["map"].items())
+        pairs = "、".join(f"{_show(old)} → {_show(new)}" for old, new in _as_mapping(args["map"]).items())
         return f"{args['file']} の {prefix}{args['key']} の値を置き換える（{pairs}）"
     # set_default: 値が要るときは利用者に聞く
     if "ask" in args:
@@ -78,13 +77,17 @@ def list_needed_values(root: Path, step: MigrationStep) -> list[NeededValue]:
     if step.op != "set_default" or "ask" not in args:
         return []
     try:
-        data = _read_yaml(root, args["file"])
+        data = _read_yaml(root, as_str(args["file"]))
     except StepError:
         # 読み込めないことは、手順を適用するときに失敗として扱う
         return []
     targets = _targets(data, bool(args["each_item"]))
     if any(args["key"] not in target for target in targets):
-        return [NeededValue(file=args["file"], key=args["key"], description=args["ask"])]
+        return [
+            NeededValue(
+                file=as_str(args["file"]), key=as_str(args["key"]), description=as_str(args["ask"])
+            )
+        ]
     return []
 
 
@@ -146,7 +149,7 @@ def _call(root: Path, step: MigrationStep) -> tuple[list[str], list[str]]:
 def _apply_yaml_step(root: Path, step: MigrationStep) -> list[str]:
     """YAML のキーを操作する手順を適用する。中身が変わったときだけ書き込む。"""
     args = step.args
-    file_name = args["file"]
+    file_name = as_str(args["file"])
     # 対象のファイルが無い: 後のバージョンで名前を改めたファイルを指す前のバージョンの手順を、今の構造のワークスペースに適用したとして飛ばす
     if not _resolve(root, file_name).exists():
         return []
@@ -154,9 +157,11 @@ def _apply_yaml_step(root: Path, step: MigrationStep) -> list[str]:
     changed = False
     for position, target in enumerate(_targets(data, bool(args["each_item"]))):
         if step.op == "rename_key":
-            changed |= _rename_key(target, args["from"], args["to"], _label(target, position))
+            changed |= _rename_key(
+                target, as_str(args["from"]), as_str(args["to"]), _label(target, position)
+            )
         elif step.op == "map_values":
-            changed |= _map_value(target, args["key"], args["map"])
+            changed |= _map_value(target, as_str(args["key"]), _as_mapping(args["map"]))
         else:
             changed |= _set_default(target, args)
     # 何も変えなかったファイルは書き込まない
@@ -166,7 +171,7 @@ def _apply_yaml_step(root: Path, step: MigrationStep) -> list[str]:
     return [file_name]
 
 
-def _rename_key(target: dict[str, Any], old: str, new: str, label: str) -> bool:
+def _rename_key(target: dict[str, object], old: str, new: str, label: str) -> bool:
     """キーの位置を保ったまま名前を変える。`old` が無ければ飛ばし、`new` も持つときは送信する。"""
     if old not in target:
         return False
@@ -179,7 +184,19 @@ def _rename_key(target: dict[str, Any], old: str, new: str, label: str) -> bool:
     return True
 
 
-def _map_value(target: dict[str, Any], key: str, mapping: dict[Any, Any]) -> bool:
+def _as_mapping(value: object) -> dict[object, object]:
+    """置き換えの対応を、キーと値を `object` のまま辞書として参照する。辞書でなければ TypeError を送出する。"""
+    if not _is_mapping(value):
+        raise TypeError(f"辞書ではありません: {type(value).__name__}")
+    return value
+
+
+def _is_mapping(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーに真偽値・整数を持つ対応も、キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)
+
+
+def _map_value(target: dict[str, object], key: str, mapping: dict[object, object]) -> bool:
     """`key` の値が `mapping` にあれば置き換える。"""
     if key not in target:
         return False
@@ -192,31 +209,31 @@ def _map_value(target: dict[str, Any], key: str, mapping: dict[Any, Any]) -> boo
     return False
 
 
-def _set_default(target: dict[str, Any], args: dict[str, Any]) -> bool:
+def _set_default(target: dict[str, object], args: dict[str, object]) -> bool:
     """キーが無い項目に既定の値を追加する。値が要る（`ask`）ときは何も書き込まない。"""
     if args["key"] in target or "ask" in args:
         return False
-    target[args["key"]] = copy.deepcopy(args["value"])
+    target[as_str(args["key"])] = copy.deepcopy(args["value"])
     return True
 
 
-def _targets(data: Any, each_item: bool) -> list[dict[str, Any]]:
+def _targets(data: object, each_item: bool) -> list[dict[str, object]]:
     """手順を適用する辞書を返却する。`each_item` なら `items[]` の各項目、そうでなければ最上位の辞書。"""
-    if not isinstance(data, dict):
+    if not is_dict(data):
         return []
     if not each_item:
         return [data]
     items = data.get("items")
-    return [item for item in items if isinstance(item, dict)] if isinstance(items, list) else []
+    return [item for item in items if is_dict(item)] if is_list(items) else []
 
 
-def _label(target: dict[str, Any], position: int) -> str:
+def _label(target: dict[str, object], position: int) -> str:
     """エラーの文に添える項目の呼び名（ID があれば ID、無ければ `items[n]`）。"""
     item_id = target.get("id")
     return item_id if isinstance(item_id, str) else f"items[{position}]"
 
 
-def _read_yaml(root: Path, file_name: str) -> Any:
+def _read_yaml(root: Path, file_name: str) -> object:
     """ワークスペースの YAML を読み込む。読み込めなければ送信する。"""
     path = _resolve(root, file_name)
     try:
@@ -225,7 +242,7 @@ def _read_yaml(root: Path, file_name: str) -> Any:
         raise StepError(f"{file_name} を読めません: {_reason(error)}") from error
 
 
-def _write_yaml(root: Path, file_name: str, data: Any) -> None:
+def _write_yaml(root: Path, file_name: str, data: object) -> None:
     """YAML を一時ファイルに書き込んでから置き換える。"""
     path = _resolve(root, file_name)
     try:
@@ -256,7 +273,7 @@ def _reason(error: Exception) -> str:
     return " ".join(str(error).split())
 
 
-def _show(value: Any) -> str:
+def _show(value: object) -> str:
     """説明に出す値を文字にする（真偽値は true・false）。"""
     if isinstance(value, bool):
         return "true" if value else "false"

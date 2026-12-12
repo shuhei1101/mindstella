@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from json_values import as_dict, as_dicts, as_list
 from session_fixtures import SessionWorld
 
 
@@ -17,9 +18,9 @@ def test_normal(session_world: SessionWorld) -> None:
     status, body = world.api("GET", f"/workspaces/{workspace_id}/sessions")
     # 検証
     assert status == 200, body
-    assert len(body["sessions"]) == 1
-    entry = body["sessions"][0]
-    assert (entry["id"], entry["status"], entry["responding"]) == (
+    assert len(as_list(body["sessions"])) == 1
+    entry = as_list(body["sessions"])[0]
+    assert (as_dict(entry)["id"], as_dict(entry)["status"], as_dict(entry)["responding"]) == (
         created["session"],
         "running",
         False,
@@ -41,7 +42,7 @@ def test_normal_when_crashed(session_world: SessionWorld) -> None:
     status, body = world.api("GET", f"/workspaces/{workspace_id}/sessions")
     # 検証
     assert status == 200, body
-    assert body["sessions"][0]["status"] == "crashed"
+    assert as_dicts(body["sessions"])[0]["status"] == "crashed"
     session = world.read_session(workspace_id)
     assert session is not None
     assert session["status"] == "running"

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from workspace_fixtures import plugin_version, read_server_status
 
 from .fixture_types import MakeWorkspace, StartServer

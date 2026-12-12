@@ -93,7 +93,7 @@ data_models:
         type: str | None
         description: 出来事が起きたときの録音の ID
       - name: detail
-        type: dict[str, Any]
+        type: dict[str, object]
         description: '出来事ごとの値（大きすぎた記録は `{"truncated": True}`）'
   - name: ReloadLogAppend
     title: 読み込み直しの記録の追記の結果

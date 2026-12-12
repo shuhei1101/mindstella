@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
+from json_values import as_dict, as_dicts, as_list
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import CallTool, LockDirs, MakeItem, MakeWorkspace, SnapshotTree
 from .history_helpers import add_item, commit, read_changes, read_history
-from workspace_fixtures import RECORD_DIR
 
 
 @pytest.fixture
-def two_options() -> list[dict[str, Any]]:
+def two_options() -> list[dict[str, object]]:
     """案 A（採用）と案 B を持つ検討事項の案を返却する。"""
     return [
         {"key": "A", "content": "種類ごとに分ける", "adopted": True},
@@ -25,7 +25,7 @@ def two_options() -> list[dict[str, Any]]:
 def test_normal(
     make_workspace: MakeWorkspace,
     call_tool: CallTool,
-    two_options: list[dict[str, Any]],
+    two_options: list[dict[str, object]],
 ) -> None:
     """案 A から案 B へ採用を切り替え、変更履歴を 1 回分積む（正常系）。"""
     # 準備
@@ -64,10 +64,10 @@ def test_normal(
     assert adopted["status"] == "決定済み"
     assert adopted["answer"] == "案 A に決めた"
     history = read_history(root)["D-1"]["history"]
-    assert len(history) == 1
-    assert history[0]["before"]["options"] == two_options
-    assert "status" not in history[0]["before"]
-    assert read_changes(root)["pending"]["changed"] == ["D-1"]
+    assert len(as_list(history)) == 1
+    assert as_dict(as_dicts(history)[0]["before"])["options"] == two_options
+    assert "status" not in as_dict(as_dicts(history)[0]["before"])
+    assert as_dict(read_changes(root)["pending"])["changed"] == ["D-1"]
 
 
 def test_normal_when_undecided_adopted(
@@ -119,14 +119,14 @@ def test_normal_when_undecided_adopted(
     ]
     assert decided["answer"] == "仮の答え"
     history = read_history(root)
-    assert history["D-1"]["history"][0]["before"] == {
+    assert as_dicts(history["D-1"]["history"])[0]["before"] == {
         "status": "未決定",
         "options": [option_a, option_b],
     }
     # 要見直しだった D-2: 案 A が採用のまま、変更履歴は状態だけを持つ
     assert reviewed["status"] == "決定済み"
     assert [option.get("adopted") for option in reviewed["options"]] == [True, False]
-    assert history["D-2"]["history"][0]["before"] == {"status": "要見直し"}
+    assert as_dicts(history["D-2"]["history"])[0]["before"] == {"status": "要見直し"}
 
 
 def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> None:
@@ -164,7 +164,7 @@ def test_error_when_option_not_found(
     make_item: MakeItem,
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
-    two_options: list[dict[str, Any]],
+    two_options: list[dict[str, object]],
 ) -> None:
     """検討事項が持たない記号は切り替えず、持っている記号を返却する（異常系）。"""
     # 準備
@@ -185,7 +185,7 @@ def test_error_when_schema_mismatch(
     make_item: MakeItem,
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
-    two_options: list[dict[str, Any]],
+    two_options: list[dict[str, object]],
 ) -> None:
     """手で崩した YAML が残っていると切り替えず、合わない箇所を返却する（異常系）。"""
     # 準備
@@ -205,7 +205,7 @@ def test_error_when_write_fails(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
     lock_dirs: LockDirs,
-    two_options: list[dict[str, Any]],
+    two_options: list[dict[str, object]],
 ) -> None:
     """書き込めないワークスペースでは切り替えず、エラーの行を返却する（異常系）。"""
     # 準備
@@ -245,7 +245,7 @@ def test_normal_when_user_choice_cleared(
     assert decided["status"] == "決定済み"
     assert [option.get("adopted") for option in decided["options"]] == [False, True]
     assert "user_choice" not in decided
-    assert read_history(root)["D-1"]["history"][0]["before"]["user_choice"] == user_choice
+    assert as_dict(as_dicts(read_history(root)["D-1"]["history"])[0]["before"])["user_choice"] == user_choice
     check = call_tool("check", workspace=str(root))
     assert check.data is not None
-    assert [row for row in check.data["problems"] if row["kind"] == "schema"] == []
+    assert [row for row in as_dicts(check.data["problems"]) if row["kind"] == "schema"] == []

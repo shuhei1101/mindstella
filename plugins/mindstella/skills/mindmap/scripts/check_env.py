@@ -15,7 +15,11 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
+
+# 型の注釈だけで使用する（Python 3.8 の typing に TypeGuard が無いため、実行時は import しない）
+if TYPE_CHECKING:
+    from typing import TypeGuard
 
 # Python のバージョンの下限
 MIN_PYTHON = (3, 12)
@@ -51,7 +55,7 @@ PROBE_SCRIPT = "\n".join(
 class _CheckEnvError(Exception):
     """依存の確認の結果を持つ例外の親。`main` がその結果を標準出力に出して終了コード 1 にする。"""
 
-    def __init__(self, report: dict[str, Any]) -> None:
+    def __init__(self, report: dict[str, object]) -> None:
         """メッセージと、依存の確認の結果を持つ。"""
         super().__init__("依存が足りません")
         self.report = report
@@ -106,7 +110,7 @@ def build_install_command(
     # ライブラリだけ入れるときに入れるものが無ければ、コマンドは要らない
     if mode == "install" and not missing:
         return None
-    steps = []
+    steps: list[str] = []
     # 作る・作り直すときは、仮想環境を作るコマンドを先頭に配置する
     if mode == "create":
         steps.append(f'"{base_python}" -m venv "{venv_dir}"')
@@ -120,7 +124,7 @@ def build_install_command(
 def probe_venv(
     python_path: Path,
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
-) -> dict[str, Any] | None:
+) -> dict[str, object] | None:
     """仮想環境の Python を子プロセスで起動し、バージョンとライブラリのバージョンを受け取る。"""
     try:
         # 配列のまま引き渡して、シェルを通さない
@@ -142,16 +146,16 @@ def probe_venv(
     except ValueError:
         # 出力を JSON として読み込めない
         return None
-    return probed if isinstance(probed, dict) else None
+    return probed if _is_str_dict(probed) else None
 
 
 def run_check_env(
     venv_dir: Path,
-    probe: Callable[[Path], dict[str, Any] | None] = probe_venv,
+    probe: Callable[[Path], dict[str, object] | None] = probe_venv,
     *,
     base_python: str = sys.executable,
-    base_version: tuple[Any, ...] = tuple(sys.version_info),
-) -> dict[str, Any]:
+    base_version: tuple[object, ...] = tuple(sys.version_info),
+) -> dict[str, object]:
     """仮想環境の Python のバージョンとライブラリのバージョンを確認し、足りなければ結果を持った例外を送信する。"""
     # 出力と、そろえるコマンドに使用するパスは絶対パスにする
     venv_dir = venv_dir.resolve()
@@ -159,7 +163,7 @@ def run_check_env(
     # 仮想環境を作る Python が下限以上か（古ければ作る・作り直すコマンドを返却できない）
     base_python_ok = base_numbers >= MIN_PYTHON
     python_path = venv_python_path(venv_dir)
-    report: dict[str, Any] = {
+    report: dict[str, object] = {
         "base_python": base_python,
         "base_python_version": ".".join(str(number) for number in base_numbers),
         "base_python_ok": base_python_ok,
@@ -188,8 +192,8 @@ def run_check_env(
     probed = probe(python_path)
     python = probed.get("python") if probed else None
     versions = probed.get("packages") if probed else None
-    packages = _package_rows(versions if isinstance(versions, dict) else {})
-    python_ok = python is not None and parse_version(python) >= MIN_PYTHON
+    packages = _package_rows(versions if _is_str_dict(versions) else {})
+    python_ok = isinstance(python, str) and parse_version(python) >= MIN_PYTHON
     report.update(python=python, python_ok=python_ok, packages=packages)
 
     # 仮想環境の Python が古い・バージョンを引けない: 作り直して入れるコマンドを返却する
@@ -197,7 +201,7 @@ def run_check_env(
         report["install"] = _command("recreate", list(REQUIREMENTS))
         raise PythonVersionError(report)
     # ライブラリが無い・古い: 足りないものを入れるコマンドを返却する
-    missing = [row["name"] for row in packages if not row["ok"]]
+    missing = [str(row["name"]) for row in packages if not row["ok"]]
     if missing:
         report["install"] = _command("install", missing)
         raise DependencyMissingError(report)
@@ -205,9 +209,9 @@ def run_check_env(
     return report
 
 
-def _package_rows(installed: dict[str, Any]) -> list[dict[str, Any]]:
+def _package_rows(installed: dict[str, object]) -> list[dict[str, object]]:
     """配布名ごとに、下限・入っているバージョン・下限以上かを並べる。"""
-    rows = []
+    rows: list[dict[str, object]] = []
     for name, required in REQUIREMENTS.items():
         version = installed.get(name)
         rows.append(
@@ -215,10 +219,20 @@ def _package_rows(installed: dict[str, Any]) -> list[dict[str, Any]]:
                 "name": name,
                 "required": required,
                 "installed": version,
-                "ok": version is not None and parse_version(version) >= parse_version(required),
+                "ok": isinstance(version, str) and parse_version(version) >= parse_version(required),
             }
         )
     return rows
+
+
+def _is_str_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """JSON から読み込んだ値が、キーを全て文字列で持つオブジェクトか。値は `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)
 
 
 def main(argv: list[str] | None = None) -> int:

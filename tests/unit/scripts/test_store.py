@@ -12,17 +12,14 @@ import threading
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
-import pytest
-import yaml
-from jsonschema import Draft202012Validator
-
+import errors
 import migrator
 import payload_helpers
-from record_types import EditsFileRecord, ThreadRecord
+import pytest
 import store
-import errors
+import yaml
 from errors import (
     ConcurrentWriteError,
     ItemNotFoundError,
@@ -33,18 +30,29 @@ from errors import (
 )
 from fixture_types import (
     FailingReplace,
+    FailingUnlink,
+    FailingWriteText,
     MakeEdit,
     MakeItem,
+    MakeLegacyWorkspace,
     MakeThread,
     MakeWorkspace,
     SnapshotTree,
     WriteEdits,
     WriteThreads,
 )
+from jsonschema import Draft202012Validator
+from record_types import EditsFileRecord, ThreadRecord
 from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, write_yaml
 
 # 壊れた YAML（閉じていないフローの配列）
 BROKEN_YAML = "items: [unclosed"
+
+
+class _WrittenIds(TypedDict, total=False):
+    """build_mismatch_error・is_legacy_problem へ指定する書き込む項目の ID。"""
+
+    written_ids: frozenset[str]
 
 
 def _prepare_target(target: Path, mode: int | None) -> None:
@@ -81,7 +89,7 @@ def _fail_body_temp(
     return _write_temp
 
 
-def test_load_workspace(make_workspace, make_item) -> None:
+def test_load_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """設定と種類ごとの項目を読み込む（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
@@ -103,7 +111,7 @@ def test_load_workspace(make_workspace, make_item) -> None:
     assert workspace.digests["tasks.yaml"] == store.MISSING_DIGEST
 
 
-def test_load_workspace_when_yaml_broken(make_workspace) -> None:
+def test_load_workspace_when_yaml_broken(make_workspace: MakeWorkspace) -> None:
     """読み込めない YAML を問題に記録して続ける（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"tasks.yaml": BROKEN_YAML})
@@ -125,7 +133,7 @@ def test_load_workspace_when_settings_missing(tmp_path: Path) -> None:
         store.load_workspace(tmp_path)
 
 
-def test_load_workspace_when_top_level_list(make_workspace) -> None:
+def test_load_workspace_when_top_level_list(make_workspace: MakeWorkspace) -> None:
     """一番上が配列のファイルは項目を空にし、読み込んだ値は raw に残す（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"decisions.yaml": "- id: D-1\n"})
@@ -137,7 +145,7 @@ def test_load_workspace_when_top_level_list(make_workspace) -> None:
     assert workspace.load_problems == []
 
 
-def test_load_workspace_when_settings_broken(make_workspace) -> None:
+def test_load_workspace_when_settings_broken(make_workspace: MakeWorkspace) -> None:
     """設定が YAML として読み込めなければ問題に記録して空にする（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"config.yaml": BROKEN_YAML})
@@ -152,7 +160,7 @@ def test_load_workspace_when_settings_broken(make_workspace) -> None:
     assert "config.yaml" not in workspace.raw
 
 
-def test_validate_workspace(make_workspace, make_item) -> None:
+def test_validate_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """合うワークスペースは問題 0 件（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
@@ -162,7 +170,7 @@ def test_validate_workspace(make_workspace, make_item) -> None:
     assert problems == []
 
 
-def test_validate_workspace_when_status_invalid(make_workspace, make_item) -> None:
+def test_validate_workspace_when_status_invalid(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """共通でない種類固有の値の誤りを取得する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"), make_item("D-2", status="完了"))
@@ -178,7 +186,7 @@ def test_validate_workspace_when_status_invalid(make_workspace, make_item) -> No
     assert problem.id == "D-2"
 
 
-def test_validate_workspace_when_common_key_invalid(make_workspace, make_item) -> None:
+def test_validate_workspace_when_common_key_invalid(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """共通のスキーマ側で決めたキーの誤りも取得する（ファイルをまたぐ $ref）（正常系）。"""
     # 準備
     root = make_workspace(make_item("T-1", tags="データ"))
@@ -220,7 +228,7 @@ def test_validate_workspace_when_unchanged(
     calls: list[str] = []
     real_file_problems = store._file_problems
 
-    def _recording(file_name: str, value: Any) -> list[store.Problem]:
+    def _recording(file_name: str, value: object) -> list[store.Problem]:
         """呼ばれたファイル名を記録してから本物に任せる。"""
         calls.append(file_name)
         return real_file_problems(file_name, value)
@@ -244,7 +252,7 @@ def test_validate_workspace_when_unchanged(
         pytest.param("", None, id="empty"),
     ],
 )
-def test_load_yaml_text(text: str, expected: Any) -> None:
+def test_load_yaml_text(text: str, expected: object) -> None:
     """日本語・入れ子の値を safe の範囲で読み込む（正常系）。"""
     # 実行
     value = store.load_yaml_text(text)
@@ -284,7 +292,7 @@ def test_read_kind_items(
     assert [item["id"] for item in result] == expected_ids
 
 
-def test_validate_workspace_when_load_problem(make_workspace) -> None:
+def test_validate_workspace_when_load_problem(make_workspace: MakeWorkspace) -> None:
     """読み込めなかったファイルの問題も含める（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"notes.yaml": BROKEN_YAML})
@@ -302,7 +310,7 @@ def test_validate_workspace_when_load_problem(make_workspace) -> None:
         pytest.param("items: []\nextra: 1\n", id="extra_key"),
     ],
 )
-def test_validate_workspace_when_top_level_invalid(make_workspace, text: str) -> None:
+def test_validate_workspace_when_top_level_invalid(make_workspace: MakeWorkspace, text: str) -> None:
     """一番上の構造の誤りを取得する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(raw_files={"decisions.yaml": text}))
@@ -316,17 +324,17 @@ def test_validate_workspace_when_top_level_invalid(make_workspace, text: str) ->
 
 
 # 前のバージョンの形式の設定（題名の無い設定）
-LEGACY_SETTINGS: dict[str, Any] = {"field": "システム開発", "links": []}
+LEGACY_SETTINGS: dict[str, object] = {"field": "システム開発", "links": []}
 
 # 前のバージョンの形式の設定（削除したキー `playbooks` を持つ。ほかは今の形式）
-PLAYBOOKS_SETTINGS: dict[str, Any] = {
+PLAYBOOKS_SETTINGS: dict[str, object] = {
     "summary": "要件出しのスキルを設計する",
     "playbooks": ["システム開発"],
     "links": [],
 }
 
 # 前のバージョンの形式の設定（タグの語彙 `tags` を持つ。ほかは今の形式）
-TAGS_SETTINGS: dict[str, Any] = {
+TAGS_SETTINGS: dict[str, object] = {
     "summary": "要件出しのスキルを設計する",
     "links": [],
     "tags": [{"name": "保存"}],
@@ -347,12 +355,12 @@ TAGS_SETTINGS: dict[str, Any] = {
     ],
 )
 def test_is_legacy_problem(
-    make_legacy_workspace,
-    make_item,
+    make_legacy_workspace: MakeLegacyWorkspace,
+    make_item: MakeItem,
     file_name: str,
     item_id: str | None,
     kind: str,
-    settings: dict[str, Any],
+    settings: dict[str, object],
     expected: bool,
 ) -> None:
     """前のバージョンの形式の問題を見分ける（正常系）。"""
@@ -412,7 +420,7 @@ def test_body_format(name: str | None, expected: str | None) -> None:
     assert result == expected
 
 
-def test_find_item(make_workspace, make_item) -> None:
+def test_find_item(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """ID の項目と位置を返却する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1"), make_item("D-2")))
@@ -424,7 +432,7 @@ def test_find_item(make_workspace, make_item) -> None:
     assert ref.item == make_item("D-2")
 
 
-def test_find_item_when_unknown_prefix(make_workspace, make_item) -> None:
+def test_find_item_when_unknown_prefix(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """種類に該当しない ID は見つからない（異常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
@@ -433,7 +441,7 @@ def test_find_item_when_unknown_prefix(make_workspace, make_item) -> None:
         store.find_item(workspace, "X-1")
 
 
-def test_find_item_when_id_missing(make_workspace, make_item) -> None:
+def test_find_item_when_id_missing(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """種類に該当するが項目が無い ID は見つからない（異常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
@@ -442,7 +450,7 @@ def test_find_item_when_id_missing(make_workspace, make_item) -> None:
         store.find_item(workspace, "D-9")
 
 
-def test_next_id(make_workspace, make_item) -> None:
+def test_next_id(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """間が空いていても最大 + 1 を振る（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1"), make_item("D-3")))
@@ -452,7 +460,7 @@ def test_next_id(make_workspace, make_item) -> None:
     assert item_id == "D-4"
 
 
-def test_next_id_when_empty(make_workspace, make_item) -> None:
+def test_next_id_when_empty(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """項目が無ければ 1 を振る（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("D-1")))
@@ -462,7 +470,7 @@ def test_next_id_when_empty(make_workspace, make_item) -> None:
     assert item_id == "T-1"
 
 
-def test_next_id_skips_taken(make_workspace, make_item) -> None:
+def test_next_id_skips_taken(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """削除した ID を振り直さない（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(make_item("N-1")))
@@ -473,7 +481,7 @@ def test_next_id_skips_taken(make_workspace, make_item) -> None:
     assert item_id == "N-3"
 
 
-def test_save_change(make_workspace, make_item, snapshot_tree) -> None:
+def test_save_change(make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree) -> None:
     """項目の並びと本文を書き込み、一時ファイルを残さない（正常系）。"""
     # 準備
     root = make_workspace()
@@ -481,7 +489,7 @@ def test_save_change(make_workspace, make_item, snapshot_tree) -> None:
     item = make_item("D-1", body="../docs/D-1.mark.md")
     change = store.Change(
         kind="decisions",
-        items=[item],
+        items=[store.as_item(item)],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="## 経緯\n"),
     )
     # 実行
@@ -493,7 +501,7 @@ def test_save_change(make_workspace, make_item, snapshot_tree) -> None:
     assert list(root.rglob("*.tmp")) == []
 
 
-def test_save_change_when_schema_mismatch(make_workspace, make_item, snapshot_tree) -> None:
+def test_save_change_when_schema_mismatch(make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree) -> None:
     """スキーマに合わない変更は書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
@@ -501,7 +509,7 @@ def test_save_change_when_schema_mismatch(make_workspace, make_item, snapshot_tr
     before = snapshot_tree(root)
     change = store.Change(
         kind="decisions",
-        items=[make_item("D-1", body="../docs/D-1.mark.md", status="完了")],
+        items=[store.as_item(make_item("D-1", body="../docs/D-1.mark.md", status="完了"))],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="本文\n"),
     )
     # 実行・検証
@@ -512,7 +520,7 @@ def test_save_change_when_schema_mismatch(make_workspace, make_item, snapshot_tr
 
 
 def test_save_change_when_temp_write_fails(
-    make_workspace, make_item, snapshot_tree, monkeypatch: pytest.MonkeyPatch
+    make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """一時ファイルを書き込めなければ何も置き換えない（異常系）。"""
     # 準備
@@ -521,7 +529,7 @@ def test_save_change_when_temp_write_fails(
     before = snapshot_tree(root)
     change = store.Change(
         kind="decisions",
-        items=[make_item("D-1", body="../docs/D-1.mark.md")],
+        items=[store.as_item(make_item("D-1", body="../docs/D-1.mark.md"))],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="本文\n"),
     )
     # store モジュールの参照を、本文の一時ファイルだけ書き込めないものに差し替える
@@ -534,10 +542,10 @@ def test_save_change_when_temp_write_fails(
 
 
 def test_save_change_when_yaml_replace_fails_with_previous_body(
-    make_workspace,
-    make_item,
-    snapshot_tree,
-    failing_replace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    snapshot_tree: SnapshotTree,
+    failing_replace: FailingReplace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """YAML の置き換えに失敗したら前の本文に戻す（異常系）。"""
@@ -547,7 +555,7 @@ def test_save_change_when_yaml_replace_fails_with_previous_body(
     before = snapshot_tree(root)
     change = store.Change(
         kind="decisions",
-        items=[make_item("D-1", body="../docs/D-1.mark.md", answer="a")],
+        items=[store.as_item(make_item("D-1", body="../docs/D-1.mark.md", answer="a"))],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="新しい本文\n"),
     )
     # store モジュールの参照を、decisions.yaml への置き換えだけ失敗するものに差し替える
@@ -560,10 +568,10 @@ def test_save_change_when_yaml_replace_fails_with_previous_body(
 
 
 def test_save_change_when_yaml_replace_fails_without_previous_body(
-    make_workspace,
-    make_item,
-    snapshot_tree,
-    failing_replace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    snapshot_tree: SnapshotTree,
+    failing_replace: FailingReplace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """YAML の置き換えに失敗したら新規に書き込んだ本文を削除する（異常系）。"""
@@ -573,7 +581,7 @@ def test_save_change_when_yaml_replace_fails_without_previous_body(
     before = snapshot_tree(root)
     change = store.Change(
         kind="decisions",
-        items=[make_item("D-1", body="../docs/D-1.mark.md")],
+        items=[store.as_item(make_item("D-1", body="../docs/D-1.mark.md"))],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="新しい本文\n"),
     )
     # store モジュールの参照を、decisions.yaml への置き換えだけ失敗するものに差し替える
@@ -587,10 +595,10 @@ def test_save_change_when_yaml_replace_fails_without_previous_body(
 
 
 def test_save_change_when_changes_replace_fails(
-    make_workspace,
-    make_item,
-    snapshot_tree,
-    failing_replace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    snapshot_tree: SnapshotTree,
+    failing_replace: FailingReplace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """まとまりの置き換えに失敗したら項目と本文を戻す（異常系）。"""
@@ -600,7 +608,7 @@ def test_save_change_when_changes_replace_fails(
     before = snapshot_tree(root)
     change = store.Change(
         kind="decisions",
-        items=[make_item("D-1", body="../docs/D-1.mark.md", answer="a")],
+        items=[store.as_item(make_item("D-1", body="../docs/D-1.mark.md", answer="a"))],
         body=store.BodyWrite(name="../docs/D-1.mark.md", text="新しい本文\n"),
         changes={"last_seq": 1, "sets": [], "pending": {"added": [], "changed": ["D-1"]}},
     )
@@ -613,16 +621,16 @@ def test_save_change_when_changes_replace_fails(
     assert list(root.rglob("*.tmp")) == []
 
 
-def test_save_batch(make_workspace, make_item) -> None:
+def test_save_batch(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """複数の種類と本文とまとまりを書き込み、一時ファイルを残さない（正常系）。"""
     # 準備
     root = make_workspace()
     workspace = store.load_workspace(root)
     decision = make_item("D-1", body="../docs/D-1.mark.md")
     task = make_item("T-1")
-    changes = {"last_seq": 2, "sets": [], "pending": {"added": ["D-1", "T-1"], "changed": []}}
+    changes: dict[str, object] = {"last_seq": 2, "sets": [], "pending": {"added": ["D-1", "T-1"], "changed": []}}
     change = store.BatchChange(
-        items={"decisions": [decision], "tasks": [task]},
+        items={"decisions": [store.as_item(decision)], "tasks": [store.as_item(task)]},
         bodies=[store.BodyWrite(name="../docs/D-1.mark.md", text="## 経緯\n")],
         changes=changes,
     )
@@ -650,7 +658,7 @@ def test_save_batch_when_other_kind_unchanged(
     calls: list[str] = []
     real_file_problems = store._file_problems
 
-    def _recording(file_name: str, value: Any) -> list[store.Problem]:
+    def _recording(file_name: str, value: object) -> list[store.Problem]:
         """呼ばれたファイル名を記録してから本物に任せる。"""
         calls.append(file_name)
         return real_file_problems(file_name, value)
@@ -685,7 +693,7 @@ def test_save_batch_when_previous_batch_rejected(
     assert tasks == {"items": [make_item("T-1")]}
 
 
-def test_save_batch_when_schema_mismatch(make_workspace, make_item, snapshot_tree) -> None:
+def test_save_batch_when_schema_mismatch(make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree) -> None:
     """1 つの種類でもスキーマに合わなければ何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
@@ -693,8 +701,8 @@ def test_save_batch_when_schema_mismatch(make_workspace, make_item, snapshot_tre
     before = snapshot_tree(root)
     change = store.BatchChange(
         items={
-            "tasks": [make_item("T-1")],
-            "decisions": [make_item("D-1", status="完了")],
+            "tasks": [store.as_item(make_item("T-1"))],
+            "decisions": [store.as_item(make_item("D-1", status="完了"))],
         }
     )
     # 実行・検証
@@ -704,10 +712,10 @@ def test_save_batch_when_schema_mismatch(make_workspace, make_item, snapshot_tre
 
 
 def test_save_batch_when_replace_fails(
-    make_workspace,
-    make_item,
-    snapshot_tree,
-    failing_replace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    snapshot_tree: SnapshotTree,
+    failing_replace: FailingReplace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """途中の置き換えに失敗したら、置き換えたファイルを戻す（異常系）。"""
@@ -721,8 +729,8 @@ def test_save_batch_when_replace_fails(
     before = snapshot_tree(root)
     change = store.BatchChange(
         items={
-            "decisions": [make_item("D-1", body="../docs/D-1.mark.md", answer="a")],
-            "tasks": [make_item("T-1", result="r")],
+            "decisions": [store.as_item(make_item("D-1", body="../docs/D-1.mark.md", answer="a"))],
+            "tasks": [store.as_item(make_item("T-1", result="r"))],
         },
         bodies=[store.BodyWrite(name="../docs/D-1.mark.md", text="新しい本文\n")],
     )
@@ -735,7 +743,7 @@ def test_save_batch_when_replace_fails(
     assert list(root.rglob("*.tmp")) == []
 
 
-def test_save_batch_with_local_rule(make_workspace) -> None:
+def test_save_batch_with_local_rule(make_workspace: MakeWorkspace) -> None:
     """CLAUDE.md を一緒に書き込み、返り値には含めない（正常系）。"""
     # 準備
     root = make_workspace()
@@ -761,10 +769,10 @@ def test_save_batch_with_local_rule(make_workspace) -> None:
 
 
 def test_save_batch_when_local_rule_write_failed(
-    make_workspace,
-    make_item,
-    snapshot_tree,
-    failing_replace,
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    snapshot_tree: SnapshotTree,
+    failing_replace: FailingReplace,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """CLAUDE.md を置き換えられなければ、置き換えたファイルを戻す（異常系）。"""
@@ -774,7 +782,7 @@ def test_save_batch_when_local_rule_write_failed(
     workspace = store.load_workspace(root)
     before = snapshot_tree(root)
     change = store.BatchChange(
-        items={"decisions": [make_item("D-1", answer="a")]},
+        items={"decisions": [store.as_item(make_item("D-1", answer="a"))]},
         local_rule="| 対象 | 決まり |\n",
     )
     # store モジュールの参照を、CLAUDE.md への置き換えだけ失敗するものに差し替える
@@ -785,7 +793,7 @@ def test_save_batch_when_local_rule_write_failed(
     assert snapshot_tree(root) == before
 
 
-def test_save_batch_removes_bodies(make_workspace, make_item) -> None:
+def test_save_batch_removes_bodies(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """書き換えた後に削除する本文を削除する（正常系）。"""
     # 準備
     root = make_workspace(
@@ -794,7 +802,7 @@ def test_save_batch_removes_bodies(make_workspace, make_item) -> None:
         bodies={"N-2.mark.md": "消す本文\n"},
     )
     workspace = store.load_workspace(root)
-    change = store.BatchChange(items={"notes": [make_item("N-1")]}, removed_bodies=["../docs/N-2.mark.md"])
+    change = store.BatchChange(items={"notes": [store.as_item(make_item("N-1"))]}, removed_bodies=["../docs/N-2.mark.md"])
     # 実行
     store.save_batch(workspace, change)
     # 検証
@@ -806,7 +814,7 @@ def test_save_batch_removes_bodies(make_workspace, make_item) -> None:
 
 
 def test_save_batch_when_body_removal_fails(
-    make_workspace, make_item, snapshot_tree, failing_unlink
+    make_workspace: MakeWorkspace, make_item: MakeItem, snapshot_tree: SnapshotTree, failing_unlink: FailingUnlink
 ) -> None:
     """本文を削除できなければ、置き換えたファイルを戻す（異常系）。"""
     # 準備
@@ -821,7 +829,7 @@ def test_save_batch_when_body_removal_fails(
     before = snapshot_tree(root)
     removed = {"id": "N-2", "kind": "notes", "title": "N-2の題", "seq": 3, "added_seq": 2}
     change = store.BatchChange(
-        items={"notes": [make_item("N-1")]},
+        items={"notes": [store.as_item(make_item("N-1"))]},
         changes={
             "last_seq": 3,
             "sets": [],
@@ -837,7 +845,7 @@ def test_save_batch_when_body_removal_fails(
     assert list(root.rglob("*.tmp")) == []
 
 
-def _read_or_none(path: Path) -> Any:
+def _read_or_none(path: Path) -> object:
     """YAML を読み込んで返却する。ファイルが無ければ None。"""
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
 
@@ -864,9 +872,9 @@ def test_save_batch_with_settings_and_edits(
     snapshot_tree: SnapshotTree,
     failing_replace: FailingReplace,
     monkeypatch: pytest.MonkeyPatch,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     replace_target: str,
-    expectation: AbstractContextManager[Any],
+    expectation: AbstractContextManager[object],
     fails: bool,
 ) -> None:
     """設定・スレッド・保存待ちの編集も一緒に書き込み、途中で失敗すれば全て戻す（正常系）。"""
@@ -917,7 +925,7 @@ def test_save_batch_with_settings_and_edits(
     assert list(root.rglob("*.tmp")) == []
 
 
-def test_create_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> None:
+def test_create_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> None:
     """まだ無いフォルダにワークスペースを作る（正常系）。"""
     # 準備
     root = tmp_path / "ws"
@@ -969,7 +977,7 @@ LEGACY_WORKSPACE_FILES = {
 def test_create_workspace_when_exists(
     tmp_path: Path,
     snapshot_tree: SnapshotTree,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     files: dict[str, str],
     expects_hint: bool,
 ) -> None:
@@ -1001,7 +1009,7 @@ def test_create_workspace_when_exists(
 def test_create_workspace_when_root_folder_exists(
     tmp_path: Path,
     snapshot_tree: SnapshotTree,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     folder: str,
     file_name: str,
 ) -> None:
@@ -1020,7 +1028,7 @@ def test_create_workspace_when_root_folder_exists(
 
 
 def test_create_workspace_when_settings_invalid(
-    tmp_path: Path, valid_settings: dict[str, Any]
+    tmp_path: Path, valid_settings: dict[str, object]
 ) -> None:
     """設定がスキーマに合わなければフォルダも作らない（異常系）。"""
     # 準備
@@ -1035,7 +1043,7 @@ def test_create_workspace_when_settings_invalid(
 
 
 def test_create_workspace_when_write_fails(
-    tmp_path: Path, valid_settings: dict[str, Any], failing_write_text
+    tmp_path: Path, valid_settings: dict[str, object], failing_write_text: FailingWriteText
 ) -> None:
     """途中で書き込めなくなったら作ったものを削除する（異常系）。"""
     # 準備
@@ -1049,7 +1057,7 @@ def test_create_workspace_when_write_fails(
 
 
 def test_create_workspace_when_user_readme_exists(
-    tmp_path: Path, valid_settings: dict[str, Any]
+    tmp_path: Path, valid_settings: dict[str, object]
 ) -> None:
     """利用者の README があるフォルダには README を書き込まずに作る（正常系）。"""
     # 準備
@@ -1064,7 +1072,7 @@ def test_create_workspace_when_user_readme_exists(
 
 
 def test_create_workspace_when_readme_write_fails(
-    tmp_path: Path, valid_settings: dict[str, Any]
+    tmp_path: Path, valid_settings: dict[str, object]
 ) -> None:
     """README を書き込めなければ作ったものを削除する（異常系）。"""
     # 準備
@@ -1076,7 +1084,7 @@ def test_create_workspace_when_readme_write_fails(
     assert (tmp_path / "README.md").is_dir()
 
 
-def test_read_body(make_workspace) -> None:
+def test_read_body(make_workspace: MakeWorkspace) -> None:
     """ある本文を読み込む（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace(bodies={"D-1.mark.md": "本文\n"}))
@@ -1086,7 +1094,7 @@ def test_read_body(make_workspace) -> None:
     assert text == "本文\n"
 
 
-def test_read_body_when_missing(make_workspace) -> None:
+def test_read_body_when_missing(make_workspace: MakeWorkspace) -> None:
     """無い本文は None を返却する（正常系）。"""
     # 準備
     workspace = store.load_workspace(make_workspace())
@@ -1104,7 +1112,7 @@ def test_read_body_when_missing(make_workspace) -> None:
         pytest.param("docs/D-1.mark.md", id="records_docs"),
     ],
 )
-def test_read_body_when_outside(make_workspace, name: str) -> None:
+def test_read_body_when_outside(make_workspace: MakeWorkspace, name: str) -> None:
     """直下の docs/ の外を指す名前は読み込まない（正常系）。"""
     # 準備
     root = make_workspace()
@@ -1312,7 +1320,7 @@ def test_workspace_lock_when_not_workspace(tmp_path: Path, relative: Path) -> No
 def test_workspace_lock_when_require_given(
     tmp_path: Path,
     require: Callable[[Path], None],
-    expectation: AbstractContextManager[Any],
+    expectation: AbstractContextManager[object],
     lock_file_exists: bool,
 ) -> None:
     """引き渡した確認の関数でワークスペースを確認する（正常系）。"""
@@ -1356,7 +1364,7 @@ def test_require_workspace_when_missing(
     assert (store.UPGRADE_HINT.replace("{root}", str(tmp_path)) in exc_info.value.lines) is expects_hint
 
 
-def test_check_settings(make_workspace: MakeWorkspace, valid_settings: dict[str, Any]) -> None:
+def test_check_settings(make_workspace: MakeWorkspace, valid_settings: dict[str, object]) -> None:
     """合う設定は問題 0 件で、display も読み込む（正常系）。"""
     # 準備
     display = {"visible_kinds": ["decisions"]}
@@ -1383,8 +1391,8 @@ def test_check_settings(make_workspace: MakeWorkspace, valid_settings: dict[str,
 )
 def test_check_settings_when_invalid(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
-    display: dict[str, Any],
+    valid_settings: dict[str, object],
+    display: dict[str, object],
     raw_files: dict[str, str],
     expected_key: str,
 ) -> None:
@@ -1449,7 +1457,7 @@ def test_check_settings_when_invalid(
         ),
     ],
 )
-def test_check_decision_rules(items: list[dict[str, Any]]) -> None:
+def test_check_decision_rules(items: list[dict[str, object]]) -> None:
     """決定しに合う検討事項は問題 0 件（正常系）。"""
     # 実行
     problems = store.check_decision_rules({"items": items})
@@ -1543,7 +1551,7 @@ def test_check_decision_rules_when_malformed() -> None:
 def test_build_mismatch_error_when_decision_state(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    kwargs: dict[str, Any],
+    kwargs: _WrittenIds,
     expected_legacy: bool,
 ) -> None:
     """書き込む項目だけが案と状態に合わないときは前のバージョンの形式にしない（正常系）。"""
@@ -1617,8 +1625,8 @@ def test_validate_workspace_when_decision_state(
 def test_validate_workspace_when_aliases(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    docs_extra: dict[str, Any],
-    research_extra: dict[str, Any],
+    docs_extra: dict[str, object],
+    research_extra: dict[str, object],
     expected: list[tuple[str, str]],
 ) -> None:
     """資料・調査の `aliases`・`description` を受け、空の単語を取得する（正常系）。"""
@@ -1662,8 +1670,8 @@ def test_save_change_when_decision_state(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
-    kept_d2: dict[str, Any],
-    changed_d1: dict[str, Any],
+    kept_d2: dict[str, object],
+    changed_d1: dict[str, object],
     expected_legacy: bool,
     expected_id: str,
 ) -> None:
@@ -1695,8 +1703,8 @@ def test_save_batch_when_decision_state(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     snapshot_tree: SnapshotTree,
-    kept_d2: dict[str, Any],
-    added_d3: dict[str, Any],
+    kept_d2: dict[str, object],
+    added_d3: dict[str, object],
     expected_legacy: bool,
     expected_id: str,
 ) -> None:
@@ -1734,7 +1742,7 @@ def test_save_batch_when_decision_state(
 def test_is_legacy_problem_when_decision_state(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    kwargs: dict[str, Any],
+    kwargs: _WrittenIds,
     expected: bool,
 ) -> None:
     """書き込む項目以外の案と状態の合わない検討事項だけを前のバージョンの形式とする（正常系）。"""
@@ -1763,7 +1771,7 @@ def test_is_legacy_problem_when_decision_state(
 def test_is_legacy_problem_when_string_tag(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    kwargs: dict[str, Any],
+    kwargs: _WrittenIds,
     expected: bool,
 ) -> None:
     """書き込む項目以外の文字列のタグだけを前のバージョンの形式とする（正常系）。"""
@@ -1790,7 +1798,7 @@ def test_is_legacy_problem_when_string_tag(
 def test_is_legacy_problem_when_legacy_item_form(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    kwargs: dict[str, Any],
+    kwargs: _WrittenIds,
     expected: bool,
 ) -> None:
     """書き込む項目以外の v0.13.0 より前の構造の項目だけを前のバージョンの形式とする（正常系）。"""
@@ -1811,26 +1819,26 @@ def test_is_legacy_problem_when_legacy_item_form(
 OTHER_DECISIONS = "items:\n- id: D-1\n  title: ほかで書いた題\n  status: 未決定\n"
 
 
-def test_save_change_when_changed_by_other(make_workspace, make_item) -> None:
+def test_save_change_when_changed_by_other(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """置き換える直前に種類の YAML が読み込んだときと違えば書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
     (root / RECORD_DIR / "decisions.yaml").write_text(OTHER_DECISIONS, encoding="utf-8")
-    change = store.Change(kind="decisions", items=[make_item("D-1", answer="答え")])
+    change = store.Change(kind="decisions", items=[store.as_item(make_item("D-1", answer="答え"))])
     # 実行・検証
     with pytest.raises(ConcurrentWriteError, match=r"decisions\.yaml"):
         store.save_change(workspace, change)
     assert (root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8") == OTHER_DECISIONS
 
 
-def test_save_batch_when_changed_by_other(make_workspace, make_item) -> None:
+def test_save_batch_when_changed_by_other(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
     """置き換える直前に種類の YAML が読み込んだときと違えば書き込まない（異常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
     workspace = store.load_workspace(root)
     (root / RECORD_DIR / "decisions.yaml").write_text(OTHER_DECISIONS, encoding="utf-8")
-    change = store.BatchChange(items={"decisions": [make_item("D-1", answer="答え")]})
+    change = store.BatchChange(items={"decisions": [store.as_item(make_item("D-1", answer="答え"))]})
     # 実行・検証
     with pytest.raises(ConcurrentWriteError, match=r"decisions\.yaml"):
         store.save_batch(workspace, change)
@@ -1854,7 +1862,7 @@ def test_build_source_config() -> None:
     assert payload_helpers.row(config["related"])["types"] == ["depends_on", "parent", "for", "see_also"]
 
 
-def test_sync_source_schemas(tmp_path: Path, valid_settings: dict[str, Any]) -> None:
+def test_sync_source_schemas(tmp_path: Path, valid_settings: dict[str, object]) -> None:
     """違うファイルと無いファイルだけを書き直し、複製の側にだけあるファイルを残す（正常系）。"""
     # 準備
     root = tmp_path / "ws"
@@ -1884,7 +1892,7 @@ def test_sync_source_schemas(tmp_path: Path, valid_settings: dict[str, Any]) -> 
 
 
 def test_sync_source_schemas_when_same(
-    tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
+    tmp_path: Path, valid_settings: dict[str, object], snapshot_tree: SnapshotTree
 ) -> None:
     """全て同じなら何も書き込まない（正常系）。"""
     # 準備
@@ -1899,7 +1907,7 @@ def test_sync_source_schemas_when_same(
 
 
 def test_sync_source_schemas_when_write_fails(
-    tmp_path: Path, valid_settings: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, valid_settings: dict[str, object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """置き換えられなければ送信する（異常系）。"""
     # 準備
@@ -1908,7 +1916,7 @@ def test_sync_source_schemas_when_write_fails(
     copies = root / ".mindstella" / "schemas"
     (copies / "docs.schema.json").write_text("{}\n", encoding="utf-8")
 
-    def fail_replace(*_args: Any, **_kwargs: Any) -> None:
+    def fail_replace(*_args: object, **_kwargs: object) -> None:
         """置き換えに失敗する。"""
         raise OSError("書けません")
 
@@ -1933,7 +1941,7 @@ def _strip_write_dates(root: Path, keep: dict[str, bool] | None = None) -> Path:
     return path
 
 
-def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, Any]) -> None:
+def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, object]) -> None:
     """write_dates を持たない種類の行だけに false を追加し、利用者が書き込んだ値を残す（正常系）。"""
     # 準備
     root = tmp_path / "ws"
@@ -1964,7 +1972,7 @@ def test_add_write_dates(tmp_path: Path, valid_settings: dict[str, Any]) -> None
 
 @pytest.mark.parametrize("remove_config", [pytest.param(False, id="present"), pytest.param(True, id="no-config")])
 def test_add_write_dates_when_present(
-    tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree, remove_config: bool
+    tmp_path: Path, valid_settings: dict[str, object], snapshot_tree: SnapshotTree, remove_config: bool
 ) -> None:
     """全ての行が持つか設定が無ければ書き込まない（正常系）。"""
     # 準備
@@ -1981,7 +1989,7 @@ def test_add_write_dates_when_present(
 
 
 def test_add_write_dates_when_write_fails(
-    tmp_path: Path, valid_settings: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, valid_settings: dict[str, object], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """置き換えられなければ送信する（異常系）。"""
     # 準備
@@ -1990,7 +1998,7 @@ def test_add_write_dates_when_write_fails(
     path = _strip_write_dates(root)
     before = path.read_bytes()
 
-    def fail_replace(*_args: Any, **_kwargs: Any) -> None:
+    def fail_replace(*_args: object, **_kwargs: object) -> None:
         """置き換えに失敗する。"""
         raise OSError("書けません")
 
@@ -2007,7 +2015,7 @@ def test_add_write_dates_when_write_fails(
     "text",
     [pytest.param("documents: [\n", id="unreadable"), pytest.param("documents: 文字列\n", id="not-list")],
 )
-def test_add_write_dates_when_unreadable(tmp_path: Path, valid_settings: dict[str, Any], text: str) -> None:
+def test_add_write_dates_when_unreadable(tmp_path: Path, valid_settings: dict[str, object], text: str) -> None:
     """読み込めない設定・documents が並びでない設定には書き込まない（正常系）。"""
     # 準備
     root = tmp_path / "ws"
@@ -2021,7 +2029,7 @@ def test_add_write_dates_when_unreadable(tmp_path: Path, valid_settings: dict[st
     assert path.read_text(encoding="utf-8") == text
 
 
-def _external_row(item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
+def _external_row(item_id: str, path: str = "docs/a.md") -> dict[str, object]:
     """ext の develop の path を指す、本文のパスを持たない外部の資料の行を作る。"""
     return {
         "id": item_id,
@@ -2053,8 +2061,8 @@ def _external_row(item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
     ],
 )
 def test_validate_workspace_with_external(
-    make_workspace,
-    items: list[dict[str, Any]],
+    make_workspace: MakeWorkspace,
+    items: list[dict[str, object]],
     expected: list[tuple[str, str]],
     expected_detail: str | None,
 ) -> None:
@@ -2174,6 +2182,125 @@ def test_is_list(value: object, expected: bool) -> None:
     result = store.is_list(value)
     # 検証
     assert result is expected
+
+
+def test_as_dict() -> None:
+    """キーを文字列で持つ辞書は同じ辞書を返却する（正常系）。"""
+    # 準備
+    value: dict[str, object] = {"id": "D-1"}
+    # 実行
+    result = store.as_dict(value)
+    # 検証
+    assert result is value
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param(["D-1"], "辞書ではありません: list", id="list"),
+        pytest.param({1: "D-1"}, "辞書ではありません: dict", id="int_key"),
+    ],
+)
+def test_as_dict_when_not_dict(value: object, expected: str) -> None:
+    """キーを文字列で持つ辞書でない値は送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError, match=f"^{expected}$"):
+        store.as_dict(value)
+
+
+def test_as_list() -> None:
+    """配列は同じ配列を返却する（正常系）。"""
+    # 準備
+    value: list[object] = ["D-1"]
+    # 実行
+    result = store.as_list(value)
+    # 検証
+    assert result is value
+
+
+def test_as_list_when_not_list() -> None:
+    """配列でない値は送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError, match=r"^配列ではありません: dict$"):
+        store.as_list({"id": "D-1"})
+
+
+def test_as_dicts() -> None:
+    """辞書の配列は同じ辞書を同じ並びで返却する（正常系）。"""
+    # 準備
+    first: dict[str, object] = {"id": "D-1"}
+    second: dict[str, object] = {"id": "D-2"}
+    # 実行
+    result = store.as_dicts([first, second])
+    # 検証
+    assert result == [first, second]
+    assert result[0] is first
+
+
+def test_as_dicts_when_element_not_dict() -> None:
+    """辞書でない要素があれば送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError, match=r"^辞書ではありません: str$"):
+        store.as_dicts([{"id": "D-1"}, "D-2"])
+
+
+def test_as_str() -> None:
+    """文字列は同じ文字列を返却する（正常系）。"""
+    # 実行
+    result = store.as_str("D-1")
+    # 検証
+    assert result == "D-1"
+
+
+def test_as_str_when_not_str() -> None:
+    """文字列でない値は送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError, match=r"^文字列ではありません: int$"):
+        store.as_str(1)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param("D-1", "D-1", id="str"),
+        pytest.param(None, None, id="none"),
+    ],
+)
+def test_as_str_or_none(value: object, expected: str | None) -> None:
+    """文字列はその文字列を、None は None を返却する（正常系）。"""
+    # 実行
+    result = store.as_str_or_none(value)
+    # 検証
+    assert result == expected
+
+
+def test_as_str_or_none_when_not_str() -> None:
+    """文字列でも None でもない値は送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError, match=r"^文字列ではありません: int$"):
+        store.as_str_or_none(1)
+
+
+def test_as_int() -> None:
+    """整数は同じ整数を返却する（正常系）。"""
+    # 実行
+    result = store.as_int(3)
+    # 検証
+    assert result == 3
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        pytest.param("1", "整数ではありません: str", id="str"),
+        pytest.param(True, "整数ではありません: bool", id="bool"),
+    ],
+)
+def test_as_int_when_not_int(value: object, expected: str) -> None:
+    """整数でない値と真偽値は送出する（異常系）。"""
+    # 実行・検証
+    with pytest.raises(TypeError, match=f"^{expected}$"):
+        store.as_int(value)
 
 
 def test_schema_errors() -> None:

@@ -189,7 +189,7 @@ functions:
         passing: keyword
         description: 状態のフォルダ
     returns:
-      type: dict[str, Any] | None
+      type: dict[str, object] | None
       description: '`{not_carried, provisional}`'
     process: 1. `workspaces/{ID}/` の `MIGRATION_REPORT_FILE` を JSON で読む。無ければ `None`
   - name: save_migration_report
@@ -206,7 +206,7 @@ functions:
         passing: positional
         description: ワークスペースのフォルダ
       - name: report
-        type: dict[str, Any]
+        type: dict[str, object]
         required: true
         passing: positional
         description: '`{not_carried, provisional}`'

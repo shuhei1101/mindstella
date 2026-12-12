@@ -9,12 +9,12 @@ import subprocess
 import sys
 import threading
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlsplit
 
 import pytest
 import yaml
 from external_access_helpers import read_hook_lines, read_settled_hook_lines, recording_hook
+from json_values import as_dict, as_list
 from workspace_fixtures import (
     LISTEN_HOST,
     PORT_ENV,
@@ -91,7 +91,7 @@ EDITS_PER_PROCESS = 20
 DECISION_COUNT = 40
 
 # 追加する案
-NEW_OPTION: dict[str, Any] = {"content": "案 B"}
+NEW_OPTION: dict[str, object] = {"content": "案 B"}
 
 
 def _run_server(port: str) -> subprocess.CompletedProcess[str]:
@@ -137,10 +137,10 @@ def test_normal(start_server: StartServer) -> None:
     # 検証
     assert server.server_name == SERVER_NAME
     assert [tool["name"] for tool in tools] == TOOL_NAMES
-    assert all("session" in tool["inputSchema"]["properties"] for tool in tools)
-    assert all("session" not in tool["inputSchema"].get("required", []) for tool in tools)
+    assert all("session" in as_dict(as_dict(tool["inputSchema"])["properties"]) for tool in tools)
+    assert all("session" not in as_list(as_dict(tool["inputSchema"]).get("required", [])) for tool in tools)
     assert [
-        tool["name"] for tool in tools if "workspace" not in tool["inputSchema"].get("required", [])
+        tool["name"] for tool in tools if "workspace" not in as_list(as_dict(tool["inputSchema"]).get("required", []))
     ] == [
         "workspaces",
         "workspace",

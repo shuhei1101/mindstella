@@ -6,17 +6,16 @@ import logging
 import os
 import threading
 from collections.abc import Mapping
-from typing import Any
-
-import yaml
 
 import project_index
 import rules
 import sessions
 import state
+import yaml
 from errors import MindmapError, WriteFailedError
 from project_index import ProjectIndexError, find_source_row, workspace_folder
 from readme import write_readme
+from server_context import ResidentContext
 from workspaces import AGENT_FLOWS_CONFIG, AGENT_FLOWS_SOURCE, PLUGIN_DIR
 
 logger = logging.getLogger("mindstella.startup")
@@ -46,7 +45,7 @@ def is_isolated(environ: Mapping[str, str]) -> bool:
     return environ.get(ISOLATED_ENV) == "1"
 
 
-def reconcile_before_listen(ctx: Any) -> None:
+def reconcile_before_listen(ctx: ResidentContext) -> None:
     """共通の決まりのファイルが無ければ作り、ID の一覧が無ければ作り直し、状態の照合を 1 回して戻る。どれに失敗しても例外を送信しない。"""
     # 1. 共通の決まりのファイルの用意（作れないときは関数が記録して続ける）
     rules.ensure_common_rules(os.environ)
@@ -78,7 +77,7 @@ def reconcile_before_listen(ctx: Any) -> None:
     logger.info("mindstella.startup.reconciled", extra={"crashed": count})
 
 
-def rebuild_ids_if_missing(ctx: Any) -> int | None:
+def rebuild_ids_if_missing(ctx: ResidentContext) -> int | None:
     """`workspaces.yaml` が無いときだけ、project-index の配信元の行のうちワークスペースの行の ID で作る。"""
     # 一覧がある: 突き合わせず、project-index も呼ばない
     if state.ids_exist(ctx.state_root):
@@ -106,7 +105,7 @@ def rebuild_ids_if_missing(ctx: Any) -> int | None:
     return len(ids)
 
 
-def workspace_ids(settings: dict[str, Any]) -> list[str]:
+def workspace_ids(settings: dict[str, object]) -> list[str]:
     """応答の行のうち、config の末尾が WORKSPACE_CONFIG_SUFFIX か LEGACY_WORKSPACE_CONFIG_SUFFIX の行の id を応答の並び順で返却する。"""
     ids: list[str] = []
     for row in settings.get("sources") or []:
@@ -124,7 +123,7 @@ def workspace_ids(settings: dict[str, Any]) -> list[str]:
     return ids
 
 
-def check_agent_flows_source(ctx: Any) -> bool:
+def check_agent_flows_source(ctx: ResidentContext) -> bool:
     """エージェントフローの配信元の行が今のプラグインを指していなければ config を書き換え、書き換えたかを返却する。"""
     current = str(PLUGIN_DIR / AGENT_FLOWS_CONFIG)
     try:
@@ -151,7 +150,7 @@ def check_agent_flows_source(ctx: Any) -> bool:
     return True
 
 
-def start_agent_flows_check(ctx: Any) -> threading.Thread | None:
+def start_agent_flows_check(ctx: ResidentContext) -> threading.Thread | None:
     """check_agent_flows_source を 1 回だけ呼ぶ daemon のスレッドを始めて返却する。隔てた起動では始めずに None を返却する。"""
     if is_isolated(os.environ):
         logger.info("mindstella.startup.isolated_skipped", extra={"step": "agent_flows_check"})
@@ -163,7 +162,7 @@ def start_agent_flows_check(ctx: Any) -> threading.Thread | None:
     return thread
 
 
-def serve_registered(ctx: Any) -> int | None:
+def serve_registered(ctx: ResidentContext) -> int | None:
     """状態の ID の一覧のワークスペースを配信の台帳で配り始め、直下の README を書き直す。配り始めた数を返却する。
 
     project-index に問い合わせられなければ None を返却する。どれに失敗しても例外を送出しない。
@@ -203,7 +202,7 @@ def serve_registered(ctx: Any) -> int | None:
     return started_count
 
 
-def start_serve_registered(ctx: Any) -> threading.Thread | None:
+def start_serve_registered(ctx: ResidentContext) -> threading.Thread | None:
     """serve_registered を 1 回だけ呼ぶ daemon のスレッドを始めて返却する（待ち受けを始めるのを待たせない）。
 
     隔てた起動では始めずに None を返却する。
@@ -218,7 +217,7 @@ def start_serve_registered(ctx: Any) -> threading.Thread | None:
     return thread
 
 
-def _row_config(row: dict[str, Any]) -> str | None:
+def _row_config(row: dict[str, object]) -> str | None:
     """行の config を返却する。並びなら先頭の要素、文字列でなければ None。"""
     config = row.get("config")
     # 複数の配信の設定を並べた行: 先頭の要素を行の config とする

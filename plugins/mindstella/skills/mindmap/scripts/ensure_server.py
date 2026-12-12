@@ -24,7 +24,11 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, TextIO
+
+# 型の注釈だけで使用する（Python 3.8 の typing に TypeGuard が無いため、実行時は import しない）
+if TYPE_CHECKING:
+    from typing import TypeGuard
 
 import check_env
 from ports import MINDSTELLA_DEFAULT_PORT
@@ -150,7 +154,7 @@ def main(
     stdin: TextIO | None = None,
     stdout: TextIO | None = None,
     stderr: TextIO | None = None,
-    fetch: Callable[[int], Any] | None = None,
+    fetch: Callable[[int], dict[str, object] | str | None] | None = None,
     systemctl: Callable[[list[str]], int] | None = None,
     git: Callable[[list[str], Path], subprocess.CompletedProcess[str]] | None = None,
     log_file: Path | None = None,
@@ -259,7 +263,7 @@ def main(
         return failure
     log_path.parent.mkdir(parents=True, exist_ok=True)
     offset = log_path.stat().st_size if log_path.exists() else 0
-    write_unit(unit_text(report["python_path"], PLUGIN_ROOT, env, log_path), env)
+    write_unit(unit_text(str(report["python_path"]), PLUGIN_ROOT, env, log_path), env)
     action = "restart" if args.restart else "start"
     for command in (["daemon-reload"], [action, UNIT_NAME]):
         code = run(command)
@@ -298,9 +302,11 @@ def _parse_port(value: str) -> int | None:
     return port if PORT_MIN <= port <= PORT_MAX else None
 
 
-def _dependency_lines(report: dict[str, Any]) -> list[str]:
+def _dependency_lines(report: dict[str, object]) -> list[str]:
     """依存の確認の結果から、足りないものとそろえるコマンドの案内の行を作る。"""
-    missing = [row["name"] for row in report.get("packages") or [] if not row.get("ok")]
+    packages = report.get("packages")
+    rows = packages if _is_list(packages) else []
+    missing = [str(row["name"]) for row in rows if _is_dict(row) and not row.get("ok")]
     # 仮想環境か Python が足りないときは、ライブラリより先に示す
     if report.get("venv_ok") is False:
         missing.insert(0, "仮想環境")
@@ -309,13 +315,13 @@ def _dependency_lines(report: dict[str, Any]) -> list[str]:
     command = report.get("install")
     return [
         f"{_ERROR_PREFIX}仮想環境の依存がそろっていません（{'・'.join(missing)}）",
-        command if command else _PYTHON_GUIDE,
+        str(command) if command else _PYTHON_GUIDE,
     ]
 
 
 def fetch_status(
     port: int, opener: urllib.request.OpenerDirector | None = None
-) -> dict[str, Any] | str | None:
+) -> dict[str, object] | str | None:
     """`http://127.0.0.1:{port}/_admin/status` を読み込み、mindstella の状態なら返却する。
 
     つながらないときは None、つながるのに mindstella の応答でないときは `PORT_IN_USE` を返却する。
@@ -341,9 +347,24 @@ def fetch_status(
         payload = json.loads(body.decode("utf-8"))
     except ValueError:
         return PORT_IN_USE
-    if isinstance(payload, dict) and payload.get("name") == SERVER_NAME:
+    if _is_dict(payload) and payload.get("name") == SERVER_NAME:
         return payload
     return PORT_IN_USE
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。読み込んだ値を `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    """値が配列か。要素を `object` のまま絞り込む。"""
+    return isinstance(value, list)
 
 
 def read_installed_version(plugin_root: Path) -> str:
@@ -352,7 +373,7 @@ def read_installed_version(plugin_root: Path) -> str:
     return text.splitlines()[0].strip()
 
 
-def is_outdated(status: dict[str, Any], plugin_root: Path) -> list[tuple[str, str, str]] | None:
+def is_outdated(status: dict[str, object], plugin_root: Path) -> list[tuple[str, str, str]] | None:
     """動いている常駐サーバーとこのプラグインの、バージョンとプラグインのフォルダの末尾の名前の違う組を返却する。同じなら None。"""
     differences: list[tuple[str, str, str]] = []
     installed = read_installed_version(plugin_root)
@@ -371,14 +392,14 @@ def check_running(
     plugin_root: Path,
     contains: str | None,
     repo: Path,
-    fetch: Callable[[int], Any],
+    fetch: Callable[[int], dict[str, object] | str | None],
     git: Callable[[list[str], Path], subprocess.CompletedProcess[str]],
 ) -> tuple[int, list[str]]:
     """起動も再起動もせず、待ち受けているか・同じコードか・指定した commit を含むかを判定し、終了コードと出す行を返却する。"""
     status = fetch(port)
     if status is None:
         return 1, [f"{_ERROR_PREFIX}ポート {port} で常駐サーバーが待ち受けていません", _RESTART_GUIDE]
-    if status == PORT_IN_USE:
+    if isinstance(status, str):
         return 1, [f"{_ERROR_PREFIX}ポート {port} は mindstella でないプロセスが使っています", _PORT_GUIDE]
     differences = is_outdated(status, plugin_root)
     if differences is not None:
@@ -514,11 +535,11 @@ def wait_until_ready(
     *,
     log_file: Path,
     log_offset: int,
-    fetch: Callable[[int], Any] | None = None,
+    fetch: Callable[[int], dict[str, object] | str | None] | None = None,
     unit_state: Callable[[], str] | None = None,
     clock: Callable[[], float] | None = None,
     sleep: Callable[[float], None] | None = None,
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """起動した常駐サーバーが状態の GET に応答するまで待ち、落ちたか上限を過ぎたら理由の例外を送信する。"""
     read_status = fetch_status if fetch is None else fetch
     read_state = read_unit_state if unit_state is None else unit_state

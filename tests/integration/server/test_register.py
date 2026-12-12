@@ -9,6 +9,7 @@ from __future__ import annotations
 import platform
 
 import pytest
+from json_values import as_list, as_str
 from workspace_fixtures import SnapshotTree
 
 from .register_helpers import (
@@ -191,8 +192,8 @@ def test_error_when_not_writable(
     report = read_report(result)
     assert str(register_sandbox.bashrc) in str(report["error"])
     manual_lines = report["manual_lines"]
-    assert MARK_BEGIN in manual_lines
-    assert any(line.startswith("mindstella()") for line in manual_lines)
+    assert MARK_BEGIN in as_list(manual_lines)
+    assert any(as_str(line).startswith("mindstella()") for line in as_list(manual_lines))
     assert not (register_sandbox.registration_dir / "registration.json").exists()
     assert not (register_sandbox.registration_dir / "shell.sh").exists()
     assert snapshot_tree(register_sandbox.home) == before

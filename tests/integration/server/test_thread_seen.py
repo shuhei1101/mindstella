@@ -6,6 +6,9 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
+from json_values import as_dicts, as_str
+from workspace_fixtures import RECORD_DIR
+
 from .fixture_types import (
     LockDirs,
     MakeItem,
@@ -16,7 +19,6 @@ from .fixture_types import (
 )
 from .http_helpers import http_request
 from .thread_helpers import drop_post_key, find_thread, threads_path
-from workspace_fixtures import RECORD_DIR
 
 # 利用者の書き込みを AI が取り込んだ日時
 TAKEN_AT = "2026-10-12T01:30:00+00:00"
@@ -62,7 +64,7 @@ def test_normal(
     assert result.status == 200
     assert result.json() == {"id": "TH-1", "seen": ["TH-1-2"]}
     thread = find_thread(root, "TH-1")
-    assert [post["seen"] for post in thread["posts"]] == [True, True]
+    assert [post["seen"] for post in as_dicts(thread["posts"])] == [True, True]
     for post, post_before in zip(thread["posts"], before["posts"], strict=True):
         assert {k: v for k, v in post.items() if k != "seen"} == {
             k: v for k, v in post_before.items() if k != "seen"
@@ -133,7 +135,7 @@ def test_normal_when_closed(
     assert result.json() == {"id": "TH-1", "seen": ["TH-1-2"]}
     thread = find_thread(root, "TH-1")
     assert (thread["status"], thread["events"]) == ("closed", [AI_CLOSED])
-    assert [post["seen"] for post in thread["posts"]] == [True, True]
+    assert [post["seen"] for post in as_dicts(thread["posts"])] == [True, True]
 
 
 def test_error_when_origin_mismatch(
@@ -179,7 +181,7 @@ def test_error_when_thread_not_found(
     result = http_request(url, "/api/threads/TH-9/seen", method="POST")
     # 検証
     assert result.status == 404
-    assert "TH-9" in result.json()["detail"]
+    assert "TH-9" in as_str(result.json()["detail"])
     assert threads_path(root).read_bytes() == before
 
 
@@ -202,7 +204,7 @@ def test_error_when_schema_mismatch(
     result = http_request(url, "/api/threads/TH-1/seen", method="POST")
     # 検証
     assert result.status == 422
-    assert "threads.yaml" in result.json()["detail"]
+    assert "threads.yaml" in as_str(result.json()["detail"])
     assert threads_path(root).read_bytes() == before
 
 
@@ -227,6 +229,6 @@ def test_error_when_write_fails(
     # 検証
     assert result.status == 500
     detail = result.json()["detail"]
-    assert str(root) in detail
-    assert "Traceback" not in detail
+    assert str(root) in as_str(detail)
+    assert "Traceback" not in as_str(detail)
     assert threads_path(root).read_bytes() == before

@@ -11,13 +11,11 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import migrator
+import pytest
 import versions
+import yaml
 from versions import Version
 
 # このファイルから確認したリポジトリの直下（tests/unit/scripts の 3 つ上）
@@ -67,12 +65,12 @@ def _schema_names_at(tag: Version) -> set[str]:
     return {Path(name).name for name in listed if Path(name).name != STEPS_SCHEMA_NAME}
 
 
-def _without_added_optional_keys(*, tagged: Any, current: Any) -> Any:
+def _without_added_optional_keys(*, tagged: object, current: object) -> object:
     """今のスキーマから、タグの時点に無かった任意のキー（`properties` に増えて `required` に入っていないもの）を除いて返却する。"""
     # 入れ子のオブジェクト: キーごとに、タグの時点の同じ場所と比べる
     if isinstance(tagged, dict) and isinstance(current, dict):
         required = set(current.get("required", []))
-        result: dict[str, Any] = {}
+        result: dict[str, object] = {}
         for key, value in current.items():
             tagged_properties = tagged.get("properties")
             if key == "properties" and isinstance(value, dict) and isinstance(tagged_properties, dict):
@@ -94,7 +92,7 @@ def _without_added_optional_keys(*, tagged: Any, current: Any) -> Any:
     return current
 
 
-def _schema_change_needs_migration(*, tagged: dict[str, Any], current: dict[str, Any]) -> bool:
+def _schema_change_needs_migration(*, tagged: dict[str, object], current: dict[str, object]) -> bool:
     """タグの時点のスキーマから今のスキーマへの違いが、任意のキーを追加しただけに限られなければ真を返却する。"""
     return _without_added_optional_keys(tagged=tagged, current=current) != tagged
 
@@ -173,7 +171,7 @@ def test_plugin_version_not_behind_release_version() -> None:
 
 
 # 項目の構造のスキーマ（`items` の中に `properties` と `required` を持つ）
-BASE_SCHEMA: dict[str, Any] = {
+BASE_SCHEMA: dict[str, object] = {
     "type": "object",
     "properties": {
         "items": {
@@ -189,7 +187,7 @@ BASE_SCHEMA: dict[str, Any] = {
 }
 
 
-def _with_item_schema(**changes: Any) -> dict[str, Any]:
+def _with_item_schema(**changes: object) -> dict[str, object]:
     """BASE_SCHEMA の `items` の中の項目のスキーマに、引き渡した値を重ねたコピーを返却する。"""
     schema = json.loads(json.dumps(BASE_SCHEMA))
     schema["properties"]["items"]["items"].update(changes)
@@ -248,7 +246,7 @@ def _with_item_schema(**changes: Any) -> dict[str, Any]:
         ),
     ],
 )
-def test_schema_change_needs_migration(current: dict[str, Any], expected: bool) -> None:
+def test_schema_change_needs_migration(current: dict[str, object], expected: bool) -> None:
     """任意のキーを追加しただけの違いは手順を求めず、それ以外の違いは求める（正常系）。"""
     # 準備
     tagged = BASE_SCHEMA

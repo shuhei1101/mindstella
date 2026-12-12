@@ -2,7 +2,37 @@
 
 from __future__ import annotations
 
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+from external_source_fixtures import EXT_DOC_PATH, EXT_HTML_PATH, FEATURE, external_item
+from integration.voice_wave_helpers import WAVE_SELECTOR
+from json_values import as_str
+from playwright.sync_api import Browser, Locator, Page, ViewportSize, expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+from preview_a11y_checks import axe_rule_results
+from preview_body_link_helpers import build_body_link_workspace
+from preview_body_scroll_helpers import LONG_LINES_BODY, SCROLLABLE_REGION_RULE
+from preview_edit_helpers import edit_edits, edit_items
+from preview_embed_helpers import (
+    CLIPBOARD_PERMISSIONS,
+    EMBEDDED_BODY,
+    build_embedded_diff_workspace,
+)
+from preview_fixture_types import (
+    StartFakeTranscriber,
+    WriteExternalPreview,
+    WritePreview,
+    WriteReviewPreview,
+    WriteSamplePreview,
+)
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
+from preview_history_helpers import mismatch_body_diff
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
+from preview_spa_helpers import assert_bottom_aligned, open_spa, press_comment_add
 from preview_voice_helpers import (
     FAKE_MIC_SCRIPT,
     RECORD_MS,
@@ -14,32 +44,20 @@ from preview_voice_helpers import (
     start_recording,
     wait_transcription_status,
 )
-from integration.voice_wave_helpers import WAVE_SELECTOR
-from external_source_fixtures import EXT_DOC_PATH, EXT_HTML_PATH, FEATURE, external_item
-from preview_fixture_types import WriteExternalPreview
-from workspace_fixtures import MakeItem as _MakeItem
-from collections.abc import Callable
-from typing import Any
-
-import re
-from pathlib import Path
-
-import pytest
-import yaml
-from playwright.sync_api import Browser, Locator, Page, expect
-from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
-from preview_a11y_checks import axe_rule_results
-from preview_body_link_helpers import build_body_link_workspace
-from preview_body_scroll_helpers import LONG_LINES_BODY, SCROLLABLE_REGION_RULE
-from preview_edit_helpers import edit_edits, edit_items
-from preview_embed_helpers import CLIPBOARD_PERMISSIONS, EMBEDDED_BODY, build_embedded_diff_workspace
-from preview_fixture_types import WritePreview, WriteReviewPreview, WriteSamplePreview
-from preview_history_helpers import mismatch_body_diff
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
-from preview_spa_helpers import assert_bottom_aligned, open_spa, press_comment_add
-from workspace_fixtures import ADOPTED_OPTIONS, RECORD_DIR, CallTool, MakeComment, MakeEdit, MakeItem, MakePost, MakeThread, MakeWorkspace, WriteComments
 from record_write_helpers import call_or_write, write_tool
-from preview_record_id_helpers import LINKED_TITLE, TARGET_TITLE, assert_tip
+from workspace_fixtures import (
+    ADOPTED_OPTIONS,
+    RECORD_DIR,
+    CallTool,
+    MakeComment,
+    MakeEdit,
+    MakeItem,
+    MakePost,
+    MakeThread,
+    MakeWorkspace,
+    WriteComments,
+)
+from workspace_fixtures import MakeItem as _MakeItem
 
 # 送信する本文のスクロールの位置（px）
 SCROLLED_TOP = 600
@@ -161,7 +179,7 @@ def _header_tab(panel: Locator, name: str) -> Locator:
 
 
 # 指で操作するスマホの画面幅と高さ
-TOUCH_VIEWPORT = {"width": 390, "height": 844}
+TOUCH_VIEWPORT: ViewportSize = {"width": 390, "height": 844}
 
 # 指す先の無い ID・値の誤った ARIA の属性を検出する axe の規則
 ARIA_VALID_ATTR_VALUE_RULE = "aria-valid-attr-value"
@@ -743,7 +761,7 @@ def test_id_link_when_diff_visible(page: Page, make_workspace: MakeWorkspace, ca
     served = call_tool("preview_url", workspace=workspace)
     assert served.data is not None
     # 実行
-    panel = _diff(page, served.data["url"], "V-2", item="D-2")
+    panel = _diff(page, as_str(served.data["url"]), "V-2", item="D-2")
     body = panel.locator("[data-body-view] .md")
     body.locator(".mdmark-diff-block").first.wait_for()
     # 検証
@@ -1636,7 +1654,7 @@ def test_tags_input_visible(page: Page, write_preview: WritePreview, make_item: 
 def test_voice_input(
     page: Page,
     make_item: _MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
     """コメントの入力の音声入力の状態を、文字起こしの可否で決める。使用できるときはマイクのボタンを押せる（正常系）。"""
@@ -1653,9 +1671,9 @@ def test_voice_input(
 def test_voice_input_recording(
     page: Page,
     make_item: _MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """文字起こし後の挙動が insert のとき、録音中は入力欄を波形に替えてキーボードの入力を受け付けず、✓ で文字起こしの結果を録音前のカーソルの位置へ挿入して送信しない。フォーカスは ✓ から入力欄へ戻る（正常系）。"""
     # 準備
@@ -1703,7 +1721,7 @@ WATCH_WAVE_MUTATIONS_JS = """async (wave, ms) => {
 def test_voice_input_recording_wave_mutations(
     page: Page,
     make_item: _MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
     """録音中は音量の更新ごとに波形をキャンバスに描き直し、波形のブロックの中で要素の追加も属性の書き換えも起こさない（正常系）。"""
@@ -1729,7 +1747,7 @@ RECORDING_TAP_BODY = "続きは D-8 で決める\n"
 def test_voice_input_recording_single_tap(
     browser: Browser,
     make_item: _MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
     """指で操作する端末で録音中も、詳細パネルの見出しのボタンと本文の ID のリンクを 1 回のタップで押せる（正常系）。"""
@@ -1767,9 +1785,9 @@ PAUSE_HOLD_MS = 1_500
 def test_voice_input_pause(
     page: Page,
     make_item: _MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """録音中に一時停止すると「録音を取り消す」・「再開」・✓ に替わって経過の時間を止め、再開すると一時停止に戻り、一時停止中の ✓ でも文字起こしの結果を挿入する（正常系）。"""
     # 準備
@@ -1803,7 +1821,7 @@ def test_voice_input_pause(
 def test_voice_input_cancel_confirm(
     page: Page,
     make_item: _MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
     """一時停止中の「録音を取り消す」で確認のモーダルを出し、「キャンセル」では一時停止のまま残し、「録音を取り消す」で録音を捨ててマイクのボタンへ戻す。入力欄の中身は変えない（正常系）。"""
@@ -1837,7 +1855,7 @@ def test_voice_input_cancel_confirm(
 def test_voice_input_reviewed_after_moving(
     page: Page,
     make_item: _MakeItem,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
     """録音中にコメントの一覧を開いても録音を続け、トップバーの音声入力中の表示を出す。表示を押すと一覧を閉じて録音中の入力へ戻り ✓ にフォーカスがあり、✓ で既定の挙動（review）のとおり挿入した全文をレビュー中に溜める（正常系）。"""
@@ -2061,7 +2079,7 @@ def test_review_edit_voice_input_after_moving(
     make_item: _MakeItem,
     make_comment: MakeComment,
     write_comments: WriteComments,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: _StartVoicePreview,
 ) -> None:
     """レビュー中のコメントの修正の入力で録音中にコメントの一覧を開いても録音を続け、トップバーの表示を押すとその行の修正の入力のまま戻って ✓ にフォーカスがあり、✓ で既定の挙動（review）のとおり挿入した全文で書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す（正常系）。"""
@@ -2372,7 +2390,7 @@ def test_body_diff_rendered_fold(make_workspace: MakeWorkspace, call_tool: CallT
 # ─── 一覧の並びの前後・詳細の履歴・値の欄のリンク（#148・#364・#688） ───
 
 
-def _ordered_tasks(make_item: MakeItem) -> tuple[dict[str, Any], ...]:
+def _ordered_tasks(make_item: MakeItem) -> tuple[dict[str, object], ...]:
     """同じ状態の 3 件のタスクを返却する（ボードの列の並びは連番の順）。"""
     return tuple(make_item(f"T-{number}", title=f"{number} 件目のタスク") for number in (1, 2, 3))
 
@@ -2733,9 +2751,9 @@ def test_locate_button(
     page: Page,
     write_preview: WritePreview,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     search: str,
-    settings: dict[str, Any] | None,
+    settings: dict[str, object] | None,
     title: str,
 ) -> None:
     """見出しの「一覧で場所を表示する」は切り替えの後・星の前に出て、押せないときは aria-disabled と理由のツールチップを持つ（正常系）。"""

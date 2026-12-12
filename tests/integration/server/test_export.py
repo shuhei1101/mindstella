@@ -7,16 +7,16 @@ from __future__ import annotations
 
 import json
 import re
-from html.parser import HTMLParser
 from collections.abc import Callable
+from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
 
 import yaml
+from json_values import as_dict
+from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, free_port
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, StartServer
 from .http_helpers import http_request
-from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR, free_port
 
 # このファイルから確認したリポジトリの直下（tests/integration/server の 3 つ上）
 REPO_ROOT_PARENT_DEPTH = 3
@@ -108,7 +108,7 @@ class _ExternalReferences(HTMLParser):
             self.found.append((tag, values))
 
 
-def _stamped(item: dict[str, Any]) -> dict[str, Any]:
+def _stamped(item: dict[str, object]) -> dict[str, object]:
     """項目に、history.yaml の行の作成日時・更新日時（make_workspace の既定の日時）を合わせた構造を返却する。"""
     return {**item, "created": DEFAULT_TIMESTAMP, "updated": DEFAULT_TIMESTAMP}
 
@@ -136,7 +136,7 @@ def test_normal(
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
     tmp_path: Path,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """記録・画面・描画のライブラリ・ライセンスの表示を中に持つ 1 枚の HTML を `out` へ書き出す（正常系）。"""
     # 準備
@@ -228,7 +228,7 @@ def test_normal_when_html_body(
     assert data["bodies"]["../docs/A-1.html"] == HTML_BODY
     # 『記録の取得』と同じ行のマーカーつきの本文を持つ
     records = http_request(serve_preview(root), "/api/records").json()
-    assert data["marked_bodies"]["../docs/A-1.html"] == records["marked_bodies"]["../docs/A-1.html"]
+    assert data["marked_bodies"]["../docs/A-1.html"] == as_dict(records["marked_bodies"])["../docs/A-1.html"]
     # 本文の `</script>` で埋め込みの要素が閉じていない
     assert html.count("</script>") == _build_closes() + EXPORT_ADDED_ELEMENTS
 

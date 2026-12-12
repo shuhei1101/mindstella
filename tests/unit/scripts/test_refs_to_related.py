@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from migration_helpers import load_migration_script
 from workspace_fixtures import RECORD_DIR
@@ -20,7 +18,7 @@ def refs_to_related(scripts_dir: Path) -> ModuleType:
     return load_migration_script(scripts_dir, "v0.13.0", "refs_to_related")
 
 
-def _item(root: Path, file_name: str, item_id: str) -> dict[str, Any]:
+def _item(root: Path, file_name: str, item_id: str) -> dict[str, object]:
     """種類ごとの YAML から ID の項目を読み込む。"""
     items = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))["items"]
     return next(item for item in items if item["id"] == item_id)

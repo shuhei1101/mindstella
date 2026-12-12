@@ -6,12 +6,10 @@ import re
 from pathlib import Path
 
 import yaml
-
 from playwright.sync_api import Page, expect
 from preview_fixture_types import WriteReviewPreview
 from preview_spa_helpers import open_spa
 from workspace_fixtures import RECORD_DIR
-
 
 # トップバーの変更履歴のボタン（未読の件数を読み上げ名に持つ）
 HISTORY_BUTTON = "header button[aria-label^=変更履歴]"

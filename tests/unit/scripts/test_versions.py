@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 
 import pytest
-
 import versions
 from errors import SchemaMismatchError, WriteFailedError
 from fixture_types import FailingReplace

@@ -203,7 +203,7 @@ classes:
             passing: keyword
             description: 本文の `Content-Type`
         returns:
-          type: tuple[int, Any]
+          type: tuple[int, object]
           description: ステータスと、本文の JSON（読めなければ `None`）
         process: |-
           1. `Origin` を付けない `urllib.request.Request` を作り、`opener(要求, timeout=REQUEST_TIMEOUT_SEC)` で送信する

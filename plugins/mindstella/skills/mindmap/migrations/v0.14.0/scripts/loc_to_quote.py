@@ -8,7 +8,7 @@ import re
 import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 import yaml
 
@@ -61,7 +61,7 @@ def migrate(root: Path) -> list[str]:
     # 全てのファイルを読み込み終えてから書き込む（どれかが読み込めなければ、どれも書き換えない）
     loaded = {name: _load(path) if path.is_file() else None for name, path in paths.items()}
     items = _items_by_id(records)
-    writes: dict[str, Any] = {}
+    writes: dict[str, object] = {}
     for name, data in loaded.items():
         converted = _with_quotes(root, data, items)
         # 書き換える箇所がある
@@ -72,33 +72,35 @@ def migrate(root: Path) -> list[str]:
     return [f"{RECORD_DIR}/{name}" for name in _LOC_FILES if name in writes]
 
 
-def _items_by_id(records: Path) -> dict[str, dict[str, Any]]:
+def _items_by_id(records: Path) -> dict[str, dict[str, object]]:
     """種類ごとの YAML の項目を `id` から引く索引を作る（無いファイルは飛ばす）。"""
-    index: dict[str, dict[str, Any]] = {}
+    index: dict[str, dict[str, object]] = {}
     for name in KIND_FILES:
         path = records / name
         # 無いファイル
         if not path.is_file():
             continue
         data = _load(path)
-        entries = data.get("items") if isinstance(data, dict) else None
-        for entry in entries if isinstance(entries, list) else []:
-            if isinstance(entry, dict) and isinstance(entry.get("id"), str):
-                index[entry["id"]] = entry
+        entries = data.get("items") if _is_dict(data) else None
+        for entry in entries if _is_list(entries) else []:
+            entry_id = entry.get("id") if _is_dict(entry) else None
+            if _is_dict(entry) and isinstance(entry_id, str):
+                index[entry_id] = entry
     return index
 
 
-def _with_quotes(root: Path, data: Any, items: dict[str, dict[str, Any]]) -> dict[str, Any] | None:
+def _with_quotes(root: Path, data: object, items: dict[str, dict[str, object]]) -> dict[str, object] | None:
     """`items` の要素の `loc` のうち `text` を持つものを書き換えた並びを返却する。該当が無ければ None を返却する。"""
     # 無い・並びを持たない: 変えない
-    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+    entries = data.get("items") if _is_dict(data) else None
+    if not _is_dict(data) or not _is_list(entries):
         return None
-    converted: list[Any] = []
+    converted: list[object] = []
     changed = False
-    for entry in data["items"]:
-        loc = entry.get("loc") if isinstance(entry, dict) else None
+    for entry in entries:
+        loc = entry.get("loc") if _is_dict(entry) else None
         # `text` を持たない箇所と、箇所を持たない要素はそのまま残す
-        if not isinstance(loc, dict) or "text" not in loc:
+        if not _is_dict(entry) or not _is_dict(loc) or "text" not in loc:
             converted.append(entry)
             continue
         changed = True
@@ -112,7 +114,7 @@ def _with_quotes(root: Path, data: Any, items: dict[str, dict[str, Any]]) -> dic
     return {**data, "items": converted}
 
 
-def _context_of(root: Path, item: dict[str, Any] | None, loc: dict[str, Any]) -> tuple[str, str]:
+def _context_of(root: Path, item: dict[str, object] | None, loc: dict[str, object]) -> tuple[str, str]:
     """箇所を向けた項目の本文か値から、`text` の前後の記号と空白を除外した文字を `CONTEXT_CHARS` 文字まで取る。"""
     # 項目が無い
     if item is None:
@@ -149,7 +151,7 @@ def _context_of(root: Path, item: dict[str, Any] | None, loc: dict[str, Any]) ->
     return joined[max(0, position - CONTEXT_CHARS) : position], joined[after : after + CONTEXT_CHARS]
 
 
-def _body_lines(root: Path, item: dict[str, Any]) -> list[str] | None:
+def _body_lines(root: Path, item: dict[str, object]) -> list[str] | None:
     """項目の本文を、描いた文に出る文の行に分ける。本文が無ければ None を返却する。"""
     name = item.get("body")
     # 本文を持たない
@@ -226,15 +228,15 @@ def _html_lines(source: str) -> list[str]:
     return lines
 
 
-def _value_lines(item: dict[str, Any], key: Any) -> list[str] | None:
+def _value_lines(item: dict[str, object], key: object) -> list[str] | None:
     """キーのパスの値を 1 つの行にする（配列は要素を改行でつなぐ）。値が無ければ None を返却する。"""
     # キーが無い
     if not isinstance(key, str) or not key:
         return None
-    current: Any = item
+    current: object = item
     for step in key.split("."):
         # 辞書でない: たどれない
-        if not isinstance(current, dict):
+        if not _is_dict(current):
             return None
         indexed = _INDEXED_STEP.match(step)
         if indexed is None:
@@ -242,15 +244,15 @@ def _value_lines(item: dict[str, Any], key: Any) -> list[str] | None:
         else:
             # `name[{key}]`: 配列のうち `key` が等しい要素を引く
             entries = current.get(indexed.group(1))
-            candidates = entries if isinstance(entries, list) else []
+            candidates = entries if _is_list(entries) else []
             current = next(
-                (entry for entry in candidates if isinstance(entry, dict) and entry.get("key") == indexed.group(2)),
+                (entry for entry in candidates if _is_dict(entry) and entry.get("key") == indexed.group(2)),
                 None,
             )
         # 途中で無くなった
         if current is None:
             return None
-    joined = "\n".join(str(entry) for entry in current) if isinstance(current, list) else str(current)
+    joined = "\n".join(str(entry) for entry in current) if _is_list(current) else str(current)
     # 値は Markdown で描くため、本文と同じくコードを除外する
     return ["".join(_strip_code_lines(joined))]
 
@@ -275,7 +277,7 @@ def _normalize(text: str) -> str:
     return "".join(char for char in text if char not in MARK_CHARS and not char.isspace())
 
 
-def _load(path: Path) -> Any:
+def _load(path: Path) -> object:
     """YAML を読み込む。読み込めなければ RuntimeError を送出する。"""
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -292,3 +294,18 @@ def _replace(path: Path, text: str) -> None:
         os.replace(temp, path)
     finally:
         Path(temp).unlink(missing_ok=True)
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。読み込んだ値の値を `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    """値が配列か。読み込んだ値の要素を `object` のまま絞り込む。"""
+    return isinstance(value, list)

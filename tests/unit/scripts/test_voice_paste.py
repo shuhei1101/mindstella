@@ -7,10 +7,8 @@ import json
 import urllib.error
 import urllib.request
 from email.message import Message
-from typing import Any
 
 import pytest
-
 from transcriber import (
     TranscriberStoppedError,
     TranscriberUnsupportedError,
@@ -29,7 +27,7 @@ AUDIO = b"\x1aE\xdf\xa3voice"
 class _FakeResponse:
     """urllib の応答の代わり（with で使用でき、status と read を持つ）。"""
 
-    def __init__(self, status: int, payload: Any) -> None:
+    def __init__(self, status: int, payload: object) -> None:
         self.status = status
         self._body = json.dumps(payload).encode("utf-8")
 
@@ -47,12 +45,12 @@ class _FakeResponse:
 class _FakeOpener:
     """決めた順に応答を返却するか例外を送信し、受けた要求と引数を記録する偽の opener。"""
 
-    def __init__(self, *outcomes: Any) -> None:
+    def __init__(self, *outcomes: tuple[int, object] | BaseException) -> None:
         self._outcomes = list(outcomes)
         self.requests: list[urllib.request.Request] = []
-        self.calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+        self.calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
 
-    def __call__(self, *args: Any, **kwargs: Any) -> _FakeResponse:
+    def __call__(self, *args: object, **kwargs: object) -> _FakeResponse:
         """次の結果を取り出し、例外なら送信し、4xx・5xx なら HTTPError を送信し、それ以外は応答を返却する。"""
         self.calls.append((args, kwargs))
         request = args[0]
@@ -93,7 +91,7 @@ def _refused() -> urllib.error.URLError:
     return urllib.error.URLError(ConnectionRefusedError())
 
 
-def _make(opener: _FakeOpener, sleeps: list[float] | None = None, clock: Any = None) -> VoicePasteTranscriber:
+def _make(opener: _FakeOpener, sleeps: list[float] | None = None, clock: object = None) -> VoicePasteTranscriber:
     """偽の opener と、待った秒数を記録する sleep と時計で実装を作る。"""
     recorded = [] if sleeps is None else sleeps
     return VoicePasteTranscriber(
@@ -128,7 +126,7 @@ def test_presets() -> None:
         pytest.param((200, {"presets": "一般"}), TranscriberStoppedError, id="broken"),
     ],
 )
-def test_presets_when_unavailable(outcome: Any, error: type[Exception]) -> None:
+def test_presets_when_unavailable(outcome: object, error: type[Exception]) -> None:
     """届かない・エンドポイントが無い・崩れた応答を分ける（異常系）。"""
     # 準備
     target = _make(_FakeOpener(outcome))
@@ -219,7 +217,7 @@ def test_transcribe_when_poll_timed_out() -> None:
     ],
 )
 def test_transcribe_when_rejected(
-    outcomes: list[Any], error: type[Exception], message: str
+    outcomes: list[object], error: type[Exception], message: str
 ) -> None:
     """依頼の失敗を種類に分ける（異常系）。"""
     # 準備

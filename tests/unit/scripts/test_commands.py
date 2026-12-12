@@ -7,20 +7,17 @@ import os
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import builder
 import commands
+import errors
 import migrator
 import payload_helpers
-from versions import parse_release_version
-import errors
+import pytest
 import read_point
 import readme
 import store
+import yaml
 from errors import (
     ArgumentError,
     ItemNotFoundError,
@@ -33,6 +30,7 @@ from export_helpers import (
     mdmark_url,
     write_export_preview_dir,
 )
+from external_docs import ExternalRef
 from fixture_types import (
     FailingReplace,
     MakeItem,
@@ -43,6 +41,8 @@ from fixture_types import (
     SnapshotTree,
     WriteThreads,
 )
+from json_values import as_dict, as_dicts, as_list
+from versions import parse_release_version
 from workspace_fixtures import RECORD_DIR, write_yaml
 
 # now の代わりに返却する日時
@@ -84,25 +84,25 @@ def _counting_lock(calls: list[int]) -> Callable[[], AbstractContextManager[None
     return _lock
 
 
-def _read_threads(root: Path) -> list[dict[str, Any]]:
+def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
 
-def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
+def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの YAML を読み込んで、項目の並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
     return data["items"]
 
 
-def _read_history(root: Path) -> dict[str, Any]:
+def _read_history(root: Path) -> dict[str, object]:
     """ワークスペースの項目の履歴（history.yaml）の行を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "history.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
 
-def _read_changes(root: Path) -> dict[str, Any]:
+def _read_changes(root: Path) -> dict[str, object]:
     """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "changes.yaml").read_text(encoding="utf-8"))
 
@@ -144,7 +144,7 @@ class _UrlRegistry:
         return self.url
 
 
-def test_run_init(tmp_path: Path, valid_settings: dict[str, Any], scripts_dir: Path) -> None:
+def test_run_init(tmp_path: Path, valid_settings: dict[str, object], scripts_dir: Path) -> None:
     """作ったワークスペースとファイルを返却する（正常系）。"""
     # 準備
     root = tmp_path / "ws"
@@ -179,9 +179,9 @@ def test_run_edit_option(make_workspace: MakeWorkspace, make_item: MakeItem) -> 
     }
     row = _read_history(root)["D-1"]
     changes = _read_changes(root)
-    assert row["history"][0]["before"] == {"options": [{"key": "A", "content": "案 A"}]}
-    assert row["seq"] == changes["last_seq"]
-    assert row["history"][0]["seq"] == changes["last_seq"]
+    assert as_dicts(as_dict(row)["history"])[0]["before"] == {"options": [{"key": "A", "content": "案 A"}]}
+    assert as_dict(row)["seq"] == changes["last_seq"]
+    assert as_dicts(as_dict(row)["history"])[0]["seq"] == changes["last_seq"]
 
 
 def test_run_changes_since_read(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -248,9 +248,9 @@ def test_run_adopt(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
         "user_choice": None,
     }
     options = _read_items(root, "decisions.yaml")[0]["options"]
-    assert options[0]["adopted"] is False
-    assert options[1]["adopted"] is True
-    assert _read_history(root)["D-1"]["updated_by"] == "ai"
+    assert as_dicts(options)[0]["adopted"] is False
+    assert as_dicts(options)[1]["adopted"] is True
+    assert as_dict(_read_history(root)["D-1"])["updated_by"] == "ai"
 
 
 def test_run_adopt_when_not_decision(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -284,9 +284,9 @@ def test_run_adopt_when_undecided(make_workspace: MakeWorkspace, make_item: Make
     }
     saved = _read_items(root, "decisions.yaml")[0]
     assert saved["status"] == "決定済み"
-    before = _read_history(root)["D-1"]["history"][0]["before"]
-    assert before["status"] == "未決定"
-    assert before["options"] == [
+    before = as_dicts(as_dict(_read_history(root)["D-1"])["history"])[0]["before"]
+    assert as_dict(before)["status"] == "未決定"
+    assert as_dict(before)["options"] == [
         {"key": "A", "content": "案 A"},
         {"key": "B", "content": "案 B"},
     ]
@@ -403,10 +403,18 @@ def _patch_export_offline(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> No
     responses[mdmark_url("THIRD_PARTY_LICENSES.txt")] = "束ねた本文".encode()
     fetch, _calls = make_fetch(responses)
 
-    def _export_offline(workspace: Any, **kwargs: Any) -> Path:
+    def _export_offline(
+        workspace: store.Workspace,
+        *,
+        out: Path,
+        built_at: str,
+        resolve: Callable[[str | None], str] = builder.resolve_ref,
+        **_replaced: object,
+    ) -> Path:
         """プレビューのフォルダと取る関数だけを差し替えて、本物の書き出しを呼ぶ。"""
-        options = {key: value for key, value in kwargs.items() if key not in ("preview_dir", "fetch")}
-        return real_export(workspace, **options, preview_dir=preview_dir, fetch=fetch)
+        return real_export(
+            workspace, out=out, built_at=built_at, resolve=resolve, preview_dir=preview_dir, fetch=fetch
+        )
 
     # 書き出しのモジュールの関数と、ツールの処理が名前で取り込んだ関数の両方を差し替える
     monkeypatch.setattr(builder, "export_preview", _export_offline)
@@ -672,8 +680,8 @@ def test_run_thread(
         ("TH-1-2", False)
     ]
     assert len(calls) == 1
-    second = _read_threads(root)[0]["posts"][1]
-    assert (second["read"], second["taken"]) == (True, None)
+    second = as_list(_read_threads(root)[0]["posts"])[1]
+    assert (as_dict(second)["read"], as_dict(second)["taken"]) == (True, None)
 
 
 @pytest.mark.parametrize(
@@ -730,16 +738,16 @@ def test_run_set_thread_status(
     payload = commands.run_set_thread_status(root, "TH-1", "closed", "了解を受けた", now=_thread_now)
     # 検証
     assert payload == {"id": "TH-1", "status": "closed", "changed": True, "published": False}
-    assert _read_threads(root)[0]["events"][-1]["author"] == "ai"
+    assert as_dicts(_read_threads(root)[0]["events"])[-1]["author"] == "ai"
 
 
 def _concurrent_once(
-    real: Callable[..., Any], root: Path, item: dict[str, Any]
-) -> Callable[..., Any]:
+    real: Callable[..., object], root: Path, item: dict[str, object]
+) -> Callable[..., object]:
     """1 回目だけ decisions.yaml を item で書き換えて ConcurrentWriteError を送信し、2 回目からは本物を呼ぶ関数を返却する。"""
     calls: list[int] = []
 
-    def _save(*args: Any, **kwargs: Any) -> Any:
+    def _save(*args: object, **kwargs: object) -> object:
         """呼ばれた回数で、書き換えて送信するか本物へ引き渡すかを分ける。"""
         calls.append(1)
         # 1 回目: project-index が間に書き込んだ構造にする
@@ -751,7 +759,7 @@ def _concurrent_once(
     return _save
 
 
-def _always_concurrent(*args: Any, **kwargs: Any) -> None:
+def _always_concurrent(*args: object, **kwargs: object) -> None:
     """いつも ConcurrentWriteError を送信する。"""
     raise errors.ConcurrentWriteError("decisions.yaml")
 
@@ -775,7 +783,7 @@ def test_run_adopt_when_concurrent_write(
     # 検証
     saved = _read_items(root, "decisions.yaml")[0]
     assert saved["answer"] == "ほかで書いた答え"
-    assert saved["options"][1]["adopted"] is True
+    assert as_dicts(saved["options"])[1]["adopted"] is True
 
 
 def test_run_adopt_when_concurrent_write_twice(
@@ -839,9 +847,9 @@ def test_run_commit_when_external_pending(make_workspace: MakeWorkspace, make_it
     # 検証
     assert payload["id"] is None
     changes = _read_changes(root)
-    assert changes["sets"][0]["by"] == "external"
-    assert changes["sets"][0]["summary"] == "ほかのセッションの書き込み"
-    assert changes["sets"][0]["changed"] == ["D-1"]
+    assert as_dicts(changes["sets"])[0]["by"] == "external"
+    assert as_dicts(changes["sets"])[0]["summary"] == "ほかのセッションの書き込み"
+    assert as_dicts(changes["sets"])[0]["changed"] == ["D-1"]
     assert changes["pending"] == {"added": [], "changed": []}
 
 
@@ -881,7 +889,7 @@ def test_run_next_id_when_kind_unknown(make_workspace: MakeWorkspace) -> None:
     ],
 )
 def test_check_hand_back(
-    make_workspace: MakeWorkspace, make_item: MakeItem, tasks: list[dict[str, Any]] | None
+    make_workspace: MakeWorkspace, make_item: MakeItem, tasks: list[dict[str, object]] | None
 ) -> None:
     """保留・完了・中止だけなら送出しない（正常系）。"""
     # 準備
@@ -985,7 +993,7 @@ def test_run_adopt_when_user_choice(make_workspace: MakeWorkspace, make_item: Ma
     decision = _read_items(root, "decisions.yaml")[0]
     assert "user_choice" not in decision
     assert decision["status"] == "決定済み"
-    assert _read_history(root)["D-1"]["history"][-1]["before"]["user_choice"] == chosen
+    assert as_dict(as_dicts(as_dict(_read_history(root)["D-1"])["history"])[-1]["before"])["user_choice"] == chosen
 
 
 def test_run_adopt_when_no_user_choice(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -1026,8 +1034,8 @@ def test_run_edit_option_when_user_chosen_option_removed(
     commands.run_edit_option(root, "D-1", "remove", removed, None, now=_fixed_now)
     # 検証
     decision = _read_items(root, "decisions.yaml")[0]
-    assert [option["key"] for option in decision["options"]] == expected_keys
-    assert decision.get("user_choice", {}).get("key") == expected_choice
+    assert [option["key"] for option in as_dicts(decision["options"])] == expected_keys
+    assert as_dict(decision.get("user_choice", {})).get("key") == expected_choice
     assert ("user_choice" in decision) == (expected_choice is not None)
     assert decision["status"] == "未決定"
 
@@ -1138,9 +1146,9 @@ def test_run_commit_when_publish(
     # 検証
     assert (payload["id"], payload["changed"], payload["published"]) == ("V-2", ["D-1"], ["TH-1"])
     thread = _read_threads(root)[0]
-    assert "published" not in thread["posts"][1]
-    assert "published" not in thread["events"][0]
-    assert thread["posts"][1]["body"] == "[変更](#diff=V-2)"
+    assert "published" not in as_dicts(thread["posts"])[1]
+    assert "published" not in as_dicts(thread["events"])[0]
+    assert as_dicts(thread["posts"])[1]["body"] == "[変更](#diff=V-2)"
 
 
 def test_run_commit_when_publish_only(
@@ -1169,7 +1177,7 @@ def test_run_commit_when_publish_only(
     # 検証
     assert (payload["id"], payload["published"]) == (None, ["TH-1", "TH-2"])
     assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
-    assert _read_threads(root)[1]["posts"][0]["body"] == "[変更](#diff=next)"
+    assert as_dicts(_read_threads(root)[1]["posts"])[0]["body"] == "[変更](#diff=next)"
 
 
 def test_run_commit_when_publish_fails(
@@ -1195,11 +1203,11 @@ def test_run_commit_when_publish_fails(
     # 実行・検証
     with pytest.raises(errors.WriteFailedError):
         commands.run_commit(root, "足す", now=_fixed_now)
-    assert _read_changes(root)["sets"][0]["added"] == ["D-1"]
-    assert _read_threads(root)[0]["posts"][1]["published"] is False
+    assert as_dicts(_read_changes(root)["sets"])[0]["added"] == ["D-1"]
+    assert as_dicts(_read_threads(root)[0]["posts"])[1]["published"] is False
 
 
-def _external_doc(make_item: MakeItem, item_id: str) -> dict[str, Any]:
+def _external_doc(make_item: MakeItem, item_id: str) -> dict[str, object]:
     """`body` を持たず、ext の develop の docs/a.md を指す外部の資料の行を作る。"""
     item = make_item(item_id, external={"source": "ext", "ref": "develop", "path": "docs/a.md"})
     del item["body"]
@@ -1227,9 +1235,9 @@ def test_run_check_with_external(
     }
     called: list[list[str]] = []
 
-    def _check_external(items: list[dict[str, Any]], *, port: int, cwd: Path) -> tuple[list[store.Problem], list[dict[str, str]]]:
+    def _check_external(items: list[dict[str, object]], *, port: int, cwd: Path) -> tuple[list[store.Problem], list[dict[str, str]]]:
         """点検した資料の ID を記録して、問題 1 件と警告 1 件を返却する。"""
-        called.append([item["id"] for item in items])
+        called.append([str(item["id"]) for item in items])
         return [problem], [warning]
 
     monkeypatch.setattr(commands, "check_external", _check_external)
@@ -1258,16 +1266,16 @@ def test_run_thread_with_external_target(
     write_threads: WriteThreads,
     monkeypatch: pytest.MonkeyPatch,
     thread_target: str,
-    expected_target_external: dict[str, Any] | None,
+    expected_target_external: dict[str, object] | None,
     expected_calls: int,
 ) -> None:
     """外部の資料へのスレッドに target_external を付ける（正常系）。"""
     # 準備
     root = make_workspace(_external_doc(make_item, "A-1"), make_item("A-2"))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", read=True), target=thread_target))
-    calls: list[Any] = []
+    calls: list[object] = []
 
-    def _external_target(ref: Any, *, port: int, cwd: Path) -> dict[str, Any]:
+    def _external_target(ref: ExternalRef, *, port: int, cwd: Path) -> dict[str, object]:
         """呼ばれた外部の文書の指定を記録して、決めた値を返却する。"""
         calls.append(ref)
         return {"source": ref.source, "ref": ref.ref, "path": ref.path, "doc_id": "D1"}

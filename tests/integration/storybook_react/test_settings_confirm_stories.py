@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from playwright.sync_api import Page
+from playwright.sync_api import Page, ViewportSize
+
 from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 320px にしたときの幅と高さ）
-NARROW_SIZE = {"width": 320, "height": 720}
+NARROW_SIZE: ViewportSize = {"width": 320, "height": 720}
 
 # 確認の中身（モーダルのブロックは確認のダイアログが持つ）
 DIALOG = "#storybook-root"

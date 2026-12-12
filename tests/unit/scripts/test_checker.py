@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-
-import pytest
-import yaml
-
 import checker
+import pytest
 import store
+import yaml
 from fixture_types import (
     MakeComment,
     MakeItem,

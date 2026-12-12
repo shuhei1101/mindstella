@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from json_values import as_dict
 from session_fixtures import SessionWorld
 
 # 受けない送信元
@@ -35,7 +36,7 @@ def test_normal(session_world: SessionWorld) -> None:
     )
     # 検証
     assert (status, body) == (200, {"id": workspace_id, "reopened": True, "closed": False})
-    assert [request[2]["source"] for request in world.pi.changes()] == [{"outside_read": True}]
+    assert [as_dict(request[2])["source"] for request in world.pi.changes()] == [{"outside_read": True}]
     assert world.api("GET", f"/w/{workspace_id}/api/session")[1]["closed"] is False
 
 

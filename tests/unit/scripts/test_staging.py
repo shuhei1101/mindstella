@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Literal
-
-import pytest
+from typing import Literal
 
 import errors
 import history
 import payload_helpers
+import pytest
 import staging
 import store
 from errors import OptionNotFoundError, SchemaMismatchError
@@ -301,7 +300,7 @@ def test_stage_add_when_main_false(make_workspace: MakeWorkspace) -> None:
 
 
 def test_stage_update_when_limit_zero(
-    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
 ) -> None:
     """保持する回数が 0 でも通し番号を進める（正常系）。"""
     # 準備
@@ -427,8 +426,8 @@ def test_apply_option_edit(
     make_item: MakeItem,
     action: Literal["add", "update", "remove"],
     key: str,
-    option: dict[str, Any] | None,
-    expected: list[dict[str, Any]],
+    option: dict[str, object] | None,
+    expected: list[dict[str, object]],
 ) -> None:
     """追加する・修正する・削除するで指した案だけが変わる（正常系）。"""
     # 準備
@@ -452,7 +451,7 @@ def test_apply_option_edit_when_rejected(
     make_item: MakeItem,
     action: Literal["add", "update", "remove"],
     key: str,
-    option: dict[str, Any] | None,
+    option: dict[str, object] | None,
     expected_error_name: str,
 ) -> None:
     """記号と採用と引数の誤りを拒む（異常系）。"""
@@ -504,8 +503,8 @@ def test_apply_option_edit_when_recommended(
     make_item: MakeItem,
     action: Literal["add", "update", "remove"],
     key: str,
-    option: dict[str, Any],
-    expected: list[dict[str, Any]],
+    option: dict[str, object],
+    expected: list[dict[str, object]],
 ) -> None:
     """推奨のマーカーを 1 つに付け替え、除外した案はキーを持たない（正常系）。"""
     # 準備

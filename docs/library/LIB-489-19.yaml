@@ -19,7 +19,7 @@ catalogs:
     entries:
       - name: '[tool.ruff]'
         kind: 設定
-        purpose: リポジトリの直下の `pyproject.toml` に置き、`[tool.ruff.lint]` の `select` で規則（`ANN` を含む）を選び、`ignore` で外す規則を、`per-file-ignores` でテストだけ許す規則と `ANN` の既存の違反をファイルごとに決める。formatter と import の並び（`I`）は選ばない
+        purpose: リポジトリの直下の `pyproject.toml` に置き、`[tool.ruff.lint]` の `select` で規則（`ANN` を含む）を選び、`ignore` で外す規則を、`per-file-ignores` でテストだけ許す規則（`tests/**` の `S101`・`PLR2004`）を決める。`ANN` の違反はファイルごとに許可しない。formatter と import の並び（`I`）は選ばない
 lead: Python の linter。pyproject.toml の [tool.ruff] に選んだ規則で Python のソースを検査し、違反があれば終了コード 1 で終わる。Rust 製で、flake8・pyupgrade・bugbear ほかの規則を 1 つで回す。
 supplier: Astral
 dependency_scope: 開発のみ

@@ -9,15 +9,16 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 import threading
 from collections.abc import Iterator
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
+from json_values import as_dict, as_dicts, as_int, as_str
 from launch_fixtures import PLUGIN_DIR, LaunchSandbox, ServeFakeStatus, copy_plugin
 from session_fixtures import (
     FAKE_BALANCER,
@@ -58,7 +59,7 @@ class LaunchWorld:
     venv: Path
     state_home: Path
 
-    def write_claude(self, listing: list[dict[str, Any]]) -> None:
+    def write_claude(self, listing: list[dict[str, object]]) -> None:
         """`plugin list --json` に listing を返却し、ほかは MindStella のセッションの偽の Claude Code として動く claude を配置する。"""
         python = shutil.which("python3", path=SYSTEM_PATH)
         script = FAKE_CLAUDE.format(
@@ -74,17 +75,23 @@ class LaunchWorld:
         path.write_text(script, encoding="utf-8")
         path.chmod(0o755)
 
-    def launch(self, *args: str, extra_env: dict[str, str] | None = None, **kwargs: Any) -> Any:
-        """起動のコマンドを叩く。"""
+    def launch(
+        self,
+        *args: str,
+        extra_env: dict[str, str] | None = None,
+        venv: Path | None = None,
+        script: Path | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        """起動のコマンドを叩く。venv・script を省くと、この世界の venv と配布の起動スクリプトで叩く。"""
         env = {
             "PROJECT_INDEX_PORT": str(self.pi.port),
             "XDG_STATE_HOME": str(self.state_home),
             "XDG_CONFIG_HOME": str(self.sandbox.root / ".config"),
             **(extra_env or {}),
         }
-        return self.sandbox.launch(
-            *args, venv=kwargs.pop("venv", self.venv), extra_env=env, **kwargs
-        )
+        if script is None:
+            return self.sandbox.launch(*args, venv=venv or self.venv, extra_env=env)
+        return self.sandbox.launch(*args, venv=venv or self.venv, extra_env=env, script=script)
 
     def ids(self) -> list[str]:
         """状態のフォルダの ID の一覧。"""
@@ -93,7 +100,7 @@ class LaunchWorld:
             list(yaml.safe_load(path.read_text(encoding="utf-8"))["ids"]) if path.exists() else []
         )
 
-    def session(self, workspace_id: str) -> dict[str, Any] | None:
+    def session(self, workspace_id: str) -> dict[str, object] | None:
         """状態のフォルダの session.json。"""
         path = self.state_home / "mindstella" / "workspaces" / workspace_id / "session.json"
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
@@ -103,7 +110,7 @@ class LaunchWorld:
         config = self.sandbox.root / FOLDER / ".mindstella" / "config.yaml"
         return str(yaml.safe_load(config.read_text(encoding="utf-8"))["id"])
 
-    def claude_records(self) -> list[dict[str, Any]]:
+    def claude_records(self) -> list[dict[str, object]]:
         """偽の Claude Code が記録した起動の引数と環境変数。"""
         return [
             json.loads(path.read_text(encoding="utf-8"))
@@ -235,8 +242,9 @@ def test_normal_when_options_given(world: LaunchWorld) -> None:
     world.pi.docs["aituber"] = [{"id": "flow-1", "path": "docs/flow-1.yaml"}]
     mcp_config = {"mcpServers": {"aituber": {"command": "aituber-mcp"}}}
     (root / "mcp.json").write_text(json.dumps(mcp_config), encoding="utf-8")
-    plugins = []
+    plugins: list[str] = []
     for name in ("p1", "p2"):
+
         (root / name / ".claude-plugin").mkdir(parents=True)
         (root / name / ".claude-plugin" / "plugin.json").write_text(
             '{"name": "x"}', encoding="utf-8"
@@ -283,7 +291,7 @@ def test_normal_when_server_status(world: LaunchWorld) -> None:
     assert plugin_version() in result.stdout
     assert str(PLUGIN_DIR) in result.stdout
     assert status["previews"]
-    assert all(preview["url"] in result.stdout for preview in status["previews"])
+    assert all(as_str(preview["url"]) in result.stdout for preview in as_dicts(status["previews"]))
 
 
 def test_normal_when_server_restart(world: LaunchWorld) -> None:
@@ -376,9 +384,9 @@ def test_normal_when_external_settings(world: LaunchWorld) -> None:
     assert result.returncode == 0, result.stderr
     status = read_server_status(world.sandbox.port)
     assert status is not None
-    assert _process_env(int(status["pid"]))[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
+    assert _process_env(int(as_int(status["pid"])))[ALLOWED_HOSTS_ENV] == ALLOWED_HOST
     assert f"Environment={ALLOWED_HOSTS_ENV}={ALLOWED_HOST}" in world.unit_text()
-    assert ALLOWED_HOSTS_ENV not in world.claude_records()[0]["env"]
+    assert ALLOWED_HOSTS_ENV not in as_dict(world.claude_records()[0]["env"])
 
 
 class _OutdatedServer:
@@ -392,7 +400,7 @@ class _OutdatedServer:
         class Handler(BaseHTTPRequestHandler):
             """決めた応答を返却する。"""
 
-            def _send(self, status: int, body: dict[str, Any]) -> None:
+            def _send(self, status: int, body: dict[str, object]) -> None:
                 """JSON を返却する。"""
                 data = json.dumps(body).encode("utf-8")
                 self.send_response(status)
@@ -481,7 +489,7 @@ def test_normal_when_another_account(world: LaunchWorld) -> None:
     result = world.launch(FOLDER, extra_env={"CLAUDE_CONFIG_DIR": str(config_dir)})
     # 検証
     assert result.returncode == 0, result.stderr
-    assert world.claude_records()[0]["env"]["CLAUDE_CONFIG_DIR"] == str(config_dir)
+    assert as_dict(world.claude_records()[0]["env"])["CLAUDE_CONFIG_DIR"] == str(config_dir)
 
 
 def test_error_when_workspace_rejected(world: LaunchWorld) -> None:

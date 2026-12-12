@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（動作環境の最も狭い画面の幅 320px）
-NARROW_SIZE = {"width": 320, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 320, "height": 844}
 
 # 位置の比べで許可する差（px）
 TOLERANCE_PX = 2

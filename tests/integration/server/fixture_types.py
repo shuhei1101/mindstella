@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from .transcriber_helpers import FakeMode, FakeTranscriber
-
 from workspace_fixtures import (
     CallTool,
     MakeComment,
@@ -28,6 +26,8 @@ from workspace_fixtures import (
     WriteSubmissions,
     WriteThreads,
 )
+
+from .transcriber_helpers import FakeMode, FakeTranscriber
 
 __all__ = [
     "CallTool",

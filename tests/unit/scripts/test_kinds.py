@@ -6,11 +6,10 @@ import json
 from pathlib import Path
 from typing import TypeAliasType, TypedDict, cast, get_args, get_type_hints
 
-import pytest
-import yaml
-
 import kinds
+import pytest
 import record_types
+import yaml
 
 # プラグインのスキル（schemas/・kinds.json を持つ）
 SKILL_DIR = Path(kinds.__file__).resolve().parent.parent

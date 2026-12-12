@@ -12,6 +12,7 @@ directory: |-
     sessions.py        セッションの管理（MindStella のセッションの起動・一覧・停止・フックの出来事）
     state.py           常駐サーバーの状態（`${XDG_STATE_HOME}/mindstella/` の読み書き）
     project_index.py   project-index の端末の設定の API と読み取り API の呼び出し
+    server_context.py  常駐サーバーの文脈と、文脈が持つものの契約（`typing.Protocol`）
   ```
 diagrams:
   - name: 全体
@@ -90,7 +91,7 @@ notes:
     | 5 | `commands` | - |
     | 6 | `backup`・`builder`・`change_detection`・`checker`・`claude_input`・`comments`・`edits`・`external_docs`・`favorites`・`glossary_tables`・`graph`・`history`・`home_settings`・`ids`・`locations`・`migration_ops`・`migrator`・`presets`・`project_index`・`read_point`・`reset_unread`・`resume`・`rules`・`serve`・`settings_update`・`staging`・`state`・`threads`・`transcriber_registry`・`versions`・`voice_paste` | import してよい |
     | 7 | `store` | - |
-    | 8 | `kinds`・`errors`・`record_types`・`tag_text`・`local_rule`・`readme`・`workspace_id` | import してよい |
+    | 8 | `kinds`・`errors`・`record_types`・`server_context`・`tag_text`・`local_rule`・`readme`・`workspace_id` | import してよい |
     | 9 | `register`・`ensure_server`・`session_hook`・`text_serve`・`notify`・`mdmark_ref`・`transcriber`・`html_body` | 互いに import しない |
     | 10 | `check_env`・`inject_session`・`files_serve` | 互いに import しない |
     | 11 | `ports` | - |

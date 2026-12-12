@@ -4,15 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import yaml
-
 from external_source_fixtures import external_item
+from json_values import as_dict, as_dicts, as_list, as_str
+from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
 
 from .fixture_types import MakeEdit, MakeItem, MakeWorkspace, SnapshotTree, WriteEdits
 from .http_helpers import http_request, post_json
-from workspace_fixtures import DEFAULT_TIMESTAMP, RECORD_DIR
 
 # 保存待ちの編集の追加のパス
 EDITS_PATH = "/api/edits"
@@ -21,7 +20,7 @@ EDITS_PATH = "/api/edits"
 FOREIGN_ORIGIN = {"Origin": "https://attacker.example"}
 
 
-def _read_edits(root: Path) -> dict[str, Any]:
+def _read_edits(root: Path) -> dict[str, object]:
     """ワークスペースの edits.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "edits.yaml").read_text(encoding="utf-8"))
 
@@ -54,8 +53,8 @@ def test_normal(
     assert (payload["id"], payload["target"], payload["count"]) == ("E-1", "D-1", 1)
     saved = _read_edits(root)
     assert saved["seq"] == 1
-    edit = saved["items"][0]
-    assert (edit["id"], edit["before"], edit["base"]) == ("E-1", "", DEFAULT_TIMESTAMP)
+    edit = as_list(saved["items"])[0]
+    assert (as_dict(edit)["id"], as_dict(edit)["before"], as_dict(edit)["base"]) == ("E-1", "", DEFAULT_TIMESTAMP)
     after = snapshot_tree(root)
     changed = {name for name in set(before) | set(after) if before.get(name) != after.get(name)}
     assert changed == {f"{RECORD_DIR}/edits.yaml"}
@@ -82,8 +81,8 @@ def test_normal_when_same_key(
     assert result.status == 200
     payload = result.json()
     assert (payload["id"], payload["count"]) == ("E-1", 1)
-    edit = _read_edits(root)["items"][0]
-    assert (edit["value"], edit["created"], edit["before"], edit["base"]) == (
+    edit = as_list(_read_edits(root)["items"])[0]
+    assert (as_dict(edit)["value"], as_dict(edit)["created"], as_dict(edit)["before"], as_dict(edit)["base"]) == (
         "案 B",
         created,
         "元",
@@ -149,7 +148,7 @@ def test_normal_when_item_add(
     assert second.json()["count"] == 1
     saved = _read_edits(root)
     assert saved["new_seq"] == 1
-    assert [(e["target"], e["op"], e["value"]["status"]) for e in saved["items"]] == [
+    assert [(e["target"], e["op"], as_dict(e["value"])["status"]) for e in as_dicts(saved["items"])] == [
         ("new-1", "item-add", "進行中")
     ]
     tasks = yaml.safe_load((root / RECORD_DIR / "tasks.yaml").read_text(encoding="utf-8"))
@@ -176,18 +175,18 @@ def test_normal_when_item_remove(
     assert result.status == 201
     payload = result.json()
     assert (payload["id"], payload["count"]) == ("E-2", 2)
-    assert [edit["id"] for edit in saved_with_remove] == ["E-1", "E-2"]
+    assert [edit["id"] for edit in as_dicts(saved_with_remove)] == ["E-1", "E-2"]
     notes = yaml.safe_load((root / RECORD_DIR / "notes.yaml").read_text(encoding="utf-8"))
     assert [item["id"] for item in notes["items"]] == ["N-1"]
     assert cancel.status == 200
-    assert [edit["id"] for edit in _read_edits(root)["items"]] == ["E-1"]
+    assert [edit["id"] for edit in as_dicts(_read_edits(root)["items"])] == ["E-1"]
 
 
 def test_normal_when_setting(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """設定のキーの編集を溜め、config.yaml は書き換えない（正常系）。"""
     # 準備
@@ -202,9 +201,9 @@ def test_normal_when_setting(
     )
     # 検証
     assert result.status == 201
-    edit = _read_edits(root)["items"][0]
-    assert edit["before"] == "話し合い"
-    assert edit["base"] is None
+    edit = as_list(_read_edits(root)["items"])[0]
+    assert as_dict(edit)["before"] == "話し合い"
+    assert as_dict(edit)["base"] is None
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == config_before
 
 
@@ -226,9 +225,9 @@ def test_error_when_key_not_editable(
     )
     # 検証
     assert not_editable.status == 400
-    assert "updated_by" in not_editable.json()["detail"]
+    assert "updated_by" in as_str(not_editable.json()["detail"])
     assert blank_title.status == 400
-    assert "title" in blank_title.json()["detail"]
+    assert "title" in as_str(blank_title.json()["detail"])
     assert not _edits_path(root).exists()
 
 
@@ -268,7 +267,7 @@ def test_error_when_target_not_found(
     )
     # 検証
     assert result.status == 404
-    assert "D-99" in result.json()["detail"]
+    assert "D-99" in as_str(result.json()["detail"])
     assert not _edits_path(root).exists()
 
 
@@ -293,7 +292,7 @@ def test_error_when_target_removing(
     )
     # 検証
     assert result.status == 409
-    assert "削除" in result.json()["detail"]
+    assert "削除" in as_str(result.json()["detail"])
     assert _edits_path(root).read_bytes() == before
 
 
@@ -347,7 +346,7 @@ def test_normal_when_adopt_added_option(
     assert added.status == 201
     assert adopted.status == 201
     assert adopted.json()["count"] == 2
-    assert [(e["id"], e["op"], e["key"]) for e in _read_edits(root)["items"]] == [
+    assert [(e["id"], e["op"], e["key"]) for e in as_dicts(_read_edits(root)["items"])] == [
         ("E-1", "option-add", "C"),
         ("E-2", "adopt", "C"),
     ]
@@ -395,14 +394,14 @@ def test_normal_when_item_add_with_options(
     assert second.status == 200
     assert second.json()["count"] == 1
     saved = _read_edits(root)
-    assert [(e["target"], e["op"]) for e in saved["items"]] == [("new-1", "item-add")]
-    value = saved["items"][0]["value"]
-    assert value["options"] == [
+    assert [(e["target"], e["op"]) for e in as_dicts(saved["items"])] == [("new-1", "item-add")]
+    value = as_dicts(saved["items"])[0]["value"]
+    assert as_dict(value)["options"] == [
         {"key": "A", "content": "項目ごと"},
         {"key": "B", "content": "まとめて", "adopted": True},
     ]
-    assert "A" not in value
-    assert "B" not in value
+    assert "A" not in as_dict(value)
+    assert "B" not in as_dict(value)
     decisions = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))
     assert [item["id"] for item in decisions["items"]] == ["D-1"]
 
@@ -435,8 +434,8 @@ def test_error_when_item_add_options_duplicated(
     # 検証
     assert response.status == 400
     detail = response.json()["detail"]
-    assert "options" in detail
-    assert "A" in detail
+    assert "options" in as_str(detail)
+    assert "A" in as_str(detail)
     assert not _edits_path(root).exists()
 
 
@@ -477,16 +476,16 @@ def test_normal_when_main_tag_edited(
     )
     # 検証
     assert first.status == 201
-    edit = saved_first["items"][0]
-    assert (edit["id"], edit["value"], edit["before"]) == (
+    edit = as_list(saved_first["items"])[0]
+    assert (as_dict(edit)["id"], as_dict(edit)["value"], as_dict(edit)["before"]) == (
         "E-1",
         [{"name": "データ"}, {"name": "画面", "main": True}],
         [{"name": "データ", "main": True}, {"name": "画面"}],
     )
     assert second.status == 400
     detail = second.json()["detail"]
-    assert "tags" in detail
-    assert "画面" in detail
+    assert "tags" in as_str(detail)
+    assert "画面" in as_str(detail)
     assert _read_edits(root) == saved_first
     assert decisions_path.read_text(encoding="utf-8") == decisions_before
 
@@ -521,9 +520,9 @@ def test_normal_when_local_rule(
     assert result.status == 201
     payload = result.json()
     assert (payload["target"], payload["count"]) == ("local-rule", 1)
-    edit = _read_edits(root)["items"][0]
-    assert edit["before"] == local_rule
-    assert edit["base"] is None
+    edit = as_list(_read_edits(root)["items"])[0]
+    assert as_dict(edit)["before"] == local_rule
+    assert as_dict(edit)["base"] is None
     assert (root / "CLAUDE.md").read_text(encoding="utf-8") == local_rule
 
 
@@ -537,8 +536,8 @@ def test_error_when_external_doc(make_workspace: MakeWorkspace, serve_preview: C
     title = post_json(url, EDITS_PATH, {"target": "A-1", "op": "set", "key": "title", "value": "別のタイトル"})
     # 検証
     assert body.status == 400
-    assert "A-1" in body.json()["detail"]
-    assert "外部の資料" in body.json()["detail"]
+    assert "A-1" in as_str(body.json()["detail"])
+    assert "外部の資料" in as_str(body.json()["detail"])
     assert title.status == 400
-    assert "外部の資料" in title.json()["detail"]
+    assert "外部の資料" in as_str(title.json()["detail"])
     assert not _edits_path(root).exists()

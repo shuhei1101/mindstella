@@ -309,7 +309,7 @@ functions:
     scope: public
     args:
       - name: raw
-        type: Mapping[str, Any] | None
+        type: Mapping[str, object] | None
         required: true
         passing: positional
         description: ツールの引数 `session`

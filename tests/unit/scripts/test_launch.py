@@ -8,23 +8,22 @@ import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, ClassVar
-
-import pytest
+from typing import ClassVar
 
 import launch
+import pytest
 
 # claude plugin list --json の、mindstella 以外のプラグインの要素
-OTHER_PLUGIN: dict[str, Any] = {"id": "other@market", "installPath": "/o/1.0.0"}
+OTHER_PLUGIN: dict[str, object] = {"id": "other@market", "installPath": "/o/1.0.0"}
 
 # claude plugin list --json の、mindstella の要素
-MINDSTELLA_PLUGIN: dict[str, Any] = {"id": "mindstella@mindstella", "installPath": "/p/0.0.2"}
+MINDSTELLA_PLUGIN: dict[str, object] = {"id": "mindstella@mindstella", "installPath": "/p/0.0.2"}
 
 # 画面の URL
 PREVIEW_URL = "http://127.0.0.1:9100/w/mindstella-x-1/"
 
 # ワークスペースの作成の応答
-CREATED: dict[str, Any] = {
+CREATED: dict[str, object] = {
     "id": "mindstella-家計簿-3f2a9c",
     "url": PREVIEW_URL,
     "result": "created",
@@ -34,9 +33,9 @@ CREATED: dict[str, Any] = {
 class _Requests:
     """MindStella の API の呼び出しを記録し、決めた応答を順に返却する偽の request。"""
 
-    def __init__(self, *responses: tuple[int, dict[str, Any]]) -> None:
+    def __init__(self, *responses: tuple[int, dict[str, object]]) -> None:
         """返却する応答を呼ばれる順に受け取る。"""
-        self.calls: list[tuple[str, str, dict[str, Any] | None]] = []
+        self.calls: list[tuple[str, str, dict[str, object] | None]] = []
         self._responses = list(responses)
 
     def __call__(
@@ -44,9 +43,9 @@ class _Requests:
         port: int,
         method: str,
         path: str,
-        body: dict[str, Any] | None = None,
+        body: dict[str, object] | None = None,
         timeout: float = 0,
-    ) -> tuple[int, dict[str, Any]]:
+    ) -> tuple[int, dict[str, object]]:
         """呼び出しを記録し、次の応答を返却する。"""
         self.calls.append((method, path, body))
         return self._responses[len(self.calls) - 1]
@@ -139,7 +138,7 @@ class _ApiHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def log_message(self, format: str, *args: Any) -> None:
+    def log_message(self, format: str, *args: object) -> None:
         """要求の記録を出さない。"""
 
 
@@ -233,7 +232,7 @@ def test_run_start_exists() -> None:
         ),
     ],
 )
-def test_run_start_error(responses: list[tuple[int, dict[str, Any]]], texts: list[str]) -> None:
+def test_run_start_error(responses: list[tuple[int, dict[str, object]]], texts: list[str]) -> None:
     """作成に失敗したら 1 を返却し、理由を出す（異常系）。"""
     # 実行
     code, _stdout, stderr = _run_start(["/w/家計簿"], _Requests(*responses))
@@ -253,7 +252,7 @@ def test_run_server_status() -> None:
         "previews": [],
     }
 
-    def unreachable(*_args: Any, **_kwargs: Any) -> tuple[int, dict[str, Any]]:
+    def unreachable(*_args: object, **_kwargs: object) -> tuple[int, dict[str, object]]:
         """つながらない。"""
         raise OSError("refused")
 

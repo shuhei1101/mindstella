@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
+from json_values import as_dict, as_str
 from workspace_fixtures import RECORD_DIR, write_yaml
 
 from .fixture_types import MakeWorkspace
@@ -20,7 +20,7 @@ CHANGED_WITHIN_SEC = 2
 
 def test_normal(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     serve_preview: Callable[[Path], str],
     open_events: Callable[[str], EventStream],
 ) -> None:
@@ -36,15 +36,15 @@ def test_normal(
     result = http_request(url, RELOAD_PATH, method="POST")
     # 検証
     assert result.status == 200
-    assert result.json()["settings"]["display"]["visible_kinds"] == ["decisions", "tasks"]
+    assert as_dict(as_dict(result.json()["settings"])["display"])["visible_kinds"] == ["decisions", "tasks"]
     records = http_request(url, "/api/records").json()
-    assert records["settings"]["display"]["visible_kinds"] == ["decisions", "tasks"]
+    assert as_dict(as_dict(records["settings"])["display"])["visible_kinds"] == ["decisions", "tasks"]
     assert stream.wait_for_changed(CHANGED_WITHIN_SEC) is True
 
 
 def test_error_when_check_fails(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     serve_preview: Callable[[Path], str],
 ) -> None:
     """崩れた config.yaml では、最後に通った設定のまま違う箇所を返却する（異常系）。"""
@@ -63,8 +63,8 @@ def test_error_when_check_fails(
     assert result.headers["content-type"].startswith("application/problem+json")
     assert any(
         line.startswith("config.yaml: display.visible_kinds")
-        for line in result.json()["detail"].splitlines()
+        for line in as_str(result.json()["detail"]).splitlines()
     )
     records = http_request(url, "/api/records").json()
-    assert records["settings"]["display"]["visible_kinds"] == ["decisions"]
+    assert as_dict(as_dict(records["settings"])["display"])["visible_kinds"] == ["decisions"]
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before

@@ -7,12 +7,11 @@ import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import MakeWorkspace
+from json_values import as_dict
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
@@ -68,7 +67,7 @@ def _use_command(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, body: str) -> 
     monkeypatch.setenv("MINDSTELLA_MDMARK_COMMAND", f"{sys.executable} {fake}")
 
 
-def _read_config(root: Path) -> dict[str, Any]:
+def _read_config(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
@@ -88,7 +87,7 @@ def test_mdmark_documents_migrate(
     """map の種類を config.yaml へ移し、一時のファイルを削除する（正常系）。"""
     # 準備
     root = make_workspace(raw_files={"docs/A-1.md": "# 前の本文\n"}, legacy_bodies=True)
-    version_before = _read_config(root).get("mdmark", {}).get("version")
+    version_before = as_dict(_read_config(root).get("mdmark", {})).get("version")
     _use_command(monkeypatch, tmp_path, FAKE_UPGRADE)
     # 実行
     changed, report = mdmark_documents.migrate(root)
@@ -96,8 +95,8 @@ def test_mdmark_documents_migrate(
     assert sorted(changed) == sorted([DOC_PATH, f"{RECORD_DIR}/config.yaml"])
     assert report == [REPORT_LINE]
     config = _read_config(root)
-    assert config["mdmark"]["map"] == {"kinds": {"llm": {"label": "LLM"}}}
-    assert config["mdmark"].get("version") == version_before
+    assert as_dict(config["mdmark"])["map"] == {"kinds": {"llm": {"label": "LLM"}}}
+    assert as_dict(config["mdmark"]).get("version") == version_before
     assert _leftovers(root) == []
 
 
@@ -120,7 +119,7 @@ def test_mdmark_documents_migrate_when_command_fails(
 def test_mdmark_documents_migrate_when_version_set(
     mdmark_documents: ModuleType,
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """設定のタグの mdmark を呼ぶ（正常系）。"""
@@ -145,7 +144,7 @@ def test_mdmark_documents_migrate_when_version_set(
 def test_mdmark_documents_migrate_when_version_unset(
     mdmark_documents: ModuleType,
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     monkeypatch: pytest.MonkeyPatch,
     mdmark: dict[str, str] | None,
 ) -> None:

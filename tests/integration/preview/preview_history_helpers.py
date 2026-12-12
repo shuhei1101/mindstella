@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import yaml
+from json_values import as_dict, as_dicts
 from playwright.sync_api import Page
-from workspace_fixtures import RECORD_DIR
 from record_write_helpers import call_or_write
+from workspace_fixtures import RECORD_DIR, CallTool, MakeWorkspace
 
 __all__ = [
     "BODY_A1_AFTER",
@@ -103,24 +103,24 @@ FIRST_SET_AT = "2026-10-01T00:00:00+00:00"
 SECOND_SET_AT = "2026-10-02T00:00:00+00:00"
 
 
-def read_yaml(path: Path) -> Any:
+def read_yaml(path: Path) -> object:
     """YAML を読み込む。"""
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
-def _call(call_tool: Any, name: str, **arguments: Any) -> dict[str, Any]:
+def _call(call_tool: CallTool, name: str, **arguments: object) -> dict[str, object]:
     """ツールを呼ぶか記録を書き換え（add・update・remove）、エラーならテストを止めて結果を返却する。"""
     return call_or_write(call_tool, name, **arguments)
 
 
 def build_history_workspace(
-    make_workspace: Any, call_tool: Any, *, pending: bool = True, history_limit: int | None = None
+    make_workspace: MakeWorkspace, call_tool: CallTool, *, pending: bool = True, history_limit: int | None = None
 ) -> Path:
     """実際のツールで、まとまり 2 つ（V-1 で追加し、V-2 で修正する）と、まとめていない変更を持つワークスペースを作る。"""
     root: Path = make_workspace()
     if history_limit is not None:
         settings = read_yaml(root / RECORD_DIR / "config.yaml")
-        settings["history_limit"] = history_limit
+        as_dict(settings)["history_limit"] = history_limit
         (root / RECORD_DIR / "config.yaml").write_text(
             yaml.safe_dump(settings, allow_unicode=True, sort_keys=False), encoding="utf-8"
         )
@@ -175,8 +175,8 @@ def build_history_workspace(
         _call(call_tool, "add", workspace=workspace, kind="notes", item={"title": "新しいメモ", "content": "メモ"})
     # まとまりの日時を固定する
     changes = read_yaml(root / RECORD_DIR / "changes.yaml")
-    changes["sets"][1]["at"] = FIRST_SET_AT
-    changes["sets"][0]["at"] = SECOND_SET_AT
+    as_dicts(as_dict(changes)["sets"])[1]["at"] = FIRST_SET_AT
+    as_dicts(as_dict(changes)["sets"])[0]["at"] = SECOND_SET_AT
     (root / RECORD_DIR / "changes.yaml").write_text(
         yaml.safe_dump(changes, allow_unicode=True, sort_keys=False), encoding="utf-8"
     )
@@ -187,7 +187,7 @@ def mismatch_body_diff(root: Path, item_id: str) -> None:
     """`history.yaml` の項目の変更履歴の本文の差分の `now` を、今の本文に該当しない行にする。"""
     path = root / RECORD_DIR / "history.yaml"
     history = read_yaml(path)
-    for entry in history["items"][item_id]["history"]:
+    for entry in as_dict(history)["items"][item_id]["history"]:
         for hunk in entry.get("body_diff", []):
             hunk["now"] = ["今の本文に無い行"]
     path.write_text(yaml.safe_dump(history, allow_unicode=True, sort_keys=False), encoding="utf-8")
@@ -215,7 +215,7 @@ def assert_topbar_history(page: Page) -> None:
     assert history_box["x"] + history_box["width"] <= chip_box["x"]
 
 
-def build_long_line_diff_workspace(make_workspace: Any, call_tool: Any, long_line: str) -> Path:
+def build_long_line_diff_workspace(make_workspace: MakeWorkspace, call_tool: CallTool, long_line: str) -> Path:
     """実際のツールで、図に長い行を 1 行足したまとまり V-2 を持つ検討事項 D-1 のワークスペースを作る。"""
     root: Path = make_workspace()
     workspace = str(root)

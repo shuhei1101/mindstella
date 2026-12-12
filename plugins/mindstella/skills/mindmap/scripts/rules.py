@@ -9,12 +9,10 @@ import tempfile
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import yaml
-from jsonschema import Draft202012Validator
-
 from home_settings import home_settings_path
+from jsonschema import Draft202012Validator
 from kinds import records_root
 from readme import PLUGIN_DIR
 from store import SCHEMA_DIR
@@ -106,5 +104,5 @@ def _read_rules(path: Path) -> list[Rule]:
 
 def _validator() -> Draft202012Validator:
     """決まりのファイルのスキーマの検査器を返却する。"""
-    schema: dict[str, Any] = json.loads((SCHEMA_DIR / RULES_SCHEMA).read_text(encoding="utf-8"))
+    schema: dict[str, object] = json.loads((SCHEMA_DIR / RULES_SCHEMA).read_text(encoding="utf-8"))
     return Draft202012Validator(schema)

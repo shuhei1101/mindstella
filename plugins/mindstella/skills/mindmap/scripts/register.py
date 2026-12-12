@@ -19,7 +19,7 @@ import sys
 import tempfile
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import TypedDict
 
 # `--env`・`--unset-env` で受ける環境変数のキー（`shell.sh` にはこの順で書き込む）
 ENV_KEYS = (
@@ -291,7 +291,7 @@ def write_files(contents: dict[Path, str | None]) -> None:
 
 def build_report(
     registration: Registration | None, *, rc_file: Path, shell_file: Path
-) -> dict[str, Any]:
+) -> dict[str, object]:
     """登録から、標準出力に出す JSON を作る。"""
     env = {} if registration is None else registration["env"]
     accounts = [] if registration is None else registration["accounts"]
@@ -365,7 +365,7 @@ def _manual_lines(registration: Registration, command: str) -> dict[str, list[st
     return {"manual_lines": [MARK_BEGIN, *render_shell(registration).splitlines(), MARK_END]}
 
 
-def _print_json(value: dict[str, Any]) -> None:
+def _print_json(value: dict[str, object]) -> None:
     """JSON を標準出力に出す。"""
     print(json.dumps(value, ensure_ascii=False))
 

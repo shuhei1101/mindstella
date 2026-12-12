@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import jinja2
-import pytest
-import yaml
-
 import payload_helpers
+import pytest
 import read_point
 import resume
 import rules
+import yaml
 from fixture_types import MakeItem, MakeThread, MakeWorkspace, WriteThreads
 
 
@@ -23,9 +21,9 @@ def _write_last_seq(root: Path, last_seq: int) -> None:
     path.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
 
 
-def _status(**changes: Any) -> dict[str, Any]:
+def _status(**changes: object) -> dict[str, object]:
     """注入文を描く元の、件数 0 の再開の状況に引き渡したキーを重ねて返却する。"""
-    status: dict[str, Any] = {
+    status: dict[str, object] = {
         "trigger": "resume",
         "awaiting_threads": 0,
         "user_choices": 0,
@@ -46,7 +44,7 @@ def _status(**changes: Any) -> dict[str, Any]:
     return status
 
 
-def _notes(make_item: MakeItem, count: int) -> list[dict[str, Any]]:
+def _notes(make_item: MakeItem, count: int) -> list[dict[str, object]]:
     """N-1 から N-{count} までの、どれも時点 1 より後に追加したメモを返却する。"""
     return [make_item(f"N-{number}", seq=number + 1, added_seq=number + 1) for number in range(1, count + 1)]
 
