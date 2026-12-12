@@ -1,0 +1,60 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-813-1.yaml
+    impact: changed
+    detail: Markdown・HTML でない文書（プロンプトの YAML など）を、変換の結果を本文にした外部の資料として登録できるようにする
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-46.yaml
+    impact: run_only
+    detail: 変換で表示する外部の資料の本文を詳細パネルで参照する。シナリオの記述は変わらないが、外部の資料の本文の形式の取り方が変わる
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-40.yaml
+    impact: run_only
+    detail: 資料の一覧に、変換で表示する外部の資料もほかの外部の資料と同じく出る
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: run_only
+    detail: 変換で表示する外部の資料へのコメントを受けた AI が、どの文書へのコメントかを取得して修正する
+    depends_on:
+      - docs/scenario/SC-813-1.yaml
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: 『外部の資料を登録する』の `path` の説明から拡張子の制約を除き、Markdown・HTML でない文書は変換の結果を本文にすることと、本文を持たない文書のエラーの条件を記載する。記録の取得・スレッドの取得の外部の資料の値に本文の形式を加える
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: '`docs.yaml` の `external.path` の説明から拡張子の制約を除き、外部の資料の本文の取り方（`body` か変換の結果）を記載する'
+    status: todo
+  - page: docs/guide/コアコンセプト-ワークスペース.md
+    new: false
+    change: 『ほかのリポジトリの文書を外部の資料として登録する』に、Markdown・HTML でない文書は配信元の変換の結果を表示することを記載する
+    status: todo
+  - page: docs/guide/プレビューを見る.mark.md
+    new: false
+    change: 『外部の資料を読み込む』に、変換で表示する文書の本文の見え方を記載する
+    status: todo
+  - page: plugins/mindstella/agent-flows/record.yaml
+    new: false
+    change: 『ほかの配信元の文書を資料として登録・登録の解除をする』の `path` の説明から拡張子の制約を除く
+    status: todo
+  - page: plugins/mindstella/agent-flows/on-comment.yaml
+    new: false
+    change: 『外部の資料を直コミットで修正する』に、変換で表示する文書は YAML の項目を書き換えて修正する手順を記載する（要件の未確定の論点が案 A に決定したとき）
+    status: todo
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: エージェントフローの工程の変更（登録の `path`・変換で表示する文書の修正）に追随する
+    status: todo
+scope_out:
+  - item: 登録するときに変換のスクリプトを指定して、MindStella 側で YAML を Markdown にする
+    reason: Issue の決まったことで見送った案（project-index の変換と同じ処理を MindStella 側にも持つことになる）
+    plan: none
+  - item: ワークスペース自身の資料（`body` を持つ行）の本文に YAML の文書を持つ
+    reason: 要望はほかの配信元の文書を外部の資料として登録することで、ワークスペースの資料の本文の形式は含まない
+    plan: none
