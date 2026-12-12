@@ -32,12 +32,6 @@ classes:
         type: str
         description: 無かった値（配信元の ID・ブランチ・パス）
 constants:
-  - name: DEFAULT_PORT
-    title: project-index の既定のポート
-    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
-    usecase: 外部のアプリから起動する
-    summary: '`PROJECT_INDEX_PORT` が無いときのポート（API-531-1 の接続先）'
-    value: '8786'
   - name: REQUEST_TIMEOUT_SEC
     title: 1 回の呼び出しの上限
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py

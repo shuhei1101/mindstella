@@ -158,7 +158,7 @@ flows:
       ```
     expected:
       - ツールのエラーにならない
-      - '`removed` が N-2 の 1 件で、`kind` が `note`、`title` が `重複したメモ`'
+      - '`removed` が N-2 の 1 件で、`kind` が `notes`、`title` が `重複したメモ`'
       - '`added`・`changed`・`removed` のどれにも N-3 が無い'
       - 呼んだ後の `read_seq` が `last_seq` と同じ
     test: test_normal_when_item_removed
@@ -215,7 +215,7 @@ response:
     description: '`seq` が `read_seq` より大きく、`added` に入らない項目の ID。種類の順、同じ種類の中は項目の並びの順'
   - name: changed[].kind
     type: str
-    description: 種類（`decision` など）
+    description: 種類（`decisions` など）
   - name: changed[].title
     type: str
     description: 今のタイトル

@@ -48,7 +48,7 @@ describe("useScreenFilters", () => {
     // 実行
     const { result } = await renderPreviewHook("/?tab=decisions", () => useScreenFilters("decisions"));
     // 検証
-    expect(result.current.filters).toEqual({ status: ["要見直し", "未決定", "未整理", "保留"] });
+    expect(result.current.filters).toEqual({ status: ["要見直し", "未決定", "保留", "未整理"] });
   });
 
   // タグの組み合わせ方を URL と保存領域に書き込む（正常系）

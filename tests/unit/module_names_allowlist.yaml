@@ -557,12 +557,6 @@ mismatches:
     name: Changes
     kind: missing_in_doc
   - file: frontend/src/shared/core/records.ts
-    name: DECISION_STATUSES
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/records.ts
-    name: DOC_STATUSES
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/records.ts
     name: Derived
     kind: missing_in_doc
   - file: frontend/src/shared/core/records.ts
@@ -570,15 +564,6 @@ mismatches:
     kind: missing_in_doc
   - file: frontend/src/shared/core/records.ts
     name: Item
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/records.ts
-    name: KIND_KEYS
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/records.ts
-    name: KIND_LABEL
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/records.ts
-    name: Kind
     kind: missing_in_doc
   - file: frontend/src/shared/core/records.ts
     name: MindmapData
@@ -608,13 +593,7 @@ mismatches:
     name: Settings
     kind: missing_in_doc
   - file: frontend/src/shared/core/records.ts
-    name: TASK_STATUSES
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/records.ts
     name: Tag
-    kind: missing_in_doc
-  - file: frontend/src/shared/core/records.ts
-    name: kindOfId
     kind: missing_in_doc
   - file: frontend/src/shared/core/records.ts
     name: refsOf
@@ -999,9 +978,6 @@ mismatches:
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/kinds.py
     name: id_number
-    kind: missing_in_doc
-  - file: plugins/mindstella/skills/mindmap/scripts/launch.py
-    name: DEFAULT_PORT
     kind: missing_in_doc
   - file: plugins/mindstella/skills/mindmap/scripts/launch.py
     name: READY_TIMEOUT_SEC

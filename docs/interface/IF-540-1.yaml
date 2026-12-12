@@ -17,10 +17,10 @@ request:
     description: ワークスペースのフォルダのパス
     constraints: '`.mindstella/config.yaml` があるフォルダ'
   - name: kind
-    type: '"decision" | "task" | "research" | "doc" | "term" | "note" | "log"'
+    type: '"decisions" | "tasks" | "research" | "docs" | "terms" | "notes" | "logs"'
     required: true
     location: argument
-    description: 追加する項目の種類。ID の頭の文字が決まる（decision → D / task → T / research → R / doc → A / term → G / note → N / log → L）
+    description: 追加する項目の種類。ID の頭の文字が決まる（decisions → D / tasks → T / research → R / docs → A / terms → G / notes → N / logs → L）
   - name: count
     type: int
     required: false
@@ -75,7 +75,7 @@ flows:
         participant IF as next_id（MCP のツール）
         participant WS as ワークスペース
 
-        クライアント->>IF: next_id workspace kind decision
+        クライアント->>IF: next_id workspace kind decisions
         IF-->>WS: decisions.yaml と changes.yaml を読む
         IF->>IF: 最大 3 の次を予約する
         IF-->>クライアント: JSON（ids: [D-4]）
@@ -99,12 +99,12 @@ flows:
         participant C2 as クライアント（2 つ目）
         participant IF as next_id（MCP のツール）
 
-        C1->>IF: next_id kind decision
-        C2->>IF: next_id kind decision count 2
+        C1->>IF: next_id kind decisions
+        C2->>IF: next_id kind decisions count 2
         IF->>IF: ワークスペースの鍵を取り、予約を進める
         IF-->>C1: 1 つ目の ID
         IF-->>C2: 2 つ目・3 つ目の ID
-        C1->>IF: next_id kind decision
+        C1->>IF: next_id kind decisions
         IF-->>C1: D-5
       ```
     expected:
@@ -126,7 +126,7 @@ flows:
 
         クライアント->>IF: next_id kind thread
         IF-->>クライアント: ツールのエラー
-        クライアント->>IF: next_id kind decision
+        クライアント->>IF: next_id kind decisions
         IF-->>クライアント: JSON（ids: [D-2]）
       ```
     expected:
@@ -147,7 +147,7 @@ flows:
         participant IF as next_id（MCP のツール）
         participant WS as フォルダ
 
-        クライアント->>IF: next_id workspace kind decision
+        クライアント->>IF: next_id workspace kind decisions
         IF-->>WS: .mindstella/config.yaml が無い
         IF-->>クライアント: ツールのエラー
       ```

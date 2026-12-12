@@ -5,14 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal, cast
 
-from kinds import KINDS, Kind, id_number, kind_of_id
+from kinds import KINDS, Kind, id_number, kind_of_id, status_with, statuses_with
 from store import Workspace, find_item, is_dict, is_list, related_ids, unchecked_items
 from record_types import Item
 
 # 種類 → 参照先から参照元へ逆向きにたどる関連の種類
 IMPACT_KEYS: dict[Kind, tuple[str, ...]] = {
-    "decision": ("depends_on", "parent"),
-    "task": ("for", "depends_on"),
+    kind: tuple(spec.relations) for kind, spec in KINDS.items() if spec.relations
 }
 
 # ID → 項目の種類と中身
@@ -101,7 +100,7 @@ def is_settled(kind: Kind, item: Item | None) -> bool:
     """項目の状態がその種類の決着に該当するか。無い項目（None）は未完了として偽を返却する。"""
     if item is None:
         return False
-    return item.get("status") in KINDS[kind].settled_statuses
+    return item.get("status") in statuses_with(kind, "settled")
 
 
 def list_ready(workspace: Workspace) -> list[str]:
@@ -109,9 +108,9 @@ def list_ready(workspace: Workspace) -> list[str]:
     index = _index_items(workspace)
     ready = [
         item["id"]
-        for item in workspace.items["decision"]
+        for item in workspace.items["decisions"]
         # 未決定で、前提（depends_on）が全て決着しているもの（無い ID は未完了）
-        if item.get("status") == "未決定"
+        if item.get("status") == status_with("decisions", "undecided")
         and all(_is_id_settled(index, dep) for dep in related_ids(item, "depends_on"))
     ]
     return sorted(ready, key=id_number)

@@ -2312,6 +2312,24 @@ files:
   related:
   - to: MOD-682-1
     type: see_also
+- path: unit/scripts/test_rename_type_keys.py
+  name: タスク・資料の種類のキーを改名する手順の単体テスト
+  description: migrations/v0.14.0/scripts/rename_type_keys.py（タスク・資料の種類のキーを改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-853-3
+    type: see_also
+- path: unit/scripts/test_removed_kinds_to_plural.py
+  name: 削除した項目の種類を複数形にする手順の単体テスト
+  description: migrations/v0.14.0/scripts/removed_kinds_to_plural.py（削除した項目の種類を複数形にする変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-853-4
+    type: see_also
 - path: unit/scripts/test_rename_source_config.py
   name: 配信の設定を改名する手順の単体テスト
   description: migrations/v0.14.0/scripts/rename_source_config.py（配信の設定を改名する変換）の単体テスト。テストの期待値や準備を確認・修正するときに読む。

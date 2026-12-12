@@ -684,7 +684,7 @@ def test_normal_when_turn_point_recorded(
     """まだまとめていない変更を先にまとまりにしてから、送信を受け付けた時点の連番を turn_point.json に記録する（正常系）。"""
     # 準備（まとまり V-1 と、まだまとめていない D-1 の書き換えと、レビュー中のコメント C-1）
     root = make_workspace()
-    add_item(call_tool, root, "decision", DECISION_ITEM)
+    add_item(call_tool, root, "decisions", DECISION_ITEM)
     commit(call_tool, root, "1 回目")
     update_item(call_tool, root, "D-1", {"title": "書き換えた問い"})
     last_seq = int(read_changes(root)["last_seq"])

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { displayDefaults, focusAfterAddTarget, kindsText, overrideNames, resetPrefs } from "@/shared/core/display";
-import { KIND_KEYS } from "@/shared/core/records";
+import { KIND_KEYS } from "@/shared/core/kinds";
 
 describe("kindsText", () => {
   // 除外した種類（正常系）

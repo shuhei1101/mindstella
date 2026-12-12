@@ -4,14 +4,14 @@ constants:
   - name: INITIAL_CARD_SORT
     title: カード・ボードの既定の並び
     usecase: 共通
-    summary: 画面を開いた直後の並び
+    summary: 画面を開いた直後の並び。`satisfies Record<Kind, CardSortValue>` で全ての種類を持つ（一覧の画面は種類の名前で分けずに `INITIAL_CARD_SORT[kind]` を参照する）
     entries:
       - key: docs
         value: "{key: 'updated', dir: 'desc'}"
         description: 資料
-      - key: other
+      - key: decisions・tasks・research・terms・notes・logs
         value: "{key: 'default', dir: 'asc'}"
-        description: ほかの種類
+        description: ほかの種類（種類ごとに 1 行ずつ持つ）
     container: frontend/src/shared/components/card-sort.tsx
 functions:
   - name: nextCardSort

@@ -1,5 +1,6 @@
 // 保存待ちの編集を記録に適用した表示の値と、項目・キー・案の保存待ちのマーカーの種類
-import { KIND_KEYS, type Item, type Kind, type MindmapData, type Option } from "@/shared/core/records";
+import { KIND_KEYS, type Kind } from "@/shared/core/kinds";
+import { type Item, type MindmapData, type Option } from "@/shared/core/records";
 
 /** 『保存待ちの編集の読み取り』の `items[]` の 1 件 */
 export type PendingEdit = {

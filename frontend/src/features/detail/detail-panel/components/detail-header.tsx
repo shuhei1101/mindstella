@@ -16,7 +16,8 @@ import { cn } from "@/shared/lib/cn";
 import { useFavorites } from "@/shared/hooks/use-favorites";
 import { usePreviewSearch } from "@/shared/hooks/use-preview-search";
 import { useShortcut } from "@/shared/hooks/use-shortcut";
-import { bodyTextOf, docFormatOf, type Item, type Kind, type RecordIndex } from "@/shared/core/records";
+import { KIND_SPECS, type Kind } from "@/shared/core/kinds";
+import { bodyTextOf, docFormatOf, type Item, type RecordIndex } from "@/shared/core/records";
 
 /** 見出しに出すタブの切り替え（本文の中のタブがスクロールで見えなくなった間だけ引き渡す） */
 type HeaderTabSwitch = {
@@ -144,7 +145,7 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
   const siblingKeys = useSiblingKeys(sibling);
   const favorites = useFavorites();
   const format = docFormatOf(item);
-  const source = kind === "docs" && format === "md" && !editing ? bodyTextOf(index.data, item) : undefined;
+  const source = KIND_SPECS[kind].view.exportable && format === "md" && !editing ? bodyTextOf(index.data, item) : undefined;
   const fullLabel = full ? "元の大きさに戻す" : "全画面表示";
   return (
     <div className="@container border-b border-border-soft">

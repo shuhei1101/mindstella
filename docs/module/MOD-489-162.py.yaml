@@ -13,18 +13,18 @@ constants:
     title: 参照の正しい種類
     container: plugins/mindstella/skills/mindmap/scripts/checker.py
     usecase: ワークスペースの点検
-    summary: （参照する側の種類, `related` の種類かキー）→ 指してよい種類。表に無い組は持たない
+    summary: （参照する側の種類, `related` の種類かキー）→ 指してよい種類。表に無い組は持たない。`related` の組はモジュール構成『kinds.py』の `KINDS` の `relations` から作る
     entries:
-      - key: (decision, related.depends_on)
-        value: decision
-      - key: (decision, related.parent)
-        value: decision
-      - key: (decision, sources)
-        value: log
-      - key: (task, related.depends_on)
-        value: task
-      - key: (task, related.for)
-        value: decision
+      - key: (decisions, related.depends_on)
+        value: decisions
+      - key: (decisions, related.parent)
+        value: decisions
+      - key: (decisions, sources)
+        value: logs
+      - key: (tasks, related.depends_on)
+        value: tasks
+      - key: (tasks, related.for)
+        value: decisions
       - key: (全ての種類, related.see_also)
         value: 全ての種類
 functions:

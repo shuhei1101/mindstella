@@ -637,7 +637,7 @@ functions:
          - 本文が文字列でない場合、`ExternalDocWithoutBodyError` を送出する
       4. `lock()` の中で記録を読み込む（『読み込みと書き込みと検証』の `load_workspace`）
          - 同じ `ExternalRef` の行がある場合、書き込まずにその ID と `registered: false` を返却する
-         - 無い場合、次の資料の ID を予約し（『ID の採番』の `reserve_ids`）、`id`・`title`（文書の名前。空ならパスのファイル名）・`kind: 文書`・`status: 下書き`・`external` の行を末尾に追加して書き込む（『読み込みと書き込みと検証』の `save_change`。`history`・`changes` は渡さない）
+         - 無い場合、次の資料の ID を予約し（『ID の採番』の `reserve_ids`）、`id`・`title`（文書の名前。空ならパスのファイル名）・`doc_type: 文書`・`status`（`status_with("docs", "initial")`。下書き）・`external` の行を末尾に追加して書き込む（『読み込みと書き込みと検証』の `save_change`。`history`・`changes` は渡さない）
       5. `doc_id`・`committable`（`uncommittable` が `None`）・`uncommittable` を付けて返す
     exceptions:
       - name: WorkspaceNotFoundError
@@ -659,7 +659,7 @@ functions:
         summary: 行を追加して ID と可否を返却する
         condition: '資料 A-1 を持つワークスペース。`fetch` が名前「台本 1」・D1・`uncommittable: None` の `ok`'
         mock: '`fetch`'
-        expected: '`{id: A-2, registered: true, doc_id: D1, committable: true, uncommittable: null}`。A-2 が `title: 台本 1`・`kind: 文書`・`status: 下書き`・`external` を持ち `body` を持たない。`history.yaml`・`changes.yaml` が呼ぶ前と同じ'
+        expected: '`{id: A-2, registered: true, doc_id: D1, committable: true, uncommittable: null}`。A-2 が `title: 台本 1`・`doc_type: 文書`・`status: 下書き`・`external` を持ち `body` を持たない。`history.yaml`・`changes.yaml` が呼ぶ前と同じ'
       - name: test_register_external_doc_when_registered
         case: 正常
         summary: 登録済みなら書き込まない

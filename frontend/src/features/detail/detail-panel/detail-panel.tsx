@@ -25,7 +25,8 @@ import { HTML_BODY_ATTR } from "@/shared/core/body-render";
 import { buildVersions, type DiffPoint, type VersionPair } from "@/shared/core/diff";
 import { pendingMarkOf, type BlockedEdit, type PendingMarkKind } from "@/shared/core/edits";
 import type { BodyView as BodyDisplay } from "@/shared/core/markdown-decorate";
-import { bodyTextOf, kindOfId, tagNames, type Item, type Kind, type RecordIndex, refsOf, relatedItems, type Tag } from "@/shared/core/records";
+import { KIND_SPECS, kindOfId, statusesWith, type Kind } from "@/shared/core/kinds";
+import { bodyTextOf, tagNames, type Item, type RecordIndex, refsOf, relatedItems, type Tag } from "@/shared/core/records";
 import { applyHighlight } from "@/shared/core/term-tips";
 import { AppError } from "@/shared/core/app-error";
 import { choiceOf, pendingCommentCounts, type ReviewItem, type Thread } from "@/shared/core/comments";
@@ -100,7 +101,8 @@ const Labelled = ({ label, name, value, keys }: { label: string; name: string; v
 
 const Meta = ({ item, keys, onSelectTag }: { item: Item; keys: KeyDiffs | null; onSelectTag?: ((name: string) => void) | undefined }) => {
   const rows: [string, string, string | undefined][] = [
-    ["種類", "kind", item.kind],
+    ["種類", "task_type", item.task_type],
+    ["種類", "doc_type", item.doc_type],
     ["日付", "date", item.date],
     ["更新日", "updated", item.updated],
   ];
@@ -146,7 +148,7 @@ export type DetailContentProps = {
 };
 
 /** 案を選べる検討事項の状態 */
-const CHOOSABLE_STATUSES = new Set(["未決定", "要見直し"]);
+const CHOOSABLE_STATUSES = new Set(statusesWith({ kind: "decisions", role: "choosable" }));
 
 /** 送信が届かないときの理由（コメントの入力の送信の失敗と同じ出し方） */
 const CHOICE_UNREACHABLE = "サーバーが止まっています。再起動してから選んでください。";
@@ -442,7 +444,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
             </h2>
             <Meta item={item} keys={keys} onSelectTag={point === null && !full ? selectTag : undefined} />
             {entry.item.external === undefined ? null : <ExternalDocInfo external={entry.item.external} state={index.data.external_docs?.[id]} onRetry={retryExternal} />}
-            {kind === "decisions" || kind === "tasks" ? null : <Labelled label="取り下げた理由" name="reason" value={item.reason} keys={keys} />}
+            {KIND_SPECS[kind].withdrawable ? <Labelled label="取り下げた理由" name="reason" value={item.reason} keys={keys} /> : null}
             {byKind[kind]}
                 </>
               }
@@ -463,7 +465,7 @@ export const DetailContent = ({ id, index, full, sibling: siblingProp, selection
                 </ul>
               </Section>
             ) : null}
-            {relation(kind === "logs" ? "更新した項目" : "関連する項目", related.related)}
+            {relation(KIND_SPECS[kind].view.provenance ? "更新した項目" : "関連する項目", related.related)}
             {relation("参照元", related.referencedBy)}
                 </>
               }

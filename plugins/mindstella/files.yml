@@ -1139,6 +1139,44 @@ files:
   related:
   - to: MOD-221-1
     type: implements
+- path: skills/mindmap/kinds.json
+  name: 記録の種類と状態の定義
+  description: 記録の種類ごとのファイル・ID の頭の文字・名前・関連・状態と役割・画面の性質を持ち、サーバーと画面が読む。記録の種類や状態を追加・変更するときに読む。
+  tags:
+  - topic:状態
+  - topic:種別
+  related:
+  - to: MOD-489-188
+    type: implements
+  - to: MOD-853-2
+    type: implements
+- path: skills/mindmap/scripts/ports.py
+  name: 既定の待ち受けのポート
+  description: 常駐サーバーと project-index の既定の待ち受けのポートを持ち、サーバー・起動・フックが読む。既定のポートを変えるときに読む。
+  tags:
+  - topic:サーバー
+  - topic:起動
+  related:
+  - to: MOD-853-1
+    type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/rename_type_keys.py
+  name: タスク・資料の種類のキーを改名する手順
+  description: v0.14.0 の移し替えで、タスク・資料の種類のキー `kind` を `task_type`・`doc_type` に改名する。v0.14.0 の移し替えの手順を変更するときに読む。
+  tags:
+  - topic:移行
+  - topic:種別
+  related:
+  - to: MOD-853-3
+    type: implements
+- path: skills/mindmap/migrations/v0.14.0/scripts/removed_kinds_to_plural.py
+  name: 削除した項目の種類を複数形にする手順
+  description: v0.14.0 の移し替えで、変更の記録の削除した項目の種類を単数形から複数形に書き換える。v0.14.0 の移し替えの手順を変更するときに読む。
+  tags:
+  - topic:移行
+  - topic:種別
+  related:
+  - to: MOD-853-4
+    type: implements
 checkpoint:
   commit: 100783570e42f0e29ec8d51c50876b98f8e3869b
   reviewed: []

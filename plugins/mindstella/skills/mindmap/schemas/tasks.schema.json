@@ -22,7 +22,7 @@
       "required": [
         "id",
         "title",
-        "kind",
+        "task_type",
         "status"
       ],
       "additionalProperties": false,
@@ -43,7 +43,7 @@
         "links": {
           "$ref": "common.schema.json#/$defs/item/properties/links"
         },
-        "kind": {
+        "task_type": {
           "type": "string",
           "enum": [
             "作業",

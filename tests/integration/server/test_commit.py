@@ -51,10 +51,10 @@ def test_normal(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
     """まだまとめていない書き換えを、説明つきのまとまりにする（正常系）。"""
     # 準備
     root = make_workspace()
-    decision_id = add_item(call_tool, root, "decision", DECISION_ITEM)
+    decision_id = add_item(call_tool, root, "decisions", DECISION_ITEM)
     commit(call_tool, root, "足す")
     update_item(call_tool, root, decision_id, {"answer": "種類ごとに分ける"})
-    task_id = add_item(call_tool, root, "task", {"title": "決める", "kind": "作業", "status": "未着手"})
+    task_id = add_item(call_tool, root, "tasks", {"title": "決める", "task_type": "作業", "status": "未着手"})
     first = read_changes(root)
     before = {
         "decisions": (root / RECORD_DIR / "decisions.yaml").read_bytes(),
@@ -85,7 +85,7 @@ def test_normal_when_nothing_pending(
     """まとめる書き換えが無いときは、まとまりを追加しない（正常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "decision", DECISION_ITEM)
+    add_item(call_tool, root, "decisions", DECISION_ITEM)
     commit(call_tool, root, "足す")
     before = snapshot_tree(root)
     # 実行
@@ -107,7 +107,7 @@ def test_error_when_summary_empty(
     """空白だけの説明は引数の誤りにして、何も書き込まない（異常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "decision", DECISION_ITEM)
+    add_item(call_tool, root, "decisions", DECISION_ITEM)
     before = snapshot_tree(root)
     # 実行
     result = call_tool("commit", workspace=str(root), summary="   ")
@@ -153,7 +153,7 @@ def test_error_when_write_fails(
     """書き込めないワークスペースでは、まとめずにエラーの行を返却する（異常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "decision", DECISION_ITEM)
+    add_item(call_tool, root, "decisions", DECISION_ITEM)
     before = snapshot_tree(root)
     lock_dirs(root / RECORD_DIR)
     # 実行
@@ -169,8 +169,8 @@ def test_normal_when_item_removed(make_workspace: MakeWorkspace, call_tool: Call
     """削除した項目だけがあるときも、まとまりを 1 つ追加する（正常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "note", {"title": "メモ", "content": "中身"})
-    add_item(call_tool, root, "note", {"title": "重複したメモ", "content": "中身"})
+    add_item(call_tool, root, "notes", {"title": "メモ", "content": "中身"})
+    add_item(call_tool, root, "notes", {"title": "重複したメモ", "content": "中身"})
     commit(call_tool, root, "足す")
     remove_item(call_tool, root, "N-2")
     # 実行
@@ -179,7 +179,7 @@ def test_normal_when_item_removed(make_workspace: MakeWorkspace, call_tool: Call
     assert result.is_error is False
     assert result.data is not None
     assert result.data["id"] == "V-2"
-    assert result.data["removed"] == [{"id": "N-2", "kind": "note", "title": "重複したメモ"}]
+    assert result.data["removed"] == [{"id": "N-2", "kind": "notes", "title": "重複したメモ"}]
     changes = read_changes(root)
     assert [entry["id"] for entry in changes["sets"][0]["removed"]] == ["N-2"]
     pending = changes["pending"]
@@ -217,7 +217,7 @@ def test_error_when_not_mindstella_session(
     """MindStella のセッションでない呼び出しではまとめない（異常系）。"""
     # 準備
     root = make_workspace()
-    add_item(mcp_server.call, root, "decision", DECISION_ITEM)
+    add_item(mcp_server.call, root, "decisions", DECISION_ITEM)
     mindstella_session(mcp_server.state_home, root)
     before = (root / RECORD_DIR / "changes.yaml").read_bytes()
     other = {"cwd": str(root), "claude_session_id": "c-other"}
@@ -253,7 +253,7 @@ def test_normal_when_hand_back(session_world: SessionWorld, webhook: FakeWebhook
     """hand_back が真では、まとめる書き換えが無くても、結果を返却した後に作業の完了の通知を呼ぶ（正常系）。"""
     # 準備
     server, root = _start_with_webhook(session_world, webhook)
-    add_item(server.call, root, "decision", DECISION_ITEM)
+    add_item(server.call, root, "decisions", DECISION_ITEM)
     assert server.call("commit", workspace=str(root), summary="足す").is_error is False
     before = (root / RECORD_DIR / "changes.yaml").read_bytes()
     # 実行
@@ -271,7 +271,7 @@ def test_normal_when_not_hand_back(session_world: SessionWorld, webhook: FakeWeb
     """hand_back を引き渡さない commit では、まとまりを追加しても通知を呼ばない（正常系）。"""
     # 準備
     server, root = _start_with_webhook(session_world, webhook)
-    add_item(server.call, root, "decision", DECISION_ITEM)
+    add_item(server.call, root, "decisions", DECISION_ITEM)
     # 実行
     result = server.call("commit", workspace=str(root), summary="D-1 を足す")
     time.sleep(NO_SEND_WAIT_SEC)
@@ -284,7 +284,7 @@ def test_normal_when_not_hand_back(session_world: SessionWorld, webhook: FakeWeb
 
 def _add_task(server: McpServer, root: Path, title: str, status: str) -> str:
     """状態を指定してタスクを追加し、ID を返却する。"""
-    return add_item(server.call, root, "task", {"title": title, "kind": "作業", "status": status})
+    return add_item(server.call, root, "tasks", {"title": title, "task_type": "作業", "status": status})
 
 
 def test_error_when_open_tasks_remain(session_world: SessionWorld, webhook: FakeWebhook) -> None:
@@ -317,7 +317,7 @@ def test_normal_when_open_tasks_during_work(make_workspace: MakeWorkspace, call_
     """hand_back を引き渡さない commit は、未着手・進行中のタスクが残っていてもまとめる（正常系）。"""
     # 準備
     root = make_workspace()
-    task_id = add_item(call_tool, root, "task", {"title": "画面を作る", "kind": "作業", "status": "未着手"})
+    task_id = add_item(call_tool, root, "tasks", {"title": "画面を作る", "task_type": "作業", "status": "未着手"})
     # 実行
     result = call_tool("commit", workspace=str(root), summary="T-1 を積む")
     # 検証
@@ -354,7 +354,7 @@ def test_normal_when_no_tasks_file_on_hand_back(session_world: SessionWorld, web
     """tasks.yaml が無いワークスペースでは、タスクが 0 件として手番を返却する commit を通す（正常系）。"""
     # 準備
     server, root = _start_with_webhook(session_world, webhook)
-    decision_id = add_item(server.call, root, "decision", DECISION_ITEM)
+    decision_id = add_item(server.call, root, "decisions", DECISION_ITEM)
     tasks = root / RECORD_DIR / "tasks.yaml"
     tasks.unlink(missing_ok=True)
     # 実行
@@ -390,7 +390,7 @@ def test_normal_when_publishing_threads(
     """まだまとめていない書き換えをまとめ、公開していない AI の書き込みと状態の記録を同時に公開する（正常系）。"""
     # 準備
     root = make_workspace()
-    decision_id = add_item(call_tool, root, "decision", DECISION_ITEM)
+    decision_id = add_item(call_tool, root, "decisions", DECISION_ITEM)
     commit(call_tool, root, "足す")
     update_item(call_tool, root, decision_id, {"answer": "種類ごとに分ける"})
     write_threads(
@@ -434,7 +434,7 @@ def test_normal_when_only_publishing(
     """まだまとめていない書き換えが無くても、公開していない AI のスレッドと要約を公開する（正常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "decision", DECISION_ITEM)
+    add_item(call_tool, root, "decisions", DECISION_ITEM)
     commit(call_tool, root, "足す")
     write_threads(
         root,

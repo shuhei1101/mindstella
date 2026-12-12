@@ -45,7 +45,7 @@ from history import (
 )
 from ids import reserve_ids
 from local_rule import LOCAL_RULE_KEY, LOCAL_RULE_TARGET, read_local_rule
-from kinds import KINDS, SETTINGS_FILE, Kind, records_root
+from kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
 from settings_update import (
     EDITABLE_KEYS,
     REMOVABLE_KEYS,
@@ -137,11 +137,11 @@ _OPTIONS_KEY = "options"
 _TAGS_KEY = "tags"
 
 # 検討事項の種類
-_DECISION_KIND: Kind = "decision"
+_DECISION_KIND: Kind = "decisions"
 
 # 採用を除外したときに決定済みから戻す状態
-_UNDECIDED_STATUS = "未決定"
-_DECIDED_STATUS = "決定済み"
+_UNDECIDED_STATUS = status_with("decisions", "undecided")
+_DECIDED_STATUS = status_with("decisions", "adopted")
 
 # `item-add` の `key`（YAML のファイル名の頭）→ 種類
 _KIND_BY_STEM: dict[str, Kind] = {Path(spec.file).stem: kind for kind, spec in KINDS.items()}
@@ -832,7 +832,7 @@ def _apply_item_edits(
 def _adopt(item: dict[str, Any], key: str | None) -> dict[str, Any]:
     """採用する案を切り替える。`None` は採用を除外し、決定済みなら未決定に戻す。"""
     if key is not None:
-        switched, _ = switch_adopted(as_item(item, "decision"), key)
+        switched, _ = switch_adopted(as_item(item, "decisions"), key)
         return dict(switched)
     options = [
         {name: entry for name, entry in option.items() if name != "adopted"}

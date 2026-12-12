@@ -3,17 +3,32 @@ title: サーバー / 読み込みと書き込みと検証 / kinds.py
 test_files:
   - tests/unit/scripts/test_kinds.py
 data_models:
+  - name: StatusSpec
+    title: 状態の定義
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    role: DTO
+    summary: 種類が持つ状態 1 つの名前と役割
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。`KINDS_FILE` の `kinds[].statuses[]` の 1 要素から作る'
+    properties:
+      - name: name
+        type: str
+        description: 状態の名前（ワークスペースの YAML の `status` の値）
+        example: 決定済み
+      - name: roles
+        type: frozenset[StatusRole]
+        description: その状態が受け持つ役割。役割を持たない状態は空
   - name: KindSpec
     title: 種類の定義
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
     usecase: 共通
     role: DTO
-    summary: 1 種類のファイル・ID の頭の文字・スキーマ・状態の有無（本文はどの種類も持てる）
-    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。'
+    summary: 1 種類のファイル・ID の頭の文字・スキーマ・名前・状態の一覧などの性質（本文はどの種類も持てる）
+    description: '`@dataclass(frozen=True, slots=True, kw_only=True)`。`KINDS_FILE` の `kinds[]` の 1 要素から作る。画面だけが使用する `view` は持たない'
     properties:
       - name: kind
         type: Kind
-        description: 種類（`decision` など）
+        description: 種類（`decisions` など。配信の設定の `id`・画面のタブのキー・API の値と同じ）
       - name: file
         type: str
         description: ワークスペースの中の YAML のファイル名
@@ -26,65 +41,125 @@ data_models:
         type: str
         description: '`schemas/` のスキーマのファイル名'
         example: decisions.schema.json
-      - name: settled_statuses
-        type: frozenset[str]
-        description: 決着とみなす状態。状態を持たない種類は空
+      - name: label
+        type: str
+        description: 画面と配信の設定の `documents[].title` に出す種類の名前
+        example: 検討事項
+      - name: has_lead
+        type: bool
+        description: 配信の設定の `documents[]` の行が `lead` を持つか
+      - name: withdrawable
+        type: bool
+        description: 項目が `withdrawn`（取り下げ）と取り下げた理由の `reason` を持つか
+      - name: relations
+        type: Mapping[str, tuple[Kind, ...]]
+        description: '`related` の種類（`see_also` を除く）→ 指してよい種類。並びは画面の関係の入力に並べる順'
+        example: '`{"for": ("decisions",), "depends_on": ("tasks",)}`（タスク）'
+      - name: statuses
+        type: tuple[StatusSpec, ...]
+        description: 状態の並び（画面で状態を並べる順）。状態を持たない種類は空
 enums:
   - name: Kind
     title: 種類
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
     usecase: 共通
-    summary: ワークスペースの項目の種類（`Literal` の型エイリアス）
+    summary: ワークスペースの項目の種類（`Literal` の型エイリアス）。値と並びは `KINDS_FILE` の `kinds[].kind` と同じで、`load_kinds` が一致を確認する
     values:
-      - value: decision
+      - value: decisions
         title: 検討事項
         description: decisions.yaml・D
-      - value: task
+      - value: tasks
         title: タスク
         description: tasks.yaml・T
       - value: research
         title: 調査
         description: research.yaml・R
-      - value: doc
+      - value: docs
         title: 資料
         description: docs.yaml・A
-      - value: term
+      - value: terms
         title: 用語集
         description: terms.yaml・G
-      - value: note
+      - value: notes
         title: メモ
         description: notes.yaml・N
-      - value: log
+      - value: logs
         title: 会話ログ
         description: logs.yaml・L
+  - name: StatusRole
+    title: 状態の役割
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    summary: 状態を比べる箇所が状態の名前の代わりに指定する役割（`Literal` の型エイリアス）
+    values:
+      - value: initial
+        title: 追加した直後
+        description: 画面で追加した項目・外部の資料の登録の状態（未整理・未着手・下書き）
+      - value: settled
+        title: 決着
+        description: 前提の決着・影響のたどりで決着とみなす状態（決定済み・対象外・取り下げ・完了・中止）
+      - value: adopted
+        title: 採用済み
+        description: 案を採用したときの状態（決定済み）
+      - value: undecided
+        title: 未決定
+        description: 採用を解除したときに戻す状態と、概要の未決定の一覧（未決定）
+      - value: needs_review
+        title: 要見直し
+        description: 再開の案内・概要の要見直しの一覧（要見直し）
+      - value: choosable
+        title: 案を選べる
+        description: 利用者が案を選べる状態（要見直し・未決定）
+      - value: options_optional
+        title: 案が無くてよい
+        description: 案（`options`）を持たなくてよい状態（未整理・対象外・取り下げ）
+      - value: default_filter
+        title: 既定の絞り込み
+        description: 一覧の画面の既定の絞り込みに入れる状態（要見直し・未決定・保留・未整理）
+      - value: open
+        title: 残っている
+        description: 手番を返却する `commit` を拒む状態（未着手・進行中）
+      - value: in_progress
+        title: 進行中
+        description: 再開の案内の進行中の一覧（進行中）
+      - value: in_review
+        title: 確認中
+        description: 概要の確認中の一覧（確認中）
 constants:
+  - name: KINDS_FILE
+    title: 種類の定義のファイル
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    summary: 種類の性質の原本の JSON（プラグインの `skills/mindmap/kinds.json`）。Python はこのファイルを参照し、画面は `frontend/src/shared/core/kinds.ts` が import する
+    value: Path(__file__).resolve().parent.parent / "kinds.json"
+    description: '構造は `{"kinds": [{kind, file, prefix, schema, label, has_lead, withdrawable, relations, statuses: [{name, roles}], view}]}`。`kinds[]` の並びが一覧を出す並び（D・T・R・A・G・N・L）。`view` は画面だけが使用する性質（モジュール構成『kinds』の `KindView`）で、Python は参照しない。画面がプラグインから import できる JSON にする（`preview/libraries.json` と同じ）'
   - name: KINDS
     title: 種類の一覧
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
     usecase: 共通
-    summary: 種類 → 種類の定義。並びは D・T・R・A・G・N・L の順で、一覧を出す並びにも使う
+    summary: 種類 → 種類の定義。import のときに `load_kinds(KINDS_FILE)` で 1 回作る。並びは `KINDS_FILE` の並び
     entries:
-      - key: decision
-        value: decisions.yaml / D / decisions.schema.json
-        description: '決着: 決定済み・対象外・取り下げ'
-      - key: task
-        value: tasks.yaml / T / tasks.schema.json
-        description: '決着: 完了・中止'
+      - key: decisions
+        value: decisions.yaml / D / decisions.schema.json / 検討事項
+        description: '状態: 要見直し・未決定・保留・未整理・決定済み・対象外・取り下げ。`lead` を持つ。関連: depends_on・parent → decisions'
+      - key: tasks
+        value: tasks.yaml / T / tasks.schema.json / タスク
+        description: '状態: 未着手・進行中・保留・完了・中止。関連: for → decisions、depends_on → tasks'
       - key: research
-        value: research.yaml / R / research.schema.json
-        description: 状態なし
-      - key: doc
-        value: docs.yaml / A / docs.schema.json
-        description: 状態なし
-      - key: term
-        value: terms.yaml / G / terms.schema.json
-        description: 状態なし
-      - key: note
-        value: notes.yaml / N / notes.schema.json
-        description: 状態なし
-      - key: log
-        value: logs.yaml / L / logs.schema.json
-        description: 状態なし
+        value: research.yaml / R / research.schema.json / 調査
+        description: 状態なし。取り下げを持つ
+      - key: docs
+        value: docs.yaml / A / docs.schema.json / 資料
+        description: '状態: 下書き・確認中・完成。取り下げを持つ'
+      - key: terms
+        value: terms.yaml / G / terms.schema.json / 用語集
+        description: 状態なし。取り下げを持つ
+      - key: notes
+        value: notes.yaml / N / notes.schema.json / メモ
+        description: 状態なし。取り下げを持つ
+      - key: logs
+        value: logs.yaml / L / logs.schema.json / 会話ログ
+        description: 状態なし。取り下げを持つ
   - name: SETTINGS_FILE
     title: 設定のファイル名
     container: plugins/mindstella/skills/mindmap/scripts/kinds.py
@@ -154,7 +229,7 @@ functions:
         summary: 頭の文字から種類を引く
         condition: '`D-12`・`L-1`'
         mock: なし
-        expected: '`decision`・`log`'
+        expected: '`decisions`・`logs`'
       - name: test_kind_of_id_when_unknown
         case: 正常
         summary: 構造が合わない・頭の文字が無い ID は None
@@ -235,5 +310,155 @@ functions:
         condition: '`decisions.yaml`・`../docs/D-1.mark.md`'
         mock: なし
         expected: '`.mindstella/decisions.yaml`・`docs/D-1.mark.md`'
+  - name: load_kinds
+    title: 種類の定義の読み込み
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    scope: public
+    summary: 種類の定義の JSON から `KINDS` を作る
+    args:
+      - name: path
+        type: Path
+        required: true
+        passing: positional
+        description: 種類の定義の JSON（`KINDS_FILE`）
+    returns:
+      type: dict[Kind, KindSpec]
+      description: 種類 → 種類の定義。並びは JSON の `kinds[]` の並び
+    exceptions:
+      - name: ValueError
+        condition: '`kinds[].kind` の並びが `Kind` の値の並びと違う・`roles` に `StatusRole` に無い値がある・`relations` の指す種類が `Kind` に無い'
+        message: '種類の定義が型と一致しません: {path}: {一致しない値}'
+    process: |-
+      1. `path` を JSON として参照する
+      2. `kinds[].kind` の並びが `get_args(Kind.__value__)` と同じかを確認する
+         - 違う場合、`ValueError` を送出する
+      3. 各要素の `statuses[].roles`・`relations` の値が、それぞれ `StatusRole`・`Kind` の値かを確認する
+         - 無い値がある場合、`ValueError` を送出する
+      4. 各要素を `KindSpec`（`statuses` は `StatusSpec` のタプル、`roles` は frozenset）にして、`kind` をキーに返却する
+    unit_tests:
+      - name: test_load_kinds_when_kinds_file
+        case: 正常
+        summary: 同梱の JSON を種類の並びどおりに読み込む
+        condition: '`KINDS_FILE`'
+        mock: なし
+        expected: 'キーの並びが `get_args(Kind.__value__)` と同じ。`decisions` の `prefix` が `D`、`relations` が `{"depends_on": ("decisions",), "parent": ("decisions",)}`'
+      - name: test_load_kinds_when_unknown_kind
+        case: 異常
+        summary: Kind に無い種類があれば ValueError
+        condition: '`KINDS_FILE` の 1 つ目の `kind` を `decision` にした一時ファイル'
+        mock: なし
+        expected: '`ValueError`'
+      - name: test_load_kinds_when_unknown_role
+        case: 異常
+        summary: StatusRole に無い役割があれば ValueError
+        condition: '`KINDS_FILE` の 1 つ目の状態の `roles` に `closed` を加えた一時ファイル'
+        mock: なし
+        expected: '`ValueError`'
+      - name: test_kinds_file_matches_schemas
+        case: 正常
+        summary: 状態の並びがスキーマの enum と同じ
+        condition: '`KINDS` の各種類と、`schemas/` の `KindSpec.schema` の `$defs.item.properties`（`status.enum`・`withdrawn`）。スキーマの `status.enum` は `kinds.json` の状態の並びに並べ替えておく'
+        mock: なし
+        expected: 状態を持つ種類は状態の名前の並びが enum と同じ。状態を持たない種類のスキーマは `status` を持たない。`withdrawable` が真の種類のスキーマだけが `withdrawn` を持つ
+      - name: test_kinds_file_matches_kind_enums
+        case: 正常
+        summary: 種類を列挙するスキーマと API の定義が種類の一覧と同じ
+        condition: '`schemas/settings.schema.json` と `schemas/changes.schema.json` の種類の enum と、`frontend/openapi.yaml` の `components.schemas.Kind.enum`・`components.schemas.Records.required` のうち種類の名前'
+        mock: なし
+        expected: どれも `list(KINDS)` と同じ並び
+      - name: test_kinds_file_matches_record_types
+        case: 正常
+        summary: 項目の型の状態の並びが種類の定義と同じ
+        condition: '`parametrize`: `decisions` と `DecisionItem` / `tasks` と `TaskItem` / `docs` と `DocItem`（『record_types.py』）'
+        mock: なし
+        expected: '`get_type_hints` で取った `status` の `Literal` の値（型エイリアスはその値）の並びが、`KINDS[kind].statuses` の名前の並びと同じ'
+  - name: statuses_with
+    title: 役割を持つ状態
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    scope: public
+    summary: 種類の状態のうち、役割を持つ状態の名前を返却する
+    args:
+      - name: kind
+        type: Kind
+        required: true
+        passing: positional
+        description: 種類
+      - name: role
+        type: StatusRole
+        required: true
+        passing: positional
+        description: 役割
+    returns:
+      type: frozenset[str]
+      description: 役割を持つ状態の名前。無ければ空
+    process: 1. `KINDS[kind].statuses` のうち `role` を `roles` に持つ状態の `name` を返却する
+    unit_tests:
+      - name: test_statuses_with
+        case: 正常
+        summary: 役割を持つ状態の名前を返却する
+        condition: '`("decisions", "settled")`・`("tasks", "open")`・`("research", "settled")`'
+        mock: なし
+        expected: '`{"決定済み", "対象外", "取り下げ"}`・`{"未着手", "進行中"}`・空'
+  - name: status_with
+    title: 役割を持つ 1 つの状態
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/kinds.py
+    usecase: 共通
+    scope: public
+    summary: 種類の状態のうち、役割を持つただ 1 つの状態の名前を返却する
+    args:
+      - name: kind
+        type: Kind
+        required: true
+        passing: positional
+        description: 種類
+      - name: role
+        type: StatusRole
+        required: true
+        passing: positional
+        description: 役割（`initial`・`adopted`・`undecided` など、1 つの状態だけが持つ役割）
+    returns:
+      type: str
+      description: 状態の名前
+    exceptions:
+      - name: ValueError
+        condition: 役割を持つ状態が 1 つでない
+        message: '{kind} で {role} を持つ状態が 1 つではありません'
+    process: |-
+      1. `statuses_with(kind, role)` を求める
+         - 1 つでない場合、`ValueError` を送出する
+      2. その 1 つを返却する
+    unit_tests:
+      - name: test_status_with
+        case: 正常
+        summary: 役割を持つ 1 つの状態を返却する
+        condition: '`("decisions", "adopted")`・`("decisions", "undecided")`・`("tasks", "initial")`・`("docs", "initial")`'
+        mock: なし
+        expected: '`決定済み`・`未決定`・`未着手`・`下書き`'
+      - name: test_status_with_when_not_unique
+        case: 異常
+        summary: 役割を持つ状態が 1 つでなければ ValueError
+        condition: '`("decisions", "settled")`・`("research", "initial")`'
+        mock: なし
+        expected: どちらも `ValueError`
 visibility: internal
 lead: 記録の ID の種類・記録と本文のフォルダ・設定のファイル名など、記録の置き場所の定数と変換。
+notes:
+  再利用と新規作成の判定: |-
+    | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
+    | --- | --- | --- | --- |
+    | `KINDS_FILE`（種類の性質の原本の JSON） | kinds・KIND・種類・label・status・状態 | `KINDS`・画面の `records.ts` の `KIND_LABEL`・`KIND_OF_PREFIX`・`DECISION_STATUSES` など・各スキーマの `status` の enum | 既存を広げる。`KINDS` と画面の表は同じ知識のため、画面からも import できる JSON に移して両方が参照する。スキーマ・`frontend/openapi.yaml` は外部のツールが参照する静的なファイルのため enum を残し、`test_kinds_file_matches_schemas`・`test_kinds_file_matches_kind_enums` で一致を確認する |
+    | `StatusRole`・`statuses_with`・`status_with`（状態の役割） | status・STATUS・settled・決定済み・未決定 | `KindSpec.settled_statuses`・『store.py』の `OPTIONS_OPTIONAL_STATUSES`・『comments.py』の `CHOOSABLE_STATUSES`・『commands.py』の `DECIDED_STATUS` など | 既存を広げる。各モジュールが状態の名前を持つ定数は、`KINDS_FILE` の役割から求める。`settled_statuses` は `statuses_with(kind, "settled")` に置き換える |
+  状態と種類の名前を持つ箇所の置き換え: |-
+    設計書に処理を記載していない箇所も、次のとおり種類の定義から求める。
+
+    | 箇所 | 今の値 | 置き換え |
+    | --- | --- | --- |
+    | `commands.py` の `DECIDED_STATUS` | `決定済み` | `status_with("decisions", "adopted")` |
+    | `edits.py` の `_UNDECIDED_STATUS`・`_DECIDED_STATUS` | `未決定`・`決定済み` | `status_with("decisions", "undecided")`・`status_with("decisions", "adopted")` |
+    | `store.py` の検討事項の案と状態の決まり（`決定済み`・`未決定` の比較） | 状態の名前 | `status_with("decisions", "adopted")`・`status_with("decisions", "undecided")` |
+    | `server.py` の `next_id` の引数 `kind` の説明 | 単数形の種類の列挙 | `KINDS` のキーを `・` でつないだ列挙 |

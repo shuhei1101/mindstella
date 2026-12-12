@@ -81,9 +81,9 @@ flows:
         participant C2 as クライアント（B）
         participant IF as 常駐サーバー（mindstella）
 
-        C1->>IF: next_id（workspace は talk、kind は decision、session.cwd は A）
+        C1->>IF: next_id（workspace は talk、kind は decisions、session.cwd は A）
         IF-->>C1: A/talk の次の ID
-        C2->>IF: next_id（workspace は talk、kind は decision、session.cwd は B）
+        C2->>IF: next_id（workspace は talk、kind は decisions、session.cwd は B）
         IF-->>C2: B/talk の次の ID
       ```
     expected:

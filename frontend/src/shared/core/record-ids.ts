@@ -1,5 +1,6 @@
 // 記録の文字の中の項目の ID・スレッドの ID を見つけ、記録の項目・スレッドに結ぶ
-import { KIND_LABEL, type RecordIndex } from "@/shared/core/records";
+import { KIND_SPECS } from "@/shared/core/kinds";
+import { type RecordIndex } from "@/shared/core/records";
 import { type LookupThread, resolveThreadId } from "@/shared/core/thread-ids";
 
 /** スレッドの ID・書き込みの ID・項目の ID（前が英数字・`-` のときと、後ろが数字のときはヒットさせない） */
@@ -45,6 +46,6 @@ export const recordLookupOf = ({ index, threads }: { index: RecordIndex; threads
     }
     const found = index.byId.get(id);
     if (found === undefined) return null;
-    return { id, kind: "item", title: found.item.title, kindLabel: KIND_LABEL[found.kind], ...(found.item.status === undefined ? {} : { status: found.item.status }) };
+    return { id, kind: "item", title: found.item.title, kindLabel: KIND_SPECS[found.kind].label, ...(found.item.status === undefined ? {} : { status: found.item.status }) };
   };
 };

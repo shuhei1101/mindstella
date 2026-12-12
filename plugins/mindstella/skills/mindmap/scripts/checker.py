@@ -58,12 +58,13 @@ _SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 
 # （参照する側の種類, `related` の種類かキー）→ 指してよい種類。表に無い組は持たない
 REF_RULES: dict[tuple[str, str], frozenset[str]] = {
-    ("decision", "related.depends_on"): frozenset({"decision"}),
-    ("decision", "related.parent"): frozenset({"decision"}),
-    ("decision", "sources"): frozenset({"log"}),
-    ("task", "related.depends_on"): frozenset({"task"}),
-    ("task", "related.for"): frozenset({"decision"}),
-    **{(kind, "related.see_also"): frozenset(KINDS) for kind in KINDS},
+    **{
+        (kind, f"{_RELATED_PREFIX}{relation}"): frozenset(targets)
+        for kind, spec in KINDS.items()
+        for relation, targets in spec.relations.items()
+    },
+    ("decisions", "sources"): frozenset({"logs"}),
+    **{(kind, f"{_RELATED_PREFIX}see_also"): frozenset(KINDS) for kind in KINDS},
 }
 
 
@@ -244,7 +245,7 @@ def _check_bodies(workspace: Workspace) -> list[Problem]:
 
 def _check_glossary_tables(workspace: Workspace) -> list[Problem]:
     """資料の用語集の表のうち、変更の検知が用語を登録しない表・行を取得する。"""
-    docs = [as_item(item, "doc") for item in workspace.items["doc"]]
+    docs = [as_item(item, "docs") for item in workspace.items["docs"]]
     bodies: dict[str, str] = {}
     for item in docs:
         body = item.get("body")

@@ -118,7 +118,7 @@ def test_normal_when_add_remove_settings(
             target="new-1",
             op="item-add",
             key="tasks",
-            value={"title": "画面を作る", "kind": "作業", "status": "未着手", "related": [{"to": "T-1", "type": "depends_on"}]},
+            value={"title": "画面を作る", "task_type": "作業", "status": "未着手", "related": [{"to": "T-1", "type": "depends_on"}]},
             before=None,
             base=None,
         ),

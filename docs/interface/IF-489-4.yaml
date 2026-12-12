@@ -116,7 +116,7 @@ flows:
       ```
     expected:
       - ツールのエラーにならない
-      - '`removed` が N-2 の 1 件で、`kind` が `note`、`title` が `重複したメモ`'
+      - '`removed` が N-2 の 1 件で、`kind` が `notes`、`title` が `重複したメモ`'
       - '`added`・`changed` が空'
     test: test_normal_when_item_removed
 lead: 最後のまとまりより後に追加した項目と、変えた項目・変えたキーと、削除した項目を返す。読むだけで、まとめない。

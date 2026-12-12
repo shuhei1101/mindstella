@@ -44,10 +44,11 @@ from kinds import (
     SETTINGS_FILE,
     id_number,
     records_root,
+    statuses_with,
 )
 from migrator import count_steps
 from presets import PRESETS_KEY, preset_counts
-from project_index import DEFAULT_PORT
+from ports import PROJECT_INDEX_DEFAULT_PORT
 from read_point import save_read_seq
 from readme import README_FILE, write_readme
 from settings_update import update_settings
@@ -125,7 +126,7 @@ class PreviewUrlSource(Protocol):
 _MIGRATE_HINT = "（起動スクリプトでワークスペースを開き直すと今の形式に移せます）"
 
 # 手番を返却する commit で残っていると拒むタスクの状態
-_OPEN_TASK_STATUSES = ("未着手", "進行中")
+_OPEN_TASK_STATUSES = statuses_with("tasks", "open")
 
 # `next_id` の `count` の上限
 NEXT_ID_MAX_COUNT = 50
@@ -176,9 +177,9 @@ def _adopt_once(
     rows = load_item_history(root)
     ref = find_item(workspace, item_id)
     # 検討事項以外の項目は案を持たない
-    if ref.kind != "decision":
+    if ref.kind != "decisions":
         raise ItemNotFoundError(f"検討事項がありません: {item_id}")
-    decision = as_item(ref.item, "decision")
+    decision = as_item(ref.item, "decisions")
     user_choice = decision.get("user_choice")
     switched, previous = switch_adopted(decision, key)
     previous_status = decision["status"]
@@ -194,12 +195,12 @@ def _adopt_once(
         after_body=None,
         at=timestamp,
     )
-    items = list(workspace.items["decision"])
+    items = list(workspace.items["decisions"])
     items[ref.index] = switched
     written = save_change(
         workspace,
         Change(
-            kind="decision",
+            kind="decisions",
             items=items,
             history={**rows, item_id: row},
             changes=dict(noted) if noted != loaded else None,
@@ -245,7 +246,7 @@ def _edit_option_once(
     """読み込んで案の書き換えを適用して書き込み、新規の案の並びと更新の結果を返却する。"""
     staged = _start_staged(root, now)
     ref = find_item(replace(staged.workspace, items=staged.items), item_id)
-    decision = as_item(ref.item, "decision")
+    decision = as_item(ref.item, "decisions")
     options = apply_option_edit(decision, action, key, option)
     # 並びを丸ごと引き渡して更新を適用する（options は引き渡せないキーに入っていない）
     update: dict[str, object] = {"options": options}
@@ -264,13 +265,13 @@ def run_user_choices(root: Path) -> dict[str, object]:
     workspace = load_workspace(root)
     # decisions.yaml がスキーマか案と状態の決定しに合わなければ返却しない
     problems = [
-        problem for problem in validate_workspace(workspace) if problem.file == KINDS["decision"].file
+        problem for problem in validate_workspace(workspace) if problem.file == KINDS["decisions"].file
     ]
     if problems:
         raise build_mismatch_error(problems, workspace)
     chosen = []
-    for index, entry in enumerate(workspace.items["decision"]):
-        item = as_item(entry, "decision")
+    for index, entry in enumerate(workspace.items["decisions"]):
+        item = as_item(entry, "decisions")
         user_choice = item.get("user_choice")
         if not isinstance(user_choice, dict):
             continue
@@ -325,7 +326,7 @@ def run_changes_since_read(root: Path) -> dict[str, object]:
 
 def check_hand_back(root: Path) -> None:
     """`tasks.yaml` に状態が未着手・進行中のタスクがあれば OpenTasksRemainError を送出する。"""
-    spec = KINDS["task"]
+    spec = KINDS["tasks"]
     path = records_root(root) / spec.file
     # tasks.yaml が無い: タスク 0 件
     if not path.is_file():
@@ -414,12 +415,12 @@ def run_pending(root: Path) -> dict[str, object]:
     return pending_view(workspace, load_changes(root))
 
 
-def run_check(root: Path, *, port: int = DEFAULT_PORT) -> dict[str, object]:
+def run_check(root: Path, *, port: int = PROJECT_INDEX_DEFAULT_PORT) -> dict[str, object]:
     """点検して（外部の資料を含む）、問題の有無・問題の並び・警告の並びを返却する。前のバージョンの形式の問題には開き直しを案内する。"""
     workspace = load_workspace(root)
     problems = check_workspace(workspace)
     external_warnings: list[dict[str, str]] = []
-    docs = [as_item(item, "doc") for item in workspace.items["doc"]]
+    docs = [as_item(item, "docs") for item in workspace.items["docs"]]
     # 外部の資料がある: 配信元の文書を確認した問題と警告を追加する
     if any(ExternalRef.of(item) is not None for item in docs):
         external_problems, external_warnings = check_external(docs, port=port, cwd=root)
@@ -519,7 +520,7 @@ def run_thread(
     unread_only: bool,
     *,
     lock: Callable[[], AbstractContextManager[None]],
-    port: int = DEFAULT_PORT,
+    port: int = PROJECT_INDEX_DEFAULT_PORT,
 ) -> dict[str, object]:
     """スレッド 1 件を返却し（向けた資料が外部の資料なら `target_external` を付ける）、返却した未読の書き込みを既読にする。未読が無ければ鍵を取らない。"""
     require_workspace(root)
@@ -530,8 +531,8 @@ def run_thread(
             mark_thread_read(root, thread_id, unread_ids)
     # 向けた資料が外部の資料: 直コミットに使用する今の値を鍵の外で取得する
     target = view.get("target")
-    item = next((row for row in read_kind_items(root, "doc") if row.get("id") == target), None)
-    ref = None if item is None else ExternalRef.of(as_item(item, "doc"))
+    item = next((row for row in read_kind_items(root, "docs") if row.get("id") == target), None)
+    ref = None if item is None else ExternalRef.of(as_item(item, "docs"))
     view["target_external"] = None if ref is None else external_target(ref, port=port, cwd=root)
     return view
 

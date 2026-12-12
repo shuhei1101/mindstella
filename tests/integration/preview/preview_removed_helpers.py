@@ -117,8 +117,8 @@ def build_removed_workspace(
     )
     workspace = str(root)
     # V-1: 検討事項とメモを追加し、調査・資料・用語集・メモ・会話ログを取り下げる
-    _call(call_tool, "add", workspace=workspace, kind="decision", item=ADDED_DECISION)
-    _call(call_tool, "add", workspace=workspace, kind="note", item={"title": "残るメモ", "content": "メモ"})
+    _call(call_tool, "add", workspace=workspace, kind="decisions", item=ADDED_DECISION)
+    _call(call_tool, "add", workspace=workspace, kind="notes", item={"title": "残るメモ", "content": "メモ"})
     for item_id, reason in WITHDRAWN_REASONS.items():
         _call(
             call_tool,

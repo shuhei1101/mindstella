@@ -39,7 +39,7 @@ def _add_pending(world: SessionWorld, server: McpServer, workspace_id: str) -> N
 
     記録の書き込みが書き込んだテストの MindStella のセッションの状態は、起動の前の判定で落ちたとみなされないように停止済みにする。
     """
-    write_items(server.call, str(world.folder()), add=[("note", {"title": "予算の上限", "content": "月 3 万円まで"})])
+    write_items(server.call, str(world.folder()), add=[("notes", {"title": "予算の上限", "content": "月 3 万円まで"})])
     world.write_session(workspace_id, status="stopped")
 
 

@@ -288,7 +288,7 @@ def test_check_threads_when_target_removed(
             "added": [],
             "changed": [],
             "removed": [
-                {"id": "N-1", "kind": "note", "title": "メモ", "seq": 2, "added_seq": 1}
+                {"id": "N-1", "kind": "notes", "title": "メモ", "seq": 2, "added_seq": 1}
             ],
         },
     }
@@ -361,7 +361,7 @@ def test_check_history_when_broken_ref(make_workspace: MakeWorkspace, make_item:
 def test_check_history_when_item_removed(make_workspace: MakeWorkspace) -> None:
     """削除した項目の ID を参照切れにしない（正常系）。"""
     # 準備
-    removed = {"id": "N-1", "kind": "note", "title": "メモ", "seq": 3, "added_seq": 1}
+    removed = {"id": "N-1", "kind": "notes", "title": "メモ", "seq": 3, "added_seq": 1}
     changes = {
         "last_seq": 3,
         "sets": [

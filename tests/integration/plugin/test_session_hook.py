@@ -31,7 +31,7 @@ STARTUP_RESUME = {"context": "起動しました。次は mindstella/startup を
 RESUMED_RESUME = {
     "trigger": "resume",
     "awaiting_threads": 1,
-    "changed": [{"id": "D-1", "kind": "decision", "title": "問い", "updated_by": "user"}],
+    "changed": [{"id": "D-1", "kind": "decisions", "title": "問い", "updated_by": "user"}],
     "changed_more": 0,
     "removed": [],
     "removed_more": 0,
@@ -44,7 +44,7 @@ RESUMED_RESUME = {
 # 注入に収まらない変更を持つ `/resume` の応答
 OVERFLOW_RESUME = {
     "trigger": "resume",
-    "changed": [{"id": f"D-{number}", "kind": "decision", "title": "問い", "updated_by": "ai"} for number in range(1, 21)],
+    "changed": [{"id": f"D-{number}", "kind": "decisions", "title": "問い", "updated_by": "ai"} for number in range(1, 21)],
     "changed_more": 5,
     "removed": [],
     "removed_more": 0,

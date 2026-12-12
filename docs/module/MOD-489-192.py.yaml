@@ -33,12 +33,6 @@ classes:
         type: list[str]
         description: '`git` の標準エラーの行（`git` を起動できないときは空）'
 constants:
-  - name: DEFAULT_PORT
-    title: 既定の待ち受けのポート
-    container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
-    usecase: 常駐サーバーの起動と停止
-    summary: '`MINDSTELLA_PORT` が無いか空のときに確かめるポート（`server.py` の同じ名前の定数と合わせる。仮想環境の外で動くため import しない）'
-    value: '8784'
   - name: SERVER_NAME
     title: 常駐サーバーの名前
     container: plugins/mindstella/skills/mindmap/scripts/ensure_server.py
@@ -199,7 +193,7 @@ functions:
       description: 終了コード（`--hook` はどの結末も 0。`--check` は 0 合格 / 1 不合格。どちらも無いときは 0 待ち受けている / 1 起動できない / 2 引数の誤りは argparse が終える）
     process: |-
       1. `--hook` を解釈する。`--hook` なら標準入力を最後まで読み捨て、案内の出力先を `stdout`、無ければ `stderr` にする。失敗の終了コードを `--hook` なら 0、無ければ 1 にする。`--hook`・`--restart`・`--check` は相互排他にし、`--contains` を `--check` なしで、`--repo` を `--contains` なしで受けたら `parser.error` で終了コード 2 にする。`--check` なら出力先を `stdout` にする
-      2. 確かめるポートを読む（`environ` の `MINDSTELLA_PORT`。無いか空なら `DEFAULT_PORT`）
+      2. 確かめるポートを読む（`environ` の `MINDSTELLA_PORT`。無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT`）
          - 1〜65535 の整数でなければ、`[mindstella] エラー: MINDSTELLA_PORT の値 {値} は誤りです。1〜65535 の整数を渡してください` を出して失敗の終了コードを返す
          - `--check` なら、`check_running(port, plugin_root=PLUGIN_ROOT, contains=--contains, repo=--repo の Path（無ければ今の作業フォルダ）, fetch=fetch, git=git)` の行を `stdout` に出して、返った終了コードを返す（3 以降は実行しない）
       3. `fetch(port)` で状態を読む

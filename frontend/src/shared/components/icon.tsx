@@ -5,7 +5,7 @@ import { statusMarkMarkup } from "@/shared/core/status-marks";
 import { cn } from "@/shared/lib/cn";
 
 /** アイコンの名前 → SVG の中身 */
-const ICONS = {
+export const ICONS = {
   spin: <path d="M12 3a9 9 0 1 0 9 9"/>,
   board: (
     <>

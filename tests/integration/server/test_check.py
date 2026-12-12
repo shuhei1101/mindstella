@@ -102,7 +102,7 @@ def test_normal_when_history_stale(
     root = make_workspace()
     # 変更履歴を追加した常駐サーバーを止め、変更の検知が確認していない間に本文を手で書き換える
     watching = start_server()
-    add_item(watching.call, root, "decision", {**DECISION_ITEM, "body_markdown": "1 行目\n2 行目\n3 行目\n"})
+    add_item(watching.call, root, "decisions", {**DECISION_ITEM, "body_markdown": "1 行目\n2 行目\n3 行目\n"})
     commit(watching.call, root, "足す")
     update_item(watching.call, root, "D-1", {"body_markdown": "1 行目\n書き換えた 2 行目\n3 行目\n"})
     watching.stop()
@@ -174,7 +174,7 @@ def test_normal_when_removed_item_in_change_set(
     """過去のまとまりと取り込み待ちでないスレッドが削除した項目を指していても、参照切れにしない（正常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "note", {"title": "メモ", "content": "中身"})
+    add_item(call_tool, root, "notes", {"title": "メモ", "content": "中身"})
     commit(call_tool, root, "足す")
     write_threads(
         root,

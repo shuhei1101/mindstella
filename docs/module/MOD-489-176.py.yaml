@@ -74,7 +74,7 @@ functions:
       description: '`{id, adopted, previous, status, previous_status, user_choice}`（`status` は `決定済み`、`previous_status` は切り替える前の状態、`user_choice` は片付けた利用者の選択。持たなかったときは `None`）'
     process: |-
       1. ワークスペース・まとまり・項目の履歴を読み、項目を引く（`load_workspace`、`load_changes`、`load_item_history`、`find_item`）
-         - 種類が `decision` でない場合、`ItemNotFoundError` を送出する
+         - 種類が `decisions` でない場合、`ItemNotFoundError` を送出する
       2. 切り替える前の `user_choice` を控え、採用を切り替え（`switch_adopted`。`user_choice` も削除する）、履歴の行の `updated` を今の日時、`updated_by` を `EDITOR` にする
       3. 変更履歴と連番を `stage_update` の 3. と同じく付ける（本文は変えないので `before_body` と `after_body` は同じ。`by` は `EDITOR`。`before` は削除する前の `user_choice` を含む）
       4. 差し替えた並び・履歴・まとまりを書き込む（`save_change`。まとまりの `pending.by` が `external` なら、先に外部の変更のまとまりにする（`flush_pending`））
@@ -149,7 +149,7 @@ functions:
       - name: port
         type: int
         required: false
-        default: DEFAULT_PORT
+        default: PROJECT_INDEX_DEFAULT_PORT
         passing: keyword
         description: project-index のポート（外部の資料の点検に使用する）
     returns:
@@ -757,7 +757,7 @@ functions:
       - name: port
         type: int
         required: false
-        default: DEFAULT_PORT
+        default: PROJECT_INDEX_DEFAULT_PORT
         passing: keyword
         description: project-index のポート（`target_external` の取得に使用する）
     returns:
@@ -1016,7 +1016,7 @@ functions:
       - name: test_run_next_id
         case: 正常
         summary: 種類の次の ID を返す
-        condition: D-1・D-2 を持つワークスペースで `kind` `decision`・`count` 2
+        condition: D-1・D-2 を持つワークスペースで `kind` `decisions`・`count` 2
         mock: なし
         expected: '`ids` が `[D-3, D-4]`'
       - name: test_run_next_id_when_kind_unknown
@@ -1043,10 +1043,10 @@ functions:
       type: None
       description: 残っているタスクが無ければ何も返却しない
     process: |-
-      1. `records_root(root) / KINDS["task"].file` が無ければ、タスク 0 件として終える
+      1. `records_root(root) / KINDS["tasks"].file` が無ければ、タスク 0 件として終える
       2. YAML として読めなければ `SchemaMismatchError`（`tasks.yaml: (全体): YAML として読めません: {理由}`）を送出する
       3. タスクのスキーマ（`load_validators()`）と突き合わせ、合わない箇所があれば `SchemaMismatchError`（箇所ごとの `tasks.yaml: {キーのパス}: {理由}`）を送出する
-      4. `status` が `未着手`・`進行中` の項目を ID の番号の順に並べ、1 件以上あれば `OpenTasksRemainError`（`{ID}: {状態}: {タイトル}` の行）を送出する
+      4. `status` が `statuses_with("tasks", "open")`（未着手・進行中）の項目を ID の番号の順に並べ、1 件以上あれば `OpenTasksRemainError`（`{ID}: {状態}: {タイトル}` の行）を送出する
     exceptions:
       - name: SchemaMismatchError
         condition: '`tasks.yaml` が YAML として読めないかスキーマに合わない'

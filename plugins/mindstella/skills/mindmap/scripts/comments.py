@@ -31,7 +31,7 @@ from history import (
     load_changes,
     load_item_history,
 )
-from kinds import HISTORY_FILE as HISTORY_FILE_NAME, KINDS, records_root
+from kinds import HISTORY_FILE as HISTORY_FILE_NAME, KINDS, records_root, statuses_with
 from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
 from locations import (
     ExternalBodyFn,
@@ -96,10 +96,10 @@ _COMMENT_ID_PATTERN = re.compile(rf"^{COMMENT_ID_PREFIX}-(\d+)$")
 CHOICE_SUMMARY = "画面からの案の選択"
 
 # 案の選択を溜められる・送信できる検討事項の状態
-CHOOSABLE_STATUSES = frozenset({"未決定", "要見直し"})
+CHOOSABLE_STATUSES = statuses_with("decisions", "choosable")
 
 # 案の選択を記載する検討事項の種類と、利用者の選択のキー
-DECISION_KIND = "decision"
+DECISION_KIND = "decisions"
 USER_CHOICE_KEY = "user_choice"
 
 # まだまとめていない変更を先にまとまりにするときの説明（保存待ちの編集の保存と同じ）

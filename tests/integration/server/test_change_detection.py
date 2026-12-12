@@ -506,7 +506,7 @@ class GlossaryWorld:
         item: dict[str, Any] = {
             "id": GLOSSARY_DOC_ID,
             "title": "スキルの一覧",
-            "kind": "文書",
+            "doc_type": "文書",
             "status": "下書き",
             "body": f"../docs/{GLOSSARY_DOC_ID}.mark.md",
         }

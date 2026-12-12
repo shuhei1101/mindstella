@@ -15,7 +15,7 @@ pending:
   changed: []
   removed:
   - id: D-3
-    kind: decision
+    kind: decisions
     title: 消した問い
     seq: 3
     added_seq: 1
@@ -35,7 +35,7 @@ def test_normal(
     )
     before = snapshot_tree(root)
     # 実行
-    result = call_tool("next_id", workspace=str(root), kind="decision")
+    result = call_tool("next_id", workspace=str(root), kind="decisions")
     # 検証
     assert result.is_error is False
     assert result.data == {"ids": ["D-4"]}
@@ -52,10 +52,10 @@ def test_normal_when_parallel(
     second = mcp_server.connect()
     # 実行
     with ThreadPoolExecutor(max_workers=2) as pool:
-        one = pool.submit(first.call, "next_id", workspace=str(root), kind="decision")
-        two = pool.submit(second.call, "next_id", workspace=str(root), kind="decision", count=2)
+        one = pool.submit(first.call, "next_id", workspace=str(root), kind="decisions")
+        two = pool.submit(second.call, "next_id", workspace=str(root), kind="decisions", count=2)
         results = [one.result(), two.result()]
-    after = first.call("next_id", workspace=str(root), kind="decision")
+    after = first.call("next_id", workspace=str(root), kind="decisions")
     # 検証
     assert [result.is_error for result in results] == [False, False]
     assert sorted(
@@ -72,7 +72,7 @@ def test_error_when_unknown_kind(
     root = make_workspace(make_item("D-1"))
     # 実行
     rejected = call_tool("next_id", workspace=str(root), kind="thread")
-    accepted = call_tool("next_id", workspace=str(root), kind="decision")
+    accepted = call_tool("next_id", workspace=str(root), kind="decisions")
     # 検証
     assert rejected.is_error is True
     assert rejected.text.startswith("エラー: 引数の誤り: kind:")
@@ -85,7 +85,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> 
     root = tmp_path / "empty"
     root.mkdir()
     # 実行
-    result = call_tool("next_id", workspace=str(root), kind="decision")
+    result = call_tool("next_id", workspace=str(root), kind="decisions")
     # 検証
     assert result.is_error is True
     assert str(root) in result.text

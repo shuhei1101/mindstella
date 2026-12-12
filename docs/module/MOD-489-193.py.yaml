@@ -176,7 +176,7 @@ functions:
         type: Mapping[str, str]
         required: true
         passing: positional
-        description: '`MINDSTELLA_PORT`・`CLAUDE_CONFIG_DIR` を読む'
+        description: '`MINDSTELLA_PORT`（無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT`）・`CLAUDE_CONFIG_DIR` を読む'
       - name: stdout
         type: TextIO
         required: true
@@ -227,7 +227,7 @@ functions:
         type: Mapping[str, str]
         required: true
         passing: positional
-        description: '`MINDSTELLA_PORT` を読む'
+        description: '`MINDSTELLA_PORT`（無いか空なら『ports.py』の `MINDSTELLA_DEFAULT_PORT`）を読む'
       - name: stdout
         type: TextIO
         required: true

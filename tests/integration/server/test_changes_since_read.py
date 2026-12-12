@@ -47,14 +47,14 @@ def test_normal(
     add_item(
         call_tool,
         root,
-        "decision",
+        "decisions",
         {"title": "問い A", "status": "未決定", "options": OPTIONS, "body_markdown": BODY},
     )
     first = call_tool("changes_since_read", workspace=str(root))
     assert first.is_error is False
     update_item(call_tool, root, "D-1", {"title": "問い B"})
     update_item(call_tool, root, "D-1", {"title": "問い C", "body_markdown": REWRITTEN_BODY})
-    add_item(call_tool, root, "task", {"title": "調べる", "kind": "調査", "status": "未着手"})
+    add_item(call_tool, root, "tasks", {"title": "調べる", "task_type": "調査", "status": "未着手"})
     before = snapshot_tree(root)
     # 実行
     result = call_tool("changes_since_read", workspace=str(root))
@@ -64,7 +64,7 @@ def test_normal(
     assert result.data is not None
     assert result.data["had_read_point"] is True
     assert result.data["added"] == [
-        {"id": "T-1", "kind": "task", "title": "調べる", "updated_by": "ai"}
+        {"id": "T-1", "kind": "tasks", "title": "調べる", "updated_by": "ai"}
     ]
     assert len(result.data["changed"]) == 1
     changed = result.data["changed"][0]
@@ -94,7 +94,7 @@ def test_normal_when_no_read_point(
     """読み込んだ時点が無ければ差分を返却せず、今の last_seq を記録する（正常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "decision", {"title": "問い", "status": "未決定", "options": OPTIONS})
+    add_item(call_tool, root, "decisions", {"title": "問い", "status": "未決定", "options": OPTIONS})
     update_item(call_tool, root, "D-1", {"answer": "答え"})
     # 実行
     result = call_tool("changes_since_read", workspace=str(root))
@@ -113,10 +113,10 @@ def test_normal_when_history_limit_zero(make_workspace: MakeWorkspace, call_tool
     # 準備
     root = make_workspace()
     write_settings(root, history_limit=0)
-    add_item(call_tool, root, "decision", {"title": "問い", "status": "未決定", "options": OPTIONS})
+    add_item(call_tool, root, "decisions", {"title": "問い", "status": "未決定", "options": OPTIONS})
     call_tool("changes_since_read", workspace=str(root))
     update_item(call_tool, root, "D-1", {"answer": "答え"})
-    add_item(call_tool, root, "task", {"title": "調べる", "kind": "調査", "status": "未着手"})
+    add_item(call_tool, root, "tasks", {"title": "調べる", "task_type": "調査", "status": "未着手"})
     # 実行
     result = call_tool("changes_since_read", workspace=str(root))
     # 検証
@@ -154,7 +154,7 @@ def test_error_when_write_fails(
     # 準備
     root = make_workspace()
     call_tool("changes_since_read", workspace=str(root))
-    add_item(call_tool, root, "decision", {"title": "問い", "status": "未決定", "options": OPTIONS})
+    add_item(call_tool, root, "decisions", {"title": "問い", "status": "未決定", "options": OPTIONS})
     read_before = _read_seq(mcp_server, root)
     before = snapshot_tree(root)
     state = _state_dir(mcp_server, root)
@@ -181,19 +181,19 @@ def test_normal_when_item_removed(
     """読み込んだ時点に有って後で削除した項目だけを、削除した項目として返却する（正常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "note", {"title": "メモ", "content": "中身"})
-    add_item(call_tool, root, "note", {"title": "重複したメモ", "content": "中身"})
+    add_item(call_tool, root, "notes", {"title": "メモ", "content": "中身"})
+    add_item(call_tool, root, "notes", {"title": "重複したメモ", "content": "中身"})
     first = call_tool("changes_since_read", workspace=str(root))
     assert first.is_error is False
     remove_item(call_tool, root, "N-2")
-    add_item(call_tool, root, "note", {"title": "読んだ後に足すメモ", "content": "中身"})
+    add_item(call_tool, root, "notes", {"title": "読んだ後に足すメモ", "content": "中身"})
     remove_item(call_tool, root, "N-3")
     # 実行
     result = call_tool("changes_since_read", workspace=str(root))
     # 検証
     assert result.is_error is False
     assert result.data is not None
-    assert result.data["removed"] == [{"id": "N-2", "kind": "note", "title": "重複したメモ"}]
+    assert result.data["removed"] == [{"id": "N-2", "kind": "notes", "title": "重複したメモ"}]
     # 読み込んだ後に追加して削除した N-3 は、どこにも出ない
     returned = [
         entry["id"]

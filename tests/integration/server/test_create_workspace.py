@@ -424,7 +424,7 @@ def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> Non
                 "id": "A-1",
                 "data": {
                     "title": "資料",
-                    "kind": "文書",
+                    "doc_type": "文書",
                     "status": "下書き",
                     "body": "../docs/A-1.mark.md",
                     "@body": "本文",

@@ -12,64 +12,26 @@ import { Select } from "@/shared/components/ui/select";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { NEW_ID_PREFIX, type BlockedEdit, type PendingEdit, type PendingMarkKind } from "@/shared/core/edits";
 import { formatJst } from "@/shared/core/format";
-import { DECISION_STATUSES, DOC_STATUSES, KIND_LABEL, refsOf, relationValidator, TASK_STATUSES, type Item, type Kind, type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
+import { ITEM_KEY_LABELS, KIND_FORMS, KIND_SPECS, relationTypesOf, statusesOf, TASK_TYPES, type FormInput, type Kind } from "@/shared/core/kinds";
+import { refsOf, relationValidator, type Item, type RecordIndex, type Relation, type RelationType, type Tag } from "@/shared/core/records";
 import { cn } from "@/shared/lib/cn";
 
-type Input = "text" | "textarea" | "select" | "tags" | "refs" | "relations" | "check" | "body" | "options";
-
-const key = (name: string, input: Input) => ({ key: name, input });
-
-const EDITABLE_KEYS: Record<Kind, { key: string; input: Input }[]> = {
-  decisions: [key("status", "select"), key("title", "text"), key("tags", "tags"), key("related", "relations"), key("options", "options"), key("answer", "textarea"), key("reason", "textarea"), key("body", "body")],
-  tasks: [key("status", "select"), key("title", "text"), key("kind", "select"), key("tags", "tags"), key("related", "relations"), key("result", "textarea"), key("body", "body")],
-  research: [key("title", "text"), key("question", "textarea"), key("conclusion", "textarea"), key("tags", "tags"), key("related", "relations"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")],
-  docs: [key("status", "select"), key("title", "text"), key("kind", "text"), key("tags", "tags"), key("related", "relations"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")],
-  terms: [key("title", "text"), key("meaning", "textarea"), key("aliases", "refs"), key("tags", "tags"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")],
-  notes: [key("title", "text"), key("content", "textarea"), key("tags", "tags"), key("related", "relations"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")],
-  logs: [key("title", "text"), key("date", "text"), key("related", "relations"), key("withdrawn", "check"), key("reason", "textarea"), key("body", "body")],
-};
-
-const ADD_KEYS: Record<Kind, string[]> = {
-  decisions: ["status", "title", "options", "tags", "body"],
-  tasks: ["status", "title", "kind", "tags", "body"],
-  research: ["title", "question", "tags", "body"],
-  docs: ["status", "title", "kind", "tags", "body"],
-  terms: ["title", "meaning", "tags", "body"],
-  notes: ["title", "content", "tags", "body"],
-  logs: ["title", "date", "body"],
-};
-
 /** キーの呼び名 */
-const KEY_LABELS: Record<string, string> = {
-  status: "状態", title: "タイトル", tags: "タグ", answer: "決定内容", reason: "理由", body: "本文", result: "結果", kind: "種類", question: "問い", conclusion: "結論", related: "関係", withdrawn: "取り下げ", meaning: "意味", aliases: "別名", content: "内容", date: "日付", description: "説明",
-};
-
-const TASK_KINDS = ["作業", "調査", "検証"];
 const CHIP_HINTS: Record<string, string> = { tags: "タグを入れる", aliases: "別名を入れる" };
-
-/** 種類ごとに関係の入力へ並べる関連の種類（表示の順） */
-const RELATION_TYPES: Record<Kind, RelationType[]> = {
-  decisions: ["depends_on", "parent", "see_also"],
-  tasks: ["for", "depends_on", "see_also"],
-  research: ["see_also"],
-  docs: ["see_also"],
-  terms: ["see_also"],
-  notes: ["see_also"],
-  logs: ["see_also"],
-};
 
 /** 関連の種類の表示名 */
 const RELATION_LABELS: Record<RelationType, string> = { depends_on: "前提", parent: "親", for: "向けた検討事項", see_also: "関連" };
 
 const labelOf = (kind: Kind, name: string): string => {
-  if (name === "title" && kind === "terms") return "用語";
-  if (name === "reason" && kind !== "decisions" && kind !== "tasks") return "取り下げた理由";
-  return KEY_LABELS[name] ?? name;
+  const own = KIND_FORMS[kind].edit.find((entry) => entry.key === name)?.label;
+  if (own !== undefined) return own;
+  if (name === "reason" && KIND_SPECS[kind].withdrawable) return "取り下げた理由";
+  return ITEM_KEY_LABELS[name] ?? name;
 };
 
 const selectOptions = (kind: Kind, name: string): readonly string[] => {
-  if (name === "kind") return TASK_KINDS;
-  return kind === "decisions" ? DECISION_STATUSES : kind === "tasks" ? TASK_STATUSES : DOC_STATUSES;
+  if (name === "task_type") return TASK_TYPES;
+  return statusesOf(kind);
 };
 
 /** 編集の表示から通知する、溜める編集 1 件 */
@@ -97,7 +59,7 @@ type DetailEditorProps = {
 
 /** 関係の入力（種類ごとに見出しを配置し、その下にチップの入力を 1 つずつ並べる）。どれかが変わったら全ての種類の並びを `related` にして溜める */
 const RelationsField = ({ kind, item, mark, removing, index, onChange }: { kind: Kind; item: Item; mark: PendingMarkKind | undefined; removing: boolean; index: RecordIndex | undefined; onChange: (related: Relation[]) => void }) => {
-  const types = RELATION_TYPES[kind];
+  const types = relationTypesOf(kind);
   const current = new Map<RelationType, string[]>(types.map((type) => [type, refsOf(item, type)]));
   const empty = [...current.values()].every((ids) => ids.length === 0);
   return (
@@ -151,11 +113,11 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
   const adding = item.id.startsWith(NEW_ID_PREFIX);
   const [titleEmpty, setTitleEmpty] = useState(false);
   const [drafts, setDrafts] = useState<{ key: string; content: string }[]>([]);
-  const keys = adding ? EDITABLE_KEYS[kind].filter((entry) => ADD_KEYS[kind].includes(entry.key)) : EDITABLE_KEYS[kind];
+  const keys = adding ? KIND_FORMS[kind].edit.filter((entry) => KIND_FORMS[kind].add.includes(entry.key)) : KIND_FORMS[kind].edit;
   const record = item as unknown as Record<string, unknown>;
   const set = (name: string, value: unknown): void => { onChange({ op: "set", key: name, value }); };
   // eslint-disable-next-line sonarjs/cognitive-complexity -- 分岐を 1 か所で読み込めるように保つ
-  const field = (name: string, input: Input) => {
+  const field = (name: string, input: FormInput) => {
     const controlId = `pe-${item.id.replace(/[^A-Za-z0-9]/g, "")}-${name}`;
     const value = name === "body" ? (body ?? "") : record[name];
     const label = labelOf(kind, name);
@@ -163,7 +125,7 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
     if (input === "select") {
       return (
         <Select id={controlId} name={name} disabled={removing} value={text} onChange={(event) => { set(name, event.target.value === "" ? null : event.target.value); }}>
-          {name === "status" || name === "kind" ? null : <option value="">（なし）</option>}
+          {name === "status" || name === "task_type" ? null : <option value="">（なし）</option>}
           {selectOptions(kind, name).map((option) => (
             <option key={option} value={option}>
               {option}
@@ -208,7 +170,7 @@ export const DetailEditor = ({ kind, item, marks, blocked, removing, removePendi
   const options = item.options ?? [];
   const shownDrafts = drafts.filter((draft) => !options.some((option) => option.key === draft.key));
   return (
-    <form noValidate aria-label={adding ? `${KIND_LABEL[kind]}を追加` : `${item.id} を編集`} data-id={item.id} className="flex flex-col gap-3 p-3" onSubmit={(event) => { event.preventDefault(); }}>
+    <form noValidate aria-label={adding ? `${KIND_SPECS[kind].label}を追加` : `${item.id} を編集`} data-id={item.id} className="flex flex-col gap-3 p-3" onSubmit={(event) => { event.preventDefault(); }}>
       {removing ? (
         <p role="status" className="flex items-center gap-1 text-small">
           <Icon name="trash" className="size-4" />

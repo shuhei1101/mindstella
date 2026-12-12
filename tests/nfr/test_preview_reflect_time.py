@@ -48,7 +48,7 @@ def test_preview_reflect_time(
         title = f"追加した検討事項 {count}"
         item = {key: value for key, value in make_item("D-0", title=title).items() if key != "id"}
         started = time.monotonic()
-        write_items(call_tool, str(root), add=[("decision", item)])
+        write_items(call_tool, str(root), add=[("decisions", item)])
         expect(page.get_by_role("row").filter(has_text=title)).to_be_visible(timeout=ROW_TIMEOUT_MS)
         elapsed.append(time.monotonic() - started)
     # 検証

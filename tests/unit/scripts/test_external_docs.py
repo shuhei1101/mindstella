@@ -152,7 +152,7 @@ def make_watcher() -> Iterator[Callable[..., tuple[ExternalWatcher, threading.Ev
 def test_external_ref_of(item: dict[str, Any], expected: ExternalRef | None) -> None:
     """external を持つ行だけ作る（正常系）。"""
     # 実行
-    result = ExternalRef.of(store.as_item(item, "doc"))
+    result = ExternalRef.of(store.as_item(item, "docs"))
     # 検証
     assert result == expected
 
@@ -488,7 +488,7 @@ def test_resolve_external_docs(make_item: MakeItem, tmp_path: Path) -> None:
     fetch = _recording_fetch(calls, lambda ref: _ok(body="取得した本文"))
     # 実行
     records, cacheable = external_docs.resolve_external_docs(
-        [store.as_item(item, "doc") for item in items], port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
+        [store.as_item(item, "docs") for item in items], port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
     )
     # 検証
     assert sorted(records) == ["A-1", "A-2"]
@@ -514,7 +514,7 @@ def test_resolve_external_docs_when_unreachable(make_item: MakeItem, tmp_path: P
     fetch = _recording_fetch(calls, lambda ref: _unreachable() if ref.source == "ext" else _ok())
     # 実行
     records, cacheable = external_docs.resolve_external_docs(
-        [store.as_item(item, "doc") for item in items], port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
+        [store.as_item(item, "docs") for item in items], port=PI_PORT, cwd=tmp_path, cache=cache, fetch=fetch
     )
     # 検証
     assert [records[item_id]["status"] for item_id in ("A-1", "A-2", "A-3")] == [
@@ -614,7 +614,7 @@ def test_check_external(make_item: MakeItem, tmp_path: Path) -> None:
     fetch = _recording_fetch(calls, lambda ref: results[ref.path])
     # 実行
     problems, warnings = external_docs.check_external(
-        [store.as_item(item, "doc") for item in items], port=PI_PORT, cwd=tmp_path, fetch=fetch
+        [store.as_item(item, "docs") for item in items], port=PI_PORT, cwd=tmp_path, fetch=fetch
     )
     # 検証
     assert [(problem.kind, problem.file, problem.id, problem.key) for problem in problems] == [
@@ -656,7 +656,7 @@ def test_register_external_doc(make_workspace: MakeWorkspace, make_item: MakeIte
     assert _read_docs(root)[1] == {
         "id": "A-2",
         "title": "台本 1",
-        "kind": "文書",
+        "doc_type": "文書",
         "status": "下書き",
         "external": {"source": "ext", "ref": "develop", "path": "docs/a.md"},
     }

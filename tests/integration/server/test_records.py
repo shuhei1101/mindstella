@@ -109,7 +109,7 @@ def test_normal_when_history(
     """変更履歴とまとまりを、項目に記載したまま返却する（正常系）。"""
     # 準備
     root = make_workspace()
-    add_item(call_tool, root, "decision", DECISION_ITEM)
+    add_item(call_tool, root, "decisions", DECISION_ITEM)
     commit(call_tool, root, "足す")
     update_item(call_tool, root, "D-1", {"answer": "種類ごとに分ける"})
     url = serve_preview(root)
@@ -146,7 +146,7 @@ def test_normal_when_rewritten(
         "options": [{"key": "A", "content": "案 A"}],
     }
     # 実行
-    added = write_tool(call_tool, "add", workspace=str(root), kind="decision", item=new_decision)
+    added = write_tool(call_tool, "add", workspace=str(root), kind="decisions", item=new_decision)
     second = http_request(url, "/api/records").json()
     # 検証
     assert added.is_error is False
@@ -453,7 +453,7 @@ TURN_AT = "2026-11-28T05:50:00+00:00"
 def _workspace_with_two_sets(make_workspace: MakeWorkspace, call_tool: CallTool, name: str) -> Path:
     """まとまり V-1・V-2 を持つワークスペースを作る。"""
     root = make_workspace(name=name)
-    add_item(call_tool, root, "decision", DECISION_ITEM)
+    add_item(call_tool, root, "decisions", DECISION_ITEM)
     commit(call_tool, root, "1 回目")
     update_item(call_tool, root, "D-1", {"title": "書き換えた問い"})
     commit(call_tool, root, "2 回目")

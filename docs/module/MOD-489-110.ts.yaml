@@ -54,7 +54,7 @@ functions:
     title: 画面の既定の条件
     kind: 関数
     usecase: 項目を表で絞り込む
-    summary: 検討事項は状態の 4 値、ほかは空を返す
+    summary: 種類の定義で役割 `default_filter` を持つ状態を状態の並びで返却し、持たない種類と概要・設定は空を返却する
     args:
       - name: tab
         type: PreviewTab
@@ -69,7 +69,7 @@ functions:
         summary: 検討事項の既定
         condition: '`decisions`'
         mock: なし
-        expected: '`status` に 要見直し・未決定・未整理・保留'
+        expected: '`status` に 要見直し・未決定・保留・未整理（種類の定義の状態の並び）'
     container: frontend/src/shared/core/filters.ts
   - name: filtersFromSearch
     title: URL の条件の読み取り
