@@ -771,5 +771,6 @@ notes:
     | `mindstella.workspace.close_failed` | ERROR | `close_workspace` が 502 を返す | ワークスペースの ID・project-index のステータスと理由 |
     | `mindstella.workspace.updated` | INFO | `update_workspace` が書き換えた | ワークスペースの ID・変わったキー |
     | `mindstella.workspace.update_failed` | ERROR | `update_workspace` が `config.yaml` か `launch.json` を書けず 500 を返す（`logger.exception`） | ワークスペースの ID・書けなかったファイル・`config.yaml` を戻したか |
+  配信元の行の参照: '配信元の行は『常駐サーバーの状態』の `project_index.find_source_row`・`find_workspace_row` で検索し、`ProjectIndexError` は 502（`stage: source`）にする。端末の設定を取得して `ProjectIndexError` を 502 にする内部の処理（`_settings`）はワークスペースの管理に残し、行を検索する内部の処理（`_find_row`）は `find_source_row` に置き換えて削除する'
 visibility: internal
 lead: ワークスペースの作成・進め方の文書の確認。

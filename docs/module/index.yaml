@@ -382,6 +382,8 @@ items:
     summary: "サーバー / 項目の書き換えの組み立て / staging.py"
   - page: MOD-859-2.py.yaml
     summary: "サーバー / ワークスペースの ID / workspace_id.py"
+  - page: MOD-859-3.py.yaml
+    summary: "開発の検査 / 依存の向きの検査 / lint_imports.py"
   - page: MOD-565-1.py.yaml
     summary: "サーバー / 前回参照した時点 / read_point.py"
   - page: MOD-565-2.py.yaml
