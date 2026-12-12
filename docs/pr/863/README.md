@@ -1,0 +1,1 @@
+# Python に残る既存の明示の Any を解消し、basedpyright のベースラインと ruff の per-file-ignores から除く

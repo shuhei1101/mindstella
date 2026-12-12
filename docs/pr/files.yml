@@ -4949,3 +4949,9 @@ files:
   tags:
   - topic:pr
   - pr:855
+- path: 863/README.md
+  name: 'PR #863 目次と概要'
+  description: 'PR #863「Python に残る既存の明示の Any を解消し、basedpyright のベースラインと ruff の per-file-ignores から除く」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:863
