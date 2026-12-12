@@ -1136,7 +1136,6 @@ def test_normal_when_exported_includes(
     assert console.exceptions == []
 
 
-
 # ─── mdmark の develop の先頭の配布物（インターフェース定義『プレビューを開く』の制約「描画のライブラリ」） ───
 
 # mdmark の develop の先頭の配布物で描く検討事項の本文（見出し・表・Mermaid の図）
@@ -1195,6 +1194,7 @@ def test_normal_when_exported_with_mdmark_latest(
     expect(page.get_by_text(LIBRARY_NOTICE)).to_have_count(0)
     assert [message for message in console.messages if "TypeError" in message] == []
     assert console.exceptions == []
+
 
 # ─── 横幅（モジュール構成『React』の補足「横幅」） ───
 
