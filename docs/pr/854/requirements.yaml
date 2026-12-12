@@ -288,3 +288,9 @@ scope_out:
   - item: mdmark#938 で mount の引数が 1 つのオブジェクトに変わり、プレビューと書き出しの本文が描けない事象への追従
     reason: 要望に含まれない（mdmark の develop の変更による既存の不具合。この作業 PR は mount の呼び出しを変えていない）
     plan: '#852'
+  - item: 結合テスト test_error_when_host_not_local が ConnectionResetError で間欠的に fail する事象
+    reason: 要望に含まれない（develop でも 8 回中 3 回 fail する既存の不具合）
+    plan: '#575'
+  - item: 結合テスト test_open_latest が並列の全件実行でスクロールの位置の確認で間欠的に fail する事象
+    reason: 要望に含まれない（この作業 PR はスレッドの画面のスクロールを変えていない。単独実行では pass する）
+    plan: '#861'
