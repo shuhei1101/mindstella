@@ -598,7 +598,7 @@ tables:
         type: string
         not_null: true
         description: 配信元の直下からの外部の文書のパス（project-index の文書の取得の `{path}`）
-        check: 1 文字以上で、`/` で始まらず `..` のセグメントを含まず、`.md` か `.html` で終わる（拡張子で本文の形式を表し、`body` と同じ Markdown と HTML に限る）
+        check: 1 文字以上で、`/` で始まらず `..` のセグメントを含まない（拡張子は問わない。本文の形式は取得の結果で決める）
         example: content/scripts/s1.mark.md
     description: |-
       本文の持ち方の決まり（書き込むツールと読み込みの検証、点検が確認する）:

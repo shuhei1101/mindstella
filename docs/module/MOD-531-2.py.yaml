@@ -741,19 +741,32 @@ functions:
         passing: keyword
         description: 文書の一覧の `version`（文書の取得の応答は文書全体のバージョンを持たない）
       - name: body
-        type: str
-        required: true
+        type: str | None
+        required: false
         passing: keyword
-        description: '今の本文（`set: {"@body": body}` で同じ本文を記載する操作にする）'
+        description: '今の本文（`set: {"@body": body}` で同じ本文を記載する操作にする）。本文の形式が `markdown`・`html` の文書で指定し、`content` と同時に指定しない'
+        default: None
+      - name: content
+        type: str | None
+        required: false
+        default: None
+        passing: keyword
+        description: 文書の取得の `content`（ファイルの本文の文字列）。本文の形式が `converted` の文書で指定し、同じ文字列で置き換える `replace` の操作にする
     returns:
       type: str | None
       description: 直コミットできれば `None`、できなければ `write_docs` が断った理由
     process: |-
-      1. `_call_tool(port, "write_docs", {source, cwd, dry_run: true, commit: {branch: ref, message: "mindstella: check"}, operations: [{op: update, id: doc_id, expected_version: version, set: {"@body": body}}]})` を呼ぶ
-      2. 応答が `applied` か `dry_run` の成功なら `None`、ツールのエラーならエラーの本文を返却する
+      1. `body` と `content` のうちちょうど 1 つを持たない場合、`ValueError` を送出する
+      2. 操作を決める
+         - `body` を持つ場合、`{op: update, id: doc_id, expected_version: version, set: {"@body": body}}` にする
+         - `content` を持つ場合、`{op: replace, id: doc_id, expected_version: version, content: content}` にする
+      3. `_call_tool(port, "write_docs", {source, cwd, dry_run: true, commit: {branch: ref, message: "mindstella: check"}, operations: [操作]})` を呼ぶ
+      4. 応答が `applied` か `dry_run` の成功なら `None`、ツールのエラーならエラーの本文を返却する
     exceptions:
       - name: ProjectIndexError
         condition: つながらない
+      - name: ValueError
+        condition: '`body` と `content` のうちちょうど 1 つを持たない'
     unit_tests:
       - name: test_check_direct_commit
         case: 正常
@@ -761,6 +774,19 @@ functions:
         condition: '`parametrize`: `write_docs` が成功を返却する / `直コミットを許可していないブランチです` のエラーを返却する'
         mock: '`_call_tool`'
         expected: '順に `None` / エラーの本文。呼んだ引数が `dry_run: true`・`commit.branch: develop`'
+      - name: test_check_direct_commit_when_content
+        case: 正常
+        summary: content は replace の操作で確認する
+        condition: '`content: "id: D1"` を指定し、`write_docs` が成功を返却する'
+        mock: '`_call_tool`'
+        expected: '`None`。呼んだ引数の操作が `op: replace`・`content: "id: D1"`・`expected_version` を持ち、`set` を持たない'
+      - name: test_check_direct_commit_when_invalid_argument
+        case: 異常
+        summary: body と content のどちらか 1 つだけを受け付ける
+        condition: '`parametrize`: `body` と `content` の両方を指定する / どちらも指定しない'
+        mock: '`_call_tool`'
+        expected: どちらも `ValueError`。`_call_tool` を呼ばない
+        exception: '`body` と `content` のうちちょうど 1 つを持たない'
   - name: find_workspace_row
     title: 配信元の行を引く
     kind: 関数

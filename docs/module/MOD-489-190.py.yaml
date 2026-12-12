@@ -290,9 +290,16 @@ classes:
     title: 外部の文書が本文を持たない
     container: plugins/mindstella/skills/mindmap/scripts/errors.py
     usecase: 外部の資料を登録する
-    summary: '登録しようとした文書が本文を持たない。配信は 400 にする。メッセージは `本文を持たない文書です: {path}`'
+    summary: '登録しようとした文書が本文も変換の結果も持たない（文書の取得の応答の `body` と `markdown` のどちらも文字列でない）。配信は 400 にする。メッセージは `本文を持たない文書です: {path}` で、`conversion_error` を持つときはその後ろに改行して `変換に失敗しました: {conversion_error}` を追加する'
     kind: クラス
     inherits: MindmapError
+    properties:
+      - name: path
+        type: str
+        description: 文書のパス
+      - name: conversion_error
+        type: str | None
+        description: 文書の取得の `conversionError`（配信元の変換が失敗した理由）。無ければ `None`
   - name: ProjectIndexUnavailableError
     title: project-index につながらない
     container: plugins/mindstella/skills/mindmap/scripts/errors.py

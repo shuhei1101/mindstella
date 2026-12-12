@@ -13,12 +13,12 @@ constants:
     usecase: 外部の資料へのコメントを取り込む
     summary: 見回る間隔の秒数を上書きする環境変数の名前
     value: '"MINDSTELLA_EXTERNAL_WATCH_INTERVAL"'
-  - name: EXTERNAL_DOC_SUFFIXES
-    title: 登録できる文書の拡張子
+  - name: CONVERTED_UNCOMMITTABLE
+    title: 変換の文書の直コミットできない理由
     container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     usecase: 外部の資料を登録する
-    summary: ER 図『ワークスペース』の `docs.yaml` の `external.path` が終わる拡張子
-    value: (".md", ".html")
+    summary: '`content` を持たない変換の文書の `uncommittable`（インターフェース定義『外部の資料の登録』の制約「直コミットの可否」）'
+    value: '"変換で表示する文書のうち、1 ファイル 1 文書の YAML でない文書は直コミットできません"'
 data_models:
   - name: ExternalRef
     title: 外部の文書の指定
@@ -65,7 +65,7 @@ data_models:
     summary: 1 つの外部の文書を取得した結果。`@dataclass(frozen=True, slots=True, kw_only=True)`
     properties:
       - name: status
-        type: Literal['ok', 'missing', 'unreachable']
+        type: Literal['ok', 'missing', 'no_body', 'unreachable']
         description: インターフェース定義『記録の取得』の `external_docs.{ID}.status`
       - name: missing
         type: Literal['source', 'ref', 'doc'] | None
@@ -74,11 +74,11 @@ data_models:
       - name: body
         type: str | None
         default: None
-        description: 取得した本文の原文
+        description: 取得した本文の原文（`body_format` が `converted` のときは配信元の変換の結果の Markdown）
       - name: marked_body
         type: str | None
         default: None
-        description: '`.html` の文書のとき、行のマーカーを追加した HTML（『HTMLの本文』の `mark_lines`）'
+        description: '`body_format` が `html` のとき、行のマーカーを追加した HTML（『HTMLの本文』の `mark_lines`）'
       - name: uncommittable
         type: str | None
         default: None
@@ -94,16 +94,24 @@ data_models:
       - name: error
         type: str | None
         default: None
-        description: 取得できなかった理由（404 の `missing` と値か、届かない理由）
+        description: 取得できなかった理由（404 の `missing` と値か、届かない理由か、`no_body` の `ExternalDocWithoutBodyError` の本文）
       - name: name
         type: str | None
         default: None
         description: 文書の一覧の `name`（登録する資料の `title` にする）
+      - name: body_format
+        type: Literal['markdown', 'html', 'converted'] | None
+        default: None
+        description: 本文の形式（インターフェース定義『外部の資料の登録』の制約「本文の形式」）。`ok` のときだけ値を持つ
+      - name: conversion_error
+        type: str | None
+        default: None
+        description: '`no_body` のとき、文書の取得の `conversionError`（配信元の変換が失敗した理由）'
     methods:
       - name: to_record
         title: 記録の取得の値にする
         kind: メソッド
-        summary: '`status`・`missing`・`body`・`marked_body`・`uncommittable` の辞書を返却する（`external_docs.{ID}` の値）'
+        summary: '`status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error`・`uncommittable` の辞書を返却する（`external_docs.{ID}` の値）'
         returns:
           type: dict[str, object]
           description: 記録の取得の `external_docs.{ID}`
@@ -113,7 +121,7 @@ data_models:
             summary: 画面に返すキーだけを持つ
             condition: '`doc_id`・`version`・`error` も持つ `ok` の結果'
             mock: なし
-            expected: キーが `status`・`missing`・`body`・`marked_body`・`uncommittable` の 5 つ
+            expected: キーが `status`・`missing`・`body`・`body_format`・`marked_body`・`conversion_error`・`uncommittable` の 7 つ
 classes:
   - name: ExternalResultCache
     title: 外部の資料の取得の結果の保持
@@ -359,7 +367,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/external_docs.py
     usecase: 資料を読む
     scope: public
-    summary: 文書の取得で本文を、文書の一覧で `id`・`version`・名前を取得し、直コミットの可否を確認した結果を返却する（インターフェース定義『外部の資料の登録』の制約「文書の確認」「直コミットの可否」）。取得できなくても送出しない
+    summary: 文書の取得で本文と本文の形式を、文書の一覧で `id`・`version`・名前を取得し、直コミットの可否を確認した結果を返却する（インターフェース定義『外部の資料の登録』の制約「文書の確認」「直コミットの可否」）。取得できなくても送出しない
     args:
       - name: ref
         type: ExternalRef
@@ -383,19 +391,23 @@ functions:
       1. 文書を取得する（『project_index.py』の `get_doc`）
          - `DocMissingError` の場合、`missing` とその値の結果を返却する
          - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
-         - 本文が文字列でない場合、`ok` で `body: None` の結果を返却する
-      2. 文書の一覧から、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行を探し、`id`・`version`・名前を得る（『project_index.py』の `list_docs`）。管理用の YAML で配信する文書は `path` が管理用の YAML を指す
+      2. 本文と本文の形式を決める（インターフェース定義『外部の資料の登録』の制約「本文の形式」）
+         - `body` が文字列の場合、`body` を本文にし、パスの形式（『読み込みと書き込みと検証』の `body_format`）が `html` なら `html`、それ以外は `markdown` にする
+         - `body` が文字列でなく `markdown` が文字列の場合、`markdown` を本文にし、`converted` にする
+         - どちらも文字列でない場合、`no_body` の結果を返却する。`conversion_error` は文書の `conversionError`、`error` は `ExternalDocWithoutBodyError(path, conversion_error)` の本文にする
+      3. 文書の一覧から、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行を探し、`id`・`version`・名前を得る（『project_index.py』の `list_docs`）。管理用の YAML で配信する文書は `path` が管理用の YAML を指す
          - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
-      3. 直コミットの可否を確認する（『project_index.py』の `check_direct_commit`）
+      4. 直コミットの可否を確認する（『project_index.py』の `check_direct_commit`）。`markdown`・`html` は本文を `body` に、`converted` は文書の `content` を `content` に指定する
+         - `converted` で `content` が文字列でない場合、呼ばずに `uncommittable` を `CONVERTED_UNCOMMITTABLE` にする
          - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
-      4. `.html` の文書なら行のマーカーを追加し（『HTMLの本文』の `mark_lines`）、`ok` の結果を返却する
+      5. `html` なら行のマーカーを追加し（『HTMLの本文』の `mark_lines`）、`ok` の結果を返却する
     unit_tests:
       - name: test_fetch_external
         case: 正常
         summary: 本文と ID・バージョン・直コミットの可否を返却する
         condition: '`parametrize`: `get_doc` が本文 x、`list_docs` が `[{path: a.md, id: D1, version: v1}]`、`check_direct_commit` が `None` / 同じで `check_direct_commit` が `BranchNotAllowedError: ...` / パスが `a.html` で本文が `<p>x</p>` / `list_docs` が `[{path: files.yml, bodyPath: a.md, id: D1, version: v1}]`（管理用の YAML で配信する文書）'
         mock: '`get_doc`・`list_docs`・`check_direct_commit`'
-        expected: '`ok`・本文 x・`doc_id: D1`・`version: v1`・`uncommittable: None`・`marked_body: None` / `uncommittable` にエラーの本文 / `marked_body` が行のマーカーを持つ HTML / 1 つ目と同じ。`check_direct_commit` に `doc_id: D1`・`version: v1`・本文 x が渡る'
+        expected: '`ok`・本文 x・`body_format: markdown`・`doc_id: D1`・`version: v1`・`uncommittable: None`・`marked_body: None` / `uncommittable` にエラーの本文 / `body_format: html` で `marked_body` が行のマーカーを持つ HTML / 1 つ目と同じ。`check_direct_commit` に `doc_id: D1`・`version: v1`・`body` に本文 x が渡る'
       - name: test_fetch_external_when_missing
         case: 正常
         summary: 404 は missing にする
@@ -408,6 +420,24 @@ functions:
         condition: '`parametrize`: `get_doc` / `list_docs` / `check_direct_commit` が `ProjectIndexError(None, "つながりません")` を送出する'
         mock: '`get_doc`・`list_docs`・`check_direct_commit`'
         expected: 全て `unreachable` で、`error` に理由
+      - name: test_fetch_external_when_converted
+        case: 正常
+        summary: 変換の結果を本文にし、content の置き換えで可否を確認する
+        condition: 'パスが `p.yaml`。`get_doc` が `body: None`・`markdown: "# x"`・`content: "id: D1"`、`list_docs` が `[{path: p.yaml, id: D1, version: v1}]`、`check_direct_commit` が `None`'
+        mock: '`get_doc`・`list_docs`・`check_direct_commit`'
+        expected: '`ok`・`body_format: converted`・本文 `# x`・`marked_body: None`・`uncommittable: None`。`check_direct_commit` に `content: "id: D1"` が渡り、`body` は渡らない'
+      - name: test_fetch_external_when_converted_without_content
+        case: 正常
+        summary: content を持たない変換の文書は確認せずに直コミットできないとする
+        condition: '`test_fetch_external_when_converted` と同じで、`get_doc` の `content` が `None`'
+        mock: '`get_doc`・`list_docs`・`check_direct_commit`'
+        expected: '`ok`・`body_format: converted`・`uncommittable` が `CONVERTED_UNCOMMITTABLE`。`check_direct_commit` を呼ばない'
+      - name: test_fetch_external_when_no_body
+        case: 正常
+        summary: 本文も変換の結果も持たなければ no_body にする
+        condition: '`parametrize`: `get_doc` が `body: None`・`markdown: None`・`conversionError: "exit 1"` / `body: None`・`markdown: None` で `conversionError` を持たない'
+        mock: '`get_doc`・`list_docs`・`check_direct_commit`'
+        expected: '`no_body`・`body: None`・`body_format: None`・`conversion_error: "exit 1"`・`error` がパスと `exit 1` を含む / `conversion_error: None`・`error` がパスを含む。どちらも `list_docs`・`check_direct_commit` を呼ばない'
   - name: resolve_external_docs
     title: 記録の外部の資料を組み立てる
     kind: 関数
@@ -527,14 +557,14 @@ functions:
         description: ワークスペースのフォルダ
     returns:
       type: dict[str, object]
-      description: '`source`・`ref`・`path`・`doc_id`・`version`・`body`・`uncommittable`・`error`'
+      description: '`source`・`ref`・`path`・`doc_id`・`version`・`body`・`body_format`・`uncommittable`・`error`'
     unit_tests:
       - name: test_external_target
         case: 正常
         summary: 取得できた値と、取得できなかった理由を返却する
-        condition: '`parametrize`: `fetch_external` が `ok`（D1・v1・本文 x） / `unreachable`（理由 r）'
+        condition: '`parametrize`: `fetch_external` が `ok`（D1・v1・本文 x・`markdown`） / `unreachable`（理由 r） / `no_body`（`error` e）'
         mock: '`fetch_external`'
-        expected: '`doc_id: D1`・`version: v1`・`body: x`・`error: None` / `doc_id`・`version`・`body` が `None` で `error: r`。どちらも `source`・`ref`・`path` を持つ'
+        expected: '`doc_id: D1`・`version: v1`・`body: x`・`body_format: markdown`・`error: None` / `doc_id`・`version`・`body`・`body_format` が `None` で `error: r` / `body`・`body_format`・`uncommittable` が `None` で `error: e`。どれも `source`・`ref`・`path` を持つ'
   - name: check_external
     title: 外部の資料を点検する
     kind: 関数
@@ -566,19 +596,20 @@ functions:
         description: 外部の資料を取得する関数
     returns:
       type: tuple[list[Problem], list[dict[str, str]]]
-      description: '`missing_external` の問題と、`uncommittable_external`・`external_unchecked` の警告'
+      description: '`missing_external` の問題と、`uncommittable_external`・`external_without_body`・`external_unchecked` の警告'
     process: |-
       1. `external` を持つ行ごとに `fetch` を呼ぶ（この呼び出しで届かなかった配信元は呼ばずに届かないものとする）
          - `missing` の場合、`missing_external`（`file` は `.mindstella/docs.yaml`、`key` は `items[{位置}].external`、`detail` は見つからないものと値）の問題にする
+         - `no_body` の場合、`external_without_body` の警告（`detail` は資料の ID と `conversion_error`。無ければ本文も変換の結果も持たないこと）にする
          - `unreachable` の場合、`external_unchecked` の警告にする
          - `ok` で `uncommittable` がある場合、`uncommittable_external` の警告にする
     unit_tests:
       - name: test_check_external
         case: 正常
         summary: 結果ごとに問題と警告に分ける
-        condition: 'A-1 が `ok`、A-2 が `missing: doc`、A-3 が `ok` で `uncommittable` あり、A-4 が `unreachable`'
+        condition: 'A-1 が `ok`、A-2 が `missing: doc`、A-3 が `ok` で `uncommittable` あり、A-4 が `unreachable`、A-5 が `no_body` で `conversion_error` e'
         mock: '`fetch`'
-        expected: '問題は A-2 の `missing_external`（`key: items[1].external`）だけ。警告は A-3 の `uncommittable_external` と A-4 の `external_unchecked`'
+        expected: '問題は A-2 の `missing_external`（`key: items[1].external`）だけ。警告は A-3 の `uncommittable_external`、A-4 の `external_unchecked`、A-5 の `external_without_body`（`key: items[4].external`、`detail` に A-5 と e）'
   - name: register_external_doc
     title: 外部の資料を登録する
     kind: 関数
@@ -629,12 +660,12 @@ functions:
     process: |-
       1. ワークスペースを確認する（『読み込みと書き込みと検証』の `require_workspace`）
       2. 引数を確認する
-         - `path` が空・`/` で始まる・`..` の区切りを持つ・`EXTERNAL_DOC_SUFFIXES` のどれでも終わらない場合、`ArgumentError("path")` を送出する
+         - `path` が空・`/` で始まる・`..` の区切りを持つ場合、`ArgumentError("path")` を送出する
          - `source` がワークスペースの ID（『ワークスペースの ID』の `workspace_id_of`）の場合、`ArgumentError("source")` を送出する
       3. `fetch` を呼ぶ（鍵の外）
          - `missing` の場合、`ExternalDocNotFoundError` を送出する
          - `unreachable` の場合、`ProjectIndexUnavailableError` を送出する
-         - 本文が文字列でない場合、`ExternalDocWithoutBodyError` を送出する
+         - `no_body` の場合、`ExternalDocWithoutBodyError`（パスと `conversion_error`）を送出する
       4. `lock()` の中で記録を読み込む（『読み込みと書き込みと検証』の `load_workspace`）
          - 同じ `ExternalRef` の行がある場合、書き込まずにその ID と `registered: false` を返却する
          - 無い場合、次の資料の ID を予約し（『ID の採番』の `reserve_ids`）、`id`・`title`（文書の名前。空ならパスのファイル名）・`doc_type: 文書`・`status`（`status_with("docs", "initial")`。下書き）・`external` の行を末尾に追加して書き込む（『読み込みと書き込みと検証』の `save_change`。`history`・`changes` は渡さない）
@@ -648,8 +679,8 @@ functions:
         condition: 取得の結果が `missing`
         message: 見つからないもの（`source`・`ref`・`doc`）とその値
       - name: ExternalDocWithoutBodyError
-        condition: 文書が本文を持たない
-        message: パス
+        condition: 取得の結果が `no_body`（文書が本文も変換の結果も持たない）
+        message: パスと、`conversion_error` があればその内容
       - name: ProjectIndexUnavailableError
         condition: 取得の結果が `unreachable`
         message: 呼んだ API と理由
@@ -669,7 +700,7 @@ functions:
       - name: test_register_external_doc_when_invalid_argument
         case: 異常
         summary: 合わない引数は断る
-        condition: '`parametrize`: `path` が `../a.md` / `/a.md` / `src/a.py` / `source` がワークスペースの ID'
+        condition: '`parametrize`: `path` が `../a.md` / `/a.md` / 空 / `source` がワークスペースの ID'
         mock: '`fetch`'
         expected: 全て `ArgumentError`。`fetch` を呼ばない
         exception: '`path` が制限に合わない・`source` がワークスペース自身'
@@ -689,11 +720,17 @@ functions:
         exception: 取得の結果が `unreachable`
       - name: test_register_external_doc_when_without_body
         case: 異常
-        summary: 本文を持たない文書は断る
-        condition: '`fetch` が `ok` で `body: None`'
+        summary: 本文も変換の結果も持たない文書は断る
+        condition: '`parametrize`: `fetch` が `no_body` で `conversion_error: "exit 1"` / `no_body` で `conversion_error: None`'
         mock: '`fetch`'
-        expected: '`ExternalDocWithoutBodyError`'
-        exception: 文書が本文を持たない
+        expected: '`ExternalDocWithoutBodyError` で本文にパスと `exit 1` / パスだけ。どちらも `lock` を呼ばない'
+        exception: 取得の結果が `no_body`
+      - name: test_register_external_doc_when_converted
+        case: 正常
+        summary: 変換で表示する文書も登録する
+        condition: 'パスが `content/prompts/p1.yaml`。`fetch` が `body_format: converted`・名前「プロンプト 1」・D1・`uncommittable: None` の `ok`'
+        mock: '`fetch`'
+        expected: '`registered: true`・`committable: true`。追加した行が `title: プロンプト 1` と `external.path: content/prompts/p1.yaml` を持ち `body` を持たない'
   - name: unregister_external_doc
     title: 外部の資料の登録を解除する
     kind: 関数
@@ -781,6 +818,10 @@ notes:
     | `unregister_external_doc` のお気に入りの削除 | 既存を使用する | 『お気に入り』の `set_favorite` の解除（`favorite: false`）と同じ |
     | `unregister_external_doc` の参照の確認 | 既存を使用する | 『点検』の `find_referrers` と同じ |
     | `register_external_doc` の ID の予約 | 既存を使用する | 『ID の採番』の `reserve_ids` と同じ |
+    | `fetch_external` の `html` と `markdown` の判定 | 既存を使用する | 『読み込みと書き込みと検証』の `body_format` がパスの拡張子で同じ判定をしている |
+    | `CONVERTED_UNCOMMITTABLE` | 別に新規作成する | 「直コミットできません」・`UNCOMMITTABLE` で設計書とコードを探したが、同じ理由の定数は無い |
+    | `ExternalResult` の `body_format`・`conversion_error` | 既存を広げる | 取得の結果を別の型に分けると、保持・記録の取得・スレッドの取得・点検が 2 つの型を扱うことになる。同じ 1 つの文書の取得の結果の知識 |
+    | `no_body` の `error` の文言 | 既存を使用する | 『エラー』の `ExternalDocWithoutBodyError` の本文と同じ理由で、登録とスレッドの取得で同じ文言を出す |
 refs:
   - IF-813-1#
   - IF-813-2#
