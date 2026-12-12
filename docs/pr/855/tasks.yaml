@@ -80,7 +80,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T16:00:08.136270+00:00'
   - process: モジュール構成設計
-    status: todo
+    status: done
+    note: MOD-489-58・MOD-489-102・MOD-489-107（setPartModuleLoader・mount を 1 つのオブジェクトの引数で呼ぶことと、単体テストの期待値）
+    updated_by: planner
+    updated_at: '2026-12-12T04:53:00.055291+00:00'
   - process: ドキュメント修正
     status: todo
   - process: 単体テスト作成
