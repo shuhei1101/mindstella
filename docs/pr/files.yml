@@ -4955,3 +4955,15 @@ files:
   tags:
   - topic:pr
   - pr:862
+- path: '862/要件.mark.md'
+  name: 'PR #862 要件と変更箇所の由来'
+  description: 'PR #862「結合テスト test_open_latest のスクロールの位置の確認を、位置が止まるまで待つ確認にする」の要件と変更箇所の由来を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:862
+- path: '862/プレビュー.mark.md'
+  name: 'PR #862 プレビューの計画書'
+  description: 'PR #862「結合テスト test_open_latest のスクロールの位置の確認を、位置が止まるまで待つ確認にする」のプレビューの計画書を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:862
