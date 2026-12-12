@@ -8,15 +8,21 @@ docs:
   - page: docs/library/LIB-859-1.yaml
     new: true
     change: 外部ライブラリ『import-linter』を新設し、採用するバージョン・設定（root_packages・契約）・検証を記載する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T00:16:18.838162+00:00'
   - page: docs/library/index.yaml
     new: false
     change: import-linter の行を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T00:16:18.838162+00:00'
   - page: docs/test-procedure/TP-489-1.yaml
     new: false
     change: lint（TL-7）の説明・前提・全件実行に import-linter の依存の向きの検査を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T00:16:18.838162+00:00'
 scope_out:
   - item: 移し替えの手順（migrations）と tests の依存の向きの検査
     reason: 要望の対象は scripts のモジュールの依存の向きで、移し替えの手順とテストはモジュール構成に依存の向きの記載を持たない

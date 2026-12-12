@@ -85,13 +85,15 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T23:57:44.012869+00:00'
   - process: ドキュメント修正
-    status: todo
+    status: done
     note: 外部ライブラリ『import-linter』の新設・外部ライブラリの目次・テスト実行方法 TL-7
-  - process: 単体テスト作成
-    status: skipped
-    reason: 新規の振る舞いを持たない。import の向きの修正の回帰は既存の単体テストの全件実行で確認する
     updated_by: planner
-    updated_at: '2026-12-11T23:24:54.000650+00:00'
+    updated_at: '2026-12-12T00:16:19.869207+00:00'
+  - process: 単体テスト作成
+    status: todo
+    updated_by: planner
+    updated_at: '2026-12-12T00:16:26.591717+00:00'
+    note: モジュール構成設計で追加した lint_imports.py（MOD-859-3）・find_source_row・find_workspace_row の単体テストと、移した validate_options の単体テスト
   - process: 実装
     status: todo
   - process: 結合テスト作成
