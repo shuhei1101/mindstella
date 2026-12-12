@@ -88,9 +88,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-12T10:30:00.694383+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: skipped
+    reason: 型の注釈と絞り込みだけを変え、単体テストで確認する振る舞いを変えない（既存の単体テストは実装の前から全件 pass し、型だけを実装の工程で修正して全件実行した）
+    updated_by: planner
+    updated_at: '2026-12-12T11:25:30.788844+00:00'
   - process: 実装
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T11:25:30.788844+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 型の注釈と絞り込みだけを変え、結合テストで確認する振る舞いを変えない（既存の結合テストの型は実装の工程で修正して実行する）
