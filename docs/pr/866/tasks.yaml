@@ -26,12 +26,12 @@ tasks:
     updated_at: '2026-12-12T07:26:11.369373+00:00'
   - process: デザインスタイル選定
     status: skipped
-    reason: 判定フローチャート『モック要否』で、利用者に見える画面の要素・配置・文言は変わらない（本文の取り方だけが変わる）
+    reason: 判定フローチャート『モック要否』で、詳細の欄の警告の文言が 1 つ増えるが、デザイン方針があり、見た目の方向を変えない
     updated_by: planner
     updated_at: '2026-12-12T07:26:11.369373+00:00'
   - process: 画面一覧・画面遷移
     status: skipped
-    reason: 判定フローチャート『モック要否』で、利用者に見える画面の要素・配置・文言は変わらない
+    reason: 判定フローチャート『モック要否』で、画面の追加・削除と画面遷移の変更が無い
     updated_by: planner
     updated_at: '2026-12-12T07:26:11.369373+00:00'
   - process: 単一ユースケース設計
@@ -39,10 +39,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-12T07:29:35.870625+00:00'
   - process: モック作成
-    status: skipped
-    reason: 判定フローチャート『モック要否』で、利用者に見える画面の要素・配置・文言は変わらない
+    status: todo
     updated_by: planner
-    updated_at: '2026-12-12T07:26:11.369373+00:00'
+    updated_at: '2026-12-12T07:50:37.784985+00:00'
   - process: データ設計
     status: skipped
     reason: ワークスペースに保存する項目（`docs.yaml` の `external` の配信元・ブランチ・パス）と設定は変わらず、データ・状態遷移・設定の設計書も持たない。`external.path` の拡張子の制約は ER 図の check で、モジュール構成設計で修正する
@@ -74,7 +73,7 @@ tasks:
     updated_at: '2026-12-12T07:26:11.369373+00:00'
   - process: 画面設計
     status: skipped
-    reason: 判定フローチャート『画面設計要否』で、UI 項目と操作は増えず変わらない
+    reason: 判定フローチャート『画面設計要否』で、UI 項目と操作は増えず変わらない（`no_body` は既存の詳細の欄の警告の文言を 1 つ増やすだけで、要素と操作は増えない）
     updated_by: planner
     updated_at: '2026-12-12T07:26:11.369373+00:00'
   - process: モジュール構成設計
