@@ -192,6 +192,32 @@ flows:
       - '`target_external` が `path: content/prompts/p1.yaml`・`body_format: converted` を持ち、`body` が文書の取得の `markdown` と同じ'
       - '`target_external.doc_id`・`version` が文書の一覧の `id`・`version` と同じで、`uncommittable`・`error` が `null`'
     test: test_normal_when_converted_external_target
+  - name: 正常系（本文を持たない外部の資料へのスレッド）
+    summary: 配信元の変換が失敗する外部の資料に向けたスレッドは、`target_external.error` に変換の失敗の理由を入れて返却する
+    setup:
+      - name: Mock
+        description: 正常系（外部の資料へのスレッド）と同じ
+      - name: 外部の配信元
+        description: 正常系（変換で表示する外部の資料へのスレッド）の ext で、種類の変換のスクリプトを終了コード 1 で終わるスクリプトに置き換える
+        notes: '文書の取得の応答は `body: null`・`markdown: null`・`conversionError` が文字列'
+      - name: make_workspace
+        description: 正常系（変換で表示する外部の資料へのスレッド）と同じ
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant IF as thread（MCP のツール）
+        participant PI as project-index
+
+        クライアント->>IF: thread（TH-1）
+        IF->>PI: 文書の取得
+        PI-->>IF: body null・markdown null・conversionError
+        IF-->>クライアント: target_external
+      ```
+    expected:
+      - '`target_external` が `path: content/prompts/p1.yaml` を持ち、`body`・`body_format`・`uncommittable` が `null`'
+      - '`target_external.error` が文書の取得の `conversionError` を含む'
+    test: test_normal_when_external_target_without_body
 lead: スレッド 1 件の書き込みと状態の記録を返し、返した書き込みを AI の既読にする。取り込み済みにはしない。
 idempotent: false
 side_effects: '`threads.yaml` の返した書き込みの `read` を `true` にする（未読を返したときだけ書く）。一時ファイルから `os.replace` で置き換える。ほかのファイルは書き換えない'
@@ -298,7 +324,7 @@ response:
     description: 直コミットできない理由（『外部の資料の登録』の制約「直コミットの可否」）。直コミットできるときと、取得できなかったときは `null`
   - name: target_external.error
     type: str | None
-    description: 取得できなかった理由（404 の `missing` と値か、届かない理由）。取得できたときは `null`
+    description: 取得できなかった理由（404 の `missing` と値か、届かない理由か、文書が本文も変換の結果も持たないことと文書の取得の `conversionError`）。取得できたときは `null`
   - name: target_external.body_format
     type: Literal['markdown', 'html', 'converted'] | None
     description: 本文の形式（『外部の資料の登録』の制約「本文の形式」）。`markdown`・`html` は AI が `write_docs` の `@body` を書き換えて修正する。`converted` は変換の結果を `@body` に指定せず、AI が変換の結果の行に対応する YAML の項目を `write_docs` の `set`・`text_edits` で書き換えて修正する。取得できなければ `null`
