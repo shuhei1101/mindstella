@@ -44,9 +44,14 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-12T07:26:11.369373+00:00'
   - process: データ設計
-    status: todo
+    status: skipped
+    reason: ワークスペースに保存する項目（`docs.yaml` の `external` の配信元・ブランチ・パス）と設定は変わらず、データ・状態遷移・設定の設計書も持たない。`external.path` の拡張子の制約は ER 図の check で、モジュール構成設計で修正する
+    updated_by: planner
+    updated_at: '2026-12-12T07:38:23.535821+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T07:42:59.756450+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: 判定フローチャート『機能を呼ぶインターフェースの選び方』で、新規のインターフェースや手順を追加しない（既存の MCP ツールの引数の制約を変えるだけ）
