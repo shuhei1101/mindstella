@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Locator, Page, ViewportSize, expect
 
 from .storybook_react_fixture_types import OpenStory
 
@@ -26,7 +26,7 @@ STATES = (
 CARD = "div.rounded-control:has(> div [data-key='options[{key}].content'])"
 
 # 幅 390px の画面の大きさと、押す領域の縦横の下限・トグルと札の高さ（px）
-NARROW_SIZE = {"width": 390, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 TARGET_MIN_PX = 24
 TOGGLE_HEIGHT_PX = 24
 

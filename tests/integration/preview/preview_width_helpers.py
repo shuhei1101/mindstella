@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from playwright.sync_api import Locator, Page
+from playwright.sync_api import Locator, Page, ViewportSize
 
 # 動作環境の最も狭い画面の幅
-NARROWEST_SIZE = {"width": 360, "height": 800}
+NARROWEST_SIZE: ViewportSize = {"width": 360, "height": 800}
 
 # 左のパネルを下限まで狭めて開く広い幅
-WIDE_SIZE = {"width": 1440, "height": 800}
+WIDE_SIZE: ViewportSize = {"width": 1440, "height": 800}
 
 # 左のパネルの下限の幅（px）
 LEFT_PANEL_MIN_PX = 320

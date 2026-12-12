@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from json_values import as_dict, as_list
+from workspace_fixtures import RECORD_DIR
+
 from .fixture_types import CallTool, MakeWorkspace, SnapshotTree
 from .history_helpers import DECISION_ITEM, add_item, commit, remove_item, update_item
-from workspace_fixtures import RECORD_DIR
 
 # 手で崩した `changes.yaml`（`pending` から `added` を削除した）
 BROKEN_CHANGES = "last_seq: 0\nsets: []\npending:\n  changed: []\n"
@@ -27,11 +29,11 @@ def test_normal(make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tre
     assert result.is_error is False
     assert result.data is not None
     assert result.data["added"] == [{"id": task_id, "title": "決める"}]
-    assert len(result.data["changed"]) == 1
-    changed = result.data["changed"][0]
-    assert changed["id"] == decision_id
-    assert changed["title"] == DECISION_ITEM["title"]
-    assert sorted(changed["keys"]) == ["answer", "reason"]
+    assert len(as_list(result.data["changed"])) == 1
+    changed = as_list(result.data["changed"])[0]
+    assert as_dict(changed)["id"] == decision_id
+    assert as_dict(changed)["title"] == DECISION_ITEM["title"]
+    assert sorted(as_dict(changed)["keys"]) == ["answer", "reason"]
     assert snapshot_tree(root) == before
 
 

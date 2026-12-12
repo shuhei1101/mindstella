@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-import pytest
+from typing import TypedDict
 
 import re
 from itertools import pairwise
-from typing import Any
 
-from playwright.sync_api import Page
+import pytest
+from playwright.sync_api import Page, ViewportSize
+
 from .storybook_react_fixture_types import OpenStory
 
 # 部品が描き終わったとみなす要素（描画のライブラリを読み込んでから描く部品は、読み込み終わるまで待つ）
@@ -26,7 +27,7 @@ def _open_ready(open_story: OpenStory, story_id: str) -> Page:
 
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
-NARROW_SIZE = {"width": 390, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 # バーの太さ（px）と、マーカーの最小の長さ（px）
 MAP_WIDTH_PX = 20
@@ -76,7 +77,20 @@ def _open(open_story: OpenStory, state: str) -> Page:
     return page
 
 
-def _marks(page: Page) -> list[dict[str, Any]]:
+class _Mark(TypedDict):
+    """バーのマーカー 1 つの種類・読み上げの名前・構造・位置と大きさ。"""
+
+    kind: str | None
+    label: str | None
+    border: str
+    stripes: bool
+    top: float
+    bottom: float
+    width: float
+    height: float
+
+
+def _marks(page: Page) -> list[_Mark]:
     """バーのマーカーを上から、種類・読み上げの名前・構造・位置と大きさで返却する。"""
     return page.evaluate(_MARKS_JS)
 

@@ -12,30 +12,18 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlparse
-
-import httpx
-import pytest
-import uvicorn
-import yaml
-from starlette.applications import Starlette
-from starlette.routing import Route
-from starlette.testclient import TestClient
 
 import errors
 import external_docs
+import httpx
+import pytest
 import serve
-import store
 import state
+import store
+import uvicorn
+import yaml
 from claude_input import InputTargets
-from external_docs import ExternalRef, ExternalResult
-from transcriber import (
-    TranscriberStoppedError,
-    TranscriberUnsupportedError,
-    TranscriptionFailedError,
-    TranscriptionTimeoutError,
-)
 from errors import (
     CommentConflictError,
     CommentInvalidError,
@@ -46,6 +34,7 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
+from external_docs import ExternalRef, ExternalResult
 from fixture_types import (
     MakeComment,
     MakeEdit,
@@ -57,8 +46,17 @@ from fixture_types import (
     WriteEdits,
     WriteThreads,
 )
-from workspace_fixtures import RECORD_DIR, write_yaml
 from record_helpers import ai_update
+from starlette.applications import Starlette
+from starlette.routing import Route
+from starlette.testclient import TestClient
+from transcriber import (
+    TranscriberStoppedError,
+    TranscriberUnsupportedError,
+    TranscriptionFailedError,
+    TranscriptionTimeoutError,
+)
+from workspace_fixtures import RECORD_DIR, write_yaml
 from workspace_id import workspace_id_of
 
 # 配信のテストで使用する待ち受けのポート（check_host・check_origin の比較用。実際には待ち受けない）
@@ -164,7 +162,7 @@ def _page_path_of(root: Path) -> str:
     return serve.page_path(workspace_id_of(root))
 
 
-def _context(root: Path, settings: dict[str, Any] | None = None) -> serve.ServeContext:
+def _context(root: Path, settings: dict[str, object] | None = None) -> serve.ServeContext:
     """ワークスペースを配る文脈（待ち受けず、ポートだけ持つ）を作る。最後に検査に通った設定は settings（無ければ空）。"""
     return serve.ServeContext(
         root=root,
@@ -216,9 +214,9 @@ def _start_named(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     names: list[str],
-) -> dict[str, dict[str, Any]]:
+) -> dict[str, dict[str, object]]:
     """名前のワークスペースを並びの順に作って start し、名前 → 一覧に出るはずの要素を返却する。"""
-    started: dict[str, dict[str, Any]] = {}
+    started: dict[str, dict[str, object]] = {}
     for name in names:
         root = make_workspace(make_item("D-1"), name=name)
         url, _started = registry.start(root)
@@ -258,7 +256,7 @@ def _start_expecting_mismatch(registry: serve.PreviewRegistry, root: Path) -> li
 
 
 def test_start_when_settings_invalid(
-    registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
+    registry: serve.PreviewRegistry, make_workspace: MakeWorkspace, valid_settings: dict[str, object]
 ) -> None:
     """config.yaml が合わなければ配らず、修正すれば配る（異常系）。"""
     # 準備
@@ -1036,7 +1034,7 @@ def test_records_cache() -> None:
     # 準備
     calls: list[int] = []
 
-    def _build() -> tuple[dict[str, Any], bool]:
+    def _build() -> tuple[dict[str, object], bool]:
         """呼ばれた回数を数えて、保持してよい同じ記録を返却する。"""
         calls.append(1)
         return {"decisions": [{"id": "D-1"}]}, True
@@ -1056,10 +1054,10 @@ def test_records_cache() -> None:
 def test_records_cache_when_not_cacheable() -> None:
     """保持しないと返した応答は保持しない（正常系）。"""
     # 準備
-    replies = [({"decisions": []}, False), ({"decisions": []}, True)]
+    replies: list[tuple[dict[str, object], bool]] = [({"decisions": []}, False), ({"decisions": []}, True)]
     calls: list[int] = []
 
-    def _build() -> tuple[dict[str, Any], bool]:
+    def _build() -> tuple[dict[str, object], bool]:
         """呼ばれた回数を数えて、1 回目は保持しない、2 回目は保持してよい記録を返却する。"""
         calls.append(1)
         return replies[len(calls) - 1]
@@ -1089,7 +1087,7 @@ def test_records_response_when_not_modified(make_workspace: MakeWorkspace, make_
 def test_records_response_when_schema_mismatch(tmp_path: Path) -> None:
     """スキーマに合わなければ 422（正常系）。"""
 
-    def _read(root: Path, **kwargs: Any) -> dict[str, Any]:
+    def _read(root: Path, **kwargs: object) -> dict[str, object]:
         """スキーマに合わないエラーを送信する。"""
         raise SchemaMismatchError(lines=["decisions.yaml: items[0].status: 理由"])
 
@@ -1103,7 +1101,7 @@ def test_records_response_when_schema_mismatch(tmp_path: Path) -> None:
 def test_records_response_when_workspace_removed(tmp_path: Path) -> None:
     """config.yaml が無くなったら 422（正常系）。"""
 
-    def _read(root: Path, **kwargs: Any) -> dict[str, Any]:
+    def _read(root: Path, **kwargs: object) -> dict[str, object]:
         """ワークスペースが無いエラーを送信する。"""
         raise WorkspaceNotFoundError("ワークスペースがありません")
 
@@ -1114,7 +1112,7 @@ def test_records_response_when_workspace_removed(tmp_path: Path) -> None:
 
 
 def test_records_response_when_settings_changed(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object]
 ) -> None:
     """通った設定は記録し、崩れた設定では記録した設定で返却する（正常系）。"""
     # 準備
@@ -1378,7 +1376,7 @@ def _write_local_rule_r1(root: Path) -> None:
 def test_local_rule_response(
     make_workspace: MakeWorkspace,
     prepare: Callable[[Path], None],
-    expected: dict[str, Any],
+    expected: dict[str, object],
     exists: bool,
 ) -> None:
     """CLAUDE.md の本文か null を返却する（正常系）。"""
@@ -1496,7 +1494,7 @@ def test_stream_events_when_idle(tmp_path: Path) -> None:
     assert written == [b": keepalive\n\n"]
 
 
-def _post_body(**fields: Any) -> bytes:
+def _post_body(**fields: object) -> bytes:
     """送信の要求の本文（JSON）を作る。"""
     return json.dumps(fields, ensure_ascii=False).encode("utf-8")
 
@@ -1564,15 +1562,15 @@ def test_write_response(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     status: int,
-    handled: dict[str, Any] | None,
+    handled: dict[str, object] | None,
     expected_body: bytes,
 ) -> None:
     """処理の結果を指定のステータスで返却する（正常系）。"""
     # 準備
     root = make_workspace(make_item("D-1"))
-    calls: list[tuple[Path, dict[str, Any]]] = []
+    calls: list[tuple[Path, dict[str, object]]] = []
 
-    def _handle(root: Path, data: dict[str, Any]) -> dict[str, Any] | None:
+    def _handle(root: Path, data: dict[str, object]) -> dict[str, object] | None:
         """呼ばれた引数を記録して、決めた結果を返却する。"""
         calls.append((root, data))
         return handled
@@ -1608,9 +1606,9 @@ def test_write_response_when_rejected(
 ) -> None:
     """構造・送信元の誤りは処理を呼ばずに問題の応答（正常系）。"""
     # 準備
-    calls: list[tuple[Path, dict[str, Any]]] = []
+    calls: list[tuple[Path, dict[str, object]]] = []
 
-    def _handle(root: Path, data: dict[str, Any]) -> dict[str, Any] | None:
+    def _handle(root: Path, data: dict[str, object]) -> dict[str, object] | None:
         """呼ばれたら記録する（呼ばれないはず）。"""
         calls.append((root, data))
         return None
@@ -1630,12 +1628,12 @@ def test_write_response_when_rejected(
     assert calls == []
 
 
-def _handle_succeeding(root: Path, data: dict[str, Any]) -> dict[str, Any] | None:
+def _handle_succeeding(root: Path, data: dict[str, object]) -> dict[str, object] | None:
     """処理が成功したとして、本文を返却する。"""
     return {"ok": True}
 
 
-def _handle_conflicting(root: Path, data: dict[str, Any]) -> dict[str, Any] | None:
+def _handle_conflicting(root: Path, data: dict[str, object]) -> dict[str, object] | None:
     """箇所が合わないとして、CommentConflictError を送信する。"""
     raise CommentConflictError("箇所が合いません")
 
@@ -1656,19 +1654,19 @@ def _handle_conflicting(root: Path, data: dict[str, Any]) -> dict[str, Any] | No
 def test_write_response_when_after(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    handle: Callable[[Path, dict[str, Any]], dict[str, Any] | None],
+    handle: Callable[[Path, dict[str, object]], dict[str, object] | None],
     expected_status: int,
     expected_entered: bool,
-    expected_after_bodies: list[dict[str, Any]],
+    expected_after_bodies: list[dict[str, object]],
     expected_lock_free: list[bool],
 ) -> None:
     """鍵を除外した後に after を呼び、その結果を返却する（正常系）。"""
     # 準備
     context = _context(make_workspace(make_item("D-1")))
-    after_bodies: list[dict[str, Any]] = []
+    after_bodies: list[dict[str, object]] = []
     lock_free: list[bool] = []
 
-    def _after(body: dict[str, Any]) -> dict[str, Any]:
+    def _after(body: dict[str, object]) -> dict[str, object]:
         """呼ばれたときに書き換えの鍵が取れるかと受けた本文を記録し、entered を追加した本文を返却する。"""
         acquired = context.write_lock.acquire(blocking=False)
         lock_free.append(acquired)
@@ -1694,7 +1692,7 @@ def test_write_response_when_after(
     assert lock_free == expected_lock_free
 
 
-def _handle_returning_status(root: Path, data: dict[str, Any]) -> tuple[dict[str, Any], int]:
+def _handle_returning_status(root: Path, data: dict[str, object]) -> tuple[dict[str, object], int]:
     """処理が本文とステータスコードの組を返却する。"""
     return {"id": "E-1"}, 200
 
@@ -1792,7 +1790,7 @@ def test_patch_thread_status(
     assert thread["posts"][0]["taken"] is None
 
 
-def _patch_outcome(root: Path, thread_id: str, data: dict[str, Any]) -> str:
+def _patch_outcome(root: Path, thread_id: str, data: dict[str, object]) -> str:
     """patch_thread_status を呼び、結果の changed か、送信した例外の名前を文字列で返却する。"""
     try:
         return f"changed={serve.patch_thread_status(root, thread_id, data)['changed']}"
@@ -1817,7 +1815,7 @@ def test_patch_thread_status_when_same_or_rejected(
     make_thread: MakeThread,
     write_threads: WriteThreads,
     thread_id: str,
-    data: dict[str, Any],
+    data: dict[str, object],
     expected: str,
 ) -> None:
     """既にその状態なら変えず、構造の誤りと無い ID は断る（正常系）。"""
@@ -1851,7 +1849,7 @@ def _count_lock_calls(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
     original = serve.workspace_lock
 
     @contextlib.contextmanager
-    def _counting(root: Path, process_lock: threading.Lock, **kwargs: Any) -> Iterator[None]:
+    def _counting(root: Path, process_lock: threading.Lock, **kwargs: object) -> Iterator[None]:
         """呼ばれたワークスペースを記録してから、本物の鍵を取る。"""
         calls.append(root)
         with original(root, process_lock, **kwargs):
@@ -2225,7 +2223,7 @@ def _blocked_edit() -> errors.BlockedEdit:
 def test_error_response_when_edits(
     build_error: Callable[[], MindmapError],
     expected_status: int,
-    expected_blocked: list[dict[str, Any]] | None,
+    expected_blocked: list[dict[str, object]] | None,
 ) -> None:
     """保存待ちの編集のエラーのステータスコード（正常系）。"""
     # 準備
@@ -2291,7 +2289,7 @@ def test_settings_holder() -> None:
 )
 def test_reload_response(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     visible_kinds: list[str],
     origin: str | None,
     expected_status: int,
@@ -2364,13 +2362,13 @@ def _voice_context(root: Path, fake: _FakeTranscriber | None) -> serve.ServeCont
     )
 
 
-def _with_transcription(settings: dict[str, Any], **transcription: Any) -> dict[str, Any]:
+def _with_transcription(settings: dict[str, object], **transcription: object) -> dict[str, object]:
     """設定に transcription を追加したコピーを返却する。"""
     return {**settings, "transcription": transcription}
 
 
 def test_transcription_response(
-    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
 ) -> None:
     """使用できるときは候補と設定を返却する（正常系）。"""
     # 準備
@@ -2428,7 +2426,7 @@ def test_transcription_response_when_unavailable(
 def test_transcription_response_when_rejected(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     origin: str | None,
     action: str,
     status: int,
@@ -2444,7 +2442,7 @@ def test_transcription_response_when_rejected(
 
 
 def test_transcribe_response(
-    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
 ) -> None:
     """音声とプリセットを引き渡して作成した文字を返却する（正常系）。"""
     # 準備
@@ -2994,12 +2992,12 @@ def _session_context(root: Path, access: serve.SessionAccess | None) -> serve.Se
 
 def _refusing_restart(
     workspace_id: str, account: str | None, resume: bool | None
-) -> tuple[int, dict[str, Any]]:
+) -> tuple[int, dict[str, object]]:
     """再起動の途中として断る。"""
     raise errors.ApiError(409, "restarting", "MindStella のセッションは restarting の途中です")
 
 
-def _session_access(status: Callable[[str], dict[str, Any]] | None) -> serve.SessionAccess | None:
+def _session_access(status: Callable[[str], dict[str, object]] | None) -> serve.SessionAccess | None:
     """状態の操作を持つ画面からのセッションの操作を作る。status が None なら操作も None。"""
     # 状態の操作が無い場合は、画面からのセッションの操作を持たない配信にする
     if status is None:
@@ -3036,8 +3034,8 @@ CRASHED_STATUS = {"status": "crashed", "last_error": "x", "waiting": 2, "warning
 )
 def test_session_response(
     tmp_path: Path,
-    status: Callable[[str], dict[str, Any]] | None,
-    expected_body: dict[str, Any],
+    status: Callable[[str], dict[str, object]] | None,
+    expected_body: dict[str, object],
 ) -> None:
     """操作の応答をそのまま返し、操作が無ければ none（正常系）。"""
     # 準備
@@ -3085,7 +3083,7 @@ def test_session_restart_response(tmp_path: Path) -> None:
 def test_session_restart_response_when_refused(
     tmp_path: Path,
     origin: str | None,
-    restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, Any]]],
+    restart: Callable[[str, str | None, bool | None], tuple[int, dict[str, object]]],
     expected_status: int,
     expected_stage: str | None,
     expected_calls: int,
@@ -3096,7 +3094,7 @@ def test_session_restart_response_when_refused(
 
     def _restart(
         workspace_id: str, account: str | None, resume: bool | None
-    ) -> tuple[int, dict[str, Any]]:
+    ) -> tuple[int, dict[str, object]]:
         """呼ばれた ID を記録して、引き渡した操作を呼ぶ。"""
         calls.append(workspace_id)
         return restart(workspace_id, account, resume)
@@ -3129,7 +3127,7 @@ def test_session_restart_response_with_account(
 
     def _restart(
         workspace_id: str, account: str | None, resume: bool | None
-    ) -> tuple[int, dict[str, Any]]:
+    ) -> tuple[int, dict[str, object]]:
         """呼ばれた引数を記録して受け付ける。"""
         calls.append((workspace_id, account, resume))
         return 202, {"session": "S-1", "status": "restarting", "warnings": []}
@@ -3160,7 +3158,7 @@ def test_session_restart_response_when_body_invalid(tmp_path: Path, body: bytes)
 
     def _restart(
         workspace_id: str, account: str | None, resume: bool | None
-    ) -> tuple[int, dict[str, Any]]:
+    ) -> tuple[int, dict[str, object]]:
         """呼ばれた ID を記録する。"""
         calls.append(workspace_id)
         return 202, {}
@@ -3190,11 +3188,11 @@ def test_revision() -> None:
 
 
 def _recording_reopen(
-    calls: list[str], reopen: Callable[[str], dict[str, Any]]
+    calls: list[str], reopen: Callable[[str], dict[str, object]]
 ) -> serve.SessionAccess:
     """開き直しを呼ばれた ID を記録してから引き渡した操作を呼ぶ、画面からのセッションの操作を作る。"""
 
-    def _reopen(workspace_id: str) -> dict[str, Any]:
+    def _reopen(workspace_id: str) -> dict[str, object]:
         """呼ばれた ID を記録して、引き渡した操作を呼ぶ。"""
         calls.append(workspace_id)
         return reopen(workspace_id)
@@ -3207,7 +3205,7 @@ def _recording_reopen(
 
 
 def _optional_reopen_access(
-    calls: list[str], reopen: Callable[[str], dict[str, Any]], *, has_access: bool
+    calls: list[str], reopen: Callable[[str], dict[str, object]], *, has_access: bool
 ) -> serve.SessionAccess | None:
     """has_access が真なら開き直しを記録する操作を作り、偽なら None を返却する。"""
     # 操作を持たない配信の場合は None
@@ -3216,10 +3214,10 @@ def _optional_reopen_access(
     return _recording_reopen(calls, reopen)
 
 
-def _refusing_reopen(status: int, stage: str) -> Callable[[str], dict[str, Any]]:
+def _refusing_reopen(status: int, stage: str) -> Callable[[str], dict[str, object]]:
     """引き渡したステータスコードと stage の ApiError を送出する開き直しの操作を作る。"""
 
-    def _reopen(workspace_id: str) -> dict[str, Any]:
+    def _reopen(workspace_id: str) -> dict[str, object]:
         """開き直せないとして断る。"""
         raise errors.ApiError(status, stage, "開き直せません")
 
@@ -3233,7 +3231,7 @@ def _refusing_reopen(status: int, stage: str) -> Callable[[str], dict[str, Any]]
         pytest.param({"id": "W-1", "reopened": False, "closed": False}, id="already_open"),
     ],
 )
-def test_reopen_response(tmp_path: Path, reopen_body: dict[str, Any]) -> None:
+def test_reopen_response(tmp_path: Path, reopen_body: dict[str, object]) -> None:
     """開き直しの応答をそのまま返却する（正常系）。"""
     # 準備
     calls: list[str] = []
@@ -3270,7 +3268,7 @@ def test_reopen_response_when_refused(
     tmp_path: Path,
     origin: str | None,
     has_access: bool,
-    reopen: Callable[[str], dict[str, Any]],
+    reopen: Callable[[str], dict[str, object]],
     expected_status: int,
     expected_stage: str | None,
     expected_calls: int,
@@ -3326,9 +3324,9 @@ def test_reopen_response_when_no_session_file(
 RELOAD_PAGE_ID = "3f2a9c1e-8b7d-4c2a-9e1f-0a1b2c3d4e5f"
 
 
-def _reload_entry(number: int, **changes: Any) -> dict[str, Any]:
+def _reload_entry(number: int, **changes: object) -> dict[str, object]:
     """開いた回 RELOAD_PAGE_ID の連番 number の、送信する形の読み込み直しの記録を作る（changes で値を上書きする）。"""
-    entry: dict[str, Any] = {
+    entry: dict[str, object] = {
         "page_id": RELOAD_PAGE_ID,
         "seq": number,
         "at": "2026-12-03T05:50:00.123Z",
@@ -3341,7 +3339,7 @@ def _reload_entry(number: int, **changes: Any) -> dict[str, Any]:
     return entry
 
 
-def _reload_body(*entries: dict[str, Any]) -> bytes:
+def _reload_body(*entries: dict[str, object]) -> bytes:
     """記録の並びを要求の本文にする。"""
     return json.dumps({"entries": list(entries)}, ensure_ascii=False).encode("utf-8")
 
@@ -3364,7 +3362,7 @@ def _reload_log_path(context: serve.ServeContext) -> Path:
     return state.workspace_dir(context.state_root, context.workspace_id) / state.RELOAD_LOG_FILE
 
 
-def _reload_log_lines(context: serve.ServeContext) -> list[dict[str, Any]]:
+def _reload_log_lines(context: serve.ServeContext) -> list[dict[str, object]]:
     """読み込み直しの記録のファイルの全行を JSON として読む。"""
     return [json.loads(line) for line in _reload_log_path(context).read_text(encoding="utf-8").splitlines()]
 
@@ -3417,7 +3415,7 @@ def test_reload_log_response_when_some_invalid(
     make_item: MakeItem,
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
-    invalid: dict[str, Any],
+    invalid: dict[str, object],
 ) -> None:
     """値の合わない記録だけを除いて追記する（正常系）。"""
     # 準備
@@ -3493,7 +3491,7 @@ def test_reload_log_response_when_write_fails(
     # 準備
     context = _reload_context(make_workspace(make_item("D-1")), tmp_path / "state")
 
-    def fail(*_args: Any, **_kwargs: Any) -> state.ReloadLogAppend:
+    def fail(*_args: object, **_kwargs: object) -> state.ReloadLogAppend:
         """書き込めない状態を再現する。"""
         raise PermissionError("Permission denied: reload-log.jsonl")
 
@@ -3546,7 +3544,7 @@ def test_endpoint_when_reload_log(
     assert len(_reload_log_lines(context)) == 1
 
 
-def _external_doc(make_item: MakeItem, item_id: str, ref: str = "develop", path: str = "docs/a.md") -> dict[str, Any]:
+def _external_doc(make_item: MakeItem, item_id: str, ref: str = "develop", path: str = "docs/a.md") -> dict[str, object]:
     """`body` を持たず、ext の ref のブランチの path を指す外部の資料の行を作る。"""
     item = make_item(item_id, external={"source": "ext", "ref": ref, "path": path})
     del item["body"]
@@ -3663,7 +3661,7 @@ def test_records_response_when_external_unreachable(
 
 
 def test_reload_response_clears_external(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object]
 ) -> None:
     """設定の再読み込みで外部の資料の結果を捨てる（正常系）。"""
     # 準備

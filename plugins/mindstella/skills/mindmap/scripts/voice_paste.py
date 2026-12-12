@@ -16,7 +16,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.client import HTTPResponse
-from typing import Any, Literal
+from typing import Literal
 
 from transcriber import (
     TranscriberStoppedError,
@@ -128,7 +128,7 @@ class VoicePasteTranscriber:
     def _wait(self, job_id: str) -> str:
         """ジョブが done か failed になるまで取りに行き、進まないまま上限を超えたら打ち切る。"""
         path = f"{JOBS_PATH}/{job_id}"
-        last_seen: tuple[Any, Any] | None = None
+        last_seen: tuple[object, object] | None = None
         last_progress_at = self.clock()
         while True:
             self.sleep(POLL_INTERVAL_SEC)
@@ -175,7 +175,7 @@ class VoicePasteTranscriber:
         *,
         body: bytes | None = None,
         content_type: str | None = None,
-    ) -> tuple[int, Any]:
+    ) -> tuple[int, object]:
         """1 回の要求を REQUEST_TIMEOUT_SEC で送信し、ステータスと本文の JSON（読み込めなければ None）を返却する。"""
         headers = {} if content_type is None else {"Content-Type": content_type}
         # Origin を付けない（voice-paste は Origin の無い要求だけを受ける）

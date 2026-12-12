@@ -2,29 +2,33 @@
 
 from __future__ import annotations
 
-from preview_fixture_types import StartVoicePreview as _StartVoicePreview
-from preview_voice_helpers import (
-    assert_mic_blocked_after_click,
-)
-from workspace_fixtures import MakeItem as _MakeItem
-
 import json
 import re
 from pathlib import Path
 
-from playwright.sync_api import Locator, Page, Route, expect
+import pytest
+from json_values import as_dicts
+from playwright.sync_api import Locator, Page, Route, ViewportSize, expect
 from preview_comment_helpers import read_workspace_yaml
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
-from preview_spa_helpers import assert_below_topbar, open_spa
-from preview_width_helpers import LONG_TITLE, NARROWEST_SIZE, assert_no_horizontal_scroll, narrow_left_panel
+from preview_fixture_types import StartVoicePreview as _StartVoicePreview
 from preview_fixture_types import WriteReviewPreview
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_record_id_helpers import assert_described
+from preview_spa_helpers import assert_below_topbar, open_spa
+from preview_voice_helpers import (
+    assert_mic_blocked_after_click,
+)
+from preview_width_helpers import (
+    LONG_TITLE,
+    NARROWEST_SIZE,
+    assert_no_horizontal_scroll,
+    narrow_left_panel,
+)
+from workspace_fixtures import MakeItem as _MakeItem
 from workspace_fixtures import MakePost, MakeThread
 
-import pytest
-from preview_record_id_helpers import assert_described
-
 # パネルを画面いっぱいに出す幅（これ以下）と、画面の高さ
-NARROW_SIZE = {"width": 800, "height": 700}
+NARROW_SIZE: ViewportSize = {"width": 800, "height": 700}
 
 # 行の角丸・背景色・上の線の幅・下の線の種類と幅を読み込む
 _ROW_STYLE_JS = "rows => rows.map((e) => { const s = getComputedStyle(e); return { radius: s.borderTopLeftRadius, background: s.backgroundColor, top: s.borderTopWidth, bottom: s.borderBottomStyle, bottomWidth: s.borderBottomWidth }; })"
@@ -233,7 +237,7 @@ def test_new_thread(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     expect(_panel(page).locator("li[data-pending]")).to_have_count(2)
     expect(_panel(page).locator("li[data-pending]").last).to_contain_text("全体を見直したい")
     items = read_workspace_yaml(root, "comments.yaml")["items"]
-    assert [item["body"] for item in items if "target" not in item and "thread" not in item] == ["全体を見直したい"]
+    assert [item["body"] for item in as_dicts(items) if "target" not in item and "thread" not in item] == ["全体を見直したい"]
 
 
 
@@ -258,7 +262,7 @@ def test_new_thread_when_pressed_again_while_adding(page: Page, spa_comments_pre
     held.release()
     expect(_panel(page).locator("li[data-pending]").filter(has_text="全体を見直したい")).to_have_count(1)
     items = read_workspace_yaml(root, "comments.yaml")["items"]
-    assert [item["body"] for item in items if "target" not in item and "thread" not in item] == ["全体を見直したい"]
+    assert [item["body"] for item in as_dicts(items) if "target" not in item and "thread" not in item] == ["全体を見直したい"]
 
 def test_new_thread_close(page: Page, spa_comments_preview: tuple[str, Path]) -> None:
     """新規スレッドの入力を閉じると「新規スレッド」に戻し、下書きは残す（正常系）。"""
@@ -344,7 +348,7 @@ def test_target_filter_removed(page: Page, spa_comments_preview: tuple[str, Path
     # 検証
     expect(_rows(page)).to_have_count(4, timeout=UPDATE_TIMEOUT_MS)
     saved = read_workspace_yaml(root, "comments.yaml")["items"]
-    assert (saved[-1].get("target"), saved[-1]["body"]) == (None, "全体の進め方")
+    assert (as_dicts(saved)[-1].get("target"), as_dicts(saved)[-1]["body"]) == (None, "全体の進め方")
 
 # ─── パネルの上端（トップバーの下） ───
 
@@ -438,7 +442,7 @@ def test_thread_row_id_markers(page: Page, spa_comments_preview: tuple[str, Path
 _LEFT_WIDTH_KEY_JS = "'mindmap-left-panel-width' + (location.pathname.split('/')[1] === 'w' ? ':' + decodeURIComponent(location.pathname.split('/')[2]) : '')"
 
 # 幅の区切りを出す広い幅
-WIDE_SIZE = {"width": 1440, "height": 800}
+WIDE_SIZE: ViewportSize = {"width": 1440, "height": 800}
 
 
 def _resizer(page: Page) -> Locator:

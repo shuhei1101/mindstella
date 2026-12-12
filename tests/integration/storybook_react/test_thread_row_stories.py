@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import re
 
-from playwright.sync_api import expect
+from playwright.sync_api import ViewportSize, expect
 
 from .color_helpers import MIN_CONTRAST, contrast, resolve_color
 from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
-NARROW_SIZE = {"width": 390, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 # 要約を出す行数の上限（超えたら末尾を省く）
 TITLE_MAX_LINES = 2

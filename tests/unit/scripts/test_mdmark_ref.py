@@ -8,9 +8,8 @@ import threading
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 
-import pytest
-
 import mdmark_ref
+import pytest
 
 # 問い合わせは conftest の offline_mdmark_ref が差し替えるため、差し替える前の関数を取っておく
 from mdmark_ref import MdmarkRefResolver, RefLookupError, check_dist_served, fetch_head_sha

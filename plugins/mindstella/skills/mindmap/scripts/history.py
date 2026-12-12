@@ -5,9 +5,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import difflib
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Literal, NotRequired, TypedDict, cast
 
@@ -15,6 +15,7 @@ import yaml
 from errors import ItemNotFoundError, SchemaMismatchError
 from jsonschema import Draft202012Validator
 from kinds import HISTORY_FILE, KINDS, Kind, records_root
+from record_types import Item, Settings
 from store import (
     CHANGES_FILE,
     SCHEMA_DIR,
@@ -27,7 +28,6 @@ from store import (
     read_body,
     schema_errors,
 )
-from record_types import Item, Settings
 
 __all__ = [
     "CHANGES_FILE",

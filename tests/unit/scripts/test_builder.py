@@ -10,16 +10,15 @@ import threading
 from collections import Counter
 from collections.abc import Callable, Iterator
 from pathlib import Path
-from typing import Any, ClassVar
-
-import pytest
-import yaml
+from typing import ClassVar
 
 import builder
 import errors
 import payload_helpers
+import pytest
 import read_point
 import store
+import yaml
 from errors import SchemaMismatchError, WriteFailedError
 from export_helpers import (
     Mdmark,
@@ -34,13 +33,14 @@ from export_helpers import (
     write_export_preview_dir,
 )
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+from json_values import as_dict, as_dicts, as_list, as_str
 from workspace_fixtures import ADOPTED_OPTIONS, DEFAULT_TIMESTAMP, RECORD_DIR
 
 # 書き出した日時
 BUILT_AT = "2026-10-02T08:00:00+00:00"
 
 
-def _read_embedded(html: str) -> dict[str, Any]:
+def _read_embedded(html: str) -> dict[str, object]:
     """HTML の mindmap-data の要素の中身を JSON として読み込む。"""
     inner = html.split(builder.DATA_OPEN, 1)[1].split("</script>", 1)[0]
     return json.loads(inner)
@@ -77,14 +77,14 @@ def test_read_records_when_schema_mismatch(
     assert exc_info.value.lines[0].startswith("decisions.yaml: items[0].status:")
 
 
-def _settings_with_kinds(base: dict[str, Any], kinds: list[str] | None) -> dict[str, Any] | None:
+def _settings_with_kinds(base: dict[str, object], kinds: list[str] | None) -> dict[str, object] | None:
     """表示する種類の既定を kinds にした設定を返却する。kinds が None なら None を返却する。"""
     if kinds is None:
         return None
     return {**base, "display": {"visible_kinds": kinds}}
 
 
-def _read_records_or_lines(root: Path, last_settings: dict[str, Any] | None) -> dict[str, Any]:
+def _read_records_or_lines(root: Path, last_settings: dict[str, object] | None) -> dict[str, object]:
     """記録を読み込んで返却する。SchemaMismatchError のときは lines だけを持つ辞書で返却する。"""
     try:
         return builder.read_records(
@@ -105,7 +105,7 @@ def _read_records_or_lines(root: Path, last_settings: dict[str, Any] | None) -> 
 )
 def test_read_records_when_settings_invalid(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     last_kinds: list[str] | None,
     expected_kinds: list[str] | None,
     problem_key: str,
@@ -117,8 +117,8 @@ def test_read_records_when_settings_invalid(
     # 実行
     outcome = _read_records_or_lines(root, last_settings)
     # 検証
-    assert outcome.get("settings", {}).get("display", {}).get("visible_kinds") == expected_kinds
-    assert outcome[problem_key][0].startswith("config.yaml: display.visible_kinds")
+    assert as_dict(as_dict(outcome.get("settings", {})).get("display", {})).get("visible_kinds") == expected_kinds
+    assert as_str(as_list(outcome[problem_key])[0]).startswith("config.yaml: display.visible_kinds")
 
 
 def test_collect_preview_data(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -359,7 +359,7 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             # それ以外は 404
             self.send_error(404)
 
-    def log_message(self, format: str, *args: Any) -> None:
+    def log_message(self, format: str, *args: object) -> None:
         """標準エラーへのアクセスログを出さない。"""
 
 
@@ -526,15 +526,15 @@ def test_add_file_paths(tmp_path: Path) -> None:
     """項目に記録したファイルの絶対パスを入れる。本文を持つ項目は本文のファイル（正常系）。"""
     # 準備
     root = tmp_path / "w"
-    data: dict[str, Any] = {
+    data: dict[str, object] = {
         "docs": [{"id": "A-1", "body": "../docs/A-1.mark.md"}],
         "decisions": [{"id": "D-1"}],
     }
     # 実行
     builder.add_file_paths(data, root)
     # 検証
-    assert data["docs"][0]["file_path"] == str(tmp_path / "w" / "docs" / "A-1.mark.md")
-    assert data["decisions"][0]["file_path"] == str(tmp_path / "w" / ".mindstella" / "decisions.yaml")
+    assert as_dicts(data["docs"])[0]["file_path"] == str(tmp_path / "w" / "docs" / "A-1.mark.md")
+    assert as_dicts(data["decisions"])[0]["file_path"] == str(tmp_path / "w" / ".mindstella" / "decisions.yaml")
 
 
 def test_collect_include_texts(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -644,7 +644,7 @@ def test_export_preview_with_embedded_files(
     # 実行
     builder.export_preview(workspace, out=out, built_at=BUILT_AT, preview_dir=export_preview_dir, fetch=fetch)
     # 検証
-    body = _read_embedded(out.read_text(encoding="utf-8"))["bodies"]["../docs/A-1.mark.md"]
+    body = as_dict(_read_embedded(out.read_text(encoding="utf-8"))["bodies"])["../docs/A-1.mark.md"]
     assert body == '![録画](<./配る_files/a b.mp4>)\n\n![図](data:image/png;base64,iVBORw== "説明")\n'
     assert (tmp_path / "配る_files" / "a b.mp4").read_bytes() == b"mp4"
 

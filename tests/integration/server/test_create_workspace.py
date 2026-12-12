@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from json_values import as_dict, as_dicts, as_str
 from launch_fixtures import PLUGIN_DIR
 from session_fixtures import SessionWorld
 
@@ -18,7 +19,7 @@ from ..plugin.test_agent_flows import AgentFlowWorld, agent_flow_world  # noqa: 
 FLOW = {"source": "aituber", "doc": "flow-script"}
 
 # 追加の MCP の定義
-MCP_CONFIG = {"mcpServers": {"aituber": {"command": "aituber-mcp"}}}
+MCP_CONFIG: dict[str, object] = {"mcpServers": {"aituber": {"command": "aituber-mcp"}}}
 
 
 def _plugin_dir(world: SessionWorld, *, manifest: bool = True) -> Path:
@@ -86,14 +87,14 @@ def test_normal(session_world: SessionWorld) -> None:
     assert {(row["records"], row["body_file"]) for row in documents} == {("items", "body")}
     assert source["related"]["types"]
     assert all((folder / ".mindstella" / row["schema"]).is_file() for row in documents)
-    assert _launch_json(world, body["id"]) == {
+    assert _launch_json(world, as_str(body["id"])) == {
         "mcp_config": MCP_CONFIG,
         "plugin_dirs": [str(plugin)],
     }
     assert body["id"] in _ids(world)
     # 行の追加は、GET /settings/sources が返却した version を expectedVersion に添える（ワークスペースの行・エージェントフローの行の順）
-    assert [request[2]["expectedVersion"] for request in world.pi.changes()] == ["1", "2"]
-    posts = [request[2]["source"] for request in world.pi.changes() if request[0] == "POST"]
+    assert [as_dict(request[2])["expectedVersion"] for request in world.pi.changes()] == ["1", "2"]
+    posts = [as_dict(request[2])["source"] for request in world.pi.changes() if request[0] == "POST"]
     resolved = folder.resolve()
     assert posts == [
         {
@@ -130,7 +131,7 @@ def test_normal_when_records_exist(session_world: SessionWorld) -> None:
     before = config_path.read_bytes()
     world.pi.rows.clear()
     world.pi.requests.clear()
-    (world.state_root / "workspaces" / created["id"] / "launch.json").unlink()
+    (world.state_root / "workspaces" / as_str(created["id"]) / "launch.json").unlink()
     # 実行
     status, body = world.api(
         "POST", "/workspaces", {"folder": str(world.folder()), "mcp_config": MCP_CONFIG}
@@ -138,7 +139,7 @@ def test_normal_when_records_exist(session_world: SessionWorld) -> None:
     # 検証
     assert (status, body["result"]) == (200, "opened"), body
     assert config_path.read_bytes() == before
-    assert _launch_json(world, created["id"]) == {"mcp_config": MCP_CONFIG, "plugin_dirs": []}
+    assert _launch_json(world, as_str(created["id"])) == {"mcp_config": MCP_CONFIG, "plugin_dirs": []}
     # ワークスペースの行と、エージェントフローの配信元の行
     assert [request[0] for request in world.pi.changes()] == ["POST", "POST"]
 
@@ -150,7 +151,7 @@ def test_normal_when_already_open(session_world: SessionWorld) -> None:
     world.start()
     created = world.create_workspace(mcp_config=MCP_CONFIG)
     config_path = world.folder() / ".mindstella" / "config.yaml"
-    before = (config_path.read_bytes(), _launch_json(world, created["id"]))
+    before = (config_path.read_bytes(), _launch_json(world, as_str(created["id"])))
     world.pi.requests.clear()
     # 実行
     status, body = world.api("POST", "/workspaces", {"folder": str(world.folder())})
@@ -161,7 +162,7 @@ def test_normal_when_already_open(session_world: SessionWorld) -> None:
         "already_open",
         False,
     )
-    assert (config_path.read_bytes(), _launch_json(world, created["id"])) == before
+    assert (config_path.read_bytes(), _launch_json(world, as_str(created["id"]))) == before
     assert world.pi.changes() == []
 
 
@@ -171,15 +172,15 @@ def test_normal_when_closed(session_world: SessionWorld) -> None:
     world = session_world
     world.start()
     created = world.create_workspace()
-    world.pi.rows[created["id"]]["outsideRead"] = False
-    world.write_session(created["id"], status="stopped", close_pending=True, pane=None)
+    world.pi.rows[as_str(created["id"])]["outsideRead"] = False
+    world.write_session(as_str(created["id"]), status="stopped", close_pending=True, pane=None)
     world.pi.requests.clear()
     # 実行
     status, body = world.api("POST", "/workspaces", {"folder": str(world.folder())})
     # 検証
     assert (status, body["result"]) == (200, "reopened"), body
-    assert [request[2]["source"] for request in world.pi.changes()] == [{"outside_read": True}]
-    session = world.read_session(created["id"])
+    assert [as_dict(request[2])["source"] for request in world.pi.changes()] == [{"outside_read": True}]
+    session = world.read_session(as_str(created["id"]))
     assert session is not None
     assert session["close_pending"] is False
 
@@ -192,14 +193,14 @@ def test_normal_when_folder_moved(session_world: SessionWorld) -> None:
     created = world.create_workspace(mcp_config=MCP_CONFIG)
     moved = world.folder("家計簿-移動後")
     world.folder().rename(moved)
-    launch_before = _launch_json(world, created["id"])
+    launch_before = _launch_json(world, as_str(created["id"]))
     world.pi.requests.clear()
     # 実行
     status, body = world.api("POST", "/workspaces", {"folder": str(moved)})
     # 検証
     assert (status, body["id"], body["result"]) == (200, created["id"], "opened"), body
     resolved = moved.resolve()
-    assert [(request[0], request[2]["source"]) for request in world.pi.changes()] == [
+    assert [(request[0], as_dict(request[2])["source"]) for request in world.pi.changes()] == [
         (
             "PATCH",
             {
@@ -211,7 +212,7 @@ def test_normal_when_folder_moved(session_world: SessionWorld) -> None:
             },
         )
     ]
-    assert _launch_json(world, created["id"]) == launch_before
+    assert _launch_json(world, as_str(created["id"])) == launch_before
 
 
 def test_error_when_duplicate_id(session_world: SessionWorld) -> None:
@@ -232,7 +233,7 @@ def test_error_when_duplicate_id(session_world: SessionWorld) -> None:
     status, body = world.api("POST", "/workspaces", {"folder": str(copied)})
     # 検証
     assert (status, body["stage"]) == (409, "duplicate"), body
-    assert str(original.resolve()) in body["detail"]
+    assert str(original.resolve()) in as_str(body["detail"])
     assert world.pi.changes() == []
     assert {
         folder: (folder / ".mindstella" / "config.yaml").read_bytes()
@@ -271,8 +272,8 @@ def test_error_when_root_docs_exists(session_world: SessionWorld) -> None:
         status, body = world.api("POST", "/workspaces", {"folder": str(folder)})
         # 検証
         assert (status, body["stage"]) == (409, "root_folder"), body
-        assert f"{folder_name}/" in body["detail"]
-        assert "改名" in body["detail"]
+        assert f"{folder_name}/" in as_str(body["detail"])
+        assert "改名" in as_str(body["detail"])
         assert not (folder / ".mindstella").exists()
         assert not (folder / "README.md").exists()
         assert not (world.state_root / "workspaces").exists()
@@ -356,10 +357,10 @@ def test_normal_when_schema_copy_rewritten(session_world: SessionWorld) -> None:
         world.folder() / ".mindstella" / "schemas" / "docs.schema.json"
     ).read_bytes() == plugin_schema.read_bytes()
     puts = [request for request in world.pi.requests if request[0] == "PUT"]
-    assert [(path, request["sources"]) for _method, path, request in puts] == [
+    assert [(path, as_dict(request)["sources"]) for _method, path, request in puts] == [
         ("/settings/sources", settings_rows)
     ]
-    assert "expectedVersion" in puts[0][2]
+    assert "expectedVersion" in as_dict(puts[0][2])
     assert world.pi.changes() == []
 
 
@@ -448,7 +449,7 @@ def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> Non
             {
                 "op": "update",
                 "id": "D-1",
-                "expected_version": decision["items"][0]["values"]["version"],
+                "expected_version": as_dict(as_dicts(decision["items"])[0]["values"])["version"],
                 "set": {"status": "未決定"},
             }
         ],
@@ -470,7 +471,7 @@ def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> Non
             {
                 "op": "update",
                 "id": "G-1",
-                "expected_version": term["items"][0]["values"]["version"],
+                "expected_version": as_dict(as_dicts(term["items"])[0]["values"])["version"],
                 "set": {"meaning": "意味 2"},
             }
         ],
@@ -511,13 +512,13 @@ def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> Non
     items = yaml.safe_load((records / "decisions.yaml").read_text(encoding="utf-8"))["items"]
     assert [(item["id"], item["status"]) for item in items] == [("D-1", "未決定")]
     assert {"created", "updated"} & set(items[0]) == set()
-    assert [item["id"] for item in term["items"]] == ["G-1"]
+    assert [item["id"] for item in as_dicts(term["items"])] == ["G-1"]
     assert "読み込めない" not in json.dumps(term, ensure_ascii=False)
     terms = yaml.safe_load((records / "terms.yaml").read_text(encoding="utf-8"))["items"]
     assert terms == [{"id": "G-1", "title": "用語", "meaning": "意味 2"}]
     assert "deliverable" in json.dumps(stale, ensure_ascii=False)
     assert reopened_status == 200, reopened
-    assert [item["id"] for item in doc["items"]] == ["A-1"]
+    assert [item["id"] for item in as_dicts(doc["items"])] == ["A-1"]
     assert "deliverable" not in json.dumps(doc, ensure_ascii=False)
 
 
@@ -561,7 +562,7 @@ def test_normal_when_already_open_with_claude_md_imports(session_world: SessionW
     rest = f"@{imports[0]}\n# 決まり\n\n本文\n"
     (folder / "CLAUDE.md").write_text(rest, encoding="utf-8")
     config_path = folder / ".mindstella" / "config.yaml"
-    before = (config_path.read_bytes(), _launch_json(world, created["id"]))
+    before = (config_path.read_bytes(), _launch_json(world, as_str(created["id"])))
     world.pi.requests.clear()
     # 実行
     status, body = world.api(
@@ -572,7 +573,7 @@ def test_normal_when_already_open_with_claude_md_imports(session_world: SessionW
     text = (folder / "CLAUDE.md").read_text(encoding="utf-8")
     assert text == f"@{imports[1]}\n" + rest
     assert text.splitlines().count(f"@{imports[0]}") == 1
-    assert (config_path.read_bytes(), _launch_json(world, created["id"])) == before
+    assert (config_path.read_bytes(), _launch_json(world, as_str(created["id"]))) == before
     assert world.pi.changes() == []
 
 

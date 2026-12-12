@@ -6,20 +6,18 @@ import logging
 import socket
 import threading
 from pathlib import Path
-from types import SimpleNamespace
-from typing import Any
-
-import pytest
 
 import project_index
+import pytest
 import readme
 import serve
 import startup
 import state
 import workspaces
-from workspace_id import workspace_id_of
+from context_fixtures import FakeContext
 from fixture_types import MakeItem, MakeWorkspace
 from project_index import ProjectIndexError
+from workspace_id import workspace_id_of
 
 # 記録を見分けるロガーの名前
 LOGGER_NAME = "mindstella.startup"
@@ -30,12 +28,12 @@ WORKSPACE_B = "mindstella-台本-7b1e04"
 WORKSPACE_C = "mindstella-旅行-0c9d55"
 
 
-def _context(state_root: Path) -> SimpleNamespace:
+def _context(state_root: Path) -> FakeContext:
     """起動時の照合に引き渡す常駐サーバーの文脈の代わりを作る。"""
-    return SimpleNamespace(state_root=state_root, pi_port=1, tmux=object(), proc=object())
+    return FakeContext(state_root=state_root, pi_port=1)
 
 
-def _row(source_id: str, config: str, *, outside_read: bool = True) -> dict[str, Any]:
+def _row(source_id: str, config: str, *, outside_read: bool = True) -> dict[str, object]:
     """`GET /settings/sources` の応答の行を作る。"""
     return {"id": source_id, "config": config, "outsideRead": outside_read}
 
@@ -157,7 +155,7 @@ def test_rebuild_ids_if_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     # 準備
     timeouts: list[float] = []
 
-    def fake_get_settings(port: int, *, timeout: float = 10.0) -> dict[str, Any]:
+    def fake_get_settings(port: int, *, timeout: float = 10.0) -> dict[str, object]:
         """ワークスペース A・B の行とエージェントフローの行を返却する。"""
         timeouts.append(timeout)
         return {
@@ -199,7 +197,7 @@ def test_rebuild_ids_if_missing_when_project_index_fails(
 ) -> None:
     """project-index に失敗したら作らない（正常系）。"""
     # 準備
-    def fail(port: int, **kwargs: object) -> dict[str, Any]:
+    def fail(port: int, **kwargs: object) -> dict[str, object]:
         """つながらなかったことにする。"""
         raise ProjectIndexError(None, "つながりません")
 
@@ -216,7 +214,7 @@ def test_rebuild_ids_if_missing_when_project_index_fails(
 def test_workspace_ids() -> None:
     """ワークスペースの行だけを並び順で返却する（正常系）。"""
     # 準備
-    settings = {
+    settings: dict[str, object] = {
         "sources": [
             _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml", outside_read=True),
             _row("mindstella-agent-flows", "/p/agent-flows/dev-docs.yaml"),
@@ -235,7 +233,7 @@ def test_workspace_ids() -> None:
 def test_workspace_ids_when_config_list() -> None:
     """config が並びの行は先頭の要素で見分ける（正常系）。"""
     # 準備
-    settings = {
+    settings: dict[str, object] = {
         "sources": [
             {"id": WORKSPACE_A, "config": ["/w/a/.mindstella/project-index.yaml"], "outsideRead": True},
             {
@@ -254,7 +252,7 @@ def test_workspace_ids_when_config_list() -> None:
 def test_workspace_ids_when_legacy_config() -> None:
     """移し替えの前の名前の行もワークスペースの行として返却する（正常系）。"""
     # 準備
-    settings = {
+    settings: dict[str, object] = {
         "sources": [
             _row(WORKSPACE_A, "/w/a/.mindstella/dev-docs.yaml"),
             _row(WORKSPACE_B, "/w/b/.mindstella/project-index.yaml"),
@@ -270,7 +268,7 @@ def test_workspace_ids_when_legacy_config() -> None:
 def test_check_agent_flows_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """前のプラグインを指していれば config だけを書き換える（正常系）。"""
     # 準備
-    patched: list[tuple[int, str, dict[str, Any]]] = []
+    patched: list[tuple[int, str, dict[str, object]]] = []
     settings = {
         "version": "v1",
         "sources": [_row("mindstella-agent-flows", "/old/plugin/agent-flows/dev-docs.yaml")],
@@ -421,7 +419,7 @@ def test_serve_registered(
     caplog: pytest.LogCaptureFixture,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """ID の一覧のうち配信元の行があるワークスペースを配り、配れないものを飛ばして README を書き直す（正常系）。"""
     # 準備
@@ -435,7 +433,7 @@ def test_serve_registered(
     state_root = tmp_path / "state"
     state.create_ids_if_missing(state_root, [first_id, WORKSPACE_B, broken_id])
 
-    def fake_get_settings(port: int, **kwargs: object) -> dict[str, Any]:
+    def fake_get_settings(port: int, **kwargs: object) -> dict[str, object]:
         """A と C（broken）の行だけを返却する。"""
         return {
             "version": "v1",
@@ -447,7 +445,7 @@ def test_serve_registered(
 
     monkeypatch.setattr(project_index, "get_settings", fake_get_settings)
     previews = _served_registry()
-    ctx = SimpleNamespace(state_root=state_root, pi_port=1, previews=previews)
+    ctx = FakeContext(state_root=state_root, pi_port=1, previews=previews)
     caplog.set_level(logging.INFO)
     # 実行
     try:
@@ -478,7 +476,7 @@ def test_serve_registered_when_project_index_down(
         probe.bind(("127.0.0.1", 0))
         free_port = int(probe.getsockname()[1])
     previews = _served_registry()
-    ctx = SimpleNamespace(state_root=state_root, pi_port=free_port, previews=previews)
+    ctx = FakeContext(state_root=state_root, pi_port=free_port, previews=previews)
     caplog.set_level(logging.INFO)
     # 実行
     try:

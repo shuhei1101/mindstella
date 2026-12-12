@@ -5,11 +5,9 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import MakeItem, MakeThread, MakeWorkspace, SnapshotTree, WriteThreads
 from workspace_fixtures import RECORD_DIR
 
@@ -35,7 +33,7 @@ def tags_to_objects(scripts_dir: Path) -> ModuleType:
     return module
 
 
-def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
+def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの種類ごとの YAML の items を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
     return data["items"]

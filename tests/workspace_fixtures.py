@@ -7,32 +7,32 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 import hashlib
 import itertools
-import copy
 import json
 import os
 import re
 import shutil
 import socket
-import tempfile
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
 from collections import deque
-from collections.abc import Callable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from concurrent.futures import Future
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
+from json_values import as_str
 from mcp import ClientSession
-from server_watchdog import spawn as spawn_watchdog
 from mcp.client.streamable_http import streamable_http_client
+from server_watchdog import spawn as spawn_watchdog
 
 # このファイルから確認したリポジトリの直下（tests の 1 つ上）
 REPO_ROOT_PARENT_DEPTH = 1
@@ -108,10 +108,10 @@ KIND_FILES = {
 }
 
 # 決定済みの検討事項に付ける、案 A を採用した案
-ADOPTED_OPTIONS: list[dict[str, Any]] = [{"key": "A", "content": "案 A", "adopted": True}]
+ADOPTED_OPTIONS: list[dict[str, object]] = [{"key": "A", "content": "案 A", "adopted": True}]
 
 # ID の頭の文字 → スキーマが必須にしているキーの既定値
-KIND_DEFAULTS: dict[str, dict[str, Any]] = {
+KIND_DEFAULTS: dict[str, dict[str, object]] = {
     "D": {"status": "未決定", "options": [{"key": "A", "content": "案 A"}]},
     "T": {"task_type": "作業", "status": "未着手"},
     "R": {"question": "何を調べたか"},
@@ -159,20 +159,20 @@ WORKSPACE_ID_HASH_DIGITS = 6
 
 type StartServer = Callable[..., McpServer]
 type CallTool = Callable[..., ToolResult]
-type MakeItem = Callable[..., dict[str, Any]]
-type MakeSubmission = Callable[..., dict[str, Any]]
+type MakeItem = Callable[..., dict[str, object]]
+type MakeSubmission = Callable[..., dict[str, object]]
 type WriteSubmissions = Callable[..., None]
-type MakePost = Callable[..., dict[str, Any]]
-type MakeThread = Callable[..., dict[str, Any]]
+type MakePost = Callable[..., dict[str, object]]
+type MakeThread = Callable[..., dict[str, object]]
 type WriteThreads = Callable[..., None]
-type MakeComment = Callable[..., dict[str, Any]]
+type MakeComment = Callable[..., dict[str, object]]
 type WriteComments = Callable[..., None]
-type MakeDraft = Callable[..., dict[str, Any]]
+type MakeDraft = Callable[..., dict[str, object]]
 type WriteDrafts = Callable[..., None]
-type MakeEdit = Callable[..., dict[str, Any]]
+type MakeEdit = Callable[..., dict[str, object]]
 type WriteEdits = Callable[..., None]
 type MakeWorkspace = Callable[..., Path]
-type MakeLegacyItem = Callable[[str, bool], dict[str, Any]]
+type MakeLegacyItem = Callable[[str, bool], dict[str, object]]
 type MakeLegacyWorkspace = Callable[..., Path]
 type SnapshotTree = Callable[[Path], dict[str, bytes]]
 type MakeVenv = Callable[..., Path]
@@ -211,7 +211,7 @@ def is_listening(port: int) -> bool:
         return probe.connect_ex((LISTEN_HOST, port)) == 0
 
 
-def read_server_status(port: int) -> dict[str, Any] | None:
+def read_server_status(port: int) -> dict[str, object] | None:
     """`GET /_admin/status` の JSON を返却する。つながらなければ None。"""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     try:
@@ -227,7 +227,7 @@ class ToolResult:
 
     is_error: bool
     text: str
-    data: dict[str, Any] | None
+    data: dict[str, object] | None
 
 
 class McpClient:
@@ -239,7 +239,7 @@ class McpClient:
     def __init__(self, url: str) -> None:
         """つないで初期化を済ませ、サーバーの名前を記録する。"""
         self._loop = asyncio.new_event_loop()
-        self._requests: asyncio.Queue[tuple[Callable[[ClientSession], Any], Future[Any]] | None]
+        self._requests: asyncio.Queue[Callable[[ClientSession], Awaitable[None]] | None]
         ready: Future[str] = Future()
         self._thread = threading.Thread(target=self._run, args=(url, ready), daemon=True)
         self._thread.start()
@@ -260,30 +260,34 @@ class McpClient:
             ):
                 initialized = await session.initialize()
                 ready.set_result(initialized.server_info.name)
-                while (request := await self._requests.get()) is not None:
-                    run, result = request
-                    try:
-                        result.set_result(await run(session))
-                    except Exception as error:  # noqa: BLE001 - 呼び出し元のスレッドで再送信する
-                        result.set_exception(error)
+                while (call := await self._requests.get()) is not None:
+                    await call(session)
         except BaseException as error:
             # つなぐ前に失敗した: 呼び出し元へ通知する
             if not ready.done():
                 ready.set_exception(error)
             raise
 
-    def _request(self, run: Callable[[ClientSession], Any]) -> Any:
+    def _request[T](self, run: Callable[[ClientSession], Awaitable[T]]) -> T:
         """クライアントのスレッドで run を呼び、結果を返却する。"""
-        result: Future[Any] = Future()
-        self._loop.call_soon_threadsafe(self._requests.put_nowait, (run, result))
+        result: Future[T] = Future()
+
+        async def _call(session: ClientSession) -> None:
+            """run を呼び、結果か例外を result に記録する。"""
+            try:
+                result.set_result(await run(session))
+            except Exception as error:  # noqa: BLE001 - 呼び出し元のスレッドで再送信する
+                result.set_exception(error)
+
+        self._loop.call_soon_threadsafe(self._requests.put_nowait, _call)
         return result.result(timeout=CLIENT_TIMEOUT_SEC)
 
-    def list_tools(self) -> list[dict[str, Any]]:
+    def list_tools(self) -> list[dict[str, object]]:
         """ツールの一覧（名前・入力のスキーマ）を返却する。"""
         listed = self._request(lambda session: session.list_tools())
         return [{"name": tool.name, "inputSchema": tool.input_schema} for tool in listed.tools]
 
-    def call(self, name: str, /, **arguments: Any) -> ToolResult:
+    def call(self, name: str, /, **arguments: object) -> ToolResult:
         """ツールを呼び、結果の本文・エラーかどうか・構造化の結果を返却する。"""
         result = self._request(lambda session: session.call_tool(name, arguments))
         text = "".join(part.text for part in result.content if part.type == "text")
@@ -406,18 +410,18 @@ class McpServer:
         self._clients.append(client)
         return client
 
-    def list_tools(self) -> list[dict[str, Any]]:
+    def list_tools(self) -> list[dict[str, object]]:
         """最初につないだクライアントでツールの一覧を返却する。"""
         return self.client.list_tools()
 
-    def call(self, name: str, /, **arguments: Any) -> ToolResult:
+    def call(self, name: str, /, **arguments: object) -> ToolResult:
         """最初につないだクライアントでツールを呼ぶ。
 
         MindStella のセッションに限るツールを `session` を引き渡さずに呼んだときは、ワークスペースの
         MindStella のセッションを状態に登録し、その `claude_session_id` を `session` に入れて呼ぶ。
         """
         if name in MINDSTELLA_ONLY_TOOLS and "session" not in arguments and self.state_home is not None:
-            arguments["session"] = mindstella_session(self.state_home, Path(arguments["workspace"]))
+            arguments["session"] = mindstella_session(self.state_home, Path(as_str(arguments["workspace"])))
         return self.client.call(name, **arguments)
 
     def write_as_ai(self, root: Path, change: Callable[[Path], None]) -> None:
@@ -547,7 +551,7 @@ def call_tool(mcp_server: McpServer) -> CallTool:
 
 
 @pytest.fixture
-def valid_settings() -> dict[str, Any]:
+def valid_settings() -> dict[str, object]:
     """設定のスキーマに合う設定（config.yaml の中身）を返却する。"""
     return {
         "summary": "要件出しのスキル mindmap を設計する",
@@ -559,9 +563,9 @@ def valid_settings() -> dict[str, Any]:
 def make_item() -> MakeItem:
     """ID の頭の文字に合う必須のキーを持つ項目を作る関数を返却する。"""
 
-    def _make(item_id: str, **overrides: Any) -> dict[str, Any]:
+    def _make(item_id: str, **overrides: object) -> dict[str, object]:
         """ID・タイトル・種類ごとの必須のキーに、引き渡したキーを重ねた項目を返却する。"""
-        item: dict[str, Any] = {"id": item_id, "title": f"{item_id}の題"}
+        item: dict[str, object] = {"id": item_id, "title": f"{item_id}の題"}
         # 案の配列などの入れ子は、項目どうしで共有しないようコピーしてから入れる
         item.update(copy.deepcopy(KIND_DEFAULTS[item_id[0]]))
         # 資料は本文が必須なので、ID に統一した本文のパス（YAML からの相対パス）を既定にする
@@ -577,9 +581,9 @@ def make_item() -> MakeItem:
 def make_submission() -> MakeSubmission:
     """送信（submissions.yaml の 1 件）を作る関数を返却する。"""
 
-    def _make(submission_id: str, **overrides: Any) -> dict[str, Any]:
+    def _make(submission_id: str, **overrides: object) -> dict[str, object]:
         """ID・向けた項目・本文・送信した日時・取り込んだ日時（未取り込み）に、引き渡したキーを重ねた送信を返却する。"""
-        submission: dict[str, Any] = {
+        submission: dict[str, object] = {
             "id": submission_id,
             "target": "D-1",
             "body": f"{submission_id}の本文",
@@ -596,7 +600,7 @@ def make_submission() -> MakeSubmission:
 def write_submissions() -> WriteSubmissions:
     """ワークスペースに submissions.yaml を書き込む関数を返却する。"""
 
-    def _write(root: Path, *submissions: dict[str, Any]) -> None:
+    def _write(root: Path, *submissions: dict[str, object]) -> None:
         """引き渡した送信を並びのまま items に入れて、root の記録のフォルダの submissions.yaml に書き込む。"""
         write_yaml(root / RECORD_DIR / "submissions.yaml", {"items": list(submissions)})
 
@@ -607,13 +611,13 @@ def write_submissions() -> WriteSubmissions:
 def make_post() -> MakePost:
     """スレッドの書き込み（threads.yaml の posts の 1 件）を作る関数を返却する。"""
 
-    def _make(post_id: str, **overrides: Any) -> dict[str, Any]:
+    def _make(post_id: str, **overrides: object) -> dict[str, object]:
         """ID・作成者・本文・書き込んだ日時・AI の既読・利用者の既読・取り込んだ日時に、引き渡したキーを重ねた書き込みを返却する。
 
         既定は AI が読み込んでいない、取り込んでいない利用者の書き込み。AI の書き込みは、引き渡さない限り AI の既読で、
         取り込んだ日時のキーを持たない。どちらも利用者の既読が既定で、利用者の未読にするときは `seen=False` を引き渡す。
         """
-        post: dict[str, Any] = {
+        post: dict[str, object] = {
             "id": post_id,
             "author": "user",
             "body": f"{post_id}の本文",
@@ -636,9 +640,9 @@ def make_post() -> MakePost:
 def make_thread(make_post: MakePost) -> MakeThread:
     """スレッド（threads.yaml の 1 件）を作る関数を返却する。"""
 
-    def _make(thread_id: str, *posts: dict[str, Any], **overrides: Any) -> dict[str, Any]:
+    def _make(thread_id: str, *posts: dict[str, object], **overrides: object) -> dict[str, object]:
         """ID・オープン・タグなし・要約なし・引き渡した書き込み（無ければ 1 件）・状態の記録なしに、引き渡したキーを重ねたスレッドを返却する。"""
-        thread: dict[str, Any] = {
+        thread: dict[str, object] = {
             "id": thread_id,
             "status": "open",
             "tags": [],
@@ -656,7 +660,7 @@ def make_thread(make_post: MakePost) -> MakeThread:
 def write_threads() -> WriteThreads:
     """ワークスペースに threads.yaml を書き込む関数を返却する。"""
 
-    def _write(root: Path, *threads: dict[str, Any]) -> None:
+    def _write(root: Path, *threads: dict[str, object]) -> None:
         """引き渡したスレッドを並びのまま items に入れて、root の記録のフォルダの threads.yaml に書き込む。"""
         write_yaml(root / RECORD_DIR / "threads.yaml", {"items": list(threads)})
 
@@ -667,9 +671,9 @@ def write_threads() -> WriteThreads:
 def make_comment() -> MakeComment:
     """レビュー中のコメント（comments.yaml の 1 件）を作る関数を返却する。"""
 
-    def _make(comment_id: str, **overrides: Any) -> dict[str, Any]:
+    def _make(comment_id: str, **overrides: object) -> dict[str, object]:
         """ID・向けた項目・本文・溜めた日時に、引き渡したキーを重ねたコメントを返却する。"""
-        comment: dict[str, Any] = {
+        comment: dict[str, object] = {
             "id": comment_id,
             "target": "D-1",
             "body": f"{comment_id}の本文",
@@ -685,9 +689,9 @@ def make_comment() -> MakeComment:
 def write_comments() -> WriteComments:
     """ワークスペースに comments.yaml を書き込む関数を返却する。"""
 
-    def _write(root: Path, *comments: dict[str, Any], seq: int | None = None) -> None:
+    def _write(root: Path, *comments: dict[str, object], seq: int | None = None) -> None:
         """seq と引き渡したコメントを並びのまま書き込む。seq を引き渡さなければコメントの ID の連番の最大にする。"""
-        last = max((int(comment["id"].split("-")[1]) for comment in comments), default=0)
+        last = max((int(as_str(comment["id"]).split("-")[1]) for comment in comments), default=0)
         write_yaml(
             root / RECORD_DIR / "comments.yaml",
             {"seq": last if seq is None else seq, "items": list(comments)},
@@ -700,9 +704,9 @@ def write_comments() -> WriteComments:
 def make_draft() -> MakeDraft:
     """書き込みかけ（drafts.yaml の 1 件）を作る関数を返却する。"""
 
-    def _make(**overrides: Any) -> dict[str, Any]:
+    def _make(**overrides: object) -> dict[str, object]:
         """向けた項目・本文・書き込んだ日時に、引き渡したキーを重ねた書き込みかけを返却する。"""
-        draft: dict[str, Any] = {"target": "D-1", "body": "書きかけ", "updated": DEFAULT_TIMESTAMP}
+        draft: dict[str, object] = {"target": "D-1", "body": "書きかけ", "updated": DEFAULT_TIMESTAMP}
         draft.update(overrides)
         return draft
 
@@ -713,7 +717,7 @@ def make_draft() -> MakeDraft:
 def write_drafts() -> WriteDrafts:
     """ワークスペースに drafts.yaml を書き込む関数を返却する。"""
 
-    def _write(root: Path, *drafts: dict[str, Any]) -> None:
+    def _write(root: Path, *drafts: dict[str, object]) -> None:
         """引き渡した書き込みかけを並びのまま items に入れて、root の記録のフォルダの drafts.yaml に書き込む。"""
         write_yaml(root / RECORD_DIR / "drafts.yaml", {"items": list(drafts)})
 
@@ -724,12 +728,12 @@ def write_drafts() -> WriteDrafts:
 def make_edit() -> MakeEdit:
     """保存待ちの編集（edits.yaml の 1 件）を作る関数を返却する。"""
 
-    def _make(edit_id: str, **overrides: Any) -> dict[str, Any]:
+    def _make(edit_id: str, **overrides: object) -> dict[str, object]:
         """ID・向け先・編集の種類・キー・後の値・元の値・溜めたときの更新日時・溜めた日時に、引き渡したキーを重ねた編集を返却する。
 
         既定は D-1 の `answer` を書き換える `set`。付け替えの対応 `map` は、引き渡したときだけ持つ。
         """
-        edit: dict[str, Any] = {
+        edit: dict[str, object] = {
             "id": edit_id,
             "target": "D-1",
             "op": "set",
@@ -750,16 +754,16 @@ def write_edits() -> WriteEdits:
     """ワークスペースに edits.yaml を書き込む関数を返却する。"""
 
     def _write(
-        root: Path, *edits: dict[str, Any], seq: int | None = None, new_seq: int | None = None
+        root: Path, *edits: dict[str, object], seq: int | None = None, new_seq: int | None = None
     ) -> None:
         """seq・new_seq と引き渡した編集を並びのまま書き込む。
 
         seq を引き渡さなければ編集の ID の連番の最大、new_seq を引き渡さなければ仮の ID の連番の最大にする。
         """
-        last = max((int(edit["id"].split("-")[1]) for edit in edits), default=0)
+        last = max((int(as_str(edit["id"]).split("-")[1]) for edit in edits), default=0)
         last_new = max(
             (
-                int(edit["target"].split("-")[1])
+                int(as_str(edit["target"]).split("-")[1])
                 for edit in edits
                 if str(edit["target"]).startswith("new-")
             ),
@@ -778,12 +782,12 @@ def write_edits() -> WriteEdits:
 
 
 @pytest.fixture
-def make_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> MakeWorkspace:
+def make_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> MakeWorkspace:
     """一時フォルダにワークスペースを書き込む関数を返却する。項目は ID の頭の文字で YAML に振り分ける。"""
 
     def _make(
-        *items: dict[str, Any],
-        settings: dict[str, Any] | None = None,
+        *items: dict[str, object],
+        settings: dict[str, object] | None = None,
         raw_files: dict[str, str] | None = None,
         bodies: dict[str, str] | None = None,
         name: str = "workspace",
@@ -818,7 +822,7 @@ def make_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> MakeWorksp
             items = tuple(_with_stamps(item) for item in items)
         # 項目のある種類だけ、引き渡した並びのまま 1 つの YAML にまとめる
         for prefix, file_name in KIND_FILES.items():
-            kind_items = [item for item in items if item["id"][0] == prefix]
+            kind_items = [item for item in items if as_str(item["id"])[0] == prefix]
             if kind_items:
                 write_yaml(base / file_name, {"items": kind_items})
         # 壊れた YAML や一番上が配列のファイルなど、そのまま書き込みたいファイルは上書きする
@@ -835,7 +839,7 @@ def make_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> MakeWorksp
 def make_legacy_item(make_item: MakeItem) -> MakeLegacyItem:
     """前のバージョンの形式（状態の代わりに done を持つ）の資料を作る関数を返却する。"""
 
-    def _make(item_id: str, done: bool) -> dict[str, Any]:
+    def _make(item_id: str, done: bool) -> dict[str, object]:
         """status の位置に done、doc_type の位置に kind を配置した資料を返却する（キーの並びは今の形式のまま）。"""
         # 前のバージョンの本文は docs/ からのファイル名で持つ
         item = make_item(item_id, body=f"{item_id}.md")
@@ -855,7 +859,7 @@ def make_legacy_workspace(
     """前のバージョンの形式（資料の done・題名の無い設定）で書き込んだワークスペースを作る関数を返却する。"""
 
     def _make(
-        *items: dict[str, Any],
+        *items: dict[str, object],
         legacy_docs: dict[str, bool] | None = None,
         without_summary: bool = False,
         settings_file: str = "config.yaml",
@@ -945,7 +949,7 @@ def make_venv(tmp_path: Path) -> MakeVenv:
     return _make
 
 
-def _with_stamps(item: dict[str, Any]) -> dict[str, Any]:
+def _with_stamps(item: dict[str, object]) -> dict[str, object]:
     """作成日時・更新日時を持たない項目の末尾に、既定の日時を追加して返却する。"""
     return {
         **item,
@@ -955,14 +959,14 @@ def _with_stamps(item: dict[str, Any]) -> dict[str, Any]:
 
 
 def split_history(
-    items: tuple[dict[str, Any], ...],
-) -> tuple[tuple[dict[str, Any], ...], dict[str, dict[str, Any]]]:
+    items: tuple[dict[str, object], ...],
+) -> tuple[tuple[dict[str, object], ...], dict[str, dict[str, object]]]:
     """項目から履歴のキーを除外し、除外した項目と、ID → 履歴（作成日時・更新日時の既定を追加する）を返却する。"""
     stripped = tuple(
         {key: value for key, value in item.items() if key not in HISTORY_KEYS} for item in items
     )
-    item_history = {
-        item["id"]: {
+    item_history: dict[str, dict[str, object]] = {
+        as_str(item["id"]): {
             "created": DEFAULT_TIMESTAMP,
             "updated": DEFAULT_TIMESTAMP,
             **{key: value for key, value in item.items() if key in HISTORY_KEYS},
@@ -972,7 +976,7 @@ def split_history(
     return stripped, item_history
 
 
-def write_yaml(path: Path, data: Any) -> None:
+def write_yaml(path: Path, data: object) -> None:
     """日本語をそのままにして、キーの並びを保って YAML を書き込む。"""
     path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
@@ -1022,7 +1026,7 @@ def workspace_id_of(root: Path) -> str:
     return f"{WORKSPACE_ID_PREFIX}-{name}-{digest}"
 
 
-def mindstella_session(state_home: Path, root: Path) -> dict[str, Any]:
+def mindstella_session(state_home: Path, root: Path) -> dict[str, object]:
     """root の MindStella のセッションを状態に登録し、ツールに引き渡す `session` を返却する。
 
     既に `session.json` があり `claude_session_id` を持てばその値を使用し、無ければテストの値で書き込む。

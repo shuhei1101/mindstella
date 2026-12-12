@@ -25,6 +25,138 @@ classes:
       - name: value
         type: str
         description: 環境変数の値
+  - name: ExternalWatchTrigger
+    title: 外部の資料の見回りの依頼先
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server.py
+    usecase: 共通
+    role: インターフェース
+    summary: '`commit` のツールが外部の資料の見回りを 1 回分依頼する相手の契約'
+    methods:
+      - name: run_now
+        title: 見回りの依頼
+        kind: メソッド
+        summary: ワークスペースの外部の資料を、間隔を待たずに見回る
+        args:
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+        returns:
+          type: None
+          description: なし
+    implementations:
+      - target: ExternalWatcher
+        notes: モジュール構成『外部の資料』の見回り
+  - name: ToolContext
+    title: ツールが受ける文脈
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server.py
+    usecase: 共通
+    role: インターフェース
+    summary: '`build_server` が受ける常駐サーバーの文脈の契約。モジュール構成『[server_context.py](id:MOD-863-1)』の `ResidentContext` に、外部の資料の見回り（`external_watch: ExternalWatchTrigger`）を加える'
+    inherits: ResidentContext
+    implementations:
+      - target: '[ServerContext](id:MOD-489-177#data_models[ServerContext])'
+        notes: '`main` が 1 つ作る'
+  - name: HttpAppSource
+    title: 待ち受けるアプリを作る MCP サーバー
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server.py
+    usecase: 常駐サーバーの起動と停止
+    role: インターフェース
+    summary: '`main` が `build` の戻り値に求める契約。`MCPServer` が満たす'
+    methods:
+      - name: streamable_http_app
+        title: アプリの作成
+        kind: メソッド
+        summary: Streamable HTTP で待ち受けるアプリを作る
+        args:
+          - name: streamable_http_path
+            type: str
+            required: true
+            passing: keyword
+            description: MCP を待ち受けるパス
+          - name: host
+            type: str
+            required: true
+            passing: keyword
+            description: 待ち受けるホスト
+        returns:
+          type: Starlette
+          description: 待ち受けるアプリ
+    implementations:
+      - target: MCPServer
+        notes: mcp の SDK
+  - name: HttpRunner
+    title: HTTP のサーバー
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server.py
+    usecase: 常駐サーバーの起動と停止
+    role: インターフェース
+    summary: '`main` が `make_server` の戻り値に求める契約。終わり始めるかの属性 `should_exit: bool` を持つ。`uvicorn.Server` が満たす'
+    methods:
+      - name: run
+        title: 待ち受け
+        kind: メソッド
+        summary: 指定したソケットで待ち受け、終わるまで戻らない
+        args:
+          - name: sockets
+            type: list[socket.socket] | None
+            required: false
+            default: None
+            passing: positional
+            description: 待ち受けるソケット
+        returns:
+          type: None
+          description: なし
+    implementations:
+      - target: uvicorn.Server
+        notes: uvicorn
+  - name: ServerBuilder
+    title: MCP サーバーを組み立てる関数
+    kind: インタフェース
+    container: plugins/mindstella/skills/mindmap/scripts/server.py
+    usecase: 常駐サーバーの起動と停止
+    role: インターフェース
+    summary: '`main` の `build` の契約。`build_server` が満たす'
+    methods:
+      - name: __call__
+        title: 組み立て
+        kind: メソッド
+        summary: ツールを登録した MCP サーバーを作る
+        args:
+          - name: previews
+            type: PreviewRegistry
+            required: true
+            passing: keyword
+            description: 配信の台帳
+          - name: write_lock
+            type: threading.Lock
+            required: true
+            passing: keyword
+            description: プロセスの中の書き換えの鍵
+          - name: status
+            type: Callable[[], dict[str, object]]
+            required: true
+            passing: keyword
+            description: 常駐サーバーの状態を作る関数
+          - name: request_stop
+            type: Callable[[], None]
+            required: true
+            passing: keyword
+            description: HTTP のサーバーに終わり始めるよう頼む関数
+          - name: context
+            type: ToolContext
+            required: true
+            passing: keyword
+            description: ツールが受ける文脈
+        returns:
+          type: HttpAppSource
+          description: 待ち受けるアプリを作る MCP サーバー
+    implementations:
+      - target: '[build_server](id:MOD-489-177#functions[build_server])'
 constants:
   - name: SERVER_NAME
     title: サーバーの名前
@@ -92,13 +224,13 @@ functions:
     side_effects: '`127.0.0.1` の `MINDSTELLA_PORT` で待ち受け、記録を標準エラーに書く'
     args:
       - name: build
-        type: Callable[..., MCPServer]
+        type: ServerBuilder
         required: false
         default: build_server
         passing: injected
         description: MCP サーバーを組み立てる関数
       - name: make_server
-        type: Callable[[Starlette], uvicorn.Server]
+        type: Callable[[Starlette], HttpRunner]
         required: false
         default: 'lambda app: uvicorn.Server(uvicorn.Config(app, log_config=None, timeout_graceful_shutdown=SHUTDOWN_GRACE_SEC))'
         passing: injected
@@ -383,7 +515,7 @@ functions:
         passing: keyword
         description: HTTP のサーバーに終わり始めるよう頼む関数（`server_stop` が使う）
       - name: context
-        type: ServerContext
+        type: ToolContext
         required: true
         passing: keyword
         description: ワークスペースの管理・セッションの管理・MindStella の API に渡す値（MindStella の API の経路も `custom_route` で追加する）
@@ -756,7 +888,7 @@ functions:
     summary: 呼んだセッションの `claude_session_id` が、そのワークスペースの MindStella のセッションと同じかを確かめる
     args:
       - name: context
-        type: ServerContext
+        type: ResidentContext
         required: true
         passing: positional
         description: 状態のフォルダを持つ値

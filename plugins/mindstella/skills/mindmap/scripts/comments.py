@@ -10,11 +10,8 @@ import sys
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any
 
 import yaml
-from jsonschema import Draft202012Validator
-
 from change_detection import accept_written
 from errors import (
     CommentConflictError,
@@ -31,7 +28,9 @@ from history import (
     load_changes,
     load_item_history,
 )
-from kinds import HISTORY_FILE as HISTORY_FILE_NAME, KINDS, records_root, statuses_with
+from jsonschema import Draft202012Validator
+from kinds import HISTORY_FILE as HISTORY_FILE_NAME
+from kinds import KINDS, records_root, statuses_with
 from local_rule import LOCAL_RULE_FILE, LOCAL_RULE_TARGET
 from locations import (
     ExternalBodyFn,
@@ -42,23 +41,33 @@ from locations import (
     parse_location,
 )
 from read_point import save_turn_point
+from record_types import LocationRecord
 from staging import Staged, stage_update
 from store import (
     CHANGES_FILE as CHANGES_FILE_NAME,
+)
+from store import (
     SCHEMA_DIR,
     WHOLE_PATH,
+    BatchChange,
     NowFn,
     Workspace,
+    as_dict,
+    as_dicts,
+    as_int,
+    as_str,
+    as_str_or_none,
     dump_yaml,
     find_item,
     format_path,
+    is_dict,
+    is_list,
     load_workspace,
     load_yaml_text,
     now_utc,
     remove_files,
     save_batch,
     schema_errors,
-    BatchChange,
     write_failed,
     write_temp,
 )
@@ -72,7 +81,6 @@ from threads import (
     load_threads,
     public_view,
 )
-from record_types import LocationRecord
 
 logger = logging.getLogger(__name__)
 
@@ -206,19 +214,21 @@ def load_comments(root: Path) -> CommentFile:
     # ファイルが無い
     if value is None:
         return CommentFile(seq=0, items=[])
+    # スキーマの検証を通った値（キーと値の型はスキーマが確認した）
+    record = as_dict(value)
     items = [
         ReviewComment(
-            id=item["id"],
-            target=item.get("target"),
+            id=as_str(item["id"]),
+            target=as_str_or_none(item.get("target")),
             loc=parse_location(item["loc"]) if "loc" in item else None,
-            body=item.get("body"),
-            created=item["created"],
-            thread=item.get("thread"),
-            choice=item["choice"]["key"] if "choice" in item else None,
+            body=as_str_or_none(item.get("body")),
+            created=as_str(item["created"]),
+            thread=as_str_or_none(item.get("thread")),
+            choice=as_str(as_dict(item["choice"])["key"]) if "choice" in item else None,
         )
-        for item in value["items"]
+        for item in as_dicts(record["items"])
     ]
-    return CommentFile(seq=value["seq"], items=sorted(items, key=_number_of))
+    return CommentFile(seq=as_int(record["seq"]), items=sorted(items, key=_number_of))
 
 
 def load_drafts(root: Path) -> list[Draft]:
@@ -227,15 +237,16 @@ def load_drafts(root: Path) -> list[Draft]:
     # ファイルが無い
     if value is None:
         return []
+    # スキーマの検証を通った値（キーと値の型はスキーマが確認した）
     return [
         Draft(
-            target=item.get("target"),
+            target=as_str_or_none(item.get("target")),
             loc=parse_location(item["loc"]) if "loc" in item else None,
-            body=item["body"],
-            updated=item["updated"],
-            thread=item.get("thread"),
+            body=as_str(item["body"]),
+            updated=as_str(item["updated"]),
+            thread=as_str_or_none(item.get("thread")),
         )
-        for item in value["items"]
+        for item in as_dicts(as_dict(value)["items"])
     ]
 
 
@@ -449,10 +460,11 @@ def send_comments(
     external_body: ExternalBodyFn | None = None,
 ) -> tuple[str, list[SentItem]]:
     """引き渡した ID のコメントを全て確認してから、案の選択は検討事項の `user_choice` へ、ほかはスレッドへ追加し、レビュー中から除外する。1 件でも合わなければ何も書き換えない。"""
-    ids = data.get("ids")
+    raw_ids = data.get("ids")
     # ids が 1 件以上の文字列の配列でない、または重なりがある
-    if not isinstance(ids, list) or not ids or not all(isinstance(entry, str) for entry in ids):
+    if not is_list(raw_ids) or not raw_ids or not all(isinstance(entry, str) for entry in raw_ids):
         raise CommentInvalidError("ids: 1 件以上の文字列の配列で渡してください")
+    ids = [entry for entry in raw_ids if isinstance(entry, str)]
     if len(set(ids)) != len(ids):
         raise CommentInvalidError("ids: 重ならないように渡してください")
 
@@ -637,9 +649,9 @@ def _parse_comment_input(data: Mapping[str, object]) -> CommentInput:
     )
 
 
-def _parse_choice(value: Any) -> str:
+def _parse_choice(value: object) -> str:
     """案の選択が `key` に文字列を持つオブジェクトかを確認し、選んだ案の記号を返却する。"""
-    key = value.get("key") if isinstance(value, dict) else None
+    key = value.get("key") if is_dict(value) else None
     # 構造が崩れている
     if not isinstance(key, str) or not key:
         raise CommentInvalidError("choice: {key} のオブジェクトで渡してください")
@@ -672,7 +684,7 @@ def _parse_destination(data: Mapping[str, object]) -> tuple[str | None, Location
     return target, loc, thread
 
 
-def _validate_body(value: Any) -> str:
+def _validate_body(value: object) -> str:
     """本文が文字列で、前後の空白を除いて 1〜`MAX_BODY_CHARS` 文字かを確認し、空白を除いた本文を返却する。"""
     # 文字列でない
     if not isinstance(value, str):
@@ -711,11 +723,8 @@ def _check_choice(workspace: Workspace, target: str, key: str) -> str | None:
     # 案を選べる状態でない
     if status not in CHOOSABLE_STATUSES:
         return f"{target} は {status} のため案を選べません"
-    keys = {
-        str(option.get("key"))
-        for option in ref.item.get("options") or []
-        if isinstance(option, dict)
-    }
+    options = ref.item.get("options")
+    keys = {str(option.get("key")) for option in (options if is_list(options) else []) if is_dict(option)}
     # 選んだ記号の案が無い
     if key not in keys:
         return f"{target} に案 {key} がありません"
@@ -724,7 +733,7 @@ def _check_choice(workspace: Workspace, target: str, key: str) -> str | None:
 
 def _write_user_choices(workspace: Workspace, choices: list[ReviewComment], *, at: str) -> bool:
     """送信する案の選択を検討事項の `user_choice` に適用し、変更履歴とまとまりを追加して 1 回で書き込む。書き込んだかを返却する。"""
-    updates: list[tuple[str, dict[str, Any]]] = []
+    updates: list[tuple[str, dict[str, object]]] = []
     for comment in choices:
         target = str(comment.target)
         current = find_item(workspace, target).item.get(USER_CHOICE_KEY) or {}
@@ -878,7 +887,7 @@ def _number_of_id(comment_id: str) -> int:
     return int(comment_id.removeprefix(f"{COMMENT_ID_PREFIX}-"))
 
 
-def read_validated(path: Path, schema_name: str) -> Any | None:
+def read_validated(path: Path, schema_name: str) -> object | None:
     """YAML を読み込んでスキーマと突き合わせる（ファイルが無ければ None）。"""
     # ファイルが無い: 0 件として扱う
     if not path.is_file():
@@ -907,9 +916,9 @@ def read_validated(path: Path, schema_name: str) -> Any | None:
     return value
 
 
-def _comment_dict(comment: ReviewComment) -> dict[str, Any]:
+def _comment_dict(comment: ReviewComment) -> dict[str, object]:
     """コメントを YAML に書き込む辞書にする（持たない `target`・`loc`・`thread`・`body`・`choice` は書き込まない）。"""
-    result: dict[str, Any] = {"id": comment.id}
+    result: dict[str, object] = {"id": comment.id}
     if comment.target is not None:
         result["target"] = comment.target
     if comment.loc is not None:
@@ -924,9 +933,9 @@ def _comment_dict(comment: ReviewComment) -> dict[str, Any]:
     return result
 
 
-def _draft_dict(draft: Draft) -> dict[str, Any]:
+def _draft_dict(draft: Draft) -> dict[str, object]:
     """下書きを YAML に書き込む辞書にする（持たない `target`・`loc`・`thread` は書き込まない）。"""
-    result: dict[str, Any] = {}
+    result: dict[str, object] = {}
     if draft.target is not None:
         result["target"] = draft.target
     if draft.loc is not None:

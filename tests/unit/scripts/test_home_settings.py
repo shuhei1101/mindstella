@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 import home_settings
+import pytest
 from home_settings import HomeSettings, InvalidSettingsError
 
 

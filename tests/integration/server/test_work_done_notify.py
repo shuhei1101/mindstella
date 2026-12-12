@@ -10,10 +10,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
-
+from json_values import as_str
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import (
     LISTEN_HOST,
@@ -21,6 +20,7 @@ from workspace_fixtures import (
     NOOP_MDMARK_COMMAND,
     TEST_SESSION_ID,
     McpServer,
+    ToolResult,
 )
 
 # Webhook の設定のファイルの場所を受ける環境変数
@@ -45,7 +45,7 @@ class FakeWebhook:
 
     status: int = 200
     delay_sec: float = 0.0
-    requests: list[dict[str, Any]] = field(default_factory=list)
+    requests: list[dict[str, object]] = field(default_factory=list)
     server: ThreadingHTTPServer | None = None
 
     @property
@@ -122,7 +122,7 @@ def _prepare(world: SessionWorld, server: McpServer) -> Path:
     return world.folder()
 
 
-def _event(world: SessionWorld, name: str, **extra: object) -> tuple[int, dict[str, Any]]:
+def _event(world: SessionWorld, name: str, **extra: object) -> tuple[int, dict[str, object]]:
     """MindStella のセッションの出来事を送信する。"""
     body: dict[str, object] = {"event": name, "claude_session_id": "c-mindstella-test", **extra}
     return world.api("POST", f"/_admin/sessions/{TEST_SESSION_ID}/events", body)
@@ -145,7 +145,7 @@ def _reply(server: McpServer, root: Path) -> None:
     assert replied.is_error is False, replied.text
 
 
-def _hand_back(server: McpServer, root: Path) -> Any:
+def _hand_back(server: McpServer, root: Path) -> ToolResult:
     """MindStella のセッションとして、手番を返却する直前の commit を呼ぶ。"""
     return server.call("commit", workspace=str(root), summary="質問に答えた", hand_back=True)
 
@@ -173,8 +173,8 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     log = wait_until(
         lambda: "Webhook への送信が成功した" in server.stderr_text() and server.stderr_text()
     )
-    assert "secret-token" not in log
-    assert webhook.url not in log
+    assert "secret-token" not in as_str(log)
+    assert webhook.url not in as_str(log)
 
 
 def test_normal_when_committed_during_work(
@@ -243,8 +243,8 @@ def test_error_when_send_failed(session_world: SessionWorld, webhook: FakeWebhoo
     # 検証
     assert committed.is_error is False, committed.text
     assert len(webhook.requests) == 1
-    assert "secret-token" not in log
-    assert webhook.url not in log
+    assert "secret-token" not in as_str(log)
+    assert webhook.url not in as_str(log)
 
 
 def test_error_when_send_timed_out(session_world: SessionWorld, webhook: FakeWebhook) -> None:
@@ -269,5 +269,5 @@ def test_error_when_send_timed_out(session_world: SessionWorld, webhook: FakeWeb
     # 検証
     assert committed.is_error is False, committed.text
     assert elapsed < QUICK_RESPONSE_SEC
-    assert "secret-token" not in log
-    assert webhook.url not in log
+    assert "secret-token" not in as_str(log)
+    assert webhook.url not in as_str(log)

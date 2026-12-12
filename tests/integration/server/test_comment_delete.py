@@ -6,10 +6,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 import yaml
+from json_values import as_str
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import MakeComment, MakeItem, MakeWorkspace, WriteComments
 from .http_helpers import http_request
-from workspace_fixtures import RECORD_DIR
 
 
 def test_normal(
@@ -77,5 +78,5 @@ def test_error_when_comment_not_found(
     result = http_request(url, "/api/comments/C-9", method="DELETE")
     # 検証
     assert result.status == 404
-    assert "C-9" in result.json()["detail"]
+    assert "C-9" in as_str(result.json()["detail"])
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before

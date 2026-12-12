@@ -17,10 +17,10 @@ import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
+from json_values import as_dict, as_list, as_str
 from launch_fixtures import PLUGIN_DIR
 from project_index_fixtures import PI_STOP_TIMEOUT_SEC, project_index_command, wait_project_index
 from workspace_fixtures import (
@@ -60,7 +60,7 @@ class AgentFlowWorld:
     allowed: Path
     plugin_dir: Path
 
-    def api(self, method: str, path: str, body: Any = None) -> tuple[int, dict[str, Any]]:
+    def api(self, method: str, path: str, body: object = None) -> tuple[int, dict[str, object]]:
         """常駐サーバーの API を呼ぶ。"""
         request = urllib.request.Request(
             f"http://{LISTEN_HOST}:{self.server.port}{path}",
@@ -75,7 +75,7 @@ class AgentFlowWorld:
         except urllib.error.HTTPError as error:
             return error.code, json.loads(error.read() or b"{}")
 
-    def pi_sources(self) -> list[dict[str, Any]]:
+    def pi_sources(self) -> list[dict[str, object]]:
         """project-index の端末の設定の配信元の行を返却する。"""
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(f"http://{LISTEN_HOST}:{self.pi_port}/settings/sources", timeout=HTTP_TIMEOUT_SEC) as response:
@@ -148,7 +148,7 @@ def agent_flow_world(tmp_path: Path) -> Iterator[AgentFlowWorld]:
         pi_log.close()
 
 
-def _flow_files() -> list[dict[str, Any]]:
+def _flow_files() -> list[dict[str, object]]:
     """プラグインの `agent-flows/` のエージェントフローを、ファイルの名前の順に読み込む。"""
     return [
         yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -190,7 +190,7 @@ def test_normal(agent_flow_world: AgentFlowWorld) -> None:
     # どのエージェントフローも必須のキーを持ち、進み具合を持たない
     for flow in _flow_files():
         assert set(flow) >= REQUIRED_KEYS
-        assert len(flow["steps"]) >= 1
+        assert len(as_list(flow["steps"])) >= 1
         assert "progress" not in flow
 
 
@@ -206,12 +206,12 @@ def test_normal_when_calls_exist(agent_flow_world: AgentFlowWorld) -> None:
     client.close()
     # 実行
     calls = [
-        (call["server"], call["tool"])
+        (as_dict(call)["server"], as_dict(call)["tool"])
         for flow in _flow_files()
-        for step in flow["steps"]
-        for call in step.get("calls", [])
+        for step in as_list(flow["steps"])
+        for call in as_list(as_dict(step).get("calls", []))
     ]
     # 検証
     assert calls
-    assert [(server, tool) for server, tool in calls if tool not in tools[server]] == []
+    assert [(server, tool) for server, tool in calls if tool not in tools[as_str(server)]] == []
     assert {tool for _server, tool in calls} & REMOVED_TOOLS == set()

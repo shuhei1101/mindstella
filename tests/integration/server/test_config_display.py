@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import yaml
+from json_values import as_dict, as_str
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import LockDirs, MakeWorkspace
-from .http_helpers import EventStream, http_request, send_json
-from workspace_fixtures import RECORD_DIR
+from .http_helpers import EventStream, HttpResult, http_request, send_json
 
 # 既定の書き換えのパス
 DISPLAY_PATH = "/api/config/display"
@@ -22,12 +22,12 @@ CHANGED_WITHIN_SEC = 2
 KINDS_WITHOUT_TERMS = ["decisions", "tasks", "research", "docs", "notes", "logs"]
 
 
-def _put(url: str, payload: dict[str, Any], **headers: str) -> Any:
+def _put(url: str, payload: dict[str, object], **headers: str) -> HttpResult:
     """既定の書き換えを PUT する。"""
     return send_json(url, "PUT", DISPLAY_PATH, payload, headers=headers)
 
 
-def _read_settings(root: Path) -> dict[str, Any]:
+def _read_settings(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
@@ -47,7 +47,7 @@ def test_normal(
     result = _put(url, {"visible_kinds": KINDS_WITHOUT_TERMS})
     # 検証
     assert result.status == 200
-    assert result.json()["display"]["visible_kinds"] == KINDS_WITHOUT_TERMS
+    assert as_dict(result.json()["display"])["visible_kinds"] == KINDS_WITHOUT_TERMS
     after = _read_settings(root)
     assert after["display"] == {"visible_kinds": KINDS_WITHOUT_TERMS}
     assert {key: value for key, value in after.items() if key != "display"} == before
@@ -67,8 +67,8 @@ def test_error_when_value_invalid(
     # 検証
     assert result.status == 400
     detail = result.json()["detail"]
-    assert "visible_kinds" in detail
-    assert "decisions" in detail
+    assert "visible_kinds" in as_str(detail)
+    assert "decisions" in as_str(detail)
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
 
 
@@ -107,8 +107,8 @@ def test_error_when_write_fails(
     # 検証
     assert result.status == 500
     detail = result.json()["detail"]
-    assert str(root) in detail
-    assert "Traceback" not in detail
+    assert str(root) in as_str(detail)
+    assert "Traceback" not in as_str(detail)
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
     assert http_request(url, "/api/records").status == 200
 
@@ -126,6 +126,6 @@ def test_error_when_removed_key_sent(
     # 検証
     assert result.status == 400
     detail = result.json()["detail"]
-    assert "network_look" in detail
-    assert "知らないキー" in detail
+    assert "network_look" in as_str(detail)
+    assert "知らないキー" in as_str(detail)
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before

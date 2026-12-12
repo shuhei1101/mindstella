@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
 
 import yaml
-
+from json_values import as_str
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR, TEST_SESSION_ID
@@ -34,7 +33,7 @@ def _start(world: SessionWorld) -> tuple[Path, Path]:
     return world.folder(), world.session_file(workspace_id).parent
 
 
-def _resume(world: SessionWorld, source: str, session_id: str = TEST_SESSION_ID) -> tuple[int, dict[str, Any]]:
+def _resume(world: SessionWorld, source: str, session_id: str = TEST_SESSION_ID) -> tuple[int, dict[str, object]]:
     """再開の状況を求める。"""
     return world.api("POST", f"/_admin/sessions/{session_id}/resume", {"source": source})
 
@@ -73,11 +72,11 @@ def test_normal(
     assert again["changed"] == body["changed"]
     # 注入文
     context = body["context"]
-    assert "再開しました。取り込み待ちのコメントのスレッドは 1 件です。" in context
-    assert "- D-1 書き換えた問い" in context
-    assert "- T-1 進めている作業" in context
-    assert "mindstella/startup" in context
-    assert "/mindstella:" not in context
+    assert "再開しました。取り込み待ちのコメントのスレッドは 1 件です。" in as_str(context)
+    assert "- D-1 書き換えた問い" in as_str(context)
+    assert "- T-1 進めている作業" in as_str(context)
+    assert "mindstella/startup" in as_str(context)
+    assert "/mindstella:" not in as_str(context)
 
 
 def test_normal_when_startup(session_world: SessionWorld) -> None:
@@ -94,7 +93,7 @@ def test_normal_when_startup(session_world: SessionWorld) -> None:
     assert (body["changed"], body["removed"]) == ([], [])
     assert body["until_seq"] == read_changes(root)["last_seq"]
     assert not (state / "read_point.json").exists()
-    assert "起動しました。" in body["context"]
+    assert "起動しました。" in as_str(body["context"])
 
 
 def test_error_when_unknown_session(session_world: SessionWorld, snapshot_tree: SnapshotTree) -> None:
@@ -137,7 +136,7 @@ def test_normal_when_user_choices(
     assert status == 200
     assert (body["awaiting_threads"], body["user_choices"]) == (0, 2)
     context = body["context"]
-    assert "利用者がプレビューで案を選んだ検討事項は 2 件です。" in context
-    assert "D-1" not in context
-    assert "D-2" not in context
+    assert "利用者がプレビューで案を選んだ検討事項は 2 件です。" in as_str(context)
+    assert "D-1" not in as_str(context)
+    assert "D-2" not in as_str(context)
     assert decisions_path.read_bytes() == before

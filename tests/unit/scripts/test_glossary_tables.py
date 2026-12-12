@@ -2,11 +2,8 @@
 
 from __future__ import annotations
 
-from typing import Any
-
-import pytest
-
 import payload_helpers
+import pytest
 import store
 from glossary_tables import (
     GlossaryRow,
@@ -48,7 +45,7 @@ def _row(name: str, meaning: str) -> GlossaryRow:
     return GlossaryRow(name=name, meaning=meaning, aliases=(), avoid=())
 
 
-def _term(item: dict[str, Any], version: str = "v1") -> TermRecord:
+def _term(item: dict[str, object], version: str = "v1") -> TermRecord:
     """用語とバージョンを作る。"""
     return TermRecord(item=store.as_item(item, "terms"), version=version)
 
@@ -244,7 +241,7 @@ def test_plan_glossary_when_same() -> None:
         pytest.param([{"name": "手で付けた", "main": True}], [{"tags": ["手で付けた", "スキル"]}], id="added"),
     ],
 )
-def test_plan_glossary_when_tag_objects(tags: list[dict[str, Any]], expected: list[dict[str, Any]]) -> None:
+def test_plan_glossary_when_tag_objects(tags: list[dict[str, object]], expected: list[dict[str, object]]) -> None:
     """project-index が名前のオブジェクトで返却したタグを名前の並びで比べ、書き込むタグは名前の文字列にする（正常系）。"""
     # 準備
     sources = _sources({"A-1": [_row("眠気", "眠くする")]}, tags=("スキル",))

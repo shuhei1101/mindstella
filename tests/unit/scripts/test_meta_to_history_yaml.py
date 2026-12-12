@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+from json_values import as_dict, as_list
 from migration_helpers import load_migration_script
 from workspace_fixtures import RECORD_DIR
 
@@ -27,7 +26,7 @@ def meta_to_history_yaml(scripts_dir: Path) -> ModuleType:
     return load_migration_script(scripts_dir, "v0.13.0", "meta_to_history_yaml")
 
 
-def _read(root: Path, file_name: str) -> Any:
+def _read(root: Path, file_name: str) -> object:
     """記録のフォルダの YAML を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))
 
@@ -57,13 +56,13 @@ def test_meta_to_history_yaml(
     after_first = snapshot_tree(root)
     changed_twice = meta_to_history_yaml.migrate(root)
     # 検証
-    assert _read(root, "history.yaml")["items"]["D-1"] == {
+    assert as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"] == {
         "created": CREATED,
         "updated": UPDATED,
         "updated_by": "ai",
         "seq": 3,
         "history": [ENTRY],
     }
-    assert _read(root, "decisions.yaml")["items"][0] == make_item("D-1", answer="答え")
+    assert as_list(as_dict(_read(root, "decisions.yaml"))["items"])[0] == make_item("D-1", answer="答え")
     assert changed_twice == []
     assert snapshot_tree(root) == after_first

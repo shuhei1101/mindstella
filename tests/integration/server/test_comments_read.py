@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from json_values import as_dicts, as_str
+from workspace_fixtures import RECORD_DIR
+
 from .fixture_types import (
     MakeComment,
     MakeDraft,
@@ -15,7 +18,6 @@ from .fixture_types import (
     WriteDrafts,
 )
 from .http_helpers import http_request
-from workspace_fixtures import RECORD_DIR
 
 # 読み取りのパス
 COMMENTS_PATH = "/api/comments"
@@ -45,10 +47,10 @@ def test_normal(
     # 検証
     assert result.status == 200
     payload = result.json()
-    assert [item["id"] for item in payload["items"]] == ["C-1", "C-2"]
-    assert payload["items"][0]["target_title"] == "最初の問い"
-    assert (payload["items"][1]["target"], payload["items"][1]["target_title"]) == (None, None)
-    assert [draft["target"] for draft in payload["drafts"]] == ["D-1"]
+    assert [item["id"] for item in as_dicts(payload["items"])] == ["C-1", "C-2"]
+    assert as_dicts(payload["items"])[0]["target_title"] == "最初の問い"
+    assert (as_dicts(payload["items"])[1]["target"], as_dicts(payload["items"])[1]["target_title"]) == (None, None)
+    assert [draft["target"] for draft in as_dicts(payload["drafts"])] == ["D-1"]
     assert snapshot_tree(root) == before
 
 
@@ -86,5 +88,5 @@ def test_error_when_schema_mismatch(
     result = http_request(url, COMMENTS_PATH)
     # 検証
     assert result.status == 422
-    lines = result.json()["detail"].split("\n")
+    lines = as_str(result.json()["detail"]).split("\n")
     assert any(line.startswith("comments.yaml: items[0]") for line in lines)

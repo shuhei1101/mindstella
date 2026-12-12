@@ -5,6 +5,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from json_values import as_dict, as_dicts, as_list, as_str
+from workspace_fixtures import RECORD_DIR
+
 from .fixture_types import (
     LockDirs,
     MakeItem,
@@ -15,7 +18,6 @@ from .fixture_types import (
 )
 from .http_helpers import http_request, send_json
 from .thread_helpers import drop_thread_key, find_thread, threads_path
-from workspace_fixtures import RECORD_DIR
 
 # AI がクローズにした記録
 AI_CLOSED = {
@@ -47,15 +49,15 @@ def test_normal(
     assert result.status == 200
     assert result.json() == {"id": "TH-1", "status": "closed", "changed": True}
     thread = find_thread(root, "TH-1")
-    last = thread["events"][-1]
-    assert (thread["status"], last["kind"], last["author"], last["reason"]) == (
+    last = as_list(thread["events"])[-1]
+    assert (thread["status"], as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"]) == (
         "closed",
         "closed",
         "user",
         "案 A で決着",
     )
-    assert last["created"]
-    assert (thread["posts"][0]["read"], thread["posts"][0]["taken"]) == (False, None)
+    assert as_dict(last)["created"]
+    assert (as_dicts(thread["posts"])[0]["read"], as_dicts(thread["posts"])[0]["taken"]) == (False, None)
 
 
 def test_normal_when_reopen(
@@ -75,8 +77,8 @@ def test_normal_when_reopen(
     # 検証
     assert result.status == 200
     thread = find_thread(root, "TH-1")
-    last = thread["events"][-1]
-    assert (thread["status"], last["kind"], last["author"], last["reason"]) == (
+    last = as_list(thread["events"])[-1]
+    assert (thread["status"], as_dict(last)["kind"], as_dict(last)["author"], as_dict(last)["reason"]) == (
         "open",
         "reopened",
         "user",
@@ -101,7 +103,7 @@ def test_error_when_status_missing(
     result = send_json(url, "PATCH", "/api/threads/TH-1", {"reason": "決着"})
     # 検証
     assert result.status == 400
-    assert "status" in result.json()["detail"]
+    assert "status" in as_str(result.json()["detail"])
     assert threads_path(root).read_bytes() == before
 
 
@@ -148,7 +150,7 @@ def test_error_when_thread_not_found(
     result = send_json(url, "PATCH", "/api/threads/TH-9", {"status": "closed"})
     # 検証
     assert result.status == 404
-    assert "TH-9" in result.json()["detail"]
+    assert "TH-9" in as_str(result.json()["detail"])
     assert threads_path(root).read_bytes() == before
 
 
@@ -219,8 +221,8 @@ def test_error_when_write_fails(
     # 検証
     assert result.status == 500
     detail = result.json()["detail"]
-    assert str(root) in detail
-    assert "Traceback" not in detail
+    assert str(root) in as_str(detail)
+    assert "Traceback" not in as_str(detail)
     assert threads_path(root).read_bytes() == before
 
 
@@ -250,7 +252,7 @@ def test_normal_when_ai_event_unpublished(
     assert result.status == 200
     assert result.json()["changed"] is True
     thread = find_thread(root, "TH-1")
-    assert [event["author"] for event in thread["events"]] == ["user"]
-    last = thread["events"][-1]
-    assert (last["kind"], last["reason"]) == ("closed", "案 A で決着")
+    assert [event["author"] for event in as_dicts(thread["events"])] == ["user"]
+    last = as_list(thread["events"])[-1]
+    assert (as_dict(last)["kind"], as_dict(last)["reason"]) == ("closed", "案 A で決着")
     assert thread["status"] == "closed"

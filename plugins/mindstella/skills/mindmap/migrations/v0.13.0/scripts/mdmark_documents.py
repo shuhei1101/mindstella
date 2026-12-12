@@ -7,7 +7,7 @@ import shlex
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 import yaml
 from kinds import RECORD_DIR, SETTINGS_FILE
@@ -66,10 +66,10 @@ def migrate(root: Path) -> tuple[list[str], list[str]]:
     return changed, report
 
 
-def _mdmark_ref(settings: dict[str, Any]) -> str:
+def _mdmark_ref(settings: dict[str, object]) -> str:
     """設定の `mdmark.version` から、取得元の ref を決める。"""
     mdmark = settings.get("mdmark")
-    version = mdmark.get("version") if isinstance(mdmark, dict) else None
+    version = mdmark.get("version") if _is_dict(mdmark) else None
     # 設定にタグが無いか `latest`: この移し替えの手順を作った時点のタグを呼ぶ。タグがあればそのタグを呼ぶ
     return MDMARK_MIGRATION_REF if version in (None, _LATEST) else str(version)
 
@@ -105,13 +105,23 @@ def _remove_temp(record: Path) -> None:
     shutil.rmtree(record / _MDMARK_WORK_DIR, ignore_errors=True)
 
 
-def _write_map(config_path: Path, settings: dict[str, Any], mdmark_map: Any) -> None:
+def _write_map(config_path: Path, settings: dict[str, object], mdmark_map: object) -> None:
     """config.yaml の `mdmark.map` に map を入れ（`version` はそのまま）、キーの並びを保って書き換える。"""
     current = settings.get("mdmark")
-    settings["mdmark"] = {**(current if isinstance(current, dict) else {}), "map": mdmark_map}
+    settings["mdmark"] = {**(current if _is_dict(current) else {}), "map": mdmark_map}
     temp = write_temp(config_path, dump_yaml(settings))
     try:
         os.replace(temp, config_path)
     except OSError:
         remove_files([temp])
         raise
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。読み込んだ値の値を `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from json_values import as_dict, as_dicts, as_list
+from workspace_fixtures import RECORD_DIR, mindstella_session
+
 from .fixture_types import (
     CallTool,
     LockDirs,
@@ -14,7 +17,6 @@ from .fixture_types import (
     WriteThreads,
 )
 from .thread_helpers import drop_thread_key, find_thread, threads_path
-from workspace_fixtures import RECORD_DIR, mindstella_session
 
 
 def test_normal(
@@ -45,15 +47,15 @@ def test_normal(
     created = find_thread(root, "TH-2")
     assert (created["status"], created["tags"], created["target"]) == ("open", ["起票"], "D-1")
     assert created["summary"] == "D-1 の比べた結果を Issue に起票してよいかの確認。返事待ち"
-    assert len(created["posts"]) == 1
-    post = created["posts"][0]
-    assert (post["author"], post["read"], "taken" in post) == ("ai", True, False)
+    assert len(as_list(created["posts"])) == 1
+    post = as_list(created["posts"])[0]
+    assert (as_dict(post)["author"], as_dict(post)["read"], "taken" in as_dict(post)) == ("ai", True, False)
     # AI の書き込みは利用者の未読
-    assert post["seen"] is False
+    assert as_dict(post)["seen"] is False
     assert find_thread(root, "TH-1") == existing
     awaiting = call_tool("threads", workspace=str(root), awaiting=True)
     assert awaiting.data is not None
-    assert [item["id"] for item in awaiting.data["items"]] == ["TH-1"]
+    assert [item["id"] for item in as_dicts(awaiting.data["items"])] == ["TH-1"]
 
 
 def test_error_when_body_empty(

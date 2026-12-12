@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 import yaml
-
 from workspace_fixtures import RECORD_DIR
 
 
@@ -15,12 +13,12 @@ def threads_path(root: Path) -> Path:
     return root / RECORD_DIR / "threads.yaml"
 
 
-def read_threads(root: Path) -> list[dict[str, Any]]:
+def read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを読み込む。"""
     return yaml.safe_load(threads_path(root).read_text(encoding="utf-8"))["items"]
 
 
-def find_thread(root: Path, thread_id: str) -> dict[str, Any]:
+def find_thread(root: Path, thread_id: str) -> dict[str, object]:
     """ワークスペースの threads.yaml から、ID のスレッドを返却する。"""
     return next(thread for thread in read_threads(root) if thread["id"] == thread_id)
 

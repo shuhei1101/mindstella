@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 from claude_pane_fixtures import StartClaudePane
+from json_values import as_dict, as_dicts, as_list
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import (
     MakeComment,
@@ -21,7 +23,6 @@ from .fixture_types import (
 )
 from .http_helpers import post_json
 from .thread_helpers import read_threads, threads_path
-from workspace_fixtures import RECORD_DIR
 
 # すぐ送信するのパス
 SEND_NOW_PATH = "/api/comments/send-now"
@@ -56,15 +57,15 @@ def test_normal(
     assert (body["thread"], body["post"], body["entered"]) == ("TH-1", "TH-1-1", False)
     threads = read_threads(root)
     assert [(item["id"], item["status"], item["target"]) for item in threads] == [("TH-1", "open", "D-1")]
-    post = threads[0]["posts"][0]
-    assert (post["author"], post["body"], post["read"], post["taken"], post["seen"]) == (
+    post = as_list(threads[0]["posts"])[0]
+    assert (as_dict(post)["author"], as_dict(post)["body"], as_dict(post)["read"], as_dict(post)["taken"], as_dict(post)["seen"]) == (
         "user",
         "案 A にする",
         False,
         None,
         True,
     )
-    assert "comment" not in post
+    assert "comment" not in as_dict(post)
     assert _comment_ids(root) == ["C-1"]
 
 
@@ -100,8 +101,8 @@ def test_normal_when_reply(
     assert result.json()["thread"] == "TH-1"
     threads = read_threads(root)
     assert [item["id"] for item in threads] == ["TH-1"]
-    last = threads[0]["posts"][-1]
-    assert (len(threads[0]["posts"]), last["author"], last["body"]) == (3, "user", "案 A にする")
+    last = as_list(threads[0]["posts"])[-1]
+    assert (len(as_list(threads[0]["posts"])), as_dict(last)["author"], as_dict(last)["body"]) == (3, "user", "案 A にする")
     assert _comment_ids(root) == ["C-1"]
 
 
@@ -216,8 +217,8 @@ def test_normal_when_ai_close_unpublished(
     assert result.json()["thread"] == "TH-1"
     thread = read_threads(root)[0]
     assert thread["status"] == "open"
-    assert all(event["author"] != "ai" for event in thread["events"])
-    assert (thread["posts"][-1]["author"], thread["posts"][-1]["body"]) == (
+    assert all(event["author"] != "ai" for event in as_dicts(thread["events"]))
+    assert (as_dicts(thread["posts"])[-1]["author"], as_dicts(thread["posts"])[-1]["body"]) == (
         "user",
         "まだ残っている",
     )

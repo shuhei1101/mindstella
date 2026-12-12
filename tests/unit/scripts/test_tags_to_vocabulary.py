@@ -5,11 +5,9 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import (
     MakeItem,
     MakeThread,
@@ -38,7 +36,7 @@ def tags_to_vocabulary(scripts_dir: Path) -> ModuleType:
     return module
 
 
-def _read_config(root: Path) -> dict[str, Any]:
+def _read_config(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
@@ -82,7 +80,7 @@ def test_tags_to_vocabulary_when_existing(
     tags_to_vocabulary: ModuleType,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """既にある語彙の説明を残し、無いタグだけを追加する。もう一度当てても変えない（正常系）。"""
     # 準備

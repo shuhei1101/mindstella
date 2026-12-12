@@ -9,7 +9,6 @@ import socket
 import threading
 import time
 from dataclasses import dataclass
-from typing import Any
 from urllib.parse import urlsplit
 
 # 1 回の HTTP を待つ上限秒数
@@ -27,7 +26,7 @@ class HttpResult:
     headers: dict[str, str]
     text: str
 
-    def json(self) -> dict[str, Any]:
+    def json(self) -> dict[str, object]:
         """本文を JSON のオブジェクトとして読み込む。"""
         return json.loads(self.text)
 
@@ -84,7 +83,7 @@ def http_request(
 def post_json(
     base_url: str,
     path: str,
-    payload: dict[str, Any],
+    payload: dict[str, object],
     *,
     headers: dict[str, str] | None = None,
 ) -> HttpResult:
@@ -102,7 +101,7 @@ def send_json(
     base_url: str,
     method: str,
     path: str,
-    payload: dict[str, Any],
+    payload: dict[str, object],
     *,
     headers: dict[str, str] | None = None,
 ) -> HttpResult:

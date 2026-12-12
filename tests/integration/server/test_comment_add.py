@@ -6,6 +6,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 import yaml
+from external_source_fixtures import MakeExternalWorld, external_item
+from json_values import as_dict, as_dicts, as_list, as_str
+from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import (
     LockDirs,
@@ -22,8 +25,6 @@ from .fixture_types import (
 )
 from .http_helpers import http_request, post_json
 from .thread_helpers import threads_path
-from external_source_fixtures import MakeExternalWorld, external_item
-from workspace_fixtures import RECORD_DIR
 
 # コメントの受け付けのパス
 COMMENTS_PATH = "/api/comments"
@@ -67,7 +68,7 @@ def test_normal(
     assert (payload["id"], payload["count"]) == ("C-1", 1)
     saved = _read_comments(root)
     assert saved["seq"] == 1
-    assert [(item["id"], item["target"], item["body"]) for item in saved["items"]] == [
+    assert [(item["id"], item["target"], item["body"]) for item in as_dicts(saved["items"])] == [
         ("C-1", "D-1", "案 A にする")
     ]
     drafts = yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))[
@@ -99,7 +100,7 @@ def test_normal_when_html_body_location(
     )
     # 検証
     assert created.status == 201
-    assert _read_comments(root)["items"][0]["loc"] == loc
+    assert as_dicts(_read_comments(root)["items"])[0]["loc"] == loc
     # `<style>` の中身は適用しない
     assert in_style.status == 409
 
@@ -120,7 +121,7 @@ def test_normal_when_body_location(
     )
     # 検証
     assert result.status == 201
-    assert _read_comments(root)["items"][0]["loc"] == loc
+    assert as_dicts(_read_comments(root)["items"])[0]["loc"] == loc
 
 
 def test_normal_when_no_target(
@@ -136,9 +137,9 @@ def test_normal_when_no_target(
     result = post_json(url, COMMENTS_PATH, {"body": "全体に目を通した"})
     # 検証
     assert result.status == 201
-    item = _read_comments(root)["items"][0]
-    assert "target" not in item
-    assert "loc" not in item
+    item = as_list(_read_comments(root)["items"])[0]
+    assert "target" not in as_dict(item)
+    assert "loc" not in as_dict(item)
 
 
 def test_normal_when_restore(
@@ -165,7 +166,7 @@ def test_normal_when_restore(
     assert result.json()["id"] == "C-2"
     saved = _read_comments(root)
     assert saved["seq"] == 3
-    assert [item["id"] for item in saved["items"]] == ["C-1", "C-2", "C-3"]
+    assert [item["id"] for item in as_dicts(saved["items"])] == ["C-1", "C-2", "C-3"]
 
 
 def test_error_when_body_empty(
@@ -181,7 +182,7 @@ def test_error_when_body_empty(
     result = post_json(url, COMMENTS_PATH, {"target": "D-1", "body": "  "})
     # 検証
     assert result.status == 400
-    assert "body" in result.json()["detail"]
+    assert "body" in as_str(result.json()["detail"])
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
@@ -231,7 +232,7 @@ def test_normal_when_origin_allowed(
     assert allowed.status == 201
     assert other.status == 403
     saved = _read_comments(root)
-    assert [(item["id"], item["body"]) for item in saved["items"]] == [("C-1", "案 A にする")]
+    assert [(item["id"], item["body"]) for item in as_dicts(saved["items"])] == [("C-1", "案 A にする")]
 
 
 def test_error_when_target_not_found(
@@ -247,7 +248,7 @@ def test_error_when_target_not_found(
     result = post_json(url, COMMENTS_PATH, {"target": "D-99", "body": "案 A にする"})
     # 検証
     assert result.status == 404
-    assert "D-99" in result.json()["detail"]
+    assert "D-99" in as_str(result.json()["detail"])
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
@@ -312,8 +313,8 @@ def test_error_when_write_fails(
     # 検証
     assert result.status == 500
     detail = result.json()["detail"]
-    assert str(root) in detail
-    assert "Traceback" not in detail
+    assert str(root) in as_str(detail)
+    assert "Traceback" not in as_str(detail)
     assert snapshot_tree(root) == before
 
 
@@ -340,10 +341,10 @@ def test_normal_when_reply(
     # 検証
     assert result.status == 201
     saved = _read_comments(root)["items"]
-    assert [(item["id"], item["thread"], item["body"]) for item in saved] == [
+    assert [(item["id"], item["thread"], item["body"]) for item in as_dicts(saved)] == [
         ("C-1", "TH-1", "起票してよい")
     ]
-    assert {"target", "loc"}.isdisjoint(saved[0])
+    assert {"target", "loc"}.isdisjoint(as_list(saved)[0])
     drafts = yaml.safe_load((root / RECORD_DIR / "drafts.yaml").read_text(encoding="utf-8"))["items"]
     assert [draft.get("target") for draft in drafts] == ["D-1"]
     assert threads_path(root).read_bytes() == before
@@ -365,7 +366,7 @@ def test_error_when_thread_closed(
     result = post_json(url, COMMENTS_PATH, {"thread": "TH-1", "body": "了解"})
     # 検証
     assert result.status == 409
-    assert "クローズ" in result.json()["detail"]
+    assert "クローズ" in as_str(result.json()["detail"])
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
@@ -390,10 +391,10 @@ def test_normal_when_choice(
     payload = result.json()
     assert (payload["id"], payload["count"]) == ("C-1", 1)
     items = _read_comments(root)["items"]
-    assert [(item["id"], item["target"], item["choice"]) for item in items] == [("C-1", "D-1", {"key": "B"})]
-    assert "loc" not in items[0]
-    assert "thread" not in items[0]
-    assert "body" not in items[0]
+    assert [(item["id"], item["target"], item["choice"]) for item in as_dicts(items)] == [("C-1", "D-1", {"key": "B"})]
+    assert "loc" not in as_dicts(items)[0]
+    assert "thread" not in as_dicts(items)[0]
+    assert "body" not in as_dicts(items)[0]
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == decisions_before
 
 
@@ -412,7 +413,7 @@ def test_error_when_choice_with_body(
     )
     # 検証
     assert result.status == 400
-    assert "body" in result.json()["detail"]
+    assert "body" in as_str(result.json()["detail"])
     assert not (root / RECORD_DIR / "comments.yaml").exists()
 
 
@@ -436,8 +437,8 @@ def test_error_when_choice_exists(
     # 検証
     assert result.status == 409
     detail = result.json()["detail"]
-    assert "D-1" in detail
-    assert "C-1" in detail
+    assert "D-1" in as_str(detail)
+    assert "C-1" in as_str(detail)
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == before
 
 
@@ -463,7 +464,7 @@ def test_normal_when_local_rule(
     assert (located.status, located.json()["count"]) == (201, 1)
     assert (whole.status, whole.json()["count"]) == (201, 2)
     items = _read_comments(root)["items"]
-    assert [(item["target"], item.get("loc")) for item in items] == [("local-rule", loc), ("local-rule", None)]
+    assert [(item["target"], item.get("loc")) for item in as_dicts(items)] == [("local-rule", loc), ("local-rule", None)]
     # 実行（CLAUDE.md に無い文・本文でない箇所）
     stale = post_json(url, COMMENTS_PATH, {"target": "local-rule", "loc": {**loc, "quote": "CLAUDE.md に無い文"}, "body": "本文"})
     by_value = post_json(
@@ -472,7 +473,7 @@ def test_normal_when_local_rule(
     # 検証
     assert stale.status == 409
     assert by_value.status == 400
-    assert len(_read_comments(root)["items"]) == 2
+    assert len(as_list(_read_comments(root)["items"])) == 2
 
 
 def test_normal_when_external_doc(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
@@ -488,6 +489,6 @@ def test_normal_when_external_doc(make_external_world: MakeExternalWorld, make_w
     second = post_json(url, COMMENTS_PATH, {"target": "A-1", "loc": {**loc, "quote": "無い台詞"}, "body": "言い換える"})
     # 検証
     assert first.status == 201, first.text
-    assert [(item["target"], item["loc"]) for item in _read_comments(root)["items"]] == [("A-1", loc)]
+    assert [(item["target"], item["loc"]) for item in as_dicts(_read_comments(root)["items"])] == [("A-1", loc)]
     assert second.status == 409, second.text
     assert (root / RECORD_DIR / "comments.yaml").read_bytes() == after_first

@@ -5,10 +5,10 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
+from json_values import as_dict, as_dicts
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "loc_to_quote.py"
@@ -36,14 +36,14 @@ def loc_to_quote(scripts_dir: Path) -> ModuleType:
     return module
 
 
-def _write(root: Path, relative: Path, data: dict[str, Any]) -> None:
+def _write(root: Path, relative: Path, data: dict[str, object]) -> None:
     """記録のファイルに YAML を書き込む。"""
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
-def _read(root: Path, relative: Path) -> Any:
+def _read(root: Path, relative: Path) -> object:
     """記録のファイルの YAML を読み込む。"""
     return yaml.safe_load((root / relative).read_text(encoding="utf-8"))
 
@@ -55,12 +55,12 @@ def _write_body(root: Path, name: str, text: str) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def _doc(doc_id: str, body: str) -> dict[str, Any]:
+def _doc(doc_id: str, body: str) -> dict[str, object]:
     """本文のパスを持つ資料を作る。"""
     return {"id": doc_id, "title": f"{doc_id} のタイトル", "body": body, "created": T1, "updated": T1}
 
 
-def _comment(comment_id: str, target: str, loc: dict[str, Any]) -> dict[str, Any]:
+def _comment(comment_id: str, target: str, loc: dict[str, object]) -> dict[str, object]:
     """箇所を持つレビュー中のコメントを作る。"""
     return {"id": comment_id, "target": target, "loc": loc, "body": "ここを言い換える", "created": T1}
 
@@ -127,27 +127,27 @@ def test_migrate(loc_to_quote: ModuleType, tmp_path: Path) -> None:
     # 実行
     changed = loc_to_quote.migrate(tmp_path)
     # 検証
-    comments = _read(tmp_path, COMMENTS)["items"]
-    assert comments[0]["loc"] == {
+    comments = as_dict(_read(tmp_path, COMMENTS))["items"]
+    assert as_dicts(comments)[0]["loc"] == {
         "kind": "body",
         "quote": "言い換えたい文",
         "prefix": "前の文。",
         "suffix": "後ろの文。",
     }
-    assert comments[1]["loc"] == {
+    assert as_dicts(comments)[1]["loc"] == {
         "kind": "value",
         "key": "options[B].cons",
         "quote": "多いと",
         "prefix": "数が",
         "suffix": "長い",
     }
-    assert _read(tmp_path, DRAFTS)["items"][0]["loc"] == {
+    assert as_dicts(as_dict(_read(tmp_path, DRAFTS))["items"])[0]["loc"] == {
         "kind": "body",
         "quote": "言い換えたい文",
         "prefix": "前の文。",
         "suffix": "後ろの文。",
     }
-    assert _read(tmp_path, THREADS)["items"][0]["loc"] == {
+    assert as_dicts(as_dict(_read(tmp_path, THREADS))["items"])[0]["loc"] == {
         "kind": "body",
         "quote": "消えた文",
         "prefix": "",
@@ -176,7 +176,7 @@ def test_migrate_when_same_text(loc_to_quote: ModuleType, tmp_path: Path) -> Non
     # 実行
     loc_to_quote.migrate(tmp_path)
     # 検証
-    assert _read(tmp_path, COMMENTS)["items"][0]["loc"] == {
+    assert as_dicts(as_dict(_read(tmp_path, COMMENTS))["items"])[0]["loc"] == {
         "kind": "body",
         "quote": "同じ文",
         "prefix": "同じ文間の文",
@@ -202,7 +202,7 @@ def test_migrate_when_html_body(loc_to_quote: ModuleType, tmp_path: Path) -> Non
     # 実行
     loc_to_quote.migrate(tmp_path)
     # 検証
-    assert _read(tmp_path, COMMENTS)["items"][0]["loc"] == {
+    assert as_dicts(as_dict(_read(tmp_path, COMMENTS))["items"])[0]["loc"] == {
         "kind": "body",
         "quote": "言い換えたい文",
         "prefix": "前の文。",
@@ -247,7 +247,7 @@ def test_migrate_when_code(loc_to_quote: ModuleType, tmp_path: Path) -> None:
     # 実行
     loc_to_quote.migrate(tmp_path)
     # 検証
-    contexts = [(c["loc"]["prefix"], c["loc"]["suffix"]) for c in _read(tmp_path, COMMENTS)["items"]]
+    contexts = [(as_dict(c["loc"])["prefix"], as_dict(c["loc"])["suffix"]) for c in as_dicts(as_dict(_read(tmp_path, COMMENTS))["items"])]
     assert contexts == [("設定はの", "。"), ("値は", ""), ("が", "長い")]
 
 

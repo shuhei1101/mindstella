@@ -5,14 +5,28 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TypeGuard
+from typing import TypeGuard
 
-from errors import ArgumentError, PresetNameTakenError, PresetNotFoundError, SchemaMismatchError, SettingsInvalidError
+from errors import (
+    ArgumentError,
+    PresetNameTakenError,
+    PresetNotFoundError,
+    SchemaMismatchError,
+    SettingsInvalidError,
+)
 from kinds import KINDS
-from settings_update import save_settings
-from store import Workspace, as_settings, build_mismatch_error, check_settings, is_dict, is_list, load_workspace
-from tag_text import normalize_tag, tag_name
 from record_types import PresetFilter
+from settings_update import save_settings
+from store import (
+    Workspace,
+    as_settings,
+    build_mismatch_error,
+    check_settings,
+    is_dict,
+    is_list,
+    load_workspace,
+)
+from tag_text import normalize_tag, tag_name
 
 # 設定のプリセットの並びのキー
 PRESETS_KEY = "presets"
@@ -48,7 +62,7 @@ class PresetChanges:
     # 変更後の説明。空の文字列で説明を削除する
     description: str | None = None
     # 変更後のタグの式
-    expr: dict[str, Any] | None = None
+    expr: dict[str, object] | None = None
     # 移す先の並び順（1 始まり）
     position: int | None = None
 
@@ -98,7 +112,7 @@ def _validate_node(node: object, path: str, layers: int, lines: list[str]) -> No
         _validate_node(child, f"{child_path}[{index}]", layers + 1, lines)
 
 
-def _validate_condition(node: dict[str, Any], path: str, lines: list[str]) -> None:
+def _validate_condition(node: dict[str, object], path: str, lines: list[str]) -> None:
     """条件を確認し、合わない箇所の行を追加する。"""
     for key in node:
         # 決めたキーのほか（case_sensitive など）は受け付けない
@@ -325,16 +339,16 @@ def _require_valid(*, name: str, expr: object) -> dict[str, object]:
     return expr
 
 
-def _build_entry(name: str, description: str | None, expr: dict[str, Any]) -> dict[str, Any]:
+def _build_entry(name: str, description: str | None, expr: dict[str, object]) -> dict[str, object]:
     """`config.yaml` に書き込むプリセットを作る。説明が無ければキーを持たない。"""
-    entry: dict[str, Any] = {"name": name}
+    entry: dict[str, object] = {"name": name}
     if description:
         entry["description"] = description
     entry["filter"] = expr
     return entry
 
 
-def _public(entry: dict[str, Any]) -> dict[str, Any]:
+def _public(entry: dict[str, object]) -> dict[str, object]:
     """結果に返却するプリセット（説明が無ければ null）。"""
     return {"name": entry["name"], "description": entry.get("description"), "filter": entry["filter"]}
 

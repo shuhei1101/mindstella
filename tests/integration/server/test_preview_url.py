@@ -7,7 +7,6 @@ import re
 import shutil
 import time
 from pathlib import Path
-from typing import Any
 from urllib.parse import urlsplit
 
 from external_access_helpers import (
@@ -16,6 +15,7 @@ from external_access_helpers import (
     read_settled_hook_lines,
     recording_hook,
 )
+from json_values import as_dicts, as_str
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree, StartServer
@@ -52,14 +52,14 @@ def test_normal(make_workspace: MakeWorkspace, make_item: MakeItem, call_tool: C
     # 検証
     assert result.is_error is False
     assert result.data is not None
-    assert result.data["url"].startswith(URL_PREFIX)
+    assert as_str(result.data["url"]).startswith(URL_PREFIX)
     assert WORKSPACE_PAGE_PATH.fullmatch(urlsplit(result.data["url"]).path)
     assert result.data["started"] is True
-    assert http_request(result.data["url"], PAGE_PATH).status == 200
+    assert http_request(as_str(result.data["url"]), PAGE_PATH).status == 200
     assert not (root / "preview.html").exists()
     # 直下の README のプレビューのセクションに、返却した URL が書き込まれる
     readme_text = (root / "README.md").read_text(encoding="utf-8")
-    assert result.data["url"] in section_of(readme_text, "## プレビュー")
+    assert as_str(result.data["url"]) in section_of(readme_text, "## プレビュー")
 
 
 def test_normal_when_user_readme_exists(
@@ -114,7 +114,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, call_tool: CallTool) -> 
 
 def test_error_when_config_invalid(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     call_tool: CallTool,
     snapshot_tree: SnapshotTree,
 ) -> None:
@@ -164,8 +164,8 @@ def test_normal_when_start_hook_set(
     missing = missing_server.call("preview_url", workspace=str(other_root))
     assert missing.is_error is False
     assert missing.data is not None
-    assert missing.data["url"].startswith(URL_PREFIX)
-    assert http_request(missing.data["url"], PAGE_PATH).status == 200
+    assert as_str(missing.data["url"]).startswith(URL_PREFIX)
+    assert http_request(as_str(missing.data["url"]), PAGE_PATH).status == 200
 
 
 def _make_workspace_with_set(make_workspace: MakeWorkspace, call_tool: CallTool) -> Path:
@@ -197,8 +197,8 @@ def test_normal_when_diff_given(
     # 検証
     assert result.is_error is False
     assert result.data is not None
-    assert result.data["url"].startswith(URL_PREFIX)
-    assert result.data["url"].endswith(f"{PAGE_PATH}?diff={KNOWN_SET_ID}")
+    assert as_str(result.data["url"]).startswith(URL_PREFIX)
+    assert as_str(result.data["url"]).endswith(f"{PAGE_PATH}?diff={KNOWN_SET_ID}")
     assert result.data["started"] is True
     # 直下の README のプレビューのセクションの URL は search を持たない
     readme_text = (root / "README.md").read_text(encoding="utf-8")
@@ -206,7 +206,7 @@ def test_normal_when_diff_given(
     # diff を引き渡さずに呼び直すと、search の無い同じポートの URL が返る
     again = call_tool("preview_url", workspace=str(root))
     assert again.data is not None
-    assert again.data["url"] == result.data["url"].split("?")[0]
+    assert again.data["url"] == as_str(result.data["url"]).split("?")[0]
     assert again.data["started"] is False
 
 
@@ -260,14 +260,14 @@ def test_error_when_diff_not_found_while_serving(
     assert result.text.startswith("エラー: 引数の誤り: diff:")
     assert UNKNOWN_SET_ID in result.text
     # 配信は止まらない
-    assert http_request(first.data["url"], PAGE_PATH).status == 200
+    assert http_request(as_str(first.data["url"]), PAGE_PATH).status == 200
 
 
 def test_error_when_workspace_id_conflicts(
     tmp_path: Path,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_server: StartServer,
 ) -> None:
     """配っている別のフォルダと ID が同じフォルダを指すと、配らずに終わる（異常系）。"""
@@ -295,9 +295,9 @@ def test_error_when_workspace_id_conflicts(
     assert result.is_error is True
     assert CONFLICT_ID in result.text
     assert str(folder_a.resolve()) in result.text
-    records = http_request(served_a.data["url"], "/api/records")
+    records = http_request(as_str(served_a.data["url"]), "/api/records")
     assert records.status == 200
-    assert [item["title"] for item in records.json()["decisions"]] == ["A の検討事項"]
+    assert [item["title"] for item in as_dicts(records.json()["decisions"])] == ["A の検討事項"]
     assert (folder_b / "README.md").read_bytes() == readme_b
     # フックが呼ばれるなら届くはずの間だけ待ち、B の行が無いことを確認する
     time.sleep(HOOK_SETTLE_SEC)
@@ -308,7 +308,7 @@ def test_normal_when_folder_moved(
     tmp_path: Path,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_server: StartServer,
 ) -> None:
     """配っているフォルダを移した先を指すと、前のフォルダの配信をやめて移した先を同じ URL で配る（正常系）。"""
@@ -341,8 +341,8 @@ def test_normal_when_folder_moved(
     assert result.is_error is False, result.text
     assert result.data is not None
     assert (result.data["url"], result.data["started"]) == (first.data["url"], True)
-    records = http_request(result.data["url"], "/api/records")
-    assert [item["title"] for item in records.json()["decisions"]] == ["移した先の検討事項"]
+    records = http_request(as_str(result.data["url"]), "/api/records")
+    assert [item["title"] for item in as_dicts(records.json()["decisions"])] == ["移した先の検討事項"]
     parts = urlsplit(result.data["url"])
     assert read_settled_hook_lines(stop_record) == [f"{parts.port} 話し合いA {parts.path}"]
     assert read_settled_hook_lines(start_record) == [

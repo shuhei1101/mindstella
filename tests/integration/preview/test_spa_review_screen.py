@@ -6,13 +6,13 @@ import json
 import re
 from pathlib import Path
 
-from collections.abc import Callable
-from typing import Any
-
 import pytest
+from json_values import as_dict, as_dicts, as_list
 from playwright.sync_api import Locator, Page, Route, expect
 from preview_comment_helpers import free_comment, read_workspace_yaml
-from preview_fixture_types import StartVoicePreview, WriteReviewPreview
+from preview_fixture_types import StartFakeTranscriber, StartVoicePreview, WriteReviewPreview
+from preview_pending_helpers import assert_waiting, hold_requests, press_twice
+from preview_spa_helpers import open_spa
 from preview_voice_helpers import (
     FAKE_MIC_SCRIPT,
     VOICE_TIMEOUT_MS,
@@ -21,9 +21,13 @@ from preview_voice_helpers import (
     start_recording,
     wait_transcription_status,
 )
-from preview_pending_helpers import assert_waiting, hold_requests, press_twice
-from preview_spa_helpers import open_spa
-from preview_width_helpers import LONG_POST_BODY, NARROWEST_SIZE, WIDE_SIZE, assert_no_horizontal_scroll, narrow_left_panel
+from preview_width_helpers import (
+    LONG_POST_BODY,
+    NARROWEST_SIZE,
+    WIDE_SIZE,
+    assert_no_horizontal_scroll,
+    narrow_left_panel,
+)
 from workspace_fixtures import MakeComment, MakeItem, MakePost, MakeThread, WriteComments
 
 # 5 行を超える本文
@@ -150,7 +154,7 @@ def test_send(page: Page, review_preview: tuple[str, Path]) -> None:
     expect(_panel(page).get_by_role("status").filter(has_text="3 件を送信し")).to_be_visible()
     expect(_panel(page).locator("li[data-comment]")).to_have_count(1)
     expect(_row(page, "C-44")).to_be_visible()
-    assert [item["id"] for item in read_workspace_yaml(root, "comments.yaml")["items"]] == ["C-44"]
+    assert [item["id"] for item in as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])] == ["C-44"]
 
 
 
@@ -180,8 +184,8 @@ def test_normal_when_pressed_again_while_sending(page: Page, review_preview: tup
     assert_waiting(page, button, held, box["width"])
     held.release()
     expect(_panel(page).get_by_role("status").filter(has_text="3 件を送信し")).to_be_visible()
-    assert [item["id"] for item in read_workspace_yaml(root, "comments.yaml")["items"]] == ["C-44"]
-    assert len(read_workspace_yaml(root, "threads.yaml")["items"]) == 4
+    assert [item["id"] for item in as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])] == ["C-44"]
+    assert len(as_list(read_workspace_yaml(root, "threads.yaml")["items"])) == 4
 
 def test_send_result_when_none_checked(page: Page, review_preview: tuple[str, Path]) -> None:
     """チェックが 0 件で送信しようとしたとき、チェックを付けるよう出す（異常系）。"""
@@ -305,8 +309,8 @@ def test_edit(page: Page, review_preview: tuple[str, Path]) -> None:
     field.press("Control+Enter")
     # 検証
     expect(_row(page, "C-43").locator("[data-part=body]")).to_have_text("了解しました")
-    items = {item["id"]: item for item in read_workspace_yaml(root, "comments.yaml")["items"]}
-    assert items["C-43"]["body"] == "了解しました"
+    items = {item["id"]: item for item in as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])}
+    assert as_dict(items["C-43"])["body"] == "了解しました"
 
 
 def test_edit_when_empty(page: Page, review_preview: tuple[str, Path]) -> None:
@@ -348,7 +352,7 @@ def test_remove_and_undo(page: Page, review_preview: tuple[str, Path]) -> None:
     _panel(page).get_by_role("button", name="元に戻す").click()
     # 検証
     expect(_row(page, "C-43")).to_be_visible()
-    assert "C-43" in [item["id"] for item in read_workspace_yaml(root, "comments.yaml")["items"]]
+    assert "C-43" in [item["id"] for item in as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])]
 
 
 def test_blocked_reason(page: Page, review_preview: tuple[str, Path]) -> None:
@@ -385,7 +389,7 @@ def test_stale(page: Page, review_preview: tuple[str, Path]) -> None:
     # 検証
     expect(_row(page, "C-41").get_by_role("alert")).to_have_count(0)
     expect(_row(page, "C-41").locator("[data-part=loc]")).to_have_count(0)
-    items = {item["id"]: item for item in read_workspace_yaml(root, "comments.yaml")["items"]}
+    items = {item["id"]: item for item in as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])}
     assert "loc" not in items["C-41"]
 
 
@@ -416,9 +420,9 @@ def test_edit_voice_input(
     make_item: MakeItem,
     make_comment: MakeComment,
     write_comments: WriteComments,
-    start_fake_transcriber: Callable[..., Any],
+    start_fake_transcriber: StartFakeTranscriber,
     start_voice_preview: StartVoicePreview,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
 ) -> None:
     """修正の入力のマイクで録音し、文字起こし後の挙動が send なら、結果を録音前のカーソルの位置へ挿入した全文で「修正」と同じく書き込みを修正し、修正の入力を閉じてその行の修正のボタンへフォーカスを移す。送信はしない（正常系）。"""
     # 準備
@@ -439,7 +443,7 @@ def test_edit_voice_input(
     # 検証（書き込みを修正して修正の入力を閉じ、その行の修正のボタンへフォーカスを移す）
     expect(form).to_have_count(0, timeout=VOICE_TIMEOUT_MS)
     expect(row.get_by_role("button", name="D-1 へのコメントを修正")).to_be_focused()
-    assert read_workspace_yaml(root, "comments.yaml")["items"][0]["body"] == "確認: 案 A にするでよい"
+    assert as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])[0]["body"] == "確認: 案 A にするでよい"
     assert not (root / ".mindstella" / "threads.yaml").exists()
 
 
@@ -572,8 +576,8 @@ def test_remove_and_undo_when_choice(page: Page, choice_preview: tuple[str, Path
     _panel(page).get_by_role("button", name="元に戻す").click()
     # 検証
     expect(_row(page, "C-52").locator("[data-part=kind]")).to_have_text("案の選択")
-    items = {item["id"]: item for item in read_workspace_yaml(root, "comments.yaml")["items"]}
-    assert (items["C-52"]["target"], items["C-52"]["choice"]) == ("D-3", {"key": "A"})
+    items = {item["id"]: item for item in as_dicts(read_workspace_yaml(root, "comments.yaml")["items"])}
+    assert (as_dict(items["C-52"])["target"], as_dict(items["C-52"])["choice"]) == ("D-3", {"key": "A"})
     assert "body" not in items["C-52"]
 
 

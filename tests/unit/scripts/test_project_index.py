@@ -9,17 +9,16 @@ import time
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import project_index
+import pytest
+import yaml
+from json_values import as_dict
 from mcp.types import CallToolResult, TextContent
 from project_index import DocMissingError, ProjectIndexError
 
 # 1 つの要求への応答（ステータスと JSON の本文）
-Reply = tuple[int, dict[str, Any]]
+Reply = tuple[int, dict[str, object]]
 
 
 class FakeProjectIndex:
@@ -28,7 +27,7 @@ class FakeProjectIndex:
     def __init__(self, replies: dict[tuple[str, str], list[Reply]]) -> None:
         """応答の並びを持ち、空きポートで待ち受ける。"""
         self.replies = replies
-        self.requests: list[tuple[str, str, Any]] = []
+        self.requests: list[tuple[str, str, object]] = []
         fake = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -492,13 +491,13 @@ SCHEMA_VIOLATION = "ValidationFailedError: 検査に通らない操作があり�
 def test_list_terms(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """用語とバージョンを続きまで集める（正常系）。"""
     # 準備
-    calls: list[tuple[str, dict[str, Any]]] = []
+    calls: list[tuple[str, dict[str, object]]] = []
     pages = [
         {"items": [{"id": "G-1", "version": "v1", "body": "id: G-1\ntitle: 眠気\nmeaning: 眠くする\n"}], "next_cursor": "c1"},
         {"items": [{"id": "G-2", "version": "v2", "body": "id: G-2\ntitle: 加速\nmeaning: 速くする\n"}], "next_cursor": None},
     ]
 
-    def _call(port: int, name: str, arguments: dict[str, Any]) -> CallToolResult:
+    def _call(port: int, name: str, arguments: dict[str, object]) -> CallToolResult:
         calls.append((name, arguments))
         return _tool_result(json.dumps(pages.pop(0), ensure_ascii=False), is_error=False)
 
@@ -525,7 +524,7 @@ def test_list_terms(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 def test_write_docs(result: CallToolResult, expected: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """書き込みと重なりを見分ける（正常系）。"""
     # 準備
-    calls: list[tuple[str, dict[str, Any]]] = []
+    calls: list[tuple[str, dict[str, object]]] = []
     operations = [{"op": "create", "kind": "terms", "id": "G-1", "data": {"id": "G-1", "title": "眠気", "meaning": "眠くする"}}]
     monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
     # 実行
@@ -650,7 +649,7 @@ def test_check_direct_commit(
 ) -> None:
     """直コミットできるかを判定する（正常系）。"""
     # 準備
-    calls: list[tuple[str, dict[str, Any]]] = []
+    calls: list[tuple[str, dict[str, object]]] = []
     monkeypatch.setattr(project_index, "_call_tool", lambda port, name, arguments: calls.append((name, arguments)) or result)
     # 実行
     reason = project_index.check_direct_commit(
@@ -661,7 +660,7 @@ def test_check_direct_commit(
     assert [name for name, _arguments in calls] == ["write_docs"]
     arguments = calls[0][1]
     assert (arguments["source"], arguments["cwd"], arguments["dry_run"]) == ("ext", str(tmp_path), True)
-    assert arguments["commit"]["branch"] == "develop"
+    assert as_dict(arguments["commit"])["branch"] == "develop"
     assert arguments["operations"] == [
         {"op": "update", "id": "D1", "expected_version": "v1", "set": {"@body": "x"}}
     ]

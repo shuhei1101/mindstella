@@ -5,11 +5,9 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from workspace_fixtures import RECORD_DIR
 
@@ -32,7 +30,7 @@ def remove_tag_vocabulary(scripts_dir: Path) -> ModuleType:
     return module
 
 
-def _read_config(root: Path) -> dict[str, Any]:
+def _read_config(root: Path) -> dict[str, object]:
     """ワークスペースの config.yaml を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "config.yaml").read_text(encoding="utf-8"))
 
@@ -41,7 +39,7 @@ def test_remove_tag_vocabulary(
     remove_tag_vocabulary: ModuleType,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     snapshot_tree: SnapshotTree,
 ) -> None:
     """設定から tags を削除し、他のキーと項目のタグを残す（正常系）。"""

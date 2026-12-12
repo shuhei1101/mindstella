@@ -6,17 +6,16 @@ import logging
 import subprocess
 import threading
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import change_detection
+import pytest
 import read_point
 import store
+import yaml
 from change_detection import ChangeDetector, ItemDiff, Snapshot, Writer
 from claude_input import InputTarget, InputTargets
 from fixture_types import MakeItem, MakeWorkspace
+from json_values import as_dict, as_dicts, as_list
 from project_index import ProjectIndexError
 from state import SessionState, update_session
 from workspace_fixtures import RECORD_DIR, write_yaml
@@ -55,7 +54,7 @@ _REAL_THREAD = threading.Thread
 class _IdleThread:
     """start を呼んでも何もしないスレッドの代わり（poll はテストから呼ぶ）。"""
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, *args: object, **kwargs: object) -> None:
         """引き渡した引数は使用しない。"""
 
     def start(self) -> None:
@@ -87,7 +86,7 @@ def _records(root: Path) -> Path:
     return root / RECORD_DIR
 
 
-def _read(root: Path, name: str) -> Any:
+def _read(root: Path, name: str) -> object:
     """記録のフォルダの YAML を読み込む。無ければ None。"""
     path = _records(root) / name
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else None
@@ -111,7 +110,7 @@ def _started(
     return detector
 
 
-def _write_items(root: Path, name: str, *items: dict[str, Any]) -> None:
+def _write_items(root: Path, name: str, *items: dict[str, object]) -> None:
     """種類の YAML を引き渡した項目で書き換える。"""
     write_yaml(_records(root) / name, {"items": list(items)})
 
@@ -135,7 +134,7 @@ def _write_session(state_dir: Path, root: Path, session: SessionState | None) ->
         update_session(state_dir, workspace_id_for(root), lambda _: session)
 
 
-def _not_work_tree(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+def _not_work_tree(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
     """Git の作業ツリーでないときの git の結果を返却する。"""
     return subprocess.CompletedProcess(args=args, returncode=128, stdout="", stderr="not a git repository")
 
@@ -177,7 +176,7 @@ def test_start_when_changed_while_stopped(
     # 実行
     _started(root, state_dir, monkeypatch)
     # 検証
-    assert _read(root, "history.yaml")["items"]["D-1"]["history"][0]["by"] == "external"
+    assert as_dicts(as_dict(as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"])["history"])[0]["by"] == "external"
 
 
 def test_poll_when_external(
@@ -202,12 +201,12 @@ def test_poll_when_external(
     clock[0] = CLOCK_AFTER_DELAY
     detector.poll()
     # 検証
-    assert first_history["items"]["D-1"]["updated_by"] == "external"
-    assert first_changes["pending"]["by"] == "external"
+    assert as_dict(as_dict(as_dict(first_history)["items"])["D-1"])["updated_by"] == "external"
+    assert as_dict(as_dict(first_changes)["pending"])["by"] == "external"
     changes = _read(root, "changes.yaml")
-    assert changes["sets"][0]["by"] == "external"
-    assert changes["sets"][0]["summary"] == "ほかのセッションの書き込み"
-    assert changes["pending"] == {"added": [], "changed": []}
+    assert as_dicts(as_dict(changes)["sets"])[0]["by"] == "external"
+    assert as_dicts(as_dict(changes)["sets"])[0]["summary"] == "ほかのセッションの書き込み"
+    assert as_dict(changes)["pending"] == {"added": [], "changed": []}
     assert (_records(root) / "decisions.yaml").read_text(encoding="utf-8") == edited
 
 
@@ -230,10 +229,10 @@ def test_poll_when_session(
     clock[0] = CLOCK_AFTER_DELAY
     detector.poll()
     # 検証
-    assert _read(root, "history.yaml")["items"]["D-1"]["updated_by"] == "ai"
+    assert as_dict(as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"])["updated_by"] == "ai"
     changes = _read(root, "changes.yaml")
-    assert changes["pending"]["by"] == "ai"
-    assert changes["sets"] == []
+    assert as_dict(as_dict(changes)["pending"])["by"] == "ai"
+    assert as_dict(changes)["sets"] == []
 
 
 def test_poll_when_git(
@@ -331,9 +330,9 @@ def test_accept_own_write(
     detector.accept_own_write({"decisions.yaml": written})
     detector.poll()
     # 検証
-    rows = _read(root, "history.yaml")["items"]
-    assert "history" not in rows["D-1"]
-    assert len(rows["N-1"]["history"]) == 1
+    rows = as_dict(_read(root, "history.yaml"))["items"]
+    assert "history" not in as_dict(as_dict(rows)["D-1"])
+    assert len(as_list(as_dict(as_dict(rows)["N-1"])["history"])) == 1
 
 
 def _rename_body(root: Path, make_item: MakeItem) -> None:
@@ -522,7 +521,7 @@ def test_session_alive(
     session = {"pane": "%1", "socket": "/tmp/tmux-1000/default", "pid": 4321, "pid_started_at": "100"}
     monkeypatch.setattr(change_detection, "process_started_at", lambda pid, *args, **kwargs: started_at)
 
-    def run(*args: Any, **kwargs: Any) -> subprocess.CompletedProcess[str]:
+    def run(*args: object, **kwargs: object) -> subprocess.CompletedProcess[str]:
         """tmux の結果を返却する。"""
         return subprocess.CompletedProcess(args=args, returncode=returncode, stdout=stdout, stderr="")
 
@@ -557,12 +556,12 @@ def test_record_diff(make_workspace: MakeWorkspace, make_item: MakeItem) -> None
     # 実行
     change_detection.record_diff(root, diff, "external", now=lambda: NOW)
     # 検証
-    rows = _read(root, "history.yaml")["items"]
-    assert rows["D-4"]["added_seq"] == 4
-    assert rows["D-1"]["history"][0]["by"] == "external"
-    assert rows["D-1"]["history"][0]["before"] == {"answer": "前の答え"}
-    assert "D-2" not in rows
-    assert _read(root, "changes.yaml")["pending"] == {
+    rows = as_dict(_read(root, "history.yaml"))["items"]
+    assert as_dict(as_dict(rows)["D-4"])["added_seq"] == 4
+    assert as_dicts(as_dict(as_dict(rows)["D-1"])["history"])[0]["by"] == "external"
+    assert as_dicts(as_dict(as_dict(rows)["D-1"])["history"])[0]["before"] == {"answer": "前の答え"}
+    assert "D-2" not in as_dict(rows)
+    assert as_dict(_read(root, "changes.yaml"))["pending"] == {
         "added": ["D-4"],
         "changed": ["D-1"],
         "removed": [
@@ -600,13 +599,13 @@ def test_record_diff_when_writer_differs(make_workspace: MakeWorkspace, make_ite
     change_detection.record_diff(root, diff, "external", now=lambda: NOW)
     # 検証
     changes = _read(root, "changes.yaml")
-    assert changes["sets"][0]["summary"] == "まとめる前の AI の書き換え"
-    assert changes["sets"][0]["changed"] == ["D-3"]
-    assert changes["pending"] == {"added": [], "changed": ["D-1"], "by": "external"}
+    assert as_dicts(as_dict(changes)["sets"])[0]["summary"] == "まとめる前の AI の書き換え"
+    assert as_dicts(as_dict(changes)["sets"])[0]["changed"] == ["D-3"]
+    assert as_dict(changes)["pending"] == {"added": [], "changed": ["D-1"], "by": "external"}
 
 
 def test_record_diff_keeps_unread_after_read_point(
-    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
 ) -> None:
     """前回参照した時点より後の回を残す（正常系）。"""
     # 準備
@@ -637,9 +636,9 @@ def test_record_diff_keeps_unread_after_read_point(
     # 実行
     change_detection.record_diff(root, diff, "external", now=lambda: NOW)
     # 検証
-    row = _read(root, "history.yaml")["items"]["D-1"]
-    assert [entry["seq"] for entry in row["history"]] == [6, 5]
-    assert row["history_dropped_seq"] == 3
+    row = as_dict(as_dict(_read(root, "history.yaml"))["items"])["D-1"]
+    assert [entry["seq"] for entry in as_dicts(as_dict(row)["history"])] == [6, 5]
+    assert as_dict(row)["history_dropped_seq"] == 3
 
 def test_find_duplicate_ids(make_item: MakeItem) -> None:
     """種類をまたいでも数える（正常系）。"""
@@ -701,14 +700,14 @@ def test_sync_glossary_when_written(
     """表の行を用語集へ書き込み、照合を済ませる（正常系）。"""
     # 準備
     detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
-    calls: list[list[dict[str, Any]]] = []
+    calls: list[list[dict[str, object]]] = []
     monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
     monkeypatch.setattr(change_detection, "write_docs", lambda port, source, cwd, operations: calls.append(operations) or "written")
     # 実行
     detector.sync_glossary()
     # 検証
     assert len(calls) == 1
-    assert [(operation["op"], operation["data"]["title"], operation["data"]["source_doc"]) for operation in calls[0]] == [("create", "眠気", "A-1")]
+    assert [(operation["op"], as_dict(operation["data"])["title"], as_dict(operation["data"])["source_doc"]) for operation in calls[0]] == [("create", "眠気", "A-1")]
     assert detector._glossary_pending is False
 
 
@@ -718,7 +717,7 @@ def test_sync_glossary_when_nothing(
     """変わる用語が無ければ書き込まない（正常系）。"""
     # 準備
     detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
-    calls: list[Any] = []
+    calls: list[object] = []
     term = change_detection.TermRecord(item={"id": "G-1", "title": "眠気", "meaning": "眠くする", "source_doc": "A-1"}, version="v1")
     monkeypatch.setattr(change_detection, "list_terms", lambda *args: [term])
     monkeypatch.setattr(change_detection, "write_docs", lambda *args: calls.append(args) or "written")
@@ -761,9 +760,9 @@ def test_sync_glossary_when_unreachable(
     detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
     caplog.set_level(logging.WARNING)
     monkeypatch.setattr(change_detection.time, "monotonic", lambda: CLOCK_START)
-    results: list[Any] = [ProjectIndexError(None, "つながりません"), ProjectIndexError(None, "つながりません"), []]
+    results: list[ProjectIndexError | list[object]] = [ProjectIndexError(None, "つながりません"), ProjectIndexError(None, "つながりません"), []]
 
-    def _list_terms(*args: Any) -> list[Any]:
+    def _list_terms(*args: object) -> list[object]:
         result = results.pop(0)
         if isinstance(result, Exception):
             raise result
@@ -794,7 +793,7 @@ def test_sync_glossary_when_rejected(
     monkeypatch.setattr(change_detection.time, "monotonic", lambda: CLOCK_START)
     errors = [ProjectIndexError(422, "書き込めない配信元"), ProjectIndexError(422, "書き込めない配信元"), ProjectIndexError(422, "別の理由")]
 
-    def _write_docs(*args: Any) -> str:
+    def _write_docs(*args: object) -> str:
         raise errors.pop(0)
 
     monkeypatch.setattr(change_detection, "list_terms", lambda *args: [])
@@ -833,7 +832,7 @@ def test_sync_glossary_when_no_tables(
     # 準備
     root = make_workspace()
     detector = _started(root, tmp_path / "state", monkeypatch)
-    calls: list[Any] = []
+    calls: list[object] = []
     monkeypatch.setattr(change_detection, "list_terms", lambda *args: calls.append(args) or [])
     detector._glossary_pending = True
     # 実行
@@ -854,7 +853,7 @@ def test_poll_when_glossary_slow(
     released = threading.Event()
     entered = threading.Event()
 
-    def _slow_list_terms(*args: Any) -> list[Any]:
+    def _slow_list_terms(*args: object) -> list[object]:
         entered.set()
         released.wait(5)
         return []
@@ -873,7 +872,7 @@ def test_poll_when_glossary_slow(
     released.set()
     detector._glossary_thread.join(5)
     # 検証
-    assert history["items"]["D-1"]["updated_by"] == "external"
+    assert as_dict(as_dict(as_dict(history)["items"])["D-1"])["updated_by"] == "external"
 
 
 def test_sync_glossary_when_changed_during(
@@ -883,7 +882,7 @@ def test_sync_glossary_when_changed_during(
     # 準備
     detector, _ = _glossary_detector(tmp_path, make_workspace, monkeypatch)
 
-    def _list_terms(*args: Any) -> list[Any]:
+    def _list_terms(*args: object) -> list[object]:
         detector._glossary_generation += 1
         return []
 

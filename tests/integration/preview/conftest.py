@@ -6,30 +6,29 @@ MCP サーバーが `preview_url` で配る URL を開き、search で画面を�
 
 from __future__ import annotations
 
-from pathlib import Path
 from collections.abc import Callable, Iterator
-from typing import Any
+from pathlib import Path
 
 import pytest
+from external_source_fixtures import ExternalWorld, MakeExternalWorld
 from integration.browser_tab_helpers import link_target  # noqa: F401
+from integration.server.transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port
 from preview_body_layout_helpers import (
     build_body_layout_workspace,
     build_html_body_layout_workspace,
 )
 from preview_comment_helpers import free_comment
-from preview_history_helpers import build_history_workspace
-from preview_minimap_helpers import build_minimap_workspace
 from preview_fixture_types import (
     BODY_WITH_DIAGRAM,
     StartVoicePreview,
+    WriteExternalPreview,
     WritePreview,
     WriteReviewPreview,
-    WriteExternalPreview,
     WriteSamplePreview,
 )
+from preview_history_helpers import build_history_workspace
+from preview_minimap_helpers import build_minimap_workspace
 from preview_removed_helpers import build_removed_workspace
-from external_source_fixtures import ExternalWorld, MakeExternalWorld
-from integration.server.transcriber_helpers import FakeMode, FakeTranscriber, bind_closed_port
 from workspace_fixtures import (
     CallTool,
     MakeComment,
@@ -56,8 +55,8 @@ def write_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WritePr
     """項目と設定を引き渡してワークスペースを作り、`preview_url` が返却した配信の URL を返却する関数を返却する。"""
 
     def _write(
-        *items: dict[str, Any],
-        settings: dict[str, Any] | None = None,
+        *items: dict[str, object],
+        settings: dict[str, object] | None = None,
         bodies: dict[str, str] | None = None,
     ) -> str:
         """ワークスペースを作って配信を起動する。`preview_url` が失敗したらテストを止める。"""
@@ -74,7 +73,7 @@ def write_preview(make_workspace: MakeWorkspace, call_tool: CallTool) -> WritePr
 def write_external_preview(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> WriteExternalPreview:
     """配信元 ext を登録した project-index と常駐サーバーで、項目を持つワークスペースを配る関数を返却する。"""
 
-    def _write(*items: dict[str, Any], bodies: dict[str, str] | None = None, start_pi: bool = True) -> tuple[str, ExternalWorld]:
+    def _write(*items: dict[str, object], bodies: dict[str, str] | None = None, start_pi: bool = True) -> tuple[str, ExternalWorld]:
         """ワークスペースを作って配信を起動する。start_pi が偽なら project-index を起動せずに配る。"""
         world = make_external_world(start_pi=start_pi)
         root = make_workspace(*items, bodies=bodies)
@@ -101,9 +100,9 @@ def write_edit_preview(
     """項目と保存待ちの編集を持つワークスペースを作り、配信の URL とワークスペースのフォルダを返却する関数を返却する。"""
 
     def _write(
-        *items: dict[str, Any],
-        edits: tuple[dict[str, Any], ...] = (),
-        settings: dict[str, Any] | None = None,
+        *items: dict[str, object],
+        edits: tuple[dict[str, object], ...] = (),
+        settings: dict[str, object] | None = None,
         bodies: dict[str, str] | None = None,
     ) -> tuple[str, Path]:
         """ワークスペースを作って配信を起動する。`preview_url` が失敗したらテストを止める。"""
@@ -129,12 +128,12 @@ def write_review_preview(
     """項目・レビュー中のコメント・書き込みかけ・スレッドを持つワークスペースを作り、配信の URL とワークスペースのフォルダを返却する関数を返却する。"""
 
     def _write(
-        *items: dict[str, Any],
-        comments: tuple[dict[str, Any], ...] = (),
-        drafts: tuple[dict[str, Any], ...] = (),
-        threads: tuple[dict[str, Any], ...] = (),
+        *items: dict[str, object],
+        comments: tuple[dict[str, object], ...] = (),
+        drafts: tuple[dict[str, object], ...] = (),
+        threads: tuple[dict[str, object], ...] = (),
         bodies: dict[str, str] | None = None,
-        settings: dict[str, Any] | None = None,
+        settings: dict[str, object] | None = None,
     ) -> tuple[str, Path]:
         """ワークスペースを作って配信を起動する。`preview_url` が失敗したらテストを止める。"""
         root = make_workspace(*items, settings=settings, bodies=bodies)
@@ -234,13 +233,13 @@ def write_removed_preview(
 
 
 @pytest.fixture
-def sample_settings(valid_settings: dict[str, Any]) -> dict[str, Any]:
+def sample_settings(valid_settings: dict[str, object]) -> dict[str, object]:
     """サンプルのワークスペースの設定を返却する。"""
     return dict(valid_settings)
 
 
 @pytest.fixture
-def sample_items(make_item: MakeItem) -> list[dict[str, Any]]:
+def sample_items(make_item: MakeItem) -> list[dict[str, object]]:
     """全ての種類を 1 件以上持ち、状態・前提・案・本文がそろった項目を返却する。"""
     return [
         make_item(
@@ -298,8 +297,8 @@ def sample_bodies() -> dict[str, str]:
 @pytest.fixture
 def write_sample_preview(
     write_preview: WritePreview,
-    sample_items: list[dict[str, Any]],
-    sample_settings: dict[str, Any],
+    sample_items: list[dict[str, object]],
+    sample_settings: dict[str, object],
     sample_bodies: dict[str, str],
 ) -> WriteSamplePreview:
     """サンプルの記録を配る URL を返却する関数を返却する。"""
@@ -315,8 +314,8 @@ def write_sample_preview(
 def write_commented_preview(
     write_review_preview: WriteReviewPreview,
     make_comment: MakeComment,
-    sample_items: list[dict[str, Any]],
-    sample_settings: dict[str, Any],
+    sample_items: list[dict[str, object]],
+    sample_settings: dict[str, object],
     sample_bodies: dict[str, str],
 ) -> WriteReviewPreview:
     """サンプルの記録に、項目ごとの件数が違うレビュー中のコメントを追加した配信の URL とフォルダを返却する関数を返却する。
@@ -427,9 +426,9 @@ def start_voice_preview(
 
     def _start(
         transcriber_url: str,
-        *items: dict[str, Any],
-        threads: tuple[dict[str, Any], ...] = (),
-        settings: dict[str, Any] | None = None,
+        *items: dict[str, object],
+        threads: tuple[dict[str, object], ...] = (),
+        settings: dict[str, object] | None = None,
         bodies: dict[str, str] | None = None,
     ) -> tuple[str, Path]:
         """項目・スレッド・設定・本文を書き込んだワークスペースを配信し、配信の URL とフォルダを返却する。"""

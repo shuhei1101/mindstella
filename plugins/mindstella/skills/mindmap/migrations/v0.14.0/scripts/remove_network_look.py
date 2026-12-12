@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 import yaml
 
@@ -23,9 +23,11 @@ def migrate(root: Path) -> list[str]:
     if not path.is_file():
         return []
     config = _load(path)
-    display = config.get("display") if isinstance(config, dict) else None
+    if not _is_dict(config):
+        return []
+    display = config.get("display")
     # 削除するキーを持たない（移し替え済み・display を持たない）ときは書き込まない
-    if not isinstance(display, dict) or REMOVED_KEY not in display:
+    if not _is_dict(display) or REMOVED_KEY not in display:
         return []
     kept_display = {key: value for key, value in display.items() if key != REMOVED_KEY}
     # display が空になったら display ごと削除し、ほかのキーの並びは保つ
@@ -37,7 +39,7 @@ def migrate(root: Path) -> list[str]:
     return [CONFIG_FILE]
 
 
-def _load(path: Path) -> Any:
+def _load(path: Path) -> object:
     """YAML を読み込む。読み込めなければ RuntimeError を送信する。"""
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -54,3 +56,13 @@ def _replace(path: Path, text: str) -> None:
         os.replace(temp, path)
     finally:
         Path(temp).unlink(missing_ok=True)
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。読み込んだ値の値を `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)

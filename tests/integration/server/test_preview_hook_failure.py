@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-
+from json_values import as_dict
 from session_fixtures import wait_until
 from workspace_fixtures import McpServer
 
@@ -81,7 +81,7 @@ def _failed_lines(server: McpServer) -> list[str]:
 
 def _contents(webhook: FakeWebhook) -> list[str]:
     """Webhook が受けた本文の content。"""
-    return [str(request["body"]["content"]) for request in webhook.requests]
+    return [str(as_dict(request["body"])["content"]) for request in webhook.requests]
 
 
 def test_normal(

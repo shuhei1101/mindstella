@@ -5,18 +5,20 @@ from __future__ import annotations
 import itertools
 
 import pytest
+from playwright.sync_api import Page, ViewportSize, expect
+
 from integration.preview.preview_a11y_checks import axe_rule_results
-from playwright.sync_api import Page, expect
+
 from .storybook_react_fixture_types import OpenStory
 
 # 狭い幅（Storybook の画面幅を 390px にしたときの幅と高さ）
-NARROW_SIZE = {"width": 390, "height": 844}
+NARROW_SIZE: ViewportSize = {"width": 390, "height": 844}
 
 # 題名が収まりきらなくなる幅（題名を隠す幅 900px より広い）
-MEDIUM_SIZE = {"width": 1000, "height": 600}
+MEDIUM_SIZE: ViewportSize = {"width": 1000, "height": 600}
 
 # サーバーにつながらないとき、接続の状態の全文が出る幅（幅 1440px 以下は短い文言になる）
-WIDE_SIZE = {"width": 1441, "height": 600}
+WIDE_SIZE: ViewportSize = {"width": 1441, "height": 600}
 
 # 塗りが無いときの背景色
 TRANSPARENT = "rgba(0, 0, 0, 0)"
@@ -1308,7 +1310,7 @@ def test_pending_fit_narrowest_when_width(open_story: OpenStory, width: int) -> 
 
 
 # 幅 1100px 以下で、音声入力中の表示の文字を隠す幅
-VOICE_MEDIUM_SIZE = {"width": 1100, "height": 600}
+VOICE_MEDIUM_SIZE: ViewportSize = {"width": 1100, "height": 600}
 
 # 音声入力中の表示とコメントのボタンの左右の位置を読み込む
 VOICE_BOXES_SCRIPT = """() => {

@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
+from json_values import as_str
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import LockDirs, MakeItem, MakeWorkspace, SnapshotTree
-from .http_helpers import EventStream, http_request, send_json
+from .http_helpers import EventStream, HttpResult, http_request, send_json
 
 # 画面からのお気に入りの登録・解除のパス
 FAVORITES_PATH = "/api/favorites"
@@ -23,7 +23,7 @@ CHANGED_WITHIN_SEC = 2
 FAVORITES_FILE = "favorites.yaml"
 
 
-def _post(url: str, payload: dict[str, Any], **headers: str) -> Any:
+def _post(url: str, payload: dict[str, object], **headers: str) -> HttpResult:
     """お気に入りの登録・解除を POST する。"""
     return send_json(url, "POST", FAVORITES_PATH, payload, headers=headers)
 
@@ -82,7 +82,7 @@ def test_error_when_value_invalid(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     serve_preview: Callable[[Path], str],
-    payload: dict[str, Any],
+    payload: dict[str, object],
     key: str,
 ) -> None:
     """空の ID・真偽値でない favorite・受け付けないキーは書き込まない（異常系）。"""
@@ -93,7 +93,7 @@ def test_error_when_value_invalid(
     result = _post(url, payload)
     # 検証
     assert result.status == 400
-    assert key in result.json()["detail"]
+    assert key in as_str(result.json()["detail"])
     assert not _favorites_path(root).exists()
 
 
@@ -124,7 +124,7 @@ def test_error_when_item_not_found(
     result = _post(url, {"id": "A-9", "favorite": True})
     # 検証
     assert result.status == 404
-    assert "A-9" in result.json()["detail"]
+    assert "A-9" in as_str(result.json()["detail"])
     assert _favorites_path(root).read_bytes() == before
 
 
@@ -164,6 +164,6 @@ def test_error_when_write_fails(
     # 検証
     assert result.status == 500
     detail = result.json()["detail"]
-    assert str(root) in detail
-    assert "Traceback" not in detail
+    assert str(root) in as_str(detail)
+    assert "Traceback" not in as_str(detail)
     assert not _favorites_path(root).exists()

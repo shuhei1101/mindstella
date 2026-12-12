@@ -27,8 +27,8 @@ from errors import (
     WorkspaceNotFoundError,
     WriteFailedError,
 )
+from files_serve import FILES_DIR
 from jsonschema import Draft202012Validator, ValidationError
-from local_rule import local_rule_path
 from kinds import (
     BODY_DIR,
     HISTORY_FILE,
@@ -44,7 +44,7 @@ from kinds import (
     statuses_with,
     workspace_path,
 )
-from files_serve import FILES_DIR
+from local_rule import local_rule_path
 from readme import README_FILE, write_readme
 from record_types import (
     DecisionItem,
@@ -218,9 +218,9 @@ class Change:
     items: list[Item]
     body: BodyWrite | None = None
     # 一緒に書き込む `history.yaml` の `items`（項目の ID → 行）。変えないときは None
-    history: dict[str, Any] | None = None
+    history: Mapping[str, object] | None = None
     # 一緒に書き込む `changes.yaml` の新規の中身。変えないときは None
-    changes: dict[str, Any] | None = None
+    changes: dict[str, object] | None = None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -232,9 +232,9 @@ class BatchChange:
     # 一緒に書き込む本文（同じ名前は 1 つだけ。後のものを残す）
     bodies: list[BodyWrite] = field(default_factory=list)
     # 一緒に書き込む `history.yaml` の `items`（項目の ID → 行）。変えないときは None
-    history: dict[str, Any] | None = None
+    history: Mapping[str, object] | None = None
     # 一緒に書き込む `changes.yaml` の新規の中身。変えないときは None
-    changes: dict[str, Any] | None = None
+    changes: dict[str, object] | None = None
     # 書き換えた後に削除する本文のパス（`body` の値）
     removed_bodies: list[str] = field(default_factory=list)
     # 一緒に書き込む `config.yaml` の新規の中身。変えないときは None（まとめて保存が使用する）
@@ -427,7 +427,7 @@ def _file_problems(file_name: str, value: object) -> list[Problem]:
     schema_by_file = {SETTINGS_FILE: SETTINGS_SCHEMA}
     schema_by_file.update({spec.file: spec.schema for spec in KINDS.values()})
     # キーのパスの順に並べるための (パスの順, 問題)
-    entries: list[tuple[tuple[tuple[int, Any], ...], Problem]] = []
+    entries: list[tuple[tuple[tuple[int, object], ...], Problem]] = []
     for error in schema_errors(load_validators()[schema_by_file[file_name]], value):
         path = list(error.absolute_path)
         problem = Problem(
@@ -502,7 +502,7 @@ def check_decision_rules(decisions: object) -> list[Problem]:
     return [problem for _, _, problem in _decision_rule_hits(decisions)]
 
 
-def _decision_rule_hits(decisions: Any) -> list[tuple[int, str, Problem]]:
+def _decision_rule_hits(decisions: object) -> list[tuple[int, str, Problem]]:
     """案と状態の決定しに合わない問題を、項目の位置・問題のキー（`options` か `status`）つきで返却する。"""
     # 一番上が辞書で `items` が配列のときだけ確認する（構造の誤りはスキーマの検証が取得する）
     if not isinstance(decisions, dict) or not isinstance(decisions.get("items"), list):
@@ -571,12 +571,12 @@ def _decision_rule_hits(decisions: Any) -> list[tuple[int, str, Problem]]:
 
 
 def _user_choice_problems(
-    item: dict[str, Any],
+    item: dict[str, object],
     index: int,
     label: str,
     item_id: str | None,
     status: str,
-    options: list[Any],
+    options: list[object],
 ) -> list[Problem]:
     """利用者の選択が案と状態の決定しに合わない問題を返却する（持たなければ空）。"""
     user_choice = item.get("user_choice")
@@ -1021,7 +1021,7 @@ def _require_unchanged(workspace: Workspace, file_names: list[str]) -> None:
 
 def build_source_config(workspace_id: str, summary: str) -> dict[str, object]:
     """ワークスペースの ID と題名から、記録の配信の設定（`project-index.yaml`）の中身を組み立てる。"""
-    documents: list[dict[str, Any]] = []
+    documents: list[dict[str, object]] = []
     for kind, spec in KINDS.items():
         metadata: dict[str, str] = {"id": "id", "name": "title"}
         # 問いを持つ種類: 説明に問いを出す
@@ -1253,7 +1253,7 @@ def body_format(name: str | None) -> Literal["markdown", "html"] | None:
     return None
 
 
-def as_ids(value: Any) -> list[str]:
+def as_ids(value: object) -> list[str]:
     """参照のキーの値（`parent` は文字列、ほかは配列）を ID の並びにする。"""
     if isinstance(value, str):
         return [value]
@@ -1318,6 +1318,44 @@ def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
 def is_list(value: object) -> TypeGuard[list[object]]:
     """値が配列か。読み込んだ値の要素を検証の前の `object` のまま絞り込む。"""
     return isinstance(value, list)
+
+
+def as_dict(value: object) -> dict[str, object]:
+    """検証を通った値を、キーを文字列で持つ辞書として参照する。辞書でなければ TypeError を送出する。"""
+    if not is_dict(value):
+        raise TypeError(f"辞書ではありません: {type(value).__name__}")
+    return value
+
+
+def as_list(value: object) -> list[object]:
+    """検証を通った値を配列として参照する。配列でなければ TypeError を送出する。"""
+    if not is_list(value):
+        raise TypeError(f"配列ではありません: {type(value).__name__}")
+    return value
+
+
+def as_dicts(value: object) -> list[dict[str, object]]:
+    """検証を通った値を、辞書の配列として参照する。配列でないか辞書でない要素があれば TypeError を送出する。"""
+    return [as_dict(element) for element in as_list(value)]
+
+
+def as_str(value: object) -> str:
+    """検証を通った値を文字列として参照する。文字列でなければ TypeError を送出する。"""
+    if not isinstance(value, str):
+        raise TypeError(f"文字列ではありません: {type(value).__name__}")
+    return value
+
+
+def as_str_or_none(value: object) -> str | None:
+    """検証を通った値を、文字列か None として参照する。どちらでもなければ TypeError を送出する。"""
+    return None if value is None else as_str(value)
+
+
+def as_int(value: object) -> int:
+    """検証を通った値を整数として参照する。整数でなければ（真偽値も）TypeError を送出する。"""
+    if not isinstance(value, int) or isinstance(value, bool):
+        raise TypeError(f"整数ではありません: {type(value).__name__}")
+    return value
 
 
 def schema_errors(validator: Draft202012Validator, value: object) -> Iterator[ValidationError]:
@@ -1390,7 +1428,7 @@ def _written_ids(before: list[Item], after: list[Item]) -> frozenset[str]:
     )
 
 
-def _item_id_at(value: Any, path: list[str | int]) -> str | None:
+def _item_id_at(value: object, path: list[str | int]) -> str | None:
     """キーのパスが `items[n]` の下を指すとき、その項目の ID を返却する。"""
     if len(path) <= 1 or path[0] != "items" or not isinstance(path[1], int):
         return None
@@ -1402,7 +1440,7 @@ def _item_id_at(value: Any, path: list[str | int]) -> str | None:
     return item_id if isinstance(item_id, str) else None
 
 
-def _path_order(path: list[str | int]) -> tuple[tuple[int, Any], ...]:
+def _path_order(path: list[str | int]) -> tuple[tuple[int, object], ...]:
     """キーのパスを、添字は数の順・キーは名前の順で比べられる構造にする。"""
     return tuple((0, part) if isinstance(part, int) else (1, part) for part in path)
 

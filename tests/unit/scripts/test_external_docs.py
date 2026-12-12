@@ -7,15 +7,15 @@ import logging
 import threading
 import time
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
+from typing import Literal
 
 import external_docs
 import project_index
+import pytest
 import store
+import yaml
 from errors import (
     ArgumentError,
     ExternalDocNotFoundError,
@@ -56,18 +56,16 @@ def _external(source: str = "ext", ref: str = "develop", path: str = "docs/a.md"
     return {"source": source, "ref": ref, "path": path}
 
 
-def _external_item(make_item: MakeItem, item_id: str, **external: str) -> dict[str, Any]:
+def _external_item(make_item: MakeItem, item_id: str, **external: str) -> dict[str, object]:
     """`body` を持たず `external` を持つ外部の資料の行を作る。"""
     item = make_item(item_id, external=_external(**external))
     del item["body"]
     return item
 
 
-def _ok(body: str = "x", **overrides: Any) -> ExternalResult:
+def _ok(body: str = "x", **overrides: object) -> ExternalResult:
     """取得できた結果を作る。"""
-    values: dict[str, Any] = {"status": "ok", "body": body, "doc_id": "D1", "version": "v1"}
-    values.update(overrides)
-    return ExternalResult(**values)
+    return replace(ExternalResult(status="ok", body=body, doc_id="D1", version="v1"), **overrides)
 
 
 def _unreachable(error: str = "つながりません") -> ExternalResult:
@@ -75,7 +73,7 @@ def _unreachable(error: str = "つながりません") -> ExternalResult:
     return ExternalResult(status="unreachable", error=error)
 
 
-def _missing(missing: str = "doc") -> ExternalResult:
+def _missing(missing: Literal["source", "ref", "doc"] = "doc") -> ExternalResult:
     """文書・ブランチ・配信元が見つからなかった結果を作る。"""
     return ExternalResult(status="missing", missing=missing, error=f"{missing} がありません")
 
@@ -102,7 +100,7 @@ def _counting_lock(calls: list[int]) -> Callable[[], contextlib.AbstractContextM
     return _lock
 
 
-def _read_docs(root: Path) -> list[dict[str, Any]]:
+def _read_docs(root: Path) -> list[dict[str, object]]:
     """ワークスペースの docs.yaml の items を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))["items"]
 
@@ -127,11 +125,18 @@ def make_watcher() -> Iterator[Callable[..., tuple[ExternalWatcher, threading.Ev
     """見回りと停止のマーカーを作る関数を返却し、テストの後に停止のマーカーを立てる。"""
     stops: list[threading.Event] = []
 
-    def _make(**kwargs: Any) -> tuple[ExternalWatcher, threading.Event]:
+    def _make(
+        *,
+        targets: Callable[[], dict[tuple[str, str], list[Path]]],
+        on_changed: Callable[[str, str], None],
+        heads: Callable[[str], dict[str, str]],
+        interval: float,
+    ) -> tuple[ExternalWatcher, threading.Event]:
         """引き渡した関数と間隔で見回りを作る。"""
         stop = threading.Event()
         stops.append(stop)
-        return ExternalWatcher(**kwargs), stop
+        watcher = ExternalWatcher(targets=targets, on_changed=on_changed, heads=heads, interval=interval)
+        return watcher, stop
 
     yield _make
     for stop in stops:
@@ -149,7 +154,7 @@ def make_watcher() -> Iterator[Callable[..., tuple[ExternalWatcher, threading.Ev
         pytest.param({"id": "A-1", "body": "../docs/A-1.mark.md"}, None, id="body"),
     ],
 )
-def test_external_ref_of(item: dict[str, Any], expected: ExternalRef | None) -> None:
+def test_external_ref_of(item: dict[str, object], expected: ExternalRef | None) -> None:
     """external を持つ行だけ作る（正常系）。"""
     # 実行
     result = ExternalRef.of(store.as_item(item, "docs"))
@@ -395,7 +400,7 @@ def test_fetch_external(
 ) -> None:
     """本文と ID・バージョン・直コミットの可否を返却する（正常系）。"""
     # 準備
-    checks: list[dict[str, Any]] = []
+    checks: list[dict[str, object]] = []
     monkeypatch.setattr(
         project_index, "get_doc", lambda port, source, doc_path, *, ref: {"id": "D1", "body": body}
     )
@@ -405,7 +410,7 @@ def test_fetch_external(
         lambda port, source, *, ref=None: [{**listed, "id": "D1", "version": "v1", "name": "台本 1"}],
     )
 
-    def _check(port: int, source: str, cwd: Path, **kwargs: Any) -> str | None:
+    def _check(port: int, source: str, cwd: Path, **kwargs: object) -> str | None:
         checks.append(kwargs)
         return checked
 
@@ -428,7 +433,7 @@ def test_fetch_external_when_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     # 準備
     listed: list[str] = []
 
-    def _get_doc(port: int, source: str, path: str, *, ref: str) -> dict[str, Any]:
+    def _get_doc(port: int, source: str, path: str, *, ref: str) -> dict[str, object]:
         raise DocMissingError(missing="ref", value="feature")
 
     monkeypatch.setattr(project_index, "get_doc", _get_doc)
@@ -440,7 +445,7 @@ def test_fetch_external_when_missing(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     assert listed == []
 
 
-def _raise_unreachable(*args: Any, **kwargs: Any) -> Any:
+def _raise_unreachable(*args: object, **kwargs: object) -> object:
     """project-index へつながらない ProjectIndexError を送出する。"""
     raise ProjectIndexError(None, "つながりません")
 
@@ -582,7 +587,7 @@ def test_external_body(
     ],
 )
 def test_external_target(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fetched: ExternalResult, expected: dict[str, Any]
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fetched: ExternalResult, expected: dict[str, object]
 ) -> None:
     """取得できた値と、取得できなかった理由を返却する（正常系）。"""
     # 準備

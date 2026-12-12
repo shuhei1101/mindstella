@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
 from migration_helpers import load_migration_script
 from workspace_fixtures import RECORD_DIR
@@ -20,7 +18,7 @@ def body_to_docs_path(scripts_dir: Path) -> ModuleType:
     return load_migration_script(scripts_dir, "v0.13.0", "body_to_docs_path")
 
 
-def _items(root: Path) -> list[dict[str, Any]]:
+def _items(root: Path) -> list[dict[str, object]]:
     """decisions.yaml の items を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))["items"]
 

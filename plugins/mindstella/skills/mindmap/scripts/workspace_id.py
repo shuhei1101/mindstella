@@ -6,7 +6,6 @@ import hashlib
 from pathlib import Path
 
 import yaml
-
 from kinds import SETTINGS_FILE, records_root
 
 # ワークスペースの ID の頭

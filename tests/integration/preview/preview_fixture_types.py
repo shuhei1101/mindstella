@@ -6,6 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from external_source_fixtures import ExternalWorld
+from integration.server.transcriber_helpers import FakeMode, FakeTranscriber
 from playwright.sync_api import Page
 
 __all__ = [
@@ -14,6 +15,7 @@ __all__ = [
     "ID_BUTTON_SIZE_JS",
     "MAIN_SELECTOR",
     "OpenPreview",
+    "StartFakeTranscriber",
     "StartVoicePreview",
     "WriteExternalPreview",
     "WritePreview",
@@ -30,6 +32,7 @@ type WriteExternalPreview = Callable[..., tuple[str, ExternalWorld]]
 type OpenPreview = Callable[..., Page]
 # 文字起こしのサービスの URL を引き渡して常駐サーバーを起動し、ワークスペースの配信の URL とフォルダを返却する
 type StartVoicePreview = Callable[..., tuple[str, Path]]
+type StartFakeTranscriber = Callable[[FakeMode], FakeTranscriber]
 
 # 本文に見出しと mermaid の図を持つ本文
 BODY_WITH_DIAGRAM = """# 要件

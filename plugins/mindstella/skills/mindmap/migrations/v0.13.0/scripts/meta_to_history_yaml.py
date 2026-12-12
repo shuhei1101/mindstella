@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Any
+from typing import TypeGuard
 
 import yaml
 from kinds import HISTORY_FILE, KINDS
@@ -19,7 +19,7 @@ def migrate(root: Path) -> list[str]:
     history_relative = f"{RECORD_DIR}/{HISTORY_FILE}"
     history_path = root / history_relative
     rows = _read_rows(history_path)
-    loaded: list[tuple[str, dict[str, Any]]] = []
+    loaded: list[tuple[str, dict[str, object], list[object]]] = []
     # 全てのファイルを先に読み込み、構造の崩れたファイルがあれば何も書き込まない
     for spec in KINDS.values():
         relative = f"{RECORD_DIR}/{spec.file}"
@@ -27,27 +27,29 @@ def migrate(root: Path) -> list[str]:
         if not path.is_file():
             continue
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        items = data.get("items") if _is_dict(data) else None
+        if not _is_dict(data) or not _is_list(items):
             raise ValueError(f"{relative} の形が崩れています")
-        loaded.append((relative, data))
+        loaded.append((relative, data, items))
     targets: list[tuple[str, str]] = []
-    for relative, data in loaded:
-        items: list[Any] = []
+    for relative, data, items in loaded:
+        kept: list[object] = []
         moved = False
-        for item in data["items"]:
-            if not isinstance(item, dict) or not isinstance(item.get("id"), str):
-                items.append(item)
+        for item in items:
+            item_id = item.get("id") if _is_dict(item) else None
+            if not _is_dict(item) or not isinstance(item_id, str):
+                kept.append(item)
                 continue
             meta = {key: item[key] for key in _META_KEYS if key in item}
             if not meta:
-                items.append(item)
+                kept.append(item)
                 continue
             # 行が既にキーを持てば上書きしない
-            rows[item["id"]] = {**meta, **rows.get(item["id"], {})}
-            items.append({key: value for key, value in item.items() if key not in _META_KEYS})
+            rows[item_id] = {**meta, **rows.get(item_id, {})}
+            kept.append({key: value for key, value in item.items() if key not in _META_KEYS})
             moved = True
         if moved:
-            targets.append((relative, dump_yaml({**data, "items": items})))
+            targets.append((relative, dump_yaml({**data, "items": kept})))
     if not targets:
         return []
     # history.yaml を先に、変えた種類の YAML をその後に置き換える
@@ -63,12 +65,29 @@ def migrate(root: Path) -> list[str]:
     return [relative for relative, _ in targets]
 
 
-def _read_rows(path: Path) -> dict[str, Any]:
+def _read_rows(path: Path) -> dict[str, object]:
     """`history.yaml` の items を読み込む（無ければ空）。"""
     if not path.is_file():
         return {}
     value = yaml.safe_load(path.read_text(encoding="utf-8"))
-    rows = value.get("items") if isinstance(value, dict) else None
-    if not isinstance(rows, dict):
+    if not _is_dict(value):
+        raise ValueError(f"{RECORD_DIR}/{HISTORY_FILE} の形が崩れています")
+    rows = value.get("items")
+    if not _is_dict(rows):
         raise ValueError(f"{RECORD_DIR}/{HISTORY_FILE} の形が崩れています")
     return rows
+
+
+def _is_dict(value: object) -> TypeGuard[dict[str, object]]:
+    """値がキーを全て文字列で持つ辞書か。読み込んだ値の値を `object` のまま絞り込む。"""
+    return _is_object_dict(value) and all(isinstance(key, str) for key in value)
+
+
+def _is_object_dict(value: object) -> TypeGuard[dict[object, object]]:
+    """値が辞書か。キーと値を `object` のまま絞り込む。"""
+    return isinstance(value, dict)
+
+
+def _is_list(value: object) -> TypeGuard[list[object]]:
+    """値が配列か。読み込んだ値の要素を `object` のまま絞り込む。"""
+    return isinstance(value, list)

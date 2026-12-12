@@ -5,18 +5,16 @@ from __future__ import annotations
 import contextlib
 import threading
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import change_detection
 import comments
 import errors
 import locations
 import payload_helpers
-from record_types import Item
+import pytest
 import store
+import yaml
+from claude_input import InputTargets
 from errors import (
     CommentConflictError,
     CommentInvalidError,
@@ -38,8 +36,9 @@ from fixture_types import (
     WriteDrafts,
     WriteThreads,
 )
-from claude_input import InputTargets
+from json_values import as_dict, as_dicts, as_list, as_str_or_none
 from record_helpers import ai_update
+from record_types import Item
 from workspace_fixtures import RECORD_DIR
 
 # now の代わりに返却する日時
@@ -71,12 +70,12 @@ def _unexpected_now() -> str:
     raise AssertionError("now は呼ばれないはず")
 
 
-def _read_comments(root: Path) -> dict[str, Any]:
+def _read_comments(root: Path) -> dict[str, object]:
     """ワークスペースの comments.yaml を読み込んで返却する。"""
     return yaml.safe_load((root / RECORD_DIR / "comments.yaml").read_text(encoding="utf-8"))
 
 
-def _read_drafts(root: Path) -> list[dict[str, Any]]:
+def _read_drafts(root: Path) -> list[dict[str, object]]:
     """ワークスペースの drafts.yaml の下書きの並びを返却する（ファイルが無ければ空）。"""
     path = root / RECORD_DIR / "drafts.yaml"
     if not path.exists():
@@ -84,13 +83,13 @@ def _read_drafts(root: Path) -> list[dict[str, Any]]:
     return yaml.safe_load(path.read_text(encoding="utf-8"))["items"]
 
 
-def _read_threads(root: Path) -> list[dict[str, Any]]:
+def _read_threads(root: Path) -> list[dict[str, object]]:
     """ワークスペースの threads.yaml のスレッドの並びを返却する。"""
     data = yaml.safe_load((root / RECORD_DIR / "threads.yaml").read_text(encoding="utf-8"))
     return data["items"]
 
 
-def _reply_comment(comment_id: str, thread: str) -> dict[str, Any]:
+def _reply_comment(comment_id: str, thread: str) -> dict[str, object]:
     """スレッドへの返信のレビュー中のコメント（target・loc を持たない）を作る。"""
     return {
         "id": comment_id,
@@ -107,7 +106,7 @@ TWO_OPTIONS = [{"key": "A", "content": "案 A"}, {"key": "B", "content": "案 B"
 CHOICE_FILES = ("decisions.yaml", "history.yaml", "changes.yaml", "threads.yaml", "comments.yaml")
 
 
-def _choice_comment(comment_id: str, target: str, key: str) -> dict[str, Any]:
+def _choice_comment(comment_id: str, target: str, key: str) -> dict[str, object]:
     """案の選択のレビュー中のコメント（loc・thread・body を持たない）を作る。"""
     return {
         "id": comment_id,
@@ -117,13 +116,13 @@ def _choice_comment(comment_id: str, target: str, key: str) -> dict[str, Any]:
     }
 
 
-def _read_decision(root: Path, decision_id: str) -> dict[str, Any]:
+def _read_decision(root: Path, decision_id: str) -> dict[str, object]:
     """decisions.yaml から ID の検討事項を読み込む。"""
     data = yaml.safe_load((root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8"))
     return next(item for item in data["items"] if item["id"] == decision_id)
 
 
-def _read_changes(root: Path) -> dict[str, Any]:
+def _read_changes(root: Path) -> dict[str, object]:
     """ワークスペースの書き換えのまとまり（changes.yaml）を読み込む（無ければ空の辞書）。"""
     path = root / RECORD_DIR / "changes.yaml"
     if not path.is_file():
@@ -142,7 +141,7 @@ def _file_bytes(root: Path, names: tuple[str, ...]) -> dict[str, bytes | None]:
 class _IdleThread:
     """start を呼んでも何もしないスレッドの代わり（poll はテストから呼ぶ）。"""
 
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, *args: object, **kwargs: object) -> None:
         """引き渡した引数は使用しない。"""
 
     def start(self) -> None:
@@ -162,7 +161,7 @@ def _start_detector(
     return detector
 
 
-def _reply_draft(thread: str, body: str = "下書き") -> dict[str, Any]:
+def _reply_draft(thread: str, body: str = "下書き") -> dict[str, object]:
     """スレッドへの返信の下書き（target・loc を持たない）を作る。"""
     return {"thread": thread, "body": body, "updated": DEFAULT_TIMESTAMP}
 
@@ -234,7 +233,7 @@ def test_load_drafts(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     write_drafts: WriteDrafts,
-    drafts: list[dict[str, Any]] | None,
+    drafts: list[dict[str, object]] | None,
     expected_targets: list[str | None],
 ) -> None:
     """下書きを読み込む。無ければ空（正常系）。"""
@@ -339,9 +338,9 @@ def test_add_comment(
 def test_add_comment_when_location_and_no_target(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    data: dict[str, Any],
+    data: dict[str, object],
     expected_target: str | None,
-    expected_loc: dict[str, Any] | None,
+    expected_loc: dict[str, object] | None,
 ) -> None:
     """箇所を持つコメントと項目を指さないコメントを溜める（正常系）。"""
     # 準備
@@ -353,9 +352,9 @@ def test_add_comment_when_location_and_no_target(
     assert (
         None if comment.loc is None else locations.location_to_dict(comment.loc)
     ) == expected_loc
-    saved = _read_comments(root)["items"][-1]
-    assert saved.get("target") == expected_target
-    assert saved.get("loc") == expected_loc
+    saved = as_list(_read_comments(root)["items"])[-1]
+    assert as_dict(saved).get("target") == expected_target
+    assert as_dict(saved).get("loc") == expected_loc
 
 
 def test_add_comment_when_restore(
@@ -379,7 +378,7 @@ def test_add_comment_when_restore(
     # 検証
     saved = _read_comments(root)
     assert saved["seq"] == 3
-    assert [(item["id"], item["created"]) for item in saved["items"]] == [
+    assert [(item["id"], item["created"]) for item in as_dicts(saved["items"])] == [
         ("C-1", DEFAULT_TIMESTAMP),
         ("C-2", "2026-10-05T01:00:00+00:00"),
         ("C-3", DEFAULT_TIMESTAMP),
@@ -416,7 +415,7 @@ def test_add_comment_when_rejected(
     make_item: MakeItem,
     make_comment: MakeComment,
     write_comments: WriteComments,
-    data: dict[str, Any],
+    data: dict[str, object],
     expected_error: type[MindmapError],
 ) -> None:
     """無い項目・合わない箇所・使用できない ID は溜めない（異常系）。"""
@@ -471,8 +470,8 @@ def test_add_comment_when_reply(
     )
     # 検証
     assert comment.thread == "TH-1"
-    saved = _read_comments(root)["items"][-1]
-    assert ("target" in saved, "loc" in saved) == (False, False)
+    saved = as_list(_read_comments(root)["items"])[-1]
+    assert ("target" in as_dict(saved), "loc" in as_dict(saved)) == (False, False)
     assert [draft.get("target") for draft in _read_drafts(root)] == ["D-1"]
     assert (root / RECORD_DIR / "threads.yaml").read_bytes() == threads_before
 
@@ -553,8 +552,8 @@ def test_update_comment(
     make_comment: MakeComment,
     write_comments: WriteComments,
     comment_id: str,
-    data: dict[str, Any],
-    expected_items: list[dict[str, Any]],
+    data: dict[str, object],
+    expected_items: list[dict[str, object]],
 ) -> None:
     """本文を修正する・箇所を解除（正常系）。"""
     # 準備
@@ -586,7 +585,7 @@ def test_update_comment_when_rejected(
     make_comment: MakeComment,
     write_comments: WriteComments,
     comment_id: str,
-    data: dict[str, Any],
+    data: dict[str, object],
     expected_error: type[MindmapError],
 ) -> None:
     """構造の誤りと無い ID は修正しない（異常系）。"""
@@ -617,7 +616,7 @@ def test_delete_comment(
     assert count == 2
     saved = _read_comments(root)
     assert saved["seq"] == 3
-    assert [item["id"] for item in saved["items"]] == ["C-1", "C-3"]
+    assert [item["id"] for item in as_dicts(saved["items"])] == ["C-1", "C-3"]
 
 
 def test_delete_comment_when_not_found(
@@ -687,7 +686,7 @@ def test_save_draft_when_empty(
 def test_save_draft_when_rejected(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    data: dict[str, Any],
+    data: dict[str, object],
     expected_error: type[MindmapError],
 ) -> None:
     """構造の誤りと無い項目への下書きは保たない（異常系）。"""
@@ -741,7 +740,7 @@ def test_save_draft_when_thread_rejected(
     make_item: MakeItem,
     make_thread: MakeThread,
     write_threads: WriteThreads,
-    data: dict[str, Any],
+    data: dict[str, object],
     error_name: str,
     message: str,
 ) -> None:
@@ -788,8 +787,8 @@ def test_send_comments(
         ("TH-2", "open", "A-1"),
     ]
     assert saved[1]["loc"] == LINE2_LOC
-    assert [thread["posts"][0]["comment"] for thread in saved] == ["C-1", "C-2"]
-    assert [item["id"] for item in _read_comments(root)["items"]] == ["C-3"]
+    assert [as_dicts(thread["posts"])[0]["comment"] for thread in saved] == ["C-1", "C-2"]
+    assert [item["id"] for item in as_dicts(_read_comments(root)["items"])] == ["C-3"]
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == decisions_before
     assert (root / RECORD_DIR / "docs.yaml").read_bytes() == docs_before
 
@@ -815,8 +814,8 @@ def test_send_comments_when_reply(
     assert [(item.comment, item.thread, item.post) for item in sent_comments] == [
         ("C-1", "TH-1", "TH-1-3")
     ]
-    reply = _read_threads(root)[0]["posts"][2]
-    assert (reply["author"], reply["read"], reply["taken"]) == ("user", False, None)
+    reply = as_list(_read_threads(root)[0]["posts"])[2]
+    assert (as_dict(reply)["author"], as_dict(reply)["read"], as_dict(reply)["taken"]) == ("user", False, None)
     assert _read_drafts(root) == []
 
 
@@ -833,7 +832,7 @@ def test_send_comments_when_rejected(
     make_item: MakeItem,
     make_comment: MakeComment,
     write_comments: WriteComments,
-    data: dict[str, Any],
+    data: dict[str, object],
     expected_error: type[MindmapError],
     expected_message: str,
 ) -> None:
@@ -973,7 +972,7 @@ def test_send_comments_when_comments_write_fails(
         ),
     ],
 )
-def test_parse_comment_input_when_invalid(data: dict[str, Any], expected_key: str) -> None:
+def test_parse_comment_input_when_invalid(data: dict[str, object], expected_key: str) -> None:
     """構造の誤りを取得する（異常系）。"""
     # 実行・検証
     with pytest.raises(CommentInvalidError) as exc_info:
@@ -1009,16 +1008,16 @@ def test_send_now(
     assert (post.comment, post.thread, post.post) == (None, "TH-1", "TH-1-1")
     saved = _read_threads(root)
     assert (saved[0]["id"], saved[0]["status"], saved[0]["target"]) == ("TH-1", "open", "D-1")
-    first = saved[0]["posts"][0]
-    assert (first["author"], first["body"], first["read"], first["seen"], first["taken"]) == (
+    first = as_list(saved[0]["posts"])[0]
+    assert (as_dict(first)["author"], as_dict(first)["body"], as_dict(first)["read"], as_dict(first)["seen"], as_dict(first)["taken"]) == (
         "user",
         "案 A にする",
         False,
         True,
         None,
     )
-    assert "comment" not in first
-    assert [item["id"] for item in _read_comments(root)["items"]] == ["C-1"]
+    assert "comment" not in as_dict(first)
+    assert [item["id"] for item in as_dicts(_read_comments(root)["items"])] == ["C-1"]
 
 
 def test_send_now_when_reply(
@@ -1052,7 +1051,7 @@ def test_send_now_when_reply(
     ],
 )
 def test_send_now_when_invalid(
-    make_workspace: MakeWorkspace, make_item: MakeItem, data: dict[str, Any]
+    make_workspace: MakeWorkspace, make_item: MakeItem, data: dict[str, object]
 ) -> None:
     """構造の誤りは何も書き込まない（異常系）。"""
     # 準備
@@ -1085,7 +1084,7 @@ def test_send_now_when_conflict(
     make_item: MakeItem,
     make_thread: MakeThread,
     write_threads: WriteThreads,
-    data: dict[str, Any],
+    data: dict[str, object],
     message: str,
 ) -> None:
     """向けた先が無いか送信できない（異常系）。"""
@@ -1102,7 +1101,7 @@ def test_send_now_when_conflict(
 # ===== 送信した項目の確認済み =====
 
 
-def _history_rows(root: Path) -> dict[str, Any]:
+def _history_rows(root: Path) -> dict[str, object]:
     """`history.yaml` の `items` を読み込む（無ければ空の辞書）。"""
     path = root / RECORD_DIR / "history.yaml"
     if not path.is_file():
@@ -1130,9 +1129,9 @@ def test_add_comment_when_choice(
     )
     # 検証
     assert (comment.choice, comment.body) == ("B", None)
-    saved = _read_comments(root)["items"][-1]
-    assert saved["choice"] == {"key": "B"}
-    assert ("loc" in saved, "thread" in saved, "body" in saved) == (False, False, False)
+    saved = as_list(_read_comments(root)["items"])[-1]
+    assert as_dict(saved)["choice"] == {"key": "B"}
+    assert ("loc" in as_dict(saved), "thread" in as_dict(saved), "body" in as_dict(saved)) == (False, False, False)
     assert _file_bytes(root, ("decisions.yaml", "drafts.yaml")) == before
 
 
@@ -1165,7 +1164,7 @@ def test_add_comment_when_choice_rejected(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     write_comments: WriteComments,
-    data: dict[str, Any],
+    data: dict[str, object],
     messages: list[str],
 ) -> None:
     """選べない検討事項・案に無い記号・同じ検討事項への 2 件目は溜めない（異常系）。"""
@@ -1198,9 +1197,9 @@ def test_update_comment_when_choice(
     result = comments.update_comment(root, "C-1", {"choice": {"key": "B"}})
     # 検証
     assert (result.target, result.choice, result.body) == ("D-1", "B", None)
-    saved = _read_comments(root)["items"][0]
-    assert saved["choice"] == {"key": "B"}
-    assert "body" not in saved
+    saved = as_list(_read_comments(root)["items"])[0]
+    assert as_dict(saved)["choice"] == {"key": "B"}
+    assert "body" not in as_dict(saved)
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == decisions_before
 
 
@@ -1223,7 +1222,7 @@ def test_update_comment_when_choice_rejected(
     make_comment: MakeComment,
     write_comments: WriteComments,
     comment_id: str,
-    data: dict[str, Any],
+    data: dict[str, object],
     expected_error: type[MindmapError],
     message: str,
 ) -> None:
@@ -1265,7 +1264,7 @@ def test_send_comments_when_choices(
         _choice_comment("C-1", "D-1", "B"),
         _choice_comment("C-2", "D-2", "B"),
     )
-    sets_before = len(_read_changes(root).get("sets", []))
+    sets_before = len(as_list(_read_changes(root).get("sets", [])))
     # 実行
     _sent, items = comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now)
     # 検証
@@ -1280,11 +1279,11 @@ def test_send_comments_when_choices(
     assert not (root / RECORD_DIR / "threads.yaml").exists()
     assert _read_comments(root)["items"] == []
     changes = _read_changes(root)
-    assert len(changes["sets"]) == sets_before + 1
-    assert (changes["sets"][0]["summary"], changes["sets"][0]["by"]) == ("画面からの案の選択", "user")
+    assert len(as_list(changes["sets"])) == sets_before + 1
+    assert (as_dicts(changes["sets"])[0]["summary"], as_dicts(changes["sets"])[0]["by"]) == ("画面からの案の選択", "user")
     rows = _history_rows(root)
     for decision_id in ("D-1", "D-2"):
-        assert rows[decision_id]["history"][-1]["before"].get("user_choice") is None
+        assert as_dict(as_dicts(as_dict(rows[decision_id])["history"])[-1]["before"]).get("user_choice") is None
 
 
 def test_send_comments_when_choices_and_posts(
@@ -1300,7 +1299,7 @@ def test_send_comments_when_choices_and_posts(
     )
     ai_update(root, "T-1", {"status": "進行中"}, now=_fixed_now)
     write_comments(root, _choice_comment("C-1", "D-1", "B"), make_comment("C-2", target="D-2"))
-    sets_before = len(_read_changes(root).get("sets", []))
+    sets_before = len(as_list(_read_changes(root).get("sets", [])))
     # 実行
     _sent, items = comments.send_comments(root, {"ids": ["C-1", "C-2"]}, now=_fixed_now)
     # 検証
@@ -1309,9 +1308,9 @@ def test_send_comments_when_choices_and_posts(
         ("C-2", None, "TH-1", "TH-1-1"),
     ]
     sets = _read_changes(root)["sets"]
-    assert len(sets) == sets_before + 2
-    assert sets[0]["summary"] == "画面からの案の選択"
-    assert sets[1]["changed"] == ["T-1"]
+    assert len(as_list(sets)) == sets_before + 2
+    assert as_dicts(sets)[0]["summary"] == "画面からの案の選択"
+    assert as_dicts(sets)[1]["changed"] == ["T-1"]
 
 
 def test_send_comments_when_choice_same(
@@ -1345,7 +1344,7 @@ def test_send_comments_when_choice_stale(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
     write_comments: WriteComments,
-    decision: dict[str, Any],
+    decision: dict[str, object],
 ) -> None:
     """選べなくなった検討事項・無くなった案への案の選択は何も送信しない（異常系）。"""
     # 準備
@@ -1459,8 +1458,8 @@ def test_write_user_choices(
     comments._write_user_choices(store.load_workspace(root), [choice], at=FIXED_NOW)
     # 検証
     assert _read_decision(root, "D-1")["user_choice"] == {"key": "B", "at": FIXED_NOW}
-    last = _history_rows(root)["D-1"]["history"][-1]
-    assert (last["before"]["user_choice"]["key"], last["by"]) == ("A", "user")
+    last = as_list(as_dict(_history_rows(root)["D-1"])["history"])[-1]
+    assert (as_dict(as_dict(as_dict(last)["before"])["user_choice"])["key"], as_dict(last)["by"]) == ("A", "user")
 
 
 def test_commit_pending_set(make_workspace: MakeWorkspace, make_item: MakeItem) -> None:
@@ -1530,7 +1529,7 @@ def _saved_comment_threads(root: Path) -> list[str | None] | None:
     # comments.yaml が無い場合は溜めたものが無い
     if not path.exists():
         return None
-    return [item.get("thread") for item in _read_comments(root)["items"]]
+    return [as_str_or_none(item.get("thread")) for item in as_dicts(_read_comments(root)["items"])]
 
 
 @pytest.mark.parametrize(
@@ -1544,7 +1543,7 @@ def _saved_comment_threads(root: Path) -> list[str | None] | None:
 )
 def test_add_comment_when_unpublished_thread(
     thread_id: str,
-    expectation: contextlib.AbstractContextManager[Any],
+    expectation: contextlib.AbstractContextManager[object],
     expected_threads: list[str] | None,
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
@@ -1648,8 +1647,8 @@ LOCAL_RULE_LOC = {"kind": "body", "quote": "表は 2 列にする", "prefix": ""
 def test_add_comment_when_local_rule(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    data: dict[str, Any],
-    expected_loc: dict[str, Any] | None,
+    data: dict[str, object],
+    expected_loc: dict[str, object] | None,
 ) -> None:
     """項目を検索せずにローカルルールへのコメントを溜める（正常系）。"""
     # 準備
@@ -1659,7 +1658,7 @@ def test_add_comment_when_local_rule(
     comments.add_comment(root, data, now=_fixed_now)
     # 検証
     saved = _read_comments(root)["items"]
-    assert [(item["target"], item.get("loc")) for item in saved] == [("local-rule", expected_loc)]
+    assert [(item["target"], item.get("loc")) for item in as_dicts(saved)] == [("local-rule", expected_loc)]
 
 
 @pytest.mark.parametrize(
@@ -1680,7 +1679,7 @@ def test_add_comment_when_local_rule(
 def test_add_comment_when_local_rule_invalid(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    data: dict[str, Any],
+    data: dict[str, object],
     expected_key: str,
 ) -> None:
     """ローカルルールへは本文の箇所以外と案の選択を溜めない（異常系）。"""
@@ -1760,7 +1759,7 @@ def test_list_review_when_local_rule(
     ]
 
 
-def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, Any]:
+def _external_doc(make_item: MakeItem, item_id: str, path: str = "docs/a.md") -> dict[str, object]:
     """`body` を持たず、ext の develop の path を指す外部の資料の行を作る。"""
     item = make_item(item_id, external={"source": "ext", "ref": "develop", "path": path})
     del item["body"]
@@ -1789,5 +1788,5 @@ def test_add_comment_to_external(make_workspace: MakeWorkspace, make_item: MakeI
     # 検証
     assert (comment.id, comment.target, count) == ("C-1", "A-1", 1)
     assert bodies == ["A-1"]
-    assert len(_read_comments(root)["items"]) == 1
+    assert len(as_list(_read_comments(root)["items"])) == 1
     assert (root / RECORD_DIR / "docs.yaml").read_bytes() == docs_before

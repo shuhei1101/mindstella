@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from typing import Literal, cast
 
 from kinds import KINDS, Kind, id_number, kind_of_id, status_with, statuses_with
-from store import Workspace, find_item, is_dict, is_list, related_ids, unchecked_items
 from record_types import Item
+from store import Workspace, find_item, is_dict, is_list, related_ids, unchecked_items
 
 # 種類 → 参照先から参照元へ逆向きにたどる関連の種類
 IMPACT_KEYS: dict[Kind, tuple[str, ...]] = {

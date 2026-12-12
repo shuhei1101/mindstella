@@ -10,11 +10,11 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
 from claude_pane_fixtures import StartClaudePane
+from json_values import as_dict, as_dicts, as_int, as_list, as_str
 from project_index_fixtures import ProjectIndex, WriteDocsRelay, running_project_index
 from workspace_fixtures import (
     LISTEN_HOST,
@@ -81,14 +81,14 @@ def _replace(path: Path, text: str) -> None:
     os.replace(temporary, path)
 
 
-def _write_decisions(root: Path, *items: dict[str, Any]) -> str:
+def _write_decisions(root: Path, *items: dict[str, object]) -> str:
     """`decisions.yaml` を items で置き換え、書き込んだ中身を返却する。"""
     text = yaml.safe_dump({"items": list(items)}, allow_unicode=True, sort_keys=False)
     _replace(root / RECORD_DIR / "decisions.yaml", text)
     return text
 
 
-def _read(root: Path, name: str) -> Any:
+def _read(root: Path, name: str) -> object:
     """記録のフォルダの YAML を読み込む（無ければ None）。"""
     path = root / RECORD_DIR / name
     return yaml.safe_load(path.read_text(encoding="utf-8")) if path.is_file() else None
@@ -102,17 +102,17 @@ def _wait(condition: Callable[[], bool]) -> None:
         time.sleep(POLL_SEC)
 
 
-def _history_of(root: Path, item_id: str) -> dict[str, Any]:
+def _history_of(root: Path, item_id: str) -> dict[str, object]:
     """`history.yaml` の項目の行を返却する（無ければ空）。"""
-    return ((_read(root, "history.yaml") or {}).get("items") or {}).get(item_id, {})
+    return as_dict(as_dict(as_dict(_read(root, "history.yaml") or {}).get("items") or {}).get(item_id, {}))
 
 
 def _last_seq(root: Path) -> int:
     """`changes.yaml` の `last_seq` を返却する（無ければ 0）。"""
-    return int((_read(root, "changes.yaml") or {}).get("last_seq", 0))
+    return int(as_int(as_dict(_read(root, "changes.yaml") or {}).get("last_seq", 0)))
 
 
-def _write_session(state_home: Path, root: Path, **values: Any) -> None:
+def _write_session(state_home: Path, root: Path, **values: object) -> None:
     """状態のフォルダにワークスペースの MindStella のセッションを書き込む。"""
     path = state_home.joinpath(*STATE_SESSION_PATH, workspace_id_of(root), STATE_SESSION_FILE)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -126,7 +126,7 @@ def _write_session(state_home: Path, root: Path, **values: Any) -> None:
     path.write_text(json.dumps(session, ensure_ascii=False), encoding="utf-8")
 
 
-def _revert(body: str, hunks: list[dict[str, Any]]) -> str:
+def _revert(body: str, hunks: list[dict[str, object]]) -> str:
     """書き換えた後の本文に変更履歴の `body_diff` を後ろの行から適用し、書き換える前の本文を返却する。"""
     lines = body.splitlines()
     for hunk in sorted(hunks, key=lambda entry: entry["line"], reverse=True):
@@ -143,16 +143,16 @@ def test_normal(make_workspace: MakeWorkspace, make_item: MakeItem, start_server
     _serve(server, root)
     # 実行
     written = _write_decisions(root, make_item("D-1", answer="直した答え"))
-    _wait(lambda: bool((_read(root, "changes.yaml") or {}).get("sets")))
+    _wait(lambda: bool(as_dict(_read(root, "changes.yaml") or {}).get("sets")))
     # 検証
     row = _history_of(root, "D-1")
-    assert [(entry["before"], entry["by"]) for entry in row["history"]] == [({"answer": None}, "external")]
+    assert [(entry["before"], entry["by"]) for entry in as_dicts(row["history"])] == [({"answer": None}, "external")]
     assert row["updated_by"] == "external"
     assert (root / RECORD_DIR / "decisions.yaml").read_text(encoding="utf-8") == written
     changes = _read(root, "changes.yaml")
-    first = changes["sets"][0]
-    assert (first["by"], first["summary"], first["changed"]) == ("external", EXTERNAL_SUMMARY, ["D-1"])
-    assert changes["pending"] == {"added": [], "changed": []}
+    first = as_list(as_dict(changes)["sets"])[0]
+    assert (as_dict(first)["by"], as_dict(first)["summary"], as_dict(first)["changed"]) == ("external", EXTERNAL_SUMMARY, ["D-1"])
+    assert as_dict(changes)["pending"] == {"added": [], "changed": []}
 
 
 def test_normal_when_responding(
@@ -168,10 +168,10 @@ def test_normal_when_responding(
     # 検証
     row = _history_of(root, "D-1")
     assert row["updated_by"] == "ai"
-    assert [entry["by"] for entry in row["history"]] == ["ai"]
+    assert [entry["by"] for entry in as_dicts(row["history"])] == ["ai"]
     changes = _read(root, "changes.yaml")
-    assert (changes["pending"]["changed"], changes["pending"]["by"]) == (["D-1"], "ai")
-    assert changes["sets"] == []
+    assert (as_dict(as_dict(changes)["pending"])["changed"], as_dict(as_dict(changes)["pending"])["by"]) == (["D-1"], "ai")
+    assert as_dict(changes)["sets"] == []
 
 
 def test_normal_when_session_crashed(
@@ -195,10 +195,10 @@ def test_normal_when_session_crashed(
     _serve(server, root)
     # 実行
     _write_decisions(root, make_item("D-1", answer="直した答え"))
-    _wait(lambda: bool((_read(root, "changes.yaml") or {}).get("sets")))
+    _wait(lambda: bool(as_dict(_read(root, "changes.yaml") or {}).get("sets")))
     # 検証
-    assert [entry["by"] for entry in _history_of(root, "D-1")["history"]] == ["external"]
-    assert _read(root, "changes.yaml")["sets"][0]["changed"] == ["D-1"]
+    assert [entry["by"] for entry in as_dicts(_history_of(root, "D-1")["history"])] == ["external"]
+    assert as_dicts(as_dict(_read(root, "changes.yaml"))["sets"])[0]["changed"] == ["D-1"]
 
 
 def test_normal_when_screen_save(
@@ -219,8 +219,8 @@ def test_normal_when_screen_save(
     time.sleep(EXTERNAL_DELAY_SEC + QUIET_SEC)
     # 検証
     assert saved.status == 200
-    assert [entry["by"] for entry in _history_of(root, "D-1")["history"]] == ["user"]
-    assert [entry["by"] for entry in _read(root, "changes.yaml")["sets"]] == ["user"]
+    assert [entry["by"] for entry in as_dicts(_history_of(root, "D-1")["history"])] == ["user"]
+    assert [entry["by"] for entry in as_dicts(as_dict(_read(root, "changes.yaml"))["sets"])] == ["user"]
 
 
 def test_normal_when_git_checkout(
@@ -253,9 +253,9 @@ def test_normal_when_git_checkout(
     # 検証
     assert checked_out[0] is None
     assert checked_out[1] is None or (
-        checked_out[1]["sets"] == [] and checked_out[1]["pending"] == {"added": [], "changed": []}
+        as_dict(checked_out[1])["sets"] == [] and as_dict(checked_out[1])["pending"] == {"added": [], "changed": []}
     )
-    assert [entry["before"] for entry in _history_of(root, "D-1")["history"]] == [
+    assert [entry["before"] for entry in as_dicts(_history_of(root, "D-1")["history"])] == [
         {"answer": "other の答え"}
     ]
 
@@ -276,7 +276,7 @@ def test_normal_when_duplicate_ids(
         tmp_path / "state",
         root,
         pane=pane.session["tmux_pane"],
-        socket=pane.session["tmux"].split(",", 1)[0],
+        socket=as_str(pane.session["tmux"]).split(",", 1)[0],
         pid=pane.session["claude_pid"],
         pid_started_at=pane.session["claude_started_at"],
     )
@@ -298,7 +298,7 @@ def test_normal_when_duplicate_ids(
 def test_normal_when_history_limit_exceeded(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_server: StartServer,
 ) -> None:
     """保持する回数を超えた旧変更履歴を削除し、同じ中身の書き換えでは追加しない（正常系）。"""
@@ -321,15 +321,15 @@ def test_normal_when_history_limit_exceeded(
     time.sleep(QUIET_SEC)
     # 検証
     history = after_body[0]["history"]
-    assert [entry["seq"] for entry in history] == [2]
-    assert _revert(BODY_AFTER, history[0]["body_diff"]) == BODY_BEFORE
+    assert [entry["seq"] for entry in as_dicts(history)] == [2]
+    assert _revert(BODY_AFTER, as_dicts(history)[0]["body_diff"]) == BODY_BEFORE
     assert (_history_of(root, "D-1"), _last_seq(root)) == after_body
 
 
 def test_normal_when_history_limit_zero(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_server: StartServer,
 ) -> None:
     """保持する回数が 0 なら、変更履歴を追加せずに通し番号だけ進める（正常系）。"""
@@ -345,13 +345,13 @@ def test_normal_when_history_limit_zero(
     row = _history_of(root, "D-1")
     assert "history" not in row
     assert row["seq"] == before + 1
-    assert "D-1" not in _read(root, "changes.yaml")["pending"]["changed"]
+    assert "D-1" not in as_list(as_dict(as_dict(_read(root, "changes.yaml"))["pending"])["changed"])
 
 
 def test_normal_when_unread(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_server: StartServer,
 ) -> None:
     """AI がまだ読み込んでいない回は、保持する回数を超えても削除しない（正常系）。"""
@@ -370,10 +370,10 @@ def test_normal_when_unread(
     _write_decisions(root, make_item("D-1", answer="3 回目", reason="2 回目"))
     _wait(lambda: _last_seq(root) == 3)
     # 検証
-    assert [entry["seq"] for entry in unread["history"]] == [2, 1]
+    assert [entry["seq"] for entry in as_dicts(unread["history"])] == [2, 1]
     assert "history_dropped_seq" not in unread
     row = _history_of(root, "D-1")
-    assert [entry["seq"] for entry in row["history"]] == [3]
+    assert [entry["seq"] for entry in as_dicts(row["history"])] == [3]
     assert row["history_dropped_seq"] == 2
 
 
@@ -391,7 +391,7 @@ def test_normal_when_server_was_stopped(
     _serve(_start(start_server), root)
     _wait(lambda: bool(_history_of(root, "D-1").get("history")))
     # 検証
-    assert [entry["by"] for entry in _history_of(root, "D-1")["history"]] == ["external"]
+    assert [entry["by"] for entry in as_dicts(_history_of(root, "D-1")["history"])] == ["external"]
 
 
 def test_normal_when_partial_write(
@@ -411,7 +411,7 @@ def test_normal_when_partial_write(
     _wait(lambda: bool(_history_of(root, "D-1").get("history")))
     # 検証
     assert during == (broken, None)
-    assert len(_history_of(root, "D-1")["history"]) == 1
+    assert len(as_list(_history_of(root, "D-1")["history"])) == 1
 
 
 def _git_in(root: Path, *args: str) -> str:
@@ -503,7 +503,7 @@ class GlossaryWorld:
         body = f"# スキルの一覧\n\n{marker}\n\n| スキル | 効き方 |\n| --- | --- |\n{table}\n<!-- /glossary -->\n"
         (self.root / "docs").mkdir(exist_ok=True)
         _replace(self.root / "docs" / f"{GLOSSARY_DOC_ID}.mark.md", body)
-        item: dict[str, Any] = {
+        item: dict[str, object] = {
             "id": GLOSSARY_DOC_ID,
             "title": "スキルの一覧",
             "doc_type": "文書",
@@ -515,9 +515,9 @@ class GlossaryWorld:
         text = yaml.safe_dump({"items": [item]}, allow_unicode=True, sort_keys=False)
         _replace(self.root / RECORD_DIR / "docs.yaml", text)
 
-    def terms(self) -> dict[str, dict[str, Any]]:
+    def terms(self) -> dict[str, dict[str, object]]:
         """`terms.yaml` の用語を ID ごとに返却する（無ければ空）。"""
-        return {item["id"]: item for item in (_read(self.root, "terms.yaml") or {}).get("items") or []}
+        return {as_str(item["id"]): item for item in as_dicts(as_dict(_read(self.root, "terms.yaml") or {}).get("items") or [])}
 
     def term_version(self, term_id: str) -> str:
         """project-index の search_docs で、用語のバージョンを返却する。"""
@@ -540,7 +540,7 @@ class GlossaryWorld:
         values = items[0].get("values") or {}
         return str(values.get("version") or items[0].get("version"))
 
-    def write_terms(self, operations: list[dict[str, Any]]) -> None:
+    def write_terms(self, operations: list[dict[str, object]]) -> None:
         """ほかのセッションとして、project-index の write_docs で用語集を書き換える。"""
         client = self.pi.client()
         try:
@@ -583,9 +583,9 @@ def glossary_world(tmp_path: Path) -> Iterator[GlossaryWorld]:
             relay.close()
 
 
-def _befores(root: Path, item_id: str) -> list[dict[str, Any]]:
+def _befores(root: Path, item_id: str) -> list[dict[str, object]]:
     """`history.yaml` の項目の変更履歴の書き換える前の値を、新しい順に返却する。"""
-    return [entry["before"] for entry in _history_of(root, item_id).get("history") or []]
+    return [as_dict(entry["before"]) for entry in as_dicts(_history_of(root, item_id).get("history") or [])]
 
 
 def _registered(world: GlossaryWorld) -> None:
@@ -616,15 +616,15 @@ def test_normal_when_glossary_table_registered(glossary_world: GlossaryWorld) ->
         assert term["source_doc"] == GLOSSARY_DOC_ID
     for term_id in ("G-1", "G-2"):
         assert _history_of(world.root, term_id)["updated_by"] == "external"
-    assert set((_read(world.root, "changes.yaml") or {})["pending"]["added"]) >= {"G-1", "G-2"}
+    assert set(as_dict(as_dict(_read(world.root, "changes.yaml") or {})["pending"])["added"]) >= {"G-1", "G-2"}
     assert world.terms()["G-1"]["meaning"] == SLEEPY[1]
     assert (world.root / "docs" / f"{GLOSSARY_DOC_ID}.mark.md").read_text(encoding="utf-8") == doc_body
     assert (world.root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8") == docs_yaml
 
 
-def _by_title(world: GlossaryWorld) -> dict[str, dict[str, Any]]:
+def _by_title(world: GlossaryWorld) -> dict[str, dict[str, object]]:
     """`terms.yaml` の用語を名前ごとに返却する。"""
-    return {term["title"]: term for term in world.terms().values()}
+    return {as_str(term["title"]): term for term in world.terms().values()}
 
 
 def _log_count(world: GlossaryWorld, text: str) -> int:
@@ -641,16 +641,16 @@ def test_normal_when_glossary_table_row_removed(glossary_world: GlossaryWorld) -
     sleepy_id = _by_title(world)[SLEEPY[0]]["id"]
     # 実行
     world.write_doc(GLOSSARY_MARKER, [SLEEPY])
-    _wait(lambda: world.terms()[worker_id].get("withdrawn") is True)
+    _wait(lambda: world.terms()[as_str(worker_id)].get("withdrawn") is True)
     removed = world.terms()
     world.write_doc(GLOSSARY_MARKER, [SLEEPY, WORKER])
-    _wait(lambda: "withdrawn" not in world.terms()[worker_id])
+    _wait(lambda: "withdrawn" not in world.terms()[as_str(worker_id)])
     restored = world.terms()
     world.write_doc(GLOSSARY_MARKER, [SLEEPY, WORKER], withdrawn=True)
     _wait(lambda: all(term.get("withdrawn") is True for term in world.terms().values()))
     # 検証
-    assert removed[worker_id]["reason"]
-    assert "withdrawn" not in removed[sleepy_id]
+    assert removed[as_str(worker_id)]["reason"]
+    assert "withdrawn" not in removed[as_str(sleepy_id)]
     assert set(restored) == {sleepy_id, worker_id}
     assert set(world.terms()) == {sleepy_id, worker_id}
 
@@ -665,14 +665,14 @@ def test_normal_when_glossary_table_row_renamed(glossary_world: GlossaryWorld) -
     renamed = ("勤め人のスキル", WORKER[1])
     # 実行
     world.write_doc(GLOSSARY_MARKER, [SLEEPY, renamed])
-    _wait(lambda: world.terms()[worker_id]["title"] == renamed[0])
+    _wait(lambda: world.terms()[as_str(worker_id)]["title"] == renamed[0])
     after_rename = world.terms()
     world.write_doc(GLOSSARY_MARKER, [(SLEEPY[0], "相手をぐっすり眠らせる"), renamed])
-    _wait(lambda: world.terms()[sleepy_id]["meaning"] == "相手をぐっすり眠らせる")
+    _wait(lambda: world.terms()[as_str(sleepy_id)]["meaning"] == "相手をぐっすり眠らせる")
     # 検証
-    assert WORKER[0] in after_rename[worker_id]["avoid"]
+    assert WORKER[0] in as_list(after_rename[as_str(worker_id)]["avoid"])
     assert set(after_rename) == {sleepy_id, worker_id}
-    assert WORKER[0] in world.terms()[worker_id]["avoid"]
+    assert WORKER[0] in as_list(world.terms()[as_str(worker_id)]["avoid"])
 
 
 def test_normal_when_glossary_write_conflicts(glossary_world: GlossaryWorld) -> None:
@@ -712,7 +712,7 @@ def test_normal_when_glossary_table_column_missing(glossary_world: GlossaryWorld
     assert world.terms() == {}
     assert _history_of(world.root, GLOSSARY_DOC_ID)["updated_by"] == "external"
     changes = _read(world.root, "changes.yaml") or {}
-    added = list(changes["pending"]["added"]) + [item_id for change_set in changes["sets"] for item_id in change_set.get("added") or []]
+    added = list(as_dict(as_dict(changes)["pending"])["added"]) + [item_id for change_set in as_dicts(as_dict(changes)["sets"]) for item_id in as_list(change_set.get("added") or [])]
     assert GLOSSARY_DOC_ID in added
 
 

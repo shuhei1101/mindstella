@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import os
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 from errors import ArgumentError, SchemaMismatchError, SettingsInvalidError
 from kinds import RECORD_DIR, SETTINGS_FILE, records_root
+from record_types import Settings
 from store import (
     WHOLE_PATH,
     Workspace,
@@ -26,7 +27,6 @@ from store import (
     write_failed,
     write_temp,
 )
-from record_types import Settings
 
 # `update_settings` の `settings` に引き渡せるキー
 EDITABLE_KEYS = (

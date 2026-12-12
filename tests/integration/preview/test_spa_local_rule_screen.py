@@ -10,7 +10,6 @@ from preview_edit_helpers import read_edits_file, wait_no_saved_edits, wait_save
 from preview_embed_helpers import CLIPBOARD_PERMISSIONS
 from preview_fixture_types import WriteReviewPreview
 from preview_spa_helpers import open_spa
-
 from workspace_fixtures import MakeEdit, MakeItem
 
 # ペインを開く search

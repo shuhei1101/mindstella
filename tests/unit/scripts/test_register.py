@@ -10,11 +10,10 @@ import shutil
 import subprocess
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
-
 from fixture_types import SnapshotTree
+from json_values import as_list, as_str
 
 # マーカーの範囲の外にある、利用者が書き込んだ行
 USER_LINE = "export EDITOR=vim"
@@ -56,7 +55,7 @@ def _run_main(
     capsys: pytest.CaptureFixture[str],
     *,
     login_shell: str | None = "/bin/bash",
-) -> tuple[int, dict[str, Any] | None]:
+) -> tuple[int, dict[str, object] | None]:
     """main を Linux として呼び、終了コードと、標準出力に出た JSON（無ければ None）を返却する。"""
     code = register.main(argv, environ=_environ(home, shell=login_shell), system="Linux")
     out = capsys.readouterr().out
@@ -187,7 +186,7 @@ def test_main_when_unknown_account(
     # 検証
     assert code == 1
     assert report is not None
-    assert "sub9" in report["error"]
+    assert "sub9" in as_str(report["error"])
     assert snapshot_tree(tmp_path) == before
 
 
@@ -203,9 +202,9 @@ def test_main_when_unsupported_shell(
     # 検証
     assert code == 1
     assert report is not None
-    assert "fish" in report["error"]
+    assert "fish" in as_str(report["error"])
     assert register.MARK_BEGIN in report["manual_lines"]
-    assert any(line.startswith("mindstella()") for line in report["manual_lines"])
+    assert any(as_str(line).startswith("mindstella()") for line in as_list(report["manual_lines"]))
     assert snapshot_tree(tmp_path) == {}
 
 
@@ -227,7 +226,7 @@ def test_main_when_remove_not_writable(
     # 検証
     assert code == 1
     assert report is not None
-    assert str(rc_file) in report["error"]
+    assert str(rc_file) in as_str(report["error"])
     assert "manual_lines" not in report
     assert snapshot_tree(tmp_path) == before
 
@@ -270,7 +269,7 @@ def test_main_when_registration_broken(
     # 検証
     assert code == 1
     assert report is not None
-    assert str(broken) in report["error"]
+    assert str(broken) in as_str(report["error"])
     assert snapshot_tree(tmp_path) == before
 
 
@@ -370,7 +369,7 @@ def test_read_registration(
     register: ModuleType,
     tmp_path: Path,
     files: dict[str, str],
-    expected: dict[str, Any] | None,
+    expected: dict[str, object] | None,
 ) -> None:
     """書き込んだ登録を読み込み、無ければ None（正常系）。"""
     # 準備
@@ -467,7 +466,7 @@ def test_apply_remove_account(register: ModuleType) -> None:
 )
 def test_apply_remove_account_when_unknown(
     register: ModuleType,
-    registration: dict[str, Any] | None,
+    registration: dict[str, object] | None,
     name: str,
     expected_known: list[str],
 ) -> None:
@@ -631,7 +630,7 @@ def test_write_files_when_not_writable(register: ModuleType, tmp_path: Path) -> 
     ],
 )
 def test_build_report(
-    register: ModuleType, registration: dict[str, Any] | None, expected: dict[str, Any]
+    register: ModuleType, registration: dict[str, object] | None, expected: dict[str, object]
 ) -> None:
     """登録の有無で registered と aliases を分ける（正常系）。"""
     # 準備

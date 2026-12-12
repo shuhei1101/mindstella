@@ -6,7 +6,6 @@ import logging
 from pathlib import Path
 
 import pytest
-
 import rules
 from rules import Rule
 

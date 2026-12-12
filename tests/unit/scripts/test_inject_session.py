@@ -7,11 +7,9 @@ import io
 import json
 import subprocess
 from pathlib import Path
-from typing import Any
-
-import pytest
 
 import inject_session
+import pytest
 
 # tmux の中のセッションの環境変数
 TMUX_ENVIRON = {
@@ -50,12 +48,12 @@ class _PsRunner:
         self._rows = rows
         self._returncode = returncode
 
-    def __call__(self, command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[Any]:
+    def __call__(self, command: list[str], **kwargs: object) -> subprocess.CompletedProcess[object]:
         """引数を記録し、`-p` の次の PID の行を返却する（text か encoding があれば文字列、無ければバイト列）。"""
         self.commands.append(command)
         line = self._rows.get(command[-1], "")
         is_text = bool(kwargs.get("text") or kwargs.get("encoding") or kwargs.get("universal_newlines"))
-        stdout: Any = line if is_text else line.encode("utf-8")
+        stdout: object = line if is_text else line.encode("utf-8")
         return subprocess.CompletedProcess(args=command, returncode=self._returncode, stdout=stdout)
 
 
@@ -181,7 +179,7 @@ def test_build_session(
     monkeypatch: pytest.MonkeyPatch,
     environ: dict[str, str],
     claude: tuple[int, str] | None,
-    expected: dict[str, Any],
+    expected: dict[str, object],
 ) -> None:
     """tmux の中と外で入れるキーを分ける（正常系）。"""
     # 準備（既定の設定のフォルダは読み込んだ時点のホームで決定するため、ホームと合わせて差し替える）

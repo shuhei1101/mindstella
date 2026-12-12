@@ -6,10 +6,41 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal, TypeGuard
 
+from change_detection import accept_written
 from checker import find_referrers
 from comments import read_validated
+from errors import (
+    BlockedEdit,
+    ConcurrentWriteError,
+    EditConflictError,
+    EditInvalidError,
+    EditNotFoundError,
+    EditsBlockedError,
+    ItemNotFoundError,
+    MindmapError,
+)
+from history import (
+    EXTERNAL_SUMMARY,
+    RemovedItem,
+    advance_seq,
+    commit_pending,
+    load_changes,
+    load_item_history,
+    note_removed,
+    removed_items,
+)
+from ids import reserve_ids
+from kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
+from local_rule import LOCAL_RULE_KEY, LOCAL_RULE_TARGET, read_local_rule
+from record_types import EditRecord, EditsFileRecord
+from settings_update import (
+    EDITABLE_KEYS,
+    REMOVABLE_KEYS,
+    SettingsStage,
+    stage_settings,
+)
 from staging import (
     BODY_INPUT_KEY,
     HTML_BODY_INPUT_KEY,
@@ -22,42 +53,17 @@ from staging import (
     stage_update,
     switch_adopted,
 )
-from errors import (
-    ConcurrentWriteError,
-    EditConflictError,
-    EditInvalidError,
-    EditNotFoundError,
-    BlockedEdit,
-    EditsBlockedError,
-    ItemNotFoundError,
-    MindmapError,
-)
-from change_detection import accept_written
-from history import (
-    EXTERNAL_SUMMARY,
-    load_item_history,
-    RemovedItem,
-    advance_seq,
-    commit_pending,
-    load_changes,
-    note_removed,
-    removed_items,
-)
-from ids import reserve_ids
-from local_rule import LOCAL_RULE_KEY, LOCAL_RULE_TARGET, read_local_rule
-from kinds import KINDS, SETTINGS_FILE, Kind, records_root, status_with
-from settings_update import (
-    EDITABLE_KEYS,
-    REMOVABLE_KEYS,
-    SettingsStage,
-    stage_settings,
-)
 from store import (
     EDITS_FILE,
     BatchChange,
     NowFn,
     Workspace,
+    as_dict,
+    as_dicts,
+    as_int,
     as_item,
+    as_str,
+    as_str_or_none,
     dump_yaml,
     find_item,
     is_dict,
@@ -75,7 +81,6 @@ from store import (
     write_failed,
     write_temp,
 )
-from record_types import EditRecord, EditsFileRecord
 from tag_text import duplicate_tag_indexes
 
 # `SCHEMA_DIR` の下の保存待ちの編集のスキーマのファイル名
@@ -158,6 +163,11 @@ type _EditOp = Literal[
 ]
 
 
+def _is_edit_op(value: object) -> TypeGuard[_EditOp]:
+    """値が編集の種類（`EDIT_OPS` のどれか）か。"""
+    return value in EDIT_OPS
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PendingEdit:
     """`edits.yaml` の 1 件。"""
@@ -196,24 +206,33 @@ def load_edits(root: Path) -> EditFile:
     # ファイルが無い
     if value is None:
         return EditFile(seq=0, new_seq=0, items=[])
+    # スキーマの検証を通った値（キーと値の型はスキーマが確認した）
+    record = as_dict(value)
     items = [
         PendingEdit(
-            id=item["id"],
-            target=item["target"],
-            op=item["op"],
-            key=item.get("key"),
+            id=as_str(item["id"]),
+            target=as_str(item["target"]),
+            op=_as_edit_op(item["op"]),
+            key=as_str_or_none(item.get("key")),
             value=item.get("value"),
             before=item.get("before"),
-            base=item.get("base"),
-            created=item["created"],
+            base=as_str_or_none(item.get("base")),
+            created=as_str(item["created"]),
         )
-        for item in value["items"]
+        for item in as_dicts(record["items"])
     ]
     return EditFile(
-        seq=value["seq"],
-        new_seq=value["new_seq"],
+        seq=as_int(record["seq"]),
+        new_seq=as_int(record["new_seq"]),
         items=sorted(items, key=lambda edit: _number_of(edit.id)),
     )
+
+
+def _as_edit_op(value: object) -> _EditOp:
+    """検証を通った `op` を編集の種類として参照する。編集の種類でなければ TypeError を送出する。"""
+    if not _is_edit_op(value):
+        raise TypeError(f"編集の種類ではありません: {value}")
+    return value
 
 
 def list_edits(root: Path) -> dict[str, object]:
@@ -332,7 +351,7 @@ def save_edits(root: Path, now: NowFn = now_utc) -> dict[str, object]:
         return _save_edits_once(root, now)
 
 
-def _save_edits_once(root: Path, now: NowFn) -> dict[str, Any]:
+def _save_edits_once(root: Path, now: NowFn) -> dict[str, object]:
     """読み込んで保存待ちの編集を適用し、まとまりにして 1 回で書き込む。"""
     workspace = load_workspace(root)
     edit_file = load_edits(root)
@@ -428,7 +447,7 @@ def _parse_edit_input(
 ) -> tuple[_EditOp, str | None, str | None, object]:
     """本文から `op`・`target`・`key`・`value` を取り出し、`op` ごとに要るキーを確認する。"""
     op = data.get("op")
-    if op not in EDIT_OPS:
+    if not _is_edit_op(op):
         raise EditInvalidError(f"op: {'・'.join(EDIT_OPS)} のどれかを渡してください")
     target = data.get("target")
     key = data.get("key")
@@ -463,7 +482,7 @@ def _check_target(
     op: _EditOp,
     target: str | None,
     key: str | None,
-    value: Any,
+    value: object,
 ) -> Kind | None:
     """向け先の項目・仮の ID・案があるか、溜めた編集と食い違わないかを確認し、項目の種類を返却する。"""
     if op == "setting":
@@ -516,7 +535,7 @@ def _option_symbols(item: Mapping[str, object], pending: list[PendingEdit], targ
     return symbols
 
 
-def _check_values(kind: Kind | None, op: _EditOp, key: str | None, value: Any) -> None:
+def _check_values(kind: Kind | None, op: _EditOp, key: str | None, value: object) -> None:
     """`set`・`item-add` の値を、その種類のスキーマのキーの型で確認する。"""
     if kind is None or (key is None and op == "set"):
         raise EditInvalidError("key: 項目の種類とキーを渡してください")
@@ -579,7 +598,7 @@ def _check_tag_names(tags: object) -> None:
         raise EditInvalidError(f"tags: 同じタグが既にあります（{name}）")
 
 
-def _check_local_rule(op: _EditOp, key: str | None, value: Any) -> None:
+def _check_local_rule(op: _EditOp, key: str | None, value: object) -> None:
     """ローカルルールの編集が、CLAUDE.md の本文全体を文字列で書き換える `set` かを確認する。"""
     if op != "set":
         raise EditInvalidError(f"op: {LOCAL_RULE_TARGET} には set を渡してください")
@@ -589,7 +608,7 @@ def _check_local_rule(op: _EditOp, key: str | None, value: Any) -> None:
         raise EditInvalidError("value: CLAUDE.md の本文を文字列で渡してください")
 
 
-def _check_setting(key: str | None, value: Any) -> None:
+def _check_setting(key: str | None, value: object) -> None:
     """設定のキーが書き換えられるものか、null で削除できるキーかを確認する。"""
     if key not in EDITABLE_KEYS:
         raise EditInvalidError(f"key: {key} は書き換えられない設定のキーです")
@@ -607,10 +626,10 @@ def _is_same_edit(edit: PendingEdit, op: str, target: str | None, key: str | Non
     return op in ("adopt", "item-add") or edit.key == key
 
 
-def _is_current(op: str, value: Any, current: Any) -> bool:
+def _is_current(op: str, value: object, current: object) -> bool:
     """編集した後の値が、今のワークスペースの値と同じ（元の値に戻した）かを返却する。"""
     if op == "option-edit":
-        return isinstance(current, dict) and all(
+        return is_dict(current) and is_dict(value) and all(
             current.get(name) == entry for name, entry in value.items()
         )
     return bool(value == current)
@@ -815,7 +834,7 @@ def _apply_item_edits(
         applied.append(edit)
     if not applied:
         return staged, failed
-    changes: dict[str, Any] = {
+    changes: dict[str, object] = {
         name: entry for name, entry in working.items() if ref.item.get(name) != entry
     }
     changes.update({name: None for name in ref.item if name not in working})
@@ -829,14 +848,16 @@ def _apply_item_edits(
     return staged, failed
 
 
-def _adopt(item: dict[str, Any], key: str | None) -> dict[str, Any]:
+def _adopt(item: dict[str, object], key: str | None) -> dict[str, object]:
     """採用する案を切り替える。`None` は採用を除外し、決定済みなら未決定に戻す。"""
     if key is not None:
         switched, _ = switch_adopted(as_item(item, "decisions"), key)
         return dict(switched)
+    raw_options = item.get("options")
     options = [
         {name: entry for name, entry in option.items() if name != "adopted"}
-        for option in item.get("options") or []
+        for option in (raw_options if is_list(raw_options) else [])
+        if is_dict(option)
     ]
     status = _UNDECIDED_STATUS if item.get("status") == _DECIDED_STATUS else item.get("status")
     return {**item, "options": options, "status": status}
@@ -857,26 +878,27 @@ def _predict_ids(staged: Staged, adds: list[PendingEdit]) -> dict[str, str]:
     return mapping
 
 
-def _resolve_temp_refs(item: dict[str, Any], mapping: dict[str, str]) -> dict[str, Any]:
+def _resolve_temp_refs(item: dict[str, object], mapping: dict[str, str]) -> dict[str, object]:
     """参照のキーの値の仮の ID を、振った ID に置き換える。"""
     resolved = dict(item)
     for key in REF_KEYS:
         value = resolved.get(key)
-        if isinstance(value, list):
+        if is_list(value):
             resolved[key] = [_resolve_entry(entry, mapping) for entry in value]
     return resolved
 
 
-def _resolve_entry(entry: Any, mapping: dict[str, str]) -> Any:
+def _resolve_entry(entry: object, mapping: dict[str, str]) -> object:
     """`related` の要素は `to`、`sources` の要素はそのまま、仮の ID を振った ID に置き換える。"""
-    if isinstance(entry, dict) and isinstance(entry.get("to"), str):
-        return {**entry, "to": mapping.get(entry["to"], entry["to"])}
+    target = entry.get("to") if is_dict(entry) else None
+    if is_dict(entry) and isinstance(target, str):
+        return {**entry, "to": mapping.get(target, target)}
     if isinstance(entry, str):
         return mapping.get(entry, entry)
     return entry
 
 
-def _body_input(item: dict[str, Any]) -> dict[str, Any]:
+def _body_input(item: dict[str, object]) -> dict[str, object]:
     """追加する項目の `body`（本文の文字列）を、`body_markdown` の入力にする。"""
     if _BODY_KEY not in item:
         return item
@@ -904,10 +926,7 @@ def _missing_refs(
         for name, entry in values.items():
             if name not in REF_KEYS:
                 continue
-            ids = [
-                ref.get("to") if isinstance(ref, dict) else ref
-                for ref in (entry if isinstance(entry, list) else [entry])
-            ]
+            ids = [ref.get("to") if is_dict(ref) else ref for ref in (entry if is_list(entry) else [entry])]
             missing = [ref for ref in ids if isinstance(ref, str) and ref not in existing]
             if missing:
                 blocked.append(
@@ -987,7 +1006,7 @@ def _validation_blocked(
     mapping: dict[str, str],
 ) -> list[BlockedEdit]:
     """適用した後の記録をスキーマと案・状態の決定しに通し、合わない箇所を引き起こした編集に紐づけて挙げる。"""
-    raw: dict[str, Any] = dict(staged.workspace.raw)
+    raw: dict[str, object] = dict(staged.workspace.raw)
     for kind in staged.touched:
         raw[KINDS[kind].file] = {"items": staged.items[kind]}
     if settings_stage is not None:

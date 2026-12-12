@@ -6,7 +6,7 @@ import time
 from collections.abc import Iterator
 
 import pytest
-
+from json_values import as_dict
 from session_fixtures import SessionWorld, wait_until
 
 from .test_work_done_notify import FakeWebhook
@@ -56,7 +56,7 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     wait_until(lambda: webhook.requests)
     time.sleep(WATCHED_WAIT_SEC)
     # 検証
-    contents = [str(request["body"]["content"]) for request in webhook.requests]
+    contents = [str(as_dict(request["body"])["content"]) for request in webhook.requests]
     assert len(contents) == 1
     assert "異常終了" in contents[0]
 

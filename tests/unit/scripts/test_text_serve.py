@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-
 import text_serve
 
 # png のファイルの先頭のバイト列（UTF-8 として読めない）

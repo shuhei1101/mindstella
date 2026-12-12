@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import favorites
+import pytest
+import yaml
 from errors import ItemNotFoundError, SchemaMismatchError, SettingsInvalidError, WriteFailedError
 from fixture_types import FailingReplace, MakeItem, MakeWorkspace
 from workspace_fixtures import RECORD_DIR
@@ -25,26 +23,26 @@ def _favorites_path(root: Path) -> Path:
     return root / RECORD_DIR / FAVORITES_NAME
 
 
-def _write_favorites(root: Path, items: list[dict[str, Any]]) -> None:
+def _write_favorites(root: Path, items: list[dict[str, object]]) -> None:
     """favorites.yaml に行の並びを書き込む。"""
     _favorites_path(root).write_text(
         yaml.safe_dump({"items": items}, allow_unicode=True, sort_keys=False), encoding="utf-8"
     )
 
 
-def _write_favorites_if_given(root: Path, items: list[dict[str, Any]] | None) -> None:
+def _write_favorites_if_given(root: Path, items: list[dict[str, object]] | None) -> None:
     """行の並びを引き渡されたときだけ favorites.yaml を書き込む（None はファイルを作らない）。"""
     if items is None:
         return
     _write_favorites(root, items)
 
 
-def _read_items(root: Path) -> list[dict[str, Any]]:
+def _read_items(root: Path) -> list[dict[str, object]]:
     """favorites.yaml の行の並びを読み込む。"""
     return yaml.safe_load(_favorites_path(root).read_text(encoding="utf-8"))["items"]
 
 
-def _row(item_id: str) -> dict[str, Any]:
+def _row(item_id: str) -> dict[str, object]:
     """登録した日時を持つ 1 行を作る。"""
     return {"id": item_id, "added": ADDED_AT}
 
@@ -66,7 +64,7 @@ def _record_files(root: Path) -> dict[str, str]:
 def test_load_favorites(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    rows: list[dict[str, Any]] | None,
+    rows: list[dict[str, object]] | None,
     expected: list[str],
 ) -> None:
     """並びの順に返却する（正常系）。"""
@@ -188,7 +186,7 @@ def test_set_favorite_from_preview(make_workspace: MakeWorkspace, make_item: Mak
     ],
 )
 def test_set_favorite_from_preview_when_body_invalid(
-    make_workspace: MakeWorkspace, make_item: MakeItem, body: dict[str, Any], key: str
+    make_workspace: MakeWorkspace, make_item: MakeItem, body: dict[str, object], key: str
 ) -> None:
     """合わない本文は書き込まない（異常系）。"""
     # 準備

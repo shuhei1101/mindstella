@@ -11,9 +11,9 @@ import json
 import os
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
-from typing import Any
 
 import yaml
+from json_values import as_list, as_str
 from workspace_fixtures import KIND_FILES, McpServer, ToolResult
 
 # 項目に引き渡すと本文のファイルに書き込む、本文の原文のキー → 本文のファイルの拡張子
@@ -31,8 +31,8 @@ def write_items(
     call_tool: Callable[..., ToolResult],
     workspace: str,
     *,
-    add: Sequence[tuple[str, Mapping[str, Any]]] = (),
-    update: Mapping[str, Mapping[str, Any]] | None = None,
+    add: Sequence[tuple[str, Mapping[str, object]]] = (),
+    update: Mapping[str, Mapping[str, object]] | None = None,
     remove: Sequence[str] = (),
 ) -> list[str]:
     """項目を追加する・修正する・削除する書き換えを 1 回で書き込み、変更の検知が記録し終えるまで待って、追加した項目の ID を返却する。
@@ -43,10 +43,10 @@ def write_items(
     new_ids = [_next_id(call_tool, workspace, kind) for kind, _ in add]
 
     def _change(records: Path) -> None:
-        files: dict[str, list[dict[str, Any]]] = {}
+        files: dict[str, list[dict[str, object]]] = {}
         texts: dict[Path, str | None] = {}
 
-        def _items(item_id: str) -> list[dict[str, Any]]:
+        def _items(item_id: str) -> list[dict[str, object]]:
             """ID の種類の YAML の items を、1 回だけ読み込んで返却する。"""
             name = KIND_FILES[item_id[0]]
             if name not in files:
@@ -69,7 +69,7 @@ def write_items(
             removed = next(item for item in items if item["id"] == item_id)
             items.remove(removed)
             if "body" in removed:
-                texts[records / removed["body"]] = None
+                texts[records / as_str(removed["body"])] = None
         for name, items in files.items():
             texts[records / name] = yaml.safe_dump(
                 {"items": items}, allow_unicode=True, sort_keys=False
@@ -82,7 +82,7 @@ def write_items(
     return new_ids
 
 
-def write_tool(call_tool: Callable[..., ToolResult], name: str, **arguments: Any) -> ToolResult:
+def write_tool(call_tool: Callable[..., ToolResult], name: str, **arguments: object) -> ToolResult:
     """`add`・`update`・`remove` を記録の書き換え（write_items）にし、それ以外はツールを呼んで結果を返却する。
 
     `add` は `kind`・`item`、`update` は `id`・`item`、`remove` は `id` を受け、結果の `data` に `{"id": 項目の ID}` を入れる。
@@ -90,14 +90,14 @@ def write_tool(call_tool: Callable[..., ToolResult], name: str, **arguments: Any
     workspace = arguments["workspace"]
     # 項目を追加する: next_id で取った ID を返却する
     if name == "add":
-        item_id = write_items(call_tool, workspace, add=[(arguments["kind"], arguments["item"])])[0]
+        item_id = write_items(call_tool, as_str(workspace), add=[(arguments["kind"], arguments["item"])])[0]
     # 項目を修正する
     elif name == "update":
-        write_items(call_tool, workspace, update={arguments["id"]: arguments["item"]})
+        write_items(call_tool, as_str(workspace), update={arguments["id"]: arguments["item"]})
         item_id = arguments["id"]
     # 項目を削除する
     elif name == "remove":
-        write_items(call_tool, workspace, remove=[arguments["id"]])
+        write_items(call_tool, as_str(workspace), remove=[arguments["id"]])
         item_id = arguments["id"]
     # それ以外: ツールを呼ぶ
     else:
@@ -106,7 +106,7 @@ def write_tool(call_tool: Callable[..., ToolResult], name: str, **arguments: Any
     return ToolResult(is_error=False, text=json.dumps(data, ensure_ascii=False), data=data)
 
 
-def call_or_write(call_tool: Callable[..., ToolResult], name: str, **arguments: Any) -> dict[str, Any]:
+def call_or_write(call_tool: Callable[..., ToolResult], name: str, **arguments: object) -> dict[str, object]:
     """write_tool を呼び、エラーならテストを止めて結果の `data` を返却する。"""
     result = write_tool(call_tool, name, **arguments)
     assert result.is_error is False, result.text
@@ -119,10 +119,10 @@ def _next_id(call_tool: Callable[..., ToolResult], workspace: str, kind: str) ->
     result = call_tool("next_id", workspace=workspace, kind=kind)
     assert not result.is_error, result.text
     assert result.data is not None
-    return str(result.data["ids"][0])
+    return str(as_list(result.data["ids"])[0])
 
 
-def _with_body(item: dict[str, Any], records: Path, texts: dict[Path, str | None]) -> dict[str, Any]:
+def _with_body(item: dict[str, object], records: Path, texts: dict[Path, str | None]) -> dict[str, object]:
     """本文の原文のキーを除外して本文のファイルに書き込む分へ回し、`body` に本文のパスを入れた項目を返却する。"""
     result = dict(item)
     for key, suffix in BODY_KEYS.items():

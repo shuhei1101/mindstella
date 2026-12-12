@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 from .fixture_types import MakeItem, MakeWorkspace, StartFakeTranscriber, StartVoiceServer
 from .http_helpers import HttpResult, http_request
@@ -23,7 +22,7 @@ def _get_status(start_voice_server: StartVoiceServer, transcriber_url: str, root
 def test_normal(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     start_fake_transcriber: StartFakeTranscriber,
     start_voice_server: StartVoiceServer,
 ) -> None:

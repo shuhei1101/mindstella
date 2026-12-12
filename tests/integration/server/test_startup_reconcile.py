@@ -5,12 +5,11 @@ from __future__ import annotations
 import time
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
-
 from claude_pane_fixtures import started_at
+from json_values import as_dict, as_dicts
 from session_fixtures import SessionWorld, wait_until
 from workspace_fixtures import REPO_ROOT, unreachable_port
 
@@ -82,7 +81,7 @@ def _status(world: SessionWorld, workspace_id: str) -> str | None:
     return None if session is None else str(session["status"])
 
 
-def _requests(world: SessionWorld, method: str) -> list[tuple[str, str, Any]]:
+def _requests(world: SessionWorld, method: str) -> list[tuple[str, str, object]]:
     """project-index の Mock が受けた、指定のメソッドの要求。"""
     return [request for request in world.pi.requests if request[0] == method]
 
@@ -108,7 +107,7 @@ def test_normal(session_world: SessionWorld, webhook: FakeWebhook) -> None:
     wait_until(lambda: len(_requests(world, "GET")) >= 3)
     time.sleep(SETTLE_SEC)
     assert len(webhook.requests) == 1
-    assert "異常終了" in str(webhook.requests[0]["body"]["content"])
+    assert "異常終了" in str(as_dict(webhook.requests[0]["body"])["content"])
     # 停止の通知が B の行を引く 1 件と、待ち受けの後の確認の 1 件と、配り始めの 1 件（作り直しの GET は無い）
     assert len(_requests(world, "GET")) == 3
     assert _requests(world, "PATCH") == []
@@ -140,7 +139,7 @@ def test_normal_when_ids_missing(session_world: SessionWorld) -> None:
     assert _status(world, dead_id) == "crashed"
     status, body = world.api("GET", "/workspaces")
     assert status == 200
-    assert [entry["id"] for entry in body["workspaces"]] == [first_id, dead_id]
+    assert [entry["id"] for entry in as_dicts(body["workspaces"])] == [first_id, dead_id]
     # 待ち受けの前の作り直しと、待ち受けの後の確認と、配り始めの 3 件
     wait_until(lambda: len(_requests(world, "GET")) >= 3)
     time.sleep(SETTLE_SEC)
@@ -157,7 +156,7 @@ def test_normal_when_plugin_updated(session_world: SessionWorld) -> None:
     original_patch = world.pi.patch
     patch_calls: list[int] = []
 
-    def patch_once_conflict(path: str, body: Any) -> tuple[int, Any]:
+    def patch_once_conflict(path: str, body: object) -> tuple[int, object]:
         """最初の PATCH だけバージョンが更新前として 409 を返却し、2 回目からは Mock の処理に任せる。"""
         patch_calls.append(1)
         if len(patch_calls) == 1:
@@ -172,10 +171,10 @@ def test_normal_when_plugin_updated(session_world: SessionWorld) -> None:
     time.sleep(SETTLE_SEC)
     patches = _requests(world, "PATCH")
     assert len(patches) == 2
-    assert patches[0][2]["source"] == {"config": CURRENT_AGENT_FLOWS_CONFIG}
-    assert patches[1][2]["source"] == {"config": CURRENT_AGENT_FLOWS_CONFIG}
+    assert as_dict(patches[0][2])["source"] == {"config": CURRENT_AGENT_FLOWS_CONFIG}
+    assert as_dict(patches[1][2])["source"] == {"config": CURRENT_AGENT_FLOWS_CONFIG}
     assert set(patches[1][2]) == {"expectedVersion", "source"}
-    assert patches[1][2]["expectedVersion"] == str(world.pi.version - 1)
+    assert as_dict(patches[1][2])["expectedVersion"] == str(world.pi.version - 1)
     assert world.pi.rows[AGENT_FLOWS_SOURCE]["config"] == [CURRENT_AGENT_FLOWS_CONFIG]
 
 

@@ -12,10 +12,10 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import pytest
 import yaml
+from json_values import as_dict, as_dicts, as_list, as_str
 from session_fixtures import SCRIPTS_DIR
 from workspace_fixtures import (
     LOCK_FILE_NAME,
@@ -157,7 +157,7 @@ class MigrateResult:
 
     error: str | None
     text: str
-    data: dict[str, Any] | None
+    data: dict[str, object] | None
 
 
 def _migrate(
@@ -183,7 +183,7 @@ def _migrate(
     return MigrateResult(error=None, text="", data=payload)
 
 
-def _retired_range(directive: str, definition: dict[str, Any]) -> str:
+def _retired_range(directive: str, definition: dict[str, object]) -> str:
     """廃止した図の範囲（マーカーと JSON のコードブロック）を返却する。"""
     body = json.dumps(definition, ensure_ascii=False, indent=2)
     return f"<!-- {directive} -->\n\n```json\n{body}\n```\n\n<!-- /{directive} -->\n"
@@ -204,12 +204,12 @@ def _make_mdmark_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -
     return root
 
 
-def _read_items(root: Path, file_name: str) -> list[dict[str, Any]]:
+def _read_items(root: Path, file_name: str) -> list[dict[str, object]]:
     """ワークスペースの種類ごとの YAML の項目の並びを読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / file_name).read_text(encoding="utf-8"))["items"]
 
 
-def _read_docs(root: Path) -> list[dict[str, Any]]:
+def _read_docs(root: Path) -> list[dict[str, object]]:
     """ワークスペースの資料の並びを読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / "docs.yaml").read_text(encoding="utf-8"))["items"]
 
@@ -244,7 +244,7 @@ def _init_git(path: Path) -> None:
     _git(path, "config", "commit.gpgsign", "false")
 
 
-def _create_current_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Path:
+def _create_current_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> Path:
     """プラグインのバージョンを記録した今の形式のワークスペースを作り、そのフォルダを返却する。"""
     root = tmp_path / "current"
     records = root / RECORD_DIR
@@ -274,7 +274,7 @@ print(yaml.safe_dump(store.build_source_config("current", "題名"), allow_unico
 """
 
 
-def _build_source_config() -> dict[str, Any]:
+def _build_source_config() -> dict[str, object]:
     """プラグインの `build_source_config` が組み立てる配信の設定を返却する。"""
     completed = subprocess.run(
         [sys.executable, "-c", SOURCE_CONFIG_RUNNER, str(SCRIPTS_DIR)],
@@ -344,12 +344,12 @@ def test_normal_when_apply(make_legacy_workspace: MakeLegacyWorkspace) -> None:
     assert sorted(path.name for path in root.iterdir()) == [RECORD_DIR, "docs"]
     settings = yaml.safe_load((root / RECORD_DIR / SETTINGS).read_text(encoding="utf-8"))
     assert settings["summary"] == root.name
-    assert {"file": ".mindstella/config.yaml", "key": "summary", "value": root.name} in payload[
-        "provisional"
-    ]
-    assert payload["backup"]["kind"] == "copy"
-    assert (Path(payload["backup"]["ref"]) / "docs.yaml").read_bytes() == docs_before
-    assert (Path(payload["backup"]["ref"]) / LEGACY_SETTINGS).exists()
+    assert {"file": ".mindstella/config.yaml", "key": "summary", "value": root.name} in as_list(
+        payload["provisional"]
+    )
+    assert as_dict(payload["backup"])["kind"] == "copy"
+    assert (Path(as_str(as_dict(payload["backup"])["ref"])) / "docs.yaml").read_bytes() == docs_before
+    assert (Path(as_str(as_dict(payload["backup"])["ref"])) / LEGACY_SETTINGS).exists()
     assert _read_version(root) == PLUGIN_VERSION
     assert payload["recorded"] == PLUGIN_VERSION
 
@@ -371,15 +371,15 @@ def test_normal_when_backup_git(tmp_path: Path, make_legacy_workspace: MakeLegac
     assert result.error is None, result.text
     assert result.data is not None
     backup = result.data["backup"]
-    assert backup["kind"] == "git"
-    committed = _git(tmp_path, "show", "--name-only", "--pretty=format:", backup["ref"]).split()
+    assert as_dict(backup)["kind"] == "git"
+    committed = _git(tmp_path, "show", "--name-only", "--pretty=format:", as_str(as_dict(backup)["ref"])).split()
     assert committed != []
     assert all(name.startswith(f"{root.name}/") for name in committed)
     assert _git(tmp_path, "diff", "--cached", "--name-only").split() == ["staged.txt"]
 
 
 def test_normal_when_same(
-    tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
+    tmp_path: Path, valid_settings: dict[str, object], snapshot_tree: SnapshotTree
 ) -> None:
     """今のバージョンのワークスペースでは並べる手順が無く、何も書き込まない（正常系）。"""
     # 準備
@@ -414,13 +414,13 @@ def test_normal_when_backup_ignored(
     assert result.error is None, result.text
     assert result.data is not None
     backup = result.data["backup"]
-    assert backup["kind"] == "copy"
-    assert (Path(backup["ref"]) / "docs.yaml").exists()
+    assert as_dict(backup)["kind"] == "copy"
+    assert (Path(as_str(as_dict(backup)["ref"])) / "docs.yaml").exists()
     assert _git(tmp_path, "rev-list", "--all", "--count").strip() == "0"
 
 
 def test_normal_when_already_current(
-    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
 ) -> None:
     """今の構造（config.yaml が題名を持ち、資料が status）にバージョンのファイルが無くても、何も変えずに成功する（正常系）。"""
     # 準備（今の構造の設定はワークスペースの ID を持つ）
@@ -442,7 +442,7 @@ def test_normal_when_already_current(
 
 
 def test_normal_when_field_to_playbooks(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object]
 ) -> None:
     """v0.5.0 の手順で前のバージョンの設定ファイル mindmap.yaml の field を playbooks の 1 件の配列へ移す（正常系）。"""
     # 準備
@@ -454,7 +454,7 @@ def test_normal_when_field_to_playbooks(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    assert [(step["version"], step["op"]) for step in result.data["steps"]] == [("v0.5.0", "call")]
+    assert [(step["version"], step["op"]) for step in as_dicts(result.data["steps"])] == [("v0.5.0", "call")]
     moved = yaml.safe_load((root / LEGACY_SETTINGS).read_text(encoding="utf-8"))
     assert "field" not in moved
     assert moved["playbooks"] == ["システム開発"]
@@ -493,9 +493,9 @@ def test_normal_when_rename_settings_file(
     assert payload is not None
     assert payload["workspace_version"] == "v0.5.0"
     steps = payload["steps"]
-    assert {step["version"] for step in steps} == {"v0.6.0"}
-    assert (steps[0]["op"], steps[0]["destructive"]) == ("rename_file", True)
-    assert all(step["destructive"] for step in steps)
+    assert {step["version"] for step in as_dicts(steps)} == {"v0.6.0"}
+    assert (as_dicts(steps)[0]["op"], as_dicts(steps)[0]["destructive"]) == ("rename_file", True)
+    assert all(step["destructive"] for step in as_dicts(steps))
     # 直下には記録のフォルダだけが残る
     assert [path.name for path in root.iterdir()] == [RECORD_DIR]
     records = root / RECORD_DIR
@@ -508,7 +508,7 @@ def test_normal_when_rename_settings_file(
 
 
 def test_error_when_newer(
-    tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
+    tmp_path: Path, valid_settings: dict[str, object], snapshot_tree: SnapshotTree
 ) -> None:
     """バージョンが新規のワークスペースには手順を適用しない（異常系）。"""
     # 準備
@@ -547,7 +547,7 @@ def test_error_when_step_fails(
 
 
 def test_error_when_schema_mismatch(
-    make_workspace: MakeWorkspace, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], snapshot_tree: SnapshotTree
 ) -> None:
     """手順を適用した後にスキーマに合わなければコピーしから戻し、バージョンを書き込まない（異常系）。"""
     # 準備
@@ -577,7 +577,7 @@ def test_error_when_workspace_not_found(tmp_path: Path, snapshot_tree: SnapshotT
     assert snapshot_tree(root) == {}
 
 
-def _read_decisions(root: Path) -> list[dict[str, Any]]:
+def _read_decisions(root: Path) -> list[dict[str, object]]:
     """ワークスペースの検討事項の並びを読み込む。"""
     return _read_items(root, "decisions.yaml")
 
@@ -605,7 +605,7 @@ def test_normal_when_answer_to_option(make_workspace: MakeWorkspace, make_item: 
     assert result.error is None, result.text
     assert result.data is not None
     assert [
-        (step["version"], step["op"], step["destructive"]) for step in result.data["steps"]
+        (step["version"], step["op"], step["destructive"]) for step in as_dicts(result.data["steps"])
     ] == [("v0.7.0", "call", False)]
     after = _read_decisions(root)
     assert after[0]["options"] == [
@@ -618,7 +618,7 @@ def test_normal_when_answer_to_option(make_workspace: MakeWorkspace, make_item: 
     # もう一度当てても、案は 1 件のまま
     again = _migrate(root, to_version="v0.7.0")
     assert again.error is None, again.text
-    assert len(_read_decisions(root)[0]["options"]) == 1
+    assert len(as_list(_read_decisions(root)[0]["options"])) == 1
 
 
 def test_normal_when_submissions_to_threads(
@@ -643,12 +643,12 @@ def test_normal_when_submissions_to_threads(
     threads = _read_items(root, "threads.yaml")
     closed, opened = threads
     assert (closed["id"], closed["status"], closed["target"]) == ("TH-1", "closed", "D-1")
-    assert [(event["kind"], event["author"]) for event in closed["events"]] == [("closed", "ai")]
-    assert closed["posts"][0]["taken"] == taken_at
+    assert [(event["kind"], event["author"]) for event in as_dicts(closed["events"])] == [("closed", "ai")]
+    assert as_dicts(closed["posts"])[0]["taken"] == taken_at
     assert (opened["id"], opened["status"], "target" in opened) == ("TH-2", "open", False)
-    assert opened["posts"][0]["taken"] is None
+    assert as_dicts(opened["posts"])[0]["taken"] is None
     # 利用者が送信したものは利用者の既読
-    assert [thread["posts"][0]["seen"] for thread in threads] == [True, True]
+    assert [as_dicts(thread["posts"])[0]["seen"] for thread in threads] == [True, True]
     assert not (root / RECORD_DIR / "submissions.yaml").exists()
     assert call_tool("check", workspace=str(root)).data == {
         "ok": True,
@@ -657,7 +657,7 @@ def test_normal_when_submissions_to_threads(
     }
     awaiting = call_tool("threads", workspace=str(root), awaiting=True)
     assert awaiting.data is not None
-    assert [item["id"] for item in awaiting.data["items"]] == ["TH-2"]
+    assert [item["id"] for item in as_dicts(awaiting.data["items"])] == ["TH-2"]
 
 
 def test_normal_when_tags_to_vocabulary(
@@ -687,7 +687,7 @@ def test_normal_when_tags_to_vocabulary(
     assert result.error is None, result.text
     assert result.data is not None
     assert [
-        (step["version"], step["op"], step["destructive"]) for step in result.data["steps"]
+        (step["version"], step["op"], step["destructive"]) for step in as_dicts(result.data["steps"])
     ] == [("v0.10.0", "call", False)]
     settings = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     assert settings["tags"] == [
@@ -714,7 +714,7 @@ def test_normal_when_tag_vocabulary_removed(
     make_item: MakeItem,
     make_thread: MakeThread,
     write_threads: WriteThreads,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     snapshot_tree: SnapshotTree,
 ) -> None:
     """v0.10.0 のワークスペースの config.yaml からタグの語彙を削除し、項目とスレッドのタグは残す（正常系）。"""
@@ -738,7 +738,7 @@ def test_normal_when_tag_vocabulary_removed(
     assert result.error is None, result.text
     assert result.data is not None
     assert [
-        (step["version"], step["op"], step["destructive"]) for step in result.data["steps"]
+        (step["version"], step["op"], step["destructive"]) for step in as_dicts(result.data["steps"])
     ] == [("v0.11.0", "call", True)]
     settings = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     assert settings == {key: value for key, value in settings_before.items() if key != "tags"}
@@ -778,7 +778,7 @@ def test_normal_when_tags_to_objects(
     assert result.error is None, result.text
     assert result.data is not None
     assert [
-        (step["version"], step["op"], step["destructive"]) for step in result.data["steps"]
+        (step["version"], step["op"], step["destructive"]) for step in as_dicts(result.data["steps"])
     ] == [("v0.12.0", "call", True)]
     decision = _read_decisions(root)[0]
     assert decision["tags"] == [{"name": "保存"}, {"name": "通知"}, {"name": "ＡＰＩ"}]
@@ -826,7 +826,7 @@ def test_normal_when_project_index_layout(
     assert result.data is not None
     # 手順は refs_to_related・body_to_docs_path・place_source_config・meta_to_history_yaml・mdmark_documents の順
     assert [
-        (step["version"], step["op"], step["destructive"]) for step in result.data["steps"]
+        (step["version"], step["op"], step["destructive"]) for step in as_dicts(result.data["steps"])
     ] == [
         ("v0.13.0", "call", True),
         ("v0.13.0", "call", True),
@@ -882,7 +882,7 @@ def test_normal_when_mdmark_documents(
     assert {"llm", "script"} <= set(settings["mdmark"]["map"]["kinds"])
     # v0.13.0 の 5 件目（mdmark_documents）の報告の行
     prefix = f"{MDMARK_STEP_VERSION} #{MDMARK_STEP_INDEX}: "
-    assert [line for line in result.data["reports"] if line.startswith(prefix)] != []
+    assert [line for line in as_list(result.data["reports"]) if as_str(line).startswith(prefix)] != []
     assert not (record / "mdmark.config.yaml").exists()
     assert not (record / ".mdmark").exists()
     assert call_tool("check", workspace=str(root)).data == {
@@ -928,7 +928,7 @@ DISCUSSION_SETTINGS = {
 def test_normal_when_discussion_keys_removed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     snapshot_tree: SnapshotTree,
 ) -> None:
     """v0.14.0 の手順で、削除するキーを削除し、対象・カテゴリーをタグへ、属性・観点・確かさを本文へ移す（正常系）。"""
@@ -973,8 +973,8 @@ def test_normal_when_discussion_keys_removed(
     doc = _read_docs(root)[0]
     assert not removed & (set(decision) | set(research) | set(doc))
     assert decision["tags"] == [{"name": "topic:認証"}, {"name": "topic:方式"}]
-    assert "| 優先度 | 高 |" in (records / decision["body"]).read_text(encoding="utf-8")
-    research_body = (records / research["body"]).read_text(encoding="utf-8")
+    assert "| 優先度 | 高 |" in (records / as_str(decision["body"])).read_text(encoding="utf-8")
+    research_body = (records / as_str(research["body"])).read_text(encoding="utf-8")
     assert "| 観点 | 費用・運用 |" in research_body
     assert "| 確かさ | 中 |" in research_body
     # 書き出した資料のコピーは v0.14.0 の手順 3 が削除する
@@ -988,7 +988,7 @@ def test_normal_when_discussion_keys_removed(
 
 
 def test_normal_when_schema_copy_stale(
-    tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
+    tmp_path: Path, valid_settings: dict[str, object], snapshot_tree: SnapshotTree
 ) -> None:
     """今のバージョンのワークスペースでは手順を適用せず、プラグインのスキーマと中身が違うスキーマの複製だけを書き直す（正常系）。"""
     # 準備
@@ -1020,17 +1020,17 @@ def test_normal_when_schema_copy_stale(
 
 
 def test_normal_when_source_config_without_write_dates(
-    tmp_path: Path, valid_settings: dict[str, Any]
+    tmp_path: Path, valid_settings: dict[str, object]
 ) -> None:
     """今のバージョンのワークスペースの配信の設定の、write_dates を持たない種類の行に write_dates: false を追加する（正常系）。"""
     # 準備
     root = _create_current_workspace(tmp_path, valid_settings)
     config = _build_source_config()
-    for row in config["documents"]:
-        row.pop("write_dates", None)
+    for row in as_list(config["documents"]):
+        as_dict(row).pop("write_dates", None)
         # 利用者が書き込んだ値にあたる
-        if row["id"] == "terms":
-            row["write_dates"] = True
+        if as_dict(row)["id"] == "terms":
+            as_dict(row)["write_dates"] = True
     path = root / RECORD_DIR / "project-index.yaml"
     write_yaml(path, config)
     before = _mtimes(root)
@@ -1053,8 +1053,8 @@ def test_normal_when_source_config_without_write_dates(
     }
     for row in written["documents"]:
         row.pop("write_dates")
-    for row in config["documents"]:
-        row.pop("write_dates", None)
+    for row in as_list(config["documents"]):
+        as_dict(row).pop("write_dates", None)
     assert written == config
     after = _mtimes(root)
     changed = sorted(path for path in after if after[path] != before.get(path))
@@ -1062,7 +1062,7 @@ def test_normal_when_source_config_without_write_dates(
 
 
 # D-1 の変更履歴（HTML の本文の回と Markdown の本文の回）
-MARKDOWN_BODY_HISTORY: list[dict[str, Any]] = [
+MARKDOWN_BODY_HISTORY: list[dict[str, object]] = [
     {"seq": 3, "by": "ai", "at": "2026-11-02T00:00:00+00:00", "before": {"body": "docs/D-1.html"}},
     {"seq": 2, "by": "ai", "at": "2026-11-01T00:00:00+00:00", "before": {"body": "docs/D-1.md"}},
 ]
@@ -1096,8 +1096,8 @@ def test_normal_when_markdown_bodies_renamed(
     assert result.error is None, result.text
     assert result.data is not None
     assert [
-        (step["version"], step["index"], step["op"], step["destructive"])
-        for step in result.data["steps"]
+        (as_dict(step)["version"], as_dict(step)["index"], as_dict(step)["op"], as_dict(step)["destructive"])
+        for step in as_list(result.data["steps"])
     ] == [
         ("v0.14.0", 1, "call", True),
         ("v0.14.0", 2, "call", True),
@@ -1179,9 +1179,9 @@ def test_normal_when_loc_to_quote(
     assert result.error is None, result.text
     assert result.data is not None
     assert [
-        (step["op"], step["destructive"])
-        for step in result.data["steps"]
-        if (step["version"], step["index"]) == ("v0.14.0", 9)
+        (as_dict(step)["op"], as_dict(step)["destructive"])
+        for step in as_list(result.data["steps"])
+        if (as_dict(step)["version"], as_dict(step)["index"]) == ("v0.14.0", 9)
     ] == [("call", True)]
     quoted = {
         "kind": "body",
@@ -1238,7 +1238,7 @@ def test_error_when_mark_md_exists(
 
 
 # D-1 の変更履歴（移す前の本文の回）
-MOVED_BODY_HISTORY: list[dict[str, Any]] = [
+MOVED_BODY_HISTORY: list[dict[str, object]] = [
     {"seq": 2, "by": "ai", "at": "2026-11-01T00:00:00+00:00", "before": {"body": "docs/D-1.html"}},
 ]
 
@@ -1246,12 +1246,12 @@ MOVED_BODY_HISTORY: list[dict[str, Any]] = [
 EMBEDDING_BODY = '<p>資料</p>\n<video src="../files/clip.mp4"></video>\n'
 
 
-def _old_source_config() -> dict[str, Any]:
+def _old_source_config() -> dict[str, object]:
     """今のバージョンより前の配信の設定（paths_base を持たず、paths が記録のフォルダからの YAML の名前）を返却する。"""
     config = _build_source_config()
     config.pop("paths_base", None)
-    for row in config["documents"]:
-        row["paths"] = [f"{row['id']}.yaml"]
+    for row in as_list(config["documents"]):
+        as_dict(row)["paths"] = [f"{as_dict(row)['id']}.yaml"]
     return config
 
 
@@ -1371,10 +1371,10 @@ def test_error_when_root_docs_exists(
 )
 def test_normal_when_network_look_removed(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     snapshot_tree: SnapshotTree,
-    display: dict[str, Any],
-    expected_display: dict[str, Any] | None,
+    display: dict[str, object],
+    expected_display: dict[str, object] | None,
 ) -> None:
     """v0.14.0 の手順で、config.yaml の display から network_look を削除し、空になった display も削除する（正常系）。"""
     # 準備
@@ -1389,8 +1389,8 @@ def test_normal_when_network_look_removed(
     settings = yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))
     assert {key: value for key, value in settings.items() if key != "display"} == valid_settings
     assert settings.get("display") == expected_display
-    v0_14_steps = [step for step in result.data["steps"] if step["version"] == "v0.14.0"]
-    assert (v0_14_steps[3]["index"], v0_14_steps[3]["op"], v0_14_steps[3]["destructive"]) == (
+    v0_14_steps = [step for step in as_dicts(result.data["steps"]) if step["version"] == "v0.14.0"]
+    assert (as_dict(v0_14_steps[3])["index"], as_dict(v0_14_steps[3])["op"], as_dict(v0_14_steps[3])["destructive"]) == (
         4,
         "call",
         True,
@@ -1405,7 +1405,7 @@ def test_normal_when_network_look_removed(
 
 def test_normal_when_preview_port_removed(
     make_workspace: MakeWorkspace,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     snapshot_tree: SnapshotTree,
 ) -> None:
     """v0.14.0 の手順で、config.yaml からプレビューの配信の設定 preview を削除する（正常系）。"""
@@ -1422,8 +1422,8 @@ def test_normal_when_preview_port_removed(
     assert result.data is not None
     settings = yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))
     assert settings == valid_settings
-    v0_14_steps = [step for step in result.data["steps"] if step["version"] == "v0.14.0"]
-    assert (v0_14_steps[4]["index"], v0_14_steps[4]["op"], v0_14_steps[4]["destructive"]) == (
+    v0_14_steps = [step for step in as_dicts(result.data["steps"]) if step["version"] == "v0.14.0"]
+    assert (as_dict(v0_14_steps[4])["index"], as_dict(v0_14_steps[4])["op"], as_dict(v0_14_steps[4])["destructive"]) == (
         5,
         "call",
         True,
@@ -1438,7 +1438,7 @@ def test_normal_when_preview_port_removed(
 def test_normal_when_confirmed_removed(
     make_workspace: MakeWorkspace,
     make_item: MakeItem,
-    valid_settings: dict[str, Any],
+    valid_settings: dict[str, object],
     snapshot_tree: SnapshotTree,
 ) -> None:
     """v0.14.0 の手順で、history.yaml の confirmed と config.yaml の confirm_on_comment を削除する（正常系）。"""
@@ -1470,8 +1470,8 @@ def test_normal_when_confirmed_removed(
     assert "D-2" not in after_rows
     settings = yaml.safe_load((records / SETTINGS).read_text(encoding="utf-8"))
     assert settings == valid_settings
-    v0_14_steps = [step for step in result.data["steps"] if step["version"] == "v0.14.0"]
-    assert (v0_14_steps[5]["index"], v0_14_steps[5]["op"], v0_14_steps[5]["destructive"]) == (
+    v0_14_steps = [step for step in as_dicts(result.data["steps"]) if step["version"] == "v0.14.0"]
+    assert (as_dict(v0_14_steps[5])["index"], as_dict(v0_14_steps[5])["op"], as_dict(v0_14_steps[5])["destructive"]) == (
         6,
         "call",
         True,
@@ -1499,7 +1499,7 @@ RENAME_TYPE_KEYS_INDEX = 10
 REMOVED_KINDS_TO_PLURAL_INDEX = 11
 
 
-def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, Any]) -> Path:
+def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, object]) -> Path:
     """配信の設定を旧名 `dev-docs.yaml` で持ち、v0.14.0 の手順を 6 つ当て終えたワークスペースを作る。"""
     root = _create_current_workspace(tmp_path, valid_settings)
     records = root / RECORD_DIR
@@ -1510,7 +1510,7 @@ def _make_renamed_config_workspace(tmp_path: Path, valid_settings: dict[str, Any
 
 
 def test_normal_when_source_config_renamed(
-    tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
+    tmp_path: Path, valid_settings: dict[str, object], snapshot_tree: SnapshotTree
 ) -> None:
     """v0.14.0 の手順 rename_source_config で、配信の設定を中身を変えずに project-index.yaml へ改名する（正常系）。"""
     # 準備
@@ -1524,7 +1524,7 @@ def test_normal_when_source_config_renamed(
     assert result.error is None, result.text
     assert result.data is not None
     # v0.14.0 の 7 つ目の手順（rename_source_config）と、その後に並ぶ 8〜11 つ目の手順を当てる
-    assert [(step["version"], step["index"], step["op"]) for step in result.data["steps"]] == [
+    assert [(step["version"], step["index"], step["op"]) for step in as_dicts(result.data["steps"])] == [
         (PLUGIN_VERSION, RENAME_SOURCE_CONFIG_INDEX, "call"),
         (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
         (PLUGIN_VERSION, LOC_TO_QUOTE_INDEX, "call"),
@@ -1543,7 +1543,7 @@ def test_normal_when_source_config_renamed(
 
 
 def test_error_when_both_source_configs_exist(
-    tmp_path: Path, valid_settings: dict[str, Any], snapshot_tree: SnapshotTree
+    tmp_path: Path, valid_settings: dict[str, object], snapshot_tree: SnapshotTree
 ) -> None:
     """旧名と新しい名前の配信の設定が両方あると、どちらも改名せずに StepFailedError で終わる（異常系）。"""
     # 準備
@@ -1609,7 +1609,7 @@ def test_normal_when_choice_notes_moved_to_threads(
     # 検証
     assert result.error is None, result.text
     assert result.data is not None
-    assert [(step["version"], step["index"], step["op"]) for step in result.data["steps"]] == [
+    assert [(step["version"], step["index"], step["op"]) for step in as_dicts(result.data["steps"])] == [
         (PLUGIN_VERSION, CHOICE_NOTES_TO_THREADS_INDEX, "call"),
         (PLUGIN_VERSION, LOC_TO_QUOTE_INDEX, "call"),
         (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call"),
@@ -1702,8 +1702,8 @@ def test_normal_when_type_keys_renamed(
     assert result.error is None, result.text
     assert result.data is not None
     assert [
-        (step["version"], step["index"], step["op"], step["destructive"])
-        for step in result.data["steps"]
+        (as_dict(step)["version"], as_dict(step)["index"], as_dict(step)["op"], as_dict(step)["destructive"])
+        for step in as_list(result.data["steps"])
     ] == [
         (PLUGIN_VERSION, RENAME_TYPE_KEYS_INDEX, "call", True),
         (PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True),
@@ -1781,8 +1781,8 @@ def test_normal_when_removed_kinds_plural(
     assert result.error is None, result.text
     assert result.data is not None
     assert [
-        (step["version"], step["index"], step["op"], step["destructive"])
-        for step in result.data["steps"]
+        (as_dict(step)["version"], as_dict(step)["index"], as_dict(step)["op"], as_dict(step)["destructive"])
+        for step in as_list(result.data["steps"])
     ] == [(PLUGIN_VERSION, REMOVED_KINDS_TO_PLURAL_INDEX, "call", True)]
     changes = yaml.safe_load((records / "changes.yaml").read_text(encoding="utf-8"))
     removed = [*changes["pending"]["removed"], *changes["sets"][0]["removed"]]

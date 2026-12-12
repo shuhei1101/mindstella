@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
+
+from external_source_fixtures import EXT_DOC_PATH, MakeExternalWorld, external_item
+from json_values import as_dict, as_dicts, as_list, as_str, as_str_or_none
 
 from .fixture_types import (
     CallTool,
@@ -15,15 +17,16 @@ from .fixture_types import (
     StartServer,
     WriteThreads,
 )
-from external_source_fixtures import EXT_DOC_PATH, MakeExternalWorld, external_item
-
-from .preset_helpers import eq, tags, with_presets
 from .history_helpers import DECISION_ITEM, add_item, commit, remove_item, update_item
+from .preset_helpers import eq, tags, with_presets
 
 
-def _problem_keys(problems: list[dict[str, Any]]) -> set[tuple[str, str, str | None, str | None]]:
+def _problem_keys(problems: list[dict[str, object]]) -> set[tuple[str, str, str | None, str | None]]:
     """問題から種類・ファイル・ID・キーの組を取り出し、並びを問わない集まりにする。"""
-    return {(row["kind"], row["file"], row["id"], row["key"]) for row in problems}
+    return {
+        (as_str(row["kind"]), as_str(row["file"]), as_str_or_none(row["id"]), as_str_or_none(row["key"]))
+        for row in problems
+    }
 
 
 def test_normal_when_clean(
@@ -121,7 +124,7 @@ def test_normal_when_history_stale(
     assert snapshot_tree(root) == before
 
 
-def _without_options(item: dict[str, Any]) -> dict[str, Any]:
+def _without_options(item: dict[str, object]) -> dict[str, object]:
     """案のキーを持たない検討事項にする。"""
     return {key: value for key, value in item.items() if key != "options"}
 
@@ -152,15 +155,15 @@ def test_normal_when_options_and_status_mismatch(
     assert result.data is not None
     assert result.data["ok"] is False
     problems = result.data["problems"]
-    assert [(row["kind"], row["id"], row["key"]) for row in problems] == [
+    assert [(row["kind"], row["id"], row["key"]) for row in as_dicts(problems)] == [
         ("decision_state", "D-1", "items[0].options"),
         ("decision_state", "D-2", "items[1].options"),
         ("decision_state", "D-3", "items[2].status"),
     ]
-    assert "options に案を書く" in problems[0]["detail"]
-    assert "adopt" in problems[1]["detail"]
-    assert "未決定" in problems[2]["detail"]
-    assert "A" in problems[2]["detail"]
+    assert "options に案を書く" in as_str(as_dicts(problems)[0]["detail"])
+    assert "adopt" in as_str(as_dicts(problems)[1]["detail"])
+    assert "未決定" in as_str(as_dicts(problems)[2]["detail"])
+    assert "A" in as_str(as_dicts(problems)[2]["detail"])
     assert snapshot_tree(root) == before
 
 
@@ -238,7 +241,7 @@ def test_normal_when_string_tags(
     assert _problem_keys(result.data["problems"]) == {
         ("schema", ".mindstella/decisions.yaml", "D-1", "items[0].tags[0]"),
     }
-    assert "起動スクリプトでワークスペースを開き直すと今の形式に移せます" in result.data["problems"][0]["detail"]
+    assert "起動スクリプトでワークスペースを開き直すと今の形式に移せます" in as_str(as_dicts(result.data["problems"])[0]["detail"])
     assert snapshot_tree(root) == before
 
 
@@ -258,8 +261,8 @@ def test_normal_when_duplicate_ids(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["ok"] is False
-    duplicates = [row for row in result.data["problems"] if row["kind"] == "duplicate_id"]
-    assert [row["id"] for row in duplicates] == ["D-1"]
+    duplicates = [row for row in as_dicts(result.data["problems"]) if row["kind"] == "duplicate_id"]
+    assert [as_dict(row)["id"] for row in duplicates] == ["D-1"]
     assert snapshot_tree(root) == before
 
 
@@ -291,7 +294,7 @@ def test_normal_when_embedded_file_missing(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["ok"] is False
-    missing = [row for row in result.data["problems"] if row["kind"] == "missing_file"]
+    missing = [row for row in as_dicts(result.data["problems"]) if row["kind"] == "missing_file"]
     assert missing == [
         {
             "kind": "missing_file",
@@ -305,7 +308,7 @@ def test_normal_when_embedded_file_missing(
 
 
 def test_normal_when_preset_matches_nothing(
-    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any], call_tool: CallTool
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object], call_tool: CallTool
 ) -> None:
     """どの項目にも該当しないプリセットを警告に返却し、ok を偽にしない（正常系）。"""
     # 準備
@@ -324,10 +327,10 @@ def test_normal_when_preset_matches_nothing(
     assert result.is_error is False
     assert result.data is not None
     assert (result.data["ok"], result.data["problems"]) == (True, [])
-    assert len(result.data["warnings"]) == 1
-    warning = result.data["warnings"][0]
-    assert (warning["kind"], warning["file"], warning["key"]) == ("empty_preset", ".mindstella/config.yaml", "presets[1]")
-    assert warning["detail"].startswith("古い分類:")
+    assert len(as_list(result.data["warnings"])) == 1
+    warning = as_list(result.data["warnings"])[0]
+    assert (as_dict(warning)["kind"], as_dict(warning)["file"], as_dict(warning)["key"]) == ("empty_preset", ".mindstella/config.yaml", "presets[1]")
+    assert as_str(as_dict(warning)["detail"]).startswith("古い分類:")
 
 
 def test_normal_when_user_choice_mismatch(
@@ -358,14 +361,14 @@ def test_normal_when_user_choice_mismatch(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["ok"] is False
-    problems = [row for row in result.data["problems"] if row["kind"] == "decision_state"]
-    assert [(row["id"], row["key"]) for row in problems] == [
+    problems = [row for row in as_dicts(result.data["problems"]) if row["kind"] == "decision_state"]
+    assert [(as_dict(row)["id"], as_dict(row)["key"]) for row in problems] == [
         ("D-1", "items[0].user_choice"),
         ("D-2", "items[1].user_choice"),
     ]
-    assert "Z" in problems[0]["detail"]
-    assert "adopt" in problems[1]["detail"]
-    assert all(row["id"] != "D-3" for row in result.data["problems"])
+    assert "Z" in as_str(as_dict(problems[0])["detail"])
+    assert "adopt" in as_str(as_dict(problems[1])["detail"])
+    assert all(row["id"] != "D-3" for row in as_dicts(result.data["problems"]))
     assert snapshot_tree(root) == before
 
 
@@ -390,9 +393,9 @@ def test_normal_when_glossary_table_column_missing(
     assert result.is_error is False
     assert result.data is not None
     assert result.data["ok"] is False
-    found = [row for row in result.data["problems"] if row["kind"] == "glossary_table"]
-    assert [(row["file"], row["id"], row["key"]) for row in found] == [("docs/A-1.mark.md", "A-1", "glossary[1]")]
-    assert "説明" in found[0]["detail"]
+    found = [row for row in as_dicts(result.data["problems"]) if row["kind"] == "glossary_table"]
+    assert [(as_dict(row)["file"], as_dict(row)["id"], as_dict(row)["key"]) for row in found] == [("docs/A-1.mark.md", "A-1", "glossary[1]")]
+    assert "説明" in as_str(as_dict(found[0])["detail"])
 
 
 def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
@@ -407,7 +410,7 @@ def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld
     assert result.data is not None
     assert result.data["ok"] is False
     assert _problem_keys(result.data["problems"]) == {("missing_external", ".mindstella/docs.yaml", "A-2", "items[1].external")}
-    assert [warning for warning in result.data["warnings"] if warning["key"] == "items[0].external"] == []
+    assert [warning for warning in as_dicts(result.data["warnings"]) if warning["key"] == "items[0].external"] == []
 
 
 def test_normal_when_external_unchecked(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:
@@ -421,6 +424,6 @@ def test_normal_when_external_unchecked(make_external_world: MakeExternalWorld, 
     assert result.is_error is False, result.text
     assert result.data is not None
     assert (result.data["ok"], result.data["problems"]) == (True, [])
-    assert [(warning["kind"], warning["file"], warning["key"]) for warning in result.data["warnings"]] == [
+    assert [(warning["kind"], warning["file"], warning["key"]) for warning in as_dicts(result.data["warnings"])] == [
         ("external_unchecked", ".mindstella/docs.yaml", "items[0].external")
     ]

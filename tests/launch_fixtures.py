@@ -15,14 +15,21 @@ import subprocess
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
-from workspace_fixtures import LISTEN_HOST, PORT_ENV, REPO_ROOT, MakeVenv, free_port, read_server_status
+from json_values import as_int
+from workspace_fixtures import (
+    LISTEN_HOST,
+    PORT_ENV,
+    REPO_ROOT,
+    MakeVenv,
+    free_port,
+    read_server_status,
+)
 
 # 起動するスクリプトと、偽の `claude` が `installPath` として返却する本物のプラグインのフォルダ
 PLUGIN_DIR = REPO_ROOT / "plugins" / "mindstella"
@@ -80,7 +87,7 @@ class LaunchSandbox:
     real_tmux: str
     port: int
 
-    def write_claude(self, listing: list[dict[str, Any]]) -> None:
+    def write_claude(self, listing: list[dict[str, object]]) -> None:
         """偽の `claude` を配置する。listing が `plugin list --json` の出力になる。"""
         script = self.tools_dir / "claude"
         script.write_text(
@@ -209,7 +216,7 @@ def stop_resident_server(port: int) -> None:
     status = read_server_status(port)
     if status is None or status.get("name") != SERVER_NAME:
         return
-    os.kill(int(status["pid"]), signal.SIGTERM)
+    os.kill(int(as_int(status["pid"])), signal.SIGTERM)
     deadline = time.monotonic() + RESIDENT_STOP_WAIT_SEC
     while read_server_status(port) is not None and time.monotonic() < deadline:
         time.sleep(POLL_INTERVAL_SEC)
@@ -223,7 +230,7 @@ def resident_port() -> Iterator[int]:
     stop_resident_server(port)
 
 
-type ServeFakeStatus = Callable[[int, int, dict[str, Any] | None], None]
+type ServeFakeStatus = Callable[[int, int, Mapping[str, object] | None], None]
 
 
 @pytest.fixture
@@ -231,7 +238,7 @@ def serve_fake_status() -> Iterator[ServeFakeStatus]:
     """ポートで待ち受け、`GET /_admin/status` に決めた応答を返却する HTTP のサーバーを起動する関数を返却し、テストの後で止める。"""
     servers: list[ThreadingHTTPServer] = []
 
-    def _serve(port: int, status: int, body: dict[str, Any] | None) -> None:
+    def _serve(port: int, status: int, body: Mapping[str, object] | None) -> None:
         """status と body（JSON。None なら空）を返却するサーバーを起動する。"""
         payload = b"" if body is None else json.dumps(body).encode("utf-8")
 
@@ -246,7 +253,7 @@ def serve_fake_status() -> Iterator[ServeFakeStatus]:
                 self.end_headers()
                 self.wfile.write(payload)
 
-            def log_message(self, format: str, *args: Any) -> None:
+            def log_message(self, format: str, *args: object) -> None:
                 """記録を出さない。"""
 
         server = ThreadingHTTPServer((LISTEN_HOST, port), _Handler)

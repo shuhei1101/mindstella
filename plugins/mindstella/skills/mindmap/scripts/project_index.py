@@ -10,17 +10,16 @@ import re
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Mapping
 from http import HTTPStatus
 from pathlib import Path
-from collections.abc import Mapping
-from typing import Any, Literal
+from typing import Literal, TypeGuard
 
 import yaml
+from glossary_tables import TERMS_KIND, TermRecord
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.types import CallToolResult
-
-from glossary_tables import TERMS_KIND, TermRecord
 from store import as_item, is_dict, is_list
 
 logger = logging.getLogger("mindstella.project_index")
@@ -94,7 +93,7 @@ class DocMissingError(ProjectIndexError):
         self.value = value
 
 
-def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str, Any]:
+def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str, object]:
     """`GET /settings/sources` の応答（`settingsPath`・`sources[]`・`version`）を返却する。"""
     status, body = _request(port, "GET", _SOURCES_PATH, timeout=timeout)
     # 200 でない: 読み込めない
@@ -103,33 +102,34 @@ def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str
     return body
 
 
-def find_source_row(settings: dict[str, Any], source_id: str) -> dict[str, Any] | None:
+def find_source_row(settings: dict[str, object], source_id: str) -> dict[str, object] | None:
     """端末の設定（`get_settings` の戻り値）の行のうち、ID の行を返却する。"""
-    for row in settings.get("sources") or []:
-        if isinstance(row, dict) and row.get("id") == source_id:
+    rows = settings.get("sources") or []
+    for row in rows if is_list(rows) else []:
+        if is_dict(row) and row.get("id") == source_id:
             return row
     return None
 
 
-def find_workspace_row(pi_port: int, workspace_id: str) -> dict[str, Any] | None:
+def find_workspace_row(pi_port: int, workspace_id: str) -> dict[str, object] | None:
     """project-index の配信元の行のうち、ワークスペースの ID の行を返却する（つながらなければ ProjectIndexError をそのまま送出する）。"""
     return find_source_row(get_settings(pi_port), workspace_id)
 
 
-def workspace_folder(row: dict[str, Any]) -> Path:
+def workspace_folder(row: dict[str, object]) -> Path:
     """配信元の行の config（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `dev-docs.yaml` も同じ）からワークスペースのフォルダを返却する。"""
     config = row.get("config")
     first = config[0] if isinstance(config, list) else config
     return Path(str(first)).parent.parent
 
 
-def is_closed(row: dict[str, Any]) -> bool:
+def is_closed(row: dict[str, object]) -> bool:
     """配信元の行がクローズ済み（outside_read が偽）かを返却する。"""
     return row.get(_OUTSIDE_READ_KEY) is False
 
 
 def add_source(
-    port: int, row: dict[str, Any]
+    port: int, row: dict[str, object]
 ) -> Literal["added", "exists_same", "exists_different"]:
     """今のバージョンを引いて配信元の行を 1 行追加する。同じ ID の行があれば、内容が同じかを返却する。バージョンが古ければ 1 回だけ引き直して再送信する。"""
     status, body = _post_source(port, row)
@@ -146,13 +146,13 @@ def add_source(
     raise _failed("POST", _SOURCES_PATH, status, body)
 
 
-def _post_source(port: int, row: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+def _post_source(port: int, row: dict[str, object]) -> tuple[int, dict[str, object]]:
     """今のバージョンを引き、`expectedVersion` を添えて行の追加を送信する。"""
     version = get_settings(port).get("version")
     return _request(port, "POST", _SOURCES_PATH, {"source": row, "expectedVersion": version})
 
 
-def patch_source(port: int, source_id: str, changes: dict[str, Any]) -> None:
+def patch_source(port: int, source_id: str, changes: dict[str, object]) -> None:
     """今のバージョンを引いて行を変える。バージョンが古ければ 1 回だけ引き直して再送信する。"""
     path = f"{_SOURCES_PATH}/{urllib.parse.quote(source_id, safe='')}"
     for attempt in range(2):
@@ -233,7 +233,7 @@ def settings_file(environ: Mapping[str, str]) -> Path:
     return Path(config_home) / "project-index" / "settings.yaml"
 
 
-def read_source_rows(settings_path: Path) -> list[Any]:
+def read_source_rows(settings_path: Path) -> list[object]:
     """端末の設定のファイルの `sources` の並びを返却する。読み込めないか並びでなければ ProjectIndexError。"""
     try:
         data = yaml.safe_load(settings_path.read_text(encoding="utf-8"))
@@ -256,7 +256,7 @@ def find_doc_path(port: int, source: str, doc_id: str) -> str | None:
     return None
 
 
-def get_doc(port: int, source: str, path: str, *, ref: str) -> dict[str, Any]:
+def get_doc(port: int, source: str, path: str, *, ref: str) -> dict[str, object]:
     """指定のブランチの文書 1 件（`id`・`body` を含む応答）を返却する。"""
     route = (
         f"/sources/{urllib.parse.quote(source, safe='')}/docs/{urllib.parse.quote(path)}"
@@ -268,7 +268,7 @@ def get_doc(port: int, source: str, path: str, *, ref: str) -> dict[str, Any]:
     raise _missing_or_failed("GET", route, status, body)
 
 
-def list_docs(port: int, source: str, *, ref: str | None = None) -> list[dict[str, Any]]:
+def list_docs(port: int, source: str, *, ref: str | None = None) -> list[dict[str, object]]:
     """配信元の文書の一覧の行（`id`・`path`・`version`・`name`）を返却する。`ref` が None なら既定のブランチ。"""
     route = f"/sources/{urllib.parse.quote(source, safe='')}/docs"
     # ブランチの指定: クエリに付ける
@@ -277,7 +277,8 @@ def list_docs(port: int, source: str, *, ref: str | None = None) -> list[dict[st
     status, body = _request(port, "GET", route)
     if status != HTTPStatus.OK:
         raise _missing_or_failed("GET", route, status, body)
-    return [doc for doc in body.get("documents") or [] if isinstance(doc, dict)]
+    documents = body.get("documents") or []
+    return [doc for doc in documents if is_dict(doc)] if is_list(documents) else []
 
 
 def branch_heads(port: int, source: str) -> dict[str, str]:
@@ -286,10 +287,11 @@ def branch_heads(port: int, source: str) -> dict[str, str]:
     status, body = _request(port, "GET", route)
     if status != HTTPStatus.OK:
         raise _failed("GET", route, status, body)
+    branches = body.get("branches") or []
     return {
         str(branch["name"]): str(branch["commit"])
-        for branch in body.get("branches") or []
-        if isinstance(branch, dict) and branch.get("name") and branch.get("commit")
+        for branch in (branches if is_list(branches) else [])
+        if is_dict(branch) and branch.get("name") and branch.get("commit")
     }
 
 
@@ -363,10 +365,10 @@ def _request(
     port: int,
     method: str,
     path: str,
-    body: dict[str, Any] | None = None,
+    body: dict[str, object] | None = None,
     *,
     timeout: float = REQUEST_TIMEOUT_SEC,
-) -> tuple[int, dict[str, Any]]:
+) -> tuple[int, dict[str, object]]:
     """JSON を送信し、ステータスと JSON の本文を返却する。つながらなければ ProjectIndexError。"""
     data = None if body is None else json.dumps(body).encode("utf-8")
     request = urllib.request.Request(
@@ -393,16 +395,21 @@ def _request(
         ) from error
 
 
-def _missing_or_failed(method: str, path: str, status: int, body: dict[str, Any]) -> ProjectIndexError:
+def _is_missing_kind(value: object) -> TypeGuard[Literal["source", "ref", "doc"]]:
+    """404 の `missing` が、配信元・ブランチ・文書のどれかか。"""
+    return value in _MISSING_KINDS
+
+
+def _missing_or_failed(method: str, path: str, status: int, body: dict[str, object]) -> ProjectIndexError:
     """404 で `missing` が配信元・ブランチ・文書なら DocMissingError、それ以外は想定していないステータスの ProjectIndexError を作る。"""
     missing = body.get("missing")
     # 配信元・ブランチ・文書が無い
-    if status == HTTPStatus.NOT_FOUND and missing in _MISSING_KINDS:
+    if status == HTTPStatus.NOT_FOUND and _is_missing_kind(missing):
         return DocMissingError(missing=missing, value=str(body.get("value") or ""))
     return _failed(method, path, status, body)
 
 
-def _parse(raw: bytes) -> dict[str, Any]:
+def _parse(raw: bytes) -> dict[str, object]:
     """本文を JSON のオブジェクトとして読み込む。読み込めなければ空のオブジェクト。"""
     try:
         value = json.loads(raw) if raw else {}
@@ -411,7 +418,7 @@ def _parse(raw: bytes) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
-def _failed(method: str, path: str, status: int, body: dict[str, Any]) -> ProjectIndexError:
+def _failed(method: str, path: str, status: int, body: dict[str, object]) -> ProjectIndexError:
     """想定していないステータスの ProjectIndexError を作り、記録する。"""
     reason = str(body.get("detail") or body.get("title") or body)
     logger.warning(
@@ -428,7 +435,7 @@ def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
     records: list[TermRecord] = []
     cursor: str | None = None
     while True:
-        arguments: dict[str, Any] = {
+        arguments: dict[str, object] = {
             "source": source,
             "cwd": str(cwd),
             "filter": {"field": "kind", "op": "eq", "values": [TERMS_KIND]},
@@ -464,7 +471,7 @@ def list_terms(port: int, source: str, cwd: Path) -> list[TermRecord]:
             return records
 
 
-def write_docs(port: int, source: str, cwd: Path, operations: list[dict[str, Any]]) -> Literal["written", "conflict"]:
+def write_docs(port: int, source: str, cwd: Path, operations: list[dict[str, object]]) -> Literal["written", "conflict"]:
     """文書の MCP の write_docs を 1 回呼び、書き込んだら written、ほかの書き込みと重なって断られたら conflict を返却する。"""
     result = _call_tool(port, "write_docs", {"source": source, "cwd": str(cwd), "operations": operations})
     # 書き込んだ
@@ -478,7 +485,7 @@ def write_docs(port: int, source: str, cwd: Path, operations: list[dict[str, Any
     raise ProjectIndexError(_TOOL_ERROR, text)
 
 
-def _only_create_id_violations(text: str, operations: list[dict[str, Any]]) -> bool:
+def _only_create_id_violations(text: str, operations: list[dict[str, object]]) -> bool:
     """write_docs の違反が全て create の操作の id のときだけ真を返却する。"""
     violations = _VIOLATION_PATH.findall(text)
     return bool(violations) and all(
@@ -492,7 +499,7 @@ def _result_text(result: CallToolResult) -> str:
     return "".join(getattr(content, "text", "") for content in result.content)
 
 
-def _call_tool(port: int, name: str, arguments: dict[str, Any]) -> CallToolResult:
+def _call_tool(port: int, name: str, arguments: dict[str, object]) -> CallToolResult:
     """project-index の文書の MCP へつなぎ、ツールを 1 回呼ぶ（変更の検知のスレッドから同期で呼ぶ）。"""
 
     async def call() -> CallToolResult:

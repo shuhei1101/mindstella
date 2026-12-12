@@ -8,11 +8,10 @@ import threading
 from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
 
 import pytest
-
 import session_hook
+from json_values import as_dict
 
 # 常駐サーバーのポート（post を差し替えるテストでは使用しない）
 PORT = 8784
@@ -28,7 +27,7 @@ ENVIRON = {
 # 再開の状況として返却する注入文
 CONTEXT = "再開しました。取り込み待ちのコメントが 1 件あります。mindstella/startup を参照して先に進めてください。"
 
-type ServeJson = Callable[[dict[str, Any]], tuple[int, list[tuple[str, Any]]]]
+type ServeJson = Callable[[dict[str, object]], tuple[int, list[tuple[str, object]]]]
 
 
 @pytest.fixture
@@ -36,9 +35,9 @@ def serve_json() -> Iterator[ServeJson]:
     """受けた経路と本文を記録し、決めた JSON を 200 で返却する HTTP のサーバーを空きポートで起動する関数を返却する。"""
     servers: list[ThreadingHTTPServer] = []
 
-    def _serve(response: dict[str, Any]) -> tuple[int, list[tuple[str, Any]]]:
+    def _serve(response: dict[str, object]) -> tuple[int, list[tuple[str, object]]]:
         """サーバーを起動し、ポートと受けた要求の記録を返却する。"""
-        received: list[tuple[str, Any]] = []
+        received: list[tuple[str, object]] = []
         payload = json.dumps(response).encode("utf-8")
 
         class Handler(BaseHTTPRequestHandler):
@@ -67,9 +66,9 @@ def serve_json() -> Iterator[ServeJson]:
         server.server_close()
 
 
-def _resume_status(**changes: Any) -> dict[str, Any]:
+def _resume_status(**changes: object) -> dict[str, object]:
     """注入文と until_seq を持ち、超えた件数が 0 の再開の状況に引き渡したキーを重ねて返却する。"""
-    status: dict[str, Any] = {
+    status: dict[str, object] = {
         "trigger": "resume",
         "awaiting_threads": 1,
         "changed_more": 0,
@@ -90,12 +89,14 @@ def test_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """SessionStart で設定のフォルダとともに送信し、状況を注入してから時点を進める（正常系）。"""
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
-    calls: list[tuple[str, Any]] = []
+    calls: list[tuple[str, object]] = []
+    advanced: list[tuple[int, str]] = []
     stdout = io.StringIO()
 
     def _advance(port: int, session: str, until_seq: int) -> None:
         """時点を進めた順と、その時点で書き込み終えていた標準出力を記録する。"""
-        calls.append(("advance", (until_seq, stdout.getvalue())))
+        calls.append(("advance", until_seq))
+        advanced.append((until_seq, stdout.getvalue()))
 
     # 実行
     code = session_hook.main(
@@ -111,14 +112,14 @@ def test_main(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert code == 0
     assert [name for name, _value in calls] == ["post", "resume", "advance"]
     body = calls[0][1]
-    assert body["event"] == "session_start"
-    assert body["claude_session_id"] == "c1"
-    assert body["source"] == "compact"
-    assert body["pane"] == "%3"
-    assert body["socket"] == "/tmp/tmux-1000/default"
-    assert body["claude_config_dir"] == f"{tmp_path}/c"
+    assert as_dict(body)["event"] == "session_start"
+    assert as_dict(body)["claude_session_id"] == "c1"
+    assert as_dict(body)["source"] == "compact"
+    assert as_dict(body)["pane"] == "%3"
+    assert as_dict(body)["socket"] == "/tmp/tmux-1000/default"
+    assert as_dict(body)["claude_config_dir"] == f"{tmp_path}/c"
     assert calls[1][1] == "compact"
-    until_seq, written = calls[2][1]
+    until_seq, written = advanced[0]
     assert until_seq == 7
     assert json.loads(written)["hookSpecificOutput"]["additionalContext"] == CONTEXT
 
@@ -128,7 +129,7 @@ def test_main_without_config_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
-    sent: list[tuple[int, str, dict[str, Any]]] = []
+    sent: list[tuple[int, str, dict[str, object]]] = []
     # 実行
     session_hook.main(
         ["session-start"],
@@ -146,7 +147,7 @@ def test_main_without_config_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 def test_main_ordinary_session() -> None:
     """MINDSTELLA_SESSION が無ければ何もしない（正常系）。"""
     # 準備
-    calls: list[Any] = []
+    calls: list[object] = []
     stdout = io.StringIO()
     # 実行
     code = session_hook.main(
@@ -191,7 +192,7 @@ def test_main_when_resume_unavailable(capsys: pytest.CaptureFixture[str]) -> Non
     advanced: list[int] = []
     stdout = io.StringIO()
 
-    def unavailable(*_args: object) -> dict[str, Any]:
+    def unavailable(*_args: object) -> dict[str, object]:
         """つながらない再開の状況。"""
         raise OSError("refused")
 
@@ -318,7 +319,7 @@ def test_fallback_context(
 def test_main_when_rate_limit() -> None:
     """stop-failure で error を送信する（正常系）。"""
     # 準備
-    sent: list[dict[str, Any]] = []
+    sent: list[dict[str, object]] = []
     stdout = io.StringIO()
     # 実行
     code = session_hook.main(
@@ -334,7 +335,7 @@ def test_main_when_rate_limit() -> None:
     assert stdout.getvalue() == ""
 
 
-def _refuse(_port: int, _session: str, _body: dict[str, Any]) -> None:
+def _refuse(_port: int, _session: str, _body: dict[str, object]) -> None:
     """つながらない常駐サーバー。"""
     raise OSError("connection refused")
 
@@ -343,7 +344,7 @@ def test_main_when_pre_compact(capsys: pytest.CaptureFixture[str]) -> None:
     """前のバージョンが登録した pre-compact は送信せず、0 で終えて圧縮を止めない（異常系）。"""
     # 準備
     stdout = io.StringIO()
-    sent: list[dict[str, Any]] = []
+    sent: list[dict[str, object]] = []
     # 実行
     code = session_hook.main(
         ["pre-compact"],
@@ -391,7 +392,7 @@ def test_main_when_balancer_account(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     """SessionStart で借りたアカウント名を balancer_account で送信する（正常系）。"""
     # 準備
     monkeypatch.setenv("HOME", str(tmp_path))
-    sent: list[dict[str, Any]] = []
+    sent: list[dict[str, object]] = []
     # 実行
     session_hook.main(
         ["session-start"],

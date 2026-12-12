@@ -5,7 +5,6 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
-from typing import Any
 
 import yaml
 
@@ -32,7 +31,7 @@ def migrate(root: Path) -> list[str]:
     return [CONFIG_FILE]
 
 
-def _load(path: Path) -> Any:
+def _load(path: Path) -> object:
     """YAML を読み込む。読み込めなければ RuntimeError を送信する。"""
     try:
         return yaml.safe_load(path.read_text(encoding="utf-8"))

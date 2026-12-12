@@ -5,19 +5,18 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import ModuleType
-from typing import Any
 
 import pytest
 import yaml
-
 from fixture_types import MakeItem, MakeWorkspace, SnapshotTree
+from json_values import as_dict, as_dicts
 from workspace_fixtures import RECORD_DIR
 
 # 変換のスクリプトの、プラグインの `skills/mindmap/` からの場所
 SCRIPT_PATH = Path("migrations") / "v0.14.0" / "scripts" / "markdown_bodies_to_mark_md.py"
 
 # D-1 の変更履歴（HTML の本文の回と Markdown の本文の回）
-D1_HISTORY: list[dict[str, Any]] = [
+D1_HISTORY: list[dict[str, object]] = [
     {"seq": 3, "by": "ai", "at": "2026-11-02T00:00:00+00:00", "before": {"body": "docs/D-1.html"}},
     {"seq": 2, "by": "ai", "at": "2026-11-01T00:00:00+00:00", "before": {"body": "docs/D-1.md"}},
 ]
@@ -35,14 +34,14 @@ def markdown_bodies_to_mark_md(scripts_dir: Path) -> ModuleType:
     return module
 
 
-def _read_yaml(root: Path, name: str) -> Any:
+def _read_yaml(root: Path, name: str) -> object:
     """ワークスペースの記録のフォルダの YAML を読み込む。"""
     return yaml.safe_load((root / RECORD_DIR / name).read_text(encoding="utf-8"))
 
 
-def _item(root: Path, name: str, item_id: str) -> dict[str, Any]:
+def _item(root: Path, name: str, item_id: str) -> dict[str, object]:
     """種類の YAML から ID の項目を返却する。"""
-    return next(item for item in _read_yaml(root, name)["items"] if item["id"] == item_id)
+    return next(item for item in as_dicts(as_dict(_read_yaml(root, name))["items"]) if item["id"] == item_id)
 
 
 def _markdown_workspace(make_workspace: MakeWorkspace, make_item: MakeItem) -> Path:
@@ -74,10 +73,10 @@ def test_migrate(
     assert not (docs / "D-1.md").exists()
     assert not (docs / "X-1.md").exists()
     assert _item(root, "decisions.yaml", "D-1")["body"] == "docs/D-1.mark.md"
-    d1_history = _read_yaml(root, "history.yaml")["items"]["D-1"]
-    assert d1_history["updated"] == "2026-11-02T00:00:00+00:00"
-    assert [entry["seq"] for entry in d1_history["history"]] == [3, 2]
-    assert [entry["before"]["body"] for entry in d1_history["history"]] == [
+    d1_history = as_dict(as_dict(_read_yaml(root, "history.yaml"))["items"])["D-1"]
+    assert as_dict(d1_history)["updated"] == "2026-11-02T00:00:00+00:00"
+    assert [entry["seq"] for entry in as_dicts(as_dict(d1_history)["history"])] == [3, 2]
+    assert [as_dict(entry["before"])["body"] for entry in as_dicts(as_dict(d1_history)["history"])] == [
         "docs/D-1.html",
         "docs/D-1.mark.md",
     ]

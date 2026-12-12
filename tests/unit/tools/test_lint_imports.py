@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import re
 import subprocess
-from pathlib import Path
 from collections.abc import Callable
-
-import pytest
+from pathlib import Path
 
 import lint_imports
+import pytest
 from lint_imports import MISMATCH_EXIT_CODE, SCRIPTS_DIR, RootPackagesError
 
 # root_packages を a・b にした pyproject.toml

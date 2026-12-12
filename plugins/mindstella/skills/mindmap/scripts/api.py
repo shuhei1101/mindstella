@@ -7,16 +7,15 @@ import json
 import logging
 from collections.abc import Awaitable, Callable
 from http import HTTPStatus
-from typing import Any
-
-from starlette.concurrency import run_in_threadpool
-from starlette.requests import Request
-from starlette.responses import JSONResponse, Response
-from starlette.routing import Route
 
 import sessions
 import workspaces
 from errors import ApiError
+from server_context import ResidentContext
+from starlette.concurrency import run_in_threadpool
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
 
 logger = logging.getLogger("mindstella.api")
 
@@ -33,7 +32,7 @@ _TRUE_VALUES = ("1", "true", "yes")
 _INCLUDE_CLOSED_VALUES = {"true": True, "false": False}
 
 
-def build_routes(ctx: Any) -> list[Route]:
+def build_routes(ctx: ResidentContext) -> list[Route]:
     """MindStella の API の経路を返却する。"""
 
     async def create_workspace(request: Request) -> Response:
@@ -223,7 +222,7 @@ def check_host(request: Request, port: int) -> None:
 
 def problem_response(error: ApiError) -> JSONResponse:
     """ApiError を application/problem+json の応答にする。"""
-    content: dict[str, Any] = {
+    content: dict[str, object] = {
         "type": "about:blank",
         "title": HTTPStatus(error.status).phrase,
         "status": error.status,
@@ -234,7 +233,7 @@ def problem_response(error: ApiError) -> JSONResponse:
     return JSONResponse(content, status_code=error.status, media_type=_PROBLEM_MEDIA_TYPE)
 
 
-async def _json_body(request: Request, *, required: bool) -> dict[str, Any]:
+async def _json_body(request: Request, *, required: bool) -> dict[str, object]:
     """本文を JSON のオブジェクトとして読み込む。空の本文は required でなければ空のオブジェクト。"""
     raw = await request.body()
     if not raw and not required:

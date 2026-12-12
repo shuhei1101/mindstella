@@ -2,20 +2,18 @@
 
 from __future__ import annotations
 
+import re
+
+import pytest
+from external_source_fixtures import EXT_DOC_NAME, EXT_DOC_PATH, FEATURE, external_item
+from playwright.sync_api import Page, expect
 from preview_fixture_types import StartVoicePreview as _StartVoicePreview
+from preview_fixture_types import WriteExternalPreview, WritePreview
+from preview_spa_helpers import assert_bottom_aligned, open_spa
 from preview_voice_helpers import (
     assert_mic_blocked_after_click,
 )
 from workspace_fixtures import MakeItem as _MakeItem
-
-import re
-
-from playwright.sync_api import Page, expect
-from preview_fixture_types import WriteExternalPreview, WritePreview
-from external_source_fixtures import EXT_DOC_NAME, EXT_DOC_PATH, FEATURE, external_item
-from preview_spa_helpers import assert_bottom_aligned, open_spa
-
-import pytest
 
 
 def test_opens_and_returns(page: Page, spa_preview: str) -> None:

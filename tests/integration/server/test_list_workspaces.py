@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from json_values import as_dicts
 from session_fixtures import SessionWorld
 
 
@@ -30,7 +31,7 @@ def test_normal(session_world: SessionWorld) -> None:
     status, body = world.api("GET", "/workspaces")
     # 検証
     assert status == 200, body
-    assert [(entry["id"], entry["closed"]) for entry in body["workspaces"]] == [
+    assert [(entry["id"], entry["closed"]) for entry in as_dicts(body["workspaces"])] == [
         (ids[0], False),
         (ids[2], False),
     ]
@@ -48,7 +49,7 @@ def test_normal_when_include_closed(session_world: SessionWorld) -> None:
     status, body = world.api("GET", "/workspaces?include_closed=true")
     # 検証
     assert status == 200, body
-    assert [(entry["id"], entry["closed"]) for entry in body["workspaces"]] == [
+    assert [(entry["id"], entry["closed"]) for entry in as_dicts(body["workspaces"])] == [
         (ids[0], False),
         (ids[1], True),
         (ids[2], False),
@@ -67,7 +68,7 @@ def test_error_when_settings_unreadable(session_world: SessionWorld) -> None:
     # 検証
     assert status == 200, body
     assert body["workspaces"] == []
-    assert [warning["stage"] for warning in body["warnings"]] == ["settings"]
+    assert [warning["stage"] for warning in as_dicts(body["warnings"])] == ["settings"]
 
 
 def test_error_when_invalid_flag(session_world: SessionWorld) -> None:

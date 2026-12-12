@@ -7,6 +7,7 @@ import re
 import shlex
 from pathlib import Path
 
+from json_values import as_str, as_str_or_none
 from workspace_fixtures import RECORD_DIR
 
 from .fixture_types import CallTool, MakeItem, MakeWorkspace, SnapshotTree
@@ -74,8 +75,8 @@ def test_normal_when_serving(
     assert result.data["written"] is True
     assert result.data["preview_url"] == url
     text = (root / "README.md").read_text(encoding="utf-8")
-    assert url in section_of(text, "## プレビュー")
-    assert text == expected_readme(root, preview_url=url)
+    assert as_str(url) in section_of(text, "## プレビュー")
+    assert text == expected_readme(root, preview_url=as_str_or_none(url))
 
 
 def test_normal_when_generated_readme_exists(

@@ -17,11 +17,12 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 import yaml
 from claude_input import PASTE_DEADLINE_SEC, InputTarget, InputTargets, paste_to_pane
 from errors import WriteFailedError
+from glossary_tables import TermRecord, collect_glossary_tables, plan_glossary
 from history import (
     EXTERNAL_SUMMARY,
     HISTORY_FILE,
@@ -31,16 +32,15 @@ from history import (
     advance_seq,
     commit_pending,
     flush_pending,
-    removed_items,
     history_limit,
     load_changes,
     load_item_history,
     make_entry,
     note_pending,
     note_removed,
+    removed_items,
     stack_history,
 )
-from glossary_tables import TermRecord, collect_glossary_tables, plan_glossary
 from ids import reserve_ids
 from inject_session import process_started_at
 from kinds import (
@@ -56,6 +56,7 @@ from kinds import (
 )
 from ports import PROJECT_INDEX_DEFAULT_PORT
 from project_index import ProjectIndexError, list_terms, write_docs
+from record_types import Item, Settings
 from state import read_session, workspace_dir
 from store import (
     CHANGES_FILE,
@@ -71,7 +72,6 @@ from store import (
     write_failed,
     write_temp,
 )
-from record_types import Item, Settings
 from workspace_id import workspace_id_of
 
 logger = logging.getLogger(__name__)
@@ -184,7 +184,7 @@ class ChangeDetector:
         self._external_since: float | None = None
         self._unreadable: set[str] = set()
         self._stop = threading.Event()
-        self._thread: Any = None
+        self._thread: threading.Thread | None = None
         self._delay = float(os.environ.get(_EXTERNAL_COMMIT_DELAY_ENV, EXTERNAL_COMMIT_DELAY_SEC))
         self._project_index_port = project_index_port
         # 起動したときは止まっていた間の書き換えに合わせて 1 回照合する
@@ -627,7 +627,7 @@ def record_diff(
         if entry is None:
             continue
         changes, seq = advance_seq(changes)
-        row: dict[str, Any] = {
+        row: dict[str, object] = {
             **rows.get(after_item["id"], {}),
             "updated": at,
             "updated_by": writer,
@@ -727,7 +727,7 @@ def _watched_names(root: Path) -> list[str]:
     return names
 
 
-def _items_of(text: str | None) -> list[Any] | None:
+def _items_of(text: str | None) -> list[object] | None:
     """種類の YAML の中身の items を返却する。YAML として読み込めないか items が配列でなければ None。"""
     if text is None:
         return []

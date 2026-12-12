@@ -4,18 +4,16 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
-from typing import Any
-
-import pytest
-import yaml
 
 import history
 import payload_helpers
-from history import HistoryEntry, ItemHistory
+import pytest
 import read_point
 import store
+import yaml
 from errors import SchemaMismatchError
 from fixture_types import MakeItem, MakeWorkspace
+from history import HistoryEntry, ItemHistory
 from workspace_fixtures import RECORD_DIR
 
 # まとめた日時・書き換えた日時
@@ -37,12 +35,12 @@ BEFORE_BODY = "# 見出し\n元の段落\n末尾の段落\n"
 AFTER_BODY = "# 見出し\n書き換えた段落\n末尾の段落\n足した段落\n"
 
 
-def _empty_changes() -> dict[str, Any]:
+def _empty_changes() -> dict[str, object]:
     """まとまりも、まだまとめていない変更も持たない記録を作る。"""
     return {"last_seq": 0, "sets": [], "pending": {"added": [], "changed": []}}
 
 
-def _removed(item_id: str, seq: int, added_seq: int, title: str = "重複したメモ") -> dict[str, Any]:
+def _removed(item_id: str, seq: int, added_seq: int, title: str = "重複したメモ") -> dict[str, object]:
     """削除した項目の記録（changes.yaml の removed の 1 要素）を作る。種類は ID の頭の文字から決める。"""
     kinds = {
         "D": "decisions",
@@ -62,7 +60,7 @@ def _removed(item_id: str, seq: int, added_seq: int, title: str = "重複した�
     }
 
 
-def _without_none(data: dict[str, Any]) -> dict[str, Any]:
+def _without_none(data: dict[str, object]) -> dict[str, object]:
     """値が None のキーを除いた辞書を返却する。"""
     return {key: value for key, value in data.items() if value is not None}
 
@@ -138,7 +136,7 @@ def test_load_changes_reads_read_point(
         pytest.param({"history_limit": 3}, 3, id="three"),
     ],
 )
-def test_history_limit(settings: dict[str, Any], expected: int) -> None:
+def test_history_limit(settings: dict[str, object], expected: int) -> None:
     """設定が無ければ既定の 5 を返却し、あればその回数を返却する（正常系）。"""
     # 実行
     limit = history.history_limit(store.as_settings(settings))
@@ -255,7 +253,7 @@ def test_make_entry_when_nothing_changed() -> None:
     ],
 )
 def test_make_entry_records_editor(
-    before_item: dict[str, Any], after_item: dict[str, Any], expected: dict[str, Any] | None
+    before_item: dict[str, object], after_item: dict[str, object], expected: dict[str, object] | None
 ) -> None:
     """書き換えた人を持ち、updated_by の違いだけでは作らない（正常系）。"""
     # 実行
@@ -584,7 +582,7 @@ def test_changes_since_when_no_read_point(
 
 
 def test_changes_since_when_limit_zero(
-    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, Any]
+    make_workspace: MakeWorkspace, make_item: MakeItem, valid_settings: dict[str, object]
 ) -> None:
     """保持する回数が 0 なら前の値を組み立てない（正常系）。"""
     # 準備
@@ -777,11 +775,11 @@ def test_merge_item_history(make_item: MakeItem) -> None:
     ],
 )
 def test_flush_pending(
-    by: str, expected_sets: list[dict[str, Any]], expected_pending: dict[str, Any]
+    by: str, expected_sets: list[dict[str, object]], expected_pending: dict[str, object]
 ) -> None:
     """書き込んだ元が違えば先にまとめ、同じならまとめない（正常系）。"""
     # 準備
-    changes: Any = {
+    changes: object = {
         "last_seq": 1,
         "sets": [],
         "pending": {"added": [], "changed": ["D-1"], "by": "external"},
@@ -813,7 +811,7 @@ def test_last_updated(make_workspace: MakeWorkspace, make_item: MakeItem) -> Non
 # ===== 確認済み =====
 
 
-def _history_rows(root: Path) -> dict[str, Any]:
+def _history_rows(root: Path) -> dict[str, object]:
     """`history.yaml` の `items` を読み込む（無ければ空の辞書）。"""
     path = root / RECORD_DIR / history.HISTORY_FILE
     if not path.is_file():

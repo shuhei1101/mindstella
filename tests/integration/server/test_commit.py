@@ -7,6 +7,16 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+from external_source_fixtures import EXT_BODY, MakeExternalWorld, external_item
+from json_values import as_dict, as_dicts, as_int, as_list
+from session_fixtures import SessionWorld, wait_until
+from workspace_fixtures import (
+    MDMARK_COMMAND_ENV,
+    NOOP_MDMARK_COMMAND,
+    RECORD_DIR,
+    TEST_SESSION_ID,
+    mindstella_session,
+)
 
 from .fixture_types import (
     CallTool,
@@ -29,19 +39,8 @@ from .history_helpers import (
     update_item,
 )
 from .http_helpers import EventStream, http_request
-from .thread_helpers import find_thread
-from session_fixtures import SessionWorld, wait_until
-from workspace_fixtures import (
-    MDMARK_COMMAND_ENV,
-    NOOP_MDMARK_COMMAND,
-    RECORD_DIR,
-    TEST_SESSION_ID,
-    mindstella_session,
-)
-
-from external_source_fixtures import EXT_BODY, MakeExternalWorld, external_item
-
 from .test_work_done_notify import NO_SEND_WAIT_SEC, WEBHOOK_FILE_ENV, FakeWebhook
+from .thread_helpers import find_thread
 
 # 手で崩した `changes.yaml`（`pending` から `added` を削除した）
 BROKEN_CHANGES = "last_seq: 0\nsets: []\npending:\n  changed: []\n"
@@ -70,11 +69,15 @@ def test_normal(make_workspace: MakeWorkspace, call_tool: CallTool) -> None:
     assert result.data["changed"] == [decision_id]
     assert result.data["summary"] == "D-1 を決め、T-1 を積む"
     changes = read_changes(root)
-    assert changes["sets"][0]["id"] == "V-2"
-    assert changes["sets"][0]["until_seq"] == changes["last_seq"]
+    assert as_dicts(changes["sets"])[0]["id"] == "V-2"
+    assert as_dicts(changes["sets"])[0]["until_seq"] == changes["last_seq"]
     assert changes["pending"] == {"added": [], "changed": []}
-    history_seq = read_history(root)["D-1"]["history"][0]["seq"]
-    assert first["sets"][0]["until_seq"] < history_seq <= changes["sets"][0]["until_seq"]
+    history_seq = as_dicts(read_history(root)["D-1"]["history"])[0]["seq"]
+    assert (
+        as_int(as_dicts(first["sets"])[0]["until_seq"])
+        < as_int(history_seq)
+        <= as_int(as_dicts(changes["sets"])[0]["until_seq"])
+    )
     assert (root / RECORD_DIR / "decisions.yaml").read_bytes() == before["decisions"]
     assert (root / RECORD_DIR / "tasks.yaml").read_bytes() == before["tasks"]
 
@@ -181,11 +184,11 @@ def test_normal_when_item_removed(make_workspace: MakeWorkspace, call_tool: Call
     assert result.data["id"] == "V-2"
     assert result.data["removed"] == [{"id": "N-2", "kind": "notes", "title": "重複したメモ"}]
     changes = read_changes(root)
-    assert [entry["id"] for entry in changes["sets"][0]["removed"]] == ["N-2"]
+    assert [entry["id"] for entry in as_dicts(as_dicts(changes["sets"])[0]["removed"])] == ["N-2"]
     pending = changes["pending"]
-    assert pending["added"] == []
-    assert pending["changed"] == []
-    assert pending.get("removed", []) == []
+    assert as_dict(pending)["added"] == []
+    assert as_dict(pending)["changed"] == []
+    assert as_dict(pending).get("removed", []) == []
 
 
 def test_normal_when_external_pending(
@@ -206,8 +209,8 @@ def test_normal_when_external_pending(
     assert result.data is not None
     assert result.data["id"] is None
     changes = read_changes(root)
-    first = changes["sets"][0]
-    assert (first["by"], first["summary"], first["changed"]) == ("external", "ほかのセッションの書き込み", ["D-1"])
+    first = as_list(changes["sets"])[0]
+    assert (as_dict(first)["by"], as_dict(first)["summary"], as_dict(first)["changed"]) == ("external", "ほかのセッションの書き込み", ["D-1"])
     assert changes["pending"] == {"added": [], "changed": []}
 
 
@@ -309,7 +312,7 @@ def test_error_when_open_tasks_remain(session_world: SessionWorld, webhook: Fake
     assert any(line.startswith(f"{ids[1]}: 進行中") for line in lines)
     assert not any(line.startswith(f"{ids[2]}:") or line.startswith(f"{ids[3]}:") for line in lines)
     assert (root / RECORD_DIR / "changes.yaml").read_bytes() == before
-    assert read_changes(root)["pending"]["added"] == ids
+    assert as_dict(read_changes(root)["pending"])["added"] == ids
     assert webhook.requests == []
 
 
@@ -338,7 +341,7 @@ def test_error_when_tasks_schema_mismatch_on_hand_back(session_world: SessionWor
     broken = "\n".join(line for line in tasks.read_text(encoding="utf-8").splitlines() if not line.strip().startswith("status:"))
     tasks.write_text(broken + "\n", encoding="utf-8")
     # 手で崩した書き換えを常駐サーバーの変更の検出が記録し終えてから、呼ぶ前の中身を取る
-    wait_until(lambda: read_changes(root)["last_seq"] > seq)
+    wait_until(lambda: as_int(read_changes(root)["last_seq"]) > as_int(seq))
     before = (root / RECORD_DIR / "changes.yaml").read_bytes()
     # 実行
     result = server.call("commit", workspace=str(root), summary="a", hand_back=True)
@@ -416,12 +419,12 @@ def test_normal_when_publishing_threads(
         ["TH-1"],
     )
     thread = find_thread(root, "TH-1")
-    assert "published" not in thread["posts"][1]
-    assert "published" not in thread["events"][0]
-    assert thread["posts"][1]["body"] == "D-1 を決めました [変更](#diff=V-2)"
+    assert "published" not in as_dicts(thread["posts"])[1]
+    assert "published" not in as_dicts(thread["events"])[0]
+    assert as_dicts(thread["posts"])[1]["body"] == "D-1 を決めました [変更](#diff=V-2)"
     read = http_request(serve_preview(root), "/api/threads").json()["threads"]
-    assert [(item["id"], item["status"]) for item in read] == [("TH-1", "closed")]
-    assert [post["id"] for post in read[0]["posts"]] == ["TH-1-1", "TH-1-2"]
+    assert [(item["id"], item["status"]) for item in as_dicts(read)] == [("TH-1", "closed")]
+    assert [post["id"] for post in as_dicts(as_dicts(read)[0]["posts"])] == ["TH-1-1", "TH-1-2"]
 
 
 def test_normal_when_only_publishing(
@@ -460,7 +463,7 @@ def test_normal_when_only_publishing(
     assert "published_values" not in find_thread(root, "TH-1")
     second = find_thread(root, "TH-2")
     assert "published" not in second
-    assert second["posts"][0]["body"] == "質問です [変更](#diff=next)"
+    assert as_dicts(second["posts"])[0]["body"] == "質問です [変更](#diff=next)"
     assert (root / RECORD_DIR / "changes.yaml").read_bytes() == changes_before
 
 
@@ -500,7 +503,7 @@ def test_normal_when_external_doc_committed(
     changed = events.wait_for_changed(QUEUED_EVENT_TIMEOUT_SEC)
     records = http_request(url, "/api/records").json()
     # 検証
-    assert before["external_docs"]["A-1"]["body"] == EXT_BODY
+    assert as_dict(as_dict(before["external_docs"])["A-1"])["body"] == EXT_BODY
     assert result.is_error is False, result.text
     assert changed is True
-    assert records["external_docs"]["A-1"]["body"] == COMMITTED_BODY
+    assert as_dict(as_dict(records["external_docs"])["A-1"])["body"] == COMMITTED_BODY

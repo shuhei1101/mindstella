@@ -8,11 +8,9 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
-
-import pytest
 
 import notify
+import pytest
 
 # テストの Webhook の URL（送信しないドメイン）
 WEBHOOK_URL = "https://example.invalid/api/webhooks/1/secret-token"
@@ -57,7 +55,7 @@ def _opener_returning(
     return opener
 
 
-def _opener_raising(error: BaseException, calls: list[Any]) -> Callable[..., FakeResponse]:
+def _opener_raising(error: BaseException, calls: list[object]) -> Callable[..., FakeResponse]:
     """呼び出しを記録し、決めた例外を送出する opener を作る。"""
 
     def opener(request: urllib.request.Request, *, timeout: float) -> FakeResponse:
@@ -191,7 +189,7 @@ def test_send_webhook() -> None:
 def test_send_webhook_when_http_error(caplog: pytest.LogCaptureFixture) -> None:
     """500 は偽で、記録に URL を含めない（正常系）。"""
     # 準備
-    calls: list[Any] = []
+    calls: list[object] = []
     error = urllib.error.HTTPError(WEBHOOK_URL, 500, "Internal Server Error", None, None)  # type: ignore[arg-type]
     caplog.set_level(logging.DEBUG)
     # 実行
@@ -216,7 +214,7 @@ def test_send_webhook_when_unreachable(
 ) -> None:
     """接続できない・上限を過ぎたときは偽で、例外を送出しない（正常系）。"""
     # 準備
-    calls: list[Any] = []
+    calls: list[object] = []
     caplog.set_level(logging.DEBUG)
     # 実行
     result = notify.send_webhook(WEBHOOK_URL, "本文", opener=_opener_raising(error, calls))
