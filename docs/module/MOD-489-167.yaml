@@ -1,6 +1,6 @@
 id: MOD-489-167
 title: "サーバー / 読み込みと書き込みと検証"
-lead: ワークスペースの YAML と本文を読み書きし、JSON Schema と突き合わせる。ほかの全てのモジュールがここに依存し、ここはほかに依存しない。
+lead: ワークスペースの YAML と本文を読み書きし、JSON Schema と突き合わせる。ほかの全てのモジュールがここに依存する（依存の向きはモジュール構成『[エントリーポイント](id:MOD-489-156)』の補足の「依存の向き」）。
 directory: |-
   ```
   plugins/mindstella/skills/mindmap/

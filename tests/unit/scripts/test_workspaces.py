@@ -26,6 +26,7 @@ from errors import ApiError, StepFailedError
 from fixture_types import PatchPluginVersion, SnapshotTree
 from project_index import ProjectIndexError
 from state import LaunchOptions, SessionState
+from workspace_id import workspace_id_for, workspace_id_of
 from workspaces import WorkspaceLocks
 
 # 進め方の文書
@@ -184,58 +185,6 @@ def _write_session(ctx: SimpleNamespace, workspace_id: str, **changes: object) -
     state.update_session(ctx.state_root, workspace_id, lambda _current: SessionState(**values))
 
 
-def test_workspace_id_for(tmp_path: Path) -> None:
-    """同じフォルダは同じ ID、別の場所の同じ名前は別の ID。"""
-    first = tmp_path / "a" / "家計簿.app"
-    second = tmp_path / "b" / "家計簿.app"
-    first.mkdir(parents=True)
-    second.mkdir(parents=True)
-    link = tmp_path / "link"
-    link.symlink_to(first)
-    workspace_id = workspaces.workspace_id_for(first)
-    assert re.fullmatch(r"mindstella-家計簿-app-[0-9a-f]{6}", workspace_id)
-    assert workspaces.workspace_id_for(link) == workspace_id
-    assert workspaces.workspace_id_for(second) != workspace_id
-
-
-def test_validate_options(tmp_path: Path) -> None:
-    """構造が合えば LaunchOptions を返却する。"""
-    plugin = tmp_path / "plugin"
-    (plugin / ".claude-plugin").mkdir(parents=True)
-    (plugin / ".claude-plugin" / "plugin.json").write_text('{"name": "aituber"}', encoding="utf-8")
-    assert workspaces.validate_options(MCP_CONFIG, [str(plugin)]) == LaunchOptions(
-        mcp_config=MCP_CONFIG, plugin_dirs=[str(plugin)]
-    )
-
-
-@pytest.mark.parametrize(
-    ("mcp_config", "plugin_json", "stage"),
-    [
-        pytest.param(
-            {"mcpServers": {"mindstella": {"command": "x"}}},
-            '{"name": "p"}',
-            "mcp_config",
-            id="reserved",
-        ),
-        pytest.param({"servers": {}}, '{"name": "p"}', "mcp_config", id="no-mcp-servers"),
-        pytest.param(None, None, "plugin_dirs", id="no-plugin-json"),
-        pytest.param(None, "{broken", "plugin_dirs", id="broken-plugin-json"),
-    ],
-)
-def test_validate_options_error(
-    mcp_config: dict[str, Any] | None, plugin_json: str | None, stage: str, tmp_path: Path
-) -> None:
-    """読み込めない指定は ApiError 422。"""
-    plugin = tmp_path / "plugin"
-    (plugin / ".claude-plugin").mkdir(parents=True)
-    if plugin_json is not None:
-        (plugin / ".claude-plugin" / "plugin.json").write_text(plugin_json, encoding="utf-8")
-    with pytest.raises(ApiError) as caught:
-        workspaces.validate_options(mcp_config, [str(plugin)])
-    assert caught.value.status == 422
-    assert caught.value.stage == stage
-
-
 def _flow_settings(folder: Path) -> dict[str, Any]:
     """進め方の文書の配信元の行を持つ設定。"""
     return {
@@ -366,7 +315,7 @@ def test_create_workspace_moved(
     """配信元の行が記録の無い前のフォルダを指せば、行を移した先へ変える。"""
     # 準備
     workspace_id, before, after = _moved(allowed, ctx)
-    assert workspace_id == workspaces.workspace_id_for(before)
+    assert workspace_id == workspace_id_for(before)
     # 実行
     status, body = workspaces.create_workspace(_request(after), ctx)
     # 検証
@@ -413,7 +362,7 @@ def test_create_workspace_duplicate(
     assert str(original.resolve()) in caught.value.detail
     assert fake_pi.patched == []
     assert [row["id"] for row in fake_pi.added] == [
-        workspaces.workspace_id_for(original.resolve()),
+        workspace_id_for(original.resolve()),
         workspaces.AGENT_FLOWS_SOURCE,
     ]
 
@@ -447,7 +396,7 @@ def test_create_workspace_rollback(
     with pytest.raises(ApiError) as caught:
         workspaces.create_workspace(_request(folder), ctx)
     assert (caught.value.status, caught.value.stage) == (502, "source")
-    workspace_id = workspaces.workspace_id_for(folder)
+    workspace_id = workspace_id_for(folder)
     assert not (folder / ".mindstella").exists()
     assert not (folder / "README.md").exists()
     assert state.read_launch(ctx.state_root, workspace_id) is None
@@ -758,7 +707,7 @@ def test_create_workspace_claude_md_imports_invalid(
     assert received in caught.value.detail
     assert not (folder / ".mindstella").exists()
     assert not (folder / "CLAUDE.md").exists()
-    assert state.read_launch(ctx.state_root, workspaces.workspace_id_of(folder.resolve())) is None
+    assert state.read_launch(ctx.state_root, workspace_id_of(folder.resolve())) is None
     assert fake_pi.added == []
     assert state.read_ids(ctx.state_root) == []
 
@@ -784,7 +733,7 @@ def test_create_workspace_claude_md_imports_write_failed(
     with pytest.raises(ApiError) as caught:
         workspaces.create_workspace(_request(folder, claude_md_imports=[str(rule)]), ctx)
     # 検証
-    workspace_id = workspaces.workspace_id_of(folder.resolve())
+    workspace_id = workspace_id_of(folder.resolve())
     assert (caught.value.status, caught.value.stage) == (500, "claude_md_imports")
     assert str(folder.resolve() / "CLAUDE.md") in caught.value.detail
     assert "もう一度" in caught.value.detail
@@ -1120,7 +1069,7 @@ def test_delete_workspace_concurrent(
 def _plugin_dir(base: Path, name: str) -> str:
     """プラグインの定義を持つフォルダを作り、絶対パスを返却する。"""
     folder = base / name
-    manifest = folder / workspaces.PLUGIN_MANIFEST
+    manifest = folder / sessions.PLUGIN_MANIFEST
     manifest.parent.mkdir(parents=True)
     manifest.write_text(json.dumps({"name": name}), encoding="utf-8")
     return str(folder)

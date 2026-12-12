@@ -1,0 +1,175 @@
+title: 開発の検査 / 依存の向きの検査 / lint_imports.py
+lead: '`scripts` の各モジュールを一時フォルダのパッケージとして見せ、import-linter の `lint-imports` で依存の向きを検査する単一ファイルのスクリプト。検査の前に、契約の `root_packages` と `scripts/*.py` を照合する。'
+constants:
+  - name: SCRIPTS_DIR
+    title: 検査するフォルダ
+    container: tools/lint_imports.py
+    usecase: 依存の向きの検査
+    summary: '`--scripts` の既定。リポジトリの直下からのパス'
+    value: '"plugins/mindstella/skills/mindmap/scripts"'
+  - name: MISMATCH_EXIT_CODE
+    title: 照合で止めたときの終了コード
+    container: tools/lint_imports.py
+    usecase: 依存の向きの検査
+    summary: '`root_packages` を参照できない・`scripts/*.py` と食い違う・`lint-imports` が無いときの終了コード（`lint-imports` の違反の 1 と分ける）'
+    value: '2'
+classes:
+  - name: RootPackagesError
+    title: root_packages を参照できない
+    kind: クラス
+    container: tools/lint_imports.py
+    usecase: 依存の向きの検査
+    summary: '`pyproject.toml` を参照できないか、`[tool.importlinter]` の `root_packages` が文字列の並びでない'
+    inherits: Exception
+functions:
+  - name: read_root_packages
+    title: root_packages を参照する
+    kind: 関数
+    container: tools/lint_imports.py
+    usecase: 依存の向きの検査
+    scope: public
+    summary: '`pyproject.toml` を `tomllib` で参照し、`[tool.importlinter]` の `root_packages` を返却する'
+    args:
+      - name: pyproject
+        type: Path
+        required: true
+        passing: positional
+        description: '`pyproject.toml` のパス'
+    returns:
+      type: list[str]
+      description: '`root_packages` の並び'
+    exceptions:
+      - name: RootPackagesError
+        condition: ファイルが無い・TOML として解析できない・キーが無い・文字列の並びでない
+    unit_tests:
+      - name: test_read_root_packages
+        case: 正常
+        summary: root_packages の並びを返却する
+        condition: '`root_packages = ["server", "store"]` を持つ `pyproject.toml`'
+        mock: なし（`tmp_path`）
+        expected: '`["server", "store"]`'
+      - name: test_read_root_packages_error
+        case: 異常
+        summary: 参照できない指定は RootPackagesError
+        condition: '`parametrize`: ファイルが無い / 壊れた TOML / `[tool.importlinter]` が無い / `root_packages` が文字列'
+        mock: なし（`tmp_path`）
+        expected: '`RootPackagesError`（メッセージに `pyproject.toml` のパス）'
+  - name: compare_modules
+    title: root_packages と scripts を照合する
+    kind: 関数
+    container: tools/lint_imports.py
+    usecase: 依存の向きの検査
+    scope: public
+    summary: '`scripts/*.py` のモジュール名のうち `root_packages` に無いものと、`root_packages` のうちファイルが無いものを、それぞれ名前の順で返却する'
+    args:
+      - name: modules
+        type: list[str]
+        required: true
+        passing: positional
+        description: '`scripts/*.py` のモジュール名'
+      - name: roots
+        type: list[str]
+        required: true
+        passing: positional
+        description: '`root_packages`'
+    returns:
+      type: tuple[list[str], list[str]]
+      description: （`root_packages` に無いモジュール、ファイルが無い `root_packages`）
+    unit_tests:
+      - name: test_compare_modules
+        case: 正常
+        summary: 食い違いを両方向で返却する
+        condition: '`parametrize`: 同じ並び / `modules` だけに `new` / `roots` だけに `old` / 両方'
+        mock: なし
+        expected: '`([], [])` / `(["new"], [])` / `([], ["old"])` / `(["new"], ["old"])`'
+  - name: run_lint_imports
+    title: 一時フォルダのパッケージで lint-imports を実行する
+    kind: 関数
+    container: tools/lint_imports.py
+    usecase: 依存の向きの検査
+    scope: public
+    summary: 一時フォルダにモジュールごとの `{モジュール名}/__init__.py` を `scripts/{モジュール名}.py` へのシンボリックリンクで作り、`PYTHONPATH` をそのフォルダだけにして `lint-imports` を実行し、その終了コードをそのまま返却する。一時フォルダは `tempfile.TemporaryDirectory` で作り、終了コードによらず削除する
+    args:
+      - name: scripts
+        type: Path
+        required: true
+        passing: positional
+        description: 検査するフォルダ
+      - name: modules
+        type: list[str]
+        required: true
+        passing: positional
+        description: モジュール名
+      - name: root
+        type: Path
+        required: true
+        passing: keyword
+        description: '`lint-imports` を実行するフォルダ（`pyproject.toml` を参照させる）'
+      - name: args
+        type: list[str]
+        required: true
+        passing: keyword
+        description: '`lint-imports` へ指定する引数'
+    returns:
+      type: int
+      description: '`lint-imports` の終了コード'
+    exceptions:
+      - name: FileNotFoundError
+        condition: '`lint-imports` が `PATH` に無い'
+    unit_tests:
+      - name: test_run_lint_imports
+        case: 正常
+        summary: シンボリックリンクのパッケージを PYTHONPATH に入れて実行し、終了コードをそのまま返却する
+        condition: '`parametrize`: `subprocess.run` の終了コードが 0 / 1。`scripts` に `a.py`・`b.py`'
+        mock: '`subprocess.run`（呼ばれたときに `PYTHONPATH` のフォルダの中を記録する）'
+        expected: 戻り値が 0 / 1。呼ばれたとき `{PYTHONPATH}/a/__init__.py` が `scripts/a.py` を指し、`cwd` が `root`、引数が `["lint-imports", *args]`。戻った後に一時フォルダが無い
+  - name: main
+    title: 依存の向きを検査する
+    kind: 関数
+    container: tools/lint_imports.py
+    usecase: 依存の向きの検査
+    scope: public
+    summary: '引数を argparse で解析し、照合が合えば `run_lint_imports` の終了コード、合わなければ `MISMATCH_EXIT_CODE` を返却する（`if __name__ == "__main__": sys.exit(main())`）'
+    args:
+      - name: argv
+        type: list[str] | None
+        required: false
+        default: None
+        passing: positional
+        description: 引数。`--root`（既定はこのファイルの 2 つ上のフォルダ）・`--scripts`（既定は `{root}/{SCRIPTS_DIR}`）を解析し、残りは `lint-imports` へ指定する
+    returns:
+      type: int
+      description: 終了コード
+    process: |-
+      1. `read_root_packages({root}/pyproject.toml)` で `root_packages` を参照する
+         - `RootPackagesError` の場合、理由を標準エラーへ出して `MISMATCH_EXIT_CODE` を返却する
+      2. `scripts/*.py` のファイル名から拡張子を除いたモジュール名を並べ、`compare_modules` で照合する
+         - 食い違いがあれば、`root_packages と scripts/*.py が食い違います: 無い={並び} 余分={並び}` を標準エラーへ出し、`lint-imports` を呼ばずに `MISMATCH_EXIT_CODE` を返却する
+      3. `run_lint_imports` の終了コードを返却する
+         - `FileNotFoundError` の場合、`lint-imports がありません（requirements-dev.txt を入れてください）` を標準エラーへ出して `MISMATCH_EXIT_CODE` を返却する
+    unit_tests:
+      - name: test_main
+        case: 正常
+        summary: 照合が合えば lint-imports の終了コードを返却する
+        condition: '`parametrize`: `run_lint_imports` が 0 / 1。`root_packages` と `scripts/*.py` が一致する `tmp_path` のリポジトリ。引数 `["--root", {tmp_path}, "--verbose"]`'
+        mock: '`run_lint_imports`'
+        expected: 0 / 1。`run_lint_imports` が `args=["--verbose"]` で 1 回呼ばれる
+      - name: test_main_when_mismatch
+        case: 異常
+        summary: 食い違えば lint-imports を呼ばずに 2 を返却する
+        condition: '`parametrize`: `scripts` に `root_packages` に無い `new.py` / `root_packages` にファイルの無い `old`'
+        mock: '`run_lint_imports`'
+        expected: 2。標準エラーに `無い=['new']` / `余分=['old']`。`run_lint_imports` を呼ばない
+      - name: test_main_error
+        case: 異常
+        summary: root_packages を参照できない・lint-imports が無いときは 2 を返却する
+        condition: '`parametrize`: `pyproject.toml` が無い / `run_lint_imports` が `FileNotFoundError` を送出する'
+        mock: '`run_lint_imports`'
+        expected: 2。標準エラーに理由
+notes:
+  単体テストの場所: '`tests/unit/tools/test_lint_imports.py`。`tools/` はパッケージでないため、`tests/unit/tools/conftest.py` で `tools` を `sys.path` に追加して `import lint_imports` で参照する'
+  検査の対象: モジュール構成『[エントリーポイント](id:MOD-489-156)』の補足の「依存の向き」の層を `pyproject.toml` の `[tool.importlinter]` の layers 契約で検査する。実行はテスト手順の TL-7 の lint
+visibility: internal
+id: MOD-859-3
+test_files:
+  - tests/unit/tools/test_lint_imports.py

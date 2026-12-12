@@ -19,12 +19,6 @@ classes:
         kind: メソッド
         summary: フォルダの鍵を返す
 constants:
-  - name: RESERVED_MCP_NAMES
-    title: 使えない MCP の名前
-    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
-    usecase: 外部のアプリから起動する
-    summary: ユーザー配下のプラグインの MCP と重なる名前
-    value: '{"mindstella", "project-index"}'
   - name: AGENT_FLOWS_SOURCE
     title: エージェントフローの配信元
     container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
@@ -50,82 +44,6 @@ constants:
     summary: 配信元の行の `config` に記載する、記録のフォルダの中の配信の設定のファイル名。行の `config` がこの名前でなければ『ワークスペースの作成』の制約「記録が既にあるフォルダ」のとおり付け替えるため、移し替えの前の `dev-docs.yaml` を指す行も今の名前へ移る（store.py の `SOURCE_CONFIG_FILE` と同じ値）
     value: '"project-index.yaml"'
 functions:
-  - name: workspace_id_for
-    title: ワークスペースの ID を作る
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
-    usecase: 外部のアプリから起動する
-    scope: public
-    summary: '`mindstella-{フォルダ名}-{ハッシュ}` を返す（フォルダ名の `.`・`:` は `-`。ハッシュはシンボリックリンクを解いた絶対パスの SHA-256 の先頭 6 桁）'
-    args:
-      - name: folder
-        type: Path
-        required: true
-        passing: positional
-        description: フォルダ
-    returns:
-      type: str
-      description: ワークスペースの ID
-    unit_tests:
-      - name: test_workspace_id_for
-        case: 正常
-        summary: 同じフォルダは同じ ID、別の場所の同じ名前は別の ID
-        condition: '`/a/家計簿.app` / 同じパスへのシンボリックリンク / `/b/家計簿.app`'
-        mock: なし
-        expected: '`mindstella-家計簿-app-{6 桁}` / 同じ値 / 違う値'
-  - name: workspace_id_of
-    title: 記録のワークスペースの ID
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
-    usecase: 外部のアプリから起動する
-    scope: public
-    summary: 記録の設定の `id` を返す。記録か `id` が無ければ `workspace_id_for` で振る（README の接続のコマンドと、入力の宛先の台帳が使う）
-    args:
-      - name: folder
-        type: Path
-        required: true
-        passing: positional
-        description: フォルダ
-    returns:
-      type: str
-      description: ワークスペースの ID
-  - name: validate_options
-    title: 起動の指定を確かめる
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
-    usecase: 外部のアプリから起動する
-    scope: public
-    summary: '`mcp_config` の形式（`mcpServers` のオブジェクト）と予約の名前、`plugin_dirs` の各フォルダの `.claude-plugin/plugin.json` を確かめる'
-    args:
-      - name: mcp_config
-        type: dict | None
-        required: true
-        passing: positional
-        description: 追加の MCP の定義
-      - name: plugin_dirs
-        type: list[str]
-        required: true
-        passing: positional
-        description: プラグインのフォルダ
-    returns:
-      type: LaunchOptions
-      description: 確かめた指定
-    exceptions:
-      - name: ApiError
-        condition: '422'
-    unit_tests:
-      - name: test_validate_options
-        case: 正常
-        summary: 構造が合えば LaunchOptions
-        condition: '`{mcpServers: {aituber: {...}}}` と `plugin.json` を持つフォルダ'
-        mock: なし
-        expected: 同じ値の `LaunchOptions`
-      - name: test_validate_options_error
-        case: 異常
-        summary: 読めない指定は ApiError 422
-        condition: '`mcpServers` に `mindstella` / `mcpServers` が無い / `plugin.json` が無い / 壊れた `plugin.json`'
-        mock: なし
-        expected: '`ApiError`（422、`stage` が `mcp_config` か `plugin_dirs`）'
   - name: check_flow
     title: 進め方の文書を確かめる
     kind: 関数
@@ -387,59 +305,6 @@ functions:
         condition: '`ids` が空'
         mock: なし
         expected: '`ApiError`（404）'
-  - name: find_workspace_row
-    title: 配信元の行を引く
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
-    usecase: 外部のアプリから起動する
-    scope: public
-    summary: project-index の `GET /settings/sources` の行のうち、ワークスペースの ID の行を返す（セッションの管理がクローズ済みかとフォルダを読む）
-    args:
-      - name: pi_port
-        type: int
-        required: true
-        passing: positional
-        description: project-index のポート
-      - name: workspace_id
-        type: str
-        required: true
-        passing: positional
-        description: ワークスペースの ID
-    returns:
-      type: dict | None
-      description: 行。無ければ `None`
-  - name: workspace_folder
-    title: 配信元の行のフォルダ
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
-    usecase: 外部のアプリから起動する
-    scope: public
-    summary: 行の `config`（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `{フォルダ}/.mindstella/dev-docs.yaml` も同じ扱い）からワークスペースのフォルダを返す
-    args:
-      - name: row
-        type: dict
-        required: true
-        passing: positional
-        description: 配信元の行
-    returns:
-      type: Path
-      description: ワークスペースのフォルダ
-  - name: is_closed
-    title: クローズ済みか
-    kind: 関数
-    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
-    usecase: 外部のアプリから起動する
-    scope: public
-    summary: 行の `outsideRead` が偽かを返す
-    args:
-      - name: row
-        type: dict
-        required: true
-        passing: positional
-        description: 配信元の行
-    returns:
-      type: bool
-      description: クローズ済みか
   - name: ensure_agent_flows_source
     title: エージェントフローの配信元を登録する
     kind: 関数
@@ -906,5 +771,6 @@ notes:
     | `mindstella.workspace.close_failed` | ERROR | `close_workspace` が 502 を返す | ワークスペースの ID・project-index のステータスと理由 |
     | `mindstella.workspace.updated` | INFO | `update_workspace` が書き換えた | ワークスペースの ID・変わったキー |
     | `mindstella.workspace.update_failed` | ERROR | `update_workspace` が `config.yaml` か `launch.json` を書けず 500 を返す（`logger.exception`） | ワークスペースの ID・書けなかったファイル・`config.yaml` を戻したか |
+  配信元の行の参照: '配信元の行は『常駐サーバーの状態』の `project_index.find_source_row`・`find_workspace_row` で検索し、`ProjectIndexError` は 502（`stage: source`）にする。端末の設定を取得して `ProjectIndexError` を 502 にする内部の処理（`_settings`）はワークスペースの管理に残し、行を検索する内部の処理（`_find_row`）は `find_source_row` に置き換えて削除する'
 visibility: internal
-lead: ワークスペースの作成・ID の採番・起動の指定と進め方の文書の確認。
+lead: ワークスペースの作成・進め方の文書の確認。

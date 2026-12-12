@@ -120,10 +120,90 @@ ignore = [
 "tests/workspace_fixtures.py" = ["ANN401"]
 
 [tool.basedpyright]
-include = ["plugins", "tests"]
+include = ["plugins", "tests", "tools"]
 # プラグインは利用者の端末の Python 3.12 以上で動く
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 reportExplicitAny = "error"
-# サーバーのスクリプトは互いを scripts のフォルダからの名前で import する
-extraPaths = ["plugins/mindstella/skills/mindmap/scripts"]
+# サーバーのスクリプトは互いを scripts のフォルダからの名前で import する（tools の単一ファイルのスクリプトはテストから名前で import する）
+extraPaths = ["plugins/mindstella/skills/mindmap/scripts", "tools"]
+
+# scripts の依存の向き（モジュール構成『エントリーポイント』の補足の「依存の向き」）。tools/lint_imports.py が scripts の各モジュールを一時フォルダのパッケージとして見せて検査する
+[tool.importlinter]
+root_packages = [
+    "api",
+    "backup",
+    "builder",
+    "change_detection",
+    "check_env",
+    "checker",
+    "claude_input",
+    "commands",
+    "comments",
+    "edits",
+    "ensure_server",
+    "errors",
+    "external_docs",
+    "favorites",
+    "files_serve",
+    "glossary_tables",
+    "graph",
+    "history",
+    "home_settings",
+    "html_body",
+    "ids",
+    "inject_session",
+    "kinds",
+    "launch",
+    "local_rule",
+    "locations",
+    "mdmark_ref",
+    "migration_ops",
+    "migrator",
+    "notify",
+    "presets",
+    "project_index",
+    "read_point",
+    "readme",
+    "record_types",
+    "register",
+    "reset_unread",
+    "resume",
+    "rules",
+    "serve",
+    "server",
+    "session_hook",
+    "sessions",
+    "settings_update",
+    "staging",
+    "startup",
+    "state",
+    "store",
+    "tag_text",
+    "text_serve",
+    "threads",
+    "transcriber",
+    "transcriber_registry",
+    "usage_watch",
+    "versions",
+    "voice_paste",
+    "workspace_id",
+    "workspaces",
+]
+
+# 上の層は下の層を import し、下の層は上の層を import しない。`|` は同じ層で互いに import しない、`:` は同じ層で互いに import してよい
+[[tool.importlinter.contracts]]
+name = "scripts の層"
+type = "layers"
+layers = [
+    "server | launch",
+    "api : startup : usage_watch",
+    "workspaces",
+    "sessions",
+    "commands",
+    "backup : builder : change_detection : checker : claude_input : comments : edits : external_docs : favorites : glossary_tables : graph : history : home_settings : ids : locations : migration_ops : migrator : presets : project_index : read_point : reset_unread : resume : rules : serve : settings_update : staging : state : threads : transcriber_registry : versions : voice_paste",
+    "store",
+    "kinds : errors : record_types : tag_text : local_rule : readme : workspace_id",
+    "register | ensure_server | session_hook | text_serve | notify | mdmark_ref | transcriber | html_body",
+    "check_env | inject_session | files_serve",
+]

@@ -7,7 +7,7 @@ classes:
     title: project-index の呼び出しの失敗
     container: plugins/mindstella/skills/mindmap/scripts/project_index.py
     usecase: 外部のアプリから起動する
-    summary: 'project-index へつながらない・想定していないステータスを返した。ワークスペースの管理が 502（`stage: source`）にする'
+    summary: 'project-index へつながらない・想定していないステータスを返した。ワークスペースの管理とセッションの管理が 502（`stage: source`）にする'
     kind: クラス
     inherits: Exception
     properties:
@@ -767,6 +767,104 @@ functions:
         condition: '`parametrize`: `write_docs` が成功を返却する / `直コミットを許可していないブランチです` のエラーを返却する'
         mock: '`_call_tool`'
         expected: '順に `None` / エラーの本文。呼んだ引数が `dry_run: true`・`commit.branch: develop`'
+  - name: find_workspace_row
+    title: 配信元の行を引く
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: project-index の `GET /settings/sources` の行のうち、ワークスペースの ID の行を返す（セッションの管理がクローズ済みかとフォルダを読む）
+    args:
+      - name: pi_port
+        type: int
+        required: true
+        passing: positional
+        description: project-index のポート
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+    returns:
+      type: dict | None
+      description: 行。無ければ `None`
+    description: '`get_settings` の戻り値を `find_source_row` で検索する。`get_settings` の `ProjectIndexError` はそのまま送出し、`ApiError` に変えない（502 にするのは呼ぶ側）'
+    exceptions:
+      - name: ProjectIndexError
+        condition: project-index へつながらない・想定していないステータスを返した
+    unit_tests:
+      - name: test_find_workspace_row
+        case: 正常
+        summary: ワークスペースの ID の行を返却し、無ければ None
+        condition: '`parametrize`: `get_settings` が `mindstella-a-123456` の行を持つ / 持たない'
+        mock: '`get_settings`'
+        expected: その行 / `None`
+      - name: test_find_workspace_row_when_unreachable
+        case: 異常
+        summary: つながらなければ ProjectIndexError をそのまま送出する
+        condition: '`get_settings` が `ProjectIndexError(None, "つながりません")` を送出する'
+        mock: '`get_settings`'
+        expected: '`ProjectIndexError`（`status` が `None`）。`ApiError` ではない'
+  - name: workspace_folder
+    title: 配信元の行のフォルダ
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: 行の `config`（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `{フォルダ}/.mindstella/dev-docs.yaml` も同じ扱い）からワークスペースのフォルダを返す
+    args:
+      - name: row
+        type: dict
+        required: true
+        passing: positional
+        description: 配信元の行
+    returns:
+      type: Path
+      description: ワークスペースのフォルダ
+  - name: is_closed
+    title: クローズ済みか
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: 行の `outsideRead` が偽かを返す
+    args:
+      - name: row
+        type: dict
+        required: true
+        passing: positional
+        description: 配信元の行
+    returns:
+      type: bool
+      description: クローズ済みか
+  - name: find_source_row
+    title: 配信元の行を ID で検索する
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/project_index.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: 端末の設定（`get_settings` の戻り値）の `sources` のうち、`id` が `source_id` の行を返却する。ワークスペースの管理・起動時の処理・`find_workspace_row` が共有する
+    args:
+      - name: settings
+        type: dict[str, Any]
+        required: true
+        passing: positional
+        description: 端末の設定
+      - name: source_id
+        type: str
+        required: true
+        passing: positional
+        description: 配信元の ID
+    returns:
+      type: dict[str, Any] | None
+      description: 行。無ければ `None`
+    unit_tests:
+      - name: test_find_source_row
+        case: 正常
+        summary: ID の行を返却し、無ければ None
+        condition: '`parametrize`: `sources` に `a`・`b` の行で `b` / `sources` が無い / 辞書でない要素だけ'
+        mock: なし
+        expected: '`b` の行 / `None` / `None`'
 notes:
   HTTP: 標準ライブラリの `urllib.request` で送信する。`Origin` を付けない（project-index はサーバーの側からの呼び出しとして受ける）
   ログ: |

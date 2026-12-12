@@ -57,6 +57,7 @@ from record_types import (
 from referencing import Registry
 from referencing.jsonschema import DRAFT202012
 from tag_text import duplicate_tag_indexes
+from workspace_id import workspace_id_for
 
 # このファイルから確認した `skills/mindmap/schemas/`
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
@@ -1228,9 +1229,6 @@ def create_workspace(
 
 def _workspace_id(root: Path, settings: Settings) -> str:
     """設定の `id` を返却する。無ければフォルダから振る。"""
-    # ワークスペースの管理が記録を書き込むときに読み込むため、関数の中で読み込む
-    from workspaces import workspace_id_for
-
     value = settings.get("id")
     return str(value) if value else workspace_id_for(root)
 

@@ -1060,6 +1060,15 @@ files:
   related:
   - to: MOD-605-1
     type: implements
+- path: skills/mindmap/scripts/staging.py
+  name: 項目の書き換えの組み立て
+  description: 項目の追加・更新と検討事項の案の書き換えを、書き込む前にメモリの上の並びへ適用し、変更履歴と通し番号とまとまりを更新する。ツールの処理・保存待ちの編集・コメントが共有する書き換えを変更するときに参照する。
+  tags:
+  - topic:サーバー
+  - topic:記録
+  related:
+  - to: MOD-859-1
+    type: implements
 - path: skills/mindmap/scripts/state.py
   name: 常駐サーバーの状態のフォルダ
   description: 常駐サーバーの状態のフォルダ（ワークスペースの ID の一覧・MindStella のセッション・追加の MCP とプラグイン）を読み書きする。状態の保存を変更するときに読む。
@@ -1101,6 +1110,15 @@ files:
   - topic:音声入力
   related:
   - to: MOD-489-146
+    type: implements
+- path: skills/mindmap/scripts/workspace_id.py
+  name: ワークスペースの ID
+  description: ワークスペースのフォルダから ID を作り、記録の設定から ID を参照する。ワークスペースの ID の作り方・参照の仕方を変更するときに参照する。
+  tags:
+  - topic:サーバー
+  - topic:ワークスペース
+  related:
+  - to: MOD-859-2
     type: implements
 - path: skills/mindmap/scripts/workspaces.py
   name: ワークスペースの管理

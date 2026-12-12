@@ -42,6 +42,9 @@ REQUEST_TIMEOUT_SEC = 60.0
 # 端末の設定の配信元の行の API
 _SOURCES_PATH = "/settings/sources"
 
+# 配信元の行の、外から参照できるかのキー（`GET /settings/sources` の応答）
+_OUTSIDE_READ_KEY = "outsideRead"
+
 # バージョンが古いときのステータス
 CONFLICT = HTTPStatus.CONFLICT
 
@@ -101,6 +104,31 @@ def get_settings(port: int, *, timeout: float = REQUEST_TIMEOUT_SEC) -> dict[str
     if status != HTTPStatus.OK:
         raise _failed("GET", _SOURCES_PATH, status, body)
     return body
+
+
+def find_source_row(settings: dict[str, Any], source_id: str) -> dict[str, Any] | None:
+    """端末の設定（`get_settings` の戻り値）の行のうち、ID の行を返却する。"""
+    for row in settings.get("sources") or []:
+        if isinstance(row, dict) and row.get("id") == source_id:
+            return row
+    return None
+
+
+def find_workspace_row(pi_port: int, workspace_id: str) -> dict[str, Any] | None:
+    """project-index の配信元の行のうち、ワークスペースの ID の行を返却する（つながらなければ ProjectIndexError をそのまま送出する）。"""
+    return find_source_row(get_settings(pi_port), workspace_id)
+
+
+def workspace_folder(row: dict[str, Any]) -> Path:
+    """配信元の行の config（`{フォルダ}/.mindstella/project-index.yaml`。移し替えの前の `dev-docs.yaml` も同じ）からワークスペースのフォルダを返却する。"""
+    config = row.get("config")
+    first = config[0] if isinstance(config, list) else config
+    return Path(str(first)).parent.parent
+
+
+def is_closed(row: dict[str, Any]) -> bool:
+    """配信元の行がクローズ済み（outside_read が偽）かを返却する。"""
+    return row.get(_OUTSIDE_READ_KEY) is False
 
 
 def add_source(

@@ -34,6 +34,8 @@ items:
     summary: "Python のソースを pyproject.toml の規則で検査する（開発用）"
   - page: LIB-848-1.yaml
     summary: "Python のソースを型検査し、明示の Any を検知する（開発用）"
+  - page: LIB-859-1.yaml
+    summary: "Python のモジュールの import の向きを契約で検査する（開発用）"
   - page: LIB-489-13.yaml
     summary: "プレビューで本文とスレッドの書き込みの Markdown を共通のスタイルで HTML に描き、無害化する"
   - page: LIB-489-18.yaml

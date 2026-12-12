@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
 from checker import find_referrers
 from comments import read_validated
-from commands import (
+from staging import (
     BODY_INPUT_KEY,
     HTML_BODY_INPUT_KEY,
     OPTION_KEYS,
@@ -27,6 +27,7 @@ from errors import (
     EditConflictError,
     EditInvalidError,
     EditNotFoundError,
+    BlockedEdit,
     EditsBlockedError,
     ItemNotFoundError,
     MindmapError,
@@ -156,8 +157,6 @@ type _EditOp = Literal[
     "setting",
 ]
 
-type _BlockedReason = Literal["changed", "missing", "referenced", "invalid"]
-
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class PendingEdit:
@@ -189,18 +188,6 @@ class EditFile:
     new_seq: int
     # 連番の小さい順の編集
     items: list[PendingEdit]
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class BlockedEdit:
-    """保存の 409 の `blocked[]` の 1 件。"""
-
-    id: str
-    reason: _BlockedReason
-    # 利用者に出す日本語の理由
-    detail: str
-    # `referenced` のとき、削除する項目を指している項目の ID
-    refs: list[str] = field(default_factory=list)
 
 
 def load_edits(root: Path) -> EditFile:

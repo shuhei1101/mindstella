@@ -10,6 +10,7 @@ from typing import Any
 import state
 from errors import ArgumentError, SchemaMismatchError
 from store import remove_files, write_failed, write_temp
+from workspace_id import workspace_id_of
 
 # `workspaces/{ID}/` の下の前回参照した時点（`{"read_seq": 整数}`）
 READ_POINT_FILE = "read_point.json"
@@ -130,9 +131,6 @@ def clear_migration_report(root: Path, *, state_root: Path | None = None) -> Non
 
 def _workspace_state_dir(root: Path, state_root: Path | None) -> Path:
     """ワークスペースの状態を配置するフォルダ（`workspaces/{ID}/`）を返却する。"""
-    # ワークスペースの管理がこのモジュールを読み込むため、関数の中で読み込む
-    from workspaces import workspace_id_of
-
     base = state_root if state_root is not None else state.state_root(os.environ)
     return state.workspace_dir(base, workspace_id_of(root))
 
