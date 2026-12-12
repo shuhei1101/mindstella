@@ -1,0 +1,106 @@
+tasks:
+  - process: 初期構築
+    status: skipped
+    reason: 既存リポジトリのため対象外
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: リバースエンジニアリング
+    status: skipped
+    reason: 結合テスト 1 件の確認の方法だけを変え、棚卸しする対象が無い
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 方針決め
+    status: skipped
+    reason: 方針決めを依頼する Issue ではない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: PoC 検証
+    status: skipped
+    reason: Python の Playwright の page.wait_for_function・locator.evaluate で待つ確認は、既存の結合テスト（tests/integration/storybook_react/test_term_tip_stories.py 等）で使用しており、未検証の技術機構に依存しない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 複合ユースケース設計
+    status: skipped
+    reason: 利用者の振る舞いを変えない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: デザインスタイル選定
+    status: skipped
+    reason: 画面を変えないため、判定フローチャート『モック要否』で作らない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 画面一覧・画面遷移
+    status: skipped
+    reason: 画面を変えないため、判定フローチャート『モック要否』で作らない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 単一ユースケース設計
+    status: skipped
+    reason: 利用者の振る舞いを変えない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: モック作成
+    status: skipped
+    reason: 画面を変えないため、判定フローチャート『モック要否』で作らない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: データ設計
+    status: skipped
+    reason: データを変えない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: インターフェース定義設計
+    status: skipped
+    reason: インターフェースを変えない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: エージェント・MCP サーバー設計
+    status: skipped
+    reason: エージェント・MCP サーバーを変えない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: エージェントフロー・LLM 呼び出し設計
+    status: skipped
+    reason: LLM の呼び出しを変えない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 精度評価設計
+    status: skipped
+    reason: LLM の出力の精度を評価する変更ではない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 部品設計
+    status: skipped
+    reason: 部品を変えない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 画面設計
+    status: skipped
+    reason: 画面設計『スレッド』（SCR-489-4）の振る舞いは変えず、それを確認するテストの待ち方だけを変える
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: モジュール構成設計
+    status: skipped
+    reason: モジュールを変えない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: ドキュメント修正
+    status: skipped
+    reason: 更新するドキュメントが無い
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 単体テスト作成
+    status: skipped
+    reason: 変更は結合テストだけで、単体テストの対象のコードを変えない
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 実装
+    status: skipped
+    reason: 製品のコードを変えない（結合テストのコードだけを変える）
+    updated_by: planner
+    updated_at: '2026-12-12T06:31:54.186491+00:00'
+  - process: 結合テスト作成
+    status: done
+    note: tests/integration/preview/test_spa_thread_screen.py の test_open_latest のスクロールの位置の確認を、1 回の評価から、位置の条件が満たされるまで待つ確認（Python の Playwright には expect.poll が無いため page.wait_for_function 等）にする
+    updated_by: planner
+    updated_at: '2026-12-12T06:42:59.746784+00:00'

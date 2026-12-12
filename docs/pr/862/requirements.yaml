@@ -1,0 +1,7 @@
+scope_out:
+  - item: 結合テストの他の、要素の位置・大きさを 1 回だけ評価する確認（test_spa_thread_screen.py の見出しの高さの比較・test_spa_decisions_screen.py の scrollTop の比較 等）
+    reason: スクロールの動き（scrollIntoView の smooth 等）の完了を待たずに評価する箇所ではなく、評価した時点で値が確定している測定のため、同じ型の不具合ではない
+    plan: none
+  - item: 結合テスト（フロント）（TL-4）を並列数 4 で全件実行して、test_open_latest が pass することの確認
+    reason: 判定フローチャート『結合テストの実行範囲』では、全件の実行は利用者の指示かスプリントの区切りのタグの前だけで、この作業 PR では全件にしない。間欠の fail は 1 回の全件の pass では解消を示せない。スプリントの区切りの全件実行で確認される
+    plan: none
