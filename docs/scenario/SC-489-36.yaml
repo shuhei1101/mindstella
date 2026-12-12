@@ -190,7 +190,7 @@ scenarios:
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 書き換える設定
-        description: 画面が読み込む mdmark のバージョンを、`latest` でもタグ（`v{数字}.{数字}.{数字}`）でも 40 桁の小文字の 16 進の commit の SHA でもない値（7 桁に短縮した SHA・大文字を含む SHA など）にして渡す
+        description: 画面が読み込む mdmark のバージョンを、`latest` でもタグ（`v{数字}.{数字}.{数字}`）でもない値にして渡す
         notes: '`develop`'
     flow: |-
       ```mermaid
@@ -259,35 +259,6 @@ scenarios:
       - エラーの本文に、合わない図の種類のキーがある
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
     test: test_error_when_mdmark_map_invalid
-  - name: 正常シナリオ（画面が読み込む mdmark のバージョンを commit の SHA にする）
-    setup:
-      - name: Mock
-        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
-      - name: make_workspace
-        description: 作成を済ませ、`config.yaml` が mdmark の設定を持たないワークスペース
-      - name: 書き換える設定
-        description: 画面が読み込む mdmark のバージョンを、40 桁の commit の SHA にする
-    flow: |-
-      <!-- map -->
-
-      ```mermaid
-      sequenceDiagram
-        participant CC as MindStella のセッション
-        participant SV as サーバー
-        participant WS as ワークスペース
-
-        CC->>SV: mdmark のバージョンを指定する
-        SV->>WS: config.yaml を読む
-        SV->>SV: 指定したキーを置き換え、スキーマと突き合わせる
-        SV->>WS: config.yaml を書く
-        SV-->>CC: 書き換えた後の設定
-      ```
-
-      <!-- /map -->
-    expected:
-      - '`config.yaml` の mdmark のバージョンが指定した SHA である'
-      - ワークスペースの全ての YAML がスキーマに合う
-    test: test_normal_when_mdmark_version_sha
 lead: MindStella のセッションが、話し合いの途中でワークスペースの設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こしの設定・画面が読み込む mdmark のバージョンと図の種類）を書き換える単一ユースケース。
 issue: 44
 primary_actor: MindStella のセッション

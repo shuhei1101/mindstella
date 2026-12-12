@@ -1,0 +1,7 @@
+confirmations:
+  - topic: '#852 要望 4 の、mdmark の公開関数の引数が変わったことに利用者の画面が壊れる前に気付く仕組み'
+    decision: 既定は latest（mdmark の develop の先頭）のまま、画面の結合テストを mdmark の develop の先頭の配布物でも実行して、呼び出しが例外を投げずに描けることを確認する（ユーザーの返信で案 A。推奨案 B から変更）
+    decided_by: reply
+    approver: shuhei1101
+    commit: 10c29a60
+    thread: https://github.com/shuhei1101/mindstella/pull/855#discussion_r4890414002
