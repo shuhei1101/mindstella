@@ -1,0 +1,20 @@
+$ (rc=0; pytest tests/integration/preview/test_spa_thread_screen.py -m "not serial_integration" -n 1 --dist loadfile; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; pytest tests/integration/preview/test_spa_thread_screen.py -m serial_integration; r=$?; [ $r -eq 0 ] || [ $r -eq 5 ] || rc=1; exit $rc)
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-test-open-latest-wait-scroll
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+created: 1/1 worker
+1 worker [38 items]
+
+......................................                                   [100%]
+============================= 38 passed in 42.50s ==============================
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/fix-preview-test-open-latest-wait-scroll
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collected 38 items / 38 deselected / 0 selected
+
+============================ 38 deselected in 0.02s ============================
+exit=0
