@@ -463,7 +463,7 @@ def test_open_latest(page: Page, write_review_preview: WriteReviewPreview, make_
     latest = _panel(page).locator("article[data-post-id='TH-1-7']")
     # 検証
     expect(latest).to_be_focused()
-    # 先頭を並びの上端に合わせる。その位置が一番下を超えるときは一番下まで送信する（スクロールが止まって条件を満たすまで待つ）
+    # 先頭を並びの上端に合わせる。その位置が一番下を超えるときは一番下までスクロールする（条件を満たすまで待つ）
     page.wait_for_function(
         """(article) => {
           const list = article.closest('ol');
