@@ -50,7 +50,10 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-11T16:00:08.136270+00:00'
   - process: インターフェース定義設計
-    status: todo
+    status: done
+    note: IF-489-70（mdmark の develop の先頭の配布物で本文・配る書き出しを描くフローを追加し、制約「描画のライブラリ」に引数の構造と前の mdmark の扱いを追加）
+    updated_by: planner
+    updated_at: '2026-12-12T04:34:27.529925+00:00'
   - process: エージェント・MCP サーバー設計
     status: skipped
     reason: エージェント・MCP のツールを変えないため対象外
