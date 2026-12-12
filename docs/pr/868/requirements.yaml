@@ -17,6 +17,11 @@ docs:
     status: done
     updated_by: planner
     updated_at: '2026-12-12T10:29:59.516548+00:00'
+  - page: docs/module/MOD-531-3.py.yaml
+    change: check_flow の flow の型を、実装に合わせて Mapping[str, object] にする
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-12T11:30:28.207351+00:00'
 scope_out:
   - item: 画面（frontend/src）の TypeScript の型検査
     reason: Issue の対象は basedpyright で検査する Python に限る
