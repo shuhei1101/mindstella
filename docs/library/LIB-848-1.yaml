@@ -26,7 +26,7 @@ install: |-
   ```
 
   依存の `nodejs-wheel-binaries` が Node を同梱するため、システムに Node は要らない。
-  検査するコードが import するライブラリ（PyYAML・jsonschema・mcp・pytest ほか）も同じ仮想環境に入れておく。入っていないと `reportMissingImports` と型が分からない違反が出て、ベースラインと食い違う。
+  検査するコードが import するライブラリ（PyYAML・jsonschema・mcp・pytest ほか）も同じ仮想環境に入れておく。入っていないと `reportMissingImports` と型が分からない違反が出て、検査に失敗する。
 catalogs:
   - name: コマンド
     version: 1.40.2
