@@ -90,9 +90,9 @@ tasks:
     updated_by: planner
     updated_at: '2026-12-12T00:16:19.869207+00:00'
   - process: 単体テスト作成
-    status: todo
+    status: done
     updated_by: planner
-    updated_at: '2026-12-12T00:16:26.591717+00:00'
+    updated_at: '2026-12-12T00:26:01.127884+00:00'
     note: モジュール構成設計で追加した lint_imports.py（MOD-859-3）・find_source_row・find_workspace_row の単体テストと、移した validate_options の単体テスト
   - process: 実装
     status: todo
