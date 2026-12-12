@@ -32,4 +32,5 @@ scope_out:
     reason: 要望 4 はユーザーの回答で案 A（既定の latest のまま、結合テストを mdmark の develop の先頭の配布物で実行する）に決まった（https://github.com/shuhei1101/mindstella/pull/855#discussion_r4896809997）
     plan: none
   - item: mdmark の契約の変更に、作業 PR の差分に依らず気付く契機（常に実行する結合テスト・定期の実行）
-    reason: ユーザーが今回の対応だけにすると回答した
+    reason: ユーザーが、作業 PR が来ない間に壊れても気付けなくてよい（今回の対応だけにする）と回答した（https://github.com/shuhei1101/mindstella/pull/855#discussion_r4896903942）
+    plan: none
