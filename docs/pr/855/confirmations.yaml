@@ -5,3 +5,9 @@ confirmations:
     approver: shuhei1101
     commit: 10c29a60
     thread: https://github.com/shuhei1101/mindstella/pull/855#discussion_r4890414002
+  - topic: mdmark の契約の変更に気付く結合テストを実行する契機
+    decision: 案 A・B のどちらも採らず、差分に依らない契機は持たない（今回の対応だけにする）
+    decided_by: reply
+    approver: shuhei1101
+    commit: 1bcbb228
+    thread: https://github.com/shuhei1101/mindstella/pull/855#discussion_r4896884158
