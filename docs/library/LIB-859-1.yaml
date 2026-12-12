@@ -54,7 +54,7 @@ catalogs:
         description: 同じ層を `|` で区切ると互いに import できず、`:` で区切ると互いに import できる。`containers` を省くと、層の名前を `root_packages` のパッケージ名そのものとして扱う
 limitations:
   - item: パッケージを持たないモジュール
-    content: grimp は `root_packages` を `__init__.py` を持つパッケージとして解析する。単体の `.py` のモジュールは、モジュールごとの `{モジュール名}/__init__.py` をそのファイルへのシンボリックリンクで作り、そのフォルダを `PYTHONPATH` に入れて解析させる
+    content: '`root_packages` に単体の `.py` のモジュールを指定すると、grimp が `NotATopLevelModule` を送出して解析しない（`__init__.py` を持たない名前空間パッケージのフォルダは解析できる）。単体の `.py` のモジュールは、モジュールごとの `{モジュール名}/__init__.py` をそのファイルへのシンボリックリンクで作り、そのフォルダを `PYTHONPATH` に入れて解析させる'
   - item: 間接の import
     content: forbidden 契約は既定で間接の経路も違反にする（`allow_indirect_imports` で変える）
 selection:
