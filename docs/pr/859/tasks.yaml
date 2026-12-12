@@ -95,7 +95,10 @@ tasks:
     updated_at: '2026-12-12T00:26:01.127884+00:00'
     note: モジュール構成設計で追加した lint_imports.py（MOD-859-3）・find_source_row・find_workspace_row の単体テストと、移した validate_options の単体テスト
   - process: 実装
-    status: todo
+    status: done
+    note: 層に反する要素を staging.py・workspace_id.py・errors.py・sessions.py・project_index.py へ移し、tools/lint_imports.py と [tool.importlinter] の契約を追加
+    updated_by: planner
+    updated_at: '2026-12-12T00:42:02.960721+00:00'
   - process: 結合テスト作成
     status: skipped
     reason: 開発の検査の追加と import の向きの修正だけで、結合テストで確認する振る舞いを変えない
