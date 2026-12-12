@@ -101,7 +101,7 @@ layers:
     run_all: 未確定
   - id: TL-7
     name: lint
-    description: ruff の check（リポジトリの直下の `pyproject.toml` の `[tool.ruff]`）で Python の `plugins/` と `tests/` を、basedpyright の型検査（`pyproject.toml` の `[tool.basedpyright]`。既存の違反は `.basedpyright/baseline.json`）で同じ範囲を、import-linter（`python tools/lint_imports.py`。契約は `pyproject.toml` の `[tool.importlinter]`）で `plugins/mindstella/skills/mindmap/scripts/` の依存の向きを、tsc の型検査（`npm run typecheck`）で React の側（`frontend/tsconfig.json`）を、ESLint（`npm run lint` の `eslint frontend/src`。設定は `eslint.config.js`）で React の側の `frontend/src/` だけを検査する。formatter と import の並びの検査は含めない。commit の前に lefthook（`lefthook.yml`）が、`frontend/` かビルドの設定を変えたときは `npm run build`・`npm run build-export` の後に `preview/spa/`・`preview/export/` に未 commit の差分があれば止める
+    description: ruff の check（リポジトリの直下の `pyproject.toml` の `[tool.ruff]`）で Python の `plugins/`・`tests/`・`tools/` を、basedpyright の型検査（`pyproject.toml` の `[tool.basedpyright]`。既存の違反は `.basedpyright/baseline.json`）で同じ範囲を、import-linter（`python tools/lint_imports.py`。契約は `pyproject.toml` の `[tool.importlinter]`）で `plugins/mindstella/skills/mindmap/scripts/` の依存の向きを、tsc の型検査（`npm run typecheck`）で React の側（`frontend/tsconfig.json`）を、ESLint（`npm run lint` の `eslint frontend/src`。設定は `eslint.config.js`）で React の側の `frontend/src/` だけを検査する。formatter と import の並びの検査は含めない。commit の前に lefthook（`lefthook.yml`）が、`frontend/` かビルドの設定を変えたときは `npm run build`・`npm run build-export` の後に `preview/spa/`・`preview/export/` に未 commit の差分があれば止める
     prerequisites:
       - Python 3.12 以上と、`requirements-dev.txt` で固定したバージョンの ruff・basedpyright・import-linter（外部ライブラリ『ruff』『basedpyright』『import-linter』）と、検査するコードが import する依存を、同じ仮想環境に入れて有効にしてある
       - Node 20.19 以上で `npm ci` を済ませてある（postinstall が lefthook のフックを共有の `.git/hooks/` に入れる）
@@ -111,7 +111,7 @@ layers:
       - '`scripts` にモジュールを追加・削除したら、`[tool.importlinter]` の `root_packages` と層を同じ commit で修正する。`root_packages` と `scripts/*.py` が食い違うと、`tools/lint_imports.py` は検査せずに終了コード 2 で止まる'
     run_all: |-
       ```bash
-      (rc=0; ruff check plugins tests || rc=1; basedpyright || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; exit $rc)
+      (rc=0; ruff check plugins tests tools || rc=1; basedpyright || rc=1; python tools/lint_imports.py || rc=1; npm run typecheck || rc=1; npm run lint || rc=1; exit $rc)
       ```
     run_one:
       label: ファイル

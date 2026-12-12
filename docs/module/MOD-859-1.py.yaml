@@ -76,6 +76,12 @@ constants:
     usecase: 採用する案の切り替え
     summary: 検討事項の利用者の選択を持つキー
     value: '"user_choice"'
+  - name: DECIDED_STATUS
+    title: 採用したときの状態
+    container: plugins/mindstella/skills/mindmap/scripts/staging.py
+    usecase: 採用する案の切り替え
+    summary: 検討事項の案を採用したときに入る状態（`switch_adopted` と『エントリーポイント』の `run_adopt` が参照する）
+    value: '"決定済み"'
 functions:
   - name: validate_input_keys
     title: 渡せないキーの確認

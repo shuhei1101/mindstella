@@ -45,6 +45,22 @@ functions:
     returns:
       type: str
       description: ワークスペースの ID
+  - name: recorded_id
+    title: 記録の設定の ID
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/workspace_id.py
+    usecase: 外部のアプリから起動する
+    scope: public
+    summary: 記録の設定の `id` を返却する。記録か `id` が無ければ `None`（`workspace_id_of` と、配信元の行が別のフォルダを指すときにそのフォルダの記録の ID を比べるワークスペースの管理が使用する）
+    args:
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: フォルダ
+    returns:
+      type: str | None
+      description: 記録の設定の ID
 notes:
   依存の向き: 種類の定義（`kinds.py`）だけに依存する。読み込みと書き込みと検証（`store.py`）・ワークスペースの README（`readme.py`）・前回参照した時点（`read_point.py`）・変更の検知（`change_detection.py`）・ワークスペースの管理（`workspaces.py`）は、モジュールの先頭で import する（モジュール構成『[エントリーポイント](id:MOD-489-156)』の補足の「依存の向き」）
 visibility: internal

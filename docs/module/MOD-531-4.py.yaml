@@ -117,6 +117,12 @@ constants:
     usecase: 外部のアプリから起動する
     summary: ユーザー配下のプラグインの MCP と重なる名前
     value: '{"mindstella", "project-index"}'
+  - name: PLUGIN_MANIFEST
+    title: プラグインの定義のファイル
+    container: plugins/mindstella/skills/mindmap/scripts/sessions.py
+    usecase: 外部のアプリから起動する
+    summary: '`validate_options` が `plugin_dirs` の各フォルダで確認する、プラグインのフォルダからの定義のファイル'
+    value: Path(".claude-plugin") / "plugin.json"
 functions:
   - name: new_session_id
     title: MindStella のセッションの ID を振る
