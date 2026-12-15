@@ -532,6 +532,88 @@ flows:
       - 一覧の `status` が `crashed` で、`last_error` が `trust:` で始まり、`.claude.json` のパスと初期設定を済ませる案内を含む
       - '`HOME` の一時フォルダに `.claude.json` が作られていない'
     test: test_error_when_claude_json_missing
+  - name: 正常系（新規の会話で再起動）
+    summary: '`account` を省いて `resume: false` を受けると、アカウントを変えずに `--resume` を付けずに同じ ID のまま再起動する'
+    setup:
+      - name: 常駐サーバー
+        description: '`CLAUDE_CONFIG_DIR` をテストのアカウントにして起動する'
+      - name: MindStella のセッション
+        description: 起動中で、会話の記録のファイルがある
+      - name: 入力
+        description: '本文 `{"resume": false}`'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST .../restart
+        participant 状態 as 状態のフォルダ
+        participant Balancer as claude-balancer（Mock）
+
+        クライアント->>API: POST（resume: false）
+        API-->>クライアント: 202
+        API->>Balancer: exec（--resume と --account を付けない）
+        Balancer-->>API: SessionStart
+        API->>状態: session.json を running
+      ```
+    expected:
+      - 応答が 202 で、`session` が依頼した ID
+      - 2 回目の `exec` の引数に `--resume` と `--account` が無い
+      - '`session.json` が `running` で、`claude_session_id` が前と違い、`session` が同じ'
+    test: test_normal_when_new_conversation
+  - name: 正常系（システムプロンプトが変わった）
+    summary: 追加のシステムプロンプトのファイルを書き換えて再起動すると、重ね直した文で起動して前の会話を引き継がず、重ね直した文のハッシュを記録する
+    setup:
+      - name: 常駐サーバー
+        description: '`CLAUDE_CONFIG_DIR` をテストのアカウントにして起動する'
+      - name: MindStella のセッション
+        description: 追加のシステムプロンプトを指定したワークスペースで起動し、会話の記録のファイルがある。起動の後にファイルを書き換える
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST .../restart
+        participant 状態 as 状態のフォルダ
+        participant Balancer as claude-balancer（Mock）
+
+        クライアント->>API: POST
+        API-->>クライアント: 202
+        API->>状態: system-prompt.md を重ね直す
+        API->>API: ハッシュが前と違う
+        API->>Balancer: exec（--resume を付けない）
+        Balancer-->>API: SessionStart
+        API->>状態: session.json の system_prompt_hash
+      ```
+    expected:
+      - 応答が 202
+      - 2 回目の `exec` の引数に `--resume` が無い
+      - '`system-prompt.md` が書き換えた文で終わる'
+      - '`system_prompt_hash` が `system-prompt.md` の SHA-256 で、前の値と違う'
+    test: test_normal_when_system_prompt_changed
+  - name: 異常系（追加のシステムプロンプトを参照できない）
+    summary: 追加のシステムプロンプトのファイルが無くなっていれば `exec` を起動せず、`crashed` にして `last_error` に記録し、ハッシュを変えない
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: MindStella のセッション
+        description: 追加のシステムプロンプトを指定したワークスペースで起動した後に、そのファイルを削除する
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST .../restart
+        participant 状態 as 状態のフォルダ
+
+        クライアント->>API: POST
+        API-->>クライアント: 202
+        API->>API: 追加のシステムプロンプトを参照できない
+        API->>状態: session.json を crashed・last_error
+      ```
+    expected:
+      - 応答が 202
+      - '`exec` が 1 回（作成のときだけ）'
+      - '`last_error` が `system_prompt:` で始まり、ファイルのパスを含む'
+      - '`system_prompt_hash` が前と同じ'
+    test: test_error_when_system_prompt_unreadable
 refs:
   - IF-531-2#
   - IF-531-3#

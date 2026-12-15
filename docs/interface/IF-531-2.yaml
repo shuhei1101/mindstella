@@ -402,6 +402,81 @@ flows:
       - Mock の Claude Code が起動しておらず、tmux のセッションと `session.json` が無い
       - 設定のフォルダに `.claude.json` が作られていない
     test: test_error_when_claude_json_missing
+  - name: 正常系（システムプロンプトを重ねる）
+    summary: 土台の後ろへ追加のシステムプロンプトを並びの順に空行で区切って重ねて保存し、そのファイルを `--append-system-prompt-file` で指定して起動し、本文のハッシュを記録する
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 追加のシステムプロンプト
+        description: 「一つ目の決まり」「二つ目の決まり」を持つ 2 つのファイル
+      - name: ワークスペース
+        description: 2 つのファイルをこの順で `system_prompt_files` に指定して作ったワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+        participant 状態 as 状態のフォルダ
+        participant Claude as Claude Code（Mock）
+
+        クライアント->>API: POST
+        API->>状態: system-prompt.md（土台と 2 つのファイルを重ねる）
+        API->>Claude: --append-system-prompt-file system-prompt.md
+        Claude-->>API: SessionStart
+        API->>状態: session.json の system_prompt_hash
+        API-->>クライアント: 201
+      ```
+    expected:
+      - 応答が 201
+      - Mock の Claude Code が `--append-system-prompt-file` を 1 回だけ、値を `workspaces/{id}/system-prompt.md` で受ける
+      - '`system-prompt.md` が土台のプロンプトファイルの本文・空行・「一つ目の決まり」・空行・「二つ目の決まり」'
+      - '`session.json` の `system_prompt_hash` が `system-prompt.md` の SHA-256'
+    test: test_normal_when_system_prompt_files_given
+  - name: 正常系（起動の指定の記録が無い）
+    summary: '`launch.json` が無ければ土台のシステムプロンプトだけを重ねて起動し、`launch_record_missing` を返却する'
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 状態のフォルダの `launch.json` を削除したワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+        participant 状態 as 状態のフォルダ
+
+        クライアント->>API: POST
+        API->>状態: system-prompt.md（土台だけ）
+        API-->>クライアント: 201 warnings: launch_record_missing
+      ```
+    expected:
+      - 応答が 201 で、`warnings` が `launch_record_missing` を含む
+      - '`system-prompt.md` が土台のプロンプトファイルの本文と同じ'
+      - '`launch.json` を作らない'
+    test: test_normal_when_launch_record_missing
+  - name: 異常系（追加のシステムプロンプトを参照できない）
+    summary: '`launch.json` の追加のシステムプロンプトのファイルが無くなっていれば、ペインも `session.json` も作らずに 422 を返却する'
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 追加のシステムプロンプトを指定して作った後に、そのファイルを削除したワークスペース
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces/{id}/sessions
+
+        クライアント->>API: POST
+        API->>API: 追加のシステムプロンプトを参照できない
+        API-->>クライアント: 422 system_prompt
+      ```
+    expected:
+      - 応答が 422 で、`stage` が `system_prompt`、`detail` がファイルのパスを含む
+      - Mock の Claude Code を起動しない
+      - tmux のセッションと `session.json` が残らない
+    test: test_error_when_system_prompt_file_missing
 refs:
   - IF-531-6#
   - IF-531-7#

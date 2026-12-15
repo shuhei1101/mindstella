@@ -578,6 +578,77 @@ flows:
       - それぞれ 400・422 で `stage` が `claude_md_imports`、`detail` に受けられないパスがある
       - フォルダに `.mindstella/`・`CLAUDE.md` が無く、状態のフォルダの記録と配信元の行が作られていない
     test: test_error_when_claude_md_import_invalid
+  - name: 正常系（追加のシステムプロンプトを指定する）
+    summary: '`~/` で始まる追加のシステムプロンプトのパスを受け、`~` を展開した絶対パスで `launch.json` に記録する'
+    setup:
+      - name: Mock
+        description: project-index の Mock（正常系と同じ）
+      - name: 常駐サーバー
+        description: 環境変数 `HOME` をテストの一時のフォルダにして起動する
+      - name: 追加のシステムプロンプト
+        description: '`{HOME}/prompts/aituber.md` に配置した UTF-8 のファイル'
+      - name: 入力
+        description: '記録が無いフォルダと、`system_prompt_files: ["~/prompts/aituber.md"]`'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+        participant 状態 as 状態のフォルダ
+
+        クライアント->>API: POST（system_prompt_files）
+        API->>API: ~ を展開し、UTF-8 で参照できるかを確認する
+        API->>状態: launch.json（system_prompt_files は絶対パス）
+        API-->>クライアント: 201 created
+      ```
+    expected:
+      - 応答が 201 で、`result` が `created`、`launch_options_recorded` が真
+      - '`launch.json` が `mcp_config: null`・`plugin_dirs: []`・`system_prompt_files: [{HOME}/prompts/aituber.md]`'
+    test: test_normal_when_system_prompt_files_given
+  - name: 異常系（追加のシステムプロンプトの形式が誤り）
+    summary: '`system_prompt_files` が `/` か `~/` から始まる文字列の並びでなければ 400 で、何も書き込まない'
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: 入力
+        description: 相対パスの並び、または並びでない文字列の `system_prompt_files`
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as POST /workspaces
+
+        クライアント->>API: POST（system_prompt_files が誤り）
+        API-->>クライアント: 400
+      ```
+    expected:
+      - 応答が 400 で、`detail` が `system_prompt_files` を含む
+      - フォルダに `.mindstella/` が無く、状態のフォルダに `workspaces/` が無い
+      - project-index の Mock が書き込みの依頼を受けていない
+    test: test_error_when_system_prompt_files_invalid
+  - name: 異常系（書き込む前の検査が拒否する）
+    summary: 作ったワークスペースを実際の project-index で配信し、採用した案を持たない決定済みと、種類が持てない関連の種類を `write_docs` が書き込む前に拒否する
+    setup:
+      - name: project-index
+        description: 実際の project-index（正常系（実際の project-index）と同じ）
+      - name: ワークスペース
+        description: '`POST /workspaces` で作り、`write_docs` で資料 A-1 を作ったワークスペース'
+      - name: 入力
+        description: 採用した案の無い決定済みの検討事項 D-2 の作成、または `related` に `parent` を持つ資料 A-2 の作成
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant テスト
+        participant PI as project-index
+
+        テスト->>PI: write_docs（create）
+        PI->>PI: スキーマの複製で検査する
+        PI-->>テスト: ValidationFailedError
+      ```
+    expected:
+      - '`write_docs` がエラーで、本文が `ValidationFailedError: ` で始まる'
+      - '`.mindstella/` の YAML が呼ぶ前と同じ'
+    test: test_error_when_real_project_index_rejects
 refs:
   - IF-489-1#
   - IF-489-17#

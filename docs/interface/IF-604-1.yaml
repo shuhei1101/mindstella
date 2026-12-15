@@ -360,6 +360,54 @@ flows:
       - '`config.yaml` が `flow` を持たず、ほかのキーが呼ぶ前と同じ'
       - project-index の Mock が文書の一覧・取得の依頼を受けていない
     test: test_normal_when_flow_removed
+  - name: 正常系（追加のシステムプロンプトを書き換える）
+    summary: '`system_prompt_files` だけを受け、`~` を展開した絶対パスで `launch.json` を書き換え、起動中の MindStella のセッションは止めない'
+    setup:
+      - name: 常駐サーバー
+        description: 環境変数 `HOME` をテストの一時のフォルダにして起動する
+      - name: ワークスペース
+        description: 追加の MCP・プラグインを指定して作り、MindStella のセッションを起動したワークスペース
+      - name: 入力
+        description: '`system_prompt_files: ["~/prompts/aituber.md"]` だけ'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as PATCH /workspaces/{id}
+        participant 状態 as 状態のフォルダ
+
+        クライアント->>API: PATCH（system_prompt_files）
+        API->>状態: launch.json の system_prompt_files を書き換える
+        API-->>クライアント: 200 changed
+      ```
+    expected:
+      - 応答が 200 で、`changed` が `system_prompt_files`
+      - '`launch.json` が `system_prompt_files` だけ `{HOME}/prompts/aituber.md` に変わる'
+      - Mock の Claude Code の起動が 1 回のままで、`session.json` が呼ぶ前と同じ
+    test: test_normal_when_system_prompt_files_changed
+  - name: 異常系（追加のシステムプロンプトを参照できない）
+    summary: 追加のシステムプロンプトのファイルが無いか UTF-8 で参照できなければ、ほかのキーも書き込まずに 422 を返却する
+    setup:
+      - name: 常駐サーバー
+        description: 正常系と同じ
+      - name: ワークスペース
+        description: 追加の MCP・プラグインを指定して作ったワークスペース
+      - name: 入力
+        description: '`settings.summary` と、無いファイルか Shift_JIS のファイルを指す `system_prompt_files`'
+    flow: |-
+      ```mermaid
+      sequenceDiagram
+        participant クライアント
+        participant API as PATCH /workspaces/{id}
+
+        クライアント->>API: PATCH（settings・system_prompt_files）
+        API->>API: 追加のシステムプロンプトを参照できない
+        API-->>クライアント: 422 system_prompt_files
+      ```
+    expected:
+      - 応答が 422 で、`stage` が `system_prompt_files`、`detail` がファイルのパスを含む
+      - 状態のフォルダと `config.yaml` が呼ぶ前と同じ
+    test: test_error_when_system_prompt_file_unreadable
 refs:
   - IF-531-1#
   - IF-489-55#
