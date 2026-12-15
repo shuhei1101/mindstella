@@ -280,3 +280,5 @@ notes:
     | 環境変数の名前 | 既存を使用する | 『server.py』の `PORT_ENV`、『serve.py』の `START_HOOK_ENV`・`STOP_HOOK_ENV`、『startup.py』の `ISOLATED_ENV`・`PARENT_PID_ENV` |
     | `TempServerExitedError`・`TempServerStartTimeoutError` | 別に新規作成する | 『ensure_server.py』の起動の例外は systemd --user のユニットの状態を持ち、子プロセスの終了コードと記録のファイルを持つ意味と違う |
     | `start_temp_server`・`stop_temp_server`・`temp_server`・`build_temp_environ`・`_free_port` | 別に新規作成する | PR #837 の反映作業の `common.py` に同じ役割の `start_server`・`stop_server`・`free_port` があり、これが 2 か所目。作業 PR ごとのフォルダは再利用できないため、プラグインのスクリプトのフォルダへ移す |
+test_files:
+  - tests/unit/scripts/test_temp_server.py

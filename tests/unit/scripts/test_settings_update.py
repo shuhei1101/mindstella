@@ -316,3 +316,45 @@ def test_update_display_when_settings_broken(
         settings_update.update_display(root, body)
     assert any(line.startswith("config.yaml: ") and "summary" in line for line in raised.value.lines)
     assert (root / RECORD_DIR / "config.yaml").read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("settings", "expected"),
+    [
+        pytest.param({"compact_docs": ["b.md", "c.md"]}, {"summary": "題名", "compact_docs": ["b.md", "c.md"]}, id="replace"),
+        pytest.param({"compact_docs": None}, {"summary": "題名"}, id="remove"),
+    ],
+)
+def test_merge_settings_when_compact_docs(settings: dict[str, object], expected: dict[str, object]) -> None:
+    """圧縮の後に注入する文書の並びを丸ごと置き換え、null で削除する（正常系）。"""
+    # 準備
+    current: dict[str, object] = {"summary": "題名", "compact_docs": ["a.md"]}
+    # 実行
+    merged, changed = settings_update.merge_settings(store.as_settings(current), settings)
+    # 検証
+    assert merged == expected
+    assert changed == ["compact_docs"]
+
+
+@pytest.mark.parametrize(
+    "compact_docs",
+    [
+        pytest.param([""], id="empty"),
+        pytest.param(["a.md", "a.md"], id="duplicated"),
+        pytest.param(["a\nb.md"], id="newline"),
+    ],
+)
+def test_save_settings_when_compact_docs_invalid(
+    make_workspace: MakeWorkspace, snapshot_tree: SnapshotTree, compact_docs: list[str]
+) -> None:
+    """圧縮の後に注入する文書の値がスキーマに合わなければ書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    workspace = store.load_workspace(root)
+    before = snapshot_tree(root)
+    settings: dict[str, object] = {"summary": "題名", "links": [], "compact_docs": compact_docs}
+    # 実行・検証
+    with pytest.raises(SchemaMismatchError) as raised:
+        settings_update.save_settings(workspace, store.as_settings(settings))
+    assert any(line.startswith("config.yaml: compact_docs") for line in raised.value.lines)
+    assert snapshot_tree(root) == before

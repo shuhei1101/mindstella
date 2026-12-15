@@ -1490,3 +1490,56 @@ def test_build_server_commit_runs_external_watch(
     _run_async(mcp_server.call_tool("commit", {"workspace": str(root), "summary": "まとめる", "session": session}))
     # 検証
     assert len(runs) == expected_runs
+
+
+def test_main_when_parent_pid_invalid(caplog: pytest.LogCaptureFixture, free_port: int) -> None:
+    """隔てた起動の起動元のプロセスの ID が誤りなら待ち受けずに止まる（異常系）。"""
+    # 準備
+    spy = _MainSpy(_FakeHttpServer())
+    caplog.set_level(logging.ERROR)
+    environ = {
+        "MINDSTELLA_PORT": str(free_port),
+        "MINDSTELLA_ISOLATED": "1",
+        "MINDSTELLA_PARENT_PID": "abc",
+    }
+    # 実行
+    result = server.main(build=spy.build, make_server=spy.make_server, environ=environ)
+    # 検証
+    assert result == 1
+    assert "mindstella.startup.parent_pid_invalid" in caplog.text
+    assert "abc" in caplog.text
+    assert spy.build_calls == 0
+    assert spy.make_server_calls == 0
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        probe.bind(("127.0.0.1", free_port))
+
+
+def test_main_when_isolated(monkeypatch: pytest.MonkeyPatch, free_port: int) -> None:
+    """隔てた起動ではフックを呼ばない設定で台帳を作り、起動元の監視を始める（正常系）。"""
+    # 準備
+    _spy_stop_all(monkeypatch)
+    monkeypatch.setattr(server, "PreviewRegistry", _RecordingRegistry)
+    watched: list[tuple[startup.ParentTarget, Callable[[], None]]] = []
+    monkeypatch.setattr(
+        startup,
+        "start_parent_watch",
+        fake_like(startup.start_parent_watch)(
+            lambda target, stop, on_exit, **_kwargs: watched.append((target, on_exit)) or threading.Thread()
+        ),
+    )
+    spy = _MainSpy(_FakeHttpServer())
+    environ = {
+        "MINDSTELLA_PORT": str(free_port),
+        "MINDSTELLA_ISOLATED": "1",
+        "MINDSTELLA_PARENT_PID": str(os.getpid()),
+        "MINDSTELLA_PREVIEW_STOP_HOOK": "hook",
+    }
+    # 実行
+    result = server.main(build=spy.build, make_server=spy.make_server, environ=environ)
+    # 検証
+    assert result == 0
+    previews = spy.previews
+    assert isinstance(previews, _RecordingRegistry)
+    assert previews.received_external is not None
+    assert previews.received_external.skip_hooks is True
+    assert watched == [(startup.ParentTarget(pid=os.getpid(), source="env"), spy.request_stop)]

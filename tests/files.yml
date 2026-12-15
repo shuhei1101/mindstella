@@ -2445,6 +2445,15 @@ files:
   related:
   - to: MOD-531-1
     type: see_also
+- path: unit/scripts/test_temp_server.py
+  name: 一時の常駐サーバーの単体テスト
+  description: temp_server.py（反映作業から起動する一時の常駐サーバー）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
+  tags:
+  - tool:pytest
+  - topic:単体テスト
+  related:
+  - to: MOD-876-1
+    type: see_also
 - path: unit/scripts/test_transcriber.py
   name: 文字起こしのインターフェースの単体テスト
   description: transcriber.py（文字起こしのインターフェース・失敗の種類・使えるかの確かめ）の単体テスト。テストの期待値や準備を確認・修正するときに読む。
