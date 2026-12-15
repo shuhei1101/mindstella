@@ -106,15 +106,15 @@ const LONG_CONVERSION_ERROR = [
 ].join("\n");
 
 /** 記録の取得が返却する外部の資料の状態（資料の ID → 状態） */
-const externalOk = (body: string, uncommittable: string | null = null): ExternalDocState => ({ status: "ok", missing: null, body, marked_body: null, uncommittable });
+const externalOk = (body: string, uncommittable: string | null = null): ExternalDocState => ({ status: "ok", missing: null, body, marked_body: null, uncommittable, body_format: "markdown", conversion_error: null });
 const EXTERNAL_DOCS: Record<string, ExternalDocState> = {
   "A-12": externalOk(BODY_EXTERNAL_DEVELOP),
   "A-13": externalOk(BODY_EXTERNAL_FEATURE, "ブランチ feature は、配信元の設定で直コミットを許可していません。"),
-  "A-14": { status: "missing", missing: "doc", body: null, marked_body: null, uncommittable: null },
-  "A-15": { status: "unreachable", missing: null, body: null, marked_body: null, uncommittable: null },
-  "A-17": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, conversion_error: "scripts/convert_prompt.py が終了コード 1 で終わりました: KeyError: 'parts'" },
-  "A-18": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, conversion_error: LONG_CONVERSION_ERROR },
-  "A-19": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, conversion_error: null },
+  "A-14": { status: "missing", missing: "doc", body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: null },
+  "A-15": { status: "unreachable", missing: null, body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: null },
+  "A-17": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: "scripts/convert_prompt.py が終了コード 1 で終わりました: KeyError: 'parts'" },
+  "A-18": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: LONG_CONVERSION_ERROR },
+  "A-19": { status: "no_body", missing: null, body: null, marked_body: null, uncommittable: null, body_format: null, conversion_error: null },
   "A-16": externalOk(BODY_EXTERNAL_DEVELOP, "ブランチ feature/script-writing-rules-for-long-stream は、配信元 aituber-characters-and-scripts の設定で直コミットを許可していないうえ、作業フォルダもありません。"),
 };
 

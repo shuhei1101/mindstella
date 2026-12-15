@@ -228,11 +228,17 @@ class ExternalDocNotFoundError(MindmapError):
 
 
 class ExternalDocWithoutBodyError(MindmapError):
-    """登録しようとした外部の文書が本文を持たない。配信は 400 にする。"""
+    """登録しようとした外部の文書が本文も変換の結果も持たない。配信は 400 にする。"""
 
-    def __init__(self, path: str) -> None:
-        """メッセージを `本文を持たない文書です: {パス}` にする。"""
-        super().__init__(f"本文を持たない文書です: {path}")
+    def __init__(self, path: str, conversion_error: str | None = None) -> None:
+        """メッセージを `本文を持たない文書です: {パス}` にし、変換が失敗した理由があれば改行して続ける。"""
+        message = f"本文を持たない文書です: {path}"
+        # 配信元の変換が失敗した: 理由を続ける
+        if conversion_error is not None:
+            message += f"\n変換に失敗しました: {conversion_error}"
+        super().__init__(message)
+        self.path = path
+        self.conversion_error = conversion_error
 
 
 class ProjectIndexUnavailableError(MindmapError):

@@ -50,7 +50,7 @@ export const BodyView = ({ label, item, id, index, source, versions, view, viewN
   const jsdiff = useLibrary("jsdiff").status;
   const mermaid = useLibrary("mermaid").status;
   const { threads, onOpenThread } = useThreadLinks();
-  const html = docFormatOf(item) === "html";
+  const html = docFormatOf(item, index.data.external_docs?.[item.id]) === "html";
   const current = bodyTextOf(index.data, item);
   const comparing = versions !== null && versions.before !== null && !versions.trimmed;
   const before = comparing ? versions.beforeBody : null;

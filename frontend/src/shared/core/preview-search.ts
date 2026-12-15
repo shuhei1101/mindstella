@@ -115,7 +115,7 @@ export const normalizeSearch = (search: PreviewSearch, context: SearchContext): 
   if (next.id === undefined) {
     delete next.full;
     delete next.h;
-  } else if (next.h !== undefined && entry !== undefined && docFormatOf(entry.item) === "html") {
+  } else if (next.h !== undefined && entry !== undefined && docFormatOf(entry.item, index.data.external_docs?.[entry.item.id]) === "html") {
     delete next.h;
   }
   if (next.diff !== undefined && !diffExists(next.diff, index)) delete next.diff;

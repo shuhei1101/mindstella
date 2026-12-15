@@ -144,7 +144,7 @@ export const DetailHeader = ({ item, kind, index, full, editable, editing, pendi
   const { canBack, canForward, backItem, forwardItem } = usePreviewSearch();
   const siblingKeys = useSiblingKeys(sibling);
   const favorites = useFavorites();
-  const format = docFormatOf(item);
+  const format = docFormatOf(item, index.data.external_docs?.[item.id]);
   const source = KIND_SPECS[kind].view.exportable && format === "md" && !editing ? bodyTextOf(index.data, item) : undefined;
   const fullLabel = full ? "元の大きさに戻す" : "全画面表示";
   return (
