@@ -161,6 +161,12 @@ export const SessionAccountField = ({ account, specified, restarting, error, swi
   const confirm = useConfirmDialog();
   const [open, setOpen] = useState(false);
   const [trigger, setTrigger] = useState<RestartTrigger>("switch");
+  const [wasRestarting, setWasRestarting] = useState(restarting);
+  // 再起動が終わったら、次の再起動（状態のバーからの依頼を含む）をアカウント切り替えのボタンに出す
+  if (restarting !== wasRestarting) {
+    setWasRestarting(restarting);
+    if (!restarting) setTrigger("switch");
+  }
   const close = () => {
     setOpen(false);
     onClearError();
@@ -198,7 +204,11 @@ export const SessionAccountField = ({ account, specified, restarting, error, swi
           restarting={restarting}
           trigger={trigger}
           error={error}
-          onSwitch={() => { setTrigger("switch"); setOpen(true); }}
+          onSwitch={() => {
+            onClearError();
+            setTrigger("switch");
+            setOpen(true);
+          }}
           onNewConversation={() => { void restartWithNewConversation(); }}
         />
       )}
