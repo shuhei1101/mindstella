@@ -1,0 +1,13 @@
+confirmations:
+  - topic: 移し替えの失敗の Discord の通知の文面
+    decision: '1 行目 `{ワークスペースの名前}: 記録の移し替えに失敗したため、プレビューを配り始めませんでした`、2 行目に例外のメッセージ（推奨案 A）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: e6af1748
+    thread: https://github.com/shuhei1101/mindstella/pull/888#discussion_r4932941866
+  - topic: 移し替え待ちのツールのエラーの文面
+    decision: '上限超過は `エラー: 記録を移し替えています。しばらくしてから呼び直してください: {フォルダ}`、失敗は `エラー: 記録の移し替えに失敗しています: {例外のメッセージ}`（推奨案 A）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: e6af1748
+    thread: https://github.com/shuhei1101/mindstella/pull/888#discussion_r4932942800
