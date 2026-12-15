@@ -473,7 +473,7 @@ functions:
       1. 値をそのまま、ファイルに対応するスキーマと突き合わせ、`iter_errors` のエラーごとに問題を作る（一番上の構造の誤りもここで拾う。検証器は `load_validators`）
          - キーのパスは `absolute_path` を `items[0].status` の形式にする（`_format_path`。一番上は `(全体)`）
          - パスが `items[{n}]` を含み、その要素が `id` を持つ場合、その `id` を問題の `id` に入れる
-         - エラーの `schema`（違反した部分スキーマ）の `$comment` が `CHECK_RULE_COMMENT` の場合、問題にしない（同じ決まりを手順 4 の `check_decision_rules` と『点検』の `_check_refs` が理由つきの問題にする）
+         - エラーの `schema`（違反した部分スキーマ）が、`$comment` が `CHECK_RULE_COMMENT` の部分スキーマかその中にある場合、問題にしない（エラーのスキーマのパスは `$ref` をたどった区切りを持たないため、`schema` の同一性で判定する。同じ決まりを手順 4 の `check_decision_rules` と『点検』の `_check_refs` が理由つきの問題にする）
       2. 種類の YAML なら、`items` の各要素の `tags` が並びのとき、`duplicate_tag_indexes` が返す位置ごとに `kind: schema`・キーのパス `items[{i}].tags[{j}]`・`detail` `同じタグが既にある` の問題を追加する（`id` はその要素の `id`）
       3. `docs.yaml` なら、`items` のうち `external` を持つ要素を並びの順に見て、配信元・ブランチ・パスの組が前の要素と同じ 2 件目以降に `kind: schema`・キーのパス `items[{i}].external`・`detail` `同じ外部の文書を指す資料が既にある（{先の ID}）` の問題を追加する（データ『ワークスペースの記録の形式』の決まり「外部の資料の重なり」）
       4. `decisions.yaml` なら、`check_decision_rules` の問題を追加する
