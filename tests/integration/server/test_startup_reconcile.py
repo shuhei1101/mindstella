@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import os
+import signal
+import subprocess
+import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -9,10 +13,31 @@ from pathlib import Path
 import pytest
 import yaml
 from claude_pane_fixtures import started_at
-from json_values import as_dict, as_dicts
+from external_access_helpers import recording_hook
+from json_values import as_dict, as_dicts, as_str
+from server_watchdog import spawn as spawn_watchdog
 from session_fixtures import SessionWorld, wait_until
-from workspace_fixtures import REPO_ROOT, unreachable_port
+from workspace_fixtures import (
+    CONFIG_HOME_ENV,
+    LISTEN_HOST,
+    MCP_PATH,
+    MDMARK_COMMAND_ENV,
+    NOOP_MDMARK_COMMAND,
+    PORT_ENV,
+    PROJECT_INDEX_PORT_ENV,
+    REPO_ROOT,
+    SERVER_SCRIPT,
+    STATE_HOME_ENV,
+    McpClient,
+    McpServer,
+    free_port,
+    is_listening,
+    read_server_status,
+    unreachable_port,
+)
 
+from .fixture_types import MakeWorkspace, StartServer
+from .http_helpers import http_request
 from .test_work_done_notify import FakeWebhook
 
 # Webhook の設定のファイルの場所を受ける環境変数
@@ -40,6 +65,42 @@ ISOLATED_SKIPPED_COUNT = 3
 
 # 別のフォルダのプラグインの配信の設定
 OTHER_AGENT_FLOWS_CONFIG = "/other/plugin/agent-flows/project-index.yaml"
+
+# 配信の開始・終了のフックと、隔てた起動で監視する起動元のプロセスの ID を受ける環境変数
+START_HOOK_ENV = "MINDSTELLA_PREVIEW_START_HOOK"
+STOP_HOOK_ENV = "MINDSTELLA_PREVIEW_STOP_HOOK"
+PARENT_PID_ENV = "MINDSTELLA_PARENT_PID"
+
+# フックを飛ばした・フックが失敗した・起動元が止まった・起動元の ID が不正なときのログのイベント名
+HOOK_SKIPPED_EVENT = "mindstella.preview.hook_skipped"
+HOOK_FAILED_EVENT = "mindstella.preview.hook_failed"
+PARENT_EXITED_EVENT = "mindstella.startup.parent_exited"
+PARENT_PID_INVALID_EVENT = "mindstella.startup.parent_pid_invalid"
+
+# 起動元が止まった・SIGTERM を送信した後に、常駐サーバーが終わるまで待つ秒数
+STOP_WAIT_SEC = 5.0
+
+# 起動に失敗する常駐サーバーが終わるまで待つ秒数
+FAILED_START_TIMEOUT_SEC = 30.0
+
+# 配信を確認するページのパスと、隔てた起動で配るワークスペースのフォルダの名前
+PAGE_PATH = "/"
+ISOLATED_FOLDER = "kakeibo"
+
+# 常駐サーバーを直接起動し、そのプロセスの ID を標準出力へ 1 行出して待ち続ける親プロセスのスクリプト
+# 引数: 常駐サーバーのスクリプト・常駐サーバーの記録のファイル
+PARENT_SCRIPT = """
+import subprocess
+import sys
+import time
+
+with open(sys.argv[2], "ab") as log:
+    server = subprocess.Popen(
+        [sys.executable, sys.argv[1]], stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT
+    )
+print(server.pid, flush=True)
+time.sleep(600)
+"""
 
 
 @pytest.fixture
@@ -240,7 +301,7 @@ def test_normal_when_session_rules_missing(session_world: SessionWorld) -> None:
     # 検証
     assert path.read_bytes() == INITIAL_RULES_FILE.read_bytes(), server.stderr_text()
     rules = yaml.safe_load(path.read_text(encoding="utf-8"))["rules"]
-    assert len(rules) == 3
+    assert len(rules) == 5
     assert all(set(rule) == {"content"} and rule["content"] for rule in rules)
     status, _body = world.api("GET", "/workspaces")
     assert status == 200
@@ -304,3 +365,151 @@ def test_normal_when_isolated_with_ids(session_world: SessionWorld) -> None:
     assert [(path.read_bytes(), path.stat().st_mtime_ns) for path in readmes] == before
     assert world.pi.requests == []
     assert _ids_file(world).read_text(encoding="utf-8") == ids_before
+
+
+def _isolated_env(record: Path, **extra: str) -> dict[str, str]:
+    """隔てた起動にし、配信の開始・終了のフックに record へ追記するコマンドを指定した環境変数を返却する。"""
+    return {**ISOLATED_ENV, START_HOOK_ENV: recording_hook(record), STOP_HOOK_ENV: recording_hook(record), **extra}
+
+
+def _standalone_env(tmp_path: Path, port: int, extra: dict[str, str]) -> dict[str, str]:
+    """McpServer を経ずに常駐サーバーを起動するときの環境変数（start_server と同じ隔て方）を返却する。"""
+    base = {key: value for key, value in os.environ.items() if not key.startswith("MINDSTELLA_")}
+    return {
+        **base,
+        "PYTHONUTF8": "1",
+        MDMARK_COMMAND_ENV: NOOP_MDMARK_COMMAND,
+        PROJECT_INDEX_PORT_ENV: str(free_port()),
+        STATE_HOME_ENV: str(tmp_path / "state"),
+        CONFIG_HOME_ENV: str(tmp_path / "config-home"),
+        PORT_ENV: str(port),
+        **extra,
+    }
+
+
+def _event_lines(log: str, event: str) -> list[str]:
+    """記録のうち、イベント名を持つ行。"""
+    return [line for line in log.splitlines() if event in line]
+
+
+def _is_gone(pid: int) -> bool:
+    """プロセスが無いか、終わって引き取られるのを待つ状態（zombie）なら真。"""
+    stat = Path(f"/proc/{pid}/stat")
+    return not stat.exists() or stat.read_text(encoding="utf-8").rsplit(")", 1)[1].split()[0] == "Z"
+
+
+def _serve_isolated_folder(server: McpServer, make_workspace: MakeWorkspace) -> None:
+    """ワークスペース C を作り、preview_url で配り始めて、ページが 200 を返却することを確かめる。"""
+    root = make_workspace(name=ISOLATED_FOLDER)
+    result = server.call("preview_url", workspace=str(root))
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert http_request(as_str(result.data["url"]), PAGE_PATH).status == 200
+
+
+def test_normal_when_isolated_hooks_skipped(
+    tmp_path: Path, start_server: StartServer, make_workspace: MakeWorkspace
+) -> None:
+    """隔てた起動で配り始め・止めても、配信の開始・終了のフックを呼ばずにログに記録する（正常系）。"""
+    # 準備
+    record = tmp_path / "hook.txt"
+    server = start_server(extra_env=_isolated_env(record))
+    # 実行
+    _serve_isolated_folder(server, make_workspace)
+    server.process.send_signal(signal.SIGTERM)
+    server.wait_exit(timeout=STOP_WAIT_SEC)
+    # 検証
+    log = server.stderr_text()
+    skipped = _event_lines(log, HOOK_SKIPPED_EVENT)
+    assert len(skipped) == 2, log
+    assert "kind=start" in skipped[0], log
+    assert "kind=stop" in skipped[1], log
+    assert f"name={ISOLATED_FOLDER}" in skipped[0], log
+    assert f"name={ISOLATED_FOLDER}" in skipped[1], log
+    assert _event_lines(log, HOOK_FAILED_EVENT) == []
+    assert not record.exists()
+    assert not is_listening(server.port)
+
+
+def test_normal_when_isolated_parent_killed(
+    tmp_path: Path, start_server: StartServer, make_workspace: MakeWorkspace
+) -> None:
+    """起動元のプロセスが強制終了されると、常駐サーバーがフックを呼ばずに自分で終わる（正常系）。"""
+    # 準備
+    record = tmp_path / "hook.txt"
+    parent = subprocess.Popen(["sleep", "600"])
+    server = start_server(extra_env=_isolated_env(record, **{PARENT_PID_ENV: str(parent.pid)}))
+    _serve_isolated_folder(server, make_workspace)
+    # 実行
+    parent.kill()
+    parent.wait()
+    server.wait_exit(timeout=STOP_WAIT_SEC)
+    # 検証
+    log = server.stderr_text()
+    exited = _event_lines(log, PARENT_EXITED_EVENT)
+    assert len(exited) == 1, log
+    assert f"pid={parent.pid}" in exited[0]
+    assert not is_listening(server.port)
+    assert not record.exists()
+
+
+def test_error_when_parent_pid_invalid(tmp_path: Path) -> None:
+    """MINDSTELLA_PARENT_PID が 1 以上の整数でなければ、待ち受けを始めずに終わる（異常系）。"""
+    # 準備
+    port = free_port()
+    env = _standalone_env(tmp_path, port, {**ISOLATED_ENV, PARENT_PID_ENV: "abc"})
+    # 実行
+    completed = subprocess.run(
+        [sys.executable, str(SERVER_SCRIPT)],
+        env=env,
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=FAILED_START_TIMEOUT_SEC,
+        check=False,
+    )
+    # 検証
+    log = completed.stdout + completed.stderr
+    assert completed.returncode == 1, log
+    invalid = _event_lines(log, PARENT_PID_INVALID_EVENT)
+    assert len(invalid) == 1, log
+    assert "abc" in invalid[0]
+    assert not is_listening(port)
+
+
+def test_normal_when_isolated_parent_killed_without_pid(tmp_path: Path, make_workspace: MakeWorkspace) -> None:
+    """MINDSTELLA_PARENT_PID が無い隔てた起動でも、親プロセスが強制終了されると常駐サーバーが自分で終わる（正常系）。"""
+    # 準備
+    record = tmp_path / "hook.txt"
+    server_log = tmp_path / "server.log"
+    port = free_port()
+    parent = subprocess.Popen(
+        [sys.executable, "-c", PARENT_SCRIPT, str(SERVER_SCRIPT), str(server_log)],
+        env=_standalone_env(tmp_path, port, _isolated_env(record)),
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    assert parent.stdout is not None
+    server_pid = int(parent.stdout.readline())
+    # pytest が後片付けの前に終わっても常駐サーバーが残らないよう、見張りを起動する
+    spawn_watchdog(server_pid)
+    wait_until(lambda: read_server_status(port))
+    client = McpClient(f"http://{LISTEN_HOST}:{port}{MCP_PATH}")
+    root = make_workspace(name=ISOLATED_FOLDER)
+    served = client.call("preview_url", workspace=str(root))
+    client.close()
+    assert served.is_error is False, served.text
+    # 実行
+    parent.kill()
+    parent.wait()
+    wait_until(lambda: _is_gone(server_pid), timeout=STOP_WAIT_SEC)
+    # 検証
+    log = server_log.read_text(encoding="utf-8")
+    exited = _event_lines(log, PARENT_EXITED_EVENT)
+    assert len(exited) == 1, log
+    assert f"pid={parent.pid}" in exited[0]
+    assert "source=ppid" in exited[0]
+    assert not is_listening(port)
+    assert not record.exists()

@@ -37,10 +37,11 @@ EDITABLE_KEYS = (
     "display",
     "transcription",
     "mdmark",
+    "compact_docs",
 )
 
 # 値が `null` のときに削除してよい任意のキー
-REMOVABLE_KEYS = ("description", "links", "history_limit", "display", "transcription")
+REMOVABLE_KEYS = ("description", "links", "history_limit", "display", "transcription", "compact_docs")
 
 # 引き渡すと引数の誤りにする、削除した設定のキー
 REMOVED_KEYS = ("goal", "phases", "playbooks", "targets", "target_label", "categories")

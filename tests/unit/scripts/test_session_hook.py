@@ -17,6 +17,10 @@ from json_values import as_dict
 # 常駐サーバーのポート（post を差し替えるテストでは使用しない）
 PORT = 8784
 
+# 圧縮の後に参照し直す指示（session_hook.COMPACT_REREAD_LINE と同じ値）
+COMPACT_REREAD_LINE = "圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。"
+
+
 # MindStella のセッションの環境変数
 ENVIRON = {
     "MINDSTELLA_SESSION": "S-0123456789ab",
@@ -291,18 +295,25 @@ def test_post_read_point(serve_json: ServeJson) -> None:
     ("source", "flow", "contained", "absent"),
     [
         pytest.param(
-            "compact",
+            "resume",
             "src#doc",
             ["再開", "src#doc", "mindstella/startup"],
-            ["/mindstella:"],
+            ["/mindstella:", COMPACT_REREAD_LINE],
             id="resume_flow",
         ),
         pytest.param(
             "startup",
             None,
             ["起動", "mindstella/startup"],
-            ["進め方の文書", "/mindstella:"],
+            ["進め方の文書", "/mindstella:", COMPACT_REREAD_LINE],
             id="startup",
+        ),
+        pytest.param(
+            "compact",
+            "src#doc",
+            ["圧縮", "src#doc", "mindstella/startup", COMPACT_REREAD_LINE],
+            ["/mindstella:"],
+            id="compact",
         ),
     ],
 )

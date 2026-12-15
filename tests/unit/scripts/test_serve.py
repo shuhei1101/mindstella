@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -3691,3 +3692,98 @@ def test_reload_response_clears_external(
     # 検証
     assert response.status == 200
     assert context.external_cache.get(root, held) is None
+
+
+def _hook_skipped(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """フックを呼ばずに記録した `mindstella.preview.hook_skipped` のメッセージを返却する。"""
+    return [r.getMessage() for r in caplog.records if r.getMessage().startswith("mindstella.preview.hook_skipped")]
+
+
+def test_load_external_access_when_skip_hooks() -> None:
+    """隔てた起動でもフックのコマンドを取得し、呼ばない指定を持たせる（正常系）。"""
+    # 準備
+    environ = {"MINDSTELLA_PREVIEW_START_HOOK": "pub add", "MINDSTELLA_PREVIEW_STOP_HOOK": "pub rm"}
+    # 実行
+    result = serve.load_external_access(environ, skip_hooks=True)
+    # 検証
+    assert result.start_hook == ("pub", "add")
+    assert result.stop_hook == ("pub", "rm")
+    assert result.skip_hooks is True
+
+
+def test_stop_all_when_hooks_skipped(
+    make_registry: Callable[[serve.ExternalAccess], serve.PreviewRegistry],
+    make_workspace: MakeWorkspace,
+    make_item: MakeItem,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """隔てた起動では配り始めも止めるときもフックを呼ばない（正常系）。"""
+    # 準備
+    calls = _record_hook_calls(monkeypatch)
+    waited: list[list[tuple[subprocess.Popen[bytes] | None, serve.HookTarget]]] = []
+
+    def fake_wait_hooks(
+        hooks: list[tuple[subprocess.Popen[bytes] | None, serve.HookTarget]],
+        *,
+        timeout: float = serve.HOOK_TIMEOUT_SEC,
+        send_timeout: float = 0.0,
+    ) -> None:
+        """待ったフックを記録する。"""
+        waited.append(list(hooks))
+
+    monkeypatch.setattr(serve, "wait_hooks", fake_wait_hooks)
+    registry = make_registry(serve.ExternalAccess(start_hook=("start",), stop_hook=("stop",), skip_hooks=True))
+    root = make_workspace(make_item("D-1"), name="first")
+    caplog.set_level("INFO")
+    # 実行
+    registry.start(root)
+    registry.stop_all()
+    # 検証
+    assert calls == []
+    assert waited in ([], [[]])
+    assert _hook_skipped(caplog) == [
+        "mindstella.preview.hook_skipped kind=start name=first",
+        "mindstella.preview.hook_skipped kind=stop name=first",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("start_hook", "stop_hook", "skip_hooks", "kind", "expected", "skipped"),
+    [
+        pytest.param(
+            ("pub",),
+            (),
+            True,
+            "start",
+            (),
+            ["mindstella.preview.hook_skipped kind=start name=kakeibo"],
+            id="skipped",
+        ),
+        pytest.param(("pub",), (), True, "stop", (), [], id="no_command"),
+        pytest.param((), ("rm",), False, "stop", ("rm",), [], id="not_isolated"),
+    ],
+)
+def test_hook_command(
+    make_registry: Callable[[serve.ExternalAccess], serve.PreviewRegistry],
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    start_hook: tuple[str, ...],
+    stop_hook: tuple[str, ...],
+    skip_hooks: bool,
+    kind: Literal["start", "stop"],
+    expected: tuple[str, ...],
+    skipped: list[str],
+) -> None:
+    """隔てた起動ではコマンドがあっても記録して空を返却する（正常系）。"""
+    # 準備
+    registry = make_registry(
+        serve.ExternalAccess(start_hook=start_hook, stop_hook=stop_hook, skip_hooks=skip_hooks)
+    )
+    root = tmp_path / "kakeibo"
+    caplog.set_level("INFO")
+    # 実行
+    result = registry._hook_command(kind, root)
+    # 検証
+    assert result == expected
+    assert _hook_skipped(caplog) == skipped

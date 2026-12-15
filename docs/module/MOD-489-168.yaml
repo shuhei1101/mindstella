@@ -11,6 +11,7 @@ directory: |-
       ensure_server.py      常駐サーバーの起動の確認（システムの python3 で起動。Python 3.8 で読める構文と標準ライブラリだけ。systemd --user のユニット。構造はインターフェース定義『常駐サーバーの起動の確認』）
       session_hook.py       MindStella のセッションのフック（システムの python3 で起動。Python 3.8 で読める構文と標準ライブラリだけ）
       register.py           起動スクリプトの登録（`register` のサブコマンドがシステムの python3 で起動。Python 3.8 で読める構文と標準ライブラリだけ）
+        temp_server.py        一時の常駐サーバーの起動と停止（検証・反映作業のスクリプトが仮想環境の Python で import する）
   ```
 diagrams:
   - name: 全体

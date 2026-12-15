@@ -126,7 +126,7 @@ data_models:
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
     usecase: プレビューを外から見る
     role: DTO
-    summary: 環境変数から読んだ、許可するホスト名と起動時・終了時のフック。`@dataclass(frozen=True, slots=True, kw_only=True)`。どの値も無いときは空の既定値（`ExternalAccess()`）で、今と同じ動きになる
+    summary: 環境変数から読んだ、許可するホスト名と起動時・終了時のフックと、フックを呼ばないか。`@dataclass(frozen=True, slots=True, kw_only=True)`。どの値も無いときは空の既定値（`ExternalAccess()`）で、今と同じ動きになる
     properties:
       - name: allowed_hosts
         type: frozenset[str]
@@ -140,6 +140,10 @@ data_models:
         type: tuple[str, ...]
         default: ()
         description: 終了時のフックのコマンドと引数（空なら呼ばない）
+      - name: skip_hooks
+        type: bool
+        default: 'False'
+        description: 真なら起動時・終了時のフックを呼ばずに記録する（隔てた起動。インターフェース定義『常駐サーバーの起動時の照合』の制約「隔てた起動」）
   - name: SessionAccess
     title: 画面からのセッションの操作
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -275,13 +279,13 @@ classes:
           1. `_guard` を取り、`_servers` にあればその URL と `False` を返す（検査しない・フックを呼ばない）
           2. ワークスペースの ID を引く（『ワークスペースの ID』の `workspace_id_of`）
              - `_by_id` に別のフォルダがあり、そのフォルダに同じ ID の記録（`.mindstella/config.yaml`）が残っている場合、ID と配っているフォルダを持った `WorkspaceIdConflictError` を送出する（配らない・フックを呼ばない）
-             - `_by_id` に別のフォルダがあり、そのフォルダに同じ ID の記録が無い（フォルダを移した）場合、前のフォルダの配信の文脈と変更の検知を台帳から除外して手元に取り、続ける。手元の変更の検知の `ChangeDetector.stop` と終了時のフック（`_external.stop_hook` があれば、`_port`・前のフォルダの名前・画面のパス）は、`_guard` を放してから呼ぶ
+             - `_by_id` に別のフォルダがあり、そのフォルダに同じ ID の記録が無い（フォルダを移した）場合、前のフォルダの配信の文脈と変更の検知を台帳から除外して手元に取り、続ける。手元の変更の検知の `ChangeDetector.stop` と終了時のフック（`_hook_command("stop", 前のフォルダ)` が空でなければ、`_port`・前のフォルダの名前・画面のパス）は、`_guard` を放してから呼ぶ
           3. `config.yaml` を検査する（設定の検査。`check_settings`）
              - 問題がある場合、問題ごとの `config.yaml: {キーのパス}: {理由}` を `lines` に持った `SchemaMismatchError` を送出する（配らない）
           4. 読んだ設定を初めの値に、`root`・ID・`_port`・`_write_lock`・`_external.allowed_hosts`・`_input_targets`・`_transcriber` で `ServeContext` を作り、`_servers` と `_by_id` に入れる
           5. そのワークスペースの変更の検知を始める（『変更の検知』の `ChangeDetector.start`。書き換えの鍵と入力の宛先を渡す）
              - `[INFO]` ワークスペースを配り始めた（ワークスペース、URL）
-          6. `_external.start_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパス（`page_path`）でフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="start"`、`HookTarget` の `title` は配信の文脈の設定（`ServeContext.settings` の今の値）の `summary`（前後の空白を除く。空ならフォルダの名前。『セッションの管理』の `describe_workspace` と同じ取り方）。`url` は `_url`）で見守る（終了を待たずに次へ進む）
+          6. `_hook_command("start", ワークスペースのフォルダ)` が空でなければ、そのコマンドを `_port`・ワークスペースのフォルダの名前・画面のパス（`page_path`）でフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="start"`、`HookTarget` の `title` は配信の文脈の設定（`ServeContext.settings` の今の値）の `summary`（前後の空白を除く。空ならフォルダの名前。『セッションの管理』の `describe_workspace` と同じ取り方）。`url` は `_url`）で見守る（終了を待たずに次へ進む）
           7. URL と `True` を返す
         unit_tests:
           - name: test_start
@@ -392,7 +396,7 @@ classes:
         process: |-
           1. `_guard` を取り、`_by_id` で引いたワークスペースを `_servers`・`_by_id`・`_detectors` から除外して手元に取る
           2. `_guard` を放してから、手元の変更の検知の `ChangeDetector.stop` を呼ぶ
-          3. `_external.stop_hook` があれば、`_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="stop"`。`HookTarget` の `title`・`url` は、台帳から外した手元の配信の文脈から `start` の手順 6 と同じく作る）で見守る。フォルダを移したときの前のフォルダの終了時のフック（`start` の手順 2）も同じように見守る
+          3. `_hook_command("stop", ワークスペースのフォルダ)` が空でなければ、そのコマンドを `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、返った子プロセスを `watch_hook`（`kind="stop"`。`HookTarget` の `title`・`url` は、台帳から外した手元の配信の文脈から `start` の手順 6 と同じく作る）で見守る。フォルダを移したときの前のフォルダの終了時のフック（`start` の手順 2）も同じように見守る
         unit_tests:
           - name: test_stop_workspace
             case: 正常
@@ -428,7 +432,7 @@ classes:
         process: |-
           1. `_guard` を取り、`_servers`・`_by_id`・`_detectors` を空の辞書と入れ替えて、入れ替える前の中身を手元に取る（2 回目の呼び出しでは手元が空）
           2. `_guard` を放してから、手元の変更の検知ごとに `ChangeDetector.stop` を呼ぶ
-          3. `_external.stop_hook` があれば、手元の配信の文脈ごとに `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、全てを起動してから `wait_hooks`（`kind="stop"`。`HookTarget` の `title`・`url` は、手元の配信の文脈ごとに `start` の手順 6 と同じく作る）でまとめて終了を待ち、失敗の通知を送信し終えるまで戻らない
+          3. 手元の配信の文脈ごとに、`_hook_command("stop", ワークスペースのフォルダ)` が空でなければそのコマンドを `_port`・ワークスペースのフォルダの名前・画面のパスでフックを呼び（`run_hook`）、全てを起動してから `wait_hooks`（`kind="stop"`。`HookTarget` の `title`・`url` は、手元の配信の文脈ごとに `start` の手順 6 と同じく作る）でまとめて終了を待ち、失敗の通知を送信し終えるまで戻らない
         unit_tests:
           - name: test_stop_all
             case: 正常
@@ -454,6 +458,12 @@ classes:
             condition: '`external=ExternalAccess(stop_hook=(sys.executable, "-c", "raise SystemExit(2)"))` で作り 2 つ配ってから `stop_all`'
             mock: '`notify.notify_hook_failed`（受け取った引数を記録し、終了済みのスレッドを返す）'
             expected: '`stop_all` が戻った時点で `notify_hook_failed` が 2 回、`kind="stop"`・`reason="exit_code"`・`detail="2"` で呼ばれている'
+          - name: test_stop_all_when_hooks_skipped
+            case: 正常
+            summary: 隔てた起動では配り始めも止めるときもフックを呼ばない
+            condition: '`external=ExternalAccess(start_hook=("start",), stop_hook=("stop",), skip_hooks=True)` で作り、ワークスペース 1 つを `start` してから `stop_all`'
+            mock: '`run_hook`・`wait_hooks`（受け取った引数を記録する）'
+            expected: '`run_hook` が呼ばれず、`wait_hooks` が呼ばれないか空の並びで呼ばれる。`mindstella.preview.hook_skipped` の記録が `start`・`stop` の 2 件'
       - name: external_targets
         title: 見回る外部の資料
         kind: メソッド
@@ -518,6 +528,41 @@ classes:
           type: None
           description: '-'
         process: 1. `_external_cache.discard(root, ref)` を呼ぶ
+      - name: _hook_command
+        title: 呼ぶフックのコマンド
+        kind: メソッド
+        container: plugins/mindstella/skills/mindmap/scripts/serve.py
+        usecase: プレビューを外から見る
+        scope: internal
+        summary: 種類のフックのコマンドを返却する。隔てた起動ではコマンドがあっても呼ばずに記録し、空を返却する
+        args:
+          - name: kind
+            type: Literal["start", "stop"]
+            required: true
+            passing: positional
+            description: フックの種類
+          - name: root
+            type: Path
+            required: true
+            passing: positional
+            description: フックを呼ぶワークスペースのフォルダ
+        returns:
+          type: tuple[str, ...]
+          description: 呼ぶコマンドと引数。呼ばないときは空
+        process: |-
+          1. `kind` が `start` なら `_external.start_hook`、`stop` なら `_external.stop_hook` を取る
+          2. コマンドが空でなく `_external.skip_hooks` が真の場合、空を返却する
+             - `[INFO]` `mindstella.preview.hook_skipped`（フックの種類・ワークスペースのフォルダの名前）
+          3. コマンドを返却する
+        refs:
+          - IF-605-1#constraints[隔てた起動]
+        unit_tests:
+          - name: test_hook_command
+            case: 正常
+            summary: 隔てた起動ではコマンドがあっても記録して空を返却する
+            condition: '`parametrize`: `ExternalAccess(start_hook=("pub",), skip_hooks=True)` で `start` / 同じ設定で `stop`（`stop_hook` が空） / `ExternalAccess(stop_hook=("rm",))` で `stop`'
+            mock: なし
+            expected: '`()` で `mindstella.preview.hook_skipped` の記録が種類 `start` とフォルダの名前を持って 1 件 / `()` で記録が無い / `("rm",)` で記録が無い'
   - name: SettingsHolder
     title: 最後に検査に通った設定
     container: plugins/mindstella/skills/mindmap/scripts/serve.py
@@ -1734,6 +1779,12 @@ functions:
         default: None
         passing: keyword
         description: ホームの設定の `preview.public_url` のホスト名（`HomeSettings.public_host()`）
+      - name: skip_hooks
+        type: bool
+        required: false
+        default: 'False'
+        passing: keyword
+        description: 隔てた起動か（`server.py` が『startup.py』の `is_isolated` で求めて指定する）
     returns:
       type: ExternalAccess
       description: 外から見る設定（どれも無ければ空の既定値）
@@ -1746,7 +1797,7 @@ functions:
          - 分けられない（`ValueError`）場合、その値は空にする
            - `[WARNING]` フックのコマンドを分けられない（環境変数の名前、理由）
       3. `public_host` があれば、許可するホスト名に加える（インターフェース定義『プレビューの配信』の制約「公開 URL のホスト」）
-      4. 3 つの値で `ExternalAccess` を返す
+      4. 3 つの値と `skip_hooks` で `ExternalAccess` を返却する
     unit_tests:
       - name: test_load_external_access
         case: 正常
@@ -1772,6 +1823,12 @@ functions:
         condition: '`{ALLOWED_HOSTS_ENV: "a.example"}` と `public_host="preview.example.test"` / 空の辞書と `public_host="preview.example.test"`'
         mock: なし
         expected: '`allowed_hosts` が `{"a.example", "preview.example.test"}` / `{"preview.example.test"}`'
+      - name: test_load_external_access_when_skip_hooks
+        case: 正常
+        summary: 隔てた起動でもフックのコマンドを取得し、呼ばない指定を持たせる
+        condition: '`{START_HOOK_ENV: "pub add", STOP_HOOK_ENV: "pub rm"}` と `skip_hooks=True`'
+        mock: なし
+        expected: '`start_hook` が `("pub", "add")`、`stop_hook` が `("pub", "rm")`、`skip_hooks` が真'
   - name: threads_response
     title: スレッドの応答
     kind: 関数
@@ -2652,6 +2709,12 @@ notes:
     | `_typed_problem`（`type` を持つ問題の応答） | problem・type・about:blank | `problem_response`（`type` は常に `about:blank`）・api.py の問題の応答 | 別途新規作成する。`problem_response` の本文を作り、`type` だけを置き換える。`problem_response` に引数を足すと、呼ぶ側の全てに関わらない引数が増える |
     | `_TEXT_NOT_FOUND_TYPE`・`_TEXT_NOT_TEXT_TYPE`（404 の `type` の値） | type・urn・problem | 無し | 別途新規作成する。テキストの配信の 404 の理由を分ける値（`urn:mindstella:problem:file-not-found`・`urn:mindstella:problem:not-text`） |
   受け取ったフォルダのパス: '`ServeContext` に `given_root: Path | None = None`（`start` が受け取ったフォルダを `os.path.abspath` にしたパス。シンボリックリンクを解決しない）を加え、`start` が指定する。`records_response` の `_build` は読み込んだ後に `add_file_paths(data, context.given_root or context.root)`（『builder.py』）を呼ぶ。`local_rule_response` は `content` に加えて `path`（`str(local_rule_path(given_root))`、『local_rule.py』）を返却する（インターフェース定義『記録の取得』『ローカルルールの読み取り』。#825）。単体テスト `test_records_response_when_file_path`（シンボリックリンクのフォルダで配る。項目の `file_path` がリンクのパスで始まる）と `test_local_rule_response_when_path`（`path` が `{given_root}/CLAUDE.md`）を追加する'
+  再利用と新規作成の判定（隔てた起動のフック）: |-
+    | 候補 | 判定 | 理由 |
+    | --- | --- | --- |
+    | 隔てた起動の判定 | 既存を使用する | 『startup.py』の `is_isolated` を`server.py` が呼び、`load_external_access` の `skip_hooks` で指定する（`serve.py` は `startup` を import しない） |
+    | `ExternalAccess.skip_hooks`・`load_external_access` の `skip_hooks` | 既存を広げる | フックを呼ぶかは外から見る設定と同じ知識 |
+    | `_hook_command` | 別に新規作成する | フックを呼ぶ 4 か所（`start` の 2 か所・`stop_workspace`・`stop_all`）の同じ判定と記録を 1 か所にまとめる。既存の `run_hook` は子プロセスを起動する関数で、呼ばない判定は持たない |
 refs:
   - IF-652-1#
 visibility: internal

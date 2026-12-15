@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 import yaml
 from json_values import as_dict
 from workspace_fixtures import RECORD_DIR
@@ -302,4 +303,52 @@ def test_error_when_mdmark_map_invalid(
     # 検証
     assert result.is_error is True
     assert any(line.startswith("config.yaml: mdmark.map.kinds.question.shape") for line in result.text.splitlines()), result.text
+    assert snapshot_tree(root) == before
+
+
+def test_normal_when_compact_docs_changed(
+    make_workspace: MakeWorkspace, valid_settings: dict[str, object], call_tool: CallTool
+) -> None:
+    """圧縮の後に注入する文書の並びを置き換え、ほかのキーを残す（正常系）。"""
+    # 準備
+    root = make_workspace(
+        settings={**valid_settings, "display": DISPLAY, "transcription": {"action": "insert"}}
+    )
+    before = _read_yaml(root, "config.yaml")
+    # 実行
+    result = call_tool(
+        "update_settings", workspace=str(root), settings={"compact_docs": ["docs/M1.md", "docs/M2.md"]}
+    )
+    # 検証
+    assert result.is_error is False, result.text
+    assert result.data is not None
+    assert result.data["changed"] == ["compact_docs"]
+    after = _read_yaml(root, "config.yaml")
+    assert as_dict(after)["compact_docs"] == ["docs/M1.md", "docs/M2.md"]
+    assert (as_dict(after)["summary"], as_dict(after)["display"], as_dict(after)["transcription"]) == (
+        as_dict(before)["summary"],
+        as_dict(before)["display"],
+        as_dict(before)["transcription"],
+    )
+
+
+@pytest.mark.parametrize(
+    "compact_docs",
+    [
+        pytest.param([""], id="empty"),
+        pytest.param(["docs/M1.md", "docs/M1.md"], id="duplicated"),
+    ],
+)
+def test_error_when_compact_docs_invalid(
+    make_workspace: MakeWorkspace, call_tool: CallTool, snapshot_tree: SnapshotTree, compact_docs: list[str]
+) -> None:
+    """空の文字列・重なるパスを含む並びを引き渡すと、何も書き込まない（異常系）。"""
+    # 準備
+    root = make_workspace()
+    before = snapshot_tree(root)
+    # 実行
+    result = call_tool("update_settings", workspace=str(root), settings={"compact_docs": compact_docs})
+    # 検証
+    assert result.is_error is True
+    assert any(line.startswith("config.yaml: compact_docs") for line in result.text.splitlines()), result.text
     assert snapshot_tree(root) == before

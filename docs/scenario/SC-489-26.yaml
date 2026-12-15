@@ -39,7 +39,7 @@ scenarios:
   - name: 正常シナリオ（再開）
     setup:
       - name: Mock
-        description: 'モデルを呼ばない。MindStella の MCP サーバーと project-index を立て、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: compact` で呼び、起動と再開の工程が連ねる `pending`・`commit`・`threads` を決めた引数で再生する。コメントの取り込みの中身は単一ユースケース『コメントの取り込み』で確かめるので、取り込み待ちのスレッドの一覧までを再生する'
+        description: 'モデルを呼ばない。MindStella の MCP サーバーと project-index を立て、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: resume` で呼び、起動と再開の工程が連ねる `pending`・`commit`・`threads` を決めた引数で再生する。コメントの取り込みの中身は単一ユースケース『コメントの取り込み』で確かめるので、取り込み待ちのスレッドの一覧までを再生する'
       - name: make_workspace
         description: 要見直しの検討事項 D-1・進行中の作業 T-1・未決定の検討事項 D-2 と、まだまとめていない変更と、取り込み待ちのスレッド 1 件を持つワークスペース
         notes: 前回参照した時点を状態のフォルダに記録した後に、`write_docs` で D-1 のタイトルを書き換え、`commit` せずに残す
@@ -119,7 +119,7 @@ scenarios:
   - name: 正常シナリオ（利用者が案を選んだ検討事項がある）
     setup:
       - name: Mock
-        description: 'モデルを呼ばない。MindStella の MCP サーバーと project-index を立て、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: compact` で呼び、起動と再開の工程が連ねる `pending`・`threads`・利用者が案を選んだ検討事項の一覧を決めた引数で再生する。取り込みの中身は単一ユースケース『コメントの取り込み』で確認する'
+        description: 'モデルを呼ばない。MindStella の MCP サーバーと project-index を立て、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: resume` で呼び、起動と再開の工程が連ねる `pending`・`threads`・利用者が案を選んだ検討事項の一覧を決めた引数で再生する。取り込みの中身は単一ユースケース『コメントの取り込み』で確認する'
       - name: make_workspace
         description: 利用者の選択（案 B）を持つ未決定の検討事項 D-1 を持ち、取り込み待ちのスレッドとまだまとめていない変更を持たないワークスペース
     flow: |-
@@ -145,7 +145,7 @@ scenarios:
   - name: 正常シナリオ（毎回守らせる決まりがある）
     setup:
       - name: Mock
-        description: 'モデルを呼ばない。MindStella の MCP サーバーを立て、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: compact` で呼ぶ'
+        description: 'モデルを呼ばない。MindStella の MCP サーバーを立て、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: resume` で呼ぶ'
       - name: make_workspace
         description: 作成を済ませたワークスペース
       - name: 共通の決まり
@@ -164,7 +164,7 @@ scenarios:
 
         HK->>SV: 再開の状況を取得する
         SV->>SV: 共通の決まりとワークスペースの決まりを読み込んで重ねる
-        SV-->>HK: 状況と決まり 3 件
+        SV-->>HK: 状況と決まり 5 件
         HK->>CC: 再開の契機・状況・必ず守ること・起動と再開のエージェントフローの案内を注入する
       ```
 
@@ -208,6 +208,89 @@ scenarios:
       - 常駐サーバーのログに、読み込めなかった決まりのファイルのパスと理由がある
       - 共通の決まりのファイルの中身が、呼ぶ前と同じ
     test: test_error_when_session_rules_unreadable
+  - name: 正常シナリオ（圧縮の後）
+    setup:
+      - name: Mock
+        description: 'モデルを呼ばない。MindStella の MCP サーバーを起動し、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: compact` で呼ぶ'
+      - name: make_workspace
+        description: 設定の「圧縮の後に注入する文書」に、ワークスペースの中の Markdown の文書 M1・M2 をこの順に並べたワークスペース
+      - name: 共通の決まり
+        description: MindStella の設定のフォルダの決まりのファイルに、内容だけの決まり R1 の 1 件
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant HK as SessionStart のフック
+        participant SV as MindStella の MCP
+        participant CC as MindStella のセッション
+
+        HK->>SV: 再開の状況を取得する
+        SV->>SV: 設定の「圧縮の後に注入する文書」の M1・M2 を読み込む
+        SV-->>HK: 状況・決まり 1 件・M1・M2 の本文
+        HK->>CC: 圧縮の契機・状況・必ず守ること・参照し直す指示・起動と再開のエージェントフローの案内と、M1・M2 の本文を注入する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 注入文が、起動の契機 `圧縮` と「必ず守ること」のセクションの R1 を持つ
+      - 注入文が、進め方の文書とエージェントフローを参照し直す指示の 1 行を持つ
+      - 注入文が、再開と同じ内容の後ろに、M1・M2 の本文をパスの見出しを付けてこの順に持つ
+      - 注入文の長さが、Claude Code のフックの注入の上限に収まる
+      - M1・M2 とワークスペースの設定のファイルの中身が、呼ぶ前と同じ
+    test: test_normal_when_compacted
+  - name: 正常シナリオ（圧縮でない再開では指定した文書を入れない）
+    setup:
+      - name: Mock
+        description: 'モデルを呼ばない。MindStella の MCP サーバーを起動し、SessionStart のフックのスクリプトを `MINDSTELLA_SESSION` と `source: resume` で呼ぶ'
+      - name: make_workspace
+        description: 正常シナリオ（圧縮の後）と同じ
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant HK as SessionStart のフック
+        participant SV as MindStella の MCP
+        participant CC as MindStella のセッション
+
+        HK->>SV: 再開の状況を取得する
+        SV-->>HK: 状況
+        HK->>CC: 再開の契機・状況・起動と再開のエージェントフローの案内を注入する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 注入文が、起動の契機 `再開` を持つ
+      - 注入文が、M1・M2 の本文と参照し直す指示の行を持たない
+    test: test_normal_when_resume_without_compact_docs
+  - name: 異常シナリオ（圧縮の後に注入する文書が無い）
+    setup:
+      - name: Mock
+        description: 正常シナリオ（圧縮の後）と同じ
+      - name: make_workspace
+        description: 正常シナリオ（圧縮の後）と同じ。ただし M2 のファイルを削除しておく
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant HK as SessionStart のフック
+        participant SV as MindStella の MCP
+        participant CC as MindStella のセッション
+
+        HK->>SV: 再開の状況を取得する
+        SV->>SV: M1 を読み込み、M2 は読み込めない
+        SV-->>HK: 状況・M1 の本文・M2 を読み込めなかったパスと理由
+        HK->>CC: 圧縮の契機・状況・参照し直す指示と、M1 の本文・M2 を読み込めなかった 1 行を注入する
+      ```
+
+      <!-- /map -->
+    expected:
+      - 注入文が、M1 の本文を持つ
+      - 注入文が、M2 のパスと読み込めなかった理由を 1 行で持つ
+      - 注入文が、起動の契機 `圧縮` と起動と再開のエージェントフローの案内を持つ
+    test: test_error_when_compact_doc_missing
 lead: MindStella のセッションが、起動の直後と `/clear`・再起動・圧縮の後に、SessionStart のフックが注入した起動の契機と再開の状況を受け、起動と再開のエージェントフロー（`mindstella/startup`）に従って、まとめ忘れを commit し、進め方の文書を参照し、取り込み待ちのコメントを取り込んでから進め方の工程へ進む単一ユースケース。
 issue: 3
 primary_actor: MindStella のセッション
@@ -220,10 +303,10 @@ trigger: MindStella のセッションが起動するか、`/clear` の後・再
 preconditions:
   - ワークスペースが作成済みである
   - MindStella のセッションが、環境変数 `MINDSTELLA_SESSION` を持って起動している
-success_guarantee: 注入文が、起動の契機と、再開の状況（取り込み待ちのスレッドの件数・前回参照した後に変わった項目の ID と要約・要見直しの検討事項・進行中の作業）と、起動と再開のエージェントフローを参照する案内と、手番を返す条件の 1 行と、ローカルルール（ワークスペースの直下の CLAUDE.md）を毎ターン保守する決まりの 1 行を持つ。次の候補は持たない。まとめ忘れは commit され、取り込み待ちのコメントは取り込まれ、前回参照した時点が書き換わっている。
+success_guarantee: 注入文が、起動の契機と、再開の状況（取り込み待ちのスレッドの件数・前回参照した後に変わった項目の ID と要約・要見直しの検討事項・進行中の作業）と、起動と再開のエージェントフローを参照する案内と、手番を返す条件の 1 行と、ローカルルール（ワークスペースの直下の CLAUDE.md）を毎ターン保守する決まりの 1 行を持つ。次の候補は持たない。起動の契機が `圧縮` のときは、進め方の文書とエージェントフローを参照し直す指示の 1 行と、設定の「圧縮の後に注入する文書」の本文も持つ。まとめ忘れは commit され、取り込み待ちのコメントは取り込まれ、前回参照した時点が書き換わっている。
 test_file: tests/e2e/単一ユースケース/test_startup_resume.py
 notes:
-  注入の契機: SessionStart の `source` が `startup` のときを起動、`clear`・`resume`・`compact` のときと、止めて再起動したときを再開として注入する。`source` ごとの注入は A-119 のフックの表に従う。環境変数 `MINDSTELLA_SESSION` を持たない通常のセッションには注入しない
+  注入の契機: SessionStart の `source` が `startup` のときを起動、`clear`・`resume` のときと、止めて再起動したときを再開、`compact` のときを圧縮として注入する。`source` ごとの注入は A-119 のフックの表に従う。環境変数 `MINDSTELLA_SESSION` を持たない通常のセッションには注入しない
   前回参照した時点: 前回参照した時点は常駐サーバーの状態のフォルダに持ち、注入したときに書き換える。注入に収まらない分は、単一ユースケース『前回読んだ時点からの変更を読む』で取得する
   進み具合: エージェントフローの工程ごとの進み具合は書き込まず、圧縮・クリアの後は記録と commit から戻す
   E2E の範囲: モデルを呼ばず、SessionStart のフックのスクリプトを MindStella のセッションの環境変数と契機で呼んで注入文を確かめ、起動と再開の工程が連ねるツールの呼び出しを再生する。進め方の工程の中身は確かめない
@@ -233,6 +316,7 @@ notes:
   手番を返す条件: 注入文は、手番を返す条件（利用者の回答なしで進められる進め方の工程を進め、タスクを保留・完了・中止のどれかにしてから、手番を返す直前の commit を呼ぶ）を 1 行で持つ。条件を満たさない手番を返す直前の commit は拒まれる（単一ユースケース『コメントの取り込み』の補足「手番を返す前の確認」）
   毎回守らせる決まり: 注入文と、コメント・案の選択が届いたときの入力に毎回入れる決まり。全てのワークスペースに共通の決まりは MindStella の設定のフォルダ、そのワークスペースだけの決まりはワークスペースの記録のフォルダの決まりのファイルに持ち、共通 → ワークスペースの順に重ねる。決まりが 0 件のときは「必ず守ること」のセクションを持たない。片方のファイルが読み込めないときは、読み込めた方だけを入れ、注入と入力は止めない。共通の決まりのファイルは、無いときに常駐サーバーが最初の決まりで作る（単一ユースケース『常駐サーバーの起動』）
   ローカルルールの保守: 注入文は、毎ターン手番を返す前にローカルルール（ワークスペースの直下の CLAUDE.md）を見直し、何度も守らせる決まりを追記し、実態に合わなくなった決まりを修正・削除する決まりを 1 行で持つ。振り分けの中身は単一ユースケース『記録の使い分け』の補足「ローカルルール」。CLAUDE.md の中身は Claude Code が読み込むので、注入文には入れない
+  圧縮の後に注入する文書: 起動の契機が `圧縮` のときだけ、ワークスペースの設定の「圧縮の後に注入する文書」に並べた Markdown の文書の本文を、再開と同じ注入文の後ろに、パスを見出しにして並べた順に入れる。読み込めない文書は、パスと理由を 1 行で示して残りを入れる。Claude Code のフックの注入の上限を超えるときの扱いは、インターフェース定義で決める
 minimal_guarantee: 注入に失敗しても MindStella のセッションの起動は止めず、前回参照した時点を書き換えない。
 frequency: MindStella のセッションの起動・`/clear`・再起動・圧縮のたびに 1 回
 refs:

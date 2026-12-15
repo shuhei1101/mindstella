@@ -91,6 +91,7 @@ root_packages = [
     "state",
     "store",
     "tag_text",
+    "temp_server",
     "text_serve",
     "threads",
     "transcriber",
@@ -107,6 +108,7 @@ root_packages = [
 name = "scripts の層"
 type = "layers"
 layers = [
+    "temp_server",
     "server | launch",
     "api : startup : usage_watch",
     "workspaces",

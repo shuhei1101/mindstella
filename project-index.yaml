@@ -132,6 +132,17 @@ documents:
       name: title
       description: lead
       visibility: visibility
+  - id: rule
+    title: 規約
+    paths: ["docs/rule/rule-*.yaml"]
+    schema:
+      source: knowledge
+      path: schemas/rule.schema.yaml
+      ref: v0.4.0
+    metadata:
+      tags: tags[].name
+      main_tags: tags[main].name
+      visibility: visibility
   - id: test_procedure
     title: テスト実行方法
     paths: ["docs/test-procedure/*.yaml"]
@@ -271,6 +282,9 @@ nav:
         - group: 開発
           items:
             - auto: {document: test_procedure, filter: {not: {field: kind, op: eq, values: [index]}}}
+    - title: 規約
+      items:
+        - auto: {document: rule, filter: {not: {field: kind, op: eq, values: [index]}}}
     - title: コード
       items:
         - group: プラグイン

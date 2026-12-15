@@ -9,11 +9,13 @@ import pytest
 import rules
 from rules import Rule
 
-# 最初の決まり 3 件（要件の #734 の本文と同じ文言）
+# 最初の決まり 5 件（要件の #734 の本文の 3 件と、#871 の本文の 2 件（1 件目は #885 で文言を変えた）と同じ文言）
 INITIAL_CONTENTS = [
     "利用者が決めること・確認することは、返信で聞かず、全て検討事項に挙げる。返信には、したことだけを記載する",
     "オープンのスレッドを毎回全て確認し、話が済んだものはクローズにする。利用者が返信を読むまでクローズにできないものは、次のターンで確認し直す",
     "未着手のタスクを毎回確認し、着手できるものは着手し、着手できないものは保留にする",
+    "利用者が見るのは、スレッドのコメントと未決定の検討事項だけで、タスクは見ない。利用者にしてもらうこと・確認してほしいことは、タスクの保留だけにせず、未決定の検討事項にも挙げる",
+    "返信で伝えていないことがあれば、手番を返す前に報告のスレッドを 1 件立て、したことと利用者が次にすることを記載する",
 ]
 
 
@@ -135,6 +137,8 @@ def test_ensure_common_rules(tmp_path: Path) -> None:
         Rule(content=INITIAL_CONTENTS[0], note=None),
         Rule(content=INITIAL_CONTENTS[1], note=None),
         Rule(content=INITIAL_CONTENTS[2], note=None),
+        Rule(content=INITIAL_CONTENTS[3], note=None),
+        Rule(content=INITIAL_CONTENTS[4], note=None),
     ]
 
 

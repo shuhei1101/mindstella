@@ -515,6 +515,9 @@ data_models:
       - name: presets
         type: NotRequired[list[Preset]]
         description: プリセット
+      - name: compact_docs
+        type: NotRequired[list[str]]
+        description: 圧縮の後に注入する文書のパスの並び（相対パスはワークスペースの直下から）
   - name: LocationRecord
     title: 指した箇所の記録
     container: plugins/mindstella/skills/mindmap/scripts/record_types.py

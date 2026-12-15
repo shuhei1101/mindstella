@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import jinja2
@@ -40,6 +41,7 @@ def _status(**changes: object) -> dict[str, object]:
         "migration": None,
         "until_seq": 0,
         "rules": [],
+        "compact_docs": [],
     }
     status.update(changes)
     return status
@@ -69,7 +71,7 @@ def test_summarize_resume(
     state_root = tmp_path / "state"
     read_point.save_read_seq(root, 3, state_root=state_root)
     # 実行
-    result = resume.summarize_resume(root, "compact", state_root=state_root)
+    result = resume.summarize_resume(root, "resume", state_root=state_root)
     # 検証
     assert result["trigger"] == "resume"
     assert [item["id"] for item in payload_helpers.rows(result["changed"])] == ["T-1", "D-1"]
@@ -82,6 +84,7 @@ def test_summarize_resume(
     assert result["removed_more"] == 0
     assert result["needs_review_more"] == 0
     assert result["in_progress_more"] == 0
+    assert result["compact_docs"] == []
     assert read_point.load_read_seq(root, state_root=state_root) == 3
 
 
@@ -100,7 +103,7 @@ def test_summarize_resume_when_user_choices(
     _write_last_seq(root, 0)
     decisions_before = (root / ".mindstella" / "decisions.yaml").read_bytes()
     # 実行
-    result = resume.summarize_resume(root, "compact", state_root=tmp_path / "state")
+    result = resume.summarize_resume(root, "resume", state_root=tmp_path / "state")
     # 検証
     assert (result["user_choices"], result["awaiting_threads"]) == (2, 0)
     context = str(result["context"])
@@ -284,3 +287,135 @@ def test_render_context_when_undefined(tmp_path: Path) -> None:
     with pytest.raises(jinja2.UndefinedError, match="missing"):
         resume.render_context(_status(), prompt_file=prompt_file)
 
+
+
+def test_load_compact_docs(tmp_path: Path) -> None:
+    """相対パスをワークスペースの直下から解決して並びの順に読み込む（正常系）。"""
+    # 準備
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "M1.md").write_text("M1 の本文", encoding="utf-8")
+    (tmp_path / "docs" / "M2.md").write_text("M2 の本文", encoding="utf-8")
+    # 実行
+    result = resume.load_compact_docs(tmp_path, ["docs/M2.md", "docs/M1.md"])
+    # 検証
+    assert result == [
+        resume.CompactDoc(path="docs/M2.md", body="M2 の本文", reason=None),
+        resume.CompactDoc(path="docs/M1.md", body="M1 の本文", reason=None),
+    ]
+
+
+def _make_nothing(root: Path) -> None:
+    """読み込む文書を作らない。"""
+
+
+def _make_folder(root: Path) -> None:
+    """読み込む文書のパスにフォルダを作る。"""
+    (root / "docs" / "broken.md").mkdir()
+
+
+def _make_not_utf8(root: Path) -> None:
+    """読み込む文書を UTF-8 でないバイト列で作る。"""
+    (root / "docs" / "broken.md").write_bytes(b"\xff\xfe\xfa")
+
+
+@pytest.mark.parametrize(
+    ("make_target", "reason"),
+    [
+        pytest.param(_make_nothing, "FileNotFoundError", id="missing"),
+        pytest.param(_make_folder, "IsADirectoryError", id="folder"),
+        pytest.param(_make_not_utf8, "UnicodeDecodeError", id="not_utf8"),
+    ],
+)
+def test_load_compact_docs_when_unreadable(tmp_path: Path, make_target: Callable[[Path], object], reason: str) -> None:
+    """読み込めない文書は理由を持たせて残りを続ける（正常系）。"""
+    # 準備
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "M1.md").write_text("M1 の本文", encoding="utf-8")
+    make_target(tmp_path)
+    # 実行
+    result = resume.load_compact_docs(tmp_path, ["docs/broken.md", "docs/M1.md"])
+    # 検証
+    assert result[0].path == "docs/broken.md"
+    assert result[0].body is None
+    assert result[0].reason is not None
+    assert reason in result[0].reason
+    assert result[1] == resume.CompactDoc(path="docs/M1.md", body="M1 の本文", reason=None)
+
+
+def test_fit_compact_docs() -> None:
+    """上限に収まる文書は全て本文にする（正常系）。"""
+    # 準備
+    first = "一" * 100
+    second = "二" * 100
+    docs = [
+        resume.CompactDoc(path="docs/M1.md", body=first, reason=None),
+        resume.CompactDoc(path="docs/M2.md", body=second, reason=None),
+    ]
+    # 実行
+    context, handled = resume.fit_compact_docs(_status(trigger="compact"), docs)
+    # 検証
+    assert handled == [
+        {"path": "docs/M1.md", "status": "inlined", "reason": None},
+        {"path": "docs/M2.md", "status": "inlined", "reason": None},
+    ]
+    assert first in context
+    assert second in context
+    assert context.index(first) < context.index(second)
+    assert len(context) <= 8000
+
+
+def test_fit_compact_docs_when_over_limit() -> None:
+    """収まらない文書は参照の行にし、後ろの文書が収まれば本文にする（正常系）。"""
+    # 準備
+    first = "一" * 9000
+    second = "二" * 100
+    docs = [
+        resume.CompactDoc(path="docs/M1.md", body=first, reason=None),
+        resume.CompactDoc(path="docs/M2.md", body=second, reason=None),
+    ]
+    # 実行
+    context, handled = resume.fit_compact_docs(_status(trigger="compact"), docs)
+    # 検証
+    assert handled == [
+        {"path": "docs/M1.md", "status": "referenced", "reason": None},
+        {"path": "docs/M2.md", "status": "inlined", "reason": None},
+    ]
+    assert "docs/M1.md" in context
+    assert "Read" in context
+    assert second in context
+    assert first not in context
+    assert len(context) <= 8000
+
+
+def test_fit_compact_docs_when_base_over_limit() -> None:
+    """共通の文と参照の行だけで上限を超えるときは全ての文書を参照の行にする（正常系）。"""
+    # 準備
+    status = _status(trigger="compact", rules=[{"content": "守" * 8000, "note": None}])
+    body = "一" * 10
+    docs = [resume.CompactDoc(path="docs/M1.md", body=body, reason=None)]
+    # 実行
+    context, handled = resume.fit_compact_docs(status, docs)
+    # 検証
+    assert handled == [{"path": "docs/M1.md", "status": "referenced", "reason": None}]
+    assert body not in context
+
+
+def test_fit_compact_docs_when_unreadable() -> None:
+    """読み込めない文書はパスと理由の行にする（正常系）。"""
+    # 準備
+    reason = "FileNotFoundError: [Errno 2] No such file or directory: 'docs/M1.md'"
+    body = "二" * 10
+    docs = [
+        resume.CompactDoc(path="docs/M1.md", body=None, reason=reason),
+        resume.CompactDoc(path="docs/M2.md", body=body, reason=None),
+    ]
+    # 実行
+    context, handled = resume.fit_compact_docs(_status(trigger="compact"), docs)
+    # 検証
+    assert handled == [
+        {"path": "docs/M1.md", "status": "unreadable", "reason": reason},
+        {"path": "docs/M2.md", "status": "inlined", "reason": None},
+    ]
+    assert "docs/M1.md" in context
+    assert reason in context
+    assert body in context

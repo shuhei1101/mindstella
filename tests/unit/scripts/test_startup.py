@@ -6,6 +6,7 @@ import logging
 import socket
 import threading
 from pathlib import Path
+from typing import Literal
 
 import project_index
 import pytest
@@ -527,3 +528,139 @@ def test_start_serve_registered_when_isolated(
     assert thread is None
     assert called == []
     assert len(_skipped(caplog, "serve_registered")) == 1
+
+
+@pytest.mark.parametrize(
+    ("environ", "pid", "source"),
+    [
+        pytest.param({"MINDSTELLA_ISOLATED": "1", "MINDSTELLA_PARENT_PID": "1234"}, 1234, "env", id="env"),
+        pytest.param({"MINDSTELLA_ISOLATED": "1"}, 5678, "ppid", id="ppid"),
+    ],
+)
+def test_resolve_parent(environ: dict[str, str], pid: int, source: Literal["env", "ppid"]) -> None:
+    """隔てた起動の起動元を環境変数か親プロセスから決める（正常系）。"""
+    # 実行
+    result = startup.resolve_parent(environ, getppid=lambda: 5678)
+    # 検証
+    assert result == startup.ParentTarget(pid=pid, source=source)
+
+
+@pytest.mark.parametrize(
+    ("environ", "ppid"),
+    [
+        pytest.param({"MINDSTELLA_PARENT_PID": "abc"}, 5678, id="not_isolated"),
+        pytest.param({"MINDSTELLA_ISOLATED": "1"}, 1, id="ppid_is_init"),
+    ],
+)
+def test_resolve_parent_when_not_watched(environ: dict[str, str], ppid: int) -> None:
+    """普段の起動と親プロセスが 1 のときは監視しない（正常系）。"""
+    # 実行
+    result = startup.resolve_parent(environ, getppid=lambda: ppid)
+    # 検証
+    assert result is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        pytest.param("abc", id="not_integer"),
+        pytest.param("0", id="zero"),
+        pytest.param("-1", id="negative"),
+        pytest.param("", id="empty"),
+    ],
+)
+def test_resolve_parent_when_invalid(value: str) -> None:
+    """起動元のプロセスの ID が 1 以上の整数でなければ送出する（異常系）。"""
+    # 準備
+    environ = {"MINDSTELLA_ISOLATED": "1", "MINDSTELLA_PARENT_PID": value}
+    # 実行・検証
+    with pytest.raises(startup.InvalidParentPidError) as raised:
+        startup.resolve_parent(environ, getppid=lambda: 5678)
+    assert raised.value.value == value
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        pytest.param(None, True, id="alive"),
+        pytest.param(ProcessLookupError(), False, id="exited"),
+        pytest.param(PermissionError(), True, id="permission"),
+    ],
+)
+def test_is_parent_alive_when_env(error: OSError | None, expected: bool) -> None:
+    """指定した ID のプロセスにシグナル 0 を送信して判定する（正常系）。"""
+    # 準備
+    sent: list[tuple[int, int]] = []
+
+    def _kill(pid: int, signal_number: int) -> None:
+        """受けた引数を記録し、指定された例外を送出する。"""
+        sent.append((pid, signal_number))
+        if error is not None:
+            raise error
+
+    target = startup.ParentTarget(pid=1234, source="env")
+    # 実行
+    result = startup.is_parent_alive(target, kill=_kill)
+    # 検証
+    assert result is expected
+    assert sent == [(1234, 0)]
+
+
+@pytest.mark.parametrize(
+    ("ppid", "expected"),
+    [
+        pytest.param(5678, True, id="same"),
+        pytest.param(1, False, id="reparented"),
+    ],
+)
+def test_is_parent_alive_when_ppid(ppid: int, expected: bool) -> None:
+    """親プロセスの ID が変わったら止まったと判定する（正常系）。"""
+    # 準備
+    sent: list[tuple[int, int]] = []
+    target = startup.ParentTarget(pid=5678, source="ppid")
+    # 実行
+    result = startup.is_parent_alive(
+        target, getppid=lambda: ppid, kill=lambda pid, signal_number: sent.append((pid, signal_number))
+    )
+    # 検証
+    assert result is expected
+    assert sent == []
+
+
+def test_start_parent_watch(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
+    """起動元が止まったら記録して 1 回だけ終え始める（正常系）。"""
+    # 準備
+    monkeypatch.setattr(startup, "PARENT_WATCH_INTERVAL_SEC", 0.01)
+    answers = iter([True, False, False, False])
+    exits: list[str] = []
+    target = startup.ParentTarget(pid=1234, source="env")
+    caplog.set_level(logging.INFO)
+    # 実行
+    thread = startup.start_parent_watch(
+        target, threading.Event(), lambda: exits.append("exit"), is_alive=lambda _target: next(answers)
+    )
+    thread.join(timeout=5)
+    # 検証
+    assert thread.daemon is True
+    assert thread.is_alive() is False
+    assert exits == ["exit"]
+    messages = [r.getMessage() for r in _errors(caplog, logging.INFO)]
+    assert messages.count("mindstella.startup.parent_exited pid=1234 source=env") == 1
+
+
+def test_start_parent_watch_when_stopped(monkeypatch: pytest.MonkeyPatch) -> None:
+    """合図がセットされたら終え始めずに監視をやめる（正常系）。"""
+    # 準備
+    monkeypatch.setattr(startup, "PARENT_WATCH_INTERVAL_SEC", 0.01)
+    exits: list[str] = []
+    stop = threading.Event()
+    target = startup.ParentTarget(pid=1234, source="env")
+    # 実行
+    thread = startup.start_parent_watch(
+        target, stop, lambda: exits.append("exit"), is_alive=lambda _target: True
+    )
+    stop.set()
+    thread.join(timeout=5)
+    # 検証
+    assert thread.is_alive() is False
+    assert exits == []

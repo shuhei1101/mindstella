@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 import yaml
-from json_values import as_str
+from json_values import as_dicts, as_str
 from record_write_helpers import write_items
 from session_fixtures import SessionWorld
 from workspace_fixtures import RECORD_DIR, TEST_SESSION_ID
@@ -16,6 +16,17 @@ from .history_helpers import read_changes
 
 # 状態に無い MindStella のセッションの ID
 UNKNOWN_SESSION_ID = "S-ffffffffffff"
+
+# 圧縮の後に参照し直す指示の行（session-start.yaml の部品 compact-reread）
+COMPACT_REREAD_LINE = "圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。"
+
+# 圧縮の後に注入する文書の本文
+M1_BODY = "# 進め方の補足\n\nM1 の本文です。\n"
+M2_BODY = "# 用語の補足\n\nM2 の本文です。\n"
+
+# 注入文の上限（8,000 文字）を 1 件で超える文書の本文と、収まる文書の本文
+LONG_BODY = "ぬ" * 9000
+SHORT_BODY = "S の本文" + "ね" * 95
 
 # 前回参照した時点より前に追加する項目（要見直しの D-1・進行中の T-1・未決定の D-2）
 ITEMS = [
@@ -31,6 +42,20 @@ def _start(world: SessionWorld) -> tuple[Path, Path]:
     workspace_id = str(world.create_workspace()["id"])
     world.write_session(workspace_id, session=TEST_SESSION_ID)
     return world.folder(), world.session_file(workspace_id).parent
+
+
+def _start_with_compact_docs(world: SessionWorld, docs: dict[str, str]) -> tuple[Path, dict[str, bytes]]:
+    """圧縮の後に注入する文書の並びを config.yaml に記載し、文書を書き込んで、フォルダと書き込んだ後の中身を返却する。"""
+    root, _state = _start(world)
+    config_path = root / RECORD_DIR / "config.yaml"
+    config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    config["compact_docs"] = list(docs)
+    config_path.write_text(yaml.safe_dump(config, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    for path, body in docs.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(body, encoding="utf-8")
+    contents = {path: (root / path).read_bytes() for path in [*docs, f"{RECORD_DIR}/config.yaml"]}
+    return root, contents
 
 
 def _resume(world: SessionWorld, source: str, session_id: str = TEST_SESSION_ID) -> tuple[int, dict[str, object]]:
@@ -55,8 +80,8 @@ def test_normal(
     write_items(server.call, str(root), update={"D-1": {"title": "書き換えた問い"}})
     write_threads(root, make_thread("TH-1", make_post("TH-1-1")))
     # 実行
-    status, body = _resume(world, "compact")
-    _again_status, again = _resume(world, "compact")
+    status, body = _resume(world, "resume")
+    _again_status, again = _resume(world, "resume")
     # 検証
     assert status == 200
     assert (body["trigger"], body["awaiting_threads"]) == ("resume", 1)
@@ -140,3 +165,89 @@ def test_normal_when_user_choices(
     assert "D-1" not in as_str(context)
     assert "D-2" not in as_str(context)
     assert decisions_path.read_bytes() == before
+
+
+def test_normal_when_compacted(session_world: SessionWorld) -> None:
+    """圧縮の後は、再開と同じ状況に参照し直す指示と設定の文書の本文を続けた注入文を返却する（正常系）。"""
+    # 準備
+    world = session_world
+    root, before = _start_with_compact_docs(world, {"docs/M1.md": M1_BODY, "docs/M2.md": M2_BODY})
+    # 実行
+    status, body = _resume(world, "compact")
+    # 検証
+    assert status == 200
+    assert body["trigger"] == "compact"
+    context = as_str(body["context"])
+    assert "圧縮しました。" in context
+    assert COMPACT_REREAD_LINE in context
+    assert "mindstella/startup" in context
+    # 共通の文の後ろに、M1・M2 の見出しと本文をこの順に持つ
+    positions = [
+        context.index("mindstella/startup"),
+        context.index("## docs/M1.md"),
+        context.index(M1_BODY.strip()),
+        context.index("## docs/M2.md"),
+        context.index(M2_BODY.strip()),
+    ]
+    assert positions == sorted(positions)
+    assert body["compact_docs"] == [
+        {"path": "docs/M1.md", "status": "inlined", "reason": None},
+        {"path": "docs/M2.md", "status": "inlined", "reason": None},
+    ]
+    assert len(context) <= 8000
+    assert {path: (root / path).read_bytes() for path in before} == before
+
+
+def test_normal_when_compact_doc_over_limit(session_world: SessionWorld) -> None:
+    """上限に収まらない文書はパスと Read で参照する指示にし、収まる文書は本文を入れる（正常系）。"""
+    # 準備
+    world = session_world
+    _start_with_compact_docs(world, {"docs/L.md": LONG_BODY, "docs/S.md": SHORT_BODY})
+    # 実行
+    status, body = _resume(world, "compact")
+    # 検証
+    assert status == 200
+    assert body["compact_docs"] == [
+        {"path": "docs/L.md", "status": "referenced", "reason": None},
+        {"path": "docs/S.md", "status": "inlined", "reason": None},
+    ]
+    context = as_str(body["context"])
+    assert "- docs/L.md（長いため本文を入れていません。Read で参照してください）" in context
+    assert "ぬぬぬぬぬぬぬぬぬぬ" not in context
+    assert SHORT_BODY in context
+    assert len(context) <= 8000
+
+
+def test_normal_when_compact_doc_missing(session_world: SessionWorld) -> None:
+    """読み込めない文書はパスと理由の 1 行にして、残りの文書を入れる（正常系）。"""
+    # 準備
+    world = session_world
+    root, _before = _start_with_compact_docs(world, {"docs/M1.md": M1_BODY, "docs/M2.md": M2_BODY})
+    (root / "docs" / "M2.md").unlink()
+    # 実行
+    status, body = _resume(world, "compact")
+    # 検証
+    assert status == 200
+    docs = as_dicts(body["compact_docs"])
+    assert docs[0] == {"path": "docs/M1.md", "status": "inlined", "reason": None}
+    assert (docs[1]["path"], docs[1]["status"]) == ("docs/M2.md", "unreadable")
+    assert as_str(docs[1]["reason"]).startswith("FileNotFoundError")
+    context = as_str(body["context"])
+    assert M1_BODY.strip() in context
+    assert f"- docs/M2.md（読み込めませんでした: {as_str(docs[1]['reason'])}）" in context
+
+
+def test_normal_when_resume_without_compact_docs(session_world: SessionWorld) -> None:
+    """圧縮でない再開では、設定の文書を読み込まず、参照し直す指示も入れない（正常系）。"""
+    # 準備
+    world = session_world
+    _start_with_compact_docs(world, {"docs/M1.md": M1_BODY, "docs/M2.md": M2_BODY})
+    # 実行
+    status, body = _resume(world, "resume")
+    # 検証
+    assert status == 200
+    assert (body["trigger"], body["compact_docs"]) == ("resume", [])
+    context = as_str(body["context"])
+    assert M1_BODY.strip() not in context
+    assert M2_BODY.strip() not in context
+    assert COMPACT_REREAD_LINE not in context

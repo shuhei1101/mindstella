@@ -1,0 +1,5 @@
+summary: mindstella だけが持つ作業の規約
+docs_index: false
+items:
+  - page: rule-reflection-temp-server.yaml
+    summary: 反映作業・検証のスクリプトが一時の常駐サーバーを起動・停止する手段

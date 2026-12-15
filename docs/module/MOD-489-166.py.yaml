@@ -28,13 +28,13 @@ constants:
     container: plugins/mindstella/skills/mindmap/scripts/settings_update.py
     usecase: 設定の更新
     summary: '`update_settings` の `settings` に渡せるキー'
-    value: ("summary", "description", "links", "history_limit", "display", "transcription", "mdmark")
+    value: ("summary", "description", "links", "history_limit", "display", "transcription", "mdmark", "compact_docs")
   - name: REMOVABLE_KEYS
     title: null で削除できる設定のキー
     container: plugins/mindstella/skills/mindmap/scripts/settings_update.py
     usecase: 設定の更新
     summary: 値が `null` のときに削除してよい任意のキー
-    value: ("description", "links", "history_limit", "display", "transcription")
+    value: ("description", "links", "history_limit", "display", "transcription", "compact_docs")
   - name: REMOVED_KEYS
     title: 削除した設定のキー
     container: plugins/mindstella/skills/mindmap/scripts/settings_update.py
@@ -141,6 +141,12 @@ functions:
         condition: '今の `mdmark` が `version: v0.13.0` と `map.kinds.llm` を持ち、`{"mdmark": {"map": {"kinds": {"question": {"shape": "rect"}}}}}` を当てる'
         mock: なし
         expected: '`mdmark` が `version: v0.13.0` と渡した `map` だけを持ち（`map.kinds.llm` を持たない）、変わったキーが `mdmark`'
+      - name: test_merge_settings_when_compact_docs
+        case: 正常
+        summary: 圧縮の後に注入する文書の並びを丸ごと置き換え、null で削除する
+        condition: '`parametrize`: `compact_docs: [a.md]` を持つ設定に `{"compact_docs": ["b.md", "c.md"]}` / 同じ設定に `{"compact_docs": null}`'
+        mock: なし
+        expected: '`compact_docs` が `[b.md, c.md]` / `compact_docs` が無い。どちらも変わったキーが `[compact_docs]`'
   - name: save_settings
     title: 設定の書き込み
     kind: 関数
@@ -202,6 +208,13 @@ functions:
         condition: '`workspace.settings` と同じ設定'
         mock: なし
         expected: 戻り値が空。`config.yaml` が呼ぶ前と同じ
+      - name: test_save_settings_when_compact_docs_invalid
+        case: 異常
+        summary: 圧縮の後に注入する文書の値がスキーマに合わなければ書き込まない
+        condition: '`parametrize`: `compact_docs: [""]` / `["a.md", "a.md"]` / `["a\nb.md"]` の設定'
+        mock: なし
+        expected: '`SchemaMismatchError`（`lines` に `config.yaml: compact_docs` で始まる行）。`config.yaml` が呼ぶ前と同じ'
+        exception: スキーマに合わない
   - name: update_settings
     title: 設定の更新
     kind: 関数

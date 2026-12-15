@@ -1,0 +1,7 @@
+confirmations:
+  - topic: 開発ドキュメントの画面にタブ「規約」を追加した画面で進めてよいか（#884）
+    decision: 'A: この画面で進める（推奨案）'
+    decided_by: thumbs_up
+    approver: shuhei1101
+    commit: 6ee9b7a3
+    thread: https://github.com/shuhei1101/mindstella/pull/885#discussion_r4931331138

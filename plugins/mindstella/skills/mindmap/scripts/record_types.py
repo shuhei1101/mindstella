@@ -234,6 +234,8 @@ class Settings(TypedDict):
     transcription: NotRequired[TranscriptionSettings]
     mdmark: NotRequired[MdmarkSettings]
     presets: NotRequired[list[Preset]]
+    # 圧縮の後に注入する文書のパスの並び（相対パスはワークスペースの直下から）
+    compact_docs: NotRequired[list[str]]
 
 
 # --- スレッド（threads.schema.json） ---

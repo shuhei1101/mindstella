@@ -2,32 +2,34 @@ title: mindstella
 summary: mindstella のドキュメント全体の目次
 items:
   - page: scenario/
-    summary: "単一 / 複合ユースケースの業務フロー設計（E2E テストの元）"
+    summary: 単一 / 複合ユースケースの業務フロー設計（E2E テストの元）
   - page: interface/
-    summary: "サブシステムの外部インターフェースと処理フロー（サブシステム結合テストの元）"
+    summary: サブシステムの外部インターフェースと処理フロー（サブシステム結合テストの元）
   - page: module/
-    summary: "クラス / 関数 / 関数型 インデックス（単体テストの元）"
+    summary: クラス / 関数 / 関数型 インデックス（単体テストの元）
   - page: component/
-    summary: "画面の要素が使う部品の引数・イベント・状態（Storybook のストーリー）"
+    summary: 画面の要素が使う部品の引数・イベント・状態（Storybook のストーリー）
   - page: screen/
-    summary: "1 画面ごとの要素の仕様（結合テストの元）"
+    summary: 1 画面ごとの要素の仕様（結合テストの元）
   - page: config/
-    summary: "設定と環境変数のキー定義"
+    summary: 設定と環境変数のキー定義
   - page: er/
-    summary: "データストアの定義"
+    summary: データストアの定義
   - page: architecture/
-    summary: "システム全体構成（サブシステムと外部システムとの境界）"
+    summary: システム全体構成（サブシステムと外部システムとの境界）
   - page: nonfunctional/
-    summary: "外部の制約から逆算したアプリ側の決定値（非機能要件テストの元）"
+    summary: 外部の制約から逆算したアプリ側の決定値（非機能要件テストの元）
   - page: external-api/
-    summary: "採用済みの外部 API のリファレンス"
+    summary: 採用済みの外部 API のリファレンス
   - page: library/
-    summary: "採用済みの外部ライブラリ / 外部ツールのリファレンス"
+    summary: 採用済みの外部ライブラリ / 外部ツールのリファレンス
   - page: test-procedure/
-    summary: "プロジェクト固有のテスト起動コマンドと前提条件"
+    summary: プロジェクト固有のテスト起動コマンドと前提条件
+  - page: rule/
+    summary: mindstella だけが持つ作業の規約
   - page: design-policy.mark.md
-    summary: "mindstella の画面全体に通すデザインの方向性"
+    summary: mindstella の画面全体に通すデザインの方向性
   - page: guide/
-    summary: "mindstella の使い方（はじめに・使い方・リファレンス）"
+    summary: mindstella の使い方（はじめに・使い方・リファレンス）
   - page: index.md
-    summary: "Pages のトップページ"
+    summary: Pages のトップページ

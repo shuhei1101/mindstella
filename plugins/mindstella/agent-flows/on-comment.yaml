@@ -28,6 +28,7 @@ steps:
     body: |-
       検討事項ごとに、利用者が選んだ案（`key`）で `adopt` を呼ぶ。`adopt` が利用者の選択を片付けるため、別に削除しない。
       会話ログには、mindstella/record のとおり、選んだ案を残す。
+      取り込み待ちのスレッドが 0 件の案の選択だけの手番でも、「手番を返す前の確認」を実行してから手番を返す。
     calls:
       - {server: mindstella, tool: adopt}
       - {server: project-index, tool: write_docs}

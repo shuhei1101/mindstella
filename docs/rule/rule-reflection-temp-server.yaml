@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/shuhei1101/knowledge/v0.4.0/schemas/rule.schema.yaml
+id: rule-reflection-temp-server
+kind: rule
+name: 反映作業の一時の常駐サーバー
+description: 反映作業・検証のスクリプトが一時の常駐サーバーを起動・停止する手段を定め、作業 PR の反映作業のスクリプトを記載するときに参照する。
+tags:
+  - name: scope:規約
+  - name: topic:反映作業
+    main: true
+  - name: topic:常駐サーバー
+  - name: topic:検証
+  - name: topic:スクリプト
+  - name: action:起動
+  - name: action:停止
+status: current
+visibility: internal
+rev: 1
+last_reviewed: '2026-12-15'
+items:
+  - id: overview
+    name: 概要
+    body: |-
+      反映作業・検証のスクリプトが、端末で動く常駐サーバーと分けて一時の常駐サーバーを起動・停止する手段。
+  - id: temp-server-01
+    group: 起動と停止
+    name: temp_server を使用する
+    body: |-
+      - 一時の常駐サーバーは、モジュール構成 [temp_server.py](id:MOD-876-1) の `temp_server` の `with` の中で使用し、`server.py` を直接起動しない
+      - スキル専用の仮想環境の Python で起動し、`plugins/mindstella/skills/mindmap/scripts` を `sys.path` の先頭に追加して `import temp_server` する
+      - 状態のフォルダはスクリプトごとの一時のフォルダを指定し、常駐サーバーへは `server.port` でつなぐ

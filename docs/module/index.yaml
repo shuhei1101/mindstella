@@ -370,6 +370,8 @@ items:
     summary: "プレビューで利用者が溜めた保存待ちの編集（`edits.yaml`）を読み書きし、まとめて保存するときに項目と設定へ当てる。読み書きと検証・項目の書き換えの組み立て・設定の更新・変更履歴に依存し、鍵は呼ぶ側（配信）が取る。例外はモジュール構成『読み書きと検証』の `EditInvalidError`・`EditNotFoundError`・`EditConflictError`・`EditsBlockedError`。単体テストは `tests/unit/scripts/test_edits.py` に置く。"
   - page: MOD-489-192.py.yaml
     summary: "サーバー / 起動 / ensure_server.py"
+  - page: MOD-876-1.py.yaml
+    summary: "サーバー / 起動 / temp_server.py"
   - page: MOD-531-1.py.yaml
     summary: "サーバー / 常駐サーバーの状態 / state.py"
   - page: MOD-531-2.py.yaml

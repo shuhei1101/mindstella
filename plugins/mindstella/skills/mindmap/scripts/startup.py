@@ -5,7 +5,9 @@ from __future__ import annotations
 import logging
 import os
 import threading
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Literal
 
 import project_index
 import rules
@@ -40,10 +42,110 @@ _SERVE_REGISTERED_THREAD_NAME = "mindstella-serve-registered"
 # 値が 1 のとき隔てた起動にする環境変数の名前
 ISOLATED_ENV = "MINDSTELLA_ISOLATED"
 
+# 隔てた起動で監視する起動元のプロセスの ID を指定する環境変数の名前
+PARENT_PID_ENV = "MINDSTELLA_PARENT_PID"
+
+# 起動元が動いているかを確認する間隔の秒数
+PARENT_WATCH_INTERVAL_SEC = 1.0
+
+# 起動元を監視するスレッドの名前
+_PARENT_WATCH_THREAD_NAME = "mindstella-parent-watch"
+
+# 親プロセスが終わって引き取られた先（init）のプロセスの ID
+_INIT_PID = 1
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ParentTarget:
+    """隔てた起動で監視する起動元のプロセスの ID と決め方。"""
+
+    # 起動元のプロセスの ID。source が ppid のときは常駐サーバーが起動したときの親プロセスの ID
+    pid: int
+    # env は PARENT_PID_ENV の値、ppid は起動したときの親プロセス
+    source: Literal["env", "ppid"]
+
+
+class InvalidParentPidError(Exception):
+    """隔てた起動で PARENT_PID_ENV の値が 1 以上の整数でない。"""
+
+    def __init__(self, value: str) -> None:
+        """受けた値を持たせる。"""
+        super().__init__(f"{PARENT_PID_ENV} は 1 以上の整数で指定してください: {value!r}")
+        self.value = value
+
 
 def is_isolated(environ: Mapping[str, str]) -> bool:
     """環境変数 ISOLATED_ENV の値が 1 なら真を返却する（未指定・1 以外の値は偽）。"""
     return environ.get(ISOLATED_ENV) == "1"
+
+
+def resolve_parent(
+    environ: Mapping[str, str], *, getppid: Callable[[], int] = os.getppid
+) -> ParentTarget | None:
+    """隔てた起動で監視する起動元を決める。普段の起動と、親プロセスが 1 のときは監視しない。"""
+    # 普段の起動: PARENT_PID_ENV を参照せずに監視しない
+    if not is_isolated(environ):
+        return None
+    value = environ.get(PARENT_PID_ENV)
+    # 起動元のプロセスの ID の指定がある: その ID を監視する
+    if value is not None:
+        try:
+            pid = int(value)
+        except ValueError:
+            raise InvalidParentPidError(value) from None
+        # 1 未満の値: プロセスの ID ではない
+        if pid < 1:
+            raise InvalidParentPidError(value)
+        return ParentTarget(pid=pid, source="env")
+    ppid = getppid()
+    # 親プロセスが既に終わって init に引き取られている: 監視しない
+    if ppid == _INIT_PID:
+        return None
+    return ParentTarget(pid=ppid, source="ppid")
+
+
+def is_parent_alive(
+    target: ParentTarget,
+    *,
+    getppid: Callable[[], int] = os.getppid,
+    kill: Callable[[int, int], None] = os.kill,
+) -> bool:
+    """起動元が動いていれば真を返却する。"""
+    # 親プロセスを監視する: 親が変わったら（init へ引き取られたら）止まったとみなす
+    if target.source == "ppid":
+        return getppid() == target.pid
+    try:
+        # シグナル 0 は送信せずに、プロセスがあるかだけを確かめる
+        kill(target.pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        # 別のユーザーのプロセスとして動いている: 動いているとみなす
+        return True
+    return True
+
+
+def start_parent_watch(
+    target: ParentTarget,
+    stop: threading.Event,
+    on_exit: Callable[[], None],
+    *,
+    is_alive: Callable[[ParentTarget], bool] = is_parent_alive,
+) -> threading.Thread:
+    """起動元が止まったら記録して on_exit を 1 回呼んで終える daemon のスレッドを始めて返却する。"""
+
+    def _watch() -> None:
+        """合図がセットされるまで、間隔ごとに起動元が動いているかを確認する。"""
+        while not stop.wait(PARENT_WATCH_INTERVAL_SEC):
+            # 起動元が止まった: 常駐サーバーを終え始めて監視をやめる
+            if not is_alive(target):
+                logger.info("mindstella.startup.parent_exited pid=%s source=%s", target.pid, target.source)
+                on_exit()
+                return
+
+    thread = threading.Thread(target=_watch, name=_PARENT_WATCH_THREAD_NAME, daemon=True)
+    thread.start()
+    return thread
 
 
 def reconcile_before_listen(ctx: ResidentContext) -> None:

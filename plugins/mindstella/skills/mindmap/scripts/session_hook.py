@@ -53,6 +53,12 @@ FALLBACK_LINES = (
 # 進め方の文書の行（FALLBACK_LINES の 2 行目）
 _FLOW_LINE_INDEX = 1
 
+# 再開の状況を取れない圧縮のときだけ、FALLBACK_LINES の後ろに加える 1 行
+COMPACT_REREAD_LINE = "圧縮でこれまでの指示が要約されています。進め方の文書とエージェントフローを参照し直してから作業を続けてください。"
+
+# 契機の source → 注入する行の契機の言葉（ほかの source は再開）
+_TRIGGER_WORDS = {"startup": "起動", "compact": "圧縮"}
+
 # 代理を通さずに 127.0.0.1 へつなぐ開き方
 _OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -170,13 +176,16 @@ def post_read_point(port: int, session_id: str, until_seq: int) -> None:
 
 
 def fallback_context(source: str, flow: str | None) -> str:
-    """`FALLBACK_LINES` を起動の契機と進め方の文書の場所で埋めて改行でつなぐ。"""
-    trigger = "起動" if source == "startup" else "再開"
+    """`FALLBACK_LINES` を起動の契機と進め方の文書の場所で埋めて改行でつなぐ（圧縮のときは `COMPACT_REREAD_LINE` もつなぐ）。"""
+    trigger = _TRIGGER_WORDS.get(source, "再開")
     lines = [
         line
         for index, line in enumerate(FALLBACK_LINES)
         if flow is not None or index != _FLOW_LINE_INDEX
     ]
+    # 圧縮: 要約で失った指示を参照し直させる
+    if source == "compact":
+        lines.append(COMPACT_REREAD_LINE)
     return "\n".join(line.format(trigger=trigger, flow=flow) for line in lines)
 
 

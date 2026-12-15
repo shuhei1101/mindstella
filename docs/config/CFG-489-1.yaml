@@ -373,7 +373,7 @@ settings:
     type: list
     required: true
     description: MindStella のセッションに毎回守らせる決まり。並びの順に注入文と入力の「必ず守ること」に並べる。空の並びにすると共通の決まりを入れない
-    missing: ファイルが無いときは常駐サーバーが起動時に最初の決まり 3 件で作る。中身が空（YAML が `null`）のときはログに残さず 0 件として扱う。中身があってキーが無いときはスキーマに合わないとしてログに残し、0 件として扱う
+    missing: ファイルが無いときは常駐サーバーが起動時に最初の決まり 5 件で作る。中身が空（YAML が `null`）のときはログに残さず 0 件として扱う。中身があってキーが無いときはスキーマに合わないとしてログに残し、0 件として扱う
     reload: immediate
     visibility: user
     refs:
@@ -409,7 +409,7 @@ settings:
     type: str
     required: false
     default: なし（普段の起動）
-    description: '`1` のとき、常駐サーバーは起動時に ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。反映作業・検証のスクリプトが、一時の `XDG_STATE_HOME` で常駐サーバーを起動するときに指定する。常駐サーバーが起動時に読む'
+    description: '`1` のとき、常駐サーバーは起動時に ID の一覧の再作成・エージェントフローの配信元の確認・ID の一覧のワークスペースの配り始めを行わず、project-index を呼ばない。`MINDSTELLA_PREVIEW_START_HOOK`・`MINDSTELLA_PREVIEW_STOP_HOOK` があっても配信の開始・終了のフックを呼ばない。反映作業・検証のスクリプトが、一時の `XDG_STATE_HOME` で常駐サーバーを起動するときに指定する。常駐サーバーが起動時に読む'
     missing: 普段の起動（再作成・確認・配り始めを行う）
     env_var: MINDSTELLA_ISOLATED
     reload: restart
@@ -420,6 +420,21 @@ settings:
       - IF-605-1#
     introduced:
       pr: 843
+  - key: MINDSTELLA_PARENT_PID
+    title: 起動元のプロセス
+    file: 環境変数
+    type: str
+    required: false
+    default: なし（常駐サーバーを起動した親プロセスを起動元にする）
+    description: 隔てた起動（`MINDSTELLA_ISOLATED` が `1`）の常駐サーバーを起動したプロセスの ID。常駐サーバーはこのプロセスが止まったら自分で終わる。一時の常駐サーバーの起動・停止の手段が、自分のプロセスの ID を指定する。無いときは親プロセスを起動元にする。普段の起動では参照しない
+    missing: 常駐サーバーを起動した親プロセスを起動元として監視する（親プロセスが 1 なら監視しない）
+    env_var: MINDSTELLA_PARENT_PID
+    reload: restart
+    allowed: 1 以上の整数。ほかの値では常駐サーバーが待ち受けを始めずに終了コード 1 で終わる
+    reason: 起動元が強制終了されると終了処理が動かず、一時の常駐サーバーが残るため。起動の仕方によっては親プロセスが起動元でないため、ID を明示する
+    refs:
+      - IF-605-1#constraints[起動元の監視]
+    visibility: developer
 files:
   - file: ~/.config/mindstella/settings.yaml
     manages: claude-balancer の常駐の待ち受け先、指定したアカウントの自動解除と、画面の公開 URL の基底
