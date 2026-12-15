@@ -94,6 +94,7 @@ def test_normal(session_world: SessionWorld) -> None:
     assert _launch_json(world, as_str(body["id"])) == {
         "mcp_config": MCP_CONFIG,
         "plugin_dirs": [str(plugin)],
+        "system_prompt_files": [],
     }
     assert body["id"] in _ids(world)
     # 行の追加は、GET /settings/sources が返却した version を expectedVersion に添える（ワークスペースの行・エージェントフローの行の順）
@@ -143,7 +144,11 @@ def test_normal_when_records_exist(session_world: SessionWorld) -> None:
     # 検証
     assert (status, body["result"]) == (200, "opened"), body
     assert config_path.read_bytes() == before
-    assert _launch_json(world, as_str(created["id"])) == {"mcp_config": MCP_CONFIG, "plugin_dirs": []}
+    assert _launch_json(world, as_str(created["id"])) == {
+        "mcp_config": MCP_CONFIG,
+        "plugin_dirs": [],
+        "system_prompt_files": [],
+    }
     # ワークスペースの行と、エージェントフローの配信元の行
     assert [request[0] for request in world.pi.changes()] == ["POST", "POST"]
 
@@ -285,8 +290,56 @@ def test_error_when_root_docs_exists(session_world: SessionWorld) -> None:
         assert user_file.read_text(encoding="utf-8") == "利用者のファイル\n"
 
 
+def test_normal_when_system_prompt_files_given(session_world: SessionWorld) -> None:
+    """追加のシステムプロンプトを ~ から始まるパスで受け、~ を展開した絶対パスで launch.json に記録する（正常系）。"""
+    # 準備
+    world = session_world
+    home = world.root / "home"
+    prompt = home / "prompts" / "aituber.md"
+    prompt.parent.mkdir(parents=True)
+    prompt.write_text("配信の台本の決まり\n", encoding="utf-8")
+    world.start({"HOME": str(home)})
+    # 実行
+    status, body = world.api(
+        "POST",
+        "/workspaces",
+        {"folder": str(world.folder()), "system_prompt_files": ["~/prompts/aituber.md"]},
+    )
+    # 検証
+    assert (status, body["result"], body["launch_options_recorded"]) == (201, "created", True), body
+    assert _launch_json(world, as_str(body["id"])) == {
+        "mcp_config": None,
+        "plugin_dirs": [],
+        "system_prompt_files": [str(prompt)],
+    }
+
+
+@pytest.mark.parametrize(
+    "system_prompt_files",
+    [
+        pytest.param(["prompts/aituber.md"], id="relative_path"),
+        pytest.param("~/prompts/aituber.md", id="not_list"),
+    ],
+)
+def test_error_when_system_prompt_files_invalid(session_world: SessionWorld, system_prompt_files: object) -> None:
+    """system_prompt_files が / か ~/ から始まる文字列の並びでなければ 400 を返却し、何も書き込まない（異常系）。"""
+    # 準備
+    world = session_world
+    world.start()
+    # 実行
+    status, body = world.api(
+        "POST", "/workspaces", {"folder": str(world.folder()), "system_prompt_files": system_prompt_files}
+    )
+    # 検証
+    assert status == 400, body
+    assert "system_prompt_files" in as_str(body["detail"])
+    assert not (world.folder() / ".mindstella").exists()
+    assert not (world.state_root / "workspaces").exists()
+    assert world.pi.changes() == []
+
+
 def test_error_when_options_invalid(session_world: SessionWorld) -> None:
-    """読み込めない mcp_config・plugin_dirs・flow は 422 を返却し、何も書き込まない（異常系）。"""
+    """読み込めない mcp_config・plugin_dirs・system_prompt_files・flow は 422 を返却し、何も書き込まない（異常系）。"""
     # 準備
     world = session_world
     _serve_flow(world)
@@ -296,6 +349,7 @@ def test_error_when_options_invalid(session_world: SessionWorld) -> None:
     cases = [
         ({"mcp_config": {"mcpServers": {"mindstella": {"command": "x"}}}}, "mcp_config"),
         ({"plugin_dirs": [str(plugin)]}, "plugin_dirs"),
+        ({"system_prompt_files": [str(world.root / "no-such-prompt.md")]}, "system_prompt_files"),
         ({"flow": {"source": "aituber", "doc": "no-such-doc"}}, "flow"),
     ]
     for extra, stage in cases:
@@ -524,6 +578,74 @@ def test_normal_when_real_project_index(agent_flow_world: AgentFlowWorld) -> Non
     assert reopened_status == 200, reopened
     assert [item["id"] for item in as_dicts(doc["items"])] == ["A-1"]
     assert "deliverable" not in json.dumps(doc, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        pytest.param(
+            {
+                "op": "create",
+                "kind": "decisions",
+                "id": "D-2",
+                "data": {
+                    "title": "決めた検討事項",
+                    "status": "決定済み",
+                    "options": [{"key": "A", "content": "案 A", "adopted": False}],
+                },
+            },
+            id="decided_without_adopted",
+        ),
+        pytest.param(
+            {
+                "op": "create",
+                "kind": "docs",
+                "id": "A-2",
+                "data": {
+                    "title": "資料",
+                    "doc_type": "文書",
+                    "status": "下書き",
+                    "body": "../docs/A-2.mark.md",
+                    "@body": "本文",
+                    "related": [{"to": "A-1", "type": "parent"}],
+                },
+            },
+            id="related_type_not_allowed",
+        ),
+    ],
+)
+def test_error_when_real_project_index_rejects(agent_flow_world: AgentFlowWorld, operation: dict[str, object]) -> None:
+    """実際の project-index の write_docs は、採用した案を持たない決定済みと、種類が持てない関連の種類を書き込む前に拒否し、記録を変えない（異常系）。"""
+    # 準備
+    world = agent_flow_world
+    folder = world.allowed / "kakeibo"
+    status, body = world.api("POST", "/workspaces", {"folder": str(folder)})
+    assert status == 201, body
+    source = body["id"]
+    _call(
+        world,
+        folder,
+        "write_docs",
+        source=source,
+        operations=[
+            {
+                "op": "create",
+                "kind": "docs",
+                "id": "A-1",
+                "data": {"title": "親", "doc_type": "文書", "status": "下書き", "body": "../docs/A-1.mark.md", "@body": "本文"},
+            }
+        ],
+    )
+    records = folder / ".mindstella"
+    before = {path.name: path.read_bytes() for path in records.glob("*.yaml")}
+    # 実行
+    client = world.pi_client()
+    result = client.call("write_docs", cwd=str(folder), format="json", source=source, operations=[operation])
+    client.close()
+    # 検証
+    assert result.is_error is True, result.text
+    assert result.text.startswith("ValidationFailedError: "), result.text
+    assert {path.name: path.read_bytes() for path in records.glob("*.yaml")} == before
 
 
 def _import_files(world: SessionWorld) -> tuple[Path, list[str]]:

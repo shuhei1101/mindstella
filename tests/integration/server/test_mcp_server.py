@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import signal
 import socket
@@ -156,6 +157,23 @@ def test_normal(start_server: StartServer) -> None:
         "server_status",
         "server_stop",
     ]
+
+
+def test_normal_when_launch_arguments(start_server: StartServer) -> None:
+    """restart_session は省ける真偽の resume を、create_workspace・update_workspace は省ける文字列の並びの system_prompt_files を受ける（正常系）。"""
+    # 準備
+    server = start_server()
+    # 実行
+    schemas = {tool["name"]: as_dict(tool["inputSchema"]) for tool in server.list_tools()}
+    # 検証
+    restart = schemas["restart_session"]
+    assert "resume" in as_dict(restart["properties"])
+    assert "resume" not in as_list(restart.get("required", []))
+    assert "boolean" in json.dumps(as_dict(restart["properties"])["resume"])
+    for name in ("create_workspace", "update_workspace"):
+        schema = schemas[name]
+        assert "system_prompt_files" in as_dict(schema["properties"])
+        assert "system_prompt_files" not in as_list(schema.get("required", []))
 
 
 def test_normal_when_tool_fails(tmp_path: Path, start_server: StartServer) -> None:

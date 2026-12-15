@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import re
 
+import pytest
+
 from playwright.sync_api import Locator, Page, Route, expect
 from preview_edit_helpers import wait_edits_match
 from preview_fixture_types import StartFakeTranscriber, WriteReviewPreview
@@ -329,3 +331,95 @@ def test_switch_failure_alert(page: Page, spa_preview: str) -> None:
     alert = _session_section(page).get_by_role("alert")
     expect(alert).to_contain_text("切り替え先のアカウントを借りられなかったため、前のアカウントで起動しました。")
     expect(alert).to_contain_text(reason)
+
+
+# 新規の会話で再起動の確認の説明
+NEW_CONVERSATION_DESCRIPTION = "前の会話の履歴は引き継ぎません。話し合いの記録とスレッドは、再起動した後も参照できます。"
+
+
+def _open_new_conversation_confirm(page: Page, spa_preview: str) -> tuple[Locator, Locator]:
+    """設定の画面を開いて「新規の会話で再起動」を押し、区画と確認のダイアログを返却する。"""
+    open_spa(page, spa_preview, "?tab=settings")
+    section = _session_section(page)
+    section.get_by_role("button", name="新規の会話で再起動").click()
+    return section, page.get_by_role("alertdialog")
+
+
+def test_new_conversation_label(page: Page, spa_preview: str) -> None:
+    """アカウント切り替えの右に「新規の会話で再起動」を出し、MindStella のセッションが無ければ押せない（正常系）。"""
+    # 準備
+    _route_session(page, {"status": "none", "account": None})
+    # 実行
+    open_spa(page, spa_preview, "?tab=settings")
+    section = _session_section(page)
+    # 検証
+    switch = section.get_by_role("button", name="アカウント切り替え")
+    renew = section.get_by_role("button", name="新規の会話で再起動")
+    expect(renew).to_be_disabled()
+    switch_box = switch.bounding_box()
+    renew_box = renew.bounding_box()
+    assert switch_box is not None and renew_box is not None
+    assert renew_box["x"] > switch_box["x"]
+
+
+def test_new_conversation_confirm_opens(page: Page, spa_preview: str) -> None:
+    """押すと見出し・説明・実行・キャンセルを持つ確認を開き、キャンセルにフォーカスを移す（正常系）。"""
+    # 準備
+    _route_session(page, {})
+    # 実行
+    _section, dialog = _open_new_conversation_confirm(page, spa_preview)
+    # 検証
+    expect(dialog.get_by_role("heading", name="新規の会話で再起動しますか")).to_be_visible()
+    expect(dialog).to_contain_text(NEW_CONVERSATION_DESCRIPTION)
+    expect(dialog.get_by_role("button", name="新規の会話で再起動")).to_be_visible()
+    expect(dialog.get_by_role("button", name="キャンセル")).to_be_focused()
+
+
+def test_new_conversation_restarts(page: Page, spa_preview: str) -> None:
+    """確認で「新規の会話で再起動」を選ぶと、アカウントを変えずに前の会話を引き継がない再起動を依頼して確認を閉じる（正常系）。"""
+    # 準備
+    requests: list[object] = []
+    _route_session(page, {})
+    _route_restart(page, 202, {"status": "restarting", "warnings": []}, requests)
+    _section, dialog = _open_new_conversation_confirm(page, spa_preview)
+    # 実行
+    dialog.get_by_role("button", name="新規の会話で再起動").click()
+    # 検証
+    expect(dialog).to_have_count(0)
+    assert requests == [{"account": None, "resume": False}]
+
+
+@pytest.mark.parametrize("close", [pytest.param("button", id="cancel_button"), pytest.param("escape", id="escape")])
+def test_new_conversation_cancel(page: Page, spa_preview: str, close: str) -> None:
+    """キャンセルと Esc は、依頼せずに確認を閉じる（正常系）。"""
+    # 準備
+    requests: list[object] = []
+    _route_session(page, {})
+    _route_restart(page, 202, {"status": "restarting", "warnings": []}, requests)
+    section, dialog = _open_new_conversation_confirm(page, spa_preview)
+    # 実行
+    if close == "button":
+        dialog.get_by_role("button", name="キャンセル").click()
+    else:
+        page.keyboard.press("Escape")
+    # 検証
+    expect(dialog).to_have_count(0)
+    expect(section.get_by_role("button", name="新規の会話で再起動")).to_be_enabled()
+    assert requests == []
+
+
+def test_new_conversation_rejected(page: Page, spa_preview: str) -> None:
+    """依頼が断られたら、ボタンの下に応答の detail を出し、もう一度押すと消す（異常系）。"""
+    # 準備
+    requests: list[object] = []
+    detail = "MindStella のセッションを再起動しています。起動中に戻ってから再起動してください"
+    _route_session(page, {})
+    _route_restart(page, 409, {"type": "about:blank", "title": "Conflict", "status": 409, "detail": detail, "stage": "restarting"}, requests)
+    section, dialog = _open_new_conversation_confirm(page, spa_preview)
+    # 実行
+    dialog.get_by_role("button", name="新規の会話で再起動").click()
+    # 検証
+    alert = section.get_by_role("alert")
+    expect(alert).to_contain_text(detail)
+    section.get_by_role("button", name="新規の会話で再起動").click()
+    expect(section.get_by_role("alert")).to_have_count(0)
