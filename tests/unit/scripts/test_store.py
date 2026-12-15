@@ -2331,12 +2331,12 @@ def test_unchecked_items() -> None:
 def _check_rule_schemas(node: object) -> list[dict[str, object]]:
     """スキーマの中の、`$comment` が `CHECK_RULE_COMMENT` の部分スキーマを全て集める。"""
     found: list[dict[str, object]] = []
-    if isinstance(node, dict):
+    if store.is_dict(node):
         if node.get("$comment") == store.CHECK_RULE_COMMENT:
             found.append(node)
         for value in node.values():
             found.extend(_check_rule_schemas(value))
-    if isinstance(node, list):
+    if store.is_list(node):
         for value in node:
             found.extend(_check_rule_schemas(value))
     return found
@@ -2395,7 +2395,7 @@ def _schema_rejected_ids(workspace: store.Workspace) -> set[str]:
     rejected: set[str] = set()
     for kind, spec in kinds.KINDS.items():
         for item in workspace.items[kind]:
-            if list(validators[spec.schema].iter_errors({"items": [item]})):
+            if list(store.schema_errors(validators[spec.schema], {"items": [item]})):
                 rejected.add(str(item["id"]))
     return rejected
 

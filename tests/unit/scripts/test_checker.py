@@ -634,9 +634,10 @@ def test_check_workspace_when_local_rule_thread(
 
 def _related_type_enum(node: object) -> set[str] | None:
     """`$comment` が `CHECK_RULE_COMMENT` の部分スキーマの中の `type` の `enum` を返却する。無ければ None。"""
-    if isinstance(node, dict):
-        if node.get("$comment") == store.CHECK_RULE_COMMENT and "type" in node.get("properties", {}):
-            return set(node["properties"]["type"]["enum"])
+    if store.is_dict(node):
+        properties = node.get("properties")
+        if node.get("$comment") == store.CHECK_RULE_COMMENT and store.is_dict(properties) and "type" in properties:
+            return {str(value) for value in store.as_list(store.as_dict(properties["type"])["enum"])}
         for value in node.values():
             found = _related_type_enum(value)
             if found is not None:
@@ -645,7 +646,7 @@ def _related_type_enum(node: object) -> set[str] | None:
 
 
 @pytest.mark.parametrize("kind", [pytest.param(kind, id=kind) for kind in kinds.KINDS])
-def test_ref_rules_match_schema_related_types(kind: str) -> None:
+def test_ref_rules_match_schema_related_types(kind: kinds.Kind) -> None:
     """種類ごとのスキーマの related[].type の並びが REF_RULES と同じ（正常系）。"""
     # 準備
     schema = json.loads((store.SCHEMA_DIR / kinds.KINDS[kind].schema).read_text(encoding="utf-8"))
@@ -654,4 +655,4 @@ def test_ref_rules_match_schema_related_types(kind: str) -> None:
     enum = _related_type_enum(schema)
     # 検証
     assert enum == allowed
-    assert "see_also" in enum
+    assert "see_also" in allowed

@@ -250,15 +250,11 @@ def ctx(
 @pytest.fixture
 def fixed_prompt_hash(monkeypatch: pytest.MonkeyPatch) -> None:
     """重ねたシステムプロンプトの用意を、保存せずに PROMPT_HASH を返却する偽にする。"""
-    monkeypatch.setattr(
-        sessions,
-        "prepare_system_prompt",
-        lambda root, workspace_id, _options: (
-            state.workspace_dir(root, workspace_id) / "system-prompt.md",
-            PROMPT_HASH,
-        ),
-        raising=False,
-    )
+
+    def fake(root: Path, workspace_id: str, _options: LaunchOptions | None) -> tuple[Path, str]:
+        return state.workspace_dir(root, workspace_id) / "system-prompt.md", PROMPT_HASH
+
+    monkeypatch.setattr(sessions, "prepare_system_prompt", fake)
 
 
 def _run_now(body: Callable[[], object]) -> None:
