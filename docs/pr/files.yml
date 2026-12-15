@@ -5021,3 +5021,9 @@ files:
   tags:
   - topic:pr
   - pr:879
+- path: 880/README.md
+  name: 'PR #880 目次と概要'
+  description: 'PR #880「PoC: 対話モードの Claude Code が起動の引数のシステムプロンプトのファイルを保つか」の目次と概要を記載し、その変更の経緯や判断を調べるときに参照する。'
+  tags:
+  - topic:pr
+  - pr:880
