@@ -259,7 +259,65 @@ scenarios:
       - エラーの本文に、合わない図の種類のキーがある
       - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
     test: test_error_when_mdmark_map_invalid
-lead: MindStella のセッションが、話し合いの途中でワークスペースの設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こしの設定・画面が読み込む mdmark のバージョンと図の種類）を書き換える単一ユースケース。
+  - name: 正常シナリオ（圧縮の後に注入する文書を指定する）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませ、`config.yaml` が圧縮の後に注入する文書を持たないワークスペース
+      - name: 書き換える設定
+        description: 圧縮の後に注入する文書を、Markdown の文書 M1・M2 のパスの並びにする
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as サーバー
+        participant WS as ワークスペース
+
+        CC->>SV: 圧縮の後に注入する文書を指定する
+        SV->>WS: config.yaml を読み込む
+        SV->>SV: 指定したキーを置き換え、スキーマと突き合わせる
+        SV->>WS: config.yaml を書き込む
+        SV-->>CC: 書き換えた後の設定
+      ```
+
+      <!-- /map -->
+    expected:
+      - '`config.yaml` の圧縮の後に注入する文書が、M1・M2 のパスをこの順に持つ'
+      - '`summary`・`display`・`transcription` が呼ぶ前と同じである'
+      - ワークスペースの全ての YAML がスキーマに合う
+    test: test_normal_when_compact_docs_changed
+  - name: 異常シナリオ（圧縮の後に注入する文書のパスの形式が合わない）
+    setup:
+      - name: Mock
+        description: なし（MCP サーバーを起動し、MCP のクライアントでツールを呼ぶ）
+      - name: make_workspace
+        description: 作成を済ませたワークスペース
+      - name: 書き換える設定
+        description: 圧縮の後に注入する文書の並びに、パスの形式に合わない値を含める
+        notes: 空の文字列
+    flow: |-
+      <!-- map -->
+
+      ```mermaid
+      sequenceDiagram
+        participant CC as MindStella のセッション
+        participant SV as サーバー
+
+        CC->>SV: 空の文字列を含む圧縮の後に注入する文書を指定する
+        SV->>SV: スキーマと突き合わせて合わない
+        SV-->>CC: 合わない箇所を示すエラー
+      ```
+
+      <!-- /map -->
+    expected:
+      - 設定を書き換えるツールがエラーを返却する
+      - エラーの本文に、合わない圧縮の後に注入する文書のキーがある
+      - ワークスペースの全てのファイルの中身が、呼ぶ前と同じである
+    test: test_error_when_compact_docs_invalid
+lead: MindStella のセッションが、話し合いの途中でワークスペースの設定（題名・話し合いの概要・関連する場所・保持する回数・表示の既定・文字起こしの設定・画面が読み込む mdmark のバージョンと図の種類・圧縮の後に注入する文書）を書き換える単一ユースケース。
 issue: 44
 primary_actor: MindStella のセッション
 stakeholders:

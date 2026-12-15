@@ -118,5 +118,8 @@ priority: 中
 notes:
   E2E の範囲: 外の入口そのもの（トンネル・リバースプロキシのサービス）と、その認証は確かめない。許可していないホスト名と `Origin` を断ることは、インターフェース定義の結合テストが確かめる
   対応テストファイル: E2E テスト作成でファイルを作ったときに `test_file` を追加する
+  隔てた起動: '`MINDSTELLA_ISOLATED` が `1` の常駐サーバーは、起動と終了のフックを設定していても呼ばず、ゲートウェイに登録しない（単一ユースケース『常駐サーバーの起動』）'
 test_file: tests/e2e/単一ユースケース/test_preview_external_access.py
 visibility: internal
+refs:
+  - SC-605-1#
