@@ -67,6 +67,9 @@ SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schemas"
 # Registry に登録し、各種類のスキーマが `$ref` で指す共通のスキーマの名前
 COMMON_SCHEMA = "common.schema.json"
 
+# 点検と同じ決まりを表す部分スキーマに付ける `$comment`。その中の違反は、点検が理由つきの問題にするため重ねない
+CHECK_RULE_COMMENT = "check_rule"
+
 # `config.yaml` を検証するスキーマ
 SETTINGS_SCHEMA = "settings.schema.json"
 
@@ -428,7 +431,12 @@ def _file_problems(file_name: str, value: object) -> list[Problem]:
     schema_by_file.update({spec.file: spec.schema for spec in KINDS.values()})
     # キーのパスの順に並べるための (パスの順, 問題)
     entries: list[tuple[tuple[tuple[int, object], ...], Problem]] = []
-    for error in schema_errors(load_validators()[schema_by_file[file_name]], value):
+    validator = load_validators()[schema_by_file[file_name]]
+    check_rule_nodes = _check_rule_node_ids(validator.schema)
+    for error in schema_errors(validator, value):
+        # 点検と同じ決まりの違反: 検討事項の案と状態・関連の点検が理由つきの問題にする
+        if id(error.schema) in check_rule_nodes:
+            continue
         path = list(error.absolute_path)
         problem = Problem(
             kind="schema",
@@ -465,6 +473,24 @@ def _file_problems(file_name: str, value: object) -> list[Problem]:
             entries.append((_path_order(["items", index, name]), problem))
     entries.sort(key=lambda entry: entry[0])
     return [problem for _, problem in entries]
+
+
+def _check_rule_node_ids(schema: object, *, inside: bool = False) -> set[int]:
+    """スキーマのうち、`$comment` が `CHECK_RULE_COMMENT` の部分スキーマとその中の部分スキーマの `id` を集める。
+
+    jsonschema のエラーのスキーマのパスは `$ref` をたどった区切りを持たないため、違反した部分スキーマ（`error.schema`）の同一性で判定する。
+    """
+    found: set[int] = set()
+    if is_dict(schema):
+        inside = inside or schema.get("$comment") == CHECK_RULE_COMMENT
+        if inside:
+            found.add(id(schema))
+        for child in schema.values():
+            found |= _check_rule_node_ids(child, inside=inside)
+    elif is_list(schema):
+        for child in schema:
+            found |= _check_rule_node_ids(child, inside=inside)
+    return found
 
 
 def _duplicate_external_hits(value: object) -> list[tuple[int, Problem]]:

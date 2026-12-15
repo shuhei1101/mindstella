@@ -37,7 +37,20 @@
           "$ref": "common.schema.json#/$defs/item/properties/tags"
         },
         "related": {
-          "$ref": "common.schema.json#/$defs/item/properties/related"
+          "$ref": "common.schema.json#/$defs/item/properties/related",
+          "items": {
+            "$comment": "check_rule",
+            "description": "この種類の項目が持てる関連の種類（点検の参照切れと同じ決まり）",
+            "properties": {
+              "type": {
+                "enum": [
+                  "depends_on",
+                  "parent",
+                  "see_also"
+                ]
+              }
+            }
+          }
         },
         "links": {
           "$ref": "common.schema.json#/$defs/item/properties/links"
@@ -199,7 +212,42 @@
             }
           }
         }
-      }
+      },
+      "allOf": [
+        {
+          "$comment": "check_rule",
+          "description": "採用で入る状態の検討事項は、採用した案を 1 つ持つ（点検の検討事項の案と状態の決まりと同じ）",
+          "if": {
+            "properties": {
+              "status": {
+                "const": "決定済み"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "options"
+            ],
+            "properties": {
+              "options": {
+                "contains": {
+                  "required": [
+                    "adopted"
+                  ],
+                  "properties": {
+                    "adopted": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -38,6 +39,9 @@ logger = logging.getLogger("mindstella.sessions")
 
 # ユーザー配下のプラグインの MCP と重なるため、追加の MCP に使用できない名前
 RESERVED_MCP_NAMES = {"mindstella", "project-index"}
+
+# 全てのワークスペースに入れる土台のシステムプロンプトのプロンプトファイル
+BASE_SYSTEM_PROMPT_FILE = Path(__file__).resolve().parents[3] / "content" / "prompts" / "session-system-prompt.yaml"
 
 # プラグインのフォルダが持つ定義のファイル
 PLUGIN_MANIFEST = Path(".claude-plugin") / "plugin.json"
@@ -211,6 +215,7 @@ def build_command(
     claude_config_dir: str | None,
     *,
     resume_id: str | None = None,
+    system_prompt_file: Path,
 ) -> list[str]:
     """ペインで動かすコマンドの引数の並びを作る。"""
     claude = ["claude"]
@@ -218,6 +223,7 @@ def build_command(
         claude += ["--mcp-config", str(mcp_config_file)]
     for folder in options.plugin_dirs if options is not None else []:
         claude += ["--plugin-dir", folder]
+    claude += ["--append-system-prompt-file", str(system_prompt_file)]
     # 引き継ぐ会話がある: その会話から再開する
     if resume_id:
         claude += ["--resume", resume_id]
@@ -256,9 +262,12 @@ def build_env(
     return env
 
 
-def resume_id_for(current: SessionState | None, folder: Path) -> str | None:
-    """記録した会話の記録のファイルがあれば、その Claude Code の session_id を返却する。"""
+def resume_id_for(current: SessionState | None, folder: Path, *, system_prompt_hash: str) -> str | None:
+    """記録した会話の記録のファイルがあり、重ねたシステムプロンプトが前回と同じなら、その Claude Code の session_id を返却する。"""
     if current is None or not current.claude_session_id or not current.claude_config_dir:
+        return None
+    # 重ねたシステムプロンプトが変わった（記録が無いときを含む）: 前の会話は変わる前のシステムプロンプトで続くため引き継がない
+    if current.system_prompt_hash != system_prompt_hash:
         return None
     target = claude_input.InputTarget(
         socket="",
@@ -277,7 +286,7 @@ def resume_id_for(current: SessionState | None, folder: Path) -> str | None:
 def check_launch_options(options: LaunchOptions) -> str | None:
     """追加の MCP とプラグインを読み込めるかを確認し、読み込めなければ理由を返却する。"""
     try:
-        validate_options(options.mcp_config, options.plugin_dirs)
+        validate_options(options.mcp_config, options.plugin_dirs, [])
     except ApiError as error:
         return f"{error.stage}: {error.detail}"
     return None
@@ -405,8 +414,8 @@ def _write_trust_keys(target: Path, key: str) -> None:
         raise ApiError(502, "trust", f"{target} に書き込めません（{error}）") from error
 
 
-def validate_options(mcp_config: object, plugin_dirs: object) -> LaunchOptions:
-    """追加の MCP の構造と予約の名前、プラグインのフォルダの定義を確認する。"""
+def validate_options(mcp_config: object, plugin_dirs: object, system_prompt_files: object) -> LaunchOptions:
+    """追加の MCP の構造と予約の名前、プラグインのフォルダの定義、追加のシステムプロンプトのファイルを確認する。"""
     config = mcp_config if is_dict(mcp_config) else None
     # 追加の MCP がある: mcpServers のオブジェクトで、予約の名前を持たない
     if mcp_config is not None:
@@ -436,7 +445,36 @@ def validate_options(mcp_config: object, plugin_dirs: object) -> LaunchOptions:
             raise ApiError(422, "plugin_dirs", f"{manifest} を読めません: {error}") from error
         if not is_dict(loaded):
             raise ApiError(422, "plugin_dirs", f"{manifest} が JSON のオブジェクトではありません")
-    return LaunchOptions(mcp_config=config, plugin_dirs=dirs)
+    prompt_files = [_expand_account(str(value)) for value in as_list(system_prompt_files)]
+    # 各追加のシステムプロンプト: UTF-8 として参照できる
+    for value in prompt_files:
+        try:
+            Path(value).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            raise ApiError(422, "system_prompt_files", f"{value} を参照できません: {error}") from error
+    return LaunchOptions(mcp_config=config, plugin_dirs=dirs, system_prompt_files=prompt_files)
+
+
+def compose_system_prompt(options: LaunchOptions | None, *, base_file: Path = BASE_SYSTEM_PROMPT_FILE) -> str:
+    """土台のシステムプロンプトの後ろへ、追加のシステムプロンプトのファイルを並びの順に空行で区切って重ねる。"""
+    texts = [resume.render_context({}, prompt_file=base_file)]
+    for value in options.system_prompt_files if options is not None else []:
+        try:
+            texts.append(Path(value).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError) as error:
+            raise ApiError(422, "system_prompt", f"{value} を参照できません: {error}") from error
+    return "\n\n".join(texts)
+
+
+def prepare_system_prompt(root: Path, workspace_id: str, options: LaunchOptions | None) -> tuple[Path, str]:
+    """重ねたシステムプロンプトを保存し、保存したファイルのパスと本文の SHA-256 の 16 進を返却する。"""
+    text = compose_system_prompt(options)
+    try:
+        path = state.write_system_prompt(root, workspace_id, text)
+    except OSError as error:
+        target = state.workspace_dir(root, workspace_id) / state.SYSTEM_PROMPT_FILE
+        raise ApiError(502, "system_prompt", f"{target} に保存できません: {error}") from error
+    return path, hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def create_session(
@@ -480,6 +518,7 @@ def create_session(
             state.set_specified_account(ctx.state_root, workspace_id, specified)
         else:
             specified = state.read_specified_account(ctx.state_root, workspace_id)
+        system_prompt_file, system_prompt_hash = prepare_system_prompt(ctx.state_root, workspace_id, options)
         # claude-balancer が無い: 起動するアカウントの .claude.json に信頼と取り込みの承認をペインの前に記録する
         if balancer is None:
             update_folder_trust(specified, folder)
@@ -488,7 +527,8 @@ def create_session(
             _write_mcp_config(ctx.state_root, workspace_id, options),
             balancer,
             specified,
-            resume_id=resume_id_for(current, folder),
+            resume_id=resume_id_for(current, folder, system_prompt_hash=system_prompt_hash),
+            system_prompt_file=system_prompt_file,
         )
         env = build_env(
             session_id,
@@ -516,7 +556,11 @@ def create_session(
         try:
             _launch(ctx.tmux, workspace_id, folder, env, command)
             _wait_ready(ctx, workspace_id)
-            registered = state.read_session(ctx.state_root, workspace_id)
+            registered = state.update_session(
+                ctx.state_root,
+                workspace_id,
+                lambda latest: None if latest is None else latest.replace(system_prompt_hash=system_prompt_hash),
+            )
             account = registered.claude_config_dir if registered else None
             # フックが登録したペイン（`TMUX_PANE`）へ貼る。無ければセッションの今のペイン
             _paste(
@@ -941,8 +985,18 @@ def _restart_in_background(
             problem = check_launch_options(options)
             if problem is not None:
                 raise ApiError(422, "launch_options", problem)
+        stage = "system_prompt"
+        system_prompt = prepare_system_prompt(ctx.state_root, workspace_id, options)
         _relaunch(
-            ctx, workspace_id, session_id, folder, options, reason, switch=switch, resume=resume
+            ctx,
+            workspace_id,
+            session_id,
+            folder,
+            options,
+            reason,
+            system_prompt,
+            switch=switch,
+            resume=resume,
         )
         logger.info(
             "mindstella.session.restarted",
@@ -980,15 +1034,19 @@ def _relaunch(
     folder: Path,
     options: LaunchOptions | None,
     reason: str,
+    system_prompt: tuple[Path, str],
     *,
     switch: tuple[str | None, str] | None = None,
     resume: bool | None = None,
 ) -> None:
-    """同じ MindStella のセッションの ID で起動し、準備ができたら running に戻す。"""
+    """同じ MindStella のセッションの ID で起動し、準備ができたら running に戻して重ねたシステムプロンプトのハッシュを記録する。
+
+    `system_prompt` は `prepare_system_prompt` が保存したファイルのパスとハッシュ。
+    """
     current = state.read_session(ctx.state_root, workspace_id)
     last_error: str | None = None
     try:
-        _launch_again(ctx, workspace_id, session_id, folder, options, reason, current, resume)
+        _launch_again(ctx, workspace_id, session_id, folder, options, current, system_prompt, resume)
     except ApiError as error:
         specified = current.specified_account if current else None
         if error.stage != "account" or not specified:
@@ -1015,7 +1073,7 @@ def _relaunch(
         else:
             raise
         current = state.read_session(ctx.state_root, workspace_id)
-        _launch_again(ctx, workspace_id, session_id, folder, options, reason, current, resume)
+        _launch_again(ctx, workspace_id, session_id, folder, options, current, system_prompt, resume)
     registered = state.read_session(ctx.state_root, workspace_id)
     state.update_session(
         ctx.state_root,
@@ -1024,7 +1082,11 @@ def _relaunch(
             None
             if latest is None or latest.session != session_id
             else latest.replace(
-                status="running", restart_reason=None, last_error=last_error, pending_write=False
+                status="running",
+                restart_reason=None,
+                last_error=last_error,
+                pending_write=False,
+                system_prompt_hash=system_prompt[1],
             )
         ),
     )
@@ -1041,15 +1103,18 @@ def _launch_again(
     session_id: str,
     folder: Path,
     options: LaunchOptions | None,
-    reason: str,
     current: SessionState | None,
+    system_prompt: tuple[Path, str],
     resume: bool | None = None,
 ) -> None:
     """記録した指定・会話・指定したアカウントで起動し、SessionStart の登録を待つ。失敗したら登録を戻す。
 
-    `resume` が偽なら会話を引き継がず、それ以外は記録から引き継ぐ会話を決める。
+    `resume` が偽なら会話を引き継がず、それ以外は記録と重ねたシステムプロンプトのハッシュから引き継ぐ会話を決める。
     """
-    resume_id = None if resume is False else resume_id_for(current, folder)
+    system_prompt_file, system_prompt_hash = system_prompt
+    resume_id = (
+        None if resume is False else resume_id_for(current, folder, system_prompt_hash=system_prompt_hash)
+    )
     balancer = shutil.which("claude-balancer")
     command = build_command(
         options,
@@ -1057,6 +1122,7 @@ def _launch_again(
         balancer,
         current.specified_account if current else None,
         resume_id=resume_id,
+        system_prompt_file=system_prompt_file,
     )
     # claude-balancer が無いときに Claude Code へ入れる設定のフォルダ（入れないので既定のアカウント）
     launch_account = None

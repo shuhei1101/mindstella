@@ -1022,6 +1022,15 @@ def build_server(
             list[str] | None,
             Field(description="Claude Code の --plugin-dir に渡すフォルダの絶対パス"),
         ] = None,
+        system_prompt_files: Annotated[
+            list[str] | None,
+            Field(
+                description=(
+                    "MindStella のセッションの土台のシステムプロンプトの後ろへ、並びの順に重ねるファイルのパス"
+                    "（/ で始まる絶対パスか ~/ で始まるパス）"
+                )
+            ),
+        ] = None,
         claude_md_imports: Annotated[
             list[str] | None,
             Field(
@@ -1037,8 +1046,8 @@ def build_server(
             "folder": folder,
             "flow": flow,
             "mcp_config": mcp_config,
-
             "plugin_dirs": plugin_dirs or [],
+            "system_prompt_files": system_prompt_files or [],
             "claude_md_imports": claude_md_imports or [],
         }
         return call_tool(
@@ -1098,7 +1107,7 @@ def build_server(
         name="restart_session",
         description=(
             "起動し直しの依頼をすぐに受け付けて返し、MindStella のセッションを同じ ID のまま止めて、"
-            "前の会話を引き継いで起動し直す"
+            "システムプロンプトを重ね直して起動し直す。前の会話は、resume が偽でなく、重ねたシステムプロンプトが前回と同じときだけ引き継ぐ"
         ),
     )
     def restart_session(
@@ -1107,10 +1116,16 @@ def build_server(
             str, Field(description="MindStella のセッションの ID（S- で始まる）")
         ],
         force: Annotated[bool, Field(description="真なら応答の終わりを待たずに止める")] = False,
+        resume: Annotated[
+            bool | None,
+            Field(description="偽なら前の会話を引き継がず新規の会話で起動する。省くと会話の記録があれば引き継ぐ"),
+        ] = None,
         session: _SessionArg = None,
     ) -> CallToolResult:
         return call_tool(
-            lambda: sessions.restart_session(workspace_id, session_id, "api", force, context)[1],
+            lambda: sessions.restart_session(
+                workspace_id, session_id, "api", force, context, resume=resume
+            )[1],
             write_lock=write_lock,
         )
 
@@ -1148,7 +1163,7 @@ def build_server(
     @server.tool(
         name="update_workspace",
         description=(
-            "ワークスペースの設定のキー・進め方の文書・追加の MCP・プラグインを書き換える。"
+            "ワークスペースの設定のキー・進め方の文書・追加の MCP・プラグイン・追加のシステムプロンプトを書き換える。"
             "起動中の MindStella のセッションには反映せず、起動し直し（restart_session）か次の作成から有効になる"
         ),
     )
@@ -1170,6 +1185,15 @@ def build_server(
             list[str] | None,
             Field(description="Claude Code の --plugin-dir に渡すフォルダの絶対パス"),
         ] = None,
+        system_prompt_files: Annotated[
+            list[str] | None,
+            Field(
+                description=(
+                    "MindStella のセッションの土台のシステムプロンプトの後ろへ、並びの順に重ねるファイルのパス"
+                    "（/ で始まる絶対パスか ~/ で始まるパス）。空にするときは []"
+                )
+            ),
+        ] = None,
         remove_flow: Annotated[
             bool, Field(description="真のとき進め方の文書を外す（flow と同時には指定できない）")
         ] = False,
@@ -1181,6 +1205,7 @@ def build_server(
             "flow": flow,
             "mcp_config": mcp_config,
             "plugin_dirs": plugin_dirs,
+            "system_prompt_files": system_prompt_files,
         }
         request: dict[str, object] = {key: value for key, value in given.items() if value is not None}
 

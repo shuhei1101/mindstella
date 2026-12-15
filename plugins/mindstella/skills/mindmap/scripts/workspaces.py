@@ -56,7 +56,7 @@ FILE_OUTSIDE_READ_KEY = "outside_read"
 
 
 # 設定の書き換え（PATCH /workspaces/{id}）の本文が持てるキー
-_UPDATE_KEYS = ("settings", "flow", "mcp_config", "plugin_dirs")
+_UPDATE_KEYS = ("settings", "flow", "mcp_config", "plugin_dirs", "system_prompt_files")
 
 # 追加の MCP の記録が無いときに、指定しなかった追加の MCP の値
 _EMPTY_MCP_CONFIG: dict[str, object] = {"mcpServers": {}}
@@ -116,7 +116,7 @@ def check_flow(pi_port: int, flow: Mapping[str, object], folder: Path) -> None:
 
 def create_workspace(request: dict[str, object], ctx: ResidentContext) -> tuple[int, dict[str, object]]:
     """記録を作るか開き、配信元の行と ID の一覧を統一して、ワークスペースの ID と画面の URL を返却する。"""
-    folder, flow, mcp_config, plugin_dirs, claude_md_imports = _parse_request(request)
+    folder, flow, mcp_config, plugin_dirs, system_prompt_files, claude_md_imports = _parse_request(request)
     # 許可するフォルダの下か（何も書き込む前に確認する）
     settings = _settings(ctx.pi_port)
     allowed = project_index.read_allowed_dirs(Path(str(settings.get("settingsPath"))))
@@ -127,7 +127,7 @@ def create_workspace(request: dict[str, object], ctx: ResidentContext) -> tuple[
             f"許可するフォルダの外です: {folder}（端末の設定の mindstella.allowed_dirs に親のフォルダを書いてください）",
         )
     records = records_root(folder)
-    options = sessions.validate_options(mcp_config, plugin_dirs)
+    options = sessions.validate_options(mcp_config, plugin_dirs, system_prompt_files)
     check_claude_md_imports(folder, claude_md_imports)
     migration: dict[str, object] | None = None
     source_files: list[str] = []
@@ -444,24 +444,28 @@ def _check_update_request(request: dict[str, object]) -> None:
             isinstance(value, str) for value in plugin_dirs
         ):
             raise ApiError(400, "body", "plugin_dirs は文字列の並びにしてください")
+    if "system_prompt_files" in request:
+        _parse_system_prompt_files(request["system_prompt_files"])
 
 
 def _stage_launch(
     ctx: ResidentContext, workspace_id: str, request: dict[str, object]
 ) -> tuple[list[str], LaunchOptions | None]:
-    """指定した追加の MCP・プラグインを今の記録に重ねて確認し、変わったキーと書き込む記録を返却する。"""
-    if "mcp_config" not in request and "plugin_dirs" not in request:
+    """指定した追加の MCP・プラグイン・追加のシステムプロンプトを今の記録に重ねて確認し、変わったキーと書き込む記録を返却する。"""
+    if not {"mcp_config", "plugin_dirs", "system_prompt_files"} & set(request):
         return [], None
     current = state.read_launch(ctx.state_root, workspace_id)
-    base = current or LaunchOptions(mcp_config=dict(_EMPTY_MCP_CONFIG), plugin_dirs=[])
+    base = current or LaunchOptions(mcp_config=dict(_EMPTY_MCP_CONFIG), plugin_dirs=[], system_prompt_files=[])
     mcp_config = request.get("mcp_config", base.mcp_config)
     plugin_dirs = request.get("plugin_dirs", base.plugin_dirs)
-    options = sessions.validate_options(mcp_config, plugin_dirs)
+    system_prompt_files = request.get("system_prompt_files", base.system_prompt_files)
+    options = sessions.validate_options(mcp_config, plugin_dirs, system_prompt_files)
     changed = [
         key
         for key, before, after in (
             ("mcp_config", base.mcp_config, options.mcp_config),
             ("plugin_dirs", base.plugin_dirs, options.plugin_dirs),
+            ("system_prompt_files", base.system_prompt_files, options.system_prompt_files),
         )
         if key in request and (current is None or before != after)
     ]
@@ -684,8 +688,8 @@ def _load_title(folder: Path) -> tuple[str | None, str | None]:
 
 def _parse_request(
     request: object,
-) -> tuple[Path, dict[str, str] | None, object, object, list[str]]:
-    """本文から folder・flow・mcp_config・plugin_dirs・claude_md_imports を取り出す。構造が違えば 400。
+) -> tuple[Path, dict[str, str] | None, object, object, list[str], list[str]]:
+    """本文から folder・flow・mcp_config・plugin_dirs・system_prompt_files・claude_md_imports を取り出す。構造が違えば 400。
 
     mcp_config・plugin_dirs の構造は `sessions.validate_options` が確認する。
     """
@@ -706,8 +710,25 @@ def _parse_request(
         flow,
         request.get("mcp_config"),
         [] if plugin_dirs is None else plugin_dirs,
+        _parse_system_prompt_files(request.get("system_prompt_files")),
         _parse_claude_md_imports(request.get("claude_md_imports")),
     )
+
+
+def _parse_system_prompt_files(raw: object) -> list[str]:
+    """system_prompt_files を取り出す。省略は空の並び。文字列の並びでないか / でも ~/ でも始まらない要素があれば 400。"""
+    if raw is None:
+        return []
+    if not is_list(raw):
+        raise ApiError(400, "body", f"{raw}: system_prompt_files はパスの並びにしてください")
+    for path in raw:
+        if not isinstance(path, str) or not path.startswith(("/", "~/")):
+            raise ApiError(
+                400,
+                "body",
+                f"{path}: system_prompt_files は / で始まる絶対パスか ~/ で始まるパスにしてください",
+            )
+    return [as_str(path) for path in raw]
 
 
 def _parse_claude_md_imports(raw: object) -> list[str]:

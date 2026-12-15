@@ -38,7 +38,20 @@
           "$ref": "common.schema.json#/$defs/item/properties/tags"
         },
         "related": {
-          "$ref": "common.schema.json#/$defs/item/properties/related"
+          "$ref": "common.schema.json#/$defs/item/properties/related",
+          "items": {
+            "$comment": "check_rule",
+            "description": "この種類の項目が持てる関連の種類（点検の参照切れと同じ決まり）",
+            "properties": {
+              "type": {
+                "enum": [
+                  "for",
+                  "depends_on",
+                  "see_also"
+                ]
+              }
+            }
+          }
         },
         "links": {
           "$ref": "common.schema.json#/$defs/item/properties/links"
