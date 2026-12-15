@@ -244,7 +244,7 @@ flows:
         SV->>SV: ID の一覧の再作成と状態の照合へ進む
       ```
     expected:
-      - '`mindstella/rules.yaml` があり、スキーマに合い、プラグインが持つ最初の決まり 3 件と同じ内容を持ち、補足を持たない'
+      - '`mindstella/rules.yaml` があり、スキーマに合い、プラグインが持つ最初の決まり 5 件と同じ内容を持ち、補足を持たない'
       - 待ち受けを始めている
     test: test_normal_when_session_rules_missing
   - name: 正常系（共通の決まりのファイルがある）

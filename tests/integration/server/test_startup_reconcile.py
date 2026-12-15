@@ -301,7 +301,7 @@ def test_normal_when_session_rules_missing(session_world: SessionWorld) -> None:
     # 検証
     assert path.read_bytes() == INITIAL_RULES_FILE.read_bytes(), server.stderr_text()
     rules = yaml.safe_load(path.read_text(encoding="utf-8"))["rules"]
-    assert len(rules) == 3
+    assert len(rules) == 5
     assert all(set(rule) == {"content"} and rule["content"] for rule in rules)
     status, _body = world.api("GET", "/workspaces")
     assert status == 200
