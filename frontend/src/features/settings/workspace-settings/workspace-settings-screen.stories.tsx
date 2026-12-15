@@ -128,7 +128,7 @@ export const NewConversationConfirm: Story = {
   },
 };
 
-/** 確認ダイアログで「新規の会話で再起動」を押した。アカウントを変えずに新規の会話の指定で依頼し、起動中に戻るまで押したボタンを「再起動中」にする */
+/** 確認ダイアログで「新規の会話で再起動」を押した。アカウントを変えずに新規の会話の指定で依頼し、起動中に戻るまで押したボタンのアイコンを回して押せなくする */
 export const NewConversationRestarting: Story = {
   beforeEach: () => {
     respond({ restart: () => { respond({ session: { ...RUNNING, status: "restarting" } }); return accepted(); } });
@@ -138,7 +138,7 @@ export const NewConversationRestarting: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "新規の会話で再起動" }));
     const dialog = await within(canvasElement.ownerDocument.body).findByRole("alertdialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "新規の会話で再起動" }));
-    await expect(await canvas.findByRole("button", { name: "再起動中" })).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: "新規の会話で再起動", busy: true })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "アカウント切り替え" })).toBeDisabled();
   },
 };

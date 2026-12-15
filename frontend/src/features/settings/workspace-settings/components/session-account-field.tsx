@@ -141,9 +141,10 @@ const SessionActions = ({ disabled, restarting, trigger, error, onSwitch, onNewC
           {switching ? <Icon name="spin" className="animate-spin" /> : <Icon name="updown" />}
           {switching ? "再起動中" : "アカウント切り替え"}
         </Button>
-        <Button variant="outline" disabled={disabled} onClick={onNewConversation}>
+        {/* 待つ間もボタンの幅を変えないよう、文言は変えずにアイコンだけを回す表示にする */}
+        <Button variant="outline" disabled={disabled} aria-busy={renewing} onClick={onNewConversation}>
           {renewing ? <Icon name="spin" className="animate-spin" /> : <Icon name="refresh" />}
-          {renewing ? "再起動中" : "新規の会話で再起動"}
+          新規の会話で再起動
         </Button>
       </div>
       {error === null ? null : (
