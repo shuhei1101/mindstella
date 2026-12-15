@@ -299,7 +299,7 @@ classes:
         description: 文書のパス
       - name: conversion_error
         type: str | None
-        description: 文書の取得の `conversionError`（配信元の変換が失敗した理由）。無ければ `None`
+        description: 文書の取得の `conversionError` から組み立てた、配信元の変換が失敗した理由（インターフェース定義『外部の資料の登録』の制約「変換の失敗の理由」）。無ければ `None`
   - name: ProjectIndexUnavailableError
     title: project-index につながらない
     container: plugins/mindstella/skills/mindmap/scripts/errors.py

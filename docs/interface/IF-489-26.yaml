@@ -376,7 +376,7 @@ flows:
         description: 正常系（外部の資料の参照切れ）と同じ
       - name: 外部の配信元
         description: Git の配信元 ext。ブランチ develop に 1 ファイル 1 文書の YAML の文書 `content/prompts/p1.yaml`・`content/prompts/broken.yaml` を持ち、develop への直コミットを許可する。この文書の種類は配信元の設定の `converters[]` を指し、変換のスクリプトは `broken.yaml` だけ終了コード 1 で終わる
-        notes: '文書の取得の応答は、`p1.yaml` が `body: null`・`markdown` が文字列、`broken.yaml` が `body: null`・`markdown: null`・`conversionError` が文字列'
+        notes: '文書の取得の応答は、`p1.yaml` が `body: null`・`markdown` が文字列、`broken.yaml` が `body: null`・`markdown: null`・`conversionError` がオブジェクト（`detail` に終了コードと標準エラー）'
       - name: make_workspace
         description: ext・develop・`content/prompts/p1.yaml` を指す資料 A-1 と、ext・develop・`content/prompts/broken.yaml` を指す資料 A-2 を持つワークスペース
     flow: |-
@@ -394,7 +394,7 @@ flows:
       ```
     expected:
       - '`ok` が真で、`problems` が空'
-      - '`warnings` に `kind: external_without_body`・`file: .mindstella/docs.yaml`・`key: items[1].external` が 1 件だけあり、`detail` が A-2 と文書の取得の `conversionError` を含む'
+      - '`warnings` に `kind: external_without_body`・`file: .mindstella/docs.yaml`・`key: items[1].external` が 1 件だけあり、`detail` が A-2 と文書の取得の `conversionError` の `detail` を含む'
       - A-1 の警告が無い（`uncommittable_external` にならない）
     test: test_normal_when_converted_external_doc
 lead: ワークスペースのスキーマに合わない箇所・参照切れ・YAML と `docs/` の本文（Markdown と HTML）のずれ・案と状態の合わない検討事項を全て洗い出す。
@@ -437,7 +437,7 @@ response:
     description: 警告のあるキーのパス（`empty_preset` は `presets[{位置}]`、外部の資料の警告は `items[{位置}].external`）
   - name: warnings[].detail
     type: str
-    description: '外部の資料の警告は資料の ID と理由（`uncommittable_external` は『外部の資料の登録』の `uncommittable`、`external_without_body` は文書の取得の `conversionError`（無ければ本文も変換の結果も持たないこと）、`external_unchecked` は届かない理由）。`empty_preset` はプリセットの名前と、タグの式を 1 行にした文字列（例 `古い分類: tags eq [廃止したタグ]`）'
+    description: '外部の資料の警告は資料の ID と理由（`uncommittable_external` は『外部の資料の登録』の `uncommittable`、`external_without_body` は文書の取得の `conversionError` から『外部の資料の登録』の制約「変換の失敗の理由」で組み立てた文字列（無ければ本文も変換の結果も持たないこと）、`external_unchecked` は届かない理由）。`empty_preset` はプリセットの名前と、タグの式を 1 行にした文字列（例 `古い分類: tags eq [廃止したタグ]`）'
 response_notes: |-
   > [!NOTE]
   > 問題があるときも点検そのものは正常に終えているので、ツールのエラーにせず、同じ構造の結果（`ok: false`）を返す。

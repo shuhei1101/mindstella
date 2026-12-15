@@ -67,7 +67,7 @@ exceptions:
     notes: ツールのエラー。本文に見つからないもの（`source`・`ref`・`doc` のどれか）とその値。何も書き込まない
   - name: ExternalDocWithoutBodyError
     condition: 文書の取得の応答の `body` と `markdown` のどちらも文字列でない（本文も変換の結果も持たない文書。変換に失敗した文書を含む）
-    notes: ツールのエラー。本文にパスと、応答が `conversionError` を持つときはその内容。何も書き込まない
+    notes: ツールのエラー。本文にパスと、応答が `conversionError` を持つときは制約「変換の失敗の理由」で組み立てた文字列。何も書き込まない
   - name: ProjectIndexUnavailableError
     condition: project-index に届かないか、待ち時間の上限を超えたか、404 以外のエラーを返却した
     notes: ツールのエラー。本文に呼んだ API と理由。何も書き込まない
@@ -97,6 +97,9 @@ constraints:
   - item: 本文の形式
     constraint: 文書の取得の応答の `body` が文字列なら、その文字列を本文にし、本文の形式は `path` が `.html` で終われば `html`、ほかは `markdown` にする。`body` が `null` で `markdown` が文字列なら、`markdown`（配信元の変換の結果）を本文にし、本文の形式を `converted` にする。どちらも文字列でなければ `ExternalDocWithoutBodyError`
     notes: MindStella は変換を持たず、project-index が配信元の設定の `converters[]` で変換した結果だけを使用する。『記録の取得』・『スレッドの取得』・『ワークスペースの点検』も同じ決め方を使用する
+  - item: 変換の失敗の理由
+    constraint: '文書の取得の `conversionError`（`reason`・`kind`・`script`・`detail`・`file`・`line`・`column` を持つオブジェクト）から、`detail` を本体にした文字列を組み立てる。`file` が文字列なら `{file}`、続けて `line` が数なら `:{line}`、`column` が数なら `:{column}` を付け、`: ` の後ろに `detail` を続ける。`conversionError` がオブジェクトでないか、`detail` が文字列でなければ、変換の失敗の理由は無い（`null`）'
+    notes: 『記録の取得』・『スレッドの取得』・『ワークスペースの点検』も同じ組み立て方を使用する
 refs:
   - ER-489-1#tables[docs.yaml]
   - SC-813-1#

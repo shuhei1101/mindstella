@@ -106,7 +106,7 @@ data_models:
       - name: conversion_error
         type: str | None
         default: None
-        description: '`no_body` のとき、文書の取得の `conversionError`（配信元の変換が失敗した理由）'
+        description: '`no_body` のとき、文書の取得の `conversionError` から組み立てた、配信元の変換が失敗した理由（インターフェース定義『外部の資料の登録』の制約「変換の失敗の理由」）'
     methods:
       - name: to_record
         title: 記録の取得の値にする
@@ -394,7 +394,7 @@ functions:
       2. 本文と本文の形式を決める（インターフェース定義『外部の資料の登録』の制約「本文の形式」）
          - `body` が文字列の場合、`body` を本文にし、パスの形式（『読み込みと書き込みと検証』の `body_format`）が `html` なら `html`、それ以外は `markdown` にする
          - `body` が文字列でなく `markdown` が文字列の場合、`markdown` を本文にし、`converted` にする
-         - どちらも文字列でない場合、`no_body` の結果を返却する。`conversion_error` は文書の `conversionError`、`error` は `ExternalDocWithoutBodyError(path, conversion_error)` の本文にする
+         - どちらも文字列でない場合、`no_body` の結果を返却する。`conversion_error` は文書の `conversionError` から組み立てた変換の失敗の理由（インターフェース定義『外部の資料の登録』の制約「変換の失敗の理由」）、`error` は `ExternalDocWithoutBodyError(path, conversion_error)` の本文にする
       3. 文書の一覧から、本文のパス（`bodyPath`。無ければ `path`）がパスと同じ行を探し、`id`・`version`・名前を得る（『project_index.py』の `list_docs`）。管理用の YAML で配信する文書は `path` が管理用の YAML を指す
          - `ProjectIndexError` の場合、`unreachable` と理由の結果を返却する
       4. 直コミットの可否を確認する（『project_index.py』の `check_direct_commit`）。`markdown`・`html` は本文を `body` に、`converted` は文書の `content` を `content` に指定する
@@ -435,9 +435,9 @@ functions:
       - name: test_fetch_external_when_no_body
         case: 正常
         summary: 本文も変換の結果も持たなければ no_body にする
-        condition: '`parametrize`: `get_doc` が `body: None`・`markdown: None`・`conversionError: "exit 1"` / `body: None`・`markdown: None` で `conversionError` を持たない'
+        condition: '`parametrize`: `get_doc` が `body: None`・`markdown: None`・`conversionError: {reason: exit, kind: k, detail: "exit 1"}` / 同じで `conversionError` が `file: p.yaml`・`line: 3`・`column: 5` も持つ / `body: None`・`markdown: None` で `conversionError` を持たない / `conversionError` が文字列 `"x"`（オブジェクトでない）'
         mock: '`get_doc`・`list_docs`・`check_direct_commit`'
-        expected: '`no_body`・`body: None`・`body_format: None`・`conversion_error: "exit 1"`・`error` がパスと `exit 1` を含む / `conversion_error: None`・`error` がパスを含む。どちらも `list_docs`・`check_direct_commit` を呼ばない'
+        expected: '`no_body`・`body: None`・`body_format: None`・`conversion_error: "exit 1"`・`error` がパスと `exit 1` を含む / `conversion_error: "p.yaml:3:5: exit 1"` / `conversion_error: None`・`error` がパスを含む / `conversion_error: None`。どれも `list_docs`・`check_direct_commit` を呼ばない'
   - name: resolve_external_docs
     title: 記録の外部の資料を組み立てる
     kind: 関数
