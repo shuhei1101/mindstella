@@ -2,19 +2,19 @@ use_cases:
   - kind: single
     scenario: docs/scenario/SC-605-1.yaml
     impact: changed
-    detail: 常駐サーバーが起動したときに、登録済みのワークスペースのうちバージョンの移し替えの手順が残っているものへ、残りの手順を適用する（候補。適用する契機は単一ユースケース設計で決める）
-    depends_on: []
-  - kind: single
-    scenario: docs/scenario/SC-489-14.yaml
-    impact: changed
-    detail: 既に開いているワークスペースを開き直したときにも、同じバージョンへ後から追加した移し替えの手順が適用されることを明示する
-    depends_on: []
+    detail: 待ち受けを始める前に ID の一覧のワークスペースへ『ワークスペースの移し替え』を適用し、失敗しても待ち受けを始める。隔てた起動では移し替えない
+    depends_on:
+      - docs/scenario/SC-489-17.yaml
   - kind: single
     scenario: docs/scenario/SC-489-20.yaml
     impact: following
     detail: プラグインを上げて常駐サーバーを起動し直した後に、開いているワークスペースの記録を今の形式で参照できることへ追随する
     depends_on:
       - docs/scenario/SC-605-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-17.yaml
+    impact: changed
+    detail: きっかけに常駐サーバーの起動を加え、セッションの作成を除外する。起動時に同じバージョンへ後から追加した手順を適用するシナリオと、起動時の移し替えが失敗してもほかのワークスペースを続けるシナリオを追加する
 docs:
   - page: docs/rule/rule-migration-steps.yaml
     new: true
