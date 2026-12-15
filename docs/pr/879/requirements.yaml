@@ -50,19 +50,27 @@ docs:
   - page: docs/guide/コマンド.mark.md
     new: false
     change: MCP の create_workspace・update_workspace に追加するシステムプロンプトの引数を、restart_session に resume を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:28:46.014919+00:00'
   - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
     new: false
     change: セッションに文を入れられる場所に土台と追加のシステムプロンプトを追加し、書き換えた後に新規の会話で起動し直す手順を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:28:46.014919+00:00'
   - page: docs/guide/プレビューを見る.mark.md
     new: false
     change: 新規の会話で起動し直すボタンの操作を追加する
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:28:46.014919+00:00'
   - page: docs/guide/ワークスペースの書式.mark.md
     new: false
     change: 追加するシステムプロンプトの指定の保存先のキーと、決定済みの検討事項・関連の種類の書き込みの決まりを追従させる
-    status: todo
+    status: done
+    updated_by: planner
+    updated_at: '2026-12-15T11:28:46.014919+00:00'
   - page: docs/guide/変更履歴.mark.md
     new: false
     change: マージ後の最初の再起動で、起動中の MindStella のセッションの前の会話が引き継がれない（状態にシステムプロンプトのハッシュが無いため）ことを記載する
