@@ -423,3 +423,26 @@ def test_new_conversation_rejected(page: Page, spa_preview: str) -> None:
     expect(alert).to_contain_text(detail)
     section.get_by_role("button", name="新規の会話で再起動").click()
     expect(section.get_by_role("alert")).to_have_count(0)
+
+
+def test_new_conversation_restarting(page: Page, spa_preview: str) -> None:
+    """新規の会話で再起動を依頼してから起動中に戻るまで、ボタンの文言を変えずに aria-busy を true にし、アカウント切り替えの文言は変えない（正常系）。"""
+    # 準備
+    requests: list[object] = []
+    reply: dict[str, object] = {"status": "running", "last_error": None, "waiting": 0, "warnings": [], "account": SESSION_ACCOUNT, "specified_account": None}
+
+    def session(route: Route) -> None:
+        """依頼を受けた後は restarting を返却する。"""
+        route.fulfill(status=200, content_type="application/json", body=json.dumps({**reply, "status": "restarting" if requests else "running"}))
+
+    page.route("**/api/session", session)
+    _route_restart(page, 202, {"status": "restarting", "warnings": []}, requests)
+    section, dialog = _open_new_conversation_confirm(page, spa_preview)
+    # 実行
+    dialog.get_by_role("button", name="新規の会話で再起動").click()
+    # 検証
+    renew = section.get_by_role("button", name="新規の会話で再起動")
+    expect(renew).to_have_attribute("aria-busy", "true")
+    expect(renew).to_be_disabled()
+    expect(section.get_by_role("button", name="アカウント切り替え")).to_be_disabled()
+    expect(section.get_by_role("button", name="再起動中")).to_have_count(0)
