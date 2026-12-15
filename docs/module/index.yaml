@@ -474,6 +474,8 @@ items:
     summary: サーバー / 配信 / files_serve.py
   - page: MOD-605-1.py.yaml
     summary: "サーバー / 入口 / startup.py"
+  - page: MOD-877-1.py.yaml
+    summary: サーバー / エントリーポイント / migration_gate.py
   - page: MOD-591-1.py.yaml
     summary: サーバー / ビルド / mdmark_ref.py
   - page: MOD-659-1.ts.yaml

@@ -78,6 +78,10 @@ functions:
            - `[ERROR]` ID の一覧が読めず状態の照合を飛ばした（理由）
          - そのほかの `Exception`（`workspaces.yaml` を読めない `PermissionError` など）を捕まえた場合も、照合を飛ばす
            - `[ERROR]` 状態の照合に失敗した（例外の種類・理由）
+      4. 状態の ID の一覧の全ての ID を移し替え待ちにする（`state.read_ids` を `ctx.migration_gate.arm` へ指定する。インターフェース定義の制約「移し替えが済むまでの待ち」）
+         - 隔てた起動の場合、移し替え待ちにしない
+         - `Exception`（ID の一覧を読めない）を捕まえた場合、移し替え待ちにしない
+           - `[ERROR]` ID の一覧を読めず移し替え待ちにしなかった（例外の種類・理由）
     callees:
       - MOD-531-4#functions[watch_crashes_once]
     unit_tests:
@@ -111,6 +115,12 @@ functions:
         condition: 環境変数 `MINDSTELLA_ISOLATED` が `1`。`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once` を呼ばれた順に記録する関数に差し替える
         mock: '`rules.ensure_common_rules`・`rebuild_ids_if_missing`・`sessions.watch_crashes_once`（monkeypatch）'
         expected: 決まりのファイル → 照合の順に 1 回ずつ呼ばれ、`rebuild_ids_if_missing` は呼ばれない。処理 `rebuild_ids` の `INFO` の記録が 1 件ある
+      - name: test_reconcile_before_listen_when_arms_gate
+        case: 正常
+        summary: ID の一覧の全ての ID を移し替え待ちにする
+        condition: '`parametrize`: 一時フォルダの `workspaces.yaml` の `ids` が `[A, B]` / 同じ一覧で環境変数 `MINDSTELLA_ISOLATED` が `1` / `workspaces.yaml` が YAML として読めない。`ctx.migration_gate` は上限を短くした `MigrationGate`。`sessions.watch_crashes_once` は何もしない関数に差し替える'
+        mock: '`sessions.watch_crashes_once`（monkeypatch）'
+        expected: '`wait(A)`・`wait(B)` が 503 の `ApiError` になる / `wait(A)` がすぐ戻る / `wait(A)` がすぐ戻り、例外を送出しない'
   - name: rebuild_ids_if_missing
     title: ID の一覧の再作成
     kind: 関数
@@ -298,7 +308,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/startup.py
     usecase: 常駐サーバーの起動
     scope: public
-    summary: 状態のワークスペースの ID の一覧のワークスペースのフォルダを project-index の配信元の行から引き、配信の台帳で配り始めて直下の README を書き直す（インターフェース定義『プレビューの配信』の制約「配るワークスペース」）。どれに失敗しても例外を送出しない
+    summary: 状態のワークスペースの ID の一覧のワークスペースのフォルダを project-index の配信元の行から引き、移し替えてから配信の台帳で配り始めて直下の README を書き直す（インターフェース定義『プレビューの配信』の制約「配るワークスペース」）。どれに失敗しても例外を送出しない
     args:
       - name: ctx
         type: ResidentContext
@@ -313,12 +323,18 @@ functions:
       2. project-index の端末の設定を 1 回問い合わせ、ID ごとに配信元の行を引いてフォルダを求める（`project_index.workspace_folder`。行が無い ID は飛ばす）
          - 問い合わせられない場合、`None` を返す
            - `[WARNING]` 登録済みのワークスペースを配り始められない（理由。`preview_url` で配れる案内）
-      3. 求めたフォルダを ID の一覧の順に配信の台帳で配り始める（`PreviewRegistry.start`）
+         - 行が無い ID は、移し替え待ちを解く（`ctx.migration_gate.finish`）
+      3. 求めたフォルダを ID の一覧の順に、移し替えてから（`migrate_registered`）配信の台帳で配り始める（`PreviewRegistry.start`）
+         - 移し替えに失敗した（`migrate_registered` が `None` を返却した）場合、そのワークスペースを配らず、直下の README も書き換えずに続ける
          - `MindmapError`（`WorkspaceNotFoundError`・`SchemaMismatchError`・`WorkspaceIdConflictError`）の場合、そのワークスペースを飛ばして続ける
            - `[WARNING]` ワークスペースを配れない（ワークスペース、理由）
          - 配り始めた（`start` が真を返した）場合、直下の README をその URL で書き直す（`readme.write_readme(root, preview_url=url)`。`run_preview_url` と同じ。`WriteFailedError` は `[WARNING]` に残して続ける）
-      4. 配り始めた数を返す
+      4. 移し替えた結果の `source_files` が 1 件以上のワークスペースがあれば、全てのワークスペースの配り始めの後に 1 回だけ、全ての配信元を再読み込みさせる（`project_index.reload_sources(ctx.pi_port)`）
+         - `ProjectIndexError` を捕まえた場合、続ける
+           - `[WARNING]` 移し替えの後に配信元を再読み込みさせられない（イベント名 `mindstella.startup.source_reload_failed`、理由）
+      5. 配り始めた数を返す
          - `[INFO]` 登録済みのワークスペースを配り始めた（数）
+      6. 1〜5 のどこで終わっても（例外を含む）、残りの移し替え待ちを解く（`ctx.migration_gate.release_all`。`try` / `finally`）
     callees:
       - MOD-489-169#classes[PreviewRegistry].methods[start]
       - MOD-489-153#
@@ -335,6 +351,30 @@ functions:
         condition: project-index のポートを誰も待ち受けない空きポートにする
         mock: なし
         expected: '`None` を返し、例外を送出しない。標準エラーに `[WARNING]` の行がある'
+      - name: test_serve_registered_when_migrated
+        case: 正常
+        summary: 移し替えてから配り始め、配信元を 1 回だけ再読み込みさせる
+        condition: ID の一覧に A・B、project-index の Mock の配信元の行に A・B を置く。A・B は手順の残りがある前のバージョンの記録で、手順が `source_files` を返却する
+        mock: project-index（端末の設定を返却し、`PUT /settings/sources` を数える偽のサーバー）
+        expected: 2 を返し、A・B が今のバージョンの記録になってから配られている。`PUT /settings/sources` が 1 回だけ届き、終えた後に `wait(A)`・`wait(B)` がすぐ戻る
+      - name: test_serve_registered_when_migration_fails
+        case: 正常
+        summary: 移し替えに失敗したワークスペースは配らずにほかを配る
+        condition: ID の一覧に A・B、配信元の行に A・B。`migrate_registered` を A で `None`、B で `[]` を返却する関数に差し替える
+        mock: project-index（偽のサーバー）・`migrate_registered`（monkeypatch）
+        expected: 1 を返し、B だけを配る。A の直下の README が書き換わっていない
+      - name: test_serve_registered_when_reload_fails
+        case: 正常
+        summary: 配信元の再読み込みに失敗しても配った数を返す
+        condition: '`migrate_registered` が A で `["glossary.yaml"]` を返却し、`project_index.reload_sources` が `ProjectIndexError` を送出する'
+        mock: project-index（偽のサーバー）・`migrate_registered`・`project_index.reload_sources`（monkeypatch）
+        expected: 1 を返し、例外を送出しない。イベント名 `mindstella.startup.source_reload_failed` の `WARNING` の記録が 1 件ある
+      - name: test_serve_registered_when_releases_gate
+        case: 正常
+        summary: 途中で終わっても移し替え待ちを解く
+        condition: '`parametrize`: project-index のポートを誰も待ち受けない空きポートにする / `migrate_registered` が想定していない `RuntimeError` を送出する。どちらも先に `ctx.migration_gate.arm([A, B])` を呼ぶ'
+        mock: '`migrate_registered`（monkeypatch。2 つ目だけ）'
+        expected: '`None` を返す / `RuntimeError` が伝わる。どちらも終えた後に `wait(A)`・`wait(B)` がすぐ戻る'
   - name: start_serve_registered
     title: ID の一覧のワークスペースの配り始めを始める
     kind: 関数
@@ -551,6 +591,70 @@ functions:
         condition: '`is_alive` が常に真を返却する。始めた後に `stop` をセットしてスレッドを `join` する'
         mock: '`is_alive`（引数で差し替える）'
         expected: スレッドが終わっていて、`on_exit` が呼ばれていない
+  - name: migrate_registered
+    title: ID の一覧のワークスペースの移し替え
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/startup.py
+    usecase: 常駐サーバーの起動
+    scope: public
+    summary: ID の一覧のワークスペース 1 つを移し替え、移し替え待ちを終えて、移し替えた結果の `source_files` を返却する。失敗したら記録・通知して `None` を返却する
+    side_effects: 記録を書き換える。移し替え待ちを変える。移し替えに失敗したら『移し替えの失敗の通知』のスレッドを 1 つ起動する
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`migration_gate`・`state_root`）
+      - name: workspace_id
+        type: str
+        required: true
+        passing: positional
+        description: ワークスペースの ID
+      - name: root
+        type: Path
+        required: true
+        passing: positional
+        description: 配信元の行から求めたワークスペースのフォルダ
+    returns:
+      type: list[str] | None
+      description: 移し替えた結果の `source_files`（手順が無ければ空の並び）。移し替えに失敗したら `None`
+    process: |-
+      1. 移し替え待ちにフォルダを記録する（`ctx.migration_gate.set_folder`）
+      2. 記録を移し替える（『ワークスペースの管理』の `migrate_workspace`）
+         - `WorkspaceNotFoundError` の場合、移し替え待ちを終え（`ctx.migration_gate.finish`）、空の並びを返却する（配り始めの失敗として `serve_registered` の記録に任せる）
+         - そのほかの `MindmapError`（`ApiError` の 409・422、`WriteFailedError`）の場合、移し替え待ちを失敗にし（`ctx.migration_gate.fail(workspace_id, str(error))`）、通知して（『作業の完了の通知』の `notify_migration_failed`。名前は『セッションの管理』の `workspace_title(root)`）、`None` を返却する
+           - `[ERROR]` 移し替えに失敗した（イベント名 `mindstella.startup.migration_failed`、ワークスペースの ID・フォルダ・例外の名前（`ApiError` は元の例外 `__cause__` の名前）・例外のメッセージ）
+      3. 手順を適用した（応答の `migration` が `None` でない）場合
+         - `[INFO]` 記録を移し替えた（イベント名 `mindstella.startup.migrated`、ワークスペースの ID・適用した手順の数）
+      4. 移し替え待ちを終え（`ctx.migration_gate.finish`）、`source_files` を返却する
+    callers:
+      - MOD-605-1#functions[serve_registered]
+    callees:
+      - MOD-531-3#functions[migrate_workspace]
+      - MOD-568-1#functions[notify_migration_failed]
+      - MOD-531-4#functions[workspace_title]
+    refs:
+      - IF-605-1#constraints[ID の一覧のワークスペースの移し替え]
+      - IF-605-1#constraints[移し替えの失敗の通知]
+    unit_tests:
+      - name: test_migrate_registered
+        case: 正常
+        summary: 移し替えて source_files を返却し、移し替え待ちを終える
+        condition: 一時フォルダに手順の残りがある前のバージョンの記録。`ctx.migration_gate.arm([A])` の後に呼ぶ
+        mock: なし（一時フォルダ）
+        expected: '`source_files` を返却し、記録が今のバージョン。`wait(A)` がすぐ戻り、イベント名 `mindstella.startup.migrated` の `INFO` の記録が 1 件ある'
+      - name: test_migrate_registered_when_not_found
+        case: 正常
+        summary: フォルダが無ければ失敗にせずに空の並びを返却する
+        condition: 存在しないフォルダ。`notify.notify_migration_failed` を呼ばれた回数を数える関数に差し替える
+        mock: '`notify.notify_migration_failed`（monkeypatch）'
+        expected: '`[]` を返却し、`wait(A)` がすぐ戻る。通知が呼ばれない'
+      - name: test_migrate_registered_when_fails
+        case: 正常
+        summary: 移し替えに失敗したら記録・通知して None を返却する
+        condition: '`parametrize`: 手順のスクリプトが失敗する記録（`StepFailedError`）/ プラグインより新しいバージョンの記録（`WorkspaceNewerError`）。`notify.notify_migration_failed` を引数を記録する関数に差し替える'
+        mock: '`notify.notify_migration_failed`（monkeypatch）'
+        expected: '`None` を返却し、記録が変わっていない。`wait(A)` が 409 の `ApiError`。通知が名前（`config.yaml` の `summary`）と例外のメッセージで 1 回呼ばれ、イベント名 `mindstella.startup.migration_failed` の `ERROR` の記録に元の例外の名前がある'
 refs:
   - IF-605-1#
   - SC-605-1#
@@ -571,6 +675,10 @@ notes:
     | `is_parent_alive` | 別に新規作成する | 『セッションの管理』の `is_alive` は MindStella のセッションのペインとプロセスを確認して状態を書き換える関数で、入力・出力と意味が違う |
     | `start_parent_watch` | 別に新規作成する | 『セッションの管理』の `start_crash_watch` と同じ見た目の周期のスレッドは 2 か所目で、共通化しない |
     | `PARENT_WATCH_INTERVAL_SEC`・`PARENT_PID_ENV` | 別に新規作成する | 同じ意味の定数が無い |
+    | 起動時の移し替え（`migrate_registered`） | 既存を拡張する | 移し替えそのものは『ワークスペースの管理』の内部の関数 `_migrate` を `migrate_workspace` として公開して使用する。このファイルには移し替え待ちの操作・失敗の記録と通知だけを新規作成する |
+    | 移し替えの失敗の通知の名前 | 既存を拡張する | 『セッションの管理』の `describe_workspace` の中の名前の求め方を `workspace_title` に切り出して使用する |
+    | 移し替えの失敗の通知（`notify_migration_failed`） | 別に新規作成する | 本文が違う。送信のスレッドは『作業の完了の通知』の既存の内部の関数を共有する |
+    | 移し替えの後の配信元の再読み込み | 既存を使用する | 『project-index』の `reload_sources` が同じ役割 |
 data_models:
   - name: ParentTarget
     title: 監視する起動元

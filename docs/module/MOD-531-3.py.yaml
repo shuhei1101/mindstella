@@ -93,7 +93,7 @@ functions:
     usecase: 外部のアプリから起動する
     scope: public
     summary: IF-531-1 の確かめる順で、記録を作るか開き、配信元の行と ID の一覧を揃える
-    description: '記録は既存の `commands.run_init` に既定の設定（`id`・`flow`・`summary` にフォルダ名）を渡して書く。記録があるフォルダは、開く前に『記録の形式の移行』の `migrator.migrate` を `workspace_lock`（`require=require_migratable`）の中で呼ぶ。移し替えたら、報告の `provisional`・`not_carried` を『前回参照した時点』の `save_migration_report` で状態のフォルダに残し、応答の `migration` にも入れ、同じ鍵の中で『変更の検知』の `rebase_snapshot` を呼び、前回の中身を再作成する（移し替えの書き換えを変更として記録しない）。フォルダごとの鍵とワークスペースごとの鍵を取ってから書き、ID の一覧は `state.add_id` が全体の鍵で書く。配信元の登録の失敗で巻き戻すときは、作成の前に直下の `README.md` が無かったら書いた `README.md` も削除する。巻き戻しで、記録・`launch.json` の削除自体が失敗したら `logger.exception` で `mindstella.workspace.rollback_failed` を書き、502 は返す（`detail` に残ったものを追加する）。配信元の行は、`GET /settings/sources` に行が無いときだけ追加し、行があれば追加の依頼を送信しない。配信元の行を追加した後に、配信元 `mindstella-agent-flows` の行が無ければ追加する（`ensure_agent_flows_source`）。行があり、`workspace_folder` が今回のフォルダでないときは、そのフォルダに `.mindstella/config.yaml` があり、その `id` が同じ ID（記録が残っている）なら（記録が無いときにフォルダから振る `workspace_id_of` は使わない） `ApiError`（409、`stage: duplicate`、`detail` にそのフォルダ）、無ければ `project_index.patch_source` で `config`・`scope`（クローズ済みなら `outside_read: true` も）を今回のフォルダの値へ変更する。変更が `ProjectIndexError` のときは 502（`stage: source`）で、記録は削除しない（記録はこの依頼で作っていない）。記録の設定は書き換えない。移し替えの結果の `source_files` が 1 件以上で、配信元の行の追加・変更（`add_source`・`patch_source`）を送信しなかったときは、`project_index.reload_sources` で全ての配信元を読み直させる（`ProjectIndexError` は 502、`stage: source`。記録は削除しない）。そのために、配信元の行を揃える内部の処理は、結果に加えて行を送信したかを返す。移し替えを呼ぶ内部の処理は、応答の `migration`（手順が無ければ `null`）とは別に、移し替えの結果の `source_files` を返す。本文を取り出す内部の処理は `claude_md_imports`（省略は `[]`）も取り出し、文字列の並びでないか `/` でも `~/` でも始まらない要素を持てば `ApiError`（400、`stage: claude_md_imports`、`detail` に受けたパスと理由）を送出する。同じ処理は `system_prompt_files`（省略は `[]`）も取り出し、文字列の並びでないか `/` でも `~/` でも始まらない要素を持てば `ApiError`（400、`stage: body`）を送出して、`validate_options` に指定する（422、`stage: system_prompt_files`）。`launch.json` には `validate_options` が返却した `~` を展開した絶対パスの並びを記録する。`validate_options` の後に `check_claude_md_imports` を呼ぶ。`claude_md_imports` が 1 件以上なら、`state.add_id` の後（`already_open` は既に開いていると分かった後）に、ワークスペースごとの鍵の中で `local_rule.update_local_rule_imports` を呼ぶ（`result` によらない）。`OSError`・`LocalRuleUnreadableError` は、作った記録・配信元の行・ID の一覧を残したまま `ApiError`（500、`stage: claude_md_imports`、`detail` に CLAUDE.md のパスと理由と、同じ指定でもう一度作成を呼べば追加できる案内）にする'
+    description: '記録は既存の `commands.run_init` に既定の設定（`id`・`flow`・`summary` にフォルダ名）を渡して書く。記録があるフォルダは、開く前にそのフォルダの記録の ID（`workspace_id_of`）の移し替え待ちが済むまで待ち（`ctx.migration_gate.wait(ID, folder=folder)`。インターフェース定義『常駐サーバーの起動時の照合』の制約「移し替えが済むまでの待ち」）、『記録の形式の移行』の `migrator.migrate` を `workspace_lock`（`require=require_migratable`）の中で呼ぶ。移し替えたら、報告の `provisional`・`not_carried` を『前回参照した時点』の `save_migration_report` で状態のフォルダに残し、応答の `migration` にも入れ、同じ鍵の中で『変更の検知』の `rebase_snapshot` を呼び、前回の中身を再作成する（移し替えの書き換えを変更として記録しない）。フォルダごとの鍵とワークスペースごとの鍵を取ってから書き、ID の一覧は `state.add_id` が全体の鍵で書く。配信元の登録の失敗で巻き戻すときは、作成の前に直下の `README.md` が無かったら書いた `README.md` も削除する。巻き戻しで、記録・`launch.json` の削除自体が失敗したら `logger.exception` で `mindstella.workspace.rollback_failed` を書き、502 は返す（`detail` に残ったものを追加する）。配信元の行は、`GET /settings/sources` に行が無いときだけ追加し、行があれば追加の依頼を送信しない。配信元の行を追加した後に、配信元 `mindstella-agent-flows` の行が無ければ追加する（`ensure_agent_flows_source`）。行があり、`workspace_folder` が今回のフォルダでないときは、そのフォルダに `.mindstella/config.yaml` があり、その `id` が同じ ID（記録が残っている）なら（記録が無いときにフォルダから振る `workspace_id_of` は使わない） `ApiError`（409、`stage: duplicate`、`detail` にそのフォルダ）、無ければ `project_index.patch_source` で `config`・`scope`（クローズ済みなら `outside_read: true` も）を今回のフォルダの値へ変更する。変更が `ProjectIndexError` のときは 502（`stage: source`）で、記録は削除しない（記録はこの依頼で作っていない）。記録の設定は書き換えない。移し替えの結果の `source_files` が 1 件以上で、配信元の行の追加・変更（`add_source`・`patch_source`）を送信しなかったときは、`project_index.reload_sources` で全ての配信元を読み直させる（`ProjectIndexError` は 502、`stage: source`。記録は削除しない）。そのために、配信元の行を揃える内部の処理は、結果に加えて行を送信したかを返す。移し替えを呼ぶ処理（`migrate_workspace`）は、応答の `migration`（手順が無ければ `null`）とは別に、移し替えの結果の `source_files` を返す。本文を取り出す内部の処理は `claude_md_imports`（省略は `[]`）も取り出し、文字列の並びでないか `/` でも `~/` でも始まらない要素を持てば `ApiError`（400、`stage: claude_md_imports`、`detail` に受けたパスと理由）を送出する。同じ処理は `system_prompt_files`（省略は `[]`）も取り出し、文字列の並びでないか `/` でも `~/` でも始まらない要素を持てば `ApiError`（400、`stage: body`）を送出して、`validate_options` に指定する（422、`stage: system_prompt_files`）。`launch.json` には `validate_options` が返却した `~` を展開した絶対パスの並びを記録する。`validate_options` の後に `check_claude_md_imports` を呼ぶ。`claude_md_imports` が 1 件以上なら、`state.add_id` の後（`already_open` は既に開いていると分かった後）に、ワークスペースごとの鍵の中で `local_rule.update_local_rule_imports` を呼ぶ（`result` によらない）。`OSError`・`LocalRuleUnreadableError` は、作った記録・配信元の行・ID の一覧を残したまま `ApiError`（500、`stage: claude_md_imports`、`detail` に CLAUDE.md のパスと理由と、同じ指定でもう一度作成を呼べば追加できる案内）にする'
     side_effects: '`.mindstella/` と `README.md`・`launch.json`・`workspaces.yaml`・直下の `CLAUDE.md` を書き、project-index へ行を送信する'
     args:
       - name: request
@@ -781,6 +781,41 @@ functions:
         condition: '`parametrize`: 無いファイルのパス / フォルダのパス / 参照できるファイルと、UTF-8 でない CLAUDE.md'
         mock: なし
         expected: '`ApiError`（422、`stage: claude_md_imports`）'
+  - name: migrate_workspace
+    title: ワークスペースの移し替え
+    kind: 関数
+    container: plugins/mindstella/skills/mindmap/scripts/workspaces.py
+    usecase: 共通
+    scope: public
+    summary: 記録を今の形式へ移し替え、移し替えたら報告を状態のフォルダに残し、応答の `migration` の構造と移し替えの結果の `source_files` を返却する（『ワークスペースの作成』と『常駐サーバーの起動時の照合』が呼ぶ）
+    side_effects: 記録を書き換える。状態のフォルダに移し替えの報告を記録し、『変更の検知』の前回の中身を作り直す
+    args:
+      - name: ctx
+        type: ResidentContext
+        required: true
+        passing: positional
+        description: 常駐サーバーの文脈（`state_root`）
+      - name: folder
+        type: Path
+        required: true
+        passing: positional
+        description: ワークスペースのフォルダ
+    returns:
+      type: tuple[dict[str, object] | None, list[str]]
+      description: 応答の `migration`（手順を適用しなかったら `None`）と `source_files`
+    process: |-
+      1. `workspace_lock(folder, threading.Lock(), require=migrator.require_migratable)` の中で `migrator.migrate(folder)` を呼び、手順を適用したら同じ鍵の中で `change_detection.rebase_snapshot` を呼ぶ
+         - `WorkspaceNewerError` の場合、`ApiError(409, "version", ...)` を送出する
+         - `StepFailedError`・`SchemaMismatchError` の場合、メッセージと `lines` をつないだ `ApiError(422, "migration", ...)` を送出する（元の例外を `__cause__` に持つ）
+      2. 手順が無ければ `(None, source_files)` を返却する
+      3. `read_point.save_migration_report` で報告を残し、`from_version`・`to_version`・`steps`・`not_carried` の構造と `source_files` を返却する
+    exceptions:
+      - name: ApiError
+        condition: '409（`stage: version`）。ワークスペースがプラグインより新しい'
+      - name: ApiError
+        condition: '422（`stage: migration`）。手順の適用・スキーマの検証に失敗した'
+    notes:
+      単体テスト: 『ワークスペースの作成』の `test_create_workspace_migrated` ほかが受け持つ
 notes:
   ServerContext: 状態のフォルダ・project-index のポート・`WorkspaceLocks`・配信（`serve.PreviewRegistry`）・プラグインのフォルダを持つ、入口（`server.py`）が作って渡す値。モジュール構成『エントリーポイント』の `ServerContext`。このファイルは `ServerContext` を import せず、モジュール構成『[server_context.py](id:MOD-863-1)』の `ResidentContext` で受ける
   ログ: |

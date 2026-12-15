@@ -1,0 +1,216 @@
+id: MOD-877-1
+title: サーバー / エントリーポイント / migration_gate.py
+lead: 常駐サーバーの起動時の移し替えが済むまで、そのワークスペースを指す MCP のツールと MindStella の API を待たせる移し替え待ちを持つ。エラーの種類（`errors.py`）だけに依存する。
+visibility: internal
+constants:
+  - name: MIGRATION_WAIT_SEC
+    title: 移し替えを待つ上限
+    container: plugins/mindstella/skills/mindmap/scripts/migration_gate.py
+    usecase: 常駐サーバーの起動
+    summary: 移し替え待ちのワークスペースを指す呼び出しが、移し替えの終わりを待つ秒数
+    value: '300.0'
+    refs:
+      - IF-605-1#constraints[移し替えが済むまでの待ち]
+  - name: MIGRATION_PENDING_DETAIL
+    title: 移し替え中のエラーの文言
+    container: plugins/mindstella/skills/mindmap/scripts/migration_gate.py
+    usecase: 常駐サーバーの起動
+    summary: 待つ上限を超えたときのエラーの文言の書式（`{folder}` はフォルダ。フォルダを知らない間は ID）
+    value: '"記録を移し替えています。しばらくしてから呼び直してください: {folder}"'
+    refs:
+      - IF-605-1#constraints[移し替えが済むまでの待ち]
+  - name: MIGRATION_FAILED_DETAIL
+    title: 移し替えの失敗のエラーの文言
+    container: plugins/mindstella/skills/mindmap/scripts/migration_gate.py
+    usecase: 常駐サーバーの起動
+    summary: 移し替えに失敗したワークスペースを指す呼び出しのエラーの文言の書式（`{message}` は移し替えの例外のメッセージ）
+    value: '"記録の移し替えに失敗しています: {message}"'
+    refs:
+      - IF-605-1#constraints[移し替えが済むまでの待ち]
+classes:
+  - name: MigrationGate
+    title: 移し替え待ち
+    kind: クラス
+    container: plugins/mindstella/skills/mindmap/scripts/migration_gate.py
+    usecase: 常駐サーバーの起動
+    role: 同期
+    summary: ID の一覧のワークスペースの ID ごとに移し替え待ち・移し替えの失敗を持ち、呼び出しを移し替えが終わるまで待たせる
+    description: '`server.py` の `main` が 1 つ作り、`ServerContext` が持つ。起動時の照合が待ち受けの前に `arm` で ID の一覧の全ての ID を移し替え待ちにし、配り始めのスレッドがワークスペースごとに `finish`・`fail` を、最後に `release_all` を呼ぶ。MCP のツールと MindStella の API は処理の前に `wait` を呼ぶ。状態は 1 つの `threading.Condition` の中で読み書きし、状態を変えたら `notify_all` で待っている呼び出しを起こす。'
+    properties:
+      - name: _condition
+        type: threading.Condition
+        access: 内部 (_)
+        description: 状態を読み書きする鍵と、待っている呼び出しを起こす合図
+      - name: _pending
+        type: set[str]
+        access: 内部 (_)
+        default: 空
+        description: 移し替え待ちのワークスペースの ID
+      - name: _failed
+        type: dict[str, str]
+        access: 内部 (_)
+        default: 空
+        description: 移し替えに失敗したワークスペースの ID → 例外のメッセージ。常駐サーバーが終わるまで残す
+      - name: _folders
+        type: dict[str, Path]
+        access: 内部 (_)
+        default: 空
+        description: ID → フォルダ（エラーの文言に記載する）
+      - name: _limit_sec
+        type: float
+        access: 内部 (_)
+        default: MIGRATION_WAIT_SEC
+        description: 待つ上限の秒数（コンストラクタの `limit_sec`。テストで短くする）
+    methods:
+      - name: arm
+        title: 移し替え待ちにする
+        kind: メソッド
+        scope: public
+        summary: 渡した ID を全て移し替え待ちにする
+        args:
+          - name: workspace_ids
+            type: Iterable[str]
+            required: true
+            passing: positional
+            description: ID の一覧の ID
+        returns:
+          type: None
+          description: なし
+        process: 1. 鍵の中で `_pending` を渡した ID の集合にする
+      - name: set_folder
+        title: フォルダを記録する
+        kind: メソッド
+        scope: public
+        summary: ID のフォルダを記録する（エラーの文言に記載する）
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: folder
+            type: Path
+            required: true
+            passing: positional
+            description: ワークスペースのフォルダ
+        returns:
+          type: None
+          description: なし
+        process: 1. 鍵の中で `_folders[workspace_id] = folder` にする
+      - name: finish
+        title: 移し替えを終える
+        kind: メソッド
+        scope: public
+        summary: ID を移し替え待ちから除き、待っている呼び出しを起こす
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+        returns:
+          type: None
+          description: なし
+        process: 1. 鍵の中で `_pending` から ID を除き、`notify_all` を呼ぶ
+      - name: fail
+        title: 移し替えの失敗を記録する
+        kind: メソッド
+        scope: public
+        summary: ID を移し替え待ちから除いて失敗を記録し、待っている呼び出しを起こす
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: message
+            type: str
+            required: true
+            passing: positional
+            description: 移し替えの例外のメッセージ
+        returns:
+          type: None
+          description: なし
+        process: 1. 鍵の中で `_pending` から ID を除き、`_failed[workspace_id] = message` にして、`notify_all` を呼ぶ
+      - name: release_all
+        title: 移し替え待ちを解く
+        kind: メソッド
+        scope: public
+        summary: 全ての移し替え待ちを解き、待っている呼び出しを起こす（失敗の記録は残す）
+        returns:
+          type: None
+          description: なし
+        process: 1. 鍵の中で `_pending` を空にし、`notify_all` を呼ぶ
+      - name: wait
+        title: 移し替えの終わりを待つ
+        kind: メソッド
+        scope: public
+        thread_safe: true
+        summary: ID が移し替え待ちなら終わるまで待ち、失敗していればエラーを送出する
+        args:
+          - name: workspace_id
+            type: str
+            required: true
+            passing: positional
+            description: ワークスペースの ID
+          - name: folder
+            type: Path | None
+            required: false
+            default: None
+            passing: keyword
+            description: 呼び出しが指すフォルダ（エラーの文言に記載する。無ければ記録したフォルダ、それも無ければ ID）
+        returns:
+          type: None
+          description: なし
+        process: |-
+          1. 鍵の中で、ID が `_pending` に無くなるまで `_limit_sec` 秒を上限に待つ（`Condition.wait_for`）
+             - 上限を超えても `_pending` にある場合、`ApiError(503, "migration_pending", MIGRATION_PENDING_DETAIL.format(folder=...))` を送出する
+          2. ID が `_failed` にある場合、`ApiError(409, "migration", MIGRATION_FAILED_DETAIL.format(message=...))` を送出する
+          3. 戻る
+        exceptions:
+          - name: ApiError
+            condition: '503（`stage: migration_pending`）。上限を超えても移し替え待ち'
+          - name: ApiError
+            condition: '409（`stage: migration`）。移し替えに失敗したワークスペース'
+        unit_tests:
+          - name: test_wait
+            case: 正常
+            summary: 移し替え待ちでない ID はすぐ戻る
+            condition: '`arm(["A"])` の後に `wait("B")`'
+            mock: なし
+            expected: 例外を送出せずに戻る
+          - name: test_wait_when_finished
+            case: 正常
+            summary: 移し替えが終わるまで待ってから戻る
+            condition: '`arm(["A"])` の後、別のスレッドで 0.05 秒後に `finish("A")` を呼び、`wait("A")` を呼ぶ'
+            mock: なし
+            expected: 例外を送出せずに戻り、戻るまでが 0.05 秒以上
+          - name: test_wait_when_released
+            case: 正常
+            summary: 移し替え待ちを解いたら戻る
+            condition: '`arm(["A"])` の後、別のスレッドで `release_all()` を呼び、`wait("A")` を呼ぶ'
+            mock: なし
+            expected: 例外を送出せずに戻る
+          - name: test_wait_when_timeout
+            case: 異常
+            summary: 上限を超えたら 503
+            condition: '`MigrationGate(limit_sec=0.05)`。`arm(["A"])`・`set_folder("A", Path("/w/a"))` の後に `wait("A")`'
+            mock: なし
+            expected: '`ApiError`（503、`stage: migration_pending`、`detail` が `記録を移し替えています。しばらくしてから呼び直してください: /w/a`）'
+            exception: '503（`stage: migration_pending`）。上限を超えても移し替え待ち'
+          - name: test_wait_when_failed
+            case: 異常
+            summary: 移し替えに失敗したワークスペースはすぐ 409
+            condition: '`arm(["A"])` の後に `fail("A", "手順 9 に失敗しました")`、`release_all()` の後に `wait("A")`'
+            mock: なし
+            expected: '`ApiError`（409、`stage: migration`、`detail` が `記録の移し替えに失敗しています: 手順 9 に失敗しました`）'
+            exception: '409（`stage: migration`）。移し替えに失敗したワークスペース'
+    refs:
+      - IF-605-1#constraints[移し替えが済むまでの待ち]
+      - IF-489-1#constraints[移し替え待ち]
+notes:
+  再利用と新規作成の判定: |-
+    | 候補 | 判定 | 理由 |
+    | --- | --- | --- |
+    | `MigrationGate` | 別に新規作成する | 『ワークスペースの管理』の `WorkspaceLocks`（依頼の順番の鍵）と『読み込みと書き込みと検証』の `workspace_lock` は書き込みどうしを順に並べる鍵で、読み取りだけの呼び出しと移し替えを始める前の時間を受け持たない |
+    | `MIGRATION_WAIT_SEC`・`MIGRATION_PENDING_DETAIL`・`MIGRATION_FAILED_DETAIL` | 別に新規作成する | 同じ意味の定数が無い |
