@@ -12,6 +12,7 @@ directory: |-
       record.yaml              mindstella/record（記録の使い分け）
     content/prompts/
       session-start.yaml       SessionStart の注入文のプロンプトファイル（今の references/起動時の指示.md を移す）
+      session-system-prompt.yaml  全てのワークスペースの MindStella のセッションに入れる土台のシステムプロンプト（モジュール構成『sessions.py』の `BASE_SYSTEM_PROMPT_FILE`）
     content/initial-rules.yaml   共通の毎回守らせる決まりのファイルが無いときに複製する最初の決まり 3 件（モジュール構成『rules.py』の `INITIAL_RULES_FILE`）
   ```
 notes:
@@ -21,8 +22,10 @@ notes:
   削除するフォルダ: '`skills/setup/`・`skills/session/`・`skills/upgrade/` と `skills/mindmap/references/`・`skills/mindmap/playbooks/` を削除する。`references/` の文章・HTML・リサーチ・質問の書き方はエージェントフローが knowledge の規約を参照する（A-107）。`register.py` は `skills/mindmap/scripts/` へ移す（モジュール構成『register.py』）'
   最初の決まり: '`initial-rules.yaml` は `rules.schema.json` に合う YAML で、要件（PR #754 の要件.mark.md）の 3 件をこの順に `content` だけで持ち、`note` を持たない'
   決まりの部品: '`session-start.yaml` に、`rules` が 1 件以上のときだけ描く部品（`when: rules`）を変数を含む部品の先頭に追加し、`vars` に `rules`（`{content, note}` の並び）を追加する。本文は見出し「必ず守ること」の下に決まりごとに `- {content}`（`note` があれば次の行に字下げして `{note}`）を並べる。フックの短い文（インターフェース定義『MindStella のセッションのフック』）はこの部品を持たない'
+  土台のシステムプロンプト: '`session-system-prompt.yaml` は規約『プロンプトファイル』の 1 枚の YAML（`id: session-system-prompt`・`kind: agent`・`lang: ja`、1 行目のモードラインで knowledge のスキーマを指す）にし、`vars` を持たず、全ての部品を `when` なしで変数を含まない本文にする。本文は、セッションに文を入れられる場所（全てのワークスペースの `rules.yaml`・ワークスペースの `rules.yaml`・ワークスペースの CLAUDE.md と取り込み・SessionStart の注入文・進め方の文書・システムプロンプト）と、そのうちワークスペースごとに変えられる場所の表だけを持ち、起動の契機・再開の状況・決まりの本文は `session-start.yaml` に残して重ねない。常駐サーバーは『再開の状況』の `render_context` を空の変数で呼んで描く'
 refs:
   - IF-565-1#
   - IF-489-68#
   - IF-531-7#
+  - IF-531-2#
 visibility: internal

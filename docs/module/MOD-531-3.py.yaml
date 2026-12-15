@@ -93,14 +93,14 @@ functions:
     usecase: 外部のアプリから起動する
     scope: public
     summary: IF-531-1 の確かめる順で、記録を作るか開き、配信元の行と ID の一覧を揃える
-    description: '記録は既存の `commands.run_init` に既定の設定（`id`・`flow`・`summary` にフォルダ名）を渡して書く。記録があるフォルダは、開く前に『記録の形式の移行』の `migrator.migrate` を `workspace_lock`（`require=require_migratable`）の中で呼ぶ。移し替えたら、報告の `provisional`・`not_carried` を『前回参照した時点』の `save_migration_report` で状態のフォルダに残し、応答の `migration` にも入れ、同じ鍵の中で『変更の検知』の `rebase_snapshot` を呼び、前回の中身を再作成する（移し替えの書き換えを変更として記録しない）。フォルダごとの鍵とワークスペースごとの鍵を取ってから書き、ID の一覧は `state.add_id` が全体の鍵で書く。配信元の登録の失敗で巻き戻すときは、作成の前に直下の `README.md` が無かったら書いた `README.md` も削除する。巻き戻しで、記録・`launch.json` の削除自体が失敗したら `logger.exception` で `mindstella.workspace.rollback_failed` を書き、502 は返す（`detail` に残ったものを追加する）。配信元の行は、`GET /settings/sources` に行が無いときだけ追加し、行があれば追加の依頼を送信しない。配信元の行を追加した後に、配信元 `mindstella-agent-flows` の行が無ければ追加する（`ensure_agent_flows_source`）。行があり、`workspace_folder` が今回のフォルダでないときは、そのフォルダに `.mindstella/config.yaml` があり、その `id` が同じ ID（記録が残っている）なら（記録が無いときにフォルダから振る `workspace_id_of` は使わない） `ApiError`（409、`stage: duplicate`、`detail` にそのフォルダ）、無ければ `project_index.patch_source` で `config`・`scope`（クローズ済みなら `outside_read: true` も）を今回のフォルダの値へ変更する。変更が `ProjectIndexError` のときは 502（`stage: source`）で、記録は削除しない（記録はこの依頼で作っていない）。記録の設定は書き換えない。移し替えの結果の `source_files` が 1 件以上で、配信元の行の追加・変更（`add_source`・`patch_source`）を送信しなかったときは、`project_index.reload_sources` で全ての配信元を読み直させる（`ProjectIndexError` は 502、`stage: source`。記録は削除しない）。そのために、配信元の行を揃える内部の処理は、結果に加えて行を送信したかを返す。移し替えを呼ぶ内部の処理は、応答の `migration`（手順が無ければ `null`）とは別に、移し替えの結果の `source_files` を返す。本文を取り出す内部の処理は `claude_md_imports`（省略は `[]`）も取り出し、文字列の並びでないか `/` でも `~/` でも始まらない要素を持てば `ApiError`（400、`stage: claude_md_imports`、`detail` に受けたパスと理由）を送出する。`validate_options` の後に `check_claude_md_imports` を呼ぶ。`claude_md_imports` が 1 件以上なら、`state.add_id` の後（`already_open` は既に開いていると分かった後）に、ワークスペースごとの鍵の中で `local_rule.update_local_rule_imports` を呼ぶ（`result` によらない）。`OSError`・`LocalRuleUnreadableError` は、作った記録・配信元の行・ID の一覧を残したまま `ApiError`（500、`stage: claude_md_imports`、`detail` に CLAUDE.md のパスと理由と、同じ指定でもう一度作成を呼べば追加できる案内）にする'
+    description: '記録は既存の `commands.run_init` に既定の設定（`id`・`flow`・`summary` にフォルダ名）を渡して書く。記録があるフォルダは、開く前に『記録の形式の移行』の `migrator.migrate` を `workspace_lock`（`require=require_migratable`）の中で呼ぶ。移し替えたら、報告の `provisional`・`not_carried` を『前回参照した時点』の `save_migration_report` で状態のフォルダに残し、応答の `migration` にも入れ、同じ鍵の中で『変更の検知』の `rebase_snapshot` を呼び、前回の中身を再作成する（移し替えの書き換えを変更として記録しない）。フォルダごとの鍵とワークスペースごとの鍵を取ってから書き、ID の一覧は `state.add_id` が全体の鍵で書く。配信元の登録の失敗で巻き戻すときは、作成の前に直下の `README.md` が無かったら書いた `README.md` も削除する。巻き戻しで、記録・`launch.json` の削除自体が失敗したら `logger.exception` で `mindstella.workspace.rollback_failed` を書き、502 は返す（`detail` に残ったものを追加する）。配信元の行は、`GET /settings/sources` に行が無いときだけ追加し、行があれば追加の依頼を送信しない。配信元の行を追加した後に、配信元 `mindstella-agent-flows` の行が無ければ追加する（`ensure_agent_flows_source`）。行があり、`workspace_folder` が今回のフォルダでないときは、そのフォルダに `.mindstella/config.yaml` があり、その `id` が同じ ID（記録が残っている）なら（記録が無いときにフォルダから振る `workspace_id_of` は使わない） `ApiError`（409、`stage: duplicate`、`detail` にそのフォルダ）、無ければ `project_index.patch_source` で `config`・`scope`（クローズ済みなら `outside_read: true` も）を今回のフォルダの値へ変更する。変更が `ProjectIndexError` のときは 502（`stage: source`）で、記録は削除しない（記録はこの依頼で作っていない）。記録の設定は書き換えない。移し替えの結果の `source_files` が 1 件以上で、配信元の行の追加・変更（`add_source`・`patch_source`）を送信しなかったときは、`project_index.reload_sources` で全ての配信元を読み直させる（`ProjectIndexError` は 502、`stage: source`。記録は削除しない）。そのために、配信元の行を揃える内部の処理は、結果に加えて行を送信したかを返す。移し替えを呼ぶ内部の処理は、応答の `migration`（手順が無ければ `null`）とは別に、移し替えの結果の `source_files` を返す。本文を取り出す内部の処理は `claude_md_imports`（省略は `[]`）も取り出し、文字列の並びでないか `/` でも `~/` でも始まらない要素を持てば `ApiError`（400、`stage: claude_md_imports`、`detail` に受けたパスと理由）を送出する。同じ処理は `system_prompt_files`（省略は `[]`）も取り出し、文字列の並びでないか `/` でも `~/` でも始まらない要素を持てば `ApiError`（400、`stage: body`）を送出して、`validate_options` に指定する（422、`stage: system_prompt_files`）。`launch.json` には `validate_options` が返却した `~` を展開した絶対パスの並びを記録する。`validate_options` の後に `check_claude_md_imports` を呼ぶ。`claude_md_imports` が 1 件以上なら、`state.add_id` の後（`already_open` は既に開いていると分かった後）に、ワークスペースごとの鍵の中で `local_rule.update_local_rule_imports` を呼ぶ（`result` によらない）。`OSError`・`LocalRuleUnreadableError` は、作った記録・配信元の行・ID の一覧を残したまま `ApiError`（500、`stage: claude_md_imports`、`detail` に CLAUDE.md のパスと理由と、同じ指定でもう一度作成を呼べば追加できる案内）にする'
     side_effects: '`.mindstella/` と `README.md`・`launch.json`・`workspaces.yaml`・直下の `CLAUDE.md` を書き、project-index へ行を送信する'
     args:
       - name: request
         type: dict
         required: true
         passing: positional
-        description: 本文（`folder`・`flow`・`mcp_config`・`plugin_dirs`・`claude_md_imports`）
+        description: 本文（`folder`・`flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files`・`claude_md_imports`）
       - name: ctx
         type: ResidentContext
         required: true
@@ -111,7 +111,7 @@ functions:
       description: ステータス（201 か 200）と応答（`id`・`url`・`result`・`launch_options_recorded`・`migration`）
     exceptions:
       - name: ApiError
-        condition: '400（`stage: claude_md_imports` を含む）・403・409（`stage: version`。`WorkspaceNewerError`。`stage: root_folder`。`run_init` の `RootFolderExistsError`）・422（`stage: claude_md_imports` は `check_claude_md_imports`。`stage: migration` は `StepFailedError`・`SchemaMismatchError`）・500（`stage: claude_md_imports`。CLAUDE.md への書き込みの失敗）・502'
+        condition: '400（`stage: claude_md_imports` を含む）・403・409（`stage: version`。`WorkspaceNewerError`。`stage: root_folder`。`run_init` の `RootFolderExistsError`）・422（`stage: system_prompt_files` は `validate_options`。`stage: claude_md_imports` は `check_claude_md_imports`。`stage: migration` は `StepFailedError`・`SchemaMismatchError`）・500（`stage: claude_md_imports`。CLAUDE.md への書き込みの失敗）・502'
     unit_tests:
       - name: test_create_workspace
         case: 正常
@@ -261,6 +261,18 @@ functions:
         mock: '`project_index.add_source`・`check_flow`・配信の URL・`local_rule.update_local_rule_imports`'
         expected: '`ApiError`（500、`stage: claude_md_imports`、`detail` に CLAUDE.md のパスともう一度作成を呼ぶ案内）。`.mindstella/`・`launch.json` があり、`ids` に ID があり、`add_source` が呼ばれている'
         exception: 書き込みの失敗
+      - name: test_create_workspace_system_prompt_files
+        case: 正常
+        summary: 追加のシステムプロンプトを展開した絶対パスで記録する
+        condition: 記録の無いフォルダで、`system_prompt_files` に `~/p.md`（`HOME` を一時フォルダにして作る）を指定する
+        mock: '`project_index.add_source`・`check_flow`・配信の URL'
+        expected: '`(201, {result: created})`。`launch.json` の `system_prompt_files` が `[{HOME}/p.md]`'
+      - name: test_create_workspace_system_prompt_files_error
+        case: 異常
+        summary: 追加のシステムプロンプトの指定の誤りは何も記載しない
+        condition: '`parametrize`: `system_prompt_files` が文字列 / 相対パスの要素を持つ / 無いファイルを指す'
+        mock: '`project_index.add_source`'
+        expected: '`ApiError`（400・`stage: body` / 400・`stage: body` / 422・`stage: system_prompt_files`）。`.mindstella/`・`launch.json` が無く、`add_source` が呼ばれない'
   - name: close_workspace
     title: ワークスペースをクローズにする
     kind: 関数
@@ -608,7 +620,7 @@ functions:
         type: dict[str, object]
         required: true
         passing: positional
-        description: 要求の本文（`settings`・`flow`・`mcp_config`・`plugin_dirs` のうち指定したキー）
+        description: 要求の本文（`settings`・`flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files` のうち指定したキー）
       - name: ctx
         type: ResidentContext
         required: true
@@ -616,20 +628,20 @@ functions:
         description: 状態のフォルダ・project-index のポート・鍵・プロセスの中の書き込みの鍵
     returns:
       type: dict[str, object]
-      description: '`{id, changed}`。`changed` は値が変わった設定のキーと `flow`・`mcp_config`・`plugin_dirs`'
+      description: '`{id, changed}`。`changed` は値が変わった設定のキーと `flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files`'
     exceptions:
       - name: ApiError
-        condition: '400（`stage: body`）・404（`stage: workspace`）・409（`stage: records`）・422（`stage: mcp_config`・`plugin_dirs`・`settings`・`flow`）・500（`stage: write`）・502（`stage: source`）'
+        condition: '400（`stage: body`）・404（`stage: workspace`）・409（`stage: records`）・422（`stage: mcp_config`・`plugin_dirs`・`system_prompt_files`・`settings`・`flow`）・500（`stage: write`）・502（`stage: source`）'
     process: |-
-      1. 本文のキーを確かめる（`settings`・`flow`・`mcp_config`・`plugin_dirs` のどれも無い・ほかのキーがある・`settings` が空かオブジェクトでない・`flow` が `null` でも `source`・`doc` の文字列を持つオブジェクトでもない・`mcp_config` がオブジェクトでない・`plugin_dirs` が文字列の並びでないときは `ApiError`（400、`stage: body`））
+      1. 本文のキーを確かめる（`settings`・`flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files` のどれも無い・ほかのキーがある・`settings` が空かオブジェクトでない・`flow` が `null` でも `source`・`doc` の文字列を持つオブジェクトでもない・`mcp_config` がオブジェクトでない・`plugin_dirs` が文字列の並びでない・`system_prompt_files` が文字列の並びでないか `/` でも `~/` でも始まらない要素を持つときは `ApiError`（400、`stage: body`））
       2. `ctx.locks.for_workspace` を取る
       3. 鍵を取った後に `state.read_ids` に無ければ `ApiError`（404、`stage: workspace`）
       4. `find_workspace_row` で配信元の行を引く（`ProjectIndexError` は 502、`stage: source`。行が無ければ 404、`stage: workspace`）。`workspace_folder` でフォルダを引き、`.mindstella/config.yaml` が無ければ 409（`stage: records`）
-      5. `state.read_launch` で今の記録を読み、指定した `mcp_config`・`plugin_dirs` を重ねて（記録が無ければ指定しなかった方を `{"mcpServers": {}}`・`[]`）`validate_options` で確かめる（422、`stage: mcp_config`・`plugin_dirs`）
+      5. `state.read_launch` で今の記録を読み、指定した `mcp_config`・`plugin_dirs`・`system_prompt_files` を重ねて（記録が無ければ指定しなかったものを `{"mcpServers": {}}`・`[]`・`[]`）`validate_options` で確かめる（422、`stage: mcp_config`・`plugin_dirs`・`system_prompt_files`）。`changed` の比較と記録には `validate_options` が返却した `~` を展開した値を使用する
       6. `flow` にオブジェクトを指定したときは、`ctx.locks.for_workspace` だけを持つ間に `check_flow` で確かめる（422、`stage: flow`。502、`stage: source`）。`null` は確かめない
       7. `workspace_lock`（フォルダと `ctx.write_lock`）を取り、`store.load_workspace` で読んだ設定に `settings_update.stage_settings` で `settings` を当て、`flow` を置き換える（`null` ならキーを外す）（`MindmapError` は 422、`stage: settings`、`detail` はエラーの本文）。`workspace_lock` を持つ間は project-index を呼ばない
       8. 設定が変わるときだけ `settings_update.save_settings` で `config.yaml` を書く（`MindmapError` は 422、`stage: settings`。`OSError` などで書けなければ `logger.exception` で `mindstella.workspace.update_failed`（書けなかったファイル `config.yaml`）を書いて 500、`stage: write`）
-      9. 指定した `mcp_config`・`plugin_dirs` で今の記録の値が変わるとき（記録が無いときを含む）だけ `state.write_launch` で書く。`OSError` のときは、手順 8 で書いていれば読んだときの設定で `save_settings` を呼んで戻し、`logger.exception` で `mindstella.workspace.update_failed`（書けなかったファイル `launch.json`・`config.yaml` を戻したか）を書いて 500（`stage: write`）。戻しの `save_settings` も失敗したときは、戻したかを偽にして同じく 500
+      9. 指定した `mcp_config`・`plugin_dirs`・`system_prompt_files` で今の記録の値が変わるとき（記録が無いときを含む）だけ `state.write_launch` で書く。`OSError` のときは、手順 8 で書いていれば読んだときの設定で `save_settings` を呼んで戻し、`logger.exception` で `mindstella.workspace.update_failed`（書けなかったファイル `launch.json`・`config.yaml` を戻したか）を書いて 500（`stage: write`）。戻しの `save_settings` も失敗したときは、戻したかを偽にして同じく 500
       10. 鍵を放し、`logger.info` で `mindstella.workspace.updated`（`workspace_id`・`changed`）を書く
     unit_tests:
       - name: test_update_workspace
@@ -716,6 +728,18 @@ functions:
         condition: '`state.write_launch` が `OSError` で、戻しの `save_settings` も `OSError`'
         mock: '`project_index.get_settings`・`state.write_launch`・`settings_update.save_settings`・`caplog`'
         expected: '`ApiError`（500・`stage: write`）、`caplog` の `mindstella.workspace.update_failed` の戻したかが偽'
+      - name: test_update_workspace_system_prompt_files
+        case: 正常
+        summary: 追加のシステムプロンプトだけを書き換え、ほかの記録を残す
+        condition: '`launch.json` に `system_prompt_files` の無い前の記録があり、`system_prompt_files` だけを指定する'
+        mock: '`project_index.get_settings`'
+        expected: '`changed` が `system_prompt_files` だけで、`launch.json` の `mcp_config`・`plugin_dirs` が呼ぶ前と同じ、`system_prompt_files` が指定した値'
+      - name: test_update_workspace_error_when_system_prompt_file_missing
+        case: 異常
+        summary: 参照できない追加のシステムプロンプトは 422 で、ほかの指定も記載しない
+        condition: 読める `settings.summary` と、無いファイルを含む `system_prompt_files`
+        mock: '`project_index.get_settings`'
+        expected: '`ApiError`（422・`stage: system_prompt_files`）で、`config.yaml`・`launch.json` が呼ぶ前と同じ'
   - name: check_claude_md_imports
     title: 取り込むファイルの確認
     kind: 関数

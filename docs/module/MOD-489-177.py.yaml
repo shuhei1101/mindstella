@@ -492,7 +492,7 @@ functions:
     container: plugins/mindstella/skills/mindmap/scripts/server.py
     usecase: 共通
     scope: public
-    summary: '`TOOL_NAMES` のツールを登録した `MCPServer` を作る。プリセットのツール `create_preset`・`update_preset`・`delete_preset` は `presets.py` の同じ名前の関数を書き換えの鍵の中で呼ぶ。お気に入りのツール `set_favorite`（引数 `workspace`・`id`・`favorite`）は `favorites.set_favorite(root, item_id=id, favorite=favorite)` を同じく `write` で呼ぶ（MindStella のセッションに限らない。ツールの説明は『お気に入りの登録・解除』の冒頭リード）。ワークスペースを書き換えるツールは、書き込んだ後に配信の台帳の `discard_records` で保持した記録の応答を捨てる。`workspaces`（`include_closed`）・`workspace`（`workspace_id`）・`create_workspace`・`create_session`・`sessions`・`stop_session`・`restart_session`・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`（`workspace_id`・`settings`・`flow`・`mcp_config`・`plugin_dirs`・`remove_flow`。`null` でない引数だけを本文にして渡す。SDK が省いた引数に既定値を入れるため `flow` の未指定と `null` を区別できず、`remove_flow` が真のときだけ本文を `flow: null` にする。`remove_flow` と `flow` を同時に指定したら `ApiError`（400、`stage: body`））は `ServerContext` を受け、ワークスペースの管理・セッションの管理の同じ関数を呼ぶ'
+    summary: '`TOOL_NAMES` のツールを登録した `MCPServer` を作る。プリセットのツール `create_preset`・`update_preset`・`delete_preset` は `presets.py` の同じ名前の関数を書き換えの鍵の中で呼ぶ。お気に入りのツール `set_favorite`（引数 `workspace`・`id`・`favorite`）は `favorites.set_favorite(root, item_id=id, favorite=favorite)` を同じく `write` で呼ぶ（MindStella のセッションに限らない。ツールの説明は『お気に入りの登録・解除』の冒頭リード）。ワークスペースを書き換えるツールは、書き込んだ後に配信の台帳の `discard_records` で保持した記録の応答を捨てる。`workspaces`（`include_closed`）・`workspace`（`workspace_id`）・`create_workspace`（`system_prompt_files` は省略を空の並びにして本文に入れる）・`create_session`・`sessions`・`stop_session`・`restart_session`（`workspace_id`・`session_id`・`force`・`resume`。`resume` は省いたら `None` で、`sessions.restart_session` の `resume` に指定する）・`close_workspace`・`reopen_workspace`・`delete_workspace`・`update_workspace`（`workspace_id`・`settings`・`flow`・`mcp_config`・`plugin_dirs`・`system_prompt_files`・`remove_flow`。`null` でない引数だけを本文にして渡す。SDK が省いた引数に既定値を入れるため `flow` の未指定と `null` を区別できず、`remove_flow` が真のときだけ本文を `flow: null` にする。`remove_flow` と `flow` を同時に指定したら `ApiError`（400、`stage: body`））は `ServerContext` を受け、ワークスペースの管理・セッションの管理の同じ関数を呼ぶ'
     args:
       - name: previews
         type: PreviewRegistry
@@ -661,6 +661,24 @@ functions:
         condition: 'MindStella のセッションで `commit` を呼ぶ。`parametrize`: 成功 / `SchemaMismatchError`'
         mock: '`ServerContext.external_watch` を呼ばれた回数を数える偽にする'
         expected: 成功は `run_now(root)` が 1 回、失敗は 0 回
+      - name: test_build_server_create_workspace_system_prompt_files
+        case: 正常
+        summary: '`create_workspace` は `system_prompt_files` を本文に入れ、省略は空の並びにする'
+        condition: '`parametrize`: `folder` と `system_prompt_files: ["~/p.md"]` / `folder` だけで `create_workspace` を呼ぶ'
+        mock: '`workspaces.create_workspace`（受けた本文を記録して `(201, {id, url, result: created})` を返却する）'
+        expected: '`workspaces.create_workspace` が受けた本文の `system_prompt_files` が `["~/p.md"]` / `[]` で、結果の `is_error` が偽'
+      - name: test_build_server_update_workspace_system_prompt_files
+        case: 正常
+        summary: '`update_workspace` は `system_prompt_files` を本文に入れる'
+        condition: '`workspace_id` と `system_prompt_files: []` だけで `update_workspace` を呼ぶ'
+        mock: '`workspaces.update_workspace`（受けた引数を記録して `{id, changed: []}` を返却する）'
+        expected: '`workspaces.update_workspace` が受けた本文が `{system_prompt_files: []}` だけ'
+      - name: test_build_server_restart_session_resume
+        case: 正常
+        summary: '`restart_session` は `resume` をそのまま指定する'
+        condition: '`parametrize`: `resume: false` / `resume` を省く'
+        mock: '`sessions.restart_session`（受けた引数を記録して `(202, {...})` を返却する）'
+        expected: '`sessions.restart_session` が受けた `resume` が `False` / `None`'
   - name: call_tool
     title: ツールの呼び出し
     kind: 関数

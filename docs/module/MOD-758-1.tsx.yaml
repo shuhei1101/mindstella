@@ -6,7 +6,7 @@ components:
     title: MindStella のセッションの区画
     kind: コンポーネント
     usecase: MindStella のセッションを再起動する
-    summary: 画面設計『設定の画面』の「MindStella のセッション」の要素（使用中のアカウント・切り替えの失敗・アカウント切り替え・切り替えのフォーム）を描く
+    summary: '画面設計『設定の画面』の「MindStella のセッション」の要素（使用中のアカウント・切り替えの失敗・アカウント切り替え・新規の会話で再起動とその確認・再起動の断り・切り替えのフォーム）を描く。「新規の会話で再起動」は断りを削除してから `useConfirmDialog` の確認（`NEW_CONVERSATION_CONFIRM`）を開き、実行で `onRestart({account: null, resume: false})` を呼ぶ'
     container: frontend/src/features/settings/workspace-settings/components/session-account-field.tsx
     refs:
       - SCR-489-28#
@@ -46,6 +46,18 @@ components:
         initial: 'false'
         description: 「アカウント切り替え」で真、受け付けられたときとキャンセルで偽
         notes: '`useState`'
+      - name: trigger
+        title: 再起動を押したボタン
+        type: RestartTrigger
+        initial: "'switch'"
+        description: 「新規の会話で再起動」の実行で `new_conversation`、「アカウント切り替え」と再起動が終わったときに `switch`。待つ間の表示を押したボタンに出す（状態のバーからの再起動は「アカウント切り替え」に出す）
+        notes: '`useState`'
+      - name: wasRestarting
+        title: 前の描画の restarting
+        type: boolean
+        initial: restarting
+        description: '`restarting` が真から偽に変わった描画で `trigger` を `switch` に戻すための前の値'
+        notes: '`useState`。描画中に前の値と比べて更新する（`useEffect` を使用しない）'
     unit_tests:
       - name: test_session_account_field
         case: 正常
@@ -71,10 +83,41 @@ components:
         condition: 「アカウント切り替え」を押し、切り替え先を空白だけにして「再起動」を押す
         mock: なし（props）
         expected: 「再起動」の `aria-disabled` が `true` で `title` が「切り替え先のアカウントを入力してください」、`onRestart` が呼ばれない
+      - name: test_session_account_field_new_conversation
+        case: 正常
+        summary: 確認して新規の会話で再起動を依頼する
+        condition: 「新規の会話で再起動」を押し、確認の「新規の会話で再起動」を押す
+        mock: なし（props。`ConfirmDialogProvider` で包む）
+        expected: '確認に「新規の会話で再起動しますか」を出し、`onRestart` が `{account: null, resume: false}` で 1 回呼ばれる'
+      - name: test_session_account_field_new_conversation_cancel
+        case: 正常
+        summary: 確認をキャンセルすれば依頼しない
+        condition: 「新規の会話で再起動」を押し、確認の「キャンセル」を押す
+        mock: なし（props）
+        expected: '`onRestart` が呼ばれず、`onClearError` が 1 回呼ばれる'
+      - name: test_session_account_field_when_restarting_by_trigger
+        case: 正常
+        summary: 待つ間の表示を押したボタンに出し、両方を押せなくする
+        condition: '`parametrize`: 新規の会話で再起動を実行した後に `restarting` を真にする / 何も押さずに `restarting` を真にする。その後 `restarting` を偽に戻して再び真にする'
+        mock: なし（props）
+        expected: 「新規の会話で再起動」が `aria-busy=true` で文言が変わらない / 「アカウント切り替え」が「再起動中」。どちらも 2 つのボタンが `disabled`。再び真にしたときは「アカウント切り替え」が「再起動中」
+      - name: test_session_account_field_when_refused
+        case: 異常
+        summary: 断られた理由をボタンの下に出す
+        condition: フォームを開いていない状態で `error` が理由の文字列
+        mock: なし（props）
+        expected: '`role=alert` に理由を出す'
+      - name: test_session_account_field_new_conversation_when_no_session
+        case: 正常
+        summary: セッションが無ければ新規の会話での再起動も押せない
+        condition: '`account` が `null`'
+        mock: なし（props）
+        expected: 「新規の会話で再起動」が `disabled`
 notes:
   再利用と新規作成の判定: |-
     | 新規作成するもの | 探した単語 | 見つかった候補 | 判定 |
     | --- | --- | --- | --- |
     | `SessionAccountField` | アカウント・account・再起動・restart | `SessionStatusBanner`（状態のバー。再起動の途中・失敗を出す） | 役割が似た既存があるが、入力を持たず画面をまたいで出すバーで意味が違うため、別に新規作成する（確認ログの配置 A） |
   再起動を押せないとき: 切り替え先のアカウントが空白だけのときは、「再起動」に `disabled` 属性を付けずに `aria-disabled="true"` にし（フォーカスを受けたまま）、`title` を「切り替え先のアカウントを入力してください」にして、押しても `onRestart` を呼ばない（画面設計『設定の画面』の `再起動`）
+  新規の会話での再起動: 「アカウント切り替え」と「新規の会話で再起動」のボタンと断られた理由は、同じファイルの内部のコンポーネント `SessionActions` で描く。「新規の会話で再起動」は待つ間も文言を変えず、アイコンを回す表示と `aria-busy` だけにする（画面設計『設定の画面』の `新規の会話で再起動`）。依頼は『セッションのアカウント』の `use-session-account` が送信する `{account, resume}` をそのまま使用し、常駐サーバーの API（IF-733-2）も変えない
 id: MOD-758-1
