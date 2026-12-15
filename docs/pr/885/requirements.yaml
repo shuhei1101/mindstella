@@ -1,0 +1,91 @@
+use_cases:
+  - kind: single
+    scenario: docs/scenario/SC-605-1.yaml
+    impact: changed
+    detail: 検証・反映作業のために隔てる指定で起動した常駐サーバーは、配信の開始・終了のフックを呼ばずに本番のゲートウェイへ登録せず、起動元が止まったら自分で止まる
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-20.yaml
+    impact: changed
+    detail: 検証・反映作業が一時の常駐サーバーを起動し、作業の終了・失敗・中断のどれでも止める
+    depends_on:
+      - docs/scenario/SC-605-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-10.yaml
+    impact: changed
+    detail: 隔てる指定で起動した常駐サーバーは、利用者が設定した起動と終了のフックを呼ばない
+    depends_on:
+      - docs/scenario/SC-605-1.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-26.yaml
+    impact: changed
+    detail: 圧縮の後に、必ず守ることに加えて進め方の文書・エージェントフローを参照し直す指示と、ワークスペースで指定した文書が入る
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-36.yaml
+    impact: changed
+    detail: 話し合いの途中で、圧縮の後に注入する文書の指定を書き換える
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-30.yaml
+    impact: changed
+    detail: 利用者に頼む作業をタスクに加えて未決定の検討事項にも挙げ、返信で伝えていないことがある手番では、手番を返す前に報告のスレッドで、したことと利用者が次にすることを伝える
+    depends_on: []
+  - kind: single
+    scenario: docs/scenario/SC-489-43.yaml
+    impact: changed
+    detail: 回ごとのまとめの報告のスレッドを、返信で伝えていないことがある手番だけの報告に合わせ、案の選択だけの手番でも同じ確認を通る
+    depends_on:
+      - docs/scenario/SC-489-30.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-1.yaml
+    impact: changed
+    detail: AI が作成する報告のスレッドを、返信で伝えていないことがある手番だけの報告に合わせる
+    depends_on:
+      - docs/scenario/SC-489-30.yaml
+  - kind: single
+    scenario: docs/scenario/SC-489-41.yaml
+    impact: run_only
+    detail: 普段の起動では、利用者が設定した起動と終了のフックが今のとおり呼ばれる。シナリオの記述は変わらない
+    depends_on: []
+  - kind: composite
+    scenario: docs/scenario/SC-489-52.yaml
+    impact: run_only
+    detail: 話し合いの流れは変わらないが、圧縮の後の注入・記録の振り分け・手番を返す前の報告の変更が影響しうる
+    depends_on: []
+docs:
+  - page: docs/guide/コマンド.mark.md
+    new: false
+    change: MINDSTELLA_ISOLATED が 1 のときに配信の開始・終了のフックを呼ばないことと起動元のプロセスの終了で止まることを追記し、update_settings に圧縮の後に注入する文書のキーを追加する
+    status: todo
+  - page: docs/guide/セットアップ手順-プレビューを外から見る.md
+    new: false
+    change: MINDSTELLA_ISOLATED を指定した一時の常駐サーバーは起動と終了のフックを呼ばないことを追記する
+    status: todo
+  - page: docs/guide/エージェントフロー.md
+    new: false
+    change: mindstella/record の利用者への依頼を検討事項に挙げることと手番の前の報告のスレッド、mindstella/on-comment の案の選択だけの手番の確認、圧縮の後に手順書を参照し直す指示を合わせる
+    status: todo
+  - page: docs/guide/セットアップ手順-毎回守らせる決まりを書く.md
+    new: false
+    change: 最初の決まりを 3 件から 5 件にし、セッションに文を入れられる場所に圧縮の後に注入する文書を追加する
+    status: todo
+  - page: docs/guide/話し合い-続きを再開する.md
+    new: false
+    change: 圧縮の後に、手順書を参照し直す指示とワークスペースで指定した文書が注入されることを追記する
+    status: todo
+  - page: docs/guide/ワークスペースの書式.mark.md
+    new: false
+    change: config.yaml に圧縮の後に注入する文書のパスの並びのキーを追加する
+    status: todo
+  - page: docs/rules.yaml
+    new: false
+    change: 反映作業のフォルダのファイルに、一時の常駐サーバーの起動・停止の手段を使用する決まりのルールを登録する（要件の案 A。ルールの文書のパスはモジュール構成設計で決める）
+    status: todo
+scope_out:
+  - item: 設定の画面での、圧縮の後に注入する文書の指定の編集
+    reason: '#873 の要望は「ワークスペースごとに指定できる」で、MindStella のセッションが update_settings で書き換えられれば満たす。画面での編集を含めるかは判断が分かれるため、今の判断を「含めない」にしてレビューで確定する'
+    plan: to_file
+  - item: 他のプロジェクト（AI Monitor のテンプレート『PRドキュメント/反映作業スクリプト』）への一時の常駐サーバーの起動・停止の手段の追記
+    reason: 手段は mindstella だけの関数で、他のプロジェクトの反映作業に当てはまらない。mindstella のルール索引で案内する（要件の案 A）
+    plan: none
