@@ -64,9 +64,10 @@ describe("SessionAccountField", () => {
     // 実行
     await userEvent.click(screen.getByRole("button", { name: "新規の会話で再起動" }));
     const dialog = await screen.findByRole("alertdialog");
+    const title = dialog.textContent;
     await userEvent.click(within(dialog).getByRole("button", { name: "新規の会話で再起動" }));
     // 検証
-    expect(dialog).toHaveTextContent("新規の会話で再起動しますか");
+    expect(title).toContain("新規の会話で再起動しますか");
     expect(onRestart).toHaveBeenCalledTimes(1);
     expect(onRestart).toHaveBeenCalledWith({ account: null, resume: false }, expect.any(Function));
   });

@@ -203,24 +203,26 @@ def _write_launch_json(root: Path, content: dict[str, object] | None) -> None:
         pytest.param(None, None, id="missing"),
         pytest.param(
             {"mcp_config": None, "plugin_dirs": []},
-            LaunchOptions(mcp_config=None, plugin_dirs=[], system_prompt_files=[]),
+            {"mcp_config": None, "plugin_dirs": [], "system_prompt_files": []},
             id="without_system_prompt_files",
         ),
         pytest.param(
             {"mcp_config": None, "plugin_dirs": [], "system_prompt_files": ["/a.md"]},
-            LaunchOptions(mcp_config=None, plugin_dirs=[], system_prompt_files=["/a.md"]),
+            {"mcp_config": None, "plugin_dirs": [], "system_prompt_files": ["/a.md"]},
             id="with_system_prompt_files",
         ),
     ],
 )
-def test_read_launch(tmp_path: Path, content: dict[str, object] | None, expected: LaunchOptions | None) -> None:
+def test_read_launch(tmp_path: Path, content: dict[str, object] | None, expected: dict[str, object] | None) -> None:
     """無ければ None、空の指定は空の LaunchOptions を返却する（正常系）。"""
     # 準備
     _write_launch_json(tmp_path, content)
+    # 期待する値（引数のキーの無い LaunchOptions を収集の時点で作らないよう、テストの中で作る）
+    expected_options = None if expected is None else LaunchOptions(**expected)
     # 実行
     result = state.read_launch(tmp_path, WORKSPACE_ID)
     # 検証
-    assert result == expected
+    assert result == expected_options
 
 
 def test_write_launch(tmp_path: Path) -> None:
