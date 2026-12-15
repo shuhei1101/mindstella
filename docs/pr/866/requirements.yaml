@@ -72,3 +72,6 @@ scope_out:
   - item: ワークスペース自身の資料（`body` を持つ行）の本文に YAML の文書を持つ
     reason: 要望はほかの配信元の文書を外部の資料として登録することで、ワークスペースの資料の本文の形式は含まない
     plan: none
+  - item: 単体テスト `history_screen_when_external_set`（`frontend/src/features/history/history/history-dialog.test.tsx`）が、単独で実行すると「変更履歴（過去の差分を表示中）」のボタンを見つけられずに fail する（前のテストが残す `sessionStorage` に依存している）。テストの後片付けで `sessionStorage` を空にすると、全件実行でも fail する
+    reason: この作業 PR が変えないテストで、develop でも単独で実行すると fail する（対象外の不具合）
+    plan: issue
