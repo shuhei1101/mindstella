@@ -50,8 +50,8 @@ use_cases:
     depends_on: []
   - kind: composite
     scenario: docs/scenario/SC-489-52.yaml
-    impact: run_only
-    detail: 話し合いの流れは変わらないが、圧縮の後の注入・記録の振り分け・手番を返す前の報告の変更が影響しうる
+    impact: changed
+    detail: 報告のスレッドを返信で伝えていないことがある手番だけに作成するため、新しい話し合い・画面から送信した回答・画面で選んだ案の取り込みで報告のスレッドを作成しない
     depends_on: []
 docs:
   - page: docs/guide/コマンド.mark.md
