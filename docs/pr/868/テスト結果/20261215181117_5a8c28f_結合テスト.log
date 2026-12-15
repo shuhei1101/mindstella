@@ -1,0 +1,38 @@
+# 結合テスト（TL-3: 取り込みで重なったファイルに関係する test_comments_send.py・test_readme.py）
+# 対象 commit: 5a8c28fb（develop の d954eecf を取り込んだマージ）
+
+============================= test session starts ==============================
+platform linux -- Python 3.14.3, pytest-9.1.0, pluggy-1.7.0 -- /tmp/ms868-venv/bin/python
+rootdir: /home/shuhei2441/repo/mindstella/.claude/worktrees/refactor-python-empty-type-check-baseline
+configfile: pytest.ini
+plugins: xdist-3.8.0, anyio-4.16.0, base-url-2.1.0, playwright-0.9.0
+collecting ... collected 26 items
+
+tests/integration/server/test_comments_send.py::test_normal PASSED       [  3%]
+tests/integration/server/test_comments_send.py::test_normal_when_reply PASSED [  7%]
+tests/integration/server/test_comments_send.py::test_error_when_ids_empty PASSED [ 11%]
+tests/integration/server/test_comments_send.py::test_error_when_origin_mismatch PASSED [ 15%]
+tests/integration/server/test_comments_send.py::test_error_when_comment_not_found PASSED [ 19%]
+tests/integration/server/test_comments_send.py::test_error_when_location_stale PASSED [ 23%]
+tests/integration/server/test_comments_send.py::test_error_when_html_body_location_stale PASSED [ 26%]
+tests/integration/server/test_comments_send.py::test_error_when_thread_closed PASSED [ 30%]
+tests/integration/server/test_comments_send.py::test_error_when_not_json PASSED [ 34%]
+tests/integration/server/test_comments_send.py::test_error_when_write_fails PASSED [ 38%]
+tests/integration/server/test_comments_send.py::test_normal_when_entered_to_claude_code PASSED [ 42%]
+tests/integration/server/test_comments_send.py::test_normal_when_queued PASSED [ 46%]
+tests/integration/server/test_comments_send.py::test_normal_when_not_entered PASSED [ 50%]
+tests/integration/server/test_comments_send.py::test_normal_when_two_sessions PASSED [ 53%]
+tests/integration/server/test_comments_send.py::test_normal_when_other_pane_not_entered PASSED [ 57%]
+tests/integration/server/test_comments_send.py::test_normal_when_session_ended PASSED [ 61%]
+tests/integration/server/test_comments_send.py::test_normal_when_mindstella_session PASSED [ 65%]
+tests/integration/server/test_comments_send.py::test_normal_when_choices_sent PASSED [ 69%]
+tests/integration/server/test_comments_send.py::test_normal_when_turn_point_recorded PASSED [ 73%]
+tests/integration/server/test_comments_send.py::test_normal_when_ai_close_unpublished PASSED [ 76%]
+tests/integration/server/test_readme.py::test_normal PASSED              [ 80%]
+tests/integration/server/test_readme.py::test_normal_when_serving PASSED [ 84%]
+tests/integration/server/test_readme.py::test_normal_when_generated_readme_exists PASSED [ 88%]
+tests/integration/server/test_readme.py::test_normal_when_user_readme_exists PASSED [ 92%]
+tests/integration/server/test_readme.py::test_error_when_workspace_not_found PASSED [ 96%]
+tests/integration/server/test_readme.py::test_error_when_write_fails PASSED [100%]
+
+============================= 26 passed in 26.15s ==============================
