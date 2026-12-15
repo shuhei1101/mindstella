@@ -434,7 +434,7 @@ def test_normal_when_converted_external_doc(make_external_world: MakeExternalWor
     # 準備
     world = make_external_world()
     root = make_workspace(external_item("A-1", EXT_PROMPT_PATH), external_item("A-2", EXT_BROKEN_PROMPT_PATH))
-    conversion_error = world.fetch_doc(EXT_BROKEN_PROMPT_PATH)["conversionError"]
+    conversion_error = as_dict(world.fetch_doc(EXT_BROKEN_PROMPT_PATH)["conversionError"])
     # 実行
     result = world.server.call("check", workspace=str(root))
     # 検証
@@ -446,7 +446,6 @@ def test_normal_when_converted_external_doc(make_external_world: MakeExternalWor
     assert [(warning["kind"], warning["file"], warning["key"]) for warning in found] == [
         ("external_without_body", ".mindstella/docs.yaml", "items[1].external")
     ]
-    assert isinstance(conversion_error, str)
     detail = as_str(found[0]["detail"])
     assert "A-2" in detail
-    assert conversion_error in detail
+    assert as_str(conversion_error["detail"]) in detail

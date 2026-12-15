@@ -540,7 +540,7 @@ def test_normal_when_external_doc_without_body(make_external_world: MakeExternal
     # 準備
     world = make_external_world(converter_fails=True)
     root = make_workspace(external_item("A-1", EXT_PROMPT_PATH))
-    conversion_error = world.fetch_doc(EXT_PROMPT_PATH)["conversionError"]
+    conversion_error = as_dict(world.fetch_doc(EXT_PROMPT_PATH)["conversionError"])
     url = world.preview_url(root)
     # 実行
     result = http_request(url, "/api/records")
@@ -548,8 +548,9 @@ def test_normal_when_external_doc_without_body(make_external_world: MakeExternal
     assert result.status == 200
     external = as_dict(as_dict(result.json()["external_docs"])["A-1"])
     assert (external["status"], external["body"], external["body_format"], external["uncommittable"]) == ("no_body", None, None, None)
-    assert isinstance(conversion_error, str)
-    assert external["conversion_error"] == conversion_error
+    # 変換の失敗は位置を持たないため、変換の失敗の理由は detail そのもの
+    assert conversion_error.get("file") is None
+    assert external["conversion_error"] == as_str(conversion_error["detail"])
 
 
 def test_normal_when_external_doc_missing(make_external_world: MakeExternalWorld, make_workspace: MakeWorkspace) -> None:

@@ -260,7 +260,7 @@ def test_normal_when_external_target_without_body(
     world = make_external_world(converter_fails=True)
     root = make_workspace(external_item("A-1", EXT_PROMPT_PATH))
     write_threads(root, make_thread("TH-1", make_post("TH-1-1", body="指示を直して"), target="A-1"))
-    conversion_error = world.fetch_doc(EXT_PROMPT_PATH)["conversionError"]
+    conversion_error = as_dict(world.fetch_doc(EXT_PROMPT_PATH)["conversionError"])
     # 実行
     result = world.server.call("thread", workspace=str(root), id="TH-1")
     # 検証
@@ -269,5 +269,4 @@ def test_normal_when_external_target_without_body(
     target = as_dict(result.data["target_external"])
     assert target["path"] == EXT_PROMPT_PATH
     assert (target["body"], target["body_format"], target["uncommittable"]) == (None, None, None)
-    assert isinstance(conversion_error, str)
-    assert conversion_error in as_str(target["error"])
+    assert as_str(conversion_error["detail"]) in as_str(target["error"])
