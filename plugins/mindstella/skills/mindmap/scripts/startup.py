@@ -139,10 +139,7 @@ def start_parent_watch(
         while not stop.wait(PARENT_WATCH_INTERVAL_SEC):
             # 起動元が止まった: 常駐サーバーを終え始めて監視をやめる
             if not is_alive(target):
-                logger.info(
-                    "mindstella.startup.parent_exited",
-                    extra={"pid": target.pid, "source": target.source},
-                )
+                logger.info("mindstella.startup.parent_exited pid=%s source=%s", target.pid, target.source)
                 on_exit()
                 return
 
